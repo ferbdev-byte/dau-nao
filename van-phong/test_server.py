@@ -1,0 +1,145 @@
+# -*- coding: utf-8 -*-
+"""Kiểm thử cho server.py. Chạy: python van-phong/test_server.py
+
+Dựng một kho tạm và một máy chủ tạm ở cổng khác, không đụng tới kho thật hay máy chủ đang chạy.
+"""
+import datetime, importlib.util, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TMP = tempfile.mkdtemp(prefix='thienkhu-test-')
+KHO = os.path.join(TMP, 'Kho')
+for d in ('Nhan-vien/An', 'Nhan-vien/Binh', 'Chung/Ke-toan', '_DAU-NAO/Bao-cao'):
+    os.makedirs(os.path.join(KHO, d))
+with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Hop dong 01.docx'), 'w') as f:
+    f.write('x' * 2000)
+with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Mật khẩu ngân hàng.txt'), 'w', encoding='utf-8') as f:
+    f.write('bi mat')
+_s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.close()
+os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
+spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
+srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
+srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
+srv.BEAT = os.path.join(TMP, 'canh-gac.beat')
+srv.backup_targets = lambda: (None, False, None)  # không bao giờ chạy sao lưu thật trong lúc kiểm thử
+srv.notify_cfg = lambda: None  # không bao giờ gửi tin thật
+cur = srv.walk(); srv.stats(cur); srv.last_cur.update(cur)
+httpd = srv.S(('127.0.0.1', PORT), srv.H)
+threading.Thread(target=httpd.serve_forever, daemon=True).start()
+BASE = 'http://127.0.0.1:%d' % PORT
+
+
+def post(path, body, headers=None):
+    h = {'Content-Type': 'application/json', 'X-DauNao': '1'} if headers is None else headers
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode('utf-8'), headers=h, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, json.loads(r.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        return e.code, None
+
+
+class TenNhayCam(unittest.TestCase):
+    def test_bat_ten_co_dau_va_khong_dau(self):
+        for n in ('Mật khẩu ngân hàng.txt', 'MAT-KHAU.txt', 'cookie_fb.json', 'Cookies.sqlite', 'api-token.txt', '.env', 'id_rsa', 'khoa.pem'):
+            self.assertTrue(srv.sensitive(n), n)
+
+    def test_khong_bat_nham_ten_thuong(self):
+        for n in ('Hợp đồng 12.docx', 'Bảng kê tháng 11.xlsx', 'laptop.xlsx', 'Biên bản họp.pdf'):
+            self.assertFalse(srv.sensitive(n), n)
+
+
+class QuyenHoiKho(unittest.TestCase):
+    def test_chi_doc_trong_kho_va_khong_co_grep_bash(self):
+        self.assertTrue(srv.ASK_ALLOW.startswith('Read(//'))
+        self.assertIn('/**)', srv.ASK_ALLOW)
+        for t in ('Grep', 'Bash', 'Write', 'Edit'):
+            self.assertNotIn(t, srv.ASK_ALLOW)
+        self.assertIn('*cookie*', srv.ASK_DENY)
+
+
+class QuetKho(unittest.TestCase):
+    def test_dem_file_theo_nguoi(self):
+        s = srv.snapshot(0)
+        an = [u for u in s['staff'] if u['name'] == 'An'][0]
+        self.assertEqual(an['files'], 2)
+        self.assertEqual(s['cookie']['count'], 1)
+        self.assertEqual(s['kho']['files'], 2)
+
+    def test_mo_ta_duong_dan(self):
+        self.assertEqual(srv.describe(os.path.join('Nhan-vien', 'An', 'a.docx'))[0], 'An')
+        self.assertIsNone(srv.describe(os.path.join('Chung', 'Ke-toan', 'a.xlsx'))[0])
+
+    def test_ngay_lam_viec(self):
+        self.assertEqual(srv.workdays_since(time.time()), 0)
+        self.assertGreaterEqual(srv.workdays_since(time.time() - 10 * 86400), 6)
+
+
+class BaoCao(unittest.TestCase):
+    def test_bao_cao_khong_lo_ten_nhay_cam_va_co_muc_can_de_y(self):
+        name = srv.make_report()
+        with open(os.path.join(KHO, '_DAU-NAO', 'Bao-cao', name), encoding='utf-8') as f:
+            t = f.read()
+        self.assertIn('Hop dong 01.docx', t)
+        self.assertNotIn('Mật khẩu ngân hàng', t)
+        self.assertIn('## Cần để ý', t)
+        self.assertIn('Binh chưa gửi file nào', t)
+        self.assertIn('Lính canh không chạy', t)
+
+
+class Http(unittest.TestCase):
+    def test_trang_va_trang_thai(self):
+        with urllib.request.urlopen(BASE + '/api/ping', timeout=10) as r:
+            self.assertEqual(json.loads(r.read())['app'], 'thien-khu')
+        with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
+            s = json.loads(r.read().decode('utf-8'))
+        for k in ('kho', 'staff', 'sync', 'backup', 'models', 'ver', 'guard', 'notify'):
+            self.assertIn(k, s)
+        self.assertFalse(s['notify'])
+
+    def test_khong_phuc_vu_file_ngoai_danh_sach(self):
+        for p in ('/server.py', '/../server.py', '/src/s1.js', '/canh-gac.pyw'):
+            with self.assertRaises(urllib.error.HTTPError) as c:
+                urllib.request.urlopen(BASE + p, timeout=10)
+            self.assertEqual(c.exception.code, 404)
+
+    def test_post_thieu_header_hoac_sai_origin_bi_chan(self):
+        self.assertEqual(post('/api/act', {'do': 'report'}, {'Content-Type': 'application/json'})[0], 403)
+        self.assertEqual(post('/api/act', {'do': 'report'}, {'Content-Type': 'text/plain', 'X-DauNao': '1'})[0], 403)
+        self.assertEqual(post('/api/act', {'do': 'report'}, {'Content-Type': 'application/json', 'X-DauNao': '1', 'Origin': 'http://evil.example'})[0], 403)
+        self.assertEqual(post('/api/khac', {})[0], 403)
+
+    def test_sai_host_bi_chan(self):
+        req = urllib.request.Request(BASE + '/api/state', headers={'Host': 'evil.example'})
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            urllib.request.urlopen(req, timeout=10)
+        self.assertEqual(c.exception.code, 403)
+
+    def test_viec_la_va_thu_muc_la_bi_tu_choi(self):
+        self.assertIn('error', post('/api/act', {'do': 'xoa-het'})[1])
+        self.assertIn('error', post('/api/act', {'do': 'open', 'target': 'staff:..'})[1])
+        self.assertIn('error', post('/api/act', {'do': 'open', 'target': 'C:\\Windows'})[1])
+        self.assertIn('error', post('/api/act', {'do': 'open', 'target': 'staff:Khong-co'})[1])
+
+    def test_giao_viec_bi_tu_choi_khi_model_chua_san_sang(self):
+        self.assertIn('error', post('/api/act', {'do': 'task', 'model': 'claude-code', 'text': 'viec thu nghiem dai'})[1])
+
+    def test_thong_bao_va_sao_luu_bao_ro_khi_chua_cau_hinh(self):
+        self.assertIn('error', post('/api/act', {'do': 'notify_test'})[1])
+        self.assertFalse(srv.notify('thu'))
+        r = post('/api/act', {'do': 'backup'})[1]
+        self.assertIn('error', r)
+
+    def test_lap_bao_cao_qua_http(self):
+        code, j = post('/api/act', {'do': 'report'})
+        self.assertEqual(code, 200)
+        self.assertIn('msg', j)
+
+
+if __name__ == '__main__':
+    ok = False
+    try:
+        ok = unittest.main(verbosity=1, exit=False).result.wasSuccessful()
+    finally:
+        httpd.shutdown()
+        shutil.rmtree(TMP, ignore_errors=True)
+    sys.exit(0 if ok else 1)

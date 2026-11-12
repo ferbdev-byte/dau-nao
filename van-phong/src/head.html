@@ -1,13 +1,16 @@
-<title>Thành Đầu Não</title>
+<title>Công ty Thiên Khu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Roboto+Slab:wght@500;700&display=swap">
 <style>
-/* Layout: thanh chỉ huy trên cùng (tên thành, đồng hồ, quân số); sa bàn 3D lớn bên trái có lớp điều khiển và bản đồ nhỏ phủ lên;
-   cột hồ sơ, truyền lệnh, nhật ký bên phải; bàn điều khiển và danh sách quân, phòng, công trình bên dưới. */
+/* Layout: thanh trên cùng (tên công ty, đồng hồ, số liệu); khuôn viên 3D lớn bên trái có nút điều khiển phủ lên;
+   cột thẻ hồ sơ, truyền lệnh, nhật ký bên phải; bàn điều khiển và danh sách phòng ban, nhân viên, model bên dưới. */
 :root{
   --bg:#e4e6e0; --panel:#f5f5f0; --panel2:#eaece5; --line:#cdd1c6; --fg:#1b221e; --muted:#59645c;
   --accent:#a3372a; --on-accent:#fff7f2; --brass:#8f6510; --well:#d3d7cd; --danger:#a3271d;
   --ready:#1c7446; --wait:#8a5a00; --off:#636d66; --ready-bg:#d9eedf; --wait-bg:#f6e6c2; --off-bg:#e1e4dd;
+  --r-xs:3px; --r-sm:4px; --r-md:6px;
+  --t-xs:11.5px; --t-sm:13px; --t-md:15px;
+  --sp-1:6px; --sp-2:8px; --sp-3:12px; --sp-4:14px;
   --display:"Roboto Slab",Georgia,serif;
   --body:"Be Vietnam Pro","Segoe UI",system-ui,sans-serif;
 }
@@ -20,102 +23,108 @@
   --accent:#e2705a; --on-accent:#1c0d09; --brass:#d8a441; --well:#0c100e; --danger:#ff8f82;
   --ready:#56d39a; --wait:#f0ba4e; --off:#9aa39c; --ready-bg:#123a28; --wait-bg:#3d3010; --off-bg:#252c28; color-scheme:dark }
 
-body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:var(--t-md);line-height:1.55}
 .app{max-width:1340px;margin:0 auto;padding-block:18px 32px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-  display:flex;flex-direction:column;gap:14px}
-.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--fg);padding-bottom:12px}
-.brand{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 340px}
-.brand .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  display:flex;flex-direction:column;gap:var(--sp-4)}
+.top{display:flex;flex-wrap:wrap;gap:var(--sp-3) 28px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--fg);padding-bottom:12px}
+.brand{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1 1 340px}
+.brand .row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) 12px}
 h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;margin:0;text-wrap:balance}
-.tag{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:2px 8px}
+.tag{font-size:var(--t-xs);font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:var(--r-xs);padding:2px 8px}
 .tag.live{color:var(--ready);border-color:var(--ready)}
-#mode-link{font-size:13px;color:var(--accent)}
+#mode-link{font-size:var(--t-sm);color:var(--accent)}
 .sub{color:var(--muted);margin:0;max-width:72ch}
-.read{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:flex-end;margin:0}
+.read{display:flex;flex-wrap:wrap;gap:var(--sp-1) 26px;align-items:flex-end;margin:0}
 .read div{display:flex;flex-direction:column}
-.read dt{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.read dt{font-size:var(--t-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .read dd{margin:0;font-family:var(--display);font-weight:700;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
 .read .clk dd{font-size:34px;color:var(--accent)}
-.deck{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;align-items:start}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:var(--sp-4);align-items:start}
 @media (max-width:940px){.deck{grid-template-columns:minmax(0,1fr)}}
-.left,.side{display:flex;flex-direction:column;gap:12px;min-width:0}
-.view{position:relative;height:clamp(400px,72vh,760px);border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--well)}
+.left,.side{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.view{position:relative;height:clamp(400px,72vh,760px);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:#0b1322}
 .view canvas#c{display:block;width:100%;height:100%;touch-action:none;outline:none}
-.tools{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.tools{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:var(--sp-1);pointer-events:none}
 .tools>*{pointer-events:auto}
 .tools .gap{flex:1;pointer-events:none}
-.btn{font:inherit;white-space:nowrap;font-size:13px;font-weight:600;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+.btn{font:inherit;white-space:nowrap;font-size:var(--t-sm);font-weight:600;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 12px;cursor:pointer}
 .btn:hover{border-color:var(--accent)}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn:disabled{opacity:.55;cursor:default}
-.hint{position:absolute;left:10px;bottom:10px;max-width:min(60%,440px);font-size:12.5px;color:var(--muted);padding:4px 9px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
-.mini{position:absolute;right:10px;bottom:10px;width:190px;height:130px;border:1px solid var(--fg);border-radius:4px;cursor:crosshair;display:block}
+.hint{position:absolute;left:10px;bottom:10px;max-width:min(60%,440px);font-size:12.5px;color:var(--muted);padding:4px 9px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm)}
+.mini{position:absolute;right:10px;bottom:10px;width:190px;height:130px;border:1px solid var(--fg);border-radius:var(--r-sm);cursor:crosshair;display:block}
 @media (max-width:560px){.mini{width:132px;height:90px}.hint{max-width:calc(100% - 162px)}.mini:not([hidden])~.pad{right:152px}}
 .pad{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,40px);gap:4px}
 .mini:not([hidden])~.pad{right:210px}
 .pad .btn{padding:0;font-size:16px;touch-action:none;user-select:none}
 .pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
 .nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
-.console{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
-.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.group>span,.group>label{color:var(--muted);font-size:13px;margin-right:4px}
+.console{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px}
+.group{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:center}
+.group>span,.group>label{color:var(--muted);font-size:var(--t-sm);margin-right:4px}
 .time{flex:1 1 240px;min-width:0;flex-wrap:nowrap}
 .time input{flex:1;min-width:0;accent-color:var(--accent)}
 .time output{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em}
-.upd{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
-.panel>h2{font-family:var(--display);font-weight:700;font-size:15px;margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
-.card{display:flex;flex-direction:column;gap:12px;border-top:3px solid var(--accent)}
+.upd{color:var(--muted);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;min-width:0}
+.panel>h2{font-family:var(--display);font-weight:700;font-size:var(--t-md);margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.card{display:flex;flex-direction:column;gap:var(--sp-3);border-top:3px solid var(--accent)}
 .chead{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
 .card h2{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.2;margin:0}
 .role{color:var(--muted);margin:2px 0 0}
 .card p{margin:0}
-.acts{display:flex;flex-wrap:wrap;gap:6px}
-.real{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:3px;padding:2px 9px;width:fit-content}
+.acts{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.real{display:flex;flex-direction:column;gap:var(--sp-1);border-top:1px solid var(--line);padding-top:12px}
+.pill{display:inline-flex;align-items:center;gap:var(--sp-1);font-size:12.5px;font-weight:600;border-radius:var(--r-xs);padding:2px 9px;width:fit-content}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .pill.ready{color:var(--ready);background:var(--ready-bg)}
 .pill.wait{color:var(--wait);background:var(--wait-bg)}
 .pill.off{color:var(--off);background:var(--off-bg)}
-.lbl{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
-.msgs{display:flex;flex-direction:column;gap:8px;max-height:190px;overflow-y:auto;font-size:14px;line-height:1.45;margin-bottom:10px}
-.msgs p{margin:0;padding:7px 10px;border-radius:4px;max-width:92%;overflow-wrap:anywhere}
+.lbl{font-size:var(--t-xs);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+.msgs{display:flex;flex-direction:column;gap:var(--sp-2);max-height:190px;overflow-y:auto;font-size:14px;line-height:1.45;margin-bottom:10px}
+.msgs p{margin:0;padding:7px 10px;border-radius:var(--r-sm);max-width:92%;overflow-wrap:anywhere}
 .msgs .u{align-self:flex-end;background:var(--panel2);border:1px solid var(--line)}
 .msgs .b{align-self:flex-start;border:1px solid var(--line);border-left:3px solid var(--brass)}
-.ask{display:flex;gap:6px}
-.ask input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 10px}
+.ask{display:flex;gap:var(--sp-1)}
+.ask input{flex:1;min-width:0;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 10px}
 .ask input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.err{color:var(--danger);font-size:13px;margin:6px 0 0}
+.err{color:var(--danger);font-size:var(--t-sm);margin:6px 0 0}
 .fine{color:var(--muted);font-size:12.5px;margin:8px 0 0}
-.log{list-style:none;margin:0;padding:0;max-height:250px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.4}
-.log li{display:grid;grid-template-columns:40px 9px minmax(0,1fr);gap:8px;align-items:baseline}
+.log{list-style:none;margin:0;padding:0;max-height:250px;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-2);font-size:13.5px;line-height:1.4}
+.log li{display:grid;grid-template-columns:40px 9px minmax(0,1fr);gap:var(--sp-2);align-items:baseline}
 .log time{color:var(--muted);font-variant-numeric:tabular-nums}
 .log .dot{width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}
-.ranks{display:flex;flex-direction:column;gap:8px}
-.ranks h2{font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 0;display:flex;gap:10px;align-items:baseline}
-.ranks h2 small{font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
-.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-.roster button{font:inherit;color:inherit;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:9px 12px;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0}
+.ranks{display:flex;flex-direction:column;gap:var(--sp-2)}
+.ranks h2{font-family:var(--display);font-weight:700;font-size:var(--t-md);margin:8px 0 0;display:flex;gap:10px;align-items:baseline}
+.ranks h2 small{font-family:var(--body);font-weight:400;font-size:var(--t-sm);color:var(--muted)}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--sp-2)}
+.roster button{font:inherit;color:inherit;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 12px;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0}
 .roster button:hover{border-color:var(--accent)}
 .roster button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .roster button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .roster .n{font-weight:600;display:flex;align-items:center;gap:7px;min-width:0}
 .roster .n i{flex:none;width:10px;height:10px;border-radius:2px}
-.roster .a{font-size:13px;color:var(--muted);min-height:2.7em;line-height:1.35}
-.note{color:var(--muted);font-size:13px;margin:0;max-width:80ch}
+.roster .a{font-size:var(--t-sm);color:var(--muted);min-height:2.7em;line-height:1.35}
+.note{color:var(--muted);font-size:var(--t-sm);margin:0;max-width:80ch}
+.sess{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.sess li{display:flex;flex-direction:column;border-left:3px solid var(--brass);padding:2px 0 2px 9px;min-width:0}
+.sess b{font-weight:600;overflow-wrap:anywhere}
+.sess span{color:var(--muted);font-size:var(--t-sm)}
+.card .ask{margin-top:2px}
+.card .fine{margin:0}
 </style>
 
 <div class="app">
   <header class="top">
     <div class="brand">
       <div class="row">
-        <h1>Thành Đầu Não</h1>
+        <h1>Công ty Thiên Khu</h1>
         <span class="tag" id="mode-tag">Mô phỏng</span>
         <a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a>
       </div>
-      <p class="sub" id="sub">Một thành trì lơ lửng trên biển mây. Chính điện giữ kho và sáu agent; mỗi người có một hòn đảo phòng riêng, neo vào thành bằng dây sáng và xếp xoắn ốc như Loa thành. Hồ sơ gấp thành hạc giấy bay về, Rồng Mây chở bản sao lưu lên cloud; thêm người thì một hòn đảo mới trồi lên, không có giới hạn.</p>
+      <p class="sub" id="sub">Hệ thống hồ sơ vẽ thành khuôn viên một công ty công nghệ. Toà Điều hành Thiên Khu điều phối năm phòng ban; kho hồ sơ là trung tâm dữ liệu ở giữa. Mỗi nhân viên có một bàn trong khu làm việc, hồ sơ là gói dữ liệu bay về trung tâm. AI Lab bên phải là các model AI, bấm vào tủ máy để giao việc.</p>
     </div>
     <dl class="read">
       <div class="clk"><dt id="date">Thứ Năm 12/11</dt><dd id="clock">07:20</dd></div>
@@ -128,22 +137,13 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
   <div class="deck">
     <div class="left">
       <div class="view" id="view">
-        <canvas id="c" tabindex="0" aria-label="Cảnh 3D của thành trên mây: Chính điện, các đảo phòng, hạc giấy và Rồng Mây"></canvas>
+        <canvas id="c" tabindex="0" aria-label="Khuôn viên 3D của công ty: toà điều hành, các phòng ban, trung tâm dữ liệu, khu làm việc và AI Lab. Danh sách bên dưới có đủ các mục."></canvas>
         <div class="tools" id="tools">
-          <button type="button" class="btn" data-mode="orbit" aria-pressed="true">Toàn cảnh</button>
-          <button type="button" class="btn" data-mode="god" aria-pressed="false">Góc nhìn Chúa</button>
-          <button type="button" class="btn" data-mode="me" aria-pressed="false">Nhập vai</button>
+          <button type="button" class="btn" id="btn-home">Toàn cảnh</button>
           <span class="gap"></span>
           <button type="button" class="btn" id="btn-tour" aria-pressed="false">Tham quan</button>
         </div>
         <div class="hint" id="hint"></div>
-        <canvas class="mini" id="mini" width="380" height="260" aria-label="Bản đồ nhỏ của thành, bấm để đưa góc nhìn tới đó"></canvas>
-        <div class="pad" id="pad" hidden>
-          <button type="button" class="btn u" data-k="f" aria-label="Đi tới">↑</button>
-          <button type="button" class="btn l" data-k="l" aria-label="Sang trái">←</button>
-          <button type="button" class="btn d" data-k="b" aria-label="Đi lùi">↓</button>
-          <button type="button" class="btn r" data-k="r" aria-label="Sang phải">→</button>
-        </div>
         <div class="nogl" id="nogl" hidden>Thiết bị này không hiển thị được 3D. Danh sách bên dưới vẫn dùng được.</div>
       </div>
       <div class="console" id="console">
@@ -161,8 +161,8 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
         </div>
         <div class="group" id="powers">
           <span>Quyền năng</span>
-          <button type="button" class="btn" id="pw-room">Gọi thêm đảo phòng</button>
-          <button type="button" class="btn" id="pw-burst">Dồn 8 hồ sơ</button>
+          <button type="button" class="btn" id="pw-room">Tuyển thêm một người</button>
+          <button type="button" class="btn" id="pw-burst">Giờ cao điểm</button>
           <button type="button" class="btn" id="pw-net">Mất mạng 15 giây</button>
         </div>
         <div class="upd" id="live-upd" hidden>Đang kết nối máy host…</div>
@@ -171,28 +171,30 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
     <div class="side">
       <aside class="panel card" id="card"></aside>
       <section class="panel">
-        <h2>Truyền lệnh cho Đầu Não</h2>
+        <h2>Truyền lệnh cho Thiên Khu</h2>
         <div class="msgs" id="msgs" aria-live="polite"></div>
         <form class="ask" id="ask" novalidate>
-          <input type="text" id="ask-in" autocomplete="off" maxlength="300" placeholder="Ví dụ: gọi họp giao ban" aria-label="Lời nhắn cho Đầu Não">
+          <input type="text" id="ask-in" autocomplete="off" maxlength="300" placeholder="Ví dụ: gọi họp giao ban" aria-label="Lời nhắn cho Thiên Khu">
           <button type="submit" class="btn" id="ask-btn">Gửi</button>
         </form>
         <p class="err" id="ask-err" hidden>Nhập lời nhắn trước khi gửi.</p>
-        <p class="fine" id="ask-note">Số liệu Đầu Não nói ở đây là của mô phỏng.</p>
+        <p class="fine" id="ask-note">Số liệu Thiên Khu nói ở đây là của mô phỏng.</p>
       </section>
       <section class="panel">
-        <h2>Nhật ký thành</h2>
+        <h2>Nhật ký công ty</h2>
         <ol class="log" id="log"></ol>
       </section>
     </div>
   </div>
 
   <section class="ranks">
-    <h2>Trong Chính điện</h2>
+    <h2>Phòng ban</h2>
     <div class="roster" id="r-agents"></div>
-    <h2>Đảo phòng <small id="rooms-count"></small></h2>
+    <h2>Nhân viên <small id="rooms-count"></small></h2>
     <div class="roster" id="r-rooms"></div>
-    <h2>Công trình</h2>
+    <h2>AI Lab · các model <small id="models-count"></small></h2>
+    <div class="roster" id="r-models"></div>
+    <h2>Trung tâm dữ liệu</h2>
     <div class="roster" id="r-places"></div>
   </section>
   <p class="note" id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng agent nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 03:12 ngày 12/11/2026.</p>

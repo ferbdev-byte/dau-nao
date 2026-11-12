@@ -1,15 +1,16 @@
-# Đầu Não
+# Thiên Khu
 
-Kho mã của "Đầu Não": bộ não điều phối kho giấy tờ `C:\Kho` của nhóm anh Cường. Repo này nằm tại `C:\Kho\_DAU-NAO`.
+Kho mã của "Thiên Khu": bộ não điều phối kho giấy tờ `C:\Kho` của nhóm anh Cường. Repo này nằm tại `C:\Kho\_DAU-NAO`.
 
 ## Có gì trong repo
 - `HUONG-DAN-DAU-NAO.md`: quy tắc vận hành kho. Đọc trước khi làm bất cứ việc gì đụng tới `C:\Kho`.
-- `van-phong/`: trang "Thành Đầu Não" chạy trực tiếp trên máy host.
+- `van-phong/`: trang "Thành Thiên Khu" chạy trực tiếp trên máy host.
   - `server.py`: máy chủ Python thuần, chỉ nghe ở `127.0.0.1:8765`. Nó đọc tên file, kích thước và thời gian sửa trong `C:\Kho`, trạng thái Syncthing và Claude CLI; không đọc nội dung file.
   - `src/head.html`, `src/s1.js` … `src/s6.js`: mã nguồn của trang.
   - `index.html`: file máy chủ phục vụ, dựng từ `src`. Không sửa tay.
   - `three.min.js`, `OrbitControls.js`: thư viện Three.js r128 đặt sẵn để trang chạy không cần mạng.
 - `Bao-cao/`, `Cho-xoa/`: báo cáo hằng ngày và file chờ xóa. Không nằm trong git.
+- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`.
 
 ## Quy tắc bắt buộc
 1. Không đọc, sao chép hay nhắc tới nội dung cookie, mật khẩu, mã đăng nhập. Thấy file như vậy thì chỉ báo tên file.
