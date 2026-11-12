@@ -14,7 +14,7 @@ File này dành cho Claude khi làm việc với kho giấy tờ của công ty.
 4. Báo cáo viết bằng tiếng Việt, ngắn gọn, chia theo từng người.
 
 ## Việc định kỳ
-- Báo cáo hằng ngày: liệt kê file mới hoặc đã sửa trong 24 giờ qua, theo từng người, tóm tắt 1 dòng mỗi file. Lưu vào `C:\Kho\_DAU-NAO\Bao-cao\YYYY-MM-DD.md`.
+- Báo cáo hằng ngày: liệt kê theo tên các file mới hoặc đã sửa trong 24 giờ qua, theo từng người. Thư Ký không đọc nội dung file nên không tóm tắt nội dung. Lưu vào `C:\Kho\_DAU-NAO\Bao-cao\Bao-cao-YYYY-MM-DD.md`.
 - Kiểm tra sức khỏe: dung lượng trống ổ C, ai không có file mới quá 3 ngày làm việc.
 
 ## Danh sách nhân viên
