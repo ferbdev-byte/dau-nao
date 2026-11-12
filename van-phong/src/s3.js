@@ -132,6 +132,12 @@ async function giveStaff(r,text){
   if(live){r.note='Đang đặt việc vào hộp thư…';if(selected===r.id)renderCard();const j=await hostAct({do:'assign',staff:r.staff,text},r.id);r.note=j.msg||j.error||'';if(selected===r.id)renderCard();return}
   r.note=r.online?'Việc đang chờ trong hộp thư (mô phỏng).':'Người này chưa trong ca, việc chờ trong hộp thư tới khi họ vào ca.';demoViec(r,text,5000,16000);if(selected===r.id)renderCard();
 }
+/* đưa kỹ năng của một người thành kỹ năng chung: chỉ chủ bấm, chỉ phần chữ được chép sang Chung\Claude\ky-nang */
+async function shareSkill(r,k){
+  if(!k)return;flare('brain',1.2);meteor(r.id,'brain',0xffd98a,1.8,()=>flare('brain',2),.25);
+  if(live){r.sknote='Đang chép sang phần chung…';if(selected===r.id)renderCard();const j=await hostAct({do:'skill_share',staff:r.staff,skill:k.name},r.id);r.sknote=j.msg||j.error||'';if(selected===r.id)renderCard();return}
+  k.chung=true;r.sknote='Đã đưa “'+k.name+'” thành kỹ năng chung (mô phỏng).';log('me','Anh Cường đưa kỹ năng “'+k.name+'” của '+r.staff+' thành kỹ năng chung của công ty');if(selected===r.id)renderCard();
+}
 async function giveTask(m,text){
   m.pulse=1;flare('brain',1.2);setAct('brain','Giao việc cho '+m.e.name,5);meteor('brain',m.id,0xffb070,1.8,()=>{m.star.flare=2},.25);
   log('me','Anh Cường giao cho '+m.e.name+': “'+short(text,80)+'”');
