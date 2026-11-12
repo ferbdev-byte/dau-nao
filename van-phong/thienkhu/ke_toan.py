@@ -1,0 +1,84 @@
+# -*- coding: utf-8 -*-
+"""Bộ chuyển: nối trung tâm với hệ thống kế toán của công ty (Bảo Long Hub, kho mã tracking).
+
+Trung tâm chỉ hỏi hai điều: hệ thống đó có sống không, và có bao nhiêu việc kế toán đang chờ.
+Chỉ đọc. Không lấy số tiền, tên người hay nội dung hồ sơ; những thứ đó ở lại bên hệ thống kế toán.
+Hợp đồng giữa hai bên nằm trong KET-NOI-KE-TOAN.md.
+"""
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+
+TAC_NHAN = {'User-Agent': 'TrungTam/2', 'Accept': 'application/json, text/html;q=0.5'}
+
+
+def dia_chi(url):
+    """Chỉ nhận địa chỉ https; http chỉ cho máy này (để thử). Địa chỉ không hợp lệ thì coi như chưa cấu hình."""
+    u = str(url or '').strip().rstrip('/')
+    return u if re.fullmatch(r'https://[A-Za-z0-9.\-]+(:\d+)?(/[^\s?#]*)?', u) or re.fullmatch(r'http://(127\.0\.0\.1|localhost)(:\d+)?(/[^\s?#]*)?', u) else ''
+
+
+def song(url, het_gio=30):
+    """Hỏi thăm một địa chỉ. Trả về {'ok', 'ms', 'code'}; code là None khi không nối được."""
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=TAC_NHAN), timeout=het_gio) as r:
+            r.read(2000)
+            code = r.status
+    except urllib.error.HTTPError as e:
+        code = e.code
+    except Exception:
+        code = None
+    return {'ok': code is not None and 200 <= code < 400, 'ms': int((time.time() - t0) * 1000), 'code': code}
+
+
+def viec(api, khoa, het_gio=30):
+    """Số việc kế toán đang chờ, theo nhóm. Trả về {'ok', 'code', 'groups': [{'id', 'title', 'total'}], 'total'}.
+
+    Chỉ giữ mã nhóm, tên nhóm và số đếm. Mọi trường khác trong câu trả lời bị bỏ đi.
+    """
+    hong = {'ok': False, 'code': None, 'groups': [], 'total': 0}
+    try:
+        req = urllib.request.Request(api + '/api/v1/hub/accounting', headers=dict(TAC_NHAN, Authorization='Bearer ' + khoa))
+        with urllib.request.urlopen(req, timeout=het_gio) as r:
+            code, data = r.status, r.read(200000)
+    except urllib.error.HTTPError as e:
+        return dict(hong, code=e.code)
+    except Exception:
+        return hong
+    try:
+        j = json.loads(data.decode('utf-8'))
+    except ValueError:
+        return dict(hong, code=code)
+    nhom = []
+    for g in (j.get('groups') if isinstance(j, dict) else None) or []:
+        if not isinstance(g, dict) or not re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', str(g.get('id', ''))):
+            continue
+        try:
+            n = int(g.get('total', 0))
+        except (TypeError, ValueError):
+            continue
+        if 0 < n < 100000:
+            nhom.append({'id': str(g['id']), 'title': ' '.join(str(g.get('title') or g['id']).split())[:80], 'total': n})
+    nhom = nhom[:20]
+    return {'ok': True, 'code': code, 'groups': nhom, 'total': sum(g['total'] for g in nhom)}
+
+
+def kiem(web, api, khoa, truoc=None, now=None):
+    """Một lượt kiểm tra. truoc là kết quả lượt trước, để giữ mốc hệ thống ngừng từ lúc nào và số lượt hỏng liên tiếp."""
+    now = time.time() if now is None else now
+    k = {'configured': bool(web or api), 'url': web, 'key': bool(khoa), 'web': None, 'api': None, 'tasks': None, 'checked': now, 'down_since': None, 'fails': 0}
+    if not k['configured']:
+        return k
+    if web:
+        k['web'] = song(web + '/login')
+    if api:
+        k['api'] = song(api + '/health', 75)   # máy chủ ngủ khi vắng người, đánh thức mất gần một phút
+        if khoa and k['api']['ok']:
+            k['tasks'] = viec(api, khoa)
+    if any(x and not x['ok'] for x in (k['web'], k['api'])):
+        k['fails'] = ((truoc or {}).get('fails') or 0) + 1
+        k['down_since'] = (truoc or {}).get('down_since') or now
+    return k

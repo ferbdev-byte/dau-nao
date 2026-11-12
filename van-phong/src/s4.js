@@ -12,7 +12,7 @@ let TOUR=[],tourI=0;
 function tourStep(){const id=TOUR[tourI++%TOUR.length];selected=id;flyTo(id);flare(id,1.5);renderCard()}
 btnTour.addEventListener('click',()=>{
   if(tourTimer){stopTour();return}
-  tourI=0;TOUR=['brain','sync','kho'].concat(ROOMS.slice(0,2).map(r=>r.id),['backup','cloud','report','screen','vault'],MODELS.filter(m=>m.e.st==='ready').slice(0,2).map(m=>m.id));
+  tourI=0;TOUR=['brain','sync','kho'].concat(ROOMS.slice(0,2).map(r=>r.id),['backup','cloud','report','ketoan','screen','vault'],MODELS.filter(m=>m.e.st==='ready').slice(0,2).map(m=>m.id));
   tourStep();tourTimer=setInterval(tourStep,6500);btnTour.setAttribute('aria-pressed','true');btnTour.textContent='Dừng tham quan'});
 const ray=new THREE.Raycaster();let down=null;
 canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(tourTimer)stopTour();camFly=null});
@@ -64,9 +64,9 @@ function localAnswer(q){
   if(/kiem ke/.test(s))return doAction('inventory')+'.';
   if(/cookie/.test(s))return doAction('cookie')+'. Em không chạm vào cookie.';
   if(/mat mang/.test(s))return doAction('net_down')+'.';
-  if(/(xay|them|mo rong|tuyen|ke)/.test(s)&&/(phong|ban|nguoi|nhan vien)/.test(s))return doAction('build_room')+'.';
-  if(/gui/.test(s)&&/ho so/.test(s))return doAction('send_docs',{count:(s.match(/\d+/)||[3])[0]})+'.';
   for(const k in NAME2ID)if(k.indexOf(' ')>0&&s.indexOf(k)>=0&&/goi|soi|lai day|den day|toi day/.test(s))return callOver(NAME2ID[k])+'.';
+  if(/(xay|them|mo rong|tuyen|\bke\b(?! toan))/.test(s)&&/(phong|ban|nguoi|nhan vien)/.test(s))return doAction('build_room')+'.';
+  if(/gui/.test(s)&&/ho so/.test(s))return doAction('send_docs',{count:(s.match(/\d+/)||[3])[0]})+'.';
   return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Anh có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
 }
 async function askBrain(q){

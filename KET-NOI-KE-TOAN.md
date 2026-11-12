@@ -1,0 +1,100 @@
+# Nối trung tâm với hệ thống kế toán
+
+Sổ sách, thu chi và công nợ của công ty nằm trên một hệ thống riêng (kho mã `tracking`, có trang quản trị và máy chủ đặt ở nơi khác). Trung tâm không làm lại kế toán và không giữ bản sao sổ sách. Trung tâm chỉ nối vào theo ba cách dưới đây, cách nào cũng chỉ đọc.
+
+| # | Nối gì | Trạng thái | Cần gì để chạy |
+|---|---|---|---|
+| 1 | **Canh sống chết**: trang web và máy chủ kế toán còn trả lời không | Chạy ngay khi có địa chỉ trong cấu hình | Hai địa chỉ trong `cau-hinh.json` |
+| 2 | **Đếm việc đang chờ**: bao nhiêu phiếu chờ duyệt, công nợ tới hạn, giao dịch chưa khớp | Chạy khi bên kế toán có cổng đếm và máy host có khoá đọc | Cổng ở bên kế toán, một khoá đặt ở hai nơi |
+| 3 | **Giao việc sửa mã**: giao cho model trong AI Lab làm việc trong kho mã kế toán | Chạy khi kho mã đã đăng ký trong Agent Orchestrator | Chọn dự án trên thẻ model |
+
+## 1. Canh sống chết
+
+Máy chủ của trung tâm gọi hai địa chỉ, 5 phút một lần (khoá `ke_toan_nhip`, tính bằng giây):
+
+- `<ke_toan_web>/login`: trang quản trị còn mở được không.
+- `<ke_toan_api>/health`: máy chủ kế toán và cơ sở dữ liệu của nó còn sống không.
+
+Một lượt hỏng lẻ thì chưa báo. Hỏng hai lượt liên tiếp thì "Hệ thống kế toán không trả lời" lên đầu mục Cần để ý, vào nhật ký, và toà Kế Toán trên trang tắt đèn. Khi đang hỏng, trung tâm hỏi lại mỗi phút. Sống lại thì nhật ký ghi đã ngừng bao lâu.
+
+Hai lời gọi này không mang khoá và không đọc dữ liệu nào.
+
+**Hệ quả cần biết:** nếu máy chủ kế toán thuộc loại tự ngủ khi vắng người, việc hỏi thăm 5 phút một lần giữ cho nó luôn thức. Người dùng không còn phải chờ nó thức dậy, đổi lại nó chạy suốt tháng. Muốn nó được ngủ thì đặt `ke_toan_nhip` lên 3600.
+
+## 2. Đếm việc đang chờ
+
+### Hợp đồng giữa hai bên
+
+Bên kế toán mở một cổng chỉ đọc cho trung tâm:
+
+```
+GET <ke_toan_api>/api/v1/hub/accounting
+Authorization: Bearer <khoá đọc>
+```
+
+Trả lời khi khoá đúng:
+
+```json
+{ "v": 1, "at": "2026-11-13T02:00:00.000Z",
+  "groups": [ { "id": "REVIEW", "title": "Phiếu chờ duyệt", "total": 4 },
+              { "id": "DEBT_DUE", "title": "Công nợ tới hạn", "total": 2 } ] }
+```
+
+Quy tắc của cổng (bên kế toán phải giữ):
+
+1. **Chỉ có số đếm.** Không số tiền, không tên người, không tên khách, không nội dung phiếu, không mã phiếu.
+2. **Đóng khi chưa cấu hình.** Bên kế toán chưa đặt khoá thì cổng trả 404, coi như không tồn tại.
+3. **Khoá sai thì 401**, so khoá bằng phép so không lộ thời gian, và giới hạn số lần gọi.
+4. **Chỉ đọc.** Cổng không ghi gì vào sổ sách, không tạo phiên đăng nhập, không trả được gì ngoài mẫu trên.
+5. Số đếm là của cả công ty, không theo một người đang đăng nhập.
+
+Phía trung tâm (`van-phong/thienkhu/ke_toan.py`) không tin câu trả lời: chỉ giữ lại `id` (chữ, số, gạch), `title` (cắt 80 ký tự) và `total` (số nguyên dương); mọi trường khác bị bỏ trước khi vào trạng thái của máy chủ. Vì vậy dù bên kia lỡ trả thừa, số tiền cũng không lọt sang trang điều hành, báo cáo hay nhật ký.
+
+### Khoá đọc
+
+Khoá là một chuỗi ngẫu nhiên từ 32 ký tự trở lên, chỉ gồm chữ, số, gạch nối, gạch dưới và dấu chấm. Chủ máy đặt nó ở đúng hai nơi:
+
+- Bên kế toán: biến môi trường `HUB_READ_TOKEN` của máy chủ kế toán.
+- Máy host: file `%APPDATA%\TrungTam\ke-toan.khoa`, một dòng duy nhất là khoá.
+
+Trung tâm không bao giờ tạo, ghi, in hay gửi khoá này đi đâu ngoài đầu thư `Authorization` tới đúng `ke_toan_api`. Khoá không nằm trong kho giấy tờ, không nằm trong git, không xuất hiện trong `/api/state`. Claude và các model không được đọc file này. Lộ khoá thì kẻ có khoá cũng chỉ đọc được vài con số đếm; đổi khoá bằng cách đặt chuỗi mới ở cả hai nơi.
+
+Khi đã có số đếm: mục Cần để ý có dòng "Kế toán có N việc đang chờ" kèm nút Mở Kế toán, thẻ Kế Toán liệt kê từng nhóm, báo cáo sáng có một dòng về kế toán.
+
+## 3. Giao việc sửa mã kế toán
+
+Thẻ của mỗi model trong AI Lab có ô chọn dự án khi Agent Orchestrator trên máy host có từ hai dự án trở lên. Chọn dự án kế toán rồi giao việc như thường: Agent Orchestrator mở một phiên trong một bản làm việc riêng của kho mã đó, làm trên nhánh riêng, mở PR và dừng. Trung tâm chỉ nhận dự án đã đăng ký sẵn trong Agent Orchestrator; trang không tự thêm được dự án.
+
+Hệ thống kế toán đang chạy thật và giữ tiền của công ty. Vì vậy:
+
+- Việc giao từ trung tâm luôn kết thúc ở PR. Người duyệt và gộp là chủ.
+- Phiên trong AI Lab chạy ngoài hàng rào cứng (xem KIEN-TRUC.md, điểm yếu 10). Đọc PR trước khi gộp, nhất là phần đụng tới tiền, quyền và cơ sở dữ liệu.
+
+## Cấu hình
+
+Trong `%APPDATA%\TrungTam\cau-hinh.json` trên máy host:
+
+```json
+{
+  "ke_toan_web": "https://<trang quản trị>",
+  "ke_toan_api": "https://<máy chủ kế toán>"
+}
+```
+
+| Khoá | Ý nghĩa | Mặc định |
+|---|---|---|
+| `ke_toan_web` | Địa chỉ trang quản trị. Chỉ nhận `https://` | trống: chưa nối |
+| `ke_toan_api` | Địa chỉ máy chủ kế toán. Chỉ nhận `https://` | trống |
+| `ke_toan_trang` | Đường dẫn mở ra khi bấm Mở Kế toán | `/accounting` |
+| `ke_toan_nhip` | Số giây giữa hai lần hỏi thăm, từ 120 tới 3600 | 300 |
+
+Sửa cấu hình xong thì khởi động lại máy chủ (tắt tiến trình, lính canh dựng lại trong một phút).
+
+## Trung tâm không làm gì
+
+- Không đăng nhập vào hệ thống kế toán thay ai, không giữ mật khẩu hay phiên đăng nhập của ai.
+- Không ghi, sửa, duyệt, chi hay xoá gì bên kế toán.
+- Không kéo số tiền, sổ cái, công nợ chi tiết hay bảng lương về kho.
+- Khung chat của Toà Điều hành không gọi được hệ thống kế toán: nó chỉ có quyền đọc file trong kho.
+
+Muốn thêm thứ gì vào danh sách đọc được (ví dụ tổng thu chi trong ngày) thì thêm vào hợp đồng ở mục 2 trước, ở cả hai bên, rồi mới viết mã.

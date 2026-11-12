@@ -44,6 +44,14 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 - `tram/tram.py` là Trạm chạy trên máy nhân viên: nhận việc từ hộp thư, gọi Claude làm, trả kết quả. Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ; hai bên chỉ gặp nhau qua `GIAO-THUC.md`.
 - Mọi lệnh `claude -p` chạy không có người ngồi cạnh (hỏi đáp trong `server.py`, Trạm) phải kèm `--restricted --strict-mcp-config` và `--tools` nêu đúng công cụ cần. Thiếu hai cờ đó, phiên Claude mang theo mọi connector của chủ máy (thư, cơ sở dữ liệu, điều khiển máy). Không bao giờ cấp công cụ chạy lệnh cho các phiên này. Kiểm thử giữ quy tắc này; lý do ghi ở mục 5 của `KIEN-TRUC.md`.
+
+## Hệ thống kế toán
+
+- Sổ sách của công ty nằm trên một hệ thống khác (kho mã `tracking`). Trung tâm chỉ nối vào theo ba cách, đều chỉ đọc: canh sống chết, đếm việc đang chờ, giao việc sửa mã qua AI Lab. Hợp đồng giữa hai bên: `KET-NOI-KE-TOAN.md`.
+- Mọi lời gọi ra hệ thống kế toán đi qua `van-phong/thienkhu/ke_toan.py`, không viết ở chỗ khác. Bộ chuyển này chỉ dùng GET và lọc câu trả lời: chỉ mã nhóm, tên nhóm, số đếm được vào trạng thái. Không bao giờ đưa số tiền, tên người hay nội dung phiếu sang trang, báo cáo hay nhật ký.
+- Địa chỉ nằm trong `cau-hinh.json` (`ke_toan_web`, `ke_toan_api`), không viết cứng vào mã. Khoá đọc nằm trong `%APPDATA%\TrungTam\ke-toan.khoa` do anh Cường tự đặt: không đọc, không in, không tạo, không ghi file này.
+- Không thêm lời gọi ghi (POST, PUT, DELETE) sang hệ thống kế toán khi anh Cường chưa đồng ý rõ.
+
 ## Tên và mã
 
 - Tên hiển thị (Công Ty Bảo Long Scrap, gọi gọn là Bảo Long Scrap) lấy từ cấu hình `ten_cong_ty`. Không viết cứng tên vào mã; chuỗi cho người đọc thì gọi theo vai trò: "Toà Điều hành", "trung tâm", "máy chủ".
