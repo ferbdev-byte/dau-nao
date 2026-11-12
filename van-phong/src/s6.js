@@ -17,7 +17,7 @@ function calcLS(s){
   LS.cloud={st:k.installed&&k.last?'ready':'off',text:k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Chưa có bản sao lưu nào',detail:LS.backup.detail};
   const r=s.report;
   LS.report={st:r.today?'ready':'wait',off:false,text:r.today?'Đã có báo cáo hôm nay':'Chưa có báo cáo hôm nay',
-    detail:r.last?'Báo cáo gần nhất: '+r.last+' ('+ago(r.last_t)+').':'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Muốn có báo cáo tự động mỗi sáng, nhắn Claude "đồng ý tạo báo cáo".'};
+    detail:r.last?'Báo cáo gần nhất: '+r.last+' ('+ago(r.last_t)+').':'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Thư Ký tự lập báo cáo sau 7h35 mỗi sáng, hoặc bấm Lập báo cáo ngay.'};
   LS.screen={st:'ready',off:false,text:'Chờ lệnh',detail:'Điều khiển màn hình chạy theo lệnh trong chat Claude. Trang này không đo được hoạt động của nó.'};
   const c=s.cookie;
   LS.vault={st:c.count?'wait':'off',off:!c.count,text:c.count?'Cảnh báo: '+c.count+' file tên có chữ cookie nằm trong kho':'Chưa cài kho cookie',
