@@ -66,7 +66,7 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 ## Tay Máy: điều khiển ứng dụng trên máy host
 
-- Công cụ là `agent-desktop` (Vercel Labs, Apache-2.0), cài toàn máy bằng npm. Trong PowerShell gọi `agent-desktop.cmd` (máy host chặn file `.ps1`; không đổi chính sách chạy script). Cách dùng ở skill `agent-desktop` và `agent-desktop-windows`; quy tắc của công ty ở skill `tay-may`. Đọc `tay-may` trước.
+- Công cụ là `agent-desktop` (Vercel Labs, Apache-2.0), cài ở `%USERPROFILE%\.local\agent-desktop-cli`, lệnh gọi nằm ở `%USERPROFILE%\.local\bin\agent-desktop.cmd` để mọi chương trình đều thấy (bản cài bằng `npm -g` từ ứng dụng Claude rơi vào vùng riêng của ứng dụng đó, chương trình khác không thấy). Trong PowerShell gọi `agent-desktop.cmd` (máy host chặn file `.ps1`; không đổi chính sách chạy script). Cách dùng ở skill `agent-desktop` và `agent-desktop-windows`; quy tắc của công ty ở skill `tay-may`. Đọc `tay-may` trước.
 - Chỉ dùng khi anh Cường giao một việc cần đọc hoặc bấm ứng dụng trên máy host. Mặc định chỉ đọc (`snapshot`, `find`, `get`); bấm, gõ, `--headed` và `--force` chỉ khi việc được giao nói rõ.
 - Không bao giờ đọc, chụp hay gõ vào trình quản lý mật khẩu, trang đăng nhập, ô mật khẩu, mã xác thực; không đọc bộ nhớ tạm khi việc không cần; không thao tác tiền; không gửi tin nhắn hay thư thay anh Cường khi chưa được bảo.
 - Trạm và khung hỏi đáp (các phiên có hàng rào) không bao giờ được cấp công cụ này.
