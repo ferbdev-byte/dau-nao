@@ -15,7 +15,9 @@ function calcLS(s){
   const stale=k.installed&&(!k.last||Date.now()/1000-k.last>93600);
   LS.backup={st:!k.installed?'off':stale?'wait':'ready',off:!k.installed,text:k.installed?(k.last?(stale?'Bản sao lưu đã cũ: ':'Sao lưu gần nhất ')+ago(k.last):'Đã cài rclone, chưa có lần sao lưu nào'):'Chưa cài rclone',
     detail:k.installed?'rclone đã cài.'+(k.last?' Nhật ký sao lưu cập nhật '+ago(k.last)+'.':' Chưa có nhật ký sao lưu.'):'Chưa cài rclone nên kho chưa được sao lưu lên cloud. Cho Claude biết cloud của anh là hãng nào.'};
-  LS.cloud={st:k.installed&&k.last?'ready':'off',text:k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Chưa có bản sao lưu nào',detail:LS.backup.detail};
+  if(k.installed){LS.backup.detail+=' Nơi nhận: '+(k.cloud?'cloud đã nối':'cloud chưa nối, cần anh đăng nhập một lần theo HUONG-DAN-SAO-LUU.md')+'; '+(k.ext?'ổ ngoài '+k.ext+' đang cắm':'chưa cắm ổ ngoài nhãn SAOLUU')+'. Máy chủ tự sao lưu lúc 22h.';
+    if(!k.cloud&&!k.ext){LS.backup.st='wait';LS.backup.text='Đã cài rclone, chưa có nơi nhận bản sao lưu'}if(k.running)LS.backup.text='Đang sao lưu'}
+  LS.cloud={st:k.cloud?(k.last?'ready':'wait'):'off',text:k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Chưa có bản sao lưu nào',detail:LS.backup.detail};
   const r=s.report;
   LS.report={st:r.today?'ready':'wait',off:false,text:r.today?'Đã có báo cáo hôm nay':'Chưa có báo cáo hôm nay',
     detail:r.last?'Báo cáo gần nhất: '+r.last+' ('+ago(r.last_t)+').':'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Thư Ký tự lập báo cáo sau 7h35 mỗi sáng, hoặc bấm Lập báo cáo ngay.'};
