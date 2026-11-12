@@ -14,6 +14,7 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     dang-lam\<tên-tác-nhân>\   Việc đang làm, mỗi Tác nhân một thư mục
     viec-xong\                 Việc đã xong (được phép nằm trong viec-xong\<tên-tác-nhân>\)
     trang-thai\<tên>.json      Nhịp tim của từng Tác nhân
+    ban-chu\                   Bản chữ của file Word và Excel, do Trạm chép ra để Claude đọc; trung tâm bỏ qua
 ```
 
 | Thư mục | Bên được ghi |
