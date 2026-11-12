@@ -199,6 +199,7 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | Máy host khởi động lại | Mọi thứ dừng | Chỉ khi có lối tắt Startup | Tạo lối tắt một lần |
 | Mất mạng | Đồng bộ dừng, Việc nằm chờ | Tự nối lại | Không |
 | Bản cập nhật lỗi | Không lên bản mới | Quay về bản cũ | Sửa mã |
+| Máy host bị để ở một nhánh thử | Không tự cập nhật | Nhánh đã gộp vào main thì tự về main rồi cập nhật; chưa gộp thì xếp vào điều cần để ý | Gộp hoặc bỏ nhánh |
 | Claude của nhân viên không theo giao thức | Việc kẹt | Điều cần để ý: chờ quá một ngày, làm quá hai ngày | Nhắc người đó |
 | File Việc bị viết hỏng | Việc hiện thiếu thông tin | Phân tích khoan dung, không hỏng cả danh sách | Không |
 | Máy nhân viên nhiễm mã độc mã hoá | File hỏng về kho | Bản cũ trong `.stversions` | Theo `SO-TAY-SU-CO.md` |

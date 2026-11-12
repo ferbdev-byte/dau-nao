@@ -148,7 +148,7 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
         if cn.get('behind'):
             them(THAP, 'co-ban-moi', 'Có %d thay đổi mới trên main chưa lên máy host.' % cn['behind'], '', {'do': 'update'}, 'Cập nhật ngay')
         elif cn.get('branch') and cn['branch'] != 'main':
-            them(THAP, 'khac-nhanh', 'Máy host đang ở nhánh %s nên không tự cập nhật.' % cn['branch'], 'Chuyển về main khi thử xong.')
+            them(THAP, 'khac-nhanh', 'Máy host đang ở nhánh %s nên chưa tự cập nhật.' % cn['branch'], 'Gộp nhánh này vào main thì máy host tự về main và cập nhật.')
         elif cn.get('dirty'):
             them(THAP, 'ma-dang-sua', 'Mã trên máy host có sửa đổi chưa lưu vào git nên không tự cập nhật.')
     if sau_gio_bao_cao and not (s.get('report') or {}).get('today'):
