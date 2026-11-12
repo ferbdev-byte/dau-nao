@@ -81,6 +81,7 @@ class BaoCao(unittest.TestCase):
         name = srv.make_report()
         with open(os.path.join(KHO, '_DAU-NAO', 'Bao-cao', name), encoding='utf-8') as f:
             t = f.read()
+        self.assertTrue(t.startswith('# Báo cáo Công Ty Bảo Long Scrap · '))
         self.assertIn('Hop dong 01.docx', t)
         self.assertNotIn('Mật khẩu ngân hàng', t)
         self.assertIn('## Cần để ý', t)
@@ -91,12 +92,17 @@ class BaoCao(unittest.TestCase):
 class Http(unittest.TestCase):
     def test_trang_va_trang_thai(self):
         with urllib.request.urlopen(BASE + '/api/ping', timeout=10) as r:
-            self.assertEqual(json.loads(r.read())['app'], 'thien-khu')
+            p = json.loads(r.read().decode('utf-8'))
+        self.assertEqual(p['app'], 'thien-khu')  # mã kỹ thuật: lính canh và ứng dụng dựa vào đúng chuỗi này
+        self.assertEqual(p['org'], 'Công Ty Bảo Long Scrap')
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
         for k in ('kho', 'staff', 'sync', 'backup', 'models', 'ver', 'guard', 'notify'):
             self.assertIn(k, s)
         self.assertFalse(s['notify'])
+        self.assertEqual((s['org'], s['name']), ('Công Ty Bảo Long Scrap', 'Bảo Long Scrap'))
+        with open(os.path.join(HERE, 'src', 'head.html'), encoding='utf-8') as f:  # tên mặc định trong mã và tiêu đề tĩnh của trang phải khớp
+            self.assertIn('<title>%s</title>' % srv.TEN_CONG_TY_MD, f.read())
 
     def test_khong_phuc_vu_file_ngoai_danh_sach(self):
         for p in ('/server.py', '/../server.py', '/src/s1.js', '/canh-gac.pyw'):
@@ -162,6 +168,11 @@ class Mien(unittest.TestCase):
             self.assertEqual(v['id'], 'a')
             self.assertEqual(v['v'], 0)
 
+    def test_ten_goi_gon_bo_chu_cong_ty(self):
+        for day_du, gon in (('Công Ty Bảo Long Scrap', 'Bảo Long Scrap'), ('CÔNG TY TNHH An Phát', 'TNHH An Phát'),
+                            ('cong ty  X', 'X'), ('Bảo Long', 'Bảo Long'), ('Công ty', 'Công ty')):
+            self.assertEqual(mien.ten_ngan(day_du), gon)
+
     def test_chuyen_trang_thai(self):
         a = [{'id': '1', 'state': 'cho'}, {'id': '2', 'state': 'dang-lam'}, {'id': '3', 'state': 'cho'}]
         b = [{'id': '1', 'state': 'dang-lam'}, {'id': '2', 'state': 'xong'}, {'id': '3', 'state': 'cho'}, {'id': '4', 'state': 'cho'}]
@@ -201,10 +212,10 @@ class HopThu(unittest.TestCase):
     def test_vong_doi_mot_viec_tu_giao_toi_xong(self):
         code, j = post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'Soạn báo giá cho công ty A'})
         self.assertIn('msg', j)
-        hub = os.path.join(KHO, 'Nhan-vien', 'An', '_thien-khu')
+        hub = os.path.join(KHO, 'Nhan-vien', 'An', '_hop-thu')
         (fn,) = os.listdir(os.path.join(hub, 'viec-moi'))
         with open(os.path.join(hub, 'viec-moi', fn), encoding='utf-8') as f:
-            self.assertTrue(f.read().startswith('---\nthien-khu: 1\nid: ' + fn[:-3] + '\ncho: An\n'))
+            self.assertTrue(f.read().startswith('---\ngiao-thuc: 1\nid: ' + fn[:-3] + '\ncho: An\n'))
         with open(os.path.join(hub, 'trang-thai', 'claude-1.json'), 'w', encoding='utf-8') as f:
             json.dump({'viec': 'Đang soạn báo giá'}, f)
         with open(os.path.join(hub, 'trang-thai', 'hong.json'), 'w') as f:
@@ -234,9 +245,22 @@ class HopThu(unittest.TestCase):
         self.assertTrue(any(e.get('kind') == 'hub' and 'làm xong' in e['text'] and 'Báo giá ở' in e['text'] for e in srv.events))
         self.assertNotIn('tasks', srv.snapshot(0)['staff'][0])
 
+    def test_hop_thu_ten_cu_van_doc_duoc_nhung_khong_ghi_vao(self):
+        kho2 = os.path.join(TMP, 'Kho-cu')
+        cu = os.path.join(kho2, 'Nhan-vien', 'NhanvienD', '_thien-khu', 'viec-moi')
+        os.makedirs(cu)
+        with open(os.path.join(cu, '20261112-090000-aaaa.md'), 'w', encoding='utf-8') as f:
+            f.write('---\nthien-khu: 1\nid: 20261112-090000-aaaa\ncho: NhanvienD\n---\nViệc giao từ thời tên cũ\n')
+        h = hop_thu.doc(kho2, 'NhanvienD', time.time())
+        self.assertEqual((h['inbox'], h['tasks'][0]['v'], h['tasks'][0]['title']), (1, 1, 'Việc giao từ thời tên cũ'))
+        hop_thu.dat_viec(kho2, 'NhanvienD', 'Việc mới sau khi đổi tên', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        self.assertEqual(len(os.listdir(cu)), 1)  # việc mới không rơi vào thư mục tên cũ
+        self.assertEqual(len(os.listdir(os.path.join(kho2, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'viec-moi'))), 1)
+        self.assertEqual(hop_thu.doc(kho2, 'NhanvienD', time.time())['inbox'], 2)
+
     def test_hop_thu_khong_bi_dem_la_ho_so(self):
         post('/api/act', {'do': 'assign', 'staff': 'Binh', 'text': 'Một việc thử nghiệm'})
-        self.assertFalse(any('_thien-khu' in rel for rel in srv.walk()))
+        self.assertFalse(any('_hop-thu' in rel or '_thien-khu' in rel for rel in srv.walk()))
 
     def test_khong_giao_cho_nguoi_la_hoac_viec_qua_ngan(self):
         self.assertIn('error', post('/api/act', {'do': 'assign', 'staff': '..', 'text': 'Một việc thử nghiệm'})[1])
@@ -272,6 +296,7 @@ class NhatKyVaCauHinh(unittest.TestCase):
         c = srv.snapshot(0)['conf']
         self.assertEqual((c['bao_cao'], c['sao_luu'], c['nhac_viec']), ('07:35', '22:00', '17:00'))
         self.assertEqual(srv.hhmm('khong-co', '06:05'), (6, 5))
+        self.assertEqual(c['ten_cong_ty'], 'Công Ty Bảo Long Scrap')
 
 
 class CapNhat(unittest.TestCase):

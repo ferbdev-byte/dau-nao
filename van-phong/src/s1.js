@@ -1,6 +1,9 @@
 function main(LIVE,LOCAL){
 'use strict';
 const live=!!LIVE;
+/* tên là thứ hiển thị, máy chủ gửi về: org là tên đầy đủ của công ty, name là tên gọi gọn. Không viết cứng tên ở chỗ nào khác */
+const gon=t=>t.replace(/^\s*c[oô]ng\s*ty\s+/i,'')||t;
+let ORG=(live&&LIVE.org)||'Công Ty Bảo Long Scrap',SYS=(live&&LIVE.name)||gon(ORG);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -18,7 +21,7 @@ const hsl=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return M
 const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài'};
 const ENT=[
  {id:'me',kind:'me',name:'Bạn (Cường)',role:'Nhà sáng lập, người giao việc',col:0xd1497a},
- {id:'brain',kind:'agent',name:'Thiên Khu',role:'Toà Điều hành · Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
+ {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành · Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
   next:'Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.'},
  {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng · Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
   next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của Cường.'},
@@ -28,7 +31,7 @@ const ENT=[
   next:'Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.'},
  {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá · điều khiển màn hình các app',st:'ready',col:0xa98bff,
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
- {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật · Bitwarden giữ cookie, Thiên Khu không được đọc',st:'off',col:0xc9d2e4,
+ {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật · Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài · nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
@@ -116,7 +119,7 @@ const ownerOf=Object.create(null);ROOMS.forEach(r=>{ownerOf[r.staff]=r});
 /* ---- AI Lab: mỗi model AI một tủ máy, giao việc thẳng cho từng model ---- */
 const MINFO={'claude-code':['Claude Code','Claude · gói Ultra',0xe2762a],agy:['Agy','Antigravity · Gemini',0x2b6fe0],codex:['Codex','OpenAI',0x3da066],gemini:['Gemini CLI','Google · bản dòng lệnh cũ',0x7a5cd6]};
 const TASKNOTE=live?'Việc giao ở đây chạy thật: Agent Orchestrator mở một phiên mới trong dự án, làm trên nhánh riêng rồi mở PR, không tự gộp. Mỗi phiên tính vào gói của model đó.':'Trong mô phỏng, tủ máy sáng lên và một phiên chạy thử. Ở bản trực tiếp trên máy host, việc này mở một phiên thật qua Agent Orchestrator.';
-const ASSIGNNOTE=live?'Việc được đặt vào hộp thư _thien-khu\\viec-moi trong thư mục của người này. Claude trên máy họ đọc hộp thư, nhận việc và báo trạng thái về đây.':'Trong mô phỏng, việc bay tới bàn, một Claude của người đó nhận và làm thử.';
+const ASSIGNNOTE=live?'Việc được đặt vào hộp thư _hop-thu\\viec-moi trong thư mục của người này. Claude trên máy họ đọc hộp thư, nhận việc và báo trạng thái về đây.':'Trong mô phỏng, việc bay tới bàn, một Claude của người đó nhận và làm thử.';
 const MODELS=[],MD={};
 function mkModelEnt(d){
   const inf=MINFO[d.id]||[d.label||d.id,'Model qua Agent Orchestrator',hsl((.5+MODELS.length*.21)%1,.5,.5)];
@@ -128,7 +131,7 @@ const SACT={idle:'đang chờ lệnh',ready:'đang chờ lệnh',working:'đang 
 const sessText=x=>(x.role==='orchestrator'?'Điều phối · ':'Thợ · ')+(x.status==='merged'?'PR đã gộp':SACT[x.activity]||SACT[x.status]||x.activity||'không rõ')+(x.pr?' · PR #'+x.pr:'');
 const sessBusy=x=>['working','active','waiting_input'].indexOf(x.activity)>=0;
 if(live)(LIVE.models||[]).slice(0,7).forEach(mkModelEnt);
-else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối Thiên Khu',role:'orchestrator',activity:'idle'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
+else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối chung',role:'orchestrator',activity:'idle'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
 
 if(!live){
 log('backup','Thủ Kho sao lưu đêm: toàn bộ 128 hồ sơ đã lên cloud','22:00');
@@ -136,5 +139,5 @@ log('backup','Thủ Kho kiểm kê kho: đủ 128 hồ sơ, khớp với cloud',
 log('sys','Trời hửng sáng, các phòng ban bật đèn vào ca','06:30');
 log('me','Anh Cường tới công ty','07:20');
 }
-addMsg('b',live?'Em là Thiên Khu, chạy bằng Claude trên máy host. Anh hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là Thiên Khu. Anh hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
+addMsg('b',live?'Em là trợ lý điều hành của '+SYS+', chạy bằng Claude trên máy host. Anh hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là trợ lý điều hành của '+SYS+'. Anh hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
 renderCard();

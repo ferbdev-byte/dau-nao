@@ -1,4 +1,4 @@
-# Sổ tay sự cố Thiên Khu
+# Sổ tay sự cố Bảo Long Scrap
 
 Mở file này khi có chuyện. Mỗi mục: dấu hiệu, cách kiểm tra, cách xử lý.
 
@@ -11,7 +11,7 @@ Mở file này khi có chuyện. Mỗi mục: dấu hiệu, cách kiểm tra, c�
 
 ## Máy host vừa khởi động lại
 
-Thiên Khu chỉ tự lên nếu đã có lối tắt trong thư mục Startup (Win+R, gõ `shell:startup`, tạo lối tắt tới `pythonw "C:\Kho\_DAU-NAO\van-phong\canh-gac.pyw"`). Kiểm tra thêm:
+Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (Win+R, gõ `shell:startup`, tạo lối tắt tới `pythonw "C:\Kho\_DAU-NAO\van-phong\canh-gac.pyw"`). Kiểm tra thêm:
 
 - Syncthing có chạy không (biểu tượng ở khay hệ thống, hoặc thẻ Giao Liên trên trang).
 - Agent Orchestrator có mở không, nếu cần giao việc cho model.
@@ -45,7 +45,7 @@ Có thư mục Syncthing chia sẻ cả `C:\Kho`, cả `Nhan-vien`, hoặc `_DAU
 
 ## Trang báo có file tên nghi chứa cookie, mật khẩu, token
 
-Xem tên file trong nhật ký trên trang. Báo người gửi chuyển nó sang kho mật khẩu riêng rồi tự xoá khỏi thư mục của họ. Thiên Khu không mở các file này.
+Xem tên file trong nhật ký trên trang. Báo người gửi chuyển nó sang kho mật khẩu riêng rồi tự xoá khỏi thư mục của họ. Trung tâm không mở các file này.
 
 ## Ổ sắp đầy
 
@@ -53,11 +53,11 @@ Báo cáo ghi cảnh báo khi ổ còn dưới 10%. Khi có ổ mới: chép kho
 
 ## Thông báo qua Telegram
 
-Để Thiên Khu tự nhắn khi máy chủ khởi động lại, khi có việc mới cần để ý, khi sao lưu lỗi và khi có báo cáo sáng:
+Để máy chủ tự nhắn khi máy chủ khởi động lại, khi có việc mới cần để ý, khi sao lưu lỗi và khi có báo cáo sáng:
 
 1. Trên Telegram, nhắn `@BotFather`, gõ `/newbot`, đặt tên, nhận về token.
 2. Nhắn cho bot vừa tạo một câu bất kỳ, rồi nhắn `@userinfobot` để lấy chat id của anh.
-3. Tạo file `%APPDATA%\ThienKhu\thong-bao.json` (Win+R, gõ `%APPDATA%`, tạo thư mục `ThienKhu`) với nội dung:
+3. Tạo file `%APPDATA%\TrungTam\thong-bao.json` (Win+R, gõ `%APPDATA%`, tạo thư mục `TrungTam`) với nội dung:
 
    ```json
    {"telegram_token": "<token của bot>", "telegram_chat_id": "<chat id của anh>"}

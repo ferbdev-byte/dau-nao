@@ -1,10 +1,10 @@
-# Thiên Khu
+# Bảo Long Scrap
 
-Mã nguồn và quy tắc của "Thiên Khu", bộ não điều phối kho giấy tờ `C:\Kho`.
+Mã nguồn và quy tắc của hệ thống điều hành nội bộ Công Ty Bảo Long Scrap: bộ não điều phối kho giấy tờ `C:\Kho`.
 
 - Quy tắc vận hành kho: [HUONG-DAN-DAU-NAO.md](HUONG-DAN-DAU-NAO.md)
 - Hướng dẫn cho agent làm việc trong repo: [CLAUDE.md](CLAUDE.md)
-- Trang "Thành Thiên Khu": thư mục `van-phong/`
+- Trang điều hành: thư mục `van-phong/`
 
 ## Chạy trang
 
@@ -31,7 +31,7 @@ python van-phong/src/build.py
 
 ## Tên gọi
 
-Hệ thống này trước đây tên là Đầu Não, nay đổi thành **Thiên Khu** (tên sao Thiên Khu trong chòm Bắc Đẩu).
+Hệ thống mang tên công ty: **Bảo Long Scrap**. Tên hiển thị lấy từ khoá `ten_cong_ty` trong `cau-hinh.json`. Tên cũ là Đầu Não rồi tới một tên khác; vài mã kỹ thuật còn giữ dấu tên cũ (`_DAU-NAO`, gói `thienkhu`, `thien-khu` trong `/api/ping`) và không đổi. Xem mục "Tên gọi" trong `KIEN-TRUC.md`.
 Tên thư mục `_DAU-NAO`, tên repo `dau-nao` và các biến `DAUNAO_*` giữ nguyên để không làm gãy đường dẫn, Syncthing và Agent Orchestrator.
 
 ## Tương tác thật, AI Lab và chạy 24/24
@@ -46,7 +46,7 @@ Tên thư mục `_DAU-NAO`, tên repo `dau-nao` và các biến `DAUNAO_*` giữ
 
 Trang 3D vẽ hệ thống thành khuôn viên một công ty công nghệ:
 
-- Toà Điều hành là Thiên Khu. Năm phòng ban: Hạ tầng mạng (Giao Liên), Vận hành (Thủ Kho), Phân tích (Thư Ký), Tự động hoá (Tay Máy), Bảo mật (Két Sắt). Cloud là hạ tầng thuê ngoài.
+- Toà Điều hành mang tên công ty. Năm phòng ban: Hạ tầng mạng (Giao Liên), Vận hành (Thủ Kho), Phân tích (Thư Ký), Tự động hoá (Tay Máy), Bảo mật (Két Sắt). Cloud là hạ tầng thuê ngoài.
 - Kho `C:\Kho` là trung tâm dữ liệu ở giữa. Mỗi thư mục trong `Nhan-vien` là một bàn trong khu làm việc; bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối.
 - Mỗi file mới hoặc vừa sửa là một gói dữ liệu bay từ bàn về trung tâm dữ liệu; bản sao lưu bay lên Cloud.
 

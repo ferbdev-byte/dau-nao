@@ -1,4 +1,4 @@
-# Giao thức hộp thư Thiên Khu, phiên bản 1
+# Giao thức hộp thư, phiên bản 1
 
 Đặc tả cách trung tâm và các Tác nhân (Claude trên máy từng người) trao đổi Việc và trạng thái. Hai bên không gọi nhau qua mạng; chúng đọc và ghi file trong một thư mục được Syncthing đồng bộ.
 
@@ -9,7 +9,7 @@ Bản dành cho Claude của nhân viên, viết thành các bước làm theo, 
 Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mình:
 
 ```
-<thư mục của Người>\_thien-khu\
+<thư mục của Người>\_hop-thu\
     viec-moi\                  Việc chờ nhận
     dang-lam\<tên-tác-nhân>\   Việc đang làm, mỗi Tác nhân một thư mục
     viec-xong\                 Việc đã xong (được phép nằm trong viec-xong\<tên-tác-nhân>\)
@@ -29,7 +29,7 @@ Một Việc là một file `.md`. Tên file là mã việc cộng `.md`. Mã vi
 
 ```
 ---
-thien-khu: 1
+giao-thuc: 1
 id: 20261113-093000-a3f1
 cho: NhanvienD
 tu: trung-tam
@@ -41,7 +41,7 @@ Dùng mẫu trong Chung\Kien-thuc\Mau-van-ban.
 
 | Dòng đầu | Nghĩa | Bắt buộc |
 |---|---|---|
-| `thien-khu` | Phiên bản giao thức | Có |
+| `giao-thuc` | Phiên bản giao thức | Có |
 | `id` | Mã việc, trùng tên file | Có |
 | `cho` | Người nhận | Có |
 | `tu` | Bên giao; hiện luôn là `trung-tam` | Có |
@@ -97,6 +97,8 @@ Trung tâm không tự đòi lại việc đang kẹt. Nó báo cho chủ; chủ
 
 - Bên đọc phải chịu được file hỏng: thiếu phần đầu, phần đầu không đóng, ký tự lạ. Thiếu gì thì lấy mặc định; mã việc lấy từ tên file.
 - File Việc kiểu cũ (không có phần đầu, chỉ có `Giao cho:` và `Giao lúc:`) vẫn đọc được và được coi là phiên bản 0.
+- Tên cũ vẫn đọc được: thư mục hộp thư `_thien-khu` và khoá `thien-khu:` trong phần đầu. Trung tâm chỉ đọc chúng, không bao giờ ghi theo tên cũ.
+- Mã trong giao thức không mang tên hệ thống hay tên công ty. Đổi tên hiển thị không được đụng tới giao thức.
 - Phiên bản sau chỉ được **thêm** dòng đầu và thư mục mới. Không đổi nghĩa cái đã có. Bên đọc bỏ qua dòng đầu và thư mục nó không biết.
 - Máy nhân viên cập nhật chậm hơn máy host; trung tâm phải luôn hiểu được file do phiên bản cũ ghi.
 
@@ -106,5 +108,5 @@ Chưa có hiệu lực, ghi lại để giữ hướng:
 
 - `han:` trong phần đầu: hạn chót của Việc.
 - `can:` trong phần đầu: kỹ năng cần có, để Tác nhân phù hợp mới nhận.
-- `_thien-khu\xin\` và `_thien-khu\nhan-ve\`: xin và nhận bản sao hồ sơ của người khác qua trung tâm (xem `KIEN-TRUC.md`, mục 8).
+- `_hop-thu\xin\` và `_hop-thu\nhan-ve\`: xin và nhận bản sao hồ sơ của người khác qua trung tâm (xem `KIEN-TRUC.md`, mục 8).
 - `tu:` nhận giá trị khác `trung-tam`, khi tầng Điều hành tự chia việc.

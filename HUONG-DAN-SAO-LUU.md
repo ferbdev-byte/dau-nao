@@ -1,22 +1,22 @@
-# Sao lưu kho Thiên Khu
+# Sao lưu kho Bảo Long Scrap
 
-Máy chủ Thiên Khu (`van-phong/server.py`) tự sao lưu `C:\Kho` lúc 22h mỗi ngày, và khi bấm **Sao lưu ngay** ở thẻ Thủ Kho trên trang. rclone đã cài sẵn trên máy host. Việc còn lại là cho nó biết nơi nhận; có nơi nào thì sao lưu ra nơi đó.
+Máy chủ (`van-phong/server.py`) tự sao lưu `C:\Kho` lúc 22h mỗi ngày, và khi bấm **Sao lưu ngay** ở thẻ Thủ Kho trên trang. rclone đã cài sẵn trên máy host. Việc còn lại là cho nó biết nơi nhận; có nơi nào thì sao lưu ra nơi đó.
 
 ## Nơi nhận 1: cloud (anh Cường làm một lần)
 
 1. Mở cmd, gõ `rclone config`.
-2. Chọn `n` (new remote), đặt tên đúng là `thienkhu`.
+2. Chọn `n` (new remote), đặt tên đúng là `saoluu`.
 3. Chọn hãng cloud của anh trong danh sách (Google Drive, OneDrive, Dropbox, pCloud, S3…), rồi làm theo các bước đăng nhập trên trình duyệt.
-4. Xong thì gõ `rclone lsd thienkhu:` để thử. Thấy danh sách thư mục là được.
+4. Xong thì gõ `rclone lsd saoluu:` để thử. Thấy danh sách thư mục là được.
 
-Trong vòng một phút, thẻ Thủ Kho trên trang sẽ ghi "cloud đã nối". Bản sao lưu nằm ở `thienkhu:Kho`.
+Trong vòng một phút, thẻ Thủ Kho trên trang sẽ ghi "cloud đã nối". Bản sao lưu nằm ở `saoluu:Kho`.
 
 ## Nơi nhận 2: ổ cứng ngoài
 
 1. Cắm ổ vào máy host.
 2. Đổi nhãn ổ thành `SAOLUU` (chuột phải vào ổ trong This PC, chọn Rename).
 
-Máy chủ tự nhận ra ổ có nhãn chứa `SAOLUU`, `BACKUP` hoặc `THIENKHU`. Bản sao lưu nằm ở `<ổ>:\ThienKhu\Kho`.
+Máy chủ tự nhận ra ổ có nhãn chứa `SAOLUU` hoặc `BACKUP`. Bản sao lưu nằm ở `<ổ>:\SaoLuu\Kho`.
 
 ## Cách sao lưu chạy
 
@@ -30,7 +30,7 @@ Máy chủ tự nhận ra ổ có nhãn chứa `SAOLUU`, `BACKUP` hoặc `THIENK
 Bản sao lưu chưa thử khôi phục thì chưa tính là có. Mỗi tháng một lần:
 
 ```
-rclone copy thienkhu:Kho\Nhan-vien\<Tên> C:\rclone\thu-khoi-phuc\<ngày>
+rclone copy saoluu:Kho\Nhan-vien\<Tên> C:\rclone\thu-khoi-phuc\<ngày>
 rclone check C:\Kho\Nhan-vien\<Tên> C:\rclone\thu-khoi-phuc\<ngày>
 ```
 

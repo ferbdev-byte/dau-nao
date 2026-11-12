@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Thiên Khu dạng ứng dụng Windows: mở trang của máy chủ trong một cửa sổ riêng, không cần trình duyệt.
+"""Ứng dụng Windows của trung tâm (tên file là mã cũ, giữ nguyên): mở trang của máy chủ trong một cửa sổ riêng, không cần trình duyệt.
 
 Bấm đúp app\\ThienKhu.pyw. Ứng dụng tự gọi lính canh và máy chủ nếu chưa chạy.
 Chưa dựng file exe. Khi cần: pip install pywebview pyinstaller, rồi python app\\build_app.py
@@ -8,15 +8,20 @@ import ctypes, glob, json, os, shutil, socket, subprocess, sys, time, urllib.req
 
 PORT = int(os.environ.get('DAUNAO_PORT', '8765'))
 URL = 'http://127.0.0.1:%d/' % PORT
-TITLE = 'Thiên Khu'
+TITLE = 'Công Ty Bảo Long Scrap'  # tên mặc định; máy chủ báo tên thật qua /api/ping
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 DETACH = NOWIN | getattr(subprocess, 'DETACHED_PROCESS', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
 
 
 def alive():
+    global TITLE
     try:
         with urllib.request.urlopen(URL + 'api/ping', timeout=4) as r:
-            return json.loads(r.read().decode('utf-8')).get('app') == 'thien-khu'
+            d = json.loads(r.read().decode('utf-8'))
+        if d.get('app') != 'thien-khu':  # mã nhận diện máy chủ, không phải tên hiển thị
+            return False
+        TITLE = str(d.get('org') or TITLE)[:80]
+        return True
     except Exception:
         return False
 
@@ -85,14 +90,14 @@ def main():
         return
     if not alive():
         if not start_backend():
-            message('Không tìm thấy máy chủ Thiên Khu (van-phong\\server.py) hoặc Python trên máy này.')
+            message('Không tìm thấy máy chủ (van-phong\\server.py) hoặc Python trên máy này.')
             return
         for _ in range(40):
             if alive():
                 break
             time.sleep(1)
         else:
-            message('Máy chủ Thiên Khu không lên sau 40 giây. Xem van-phong\\server.log và SO-TAY-SU-CO.md.')
+            message('Máy chủ không lên sau 40 giây. Xem van-phong\\server.log và SO-TAY-SU-CO.md.')
             return
     try:
         import webview
