@@ -67,7 +67,7 @@ function say(id,t,d){const s=STAR[id];if(!s)return;s.bub.userData.set(t);s.bub.v
 
 /* sơ đồ khuôn viên: toà điều hành ở giữa phía bắc, trung tâm dữ liệu ở giữa, các phòng ban hai bên */
 const PLAN={brain:[0,-12,{w:5.2,d:5.2,h:13,beacon:1.5,tex:WIN[0]}],sync:[-11,-3,{w:4.4,d:4.4,h:6.5,tex:WIN[1]}],backup:[11,-3,{w:4.4,d:4.4,h:6.5,tex:WIN[1]}],
-  report:[-13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],screen:[13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],vault:[-22,-7,{w:4.2,d:4.2,h:3.6,tex:RACKT}]};
+  report:[-13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],screen:[13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],vault:[-22,-7,{w:4.2,d:4.2,h:3.6,tex:RACKT}],ketoan:[-20,-13.5,{w:4.4,d:4,h:5.2,tex:WIN[1]}]};
 for(const id in PLAN){const p=PLAN[id];mkStar(id,E[id].col,p[0],p[1],E[id].name,p[2])}
 {const a=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.2,6),L(0xc9d2e4));a.position.y=14.8;STAR.brain.g.add(a);STAR.brain.core.position.y=STAR.brain.halo.position.y=16.6;STAR.brain.label.position.y=17.6;STAR.brain.bub.position.y=19.4}
 const KHO=V(0,0,5);
@@ -80,7 +80,7 @@ function mkLine(pts,col,op,dash,seg){const g=new THREE.BufferGeometry().setFromP
   const l=seg?new THREE.LineSegments(g,m):new THREE.Line(g,m);if(dash)l.computeLineDistances();scene.add(l);return l}
 const gp=id=>{const p=STAR[id].g.position;return V(p.x,.22,p.z)};
 /* cáp mạng nội bộ chạy trên mặt sân, nối các phòng ban về toà điều hành và trung tâm dữ liệu */
-const bdLine=mkLine([['brain','sync'],['brain','backup'],['brain','report'],['brain','screen'],['sync','vault'],['sync','kho'],['backup','kho'],['backup','cloud']].reduce((a,p)=>a.concat([gp(p[0]),gp(p[1])]),[]),0x7fb0ff,.5,false,true);
+const bdLine=mkLine([['brain','sync'],['brain','backup'],['brain','report'],['brain','screen'],['report','ketoan'],['sync','vault'],['sync','kho'],['backup','kho'],['backup','cloud']].reduce((a,p)=>a.concat([gp(p[0]),gp(p[1])]),[]),0x7fb0ff,.5,false,true);
 const pointer=mkLine([gp('brain'),gp('kho')],0xffb070,.4,true);
 let lineBoost=0;
 
@@ -102,7 +102,7 @@ function tickFlow(dt){
   flowGeo.setDrawRange(0,FLOW.length);flowGeo.attributes.position.needsUpdate=true;flowGeo.attributes.color.needsUpdate=true;
 }
 const fp=id=>{const p=STAR[id].g.position;return V(p.x,.3,p.z)},lv=id=>STAR[id].k*(.5+STAR[id].flare);
-[['sync','brain'],['backup','brain'],['report','brain'],['screen','brain'],['vault','sync'],['sync','kho'],['kho','backup']].forEach(p=>addFlow(fp(p[0]),fp(p[1]),E[p[0]].col,9,()=>Math.min(lv(p[0])+.15,lv(p[1])+.15)));
+[['sync','brain'],['backup','brain'],['report','brain'],['screen','brain'],['ketoan','report'],['vault','sync'],['sync','kho'],['kho','backup']].forEach(p=>addFlow(fp(p[0]),fp(p[1]),E[p[0]].col,9,()=>Math.min(lv(p[0])+.15,lv(p[1])+.15)));
 addFlow(fp('brain'),fp('kho'),0xffb070,8,()=>lv('brain'));addFlow(fp('kho'),fp('brain'),0x8fd3ff,8,()=>lv('kho')*.8);
 addFlow(fp('backup'),fp('cloud'),E.backup.col,6,()=>backing?1.5:lv('backup')*.25);addFlow(V(24,.4,-9),V(24,8.6,-9),0xe6ecff,7,()=>backing?1.5:STAR.cloud.k*.25);
 mkLine([V(-14,.22,9.4),V(14,.22,9.4)],0x7fb0ff,.3);mkLine([V(0,.22,9.4),V(0,.22,8)],0x7fb0ff,.3);addFlow(V(0,.3,9.4),V(0,.3,8),0x8fd3ff,3,()=>ROOMS.some(r=>r.online)&&netDown<=0?1:.1);
@@ -114,7 +114,7 @@ function drawHolo(hr){const d=live?LIVE.hourly:sim.hourly,mx=Math.max(4,Math.max
 
 /* cây và đèn sân cho khuôn viên */
 {const leaf=L(0x2f7a5a),trunk=L(0x5a4632),pole=L(0x3a4660),bulb=new THREE.MeshBasicMaterial({color:0xffe2a8});
- [[-6,-4],[6,-4],[-17,-11],[17,-11],[-7,-19],[7,-19],[-27,-2],[19,2],[-17,9],[17,9],[-25,-14],[20,-18]].forEach(p=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,7),leaf);c.position.set(p[0],2,p[1]);scene.add(c);box(scene,.25,.9,.25,trunk,p[0],.45,p[1])});
+ [[-6,-4],[6,-4],[-16,-8.5],[17,-11],[-7,-19],[7,-19],[-27,-2],[19,2],[-17,9],[17,9],[-25,-17],[20,-18]].forEach(p=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,7),leaf);c.position.set(p[0],2,p[1]);scene.add(c);box(scene,.25,.9,.25,trunk,p[0],.45,p[1])});
  [[-5,10.6],[5,10.6],[-15,10.6],[15,10.6],[-4,-6],[4,-6],[20,-3],[-18,-2]].forEach(p=>{box(scene,.1,2.4,.1,pole,p[0],1.2,p[1]);const b=new THREE.Mesh(SG,bulb);b.scale.setScalar(.16);b.position.set(p[0],2.5,p[1]);scene.add(b);
    const h=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:0xffd9a0,opacity:.55},ADD)));h.position.set(p[0],2.5,p[1]);h.scale.setScalar(2.2);scene.add(h)})}
 

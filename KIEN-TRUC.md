@@ -106,6 +106,7 @@ Mỗi lần dữ liệu đi từ vùng số lớn sang vùng số nhỏ phải q
 | Vùng 2 → 0: máy chủ đọc hộp thư | Giới hạn kích thước; phân tích khoan dung, sai định dạng thì bỏ qua chứ không hỏng |
 | Vùng 3 → 0: mã mới | PR do người gộp; tự cập nhật chỉ từ `main`, phải qua kiểm thử, hỏng thì quay về |
 | Trình duyệt → máy chủ | Chỉ `127.0.0.1`; kiểm tra Host, Origin, header riêng |
+| Vùng 3 → 0: câu trả lời của hệ thống kế toán | Chỉ gọi tới địa chỉ `https` trong cấu hình; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm; số tiền và tên người không vào trạng thái của máy chủ |
 
 **Hàng rào cứng cho mọi lần gọi Claude không có người ngồi cạnh.** Một phiên Claude Code mặc định mang theo mọi connector và plugin của chủ máy. Lần thử ngày 13/11/2026 trên máy host đếm được 398 công cụ trong phiên hỏi đáp "chỉ đọc", trong đó có gửi thư, chạy SQL và điều khiển máy. Lời dặn không chặn được những thứ đó. Vì vậy mọi lần gọi tự động đều kèm ba cờ:
 
@@ -115,6 +116,8 @@ Mỗi lần dữ liệu đi từ vùng số lớn sang vùng số nhỏ phải q
 
 Sau khi thêm, phiên chỉ còn đúng số công cụ đã nêu, ghi ra ngoài thư mục và đọc file bí mật bị chặn ở tầng công cụ, và mỗi lần gọi nhanh hơn khoảng mười lần vì không phải nạp connector. Kiểm thử giữ ba cờ này ở cả hai nơi.
 
+**Hệ thống kế toán là một hệ thống khác, không phải một phần của trung tâm.** Sổ sách nằm ở đó và ở lại đó. Trung tâm nối vào theo đúng ba cách, đều chỉ đọc: canh sống chết, đếm việc đang chờ qua một cổng có khoá, và giao việc sửa mã cho AI Lab. Chi tiết và hợp đồng giữa hai bên nằm trong `KET-NOI-KE-TOAN.md`.
+
 ## 6. Tổ chức Tác nhân
 
 Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
@@ -123,7 +126,7 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 |---|---|---|---|
 | **Điều hành** | Claude gói cao nhất trên máy host | Cả kho (chỉ đọc), sổ cái, mọi hộp thư | Trả lời về toàn công ty, chia việc lớn thành Việc, tổng hợp, soát kết quả |
 | **Thực thi** | Claude của từng Người | Thư mục của Người đó và `Chung` | Nhận Việc từ hộp thư, làm, trả kết quả |
-| **Xưởng mã** | Các model trong AI Lab qua Agent Orchestrator | Kho mã của trung tâm | Sửa chính phần mềm này, qua PR |
+| **Xưởng mã** | Các model trong AI Lab qua Agent Orchestrator | Kho mã của trung tâm và các kho mã khác của công ty đã đăng ký trong Agent Orchestrator | Sửa phần mềm, mỗi việc kết thúc ở một PR chờ chủ duyệt |
 
 **Trạm là động cơ của tầng Thực thi.** `tram/tram.py` chạy trên máy nhân viên, 20 giây xem hộp thư một lần. Trạm làm phần giao thức bằng mã: nhận việc, báo nhịp tim, ghi kết quả, trả việc, làm tiếp việc dở sau khi bị ngắt. Claude chỉ làm phần việc và trả về một đoạn kết quả. Giao thức không còn phụ thuộc vào việc model có nhớ làm đủ các bước hay không. Người dùng vẫn có thể mở Claude và tự nói "kiểm tra hộp thư"; hai cách không giẫm lên nhau vì nhận việc là thao tác chuyển file.
 
@@ -198,6 +201,7 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 |---|---|---|
 | `van-phong/thienkhu/mien.py` | Khái niệm và quy tắc | Không vào ra. Mọi thứ bên ngoài (giờ, ổ đĩa) do nơi gọi đưa vào. Kiểm thử không cần dựng gì. |
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
+| `van-phong/thienkhu/ke_toan.py` | Hỏi thăm hệ thống kế toán | Nơi duy nhất gọi ra hệ thống kế toán. Chỉ đọc; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm. |
 | `tram/tram.py` | Trạm trên máy nhân viên | Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ: hai bên chỉ gặp nhau qua giao thức. |
 | `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các bộ chuyển chưa tách | Không thêm quy tắc mới vào đây. |
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |
@@ -215,10 +219,11 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | Sổ cái | `C:\Kho\_DAU-NAO\Nhat-ky\` | Mất lịch sử |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
 | Cấu hình | `%APPDATA%\TrungTam\cau-hinh.json` | Về mặc định |
+| Khoá đọc hệ thống kế toán | `%APPDATA%\TrungTam\ke-toan.khoa`, do chủ đặt | Không đếm được việc kế toán đang chờ; canh sống chết vẫn chạy |
 | Mã | Git, bản gốc trên GitHub | Kéo lại được |
 | Trạng thái đang chạy | Bộ nhớ của máy chủ | Tự dựng lại sau vài giây |
 
-`cau-hinh.json` nhận: `ten_cong_ty`, `ten_ngan`, `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`. Biến môi trường thắng file, file thắng mặc định.
+`cau-hinh.json` nhận: `ten_cong_ty`, `ten_ngan`, `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`, và bốn khoá `ke_toan_*` (xem `KET-NOI-KE-TOAN.md`). Biến môi trường thắng file, file thắng mặc định.
 
 ## 12. Hỏng ở đâu thì sao
 
@@ -228,6 +233,7 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | Lính canh chết | Máy chủ chết sẽ không tự lên | Xếp vào điều cần để ý | Chạy lại |
 | Máy host khởi động lại | Mọi thứ dừng | Chỉ khi có lối tắt Startup | Tạo lối tắt một lần |
 | Mất mạng | Đồng bộ dừng, Việc nằm chờ | Tự nối lại | Không |
+| Hệ thống kế toán không trả lời | Kế toán và nhân viên hiện trường không dùng được; trung tâm vẫn chạy | Hỏi lại mỗi phút, hỏng hai lượt liên tiếp thì lên đầu điều cần để ý | Xem nơi đặt máy chủ kế toán |
 | Bản cập nhật lỗi | Không lên bản mới | Quay về bản cũ | Sửa mã |
 | Máy host bị để ở một nhánh thử | Không tự cập nhật | Nhánh đã gộp vào main thì tự về main rồi cập nhật; chưa gộp thì xếp vào điều cần để ý | Gộp hoặc bỏ nhánh |
 | Claude của nhân viên không theo giao thức | Việc kẹt | Điều cần để ý: chờ quá một ngày, làm quá hai ngày | Nhắc người đó |
@@ -299,4 +305,5 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 7. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
 8. **Tầng Điều hành chưa tự chia việc.** Hiện chủ giao từng việc bằng tay.
 9. **Mọi thứ chạy dưới một tài khoản Windows.**
-10. **Các phiên trong AI Lab (Agent Orchestrator) chạy ngoài hàng rào cứng.** Chúng cần chạy lệnh để sửa mã, và mang theo mọi connector của chủ máy. Chỉ giao cho chúng việc sửa phần mềm này.
+10. **Các phiên trong AI Lab (Agent Orchestrator) chạy ngoài hàng rào cứng.** Chúng cần chạy lệnh để sửa mã, và mang theo mọi connector của chủ máy. Chỉ giao cho chúng việc sửa mã trong các kho đã đăng ký, và đọc PR trước khi gộp. Với kho mã kế toán điều này quan trọng gấp đôi: đó là hệ thống giữ tiền và đang chạy thật.
+11. **Trung tâm mới biết hệ thống kế toán sống hay chết.** Số việc kế toán đang chờ cần một cổng đếm ở bên kế toán và một khoá do chủ đặt (xem `KET-NOI-KE-TOAN.md`).
