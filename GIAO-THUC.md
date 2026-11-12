@@ -2,7 +2,7 @@
 
 Đặc tả cách trung tâm và các Tác nhân (Claude trên máy từng người) trao đổi Việc và trạng thái. Hai bên không gọi nhau qua mạng; chúng đọc và ghi file trong một thư mục được Syncthing đồng bộ.
 
-Bản dành cho Claude của nhân viên, viết thành các bước làm theo, nằm ở `C:\Kho\Chung\Claude\CLAUDE.md`. Tài liệu này là bản gốc; hai bản lệch nhau thì bản này đúng.
+Bên phía nhân viên có hai cách làm đúng giao thức này. Cách chính là Trạm (`tram/tram.py`): một chương trình nhỏ tự làm các bước nhận, báo, trả, và chỉ nhờ Claude làm phần việc. Cách thứ hai là người dùng mở Claude và bảo nó làm theo các bước trong `C:\Kho\Chung\Claude\CLAUDE.md`. Tài liệu này là bản gốc; có gì lệch thì bản này đúng.
 
 ## 1. Bố cục
 
@@ -68,7 +68,9 @@ Trạng thái của một Việc là thư mục chứa file của nó. Không c�
 Báo giá ở Bao-gia\2026-11-13 Bao gia Cong ty A.docx. Giá lấy theo bảng 01/11.
 ```
 
-Mục kết quả ghi: đã làm gì, file kết quả ở đâu, và điều gì người giao cần biết. Việc không làm được cũng trả theo đúng cách này, ghi rõ lý do.
+Mục kết quả ghi: đã làm gì, file kết quả ở đâu, và điều gì người giao cần biết. Việc không làm được cũng trả theo đúng cách này, ghi rõ lý do. Trạm trả việc vào `viec-xong\<tên của mình>\` để trung tâm biết ai đã làm.
+
+**Bị ngắt giữa chừng.** Tác nhân khởi động lại thì xem `dang-lam\<tên của mình>\` trước. File đã có mục kết quả thì chỉ chuyển đi; chưa có thì làm lại từ đầu.
 
 **Kết quả thật** (văn bản, bảng tính) lưu như Hồ sơ bình thường trong thư mục của Người, không lưu trong hộp thư.
 

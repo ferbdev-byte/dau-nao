@@ -89,6 +89,9 @@ SENS_GLOBS = ('*cookie*', '*Cookie*', '*COOKIE*', '*password*', '*Password*', '*
 # Claude tra loi cau hoi chi duoc doc trong kho, va khong duoc doc file co ten giong bi mat
 # Khong cap Grep: Grep doc duoc noi dung file ngoai kho
 ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE
+# Hang rao cung cho Claude tra loi cau hoi: chi hai cong cu doc; --restricted bo qua cai dat rieng cua may va nhot cong cu file
+# trong thu muc lam viec; --strict-mcp-config khong nap connector hay plugin nao (neu khong, phien nay thay ca Gmail, co so du lieu...)
+ASK_RAO = ('--tools', 'Read,Glob', '--restricted', '--strict-mcp-config')
 ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
 
 
@@ -637,8 +640,7 @@ def ask(q):
         with lock:
             snap['brain']['busy'] = True
         emit('ask', 'Anh Cường hỏi Toà Điều hành: “' + q[:80] + '”')
-        r = subprocess.run([CLAUDE, '-p', RULES + q, '--tools', 'Read,Glob', '--allowedTools', ASK_ALLOW,
-                            '--disallowedTools', ASK_DENY],
+        r = subprocess.run([CLAUDE, '-p', RULES + q] + list(ASK_RAO) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
                            cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         out = r.stdout.decode('utf-8', 'replace').strip()
