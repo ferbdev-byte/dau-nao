@@ -223,12 +223,14 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | Bản cũ của file | `.stversions` | Mất khả năng lấy lại |
 | Sổ cái | `C:\Kho\_DAU-NAO\Nhat-ky\` | Mất lịch sử |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
-| Cấu hình | `%APPDATA%\TrungTam\cau-hinh.json` | Về mặc định |
+| Cấu hình không bí mật (giờ, tên, địa chỉ) | `_DAU-NAO\cau-hinh.json` trong kho, ngoài git; `%APPDATA%\TrungTam\cau-hinh.json` thắng nếu có | Về mặc định |
 | Khoá đọc hệ thống kế toán | `%APPDATA%\TrungTam\ke-toan.khoa`, do chủ đặt | Không đếm được việc kế toán đang chờ; canh sống chết vẫn chạy |
 | Mã | Git, bản gốc trên GitHub | Kéo lại được |
 | Trạng thái đang chạy | Bộ nhớ của máy chủ | Tự dựng lại sau vài giây |
 
-`cau-hinh.json` nhận: `ten_cong_ty`, `ten_ngan`, `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`, và bốn khoá `ke_toan_*` (xem `KET-NOI-KE-TOAN.md`). Biến môi trường thắng file, file thắng mặc định.
+`cau-hinh.json` nhận: `ten_cong_ty`, `ten_ngan`, `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`, và bốn khoá `ke_toan_*` (xem `KET-NOI-KE-TOAN.md`). Biến môi trường thắng file, file thắng mặc định. Riêng khoá `kho` chỉ đọc từ biến môi trường và file trong `%APPDATA%`.
+
+Có hai nơi vì một lý do thực tế: chương trình đóng gói kiểu MSIX (ứng dụng Claude trên máy host là một) ghi vào `%APPDATA%` thì file rơi vào vùng riêng của chương trình đó, máy chủ chạy bình thường không thấy. Ngày 13/11/2026 máy host mất điện, khởi động lại, và máy chủ lên mà không có cấu hình vì lý do này. Vì vậy thứ không bí mật đặt trong kho, nơi mọi chương trình thấy như nhau; còn bí mật (khoá đọc kế toán, token thông báo) do chủ tự tạo trong `%APPDATA%\TrungTam` bằng Notepad.
 
 ## 12. Hỏng ở đâu thì sao
 

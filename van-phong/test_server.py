@@ -745,6 +745,15 @@ class NhatKyVaCauHinh(unittest.TestCase):
         self.assertFalse(any('Nhat-ky' in rel for rel in srv.walk()))
         self.assertTrue(any(e.get('kind') == 'act' and e.get('do') == 'rescan' for e in srv.events))
 
+    def test_cau_hinh_trong_kho_duoc_doc_va_file_ngoai_kho_thang(self):
+        self.assertEqual(srv.CONF_KHO, os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json'))
+        p = os.path.join(TMP, 'ch.json')
+        viet(p, '{"ke_toan_web": "https://a.example.vn", "gio_bao_cao": "06:00"}')
+        self.assertEqual(dict(srv.load_conf(p), **{'gio_bao_cao': '08:00'}), {'ke_toan_web': 'https://a.example.vn', 'gio_bao_cao': '08:00'})
+        viet(p, 'không phải json')
+        self.assertEqual(srv.load_conf(p), {})                      # file hỏng thì coi như không có, máy chủ vẫn lên
+        self.assertEqual(srv.load_conf(os.path.join(TMP, 'khong-co.json')), {})
+
     def test_cau_hinh_mac_dinh_va_gio(self):
         c = srv.snapshot(0)['conf']
         self.assertEqual((c['bao_cao'], c['sao_luu'], c['nhac_viec']), ('07:35', '22:00', '17:00'))
