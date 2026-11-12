@@ -22,20 +22,9 @@ function calcLS(s){
   const r=s.report;
   LS.report={st:r.today?'ready':'wait',off:false,text:(r.today?'Đã có báo cáo hôm nay':'Chưa có báo cáo hôm nay')+(s.notify?', Telegram đã nối':', chưa nối Telegram'),
     detail:r.last?'Báo cáo gần nhất: '+r.last+' ('+ago(r.last_t)+').':'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Thư Ký tự lập báo cáo sau 7h35 mỗi sáng, hoặc bấm Lập báo cáo ngay.'};
-  const kt=s.ketoan||{},kw=kt.web,ka=kt.api,kv=kt.tasks,kd=[kw&&!kw.ok?'trang web':'',ka&&!ka.ok?'máy chủ':''].filter(Boolean);
-  LS.ketoan=!kt.configured?{st:'off',off:true,pill:'Chưa nối',text:'Chưa nối hệ thống kế toán',detail:'Chưa có địa chỉ hệ thống kế toán trong cấu hình của máy host (khoá ke_toan_web và ke_toan_api, xem KET-NOI-KE-TOAN.md).'}
-    :!kt.checked?{st:'wait',off:false,text:'Đang hỏi thăm hệ thống kế toán',detail:'Đang hỏi thăm hệ thống kế toán lần đầu…'}
-    :{st:kd.length?(kt.fails>=2?'off':'wait'):'ready',off:false,pill:kd.length?(kt.fails>=2?'Không trả lời':'Đang hỏi lại'):'',
-      text:kd.length?'Không trả lời: '+kd.join(' và ')+(kt.down_since?', đã '+dur(Date.now()/1000-kt.down_since):''):kv&&kv.ok?(kv.total?kv.total+' việc kế toán đang chờ':'Đang chạy, không có việc nào chờ'):'Đang chạy',
-      detail:(kd.length?'Hệ thống kế toán không trả lời ('+kd.join(' và ')+').':'Trang web và máy chủ của hệ thống kế toán đều trả lời'+(ka&&ka.ok?' (máy chủ '+(ka.ms<1000?ka.ms+' ms':(ka.ms/1000).toFixed(1).replace('.',',')+' giây')+')':'')+'.')+' Hỏi thăm lần cuối '+ago(kt.checked)+'. '+
-        (kv&&kv.ok?(kv.total?'Việc đang chờ: '+kv.groups.map(g=>g.title+' ('+g.total+')').join(', ')+'.':'Không có việc kế toán nào đang chờ.')
-          :kv&&(kv.code===401||kv.code===403)?'Hệ thống kế toán từ chối khoá đọc của trung tâm nên chưa đếm được việc đang chờ.'
-          :kv&&kv.code===404?'Đã có khoá đọc, nhưng bên hệ thống kế toán chưa có cổng đếm việc cho trung tâm.'
-          :kt.key?'Chưa đếm được việc đang chờ.':'Chưa đếm việc đang chờ: máy host chưa có khoá đọc (xem KET-NOI-KE-TOAN.md).')+' Trung tâm chỉ đọc số đếm, không lấy số tiền hay nội dung sổ sách.'};
-  const tm=s.screen||{};
-  LS.screen=tm.installed?{st:'ready',off:false,text:tm.last&&Date.now()/1000-tm.last<300?'Vừa đọc màn hình một ứng dụng':'Chờ lệnh',
-      detail:'Công cụ điều khiển ứng dụng (agent-desktop '+tm.version+') đã cài trên máy host: đọc và bấm ứng dụng qua cây trợ năng của Windows, không cần chụp màn hình.'+(tm.last?' Lần gần nhất đọc màn hình: '+ago(tm.last)+'.':' Chưa dùng lần nào.')+' Chỉ phiên do anh giao việc mới được dùng; Trạm và khung hỏi đáp không có công cụ này.'}
-    :{st:'off',off:true,pill:'Chưa cài',text:'Chưa cài công cụ điều khiển ứng dụng',detail:'Chưa thấy agent-desktop trên máy host. Khi chưa có, điều khiển màn hình chỉ chạy theo lệnh trong chat Claude và trang này không đo được.'};
+  /* phòng ban mô-đun: máy chủ đã soạn sẵn thẻ và danh sách lệnh, trang chỉ việc bày ra */
+  phongLoc(s.phong).forEach(d=>{if(!E[d.ma]||!E[d.ma].dept)return;
+    LS[d.ma]={st:d.st==='ready'||d.st==='wait'?d.st:'off',off:!!d.off,pill:String(d.pill||''),text:String(d.text||''),detail:String(d.detail||'')};ACT[d.ma]=lenhPhong(d)});
   const c=s.cookie;
   LS.vault={st:c.count?'wait':'off',off:!c.count,text:c.count?'Cảnh báo: '+c.count+' file tên nghi chứa cookie, mật khẩu hoặc token nằm trong kho':'Chưa cài kho cookie',
     detail:c.count?'Có '+c.count+' file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ. Nên chuyển sang kho mật khẩu riêng.':'Chưa cài kho cookie riêng. Trang này chỉ kiểm tra tên file, không đọc nội dung.'};

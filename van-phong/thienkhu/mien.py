@@ -116,12 +116,13 @@ CAO, VUA, THAP = 'cao', 'vua', 'thap'
 _THU_TU = {CAO: 0, VUA: 1, THAP: 2}
 
 
-def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
+def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_phong=()):
     """Từ ảnh chụp trạng thái, rút ra danh sách điều cần để ý, nặng trước nhẹ sau.
 
     s: trạng thái của máy chủ. now: giây. ngay_lam_viec(t): số ngày làm việc từ t tới nay.
     linh_canh: lính canh có đang chạy. o_dia: (trống, tổng) hoặc None.
     Mỗi mục: muc, ma, text, goi_y; có thể kèm do (lệnh cho /api/act), nut (chữ trên nút), ai (tên người).
+    cua_phong: các mục cùng hình dạng do phòng ban tự nêu, được xếp chung theo mức.
     """
     W = []
 
@@ -155,21 +156,6 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
                  'Nhắc %s mở Claude trong thư mục làm việc đã đồng bộ.' % u['name'], ai=u['name'])
         if u.get('doing_old') and now - u['doing_old'] > 2 * 86400:
             them(VUA, 'viec-ket', '%s có việc ở trạng thái đang làm hơn hai ngày.' % u['name'], 'Hỏi %s việc đó tới đâu rồi.' % u['name'], ai=u['name'])
-    kt = s.get('ketoan') or {}
-    if kt.get('configured'):
-        hong = [n for n, x in (('trang web', kt.get('web')), ('máy chủ', kt.get('api'))) if x and not x.get('ok')]
-        if hong and (kt.get('fails') or 0) >= 2:   # một lượt hỏng lẻ thì chưa báo
-            them(CAO, 'ke-toan-dung', 'Hệ thống kế toán không trả lời (%s), đã %s.' % (' và '.join(hong), khoang(now - (kt.get('down_since') or now))),
-                 'Kế toán và nhân viên ngoài hiện trường đang không dùng được. Mở thử trang, rồi xem trạng thái dịch vụ ở nơi đặt máy chủ.',
-                 {'do': 'open', 'target': 'ketoan'}, 'Mở thử')
-        v = kt.get('tasks') or {}
-        if v.get('ok') and v.get('total'):
-            nhom = sorted(v.get('groups') or [], key=lambda g: -g['total'])
-            ke = ', '.join('%s (%d)' % (g['title'], g['total']) for g in nhom[:3]) + (' và nhóm khác' if len(nhom) > 3 else '')
-            them(VUA, 'ke-toan-viec', 'Kế toán có %d việc đang chờ: %s.' % (v['total'], ke), '', {'do': 'open', 'target': 'ketoan'}, 'Mở Kế toán')
-        elif v and v.get('code') in (401, 403):
-            them(THAP, 'ke-toan-khoa', 'Hệ thống kế toán từ chối khoá đọc của trung tâm nên chưa đếm được việc đang chờ.',
-                 'Khoá trong file ke-toan.khoa trên máy host phải khớp với khoá đặt bên hệ thống kế toán (xem KET-NOI-KE-TOAN.md).')
     cn = s.get('update') or {}
     if cn.get('ok'):
         if cn.get('branch') and cn['branch'] != 'main':   # xét nhánh trước: đang ở nhánh khác thì nút cập nhật không làm được gì
@@ -187,5 +173,6 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
             them(THAP, 'chua-gui', '%s chưa gửi file nào về kho.' % u['name'], ai=u['name'])
         elif ngay_lam_viec(u['last']) > 3:
             them(THAP, 'vang', '%s không có file mới trong %d ngày làm việc.' % (u['name'], ngay_lam_viec(u['last'])), ai=u['name'])
+    W.extend(cua_phong)   # điều cần để ý do các phòng ban tự nêu (thienkhu/phong)
     W.sort(key=lambda w: _THU_TU[w['muc']])
     return W

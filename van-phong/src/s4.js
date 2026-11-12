@@ -2,7 +2,8 @@
 /* ================= camera, bấm chọn, bàn điều khiển ================= */
 let camFly=null;
 const HOME={pos:V(-20,33,48),tgt:V(4,2,2)};
-const homeView=()=>({pos:HOME.tgt.clone().add(HOME.pos.clone().sub(HOME.tgt).multiplyScalar(cam.aspect<1?1.5:1)),tgt:HOME.tgt.clone()});
+/* khung hình càng hẹp thì máy quay lùi ra và ngẩng cao hơn: toà ngoài rìa không bị cắt mà khuôn viên vẫn lấp đầy chiều cao */
+const homeView=()=>{const t=clamp((1.5/cam.aspect-1)/.6,0,1),d=HOME.pos.clone().sub(HOME.tgt);d.set(d.x*(1-.3*t),d.y*(1+.3*t),d.z*(1-.08*t)).multiplyScalar(1+.22*t);return{pos:HOME.tgt.clone().add(d),tgt:HOME.tgt.clone()}};
 function entPos(id,v){const s=STAR[id];return s?v.copy(s.g.position):v.copy(HOME.tgt)}
 const tmp=V(0,0,0);
 function flyTo(id){if(!STAR[id])return;entPos(id,tmp);tmp.y+=MD[id]?6:id==='brain'?7:2;const d=id==='kho'?30:R[id]?16:MD[id]?24:id==='brain'?34:26;camFly=MD[id]?{pos:V(tmp.x-d*.55,tmp.y+d*.5,tmp.z+d*.62),tgt:tmp.clone()}:{pos:V(tmp.x-d*.35,tmp.y+d*.55,tmp.z+d*.8),tgt:tmp.clone()}}
@@ -12,7 +13,7 @@ let TOUR=[],tourI=0;
 function tourStep(){const id=TOUR[tourI++%TOUR.length];selected=id;flyTo(id);flare(id,1.5);renderCard()}
 btnTour.addEventListener('click',()=>{
   if(tourTimer){stopTour();return}
-  tourI=0;TOUR=['brain','sync','kho'].concat(ROOMS.slice(0,2).map(r=>r.id),['backup','cloud','report','ketoan','screen','vault'],MODELS.filter(m=>m.e.st==='ready').slice(0,2).map(m=>m.id));
+  tourI=0;TOUR=['brain','sync','kho'].concat(ROOMS.slice(0,2).map(r=>r.id),['backup','cloud','report'].concat(PHONG.map(d=>d.ma),['vault']),MODELS.filter(m=>m.e.st==='ready').slice(0,2).map(m=>m.id));
   tourStep();tourTimer=setInterval(tourStep,6500);btnTour.setAttribute('aria-pressed','true');btnTour.textContent='Dừng tham quan'});
 const ray=new THREE.Raycaster();let down=null;
 canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(tourTimer)stopTour();camFly=null});
@@ -81,7 +82,7 @@ async function askBrain(q){
     try{
       const opts={modelTier:'quick',cache:false,onText:u=>{out.textContent=u.text;msgs.scrollTop=msgs.scrollHeight}};
       if(toolsOK)opts.tools=[{name:'office_action',
-        description:'Ra lệnh cho công ty mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho anh Cường; send_docs = các phòng gửi count hồ sơ thử; build_room = kê thêm một bàn cho một nhân viên mới; come = gọi và hướng camera tới phòng ban target (brain, sync, backup, report, screen, vault); net_down = giả lập mất mạng 15 giây.',
+        description:'Ra lệnh cho công ty mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho anh Cường; send_docs = các phòng gửi count hồ sơ thử; build_room = kê thêm một bàn cho một nhân viên mới; come = gọi và hướng camera tới phòng ban target ('+agents.map(a=>a.id).join(', ')+'); net_down = giả lập mất mạng 15 giây.',
         inputSchema:{type:'object',properties:{action:{type:'string',enum:['standup','backup','report','inventory','cookie','send_docs','build_room','come','net_down']},target:{type:'string'},count:{type:'number'}},required:['action']},
         execute:inp=>doAction(String(inp.action),{target:String(inp.target||''),count:Number(inp.count)||3})}];
       const res=await sampleFn([{role:'user',content:rules()}].concat(turns.slice(-6),[{role:'user',content:q}]),opts);
