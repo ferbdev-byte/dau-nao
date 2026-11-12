@@ -50,6 +50,9 @@ function updUI(){
   if(!live){actText.kho=sim.filedTotal+' hồ sơ, hôm nay thêm '+sim.filedToday;actText.cloud='Đã nhận '+sim.backed+'/'+sim.filedTotal+' hồ sơ · gần nhất '+sim.lastBackup}
   ENT.forEach(e=>{const el=rosterAct[e.id];if(!el)return;const s=actOf(e.id);if(el.textContent!==s)el.textContent=s});
   const ca=$('card-act');if(ca){const s=actOf(selected);if(ca.textContent!==s)ca.textContent=s}
+  drawHolo(Math.floor(sim.min/60));
+  {const kt=live?'Trung tâm dữ liệu · '+LIVE.kho.files+' file':'Trung tâm dữ liệu · '+sim.filedTotal+' hồ sơ',kl=STAR.kho.label;if(kl.userData.text!==kt)kl.userData.set(kt);
+   if(!live){const ct='Cloud · '+sim.backed+'/'+sim.filedTotal,cl=STAR.cloud.label;if(cl.userData.text!==ct)cl.userData.set(ct)}}
   updStats();
 }
 
@@ -74,14 +77,14 @@ const tA=V(0,0,0);
 function loop(now){
   const rdt=Math.min((now-last)/1000,.05);last=now;RT+=rdt;const dt=rdt*sim.speed,fx=live?rdt:rdt*Math.min(sim.speed,3);
   for(let r=dt;r>1e-6;r-=.1)stepSim(Math.min(r,.1));
-  tickMeteors(fx);
+  tickMeteors(fx);tickFlow(fx);RACKT.offset.y-=rdt*.22;{const w=Math.floor(RT/1.3);WIN[0].offset.y=(w%10)/10;WIN[1].offset.y=(Math.floor(w/2)%10)/10;WIN[2].offset.y=(Math.floor(w/3)%8)/8}
   const down_=netDown>0;
   for(const id in STAR){const s=STAR[id];s.flare=Math.max(0,s.flare-rdt*.9);s.k=lerp(s.k,s.kt,Math.min(1,rdt*2.5));s.born=Math.min(1,s.born+rdt*.6);
     const tw=1+Math.sin(RT*(1.3+s.ph*.2)+s.ph)*.07,b=(s.k*tw+s.flare*.7)*s.born,sel=id===selected?1.12:1;
     s.halo.scale.setScalar(s.size*3.6*(.45+.55*b)*sel);if(s.win)s.win.emissiveIntensity=.12+.9*Math.min(1.4,b);s.halo.material.opacity=clamp(.18+.82*b,0,1);s.core.scale.setScalar(s.size*.2*(.5+.5*Math.min(b,1.6)));
     if(s.bubT>0){s.bubT-=rdt;if(s.bubT<=0)s.bub.visible=false}}
   for(const r of ROOMS){if(!r.star)continue;roomPos(r,r.star.g.position);const p=r.tether.geometry.attributes.position;p.setXYZ(0,r.star.g.position.x,.22,r.star.g.position.z);p.needsUpdate=true;
-    if(r.fig){r.fig.visible=r.online;r.scr.color.setHex(r.online?r.e.col:0x1a2233)}r.tether.material.color.setHex(down_?0xe5484d:r.e.col);r.tether.material.opacity=down_?.5:r.online?.42+r.star.flare*.3:.08}
+    if(r.fig){r.fig.visible=r.online;r.fig.position.y=Math.abs(Math.sin(RT*3+r.i))*.05;r.scr.color.setHex(r.online?r.e.col:0x1a2233)}r.tether.material.color.setHex(down_?0xe5484d:r.e.col);r.tether.material.opacity=down_?.5:r.online?.42+r.star.flare*.3:.08}
   for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.5+i*.28;o.position.set(Math.cos(a)*(rr+.5),2.2+Math.sin(a*1.3+i)*.9,Math.sin(a)*(rr+.5))});
     m.panel.material.opacity=selected===m.id?1:.86}
   khoRing.rotation.y+=rdt*(.12+STAR.kho.flare*.9);khoDocs.geometry.setDrawRange(0,live?Math.min(220,30+LIVE.kho.files):Math.min(220,60+sim.filedToday*3));

@@ -19,7 +19,8 @@ const SOFT=cvTex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.ad
 /* cửa sổ sáng đèn của toà nhà và dải đèn của tủ máy chủ */
 function winTex(cols,rows,lit){return cvTex(64,128,g=>{g.fillStyle='#000';g.fillRect(0,0,64,128);const cw=64/cols,rh=128/rows;
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(Math.random()>lit)continue;g.fillStyle='rgba(255,255,255,'+rnd(.45,1).toFixed(2)+')';g.fillRect(c*cw+cw*.18,r*rh+rh*.22,cw*.64,rh*.56)}})}
-const WIN=[winTex(4,10,.72),winTex(4,10,.6),winTex(5,8,.8)],RACKT=cvTex(64,128,g=>{g.fillStyle='#000';g.fillRect(0,0,64,128);for(let r=0;r<16;r++){g.fillStyle='rgba(255,255,255,'+(r%3?'.35':'.95')+')';g.fillRect(8,r*8+2,Math.random()<.5?30:46,3)}});
+const WIN=[winTex(4,10,.72),winTex(4,10,.6),winTex(5,8,.8)];WIN.forEach(t=>{t.wrapT=THREE.RepeatWrapping});
+const RACKT=cvTex(64,128,g=>{g.fillStyle='#000';g.fillRect(0,0,64,128);for(let r=0;r<16;r++){g.fillStyle='rgba(255,255,255,'+(r%3?'.35':'.95')+')';g.fillRect(8,r*8+2,Math.random()<.5?30:46,3)}});RACKT.wrapT=THREE.RepeatWrapping;
 scene.add(new THREE.AmbientLight(0x9fb4e0,.62));
 {const d=new THREE.DirectionalLight(0xffe2c0,.75);d.position.set(-30,60,40);scene.add(d)}
 
@@ -89,6 +90,34 @@ const khoRing=new THREE.Group();khoRing.position.set(KHO.x,5.2,KHO.z);scene.add(
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));khoRing.add(new THREE.Points(g,new THREE.PointsMaterial(Object.assign({size:.3,map:SOFT,color:0x9fdcff},ADD))))}
 const khoDocs=khoRing.children[0];
 
+/* dòng dữ liệu: những đốm sáng chạy dọc cáp, nhanh và sáng hơn khi nơi đó đang bận */
+const FLOW=[],FCAP=900,flowGeo=new THREE.BufferGeometry();
+flowGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(FCAP*3),3));flowGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(FCAP*3),3));flowGeo.setDrawRange(0,0);
+{const p=new THREE.Points(flowGeo,new THREE.PointsMaterial(Object.assign({size:1.15,map:GLOW,vertexColors:true},ADD)));p.frustumCulled=false;scene.add(p)}
+function addFlow(a,b,col,n,act){const L=Math.max(3,a.distanceTo(b));for(let i=0;i<n&&FLOW.length<FCAP;i++)FLOW.push({a,b,c:new THREE.Color(col),t:Math.random(),sp:rnd(3.5,6.5)/L,act})}
+function tickFlow(dt){
+  const P=flowGeo.attributes.position.array,C=flowGeo.attributes.color.array;
+  for(let i=0;i<FLOW.length;i++){const f=FLOW[i],k=f.act();f.t+=dt*f.sp*(.35+k);if(f.t>1)f.t-=1;const j=i*3,e=Math.sin(f.t*PI);
+    P[j]=lerp(f.a.x,f.b.x,f.t);P[j+1]=lerp(f.a.y,f.b.y,f.t);P[j+2]=lerp(f.a.z,f.b.z,f.t);const b=Math.min(1.6,k)*(.55+.45*e);C[j]=f.c.r*b;C[j+1]=f.c.g*b;C[j+2]=f.c.b*b}
+  flowGeo.setDrawRange(0,FLOW.length);flowGeo.attributes.position.needsUpdate=true;flowGeo.attributes.color.needsUpdate=true;
+}
+const fp=id=>{const p=STAR[id].g.position;return V(p.x,.3,p.z)},lv=id=>STAR[id].k*(.5+STAR[id].flare);
+[['sync','brain'],['backup','brain'],['report','brain'],['screen','brain'],['vault','sync'],['sync','kho'],['kho','backup']].forEach(p=>addFlow(fp(p[0]),fp(p[1]),E[p[0]].col,9,()=>Math.min(lv(p[0])+.15,lv(p[1])+.15)));
+addFlow(fp('brain'),fp('kho'),0xffb070,8,()=>lv('brain'));addFlow(fp('kho'),fp('brain'),0x8fd3ff,8,()=>lv('kho')*.8);
+addFlow(fp('backup'),fp('cloud'),E.backup.col,6,()=>backing?1.5:lv('backup')*.25);addFlow(V(24,.4,-9),V(24,8.6,-9),0xe6ecff,7,()=>backing?1.5:STAR.cloud.k*.25);
+mkLine([V(-14,.22,9.4),V(14,.22,9.4)],0x7fb0ff,.3);mkLine([V(0,.22,9.4),V(0,.22,8)],0x7fb0ff,.3);addFlow(V(0,.3,9.4),V(0,.3,8),0x8fd3ff,3,()=>ROOMS.some(r=>r.online)&&netDown<=0?1:.1);
+
+/* biểu đồ nổi trên nóc trung tâm dữ liệu: số hồ sơ theo từng giờ từ 7h tới 18h */
+const holoBars=[];{const m0=new THREE.MeshBasicMaterial(Object.assign({color:0x57c7ff,opacity:.75},ADD)),m1=new THREE.MeshBasicMaterial(Object.assign({color:0xffb070,opacity:.95},ADD));
+  for(let i=0;i<12;i++){const b=box(scene,.42,1,.42,m0,KHO.x-3.85+i*.7,6.4,KHO.z);b.userData={m0,m1};holoBars.push(b)}}
+function drawHolo(hr){const d=live?LIVE.hourly:sim.hourly,mx=Math.max(4,Math.max.apply(null,d));holoBars.forEach((b,i)=>{const h=.08+d[7+i]/mx*3.2;b.scale.y=h;b.position.y=6.2+h/2;b.material=7+i===hr?b.userData.m1:b.userData.m0})}
+
+/* cây và đèn sân cho khuôn viên */
+{const leaf=L(0x2f7a5a),trunk=L(0x5a4632),pole=L(0x3a4660),bulb=new THREE.MeshBasicMaterial({color:0xffe2a8});
+ [[-6,-4],[6,-4],[-17,-11],[17,-11],[-7,-19],[7,-19],[-27,-2],[19,2],[-17,9],[17,9],[-25,-14],[20,-18]].forEach(p=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,7),leaf);c.position.set(p[0],2,p[1]);scene.add(c);box(scene,.25,.9,.25,trunk,p[0],.45,p[1])});
+ [[-5,10.6],[5,10.6],[-15,10.6],[15,10.6],[-4,-6],[4,-6],[20,-3],[-18,-2]].forEach(p=>{box(scene,.1,2.4,.1,pole,p[0],1.2,p[1]);const b=new THREE.Mesh(SG,bulb);b.scale.setScalar(.16);b.position.set(p[0],2.5,p[1]);scene.add(b);
+   const h=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:0xffd9a0,opacity:.55},ADD)));h.position.set(p[0],2.5,p[1]);h.scale.setScalar(2.2);scene.add(h)})}
+
 /* khu làm việc mở: mỗi nhân viên một bàn, hết chỗ thì thêm một dãy bàn mới */
 const orbits=[],PER=6;
 function roomPos(r,v){return v.set((r.i%PER-(PER-1)/2)*5.2,0,16+Math.floor(r.i/PER)*5.4)}
@@ -99,7 +128,8 @@ function buildRoom(r){
     r.scr=new THREE.MeshBasicMaterial({color:r.e.col});box(g,1.1,.7,.06,r.scr,0,1.5,-.6);box(g,.1,.25,.1,L(0x2b3342),0,1.1,-.6);
     r.fig=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.26,.3,.9,10),L(r.e.col));b.position.y=.75;r.fig.add(b);const hd=new THREE.Mesh(SG,figHead);hd.scale.setScalar(.24);hd.position.y=1.45;r.fig.add(hd);r.fig.position.z=.55;g.add(r.fig)}});
   roomPos(r,s.g.position);s.at.set(s.g.position.x,1.3,s.g.position.z);r.star=s;s.k=s.kt=.3;
-  r.tether=mkLine([gp(r.id),V(s.g.position.x,.22,9.4)],r.e.col,.12);r.wait=0;r.manual=false;
+  const bx=V(s.g.position.x,.22,9.4);r.tether=mkLine([gp(r.id),bx],r.e.col,.12);r.wait=0;r.manual=false;
+  const on=()=>r.online&&netDown<=0?1:0;addFlow(V(s.g.position.x,.3,s.g.position.z),V(bx.x,.3,9.4),r.e.col,5,on);if(Math.abs(bx.x)>.5)addFlow(V(bx.x,.3,9.4),V(0,.3,9.4),r.e.col,4,on);
 }
 ROOMS.forEach(buildRoom);
 
@@ -126,7 +156,7 @@ function buildModel(m){
 }
 MODELS.forEach(buildModel);
 let ndLine=null;
-if(MODELS.length){ndLine=mkLine([gp('backup')].concat([V(NDC[0]-3,.22,-3),V(NDC[0]-3,.22,NDC[1]+(Math.min(4,MODELS.length)-1)*5.6)]),0xffd98a,.4);
+if(MODELS.length){addFlow(fp('backup'),V(NDC[0]-3,.3,-3),0xffd98a,4,()=>.25+MODELS.reduce((a,m)=>a+m.busy,0));addFlow(V(NDC[0]-3,.3,-3),V(NDC[0]-3,.3,NDC[1]+(Math.min(4,MODELS.length)-1)*5.6),0xffd98a,6,()=>.25+MODELS.reduce((a,m)=>a+m.busy,0));ndLine=mkLine([gp('backup')].concat([V(NDC[0]-3,.22,-3),V(NDC[0]-3,.22,NDC[1]+(Math.min(4,MODELS.length)-1)*5.6)]),0xffd98a,.4);
   box(scene,10+Math.floor((MODELS.length-1)/4)*6,.16,Math.min(4,MODELS.length)*5.6+3,L(0x18243a),NDC[0]+Math.floor((MODELS.length-1)/4)*3,.08,NDC[1]+(Math.min(4,MODELS.length)-1)*2.8);
   const l=textSprite('AI Lab · các model',{h:.026});l.position.set(NDC[0],.4,NDC[1]-5);scene.add(l)}
 {const l=textSprite('Khu làm việc',{h:.026});l.position.set(-19,.4,16);scene.add(l)}
@@ -156,4 +186,4 @@ function tickMeteors(dt){
 /* tia sáng nối hai nơi trong chốc lát */
 const beams=[];
 function beam(a,b,col){const l=mkLine([posOf(a).clone(),posOf(b).clone()],col||0xffb070,.9);l.material.blending=THREE.AdditiveBlending;beams.push({l,a,b,t:1})}
-const selRing=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));selRing.rotation.x=-PI/2;scene.add(selRing);
+const selRing=new THREE.Mesh(new THREE.RingGeometry(.965,1,64),new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));selRing.rotation.x=-PI/2;scene.add(selRing);
