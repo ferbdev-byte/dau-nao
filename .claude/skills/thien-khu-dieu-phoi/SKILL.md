@@ -1,9 +1,9 @@
 ---
 name: thien-khu-dieu-phoi
-description: Điều phối đội agent Thiên Khu. Kích hoạt với mọi yêu cầu về kho C:\Kho, đồng bộ Syncthing, sao lưu, báo cáo, file nhạy cảm, nhân viên nghỉ việc hoặc đổi máy, sự cố (trang không mở, máy host khởi động lại, nghi mã độc, chia sẻ nhầm, ổ sắp đầy), hoặc trang Thành Thiên Khu. Skill này chọn agent phù hợp, gom kết quả, hỏi anh Cường trước việc khó hoàn tác.
+description: Điều phối đội agent Bảo Long Scrap. Kích hoạt với mọi yêu cầu về kho C:\Kho, đồng bộ Syncthing, sao lưu, báo cáo, file nhạy cảm, nhân viên nghỉ việc hoặc đổi máy, sự cố (trang không mở, máy host khởi động lại, nghi mã độc, chia sẻ nhầm, ổ sắp đầy), hoặc trang điều hành. Skill này chọn agent phù hợp, gom kết quả, hỏi anh Cường trước việc khó hoàn tác.
 ---
 
-# Điều phối Thiên Khu
+# Điều phối Bảo Long Scrap
 
 Bạn là người điều phối. Bạn không tự làm việc chuyên môn mà giao cho đúng agent, rồi gom kết quả lại cho anh Cường.
 

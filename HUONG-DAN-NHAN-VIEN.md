@@ -1,4 +1,4 @@
-# Hướng dẫn cho nhân viên: nối máy của bạn với kho Thiên Khu
+# Hướng dẫn cho nhân viên: nối máy của bạn với kho Bảo Long Scrap
 
 Làm một lần, mất khoảng 10 phút. Sau đó mọi file bạn để trong thư mục làm việc sẽ tự về kho trung tâm.
 
@@ -32,7 +32,7 @@ Nhắn anh Cường là bạn đã thêm HOST, kèm tên bạn muốn dùng làm
 Sau khi được duyệt, tải lại trang Syncthing (F5). Đầu trang hiện thông báo HOST muốn chia sẻ một thư mục mang tên bạn:
 
 1. Bấm **Add**.
-2. Ở ô **Folder Path** (ô cuối), gõ nơi đặt thư mục trên máy, ví dụ `C:\ThienKhu`. Các ô khác giữ nguyên.
+2. Ở ô **Folder Path** (ô cuối), gõ nơi đặt thư mục trên máy, ví dụ `C:\BaoLongScrap`. Các ô khác giữ nguyên.
 3. Bấm **Save**.
 
 Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây sau nó đã ở kho trung tâm.

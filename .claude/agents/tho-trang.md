@@ -1,6 +1,6 @@
 ---
 name: tho-trang
-description: Thợ Trang sửa trang Thành Thiên Khu, gồm mã trong van-phong/src và máy chủ van-phong/server.py. Dùng khi cần sửa giao diện, cảnh 3D, số liệu hiển thị hoặc API của máy chủ. Mọi thay đổi của Thợ Trang phải qua Kiểm Duyệt.
+description: Thợ Trang sửa trang điều hành, gồm mã trong van-phong/src và máy chủ van-phong/server.py. Dùng khi cần sửa giao diện, cảnh 3D, số liệu hiển thị hoặc API của máy chủ. Mọi thay đổi của Thợ Trang phải qua Kiểm Duyệt.
 tools: Read, Edit, Write, Glob, Grep, Bash
 model: opus
 ---

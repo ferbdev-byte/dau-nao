@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Miền của Thiên Khu: khái niệm và quy tắc, không có vào ra.
+"""Miền của trung tâm: khái niệm và quy tắc, không có vào ra.
 
 Mọi hàm ở đây nhận dữ liệu và trả dữ liệu. Thời gian, ổ đĩa, trạng thái lính canh đều do nơi gọi đưa vào.
 """
@@ -10,7 +10,7 @@ import re
 # ---------- giao thức hộp thư ----------
 GIAO_THUC = 1                       # phiên bản giao thức ghi trong đầu mỗi file việc
 CHO, DANG_LAM, XONG = 'cho', 'dang-lam', 'xong'
-THU_MUC = {'viec-moi': CHO, 'dang-lam': DANG_LAM, 'viec-xong': XONG}   # thư mục trong _thien-khu -> trạng thái của việc
+THU_MUC = {'viec-moi': CHO, 'dang-lam': DANG_LAM, 'viec-xong': XONG}   # thư mục trong hộp thư -> trạng thái của việc
 
 _KET_QUA = re.compile(r'^[ \t]*#{1,3}[ \t]*(kết quả|ket qua)[ \t]*:?[ \t]*$', re.I | re.M)
 _MA = re.compile(r'^(\d{8})-(\d{6})')
@@ -29,9 +29,16 @@ def tieu_de(text, n=90):
     return 'Việc không có tiêu đề'
 
 
+def ten_ngan(ten):
+    """Tên gọi gọn của công ty: bỏ chữ 'Công ty' ở đầu. 'Công Ty Bảo Long Scrap' -> 'Bảo Long Scrap'."""
+    t = ' '.join(str(ten).split())
+    m = re.match(r'(?i)c[oô]ng\s*ty\s+(.+)', t)
+    return (m.group(1) if m else t) or t
+
+
 def soan_viec(ma, nguoi, text, now, tu='trung-tam'):
     """Nội dung một file việc: phần đầu máy đọc được, rồi tới lời giao việc nguyên văn."""
-    dau = ['---', 'thien-khu: %d' % GIAO_THUC, 'id: ' + ma, 'cho: ' + nguoi, 'tu: ' + tu,
+    dau = ['---', 'giao-thuc: %d' % GIAO_THUC, 'id: ' + ma, 'cho: ' + nguoi, 'tu: ' + tu,
            'luc: ' + now.strftime('%Y-%m-%dT%H:%M:%S'), '---', '']
     return '\n'.join(dau) + text.strip() + '\n'
 
@@ -72,7 +79,7 @@ def doc_viec(ten_file, text):
                 meta['cho'] = s.split(':', 1)[1].strip()
             elif s.lower().startswith('giao lúc:'):
                 meta['luc'] = s.split(':', 1)[1].strip()
-            elif s != '# Việc từ Thiên Khu':
+            elif s != '# Việc từ Thiên Khu':   # dòng đầu của file kiểu cũ, viết từ thời hệ thống còn tên Thiên Khu
                 giu.append(ln)
         than = '\n'.join(giu)
     m = _KET_QUA.search(than)
@@ -81,7 +88,7 @@ def doc_viec(ten_file, text):
         than = than[:m.start()]
     goc = ten_file[:-3] if ten_file.lower().endswith('.md') else ten_file
     ma = meta.get('id') or goc
-    v = meta.get('thien-khu', '')
+    v = meta.get('giao-thuc') or meta.get('thien-khu', '')   # 'thien-khu' là tên cũ của khoá này
     return {'id': ma[:60], 'v': int(v) if v.isdigit() else 0, 'cho': meta.get('cho', ''), 'tu': meta.get('tu', 'trung-tam'),
             'created': _gio(meta.get('luc', ''), ma), 'title': tieu_de(than), 'ket_qua': ket_qua[:400]}
 
@@ -111,7 +118,7 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
 
     dong_bo, sao_luu = s['sync'], s['backup']
     for n in dong_bo.get('unsafe', []):
-        them(CAO, 'chia-se-nham', 'NGUY HIỂM: thư mục Syncthing “%s” chia sẻ cả kho, cả Nhan-vien hoặc mã của Thiên Khu.' % n,
+        them(CAO, 'chia-se-nham', 'NGUY HIỂM: thư mục Syncthing “%s” chia sẻ cả kho, cả Nhan-vien hoặc mã của trung tâm.' % n,
              'Vào Syncthing bỏ chia sẻ thư mục đó ngay. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.')
     if s['cookie']['count']:
         them(CAO, 'ten-nhay-cam', 'Có %d file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ.' % s['cookie']['count'],
@@ -133,7 +140,7 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
     for u in s['staff_base']:
         if u.get('inbox_old') and now - u['inbox_old'] > 86400 and ngay_lam_viec(u['inbox_old']) >= 1:
             them(VUA, 'viec-cho-lau', '%s có việc chờ trong hộp thư hơn một ngày mà chưa Claude nào nhận.' % u['name'],
-                 'Nhắc %s mở Claude trong thư mục Thiên Khu.' % u['name'], ai=u['name'])
+                 'Nhắc %s mở Claude trong thư mục làm việc đã đồng bộ.' % u['name'], ai=u['name'])
         if u.get('doing_old') and now - u['doing_old'] > 2 * 86400:
             them(VUA, 'viec-ket', '%s có việc ở trạng thái đang làm hơn hai ngày.' % u['name'], 'Hỏi %s việc đó tới đâu rồi.' % u['name'], ai=u['name'])
     cn = s.get('update') or {}

@@ -1,6 +1,6 @@
 ---
 name: sua-trang-van-phong
-description: Sửa trang Thành Thiên Khu trong van-phong/. Kích hoạt khi sửa giao diện, cảnh 3D, chữ trên trang, số liệu hiển thị, hoặc sửa máy chủ server.py.
+description: Sửa trang điều hành trong van-phong/. Kích hoạt khi sửa giao diện, cảnh 3D, chữ trên trang, số liệu hiển thị, hoặc sửa máy chủ server.py.
 ---
 
 # Sửa trang văn phòng

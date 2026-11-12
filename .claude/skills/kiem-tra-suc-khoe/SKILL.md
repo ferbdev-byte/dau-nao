@@ -1,6 +1,6 @@
 ---
 name: kiem-tra-suc-khoe
-description: Kiểm tra sức khoẻ hệ thống Thiên Khu. Kích hoạt mỗi sáng, hoặc khi anh Cường hỏi tình hình, hỏi "kho có ổn không", "ai đang kết nối", "sao lưu chạy chưa", "ai vắng".
+description: Kiểm tra sức khoẻ hệ thống Bảo Long Scrap. Kích hoạt mỗi sáng, hoặc khi anh Cường hỏi tình hình, hỏi "kho có ổn không", "ai đang kết nối", "sao lưu chạy chưa", "ai vắng".
 ---
 
 # Kiểm tra sức khoẻ

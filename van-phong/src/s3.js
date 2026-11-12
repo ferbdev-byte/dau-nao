@@ -46,12 +46,12 @@ function report(){
 function standup(){
   if(sim.standup)return'Các phòng ban đang họp giao ban rồi';
   sim.standup={t:0};sweep(SEVEN,330);setTimeout(()=>sweep(SEVEN.slice().reverse(),200),2800);setTimeout(()=>{sim.standup=null},6500);
-  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Thiên Khu gọi họp giao ban: các phòng ban lần lượt báo cáo');say('brain','Họp giao ban',5);return'Thiên Khu đã gọi họp giao ban';
+  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Toà Điều hành gọi họp giao ban: các phòng ban lần lượt báo cáo');say('brain','Họp giao ban',5);return'Đã gọi họp giao ban';
 }
 function inventory(){sweep(['backup','kho','cloud']);beam('backup','kho',0x7fd6dc);setAct('backup','Kiểm kê kho',5);
   log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Cloud có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
 function cookieToMe(){const r=ROOMS[0];flare('vault',1.5);setAct('vault','Mở két, gửi cookie',5);
-  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Thiên Khu không chạm vào cookie')},.35);
+  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Toà Điều hành không chạm vào cookie')},.35);
   return'Két Sắt đang mở két và gửi cookie tới bàn của anh'}
 function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về trung tâm dữ liệu đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
@@ -88,16 +88,16 @@ async function hostAct(body,who){
   flare(who,1.2);
   try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});const j=await r.json();
     const t=j.msg||j.error||'Máy host không trả lời.';log(j.error?'sys':who,t);say(who,short(t,44),5);return j}
-  catch(e){const t='Không gọi được máy chủ Thiên Khu.';log('sys',t);return{error:t}}
+  catch(e){const t='Không gọi được máy chủ.';log('sys',t);return{error:t}}
 }
 function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
-    report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Thiên Khu tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
+    report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
     kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]})}
 roomActs=r=>{
   const a=[['Hướng camera tới bàn này',()=>flyTo(r.id)]];
-  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Thiên Khu về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
+  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Toà Điều hành về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
   else{a.unshift(['Gửi một hồ sơ từ đây',()=>spawnDoc(r)]);a.push([r.online?'Cho nghỉ':'Gọi vào làm',()=>{r.manual=true;setOnline(r,!r.online);renderCard()}])}
   return a;
 };
@@ -152,7 +152,7 @@ function stepSim(dt){
   if(netDown>0){netDown-=dt;if(netDown<=0){netDown=0;netBack()}}
   ROOMS.forEach(r=>{if(!r.star)return;if(!r.manual){const want=sim.min>=r.on&&sim.min<r.off;if(want!==r.online)setOnline(r,want)}
     if(r.online){r.sendT-=adv;if(r.sendT<=0){r.sendT=rnd(18,60);spawnDoc(r)}}});
-  if(readQ.length){readT-=adv;if(readT<=0){readT=rnd(1.5,3.5);const d=readQ.shift();sim.classified++;flare('brain',.8);beam('brain','kho');setAct('brain','Đọc “'+d.name+'”',3);log('brain','Thiên Khu đọc “'+d.name+'”, xếp vào '+d.folder)}}
+  if(readQ.length){readT-=adv;if(readT<=0){readT=rnd(1.5,3.5);const d=readQ.shift();sim.classified++;flare('brain',.8);beam('brain','kho');setAct('brain','Đọc “'+d.name+'”',3);log('brain','Toà Điều hành đọc “'+d.name+'”, xếp vào '+d.folder)}}
   if(sim.filedTotal-sim.backed>=12&&!backing)backupRun();
   screenT-=adv;if(screenT<=0&&!night){screenT=rnd(35,80);const t=pick(SCREEN);setAct('screen',t,6);flare('screen',.8);log('screen','Tay Máy: '+t.toLowerCase())}
   for(const id in actUntil)if(actUntil[id]&&sim.abs>actUntil[id]){actUntil[id]=0;actText[id]=IDLE[id]||'Đang chờ'}
