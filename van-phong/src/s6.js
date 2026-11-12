@@ -30,32 +30,52 @@ function applyLive(s,first){
   s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done]);rm.agents=u.agents||[];rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
-  updStats();liveUpd.textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+' · máy chủ chạy liên tục '+dur(s.now-s.started)+(s.guard?' · lính canh đang trực':' · chưa có lính canh')+(s.update&&s.update.ok?' · bản '+s.update.head+(s.update.branch!=='main'?' (nhánh '+s.update.branch+')':'')+(s.update.behind?' · có '+s.update.behind+' thay đổi mới trên main':''):'');
-  {const ub=$('btn-update'),n=s.update&&s.update.behind;ub.textContent=n?'Cập nhật ngay':'Kiểm tra cập nhật'}
+  connLost=false;updStats();
   /* cập nhật chữ và bảng điều hành ngay tại đây: khi cửa sổ bị che, vòng lặp vẽ hình ngừng nhưng số liệu vẫn phải đúng */
   if(!first){stepSim(0);updUI()}
 }
 async function poll(){
   try{const r=await fetch('/api/state?since='+lastEv,{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();pollFail=0;applyLive(s,false)}
-  catch(e){if(++pollFail>=3)liveUpd.textContent='Mất kết nối với máy chủ, đang thử lại…'}
+  catch(e){if(++pollFail>=3&&!connLost){connLost=true;updStats()}}
   setTimeout(poll,2000);
 }
 
 /* ================= cập nhật giao diện ================= */
-const sToday=$('s-today'),sPend=$('s-pending'),sBack=$('s-backed'),clock=$('clock'),dateEl=$('date'),roomsCount=$('rooms-count');
-function updStats(){if(live){sToday.textContent=LIVE.kho.today;sPend.textContent=LIVE.kho.files;sBack.textContent=fmtB(LIVE.kho.free);return}sToday.textContent=sim.filedToday;sPend.textContent=pending();sBack.textContent=sim.backed+'/'+sim.filedTotal}
+const railEl=$('rail'),clock=$('clock'),dateEl=$('date'),roomsCount=$('rooms-count');let railKey='';
+/* dải số đo dưới biển tên: hồ sơ ở đâu và an toàn không, ai đang chạy, máy chủ có ổn không */
+function updStats(){
+  const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
+  const who={k:'Người và AI',v:on+'/'+ROOMS.length+(live?' máy đang nối':' người trong ca'),s:cl+' Claude đang chạy, '+mr+'/'+MODELS.length+' model sẵn sàng',c:on?'ok':'warn'};
+  let rd;
+  if(live){const k=LIVE.kho,b=LIVE.backup||{},u=LIVE.update||{};
+    rd=[{k:'Hồ sơ',v:k.files+' file trong kho',s:k.today?'hôm nay thêm hoặc sửa '+k.today+' file':'hôm nay chưa có file mới',c:'ok'},
+      {k:'Sao lưu',v:b.running?'Đang sao lưu':b.last?'Gần nhất '+ago(b.last):'Chưa có bản nào',s:'ổ đĩa còn trống '+fmtB(k.free),c:b.running?'ok':!b.last?'bad':LS.backup&&LS.backup.st==='ready'?'ok':'warn'},
+      who,
+      connLost?{k:'Máy chủ',v:'Mất kết nối',s:'đang thử nối lại',c:'bad'}:
+      {k:'Máy chủ',v:'Chạy liên tục '+dur(LIVE.now-LIVE.started),s:(LIVE.guard?'lính canh đang trực':'chưa có lính canh')+(u.ok?', bản '+u.head+(u.branch!=='main'?' (nhánh '+u.branch+')':''):'')+'.',c:LIVE.guard?'ok':'warn',
+       act:u.ok&&u.behind?'Cập nhật ngay, có '+u.behind+' thay đổi mới':'Kiểm tra cập nhật'}];
+  }else{const no=sim.filedTotal-sim.backed,p=pending();
+    rd=[{k:'Hồ sơ',v:sim.filedTotal+' hồ sơ trong kho',s:'hôm nay thêm '+sim.filedToday+(p?', '+p+' đang bay về':''),c:'ok'},
+      {k:'Sao lưu',v:sim.backed+'/'+sim.filedTotal+' đã lên cloud',s:'lần gần nhất lúc '+sim.lastBackup,c:no>=6?'warn':'ok'},
+      who,
+      {k:'Máy chủ',v:'Bản mô phỏng',s:'số liệu là ví dụ, không nối máy host',c:''}];
+  }
+  const key=JSON.stringify(rd)+updBusy;if(key===railKey)return;railKey=key;
+  railEl.innerHTML=rd.map(x=>'<div class="'+x.c+'"><dt>'+x.k+'</dt><dd class="v">'+esc(x.v)+'</dd><dd class="s">'+esc(x.s)+(x.act?' <button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</dd></div>').join('');
+}
+railEl.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act="update"]');if(!b||updBusy)return;updBusy=true;updStats();await hostAct({do:'update'},'brain');updBusy=false;updStats()});
 function updUI(){
   const t=hhmm(),ds=dateStr();if(clock.textContent!==t)clock.textContent=t;if(dateEl.textContent!==ds)dateEl.textContent=ds;
   if(!live&&!sliding){const v=String(Math.floor(sim.min/5)*5);if(timeIn.value!==v)timeIn.value=v;if(timeOut.textContent!==t)timeOut.textContent=t}
   MODELS.forEach(m=>{const k=m.auth+'|'+m.sessions.map(x=>x.id+x.activity+x.status+(x.pr||'')).join(',');if(k!==m.key){m.key=k;refreshModel(m)}});
-  {const mc=MODELS.length+' tủ máy · '+MODELS.filter(m=>m.e.st==='ready').length+' model sẵn sàng · '+MODELS.reduce((a,m)=>a+m.busy,0)+' phiên đang chạy',el=$('models-count');if(el.textContent!==mc)el.textContent=mc}
+  {const mc=MODELS.filter(m=>m.e.st==='ready').length+'/'+MODELS.length+' model sẵn sàng, '+MODELS.reduce((a,m)=>a+m.busy,0)+' phiên đang chạy',el=$('models-count');if(el.textContent!==mc)el.textContent=mc}
   let on=0;
   ROOMS.forEach(r=>{if(r.online)on++;if(!r.star)return;const w=waitAt(r);
-    if(!live)actText[r.id]=netDown>0?'Mất mạng · '+w+' hồ sơ dồn lại':r.online?(r.owner?'Máy đang mở':'Đang làm việc')+' · hôm nay gửi '+r.today+' hồ sơ':r.owner?'Máy tắt':'Vắng, bàn tắt đèn';
+    if(!live)actText[r.id]=netDown>0?'Mất mạng, '+w+' hồ sơ dồn lại':r.online?(r.owner?'Máy đang mở':'Đang làm việc')+', hôm nay gửi '+r.today+' hồ sơ':r.owner?'Máy tắt':'Vắng, bàn tắt đèn';
     const na=(r.agents||[]).filter(a=>a.active).length;syncOrbs(r,na);
     const want=r.tag+(na?' · '+na+' Claude':'')+(w?' · '+w+' chờ':'');if(r.star.label.userData.text!==want)r.star.label.userData.set(want)});
-  const rc=ROOMS.length+' bàn · '+on+' người đang trong ca · '+Math.ceil(ROOMS.length/PER)+' dãy bàn';if(roomsCount.textContent!==rc)roomsCount.textContent=rc;
-  if(!live){actText.kho=sim.filedTotal+' hồ sơ, hôm nay thêm '+sim.filedToday;actText.cloud='Đã nhận '+sim.backed+'/'+sim.filedTotal+' hồ sơ · gần nhất '+sim.lastBackup}
+  const rc=ROOMS.length+' bàn, '+on+(live?' máy đang nối':' người đang trong ca');if(roomsCount.textContent!==rc)roomsCount.textContent=rc;
+  if(!live){actText.kho=sim.filedTotal+' hồ sơ, hôm nay thêm '+sim.filedToday;actText.cloud='Đã nhận '+sim.backed+'/'+sim.filedTotal+' hồ sơ, gần nhất '+sim.lastBackup}
   ENT.forEach(e=>{const el=rosterAct[e.id];if(!el)return;const s=actOf(e.id);if(el.textContent!==s)el.textContent=s});
   const ca=$('card-act');if(ca){const s=actOf(selected);if(ca.textContent!==s)ca.textContent=s}
   drawHolo(Math.floor(sim.min/60));
@@ -66,7 +86,7 @@ function updUI(){
 
 /* ================= bảng điều hành: điều cần để ý và việc đã giao ================= */
 const watchEl=$('watch'),quickWho=$('quick-who'),quickIn=$('quick-in'),quickErr=$('quick-err');
-let opsKey='',whoKey='',opsW=[],opsT=[];
+let opsKey='',whoKey='',opsW=[],opsT=[];const SEV={cao:'Cần làm ngay',vua:'Nên xem',thap:'Ghi nhận'};
 /* mô phỏng tự rút ra điều cần để ý từ trạng thái của nó; bản trực tiếp nhận danh sách từ máy chủ */
 function demoWatch(){
   const W=[],cho=ROOMS.reduce((a,r)=>a+(r.wait||0),0),no=sim.filedTotal-sim.backed;
@@ -80,14 +100,14 @@ function renderOps(W,T){
   const key=JSON.stringify([W.map(w=>w.ma+w.text),T.map(t=>t.id+t.state+t.agent+(t.ket_qua||'').length),live?Math.floor(Date.now()/60000):0]);
   if(key===opsKey)return;opsKey=key;opsW=W;opsT=T;
   const nang=W.filter(w=>w.muc==='cao').length;
-  $('watch-count').textContent=W.length?(nang?nang+' việc nặng · ':'')+W.length+' mục':'';
+  $('watch-count').textContent=W.length?W.length+' mục'+(nang?', '+nang+' cần làm ngay':''):'';
   watchEl.innerHTML=W.length?W.map((w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
-    return'<li class="'+esc(w.muc)+'"><span class="t">'+esc(w.text)+'</span>'+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'}).join('')
-    :'<li class="ok"><span class="t">Không có gì bất thường.</span></li>';
-  const the=t=>'<li><button type="button" data-s="'+esc(t.staff)+'"><span class="tt">'+esc(t.title)+'</span><span class="tm">'+esc(t.staff+(t.agent?' · '+t.agent:'')+' · '+(live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at))+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</button></li>';
-  [['cho','t-cho','n-cho','Chưa có việc nào chờ.'],['dang-lam','t-lam','n-lam','Chưa Claude nào đang làm việc được giao.'],['xong','t-xong','n-xong','Chưa có việc nào xong.']].forEach(c=>{
+    return'<li class="'+esc(w.muc)+'"><span class="sev">'+(SEV[w.muc]||SEV.thap)+'</span><span class="t">'+esc(w.text)+'</span>'+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'}).join('')
+    :'<li class="ok"><span class="sev">Ổn</span><span class="t">Không có gì cần anh xử lý.</span></li>';
+  const the=t=>'<li><button type="button" data-s="'+esc(t.staff)+'"><span class="tt">'+esc(t.title)+'</span><span class="tm">'+esc(t.staff+(t.agent?', '+t.agent:'')+', '+(live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at))+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</button></li>';
+  [['cho','t-cho','n-cho','Việc vừa giao nằm ở đây cho tới khi một Claude nhận.'],['dang-lam','t-lam','n-lam','Claude nhận việc thì thẻ chuyển sang đây.'],['xong','t-xong','n-xong','Việc xong hiện ở đây, kèm kết quả.']].forEach(c=>{
     const ds=T.filter(t=>t.state===c[0]);if(c[0]==='xong')ds.reverse();$(c[2]).textContent=ds.length;$(c[1]).innerHTML=ds.length?ds.slice(0,30).map(the).join(''):'<li class="none">'+c[3]+'</li>'});
-  $('tasks-count').textContent=T.length?T.filter(t=>t.state==='cho').length+' chờ · '+T.filter(t=>t.state==='dang-lam').length+' đang làm · '+T.filter(t=>t.state==='xong').length+' đã xong':'';
+  $('tasks-count').textContent=T.length?'':'chọn người, viết việc, bấm Giao việc';
 }
 $('ops').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
@@ -107,11 +127,9 @@ const still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 ready3d=true;resize();{const hv=homeView();cam.position.copy(hv.pos);ctl.target.copy(hv.tgt)}
 if(still&&!live){setSpeed(0);hint.textContent='Mô phỏng đang dừng. Bấm 1× để chạy.'}
 if(live){
-  $('powers').hidden=true;$('speed').hidden=true;$('timebox').hidden=true;liveUpd.hidden=false;const tg=$('mode-tag');tg.textContent='Trực tiếp';tg.classList.add('live');
+  $('console').hidden=true;const tg=$('mode-tag');tg.textContent='Trực tiếp';tg.classList.add('live');
   $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một bàn trong khu làm việc; có thư mục mới thì công ty kê thêm một bàn. Bấm một tủ máy trong AI Lab để giao việc thật cho model đó. Phòng ban nào chưa chạy ngoài đời thật thì tắt đèn.';
-  $('l-today').textContent='File hôm nay';$('l-pending').textContent='Tổng file giấy tờ';$('l-backed').textContent='Ổ còn trống';
   $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối Syncthing. Mỗi gói dữ liệu bay về trung tâm dữ liệu diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Thư Ký tự lập báo cáo mỗi sáng 7h35.';
-  {const ub=$('btn-update');ub.hidden=false;ub.addEventListener('click',async()=>{ub.disabled=true;await hostAct({do:'update'},'brain');ub.disabled=false})}
   askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';askIn.placeholder='Ví dụ: hôm nay có file gì mới?';
   applyLive(LIVE,true);setTimeout(poll,2000);
 }

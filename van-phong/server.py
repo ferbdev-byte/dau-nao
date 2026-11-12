@@ -72,7 +72,7 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', 'Nhat-ky', hop_thu.TEN} | set(hop_thu.TEN_CU)
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN} | set(hop_thu.TEN_CU)
 LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
 HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
@@ -89,6 +89,9 @@ SENS_GLOBS = ('*cookie*', '*Cookie*', '*COOKIE*', '*password*', '*Password*', '*
 # Claude tra loi cau hoi chi duoc doc trong kho, va khong duoc doc file co ten giong bi mat
 # Khong cap Grep: Grep doc duoc noi dung file ngoai kho
 ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE
+# Hang rao cung cho Claude tra loi cau hoi: chi hai cong cu doc; --restricted bo qua cai dat rieng cua may va nhot cong cu file
+# trong thu muc lam viec; --strict-mcp-config khong nap connector hay plugin nao (neu khong, phien nay thay ca Gmail, co so du lieu...)
+ASK_RAO = ('--tools', 'Read,Glob', '--restricted', '--strict-mcp-config')
 ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
 
 
@@ -208,6 +211,9 @@ def diff(prev, cur):
     for rel in prev:
         if rel not in cur:
             changes.append(('file_del', rel, 0))
+    # ma va du lieu van hanh cua trung tam (_DAU-NAO) khong phai ho so cua cong ty: khong dua vao nhat ky, tru bao cao
+    bc = '_dau-nao' + os.sep + 'bao-cao' + os.sep
+    changes = [c for c in changes if not c[1].lower().startswith('_dau-nao' + os.sep) or c[1].lower().startswith(bc)]
     if len(changes) > 30:
         emit('bulk', '%d file thay đổi cùng lúc trong kho' % len(changes))
         changes = changes[:12]
@@ -634,8 +640,7 @@ def ask(q):
         with lock:
             snap['brain']['busy'] = True
         emit('ask', 'Anh Cường hỏi Toà Điều hành: “' + q[:80] + '”')
-        r = subprocess.run([CLAUDE, '-p', RULES + q, '--tools', 'Read,Glob', '--allowedTools', ASK_ALLOW,
-                            '--disallowedTools', ASK_DENY],
+        r = subprocess.run([CLAUDE, '-p', RULES + q] + list(ASK_RAO) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
                            cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         out = r.stdout.decode('utf-8', 'replace').strip()

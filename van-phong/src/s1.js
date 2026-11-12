@@ -21,28 +21,28 @@ const hsl=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return M
 const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài'};
 const ENT=[
  {id:'me',kind:'me',name:'Bạn (Cường)',role:'Nhà sáng lập, người giao việc',col:0xd1497a},
- {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành · Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
+ {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành: Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
   next:'Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.'},
- {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng · Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
+ {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng: Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
   next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của Cường.'},
- {id:'backup',kind:'agent',name:'Thủ Kho',role:'Phòng Vận hành · rclone đẩy bản sao lưu lên Cloud',st:'wait',col:0x4fd0d8,
+ {id:'backup',kind:'agent',name:'Thủ Kho',role:'Phòng Vận hành: rclone đẩy bản sao lưu lên Cloud',st:'wait',col:0x4fd0d8,
   next:'rclone đã cài, máy chủ tự sao lưu lúc 22h. Chưa có nơi nhận: chưa nối cloud, chưa cắm ổ ngoài.'},
- {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích · báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
+ {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích: báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
   next:'Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.'},
- {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá · điều khiển màn hình các app',st:'ready',col:0xa98bff,
+ {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá: điều khiển màn hình các app',st:'ready',col:0xa98bff,
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
- {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật · Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
+ {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
- {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài · nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
+ {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
- {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên · mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
+ {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
   next:'Đã có trên máy host, đang nhận file từ máy làm việc của Cường. Chưa có bản sao lưu.'}
 ];
 if(live){ST.wait='Đang chờ';ENT.forEach(e=>{if(e.st){e.st='wait';e.next='Đang lấy trạng thái từ máy host…'}})}
 const E={};ENT.forEach(e=>E[e.id]=e);
 const DAYS=['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const sim={min:440,date:new Date(2026,10,12),speed:1,filedToday:0,filedTotal:128,backed:128,classified:0,
-  hourly:new Array(24).fill(0),yest:{n:31,top:'A 12 · B 9 · C 6'},lastBackup:'22:00',seq:14,standup:null};
+  hourly:new Array(24).fill(0),yest:{n:31,top:'A 12, B 9, C 6'},lastBackup:'22:00',seq:14,standup:null};
 const fmt=m=>p2(Math.floor(m/60)%24)+':'+p2(Math.floor(m%60));
 const hhmm=()=>fmt(sim.min);
 const dateStr=()=>DAYS[sim.date.getDay()]+' '+sim.date.getDate()+'/'+(sim.date.getMonth()+1);
@@ -57,7 +57,7 @@ function renderCard(){
   const e=E[selected],r=R[e.id];
   const acts=!ready3d?[]:r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
   const tin0=$('task-in')||$('assign-in'),keep=tin0&&card.dataset.for===e.id?tin0.value:'';card.dataset.for=e.id;
-  let h='<div class="chead"><div><h2>'+esc(e.name)+'</h2><p class="role">'+esc(e.role)+'</p></div>'+
+  let h='<div class="chead"><div><h2><i style="background:'+hex(e.col)+'"></i>'+esc(e.name)+'</h2><p class="role">'+esc(e.role)+'</p></div>'+
     (e.kind==='room'&&ready3d?'<button type="button" class="btn" id="btn-follow" aria-pressed="'+(followId===e.id)+'">Theo dõi</button>':'')+'</div>'+
     '<div><p class="lbl">'+(live?'Đang làm':'Đang làm trong mô phỏng')+'</p><p id="card-act">'+esc(actOf(e.id))+'</p></div>';
   if(acts.length)h+='<div><p class="lbl">'+(r?'Thao tác':'Giao việc')+'</p><div class="acts">'+acts.map((a,i)=>'<button type="button" class="btn" data-act="'+i+'">'+esc(a[0])+'</button>').join('')+'</div></div>';
@@ -66,7 +66,7 @@ function renderCard(){
     if(m.auth==='authorized'&&ready3d)h+='<form class="ask" id="task" novalidate><input type="text" id="task-in" maxlength="400" autocomplete="off" placeholder="Việc cần giao cho '+esc(e.name)+'" aria-label="Việc giao cho '+esc(e.name)+'"><button type="submit" class="btn" id="task-btn">Giao việc</button></form><p class="fine" id="task-note">'+esc(m.note||TASKNOTE)+'</p>'}
   if(r&&ready3d){const ag=r.agents||[];
     h+='<div><p class="lbl">Claude của người này</p>'+(ag.length?'<ul class="sess">'+ag.slice(0,6).map(x=>'<li><b>'+esc(x.name)+'</b><span>'+esc((x.active?'Đang làm: ':'Lần cuối: ')+short(x.viec||'không ghi việc',70))+'</span></li>').join('')+'</ul>':'<p>Chưa có Claude nào báo về.</p>')+
-      '<p class="fine">Việc chờ '+(r.inbox||0)+' · đang làm '+(r.doing||0)+' · đã xong '+(r.done||0)+'</p></div>'+
+      '<p class="fine">Việc: '+(r.inbox||0)+' chờ, '+(r.doing||0)+' đang làm, '+(r.done||0)+' đã xong</p></div>'+
       '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>'}
   if(e.kind==='me')h+='';
   else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+ST[e.st]+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
@@ -103,7 +103,7 @@ const CITY=['Hà Nội','TP.HCM','Đà Nẵng','Cần Thơ','Hải Phòng','Hu�
 function mkRoomEnt(d){
   const i=ROOMS.length,id='r'+i,own=!!d.owner;
   const e={id,kind:'room',name:'Bàn '+d.name,col:own?0xd1497a:hsl((.09+i*.618034)%1,.6,.5),st:live?'wait':own?'ready':'off',
-    role:live?'Bàn trong khu làm việc · thư mục Nhan-vien\\'+d.name:own?'Bàn của anh · máy làm việc của Cường':'Bàn của nhân viên '+d.name+' · làm từ xa ở '+d.city+' · Claude Pro',
+    role:live?'Bàn trong khu làm việc, thư mục Nhan-vien\\'+d.name:own?'Bàn của anh, máy làm việc của Cường':'Bàn của nhân viên '+d.name+', làm từ xa ở '+d.city+', dùng Claude Pro',
     next:live?'Đang lấy trạng thái từ máy host…':own?'Đã ghép với máy host tối 12/11/2026.':'Người ví dụ. Gửi họ file hướng dẫn kết nối, họ thêm HOST, rồi duyệt ở máy host.'};
   ENT.push(e);E[id]=e;
   const r={e,i,id,owner:own,staff:d.name,short:own&&!live?'Máy Cường':d.name,tag:short(d.name,14),
@@ -117,18 +117,18 @@ else{mkRoomEnt({name:'Cường',owner:true});for(let i=0;i<4;i++)mkRoomEnt(nextS
 const ownerOf=Object.create(null);ROOMS.forEach(r=>{ownerOf[r.staff]=r});
 
 /* ---- AI Lab: mỗi model AI một tủ máy, giao việc thẳng cho từng model ---- */
-const MINFO={'claude-code':['Claude Code','Claude · gói Ultra',0xe2762a],agy:['Agy','Antigravity · Gemini',0x2b6fe0],codex:['Codex','OpenAI',0x3da066],gemini:['Gemini CLI','Google · bản dòng lệnh cũ',0x7a5cd6]};
+const MINFO={'claude-code':['Claude Code','Claude, gói Ultra',0xe2762a],agy:['Agy','Antigravity, Gemini',0x2b6fe0],codex:['Codex','OpenAI',0x3da066],gemini:['Gemini CLI','Google, bản dòng lệnh cũ',0x7a5cd6]};
 const TASKNOTE=live?'Việc giao ở đây chạy thật: Agent Orchestrator mở một phiên mới trong dự án, làm trên nhánh riêng rồi mở PR, không tự gộp. Mỗi phiên tính vào gói của model đó.':'Trong mô phỏng, tủ máy sáng lên và một phiên chạy thử. Ở bản trực tiếp trên máy host, việc này mở một phiên thật qua Agent Orchestrator.';
 const ASSIGNNOTE=live?'Việc được đặt vào hộp thư _hop-thu\\viec-moi trong thư mục của người này. Claude trên máy họ đọc hộp thư, nhận việc và báo trạng thái về đây.':'Trong mô phỏng, việc bay tới bàn, một Claude của người đó nhận và làm thử.';
 const MODELS=[],MD={};
 function mkModelEnt(d){
   const inf=MINFO[d.id]||[d.label||d.id,'Model qua Agent Orchestrator',hsl((.5+MODELS.length*.21)%1,.5,.5)];
-  const id='m-'+d.id,e={id,kind:'model',name:d.label||inf[0],role:'Tủ máy trong AI Lab · '+inf[1],col:inf[2],st:'wait',next:'Đang lấy trạng thái…'};
+  const id='m-'+d.id,e={id,kind:'model',name:d.label||inf[0],role:'Tủ máy trong AI Lab: '+inf[1],col:inf[2],st:'wait',next:'Đang lấy trạng thái…'};
   ENT.push(e);E[id]=e;const m={e,id,hid:d.id,sub:inf[1],i:MODELS.length,auth:d.auth||'unknown',sessions:d.sessions||[],pulse:0,busy:0,key:'',note:''};
   MODELS.push(m);MD[id]=m;addRoster(e);return m;
 }
 const SACT={idle:'đang chờ lệnh',ready:'đang chờ lệnh',working:'đang làm',active:'đang làm',waiting_input:'chờ anh trả lời',blocked:'đang bị chặn',exited:'đã thoát'};
-const sessText=x=>(x.role==='orchestrator'?'Điều phối · ':'Thợ · ')+(x.status==='merged'?'PR đã gộp':SACT[x.activity]||SACT[x.status]||x.activity||'không rõ')+(x.pr?' · PR #'+x.pr:'');
+const sessText=x=>(x.role==='orchestrator'?'Điều phối: ':'Thợ: ')+(x.status==='merged'?'PR đã gộp':SACT[x.activity]||SACT[x.status]||x.activity||'không rõ')+(x.pr?', PR #'+x.pr:'');
 const sessBusy=x=>['working','active','waiting_input'].indexOf(x.activity)>=0;
 if(live)(LIVE.models||[]).slice(0,7).forEach(mkModelEnt);
 else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối chung',role:'orchestrator',activity:'idle'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
