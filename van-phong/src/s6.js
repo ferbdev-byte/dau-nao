@@ -1,6 +1,7 @@
 
 /* ================= trực tiếp: dữ liệu thật từ máy host ================= */
-let lastEv=0,pollFail=0;const liveUpd=$('live-upd');
+let lastEv=0,pollFail=0,VER=0;const liveUpd=$('live-upd');
+const dur=s=>s<3600?Math.max(1,Math.round(s/60))+' phút':s<172800?(s/3600).toFixed(1).replace('.',',')+' giờ':Math.round(s/86400)+' ngày';
 function calcLS(s){
   const sy=s.sync,dv=sy.devices||[],conn=dv.filter(d=>d.connected).length;
   LS.sync={st:!sy.running?'off':conn?'ready':'wait',off:!sy.running,
@@ -27,7 +28,7 @@ function calcLS(s){
       detail:'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'. '+(d.length?'Máy đã ghép: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':' (ngoại tuyến)')).join(', ')+'.':'Chưa có máy nhân viên nào ghép vào thư mục này.')}});
 }
 const evRoom=e=>e.owner&&ownerOf[e.owner];
-const evWho=e=>e.kind==='report'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
+const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='report'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
 function handleEvent(e){
   log(evWho(e),e.text,tstr(e.t));const rm=evRoom(e);
   if(e.kind==='file_add'||e.kind==='file_mod'){if(rm&&rm.g&&!LS.sync.off)spawnDoc(rm,true,e.name);else coreBoost=1}
@@ -36,10 +37,13 @@ function handleEvent(e){
   else if(e.kind==='backup')backupRun();
   else if(e.kind==='cookie')say(A.vault,'Có file cookie trong kho',5);
   else if(e.kind==='brain_on')say(A.brain,'Bắt đầu phiên làm việc',4);
+  else if(e.kind==='model'){const m=MD['m-'+e.model];if(m)m.pulse=1}
 }
 function applyLive(s,first){
-  const names=s.staff.map(u=>u.name);
-  if(!first&&ROOMS.some(r=>names.indexOf(r.staff)<0)){location.reload();return}
+  const names=s.staff.map(u=>u.name),ms=(s.models||[]).slice(0,7);
+  if(first)VER=s.ver||0;
+  if(!first&&(ROOMS.some(r=>names.indexOf(r.staff)<0)||(s.ver&&s.ver!==VER)||ms.length!==MODELS.length||ms.some(x=>!MD['m-'+x.id]))){location.reload();return}
+  ms.forEach(x=>{const m=MD['m-'+x.id];m.auth=x.auth;m.sessions=x.sessions||[]});
   s.staff.forEach(u=>{if(!ownerOf[u.name]){log('sys','Có thư mục nhân viên mới trong kho: '+u.name);addRoom({name:u.name,owner:norm(u.name)==='cuong'})}});
   LIVE=s;calcLS(s);
   ENT.forEach(e=>{const l=LS[e.id];if(!l)return;const ch=e.st!==l.st;e.st=l.st;e.next=l.detail;
@@ -51,7 +55,7 @@ function applyLive(s,first){
   sim.hourly=s.hourly;
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
-  updStats();drawBoard();liveUpd.textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN');
+  updStats();drawBoard();liveUpd.textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+' · máy chủ chạy liên tục '+dur(s.now-s.started)+(s.guard?' · lính canh đang trực':' · chưa có lính canh');
 }
 async function poll(){
   try{const r=await fetch('/api/state?since='+lastEv,{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();pollFail=0;applyLive(s,false)}
@@ -66,6 +70,8 @@ let lastWall='';
 function updUI(){
   const t=hhmm(),ds=dateStr();if(clock.textContent!==t)clock.textContent=t;if(dateEl.textContent!==ds)dateEl.textContent=ds;
   if(!live&&!sliding){const v=String(Math.floor(sim.min/5)*5);if(timeIn.value!==v)timeIn.value=v;if(timeOut.textContent!==t)timeOut.textContent=t}
+  MODELS.forEach(m=>{const k=m.auth+'|'+m.sessions.map(x=>x.id+x.activity+x.status+(x.pr||'')).join(',');if(k!==m.key){m.key=k;refreshModel(m)}});
+  {const mc=MODELS.length+' bia · '+MODELS.filter(m=>m.e.st==='ready').length+' model sẵn sàng · '+MODELS.reduce((a,m)=>a+m.busy,0)+' phiên đang chạy',el=$('models-count');if(el.textContent!==mc)el.textContent=mc}
   let on=0;const open=railOpen();
   ROOMS.forEach(r=>{if(r.online)on++;if(!r.g)return;const w=waitAt(r);
     if(!live)actText[r.id]=netDown>0?'Mất mạng · '+w+' hồ sơ dồn trên bệ hạc':r.online?(r.owner?'Máy đang mở':'Đang làm việc')+' · hôm nay gửi '+r.today+' hồ sơ':r.owner?'Máy tắt':'Vắng, đèn tắt';
@@ -91,9 +97,9 @@ ready3d=true;camLimits();setMode('orbit');{const hv=homeView();cam.position.copy
 if(still&&!live){setSpeed(0);hint.textContent='Mô phỏng đang dừng. Bấm 1× để chạy.'}
 if(live){
   $('powers').hidden=true;$('speed').hidden=true;$('timebox').hidden=true;liveUpd.hidden=false;const tg=$('mode-tag');tg.textContent='Trực tiếp';tg.classList.add('live');
-  $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing và Claude CLI. Mỗi thư mục trong Nhan-vien là một hòn đảo phòng; có thư mục mới thì một hòn đảo mới trồi lên từ biển mây. Agent nào chưa chạy ngoài đời thật thì ngồi im.';
+  $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Bấm vào bia trên Tường Model để giao việc thật cho model đó. Mỗi thư mục trong Nhan-vien là một hòn đảo phòng; có thư mục mới thì một hòn đảo mới trồi lên từ biển mây. Agent nào chưa chạy ngoài đời thật thì ngồi im.';
   $('l-today').textContent='File hôm nay';$('l-pending').textContent='Tổng file giấy tờ';$('l-backed').textContent='Ổ còn trống';
-  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI. Đảo phòng sáng đèn và dây neo sáng lên khi máy của người đó đang kết nối Syncthing. Mỗi con hạc giấy bay về Chính điện diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Rồng Mây chỉ xuất hiện khi rclone đã cài. Trang chỉ đọc tên file, không đọc nội dung.';
+  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI. Đảo phòng sáng đèn và dây neo sáng lên khi máy của người đó đang kết nối Syncthing. Mỗi con hạc giấy bay về Chính điện diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Rồng Mây chỉ xuất hiện khi rclone đã cài. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Thư Ký tự lập báo cáo mỗi sáng 7h35.';
   askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';askIn.placeholder='Ví dụ: hôm nay có file gì mới?';
   applyLive(LIVE,true);setTimeout(poll,2000);
 }
@@ -160,6 +166,8 @@ function loop(now){
     f.near=near;
   }
   /* đồ vật, rồng, tinh thể, thác, mây */
+  for(const m of MODELS){if(!m.g)continue;m.pulse=Math.max(0,m.pulse-rdt*.45);const sel=selected===m.id?.3:0;m.g.position.y=WALLM.y+Math.sin(RT*.7+m.ph)*.12;m.gem.rotation.y+=rdt*(.6+m.busy*2.5+m.pulse*7);
+    m.frameM.emissiveIntensity=.12+(m.busy?.35+.2*Math.sin(RT*4+m.ph):0)+m.pulse*.9+nightK*.15+sel;m.beam.material.opacity=.1+(m.busy?.22:0)+m.pulse*.5+sel*.4}
   coreBoost=Math.max(0,coreBoost-dt*.8);coreSpin.rotation.y+=dt*(.25+coreBoost*2.5);
   const vis=Math.min(48,16+sim.filedToday);
   coreDocs.forEach((d,i)=>{d.m.visible=i<vis;d.a+=dt*d.sp;d.m.position.set(Math.cos(d.a)*d.r,d.y+Math.sin(T*.8+d.a)*.08,Math.sin(d.a)*d.r);d.m.rotation.y=-d.a});
@@ -179,7 +187,7 @@ function loop(now){
   fallTex.offset.y+=rdt*.55;sea.rotation.y+=rdt*.0035;
   drift.forEach(c=>{c.a+=rdt*c.sp;c.g.position.set(Math.cos(c.a)*c.r,c.y,KC[1]+Math.sin(c.a)*c.r)});
   ghost.position.y=isletPos(ROOMS.length).y+Math.sin(RT*.8)*.25;ghost.rotation.y+=rdt*.25;
-  entPos(selected,tmp);ring.position.set(tmp.x,tmp.y-.93,tmp.z);ring.visible=selected!=='cloud';ring.scale.setScalar(selected==='me'?.7:A[selected]?.75:selected==='kho'?2.2:R[selected]?IR+.5:1.3);
+  entPos(selected,tmp);ring.position.set(tmp.x,tmp.y-.93,tmp.z);ring.visible=selected!=='cloud'&&!MD[selected];ring.scale.setScalar(selected==='me'?.7:A[selected]?.75:selected==='kho'?2.2:R[selected]?IR+.5:1.3);
   /* camera */
   if(camFly){const k=Math.min(1,rdt*3.4);cam.position.lerp(camFly.pos,k);ctl.target.lerp(camFly.tgt,k);cam.lookAt(ctl.target);
     if(cam.position.distanceTo(camFly.pos)<.2)camFly=null}

@@ -38,13 +38,41 @@ const fallTex=new THREE.CanvasTexture(fallCv);fallTex.wrapS=fallTex.wrapT=THREE.
 const fallM=Bm(0xd6f0ff,{map:fallTex,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
 [[19.56,5,1],[-19.56,-4,1],[7,19.06,0]].forEach(f=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,26),fallM);m.position.set(f[0],-13.3,f[1]);m.rotation.y=f[2]?PI/2:0;scene.add(m);
   box(scene,f[2]?1.3:3.8,.5,f[2]?3.8:1.3,stoneD,f[0]-(f[2]?Math.sign(f[0])*.5:0),-.2,f[1]-(f[2]?0:.5),false)});
-/* tinh thể Đầu Não lơ lửng trên Chính điện, sáng lên khi Đầu Não suy nghĩ */
+/* tinh thể Thiên Khu lơ lửng trên Chính điện, sáng lên khi Thiên Khu suy nghĩ */
 const crystal=new THREE.Group();crystal.position.set(0,11.6,0);scene.add(crystal);
 const cryM=M(0xffb070,0xff6a1a,.9),cryCore=new THREE.Mesh(new THREE.OctahedronGeometry(1.5,0),cryM);cryCore.scale.set(1,1.75,1);crystal.add(cryCore);
 const cryRings=[2.4,3].map((r,i)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(r,.05,6,56),brassM);t.rotation.x=PI/2+(i?.55:-.4);crystal.add(t);return t});
 const cryBeam=add(scene,new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,5,8,1,true),Bm(0xffb070,{transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide})),0,6.55,0,false);
 const cryLight=new THREE.PointLight(0xff9a4a,.5,26);cryLight.position.set(0,10,0);scene.add(cryLight);
 crystal.traverse(o=>{o.userData.id='brain'});pickables.push(crystal);let think=0;
+
+/* ---- Tường Model: hàng bia lơ lửng trên tường tây Chính điện, quay mặt về phía đông, mỗi model AI một tấm ---- */
+const WALLM={x:-14.6,y:11.4,R:15,k:1.7};
+function drawStele(m){
+  const g=m.cv.getContext('2d'),c=hex(m.e.col),W=384,H=608,st=m.e.st,on=st==='ready';
+  g.fillStyle='#0d1512';g.fillRect(0,0,W,H);g.fillStyle=c;g.fillRect(0,0,W,14);g.strokeStyle=on?c:'#3a4640';g.lineWidth=4;g.strokeRect(10,24,W-20,H-34);
+  g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#ffffff';g.font='700 46px '+FONT;g.fillText(m.e.name,30,98,W-60);
+  g.fillStyle='#9aa69e';g.font='500 23px '+FONT2;g.fillText(m.sub,30,134,W-60);
+  g.fillStyle=st==='ready'?'#56d39a':st==='wait'?'#f0ba4e':'#6d7686';g.beginPath();g.arc(44,188,11,0,7);g.fill();
+  g.font='600 26px '+FONT2;g.fillText(st==='ready'?'Sẵn sàng':st==='wait'?'Chưa xác nhận':'Chưa cài',66,197);
+  const alive=m.sessions.length;g.fillStyle=on?'#ffffff':'#59645c';g.font='700 150px '+FONT;g.fillText(String(m.busy),28,372);
+  g.fillStyle='#9aa69e';g.font='500 23px '+FONT2;g.fillText('phiên đang chạy',34,408);g.fillText(alive+' phiên đang mở',34,440);
+  g.fillStyle='#d8a441';g.font='500 21px '+FONT2;m.sessions.slice(0,2).forEach((x,i)=>g.fillText('· '+short(x.name||x.id,26),30,490+i*30,W-56));
+  if(on){g.fillStyle=c;g.fillRect(30,556,W-60,3);g.fillStyle='#e7ebe5';g.font='600 20px '+FONT2;g.fillText('BẤM ĐỂ GIAO VIỆC',30,588)}
+  m.tex.needsUpdate=true;
+}
+function buildStele(m){
+  const n=MODELS.length,a=(m.i-(n-1)/2)*(n>5?.25:.33),z=-Math.sin(a)*WALLM.R,x=WALLM.x+(1-Math.cos(a))*WALLM.R,g=new THREE.Group();
+  g.position.set(x,WALLM.y,z);g.rotation.y=PI/2-a;g.scale.setScalar(WALLM.k);scene.add(g);m.g=g;m.ph=m.i*1.7;
+  m.frameM=M(0x2a2622,m.e.col,.15);box(g,2.5,3.9,.2,m.frameM,0,0,0,false);
+  m.cv=document.createElement('canvas');m.cv.width=384;m.cv.height=608;m.tex=new THREE.CanvasTexture(m.cv);
+  [1,-1].forEach(sd=>{const f=new THREE.Mesh(new THREE.PlaneGeometry(2.3,3.64),Bm(0xffffff,{map:m.tex,fog:false}));f.position.z=.105*sd;if(sd<0)f.rotation.y=PI;g.add(f)});
+  m.gem=new THREE.Mesh(new THREE.OctahedronGeometry(.3,0),M(m.e.col,m.e.col,.7));m.gem.position.y=2.4;g.add(m.gem);
+  const bl=WALLM.y-1.95*WALLM.k;m.beam=add(scene,new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,bl,6,1,true),Bm(m.e.col,{transparent:true,opacity:.15,depthWrite:false,side:THREE.DoubleSide})),x,bl/2,z,false);
+  g.traverse(o=>{o.userData.id=m.id});pickables.push(g);drawStele(m);
+}
+MODELS.forEach(buildStele);
+if(MODELS.length)labelAt(scene,'Tường Model',0xd8a441,WALLM.x,WALLM.y+4.6,0,140);
 
 /* ================= thành mẹ: tường ngoài, cổng thành, sân hạc ================= */
 box(scene,37,WH,1,stone,0,WH/2,-13.5);
