@@ -336,7 +336,7 @@ const ENT=[
  {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích: báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
   next:'Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.'},
  {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá: điều khiển màn hình các app',st:'ready',col:0xa98bff,
-  next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
+  next:'Đã cài agent-desktop trên máy host ngày 13/11/2026: đọc và bấm ứng dụng qua cây trợ năng của Windows. Đã dùng để tự đọc lại trang điều hành. Chỉ phiên do anh giao việc mới được dùng.'},
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'ketoan',kind:'agent',name:'Kế Toán',role:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',st:'ready',col:0xe3a008,
@@ -974,7 +974,10 @@ function calcLS(s){
           :kv&&(kv.code===401||kv.code===403)?'Hệ thống kế toán từ chối khoá đọc của trung tâm nên chưa đếm được việc đang chờ.'
           :kv&&kv.code===404?'Đã có khoá đọc, nhưng bên hệ thống kế toán chưa có cổng đếm việc cho trung tâm.'
           :kt.key?'Chưa đếm được việc đang chờ.':'Chưa đếm việc đang chờ: máy host chưa có khoá đọc (xem KET-NOI-KE-TOAN.md).')+' Trung tâm chỉ đọc số đếm, không lấy số tiền hay nội dung sổ sách.'};
-  LS.screen={st:'ready',off:false,text:'Chờ lệnh',detail:'Điều khiển màn hình chạy theo lệnh trong chat Claude. Trang này không đo được hoạt động của nó.'};
+  const tm=s.screen||{};
+  LS.screen=tm.installed?{st:'ready',off:false,text:tm.last&&Date.now()/1000-tm.last<300?'Vừa đọc màn hình một ứng dụng':'Chờ lệnh',
+      detail:'Công cụ điều khiển ứng dụng (agent-desktop '+tm.version+') đã cài trên máy host: đọc và bấm ứng dụng qua cây trợ năng của Windows, không cần chụp màn hình.'+(tm.last?' Lần gần nhất đọc màn hình: '+ago(tm.last)+'.':' Chưa dùng lần nào.')+' Chỉ phiên do anh giao việc mới được dùng; Trạm và khung hỏi đáp không có công cụ này.'}
+    :{st:'off',off:true,pill:'Chưa cài',text:'Chưa cài công cụ điều khiển ứng dụng',detail:'Chưa thấy agent-desktop trên máy host. Khi chưa có, điều khiển màn hình chỉ chạy theo lệnh trong chat Claude và trang này không đo được.'};
   const c=s.cookie;
   LS.vault={st:c.count?'wait':'off',off:!c.count,text:c.count?'Cảnh báo: '+c.count+' file tên nghi chứa cookie, mật khẩu hoặc token nằm trong kho':'Chưa cài kho cookie',
     detail:c.count?'Có '+c.count+' file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ. Nên chuyển sang kho mật khẩu riêng.':'Chưa cài kho cookie riêng. Trang này chỉ kiểm tra tên file, không đọc nội dung.'};
@@ -985,7 +988,7 @@ function calcLS(s){
       detail:'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'. '+(d.length?'Máy đã ghép: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':' (ngoại tuyến)')).join(', ')+'.':'Chưa có máy nhân viên nào ghép vào thư mục này.')}});
 }
 const evRoom=e=>e.owner&&ownerOf[e.owner];
-const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='update'?'brain':e.kind==='hub'?((evRoom(e)&&evRoom(e).id)||'kho'):e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='ketoan'?'ketoan':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
+const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='update'?'brain':e.kind==='hub'?((evRoom(e)&&evRoom(e).id)||'kho'):e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='ketoan'?'ketoan':e.kind==='screen'?'screen':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
 function handleEvent(e){
   log(evWho(e),e.text,tstr(e.t));const rm=evRoom(e);
   if(e.kind==='file_add'||e.kind==='file_mod'){if(rm&&rm.star&&!LS.sync.off)spawnDoc(rm,true,e.name);else flare('kho',1.5)}

@@ -10,7 +10,7 @@ Kho mã của hệ thống điều hành nội bộ Công Ty Bảo Long Scrap: b
   - `index.html`: file máy chủ phục vụ, dựng từ `src`. Không sửa tay.
   - `three.min.js`, `OrbitControls.js`: thư viện Three.js r128 đặt sẵn để trang chạy không cần mạng.
 - `Bao-cao/`, `Cho-xoa/`: báo cáo hằng ngày và file chờ xóa. Không nằm trong git.
-- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`.
+- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`. Skill `agent-desktop`, `agent-desktop-windows` là của bên ngoài (giữ nguyên văn, không sửa); skill `tay-may` là quy tắc của công ty khi dùng chúng.
 
 ## Quy tắc bắt buộc
 1. Không đọc, sao chép hay nhắc tới nội dung cookie, mật khẩu, mã đăng nhập. Thấy file như vậy thì chỉ báo tên file.
@@ -63,6 +63,13 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 - Cấu hình không bí mật (giờ, tên công ty, địa chỉ hệ thống kế toán): `C:\Kho\_DAU-NAO\cau-hinh.json`, ngoài git. Sửa xong thì khởi động lại máy chủ.
 - Bí mật (khoá đọc kế toán, token thông báo): chỉ trong `%APPDATA%\TrungTam`, do anh Cường tự tạo. Không đặt bí mật vào file trong kho.
 - Đừng ghi cấu hình vào `%APPDATA%` từ một phiên chạy qua ứng dụng Claude trên máy host: ứng dụng đó được đóng gói kiểu MSIX nên file rơi vào vùng riêng của nó (`%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming`), máy chủ chạy bình thường không thấy.
+
+## Tay Máy: điều khiển ứng dụng trên máy host
+
+- Công cụ là `agent-desktop` (Vercel Labs, Apache-2.0), cài ở `%USERPROFILE%\.local\agent-desktop-cli`, lệnh gọi nằm ở `%USERPROFILE%\.local\bin\agent-desktop.cmd` để mọi chương trình đều thấy (bản cài bằng `npm -g` từ ứng dụng Claude rơi vào vùng riêng của ứng dụng đó, chương trình khác không thấy). Trong PowerShell gọi `agent-desktop.cmd` (máy host chặn file `.ps1`; không đổi chính sách chạy script). Cách dùng ở skill `agent-desktop` và `agent-desktop-windows`; quy tắc của công ty ở skill `tay-may`. Đọc `tay-may` trước.
+- Chỉ dùng khi anh Cường giao một việc cần đọc hoặc bấm ứng dụng trên máy host. Mặc định chỉ đọc (`snapshot`, `find`, `get`); bấm, gõ, `--headed` và `--force` chỉ khi việc được giao nói rõ.
+- Không bao giờ đọc, chụp hay gõ vào trình quản lý mật khẩu, trang đăng nhập, ô mật khẩu, mã xác thực; không đọc bộ nhớ tạm khi việc không cần; không thao tác tiền; không gửi tin nhắn hay thư thay anh Cường khi chưa được bảo.
+- Trạm và khung hỏi đáp (các phiên có hàng rào) không bao giờ được cấp công cụ này.
 
 ## Tên và mã
 

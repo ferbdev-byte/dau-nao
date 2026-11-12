@@ -312,5 +312,6 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 7. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
 8. **Tầng Điều hành chưa tự chia việc.** Hiện chủ giao từng việc bằng tay.
 9. **Mọi thứ chạy dưới một tài khoản Windows.**
-10. **Các phiên trong AI Lab (Agent Orchestrator) chạy ngoài hàng rào cứng.** Chúng cần chạy lệnh để sửa mã, và mang theo mọi connector của chủ máy. Chỉ giao cho chúng việc sửa mã trong các kho đã đăng ký, và đọc PR trước khi gộp. Với kho mã kế toán điều này quan trọng gấp đôi: đó là hệ thống giữ tiền và đang chạy thật.
-11. **Trung tâm mới biết hệ thống kế toán sống hay chết.** Số việc kế toán đang chờ cần một cổng đếm ở bên kế toán và một khoá do chủ đặt (xem `KET-NOI-KE-TOAN.md`).
+10. **Tay Máy (agent-desktop) điều khiển được mọi ứng dụng của tài khoản đang đăng nhập trên máy host.** Nó đọc được màn hình, bộ nhớ tạm và bấm được nút. Hàng rào hiện là quy tắc trong `CLAUDE.md` và skill `tay-may`, cộng với việc công cụ mặc định không chiếm chuột phím; đó là lời dặn, chưa phải hàng rào cứng. Máy chủ ghi mỗi lần Tay Máy đọc màn hình vào nhật ký.
+11. **Các phiên trong AI Lab (Agent Orchestrator) chạy ngoài hàng rào cứng.** Chúng cần chạy lệnh để sửa mã, và mang theo mọi connector của chủ máy. Chỉ giao cho chúng việc sửa mã trong các kho đã đăng ký, và đọc PR trước khi gộp. Với kho mã kế toán điều này quan trọng gấp đôi: đó là hệ thống giữ tiền và đang chạy thật.
+12. **Trung tâm mới biết hệ thống kế toán sống hay chết.** Số việc kế toán đang chờ cần một cổng đếm ở bên kế toán và một khoá do chủ đặt (xem `KET-NOI-KE-TOAN.md`).

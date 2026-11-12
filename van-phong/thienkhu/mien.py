@@ -172,10 +172,10 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
                  'Khoá trong file ke-toan.khoa trên máy host phải khớp với khoá đặt bên hệ thống kế toán (xem KET-NOI-KE-TOAN.md).')
     cn = s.get('update') or {}
     if cn.get('ok'):
-        if cn.get('behind'):
-            them(THAP, 'co-ban-moi', 'Có %d thay đổi mới trên main chưa lên máy host.' % cn['behind'], '', {'do': 'update'}, 'Cập nhật ngay')
-        elif cn.get('branch') and cn['branch'] != 'main':
+        if cn.get('branch') and cn['branch'] != 'main':   # xét nhánh trước: đang ở nhánh khác thì nút cập nhật không làm được gì
             them(THAP, 'khac-nhanh', 'Máy host đang ở nhánh %s nên chưa tự cập nhật.' % cn['branch'], 'Gộp nhánh này vào main thì máy host tự về main và cập nhật.')
+        elif cn.get('behind'):
+            them(THAP, 'co-ban-moi', 'Có %d thay đổi mới trên main chưa lên máy host.' % cn['behind'], '', {'do': 'update'}, 'Cập nhật ngay')
         elif cn.get('dirty'):
             them(THAP, 'ma-dang-sua', 'Mã trên máy host có sửa đổi chưa lưu vào git nên không tự cập nhật.')
     if sau_gio_bao_cao and not (s.get('report') or {}).get('today'):
