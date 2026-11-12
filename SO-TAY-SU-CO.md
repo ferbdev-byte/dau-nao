@@ -1,0 +1,77 @@
+# Sổ tay sự cố Thiên Khu
+
+Mở file này khi có chuyện. Mỗi mục: dấu hiệu, cách kiểm tra, cách xử lý.
+
+## Trang không mở được (http://127.0.0.1:8765)
+
+1. Chờ một phút: lính canh tự dựng lại máy chủ sau khoảng 60 giây.
+2. Vẫn không lên thì lính canh không chạy. Mở cmd, gõ:
+   `pythonw C:\Kho\_DAU-NAO\van-phong\canh-gac.pyw`
+3. Xem lỗi ở `C:\Kho\_DAU-NAO\van-phong\server.log` và `canh-gac.log`.
+
+## Máy host vừa khởi động lại
+
+Thiên Khu chỉ tự lên nếu đã có lối tắt trong thư mục Startup (Win+R, gõ `shell:startup`, tạo lối tắt tới `pythonw "C:\Kho\_DAU-NAO\van-phong\canh-gac.pyw"`). Kiểm tra thêm:
+
+- Syncthing có chạy không (biểu tượng ở khay hệ thống, hoặc thẻ Giao Liên trên trang).
+- Agent Orchestrator có mở không, nếu cần giao việc cho model.
+
+Để máy tự hồi phục sau mất điện, anh Cường cần tự bật trong máy: tự đăng nhập Windows, và trong BIOS chọn bật lại máy khi có điện. Nên có UPS.
+
+## Một nhân viên báo mất file hoặc ghi đè nhầm
+
+1. Kho giữ bản cũ ít nhất 30 ngày trong `C:\Kho\Nhan-vien\<Tên>\.stversions`. Tìm file ở đó, tên có kèm ngày giờ.
+2. Chép bản cũ ra chỗ khác cho nhân viên xem trước. Không ghi đè thẳng vào thư mục của họ.
+3. Quá 30 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
+
+## Nghi có mã độc mã hoá file trên máy một nhân viên
+
+1. Ngắt ngay máy đó: trong Syncthing trên máy host, bấm vào thiết bị, chọn Pause.
+2. Không xoá gì trong kho. File bị mã hoá đã về kho thì bản sạch vẫn nằm trong `.stversions`.
+3. Kiểm tra bản sao lưu gần nhất còn sạch không trước khi lượt sao lưu 22h chạy. Nếu chưa chắc, tạm dừng máy chủ để nó không sao lưu đè.
+4. Chỉ ghép lại máy đó sau khi đã cài lại sạch.
+
+## Nhân viên nghỉ việc hoặc đổi máy
+
+1. Trong Syncthing trên máy host: xoá thiết bị của người đó (Remove). Thư mục của họ trong kho vẫn giữ nguyên.
+2. Xoá dòng của họ trong bảng danh sách nhân viên ở `HUONG-DAN-DAU-NAO.md`.
+3. Không xoá thư mục `Nhan-vien\<Tên>`. Cần dọn thì chuyển vào `Cho-xoa` kèm lý do.
+4. Thu hồi tài khoản Claude Pro và các tài khoản trong kho mật khẩu của người đó.
+5. Đổi máy: làm bước 1, rồi ghép máy mới như một người mới với cùng tên thư mục.
+
+## Trang báo "NGUY HIỂM: đang chia sẻ nhầm"
+
+Có thư mục Syncthing chia sẻ cả `C:\Kho`, cả `Nhan-vien`, hoặc `_DAU-NAO`. Máy nhân viên khi đó sửa được mã máy chủ. Vào Syncthing, bỏ chia sẻ thư mục đó ngay. Chỉ chia sẻ từng thư mục `Nhan-vien\<Tên>` và `Chung\<Phòng-ban>`.
+
+## Trang báo có file tên nghi chứa cookie, mật khẩu, token
+
+Xem tên file trong nhật ký trên trang. Báo người gửi chuyển nó sang kho mật khẩu riêng rồi tự xoá khỏi thư mục của họ. Thiên Khu không mở các file này.
+
+## Ổ sắp đầy
+
+Báo cáo ghi cảnh báo khi ổ còn dưới 10%. Khi có ổ mới: chép kho sang, đặt biến môi trường `DAUNAO_KHO` trỏ tới đường dẫn mới, sửa đường dẫn thư mục trong Syncthing, rồi khởi động lại máy chủ.
+
+## Thông báo qua Telegram
+
+Để Thiên Khu tự nhắn khi máy chủ khởi động lại, khi có việc mới cần để ý, khi sao lưu lỗi và khi có báo cáo sáng:
+
+1. Trên Telegram, nhắn `@BotFather`, gõ `/newbot`, đặt tên, nhận về token.
+2. Nhắn cho bot vừa tạo một câu bất kỳ, rồi nhắn `@userinfobot` để lấy chat id của anh.
+3. Tạo file `%APPDATA%\ThienKhu\thong-bao.json` (Win+R, gõ `%APPDATA%`, tạo thư mục `ThienKhu`) với nội dung:
+
+   ```json
+   {"telegram_token": "<token của bot>", "telegram_chat_id": "<chat id của anh>"}
+   ```
+
+4. Trên trang, mở thẻ Thư Ký, bấm "Gửi thử thông báo".
+
+File này nằm ngoài kho nên không bị đồng bộ, không bị sao lưu, và khung chat hỏi kho không đọc được.
+
+## Kiểm thử sau khi sửa mã
+
+```
+python van-phong\src\build.py --check
+python van-phong\test_server.py
+```
+
+Bộ kiểm thử dựng kho tạm và máy chủ tạm, không đụng tới kho thật.

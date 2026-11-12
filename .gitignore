@@ -5,3 +5,5 @@ Cho-xoa/
 van-phong/server.log
 __pycache__/
 *.pyc
+van-phong/canh-gac.log*
+van-phong/canh-gac.beat
