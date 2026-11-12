@@ -129,6 +129,8 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Markdown và CSV là nguồn, Word và Excel là bản dựng.** Claude trong hàng rào không chạy được lệnh nên không tự tạo được file văn phòng. Claude viết văn bản thành `.md` và bảng tính thành `.csv`; Trạm dựng `.docx` và `.xlsx` từ đó bằng mã, chỉ với thư viện chuẩn. Sửa lại thì Claude sửa file nguồn và Trạm dựng bản mới; Trạm không bao giờ ghi đè một file Word hay Excel đã có, vì người dùng có thể đã sửa tay. Trong bảng tính chỉ các công thức tính toán thường gặp được giữ làm công thức, thứ khác ghi thành chữ.
 
+Chiều ngược lại cũng do Trạm làm bằng mã: trước mỗi việc, Trạm chép phần chữ của các file Word và Excel có sẵn vào `_hop-thu\ban-chu\` (file được nhắc tên trong việc trước, rồi tới các file sửa gần đây nhất), để Claude đọc được. File gốc không bao giờ bị sửa: muốn sửa một hợp đồng thì Claude viết bản mới, Trạm dựng thành "(ban 2)". File tên giống bí mật không được chép.
+
 Trạm được cài bằng tay trên từng máy và không tự cập nhật qua đồng bộ. Đây là quyết định có chủ ý: nếu trung tâm đẩy được mã xuống máy nhân viên thì chiếm được máy host là chiếm được mọi máy. Trung tâm chỉ gửi được lời giao việc, và lời đó chạy trong hàng rào cứng.
 
 **Một người một Claude hay năm Claude là cùng một thiết kế.** Hộp thư của một Người là một hàng đợi; mỗi Claude là một thợ kéo việc từ hàng đợi đó. Nhận việc là thao tác chuyển file, chỉ một thợ thành công, nên không cần khoá và không có việc làm trùng. Thêm thợ chỉ cần thêm một tên.
@@ -290,7 +292,7 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 
 1. **Một máy, một ổ, chưa sao lưu.**
 2. **Vòng giao việc đã chạy với Claude thật, nhưng mới trên một máy.** Ngày 13/11/2026 trung tâm giao hai Việc vào một kho tạm trên máy host, Trạm nhận, Claude thật làm trong 7 giây, trung tâm đọc lại kết quả. Khúc chưa thử là hai máy khác nhau nối bằng Syncthing.
-3. **Trạm viết được Word và Excel mới, chưa đọc được file Word và Excel có sẵn.** Claude trong hàng rào chỉ đọc được file chữ. Việc kiểu "sửa hợp đồng trong file .docx này" chưa làm được; cần một bước chuyển file văn phòng thành chữ, cũng bằng mã của Trạm. Bảng tính dựng ra có một trang, định dạng cơ bản.
+3. **Bản Word và Excel do Trạm dựng theo một kiểu trình bày chung.** Sửa một hợp đồng có sẵn thì nội dung giữ, nhưng kiểu chữ, logo, đầu trang của file gốc không sang bản mới. Bảng tính dựng ra có một trang. Trạm chưa đọc file `.doc`, `.xls` đời cũ và file có mật khẩu.
 4. **Trạm cần Python trên máy nhân viên.** Sẽ đóng thành một file chạy khi mở cho nhóm.
 5. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
 6. **`server.py` còn lớn.** Đang tách dần theo mục 10.
