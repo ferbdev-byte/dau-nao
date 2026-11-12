@@ -9,18 +9,35 @@ Làm một lần, mất khoảng 10 phút. Sau đó mọi file bạn để trong
 
 Cài xong, mở trình duyệt vào http://127.0.0.1:8384.
 
-## 2. Gửi Device ID cho anh Cường
+## 2. Thêm máy trung tâm
 
-Trong trang Syncthing: **Actions → Show ID**. Chép cả dãy chữ số dài đó gửi anh Cường, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Lan` hoặc `Minh-Anh`).
+Bấm **Add Remote Device** (góc dưới bên phải) và điền hai ô:
 
-## 3. Nhận lời mời
+- **Device ID** (ô trên cùng): dán nguyên dãy này
 
-Sau khi anh Cường ghép máy, trang Syncthing của bạn hiện hai thông báo. Bấm:
+  ```
+  Q76IW3B-BB5DTS3-IH5CX5W-HMMRK5N-2CS45OR-RJ2RPGX-G7A4QWF-7FFKWQL
+  ```
 
-1. **Add Device** cho máy tên HOST.
-2. **Add** cho thư mục mang tên bạn, và chọn nơi đặt thư mục trên máy, ví dụ `D:\ThienKhu`.
+- **Device Name** (ô thứ hai): gõ `HOST`
 
-## 4. Dùng hằng ngày
+Bấm **Save**. Dòng `HOST` hiện ra ở mục Remote Devices, ban đầu ghi Disconnected.
+
+## 3. Báo anh Cường
+
+Nhắn anh Cường là bạn đã thêm HOST, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Lan` hoặc `Minh-Anh`). Anh Cường duyệt máy của bạn ở máy trung tâm.
+
+## 4. Nhận thư mục
+
+Sau khi được duyệt, tải lại trang Syncthing (F5). Đầu trang hiện thông báo HOST muốn chia sẻ một thư mục mang tên bạn:
+
+1. Bấm **Add**.
+2. Ở ô **Folder Path** (ô cuối), gõ nơi đặt thư mục trên máy, ví dụ `C:\ThienKhu`. Các ô khác giữ nguyên.
+3. Bấm **Save**.
+
+Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây sau nó đã ở kho trung tâm.
+
+## 5. Dùng hằng ngày
 
 - Làm việc bình thường trong thư mục đó. Lưu file là file tự về kho, không cần bấm gì.
 - Máy tắt hay mất mạng không sao; có mạng lại là đồng bộ tiếp.
