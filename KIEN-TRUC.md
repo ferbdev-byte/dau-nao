@@ -186,33 +186,62 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 12 | Giao thức hộp thư chỉ được thêm, không đổi nghĩa cái đã có. | Số phiên bản trong đầu file Việc; kiểm thử đọc file kiểu cũ |
 | 13 | Kỹ năng của một Người chỉ tới Claude của người khác sau khi chủ đưa nó sang phần chung. Chỉ phần chữ được chép; một Việc không sửa được kỹ năng. | `ky_nang.chep()` chỉ nhận `.md`, `.txt`, `.csv`; lệnh `skill_share` chỉ đến từ trang trên máy host; Trạm cấm ghi vào `_ky-nang`; kiểm thử |
 | 14 | Trung tâm chỉ đọc hệ thống kế toán, và chỉ giữ số đếm. | `ke_toan.py` chỉ dùng GET và lọc câu trả lời; kiểm thử với hệ thống giả trả thừa số tiền |
+| 15 | Một phòng ban chỉ làm đúng những lệnh nó tự khai, và trạng thái của nó không chứa bí mật. | Máy chủ đối chiếu lệnh gửi lên với `lenh()` của phòng trước khi gọi `lam()`; trang chỉ nhận thẻ đã soạn (`mo_ta`), không nhận trạng thái thô; kiểm thử |
 
 ## 10. Cấu trúc mã
 
-Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
+Mã có ba vòng. Trong cùng là **lõi thuần**. Bao quanh là các **phòng ban**, mỗi phòng một mô-đun tự lo một hệ thống bên ngoài. Ngoài cùng là **máy chủ**, chỉ lắp ráp.
 
 ```
-                 ┌───────────────── bộ chuyển (đụng thế giới thật) ─────────────────┐
-  trang, HTTP ──►│                                                                  │
-  Syncthing  ───►│   lắp ráp: server.py         lõi: thienkhu/mien.py               │
-  ổ đĩa      ───►│   (vòng lặp, cấu hình,  ───► (Việc, giao thức, điều cần để ý;    │
-  rclone, git ──►│    gọi bộ chuyển)             không vào ra, không đồng hồ)       │
-  Claude, AO ───►│                              thienkhu/hop_thu.py (đọc hộp thư)   │
-                 └──────────────────────────────────────────────────────────────────┘
+   trang (dựng toà nhà, thẻ, nút từ /api/state)
+        ▲  thẻ đã soạn, điều cần để ý          │ lệnh: {do:'phong', ma, lenh}
+        │                                      ▼
+  ┌──────────────────────────── server.py: lắp ráp ────────────────────────────┐
+  │  một vòng lặp cho mỗi phòng  ·  gom trạng thái  ·  gộp điều cần để ý       │
+  │  chuyển lệnh sau khi đối chiếu với danh sách phòng tự khai  ·  HTTP        │
+  └──────┬───────────────────────┬───────────────────────────┬─────────────────┘
+         ▼                       ▼                           ▼
+  ┌─ phong/ke_toan.py ─┐  ┌─ phong/tay_may.py ─┐   ┌─ phòng kế tiếp ─────────┐
+  │ kiem  the  lenh    │  │ kiem  the          │   │ một file, một lớp       │
+  │ can_de_y  lam      │  │ su_kien            │   │ (ngân hàng, website…)   │
+  └──────┬─────────────┘  └──────┬─────────────┘   └─────────────────────────┘
+         ▼ chỉ kiem và lam được đụng thế giới thật
+   hệ thống kế toán        agent-desktop trên máy host
+
+  lõi thuần, không vào ra: thienkhu/mien.py (Việc, giao thức, xếp hạng điều cần để ý)
 ```
+
+**Một phòng ban là một lớp con của `Phong`** trong `van-phong/thienkhu/phong/`. Nó trả lời bảy câu, và máy chủ không cần biết gì khác về nó:
+
+| Hàm | Trả lời câu gì | Được đụng thế giới thật không |
+|---|---|---|
+| `kiem(truoc, now)` | Bên ngoài đang thế nào? Trả về trạng thái mới. | Có. Đây là nơi duy nhất đọc đĩa hay gọi mạng. |
+| `nghi(tt)` | Bao lâu nữa hỏi lại? | Không |
+| `su_kien(truoc, tt, now)` | Vừa có gì đáng ghi vào nhật ký? | Không |
+| `the(tt, now)` | Thẻ trên trang viết gì? | Không |
+| `can_de_y(tt, now)` | Chủ cần để ý điều gì, bấm nút nào để xử lý? | Không |
+| `lenh(tt)` | Lúc này trang được gửi những lệnh nào? | Không |
+| `lam(lenh, tt)` | Làm một lệnh. | Có, qua thứ được đưa vào lúc tạo (ví dụ hàm mở trang). |
+
+Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem` và `lam` là hàm thuần, nên kiểm thử một phòng ban không cần dựng máy chủ.
+
+**Thêm một phòng ban là thêm một file.** Viết lớp trong `phong/`, ghi tên nó vào `server.PHONG`. Không sửa vòng lặp, không sửa `/api/state`, không sửa trang: toà nhà, dây cáp, thẻ, nút bấm, dòng trong ô “Cần để ý”, mục trong bảng lệnh Ctrl K và dòng trong báo cáo sáng đều tự có. Trước ngày 13/11/2026 nối một hệ thống mới phải sửa bảy file ở cả hai đầu; kiểm thử `test_them_mot_phong_ban_la_them_mot_lop` giữ cho điều đó không quay lại. Trang có tám lô đất cho phòng ban; mã phòng không được trùng mã một toà có sẵn.
 
 | Nơi | Chứa gì | Quy tắc |
 |---|---|---|
 | `van-phong/thienkhu/mien.py` | Khái niệm và quy tắc | Không vào ra. Mọi thứ bên ngoài (giờ, ổ đĩa) do nơi gọi đưa vào. Kiểm thử không cần dựng gì. |
+| `van-phong/thienkhu/phong/__init__.py` | Lớp `Phong`, và ba hàm biến một phòng thành thứ trang dùng được: `mo_ta`, `dieu_can_de_y`, `hop_le` | Cắt độ dài, kiểm màu và mã ở đây, để một phòng viết ẩu không làm hỏng trang. |
+| `van-phong/thienkhu/phong/ke_toan.py` | Phòng Kế toán: canh sống chết, đếm việc đang chờ | Gọi mạng qua `thienkhu/ke_toan.py`. Chỉ đọc. |
+| `van-phong/thienkhu/phong/tay_may.py` | Phòng Tay Máy: công cụ đã cài chưa, lần dùng gần nhất | Không có lệnh nào: máy chủ không chạy được công cụ này. |
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
 | `van-phong/thienkhu/ke_toan.py` | Hỏi thăm hệ thống kế toán | Nơi duy nhất gọi ra hệ thống kế toán. Chỉ đọc; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm. |
 | `van-phong/thienkhu/ky_nang.py` | Danh mục kỹ năng, chép kỹ năng sang phần chung | Chỉ đọc phần đầu `SKILL.md`. Không bao giờ ghi vào `_ky-nang` của ai. |
 | `tram/tram.py` | Trạm trên máy nhân viên | Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ: hai bên chỉ gặp nhau qua giao thức. |
-| `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các bộ chuyển chưa tách | Không thêm quy tắc mới vào đây. |
+| `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các phần chưa tách | Không thêm quy tắc mới vào đây. Không thêm hiểu biết riêng về một phòng ban vào đây. |
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |
-| `van-phong/src/` | Trang | `s1` dữ liệu và thẻ, `s2` cảnh 3D, `s3` mô phỏng và lệnh, `s4` camera và chat, `s5` đọc trạng thái, `s6` bảng điều hành và vòng lặp. |
+| `van-phong/src/` | Trang | `s1` dữ liệu và thẻ, `s2` cảnh 3D, `s3` mô phỏng và lệnh, `s4` camera và chat, `s5` đọc trạng thái, `s6` bảng điều hành, bảng lệnh và vòng lặp. Trang dựng phòng ban từ `s.phong`, không viết cứng phòng nào. |
 
-**Cách tách dần** (không viết lại từ đầu): mỗi khi chạm vào một vùng của `server.py`, chuyển quy tắc của vùng đó vào `mien.py` và phần vào ra vào một bộ chuyển riêng, kèm kiểm thử. Thứ tự dự kiến: sao lưu, cập nhật, đồng bộ, AI Lab. Bộ kiểm thử là lưới an toàn.
+**Cách tách dần** (không viết lại từ đầu): bốn phòng còn nằm trong `server.py` là Giao Liên (Syncthing), Thủ Kho (sao lưu), Thư Ký (báo cáo, nhắc việc) và Két Sắt. Mỗi khi chạm vào một phòng, chuyển nó thành một lớp trong `phong/` theo đúng khuôn trên, kèm kiểm thử. Thứ tự dự kiến: Thủ Kho, Giao Liên, Thư Ký. AI Lab và hộp thư là hai thứ khác loại (nhiều thực thể, không phải một phòng) và giữ khuôn riêng. Bộ kiểm thử là lưới an toàn.
 
 ## 11. Trạng thái nằm ở đâu
 
@@ -262,13 +291,17 @@ Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ
 
 ### Thứ tự trên màn hình
 
-1. **Biển tên**: tên công ty, đang ở bản trực tiếp hay mô phỏng, ngày giờ. Đây là thứ duy nhất được nổi trên trang.
-2. **Dải số đo**: bốn câu trả lời ngắn nằm liền dưới biển tên. Hồ sơ (có bao nhiêu, hôm nay thêm gì), Sao lưu (lần gần nhất, ổ còn trống), Người và AI (máy đang nối, Claude đang chạy, model sẵn sàng), Máy chủ (chạy bao lâu, lính canh, phiên bản, nút cập nhật).
-3. **Cần để ý**: nặng trước nhẹ sau. Mỗi mục ghi mức bằng chữ, nói chuyện gì, làm gì, và có nút nếu máy tự làm được.
-4. **Việc đã giao**: ô giao việc, rồi ba cột Chờ nhận, Đang làm, Đã xong. Cột trống ghi điều sẽ xảy ra ở đó.
-5. **Khuôn viên 3D** và cột bên phải: thẻ của thứ đang chọn, ô hỏi Toà Điều hành, nhật ký.
-6. **Sơ đồ công ty**: một bảng gồm các hàng (phòng ban, nhân viên, model, trung tâm dữ liệu). Mỗi hàng là tên, đang làm gì, trạng thái.
-7. **Trang này hiển thị gì**: lời giải thích, gập lại.
+Một màn hình là thấy hết, không phải cuộn giữa bảng điều hành và khuôn viên. Bố cục là một buồng lái ba cột dưới một thanh biển tên:
+
+1. **Biển tên** (thanh thép trên cùng, ở lại khi cuộn): tên công ty, nút "Tìm và ra lệnh", bản trực tiếp hay mô phỏng, ngày giờ.
+2. **Cột trái, việc cần anh**: phiếu Cần để ý (nặng trước nhẹ sau, mỗi mục một liên phiếu có con dấu mức độ và nút xử lý), rồi Việc đã giao (ô giao việc và ba xấp phiếu Chờ nhận, Đang làm, Đã xong, mỗi lần xem một xấp).
+3. **Cột giữa, khuôn viên 3D**: chiếm phần lớn màn hình. Gắn liền mép dưới là dải đồng hồ bốn ô: Hồ sơ, Sao lưu, Người và AI, Máy chủ.
+4. **Cột phải, thứ đang chọn**: hồ sơ của toà nhà, bàn hay tủ máy đang chọn; ô hỏi Toà Điều hành; nhật ký.
+5. **Dưới buồng lái**: sơ đồ công ty dạng bảng, và lời giải thích gập lại.
+
+Màn hình hẹp hơn 1340 px thì còn hai cột, hẹp hơn 820 px thì một cột theo thứ tự: việc cần anh, khuôn viên, thứ đang chọn.
+
+**Bảng lệnh** (Ctrl K hoặc phím /): gõ là tìm, Enter là làm. Nó gom mọi thứ bấm được trên trang: xem một phòng ban hay một người, mọi nút trong thẻ của họ, chuyển xấp phiếu, điều khiển camera. Gõ "tên người: việc" là giao việc ngay không rời bàn phím. Sau mỗi lệnh gửi lên máy host, một tờ báo kết quả hiện vài giây ở mép dưới.
 
 ### Quy tắc
 
@@ -277,16 +310,16 @@ Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ
 - Trạng thái dùng ba mức nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: cần làm ngay, nên xem, ghi nhận. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
 - Một khái niệm một tên. "Việc" ở bảng điều hành, trong hộp thư và trong mã là cùng một thứ.
 - Mô phỏng và trực tiếp dùng chung giao diện và chung hình dạng dữ liệu, để thứ thử trong mô phỏng là thứ sẽ chạy thật.
-- Hàng và số đo thay cho các ô thẻ giống nhau. Thẻ chỉ dùng cho thứ người ta cầm lên xem riêng: một Việc, thứ đang chọn.
+- Phiếu chỉ dùng cho thứ người ta cầm lên xem riêng: một điều cần để ý, một Việc, thứ đang chọn. Số đo và danh sách dùng hàng, không chia thành các ô giống nhau.
 - Nhãn viết thường như câu, không viết hoa cả chữ. Chỉ biển tên công ty viết hoa, giống biển trên trung tâm dữ liệu.
 - Lời giải thích không nằm trên đường đi của mắt: gập vào cuối trang. Ô trống thì nói bước tiếp theo.
 - Nhật ký chỉ ghi chuyện của công ty: hồ sơ, việc, máy, sao lưu. Mã của trung tâm thay đổi không phải tin của công ty.
 
 ### Hình thức
 
-Phòng điều độ của một công ty phế liệu: thép mạ làm nền, mực than làm chữ, xanh cẩu cho thứ bấm được, vàng an toàn cho biển tên và mức "chờ", đỏ oxit cho mức nặng. Chữ tiêu đề và con số dùng Barlow Condensed (dáng chữ biển hiệu công nghiệp), chữ đọc dùng Be Vietnam Pro.
+Ý tưởng là **phiếu cân đặt trên mặt bàn thép**. Mặt bàn (nền trang) là thép tối ở cả hai chế độ sáng tối; khuôn viên 3D sáng ở giữa; mọi thứ cần đọc nằm trên phiếu giấy có hàng lỗ xé ở mép trên. Màu liên phiếu mang nghĩa, như phiếu nhiều liên ngoài bãi: liên hồng là cần làm ngay, liên vàng là nên xem, liên xanh dương là đang làm, liên xanh lá là đã xong hoặc ổn, liên trắng là bình thường. Trạng thái là con dấu: chữ trong khung viền mực, hơi nghiêng như đóng tay. Xanh mực bút bi cho thứ bấm được, vàng an toàn cho biển tên, đỏ mực dấu cho mức nặng. Chữ tiêu đề, con dấu và con số dùng Barlow Condensed (dáng chữ biển hiệu công nghiệp), chữ đọc dùng Be Vietnam Pro.
 
-Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số.
+Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số. Chuyển động chỉ có một lần lúc mở trang (ba cột trượt vào) và tờ báo kết quả; tắt khi máy đặt giảm chuyển động.
 
 ## 14. Lộ trình
 
@@ -308,7 +341,7 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 3. **Bản Word và Excel do Trạm dựng theo một kiểu trình bày chung.** Sửa một hợp đồng có sẵn thì nội dung giữ, nhưng kiểu chữ, logo, đầu trang của file gốc không sang bản mới. Bảng tính dựng ra có một trang. Trạm chưa đọc file `.doc`, `.xls` đời cũ và file có mật khẩu.
 4. **Trạm cần Python trên máy nhân viên.** Sẽ đóng thành một file chạy khi mở cho nhóm.
 5. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
-6. **`server.py` còn lớn.** Đang tách dần theo mục 10.
+6. **`server.py` còn lớn.** Kế Toán và Tay Máy đã thành mô-đun phòng ban; Giao Liên, Thủ Kho, Thư Ký và Két Sắt còn nằm trong máy chủ, tách dần theo mục 10.
 7. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
 8. **Tầng Điều hành chưa tự chia việc.** Hiện chủ giao từng việc bằng tay.
 9. **Mọi thứ chạy dưới một tài khoản Windows.**

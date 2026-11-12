@@ -67,7 +67,10 @@ function say(id,t,d){const s=STAR[id];if(!s)return;s.bub.userData.set(t);s.bub.v
 
 /* sơ đồ khuôn viên: toà điều hành ở giữa phía bắc, trung tâm dữ liệu ở giữa, các phòng ban hai bên */
 const PLAN={brain:[0,-12,{w:5.2,d:5.2,h:13,beacon:1.5,tex:WIN[0]}],sync:[-11,-3,{w:4.4,d:4.4,h:6.5,tex:WIN[1]}],backup:[11,-3,{w:4.4,d:4.4,h:6.5,tex:WIN[1]}],
-  report:[-13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],screen:[13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],vault:[-22,-7,{w:4.2,d:4.2,h:3.6,tex:RACKT}],ketoan:[-20,-13.5,{w:4.4,d:4,h:5.2,tex:WIN[1]}]};
+  report:[-13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],vault:[-22,-7,{w:4.2,d:4.2,h:3.6,tex:RACKT}]};
+/* phòng ban mô-đun: hai phòng đầu giữ lô quen, phòng mới nhận lô trống kế tiếp quanh toà điều hành */
+{const LO={screen:[13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],ketoan:[-20,-13.5,{w:4.4,d:4,h:5.2,tex:WIN[1]}]},TRONG=[[19.5,-15.5],[-6.6,-20],[6.6,-20],[26,-16],[19.5,-21.5],[-14,-21.5],[26,-22],[-21,-20.5]];
+ PHONG.forEach((d,i)=>{PLAN[d.ma]=LO[d.ma]||TRONG.shift().concat([{w:4.2,d:3.8,h:4.6+(i%3)*1.5,tex:WIN[1+i%2]}])})}
 for(const id in PLAN){const p=PLAN[id];mkStar(id,E[id].col,p[0],p[1],E[id].name,p[2])}
 {const a=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.2,6),L(0xc9d2e4));a.position.y=14.8;STAR.brain.g.add(a);STAR.brain.core.position.y=STAR.brain.halo.position.y=16.6;STAR.brain.label.position.y=17.6;STAR.brain.bub.position.y=19.4}
 const KHO=V(0,0,5);
@@ -79,8 +82,10 @@ function mkLine(pts,col,op,dash,seg){const g=new THREE.BufferGeometry().setFromP
   const m=dash?new THREE.LineDashedMaterial({color:col,transparent:true,opacity:op,dashSize:.8,gapSize:.6,depthWrite:false}):new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false});
   const l=seg?new THREE.LineSegments(g,m):new THREE.Line(g,m);if(dash)l.computeLineDistances();scene.add(l);return l}
 const gp=id=>{const p=STAR[id].g.position;return V(p.x,.22,p.z)};
+/* cáp của một phòng ban chạy về toà mà nó khai (noi); khai sai thì về toà điều hành */
+const noiCua=id=>{const n=E[id]&&E[id].noi;return n&&n!==id&&STAR[n]&&!(E[n]&&E[n].dept)?n:'brain'};
 /* cáp mạng nội bộ chạy trên mặt sân, nối các phòng ban về toà điều hành và trung tâm dữ liệu */
-const bdLine=mkLine([['brain','sync'],['brain','backup'],['brain','report'],['brain','screen'],['report','ketoan'],['sync','vault'],['sync','kho'],['backup','kho'],['backup','cloud']].reduce((a,p)=>a.concat([gp(p[0]),gp(p[1])]),[]),0x7fb0ff,.5,false,true);
+const bdLine=mkLine([['brain','sync'],['brain','backup'],['brain','report']].concat(PHONG.map(d=>[noiCua(d.ma),d.ma]),[['sync','vault'],['sync','kho'],['backup','kho'],['backup','cloud']]).reduce((a,p)=>a.concat([gp(p[0]),gp(p[1])]),[]),0x7fb0ff,.5,false,true);
 const pointer=mkLine([gp('brain'),gp('kho')],0xffb070,.4,true);
 let lineBoost=0;
 
@@ -102,7 +107,7 @@ function tickFlow(dt){
   flowGeo.setDrawRange(0,FLOW.length);flowGeo.attributes.position.needsUpdate=true;flowGeo.attributes.color.needsUpdate=true;
 }
 const fp=id=>{const p=STAR[id].g.position;return V(p.x,.3,p.z)},lv=id=>STAR[id].k*(.5+STAR[id].flare);
-[['sync','brain'],['backup','brain'],['report','brain'],['screen','brain'],['ketoan','report'],['vault','sync'],['sync','kho'],['kho','backup']].forEach(p=>addFlow(fp(p[0]),fp(p[1]),E[p[0]].col,9,()=>Math.min(lv(p[0])+.15,lv(p[1])+.15)));
+[['sync','brain'],['backup','brain'],['report','brain']].concat(PHONG.map(d=>[d.ma,noiCua(d.ma)]),[['vault','sync'],['sync','kho'],['kho','backup']]).forEach(p=>addFlow(fp(p[0]),fp(p[1]),E[p[0]].col,9,()=>Math.min(lv(p[0])+.15,lv(p[1])+.15)));
 addFlow(fp('brain'),fp('kho'),0xffb070,8,()=>lv('brain'));addFlow(fp('kho'),fp('brain'),0x8fd3ff,8,()=>lv('kho')*.8);
 addFlow(fp('backup'),fp('cloud'),E.backup.col,6,()=>backing?1.5:lv('backup')*.25);addFlow(V(24,.4,-9),V(24,8.6,-9),0xe6ecff,7,()=>backing?1.5:STAR.cloud.k*.25);
 mkLine([V(-14,.22,9.4),V(14,.22,9.4)],0x7fb0ff,.3);mkLine([V(0,.22,9.4),V(0,.22,8)],0x7fb0ff,.3);addFlow(V(0,.3,9.4),V(0,.3,8),0x8fd3ff,3,()=>ROOMS.some(r=>r.online)&&netDown<=0?1:.1);

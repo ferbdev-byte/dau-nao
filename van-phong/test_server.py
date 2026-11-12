@@ -18,7 +18,9 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, ke_toan, ky_nang, mien  # noqa: E402
+from thienkhu import hop_thu, ke_toan, ky_nang, mien, phong  # noqa: E402
+from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402
+from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(os.path.dirname(HERE), 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # trạm chạy trên máy nhân viên
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
@@ -624,34 +626,45 @@ class KeToan(unittest.TestCase):
         t = json.dumps(k, ensure_ascii=False)
         for cam in ('123456789', '987654321', 'Bí Mật', 'amount', 'items', self.KHOA):   # số tiền, tên người và khoá không lọt vào trạng thái
             self.assertNotIn(cam, t)
-        W = mien.can_de_y(Mien().goc(ketoan=k), 1000.0, lambda t: 0, True, (50, 100))
-        self.assertEqual([(w['ma'], w['muc'], w['do']) for w in W], [('ke-toan-viec', 'vua', {'do': 'open', 'target': 'ketoan'})])
+        ph = PhongKeToan(self.url, self.url)
+        W = phong.dieu_can_de_y(ph, k, 1000.0)
+        self.assertEqual([(w['ma'], w['muc'], w['do']) for w in W], [('ke-toan-viec', 'vua', {'do': 'phong', 'ma': 'ketoan', 'lenh': 'mo'})])
         self.assertIn('6 việc đang chờ: Phiếu chờ duyệt (4), Công nợ tới hạn (2)', W[0]['text'])
+        the = phong.mo_ta(ph, k, 1000.0)
+        self.assertEqual((the['st'], the['text'], [x['ma'] for x in the['lenh']]), ('ready', '6 việc kế toán đang chờ', ['mo', 'hoi']))
+        self.assertEqual(ph.bao_cao(k), 'Kế toán: hệ thống kế toán đang chạy, 6 việc đang chờ')
 
     def test_khong_co_khoa_thi_khong_hoi_so_viec_va_khoa_sai_thi_bao_ro(self):
-        k = ke_toan.kiem(self.url, self.url, '', now=1000.0)
+        ph = PhongKeToan(self.url, self.url)
+        k = ph.kiem(None, 1000.0)                       # phòng không có khoá: doc_khoa mặc định trả rỗng
         self.assertIsNone(k['tasks'])
         self.assertFalse(k['key'])
         self.assertEqual(sorted(p for p, _ in self.tt['goi']), ['/health', '/login'])   # không gọi cổng đếm việc khi chưa có khoá
-        self.assertEqual(mien.can_de_y(Mien().goc(ketoan=k), 1000.0, lambda t: 0, True, (50, 100)), [])
-        k = ke_toan.kiem(self.url, self.url, 'khoa-sai-khoa-sai-khoa-sai', now=1000.0)
+        self.assertEqual(phong.dieu_can_de_y(ph, k, 1000.0), [])
+        self.assertIn('chưa có khoá đọc', ph.the(k, 1000.0)['detail'])
+        sai = PhongKeToan(self.url, self.url, doc_khoa=lambda: 'khoa-sai-khoa-sai-khoa-sai-khoa-sai')
+        k = sai.kiem(None, 1000.0)
         self.assertEqual((k['tasks']['ok'], k['tasks']['code'], k['fails']), (False, 401, 0))
-        self.assertEqual([w['ma'] for w in mien.can_de_y(Mien().goc(ketoan=k), 1000.0, lambda t: 0, True, (50, 100))], ['ke-toan-khoa'])
+        self.assertEqual([w['ma'] for w in phong.dieu_can_de_y(sai, k, 1000.0)], ['ke-toan-khoa'])
 
     def test_hong_hai_luot_lien_tiep_moi_bao_va_song_lai_thi_het_bao(self):
+        ph = PhongKeToan(self.url, self.url, doc_khoa=lambda: self.KHOA)
         self.tt['song'] = False
-        k1 = ke_toan.kiem(self.url, self.url, self.KHOA, now=1000.0)
+        k1 = ph.kiem(None, 1000.0)
         self.assertEqual((k1['web']['ok'], k1['api']['code'], k1['fails'], k1['down_since'], k1['tasks']), (False, 503, 1, 1000.0, None))
-        self.assertEqual(mien.can_de_y(Mien().goc(ketoan=k1), 1000.0, lambda t: 0, True, (50, 100)), [])   # một lượt hỏng lẻ chưa báo
-        k2 = ke_toan.kiem(self.url, self.url, self.KHOA, k1, now=1000.0 + 900)
+        self.assertEqual((phong.dieu_can_de_y(ph, k1, 1000.0), ph.su_kien(None, k1, 1000.0), ph.nghi(k1)), ([], [], 60))   # một lượt hỏng lẻ chưa báo, một phút sau hỏi lại
+        k2 = ph.kiem(k1, 1900.0)
         self.assertEqual((k2['fails'], k2['down_since']), (2, 1000.0))
-        W = mien.can_de_y(Mien().goc(ketoan=k2), 1000.0 + 900, lambda t: 0, True, (50, 100))
+        W = phong.dieu_can_de_y(ph, k2, 1900.0)
         self.assertEqual([(w['ma'], w['muc']) for w in W], [('ke-toan-dung', 'cao')])
         self.assertIn('trang web và máy chủ', W[0]['text'])
         self.assertIn('đã 15 phút', W[0]['text'])
+        self.assertEqual(ph.su_kien(k1, k2, 1900.0), ['Hệ thống kế toán không trả lời (trang web, máy chủ)'])
+        self.assertEqual((ph.the(k2, 1900.0)['st'], ph.the(k2, 1900.0)['pill']), ('off', 'Không trả lời'))
         self.tt['song'] = True
-        k3 = ke_toan.kiem(self.url, self.url, self.KHOA, k2, now=3000.0)
-        self.assertEqual((k3['fails'], k3['down_since'], k3['tasks']['total']), (0, None, 6))
+        k3 = ph.kiem(k2, 3000.0)
+        self.assertEqual((k3['fails'], k3['down_since'], k3['tasks']['total'], ph.nghi(k3)), (0, None, 6, 300))
+        self.assertEqual(ph.su_kien(k2, k3, 3000.0), ['Hệ thống kế toán đã trả lời lại sau 33 phút', 'Kế toán có 6 việc đang chờ'])
 
     def test_dia_chi_khong_noi_duoc_thi_la_hong_chu_khong_vo(self):
         k = ke_toan.kiem('http://127.0.0.1:9', '', '', now=5.0)   # cổng 9 không ai nghe
@@ -670,31 +683,40 @@ class KeToan(unittest.TestCase):
             f.write(self.KHOA + '\n')
         self.assertEqual(srv.kt_khoa(), self.KHOA)
         with srv.lock:
-            cu_kt = srv.snap['ketoan']
-            srv.snap['ketoan'] = ke_toan.kiem(self.url, self.url, srv.kt_khoa(), now=time.time())
-        self.addCleanup(srv.snap.__setitem__, 'ketoan', cu_kt)
+            cu_tt = srv.phong_tt['ketoan']
+            srv.phong_tt['ketoan'] = ke_toan.kiem(self.url, self.url, srv.kt_khoa(), now=time.time())
+        self.addCleanup(srv.phong_tt.__setitem__, 'ketoan', cu_tt)
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             t = r.read().decode('utf-8')
         self.assertNotIn(self.KHOA, t)
         s = json.loads(t)
-        self.assertEqual(s['ketoan']['tasks']['total'], 6)
-        self.assertTrue(s['ketoan']['key'])
+        kt = next(p for p in s['phong'] if p['ma'] == 'ketoan')
+        self.assertEqual((kt['ten'], kt['st'], kt['text']), ('Kế Toán', 'ready', '6 việc kế toán đang chờ'))
+        self.assertNotIn('ketoan', s)                              # trạng thái thô của phòng không lên trang, chỉ có thẻ
         self.assertIn('ke-toan-viec', [w['ma'] for w in s['watch']])
         srv.make_report()
         with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
             self.assertIn('- Kế toán: hệ thống kế toán đang chạy, 6 việc đang chờ', f.read())
 
     def test_mo_trang_ke_toan_chi_theo_dia_chi_trong_cau_hinh(self):
-        self.assertIn('error', post('/api/act', {'do': 'open', 'target': 'ketoan'})[1])   # chưa cấu hình
-        self.assertIn('error', post('/api/act', {'do': 'ketoan'})[1])
-        mo, cu = [], (srv.KT_WEB, srv.mo_trang)
-        srv.KT_WEB, srv.mo_trang = 'https://ke-toan.example.vn', mo.append
-        self.addCleanup(lambda: (setattr(srv, 'KT_WEB', cu[0]), setattr(srv, 'mo_trang', cu[1])))
-        self.assertIn('msg', post('/api/act', {'do': 'open', 'target': 'ketoan', 'url': 'https://ke-xau.example'})[1])
+        lenh = lambda l, **kw: post('/api/act', dict({'do': 'phong', 'ma': 'ketoan', 'lenh': l}, **kw))[1]
+        self.assertIn('error', lenh('mo'))                          # chưa cấu hình thì phòng không nhận lệnh nào
+        self.assertIn('error', lenh('hoi'))
+        self.assertIn('error', post('/api/act', {'do': 'phong', 'ma': 'khong-co', 'lenh': 'mo'})[1])
+        ph = next(p for p in srv.PHONG if p.ma == 'ketoan')
+        mo, cu = [], (ph.web, srv.mo_trang, srv.phong_tt['ketoan'])
+        ph.web, srv.mo_trang, srv.phong_tt['ketoan'] = 'https://ke-toan.example.vn', mo.append, {'configured': True, 'checked': 1}
+
+        def tra():
+            ph.web, srv.mo_trang, srv.phong_tt['ketoan'] = cu
+        self.addCleanup(tra)
+        self.assertIn('msg', lenh('mo', url='https://ke-xau.example'))
         self.assertEqual(mo, ['https://ke-toan.example.vn/accounting'])   # địa chỉ trang gửi lên bị bỏ qua
-        self.assertIn('msg', post('/api/act', {'do': 'ketoan'})[1])
-        self.assertTrue(srv.kt_hoi_ngay.is_set())
-        srv.kt_hoi_ngay.clear()
+        self.assertIn('error', lenh('xoa-so'))                      # lệnh phòng không khai thì không chạy
+        self.assertIn('msg', lenh('hoi'))
+        self.assertTrue(srv.phong_goi['ketoan'].is_set())            # phòng được đánh thức để hỏi lại ngay
+        srv.phong_goi['ketoan'].clear()
+        self.assertTrue(any(e.get('kind') == 'act' and e.get('do') == 'phong' for e in srv.events))
 
     def test_giao_viec_cho_model_chi_trong_du_an_da_dang_ky(self):
         with srv.lock:
@@ -725,16 +747,109 @@ class KeToan(unittest.TestCase):
         self.assertEqual(srv.du_an_ao('[]'), [])
 
     def test_tay_may_chi_duoc_xem_da_cai_chua_va_lan_dung_gan_nhat(self):
-        cu = (srv.AD_GOI_DS, srv.AD_NHA)
-        self.addCleanup(lambda: (setattr(srv, 'AD_GOI_DS', cu[0]), setattr(srv, 'AD_NHA', cu[1])))
-        srv.AD_GOI_DS, srv.AD_NHA = [os.path.join(TMP, 'khong-co', 'package.json'), os.path.join(TMP, 'ad', 'package.json')], os.path.join(TMP, 'ad-nha')
-        self.assertEqual(srv.tay_may(), {'installed': False, 'version': '', 'last': None})
-        viet(srv.AD_GOI_DS[1], '{"name": "agent-desktop", "version": "1.2.0<script>"}')
-        self.assertEqual(srv.tay_may(), {'installed': True, 'version': '1.2.0script', 'last': None})
-        viet(os.path.join(srv.AD_NHA, 'latest_snapshot_id'), 's1')
-        self.assertGreater(srv.tay_may()['last'], time.time() - 60)
-        srv.stats(srv.walk())
-        self.assertTrue(srv.snapshot(0)['screen']['installed'])
+        goi, nha = os.path.join(TMP, 'ad', 'package.json'), os.path.join(TMP, 'ad-nha')
+        ph = PhongTayMay([os.path.join(TMP, 'khong-co', 'package.json'), goi], nha)
+        self.assertEqual(ph.kiem(None, 1.0), {'installed': False, 'version': '', 'last': None})
+        self.assertEqual(phong.mo_ta(ph, ph.kiem(None, 1.0), 1.0)['pill'], 'Chưa cài')
+        viet(goi, '{"name": "agent-desktop", "version": "1.2.0<script>"}')
+        t1 = ph.kiem(None, 1.0)
+        self.assertEqual(t1, {'installed': True, 'version': '1.2.0script', 'last': None})
+        viet(os.path.join(nha, 'latest_snapshot_id'), 's1')
+        t2 = ph.kiem(t1, 2.0)
+        self.assertGreater(t2['last'], time.time() - 60)
+        self.assertEqual(ph.su_kien(t1, t2, time.time()), [])       # lần đầu thấy thì chưa coi là vừa dùng
+        t3 = dict(t2, last=t2['last'] + 30)
+        self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Tay Máy vừa đọc màn hình một ứng dụng trên máy host'])
+        self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
+        self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
+        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen'])
+
+    def test_mot_phong_ban_hong_khong_keo_sap_trang_va_bao_cao(self):
+        class Hong(phong.Phong):
+            ma, ten = 'hong', 'Phòng Hỏng'
+
+            def the(self, tt, now):
+                raise RuntimeError('thẻ hỏng')
+
+            def can_de_y(self, tt, now):
+                raise RuntimeError('để ý hỏng')
+
+            def lenh(self, tt):
+                return [('lam', 'Làm')]
+
+            def lam(self, lenh, tt):
+                raise RuntimeError('lệnh hỏng')
+
+            def bao_cao(self, tt):
+                raise RuntimeError('báo cáo hỏng')
+        h, loi, ghi = Hong(), [], srv.logerr
+        srv.logerr = lambda: None                                   # không ghi lỗi giả vào nhật ký thật
+        self.addCleanup(setattr, srv, 'logerr', ghi)
+        self.addCleanup(srv.phong_loi_luc.pop, 'hong', None)
+        the = phong.mo_ta(h, {}, 0, lambda: loi.append(1))
+        self.assertEqual((the['st'], the['pill'], the['lenh'], len(loi)), ('off', 'Lỗi', [], 1))
+        self.assertEqual([w['ma'] for w in phong.dieu_can_de_y(h, {}, 0)], ['phong-loi-hong'])
+        srv.PHONG.append(h)
+        srv.phong_tt['hong'], srv.phong_goi['hong'] = {}, threading.Event()
+
+        def go():
+            srv.PHONG.remove(h)
+            srv.phong_tt.pop('hong', None)
+            srv.phong_goi.pop('hong', None)
+        self.addCleanup(go)
+        with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
+            s = json.loads(r.read().decode('utf-8'))
+        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'hong'])   # các phòng khác vẫn hiện
+        self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'hong')['text'], 'Phòng ban này đang gặp lỗi')
+        self.assertIn('phong-loi-hong', [w['ma'] for w in s['watch']])
+        Hong.lenh = lambda self, tt: [('lam', 'Làm')]
+        self.assertEqual(post('/api/act', {'do': 'phong', 'ma': 'hong', 'lenh': 'lam'})[1], {'error': 'Phòng Phòng Hỏng gặp lỗi khi làm lệnh đó.'})
+        srv.make_report()                                           # báo cáo sáng vẫn ra, chỉ thiếu dòng của phòng hỏng
+        with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
+            self.assertIn('## Hệ thống', f.read())
+        self.assertLess(time.time() - srv.phong_loi_luc['hong'], 60)   # lỗi được ghi, và chỉ ghi thưa
+
+    def test_them_mot_phong_ban_la_them_mot_lop(self):
+        class Can(phong.Phong):
+            ma, ten, vai_tro, mau, nhip = 'can', 'Bàn Cân', 'Phòng Cân: phiếu cân trong ngày', '#3da066', 60
+
+            def kiem(self, truoc, now):
+                return {'phieu': 12}
+
+            def the(self, tt, now):
+                return {'st': 'ready', 'off': False, 'text': '%d phiếu cân hôm nay' % tt.get('phieu', 0), 'detail': 'x' * 2000, 'pill': ''}
+
+            def can_de_y(self, tt, now):
+                return [{'muc': 'la', 'ma': 'can-lech', 'text': 'Có phiếu cân lệch.', 'lenh': 'xem', 'nut': 'Xem phiếu'}]
+
+            def lenh(self, tt):
+                return [('xem', 'Xem phiếu')]
+
+            def lam(self, lenh, tt):
+                return {'msg': 'Đã mở %d phiếu.' % tt['phieu'], 'hoi_ngay': True}
+        can = Can()
+        gia = lambda ma, ten='Giả': type('X', (phong.Phong,), {'ma': ma, 'ten': ten})()
+        self.assertEqual([p.ma for p in phong.hop_le([can, Can(), 'rác', gia('Mã Sai'), gia('brain'), gia('kho'), gia('khong-ten', '')])], ['can'])   # mã trùng, mã sai, mã của toà có sẵn và phòng không tên bị bỏ
+        self.assertEqual(len(phong.hop_le([gia('p%d' % i) for i in range(20)])), phong.TOI_DA)
+        xau = phong.mo_ta(type('X', (phong.Phong,), {'ma': 'xau', 'ten': 'T' * 99, 'mau': 'red;}</style>', 'noi': '../kho'})(), {}, 0)
+        self.assertEqual((len(xau['ten']), xau['mau'], xau['noi']), (40, '#8899aa', 'brain'))
+        the = phong.mo_ta(can, can.kiem(None, 0), 0)
+        self.assertEqual((the['ten'], the['text'], len(the['detail']), the['lenh']), ('Bàn Cân', '12 phiếu cân hôm nay', 900, [{'ma': 'xem', 'nut': 'Xem phiếu'}]))
+        self.assertEqual(phong.dieu_can_de_y(can, {}, 0)[0]['muc'], 'thap')   # mức lạ thì coi là nhẹ nhất
+        srv.PHONG.append(can)
+        srv.phong_tt['can'], srv.phong_goi['can'] = can.kiem(None, 0), threading.Event()
+
+        def go():
+            srv.PHONG.remove(can)
+            srv.phong_tt.pop('can', None)
+            srv.phong_goi.pop('can', None)
+        self.addCleanup(go)
+        s = srv.snapshot(0)                                         # máy chủ không sửa dòng nào mà phòng mới đã lên trang
+        self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'can')['text'], '12 phiếu cân hôm nay')
+        w = next(w for w in s['watch'] if w['ma'] == 'can-lech')
+        self.assertEqual(w['do'], {'do': 'phong', 'ma': 'can', 'lenh': 'xem'})
+        self.assertEqual(post('/api/act', w['do'])[1], {'msg': 'Đã mở 12 phiếu.'})
+        self.assertTrue(srv.phong_goi['can'].is_set())
 
     def test_dang_o_nhanh_khac_thi_khong_moi_bam_cap_nhat(self):
         W = mien.can_de_y(Mien().goc(update={'ok': True, 'branch': 'thu', 'behind': 2, 'dirty': False}), 1000.0, lambda t: 0, True, (50, 100))
