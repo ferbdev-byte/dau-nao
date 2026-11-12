@@ -31,6 +31,8 @@ function applyLive(s,first){
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
   updStats();liveUpd.textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+' · máy chủ chạy liên tục '+dur(s.now-s.started)+(s.guard?' · lính canh đang trực':' · chưa có lính canh')+(s.update&&s.update.ok?' · bản '+s.update.head+(s.update.branch!=='main'?' (nhánh '+s.update.branch+')':'')+(s.update.behind?' · có '+s.update.behind+' thay đổi mới trên main':''):'');
   {const ub=$('btn-update'),n=s.update&&s.update.behind;ub.textContent=n?'Cập nhật ngay':'Kiểm tra cập nhật'}
+  /* cập nhật chữ và bảng điều hành ngay tại đây: khi cửa sổ bị che, vòng lặp vẽ hình ngừng nhưng số liệu vẫn phải đúng */
+  if(!first){stepSim(0);updUI()}
 }
 async function poll(){
   try{const r=await fetch('/api/state?since='+lastEv,{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();pollFail=0;applyLive(s,false)}
@@ -58,7 +60,45 @@ function updUI(){
   drawHolo(Math.floor(sim.min/60));
   {const kt=live?'Trung tâm dữ liệu · '+LIVE.kho.files+' file':'Trung tâm dữ liệu · '+sim.filedTotal+' hồ sơ',kl=STAR.kho.label;if(kl.userData.text!==kt)kl.userData.set(kt);
    if(!live){const ct='Cloud · '+sim.backed+'/'+sim.filedTotal,cl=STAR.cloud.label;if(cl.userData.text!==ct)cl.userData.set(ct)}}
-  updStats();
+  updStats();updOps();
+}
+
+/* ================= bảng điều hành: điều cần để ý và việc đã giao ================= */
+const watchEl=$('watch'),quickWho=$('quick-who'),quickIn=$('quick-in'),quickErr=$('quick-err');
+let opsKey='',whoKey='',opsW=[],opsT=[];
+/* mô phỏng tự rút ra điều cần để ý từ trạng thái của nó; bản trực tiếp nhận danh sách từ máy chủ */
+function demoWatch(){
+  const W=[],cho=ROOMS.reduce((a,r)=>a+(r.wait||0),0),no=sim.filedTotal-sim.backed;
+  if(netDown>0)W.push({muc:'cao',ma:'mat-mang',text:'Mất mạng: '+cho+' hồ sơ đang dồn lại ở các bàn.',goi_y:'Có mạng lại thì chúng tự đổ về trung tâm dữ liệu.'});
+  if(no>=6)W.push({muc:'vua',ma:'chua-sao-luu',text:no+' hồ sơ mới chưa được sao lưu.',goi_y:'',nut:'Sao lưu ngay',run:()=>doAction('backup')});
+  ROOMS.forEach(r=>{if(!r.online&&r.inbox)W.push({muc:'vua',ma:'viec-cho-'+r.id,text:r.staff+' có '+r.inbox+' việc chờ trong hộp thư nhưng chưa vào ca.',goi_y:'Claude của '+r.staff+' sẽ nhận khi máy bật.',sel:r.id})});
+  if(readQ.length>=6)W.push({muc:'thap',ma:'doc-cham',text:'Thiên Khu còn '+readQ.length+' hồ sơ chưa đọc.',goi_y:''});
+  return W;
+}
+function renderOps(W,T){
+  const key=JSON.stringify([W.map(w=>w.ma+w.text),T.map(t=>t.id+t.state+t.agent+(t.ket_qua||'').length),live?Math.floor(Date.now()/60000):0]);
+  if(key===opsKey)return;opsKey=key;opsW=W;opsT=T;
+  const nang=W.filter(w=>w.muc==='cao').length;
+  $('watch-count').textContent=W.length?(nang?nang+' việc nặng · ':'')+W.length+' mục':'';
+  watchEl.innerHTML=W.length?W.map((w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
+    return'<li class="'+esc(w.muc)+'"><span class="t">'+esc(w.text)+'</span>'+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'}).join('')
+    :'<li class="ok"><span class="t">Không có gì bất thường.</span></li>';
+  const the=t=>'<li><button type="button" data-s="'+esc(t.staff)+'"><span class="tt">'+esc(t.title)+'</span><span class="tm">'+esc(t.staff+(t.agent?' · '+t.agent:'')+' · '+(live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at))+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</button></li>';
+  [['cho','t-cho','n-cho','Chưa có việc nào chờ.'],['dang-lam','t-lam','n-lam','Chưa Claude nào đang làm việc được giao.'],['xong','t-xong','n-xong','Chưa có việc nào xong.']].forEach(c=>{
+    const ds=T.filter(t=>t.state===c[0]);if(c[0]==='xong')ds.reverse();$(c[2]).textContent=ds.length;$(c[1]).innerHTML=ds.length?ds.slice(0,30).map(the).join(''):'<li class="none">'+c[3]+'</li>'});
+  $('tasks-count').textContent=T.length?T.filter(t=>t.state==='cho').length+' chờ · '+T.filter(t=>t.state==='dang-lam').length+' đang làm · '+T.filter(t=>t.state==='xong').length+' đã xong':'';
+}
+$('ops').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.w!=null){const w=opsW[+b.dataset.w];if(!w)return;
+    if(w.do&&live){b.disabled=true;hostAct(w.do,'brain').then(()=>{opsKey=''})}else if(w.run)w.run();else{const id=w.sel||(ownerOf[w.ai]&&ownerOf[w.ai].id);if(id){stopTour();select(id,true)}}}
+  else if(b.dataset.s!=null){const r=ownerOf[b.dataset.s];if(r){stopTour();select(r.id,true)}}
+});
+$('quick').addEventListener('submit',ev=>{ev.preventDefault();const r=R[quickWho.value],t=quickIn.value.trim();if(!r||t.length<8){quickErr.hidden=false;return}quickErr.hidden=true;quickIn.value='';giveStaff(r,t)});
+quickIn.addEventListener('input',()=>{quickErr.hidden=true});
+function updOps(){
+  const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v}
+  renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
 }
 
 /* ================= vòng lặp ================= */
@@ -77,7 +117,8 @@ if(live){
 if(LOCAL){const ml=$('mode-link');ml.hidden=false;if(!live){ml.textContent='Về bản trực tiếp';ml.href='#'}
   ml.addEventListener('click',e=>{e.preventDefault();location.hash=live?'mo-phong':'';location.reload()})}
 if(!live)ROOMS.forEach(r=>{if(sim.min>=r.on&&sim.min<r.off)setOnline(r,true,true)});
-updUI();renderCard();
+if(!live&&ROOMS.length>3){demoViec(ROOMS[1],'Tổng hợp công nợ tháng 10 theo từng khách',9000,24000);demoViec(ROOMS[2],'Rà hợp đồng thuê kho, đánh dấu điều khoản phạt',16000,40000);demoViec(ROOMS[3],'Soạn báo giá cho công ty Minh Long',30000,35000)}
+stepSim(0);updUI();renderCard();
 let last=performance.now(),uiT=0;
 const tA=V(0,0,0);
 function loop(now){

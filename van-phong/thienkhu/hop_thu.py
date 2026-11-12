@@ -1,0 +1,84 @@
+# -*- coding: utf-8 -*-
+"""Bộ chuyển: đọc hộp thư _thien-khu của một người trên đĩa.
+
+Hộp thư là không gian giao thức giữa trung tâm và Claude trên máy nhân viên, nên trung tâm được đọc nội dung
+ở đây (có giới hạn kích thước). Hồ sơ của nhân viên nằm ngoài thư mục này và không bao giờ được đọc.
+"""
+import json
+import os
+
+from . import mien
+
+TEN = '_thien-khu'
+TOI_DA_FILE = 8000      # byte đọc từ mỗi file việc
+TOI_DA_VIEC = 300       # số file việc đọc cho mỗi người
+GIU_XONG = 20           # số việc đã xong gần nhất giữ lại để hiển thị
+SONG = 600              # file trạng thái mới hơn chừng này giây thì coi Claude đó đang chạy
+
+
+def _claude(base, now):
+    ds = []
+    try:
+        d = os.path.join(base, 'trang-thai')
+        for f in sorted(os.listdir(d))[:12]:
+            if not f.lower().endswith('.json'):
+                continue
+            p = os.path.join(d, f)
+            try:
+                if os.path.getsize(p) > 4000:
+                    continue
+                with open(p, encoding='utf-8-sig') as fh:
+                    j = json.load(fh)
+                mt = os.path.getmtime(p)
+            except Exception:
+                continue
+            ds.append({'name': f[:-5][:30], 'viec': str(j.get('viec', ''))[:120] if isinstance(j, dict) else '',
+                       't': mt, 'active': now - mt < SONG})
+    except OSError:
+        pass
+    return ds
+
+
+def doc(kho, nguoi, now):
+    """Trả về các Claude đang báo về, danh sách việc và số đếm theo trạng thái của một người."""
+    base = os.path.join(kho, 'Nhan-vien', nguoi, TEN)
+    viec = []
+    for thu_muc, trang_thai in mien.THU_MUC.items():
+        goc = os.path.join(base, thu_muc)
+        for root, _, files in os.walk(goc):
+            for f in sorted(files):
+                if not f.lower().endswith('.md') or len(viec) >= TOI_DA_VIEC:
+                    continue
+                p = os.path.join(root, f)
+                try:
+                    mt = os.path.getmtime(p)
+                    with open(p, encoding='utf-8-sig', errors='replace') as fh:
+                        text = fh.read(TOI_DA_FILE)
+                except OSError:
+                    continue
+                t = mien.doc_viec(f, text)
+                rel = os.path.relpath(root, goc)
+                t.update(staff=nguoi, state=trang_thai, updated=mt,
+                         agent=rel.split(os.sep)[0][:30] if trang_thai != mien.CHO and rel != '.' else '')
+                if t['created'] is None:
+                    t['created'] = mt
+                viec.append(t)
+    cho = [t for t in viec if t['state'] == mien.CHO]
+    lam = [t for t in viec if t['state'] == mien.DANG_LAM]
+    xong = sorted((t for t in viec if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)
+    return {'agents': _claude(base, now), 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
+            'inbox': len(cho), 'doing': len(lam), 'done': len(xong),
+            'inbox_old': min((t['updated'] for t in cho), default=None),
+            'doing_old': min((t['updated'] for t in lam), default=None)}
+
+
+def dat_viec(kho, nguoi, text, now_dt):
+    """Trung tâm giao một việc: tạo đúng một file mới trong viec-moi. Đây là thao tác ghi duy nhất vào thư mục nhân viên."""
+    base = os.path.join(kho, 'Nhan-vien', nguoi, TEN)
+    for sub in ('viec-moi', 'dang-lam', 'viec-xong', 'trang-thai'):
+        os.makedirs(os.path.join(base, sub), exist_ok=True)
+    ma = mien.ma_viec(now_dt, text)
+    p = os.path.join(base, 'viec-moi', ma + '.md')
+    with open(p, 'x', encoding='utf-8', newline='\n') as f:     # 'x': không bao giờ ghi đè file đã có
+        f.write(mien.soan_viec(ma, nguoi, text, now_dt))
+    return ma
