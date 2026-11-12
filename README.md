@@ -5,6 +5,7 @@ Mã nguồn và quy tắc của hệ thống điều hành nội bộ Công Ty B
 - Quy tắc vận hành kho: [HUONG-DAN-DAU-NAO.md](HUONG-DAN-DAU-NAO.md)
 - Hướng dẫn cho agent làm việc trong repo: [CLAUDE.md](CLAUDE.md)
 - Trang điều hành: thư mục `van-phong/`
+- Nối với hệ thống kế toán của công ty: [KET-NOI-KE-TOAN.md](KET-NOI-KE-TOAN.md)
 
 ## Chạy trang
 
