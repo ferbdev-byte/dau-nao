@@ -25,7 +25,7 @@ const ENT=[
  {id:'backup',kind:'agent',name:'Thủ Kho',role:'rclone · gọi Rồng Mây chở bản sao lưu lên cloud',st:'off',col:0x2f8f96,
   next:'Chưa cài. Cho Claude biết cloud 5 đến 20TB của anh là hãng nào.'},
  {id:'report',kind:'agent',name:'Thư Ký',role:'Báo cáo 7h35 và đánh chuông nhắc việc 17h',st:'wait',col:0x3da066,
-  next:'Nhắn "đồng ý tạo báo cáo" rồi bấm cho phép khi hộp xác nhận hiện ra.'},
+  next:'Máy chủ của thành tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao. Chuông nhắc việc 17h chưa có.'},
  {id:'screen',kind:'agent',name:'Tay Máy',role:'Điều khiển màn hình các app',st:'ready',col:0x7a5cd6,
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Bitwarden · giữ cookie, Thiên Khu không được đọc',st:'off',col:0x4a5568,

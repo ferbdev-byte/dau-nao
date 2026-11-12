@@ -238,7 +238,7 @@ const ENT=[
  {id:'backup',kind:'agent',name:'Thủ Kho',role:'rclone · gọi Rồng Mây chở bản sao lưu lên cloud',st:'off',col:0x2f8f96,
   next:'Chưa cài. Cho Claude biết cloud 5 đến 20TB của anh là hãng nào.'},
  {id:'report',kind:'agent',name:'Thư Ký',role:'Báo cáo 7h35 và đánh chuông nhắc việc 17h',st:'wait',col:0x3da066,
-  next:'Nhắn "đồng ý tạo báo cáo" rồi bấm cho phép khi hộp xác nhận hiện ra.'},
+  next:'Máy chủ của thành tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao. Chuông nhắc việc 17h chưa có.'},
  {id:'screen',kind:'agent',name:'Tay Máy',role:'Điều khiển màn hình các app',st:'ready',col:0x7a5cd6,
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Bitwarden · giữ cookie, Thiên Khu không được đọc',st:'off',col:0x4a5568,
@@ -1411,7 +1411,7 @@ function calcLS(s){
   LS.cloud={st:k.installed&&k.last?'ready':'off',text:k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Chưa có bản sao lưu nào',detail:LS.backup.detail};
   const r=s.report;
   LS.report={st:r.today?'ready':'wait',off:false,text:r.today?'Đã có báo cáo hôm nay':'Chưa có báo cáo hôm nay',
-    detail:r.last?'Báo cáo gần nhất: '+r.last+' ('+ago(r.last_t)+').':'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Muốn có báo cáo tự động mỗi sáng, nhắn Claude "đồng ý tạo báo cáo".'};
+    detail:r.last?'Báo cáo gần nhất: '+r.last+' ('+ago(r.last_t)+').':'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Thư Ký tự lập báo cáo sau 7h35 mỗi sáng, hoặc bấm Lập báo cáo ngay.'};
   LS.screen={st:'ready',off:false,text:'Chờ lệnh',detail:'Điều khiển màn hình chạy theo lệnh trong chat Claude. Trang này không đo được hoạt động của nó.'};
   const c=s.cookie;
   LS.vault={st:c.count?'wait':'off',off:!c.count,text:c.count?'Cảnh báo: '+c.count+' file tên có chữ cookie nằm trong kho':'Chưa cài kho cookie',
