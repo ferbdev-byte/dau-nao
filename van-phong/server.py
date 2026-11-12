@@ -18,6 +18,7 @@ HOME = os.path.expanduser('~')
 CLAUDE = os.path.join(HOME, '.local', 'bin', 'claude.exe')
 PROJECT = os.path.join(HOME, '.claude', 'projects', KHO.replace(':', '-').replace('\\', '-').replace('/', '-'))
 ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.xml')
+NOTIFY_CFG = os.path.join(os.environ.get('APPDATA', HOME), 'ThienKhu', 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
 REMOTE = os.environ.get('THIENKHU_REMOTE', 'thienkhu')
 EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup', 'thienkhu')
 BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*Cookie*', '*password*', '*Password*', '*passwd*',
@@ -56,7 +57,7 @@ def sensitive(name):
 lock = threading.Lock()
 asking = threading.Lock()
 snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': [], 'hourly': [0] * 24,
-        'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}},
+        'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []},
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
         'cookie': {'count': 0}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False}, 'started': time.time()}
@@ -247,7 +248,9 @@ def sync_loop():
             devs = {d['deviceID']: (d.get('name') or d['deviceID'][:7])
                     for d in st_get(base, key, '/rest/config/devices') if d['deviceID'] != me}
             folders = st_get(base, key, '/rest/config/folders')
-            out_f, by_staff, syncing = [], {}, 0
+            out_f, by_staff, syncing, unsafe = [], {}, 0, []
+            kho_l = os.path.normpath(KHO).lower()
+            repo_l = os.path.join(kho_l, '_dau-nao')
             nv = os.path.normpath(os.path.join(KHO, 'Nhan-vien')).lower()
             for f in folders:
                 try:
@@ -259,6 +262,10 @@ def sync_loop():
                     syncing += 1
                 out_f.append({'label': f.get('label') or f['id'], 'state': state_, 'need': need})
                 p = os.path.normpath(f.get('path', ''))
+                pl = p.lower()
+                if pl == kho_l or kho_l.startswith(pl + os.sep) or pl == repo_l or pl.startswith(repo_l + os.sep) \
+                        or pl == os.path.join(kho_l, 'nhan-vien'):
+                    unsafe.append(f.get('label') or f['id'])
                 if p.lower().startswith(nv + os.sep):
                     staff = p[len(nv) + 1:].split(os.sep)[0].lower()
                     for d in f.get('devices', []):
@@ -275,14 +282,38 @@ def sync_loop():
                     emit('device_off', 'Máy ' + n + ' vừa ngắt kết nối')
             known = now_on
             with lock:
-                snap['sync'] = {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff}
+                snap['sync'] = {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff,
+                                'unsafe': unsafe}
         except Exception:
             with lock:
-                snap['sync'] = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}}
+                snap['sync'] = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []}
         time.sleep(4)
 
 
 # ---------- Claude CLI va sao luu ----------
+def notify_cfg():
+    try:
+        with open(NOTIFY_CFG, encoding='utf-8-sig') as f:
+            c = json.load(f)
+        tok, chat = str(c.get('telegram_token', '')).strip(), str(c.get('telegram_chat_id', '')).strip()
+        return (tok, chat) if ':' in tok and chat.lstrip('-').isdigit() else None
+    except Exception:
+        return None
+
+
+def notify(text):
+    """Gui tin qua Telegram neu anh Cuong da dien thong-bao.json. Khong bao gio ghi token ra nhat ky."""
+    c = notify_cfg()
+    if not c:
+        return False
+    try:
+        data = urllib.parse.urlencode({'chat_id': c[1], 'text': ('Thiên Khu · ' + text)[:3500]}).encode('utf-8')
+        with urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % c[0], data=data, timeout=15) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
 def find_rclone():
     la = os.environ.get('LOCALAPPDATA', '')
     for p in (r'C:\rclone\rclone.exe', os.path.join(la, 'Microsoft', 'WinGet', 'Links', 'rclone.exe')):
@@ -357,6 +388,8 @@ def backup_run(auto=False):
         finally:
             backing.release()
         emit('backup', 'Thủ Kho sao lưu' + (' tự động 22h' if auto else '') + ': ' + ', '.join(res))
+        if any('LỖI' in x or 'lỗi' in x for x in res):
+            notify('Sao lưu có lỗi: ' + ', '.join(res))
 
     threading.Thread(target=work, daemon=True).start()
     return {'msg': 'Thủ Kho bắt đầu sao lưu ra ' + ' và '.join((['cloud'] if cloud else []) + (['ổ ngoài ' + ext[1]] if ext else [])) + '.'}
@@ -583,6 +616,8 @@ def watch_list(s):
         pass
     if not s['sync']['running']:
         W.append('- Syncthing không chạy nên không máy nào đồng bộ được.')
+    for n in s['sync'].get('unsafe', []):
+        W.append('- NGUY HIỂM: thư mục Syncthing “%s” chia sẻ cả kho, cả Nhan-vien hoặc mã của Thiên Khu. Chỉ được chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.' % n)
     if s['cookie']['count']:
         W.append('- Có %d file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ.' % s['cookie']['count'])
     if not os.path.exists(BEAT) or time.time() - os.path.getmtime(BEAT) > 100:
@@ -592,9 +627,20 @@ def watch_list(s):
 
 def auto_loop():
     reminded = backed = None
+    seen, t_w = None, 0
     while True:
         try:
             d = datetime.datetime.now()
+            if time.time() - t_w > 600 and time.time() - snap['started'] > 90:
+                t_w = time.time()
+                with lock:
+                    s0 = json.loads(json.dumps(snap))
+                cur_w = set(watch_list(s0)[3:]) - {'Không có gì bất thường.'}
+                if seen is None:
+                    notify('Máy chủ vừa khởi động lúc ' + datetime.datetime.fromtimestamp(snap['started']).strftime('%H:%M %d/%m') + '.' + ((' Cần để ý:\n' + '\n'.join(sorted(cur_w))) if cur_w else ' Mọi thứ bình thường.'))
+                elif cur_w - seen:
+                    notify('Có việc mới cần để ý:\n' + '\n'.join(sorted(cur_w - seen)))
+                seen = cur_w
             if d.hour == 22 and d.minute < 5 and backed != d.date():
                 backed = d.date()
                 with lock:
@@ -613,7 +659,10 @@ def auto_loop():
             name = 'Bao-cao-' + now.strftime('%Y-%m-%d') + '.md'
             if (now.hour, now.minute) >= (7, 35) and time.time() - snap['started'] > 60 \
                     and not os.path.exists(os.path.join(BAOCAO, name)):
-                make_report(auto=True)
+                name = make_report(auto=True)
+                with lock:
+                    k0 = dict(snap['kho'])
+                notify('Báo cáo sáng %s đã có trong Bao-cao. Kho có %d file, hôm nay %d file mới hoặc sửa.' % (name, k0['files'], k0['today']))
         except Exception:
             logerr()
         time.sleep(30)
@@ -646,6 +695,10 @@ def act(b):
         return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
     if do == 'report':
         return {'msg': 'Thư Ký đã lập ' + make_report() + ' trong _DAU-NAO\\Bao-cao.'}
+    if do == 'notify_test':
+        if not notify_cfg():
+            return {'error': 'Chưa nối Telegram. Xem SO-TAY-SU-CO.md, mục Thông báo.'}
+        return {'msg': 'Đã gửi một tin thử qua Telegram.'} if notify('Tin thử từ trang Thiên Khu.') else {'error': 'Telegram không nhận tin. Kiểm tra token và chat id.'}
     if do == 'backup':
         return backup_run()
     if do == 'rescan':
@@ -703,6 +756,7 @@ def snapshot(since):
         s.setdefault('ver', 0)
         s['guard'] = False
     s['name'] = 'Thiên Khu'
+    s['notify'] = bool(notify_cfg())
     return s
 
 

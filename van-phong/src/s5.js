@@ -7,6 +7,7 @@ function calcLS(s){
   LS.sync={st:!sy.running?'off':conn?'ready':'wait',off:!sy.running,
     text:!sy.running?'Syncthing không chạy':sy.syncing?'Đang đồng bộ '+sy.syncing+' thư mục':dv.length?conn+'/'+dv.length+' máy nhân viên đang kết nối':'Syncthing chạy, chưa ghép máy nhân viên nào',
     detail:!sy.running?'Không gọi được Syncthing trên máy host. Mở Syncthing để đồng bộ chạy lại.':'Syncthing đang chạy với '+(sy.folders||[]).length+' thư mục đồng bộ, '+conn+'/'+dv.length+' máy nhân viên kết nối.'+(dv.length?'':' Cần Device ID của một máy nhân viên để ghép.')};
+  if((sy.unsafe||[]).length){LS.sync.st='wait';LS.sync.text='NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã';LS.sync.detail='Thư mục Syncthing “'+sy.unsafe.join(', ')+'” chia sẻ cả kho, cả Nhan-vien hoặc mã của Thiên Khu. Máy nhân viên có thể sửa được mã máy chủ. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.'}
   const b=s.brain;
   LS.brain={st:b.cli?'ready':'off',off:false,busy:b.busy,active:b.active,
     text:b.busy?'Đang trả lời anh Cường bằng Claude trên máy host':b.active?'Đang chạy một phiên Claude trong C:\\Kho':'Chờ lệnh',
@@ -19,7 +20,7 @@ function calcLS(s){
     if(!k.cloud&&!k.ext){LS.backup.st='wait';LS.backup.text='Đã cài rclone, chưa có nơi nhận bản sao lưu'}if(k.running)LS.backup.text='Đang sao lưu'}
   LS.cloud={st:k.cloud?(k.last?'ready':'wait'):'off',text:k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Chưa có bản sao lưu nào',detail:LS.backup.detail};
   const r=s.report;
-  LS.report={st:r.today?'ready':'wait',off:false,text:r.today?'Đã có báo cáo hôm nay':'Chưa có báo cáo hôm nay',
+  LS.report={st:r.today?'ready':'wait',off:false,text:(r.today?'Đã có báo cáo hôm nay':'Chưa có báo cáo hôm nay')+(s.notify?' · Telegram đã nối':' · chưa nối Telegram'),
     detail:r.last?'Báo cáo gần nhất: '+r.last+' ('+ago(r.last_t)+').':'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Thư Ký tự lập báo cáo sau 7h35 mỗi sáng, hoặc bấm Lập báo cáo ngay.'};
   LS.screen={st:'ready',off:false,text:'Chờ lệnh',detail:'Điều khiển màn hình chạy theo lệnh trong chat Claude. Trang này không đo được hoạt động của nó.'};
   const c=s.cookie;

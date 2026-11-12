@@ -24,7 +24,7 @@ Sau khi anh Cường ghép máy, trang Syncthing của bạn hiện hai thông b
 
 - Làm việc bình thường trong thư mục đó. Lưu file là file tự về kho, không cần bấm gì.
 - Máy tắt hay mất mạng không sao; có mạng lại là đồng bộ tiếp.
-- Lỡ xoá hay ghi đè nhầm: báo anh Cường, kho giữ bản cũ 30 ngày.
+- Lỡ xoá hay ghi đè nhầm: báo anh Cường, kho giữ bản cũ ít nhất 30 ngày.
 
 ## Không để vào thư mục này
 
