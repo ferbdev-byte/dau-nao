@@ -72,7 +72,7 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', 'Nhat-ky', hop_thu.TEN} | set(hop_thu.TEN_CU)
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN} | set(hop_thu.TEN_CU)
 LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
 HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
@@ -208,6 +208,9 @@ def diff(prev, cur):
     for rel in prev:
         if rel not in cur:
             changes.append(('file_del', rel, 0))
+    # ma va du lieu van hanh cua trung tam (_DAU-NAO) khong phai ho so cua cong ty: khong dua vao nhat ky, tru bao cao
+    bc = '_dau-nao' + os.sep + 'bao-cao' + os.sep
+    changes = [c for c in changes if not c[1].lower().startswith('_dau-nao' + os.sep) or c[1].lower().startswith(bc)]
     if len(changes) > 30:
         emit('bulk', '%d file thay đổi cùng lúc trong kho' % len(changes))
         changes = changes[:12]

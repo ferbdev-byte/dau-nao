@@ -8,7 +8,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1322);scene.f
 const cam=new THREE.PerspectiveCamera(46,1,.1,600);
 const ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=10;ctl.maxDistance=150;ctl.maxPolarAngle=PI*.47;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const FONT='"Roboto Slab",Georgia,serif',FONT2='"Be Vietnam Pro","Segoe UI",sans-serif';
+const FONT='"Barlow Condensed","Arial Narrow",sans-serif',FONT2='"Be Vietnam Pro","Segoe UI",sans-serif';
 const SG=new THREE.SphereGeometry(1,16,12),UB=new THREE.BoxGeometry(1,1,1),pickables=[],STAR={};
 const ADD={transparent:true,blending:THREE.AdditiveBlending,depthWrite:false};
 const L=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
