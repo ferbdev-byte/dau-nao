@@ -19,7 +19,8 @@ function spawnDoc(r,quiet,name){
   r.star.flare=1;if(netDown>0){r.wait++;return}
   inflight++;meteor(r.id,'kho',r.e.col,2.4,()=>arrive(r,d));
 }
-function setOnline(r,on,quiet){
+if(!live)ROOMS.forEach((r,i)=>{const n=[1,2,5,1,3][i%5];r.agents=[];for(let k=0;k<n;k++)r.agents.push({name:'claude-'+(k+1),viec:pick(['Soạn báo giá','Đối chiếu bảng kê','Viết biên bản họp','Rà hợp đồng','Tổng hợp số liệu tuần']),active:false});r.inbox=0;r.doing=0;r.done=0});
+function setOnline(r,on,quiet){if(!live&&r.agents)r.agents.forEach((a,k)=>{a.active=on&&(k===0||Math.random()<.6)});
   if(r.online===on)return;r.online=on;r.star.kt=on?1:.3;r.star.flare=on?1:0;r.sendT=rnd(4,30);
   if(!quiet&&!live)log(r.id,on?r.staff+' vào ca, bàn '+r.staff+' sáng đèn':r.staff+' tan ca, bàn '+r.staff+' tắt đèn');
 }
@@ -111,6 +112,16 @@ function refreshModel(m){
   if(m.star){m.star.kt=st==='ready'?1:st==='wait'?.55:.3;drawStele(m);syncMoons(m)}if(selected===m.id)renderCard();
 }
 let demoSeq=1;
+/* giao việc cho một người: việc bay tới bàn, Claude trên máy người đó nhận qua hộp thư */
+async function giveStaff(r,text){
+  flare('brain',1.2);setAct('brain','Giao việc cho '+r.staff,5);meteor('brain',r.id,0xffb070,1.8,()=>{r.star.flare=2},.25);
+  log('me','Anh Cường giao cho '+r.staff+': “'+short(text,80)+'”');
+  if(live){r.note='Đang đặt việc vào hộp thư…';if(selected===r.id)renderCard();const j=await hostAct({do:'assign',staff:r.staff,text},r.id);r.note=j.msg||j.error||'';if(selected===r.id)renderCard();return}
+  r.inbox=(r.inbox||0)+1;r.note='Việc đang chờ trong hộp thư (mô phỏng).';renderCard();
+  setTimeout(()=>{if(!r.online){r.note='Người này chưa trong ca, việc vẫn chờ trong hộp thư.';if(selected===r.id)renderCard();return}
+    r.inbox--;r.doing=(r.doing||0)+1;const a=(r.agents=r.agents||[]).find(x=>!x.active)||(r.agents.push({name:'claude-'+(r.agents.length+1)}),r.agents[r.agents.length-1]);a.active=true;a.viec=short(text,60);r.note='';log(r.id,a.name+' của '+r.staff+' nhận việc');if(selected===r.id)renderCard();
+    setTimeout(()=>{a.active=false;r.doing--;r.done=(r.done||0)+1;r.star.flare=2;meteor(r.id,'kho',r.e.col,2.2,null);log(r.id,a.name+' của '+r.staff+' làm xong, kết quả đã về kho');if(selected===r.id)renderCard()},16000)},5000);
+}
 async function giveTask(m,text){
   m.pulse=1;flare('brain',1.2);setAct('brain','Giao việc cho '+m.e.name,5);meteor('brain',m.id,0xffb070,1.8,()=>{m.star.flare=2},.25);
   log('me','Anh Cường giao cho '+m.e.name+': “'+short(text,80)+'”');
