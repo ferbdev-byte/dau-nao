@@ -32,7 +32,10 @@ function calcLS(s){
           :kv&&(kv.code===401||kv.code===403)?'Hệ thống kế toán từ chối khoá đọc của trung tâm nên chưa đếm được việc đang chờ.'
           :kv&&kv.code===404?'Đã có khoá đọc, nhưng bên hệ thống kế toán chưa có cổng đếm việc cho trung tâm.'
           :kt.key?'Chưa đếm được việc đang chờ.':'Chưa đếm việc đang chờ: máy host chưa có khoá đọc (xem KET-NOI-KE-TOAN.md).')+' Trung tâm chỉ đọc số đếm, không lấy số tiền hay nội dung sổ sách.'};
-  LS.screen={st:'ready',off:false,text:'Chờ lệnh',detail:'Điều khiển màn hình chạy theo lệnh trong chat Claude. Trang này không đo được hoạt động của nó.'};
+  const tm=s.screen||{};
+  LS.screen=tm.installed?{st:'ready',off:false,text:tm.last&&Date.now()/1000-tm.last<300?'Vừa đọc màn hình một ứng dụng':'Chờ lệnh',
+      detail:'Công cụ điều khiển ứng dụng (agent-desktop '+tm.version+') đã cài trên máy host: đọc và bấm ứng dụng qua cây trợ năng của Windows, không cần chụp màn hình.'+(tm.last?' Lần gần nhất đọc màn hình: '+ago(tm.last)+'.':' Chưa dùng lần nào.')+' Chỉ phiên do anh giao việc mới được dùng; Trạm và khung hỏi đáp không có công cụ này.'}
+    :{st:'off',off:true,pill:'Chưa cài',text:'Chưa cài công cụ điều khiển ứng dụng',detail:'Chưa thấy agent-desktop trên máy host. Khi chưa có, điều khiển màn hình chỉ chạy theo lệnh trong chat Claude và trang này không đo được.'};
   const c=s.cookie;
   LS.vault={st:c.count?'wait':'off',off:!c.count,text:c.count?'Cảnh báo: '+c.count+' file tên nghi chứa cookie, mật khẩu hoặc token nằm trong kho':'Chưa cài kho cookie',
     detail:c.count?'Có '+c.count+' file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ. Nên chuyển sang kho mật khẩu riêng.':'Chưa cài kho cookie riêng. Trang này chỉ kiểm tra tên file, không đọc nội dung.'};
