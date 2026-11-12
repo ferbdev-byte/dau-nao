@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Linh canh cua Thien Khu: giu cho server.py song 24/24.
+"""Linh canh cua trung tam: giu cho server.py song 24/24.
 
 Moi 30 giay goi /api/ping. Hai lan lien tiep khong tra loi thi khoi dong lai server.py.
 Neu cong van bi mot ban server.py treo giu thi dung ban do roi khoi dong ban moi.

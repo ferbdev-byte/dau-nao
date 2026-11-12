@@ -1,10 +1,10 @@
-# Kiến trúc Thiên Khu
+# Kiến trúc hệ thống điều hành của Công Ty Bảo Long Scrap
 
 Tài liệu này là bản thiết kế gốc. Nó nói hệ thống *là gì*, không phải nó đang chạy bằng những file nào. Khi mã và tài liệu lệch nhau ở mục "Nguyên tắc" hoặc "Bất biến", mã sai.
 
 ## 1. Hệ thống này là gì
 
-Thiên Khu là **hệ điều hành cho một công ty nhỏ có người và AI cùng làm việc**. Nó trả lời bốn câu hỏi của người chủ:
+Đây là **hệ điều hành cho một công ty nhỏ có người và AI cùng làm việc**. Tài liệu gọi nó là "trung tâm". Nó trả lời bốn câu hỏi của người chủ:
 
 1. Hồ sơ của công ty đang ở đâu, có an toàn không?
 2. Ai (người hay AI) đang làm gì?
@@ -12,6 +12,18 @@ Thiên Khu là **hệ điều hành cho một công ty nhỏ có người và AI
 4. Có chuyện gì tôi cần biết ngay không?
 
 Mọi chức năng phải phục vụ ít nhất một trong bốn câu đó. Thứ không phục vụ câu nào là trang trí.
+
+### Tên gọi
+
+Tên là thứ để người đọc. Mã là thứ để máy khớp. Hai thứ này không được dính vào nhau: hệ thống đã mang ba tên (Đầu Não, Thiên Khu, Bảo Long Scrap), và mỗi lần đổi, chỗ nào tên dính vào mã thì chỗ đó phải sửa mã.
+
+| Lớp | Giá trị | Hiện ở đâu | Đổi bằng cách nào |
+|---|---|---|---|
+| **Tên hiển thị** | Công Ty Bảo Long Scrap; gọi gọn là Bảo Long Scrap | Tiêu đề trang và cửa sổ ứng dụng, biển trên trung tâm dữ liệu, tên Toà Điều hành, đầu báo cáo, tin nhắn, tài liệu cho nhân viên | Khoá `ten_cong_ty` (và `ten_ngan` nếu muốn tên gọn khác) trong `cau-hinh.json`. Không sửa mã |
+| **Mã giao thức** | `_hop-thu`, `giao-thuc: 1`, `viec-moi`, `dang-lam`, `viec-xong`, `trang-thai` | Trên máy từng nhân viên | Trung tính, không mang tên hệ thống. Không đổi; chỉ thêm theo `GIAO-THUC.md` |
+| **Mã nội bộ** | `thien-khu` trong `/api/ping`, gói `thienkhu`, biến `THIENKHU_*` và `DAUNAO_*`, thư mục `_DAU-NAO`, `app/ThienKhu.pyw` | Chỉ trên máy host và trong mã | Là mã còn lại từ tên cũ. Không đổi: lính canh đang chạy nhận ra máy chủ bằng đúng chuỗi `thien-khu` |
+
+Quy tắc khi viết thêm: chuỗi nào người dùng nhìn thấy thì lấy tên từ cấu hình hoặc gọi theo vai trò ("Toà Điều hành", "trung tâm", "máy chủ"); mã mới không bao giờ chứa tên hệ thống.
 
 ## 2. Nguyên tắc
 
@@ -57,7 +69,7 @@ Trạng thái của một Việc *chính là* thư mục chứa file của nó. 
 | | Mặt phẳng dữ liệu | Mặt phẳng điều khiển |
 |---|---|---|
 | Chở gì | Hồ sơ | Việc, trạng thái Tác nhân, Tri thức |
-| Đi đâu | `Nhan-vien\<Tên>\…` | `Nhan-vien\<Tên>\_thien-khu\…`, `Chung\…` |
+| Đi đâu | `Nhan-vien\<Tên>\…` | `Nhan-vien\<Tên>\_hop-thu\…`, `Chung\…` |
 | Trung tâm đọc được | Chỉ tên, kích thước, giờ sửa | Cả nội dung, có giới hạn kích thước |
 | Trung tâm ghi được | Không | Chỉ tạo file Việc mới; và phát Tri thức một chiều |
 
@@ -90,7 +102,7 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 |---|---|---|---|
 | **Điều hành** | Claude gói cao nhất trên máy host | Cả kho (chỉ đọc), sổ cái, mọi hộp thư | Trả lời về toàn công ty, chia việc lớn thành Việc, tổng hợp, soát kết quả |
 | **Thực thi** | Claude của từng Người | Thư mục của Người đó và `Chung` | Nhận Việc từ hộp thư, làm, trả kết quả |
-| **Xưởng mã** | Các model trong AI Lab qua Agent Orchestrator | Kho mã của Thiên Khu | Sửa chính phần mềm này, qua PR |
+| **Xưởng mã** | Các model trong AI Lab qua Agent Orchestrator | Kho mã của trung tâm | Sửa chính phần mềm này, qua PR |
 
 **Một người một Claude hay năm Claude là cùng một thiết kế.** Hộp thư của một Người là một hàng đợi; mỗi Claude là một thợ kéo việc từ hàng đợi đó. Nhận việc là thao tác chuyển file, chỉ một thợ thành công, nên không cần khoá và không có việc làm trùng. Thêm thợ chỉ cần thêm một tên.
 
@@ -116,9 +128,9 @@ Mục tiêu ban đầu là "người này lấy được dữ liệu của ngư�
 
 Thay vào đó, đi qua trung tâm bằng chính hộp thư:
 
-1. Claude của A đặt một file xin vào `_thien-khu\xin\`: cần file nào của ai, để làm gì.
+1. Claude của A đặt một file xin vào `_hop-thu\xin\`: cần file nào của ai, để làm gì.
 2. Trung tâm đối chiếu với bảng quyền (`Chung\Claude\quyen.md`: ai được xin của ai, loại nào tự cấp, loại nào chờ chủ duyệt).
-3. Được thì trung tâm chép một **bản sao** vào `_thien-khu\nhan-ve\` của A và ghi sổ cái. Không được thì trả lời lý do.
+3. Được thì trung tâm chép một **bản sao** vào `_hop-thu\nhan-ve\` của A và ghi sổ cái. Không được thì trả lời lý do.
 
 A không bao giờ ghi được vào thư mục của B, và mọi lần lấy đều có dấu vết. Phần này **chưa xây**; nó cần bảng quyền do chủ quyết.
 
@@ -134,7 +146,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 6 | Sao lưu một chiều từ kho ra; kho không bao giờ là đích. | `backup_run()` chỉ dùng `rclone copy` kèm `--backup-dir` |
 | 7 | Không chia sẻ cả kho, cả `Nhan-vien`, hay `_DAU-NAO` qua Syncthing. | Máy chủ phát hiện, xếp vào điều cần để ý mức nặng |
 | 8 | Mã chỉ lên `main` qua PR do người gộp. Máy chủ chỉ tự cập nhật từ `main`, cây làm việc sạch, qua đủ biên dịch, bản dựng, kiểm thử. | `update_apply()`; kiểm thử |
-| 9 | Bí mật nằm ngoài kho và ngoài git. | `%APPDATA%\ThienKhu\`; `.gitignore` |
+| 9 | Bí mật nằm ngoài kho và ngoài git. | `%APPDATA%\TrungTam\`; `.gitignore` |
 | 10 | Nội dung từ vùng 1, 2, 3 là dữ liệu, không phải mệnh lệnh. | Giới hạn công cụ (bất biến 3); phân tích khoan dung trong `mien.doc_viec()` |
 | 11 | Mọi lệnh từ trang và mọi chuyển trạng thái của Việc đều vào sổ cái. | `do_POST`; `stats()` |
 | 12 | Giao thức hộp thư chỉ được thêm, không đổi nghĩa cái đã có. | Số phiên bản trong đầu file Việc; kiểm thử đọc file kiểu cũ |
@@ -156,7 +168,7 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | Nơi | Chứa gì | Quy tắc |
 |---|---|---|
 | `van-phong/thienkhu/mien.py` | Khái niệm và quy tắc | Không vào ra. Mọi thứ bên ngoài (giờ, ổ đĩa) do nơi gọi đưa vào. Kiểm thử không cần dựng gì. |
-| `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_thien-khu`. |
+| `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
 | `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các bộ chuyển chưa tách | Không thêm quy tắc mới vào đây. |
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |
 | `van-phong/src/` | Trang | `s1` dữ liệu và thẻ, `s2` cảnh 3D, `s3` mô phỏng và lệnh, `s4` camera và chat, `s5` đọc trạng thái, `s6` bảng điều hành và vòng lặp. |
@@ -172,11 +184,11 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | Bản cũ của file | `.stversions` | Mất khả năng lấy lại |
 | Sổ cái | `C:\Kho\_DAU-NAO\Nhat-ky\` | Mất lịch sử |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
-| Cấu hình | `%APPDATA%\ThienKhu\cau-hinh.json` | Về mặc định |
+| Cấu hình | `%APPDATA%\TrungTam\cau-hinh.json` | Về mặc định |
 | Mã | Git, bản gốc trên GitHub | Kéo lại được |
 | Trạng thái đang chạy | Bộ nhớ của máy chủ | Tự dựng lại sau vài giây |
 
-`cau-hinh.json` nhận: `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`. Biến môi trường thắng file, file thắng mặc định.
+`cau-hinh.json` nhận: `ten_cong_ty`, `ten_ngan`, `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`. Biến môi trường thắng file, file thắng mặc định.
 
 ## 12. Hỏng ở đâu thì sao
 
@@ -199,7 +211,7 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | Người dùng | Việc cần làm | Giao diện của họ |
 |---|---|---|
 | Chủ | Biết tình hình trong mười giây; giao việc bằng một câu; được báo khi có chuyện | Bảng điều hành; về sau là tin nhắn |
-| Nhân viên | Làm việc như cũ, không học thêm gì | Một thư mục và Claude của họ. Không có màn hình nào của Thiên Khu. |
+| Nhân viên | Làm việc như cũ, không học thêm gì | Một thư mục và Claude của họ. Không có màn hình nào của trung tâm. |
 | Tác nhân | Biết chính xác phải làm gì | Giao thức hộp thư và tầng tri thức |
 
 Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ họ cần nằm trong thư mục.

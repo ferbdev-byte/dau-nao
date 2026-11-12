@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Công ty Thiên Khu</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Công Ty Bảo Long Scrap</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Roboto+Slab:wght@500;700&display=swap">
 <style>
@@ -148,11 +148,11 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
   <header class="top">
     <div class="brand">
       <div class="row">
-        <h1>Công ty Thiên Khu</h1>
+        <h1 id="org">Công Ty Bảo Long Scrap</h1>
         <span class="tag" id="mode-tag">Mô phỏng</span>
         <a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a>
       </div>
-      <p class="sub" id="sub">Hệ thống hồ sơ vẽ thành khuôn viên một công ty công nghệ. Toà Điều hành Thiên Khu điều phối năm phòng ban; kho hồ sơ là trung tâm dữ liệu ở giữa. Mỗi nhân viên có một bàn trong khu làm việc, hồ sơ là gói dữ liệu bay về trung tâm. AI Lab bên phải là các model AI, bấm vào tủ máy để giao việc.</p>
+      <p class="sub" id="sub">Hệ thống hồ sơ nội bộ, vẽ thành khuôn viên công ty. Toà Điều hành điều phối năm phòng ban; kho hồ sơ là trung tâm dữ liệu ở giữa. Mỗi nhân viên có một bàn trong khu làm việc, hồ sơ là gói dữ liệu bay về trung tâm. AI Lab bên phải là các model AI, bấm vào tủ máy để giao việc.</p>
     </div>
     <dl class="read">
       <div class="clk"><dt id="date">Thứ Năm 12/11</dt><dd id="clock">07:20</dd></div>
@@ -222,14 +222,14 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
     <div class="side">
       <aside class="panel card" id="card"></aside>
       <section class="panel">
-        <h2>Truyền lệnh cho Thiên Khu</h2>
+        <h2>Truyền lệnh cho Toà Điều hành</h2>
         <div class="msgs" id="msgs" aria-live="polite"></div>
         <form class="ask" id="ask" novalidate>
-          <input type="text" id="ask-in" autocomplete="off" maxlength="300" placeholder="Ví dụ: gọi họp giao ban" aria-label="Lời nhắn cho Thiên Khu">
+          <input type="text" id="ask-in" autocomplete="off" maxlength="300" placeholder="Ví dụ: gọi họp giao ban" aria-label="Lời nhắn cho Toà Điều hành">
           <button type="submit" class="btn" id="ask-btn">Gửi</button>
         </form>
         <p class="err" id="ask-err" hidden>Nhập lời nhắn trước khi gửi.</p>
-        <p class="fine" id="ask-note">Số liệu Thiên Khu nói ở đây là của mô phỏng.</p>
+        <p class="fine" id="ask-note">Số liệu trong câu trả lời ở đây là của mô phỏng.</p>
       </section>
       <section class="panel">
         <h2>Nhật ký công ty</h2>
@@ -256,6 +256,9 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
 function main(LIVE,LOCAL){
 'use strict';
 const live=!!LIVE;
+/* tên là thứ hiển thị, máy chủ gửi về: org là tên đầy đủ của công ty, name là tên gọi gọn. Không viết cứng tên ở chỗ nào khác */
+const gon=t=>t.replace(/^\s*c[oô]ng\s*ty\s+/i,'')||t;
+let ORG=(live&&LIVE.org)||'Công Ty Bảo Long Scrap',SYS=(live&&LIVE.name)||gon(ORG);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -273,7 +276,7 @@ const hsl=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return M
 const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài'};
 const ENT=[
  {id:'me',kind:'me',name:'Bạn (Cường)',role:'Nhà sáng lập, người giao việc',col:0xd1497a},
- {id:'brain',kind:'agent',name:'Thiên Khu',role:'Toà Điều hành · Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
+ {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành · Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
   next:'Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.'},
  {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng · Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
   next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của Cường.'},
@@ -283,7 +286,7 @@ const ENT=[
   next:'Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.'},
  {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá · điều khiển màn hình các app',st:'ready',col:0xa98bff,
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
- {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật · Bitwarden giữ cookie, Thiên Khu không được đọc',st:'off',col:0xc9d2e4,
+ {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật · Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài · nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
@@ -371,7 +374,7 @@ const ownerOf=Object.create(null);ROOMS.forEach(r=>{ownerOf[r.staff]=r});
 /* ---- AI Lab: mỗi model AI một tủ máy, giao việc thẳng cho từng model ---- */
 const MINFO={'claude-code':['Claude Code','Claude · gói Ultra',0xe2762a],agy:['Agy','Antigravity · Gemini',0x2b6fe0],codex:['Codex','OpenAI',0x3da066],gemini:['Gemini CLI','Google · bản dòng lệnh cũ',0x7a5cd6]};
 const TASKNOTE=live?'Việc giao ở đây chạy thật: Agent Orchestrator mở một phiên mới trong dự án, làm trên nhánh riêng rồi mở PR, không tự gộp. Mỗi phiên tính vào gói của model đó.':'Trong mô phỏng, tủ máy sáng lên và một phiên chạy thử. Ở bản trực tiếp trên máy host, việc này mở một phiên thật qua Agent Orchestrator.';
-const ASSIGNNOTE=live?'Việc được đặt vào hộp thư _thien-khu\\viec-moi trong thư mục của người này. Claude trên máy họ đọc hộp thư, nhận việc và báo trạng thái về đây.':'Trong mô phỏng, việc bay tới bàn, một Claude của người đó nhận và làm thử.';
+const ASSIGNNOTE=live?'Việc được đặt vào hộp thư _hop-thu\\viec-moi trong thư mục của người này. Claude trên máy họ đọc hộp thư, nhận việc và báo trạng thái về đây.':'Trong mô phỏng, việc bay tới bàn, một Claude của người đó nhận và làm thử.';
 const MODELS=[],MD={};
 function mkModelEnt(d){
   const inf=MINFO[d.id]||[d.label||d.id,'Model qua Agent Orchestrator',hsl((.5+MODELS.length*.21)%1,.5,.5)];
@@ -383,7 +386,7 @@ const SACT={idle:'đang chờ lệnh',ready:'đang chờ lệnh',working:'đang 
 const sessText=x=>(x.role==='orchestrator'?'Điều phối · ':'Thợ · ')+(x.status==='merged'?'PR đã gộp':SACT[x.activity]||SACT[x.status]||x.activity||'không rõ')+(x.pr?' · PR #'+x.pr:'');
 const sessBusy=x=>['working','active','waiting_input'].indexOf(x.activity)>=0;
 if(live)(LIVE.models||[]).slice(0,7).forEach(mkModelEnt);
-else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối Thiên Khu',role:'orchestrator',activity:'idle'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
+else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối chung',role:'orchestrator',activity:'idle'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
 
 if(!live){
 log('backup','Thủ Kho sao lưu đêm: toàn bộ 128 hồ sơ đã lên cloud','22:00');
@@ -391,10 +394,10 @@ log('backup','Thủ Kho kiểm kê kho: đủ 128 hồ sơ, khớp với cloud',
 log('sys','Trời hửng sáng, các phòng ban bật đèn vào ca','06:30');
 log('me','Anh Cường tới công ty','07:20');
 }
-addMsg('b',live?'Em là Thiên Khu, chạy bằng Claude trên máy host. Anh hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là Thiên Khu. Anh hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
+addMsg('b',live?'Em là trợ lý điều hành của '+SYS+', chạy bằng Claude trên máy host. Anh hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là trợ lý điều hành của '+SYS+'. Anh hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
 renderCard();
 
-/* ================= cảnh 3D: khuôn viên công ty công nghệ Thiên Khu ================= */
+/* ================= cảnh 3D: khuôn viên công ty ================= */
 const view=$('view'),canvas=$('c'),hint=$('hint');
 let renderer,RT=0,T=0;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('nogl').hidden=false;canvas.hidden=true;return}
@@ -512,6 +515,16 @@ function drawHolo(hr){const d=live?LIVE.hourly:sim.hourly,mx=Math.max(4,Math.max
  [[-6,-4],[6,-4],[-17,-11],[17,-11],[-7,-19],[7,-19],[-27,-2],[19,2],[-17,9],[17,9],[-25,-14],[20,-18]].forEach(p=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,7),leaf);c.position.set(p[0],2,p[1]);scene.add(c);box(scene,.25,.9,.25,trunk,p[0],.45,p[1])});
  [[-5,10.6],[5,10.6],[-15,10.6],[15,10.6],[-4,-6],[4,-6],[20,-3],[-18,-2]].forEach(p=>{box(scene,.1,2.4,.1,pole,p[0],1.2,p[1]);const b=new THREE.Mesh(SG,bulb);b.scale.setScalar(.16);b.position.set(p[0],2.5,p[1]);scene.add(b);
    const h=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:0xffd9a0,opacity:.55},ADD)));h.position.set(p[0],2.5,p[1]);h.scale.setScalar(2.2);scene.add(h)})}
+
+/* biển tên công ty gắn trên mặt tiền trung tâm dữ liệu */
+const orgCv=document.createElement('canvas');orgCv.width=2048;orgCv.height=256;
+const orgTex=new THREE.CanvasTexture(orgCv);orgTex.anisotropy=8;
+function drawOrg(){const g=orgCv.getContext('2d'),t=SYS.toUpperCase();g.fillStyle='#0b1424';g.fillRect(0,0,2048,256);g.strokeStyle='rgba(143,211,255,.5)';g.lineWidth=6;g.strokeRect(9,9,2030,238);
+  g.textAlign='center';g.textBaseline='middle';let px=158;for(;;){g.font='700 '+px+'px '+FONT;if('letterSpacing' in g)g.letterSpacing=Math.round(px*.12)+'px';if(g.measureText(t).width<=1860||px<=40)break;px-=6}
+  g.shadowColor='rgba(110,170,255,.9)';g.shadowBlur=22;g.fillStyle='#f1f6ff';g.fillText(t,1024,136);g.shadowBlur=0;orgTex.needsUpdate=true}
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(9.6,1.2),new THREE.MeshBasicMaterial({map:orgTex}));m.position.set(0,2.86,3.09);STAR.kho.g.add(m);box(STAR.kho.g,9.84,1.44,.16,L(0x24324e),0,2.86,3)}
+function setOrg(t,n){ORG=String(t).slice(0,60);SYS=String(n||gon(ORG)).slice(0,40);document.title=ORG;$('org').textContent=ORG;E.brain.name=SYS;STAR.brain.label.userData.set(SYS);drawOrg()}
+setOrg(ORG,SYS);
 
 /* khu làm việc mở: mỗi nhân viên một bàn, hết chỗ thì thêm một dãy bàn mới */
 const orbits=[],PER=6;
@@ -636,12 +649,12 @@ function report(){
 function standup(){
   if(sim.standup)return'Các phòng ban đang họp giao ban rồi';
   sim.standup={t:0};sweep(SEVEN,330);setTimeout(()=>sweep(SEVEN.slice().reverse(),200),2800);setTimeout(()=>{sim.standup=null},6500);
-  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Thiên Khu gọi họp giao ban: các phòng ban lần lượt báo cáo');say('brain','Họp giao ban',5);return'Thiên Khu đã gọi họp giao ban';
+  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Toà Điều hành gọi họp giao ban: các phòng ban lần lượt báo cáo');say('brain','Họp giao ban',5);return'Đã gọi họp giao ban';
 }
 function inventory(){sweep(['backup','kho','cloud']);beam('backup','kho',0x7fd6dc);setAct('backup','Kiểm kê kho',5);
   log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Cloud có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
 function cookieToMe(){const r=ROOMS[0];flare('vault',1.5);setAct('vault','Mở két, gửi cookie',5);
-  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Thiên Khu không chạm vào cookie')},.35);
+  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Toà Điều hành không chạm vào cookie')},.35);
   return'Két Sắt đang mở két và gửi cookie tới bàn của anh'}
 function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về trung tâm dữ liệu đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
@@ -678,16 +691,16 @@ async function hostAct(body,who){
   flare(who,1.2);
   try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});const j=await r.json();
     const t=j.msg||j.error||'Máy host không trả lời.';log(j.error?'sys':who,t);say(who,short(t,44),5);return j}
-  catch(e){const t='Không gọi được máy chủ Thiên Khu.';log('sys',t);return{error:t}}
+  catch(e){const t='Không gọi được máy chủ.';log('sys',t);return{error:t}}
 }
 function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
-    report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Thiên Khu tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
+    report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
     kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]})}
 roomActs=r=>{
   const a=[['Hướng camera tới bàn này',()=>flyTo(r.id)]];
-  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Thiên Khu về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
+  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Toà Điều hành về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
   else{a.unshift(['Gửi một hồ sơ từ đây',()=>spawnDoc(r)]);a.push([r.online?'Cho nghỉ':'Gọi vào làm',()=>{r.manual=true;setOnline(r,!r.online);renderCard()}])}
   return a;
 };
@@ -742,7 +755,7 @@ function stepSim(dt){
   if(netDown>0){netDown-=dt;if(netDown<=0){netDown=0;netBack()}}
   ROOMS.forEach(r=>{if(!r.star)return;if(!r.manual){const want=sim.min>=r.on&&sim.min<r.off;if(want!==r.online)setOnline(r,want)}
     if(r.online){r.sendT-=adv;if(r.sendT<=0){r.sendT=rnd(18,60);spawnDoc(r)}}});
-  if(readQ.length){readT-=adv;if(readT<=0){readT=rnd(1.5,3.5);const d=readQ.shift();sim.classified++;flare('brain',.8);beam('brain','kho');setAct('brain','Đọc “'+d.name+'”',3);log('brain','Thiên Khu đọc “'+d.name+'”, xếp vào '+d.folder)}}
+  if(readQ.length){readT-=adv;if(readT<=0){readT=rnd(1.5,3.5);const d=readQ.shift();sim.classified++;flare('brain',.8);beam('brain','kho');setAct('brain','Đọc “'+d.name+'”',3);log('brain','Toà Điều hành đọc “'+d.name+'”, xếp vào '+d.folder)}}
   if(sim.filedTotal-sim.backed>=12&&!backing)backupRun();
   screenT-=adv;if(screenT<=0&&!night){screenT=rnd(35,80);const t=pick(SCREEN);setAct('screen',t,6);flare('screen',.8);log('screen','Tay Máy: '+t.toLowerCase())}
   for(const id in actUntil)if(actUntil[id]&&sim.abs>actUntil[id]){actUntil[id]=0;actText[id]=IDLE[id]||'Đang chờ'}
@@ -784,10 +797,10 @@ function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
   cam.fov=w/h<1?64:46;cam.updateProjectionMatrix();labelK=clamp(600/h,1,1.7);rescaleSprites()}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(view);else window.addEventListener('resize',resize);
 resize();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>s.userData.set(s.userData.text));MODELS.forEach(drawStele)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>s.userData.set(s.userData.text));MODELS.forEach(drawStele);drawOrg()});
 hint.textContent='Kéo để xoay · cuộn để phóng · bấm một toà nhà, bàn hay tủ máy để xem · bấm đúp để tới gần';
 
-/* ================= nói chuyện với Thiên Khu (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
+/* ================= nói chuyện với Toà Điều hành (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
 let sampleFn=null,sampleOff=false,toolsOK=false;const turns=[];
 const askIn=$('ask-in'),askBtn=$('ask-btn'),askErr=$('ask-err'),askNote=$('ask-note');
 if(window.claude&&typeof window.claude.use==='function')window.claude.use('sample').then(fn=>{if(!fn)return;sampleFn=fn;
@@ -798,7 +811,7 @@ function rules(){
     so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,tuong_model:MODELS.map(m=>({ten:m.e.name,trang_thai:actOf(m.id)})),
     phong:ROOMS.slice(0,14).map(r=>({ten:r.e.name,mo_cua:r.online,gui_hom_nay:r.today,cho_tren_be_hac:waitAt(r)})),
     mat_mang:netDown>0,dang_hop:!!sim.standup,agent:agents.map(a=>({ten:a.e.name,id:a.id,dang_lam:actOf(a.id)}))};
-  return 'Bạn là Thiên Khu, AI điều hành của "Công ty Thiên Khu", một trang mô phỏng 3D hệ thống quản lý hồ sơ của anh Cường vẽ thành khuôn viên một công ty công nghệ: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về trung tâm dữ liệu, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
+  return 'Bạn là AI điều hành của "'+ORG+'", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của anh Cường vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về trung tâm dữ liệu, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
     (toolsOK?'Khi anh ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
@@ -825,7 +838,7 @@ async function askBrain(q){
   let ans;
   if(live){
     try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({q})});const j=await r.json();ans=j.answer||j.error||'Claude trên máy host không trả lời.'}
-    catch(e){ans='Không gọi được Claude trên máy host. Kiểm tra máy chủ Thiên Khu còn chạy không.'}
+    catch(e){ans='Không gọi được Claude trên máy host. Kiểm tra máy chủ còn chạy không.'}
   }else if(sampleFn&&!sampleOff){
     try{
       const opts={modelTier:'quick',cache:false,onText:u=>{out.textContent=u.text;msgs.scrollTop=msgs.scrollHeight}};
@@ -838,13 +851,13 @@ async function askBrain(q){
     }catch(e){
       const c=e&&e.code;
       if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','session_expired'].indexOf(c)>=0){sampleOff=true;
-        askNote.textContent='Trang chưa được phép gọi Claude nên Thiên Khu trả lời theo mẫu có sẵn. Số liệu là của mô phỏng.';ans=localAnswer(q)}
+        askNote.textContent='Trang chưa được phép gọi Claude nên câu trả lời lấy theo mẫu có sẵn. Số liệu là của mô phỏng.';ans=localAnswer(q)}
       else if(c==='rate_limited')ans='Em đang bị giới hạn lượt hỏi, anh thử lại sau ít phút.';
       else if(c==='refused')ans='Câu này em không trả lời được, anh hỏi cách khác giúp em.';
       else ans=(e&&e.text)||localAnswer(q);
     }
   }else ans=localAnswer(q);
-  out.textContent=ans;msgs.scrollTop=msgs.scrollHeight;say('brain',short(ans,46),7);log('brain','Thiên Khu trả lời anh Cường: '+short(ans,90));
+  out.textContent=ans;msgs.scrollTop=msgs.scrollHeight;say('brain',short(ans,46),7);log('brain','Toà Điều hành trả lời anh Cường: '+short(ans,90));
   asking=false;askBtn.disabled=false;
 }
 $('ask').addEventListener('submit',e=>{e.preventDefault();const q=askIn.value.trim();if(!q){askErr.hidden=false;return}if(asking)return;askErr.hidden=true;askIn.value='';askBrain(q)});
@@ -858,7 +871,7 @@ function calcLS(s){
   LS.sync={st:!sy.running?'off':conn?'ready':'wait',off:!sy.running,
     text:!sy.running?'Syncthing không chạy':sy.syncing?'Đang đồng bộ '+sy.syncing+' thư mục':dv.length?conn+'/'+dv.length+' máy nhân viên đang kết nối':'Syncthing chạy, chưa ghép máy nhân viên nào',
     detail:!sy.running?'Không gọi được Syncthing trên máy host. Mở Syncthing để đồng bộ chạy lại.':'Syncthing đang chạy với '+(sy.folders||[]).length+' thư mục đồng bộ, '+conn+'/'+dv.length+' máy nhân viên kết nối.'+(dv.length?'':' Cần Device ID của một máy nhân viên để ghép.')};
-  if((sy.unsafe||[]).length){LS.sync.st='wait';LS.sync.text='NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã';LS.sync.detail='Thư mục Syncthing “'+sy.unsafe.join(', ')+'” chia sẻ cả kho, cả Nhan-vien hoặc mã của Thiên Khu. Máy nhân viên có thể sửa được mã máy chủ. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.'}
+  if((sy.unsafe||[]).length){LS.sync.st='wait';LS.sync.text='NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã';LS.sync.detail='Thư mục Syncthing “'+sy.unsafe.join(', ')+'” chia sẻ cả kho, cả Nhan-vien hoặc mã của trung tâm. Máy nhân viên có thể sửa được mã máy chủ. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.'}
   const b=s.brain;
   LS.brain={st:b.cli?'ready':'off',off:false,busy:b.busy,active:b.active,
     text:b.busy?'Đang trả lời anh Cường bằng Claude trên máy host':b.active?'Đang chạy một phiên Claude trong C:\\Kho':'Chờ lệnh',
@@ -903,6 +916,7 @@ function applyLive(s,first){
   if(!first&&(ROOMS.some(r=>names.indexOf(r.staff)<0)||(s.ver&&s.ver!==VER)||ms.length!==MODELS.length||ms.some(x=>!MD['m-'+x.id]))){location.reload();return}
   ms.forEach(x=>{const m=MD['m-'+x.id];m.auth=x.auth;m.sessions=x.sessions||[]});
   s.staff.forEach(u=>{if(!ownerOf[u.name]){log('sys','Có thư mục nhân viên mới trong kho: '+u.name);addRoom({name:u.name,owner:norm(u.name)==='cuong'})}});
+  if(s.org&&(s.org!==ORG||(s.name&&s.name!==SYS)))setOrg(s.org,s.name);
   LIVE=s;calcLS(s);
   ENT.forEach(e=>{const l=LS[e.id];if(!l)return;const ch=e.st!==l.st;e.st=l.st;e.next=l.detail;
     if(e.kind!=='agent'||!actUntil[e.id])actText[e.id]=l.text;
@@ -921,7 +935,7 @@ function applyLive(s,first){
 }
 async function poll(){
   try{const r=await fetch('/api/state?since='+lastEv,{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();pollFail=0;applyLive(s,false)}
-  catch(e){if(++pollFail>=3)liveUpd.textContent='Mất kết nối với máy chủ Thiên Khu, đang thử lại…'}
+  catch(e){if(++pollFail>=3)liveUpd.textContent='Mất kết nối với máy chủ, đang thử lại…'}
   setTimeout(poll,2000);
 }
 
@@ -957,7 +971,7 @@ function demoWatch(){
   if(netDown>0)W.push({muc:'cao',ma:'mat-mang',text:'Mất mạng: '+cho+' hồ sơ đang dồn lại ở các bàn.',goi_y:'Có mạng lại thì chúng tự đổ về trung tâm dữ liệu.'});
   if(no>=6)W.push({muc:'vua',ma:'chua-sao-luu',text:no+' hồ sơ mới chưa được sao lưu.',goi_y:'',nut:'Sao lưu ngay',run:()=>doAction('backup')});
   ROOMS.forEach(r=>{if(!r.online&&r.inbox)W.push({muc:'vua',ma:'viec-cho-'+r.id,text:r.staff+' có '+r.inbox+' việc chờ trong hộp thư nhưng chưa vào ca.',goi_y:'Claude của '+r.staff+' sẽ nhận khi máy bật.',sel:r.id})});
-  if(readQ.length>=6)W.push({muc:'thap',ma:'doc-cham',text:'Thiên Khu còn '+readQ.length+' hồ sơ chưa đọc.',goi_y:''});
+  if(readQ.length>=6)W.push({muc:'thap',ma:'doc-cham',text:'Toà Điều hành còn '+readQ.length+' hồ sơ chưa đọc.',goi_y:''});
   return W;
 }
 function renderOps(W,T){

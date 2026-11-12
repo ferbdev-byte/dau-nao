@@ -1,5 +1,5 @@
 
-/* ================= cảnh 3D: khuôn viên công ty công nghệ Thiên Khu ================= */
+/* ================= cảnh 3D: khuôn viên công ty ================= */
 const view=$('view'),canvas=$('c'),hint=$('hint');
 let renderer,RT=0,T=0;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('nogl').hidden=false;canvas.hidden=true;return}
@@ -117,6 +117,16 @@ function drawHolo(hr){const d=live?LIVE.hourly:sim.hourly,mx=Math.max(4,Math.max
  [[-6,-4],[6,-4],[-17,-11],[17,-11],[-7,-19],[7,-19],[-27,-2],[19,2],[-17,9],[17,9],[-25,-14],[20,-18]].forEach(p=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,7),leaf);c.position.set(p[0],2,p[1]);scene.add(c);box(scene,.25,.9,.25,trunk,p[0],.45,p[1])});
  [[-5,10.6],[5,10.6],[-15,10.6],[15,10.6],[-4,-6],[4,-6],[20,-3],[-18,-2]].forEach(p=>{box(scene,.1,2.4,.1,pole,p[0],1.2,p[1]);const b=new THREE.Mesh(SG,bulb);b.scale.setScalar(.16);b.position.set(p[0],2.5,p[1]);scene.add(b);
    const h=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:0xffd9a0,opacity:.55},ADD)));h.position.set(p[0],2.5,p[1]);h.scale.setScalar(2.2);scene.add(h)})}
+
+/* biển tên công ty gắn trên mặt tiền trung tâm dữ liệu */
+const orgCv=document.createElement('canvas');orgCv.width=2048;orgCv.height=256;
+const orgTex=new THREE.CanvasTexture(orgCv);orgTex.anisotropy=8;
+function drawOrg(){const g=orgCv.getContext('2d'),t=SYS.toUpperCase();g.fillStyle='#0b1424';g.fillRect(0,0,2048,256);g.strokeStyle='rgba(143,211,255,.5)';g.lineWidth=6;g.strokeRect(9,9,2030,238);
+  g.textAlign='center';g.textBaseline='middle';let px=158;for(;;){g.font='700 '+px+'px '+FONT;if('letterSpacing' in g)g.letterSpacing=Math.round(px*.12)+'px';if(g.measureText(t).width<=1860||px<=40)break;px-=6}
+  g.shadowColor='rgba(110,170,255,.9)';g.shadowBlur=22;g.fillStyle='#f1f6ff';g.fillText(t,1024,136);g.shadowBlur=0;orgTex.needsUpdate=true}
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(9.6,1.2),new THREE.MeshBasicMaterial({map:orgTex}));m.position.set(0,2.86,3.09);STAR.kho.g.add(m);box(STAR.kho.g,9.84,1.44,.16,L(0x24324e),0,2.86,3)}
+function setOrg(t,n){ORG=String(t).slice(0,60);SYS=String(n||gon(ORG)).slice(0,40);document.title=ORG;$('org').textContent=ORG;E.brain.name=SYS;STAR.brain.label.userData.set(SYS);drawOrg()}
+setOrg(ORG,SYS);
 
 /* khu làm việc mở: mỗi nhân viên một bàn, hết chỗ thì thêm một dãy bàn mới */
 const orbits=[],PER=6;
