@@ -18,7 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, ke_toan, mien  # noqa: E402
+from thienkhu import hop_thu, ke_toan, ky_nang, mien  # noqa: E402
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(os.path.dirname(HERE), 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # trạm chạy trên máy nhân viên
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
@@ -448,6 +448,116 @@ class Tram(unittest.TestCase):
         self.assertEqual(tram.tach('---\ngiao-thuc: 1\ncho: NhanvienD\n---\nLàm việc A\n'), ({'giao-thuc': '1', 'cho': 'NhanvienD'}, 'Làm việc A'))
         self.assertEqual(tram.tach('---\nkhông đóng phần đầu\nLàm việc B'), ({}, '---\nkhông đóng phần đầu\nLàm việc B'))
         self.assertEqual(tram.tach('Làm việc C')[1], 'Làm việc C')
+
+
+def viet(p, text):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+class KyNang(unittest.TestCase):
+    """Kỹ năng: mỗi người tự đặt vào _ky-nang của mình; chỉ chủ đưa một kỹ năng sang phần chung."""
+
+    def dat(self, goc, ten='bao-gia', mo_ta='Cách soạn báo giá sắt vụn'):
+        viet(os.path.join(goc, ten, 'SKILL.md'), '---\nname: %s\ndescription: "%s"\n---\n\n# Cách làm\nDùng mẫu trong mau.md.\n' % (ten, mo_ta))
+        viet(os.path.join(goc, ten, 'mau', 'mau.md'), '# BÁO GIÁ\n')
+        viet(os.path.join(goc, ten, 'chay.py'), 'import os')
+        viet(os.path.join(goc, ten, 'hinh.png'), 'x')
+        return os.path.join(goc, ten)
+
+    def test_danh_muc_chi_doc_phan_dau_va_bo_ten_la(self):
+        goc = os.path.join(TMP, 'kn-a')
+        self.dat(goc)
+        viet(os.path.join(goc, 'Tên Có Dấu', 'SKILL.md'), 'x')          # tên không hợp lệ
+        viet(os.path.join(goc, 'thieu-file', 'ghi-chu.md'), 'x')        # không có SKILL.md
+        viet(os.path.join(goc, 'viet-hong', 'SKILL.md'), '---\nkhông đóng phần đầu')
+        ds = ky_nang.doc(goc)
+        self.assertEqual([k['name'] for k in ds], ['bao-gia', 'viet-hong'])
+        self.assertEqual((ds[0]['desc'], ds[0]['files'], ds[0]['chay']), ('Cách soạn báo giá sắt vụn', 4, 1))
+        self.assertEqual(ds[1]['desc'], '')
+        self.assertEqual(ky_nang.doc(os.path.join(TMP, 'khong-co')), [])
+
+    def test_ky_nang_cua_tung_nguoi_len_trang_va_khong_bi_dem_la_ho_so(self):
+        truoc = next(u for u in srv.snapshot(0)['staff'] if u['name'] == 'An')['files']
+        goc = os.path.join(KHO, 'Nhan-vien', 'An', '_ky-nang')
+        self.addCleanup(shutil.rmtree, goc, True)
+        srv.stats(srv.walk())                       # lượt đầu: chưa có kỹ năng
+        self.dat(goc)
+        n = srv._ev
+        srv.stats(srv.walk())
+        an = next(u for u in srv.snapshot(0)['staff'] if u['name'] == 'An')
+        self.assertEqual([(k['name'], k['chung'], k['chay']) for k in an['skills']], [('bao-gia', False, 1)])
+        self.assertEqual(an['files'], truoc)        # file của kỹ năng không phải hồ sơ
+        moi = [e for e in srv.events if e['id'] > n and e['kind'] == 'skill']
+        self.assertEqual([(e['text'], e['owner']) for e in moi], [('An thêm kỹ năng “bao-gia”: Cách soạn báo giá sắt vụn', 'An')])
+        os.utime(os.path.join(goc, 'bao-gia', 'SKILL.md'), (time.time() + 60, time.time() + 60))
+        srv.stats(srv.walk())
+        shutil.rmtree(goc)
+        srv.stats(srv.walk())
+        self.assertEqual([e['text'] for e in srv.events if e['id'] > n and e['kind'] == 'skill'][1:], ['An sửa kỹ năng “bao-gia”', 'An gỡ kỹ năng “bao-gia”'])
+
+    def test_chu_dua_ky_nang_sang_phan_chung_chi_chep_phan_chu(self):
+        goc = os.path.join(KHO, 'Nhan-vien', 'An', '_ky-nang')
+        self.addCleanup(shutil.rmtree, goc, True)
+        self.addCleanup(shutil.rmtree, os.path.join(KHO, 'Chung', 'Claude'), True)
+        self.dat(goc)
+        srv.stats(srv.walk())
+        for xau in ({'staff': 'An', 'skill': '..'}, {'staff': 'An', 'skill': 'khong-co'}, {'staff': 'Khong-co', 'skill': 'bao-gia'}, {'staff': '..', 'skill': 'bao-gia'}):
+            self.assertIn('error', post('/api/act', dict(xau, do='skill_share'))[1])
+        r = post('/api/act', {'do': 'skill_share', 'staff': 'An', 'skill': 'bao-gia'})[1]
+        self.assertIn('2 file chữ, 2 file khác không được chép', r['msg'])
+        dich = os.path.join(srv.KN_CHUNG, 'bao-gia')
+        co = sorted(os.path.relpath(os.path.join(g, f), dich).replace(os.sep, '/') for g, _, fs in os.walk(dich) for f in fs)
+        self.assertEqual(co, ['SKILL.md', 'mau/mau.md'])             # file chạy được và ảnh ở lại
+        self.assertTrue(os.path.exists(os.path.join(goc, 'bao-gia', 'chay.py')))   # bản của nhân viên không bị đụng tới
+        srv.stats(srv.walk())
+        s = srv.snapshot(0)
+        self.assertEqual([k['name'] for k in s['skills']], ['bao-gia'])
+        self.assertTrue(next(u for u in s['staff'] if u['name'] == 'An')['skills'][0]['chung'])
+        srv.make_report()
+        with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
+            self.assertIn('- Kỹ năng: riêng của từng người: An 1; chung của công ty: 1', f.read())
+        viet(os.path.join(goc, 'bao-gia', 'SKILL.md'), '---\nname: bao-gia\ndescription: Bản mới\n---\n')
+        self.assertIn('msg', post('/api/act', {'do': 'skill_share', 'staff': 'An', 'skill': 'bao-gia'})[1])   # đưa lại: bản chung cũ vào Cho-xoa
+        self.assertEqual(ky_nang.doc(srv.KN_CHUNG)[0]['desc'], 'Bản mới')
+        cu = [d for d in os.listdir(os.path.join(KHO, '_DAU-NAO', 'Cho-xoa')) if d.startswith('ky-nang-bao-gia-')]
+        self.assertEqual(len(cu), 1)
+        self.assertTrue(any(e.get('kind') == 'act' and e.get('do') == 'skill_share' for e in srv.events))
+
+    def test_tram_dua_ky_nang_vao_loi_dan_va_khong_cho_viec_sua_ky_nang(self):
+        nha, chung = os.path.join(TMP, 'kn-nha'), os.path.join(TMP, 'kn-chung')
+        os.makedirs(nha)
+        self.assertEqual(tram.loi_ky_nang(nha), '')                  # chưa có kỹ năng thì lời dặn không thêm gì
+        self.dat(os.path.join(nha, '_ky-nang'))
+        self.dat(os.path.join(chung, 'ky-nang'), 'bao-gia', 'Bản chung trùng tên')
+        self.dat(os.path.join(chung, 'ky-nang'), 'hop-dong', 'Cách soạn hợp đồng mua bán')
+        viet(os.path.join(chung, 'ky-nang', 'hop-dong', 'mat-khau.md'), 'bi mat')
+        loi = tram.loi_ky_nang(nha, chung)
+        self.assertIn('bao-gia (Cách soạn báo giá sắt vụn), đọc ở _ky-nang/bao-gia/SKILL.md', loi)   # kỹ năng riêng thắng bản chung trùng tên
+        self.assertNotIn('Bản chung trùng tên', loi)
+        self.assertIn('hop-dong (Cách soạn hợp đồng mua bán), đọc ở _hop-thu/ky-nang/hop-dong/SKILL.md', loi)
+        guong = os.path.join(nha, '_hop-thu', 'ky-nang', 'hop-dong')
+        self.assertEqual(sorted(os.listdir(guong)), ['SKILL.md', 'mau'])   # file chạy được, ảnh và file tên giống bí mật không sang
+        shutil.rmtree(os.path.join(chung, 'ky-nang', 'hop-dong'))
+        tram.loi_ky_nang(nha, chung)
+        self.assertFalse(os.path.exists(guong))                      # kỹ năng chung bị gỡ thì bản chép cũng mất
+        self.assertIn('Edit(%s/_ky-nang/**)' % tram.quy_tac(nha), tram.quyen(nha)[1])
+
+    def test_viec_duoc_giao_mang_theo_ky_nang_va_file_ky_nang_khong_thanh_word(self):
+        kho = os.path.join(TMP, 'kn-kho')
+        nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
+        self.dat(os.path.join(nha, '_ky-nang'))
+        goi = []
+        cu = tram.chay_claude
+        tram.chay_claude = lambda claude, thu_muc, loi, het_gio: (goi.append(loi), (True, 'Đã làm theo kỹ năng.'))[1]
+        self.addCleanup(setattr, tram, 'chay_claude', cu)
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá cho công ty Minh Long', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
+        self.assertIn('Kỹ năng đang có: bao-gia', goi[0])
+        self.assertIn('Kỹ năng không cho thêm quyền gì', goi[0])
+        self.assertFalse(any(f.endswith('.docx') for _, _, fs in os.walk(nha) for f in fs))
+        self.assertEqual(hop_thu.doc(kho, 'NhanvienD', time.time())['done'], 1)
 
 
 class KeToan(unittest.TestCase):

@@ -34,7 +34,7 @@ const ENT=[
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'ketoan',kind:'agent',name:'Kế Toán',role:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',st:'ready',col:0xe3a008,
-  next:'Hệ thống kế toán chạy ở nơi khác. Trung tâm chỉ hỏi nó hai điều: còn sống không, và còn bao nhiêu việc đang chờ. Số tiền và nội dung sổ sách ở lại bên đó.'},
+  next:'Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên hệ thống kế toán và khoá đọc do anh đặt. Số tiền và nội dung sổ sách ở lại bên đó.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
  {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
@@ -70,13 +70,20 @@ function renderCard(){
   if(r&&ready3d){const ag=r.agents||[];
     h+='<div><p class="lbl">Claude của người này</p>'+(ag.length?'<ul class="sess">'+ag.slice(0,6).map(x=>'<li><b>'+esc(x.name)+'</b><span>'+esc((x.active?'Đang làm: ':'Lần cuối: ')+short(x.viec||'không ghi việc',70))+'</span></li>').join('')+'</ul>':'<p>Chưa có Claude nào báo về.</p>')+
       '<p class="fine">Việc: '+(r.inbox||0)+' chờ, '+(r.doing||0)+' đang làm, '+(r.done||0)+' đã xong</p></div>'+
-      '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>'}
+      '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>';
+    const sk=r.skills||[];
+    h+='<div><p class="lbl">Kỹ năng của người này</p>'+(sk.length?'<ul class="sess skl">'+sk.slice(0,8).map((k,i)=>'<li><b>'+esc(k.name)+'</b><span>'+esc((k.desc||'Chưa có mô tả')+(k.chay?'. Có '+k.chay+' file chạy được, không được chép sang phần chung':''))+'</span><button type="button" class="btn" data-skill="'+i+'">'+(k.chung?'Cập nhật bản chung':'Đưa thành kỹ năng chung')+'</button></li>').join('')+'</ul>'
+      :'<p class="fine">Chưa có kỹ năng nào. Người này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.</p>')+(r.sknote?'<p class="fine">'+esc(r.sknote)+'</p>':'')+'</div>'}
+  if(e.id==='brain'&&ready3d){const sk=SKC();
+    h+='<div><p class="lbl">Kỹ năng chung của công ty</p>'+(sk.length?'<ul class="sess">'+sk.slice(0,10).map(k=>'<li><b>'+esc(k.name)+'</b><span>'+esc(k.desc||'Chưa có mô tả')+'</span></li>').join('')+'</ul>'
+      :'<p class="fine">Chưa có. Mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung” ở kỹ năng anh muốn cả công ty dùng.</p>')+'</div>'}
   if(e.kind==='me')h+='';
   else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+esc(e.stt||ST[e.st])+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
   card.innerHTML=h;
   const tp=$('task-pj');if(tp)tp.addEventListener('change',()=>{MD[e.id].proj=tp.value});
   const tf=$('task');if(tf){const ti=$('task-in');ti.value=keep;tf.addEventListener('submit',ev=>{ev.preventDefault();const t=ti.value.trim();if(t.length<8){$('task-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ti.value='';giveTask(MD[e.id],t)})}
   const af=$('assign');if(af){const ai=$('assign-in');ai.value=keep;af.addEventListener('submit',ev=>{ev.preventDefault();const t=ai.value.trim();if(t.length<8){$('assign-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ai.value='';giveStaff(R[e.id],t)})}
+  Array.prototype.forEach.call(card.querySelectorAll('[data-skill]'),b=>b.addEventListener('click',()=>shareSkill(r,(r.skills||[])[+b.dataset.skill])));
   const f=$('btn-follow');
   if(f)f.addEventListener('click',()=>{stopTour();followId=followId===e.id?null:e.id;if(followId)flyTo(e.id);f.setAttribute('aria-pressed',String(followId===e.id))});
   Array.prototype.forEach.call(card.querySelectorAll('[data-act]'),b=>b.addEventListener('click',()=>acts[+b.dataset.act][1]()));
@@ -103,6 +110,9 @@ function addMsg(cls,text){const p=document.createElement('p');p.className=cls;p.
 
 /* ---- phòng riêng: mỗi người một phòng, thêm người là thêm phòng ---- */
 const ROOMS=[],R={};
+/* kỹ năng mẫu cho bản mô phỏng: [tên, mô tả, đã là kỹ năng chung] */
+const DEMO_SK=[[['bao-gia','Cách soạn báo giá sắt vụn theo mẫu của công ty',1],['hop-dong-mua-ban','Soạn hợp đồng mua bán phế liệu, kiểm đủ điều khoản thanh toán']],[['doi-chieu-cong-no','Đối chiếu công nợ theo từng khách, đánh dấu khoản quá hạn']],[],[['bien-ban-can','Lập biên bản cân hàng từ phiếu cân']]];
+const SKC=()=>live?(LIVE.skills||[]):ROOMS.reduce((a,r)=>a.concat((r.skills||[]).filter(k=>k.chung&&!a.some(x=>x.name===k.name))),[]);
 const CITY=['Hà Nội','TP.HCM','Đà Nẵng','Cần Thơ','Hải Phòng','Huế','Nha Trang','Biên Hòa','Vũng Tàu','Quy Nhơn','Vinh','Đà Lạt','Thái Nguyên','Buôn Ma Thuột'];
 function mkRoomEnt(d){
   const i=ROOMS.length,id='r'+i,own=!!d.owner;
@@ -113,6 +123,7 @@ function mkRoomEnt(d){
   const r={e,i,id,owner:own,staff:d.name,short:own&&!live?'Máy Cường':d.name,tag:short(d.name,14),
     docs:[],queue:[],jobs:[],online:false,pulse:0,sendT:0,spT:0,today:0,
     on:own?420:468+(i*7)%26,off:own?1380:1038+(i*11)%28};
+  if(!live)r.skills=(DEMO_SK[i]||[]).map(k=>({name:k[0],desc:k[1],chung:!!k[2],chay:0}));
   ROOMS.push(r);R[id]=r;addRoster(e);return r;
 }
 function nextStaff(){const k=ROOMS.filter(r=>!r.owner).length;return{name:k<26?String.fromCharCode(65+k):'N'+(k+1),city:CITY[k%CITY.length]}}

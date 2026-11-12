@@ -12,7 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import hop_thu, ke_toan, mien  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan)
+from thienkhu import hop_thu, ke_toan, ky_nang, mien  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang)
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -82,7 +82,8 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN} | set(hop_thu.TEN_CU)
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN} | set(hop_thu.TEN_CU)
+KN_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'ky-nang')   # ky nang chung cua ca cong ty; chi chu dua ky nang vao day
 LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
 HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
@@ -118,7 +119,7 @@ snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': []
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
         'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': 0, 'auto': True},
-        'cookie': {'count': 0}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time(),
+        'cookie': {'count': 0}, 'skills': [], 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time(),
         'ketoan': ke_toan.kiem('', '', '', now=0)}
 snap['ketoan'].update(configured=bool(KT_WEB or KT_API), url=KT_WEB)
 last_cur = {}
@@ -243,6 +244,7 @@ def diff(prev, cur):
 
 
 hub_prev = {}
+kn_prev = {}
 
 
 def report_info():
@@ -308,12 +310,31 @@ def stats(cur):
             if on != was:
                 emit('hub', '%s: %d Claude đang chạy' % (n, on), owner=n)
         hub_prev[n] = h
+    chung = ky_nang.doc(KN_CHUNG)
+    co_chung = {k['name'] for k in chung}
+    for n in names:   # ky nang rieng cua tung nguoi: nguoi do tu dat vao _ky-nang, dong bo dua ve
+        ds = ky_nang.doc(os.path.join(nv, n, ky_nang.TEN))
+        for k in ds:
+            k['chung'] = k['name'] in co_chung
+        per[n]['skills'] = ds
+        cu = kn_prev.get(n)
+        if cu is not None:
+            for k in ds:
+                if k['name'] not in cu:
+                    emit('skill', '%s thêm kỹ năng “%s”%s' % (n, k['name'], (': ' + k['desc'][:100]) if k['desc'] else ''), owner=n)
+                elif k['t'] > cu[k['name']] + 1:
+                    emit('skill', '%s sửa kỹ năng “%s”' % (n, k['name']), owner=n)
+            for ten in cu:
+                if ten not in {k['name'] for k in ds}:
+                    emit('skill', '%s gỡ kỹ năng “%s”' % (n, ten), owner=n)
+        kn_prev[n] = {k['name']: k['t'] for k in ds}
     free = shutil.disk_usage(KHO).free
     rep = report_info()
     with lock:
         snap['kho'] = {'files': files, 'bytes': total_b, 'today': today, 'free': free}
         snap['hourly'] = hourly
         snap['cookie'] = {'count': cookie}
+        snap['skills'] = chung
         snap['staff_base'] = [per[n] for n in names]
         snap['report'] = rep
 
@@ -847,6 +868,9 @@ def make_report(auto=False):
         v = kt.get('tasks') or {}
         L.append('- Kế toán: ' + ('hệ thống kế toán không trả lời (%s)' % ' và '.join(hong) if hong else 'hệ thống kế toán đang chạy')
                  + (', %d việc đang chờ' % v['total'] if v.get('ok') and not hong else ''))
+    kn = ['%s %d' % (u['name'], len(u['skills'])) for u in s['staff_base'] if u.get('skills')]
+    if kn or s.get('skills'):
+        L.append('- Kỹ năng: riêng của từng người: %s; chung của công ty: %d' % (', '.join(kn) or 'chưa có', len(s.get('skills') or [])))
     L.append('')
     L += watch_list(s, bo=('chua-bao-cao',)) + ['', '## AI Lab: các model', '']
     if s['models']:
@@ -988,6 +1012,27 @@ def act(b):
         return {'msg': 'Đã đặt việc %s vào hộp thư của %s. Claude của %s sẽ thấy khi máy đồng bộ.' % (ma, name, name)}
     if do == 'update':
         return update_apply()
+    if do == 'skill_share':
+        name, ten = str(b.get('staff', '')), str(b.get('skill', ''))
+        with lock:
+            names = [u['name'] for u in snap['staff_base']]
+        if name not in names or not ky_nang.TEN_HOP_LE.match(ten):
+            return {'error': 'Không có kỹ năng đó.'}
+        nguon, dich = os.path.join(KHO, 'Nhan-vien', name, ky_nang.TEN, ten), os.path.join(KN_CHUNG, ten)
+        try:
+            if os.path.exists(dich):   # ban chung cu khong bi xoa: chuyen vao Cho-xoa roi moi dat ban moi
+                cu = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ky-nang-%s-%s' % (ten, time.strftime('%Y%m%d-%H%M%S')))
+                os.makedirs(os.path.dirname(cu), exist_ok=True)
+                shutil.move(dich, cu)
+            os.makedirs(KN_CHUNG, exist_ok=True)
+            n, bo = ky_nang.chep(nguon, dich)
+        except FileNotFoundError:
+            return {'error': 'Không có kỹ năng đó.'}
+        except Exception:
+            logerr()
+            return {'error': 'Không chép được kỹ năng sang phần chung.'}
+        return {'msg': 'Đã đưa kỹ năng “%s” của %s thành kỹ năng chung (%d file chữ%s). Máy nhân viên nhận khi thư mục Chung\\Claude được chia sẻ qua đồng bộ.'
+                       % (ten, name, n, (', %d file khác không được chép' % bo) if bo else '')}
     if do == 'ketoan':
         if not (KT_WEB or KT_API):
             return {'error': 'Chưa cấu hình địa chỉ hệ thống kế toán (xem KET-NOI-KE-TOAN.md).'}
@@ -1134,7 +1179,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan'):
+                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan', 'skill_share'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
