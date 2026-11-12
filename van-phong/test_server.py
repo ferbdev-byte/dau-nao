@@ -35,6 +35,7 @@ def post(path, body, headers=None):
         with urllib.request.urlopen(req, timeout=10) as r:
             return r.status, json.loads(r.read().decode('utf-8'))
     except urllib.error.HTTPError as e:
+        e.read()
         return e.code, None
 
 
