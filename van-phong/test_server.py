@@ -377,9 +377,13 @@ class Tram(unittest.TestCase):
         for n in z.namelist():
             xml.dom.minidom.parseString(z.read(n))
         d = z.read('word/document.xml').decode('utf-8')
-        for can in ('Heading1', 'TIÊU ĐỀ', 'A &amp; B &lt;công ty&gt;', '<w:br/>', '<w:tbl>', '<w:numId w:val="2"/>', '<w:jc w:val="right"/>'):
+        md += '\n## Điều 1\n'
+        z = zipfile.ZipFile(io.BytesIO(tram.md_sang_docx(md)))
+        d = z.read('word/document.xml').decode('utf-8')
+        for can in ('<w:pStyle w:val="Title"/>', '<w:pStyle w:val="Heading1"/>', 'TIÊU ĐỀ', 'A &amp; B &lt;công ty&gt;', '<w:br/>', '<w:tbl>', '<w:numId w:val="2"/>', '<w:jc w:val="right"/>'):
             self.assertIn(can, d)
         self.assertNotIn('**', d)
+        self.assertEqual(tram.docx_sang_chu(tram.md_sang_docx('# Tên\n\n## Điều 1\n\nNội dung\n')), '# Tên\n\n## Điều 1\n\nNội dung')  # dựng rồi đọc lại ra đúng bản gốc
         xml.dom.minidom.parseString(zipfile.ZipFile(io.BytesIO(tram.md_sang_docx(''))).read('word/document.xml'))  # file rỗng vẫn ra văn bản mở được
 
     def test_excel_dung_tu_csv_so_la_so_va_chi_nhan_cong_thuc_lanh(self):
@@ -396,6 +400,40 @@ class Tram(unittest.TestCase):
         self.assertNotIn('<f>cmd', t)
         for chu in ('>007<', '>0912345678<'):                       # mã và số điện thoại giữ nguyên số 0 ở đầu
             self.assertIn(chu, t)
+
+    def test_tram_chep_phan_chu_cua_word_va_excel_de_claude_doc_duoc(self):
+        kho, nha, goi = self.dung('f')
+        os.makedirs(os.path.join(nha, 'Hop-dong'))
+        with open(os.path.join(nha, 'Hop-dong', 'Hợp đồng Minh Long.docx'), 'wb') as f:
+            f.write(tram.md_sang_docx('# HỢP ĐỒNG\n\nThanh toán trong **3 ngày**.\n\n| Mặt hàng | Kg |\n|---|--:|\n| Sắt | 5.000 |\n'))
+        with open(os.path.join(nha, 'Cong no.xlsx'), 'wb') as f:
+            f.write(tram.csv_sang_xlsx('Khách,Ngày,Nợ\nMinh Long,2026-11-10,47500000\nTổng,,=SUM(C2:C2)\n'))
+        with open(os.path.join(nha, 'Mật khẩu ngân hàng.xlsx'), 'wb') as f:
+            f.write(tram.csv_sang_xlsx('a,b\nBIMAT,1\n'))
+        with open(os.path.join(nha, 'hong.docx'), 'wb') as f:
+            f.write(b'day khong phai file word')
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Sửa thời hạn thanh toán trong hop dong minh long thành 7 ngày', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
+        bc = os.path.join(nha, '_hop-thu', 'ban-chu')
+        with open(os.path.join(bc, 'Hop-dong', 'Hợp đồng Minh Long.docx.md'), encoding='utf-8') as f:
+            t = f.read()
+        for can in ('# HỢP ĐỒNG', 'Thanh toán trong **3 ngày**.', '| Sắt | 5.000 |'):
+            self.assertIn(can, t)
+        with open(os.path.join(bc, 'Cong no.xlsx.md'), encoding='utf-8') as f:
+            t = f.read()
+        for can in ('## Trang: Bảng 1', 'Minh Long,2026-11-10,47500000', '=SUM(C2:C2)'):
+            self.assertIn(can, t)
+        self.assertEqual(sorted(os.listdir(bc)), ['Cong no.xlsx.md', 'Hop-dong'])       # file tên giống bí mật và file hỏng không được chép
+        self.assertIn('_hop-thu/ban-chu/Hop-dong/Hợp đồng Minh Long.docx.md', goi[0][1])  # Claude được chỉ chỗ đọc
+        self.assertEqual(hop_thu.doc(kho, 'NhanvienD', time.time())['done'], 1)               # bản chữ không bị trung tâm đếm là việc
+        self.assertEqual(sorted(f for f in os.listdir(nha) if f.endswith('.docx')), ['hong.docx'])  # không sinh file Word nào ngoài ý muốn
+
+    def test_khong_nhan_file_van_phong_co_khai_bao_la(self):
+        import zipfile, io
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w') as z:
+            z.writestr('word/document.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>')
+        self.assertEqual(tram.docx_sang_chu(b.getvalue()), '')
 
     def test_quyen_cua_claude_bo_hep_trong_thu_muc_lam_viec(self):
         self.assertEqual(tram.quy_tac('C:\\BaoLongScrap'), '//c/BaoLongScrap')
