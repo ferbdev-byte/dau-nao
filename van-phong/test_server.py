@@ -477,6 +477,9 @@ class KyNang(unittest.TestCase):
         self.assertEqual((ds[0]['desc'], ds[0]['files'], ds[0]['chay']), ('Cách soạn báo giá sắt vụn', 4, 1))
         self.assertEqual(ds[1]['desc'], '')
         self.assertEqual(ky_nang.doc(os.path.join(TMP, 'khong-co')), [])
+        viet(os.path.join(goc, 'kieu-chuan', 'SKILL.md'), '---\nname: kieu-chuan\ntags: a, b\ndescription: >\n  Mô tả viết thành khối\n  nhiều dòng của YAML.\n\n  Dòng sau dòng trống.\nrequirements:\n  - x\n---\n# Thân\n')
+        self.assertEqual(next(k for k in ky_nang.doc(goc) if k['name'] == 'kieu-chuan')['desc'], 'Mô tả viết thành khối nhiều dòng của YAML. Dòng sau dòng trống.')
+        self.assertEqual(dict(tram.doc_ky_nang(goc))['kieu-chuan'], 'Mô tả viết thành khối nhiều dòng của YAML. Dòng sau dòng trống.')   # Trạm đọc ra cùng một câu
 
     def test_ky_nang_cua_tung_nguoi_len_trang_va_khong_bi_dem_la_ho_so(self):
         truoc = next(u for u in srv.snapshot(0)['staff'] if u['name'] == 'An')['files']
@@ -562,7 +565,7 @@ class KyNang(unittest.TestCase):
 
 class KeToan(unittest.TestCase):
     """Nối với hệ thống kế toán: dựng một hệ thống giả trên máy này, không bao giờ gọi hệ thống thật."""
-    KHOA = 'khoa-doc-thu-nghiem-0123456789'
+    KHOA = 'khoa-doc-thu-nghiem-0123456789-abcdef'
 
     @classmethod
     def setUpClass(cls):
@@ -720,6 +723,22 @@ class KeToan(unittest.TestCase):
         ra = srv.du_an_ao('{"projects":[{"id":"tracking","name":"tracking"},{"id":"dau-nao","name":"Tên cũ"},{"id":"../x","name":"lạ"},"rác"]}')
         self.assertEqual(ra, [{'id': 'dau-nao', 'name': 'Trung tâm điều hành'}, {'id': 'tracking', 'name': 'tracking'}])   # dự án của trung tâm đứng đầu, mã lạ bị bỏ
         self.assertEqual(srv.du_an_ao('[]'), [])
+
+    def test_tay_may_chi_duoc_xem_da_cai_chua_va_lan_dung_gan_nhat(self):
+        cu = (srv.AD_GOI_DS, srv.AD_NHA)
+        self.addCleanup(lambda: (setattr(srv, 'AD_GOI_DS', cu[0]), setattr(srv, 'AD_NHA', cu[1])))
+        srv.AD_GOI_DS, srv.AD_NHA = [os.path.join(TMP, 'khong-co', 'package.json'), os.path.join(TMP, 'ad', 'package.json')], os.path.join(TMP, 'ad-nha')
+        self.assertEqual(srv.tay_may(), {'installed': False, 'version': '', 'last': None})
+        viet(srv.AD_GOI_DS[1], '{"name": "agent-desktop", "version": "1.2.0<script>"}')
+        self.assertEqual(srv.tay_may(), {'installed': True, 'version': '1.2.0script', 'last': None})
+        viet(os.path.join(srv.AD_NHA, 'latest_snapshot_id'), 's1')
+        self.assertGreater(srv.tay_may()['last'], time.time() - 60)
+        srv.stats(srv.walk())
+        self.assertTrue(srv.snapshot(0)['screen']['installed'])
+
+    def test_dang_o_nhanh_khac_thi_khong_moi_bam_cap_nhat(self):
+        W = mien.can_de_y(Mien().goc(update={'ok': True, 'branch': 'thu', 'behind': 2, 'dirty': False}), 1000.0, lambda t: 0, True, (50, 100))
+        self.assertEqual([(w['ma'], w['do']) for w in W], [('khac-nhanh', None)])
 
     def test_khoang_thoi_gian_bang_chu(self):
         self.assertEqual([mien.khoang(x) for x in (5, 60, 3599, 3600, 90000)], ['chưa đầy một phút', '1 phút', '59 phút', '1 giờ', '1 ngày'])
