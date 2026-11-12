@@ -13,6 +13,18 @@ Tài liệu này là bản thiết kế gốc. Nó nói hệ thống *là gì*, 
 
 Mọi chức năng phải phục vụ ít nhất một trong bốn câu đó. Thứ không phục vụ câu nào là trang trí.
 
+### Cốt lõi
+
+Cả hệ thống là một vòng, và giá trị nằm ở chỗ vòng đó tự chạy:
+
+```
+chủ giao một câu ──► trung tâm đặt Việc vào hộp thư ──► Trạm trên máy nhân viên nhận ──► Claude của người đó làm
+       ▲                                                                                      │
+       └──── bảng điều hành hiện kết quả ◄──── trung tâm đọc hộp thư ◄──── kết quả và hồ sơ đồng bộ về kho ◄──┘
+```
+
+Đồng bộ đưa hồ sơ về một chỗ; vòng này làm cho chỗ đó sinh ra việc. Trang 3D, tên gọi, màu sắc đều đứng sau vòng này. Thước đo của dự án là số Việc đi hết một vòng mà không ai phải ngồi canh.
+
 ### Tên gọi
 
 Tên là thứ để người đọc. Mã là thứ để máy khớp. Hai thứ này không được dính vào nhau: hệ thống đã mang ba tên (Đầu Não, Thiên Khu, Bảo Long Scrap), và mỗi lần đổi, chỗ nào tên dính vào mã thì chỗ đó phải sửa mã.
@@ -89,10 +101,19 @@ Mỗi lần dữ liệu đi từ vùng số lớn sang vùng số nhỏ phải q
 | Đường đi | Chốt |
 |---|---|
 | Vùng 1 → 0: file về kho | Syncthing chỉ nhận vào đúng thư mục của người đó; trung tâm phát hiện chia sẻ nhầm |
-| Vùng 2 → 0: Claude trung tâm đọc file | Chỉ có công cụ đọc, chỉ trong kho, cấm file tên giống bí mật |
+| Vùng 2 → 0: Claude trung tâm đọc file | Chỉ có công cụ đọc, chỉ trong kho, cấm file tên giống bí mật; chạy trong hàng rào cứng (xem dưới) |
+| Vùng 2 → 1: Claude của nhân viên làm Việc | Trạm gọi Claude trong hàng rào cứng: chỉ đọc ghi trong thư mục làm việc, không ghi vào hộp thư |
 | Vùng 2 → 0: máy chủ đọc hộp thư | Giới hạn kích thước; phân tích khoan dung, sai định dạng thì bỏ qua chứ không hỏng |
 | Vùng 3 → 0: mã mới | PR do người gộp; tự cập nhật chỉ từ `main`, phải qua kiểm thử, hỏng thì quay về |
 | Trình duyệt → máy chủ | Chỉ `127.0.0.1`; kiểm tra Host, Origin, header riêng |
+
+**Hàng rào cứng cho mọi lần gọi Claude không có người ngồi cạnh.** Một phiên Claude Code mặc định mang theo mọi connector và plugin của chủ máy. Lần thử ngày 13/11/2026 trên máy host đếm được 398 công cụ trong phiên hỏi đáp "chỉ đọc", trong đó có gửi thư, chạy SQL và điều khiển máy. Lời dặn không chặn được những thứ đó. Vì vậy mọi lần gọi tự động đều kèm ba cờ:
+
+- `--tools` chỉ nêu đúng công cụ cần: `Read,Glob` cho hỏi đáp; `Read,Glob,Edit,Write` cho Trạm. Không bao giờ có công cụ chạy lệnh.
+- `--restricted`: bỏ qua cài đặt riêng của máy (quyền cho sẵn, hook) và nhốt công cụ file trong thư mục làm việc.
+- `--strict-mcp-config`: không nạp connector hay plugin nào.
+
+Sau khi thêm, phiên chỉ còn đúng số công cụ đã nêu, ghi ra ngoài thư mục và đọc file bí mật bị chặn ở tầng công cụ, và mỗi lần gọi nhanh hơn khoảng mười lần vì không phải nạp connector. Kiểm thử giữ ba cờ này ở cả hai nơi.
 
 ## 6. Tổ chức Tác nhân
 
@@ -103,6 +124,10 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 | **Điều hành** | Claude gói cao nhất trên máy host | Cả kho (chỉ đọc), sổ cái, mọi hộp thư | Trả lời về toàn công ty, chia việc lớn thành Việc, tổng hợp, soát kết quả |
 | **Thực thi** | Claude của từng Người | Thư mục của Người đó và `Chung` | Nhận Việc từ hộp thư, làm, trả kết quả |
 | **Xưởng mã** | Các model trong AI Lab qua Agent Orchestrator | Kho mã của trung tâm | Sửa chính phần mềm này, qua PR |
+
+**Trạm là động cơ của tầng Thực thi.** `tram/tram.py` chạy trên máy nhân viên, 20 giây xem hộp thư một lần. Trạm làm phần giao thức bằng mã: nhận việc, báo nhịp tim, ghi kết quả, trả việc, làm tiếp việc dở sau khi bị ngắt. Claude chỉ làm phần việc và trả về một đoạn kết quả. Giao thức không còn phụ thuộc vào việc model có nhớ làm đủ các bước hay không. Người dùng vẫn có thể mở Claude và tự nói "kiểm tra hộp thư"; hai cách không giẫm lên nhau vì nhận việc là thao tác chuyển file.
+
+Trạm được cài bằng tay trên từng máy và không tự cập nhật qua đồng bộ. Đây là quyết định có chủ ý: nếu trung tâm đẩy được mã xuống máy nhân viên thì chiếm được máy host là chiếm được mọi máy. Trung tâm chỉ gửi được lời giao việc, và lời đó chạy trong hàng rào cứng.
 
 **Một người một Claude hay năm Claude là cùng một thiết kế.** Hộp thư của một Người là một hàng đợi; mỗi Claude là một thợ kéo việc từ hàng đợi đó. Nhận việc là thao tác chuyển file, chỉ một thợ thành công, nên không cần khoá và không có việc làm trùng. Thêm thợ chỉ cần thêm một tên.
 
@@ -169,6 +194,7 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 |---|---|---|
 | `van-phong/thienkhu/mien.py` | Khái niệm và quy tắc | Không vào ra. Mọi thứ bên ngoài (giờ, ổ đĩa) do nơi gọi đưa vào. Kiểm thử không cần dựng gì. |
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
+| `tram/tram.py` | Trạm trên máy nhân viên | Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ: hai bên chỉ gặp nhau qua giao thức. |
 | `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các bộ chuyển chưa tách | Không thêm quy tắc mới vào đây. |
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |
 | `van-phong/src/` | Trang | `s1` dữ liệu và thẻ, `s2` cảnh 3D, `s3` mô phỏng và lệnh, `s4` camera và chat, `s5` đọc trạng thái, `s6` bảng điều hành và vòng lặp. |
@@ -219,19 +245,29 @@ Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ
 
 ### Thứ tự trên màn hình
 
-1. **Số liệu**: giờ, hồ sơ hôm nay, tổng, ổ trống.
-2. **Cần để ý**: nặng trước nhẹ sau. Mỗi mục nói chuyện gì, làm gì, và có nút nếu máy tự làm được.
-3. **Việc đã giao**: ô giao việc, rồi ba cột Chờ nhận, Đang làm, Đã xong.
-4. **Khuôn viên 3D**: cái nhìn toàn cảnh, để cảm được nhịp của công ty.
-5. **Danh sách**: phòng ban, nhân viên, model.
+1. **Biển tên**: tên công ty, đang ở bản trực tiếp hay mô phỏng, ngày giờ. Đây là thứ duy nhất được nổi trên trang.
+2. **Dải số đo**: bốn câu trả lời ngắn nằm liền dưới biển tên. Hồ sơ (có bao nhiêu, hôm nay thêm gì), Sao lưu (lần gần nhất, ổ còn trống), Người và AI (máy đang nối, Claude đang chạy, model sẵn sàng), Máy chủ (chạy bao lâu, lính canh, phiên bản, nút cập nhật).
+3. **Cần để ý**: nặng trước nhẹ sau. Mỗi mục ghi mức bằng chữ, nói chuyện gì, làm gì, và có nút nếu máy tự làm được.
+4. **Việc đã giao**: ô giao việc, rồi ba cột Chờ nhận, Đang làm, Đã xong. Cột trống ghi điều sẽ xảy ra ở đó.
+5. **Khuôn viên 3D** và cột bên phải: thẻ của thứ đang chọn, ô hỏi Toà Điều hành, nhật ký.
+6. **Sơ đồ công ty**: một bảng gồm các hàng (phòng ban, nhân viên, model, trung tâm dữ liệu). Mỗi hàng là tên, đang làm gì, trạng thái.
+7. **Trang này hiển thị gì**: lời giải thích, gập lại.
 
 ### Quy tắc
 
 - Không có gì giả ở bản trực tiếp. Thứ không đo được thì không vẽ.
 - Mỗi cảnh báo kèm một hành động. Không có hành động thì kèm một câu chỉ cách xử lý.
-- Trạng thái dùng ba mức màu nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: nặng, vừa, nhẹ. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
+- Trạng thái dùng ba mức nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: cần làm ngay, nên xem, ghi nhận. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
 - Một khái niệm một tên. "Việc" ở bảng điều hành, trong hộp thư và trong mã là cùng một thứ.
 - Mô phỏng và trực tiếp dùng chung giao diện và chung hình dạng dữ liệu, để thứ thử trong mô phỏng là thứ sẽ chạy thật.
+- Hàng và số đo thay cho các ô thẻ giống nhau. Thẻ chỉ dùng cho thứ người ta cầm lên xem riêng: một Việc, thứ đang chọn.
+- Nhãn viết thường như câu, không viết hoa cả chữ. Chỉ biển tên công ty viết hoa, giống biển trên trung tâm dữ liệu.
+- Lời giải thích không nằm trên đường đi của mắt: gập vào cuối trang. Ô trống thì nói bước tiếp theo.
+- Nhật ký chỉ ghi chuyện của công ty: hồ sơ, việc, máy, sao lưu. Mã của trung tâm thay đổi không phải tin của công ty.
+
+### Hình thức
+
+Phòng điều độ của một công ty phế liệu: thép mạ làm nền, mực than làm chữ, xanh cẩu cho thứ bấm được, vàng an toàn cho biển tên và mức "chờ", đỏ oxit cho mức nặng. Chữ tiêu đề và con số dùng Barlow Condensed (dáng chữ biển hiệu công nghiệp), chữ đọc dùng Be Vietnam Pro.
 
 Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số.
 
@@ -239,8 +275,8 @@ Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`;
 
 | Chặng | Nội dung | Điều kiện để bắt đầu |
 |---|---|---|
-| **1. Lõi vững** (đang ở đây) | Mô hình miền, giao thức có đặc tả, sổ cái, bảng điều hành, tự cập nhật, kiểm thử | Xong phần mềm; còn thiếu sao lưu và tự khởi động |
-| **2. Chạy thật một người** | Hộp thư chạy với Claude trên máy chủ; dựng tri thức tầng 0 và 1 | Chủ thử trên máy mình; có mẫu văn bản thật |
+| **1. Lõi vững** (xong) | Mô hình miền, giao thức có đặc tả, sổ cái, bảng điều hành, tự cập nhật, kiểm thử, Trạm, hàng rào cứng | Còn thiếu sao lưu và tự khởi động, đều chờ chủ |
+| **2. Chạy thật một người** (đang ở đây) | Trạm chạy trên máy của chủ, Việc đi qua Syncthing thật; dựng tri thức tầng 0 và 1 | Chủ cài Trạm trên máy mình; có mẫu văn bản thật |
 | **3. Mở cho nhóm** | Ghép từng người; chia sẻ `Chung` một chiều; kênh báo ra ngoài | Có sao lưu |
 | **4. Bộ não làm việc** | Tầng Điều hành tự chia việc lớn, soát kết quả, đề xuất bổ sung tri thức | Chặng 2 chạy ổn hai tuần |
 | **5. Xin và cấp** | Truy cập qua trung gian theo mục 8; tìm kiếm trong kho | Chủ quyết bảng quyền và thư mục nào được đọc nội dung |
@@ -251,9 +287,12 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 ## 15. Điểm yếu đã biết
 
 1. **Một máy, một ổ, chưa sao lưu.**
-2. **Giao thức hộp thư chưa chạy với một Claude thật.** Đây là giả định lớn nhất của cả thiết kế.
-3. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
-4. **`server.py` còn lớn.** Đang tách dần theo mục 10.
-5. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
-6. **Tầng Điều hành chưa tự chia việc.** Hiện chủ giao từng việc bằng tay.
-7. **Mọi thứ chạy dưới một tài khoản Windows.**
+2. **Vòng giao việc đã chạy với Claude thật, nhưng mới trên một máy.** Ngày 13/11/2026 trung tâm giao hai Việc vào một kho tạm trên máy host, Trạm nhận, Claude thật làm trong 7 giây, trung tâm đọc lại kết quả. Khúc chưa thử là hai máy khác nhau nối bằng Syncthing.
+3. **Trạm chỉ làm được việc ra file chữ.** Claude trong hàng rào không có công cụ chạy lệnh nên chưa tạo được Word hay Excel. Mở rộng phải đi kèm một hàng rào khác, không phải bỏ hàng rào.
+4. **Trạm cần Python trên máy nhân viên.** Sẽ đóng thành một file chạy khi mở cho nhóm.
+5. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
+6. **`server.py` còn lớn.** Đang tách dần theo mục 10.
+7. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
+8. **Tầng Điều hành chưa tự chia việc.** Hiện chủ giao từng việc bằng tay.
+9. **Mọi thứ chạy dưới một tài khoản Windows.**
+10. **Các phiên trong AI Lab (Agent Orchestrator) chạy ngoài hàng rào cứng.** Chúng cần chạy lệnh để sửa mã, và mang theo mọi connector của chủ máy. Chỉ giao cho chúng việc sửa phần mềm này.
