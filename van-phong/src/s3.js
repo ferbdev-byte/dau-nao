@@ -53,9 +53,9 @@ function inventory(){sweep(['backup','kho','cloud']);beam('backup','kho',0x7fd6d
 function cookieToMe(){const r=ROOMS[0];flare('vault',1.5);setAct('vault','Mở két, gửi cookie',5);
   if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Toà Điều hành không chạm vào cookie')},.35);
   return'Két Sắt đang mở két và gửi cookie tới bàn của anh'}
-function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về trung tâm dữ liệu đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
+function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về kho hồ sơ đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
-  log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng đổ về trung tâm dữ liệu')}
+  log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng đổ về kho hồ sơ')}
 function callOver(id){if(!STAR[id])return'Không có phòng ban đó';flare(id,2);flyTo(id);say(id,'Có mặt',3);return E[id].name+' đã nghe, camera đang hướng tới'}
 const NAME2ID={[norm(SYS)]:'brain','dieu hanh':'brain','toa dieu hanh':'brain','thien khu':'brain','dau nao':'brain','giao lien':'sync','thu kho':'backup','thu ky':'report','ket sat':'vault',brain:'brain',sync:'sync',backup:'backup',report:'report',vault:'vault'};
 PHONG.forEach(d=>{NAME2ID[d.ma]=d.ma;NAME2ID[norm(d.ten)]=d.ma;NAME2ID['phong '+norm(d.ten)]=d.ma});
