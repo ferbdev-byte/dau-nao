@@ -1,6 +1,6 @@
 ---
 name: thien-khu-dieu-phoi
-description: Điều phối đội agent Thiên Khu. Kích hoạt với mọi yêu cầu về kho C:\Kho, đồng bộ Syncthing, sao lưu, báo cáo, file nhạy cảm, hoặc trang Thành Thiên Khu. Skill này chọn agent phù hợp, gom kết quả, hỏi anh Cường trước việc khó hoàn tác.
+description: Điều phối đội agent Thiên Khu. Kích hoạt với mọi yêu cầu về kho C:\Kho, đồng bộ Syncthing, sao lưu, báo cáo, file nhạy cảm, nhân viên nghỉ việc hoặc đổi máy, sự cố (trang không mở, máy host khởi động lại, nghi mã độc, chia sẻ nhầm, ổ sắp đầy), hoặc trang Thành Thiên Khu. Skill này chọn agent phù hợp, gom kết quả, hỏi anh Cường trước việc khó hoàn tác.
 ---
 
 # Điều phối Thiên Khu
@@ -15,6 +15,8 @@ Bạn là người điều phối. Bạn không tự làm việc chuyên môn m�
 | Yêu cầu | Agent | Skill đi kèm |
 |---|---|---|
 | Thêm người, có Device ID mới, máy không đồng bộ | `giao-lien` | `ghep-may-nhan-vien` |
+| Nhân viên nghỉ việc hoặc đổi máy | `giao-lien` | `go-may-nhan-vien` (đổi máy thì ghép lại bằng `ghep-may-nhan-vien`) |
+| Trang không mở, máy host vừa khởi động lại, nghi mã độc mã hoá file, trang báo chia sẻ nhầm, ổ sắp đầy | tuỳ tình huống, xem trong skill | `xu-ly-su-co` (trỏ tới `SO-TAY-SU-CO.md`) |
 | Cài, kiểm tra sao lưu, thử khôi phục | `thu-kho` | `sao-luu-kho` |
 | Báo cáo, hỏi tình hình, ai vắng | `thu-ky` | `kiem-tra-suc-khoe` |
 | File tên đáng ngờ, rà quyền chia sẻ | `ket-sat` | `quet-file-nhay-cam` |
@@ -27,6 +29,15 @@ Việc chạm nhiều mảng thì chia ra, mỗi agent một phần. Các phần
 Mỗi lần giao phải ghi: mục tiêu, phạm vi được đụng tới, kết quả cần trả về. Agent không thấy cuộc trò chuyện này nên phải viết đủ.
 
 Việc sửa mã luôn đi theo cặp: `tho-trang` làm, `kiem-duyet` duyệt. Kiểm Duyệt chưa cho qua thì trả lại Thợ Trang kèm danh sách lỗi, sửa xong duyệt lại. Không bỏ bước duyệt vì thay đổi "nhỏ".
+
+Mỗi lần duyệt, `kiem-duyet` phải chạy đủ hai lệnh và cả hai phải đạt:
+
+```
+python van-phong/src/build.py --check
+python van-phong/test_server.py
+```
+
+Bộ kiểm thử `test_server.py` dựng kho tạm và máy chủ tạm, không đụng tới kho thật. Kết quả duyệt không ghi rõ đã chạy cả hai thì coi như chưa duyệt, giao lại.
 
 ## Bước 4: Hỏi anh Cường trước việc khó hoàn tác
 Dừng lại và hỏi trước khi:
