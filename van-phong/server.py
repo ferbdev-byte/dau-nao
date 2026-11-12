@@ -8,7 +8,7 @@ Viec that qua /api/act: mo thu muc trong kho, lap bao cao, quet lai dong bo, gia
 Agent Orchestrator. Tu lap bao cao moi sang 7h35. canh-gac.pyw giu cho may chu nay song 24/24.
 """
 import collections, datetime, glob, http.server, json, os, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
-import unicodedata, urllib.parse, urllib.request
+import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 KHO = os.environ.get('DAUNAO_KHO', r'C:\Kho')
@@ -18,7 +18,10 @@ HOME = os.path.expanduser('~')
 CLAUDE = os.path.join(HOME, '.local', 'bin', 'claude.exe')
 PROJECT = os.path.join(HOME, '.claude', 'projects', KHO.replace(':', '-').replace('\\', '-').replace('/', '-'))
 ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.xml')
-RCLONE = r'C:\rclone\rclone.exe'
+REMOTE = os.environ.get('THIENKHU_REMOTE', 'thienkhu')
+EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup', 'thienkhu')
+BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*Cookie*', '*password*', '*Password*', '*passwd*',
+           '*mat-khau*', '*matkhau*', '*mat_khau*', '*mật khẩu*', '*Mật khẩu*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx')
 RCLONE_LOG = r'C:\rclone\backup.log'
 AO = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'agent-orchestrator', 'resources', 'daemon', 'ao.exe')
 AO_PROJECT = os.environ.get('THIENKHU_AO_PROJECT', 'dau-nao')
@@ -55,7 +58,7 @@ asking = threading.Lock()
 snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': [], 'hourly': [0] * 24,
         'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}},
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
-        'backup': {'installed': False, 'last': None}, 'report': {'last': None, 'last_t': None, 'today': False},
+        'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
         'cookie': {'count': 0}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False}, 'started': time.time()}
 last_cur = {}
 last_task = [0.0]
@@ -280,8 +283,88 @@ def sync_loop():
 
 
 # ---------- Claude CLI va sao luu ----------
+def find_rclone():
+    la = os.environ.get('LOCALAPPDATA', '')
+    for p in (r'C:\rclone\rclone.exe', os.path.join(la, 'Microsoft', 'WinGet', 'Links', 'rclone.exe')):
+        if os.path.exists(p):
+            return p
+    g = glob.glob(os.path.join(la, 'Microsoft', 'WinGet', 'Packages', 'Rclone.Rclone*', '*', 'rclone.exe'))
+    return g[0] if g else None
+
+
+def ext_drive():
+    """O cung ngoai danh cho sao luu: o khac o chua kho, nhan o co chu SAOLUU, BACKUP hoac THIENKHU."""
+    try:
+        k = ctypes.windll.kernel32
+        mask = k.GetLogicalDrives()
+        for i in range(26):
+            root = chr(65 + i) + ':\\'
+            if not mask >> i & 1 or root[0].upper() == KHO[0].upper() or k.GetDriveTypeW(root) not in (2, 3):
+                continue
+            buf = ctypes.create_unicode_buffer(261)
+            if k.GetVolumeInformationW(root, buf, 261, None, None, None, None, 0) and any(x in buf.value.lower() for x in EXT_LABELS):
+                return root, buf.value
+    except Exception:
+        pass
+    return None
+
+
+def backup_targets():
+    rc, cloud = find_rclone(), False
+    if rc:
+        try:
+            out = subprocess.run([rc, 'listremotes'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 timeout=30, creationflags=NOWIN).stdout.decode('utf-8', 'replace')
+            cloud = (REMOTE + ':') in out.split()
+        except Exception:
+            pass
+    return rc, cloud, ext_drive()
+
+
+backing = threading.Lock()
+
+
+def backup_run(auto=False):
+    rc, cloud, ext = backup_targets()
+    if not rc:
+        return {'error': 'Chưa cài rclone trên máy host.'}
+    if not cloud and not ext:
+        return {'error': 'Chưa có nơi nhận bản sao lưu: rclone chưa có remote tên "%s" và chưa cắm ổ ngoài có nhãn SAOLUU. Xem HUONG-DAN-SAO-LUU.md.' % REMOTE}
+    if not backing.acquire(blocking=False):
+        return {'error': 'Thủ Kho đang sao lưu dở, chờ xong lượt này đã.'}
+
+    def work():
+        res = []
+        try:
+            os.makedirs(os.path.dirname(RCLONE_LOG), exist_ok=True)
+            day = datetime.datetime.now().strftime('%Y-%m-%d-%H%M')
+            opts = ['--log-file', RCLONE_LOG, '--log-level', 'INFO', '--transfers', '4']
+            for g in BK_EXCL:
+                opts += ['--exclude', g]
+            jobs = []
+            if cloud:
+                jobs.append(('cloud', REMOTE + ':Kho', REMOTE + ':Kho-cu/' + day))
+            if ext:
+                jobs.append(('ổ ngoài ' + ext[1], ext[0] + 'ThienKhu\\Kho', ext[0] + 'ThienKhu\\Kho-cu\\' + day))
+            for name, dst, old in jobs:
+                # chi chep mot chieu tu kho ra; ban cu cua file bi ghi de duoc giu trong Kho-cu
+                r = subprocess.run([rc, 'copy', KHO, dst, '--backup-dir', old] + opts, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=6 * 3600, creationflags=NOWIN)
+                res.append(name + (' xong' if r.returncode == 0 else ' LỖI (mã %d, xem C:\\rclone\\backup.log)' % r.returncode))
+        except Exception:
+            logerr()
+            res.append('gặp lỗi, xem server.log')
+        finally:
+            backing.release()
+        emit('backup', 'Thủ Kho sao lưu' + (' tự động 22h' if auto else '') + ': ' + ', '.join(res))
+
+    threading.Thread(target=work, daemon=True).start()
+    return {'msg': 'Thủ Kho bắt đầu sao lưu ra ' + ' và '.join((['cloud'] if cloud else []) + (['ổ ngoài ' + ext[1]] if ext else [])) + '.'}
+
+
 def brain_loop():
     was = False
+    t_tg, tg = 0, (None, False, None)
     last_bk = os.path.getmtime(RCLONE_LOG) if os.path.exists(RCLONE_LOG) else None
     while True:
         try:
@@ -295,12 +378,14 @@ def brain_loop():
                 emit('brain_on', 'Thiên Khu bắt đầu một phiên Claude trong ' + KHO)
             was = active
             bk = os.path.getmtime(RCLONE_LOG) if os.path.exists(RCLONE_LOG) else None
-            if bk and bk != last_bk:
-                emit('backup', 'Nhật ký sao lưu vừa cập nhật: rclone vừa chạy một lượt')
+            if time.time() - t_tg > 60:
+                t_tg = time.time()
+                tg = backup_targets()
             last_bk = bk
             with lock:
                 snap['brain'].update(cli=os.path.exists(CLAUDE), active=active, last=last)
-                snap['backup'] = {'installed': os.path.exists(RCLONE), 'last': bk}
+                snap['backup'] = {'installed': bool(tg[0]), 'last': bk, 'cloud': tg[1], 'ext': tg[2][1] if tg[2] else None,
+                                  'running': backing.locked()}
         except Exception:
             logerr()
         time.sleep(3)
@@ -486,6 +571,8 @@ def watch_list(s):
     b = s['backup']
     if not b['installed']:
         W.append('- Kho chưa có bản sao lưu nào: rclone chưa cài.')
+    elif not b['cloud'] and not b['ext']:
+        W.append('- rclone đã cài nhưng chưa có nơi nhận bản sao lưu (chưa nối cloud, chưa cắm ổ ngoài nhãn SAOLUU). Xem HUONG-DAN-SAO-LUU.md.')
     elif not b['last'] or time.time() - b['last'] > 26 * 3600:
         W.append('- Bản sao lưu gần nhất đã cũ hơn 26 giờ.')
     try:
@@ -504,10 +591,16 @@ def watch_list(s):
 
 
 def auto_loop():
-    reminded = None
+    reminded = backed = None
     while True:
         try:
             d = datetime.datetime.now()
+            if d.hour == 22 and d.minute < 5 and backed != d.date():
+                backed = d.date()
+                with lock:
+                    ok = snap['backup']['cloud'] or snap['backup']['ext']
+                if ok:
+                    backup_run(auto=True)
             if d.hour == 17 and d.minute < 5 and reminded != d.date() and d.weekday() < 5:
                 reminded = d.date()
                 with lock:
@@ -553,6 +646,8 @@ def act(b):
         return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
     if do == 'report':
         return {'msg': 'Thư Ký đã lập ' + make_report() + ' trong _DAU-NAO\\Bao-cao.'}
+    if do == 'backup':
+        return backup_run()
     if do == 'rescan':
         try:
             base, key = st_conf()
