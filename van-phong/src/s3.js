@@ -112,15 +112,23 @@ function refreshModel(m){
   if(m.star){m.star.kt=st==='ready'?1:st==='wait'?.55:.3;drawStele(m);syncMoons(m)}if(selected===m.id)renderCard();
 }
 let demoSeq=1;
+/* việc đã giao trong mô phỏng: cùng hình dạng với danh sách việc máy chủ trả về ở bản trực tiếp */
+const DEMO_T=[];
+function demoViec(r,text,nhan,lam){
+  const t={id:'mp-'+(demoSeq++),staff:r.staff,title:short(text,90),state:'cho',agent:'',at:hhmm(),ket_qua:''};DEMO_T.push(t);r.inbox=(r.inbox||0)+1;
+  const thu=()=>{if(t.state!=='cho')return;if(!r.online){setTimeout(thu,4000);return}
+    const a=(r.agents=r.agents||[]).find(x=>!x.active)||(r.agents.push({name:'claude-'+(r.agents.length+1)}),r.agents[r.agents.length-1]);
+    a.active=true;a.viec=short(text,60);t.state='dang-lam';t.agent=a.name;r.inbox--;r.doing=(r.doing||0)+1;r.note='';log(r.id,a.name+' của '+r.staff+' nhận việc “'+short(text,50)+'”');if(selected===r.id)renderCard();
+    setTimeout(()=>{a.active=false;t.state='xong';t.at=hhmm();t.ket_qua='Đã xong, kết quả nằm trong thư mục của '+r.staff+'.';r.doing--;r.done=(r.done||0)+1;r.star.flare=2;meteor(r.id,'kho',r.e.col,2.2,null);
+      log(r.id,a.name+' của '+r.staff+' làm xong “'+short(text,50)+'”');if(selected===r.id)renderCard()},lam)};
+  setTimeout(thu,nhan);return t;
+}
 /* giao việc cho một người: việc bay tới bàn, Claude trên máy người đó nhận qua hộp thư */
 async function giveStaff(r,text){
   flare('brain',1.2);setAct('brain','Giao việc cho '+r.staff,5);meteor('brain',r.id,0xffb070,1.8,()=>{r.star.flare=2},.25);
   log('me','Anh Cường giao cho '+r.staff+': “'+short(text,80)+'”');
   if(live){r.note='Đang đặt việc vào hộp thư…';if(selected===r.id)renderCard();const j=await hostAct({do:'assign',staff:r.staff,text},r.id);r.note=j.msg||j.error||'';if(selected===r.id)renderCard();return}
-  r.inbox=(r.inbox||0)+1;r.note='Việc đang chờ trong hộp thư (mô phỏng).';renderCard();
-  setTimeout(()=>{if(!r.online){r.note='Người này chưa trong ca, việc vẫn chờ trong hộp thư.';if(selected===r.id)renderCard();return}
-    r.inbox--;r.doing=(r.doing||0)+1;const a=(r.agents=r.agents||[]).find(x=>!x.active)||(r.agents.push({name:'claude-'+(r.agents.length+1)}),r.agents[r.agents.length-1]);a.active=true;a.viec=short(text,60);r.note='';log(r.id,a.name+' của '+r.staff+' nhận việc');if(selected===r.id)renderCard();
-    setTimeout(()=>{a.active=false;r.doing--;r.done=(r.done||0)+1;r.star.flare=2;meteor(r.id,'kho',r.e.col,2.2,null);log(r.id,a.name+' của '+r.staff+' làm xong, kết quả đã về kho');if(selected===r.id)renderCard()},16000)},5000);
+  r.note=r.online?'Việc đang chờ trong hộp thư (mô phỏng).':'Người này chưa trong ca, việc chờ trong hộp thư tới khi họ vào ca.';demoViec(r,text,5000,16000);if(selected===r.id)renderCard();
 }
 async function giveTask(m,text){
   m.pulse=1;flare('brain',1.2);setAct('brain','Giao việc cho '+m.e.name,5);meteor('brain',m.id,0xffb070,1.8,()=>{m.star.flare=2},.25);

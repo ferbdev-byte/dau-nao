@@ -18,6 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
+from thienkhu import hop_thu, mien  # noqa: E402
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
 srv.BEAT = os.path.join(TMP, 'canh-gac.beat')
 srv.backup_targets = lambda: (None, False, None)  # không bao giờ chạy sao lưu thật trong lúc kiểm thử
@@ -136,20 +137,102 @@ class Http(unittest.TestCase):
         self.assertIn('msg', j)
 
 
+class Mien(unittest.TestCase):
+    """Quy tắc thuần tuý: không cần đĩa, không cần máy chủ."""
+
+    def test_soan_roi_doc_lai_mot_viec(self):
+        now = datetime.datetime(2026, 11, 13, 9, 30, 0)
+        ma = mien.ma_viec(now, 'Soạn báo giá cho công ty A')
+        self.assertTrue(ma.startswith('20261113-093000-'))
+        v = mien.doc_viec(ma + '.md', mien.soan_viec(ma, 'NhanvienD', 'Soạn báo giá cho công ty A\nHạn: thứ Sáu', now))
+        self.assertEqual((v['id'], v['v'], v['cho'], v['tu'], v['title']), (ma, 1, 'NhanvienD', 'trung-tam', 'Soạn báo giá cho công ty A'))
+        self.assertEqual(v['created'], now.timestamp())
+        self.assertEqual(v['ket_qua'], '')
+
+    def test_doc_ket_qua_va_file_kieu_cu(self):
+        cu = '# Việc từ Thiên Khu\n\nGiao cho: An\nGiao lúc: 13/11/2026 08:00\n\nRà hợp đồng B\n\n## Kết quả\nĐã rà, file ở Hop-dong\\B-da-ra.docx\n'
+        v = mien.doc_viec('20261113-080000.md', cu)
+        self.assertEqual((v['id'], v['v'], v['cho'], v['title']), ('20261113-080000', 0, 'An', 'Rà hợp đồng B'))
+        self.assertIn('Đã rà', v['ket_qua'])
+        self.assertEqual(mien.doc_viec('x.md', '')['title'], 'Việc không có tiêu đề')
+
+    def test_noi_dung_la_khong_lam_hong_viec_doc(self):
+        for text in ('---\nkhông đóng phần đầu\n' * 50, '---\n---\n', '\x00\x01', '---\nthien-khu: abc\nid:\n---\n# \n'):
+            v = mien.doc_viec('a.md', text)
+            self.assertEqual(v['id'], 'a')
+            self.assertEqual(v['v'], 0)
+
+    def test_chuyen_trang_thai(self):
+        a = [{'id': '1', 'state': 'cho'}, {'id': '2', 'state': 'dang-lam'}, {'id': '3', 'state': 'cho'}]
+        b = [{'id': '1', 'state': 'dang-lam'}, {'id': '2', 'state': 'xong'}, {'id': '3', 'state': 'cho'}, {'id': '4', 'state': 'cho'}]
+        self.assertEqual([(t['id'], cu) for t, cu in mien.chuyen_trang_thai(a, b)], [('1', 'cho'), ('2', 'dang-lam')])
+
+    def goc(self, **doi):
+        s = {'sync': {'running': True, 'unsafe': []}, 'cookie': {'count': 0}, 'report': {'today': True}, 'ao': {'ok': True},
+             'backup': {'installed': True, 'cloud': True, 'ext': None, 'last': 1000.0},
+             'update': {'ok': True, 'branch': 'main', 'behind': 0, 'dirty': False},
+             'staff_base': [{'name': 'An', 'last': 990.0, 'inbox_old': None, 'doing_old': None}]}
+        s.update(doi)
+        return s
+
+    def test_khong_co_gi_bat_thuong_thi_danh_sach_rong(self):
+        self.assertEqual(mien.can_de_y(self.goc(), 1000.0, lambda t: 0, True, (50, 100)), [])
+
+    def test_viec_nang_dung_truoc_va_co_nut_xu_ly(self):
+        s = self.goc(sync={'running': True, 'unsafe': ['Kho']}, report={'today': False},
+                     backup={'installed': True, 'cloud': True, 'ext': None, 'last': 1000.0 - 30 * 3600},
+                     update={'ok': True, 'branch': 'main', 'behind': 2, 'dirty': False})
+        W = mien.can_de_y(s, 1000.0, lambda t: 0, False, (5, 100))
+        self.assertEqual([w['muc'] for w in W], sorted((w['muc'] for w in W), key=['cao', 'vua', 'thap'].index))
+        ma = {w['ma']: w for w in W}
+        self.assertEqual(set(ma), {'chia-se-nham', 'o-day', 'sao-luu-cu', 'linh-canh', 'co-ban-moi', 'chua-bao-cao'})
+        self.assertEqual(ma['sao-luu-cu']['do'], {'do': 'backup'})
+        self.assertEqual(ma['co-ban-moi']['do'], {'do': 'update'})
+        self.assertEqual(ma['chua-bao-cao']['do'], {'do': 'report'})
+        self.assertIsNone(ma['chia-se-nham']['do'])
+
+    def test_viec_ket_trong_hop_thu_duoc_bao_theo_nguoi(self):
+        s = self.goc(staff_base=[{'name': 'An', 'last': 990.0, 'inbox_old': 1000.0 - 2 * 86400, 'doing_old': 1000.0 - 3 * 86400}])
+        W = mien.can_de_y(s, 1000.0, lambda t: 2, True, None)
+        self.assertEqual([(w['ma'], w['ai']) for w in W], [('viec-cho-lau', 'An'), ('viec-ket', 'An')])
+
+
 class HopThu(unittest.TestCase):
-    def test_giao_viec_cho_nguoi_va_doc_trang_thai_claude(self):
+    def test_vong_doi_mot_viec_tu_giao_toi_xong(self):
         code, j = post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'Soạn báo giá cho công ty A'})
         self.assertIn('msg', j)
         hub = os.path.join(KHO, 'Nhan-vien', 'An', '_thien-khu')
-        self.assertEqual(len(os.listdir(os.path.join(hub, 'viec-moi'))), 1)
+        (fn,) = os.listdir(os.path.join(hub, 'viec-moi'))
+        with open(os.path.join(hub, 'viec-moi', fn), encoding='utf-8') as f:
+            self.assertTrue(f.read().startswith('---\nthien-khu: 1\nid: ' + fn[:-3] + '\ncho: An\n'))
         with open(os.path.join(hub, 'trang-thai', 'claude-1.json'), 'w', encoding='utf-8') as f:
             json.dump({'viec': 'Đang soạn báo giá'}, f)
         with open(os.path.join(hub, 'trang-thai', 'hong.json'), 'w') as f:
             f.write('khong phai json')
-        h = srv.staff_hub('An')
+        srv.stats(srv.walk())
+        h = hop_thu.doc(KHO, 'An', time.time())
         self.assertEqual((h['inbox'], h['doing'], h['done']), (1, 0, 0))
         self.assertEqual([a['name'] for a in h['agents']], ['claude-1'])
         self.assertTrue(h['agents'][0]['active'])
+        self.assertEqual(h['tasks'][0]['title'], 'Soạn báo giá cho công ty A')
+        # Claude của An nhận việc bằng cách chuyển file
+        os.makedirs(os.path.join(hub, 'dang-lam', 'claude-1'))
+        os.replace(os.path.join(hub, 'viec-moi', fn), os.path.join(hub, 'dang-lam', 'claude-1', fn))
+        srv.stats(srv.walk())
+        s = srv.snapshot(0)
+        (t,) = [x for x in s['tasks'] if x['staff'] == 'An']
+        self.assertEqual((t['state'], t['agent']), ('dang-lam', 'claude-1'))
+        self.assertTrue(any(e.get('kind') == 'hub' and e.get('task') == t['id'] and 'nhận việc' in e['text'] for e in srv.events))
+        # làm xong: thêm kết quả rồi chuyển sang viec-xong
+        with open(os.path.join(hub, 'dang-lam', 'claude-1', fn), 'a', encoding='utf-8') as f:
+            f.write('\n## Kết quả\nBáo giá ở Bao-gia\\A.docx\n')
+        os.replace(os.path.join(hub, 'dang-lam', 'claude-1', fn), os.path.join(hub, 'viec-xong', fn))
+        srv.stats(srv.walk())
+        (t,) = [x for x in srv.snapshot(0)['tasks'] if x['staff'] == 'An']
+        self.assertEqual(t['state'], 'xong')
+        self.assertIn('Báo giá ở', t['ket_qua'])
+        self.assertTrue(any(e.get('kind') == 'hub' and 'làm xong' in e['text'] and 'Báo giá ở' in e['text'] for e in srv.events))
+        self.assertNotIn('tasks', srv.snapshot(0)['staff'][0])
 
     def test_hop_thu_khong_bi_dem_la_ho_so(self):
         post('/api/act', {'do': 'assign', 'staff': 'Binh', 'text': 'Một việc thử nghiệm'})
@@ -158,6 +241,11 @@ class HopThu(unittest.TestCase):
     def test_khong_giao_cho_nguoi_la_hoac_viec_qua_ngan(self):
         self.assertIn('error', post('/api/act', {'do': 'assign', 'staff': '..', 'text': 'Một việc thử nghiệm'})[1])
         self.assertIn('error', post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'ngắn'})[1])
+
+    def test_trang_thai_co_danh_sach_can_de_y(self):
+        W = srv.snapshot(0)['watch']
+        self.assertTrue(any(w['ma'] == 'linh-canh' for w in W))
+        self.assertTrue(all(set(w) == {'muc', 'ma', 'text', 'goi_y', 'do', 'nut', 'ai'} for w in W))
 
 
 class NhatKyVaCauHinh(unittest.TestCase):
