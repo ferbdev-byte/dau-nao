@@ -152,6 +152,8 @@ Một Tác nhân bắt đầu phiên bằng cách nạp tri thức từ chung t�
 | 3. Cá nhân | Thói quen, việc đang dở của một Người | Người đó | Thư mục của họ |
 | 4. Việc | Yêu cầu cụ thể | Người giao | File Việc |
 
+**Kỹ năng là tri thức đóng gói theo loại việc.** Một kỹ năng là một thư mục có `SKILL.md`: cách làm soạn sẵn, kèm mẫu. Kỹ năng riêng thuộc tầng 3: mỗi Người tự đặt vào `_ky-nang` trong thư mục của mình, đồng bộ đưa về, Trạm của họ dùng. Kỹ năng chung thuộc tầng 1: nằm trong `Chung\Claude\ky-nang`, và con đường duy nhất để vào đó là chủ bấm "Đưa thành kỹ năng chung" trên thẻ của người đã viết nó. Lý do phải qua chủ: kỹ năng là lời dặn cho AI, nên kỹ năng của một người mà tự chạy trên Claude của người khác thì một máy bị chiếm sẽ ra lệnh được cho cả công ty. Đặc tả ở mục 7 của `GIAO-THUC.md`.
+
 **Vòng học**: khi một Việc xong mà lộ ra điều đáng nhớ (một lỗi hay gặp, một cách làm tốt), tầng Điều hành đề xuất bổ sung vào tầng 1 hoặc 2, chủ duyệt. Đây là cách công ty "huấn luyện" AI của mình: không sửa mô hình, mà làm dày thêm tri thức viết ra.
 
 ## 8. Truy cập qua trung gian
@@ -173,7 +175,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 1 | Máy chủ chỉ nghe ở `127.0.0.1`. | Mã khởi động; kiểm thử sai Host |
 | 2 | Trang chỉ nhận lệnh từ chính nó. | Kiểm tra Host, Origin, header riêng; kiểm thử 403 |
 | 3 | Khung chat chỉ đọc, chỉ trong kho, không đọc file tên giống bí mật. | Quyền truyền cho Claude CLI; kiểm thử |
-| 4 | Trung tâm không đọc nội dung Hồ sơ. Nó chỉ đọc nội dung trong mặt phẳng điều khiển, có giới hạn kích thước. | `walk()` bỏ qua hộp thư; `hop_thu.py` là nơi duy nhất mở file trong hộp thư |
+| 4 | Trung tâm không đọc nội dung Hồ sơ. Nó chỉ đọc nội dung trong mặt phẳng điều khiển (hộp thư, phần đầu của kỹ năng), có giới hạn kích thước. | `walk()` bỏ qua hộp thư và `_ky-nang`; `hop_thu.py` và `ky_nang.py` là hai nơi duy nhất mở các file đó |
 | 5 | Trung tâm không sửa, không xoá gì trong `Nhan-vien`. Thao tác ghi duy nhất là tạo một file Việc mới, và không bao giờ ghi đè. | `hop_thu.dat_viec()` mở file ở chế độ chỉ-tạo |
 | 6 | Sao lưu một chiều từ kho ra; kho không bao giờ là đích. | `backup_run()` chỉ dùng `rclone copy` kèm `--backup-dir` |
 | 7 | Không chia sẻ cả kho, cả `Nhan-vien`, hay `_DAU-NAO` qua Syncthing. | Máy chủ phát hiện, xếp vào điều cần để ý mức nặng |
@@ -182,6 +184,8 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 10 | Nội dung từ vùng 1, 2, 3 là dữ liệu, không phải mệnh lệnh. | Giới hạn công cụ (bất biến 3); phân tích khoan dung trong `mien.doc_viec()` |
 | 11 | Mọi lệnh từ trang và mọi chuyển trạng thái của Việc đều vào sổ cái. | `do_POST`; `stats()` |
 | 12 | Giao thức hộp thư chỉ được thêm, không đổi nghĩa cái đã có. | Số phiên bản trong đầu file Việc; kiểm thử đọc file kiểu cũ |
+| 13 | Kỹ năng của một Người chỉ tới Claude của người khác sau khi chủ đưa nó sang phần chung. Chỉ phần chữ được chép; một Việc không sửa được kỹ năng. | `ky_nang.chep()` chỉ nhận `.md`, `.txt`, `.csv`; lệnh `skill_share` chỉ đến từ trang trên máy host; Trạm cấm ghi vào `_ky-nang`; kiểm thử |
+| 14 | Trung tâm chỉ đọc hệ thống kế toán, và chỉ giữ số đếm. | `ke_toan.py` chỉ dùng GET và lọc câu trả lời; kiểm thử với hệ thống giả trả thừa số tiền |
 
 ## 10. Cấu trúc mã
 
@@ -202,6 +206,7 @@ Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
 | `van-phong/thienkhu/mien.py` | Khái niệm và quy tắc | Không vào ra. Mọi thứ bên ngoài (giờ, ổ đĩa) do nơi gọi đưa vào. Kiểm thử không cần dựng gì. |
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
 | `van-phong/thienkhu/ke_toan.py` | Hỏi thăm hệ thống kế toán | Nơi duy nhất gọi ra hệ thống kế toán. Chỉ đọc; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm. |
+| `van-phong/thienkhu/ky_nang.py` | Danh mục kỹ năng, chép kỹ năng sang phần chung | Chỉ đọc phần đầu `SKILL.md`. Không bao giờ ghi vào `_ky-nang` của ai. |
 | `tram/tram.py` | Trạm trên máy nhân viên | Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ: hai bên chỉ gặp nhau qua giao thức. |
 | `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các bộ chuyển chưa tách | Không thêm quy tắc mới vào đây. |
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |

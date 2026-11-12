@@ -133,6 +133,7 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;le
 .sess b{font-weight:600;overflow-wrap:anywhere}
 .sess span{color:var(--muted);font-size:var(--t-sm)}
 .card .ask{margin-top:2px}
+.skl .btn{align-self:flex-start;margin-top:5px}
 .card .fine{margin:0}
 
 /* bảng điều hành: việc vận hành đứng trước, cảnh 3D đứng sau */
@@ -297,7 +298,7 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;le
   <details class="about">
     <summary>Trang này hiển thị gì</summary>
     <p id="sub">Hệ thống hồ sơ nội bộ, vẽ thành khuôn viên công ty. Toà Điều hành điều phối năm phòng ban; kho hồ sơ là trung tâm dữ liệu ở giữa. Mỗi nhân viên có một bàn trong khu làm việc, hồ sơ là gói dữ liệu bay về trung tâm. AI Lab bên phải là các model AI, bấm vào tủ máy để giao việc.</p>
-    <p id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng bộ phận nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 01:30 ngày 13/11/2026.</p>
+    <p id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng bộ phận nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 03:15 ngày 13/11/2026.</p>
   </details>
 </div>
 <script src="three.min.js"></script>
@@ -339,7 +340,7 @@ const ENT=[
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'ketoan',kind:'agent',name:'Kế Toán',role:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',st:'ready',col:0xe3a008,
-  next:'Hệ thống kế toán chạy ở nơi khác. Trung tâm chỉ hỏi nó hai điều: còn sống không, và còn bao nhiêu việc đang chờ. Số tiền và nội dung sổ sách ở lại bên đó.'},
+  next:'Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên hệ thống kế toán và khoá đọc do anh đặt. Số tiền và nội dung sổ sách ở lại bên đó.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
  {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
@@ -375,13 +376,20 @@ function renderCard(){
   if(r&&ready3d){const ag=r.agents||[];
     h+='<div><p class="lbl">Claude của người này</p>'+(ag.length?'<ul class="sess">'+ag.slice(0,6).map(x=>'<li><b>'+esc(x.name)+'</b><span>'+esc((x.active?'Đang làm: ':'Lần cuối: ')+short(x.viec||'không ghi việc',70))+'</span></li>').join('')+'</ul>':'<p>Chưa có Claude nào báo về.</p>')+
       '<p class="fine">Việc: '+(r.inbox||0)+' chờ, '+(r.doing||0)+' đang làm, '+(r.done||0)+' đã xong</p></div>'+
-      '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>'}
+      '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>';
+    const sk=r.skills||[];
+    h+='<div><p class="lbl">Kỹ năng của người này</p>'+(sk.length?'<ul class="sess skl">'+sk.slice(0,8).map((k,i)=>'<li><b>'+esc(k.name)+'</b><span>'+esc((k.desc||'Chưa có mô tả')+(k.chay?'. Có '+k.chay+' file chạy được, không được chép sang phần chung':''))+'</span><button type="button" class="btn" data-skill="'+i+'">'+(k.chung?'Cập nhật bản chung':'Đưa thành kỹ năng chung')+'</button></li>').join('')+'</ul>'
+      :'<p class="fine">Chưa có kỹ năng nào. Người này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.</p>')+(r.sknote?'<p class="fine">'+esc(r.sknote)+'</p>':'')+'</div>'}
+  if(e.id==='brain'&&ready3d){const sk=SKC();
+    h+='<div><p class="lbl">Kỹ năng chung của công ty</p>'+(sk.length?'<ul class="sess">'+sk.slice(0,10).map(k=>'<li><b>'+esc(k.name)+'</b><span>'+esc(k.desc||'Chưa có mô tả')+'</span></li>').join('')+'</ul>'
+      :'<p class="fine">Chưa có. Mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung” ở kỹ năng anh muốn cả công ty dùng.</p>')+'</div>'}
   if(e.kind==='me')h+='';
   else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+esc(e.stt||ST[e.st])+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
   card.innerHTML=h;
   const tp=$('task-pj');if(tp)tp.addEventListener('change',()=>{MD[e.id].proj=tp.value});
   const tf=$('task');if(tf){const ti=$('task-in');ti.value=keep;tf.addEventListener('submit',ev=>{ev.preventDefault();const t=ti.value.trim();if(t.length<8){$('task-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ti.value='';giveTask(MD[e.id],t)})}
   const af=$('assign');if(af){const ai=$('assign-in');ai.value=keep;af.addEventListener('submit',ev=>{ev.preventDefault();const t=ai.value.trim();if(t.length<8){$('assign-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ai.value='';giveStaff(R[e.id],t)})}
+  Array.prototype.forEach.call(card.querySelectorAll('[data-skill]'),b=>b.addEventListener('click',()=>shareSkill(r,(r.skills||[])[+b.dataset.skill])));
   const f=$('btn-follow');
   if(f)f.addEventListener('click',()=>{stopTour();followId=followId===e.id?null:e.id;if(followId)flyTo(e.id);f.setAttribute('aria-pressed',String(followId===e.id))});
   Array.prototype.forEach.call(card.querySelectorAll('[data-act]'),b=>b.addEventListener('click',()=>acts[+b.dataset.act][1]()));
@@ -408,6 +416,9 @@ function addMsg(cls,text){const p=document.createElement('p');p.className=cls;p.
 
 /* ---- phòng riêng: mỗi người một phòng, thêm người là thêm phòng ---- */
 const ROOMS=[],R={};
+/* kỹ năng mẫu cho bản mô phỏng: [tên, mô tả, đã là kỹ năng chung] */
+const DEMO_SK=[[['bao-gia','Cách soạn báo giá sắt vụn theo mẫu của công ty',1],['hop-dong-mua-ban','Soạn hợp đồng mua bán phế liệu, kiểm đủ điều khoản thanh toán']],[['doi-chieu-cong-no','Đối chiếu công nợ theo từng khách, đánh dấu khoản quá hạn']],[],[['bien-ban-can','Lập biên bản cân hàng từ phiếu cân']]];
+const SKC=()=>live?(LIVE.skills||[]):ROOMS.reduce((a,r)=>a.concat((r.skills||[]).filter(k=>k.chung&&!a.some(x=>x.name===k.name))),[]);
 const CITY=['Hà Nội','TP.HCM','Đà Nẵng','Cần Thơ','Hải Phòng','Huế','Nha Trang','Biên Hòa','Vũng Tàu','Quy Nhơn','Vinh','Đà Lạt','Thái Nguyên','Buôn Ma Thuột'];
 function mkRoomEnt(d){
   const i=ROOMS.length,id='r'+i,own=!!d.owner;
@@ -418,6 +429,7 @@ function mkRoomEnt(d){
   const r={e,i,id,owner:own,staff:d.name,short:own&&!live?'Máy Cường':d.name,tag:short(d.name,14),
     docs:[],queue:[],jobs:[],online:false,pulse:0,sendT:0,spT:0,today:0,
     on:own?420:468+(i*7)%26,off:own?1380:1038+(i*11)%28};
+  if(!live)r.skills=(DEMO_SK[i]||[]).map(k=>({name:k[0],desc:k[1],chung:!!k[2],chay:0}));
   ROOMS.push(r);R[id]=r;addRoster(e);return r;
 }
 function nextStaff(){const k=ROOMS.filter(r=>!r.owner).length;return{name:k<26?String.fromCharCode(65+k):'N'+(k+1),city:CITY[k%CITY.length]}}
@@ -793,6 +805,12 @@ async function giveStaff(r,text){
   if(live){r.note='Đang đặt việc vào hộp thư…';if(selected===r.id)renderCard();const j=await hostAct({do:'assign',staff:r.staff,text},r.id);r.note=j.msg||j.error||'';if(selected===r.id)renderCard();return}
   r.note=r.online?'Việc đang chờ trong hộp thư (mô phỏng).':'Người này chưa trong ca, việc chờ trong hộp thư tới khi họ vào ca.';demoViec(r,text,5000,16000);if(selected===r.id)renderCard();
 }
+/* đưa kỹ năng của một người thành kỹ năng chung: chỉ chủ bấm, chỉ phần chữ được chép sang Chung\Claude\ky-nang */
+async function shareSkill(r,k){
+  if(!k)return;flare('brain',1.2);meteor(r.id,'brain',0xffd98a,1.8,()=>flare('brain',2),.25);
+  if(live){r.sknote='Đang chép sang phần chung…';if(selected===r.id)renderCard();const j=await hostAct({do:'skill_share',staff:r.staff,skill:k.name},r.id);r.sknote=j.msg||j.error||'';if(selected===r.id)renderCard();return}
+  k.chung=true;r.sknote='Đã đưa “'+k.name+'” thành kỹ năng chung (mô phỏng).';log('me','Anh Cường đưa kỹ năng “'+k.name+'” của '+r.staff+' thành kỹ năng chung của công ty');if(selected===r.id)renderCard();
+}
 async function giveTask(m,text){
   m.pulse=1;flare('brain',1.2);setAct('brain','Giao việc cho '+m.e.name,5);meteor('brain',m.id,0xffb070,1.8,()=>{m.star.flare=2},.25);
   log('me','Anh Cường giao cho '+m.e.name+': “'+short(text,80)+'”');
@@ -875,7 +893,7 @@ function rules(){
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
     (toolsOK?'Khi anh ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
-    'TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 00:30 ngày 13/11/2026): '+ENT.filter(e=>e.st&&e.kind!=='room').map(e=>e.name+': '+ST[e.st]+'. '+e.next).join(' | ')+
+    'TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 03:15 ngày 13/11/2026): '+ENT.filter(e=>e.st&&e.kind!=='room').map(e=>e.name+': '+ST[e.st]+'. '+e.next).join(' | ')+
     ' | Các bàn nhân viên: chỉ bàn của Cường có thật và đã ghép máy; các nhân viên khác là người ví dụ.';
 }
 function localAnswer(q){
@@ -978,9 +996,10 @@ function handleEvent(e){
   else if(e.kind==='cookie'){flare('vault',2);say('vault','Có file cookie trong kho',5)}
   else if(e.kind==='ketoan'){flare('ketoan',2);beam('ketoan','report',0xe3a008);say('ketoan',short(e.text,44),6)}
   else if(e.kind==='brain_on'){flare('brain',2);say('brain','Bắt đầu phiên làm việc',4)}
-  else if(e.kind==='hub'){if(rm&&rm.star)rm.star.flare=2}
+  else if(e.kind==='hub'||e.kind==='skill'){if(rm&&rm.star)rm.star.flare=2}
   else if(e.kind==='model'){const m=MD['m-'+e.model];if(m&&m.star)m.star.flare=2}
 }
+let skKey='';
 function applyLive(s,first){
   const names=s.staff.map(u=>u.name),ms=(s.models||[]).slice(0,7);
   if(first)VER=s.ver||0;
@@ -988,6 +1007,7 @@ function applyLive(s,first){
   ms.forEach(x=>{const m=MD['m-'+x.id];m.auth=x.auth;m.sessions=x.sessions||[]});
   s.staff.forEach(u=>{if(!ownerOf[u.name]){log('sys','Có thư mục nhân viên mới trong kho: '+u.name);addRoom({name:u.name,owner:norm(u.name)==='cuong'})}});
   if(s.org&&(s.org!==ORG||(s.name&&s.name!==SYS)))setOrg(s.org,s.name);
+  {const k=JSON.stringify(s.skills||[]);if(k!==skKey){skKey=k;if(selected==='brain'&&!first)setTimeout(renderCard,0)}}
   LIVE=s;calcLS(s);
   ENT.forEach(e=>{const l=LS[e.id];if(!l)return;const ch=e.st!==l.st||(e.stt||'')!==(l.pill||'');e.st=l.st;e.stt=l.pill||'';e.next=l.detail;
     if(e.kind!=='agent'||!actUntil[e.id])actText[e.id]=l.text;
@@ -996,7 +1016,7 @@ function applyLive(s,first){
     if(e.id===selected){if(ch||first)renderCard();else{const cr=$('card-real');if(cr&&cr.textContent!==l.detail)cr.textContent=l.detail}}});
   agents.forEach(a=>{IDLE[a.id]=LS[a.id].text});
   ROOMS.forEach(r=>{const l=LS[r.id];setOnline(r,!!(l&&l.online),true)});
-  s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done]);rm.agents=u.agents||[];rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
+  s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done,u.skills]);rm.agents=u.agents||[];rm.skills=u.skills||[];rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
   connLost=false;updStats();

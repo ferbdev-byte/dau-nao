@@ -15,6 +15,7 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     viec-xong\                 Việc đã xong (được phép nằm trong viec-xong\<tên-tác-nhân>\)
     trang-thai\<tên>.json      Nhịp tim của từng Tác nhân
     ban-chu\                   Bản chữ của file Word và Excel, do Trạm chép ra để Claude đọc; trung tâm bỏ qua
+    ky-nang\                   Bản chép kỹ năng chung của công ty, do Trạm chép ra để Claude đọc; trung tâm bỏ qua
 ```
 
 | Thư mục | Bên được ghi |
@@ -105,11 +106,36 @@ Trung tâm không tự đòi lại việc đang kẹt. Nó báo cho chủ; chủ
 - Phiên bản sau chỉ được **thêm** dòng đầu và thư mục mới. Không đổi nghĩa cái đã có. Bên đọc bỏ qua dòng đầu và thư mục nó không biết.
 - Máy nhân viên cập nhật chậm hơn máy host; trung tâm phải luôn hiểu được file do phiên bản cũ ghi.
 
-## 7. Dự kiến cho phiên bản sau
+## 7. Kỹ năng
+
+Một kỹ năng là một thư mục có file `SKILL.md`: cách làm soạn sẵn cho một loại việc (soạn báo giá, đối chiếu công nợ), kèm mẫu và tài liệu. Định dạng giống kỹ năng của Claude: phần đầu có `name` và `description`, phần thân là lời hướng dẫn. Tên thư mục chỉ gồm chữ thường không dấu, số và gạch ngang.
+
+```
+<thư mục của Người>\_ky-nang\<tên-kỹ-năng>\SKILL.md      kỹ năng riêng, Người đó tự đặt vào
+Chung\Claude\ky-nang\<tên-kỹ-năng>\SKILL.md             kỹ năng chung của công ty, chỉ chủ đưa vào
+```
+
+| Việc | Ai làm | Bằng cách nào |
+|---|---|---|
+| Thêm, sửa, gỡ kỹ năng riêng | Người đó | Chép thư mục kỹ năng vào `_ky-nang` trong thư mục làm việc; đồng bộ đưa về trung tâm |
+| Dùng kỹ năng | Trạm của Người đó | Trước mỗi Việc, Trạm nêu tên, mô tả và đường dẫn các kỹ năng trong lời dặn; Claude đọc `SKILL.md` của kỹ năng khớp với Việc |
+| Đưa một kỹ năng thành kỹ năng chung | Chỉ chủ | Bấm trên thẻ của Người đó ở trang điều hành; trung tâm chép phần chữ sang `Chung\Claude\ky-nang` |
+| Nhận kỹ năng chung | Trạm trên từng máy | Chạy Trạm kèm `--chung <thư mục Chung\Claude đã đồng bộ>`; Trạm chép phần chữ vào `_hop-thu\ky-nang` |
+
+Quy tắc:
+
+1. **Kỹ năng là lời dặn, nên đi theo vùng tin cậy.** Kỹ năng riêng chỉ chạy trên Claude của chính người đặt nó. Nó chỉ tới Claude của người khác sau khi chủ bấm đưa sang phần chung.
+2. **Kỹ năng là chữ, không phải mã.** Chỉ file `.md`, `.txt`, `.csv` được chép sang phần chung và sang `_hop-thu\ky-nang`. File chạy được ở lại chỗ cũ; Claude trong Trạm vốn không chạy được lệnh.
+3. **Kỹ năng không cho thêm quyền.** Hàng rào cứng của Trạm giữ nguyên: chỉ đọc ghi trong thư mục làm việc, không lệnh, không mạng.
+4. **Một Việc không sửa được kỹ năng.** Trạm cấm Claude ghi vào `_ky-nang` và `_hop-thu`. Chỉ người mới sửa kỹ năng.
+5. Kỹ năng riêng trùng tên với kỹ năng chung thì bản riêng thắng trên máy người đó.
+6. Trung tâm chỉ đọc phần đầu của `SKILL.md` (tên, mô tả) để lập danh mục, và không bao giờ ghi vào `_ky-nang` của ai. `_ky-nang` không được tính là hồ sơ.
+
+## 8. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 
 - `han:` trong phần đầu: hạn chót của Việc.
-- `can:` trong phần đầu: kỹ năng cần có, để Tác nhân phù hợp mới nhận.
+- `can:` trong phần đầu: tên kỹ năng cần có, để Tác nhân có kỹ năng đó mới nhận.
 - `_hop-thu\xin\` và `_hop-thu\nhan-ve\`: xin và nhận bản sao hồ sơ của người khác qua trung tâm (xem `KIEN-TRUC.md`, mục 8).
 - `tu:` nhận giá trị khác `trung-tam`, khi tầng Điều hành tự chia việc.
