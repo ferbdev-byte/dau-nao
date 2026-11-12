@@ -1,11 +1,11 @@
 
-/* ================= ống kính, bấm chọn, bàn điều khiển ================= */
+/* ================= camera, bấm chọn, bàn điều khiển ================= */
 let camFly=null;
-const HOME={pos:V(1,75,38),tgt:V(1,0,-10)};
+const HOME={pos:V(-20,33,48),tgt:V(4,2,2)};
 const homeView=()=>({pos:HOME.tgt.clone().add(HOME.pos.clone().sub(HOME.tgt).multiplyScalar(cam.aspect<1?1.5:1)),tgt:HOME.tgt.clone()});
 function entPos(id,v){const s=STAR[id];return s?v.copy(s.g.position):v.copy(HOME.tgt)}
 const tmp=V(0,0,0);
-function flyTo(id){if(!STAR[id])return;entPos(id,tmp);if(MD[id])tmp.y+=5;const d=id==='kho'?40:R[id]?22:MD[id]?32:24;camFly={pos:V(tmp.x-d*.15,tmp.y+d*.62,tmp.z+d*.8),tgt:tmp.clone()}}
+function flyTo(id){if(!STAR[id])return;entPos(id,tmp);tmp.y+=MD[id]?6:id==='brain'?7:2;const d=id==='kho'?30:R[id]?16:MD[id]?24:id==='brain'?34:26;camFly=MD[id]?{pos:V(tmp.x-d*.55,tmp.y+d*.5,tmp.z+d*.62),tgt:tmp.clone()}:{pos:V(tmp.x-d*.35,tmp.y+d*.55,tmp.z+d*.8),tgt:tmp.clone()}}
 const btnTour=$('btn-tour'),btnHome=$('btn-home');
 btnHome.addEventListener('click',()=>{stopTour();camFly=homeView()});
 let TOUR=[],tourI=0;
@@ -29,14 +29,14 @@ timeIn.addEventListener('pointerdown',()=>{sliding=true});window.addEventListene
 timeIn.addEventListener('input',()=>{timeOut.textContent=fmt(+timeIn.value)});
 timeIn.addEventListener('change',()=>{jumpTo(+timeIn.value);sliding=false});
 $('pw-room').addEventListener('click',()=>{stopTour();doAction('build_room')});
-$('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<8;i++)setTimeout(()=>spawnDoc(pick(src),true),i*180);log('sys','Mưa sao băng: 8 hồ sơ cùng bay về Bắc Cực')});
+$('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<8;i++)setTimeout(()=>spawnDoc(pick(src),true),i*180);log('sys','Giờ cao điểm: 8 hồ sơ cùng đổ về trung tâm dữ liệu')});
 $('pw-net').addEventListener('click',()=>netOutage());
 function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   cam.fov=w/h<1?64:46;cam.updateProjectionMatrix();labelK=clamp(600/h,1,1.7);rescaleSprites()}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(view);else window.addEventListener('resize',resize);
 resize();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>s.userData.set(s.userData.text));MODELS.forEach(drawStele)});
-hint.textContent='Kéo để xoay · cuộn để phóng · bấm một ngôi sao để xem · bấm đúp để bay tới';
+hint.textContent='Kéo để xoay · cuộn để phóng · bấm một toà nhà, bàn hay tủ máy để xem · bấm đúp để tới gần';
 
 /* ================= nói chuyện với Thiên Khu (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
 let sampleFn=null,sampleOff=false,toolsOK=false;const turns=[];
@@ -49,12 +49,12 @@ function rules(){
     so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,tuong_model:MODELS.map(m=>({ten:m.e.name,trang_thai:actOf(m.id)})),
     phong:ROOMS.slice(0,14).map(r=>({ten:r.e.name,mo_cua:r.online,gui_hom_nay:r.today,cho_tren_be_hac:waitAt(r)})),
     mat_mang:netDown>0,dang_hop:!!sim.standup,agent:agents.map(a=>({ten:a.e.name,id:a.id,dang_lam:actOf(a.id)}))};
-  return 'Bạn là Thiên Khu, ngôi sao điều phối trong "Chòm Thiên Khu", một trang mô phỏng 3D hệ thống quản lý hồ sơ của anh Cường vẽ thành bầu trời sao: bảy sao Bắc Đẩu là Thiên Khu (bạn), Giao Liên (Thiên Toàn), Thủ Kho (Thiên Cơ), Thư Ký (Thiên Quyền), Tay Máy (Ngọc Hành), Két Sắt (Khai Dương) và Cloud (Dao Quang); kho hồ sơ là sao Bắc Cực; mỗi nhân viên là một tinh tú quay quanh Bắc Cực; hồ sơ là sao băng bay về Bắc Cực, bản sao lưu là sao băng bay tới Dao Quang; mỗi model AI là một ngôi sao trong chòm Nam Đẩu, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
+  return 'Bạn là Thiên Khu, AI điều hành của "Công ty Thiên Khu", một trang mô phỏng 3D hệ thống quản lý hồ sơ của anh Cường vẽ thành khuôn viên một công ty công nghệ: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về trung tâm dữ liệu, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
-    (toolsOK?'Khi anh ra lệnh cho chòm sao (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, thêm một ngôi sao nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
+    (toolsOK?'Khi anh ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
     'TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 03:12 ngày 12/11/2026): '+ENT.filter(e=>e.st&&e.kind!=='room').map(e=>e.name+': '+ST[e.st]+'. '+e.next).join(' | ')+
-    ' | Các tinh tú nhân viên: chỉ thư mục của Cường có thật trên máy host và chưa ghép máy; các nhân viên khác là người ví dụ.';
+    ' | Các bàn nhân viên: chỉ thư mục của Cường có thật trên máy host và chưa ghép máy; các nhân viên khác là người ví dụ.';
 }
 function localAnswer(q){
   const s=norm(q);
@@ -64,10 +64,10 @@ function localAnswer(q){
   if(/kiem ke/.test(s))return doAction('inventory')+'.';
   if(/cookie/.test(s))return doAction('cookie')+'. Em không chạm vào cookie.';
   if(/mat mang/.test(s))return doAction('net_down')+'.';
-  if(/(xay|them|mo rong|goi)/.test(s)&&/(phong|sao|tinh tu|nhan vien)/.test(s))return doAction('build_room')+'.';
+  if(/(xay|them|mo rong|tuyen|ke)/.test(s)&&/(phong|ban|nguoi|nhan vien)/.test(s))return doAction('build_room')+'.';
   if(/gui/.test(s)&&/ho so/.test(s))return doAction('send_docs',{count:(s.match(/\d+/)||[3])[0]})+'.';
   for(const k in NAME2ID)if(k.indexOf(' ')>0&&s.indexOf(k)>=0&&/goi|soi|lai day|den day|toi day/.test(s))return callOver(NAME2ID[k])+'.';
-  return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Chòm có '+ROOMS.length+' tinh tú nhân viên, '+ROOMS.filter(r=>r.online).length+' đang sáng. Anh có thể bảo em gọi họp giao ban, sao lưu ngay, thêm một ngôi sao hoặc soi sáng một sao.';
+  return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Anh có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
 }
 async function askBrain(q){
   if(asking)return;
@@ -81,7 +81,7 @@ async function askBrain(q){
     try{
       const opts={modelTier:'quick',cache:false,onText:u=>{out.textContent=u.text;msgs.scrollTop=msgs.scrollHeight}};
       if(toolsOK)opts.tools=[{name:'office_action',
-        description:'Ra lệnh cho chòm sao mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho anh Cường; send_docs = các phòng gửi count hồ sơ thử; build_room = thêm một ngôi sao cho một nhân viên mới; come = soi sáng và hướng ống kính tới sao target (brain, sync, backup, report, screen, vault); net_down = giả lập mất mạng 15 giây.',
+        description:'Ra lệnh cho công ty mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho anh Cường; send_docs = các phòng gửi count hồ sơ thử; build_room = kê thêm một bàn cho một nhân viên mới; come = gọi và hướng camera tới phòng ban target (brain, sync, backup, report, screen, vault); net_down = giả lập mất mạng 15 giây.',
         inputSchema:{type:'object',properties:{action:{type:'string',enum:['standup','backup','report','inventory','cookie','send_docs','build_room','come','net_down']},target:{type:'string'},count:{type:'number'}},required:['action']},
         execute:inp=>doAction(String(inp.action),{target:String(inp.target||''),count:Number(inp.count)||3})}];
       const res=await sampleFn([{role:'user',content:rules()}].concat(turns.slice(-6),[{role:'user',content:q}]),opts);

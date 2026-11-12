@@ -3,7 +3,7 @@
 let netDown=0,asking=false,inflight=0,backing=false,readT=0;sim.abs=0;
 const readQ=[],actUntil={};
 const agents=['brain','sync','backup','report','screen','vault'].map(id=>({id,e:E[id]}));
-const IDLE={brain:'Trông coi cả chòm',sync:'Chờ sao băng từ các tinh tú',backup:'Canh lịch sao lưu',report:'Soạn báo cáo ngày',screen:'Chờ lệnh điều khiển màn hình',vault:'Giữ cookie trong két'};
+const IDLE={brain:'Điều hành cả công ty',sync:'Chờ hồ sơ từ các bàn',backup:'Canh lịch sao lưu',report:'Soạn báo cáo ngày',screen:'Chờ lệnh điều khiển màn hình',vault:'Giữ cookie trong két'};
 agents.forEach(a=>{actText[a.id]=IDLE[a.id]});
 function setAct(id,text,mins){actText[id]=text;actUntil[id]=sim.abs+(mins||4)}
 const pending=()=>inflight+ROOMS.reduce((a,r)=>a+(r.wait||0),0);
@@ -21,20 +21,20 @@ function spawnDoc(r,quiet,name){
 }
 function setOnline(r,on,quiet){
   if(r.online===on)return;r.online=on;r.star.kt=on?1:.3;r.star.flare=on?1:0;r.sendT=rnd(4,30);
-  if(!quiet&&!live)log(r.id,on?r.staff+' mở máy, sao '+r.staff+' sáng lên':r.staff+' tắt máy, sao '+r.staff+' mờ đi');
+  if(!quiet&&!live)log(r.id,on?r.staff+' vào ca, bàn '+r.staff+' sáng đèn':r.staff+' tan ca, bàn '+r.staff+' tắt đèn');
 }
 function addRoom(def,quiet){
   const r=mkRoomEnt(def);ownerOf[r.staff]=r;buildRoom(r);r.star.born=0;r.star.flare=2;
-  if(!quiet)log(r.id,'Một vì sao mới ra đời quanh Bắc Cực: '+r.e.name+'. Chòm hiện có '+ROOMS.length+' tinh tú nhân viên');
+  if(!quiet)log(r.id,'Công ty kê thêm một bàn mới: '+r.e.name+'. Hiện có '+ROOMS.length+' nhân viên');
   if(!live&&sim.min>=r.on&&sim.min<r.off)setOnline(r,true,true);
   return r;
 }
 function backupRun(){
-  if(backing)return'Thủ Kho đang sao lưu dở, chờ sao băng tới Dao Quang đã';
-  backing=true;setAct('backup','Gom bản sao lưu từ Bắc Cực',5);flare('backup',1);const n=sim.filedTotal;
+  if(backing)return'Thủ Kho đang sao lưu dở, chờ gói dữ liệu tới Cloud đã';
+  backing=true;setAct('backup','Gom bản sao lưu từ trung tâm dữ liệu',5);flare('backup',1);const n=sim.filedTotal;
   meteor('kho','backup',E.backup.col,1.8,()=>{flare('backup',1.2);meteor('backup','cloud',E.backup.col,2.6,()=>{backing=false;flare('cloud',1.6);
-    if(!live){sim.backed=Math.max(sim.backed,n);sim.lastBackup=hhmm();log('backup','Thủ Kho sao lưu xong: '+sim.backed+'/'+sim.filedTotal+' hồ sơ đã tới sao Dao Quang')}},.3)},.3);
-  return'Thủ Kho đang gửi bản sao lưu lên sao Dao Quang';
+    if(!live){sim.backed=Math.max(sim.backed,n);sim.lastBackup=hhmm();log('backup','Thủ Kho sao lưu xong: '+sim.backed+'/'+sim.filedTotal+' hồ sơ đã lên Cloud')}},.3)},.3);
+  return'Thủ Kho đang đẩy bản sao lưu lên Cloud';
 }
 function sweep(ids,gap){ids.forEach((id,i)=>setTimeout(()=>flare(id,1.4),i*(gap||260)));lineBoost=1}
 const SEVEN=['brain','sync','backup','report','screen','vault','cloud'];
@@ -43,19 +43,19 @@ function report(){
   const t='Báo cáo: hôm nay '+sim.filedToday+' hồ sơ, đã đọc '+sim.classified+', sao lưu '+sim.backed+'/'+sim.filedTotal;log('report','Thư Ký gửi '+t.toLowerCase());say('report',short(t,44),6);return'Thư Ký đã gửi báo cáo';
 }
 function standup(){
-  if(sim.standup)return'Bảy sao đang họp giao ban rồi';
+  if(sim.standup)return'Các phòng ban đang họp giao ban rồi';
   sim.standup={t:0};sweep(SEVEN,330);setTimeout(()=>sweep(SEVEN.slice().reverse(),200),2800);setTimeout(()=>{sim.standup=null},6500);
-  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Thiên Khu gọi họp giao ban: bảy sao Bắc Đẩu lần lượt sáng lên');say('brain','Họp giao ban',5);return'Thiên Khu đã gọi họp giao ban';
+  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Thiên Khu gọi họp giao ban: các phòng ban lần lượt báo cáo');say('brain','Họp giao ban',5);return'Thiên Khu đã gọi họp giao ban';
 }
 function inventory(){sweep(['backup','kho','cloud']);beam('backup','kho',0x7fd6dc);setAct('backup','Kiểm kê kho',5);
-  log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Dao Quang có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
+  log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Cloud có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
 function cookieToMe(){const r=ROOMS[0];flare('vault',1.5);setAct('vault','Mở két, gửi cookie',5);
-  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi sao băng vàng mang cookie tới '+r.e.name+'. Thiên Khu không chạm vào cookie')},.35);
-  return'Két Sắt đang mở két và gửi cookie tới sao của anh'}
-function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: dây sáng tới Bắc Cực tắt, hồ sơ dồn lại ở các tinh tú');return'Đã giả lập mất mạng 15 giây'}
+  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Thiên Khu không chạm vào cookie')},.35);
+  return'Két Sắt đang mở két và gửi cookie tới bàn của anh'}
+function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về trung tâm dữ liệu đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
-  log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng bay về Bắc Cực')}
-function callOver(id){if(!STAR[id])return'Không có sao đó';flare(id,2);flyTo(id);say(id,'Có mặt',3);return E[id].name+' sáng lên, ống kính đang hướng tới'}
+  log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng đổ về trung tâm dữ liệu')}
+function callOver(id){if(!STAR[id])return'Không có phòng ban đó';flare(id,2);flyTo(id);say(id,'Có mặt',3);return E[id].name+' đã nghe, camera đang hướng tới'}
 const NAME2ID={'thien khu':'brain','dau nao':'brain','giao lien':'sync','thu kho':'backup','thu ky':'report','tay may':'screen','ket sat':'vault',brain:'brain',sync:'sync',backup:'backup',report:'report',screen:'screen',vault:'vault'};
 function doAction(name,arg){
   arg=arg||{};
@@ -66,14 +66,14 @@ function doAction(name,arg){
     case'inventory':return inventory();
     case'cookie':return cookieToMe();
     case'send_docs':{const n=clamp(Math.round(+arg.count||3),1,8),on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<n;i++)spawnDoc(pick(src),true);
-      log('sys','Các tinh tú gửi '+n+' hồ sơ thử theo lệnh');return'Các tinh tú đang gửi '+n+' hồ sơ thử'}
-    case'build_room':{const r=addRoom(nextStaff());select(r.id,true);return'Một vì sao mới vừa ra đời cho '+r.staff+', chòm hiện có '+ROOMS.length+' tinh tú nhân viên'}
+      log('sys','Các bàn gửi '+n+' hồ sơ thử theo lệnh');return'Các bàn đang gửi '+n+' hồ sơ thử'}
+    case'build_room':{const r=addRoom(nextStaff());select(r.id,true);return'Đã kê một bàn mới cho '+r.staff+', công ty hiện có '+ROOMS.length+' nhân viên'}
     case'come':return callOver(NAME2ID[norm(arg.target||'')]||'');
     case'net_down':return netOutage();
     default:return'Không có lệnh đó';
   }
 }
-const come=id=>['Soi sáng sao này',()=>callOver(id)];
+const come=id=>['Gọi phòng này',()=>callOver(id)];
 Object.assign(ACT,{
   brain:[['Gọi họp giao ban',()=>doAction('standup')],come('brain')],
   sync:[['Gửi 3 hồ sơ thử',()=>doAction('send_docs',{count:3})],come('sync')],
@@ -95,7 +95,7 @@ if(live){for(const k in ACT)delete ACT[k];
     report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Nhờ Thiên Khu tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
     kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]})}
 roomActs=r=>{
-  const a=[['Hướng ống kính tới sao này',()=>flyTo(r.id)]];
+  const a=[['Hướng camera tới bàn này',()=>flyTo(r.id)]];
   if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Thiên Khu về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
   else{a.unshift(['Gửi một hồ sơ từ đây',()=>spawnDoc(r)]);a.push([r.online?'Cho nghỉ':'Gọi vào làm',()=>{r.manual=true;setOnline(r,!r.online);renderCard()}])}
   return a;
@@ -104,8 +104,8 @@ function refreshModel(m){
   const e=m.e,n=m.sessions.length,busy=m.sessions.filter(sessBusy).length;m.busy=busy;
   const st=m.auth==='authorized'?'ready':m.auth==='unknown'?'off':'wait';e.st=st;
   actText[m.id]=st==='off'?'Chưa cài trên máy host':st==='wait'?'Đã cài, chưa xác nhận đăng nhập':busy?'Đang chạy '+busy+' phiên':n?n+' phiên đang chờ lệnh':'Sẵn sàng, chưa có phiên nào';
-  e.next=st==='off'?'Agent Orchestrator chưa thấy '+e.name+' trên máy host. Cài và đăng nhập xong thì sao tự sáng.'
-    :st==='wait'?(m.hid==='gemini'?'Gemini CLI đã cài nhưng ngày 12/11/2026 Google từ chối đăng nhập bằng tài khoản cá nhân và hướng sang Antigravity, tức sao Agy.':'Đã cài nhưng Agent Orchestrator chưa xác nhận được đăng nhập.')
+  e.next=st==='off'?'Agent Orchestrator chưa thấy '+e.name+' trên máy host. Cài và đăng nhập xong thì tủ máy tự sáng.'
+    :st==='wait'?(m.hid==='gemini'?'Gemini CLI đã cài nhưng ngày 12/11/2026 Google từ chối đăng nhập bằng tài khoản cá nhân và hướng sang Antigravity, tức tủ Agy.':'Đã cài nhưng Agent Orchestrator chưa xác nhận được đăng nhập.')
     :(live?'Đã cài và đã đăng nhập trên máy host. ':'Ngoài đời thật đã cài và đăng nhập trên máy host. ')+(n?n+' phiên đang mở, '+busy+' phiên đang chạy.':'Chưa có phiên nào đang mở.');
   const pl=rosterPill[m.id];if(pl){pl.className='pill '+st;pl.textContent=ST[st]}
   if(m.star){m.star.kt=st==='ready'?1:st==='wait'?.55:.3;drawStele(m);syncMoons(m)}if(selected===m.id)renderCard();

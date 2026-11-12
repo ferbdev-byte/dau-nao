@@ -1,9 +1,9 @@
-<title>Chòm Thiên Khu</title>
+<title>Công ty Thiên Khu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Roboto+Slab:wght@500;700&display=swap">
 <style>
-/* Layout: thanh trên cùng (tên chòm, đồng hồ, số liệu); bầu trời sao 3D lớn bên trái có nút điều khiển phủ lên;
-   cột thẻ hồ sơ, truyền lệnh, nhật ký bên phải; bàn điều khiển và danh sách các sao bên dưới. */
+/* Layout: thanh trên cùng (tên công ty, đồng hồ, số liệu); khuôn viên 3D lớn bên trái có nút điều khiển phủ lên;
+   cột thẻ hồ sơ, truyền lệnh, nhật ký bên phải; bàn điều khiển và danh sách phòng ban, nhân viên, model bên dưới. */
 :root{
   --bg:#e4e6e0; --panel:#f5f5f0; --panel2:#eaece5; --line:#cdd1c6; --fg:#1b221e; --muted:#59645c;
   --accent:#a3372a; --on-accent:#fff7f2; --brass:#8f6510; --well:#d3d7cd; --danger:#a3271d;
@@ -43,7 +43,7 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
 .deck{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:var(--sp-4);align-items:start}
 @media (max-width:940px){.deck{grid-template-columns:minmax(0,1fr)}}
 .left,.side{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
-.view{position:relative;height:clamp(400px,72vh,760px);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:#060a15}
+.view{position:relative;height:clamp(400px,72vh,760px);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:#0b1322}
 .view canvas#c{display:block;width:100%;height:100%;touch-action:none;outline:none}
 .tools{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:var(--sp-1);pointer-events:none}
 .tools>*{pointer-events:auto}
@@ -120,11 +120,11 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
   <header class="top">
     <div class="brand">
       <div class="row">
-        <h1>Chòm Thiên Khu</h1>
+        <h1>Công ty Thiên Khu</h1>
         <span class="tag" id="mode-tag">Mô phỏng</span>
         <a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a>
       </div>
-      <p class="sub" id="sub">Hệ thống hồ sơ vẽ thành một bầu trời sao. Bảy sao Bắc Đẩu là bảy bộ phận, đứng đầu là Thiên Khu; kho hồ sơ là sao Bắc Cực mà Thiên Toàn và Thiên Khu chỉ thẳng tới. Mỗi nhân viên là một tinh tú quay quanh Bắc Cực, hồ sơ là sao băng bay về. Chòm Nam Đẩu bên cạnh là các model AI, bấm vào để giao việc.</p>
+      <p class="sub" id="sub">Hệ thống hồ sơ vẽ thành khuôn viên một công ty công nghệ. Toà Điều hành Thiên Khu điều phối năm phòng ban; kho hồ sơ là trung tâm dữ liệu ở giữa. Mỗi nhân viên có một bàn trong khu làm việc, hồ sơ là gói dữ liệu bay về trung tâm. AI Lab bên phải là các model AI, bấm vào tủ máy để giao việc.</p>
     </div>
     <dl class="read">
       <div class="clk"><dt id="date">Thứ Năm 12/11</dt><dd id="clock">07:20</dd></div>
@@ -137,7 +137,7 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
   <div class="deck">
     <div class="left">
       <div class="view" id="view">
-        <canvas id="c" tabindex="0" aria-label="Bầu trời sao 3D: chòm Bắc Đẩu, sao Bắc Cực, các tinh tú nhân viên và chòm Nam Đẩu. Danh sách bên dưới có đủ các sao."></canvas>
+        <canvas id="c" tabindex="0" aria-label="Khuôn viên 3D của công ty: toà điều hành, các phòng ban, trung tâm dữ liệu, khu làm việc và AI Lab. Danh sách bên dưới có đủ các mục."></canvas>
         <div class="tools" id="tools">
           <button type="button" class="btn" id="btn-home">Toàn cảnh</button>
           <span class="gap"></span>
@@ -161,8 +161,8 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
         </div>
         <div class="group" id="powers">
           <span>Quyền năng</span>
-          <button type="button" class="btn" id="pw-room">Thêm một ngôi sao</button>
-          <button type="button" class="btn" id="pw-burst">Mưa sao băng</button>
+          <button type="button" class="btn" id="pw-room">Tuyển thêm một người</button>
+          <button type="button" class="btn" id="pw-burst">Giờ cao điểm</button>
           <button type="button" class="btn" id="pw-net">Mất mạng 15 giây</button>
         </div>
         <div class="upd" id="live-upd" hidden>Đang kết nối máy host…</div>
@@ -181,21 +181,21 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
         <p class="fine" id="ask-note">Số liệu Thiên Khu nói ở đây là của mô phỏng.</p>
       </section>
       <section class="panel">
-        <h2>Nhật ký chòm sao</h2>
+        <h2>Nhật ký công ty</h2>
         <ol class="log" id="log"></ol>
       </section>
     </div>
   </div>
 
   <section class="ranks">
-    <h2>Bắc Đẩu thất tinh</h2>
+    <h2>Phòng ban</h2>
     <div class="roster" id="r-agents"></div>
-    <h2>Tinh tú nhân viên <small id="rooms-count"></small></h2>
+    <h2>Nhân viên <small id="rooms-count"></small></h2>
     <div class="roster" id="r-rooms"></div>
-    <h2>Nam Đẩu · các model <small id="models-count"></small></h2>
+    <h2>AI Lab · các model <small id="models-count"></small></h2>
     <div class="roster" id="r-models"></div>
-    <h2>Sao Bắc Cực</h2>
+    <h2>Trung tâm dữ liệu</h2>
     <div class="roster" id="r-places"></div>
   </section>
-  <p class="note" id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng agent nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 03:12 ngày 12/11/2026. Vị trí bảy sao Bắc Đẩu lấy theo toạ độ thật; sao Bắc Cực và chòm Nam Đẩu được kéo lại gần cho vừa khung nhìn.</p>
+  <p class="note" id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng agent nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 03:12 ngày 12/11/2026.</p>
 </div>
