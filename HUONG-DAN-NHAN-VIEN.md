@@ -47,6 +47,16 @@ Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây
 
 Cookie, mật khẩu, mã đăng nhập, file `.env`, khoá riêng. Những thứ đó có kho mật khẩu riêng. File có tên như vậy sẽ bị cảnh báo trên trang của kho.
 
+## Thêm kỹ năng cho Claude của bạn
+
+Kỹ năng là một thư mục có file `SKILL.md` ghi cách làm một loại việc (ví dụ cách soạn báo giá), có thể kèm mẫu. Bạn đã có kỹ năng dùng với Claude thì dùng lại được nguyên thư mục đó.
+
+1. Trong thư mục làm việc, tạo thư mục `_ky-nang` (có gạch dưới ở đầu).
+2. Chép thư mục kỹ năng vào đó. Tên thư mục kỹ năng viết thường, không dấu, nối bằng gạch ngang, ví dụ `_ky-nang\bao-gia\SKILL.md`.
+3. Xong. Không phải bấm tải lên: thư mục tự đồng bộ về trung tâm, và Trạm trên máy bạn dùng kỹ năng đó từ việc kế tiếp.
+
+Kỹ năng của bạn chỉ chạy trên Claude của bạn. Anh Cường thấy danh sách kỹ năng của từng người trên trang điều hành; kỹ năng nào hay, anh ấy đưa thành kỹ năng chung cho cả công ty. Kỹ năng chỉ nên gồm file chữ (`.md`, `.txt`, `.csv`); file chạy được không được chép sang phần chung và Claude trong Trạm cũng không chạy chúng.
+
 ## Để Claude tự nhận việc
 
 Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc anh Cường giao mà không cần bạn nhắc, chạy thêm Trạm:
