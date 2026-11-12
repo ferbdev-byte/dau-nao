@@ -95,21 +95,27 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
   .view>.card{position:static;width:auto;max-height:none;order:3}
   .dock{position:static;order:2}.hint{display:none}}
 
-/* bốn số đo */
-.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin:0}
-.rail>div{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:12px 16px 13px;min-width:0;display:flex;flex-direction:column;gap:2px;border-bottom:3px solid var(--off)}
-.rail>.ok{border-bottom-color:var(--ready)} .rail>.warn{border-bottom-color:var(--mark)} .rail>.bad{border-bottom-color:var(--danger)}
-.rail dt{font-size:var(--t-sm);color:var(--muted);line-height:1.3}
-.rail dd{margin:0;min-width:0}
-.rail .v{font-family:var(--display);font-weight:500;font-size:16px;line-height:1.25;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;overflow-wrap:anywhere}
-.rail .v b{font-weight:600;font-size:32px;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+/* bốn số đo: một dải mỏng liền nhau, không phải bốn thẻ lớn. Chấm trước nhãn là mức độ; ô Hồ sơ có mười hai cột nhỏ là hồ sơ theo giờ */
+.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.rail>div{position:relative;padding:9px 16px 10px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;border-left:1px solid var(--line)}
+.rail>div:first-child{border-left:0}
+.rail dt{grid-column:1;font-size:12px;color:var(--muted);line-height:1.3;display:flex;align-items:center;gap:6px}
+.rail dt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--off)}
+.rail .ok dt::before{background:var(--ready)} .rail .warn dt::before{background:var(--mark)} .rail .bad dt::before{background:var(--danger)}
+.rail dd{margin:0;min-width:0;grid-column:1}
+.rail .v{font-family:var(--display);font-weight:500;font-size:14.5px;line-height:1.3;display:flex;align-items:baseline;gap:0 6px;white-space:nowrap;overflow:hidden}
+.rail .v span{overflow:hidden;text-overflow:ellipsis}
+.rail .v b{font-weight:600;font-size:21px;line-height:1.15;color:var(--accent);font-variant-numeric:tabular-nums}
 .rail .bad .v,.rail .bad .v b{color:var(--danger)}
-.rail .s{font-size:var(--t-sm);color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
-.rail .lnk{font:inherit;font-size:var(--t-sm);font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.rail .s{font-size:12px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail .lnk{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .rail .lnk:disabled{color:var(--muted);cursor:default;text-decoration:none}
 .rail .lnk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:1100px){.rail{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:460px){.rail{grid-template-columns:minmax(0,1fr)}}
+.rail .sp{grid-column:2;grid-row:1/span 3;display:flex;align-items:flex-end;gap:2.5px;height:34px}
+.rail .sp i{width:5px;min-height:3px;border-radius:2px;background:var(--line)}
+.rail .sp .co{background:var(--accent)} .rail .sp .nay{background:var(--mark)}
+@media (max-width:1100px){.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.rail>div:nth-child(odd){border-left:0}.rail>div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media (max-width:460px){.rail{grid-template-columns:minmax(0,1fr)}.rail>div{border-left:0}.rail>div:nth-child(n+2){border-top:1px solid var(--line)}}
 
 .console{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border:1px dashed var(--line);border-radius:var(--r-lg);padding:8px 14px}
 .group{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:center}
@@ -118,11 +124,10 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .time input{flex:1;min-width:0;accent-color:var(--accent)}
 .time output{font-family:var(--display);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;min-width:3em}
 
-/* các thẻ việc */
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);align-items:start}
-.grid .w2{grid-column:span 2}
-@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.grid .w2{grid-column:auto}}
+/* ba thẻ việc đặt cạnh nhau: cần để ý, ra lệnh, nhật ký. Thẻ nào dài thì tự cuộn bên trong, không đẩy trang dài ra */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:var(--sp-3);align-items:stretch}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid .w2x{grid-column:span 2}}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.grid .w2x{grid-column:auto}}
 .panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:15px 16px 16px;min-width:0;box-shadow:var(--shadow)}
 .panel>h2,.ranks h2{font-family:var(--display);font-weight:600;font-size:16.5px;line-height:1.25;margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
 .panel>h2 small,.ranks h2 small{font-family:var(--body);font-weight:400;font-size:var(--t-sm);color:var(--muted)}
@@ -138,7 +143,7 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .pill.ready{color:var(--ready);background:var(--ready-bg)} .pill.wait{color:var(--wait);background:var(--wait-bg)} .pill.off{color:var(--off);background:var(--off-bg)}
 .lbl{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 2px;line-height:1.3}
-.msgs{display:flex;flex-direction:column;gap:var(--sp-2);max-height:230px;overflow-y:auto;font-size:14px;line-height:1.45;margin-bottom:10px}
+.msgs{display:flex;flex-direction:column;gap:var(--sp-2);max-height:132px;scrollbar-width:thin;overflow-y:auto;font-size:14px;line-height:1.45;margin-bottom:10px}
 .msgs p{margin:0;padding:8px 12px;border-radius:var(--r-md);max-width:92%;overflow-wrap:anywhere}
 .msgs .u{align-self:flex-end;background:var(--accent);color:var(--on-accent)}
 .msgs .b{align-self:flex-start;background:var(--panel2)}
@@ -148,7 +153,7 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .ask input::placeholder{color:var(--muted);opacity:1}
 .ask input:focus-visible,.quick select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .err{color:var(--danger);font-size:var(--t-sm);margin:6px 0 0}
-.fine{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.fine{color:var(--muted);font-size:12px;line-height:1.4;margin:7px 0 0}
 /* nhật ký là một trục thời gian: giờ bên trái, chấm màu của nơi có chuyện nằm trên trục, chuyện mới nhất viết đậm */
 .log{list-style:none;margin:0;padding:2px 0;max-height:196px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;font-size:13.5px;line-height:1.42}
 .log li{position:relative;display:grid;grid-template-columns:40px 15px minmax(0,1fr);gap:9px;align-items:start;padding:5px 6px 5px 0;border-radius:var(--r-sm)}
@@ -185,30 +190,39 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .sk p{margin:0;padding:0 10px 8px 39px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .sk details>.btn{margin:0 10px 9px 39px}
 
-/* cần để ý */
-.watch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.watch li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 12px 11px;border-radius:var(--r-md);background:var(--panel2);border-left:4px solid var(--off)}
+/* cần để ý: mỗi mục một dòng gọn, vạch màu bên trái là mức độ, nhãn mức độ viết liền trước câu */
+.watch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:212px;overflow-y:auto;scrollbar-width:thin}
+.watch li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 10px 8px 11px;border-radius:var(--r-sm);background:var(--panel2);border-left:3px solid var(--off)}
 .watch li.cao{background:var(--t-pink);border-left-color:var(--danger)}
 .watch li.vua{background:var(--t-yellow);border-left-color:var(--mark)}
 .watch li.ok{background:var(--t-green);border-left-color:var(--ready)}
-.watch .sev{grid-column:1/-1;font-size:12px;font-weight:600;line-height:1.3;color:var(--off);width:fit-content}
+.watch p{margin:0;font-size:13.5px;line-height:1.42;overflow-wrap:anywhere}
+.watch .sev{font-size:12px;font-weight:600;color:var(--off);margin-right:7px;white-space:nowrap}
 .watch .cao .sev{color:var(--danger)} .watch .vua .sev{color:var(--wait)} .watch .ok .sev{color:var(--ready)}
-.watch .t{font-weight:500;overflow-wrap:anywhere;line-height:1.4}
-.watch .g{grid-column:1;color:var(--muted);font-size:var(--t-sm);line-height:1.4}
-.watch .btn{grid-column:2;grid-row:2/span 2;align-self:start}
-.quick{flex-wrap:wrap}
-.quick select{flex:1 1 100%;max-width:none;padding:6px 8px}
+.watch .g{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:1px}
+.watch .btn{padding:4px 11px;font-size:12.5px}
+/* ra lệnh: một thẻ, hai việc. Giao việc cho một người, hoặc hỏi Toà Điều hành */
+.seg{display:flex;gap:3px;background:var(--panel2);border-radius:999px;padding:3px;margin:0 0 10px;width:fit-content;max-width:100%}
+.seg button{font:inherit;font-size:var(--t-sm);font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:4px 14px;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-selected="true"]{background:var(--fg);color:var(--panel)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cmd .pane{display:none}
+.cmd[data-mode="giao"] .pane[data-pane="giao"],.cmd[data-mode="hoi"] .pane[data-pane="hoi"]{display:block}
+.quick{flex-wrap:nowrap}
+.quick select{flex:0 1 auto;max-width:34%;padding:6px 8px}
+@media (max-width:460px){.quick{flex-wrap:wrap}.quick select{max-width:none;flex:1 1 100%}}
 
 /* việc đã giao: ba ngăn, mỗi lần xem một ngăn */
-.tabs{display:flex;gap:3px;margin:var(--sp-3) 0 0;background:var(--panel2);border-radius:var(--r-md);padding:3px}
-.tabs button{font:inherit;font-size:var(--t-sm);font-weight:600;color:var(--muted);background:none;border:0;border-radius:9px;padding:5px 10px;cursor:pointer;display:flex;align-items:baseline;gap:7px;flex:1 1 0;justify-content:space-between;min-width:0}
-.tabs button b{font-family:var(--display);font-weight:600;font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:3px;margin:10px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:4px 10px 5px;cursor:pointer;display:flex;align-items:baseline;gap:6px;min-width:0}
+.tabs button b{font-family:var(--display);font-weight:600;font-size:14px;line-height:1.1;font-variant-numeric:tabular-nums}
 .tabs button:hover{color:var(--fg)}
-.tabs button[aria-selected="true"]{background:var(--fg);color:var(--panel)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
 .tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .col{display:none;padding-top:10px;min-width:0}
 .board[data-tab="cho"] .col[data-col="cho"],.board[data-tab="lam"] .col[data-col="lam"],.board[data-tab="xong"] .col[data-col="xong"]{display:block}
-.col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1);max-height:300px;overflow-y:auto}
+.col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1);max-height:128px;overflow-y:auto;scrollbar-width:thin}
 .col li button{font:inherit;color:inherit;text-align:left;width:100%;background:var(--panel2);border:1px solid transparent;border-left:4px solid var(--off);border-radius:var(--r-sm);padding:7px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
 .col[data-col="lam"] li button{background:var(--t-blue);border-left-color:var(--accent)}
 .col[data-col="xong"] li button{background:var(--t-green);border-left-color:var(--ready)}
@@ -219,17 +233,6 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .col .tk{font-size:var(--t-sm);color:var(--ready);overflow-wrap:anywhere}
 .col .none{color:var(--muted);font-size:var(--t-sm);line-height:1.45}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* hồ sơ theo giờ: một con số lớn, rồi mười hai cột từ 7h tới 18h; cột của giờ này đứng trên một dải sáng */
-.big{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font-size:var(--t-sm);color:var(--muted);line-height:1.4}
-.big b{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
-.hours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:118px;margin:0;padding:0;list-style:none}
-.hours li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;min-width:0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;border-radius:10px;padding:6px 0 5px}
-.hours i{display:block;width:62%;max-width:26px;min-height:4px;border-radius:99px;background:var(--line)}
-.hours .co i{background:linear-gradient(to top,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--panel)))}
-.hours .nay{color:var(--fg);font-weight:600;background:linear-gradient(to top,var(--t-yellow),transparent)}
-.hours .nay i{background:var(--mark)}
-.hours b{font-weight:600;color:var(--fg);font-size:12px;line-height:1}
 
 /* ai đang ở văn phòng: một dải gọn. Mỗi phòng ban, mỗi người, mỗi model là một hình đại diện kèm tên và một dòng đang làm gì; vòng quanh hình là trạng thái */
 .ranks{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 26px;align-items:start;padding-bottom:12px}
@@ -348,42 +351,42 @@ dialog.pal::backdrop{background:#0f1b2d59}
         <h2>Cần để ý <small id="watch-count"></small></h2>
         <ul class="watch" id="watch" aria-live="polite"></ul>
       </section>
-      <section class="panel">
-        <h2>Việc đã giao <small id="tasks-count"></small></h2>
-        <form class="ask quick" id="quick" novalidate>
-          <label class="vh" for="quick-who">Giao cho</label>
-          <select id="quick-who"></select>
-          <input type="text" id="quick-in" maxlength="600" autocomplete="off" placeholder="Việc cần giao, ví dụ: soạn báo giá cho công ty A" aria-label="Nội dung việc cần giao">
-          <button type="submit" class="btn go">Giao việc</button>
-        </form>
-        <p class="err" id="quick-err" hidden>Viết rõ việc cần giao, ít nhất 8 ký tự.</p>
-        <div class="board" id="board" data-tab="cho">
-          <div class="tabs" role="tablist" aria-label="Trạng thái việc">
-            <button type="button" role="tab" data-tab="cho" aria-selected="true">Chờ nhận <b id="n-cho">0</b></button>
-            <button type="button" role="tab" data-tab="lam" aria-selected="false">Đang làm <b id="n-lam">0</b></button>
-            <button type="button" role="tab" data-tab="xong" aria-selected="false">Đã xong <b id="n-xong">0</b></button>
+      <section class="panel cmd" id="cmd" data-mode="giao" aria-label="Ra lệnh">
+        <div class="seg" id="seg" role="tablist" aria-label="Ra lệnh">
+          <button type="button" role="tab" data-mode="giao" aria-selected="true">Giao việc</button>
+          <button type="button" role="tab" data-mode="hoi" aria-selected="false">Hỏi Toà Điều hành</button>
+        </div>
+        <div class="pane" data-pane="giao">
+          <form class="ask quick" id="quick" novalidate>
+            <label class="vh" for="quick-who">Giao cho</label>
+            <select id="quick-who"></select>
+            <input type="text" id="quick-in" maxlength="600" autocomplete="off" placeholder="Việc cần giao, ví dụ: soạn báo giá cho công ty A" aria-label="Nội dung việc cần giao">
+            <button type="submit" class="btn go">Giao việc</button>
+          </form>
+          <p class="err" id="quick-err" hidden>Viết rõ việc cần giao, ít nhất 8 ký tự.</p>
+          <div class="board" id="board" data-tab="cho">
+            <div class="tabs" role="tablist" aria-label="Trạng thái việc">
+              <button type="button" role="tab" data-tab="cho" aria-selected="true">Chờ nhận <b id="n-cho">0</b></button>
+              <button type="button" role="tab" data-tab="lam" aria-selected="false">Đang làm <b id="n-lam">0</b></button>
+              <button type="button" role="tab" data-tab="xong" aria-selected="false">Đã xong <b id="n-xong">0</b></button>
+            </div>
+            <div class="col" data-col="cho"><ul id="t-cho"></ul></div>
+            <div class="col" data-col="lam"><ul id="t-lam"></ul></div>
+            <div class="col" data-col="xong"><ul id="t-xong"></ul></div>
           </div>
-          <div class="col" data-col="cho"><ul id="t-cho"></ul></div>
-          <div class="col" data-col="lam"><ul id="t-lam"></ul></div>
-          <div class="col" data-col="xong"><ul id="t-xong"></ul></div>
+          <span id="tasks-count" hidden></span>
+        </div>
+        <div class="pane" data-pane="hoi">
+          <div class="msgs" id="msgs" aria-live="polite"></div>
+          <form class="ask" id="ask" novalidate>
+            <input type="text" id="ask-in" autocomplete="off" maxlength="300" placeholder="Ví dụ: gọi họp giao ban" aria-label="Lời nhắn cho Toà Điều hành">
+            <button type="submit" class="btn" id="ask-btn">Gửi</button>
+          </form>
+          <p class="err" id="ask-err" hidden>Nhập lời nhắn trước khi gửi.</p>
+          <p class="fine" id="ask-note">Số liệu trong câu trả lời ở đây là của mô phỏng.</p>
         </div>
       </section>
-      <section class="panel">
-        <h2>Hỏi Toà Điều hành</h2>
-        <div class="msgs" id="msgs" aria-live="polite"></div>
-        <form class="ask" id="ask" novalidate>
-          <input type="text" id="ask-in" autocomplete="off" maxlength="300" placeholder="Ví dụ: gọi họp giao ban" aria-label="Lời nhắn cho Toà Điều hành">
-          <button type="submit" class="btn" id="ask-btn">Gửi</button>
-        </form>
-        <p class="err" id="ask-err" hidden>Nhập lời nhắn trước khi gửi.</p>
-        <p class="fine" id="ask-note">Số liệu trong câu trả lời ở đây là của mô phỏng.</p>
-      </section>
-      <section class="panel">
-        <h2>Hồ sơ theo giờ <small id="hours-sub">7h tới 18h</small></h2>
-        <p class="big" id="hours-top"></p>
-        <ol class="hours" id="hours" aria-label="Số hồ sơ về kho theo từng giờ"></ol>
-      </section>
-      <section class="panel w2">
+      <section class="panel w2x">
         <h2>Nhật ký</h2>
         <ol class="log" id="log"></ol>
       </section>
