@@ -19,21 +19,21 @@ const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài'};
 const ENT=[
  {id:'me',kind:'me',name:'Bạn (Cường)',role:'Nhà sáng lập, người giao việc',col:0xd1497a},
  {id:'brain',kind:'agent',name:'Thiên Khu',role:'Toà Điều hành · Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
-  next:'Đã đăng nhập gói Ultra trên máy host. Vào C:\\Kho, gõ claude và chọn Yes một lần để bỏ các câu hỏi quyền.'},
- {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng · Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'wait',col:0x5a9cff,
-  next:'Máy host đã chạy Syncthing. Cần Device ID của một máy nhân viên để ghép.'},
- {id:'backup',kind:'agent',name:'Thủ Kho',role:'Phòng Vận hành · rclone đẩy bản sao lưu lên Cloud',st:'off',col:0x4fd0d8,
-  next:'Chưa cài. Cho Claude biết cloud 5 đến 20TB của anh là hãng nào.'},
- {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích · báo cáo 7h35 và nhắc việc 17h',st:'wait',col:0x6fe0a0,
-  next:'Máy chủ Thiên Khu tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao. Chuông nhắc việc 17h chưa có.'},
+  next:'Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.'},
+ {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng · Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
+  next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của Cường.'},
+ {id:'backup',kind:'agent',name:'Thủ Kho',role:'Phòng Vận hành · rclone đẩy bản sao lưu lên Cloud',st:'wait',col:0x4fd0d8,
+  next:'rclone đã cài, máy chủ tự sao lưu lúc 22h. Chưa có nơi nhận: chưa nối cloud, chưa cắm ổ ngoài.'},
+ {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích · báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
+  next:'Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.'},
  {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá · điều khiển màn hình các app',st:'ready',col:0xa98bff,
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật · Bitwarden giữ cookie, Thiên Khu không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài · nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
-  next:'Chưa nối. Nối sau khi Thủ Kho được cài.'},
+  next:'Chưa nối cloud nào.'},
  {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên · mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
-  next:'Đã có trên máy host. Mới có thư mục thử của Cường.'}
+  next:'Đã có trên máy host, đang nhận file từ máy làm việc của Cường. Chưa có bản sao lưu.'}
 ];
 if(live){ST.wait='Đang chờ';ENT.forEach(e=>{if(e.st){e.st='wait';e.next='Đang lấy trạng thái từ máy host…'}})}
 const E={};ENT.forEach(e=>E[e.id]=e);
@@ -99,9 +99,9 @@ const ROOMS=[],R={};
 const CITY=['Hà Nội','TP.HCM','Đà Nẵng','Cần Thơ','Hải Phòng','Huế','Nha Trang','Biên Hòa','Vũng Tàu','Quy Nhơn','Vinh','Đà Lạt','Thái Nguyên','Buôn Ma Thuột'];
 function mkRoomEnt(d){
   const i=ROOMS.length,id='r'+i,own=!!d.owner;
-  const e={id,kind:'room',name:'Bàn '+d.name,col:own?0xd1497a:hsl((.09+i*.618034)%1,.6,.5),st:live?'wait':own?'wait':'off',
+  const e={id,kind:'room',name:'Bàn '+d.name,col:own?0xd1497a:hsl((.09+i*.618034)%1,.6,.5),st:live?'wait':own?'ready':'off',
     role:live?'Bàn trong khu làm việc · thư mục Nhan-vien\\'+d.name:own?'Bàn của anh · máy làm việc của Cường':'Bàn của nhân viên '+d.name+' · làm từ xa ở '+d.city+' · Claude Pro',
-    next:live?'Đang lấy trạng thái từ máy host…':own?'Cài Syncthing trên máy làm việc của anh rồi gửi Device ID để ghép.':'Người ví dụ. Cấp tài khoản Claude Pro, cài Syncthing, gửi Device ID.'};
+    next:live?'Đang lấy trạng thái từ máy host…':own?'Đã ghép với máy host tối 12/11/2026.':'Người ví dụ. Gửi họ file hướng dẫn kết nối, họ thêm HOST, rồi duyệt ở máy host.'};
   ENT.push(e);E[id]=e;
   const r={e,i,id,owner:own,staff:d.name,short:own&&!live?'Máy Cường':d.name,tag:short(d.name,14),
     docs:[],queue:[],jobs:[],online:false,pulse:0,sendT:0,spT:0,today:0,

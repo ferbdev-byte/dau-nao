@@ -2,7 +2,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Roboto+Slab:wght@500;700&display=swap">
 <style>
-/* Layout: thanh trên cùng (tên công ty, đồng hồ, số liệu); khuôn viên 3D lớn bên trái có nút điều khiển phủ lên;
+/* Layout: thanh trên cùng (tên công ty, đồng hồ, số liệu); bảng điều hành (điều cần để ý bên trái, việc đã giao bên phải);
+   khuôn viên 3D lớn bên trái có nút điều khiển phủ lên;
    cột thẻ hồ sơ, truyền lệnh, nhật ký bên phải; bàn điều khiển và danh sách phòng ban, nhân viên, model bên dưới. */
 :root{
   --bg:#e4e6e0; --panel:#f5f5f0; --panel2:#eaece5; --line:#cdd1c6; --fg:#1b221e; --muted:#59645c;
@@ -108,6 +109,33 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
 .roster .n i{flex:none;width:10px;height:10px;border-radius:2px}
 .roster .a{font-size:var(--t-sm);color:var(--muted);min-height:2.7em;line-height:1.35}
 .note{color:var(--muted);font-size:var(--t-sm);margin:0;max-width:80ch}
+/* bảng điều hành: việc vận hành đứng trước, cảnh 3D đứng sau */
+.ops{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--sp-4);align-items:start}
+@media (max-width:940px){.ops{grid-template-columns:minmax(0,1fr)}}
+.panel>h2 small{font-family:var(--body);font-weight:400;font-size:var(--t-sm);color:var(--muted);margin-left:8px}
+.watch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-3);max-height:300px;overflow-y:auto}
+.watch li{border-left:4px solid var(--off);padding:2px 0 2px 10px;display:flex;flex-direction:column;gap:3px}
+.watch li.cao{border-color:var(--danger)}
+.watch li.vua{border-color:var(--wait)}
+.watch li.ok{border-color:var(--ready);color:var(--muted)}
+.watch .t{font-weight:500;overflow-wrap:anywhere;line-height:1.4}
+.watch .g{color:var(--muted);font-size:var(--t-sm);line-height:1.4}
+.watch .btn{align-self:flex-start;padding:3px 10px;margin-top:2px}
+.quick select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;max-width:9.5em}
+.quick select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);margin-top:var(--sp-3)}
+@media (max-width:620px){.board{grid-template-columns:minmax(0,1fr)}.quick{flex-wrap:wrap}.quick input{flex-basis:100%}}
+.col h3{font-size:var(--t-xs);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:4px}
+.col h3 b{color:var(--fg);font-variant-numeric:tabular-nums}
+.col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1);max-height:236px;overflow-y:auto}
+.col li button{font:inherit;color:inherit;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.col li button:hover{border-color:var(--accent)}
+.col li button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.col .tt{font-weight:500;overflow-wrap:anywhere;line-height:1.35}
+.col .tm{font-size:var(--t-sm);color:var(--muted)}
+.col .tk{font-size:var(--t-sm);color:var(--ready);overflow-wrap:anywhere}
+.col .none{color:var(--muted);font-size:var(--t-sm);padding:2px 0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sess{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
 .sess li{display:flex;flex-direction:column;border-left:3px solid var(--brass);padding:2px 0 2px 9px;min-width:0}
 .sess b{font-weight:600;overflow-wrap:anywhere}
@@ -133,6 +161,28 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
       <div><dt id="l-backed">Đã sao lưu</dt><dd id="s-backed">128/128</dd></div>
     </dl>
   </header>
+
+  <section class="ops" id="ops" aria-label="Bảng điều hành">
+    <div class="panel">
+      <h2>Cần để ý <small id="watch-count"></small></h2>
+      <ul class="watch" id="watch" aria-live="polite"></ul>
+    </div>
+    <div class="panel">
+      <h2>Việc đã giao <small id="tasks-count"></small></h2>
+      <form class="ask quick" id="quick" novalidate>
+        <label class="vh" for="quick-who">Giao cho</label>
+        <select id="quick-who"></select>
+        <input type="text" id="quick-in" maxlength="600" autocomplete="off" placeholder="Giao một việc, ví dụ: soạn báo giá cho công ty A trước thứ Sáu" aria-label="Nội dung việc cần giao">
+        <button type="submit" class="btn">Giao việc</button>
+      </form>
+      <p class="err" id="quick-err" hidden>Viết rõ việc cần giao, ít nhất 8 ký tự.</p>
+      <div class="board">
+        <div class="col"><h3>Chờ nhận <b id="n-cho">0</b></h3><ul id="t-cho"></ul></div>
+        <div class="col"><h3>Đang làm <b id="n-lam">0</b></h3><ul id="t-lam"></ul></div>
+        <div class="col"><h3>Đã xong <b id="n-xong">0</b></h3><ul id="t-xong"></ul></div>
+      </div>
+    </div>
+  </section>
 
   <div class="deck">
     <div class="left">
@@ -198,5 +248,5 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
     <h2>Trung tâm dữ liệu</h2>
     <div class="roster" id="r-places"></div>
   </section>
-  <p class="note" id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng agent nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 03:12 ngày 12/11/2026.</p>
+  <p class="note" id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng bộ phận nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 00:30 ngày 13/11/2026.</p>
 </div>

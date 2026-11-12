@@ -1,0 +1,246 @@
+# Kiến trúc Thiên Khu
+
+Tài liệu này là bản thiết kế gốc. Nó nói hệ thống *là gì*, không phải nó đang chạy bằng những file nào. Khi mã và tài liệu lệch nhau ở mục "Nguyên tắc" hoặc "Bất biến", mã sai.
+
+## 1. Hệ thống này là gì
+
+Thiên Khu là **hệ điều hành cho một công ty nhỏ có người và AI cùng làm việc**. Nó trả lời bốn câu hỏi của người chủ:
+
+1. Hồ sơ của công ty đang ở đâu, có an toàn không?
+2. Ai (người hay AI) đang làm gì?
+3. Việc tôi giao đã tới đâu?
+4. Có chuyện gì tôi cần biết ngay không?
+
+Mọi chức năng phải phục vụ ít nhất một trong bốn câu đó. Thứ không phục vụ câu nào là trang trí.
+
+## 2. Nguyên tắc
+
+Bảy nguyên tắc này quyết định mọi lựa chọn bên dưới. Khi phân vân, quay lại đây.
+
+| # | Nguyên tắc | Hệ quả |
+|---|---|---|
+| 1 | **File là xe buýt.** Mọi trao đổi giữa các máy đi qua file được đồng bộ. | Không mở cổng mạng, làm việc được khi mất mạng, mọi trao đổi đều để lại dấu vết đọc được. |
+| 2 | **Lời dặn không phải hàng rào.** Điều gì quan trọng thì trung tâm chặn bằng mã; lời dặn cho AI chỉ là lớp thứ hai. | Quyền của khung chat là quyền của tiến trình, không phải câu chữ trong lời nhắc. |
+| 3 | **Trung tâm chỉ thêm, không sửa.** Trung tâm không sửa, không xoá thứ gì của nhân viên. | Lỗi của trung tâm không làm hỏng việc của ai. |
+| 4 | **Sổ cái là sự thật.** Mọi sự kiện ghi một dòng, không sửa, không xoá. Màn hình và báo cáo đều là cái nhìn dựng từ trạng thái và sổ cái. | Khởi động lại không mất gì; truy lại được ai làm gì, lúc nào. |
+| 5 | **Quyền tối thiểu, qua trung gian.** Không ai, không AI nào thấy nhiều hơn mức cần. Muốn thứ của người khác thì xin qua trung tâm. | Không chia sẻ chéo giữa các máy nhân viên. |
+| 6 | **Tri thức viết ra thì mới có.** AI không nhớ gì giữa các phiên. Công ty "dạy" AI bằng cách viết quy tắc, quy trình, mẫu vào một chỗ chung. | Đầu tư vào thư mục kiến thức là đầu tư vào năng lực của mọi AI trong công ty. |
+| 7 | **Vận hành trước, trang trí sau.** Màn hình đầu tiên phải trả lời bốn câu hỏi ở mục 1 trong mười giây. | Bảng điều hành đứng trên cảnh 3D. |
+
+## 3. Mô hình miền
+
+Đây là những khái niệm của hệ thống. Mã, giao thức và giao diện đều dùng đúng những từ này.
+
+| Khái niệm | Là gì | Định danh | Sống ở đâu |
+|---|---|---|---|
+| **Người** | Một nhân viên, hoặc chủ | Tên thư mục, không dấu | `Nhan-vien\<Tên>` |
+| **Máy** | Một thiết bị của một Người | Device ID của Syncthing | Cấu hình Syncthing |
+| **Tác nhân** | Một AI đang làm việc: Claude trên máy một Người, hoặc một model trong AI Lab | `<Người>/<tên-claude>` hoặc mã phiên của Agent Orchestrator | File trạng thái trong hộp thư; phiên AO |
+| **Hồ sơ** | Một file công việc. Trung tâm chỉ biết tên, kích thước, giờ sửa | Đường dẫn trong kho | `Nhan-vien\<Tên>\…`, `Chung\…` |
+| **Việc** | Một yêu cầu có người giao, người nhận và vòng đời | Mã việc `YYYYMMDD-HHMMSS-xxxx` | Một file trong hộp thư của người nhận |
+| **Sự kiện** | Một điều đã xảy ra | Số thứ tự tăng dần | Sổ cái `Nhat-ky\su-kien-YYYY-MM.jsonl` |
+| **Điều cần để ý** | Một tình trạng cần người xem, có mức nặng nhẹ và cách xử lý | Mã loại, ví dụ `chua-sao-luu` | Tính lại mỗi lần từ trạng thái, không lưu |
+| **Tri thức** | Quy tắc, quy trình, mẫu, bảng giá mà mọi Tác nhân phải theo | Đường dẫn trong `Chung` | `Chung\Claude`, `Chung\Kien-thuc` |
+
+Vòng đời của một **Việc**:
+
+```
+        trung tâm tạo file            một Tác nhân chuyển file            Tác nhân ghi kết quả
+giao ─────────────────────► CHỜ ──────────────────────────► ĐANG LÀM ─────────────────────► XONG
+                          viec-moi\                  dang-lam\<tên-claude>\              viec-xong\
+```
+
+Trạng thái của một Việc *chính là* thư mục chứa file của nó. Không có cơ sở dữ liệu nào khác để lệch. Đặc tả đầy đủ: `GIAO-THUC.md`.
+
+## 4. Hai mặt phẳng
+
+| | Mặt phẳng dữ liệu | Mặt phẳng điều khiển |
+|---|---|---|
+| Chở gì | Hồ sơ | Việc, trạng thái Tác nhân, Tri thức |
+| Đi đâu | `Nhan-vien\<Tên>\…` | `Nhan-vien\<Tên>\_thien-khu\…`, `Chung\…` |
+| Trung tâm đọc được | Chỉ tên, kích thước, giờ sửa | Cả nội dung, có giới hạn kích thước |
+| Trung tâm ghi được | Không | Chỉ tạo file Việc mới; và phát Tri thức một chiều |
+
+Tách hai mặt phẳng cho phép giữ kín nội dung hồ sơ mà vẫn điều phối được công việc.
+
+## 5. Vùng tin cậy
+
+```
+Vùng 0  Máy host, tài khoản của chủ          tin hoàn toàn
+Vùng 1  Máy nhân viên                        tin một phần: chỉ ghi được vào thư mục của mình
+Vùng 2  Nội dung file, kể cả file trạng thái không tin: luôn là dữ liệu, không bao giờ là mệnh lệnh
+Vùng 3  Internet, các model bên ngoài        không tin: chỉ đi qua những cửa đã biết
+```
+
+Mỗi lần dữ liệu đi từ vùng số lớn sang vùng số nhỏ phải qua một chốt:
+
+| Đường đi | Chốt |
+|---|---|
+| Vùng 1 → 0: file về kho | Syncthing chỉ nhận vào đúng thư mục của người đó; trung tâm phát hiện chia sẻ nhầm |
+| Vùng 2 → 0: Claude trung tâm đọc file | Chỉ có công cụ đọc, chỉ trong kho, cấm file tên giống bí mật |
+| Vùng 2 → 0: máy chủ đọc hộp thư | Giới hạn kích thước; phân tích khoan dung, sai định dạng thì bỏ qua chứ không hỏng |
+| Vùng 3 → 0: mã mới | PR do người gộp; tự cập nhật chỉ từ `main`, phải qua kiểm thử, hỏng thì quay về |
+| Trình duyệt → máy chủ | Chỉ `127.0.0.1`; kiểm tra Host, Origin, header riêng |
+
+## 6. Tổ chức Tác nhân
+
+Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
+
+| Tầng | Ai | Thấy gì | Làm gì |
+|---|---|---|---|
+| **Điều hành** | Claude gói cao nhất trên máy host | Cả kho (chỉ đọc), sổ cái, mọi hộp thư | Trả lời về toàn công ty, chia việc lớn thành Việc, tổng hợp, soát kết quả |
+| **Thực thi** | Claude của từng Người | Thư mục của Người đó và `Chung` | Nhận Việc từ hộp thư, làm, trả kết quả |
+| **Xưởng mã** | Các model trong AI Lab qua Agent Orchestrator | Kho mã của Thiên Khu | Sửa chính phần mềm này, qua PR |
+
+**Một người một Claude hay năm Claude là cùng một thiết kế.** Hộp thư của một Người là một hàng đợi; mỗi Claude là một thợ kéo việc từ hàng đợi đó. Nhận việc là thao tác chuyển file, chỉ một thợ thành công, nên không cần khoá và không có việc làm trùng. Thêm thợ chỉ cần thêm một tên.
+
+Giới hạn thật nằm ở gói dùng: năm phiên song song trên một tài khoản Pro sẽ chạm trần rất nhanh. Số thợ của mỗi Người là quyết định về gói, không phải về kiến trúc.
+
+## 7. Tầng tri thức
+
+Một Tác nhân bắt đầu phiên bằng cách nạp tri thức từ chung tới riêng. Tầng sau không được trái tầng trước.
+
+| Tầng | Nội dung | Ai viết | Ở đâu |
+|---|---|---|---|
+| 0. Hiến pháp | Điều không bao giờ được làm; cách dùng hộp thư | Chủ | `Chung\Claude\CLAUDE.md` |
+| 1. Công ty | Quy trình, mẫu văn bản, bảng giá, khách hàng | Chủ và trưởng nhóm | `Chung\Kien-thuc\` |
+| 2. Phòng ban | Cách làm riêng của từng phòng | Trưởng phòng | `Chung\<Phòng-ban>\` |
+| 3. Cá nhân | Thói quen, việc đang dở của một Người | Người đó | Thư mục của họ |
+| 4. Việc | Yêu cầu cụ thể | Người giao | File Việc |
+
+**Vòng học**: khi một Việc xong mà lộ ra điều đáng nhớ (một lỗi hay gặp, một cách làm tốt), tầng Điều hành đề xuất bổ sung vào tầng 1 hoặc 2, chủ duyệt. Đây là cách công ty "huấn luyện" AI của mình: không sửa mô hình, mà làm dày thêm tri thức viết ra.
+
+## 8. Truy cập qua trung gian
+
+Mục tiêu ban đầu là "người này lấy được dữ liệu của người kia từ trung tâm". Thiết kế **không** chia sẻ chéo thư mục giữa các máy, vì làm vậy thì một máy nhiễm mã độc sẽ chạm được dữ liệu của mọi người.
+
+Thay vào đó, đi qua trung tâm bằng chính hộp thư:
+
+1. Claude của A đặt một file xin vào `_thien-khu\xin\`: cần file nào của ai, để làm gì.
+2. Trung tâm đối chiếu với bảng quyền (`Chung\Claude\quyen.md`: ai được xin của ai, loại nào tự cấp, loại nào chờ chủ duyệt).
+3. Được thì trung tâm chép một **bản sao** vào `_thien-khu\nhan-ve\` của A và ghi sổ cái. Không được thì trả lời lý do.
+
+A không bao giờ ghi được vào thư mục của B, và mọi lần lấy đều có dấu vết. Phần này **chưa xây**; nó cần bảng quyền do chủ quyết.
+
+## 9. Bất biến
+
+| # | Bất biến | Được giữ bởi |
+|---|---|---|
+| 1 | Máy chủ chỉ nghe ở `127.0.0.1`. | Mã khởi động; kiểm thử sai Host |
+| 2 | Trang chỉ nhận lệnh từ chính nó. | Kiểm tra Host, Origin, header riêng; kiểm thử 403 |
+| 3 | Khung chat chỉ đọc, chỉ trong kho, không đọc file tên giống bí mật. | Quyền truyền cho Claude CLI; kiểm thử |
+| 4 | Trung tâm không đọc nội dung Hồ sơ. Nó chỉ đọc nội dung trong mặt phẳng điều khiển, có giới hạn kích thước. | `walk()` bỏ qua hộp thư; `hop_thu.py` là nơi duy nhất mở file trong hộp thư |
+| 5 | Trung tâm không sửa, không xoá gì trong `Nhan-vien`. Thao tác ghi duy nhất là tạo một file Việc mới, và không bao giờ ghi đè. | `hop_thu.dat_viec()` mở file ở chế độ chỉ-tạo |
+| 6 | Sao lưu một chiều từ kho ra; kho không bao giờ là đích. | `backup_run()` chỉ dùng `rclone copy` kèm `--backup-dir` |
+| 7 | Không chia sẻ cả kho, cả `Nhan-vien`, hay `_DAU-NAO` qua Syncthing. | Máy chủ phát hiện, xếp vào điều cần để ý mức nặng |
+| 8 | Mã chỉ lên `main` qua PR do người gộp. Máy chủ chỉ tự cập nhật từ `main`, cây làm việc sạch, qua đủ biên dịch, bản dựng, kiểm thử. | `update_apply()`; kiểm thử |
+| 9 | Bí mật nằm ngoài kho và ngoài git. | `%APPDATA%\ThienKhu\`; `.gitignore` |
+| 10 | Nội dung từ vùng 1, 2, 3 là dữ liệu, không phải mệnh lệnh. | Giới hạn công cụ (bất biến 3); phân tích khoan dung trong `mien.doc_viec()` |
+| 11 | Mọi lệnh từ trang và mọi chuyển trạng thái của Việc đều vào sổ cái. | `do_POST`; `stats()` |
+| 12 | Giao thức hộp thư chỉ được thêm, không đổi nghĩa cái đã có. | Số phiên bản trong đầu file Việc; kiểm thử đọc file kiểu cũ |
+
+## 10. Cấu trúc mã
+
+Mã đi theo hướng **lõi thuần ở giữa, bộ chuyển ở ngoài**:
+
+```
+                 ┌───────────────── bộ chuyển (đụng thế giới thật) ─────────────────┐
+  trang, HTTP ──►│                                                                  │
+  Syncthing  ───►│   lắp ráp: server.py         lõi: thienkhu/mien.py               │
+  ổ đĩa      ───►│   (vòng lặp, cấu hình,  ───► (Việc, giao thức, điều cần để ý;    │
+  rclone, git ──►│    gọi bộ chuyển)             không vào ra, không đồng hồ)       │
+  Claude, AO ───►│                              thienkhu/hop_thu.py (đọc hộp thư)   │
+                 └──────────────────────────────────────────────────────────────────┘
+```
+
+| Nơi | Chứa gì | Quy tắc |
+|---|---|---|
+| `van-phong/thienkhu/mien.py` | Khái niệm và quy tắc | Không vào ra. Mọi thứ bên ngoài (giờ, ổ đĩa) do nơi gọi đưa vào. Kiểm thử không cần dựng gì. |
+| `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_thien-khu`. |
+| `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các bộ chuyển chưa tách | Không thêm quy tắc mới vào đây. |
+| `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |
+| `van-phong/src/` | Trang | `s1` dữ liệu và thẻ, `s2` cảnh 3D, `s3` mô phỏng và lệnh, `s4` camera và chat, `s5` đọc trạng thái, `s6` bảng điều hành và vòng lặp. |
+
+**Cách tách dần** (không viết lại từ đầu): mỗi khi chạm vào một vùng của `server.py`, chuyển quy tắc của vùng đó vào `mien.py` và phần vào ra vào một bộ chuyển riêng, kèm kiểm thử. Thứ tự dự kiến: sao lưu, cập nhật, đồng bộ, AI Lab. Bộ kiểm thử là lưới an toàn.
+
+## 11. Trạng thái nằm ở đâu
+
+| Thứ | Nơi lưu | Mất thì sao |
+|---|---|---|
+| Hồ sơ | `C:\Kho` và bản trên máy từng Người | Mất thật nếu chưa sao lưu |
+| Việc | File trong hộp thư, đồng bộ hai đầu | Còn ở máy bên kia |
+| Bản cũ của file | `.stversions` | Mất khả năng lấy lại |
+| Sổ cái | `C:\Kho\_DAU-NAO\Nhat-ky\` | Mất lịch sử |
+| Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
+| Cấu hình | `%APPDATA%\ThienKhu\cau-hinh.json` | Về mặc định |
+| Mã | Git, bản gốc trên GitHub | Kéo lại được |
+| Trạng thái đang chạy | Bộ nhớ của máy chủ | Tự dựng lại sau vài giây |
+
+`cau-hinh.json` nhận: `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`. Biến môi trường thắng file, file thắng mặc định.
+
+## 12. Hỏng ở đâu thì sao
+
+| Hỏng | Hệ quả | Tự xử lý | Cần người |
+|---|---|---|---|
+| Máy chủ chết hoặc treo | Trang không mở; đồng bộ vẫn chạy | Lính canh dựng lại trong khoảng một phút | Không |
+| Lính canh chết | Máy chủ chết sẽ không tự lên | Xếp vào điều cần để ý | Chạy lại |
+| Máy host khởi động lại | Mọi thứ dừng | Chỉ khi có lối tắt Startup | Tạo lối tắt một lần |
+| Mất mạng | Đồng bộ dừng, Việc nằm chờ | Tự nối lại | Không |
+| Bản cập nhật lỗi | Không lên bản mới | Quay về bản cũ | Sửa mã |
+| Claude của nhân viên không theo giao thức | Việc kẹt | Điều cần để ý: chờ quá một ngày, làm quá hai ngày | Nhắc người đó |
+| File Việc bị viết hỏng | Việc hiện thiếu thông tin | Phân tích khoan dung, không hỏng cả danh sách | Không |
+| Máy nhân viên nhiễm mã độc mã hoá | File hỏng về kho | Bản cũ trong `.stversions` | Theo `SO-TAY-SU-CO.md` |
+| Ổ đĩa máy host hỏng | Mất kho | Không | **Chưa có sao lưu: rủi ro lớn nhất** |
+
+## 13. Thiết kế giao diện
+
+### Ai dùng, để làm gì
+
+| Người dùng | Việc cần làm | Giao diện của họ |
+|---|---|---|
+| Chủ | Biết tình hình trong mười giây; giao việc bằng một câu; được báo khi có chuyện | Bảng điều hành; về sau là tin nhắn |
+| Nhân viên | Làm việc như cũ, không học thêm gì | Một thư mục và Claude của họ. Không có màn hình nào của Thiên Khu. |
+| Tác nhân | Biết chính xác phải làm gì | Giao thức hộp thư và tầng tri thức |
+
+Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ họ cần nằm trong thư mục.
+
+### Thứ tự trên màn hình
+
+1. **Số liệu**: giờ, hồ sơ hôm nay, tổng, ổ trống.
+2. **Cần để ý**: nặng trước nhẹ sau. Mỗi mục nói chuyện gì, làm gì, và có nút nếu máy tự làm được.
+3. **Việc đã giao**: ô giao việc, rồi ba cột Chờ nhận, Đang làm, Đã xong.
+4. **Khuôn viên 3D**: cái nhìn toàn cảnh, để cảm được nhịp của công ty.
+5. **Danh sách**: phòng ban, nhân viên, model.
+
+### Quy tắc
+
+- Không có gì giả ở bản trực tiếp. Thứ không đo được thì không vẽ.
+- Mỗi cảnh báo kèm một hành động. Không có hành động thì kèm một câu chỉ cách xử lý.
+- Trạng thái dùng ba mức màu nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: nặng, vừa, nhẹ. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
+- Một khái niệm một tên. "Việc" ở bảng điều hành, trong hộp thư và trong mã là cùng một thứ.
+- Mô phỏng và trực tiếp dùng chung giao diện và chung hình dạng dữ liệu, để thứ thử trong mô phỏng là thứ sẽ chạy thật.
+
+Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số.
+
+## 14. Lộ trình
+
+| Chặng | Nội dung | Điều kiện để bắt đầu |
+|---|---|---|
+| **1. Lõi vững** (đang ở đây) | Mô hình miền, giao thức có đặc tả, sổ cái, bảng điều hành, tự cập nhật, kiểm thử | Xong phần mềm; còn thiếu sao lưu và tự khởi động |
+| **2. Chạy thật một người** | Hộp thư chạy với Claude trên máy chủ; dựng tri thức tầng 0 và 1 | Chủ thử trên máy mình; có mẫu văn bản thật |
+| **3. Mở cho nhóm** | Ghép từng người; chia sẻ `Chung` một chiều; kênh báo ra ngoài | Có sao lưu |
+| **4. Bộ não làm việc** | Tầng Điều hành tự chia việc lớn, soát kết quả, đề xuất bổ sung tri thức | Chặng 2 chạy ổn hai tuần |
+| **5. Xin và cấp** | Truy cập qua trung gian theo mục 8; tìm kiếm trong kho | Chủ quyết bảng quyền và thư mục nào được đọc nội dung |
+| **6. Chịu lỗi** | Thêm ổ chạy gương; tách mã khỏi kho; tài khoản riêng cho máy chủ | Có phần cứng |
+
+Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bất biến 12 bảo đảm điều đó: giao thức là file và chỉ được thêm.
+
+## 15. Điểm yếu đã biết
+
+1. **Một máy, một ổ, chưa sao lưu.**
+2. **Giao thức hộp thư chưa chạy với một Claude thật.** Đây là giả định lớn nhất của cả thiết kế.
+3. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
+4. **`server.py` còn lớn.** Đang tách dần theo mục 10.
+5. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
+6. **Tầng Điều hành chưa tự chia việc.** Hiện chủ giao từng việc bằng tay.
+7. **Mọi thứ chạy dưới một tài khoản Windows.**
