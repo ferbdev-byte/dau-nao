@@ -63,6 +63,14 @@ const card=$('card'),logEl=$('log'),actText={me:'Đang đứng xem'},rosterAct={
 const RG={me:$('r-agents'),agent:$('r-agents'),room:$('r-rooms'),place:$('r-places'),model:$('r-models')};
 const actOf=id=>actText[id]||'Đang chờ';
 let roomActs=()=>[];
+/* danh sách dài trong thẻ thì gập lại, chỉ để một dòng đếm; thẻ vẽ lại vẫn nhớ cái nào đang mở */
+const OPEN={};
+const fold=(key,n)=>'<details class="fold" data-o="'+key+'"'+(OPEN[key]?' open':'')+'><summary><b>'+n+'</b> kỹ năng</summary>';
+/* một kỹ năng: câu đầu của mô tả làm tên gọi cho người đọc; bấm để mở tên thư mục và phần "dùng khi nào" */
+function skItem(k,them){
+  const d=String(k.desc||'').trim(),i=d.search(/[.!?](\s|$)/),ten=i>8?d.slice(0,i):d,con=i>8?d.slice(i+1).trim():'',n=String(k.name||'?'),key='sk:'+n;
+  return'<li><details data-o="'+esc(key)+'"'+(OPEN[key]?' open':'')+'><summary><i data-c="'+(n.charCodeAt(0)+n.length)%4+'">'+esc(n.charAt(0).toUpperCase())+'</i><b>'+esc(ten||n)+'</b></summary>'
+    +'<p><code>'+esc(n)+'</code>'+(con?' '+esc(/[.!?…]$/.test(con)?con:con+'…'):d?'':' Chưa có mô tả.')+'</p>'+(them||'')+'</details></li>'}
 function renderCard(){
   const e=E[selected],r=R[e.id];
   const acts=!ready3d?[]:r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
@@ -80,10 +88,10 @@ function renderCard(){
       '<p class="fine">Việc: '+(r.inbox||0)+' chờ, '+(r.doing||0)+' đang làm, '+(r.done||0)+' đã xong</p></div>'+
       '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>';
     const sk=r.skills||[];
-    h+='<div><p class="lbl">Kỹ năng của người này</p>'+(sk.length?'<ul class="sess skl">'+sk.slice(0,8).map((k,i)=>'<li><b>'+esc(k.name)+'</b><span>'+esc((k.desc||'Chưa có mô tả')+(k.chay?'. Có '+k.chay+' file chạy được, không được chép sang phần chung':''))+'</span><button type="button" class="btn" data-skill="'+i+'">'+(k.chung?'Cập nhật bản chung':'Đưa thành kỹ năng chung')+'</button></li>').join('')+'</ul>'
+    h+='<div><p class="lbl">Kỹ năng của người này</p>'+(sk.length?fold('sk-rieng',sk.length)+'<ul class="sk skl">'+sk.slice(0,8).map((k,i)=>skItem(k,(k.chay?'<p>Có '+k.chay+' file chạy được, không được chép sang phần chung.</p>':'')+'<button type="button" class="btn" data-skill="'+i+'">'+(k.chung?'Cập nhật bản chung':'Đưa thành kỹ năng chung')+'</button>')).join('')+'</ul></details>'
       :'<p class="fine">Chưa có kỹ năng nào. Người này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.</p>')+(r.sknote?'<p class="fine">'+esc(r.sknote)+'</p>':'')+'</div>'}
   if(e.id==='brain'&&ready3d){const sk=SKC();
-    h+='<div><p class="lbl">Kỹ năng chung của công ty</p>'+(sk.length?'<ul class="sess">'+sk.slice(0,10).map(k=>'<li><b>'+esc(k.name)+'</b><span>'+esc(k.desc||'Chưa có mô tả')+'</span></li>').join('')+'</ul>'
+    h+='<div><p class="lbl">Kỹ năng chung của công ty</p>'+(sk.length?fold('sk-chung',sk.length)+'<ul class="sk">'+sk.slice(0,10).map(k=>skItem(k,'')).join('')+'</ul></details>'
       :'<p class="fine">Chưa có. Mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung” ở kỹ năng anh muốn cả công ty dùng.</p>')+'</div>'}
   if(e.kind==='me')h+='';
   else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+esc(e.stt||ST[e.st])+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
@@ -95,13 +103,16 @@ function renderCard(){
   const f=$('btn-follow');
   if(f)f.addEventListener('click',()=>{stopTour();followId=followId===e.id?null:e.id;if(followId)flyTo(e.id);f.setAttribute('aria-pressed',String(followId===e.id))});
   Array.prototype.forEach.call(card.querySelectorAll('[data-act]'),b=>b.addEventListener('click',()=>acts[+b.dataset.act][1]()));
+  Array.prototype.forEach.call(card.querySelectorAll('details[data-o]'),d=>d.addEventListener('toggle',()=>{OPEN[d.dataset.o]=d.open}));
   for(const k in rosterBtn)rosterBtn[k].setAttribute('aria-pressed',String(k===selected));
 }
 function addRoster(e){
   if(e.kind==='me')return;
   const b=document.createElement('button');b.type='button';b.id='agent-'+e.id;b.dataset.id=e.id;
-  b.innerHTML='<span class="n"><i style="background:'+hex(e.col)+'"></i>'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'');
-  rosterAct[e.id]=b.children[1];rosterPill[e.id]=b.children[2]||null;rosterBtn[e.id]=b;
+  /* mỗi mục là một thẻ tên: hình đại diện vẽ bằng màu của chính người hay phòng đó, vòng quanh hình là trạng thái */
+  b.dataset.k=e.id==='cloud'?'cloud':e.kind;
+  b.innerHTML='<i class="av" style="--c:'+hex(e.col)+'"></i><span class="n">'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'');
+  rosterAct[e.id]=b.children[2];rosterPill[e.id]=b.children[3]||null;rosterBtn[e.id]=b;
   b.addEventListener('click',()=>{stopTour();select(e.id,true)});RG[e.kind].appendChild(b);
 }
 ENT.forEach(addRoster);
@@ -110,6 +121,7 @@ function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followI
   if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
 function log(who,text,time){
   const li=document.createElement('li'),e=E[who];
+  {const m=/^Lệnh từ trang: [\w-]+ → (.+)$/.exec(text);if(m)text=m[1]}   /* dòng lệnh của máy chủ: chỉ giữ phần kết quả cho người đọc */
   li.innerHTML='<time>'+(time||hhmm())+'</time><span class="dot" style="background:'+(e?hex(e.col):'#8a8f86')+'"></span><span>'+esc(text)+'</span>';
   logEl.insertBefore(li,logEl.firstChild);
   while(logEl.children.length>60)logEl.removeChild(logEl.lastChild);

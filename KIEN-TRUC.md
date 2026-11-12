@@ -296,8 +296,8 @@ Cả công ty vẽ thành **một tầng văn phòng sáng nhìn chéo từ trê
 1. **Thanh tên** (ở lại khi cuộn): tên công ty, nút "Tìm và ra lệnh", nút đếm việc cần để ý (đỏ khi có việc cần làm ngay, bấm là cuộn tới danh sách), bản trực tiếp hay mô phỏng, ngày giờ, nút đổi nền sáng tối.
 2. **Văn phòng 3D**: chiếm khoảng hai phần ba chiều cao màn hình. Mỗi phòng có một nhãn tròn treo trên vách sau; chấm màu trên nhãn và đèn ở góc phòng là trạng thái (xanh chạy, vàng chờ, xám tắt). Thẻ của thứ đang chọn nổi ở góc phải. Hàng nút dưới đáy: Tự xoay, thu phóng, và năm khung nhìn có tên (Toàn cảnh, Điều hành, Kho và hạ tầng, Khu làm việc, AI Lab), Tham quan.
 3. **Bốn số đo**: Hồ sơ, Sao lưu, Người và AI, Máy chủ. Số đứng đầu câu viết to; vạch màu dưới thẻ là mức độ.
-4. **Các thẻ việc**: Cần để ý (nặng trước nhẹ sau, mỗi mục có nút xử lý), Việc đã giao (ô giao việc và ba ngăn Chờ nhận, Đang làm, Đã xong), Hỏi Toà Điều hành, Hồ sơ theo giờ, Nhật ký.
-5. **Sơ đồ công ty** dạng bảng, và lời giải thích gập lại.
+4. **Các thẻ việc**: Cần để ý (nặng trước nhẹ sau, mỗi mục có nút xử lý), Việc đã giao (ô giao việc và ba ngăn Chờ nhận, Đang làm, Đã xong), Hỏi Toà Điều hành, Hồ sơ theo giờ (một con số lớn và mười hai cột), Nhật ký (một trục thời gian, chuyện mới nhất viết đậm, cao vừa sáu dòng rồi cuộn).
+5. **Ai đang ở văn phòng**: một dải gọn thay cho bảng. Mỗi phòng ban, mỗi người, mỗi model là một hình đại diện có vòng màu trạng thái, tên và một dòng đang làm gì. Cuối cùng là lời giải thích gập lại.
 
 Điều cần để ý không nằm trên cùng như bản trước mà hiện ở ba chỗ cùng lúc: nút đếm trên thanh tên, chấm màu trên chính phòng có chuyện, và thẻ đầu tiên dưới văn phòng. Màn hình hẹp hơn 900 px thì thẻ đang chọn rời khỏi văn phòng, xuống nằm ngay bên dưới.
 
@@ -320,6 +320,10 @@ Máy quay luôn nhìn từ một hướng, góc nhìn hẹp (24 độ) và đứ
 ### Hình thức
 
 Ý tưởng là **văn phòng nhìn từ trên xuống**, theo mẫu chủ chọn ngày 13/11/2026: nền sáng, sàn trắng, vách kính xanh, người và đồ đạc là khối màu đơn giản, cây là quả cầu xanh trên thân mảnh. Mỗi phòng ban có màu riêng, nhuộm nhẹ lên sàn phòng, áo của người trong phòng và màn hình trên bàn. Thẻ trắng bo góc, nút hình viên thuốc, nút đang chọn màu mực đậm. Màu mang nghĩa giữ nguyên ở mọi nơi: hồng là cần làm ngay, vàng là nên xem, xanh dương là đang làm, xanh lá là đã xong hoặc ổn.
+
+Hình trong cảnh là mô hình có chi tiết chứ không phải khối trơn: người có chân, thân, hai tay có khuỷu, đầu, tóc; bàn có ngăn kéo, ghế có chân sao, màn hình có chữ chạy, cây nhiều tán, bóng đổ mềm xuống sàn. Cử động đi theo trạng thái thật, không trang trí suông: phòng đang chạy thì người gõ phím và thỉnh thoảng ngừng tay nhìn quanh, đang chờ thì ngồi yên nhìn quanh, chưa có thì ghế trống; phòng được gọi thì người vẫy tay; mỗi Claude đang chạy là một chú máy lơ lửng chớp mắt cạnh bàn; hồ sơ là tờ giấy vừa bay vừa xoay. Mọi hình dựng bằng mã trong `src/s2.js`, không tải file mô hình từ ngoài, để trang chạy được khi máy host không có mạng.
+
+Thứ gì dài thì gập lại để không chiếm chỗ: danh sách kỹ năng trong thẻ chỉ hiện một dòng đếm, bấm mới mở; mỗi kỹ năng một dòng lấy câu đầu của mô tả làm tên, bấm mới hiện tên thư mục và phần "dùng khi nào".
 
 Nền sáng là mặc định, kể cả khi máy đặt nền tối; nút trên thanh tên đổi sang nền tối và trình duyệt nhớ lựa chọn. Cảnh 3D đổi bảng màu theo nền (`PAL` trong `src/s2.js`).
 

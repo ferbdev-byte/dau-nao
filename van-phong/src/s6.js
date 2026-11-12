@@ -146,10 +146,13 @@ if(!live&&ROOMS.length>3){demoViec(ROOMS[1],'Tổng hợp công nợ tháng 10 t
 stepSim(0);updUI();renderCard();
 let last=performance.now(),uiT=0;
 const tA=V(0,0,0);
+let shT=0;
 function loop(now){
   const rdt=Math.min((now-last)/1000,.05);last=now;RT+=rdt;const dt=rdt*sim.speed,fx=live?rdt:rdt*Math.min(sim.speed,3);
   for(let r=dt;r>1e-6;r-=.1)stepSim(Math.min(r,.1));
-  tickMeteors(fx);tickFlow(fx);
+  tickMeteors(fx);tickFlow(fx);SCRT.offset.y+=rdt*.1;
+  PLANTS.forEach((p,i)=>{p.rotation.z=Math.sin(RT*.9+i)*.03;p.rotation.x=Math.cos(RT*.7+i*2)*.025});BLINK.forEach((m,i)=>{m.visible=Math.sin(RT*(2+i%3)+i*1.9)>-.3});
+  shT-=rdt;if(shT<=0){shT=.12;renderer.shadowMap.needsUpdate=true}
   const down_=netDown>0;
   for(const id in STAR){const s=STAR[id];s.flare=Math.max(0,s.flare-rdt*.9);s.k=lerp(s.k,s.kt,Math.min(1,rdt*2.5));s.born=Math.min(1,s.born+rdt*.6);
     /* đèn trạng thái đổi màu theo mức hoạt động; mỗi lần phòng có việc, một vòng màu loang ra trên sàn */
@@ -158,10 +161,13 @@ function loop(now){
     s.core.scale.setScalar(s.size*.19*(1+(lit==='ready'?.14*Math.sin(RT*2.4+s.ph):0)+f*.5)*s.born);
     s.halo.scale.setScalar(s.foot*(1.25-.75*f));s.halo.material.opacity=s.flare>0?Math.min(.75,s.flare*.6):0;
     if(s.orb)s.orb.scale.setScalar(.42*(1+.08*Math.sin(RT*2)+f*.35));
-    if(s.fig&&!R[id])s.fig.position.y=lit==='ready'?Math.abs(Math.sin(RT*2.6+s.ph))*.05+f*.12:0;
+    /* người trong phòng: đang chạy thì gõ phím, đang chờ thì ngồi nhìn quanh, chưa có thì ghế trống; được gọi thì vẫy tay */
+    if(s.P&&!R[id]){s.fig.visible=lit!=='off';if(s.fig.visible){if(s.flare>1.3&&s.P.wave<=0)s.P.wave=1.6;animP(s.P,RT,lit==='ready'?'type':'idle',rdt)}}
+    if(s.puff)s.puff.position.y=Math.sin(RT*.7+s.ph)*.14;
     if(s.bubT>0){s.bubT-=rdt;if(s.bubT<=0)s.bub.visible=false}}
   for(const r of ROOMS){if(!r.star)continue;roomPos(r,r.star.g.position);const p=r.tether.geometry.attributes.position;p.setXYZ(0,r.star.g.position.x,FY,r.star.g.position.z);p.needsUpdate=true;
-    (r.orbs||[]).forEach((o,i)=>{o.position.set(-1.5+(i%3)*.48,.36+Math.abs(Math.sin(RT*4+i*1.7))*.1,1.15+Math.floor(i/3)*.48)});if(r.fig){r.fig.visible=r.online;r.fig.position.y=.06+Math.abs(Math.sin(RT*3+r.i))*.04;r.scr.color.setHex(r.online?r.e.col:PAL.dim)}r.tether.material.color.setHex(down_?0xe5484d:ink(r.e.col).getHex());r.tether.material.opacity=down_?.6:r.online?.4+r.star.flare*.3:.1}
+    (r.orbs||[]).forEach((o,i)=>{o.position.set(-1.5+(i%3)*.5,.46+Math.sin(RT*2.2+i*1.7)*.06,1.25+Math.floor(i/3)*.5);o.rotation.y=Math.sin(RT*.8+i*1.3)*.5;const e=Math.sin(RT*1.3+i*2.1)>.96?.15:1;o.userData.eyes[0].scale.y=o.userData.eyes[1].scale.y=.026*e});
+    if(r.fig){r.fig.visible=r.online;if(r.online){if(r.star.flare>1.3&&r.P.wave<=0)r.P.wave=1.6;animP(r.P,RT,'type',rdt)}r.scr.color.setHex(r.online?r.e.col:PAL.dim)}r.tether.material.color.setHex(down_?0xe5484d:ink(r.e.col).getHex());r.tether.material.opacity=down_?.6:r.online?.4+r.star.flare*.3:.1}
   for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.7+i*.2;o.position.set(Math.cos(a)*rr,1.3+Math.sin(a*1.3+i)*.35,.3+Math.sin(a)*rr*.8)});
     m.panel.material.opacity=selected===m.id?1:.92}
   khoFill(live?24+LIVE.kho.files:40+Math.round(sim.filedTotal*.7));
