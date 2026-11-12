@@ -45,7 +45,7 @@ const ENT=[
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
- {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
+ {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Kho hồ sơ ở giữa tầng: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
   next:'Đã có trên máy host, đang nhận file từ máy làm việc của Cường. Chưa có bản sao lưu.'}
 ]);
 if(live){ST.wait='Đang chờ';ENT.forEach(e=>{if(e.st){e.st='wait';e.next='Đang lấy trạng thái từ máy host…'}})}
@@ -105,7 +105,9 @@ function addRoster(e){
   b.addEventListener('click',()=>{stopTour();select(e.id,true)});RG[e.kind].appendChild(b);
 }
 ENT.forEach(addRoster);
-function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard()}
+function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();
+  /* thẻ nằm trên văn phòng ở đầu trang: chọn từ danh sách bên dưới thì cuộn lên cho thấy thẻ */
+  if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
 function log(who,text,time){
   const li=document.createElement('li'),e=E[who];
   li.innerHTML='<time>'+(time||hhmm())+'</time><span class="dot" style="background:'+(e?hex(e.col):'#8a8f86')+'"></span><span>'+esc(text)+'</span>';

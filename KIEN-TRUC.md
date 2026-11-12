@@ -193,7 +193,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 Mã có ba vòng. Trong cùng là **lõi thuần**. Bao quanh là các **phòng ban**, mỗi phòng một mô-đun tự lo một hệ thống bên ngoài. Ngoài cùng là **máy chủ**, chỉ lắp ráp.
 
 ```
-   trang (dựng toà nhà, thẻ, nút từ /api/state)
+   trang (dựng phòng, thẻ, nút từ /api/state)   
         ▲  thẻ đã soạn, điều cần để ý          │ lệnh: {do:'phong', ma, lenh}
         │                                      ▼
   ┌──────────────────────────── server.py: lắp ráp ────────────────────────────┐
@@ -225,7 +225,7 @@ Mã có ba vòng. Trong cùng là **lõi thuần**. Bao quanh là các **phòng 
 
 Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem` và `lam` là hàm thuần, nên kiểm thử một phòng ban không cần dựng máy chủ.
 
-**Thêm một phòng ban là thêm một file.** Viết lớp trong `phong/`, ghi tên nó vào `server.PHONG`. Không sửa vòng lặp, không sửa `/api/state`, không sửa trang: toà nhà, dây cáp, thẻ, nút bấm, dòng trong ô “Cần để ý”, mục trong bảng lệnh Ctrl K và dòng trong báo cáo sáng đều tự có. Trước ngày 13/11/2026 nối một hệ thống mới phải sửa bảy file ở cả hai đầu; kiểm thử `test_them_mot_phong_ban_la_them_mot_lop` giữ cho điều đó không quay lại. Trang có tám lô đất cho phòng ban; mã phòng không được trùng mã một toà có sẵn.
+**Thêm một phòng ban là thêm một file.** Viết lớp trong `phong/`, ghi tên nó vào `server.PHONG`. Không sửa vòng lặp, không sửa `/api/state`, không sửa trang: phòng kính trên sàn, dây cáp, thẻ, nút bấm, dòng trong ô “Cần để ý”, mục trong bảng lệnh Ctrl K và dòng trong báo cáo sáng đều tự có. Trước ngày 13/11/2026 nối một hệ thống mới phải sửa bảy file ở cả hai đầu; kiểm thử `test_them_mot_phong_ban_la_them_mot_lop` giữ cho điều đó không quay lại. Trang có tám ô trống cho phòng ban mới; mã phòng không được trùng mã một phòng có sẵn.
 
 | Nơi | Chứa gì | Quy tắc |
 |---|---|---|
@@ -291,17 +291,19 @@ Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ
 
 ### Thứ tự trên màn hình
 
-Một màn hình là thấy hết, không phải cuộn giữa bảng điều hành và khuôn viên. Bố cục là một buồng lái ba cột dưới một thanh biển tên:
+Cả công ty vẽ thành **một tầng văn phòng sáng nhìn chéo từ trên xuống**: mỗi phòng ban một phòng vách kính, mỗi người một bàn, mỗi model một tủ máy. Văn phòng là phần chính của trang; mọi thứ khác là thẻ trắng xếp bên dưới.
 
-1. **Biển tên** (thanh thép trên cùng, ở lại khi cuộn): tên công ty, nút "Tìm và ra lệnh", bản trực tiếp hay mô phỏng, ngày giờ.
-2. **Cột trái, việc cần anh**: phiếu Cần để ý (nặng trước nhẹ sau, mỗi mục một liên phiếu có con dấu mức độ và nút xử lý), rồi Việc đã giao (ô giao việc và ba xấp phiếu Chờ nhận, Đang làm, Đã xong, mỗi lần xem một xấp).
-3. **Cột giữa, khuôn viên 3D**: chiếm phần lớn màn hình. Gắn liền mép dưới là dải đồng hồ bốn ô: Hồ sơ, Sao lưu, Người và AI, Máy chủ.
-4. **Cột phải, thứ đang chọn**: hồ sơ của toà nhà, bàn hay tủ máy đang chọn; ô hỏi Toà Điều hành; nhật ký.
-5. **Dưới buồng lái**: sơ đồ công ty dạng bảng, và lời giải thích gập lại.
+1. **Thanh tên** (ở lại khi cuộn): tên công ty, nút "Tìm và ra lệnh", nút đếm việc cần để ý (đỏ khi có việc cần làm ngay, bấm là cuộn tới danh sách), bản trực tiếp hay mô phỏng, ngày giờ, nút đổi nền sáng tối.
+2. **Văn phòng 3D**: chiếm khoảng hai phần ba chiều cao màn hình. Mỗi phòng có một nhãn tròn treo trên vách sau; chấm màu trên nhãn và đèn ở góc phòng là trạng thái (xanh chạy, vàng chờ, xám tắt). Thẻ của thứ đang chọn nổi ở góc phải. Hàng nút dưới đáy: Tự xoay, thu phóng, và năm khung nhìn có tên (Toàn cảnh, Điều hành, Kho và hạ tầng, Khu làm việc, AI Lab), Tham quan.
+3. **Bốn số đo**: Hồ sơ, Sao lưu, Người và AI, Máy chủ. Số đứng đầu câu viết to; vạch màu dưới thẻ là mức độ.
+4. **Các thẻ việc**: Cần để ý (nặng trước nhẹ sau, mỗi mục có nút xử lý), Việc đã giao (ô giao việc và ba ngăn Chờ nhận, Đang làm, Đã xong), Hỏi Toà Điều hành, Hồ sơ theo giờ, Nhật ký.
+5. **Sơ đồ công ty** dạng bảng, và lời giải thích gập lại.
 
-Màn hình hẹp hơn 1340 px thì còn hai cột, hẹp hơn 820 px thì một cột theo thứ tự: việc cần anh, khuôn viên, thứ đang chọn.
+Điều cần để ý không nằm trên cùng như bản trước mà hiện ở ba chỗ cùng lúc: nút đếm trên thanh tên, chấm màu trên chính phòng có chuyện, và thẻ đầu tiên dưới văn phòng. Màn hình hẹp hơn 900 px thì thẻ đang chọn rời khỏi văn phòng, xuống nằm ngay bên dưới.
 
-**Bảng lệnh** (Ctrl K hoặc phím /): gõ là tìm, Enter là làm. Nó gom mọi thứ bấm được trên trang: xem một phòng ban hay một người, mọi nút trong thẻ của họ, chuyển xấp phiếu, điều khiển camera. Gõ "tên người: việc" là giao việc ngay không rời bàn phím. Sau mỗi lệnh gửi lên máy host, một tờ báo kết quả hiện vài giây ở mép dưới.
+Máy quay luôn nhìn từ một hướng, góc nhìn hẹp (24 độ) và đứng xa, nên hình gần như chiếu trục đo: phòng nào cũng thấy bên trong, không phòng nào che phòng nào. Mỗi khung nhìn tự tính lùi ra bao xa cho vừa vùng sàn của nó, trừ phần bị thẻ đang chọn che; đổi cỡ cửa sổ thì tính lại.
+
+**Bảng lệnh** (Ctrl K hoặc phím /): gõ là tìm, Enter là làm. Nó gom mọi thứ bấm được trên trang: xem một phòng ban hay một người, mọi nút trong thẻ của họ, chuyển ngăn việc, điều khiển camera. Gõ "tên người: việc" là giao việc ngay không rời bàn phím. Sau mỗi lệnh gửi lên máy host, một dòng kết quả hiện vài giây ở mép dưới.
 
 ### Quy tắc
 
@@ -310,16 +312,18 @@ Màn hình hẹp hơn 1340 px thì còn hai cột, hẹp hơn 820 px thì một 
 - Trạng thái dùng ba mức nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: cần làm ngay, nên xem, ghi nhận. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
 - Một khái niệm một tên. "Việc" ở bảng điều hành, trong hộp thư và trong mã là cùng một thứ.
 - Mô phỏng và trực tiếp dùng chung giao diện và chung hình dạng dữ liệu, để thứ thử trong mô phỏng là thứ sẽ chạy thật.
-- Phiếu chỉ dùng cho thứ người ta cầm lên xem riêng: một điều cần để ý, một Việc, thứ đang chọn. Số đo và danh sách dùng hàng, không chia thành các ô giống nhau.
-- Nhãn viết thường như câu, không viết hoa cả chữ. Chỉ biển tên công ty viết hoa, giống biển trên trung tâm dữ liệu.
+- Thẻ chỉ dùng cho thứ người ta xem riêng: một điều cần để ý, một Việc, thứ đang chọn, một số đo. Danh sách dùng hàng.
+- Nhãn viết thường như câu, không viết hoa cả chữ.
 - Lời giải thích không nằm trên đường đi của mắt: gập vào cuối trang. Ô trống thì nói bước tiếp theo.
 - Nhật ký chỉ ghi chuyện của công ty: hồ sơ, việc, máy, sao lưu. Mã của trung tâm thay đổi không phải tin của công ty.
 
 ### Hình thức
 
-Ý tưởng là **phiếu cân đặt trên mặt bàn thép**. Mặt bàn (nền trang) là thép tối ở cả hai chế độ sáng tối; khuôn viên 3D sáng ở giữa; mọi thứ cần đọc nằm trên phiếu giấy có hàng lỗ xé ở mép trên. Màu liên phiếu mang nghĩa, như phiếu nhiều liên ngoài bãi: liên hồng là cần làm ngay, liên vàng là nên xem, liên xanh dương là đang làm, liên xanh lá là đã xong hoặc ổn, liên trắng là bình thường. Trạng thái là con dấu: chữ trong khung viền mực, hơi nghiêng như đóng tay. Xanh mực bút bi cho thứ bấm được, vàng an toàn cho biển tên, đỏ mực dấu cho mức nặng. Chữ tiêu đề, con dấu và con số dùng Barlow Condensed (dáng chữ biển hiệu công nghiệp), chữ đọc dùng Be Vietnam Pro.
+Ý tưởng là **văn phòng nhìn từ trên xuống**, theo mẫu chủ chọn ngày 13/11/2026: nền sáng, sàn trắng, vách kính xanh, người và đồ đạc là khối màu đơn giản, cây là quả cầu xanh trên thân mảnh. Mỗi phòng ban có màu riêng, nhuộm nhẹ lên sàn phòng, áo của người trong phòng và màn hình trên bàn. Thẻ trắng bo góc, nút hình viên thuốc, nút đang chọn màu mực đậm. Màu mang nghĩa giữ nguyên ở mọi nơi: hồng là cần làm ngay, vàng là nên xem, xanh dương là đang làm, xanh lá là đã xong hoặc ổn.
 
-Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số. Chuyển động chỉ có một lần lúc mở trang (ba cột trượt vào) và tờ báo kết quả; tắt khi máy đặt giảm chuyển động.
+Nền sáng là mặc định, kể cả khi máy đặt nền tối; nút trên thanh tên đổi sang nền tối và trình duyệt nhớ lựa chọn. Cảnh 3D đổi bảng màu theo nền (`PAL` trong `src/s2.js`).
+
+Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số. Chuyển động có nghĩa: vòng màu loang trên sàn khi một phòng có việc, chấm màu chạy dọc cáp khi có dữ liệu, hồ sơ là chấm bay về kho. Lúc mở trang các khối trượt vào một lần; tắt khi máy đặt giảm chuyển động.
 
 ## 14. Lộ trình
 

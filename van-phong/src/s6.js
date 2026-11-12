@@ -46,6 +46,8 @@ async function poll(){
 /* ================= cập nhật giao diện ================= */
 const railEl=$('rail'),clock=$('clock'),dateEl=$('date'),roomsCount=$('rooms-count');let railKey='';
 /* dải số đo dưới biển tên: hồ sơ ở đâu và an toàn không, ai đang chạy, máy chủ có ổn không */
+/* số đứng đầu một câu trả lời được viết to: "12 file trong kho" thành số 12 và phần còn lại */
+const numV=v=>{const m=/^(\d+(?:[\/,.]\d+)?)\s+(.+)$/.exec(v);return m?'<b>'+esc(m[1])+'</b><span>'+esc(m[2])+'</span>':'<span>'+esc(v)+'</span>'};
 function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
   const who={k:'Người và AI',v:on+'/'+ROOMS.length+(live?' máy đang nối':' người trong ca'),s:cl+' Claude đang chạy, '+mr+'/'+MODELS.length+' model sẵn sàng',c:on?'ok':'warn'};
@@ -64,7 +66,7 @@ function updStats(){
       {k:'Máy chủ',v:'Bản mô phỏng',s:'số liệu là ví dụ, không nối máy host',c:''}];
   }
   const key=JSON.stringify(rd)+updBusy;if(key===railKey)return;railKey=key;
-  railEl.innerHTML=rd.map(x=>'<div class="'+x.c+'"><dt>'+x.k+'</dt><dd class="v">'+esc(x.v)+'</dd><dd class="s">'+esc(x.s)+(x.act?' <button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</dd></div>').join('');
+  railEl.innerHTML=rd.map(x=>'<div class="'+x.c+'"><dt>'+x.k+'</dt><dd class="v">'+numV(x.v)+'</dd><dd class="s">'+esc(x.s)+(x.act?' <button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</dd></div>').join('');
 }
 railEl.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act="update"]');if(!b||updBusy)return;updBusy=true;updStats();await hostAct({do:'update'},'brain');updBusy=false;updStats()});
 function updUI(){
@@ -82,7 +84,7 @@ function updUI(){
   ENT.forEach(e=>{const el=rosterAct[e.id];if(!el)return;const s=actOf(e.id);if(el.textContent!==s)el.textContent=s});
   const ca=$('card-act');if(ca){const s=actOf(selected);if(ca.textContent!==s)ca.textContent=s}
   drawHolo(Math.floor(sim.min/60));
-  {const kt=live?'Trung tâm dữ liệu · '+LIVE.kho.files+' file':'Trung tâm dữ liệu · '+sim.filedTotal+' hồ sơ',kl=STAR.kho.label;if(kl.userData.text!==kt)kl.userData.set(kt);
+  {const kt=live?'Kho hồ sơ · '+LIVE.kho.files+' file':'Kho hồ sơ · '+sim.filedTotal+' hồ sơ',kl=STAR.kho.label;if(kl.userData.text!==kt)kl.userData.set(kt);
    if(!live){const ct='Cloud · '+sim.backed+'/'+sim.filedTotal,cl=STAR.cloud.label;if(cl.userData.text!==ct)cl.userData.set(ct)}}
   updStats();updOps();
 }
@@ -93,7 +95,7 @@ let opsKey='',whoKey='',opsW=[],opsT=[];const SEV={cao:'Cần làm ngay',vua:'N�
 /* mô phỏng tự rút ra điều cần để ý từ trạng thái của nó; bản trực tiếp nhận danh sách từ máy chủ */
 function demoWatch(){
   const W=[],cho=ROOMS.reduce((a,r)=>a+(r.wait||0),0),no=sim.filedTotal-sim.backed;
-  if(netDown>0)W.push({muc:'cao',ma:'mat-mang',text:'Mất mạng: '+cho+' hồ sơ đang dồn lại ở các bàn.',goi_y:'Có mạng lại thì chúng tự đổ về trung tâm dữ liệu.'});
+  if(netDown>0)W.push({muc:'cao',ma:'mat-mang',text:'Mất mạng: '+cho+' hồ sơ đang dồn lại ở các bàn.',goi_y:'Có mạng lại thì chúng tự đổ về kho hồ sơ.'});
   if(no>=6)W.push({muc:'vua',ma:'chua-sao-luu',text:no+' hồ sơ mới chưa được sao lưu.',goi_y:'',nut:'Sao lưu ngay',run:()=>doAction('backup')});
   ROOMS.forEach(r=>{if(!r.online&&r.inbox)W.push({muc:'vua',ma:'viec-cho-'+r.id,text:r.staff+' có '+r.inbox+' việc chờ trong hộp thư nhưng chưa vào ca.',goi_y:'Claude của '+r.staff+' sẽ nhận khi máy bật.',sel:r.id})});
   if(readQ.length>=6)W.push({muc:'thap',ma:'doc-cham',text:'Toà Điều hành còn '+readQ.length+' hồ sơ chưa đọc.',goi_y:''});
@@ -104,6 +106,7 @@ function renderOps(W,T){
   if(key===opsKey)return;opsKey=key;opsW=W;opsT=T;
   const nang=W.filter(w=>w.muc==='cao').length;
   $('watch-count').textContent=W.length?W.length+' mục'+(nang?', '+nang+' cần làm ngay':''):'';
+  {const n=W.filter(w=>w.muc==='cao'||w.muc==='vua').length,a=$('attn');a.hidden=!n;a.className='attn'+(nang?' cao':'');a.textContent=n+' việc cần để ý'}
   watchEl.innerHTML=W.length?W.map((w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
     return'<li class="'+esc(w.muc)+'"><span class="sev">'+(SEV[w.muc]||SEV.thap)+'</span><span class="t">'+esc(w.text)+'</span>'+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'}).join('')
     :'<li class="ok"><span class="sev">Ổn</span><span class="t">Không có gì cần anh xử lý.</span></li>';
@@ -132,7 +135,7 @@ if(still&&!live){setSpeed(0);hint.textContent='Mô phỏng đang dừng. Bấm 1
 if(live){
   $('console').hidden=true;const tg=$('mode-tag');tg.textContent='Trực tiếp';tg.classList.add('live');
   $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một bàn trong khu làm việc; có thư mục mới thì công ty kê thêm một bàn. Bấm một tủ máy trong AI Lab để giao việc thật cho model đó. Phòng ban nào chưa chạy ngoài đời thật thì tắt đèn.';
-  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối Syncthing. Mỗi gói dữ liệu bay về trung tâm dữ liệu diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Thư Ký tự lập báo cáo mỗi sáng 7h35.';
+  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối Syncthing. Mỗi gói dữ liệu bay về kho hồ sơ diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Thư Ký tự lập báo cáo mỗi sáng 7h35.';
   askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';askIn.placeholder='Ví dụ: hôm nay có file gì mới?';
   applyLive(LIVE,true);setTimeout(poll,2000);
 }
@@ -146,21 +149,26 @@ const tA=V(0,0,0);
 function loop(now){
   const rdt=Math.min((now-last)/1000,.05);last=now;RT+=rdt;const dt=rdt*sim.speed,fx=live?rdt:rdt*Math.min(sim.speed,3);
   for(let r=dt;r>1e-6;r-=.1)stepSim(Math.min(r,.1));
-  tickMeteors(fx);tickFlow(fx);RACKT.offset.y-=rdt*.22;{const w=Math.floor(RT/1.3);WIN[0].offset.y=(w%10)/10;WIN[1].offset.y=(Math.floor(w/2)%10)/10;WIN[2].offset.y=(Math.floor(w/3)%8)/8}
+  tickMeteors(fx);tickFlow(fx);
   const down_=netDown>0;
   for(const id in STAR){const s=STAR[id];s.flare=Math.max(0,s.flare-rdt*.9);s.k=lerp(s.k,s.kt,Math.min(1,rdt*2.5));s.born=Math.min(1,s.born+rdt*.6);
-    const tw=1+Math.sin(RT*(1.3+s.ph*.2)+s.ph)*.07,b=(s.k*tw+s.flare*.7)*s.born,sel=id===selected?1.12:1;
-    s.halo.scale.setScalar(s.size*3.6*(.45+.55*b)*sel);if(s.win)s.win.emissiveIntensity=.12+.9*Math.min(1.4,b);s.halo.material.opacity=clamp(.18+.82*b,0,1);s.core.scale.setScalar(s.size*.2*(.5+.5*Math.min(b,1.6)));
+    /* đèn trạng thái đổi màu theo mức hoạt động; mỗi lần phòng có việc, một vòng màu loang ra trên sàn */
+    const lit=s.k>.8?'ready':s.k>.45?'wait':'off',f=Math.min(1,s.flare);
+    if(lit!==s.lit){s.lit=lit;s.core.material.color.setHex(STC[lit]);s.label.userData.dot(STC[lit]);if(s.scr&&!R[id])s.scr.color.setHex(lit==='off'?PAL.dim:s.col)}
+    s.core.scale.setScalar(s.size*.19*(1+(lit==='ready'?.14*Math.sin(RT*2.4+s.ph):0)+f*.5)*s.born);
+    s.halo.scale.setScalar(s.foot*(1.25-.75*f));s.halo.material.opacity=s.flare>0?Math.min(.75,s.flare*.6):0;
+    if(s.orb)s.orb.scale.setScalar(.42*(1+.08*Math.sin(RT*2)+f*.35));
+    if(s.fig&&!R[id])s.fig.position.y=lit==='ready'?Math.abs(Math.sin(RT*2.6+s.ph))*.05+f*.12:0;
     if(s.bubT>0){s.bubT-=rdt;if(s.bubT<=0)s.bub.visible=false}}
-  for(const r of ROOMS){if(!r.star)continue;roomPos(r,r.star.g.position);const p=r.tether.geometry.attributes.position;p.setXYZ(0,r.star.g.position.x,.22,r.star.g.position.z);p.needsUpdate=true;
-    (r.orbs||[]).forEach((o,i)=>{const a=RT*1.8+i*PI*2/Math.max(1,r.orbs.length);o.position.set(Math.cos(a)*1.25,2.5+Math.sin(RT*2+i)*.12,Math.sin(a)*1.25)});if(r.fig){r.fig.visible=r.online;r.fig.position.y=Math.abs(Math.sin(RT*3+r.i))*.05;r.scr.color.setHex(r.online?r.e.col:0x1a2233)}r.tether.material.color.setHex(down_?0xe5484d:r.e.col);r.tether.material.opacity=down_?.5:r.online?.42+r.star.flare*.3:.08}
-  for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.5+i*.28;o.position.set(Math.cos(a)*(rr+.5),2.2+Math.sin(a*1.3+i)*.9,Math.sin(a)*(rr+.5))});
-    m.panel.material.opacity=selected===m.id?1:.86}
-  khoRing.rotation.y+=rdt*(.12+STAR.kho.flare*.9);khoDocs.geometry.setDrawRange(0,live?Math.min(220,30+LIVE.kho.files):Math.min(220,60+sim.filedToday*3));
-  lineBoost=Math.max(0,lineBoost-rdt*.35);bdLine.material.opacity=.42+lineBoost*.5+Math.sin(RT*.8)*.05;pointer.material.opacity=.25+lineBoost*.3;if(ndLine)ndLine.material.opacity=.34+Math.sin(RT*.7+2)*.05;
-  for(let i=beams.length-1;i>=0;i--){const b=beams[i];b.t-=rdt*.9;b.l.material.opacity=Math.max(0,b.t)*.9;const p=b.l.geometry.attributes.position,A=posOf(b.a),B=posOf(b.b);p.setXYZ(0,A.x,A.y,A.z);p.setXYZ(1,B.x,B.y,B.z);p.needsUpdate=true;
+  for(const r of ROOMS){if(!r.star)continue;roomPos(r,r.star.g.position);const p=r.tether.geometry.attributes.position;p.setXYZ(0,r.star.g.position.x,FY,r.star.g.position.z);p.needsUpdate=true;
+    (r.orbs||[]).forEach((o,i)=>{o.position.set(-1.5+(i%3)*.48,.36+Math.abs(Math.sin(RT*4+i*1.7))*.1,1.15+Math.floor(i/3)*.48)});if(r.fig){r.fig.visible=r.online;r.fig.position.y=.06+Math.abs(Math.sin(RT*3+r.i))*.04;r.scr.color.setHex(r.online?r.e.col:PAL.dim)}r.tether.material.color.setHex(down_?0xe5484d:ink(r.e.col).getHex());r.tether.material.opacity=down_?.6:r.online?.4+r.star.flare*.3:.1}
+  for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.7+i*.2;o.position.set(Math.cos(a)*rr,1.3+Math.sin(a*1.3+i)*.35,.3+Math.sin(a)*rr*.8)});
+    m.panel.material.opacity=selected===m.id?1:.92}
+  khoFill(live?24+LIVE.kho.files:40+Math.round(sim.filedTotal*.7));
+  lineBoost=Math.max(0,lineBoost-rdt*.35);bdLine.material.opacity=.26+lineBoost*.45;pointer.material.opacity=.3+lineBoost*.4;
+  for(let i=beams.length-1;i>=0;i--){const b=beams[i];b.t-=rdt*.9;b.l.material.opacity=Math.max(0,b.t)*.9;const p=b.l.geometry.attributes.position,A=posOf(b.a),B_=posOf(b.b);p.setXYZ(0,A.x,A.y,A.z);p.setXYZ(1,B_.x,B_.y,B_.z);p.needsUpdate=true;
     if(b.t<=0){scene.remove(b.l);b.l.geometry.dispose();beams.splice(i,1)}}
-  {const s=STAR[selected];selRing.visible=!!s;if(s){selRing.position.set(s.g.position.x,.3,s.g.position.z);selRing.scale.setScalar(s.foot*(1+Math.sin(RT*3)*.04))}}
+  {const s=STAR[selected];selRing.visible=!!s;if(s){selRing.position.set(s.g.position.x,.4,s.g.position.z);selRing.scale.setScalar(s.foot*(1+Math.sin(RT*3)*.03))}}
   if(camFly){const k=Math.min(1,rdt*3.2);cam.position.lerp(camFly.pos,k);ctl.target.lerp(camFly.tgt,k);cam.lookAt(ctl.target);if(cam.position.distanceTo(camFly.pos)<.25)camFly=null}
   else{if(R[selected]&&R[selected].star&&followId===selected){tA.copy(R[selected].star.g.position).sub(ctl.target);ctl.target.add(tA);cam.position.add(tA)}ctl.update()}
   uiT+=rdt;if(uiT>.25){uiT=0;updUI()}
@@ -170,6 +178,7 @@ function loop(now){
 const board=$('board');
 function setTab(k){board.dataset.tab=k;Array.prototype.forEach.call(board.querySelectorAll('[data-tab]'),b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)))}
 board.addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
+$('attn').addEventListener('click',()=>$('ops').scrollIntoView({behavior:'smooth',block:'center'}));
 /* ---- tờ báo kết quả ---- */
 const toastEl=$('toast');let toastT=0;
 function toast(t,bad){toastEl.textContent=t;toastEl.className='toast show'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>{toastEl.className='toast'},5200)}
@@ -182,7 +191,7 @@ function palAll(){
     acts.forEach(a=>L.push({t:e.name+': '+a[0],s:'',run:()=>{select(e.id,false);a[1]()}}))});
   ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;quickIn.focus()}}));
   [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>{setTab(x[0]);board.scrollIntoView({block:'nearest'})}}));
-  L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả khuôn viên',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
+  L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả văn phòng',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
   return L;
 }
 function palDraw(){
