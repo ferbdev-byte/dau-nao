@@ -1,0 +1,7 @@
+# Báo cáo hằng ngày và file chờ xóa là dữ liệu vận hành, không phải mã nguồn
+Bao-cao/
+Cho-xoa/
+*.lnk
+van-phong/server.log
+__pycache__/
+*.pyc
