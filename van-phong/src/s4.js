@@ -1,28 +1,43 @@
 
 /* ================= camera, bấm chọn, bàn điều khiển ================= */
 let camFly=null;
-const HOME={pos:V(-20,33,48),tgt:V(4,2,2)};
-/* khung hình càng hẹp thì máy quay lùi ra và ngẩng cao hơn: toà ngoài rìa không bị cắt mà khuôn viên vẫn lấp đầy chiều cao */
-const homeView=()=>{const t=clamp((1.5/cam.aspect-1)/.6,0,1),d=HOME.pos.clone().sub(HOME.tgt);d.set(d.x*(1-.3*t),d.y*(1+.3*t),d.z*(1-.08*t)).multiplyScalar(1+.22*t);return{pos:HOME.tgt.clone().add(d),tgt:HOME.tgt.clone()}};
+/* máy quay luôn nhìn chéo từ một hướng; mỗi khung nhìn là "lùi ra bao xa để vừa một vùng sàn" */
+const DIR=V(-.376,.6,.706).normalize(),CR=V(0,1,0).cross(DIR).normalize(),CU=DIR.clone().cross(CR).normalize(),cardEl=$('card'),HOME={tgt:V(0,1,0)};
+let padR=0;   /* phần bên phải khung hình bị thẻ đang chọn che, tính bằng điểm ảnh */
+function fitView(x0,x1,z0,z1){
+  const c=V((x0+x1)/2,1,(z0+z1)/2),t=Math.tan(cam.fov*PI/360),w=canvas.clientWidth||1,h=canvas.clientHeight||1;let hw=0,hh=0;
+  [[x0,0,z0],[x1,0,z0],[x0,0,z1],[x1,0,z1],[x0,3.4,z0],[x1,3.4,z0],[x0,3.4,z1],[x1,3.4,z1]].forEach(p=>{const v=V(p[0],p[1],p[2]).sub(c);hw=Math.max(hw,Math.abs(v.dot(CR)));hh=Math.max(hh,Math.abs(v.dot(CU)))});
+  const d=Math.max((hh+2.4)/t,(hw+1.6)/(t*Math.max(.3,(w-padR)/h)))*1.04;return{pos:c.clone().add(DIR.clone().multiplyScalar(clamp(d,ctl.minDistance,ctl.maxDistance))),tgt:c}}
+const fitIds=ids=>{const b=boxOf(ids);return fitView(b.x0-1.2,b.x1+1.2,b.z0-1.2,b.z1+1.2)};
+const ZONE={all:()=>{const s=span();return fitView(s.x0,s.x1,s.z0,s.z1)},dh:()=>fitIds(['brain','report'].concat(PHONG.map(d=>d.ma))),kho:()=>fitIds(['sync','backup','kho','vault','cloud']),
+  lv:()=>fitIds(ROOMS.map(r=>r.id)),ai:()=>fitIds(MODELS.length?MODELS.map(m=>m.id):['cloud'])};
+const homeView=()=>ZONE.all();
 function entPos(id,v){const s=STAR[id];return s?v.copy(s.g.position):v.copy(HOME.tgt)}
 const tmp=V(0,0,0);
-function flyTo(id){if(!STAR[id])return;entPos(id,tmp);tmp.y+=MD[id]?6:id==='brain'?7:2;const d=id==='kho'?30:R[id]?16:MD[id]?24:id==='brain'?34:26;camFly=MD[id]?{pos:V(tmp.x-d*.55,tmp.y+d*.5,tmp.z+d*.62),tgt:tmp.clone()}:{pos:V(tmp.x-d*.35,tmp.y+d*.55,tmp.z+d*.8),tgt:tmp.clone()}}
+function flyTo(id){if(!STAR[id])return;setZone('');entPos(id,tmp);tmp.y=1;const d=id==='kho'?72:R[id]?46:MD[id]?56:id==='brain'?62:54;camFly={pos:tmp.clone().add(DIR.clone().multiplyScalar(d)),tgt:tmp.clone()}}
+const zoneBtns=Array.prototype.slice.call($('zones').querySelectorAll('[data-z]'));
+let zoneNow='all';
+function setZone(z){zoneNow=z;zoneBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===z)))}
+zoneBtns.forEach(b=>b.addEventListener('click',()=>{stopTour();ctl.autoRotate=false;$('btn-spin').setAttribute('aria-pressed','false');camFly=ZONE[b.dataset.z]();setZone(b.dataset.z)}));
+function zoomBy(k){const d=cam.position.clone().sub(ctl.target);camFly={pos:ctl.target.clone().add(d.setLength(clamp(d.length()*k,ctl.minDistance,ctl.maxDistance))),tgt:ctl.target.clone()}}
+$('btn-in').addEventListener('click',()=>zoomBy(.78));$('btn-out').addEventListener('click',()=>zoomBy(1.28));
+$('btn-spin').addEventListener('click',ev=>{ctl.autoRotate=!ctl.autoRotate;camFly=null;ev.currentTarget.setAttribute('aria-pressed',String(ctl.autoRotate))});
+{const b=$('btn-nen');b.textContent=DARK?'Nền sáng':'Nền tối';b.addEventListener('click',()=>{try{localStorage.setItem('bls-nen',DARK?'light':'dark')}catch(e){}location.reload()})}
 const btnTour=$('btn-tour'),btnHome=$('btn-home');
-btnHome.addEventListener('click',()=>{stopTour();camFly=homeView()});
 let TOUR=[],tourI=0;
-function tourStep(){const id=TOUR[tourI++%TOUR.length];selected=id;flyTo(id);flare(id,1.5);renderCard()}
+function tourStep(){const id=TOUR[tourI++%TOUR.length];selected=id;flyTo(id);flare(id,1.5);renderCard();setZone('')}
 btnTour.addEventListener('click',()=>{
   if(tourTimer){stopTour();return}
   tourI=0;TOUR=['brain','sync','kho'].concat(ROOMS.slice(0,2).map(r=>r.id),['backup','cloud','report'].concat(PHONG.map(d=>d.ma),['vault']),MODELS.filter(m=>m.e.st==='ready').slice(0,2).map(m=>m.id));
   tourStep();tourTimer=setInterval(tourStep,6500);btnTour.setAttribute('aria-pressed','true');btnTour.textContent='Dừng tham quan'});
 const ray=new THREE.Raycaster();let down=null;
-canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(tourTimer)stopTour();camFly=null});
+canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(tourTimer)stopTour();camFly=null;setZone('')});
 canvas.addEventListener('wheel',()=>{camFly=null},{passive:true});
 canvas.addEventListener('pointerup',e=>{if(!down||Math.abs(e.clientX-down[0])+Math.abs(e.clientY-down[1])>6)return;down=null;
   const r=canvas.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);
   const hit=ray.intersectObjects(pickables,false)[0];if(hit){const id=hit.object.userData.id;flare(id,1.5);select(id)}});
 canvas.addEventListener('dblclick',()=>{if(STAR[selected])flyTo(selected)});
-canvas.addEventListener('keydown',e=>{if(e.key==='Enter'&&STAR[selected])flyTo(selected);if(e.key==='Home')camFly=homeView()});
+canvas.addEventListener('keydown',e=>{if(e.key==='Enter'&&STAR[selected])flyTo(selected);if(e.key==='Home'){camFly=homeView();setZone('all')}});
 Array.prototype.forEach.call($('speed').querySelectorAll('button'),b=>b.addEventListener('click',()=>setSpeed(+b.dataset.s)));
 function setSpeed(s){sim.speed=s;Array.prototype.forEach.call($('speed').querySelectorAll('button'),b=>b.setAttribute('aria-pressed',String(+b.dataset.s===s)))}
 const timeIn=$('time'),timeOut=$('time-out');let sliding=false;
@@ -30,14 +45,18 @@ timeIn.addEventListener('pointerdown',()=>{sliding=true});window.addEventListene
 timeIn.addEventListener('input',()=>{timeOut.textContent=fmt(+timeIn.value)});
 timeIn.addEventListener('change',()=>{jumpTo(+timeIn.value);sliding=false});
 $('pw-room').addEventListener('click',()=>{stopTour();doAction('build_room')});
-$('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<8;i++)setTimeout(()=>spawnDoc(pick(src),true),i*180);log('sys','Giờ cao điểm: 8 hồ sơ cùng đổ về trung tâm dữ liệu')});
+$('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<8;i++)setTimeout(()=>spawnDoc(pick(src),true),i*180);log('sys','Giờ cao điểm: 8 hồ sơ cùng đổ về kho hồ sơ')});
 $('pw-net').addEventListener('click',()=>netOutage());
-function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
-  cam.fov=w/h<1?64:46;cam.updateProjectionMatrix();labelK=clamp(600/h,1,1.7);rescaleSprites()}
-if(window.ResizeObserver)new ResizeObserver(resize).observe(view);else window.addEventListener('resize',resize);
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;
+  /* thẻ đang chọn nổi bên phải: dời tâm khung hình sang trái nửa bề rộng thẻ để văn phòng nằm giữa phần còn trống */
+  padR=getComputedStyle(cardEl).position==='absolute'&&w>700?cardEl.offsetWidth+12:0;if(padR)cam.setViewOffset(w,h,padR/2,0,w,h);else cam.clearViewOffset();
+  cam.updateProjectionMatrix();labelK=clamp(620/h,1,1.7)*clamp(w/820,.62,1)*Math.tan(cam.fov*PI/360)/.4245;rescaleSprites();
+  /* đang đứng ở một khung nhìn có tên thì khung hình đổi cỡ là lùi lại cho vừa */
+  if(ready3d&&ZONE[zoneNow]&&!tourTimer){const v=ZONE[zoneNow]();camFly=null;cam.position.copy(v.pos);ctl.target.copy(v.tgt)}}
+if(window.ResizeObserver){const ro=new ResizeObserver(resize);ro.observe(view);ro.observe(canvas)}else window.addEventListener('resize',resize);
 resize();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>s.userData.set(s.userData.text));MODELS.forEach(drawStele);drawOrg()});
-hint.textContent='Kéo để xoay, cuộn để phóng. Bấm một toà nhà, bàn hay tủ máy để xem; bấm đúp để tới gần.';
+hint.textContent='Kéo để xoay, cuộn để phóng. Bấm một phòng hay một bàn để xem, bấm đúp để tới gần.';
 
 /* ================= nói chuyện với Toà Điều hành (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
 let sampleFn=null,sampleOff=false,toolsOK=false;const turns=[];
@@ -50,7 +69,7 @@ function rules(){
     so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,tuong_model:MODELS.map(m=>({ten:m.e.name,trang_thai:actOf(m.id)})),
     phong:ROOMS.slice(0,14).map(r=>({ten:r.e.name,mo_cua:r.online,gui_hom_nay:r.today,cho_tren_be_hac:waitAt(r)})),
     mat_mang:netDown>0,dang_hop:!!sim.standup,agent:agents.map(a=>({ten:a.e.name,id:a.id,dang_lam:actOf(a.id)}))};
-  return 'Bạn là AI điều hành của "'+ORG+'", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của anh Cường vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về trung tâm dữ liệu, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
+  return 'Bạn là AI điều hành của "'+ORG+'", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của anh Cường vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về kho hồ sơ, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
     (toolsOK?'Khi anh ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
