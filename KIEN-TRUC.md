@@ -219,19 +219,29 @@ Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ
 
 ### Thứ tự trên màn hình
 
-1. **Số liệu**: giờ, hồ sơ hôm nay, tổng, ổ trống.
-2. **Cần để ý**: nặng trước nhẹ sau. Mỗi mục nói chuyện gì, làm gì, và có nút nếu máy tự làm được.
-3. **Việc đã giao**: ô giao việc, rồi ba cột Chờ nhận, Đang làm, Đã xong.
-4. **Khuôn viên 3D**: cái nhìn toàn cảnh, để cảm được nhịp của công ty.
-5. **Danh sách**: phòng ban, nhân viên, model.
+1. **Biển tên**: tên công ty, đang ở bản trực tiếp hay mô phỏng, ngày giờ. Đây là thứ duy nhất được nổi trên trang.
+2. **Dải số đo**: bốn câu trả lời ngắn nằm liền dưới biển tên. Hồ sơ (có bao nhiêu, hôm nay thêm gì), Sao lưu (lần gần nhất, ổ còn trống), Người và AI (máy đang nối, Claude đang chạy, model sẵn sàng), Máy chủ (chạy bao lâu, lính canh, phiên bản, nút cập nhật).
+3. **Cần để ý**: nặng trước nhẹ sau. Mỗi mục ghi mức bằng chữ, nói chuyện gì, làm gì, và có nút nếu máy tự làm được.
+4. **Việc đã giao**: ô giao việc, rồi ba cột Chờ nhận, Đang làm, Đã xong. Cột trống ghi điều sẽ xảy ra ở đó.
+5. **Khuôn viên 3D** và cột bên phải: thẻ của thứ đang chọn, ô hỏi Toà Điều hành, nhật ký.
+6. **Sơ đồ công ty**: một bảng gồm các hàng (phòng ban, nhân viên, model, trung tâm dữ liệu). Mỗi hàng là tên, đang làm gì, trạng thái.
+7. **Trang này hiển thị gì**: lời giải thích, gập lại.
 
 ### Quy tắc
 
 - Không có gì giả ở bản trực tiếp. Thứ không đo được thì không vẽ.
 - Mỗi cảnh báo kèm một hành động. Không có hành động thì kèm một câu chỉ cách xử lý.
-- Trạng thái dùng ba mức màu nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: nặng, vừa, nhẹ. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
+- Trạng thái dùng ba mức nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: cần làm ngay, nên xem, ghi nhận. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
 - Một khái niệm một tên. "Việc" ở bảng điều hành, trong hộp thư và trong mã là cùng một thứ.
 - Mô phỏng và trực tiếp dùng chung giao diện và chung hình dạng dữ liệu, để thứ thử trong mô phỏng là thứ sẽ chạy thật.
+- Hàng và số đo thay cho các ô thẻ giống nhau. Thẻ chỉ dùng cho thứ người ta cầm lên xem riêng: một Việc, thứ đang chọn.
+- Nhãn viết thường như câu, không viết hoa cả chữ. Chỉ biển tên công ty viết hoa, giống biển trên trung tâm dữ liệu.
+- Lời giải thích không nằm trên đường đi của mắt: gập vào cuối trang. Ô trống thì nói bước tiếp theo.
+- Nhật ký chỉ ghi chuyện của công ty: hồ sơ, việc, máy, sao lưu. Mã của trung tâm thay đổi không phải tin của công ty.
+
+### Hình thức
+
+Phòng điều độ của một công ty phế liệu: thép mạ làm nền, mực than làm chữ, xanh cẩu cho thứ bấm được, vàng an toàn cho biển tên và mức "chờ", đỏ oxit cho mức nặng. Chữ tiêu đề và con số dùng Barlow Condensed (dáng chữ biển hiệu công nghiệp), chữ đọc dùng Be Vietnam Pro.
 
 Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số.
 

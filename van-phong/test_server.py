@@ -67,6 +67,18 @@ class QuetKho(unittest.TestCase):
         self.assertEqual(s['cookie']['count'], 1)
         self.assertEqual(s['kho']['files'], 2)
 
+    def test_sua_ma_cua_trung_tam_khong_vao_nhat_ky(self):
+        ghi, cu = [], srv.emit
+        srv.emit = lambda kind, text, **kw: ghi.append((kind, text))
+        try:
+            srv.diff({}, {os.path.join('_DAU-NAO', 'KIEN-TRUC.md'): (1.0, 10), os.path.join('_DAU-NAO', 'app', 'x.py'): (1.0, 10),
+                          os.path.join('_DAU-NAO', 'Bao-cao', 'Bao-cao-2026-11-13-0735.md'): (1.0, 10),
+                          os.path.join('Nhan-vien', 'An', 'Bao gia 02.docx'): (1.0, 10)})
+        finally:
+            srv.emit = cu
+        self.assertEqual(sorted(k for k, _ in ghi), ['file_add', 'report'])
+        self.assertFalse(any('KIEN-TRUC' in t or 'x.py' in t for _, t in ghi))
+
     def test_mo_ta_duong_dan(self):
         self.assertEqual(srv.describe(os.path.join('Nhan-vien', 'An', 'a.docx'))[0], 'An')
         self.assertIsNone(srv.describe(os.path.join('Chung', 'Ke-toan', 'a.xlsx'))[0])

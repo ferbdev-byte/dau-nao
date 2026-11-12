@@ -36,7 +36,7 @@ function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
 if(window.ResizeObserver)new ResizeObserver(resize).observe(view);else window.addEventListener('resize',resize);
 resize();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>s.userData.set(s.userData.text));MODELS.forEach(drawStele);drawOrg()});
-hint.textContent='Kéo để xoay · cuộn để phóng · bấm một toà nhà, bàn hay tủ máy để xem · bấm đúp để tới gần';
+hint.textContent='Kéo để xoay, cuộn để phóng. Bấm một toà nhà, bàn hay tủ máy để xem; bấm đúp để tới gần.';
 
 /* ================= nói chuyện với Toà Điều hành (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
 let sampleFn=null,sampleOff=false,toolsOK=false;const turns=[];
