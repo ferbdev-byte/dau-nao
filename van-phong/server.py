@@ -30,7 +30,8 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git'}
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '_thien-khu'}
+HUB = '_thien-khu'  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
@@ -153,6 +154,42 @@ def diff(prev, cur):
             emit('cookie', 'File tên nghi chứa cookie, mật khẩu hoặc token vừa vào kho giấy tờ: ' + rel + '. Nên chuyển sang kho mật khẩu riêng', name=name)
 
 
+def count_md(d):
+    n = 0
+    for _, _, files in os.walk(d):
+        n += sum(1 for f in files if f.lower().endswith('.md'))
+    return n
+
+
+def staff_hub(name):
+    """Doc hop thu _thien-khu cua mot nguoi: Claude nao dang bao ve, bao nhieu viec cho, dang lam, da xong."""
+    base = os.path.join(KHO, 'Nhan-vien', name, HUB)
+    agents = []
+    try:
+        d = os.path.join(base, 'trang-thai')
+        for f in sorted(os.listdir(d))[:12]:
+            if not f.lower().endswith('.json'):
+                continue
+            p = os.path.join(d, f)
+            try:
+                if os.path.getsize(p) > 4000:
+                    continue
+                with open(p, encoding='utf-8-sig') as fh:
+                    j = json.load(fh)
+                mt = os.path.getmtime(p)
+                agents.append({'name': f[:-5][:30], 'viec': str(j.get('viec', ''))[:120] if isinstance(j, dict) else '',
+                               't': mt, 'active': time.time() - mt < 600})
+            except Exception:
+                continue
+    except OSError:
+        pass
+    return {'agents': agents, 'inbox': count_md(os.path.join(base, 'viec-moi')), 'doing': count_md(os.path.join(base, 'dang-lam')),
+            'done': count_md(os.path.join(base, 'viec-xong'))}
+
+
+hub_prev = {}
+
+
 def report_info():
     d = BAOCAO
     best = None
@@ -179,7 +216,7 @@ def stats(cur):
         names = sorted(d for d in os.listdir(nv) if os.path.isdir(os.path.join(nv, d)))
     except OSError:
         names = []
-    per = {n: {'name': n, 'files': 0, 'bytes': 0, 'today': 0, 'last': None} for n in names}
+    per = {n: {'name': n, 'files': 0, 'bytes': 0, 'today': 0, 'last': None, 'agents': [], 'inbox': 0, 'doing': 0, 'done': 0} for n in names}
     for rel, (mt, sz) in cur.items():
         parts = rel.split(os.sep)
         if parts[0].lower() == '_dau-nao':
@@ -199,6 +236,19 @@ def stats(cur):
                 u['today'] += 1
             if u['last'] is None or mt > u['last']:
                 u['last'] = mt
+    for n in names:
+        h = staff_hub(n)
+        per[n].update(h)
+        o = hub_prev.get(n)
+        if o is not None:
+            if h['done'] > o['done']:
+                emit('hub', 'Claude của %s vừa làm xong %d việc được giao' % (n, h['done'] - o['done']), owner=n)
+            elif h['doing'] > o['doing']:
+                emit('hub', 'Claude của %s vừa nhận việc' % n, owner=n)
+            on, was = sum(a['active'] for a in h['agents']), sum(a['active'] for a in o['agents'])
+            if on != was:
+                emit('hub', '%s: %d Claude đang chạy' % (n, on), owner=n)
+        hub_prev[n] = h
     free = shutil.disk_usage(KHO).free
     rep = report_info()
     with lock:
@@ -634,6 +684,9 @@ def make_report(auto=False):
         for u in s['staff_base']:
             last = datetime.datetime.fromtimestamp(u['last']).strftime('%d/%m %H:%M') if u['last'] else 'chưa có'
             L.append('| %s | %d | %s | %d | %s |' % (u['name'], u['files'], human(u['bytes']), u['today'], last))
+        L += ['', '| Người | Claude đang chạy | Việc chờ | Đang làm | Đã xong |', '|---|---|---|---|---|']
+        for u in s['staff_base']:
+            L.append('| %s | %d | %d | %d | %d |' % (u['name'], sum(1 for a in u.get('agents', []) if a['active']), u.get('inbox', 0), u.get('doing', 0), u.get('done', 0)))
     else:
         L.append('Chưa có thư mục nào trong Nhan-vien.')
     L += ['', '## File mới hoặc vừa sửa trong 24 giờ', '']
@@ -784,6 +837,24 @@ def act(b):
         return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
     if do == 'report':
         return {'msg': 'Thư Ký đã lập ' + make_report() + ' trong _DAU-NAO\\Bao-cao.'}
+    if do == 'assign':
+        name = str(b.get('staff', ''))
+        text = str(b.get('text', '')).strip()[:2000]
+        with lock:
+            names = [u['name'] for u in snap['staff_base']]
+        if name not in names:
+            return {'error': 'Không có nhân viên đó trong kho.'}
+        if len(text) < 8:
+            return {'error': 'Viết rõ việc cần giao, ít nhất 8 ký tự.'}
+        d = os.path.join(KHO, 'Nhan-vien', name, HUB, 'viec-moi')
+        os.makedirs(d, exist_ok=True)
+        for sub in ('dang-lam', 'viec-xong', 'trang-thai'):
+            os.makedirs(os.path.join(KHO, 'Nhan-vien', name, HUB, sub), exist_ok=True)
+        now = datetime.datetime.now()
+        fn = now.strftime('%Y%m%d-%H%M%S') + '.md'
+        with open(os.path.join(d, fn), 'w', encoding='utf-8') as f:
+            f.write('# Việc từ Thiên Khu\n\nGiao cho: %s\nGiao lúc: %s\n\n%s\n' % (name, now.strftime('%d/%m/%Y %H:%M'), text))
+        return {'msg': 'Đã đặt việc vào hộp thư của %s (%s). Claude của %s sẽ thấy khi máy đồng bộ.' % (name, fn, name)}
     if do == 'update':
         return update_apply()
     if do == 'notify_test':
