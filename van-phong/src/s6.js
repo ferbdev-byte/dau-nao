@@ -1,10 +1,11 @@
 const evRoom=e=>e.owner&&ownerOf[e.owner];
-const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='report'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
+const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
 function handleEvent(e){
   log(evWho(e),e.text,tstr(e.t));const rm=evRoom(e);
   if(e.kind==='file_add'||e.kind==='file_mod'){if(rm&&rm.star&&!LS.sync.off)spawnDoc(rm,true,e.name);else flare('kho',1.5)}
   else if(e.kind==='device_on'||e.kind==='device_off'){say('sync',e.kind==='device_on'?'Có máy vừa kết nối':'Một máy vừa ngắt',4);flare('sync',1.5)}
   else if(e.kind==='report'){sweep(['report','brain','kho']);say('report','Có báo cáo mới',5)}
+  else if(e.kind==='remind'){sweep(['report']);say('report','17h: nhắc việc',6)}
   else if(e.kind==='backup')backupRun();
   else if(e.kind==='cookie'){flare('vault',2);say('vault','Có file cookie trong kho',5)}
   else if(e.kind==='brain_on'){flare('brain',2);say('brain','Bắt đầu phiên làm việc',4)}
