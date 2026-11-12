@@ -12,7 +12,9 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import hop_thu, ke_toan, ky_nang, mien  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang)
+from thienkhu import hop_thu, ke_toan, ky_nang, mien, phong  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu.phong.ke_toan import KeToan  # noqa: E402
+from thienkhu.phong.tay_may import TayMay  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -129,9 +131,7 @@ snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': []
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
         'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': 0, 'auto': True},
-        'cookie': {'count': 0}, 'skills': [], 'screen': {'installed': False, 'version': '', 'last': None}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time(),
-        'ketoan': ke_toan.kiem('', '', '', now=0)}
-snap['ketoan'].update(configured=bool(KT_WEB or KT_API), url=KT_WEB)
+        'cookie': {'count': 0}, 'skills': [], 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time()}
 last_cur = {}
 last_task = [0.0]
 events = collections.deque(maxlen=400)
@@ -255,26 +255,6 @@ def diff(prev, cur):
 
 hub_prev = {}
 kn_prev = {}
-tm_bao = [0.0]
-
-
-def tay_may():
-    """Tay Máy đã cài chưa, bản nào, lần gần nhất đọc màn hình là khi nào. Chỉ đọc hai file nhỏ; không chạy công cụ."""
-    ver = None
-    for p in AD_GOI_DS:
-        try:
-            with open(p, encoding='utf-8') as f:
-                ver = re.sub(r'[^0-9A-Za-z.\-]', '', str(json.load(f).get('version', '')))[:20]
-            break
-        except Exception:
-            continue
-    if ver is None:
-        return {'installed': False, 'version': '', 'last': None}
-    try:
-        last = os.path.getmtime(os.path.join(AD_NHA, 'latest_snapshot_id'))
-    except OSError:
-        last = None
-    return {'installed': True, 'version': ver, 'last': last}
 
 
 def report_info():
@@ -358,13 +338,6 @@ def stats(cur):
                 if ten not in {k['name'] for k in ds}:
                     emit('skill', '%s gỡ kỹ năng “%s”' % (n, ten), owner=n)
         kn_prev[n] = {k['name']: k['t'] for k in ds}
-    tm = tay_may()
-    with lock:
-        tm_cu = snap['screen'].get('last')
-    # moi lan Tay May doc man hinh deu de lai dau trong nhat ky, nhung khong qua mot dong moi muoi phut
-    if tm['last'] and tm_cu and tm['last'] > tm_cu + 1 and time.time() - tm_bao[0] > 600:
-        tm_bao[0] = time.time()
-        emit('screen', 'Tay Máy vừa đọc màn hình một ứng dụng trên máy host')
     free = shutil.disk_usage(KHO).free
     rep = report_info()
     with lock:
@@ -372,7 +345,6 @@ def stats(cur):
         snap['hourly'] = hourly
         snap['cookie'] = {'count': cookie}
         snap['skills'] = chung
-        snap['screen'] = tm
         snap['staff_base'] = [per[n] for n in names]
         snap['report'] = rep
 
@@ -740,31 +712,53 @@ def kt_khoa():
         return ''
 
 
-kt_hoi_ngay = threading.Event()
+def mo_trang(url):
+    os.startfile(url)
 
 
-def ke_toan_loop():
-    time.sleep(6)
+# ---------- Phong ban la mo-dun: them mot phong moi la them mot lop trong thienkhu/phong va ghi ten vao day ----------
+PHONG = phong.hop_le([
+    KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: kt_khoa(), mo_trang=lambda u: mo_trang(u)),
+    TayMay(AD_GOI_DS, AD_NHA),
+])
+phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
+phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
+
+
+phong_loi_luc = {}
+
+
+def phong_bao_loi(ma):
+    """Ham ghi loi cho mot phong: mot phong hong lien tuc chi duoc ghi nhat ky muoi phut mot lan, khong lam day o dia."""
+    def bao():
+        now = time.time()
+        if now - phong_loi_luc.get(ma, 0) > 600:
+            phong_loi_luc[ma] = now
+            logerr()
+    return bao
+
+
+def phong_xem():
+    with lock:
+        return dict(phong_tt)
+
+
+def phong_loop(p):
+    time.sleep(4)
     truoc = None
     while True:
-        kt_hoi_ngay.clear()
+        phong_goi[p.ma].clear()
         try:
-            k = ke_toan.kiem(KT_WEB, KT_API, kt_khoa(), truoc)
-            if k['configured']:
-                if k['fails'] == 2:   # hai luot hong lien tiep moi bao, de mot lan mang chap chon khong thanh bao dong
-                    emit('ketoan', 'Hệ thống kế toán không trả lời (%s)' % ', '.join(n for n, x in (('trang web', k['web']), ('máy chủ', k['api'])) if x and not x['ok']))
-                elif not k['fails'] and truoc and truoc['fails'] >= 2:
-                    emit('ketoan', 'Hệ thống kế toán đã trả lời lại sau %s' % mien.khoang(time.time() - (truoc['down_since'] or time.time())))
-                tn, tt = (k['tasks'] or {}).get('total'), ((truoc or {}).get('tasks') or {}).get('total')
-                if k['tasks'] and k['tasks']['ok'] and truoc is not None and tn != tt and tn:
-                    emit('ketoan', 'Kế toán có %d việc đang chờ' % tn)
+            now = time.time()
+            tt = p.kiem(truoc, now)
+            for text in p.su_kien(truoc, tt, now):
+                emit('phong', text, phong=p.ma)
             with lock:
-                snap['ketoan'] = k
-            truoc = k
+                phong_tt[p.ma] = tt
+            truoc = tt
         except Exception:
-            logerr()
-        # dang chay tot thi 5 phut hoi mot lan, dang hong thi mot phut, chua cau hinh thi thoi; nut "Hoi lai ngay" danh thuc som
-        kt_hoi_ngay.wait(KT_NHIP if truoc and truoc['configured'] and not truoc['fails'] else 60 if truoc and truoc['configured'] else 3600)
+            phong_bao_loi(p.ma)()
+        phong_goi[p.ma].wait(max(3, min(3600, p.nghi(truoc if truoc is not None else p.dau()))))
 
 
 # ---------- AI Lab: model va phien trong Agent Orchestrator ----------
@@ -900,12 +894,15 @@ def make_report(auto=False):
           '- Đồng bộ (Giao Liên): ' + ('Syncthing đang chạy, %d/%d máy nhân viên kết nối, %d thư mục' % (conn, len(sy['devices']), len(sy['folders'])) if sy['running'] else 'Syncthing không chạy'),
           '- Sao lưu (Thủ Kho): ' + (('rclone đã cài, lần gần nhất ' + datetime.datetime.fromtimestamp(s['backup']['last']).strftime('%d/%m %H:%M')) if s['backup']['last'] else ('rclone đã cài, chưa có lần sao lưu nào' if s['backup']['installed'] else 'chưa cài rclone, kho chưa được sao lưu lên cloud')),
           '- Máy chủ chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M')]
-    kt = s.get('ketoan') or {}
-    if kt.get('configured') and kt.get('checked'):
-        hong = [n for n, x in (('trang web', kt.get('web')), ('máy chủ', kt.get('api'))) if x and not x['ok']]
-        v = kt.get('tasks') or {}
-        L.append('- Kế toán: ' + ('hệ thống kế toán không trả lời (%s)' % ' và '.join(hong) if hong else 'hệ thống kế toán đang chạy')
-                 + (', %d việc đang chờ' % v['total'] if v.get('ok') and not hong else ''))
+    tt = phong_xem()
+    for ph in PHONG:
+        try:
+            dong = ph.bao_cao(tt.get(ph.ma) or ph.dau())
+        except Exception:      # mot phong hong khong duoc lam mat bao cao sang
+            phong_bao_loi(ph.ma)()
+            dong = ''
+        if dong:
+            L.append('- ' + str(dong)[:300])
     kn = ['%s %d' % (u['name'], len(u['skills'])) for u in s['staff_base'] if u.get('skills')]
     if kn or s.get('skills'):
         L.append('- Kỹ năng: riêng của từng người: %s; chung của công ty: %d' % (', '.join(kn) or 'chưa có', len(s.get('skills') or [])))
@@ -947,7 +944,9 @@ def attention(s):
     except OSError:
         guard = False
     d = datetime.datetime.now()
-    return mien.can_de_y(s, time.time(), workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT)
+    now, tt = time.time(), phong_xem()
+    them = [w for ph in PHONG for w in phong.dieu_can_de_y(ph, tt.get(ph.ma) or ph.dau(), now, phong_bao_loi(ph.ma))]
+    return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them)
 
 
 def watch_list(s, bo=()):
@@ -1002,10 +1001,6 @@ TASK_RULES = ('Việc do anh Cường giao từ trang điều hành của ' + TE
               'Làm trên nhánh riêng, xong thì mở PR và dừng lại, không tự gộp. Việc cần làm: ')
 
 
-def mo_trang(url):
-    os.startfile(url)
-
-
 def act(b):
     do = str(b.get('do', ''))
     if do == 'open':
@@ -1015,11 +1010,6 @@ def act(b):
         elif t == 'bao-cao':
             p = BAOCAO
             os.makedirs(p, exist_ok=True)
-        elif t == 'ketoan':
-            if not KT_WEB:
-                return {'error': 'Chưa cấu hình địa chỉ hệ thống kế toán (khoá ke_toan_web trong cau-hinh.json).'}
-            mo_trang(KT_WEB + KT_TRANG)   # dia chi lay tu cau hinh cua may host, khong nhan tu trang
-            return {'msg': 'Đã mở trang Kế toán trên màn hình máy host.'}
         elif t.startswith('staff:'):
             with lock:
                 names = [u['name'] for u in snap['staff_base']]
@@ -1071,11 +1061,22 @@ def act(b):
             return {'error': 'Không chép được kỹ năng sang phần chung.'}
         return {'msg': 'Đã đưa kỹ năng “%s” của %s thành kỹ năng chung (%d file chữ%s). Máy nhân viên nhận khi thư mục Chung\\Claude được chia sẻ qua đồng bộ.'
                        % (ten, name, n, (', %d file khác không được chép' % bo) if bo else '')}
-    if do == 'ketoan':
-        if not (KT_WEB or KT_API):
-            return {'error': 'Chưa cấu hình địa chỉ hệ thống kế toán (xem KET-NOI-KE-TOAN.md).'}
-        kt_hoi_ngay.set()
-        return {'msg': 'Đang hỏi lại hệ thống kế toán, kết quả hiện sau ít giây.'}
+    if do == 'phong':
+        ph = next((x for x in PHONG if x.ma == str(b.get('ma', ''))), None)
+        lenh = str(b.get('lenh', ''))[:24]
+        if not ph:
+            return {'error': 'Không có phòng ban đó.'}
+        tt = phong_xem().get(ph.ma) or ph.dau()
+        try:
+            if lenh not in [m for m, _ in ph.lenh(tt)]:
+                return {'error': 'Phòng này không nhận lệnh đó lúc này.'}
+            r = dict(ph.lam(lenh, tt) or {})
+        except Exception:
+            logerr()
+            return {'error': 'Phòng %s gặp lỗi khi làm lệnh đó.' % ph.ten}
+        if r.pop('hoi_ngay', None):
+            phong_goi[ph.ma].set()
+        return r if ('msg' in r or 'error' in r) else {'error': 'Phòng ban không trả lời.'}
     if do == 'notify_test':
         if not notify_cfg():
             return {'error': 'Chưa nối Telegram. Xem SO-TAY-SU-CO.md, mục Thông báo.'}
@@ -1149,6 +1150,8 @@ def snapshot(since):
     except OSError:
         s.setdefault('ver', 0)
         s['guard'] = False
+    tt = phong_xem()
+    s['phong'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], phong_bao_loi(ph.ma)) for ph in PHONG]
     s['name'] = TEN_NGAN
     s['org'] = TEN_CONG_TY
     s['notify'] = bool(notify_cfg())
@@ -1217,7 +1220,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan', 'skill_share'):
+                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan', 'skill_share', 'phong'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
@@ -1254,5 +1257,6 @@ if __name__ == '__main__':
     threading.Thread(target=models_loop, daemon=True).start()
     threading.Thread(target=auto_loop, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
-    threading.Thread(target=ke_toan_loop, daemon=True).start()
+    for ph in PHONG:
+        threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
     srv.serve_forever()

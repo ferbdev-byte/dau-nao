@@ -24,6 +24,7 @@ Kho mã của hệ thống điều hành nội bộ Công Ty Bảo Long Scrap: b
 - Sửa trang: sửa trong `van-phong/src`, rồi chạy `python van-phong/src/build.py` để dựng lại `index.html`.
 - Kiểm tra `index.html` có khớp với `src` không: `python van-phong/src/build.py --check`.
 - Xem bản mô phỏng: `http://localhost:8765/#mo-phong`. Bản trực tiếp: `http://localhost:8765`.
+- Trang có bảng lệnh: Ctrl K hoặc phím `/`. Mọi nút mới thêm vào `ACT` hay lệnh của một phòng ban tự có mặt trong bảng lệnh, không cần đăng ký riêng.
 - Máy chủ đọc lại `index.html` mỗi lần tải trang nên sửa giao diện không cần khởi động lại. Sửa `server.py` thì phải khởi động lại tiến trình `pythonw` đang chạy nó.
 
 ## Hộp thư `_hop-thu` trong thư mục của từng người
@@ -45,6 +46,14 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 - `KIEN-TRUC.md`: nguyên tắc, mô hình miền, bất biến, cấu trúc mã. Sửa mã mà trái mục "Nguyên tắc" hoặc "Bất biến" thì mã sai.
 - `GIAO-THUC.md`: đặc tả hộp thư. Giao thức chỉ được thêm, không đổi nghĩa cái đã có.
 - Quy tắc mới viết vào `van-phong/thienkhu/mien.py` (không vào ra), phần đụng đĩa hay mạng viết thành bộ chuyển riêng; `server.py` chỉ lắp ráp. Mỗi thay đổi kèm kiểm thử trong `van-phong/test_server.py`.
+
+## Phòng ban là mô-đun
+
+- Mỗi hệ thống bên ngoài mà trung tâm canh (kế toán, Tay Máy, sau này là ngân hàng, website, bàn cân) là một lớp con của `Phong` trong `van-phong/thienkhu/phong/`. Khuôn và quy ước ghi ở đầu `phong/__init__.py` và mục 10 của `KIEN-TRUC.md`.
+- Nối thêm một hệ thống: viết một file trong `phong/`, ghi tên lớp vào `PHONG` trong `server.py`, viết kiểm thử. Không sửa vòng lặp của máy chủ, không sửa `/api/state`, không sửa trang: toà nhà, thẻ, nút, mục “Cần để ý”, bảng lệnh và dòng báo cáo sáng tự có từ những gì lớp đó trả về.
+- Chỉ `kiem` và `lam` được đụng đĩa hay mạng. Trạng thái `kiem` trả về sẽ lên trang: không bao giờ để khoá, token, số tiền hay tên người trong đó.
+- Trang chỉ gửi được lệnh mà phòng tự khai trong `lenh()`; đừng nhận địa chỉ, đường dẫn hay tham số tự do từ trang.
+- Không viết cứng tên một phòng ban vào `server.py` hay `van-phong/src`. Bốn phòng cũ (Giao Liên, Thủ Kho, Thư Ký, Két Sắt) còn nằm trong `server.py`; khi sửa phòng nào thì chuyển phòng đó sang khuôn này.
 
 ## Gọi Claude tự động
 

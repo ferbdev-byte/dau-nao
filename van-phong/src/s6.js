@@ -1,5 +1,5 @@
 const evRoom=e=>e.owner&&ownerOf[e.owner];
-const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='update'?'brain':e.kind==='hub'?((evRoom(e)&&evRoom(e).id)||'kho'):e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='ketoan'?'ketoan':e.kind==='screen'?'screen':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
+const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='update'?'brain':e.kind==='hub'?((evRoom(e)&&evRoom(e).id)||'kho'):e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='phong'?(E[e.phong]&&E[e.phong].dept?e.phong:'brain'):e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
 function handleEvent(e){
   log(evWho(e),e.text,tstr(e.t));const rm=evRoom(e);
   if(e.kind==='file_add'||e.kind==='file_mod'){if(rm&&rm.star&&!LS.sync.off)spawnDoc(rm,true,e.name);else flare('kho',1.5)}
@@ -8,7 +8,7 @@ function handleEvent(e){
   else if(e.kind==='remind'){sweep(['report']);say('report','17h: nhắc việc',6)}
   else if(e.kind==='backup')backupRun();
   else if(e.kind==='cookie'){flare('vault',2);say('vault','Có file cookie trong kho',5)}
-  else if(e.kind==='ketoan'){flare('ketoan',2);beam('ketoan','report',0xe3a008);say('ketoan',short(e.text,44),6)}
+  else if(e.kind==='phong'){const id=e.phong;if(E[id]&&E[id].dept&&STAR[id]){flare(id,2);beam(id,noiCua(id),E[id].col);say(id,short(e.text,44),6)}}
   else if(e.kind==='brain_on'){flare('brain',2);say('brain','Bắt đầu phiên làm việc',4)}
   else if(e.kind==='hub'||e.kind==='skill'){if(rm&&rm.star)rm.star.flare=2}
   else if(e.kind==='model'){const m=MD['m-'+e.model];if(m&&m.star)m.star.flare=2}
@@ -17,7 +17,7 @@ let skKey='';
 function applyLive(s,first){
   const names=s.staff.map(u=>u.name),ms=(s.models||[]).slice(0,7);
   if(first)VER=s.ver||0;
-  if(!first&&(ROOMS.some(r=>names.indexOf(r.staff)<0)||(s.ver&&s.ver!==VER)||ms.length!==MODELS.length||ms.some(x=>!MD['m-'+x.id]))){location.reload();return}
+  if(!first&&(ROOMS.some(r=>names.indexOf(r.staff)<0)||(s.ver&&s.ver!==VER)||ms.length!==MODELS.length||ms.some(x=>!MD['m-'+x.id])||phongLoc(s.phong).map(d=>d.ma).join()!==PHONG_KEY)){location.reload();return}
   ms.forEach(x=>{const m=MD['m-'+x.id];m.auth=x.auth;m.sessions=x.sessions||[]});
   s.staff.forEach(u=>{if(!ownerOf[u.name]){log('sys','Có thư mục nhân viên mới trong kho: '+u.name);addRoom({name:u.name,owner:norm(u.name)==='cuong'})}});
   if(s.org&&(s.org!==ORG||(s.name&&s.name!==SYS)))setOrg(s.org,s.name);
@@ -28,7 +28,7 @@ function applyLive(s,first){
     const pl=rosterPill[e.id];if(pl&&(ch||first)){pl.className='pill '+l.st;pl.textContent=l.pill||ST[l.st]}
     const st=STAR[e.id];if(st&&e.kind!=='room')st.kt=l.st==='ready'?1:l.st==='wait'?.6:.28;
     if(e.id===selected){if(ch||first)renderCard();else{const cr=$('card-real');if(cr&&cr.textContent!==l.detail)cr.textContent=l.detail}}});
-  agents.forEach(a=>{IDLE[a.id]=LS[a.id].text});
+  agents.forEach(a=>{if(LS[a.id])IDLE[a.id]=LS[a.id].text});
   ROOMS.forEach(r=>{const l=LS[r.id];setOnline(r,!!(l&&l.online),true)});
   s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done,u.skills]);rm.agents=u.agents||[];rm.skills=u.skills||[];rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
@@ -166,6 +166,42 @@ function loop(now){
   uiT+=rdt;if(uiT>.25){uiT=0;updUI()}
   renderer.render(scene,cam);requestAnimationFrame(loop);
 }
+/* ---- ba xấp phiếu việc: mỗi lần xem một xấp ---- */
+const board=$('board');
+function setTab(k){board.dataset.tab=k;Array.prototype.forEach.call(board.querySelectorAll('[data-tab]'),b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)))}
+board.addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
+/* ---- tờ báo kết quả ---- */
+const toastEl=$('toast');let toastT=0;
+function toast(t,bad){toastEl.textContent=t;toastEl.className='toast show'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>{toastEl.className='toast'},5200)}
+/* ---- bảng lệnh (Ctrl K): gõ là tìm, Enter là làm; "tên người: việc" là giao việc ngay ---- */
+const pal=$('pal'),palIn=$('pal-in'),palLs=$('pal-ls');let palL=[],palI=0;
+function palAll(){
+  const L=[];
+  ENT.forEach(e=>{if(e.kind==='me')return;const r=R[e.id];L.push({t:'Xem '+e.name,s:e.role,run:()=>{stopTour();select(e.id,true)}});
+    const acts=r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
+    acts.forEach(a=>L.push({t:e.name+': '+a[0],s:'',run:()=>{select(e.id,false);a[1]()}}))});
+  ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;quickIn.focus()}}));
+  [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>{setTab(x[0]);board.scrollIntoView({block:'nearest'})}}));
+  L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả khuôn viên',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
+  return L;
+}
+function palDraw(){
+  const q=palIn.value.trim(),i=q.indexOf(':'),w=norm(q).split(/\s+/).filter(Boolean);palL=[];
+  if(i>0){const ai=norm(q.slice(0,i)),viec=q.slice(i+1).trim(),r=ROOMS.filter(r=>norm(r.staff)===ai||norm(r.staff).indexOf(ai)===0)[0];
+    if(r)palL.push(viec.length>=8?{t:'Giao cho '+r.staff+': '+viec,s:'Enter để đặt việc vào hộp thư của '+r.staff,run:()=>giveStaff(r,viec)}:{t:'Giao cho '+r.staff+': …',s:'Viết rõ việc cần giao, ít nhất 8 ký tự',run:null})}
+  palL=palL.concat(palAll().filter(x=>{const h=norm(x.t+' '+x.s);return w.every(k=>h.indexOf(k)>=0)})).slice(0,14);palI=Math.min(palI,Math.max(0,palL.length-1));
+  palLs.innerHTML=palL.length?palL.map((x,k)=>'<li role="option" data-i="'+k+'" aria-selected="'+(k===palI)+'"><b>'+esc(x.t)+'</b>'+(x.s?'<span>'+esc(short(x.s,110))+'</span>':'')+'</li>').join(''):'<li><span>Không có lệnh nào khớp.</span></li>';
+  const c=palLs.querySelector('[aria-selected="true"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});
+}
+function palRun(k){const x=palL[k];if(!x||!x.run)return;pal.close();x.run()}
+function palOpen(){if(pal.open||!pal.showModal)return;palIn.value='';palI=0;pal.showModal();palDraw();palIn.focus()}
+$('pal-open').addEventListener('click',palOpen);
+palIn.addEventListener('input',()=>{palI=0;palDraw()});
+palIn.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();palI=(palI+(ev.key==='ArrowDown'?1:palL.length-1))%Math.max(1,palL.length);palDraw()}else if(ev.key==='Enter'){ev.preventDefault();palRun(palI)}});
+palLs.addEventListener('click',ev=>{const li=ev.target.closest('[data-i]');if(li)palRun(+li.dataset.i)});
+pal.addEventListener('click',ev=>{if(ev.target===pal)pal.close()});
+document.addEventListener('keydown',ev=>{const t=ev.target,go=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+  if((ev.ctrlKey||ev.metaKey)&&(ev.key==='k'||ev.key==='K')){ev.preventDefault();palOpen()}else if(ev.key==='/'&&!go&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ev.preventDefault();palOpen()}});
 requestAnimationFrame(loop);
 }
 (async()=>{
