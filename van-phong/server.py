@@ -7,12 +7,12 @@ Chi doc ten, kich thuoc va thoi gian cua file, khong doc noi dung.
 Viec that qua /api/act: mo thu muc trong kho, lap bao cao, quet lai dong bo, giao viec cho model qua
 Agent Orchestrator. Tu lap bao cao moi sang 7h35. canh-gac.pyw giu cho may chu nay song 24/24.
 """
-import collections, datetime, glob, http.server, json, os, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
+import collections, datetime, glob, http.server, json, os, re, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
 import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import hop_thu, mien  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu tren dia)
+from thienkhu import hop_thu, ke_toan, mien  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan)
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -68,6 +68,16 @@ BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*C
 RCLONE_LOG = r'C:\rclone\backup.log'
 AO = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'agent-orchestrator', 'resources', 'daemon', 'ao.exe')
 AO_PROJECT = str(conf('du_an_ao', 'THIENKHU_AO_PROJECT', 'dau-nao'))
+# He thong ke toan cua cong ty chay o noi khac (Bao Long Hub). Dia chi la cau hinh, khong viet trong ma; khoa doc nam trong file rieng ngoai kho.
+KT_WEB = ke_toan.dia_chi(conf('ke_toan_web', 'THIENKHU_KE_TOAN_WEB', ''))
+KT_API = ke_toan.dia_chi(conf('ke_toan_api', 'THIENKHU_KE_TOAN_API', ''))
+KT_TRANG = str(conf('ke_toan_trang', None, '/accounting'))
+KT_TRANG = KT_TRANG if re.fullmatch(r'/[A-Za-z0-9_\-/]{0,80}', KT_TRANG) else ''
+KT_KHOA = os.path.join(CONF_DIR, 'ke-toan.khoa')
+try:
+    KT_NHIP = max(120, min(3600, int(conf('ke_toan_nhip', 'THIENKHU_KE_TOAN_NHIP', 300))))   # giay giua hai lan hoi tham
+except (TypeError, ValueError):
+    KT_NHIP = 300
 WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
@@ -108,7 +118,9 @@ snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': []
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
         'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': 0, 'auto': True},
-        'cookie': {'count': 0}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False}, 'started': time.time()}
+        'cookie': {'count': 0}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time(),
+        'ketoan': ke_toan.kiem('', '', '', now=0)}
+snap['ketoan'].update(configured=bool(KT_WEB or KT_API), url=KT_WEB)
 last_cur = {}
 last_task = [0.0]
 events = collections.deque(maxlen=400)
@@ -658,6 +670,44 @@ def ask(q):
         asking.release()
 
 
+# ---------- Phong Ke toan: he thong ke toan cua cong ty chay o noi khac ----------
+def kt_khoa():
+    """Khoa doc do chu may dat vao file ke-toan.khoa. May chu khong bao gio tao, ghi hay in khoa nay."""
+    try:
+        with open(KT_KHOA, encoding='utf-8-sig') as f:
+            k = f.read(400).strip()
+        return k if re.fullmatch(r'[A-Za-z0-9_\-\.]{20,300}', k) else ''
+    except OSError:
+        return ''
+
+
+kt_hoi_ngay = threading.Event()
+
+
+def ke_toan_loop():
+    time.sleep(6)
+    truoc = None
+    while True:
+        kt_hoi_ngay.clear()
+        try:
+            k = ke_toan.kiem(KT_WEB, KT_API, kt_khoa(), truoc)
+            if k['configured']:
+                if k['fails'] == 2:   # hai luot hong lien tiep moi bao, de mot lan mang chap chon khong thanh bao dong
+                    emit('ketoan', 'Hệ thống kế toán không trả lời (%s)' % ', '.join(n for n, x in (('trang web', k['web']), ('máy chủ', k['api'])) if x and not x['ok']))
+                elif not k['fails'] and truoc and truoc['fails'] >= 2:
+                    emit('ketoan', 'Hệ thống kế toán đã trả lời lại sau %s' % mien.khoang(time.time() - (truoc['down_since'] or time.time())))
+                tn, tt = (k['tasks'] or {}).get('total'), ((truoc or {}).get('tasks') or {}).get('total')
+                if k['tasks'] and k['tasks']['ok'] and truoc is not None and tn != tt and tn:
+                    emit('ketoan', 'Kế toán có %d việc đang chờ' % tn)
+            with lock:
+                snap['ketoan'] = k
+            truoc = k
+        except Exception:
+            logerr()
+        # dang chay tot thi 5 phut hoi mot lan, dang hong thi mot phut, chua cau hinh thi thoi; nut "Hoi lai ngay" danh thuc som
+        kt_hoi_ngay.wait(KT_NHIP if truoc and truoc['configured'] and not truoc['fails'] else 60 if truoc and truoc['configured'] else 3600)
+
+
 # ---------- AI Lab: model va phien trong Agent Orchestrator ----------
 def ao_run(args, timeout):
     r = subprocess.run([AO] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -669,8 +719,17 @@ SACT = {'idle': 'đang chờ lệnh', 'working': 'đang làm', 'active': 'đang 
         'exited': 'đã thoát'}
 
 
+def du_an_ao(text):
+    """Danh sách dự án từ `ao project ls --json`. Dự án của chính trung tâm hiện bằng vai trò, không bằng tên đặt trong ứng dụng."""
+    j = json.loads(text)
+    ds = (j.get('projects') or j.get('data') or []) if isinstance(j, dict) else j
+    ra = [{'id': str(p['id']), 'name': 'Trung tâm điều hành' if str(p['id']) == AO_PROJECT else ' '.join(str(p.get('name') or p['id']).split())[:60]}
+          for p in ds if isinstance(p, dict) and re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', str(p.get('id', '')))]
+    return sorted(ra, key=lambda p: p['id'] != AO_PROJECT)[:12]
+
+
 def models_loop():
-    cat, t_cat, known = {}, 0, None
+    cat, t_cat, known, projects = {}, 0, None, []
     while True:
         ok = False
         try:
@@ -684,6 +743,10 @@ def models_loop():
                             c[a['id']] = {'id': a['id'], 'label': a.get('label') or a['id'], 'auth': au}
                     if c:
                         cat, t_cat = c, time.time()
+                    try:   # cac du an da dang ky trong Agent Orchestrator: giao viec cho model duoc o du an nao trong so nay
+                        projects = du_an_ao(ao_run(['project', 'ls', '--json'], 30)[1])
+                    except Exception:
+                        pass
                 data = json.loads(ao_run(['session', 'ls', '--json', '--all'], 30)[1]).get('data', [])
                 ok = True
                 by, now = {}, {}
@@ -691,7 +754,7 @@ def models_loop():
                     if x.get('isTerminated'):
                         continue
                     prs = x.get('prs') or []
-                    it = {'id': x.get('id'), 'name': x.get('displayName') or x.get('id'), 'role': x.get('role'),
+                    it = {'id': x.get('id'), 'name': x.get('displayName') or x.get('id'), 'role': x.get('role'), 'project': x.get('projectId'),
                           'status': x.get('status'), 'activity': x.get('activity'), 'pr': prs[0].get('number') if prs else None}
                     by.setdefault(x.get('harness'), []).append(it)
                     now[it['id']] = (x.get('harness'), it['name'], it['activity'], it['pr'])
@@ -717,7 +780,7 @@ def models_loop():
         except Exception:
             logerr()
         with lock:
-            snap['ao'] = {'installed': os.path.exists(AO), 'ok': ok}
+            snap['ao'] = {'installed': os.path.exists(AO), 'ok': ok, 'project': AO_PROJECT, 'projects': projects}
             if not ok:
                 for m in snap['models']:
                     m['sessions'] = []
@@ -777,7 +840,14 @@ def make_report(auto=False):
     L += ['', '## Hệ thống', '',
           '- Đồng bộ (Giao Liên): ' + ('Syncthing đang chạy, %d/%d máy nhân viên kết nối, %d thư mục' % (conn, len(sy['devices']), len(sy['folders'])) if sy['running'] else 'Syncthing không chạy'),
           '- Sao lưu (Thủ Kho): ' + (('rclone đã cài, lần gần nhất ' + datetime.datetime.fromtimestamp(s['backup']['last']).strftime('%d/%m %H:%M')) if s['backup']['last'] else ('rclone đã cài, chưa có lần sao lưu nào' if s['backup']['installed'] else 'chưa cài rclone, kho chưa được sao lưu lên cloud')),
-          '- Máy chủ chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M'), '']
+          '- Máy chủ chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M')]
+    kt = s.get('ketoan') or {}
+    if kt.get('configured') and kt.get('checked'):
+        hong = [n for n, x in (('trang web', kt.get('web')), ('máy chủ', kt.get('api'))) if x and not x['ok']]
+        v = kt.get('tasks') or {}
+        L.append('- Kế toán: ' + ('hệ thống kế toán không trả lời (%s)' % ' và '.join(hong) if hong else 'hệ thống kế toán đang chạy')
+                 + (', %d việc đang chờ' % v['total'] if v.get('ok') and not hong else ''))
+    L.append('')
     L += watch_list(s, bo=('chua-bao-cao',)) + ['', '## AI Lab: các model', '']
     if s['models']:
         for m in s['models']:
@@ -870,6 +940,10 @@ TASK_RULES = ('Việc do anh Cường giao từ trang điều hành của ' + TE
               'Làm trên nhánh riêng, xong thì mở PR và dừng lại, không tự gộp. Việc cần làm: ')
 
 
+def mo_trang(url):
+    os.startfile(url)
+
+
 def act(b):
     do = str(b.get('do', ''))
     if do == 'open':
@@ -879,6 +953,11 @@ def act(b):
         elif t == 'bao-cao':
             p = BAOCAO
             os.makedirs(p, exist_ok=True)
+        elif t == 'ketoan':
+            if not KT_WEB:
+                return {'error': 'Chưa cấu hình địa chỉ hệ thống kế toán (khoá ke_toan_web trong cau-hinh.json).'}
+            mo_trang(KT_WEB + KT_TRANG)   # dia chi lay tu cau hinh cua may host, khong nhan tu trang
+            return {'msg': 'Đã mở trang Kế toán trên màn hình máy host.'}
         elif t.startswith('staff:'):
             with lock:
                 names = [u['name'] for u in snap['staff_base']]
@@ -909,6 +988,11 @@ def act(b):
         return {'msg': 'Đã đặt việc %s vào hộp thư của %s. Claude của %s sẽ thấy khi máy đồng bộ.' % (ma, name, name)}
     if do == 'update':
         return update_apply()
+    if do == 'ketoan':
+        if not (KT_WEB or KT_API):
+            return {'error': 'Chưa cấu hình địa chỉ hệ thống kế toán (xem KET-NOI-KE-TOAN.md).'}
+        kt_hoi_ngay.set()
+        return {'msg': 'Đang hỏi lại hệ thống kế toán, kết quả hiện sau ít giây.'}
     if do == 'notify_test':
         if not notify_cfg():
             return {'error': 'Chưa nối Telegram. Xem SO-TAY-SU-CO.md, mục Thông báo.'}
@@ -926,10 +1010,14 @@ def act(b):
         return {'msg': 'Giao Liên đã bảo Syncthing quét lại mọi thư mục đồng bộ.'}
     if do == 'task':
         hid = str(b.get('model', ''))
-        text = ' '.join(str(b.get('text', '')).split())[:600]
+        text = ' '.join(str(b.get('text', '')).split())[:2000]
+        proj = str(b.get('project') or AO_PROJECT)
         with lock:
             m = next((m for m in snap['models'] if m['id'] == hid), None)
             aok = snap['ao']['ok']
+            duan = [p['id'] for p in snap['ao'].get('projects') or []] or [AO_PROJECT]
+        if proj not in duan:
+            return {'error': 'Dự án này chưa đăng ký trong Agent Orchestrator trên máy host.'}
         if not m or m['auth'] != 'authorized':
             return {'error': 'Model này chưa sẵn sàng trên máy host.'}
         if not aok:
@@ -940,14 +1028,14 @@ def act(b):
             return {'error': 'Vừa giao một việc xong, anh chờ 30 giây rồi giao tiếp.'}
         last_task[0] = time.time()
         try:
-            code, out, err = ao_run(['spawn', '--project', AO_PROJECT, '--harness', hid, '--name', text[:80],
+            code, out, err = ao_run(['spawn', '--project', proj, '--harness', hid, '--name', text[:80],
                                      '--prompt', TASK_RULES + text], 120)
         except Exception:
             logerr()
             return {'error': 'Không gọi được Agent Orchestrator.'}
         if code != 0:
             return {'error': 'Agent Orchestrator không mở được phiên: ' + (err or out).strip()[-200:]}
-        return {'msg': 'Đã giao cho %s. Phiên mới đang mở trong Agent Orchestrator, xong sẽ có PR chờ anh duyệt.' % m['label']}
+        return {'msg': 'Đã giao cho %s trong dự án %s. Phiên mới đang mở trong Agent Orchestrator, xong sẽ có PR chờ anh duyệt.' % (m['label'], proj)}
     return {'error': 'Không có việc đó.'}
 
 
@@ -1030,7 +1118,7 @@ class H(http.server.BaseHTTPRequestHandler):
             and 'application/json' in self.headers.get('Content-Type', '') \
             and self.headers.get('Origin', 'http://' + self.headers.get('Host', '')) in ALLOWED_ORIGINS
         try:
-            n = max(0, min(int(self.headers.get('Content-Length', '0')), 4000))
+            n = max(0, min(int(self.headers.get('Content-Length', '0')), 12000))
             raw = self.rfile.read(n)
         except Exception:
             raw = b''
@@ -1083,4 +1171,5 @@ if __name__ == '__main__':
     threading.Thread(target=models_loop, daemon=True).start()
     threading.Thread(target=auto_loop, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
+    threading.Thread(target=ke_toan_loop, daemon=True).start()
     srv.serve_forever()

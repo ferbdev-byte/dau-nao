@@ -36,6 +36,18 @@ def ten_ngan(ten):
     return (m.group(1) if m else t) or t
 
 
+def khoang(giay):
+    """Một khoảng thời gian bằng chữ, làm tròn xuống: 'chưa đầy một phút', '12 phút', '3 giờ', '2 ngày'."""
+    g = max(0, int(giay))
+    if g < 60:
+        return 'chưa đầy một phút'
+    if g < 3600:
+        return '%d phút' % (g // 60)
+    if g < 86400:
+        return '%d giờ' % (g // 3600)
+    return '%d ngày' % (g // 86400)
+
+
 def soan_viec(ma, nguoi, text, now, tu='trung-tam'):
     """Nội dung một file việc: phần đầu máy đọc được, rồi tới lời giao việc nguyên văn."""
     dau = ['---', 'giao-thuc: %d' % GIAO_THUC, 'id: ' + ma, 'cho: ' + nguoi, 'tu: ' + tu,
@@ -143,6 +155,21 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True):
                  'Nhắc %s mở Claude trong thư mục làm việc đã đồng bộ.' % u['name'], ai=u['name'])
         if u.get('doing_old') and now - u['doing_old'] > 2 * 86400:
             them(VUA, 'viec-ket', '%s có việc ở trạng thái đang làm hơn hai ngày.' % u['name'], 'Hỏi %s việc đó tới đâu rồi.' % u['name'], ai=u['name'])
+    kt = s.get('ketoan') or {}
+    if kt.get('configured'):
+        hong = [n for n, x in (('trang web', kt.get('web')), ('máy chủ', kt.get('api'))) if x and not x.get('ok')]
+        if hong and (kt.get('fails') or 0) >= 2:   # một lượt hỏng lẻ thì chưa báo
+            them(CAO, 'ke-toan-dung', 'Hệ thống kế toán không trả lời (%s), đã %s.' % (' và '.join(hong), khoang(now - (kt.get('down_since') or now))),
+                 'Kế toán và nhân viên ngoài hiện trường đang không dùng được. Mở thử trang, rồi xem trạng thái dịch vụ ở nơi đặt máy chủ.',
+                 {'do': 'open', 'target': 'ketoan'}, 'Mở thử')
+        v = kt.get('tasks') or {}
+        if v.get('ok') and v.get('total'):
+            nhom = sorted(v.get('groups') or [], key=lambda g: -g['total'])
+            ke = ', '.join('%s (%d)' % (g['title'], g['total']) for g in nhom[:3]) + (' và nhóm khác' if len(nhom) > 3 else '')
+            them(VUA, 'ke-toan-viec', 'Kế toán có %d việc đang chờ: %s.' % (v['total'], ke), '', {'do': 'open', 'target': 'ketoan'}, 'Mở Kế toán')
+        elif v and v.get('code') in (401, 403):
+            them(THAP, 'ke-toan-khoa', 'Hệ thống kế toán từ chối khoá đọc của trung tâm nên chưa đếm được việc đang chờ.',
+                 'Khoá trong file ke-toan.khoa trên máy host phải khớp với khoá đặt bên hệ thống kế toán (xem KET-NOI-KE-TOAN.md).')
     cn = s.get('update') or {}
     if cn.get('ok'):
         if cn.get('behind'):

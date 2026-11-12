@@ -33,6 +33,8 @@ const ENT=[
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
+ {id:'ketoan',kind:'agent',name:'Kế Toán',role:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',st:'ready',col:0xe3a008,
+  next:'Hệ thống kế toán chạy ở nơi khác. Trung tâm chỉ hỏi nó hai điều: còn sống không, và còn bao nhiêu việc đang chờ. Số tiền và nội dung sổ sách ở lại bên đó.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
  {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
@@ -63,14 +65,16 @@ function renderCard(){
   if(acts.length)h+='<div><p class="lbl">'+(r?'Thao tác':'Giao việc')+'</p><div class="acts">'+acts.map((a,i)=>'<button type="button" class="btn" data-act="'+i+'">'+esc(a[0])+'</button>').join('')+'</div></div>';
   if(e.kind==='model'){const m=MD[e.id];
     h+='<div><p class="lbl">Phiên làm việc</p>'+(m.sessions.length?'<ul class="sess">'+m.sessions.slice(0,5).map(x=>'<li><b>'+esc(short(x.name||x.id,44))+'</b><span>'+esc(sessText(x))+'</span></li>').join('')+'</ul>':'<p>Chưa có phiên nào.</p>')+'</div>';
-    if(m.auth==='authorized'&&ready3d)h+='<form class="ask" id="task" novalidate><input type="text" id="task-in" maxlength="400" autocomplete="off" placeholder="Việc cần giao cho '+esc(e.name)+'" aria-label="Việc giao cho '+esc(e.name)+'"><button type="submit" class="btn" id="task-btn">Giao việc</button></form><p class="fine" id="task-note">'+esc(m.note||TASKNOTE)+'</p>'}
+    const pj=PJ();if(pj.length&&!pj.some(p=>p.id===m.proj))m.proj=(pj.find(p=>p.id===PJ0())||pj[0]).id;
+    if(m.auth==='authorized'&&ready3d)h+='<form class="ask'+(pj.length>1?' quick':'')+'" id="task" novalidate>'+(pj.length>1?'<label class="vh" for="task-pj">Dự án</label><select id="task-pj">'+pj.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===m.proj?' selected':'')+'>Dự án: '+esc(p.name)+'</option>').join('')+'</select>':'')+'<input type="text" id="task-in" maxlength="2000" autocomplete="off" placeholder="Việc cần giao cho '+esc(e.name)+'" aria-label="Việc giao cho '+esc(e.name)+'"><button type="submit" class="btn" id="task-btn">Giao việc</button></form><p class="fine" id="task-note">'+esc(m.note||TASKNOTE)+'</p>'}
   if(r&&ready3d){const ag=r.agents||[];
     h+='<div><p class="lbl">Claude của người này</p>'+(ag.length?'<ul class="sess">'+ag.slice(0,6).map(x=>'<li><b>'+esc(x.name)+'</b><span>'+esc((x.active?'Đang làm: ':'Lần cuối: ')+short(x.viec||'không ghi việc',70))+'</span></li>').join('')+'</ul>':'<p>Chưa có Claude nào báo về.</p>')+
       '<p class="fine">Việc: '+(r.inbox||0)+' chờ, '+(r.doing||0)+' đang làm, '+(r.done||0)+' đã xong</p></div>'+
       '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>'}
   if(e.kind==='me')h+='';
-  else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+ST[e.st]+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
+  else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+esc(e.stt||ST[e.st])+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
   card.innerHTML=h;
+  const tp=$('task-pj');if(tp)tp.addEventListener('change',()=>{MD[e.id].proj=tp.value});
   const tf=$('task');if(tf){const ti=$('task-in');ti.value=keep;tf.addEventListener('submit',ev=>{ev.preventDefault();const t=ti.value.trim();if(t.length<8){$('task-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ti.value='';giveTask(MD[e.id],t)})}
   const af=$('assign');if(af){const ai=$('assign-in');ai.value=keep;af.addEventListener('submit',ev=>{ev.preventDefault();const t=ai.value.trim();if(t.length<8){$('assign-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ai.value='';giveStaff(R[e.id],t)})}
   const f=$('btn-follow');
@@ -128,10 +132,14 @@ function mkModelEnt(d){
   MODELS.push(m);MD[id]=m;addRoster(e);return m;
 }
 const SACT={idle:'đang chờ lệnh',ready:'đang chờ lệnh',working:'đang làm',active:'đang làm',waiting_input:'chờ anh trả lời',blocked:'đang bị chặn',exited:'đã thoát'};
-const sessText=x=>(x.role==='orchestrator'?'Điều phối: ':'Thợ: ')+(x.status==='merged'?'PR đã gộp':SACT[x.activity]||SACT[x.status]||x.activity||'không rõ')+(x.pr?', PR #'+x.pr:'');
+/* các dự án đã đăng ký trong Agent Orchestrator: có từ hai dự án trở lên thì thẻ model hiện ô chọn dự án */
+const PJ=()=>live?((LIVE.ao||{}).projects||[]):[{id:'trung-tam',name:'Trung tâm'},{id:'ke-toan',name:'Hệ thống kế toán'}];
+const PJ0=()=>live?(LIVE.ao||{}).project:'trung-tam';
+const pjName=id=>{const p=PJ().find(p=>p.id===id);return p?p.name:id};
+const sessText=x=>(x.role==='orchestrator'?'Điều phối: ':'Thợ: ')+(x.status==='merged'?'PR đã gộp':SACT[x.activity]||SACT[x.status]||x.activity||'không rõ')+(x.pr?', PR #'+x.pr:'')+(x.project&&PJ().length>1?', dự án '+pjName(x.project):'');
 const sessBusy=x=>['working','active','waiting_input'].indexOf(x.activity)>=0;
 if(live)(LIVE.models||[]).slice(0,7).forEach(mkModelEnt);
-else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối chung',role:'orchestrator',activity:'idle'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
+else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối chung',role:'orchestrator',activity:'idle',project:'trung-tam'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
 
 if(!live){
 log('backup','Thủ Kho sao lưu đêm: toàn bộ 128 hồ sơ đã lên cloud','22:00');

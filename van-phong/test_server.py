@@ -3,7 +3,7 @@
 
 Dựng một kho tạm và một máy chủ tạm ở cổng khác, không đụng tới kho thật hay máy chủ đang chạy.
 """
-import datetime, importlib.util, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import datetime, http.server, importlib.util, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix='thienkhu-test-')
@@ -18,7 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, mien  # noqa: E402
+from thienkhu import hop_thu, ke_toan, mien  # noqa: E402
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(os.path.dirname(HERE), 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # trạm chạy trên máy nhân viên
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
@@ -448,6 +448,171 @@ class Tram(unittest.TestCase):
         self.assertEqual(tram.tach('---\ngiao-thuc: 1\ncho: Lan\n---\nLàm việc A\n'), ({'giao-thuc': '1', 'cho': 'Lan'}, 'Làm việc A'))
         self.assertEqual(tram.tach('---\nkhông đóng phần đầu\nLàm việc B'), ({}, '---\nkhông đóng phần đầu\nLàm việc B'))
         self.assertEqual(tram.tach('Làm việc C')[1], 'Làm việc C')
+
+
+class KeToan(unittest.TestCase):
+    """Nối với hệ thống kế toán: dựng một hệ thống giả trên máy này, không bao giờ gọi hệ thống thật."""
+    KHOA = 'khoa-doc-thu-nghiem-0123456789'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tt = tt = {'song': True, 'goi': []}
+
+        class Gia(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                tt['goi'].append((self.path, self.headers.get('Authorization')))
+                code, body = 404, {}
+                if not tt['song']:
+                    code = 503
+                elif self.path in ('/login', '/health'):
+                    code, body = 200, {'status': 'ok'}
+                elif self.path == '/api/v1/hub/accounting':
+                    if self.headers.get('Authorization') != 'Bearer ' + cls.KHOA:
+                        code = 401
+                    else:
+                        code, body = 200, {'v': 1, 'at': '2026-11-13T09:00:00Z', 'tong_tien': 987654321, 'groups': [
+                            {'id': 'REVIEW', 'title': 'Phiếu   chờ duyệt', 'total': 4, 'amount': 123456789, 'items': [{'ten': 'Nguyễn Văn Bí Mật'}]},
+                            {'id': 'DEBT_DUE', 'title': 'Công nợ tới hạn', 'total': '2'},
+                            {'id': 'PAYMENT', 'title': 'Chờ chi', 'total': 0},
+                            {'id': 'x y; drop', 'title': 'mã lạ', 'total': 9},
+                            {'id': 'BANK', 'title': 'Số lạ', 'total': 'nhiều'}, 'rác']}
+                raw = json.dumps(body).encode('utf-8')
+                self.send_response(code)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+        cls.gia = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Gia)
+        threading.Thread(target=cls.gia.serve_forever, daemon=True).start()
+        cls.url = 'http://127.0.0.1:%d' % cls.gia.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.gia.shutdown()
+
+    def setUp(self):
+        self.tt['song'] = True
+        del self.tt['goi'][:]
+
+    def test_dia_chi_chi_nhan_https_hoac_may_nay(self):
+        self.assertEqual(ke_toan.dia_chi(' https://ke-toan.example.vn/ '), 'https://ke-toan.example.vn')
+        self.assertEqual(ke_toan.dia_chi('http://127.0.0.1:8080'), 'http://127.0.0.1:8080')
+        for xau in ('http://ke-toan.example.vn', 'javascript:alert(1)', 'file:///C:/Windows', 'https://a.vn/x?token=1', 'https://a.vn/#x', 'https://u:p@a.vn', '', None):
+            self.assertEqual(ke_toan.dia_chi(xau), '', xau)
+
+    def test_mot_luot_hoi_tham_chi_giu_ma_nhom_ten_nhom_va_so_dem(self):
+        k = ke_toan.kiem(self.url, self.url, self.KHOA, now=1000.0)
+        self.assertTrue(k['web']['ok'] and k['api']['ok'] and k['tasks']['ok'])
+        self.assertEqual(k['tasks']['groups'], [{'id': 'REVIEW', 'title': 'Phiếu chờ duyệt', 'total': 4}, {'id': 'DEBT_DUE', 'title': 'Công nợ tới hạn', 'total': 2}])
+        self.assertEqual((k['tasks']['total'], k['fails'], k['down_since']), (6, 0, None))
+        t = json.dumps(k, ensure_ascii=False)
+        for cam in ('123456789', '987654321', 'Bí Mật', 'amount', 'items', self.KHOA):   # số tiền, tên người và khoá không lọt vào trạng thái
+            self.assertNotIn(cam, t)
+        W = mien.can_de_y(Mien().goc(ketoan=k), 1000.0, lambda t: 0, True, (50, 100))
+        self.assertEqual([(w['ma'], w['muc'], w['do']) for w in W], [('ke-toan-viec', 'vua', {'do': 'open', 'target': 'ketoan'})])
+        self.assertIn('6 việc đang chờ: Phiếu chờ duyệt (4), Công nợ tới hạn (2)', W[0]['text'])
+
+    def test_khong_co_khoa_thi_khong_hoi_so_viec_va_khoa_sai_thi_bao_ro(self):
+        k = ke_toan.kiem(self.url, self.url, '', now=1000.0)
+        self.assertIsNone(k['tasks'])
+        self.assertFalse(k['key'])
+        self.assertEqual(sorted(p for p, _ in self.tt['goi']), ['/health', '/login'])   # không gọi cổng đếm việc khi chưa có khoá
+        self.assertEqual(mien.can_de_y(Mien().goc(ketoan=k), 1000.0, lambda t: 0, True, (50, 100)), [])
+        k = ke_toan.kiem(self.url, self.url, 'khoa-sai-khoa-sai-khoa-sai', now=1000.0)
+        self.assertEqual((k['tasks']['ok'], k['tasks']['code'], k['fails']), (False, 401, 0))
+        self.assertEqual([w['ma'] for w in mien.can_de_y(Mien().goc(ketoan=k), 1000.0, lambda t: 0, True, (50, 100))], ['ke-toan-khoa'])
+
+    def test_hong_hai_luot_lien_tiep_moi_bao_va_song_lai_thi_het_bao(self):
+        self.tt['song'] = False
+        k1 = ke_toan.kiem(self.url, self.url, self.KHOA, now=1000.0)
+        self.assertEqual((k1['web']['ok'], k1['api']['code'], k1['fails'], k1['down_since'], k1['tasks']), (False, 503, 1, 1000.0, None))
+        self.assertEqual(mien.can_de_y(Mien().goc(ketoan=k1), 1000.0, lambda t: 0, True, (50, 100)), [])   # một lượt hỏng lẻ chưa báo
+        k2 = ke_toan.kiem(self.url, self.url, self.KHOA, k1, now=1000.0 + 900)
+        self.assertEqual((k2['fails'], k2['down_since']), (2, 1000.0))
+        W = mien.can_de_y(Mien().goc(ketoan=k2), 1000.0 + 900, lambda t: 0, True, (50, 100))
+        self.assertEqual([(w['ma'], w['muc']) for w in W], [('ke-toan-dung', 'cao')])
+        self.assertIn('trang web và máy chủ', W[0]['text'])
+        self.assertIn('đã 15 phút', W[0]['text'])
+        self.tt['song'] = True
+        k3 = ke_toan.kiem(self.url, self.url, self.KHOA, k2, now=3000.0)
+        self.assertEqual((k3['fails'], k3['down_since'], k3['tasks']['total']), (0, None, 6))
+
+    def test_dia_chi_khong_noi_duoc_thi_la_hong_chu_khong_vo(self):
+        k = ke_toan.kiem('http://127.0.0.1:9', '', '', now=5.0)   # cổng 9 không ai nghe
+        self.assertEqual((k['web']['ok'], k['web']['code'], k['api'], k['fails']), (False, None, None, 1))
+        self.assertFalse(ke_toan.kiem('', '', '')['configured'])
+
+    def test_khoa_doc_tu_file_rieng_va_khong_lot_ra_trang(self):
+        cu = srv.KT_KHOA
+        srv.KT_KHOA = os.path.join(TMP, 'ke-toan.khoa')
+        self.addCleanup(setattr, srv, 'KT_KHOA', cu)
+        self.assertEqual(srv.kt_khoa(), '')                        # chưa có file
+        with open(srv.KT_KHOA, 'w', encoding='utf-8') as f:
+            f.write('có dấu cách và ký tự lạ <script>')
+        self.assertEqual(srv.kt_khoa(), '')                        # nội dung không giống một khoá thì bỏ
+        with open(srv.KT_KHOA, 'w', encoding='utf-8-sig') as f:
+            f.write(self.KHOA + '\n')
+        self.assertEqual(srv.kt_khoa(), self.KHOA)
+        with srv.lock:
+            cu_kt = srv.snap['ketoan']
+            srv.snap['ketoan'] = ke_toan.kiem(self.url, self.url, srv.kt_khoa(), now=time.time())
+        self.addCleanup(srv.snap.__setitem__, 'ketoan', cu_kt)
+        with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
+            t = r.read().decode('utf-8')
+        self.assertNotIn(self.KHOA, t)
+        s = json.loads(t)
+        self.assertEqual(s['ketoan']['tasks']['total'], 6)
+        self.assertTrue(s['ketoan']['key'])
+        self.assertIn('ke-toan-viec', [w['ma'] for w in s['watch']])
+        srv.make_report()
+        with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
+            self.assertIn('- Kế toán: hệ thống kế toán đang chạy, 6 việc đang chờ', f.read())
+
+    def test_mo_trang_ke_toan_chi_theo_dia_chi_trong_cau_hinh(self):
+        self.assertIn('error', post('/api/act', {'do': 'open', 'target': 'ketoan'})[1])   # chưa cấu hình
+        self.assertIn('error', post('/api/act', {'do': 'ketoan'})[1])
+        mo, cu = [], (srv.KT_WEB, srv.mo_trang)
+        srv.KT_WEB, srv.mo_trang = 'https://ke-toan.example.vn', mo.append
+        self.addCleanup(lambda: (setattr(srv, 'KT_WEB', cu[0]), setattr(srv, 'mo_trang', cu[1])))
+        self.assertIn('msg', post('/api/act', {'do': 'open', 'target': 'ketoan', 'url': 'https://ke-xau.example'})[1])
+        self.assertEqual(mo, ['https://ke-toan.example.vn/accounting'])   # địa chỉ trang gửi lên bị bỏ qua
+        self.assertIn('msg', post('/api/act', {'do': 'ketoan'})[1])
+        self.assertTrue(srv.kt_hoi_ngay.is_set())
+        srv.kt_hoi_ngay.clear()
+
+    def test_giao_viec_cho_model_chi_trong_du_an_da_dang_ky(self):
+        with srv.lock:
+            cu = (srv.snap['models'], srv.snap['ao'])
+            srv.snap['models'] = [{'id': 'claude-code', 'label': 'Claude Code', 'auth': 'authorized', 'sessions': []}]
+            srv.snap['ao'] = {'installed': True, 'ok': True, 'project': 'dau-nao', 'projects': [{'id': 'dau-nao', 'name': 'dau-nao'}, {'id': 'tracking', 'name': 'tracking'}]}
+        goi, cu_run, cu_t = [], srv.ao_run, srv.last_task[0]
+        srv.ao_run = lambda a, timeout=60: (goi.append(a), (0, 'ok', ''))[1]
+
+        def tra():
+            srv.ao_run, srv.last_task[0] = cu_run, cu_t
+            with srv.lock:
+                srv.snap['models'], srv.snap['ao'] = cu
+        self.addCleanup(tra)
+        self.assertIn('chưa đăng ký', post('/api/act', {'do': 'task', 'model': 'claude-code', 'project': 'kho-la', 'text': 'việc thử nghiệm đủ dài'})[1]['error'])
+        self.assertEqual(goi, [])
+        srv.last_task[0] = 0
+        r = post('/api/act', {'do': 'task', 'model': 'claude-code', 'project': 'tracking', 'text': 'việc thử nghiệm đủ dài'})[1]
+        self.assertIn('dự án tracking', r['msg'])
+        self.assertEqual(goi[0][:5], ['spawn', '--project', 'tracking', '--harness', 'claude-code'])
+        srv.last_task[0] = 0
+        post('/api/act', {'do': 'task', 'model': 'claude-code', 'text': 'việc thử nghiệm đủ dài'})   # không nói dự án thì vào dự án mặc định
+        self.assertEqual(goi[1][2], 'dau-nao')
+        s = srv.snapshot(0)
+        self.assertEqual([p['id'] for p in s['ao']['projects']], ['dau-nao', 'tracking'])
+        ra = srv.du_an_ao('{"projects":[{"id":"tracking","name":"tracking"},{"id":"dau-nao","name":"Tên cũ"},{"id":"../x","name":"lạ"},"rác"]}')
+        self.assertEqual(ra, [{'id': 'dau-nao', 'name': 'Trung tâm điều hành'}, {'id': 'tracking', 'name': 'tracking'}])   # dự án của trung tâm đứng đầu, mã lạ bị bỏ
+        self.assertEqual(srv.du_an_ao('[]'), [])
+
+    def test_khoang_thoi_gian_bang_chu(self):
+        self.assertEqual([mien.khoang(x) for x in (5, 60, 3599, 3600, 90000)], ['chưa đầy một phút', '1 phút', '59 phút', '1 giờ', '1 ngày'])
 
 
 class NhatKyVaCauHinh(unittest.TestCase):
