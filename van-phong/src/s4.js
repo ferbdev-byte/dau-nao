@@ -53,8 +53,8 @@ function rules(){
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
     (toolsOK?'Khi anh ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
-    'TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 03:12 ngày 12/11/2026): '+ENT.filter(e=>e.st&&e.kind!=='room').map(e=>e.name+': '+ST[e.st]+'. '+e.next).join(' | ')+
-    ' | Các bàn nhân viên: chỉ thư mục của Cường có thật trên máy host và chưa ghép máy; các nhân viên khác là người ví dụ.';
+    'TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 00:30 ngày 13/11/2026): '+ENT.filter(e=>e.st&&e.kind!=='room').map(e=>e.name+': '+ST[e.st]+'. '+e.next).join(' | ')+
+    ' | Các bàn nhân viên: chỉ bàn của Cường có thật và đã ghép máy; các nhân viên khác là người ví dụ.';
 }
 function localAnswer(q){
   const s=norm(q);
