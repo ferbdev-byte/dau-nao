@@ -11,26 +11,60 @@ import collections, datetime, glob, http.server, json, os, shutil, socketserver,
 import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-KHO = os.environ.get('DAUNAO_KHO', r'C:\Kho')
-PORT = int(os.environ.get('DAUNAO_PORT', '8765'))
-HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser('~')
+CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'ThienKhu')  # ngoai kho va ngoai git
+
+
+def load_conf():
+    try:
+        with open(os.path.join(CONF_DIR, 'cau-hinh.json'), encoding='utf-8-sig') as f:
+            c = json.load(f)
+        return c if isinstance(c, dict) else {}
+    except Exception:
+        return {}
+
+
+CONF = load_conf()
+
+
+def conf(key, env, default):
+    """Thu tu uu tien: bien moi truong, roi cau-hinh.json, roi mac dinh."""
+    v = os.environ.get(env) if env else None
+    return v if v not in (None, '') else CONF.get(key, default)
+
+
+def hhmm(key, default):
+    try:
+        h, m = str(conf(key, None, default)).split(':')
+        return int(h) % 24, int(m) % 60
+    except Exception:
+        h, m = default.split(':')
+        return int(h), int(m)
+
+
+KHO = str(conf('kho', 'DAUNAO_KHO', r'C:\Kho'))
+PORT = int(conf('cong', 'DAUNAO_PORT', 8765))
+REPORT_AT = hhmm('gio_bao_cao', '07:35')
+BACKUP_AT = hhmm('gio_sao_luu', '22:00')
+REMIND_AT = hhmm('gio_nhac_viec', '17:00')
+HERE = os.path.dirname(os.path.abspath(__file__))
 CLAUDE = os.path.join(HOME, '.local', 'bin', 'claude.exe')
 PROJECT = os.path.join(HOME, '.claude', 'projects', KHO.replace(':', '-').replace('\\', '-').replace('/', '-'))
 ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.xml')
-NOTIFY_CFG = os.path.join(os.environ.get('APPDATA', HOME), 'ThienKhu', 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
-REMOTE = os.environ.get('THIENKHU_REMOTE', 'thienkhu')
+NOTIFY_CFG = os.path.join(CONF_DIR, 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
+REMOTE = str(conf('remote_sao_luu', 'THIENKHU_REMOTE', 'thienkhu'))
 EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup', 'thienkhu')
 BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*Cookie*', '*password*', '*Password*', '*passwd*',
            '*mat-khau*', '*matkhau*', '*mat_khau*', '*mật khẩu*', '*Mật khẩu*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx')
 RCLONE_LOG = r'C:\rclone\backup.log'
 AO = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'agent-orchestrator', 'resources', 'daemon', 'ao.exe')
-AO_PROJECT = os.environ.get('THIENKHU_AO_PROJECT', 'dau-nao')
+AO_PROJECT = str(conf('du_an_ao', 'THIENKHU_AO_PROJECT', 'dau-nao'))
 WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '_thien-khu'}
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '_thien-khu', 'Nhat-ky'}
+LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
 HUB = '_thien-khu'  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
@@ -84,6 +118,33 @@ def emit(kind, text, **kw):
         e = {'id': _ev, 't': time.time(), 'kind': kind, 'text': text}
         e.update(kw)
         events.append(e)
+        try:
+            os.makedirs(LOG_DIR, exist_ok=True)
+            with open(os.path.join(LOG_DIR, time.strftime('su-kien-%Y-%m.jsonl')), 'a', encoding='utf-8') as f:
+                f.write(json.dumps(e, ensure_ascii=False) + '\n')
+        except OSError:
+            pass
+
+
+def restore_events():
+    """Doc lai cac su kien gan nhat sau khi may chu khoi dong lai, de nhat ky tren trang khong mat."""
+    global _ev
+    try:
+        files = sorted(f for f in os.listdir(LOG_DIR) if f.startswith('su-kien-') and f.endswith('.jsonl'))
+        lines = []
+        for fn in files[-2:]:
+            with open(os.path.join(LOG_DIR, fn), encoding='utf-8') as f:
+                lines += f.readlines()[-400:]
+        for ln in lines[-300:]:
+            try:
+                e = json.loads(ln)
+                if isinstance(e, dict) and 'id' in e and 'text' in e:
+                    events.append(e)
+                    _ev = max(_ev, int(e['id']))
+            except Exception:
+                continue
+    except OSError:
+        pass
 
 
 def human(n):
@@ -183,7 +244,19 @@ def staff_hub(name):
                 continue
     except OSError:
         pass
-    return {'agents': agents, 'inbox': count_md(os.path.join(base, 'viec-moi')), 'doing': count_md(os.path.join(base, 'dang-lam')),
+    def oldest(d):
+        t = None
+        for root, _, files in os.walk(d):
+            for f in files:
+                if f.lower().endswith('.md'):
+                    try:
+                        m = os.path.getmtime(os.path.join(root, f))
+                    except OSError:
+                        continue
+                    t = m if t is None or m < t else t
+        return t
+    return {'agents': agents, 'inbox_old': oldest(os.path.join(base, 'viec-moi')), 'doing_old': oldest(os.path.join(base, 'dang-lam')),
+            'inbox': count_md(os.path.join(base, 'viec-moi')), 'doing': count_md(os.path.join(base, 'dang-lam')),
             'done': count_md(os.path.join(base, 'viec-xong'))}
 
 
@@ -366,7 +439,7 @@ def notify(text):
 
 
 REPO = os.path.dirname(HERE)
-AUTO_UPDATE = os.environ.get('THIENKHU_AUTO_UPDATE', '1') != '0'
+AUTO_UPDATE = str(conf('tu_cap_nhat', 'THIENKHU_AUTO_UPDATE', '1')).lower() not in ('0', 'false')
 updating = threading.Lock()
 
 
@@ -743,6 +816,11 @@ def watch_list(s):
             W.append('- %s chưa gửi file nào về kho.' % u['name'])
         elif workdays_since(u['last']) > 3:
             W.append('- %s không có file mới trong %d ngày làm việc.' % (u['name'], workdays_since(u['last'])))
+    for u in s['staff_base']:
+        if u.get('inbox_old') and workdays_since(u['inbox_old']) >= 1 and time.time() - u['inbox_old'] > 86400:
+            W.append('- %s có việc chờ trong hộp thư hơn một ngày mà chưa Claude nào nhận.' % u['name'])
+        if u.get('doing_old') and time.time() - u['doing_old'] > 2 * 86400:
+            W.append('- %s có việc ở trạng thái đang làm hơn hai ngày.' % u['name'])
     b = s['backup']
     if not b['installed']:
         W.append('- Kho chưa có bản sao lưu nào: rclone chưa cài.')
@@ -783,13 +861,13 @@ def auto_loop():
                 elif cur_w - seen:
                     notify('Có việc mới cần để ý:\n' + '\n'.join(sorted(cur_w - seen)))
                 seen = cur_w
-            if d.hour == 22 and d.minute < 5 and backed != d.date():
+            if d.hour == BACKUP_AT[0] and BACKUP_AT[1] <= d.minute < BACKUP_AT[1] + 5 and backed != d.date():
                 backed = d.date()
                 with lock:
                     ok = snap['backup']['cloud'] or snap['backup']['ext']
                 if ok:
                     backup_run(auto=True)
-            if d.hour == 17 and d.minute < 5 and reminded != d.date() and d.weekday() < 5:
+            if d.hour == REMIND_AT[0] and REMIND_AT[1] <= d.minute < REMIND_AT[1] + 5 and reminded != d.date() and d.weekday() < 5:
                 reminded = d.date()
                 with lock:
                     n = snap['kho']['today']
@@ -799,7 +877,7 @@ def auto_loop():
         try:
             now = datetime.datetime.now()
             name = 'Bao-cao-' + now.strftime('%Y-%m-%d') + '.md'
-            if (now.hour, now.minute) >= (7, 35) and time.time() - snap['started'] > 60 \
+            if (now.hour, now.minute) >= REPORT_AT and time.time() - snap['started'] > 60 \
                     and not os.path.exists(os.path.join(BAOCAO, name)):
                 name = make_report(auto=True)
                 with lock:
@@ -919,6 +997,8 @@ def snapshot(since):
         s['guard'] = False
     s['name'] = 'Thiên Khu'
     s['notify'] = bool(notify_cfg())
+    s['conf'] = {'kho': KHO, 'bao_cao': '%02d:%02d' % REPORT_AT, 'sao_luu': '%02d:%02d' % BACKUP_AT, 'nhac_viec': '%02d:%02d' % REMIND_AT,
+                 'tu_cap_nhat': AUTO_UPDATE}
     return s
 
 
@@ -980,7 +1060,12 @@ class H(http.server.BaseHTTPRequestHandler):
             body = {}
         if self.path == '/api/act':
             try:
-                return self._json(200, act(body))
+                res = act(body)
+                do = str(body.get('do', ''))[:20]
+                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan'):
+                    emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
+                         do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
+                return self._json(200, res)
             except Exception:
                 logerr()
                 return self._json(200, {'error': 'Máy host gặp lỗi khi làm việc này.'})
@@ -1000,6 +1085,7 @@ if __name__ == '__main__':
         srv = S(('127.0.0.1', PORT), H)
     except OSError:
         sys.exit(0)  # da co ban khac dang chay
+    restore_events()
     first = {}
     try:
         first = walk()
