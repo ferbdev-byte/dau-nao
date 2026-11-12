@@ -104,7 +104,7 @@ snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': []
         'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []},
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
-        'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'checked': 0, 'auto': True},
+        'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': 0, 'auto': True},
         'cookie': {'count': 0}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False}, 'started': time.time()}
 last_cur = {}
 last_task = [0.0]
@@ -421,7 +421,7 @@ def git(*args, timeout=90):
 
 def update_check(fetch=True):
     """So ban dang chay voi origin/main. Chi doc, khong doi gi trong repo."""
-    u = {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'checked': time.time(), 'auto': AUTO_UPDATE}
+    u = {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': time.time(), 'auto': AUTO_UPDATE}
     try:
         if fetch:
             git('fetch', '-q', 'origin', 'main')
@@ -430,6 +430,7 @@ def update_check(fetch=True):
             u['head'] = git('rev-parse', '--short', 'HEAD')[1]
             u['behind'] = int(git('rev-list', '--count', 'HEAD..origin/main')[1] or 0)
             u['dirty'] = bool(git('status', '--porcelain', '--untracked-files=no')[1])
+            u['merged'] = u['branch'] != 'main' and git('merge-base', '--is-ancestor', 'HEAD', 'origin/main')[0] == 0
             u['ok'] = True
     except Exception:
         pass
@@ -438,12 +439,26 @@ def update_check(fetch=True):
     return u
 
 
+def ve_main(u):
+    """May host dang o mot nhanh thu ma nhanh do da duoc gop vao main thi tu ve main. Khong ai phai nho chuyen lai bang tay."""
+    if not (AUTO_UPDATE and u['ok'] and u['merged'] and not u['dirty'] and u['branch'] not in ('main', 'HEAD')):
+        return u
+    old = git('rev-parse', 'HEAD')[1]
+    if git('checkout', '-q', 'main')[0] != 0:
+        return u
+    emit('update', 'Nhánh %s đã được gộp vào main nên máy host tự chuyển về main' % u['branch'])
+    u2 = update_check(fetch=False)
+    if u2['ok'] and not u2['behind'] and git('diff', '--quiet', old, 'HEAD')[0] != 0:
+        threading.Timer(2.0, lambda: os._exit(0)).start()  # ma tren dia da khac ban dang chay: de linh canh dung lai
+    return u2
+
+
 def update_apply(auto=False):
     """Keo ban moi tu origin/main (chi tien thang), kiem tra, roi khoi dong lai. Hong thi quay ve ban cu."""
     if not updating.acquire(blocking=False):
         return {'error': 'Đang cập nhật dở.'}
     try:
-        u = update_check()
+        u = ve_main(update_check())
         if not u['ok']:
             return {'error': 'Không đọc được trạng thái git của phần mềm.'}
         if u['branch'] != 'main':
@@ -486,7 +501,7 @@ def update_loop():
     time.sleep(45)
     while True:
         try:
-            u = update_check()
+            u = ve_main(update_check())
             if AUTO_UPDATE and u['ok'] and u['behind'] and u['branch'] == 'main' and not u['dirty']:
                 update_apply(auto=True)
         except Exception:

@@ -300,13 +300,18 @@ class NhatKyVaCauHinh(unittest.TestCase):
 
 
 class CapNhat(unittest.TestCase):
-    def gia(self, branch='main', dirty='', behind='0'):
-        calls = []
+    def gia(self, branch='main', dirty='', behind='0', merged=False):
+        calls, o = [], {'branch': branch}
 
         def git(*a, timeout=90):
             calls.append(a)
             if a[:2] == ('rev-parse', '--abbrev-ref'):
-                return 0, branch
+                return 0, o['branch']
+            if a[0] == 'merge-base':
+                return (0 if merged else 1), ''
+            if a[0] == 'checkout':
+                o['branch'] = a[-1]
+                return 0, ''
             if a[0] == 'rev-list':
                 return 0, behind
             if a[0] == 'status':
@@ -324,6 +329,29 @@ class CapNhat(unittest.TestCase):
         calls = self.gia(dirty=' M van-phong/server.py', behind='3')
         self.assertIn('error', srv.update_apply())
         self.assertFalse(any(c[0] in ('merge', 'reset') for c in calls))
+
+    def tu_cap_nhat(self, bat):  # bộ kiểm thử cũng chạy trong lúc cập nhật với THIENKHU_AUTO_UPDATE=0, nên đặt rõ ở đây
+        cu, srv.AUTO_UPDATE = srv.AUTO_UPDATE, bat
+        self.addCleanup(setattr, srv, 'AUTO_UPDATE', cu)
+
+    def test_nhanh_da_gop_thi_tu_ve_main(self):
+        self.tu_cap_nhat(True)
+        calls = self.gia(branch='doi-ten', merged=True)
+        u = srv.ve_main(srv.update_check())
+        self.assertIn(('checkout', '-q', 'main'), calls)
+        self.assertEqual(u['branch'], 'main')
+        self.assertIn('msg', srv.update_apply())  # đã ở main và không có gì mới
+
+    def test_nhanh_chua_gop_hoac_dang_sua_do_thi_o_yen(self):
+        self.tu_cap_nhat(True)
+        for kw in ({'merged': False}, {'merged': True, 'dirty': ' M van-phong/server.py'}):
+            calls = self.gia(branch='doi-ten', **kw)
+            self.assertEqual(srv.ve_main(srv.update_check())['branch'], 'doi-ten')
+            self.assertFalse(any(c[0] == 'checkout' for c in calls))
+        self.tu_cap_nhat(False)  # tắt tự cập nhật thì không tự chuyển nhánh
+        calls = self.gia(branch='doi-ten', merged=True)
+        self.assertEqual(srv.ve_main(srv.update_check())['branch'], 'doi-ten')
+        self.assertFalse(any(c[0] == 'checkout' for c in calls))
 
     def test_da_moi_nhat_thi_khong_lam_gi(self):
         calls = self.gia()
