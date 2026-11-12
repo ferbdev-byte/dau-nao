@@ -151,7 +151,7 @@ box(scene,6.7,2.9,.08,dark,0,3.75,-9.96,false);
 add(scene,new THREE.Mesh(new THREE.PlaneGeometry(6.4,2.6),Bm(0xffffff,{map:wallTex,fog:false})),0,3.75,-9.91,false);
 function drawWall(){
   const g=wallCv.getContext('2d');g.fillStyle='#0d1512';g.fillRect(0,0,1024,416);g.textAlign='left';g.textBaseline='alphabetic';
-  g.fillStyle='#d8a441';g.font='700 26px '+FONT;g.fillText(live?'THÀNH ĐẦU NÃO · TRỰC TIẾP':'THÀNH ĐẦU NÃO · BẢNG ĐIỀU PHỐI',36,52);
+  g.fillStyle='#d8a441';g.font='700 26px '+FONT;g.fillText(live?'THÀNH THIÊN KHU · TRỰC TIẾP':'THÀNH THIÊN KHU · BẢNG ĐIỀU PHỐI',36,52);
   g.fillStyle='#9aa69e';g.font='500 24px '+FONT2;g.textAlign='right';g.fillText(dateStr()+' · '+ROOMS.filter(r=>r.online).length+'/'+ROOMS.length+' phòng mở cửa',988,52);g.textAlign='left';
   g.fillStyle='#ffffff';g.font='700 112px '+FONT;g.fillText(hhmm(),30,182);
   (live?[['File hôm nay',LIVE.kho.today,400],['Máy kết nối',LIVE.sync.devices.filter(d=>d.connected).length+'/'+LIVE.sync.devices.length,606],['Ổ còn trống',fmtB(LIVE.kho.free),790]]

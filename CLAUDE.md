@@ -1,10 +1,10 @@
-# Đầu Não
+# Thiên Khu
 
-Kho mã của "Đầu Não": bộ não điều phối kho giấy tờ `C:\Kho` của nhóm anh Cường. Repo này nằm tại `C:\Kho\_DAU-NAO`.
+Kho mã của "Thiên Khu": bộ não điều phối kho giấy tờ `C:\Kho` của nhóm anh Cường. Repo này nằm tại `C:\Kho\_DAU-NAO`.
 
 ## Có gì trong repo
 - `HUONG-DAN-DAU-NAO.md`: quy tắc vận hành kho. Đọc trước khi làm bất cứ việc gì đụng tới `C:\Kho`.
-- `van-phong/`: trang "Thành Đầu Não" chạy trực tiếp trên máy host.
+- `van-phong/`: trang "Thành Thiên Khu" chạy trực tiếp trên máy host.
   - `server.py`: máy chủ Python thuần, chỉ nghe ở `127.0.0.1:8765`. Nó đọc tên file, kích thước và thời gian sửa trong `C:\Kho`, trạng thái Syncthing và Claude CLI; không đọc nội dung file.
   - `src/head.html`, `src/s1.js` … `src/s6.js`: mã nguồn của trang.
   - `index.html`: file máy chủ phục vụ, dựng từ `src`. Không sửa tay.

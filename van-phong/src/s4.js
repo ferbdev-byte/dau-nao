@@ -197,9 +197,9 @@ A.brain.idle=function(){
     if(Math.random()<.08)return[{act:LS.brain.text},{go:KHO.N},{face:0},{wait:2}];
     return[{go:a.home},{face:0},{act:LS.brain.text},{wait:3}]}
   if(toRead.length>6){const lot=toRead.splice(0,5);return[{go:a.home},{face:0},{act:'Đọc một lô '+lot.length+' hồ sơ',anim:'type'},{call:()=>{holo.visible=true;holo.material.color.set(lot[0].t.c)}},{wait:1.6},
-    {call:()=>{holo.visible=false;sim.classified+=lot.length;log('brain','Đầu Não đọc xong lô '+lot.length+' hồ sơ, xếp vào các thư mục chung')}}]}
+    {call:()=>{holo.visible=false;sim.classified+=lot.length;log('brain','Thiên Khu đọc xong lô '+lot.length+' hồ sơ, xếp vào các thư mục chung')}}]}
   if(toRead.length){const d=toRead.shift();return[{go:a.home},{face:0},{act:'Đọc “'+d.name+'”',anim:'type'},{call:()=>{holo.visible=true;holo.material.color.set(d.t.c)}},{wait:1.3},
-    {call:()=>{holo.visible=false;sim.classified++;log('brain','Đầu Não đọc “'+d.name+'”, xếp vào '+d.t.folder)}}]}
+    {call:()=>{holo.visible=false;sim.classified++;log('brain','Thiên Khu đọc “'+d.name+'”, xếp vào '+d.t.folder)}}]}
   const r=Math.random();
   if(r<.12)return[{act:'Ra kiểm tra kho'},{go:KHO.N},{face:0},{wait:1.8}];
   if(r<.2)return[{act:'Xem bảng điều phối'},{go:[2.9,-8.6]},{face:PI},{wait:2}];
@@ -208,7 +208,7 @@ A.brain.idle=function(){
 A.backup.idle=function(){if(live)return[{go:this.home},{face:PI},{act:LS.backup.text},{wait:3}];return[{go:this.home},{face:PI},{act:'Theo dõi dung lượng kho',anim:'type'},{wait:rnd(2,4)}]};
 A.report.idle=function(){
   if(live)return[{go:this.home},{face:0},{act:LS.report.text},{wait:3}];
-  if(Math.random()<.1)return[{act:'Báo việc cho Đầu Não'},{go:[1.2,-5.2]},{face:PI},{wait:1.6}];
+  if(Math.random()<.1)return[{act:'Báo việc cho Thiên Khu'},{go:[1.2,-5.2]},{face:PI},{wait:1.6}];
   return[{go:this.home},{face:0},{act:'Ghi sổ công việc',anim:'type'},{wait:rnd(2.5,4.5)}];
 };
 const TAYLOG=['Tay Máy nhập bảng kê vào bảng tính','Tay Máy gửi tin nhắc lịch qua app nhắn tin','Tay Máy lưu ghi chú cuộc họp','Tay Máy đối chiếu số liệu trên bảng tính'];
@@ -237,13 +237,13 @@ function cookieReq(){
   const ps=ROOMS.filter(r=>r.online&&!r.owner);if(!ps.length||netDown>0)return;const r=pick(ps),a=A.vault,d=dockOf(r);let c;r.pulse=1;log(r.id,r.staff+' xin cookie đăng nhập');
   assign(a,[{act:'Mở két lấy cookie'},{go:VA},{face:PI},{call:()=>{doorOpen=1}},{wait:1.1},{call:()=>{c=capsule();scene.add(c);attach(a,c);doorOpen=0}},
     {act:'Thả hạc vàng mang cookie tới '+r.e.name},{go:d.access},{face:0},
-    {call:()=>{detach(a,c);scene.remove(c);sendCrane(r,null,true,()=>{r.pulse=1;log('vault','Két Sắt thả hạc vàng mang cookie tới '+r.e.name+'. Đầu Não không chạm vào cookie')})}},{wait:.6}]);
+    {call:()=>{detach(a,c);scene.remove(c);sendCrane(r,null,true,()=>{r.pulse=1;log('vault','Két Sắt thả hạc vàng mang cookie tới '+r.e.name+'. Thiên Khu không chạm vào cookie')})}},{wait:.6}]);
 }
 function cookieToMe(){
   const a=A.vault;let c;
   return interrupt(a,[{act:'Mở két lấy cookie cho anh Cường'},{go:VA},{face:PI},{call:()=>{doorOpen=1}},{wait:1.1},{call:()=>{c=capsule();scene.add(c);attach(a,c);doorOpen=0}},
     {act:'Mang cookie đến tận tay anh Cường'},{go:()=>nearMe(a)},
-    {call:()=>{faceMe(a);detach(a,c);fly(c,V(me.x,1.2,me.z),.5,.4,()=>scene.remove(c),true);log('vault','Két Sắt giao cookie tận tay anh Cường. Đầu Não không chạm vào cookie')}},
+    {call:()=>{faceMe(a);detach(a,c);fly(c,V(me.x,1.2,me.z),.5,.4,()=>scene.remove(c),true);log('vault','Két Sắt giao cookie tận tay anh Cường. Thiên Khu không chạm vào cookie')}},
     {say:'Cookie của anh đây ạ'},{wait:2.5}]);
 }
 function reportJob(manual){
@@ -261,7 +261,7 @@ function eveningReminder(){
     {call:()=>{let n=0;ROOMS.forEach(r=>{if(r.online&&!r.owner){spawnDoc(r,true);spawnDoc(r,true);n++}});log('report','Thư Ký đánh chuông nhắc việc: '+n+' phòng nộp nốt hồ sơ trước 17h30')}},{wait:2}],true);
 }
 function startStandup(){
-  sim.standup={t:0,n:0,started:false,t0:0};log('brain','Đầu Não gọi họp giao ban');
+  sim.standup={t:0,n:0,started:false,t0:0};log('brain','Thiên Khu gọi họp giao ban');
   ['brain','sync','backup','report','screen'].forEach((id,i)=>{const s=SEATS[i],a=A[id];if(a.sleep||a.nightQ)return;
     assign(a,[{skipIf:()=>!sim.standup},{act:'Vào họp giao ban'},{go:s},{face:Math.atan2(8.5-s[0],1.5-s[1])},{call:()=>{if(sim.standup)sim.standup.n++}},{act:'Họp giao ban'},{until:()=>!sim.standup}],true)});
 }
@@ -290,7 +290,7 @@ function callOver(id){
   if(busy)say(a,'Xong việc này em tới ngay',3);
   return a.e.name+(busy?' sẽ tới sau khi xong việc đang làm':' đang tới chỗ anh');
 }
-const NAME2ID={'dau nao':'brain','giao lien':'sync','thu kho':'backup','thu ky':'report','tay may':'screen','ket sat':'vault',brain:'brain',sync:'sync',backup:'backup',report:'report',screen:'screen',vault:'vault'};
+const NAME2ID={'thien khu':'brain','dau nao':'brain','giao lien':'sync','thu kho':'backup','thu ky':'report','tay may':'screen','ket sat':'vault',brain:'brain',sync:'sync',backup:'backup',report:'report',screen:'screen',vault:'vault'};
 function doAction(act,arg){
   arg=arg||{};
   switch(act){
@@ -308,6 +308,31 @@ function doAction(act,arg){
   }
 }
 const come=id=>['Gọi lại đây',()=>callOver(id)];
+/* việc thật trên máy host: mở thư mục, lập báo cáo, quét đồng bộ, giao việc cho model */
+async function hostAct(body,who){
+  try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});const j=await r.json();
+    const t=j.msg||j.error||'Máy host không trả lời.';log(j.error?'sys':who,t);if(A[who])say(A[who],short(t,44),5);return j}
+  catch(e){const t='Không gọi được máy chủ của thành.';log('sys',t);return{error:t}}
+}
+function refreshModel(m){
+  const e=m.e,n=m.sessions.length,busy=m.sessions.filter(sessBusy).length;m.busy=busy;
+  const st=m.auth==='authorized'?'ready':m.auth==='unknown'?'off':'wait';e.st=st;
+  actText[m.id]=st==='off'?'Chưa cài trên máy host':st==='wait'?'Đã cài, chưa xác nhận đăng nhập':busy?'Đang chạy '+busy+' phiên':n?n+' phiên đang chờ lệnh':'Sẵn sàng, chưa có phiên nào';
+  e.next=st==='off'?'Agent Orchestrator chưa thấy '+e.name+' trên máy host. Cài và đăng nhập xong thì bia tự sáng.'
+    :st==='wait'?(m.hid==='gemini'?'Gemini CLI đã cài nhưng ngày 12/11/2026 Google từ chối đăng nhập bằng tài khoản cá nhân và hướng sang Antigravity, tức bia Agy.':'Đã cài nhưng Agent Orchestrator chưa xác nhận được đăng nhập.')
+    :(live?'Đã cài và đã đăng nhập trên máy host. ':'Ngoài đời thật đã cài và đăng nhập trên máy host. ')+(n?n+' phiên đang mở, '+busy+' phiên đang chạy.':'Chưa có phiên nào đang mở.');
+  const pl=rosterPill[m.id];if(pl){pl.className='pill '+st;pl.textContent=ST[st]}
+  if(m.cv)drawStele(m);if(selected===m.id)renderCard();
+}
+let demoSeq=1;
+async function giveTask(m,text){
+  m.pulse=1;interrupt(A.brain,[{act:'Giao việc cho '+m.e.name},{go:KHO.W},{face:-PI/2},{say:'Giao cho '+m.e.name},{wait:3}]);
+  log('me','Anh Cường giao cho '+m.e.name+': “'+short(text,80)+'”');
+  if(live){m.note='Đang mở phiên trên máy host…';if(selected===m.id)renderCard();
+    const j=await hostAct({do:'task',model:m.hid,text},m.id);m.note=j.msg||j.error||'';if(selected===m.id)renderCard();return}
+  const x={id:'thu-'+(demoSeq++),name:short(text,44),role:'worker',activity:'working'};m.sessions.unshift(x);m.note='Phiên thử đang chạy trong mô phỏng.';
+  setTimeout(()=>{x.activity='idle';x.pr=demoSeq+6;m.pulse=1;m.note='Phiên thử đã xong và mở PR #'+x.pr+' trong mô phỏng.';log(m.id,m.e.name+' làm xong “'+x.name+'”, mở PR #'+x.pr+' chờ anh duyệt')},22000);
+}
 Object.assign(ACT,{
   brain:[['Gọi họp giao ban',()=>doAction('standup')],come('brain')],
   sync:[['Gửi 3 hồ sơ thử',()=>doAction('send_docs',{count:3})],come('sync')],
@@ -319,15 +344,16 @@ Object.assign(ACT,{
 });
 function liveReport(){
   if(asking)return;
-  interrupt(A.report,[{act:'Nhờ Đầu Não tổng hợp báo cáo'},{go:[1.2,-5.2]},{face:PI},{until:()=>!asking},{go:()=>nearMe(A.report)},{call:()=>faceMe(A.report)},{say:'Báo cáo nằm trong khung chat ạ'},{wait:3}]);
+  interrupt(A.report,[{act:'Nhờ Thiên Khu tổng hợp báo cáo'},{go:[1.2,-5.2]},{face:PI},{until:()=>!asking},{go:()=>nearMe(A.report)},{call:()=>faceMe(A.report)},{say:'Báo cáo nằm trong khung chat ạ'},{wait:3}]);
   askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.');
 }
 if(live){for(const k in ACT)delete ACT[k];
-  Object.assign(ACT,{brain:[come('brain')],sync:[come('sync')],backup:[come('backup')],report:[['Báo cáo ngay',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
-    kho:[['Kiểm kê kho',()=>{const k=LIVE.kho;log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]})}
+  Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[come('backup')],
+    report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Nhờ Thiên Khu tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
+    kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]})}
 roomActs=r=>{
   const a=[['Cưỡi mây tới phòng này',()=>{const p=toWorld(r,1.7,1.3);goTo(p[0],p[1],r);if(mode!=='me')focusId=r.id}]];
-  if(live)a.push(['Hỏi Đầu Não về phòng này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
+  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Thiên Khu về phòng này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
   else{a.unshift(['Gửi một hồ sơ từ đây',()=>spawnDoc(r)]);if(!r.owner)a.push([r.online?'Cho nghỉ':'Gọi vào làm',()=>setOnline(r,!r.online)])}
   return a;
 };

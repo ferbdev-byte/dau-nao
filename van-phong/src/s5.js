@@ -78,7 +78,7 @@ let TOUR=[],tourI=0;
 function tourStep(){const id=TOUR[tourI++%TOUR.length];selected=id;followId=id;renderCard()}
 btnTour.addEventListener('click',()=>{
   if(tourTimer){stopTour();return}
-  if(mode!=='orbit')setMode('orbit');camFly=null;tourI=0;TOUR=['brain','sync','kho','backup','report','screen','vault'].concat(ROOMS.slice(0,3).map(r=>r.id),['cloud']);
+  if(mode!=='orbit')setMode('orbit');camFly=null;tourI=0;TOUR=['brain','sync','kho'].concat(MODELS.filter(m=>m.e.st==='ready').slice(0,1).map(m=>m.id),['backup','report','screen','vault'],ROOMS.slice(0,3).map(r=>r.id),['cloud']);
   tourStep();tourTimer=setInterval(tourStep,7000);btnTour.setAttribute('aria-pressed','true');btnTour.textContent='Dừng tham quan'});
 let keys={f:0,b:0,l:0,r:0};
 const KEYMAP={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
@@ -111,7 +111,7 @@ $('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online&&!
 $('pw-net').addEventListener('click',()=>netOutage());
 const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.03,8,56),Bm(0xffd54a,{fog:false}));ring.rotation.x=PI/2;ring.position.y=.07;scene.add(ring);
 const tmp=V(0,0,0),dlt=V(0,0,0);
-function entPos(id,v){if(id==='me')return v.set(me.x,me.h+1,me.z);const a=A[id];if(a)return v.set(a.x,1,a.z);const r=R[id];if(r&&r.g)return v.set(r.cx,r.g.position.y+1,r.cz);
+function entPos(id,v){if(id==='me')return v.set(me.x,me.h+1,me.z);const a=A[id];if(a)return v.set(a.x,1,a.z);const r=R[id];if(r&&r.g)return v.set(r.cx,r.g.position.y+1,r.cz);const md=MD[id];if(md&&md.g)return v.copy(md.g.position);
   return id==='cloud'?v.copy(cloud.position):v.set(0,1.2,0)}
 function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   labelK=clamp(600/h,1,1.7);rescaleSprites()}
@@ -146,7 +146,7 @@ mini.addEventListener('pointerdown',e=>{e.preventDefault();stopTour();
   followId=null;focusId=null;if(rm){select(rm.id);focusId=rm.id;return}
   camFly={pos:cam.position.clone().add(V(x-ctl.target.x,0,z-ctl.target.z)),tgt:V(x,ctl.target.y,z)}});
 
-/* ================= nói chuyện với Đầu Não (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
+/* ================= nói chuyện với Thiên Khu (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
 let sampleFn=null,sampleOff=false,toolsOK=false;const turns=[];
 const askIn=$('ask-in'),askBtn=$('ask-btn'),askErr=$('ask-err'),askNote=$('ask-note');
 if(window.claude&&typeof window.claude.use==='function')window.claude.use('sample').then(fn=>{if(!fn)return;sampleFn=fn;
@@ -154,10 +154,10 @@ if(window.claude&&typeof window.claude.use==='function')window.claude.use('sampl
   if(fn.limits)fn.limits().then(l=>{toolsOK=!!(l&&l.tools)}).catch(()=>{})}).catch(()=>{});
 function rules(){
   const st={gio:hhmm(),ngay:dateStr(),ho_so_hom_nay:sim.filedToday,da_doc:sim.classified,chua_vao_kho:pending(),tong_ho_so:sim.filedTotal,da_sao_luu:sim.backed,sao_luu_gan_nhat:sim.lastBackup,
-    so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,
+    so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,tuong_model:MODELS.map(m=>({ten:m.e.name,trang_thai:actOf(m.id)})),
     phong:ROOMS.slice(0,14).map(r=>({ten:r.e.name,mo_cua:r.online,gui_hom_nay:r.today,cho_tren_be_hac:waitAt(r)})),
     mat_mang:netDown>0,dang_hop:!!sim.standup,agent:agents.map(a=>({ten:a.e.name,id:a.id,dang_lam:actOf(a.id)}))};
-  return 'Bạn là Đầu Não, agent điều phối trong "Thành Đầu Não", một trang mô phỏng 3D hệ thống quản lý hồ sơ của anh Cường: một thành trì lơ lửng trên biển mây; Chính điện giữ kho và sáu agent; mỗi nhân viên có một hòn đảo phòng riêng neo vào thành bằng dây sáng, xếp xoắn ốc quanh thành; hồ sơ gấp thành hạc giấy bay về sân hạc; Rồng Mây chở bản sao lưu lên cloud; thêm người thì một hòn đảo mới trồi lên từ biển mây. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
+  return 'Bạn là Thiên Khu, agent điều phối trong "Thành Thiên Khu", một trang mô phỏng 3D hệ thống quản lý hồ sơ của anh Cường: một thành trì lơ lửng trên biển mây; Chính điện giữ kho và sáu agent; mỗi nhân viên có một hòn đảo phòng riêng neo vào thành bằng dây sáng, xếp xoắn ốc quanh thành; hồ sơ gấp thành hạc giấy bay về sân hạc; Rồng Mây chở bản sao lưu lên cloud; thêm người thì một hòn đảo mới trồi lên từ biển mây; trên Tường Model phía tây mỗi model AI có một tấm bia, anh bấm vào bia để giao việc cho model đó. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
     (toolsOK?'Khi anh ra lệnh cho thành (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, thêm một đảo phòng, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
@@ -198,13 +198,13 @@ async function askBrain(q){
     }catch(e){
       const c=e&&e.code;
       if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','session_expired'].indexOf(c)>=0){sampleOff=true;
-        askNote.textContent='Trang chưa được phép gọi Claude nên Đầu Não trả lời theo mẫu có sẵn. Số liệu là của mô phỏng.';ans=localAnswer(q)}
+        askNote.textContent='Trang chưa được phép gọi Claude nên Thiên Khu trả lời theo mẫu có sẵn. Số liệu là của mô phỏng.';ans=localAnswer(q)}
       else if(c==='rate_limited')ans='Em đang bị giới hạn lượt hỏi, anh thử lại sau ít phút.';
       else if(c==='refused')ans='Câu này em không trả lời được, anh hỏi cách khác giúp em.';
       else ans=(e&&e.text)||localAnswer(q);
     }
   }else ans=localAnswer(q);
-  out.textContent=ans;msgs.scrollTop=msgs.scrollHeight;say(A.brain,short(ans,46),7);log('brain','Đầu Não trả lời anh Cường: '+short(ans,90));
+  out.textContent=ans;msgs.scrollTop=msgs.scrollHeight;say(A.brain,short(ans,46),7);log('brain','Thiên Khu trả lời anh Cường: '+short(ans,90));
   asking=false;askBtn.disabled=false;
 }
 $('ask').addEventListener('submit',e=>{e.preventDefault();const q=askIn.value.trim();if(!q){askErr.hidden=false;return}if(asking)return;askErr.hidden=true;askIn.value='';askBrain(q)});
