@@ -39,10 +39,19 @@ python van-phong/src/build.py
 Hệ thống này trước đây tên là Đầu Não, nay đổi thành **Thiên Khu** (sao Thiên Khu, ngôi sao trục của chòm Bắc Đẩu).
 Tên thư mục `_DAU-NAO`, tên repo `dau-nao` và các biến `DAUNAO_*` giữ nguyên để không làm gãy đường dẫn, Syncthing và Agent Orchestrator.
 
-## Tương tác thật, Tường Model và chạy 24/24
+## Tương tác thật, chòm Nam Đẩu và chạy 24/24
 
 - `van-phong/server.py` nhận việc thật qua `POST /api/act` (chỉ từ chính trang ở 127.0.0.1): mở thư mục trong kho trên màn hình máy host, lập báo cáo vào `Bao-cao/`, bảo Syncthing quét lại, giao việc cho một model.
-- Tường Model là hàng bia phía tây Chính điện, mỗi model trong Agent Orchestrator một tấm (Claude Code, Agy, Codex, Gemini CLI). Giao việc ở bia nào thì máy chủ gọi `ao spawn` cho model đó trong dự án `dau-nao`; kết quả là một PR, không tự gộp.
+- Chòm Nam Đẩu là các model trong Agent Orchestrator, mỗi model một ngôi sao (Claude Code, Agy, Codex, Gemini CLI). Giao việc ở sao nào thì máy chủ gọi `ao spawn` cho model đó trong dự án `dau-nao`; kết quả là một PR, không tự gộp.
 - Thư Ký tự lập `Bao-cao-YYYY-MM-DD.md` mỗi sáng sau 7h35, chỉ dựa trên tên, kích thước và thời gian sửa của file.
 - `van-phong/canh-gac.pyw` là lính canh: 30 giây kiểm tra một lần, máy chủ chết hoặc treo thì khởi động lại. Chạy bằng `pythonw van-phong\canh-gac.pyw`.
 - `/api/ask` vẫn chỉ có quyền đọc. Máy chủ vẫn chỉ nghe trên 127.0.0.1.
+
+## Bầu trời sao
+
+Trang 3D không còn là văn phòng hay thành trì mà là một bầu trời sao theo đúng tên gọi:
+
+- Bảy sao Bắc Đẩu là bảy bộ phận: Thiên Khu (điều phối), Thiên Toàn (Giao Liên), Thiên Cơ (Thủ Kho), Thiên Quyền (Thư Ký), Ngọc Hành (Tay Máy), Khai Dương (Két Sắt), Dao Quang (Cloud). Vị trí lấy theo toạ độ thật của chòm sao.
+- Kho `C:\Kho` là sao Bắc Cực, nơi Thiên Toàn và Thiên Khu chỉ thẳng tới. Mỗi thư mục trong `Nhan-vien` là một tinh tú quay quanh Bắc Cực.
+- Mỗi file mới hoặc vừa sửa là một sao băng bay về Bắc Cực; bản sao lưu là sao băng bay tới Dao Quang.
+- Mã nguồn: `s1.js` dữ liệu và thẻ hồ sơ, `s2.js` cảnh 3D, `s3.js` mô phỏng và mệnh lệnh, `s4.js` ống kính và khung chat, `s5.js` đọc trạng thái trực tiếp, `s6.js` giao diện và vòng lặp.
