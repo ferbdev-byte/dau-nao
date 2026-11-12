@@ -160,6 +160,32 @@ class HopThu(unittest.TestCase):
         self.assertIn('error', post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'ngắn'})[1])
 
 
+class NhatKyVaCauHinh(unittest.TestCase):
+    def test_su_kien_duoc_ghi_ben_va_doc_lai_duoc(self):
+        srv.emit('thu', 'Sự kiện thử cho nhật ký bền')
+        d = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')
+        fs = os.listdir(d)
+        self.assertEqual(len(fs), 1)
+        with open(os.path.join(d, fs[0]), encoding='utf-8') as f:
+            last = json.loads(f.readlines()[-1])
+        self.assertEqual(last['text'], 'Sự kiện thử cho nhật ký bền')
+        n = srv._ev
+        srv.events.clear()
+        srv.restore_events()
+        self.assertTrue(any(e['text'] == 'Sự kiện thử cho nhật ký bền' for e in srv.events))
+        self.assertEqual(srv._ev, n)
+
+    def test_nhat_ky_khong_bi_dem_la_ho_so_va_lenh_duoc_ghi_lai(self):
+        post('/api/act', {'do': 'rescan'})
+        self.assertFalse(any('Nhat-ky' in rel for rel in srv.walk()))
+        self.assertTrue(any(e.get('kind') == 'act' and e.get('do') == 'rescan' for e in srv.events))
+
+    def test_cau_hinh_mac_dinh_va_gio(self):
+        c = srv.snapshot(0)['conf']
+        self.assertEqual((c['bao_cao'], c['sao_luu'], c['nhac_viec']), ('07:35', '22:00', '17:00'))
+        self.assertEqual(srv.hhmm('khong-co', '06:05'), (6, 5))
+
+
 class CapNhat(unittest.TestCase):
     def gia(self, branch='main', dirty='', behind='0'):
         calls = []
