@@ -5,7 +5,7 @@ Moi 30 giay goi /api/ping. Hai lan lien tiep khong tra loi thi khoi dong lai ser
 Neu cong van bi mot ban server.py treo giu thi dung ban do roi khoi dong ban moi.
 Chi chay mot ban (khoa bang cong 127.0.0.1:8764). Ghi nhip vao canh-gac.beat, nhat ky vao canh-gac.log.
 """
-import os, socket, subprocess, sys, time, urllib.request
+import json, os, socket, subprocess, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get('DAUNAO_PORT', '8765'))
@@ -28,7 +28,7 @@ def log(msg):
 def alive():
     try:
         with urllib.request.urlopen('http://127.0.0.1:%d/api/ping' % PORT, timeout=6) as r:
-            return r.status == 200
+            return r.status == 200 and json.loads(r.read().decode('utf-8')).get('app') == 'thien-khu'
     except Exception:
         return False
 

@@ -8,7 +8,7 @@ Viec that qua /api/act: mo thu muc trong kho, lap bao cao, quet lai dong bo, gia
 Agent Orchestrator. Tu lap bao cao moi sang 7h35. canh-gac.pyw giu cho may chu nay song 24/24.
 """
 import collections, datetime, glob, http.server, json, os, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
-import urllib.parse, urllib.request
+import unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 KHO = os.environ.get('DAUNAO_KHO', r'C:\Kho')
@@ -31,6 +31,24 @@ ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
           '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript')}
+
+KHO_RULE = '//' + KHO[0].lower() + KHO[2:].replace('\\', '/').rstrip('/')
+SENS = ('cookie', 'password', 'passwd', 'mat khau', 'mat-khau', 'matkhau', 'mat_khau', 'token', 'secret', 'credential',
+        'session', '.env', 'id_rsa', '.pem', '.pfx', '.kdbx', '2fa', 'private key', 'private-key')
+SENS_GLOBS = ('*cookie*', '*Cookie*', '*COOKIE*', '*password*', '*Password*', '*passwd*', '*token*', '*Token*', '*secret*',
+              '*Secret*', '*credential*', '*session*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx', '*mat-khau*',
+              '*matkhau*', '*mat_khau*', '*mat khau*', '*mật khẩu*', '*Mật khẩu*', '*2fa*')
+# Claude tra loi cau hoi chi duoc doc trong kho, va khong duoc doc file co ten giong bi mat
+# Khong cap Grep: Grep doc duoc noi dung file ngoai kho
+ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE
+ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
+
+
+def sensitive(name):
+    n = unicodedata.normalize('NFD', name.lower())
+    n = ''.join(c for c in n if unicodedata.category(c) != 'Mn').replace('đ', 'd')
+    return any(k in n for k in SENS)
+
 
 lock = threading.Lock()
 asking = threading.Lock()
@@ -126,8 +144,8 @@ def diff(prev, cur):
         verb = {'file_add': 'file mới', 'file_mod': 'vừa sửa', 'file_del': 'đã xóa'}[kind]
         tail = '' if kind == 'file_del' else ' (' + human(size) + ')'
         emit(kind, '%s: %s “%s”%s' % (where, verb, name, tail), owner=owner, name=name)
-        if kind == 'file_add' and 'cookie' in name.lower():
-            emit('cookie', 'File tên có chữ cookie vừa vào kho giấy tờ: ' + rel + '. Nên chuyển sang kho mật khẩu riêng', name=name)
+        if kind == 'file_add' and sensitive(name):
+            emit('cookie', 'File tên nghi chứa cookie, mật khẩu hoặc token vừa vào kho giấy tờ: ' + rel + '. Nên chuyển sang kho mật khẩu riêng', name=name)
 
 
 def report_info():
@@ -166,7 +184,7 @@ def stats(cur):
         if mt >= mid:
             today += 1
             hourly[datetime.datetime.fromtimestamp(mt).hour] += 1
-        if 'cookie' in parts[-1].lower():
+        if sensitive(parts[-1]):
             cookie += 1
         if parts[0].lower() == 'nhan-vien' and len(parts) >= 3 and parts[1] in per:
             u = per[parts[1]]
@@ -303,7 +321,8 @@ def ask(q):
         with lock:
             snap['brain']['busy'] = True
         emit('ask', 'Anh Cường hỏi Thiên Khu: “' + q[:80] + '”')
-        r = subprocess.run([CLAUDE, '-p', RULES + q, '--tools', 'Read,Glob,Grep', '--allowedTools', 'Read,Glob,Grep'],
+        r = subprocess.run([CLAUDE, '-p', RULES + q, '--tools', 'Read,Glob', '--allowedTools', ASK_ALLOW,
+                            '--disallowedTools', ASK_DENY],
                            cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         out = r.stdout.decode('utf-8', 'replace').strip()
@@ -414,8 +433,7 @@ def make_report(auto=False):
     hidden = 0
     shown = 0
     for mt, rel, sz in recent:
-        low = rel.lower()
-        if 'cookie' in low or 'password' in low or 'mat-khau' in low or 'matkhau' in low:
+        if sensitive(os.path.basename(rel)):
             hidden += 1
             continue
         if shown < 40:
@@ -432,7 +450,8 @@ def make_report(auto=False):
     L += ['', '## Hệ thống', '',
           '- Đồng bộ (Giao Liên): ' + ('Syncthing đang chạy, %d/%d máy nhân viên kết nối, %d thư mục' % (conn, len(sy['devices']), len(sy['folders'])) if sy['running'] else 'Syncthing không chạy'),
           '- Sao lưu (Thủ Kho): ' + (('rclone đã cài, lần gần nhất ' + datetime.datetime.fromtimestamp(s['backup']['last']).strftime('%d/%m %H:%M')) if s['backup']['last'] else ('rclone đã cài, chưa có lần sao lưu nào' if s['backup']['installed'] else 'chưa cài rclone, kho chưa được sao lưu lên cloud')),
-          '- Máy chủ Thiên Khu chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M'), '', '## AI Lab: các model', '']
+          '- Máy chủ Thiên Khu chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M'), '']
+    L += watch_list(s) + ['', '## AI Lab: các model', '']
     if s['models']:
         for m in s['models']:
             st = {'authorized': 'sẵn sàng', 'unknown': 'chưa cài'}.get(m['auth'], 'đã cài, chưa xác nhận đăng nhập')
@@ -448,8 +467,54 @@ def make_report(auto=False):
     return name
 
 
+def workdays_since(t):
+    d, today, n = datetime.date.fromtimestamp(t), datetime.date.today(), 0
+    while d < today:
+        d += datetime.timedelta(days=1)
+        if d.weekday() < 5:
+            n += 1
+    return n
+
+
+def watch_list(s):
+    W = []
+    for u in s['staff_base']:
+        if not u['last']:
+            W.append('- %s chưa gửi file nào về kho.' % u['name'])
+        elif workdays_since(u['last']) > 3:
+            W.append('- %s không có file mới trong %d ngày làm việc.' % (u['name'], workdays_since(u['last'])))
+    b = s['backup']
+    if not b['installed']:
+        W.append('- Kho chưa có bản sao lưu nào: rclone chưa cài.')
+    elif not b['last'] or time.time() - b['last'] > 26 * 3600:
+        W.append('- Bản sao lưu gần nhất đã cũ hơn 26 giờ.')
+    try:
+        du = shutil.disk_usage(KHO)
+        if du.free < du.total * 0.1:
+            W.append('- Ổ chứa kho chỉ còn trống %s (dưới 10%%).' % human(du.free))
+    except OSError:
+        pass
+    if not s['sync']['running']:
+        W.append('- Syncthing không chạy nên không máy nào đồng bộ được.')
+    if s['cookie']['count']:
+        W.append('- Có %d file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ.' % s['cookie']['count'])
+    if not os.path.exists(BEAT) or time.time() - os.path.getmtime(BEAT) > 100:
+        W.append('- Lính canh không chạy: máy chủ chết sẽ không tự lên lại.')
+    return ['', '## Cần để ý', ''] + (W or ['Không có gì bất thường.'])
+
+
 def auto_loop():
+    reminded = None
     while True:
+        try:
+            d = datetime.datetime.now()
+            if d.hour == 17 and d.minute < 5 and reminded != d.date() and d.weekday() < 5:
+                reminded = d.date()
+                with lock:
+                    n = snap['kho']['today']
+                emit('remind', 'Thư Ký nhắc việc 17h: hôm nay kho nhận %d file, ai còn hồ sơ thì gửi nốt trước khi nghỉ' % n)
+        except Exception:
+            logerr()
         try:
             now = datetime.datetime.now()
             name = 'Bao-cao-' + now.strftime('%Y-%m-%d') + '.md'
@@ -569,7 +634,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._send(403, b'forbidden', 'text/plain')
         u = urllib.parse.urlparse(self.path)
         if u.path == '/api/ping':
-            return self._json(200, {'ok': 1})
+            return self._json(200, {'ok': 1, 'app': 'thien-khu'})
         if u.path == '/api/state':
             try:
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])

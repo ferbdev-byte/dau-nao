@@ -33,7 +33,7 @@ const ENT=[
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài · nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối. Nối sau khi Thủ Kho được cài.'},
  {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên · mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
-  next:'Đã có trên máy host, ổ C còn trống 798GB. Mới có thư mục thử của Cường.'}
+  next:'Đã có trên máy host. Mới có thư mục thử của Cường.'}
 ];
 if(live){ST.wait='Đang chờ';ENT.forEach(e=>{if(e.st){e.st='wait';e.next='Đang lấy trạng thái từ máy host…'}})}
 const E={};ENT.forEach(e=>E[e.id]=e);
