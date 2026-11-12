@@ -18,15 +18,29 @@ TOI_DA_FILE, TOI_DA_BYTE = 40, 1500000
 
 
 def _dau(text):
-    """Tên và mô tả trong phần đầu của SKILL.md. Viết hỏng thì trả về rỗng chứ không vỡ."""
-    meta = {}
-    if text.startswith('---'):
-        for ln in text.split('\n')[1:40]:
-            if ln.strip() == '---':
-                break
-            k, s, v = ln.partition(':')
-            if s and k.strip().lower() in ('name', 'description'):
-                meta[k.strip().lower()] = ' '.join(v.strip().strip('"\'').split())
+    """Tên và mô tả trong phần đầu của SKILL.md, kể cả mô tả viết thành khối nhiều dòng của YAML (`description: >`).
+
+    Viết hỏng thì trả về rỗng chứ không vỡ.
+    """
+    meta, dong = {}, text.replace('\r\n', '\n').split('\n')
+    if not dong or dong[0].strip() != '---':
+        return meta
+    i = 1
+    while i < len(dong) and i < 80 and dong[i].strip() != '---':
+        ln = dong[i]
+        i += 1
+        k, s, v = ln.partition(':')
+        if not s or ln[:1] in (' ', '\t'):
+            continue
+        v = v.strip()
+        if v[:1] in ('>', '|') and len(v) <= 2:   # khối nhiều dòng: gom các dòng thụt vào ngay bên dưới
+            khoi = []
+            while i < len(dong) and dong[i].strip() != '---' and (dong[i][:1] in (' ', '\t') or not dong[i].strip()):
+                khoi.append(dong[i].strip())
+                i += 1
+            v = ' '.join(x for x in khoi if x)
+        if k.strip().lower() in ('name', 'description'):
+            meta[k.strip().lower()] = ' '.join(v.strip('"\'').split())
     return meta
 
 

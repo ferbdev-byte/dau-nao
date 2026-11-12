@@ -732,6 +732,23 @@ _TEN_KN = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')
 _CHU_KN = ('.md', '.txt', '.csv')
 
 
+def _khoi_mo_ta(p):
+    try:
+        with open(p, encoding='utf-8-sig', errors='replace') as f:
+            dong = f.read(6000).replace('\r\n', '\n').split('\n')
+    except OSError:
+        return ''
+    for i, ln in enumerate(dong[:80]):
+        if ln.lower().startswith('description:'):
+            khoi = []
+            for x in dong[i + 1:]:
+                if x.strip() == '---' or (x.strip() and x[:1] not in (' ', '\t')):
+                    break
+                khoi.append(x.strip())
+            return ' '.join(k for k in khoi if k)
+    return ''
+
+
 def doc_ky_nang(goc):
     """Các kỹ năng trong một thư mục: mỗi kỹ năng là một thư mục con có SKILL.md. Trả về [(tên, mô tả)]."""
     ra = []
@@ -748,7 +765,10 @@ def doc_ky_nang(goc):
                 meta, than = tach(f.read(6000))
         except OSError:
             continue
-        mo_ta = ' '.join(str(meta.get('description') or '').strip('"\'').split())[:300] or tieu_de(than, 120)
+        mo_ta = ' '.join(str(meta.get('description') or '').strip('"\'').split())
+        if mo_ta[:1] in ('>', '|') and len(mo_ta) <= 2:   # mô tả viết thành khối nhiều dòng của YAML: gom các dòng thụt vào bên dưới
+            mo_ta = _khoi_mo_ta(p)
+        mo_ta = mo_ta[:300] or tieu_de(than, 120)
         ra.append((ten, mo_ta))
         if len(ra) >= 30:
             break

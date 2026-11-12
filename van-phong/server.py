@@ -88,6 +88,9 @@ BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN} | set(hop_thu.TEN_CU)
+# Tay May: cong cu dieu khien ung dung tren may host (agent-desktop). May chu chi xem da cai chua va lan dung gan nhat, khong bao gio chay no.
+AD_GOI = os.path.join(os.environ.get('APPDATA', ''), 'npm', 'node_modules', 'agent-desktop', 'package.json')
+AD_NHA = os.path.join(HOME, '.agent-desktop')
 KN_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'ky-nang')   # ky nang chung cua ca cong ty; chi chu dua ky nang vao day
 LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
 HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
@@ -124,7 +127,7 @@ snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': []
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
         'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': 0, 'auto': True},
-        'cookie': {'count': 0}, 'skills': [], 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time(),
+        'cookie': {'count': 0}, 'skills': [], 'screen': {'installed': False, 'version': '', 'last': None}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time(),
         'ketoan': ke_toan.kiem('', '', '', now=0)}
 snap['ketoan'].update(configured=bool(KT_WEB or KT_API), url=KT_WEB)
 last_cur = {}
@@ -250,6 +253,21 @@ def diff(prev, cur):
 
 hub_prev = {}
 kn_prev = {}
+tm_bao = [0.0]
+
+
+def tay_may():
+    """Tay Máy đã cài chưa, bản nào, lần gần nhất đọc màn hình là khi nào. Chỉ đọc hai file nhỏ; không chạy công cụ."""
+    try:
+        with open(AD_GOI, encoding='utf-8') as f:
+            ver = re.sub(r'[^0-9A-Za-z.\-]', '', str(json.load(f).get('version', '')))[:20]
+    except Exception:
+        return {'installed': False, 'version': '', 'last': None}
+    try:
+        last = os.path.getmtime(os.path.join(AD_NHA, 'latest_snapshot_id'))
+    except OSError:
+        last = None
+    return {'installed': True, 'version': ver, 'last': last}
 
 
 def report_info():
@@ -333,6 +351,13 @@ def stats(cur):
                 if ten not in {k['name'] for k in ds}:
                     emit('skill', '%s gỡ kỹ năng “%s”' % (n, ten), owner=n)
         kn_prev[n] = {k['name']: k['t'] for k in ds}
+    tm = tay_may()
+    with lock:
+        tm_cu = snap['screen'].get('last')
+    # moi lan Tay May doc man hinh deu de lai dau trong nhat ky, nhung khong qua mot dong moi muoi phut
+    if tm['last'] and tm_cu and tm['last'] > tm_cu + 1 and time.time() - tm_bao[0] > 600:
+        tm_bao[0] = time.time()
+        emit('screen', 'Tay Máy vừa đọc màn hình một ứng dụng trên máy host')
     free = shutil.disk_usage(KHO).free
     rep = report_info()
     with lock:
@@ -340,6 +365,7 @@ def stats(cur):
         snap['hourly'] = hourly
         snap['cookie'] = {'count': cookie}
         snap['skills'] = chung
+        snap['screen'] = tm
         snap['staff_base'] = [per[n] for n in names]
         snap['report'] = rep
 
@@ -702,7 +728,7 @@ def kt_khoa():
     try:
         with open(KT_KHOA, encoding='utf-8-sig') as f:
             k = f.read(400).strip()
-        return k if re.fullmatch(r'[A-Za-z0-9_\-\.]{20,300}', k) else ''
+        return k if re.fullmatch(r'[A-Za-z0-9_\-\.]{32,300}', k) else ''   # ben ke toan chi mo cong khi khoa tu 32 ky tu
     except OSError:
         return ''
 
