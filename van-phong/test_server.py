@@ -136,6 +136,39 @@ class Http(unittest.TestCase):
         self.assertIn('msg', j)
 
 
+class CapNhat(unittest.TestCase):
+    def gia(self, branch='main', dirty='', behind='0'):
+        calls = []
+
+        def git(*a, timeout=90):
+            calls.append(a)
+            if a[:2] == ('rev-parse', '--abbrev-ref'):
+                return 0, branch
+            if a[0] == 'rev-list':
+                return 0, behind
+            if a[0] == 'status':
+                return 0, dirty
+            return 0, 'abc1234'
+        srv.git = git
+        return calls
+
+    def test_khong_cap_nhat_khi_khong_o_main(self):
+        calls = self.gia(branch='thu-nghiem', behind='3')
+        self.assertIn('error', srv.update_apply())
+        self.assertFalse(any(c[0] in ('merge', 'reset') for c in calls))
+
+    def test_khong_cap_nhat_khi_co_sua_doi_chua_luu(self):
+        calls = self.gia(dirty=' M van-phong/server.py', behind='3')
+        self.assertIn('error', srv.update_apply())
+        self.assertFalse(any(c[0] in ('merge', 'reset') for c in calls))
+
+    def test_da_moi_nhat_thi_khong_lam_gi(self):
+        calls = self.gia()
+        self.assertIn('msg', srv.update_apply())
+        self.assertFalse(any(c[0] in ('merge', 'reset') for c in calls))
+        self.assertEqual(srv.snapshot(0)['update']['head'], 'abc1234')
+
+
 if __name__ == '__main__':
     ok = False
     try:

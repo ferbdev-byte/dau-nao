@@ -7,3 +7,5 @@ __pycache__/
 *.pyc
 van-phong/canh-gac.log*
 van-phong/canh-gac.beat
+ThienKhu.exe
+app/build/
