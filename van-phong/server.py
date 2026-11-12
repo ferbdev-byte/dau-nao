@@ -60,6 +60,7 @@ snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': []
         'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []},
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
+        'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'checked': 0, 'auto': True},
         'cookie': {'count': 0}, 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False}, 'started': time.time()}
 last_cur = {}
 last_task = [0.0]
@@ -312,6 +313,94 @@ def notify(text):
             return r.status == 200
     except Exception:
         return False
+
+
+REPO = os.path.dirname(HERE)
+AUTO_UPDATE = os.environ.get('THIENKHU_AUTO_UPDATE', '1') != '0'
+updating = threading.Lock()
+
+
+def git(*args, timeout=90):
+    exe = shutil.which('git') or r'C:\Program Files\Git\cmd\git.exe'
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+    r = subprocess.run([exe, '-C', REPO] + list(args), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       timeout=timeout, creationflags=NOWIN, env=env)
+    return r.returncode, r.stdout.decode('utf-8', 'replace').strip()
+
+
+def update_check(fetch=True):
+    """So ban dang chay voi origin/main. Chi doc, khong doi gi trong repo."""
+    u = {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'checked': time.time(), 'auto': AUTO_UPDATE}
+    try:
+        if fetch:
+            git('fetch', '-q', 'origin', 'main')
+        c, u['branch'] = git('rev-parse', '--abbrev-ref', 'HEAD')
+        if c == 0:
+            u['head'] = git('rev-parse', '--short', 'HEAD')[1]
+            u['behind'] = int(git('rev-list', '--count', 'HEAD..origin/main')[1] or 0)
+            u['dirty'] = bool(git('status', '--porcelain', '--untracked-files=no')[1])
+            u['ok'] = True
+    except Exception:
+        pass
+    with lock:
+        snap['update'] = u
+    return u
+
+
+def update_apply(auto=False):
+    """Keo ban moi tu origin/main (chi tien thang), kiem tra, roi khoi dong lai. Hong thi quay ve ban cu."""
+    if not updating.acquire(blocking=False):
+        return {'error': 'Đang cập nhật dở.'}
+    try:
+        u = update_check()
+        if not u['ok']:
+            return {'error': 'Không đọc được trạng thái git của Thiên Khu.'}
+        if u['branch'] != 'main':
+            return {'error': 'Máy host đang ở nhánh %s chứ không phải main nên không tự cập nhật.' % u['branch']}
+        if u['dirty']:
+            return {'error': 'Mã trên máy host đang có sửa đổi chưa lưu vào git nên không tự cập nhật.'}
+        if not u['behind']:
+            return {'msg': 'Thiên Khu đang ở bản mới nhất (%s).' % u['head']}
+        old = git('rev-parse', 'HEAD')[1]
+        if git('merge', '--ff-only', 'origin/main')[0] != 0:
+            return {'error': 'Không kéo được bản mới (không tiến thẳng được từ bản hiện tại).'}
+        py = os.path.join(os.path.dirname(sys.executable), 'python.exe')
+        py = py if os.path.exists(py) else sys.executable
+        ok = True
+        for cmd in ([py, '-m', 'py_compile', os.path.join(HERE, 'server.py'), os.path.join(HERE, 'canh-gac.pyw')],
+                    [py, os.path.join(HERE, 'src', 'build.py'), '--check'], [py, os.path.join(HERE, 'test_server.py')]):
+            try:
+                if subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180,
+                                  creationflags=NOWIN, env=dict(os.environ, THIENKHU_AUTO_UPDATE='0')).returncode != 0:
+                    ok = False
+                    break
+            except Exception:
+                ok = False
+                break
+        if not ok:
+            git('reset', '--hard', old)
+            update_check(fetch=False)
+            notify('Bản mới trên main không qua được kiểm tra nên đã quay về bản cũ.')
+            return {'error': 'Bản mới không qua được kiểm tra (biên dịch, bản dựng hoặc kiểm thử). Đã quay về bản cũ.'}
+        new = git('rev-parse', '--short', 'HEAD')[1]
+        emit('update', 'Thiên Khu cập nhật từ %s lên %s, máy chủ sẽ khởi động lại' % (u['head'], new))
+        notify('Đã cập nhật từ %s lên %s%s. Máy chủ đang khởi động lại.' % (u['head'], new, ' (tự động)' if auto else ''))
+        threading.Timer(2.0, lambda: os._exit(0)).start()  # linh canh dung lai ban moi
+        return {'msg': 'Đã kéo bản %s. Máy chủ khởi động lại trong khoảng một phút, trang sẽ tự tải lại.' % new}
+    finally:
+        updating.release()
+
+
+def update_loop():
+    time.sleep(45)
+    while True:
+        try:
+            u = update_check()
+            if AUTO_UPDATE and u['ok'] and u['behind'] and u['branch'] == 'main' and not u['dirty']:
+                update_apply(auto=True)
+        except Exception:
+            logerr()
+        time.sleep(1800)
 
 
 def find_rclone():
@@ -695,6 +784,8 @@ def act(b):
         return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
     if do == 'report':
         return {'msg': 'Thư Ký đã lập ' + make_report() + ' trong _DAU-NAO\\Bao-cao.'}
+    if do == 'update':
+        return update_apply()
     if do == 'notify_test':
         if not notify_cfg():
             return {'error': 'Chưa nối Telegram. Xem SO-TAY-SU-CO.md, mục Thông báo.'}
@@ -850,4 +941,5 @@ if __name__ == '__main__':
     threading.Thread(target=brain_loop, daemon=True).start()
     threading.Thread(target=models_loop, daemon=True).start()
     threading.Thread(target=auto_loop, daemon=True).start()
+    threading.Thread(target=update_loop, daemon=True).start()
     srv.serve_forever()
