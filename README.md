@@ -25,12 +25,7 @@ python van-phong/src/build.py
 ## Bố cục mã nguồn
 
 - `van-phong/src/head.html`: tiêu đề, CSS và khung trang: thanh chỉ huy, sa bàn 3D kèm bản đồ nhỏ, cột hồ sơ, truyền lệnh, nhật ký và các danh sách bên dưới.
-- `van-phong/src/s1.js`: dữ liệu (agent, công trình, trạng thái), giao diện (thẻ hồ sơ, danh sách, nhật ký) và phòng riêng của từng người.
-- `van-phong/src/s2.js`: cảnh 3D trong Chính điện: sàn, tường, tháp, nhãn chữ, kho trung tâm, bàn điều phối, bảng tin, trạm sao lưu và cloud, két cookie, màn hình app, trạm sạc.
-- `van-phong/src/s3.js`: thế giới trên mây, thành mẹ, Rồng Mây, các đảo phòng xếp xoắn ốc và lưới dẫn đường A*.
-- `van-phong/src/s4.js`: người dùng (đi bộ, cưỡi mây), các agent, hồ sơ và hạc giấy, công việc của agent.
-- `van-phong/src/s5.js`: lịch trong ngày và bước mô phỏng, ánh sáng và bầu trời theo giờ, camera, bản đồ nhỏ, thao tác, nói chuyện với Thiên Khu.
-- `van-phong/src/s6.js`: chế độ trực tiếp với dữ liệu thật từ máy host, cập nhật giao diện và vòng lặp vẽ.
+- `van-phong/src/s1.js` … `s6.js`: mã của trang, ghép theo thứ tự: `s1.js` dữ liệu và thẻ hồ sơ, `s2.js` cảnh 3D, `s3.js` mô phỏng và mệnh lệnh, `s4.js` camera và khung chat, `s5.js` đọc trạng thái trực tiếp, `s6.js` giao diện và vòng lặp.
 - `van-phong/src/build.py`: dựng `van-phong/index.html` từ `head.html` và `s1.js` … `s6.js`; thêm `--check` thì chỉ so sánh, không ghi.
 - `van-phong/server.py`: máy chủ trực tiếp chỉ nghe ở `127.0.0.1`: quét tên file trong kho (không đọc nội dung), đọc trạng thái Syncthing, Claude CLI và sao lưu rồi phát cho trang 3D.
 
@@ -54,4 +49,18 @@ Trang 3D vẽ hệ thống thành khuôn viên một công ty công nghệ:
 - Toà Điều hành là Thiên Khu. Năm phòng ban: Hạ tầng mạng (Giao Liên), Vận hành (Thủ Kho), Phân tích (Thư Ký), Tự động hoá (Tay Máy), Bảo mật (Két Sắt). Cloud là hạ tầng thuê ngoài.
 - Kho `C:\Kho` là trung tâm dữ liệu ở giữa. Mỗi thư mục trong `Nhan-vien` là một bàn trong khu làm việc; bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối.
 - Mỗi file mới hoặc vừa sửa là một gói dữ liệu bay từ bàn về trung tâm dữ liệu; bản sao lưu bay lên Cloud.
-- Mã nguồn: `s1.js` dữ liệu và thẻ hồ sơ, `s2.js` cảnh 3D, `s3.js` mô phỏng và mệnh lệnh, `s4.js` camera và khung chat, `s5.js` đọc trạng thái trực tiếp, `s6.js` giao diện và vòng lặp.
+
+## Đội agent và skill
+
+Claude Code mở trong repo này có sẵn một đội agent (`.claude/agents/`) và các skill hướng dẫn từng việc (`.claude/skills/`).
+
+| Agent | Việc | Skill đi kèm |
+|---|---|---|
+| `giao-lien` | Ghép máy nhân viên vào Syncthing, kiểm tra đồng bộ | `ghep-may-nhan-vien` |
+| `thu-kho` | Sao lưu bằng rclone lên cloud và ra ổ ngoài, thử khôi phục | `sao-luu-kho` |
+| `thu-ky` | Báo cáo, kiểm tra sức khoẻ, ai vắng quá 3 ngày làm việc | `kiem-tra-suc-khoe` |
+| `ket-sat` | Rà tên file nhạy cảm, rà quyền chia sẻ | `quet-file-nhay-cam` |
+| `tho-trang` | Sửa `van-phong/src` và `van-phong/server.py` | `sua-trang-van-phong` |
+| `kiem-duyet` | Duyệt mọi thay đổi theo quy tắc bắt buộc trong `CLAUDE.md` | |
+
+Skill `thien-khu-dieu-phoi` chọn agent cho từng yêu cầu, gom kết quả và hỏi anh Cường trước việc khó hoàn tác. Việc sửa mã luôn đi theo cặp: `tho-trang` làm, `kiem-duyet` duyệt.

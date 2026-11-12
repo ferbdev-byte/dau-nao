@@ -10,6 +10,7 @@ Kho mã của "Thiên Khu": bộ não điều phối kho giấy tờ `C:\Kho` c�
   - `index.html`: file máy chủ phục vụ, dựng từ `src`. Không sửa tay.
   - `three.min.js`, `OrbitControls.js`: thư viện Three.js r128 đặt sẵn để trang chạy không cần mạng.
 - `Bao-cao/`, `Cho-xoa/`: báo cáo hằng ngày và file chờ xóa. Không nằm trong git.
+- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`.
 
 ## Quy tắc bắt buộc
 1. Không đọc, sao chép hay nhắc tới nội dung cookie, mật khẩu, mã đăng nhập. Thấy file như vậy thì chỉ báo tên file.
