@@ -346,6 +346,57 @@ class Tram(unittest.TestCase):
         with open(os.path.join(hop, 'viec-xong', 'claude-1', ma + '.md'), encoding='utf-8') as f:
             self.assertEqual(f.read().count('## Kết quả'), 1)
 
+    def test_tram_dung_word_va_excel_tu_file_claude_viet_va_khong_ghi_de(self):
+        import zipfile
+        kho, nha, goi = self.dung('e')
+        with open(os.path.join(nha, 'Ghi chu cu.md'), 'w', encoding='utf-8') as f:
+            f.write('có từ trước')
+
+        def claude_gia(claude, thu_muc, loi, het_gio):
+            time.sleep(0.02)
+            with open(os.path.join(thu_muc, '2026-11-13 Bao gia.md'), 'w', encoding='utf-8') as f:
+                f.write('# BÁO GIÁ\n\n| Mặt hàng | Thành tiền |\n|---|---:|\n| Sắt vụn | 47.500.000 |\n')
+            with open(os.path.join(thu_muc, '2026-11-13 Bang ke.csv'), 'w', encoding='utf-8') as f:
+                f.write('Mặt hàng,Khối lượng\nSắt vụn,5000\nTổng,=SUM(B2:B2)\n')
+            return True, 'Đã soạn báo giá và bảng kê.'
+        tram.chay_claude = claude_gia
+        for lan in (1, 2):
+            hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá và bảng kê lần %d' % lan, datetime.datetime(2026, 11, 13, 9, lan, 0))
+            tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
+        co = sorted(f for f in os.listdir(nha) if f.endswith(('.docx', '.xlsx')))
+        self.assertEqual(co, ['2026-11-13 Bang ke (ban 2).xlsx', '2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
+        self.assertFalse(os.path.exists(os.path.join(nha, 'Ghi chu cu.docx')))  # file có từ trước không bị đụng tới
+        self.assertIn('word/document.xml', zipfile.ZipFile(os.path.join(nha, '2026-11-13 Bao gia.docx')).namelist())
+        kq = [t['ket_qua'] for t in hop_thu.doc(kho, 'Lan', time.time())['tasks']]
+        self.assertTrue(all('Trạm đã dựng: ' in k and '.docx' in k and '.xlsx' in k for k in kq))
+
+    def test_word_dung_tu_markdown_la_xml_hop_le(self):
+        import xml.dom.minidom, zipfile, io
+        md = '# TIÊU ĐỀ\n\n**Kính gửi:** A & B <công ty>\nDòng hai\n\n1. Một\n2. Hai\n   - con\n\n| a | b |\n|---|--:|\n| x | 1.000 |\n\n> ghi chú\n\n---\n'
+        z = zipfile.ZipFile(io.BytesIO(tram.md_sang_docx(md)))
+        for n in z.namelist():
+            xml.dom.minidom.parseString(z.read(n))
+        d = z.read('word/document.xml').decode('utf-8')
+        for can in ('Heading1', 'TIÊU ĐỀ', 'A &amp; B &lt;công ty&gt;', '<w:br/>', '<w:tbl>', '<w:numId w:val="2"/>', '<w:jc w:val="right"/>'):
+            self.assertIn(can, d)
+        self.assertNotIn('**', d)
+        xml.dom.minidom.parseString(zipfile.ZipFile(io.BytesIO(tram.md_sang_docx(''))).read('word/document.xml'))  # file rỗng vẫn ra văn bản mở được
+
+    def test_excel_dung_tu_csv_so_la_so_va_chi_nhan_cong_thuc_lanh(self):
+        import zipfile, io
+        csv_ = 'Ngày,Mã,Khối lượng,Tiền\n2026-11-10,007,200.5,=C2*9500\n13/11/2026,0912345678,5000,"=SUM(D2:D2)"\n,,x,"=HYPERLINK(""http://x"")"\n,,y,=cmd|calc\n'
+        t = zipfile.ZipFile(io.BytesIO(tram.csv_sang_xlsx(csv_))).read('xl/worksheets/sheet1.xml').decode('utf-8')
+        self.assertIn('<c r="A2" s="5"><v>46336</v></c>', t)       # ngày thành ngày của Excel
+        self.assertIn('<c r="A3" s="5"><v>46339</v></c>', t)
+        self.assertIn('<c r="C2" s="3"><v>200.5</v></c>', t)       # cột có số lẻ thì cả cột hai chữ số lẻ
+        self.assertIn('<c r="C3" s="3"><v>5000</v></c>', t)
+        self.assertIn('<f>C2*9500</f>', t)
+        self.assertIn('<f>SUM(D2:D2)</f>', t)
+        self.assertNotIn('<f>HYPERLINK', t)                         # công thức lạ được ghi thành chữ
+        self.assertNotIn('<f>cmd', t)
+        for chu in ('>007<', '>0912345678<'):                       # mã và số điện thoại giữ nguyên số 0 ở đầu
+            self.assertIn(chu, t)
+
     def test_quyen_cua_claude_bo_hep_trong_thu_muc_lam_viec(self):
         self.assertEqual(tram.quy_tac('C:\\BaoLongScrap'), '//c/BaoLongScrap')
         self.assertEqual(tram.quy_tac('/Users/lan/BaoLongScrap/'), '//Users/lan/BaoLongScrap')

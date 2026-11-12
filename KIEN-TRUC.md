@@ -127,6 +127,8 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Trạm là động cơ của tầng Thực thi.** `tram/tram.py` chạy trên máy nhân viên, 20 giây xem hộp thư một lần. Trạm làm phần giao thức bằng mã: nhận việc, báo nhịp tim, ghi kết quả, trả việc, làm tiếp việc dở sau khi bị ngắt. Claude chỉ làm phần việc và trả về một đoạn kết quả. Giao thức không còn phụ thuộc vào việc model có nhớ làm đủ các bước hay không. Người dùng vẫn có thể mở Claude và tự nói "kiểm tra hộp thư"; hai cách không giẫm lên nhau vì nhận việc là thao tác chuyển file.
 
+**Markdown và CSV là nguồn, Word và Excel là bản dựng.** Claude trong hàng rào không chạy được lệnh nên không tự tạo được file văn phòng. Claude viết văn bản thành `.md` và bảng tính thành `.csv`; Trạm dựng `.docx` và `.xlsx` từ đó bằng mã, chỉ với thư viện chuẩn. Sửa lại thì Claude sửa file nguồn và Trạm dựng bản mới; Trạm không bao giờ ghi đè một file Word hay Excel đã có, vì người dùng có thể đã sửa tay. Trong bảng tính chỉ các công thức tính toán thường gặp được giữ làm công thức, thứ khác ghi thành chữ.
+
 Trạm được cài bằng tay trên từng máy và không tự cập nhật qua đồng bộ. Đây là quyết định có chủ ý: nếu trung tâm đẩy được mã xuống máy nhân viên thì chiếm được máy host là chiếm được mọi máy. Trung tâm chỉ gửi được lời giao việc, và lời đó chạy trong hàng rào cứng.
 
 **Một người một Claude hay năm Claude là cùng một thiết kế.** Hộp thư của một Người là một hàng đợi; mỗi Claude là một thợ kéo việc từ hàng đợi đó. Nhận việc là thao tác chuyển file, chỉ một thợ thành công, nên không cần khoá và không có việc làm trùng. Thêm thợ chỉ cần thêm một tên.
@@ -288,7 +290,7 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 
 1. **Một máy, một ổ, chưa sao lưu.**
 2. **Vòng giao việc đã chạy với Claude thật, nhưng mới trên một máy.** Ngày 13/11/2026 trung tâm giao hai Việc vào một kho tạm trên máy host, Trạm nhận, Claude thật làm trong 7 giây, trung tâm đọc lại kết quả. Khúc chưa thử là hai máy khác nhau nối bằng Syncthing.
-3. **Trạm chỉ làm được việc ra file chữ.** Claude trong hàng rào không có công cụ chạy lệnh nên chưa tạo được Word hay Excel. Mở rộng phải đi kèm một hàng rào khác, không phải bỏ hàng rào.
+3. **Trạm viết được Word và Excel mới, chưa đọc được file Word và Excel có sẵn.** Claude trong hàng rào chỉ đọc được file chữ. Việc kiểu "sửa hợp đồng trong file .docx này" chưa làm được; cần một bước chuyển file văn phòng thành chữ, cũng bằng mã của Trạm. Bảng tính dựng ra có một trang, định dạng cơ bản.
 4. **Trạm cần Python trên máy nhân viên.** Sẽ đóng thành một file chạy khi mở cho nhóm.
 5. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
 6. **`server.py` còn lớn.** Đang tách dần theo mục 10.

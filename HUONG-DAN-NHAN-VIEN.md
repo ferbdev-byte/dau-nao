@@ -57,4 +57,4 @@ Phần này không bắt buộc. Bình thường bạn mở Claude trong thư m�
 4. Mở Command Prompt và gõ `python C:\tram.py C:\BaoLongScrap` (thay bằng thư mục làm việc của bạn).
 5. Để cửa sổ đó mở. Có việc mới là Trạm nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Trạm nghỉ.
 
-Trạm chỉ cho Claude đọc và ghi trong thư mục làm việc của bạn. Claude trong Trạm không chạy được lệnh, không lên mạng, không dùng thư hay ứng dụng nào khác của bạn. Hiện Trạm làm được việc ra file chữ (ghi chú, bản nháp, bảng tổng hợp dạng chữ); việc cần Word hay Excel thì bạn mở Claude làm như thường.
+Trạm chỉ cho Claude đọc và ghi trong thư mục làm việc của bạn. Claude trong Trạm không chạy được lệnh, không lên mạng, không dùng thư hay ứng dụng nào khác của bạn. Việc cần văn bản hay bảng tính thì Trạm tự dựng file Word (.docx) và Excel (.xlsx), nằm cạnh file nguồn .md và .csv mà Claude viết. Muốn sửa thì sửa thẳng file Word, hoặc giao việc sửa và Trạm dựng bản mới (tên có thêm "ban 2"); Trạm không ghi đè file bạn đã có. Trạm chưa đọc được file Word hay Excel có sẵn.
