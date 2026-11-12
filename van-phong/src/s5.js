@@ -7,7 +7,7 @@ function calcLS(s){
   LS.sync={st:!sy.running?'off':conn?'ready':'wait',off:!sy.running,
     text:!sy.running?'Syncthing không chạy':sy.syncing?'Đang đồng bộ '+sy.syncing+' thư mục':dv.length?conn+'/'+dv.length+' máy nhân viên đang kết nối':'Syncthing chạy, chưa ghép máy nhân viên nào',
     detail:!sy.running?'Không gọi được Syncthing trên máy host. Mở Syncthing để đồng bộ chạy lại.':'Syncthing đang chạy với '+(sy.folders||[]).length+' thư mục đồng bộ, '+conn+'/'+dv.length+' máy nhân viên kết nối.'+(dv.length?'':' Cần Device ID của một máy nhân viên để ghép.')};
-  if((sy.unsafe||[]).length){LS.sync.st='wait';LS.sync.text='NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã';LS.sync.detail='Thư mục Syncthing “'+sy.unsafe.join(', ')+'” chia sẻ cả kho, cả Nhan-vien hoặc mã của Thiên Khu. Máy nhân viên có thể sửa được mã máy chủ. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.'}
+  if((sy.unsafe||[]).length){LS.sync.st='wait';LS.sync.text='NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã';LS.sync.detail='Thư mục Syncthing “'+sy.unsafe.join(', ')+'” chia sẻ cả kho, cả Nhan-vien hoặc mã của trung tâm. Máy nhân viên có thể sửa được mã máy chủ. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.'}
   const b=s.brain;
   LS.brain={st:b.cli?'ready':'off',off:false,busy:b.busy,active:b.active,
     text:b.busy?'Đang trả lời anh Cường bằng Claude trên máy host':b.active?'Đang chạy một phiên Claude trong C:\\Kho':'Chờ lệnh',

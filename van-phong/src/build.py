@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dựng van-phong/index.html của Thành Thiên Khu từ src/head.html và src/s1.js … s6.js.
+"""Dựng van-phong/index.html của trang điều hành từ src/head.html và src/s1.js … s6.js.
 
     python van-phong/src/build.py           dựng lại index.html
     python van-phong/src/build.py --check   chỉ so với index.html hiện có, không ghi

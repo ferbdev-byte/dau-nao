@@ -5,7 +5,7 @@ description: Cài và kiểm tra sao lưu kho C:\Kho bằng rclone. Kích hoạt
 
 # Sao lưu kho
 
-Người làm: agent `thu-kho`. Hai đích: cloud mỗi đêm, ổ cứng ngoài mỗi tuần. Nhật ký chung: `C:\rclone\backup.log`. Trang "Thành Thiên Khu" đọc thời gian sửa của file nhật ký này để biết lần sao lưu gần nhất.
+Người làm: agent `thu-kho`. Hai đích: cloud mỗi đêm, ổ cứng ngoài mỗi tuần. Nhật ký chung: `C:\rclone\backup.log`. Trang điều hành đọc thời gian sửa của file nhật ký này để biết lần sao lưu gần nhất.
 
 ## Cần anh Cường cung cấp
 1. **Hãng cloud** sẽ dùng (ví dụ Google Drive, OneDrive, Backblaze B2) và dung lượng còn trống.
@@ -48,8 +48,8 @@ Thiếu mục nào thì dừng ở đó và hỏi, không đoán.
 6. **Đặt lịch.** Sau khi anh Cường đồng ý, người điều phối tạo hai file lệnh trong `C:\rclone\` (`sao-luu-dem.cmd`, `sao-luu-tuan.cmd`) chứa hai lệnh trên với ngày lấy từ `%date%`, rồi đưa anh Cường hai lệnh để chạy:
 
    ```
-   schtasks /Create /TN "ThienKhu-SaoLuu-Dem" /TR "C:\rclone\sao-luu-dem.cmd" /SC DAILY /ST 23:30
-   schtasks /Create /TN "ThienKhu-SaoLuu-Tuan" /TR "C:\rclone\sao-luu-tuan.cmd" /SC WEEKLY /D SUN /ST 12:00
+   schtasks /Create /TN "Kho-SaoLuu-Dem" /TR "C:\rclone\sao-luu-dem.cmd" /SC DAILY /ST 23:30
+   schtasks /Create /TN "Kho-SaoLuu-Tuan" /TR "C:\rclone\sao-luu-tuan.cmd" /SC WEEKLY /D SUN /ST 12:00
    ```
 
    Giờ và ngày đổi theo ý anh Cường. Thủ Kho không tự chạy `schtasks`.

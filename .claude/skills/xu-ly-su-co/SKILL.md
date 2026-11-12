@@ -1,6 +1,6 @@
 ---
 name: xu-ly-su-co
-description: Xử lý sự cố Thiên Khu theo sổ tay. Kích hoạt khi trang Thành Thiên Khu không mở, khi máy host vừa khởi động lại, khi nghi có mã độc mã hoá file, khi trang báo "NGUY HIỂM: đang chia sẻ nhầm", hoặc khi ổ sắp đầy.
+description: Xử lý sự cố Bảo Long Scrap theo sổ tay. Kích hoạt khi trang điều hành không mở, khi máy host vừa khởi động lại, khi nghi có mã độc mã hoá file, khi trang báo "NGUY HIỂM: đang chia sẻ nhầm", hoặc khi ổ sắp đầy.
 ---
 
 # Xử lý sự cố

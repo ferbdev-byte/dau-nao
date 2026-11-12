@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bộ chuyển: đọc hộp thư _thien-khu của một người trên đĩa.
+"""Bộ chuyển: đọc hộp thư _hop-thu của một người trên đĩa.
 
 Hộp thư là không gian giao thức giữa trung tâm và Claude trên máy nhân viên, nên trung tâm được đọc nội dung
 ở đây (có giới hạn kích thước). Hồ sơ của nhân viên nằm ngoài thư mục này và không bao giờ được đọc.
@@ -9,7 +9,8 @@ import os
 
 from . import mien
 
-TEN = '_thien-khu'
+TEN = '_hop-thu'           # tên trung tính: mã giao thức không mang tên hệ thống, để đổi tên không đụng tới máy nhân viên
+TEN_CU = ('_thien-khu',)   # tên thư mục thời trước; chỉ đọc, không bao giờ ghi
 TOI_DA_FILE = 8000      # byte đọc từ mỗi file việc
 TOI_DA_VIEC = 300       # số file việc đọc cho mỗi người
 GIU_XONG = 20           # số việc đã xong gần nhất giữ lại để hiển thị
@@ -41,10 +42,11 @@ def _claude(base, now):
 
 def doc(kho, nguoi, now):
     """Trả về các Claude đang báo về, danh sách việc và số đếm theo trạng thái của một người."""
-    base = os.path.join(kho, 'Nhan-vien', nguoi, TEN)
+    nha = os.path.join(kho, 'Nhan-vien', nguoi)
+    base = os.path.join(nha, TEN)
     viec = []
-    for thu_muc, trang_thai in mien.THU_MUC.items():
-        goc = os.path.join(base, thu_muc)
+    for thu_muc, trang_thai in [(os.path.join(b, k), v) for b in (TEN,) + TEN_CU for k, v in mien.THU_MUC.items()]:
+        goc = os.path.join(nha, thu_muc)
         for root, _, files in os.walk(goc):
             for f in sorted(files):
                 if not f.lower().endswith('.md') or len(viec) >= TOI_DA_VIEC:
