@@ -89,7 +89,9 @@ BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN} | set(hop_thu.TEN_CU)
 # Tay May: cong cu dieu khien ung dung tren may host (agent-desktop). May chu chi xem da cai chua va lan dung gan nhat, khong bao gio chay no.
-AD_GOI = os.path.join(os.environ.get('APPDATA', ''), 'npm', 'node_modules', 'agent-desktop', 'package.json')
+# Hai noi co the cai: thu muc rieng trong .local (noi moi chuong trinh deu thay) va thu muc npm toan may.
+AD_GOI_DS = [os.path.join(HOME, '.local', 'agent-desktop-cli', 'node_modules', 'agent-desktop', 'package.json'),
+             os.path.join(os.environ.get('APPDATA', ''), 'npm', 'node_modules', 'agent-desktop', 'package.json')]
 AD_NHA = os.path.join(HOME, '.agent-desktop')
 KN_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'ky-nang')   # ky nang chung cua ca cong ty; chi chu dua ky nang vao day
 LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
@@ -258,10 +260,15 @@ tm_bao = [0.0]
 
 def tay_may():
     """Tay Máy đã cài chưa, bản nào, lần gần nhất đọc màn hình là khi nào. Chỉ đọc hai file nhỏ; không chạy công cụ."""
-    try:
-        with open(AD_GOI, encoding='utf-8') as f:
-            ver = re.sub(r'[^0-9A-Za-z.\-]', '', str(json.load(f).get('version', '')))[:20]
-    except Exception:
+    ver = None
+    for p in AD_GOI_DS:
+        try:
+            with open(p, encoding='utf-8') as f:
+                ver = re.sub(r'[^0-9A-Za-z.\-]', '', str(json.load(f).get('version', '')))[:20]
+            break
+        except Exception:
+            continue
+    if ver is None:
         return {'installed': False, 'version': '', 'last': None}
     try:
         last = os.path.getmtime(os.path.join(AD_NHA, 'latest_snapshot_id'))

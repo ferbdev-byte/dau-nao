@@ -725,11 +725,11 @@ class KeToan(unittest.TestCase):
         self.assertEqual(srv.du_an_ao('[]'), [])
 
     def test_tay_may_chi_duoc_xem_da_cai_chua_va_lan_dung_gan_nhat(self):
-        cu = (srv.AD_GOI, srv.AD_NHA)
-        self.addCleanup(lambda: (setattr(srv, 'AD_GOI', cu[0]), setattr(srv, 'AD_NHA', cu[1])))
-        srv.AD_GOI, srv.AD_NHA = os.path.join(TMP, 'ad', 'package.json'), os.path.join(TMP, 'ad-nha')
+        cu = (srv.AD_GOI_DS, srv.AD_NHA)
+        self.addCleanup(lambda: (setattr(srv, 'AD_GOI_DS', cu[0]), setattr(srv, 'AD_NHA', cu[1])))
+        srv.AD_GOI_DS, srv.AD_NHA = [os.path.join(TMP, 'khong-co', 'package.json'), os.path.join(TMP, 'ad', 'package.json')], os.path.join(TMP, 'ad-nha')
         self.assertEqual(srv.tay_may(), {'installed': False, 'version': '', 'last': None})
-        viet(srv.AD_GOI, '{"name": "agent-desktop", "version": "1.2.0<script>"}')
+        viet(srv.AD_GOI_DS[1], '{"name": "agent-desktop", "version": "1.2.0<script>"}')
         self.assertEqual(srv.tay_may(), {'installed': True, 'version': '1.2.0script', 'last': None})
         viet(os.path.join(srv.AD_NHA, 'latest_snapshot_id'), 's1')
         self.assertGreater(srv.tay_may()['last'], time.time() - 60)
