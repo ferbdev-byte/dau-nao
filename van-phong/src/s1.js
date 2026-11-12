@@ -19,6 +19,16 @@ const hsl=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return M
 
 /* ================= dữ liệu ================= */
 const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài'};
+/* phòng ban là mô-đun: bản trực tiếp nhận danh sách từ máy host (s.phong), bản mô phỏng dùng hai phòng mẫu.
+   Trang không biết gì riêng về từng phòng: toà nhà, thẻ, nút bấm và dòng nhật ký đều dựng từ danh sách này */
+const CO_SAN={me:1,brain:1,sync:1,backup:1,report:1,vault:1,cloud:1,kho:1,sys:1};
+const phongLoc=ds=>(Array.isArray(ds)?ds:[]).filter((d,i,a)=>d&&/^[a-z][a-z0-9-]{1,23}$/.test(d.ma)&&!CO_SAN[d.ma]&&d.ten&&a.findIndex(x=>x&&x.ma===d.ma)===i).slice(0,8);
+const PHONG=phongLoc(live?LIVE.phong:[
+ {ma:'ketoan',ten:'Kế Toán',vai_tro:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',mau:'#e3a008',noi:'report',st:'ready',
+  detail:'Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên hệ thống kế toán và khoá đọc do anh đặt. Số tiền và nội dung sổ sách ở lại bên đó.'},
+ {ma:'screen',ten:'Tay Máy',vai_tro:'Phòng Tự động hoá: đọc và bấm ứng dụng trên máy host',mau:'#a98bff',noi:'brain',st:'ready',
+  detail:'Đã cài agent-desktop trên máy host ngày 13/11/2026: đọc và bấm ứng dụng qua cây trợ năng của Windows. Đã dùng để tự đọc lại trang điều hành. Chỉ phiên do anh giao việc mới được dùng.'}]);
+const PHONG_KEY=PHONG.map(d=>d.ma).join();
 const ENT=[
  {id:'me',kind:'me',name:'Bạn (Cường)',role:'Nhà sáng lập, người giao việc',col:0xd1497a},
  {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành: Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
@@ -29,17 +39,15 @@ const ENT=[
   next:'rclone đã cài, máy chủ tự sao lưu lúc 22h. Chưa có nơi nhận: chưa nối cloud, chưa cắm ổ ngoài.'},
  {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích: báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
   next:'Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.'},
- {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá: điều khiển màn hình các app',st:'ready',col:0xa98bff,
-  next:'Đã cài agent-desktop trên máy host ngày 13/11/2026: đọc và bấm ứng dụng qua cây trợ năng của Windows. Đã dùng để tự đọc lại trang điều hành. Chỉ phiên do anh giao việc mới được dùng.'},
+].concat(PHONG.map(d=>({id:d.ma,kind:'agent',dept:true,name:String(d.ten),role:String(d.vai_tro||''),st:d.st==='ready'||d.st==='wait'?d.st:'off',
+  col:/^#[0-9a-f]{6}$/i.test(d.mau||'')?parseInt(d.mau.slice(1),16):0x8899aa,noi:d.noi,next:String(d.detail||'')})),[
  {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
- {id:'ketoan',kind:'agent',name:'Kế Toán',role:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',st:'ready',col:0xe3a008,
-  next:'Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên hệ thống kế toán và khoá đọc do anh đặt. Số tiền và nội dung sổ sách ở lại bên đó.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
  {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
   next:'Đã có trên máy host, đang nhận file từ máy làm việc của Cường. Chưa có bản sao lưu.'}
-];
+]);
 if(live){ST.wait='Đang chờ';ENT.forEach(e=>{if(e.st){e.st='wait';e.next='Đang lấy trạng thái từ máy host…'}})}
 const E={};ENT.forEach(e=>E[e.id]=e);
 const DAYS=['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];

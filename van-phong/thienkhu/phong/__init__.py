@@ -1,0 +1,116 @@
+# -*- coding: utf-8 -*-
+"""Phòng ban là mô-đun.
+
+Mỗi phòng ban của trung tâm là một lớp con của `Phong`. Nó tự biết bốn việc:
+hỏi thăm thế giới bên ngoài (`kiem`), nói trạng thái của mình bằng chữ (`the`),
+nêu điều chủ cần để ý (`can_de_y`), và nhận lệnh từ trang (`lenh`, `lam`).
+
+Máy chủ không biết gì riêng về từng phòng ban: nó chạy một vòng lặp cho mỗi phòng, gom trạng thái vào `/api/state`,
+gộp điều cần để ý, chuyển lệnh. Trang cũng vậy: nó dựng toà nhà, thẻ và nút từ đúng những gì máy chủ gửi.
+Vì thế nối thêm một hệ thống mới (ngân hàng, website, kho hàng) là viết một file trong thư mục này và ghi tên vào `server.PHONG`,
+không phải sửa bảy file như trước.
+
+Quy ước:
+- `kiem` là nơi duy nhất được đụng đĩa hay mạng. Mọi hàm khác là hàm thuần: cùng đầu vào thì cùng đầu ra, kiểm thử không cần dựng gì.
+- Trạng thái `kiem` trả về phải là dữ liệu JSON và chỉ chứa thứ được phép lên trang. Bí mật không bao giờ nằm trong trạng thái.
+- Phòng ban không tự ghi nhật ký, không tự gửi thông báo: nó trả về chữ, máy chủ làm phần còn lại.
+"""
+import re
+
+CAO, VUA, THAP = 'cao', 'vua', 'thap'
+MA_HOP_LE = re.compile(r'[a-z][a-z0-9\-]{1,23}$')
+MAU_HOP_LE = re.compile(r'#[0-9a-fA-F]{6}$')
+# mã của những toà có sẵn trên trang: một phòng ban không được đội lốt chúng
+DANH_RIENG = frozenset(('me', 'brain', 'sync', 'backup', 'report', 'vault', 'cloud', 'kho', 'sys'))
+TOI_DA = 8          # trang chỉ có tám lô đất cho phòng ban
+
+
+class Phong:
+    ma = ''            # mã ngắn: chữ thường, số, gạch ngang; không trùng mã một toà có sẵn (DANH_RIENG)
+    ten = ''           # tên hiện trên trang
+    vai_tro = ''       # một câu: phòng này lo việc gì
+    mau = '#8899aa'    # màu toà nhà và chấm trong nhật ký
+    noi = 'brain'      # cáp nối về đâu: 'brain' hoặc mã một toà có sẵn
+    nhip = 300         # giây giữa hai lần hỏi thăm khi mọi thứ ổn
+
+    def dau(self):
+        """Trạng thái trước lượt hỏi thăm đầu tiên."""
+        return {}
+
+    def kiem(self, truoc, now):
+        """Hỏi thăm thế giới thật. `truoc` là trạng thái lượt trước hoặc None. Trả về trạng thái mới."""
+        return {}
+
+    def nghi(self, tt):
+        """Bao nhiêu giây nữa thì hỏi thăm lượt kế."""
+        return self.nhip
+
+    def su_kien(self, truoc, tt, now):
+        """Các dòng nhật ký khi trạng thái vừa đổi."""
+        return []
+
+    def the(self, tt, now):
+        """Thẻ trên trang: st là 'ready', 'wait' hoặc 'off'; pill là chữ trên con dấu (rỗng thì dùng chữ mặc định của st)."""
+        return {'st': 'off', 'off': True, 'pill': '', 'text': '', 'detail': ''}
+
+    def can_de_y(self, tt, now):
+        """Điều chủ cần để ý: danh sách dict có muc, ma, text, goi_y, và nếu bấm xử lý được thì lenh, nut."""
+        return []
+
+    def lenh(self, tt):
+        """Các lệnh trang được gửi cho phòng này lúc này: danh sách (mã lệnh, chữ trên nút)."""
+        return []
+
+    def lam(self, lenh, tt):
+        """Làm một lệnh. Trả về {'msg': ...} hoặc {'error': ...}; kèm 'hoi_ngay': True nếu muốn được hỏi thăm lại ngay."""
+        return {'error': 'Phòng này không nhận lệnh đó.'}
+
+    def bao_cao(self, tt):
+        """Một dòng cho báo cáo sáng, hoặc rỗng."""
+        return ''
+
+
+def mo_ta(p, tt, now, bao_loi=None):
+    """Những gì trang cần để vẽ một phòng ban: phần cố định của nó cộng thẻ lúc này.
+
+    Một phòng viết hỏng không được kéo sập cả trang: lỗi của nó thành một thẻ báo lỗi, các phòng khác vẫn hiện bình thường."""
+    try:
+        the = dict(Phong.the(p, tt, now), **(p.the(tt, now) or {}))
+        lenh = [{'ma': str(m)[:24], 'nut': str(n)[:40]} for m, n in p.lenh(tt)][:6]
+    except Exception:
+        if bao_loi:
+            bao_loi()
+        the, lenh = {'st': 'off', 'off': False, 'pill': 'Lỗi', 'text': 'Phòng ban này đang gặp lỗi',
+                     'detail': 'Mã của phòng ban này gặp lỗi khi soạn thẻ. Các phòng khác không bị ảnh hưởng. Chi tiết nằm trong nhật ký lỗi của máy chủ.'}, []
+    return {'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau,
+            'noi': p.noi if MA_HOP_LE.match(str(p.noi)) else Phong.noi,
+            'st': the['st'] if the['st'] in ('ready', 'wait', 'off') else 'off', 'off': bool(the['off']),
+            'pill': str(the['pill'])[:24], 'text': str(the['text'])[:200], 'detail': str(the['detail'])[:900], 'lenh': lenh}
+
+
+def dieu_can_de_y(p, tt, now, bao_loi=None):
+    """Điều cần để ý của một phòng, đã thành hình dạng mà mien.can_de_y dùng. Nút bấm thành lệnh gửi về đúng phòng đó."""
+    ra = []
+    try:
+        ds = list(p.can_de_y(tt, now) or [])
+    except Exception:
+        if bao_loi:
+            bao_loi()
+        ds = [{'muc': THAP, 'ma': 'phong-loi-' + p.ma, 'text': 'Phòng %s đang gặp lỗi nên không báo được điều cần để ý.' % p.ten,
+               'goi_y': 'Chi tiết nằm trong nhật ký lỗi của máy chủ. Các phòng khác không bị ảnh hưởng.'}]
+    for w in ds:
+        lenh = w.get('lenh')
+        ra.append({'muc': w.get('muc') if w.get('muc') in (CAO, VUA, THAP) else THAP, 'ma': str(w.get('ma', p.ma))[:40], 'text': str(w.get('text', ''))[:400],
+                   'goi_y': str(w.get('goi_y', ''))[:400], 'do': {'do': 'phong', 'ma': p.ma, 'lenh': str(lenh)[:24]} if lenh else None,
+                   'nut': str(w.get('nut', ''))[:40] if lenh else '', 'ai': ''})
+    return ra
+
+
+def hop_le(ds):
+    """Danh sách phòng ban dùng được: có tên, mã hợp lệ, không trùng nhau, không trùng toà có sẵn, không quá số lô đất."""
+    ra, co = [], set(DANH_RIENG)
+    for p in ds:
+        if isinstance(p, Phong) and p.ten and MA_HOP_LE.match(p.ma or '') and p.ma not in co and len(ra) < TOI_DA:
+            co.add(p.ma)
+            ra.append(p)
+    return ra

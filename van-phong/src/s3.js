@@ -2,9 +2,9 @@
 /* ================= mô phỏng một ngày và các mệnh lệnh ================= */
 let netDown=0,asking=false,inflight=0,backing=false,readT=0;sim.abs=0;
 const readQ=[],actUntil={};
-const agents=['brain','sync','backup','report','ketoan','screen','vault'].map(id=>({id,e:E[id]}));
+const agents=['brain','sync','backup','report'].concat(PHONG.map(d=>d.ma),['vault']).map(id=>({id,e:E[id]}));
 const IDLE={brain:'Điều hành cả công ty',sync:'Chờ hồ sơ từ các bàn',backup:'Canh lịch sao lưu',report:'Soạn báo cáo ngày',screen:'Chờ lệnh điều khiển màn hình',vault:'Giữ cookie trong két',ketoan:'Giữ sổ sách trên hệ thống kế toán'};
-agents.forEach(a=>{actText[a.id]=IDLE[a.id]});
+agents.forEach(a=>{actText[a.id]=IDLE[a.id]||(IDLE[a.id]='Đang trực')});
 function setAct(id,text,mins){actText[id]=text;actUntil[id]=sim.abs+(mins||4)}
 const pending=()=>inflight+ROOMS.reduce((a,r)=>a+(r.wait||0),0);
 const waitAt=r=>r.wait||0;
@@ -38,7 +38,7 @@ function backupRun(){
   return'Thủ Kho đang đẩy bản sao lưu lên Cloud';
 }
 function sweep(ids,gap){ids.forEach((id,i)=>setTimeout(()=>flare(id,1.4),i*(gap||260)));lineBoost=1}
-const SEVEN=['brain','sync','backup','report','ketoan','screen','vault','cloud'];
+const SEVEN=agents.map(a=>a.id).concat(['cloud']);
 function report(){
   sweep(['report','brain','kho']);beam('report','brain',0x7ee0a8);setAct('report','Gửi báo cáo cho anh Cường',5);
   const t='Báo cáo: hôm nay '+sim.filedToday+' hồ sơ, đã đọc '+sim.classified+', sao lưu '+sim.backed+'/'+sim.filedTotal;log('report','Thư Ký gửi '+t.toLowerCase());say('report',short(t,44),6);return'Thư Ký đã gửi báo cáo';
@@ -57,7 +57,8 @@ function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;lo
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
   log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng đổ về trung tâm dữ liệu')}
 function callOver(id){if(!STAR[id])return'Không có phòng ban đó';flare(id,2);flyTo(id);say(id,'Có mặt',3);return E[id].name+' đã nghe, camera đang hướng tới'}
-const NAME2ID={[norm(SYS)]:'brain','dieu hanh':'brain','toa dieu hanh':'brain','thien khu':'brain','dau nao':'brain','giao lien':'sync','thu kho':'backup','thu ky':'report','tay may':'screen','ket sat':'vault','ke toan':'ketoan','phong ke toan':'ketoan',ketoan:'ketoan',brain:'brain',sync:'sync',backup:'backup',report:'report',screen:'screen',vault:'vault'};
+const NAME2ID={[norm(SYS)]:'brain','dieu hanh':'brain','toa dieu hanh':'brain','thien khu':'brain','dau nao':'brain','giao lien':'sync','thu kho':'backup','thu ky':'report','ket sat':'vault',brain:'brain',sync:'sync',backup:'backup',report:'report',vault:'vault'};
+PHONG.forEach(d=>{NAME2ID[d.ma]=d.ma;NAME2ID[norm(d.ten)]=d.ma;NAME2ID['phong '+norm(d.ten)]=d.ma});
 function doAction(name,arg){
   arg=arg||{};
   switch(name){
@@ -75,6 +76,8 @@ function doAction(name,arg){
   }
 }
 const come=id=>['Gọi phòng này',()=>callOver(id)];
+/* nút của một phòng ban trên bản trực tiếp: đúng những lệnh phòng đó đang nhận, gửi về đúng phòng đó */
+const lenhPhong=d=>(d.lenh||[]).map(l=>[String(l.nut),()=>hostAct({do:'phong',ma:d.ma,lenh:l.ma},d.ma)]).concat([come(d.ma)]);
 Object.assign(ACT,{
   brain:[['Gọi họp giao ban',()=>doAction('standup')],come('brain')],
   sync:[['Gửi 3 hồ sơ thử',()=>doAction('send_docs',{count:3})],come('sync')],
@@ -88,15 +91,15 @@ Object.assign(ACT,{
 async function hostAct(body,who){
   flare(who,1.2);
   try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});const j=await r.json();
-    const t=j.msg||j.error||'Máy host không trả lời.';log(j.error?'sys':who,t);say(who,short(t,44),5);return j}
-  catch(e){const t='Không gọi được máy chủ.';log('sys',t);return{error:t}}
+    const t=j.msg||j.error||'Máy host không trả lời.';log(j.error?'sys':who,t);say(who,short(t,44),5);toast(t,!!j.error);return j}
+  catch(e){const t='Không gọi được máy chủ.';log('sys',t);toast(t,true);return{error:t}}
 }
 function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
-    report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
-    ketoan:[['Mở Kế toán trên máy host',()=>hostAct({do:'open',target:'ketoan'},'ketoan')],['Hỏi lại ngay',()=>hostAct({do:'ketoan'},'ketoan')],come('ketoan')],
-    kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]})}
+    report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],vault:[come('vault')],
+    kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]});
+  PHONG.forEach(d=>{ACT[d.ma]=lenhPhong(d)})}
 roomActs=r=>{
   const a=[['Hướng camera tới bàn này',()=>flyTo(r.id)]];
   if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Toà Điều hành về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
@@ -162,6 +165,6 @@ function stepSim(dt){
     if(r.online){r.sendT-=adv;if(r.sendT<=0){r.sendT=rnd(18,60);spawnDoc(r)}}});
   if(readQ.length){readT-=adv;if(readT<=0){readT=rnd(1.5,3.5);const d=readQ.shift();sim.classified++;flare('brain',.8);beam('brain','kho');setAct('brain','Đọc “'+d.name+'”',3);log('brain','Toà Điều hành đọc “'+d.name+'”, xếp vào '+d.folder)}}
   if(sim.filedTotal-sim.backed>=12&&!backing)backupRun();
-  screenT-=adv;if(screenT<=0&&!night){screenT=rnd(35,80);const t=pick(SCREEN);setAct('screen',t,6);flare('screen',.8);log('screen','Tay Máy: '+t.toLowerCase())}
+  screenT-=adv;if(screenT<=0&&!night&&E.screen){screenT=rnd(35,80);const t=pick(SCREEN);setAct('screen',t,6);flare('screen',.8);log('screen','Tay Máy: '+t.toLowerCase())}
   for(const id in actUntil)if(actUntil[id]&&sim.abs>actUntil[id]){actUntil[id]=0;actText[id]=IDLE[id]||'Đang chờ'}
 }
