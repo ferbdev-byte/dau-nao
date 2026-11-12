@@ -20,9 +20,9 @@ if not os.path.isdir(CONF_DIR) and os.path.isdir(os.path.join(os.environ.get('AP
     CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'ThienKhu')  # may da cau hinh tu thoi ten cu
 
 
-def load_conf():
+def load_conf(path=None):
     try:
-        with open(os.path.join(CONF_DIR, 'cau-hinh.json'), encoding='utf-8-sig') as f:
+        with open(path or os.path.join(CONF_DIR, 'cau-hinh.json'), encoding='utf-8-sig') as f:
             c = json.load(f)
         return c if isinstance(c, dict) else {}
     except Exception:
@@ -48,6 +48,11 @@ def hhmm(key, default):
 
 
 KHO = str(conf('kho', 'DAUNAO_KHO', r'C:\Kho'))
+# Cau hinh khong bi mat con duoc doc o _DAU-NAO\cau-hinh.json trong kho (ngoai git): gio, ten, dia chi. File trong %APPDATA% thang.
+# Ly do co noi thu hai: mot chuong trinh dong goi kieu MSIX (nhu ung dung Claude) ghi vao %APPDATA% thi file roi vao vung rieng cua no, may chu khong thay.
+# Bi mat (khoa doc ke toan, token thong bao) khong bao gio dat o day: chung chi nam trong %APPDATA%\TrungTam.
+CONF_KHO = os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json')
+CONF = dict(load_conf(CONF_KHO), **CONF)
 # Ten la thu HIEN THI va doi duoc qua cau hinh. Ma (app 'thien-khu', goi thienkhu, bien THIENKHU_*, DAUNAO_*) la ma, khong phai ten: khong doi.
 TEN_CONG_TY_MD = 'Công Ty Bảo Long Scrap'
 TEN_CONG_TY = ' '.join(str(conf('ten_cong_ty', 'THIENKHU_TEN_CONG_TY', TEN_CONG_TY_MD)).split())[:60] or TEN_CONG_TY_MD
