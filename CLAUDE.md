@@ -58,6 +58,12 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 - Địa chỉ nằm trong `cau-hinh.json` (`ke_toan_web`, `ke_toan_api`), không viết cứng vào mã. Khoá đọc nằm trong `%APPDATA%\TrungTam\ke-toan.khoa` do anh Cường tự đặt: không đọc, không in, không tạo, không ghi file này.
 - Không thêm lời gọi ghi (POST, PUT, DELETE) sang hệ thống kế toán khi anh Cường chưa đồng ý rõ.
 
+## Cấu hình nằm ở đâu
+
+- Cấu hình không bí mật (giờ, tên công ty, địa chỉ hệ thống kế toán): `C:\Kho\_DAU-NAO\cau-hinh.json`, ngoài git. Sửa xong thì khởi động lại máy chủ.
+- Bí mật (khoá đọc kế toán, token thông báo): chỉ trong `%APPDATA%\TrungTam`, do anh Cường tự tạo. Không đặt bí mật vào file trong kho.
+- Đừng ghi cấu hình vào `%APPDATA%` từ một phiên chạy qua ứng dụng Claude trên máy host: ứng dụng đó được đóng gói kiểu MSIX nên file rơi vào vùng riêng của nó (`%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming`), máy chủ chạy bình thường không thấy.
+
 ## Tên và mã
 
 - Tên hiển thị (Công Ty Bảo Long Scrap, gọi gọn là Bảo Long Scrap) lấy từ cấu hình `ten_cong_ty`. Không viết cứng tên vào mã; chuỗi cho người đọc thì gọi theo vai trò: "Toà Điều hành", "trung tâm", "máy chủ".
