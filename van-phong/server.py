@@ -803,11 +803,15 @@ class H(http.server.BaseHTTPRequestHandler):
         ok = self.headers.get('Host', '') in ALLOWED_HOSTS and self.headers.get('X-DauNao') == '1' \
             and 'application/json' in self.headers.get('Content-Type', '') \
             and self.headers.get('Origin', 'http://' + self.headers.get('Host', '')) in ALLOWED_ORIGINS
+        try:
+            n = max(0, min(int(self.headers.get('Content-Length', '0')), 4000))
+            raw = self.rfile.read(n)
+        except Exception:
+            raw = b''
         if not ok or self.path not in ('/api/ask', '/api/act'):
             return self._send(403, b'forbidden', 'text/plain')
         try:
-            n = min(int(self.headers.get('Content-Length', '0')), 4000)
-            body = json.loads(self.rfile.read(n).decode('utf-8'))
+            body = json.loads(raw.decode('utf-8'))
             if not isinstance(body, dict):
                 body = {}
         except Exception:
