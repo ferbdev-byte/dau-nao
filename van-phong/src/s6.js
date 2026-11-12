@@ -1,5 +1,5 @@
 const evRoom=e=>e.owner&&ownerOf[e.owner];
-const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='update'?'brain':e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
+const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='update'?'brain':e.kind==='hub'?((evRoom(e)&&evRoom(e).id)||'kho'):e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
 function handleEvent(e){
   log(evWho(e),e.text,tstr(e.t));const rm=evRoom(e);
   if(e.kind==='file_add'||e.kind==='file_mod'){if(rm&&rm.star&&!LS.sync.off)spawnDoc(rm,true,e.name);else flare('kho',1.5)}
@@ -9,6 +9,7 @@ function handleEvent(e){
   else if(e.kind==='backup')backupRun();
   else if(e.kind==='cookie'){flare('vault',2);say('vault','Có file cookie trong kho',5)}
   else if(e.kind==='brain_on'){flare('brain',2);say('brain','Bắt đầu phiên làm việc',4)}
+  else if(e.kind==='hub'){if(rm&&rm.star)rm.star.flare=2}
   else if(e.kind==='model'){const m=MD['m-'+e.model];if(m&&m.star)m.star.flare=2}
 }
 function applyLive(s,first){
@@ -25,6 +26,7 @@ function applyLive(s,first){
     if(e.id===selected){if(ch||first)renderCard();else{const cr=$('card-real');if(cr&&cr.textContent!==l.detail)cr.textContent=l.detail}}});
   agents.forEach(a=>{IDLE[a.id]=LS[a.id].text});
   ROOMS.forEach(r=>{const l=LS[r.id];setOnline(r,!!(l&&l.online),true)});
+  s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done]);rm.agents=u.agents||[];rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
   updStats();liveUpd.textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+' · máy chủ chạy liên tục '+dur(s.now-s.started)+(s.guard?' · lính canh đang trực':' · chưa có lính canh')+(s.update&&s.update.ok?' · bản '+s.update.head+(s.update.branch!=='main'?' (nhánh '+s.update.branch+')':'')+(s.update.behind?' · có '+s.update.behind+' thay đổi mới trên main':''):'');
@@ -47,7 +49,8 @@ function updUI(){
   let on=0;
   ROOMS.forEach(r=>{if(r.online)on++;if(!r.star)return;const w=waitAt(r);
     if(!live)actText[r.id]=netDown>0?'Mất mạng · '+w+' hồ sơ dồn lại':r.online?(r.owner?'Máy đang mở':'Đang làm việc')+' · hôm nay gửi '+r.today+' hồ sơ':r.owner?'Máy tắt':'Vắng, bàn tắt đèn';
-    const want=r.tag+(w?' · '+w+' chờ':'');if(r.star.label.userData.text!==want)r.star.label.userData.set(want)});
+    const na=(r.agents||[]).filter(a=>a.active).length;syncOrbs(r,na);
+    const want=r.tag+(na?' · '+na+' Claude':'')+(w?' · '+w+' chờ':'');if(r.star.label.userData.text!==want)r.star.label.userData.set(want)});
   const rc=ROOMS.length+' bàn · '+on+' người đang trong ca · '+Math.ceil(ROOMS.length/PER)+' dãy bàn';if(roomsCount.textContent!==rc)roomsCount.textContent=rc;
   if(!live){actText.kho=sim.filedTotal+' hồ sơ, hôm nay thêm '+sim.filedToday;actText.cloud='Đã nhận '+sim.backed+'/'+sim.filedTotal+' hồ sơ · gần nhất '+sim.lastBackup}
   ENT.forEach(e=>{const el=rosterAct[e.id];if(!el)return;const s=actOf(e.id);if(el.textContent!==s)el.textContent=s});
@@ -87,7 +90,7 @@ function loop(now){
     s.halo.scale.setScalar(s.size*3.6*(.45+.55*b)*sel);if(s.win)s.win.emissiveIntensity=.12+.9*Math.min(1.4,b);s.halo.material.opacity=clamp(.18+.82*b,0,1);s.core.scale.setScalar(s.size*.2*(.5+.5*Math.min(b,1.6)));
     if(s.bubT>0){s.bubT-=rdt;if(s.bubT<=0)s.bub.visible=false}}
   for(const r of ROOMS){if(!r.star)continue;roomPos(r,r.star.g.position);const p=r.tether.geometry.attributes.position;p.setXYZ(0,r.star.g.position.x,.22,r.star.g.position.z);p.needsUpdate=true;
-    if(r.fig){r.fig.visible=r.online;r.fig.position.y=Math.abs(Math.sin(RT*3+r.i))*.05;r.scr.color.setHex(r.online?r.e.col:0x1a2233)}r.tether.material.color.setHex(down_?0xe5484d:r.e.col);r.tether.material.opacity=down_?.5:r.online?.42+r.star.flare*.3:.08}
+    (r.orbs||[]).forEach((o,i)=>{const a=RT*1.8+i*PI*2/Math.max(1,r.orbs.length);o.position.set(Math.cos(a)*1.25,2.5+Math.sin(RT*2+i)*.12,Math.sin(a)*1.25)});if(r.fig){r.fig.visible=r.online;r.fig.position.y=Math.abs(Math.sin(RT*3+r.i))*.05;r.scr.color.setHex(r.online?r.e.col:0x1a2233)}r.tether.material.color.setHex(down_?0xe5484d:r.e.col);r.tether.material.opacity=down_?.5:r.online?.42+r.star.flare*.3:.08}
   for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.5+i*.28;o.position.set(Math.cos(a)*(rr+.5),2.2+Math.sin(a*1.3+i)*.9,Math.sin(a)*(rr+.5))});
     m.panel.material.opacity=selected===m.id?1:.86}
   khoRing.rotation.y+=rdt*(.12+STAR.kho.flare*.9);khoDocs.geometry.setDrawRange(0,live?Math.min(220,30+LIVE.kho.files):Math.min(220,60+sim.filedToday*3));

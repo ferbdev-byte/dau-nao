@@ -160,6 +160,12 @@ if(MODELS.length){addFlow(fp('backup'),V(NDC[0]-3,.3,-3),0xffd98a,4,()=>.25+MODE
   box(scene,10+Math.floor((MODELS.length-1)/4)*6,.16,Math.min(4,MODELS.length)*5.6+3,L(0x18243a),NDC[0]+Math.floor((MODELS.length-1)/4)*3,.08,NDC[1]+(Math.min(4,MODELS.length)-1)*2.8);
   const l=textSprite('AI Lab · các model',{h:.026});l.position.set(NDC[0],.4,NDC[1]-5);scene.add(l)}
 {const l=textSprite('Khu làm việc',{h:.026});l.position.set(-19,.4,16);scene.add(l)}
+/* mỗi Claude đang chạy của một người là một đốm sáng quay quanh bàn */
+function syncOrbs(r,n){
+  if(!r.star)return;r.orbs=r.orbs||[];n=Math.min(6,n);
+  while(r.orbs.length<n){const o=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:0xffb070},ADD)));o.scale.setScalar(.75);r.star.g.add(o);r.orbs.push(o)}
+  while(r.orbs.length>n)r.star.g.remove(r.orbs.pop());
+}
 function syncMoons(m){
   const n=Math.min(6,m.sessions.length);
   while(m.moons.length<n){const o=new THREE.Mesh(SG,new THREE.MeshBasicMaterial({color:0xffffff}));o.scale.setScalar(.2);m.g.add(o);m.moons.push(o)}

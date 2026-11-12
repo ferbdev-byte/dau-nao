@@ -136,6 +136,30 @@ class Http(unittest.TestCase):
         self.assertIn('msg', j)
 
 
+class HopThu(unittest.TestCase):
+    def test_giao_viec_cho_nguoi_va_doc_trang_thai_claude(self):
+        code, j = post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'Soạn báo giá cho công ty A'})
+        self.assertIn('msg', j)
+        hub = os.path.join(KHO, 'Nhan-vien', 'An', '_thien-khu')
+        self.assertEqual(len(os.listdir(os.path.join(hub, 'viec-moi'))), 1)
+        with open(os.path.join(hub, 'trang-thai', 'claude-1.json'), 'w', encoding='utf-8') as f:
+            json.dump({'viec': 'Đang soạn báo giá'}, f)
+        with open(os.path.join(hub, 'trang-thai', 'hong.json'), 'w') as f:
+            f.write('khong phai json')
+        h = srv.staff_hub('An')
+        self.assertEqual((h['inbox'], h['doing'], h['done']), (1, 0, 0))
+        self.assertEqual([a['name'] for a in h['agents']], ['claude-1'])
+        self.assertTrue(h['agents'][0]['active'])
+
+    def test_hop_thu_khong_bi_dem_la_ho_so(self):
+        post('/api/act', {'do': 'assign', 'staff': 'Binh', 'text': 'Một việc thử nghiệm'})
+        self.assertFalse(any('_thien-khu' in rel for rel in srv.walk()))
+
+    def test_khong_giao_cho_nguoi_la_hoac_viec_qua_ngan(self):
+        self.assertIn('error', post('/api/act', {'do': 'assign', 'staff': '..', 'text': 'Một việc thử nghiệm'})[1])
+        self.assertIn('error', post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'ngắn'})[1])
+
+
 class CapNhat(unittest.TestCase):
     def gia(self, branch='main', dirty='', behind='0'):
         calls = []
