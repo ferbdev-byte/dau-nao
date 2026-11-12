@@ -46,3 +46,15 @@ Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây
 ## Không để vào thư mục này
 
 Cookie, mật khẩu, mã đăng nhập, file `.env`, khoá riêng. Những thứ đó có kho mật khẩu riêng. File có tên như vậy sẽ bị cảnh báo trên trang của kho.
+
+## Để Claude tự nhận việc
+
+Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc anh Cường giao mà không cần bạn nhắc, chạy thêm Trạm:
+
+1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
+2. Cài Python 3. Trên Windows: mở Microsoft Store, tìm "Python 3.12", bấm Cài.
+3. Xin anh Cường file `tram.py`, để ở đâu cũng được, ví dụ `C:\tram.py`.
+4. Mở Command Prompt và gõ `python C:\tram.py C:\BaoLongScrap` (thay bằng thư mục làm việc của bạn).
+5. Để cửa sổ đó mở. Có việc mới là Trạm nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Trạm nghỉ.
+
+Trạm chỉ cho Claude đọc và ghi trong thư mục làm việc của bạn. Claude trong Trạm không chạy được lệnh, không lên mạng, không dùng thư hay ứng dụng nào khác của bạn. Hiện Trạm làm được việc ra file chữ (ghi chú, bản nháp, bảng tổng hợp dạng chữ); việc cần Word hay Excel thì bạn mở Claude làm như thường.
