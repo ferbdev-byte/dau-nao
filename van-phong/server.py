@@ -321,7 +321,7 @@ def ask(q):
         asking.release()
 
 
-# ---------- Tuong Model: model va phien trong Agent Orchestrator ----------
+# ---------- Nam Dau: model va phien trong Agent Orchestrator ----------
 def ao_run(args, timeout):
     r = subprocess.run([AO] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                        timeout=timeout, creationflags=NOWIN)
@@ -363,7 +363,7 @@ def models_loop():
                         label = cat.get(h, {}).get('label', h)
                         o = known.get(sid)
                         if o is None:
-                            emit('model', 'Tường Model: %s mở phiên “%s”' % (label, name[:60]), model=h)
+                            emit('model', 'Nam Đẩu: %s mở phiên “%s”' % (label, name[:60]), model=h)
                         else:
                             if pr and not o[3]:
                                 emit('model', '%s mở PR #%s cho “%s”, chờ anh duyệt' % (label, pr, name[:60]), model=h)
@@ -432,7 +432,7 @@ def make_report(auto=False):
     L += ['', '## Hệ thống', '',
           '- Đồng bộ (Giao Liên): ' + ('Syncthing đang chạy, %d/%d máy nhân viên kết nối, %d thư mục' % (conn, len(sy['devices']), len(sy['folders'])) if sy['running'] else 'Syncthing không chạy'),
           '- Sao lưu (Thủ Kho): ' + (('rclone đã cài, lần gần nhất ' + datetime.datetime.fromtimestamp(s['backup']['last']).strftime('%d/%m %H:%M')) if s['backup']['last'] else ('rclone đã cài, chưa có lần sao lưu nào' if s['backup']['installed'] else 'chưa cài rclone, kho chưa được sao lưu lên cloud')),
-          '- Máy chủ Thiên Khu chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M'), '', '## Tường Model', '']
+          '- Máy chủ Thiên Khu chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M'), '', '## Các model (chòm Nam Đẩu)', '']
     if s['models']:
         for m in s['models']:
             st = {'authorized': 'sẵn sàng', 'unknown': 'chưa cài'}.get(m['auth'], 'đã cài, chưa xác nhận đăng nhập')
