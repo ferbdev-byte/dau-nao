@@ -1,9 +1,9 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Chòm Thiên Khu</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Công ty Thiên Khu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Roboto+Slab:wght@500;700&display=swap">
 <style>
-/* Layout: thanh trên cùng (tên chòm, đồng hồ, số liệu); bầu trời sao 3D lớn bên trái có nút điều khiển phủ lên;
-   cột thẻ hồ sơ, truyền lệnh, nhật ký bên phải; bàn điều khiển và danh sách các sao bên dưới. */
+/* Layout: thanh trên cùng (tên công ty, đồng hồ, số liệu); khuôn viên 3D lớn bên trái có nút điều khiển phủ lên;
+   cột thẻ hồ sơ, truyền lệnh, nhật ký bên phải; bàn điều khiển và danh sách phòng ban, nhân viên, model bên dưới. */
 :root{
   --bg:#e4e6e0; --panel:#f5f5f0; --panel2:#eaece5; --line:#cdd1c6; --fg:#1b221e; --muted:#59645c;
   --accent:#a3372a; --on-accent:#fff7f2; --brass:#8f6510; --well:#d3d7cd; --danger:#a3271d;
@@ -43,7 +43,7 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
 .deck{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:var(--sp-4);align-items:start}
 @media (max-width:940px){.deck{grid-template-columns:minmax(0,1fr)}}
 .left,.side{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
-.view{position:relative;height:clamp(400px,72vh,760px);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:#060a15}
+.view{position:relative;height:clamp(400px,72vh,760px);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:#0b1322}
 .view canvas#c{display:block;width:100%;height:100%;touch-action:none;outline:none}
 .tools{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:var(--sp-1);pointer-events:none}
 .tools>*{pointer-events:auto}
@@ -120,11 +120,11 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
   <header class="top">
     <div class="brand">
       <div class="row">
-        <h1>Chòm Thiên Khu</h1>
+        <h1>Công ty Thiên Khu</h1>
         <span class="tag" id="mode-tag">Mô phỏng</span>
         <a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a>
       </div>
-      <p class="sub" id="sub">Hệ thống hồ sơ vẽ thành một bầu trời sao. Bảy sao Bắc Đẩu là bảy bộ phận, đứng đầu là Thiên Khu; kho hồ sơ là sao Bắc Cực mà Thiên Toàn và Thiên Khu chỉ thẳng tới. Mỗi nhân viên là một tinh tú quay quanh Bắc Cực, hồ sơ là sao băng bay về. Chòm Nam Đẩu bên cạnh là các model AI, bấm vào để giao việc.</p>
+      <p class="sub" id="sub">Hệ thống hồ sơ vẽ thành khuôn viên một công ty công nghệ. Toà Điều hành Thiên Khu điều phối năm phòng ban; kho hồ sơ là trung tâm dữ liệu ở giữa. Mỗi nhân viên có một bàn trong khu làm việc, hồ sơ là gói dữ liệu bay về trung tâm. AI Lab bên phải là các model AI, bấm vào tủ máy để giao việc.</p>
     </div>
     <dl class="read">
       <div class="clk"><dt id="date">Thứ Năm 12/11</dt><dd id="clock">07:20</dd></div>
@@ -137,7 +137,7 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
   <div class="deck">
     <div class="left">
       <div class="view" id="view">
-        <canvas id="c" tabindex="0" aria-label="Bầu trời sao 3D: chòm Bắc Đẩu, sao Bắc Cực, các tinh tú nhân viên và chòm Nam Đẩu. Danh sách bên dưới có đủ các sao."></canvas>
+        <canvas id="c" tabindex="0" aria-label="Khuôn viên 3D của công ty: toà điều hành, các phòng ban, trung tâm dữ liệu, khu làm việc và AI Lab. Danh sách bên dưới có đủ các mục."></canvas>
         <div class="tools" id="tools">
           <button type="button" class="btn" id="btn-home">Toàn cảnh</button>
           <span class="gap"></span>
@@ -161,8 +161,8 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
         </div>
         <div class="group" id="powers">
           <span>Quyền năng</span>
-          <button type="button" class="btn" id="pw-room">Thêm một ngôi sao</button>
-          <button type="button" class="btn" id="pw-burst">Mưa sao băng</button>
+          <button type="button" class="btn" id="pw-room">Tuyển thêm một người</button>
+          <button type="button" class="btn" id="pw-burst">Giờ cao điểm</button>
           <button type="button" class="btn" id="pw-net">Mất mạng 15 giây</button>
         </div>
         <div class="upd" id="live-upd" hidden>Đang kết nối máy host…</div>
@@ -181,23 +181,23 @@ h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;mar
         <p class="fine" id="ask-note">Số liệu Thiên Khu nói ở đây là của mô phỏng.</p>
       </section>
       <section class="panel">
-        <h2>Nhật ký chòm sao</h2>
+        <h2>Nhật ký công ty</h2>
         <ol class="log" id="log"></ol>
       </section>
     </div>
   </div>
 
   <section class="ranks">
-    <h2>Bắc Đẩu thất tinh</h2>
+    <h2>Phòng ban</h2>
     <div class="roster" id="r-agents"></div>
-    <h2>Tinh tú nhân viên <small id="rooms-count"></small></h2>
+    <h2>Nhân viên <small id="rooms-count"></small></h2>
     <div class="roster" id="r-rooms"></div>
-    <h2>Nam Đẩu · các model <small id="models-count"></small></h2>
+    <h2>AI Lab · các model <small id="models-count"></small></h2>
     <div class="roster" id="r-models"></div>
-    <h2>Sao Bắc Cực</h2>
+    <h2>Trung tâm dữ liệu</h2>
     <div class="roster" id="r-places"></div>
   </section>
-  <p class="note" id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng agent nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 03:12 ngày 12/11/2026. Vị trí bảy sao Bắc Đẩu lấy theo toạ độ thật; sao Bắc Cực và chòm Nam Đẩu được kéo lại gần cho vừa khung nhìn.</p>
+  <p class="note" id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng agent nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 03:12 ngày 12/11/2026.</p>
 </div>
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
@@ -221,22 +221,22 @@ const hsl=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return M
 /* ================= dữ liệu ================= */
 const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài'};
 const ENT=[
- {id:'me',kind:'me',name:'Bạn (Cường)',role:'Người ngắm sao và giao việc',col:0xd1497a},
- {id:'brain',kind:'agent',name:'Thiên Khu',role:'Sao Thiên Khu, miệng gầu Bắc Đẩu · Claude Ultra điều phối và đọc hồ sơ',st:'ready',col:0xffa24a,
+ {id:'me',kind:'me',name:'Bạn (Cường)',role:'Nhà sáng lập, người giao việc',col:0xd1497a},
+ {id:'brain',kind:'agent',name:'Thiên Khu',role:'Toà Điều hành · Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
   next:'Đã đăng nhập gói Ultra trên máy host. Vào C:\\Kho, gõ claude và chọn Yes một lần để bỏ các câu hỏi quyền.'},
- {id:'sync',kind:'agent',name:'Giao Liên',role:'Sao Thiên Toàn · Syncthing đón sao băng hồ sơ về Bắc Cực',st:'wait',col:0x5a9cff,
+ {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng · Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'wait',col:0x5a9cff,
   next:'Máy host đã chạy Syncthing. Cần Device ID của một máy nhân viên để ghép.'},
- {id:'backup',kind:'agent',name:'Thủ Kho',role:'Sao Thiên Cơ · rclone gửi bản sao lưu lên sao Dao Quang',st:'off',col:0x4fd0d8,
+ {id:'backup',kind:'agent',name:'Thủ Kho',role:'Phòng Vận hành · rclone đẩy bản sao lưu lên Cloud',st:'off',col:0x4fd0d8,
   next:'Chưa cài. Cho Claude biết cloud 5 đến 20TB của anh là hãng nào.'},
- {id:'report',kind:'agent',name:'Thư Ký',role:'Sao Thiên Quyền · báo cáo 7h35 và nhắc việc 17h',st:'wait',col:0x6fe0a0,
+ {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích · báo cáo 7h35 và nhắc việc 17h',st:'wait',col:0x6fe0a0,
   next:'Máy chủ Thiên Khu tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao. Chuông nhắc việc 17h chưa có.'},
- {id:'screen',kind:'agent',name:'Tay Máy',role:'Sao Ngọc Hành · điều khiển màn hình các app',st:'ready',col:0xa98bff,
+ {id:'screen',kind:'agent',name:'Tay Máy',role:'Phòng Tự động hoá · điều khiển màn hình các app',st:'ready',col:0xa98bff,
   next:'Đã thử với Notepad. Mỗi app mới cần anh bấm Allow một lần.'},
- {id:'vault',kind:'agent',name:'Két Sắt',role:'Sao Khai Dương · Bitwarden giữ cookie, Thiên Khu không được đọc',st:'off',col:0xc9d2e4,
+ {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật · Bitwarden giữ cookie, Thiên Khu không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
- {id:'cloud',kind:'agent',name:'Cloud',role:'Sao Dao Quang, cuối cán gầu · nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
+ {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài · nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối. Nối sau khi Thủ Kho được cài.'},
- {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Sao Bắc Cực · mọi tinh tú quay quanh, Thiên Toàn và Thiên Khu chỉ thẳng tới',st:'ready',col:0x8fd3ff,
+ {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Trung tâm dữ liệu giữa khuôn viên · mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
   next:'Đã có trên máy host, ổ C còn trống 798GB. Mới có thư mục thử của Cường.'}
 ];
 if(live){ST.wait='Đang chờ';ENT.forEach(e=>{if(e.st){e.st='wait';e.next='Đang lấy trạng thái từ máy host…'}})}
@@ -298,8 +298,8 @@ const ROOMS=[],R={};
 const CITY=['Hà Nội','TP.HCM','Đà Nẵng','Cần Thơ','Hải Phòng','Huế','Nha Trang','Biên Hòa','Vũng Tàu','Quy Nhơn','Vinh','Đà Lạt','Thái Nguyên','Buôn Ma Thuột'];
 function mkRoomEnt(d){
   const i=ROOMS.length,id='r'+i,own=!!d.owner;
-  const e={id,kind:'room',name:'Sao '+d.name,col:own?0xd1497a:hsl((.09+i*.618034)%1,.6,.5),st:live?'wait':own?'wait':'off',
-    role:live?'Tinh tú quanh Bắc Cực · thư mục Nhan-vien\\'+d.name:own?'Tinh tú của anh · máy làm việc của Cường':'Tinh tú của nhân viên '+d.name+' · '+d.city+' · Claude Pro',
+  const e={id,kind:'room',name:'Bàn '+d.name,col:own?0xd1497a:hsl((.09+i*.618034)%1,.6,.5),st:live?'wait':own?'wait':'off',
+    role:live?'Bàn trong khu làm việc · thư mục Nhan-vien\\'+d.name:own?'Bàn của anh · máy làm việc của Cường':'Bàn của nhân viên '+d.name+' · làm từ xa ở '+d.city+' · Claude Pro',
     next:live?'Đang lấy trạng thái từ máy host…':own?'Cài Syncthing trên máy làm việc của anh rồi gửi Device ID để ghép.':'Người ví dụ. Cấp tài khoản Claude Pro, cài Syncthing, gửi Device ID.'};
   ENT.push(e);E[id]=e;
   const r={e,i,id,owner:own,staff:d.name,short:own&&!live?'Máy Cường':d.name,tag:short(d.name,14),
@@ -312,13 +312,13 @@ if(live)LIVE.staff.forEach(s=>mkRoomEnt({name:s.name,owner:norm(s.name)==='cuong
 else{mkRoomEnt({name:'Cường',owner:true});for(let i=0;i<4;i++)mkRoomEnt(nextStaff())}
 const ownerOf=Object.create(null);ROOMS.forEach(r=>{ownerOf[r.staff]=r});
 
-/* ---- chòm Nam Đẩu: mỗi model AI một ngôi sao, giao việc thẳng cho từng model ---- */
+/* ---- AI Lab: mỗi model AI một tủ máy, giao việc thẳng cho từng model ---- */
 const MINFO={'claude-code':['Claude Code','Claude · gói Ultra',0xe2762a],agy:['Agy','Antigravity · Gemini',0x2b6fe0],codex:['Codex','OpenAI',0x3da066],gemini:['Gemini CLI','Google · bản dòng lệnh cũ',0x7a5cd6]};
-const TASKNOTE=live?'Việc giao ở đây chạy thật: Agent Orchestrator mở một phiên mới trong dự án, làm trên nhánh riêng rồi mở PR, không tự gộp. Mỗi phiên tính vào gói của model đó.':'Trong mô phỏng, ngôi sao sáng lên và một phiên chạy thử như một vệ tinh. Ở bản trực tiếp trên máy host, việc này mở một phiên thật qua Agent Orchestrator.';
+const TASKNOTE=live?'Việc giao ở đây chạy thật: Agent Orchestrator mở một phiên mới trong dự án, làm trên nhánh riêng rồi mở PR, không tự gộp. Mỗi phiên tính vào gói của model đó.':'Trong mô phỏng, tủ máy sáng lên và một phiên chạy thử. Ở bản trực tiếp trên máy host, việc này mở một phiên thật qua Agent Orchestrator.';
 const MODELS=[],MD={};
 function mkModelEnt(d){
   const inf=MINFO[d.id]||[d.label||d.id,'Model qua Agent Orchestrator',hsl((.5+MODELS.length*.21)%1,.5,.5)];
-  const id='m-'+d.id,e={id,kind:'model',name:d.label||inf[0],role:'Sao trong chòm Nam Đẩu · '+inf[1],col:inf[2],st:'wait',next:'Đang lấy trạng thái…'};
+  const id='m-'+d.id,e={id,kind:'model',name:d.label||inf[0],role:'Tủ máy trong AI Lab · '+inf[1],col:inf[2],st:'wait',next:'Đang lấy trạng thái…'};
   ENT.push(e);E[id]=e;const m={e,id,hid:d.id,sub:inf[1],i:MODELS.length,auth:d.auth||'unknown',sessions:d.sessions||[],pulse:0,busy:0,key:'',note:''};
   MODELS.push(m);MD[id]=m;addRoster(e);return m;
 }
@@ -331,104 +331,121 @@ else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều ph�
 if(!live){
 log('backup','Thủ Kho sao lưu đêm: toàn bộ 128 hồ sơ đã lên cloud','22:00');
 log('backup','Thủ Kho kiểm kê kho: đủ 128 hồ sơ, khớp với cloud','02:00');
-log('sys','Trời hửng sáng, bảy sao Bắc Đẩu vào ca','06:30');
-log('me','Anh Cường mở đài quan sát','07:20');
+log('sys','Trời hửng sáng, các phòng ban bật đèn vào ca','06:30');
+log('me','Anh Cường tới công ty','07:20');
 }
-addMsg('b',live?'Em là Thiên Khu, chạy bằng Claude trên máy host. Anh hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là Thiên Khu. Anh hỏi tình hình hoặc ra lệnh cho chòm sao ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, thêm một ngôi sao, soi sáng Thư Ký. Muốn giao việc cho một model thì bấm vào ngôi sao của nó trong chòm Nam Đẩu.');
+addMsg('b',live?'Em là Thiên Khu, chạy bằng Claude trên máy host. Anh hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là Thiên Khu. Anh hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
 renderCard();
 
-/* ================= cảnh 3D: chòm Bắc Đẩu, sao Bắc Cực và chòm Nam Đẩu ================= */
+/* ================= cảnh 3D: khuôn viên công ty công nghệ Thiên Khu ================= */
 const view=$('view'),canvas=$('c'),hint=$('hint');
 let renderer,RT=0,T=0;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('nogl').hidden=false;canvas.hidden=true;return}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x060a15);
-const cam=new THREE.PerspectiveCamera(46,1,.1,1200);
-const ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=12;ctl.maxDistance=210;ctl.maxPolarAngle=PI*.7;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1322);scene.fog=new THREE.Fog(0x0b1322,120,260);
+const cam=new THREE.PerspectiveCamera(46,1,.1,600);
+const ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=10;ctl.maxDistance=150;ctl.maxPolarAngle=PI*.47;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const FONT='"Roboto Slab",Georgia,serif',FONT2='"Be Vietnam Pro","Segoe UI",sans-serif';
-const SG=new THREE.SphereGeometry(1,16,12),pickables=[],STAR={};
+const SG=new THREE.SphereGeometry(1,16,12),UB=new THREE.BoxGeometry(1,1,1),pickables=[],STAR={};
 const ADD={transparent:true,blending:THREE.AdditiveBlending,depthWrite:false};
+const L=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+function box(p,w,h,d,mat,x,y,z){const m=new THREE.Mesh(UB,mat);m.scale.set(w,h,d);m.position.set(x,y,z);p.add(m);return m}
 function cvTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new THREE.CanvasTexture(c)}
-const GLOW=cvTex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.1,'rgba(255,255,255,.95)');r.addColorStop(.28,'rgba(255,255,255,.3)');r.addColorStop(.6,'rgba(255,255,255,.07)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
-  g.globalCompositeOperation='lighter';[0,PI/2].forEach(a=>{g.save();g.translate(64,64);g.rotate(a);const l=g.createLinearGradient(-64,0,64,0);l.addColorStop(0,'rgba(255,255,255,0)');l.addColorStop(.5,'rgba(255,255,255,.6)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.fillRect(-64,-1.1,128,2.2);g.restore()})});
+const GLOW=cvTex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,255,255,.9)');r.addColorStop(.35,'rgba(255,255,255,.25)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
 const SOFT=cvTex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
-const RINGT=cvTex(128,128,g=>{g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(64,64,58,0,7);g.stroke()});
+/* cửa sổ sáng đèn của toà nhà và dải đèn của tủ máy chủ */
+function winTex(cols,rows,lit){return cvTex(64,128,g=>{g.fillStyle='#000';g.fillRect(0,0,64,128);const cw=64/cols,rh=128/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(Math.random()>lit)continue;g.fillStyle='rgba(255,255,255,'+rnd(.45,1).toFixed(2)+')';g.fillRect(c*cw+cw*.18,r*rh+rh*.22,cw*.64,rh*.56)}})}
+const WIN=[winTex(4,10,.72),winTex(4,10,.6),winTex(5,8,.8)],RACKT=cvTex(64,128,g=>{g.fillStyle='#000';g.fillRect(0,0,64,128);for(let r=0;r<16;r++){g.fillStyle='rgba(255,255,255,'+(r%3?'.35':'.95')+')';g.fillRect(8,r*8+2,Math.random()<.5?30:46,3)}});
+scene.add(new THREE.AmbientLight(0x9fb4e0,.62));
+{const d=new THREE.DirectionalLight(0xffe2c0,.75);d.position.set(-30,60,40);scene.add(d)}
 
-/* nền trời: sao xa và tinh vân */
-{const N=1700,pos=new Float32Array(N*3),col=new Float32Array(N*3);
- for(let i=0;i<N;i++){const u=Math.random()*2-1,a=Math.random()*PI*2,r=rnd(330,520),s=Math.sqrt(1-u*u);pos.set([r*s*Math.cos(a),r*u,r*s*Math.sin(a)],i*3);
-   const k=rnd(.35,1),t=Math.random();col.set([k*(t<.2?1:.82),k*.88,k*(t>.75?1:.84)],i*3)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
- scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:2.1,sizeAttenuation:false,vertexColors:true,map:SOFT,transparent:true,depthWrite:false})));
- [[0x2a3f9e,-150,-60,-260,330],[0x7a2c8a,190,-90,-190,290],[0x1c6f7a,40,-140,210,310],[0x8a4a1c,-230,-40,120,240]].forEach(n=>{
-   const s=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:SOFT,color:n[0],opacity:.2},ADD)));s.position.set(n[1],n[2],n[3]);s.scale.setScalar(n[4]);scene.add(s)})}
+/* nền khuôn viên: sân lát, lưới và vài ngôi sao xa */
+{const gt=cvTex(256,256,g=>{g.fillStyle='#101a2c';g.fillRect(0,0,256,256);g.strokeStyle='rgba(120,160,230,.22)';g.lineWidth=2;g.strokeRect(0,0,256,256);g.strokeStyle='rgba(120,160,230,.08)';g.beginPath();g.moveTo(128,0);g.lineTo(128,256);g.moveTo(0,128);g.lineTo(256,128);g.stroke()});
+ gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(40,40);
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshLambertMaterial({map:gt}));p.rotation.x=-PI/2;scene.add(p);
+ box(scene,60,.16,34,L(0x18243a),0,.08,-6);
+ const N=500,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const a=Math.random()*PI*2,r=rnd(250,400);pos.set([Math.cos(a)*r,rnd(30,260),Math.sin(a)*r],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:1.8,sizeAttenuation:false,color:0xb9c8ee,map:SOFT,transparent:true,depthWrite:false,fog:false})))}
 
 /* nhãn chữ luôn hướng về camera */
 const sprites=[];let labelK=1;
 function textSprite(text,o){
   o=o||{};const cv=document.createElement('canvas'),tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true,sizeAttenuation:false,fog:false}));
-  sp.renderOrder=10;sp.center.set(.5,o.lift==null?1.9:o.lift);sp.userData.h=o.h||.03;
+  sp.renderOrder=10;sp.center.set(.5,o.lift==null?0:o.lift);sp.userData.h=o.h||.03;
   sp.userData.set=t=>{sp.userData.text=t;let g=cv.getContext('2d');g.font='600 30px '+FONT2;
     const w=Math.min(760,Math.ceil(g.measureText(t).width)+(o.dot!=null?62:36));cv.width=w;cv.height=64;g=cv.getContext('2d');
-    g.fillStyle=o.bub?'rgba(247,246,241,.96)':'rgba(10,15,28,.82)';g.fillRect(2,2,w-4,60);g.strokeStyle=o.bub?'#1b221e':'rgba(190,205,235,.55)';g.lineWidth=2;g.strokeRect(2,2,w-4,60);
-    let x=18;if(o.dot!=null){g.fillStyle=hex(o.dot);g.beginPath();g.arc(30,32,10,0,7);g.fill();x=50}
+    g.fillStyle=o.bub?'rgba(247,246,241,.96)':'rgba(10,16,30,.84)';g.fillRect(2,2,w-4,60);g.strokeStyle=o.bub?'#1b221e':'rgba(190,205,235,.55)';g.lineWidth=2;g.strokeRect(2,2,w-4,60);
+    let x=18;if(o.dot!=null){g.fillStyle=hex(o.dot);g.fillRect(18,22,20,20);x=50}
     g.fillStyle=o.bub?'#1b221e':'#f2f5fb';g.font='600 30px '+FONT2;g.textBaseline='middle';g.fillText(t,x,34,w-x-12);
     tex.needsUpdate=true;sp.userData.w=w;sp.scale.set(sp.userData.h*labelK*w/64,sp.userData.h*labelK,1)};
   sp.userData.set(text);sprites.push(sp);return sp;
 }
 function rescaleSprites(){sprites.forEach(s=>s.scale.set(s.userData.h*labelK*s.userData.w/64,s.userData.h*labelK,1))}
 
-/* một ngôi sao: lõi trắng, quầng màu, vùng bấm, nhãn tên và bong bóng lời nói */
-function mkStar(id,col,size,x,y,z,name){
-  const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
-  const core=new THREE.Mesh(SG,new THREE.MeshBasicMaterial({color:0xffffff}));g.add(core);
-  const halo=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:col},ADD)));g.add(halo);
-  const hit=new THREE.Mesh(SG,new THREE.MeshBasicMaterial({visible:false}));hit.scale.setScalar(Math.max(1.5,size*1.1));hit.userData.id=id;g.add(hit);pickables.push(hit);
-  const label=textSprite(name,{dot:col});g.add(label);
-  const bub=textSprite('',{bub:true,lift:-1.5,h:.028});bub.visible=false;g.add(bub);
-  const s={id,g,core,halo,label,bub,bubT:0,size,k:1,kt:1,flare:0,ph:Math.random()*6.28,born:1};STAR[id]=s;return s;
+/* một điểm trong công ty: khối nhà (hoặc bàn, tủ máy), đèn hiệu trạng thái trên nóc, nhãn tên và bong bóng lời nói */
+function mkStar(id,col,x,z,name,o){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const h=o.h,top=o.top==null?h:o.top;
+  const s={id,g,size:o.beacon||1,foot:Math.max(o.w,o.d)*.78+1,k:1,kt:1,flare:0,ph:Math.random()*6.28,born:1,bubT:0,at:V(x,o.at==null?h*.55:o.at,z)};
+  if(o.build)o.build(g,s);
+  else{s.win=L(0x1b2740,{emissive:col,emissiveMap:o.tex||WIN[0],emissiveIntensity:1});box(g,o.w,h,o.d,s.win,0,h/2,0);box(g,o.w+.3,.22,o.d+.3,L(col),0,h+.11,0);box(g,o.w+.5,.3,o.d+.5,L(0x24324e),0,.15,0)}
+  s.core=new THREE.Mesh(SG,new THREE.MeshBasicMaterial({color:0xffffff}));s.core.position.y=top+.7;g.add(s.core);
+  s.halo=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:col},ADD)));s.halo.position.y=top+.7;g.add(s.halo);
+  const hit=new THREE.Mesh(UB,new THREE.MeshBasicMaterial({visible:false}));hit.scale.set(o.w+.8,top+1.4,o.d+.8);hit.position.y=(top+1.4)/2;hit.userData.id=id;g.add(hit);pickables.push(hit);
+  s.label=textSprite(name,{dot:col});s.label.position.y=top+1.5;g.add(s.label);
+  s.bub=textSprite('',{bub:true,h:.028});s.bub.position.y=top+3.3;s.bub.visible=false;g.add(s.bub);
+  STAR[id]=s;return s;
 }
 const flare=(id,v)=>{const s=STAR[id];if(s)s.flare=Math.max(s.flare,v==null?1:v)};
 function say(id,t,d){const s=STAR[id];if(!s)return;s.bub.userData.set(t);s.bub.visible=true;s.bubT=d||3}
 
-/* toạ độ thật của chòm Bắc Đẩu (xích kinh, xích vĩ) trải lên mặt phẳng: x sang đông, z xuống nam */
-const SC=2.2,P2=(x,y,h)=>V(x*SC,h||0,-y*SC);
-const BD={brain:P2(10.4,5.75,1.2),sync:P2(10.65,.38,-.6),backup:P2(3.36,-2.31,.4),report:P2(.34,1.03,1),screen:P2(-5.03,-.04,-.5),vault:P2(-9.23,-1.07,.7),cloud:P2(-12.5,-6.69,-.3)};
-const KHO=P2(9.8,18.1,2.5);
-const BDSIZE={brain:3.3,sync:2.5,backup:2.5,report:2.1,screen:2.6,vault:2.5,cloud:2.5};
-for(const id in BD){const p=BD[id];mkStar(id,E[id].col,BDSIZE[id],p.x,p.y,p.z,E[id].name)}
-mkStar('kho',E.kho.col,4.2,KHO.x,KHO.y,KHO.z,'Bắc Cực · Kho');
-function mkLine(pts,col,op,dash){const g=new THREE.BufferGeometry().setFromPoints(pts);
-  const m=dash?new THREE.LineDashedMaterial({color:col,transparent:true,opacity:op,dashSize:.9,gapSize:.9,depthWrite:false}):new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false});
-  const l=new THREE.Line(g,m);if(dash)l.computeLineDistances();scene.add(l);return l}
-const bdLine=mkLine(['cloud','vault','screen','report','brain','sync','backup','report'].map(k=>BD[k]),0xbfd0ff,.5);
-const pointer=mkLine([BD.sync,BD.brain,KHO],0xffd98a,.3,true);
+/* sơ đồ khuôn viên: toà điều hành ở giữa phía bắc, trung tâm dữ liệu ở giữa, các phòng ban hai bên */
+const PLAN={brain:[0,-12,{w:5.2,d:5.2,h:13,beacon:1.5,tex:WIN[0]}],sync:[-11,-3,{w:4.4,d:4.4,h:6.5,tex:WIN[1]}],backup:[11,-3,{w:4.4,d:4.4,h:6.5,tex:WIN[1]}],
+  report:[-13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],screen:[13,-15,{w:4.6,d:4,h:8,tex:WIN[2]}],vault:[-22,-7,{w:4.2,d:4.2,h:3.6,tex:RACKT}]};
+for(const id in PLAN){const p=PLAN[id];mkStar(id,E[id].col,p[0],p[1],E[id].name,p[2])}
+{const a=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.2,6),L(0xc9d2e4));a.position.y=14.8;STAR.brain.g.add(a);STAR.brain.core.position.y=STAR.brain.halo.position.y=16.6;STAR.brain.label.position.y=17.6;STAR.brain.bub.position.y=19.4}
+const KHO=V(0,0,5);
+mkStar('kho',E.kho.col,KHO.x,KHO.z,'Trung tâm dữ liệu',{w:10,d:6,h:3.6,beacon:1.4,tex:RACKT});
+mkStar('cloud',E.cloud.col,24,-9,'Cloud',{w:5,d:4,h:11,top:11.6,at:10,build:g=>{const m=L(0xe9eefb,{emissive:0x8fa8e0,emissiveIntensity:.35});
+  [[0,10,0,2.1],[-1.9,9.6,.3,1.5],[1.9,9.7,-.2,1.6],[.6,10.9,.2,1.4],[-.8,10.7,-.3,1.2]].forEach(p=>{const s=new THREE.Mesh(SG,m);s.scale.setScalar(p[3]);s.position.set(p[0],p[1],p[2]);g.add(s)});
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,8.4,6),new THREE.MeshBasicMaterial({color:0x8fa8e0,transparent:true,opacity:.35}));b.position.y=4.2;g.add(b);box(g,2.2,.3,2.2,L(0x24324e),0,.15,0)}});
+function mkLine(pts,col,op,dash,seg){const g=new THREE.BufferGeometry().setFromPoints(pts);
+  const m=dash?new THREE.LineDashedMaterial({color:col,transparent:true,opacity:op,dashSize:.8,gapSize:.6,depthWrite:false}):new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false});
+  const l=seg?new THREE.LineSegments(g,m):new THREE.Line(g,m);if(dash)l.computeLineDistances();scene.add(l);return l}
+const gp=id=>{const p=STAR[id].g.position;return V(p.x,.22,p.z)};
+/* cáp mạng nội bộ chạy trên mặt sân, nối các phòng ban về toà điều hành và trung tâm dữ liệu */
+const bdLine=mkLine([['brain','sync'],['brain','backup'],['brain','report'],['brain','screen'],['sync','vault'],['sync','kho'],['backup','kho'],['backup','cloud']].reduce((a,p)=>a.concat([gp(p[0]),gp(p[1])]),[]),0x7fb0ff,.5,false,true);
+const pointer=mkLine([gp('brain'),gp('kho')],0xffb070,.4,true);
 let lineBoost=0;
 
-/* quầng hồ sơ quay quanh sao Bắc Cực */
-const khoRing=new THREE.Group();khoRing.position.copy(KHO);khoRing.rotation.x=.35;scene.add(khoRing);
-{const N=220,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const a=Math.random()*PI*2,r=rnd(3.2,5.2);pos.set([Math.cos(a)*r,rnd(-.18,.18),Math.sin(a)*r],i*3)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));khoRing.add(new THREE.Points(g,new THREE.PointsMaterial(Object.assign({size:.34,map:SOFT,color:0x9fdcff},ADD))))}
+/* luồng dữ liệu xoay trên nóc trung tâm dữ liệu */
+const khoRing=new THREE.Group();khoRing.position.set(KHO.x,5.2,KHO.z);scene.add(khoRing);
+{const N=220,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const a=Math.random()*PI*2,r=rnd(2.2,4.6);pos.set([Math.cos(a)*r,rnd(-.25,.25),Math.sin(a)*r],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));khoRing.add(new THREE.Points(g,new THREE.PointsMaterial(Object.assign({size:.3,map:SOFT,color:0x9fdcff},ADD))))}
 const khoDocs=khoRing.children[0];
 
-/* tinh tú nhân viên: mỗi người một ngôi sao quay quanh Bắc Cực, có dây sáng nối về kho */
-const GOLD=PI*(3-Math.sqrt(5)),orbits=[];
-const ringOf=n=>Math.floor(n/7),orbR=k=>11+k*4;
-function roomPos(r,v){const k=ringOf(r.i),a=r.i*GOLD+RT*(.035/(1+k*.6)),R0=orbR(k);return v.set(KHO.x+Math.cos(a)*R0,KHO.y+Math.sin(a*2+r.i)*.9,KHO.z+Math.sin(a)*R0)}
+/* khu làm việc mở: mỗi nhân viên một bàn, hết chỗ thì thêm một dãy bàn mới */
+const orbits=[],PER=6;
+function roomPos(r,v){return v.set((r.i%PER-(PER-1)/2)*5.2,0,16+Math.floor(r.i/PER)*5.4)}
+const deskM=L(0xb98f62),padM=L(0x1c2a44),figHead=L(0xf1d2b6);
 function buildRoom(r){
-  const k=ringOf(r.i);while(orbits.length<=k){const R0=orbR(orbits.length),pts=[];for(let i=0;i<=96;i++){const a=i/96*PI*2;pts.push(V(KHO.x+Math.cos(a)*R0,KHO.y,KHO.z+Math.sin(a)*R0))}orbits.push(mkLine(pts,0x8fa6d8,.14))}
-  const s=mkStar(r.id,r.e.col,1.6,0,0,0,r.tag);roomPos(r,s.g.position);r.star=s;s.k=s.kt=.3;
-  r.tether=mkLine([s.g.position.clone(),KHO.clone()],r.e.col,.12);r.wait=0;r.manual=false;
+  const s=mkStar(r.id,r.e.col,0,0,r.tag,{w:3.2,d:2.6,h:1.2,top:2.3,at:1.2,beacon:.8,build:g=>{
+    box(g,3.6,.2,3,padM,0,.1,0);box(g,2.2,.12,1,deskM,0,.95,-.3);box(g,.12,.9,.9,deskM,-1,.5,-.3);box(g,.12,.9,.9,deskM,1,.5,-.3);
+    r.scr=new THREE.MeshBasicMaterial({color:r.e.col});box(g,1.1,.7,.06,r.scr,0,1.5,-.6);box(g,.1,.25,.1,L(0x2b3342),0,1.1,-.6);
+    r.fig=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.26,.3,.9,10),L(r.e.col));b.position.y=.75;r.fig.add(b);const hd=new THREE.Mesh(SG,figHead);hd.scale.setScalar(.24);hd.position.y=1.45;r.fig.add(hd);r.fig.position.z=.55;g.add(r.fig)}});
+  roomPos(r,s.g.position);s.at.set(s.g.position.x,1.3,s.g.position.z);r.star=s;s.k=s.kt=.3;
+  r.tether=mkLine([gp(r.id),V(s.g.position.x,.22,9.4)],r.e.col,.12);r.wait=0;r.manual=false;
 }
 ROOMS.forEach(buildRoom);
 
-/* chòm Nam Đẩu: mỗi model một ngôi sao, có bảng trạng thái và các vệ tinh là phiên đang mở */
-const ND=[[-9,0],[-4.6,1.6],[0,.2],[4.2,2.3],[9,1],[7.4,-3.3],[2.6,-3.9]],NDC=[-17,-35];
+/* AI Lab: mỗi model một tủ máy có màn hình trạng thái, mỗi phiên đang mở là một đốm sáng quay quanh tủ */
+const NDC=[27,-2];
 function drawStele(m){
   const g=m.cv.getContext('2d'),c=hex(m.e.col),W=384,H=608,st=m.e.st,on=st==='ready';
-  g.clearRect(0,0,W,H);g.fillStyle='rgba(8,13,24,.9)';g.fillRect(0,0,W,H);g.fillStyle=c;g.fillRect(0,0,W,12);g.strokeStyle=on?c:'#3a4660';g.lineWidth=4;g.strokeRect(2,2,W-4,H-4);
+  g.clearRect(0,0,W,H);g.fillStyle='rgba(8,13,24,.94)';g.fillRect(0,0,W,H);g.fillStyle=c;g.fillRect(0,0,W,12);g.strokeStyle=on?c:'#3a4660';g.lineWidth=4;g.strokeRect(2,2,W-4,H-4);
   g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#ffffff';g.font='700 46px '+FONT;g.fillText(m.e.name,30,92,W-60);
   g.fillStyle='#a9b6d0';g.font='500 23px '+FONT2;g.fillText(m.sub,30,128,W-60);
   g.fillStyle=st==='ready'?'#56d39a':st==='wait'?'#f0ba4e':'#6d7686';g.beginPath();g.arc(44,182,11,0,7);g.fill();
@@ -440,16 +457,17 @@ function drawStele(m){
   m.tex.needsUpdate=true;
 }
 function buildModel(m){
-  const p=ND[m.i%ND.length],s=mkStar(m.id,m.e.col,2.3,NDC[0]+p[0]*2,(m.i%2?-.8:.9),NDC[1]-p[1]*2,m.e.name);m.star=s;m.g=s.g;m.moons=[];
+  const s=mkStar(m.id,m.e.col,NDC[0]+Math.floor(m.i/4)*6,NDC[1]+(m.i%4)*5.6,m.e.name,{w:2.4,d:1.8,h:4.2,top:9.6,at:2.4,tex:RACKT});m.star=s;m.g=s.g;m.moons=[];
   m.cv=document.createElement('canvas');m.cv.width=384;m.cv.height=608;m.tex=new THREE.CanvasTexture(m.cv);
-  m.panel=new THREE.Sprite(new THREE.SpriteMaterial({map:m.tex,transparent:true,depthWrite:false}));m.panel.center.set(.5,0);m.panel.scale.set(4.6,7.3,1);m.panel.position.y=2.4;m.panel.userData.id=m.id;s.g.add(m.panel);pickables.push(m.panel);
+  m.panel=new THREE.Sprite(new THREE.SpriteMaterial({map:m.tex,transparent:true,depthWrite:false}));m.panel.center.set(.5,0);m.panel.scale.set(3.2,5.07,1);m.panel.position.y=4.6;m.panel.userData.id=m.id;s.g.add(m.panel);pickables.push(m.panel);
   s.label.visible=false;drawStele(m);
 }
 MODELS.forEach(buildModel);
 let ndLine=null;
-if(MODELS.length>1)ndLine=mkLine(MODELS.map(m=>m.g.position),0xffd98a,.4);
-if(MODELS.length){const l=textSprite('Nam Đẩu · các model',{lift:.5,h:.026});l.position.set(NDC[0],-3.5,NDC[1]+9);scene.add(l)}
-{const l=textSprite('Bắc Đẩu thất tinh',{lift:.5,h:.026});l.position.set(-8,-3,9);scene.add(l)}
+if(MODELS.length){ndLine=mkLine([gp('backup')].concat([V(NDC[0]-3,.22,-3),V(NDC[0]-3,.22,NDC[1]+(Math.min(4,MODELS.length)-1)*5.6)]),0xffd98a,.4);
+  box(scene,10+Math.floor((MODELS.length-1)/4)*6,.16,Math.min(4,MODELS.length)*5.6+3,L(0x18243a),NDC[0]+Math.floor((MODELS.length-1)/4)*3,.08,NDC[1]+(Math.min(4,MODELS.length)-1)*2.8);
+  const l=textSprite('AI Lab · các model',{h:.026});l.position.set(NDC[0],.4,NDC[1]-5);scene.add(l)}
+{const l=textSprite('Khu làm việc',{h:.026});l.position.set(-19,.4,16);scene.add(l)}
 function syncMoons(m){
   const n=Math.min(6,m.sessions.length);
   while(m.moons.length<n){const o=new THREE.Mesh(SG,new THREE.MeshBasicMaterial({color:0xffffff}));o.scale.setScalar(.2);m.g.add(o);m.moons.push(o)}
@@ -457,15 +475,15 @@ function syncMoons(m){
   m.moons.forEach((o,i)=>{o.userData.busy=sessBusy(m.sessions[i]);o.material.color.setHex(o.userData.busy?0xffd98a:0x9fb0d0)});
 }
 
-/* sao băng: hồ sơ, bản sao lưu và mệnh lệnh bay giữa các vì sao */
-const meteors=[],TR=16,tmpA=V(0,0,0),tmpB=V(0,0,0);
+/* gói dữ liệu: hồ sơ, bản sao lưu và mệnh lệnh bay giữa các toà nhà */
+const meteors=[],TR=14,tmpA=V(0,0,0);
 function meteor(from,to,col,dur,done,arc){
-  const head=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:col},ADD)));head.scale.setScalar(2.4);scene.add(head);
+  const head=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:GLOW,color:col},ADD)));head.scale.setScalar(1.9);scene.add(head);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TR*3),3));
-  const tr=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));tr.frustumCulled=false;scene.add(tr);
+  const tr=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending}));tr.frustumCulled=false;scene.add(tr);
   meteors.push({from,to,head,tr,t:0,d:dur,done,arc:arc==null?.22:arc,n:0});
 }
-const posOf=x=>typeof x==='string'?STAR[x].g.position:x;
+const posOf=x=>typeof x==='string'?STAR[x].at:x;
 function tickMeteors(dt){
   for(let i=meteors.length-1;i>=0;i--){const m=meteors[i];m.t+=dt/m.d;const k=Math.min(1,m.t),e=k*k*(3-2*k),a=posOf(m.from),b=posOf(m.to);
     tmpA.lerpVectors(a,b,e);tmpA.y+=Math.sin(e*PI)*a.distanceTo(b)*m.arc;m.head.position.copy(tmpA);
@@ -473,16 +491,16 @@ function tickMeteors(dt){
     else{arr.copyWithin(3,0,(TR-1)*3);arr[0]=tmpA.x;arr[1]=tmpA.y;arr[2]=tmpA.z}m.tr.geometry.attributes.position.needsUpdate=true;
     if(k>=1){scene.remove(m.head);scene.remove(m.tr);m.tr.geometry.dispose();meteors.splice(i,1);if(m.done)m.done()}}
 }
-/* tia sáng nối hai sao trong chốc lát */
+/* tia sáng nối hai nơi trong chốc lát */
 const beams=[];
 function beam(a,b,col){const l=mkLine([posOf(a).clone(),posOf(b).clone()],col||0xffb070,.9);l.material.blending=THREE.AdditiveBlending;beams.push({l,a,b,t:1})}
-const selRing=new THREE.Sprite(new THREE.SpriteMaterial({map:RINGT,color:0xffd54a,transparent:true,depthWrite:false,depthTest:false}));scene.add(selRing);
+const selRing=new THREE.Mesh(new THREE.RingGeometry(.92,1,48),new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));selRing.rotation.x=-PI/2;scene.add(selRing);
 
 /* ================= mô phỏng một ngày và các mệnh lệnh ================= */
 let netDown=0,asking=false,inflight=0,backing=false,readT=0;sim.abs=0;
 const readQ=[],actUntil={};
 const agents=['brain','sync','backup','report','screen','vault'].map(id=>({id,e:E[id]}));
-const IDLE={brain:'Trông coi cả chòm',sync:'Chờ sao băng từ các tinh tú',backup:'Canh lịch sao lưu',report:'Soạn báo cáo ngày',screen:'Chờ lệnh điều khiển màn hình',vault:'Giữ cookie trong két'};
+const IDLE={brain:'Điều hành cả công ty',sync:'Chờ hồ sơ từ các bàn',backup:'Canh lịch sao lưu',report:'Soạn báo cáo ngày',screen:'Chờ lệnh điều khiển màn hình',vault:'Giữ cookie trong két'};
 agents.forEach(a=>{actText[a.id]=IDLE[a.id]});
 function setAct(id,text,mins){actText[id]=text;actUntil[id]=sim.abs+(mins||4)}
 const pending=()=>inflight+ROOMS.reduce((a,r)=>a+(r.wait||0),0);
@@ -500,20 +518,20 @@ function spawnDoc(r,quiet,name){
 }
 function setOnline(r,on,quiet){
   if(r.online===on)return;r.online=on;r.star.kt=on?1:.3;r.star.flare=on?1:0;r.sendT=rnd(4,30);
-  if(!quiet&&!live)log(r.id,on?r.staff+' mở máy, sao '+r.staff+' sáng lên':r.staff+' tắt máy, sao '+r.staff+' mờ đi');
+  if(!quiet&&!live)log(r.id,on?r.staff+' vào ca, bàn '+r.staff+' sáng đèn':r.staff+' tan ca, bàn '+r.staff+' tắt đèn');
 }
 function addRoom(def,quiet){
   const r=mkRoomEnt(def);ownerOf[r.staff]=r;buildRoom(r);r.star.born=0;r.star.flare=2;
-  if(!quiet)log(r.id,'Một vì sao mới ra đời quanh Bắc Cực: '+r.e.name+'. Chòm hiện có '+ROOMS.length+' tinh tú nhân viên');
+  if(!quiet)log(r.id,'Công ty kê thêm một bàn mới: '+r.e.name+'. Hiện có '+ROOMS.length+' nhân viên');
   if(!live&&sim.min>=r.on&&sim.min<r.off)setOnline(r,true,true);
   return r;
 }
 function backupRun(){
-  if(backing)return'Thủ Kho đang sao lưu dở, chờ sao băng tới Dao Quang đã';
-  backing=true;setAct('backup','Gom bản sao lưu từ Bắc Cực',5);flare('backup',1);const n=sim.filedTotal;
+  if(backing)return'Thủ Kho đang sao lưu dở, chờ gói dữ liệu tới Cloud đã';
+  backing=true;setAct('backup','Gom bản sao lưu từ trung tâm dữ liệu',5);flare('backup',1);const n=sim.filedTotal;
   meteor('kho','backup',E.backup.col,1.8,()=>{flare('backup',1.2);meteor('backup','cloud',E.backup.col,2.6,()=>{backing=false;flare('cloud',1.6);
-    if(!live){sim.backed=Math.max(sim.backed,n);sim.lastBackup=hhmm();log('backup','Thủ Kho sao lưu xong: '+sim.backed+'/'+sim.filedTotal+' hồ sơ đã tới sao Dao Quang')}},.3)},.3);
-  return'Thủ Kho đang gửi bản sao lưu lên sao Dao Quang';
+    if(!live){sim.backed=Math.max(sim.backed,n);sim.lastBackup=hhmm();log('backup','Thủ Kho sao lưu xong: '+sim.backed+'/'+sim.filedTotal+' hồ sơ đã lên Cloud')}},.3)},.3);
+  return'Thủ Kho đang đẩy bản sao lưu lên Cloud';
 }
 function sweep(ids,gap){ids.forEach((id,i)=>setTimeout(()=>flare(id,1.4),i*(gap||260)));lineBoost=1}
 const SEVEN=['brain','sync','backup','report','screen','vault','cloud'];
@@ -522,19 +540,19 @@ function report(){
   const t='Báo cáo: hôm nay '+sim.filedToday+' hồ sơ, đã đọc '+sim.classified+', sao lưu '+sim.backed+'/'+sim.filedTotal;log('report','Thư Ký gửi '+t.toLowerCase());say('report',short(t,44),6);return'Thư Ký đã gửi báo cáo';
 }
 function standup(){
-  if(sim.standup)return'Bảy sao đang họp giao ban rồi';
+  if(sim.standup)return'Các phòng ban đang họp giao ban rồi';
   sim.standup={t:0};sweep(SEVEN,330);setTimeout(()=>sweep(SEVEN.slice().reverse(),200),2800);setTimeout(()=>{sim.standup=null},6500);
-  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Thiên Khu gọi họp giao ban: bảy sao Bắc Đẩu lần lượt sáng lên');say('brain','Họp giao ban',5);return'Thiên Khu đã gọi họp giao ban';
+  agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Thiên Khu gọi họp giao ban: các phòng ban lần lượt báo cáo');say('brain','Họp giao ban',5);return'Thiên Khu đã gọi họp giao ban';
 }
 function inventory(){sweep(['backup','kho','cloud']);beam('backup','kho',0x7fd6dc);setAct('backup','Kiểm kê kho',5);
-  log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Dao Quang có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
+  log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Cloud có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
 function cookieToMe(){const r=ROOMS[0];flare('vault',1.5);setAct('vault','Mở két, gửi cookie',5);
-  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi sao băng vàng mang cookie tới '+r.e.name+'. Thiên Khu không chạm vào cookie')},.35);
-  return'Két Sắt đang mở két và gửi cookie tới sao của anh'}
-function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: dây sáng tới Bắc Cực tắt, hồ sơ dồn lại ở các tinh tú');return'Đã giả lập mất mạng 15 giây'}
+  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Thiên Khu không chạm vào cookie')},.35);
+  return'Két Sắt đang mở két và gửi cookie tới bàn của anh'}
+function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về trung tâm dữ liệu đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
-  log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng bay về Bắc Cực')}
-function callOver(id){if(!STAR[id])return'Không có sao đó';flare(id,2);flyTo(id);say(id,'Có mặt',3);return E[id].name+' sáng lên, ống kính đang hướng tới'}
+  log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng đổ về trung tâm dữ liệu')}
+function callOver(id){if(!STAR[id])return'Không có phòng ban đó';flare(id,2);flyTo(id);say(id,'Có mặt',3);return E[id].name+' đã nghe, camera đang hướng tới'}
 const NAME2ID={'thien khu':'brain','dau nao':'brain','giao lien':'sync','thu kho':'backup','thu ky':'report','tay may':'screen','ket sat':'vault',brain:'brain',sync:'sync',backup:'backup',report:'report',screen:'screen',vault:'vault'};
 function doAction(name,arg){
   arg=arg||{};
@@ -545,14 +563,14 @@ function doAction(name,arg){
     case'inventory':return inventory();
     case'cookie':return cookieToMe();
     case'send_docs':{const n=clamp(Math.round(+arg.count||3),1,8),on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<n;i++)spawnDoc(pick(src),true);
-      log('sys','Các tinh tú gửi '+n+' hồ sơ thử theo lệnh');return'Các tinh tú đang gửi '+n+' hồ sơ thử'}
-    case'build_room':{const r=addRoom(nextStaff());select(r.id,true);return'Một vì sao mới vừa ra đời cho '+r.staff+', chòm hiện có '+ROOMS.length+' tinh tú nhân viên'}
+      log('sys','Các bàn gửi '+n+' hồ sơ thử theo lệnh');return'Các bàn đang gửi '+n+' hồ sơ thử'}
+    case'build_room':{const r=addRoom(nextStaff());select(r.id,true);return'Đã kê một bàn mới cho '+r.staff+', công ty hiện có '+ROOMS.length+' nhân viên'}
     case'come':return callOver(NAME2ID[norm(arg.target||'')]||'');
     case'net_down':return netOutage();
     default:return'Không có lệnh đó';
   }
 }
-const come=id=>['Soi sáng sao này',()=>callOver(id)];
+const come=id=>['Gọi phòng này',()=>callOver(id)];
 Object.assign(ACT,{
   brain:[['Gọi họp giao ban',()=>doAction('standup')],come('brain')],
   sync:[['Gửi 3 hồ sơ thử',()=>doAction('send_docs',{count:3})],come('sync')],
@@ -574,7 +592,7 @@ if(live){for(const k in ACT)delete ACT[k];
     report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Nhờ Thiên Khu tóm tắt',liveReport],come('report')],screen:[come('screen')],vault:[come('vault')],
     kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]})}
 roomActs=r=>{
-  const a=[['Hướng ống kính tới sao này',()=>flyTo(r.id)]];
+  const a=[['Hướng camera tới bàn này',()=>flyTo(r.id)]];
   if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Thiên Khu về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
   else{a.unshift(['Gửi một hồ sơ từ đây',()=>spawnDoc(r)]);a.push([r.online?'Cho nghỉ':'Gọi vào làm',()=>{r.manual=true;setOnline(r,!r.online);renderCard()}])}
   return a;
@@ -583,8 +601,8 @@ function refreshModel(m){
   const e=m.e,n=m.sessions.length,busy=m.sessions.filter(sessBusy).length;m.busy=busy;
   const st=m.auth==='authorized'?'ready':m.auth==='unknown'?'off':'wait';e.st=st;
   actText[m.id]=st==='off'?'Chưa cài trên máy host':st==='wait'?'Đã cài, chưa xác nhận đăng nhập':busy?'Đang chạy '+busy+' phiên':n?n+' phiên đang chờ lệnh':'Sẵn sàng, chưa có phiên nào';
-  e.next=st==='off'?'Agent Orchestrator chưa thấy '+e.name+' trên máy host. Cài và đăng nhập xong thì sao tự sáng.'
-    :st==='wait'?(m.hid==='gemini'?'Gemini CLI đã cài nhưng ngày 12/11/2026 Google từ chối đăng nhập bằng tài khoản cá nhân và hướng sang Antigravity, tức sao Agy.':'Đã cài nhưng Agent Orchestrator chưa xác nhận được đăng nhập.')
+  e.next=st==='off'?'Agent Orchestrator chưa thấy '+e.name+' trên máy host. Cài và đăng nhập xong thì tủ máy tự sáng.'
+    :st==='wait'?(m.hid==='gemini'?'Gemini CLI đã cài nhưng ngày 12/11/2026 Google từ chối đăng nhập bằng tài khoản cá nhân và hướng sang Antigravity, tức tủ Agy.':'Đã cài nhưng Agent Orchestrator chưa xác nhận được đăng nhập.')
     :(live?'Đã cài và đã đăng nhập trên máy host. ':'Ngoài đời thật đã cài và đăng nhập trên máy host. ')+(n?n+' phiên đang mở, '+busy+' phiên đang chạy.':'Chưa có phiên nào đang mở.');
   const pl=rosterPill[m.id];if(pl){pl.className='pill '+st;pl.textContent=ST[st]}
   if(m.star){m.star.kt=st==='ready'?1:st==='wait'?.55:.3;drawStele(m);syncMoons(m)}if(selected===m.id)renderCard();
@@ -618,13 +636,13 @@ function stepSim(dt){
   for(const id in actUntil)if(actUntil[id]&&sim.abs>actUntil[id]){actUntil[id]=0;actText[id]=IDLE[id]||'Đang chờ'}
 }
 
-/* ================= ống kính, bấm chọn, bàn điều khiển ================= */
+/* ================= camera, bấm chọn, bàn điều khiển ================= */
 let camFly=null;
-const HOME={pos:V(1,75,38),tgt:V(1,0,-10)};
+const HOME={pos:V(-20,33,48),tgt:V(4,2,2)};
 const homeView=()=>({pos:HOME.tgt.clone().add(HOME.pos.clone().sub(HOME.tgt).multiplyScalar(cam.aspect<1?1.5:1)),tgt:HOME.tgt.clone()});
 function entPos(id,v){const s=STAR[id];return s?v.copy(s.g.position):v.copy(HOME.tgt)}
 const tmp=V(0,0,0);
-function flyTo(id){if(!STAR[id])return;entPos(id,tmp);if(MD[id])tmp.y+=5;const d=id==='kho'?40:R[id]?22:MD[id]?32:24;camFly={pos:V(tmp.x-d*.15,tmp.y+d*.62,tmp.z+d*.8),tgt:tmp.clone()}}
+function flyTo(id){if(!STAR[id])return;entPos(id,tmp);tmp.y+=MD[id]?6:id==='brain'?7:2;const d=id==='kho'?30:R[id]?16:MD[id]?24:id==='brain'?34:26;camFly=MD[id]?{pos:V(tmp.x-d*.55,tmp.y+d*.5,tmp.z+d*.62),tgt:tmp.clone()}:{pos:V(tmp.x-d*.35,tmp.y+d*.55,tmp.z+d*.8),tgt:tmp.clone()}}
 const btnTour=$('btn-tour'),btnHome=$('btn-home');
 btnHome.addEventListener('click',()=>{stopTour();camFly=homeView()});
 let TOUR=[],tourI=0;
@@ -648,14 +666,14 @@ timeIn.addEventListener('pointerdown',()=>{sliding=true});window.addEventListene
 timeIn.addEventListener('input',()=>{timeOut.textContent=fmt(+timeIn.value)});
 timeIn.addEventListener('change',()=>{jumpTo(+timeIn.value);sliding=false});
 $('pw-room').addEventListener('click',()=>{stopTour();doAction('build_room')});
-$('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<8;i++)setTimeout(()=>spawnDoc(pick(src),true),i*180);log('sys','Mưa sao băng: 8 hồ sơ cùng bay về Bắc Cực')});
+$('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online),src=on.length?on:ROOMS;for(let i=0;i<8;i++)setTimeout(()=>spawnDoc(pick(src),true),i*180);log('sys','Giờ cao điểm: 8 hồ sơ cùng đổ về trung tâm dữ liệu')});
 $('pw-net').addEventListener('click',()=>netOutage());
 function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   cam.fov=w/h<1?64:46;cam.updateProjectionMatrix();labelK=clamp(600/h,1,1.7);rescaleSprites()}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(view);else window.addEventListener('resize',resize);
 resize();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>s.userData.set(s.userData.text));MODELS.forEach(drawStele)});
-hint.textContent='Kéo để xoay · cuộn để phóng · bấm một ngôi sao để xem · bấm đúp để bay tới';
+hint.textContent='Kéo để xoay · cuộn để phóng · bấm một toà nhà, bàn hay tủ máy để xem · bấm đúp để tới gần';
 
 /* ================= nói chuyện với Thiên Khu (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
 let sampleFn=null,sampleOff=false,toolsOK=false;const turns=[];
@@ -668,12 +686,12 @@ function rules(){
     so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,tuong_model:MODELS.map(m=>({ten:m.e.name,trang_thai:actOf(m.id)})),
     phong:ROOMS.slice(0,14).map(r=>({ten:r.e.name,mo_cua:r.online,gui_hom_nay:r.today,cho_tren_be_hac:waitAt(r)})),
     mat_mang:netDown>0,dang_hop:!!sim.standup,agent:agents.map(a=>({ten:a.e.name,id:a.id,dang_lam:actOf(a.id)}))};
-  return 'Bạn là Thiên Khu, ngôi sao điều phối trong "Chòm Thiên Khu", một trang mô phỏng 3D hệ thống quản lý hồ sơ của anh Cường vẽ thành bầu trời sao: bảy sao Bắc Đẩu là Thiên Khu (bạn), Giao Liên (Thiên Toàn), Thủ Kho (Thiên Cơ), Thư Ký (Thiên Quyền), Tay Máy (Ngọc Hành), Két Sắt (Khai Dương) và Cloud (Dao Quang); kho hồ sơ là sao Bắc Cực; mỗi nhân viên là một tinh tú quay quanh Bắc Cực; hồ sơ là sao băng bay về Bắc Cực, bản sao lưu là sao băng bay tới Dao Quang; mỗi model AI là một ngôi sao trong chòm Nam Đẩu, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
+  return 'Bạn là Thiên Khu, AI điều hành của "Công ty Thiên Khu", một trang mô phỏng 3D hệ thống quản lý hồ sơ của anh Cường vẽ thành khuôn viên một công ty công nghệ: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về trung tâm dữ liệu, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
-    (toolsOK?'Khi anh ra lệnh cho chòm sao (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, thêm một ngôi sao nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
+    (toolsOK?'Khi anh ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
     'TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 03:12 ngày 12/11/2026): '+ENT.filter(e=>e.st&&e.kind!=='room').map(e=>e.name+': '+ST[e.st]+'. '+e.next).join(' | ')+
-    ' | Các tinh tú nhân viên: chỉ thư mục của Cường có thật trên máy host và chưa ghép máy; các nhân viên khác là người ví dụ.';
+    ' | Các bàn nhân viên: chỉ thư mục của Cường có thật trên máy host và chưa ghép máy; các nhân viên khác là người ví dụ.';
 }
 function localAnswer(q){
   const s=norm(q);
@@ -683,10 +701,10 @@ function localAnswer(q){
   if(/kiem ke/.test(s))return doAction('inventory')+'.';
   if(/cookie/.test(s))return doAction('cookie')+'. Em không chạm vào cookie.';
   if(/mat mang/.test(s))return doAction('net_down')+'.';
-  if(/(xay|them|mo rong|goi)/.test(s)&&/(phong|sao|tinh tu|nhan vien)/.test(s))return doAction('build_room')+'.';
+  if(/(xay|them|mo rong|tuyen|ke)/.test(s)&&/(phong|ban|nguoi|nhan vien)/.test(s))return doAction('build_room')+'.';
   if(/gui/.test(s)&&/ho so/.test(s))return doAction('send_docs',{count:(s.match(/\d+/)||[3])[0]})+'.';
   for(const k in NAME2ID)if(k.indexOf(' ')>0&&s.indexOf(k)>=0&&/goi|soi|lai day|den day|toi day/.test(s))return callOver(NAME2ID[k])+'.';
-  return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Chòm có '+ROOMS.length+' tinh tú nhân viên, '+ROOMS.filter(r=>r.online).length+' đang sáng. Anh có thể bảo em gọi họp giao ban, sao lưu ngay, thêm một ngôi sao hoặc soi sáng một sao.';
+  return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Anh có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
 }
 async function askBrain(q){
   if(asking)return;
@@ -700,7 +718,7 @@ async function askBrain(q){
     try{
       const opts={modelTier:'quick',cache:false,onText:u=>{out.textContent=u.text;msgs.scrollTop=msgs.scrollHeight}};
       if(toolsOK)opts.tools=[{name:'office_action',
-        description:'Ra lệnh cho chòm sao mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho anh Cường; send_docs = các phòng gửi count hồ sơ thử; build_room = thêm một ngôi sao cho một nhân viên mới; come = soi sáng và hướng ống kính tới sao target (brain, sync, backup, report, screen, vault); net_down = giả lập mất mạng 15 giây.',
+        description:'Ra lệnh cho công ty mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho anh Cường; send_docs = các phòng gửi count hồ sơ thử; build_room = kê thêm một bàn cho một nhân viên mới; come = gọi và hướng camera tới phòng ban target (brain, sync, backup, report, screen, vault); net_down = giả lập mất mạng 15 giây.',
         inputSchema:{type:'object',properties:{action:{type:'string',enum:['standup','backup','report','inventory','cookie','send_docs','build_room','come','net_down']},target:{type:'string'},count:{type:'number'}},required:['action']},
         execute:inp=>doAction(String(inp.action),{target:String(inp.target||''),count:Number(inp.count)||3})}];
       const res=await sampleFn([{role:'user',content:rules()}].concat(turns.slice(-6),[{role:'user',content:q}]),opts);
@@ -792,12 +810,12 @@ function updUI(){
   const t=hhmm(),ds=dateStr();if(clock.textContent!==t)clock.textContent=t;if(dateEl.textContent!==ds)dateEl.textContent=ds;
   if(!live&&!sliding){const v=String(Math.floor(sim.min/5)*5);if(timeIn.value!==v)timeIn.value=v;if(timeOut.textContent!==t)timeOut.textContent=t}
   MODELS.forEach(m=>{const k=m.auth+'|'+m.sessions.map(x=>x.id+x.activity+x.status+(x.pr||'')).join(',');if(k!==m.key){m.key=k;refreshModel(m)}});
-  {const mc=MODELS.length+' sao · '+MODELS.filter(m=>m.e.st==='ready').length+' model sẵn sàng · '+MODELS.reduce((a,m)=>a+m.busy,0)+' phiên đang chạy',el=$('models-count');if(el.textContent!==mc)el.textContent=mc}
+  {const mc=MODELS.length+' tủ máy · '+MODELS.filter(m=>m.e.st==='ready').length+' model sẵn sàng · '+MODELS.reduce((a,m)=>a+m.busy,0)+' phiên đang chạy',el=$('models-count');if(el.textContent!==mc)el.textContent=mc}
   let on=0;
   ROOMS.forEach(r=>{if(r.online)on++;if(!r.star)return;const w=waitAt(r);
-    if(!live)actText[r.id]=netDown>0?'Mất mạng · '+w+' hồ sơ dồn lại':r.online?(r.owner?'Máy đang mở':'Đang làm việc')+' · hôm nay gửi '+r.today+' hồ sơ':r.owner?'Máy tắt':'Vắng, sao mờ';
+    if(!live)actText[r.id]=netDown>0?'Mất mạng · '+w+' hồ sơ dồn lại':r.online?(r.owner?'Máy đang mở':'Đang làm việc')+' · hôm nay gửi '+r.today+' hồ sơ':r.owner?'Máy tắt':'Vắng, bàn tắt đèn';
     const want=r.tag+(w?' · '+w+' chờ':'');if(r.star.label.userData.text!==want)r.star.label.userData.set(want)});
-  const rc=ROOMS.length+' tinh tú · '+on+' đang sáng · '+orbits.length+' quỹ đạo quanh Bắc Cực';if(roomsCount.textContent!==rc)roomsCount.textContent=rc;
+  const rc=ROOMS.length+' bàn · '+on+' người đang trong ca · '+Math.ceil(ROOMS.length/PER)+' dãy bàn';if(roomsCount.textContent!==rc)roomsCount.textContent=rc;
   if(!live){actText.kho=sim.filedTotal+' hồ sơ, hôm nay thêm '+sim.filedToday;actText.cloud='Đã nhận '+sim.backed+'/'+sim.filedTotal+' hồ sơ · gần nhất '+sim.lastBackup}
   ENT.forEach(e=>{const el=rosterAct[e.id];if(!el)return;const s=actOf(e.id);if(el.textContent!==s)el.textContent=s});
   const ca=$('card-act');if(ca){const s=actOf(selected);if(ca.textContent!==s)ca.textContent=s}
@@ -810,9 +828,9 @@ ready3d=true;resize();{const hv=homeView();cam.position.copy(hv.pos);ctl.target.
 if(still&&!live){setSpeed(0);hint.textContent='Mô phỏng đang dừng. Bấm 1× để chạy.'}
 if(live){
   $('powers').hidden=true;$('speed').hidden=true;$('timebox').hidden=true;liveUpd.hidden=false;const tg=$('mode-tag');tg.textContent='Trực tiếp';tg.classList.add('live');
-  $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một tinh tú quay quanh sao Bắc Cực; có thư mục mới thì một vì sao mới ra đời. Bấm một ngôi sao Nam Đẩu để giao việc thật cho model đó. Sao nào chưa chạy ngoài đời thật thì mờ.';
+  $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một bàn trong khu làm việc; có thư mục mới thì công ty kê thêm một bàn. Bấm một tủ máy trong AI Lab để giao việc thật cho model đó. Phòng ban nào chưa chạy ngoài đời thật thì tắt đèn.';
   $('l-today').textContent='File hôm nay';$('l-pending').textContent='Tổng file giấy tờ';$('l-backed').textContent='Ổ còn trống';
-  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Tinh tú sáng lên khi máy của người đó đang kết nối Syncthing. Mỗi sao băng bay về Bắc Cực diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Thư Ký tự lập báo cáo mỗi sáng 7h35.';
+  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối Syncthing. Mỗi gói dữ liệu bay về trung tâm dữ liệu diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Thư Ký tự lập báo cáo mỗi sáng 7h35.';
   askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';askIn.placeholder='Ví dụ: hôm nay có file gì mới?';
   applyLive(LIVE,true);setTimeout(poll,2000);
 }
@@ -829,17 +847,17 @@ function loop(now){
   const down_=netDown>0;
   for(const id in STAR){const s=STAR[id];s.flare=Math.max(0,s.flare-rdt*.9);s.k=lerp(s.k,s.kt,Math.min(1,rdt*2.5));s.born=Math.min(1,s.born+rdt*.6);
     const tw=1+Math.sin(RT*(1.3+s.ph*.2)+s.ph)*.07,b=(s.k*tw+s.flare*.7)*s.born,sel=id===selected?1.12:1;
-    s.halo.scale.setScalar(s.size*3.6*(.45+.55*b)*sel);s.halo.material.opacity=clamp(.18+.82*b,0,1);s.core.scale.setScalar(s.size*.2*(.5+.5*Math.min(b,1.6)));
+    s.halo.scale.setScalar(s.size*3.6*(.45+.55*b)*sel);if(s.win)s.win.emissiveIntensity=.12+.9*Math.min(1.4,b);s.halo.material.opacity=clamp(.18+.82*b,0,1);s.core.scale.setScalar(s.size*.2*(.5+.5*Math.min(b,1.6)));
     if(s.bubT>0){s.bubT-=rdt;if(s.bubT<=0)s.bub.visible=false}}
-  for(const r of ROOMS){if(!r.star)continue;roomPos(r,r.star.g.position);const p=r.tether.geometry.attributes.position;p.setXYZ(0,r.star.g.position.x,r.star.g.position.y,r.star.g.position.z);p.needsUpdate=true;
-    r.tether.material.color.setHex(down_?0xe5484d:r.e.col);r.tether.material.opacity=down_?.5:r.online?.42+r.star.flare*.3:.08}
-  for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.5+i*.28;o.position.set(Math.cos(a)*rr,Math.sin(a*1.3+i)*.35,Math.sin(a)*rr)});
+  for(const r of ROOMS){if(!r.star)continue;roomPos(r,r.star.g.position);const p=r.tether.geometry.attributes.position;p.setXYZ(0,r.star.g.position.x,.22,r.star.g.position.z);p.needsUpdate=true;
+    if(r.fig){r.fig.visible=r.online;r.scr.color.setHex(r.online?r.e.col:0x1a2233)}r.tether.material.color.setHex(down_?0xe5484d:r.e.col);r.tether.material.opacity=down_?.5:r.online?.42+r.star.flare*.3:.08}
+  for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.5+i*.28;o.position.set(Math.cos(a)*(rr+.5),2.2+Math.sin(a*1.3+i)*.9,Math.sin(a)*(rr+.5))});
     m.panel.material.opacity=selected===m.id?1:.86}
   khoRing.rotation.y+=rdt*(.12+STAR.kho.flare*.9);khoDocs.geometry.setDrawRange(0,live?Math.min(220,30+LIVE.kho.files):Math.min(220,60+sim.filedToday*3));
   lineBoost=Math.max(0,lineBoost-rdt*.35);bdLine.material.opacity=.42+lineBoost*.5+Math.sin(RT*.8)*.05;pointer.material.opacity=.25+lineBoost*.3;if(ndLine)ndLine.material.opacity=.34+Math.sin(RT*.7+2)*.05;
   for(let i=beams.length-1;i>=0;i--){const b=beams[i];b.t-=rdt*.9;b.l.material.opacity=Math.max(0,b.t)*.9;const p=b.l.geometry.attributes.position,A=posOf(b.a),B=posOf(b.b);p.setXYZ(0,A.x,A.y,A.z);p.setXYZ(1,B.x,B.y,B.z);p.needsUpdate=true;
     if(b.t<=0){scene.remove(b.l);b.l.geometry.dispose();beams.splice(i,1)}}
-  {const s=STAR[selected];selRing.visible=!!s;if(s){selRing.position.copy(s.g.position);selRing.scale.setScalar(s.size*2.3*(1+Math.sin(RT*3)*.05))}}
+  {const s=STAR[selected];selRing.visible=!!s;if(s){selRing.position.set(s.g.position.x,.3,s.g.position.z);selRing.scale.setScalar(s.foot*(1+Math.sin(RT*3)*.04))}}
   if(camFly){const k=Math.min(1,rdt*3.2);cam.position.lerp(camFly.pos,k);ctl.target.lerp(camFly.tgt,k);cam.lookAt(ctl.target);if(cam.position.distanceTo(camFly.pos)<.25)camFly=null}
   else{if(R[selected]&&R[selected].star&&followId===selected){tA.copy(R[selected].star.g.position).sub(ctl.target);ctl.target.add(tA);cam.position.add(tA)}ctl.update()}
   uiT+=rdt;if(uiT>.25){uiT=0;updUI()}
