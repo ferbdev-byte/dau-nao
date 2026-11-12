@@ -116,6 +116,8 @@ function addRoster(e){
   b.addEventListener('click',()=>{stopTour();select(e.id,true)});RG[e.kind].appendChild(b);
 }
 ENT.forEach(addRoster);
+/* thẻ ra lệnh có hai việc: giao việc cho một người, hoặc hỏi Toà Điều hành */
+function setCmd(m){const c=$('cmd');c.dataset.mode=m;Array.prototype.forEach.call(c.querySelectorAll('.seg [data-mode]'),b=>b.setAttribute('aria-selected',String(b.dataset.mode===m)))}
 function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();
   /* thẻ nằm trên văn phòng ở đầu trang: chọn từ danh sách bên dưới thì cuộn lên cho thấy thẻ */
   if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
