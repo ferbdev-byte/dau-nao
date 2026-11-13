@@ -28,6 +28,7 @@ Người dùng trang là người dùng cuối, không phải lập trình viên
 | Giao việc cho Claude của một người qua hộp thư; Trạm trên máy nhân viên nhận và làm | Chạy trên một máy; chưa thử hai máy |
 | Hỏi Toà Điều hành (Claude trên máy host, chỉ đọc kho) | Chạy |
 | Cần để ý: cảnh báo kèm cách xử lý | Chạy |
+| Báo vào điện thoại (Telegram) khi có việc cần làm ngay | Đã có; chờ chủ tạo bot |
 | Báo cáo sáng | Chạy |
 | Kỹ năng: riêng từng người, chung cả công ty, tải lên từ trang | Chạy |
 | Phòng ban là mô-đun (Kế Toán, Tay Máy) | Chạy |
