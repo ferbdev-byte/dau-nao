@@ -530,6 +530,26 @@ class KyNang(unittest.TestCase):
         self.assertEqual(len(cu), 1)
         self.assertTrue(any(e.get('kind') == 'act' and e.get('do') == 'skill_share' for e in srv.events))
 
+    def test_chu_tai_ky_nang_len_trang_chi_nhan_file_chu(self):
+        dich = os.path.join(srv.KN_CHUNG, 'soan-hop-dong')
+        shutil.rmtree(dich, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, dich, True)
+        md = '---\nname: Soạn hợp đồng\ndescription: Soạn hợp đồng mua phế liệu.\n---\nCác bước.'
+        st, r = post('/api/skill', {'ten': 'thu-muc', 'files': [{'path': 'SKILL.md', 'text': md}, {'path': 'mau/hop-dong.txt', 'text': 'mẫu'},
+                                                                  {'path': 'chay.ps1', 'text': 'rm -r'}, {'path': '../thoat.md', 'text': 'x'}, {'path': 'C:/x.md', 'text': 'x'}]})
+        self.assertEqual(st, 200)
+        self.assertEqual(r['ten'], 'soan-hop-dong')                          # tên lấy từ name:, bỏ dấu
+        self.assertIn('bỏ 3 file', r['msg'])
+        self.assertEqual(sorted(os.path.relpath(os.path.join(a, f), dich).replace(os.sep, '/') for a, _, fs in os.walk(dich) for f in fs), ['SKILL.md', 'mau/hop-dong.txt'])
+        self.assertIn('soan-hop-dong', [k['name'] for k in srv.snapshot(0)['skills']])
+        st, r = post('/api/skill', {'files': [{'path': 'SKILL.md', 'text': md.replace('mua phế liệu', 'bản mới')}]})
+        self.assertIn('Đã cập nhật', r['msg'])                                 # bản cũ dời vào Cho-xoa, không xoá
+        with open(os.path.join(dich, 'SKILL.md'), encoding='utf-8') as f:
+            self.assertIn('bản mới', f.read())
+        self.assertIn('error', post('/api/skill', {'files': [{'path': 'ghi-chu.txt', 'text': 'x'}]})[1])
+        self.assertIn('error', post('/api/skill', {'files': [{'path': 'SKILL.md', 'text': '---\nname: ...\n---'}]})[1])
+        self.assertEqual(post('/api/skill', {'files': []}, {'Content-Type': 'application/json'})[0], 403)   # thiếu dấu của trang thì không nhận
+
     def test_tram_dua_ky_nang_vao_loi_dan_va_khong_cho_viec_sua_ky_nang(self):
         nha, chung = os.path.join(TMP, 'kn-nha'), os.path.join(TMP, 'kn-chung')
         os.makedirs(nha)

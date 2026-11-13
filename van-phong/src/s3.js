@@ -94,6 +94,23 @@ async function hostAct(body,who){
     const t=j.msg||j.error||'Máy host không trả lời.';log(j.error?'sys':who,t);say(who,short(t,44),5);toast(t,!!j.error);return j}
   catch(e){const t='Không gọi được máy chủ.';log('sys',t);toast(t,true);return{error:t}}
 }
+/* tải kỹ năng lên: chọn cả thư mục (có SKILL.md) hoặc vài file; trang đọc phần chữ rồi gửi một lần lên máy host */
+let skNote='';
+function pickSkill(k){if(!live){toast('Tải kỹ năng lên chỉ có ở bản trực tiếp trên máy host.',true);return}const i=$(k==='dir'?'sk-dir':'sk-files');i.value='';i.click()}
+async function upSkill(list){
+  const fs=Array.prototype.slice.call(list||[]);if(!fs.length)return;
+  const rel=f=>{const p=(f.webkitRelativePath||f.name).split('/');return p.length>1?p.slice(1).join('/'):p[0]},goc=(fs[0].webkitRelativePath||'').split('/')[0]||'';
+  const chu=fs.filter(f=>/\.(md|txt|csv)$/i.test(f.name)&&f.size<=300000),bo=fs.length-chu.length;
+  if(!chu.length){toast('Không có file chữ nào (.md, .txt, .csv) trong những gì anh chọn.',true);return}
+  let files=await Promise.all(chu.slice(0,40).map(async f=>({path:rel(f),text:await f.text()})));
+  if(!files.some(f=>/^skill\.md$/i.test(f.path))){const md=files.filter(f=>/\.md$/i.test(f.path));if(md.length===1)md[0].path='SKILL.md'}
+  skNote='Đang gửi '+files.length+' file lên máy host…';if(selected==='brain')renderCard();flare('brain',1.5);
+  try{const r=await fetch('/api/skill',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({ten:goc||(chu[0].name.replace(/\.[^.]+$/,'')),files})});const j=await r.json();
+    const t=(j.msg||j.error||'Máy host không trả lời.')+(bo&&j.msg?' Bỏ qua '+bo+' file không phải chữ.':'');skNote=t;toast(t,!!j.error);log(j.error?'sys':'brain',t);if(j.msg)say('brain','Có kỹ năng mới: '+j.ten,5)}
+  catch(e){skNote='Không gọi được máy chủ.';toast(skNote,true)}
+  if(selected==='brain')renderCard();
+}
+$('sk-dir').addEventListener('change',e=>upSkill(e.target.files));$('sk-files').addEventListener('change',e=>upSkill(e.target.files));
 function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],

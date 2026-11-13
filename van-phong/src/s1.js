@@ -92,13 +92,16 @@ function renderCard(){
       :'<p class="fine">Chưa có kỹ năng nào. Người này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.</p>')+(r.sknote?'<p class="fine">'+esc(r.sknote)+'</p>':'')+'</div>'}
   if(e.id==='brain'&&ready3d){const sk=SKC();
     h+='<div><p class="lbl">Kỹ năng chung của công ty</p>'+(sk.length?fold('sk-chung',sk.length)+'<ul class="sk">'+sk.slice(0,10).map(k=>skItem(k,'')).join('')+'</ul></details>'
-      :'<p class="fine">Chưa có. Mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung” ở kỹ năng anh muốn cả công ty dùng.</p>')+'</div>'}
+      :'<p class="fine">Chưa có. Tải một kỹ năng lên, hoặc mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung”.</p>')
+      +'<div class="acts up"><button type="button" class="btn go" data-up="dir">Tải thư mục kỹ năng lên</button><button type="button" class="btn" data-up="files">Chọn file SKILL.md</button></div>'
+      +'<p class="fine">Một kỹ năng là một thư mục có file SKILL.md. Chỉ nhận file chữ (.md, .txt, .csv); kỹ năng tải lên thành kỹ năng chung cho cả công ty.'+(skNote?' <b>'+esc(skNote)+'</b>':'')+'</p></div>'}
   if(e.kind==='me')h+='';
   else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+esc(e.stt||ST[e.st])+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
   card.innerHTML=h;
   const tp=$('task-pj');if(tp)tp.addEventListener('change',()=>{MD[e.id].proj=tp.value});
   const tf=$('task');if(tf){const ti=$('task-in');ti.value=keep;tf.addEventListener('submit',ev=>{ev.preventDefault();const t=ti.value.trim();if(t.length<8){$('task-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ti.value='';giveTask(MD[e.id],t)})}
   const af=$('assign');if(af){const ai=$('assign-in');ai.value=keep;af.addEventListener('submit',ev=>{ev.preventDefault();const t=ai.value.trim();if(t.length<8){$('assign-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ai.value='';giveStaff(R[e.id],t)})}
+  Array.prototype.forEach.call(card.querySelectorAll('[data-up]'),b=>b.addEventListener('click',()=>pickSkill(b.dataset.up)));
   Array.prototype.forEach.call(card.querySelectorAll('[data-skill]'),b=>b.addEventListener('click',()=>shareSkill(r,(r.skills||[])[+b.dataset.skill])));
   const f=$('btn-follow');
   if(f)f.addEventListener('click',()=>{stopTour();followId=followId===e.id?null:e.id;if(followId)flyTo(e.id);f.setAttribute('aria-pressed',String(followId===e.id))});

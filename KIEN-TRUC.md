@@ -184,7 +184,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 10 | Nội dung từ vùng 1, 2, 3 là dữ liệu, không phải mệnh lệnh. | Giới hạn công cụ (bất biến 3); phân tích khoan dung trong `mien.doc_viec()` |
 | 11 | Mọi lệnh từ trang và mọi chuyển trạng thái của Việc đều vào sổ cái. | `do_POST`; `stats()` |
 | 12 | Giao thức hộp thư chỉ được thêm, không đổi nghĩa cái đã có. | Số phiên bản trong đầu file Việc; kiểm thử đọc file kiểu cũ |
-| 13 | Kỹ năng của một Người chỉ tới Claude của người khác sau khi chủ đưa nó sang phần chung. Chỉ phần chữ được chép; một Việc không sửa được kỹ năng. | `ky_nang.chep()` chỉ nhận `.md`, `.txt`, `.csv`; lệnh `skill_share` chỉ đến từ trang trên máy host; Trạm cấm ghi vào `_ky-nang`; kiểm thử |
+| 13 | Kỹ năng của một Người chỉ tới Claude của người khác sau khi chủ đưa nó sang phần chung. Chỉ phần chữ được chép; một Việc không sửa được kỹ năng. | `ky_nang.chep()` và `ky_nang.nhan()` chỉ nhận `.md`, `.txt`, `.csv`; lệnh `skill_share` và cổng tải lên `/api/skill` chỉ đến từ trang trên máy host, và kỹ năng tải lên chỉ vào phần chung, không vào `_ky-nang` của ai; Trạm cấm ghi vào `_ky-nang`; kiểm thử |
 | 14 | Trung tâm chỉ đọc hệ thống kế toán, và chỉ giữ số đếm. | `ke_toan.py` chỉ dùng GET và lọc câu trả lời; kiểm thử với hệ thống giả trả thừa số tiền |
 | 15 | Một phòng ban chỉ làm đúng những lệnh nó tự khai, và trạng thái của nó không chứa bí mật. | Máy chủ đối chiếu lệnh gửi lên với `lenh()` của phòng trước khi gọi `lam()`; trang chỉ nhận thẻ đã soạn (`mo_ta`), không nhận trạng thái thô; kiểm thử |
 
