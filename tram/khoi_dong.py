@@ -221,6 +221,12 @@ def chay_ca(c):
         return ghi
     luong, ds = [], danh_sach_tac_nhan(c)
     vai_ds = sorted({t['vai'] for t in ds if t['vai']})
+    nha = tram.nha_may()
+    try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
+        if tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha):
+            print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)
+    except OSError as e:
+        print('Không đặt được quy tắc công ty: %s' % e, flush=True)
     for t in ds:
         try:
             tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
@@ -228,7 +234,7 @@ def chay_ca(c):
             print('Tác nhân %s không vào ca: %s.' % (t['ten'], e))
             continue
         th = threading.Thread(target=tram.chay, daemon=True, args=(c['thu_muc'], t['ten'], claude),
-                              kwargs={'ghi': ghi_cua(t['ten']), 'chung': chung, 'vai': t['vai'], 'vai_ds': vai_ds})
+                              kwargs={'ghi': ghi_cua(t['ten']), 'chung': chung, 'vai': t['vai'], 'vai_ds': vai_ds, 'nha': nha})
         th.start()
         luong.append(th)
     if not luong:

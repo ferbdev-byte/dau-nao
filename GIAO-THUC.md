@@ -184,8 +184,19 @@ Mỗi loại trợ lý tự đọc một file khi mở phiên trong một thư m
 - Phần người dùng tự viết trong các file đó, ngoài khối, được giữ nguyên.
 - Trạm chép phần chữ của mọi kỹ năng (riêng và chung) sang `.claude\skills` để Claude Code tự thấy và tự dùng. Trạm chỉ gỡ những gì chính nó đã chép (sổ `.tram-da-chep.json`); kỹ năng người dùng tự đặt ở đó giữ nguyên.
 - Việc do Trạm chạy không sửa được ba file đó hay `.claude`.
+- Phiên Trạm tự chạy cho việc được giao (chế độ hạn chế `--restricted`) không tự đọc `CLAUDE.md`: thử ngày 13/11/2026 trên máy chủ cho thấy vậy. Vì thế Trạm đưa thẳng khối quy tắc vào đầu lời dặn của mỗi việc. Tác nhân giữ vai nhận khối không kèm danh sách mọi kỹ năng, chỉ kỹ năng của vai.
 
-Giới hạn: file khởi đầu bảo đảm trợ lý **được đọc** quy tắc khi mở phiên; nó không bảo đảm trợ lý làm đúng. Trợ lý của cá nhân chạy với quyền của người dùng, ngoài hàng rào của Trạm.
+**Cấp máy: trợ lý mở ở bất kỳ đâu trên máy.** Trợ lý cá nhân không phải lúc nào cũng mở trong thư mục làm việc. Vì vậy, ngay khi `Tram.exe` chạy (tự chạy lúc người dùng đăng nhập Windows), Trạm còn đặt bản cấp máy của khối vào thư mục người dùng. Đây là những file mỗi loại trợ lý tự đọc ở **mọi** phiên trên máy:
+
+| Trợ lý | File cấp máy |
+|---|---|
+| Claude Code | `%USERPROFILE%\.claude\CLAUDE.md`, kỹ năng chép vào `%USERPROFILE%\.claude\skills` |
+| Codex | `%USERPROFILE%\.codex\AGENTS.md` |
+| Gemini CLI | `%USERPROFILE%\.gemini\GEMINI.md` |
+
+Bản cấp máy ghi rõ thư mục làm việc của công ty và áp cho cả trợ lý công ty cấp lẫn trợ lý cá nhân. Cách ghi giống bản trong thư mục: chỉ thay khối, giữ phần người dùng tự viết, chỉ ghi khi đổi, cập nhật mỗi vòng trực. Trạm không đặt bản cấp máy trên máy chủ. Cờ `--khong-cap-may` tắt bản cấp máy.
+
+Giới hạn: file khởi đầu bảo đảm trợ lý dòng lệnh (Claude Code, Codex, Gemini CLI) **được đọc** quy tắc khi mở phiên; ứng dụng chat trên web hay điện thoại không đọc file trên máy nên không nằm trong phạm vi này. Nó cũng không bảo đảm trợ lý làm đúng. Trợ lý của cá nhân chạy với quyền của người dùng, ngoài hàng rào của Trạm.
 
 ## 10. Dự kiến cho phiên bản sau
 

@@ -420,6 +420,37 @@ class Tram(unittest.TestCase):
         hop_thu.dat_viec(kho, 'Lan', 'Việc thử sau khi đặt quy tắc', datetime.datetime(2026, 11, 13, 9, 0, 0))
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung)
         self.assertFalse(any(f.endswith('.docx') for f in os.listdir(nha)))     # file quy tắc không bị dựng thành Word
+        loi = goi[-1][1]                                                        # phiên tự chạy không tự đọc CLAUDE.md: Trạm nạp sẵn quy tắc
+        self.assertLess(loi.find('Quy tắc công ty: xưng hô lịch sự với khách.'), loi.find('Việc thử sau khi đặt quy tắc'))
+        self.assertGreater(loi.find('Quy tắc công ty: xưng hô lịch sự với khách.'), -1)
+        self.assertNotIn(tram.DAU_KHOI, loi)
+
+    def test_tram_dat_quy_tac_cap_may_cho_tro_ly_ca_nhan_mo_o_bat_ky_dau(self):
+        kho, nha, goi = self.dung('km')
+        chung = self.vai_mau(kho)
+        viet(os.path.join(chung, 'CLAUDE.md'), 'Quy tắc công ty: không gửi giá ra ngoài.')
+        user = os.path.join(kho, '_nguoi-dung')
+        viet(os.path.join(user, '.claude', 'CLAUDE.md'), 'Sở thích riêng: trả lời ngắn.\n')
+        viet(os.path.join(user, '.claude', 'skills', 'rieng', 'SKILL.md'), '---\nname: rieng\n---\n')
+        doi = tram.dat_khoi_dau(nha, chung, ['bao-gia'], user)
+        for f in tram.FILE_KHOI_DAU_MAY:
+            p = os.path.join(user, f)
+            self.assertIn(p, doi)
+            with open(p, encoding='utf-8') as fh:
+                t = fh.read()
+            self.assertIn(tram.DAU_KHOI, t)
+            self.assertIn('trên máy này', t)
+            self.assertIn('do công ty cấp hay của cá nhân', t)
+            self.assertIn('Quy tắc công ty: không gửi giá ra ngoài.', t)
+            self.assertIn(os.path.abspath(nha), t)                               # chỉ rõ thư mục làm việc của công ty
+        with open(os.path.join(user, '.claude', 'CLAUDE.md'), encoding='utf-8') as fh:
+            t = fh.read()
+        self.assertTrue(t.endswith('Sở thích riêng: trả lời ngắn.\n'))          # phần người dùng tự viết giữ nguyên
+        self.assertEqual(t.count(tram.DAU_KHOI), 1)
+        self.assertTrue(os.path.isfile(os.path.join(user, '.claude', 'skills', 'bao-gia', 'SKILL.md')))   # Claude Code ở thư mục khác cũng thấy kỹ năng
+        self.assertTrue(os.path.isfile(os.path.join(user, '.claude', 'skills', 'rieng', 'SKILL.md')))
+        self.assertEqual(tram.dat_khoi_dau(nha, chung, ['bao-gia'], user), [])   # không đổi gì thì không ghi lại
+        self.assertEqual(tram.dat_khoi_dau(nha, chung, ['bao-gia']), [])         # không có nhà thì không đụng cấp máy
 
     def test_hai_tram_khong_nhan_trung_mot_viec(self):
         kho, nha, goi = self.dung('b')
