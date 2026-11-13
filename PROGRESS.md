@@ -6,7 +6,8 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
-| 13/11/2026 | #25 (chờ gộp) | Trạm thành `Tram.exe` bấm đúp là chạy, không cần Python. Đã thử với Claude thật trên máy host: nhận việc, làm xong sau 6 giây, dựng file Word |
+| 13/11/2026 | #26 (chờ gộp) | Trang dùng hằng ngày cho nhân viên; người trong văn phòng 3D không đi xuyên vách |
+| 13/11/2026 | #25 | Trạm thành `Tram.exe` bấm đúp là chạy, không cần Python. Đã thử với Claude thật trên máy host: nhận việc, làm xong sau 6 giây, dựng file Word |
 | 13/11/2026 | #24 | Bộ tài liệu PRD, ARCHITECTURE, DESIGN, RULES, TASKS, PROGRESS |
 | 13/11/2026 | #23 | Tải kỹ năng lên ngay trên trang |
 | 13/11/2026 | #22 | Văn phòng sống động hơn: người gõ phím có bóng ba chấm, người đi lại cầm hồ sơ; phần dưới trang viết bằng lời thường |
@@ -26,7 +27,6 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 - **Chưa tự bật khi khởi động máy.** Mất điện ngày 13/11/2026 lúc 03:16, không gì tự chạy lại.
 - **Vòng giao việc chưa thử trên hai máy.**
 - **Kế toán mới canh sống chết**; đếm việc chờ cần khoá đọc.
-- **Trong văn phòng 3D, thỉnh thoảng người đi xuyên vách kính.**
 - **Chưa đo tốc độ khung hình** của trang trên máy host sau khi thêm bóng đổ.
 - Danh sách đầy đủ: mục 15 "Điểm yếu đã biết" của `KIEN-TRUC.md`.
 

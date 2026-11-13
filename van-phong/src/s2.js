@@ -283,8 +283,12 @@ fitSlab();
 const WALK=[],WCOL=[0x2f6fe4,0xe2762a,0x1fa463,0xd1497a,0x7a5af5];
 const doorOf=id=>{const s=STAR[id],p=s.g.position;return V(p.x,0,p.z+s.hd+.9)};
 function walkTargets(){return Object.keys(STAR).filter(id=>id!=='cloud'&&!MD[id]&&STAR[id].hw)}
-function planWalk(w){const ids=walkTargets();let to=ids[Math.floor(Math.random()*ids.length)];if(to===w.at)to=ids[(ids.indexOf(to)+1)%ids.length];
-  const a=doorOf(w.at),b=doorOf(to);w.path=[a,V(b.x,0,a.z),b];w.at=to;w.wait=0}
+/* lối đi không xuyên phòng: một đoạn thẳng góc chỉ hợp lệ khi không cắt khung của phòng nào khác (nới rộng một chút) */
+function segClear(a,b,bo){for(const id in STAR){if(bo.indexOf(id)>=0)continue;const s=STAR[id];if(!s.hw)continue;const p=s.g.position,x0=p.x-s.hw-.35,x1=p.x+s.hw+.35,z0=p.z-s.hd-.35,z1=p.z+s.hd+.35;
+  if(Math.max(a.x,b.x)>=x0&&Math.min(a.x,b.x)<=x1&&Math.max(a.z,b.z)>=z0&&Math.min(a.z,b.z)<=z1)return false}return true}
+function planWalk(w){const ids=walkTargets().filter(id=>id!==w.at).sort(()=>Math.random()-.5),a=doorOf(w.at);
+  for(const to of ids){const b=doorOf(to),bo=[w.at,to];for(const m of [V(b.x,0,a.z),V(a.x,0,b.z)])if(segClear(a,m,bo)&&segClear(m,b,bo)){w.path=[m,b];w.at=to;w.wait=0;return}}
+  w.wait=rnd(3,6)}   /* không có lối thông thoáng thì đứng chờ một lúc rồi tìm lại */
 for(let i=0;i<5;i++){const g=person(WCOL[i],i*11+5,false),P=g.userData.P,ids=walkTargets();scene.add(g);
   rbox(P.aR.el,.26,.04,.34,L(0xffffff),0,-.26,.12,.02);
   const w={g,P,at:ids[(i*3)%ids.length],path:[],wait:i*1.3,sp:rnd(1.7,2.3)};g.position.copy(doorOf(w.at));g.position.y=.33;WALK.push(w)}

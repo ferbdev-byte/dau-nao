@@ -21,6 +21,7 @@ srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
 from thienkhu import hop_thu, ke_toan, ky_nang, mien, phong  # noqa: E402
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402
+from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(os.path.dirname(HERE), 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # trạm chạy trên máy nhân viên
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
@@ -828,6 +829,41 @@ class KeToan(unittest.TestCase):
         with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
             self.assertIn('## Hệ thống', f.read())
         self.assertLess(time.time() - srv.phong_loi_luc['hong'], 60)   # lỗi được ghi, và chỉ ghi thưa
+
+    def test_tin_nhan_bao_viec_can_lam_ngay_mot_lan_va_bao_lai_khi_on(self):
+        KHOA = '123456789:' + 'A' * 35
+        goi, canh = [], [{'muc': 'cao', 'ma': 'chua-sao-luu', 'text': 'Chưa sao lưu.', 'goi_y': 'Cắm ổ.'}, {'muc': 'vua', 'ma': 'nhe', 'text': 'Nhẹ.'}]
+
+        def gia(khoa, pt, ts):
+            goi.append((khoa, pt, ts))
+            if pt == 'getUpdates':
+                return {'ok': True, 'result': [{'message': {'chat': {'id': -100, 'type': 'group'}}}, {'message': {'chat': {'id': 42, 'type': 'private'}}}]}
+            return {'ok': True}
+        tep = os.path.join(TMP, 'tin-nhan.json')
+        tn = PhongTinNhan(doc_khoa=lambda: KHOA, lay_canh_bao=lambda: canh, goi=gia, ten_cty=lambda: 'Bảo Long Scrap', tep=tep)
+        self.assertEqual(PhongTinNhan().kiem(None, 1)['configured'], False)   # chưa có mã bot thì không gọi gì
+        self.assertEqual(PhongTinNhan(doc_khoa=lambda: 'ma-sai').kiem(None, 1)['configured'], False)
+        t1 = tn.kiem(None, 1)
+        self.assertEqual(t1['chat'], 42)                                       # chỉ nhận cuộc trò chuyện riêng, bỏ nhóm
+        gui = [g[2] for g in goi if g[1] == 'sendMessage']
+        self.assertEqual([(g['chat_id'], g['text']) for g in gui], [(42, 'Bảo Long Scrap, cần làm ngay: Chưa sao lưu.\nCắm ổ.')])   # chỉ mức cần làm ngay
+        t2 = tn.kiem(tn.dau(), 2)                                              # máy chủ khởi động lại: vẫn nhớ đã báo gì
+        self.assertEqual(t2['chat'], 42)
+        self.assertEqual(len([g for g in goi if g[1] == 'sendMessage']), 1)    # không nhắn lại điều đã nhắn
+        canh.clear()
+        t3 = tn.kiem(t2, 3)
+        self.assertEqual(goi[-1][2]['text'], 'Bảo Long Scrap, đã ổn: Chưa sao lưu.')
+        self.assertEqual(t3['da_bao'], {})
+        self.assertNotIn(KHOA, json.dumps([t1, t2, t3, phong.mo_ta(tn, t3, 3)], ensure_ascii=False))   # mã bot không lọt lên trang
+        self.assertEqual([x['ma'] for x in phong.mo_ta(tn, t3, 3)['lenh']], ['thu'])
+        self.assertTrue(tn.lam('thu', t3)['hoi_ngay'])
+        tn.kiem(t3, 4)
+        self.assertIn('tin thử', goi[-1][2]['text'])
+        hong = PhongTinNhan(doc_khoa=lambda: KHOA, lay_canh_bao=lambda: [canh_cao], goi=lambda k, p, t: {'ok': False, 'loi': 'URLError'})
+        canh_cao = {'muc': 'cao', 'ma': 'x', 'text': 'X'}
+        t = hong.kiem(dict(t3, da_bao={}), 5)
+        self.assertEqual([w['ma'] for w in phong.dieu_can_de_y(hong, t, 5)], ['tin-nhan-loi'])
+        self.assertNotIn('api.telegram.org', json.dumps(t))
 
     def test_them_mot_phong_ban_la_them_mot_lop(self):
         class Can(phong.Phong):

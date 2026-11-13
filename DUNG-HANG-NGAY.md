@@ -1,0 +1,46 @@
+# Dùng hằng ngày: nhận việc từ anh Cường và làm cùng Claude
+
+Một trang cho nhân viên. Cài đặt lần đầu xem `HUONG-DAN-NHAN-VIEN.md`.
+
+## Việc tới bằng cách nào
+
+Anh Cường giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.
+
+- **Có Trạm đang chạy** (cửa sổ Trạm mở): Trạm tự nhận việc, nhờ Claude làm, rồi lưu kết quả. Bạn không phải làm gì; cửa sổ Trạm ghi "Nhận việc: …" rồi "Xong sau … giây: …".
+- **Không chạy Trạm**: mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Claude đọc việc mới và làm.
+
+## Kết quả nằm ở đâu
+
+Kết quả là file mới trong thư mục làm việc của bạn, tên theo việc được giao.
+
+| Việc cần | Bạn nhận được |
+|---|---|
+| Văn bản (thư, báo giá, hợp đồng) | File Word `.docx`, kèm bản chữ `.md` cạnh đó |
+| Bảng tính | File Excel `.xlsx`, kèm bản `.csv` cạnh đó |
+| Sửa một file có sẵn | Bản mới nằm cạnh file gốc, tên có thêm "ban 2". File gốc giữ nguyên |
+
+Kết quả tự đồng bộ về trung tâm; anh Cường thấy ngay trên trang. Bạn không phải gửi hay báo xong.
+
+## Trước khi gửi ra ngoài
+
+Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối tác:
+
+1. Mở file và đọc lại hết một lượt.
+2. Soát số liệu: giá, khối lượng, ngày, tên công ty, số điện thoại.
+3. Thêm logo và kiểu chữ riêng nếu cần: bản Trạm dựng theo kiểu trình bày chung.
+
+## Đừng làm
+
+- Đừng xoá, đổi tên hay sửa thư mục `_hop-thu` và `_ky-nang`. Đó là đường giao việc và kỹ năng của Claude.
+- Đừng để mật khẩu, mã đăng nhập, ảnh chụp giấy tờ tuỳ thân trong thư mục làm việc. Mọi thứ trong đó đều về trung tâm.
+- Đừng chép `Tram.exe` vào thư mục làm việc.
+- Đừng nhờ Claude trong Trạm làm việc ngoài thư mục làm việc: nó không được phép, và sẽ báo không làm được.
+
+## Khi có trục trặc
+
+| Thấy gì | Làm gì |
+|---|---|
+| Cửa sổ Trạm đã đóng | Bấm đúp `Tram.exe` lại |
+| Trạm báo "Không tìm thấy Claude Code" | Mở Claude Code, đăng nhập lại, rồi bấm đúp `Tram.exe` |
+| Việc giao lâu không thấy kết quả | Xem cửa sổ Trạm có báo lỗi không; chụp màn hình gửi anh Cường |
+| Kết quả sai hẳn ý | Nhắn anh Cường giao lại, nói rõ chỗ sai. Đừng sửa file trong `_hop-thu` |
