@@ -65,8 +65,8 @@ function updStats(){
       who,
       {k:'Máy chủ',v:'Bản mô phỏng',s:'số liệu là ví dụ, không nối máy host',c:''}];
   }
-  const key=JSON.stringify(rd)+updBusy;if(key===railKey)return;railKey=key;
-  railEl.innerHTML=rd.map(x=>'<div class="'+x.c+'"><dt>'+x.k+'</dt><dd class="v">'+numV(x.v)+'</dd><dd class="s">'+esc(x.s)+(x.act?' <button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</dd></div>').join('');
+  const key=JSON.stringify(rd)+updBusy+sparkH;if(key===railKey)return;railKey=key;
+  railEl.innerHTML=rd.map((x,i)=>'<div class="'+x.c+'" title="'+esc(x.v+'. '+x.s)+'"><dt>'+x.k+'</dt>'+(i?'':sparkH)+'<dd class="v">'+numV(x.v)+'</dd><dd class="s">'+esc(x.s)+(x.act?' <button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</dd></div>').join('');
 }
 railEl.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act="update"]');if(!b||updBusy)return;updBusy=true;updStats();await hostAct({do:'update'},'brain');updBusy=false;updStats()});
 function updUI(){
@@ -108,8 +108,8 @@ function renderOps(W,T){
   $('watch-count').textContent=W.length?W.length+' mục'+(nang?', '+nang+' cần làm ngay':''):'';
   {const n=W.filter(w=>w.muc==='cao'||w.muc==='vua').length,a=$('attn');a.hidden=!n;a.className='attn'+(nang?' cao':'');a.textContent=n+' việc cần để ý'}
   watchEl.innerHTML=W.length?W.map((w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
-    return'<li class="'+esc(w.muc)+'"><span class="sev">'+(SEV[w.muc]||SEV.thap)+'</span><span class="t">'+esc(w.text)+'</span>'+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'}).join('')
-    :'<li class="ok"><span class="sev">Ổn</span><span class="t">Không có gì cần anh xử lý.</span></li>';
+    return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b> '+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'}).join('')
+    :'<li class="ok"><p><b class="sev">Ổn</b> Không có gì cần anh xử lý.</p></li>';
   const the=t=>'<li><button type="button" data-s="'+esc(t.staff)+'"><span class="tt">'+esc(t.title)+'</span><span class="tm">'+esc(t.staff+(t.agent?', '+t.agent:'')+', '+(live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at))+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</button></li>';
   [['cho','t-cho','n-cho','Việc vừa giao nằm ở đây cho tới khi một Claude nhận.'],['dang-lam','t-lam','n-lam','Claude nhận việc thì thẻ chuyển sang đây.'],['xong','t-xong','n-xong','Việc xong hiện ở đây, kèm kết quả.']].forEach(c=>{
     const ds=T.filter(t=>t.state===c[0]);if(c[0]==='xong')ds.reverse();$(c[2]).textContent=ds.length;$(c[1]).innerHTML=ds.length?ds.slice(0,30).map(the).join(''):'<li class="none">'+c[3]+'</li>'});
@@ -184,6 +184,7 @@ function loop(now){
 const board=$('board');
 function setTab(k){board.dataset.tab=k;Array.prototype.forEach.call(board.querySelectorAll('[data-tab]'),b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)))}
 board.addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
+$('seg').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b)setCmd(b.dataset.mode)});
 $('attn').addEventListener('click',()=>$('ops').scrollIntoView({behavior:'smooth',block:'center'}));
 /* ---- tờ báo kết quả ---- */
 const toastEl=$('toast');let toastT=0;
@@ -195,8 +196,8 @@ function palAll(){
   ENT.forEach(e=>{if(e.kind==='me')return;const r=R[e.id];L.push({t:'Xem '+e.name,s:e.role,run:()=>{stopTour();select(e.id,true)}});
     const acts=r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
     acts.forEach(a=>L.push({t:e.name+': '+a[0],s:'',run:()=>{select(e.id,false);a[1]()}}))});
-  ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;quickIn.focus()}}));
-  [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>{setTab(x[0]);board.scrollIntoView({block:'nearest'})}}));
+  ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{setCmd('giao');quickWho.value=r.id;quickIn.focus()}}));
+  [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>{setCmd('giao');setTab(x[0]);board.scrollIntoView({block:'nearest'})}}));
   L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả văn phòng',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
   return L;
 }

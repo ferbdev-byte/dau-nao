@@ -211,11 +211,10 @@ addFlow(fp('brain'),fp('kho'),0xe2762a,8,()=>lv('brain'));addFlow(fp('kho'),fp('
 addFlow(fp('backup'),fp('cloud'),E.backup.col,6,()=>backing?1.5:lv('backup')*.25);addFlow(V(24,.6,-9),V(24,4.6,-9),0x5a9cff,6,()=>backing?1.5:STAR.cloud.k*.25);
 mkLine([V(-14,FY,9.4),V(14,FY,9.4)],PAL.cable,.3);mkLine([V(0,FY,9.4),V(0,FY,8.5)],PAL.cable,.3);addFlow(V(0,.42,9.4),V(0,.42,8.5),0x2f6fe4,3,()=>ROOMS.some(r=>r.online)&&netDown<=0?1:.1);
 
-/* hồ sơ theo giờ: mười hai cột từ 7h tới 18h, vẽ trong thẻ bên dưới văn phòng */
-const hoursEl=$('hours');let hoursKey='';
-function drawHolo(hr){const d=(live?LIVE.hourly:sim.hourly).slice(7,19),k=d.join()+'|'+hr;if(k===hoursKey)return;hoursKey=k;const mx=Math.max(4,Math.max.apply(null,d)),tong=d.reduce((a,b)=>a+b,0),dinh=d.indexOf(Math.max.apply(null,d));
-  $('hours-top').innerHTML='<b>'+tong+'</b><span>hồ sơ về kho hôm nay'+(tong?', đông nhất lúc '+(7+dinh)+' giờ':'. Giờ nào có hồ sơ về thì cột giờ đó mọc lên')+'</span>';
-  hoursEl.innerHTML=d.map((n,i)=>'<li class="'+(7+i===hr?'nay ':'')+(n?'co':'')+'" title="'+(7+i)+' giờ: '+n+' hồ sơ">'+(n?'<b>'+n+'</b>':'')+'<i style="height:'+Math.round(n/mx*66)+'%"></i><span>'+(7+i)+'h</span></li>').join('')}
+/* hồ sơ theo giờ: mười hai cột nhỏ từ 7h tới 18h, nằm ngay trong ô Hồ sơ của dải số đo */
+let sparkH='';
+function drawHolo(hr){const d=(live?LIVE.hourly:sim.hourly).slice(7,19),mx=Math.max(4,Math.max.apply(null,d));
+  sparkH='<span class="sp" title="Hồ sơ về kho theo giờ, từ 7h tới 18h: '+d.join(', ')+'">'+d.map((n,i)=>'<i class="'+(7+i===hr?'nay':n?'co':'')+'" style="height:'+Math.round(n/mx*100)+'%"></i>').join('')+'</span>'}
 
 /* cây cảnh và góc nghỉ */
 [[-5.6,-4.6],[5.6,-4.6],[-16.6,-8.6],[17.2,-9],[-25.6,-1],[19.6,4],[-17.6,10.6],[17.6,10.6],[-25.4,9.4],[21.8,-4.6],[-8,-9.2],[8,-9.2]].forEach(p=>plant(scene,p[0],p[1],1,.3));
