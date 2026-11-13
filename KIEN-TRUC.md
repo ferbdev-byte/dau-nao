@@ -295,8 +295,11 @@ Cả công ty vẽ thành **một tầng văn phòng sáng nhìn chéo từ trê
 
 1. **Thanh tên** (ở lại khi cuộn): tên công ty, nút "Tìm và ra lệnh", nút đếm việc cần để ý (đỏ khi có việc cần làm ngay, bấm là cuộn tới danh sách), bản trực tiếp hay mô phỏng, ngày giờ, nút đổi nền sáng tối.
 2. **Văn phòng 3D**: chiếm khoảng hai phần ba chiều cao màn hình. Mỗi phòng có một nhãn tròn treo trên vách sau; chấm màu trên nhãn và đèn ở góc phòng là trạng thái (xanh chạy, vàng chờ, xám tắt). Thẻ của thứ đang chọn nổi ở góc phải. Hàng nút dưới đáy: Tự xoay, thu phóng, và năm khung nhìn có tên (Toàn cảnh, Điều hành, Kho và hạ tầng, Khu làm việc, AI Lab), Tham quan.
-3. **Bốn số đo**: Hồ sơ, Sao lưu, Người và AI, Máy chủ. Số đứng đầu câu viết to; vạch màu dưới thẻ là mức độ.
-4. **Các thẻ việc**: Cần để ý (nặng trước nhẹ sau, mỗi mục có nút xử lý), Việc đã giao (ô giao việc và ba ngăn Chờ nhận, Đang làm, Đã xong), Hỏi Toà Điều hành, Hồ sơ theo giờ (một con số lớn và mười hai cột), Nhật ký (một trục thời gian, chuyện mới nhất viết đậm, cao vừa sáu dòng rồi cuộn).
+3. **Bốn số đo** trong một dải mỏng liền nhau: Hồ sơ, Sao lưu, Người và AI, Máy chủ. Chấm trước nhãn là mức độ; số đứng đầu câu viết to. Ô Hồ sơ có mười hai cột nhỏ là hồ sơ về kho theo giờ, từ 7h tới 18h.
+4. **Ba thẻ việc đặt cạnh nhau**, mỗi thẻ tự cuộn bên trong chứ không đẩy trang dài ra:
+   - *Cần để ý*: nặng trước nhẹ sau, mỗi mục một dòng gọn có nút xử lý.
+   - *Ra lệnh*: một thẻ, hai việc, đổi bằng hai nút ở đầu thẻ. "Giao việc" là chọn người, viết một câu, kèm ba ngăn Chờ nhận, Đang làm, Đã xong. "Hỏi Toà Điều hành" là ô hỏi đáp.
+   - *Nhật ký*: một trục thời gian, chuyện mới nhất viết đậm.
 5. **Ai đang ở văn phòng**: một dải gọn thay cho bảng. Mỗi phòng ban, mỗi người, mỗi model là một hình đại diện có vòng màu trạng thái, tên và một dòng đang làm gì. Cuối cùng là lời giải thích gập lại.
 
 Điều cần để ý không nằm trên cùng như bản trước mà hiện ở ba chỗ cùng lúc: nút đếm trên thanh tên, chấm màu trên chính phòng có chuyện, và thẻ đầu tiên dưới văn phòng. Màn hình hẹp hơn 900 px thì thẻ đang chọn rời khỏi văn phòng, xuống nằm ngay bên dưới.
