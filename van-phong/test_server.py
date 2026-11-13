@@ -390,6 +390,37 @@ class Tram(unittest.TestCase):
             r = post('/api/act', {'do': 'assign', 'staff': ten, 'text': 'Soạn báo giá cho công ty A thật', 'can': 'bao-gia'})[1]
             self.assertIn('cho vai bao-gia', r['msg'])
 
+    def test_tram_dat_quy_tac_khoi_dau_cho_moi_tro_ly_mo_trong_thu_muc(self):
+        kho, nha, goi = self.dung('kd')
+        chung = self.vai_mau(kho)
+        viet(os.path.join(chung, 'CLAUDE.md'), 'Quy tắc công ty: xưng hô lịch sự với khách.')
+        viet(os.path.join(nha, 'CLAUDE.md'), 'Ghi chú riêng của NhanvienD.\n')
+        viet(os.path.join(nha, '.claude', 'skills', 'cua-lan', 'SKILL.md'), '---\nname: cua-lan\n---\n')
+        doi = tram.dat_khoi_dau(nha, chung, ['bao-gia'])
+        self.assertEqual(doi, ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md'])
+        for f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
+            with open(os.path.join(nha, f), encoding='utf-8') as fh:
+                t = fh.read()
+            self.assertIn(tram.DAU_KHOI, t)
+            self.assertIn('đọc hết file SKILL.md của kỹ năng đó trước', t)
+            self.assertIn('Quy tắc công ty: xưng hô lịch sự với khách.', t)   # quy tắc chung của công ty đi vào
+            self.assertIn('**bao-gia**: Cách soạn báo giá.', t)
+            self.assertIn('Giá lấy từ bảng giá tuần này', t)                   # quy tắc riêng của vai
+        with open(os.path.join(nha, 'CLAUDE.md'), encoding='utf-8') as fh:
+            self.assertTrue(fh.read().endswith('Ghi chú riêng của NhanvienD.\n'))   # phần người dùng tự viết giữ nguyên
+        self.assertTrue(os.path.isfile(os.path.join(nha, '.claude', 'skills', 'bao-gia', 'SKILL.md')))   # Claude Code tự thấy kỹ năng
+        self.assertEqual(tram.dat_khoi_dau(nha, chung, ['bao-gia']), [])          # không đổi gì thì không ghi lại
+        shutil.rmtree(os.path.join(chung, 'ky-nang', 'hop-dong'))
+        tram.dat_khoi_dau(nha, chung, ['bao-gia'])
+        self.assertFalse(os.path.exists(os.path.join(nha, '.claude', 'skills', 'hop-dong')))   # kỹ năng bị gỡ thì bản chép cũng gỡ
+        self.assertTrue(os.path.exists(os.path.join(nha, '.claude', 'skills', 'cua-lan')))     # kỹ năng người dùng tự đặt giữ nguyên
+        cho, cam = tram.quyen(nha)
+        self.assertIn('CLAUDE.md)', cam)
+        self.assertIn('/.claude/**)', cam)                                      # việc của Trạm không sửa được quy tắc hay kỹ năng
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Việc thử sau khi đặt quy tắc', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung)
+        self.assertFalse(any(f.endswith('.docx') for f in os.listdir(nha)))     # file quy tắc không bị dựng thành Word
+
     def test_hai_tram_khong_nhan_trung_mot_viec(self):
         kho, nha, goi = self.dung('b')
         hop_thu.dat_viec(kho, 'NhanvienD', 'Việc duy nhất trong hộp thư', datetime.datetime(2026, 11, 13, 9, 0, 0))
