@@ -141,7 +141,7 @@ def trang_thai():
     gui.sort(key=lambda x: -x['luc'])
     song = sum(1 for th in S['luong'] if th.is_alive())
     return {'thu_muc': S['thu_muc'], 'ten': os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song,
+            'bat_dau': S['bat_dau'], 'song': song, 'ban_moi': bool(S.get('ban_moi')),
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
@@ -242,6 +242,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 p = S['thu_muc']
             ok = os.path.exists(p) and _mo(p)
             return self._json(200, {'ok': ok} if ok else {'loi': 'Không mở được. Thư mục: ' + goc})
+        if self.path == '/api/cap-nhat':
+            f = S.get('cap_nhat')
+            return self._json(200, {'ok': True} if f and f() else {'loi': 'Chưa có bản mới, hoặc bản mới chưa về trọn. Thử lại sau vài phút.'})
         if self.path == '/api/dung':
             self._json(200, {'ok': True})
             threading.Timer(0.4, lambda: os._exit(0)).start()

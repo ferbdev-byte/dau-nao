@@ -350,9 +350,9 @@ async function xinXem(){
   else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
-  noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Trạm rồi mở lại Tram.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ anh Cường chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small></span>';
+  noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Trạm rồi mở lại Tram.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ anh Cường chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Trạm mới. Trạm tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
   $('tram-tn').innerHTML=t.tac_nhan.map(a=>'<li><i aria-hidden="true">'+esc(a.ten.slice(-1).toUpperCase())+'</i><div><b>'+esc(a.ten)+'</b><small>'+(a.vai?'vai '+esc(a.vai):'việc chung')+'</small><p>'+esc(a.viec)+'</p></div></li>').join('')||'<li class="none">Chưa có trợ lý nào vào ca.</li>';
   const ve=v=>{const ma=v.ten+v.tt,moi=!tveFirst&&!tveSeen[ma];tveSeen[ma]=1;
     return'<li><div class="ve'+(moi?' moi':'')+'" style="cursor:default"><span class="nd"><span class="tt">'+esc(v.ten)+'</span><span class="tm">'+tramAgo(v.luc)+'</span>'+(v.ket_qua?'<span class="tk">'+esc(short(v.ket_qua,140))+'</span>':'')+'</span>'+(v.ai?'<span class="cu"><i aria-hidden="true">'+esc(v.ai.slice(-1).toUpperCase())+'</i><span>'+esc(v.ai)+'</span></span>':'')+'</div></li>'};
@@ -383,6 +383,7 @@ if(tramOn){
     if(b.dataset.chon)xinGui({chon:+b.dataset.chon});
     else if(b.dataset.mo!=null){const j=await tramPost('/api/mo',{ten:b.dataset.mo});if(j.loi)toast(j.loi,true)}
     else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
+    else if(b.id==='tram-cn'){b.disabled=true;const j=await tramPost('/api/cap-nhat');if(j.loi)toast(j.loi,true);else document.body.innerHTML='<p style="padding:48px;font-size:18px">Trạm đang cập nhật và sẽ tự chạy lại. Đóng cửa sổ này rồi bấm đúp Tram.exe sau nửa phút.</p>'}
     else if(b.id==='tram-hd'){$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Dừng Trạm? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại Tram.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Trạm đã dừng. Đóng cửa sổ này; bấm đúp Tram.exe để chạy lại.</p>'}});
