@@ -215,7 +215,10 @@ def cap_nhat(p, nen=True):
         with open(lenh, 'w', encoding='ascii', errors='replace') as f:
             f.write('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "Tram.moi.exe" "Tram.exe" >nul 2>&1 && goto xong\r\n'
                     'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "Tram.moi.exe" >nul 2>&1\r\n:xong\r\nstart "" "Tram.exe"' + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n')
-        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Trạm
+        # Tram.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
+        moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
+        moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Trạm
     except OSError as e:
         print('Không cập nhật được Trạm: %s' % e)
         return False
