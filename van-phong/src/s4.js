@@ -60,7 +60,7 @@ hint.textContent='Kéo để xoay, cuộn để phóng. Bấm một phòng hay m
 
 /* ================= nói chuyện với Toà Điều hành (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */
 let sampleFn=null,sampleOff=false,toolsOK=false;const turns=[];
-const askIn=$('ask-in'),askBtn=$('ask-btn'),askErr=$('ask-err'),askNote=$('ask-note');
+const askBtn=$('ask-btn'),askNote=$('ask-note');
 if(window.claude&&typeof window.claude.use==='function')window.claude.use('sample').then(fn=>{if(!fn)return;sampleFn=fn;
   askNote.textContent='Claude trả lời thật, tính vào lượng dùng Claude của người xem. Số liệu là của mô phỏng.';
   if(fn.limits)fn.limits().then(l=>{toolsOK=!!(l&&l.tools)}).catch(()=>{})}).catch(()=>{});
@@ -90,7 +90,6 @@ function localAnswer(q){
   return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Anh có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
 }
 async function askBrain(q){
-  setCmd('hoi');
   if(asking)return;
   asking=true;askBtn.disabled=true;addMsg('u',q);const out=addMsg('b',live?'Đang tra cứu trong C:\\Kho…':'Đang nghĩ…');
   flare('brain',1.5);setAct('brain',live?'Tra cứu trong kho cho anh Cường':'Nghe anh Cường dặn',8);if(live)beam('brain','kho');
@@ -119,5 +118,3 @@ async function askBrain(q){
   out.textContent=ans;msgs.scrollTop=msgs.scrollHeight;say('brain',short(ans,46),7);log('brain','Toà Điều hành trả lời anh Cường: '+short(ans,90));
   asking=false;askBtn.disabled=false;
 }
-$('ask').addEventListener('submit',e=>{e.preventDefault();const q=askIn.value.trim();if(!q){askErr.hidden=false;return}if(asking)return;askErr.hidden=true;askIn.value='';askBrain(q)});
-askIn.addEventListener('input',()=>{askErr.hidden=true});
