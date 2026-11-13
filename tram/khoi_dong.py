@@ -219,15 +219,16 @@ def chay_ca(c):
             with khoa:
                 print('[%s %s] %s' % (time.strftime('%H:%M'), ten, s), flush=True)
         return ghi
-    luong = []
-    for t in danh_sach_tac_nhan(c):
+    luong, ds = [], danh_sach_tac_nhan(c)
+    vai_ds = sorted({t['vai'] for t in ds if t['vai']})
+    for t in ds:
         try:
             tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
         except ValueError as e:
             print('Tác nhân %s không vào ca: %s.' % (t['ten'], e))
             continue
         th = threading.Thread(target=tram.chay, daemon=True, args=(c['thu_muc'], t['ten'], claude),
-                              kwargs={'ghi': ghi_cua(t['ten']), 'chung': chung, 'vai': t['vai']})
+                              kwargs={'ghi': ghi_cua(t['ten']), 'chung': chung, 'vai': t['vai'], 'vai_ds': vai_ds})
         th.start()
         luong.append(th)
     if not luong:
