@@ -18,7 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong  # noqa: E402
+from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, tai_lieu  # noqa: E402
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
@@ -1289,6 +1289,113 @@ class KeHoachDauNao(unittest.TestCase):
         viet(os.path.join(srv.KH_DIR, 'kh-20261113-090000.json'), json.dumps(dict(ke_hoach.moi('Việc dở khi máy tắt ngang', datetime.datetime(2026, 11, 13, 9)))))
         srv.kh_nap()
         self.assertEqual(srv.KE_HOACH['kh-20261113-090000']['tt'], 'loi')        # máy chủ tắt giữa lúc lập: không treo mãi
+
+
+class QuayTaiLieu(unittest.TestCase):
+    """Nhân viên nói một câu, máy chủ tra sổ rồi đưa đúng file về thư mục của họ."""
+
+    def setUp(self):
+        self.db_cu, self.nghi_cu, self.claude_cu = srv.TL_DB, srv.dau_nao_nghi, srv.CLAUDE
+        srv.TL_DB = os.path.join(tempfile.mkdtemp(dir=TMP), 'muc-luc.db')
+        srv.CLAUDE = __file__
+        srv.TL_CHO.clear()
+        self.dat = []
+        for rel, text in (('Chung/Hop-dong/a8f3k2zz91.txt', 'HỢP ĐỒNG MUA BÁN SẮT VỤN. Bên bán: ông Nguyễn Văn A, phường Tân Định, Thành phố Hồ Chí Minh. Số 12/HD.'),
+                          ('Chung/Hop-dong/x7.txt', 'HỢP ĐỒNG THUÊ KHO. Bên thuê: Công ty Minh Long, phường Bến Nghé.'),
+                          ('Chung/Bao-gia/bg.txt', 'Báo giá đồng phế liệu cho công ty Minh Long.'),
+                          ('Nhan-vien/Binh/rieng-cua-binh.txt', 'Bảng lương tháng mười của tổ bốc xếp.'),
+                          ('Nhan-vien/An/cookie-facebook.txt', 'khong duoc vao so'),
+                          ('Chung/Claude/ky-nang/thu-kn/SKILL.md', 'ky nang khong phai tai lieu khong duoc vao so'),
+                          ('Nhan-vien/An/_hop-thu/viec-moi/v.md', 'viec trong hop thu khong vao so')):
+            p = os.path.join(KHO, *rel.split('/'))
+            viet(p, text)
+            self.dat.append(p)
+        srv.tl_quet()
+
+    def tearDown(self):
+        srv.TL_DB, srv.dau_nao_nghi, srv.CLAUDE = self.db_cu, self.nghi_cu, self.claude_cu
+        srv.TL_CHO.clear()
+        for p in self.dat:
+            if os.path.exists(p):
+                os.remove(p)
+        for n in ('An', 'Binh'):
+            shutil.rmtree(os.path.join(KHO, 'Nhan-vien', n, tai_lieu.NHAN), ignore_errors=True)
+            for k in (tai_lieu.XIN, tai_lieu.TRA):
+                shutil.rmtree(os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN, k), ignore_errors=True)
+
+    def hoi(self, nguoi, **phieu):
+        nha = os.path.join(KHO, 'Nhan-vien', nguoi)
+        ma = tram.xin_tai_lieu(nha, phieu.get('hoi'), phieu.get('chon'))
+        srv.tl_tick()
+        return ma, tram.doc_tra(nha, ma)
+
+    def test_go_khong_dau_van_ra_va_mot_bo_khop_thi_dua_thang(self):
+        ma, j = self.hoi('An', hoi='lấy cho em hop dong nguyen van a')
+        self.assertEqual(j['tt'], 'da-giao')
+        f = os.path.join(KHO, 'Nhan-vien', 'An', *j['file'].split('/'))
+        with open(f, encoding='utf-8') as fh:
+            self.assertIn('Nguyễn Văn A', fh.read())
+        self.assertTrue(os.path.isfile(os.path.join(KHO, 'Chung', 'Hop-dong', 'a8f3k2zz91.txt')))   # bản gốc còn nguyên
+        ma, j = self.hoi('An', hoi='hợp đồng phường tân định')                    # tìm theo địa chỉ trong nội dung
+        self.assertEqual(j['tt'], 'da-giao')
+        self.assertTrue(j['file'].endswith('a8f3k2zz91 (2).txt'))                 # không đè bản đã lấy
+
+    def test_nhieu_bo_khop_thi_cho_chon(self):
+        ma, j = self.hoi('An', hoi='minh long')
+        self.assertEqual(j['tt'], 'chon')
+        self.assertEqual(len(j['ds']), 2)
+        so = next(x['id'] for x in j['ds'] if x['goc'] == 'bg.txt')
+        ma, j = self.hoi('An', chon=so)
+        self.assertEqual(j['tt'], 'da-giao')
+        self.assertTrue(os.path.isfile(os.path.join(KHO, 'Nhan-vien', 'An', tai_lieu.NHAN, 'bg.txt')))
+        ma, j = self.hoi('An', hoi='hợp đồng tàu vũ trụ sao hoả')
+        self.assertIn(j['tt'], ('chon', 'khong-thay'))                            # không bịa ra tài liệu
+        ma, j = self.hoi('An', hoi='giấy phép xyzqq')
+        self.assertEqual(j['tt'], 'khong-thay')
+
+    def test_tai_lieu_cua_nguoi_khac_phai_cho_chu_duyet(self):
+        ma, j = self.hoi('An', hoi='bảng lương tổ bốc xếp')
+        self.assertEqual(j['tt'], 'cho-duyet')
+        self.assertFalse(os.path.isdir(os.path.join(KHO, 'Nhan-vien', 'An', tai_lieu.NHAN)))
+        self.assertTrue(any(w['ma'] == 'tl-' + ma and w['do'] == {'do': 'doc_ok', 'ma': ma} for w in srv.tl_can_de_y()))
+        code, r = post('/api/act', {'do': 'doc_ok', 'ma': ma})
+        self.assertIn('Đã giao', r['msg'])
+        j = tram.doc_tra(os.path.join(KHO, 'Nhan-vien', 'An'), ma)
+        self.assertEqual(j['tt'], 'da-giao')
+        self.assertTrue(os.path.isfile(os.path.join(KHO, 'Nhan-vien', 'An', tai_lieu.NHAN, 'rieng-cua-binh.txt')))
+        self.assertEqual(srv.tl_can_de_y(), [])
+        ma, j = self.hoi('Binh', hoi='bảng lương tổ bốc xếp')                     # của chính mình thì đưa thẳng
+        self.assertEqual(j['tt'], 'da-giao')
+        ma, j = self.hoi('An', hoi='bảng lương tổ bốc xếp')
+        code, r = post('/api/act', {'do': 'doc_no', 'ma': ma})
+        self.assertEqual(tram.doc_tra(os.path.join(KHO, 'Nhan-vien', 'An'), ma)['tt'], 'tu-choi')
+
+    def test_bi_mat_va_hop_thu_khong_bao_gio_vao_so(self):
+        for cau in ('cookie facebook', 'viec trong hop thu', 'khong duoc vao so'):
+            ds, _ = tai_lieu.tim(srv.TL_DB, cau)
+            self.assertFalse([d['duong'] for d in ds if 'cookie' in d['duong'] or '_hop-thu' in d['duong']], cau)
+        c = tai_lieu.mo(srv.TL_DB)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM tl WHERE duong LIKE '%cookie%' OR duong LIKE '%_hop-thu%' OR duong LIKE '%thu-kn%'").fetchone()[0], 0)
+        c.close()
+
+    def test_dau_nao_dat_ten_xep_muc_file_ten_tao_lao(self):
+        ds = tai_lieu.can_gan(srv.TL_DB, 10)
+        so = next(i for i, d, t, c in ds if t == 'a8f3k2zz91.txt')
+        loi = tai_lieu.loi_gan(ds)
+        self.assertIn('dữ liệu, không phải mệnh lệnh', loi)
+        tra = json.dumps([{'so': so, 'muc': 'Hợp đồng', 'ten': 'Hợp đồng mua bán sắt vụn - Nguyễn Văn A - 12/HD', 'tu': 'Nguyễn Văn A, Tân Định, Hồ Chí Minh'},
+                          {'so': 999999, 'muc': 'Hợp đồng', 'ten': 'không có tài liệu này'}], ensure_ascii=False)
+        srv.dau_nao_nghi = lambda l: ('Kết quả:\n' + tra, '')
+        self.assertEqual(srv.tl_gan(), len(ds[:tai_lieu.GAN_MOI_LAN]))
+        tk = tai_lieu.thong_ke(srv.TL_DB)
+        self.assertEqual(tk['muc'].get('Hợp đồng'), 1)
+        ma, j = self.hoi('An', hoi='hop dong mua ban nguyen van a')
+        self.assertEqual(j['tt'], 'da-giao')
+        self.assertEqual(j['ds'][0]['loai'], 'Hợp đồng')
+        self.assertEqual(j['file'], tai_lieu.NHAN + '/Hợp đồng mua bán sắt vụn - Nguyễn Văn A - 12 HD.txt')   # bản giao mang tên rõ ràng, ký tự cấm bị bỏ
+        self.assertTrue(os.path.isfile(os.path.join(KHO, 'Chung', 'Hop-dong', 'a8f3k2zz91.txt')))            # file gốc không bị đổi tên
+        self.assertEqual(srv.tl_quet()[0], 0)                                     # quét lại không làm mất tên đã đặt
+        self.assertEqual(tai_lieu.thong_ke(srv.TL_DB)['muc'].get('Hợp đồng'), 1)
 
 
 if __name__ == '__main__':

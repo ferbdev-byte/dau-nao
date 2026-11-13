@@ -242,12 +242,112 @@ def chay_ca(c):
         input('Nhấn Enter để đóng.')
         return 2
     print('Trạm đang trực cho thư mục %s với %d tác nhân. Để cửa sổ này mở; đóng cửa sổ là Trạm nghỉ.' % (c['thu_muc'], len(luong)))
+    tram.don_phieu(c['thu_muc'])
     try:
-        while any(th.is_alive() for th in luong):
-            time.sleep(1)
+        if not quay_tai_lieu(c['thu_muc'], luong):   # máy không mở được cửa sổ thì trực như cũ
+            while any(th.is_alive() for th in luong):
+                time.sleep(1)
     except KeyboardInterrupt:
         print('Trạm dừng.')
     return 0
+
+
+def quay_tai_lieu(thu_muc, luong):
+    """Cửa sổ lấy tài liệu: gõ một câu, máy chủ tra sổ rồi đưa file về thư mục Tai-lieu-nhan. Trả về False nếu không mở được cửa sổ."""
+    try:
+        import tkinter
+        r = tkinter.Tk()
+    except Exception:
+        return False
+    r.title('Trạm Bảo Long Scrap: lấy tài liệu')
+    r.geometry('640x430')
+    r.minsize(480, 360)
+    F = ('Segoe UI', 11)
+    tkinter.Label(r, text='Cần tài liệu gì?', font=('Segoe UI', 15, 'bold'), anchor='w').pack(fill='x', padx=14, pady=(12, 2))
+    tkinter.Label(r, text='Ví dụ: hợp đồng Nguyễn Văn A, hoặc báo giá công ty ABC phường Tân Định. Gõ không dấu cũng được.',
+                  font=('Segoe UI', 9), fg='#586981', anchor='w', justify='left', wraplength=600).pack(fill='x', padx=14)
+    hang = tkinter.Frame(r)
+    hang.pack(fill='x', padx=14, pady=8)
+    o = tkinter.Entry(hang, font=F)
+    o.pack(side='left', fill='x', expand=True, ipady=4)
+    nut = tkinter.Button(hang, text='Tìm', font=F, width=9)
+    nut.pack(side='left', padx=(8, 0))
+    tt = tkinter.Label(r, text='Trạm đang trực. Tài liệu lấy về nằm trong thư mục %s.' % tram.NHAN, font=('Segoe UI', 10), anchor='w', justify='left', wraplength=600)
+    tt.pack(fill='x', padx=14)
+    lb = tkinter.Listbox(r, font=F, activestyle='none')
+    lb.pack(fill='both', expand=True, padx=14, pady=8)
+    duoi = tkinter.Frame(r)
+    duoi.pack(fill='x', padx=14, pady=(0, 12))
+    lay = tkinter.Button(duoi, text='Lấy tài liệu đã chọn', font=F, state='disabled')
+    lay.pack(side='left')
+    mo = tkinter.Button(duoi, text='Mở thư mục tài liệu đã lấy', font=F)
+    mo.pack(side='right')
+    S = {'ma': None, 'het': 0, 'ds': []}
+
+    def gui(hoi=None, chon=None):
+        try:
+            S['ma'] = tram.xin_tai_lieu(thu_muc, hoi, chon)
+        except OSError as e:
+            tt.config(text='Không ghi được phiếu xin: %s' % e)
+            return
+        S['het'] = time.time() + 180
+        nut.config(state='disabled')
+        lay.config(state='disabled')
+        tt.config(text='Đã gửi về máy chủ, đang chờ trả lời (thường 10 đến 30 giây)...')
+
+    def tim(_e=None):
+        hoi = o.get().strip()
+        if len(hoi) < 2:
+            tt.config(text='Viết tên khách, số hợp đồng hoặc địa chỉ của tài liệu cần lấy.')
+            return
+        lb.delete(0, 'end')
+        S['ds'] = []
+        gui(hoi=hoi)
+
+    def chon(_e=None):
+        i = lb.curselection()
+        if i and S['ds'] and S['ma'] is None:
+            gui(chon=S['ds'][i[0]][0])
+
+    def mo_thu_muc():
+        d = os.path.join(thu_muc, tram.NHAN)
+        os.makedirs(d, exist_ok=True)
+        try:
+            os.startfile(d)
+        except Exception:
+            tt.config(text='Thư mục tài liệu đã lấy: %s' % d)
+
+    def nhip():
+        if S['ma']:
+            j = tram.doc_tra(thu_muc, S['ma'])
+            if j:
+                chinh, ds = tram.noi_tra(j)
+                S['ma'], S['ds'] = None, ds if j.get('tt') == 'chon' else []
+                lb.delete(0, 'end')
+                for _so, dong in ds:
+                    lb.insert('end', dong)
+                tt.config(text=chinh)
+                nut.config(state='normal')
+                lay.config(state='normal' if S['ds'] else 'disabled')
+                if j.get('tt') == 'da-giao':
+                    o.delete(0, 'end')
+            elif time.time() > S['het']:
+                S['ma'] = None
+                nut.config(state='normal')
+                tt.config(text='Máy chủ chưa trả lời. Kiểm tra Syncthing đang chạy và máy chủ đang bật, rồi thử lại.')
+        if not any(th.is_alive() for th in luong):
+            tt.config(text='Các trợ lý đã dừng. Đóng cửa sổ rồi mở lại Trạm.')
+        r.after(1000, nhip)
+
+    nut.config(command=tim)
+    lay.config(command=chon)
+    mo.config(command=mo_thu_muc)
+    o.bind('<Return>', tim)
+    lb.bind('<Double-Button-1>', chon)
+    o.focus_set()
+    r.after(1000, nhip)
+    r.mainloop()
+    return True
 
 
 if __name__ == '__main__':

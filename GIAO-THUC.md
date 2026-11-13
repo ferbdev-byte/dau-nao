@@ -198,7 +198,19 @@ Bản cấp máy ghi rõ thư mục làm việc của công ty và áp cho cả 
 
 Giới hạn: file khởi đầu bảo đảm trợ lý dòng lệnh (Claude Code, Codex, Gemini CLI) **được đọc** quy tắc khi mở phiên; ứng dụng chat trên web hay điện thoại không đọc file trên máy nên không nằm trong phạm vi này. Nó cũng không bảo đảm trợ lý làm đúng. Trợ lý của cá nhân chạy với quyền của người dùng, ngoài hàng rào của Trạm.
 
-## 10. Dự kiến cho phiên bản sau
+## 10. Lấy tài liệu từ máy chủ
+
+Thêm hai thư mục trong `_hop-thu` và một thư mục cạnh nó. Trạm cũ không biết tới chúng vẫn chạy bình thường.
+
+| Thư mục | Ai ghi | Nội dung |
+|---|---|---|
+| `_hop-thu\xin\<mã>.json` | Máy nhân viên (Trạm hoặc trợ lý) | `{"hoi": "<mô tả tài liệu>"}` hoặc `{"chon": <id>}`. Mã gồm chữ thường, số, gạch ngang, 6 đến 40 ký tự. |
+| `_hop-thu\tra\<mã>.json` | Trung tâm | `tt` là `da-giao` (kèm `file`), `chon` (kèm `ds`), `cho-duyet`, `khong-thay` hoặc `tu-choi` (kèm `loi`). Mỗi dòng của `ds`: `id`, `ten`, `goc`, `loai`, `thu_muc`, `ngay`, `kb`, `quyen`. |
+| `Tai-lieu-nhan\` | Trung tâm | Bản chép tài liệu đã giao. Trùng tên thì thêm số, không ghi đè. Thư mục này không vào sổ mục lục. |
+
+Phiếu đã có câu trả lời cùng mã thì trung tâm không xử lý lại. Trạm dọn phiếu và câu trả lời cũ hơn hai ngày. Dòng lệnh: `Tram.exe --lay "hợp đồng nguyễn văn a"` và `Tram.exe --lay-so <id>`.
+
+## 11. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 
