@@ -211,13 +211,54 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .watch .more .watch{margin-top:6px;max-height:none;overflow:visible}
 .watch .btn{padding:4px 11px;font-size:12.5px}
 /* ra lệnh: một thẻ, hai việc. Giao việc cho một người, hoặc hỏi Toà Điều hành */
-.seg{display:flex;gap:3px;background:var(--panel2);border-radius:999px;padding:3px;margin:0 0 10px;width:fit-content;max-width:100%}
+.seg{display:flex;gap:3px;background:var(--panel2);border-radius:999px;padding:3px;margin:0 0 10px;width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
 .seg button{font:inherit;font-size:var(--t-sm);font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:4px 14px;cursor:pointer;white-space:nowrap}
 .seg button:hover{color:var(--fg)}
 .seg button[aria-selected="true"]{background:var(--fg);color:var(--panel)}
 .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .cmd .pane{display:none}
-.cmd[data-mode="giao"] .pane[data-pane="giao"],.cmd[data-mode="hoi"] .pane[data-pane="hoi"]{display:block}
+.cmd[data-mode="giao"] .pane[data-pane="giao"],.cmd[data-mode="hoi"] .pane[data-pane="hoi"],.cmd[data-mode="kh"] .pane[data-pane="kh"]{display:block}
+.seg b{font-weight:700;font-size:11px;line-height:16px;min-width:16px;padding:0 4px;border-radius:999px;background:var(--mark);color:#1b1300;display:inline-block;text-align:center;margin-left:2px}
+.seg b:empty{display:none}
+/* việc lớn: mỗi kế hoạch một thẻ; các bước đánh số vì chúng nối nhau theo thứ tự */
+.kh-form{align-items:flex-start}
+@media (max-width:460px){.kh-form{flex-wrap:wrap}.kh-form textarea{flex-basis:100%}}
+.kh-form textarea{flex:1 1 auto;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 11px;resize:vertical;min-height:40px;line-height:1.4}
+.kh-form textarea::placeholder{color:var(--muted);opacity:1}
+.kh-form textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.khs{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;scrollbar-width:thin}
+.khs .none{color:var(--muted);font-size:var(--t-sm);line-height:1.45}
+.kh{background:var(--panel2);border-radius:var(--r-md);padding:10px 12px;border-left:4px solid var(--off)}
+.kh.cho-duyet{background:var(--t-yellow);border-left-color:var(--mark)}
+.kh.dang-chay,.kh.dang-lap{border-left-color:var(--accent)}
+.kh.xong{border-left-color:var(--ready)}
+.kh.loi{border-left-color:var(--danger)}
+.kh-h{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.kh-t{font-weight:600;line-height:1.35;overflow-wrap:anywhere;min-width:0}
+.chip{flex:none;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--off-bg);color:var(--off);white-space:nowrap}
+.chip.cho-duyet{background:var(--wait-bg);color:var(--wait)}
+.chip.dang-chay,.chip.dang-lap{background:var(--t-blue);color:var(--accent)}
+.chip.xong{background:var(--ready-bg);color:var(--ready)}
+.chip.loi{background:var(--t-pink);color:var(--danger)}
+.kh-g,.kh-cb,.kh-loi{margin:4px 0 0;font-size:var(--t-sm);color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.kh-cb{color:var(--wait)}
+.kh-loi{color:var(--danger)}
+.kh-b{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.kh-b li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start}
+.kh-b .no{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--panel);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+.kh-b li.xong .no{background:var(--ready);color:var(--panel);box-shadow:none}
+.kh-b li.da-giao .no,.kh-b li.dang-lam .no{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.kh-b li.tra-lai .no{background:var(--danger);color:var(--panel);box-shadow:none}
+.kh-b p{margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.kh-b .m{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center}
+.kh-b .m select{font:inherit;font-size:12.5px;padding:1px 4px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.kh-b .m select:focus-visible,.kh-b .bo input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.kh-b .bo{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.kh-b .bt{font-weight:600;color:var(--fg)}
+.kh-b .kq{font-size:12.5px;color:var(--ready);margin-top:3px}
+.kh-b li.tra-lai .kq{color:var(--danger)}
+.kh-nut{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .quick{flex-wrap:nowrap}
 .quick select{flex:0 1 auto;max-width:30%;padding:6px 8px}
 @media (max-width:460px){.quick{flex-wrap:wrap}.quick select{max-width:none;flex:1 1 100%}}
@@ -366,6 +407,7 @@ dialog.pal::backdrop{background:#0f1b2d59}
       <section class="panel cmd" id="cmd" data-mode="giao" aria-label="Ra lệnh">
         <div class="seg" id="seg" role="tablist" aria-label="Ra lệnh">
           <button type="button" role="tab" data-mode="giao" aria-selected="true">Giao việc</button>
+          <button type="button" role="tab" data-mode="kh" aria-selected="false">Việc lớn <b id="kh-n"></b></button>
           <button type="button" role="tab" data-mode="hoi" aria-selected="false">Hỏi Toà Điều hành</button>
         </div>
         <div class="pane" data-pane="giao">
@@ -389,6 +431,15 @@ dialog.pal::backdrop{background:#0f1b2d59}
             <div class="col" data-col="xong"><ul id="t-xong"></ul></div>
           </div>
           <span id="tasks-count" hidden></span>
+        </div>
+        <div class="pane" data-pane="kh">
+          <form class="ask kh-form" id="kh-form" novalidate>
+            <textarea id="kh-in" rows="2" maxlength="1200" placeholder="Mục tiêu, ví dụ: báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu" aria-label="Mục tiêu cho đầu não"></textarea>
+            <button type="submit" class="btn go" id="kh-btn">Lập kế hoạch</button>
+          </form>
+          <p class="err" id="kh-err" hidden>Viết rõ mục tiêu, ít nhất 15 ký tự: cần làm gì, cho ai, hạn khi nào.</p>
+          <p class="fine">Đầu não chia mục tiêu thành từng bước cho từng người. Không bước nào được giao khi anh chưa bấm Duyệt.</p>
+          <ul class="khs" id="kh-ds"></ul>
         </div>
         <div class="pane" data-pane="hoi">
           <div class="msgs" id="msgs" aria-live="polite"></div>
