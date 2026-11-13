@@ -6,7 +6,9 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
-| 13/11/2026 | #26 (chờ gộp) | Trang dùng hằng ngày cho nhân viên; người trong văn phòng 3D không đi xuyên vách |
+| 13/11/2026 | #28 (chờ gộp) | Vai: nhiều tác nhân trên một máy, mỗi tác nhân một vai; vào ca tự nạp vai và đúng kỹ năng của vai, thiếu thì không chạy; chỉ nhận việc của vai; làm trong khuôn |
+| 13/11/2026 | #27 | Trạm tự cài: tự tìm thư mục làm việc, tự chạy khi bật máy, từ chối chạy trên máy chủ |
+| 13/11/2026 | #26 | Trang dùng hằng ngày cho nhân viên; người trong văn phòng 3D không đi xuyên vách |
 | 13/11/2026 | #25 | Trạm thành `Tram.exe` bấm đúp là chạy, không cần Python. Đã thử với Claude thật trên máy host: nhận việc, làm xong sau 6 giây, dựng file Word |
 | 13/11/2026 | #24 | Bộ tài liệu PRD, ARCHITECTURE, DESIGN, RULES, TASKS, PROGRESS |
 | 13/11/2026 | #23 | Tải kỹ năng lên ngay trên trang |
@@ -32,6 +34,6 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 
 ## Bước tiếp theo
 
-1. Chủ gộp PR #25 và làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
+1. Chủ gộp PR #28 và làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
 2. Chép `Tram.exe` sang máy làm việc của chủ, bấm đúp, rồi thử vòng giao việc giữa hai máy.
 3. Chuyển dần Thủ Kho, Giao Liên, Thư Ký sang khuôn phòng ban mô-đun.

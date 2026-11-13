@@ -321,6 +321,106 @@ class Tram(unittest.TestCase):
         with open(os.path.join(nha, '_hop-thu', 'viec-xong', 'claude-1', ma + '.md'), encoding='utf-8') as f:
             self.assertTrue(f.read().startswith('---\ngiao-thuc: 1\nid: ' + ma + '\n'))  # phần đầu còn nguyên
 
+    def vai_mau(self, kho, ten='bao-gia', ky='bao-gia', them_kn=True):
+        chung = os.path.join(kho, 'Chung', 'Claude')
+        viet(os.path.join(chung, 'vai', ten, 'VAI.md'), '---\nmo-ta: Soạn báo giá phế liệu\nky-nang: %s\n---\nGiá lấy từ bảng giá tuần này, không tự ước lượng.\n' % ky)
+        if them_kn:
+            viet(os.path.join(chung, 'ky-nang', 'bao-gia', 'SKILL.md'), '---\nname: bao-gia\ndescription: Cách soạn báo giá.\n---\nBước 1.\n')
+            viet(os.path.join(chung, 'ky-nang', 'hop-dong', 'SKILL.md'), '---\nname: hop-dong\ndescription: Cách soạn hợp đồng.\n---\nBước 1.\n')
+        return chung
+
+    def test_tac_nhan_giu_vai_chi_nhan_viec_cua_vai_va_chi_theo_ky_nang_cua_vai(self):
+        kho, nha, goi = self.dung('vai')
+        chung = self.vai_mau(kho)
+        d = datetime.datetime(2026, 11, 13, 9, 0, 0)
+        hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá sắt cho công ty A', d, can='bao-gia')
+        hop_thu.dat_viec(kho, 'Lan', 'Soạn hợp đồng cho công ty B', d + datetime.timedelta(seconds=1), can='hop-dong')
+        hop_thu.dat_viec(kho, 'Lan', 'Tóm tắt file mới hôm nay', d + datetime.timedelta(seconds=2))
+        self.assertEqual(tram.chay(nha, 'claude-2', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung, vai='bao-gia'), 1)
+        loi = goi[0][1]
+        self.assertIn('Soạn báo giá sắt', loi)                                   # chỉ nhận việc của vai mình
+        self.assertIn('vai "bao-gia"', loi)
+        self.assertIn('không tự thêm bước, không tự chế cách làm khác', loi)
+        self.assertIn('Giá lấy từ bảng giá tuần này', loi)                       # quy tắc riêng của vai đi vào lời dặn
+        self.assertIn('bao-gia (Cách soạn báo giá.)', loi)
+        self.assertNotIn('hop-dong', loi)                                       # kỹ năng ngoài vai không được đưa vào
+        self.assertEqual(tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung), 1)
+        self.assertIn('Tóm tắt file mới', goi[1][1])                            # tác nhân không vai chỉ nhận việc không đòi vai
+        h = hop_thu.doc(kho, 'Lan', time.time())
+        self.assertEqual(h['inbox'], 1)                                          # việc hợp đồng vẫn chờ tác nhân giữ vai đó
+        ag = {a['name']: a for a in h['agents']}
+        self.assertEqual((ag['claude-2']['vai'], ag['claude-2']['ky_nang'], ag['claude-1']['vai']), ('bao-gia', ['bao-gia'], ''))
+
+    def test_vai_thieu_ky_nang_hay_nguon_chua_co_hang_rao_thi_khong_vao_ca(self):
+        kho, nha, goi = self.dung('vai2')
+        chung = self.vai_mau(kho, ky='bao-gia, khong-co')
+        with self.assertRaises(ValueError) as e:
+            tram.vao_ca(nha, 'claude-1', chung, 'bao-gia')
+        self.assertIn('khong-co', str(e.exception))
+        with self.assertRaises(ValueError):
+            tram.vao_ca(nha, 'claude-1', chung, 'chua-soan')
+        with self.assertRaises(ValueError):
+            tram.vao_ca(nha, 'claude-1', None, 'bao-gia')                         # máy chưa có Chung\Claude
+        with self.assertRaises(ValueError) as e:
+            tram.vao_ca(nha, 'gemini-1', chung, '', 'gemini')
+        self.assertIn('hàng rào', str(e.exception))
+        self.assertEqual(tram.main([nha, '--vai', 'bao-gia', '--chung', chung, '--mot-lan']), 2)
+        self.assertEqual(goi, [])
+
+    def test_viec_ngoai_vai_thi_khong_lam_va_bao_ro(self):
+        kho, nha, goi = self.dung('vai3', dap=(True, 'NGOAI-VAI: việc này là hợp đồng, không phải báo giá.'))
+        chung = self.vai_mau(kho)
+        hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá nhưng thật ra là hợp đồng', datetime.datetime(2026, 11, 13, 9, 0, 0), can='bao-gia')
+        tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung, vai='bao-gia')
+        t = hop_thu.doc(kho, 'Lan', time.time())['tasks'][0]
+        self.assertIn('Không làm: việc này ngoài vai "bao-gia"', t['ket_qua'])
+
+    def test_giao_viec_cho_vai_tu_trang(self):
+        viet(os.path.join(srv.VAI_CHUNG, 'bao-gia', 'VAI.md'), '---\nmo-ta: Soạn báo giá\nky-nang: bao-gia\n---\n')
+        self.addCleanup(shutil.rmtree, os.path.join(srv.VAI_CHUNG, 'bao-gia'), True)
+        with srv.lock:
+            cu = srv.snap.get('vai', [])
+            srv.snap['vai'] = srv.ky_nang.doc_vai(srv.VAI_CHUNG)
+        self.addCleanup(srv.snap.__setitem__, 'vai', cu)
+        self.assertEqual(srv.snapshot(0)['vai'], [{'name': 'bao-gia', 'desc': 'Soạn báo giá', 'skills': ['bao-gia']}])
+        with srv.lock:
+            ten = srv.snap['staff_base'][0]['name'] if srv.snap['staff_base'] else None
+        if ten:
+            self.assertIn('error', post('/api/act', {'do': 'assign', 'staff': ten, 'text': 'Soạn báo giá cho công ty A', 'can': 'khong-co'})[1])
+            r = post('/api/act', {'do': 'assign', 'staff': ten, 'text': 'Soạn báo giá cho công ty A thật', 'can': 'bao-gia'})[1]
+            self.assertIn('cho vai bao-gia', r['msg'])
+
+    def test_tram_dat_quy_tac_khoi_dau_cho_moi_tro_ly_mo_trong_thu_muc(self):
+        kho, nha, goi = self.dung('kd')
+        chung = self.vai_mau(kho)
+        viet(os.path.join(chung, 'CLAUDE.md'), 'Quy tắc công ty: xưng hô lịch sự với khách.')
+        viet(os.path.join(nha, 'CLAUDE.md'), 'Ghi chú riêng của Lan.\n')
+        viet(os.path.join(nha, '.claude', 'skills', 'cua-lan', 'SKILL.md'), '---\nname: cua-lan\n---\n')
+        doi = tram.dat_khoi_dau(nha, chung, ['bao-gia'])
+        self.assertEqual(doi, ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md'])
+        for f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
+            with open(os.path.join(nha, f), encoding='utf-8') as fh:
+                t = fh.read()
+            self.assertIn(tram.DAU_KHOI, t)
+            self.assertIn('đọc hết file SKILL.md của kỹ năng đó trước', t)
+            self.assertIn('Quy tắc công ty: xưng hô lịch sự với khách.', t)   # quy tắc chung của công ty đi vào
+            self.assertIn('**bao-gia**: Cách soạn báo giá.', t)
+            self.assertIn('Giá lấy từ bảng giá tuần này', t)                   # quy tắc riêng của vai
+        with open(os.path.join(nha, 'CLAUDE.md'), encoding='utf-8') as fh:
+            self.assertTrue(fh.read().endswith('Ghi chú riêng của Lan.\n'))   # phần người dùng tự viết giữ nguyên
+        self.assertTrue(os.path.isfile(os.path.join(nha, '.claude', 'skills', 'bao-gia', 'SKILL.md')))   # Claude Code tự thấy kỹ năng
+        self.assertEqual(tram.dat_khoi_dau(nha, chung, ['bao-gia']), [])          # không đổi gì thì không ghi lại
+        shutil.rmtree(os.path.join(chung, 'ky-nang', 'hop-dong'))
+        tram.dat_khoi_dau(nha, chung, ['bao-gia'])
+        self.assertFalse(os.path.exists(os.path.join(nha, '.claude', 'skills', 'hop-dong')))   # kỹ năng bị gỡ thì bản chép cũng gỡ
+        self.assertTrue(os.path.exists(os.path.join(nha, '.claude', 'skills', 'cua-lan')))     # kỹ năng người dùng tự đặt giữ nguyên
+        cho, cam = tram.quyen(nha)
+        self.assertIn('CLAUDE.md)', cam)
+        self.assertIn('/.claude/**)', cam)                                      # việc của Trạm không sửa được quy tắc hay kỹ năng
+        hop_thu.dat_viec(kho, 'Lan', 'Việc thử sau khi đặt quy tắc', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung)
+        self.assertFalse(any(f.endswith('.docx') for f in os.listdir(nha)))     # file quy tắc không bị dựng thành Word
+
     def test_hai_tram_khong_nhan_trung_mot_viec(self):
         kho, nha, goi = self.dung('b')
         hop_thu.dat_viec(kho, 'Lan', 'Việc duy nhất trong hộp thư', datetime.datetime(2026, 11, 13, 9, 0, 0))

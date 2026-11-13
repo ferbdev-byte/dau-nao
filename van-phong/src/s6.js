@@ -90,7 +90,7 @@ function updUI(){
 }
 
 /* ================= bảng điều hành: điều cần để ý và việc đã giao ================= */
-const watchEl=$('watch'),quickWho=$('quick-who'),quickIn=$('quick-in'),quickErr=$('quick-err');
+const quickVai=$('quick-vai'),watchEl=$('watch'),quickWho=$('quick-who'),quickIn=$('quick-in'),quickErr=$('quick-err');
 let opsKey='',whoKey='',opsW=[],opsT=[];const SEV={cao:'Cần làm ngay',vua:'Nên xem',thap:'Ghi nhận'};
 /* mô phỏng tự rút ra điều cần để ý từ trạng thái của nó; bản trực tiếp nhận danh sách từ máy chủ */
 function demoWatch(){
@@ -126,9 +126,12 @@ $('ops').addEventListener('click',ev=>{
     if(w.do&&live){b.disabled=true;hostAct(w.do,'brain').then(()=>{opsKey=''})}else if(w.run)w.run();else{const id=w.sel||(ownerOf[w.ai]&&ownerOf[w.ai].id);if(id){stopTour();select(id,true)}}}
   else if(b.dataset.s!=null){const r=ownerOf[b.dataset.s];if(r){stopTour();select(r.id,true)}}
 });
-$('quick').addEventListener('submit',ev=>{ev.preventDefault();const r=R[quickWho.value],t=quickIn.value.trim();if(!r||t.length<8){quickErr.hidden=false;return}quickErr.hidden=true;quickIn.value='';giveStaff(r,t)});
+$('quick').addEventListener('submit',ev=>{ev.preventDefault();const r=R[quickWho.value],t=quickIn.value.trim();if(!r||t.length<8){quickErr.hidden=false;return}quickErr.hidden=true;quickIn.value='';giveStaff(r,t,quickVai.value)});
 quickIn.addEventListener('input',()=>{quickErr.hidden=true});
 function updOps(){
+  /* vai công ty soạn sẵn: chọn một vai thì chỉ tác nhân giữ vai đó nhận việc */
+  {const vs=live?(LIVE.vai||[]):[],kv=vs.map(v=>v.name).join('|');if(kv!==quickVai.dataset.k){quickVai.dataset.k=kv;const cu=quickVai.value;
+    quickVai.innerHTML='<option value="">Vai: bất kỳ</option>'+vs.map(v=>'<option value="'+esc(v.name)+'" title="'+esc(v.desc+' Kỹ năng: '+v.skills.join(', '))+'">Vai: '+esc(v.name)+'</option>').join('');quickVai.value=cu;quickVai.hidden=!vs.length}}
   const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v}
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
 }

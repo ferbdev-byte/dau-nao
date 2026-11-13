@@ -24,7 +24,8 @@ C:\Kho\                         kho chung của công ty
 │  ├─ _hop-thu\                 hộp thư: viec-moi, dang-lam, viec-xong, trang-thai
 │  └─ _ky-nang\<kỹ năng>\       kỹ năng riêng, mỗi cái có SKILL.md
 ├─ Chung\Claude\                lời dặn và kỹ năng chung cho mọi Claude
-│  └─ ky-nang\<kỹ năng>\
+│  ├─ ky-nang\<kỹ năng>\
+│  └─ vai\<vai>\VAI.md         vai của tác nhân: mô tả, kỹ năng bắt buộc, quy tắc riêng
 └─ _DAU-NAO\                    repo này
    ├─ van-phong\                máy chủ và trang điều hành
    │  ├─ server.py              lắp ráp, vòng lặp, HTTP

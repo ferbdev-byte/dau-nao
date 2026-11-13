@@ -6,6 +6,7 @@ Hộp thư là không gian giao thức giữa trung tâm và Claude trên máy n
 """
 import json
 import os
+import re
 
 from . import mien
 
@@ -33,8 +34,10 @@ def _claude(base, now):
                 mt = os.path.getmtime(p)
             except Exception:
                 continue
-            ds.append({'name': f[:-5][:30], 'viec': str(j.get('viec', ''))[:120] if isinstance(j, dict) else '',
-                       't': mt, 'active': now - mt < SONG})
+            j = j if isinstance(j, dict) else {}
+            ds.append({'name': f[:-5][:30], 'viec': str(j.get('viec', ''))[:120], 't': mt, 'active': now - mt < SONG,
+                       'vai': re.sub(r'[^a-z0-9\-]', '', str(j.get('vai') or ''))[:40], 'nguon': re.sub(r'[^a-z0-9\-]', '', str(j.get('nguon') or 'claude'))[:20],
+                       'ky_nang': [re.sub(r'[^a-z0-9\-]', '', str(k))[:40] for k in (j.get('ky_nang') or [])[:12] if isinstance(k, str)]})
     except OSError:
         pass
     return ds
@@ -74,7 +77,7 @@ def doc(kho, nguoi, now):
             'doing_old': min((t['updated'] for t in lam), default=None)}
 
 
-def dat_viec(kho, nguoi, text, now_dt):
+def dat_viec(kho, nguoi, text, now_dt, can=''):
     """Trung tâm giao một việc: tạo đúng một file mới trong viec-moi. Đây là thao tác ghi duy nhất vào thư mục nhân viên."""
     base = os.path.join(kho, 'Nhan-vien', nguoi, TEN)
     for sub in ('viec-moi', 'dang-lam', 'viec-xong', 'trang-thai'):
@@ -82,5 +85,5 @@ def dat_viec(kho, nguoi, text, now_dt):
     ma = mien.ma_viec(now_dt, text)
     p = os.path.join(base, 'viec-moi', ma + '.md')
     with open(p, 'x', encoding='utf-8', newline='\n') as f:     # 'x': không bao giờ ghi đè file đã có
-        f.write(mien.soan_viec(ma, nguoi, text, now_dt))
+        f.write(mien.soan_viec(ma, nguoi, text, now_dt, can=can))
     return ma

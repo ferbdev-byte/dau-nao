@@ -128,6 +128,10 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 | **Thực thi** | Claude của từng Người | Thư mục của Người đó và `Chung` | Nhận Việc từ hộp thư, làm, trả kết quả |
 | **Xưởng mã** | Các model trong AI Lab qua Agent Orchestrator | Kho mã của trung tâm và các kho mã khác của công ty đã đăng ký trong Agent Orchestrator | Sửa phần mềm, mỗi việc kết thúc ở một PR chờ chủ duyệt |
 
+**Một Người, nhiều Tác nhân, mỗi Tác nhân một vai.** Trên mỗi máy, Trạm chạy tới năm Tác nhân. Tác nhân giữ vai chỉ nhận việc của vai đó và chỉ thấy kỹ năng của vai; vai do công ty soạn sẵn trong `Chung\Claude\vai`. Tầng Điều hành giao việc cho một vai thay vì cho một Tác nhân cụ thể, nên thêm hay bớt Tác nhân không phải sửa gì ở trung tâm. Đặc tả ở mục 8 của `GIAO-THUC.md`.
+
+**Mọi trợ lý đọc quy tắc trước khi làm.** Trạm đặt cùng một khối quy tắc công ty vào `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ở thư mục làm việc và chép kỹ năng vào `.claude\skills`, nên cả trợ lý cá nhân người dùng tự mở (Claude Code, Codex, Gemini CLI) cũng đọc quy tắc và thấy kỹ năng ngay khi mở phiên. Đặc tả ở mục 9 của `GIAO-THUC.md`.
+
 **Trạm là động cơ của tầng Thực thi.** `tram/tram.py` chạy trên máy nhân viên, 20 giây xem hộp thư một lần. Trạm làm phần giao thức bằng mã: nhận việc, báo nhịp tim, ghi kết quả, trả việc, làm tiếp việc dở sau khi bị ngắt. Claude chỉ làm phần việc và trả về một đoạn kết quả. Giao thức không còn phụ thuộc vào việc model có nhớ làm đủ các bước hay không. Người dùng vẫn có thể mở Claude và tự nói "kiểm tra hộp thư"; hai cách không giẫm lên nhau vì nhận việc là thao tác chuyển file.
 
 **Markdown và CSV là nguồn, Word và Excel là bản dựng.** Claude trong hàng rào không chạy được lệnh nên không tự tạo được file văn phòng. Claude viết văn bản thành `.md` và bảng tính thành `.csv`; Trạm dựng `.docx` và `.xlsx` từ đó bằng mã, chỉ với thư viện chuẩn. Sửa lại thì Claude sửa file nguồn và Trạm dựng bản mới; Trạm không bao giờ ghi đè một file Word hay Excel đã có, vì người dùng có thể đã sửa tay. Trong bảng tính chỉ các công thức tính toán thường gặp được giữ làm công thức, thứ khác ghi thành chữ.
@@ -187,6 +191,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 13 | Kỹ năng của một Người chỉ tới Claude của người khác sau khi chủ đưa nó sang phần chung. Chỉ phần chữ được chép; một Việc không sửa được kỹ năng. | `ky_nang.chep()` và `ky_nang.nhan()` chỉ nhận `.md`, `.txt`, `.csv`; lệnh `skill_share` và cổng tải lên `/api/skill` chỉ đến từ trang trên máy host, và kỹ năng tải lên chỉ vào phần chung, không vào `_ky-nang` của ai; Trạm cấm ghi vào `_ky-nang`; kiểm thử |
 | 14 | Trung tâm chỉ đọc hệ thống kế toán, và chỉ giữ số đếm. | `ke_toan.py` chỉ dùng GET và lọc câu trả lời; kiểm thử với hệ thống giả trả thừa số tiền |
 | 15 | Một phòng ban chỉ làm đúng những lệnh nó tự khai, và trạng thái của nó không chứa bí mật. | Máy chủ đối chiếu lệnh gửi lên với `lenh()` của phòng trước khi gọi `lam()`; trang chỉ nhận thẻ đã soạn (`mo_ta`), không nhận trạng thái thô; kiểm thử |
+| 16 | Tác nhân giữ vai chỉ nhận việc của vai đó và chỉ được thấy kỹ năng của vai; thiếu vai hay thiếu kỹ năng thì không vào ca. Chỉ nguồn có hàng rào cứng mới được chạy. | `tram.hop_vai()`, `tram.nap_vai()`, `tram.vao_ca()`; kiểm thử |
 
 ## 10. Cấu trúc mã
 

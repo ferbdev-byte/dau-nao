@@ -181,3 +181,34 @@ def nhan(files, goc, goi_y=''):
         shutil.rmtree(tam, ignore_errors=True)
         raise
     return ten, len(nhan_ds), bo
+
+
+def doc_vai(goc):
+    """Danh mục vai trong Chung\\Claude\\vai: mỗi vai một thư mục có VAI.md, ghi mo-ta và ky-nang ở phần đầu."""
+    ra = []
+    try:
+        ten_ds = sorted(os.listdir(goc))
+    except OSError:
+        return ra
+    for ten in ten_ds:
+        p = os.path.join(goc, ten, 'VAI.md')
+        if not TEN_HOP_LE.match(ten) or os.path.islink(os.path.join(goc, ten)) or not os.path.isfile(p):
+            continue
+        try:
+            with open(p, encoding='utf-8-sig', errors='replace') as f:
+                dong = f.read(4000).replace('\r\n', '\n').split('\n')
+        except OSError:
+            continue
+        meta = {}
+        if dong and dong[0].strip() == '---':
+            for ln in dong[1:40]:
+                if ln.strip() == '---':
+                    break
+                k, s, v = ln.partition(':')
+                if s:
+                    meta[k.strip().lower()] = ' '.join(v.split())
+        kn = [k for k in re.split(r'[,;\s]+', meta.get('ky-nang', '').lower()) if TEN_HOP_LE.match(k)]
+        ra.append({'name': ten, 'desc': meta.get('mo-ta', '')[:240], 'skills': kn[:12]})
+        if len(ra) >= 30:
+            break
+    return ra
