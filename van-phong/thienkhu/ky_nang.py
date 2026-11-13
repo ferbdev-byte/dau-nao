@@ -117,3 +117,67 @@ def chep(nguon, dich):
         shutil.rmtree(tam, ignore_errors=True)
         raise
     return len(chep_ds), bo
+
+
+PHAN_HOP_LE = re.compile(r'[^\\/:*?"<>|\x00-\x1f]{1,80}$')
+
+
+def ten_tu(meta_name, goi_y):
+    """Tên thư mục cho một kỹ năng tải lên: lấy `name:` trong SKILL.md, không có thì lấy tên gợi ý; bỏ dấu, viết thường, nối bằng gạch ngang."""
+    import unicodedata
+    for t in (meta_name, goi_y):
+        t = unicodedata.normalize('NFD', str(t or '').replace('đ', 'd').replace('Đ', 'D'))
+        t = ''.join(c for c in t if not unicodedata.combining(c)).lower()
+        t = re.sub(r'[^a-z0-9]+', '-', t).strip('-')[:40].strip('-')
+        if TEN_HOP_LE.match(t):
+            return t
+    return ''
+
+
+def nhan(files, goc, goi_y=''):
+    """Dựng một kỹ năng mới trong goc từ các file chữ tải lên trang. Trả về (tên, số file đã nhận, số file bị bỏ).
+
+    files là danh sách {'path': đường dẫn tương đối, 'text': nội dung}. Chỉ nhận .md, .txt, .csv, tối đa ba tầng thư mục.
+    Phải có SKILL.md ở gốc. Kỹ năng trùng tên thì ném FileExistsError, nơi gọi tự dời bản cũ đi trước.
+    """
+    nhan_ds, bo, tong = {}, 0, 0
+    for f in files if isinstance(files, list) else []:
+        if not isinstance(f, dict):
+            bo += 1
+            continue
+        phan = [p for p in str(f.get('path', '')).replace('\\', '/').split('/') if p not in ('', '.')]
+        text = f.get('text')
+        if (not phan or len(phan) > 3 or not isinstance(text, str) or not all(PHAN_HOP_LE.match(p) and p not in ('..',) and not p.startswith('.') for p in phan)
+                or not phan[-1].lower().endswith(CHU)):
+            bo += 1
+            continue
+        b = len(text.encode('utf-8'))
+        if b > 300000 or len(nhan_ds) >= TOI_DA_FILE or tong + b > TOI_DA_BYTE:
+            bo += 1
+            continue
+        rel = '/'.join(phan)
+        if rel.lower() == 'skill.md':
+            rel = 'SKILL.md'
+        nhan_ds[rel] = text
+        tong += b
+    if 'SKILL.md' not in nhan_ds:
+        raise FileNotFoundError('SKILL.md')
+    ten = ten_tu(_dau(nhan_ds['SKILL.md'][:4000]).get('name'), goi_y)
+    if not ten:
+        raise ValueError('ten')
+    dich = os.path.join(goc, ten)
+    if os.path.exists(dich):
+        raise FileExistsError(dich)
+    tam = dich + '.dang-nhan'
+    shutil.rmtree(tam, ignore_errors=True)
+    try:
+        for rel, text in nhan_ds.items():
+            d = os.path.join(tam, *rel.split('/'))
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+            with open(d, 'w', encoding='utf-8', newline='') as fh:
+                fh.write(text)
+        os.rename(tam, dich)
+    except Exception:
+        shutil.rmtree(tam, ignore_errors=True)
+        raise
+    return ten, len(nhan_ds), bo
