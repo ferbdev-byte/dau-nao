@@ -1,0 +1,36 @@
+# PROGRESS: đã xong, còn lỗi, bước tiếp theo
+
+Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
+
+## Đã xong
+
+| Ngày | PR | Việc |
+|---|---|---|
+| 13/11/2026 | #24 (chờ gộp) | Bộ tài liệu PRD, ARCHITECTURE, DESIGN, RULES, TASKS, PROGRESS |
+| 13/11/2026 | #23 | Tải kỹ năng lên ngay trên trang |
+| 13/11/2026 | #22 | Văn phòng sống động hơn: người gõ phím có bóng ba chấm, người đi lại cầm hồ sơ; phần dưới trang viết bằng lời thường |
+| 13/11/2026 | #21 | Phần giữa trang gọn lại: dải số đo mỏng, ba thẻ việc cạnh nhau |
+| 13/11/2026 | #20 | Giao diện v3: văn phòng sáng nhìn từ trên xuống, người và đồ đạc có chi tiết, bóng đổ |
+| 13/11/2026 | #19 | Giao diện v2 (bảng lệnh Ctrl K, dòng kết quả); phòng ban là mô-đun (Kế Toán, Tay Máy) |
+| 13/11/2026 | #18 | Tay Máy dùng agent-desktop, chỉ đọc mặc định |
+| 13/11/2026 | #17 | Kỹ năng: riêng từng người, chủ đưa sang phần chung |
+| 13/11/2026 | #16 | Nối hệ thống kế toán (canh sống chết); AI Lab giao việc theo dự án |
+| 11–12/11/2026 | #1 – #15 | Trang 3D, hộp thư, Trạm có hàng rào cứng, Word và Excel từ kết quả của Claude, tự cập nhật từ `main`, đổi tên thành Bảo Long Scrap, kiến trúc đích |
+
+Đã kiểm với Claude thật: trung tâm giao Việc, Trạm nhận, Claude làm, kết quả về, trên cùng một máy.
+
+## Còn lỗi hoặc còn thiếu
+
+- **Chưa có bản sao lưu nào.** Đã cài rclone, chưa có nơi nhận. Đây là rủi ro lớn nhất.
+- **Chưa tự bật khi khởi động máy.** Mất điện ngày 13/11/2026 lúc 03:16, không gì tự chạy lại.
+- **Vòng giao việc chưa thử trên hai máy.**
+- **Kế toán mới canh sống chết**; đếm việc chờ cần khoá đọc.
+- **Trong văn phòng 3D, thỉnh thoảng người đi xuyên vách kính.**
+- **Chưa đo tốc độ khung hình** của trang trên máy host sau khi thêm bóng đổ.
+- Danh sách đầy đủ: mục 15 "Điểm yếu đã biết" của `KIEN-TRUC.md`.
+
+## Bước tiếp theo
+
+1. Chủ gộp PR #24 và làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
+2. Cài Trạm trên máy làm việc của chủ và thử vòng giao việc giữa hai máy.
+3. Chuyển dần Thủ Kho, Giao Liên, Thư Ký sang khuôn phòng ban mô-đun.

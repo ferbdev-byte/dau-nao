@@ -1,0 +1,99 @@
+# DESIGN: giao diện trang điều hành
+
+Màu, chữ, thành phần và phong cách của trang điều hành (`van-phong/`). Muốn đổi giao diện thì sửa file này trước, rồi mới sửa mã.
+
+## Bảng màu và chữ
+
+Mọi giá trị là biến CSS ở đầu `van-phong/src/head.html`. Thành phần mới dùng biến, không gõ số. Cảnh 3D lấy màu từ `PAL` trong `van-phong/src/s2.js`.
+
+| Biến | Nền sáng | Nền tối | Dùng cho |
+|---|---|---|---|
+| `--bg` | `#eef1f6` | `#0d131b` | Nền trang |
+| `--panel` | `#ffffff` | `#161e29` | Thẻ |
+| `--panel2` | `#f3f5f9` | `#1e2835` | Ô bên trong thẻ, dòng được rê chuột |
+| `--fg` | `#0f1b2d` | `#e6ebf2` | Chữ chính, nút đang chọn |
+| `--muted` | `#586981` | `#96a4b7` | Chữ phụ |
+| `--accent` | `#1f4fd8` | `#7aa5ff` | Nút chính, số lớn, liên kết |
+| `--mark` | `#e3a008` | `#f2b90f` | Dấu nhận diện công ty, mức "nên xem" |
+| `--danger` | `#c5362c` | `#ff8f82` | Mức "cần làm ngay", lỗi |
+| `--ready` / `--wait` / `--off` | xanh lá / vàng nâu / xám | | Ba trạng thái: chạy, chờ, tắt |
+| `--t-pink` / `--t-yellow` / `--t-blue` / `--t-green` | | | Nền nhạt của bốn mức: cần làm ngay, nên xem, đang làm, ổn |
+
+| Chữ | Phông | Dùng cho |
+|---|---|---|
+| Tiêu đề, số lớn | Lexend 600 | Tên công ty, tiêu đề thẻ, số đo |
+| Thân bài | Be Vietnam Pro 400–600 | Mọi chữ còn lại |
+
+Cỡ chữ: 12 px cho nhãn phụ, 13 px cho chữ phụ, 14–15 px cho thân bài, 16–20 px cho tiêu đề, 21–28 px cho số lớn. Bo góc: 8, 12, 16 px; nút và nhãn trạng thái bo tròn hẳn.
+
+## Thành phần
+
+| Thành phần | Trông thế nào | Ở đâu trong mã |
+|---|---|---|
+| Thanh tên | Dính trên cùng khi cuộn | `.top` |
+| Văn phòng 3D | Canvas chiếm hai phần ba chiều cao màn hình | `.view`, cảnh trong `s2.js` |
+| Thẻ đang chọn | Nổi ở góc phải văn phòng; màn hình hẹp thì xuống dưới | `#card`, dựng trong `renderCard()` ở `s1.js` |
+| Hàng nút khu | Viên thuốc, nút đang chọn màu mực | `.dock`, `#zones` |
+| Dải số đo | Một dải mỏng chia bốn ô, chấm màu trước nhãn | `.rail`, dựng trong `updStats()` ở `s6.js` |
+| Cần để ý | Mỗi mục một dòng, vạch màu bên trái là mức độ; ghi chú nhẹ gập lại | `.watch`, `renderOps()` ở `s6.js` |
+| Ra lệnh | Một thẻ, hai nút đổi giữa Giao việc và Hỏi Toà Điều hành | `.cmd`, `setCmd()` ở `s1.js` |
+| Nhật ký | Trục thời gian, chuyện lặp liền nhau gộp có số lần | `.log`, `log()` ở `s1.js` |
+| Ai đang ở văn phòng | Hình đại diện có vòng màu, tên, trạng thái bằng chữ | `.roster` |
+| Kỹ năng | Gập thành một dòng đếm; mỗi kỹ năng một dòng bấm để mở | `.sk`, `skItem()` ở `s1.js` |
+| Bảng lệnh | Hộp thoại Ctrl K, gõ là tìm, Enter là làm | `dialog.pal`, `palAll()` ở `s6.js` |
+| Dòng kết quả | Hiện vài giây ở mép dưới sau mỗi lệnh | `.toast`, `toast()` ở `s6.js` |
+
+## Ai dùng, để làm gì
+
+| Người dùng | Việc cần làm | Giao diện của họ |
+|---|---|---|
+| Chủ | Biết tình hình trong mười giây; giao việc bằng một câu; được báo khi có chuyện | Bảng điều hành; về sau là tin nhắn |
+| Nhân viên | Làm việc như cũ, không học thêm gì | Một thư mục và Claude của họ. Không có màn hình nào của trung tâm. |
+| Tác nhân | Biết chính xác phải làm gì | Giao thức hộp thư và tầng tri thức |
+
+Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ họ cần nằm trong thư mục.
+
+## Thứ tự trên màn hình
+
+Cả công ty vẽ thành **một tầng văn phòng sáng nhìn chéo từ trên xuống**: mỗi phòng ban một phòng vách kính, mỗi người một bàn, mỗi model một tủ máy. Văn phòng là phần chính của trang; mọi thứ khác là thẻ trắng xếp bên dưới.
+
+1. **Thanh tên** (ở lại khi cuộn): tên công ty, nút "Tìm và ra lệnh", nút đếm việc cần để ý (đỏ khi có việc cần làm ngay, bấm là cuộn tới danh sách), bản trực tiếp hay mô phỏng, ngày giờ, nút đổi nền sáng tối.
+2. **Văn phòng 3D**: chiếm khoảng hai phần ba chiều cao màn hình. Mỗi phòng có một nhãn tròn treo trên vách sau; chấm màu trên nhãn và đèn ở góc phòng là trạng thái (xanh chạy, vàng chờ, xám tắt). Thẻ của thứ đang chọn nổi ở góc phải. Hàng nút dưới đáy: Tự xoay, thu phóng, và năm khung nhìn có tên (Toàn cảnh, Điều hành, Kho và hạ tầng, Khu làm việc, AI Lab), Tham quan.
+3. **Bốn số đo** trong một dải mỏng liền nhau: Hồ sơ, Sao lưu, Người và AI, Máy chủ. Chấm trước nhãn là mức độ; số đứng đầu câu viết to. Ô Hồ sơ có mười hai cột nhỏ là hồ sơ về kho theo giờ, từ 7h tới 18h.
+4. **Ba thẻ việc đặt cạnh nhau**, mỗi thẻ tự cuộn bên trong chứ không đẩy trang dài ra:
+   - *Cần để ý*: nặng trước nhẹ sau, mỗi mục một dòng gọn có nút xử lý.
+   - *Ra lệnh*: một thẻ, hai việc, đổi bằng hai nút ở đầu thẻ. "Giao việc" là chọn người, viết một câu, kèm ba ngăn Chờ nhận, Đang làm, Đã xong. "Hỏi Toà Điều hành" là ô hỏi đáp.
+   - *Nhật ký*: một trục thời gian, chuyện mới nhất viết đậm.
+5. **Ai đang ở văn phòng**: một dải gọn thay cho bảng. Mỗi phòng ban, mỗi người, mỗi model là một hình đại diện có vòng màu trạng thái, tên, và dưới tên là trạng thái bằng chữ (Đang chạy, Đang chờ, Chưa cài); việc đang làm hiện khi rê chuột hoặc bấm vào.
+
+Phần dưới văn phòng viết cho người dùng cuối, không cho người lập trình: không mã phiên bản, không tên nhánh, không tên công cụ khi không cần. Ghi chú nhẹ trong Cần để ý gập lại thành một dòng. Nhật ký viết lại dòng kỹ thuật thành lời thường và gộp chuyện lặp liền nhau thành một dòng có số lần. Cuối cùng là lời giải thích gập lại.
+
+Điều cần để ý không nằm trên cùng như bản trước mà hiện ở ba chỗ cùng lúc: nút đếm trên thanh tên, chấm màu trên chính phòng có chuyện, và thẻ đầu tiên dưới văn phòng. Màn hình hẹp hơn 900 px thì thẻ đang chọn rời khỏi văn phòng, xuống nằm ngay bên dưới.
+
+Máy quay luôn nhìn từ một hướng, góc nhìn hẹp (24 độ) và đứng xa, nên hình gần như chiếu trục đo: phòng nào cũng thấy bên trong, không phòng nào che phòng nào. Mỗi khung nhìn tự tính lùi ra bao xa cho vừa vùng sàn của nó, trừ phần bị thẻ đang chọn che; đổi cỡ cửa sổ thì tính lại.
+
+**Bảng lệnh** (Ctrl K hoặc phím /): gõ là tìm, Enter là làm. Nó gom mọi thứ bấm được trên trang: xem một phòng ban hay một người, mọi nút trong thẻ của họ, chuyển ngăn việc, điều khiển camera. Gõ "tên người: việc" là giao việc ngay không rời bàn phím. Sau mỗi lệnh gửi lên máy host, một dòng kết quả hiện vài giây ở mép dưới.
+
+## Quy tắc
+
+- Không có gì giả ở bản trực tiếp. Thứ không đo được thì không vẽ.
+- Mỗi cảnh báo kèm một hành động. Không có hành động thì kèm một câu chỉ cách xử lý.
+- Trạng thái dùng ba mức nhất quán ở mọi nơi: chạy, chờ, tắt; điều cần để ý dùng ba mức: cần làm ngay, nên xem, ghi nhận. Màu không bao giờ là tín hiệu duy nhất, luôn có chữ.
+- Một khái niệm một tên. "Việc" ở bảng điều hành, trong hộp thư và trong mã là cùng một thứ.
+- Mô phỏng và trực tiếp dùng chung giao diện và chung hình dạng dữ liệu, để thứ thử trong mô phỏng là thứ sẽ chạy thật.
+- Thẻ chỉ dùng cho thứ người ta xem riêng: một điều cần để ý, một Việc, thứ đang chọn, một số đo. Danh sách dùng hàng.
+- Nhãn viết thường như câu, không viết hoa cả chữ.
+- Lời giải thích không nằm trên đường đi của mắt: gập vào cuối trang. Ô trống thì nói bước tiếp theo.
+- Nhật ký chỉ ghi chuyện của công ty: hồ sơ, việc, máy, sao lưu. Mã của trung tâm thay đổi không phải tin của công ty.
+
+## Hình thức
+
+Ý tưởng là **văn phòng nhìn từ trên xuống**, theo mẫu chủ chọn ngày 13/11/2026: nền sáng, sàn trắng, vách kính xanh, người và đồ đạc là khối màu đơn giản, cây là quả cầu xanh trên thân mảnh. Mỗi phòng ban có màu riêng, nhuộm nhẹ lên sàn phòng, áo của người trong phòng và màn hình trên bàn. Thẻ trắng bo góc, nút hình viên thuốc, nút đang chọn màu mực đậm. Màu mang nghĩa giữ nguyên ở mọi nơi: hồng là cần làm ngay, vàng là nên xem, xanh dương là đang làm, xanh lá là đã xong hoặc ổn.
+
+Hình trong cảnh là mô hình có chi tiết chứ không phải khối trơn: người có chân, thân, hai tay có khuỷu, đầu, tóc; bàn có ngăn kéo, ghế có chân sao, màn hình có chữ chạy, cây nhiều tán, bóng đổ mềm xuống sàn. Cử động đi theo trạng thái thật, không trang trí suông: phòng đang chạy hay đang chờ thì người gõ phím, trên đầu có bóng ba chấm nhảy (thấy được cả khi nhìn toàn cảnh), thỉnh thoảng ngừng tay nhìn quanh; chưa có thì ghế trống; năm nhân viên cầm hồ sơ đi lại giữa các phòng qua cửa trước; phòng được gọi thì người vẫy tay; mỗi Claude đang chạy là một chú máy lơ lửng chớp mắt cạnh bàn; hồ sơ là tờ giấy vừa bay vừa xoay. Mọi hình dựng bằng mã trong `src/s2.js`, không tải file mô hình từ ngoài, để trang chạy được khi máy host không có mạng.
+
+Thứ gì dài thì gập lại để không chiếm chỗ: danh sách kỹ năng trong thẻ chỉ hiện một dòng đếm, bấm mới mở; mỗi kỹ năng một dòng lấy câu đầu của mô tả làm tên, bấm mới hiện tên thư mục và phần "dùng khi nào".
+
+Nền sáng là mặc định, kể cả khi máy đặt nền tối; nút trên thanh tên đổi sang nền tối và trình duyệt nhớ lựa chọn. Cảnh 3D đổi bảng màu theo nền (`PAL` trong `src/s2.js`).
+
+Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số. Chuyển động có nghĩa: vòng màu loang trên sàn khi một phòng có việc, chấm màu chạy dọc cáp khi có dữ liệu, hồ sơ là chấm bay về kho. Lúc mở trang các khối trượt vào một lần; tắt khi máy đặt giảm chuyển động.
