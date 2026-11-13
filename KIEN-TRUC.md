@@ -233,6 +233,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | `van-phong/thienkhu/phong/__init__.py` | Lớp `Phong`, và ba hàm biến một phòng thành thứ trang dùng được: `mo_ta`, `dieu_can_de_y`, `hop_le` | Cắt độ dài, kiểm màu và mã ở đây, để một phòng viết ẩu không làm hỏng trang. |
 | `van-phong/thienkhu/phong/ke_toan.py` | Phòng Kế toán: canh sống chết, đếm việc đang chờ | Gọi mạng qua `thienkhu/ke_toan.py`. Chỉ đọc. |
 | `van-phong/thienkhu/phong/tay_may.py` | Phòng Tay Máy: công cụ đã cài chưa, lần dùng gần nhất | Không có lệnh nào: máy chủ không chạy được công cụ này. |
+| `van-phong/thienkhu/phong/tin_nhan.py` | **Chưa bật** (chủ chưa cần, 13/11/2026; bật lại bằng cách ghi lớp này vào `PHONG`). Phòng Tin Nhắn: nhắn vào Telegram của chủ khi có điều cần làm ngay, nhắn lại khi đã ổn | Chỉ gửi tới cuộc trò chuyện riêng của người nhắn cho bot đầu tiên. Mã bot chỉ đọc từ `%APPDATA%\TrungTam\telegram.khoa`, không lên trang, không vào nhật ký. Nhớ đã báo gì trong `Nhat-ky\tin-nhan.json` để khởi động lại không nhắn trùng. |
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
 | `van-phong/thienkhu/ke_toan.py` | Hỏi thăm hệ thống kế toán | Nơi duy nhất gọi ra hệ thống kế toán. Chỉ đọc; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm. |
 | `van-phong/thienkhu/ky_nang.py` | Danh mục kỹ năng, chép kỹ năng sang phần chung | Chỉ đọc phần đầu `SKILL.md`. Không bao giờ ghi vào `_ky-nang` của ai. |

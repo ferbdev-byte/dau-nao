@@ -38,6 +38,7 @@ Người dùng trang là người dùng cuối, không phải lập trình viên
 
 ## Không làm
 
+- Không báo ra điện thoại (Telegram): chủ chưa cần, 13/11/2026. Mã đã có sẵn, chưa bật.
 - Không mở trang ra mạng ngoài, không truy cập từ xa khi chủ chưa đồng ý.
 - Không đọc nội dung hồ sơ của nhân viên; chỉ đọc tên, cỡ, thời gian sửa.
 - Không ghi sổ sách kế toán; chỉ đọc số đếm.
