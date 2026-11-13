@@ -172,6 +172,8 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .sess b{font-weight:600;overflow-wrap:anywhere}
 .sess span{color:var(--muted);font-size:var(--t-sm)}
 .card .ask{margin-top:2px}
+.card .up{margin-top:10px}
+.card .up+.fine{margin-top:6px}
 /* danh sách gập: một viên thuốc đếm số, bấm mới mở */
 .fold>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);background:var(--panel2);border-radius:999px;padding:4px 12px 4px 10px}
 .fold>summary::-webkit-details-marker,.sk summary::-webkit-details-marker{display:none}
@@ -431,6 +433,8 @@ dialog.pal::backdrop{background:#0f1b2d59}
     <p class="hd"><span>Lên xuống để chọn, Enter để làm, Esc để đóng</span><span>Giao nhanh: gõ tên người, dấu hai chấm, rồi việc</span></p>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="sk-dir" webkitdirectory multiple hidden>
+  <input type="file" id="sk-files" multiple accept=".md,.txt,.csv" hidden>
 </div>
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
@@ -529,13 +533,16 @@ function renderCard(){
       :'<p class="fine">Chưa có kỹ năng nào. Người này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.</p>')+(r.sknote?'<p class="fine">'+esc(r.sknote)+'</p>':'')+'</div>'}
   if(e.id==='brain'&&ready3d){const sk=SKC();
     h+='<div><p class="lbl">Kỹ năng chung của công ty</p>'+(sk.length?fold('sk-chung',sk.length)+'<ul class="sk">'+sk.slice(0,10).map(k=>skItem(k,'')).join('')+'</ul></details>'
-      :'<p class="fine">Chưa có. Mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung” ở kỹ năng anh muốn cả công ty dùng.</p>')+'</div>'}
+      :'<p class="fine">Chưa có. Tải một kỹ năng lên, hoặc mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung”.</p>')
+      +'<div class="acts up"><button type="button" class="btn go" data-up="dir">Tải thư mục kỹ năng lên</button><button type="button" class="btn" data-up="files">Chọn file SKILL.md</button></div>'
+      +'<p class="fine">Một kỹ năng là một thư mục có file SKILL.md. Chỉ nhận file chữ (.md, .txt, .csv); kỹ năng tải lên thành kỹ năng chung cho cả công ty.'+(skNote?' <b>'+esc(skNote)+'</b>':'')+'</p></div>'}
   if(e.kind==='me')h+='';
   else h+='<div class="real"><p class="lbl">'+(live?'Trạng thái trực tiếp':'Ngoài đời thật')+'</p><span class="pill '+e.st+'">'+esc(e.stt||ST[e.st])+'</span><p id="card-real">'+esc(e.next)+'</p></div>';
   card.innerHTML=h;
   const tp=$('task-pj');if(tp)tp.addEventListener('change',()=>{MD[e.id].proj=tp.value});
   const tf=$('task');if(tf){const ti=$('task-in');ti.value=keep;tf.addEventListener('submit',ev=>{ev.preventDefault();const t=ti.value.trim();if(t.length<8){$('task-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ti.value='';giveTask(MD[e.id],t)})}
   const af=$('assign');if(af){const ai=$('assign-in');ai.value=keep;af.addEventListener('submit',ev=>{ev.preventDefault();const t=ai.value.trim();if(t.length<8){$('assign-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ai.value='';giveStaff(R[e.id],t)})}
+  Array.prototype.forEach.call(card.querySelectorAll('[data-up]'),b=>b.addEventListener('click',()=>pickSkill(b.dataset.up)));
   Array.prototype.forEach.call(card.querySelectorAll('[data-skill]'),b=>b.addEventListener('click',()=>shareSkill(r,(r.skills||[])[+b.dataset.skill])));
   const f=$('btn-follow');
   if(f)f.addEventListener('click',()=>{stopTour();followId=followId===e.id?null:e.id;if(followId)flyTo(e.id);f.setAttribute('aria-pressed',String(followId===e.id))});
@@ -1060,6 +1067,23 @@ async function hostAct(body,who){
     const t=j.msg||j.error||'Máy host không trả lời.';log(j.error?'sys':who,t);say(who,short(t,44),5);toast(t,!!j.error);return j}
   catch(e){const t='Không gọi được máy chủ.';log('sys',t);toast(t,true);return{error:t}}
 }
+/* tải kỹ năng lên: chọn cả thư mục (có SKILL.md) hoặc vài file; trang đọc phần chữ rồi gửi một lần lên máy host */
+let skNote='';
+function pickSkill(k){if(!live){toast('Tải kỹ năng lên chỉ có ở bản trực tiếp trên máy host.',true);return}const i=$(k==='dir'?'sk-dir':'sk-files');i.value='';i.click()}
+async function upSkill(list){
+  const fs=Array.prototype.slice.call(list||[]);if(!fs.length)return;
+  const rel=f=>{const p=(f.webkitRelativePath||f.name).split('/');return p.length>1?p.slice(1).join('/'):p[0]},goc=(fs[0].webkitRelativePath||'').split('/')[0]||'';
+  const chu=fs.filter(f=>/\.(md|txt|csv)$/i.test(f.name)&&f.size<=300000),bo=fs.length-chu.length;
+  if(!chu.length){toast('Không có file chữ nào (.md, .txt, .csv) trong những gì anh chọn.',true);return}
+  let files=await Promise.all(chu.slice(0,40).map(async f=>({path:rel(f),text:await f.text()})));
+  if(!files.some(f=>/^skill\.md$/i.test(f.path))){const md=files.filter(f=>/\.md$/i.test(f.path));if(md.length===1)md[0].path='SKILL.md'}
+  skNote='Đang gửi '+files.length+' file lên máy host…';if(selected==='brain')renderCard();flare('brain',1.5);
+  try{const r=await fetch('/api/skill',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({ten:goc||(chu[0].name.replace(/\.[^.]+$/,'')),files})});const j=await r.json();
+    const t=(j.msg||j.error||'Máy host không trả lời.')+(bo&&j.msg?' Bỏ qua '+bo+' file không phải chữ.':'');skNote=t;toast(t,!!j.error);log(j.error?'sys':'brain',t);if(j.msg)say('brain','Có kỹ năng mới: '+j.ten,5)}
+  catch(e){skNote='Không gọi được máy chủ.';toast(skNote,true)}
+  if(selected==='brain')renderCard();
+}
+$('sk-dir').addEventListener('change',e=>upSkill(e.target.files));$('sk-files').addEventListener('change',e=>upSkill(e.target.files));
 function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
@@ -1492,7 +1516,7 @@ function toast(t,bad){toastEl.textContent=t;toastEl.className='toast show'+(bad?
 /* ---- bảng lệnh (Ctrl K): gõ là tìm, Enter là làm; "tên người: việc" là giao việc ngay ---- */
 const pal=$('pal'),palIn=$('pal-in'),palLs=$('pal-ls');let palL=[],palI=0;
 function palAll(){
-  const L=[];
+  const L=[{t:'Tải kỹ năng lên',s:'Chọn một thư mục có file SKILL.md, thành kỹ năng chung cho cả công ty',run:()=>{select('brain',true);pickSkill('dir')}}];
   ENT.forEach(e=>{if(e.kind==='me')return;const r=R[e.id];L.push({t:'Xem '+e.name,s:e.role,run:()=>{stopTour();select(e.id,true)}});
     const acts=r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
     acts.forEach(a=>L.push({t:e.name+': '+a[0],s:'',run:()=>{select(e.id,false);a[1]()}}))});

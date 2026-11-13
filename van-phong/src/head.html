@@ -172,6 +172,8 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .sess b{font-weight:600;overflow-wrap:anywhere}
 .sess span{color:var(--muted);font-size:var(--t-sm)}
 .card .ask{margin-top:2px}
+.card .up{margin-top:10px}
+.card .up+.fine{margin-top:6px}
 /* danh sách gập: một viên thuốc đếm số, bấm mới mở */
 .fold>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);background:var(--panel2);border-radius:999px;padding:4px 12px 4px 10px}
 .fold>summary::-webkit-details-marker,.sk summary::-webkit-details-marker{display:none}
@@ -431,4 +433,6 @@ dialog.pal::backdrop{background:#0f1b2d59}
     <p class="hd"><span>Lên xuống để chọn, Enter để làm, Esc để đóng</span><span>Giao nhanh: gõ tên người, dấu hai chấm, rồi việc</span></p>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="sk-dir" webkitdirectory multiple hidden>
+  <input type="file" id="sk-files" multiple accept=".md,.txt,.csv" hidden>
 </div>
