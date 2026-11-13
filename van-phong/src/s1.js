@@ -120,7 +120,8 @@ function addRoster(e){
 }
 ENT.forEach(addRoster);
 /* thẻ ra lệnh có hai việc: giao việc cho một người, hoặc hỏi Toà Điều hành */
-function setCmd(m){const c=$('cmd');c.dataset.mode=m;Array.prototype.forEach.call(c.querySelectorAll('.seg [data-mode]'),b=>b.setAttribute('aria-selected',String(b.dataset.mode===m)))}
+/* đưa mắt tới đúng chỗ trên bàn lệnh: câu trả lời, các việc lớn, hoặc tờ phiếu để viết */
+function setCmd(m){const el=m==='kh'&&!$('lon').hidden?$('lon'):m==='hoi'&&!$('dap').hidden?$('dap'):$('lenh');el.scrollIntoView({behavior:'smooth',block:'nearest'});if(el.id==='lenh')$('lenh-in').focus({preventScroll:true})}
 function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();
   /* thẻ nằm trên văn phòng ở đầu trang: chọn từ danh sách bên dưới thì cuộn lên cho thấy thẻ */
   if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
@@ -141,7 +142,7 @@ function log(who,text,time){
 }
 function stopTour(){if(!tourTimer)return;clearInterval(tourTimer);tourTimer=null;const b=$('btn-tour');b.setAttribute('aria-pressed','false');b.textContent='Tham quan';renderCard()}
 const msgs=$('msgs');
-function addMsg(cls,text){const p=document.createElement('p');p.className=cls;p.textContent=text;msgs.appendChild(p);msgs.scrollTop=msgs.scrollHeight;return p}
+function addMsg(cls,text){if(cls==='u')$('dap').hidden=false;const p=document.createElement('p');p.className=cls;p.textContent=text;msgs.appendChild(p);msgs.scrollTop=msgs.scrollHeight;return p}
 
 /* ---- phòng riêng: mỗi người một phòng, thêm người là thêm phòng ---- */
 const ROOMS=[],R={};
