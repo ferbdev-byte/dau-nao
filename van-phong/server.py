@@ -1001,6 +1001,33 @@ TASK_RULES = ('Việc do anh Cường giao từ trang điều hành của ' + TE
               'Làm trên nhánh riêng, xong thì mở PR và dừng lại, không tự gộp. Việc cần làm: ')
 
 
+def tai_ky_nang(b):
+    """Chủ tải một kỹ năng từ trang lên thành kỹ năng chung. Chỉ nhận file chữ; bản chung cũ cùng tên dời vào Cho-xoa, không xoá."""
+    files, goi_y = b.get('files'), str(b.get('ten', ''))[:80]
+    os.makedirs(KN_CHUNG, exist_ok=True)
+    thu = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ky-nang-tai-len-%d' % int(time.time() * 1000))
+    try:   # dựng ở chỗ tạm trước để biết tên, rồi mới dời bản cũ và đặt bản mới
+        ten, n, bo = ky_nang.nhan(files, thu, goi_y)
+    except FileNotFoundError:
+        return {'error': 'Không thấy file SKILL.md. Một kỹ năng phải có file SKILL.md ở ngoài cùng.'}
+    except ValueError:
+        return {'error': 'Không đặt được tên cho kỹ năng. Thêm dòng “name: ten-ky-nang” ở đầu file SKILL.md.'}
+    nguon, dich = os.path.join(thu, ten), os.path.join(KN_CHUNG, ten)
+    try:
+        cu = ''
+        if os.path.exists(dich):
+            cu = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ky-nang-%s-%s' % (ten, time.strftime('%Y%m%d-%H%M%S')))
+            shutil.move(dich, cu)
+        shutil.move(nguon, dich)
+    finally:
+        shutil.rmtree(thu, ignore_errors=True)
+    chung = ky_nang.doc(KN_CHUNG)
+    with lock:
+        snap['skills'] = chung
+    return {'msg': '%s kỹ năng chung “%s” (%d file%s).%s' % ('Đã cập nhật' if cu else 'Đã thêm', ten, n,
+            (', bỏ %d file không phải chữ' % bo) if bo else '', ' Bản cũ nằm trong Cho-xoa.' if cu else ''), 'ten': ten}
+
+
 def act(b):
     do = str(b.get('do', ''))
     if do == 'open':
@@ -1204,11 +1231,11 @@ class H(http.server.BaseHTTPRequestHandler):
             and 'application/json' in self.headers.get('Content-Type', '') \
             and self.headers.get('Origin', 'http://' + self.headers.get('Host', '')) in ALLOWED_ORIGINS
         try:
-            n = max(0, min(int(self.headers.get('Content-Length', '0')), 12000))
+            n = max(0, min(int(self.headers.get('Content-Length', '0')), 1700000 if self.path == '/api/skill' else 12000))
             raw = self.rfile.read(n)
         except Exception:
             raw = b''
-        if not ok or self.path not in ('/api/ask', '/api/act'):
+        if not ok or self.path not in ('/api/ask', '/api/act', '/api/skill'):
             return self._send(403, b'forbidden', 'text/plain')
         try:
             body = json.loads(raw.decode('utf-8'))
@@ -1216,6 +1243,14 @@ class H(http.server.BaseHTTPRequestHandler):
                 body = {}
         except Exception:
             body = {}
+        if self.path == '/api/skill':
+            try:
+                res = tai_ky_nang(body)
+            except Exception:
+                logerr()
+                res = {'error': 'Máy host gặp lỗi khi nhận kỹ năng.'}
+            emit('skill', str(res.get('msg') or res.get('error') or '')[:200])
+            return self._json(200, res)
         if self.path == '/api/act':
             try:
                 res = act(body)
