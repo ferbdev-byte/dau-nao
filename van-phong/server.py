@@ -1592,6 +1592,51 @@ class H(http.server.BaseHTTPRequestHandler):
         self._json(200, ask(q))
 
 
+# ---------- Ban trang thai cho Tram: nhan vien thay van phong 3D tren may minh ----------
+# May chu chi nghe o 127.0.0.1, nen Tram khong goi thang duoc. Thay vao do may chu ghi mot ban trang thai da luoc vao
+# Chung\Claude (thu muc dong bo ve moi may). Ban nay khong co viec cua tung nguoi, ke hoach, dieu can de y, hay nhat ky.
+TT_FILE = os.path.join(KHO, 'Chung', 'Claude', 'trang-thai.json')
+TT = {'khoa': '', 'luc': 0}
+
+
+def tt_cong_khai():
+    s = snapshot(0)
+    for k in ('tasks', 'watch', 'ke_hoach', 'events', 'update'):
+        s[k] = [] if k != 'update' else {}
+    s['last_event'] = 0
+    for u in s.get('staff', []):
+        for a in u.get('agents', []):
+            if a.get('viec'):
+                a['viec'] = 'Đang làm việc' if a.get('active') else 'Đang chờ việc'
+    return s
+
+
+def tt_ghi():
+    s = tt_cong_khai()
+    khoa = json.dumps({k: v for k, v in s.items() if k not in ('now', 'muc_luc', 'hourly')}, sort_keys=True, ensure_ascii=False)
+    khoa = re.sub(r'"(last|luc|t|quet|updated|created|seen|free)": [0-9.e+]+', '', khoa)
+    now = time.time()
+    if khoa == TT['khoa'] and now - TT['luc'] < 120:   # khong doi gi thi hai phut moi ghi mot lan, de Tram biet may chu con song
+        return False
+    if not os.path.isdir(os.path.dirname(TT_FILE)):
+        return False
+    with open(TT_FILE + '.tam', 'w', encoding='utf-8') as f:
+        json.dump(s, f, ensure_ascii=False)
+    os.replace(TT_FILE + '.tam', TT_FILE)
+    TT.update(khoa=khoa, luc=now)
+    return True
+
+
+def tt_loop():
+    time.sleep(8)
+    while True:
+        try:
+            tt_ghi()
+        except Exception:
+            logerr()
+        time.sleep(20)
+
+
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = False
@@ -1621,6 +1666,7 @@ if __name__ == '__main__':
     threading.Thread(target=kh_loop, daemon=True).start()
     threading.Thread(target=tl_loop, daemon=True).start()
     threading.Thread(target=tl_gan_loop, daemon=True).start()
+    threading.Thread(target=tt_loop, daemon=True).start()
     for ph in PHONG:
         threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
     srv.serve_forever()
