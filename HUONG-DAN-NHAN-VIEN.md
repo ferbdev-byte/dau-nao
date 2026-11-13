@@ -64,8 +64,8 @@ Dùng hằng ngày (nhận việc, kết quả nằm đâu, khi có trục trặ
 Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc anh Cường giao mà không cần bạn nhắc, chạy thêm Trạm:
 
 1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
-2. Xin anh Cường file `Tram.exe` và để vào một thư mục riêng, ví dụ `C:\Tram`. Đừng để trong thư mục làm việc.
-3. Bấm đúp `Tram.exe`. Lần đầu, Trạm hỏi thư mục làm việc của bạn (thư mục đang đồng bộ về trung tâm, ví dụ `C:\BaoLongScrap`), rồi hỏi máy có thư mục `Chung\Claude` không; không chắc thì bấm No. Những lần sau bấm đúp là chạy luôn.
+2. Xin anh Cường thư mục `Tram-cho-nhan-vien` và chép vào máy bạn, ví dụ `C:\Tram`. Đừng để trong thư mục làm việc.
+3. Bấm đúp `Tram.exe`. Trạm tự tìm thư mục làm việc đang đồng bộ (đọc cấu hình Syncthing của máy bạn) và thư mục `Chung\Claude` nếu có. Máy đồng bộ nhiều thư mục thì Trạm hỏi chọn một. Khi được hỏi có tự chạy khi bật máy không, bấm Yes.
 4. Để cửa sổ đó mở. Có việc mới là Trạm nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Trạm nghỉ.
 
 Muốn chọn lại thư mục thì xoá file `tram.json` nằm cạnh `Tram.exe`. Máy đã có Python thì vẫn chạy được bản cũ: `python tram.py C:\BaoLongScrap`.
