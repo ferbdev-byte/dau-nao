@@ -55,7 +55,7 @@ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)ret
   if(ready3d&&ZONE[zoneNow]&&!tourTimer){const v=ZONE[zoneNow]();camFly=null;cam.position.copy(v.pos);ctl.target.copy(v.tgt)}}
 if(window.ResizeObserver){const ro=new ResizeObserver(resize);ro.observe(view);ro.observe(canvas)}else window.addEventListener('resize',resize);
 resize();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>s.userData.set(s.userData.text));MODELS.forEach(drawStele);drawOrg()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>{if(s.userData.set)s.userData.set(s.userData.text)});MODELS.forEach(drawStele);drawOrg()});
 hint.textContent='Kéo để xoay, cuộn để phóng. Bấm một phòng hay một bàn để xem, bấm đúp để tới gần.';
 
 /* ================= nói chuyện với Toà Điều hành (Claude thật nếu trang được phép, không thì trả lời theo mẫu) ================= */

@@ -141,14 +141,14 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
     if o_dia and o_dia[0] < o_dia[1] * 0.1:
         them(CAO, 'o-day', 'Ổ chứa kho chỉ còn trống dưới 10%.', 'Dọn ổ hoặc chuyển kho sang ổ lớn hơn (xem SO-TAY-SU-CO.md).')
     if not sao_luu['installed']:
-        them(CAO, 'chua-sao-luu', 'Kho chưa có bản sao lưu nào: rclone chưa cài.', 'Xem HUONG-DAN-SAO-LUU.md.')
+        them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.', 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: HUONG-DAN-SAO-LUU.md.')
     elif not sao_luu['cloud'] and not sao_luu['ext']:
-        them(CAO, 'chua-sao-luu', 'Kho chưa có bản sao lưu nào: rclone đã cài nhưng chưa có nơi nhận (chưa nối cloud, chưa cắm ổ ngoài nhãn SAOLUU).',
-             'Xem HUONG-DAN-SAO-LUU.md.')
+        them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
+             'Cắm một ổ cứng ngoài đặt tên SAOLUU, hoặc nối một tài khoản cloud. Cách làm: HUONG-DAN-SAO-LUU.md.')
     elif not sao_luu['last'] or now - sao_luu['last'] > 26 * 3600:
-        them(VUA, 'sao-luu-cu', 'Bản sao lưu gần nhất đã cũ hơn 26 giờ.', '', {'do': 'backup'}, 'Sao lưu ngay')
+        them(VUA, 'sao-luu-cu', 'Đã hơn một ngày chưa sao lưu hồ sơ.', '', {'do': 'backup'}, 'Sao lưu ngay')
     if not linh_canh:
-        them(VUA, 'linh-canh', 'Lính canh không chạy: máy chủ chết sẽ không tự lên lại.',
+        them(VUA, 'linh-canh', 'Lính canh không chạy: nếu máy chủ tắt thì sẽ không tự bật lại.',
              'Chạy pythonw van-phong\\canh-gac.pyw, và tạo lối tắt trong Startup để nó tự chạy.')
     for u in s['staff_base']:
         if u.get('inbox_old') and now - u['inbox_old'] > 86400 and ngay_lam_viec(u['inbox_old']) >= 1:
@@ -159,15 +159,15 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
     cn = s.get('update') or {}
     if cn.get('ok'):
         if cn.get('branch') and cn['branch'] != 'main':   # xét nhánh trước: đang ở nhánh khác thì nút cập nhật không làm được gì
-            them(THAP, 'khac-nhanh', 'Máy host đang ở nhánh %s nên chưa tự cập nhật.' % cn['branch'], 'Gộp nhánh này vào main thì máy host tự về main và cập nhật.')
+            them(THAP, 'khac-nhanh', 'Máy host đang chạy bản thử (%s) nên chưa tự cập nhật.' % cn['branch'], 'Khi bản thử được duyệt, máy host tự cập nhật.')
         elif cn.get('behind'):
-            them(THAP, 'co-ban-moi', 'Có %d thay đổi mới trên main chưa lên máy host.' % cn['behind'], '', {'do': 'update'}, 'Cập nhật ngay')
+            them(THAP, 'co-ban-moi', 'Có bản cập nhật mới (%d thay đổi).' % cn['behind'], '', {'do': 'update'}, 'Cập nhật ngay')
         elif cn.get('dirty'):
-            them(THAP, 'ma-dang-sua', 'Mã trên máy host có sửa đổi chưa lưu vào git nên không tự cập nhật.')
+            them(THAP, 'ma-dang-sua', 'Phần mềm trên máy host đang được sửa tay nên tạm không tự cập nhật.')
     if sau_gio_bao_cao and not (s.get('report') or {}).get('today'):
         them(THAP, 'chua-bao-cao', 'Hôm nay chưa có báo cáo.', '', {'do': 'report'}, 'Lập báo cáo')
     if not (s.get('ao') or {}).get('ok'):
-        them(THAP, 'ao-dung', 'Agent Orchestrator không chạy nên chưa giao việc cho model trong AI Lab được.', 'Mở ứng dụng Orchestrator trên máy host.')
+        them(THAP, 'ao-dung', 'Chưa giao việc cho AI được vì ứng dụng điều phối đang tắt.', 'Mở ứng dụng Agent Orchestrator trên máy host.')
     for u in s['staff_base']:
         if not u['last']:
             them(THAP, 'chua-gui', '%s chưa gửi file nào về kho.' % u['name'], ai=u['name'])
