@@ -1305,6 +1305,7 @@ class QuayTaiLieu(unittest.TestCase):
                           ('Chung/Bao-gia/bg.txt', 'Báo giá đồng phế liệu cho công ty Minh Long.'),
                           ('Nhan-vien/Binh/rieng-cua-binh.txt', 'Bảng lương tháng mười của tổ bốc xếp.'),
                           ('Nhan-vien/An/cookie-facebook.txt', 'khong duoc vao so'),
+                          ('Chung/Claude/ky-nang/thu-kn/SKILL.md', 'ky nang khong phai tai lieu khong duoc vao so'),
                           ('Nhan-vien/An/_hop-thu/viec-moi/v.md', 'viec trong hop thu khong vao so')):
             p = os.path.join(KHO, *rel.split('/'))
             viet(p, text)
@@ -1374,7 +1375,7 @@ class QuayTaiLieu(unittest.TestCase):
             ds, _ = tai_lieu.tim(srv.TL_DB, cau)
             self.assertFalse([d['duong'] for d in ds if 'cookie' in d['duong'] or '_hop-thu' in d['duong']], cau)
         c = tai_lieu.mo(srv.TL_DB)
-        self.assertEqual(c.execute("SELECT COUNT(*) FROM tl WHERE duong LIKE '%cookie%' OR duong LIKE '%_hop-thu%'").fetchone()[0], 0)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM tl WHERE duong LIKE '%cookie%' OR duong LIKE '%_hop-thu%' OR duong LIKE '%thu-kn%'").fetchone()[0], 0)
         c.close()
 
     def test_dau_nao_dat_ten_xep_muc_file_ten_tao_lao(self):

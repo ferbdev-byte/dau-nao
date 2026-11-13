@@ -88,7 +88,8 @@ def _liet_ke(kho):
         goc += [(os.path.join('Nhan-vien', n), 'rieng', n) for n in sorted(os.listdir(nv)) if os.path.isdir(os.path.join(nv, n))]
     for rel, khu, chu in goc:
         for thu, ds, fs in os.walk(os.path.join(kho, rel)):
-            ds[:] = [d for d in ds if not d.lower().startswith(BO_THU_MUC)]
+            ds[:] = [d for d in ds if not d.lower().startswith(BO_THU_MUC)
+                     and not (khu == 'chung' and d == 'Claude' and os.path.samefile(thu, os.path.join(kho, rel)))]   # Chung\Claude là kỹ năng, vai, Trạm: không phải tài liệu
             for f in fs:
                 if f.startswith(('.', '~$')) or BI_MAT.search(f) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
                     continue
