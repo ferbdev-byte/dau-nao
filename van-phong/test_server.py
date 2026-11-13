@@ -1299,6 +1299,8 @@ class QuayTaiLieu(unittest.TestCase):
         srv.TL_DB = os.path.join(tempfile.mkdtemp(dir=TMP), 'muc-luc.db')
         srv.CLAUDE = __file__
         srv.TL_CHO.clear()
+        srv.TL_DEM.clear()
+        srv.TL_BAO.clear()
         self.dat = []
         for rel, text in (('Chung/Hop-dong/a8f3k2zz91.txt', 'HỢP ĐỒNG MUA BÁN SẮT VỤN. Bên bán: ông Nguyễn Văn A, phường Tân Định, Thành phố Hồ Chí Minh. Số 12/HD.'),
                           ('Chung/Hop-dong/x7.txt', 'HỢP ĐỒNG THUÊ KHO. Bên thuê: Công ty Minh Long, phường Bến Nghé.'),
@@ -1306,6 +1308,8 @@ class QuayTaiLieu(unittest.TestCase):
                           ('Nhan-vien/Binh/rieng-cua-binh.txt', 'Bảng lương tháng mười của tổ bốc xếp.'),
                           ('Nhan-vien/An/cookie-facebook.txt', 'khong duoc vao so'),
                           ('Chung/Claude/ky-nang/thu-kn/SKILL.md', 'ky nang khong phai tai lieu khong duoc vao so'),
+                          ('Luu-tru/Hop-dong/q1.txt', 'Hợp đồng vận chuyển với công ty Hải Âu, quận Bình Thạnh.'),
+                          ('Luu-tru/Mat/gia-von.txt', 'Bảng giá vốn nội bộ quý bốn, tuyệt mật.'),
                           ('Nhan-vien/An/_hop-thu/viec-moi/v.md', 'viec trong hop thu khong vao so')):
             p = os.path.join(KHO, *rel.split('/'))
             viet(p, text)
@@ -1315,6 +1319,8 @@ class QuayTaiLieu(unittest.TestCase):
     def tearDown(self):
         srv.TL_DB, srv.dau_nao_nghi, srv.CLAUDE = self.db_cu, self.nghi_cu, self.claude_cu
         srv.TL_CHO.clear()
+        srv.TL_DEM.clear()
+        shutil.rmtree(os.path.join(KHO, 'Luu-tru'), ignore_errors=True)
         for p in self.dat:
             if os.path.exists(p):
                 os.remove(p)
@@ -1370,6 +1376,30 @@ class QuayTaiLieu(unittest.TestCase):
         code, r = post('/api/act', {'do': 'doc_no', 'ma': ma})
         self.assertEqual(tram.doc_tra(os.path.join(KHO, 'Nhan-vien', 'An'), ma)['tt'], 'tu-choi')
 
+    def test_kho_luu_tru_chi_tren_may_chu_dua_thang_con_thu_muc_mat_phai_duyet(self):
+        ma, j = self.hoi('An', hoi='hợp đồng vận chuyển hải âu')
+        self.assertEqual(j['tt'], 'da-giao')                                      # Luu-tru: không máy nào có sẵn, xin thì được
+        ma, j = self.hoi('An', hoi='bảng giá vốn nội bộ')
+        self.assertEqual(j['tt'], 'cho-duyet')                                    # Luu-tru\Mat: chủ duyệt mới đưa
+        self.assertIn('kho lưu trữ mật', j['loi'])
+        self.assertIn('kho lưu trữ mật', srv.tl_can_de_y()[0]['text'])
+        code, r = post('/api/act', {'do': 'doc_ok', 'ma': ma})
+        self.assertIn('Đã giao', r['msg'])
+
+    def test_lay_hang_loat_thi_may_chu_dung_va_bao_chu(self):
+        srv.TL_DEM['An'] = [time.time()] * tai_lieu.GIOI_HAN_GIO
+        ma, j = self.hoi('An', hoi='hợp đồng vận chuyển hải âu')
+        self.assertEqual(j['tt'], 'tu-choi')
+        self.assertIn('tạm dừng', j['loi'])
+        self.assertFalse(os.path.isdir(os.path.join(KHO, 'Nhan-vien', 'An', tai_lieu.NHAN)))
+        W = srv.tl_can_de_y()
+        self.assertTrue(any(w['muc'] == 'cao' and w['ma'] == 'tl-nhieu-An' for w in W))
+        ma, j = self.hoi('Binh', hoi='hợp đồng vận chuyển hải âu')                # người khác không bị ảnh hưởng
+        self.assertEqual(j['tt'], 'da-giao')
+        srv.TL_DEM['An'] = [time.time() - 4000] * tai_lieu.GIOI_HAN_GIO           # quá một giờ thì tự mở lại
+        ma, j = self.hoi('An', hoi='hợp đồng vận chuyển hải âu')
+        self.assertEqual(j['tt'], 'da-giao')
+
     def test_bi_mat_va_hop_thu_khong_bao_gio_vao_so(self):
         for cau in ('cookie facebook', 'viec trong hop thu', 'khong duoc vao so'):
             ds, _ = tai_lieu.tim(srv.TL_DB, cau)
@@ -1387,6 +1417,8 @@ class QuayTaiLieu(unittest.TestCase):
                           {'so': 999999, 'muc': 'Hợp đồng', 'ten': 'không có tài liệu này'}], ensure_ascii=False)
         srv.dau_nao_nghi = lambda l: ('Kết quả:\n' + tra, '')
         self.assertEqual(srv.tl_gan(), len(ds[:tai_lieu.GAN_MOI_LAN]))
+        while srv.tl_gan():   # mỗi lần đầu não chỉ đặt tên vài tài liệu
+            pass
         tk = tai_lieu.thong_ke(srv.TL_DB)
         self.assertEqual(tk['muc'].get('Hợp đồng'), 1)
         ma, j = self.hoi('An', hoi='hop dong mua ban nguyen van a')

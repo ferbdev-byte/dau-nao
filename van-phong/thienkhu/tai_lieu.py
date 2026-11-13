@@ -18,6 +18,8 @@ import unicodedata
 import zipfile
 
 XIN, TRA, NHAN = 'xin', 'tra', 'Tai-lieu-nhan'
+LUU_TRU, MAT = 'Luu-tru', 'Mat'   # kho chỉ nằm trên máy chủ; thư mục con Mat thì chủ duyệt mới đưa
+GIOI_HAN_GIO = 30               # số tài liệu một người lấy được trong một giờ; vượt thì dừng và báo chủ
 TOI_DA_CHU = 200000             # số ký tự chữ đọc từ một tài liệu
 TOI_DA_FILE = 60 * 1024 * 1024  # file lớn hơn thì chỉ ghi tên
 TOI_DA_HOI = 300
@@ -82,7 +84,7 @@ def mo(db):
 
 def _liet_ke(kho):
     """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ)."""
-    goc = [('Chung', 'chung', '')]
+    goc = [('Chung', 'chung', ''), (LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
     nv = os.path.join(kho, 'Nhan-vien')
     if os.path.isdir(nv):
         goc += [(os.path.join('Nhan-vien', n), 'rieng', n) for n in sorted(os.listdir(nv)) if os.path.isdir(os.path.join(nv, n))]
@@ -93,7 +95,9 @@ def _liet_ke(kho):
             for f in fs:
                 if f.startswith(('.', '~$')) or BI_MAT.search(f) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
                     continue
-                yield os.path.relpath(os.path.join(thu, f), kho), khu, chu
+                duong = os.path.relpath(os.path.join(thu, f), kho)
+                mat = khu == 'luu' and duong.lower().startswith((LUU_TRU + os.sep + MAT + os.sep).lower())
+                yield duong, 'mat' if mat else khu, chu
 
 
 def quet(kho, db):
@@ -178,7 +182,12 @@ def lay(db, rid):
 
 def quyen(nguoi, d):
     """'thang': đưa ngay. 'duyet': chờ chủ bấm duyệt."""
-    return 'thang' if d['khu'] == 'chung' or d['chu'] == nguoi else 'duyet'
+    return 'thang' if d['khu'] in ('chung', 'luu') or (d['chu'] and d['chu'] == nguoi) else 'duyet'
+
+
+def noi_o(d):
+    """Tài liệu nằm ở đâu, nói cho người đọc."""
+    return 'kho lưu trữ mật' if d['khu'] == 'mat' else ('thư mục của ' + d['chu']) if d['chu'] else 'kho'
 
 
 def giao(kho, nguoi, d):
@@ -253,7 +262,7 @@ def xu_ly(kho, db, nguoi, phieu):
     d = ds[0]
     if quyen(nguoi, d) == 'duyet':
         return {'tt': 'cho-duyet', 'ds': [_gon(d, nguoi)],
-                'loi': 'Tài liệu này nằm trong thư mục của %s nên cần anh Cường duyệt. Duyệt xong nó tự về thư mục %s.' % (d['chu'], NHAN)}, d, None
+                'loi': 'Tài liệu này nằm trong %s nên cần anh Cường duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN)}, d, None
     try:
         return {'tt': 'da-giao', 'ds': [_gon(d, nguoi)], 'file': giao(kho, nguoi, d)}, None, d
     except OSError:

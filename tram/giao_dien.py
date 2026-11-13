@@ -17,12 +17,15 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import webbrowser
 
 import tram
 
 CONG = 8766
+GUI_LEN = 'Gui-len'                       # file người dùng thả vào Trạm nằm ở đây, trong thư mục làm việc
+GUI_TOI_DA = 300 * 1024 * 1024
 NHAT = collections.deque(maxlen=120)      # nhật ký của Trạm: (giờ, ai, lời)
 VIEC = {}                                 # tác nhân -> lời gần nhất
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
@@ -127,11 +130,20 @@ def trang_thai():
     except OSError:
         pass
     nhan.sort(key=lambda x: -x['luc'])
+    gui = []
+    try:
+        for f in os.listdir(os.path.join(S['thu_muc'], GUI_LEN)):
+            p = os.path.join(S['thu_muc'], GUI_LEN, f)
+            if os.path.isfile(p) and not f.startswith('.'):
+                gui.append({'ten': f, 'kb': max(1, os.path.getsize(p) // 1024), 'luc': os.path.getmtime(p)})
+    except OSError:
+        pass
+    gui.sort(key=lambda x: -x['luc'])
     song = sum(1 for th in S['luong'] if th.is_alive())
     return {'thu_muc': S['thu_muc'], 'ten': os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
             'bat_dau': S['bat_dau'], 'song': song,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
-            'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan),
+            'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
 
 
@@ -187,9 +199,21 @@ class H(http.server.BaseHTTPRequestHandler):
         else:
             self._json(404, {'loi': 'Không có trang này.'})
 
+    def _gui(self):
+        try:
+            ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0))
+        except ValueError as e:
+            return self._json(200, {'loi': str(e)})
+        except OSError as e:
+            return self._json(200, {'loi': 'Không lưu được file: %s' % e})
+        ghi('tram', 'Gửi lên máy chủ: ' + ten)
+        return self._json(200, {'ok': True, 'ten': ten})
+
     def do_POST(self):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
             return self._json(403, {'loi': 'Không được phép.'})
+        if self.path == '/api/gui':
+            return self._gui()
         try:
             b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 4000)).decode('utf-8') or '{}')
         except ValueError:
@@ -223,6 +247,35 @@ class H(http.server.BaseHTTPRequestHandler):
             threading.Timer(0.4, lambda: os._exit(0)).start()
             return None
         return self._json(404, {'loi': 'Không có lệnh này.'})
+
+
+def luu_gui(thu_muc, ten, doc, dai):
+    """Lưu một file người dùng thả vào Trạm vào thư mục Gui-len của thư mục làm việc. Không đè file đang có. Trả về tên đã lưu."""
+    ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
+    ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
+    if not ten or dai <= 0 or dai > GUI_TOI_DA:
+        raise ValueError('File không có tên, rỗng, hoặc lớn hơn %d MB.' % (GUI_TOI_DA // 1024 // 1024))
+    d = os.path.join(thu_muc, GUI_LEN)
+    os.makedirs(d, exist_ok=True)
+    goc, duoi = os.path.splitext(ten)
+    i = 1
+    while os.path.exists(os.path.join(d, ten)):
+        i += 1
+        ten = '%s (%d)%s' % (goc, i, duoi)
+    tam = os.path.join(d, '.' + ten + '.dang-gui')
+    con = dai
+    with open(tam, 'wb') as f:
+        while con > 0:
+            b = doc(min(con, 1024 * 1024))
+            if not b:
+                break
+            f.write(b)
+            con -= len(b)
+    if con:
+        os.remove(tam)
+        raise ValueError('File gửi dở chừng, thử lại.')
+    os.replace(tam, os.path.join(d, ten))
+    return ten
 
 
 class Sv(socketserver.ThreadingMixIn, http.server.HTTPServer):

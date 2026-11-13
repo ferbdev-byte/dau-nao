@@ -826,6 +826,7 @@ TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
 tl_lock = threading.Lock()
 TL_CHO = {}
 TL = {'tong': 0, 'quet': 0}
+TL_DEM, TL_BAO = {}, {}          # nguoi -> cac lan lay trong mot gio gan day; lan bao chu gan nhat
 TL_GAN = str(conf('dat_ten_tai_lieu', 'DAUNAO_DAT_TEN', '1')) != '0'   # tat thi so van tim duoc theo ten file va chu ben trong
 
 
@@ -857,15 +858,26 @@ def tl_quet():
 def tl_tick():
     with lock:
         names = [u['name'] for u in snap['staff_base']]
+    now = time.time()
     for n in names:
         for ma, phieu in tai_lieu.phieu_cho(KHO, n, hop_thu.TEN):
+            gan = [t for t in TL_DEM.get(n, []) if now - t < 3600]
+            TL_DEM[n] = gan
+            if len(gan) >= tai_lieu.GIOI_HAN_GIO:   # mot may lay hang loat: dung lai va bao chu
+                tai_lieu.tra_loi(KHO, n, ma, {'tt': 'tu-choi', 'loi': 'Anh chị đã lấy %d tài liệu trong một giờ nên máy chủ tạm dừng. Cần lấy thêm thì báo anh Cường.' % len(gan)}, hop_thu.TEN)
+                if now - TL_BAO.get(n, 0) > 3600:
+                    TL_BAO[n] = now
+                    emit('doc', '%s lấy %d tài liệu trong một giờ, máy chủ tạm dừng đưa tài liệu cho người này' % (n, len(gan)), owner=n)
+                continue
             tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
             tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
+            if giao:
+                TL_DEM[n].append(now)
             if cho:
                 with tl_lock:
-                    TL_CHO[ma] = {'nguoi': n, 'id': cho['id'], 'ten': cho['ten'], 'chu': cho['chu'], 'luc': time.time()}
+                    TL_CHO[ma] = {'nguoi': n, 'id': cho['id'], 'ten': cho['ten'], 'chu': tai_lieu.noi_o(cho), 'luc': time.time()}
                     tl_luu()
-                emit('doc', '%s xin tài liệu “%s” của %s, chờ anh duyệt' % (n, cho['ten'], cho['chu']), owner=n)
+                emit('doc', '%s xin tài liệu “%s” trong %s, chờ anh duyệt' % (n, cho['ten'], tai_lieu.noi_o(cho)), owner=n)
             elif giao:
                 emit('doc', '%s lấy tài liệu “%s” từ %s' % (n, giao['ten'], giao['thu_muc']), owner=n)
 
@@ -931,14 +943,18 @@ def tl_act(do, b):
     with tl_lock:
         TL_CHO.pop(ma, None)
         tl_luu()
-    emit('doc', 'Anh Cường duyệt: %s nhận tài liệu “%s” của %s' % (x['nguoi'], d['ten'], d['chu']), owner=x['nguoi'])
+    emit('doc', 'Anh Cường duyệt: %s nhận tài liệu “%s” từ %s' % (x['nguoi'], d['ten'], tai_lieu.noi_o(d)), owner=x['nguoi'])
     return {'msg': 'Đã giao “%s” cho %s.' % (d['ten'], x['nguoi'])}
 
 
 def tl_can_de_y():
     with tl_lock:
         ds = sorted(TL_CHO.items(), key=lambda kv: kv[1].get('luc', 0))
-    return [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong thư mục của %s.' % (x['nguoi'], x['ten'], x['chu']),
+    now = time.time()
+    qua = [{'muc': 'cao', 'ma': 'tl-nhieu-' + n, 'text': '%s đã lấy %d tài liệu trong một giờ. Máy chủ tạm dừng đưa tài liệu cho người này.' % (n, len([t for t in ts if now - t < 3600])),
+            'goi_y': 'Nếu không phải việc anh giao: xoá thiết bị của người này trong Syncthing trên máy chủ. Giới hạn tự mở lại sau một giờ.', 'ai': ''}
+           for n, ts in TL_DEM.items() if len([t for t in ts if now - t < 3600]) >= tai_lieu.GIOI_HAN_GIO]
+    return qua + [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong %s.' % (x['nguoi'], x['ten'], x['chu'] if str(x['chu']).startswith(('kho', 'thư mục')) else 'thư mục của %s' % x['chu']),
              'goi_y': 'Duyệt thì tài liệu tự về thư mục Tai-lieu-nhan của %s.' % x['nguoi'], 'do': {'do': 'doc_ok', 'ma': ma}, 'nut': 'Duyệt và giao', 'ai': ''}
             for ma, x in ds[:10]]
 
