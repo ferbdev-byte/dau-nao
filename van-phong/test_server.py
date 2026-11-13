@@ -1398,6 +1398,24 @@ class QuayTaiLieu(unittest.TestCase):
         self.assertEqual(tai_lieu.thong_ke(srv.TL_DB)['muc'].get('Hợp đồng'), 1)
 
 
+class TrangThaiChoTram(unittest.TestCase):
+    def test_ban_cho_tram_khong_co_viec_ke_hoach_dieu_can_de_y_hay_nhat_ky(self):
+        post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'Việc riêng của An không lộ sang máy khác'})
+        s = srv.tt_cong_khai()
+        self.assertEqual((s['tasks'], s['watch'], s['ke_hoach'], s['events']), ([], [], [], []))
+        self.assertNotIn('Việc riêng của An', json.dumps(s, ensure_ascii=False))
+        self.assertTrue(any(u['name'] == 'An' for u in s['staff']))             # vẫn đủ để vẽ văn phòng
+        cu, srv.TT_FILE = srv.TT_FILE, os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
+        try:
+            self.assertTrue(srv.tt_ghi())
+            self.assertFalse(srv.tt_ghi())                                        # không đổi gì thì không ghi lại
+            with open(srv.TT_FILE, encoding='utf-8') as f:
+                self.assertEqual(json.load(f)['tasks'], [])
+        finally:
+            srv.TT_FILE = cu
+            srv.TT.update(khoa='', luc=0)
+
+
 if __name__ == '__main__':
     ok = False
     try:

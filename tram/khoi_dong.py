@@ -290,7 +290,7 @@ def chay_ca(c, nen=False):
         return 2
     print('Trạm đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
-    cong = giao_dien.bat(c['thu_muc'], vao, luong)
+    cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     if not cong:
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Trạm vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp Tram.exe để mở cửa sổ
