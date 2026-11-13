@@ -6,7 +6,7 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
-| 13/11/2026 | #26 (chờ gộp) | Phòng Tin Nhắn (báo vào Telegram khi có việc cần làm ngay, báo lại khi đã ổn); trang dùng hằng ngày cho nhân viên; người trong văn phòng 3D không đi xuyên vách |
+| 13/11/2026 | #26 (chờ gộp) | Trang dùng hằng ngày cho nhân viên; người trong văn phòng 3D không đi xuyên vách |
 | 13/11/2026 | #25 | Trạm thành `Tram.exe` bấm đúp là chạy, không cần Python. Đã thử với Claude thật trên máy host: nhận việc, làm xong sau 6 giây, dựng file Word |
 | 13/11/2026 | #24 | Bộ tài liệu PRD, ARCHITECTURE, DESIGN, RULES, TASKS, PROGRESS |
 | 13/11/2026 | #23 | Tải kỹ năng lên ngay trên trang |

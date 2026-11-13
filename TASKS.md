@@ -20,6 +20,4 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Người đi lại trong văn phòng 3D không đi xuyên vách kính. — Ai: Claude
 - [ ] Đo tốc độ khung hình của trang trên máy host; chậm thì hạ độ nét bóng đổ. — Ai: Claude
 - [x] Đóng Trạm thành một file chạy, để máy nhân viên không cần cài Python. — Ai: Claude
-- [x] Kênh báo ra ngoài: phòng Tin Nhắn báo vào Telegram khi có việc cần làm ngay. — Ai: Claude
-- [ ] Tạo bot Telegram bằng @BotFather, lưu mã bot vào `%APPDATA%\TrungTam\telegram.khoa` bằng Notepad, rồi nhắn cho bot một câu bất kỳ. — Ai: chủ
 - [x] Trang hướng dẫn dùng hằng ngày cho nhân viên: `DUNG-HANG-NGAY.md`. — Ai: Claude

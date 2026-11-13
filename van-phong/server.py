@@ -15,7 +15,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from thienkhu import hop_thu, ke_toan, ky_nang, mien, phong  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
-from thienkhu.phong.tin_nhan import TinNhan  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -82,7 +81,6 @@ KT_API = ke_toan.dia_chi(conf('ke_toan_api', 'THIENKHU_KE_TOAN_API', ''))
 KT_TRANG = str(conf('ke_toan_trang', None, '/accounting'))
 KT_TRANG = KT_TRANG if re.fullmatch(r'/[A-Za-z0-9_\-/]{0,80}', KT_TRANG) else ''
 KT_KHOA = os.path.join(CONF_DIR, 'ke-toan.khoa')
-TN_KHOA = os.path.join(CONF_DIR, 'telegram.khoa')   # ma bot Telegram do chu tu dat; may chu chi doc
 try:
     KT_NHIP = max(120, min(3600, int(conf('ke_toan_nhip', 'THIENKHU_KE_TOAN_NHIP', 300))))   # giay giua hai lan hoi tham
 except (TypeError, ValueError):
@@ -714,15 +712,6 @@ def kt_khoa():
         return ''
 
 
-def tn_khoa():
-    """Ma bot Telegram do chu dat vao telegram.khoa. May chu khong bao gio tao, ghi hay in ma nay."""
-    try:
-        with open(TN_KHOA, encoding='utf-8-sig') as f:
-            return f.read(200).strip()
-    except OSError:
-        return ''
-
-
 def mo_trang(url):
     os.startfile(url)
 
@@ -731,8 +720,6 @@ def mo_trang(url):
 PHONG = phong.hop_le([
     KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: kt_khoa(), mo_trang=lambda u: mo_trang(u)),
     TayMay(AD_GOI_DS, AD_NHA),
-    TinNhan(doc_khoa=lambda: tn_khoa(), lay_canh_bao=lambda: snapshot(0).get('watch', []), ten_cty=lambda: TEN_NGAN,
-            tep=os.path.join(LOG_DIR, 'tin-nhan.json')),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
