@@ -62,9 +62,10 @@ Kỹ năng của bạn chỉ chạy trên Claude của bạn. Anh Cường thấ
 Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc anh Cường giao mà không cần bạn nhắc, chạy thêm Trạm:
 
 1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
-2. Cài Python 3. Trên Windows: mở Microsoft Store, tìm "Python 3.12", bấm Cài.
-3. Xin anh Cường file `tram.py`, để ở đâu cũng được, ví dụ `C:\tram.py`.
-4. Mở Command Prompt và gõ `python C:\tram.py C:\BaoLongScrap` (thay bằng thư mục làm việc của bạn).
-5. Để cửa sổ đó mở. Có việc mới là Trạm nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Trạm nghỉ.
+2. Xin anh Cường file `Tram.exe` và để vào một thư mục riêng, ví dụ `C:\Tram`. Đừng để trong thư mục làm việc.
+3. Bấm đúp `Tram.exe`. Lần đầu, Trạm hỏi thư mục làm việc của bạn (thư mục đang đồng bộ về trung tâm, ví dụ `C:\BaoLongScrap`), rồi hỏi máy có thư mục `Chung\Claude` không; không chắc thì bấm No. Những lần sau bấm đúp là chạy luôn.
+4. Để cửa sổ đó mở. Có việc mới là Trạm nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Trạm nghỉ.
+
+Muốn chọn lại thư mục thì xoá file `tram.json` nằm cạnh `Tram.exe`. Máy đã có Python thì vẫn chạy được bản cũ: `python tram.py C:\BaoLongScrap`.
 
 Trạm chỉ cho Claude đọc và ghi trong thư mục làm việc của bạn. Claude trong Trạm không chạy được lệnh, không lên mạng, không dùng thư hay ứng dụng nào khác của bạn. Việc cần văn bản hay bảng tính thì Trạm tự dựng file Word (.docx) và Excel (.xlsx), nằm cạnh file nguồn .md và .csv mà Claude viết. Muốn sửa thì sửa thẳng file Word, hoặc giao việc sửa và Trạm dựng bản mới (tên có thêm "ban 2"); Trạm không ghi đè file bạn đã có. File Word và Excel có sẵn thì Trạm đọc được: giao việc "sửa điều khoản trong hợp đồng X" là có bản mới nằm cạnh file gốc, file gốc giữ nguyên. Bản mới theo kiểu trình bày chung của Trạm, nên logo và kiểu chữ riêng của file gốc phải tự thêm lại.
