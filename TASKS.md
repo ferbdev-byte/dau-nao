@@ -8,7 +8,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Cắm một ổ cứng ngoài đặt tên `SAOLUU`, hoặc nối một tài khoản cloud cho rclone (`HUONG-DAN-SAO-LUU.md`). — Ai: chủ
 - [ ] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`KET-NOI-KE-TOAN.md`). — Ai: chủ
-- [ ] Cài Trạm trên máy làm việc: `python tram.py <thư mục làm việc>` (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
+- [ ] Cài Trạm trên máy làm việc: chép `C:\Kho\Chung\Claude\Tram.exe` từ máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
 
 ## Tiếp theo (máy làm được)
@@ -19,5 +19,5 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Chuyển phòng Thư Ký (báo cáo, nhắc việc) sang khuôn phòng ban mô-đun. — Ai: Claude
 - [ ] Người đi lại trong văn phòng 3D không đi xuyên vách kính. — Ai: Claude
 - [ ] Đo tốc độ khung hình của trang trên máy host; chậm thì hạ độ nét bóng đổ. — Ai: Claude
-- [ ] Đóng Trạm thành một file chạy, để máy nhân viên không cần cài Python. — Ai: Claude
+- [x] Đóng Trạm thành một file chạy, để máy nhân viên không cần cài Python. — Ai: Claude
 - [ ] Kênh báo ra ngoài (tin nhắn khi có việc cần làm ngay). — Ai: Claude, sau khi chủ chọn kênh và tự đặt token
