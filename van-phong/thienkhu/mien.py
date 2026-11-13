@@ -48,10 +48,10 @@ def khoang(giay):
     return '%d ngày' % (g // 86400)
 
 
-def soan_viec(ma, nguoi, text, now, tu='trung-tam'):
-    """Nội dung một file việc: phần đầu máy đọc được, rồi tới lời giao việc nguyên văn."""
+def soan_viec(ma, nguoi, text, now, tu='trung-tam', can=''):
+    """Nội dung một file việc: phần đầu máy đọc được, rồi tới lời giao việc nguyên văn. can: vai phải nhận việc này (tuỳ chọn)."""
     dau = ['---', 'giao-thuc: %d' % GIAO_THUC, 'id: ' + ma, 'cho: ' + nguoi, 'tu: ' + tu,
-           'luc: ' + now.strftime('%Y-%m-%dT%H:%M:%S'), '---', '']
+           'luc: ' + now.strftime('%Y-%m-%dT%H:%M:%S')] + (['can: ' + can] if can else []) + ['---', '']
     return '\n'.join(dau) + text.strip() + '\n'
 
 

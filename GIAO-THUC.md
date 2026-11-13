@@ -48,6 +48,7 @@ Dùng mẫu trong Chung\Kien-thuc\Mau-van-ban.
 | `cho` | Người nhận | Có |
 | `tu` | Bên giao; hiện luôn là `trung-tam` | Có |
 | `luc` | Thời điểm giao, giờ máy host | Có |
+| `can` | Vai phải nhận việc này (xem mục 8). Không có dòng này thì Tác nhân không giữ vai, hoặc giữ vai `chung`, nhận | Không |
 
 Phần sau dòng `---` thứ hai là lời giao việc nguyên văn. Dòng đầu tiên có chữ được dùng làm tiêu đề.
 
@@ -61,7 +62,7 @@ CHỜ ──(Tác nhân chuyển file vào dang-lam\<tên>\)──► ĐANG LÀM
 
 Trạng thái của một Việc là thư mục chứa file của nó. Không có nơi nào khác ghi trạng thái.
 
-**Nhận việc.** Tác nhân chuyển (đổi tên) file từ `viec-moi\` sang `dang-lam\<tên của mình>\`. Chuyển file là thao tác nguyên tử trên cùng một ổ đĩa, nên khi nhiều Tác nhân cùng nhận một việc thì chỉ một thành công. Tác nhân nào thấy file không còn ở `viec-moi` thì bỏ qua việc đó. Mỗi lần chỉ nhận một việc.
+**Nhận việc.** Tác nhân chỉ xét những việc hợp vai của mình (mục 8), rồi chuyển (đổi tên) file từ `viec-moi\` sang `dang-lam\<tên của mình>\`. Chuyển file là thao tác nguyên tử trên cùng một ổ đĩa, nên khi nhiều Tác nhân cùng nhận một việc thì chỉ một thành công. Tác nhân nào thấy file không còn ở `viec-moi` thì bỏ qua việc đó. Mỗi lần chỉ nhận một việc.
 
 **Trả việc.** Tác nhân thêm vào cuối file một mục, rồi chuyển file sang `viec-xong\`:
 
@@ -81,8 +82,10 @@ Mục kết quả ghi: đã làm gì, file kết quả ở đâu, và điều g�
 Mỗi Tác nhân có một file `trang-thai\<tên>.json`:
 
 ```json
-{"viec": "Đang soạn báo giá cho công ty A"}
+{"viec": "Đang soạn báo giá cho công ty A", "tram": 5, "vai": "bao-gia", "nguon": "claude", "ky_nang": ["bao-gia"]}
 ```
+
+`viec` là bắt buộc; `vai`, `nguon`, `ky_nang` (vai đang giữ, nguồn của Tác nhân, các kỹ năng đã nạp lúc vào ca) có từ Trạm phiên bản 5. Trung tâm hiện chúng trên thẻ của Người.
 
 - Tên Tác nhân: `claude-1`, `claude-2`… trong phạm vi một Người. Hai Tác nhân chạy cùng lúc không được trùng tên.
 - Ghi lại file khi bắt đầu phiên, khi đổi việc, và ít nhất năm phút một lần khi đang làm.
@@ -131,11 +134,41 @@ Quy tắc:
 5. Kỹ năng riêng trùng tên với kỹ năng chung thì bản riêng thắng trên máy người đó.
 6. Trung tâm chỉ đọc phần đầu của `SKILL.md` (tên, mô tả) để lập danh mục, và không bao giờ ghi vào `_ky-nang` của ai. `_ky-nang` không được tính là hồ sơ.
 
-## 8. Dự kiến cho phiên bản sau
+## 8. Vai: nhiều Tác nhân trên một máy, mỗi Tác nhân một khuôn
+
+Một Người có thể chạy tới năm Tác nhân (`claude-1` đến `claude-5`). Mỗi Tác nhân có thể giữ một **vai**: một khuôn làm việc công ty soạn sẵn, gồm mô tả, danh sách kỹ năng bắt buộc và quy tắc riêng.
+
+```
+Chung\Claude\vai\<tên-vai>\VAI.md
+---
+mo-ta: Soạn báo giá phế liệu cho khách
+ky-nang: bao-gia, evidence-before-done
+---
+Giá lấy từ bảng giá tuần này trong Chung\Kien-thuc. Không tự ước lượng giá.
+```
+
+**Vào ca.** Khi Trạm khởi động, mỗi Tác nhân đọc `VAI.md` của vai mình và nạp đúng các kỹ năng ghi ở dòng `ky-nang`, lấy từ kỹ năng riêng của Người hoặc kỹ năng chung. Thiếu `VAI.md`, thiếu kỹ năng nào, hay máy chưa có `Chung\Claude`, thì Tác nhân đó **không vào ca** và Trạm nói rõ thiếu gì. Trạm nạp lại vai và kỹ năng trước mỗi Việc, nên công ty sửa kỹ năng là Tác nhân làm theo bản mới từ việc kế tiếp.
+
+**Nhận việc theo vai.** Việc có `can: <vai>` chỉ Tác nhân giữ đúng vai đó nhận. Việc không có `can` thì Tác nhân không giữ vai, hoặc giữ vai `chung`, nhận. Việc không ai hợp vai thì nằm chờ, và trung tâm báo khi chờ quá một ngày như mọi việc khác.
+
+**Làm trong khuôn.** Lời dặn cho Tác nhân giữ vai chỉ nêu các kỹ năng của vai, kèm quy tắc riêng của vai, và đòi: đọc hết `SKILL.md` của các kỹ năng đó trước khi làm; làm đúng bước, đúng thứ tự, đúng mẫu; không tự thêm bước, không tự chế cách làm, không lấy hiểu biết riêng thay cho kỹ năng; điều kỹ năng không nói thì không làm và ghi rõ. Việc không thuộc vai thì không làm gì, trả lời bắt đầu bằng `NGOAI-VAI:`; Trạm trả việc với kết quả "Không làm: việc này ngoài vai".
+
+Giới hạn cần biết: "không tự chế" là lời dặn, không phải hàng rào. Hàng rào cứng vẫn là của Trạm (chỉ đọc ghi trong thư mục làm việc, không lệnh, không mạng, không sửa kỹ năng). Vai thu hẹp việc Tác nhân được nhận và kỹ năng nó được thấy; còn làm có đúng khuôn hay không thì người giao vẫn phải soát kết quả.
+
+**Nguồn.** Hiện Trạm chỉ chạy Tác nhân nguồn `claude` (Claude Code). Nguồn khác (Gemini, Codex…) chỉ được thêm khi nó có hàng rào cứng tương đương: giới hạn công cụ, không lệnh, không mạng, nhốt trong thư mục làm việc. Trước khi có, Trạm từ chối cho chạy.
+
+**Cài trên máy.** Danh sách Tác nhân nằm trong `tram.json` cạnh `Tram.exe`:
+
+```json
+"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2", "vai": "hop-dong"}, {"ten": "claude-3"}]
+```
+
+Vai do công ty soạn trong `Chung\Claude\vai`; nhân viên không tự đặt vai. Thư mục bắt đầu bằng dấu gạch dưới (ví dụ `_mau`) không được coi là vai.
+
+## 9. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 
 - `han:` trong phần đầu: hạn chót của Việc.
-- `can:` trong phần đầu: tên kỹ năng cần có, để Tác nhân có kỹ năng đó mới nhận.
 - `_hop-thu\xin\` và `_hop-thu\nhan-ve\`: xin và nhận bản sao hồ sơ của người khác qua trung tâm (xem `KIEN-TRUC.md`, mục 8).
 - `tu:` nhận giá trị khác `trung-tam`, khi tầng Điều hành tự chia việc.

@@ -8,11 +8,19 @@ Lần đầu chạy, Trạm tự làm hết phần cài đặt:
 3. Từ chối chạy trên máy chủ: thư mục kho của máy chủ chỉ để nhận file, Trạm phải chạy trên máy làm việc.
 4. Hỏi một câu có cho Trạm tự chạy khi bật máy không.
 Lựa chọn lưu vào tram.json cạnh Tram.exe; những lần sau chạy thẳng. Muốn cài lại thì xoá tram.json.
+
+Nhiều tác nhân trên một máy: sửa danh sách "tac_nhan" trong tram.json, ví dụ
+    "tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2", "vai": "hop-dong"}, {"ten": "claude-3"}]
+Mỗi tác nhân một tên riêng (claude-1 đến claude-5). Tác nhân có vai chỉ nhận việc của vai đó và chỉ làm theo kỹ năng của vai;
+tác nhân không ghi vai nhận việc chung. Lúc vào ca, Trạm nạp vai và kỹ năng; thiếu gì thì tác nhân đó không chạy và Trạm nói rõ lý do.
 Gõ lệnh như tram.py vẫn được: Tram.exe "C:\\BaoLongScrap" --mot-lan
 """
 import json
 import os
+import re
 import sys
+import threading
+import time
 import xml.etree.ElementTree as ET
 
 import tram
@@ -142,7 +150,7 @@ def cai_dat():
         tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
     if not tm or not os.path.isdir(tm):
         return None
-    c = {'thu_muc': tm, 'chung': chung}
+    c = {'thu_muc': tm, 'chung': chung, 'tac_nhan': [{'ten': 'claude-1'}]}
     c['tu_chay'] = hoi_co('Cho Trạm tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc anh Cường giao luôn có người nhận.') and cai_tu_chay()
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
@@ -178,12 +186,61 @@ def main():
         print('Trạm chưa cài xong. Đóng cửa sổ này, làm theo lời nhắn rồi bấm đúp Tram.exe lại.')
         input('Nhấn Enter để đóng.')
         return 2
-    print('Trạm đang trực cho thư mục %s. Để cửa sổ này mở; đóng cửa sổ là Trạm nghỉ.' % c['thu_muc'])
-    a = [c['thu_muc']] + (['--chung', c['chung']] if c.get('chung') and os.path.isdir(c['chung']) else [])
-    ma = tram.main(a)
-    if ma:
+    return chay_ca(c)
+
+
+def danh_sach_tac_nhan(c):
+    """Đọc danh sách tác nhân trong tram.json; không ghi gì thì một tác nhân claude-1 làm việc chung."""
+    ds, ten_da = [], set()
+    for t in (c.get('tac_nhan') or [{'ten': 'claude-1'}])[:5]:
+        if not isinstance(t, dict):
+            continue
+        ten = str(t.get('ten') or '').strip().lower()
+        if not re.fullmatch(r'[a-z0-9][a-z0-9\-]{0,23}', ten) or ten in ten_da:
+            print('Bỏ qua tác nhân "%s": tên trùng hoặc không hợp lệ.' % ten)
+            continue
+        ten_da.add(ten)
+        ds.append({'ten': ten, 'vai': str(t.get('vai') or '').strip().lower(), 'nguon': str(t.get('nguon') or 'claude').strip().lower()})
+    return ds
+
+
+def chay_ca(c):
+    """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư."""
+    claude = tram.tim_claude()
+    if not claude:
+        print('Không tìm thấy Claude Code trên máy này. Cài Claude Code, đăng nhập, rồi chạy lại.')
         input('Nhấn Enter để đóng.')
-    return ma
+        return 2
+    chung = c.get('chung') if c.get('chung') and os.path.isdir(c['chung']) else None
+    khoa = threading.Lock()
+
+    def ghi_cua(ten):
+        def ghi(s):
+            with khoa:
+                print('[%s %s] %s' % (time.strftime('%H:%M'), ten, s), flush=True)
+        return ghi
+    luong = []
+    for t in danh_sach_tac_nhan(c):
+        try:
+            tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
+        except ValueError as e:
+            print('Tác nhân %s không vào ca: %s.' % (t['ten'], e))
+            continue
+        th = threading.Thread(target=tram.chay, daemon=True, args=(c['thu_muc'], t['ten'], claude),
+                              kwargs={'ghi': ghi_cua(t['ten']), 'chung': chung, 'vai': t['vai']})
+        th.start()
+        luong.append(th)
+    if not luong:
+        print('Không tác nhân nào vào ca được. Sửa tram.json theo lời báo ở trên rồi chạy lại.')
+        input('Nhấn Enter để đóng.')
+        return 2
+    print('Trạm đang trực cho thư mục %s với %d tác nhân. Để cửa sổ này mở; đóng cửa sổ là Trạm nghỉ.' % (c['thu_muc'], len(luong)))
+    try:
+        while any(th.is_alive() for th in luong):
+            time.sleep(1)
+    except KeyboardInterrupt:
+        print('Trạm dừng.')
+    return 0
 
 
 if __name__ == '__main__':
