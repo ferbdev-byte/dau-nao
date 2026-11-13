@@ -111,7 +111,7 @@ function addRoster(e){
   const b=document.createElement('button');b.type='button';b.id='agent-'+e.id;b.dataset.id=e.id;
   /* mỗi mục là một thẻ tên: hình đại diện vẽ bằng màu của chính người hay phòng đó, vòng quanh hình là trạng thái */
   b.dataset.k=e.id==='cloud'?'cloud':e.kind;
-  b.innerHTML='<i class="av" style="--c:'+hex(e.col)+'"></i><span class="n">'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'');
+  b.innerHTML='<i class="av" style="--c:'+hex(e.col)+'"></i><span class="n">'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'');b.title=e.name;
   rosterAct[e.id]=b.children[2];rosterPill[e.id]=b.children[3]||null;rosterBtn[e.id]=b;
   b.addEventListener('click',()=>{stopTour();select(e.id,true)});RG[e.kind].appendChild(b);
 }
@@ -121,10 +121,18 @@ function setCmd(m){const c=$('cmd');c.dataset.mode=m;Array.prototype.forEach.cal
 function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();
   /* thẻ nằm trên văn phòng ở đầu trang: chọn từ danh sách bên dưới thì cuộn lên cho thấy thẻ */
   if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
+/* dòng nhật ký viết cho người đọc: bỏ phần kỹ thuật, và chuyện lặp lại liền nhau thì gộp thành một dòng có số lần */
+function logText(t){
+  let m=/^Lệnh từ trang: [\w-]+ → (.+)$/.exec(t);if(m)return m[1];
+  m=/^(.+?) · “(.+?)”: (.+)$/.exec(t);if(m)return m[1]+' ('+m[2]+') '+m[3];
+  m=/^AI Lab: (.+?) mở phiên “(.+?)”$/.exec(t);if(m)return m[1]+' bắt đầu việc “'+m[2]+'”';
+  m=/^Có báo cáo mới trong .+?: (.+)$/.exec(t);if(m)return 'Có báo cáo mới: '+m[1];
+  return t}
 function log(who,text,time){
-  const li=document.createElement('li'),e=E[who];
-  {const m=/^Lệnh từ trang: [\w-]+ → (.+)$/.exec(text);if(m)text=m[1]}   /* dòng lệnh của máy chủ: chỉ giữ phần kết quả cho người đọc */
-  li.innerHTML='<time>'+(time||hhmm())+'</time><span class="dot" style="background:'+(e?hex(e.col):'#8a8f86')+'"></span><span>'+esc(text)+'</span>';
+  text=logText(String(text));const e=E[who],top=logEl.firstChild;
+  if(top&&top.dataset.t===text){const n=(+top.dataset.n||1)+1;top.dataset.n=n;top.querySelector('time').textContent=time||hhmm();top.querySelector('em').textContent='×'+n;return}
+  const li=document.createElement('li');li.dataset.t=text;li.dataset.n=1;
+  li.innerHTML='<time>'+(time||hhmm())+'</time><span class="dot" style="background:'+(e?hex(e.col):'#8a8f86')+'"></span><span>'+esc(text)+' <em></em></span>';
   logEl.insertBefore(li,logEl.firstChild);
   while(logEl.children.length>60)logEl.removeChild(logEl.lastChild);
 }

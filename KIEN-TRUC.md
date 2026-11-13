@@ -300,7 +300,9 @@ Cả công ty vẽ thành **một tầng văn phòng sáng nhìn chéo từ trê
    - *Cần để ý*: nặng trước nhẹ sau, mỗi mục một dòng gọn có nút xử lý.
    - *Ra lệnh*: một thẻ, hai việc, đổi bằng hai nút ở đầu thẻ. "Giao việc" là chọn người, viết một câu, kèm ba ngăn Chờ nhận, Đang làm, Đã xong. "Hỏi Toà Điều hành" là ô hỏi đáp.
    - *Nhật ký*: một trục thời gian, chuyện mới nhất viết đậm.
-5. **Ai đang ở văn phòng**: một dải gọn thay cho bảng. Mỗi phòng ban, mỗi người, mỗi model là một hình đại diện có vòng màu trạng thái, tên và một dòng đang làm gì. Cuối cùng là lời giải thích gập lại.
+5. **Ai đang ở văn phòng**: một dải gọn thay cho bảng. Mỗi phòng ban, mỗi người, mỗi model là một hình đại diện có vòng màu trạng thái, tên, và dưới tên là trạng thái bằng chữ (Đang chạy, Đang chờ, Chưa cài); việc đang làm hiện khi rê chuột hoặc bấm vào.
+
+Phần dưới văn phòng viết cho người dùng cuối, không cho người lập trình: không mã phiên bản, không tên nhánh, không tên công cụ khi không cần. Ghi chú nhẹ trong Cần để ý gập lại thành một dòng. Nhật ký viết lại dòng kỹ thuật thành lời thường và gộp chuyện lặp liền nhau thành một dòng có số lần. Cuối cùng là lời giải thích gập lại.
 
 Điều cần để ý không nằm trên cùng như bản trước mà hiện ở ba chỗ cùng lúc: nút đếm trên thanh tên, chấm màu trên chính phòng có chuyện, và thẻ đầu tiên dưới văn phòng. Màn hình hẹp hơn 900 px thì thẻ đang chọn rời khỏi văn phòng, xuống nằm ngay bên dưới.
 
@@ -324,7 +326,7 @@ Máy quay luôn nhìn từ một hướng, góc nhìn hẹp (24 độ) và đứ
 
 Ý tưởng là **văn phòng nhìn từ trên xuống**, theo mẫu chủ chọn ngày 13/11/2026: nền sáng, sàn trắng, vách kính xanh, người và đồ đạc là khối màu đơn giản, cây là quả cầu xanh trên thân mảnh. Mỗi phòng ban có màu riêng, nhuộm nhẹ lên sàn phòng, áo của người trong phòng và màn hình trên bàn. Thẻ trắng bo góc, nút hình viên thuốc, nút đang chọn màu mực đậm. Màu mang nghĩa giữ nguyên ở mọi nơi: hồng là cần làm ngay, vàng là nên xem, xanh dương là đang làm, xanh lá là đã xong hoặc ổn.
 
-Hình trong cảnh là mô hình có chi tiết chứ không phải khối trơn: người có chân, thân, hai tay có khuỷu, đầu, tóc; bàn có ngăn kéo, ghế có chân sao, màn hình có chữ chạy, cây nhiều tán, bóng đổ mềm xuống sàn. Cử động đi theo trạng thái thật, không trang trí suông: phòng đang chạy thì người gõ phím và thỉnh thoảng ngừng tay nhìn quanh, đang chờ thì ngồi yên nhìn quanh, chưa có thì ghế trống; phòng được gọi thì người vẫy tay; mỗi Claude đang chạy là một chú máy lơ lửng chớp mắt cạnh bàn; hồ sơ là tờ giấy vừa bay vừa xoay. Mọi hình dựng bằng mã trong `src/s2.js`, không tải file mô hình từ ngoài, để trang chạy được khi máy host không có mạng.
+Hình trong cảnh là mô hình có chi tiết chứ không phải khối trơn: người có chân, thân, hai tay có khuỷu, đầu, tóc; bàn có ngăn kéo, ghế có chân sao, màn hình có chữ chạy, cây nhiều tán, bóng đổ mềm xuống sàn. Cử động đi theo trạng thái thật, không trang trí suông: phòng đang chạy hay đang chờ thì người gõ phím, trên đầu có bóng ba chấm nhảy (thấy được cả khi nhìn toàn cảnh), thỉnh thoảng ngừng tay nhìn quanh; chưa có thì ghế trống; năm nhân viên cầm hồ sơ đi lại giữa các phòng qua cửa trước; phòng được gọi thì người vẫy tay; mỗi Claude đang chạy là một chú máy lơ lửng chớp mắt cạnh bàn; hồ sơ là tờ giấy vừa bay vừa xoay. Mọi hình dựng bằng mã trong `src/s2.js`, không tải file mô hình từ ngoài, để trang chạy được khi máy host không có mạng.
 
 Thứ gì dài thì gập lại để không chiếm chỗ: danh sách kỹ năng trong thẻ chỉ hiện một dòng đếm, bấm mới mở; mỗi kỹ năng một dòng lấy câu đầu của mô tả làm tên, bấm mới hiện tên thư mục và phần "dùng khi nào".
 

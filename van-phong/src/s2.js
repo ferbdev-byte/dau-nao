@@ -65,9 +65,10 @@ function person(col,seed,sit){
 /* cử động: thở, gõ phím so le hai tay, thỉnh thoảng ngừng tay ngả ra nhìn quanh, vẫy tay khi được gọi */
 function animP(P,t,mode,dt){
   const a=t+P.ph,k=Math.min(1,dt*8),to=(o,p,v)=>{o.rotation[p]+=(v-o.rotation[p])*k},brk=Math.sin(a*.21)>.93,typ=mode==='type'&&!brk,w=P.wave>0;if(w)P.wave-=dt;
+  if(P.tip){P.tip.visible=typ&&P.g.visible!==false;if(typ)P.tip.material.map=TYPF[Math.floor(t*3.2+P.ph)%3]}
   P.torso.scale.y=1+Math.sin(a*1.7)*.012;to(P.torso,'x',typ?.09:brk?-.1:0);
-  to(P.aL.sh,'x',typ?-1+Math.sin(a*9)*.04:Math.sin(a*.9)*.05-.05);to(P.aL.el,'x',typ?-.8+Math.sin(a*13)*.14:-.15);
-  to(P.aR.sh,'x',w?0:typ?-1+Math.cos(a*8)*.04:-Math.sin(a*.9)*.05-.05);to(P.aR.el,'x',w?0:typ?-.8+Math.cos(a*12)*.14:-.15);
+  to(P.aL.sh,'x',typ?-1+Math.sin(a*9)*.04:Math.sin(a*.9)*.05-.05);to(P.aL.el,'x',typ?-.8+Math.sin(a*15)*.22:-.15);
+  to(P.aR.sh,'x',w?0:typ?-1+Math.cos(a*8)*.04:-Math.sin(a*.9)*.05-.05);to(P.aR.el,'x',w?0:typ?-.8+Math.cos(a*14)*.22:-.15);
   to(P.aR.sh,'z',w?2.5:0);to(P.aR.el,'z',w?.45+Math.sin(t*11)*.45:0);
   to(P.head,'x',typ?.2:brk?-.12:0);to(P.head,'y',typ?Math.sin(a*.33)*.18:Math.sin(a*.37)*.6);
 }
@@ -78,8 +79,13 @@ function monitor(g,x,z,mat,w){w=w||.9;rbox(g,w,.58,.05,M.dark,x,1.5,z,.02);const
 function chairM(g,x,z,col,rot){const c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=rot||0;g.add(c);const m=L(col);
   rbox(c,.5,.09,.5,m,0,.44,0,.12);rbox(c,.48,.5,.08,m,0,.84,-.25,.03);cyl(c,.035,.36,M.dark,0,.22,0);box(c,.5,.04,.07,M.dark,0,.04,0);box(c,.07,.04,.5,M.dark,0,.04,0);return c}
 /* một chỗ làm việc: bàn, màn hình, bàn phím, cốc, ghế và người ngồi quay mặt vào màn hình */
+/* bóng "đang gõ": viên thuốc trắng có ba chấm nhảy lần lượt, treo trên đầu người đang làm việc. Kích thước cố định trên màn hình nên nhìn toàn cảnh vẫn thấy */
+const TYPF=[0,1,2].map(k=>{const c=cvTex(150,70,g=>{rr(g,4,4,142,62,31);g.fillStyle=PAL.chip;g.fill();g.strokeStyle=PAL.chipLine;g.lineWidth=3;g.stroke();
+  for(let i=0;i<3;i++){g.fillStyle=i===k?'#1f4fd8':'#9aa6b1';g.beginPath();g.arc(45+i*30,i===k?28:37,i===k?10:8,0,7);g.fill()}});c.minFilter=THREE.LinearFilter;return c});
+function typTip(p,x,y,z){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TYPF[0],depthTest:false,transparent:true,sizeAttenuation:false}));sp.renderOrder=9;sp.center.set(.5,0);
+  sp.userData.h=.026;sp.userData.w=150*68/70;sp.position.set(x,y,z);sp.visible=false;p.add(sp);sprites.push(sp);rescaleSprites();return sp}
 function station(g,x,z,col,seed,o){o=o||{};const w=o.w||2,scr=scrMat(o.scr==null?col:o.scr);desk(g,x,z,w);monitor(g,x-.1,z-.24,scr,1);cyl(g,.05,.11,L(col),x-w/2+.3,1.02,z+.2);
-  chairM(g,x-.1,z+.8,DARK?0x55657c:0x3d4a5c,PI);const fig=person(col,seed,true);fig.position.set(x-.1,0,z+.76);fig.rotation.y=PI;g.add(fig);return{scr,fig,P:fig.userData.P}}
+  chairM(g,x-.1,z+.8,DARK?0x55657c:0x3d4a5c,PI);const fig=person(col,seed,true);fig.position.set(x-.1,0,z+.76);fig.rotation.y=PI;g.add(fig);fig.userData.P.tip=typTip(g,x-.1,2.05,z+.76);return{scr,fig,P:fig.userData.P}}
 function plant(p,x,z,s,y){s=s||1;const g=new THREE.Group();g.position.set(x,y||0,z);g.scale.setScalar(s);p.add(g);const pot=new THREE.Mesh(POTG,M.pot);pot.position.y=.2;g.add(sh(pot));
   const top=new THREE.Group();top.position.y=.4;g.add(top);cyl(top,.035,.5,M.stem,0,.25,0);ball(top,.36,M.leaf,0,.8,0);ball(top,.27,M.leaf2,.22,.6,.1);ball(top,.25,M.leaf3,-.2,.62,-.08);ball(top,.2,M.leaf3,-.04,1.06,.06);PLANTS.push(top);return g}
 
@@ -214,6 +220,7 @@ mkLine([V(-14,FY,9.4),V(14,FY,9.4)],PAL.cable,.3);mkLine([V(0,FY,9.4),V(0,FY,8.5
 /* hồ sơ theo giờ: mười hai cột nhỏ từ 7h tới 18h, nằm ngay trong ô Hồ sơ của dải số đo */
 let sparkH='';
 function drawHolo(hr){const d=(live?LIVE.hourly:sim.hourly).slice(7,19),mx=Math.max(4,Math.max.apply(null,d));
+  if(!d.some(n=>n)){sparkH='';return}   /* chưa có hồ sơ nào hôm nay thì không vẽ một hàng gạch trống */
   sparkH='<span class="sp" title="Hồ sơ về kho theo giờ, từ 7h tới 18h: '+d.join(', ')+'">'+d.map((n,i)=>'<i class="'+(7+i===hr?'nay':n?'co':'')+'" style="height:'+Math.round(n/mx*100)+'%"></i>').join('')+'</span>'}
 
 /* cây cảnh và góc nghỉ */
@@ -272,6 +279,23 @@ if(MODELS.length){const zb=NDC[1]+(Math.min(4,MODELS.length)-1)*5.6,busy=()=>.25
   const l=textSprite('AI Lab · các model',{h:.028});l.position.set(NDC[0],.5,NDC[1]-3.6);scene.add(l)}
 {const l=textSprite('Khu làm việc',{h:.028});l.position.set(-19,.5,14.6);scene.add(l)}
 fitSlab();
+/* người đi lại: vài nhân viên đi từ phòng này sang phòng khác, tay cầm tập hồ sơ. Đi theo lối thẳng góc qua cửa trước mỗi phòng, tới nơi đứng một lúc rồi đi tiếp */
+const WALK=[],WCOL=[0x2f6fe4,0xe2762a,0x1fa463,0xd1497a,0x7a5af5];
+const doorOf=id=>{const s=STAR[id],p=s.g.position;return V(p.x,0,p.z+s.hd+.9)};
+function walkTargets(){return Object.keys(STAR).filter(id=>id!=='cloud'&&!MD[id]&&STAR[id].hw)}
+function planWalk(w){const ids=walkTargets();let to=ids[Math.floor(Math.random()*ids.length)];if(to===w.at)to=ids[(ids.indexOf(to)+1)%ids.length];
+  const a=doorOf(w.at),b=doorOf(to);w.path=[a,V(b.x,0,a.z),b];w.at=to;w.wait=0}
+for(let i=0;i<5;i++){const g=person(WCOL[i],i*11+5,false),P=g.userData.P,ids=walkTargets();scene.add(g);
+  rbox(P.aR.el,.26,.04,.34,L(0xffffff),0,-.26,.12,.02);
+  const w={g,P,at:ids[(i*3)%ids.length],path:[],wait:i*1.3,sp:rnd(1.7,2.3)};g.position.copy(doorOf(w.at));g.position.y=.33;WALK.push(w)}
+function tickWalk(dt,t){WALK.forEach(w=>{const P=w.P;
+  if(w.wait>0||!w.path.length){w.wait-=dt;if(w.wait<=0&&!w.path.length)planWalk(w);
+    ['lL','lR'].forEach(k=>{P[k].hip.rotation.x*=.85;P[k].knee.rotation.x*=.85});P.aL.sh.rotation.x*=.85;P.aR.sh.rotation.x+=(-.6-P.aR.sh.rotation.x)*.2;P.aR.el.rotation.x+=(-1.1-P.aR.el.rotation.x)*.2;return}
+  const p=w.g.position,q=w.path[0],dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),st=w.sp*dt;
+  if(d<=st){p.x=q.x;p.z=q.z;w.path.shift();if(!w.path.length)w.wait=rnd(2,5);return}
+  p.x+=dx/d*st;p.z+=dz/d*st;const ry=Math.atan2(dx,dz);w.g.rotation.y+=Math.atan2(Math.sin(ry-w.g.rotation.y),Math.cos(ry-w.g.rotation.y))*Math.min(1,dt*10);
+  const f=t*w.sp*4.2;P.lL.hip.rotation.x=Math.sin(f)*.55;P.lR.hip.rotation.x=-Math.sin(f)*.55;P.lL.knee.rotation.x=Math.max(0,-Math.sin(f))*.7;P.lR.knee.rotation.x=Math.max(0,Math.sin(f))*.7;
+  P.aL.sh.rotation.x=-Math.sin(f)*.45;P.aR.sh.rotation.x=-.6;P.aR.el.rotation.x=-1.1;p.y=.33+Math.abs(Math.sin(f))*.05;P.torso.scale.y=1})}
 /* mỗi Claude đang chạy của một người là một chú máy nhỏ đứng cạnh bàn */
 const BOT=L(0xe2762a),BOTF=B(0x1f2630),BOTE=B(0x8fe3ff);
 function syncOrbs(r,n){
