@@ -90,7 +90,7 @@ function updUI(){
 }
 
 /* ================= bảng điều hành: điều cần để ý và việc đã giao ================= */
-const quickVai=$('quick-vai'),watchEl=$('watch'),quickWho=$('quick-who'),quickIn=$('quick-in'),quickErr=$('quick-err');
+const quickVai=$('quick-vai'),watchEl=$('watch'),quickWho=$('quick-who'),lenhIn=$('lenh-in'),lenhErr=$('lenh-err'),veSeen=new Set();let veFirst=true;
 let opsKey='',whoKey='',opsW=[],opsT=[];const SEV={cao:'Cần làm ngay',vua:'Nên xem',thap:'Ghi nhận'};
 /* mô phỏng tự rút ra điều cần để ý từ trạng thái của nó; bản trực tiếp nhận danh sách từ máy chủ */
 function demoWatch(){
@@ -109,31 +109,124 @@ function renderOps(W,T){
   $('watch-count').textContent=nang?nang+' cần làm ngay':'';
   {const n=W.filter(w=>w.muc==='cao'||w.muc==='vua').length,a=$('attn');a.hidden=!n;a.className='attn'+(nang?' cao':'');a.textContent=n+' việc cần để ý'}
   /* việc nặng và vừa hiện đủ; ghi chú nhẹ gập lại thành một dòng, ai cần mới mở */
-  const one=(w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
+  const one=(w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.kh?'Xem kế hoạch':w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
     return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b>'+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'};
   const chinh=W.map((w,i)=>w.muc==='thap'?'':one(w,i)).join(''),nhe=W.map((w,i)=>w.muc==='thap'?one(w,i):'').join(''),soNhe=W.filter(w=>w.muc==='thap').length;
   watchEl.innerHTML=(chinh||'<li class="ok"><p><b class="sev">Ổn</b>Không có gì cần anh xử lý.</p></li>')
     +(soNhe?'<li class="more"><details'+(watchOpen?' open':'')+'><summary>'+soNhe+' ghi chú khác</summary><ul class="watch">'+nhe+'</ul></details></li>':'');
   {const d=watchEl.querySelector('.more details');if(d)d.addEventListener('toggle',()=>{watchOpen=d.open})}
-  const the=t=>'<li><button type="button" data-s="'+esc(t.staff)+'"><span class="tt">'+esc(t.title)+'</span><span class="tm">'+esc(t.staff+(t.agent?', '+t.agent:'')+', '+(live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at))+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</button></li>';
-  [['cho','t-cho','n-cho','Việc vừa giao nằm ở đây cho tới khi một Claude nhận.'],['dang-lam','t-lam','n-lam','Claude nhận việc thì thẻ chuyển sang đây.'],['xong','t-xong','n-xong','Việc xong hiện ở đây, kèm kết quả.']].forEach(c=>{
-    const ds=T.filter(t=>t.state===c[0]);if(c[0]==='xong')ds.reverse();$(c[2]).textContent=ds.length;$(c[1]).innerHTML=ds.length?ds.slice(0,30).map(the).join(''):'<li class="none">'+c[3]+'</li>'});
-  $('tasks-count').textContent=T.length?'':'chọn người, viết việc, bấm Giao việc';
+  /* phiếu mới tới một ga thì rơi nhẹ xuống chỗ của nó; phiếu đã thấy rồi thì đứng yên */
+  const the=t=>{const moi=!veFirst&&!veSeen.has(t.id+t.state),luc=live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at;
+    return'<li><button type="button" class="ve'+(moi?' moi':'')+'" data-s="'+esc(t.staff)+'" title="Xem bàn của '+esc(t.staff)+'"><span class="nd"><span class="tt">'+esc(t.title)+'</span><span class="tm">'+esc((t.agent?t.agent+', ':'')+luc)+'</span>'
+      +(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</span><span class="cu"><i aria-hidden="true">'+esc(String(t.staff||'?').charAt(0).toUpperCase())+'</i><span>'+esc(t.staff)+'</span></span></button></li>'};
+  [['cho','t-cho','n-cho','Phiếu vừa giao đứng ở đây cho tới khi một trợ lý nhận.'],['dang-lam','t-lam','n-lam','Trợ lý nhận việc thì phiếu chạy sang đây.'],['xong','t-xong','n-xong','Việc xong thì phiếu về đây, kèm kết quả.']].forEach(c=>{
+    const ds=T.filter(t=>t.state===c[0]),ul=$(c[1]);if(c[0]==='xong')ds.reverse();$(c[2]).textContent=ds.length;ul.parentNode.classList.toggle('co',ds.length>0);
+    ul.innerHTML=ds.length?ds.slice(0,30).map(the).join(''):'<li class="none">'+c[3]+'</li>'});
+  T.forEach(t=>veSeen.add(t.id+t.state));veFirst=false;
+  $('tasks-count').textContent=T.length?'':'chưa có phiếu nào, viết việc ở trên rồi bấm Giao việc';
 }
 $('ops').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.w!=null){const w=opsW[+b.dataset.w];if(!w)return;
-    if(w.do&&live){b.disabled=true;hostAct(w.do,'brain').then(()=>{opsKey=''})}else if(w.run)w.run();else{const id=w.sel||(ownerOf[w.ai]&&ownerOf[w.ai].id);if(id){stopTour();select(id,true)}}}
-  else if(b.dataset.s!=null){const r=ownerOf[b.dataset.s];if(r){stopTour();select(r.id,true)}}
+    if(w.do&&live){b.disabled=true;hostAct(w.do,'brain').then(()=>{opsKey=''})}else if(w.run)w.run();else if(w.kh)setCmd('kh');else{const id=w.sel||(ownerOf[w.ai]&&ownerOf[w.ai].id);if(id){stopTour();select(id,true)}}}
 });
-$('quick').addEventListener('submit',ev=>{ev.preventDefault();const r=R[quickWho.value],t=quickIn.value.trim();if(!r||t.length<8){quickErr.hidden=false;return}quickErr.hidden=true;quickIn.value='';giveStaff(r,t,quickVai.value)});
-quickIn.addEventListener('input',()=>{quickErr.hidden=true});
+/* phiếu việc trên đường việc: bấm vào thì bay tới bàn của người nhận */
+$('board').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;const r=ownerOf[b.dataset.s];if(r){stopTour();select(r.id,true)}});
+/* một tờ phiếu, ba cách gửi: giao cho một người, để đầu não chia việc, hoặc chỉ hỏi */
+function lenhLoi(t){lenhErr.textContent=t;lenhErr.hidden=false;lenhIn.focus()}
+function lenhXong(){lenhIn.value='';lenhIn.style.height='';lenhErr.hidden=true}
+async function guiLenh(kieu){
+  const t=lenhIn.value.trim();
+  if(kieu==='giao'){const r=R[quickWho.value];
+    if(!r)return lenhLoi('Chưa có ai để giao việc.');
+    if(t.length<8)return lenhLoi('Viết rõ việc cần giao, ít nhất 8 ký tự.');
+    if(t.length>600)return lenhLoi('Việc giao cho một người dài tối đa 600 ký tự. Việc dài hơn thì bấm “Để đầu não chia việc”.');
+    lenhXong();giveStaff(r,t,quickVai.value)}
+  else if(kieu==='kh'){
+    if(t.length<15)return lenhLoi('Viết rõ mục tiêu, ít nhất 15 ký tự: cần làm gì, cho ai, hạn khi nào.');
+    if(!live){lenhXong();demoLap(t);return}
+    const btn=$('kh-btn');btn.disabled=true;const j=await hostAct({do:'plan',muc_tieu:t},'brain');btn.disabled=false;
+    if(!j.error){lenhXong();LIVE.ke_hoach=[{id:j.id,muc_tieu:t,tt:'dang-lap',ghi_chu:'',buoc:[],loi:[],canh_bao:[]}].concat(LIVE.ke_hoach||[]);renderKh(true);setCmd('kh')}}
+  else{
+    if(!t)return lenhLoi('Viết câu hỏi trước khi gửi.');
+    if(t.length>300)return lenhLoi('Câu hỏi dài tối đa 300 ký tự.');
+    if(asking)return lenhLoi('Toà Điều hành đang trả lời câu trước, anh chờ một chút.');
+    lenhXong();askBrain(t)}
+}
+$('lenh').addEventListener('submit',ev=>{ev.preventDefault();guiLenh('giao')});
+$('lenh').addEventListener('click',ev=>{const b=ev.target.closest('[data-gui]');if(b&&b.type!=='submit')guiLenh(b.dataset.gui)});
+lenhIn.addEventListener('input',()=>{lenhErr.hidden=true;lenhIn.style.height='auto';lenhIn.style.height=Math.min(lenhIn.scrollHeight,260)+'px'});
+lenhIn.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();guiLenh('giao')}});
 function updOps(){
   /* vai công ty soạn sẵn: chọn một vai thì chỉ tác nhân giữ vai đó nhận việc */
   {const vs=live?(LIVE.vai||[]):[],kv=vs.map(v=>v.name).join('|');if(kv!==quickVai.dataset.k){quickVai.dataset.k=kv;const cu=quickVai.value;
     quickVai.innerHTML='<option value="">Vai: bất kỳ</option>'+vs.map(v=>'<option value="'+esc(v.name)+'" title="'+esc(v.desc+' Kỹ năng: '+v.skills.join(', '))+'">Vai: '+esc(v.name)+'</option>').join('');quickVai.value=cu;quickVai.hidden=!vs.length}}
   const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v}
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
+  renderKh();
+}
+
+/* ================= việc lớn: đầu não lập kế hoạch, anh duyệt, trung tâm giao lần lượt ================= */
+const khDs=$('kh-ds'),khSua={};let khKey='',DEMO_KH=[];
+const KH_TT={'dang-lap':'Đầu não đang lập','cho-duyet':'Chờ anh duyệt','dang-chay':'Đang chạy','xong':'Xong','bo':'Đã bỏ','loi':'Chưa lập được'};
+const B_TT={'cho':'Chờ bước trước','da-giao':'Đã giao, chờ nhận','dang-lam':'Đang làm','xong':'Xong','tra-lai':'Bị trả lại'};
+const khList=()=>(live?(LIVE.ke_hoach||[]):DEMO_KH).filter(p=>p.tt!=='bo');
+function renderKh(force){
+  const ds=khList(),k=JSON.stringify(ds.map(p=>[p.id,p.tt,p.buoc.map(b=>b.so+b.tt+b.nguoi+(b.ket_qua||'').length).join()]))+'|'+ROOMS.map(r=>r.staff).join();
+  if(k===khKey&&!force)return;khKey=k;
+  const n=ds.filter(p=>p.tt==='cho-duyet').length;$('kh-n').textContent=n?String(n):'';
+  $('lon').hidden=!ds.length;if(!ds.length){khDs.innerHTML='';return}
+  khDs.innerHTML=ds.slice(0,8).map(p=>{
+    const duyet=p.tt==='cho-duyet',xong=p.buoc.filter(b=>b.tt==='xong').length,sua=khSua[p.id]||{};
+    const nguoi=b=>{const v=(sua[b.so]&&sua[b.so].nguoi)||b.nguoi;return'<label><span class="vh">Người làm bước '+b.so+'</span><select data-kh="'+esc(p.id)+'" data-so="'+b.so+'">'
+      +ROOMS.map(r=>'<option'+(r.staff===v?' selected':'')+'>'+esc(r.staff)+'</option>').join('')+'</select></label>'};
+    const buoc=b=>'<li class="'+esc(b.tt)+'"><span class="no" aria-hidden="true">'+b.so+'</span><div><p>'+esc(b.viec)+'</p><p class="m">'
+      +(duyet?nguoi(b):'<span>'+esc(b.nguoi)+'</span>')+(b.vai?'<span>vai '+esc(b.vai)+'</span>':'')+(b.sau.length?'<span>sau bước '+b.sau.join(', ')+'</span>':'')+(b.han?'<span>hạn '+esc(b.han.split('-').reverse().join('/'))+'</span>':'')
+      +(duyet?'<label class="bo"><input type="checkbox" data-kh="'+esc(p.id)+'" data-bo="'+b.so+'"'+(sua[b.so]&&sua[b.so].bo?' checked':'')+'>Bỏ bước này</label>':'<b class="bt">'+(B_TT[b.tt]||'')+'</b>')+'</p>'
+      +(b.ket_qua&&(b.tt==='xong'||b.tt==='tra-lai')?'<p class="kq">'+esc(short(b.ket_qua.replace(/\s+/g,' '),240))+'</p>':'')+'</div></li>';
+    const nut=duyet?'<div class="kh-nut"><button type="button" class="btn go" data-ok="'+esc(p.id)+'">Duyệt và giao</button><button type="button" class="btn" data-drop="'+esc(p.id)+'">Bỏ kế hoạch</button></div>'
+      :(p.tt==='dang-chay'||p.tt==='loi')?'<div class="kh-nut"><button type="button" class="btn" data-drop="'+esc(p.id)+'">'+(p.tt==='loi'?'Bỏ khỏi danh sách':'Dừng kế hoạch')+'</button></div>':'';
+    return'<li class="kh '+esc(p.tt)+'"><div class="kh-h"><span class="kh-t">'+esc(short(p.muc_tieu,160))+'</span><span class="chip '+esc(p.tt)+'">'+(KH_TT[p.tt]||p.tt)+(p.tt==='dang-chay'?' '+xong+'/'+p.buoc.length:'')+'</span></div>'
+      +(p.ghi_chu?'<p class="kh-g">'+esc(p.ghi_chu)+'</p>':'')+(p.loi||[]).map(x=>'<p class="kh-loi">'+esc(x)+'</p>').join('')+(duyet?(p.canh_bao||[]).map(x=>'<p class="kh-cb">'+esc(x)+'</p>').join(''):'')
+      +(p.buoc.length?'<ol class="kh-b">'+p.buoc.map(buoc).join('')+'</ol>':'')+nut+'</li>'}).join('');
+}
+khDs.addEventListener('change',ev=>{const t=ev.target,id=t.dataset.kh;if(!id)return;const s=khSua[id]||(khSua[id]={}),so=t.dataset.so||t.dataset.bo;s[so]=s[so]||{};
+  if(t.dataset.so)s[so].nguoi=t.value;else s[so].bo=t.checked});
+khDs.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.ok){const id=b.dataset.ok,s=khSua[id]||{},buoc=Object.keys(s).map(so=>({so:+so,nguoi:s[so].nguoi||'',bo:!!s[so].bo}));b.disabled=true;
+    if(live){const j=await hostAct({do:'plan_ok',id,buoc},'brain');b.disabled=false;if(!j.error){delete khSua[id];LIVE.ke_hoach.forEach(p=>{if(p.id===id)p.tt='dang-chay'});renderKh(true)}}
+    else{demoDuyet(id,buoc);delete khSua[id]}}
+  else if(b.dataset.drop){const id=b.dataset.drop;b.disabled=true;
+    if(live){const j=await hostAct({do:'plan_drop',id},'brain');b.disabled=false;if(!j.error){LIVE.ke_hoach.forEach(p=>{if(p.id===id)p.tt='bo'});renderKh(true)}}
+    else{const p=DEMO_KH.find(x=>x.id===id);if(p){p.tt='bo';log('brain','Anh Cường bỏ kế hoạch “'+short(p.muc_tieu,60)+'”');toast('Đã bỏ kế hoạch.')}renderKh(true)}}
+});
+/* mô phỏng: đầu não lập một kế hoạch ba bước nối nhau, rồi các bước lần lượt chạy */
+function demoLap(t){
+  const p={id:'kh-mo-phong-'+Date.now(),muc_tieu:t,tt:'dang-lap',ghi_chu:'',buoc:[],loi:[],canh_bao:[]};DEMO_KH.unshift(p);
+  flare('brain',1.5);setAct('brain','Lập kế hoạch: '+short(t,40),6);log('brain','Anh Cường giao việc lớn cho đầu não: “'+short(t,70)+'”');renderKh(true);
+  setTimeout(()=>{const a=ROOMS[0],b=ROOMS[1]||a,c=ROOMS[2]||a;if(!a){p.tt='loi';p.loi=['Công ty chưa có ai để giao.'];renderKh(true);return}
+    p.buoc=[{so:1,viec:'Gom số liệu và giấy tờ cần cho việc: '+short(t,90),vai:'',nguoi:b.staff,sau:[],han:'',tt:'cho',ket_qua:''},
+      {so:2,viec:'Soạn bản chính dựa trên số liệu của bước 1',vai:'bao-gia',nguoi:a.staff,sau:[1],han:'',tt:'cho',ket_qua:''},
+      {so:3,viec:'Rà lại bản chính, ghi rõ chỗ cần sửa trước khi gửi',vai:'',nguoi:c.staff,sau:[2],han:'',tt:'cho',ket_qua:''}];
+    p.ghi_chu='Chia ba bước nối nhau: gom số liệu, soạn bản chính, rà lại. Đây là kế hoạch mô phỏng.';p.tt='cho-duyet';
+    log('brain','Đầu não lập xong kế hoạch: 3 bước, chờ anh duyệt');say('brain','Kế hoạch chờ duyệt',5);renderKh(true)},2600);
+}
+function demoDuyet(id,thay){
+  const p=DEMO_KH.find(x=>x.id===id);if(!p||p.tt!=='cho-duyet')return;const m={},so={},giu=[];thay.forEach(x=>{m[x.so]=x});
+  p.buoc.forEach(b=>{const x=m[b.so]||{};if(x.bo)return;so[b.so]=giu.length+1;if(x.nguoi)b.nguoi=x.nguoi;giu.push(b)});
+  if(!giu.length){toast('Kế hoạch không còn bước nào. Bỏ kế hoạch nếu không cần nữa.',true);return}
+  giu.forEach(b=>{b.sau=b.sau.filter(s=>so[s]).map(s=>so[s])});giu.forEach(b=>{b.so=so[b.so]});
+  p.buoc=giu;p.tt='dang-chay';log('brain','Anh Cường duyệt kế hoạch “'+short(p.muc_tieu,60)+'” ('+giu.length+' bước)');toast('Đã duyệt. Trung tâm giao lần lượt từng bước.');renderKh(true);demoBuoc(p);
+}
+function demoBuoc(p){
+  if(p.tt!=='dang-chay')return;const xong=p.buoc.filter(b=>b.tt==='xong').map(b=>b.so),b=p.buoc.find(b=>b.tt!=='xong');
+  if(!b){p.tt='xong';log('brain','Kế hoạch “'+short(p.muc_tieu,60)+'” xong cả '+p.buoc.length+' bước');say('brain','Xong việc lớn',5);renderKh(true);return}
+  const r=ownerOf[b.nguoi],ai=r?r.id:'brain';
+  if(b.tt==='cho'&&b.sau.every(s=>xong.indexOf(s)>=0)){b.tt='da-giao';log(ai,'Trung tâm giao bước '+b.so+' cho '+b.nguoi);if(r)meteor('brain',r.id,E.brain.col,1.8)}
+  else if(b.tt==='da-giao'){b.tt='dang-lam';log(ai,b.nguoi+' nhận bước '+b.so);if(r)r.star.flare=1.2}
+  else if(b.tt==='dang-lam'){b.tt='xong';b.ket_qua='Đã làm xong bước '+b.so+' và ghi kết quả vào hộp thư.';log(ai,b.nguoi+' làm xong bước '+b.so);
+    if(p.buoc.every(x=>x.tt==='xong')){p.tt='xong';log('brain','Kế hoạch “'+short(p.muc_tieu,60)+'” xong cả '+p.buoc.length+' bước');say('brain','Xong việc lớn',5);renderKh(true);return}}
+  renderKh(true);setTimeout(()=>demoBuoc(p),3200);
 }
 
 /* ================= vòng lặp ================= */
@@ -144,7 +237,7 @@ if(live){
   $('console').hidden=true;const tg=$('mode-tag');tg.textContent='Trực tiếp';tg.classList.add('live');
   $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một bàn trong khu làm việc; có thư mục mới thì công ty kê thêm một bàn. Bấm một tủ máy trong AI Lab để giao việc thật cho model đó. Phòng ban nào chưa chạy ngoài đời thật thì tắt đèn.';
   $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối Syncthing. Mỗi gói dữ liệu bay về kho hồ sơ diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Thư Ký tự lập báo cáo mỗi sáng 7h35.';
-  askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';askIn.placeholder='Ví dụ: hôm nay có file gì mới?';
+  askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';
   applyLive(LIVE,true);setTimeout(poll,2000);
 }
 if(LOCAL){const ml=$('mode-link');ml.hidden=false;if(!live){ml.textContent='Về bản trực tiếp';ml.href='#'}
@@ -188,11 +281,9 @@ function loop(now){
   uiT+=rdt;if(uiT>.25){uiT=0;updUI()}
   renderer.render(scene,cam);requestAnimationFrame(loop);
 }
-/* ---- ba xấp phiếu việc: mỗi lần xem một xấp ---- */
+/* ---- đường việc: đưa một ga vào tầm mắt ---- */
 const board=$('board');
-function setTab(k){board.dataset.tab=k;Array.prototype.forEach.call(board.querySelectorAll('[data-tab]'),b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)))}
-board.addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
-$('seg').addEventListener('click',ev=>{const b=ev.target.closest('[data-mode]');if(b)setCmd(b.dataset.mode)});
+function setTab(k){const el=board.querySelector('[data-col="'+k+'"]');if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'})}
 $('attn').addEventListener('click',()=>$('ops').scrollIntoView({behavior:'smooth',block:'center'}));
 /* ---- tờ báo kết quả ---- */
 const toastEl=$('toast');let toastT=0;
@@ -204,8 +295,9 @@ function palAll(){
   ENT.forEach(e=>{if(e.kind==='me')return;const r=R[e.id];L.push({t:'Xem '+e.name,s:e.role,run:()=>{stopTour();select(e.id,true)}});
     const acts=r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
     acts.forEach(a=>L.push({t:e.name+': '+a[0],s:'',run:()=>{select(e.id,false);a[1]()}}))});
-  ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{setCmd('giao');quickWho.value=r.id;quickIn.focus()}}));
-  [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>{setCmd('giao');setTab(x[0]);board.scrollIntoView({block:'nearest'})}}));
+  L.push({t:'Giao việc lớn cho đầu não',s:'Viết mục tiêu; đầu não chia thành từng bước cho từng người, anh duyệt rồi mới giao',run:()=>setCmd('giao')});
+  ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;setCmd('giao')}}));
+  [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>setTab(x[0])}));
   L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả văn phòng',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
   return L;
 }

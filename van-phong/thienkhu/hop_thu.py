@@ -87,3 +87,30 @@ def dat_viec(kho, nguoi, text, now_dt, can=''):
     with open(p, 'x', encoding='utf-8', newline='\n') as f:     # 'x': không bao giờ ghi đè file đã có
         f.write(mien.soan_viec(ma, nguoi, text, now_dt, can=can))
     return ma
+
+
+def tim_viec(kho, nguoi, ma):
+    """Tìm một việc theo mã trong hộp thư của một người: viec-moi, dang-lam/<trạm>, viec-xong/<trạm>.
+
+    Trả về dict của mien.doc_viec kèm 'state' và 'ket_qua' đầy đủ hơn (tới TOI_DA_FILE byte), hoặc None nếu không thấy."""
+    if not ma or not re.match(r'^[0-9A-Za-z\-]{6,60}$', ma):
+        return None
+    nha = os.path.join(kho, 'Nhan-vien', nguoi, TEN)
+    ten = ma + '.md'
+    for k, trang_thai in mien.THU_MUC.items():
+        goc = os.path.join(nha, k)
+        cho = [goc] + ([os.path.join(goc, d) for d in sorted(os.listdir(goc)) if os.path.isdir(os.path.join(goc, d))] if os.path.isdir(goc) else [])
+        for d in cho:
+            p = os.path.join(d, ten)
+            if not os.path.isfile(p):
+                continue
+            try:
+                with open(p, encoding='utf-8-sig', errors='replace') as fh:
+                    text = fh.read(TOI_DA_FILE)
+            except OSError:
+                continue
+            t = mien.doc_viec(ten, text)
+            m = mien._KET_QUA.search(text)
+            t.update(state=trang_thai, ket_qua=text[m.end():].strip()[:4000] if m else '', agent=os.path.basename(d) if d != goc else '')
+            return t
+    return None

@@ -130,6 +130,8 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Một Người, nhiều Tác nhân, mỗi Tác nhân một vai.** Trên mỗi máy, Trạm chạy tới năm Tác nhân. Tác nhân giữ vai chỉ nhận việc của vai đó và chỉ thấy kỹ năng của vai; vai do công ty soạn sẵn trong `Chung\Claude\vai`. Tầng Điều hành giao việc cho một vai thay vì cho một Tác nhân cụ thể, nên thêm hay bớt Tác nhân không phải sửa gì ở trung tâm. Đặc tả ở mục 8 của `GIAO-THUC.md`.
 
+**Việc lớn: đầu não lập kế hoạch, chủ duyệt, trung tâm giao.** Chủ viết một mục tiêu ở mục Việc lớn trên trang. Tầng Điều hành (Claude trên máy host, cùng hàng rào chỉ đọc của phiên hỏi đáp) chia mục tiêu thành tối đa 8 bước. Mỗi bước có việc, vai, người, bước phải chờ, hạn. Đầu não chỉ trả về một khối JSON; nó không ghi gì và không giao gì. `thienkhu/ke_hoach.py` kiểm kế hoạch bằng mã: người và vai phải có thật, bước chỉ được chờ bước đứng trước nó. Người chưa có trợ lý giữ vai thì chỉ hiện cảnh báo. Không bước nào được giao khi chủ chưa bấm Duyệt; chủ đổi người hay bỏ bước trước khi duyệt. Sau đó, mỗi 15 giây trung tâm đọc hộp thư để cập nhật bước đã giao, rồi giao tiếp các bước đã tới lượt, kèm kết quả của các bước chúng chờ. Bước bị trả lại thì kế hoạch dừng ở đó và hiện trong Cần để ý. Kế hoạch lưu ở `_DAU-NAO\Nhat-ky\ke-hoach\`.
+
 **Mọi trợ lý đọc quy tắc trước khi làm.** Trạm đặt cùng một khối quy tắc công ty vào `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ở thư mục làm việc và chép kỹ năng vào `.claude\skills`, nên cả trợ lý cá nhân người dùng tự mở (Claude Code, Codex, Gemini CLI) cũng đọc quy tắc và thấy kỹ năng ngay khi mở phiên. Đặc tả ở mục 9 của `GIAO-THUC.md`.
 
 **Trạm là động cơ của tầng Thực thi.** `tram/tram.py` chạy trên máy nhân viên, 20 giây xem hộp thư một lần. Trạm làm phần giao thức bằng mã: nhận việc, báo nhịp tim, ghi kết quả, trả việc, làm tiếp việc dở sau khi bị ngắt. Claude chỉ làm phần việc và trả về một đoạn kết quả. Giao thức không còn phụ thuộc vào việc model có nhớ làm đủ các bước hay không. Người dùng vẫn có thể mở Claude và tự nói "kiểm tra hộp thư"; hai cách không giẫm lên nhau vì nhận việc là thao tác chuyển file.
@@ -192,6 +194,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 14 | Trung tâm chỉ đọc hệ thống kế toán, và chỉ giữ số đếm. | `ke_toan.py` chỉ dùng GET và lọc câu trả lời; kiểm thử với hệ thống giả trả thừa số tiền |
 | 15 | Một phòng ban chỉ làm đúng những lệnh nó tự khai, và trạng thái của nó không chứa bí mật. | Máy chủ đối chiếu lệnh gửi lên với `lenh()` của phòng trước khi gọi `lam()`; trang chỉ nhận thẻ đã soạn (`mo_ta`), không nhận trạng thái thô; kiểm thử |
 | 16 | Tác nhân giữ vai chỉ nhận việc của vai đó và chỉ được thấy kỹ năng của vai; thiếu vai hay thiếu kỹ năng thì không vào ca. Chỉ nguồn có hàng rào cứng mới được chạy. | `tram.hop_vai()`, `tram.nap_vai()`, `tram.vao_ca()`; kiểm thử |
+| 17 | Đầu não không giao việc. Bước của một kế hoạch chỉ được giao sau khi chủ duyệt, và chỉ khi mọi bước nó chờ đã xong. | `ke_hoach.san_sang()` chỉ trả bước của kế hoạch `dang-chay`; chỉ `plan_ok` từ trang đặt trạng thái đó; kiểm thử |
 
 ## 10. Cấu trúc mã
 
@@ -257,6 +260,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | Việc | File trong hộp thư, đồng bộ hai đầu | Còn ở máy bên kia |
 | Bản cũ của file | `.stversions` | Mất khả năng lấy lại |
 | Sổ cái | `C:\Kho\_DAU-NAO\Nhat-ky\` | Mất lịch sử |
+| Kế hoạch của đầu não | `C:\Kho\_DAU-NAO\Nhat-ky\ke-hoach\` | Kế hoạch đang chạy dừng; việc đã giao vẫn nằm trong hộp thư |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
 | Cấu hình không bí mật (giờ, tên, địa chỉ) | `_DAU-NAO\cau-hinh.json` trong kho, ngoài git; `%APPDATA%\TrungTam\cau-hinh.json` thắng nếu có | Về mặc định |
 | Khoá đọc hệ thống kế toán | `%APPDATA%\TrungTam\ke-toan.khoa`, do chủ đặt | Không đếm được việc kế toán đang chờ; canh sống chết vẫn chạy |
@@ -294,7 +298,7 @@ Có hai nơi vì một lý do thực tế: chương trình đóng gói kiểu MS
 | **1. Lõi vững** (xong) | Mô hình miền, giao thức có đặc tả, sổ cái, bảng điều hành, tự cập nhật, kiểm thử, Trạm, hàng rào cứng | Còn thiếu sao lưu và tự khởi động, đều chờ chủ |
 | **2. Chạy thật một người** (đang ở đây) | Trạm chạy trên máy của chủ, Việc đi qua Syncthing thật; dựng tri thức tầng 0 và 1 | Chủ cài Trạm trên máy mình; có mẫu văn bản thật |
 | **3. Mở cho nhóm** | Ghép từng người; chia sẻ `Chung` một chiều; kênh báo ra ngoài | Có sao lưu |
-| **4. Bộ não làm việc** | Tầng Điều hành tự chia việc lớn, soát kết quả, đề xuất bổ sung tri thức | Chặng 2 chạy ổn hai tuần |
+| **4. Bộ não làm việc** (đã bắt đầu) | Tầng Điều hành chia việc lớn (xong: lập kế hoạch, chủ duyệt, giao lần lượt, chuyển kết quả sang bước sau); còn soát kết quả, giao lại, báo cáo cuối | Chặng 2 chạy ổn hai tuần |
 | **5. Xin và cấp** | Truy cập qua trung gian theo mục 8; tìm kiếm trong kho | Chủ quyết bảng quyền và thư mục nào được đọc nội dung |
 | **6. Chịu lỗi** | Thêm ổ chạy gương; tách mã khỏi kho; tài khoản riêng cho máy chủ | Có phần cứng |
 

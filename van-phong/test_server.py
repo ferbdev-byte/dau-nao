@@ -18,7 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, ke_toan, ky_nang, mien, phong  # noqa: E402
+from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong  # noqa: E402
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
@@ -1141,6 +1141,154 @@ class CapNhat(unittest.TestCase):
         self.assertIn('msg', srv.update_apply())
         self.assertFalse(any(c[0] in ('merge', 'reset') for c in calls))
         self.assertEqual(srv.snapshot(0)['update']['head'], 'abc1234')
+
+
+class KeHoachDauNao(unittest.TestCase):
+    NGUOI = [{'name': 'An', 'agents': [{'name': 'claude-1', 'vai': 'bao-gia', 'active': True}]},
+             {'name': 'Binh', 'agents': [{'name': 'claude-1', 'vai': '', 'active': True}]}]
+    VAI = [{'name': 'bao-gia', 'desc': 'Soạn báo giá.', 'skills': ['bao-gia']}]
+    KH = {'ghi_chu': 'Chia ba bước.', 'buoc': [
+        {'viec': 'Gom bảng giá sắt vụn tuần này từ Chung/Ke-toan', 'vai': '', 'nguoi': 'Binh', 'sau': [], 'han': ''},
+        {'viec': 'Soạn báo giá 20 tấn sắt cho công ty A', 'vai': 'bao-gia', 'nguoi': 'An', 'sau': [1], 'han': '2026-11-20'},
+        {'viec': 'Rà lại báo giá trước khi gửi', 'vai': '', 'nguoi': 'Binh', 'sau': [2], 'han': ''}]}
+
+    def setUp(self):
+        with srv.lock:
+            self.vai_cu = srv.snap.get('vai')
+            srv.snap['vai'] = list(self.VAI)
+            self.agents_cu = {u['name']: u.get('agents') for u in srv.snap['staff_base']}
+            for u in srv.snap['staff_base']:
+                u['agents'] = next(x['agents'] for x in self.NGUOI if x['name'] == u['name'])
+        self.claude_cu, self.nghi_cu, self.dir_cu = srv.CLAUDE, srv.dau_nao_nghi, srv.KH_DIR
+        srv.CLAUDE = srv.BEAT if os.path.exists(srv.BEAT) else __file__
+        srv.KH_DIR = tempfile.mkdtemp(dir=TMP)
+        srv.KE_HOACH.clear()
+        for n in ('An', 'Binh'):   # hộp thư của các bài khác cất sang bên, xong trả lại
+            h = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN)
+            if os.path.isdir(h):
+                os.rename(h, h + '.cat')
+        self.loi = []
+        srv.dau_nao_nghi = lambda loi: (self.loi.append(loi) or ('```json\n' + json.dumps(self.KH, ensure_ascii=False) + '\n```', ''))
+
+    def tearDown(self):
+        with srv.lock:
+            srv.snap['vai'] = self.vai_cu
+            for u in srv.snap['staff_base']:
+                u['agents'] = self.agents_cu.get(u['name']) or []
+        srv.CLAUDE, srv.dau_nao_nghi, srv.KH_DIR = self.claude_cu, self.nghi_cu, self.dir_cu
+        srv.KE_HOACH.clear()
+        for n in ('An', 'Binh'):
+            h = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN)
+            shutil.rmtree(h, ignore_errors=True)
+            if os.path.isdir(h + '.cat'):
+                os.rename(h + '.cat', h)
+
+    def doi_lap(self, kid):
+        for _ in range(100):
+            if srv.KE_HOACH[kid]['tt'] != 'dang-lap':
+                return srv.KE_HOACH[kid]
+            time.sleep(0.05)
+        self.fail('đầu não lập kế hoạch quá lâu')
+
+    def moi_viec(self, n):
+        d = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN, 'viec-moi')
+        return sorted(os.listdir(d)) if os.path.isdir(d) else []
+
+    def lam_xong(self, n, ket_qua):
+        """Giả làm Trạm: nhận việc đầu tiên trong hộp thư rồi trả kết quả."""
+        hop = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN)
+        f = self.moi_viec(n)[0]
+        p = os.path.join(hop, 'viec-moi', f)
+        with open(p, encoding='utf-8') as fh:
+            text = fh.read()
+        os.remove(p)
+        d = os.path.join(hop, 'viec-xong', 'claude-1')
+        os.makedirs(d, exist_ok=True)
+        viet(os.path.join(d, f), text.rstrip() + '\n\n## Kết quả\n' + ket_qua + '\n')
+        return text
+
+    def test_kiem_ke_hoach_bang_ma(self):
+        buoc, ghi, loi, canh = ke_hoach.hop_le(self.KH, self.NGUOI, self.VAI)
+        self.assertEqual((len(buoc), loi, canh, ghi), (3, [], [], 'Chia ba bước.'))
+        self.assertEqual(buoc[1]['sau'], [1])
+        sai = {'buoc': [{'viec': 'Làm việc gì đó cho rõ', 'vai': 'ke-toan', 'nguoi': 'Ma', 'sau': [2]},
+                        {'viec': 'ngắn', 'vai': '', 'nguoi': 'An', 'sau': []}]}
+        _, _, loi, _ = ke_hoach.hop_le(sai, self.NGUOI, self.VAI)
+        self.assertTrue(any('không có người này' in x for x in loi))
+        self.assertTrue(any('chưa soạn vai này' in x for x in loi))
+        self.assertTrue(any('không đứng trước nó' in x for x in loi))
+        self.assertTrue(any('chưa viết rõ việc' in x for x in loi))
+        nhieu = {'buoc': [{'viec': 'Việc số %d cần làm' % i, 'nguoi': 'An'} for i in range(9)]}
+        self.assertTrue(any('quá 8 bước' in x for x in ke_hoach.hop_le(nhieu, self.NGUOI, self.VAI)[2]))
+        _, _, loi, canh = ke_hoach.hop_le({'buoc': [{'viec': 'Soạn báo giá cho khách B', 'vai': 'bao-gia', 'nguoi': 'Binh'}]}, self.NGUOI, self.VAI)
+        self.assertEqual(loi, [])
+        self.assertIn('chưa có trợ lý giữ vai bao-gia', canh[0])                 # chỉ cảnh báo: việc nằm chờ tới khi có
+        self.assertIsNone(ke_hoach.tach_json('Em không lập được.'))
+        self.assertEqual(ke_hoach.tach_json('Đây: {"buoc": []} xong')['buoc'], [])
+
+    def test_lap_duyet_giao_lan_luot_va_chuyen_ket_qua_sang_buoc_sau(self):
+        code, r = post('/api/act', {'do': 'plan', 'muc_tieu': 'ngắn'})
+        self.assertIn('ít nhất 15 ký tự', r['error'])
+        code, r = post('/api/act', {'do': 'plan', 'muc_tieu': 'Báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu'})
+        self.assertIn('Đầu não đang lập kế hoạch', r['msg'])
+        kh = self.doi_lap(r['id'])
+        self.assertEqual(kh['tt'], 'cho-duyet')
+        self.assertIn('Báo giá 20 tấn sắt vụn', self.loi[0])                      # đầu não thấy mục tiêu
+        self.assertIn('An: claude-1 giữ vai bao-gia', self.loi[0])                # và biết ai giữ vai nào
+        srv.kh_tick()
+        self.assertEqual(self.moi_viec('An') + self.moi_viec('Binh'), [])         # chưa duyệt thì không giao gì
+        st = json.loads(urllib.request.urlopen(BASE + '/api/state', timeout=10).read().decode('utf-8'))
+        self.assertEqual(st['ke_hoach'][0]['id'], kh['id'])
+        self.assertTrue(any(w['ma'] == 'kh-duyet-' + kh['id'] for w in st['watch']))
+        code, r = post('/api/act', {'do': 'plan_ok', 'id': kh['id'], 'buoc': [{'so': 3, 'bo': True}, {'so': 1, 'nguoi': 'An'}]})
+        self.assertIn('Đã duyệt', r['msg'])
+        kh = srv.KE_HOACH[kh['id']]
+        self.assertEqual([b['nguoi'] for b in kh['buoc']], ['An', 'An'])          # chủ đổi người, bỏ bước 3
+        self.assertEqual(len(self.moi_viec('An')), 1)                             # chỉ bước 1 được giao, bước 2 còn chờ
+        text = self.lam_xong('An', 'Bảng giá tuần này: 8.500 đ/kg.')
+        self.assertTrue(text.split('---\n')[-1].lstrip().startswith('Gom bảng giá sắt vụn'))
+        self.assertIn('bước 1/2 của kế hoạch', text)
+        srv.kh_tick()
+        self.assertEqual(kh['buoc'][0]['tt'], 'xong')
+        f = self.moi_viec('An')
+        self.assertEqual(len(f), 1)
+        with open(os.path.join(KHO, 'Nhan-vien', 'An', hop_thu.TEN, 'viec-moi', f[0]), encoding='utf-8') as fh:
+            text = fh.read()
+        self.assertIn('can: bao-gia', text)                                       # bước cần vai thì chỉ tác nhân giữ vai nhận
+        self.assertIn('Bảng giá tuần này: 8.500 đ/kg.', text)                     # kết quả bước trước đi kèm
+        self.assertIn('Hạn: 2026-11-20', text)
+        self.lam_xong('An', 'Đã soạn Bao gia cong ty A.docx')
+        srv.kh_tick()
+        self.assertEqual(kh['tt'], 'xong')
+        with open(os.path.join(srv.KH_DIR, kh['id'] + '.json'), encoding='utf-8') as fh:
+            self.assertEqual(json.load(fh)['tt'], 'xong')                         # lưu lại, khởi động lại vẫn còn
+        code, r = post('/api/act', {'do': 'plan_drop', 'id': kh['id']})
+        self.assertIn('đã kết thúc', r['error'])
+
+    def test_buoc_bi_tra_lai_hien_can_de_y_va_bo_ke_hoach(self):
+        code, r = post('/api/act', {'do': 'plan', 'muc_tieu': 'Báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu'})
+        kh = self.doi_lap(r['id'])
+        post('/api/act', {'do': 'plan_ok', 'id': kh['id']})
+        self.lam_xong('Binh', 'Chưa làm được: Claude dừng giữa chừng (mã 1).')
+        srv.kh_tick()
+        self.assertEqual(kh['buoc'][0]['tt'], 'tra-lai')
+        self.assertEqual(self.moi_viec('An'), [])                                 # bước sau không đi tiếp khi bước trước hỏng
+        W = ke_hoach.can_de_y([kh], time.time())
+        self.assertTrue(any(w['muc'] == 'cao' and 'bị trả lại' in w['text'] for w in W))
+        code, r = post('/api/act', {'do': 'plan_drop', 'id': kh['id']})
+        self.assertIn('Đã bỏ kế hoạch', r['msg'])
+        self.assertEqual(srv.KE_HOACH[kh['id']]['tt'], 'bo')
+
+    def test_dau_nao_hong_thi_bao_ro_va_khong_cho_duyet(self):
+        srv.dau_nao_nghi = lambda loi: ('Em chưa hiểu mục tiêu.', '')
+        code, r = post('/api/act', {'do': 'plan', 'muc_tieu': 'Báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu'})
+        kh = self.doi_lap(r['id'])
+        self.assertEqual(kh['tt'], 'loi')
+        code, r = post('/api/act', {'do': 'plan_ok', 'id': kh['id']})
+        self.assertIn('không còn chờ duyệt', r['error'])
+        viet(os.path.join(srv.KH_DIR, 'kh-20261113-090000.json'), json.dumps(dict(ke_hoach.moi('Việc dở khi máy tắt ngang', datetime.datetime(2026, 11, 13, 9)))))
+        srv.kh_nap()
+        self.assertEqual(srv.KE_HOACH['kh-20261113-090000']['tt'], 'loi')        # máy chủ tắt giữa lúc lập: không treo mãi
 
 
 if __name__ == '__main__':

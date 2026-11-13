@@ -6,7 +6,9 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
-| 13/11/2026 | #28 (chờ gộp) | Vai: nhiều tác nhân trên một máy, mỗi tác nhân một vai; vào ca tự nạp vai và đúng kỹ năng của vai, thiếu thì không chạy; chỉ nhận việc của vai; làm trong khuôn |
+| 14/11/2026 | #30 (chờ gộp) | Đầu não lập kế hoạch cho việc lớn: chia tối đa 8 bước cho từng người, từng vai; mã kiểm kế hoạch; chủ duyệt rồi trung tâm mới giao, lần lượt, kèm kết quả bước trước |
+| 14/11/2026 | #29 | Quy tắc công ty cấp máy: trợ lý cá nhân mở ở bất kỳ đâu trên máy cũng đọc trước |
+| 13/11/2026 | #28 | Vai: nhiều tác nhân trên một máy, mỗi tác nhân một vai; vào ca tự nạp vai và đúng kỹ năng của vai, thiếu thì không chạy; chỉ nhận việc của vai; làm trong khuôn |
 | 13/11/2026 | #27 | Trạm tự cài: tự tìm thư mục làm việc, tự chạy khi bật máy, từ chối chạy trên máy chủ |
 | 13/11/2026 | #26 | Trang dùng hằng ngày cho nhân viên; người trong văn phòng 3D không đi xuyên vách |
 | 13/11/2026 | #25 | Trạm thành `Tram.exe` bấm đúp là chạy, không cần Python. Đã thử với Claude thật trên máy host: nhận việc, làm xong sau 6 giây, dựng file Word |
@@ -34,6 +36,6 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 
 ## Bước tiếp theo
 
-1. Chủ gộp PR #28 và làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
+1. Chủ gộp PR #30 và làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
 2. Chép `Tram.exe` sang máy làm việc của chủ, bấm đúp, rồi thử vòng giao việc giữa hai máy.
 3. Chuyển dần Thủ Kho, Giao Liên, Thư Ký sang khuôn phòng ban mô-đun.
