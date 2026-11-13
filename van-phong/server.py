@@ -12,7 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 
@@ -959,6 +959,112 @@ def tl_can_de_y():
             for ma, x in ds[:10]]
 
 
+# ---------- Quan ly thuong truc: Claude Ultra quyet nhung viec dieu le cho phep ----------
+# Moi mang khai viec can quyet kem lua chon duoc phep; quan ly chi tra ve quyet dinh, ma cua mang do thuc hien.
+# Dieu le do chu viet o C:\Kho\DIEU-LE.md. Viec quan ly chuyen len chu thi nam lai o Can de y nhu truoc, va khong hoi lai quan ly.
+DIEU_LE = os.path.join(KHO, 'DIEU-LE.md')
+SO_QD = os.path.join(LOG_DIR, 'quyet-dinh.jsonl')
+QL_BAT = str(conf('quan_ly', 'DAUNAO_QUAN_LY', '1')) != '0'
+QL = {'lan_cuoi': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set()}
+
+
+def ql_viec_tai_lieu():
+    with tl_lock:
+        ds = list(TL_CHO.items())
+    now = time.time()
+    out = []
+    for ma, x in ds:
+        da_lay = len([t for t in TL_DEM.get(x['nguoi'], []) if now - t < 3600])
+        out.append({'ma': 'tl:' + ma, 'mang': 'tài liệu',
+                    'mo_ta': '%s xin tài liệu "%s", nằm trong %s. Trong một giờ qua người này đã lấy %d tài liệu.' % (x['nguoi'], x['ten'], x['chu'], da_lay),
+                    'lua_chon': {'duyet': 'đưa tài liệu cho người xin', 'tu-choi': 'không đưa'}})
+    return out
+
+
+def ql_lam_tai_lieu(ma, quyet):
+    r = tl_act('doc_ok' if quyet == 'duyet' else 'doc_no', {'ma': ma})
+    return r.get('msg') or r.get('error') or ''
+
+
+def ql_viec_ke_hoach():
+    out = []
+    with kh_lock:
+        for kh in KE_HOACH.values():
+            if kh['tt'] != ke_hoach.DANG_CHAY:
+                continue
+            for b in kh['buoc']:
+                if b['tt'] == ke_hoach.B_TRA_LAI and not b.get('lai'):
+                    out.append({'ma': 'kh:%s:%d' % (kh['id'], b['so']), 'mang': 'việc giao',
+                                'mo_ta': 'Kế hoạch "%s": bước %d giao cho %s ("%s") bị trả lại với lời: %s' % (
+                                    mien.tieu_de(kh['muc_tieu'], 80), b['so'], b['nguoi'], mien.tieu_de(b['viec'], 120), b['ket_qua'][:300]),
+                                'lua_chon': {'giao-lai': 'giao lại bước này cho đúng người đó một lần nữa'}})
+    return out
+
+
+def ql_lam_ke_hoach(ma, quyet):
+    kid, so = ma.rsplit(':', 1)
+    with kh_lock:
+        kh = KE_HOACH.get(kid)
+        ok = bool(kh) and ke_hoach.giao_lai(kh, int(so))
+        if ok:
+            kh_luu(kh)
+    if ok:
+        kh_tick()
+    return 'Đã giao lại bước %s.' % so if ok else 'Bước này không còn giao lại được.'
+
+
+QL_MANG = {'tl': (ql_viec_tai_lieu, ql_lam_tai_lieu), 'kh': (ql_viec_ke_hoach, ql_lam_ke_hoach)}   # them mang moi: them mot dong o day
+
+
+def ql_truc():
+    """Mot lan truc: gom viec can quyet tu moi mang, hoi quan ly mot lan, thuc hien quyet dinh hop le. Tra ve so viec da dua cho quan ly."""
+    viec = []
+    for k, (lay, _lam) in QL_MANG.items():
+        try:
+            viec += lay()
+        except Exception:
+            logerr()
+    viec = [v for v in viec if v['ma'] not in QL['da_hoi']][:quan_ly.TOI_DA_VIEC]
+    if not viec or not os.path.exists(CLAUDE):
+        return 0
+    out, hong = dau_nao_nghi(quan_ly.loi_truc(quan_ly.doc_dieu_le(DIEU_LE), viec))
+    quyet = quan_ly.doc_quyet('' if hong else out, viec)
+    QL['lan_cuoi'] = time.time()
+    for v in viec:
+        q, ly = quyet[v['ma']]
+        kq = ''
+        if q == quan_ly.HOI_CHU:
+            QL['da_hoi'].add(v['ma'])
+        else:
+            mang, ma = v['ma'].split(':', 1)
+            try:
+                kq = QL_MANG[mang][1](ma, q)
+            except Exception:
+                logerr()
+                kq, q = 'Không thực hiện được, chuyển lên chủ.', quan_ly.HOI_CHU
+                QL['da_hoi'].add(v['ma'])
+        dong = {'luc': time.time(), 'ma': v['ma'], 'mang': v['mang'], 'viec': v['mo_ta'], 'quyet': q, 'nghia': v['lua_chon'].get(q, 'chuyển lên chủ'), 'ly_do': ly, 'ket_qua': kq}
+        QL['qd'].append(dong)
+        try:
+            quan_ly.ghi_so(SO_QD, dong)
+        except OSError:
+            logerr()
+        if q != quan_ly.HOI_CHU:
+            emit('manager', 'Quản lý quyết: %s. Việc: %s Lý do: %s' % (dong['nghia'], mien.tieu_de(v['mo_ta'], 140), ly or 'không ghi'))
+    return len(viec)
+
+
+def ql_loop():
+    time.sleep(45)
+    while True:
+        try:
+            if QL_BAT:
+                ql_truc()
+        except Exception:
+            logerr()
+        time.sleep(60)
+
+
 def kh_loop():
     while True:
         try:
@@ -1497,6 +1603,7 @@ def snapshot(since):
         s['watch'] = []
     s['ke_hoach'] = kh_ds()
     s['muc_luc'] = dict(TL)
+    s['quan_ly'] = {'bat': QL_BAT, 'lan_cuoi': QL['lan_cuoi'], 'qd': list(QL['qd'])[-12:][::-1]}
     try:
         s['watch'] += tl_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
@@ -1619,6 +1726,7 @@ def tt_cong_khai():
     s = snapshot(0)
     for k in ('tasks', 'watch', 'ke_hoach', 'events', 'update'):
         s[k] = [] if k != 'update' else {}
+    s['quan_ly'] = {'bat': QL_BAT, 'lan_cuoi': 0, 'qd': []}
     s['last_event'] = 0
     for u in s.get('staff', []):
         for a in u.get('agents', []):
@@ -1683,6 +1791,7 @@ if __name__ == '__main__':
     threading.Thread(target=tl_loop, daemon=True).start()
     threading.Thread(target=tl_gan_loop, daemon=True).start()
     threading.Thread(target=tt_loop, daemon=True).start()
+    threading.Thread(target=ql_loop, daemon=True).start()
     for ph in PHONG:
         threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
     srv.serve_forever()
