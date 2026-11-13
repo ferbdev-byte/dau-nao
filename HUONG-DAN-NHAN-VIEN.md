@@ -59,6 +59,8 @@ Kỹ năng của bạn chỉ chạy trên Claude của bạn. Anh Cường thấ
 
 ## Để Claude tự nhận việc
 
+Dùng hằng ngày (nhận việc, kết quả nằm đâu, khi có trục trặc): xem `DUNG-HANG-NGAY.md`.
+
 Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc anh Cường giao mà không cần bạn nhắc, chạy thêm Trạm:
 
 1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
