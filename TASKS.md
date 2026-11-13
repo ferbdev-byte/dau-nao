@@ -13,6 +13,10 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Tiếp theo (máy làm được)
 
+- [x] Nhiều tác nhân trên một máy, mỗi tác nhân một vai; vai do công ty soạn trong `Chung\Claude\vai`. — Ai: Claude
+- [ ] Soạn vai thật đầu tiên (ví dụ `bao-gia`) từ mẫu `Chung\Claude\vai\_mau`. — Ai: chủ, Claude soạn giúp khi được bảo
+- [ ] Đầu não lập kế hoạch, chủ duyệt, trung tâm giao việc cho từng vai. — Ai: Claude
+
 - [ ] Thử vòng giao việc trên hai máy thật nối bằng Syncthing, ghi kết quả vào `PROGRESS.md`. — Ai: Claude, sau khi Trạm đã cài
 - [ ] Chuyển phòng Thủ Kho (sao lưu) sang khuôn phòng ban mô-đun, kèm kiểm thử. — Ai: Claude
 - [ ] Chuyển phòng Giao Liên (Syncthing) sang khuôn phòng ban mô-đun. — Ai: Claude
