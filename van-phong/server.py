@@ -95,7 +95,8 @@ SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat
 AD_GOI_DS = [os.path.join(HOME, '.local', 'agent-desktop-cli', 'node_modules', 'agent-desktop', 'package.json'),
              os.path.join(os.environ.get('APPDATA', ''), 'npm', 'node_modules', 'agent-desktop', 'package.json')]
 AD_NHA = os.path.join(HOME, '.agent-desktop')
-KN_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'ky-nang')   # ky nang chung cua ca cong ty; chi chu dua ky nang vao day
+KN_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'ky-nang')
+VAI_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'vai')   # vai cua tac nhan, cong ty soan san; Tram tren may nhan vien doc o day   # ky nang chung cua ca cong ty; chi chu dua ky nang vao day
 LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
 HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
@@ -345,6 +346,7 @@ def stats(cur):
         snap['hourly'] = hourly
         snap['cookie'] = {'count': cookie}
         snap['skills'] = chung
+        snap['vai'] = ky_nang.doc_vai(VAI_CHUNG)
         snap['staff_base'] = [per[n] for n in names]
         snap['report'] = rep
 
@@ -1054,17 +1056,22 @@ def act(b):
     if do == 'assign':
         name = str(b.get('staff', ''))
         text = str(b.get('text', '')).strip()[:2000]
+        can = str(b.get('can', '') or '').strip().lower()
         with lock:
             names = [u['name'] for u in snap['staff_base']]
+            co_vai = [v['name'] for v in snap.get('vai', [])]
         if name not in names:
             return {'error': 'Không có nhân viên đó trong kho.'}
+        if can and can not in co_vai:
+            return {'error': 'Không có vai đó trong Chung\\Claude\\vai.'}
         if len(text) < 8:
             return {'error': 'Viết rõ việc cần giao, ít nhất 8 ký tự.'}
         try:
-            ma = hop_thu.dat_viec(KHO, name, text, datetime.datetime.now())
+            ma = hop_thu.dat_viec(KHO, name, text, datetime.datetime.now(), can=can)
         except FileExistsError:
             return {'error': 'Việc này vừa được giao rồi.'}
-        return {'msg': 'Đã đặt việc %s vào hộp thư của %s. Claude của %s sẽ thấy khi máy đồng bộ.' % (ma, name, name)}
+        return {'msg': 'Đã đặt việc %s vào hộp thư của %s%s. %s sẽ thấy khi máy đồng bộ.' % (
+            ma, name, (' cho vai ' + can) if can else '', ('Tác nhân giữ vai %s' % can) if can else 'Claude của ' + name)}
     if do == 'update':
         return update_apply()
     if do == 'skill_share':

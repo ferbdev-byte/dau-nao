@@ -146,10 +146,10 @@ function demoViec(r,text,nhan,lam){
   setTimeout(thu,nhan);return t;
 }
 /* giao việc cho một người: việc bay tới bàn, Claude trên máy người đó nhận qua hộp thư */
-async function giveStaff(r,text){
+async function giveStaff(r,text,can){
   flare('brain',1.2);setAct('brain','Giao việc cho '+r.staff,5);meteor('brain',r.id,0xffb070,1.8,()=>{r.star.flare=2},.25);
-  log('me','Anh Cường giao cho '+r.staff+': “'+short(text,80)+'”');
-  if(live){r.note='Đang đặt việc vào hộp thư…';if(selected===r.id)renderCard();const j=await hostAct({do:'assign',staff:r.staff,text},r.id);r.note=j.msg||j.error||'';if(selected===r.id)renderCard();return}
+  log('me','Anh Cường giao cho '+r.staff+(can?' (vai '+can+')':'')+': “'+short(text,80)+'”');
+  if(live){r.note='Đang đặt việc vào hộp thư…';if(selected===r.id)renderCard();const j=await hostAct({do:'assign',staff:r.staff,text,can:can||''},r.id);r.note=j.msg||j.error||'';if(selected===r.id)renderCard();return}
   r.note=r.online?'Việc đang chờ trong hộp thư (mô phỏng).':'Người này chưa trong ca, việc chờ trong hộp thư tới khi họ vào ca.';demoViec(r,text,5000,16000);if(selected===r.id)renderCard();
 }
 /* đưa kỹ năng của một người thành kỹ năng chung: chỉ chủ bấm, chỉ phần chữ được chép sang Chung\Claude\ky-nang */

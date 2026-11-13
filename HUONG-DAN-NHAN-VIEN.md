@@ -68,6 +68,8 @@ Phần này không bắt buộc. Bình thường bạn mở Claude trong thư m�
 3. Bấm đúp `Tram.exe`. Trạm tự tìm thư mục làm việc đang đồng bộ (đọc cấu hình Syncthing của máy bạn) và thư mục `Chung\Claude` nếu có. Máy đồng bộ nhiều thư mục thì Trạm hỏi chọn một. Khi được hỏi có tự chạy khi bật máy không, bấm Yes.
 4. Để cửa sổ đó mở. Có việc mới là Trạm nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Trạm nghỉ.
 
+Chạy nhiều tác nhân, mỗi tác nhân một vai (anh Cường soạn vai trong `Chung\Claude\vai`): mở `tram.json` cạnh `Tram.exe` bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi bấm đúp `Tram.exe` lại. Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Trạm ghi rõ thiếu gì.
+
 Muốn chọn lại thư mục thì xoá file `tram.json` nằm cạnh `Tram.exe`. Máy đã có Python thì vẫn chạy được bản cũ: `python tram.py C:\BaoLongScrap`.
 
 Trạm chỉ cho Claude đọc và ghi trong thư mục làm việc của bạn. Claude trong Trạm không chạy được lệnh, không lên mạng, không dùng thư hay ứng dụng nào khác của bạn. Việc cần văn bản hay bảng tính thì Trạm tự dựng file Word (.docx) và Excel (.xlsx), nằm cạnh file nguồn .md và .csv mà Claude viết. Muốn sửa thì sửa thẳng file Word, hoặc giao việc sửa và Trạm dựng bản mới (tên có thêm "ban 2"); Trạm không ghi đè file bạn đã có. File Word và Excel có sẵn thì Trạm đọc được: giao việc "sửa điều khoản trong hợp đồng X" là có bản mới nằm cạnh file gốc, file gốc giữ nguyên. Bản mới theo kiểu trình bày chung của Trạm, nên logo và kiểu chữ riêng của file gốc phải tự thêm lại.

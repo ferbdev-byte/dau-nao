@@ -219,7 +219,7 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .cmd .pane{display:none}
 .cmd[data-mode="giao"] .pane[data-pane="giao"],.cmd[data-mode="hoi"] .pane[data-pane="hoi"]{display:block}
 .quick{flex-wrap:nowrap}
-.quick select{flex:0 1 auto;max-width:34%;padding:6px 8px}
+.quick select{flex:0 1 auto;max-width:30%;padding:6px 8px}
 @media (max-width:460px){.quick{flex-wrap:wrap}.quick select{max-width:none;flex:1 1 100%}}
 
 /* việc đã giao: ba ngăn, mỗi lần xem một ngăn */
@@ -372,6 +372,8 @@ dialog.pal::backdrop{background:#0f1b2d59}
           <form class="ask quick" id="quick" novalidate>
             <label class="vh" for="quick-who">Giao cho</label>
             <select id="quick-who"></select>
+            <label class="vh" for="quick-vai">Vai nhận việc</label>
+            <select id="quick-vai" hidden></select>
             <input type="text" id="quick-in" maxlength="600" autocomplete="off" placeholder="Việc cần giao, ví dụ: soạn báo giá cho công ty A" aria-label="Nội dung việc cần giao">
             <button type="submit" class="btn go">Giao việc</button>
           </form>
