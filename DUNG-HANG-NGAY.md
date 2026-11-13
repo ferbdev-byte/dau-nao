@@ -6,8 +6,22 @@ Một trang cho nhân viên. Cài đặt lần đầu xem `HUONG-DAN-NHAN-VIEN.m
 
 Anh Cường giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.
 
-- **Có Trạm đang chạy** (cửa sổ Trạm mở): Trạm tự nhận việc, nhờ Claude làm, rồi lưu kết quả. Bạn không phải làm gì; cửa sổ Trạm ghi "Nhận việc: …" rồi "Xong sau … giây: …".
+- **Có Trạm đang chạy** (Trạm chạy ngầm, kể cả khi đã đóng cửa sổ): Trạm tự nhận việc, nhờ Claude làm, rồi lưu kết quả. Bạn không phải làm gì; mục "Việc anh Cường giao" trong cửa sổ Trạm cho thấy việc nào đang làm, việc nào đã xong.
 - **Không chạy Trạm**: mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Claude đọc việc mới và làm.
+
+## Lấy tài liệu từ máy chủ
+
+Bấm đúp Tram.exe để mở cửa sổ Trạm. Gõ vào ô "Cần tài liệu gì?", ví dụ `hop dong nguyen van a`, rồi Enter. Gõ không dấu cũng được.
+
+- Chỉ một tài liệu khớp: file tự về sau 10 đến 30 giây.
+- Nhiều tài liệu khớp: bấm Lấy ở tài liệu bạn cần.
+- Tài liệu của người khác: chờ anh Cường duyệt, duyệt xong file tự về.
+
+File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Tài liệu đã lấy" để bấm Mở.
+
+## Đẩy tài liệu lên máy chủ
+
+Bỏ file vào thư mục làm việc, tên gì cũng được. Máy chủ tự đặt tên rõ ràng và xếp mục trong sổ; file của bạn giữ nguyên tên.
 
 ## Kết quả nằm ở đâu
 

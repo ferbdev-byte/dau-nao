@@ -10,5 +10,5 @@ import sys
 GOC = os.path.dirname(os.path.abspath(__file__))
 RA = os.path.join(GOC, '..', 'app', 'build')
 TAM = os.path.join(RA, 'tram-dung')
-sys.exit(subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--console', '--clean', '--noconfirm', '--name', 'Tram',
+sys.exit(subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'Tram',
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')]))
