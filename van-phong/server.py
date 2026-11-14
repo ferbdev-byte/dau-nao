@@ -1199,8 +1199,156 @@ def ql_lam_soat(ma, quyet, ly_do=''):
     return 'Đã giao lại bước %s kèm góp ý.' % so if lai else ('Bước %s đạt.' % so if quyet == 'dat' else 'Bước %s để anh Cường xem.' % so)
 
 
+try:
+    VK_CHO = max(600, int(float(conf('gio_cho_viec', 'DAUNAO_GIO_CHO', 2)) * 3600))   # viec cho qua chung nay ma nguoi nhan khong co tro ly chay thi coi la ket
+except (TypeError, ValueError):
+    VK_CHO = 7200
+
+
+def ql_nguoi():
+    """(ten moi nguoi, ten nhung nguoi dang co tro ly chay, viec dang cho cua tung nguoi)."""
+    with lock:
+        ds = [(u['name'], any(a.get('active') for a in u.get('agents') or []), [dict(t) for t in u.get('tasks') or [] if t.get('state') == mien.CHO])
+              for u in snap['staff_base']]
+    return [d[0] for d in ds], [d[0] for d in ds if d[1]], {d[0]: d[2] for d in ds}
+
+
+def ql_viec_ket():
+    now = time.time()
+    ten, chay, cho = ql_nguoi()
+    out = []
+    for n in ten:
+        if n in chay:
+            continue                       # co tro ly dang chay thi viec se duoc nhan
+        nhan = [x for x in chay if x != n][:4]
+        for t in cho[n]:
+            if not nhan or now - (t.get('created') or now) < VK_CHO:
+                continue
+            out.append({'ma': 'vk:%s:%s' % (n, t['id']), 'mang': 'việc kẹt',
+                        'mo_ta': 'Việc "%s" giao cho %s đã chờ %s mà chưa ai nhận; %s hiện không có trợ lý nào đang chạy.' % (
+                            mien.tieu_de(t.get('title', ''), 160), n, mien.khoang(now - t['created']), n),
+                        'lua_chon': {'chuyen:' + x: 'rút việc khỏi %s và giao cho %s (đang có trợ lý chạy)' % (n, x) for x in nhan}})
+    return out
+
+
+def ql_lam_ket(ma, quyet):
+    nguoi, tid = ma.split(':', 1)
+    moi = quyet.split(':', 1)[1]
+    ten, _chay, _cho = ql_nguoi()
+    than = hop_thu.than_viec(KHO, nguoi, tid)
+    if moi not in ten or nguoi not in ten or than is None or tid in hop_thu.da_huy(KHO, nguoi):
+        return 'Việc này không còn chờ ở %s.' % nguoi
+    now = datetime.datetime.now()
+    if not hop_thu.huy_viec(KHO, nguoi, tid, 'Quản lý chuyển việc này cho %s.' % moi, now):
+        return 'Việc này không còn chờ ở %s.' % nguoi
+    with kh_lock:                         # viec la mot buoc cua ke hoach: doi nguoi cua buoc, trung tam tu giao lai
+        for kh in KE_HOACH.values():
+            for b in kh['buoc']:
+                if b.get('ma') == tid and b['nguoi'] == nguoi and b['tt'] == ke_hoach.B_DA_GIAO:
+                    b.update(nguoi=moi, tt=ke_hoach.B_CHO, ma='')
+                    kh_luu(kh)
+                    break
+            else:
+                continue
+            break
+        else:
+            kh = None
+    if kh:
+        kh_tick()
+    else:
+        hop_thu.dat_viec(KHO, moi, than[0], now, can=than[1])
+    emit('hub', 'Quản lý chuyển việc “%s” từ %s sang %s' % (mien.tieu_de(than[0], 70), nguoi, moi), owner=moi)
+    return 'Đã rút việc khỏi %s và giao cho %s.' % (nguoi, moi)
+
+
+def ql_viec_lich():
+    hom_nay = datetime.date.today().isoformat()
+    _ten, chay, _cho = ql_nguoi()
+    with lich_lock:
+        ds = [dict(l) for l in LICH if l.get('loi') and l.get('lan_cuoi') == hom_nay and l['kieu'] == 'viec']
+    out = []
+    for l in ds:
+        nhan = [x for x in chay if x != l['nguoi']][:4]
+        if nhan:
+            out.append({'ma': 'lk:' + l['id'], 'mang': 'việc định kỳ',
+                        'mo_ta': 'Việc định kỳ "%s" kỳ hôm nay không giao được cho %s: %s Việc: "%s"' % (l['ten'], l['nguoi'] or 'người đã định', l['loi'], mien.tieu_de(l['viec'], 160)),
+                        'lua_chon': {'chuyen:' + x: 'giao kỳ này cho %s (đang có trợ lý chạy)' % x for x in nhan}})
+    return out
+
+
+def ql_lam_lich(ma, quyet):
+    moi = quyet.split(':', 1)[1]
+    with lich_lock:
+        l = next((dict(x) for x in LICH if x['id'] == ma), None)
+    if not l or not l.get('loi'):
+        return 'Việc định kỳ này không còn lỗi.'
+    r = act({'do': 'assign', 'staff': moi, 'text': '[Việc định kỳ “%s”, kỳ %s] %s' % (l['ten'], datetime.date.today().strftime('%d/%m/%Y'), l['viec'])})
+    if r.get('error'):
+        raise RuntimeError(r['error'])
+    with lich_lock:
+        for x in LICH:
+            if x['id'] == ma:
+                x.update(loi='', so_lan=x.get('so_lan', 0) + 1)
+        lich_luu()
+    return 'Đã giao kỳ này cho %s.' % moi
+
+
 QL_MANG = {'tl': (ql_viec_tai_lieu, ql_lam_tai_lieu), 'kh': (ql_viec_ke_hoach, ql_lam_ke_hoach), 'khd': (ql_viec_duyet_ke_hoach, ql_lam_duyet_ke_hoach),
-           'khs': (ql_viec_soat, ql_lam_soat)}   # them mang moi: them mot dong o day
+           'khs': (ql_viec_soat, ql_lam_soat), 'vk': (ql_viec_ket, ql_lam_ket), 'lk': (ql_viec_lich, ql_lam_lich)}   # them mang moi: them mot dong o day
+
+
+def ql_hoan_tac(b):
+    """Chu go mot quyet dinh cua quan ly. Chi hai loai go duoc: da duyet ke hoach (dung ke hoach), va da cho ket qua dat (giao lam lai)."""
+    luc = b.get('luc')
+    d = next((x for x in QL['qd'] if x.get('luc') == luc and not x.get('hoan')), None)
+    if d is None:
+        return {'error': 'Không còn thấy quyết định đó. Chỉ gỡ được quyết định từ lúc máy chủ khởi động.'}
+    mang, ma = d['ma'].split(':', 1)
+    if mang == 'khd' and d['quyet'] == 'duyet':
+        r = kh_act('plan_drop', {'id': ma})
+        if r.get('error'):
+            return r
+        msg = 'Đã dừng kế hoạch quản lý duyệt. Việc đã giao vẫn nằm trong hộp thư của người nhận.'
+    elif mang == 'khs' and d['quyet'] == 'dat':
+        kid, so = ma.rsplit(':', 1)
+        with kh_lock:
+            kh = KE_HOACH.get(kid)
+            ok = bool(kh) and ke_hoach.lam_lai(kh, int(so), 'Anh Cường xem lại và yêu cầu làm lại.')
+            if ok:
+                kh_luu(kh)
+        if not ok:
+            return {'error': 'Bước này đã giao lại một lần rồi nên không giao lại nữa được.'}
+        kh_tick()
+        msg = 'Đã giao làm lại bước %s.' % so
+    else:
+        return {'error': 'Quyết định loại này không gỡ được: việc đã rời máy chủ.'}
+    d['hoan'] = True
+    try:
+        quan_ly.ghi_so(SO_QD, {'luc': time.time(), 'ma': d['ma'], 'mang': d['mang'], 'viec': d['viec'], 'quyet': 'hoan-tac', 'nghia': 'anh Cường gỡ quyết định', 'ly_do': '', 'ket_qua': msg})
+    except OSError:
+        logerr()
+    emit('manager', 'Anh Cường gỡ quyết định của quản lý: %s' % mien.tieu_de(d['viec'], 120))
+    return {'msg': msg}
+
+
+QL_TK = {'luc': 0, 'ngay': {}, 'tuan': {}}
+
+
+def ql_thong_ke():
+    """Dem quyet dinh hom nay va bay ngay qua tu so quyet dinh; doc lai moi nam phut."""
+    now = time.time()
+    if now - QL_TK['luc'] > 300:
+        ds = quan_ly.doc_so(SO_QD, now - 7 * 86400)
+        dau_ngay = datetime.datetime.combine(datetime.date.today(), datetime.time()).timestamp()
+        QL_TK.update(luc=now, tuan=quan_ly.tom_tat(ds), ngay=quan_ly.tom_tat([d for d in ds if d['luc'] >= dau_ngay]))
+    return QL_TK
+
+
+def ql_can_de_y():
+    """Mang nao trong bay ngay qua quan ly phai chuyen len chu tu ba lan tro len: goi y chu them dieu le cho mang do."""
+    return [{'muc': 'thap', 'ma': 'dieu-le-' + re.sub(r'[^a-z0-9]+', '-', tai_lieu.chuan(m)), 'text': 'Bảy ngày qua quản lý chuyển lên anh %d việc loại “%s”.' % (c[1], m),
+             'goi_y': 'Thêm một điều về loại việc này vào %s thì từ lần sau quản lý tự quyết.' % DIEU_LE, 'do': None, 'nut': '', 'ai': ''}
+            for m, c in ql_thong_ke()['tuan'].items() if c[1] >= 3 and m]
 
 
 def ql_truc():
@@ -1234,6 +1382,7 @@ def ql_truc():
                 QL['da_hoi'].add(v['ma'])
         dong = {'luc': time.time(), 'ma': v['ma'], 'mang': v['mang'], 'viec': v['mo_ta'], 'quyet': q, 'nghia': v['lua_chon'].get(q, 'chuyển lên chủ'), 'ly_do': ly, 'ket_qua': kq}
         QL['qd'].append(dong)
+        QL_TK['luc'] = 0
         try:
             quan_ly.ghi_so(SO_QD, dong)
         except OSError:
@@ -1667,6 +1816,13 @@ def make_report(auto=False):
     if kn or s.get('skills'):
         L.append('- Kỹ năng: riêng của từng người: %s; chung của công ty: %d' % (', '.join(kn) or 'chưa có', len(s.get('skills') or [])))
     L.append('')
+    try:
+        tk = quan_ly.tom_tat(quan_ly.doc_so(SO_QD, time.time() - 86400))
+        L += ['## Quản lý trong 24 giờ qua', '']
+        L += ['- %s: tự quyết %d việc, chuyển lên anh %d việc' % (m or 'khác', c[0], c[1]) for m, c in sorted(tk.items())] or ['Không có việc nào cần quyết.']
+        L += ['- Máy chủ gọi AI %d lần hôm nay (trần %s).' % (ai_xem()['so'], AI_TRAN or 'không đặt')]
+    except Exception:
+        logerr()
     L += watch_list(s, bo=('chua-bao-cao',)) + ['', '## AI Lab: các model', '']
     if s['models']:
         for m in s['models']:
@@ -1834,6 +1990,8 @@ def act(b):
         return kh_act(do, b)
     if do in ('doc_ok', 'doc_no'):
         return tl_act(do, b)
+    if do == 'ql_undo':
+        return ql_hoan_tac(b)
     if do in ('lich_add', 'lich_del', 'lich_bat'):
         return lich_act(do, b)
     if do in ('doi_xuat', 'doi_nhap', 'doi_mau'):
@@ -1950,9 +2108,10 @@ def snapshot(since):
     s['lich'] = lich_xem()
     s['goi_ai'] = ai_xem()
     s['quan_ly'] = {'bat': QL_BAT, 'claude': os.path.exists(CLAUDE), 'nhip': QL['nhip'], 'lan_cuoi': QL['lan_cuoi'], 'dieu_le': DIEU_LE if os.path.isfile(DIEU_LE) else '',
-                    'cho_chu': len(QL['da_hoi']), 'qd': list(QL['qd'])[-12:][::-1]}
+                    'cho_chu': len(QL['da_hoi']), 'qd': list(QL['qd'])[-12:][::-1], 'hom_nay': [sum(c[0] for c in ql_thong_ke()['ngay'].values()), sum(c[1] for c in ql_thong_ke()['ngay'].values())]}
     try:
         s['watch'] += may_can_de_y()
+        s['watch'] += ql_can_de_y()
         if AI_TRAN and s['goi_ai']['so'] >= AI_TRAN:
             s['watch'].append({'muc': 'vua', 'ma': 'tran-ai', 'text': 'Hôm nay máy chủ đã gọi AI đủ %d lần, chạm trần.' % AI_TRAN,
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})

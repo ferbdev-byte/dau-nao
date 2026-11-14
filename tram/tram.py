@@ -152,9 +152,29 @@ def hop_vai(can, vai):
     return can == vai if can else vai in ('', 'chung')
 
 
+def don_huy(hop, ten):
+    """Việc trung tâm đã rút lại (có phiếu trong huy/): không làm, cất sang viec-xong kèm lời ghi. Chuyển file là nguyên tử."""
+    moi, tam = os.path.join(hop, 'viec-moi'), os.path.join(hop, 'dang-lam', ten + '-huy')
+    try:
+        rut = [f for f in os.listdir(os.path.join(hop, 'huy')) if f.lower().endswith('.md') and os.path.isfile(os.path.join(moi, f))]
+    except OSError:
+        return 0
+    n = 0
+    for f in rut:
+        try:
+            os.makedirs(tam, exist_ok=True)
+            os.rename(os.path.join(moi, f), os.path.join(tam, f))
+            tra(os.path.join(tam, f), hop, ten, 'Đã huỷ: trung tâm rút việc này lại trước khi có trợ lý nhận.')
+            n += 1
+        except OSError:
+            continue
+    return n
+
+
 def nhan(hop, ten, vai=''):
     """Nhận một việc: việc đang làm dở của chính mình trước, rồi tới việc mới hợp vai. Chuyển file là nguyên tử nên không nhận trùng."""
     cua_toi = os.path.join(hop, 'dang-lam', ten)
+    don_huy(hop, ten)
     try:
         do = sorted(f for f in os.listdir(cua_toi) if f.lower().endswith('.md'))
     except OSError:
