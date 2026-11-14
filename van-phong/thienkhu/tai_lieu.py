@@ -443,6 +443,76 @@ def ghi_gan(db, ds, tra_loi_text, now_ts):
     return n
 
 
+# ---------- xếp bản sao vào kho lưu trữ: file của nhân viên giữ nguyên, kho có một bản mang tên rõ ràng nằm đúng mục ----------
+XEP_LOAI = tuple(x for x in LOAI if x not in ('Khác', 'Giấy tờ pháp lý'))
+NHAY = re.compile(r'(luong|cccd|cmnd|can cuoc|ho chieu|ho khau|ca nhan|tuy than)')
+NHAP = re.compile(r'(nháp|[-_ ]NHAP\.[A-Za-z0-9]+$)')   # bản nháp chưa phải hồ sơ: chưa chép vào kho
+XEP_CHO = 120   # file vừa sửa trong ngần này giây thì chưa chép: có thể còn đang đồng bộ dở
+
+
+def ke_thua(db):
+    """Tài liệu chưa có tên mà nội dung giống hệt một tài liệu đã có tên thì lấy luôn tên đó, khỏi hỏi đầu não lần nữa."""
+    c = mo(db)
+    n = 0
+    try:
+        rs = c.execute("SELECT a.id, b.nhan, b.loai, b.tom FROM tl a JOIN tl b ON b.bam = a.bam AND b.gan = 1 AND b.nhan != '' "
+                       "WHERE a.gan = 0 AND a.bam != '' GROUP BY a.id").fetchall()
+        for i, nhan, loai, tom in rs:
+            c.execute('UPDATE tl SET nhan=?, loai=?, tom=?, gan=1 WHERE id=?', (nhan, loai, tom, i))
+            c.execute('UPDATE tim SET nhan=? WHERE rowid=?', (chuan(' '.join([loai, nhan, tom or ''])), i))
+            n += 1
+        c.commit()
+    finally:
+        c.close()
+    return n
+
+
+def xep(kho, db, bo_chu=(), now=None, n=10):
+    """Chép tài liệu công việc đã có tên từ thư mục nhân viên vào Luu-tru, trong thư mục mang tên mục, với tên rõ ràng. Chỉ đọc file gốc, không sửa,
+    không đổi tên, không dời; bản chép phải trùng mã băm với bản gốc mới được giữ. Giấy tờ lương, giấy tờ cá nhân không chép."""
+    now = now or datetime.datetime.now().timestamp()
+    c = mo(db)
+    try:
+        rs = c.execute("SELECT id, duong, ten, chu, nhan, loai, bam FROM tl a WHERE khu = 'rieng' AND gan = 1 AND nhan != '' AND bam != '' AND mtime < ? "
+                       "AND NOT EXISTS (SELECT 1 FROM tl b WHERE b.bam = a.bam AND b.khu != 'rieng') ORDER BY mtime", (now - XEP_CHO,)).fetchall()
+    finally:
+        c.close()
+    ra = []
+    for _i, duong, ten, chu, nhan, loai, bam in rs:
+        if len(ra) >= n:
+            break
+        if chu in bo_chu or loai not in XEP_LOAI or NHAY.search(chuan(nhan + ' ' + ten)) or NHAP.search(nhan) or NHAP.search(ten):
+            continue
+        nguon = os.path.join(kho, duong)
+        if bam_file(nguon) != bam:
+            continue   # file vừa đổi: đợi sổ quét lại
+        thu = os.path.join(kho, LUU_TRU, loai)
+        goc, duoi = _ten_sach(nhan), os.path.splitext(ten)[1].lower()
+        dich, k, co = os.path.join(thu, goc + duoi), 1, False
+        while os.path.exists(dich):
+            if bam_file(dich) == bam:
+                co = True
+                break
+            k += 1
+            dich = os.path.join(thu, '%s (ban %d)%s' % (goc, k, duoi))
+        if co:
+            continue
+        try:
+            os.makedirs(thu, exist_ok=True)
+            shutil.copyfile(nguon, dich + '.tam')
+            if bam_file(dich + '.tam') != bam:
+                os.remove(dich + '.tam')
+                continue
+            os.replace(dich + '.tam', dich)
+            ra.append((os.path.relpath(dich, kho), chu))
+        except OSError:
+            try:
+                os.remove(dich + '.tam')
+            except OSError:
+                pass
+    return ra
+
+
 def thong_ke(db):
     """Số tài liệu theo mục, để trang hiện cho chủ: {'tong', 'co_ten', 'cho_ten', 'muc': {tên mục: số}}."""
     c = mo(db)
