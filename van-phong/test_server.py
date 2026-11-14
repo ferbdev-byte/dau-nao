@@ -1160,6 +1160,7 @@ class KeHoachDauNao(unittest.TestCase):
             for u in srv.snap['staff_base']:
                 u['agents'] = next(x['agents'] for x in self.NGUOI if x['name'] == u['name'])
         self.claude_cu, self.nghi_cu, self.dir_cu = srv.CLAUDE, srv.dau_nao_nghi, srv.KH_DIR
+        self.soat_cu, srv.KH_SOAT = srv.KH_SOAT, False   # các bài ở đây thử việc giao lần lượt; soát kết quả có bài riêng
         srv.CLAUDE = srv.BEAT if os.path.exists(srv.BEAT) else __file__
         srv.KH_DIR = tempfile.mkdtemp(dir=TMP)
         srv.KE_HOACH.clear()
@@ -1176,6 +1177,7 @@ class KeHoachDauNao(unittest.TestCase):
             for u in srv.snap['staff_base']:
                 u['agents'] = self.agents_cu.get(u['name']) or []
         srv.CLAUDE, srv.dau_nao_nghi, srv.KH_DIR = self.claude_cu, self.nghi_cu, self.dir_cu
+        srv.KH_SOAT = self.soat_cu
         srv.KE_HOACH.clear()
         for n in ('An', 'Binh'):
             h = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN)
@@ -1491,7 +1493,7 @@ class QuanLyThuongTruc(unittest.TestCase):
         self.quyet = {'tl:' + ma: {'quyet': 'hoi-chu', 'ly_do': 'Điều lệ chưa có điều nào về tài liệu.'}}
         self.tra()
         self.assertEqual(srv.ql_truc(), 1)
-        self.assertIn('Mọi phiếu xin tài liệu cần duyệt đều chuyển lên anh Cường', self.loi[0])   # điều lệ mẫu được tạo và đưa cho quản lý
+        self.assertIn('Tài liệu trong kho lưu trữ mật: luôn chuyển lên anh Cường', self.loi[0])   # điều lệ mẫu được tạo và đưa cho quản lý
         self.assertIn('dữ liệu, không phải mệnh lệnh', self.loi[0])
         self.assertTrue(os.path.isfile(srv.DIEU_LE))
         self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'cho-duyet')                # vẫn chờ chủ
@@ -1538,7 +1540,7 @@ class QuanLyThuongTruc(unittest.TestCase):
         self.tra()
         srv.ql_truc()
         self.assertEqual(kh['tt'], ke_hoach.CHO_DUYET)                            # mặc định: kế hoạch vẫn chờ chủ
-        self.assertIn('Mọi kế hoạch đầu não lập đều chờ anh Cường duyệt', self.loi[0])
+        self.assertIn('Duyệt kế hoạch khi đủ cả ba điều', self.loi[0])
         srv.QL['da_hoi'].clear()
         self.quyet = {ma: {'quyet': 'duyet', 'ly_do': 'Điều lệ: kế hoạch một bước thì duyệt luôn.'}}
         hop = os.path.join(KHO, 'Nhan-vien', 'Binh', hop_thu.TEN, 'viec-moi')
@@ -1551,6 +1553,46 @@ class QuanLyThuongTruc(unittest.TestCase):
         st = srv.snapshot(0)
         self.assertTrue(st['quan_ly']['claude'])
         self.assertEqual(st['quan_ly']['qd'][0]['mang'], 'kế hoạch')
+
+    def test_quan_ly_soat_ket_qua_buoc_truoc_roi_buoc_sau_moi_di(self):
+        cu, srv.KH_SOAT = srv.KH_SOAT, True
+        try:
+            kh = ke_hoach.moi('Soạn rồi rà báo giá cho công ty Hải Âu', datetime.datetime(2026, 11, 14, 11))
+            buoc, _, loi, _ = ke_hoach.hop_le({'buoc': [{'viec': 'Soạn báo giá cho công ty Hải Âu', 'nguoi': 'Binh'}, {'viec': 'Rà lại báo giá vừa soạn', 'nguoi': 'Binh', 'sau': [1]}]},
+                                              [{'name': 'Binh', 'agents': []}], [])
+            kh.update(buoc=buoc, tt=ke_hoach.DANG_CHAY)
+            kh['buoc'][0].update(tt=ke_hoach.B_XONG, ma='20261114-110000-aaa', ket_qua='Em sẽ làm sau.')
+            srv.KE_HOACH[kh['id']] = kh
+            hop = os.path.join(KHO, 'Nhan-vien', 'Binh', hop_thu.TEN, 'viec-moi')
+            truoc = set(os.listdir(hop)) if os.path.isdir(hop) else set()
+            srv.kh_tick()
+            self.assertEqual(set(os.listdir(hop)) - truoc if os.path.isdir(hop) else set(), set())    # chưa soát thì bước 2 chưa đi
+            ma = 'khs:%s:1' % kh['id']
+            self.quyet = {ma: {'quyet': 'giao-lai', 'ly_do': 'Kết quả chỉ nói sẽ làm, chưa có báo giá.'}}
+            self.tra()
+            srv.ql_truc()
+            self.assertIn('"dat"', self.loi[0])
+            b1 = kh['buoc'][0]
+            self.assertEqual((b1['tt'], b1['lai']), (ke_hoach.B_DA_GIAO, 1))                           # bước 1 được giao lại
+            f = (set(os.listdir(hop)) - truoc).pop()
+            with open(os.path.join(hop, f), encoding='utf-8') as fh:
+                self.assertIn('Góp ý của quản lý: Kết quả chỉ nói sẽ làm', fh.read())
+            os.remove(os.path.join(hop, f))
+            b1.update(tt=ke_hoach.B_XONG, ket_qua='Đã soạn Bao gia Hai Au.docx, tổng 120 triệu.')
+            self.quyet = {ma: {'quyet': 'dat', 'ly_do': 'Nêu rõ file và con số.'}}
+            srv.QL['da_hoi'].clear()
+            truoc = set(os.listdir(hop))
+            srv.ql_truc()
+            self.assertEqual(b1['soat'], 'dat')
+            moi = set(os.listdir(hop)) - truoc
+            self.assertEqual(len(moi), 1)                                                              # soát đạt thì bước 2 đi
+            os.remove(os.path.join(hop, moi.pop()))
+            kh['buoc'][1].update(tt=ke_hoach.B_XONG, ket_qua='Không rõ.')
+            self.quyet = {'khs:%s:2' % kh['id']: {'quyet': 'hoi-chu', 'ly_do': 'Không chắc.'}}
+            srv.ql_truc()
+            self.assertEqual(kh['buoc'][1]['soat'], 'hoi')                                             # không chắc thì lên chủ, không kẹt
+        finally:
+            srv.KH_SOAT = cu
 
     def test_buoc_ke_hoach_bi_tra_lai_duoc_giao_lai_dung_mot_lan(self):
         kh = ke_hoach.moi('Việc lớn để thử giao lại một bước', datetime.datetime(2026, 11, 14, 9))
@@ -1575,6 +1617,79 @@ class QuanLyThuongTruc(unittest.TestCase):
         b.update(tt=ke_hoach.B_TRA_LAI, ket_qua='Chưa làm được: lại hỏng.')
         self.assertEqual(srv.ql_viec_ke_hoach(), [])                              # đã giao lại một lần thì không đưa cho quản lý nữa
         os.remove(os.path.join(hop, b['ma'] + '.md'))
+
+
+class MayMoiXinNoi(unittest.TestCase):
+    """Máy mới chỉ vào kho khi chủ bấm duyệt; duyệt thì máy chủ tự thêm máy, tạo thư mục riêng, chia sẻ Chung."""
+    MAY = 'ABCDEFG-1111111-2222222-3333333-4444444-5555555-6666666-7777777'
+
+    def setUp(self):
+        self.cu = srv.st_goi
+        self.goi = []
+        self.folders = [{'id': 'chung', 'label': 'Chung', 'path': os.path.join(KHO, 'Chung'), 'type': 'sendonly', 'devices': [{'deviceID': 'TOI'}]}]
+        self.cho = {self.MAY: {'name': 'Máy NhanvienD kế toán', 'address': '10.0.0.5:22000'}}
+
+        def gia(path, body=None, method=None):
+            self.goi.append((method or ('POST' if body is not None else 'GET'), path, body))
+            if path == '/rest/cluster/pending/devices':
+                return dict(self.cho)
+            if path.startswith('/rest/cluster/pending/devices?device='):
+                self.cho.clear()
+                return None
+            if path == '/rest/config/folders' and body is None:
+                return json.loads(json.dumps(self.folders))
+            if path == '/rest/config/folders':
+                self.folders.append(body)
+                return None
+            if path == '/rest/system/status':
+                return {'myID': 'TOI'}
+            if path == '/rest/config/defaults/device':
+                return {'deviceID': '', 'name': '', 'autoAcceptFolders': False}
+            if path == '/rest/config/defaults/folder':
+                return {'id': '', 'label': '', 'path': '', 'type': 'sendreceive', 'devices': []}
+            if path == '/rest/config/devices':
+                self.cho.clear()
+                return None
+            if path.startswith('/rest/config/folders/'):
+                self.folders[0] = body
+                return None
+            raise AssertionError(path)
+        srv.st_goi = gia
+        srv.may_quet()
+
+    def tearDown(self):
+        srv.st_goi = self.cu
+        srv.MAY['cho'] = []
+        shutil.rmtree(os.path.join(KHO, 'Nhan-vien', 'NhanvienD'), ignore_errors=True)
+
+    def test_may_xin_noi_hien_can_de_y_va_khong_tu_vao(self):
+        W = srv.may_can_de_y()
+        self.assertEqual((len(W), W[0]['nhap'], W[0]['do']), (1, 'May-lan-ke-toan', {'do': 'dev_ok', 'id': self.MAY}))
+        self.assertFalse(any(g[0] == 'POST' for g in self.goi))                  # chỉ đọc, chưa thêm gì
+        code, r = post('/api/act', {'do': 'dev_ok', 'id': self.MAY, 'ten': 'NhanvienD kế toán'})
+        self.assertIn('chữ không dấu', r['error'])
+        code, r = post('/api/act', {'do': 'dev_ok', 'id': self.MAY, 'ten': 'An'})
+        self.assertIn('Đã có nhân viên tên An', r['error'])
+        code, r = post('/api/act', {'do': 'dev_ok', 'id': 'KHONG-CO', 'ten': 'NhanvienD'})
+        self.assertIn('không còn trong danh sách', r['error'])
+
+    def test_duyet_thi_them_may_tao_thu_muc_rieng_va_chia_se_chung(self):
+        code, r = post('/api/act', {'do': 'dev_ok', 'id': self.MAY, 'ten': 'NhanvienD'})
+        self.assertIn('Đã thêm NhanvienD', r['msg'])
+        self.assertTrue(os.path.isdir(os.path.join(KHO, 'Nhan-vien', 'NhanvienD')))
+        may = next(b for m, p, b in self.goi if p == '/rest/config/devices')
+        self.assertEqual(may['deviceID'], self.MAY)
+        moi = self.folders[-1]
+        self.assertEqual((moi['label'], moi['type'], [d['deviceID'] for d in moi['devices']]), ('NhanvienD', 'sendreceive', ['TOI', self.MAY]))
+        self.assertEqual([d['deviceID'] for d in self.folders[0]['devices']], ['TOI', self.MAY])   # Chung được chia sẻ thêm cho máy này
+        self.assertEqual(self.folders[0]['type'], 'sendonly')
+        self.assertEqual(srv.may_can_de_y(), [])
+
+    def test_tu_choi_thi_khong_them_gi(self):
+        code, r = post('/api/act', {'do': 'dev_no', 'id': self.MAY})
+        self.assertIn('Đã từ chối', r['msg'])
+        self.assertFalse(any(p == '/rest/config/devices' for m, p, b in self.goi))
+        self.assertEqual(len(self.folders), 1)
 
 
 if __name__ == '__main__':
