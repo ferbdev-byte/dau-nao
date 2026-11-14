@@ -1528,6 +1528,30 @@ class QuanLyThuongTruc(unittest.TestCase):
         srv.ql_truc()
         self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'cho-duyet')
 
+    def test_quan_ly_duyet_ke_hoach_khi_dieu_le_cho_phep(self):
+        kh = ke_hoach.moi('Gom bảng giá sắt vụn tuần này cho anh Cường', datetime.datetime(2026, 11, 14, 10))
+        buoc, _, loi, _ = ke_hoach.hop_le({'buoc': [{'viec': 'Gom bảng giá sắt vụn tuần này', 'nguoi': 'Binh'}]}, [{'name': 'Binh', 'agents': []}], [])
+        kh.update(buoc=buoc, tt=ke_hoach.CHO_DUYET)
+        srv.KE_HOACH[kh['id']] = kh
+        ma = 'khd:' + kh['id']
+        self.quyet = {ma: {'quyet': 'hoi-chu', 'ly_do': 'Điều lệ chưa cho duyệt kế hoạch.'}}
+        self.tra()
+        srv.ql_truc()
+        self.assertEqual(kh['tt'], ke_hoach.CHO_DUYET)                            # mặc định: kế hoạch vẫn chờ chủ
+        self.assertIn('Mọi kế hoạch đầu não lập đều chờ anh Cường duyệt', self.loi[0])
+        srv.QL['da_hoi'].clear()
+        self.quyet = {ma: {'quyet': 'duyet', 'ly_do': 'Điều lệ: kế hoạch một bước thì duyệt luôn.'}}
+        hop = os.path.join(KHO, 'Nhan-vien', 'Binh', hop_thu.TEN, 'viec-moi')
+        truoc = set(os.listdir(hop)) if os.path.isdir(hop) else set()
+        srv.ql_truc()
+        self.assertEqual(kh['tt'], ke_hoach.DANG_CHAY)
+        moi = set(os.listdir(hop)) - truoc
+        self.assertEqual(len(moi), 1)                                             # duyệt xong thì bước một được giao
+        os.remove(os.path.join(hop, moi.pop()))
+        st = srv.snapshot(0)
+        self.assertTrue(st['quan_ly']['claude'])
+        self.assertEqual(st['quan_ly']['qd'][0]['mang'], 'kế hoạch')
+
     def test_buoc_ke_hoach_bi_tra_lai_duoc_giao_lai_dung_mot_lan(self):
         kh = ke_hoach.moi('Việc lớn để thử giao lại một bước', datetime.datetime(2026, 11, 14, 9))
         buoc, _, loi, _ = ke_hoach.hop_le({'buoc': [{'viec': 'Gom bảng giá sắt vụn tuần này', 'nguoi': 'Binh'}]},
