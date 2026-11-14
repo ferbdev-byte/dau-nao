@@ -1,0 +1,82 @@
+# -*- coding: utf-8 -*-
+"""Đọc chữ trong ảnh chụp và bản scan cho sổ tài liệu. Việc nặng nằm ở tiến trình thợ (ocr_tho.py); ở đây chỉ gọi và canh giờ.
+
+Máy không có PaddleOCR thì co() trả False và sổ chạy như cũ. Thợ treo hoặc chết thì bị dừng, lần gọi sau mở thợ mới."""
+import importlib.util
+import json
+import os
+import queue
+import subprocess
+import sys
+import threading
+
+DUOI_ANH = ('.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp')
+TOI_DA_ANH = 25 * 1024 * 1024
+GIO_NAP = 300          # giây cho lần đọc đầu (nạp mô hình, lần đầu tiên còn phải tải mô hình về)
+GIO_DOC = 120          # giây cho mỗi file sau đó
+THO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ocr_tho.py')
+_khoa = threading.Lock()
+_tt = {'p': None, 'q': None, 'nong': False, 'co': None}
+
+
+def co():
+    """Máy này có PaddleOCR không. Chỉ dò xem gói có đó không, không nạp nó vào máy chủ."""
+    if _tt['co'] is None:
+        try:
+            _tt['co'] = bool(importlib.util.find_spec('paddleocr') and importlib.util.find_spec('paddle'))
+        except Exception:
+            _tt['co'] = False
+    return _tt['co']
+
+
+def _mo():
+    exe = sys.executable
+    if os.path.basename(exe).lower() == 'pythonw.exe':
+        exe = os.path.join(os.path.dirname(exe), 'python.exe')
+    p = subprocess.Popen([exe, '-X', 'utf8', THO], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    q = queue.Queue()
+
+    def doc_dong():
+        for dong in p.stdout:
+            q.put(dong)
+        q.put(None)
+    threading.Thread(target=doc_dong, daemon=True).start()
+    _tt.update(p=p, q=q, nong=False)
+
+
+def dung():
+    p = _tt['p']
+    _tt.update(p=None, q=None, nong=False)
+    if p:
+        for dong_lai in (p.kill, p.stdin.close, p.stdout.close):
+            try:
+                dong_lai()
+            except OSError:
+                pass
+
+
+def doc(duong, trang=3):
+    """Chữ đọc được trong một ảnh hoặc PDF scan; rỗng nếu không đọc được."""
+    if not co():
+        return ''
+    try:
+        if os.path.getsize(duong) > TOI_DA_ANH:
+            return ''
+    except OSError:
+        return ''
+    with _khoa:
+        try:
+            if _tt['p'] is None or _tt['p'].poll() is not None:
+                _mo()
+            _tt['p'].stdin.write((json.dumps({'p': duong, 'trang': trang}) + '\n').encode('utf-8'))
+            _tt['p'].stdin.flush()
+            dong = _tt['q'].get(timeout=GIO_DOC if _tt['nong'] else GIO_NAP)
+            if dong is None:
+                dung()
+                return ''
+            _tt['nong'] = True
+            return str(json.loads(dong.decode('utf-8', 'replace')).get('chu') or '')
+        except Exception:
+            dung()
+            return ''

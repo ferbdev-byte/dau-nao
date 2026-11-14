@@ -19,6 +19,8 @@ os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
 from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402
+from thienkhu import ocr as _ocr  # noqa: E402
+_ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, kể cả trên máy đã cài; kiểm thử nào cần thì tự thay
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
@@ -1993,6 +1995,33 @@ class KhoTaiLieuSach(unittest.TestCase):
         c = tai_lieu.mo(self.db)
         self.assertGreaterEqual(c.execute('PRAGMA user_version').fetchone()[0], 16 + 1)
         c.close()
+
+    def test_anh_chup_va_ban_scan_duoc_doc_bang_ocr_khi_may_co(self):
+        from thienkhu import ocr
+        cu = (ocr.co, ocr.doc)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'doc', cu[1])))
+        viet(os.path.join(self.kho, 'Chung', 'IMG_2291.jpg'), 'đây không phải ảnh thật')
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tai_lieu.tim(self.db, 'phiếu cân Tân Tiến')[0], [])                # chưa có OCR: ảnh chỉ tìm được theo tên file
+        goi = []
+        ocr.co = lambda: True
+        ocr.doc = lambda p, trang=3: (goi.append(os.path.basename(p)) or 'PHIẾU CÂN số PC-0507 khách Tân Tiến 11200 kg')
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 1)                             # máy vừa có OCR: đọc lại đúng các ảnh, một lần
+        self.assertEqual(goi, ['IMG_2291.jpg'])
+        self.assertEqual(tai_lieu.tim(self.db, 'phiếu cân Tân Tiến')[0][0]['ten'], 'IMG_2291.jpg')
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 0)
+        self.assertEqual(goi, ['IMG_2291.jpg'])
+
+    def test_tho_ocr_chet_hoac_khong_co_thi_so_van_chay(self):
+        from thienkhu import ocr
+        cu = (ocr.co, ocr.THO)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'THO', cu[1]), ocr.dung()))
+        ocr.co = lambda: True
+        ocr.THO = os.path.join(self.kho, 'khong-co-tho.py')                                  # thợ không khởi động được
+        viet(os.path.join(self.kho, 'Chung', 'scan.png'), 'x')
+        self.assertEqual(ocr.doc(os.path.join(self.kho, 'Chung', 'scan.png')), '')
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tai_lieu.tim(self.db, 'scan')[0][0]['ten'], 'scan.png')             # vẫn vào sổ, tìm được theo tên
 
     def test_doc_lai_mot_luot_khi_so_len_ban_moi_va_giu_ten_da_dat(self):
         tai_lieu.quet(self.kho, self.db)
