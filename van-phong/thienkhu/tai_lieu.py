@@ -50,6 +50,21 @@ def _xml(z, ten):
         return ''
 
 
+DUOI_MID = ('.xlsx', '.xls', '.docx', '.pptx', '.msg')     # loại file đọc bằng markitdown khi máy có thư viện này
+_MID = []
+
+
+def _mid():
+    """Bộ đọc markitdown (của Microsoft), hoặc None nếu máy chưa cài. Chỉ đọc file trong kho, không bật plugin, không gọi mạng."""
+    if not _MID:
+        try:
+            from markitdown import MarkItDown
+            _MID.append(MarkItDown(enable_plugins=False))
+        except Exception:
+            _MID.append(None)
+    return _MID[0]
+
+
 def doc_chu(p):
     """Chữ bên trong một tài liệu, đọc bằng thư viện có sẵn. Loại không đọc được thì trả rỗng: vẫn tìm được theo tên."""
     duoi = os.path.splitext(p)[1].lower()
@@ -59,6 +74,14 @@ def doc_chu(p):
         if duoi in ('.txt', '.md', '.csv', '.json', '.html', '.htm'):
             with open(p, encoding='utf-8-sig', errors='replace') as f:
                 return f.read(TOI_DA_CHU)
+        if duoi in DUOI_MID and _mid():
+            # markitdown đọc được cả số trong ô Excel, bảng trong Word, file Excel đời cũ và thư Outlook; hỏng thì rơi về cách đọc cũ
+            try:
+                chu = (_mid().convert(p).text_content or '')[:TOI_DA_CHU]
+                if chu.strip():
+                    return chu
+            except Exception:
+                pass
         if duoi in ('.docx', '.xlsx', '.pptx'):
             with zipfile.ZipFile(p) as z:
                 ten = [n for n in z.namelist() if n == 'word/document.xml' or n == 'xl/sharedStrings.xml'
@@ -156,9 +179,12 @@ def quet(kho, db):
     now = datetime.datetime.now().timestamp()
     thay, con = 0, set()
     # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
+    # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
     ban = c.execute('PRAGMA user_version').fetchone()[0]
-    can = 2 if _co_pdf() else 1
-    lai_pdf, lai_het = ban < 2 <= can, ban < 1
+    da = ban - 16 if ban >= 16 else {0: 0, 1: 1}.get(ban, 3)
+    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0)
+    lai_het = not da & 1
+    lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ())
     for rel, khu, chu in _liet_ke(kho):
         p = os.path.join(kho, rel)
         try:
@@ -171,7 +197,7 @@ def quet(kho, db):
             con.discard(rel)                  # file rỗng không phải tài liệu
             continue
         giu = bool(o) and abs(o[1] - st.st_mtime) < 1 and o[2] == st.st_size       # nội dung không đổi
-        if giu and not lai_het and not (lai_pdf and rel.lower().endswith('.pdf')):
+        if giu and not lai_het and not rel.lower().endswith(lai_duoi or ('\x00',)):
             continue
         ten, thu = os.path.basename(rel), os.path.dirname(rel)
         if o:
@@ -191,8 +217,8 @@ def quet(kho, db):
     for i, _ in mat:
         c.execute('DELETE FROM tim WHERE rowid=?', (i,))
         c.execute('DELETE FROM tl WHERE id=?', (i,))
-    if ban < can:
-        c.execute('PRAGMA user_version = %d' % can)
+    if ban != 16 | da | can:
+        c.execute('PRAGMA user_version = %d' % (16 | da | can))
     c.commit()
     tong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
     c.close()
