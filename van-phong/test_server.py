@@ -1823,6 +1823,39 @@ class DoiHinh(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(os.path.dirname(srv.VAI_CHUNG), 'ra-ngoai')))
 
 
+class BangVaBieuDo(unittest.TestCase):
+    """Trợ lý ghi bảng, biểu đồ thành khối chữ trong kết quả; máy chủ kiểm rồi đưa dữ liệu lên trang, không đưa mã."""
+    KQ = ('Đã đối chiếu xong, 2 khách còn nợ.\n\n```bang\nTiêu đề: Công nợ tháng 10\nKhách | Còn nợ | Hạn\n---|---|---\nMinh Long | 120.000.000 | 30/11\n'
+          '<script>alert(1)</script> | 45.500.000 |\n```\n\n```bieu-do\nTuần 1 | 12,5 tấn\nTuần 2 | 1.200\nTuần 3 | không rõ\nTuần 4 | -3\n```\nHết.')
+
+    def test_doc_khoi_bang_va_bieu_do(self):
+        h = mien.trinh_bay(self.KQ)
+        self.assertEqual((h[0]['kieu'], h[0]['ten'], h[0]['cot']), ('bang', 'Công nợ tháng 10', ['Khách', 'Còn nợ', 'Hạn']))
+        self.assertEqual(h[0]['dong'], [['Minh Long', '120.000.000', '30/11'], ['<script>alert(1)</script>', '45.500.000', '']])   # chữ thô; trang tự thoát ký tự
+        self.assertEqual((h[1]['kieu'], h[1]['nhan'], h[1]['so']), ('cot', ['Tuần 1', 'Tuần 2', 'Tuần 4'], [12.5, 1200.0, -3.0]))
+        self.assertEqual(mien.bo_khoi(self.KQ).split(), 'Đã đối chiếu xong, 2 khách còn nợ. Hết.'.split())
+        self.assertEqual([mien.doc_so(x) for x in ('1.200,5', '1,200.5', '12,5', '3.000', '0.75', 'abc')], [1200.5, 1200.5, 12.5, 3000.0, 0.75, None])
+        self.assertEqual(mien.trinh_bay('```bang\nchỉ một hàng\n```\n```python\nprint(1)\n```'), [])
+        to = '```bang\n' + '\n'.join(' | '.join('o%d' % c for c in range(12)) for _ in range(60)) + '\n```'
+        b = mien.trinh_bay(to)[0]
+        self.assertEqual((len(b['cot']), len(b['dong'])), (8, 40))
+
+    def test_viec_xong_co_bang_thi_len_trang(self):
+        r = post('/api/act', {'do': 'assign', 'staff': 'Binh', 'text': 'Đối chiếu công nợ tháng 10 rồi lập bảng'})[1]
+        ma = r['msg'].split()[3]
+        hub = os.path.join(KHO, 'Nhan-vien', 'Binh', '_hop-thu')
+        os.makedirs(os.path.join(hub, 'viec-xong'), exist_ok=True)
+        with open(os.path.join(hub, 'viec-moi', ma + '.md'), encoding='utf-8') as f:
+            goc = f.read()
+        os.remove(os.path.join(hub, 'viec-moi', ma + '.md'))
+        with open(os.path.join(hub, 'viec-xong', ma + '.md'), 'w', encoding='utf-8') as f:
+            f.write(goc + '\n\n## Kết quả\n' + self.KQ + '\n')
+        t = next(x for x in hop_thu.doc(KHO, 'Binh', time.time())['tasks'] if x['id'] == ma)
+        self.assertEqual([h['kieu'] for h in t['hien']], ['bang', 'cot'])
+        self.assertNotIn('```', t['ket_qua'])
+        self.assertEqual(hop_thu.tim_viec(KHO, 'Binh', ma)['hien'][0]['ten'], 'Công nợ tháng 10')
+
+
 if __name__ == '__main__':
     ok = False
     try:
