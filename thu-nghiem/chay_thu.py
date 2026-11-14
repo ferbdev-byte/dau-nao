@@ -84,6 +84,19 @@ def dung_mau():
         viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Bang luong thang %d.txt' % th), 'BẢNG LƯƠNG THÁNG %d/2026\nNhân viên thử A: 9.000.000 đồng\nNhân viên thử B: 8.500.000 đồng\n' % th)
         viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Nhat ky camera cong thang %d.txt' % th), 'NHẬT KÝ CAMERA CỔNG BÃI THÁNG %d/2026\n03/%02d 07:12 xe 51C-123.45 vào cổng\n03/%02d 09:40 xe 51C-123.45 ra cổng\n' % (th, th, th))
     viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Bien ban giao nhan Tan Tien.txt'), 'BIÊN BẢN GIAO NHẬN HÀNG\nBên giao: Công ty Tân Tiến. Bên nhận: Công Ty Bảo Long Scrap.\nHàng: inox phế 14 tấn. Ngày 05/11/2026.\n')
+    try:                                  # hai bản "scan": một ảnh phiếu cân và một PDF hợp đồng không có lớp chữ, khách chỉ có trong hai file này
+        from PIL import Image, ImageDraw, ImageFont
+        f = ImageFont.truetype(r'C:\Windows\Fonts\arial.ttf', 36)
+        for ten, dong in (('IMG_7731.png', ['PHIẾU CÂN', 'Số phiếu: PC-7731', 'Khách: Công ty Kim Phát', 'Loại hàng: đồng phế', 'Khối lượng hàng: 8450 kg', 'Ngày cân: 09/11/2026']),
+                          ('scan_9001.pdf', ['HỢP ĐỒNG MUA BÁN PHẾ LIỆU', 'Số: 31/2026/HĐMB', 'Bên bán: Công ty Hưng Thịnh', 'Bên mua: Công Ty Bảo Long Scrap', 'Hàng hoá: nhôm phế, 12 tấn', 'Ngày ký: 08/11/2026'])):
+            im = Image.new('RGB', (1100, 520), 'white')
+            ve = ImageDraw.Draw(im)
+            for i, t in enumerate(dong):
+                ve.text((60, 40 + i * 70), t, fill='black', font=f)
+            im.save(os.path.join(MAU, ten))
+            n += 1
+    except Exception as e:
+        print('Không dựng được bản scan mẫu: %s' % e)
     return n
 
 
@@ -142,6 +155,12 @@ def main():
         cham('Xếp đúng loại: có Hợp đồng, Báo giá, Hoá đơn, Phiếu cân', all(ml.get('muc', {}).get(k, 0) >= 3 for k in ('Hợp đồng', 'Báo giá', 'Hoá đơn', 'Phiếu cân')), '')
         j = goi('/api/act', {'do': 'doc_tim', 'q': 'hợp đồng Minh Long'})['ds']
         cham('Tìm "hợp đồng Minh Long" ra đúng tài liệu, bản trùng được gộp', j and 'minh long' in (j[0]['ten'] + j[0]['file']).lower() and j[0]['ban_sao'] >= 1, (j[0]['ten'] if j else 'không ra gì'))
+        if os.path.exists(os.path.join(MAU, 'IMG_7731.png')):
+            ten_co = lambda q, f: (lambda j: bool(j) and j[0]['file'] == f and q in khong_dau(j[0]['ten']))(goi('/api/act', {'do': 'doc_tim', 'q': q})['ds'])
+            j = goi('/api/act', {'do': 'doc_tim', 'q': 'phiếu cân Kim Phát'})['ds']
+            cham('Ảnh chụp phiếu cân: đọc đúng dấu tiếng Việt, tìm theo tên khách ra đúng ảnh', j and j[0]['file'] == 'IMG_7731.png' and 'kim phat' in khong_dau(j[0]['ten']), j[0]['ten'] if j else 'không ra gì')
+            j = goi('/api/act', {'do': 'doc_tim', 'q': 'hợp đồng Hưng Thịnh'})['ds']
+            cham('PDF scan hợp đồng: tìm theo tên khách ra đúng file', j and j[0]['file'] == 'scan_9001.pdf' and 'hung thinh' in khong_dau(j[0]['ten']), j[0]['ten'] if j else 'không ra gì')
 
         # 3. nhân viên xin tài liệu: của kho thì đưa ngay; của người khác thì quản lý quyết theo điều lệ
         r = subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', 'hoá đơn Thép Việt'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)

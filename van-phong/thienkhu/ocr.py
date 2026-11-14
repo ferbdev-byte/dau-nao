@@ -17,12 +17,21 @@ GIO_NAP = 300          # giây cho lần đọc đầu (nạp mô hình, lần �
 GIO_DOC = 120          # giây cho mỗi file sau đó
 GIO_RANH = 300         # thợ không có việc chừng này giây thì tự nghỉ, trả lại bộ nhớ (mô hình chiếm gần 500 MB)
 THO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ocr_tho.py')
+# Môi trường Python riêng cho EasyOCR tiếng Việt (app\ocr-vi, ngoài git). Có nó thì dùng nó; không thì dùng PaddleOCR cài trong Python chính.
+PY_VIET = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'app', 'ocr-vi', 'Scripts', 'python.exe')
+
+
+def tieng_viet():
+    """Máy này có bộ đọc đúng dấu tiếng Việt không."""
+    return os.path.isfile(PY_VIET)
 _khoa = threading.Lock()
 _tt = {'p': None, 'q': None, 'nong': False, 'co': None, 'luc': 0.0, 'canh': False}
 
 
 def co():
     """Máy này có PaddleOCR không. Chỉ dò xem gói có đó không, không nạp nó vào máy chủ."""
+    if tieng_viet():
+        return True
     if _tt['co'] is None:
         try:
             _tt['co'] = bool(importlib.util.find_spec('paddleocr') and importlib.util.find_spec('paddle'))
@@ -35,7 +44,10 @@ def _mo():
     exe = sys.executable
     if os.path.basename(exe).lower() == 'pythonw.exe':
         exe = os.path.join(os.path.dirname(exe), 'python.exe')
-    p = subprocess.Popen([exe, '-X', 'utf8', THO], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    may = 'paddle'
+    if tieng_viet():
+        exe, may = PY_VIET, 'easy'
+    p = subprocess.Popen([exe, '-X', 'utf8', THO, may], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                          creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     q = queue.Queue()
 

@@ -186,13 +186,13 @@ def quet(kho, db):
     now = datetime.datetime.now().timestamp()
     thay, con = 0, set()
     # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
-    # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
+    # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown, 8 OCR, 32 OCR đọc đúng dấu tiếng Việt). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
     ban = c.execute('PRAGMA user_version').fetchone()[0]
     da = ban - 16 if ban >= 16 else {0: 0, 1: 1}.get(ban, 3)
-    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0) | (8 if ocr.co() else 0)
+    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0) | (8 if ocr.co() else 0) | (32 if ocr.co() and ocr.tieng_viet() else 0)
     lai_het = not da & 1
     lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ()) + (
-        ocr.DUOI_ANH + ('.pdf',) if can & 8 and not da & 8 else ())
+        ocr.DUOI_ANH + ('.pdf',) if (can & 8 and not da & 8) or (can & 32 and not da & 32) else ())
     for rel, khu, chu in _liet_ke(kho):
         p = os.path.join(kho, rel)
         try:
