@@ -168,6 +168,7 @@ function updOps(){
   renderKh();
   renderQl();
   renderLich();
+  renderTl();
   renderTram();
 }
 
@@ -190,7 +191,32 @@ function renderQl(){
     +(goDuoc(d)?'<button type="button" class="btn" data-go="'+d.luc+'">Gỡ quyết định này</button>':'')+'</li>').join('')
     ||'<li class="none">Chưa có quyết định nào. Khi có phiếu xin tài liệu cần duyệt, kế hoạch chờ duyệt hay bước việc bị trả lại, quyết định hiện ở đây.</li>';
 }
-/* cột bên: bốn thẻ, mỗi lúc mở một bảng. Bảng nào trang đang ẩn (chưa có ở chế độ này) thì thẻ của nó cũng ẩn */
+/* thẻ Tài liệu: đếm theo loại, tìm, mở file trên màn hình máy chủ */
+var tlKey='',tlLoai='',tlLan=0;
+async function tlTim(){
+  const q=$('tl-q').value.trim(),lan=++tlLan,ds=$('tl-ds');
+  if(!q&&!tlLoai){ds.innerHTML='<li class="none">Gõ tên khách, số hợp đồng hay địa chỉ rồi bấm Tìm, hoặc chọn một loại ở trên.</li>';return}
+  let j;try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'doc_tim',q,loai:tlLoai})});j=await r.json()}catch(e){j={error:'Không gọi được máy chủ.'}}
+  if(lan!==tlLan)return;
+  if(j.error){ds.innerHTML='<li class="none">'+esc(j.error)+'</li>';return}
+  ds.innerHTML=(j.ds||[]).map(d=>'<li><b>'+esc(d.ten)+'</b>'+(d.ten!==d.file?esc(d.file):'')+'<small>'+esc((d.loai?d.loai+', ':'')+d.o+', '+d.ngay+', '+d.kb+' KB')+(d.ban_sao?', có '+d.ban_sao+' bản giống hệt ở chỗ khác':'')+'</small>'
+    +'<span class="nut2"><button type="button" class="btn" data-mo="'+d.id+'">Mở</button><button type="button" class="btn" data-mo="'+d.id+'" data-tm="1">Mở thư mục</button></span></li>').join('')
+    ||'<li class="none">Không thấy tài liệu nào khớp. Thử ít chữ hơn, hoặc bỏ chọn loại.</li>';
+}
+function renderTl(){
+  const el=$('khotl');if(!el)return;if(!live||tramOn){el.hidden=true;return}el.hidden=false;
+  const m=LIVE.muc_luc||{},k=JSON.stringify([m,tlLoai]);if(k===tlKey)return;tlKey=k;
+  $('tl-dem').textContent=(m.tong||0)+' tài liệu trong sổ'+(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'');
+  const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
+  $('tl-muc').innerHTML=muc.map(x=>'<button type="button" data-loai="'+esc(x[0])+'" aria-pressed="'+(tlLoai===x[0])+'">'+esc(x[1])+'<b>'+x[2]+'</b></button>').join('');
+  if(!$('tl-ds').childElementCount)tlTim();
+}
+if($('khotl')){
+  $('tl-f').addEventListener('submit',ev=>{ev.preventDefault();tlTim()});
+  $('tl-muc').addEventListener('click',ev=>{const b=ev.target.closest('[data-loai]');if(!b)return;tlLoai=tlLoai===b.dataset.loai?'':b.dataset.loai;tlKey='';renderTl();tlTim()});
+  $('tl-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-mo]');if(!b)return;b.disabled=true;await hostAct({do:'doc_mo',id:+b.dataset.mo,thu_muc:b.dataset.tm?1:0},'kho');b.disabled=false});
+}
+/* cột bên: năm thẻ, mỗi lúc mở một bảng. Bảng nào trang đang ẩn (chưa có ở chế độ này) thì thẻ của nó cũng ẩn */
 (function(){
   const ben=$('ben');if(!ben)return;const nut=[].slice.call(ben.querySelectorAll('[data-the]')),gach=ben.querySelector('.gach');let dang='ops';
   try{const cu=localStorage.getItem('bls-the');if(cu&&nut.some(b=>b.dataset.the===cu))dang=cu}catch(e){}

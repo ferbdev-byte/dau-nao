@@ -1930,6 +1930,48 @@ class QuanLyViecKet(unittest.TestCase):
         self.assertIn('3 việc loại “tài liệu”', w['text'])
 
 
+class KhoTaiLieuSach(unittest.TestCase):
+    """Sổ tài liệu bỏ file rác và file rỗng, gộp các bản giống hệt, và cho chủ tìm, xem theo loại."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        for rel, chu in (('Chung/Hop dong Minh Long 2026.txt', 'Hợp đồng mua bán sắt vụn với công ty Minh Long'), ('Chung/Thumbs.db', 'x'), ('Chung/ghi.tmp', 'x'), ('Chung/rong.txt', ''),
+                         ('Nhan-vien/An/ban chep.txt', 'Hợp đồng mua bán sắt vụn với công ty Minh Long'), ('Nhan-vien/An/Bao gia Thep Viet.txt', 'Báo giá thép phế cho Thép Việt')):
+            viet(os.path.join(self.kho, *rel.split('/')), chu)
+
+    def test_bo_rac_va_gop_ban_trung(self):
+        _thay, _mat, tong = tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tong, 3)                                              # hai file rác và một file rỗng không vào sổ
+        ds, chac = tai_lieu.tim(self.db, 'hợp đồng minh long')
+        self.assertEqual([(d['khu'], d['ban_sao']) for d in ds], [('chung', 1)])   # hai bản giống hệt: giữ bản ở kho chung
+        self.assertTrue(chac)
+        self.assertEqual(len(tai_lieu.theo_loai(self.db, '')), 2)
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 0)               # quét lại không đọc lại gì
+
+    def test_doc_lai_mot_luot_khi_so_len_ban_moi_va_giu_ten_da_dat(self):
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        c.execute("UPDATE tl SET gan=1, nhan='Hợp đồng Minh Long', loai='Hợp đồng', gan_luc=1, bam=''")
+        c.execute('PRAGMA user_version = 0')
+        c.commit()
+        c.close()
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 3)               # đọc lại cả ba để có mã băm
+        c = tai_lieu.mo(self.db)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM tl WHERE gan=1 AND bam<>''").fetchone()[0], 3)   # tên đã đặt giữ nguyên
+        c.close()
+
+    def test_chu_tim_va_xem_theo_loai_tren_trang(self):
+        cu, srv.TL_DB = srv.TL_DB, self.db
+        self.addCleanup(setattr, srv, 'TL_DB', cu)
+        tai_lieu.quet(self.kho, self.db)
+        j = post('/api/act', {'do': 'doc_tim', 'q': 'báo giá thép việt'})[1]
+        self.assertEqual([(d['file'], d['o']) for d in j['ds']], [('Bao gia Thep Viet.txt', 'thư mục của An')])
+        self.assertEqual(len(post('/api/act', {'do': 'doc_tim', 'loai': 'chua'})[1]['ds']), 2)
+        self.assertIn('error', post('/api/act', {'do': 'doc_tim', 'loai': 'Loại lạ'})[1])
+        self.assertIn('error', post('/api/act', {'do': 'doc_mo', 'id': 99999})[1])
+
+
 if __name__ == '__main__':
     ok = False
     try:
