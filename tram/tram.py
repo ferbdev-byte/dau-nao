@@ -523,7 +523,7 @@ def chup(thu_muc):
     for goc, ds, files in os.walk(thu_muc):
         ds[:] = [d for d in ds if d not in BO_QUA and not d.startswith('.')]
         for f in files:
-            if f.lower().endswith(('.md', '.csv')) and f.upper() not in ('CLAUDE.MD', 'README.MD'):
+            if f.lower().endswith(('.md', '.csv')) and f.upper() not in ('CLAUDE.MD', 'AGENTS.MD', 'GEMINI.MD', 'README.MD'):   # file quy tắc do Trạm tự đặt không phải kết quả việc
                 p = os.path.join(goc, f)
                 try:
                     anh[p] = os.path.getmtime(p)
