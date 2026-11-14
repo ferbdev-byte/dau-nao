@@ -71,6 +71,64 @@ def _gio(luc, ma):
     return None
 
 
+_KHOI = re.compile(r'^```[ \t]*(bang|bieu-do|bảng|biểu đồ)[ \t]*\n(.*?)\n```[ \t]*$', re.M | re.S | re.I)
+_NGAN = re.compile(r'[\s|:\-]+')
+
+
+def _o(s):
+    return ' '.join(s.split())[:80]
+
+
+def doc_so(s):
+    """Đọc một con số viết kiểu Việt (1.200,5) hay kiểu Anh (1,200.5), bỏ đơn vị đi kèm. Không đọc được thì None."""
+    s = re.sub(r'[^\d.,\-]', '', s)
+    if not re.search(r'\d', s):
+        return None
+    if ',' in s and '.' in s:
+        s = s.replace('.', '').replace(',', '.') if s.rfind(',') > s.rfind('.') else s.replace(',', '')
+    elif ',' in s:
+        s = s.replace(',', '') if re.fullmatch(r'-?\d{1,3}(,\d{3})+', s) else s.replace(',', '.')
+    elif re.fullmatch(r'-?\d{1,3}(\.\d{3})+', s):
+        s = s.replace('.', '')
+    try:
+        v = float(s)
+    except ValueError:
+        return None
+    return v if abs(v) < 1e15 else None
+
+
+def trinh_bay(text):
+    """Bảng và biểu đồ trợ lý ghi trong kết quả, dạng khối ```bang hoặc ```bieu-do. Trả về dữ liệu đã kiểm (tối đa 2 khối);
+    trang tự dựng bảng, biểu đồ từ dữ liệu này nên trợ lý không đưa được mã nào lên trang."""
+    ra = []
+    for m in _KHOI.finditer(text or ''):
+        dong = [ln.strip().strip('|') for ln in m.group(2).split('\n') if ln.strip()]
+        ten = ''
+        if dong and dong[0].lower().startswith(('tiêu đề:', 'tieu de:')):
+            ten = _o(dong.pop(0).split(':', 1)[1])
+        hang = [[_o(c) for c in ln.split('|')] for ln in dong if not _NGAN.fullmatch(ln)]
+        if m.group(1).lower() in ('bang', 'bảng'):
+            if len(hang) < 2:
+                continue
+            n = min(max(len(h) for h in hang), 8)
+            hang = [(h + [''] * n)[:n] for h in hang[:41]]
+            ra.append({'kieu': 'bang', 'ten': ten, 'cot': hang[0], 'dong': hang[1:]})
+        else:
+            diem = [(h[0], doc_so(h[1])) for h in hang if len(h) >= 2]
+            diem = [d for d in diem if d[1] is not None][:24]
+            if len(diem) < 2:
+                continue
+            ra.append({'kieu': 'cot', 'ten': ten, 'nhan': [d[0] for d in diem], 'so': [d[1] for d in diem]})
+        if len(ra) >= 2:
+            break
+    return ra
+
+
+def bo_khoi(text):
+    """Phần chữ của kết quả, đã bỏ các khối bảng và biểu đồ."""
+    return _KHOI.sub('', text or '').strip()
+
+
 def doc_viec(ten_file, text):
     """Đọc một file việc. Hiểu cả file có phần đầu (giao thức 1) lẫn file kiểu cũ chỉ có 'Giao cho:', 'Giao lúc:'."""
     meta, than = {}, text.lstrip('﻿')
@@ -102,7 +160,7 @@ def doc_viec(ten_file, text):
     ma = meta.get('id') or goc
     v = meta.get('giao-thuc') or meta.get('thien-khu', '')   # 'thien-khu' là tên cũ của khoá này
     return {'id': ma[:60], 'v': int(v) if v.isdigit() else 0, 'cho': meta.get('cho', ''), 'tu': meta.get('tu', 'trung-tam'),
-            'created': _gio(meta.get('luc', ''), ma), 'title': tieu_de(than), 'ket_qua': ket_qua[:400]}
+            'created': _gio(meta.get('luc', ''), ma), 'title': tieu_de(than), 'ket_qua': bo_khoi(ket_qua)[:400], 'hien': trinh_bay(ket_qua)}
 
 
 def chuyen_trang_thai(truoc, sau):

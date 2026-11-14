@@ -172,6 +172,7 @@ def cap_nhat(kh, tim, now_ts):
             b['tt'] = tt
             if tt in (B_XONG, B_TRA_LAI):
                 b['ket_qua'] = (v.get('ket_qua') or '')[:4000]
+                b['hien'] = v.get('hien') or []
                 b['xong_luc'] = now_ts
     if kh['tt'] == DANG_CHAY and kh['buoc'] and all(b['tt'] == B_XONG for b in kh['buoc']):
         kh['tt'] = XONG
