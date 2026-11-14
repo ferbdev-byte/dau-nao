@@ -158,6 +158,8 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Gỡ quyết định.** Chủ gỡ được hai loại quyết định của quản lý ngay trên thẻ Quản lý: đã duyệt kế hoạch (kế hoạch dừng) và đã cho kết quả đạt (bước được giao làm lại). Các loại khác không gỡ được vì việc đã rời máy chủ. Báo cáo hằng ngày có mục "Quản lý trong 24 giờ qua"; mảng nào bảy ngày qua phải chuyển lên chủ từ ba lần thì Cần để ý gợi ý thêm điều lệ.
 
+**Sổ tài liệu sạch.** File rỗng và file rác (`Thumbs.db`, `desktop.ini`, `.tmp`, `.lnk`, `.bak`, `.log`, file tải dở) không vào sổ. Mỗi tài liệu có mã băm nội dung; trong kết quả tìm, các bản giống hệt nhau chỉ hiện một, ưu tiên bản ở kho chung, kèm số bản giống hệt. Khi máy chủ có thêm thư viện đọc PDF hoặc sổ lên bản mới, sổ tự đọc lại một lượt và giữ nguyên tên đã đặt. Thẻ Tài liệu trên trang cho chủ tìm, xem theo loại và mở file trên màn hình máy chủ.
+
 **Trạm tự cập nhật.** `tram\dong_goi.py` dựng xong thì đặt `Tram.exe` và `phien-ban.json` (mã băm, kích thước) vào `Chung\Claude\tram`. Trạm trên máy nhân viên so mã băm lúc khởi động và mỗi năm phút; có bản mới đã về trọn, đúng mã băm, và không trợ lý nào đang làm dở thì nó tự thay mình rồi chạy lại. Thư mục `Chung` trên máy chủ phải để kiểu chỉ gửi trong Syncthing, để không máy nhân viên nào đẩy được một `Tram.exe` khác lên.
 
 **Mọi trợ lý đọc quy tắc trước khi làm.** Trạm đặt cùng một khối quy tắc công ty vào `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ở thư mục làm việc và chép kỹ năng vào `.claude\skills`, nên cả trợ lý cá nhân người dùng tự mở (Claude Code, Codex, Gemini CLI) cũng đọc quy tắc và thấy kỹ năng ngay khi mở phiên. Đặc tả ở mục 9 của `GIAO-THUC.md`.
