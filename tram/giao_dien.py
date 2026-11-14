@@ -30,7 +30,8 @@ NHAT = collections.deque(maxlen=120)      # nhật ký của Trạm: (giờ, ai,
 VIEC = {}                                 # tác nhân -> lời gần nhất
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
 TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
-       '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript')}
+       '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript'),
+       '/gsap.min.js': ('gsap.min.js', 'application/javascript'), '/lenis.min.js': ('lenis.min.js', 'application/javascript')}
 
 
 def thu_muc_web():
