@@ -2249,6 +2249,10 @@ class DoiMayChu(unittest.TestCase):
     def setUp(self):
         d = tempfile.mkdtemp(dir=TMP)
         self.cu = (srv.VAI_CHUNG, srv.DOI_MAY_FILE, srv.doi_may_mo, srv.CLAUDE, srv.DOI_FILE, srv.LICH_FILE)
+        self.kn_cu = srv.KN_CHUNG
+        srv.KN_CHUNG = os.path.join(d, 'kn')
+        os.makedirs(os.path.join(srv.KN_CHUNG, 'viet-ro'))
+        open(os.path.join(srv.KN_CHUNG, 'viet-ro', 'SKILL.md'), 'w').close()
         srv.VAI_CHUNG, srv.DOI_MAY_FILE, srv.DOI_FILE, srv.LICH_FILE = os.path.join(d, 'vai'), os.path.join(d, 'doi.json'), os.path.join(d, 'doi-hinh.md'), os.path.join(d, 'lich.json')
         srv.CLAUDE = __file__
         self.mo = []
@@ -2259,6 +2263,7 @@ class DoiMayChu(unittest.TestCase):
 
     def tearDown(self):
         srv.DOI_MAY.update(bat=False, p={})
+        srv.KN_CHUNG = self.kn_cu
         srv.VAI_CHUNG, srv.DOI_MAY_FILE, srv.doi_may_mo, srv.CLAUDE, srv.DOI_FILE, srv.LICH_FILE = self.cu
         with srv.lock:
             srv.snap['vai'] = self.vai_cu
@@ -2269,7 +2274,7 @@ class DoiMayChu(unittest.TestCase):
         r = post('/api/act', {'do': 'doi_may_bat'})[1]
         self.assertIn('4 trợ lý', r['msg'])
         self.assertEqual(sorted(self.mo), [('bao-gia', 'claude-1'), ('cong-no', 'claude-2'), ('hop-dong', 'claude-3'), ('thu-ky', 'claude-4')])
-        self.assertEqual(srv.snapshot(0)['doi_may'], {'bat': True, 'vai': ['bao-gia', 'cong-no', 'hop-dong', 'thu-ky'], 'nguoi': 'Doi-may-chu'})
+        self.assertEqual(srv.snapshot(0)['doi_may'], {'bat': True, 'vai': ['bao-gia', 'cong-no', 'hop-dong', 'thu-ky'], 'nguoi': 'Doi-may-chu', 'thieu': []})
         self.assertEqual(srv.doi_may_tick(), 4)
         self.assertEqual(len(self.mo), 4)                                                   # đang chạy thì không mở thêm
         srv.DOI_MAY['p']['cong-no'].song = False                                            # một trợ lý chết
@@ -2279,6 +2284,10 @@ class DoiMayChu(unittest.TestCase):
         tho = srv.DOI_MAY['p']['thu-ky']
         self.assertEqual(srv.doi_may_tick(), 3)
         self.assertFalse(tho.song)
+        with open(os.path.join(srv.VAI_CHUNG, 'bao-gia', 'VAI.md'), 'w', encoding='utf-8') as f:   # vai mất dòng kỹ năng: Trạm sẽ không cho vào ca
+            f.write('---\nmo-ta: x\nky-nang: \n---\n\nx\n')
+        self.assertEqual(srv.doi_may_tick(), 2)
+        self.assertEqual(srv.snapshot(0)['doi_may']['thieu'], ['bao-gia'])
         con = list(srv.DOI_MAY['p'].values())
         self.assertIn('đã tắt', post('/api/act', {'do': 'doi_may_tat'})[1]['msg'])
         self.assertTrue(all(not p.song for p in con))

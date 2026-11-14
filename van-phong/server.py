@@ -1693,7 +1693,11 @@ def doi_act(do):
             f.write(chu)
         return {'msg': 'Đã gói %d vai và %d việc định kỳ vào %s.' % (n, m, DOI_FILE)}
     if do == 'doi_mau':
-        vai_ds = [(ten, doi_hinh.van_ban_vai(mt, nd)) for ten, (mt, nd) in doi_hinh.MAU.items()]
+        try:   # vai mau dung moi ky nang chung dang co: vai khong co ky nang thi Tram khong cho tac nhan vao ca
+            kn = ', '.join(sorted(t for t in os.listdir(KN_CHUNG) if ky_nang.TEN_HOP_LE.match(t) and os.path.isfile(os.path.join(KN_CHUNG, t, 'SKILL.md')))[:12])
+        except OSError:
+            kn = ''
+        vai_ds = [(ten, doi_hinh.van_ban_vai(mt, nd, kn)) for ten, (mt, nd) in doi_hinh.MAU.items()]
         lich_ds = []
     else:
         try:
@@ -1754,10 +1758,16 @@ def doi_may_mo(vai, ten):
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NOWIN)
 
 
+def doi_may_vai():
+    """(vai giu duoc, vai chua giu duoc vi chua ghi ky nang): Tram chi cho tac nhan vao ca khi vai co dong ky-nang."""
+    ds = ky_nang.doc_vai(VAI_CHUNG)
+    return [v['name'] for v in ds if v['skills']][:DOI_TOI_DA], [v['name'] for v in ds if not v['skills']]
+
+
 def doi_may_tick():
     """Giu cho moi vai co dung mot Tram dang chay khi doi dang bat; tat doi hoac vai bi xoa thi dung Tram cua vai do."""
     with doi_may_lock:
-        vai = [v['name'] for v in ky_nang.doc_vai(VAI_CHUNG)][:DOI_TOI_DA] if DOI_MAY['bat'] and os.path.exists(CLAUDE) else []
+        vai = doi_may_vai()[0] if DOI_MAY['bat'] and os.path.exists(CLAUDE) else []
         for v in list(DOI_MAY['p']):
             p = DOI_MAY['p'][v]
             if v not in vai or p.poll() is not None:
@@ -1790,6 +1800,8 @@ def doi_may_act(bat):
         return {'error': 'Chưa tìm thấy Claude Code trên máy chủ nên không mở được đội.'}
     if bat and not ky_nang.doc_vai(VAI_CHUNG):
         return {'error': 'Chưa có vai nào. Bấm "Tạo đội hình mẫu" trước, rồi bật đội.'}
+    if bat and not doi_may_vai()[0]:
+        return {'error': 'Chưa vai nào ghi kỹ năng nên trợ lý không vào ca được. Mở VAI.md của từng vai trong Chung\\Claude\\vai, ghi dòng ky-nang: rồi bật lại.'}
     DOI_MAY['bat'] = bool(bat)
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
@@ -1799,12 +1811,13 @@ def doi_may_act(bat):
         logerr()
     n = doi_may_tick()
     emit('sys', 'Anh Cường %s đội máy chủ' % ('bật' if bat else 'tắt'))
-    return {'msg': 'Đội máy chủ đã bật: %d trợ lý, mỗi trợ lý giữ một vai, làm việc trong Nhan-vien\\%s.' % (n, DOI_NGUOI) if bat else 'Đội máy chủ đã tắt. Việc đang chờ vẫn nằm trong hộp thư.'}
+    thieu = doi_may_vai()[1]
+    return {'msg': 'Đội máy chủ đã bật: %d trợ lý, mỗi trợ lý giữ một vai, làm việc trong Nhan-vien\\%s.%s' % (n, DOI_NGUOI, (' Vai chưa ghi kỹ năng nên chưa có trợ lý: ' + ', '.join(thieu) + '.') if thieu else '') if bat else 'Đội máy chủ đã tắt. Việc đang chờ vẫn nằm trong hộp thư.'}
 
 
 def doi_may_xem():
     with doi_may_lock:
-        return {'bat': DOI_MAY['bat'], 'vai': sorted(v for v, p in DOI_MAY['p'].items() if p.poll() is None), 'nguoi': DOI_NGUOI}
+        return {'bat': DOI_MAY['bat'], 'vai': sorted(v for v, p in DOI_MAY['p'].items() if p.poll() is None), 'nguoi': DOI_NGUOI, 'thieu': doi_may_vai()[1]}
 
 
 # ---------- Phong Ke toan: he thong ke toan cua cong ty chay o noi khac ----------
