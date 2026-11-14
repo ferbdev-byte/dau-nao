@@ -1958,6 +1958,15 @@ class KhoTaiLieuSach(unittest.TestCase):
         ds, chac = tai_lieu.tim(self.db, 'Thép Việt')
         self.assertFalse(chac)                                                 # hỏi chung chung thì vẫn đưa danh sách để chọn
 
+    def test_ten_rieng_trung_tu_dem_van_duoc_tim(self):
+        viet(os.path.join(self.kho, 'Chung', 'HD Tan Tien.txt'), 'Hợp đồng mua bán với công ty Tân Tiến và Công Ty Bảo Long Scrap')
+        viet(os.path.join(self.kho, 'Chung', 'Phieu can Anh Tai.txt'), 'Phiếu cân của anh Tài')
+        tai_lieu.quet(self.kho, self.db)
+        ds, _ = tai_lieu.tim(self.db, 'hợp đồng Minh Long')
+        self.assertTrue(all('minh long' in tai_lieu.chuan(d['ten'] + d['nhan']) or d['bam'] == ds[0]['bam'] for d in ds), [d['ten'] for d in ds])   # "Minh" không bị coi là "mình"
+        self.assertEqual(tai_lieu.tim(self.db, 'phiếu cân anh Tài')[0][0]['ten'], 'Phieu can Anh Tai.txt')
+        self.assertEqual(tai_lieu.tim(self.db, 'lấy cho mình cái báo giá thép việt')[0][0]['ten'], 'Bao gia Thep Viet.txt')   # từ đệm thật thì vẫn bỏ được
+
     def test_doc_lai_mot_luot_khi_so_len_ban_moi_va_giu_ten_da_dat(self):
         tai_lieu.quet(self.kho, self.db)
         c = tai_lieu.mo(self.db)
