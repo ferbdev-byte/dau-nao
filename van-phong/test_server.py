@@ -1692,6 +1692,137 @@ class MayMoiXinNoi(unittest.TestCase):
         self.assertEqual(len(self.folders), 1)
 
 
+class ViecDinhKy(unittest.TestCase):
+    """Việc định kỳ: đến giờ thì tự giao đúng một lần mỗi kỳ; việc lớn vẫn qua khâu duyệt."""
+
+    def setUp(self):
+        self.file_cu, srv.LICH_FILE = srv.LICH_FILE, os.path.join(tempfile.mkdtemp(dir=TMP), 'lich.json')
+        srv.LICH[:] = []
+        self.moi = os.path.join(KHO, 'Nhan-vien', 'An', hop_thu.TEN, 'viec-moi')
+
+    def tearDown(self):
+        srv.LICH_FILE = self.file_cu
+        srv.LICH[:] = []
+
+    def dem(self):
+        return len(os.listdir(self.moi)) if os.path.isdir(self.moi) else 0
+
+    def test_luat_den_han(self):
+        t = datetime.datetime(2026, 11, 16, 7, 0)          # thứ Hai
+        l, loi = srv.lich.hop_le({'ten': 'Chốt công nợ', 'viec': 'Đối chiếu công nợ tuần này với phiếu cân', 'nhip': 'tuan', 'thu': 2, 'gio': '8:30', 'nguoi': 'An'}, ['An'], [], t)
+        self.assertEqual((loi, l['gio'], srv.lich.mo_ta(l)), ('', '08:30', 'mỗi tuần vào thứ Tư lúc 08:30'))
+        self.assertFalse(srv.lich.den_han(l, datetime.datetime(2026, 11, 17, 9, 0)))     # thứ Ba
+        self.assertFalse(srv.lich.den_han(l, datetime.datetime(2026, 11, 18, 8, 29)))    # thứ Tư, chưa tới giờ
+        self.assertTrue(srv.lich.den_han(l, datetime.datetime(2026, 11, 18, 15, 0)))     # máy bật muộn trong ngày vẫn chạy
+        l['lan_cuoi'] = '2026-11-18'
+        self.assertFalse(srv.lich.den_han(l, datetime.datetime(2026, 11, 18, 16, 0)))
+        self.assertEqual(srv.lich.lan_toi(l, datetime.datetime(2026, 11, 18, 16, 0)), '08:30 thứ Tư 25/11')
+        for sai in ({'ten': 'x'}, {'ten': 'Tên đủ', 'viec': 'ngắn'}, {'ten': 'Tên đủ', 'viec': 'Việc đủ dài để giao đi', 'gio': '25:00', 'nguoi': 'An'},
+                    {'ten': 'Tên đủ', 'viec': 'Việc đủ dài để giao đi', 'gio': '08:00', 'nguoi': 'Lạ'}):
+            self.assertTrue(srv.lich.hop_le(sai, ['An'], [], t)[1])
+        tre, _ = srv.lich.hop_le({'ten': 'Hằng ngày', 'viec': 'Gom giấy tờ mới trong ngày', 'nhip': 'ngay', 'gio': '06:00', 'nguoi': 'An'}, ['An'], [], t)
+        self.assertFalse(srv.lich.den_han(tre, t))          # tạo sau giờ chạy: không chạy bù ngay
+
+    def test_den_gio_thi_giao_dung_mot_lan(self):
+        r = post('/api/act', {'do': 'lich_add', 'ten': 'Gom phiếu cân', 'viec': 'Gom phiếu cân trong ngày thành một bảng', 'nhip': 'ngay', 'gio': '23:59', 'nguoi': 'An'})[1]
+        self.assertIn('msg', r)
+        self.assertEqual([(l['ten'], l['mo_ta']) for l in srv.snapshot(0)['lich']], [('Gom phiếu cân', 'mỗi ngày lúc 23:59')])
+        truoc = self.dem()
+        srv.lich_tick(datetime.datetime.now().replace(hour=12, minute=0))
+        self.assertEqual(self.dem(), truoc)                 # chưa tới giờ
+        mai = datetime.datetime.now() + datetime.timedelta(days=1)
+        srv.lich_tick(mai.replace(hour=23, minute=59))
+        srv.lich_tick(mai.replace(hour=23, minute=59, second=30))
+        self.assertEqual(self.dem(), truoc + 1)             # một kỳ một việc
+        moi = sorted(os.listdir(self.moi))[-1]
+        with open(os.path.join(self.moi, moi), encoding='utf-8') as f:
+            self.assertIn('[Việc định kỳ “Gom phiếu cân”', f.read())
+        self.assertEqual(srv.lich.doc(srv.LICH_FILE)[0]['so_lan'], 1)     # lịch nằm trong file, sống qua khởi động lại
+        post('/api/act', {'do': 'lich_bat', 'id': r['id']})
+        srv.lich_tick(mai.replace(hour=23, minute=59) + datetime.timedelta(days=1))
+        self.assertEqual(self.dem(), truoc + 1)             # tạm dừng thì không giao
+        self.assertIn('msg', post('/api/act', {'do': 'lich_del', 'id': r['id']})[1])
+        self.assertEqual(srv.snapshot(0)['lich'], [])
+
+    def test_viec_lon_dinh_ky_van_cho_duyet(self):
+        goi = []
+        cu, srv.kh_act = srv.kh_act, lambda do, b: (goi.append((do, b['muc_tieu'])) or {'msg': 'ok'})
+        self.addCleanup(setattr, srv, 'kh_act', cu)
+        post('/api/act', {'do': 'lich_add', 'ten': 'Báo cáo tháng', 'viec': 'Tổng hợp mua bán cả tháng thành báo cáo', 'kieu': 'lon', 'nhip': 'thang', 'ngay': 1, 'gio': '08:00'})
+        srv.lich_tick(datetime.datetime(2027, 1, 1, 8, 5))
+        self.assertEqual((len(goi), goi[0][0]), (1, 'plan'))            # chỉ đưa đầu não lập kế hoạch, không tự giao bước nào
+        self.assertIn('Tổng hợp mua bán cả tháng', goi[0][1])
+
+
+class TranGoiAI(unittest.TestCase):
+    def setUp(self):
+        self.cu = (srv.AI_TRAN, srv.AI_FILE, dict(srv.AI))
+        srv.AI_TRAN, srv.AI_FILE = 3, os.path.join(tempfile.mkdtemp(dir=TMP), 'goi-ai.json')
+        srv.AI.update(ngay='', so=0, bao='')
+
+    def tearDown(self):
+        srv.AI_TRAN, srv.AI_FILE = self.cu[0], self.cu[1]
+        srv.AI.update(self.cu[2])
+
+    def test_cham_tran_thi_dau_nao_nghi_toi_ngay_mai(self):
+        self.assertEqual([srv.ai_xin() for _ in range(5)], [True, True, True, False, False])
+        self.assertEqual(srv.ai_xem(), {'so': 3, 'tran': 3})
+        out, hong = srv.dau_nao_nghi('thử')
+        self.assertEqual(out, '')
+        self.assertIn('chạm trần', hong)
+        self.assertTrue(any(w['ma'] == 'tran-ai' for w in srv.snapshot(0)['watch']))
+        srv.AI['ngay'] = '2000-01-01'                       # sang ngày khác: đếm lại từ đầu
+        self.assertTrue(srv.ai_xin())
+        self.assertEqual(srv.ai_xem()['so'], 1)
+
+
+class DoiHinh(unittest.TestCase):
+    """Đội hình gói trong một file Markdown: xuất rồi nhập lại ra đúng vai và việc định kỳ, không ghi đè cái đã có."""
+
+    def setUp(self):
+        self.cu = (srv.VAI_CHUNG, srv.DOI_FILE, srv.LICH_FILE)
+        d = tempfile.mkdtemp(dir=TMP)
+        srv.VAI_CHUNG, srv.DOI_FILE, srv.LICH_FILE = os.path.join(d, 'vai'), os.path.join(d, 'doi-hinh.md'), os.path.join(d, 'lich.json')
+        srv.LICH[:] = []
+        with srv.lock:
+            self.vai_cu = srv.snap.get('vai')
+
+    def tearDown(self):
+        srv.VAI_CHUNG, srv.DOI_FILE, srv.LICH_FILE = self.cu
+        srv.LICH[:] = []
+        with srv.lock:
+            srv.snap['vai'] = self.vai_cu
+
+    def test_mau_xuat_roi_nhap_lai(self):
+        r = post('/api/act', {'do': 'doi_mau'})[1]
+        self.assertIn('Thêm 4 vai', r['msg'])
+        self.assertEqual([v['name'] for v in srv.snapshot(0)['vai']], ['bao-gia', 'cong-no', 'hop-dong', 'thu-ky'])
+        self.assertIn('Thêm 0 vai', post('/api/act', {'do': 'doi_mau'})[1]['msg'])       # bấm lại không ghi đè
+        post('/api/act', {'do': 'lich_add', 'ten': 'Chốt công nợ', 'viec': 'Đối chiếu công nợ tuần với phiếu cân', 'nhip': 'tuan', 'thu': 5, 'gio': '16:00', 'nguoi': 'An', 'vai': 'cong-no'})
+        self.assertIn('4 vai và 1 việc', post('/api/act', {'do': 'doi_xuat'})[1]['msg'])
+        with open(srv.DOI_FILE, encoding='utf-8') as f:
+            chu = f.read()
+        self.assertIn('## Vai: cong-no', chu)
+        sua = os.path.join(srv.VAI_CHUNG, 'bao-gia', 'VAI.md')
+        with open(sua, 'a', encoding='utf-8') as f:
+            f.write('Chủ đã sửa dòng này.\n')
+        shutil.rmtree(os.path.join(srv.VAI_CHUNG, 'thu-ky'))
+        srv.LICH[:] = []
+        r = post('/api/act', {'do': 'doi_nhap'})[1]
+        self.assertIn('Thêm 1 vai (thu-ky) và 1 việc định kỳ', r['msg'])
+        with open(sua, encoding='utf-8') as f:
+            self.assertIn('Chủ đã sửa dòng này.', f.read())                         # vai đã có giữ nguyên
+        l = srv.snapshot(0)['lich'][0]
+        self.assertEqual((l['ten'], l['thu'], l['vai'], l['so_lan']), ('Chốt công nợ', 5, 'cong-no', 0))
+
+    def test_file_la_khong_tao_duoc_vai_ngoai_cho(self):
+        os.makedirs(os.path.dirname(srv.DOI_FILE), exist_ok=True)
+        with open(srv.DOI_FILE, 'w', encoding='utf-8') as f:
+            f.write('## Vai: ../ra-ngoai\n\n~~~vai\nx\n~~~\n\n## Vai: Hoa-Thuong\n\n~~~vai\nx\n~~~\n')
+        self.assertIn('error', post('/api/act', {'do': 'doi_nhap'})[1])
+        self.assertFalse(os.path.exists(os.path.join(os.path.dirname(srv.VAI_CHUNG), 'ra-ngoai')))
+
+
 if __name__ == '__main__':
     ok = False
     try:
