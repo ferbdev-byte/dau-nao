@@ -148,6 +148,10 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Đội hình.** Toàn bộ vai (nguyên văn `VAI.md`) và việc định kỳ gói được vào `_DAU-NAO\doi-hinh.md` để lưu git hay chép sang nơi khác; file chỉ có chữ, không có khoá. Nhập và "Tạo đội hình mẫu" chỉ thêm vai chưa có, không ghi đè, và tên vai phải hợp lệ nên không tạo được gì ngoài `Chung\Claude\vai`.
 
+**Bảng và biểu đồ trong kết quả.** Trợ lý muốn kết quả hiện thành bảng hay biểu đồ cột thì ghi một khối chữ ```bang hoặc ```bieu-do trong phần Kết quả (Trạm dặn cách viết trong lời giao việc). `mien.trinh_bay` đọc khối đó thành dữ liệu đã kiểm (tối đa 2 khối, 40 hàng, 8 cột, 24 cột biểu đồ); trang tự dựng bảng và biểu đồ từ dữ liệu và thoát mọi ký tự, nên trợ lý không đưa được HTML hay mã nào lên trang.
+
+**Khu dưới của trang.** Dải số đo nằm ngang dưới phiếu lệnh; đường việc là một băng chuyền, mỗi việc đang làm là một kiện trôi từ ga Đang làm sang ga Đã xong; cột bên có bốn thẻ (Cần để ý, Quản lý, Định kỳ, Nhật ký), mỗi lúc mở một bảng. Mọi chuyển động tắt khi máy đặt giảm chuyển động.
+
 **Trạm tự cập nhật.** `tram\dong_goi.py` dựng xong thì đặt `Tram.exe` và `phien-ban.json` (mã băm, kích thước) vào `Chung\Claude\tram`. Trạm trên máy nhân viên so mã băm lúc khởi động và mỗi năm phút; có bản mới đã về trọn, đúng mã băm, và không trợ lý nào đang làm dở thì nó tự thay mình rồi chạy lại. Thư mục `Chung` trên máy chủ phải để kiểu chỉ gửi trong Syncthing, để không máy nhân viên nào đẩy được một `Tram.exe` khác lên.
 
 **Mọi trợ lý đọc quy tắc trước khi làm.** Trạm đặt cùng một khối quy tắc công ty vào `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ở thư mục làm việc và chép kỹ năng vào `.claude\skills`, nên cả trợ lý cá nhân người dùng tự mở (Claude Code, Codex, Gemini CLI) cũng đọc quy tắc và thấy kỹ năng ngay khi mở phiên. Đặc tả ở mục 9 của `GIAO-THUC.md`.
