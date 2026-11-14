@@ -69,12 +69,12 @@ function rules(){
     so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,tuong_model:MODELS.map(m=>({ten:m.e.name,trang_thai:actOf(m.id)})),
     phong:ROOMS.slice(0,14).map(r=>({ten:r.e.name,mo_cua:r.online,gui_hom_nay:r.today,cho_tren_be_hac:waitAt(r)})),
     mat_mang:netDown>0,dang_hop:!!sim.standup,agent:agents.map(a=>({ten:a.e.name,id:a.id,dang_lam:actOf(a.id)}))};
-  return 'Bạn là AI điều hành của "'+ORG+'", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của anh Cường vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về kho hồ sơ, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, anh bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh".\n'+
-    'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu anh hỏi về file thật, hãy nói rõ và bảo anh hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
-    (toolsOK?'Khi anh ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
+  return 'Bạn là AI điều hành của "'+ORG+'", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của người điều hành vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Hạ tầng mạng (Giao Liên), Phòng Vận hành (Thủ Kho), Phòng Phân tích (Thư Ký), Phòng Tự động hoá (Tay Máy), Phòng Bảo mật (Két Sắt) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về kho hồ sơ, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh chị".\n'+
+    'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu người hỏi hỏi về file thật, hãy nói rõ và bảo họ hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do Két Sắt giữ.\n'+
+    (toolsOK?'Khi người hỏi ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
     'TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 03:15 ngày 13/11/2026): '+ENT.filter(e=>e.st&&e.kind!=='room').map(e=>e.name+': '+ST[e.st]+'. '+e.next).join(' | ')+
-    ' | Các bàn nhân viên: chỉ bàn của Cường có thật và đã ghép máy; các nhân viên khác là người ví dụ.';
+    ' | Các bàn nhân viên: chỉ bàn Điều hành có thật và đã ghép máy; các nhân viên khác là người ví dụ.';
 }
 function localAnswer(q){
   const s=norm(q);
@@ -87,12 +87,12 @@ function localAnswer(q){
   for(const k in NAME2ID)if(k.indexOf(' ')>0&&s.indexOf(k)>=0&&/goi|soi|lai day|den day|toi day/.test(s))return callOver(NAME2ID[k])+'.';
   if(/(xay|them|mo rong|tuyen|\bke\b(?! toan))/.test(s)&&/(phong|ban|nguoi|nhan vien)/.test(s))return doAction('build_room')+'.';
   if(/gui/.test(s)&&/ho so/.test(s))return doAction('send_docs',{count:(s.match(/\d+/)||[3])[0]})+'.';
-  return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Anh có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
+  return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
 }
 async function askBrain(q){
   if(asking)return;
   asking=true;askBtn.disabled=true;addMsg('u',q);const out=addMsg('b',live?'Đang tra cứu trong C:\\Kho…':'Đang nghĩ…');
-  flare('brain',1.5);setAct('brain',live?'Tra cứu trong kho cho anh Cường':'Nghe anh Cường dặn',8);if(live)beam('brain','kho');
+  flare('brain',1.5);setAct('brain',live?'Tra cứu trong kho cho người điều hành':'Nghe người điều hành dặn',8);if(live)beam('brain','kho');
   let ans;
   if(live){
     try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({q})});const j=await r.json();ans=j.answer||j.error||'Claude trên máy host không trả lời.'}
@@ -101,7 +101,7 @@ async function askBrain(q){
     try{
       const opts={modelTier:'quick',cache:false,onText:u=>{out.textContent=u.text;msgs.scrollTop=msgs.scrollHeight}};
       if(toolsOK)opts.tools=[{name:'office_action',
-        description:'Ra lệnh cho công ty mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho anh Cường; send_docs = các phòng gửi count hồ sơ thử; build_room = kê thêm một bàn cho một nhân viên mới; come = gọi và hướng camera tới phòng ban target ('+agents.map(a=>a.id).join(', ')+'); net_down = giả lập mất mạng 15 giây.',
+        description:'Ra lệnh cho công ty mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = Thư Ký mang báo cáo tới; inventory = kiểm kê kho; cookie = Két Sắt mang cookie tới cho người điều hành; send_docs = các phòng gửi count hồ sơ thử; build_room = kê thêm một bàn cho một nhân viên mới; come = gọi và hướng camera tới phòng ban target ('+agents.map(a=>a.id).join(', ')+'); net_down = giả lập mất mạng 15 giây.',
         inputSchema:{type:'object',properties:{action:{type:'string',enum:['standup','backup','report','inventory','cookie','send_docs','build_room','come','net_down']},target:{type:'string'},count:{type:'number'}},required:['action']},
         execute:inp=>doAction(String(inp.action),{target:String(inp.target||''),count:Number(inp.count)||3})}];
       const res=await sampleFn([{role:'user',content:rules()}].concat(turns.slice(-6),[{role:'user',content:q}]),opts);
@@ -110,11 +110,11 @@ async function askBrain(q){
       const c=e&&e.code;
       if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','session_expired'].indexOf(c)>=0){sampleOff=true;
         askNote.textContent='Trang chưa được phép gọi Claude nên câu trả lời lấy theo mẫu có sẵn. Số liệu là của mô phỏng.';ans=localAnswer(q)}
-      else if(c==='rate_limited')ans='Em đang bị giới hạn lượt hỏi, anh thử lại sau ít phút.';
-      else if(c==='refused')ans='Câu này em không trả lời được, anh hỏi cách khác giúp em.';
+      else if(c==='rate_limited')ans='Em đang bị giới hạn lượt hỏi, thử lại sau ít phút.';
+      else if(c==='refused')ans='Câu này em không trả lời được, hỏi cách khác giúp em.';
       else ans=(e&&e.text)||localAnswer(q);
     }
   }else ans=localAnswer(q);
-  out.textContent=ans;msgs.scrollTop=msgs.scrollHeight;say('brain',short(ans,46),7);log('brain','Toà Điều hành trả lời anh Cường: '+short(ans,90));
+  out.textContent=ans;msgs.scrollTop=msgs.scrollHeight;say('brain',short(ans,46),7);log('brain','Toà Điều hành trả lời người điều hành: '+short(ans,90));
   asking=false;askBtn.disabled=false;
 }

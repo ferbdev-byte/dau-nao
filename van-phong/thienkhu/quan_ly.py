@@ -14,35 +14,35 @@ HOI_CHU = 'hoi-chu'
 TOI_DA_VIEC = 12                # số việc đưa cho quản lý trong một lần
 DIEU_LE_MAU = '''# Điều lệ cho quản lý
 
-Quản lý (Claude Ultra trên máy chủ) chỉ tự quyết những điều ghi trong file này. Điều gì không ghi ở đây thì quản lý chuyển lên anh Cường.
-Đây là bản tự động rộng, soạn theo những gì anh Cường đã dặn. Dòng nào anh không chịu thì xoá hoặc sửa.
-Anh viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa file là có hiệu lực ngay ở lần trực kế tiếp.
+Quản lý (Claude Ultra trên máy chủ) chỉ tự quyết những điều ghi trong file này. Điều gì không ghi ở đây thì quản lý chuyển lên người điều hành.
+Đây là bản tự động rộng, soạn theo những gì người điều hành đã dặn. Dòng nào không đúng ý thì xoá hoặc sửa.
+Viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa file là có hiệu lực ngay ở lần trực kế tiếp.
 
 ## Tài liệu
 
 - Tài liệu nằm trong thư mục riêng của một người khác: duyệt khi đó là giấy tờ công việc của công ty (hợp đồng, báo giá, hoá đơn, phiếu cân, biên bản, công nợ, báo cáo).
-- Không tự duyệt bảng lương, giấy tờ cá nhân, giấy tờ tuỳ thân: chuyển lên anh Cường.
-- Loại giấy tờ chưa nói tới ở trên: lần đầu chuyển lên anh Cường. Anh đã quyết một lần rồi thì những lần sau làm theo cách anh đã quyết.
-- Tài liệu trong kho lưu trữ mật: luôn chuyển lên anh Cường.
-- Người xin đã lấy từ 20 tài liệu trở lên trong một giờ qua: chuyển lên anh Cường.
+- Không tự duyệt bảng lương, giấy tờ cá nhân, giấy tờ tuỳ thân: chuyển lên người điều hành.
+- Loại giấy tờ chưa nói tới ở trên: lần đầu chuyển lên người điều hành. Người điều hành đã quyết một lần rồi thì những lần sau làm theo cách đã quyết.
+- Tài liệu trong kho lưu trữ mật: luôn chuyển lên người điều hành.
+- Người xin đã lấy từ 20 tài liệu trở lên trong một giờ qua: chuyển lên người điều hành.
 
 ## Kế hoạch
 
 - Duyệt kế hoạch khi đủ cả ba điều: không quá 5 bước, không có cảnh báo nào, và các bước chỉ là soạn, gom, tổng hợp, rà soát giấy tờ.
 - Kế hoạch đủ ba điều trên nhưng có bước giao nhầm người (dữ liệu bước đó cần nằm trong thư mục của người khác): đổi bước đó sang người có dữ liệu rồi duyệt, kể cả khi lời giao gọi đích danh người cũ.
-- Kế hoạch có bước gửi gì đó ra ngoài công ty, chuyển tiền, ký kết, xoá dữ liệu, hoặc liên hệ khách: chuyển lên anh Cường.
+- Kế hoạch có bước gửi gì đó ra ngoài công ty, chuyển tiền, ký kết, xoá dữ liệu, hoặc liên hệ khách: chuyển lên người điều hành.
 
 ## Việc giao
 
 - Bước của một kế hoạch bị trả lại vì lỗi máy (hết giờ, Claude dừng giữa chừng, mất kết nối) thì giao lại một lần.
 - Bước bị trả lại vì lời giao thiếu hoặc sai, mà xem trong kho thì tìm ra chỗ thiếu (tên file đúng, file nằm ở đâu): viết lại lời giao cho đủ rồi giao lại.
 - Bước bị trả lại vì người đó không làm được (việc ngoài vai, không có kỹ năng, không với tới dữ liệu): giao cho một người khác đang có trợ lý chạy.
-- Không tìm ra nguyên nhân: chuyển lên anh Cường.
+- Không tìm ra nguyên nhân: chuyển lên người điều hành.
 
 ## Việc kẹt
 
 - Việc chờ quá lâu ở người không có trợ lý nào đang chạy: rút lại và chuyển cho một người đang có trợ lý chạy.
-- Việc ghi rõ phải do đúng người đó làm, hoặc đụng tới giấy tờ riêng của người đó: chuyển lên anh Cường.
+- Việc ghi rõ phải do đúng người đó làm, hoặc đụng tới giấy tờ riêng của người đó: chuyển lên người điều hành.
 - Việc định kỳ kỳ này không giao được cho người đã định: giao kỳ này cho một người khác đang có trợ lý chạy.
 
 ## Soát kết quả
@@ -50,7 +50,7 @@ Anh viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa fil
 - Kết quả nói rõ đã làm xong việc được giao và nêu ra thứ đã làm (tên file, con số, nội dung chính): đạt.
 - Kết quả trống, lạc đề, hoặc chỉ nói sẽ làm mà chưa làm: chưa đạt, giao lại kèm góp ý nêu rõ còn thiếu gì.
 - Kết quả hỏng vì người làm không với tới dữ liệu (file nằm trong thư mục của người khác): giao bước đó cho người có dữ liệu.
-- Không chắc: chuyển lên anh Cường.
+- Không chắc: chuyển lên người điều hành.
 '''
 
 
@@ -71,9 +71,9 @@ def doc_dieu_le(p):
 SO_TAY_MAU = """# Sổ tay công ty
 
 Quản lý và đầu não đọc file này trước mỗi lần suy nghĩ. Đây là ghi chép để hiểu công ty, không phải điều lệ: điều lệ luôn thắng.
-Anh Cường sửa, thêm, xoá dòng nào cũng được. Phần "Quản lý ghi" do quản lý tự thêm sau mỗi việc.
+Người điều hành sửa, thêm, xoá dòng nào cũng được. Phần "Quản lý ghi" do quản lý tự thêm sau mỗi việc.
 
-## Anh Cường ghi
+## Người điều hành ghi
 
 - (viết ở đây những điều công ty nào cũng phải biết: khách quen, cách gọi tên hàng, ai phụ trách việc gì)
 

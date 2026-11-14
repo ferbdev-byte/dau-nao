@@ -64,4 +64,4 @@ Claude Code mở trong repo này có sẵn một đội agent (`.claude/agents/`
 | `tho-trang` | Sửa `van-phong/src` và `van-phong/server.py` | `sua-trang-van-phong` |
 | `kiem-duyet` | Duyệt mọi thay đổi theo quy tắc bắt buộc trong `CLAUDE.md` | |
 
-Skill `thien-khu-dieu-phoi` chọn agent cho từng yêu cầu, gom kết quả và hỏi anh Cường trước việc khó hoàn tác. Việc sửa mã luôn đi theo cặp: `tho-trang` làm, `kiem-duyet` duyệt.
+Skill `thien-khu-dieu-phoi` chọn agent cho từng yêu cầu, gom kết quả và hỏi người điều hành trước việc khó hoàn tác. Việc sửa mã luôn đi theo cặp: `tho-trang` làm, `kiem-duyet` duyệt.
