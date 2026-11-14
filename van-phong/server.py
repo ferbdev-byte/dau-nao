@@ -1990,6 +1990,25 @@ def act(b):
         return kh_act(do, b)
     if do in ('doc_ok', 'doc_no'):
         return tl_act(do, b)
+    if do == 'doc_tim':
+        q, loai = ' '.join(str(b.get('q', '')).split())[:200], str(b.get('loai', ''))[:40]
+        if loai and loai != 'chua' and loai not in tai_lieu.LOAI:
+            return {'error': 'Không có mục đó.'}
+        ds = tai_lieu.tim(TL_DB, q, 30)[0] if q else tai_lieu.theo_loai(TL_DB, loai, 40)
+        if q and loai:
+            ds = [d for d in ds if d['loai'] == loai]
+        return {'ds': [{'id': d['id'], 'ten': d['nhan'] or d['ten'], 'file': d['ten'], 'loai': d['loai'], 'o': tai_lieu.noi_o(d), 'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'],
+                        'ban_sao': d.get('ban_sao', 0)} for d in ds]}
+    if do == 'doc_mo':
+        try:
+            d = tai_lieu.lay(TL_DB, int(b.get('id')))
+        except (TypeError, ValueError):
+            d = None
+        p = os.path.join(KHO, d['duong']) if d else ''
+        if not d or not os.path.isfile(p):
+            return {'error': 'Tài liệu này không còn trong kho.'}
+        os.startfile(os.path.dirname(p) if b.get('thu_muc') else p)
+        return {'msg': 'Đã mở %s%s trên màn hình máy chủ.' % ('thư mục chứa ' if b.get('thu_muc') else '', d['ten'])}
     if do == 'ql_undo':
         return ql_hoan_tac(b)
     if do in ('lich_add', 'lich_del', 'lich_bat'):

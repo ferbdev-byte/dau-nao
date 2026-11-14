@@ -327,7 +327,7 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 /* ===== khu dưới, bản dựng lại =====
    Băng chuyền: một dải băng chạy qua ba ga; mỗi việc đang làm là một kiện hàng trôi trên băng từ ga Đang làm sang ga Đã xong.
    Dải số đo nằm ngang ngay dưới phiếu lệnh. Cột bên chỉ mở một bảng mỗi lúc, chọn bằng thẻ. */
-@media (min-width:1081px){.desk{grid-template-columns:minmax(0,1fr) 384px;gap:32px}}
+@media (min-width:1081px){.desk{grid-template-columns:minmax(0,1fr) 400px;gap:32px}}
 .lenh{gap:30px}
 .dai{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
 .dai .rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -376,7 +376,7 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 /* cột bên: thẻ chọn bảng, mỗi lúc một bảng */
 .ben{position:sticky;top:76px;max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;border-radius:20px}
 .the{position:relative;display:flex;gap:2px;padding:8px 8px 0;border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
-.the button{font:inherit;font-family:var(--display);font-weight:500;font-size:14px;color:var(--muted);background:none;border:0;padding:9px 12px 12px;cursor:pointer;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:color .15s}
+.the button{font:inherit;font-family:var(--display);font-weight:500;font-size:13.5px;color:var(--muted);background:none;border:0;padding:9px 8px 12px;cursor:pointer;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:color .15s}
 .the button:hover{color:var(--fg)}
 .the button[aria-selected="true"]{color:var(--fg);font-weight:600}
 .the button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -459,6 +459,14 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .lf input,.lf select,.lf textarea{font:inherit;font-size:13.5px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;min-width:0;width:100%;box-sizing:border-box;resize:vertical}
 .lf input:focus-visible,.lf select:focus-visible,.lf textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 [data-tram] #lich{display:none}
+.tlf{display:flex;gap:8px;margin-bottom:10px}
+.tlf input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+.tlf input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tlm{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tlm button{font:inherit;font-size:12.5px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer}
+.tlm button b{font-weight:600;color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
+.tlm button[aria-pressed="true"]{background:var(--t-blue);border-color:var(--accent);color:var(--accent)}
+.tlm button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
 .hb{margin-top:8px}.hb>b{display:block;font-size:13px;margin-bottom:5px}
 .hcuon{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
@@ -645,9 +653,10 @@ dialog.pal::backdrop{background:#0f1b2d59}
       </section>
       <aside class="ben" id="ben" aria-label="Bảng theo dõi">
         <div class="the" role="tablist" aria-label="Chọn bảng theo dõi">
-          <button type="button" role="tab" id="the-ops" data-the="ops" aria-controls="ops" aria-selected="true">Cần để ý<b id="the-n"></b></button>
+          <button type="button" role="tab" id="the-ops" data-the="ops" aria-controls="ops" aria-selected="true">Chờ anh<b id="the-n"></b></button>
           <button type="button" role="tab" id="the-ql" data-the="ql" aria-controls="ql" aria-selected="false">Quản lý</button>
           <button type="button" role="tab" id="the-lich" data-the="lich" aria-controls="lich" aria-selected="false">Định kỳ</button>
+          <button type="button" role="tab" id="the-khotl" data-the="khotl" aria-controls="khotl" aria-selected="false">Tài liệu</button>
           <button type="button" role="tab" id="the-nk" data-the="nk" aria-controls="nk" aria-selected="false">Nhật ký</button>
           <i class="gach" aria-hidden="true"></i>
         </div>
@@ -678,6 +687,12 @@ dialog.pal::backdrop{background:#0f1b2d59}
             <p class="fine">Đội hình là toàn bộ vai và việc định kỳ, gói trong một file Markdown ở _DAU-NAO\doi-hinh.md. Nhập và tạo mẫu không ghi đè vai đã có.</p>
             <div class="nut2"><button type="button" class="btn" data-doi="doi_mau">Tạo đội hình mẫu</button><button type="button" class="btn" data-doi="doi_xuat">Xuất ra file</button><button type="button" class="btn" data-doi="doi_nhap">Nhập từ file</button></div>
           </details>
+        </section>
+        <section id="khotl" role="tabpanel" aria-labelledby="the-khotl" hidden>
+          <h2 id="tl-dem"></h2>
+          <form id="tl-f" class="tlf" role="search"><label class="vh" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" maxlength="200" placeholder="Tên khách, số hợp đồng, địa chỉ"><button type="submit" class="btn">Tìm</button></form>
+          <div class="tlm" id="tl-muc" role="group" aria-label="Xem theo loại"></div>
+          <ul class="qd" id="tl-ds" aria-live="polite"></ul>
         </section>
         <section id="ops" role="tabpanel" aria-labelledby="the-ops">
           <h2>Cần để ý <small id="watch-count"></small></h2>
@@ -1840,6 +1855,7 @@ function updOps(){
   renderKh();
   renderQl();
   renderLich();
+  renderTl();
   renderTram();
 }
 
@@ -1862,7 +1878,32 @@ function renderQl(){
     +(goDuoc(d)?'<button type="button" class="btn" data-go="'+d.luc+'">Gỡ quyết định này</button>':'')+'</li>').join('')
     ||'<li class="none">Chưa có quyết định nào. Khi có phiếu xin tài liệu cần duyệt, kế hoạch chờ duyệt hay bước việc bị trả lại, quyết định hiện ở đây.</li>';
 }
-/* cột bên: bốn thẻ, mỗi lúc mở một bảng. Bảng nào trang đang ẩn (chưa có ở chế độ này) thì thẻ của nó cũng ẩn */
+/* thẻ Tài liệu: đếm theo loại, tìm, mở file trên màn hình máy chủ */
+var tlKey='',tlLoai='',tlLan=0;
+async function tlTim(){
+  const q=$('tl-q').value.trim(),lan=++tlLan,ds=$('tl-ds');
+  if(!q&&!tlLoai){ds.innerHTML='<li class="none">Gõ tên khách, số hợp đồng hay địa chỉ rồi bấm Tìm, hoặc chọn một loại ở trên.</li>';return}
+  let j;try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'doc_tim',q,loai:tlLoai})});j=await r.json()}catch(e){j={error:'Không gọi được máy chủ.'}}
+  if(lan!==tlLan)return;
+  if(j.error){ds.innerHTML='<li class="none">'+esc(j.error)+'</li>';return}
+  ds.innerHTML=(j.ds||[]).map(d=>'<li><b>'+esc(d.ten)+'</b>'+(d.ten!==d.file?esc(d.file):'')+'<small>'+esc((d.loai?d.loai+', ':'')+d.o+', '+d.ngay+', '+d.kb+' KB')+(d.ban_sao?', có '+d.ban_sao+' bản giống hệt ở chỗ khác':'')+'</small>'
+    +'<span class="nut2"><button type="button" class="btn" data-mo="'+d.id+'">Mở</button><button type="button" class="btn" data-mo="'+d.id+'" data-tm="1">Mở thư mục</button></span></li>').join('')
+    ||'<li class="none">Không thấy tài liệu nào khớp. Thử ít chữ hơn, hoặc bỏ chọn loại.</li>';
+}
+function renderTl(){
+  const el=$('khotl');if(!el)return;if(!live||tramOn){el.hidden=true;return}el.hidden=false;
+  const m=LIVE.muc_luc||{},k=JSON.stringify([m,tlLoai]);if(k===tlKey)return;tlKey=k;
+  $('tl-dem').textContent=(m.tong||0)+' tài liệu trong sổ'+(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'');
+  const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
+  $('tl-muc').innerHTML=muc.map(x=>'<button type="button" data-loai="'+esc(x[0])+'" aria-pressed="'+(tlLoai===x[0])+'">'+esc(x[1])+'<b>'+x[2]+'</b></button>').join('');
+  if(!$('tl-ds').childElementCount)tlTim();
+}
+if($('khotl')){
+  $('tl-f').addEventListener('submit',ev=>{ev.preventDefault();tlTim()});
+  $('tl-muc').addEventListener('click',ev=>{const b=ev.target.closest('[data-loai]');if(!b)return;tlLoai=tlLoai===b.dataset.loai?'':b.dataset.loai;tlKey='';renderTl();tlTim()});
+  $('tl-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-mo]');if(!b)return;b.disabled=true;await hostAct({do:'doc_mo',id:+b.dataset.mo,thu_muc:b.dataset.tm?1:0},'kho');b.disabled=false});
+}
+/* cột bên: năm thẻ, mỗi lúc mở một bảng. Bảng nào trang đang ẩn (chưa có ở chế độ này) thì thẻ của nó cũng ẩn */
 (function(){
   const ben=$('ben');if(!ben)return;const nut=[].slice.call(ben.querySelectorAll('[data-the]')),gach=ben.querySelector('.gach');let dang='ops';
   try{const cu=localStorage.getItem('bls-the');if(cu&&nut.some(b=>b.dataset.the===cu))dang=cu}catch(e){}
