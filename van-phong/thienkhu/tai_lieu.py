@@ -32,7 +32,9 @@ _MA = re.compile(r'^[0-9a-z\-]{6,40}$')
 # không bao giờ vào sổ: hộp thư, kỹ năng, thư mục máy tự tạo, tài liệu đã lấy về, và mọi thứ giống mật khẩu hay cookie
 BO_THU_MUC = ('_', '.', NHAN.lower())
 BI_MAT = re.compile(r'(cookie|mat[\s_\-]?khau|password|passwd|token|\.khoa$|\.env$|\.pem$|\.key$|id_rsa)', re.I)
-DUNG = set('lay cho toi minh em anh chi can xin gui giup voi cai ban nhe a oi di ve file tim kiem muon duoc hay la cua o tai'.split())
+DUNG = set('lay cho toi xin giup voi nhe oi file tim kiem muon cua'.split())      # từ đệm chắc chắn không phải tên riêng hay tên giấy tờ
+# Từ đệm bỏ dấu đi thì trùng với tên người và tên giấy tờ: mình/Minh, anh/Anh, cần/cân, bạn/bán, tại/tài. Chỉ bỏ khi giữ lại thì không ra gì.
+DUNG_MEM = set('minh em anh chi can gui cai ban a di ve duoc hay la o tai'.split())
 
 
 def chuan(s):
@@ -224,12 +226,13 @@ def tim(db, hoi, n=SO_KET_QUA):
     """Tài liệu khớp nhất với câu hỏi. Mọi từ đều phải có; không ra gì thì nới thành có từ nào hay từ đó.
 
     Trả về (danh sách, chắc): chắc là True khi mọi từ đều khớp và chỉ ra đúng một tài liệu."""
-    tk = tu_khoa(hoi)
-    if not tk:
+    du = tu_khoa(hoi)
+    if not du:
         return [], False
+    gon = [t for t in du if t not in DUNG_MEM] or du
     c = mo(db)
     try:
-        for noi, chat in ((' AND ', True), (' OR ', False)):
+        for tk, noi, chat in ((du, ' AND ', True), (gon, ' AND ', True), (gon, ' OR ', False)):
             q = noi.join('"%s"*' % t for t in tk)
             rs = c.execute('SELECT ' + COT + ' FROM tim JOIN tl ON tl.id = tim.rowid '
                            'WHERE tim MATCH ? ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0) LIMIT ?', (q, n)).fetchall()
