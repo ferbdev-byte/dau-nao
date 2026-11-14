@@ -235,6 +235,11 @@ def tim(db, hoi, n=SO_KET_QUA):
                            'WHERE tim MATCH ? ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0) LIMIT ?', (q, n)).fetchall()
             if rs:
                 ds = bo_trung([_dong(r) for r in rs])
+                if chat and len(ds) > 1:
+                    # nhiều tài liệu có đủ các từ ở đâu đó trong nội dung, nhưng chỉ một tài liệu có đủ các từ ngay trong TÊN: đó là tài liệu được hỏi
+                    dung = [d for d in ds if set(tk) <= set(re.findall(r'[0-9a-z]+', chuan(d['nhan'] + ' ' + os.path.splitext(d['ten'])[0])))]
+                    if len(dung) == 1:
+                        return dung + [d for d in ds if d is not dung[0]], True
                 return ds, chat and len(ds) == 1
         return [], False
     finally:
