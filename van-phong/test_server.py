@@ -2153,6 +2153,22 @@ class QuanLyThongMinhHon(unittest.TestCase):
         self.assertIn('File nằm trong thư mục của Binh.', b['ket_qua_cu'])
         self.assertNotIn('doi-nguoi:An', [k for x in srv.ql_viec_soat() for k in x['lua_chon']])       # đã đổi một lần thì không đổi nữa
 
+    def test_ke_hoach_giao_nham_nguoi_quan_ly_doi_nguoi_roi_duyet(self):
+        kh = ke_hoach.moi('Lập báo cáo doanh thu quý 3 cho cả công ty', datetime.datetime.now())
+        kh.update(tt=ke_hoach.CHO_DUYET, buoc=[{'so': 1, 'viec': 'Đọc file doanh thu và tính tổng', 'vai': '', 'nguoi': 'An', 'sau': [], 'han': '', 'tt': ke_hoach.B_CHO,
+                                                'ma': '', 'ket_qua': '', 'xong_luc': None}])
+        srv.KE_HOACH[kh['id']] = kh
+        self.addCleanup(srv.KE_HOACH.pop, kh['id'], None)
+        cu_tick, srv.kh_tick = srv.kh_tick, lambda: None
+        self.addCleanup(setattr, srv, 'kh_tick', cu_tick)
+        (v,) = [x for x in srv.ql_viec_duyet_ke_hoach() if x['ma'] == 'khd:' + kh['id']]
+        self.assertEqual(sorted(v['lua_chon']), ['doi-nguoi:1:Binh', 'duyet'])
+        self.assertIn('Nhan-vien/An/*', v['xem'])
+        self.assertIn('Đã đổi bước 1 sang Binh', srv.ql_lam_duyet_ke_hoach(kh['id'], 'doi-nguoi:1:Binh'))
+        self.assertEqual((kh['tt'], kh['buoc'][0]['nguoi']), (ke_hoach.DANG_CHAY, 'Binh'))
+        with self.assertRaises(RuntimeError):                                    # đã duyệt rồi thì không đổi nữa
+            srv.ql_lam_duyet_ke_hoach(kh['id'], 'doi-nguoi:1:An')
+
     def test_nhan_xet_cuoi_ngay_moi_ngay_mot_lan(self):
         cu, srv.NX_DIR = srv.NX_DIR, tempfile.mkdtemp(dir=TMP)
         self.addCleanup(setattr, srv, 'NX_DIR', cu)
