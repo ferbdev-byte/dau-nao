@@ -10,13 +10,13 @@ function calcLS(s){
   if((sy.unsafe||[]).length){LS.sync.st='wait';LS.sync.text='NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã';LS.sync.detail='Thư mục Syncthing “'+sy.unsafe.join(', ')+'” chia sẻ cả kho, cả Nhan-vien hoặc mã của trung tâm. Máy nhân viên có thể sửa được mã máy chủ. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.'}
   const b=s.brain;
   LS.brain={st:b.cli?'ready':'off',off:false,busy:b.busy,active:b.active,
-    text:b.busy?'Đang trả lời anh Cường bằng Claude trên máy host':b.active?'Đang chạy một phiên Claude trong C:\\Kho':'Chờ lệnh',
+    text:b.busy?'Đang trả lời người điều hành bằng Claude trên máy host':b.active?'Đang chạy một phiên Claude trong C:\\Kho':'Chờ lệnh',
     detail:b.cli?'Claude CLI đã cài trên máy host.'+(b.last?' Phiên gần nhất trong C:\\Kho: '+ago(b.last)+'.':' Chưa có phiên nào trong C:\\Kho.'):'Chưa tìm thấy Claude CLI trên máy host.'};
   const k=s.backup;
   const stale=k.installed&&(!k.last||Date.now()/1000-k.last>93600);
   LS.backup={st:!k.installed?'off':stale?'wait':'ready',off:!k.installed,text:k.installed?(k.last?(stale?'Bản sao lưu đã cũ: ':'Sao lưu gần nhất ')+ago(k.last):'Đã cài rclone, chưa có lần sao lưu nào'):'Chưa cài rclone',
-    detail:k.installed?'rclone đã cài.'+(k.last?' Nhật ký sao lưu cập nhật '+ago(k.last)+'.':' Chưa có nhật ký sao lưu.'):'Chưa cài rclone nên kho chưa được sao lưu lên cloud. Cho Claude biết cloud của anh là hãng nào.'};
-  if(k.installed){LS.backup.detail+=' Nơi nhận: '+(k.cloud?'cloud đã nối':'cloud chưa nối, cần anh đăng nhập một lần theo HUONG-DAN-SAO-LUU.md')+'; '+(k.ext?'ổ ngoài '+k.ext+' đang cắm':'chưa cắm ổ ngoài nhãn SAOLUU')+'. Máy chủ tự sao lưu lúc 22h.';
+    detail:k.installed?'rclone đã cài.'+(k.last?' Nhật ký sao lưu cập nhật '+ago(k.last)+'.':' Chưa có nhật ký sao lưu.'):'Chưa cài rclone nên kho chưa được sao lưu lên cloud. Cho Claude biết cloud đang dùng là hãng nào.'};
+  if(k.installed){LS.backup.detail+=' Nơi nhận: '+(k.cloud?'cloud đã nối':'cloud chưa nối, cần đăng nhập một lần theo HUONG-DAN-SAO-LUU.md')+'; '+(k.ext?'ổ ngoài '+k.ext+' đang cắm':'chưa cắm ổ ngoài nhãn SAOLUU')+'. Máy chủ tự sao lưu lúc 22h.';
     if(!k.cloud&&!k.ext){LS.backup.st='wait';LS.backup.text='Đã cài rclone, chưa có nơi nhận bản sao lưu'}if(k.running)LS.backup.text='Đang sao lưu'}
   LS.cloud={st:k.cloud?(k.last?'ready':'wait'):'off',text:k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Chưa có bản sao lưu nào',detail:LS.backup.detail};
   const r=s.report;

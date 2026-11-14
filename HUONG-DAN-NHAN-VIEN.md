@@ -23,9 +23,9 @@ Bấm **Add Remote Device** (góc dưới bên phải) và điền hai ô:
 
 Bấm **Save**. Dòng `HOST` hiện ra ở mục Remote Devices, ban đầu ghi Disconnected.
 
-## 3. Báo anh Cường
+## 3. Báo người điều hành
 
-Nhắn anh Cường là bạn đã thêm HOST, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Lan` hoặc `Minh-Anh`). Anh Cường duyệt máy của bạn ở máy trung tâm.
+Nhắn người điều hành là bạn đã thêm HOST, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Lan` hoặc `Minh-Anh`). Người điều hành duyệt máy của bạn ở máy trung tâm.
 
 ## 4. Nhận thư mục
 
@@ -41,7 +41,7 @@ Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây
 
 - Làm việc bình thường trong thư mục đó. Lưu file là file tự về kho, không cần bấm gì.
 - Máy tắt hay mất mạng không sao; có mạng lại là đồng bộ tiếp.
-- Lỡ xoá hay ghi đè nhầm: báo anh Cường, kho giữ bản cũ ít nhất 30 ngày.
+- Lỡ xoá hay ghi đè nhầm: báo người điều hành, kho giữ bản cũ ít nhất 30 ngày.
 
 ## Không để vào thư mục này
 
@@ -55,20 +55,20 @@ Kỹ năng là một thư mục có file `SKILL.md` ghi cách làm một loại 
 2. Chép thư mục kỹ năng vào đó. Tên thư mục kỹ năng viết thường, không dấu, nối bằng gạch ngang, ví dụ `_ky-nang\bao-gia\SKILL.md`.
 3. Xong. Không phải bấm tải lên: thư mục tự đồng bộ về trung tâm, và Trạm trên máy bạn dùng kỹ năng đó từ việc kế tiếp.
 
-Kỹ năng của bạn chỉ chạy trên Claude của bạn. Anh Cường thấy danh sách kỹ năng của từng người trên trang điều hành; kỹ năng nào hay, anh ấy đưa thành kỹ năng chung cho cả công ty. Kỹ năng chỉ nên gồm file chữ (`.md`, `.txt`, `.csv`); file chạy được không được chép sang phần chung và Claude trong Trạm cũng không chạy chúng.
+Kỹ năng của bạn chỉ chạy trên Claude của bạn. Người điều hành thấy danh sách kỹ năng của từng người trên trang điều hành; kỹ năng nào hay, anh ấy đưa thành kỹ năng chung cho cả công ty. Kỹ năng chỉ nên gồm file chữ (`.md`, `.txt`, `.csv`); file chạy được không được chép sang phần chung và Claude trong Trạm cũng không chạy chúng.
 
 ## Để Claude tự nhận việc
 
 Dùng hằng ngày (nhận việc, kết quả nằm đâu, khi có trục trặc): xem `DUNG-HANG-NGAY.md`.
 
-Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc anh Cường giao mà không cần bạn nhắc, chạy thêm Trạm:
+Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc người điều hành giao mà không cần bạn nhắc, chạy thêm Trạm:
 
 1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
-2. Xin anh Cường thư mục `Tram-cho-nhan-vien` và chép vào máy bạn, ví dụ `C:\Tram`. Đừng để trong thư mục làm việc.
+2. Xin người điều hành thư mục `Tram-cho-nhan-vien` và chép vào máy bạn, ví dụ `C:\Tram`. Đừng để trong thư mục làm việc.
 3. Bấm đúp `Tram.exe`. Trạm tự tìm thư mục làm việc đang đồng bộ (đọc cấu hình Syncthing của máy bạn) và thư mục `Chung\Claude` nếu có. Máy đồng bộ nhiều thư mục thì Trạm hỏi chọn một. Khi được hỏi có tự chạy khi bật máy không, bấm Yes.
 4. Để cửa sổ đó mở. Có việc mới là Trạm nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Trạm nghỉ.
 
-Chạy nhiều tác nhân, mỗi tác nhân một vai (anh Cường soạn vai trong `Chung\Claude\vai`): mở `tram.json` cạnh `Tram.exe` bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi bấm đúp `Tram.exe` lại. Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Trạm ghi rõ thiếu gì.
+Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): mở `tram.json` cạnh `Tram.exe` bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi bấm đúp `Tram.exe` lại. Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Trạm ghi rõ thiếu gì.
 
 Muốn chọn lại thư mục thì xoá file `tram.json` nằm cạnh `Tram.exe`. Máy đã có Python thì vẫn chạy được bản cũ: `python tram.py C:\BaoLongScrap`.
 

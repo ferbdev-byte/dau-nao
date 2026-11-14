@@ -40,7 +40,7 @@ function backupRun(){
 function sweep(ids,gap){ids.forEach((id,i)=>setTimeout(()=>flare(id,1.4),i*(gap||260)));lineBoost=1}
 const SEVEN=agents.map(a=>a.id).concat(['cloud']);
 function report(){
-  sweep(['report','brain','kho']);beam('report','brain',0x7ee0a8);setAct('report','Gửi báo cáo cho anh Cường',5);
+  sweep(['report','brain','kho']);beam('report','brain',0x7ee0a8);setAct('report','Gửi báo cáo cho người điều hành',5);
   const t='Báo cáo: hôm nay '+sim.filedToday+' hồ sơ, đã đọc '+sim.classified+', sao lưu '+sim.backed+'/'+sim.filedTotal;log('report','Thư Ký gửi '+t.toLowerCase());say('report',short(t,44),6);return'Thư Ký đã gửi báo cáo';
 }
 function standup(){
@@ -52,7 +52,7 @@ function inventory(){sweep(['backup','kho','cloud']);beam('backup','kho',0x7fd6d
   log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Cloud có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
 function cookieToMe(){const r=ROOMS[0];flare('vault',1.5);setAct('vault','Mở két, gửi cookie',5);
   if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Toà Điều hành không chạm vào cookie')},.35);
-  return'Két Sắt đang mở két và gửi cookie tới bàn của anh'}
+  return'Két Sắt đang mở két và gửi cookie tới bàn điều hành'}
 function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về kho hồ sơ đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
   log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng đổ về kho hồ sơ')}
@@ -101,7 +101,7 @@ async function upSkill(list){
   const fs=Array.prototype.slice.call(list||[]);if(!fs.length)return;
   const rel=f=>{const p=(f.webkitRelativePath||f.name).split('/');return p.length>1?p.slice(1).join('/'):p[0]},goc=(fs[0].webkitRelativePath||'').split('/')[0]||'';
   const chu=fs.filter(f=>/\.(md|txt|csv)$/i.test(f.name)&&f.size<=300000),bo=fs.length-chu.length;
-  if(!chu.length){toast('Không có file chữ nào (.md, .txt, .csv) trong những gì anh chọn.',true);return}
+  if(!chu.length){toast('Không có file chữ nào (.md, .txt, .csv) trong những gì vừa chọn.',true);return}
   let files=await Promise.all(chu.slice(0,40).map(async f=>({path:rel(f),text:await f.text()})));
   if(!files.some(f=>/^skill\.md$/i.test(f.path))){const md=files.filter(f=>/\.md$/i.test(f.path));if(md.length===1)md[0].path='SKILL.md'}
   skNote='Đang gửi '+files.length+' file lên máy host…';if(selected==='brain')renderCard();flare('brain',1.5);
@@ -148,7 +148,7 @@ function demoViec(r,text,nhan,lam){
 /* giao việc cho một người: việc bay tới bàn, Claude trên máy người đó nhận qua hộp thư */
 async function giveStaff(r,text,can){
   flare('brain',1.2);setAct('brain','Giao việc cho '+r.staff,5);meteor('brain',r.id,0xffb070,1.8,()=>{r.star.flare=2},.25);
-  log('me','Anh Cường giao cho '+r.staff+(can?' (vai '+can+')':'')+': “'+short(text,80)+'”');
+  log('me','Người điều hành giao cho '+r.staff+(can?' (vai '+can+')':'')+': “'+short(text,80)+'”');
   if(live){r.note='Đang đặt việc vào hộp thư…';if(selected===r.id)renderCard();const j=await hostAct({do:'assign',staff:r.staff,text,can:can||''},r.id);r.note=j.msg||j.error||'';if(selected===r.id)renderCard();return}
   r.note=r.online?'Việc đang chờ trong hộp thư (mô phỏng).':'Người này chưa trong ca, việc chờ trong hộp thư tới khi họ vào ca.';demoViec(r,text,5000,16000);if(selected===r.id)renderCard();
 }
@@ -156,15 +156,15 @@ async function giveStaff(r,text,can){
 async function shareSkill(r,k){
   if(!k)return;flare('brain',1.2);meteor(r.id,'brain',0xffd98a,1.8,()=>flare('brain',2),.25);
   if(live){r.sknote='Đang chép sang phần chung…';if(selected===r.id)renderCard();const j=await hostAct({do:'skill_share',staff:r.staff,skill:k.name},r.id);r.sknote=j.msg||j.error||'';if(selected===r.id)renderCard();return}
-  k.chung=true;r.sknote='Đã đưa “'+k.name+'” thành kỹ năng chung (mô phỏng).';log('me','Anh Cường đưa kỹ năng “'+k.name+'” của '+r.staff+' thành kỹ năng chung của công ty');if(selected===r.id)renderCard();
+  k.chung=true;r.sknote='Đã đưa “'+k.name+'” thành kỹ năng chung (mô phỏng).';log('me','Người điều hành đưa kỹ năng “'+k.name+'” của '+r.staff+' thành kỹ năng chung của công ty');if(selected===r.id)renderCard();
 }
 async function giveTask(m,text){
   m.pulse=1;flare('brain',1.2);setAct('brain','Giao việc cho '+m.e.name,5);meteor('brain',m.id,0xffb070,1.8,()=>{m.star.flare=2},.25);
-  log('me','Anh Cường giao cho '+m.e.name+': “'+short(text,80)+'”');
+  log('me','Người điều hành giao cho '+m.e.name+': “'+short(text,80)+'”');
   if(live){m.note='Đang mở phiên trên máy host…';if(selected===m.id)renderCard();
     const j=await hostAct({do:'task',model:m.hid,text,project:m.proj||''},m.id);m.note=j.msg||j.error||'';if(selected===m.id)renderCard();return}
   const x={id:'thu-'+(demoSeq++),name:short(text,44),role:'worker',activity:'working',project:m.proj};m.sessions.unshift(x);m.note='Phiên thử đang chạy trong mô phỏng.';
-  setTimeout(()=>{x.activity='idle';x.pr=demoSeq+6;m.star.flare=2;m.note='Phiên thử đã xong và mở PR #'+x.pr+' trong mô phỏng.';log(m.id,m.e.name+' làm xong “'+x.name+'”, mở PR #'+x.pr+' chờ anh duyệt')},22000);
+  setTimeout(()=>{x.activity='idle';x.pr=demoSeq+6;m.star.flare=2;m.note='Phiên thử đã xong và mở PR #'+x.pr+' trong mô phỏng.';log(m.id,m.e.name+' làm xong “'+x.name+'”, mở PR #'+x.pr+' chờ duyệt')},22000);
 }
 const SCHED=[[120,inventory],[455,report],[510,standup],[720,backupRun],[1020,()=>{sweep(['report']);say('report','17h: nhắc việc',6);log('report','Thư Ký đánh chuông 17h, nhắc mọi người gửi nốt hồ sơ')}],[1080,backupRun],[1320,backupRun]];
 const SCREEN=['Đối chiếu số liệu trên bảng tính','Gửi tin nhắc lịch qua app nhắn tin','Nhập bảng kê vào bảng tính','Chép ghi chú cuộc họp'];
