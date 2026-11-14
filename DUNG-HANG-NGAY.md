@@ -1,4 +1,4 @@
-# Dùng hằng ngày: gửi giấy tờ, lấy giấy tờ, và nhận việc từ anh Cường
+# Dùng hằng ngày: gửi giấy tờ, lấy giấy tờ, và nhận việc từ người điều hành
 
 Một trang cho nhân viên. Cài đặt lần đầu xem HUONG-DAN.txt hoặc file PDF.
 
@@ -18,9 +18,9 @@ Gõ vào ô xanh "Cần lấy giấy gì nè?", ví dụ `hop dong nguyen van a`
 
 File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Giấy tờ đã lấy về" để bấm mở.
 
-## Việc anh Cường giao
+## Việc được giao
 
-Anh Cường giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.
+Người điều hành giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.
 
 - **Có Trạm đang chạy** (Trạm chạy ngầm, kể cả khi đã đóng cửa sổ): trợ lý tự nhận việc, làm, rồi lưu kết quả. Bạn không phải làm gì; mục "Việc được giao" cho thấy việc nào đang chờ, đang làm, xong rồi.
 - **Không chạy Trạm**: mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Claude đọc việc mới và làm.
@@ -35,7 +35,7 @@ Kết quả là file mới trong thư mục làm việc của bạn, tên theo v
 | Bảng tính | File Excel .xlsx, kèm bản .csv cạnh đó |
 | Sửa một file có sẵn | Bản mới nằm cạnh file gốc, tên có thêm "ban 2". File gốc giữ nguyên |
 
-Kết quả tự đồng bộ về trung tâm; anh Cường thấy ngay trên trang. Bạn không phải gửi hay báo xong.
+Kết quả tự đồng bộ về trung tâm; người điều hành thấy ngay trên trang. Bạn không phải gửi hay báo xong.
 
 ## Trước khi gửi ra ngoài
 
@@ -58,6 +58,6 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 |---|---|
 | Không thấy cửa sổ Trạm | Bấm đúp Tram.exe: cửa sổ mở lại, Trạm vẫn đang trực ngầm |
 | Trạm báo "Không tìm thấy Claude Code" | Mở Claude Code, đăng nhập lại, rồi bấm đúp Tram.exe |
-| Cửa sổ Trạm ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn anh Cường |
-| Việc giao lâu không thấy kết quả | Xem cửa sổ Trạm có báo lỗi không; chụp màn hình gửi anh Cường |
-| Kết quả sai hẳn ý | Nhắn anh Cường giao lại, nói rõ chỗ sai. Đừng sửa file trong _hop-thu |
+| Cửa sổ Trạm ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn người điều hành |
+| Việc giao lâu không thấy kết quả | Xem cửa sổ Trạm có báo lỗi không; chụp màn hình gửi người điều hành |
+| Kết quả sai hẳn ý | Nhắn người điều hành giao lại, nói rõ chỗ sai. Đừng sửa file trong _hop-thu |

@@ -44,6 +44,12 @@ def thu_muc_web():
 
 def may_chu():
     """Bản trạng thái máy chủ ghi cho Trạm, hoặc một văn phòng tối thiểu khi chưa đồng bộ được thư mục Chung."""
+    if not S['chung'] and callable(S.get('tim_chung')) and time.time() - S.get('tim_luc', 0) > 20:   # thư mục Chung về sau lúc Trạm mở: tự nhận, khỏi mở lại
+        S['tim_luc'] = time.time()
+        try:
+            S['chung'] = S['tim_chung']() or ''
+        except Exception:
+            pass
     p = os.path.join(S['chung'], 'trang-thai.json') if S['chung'] else ''
     try:
         with open(p, encoding='utf-8') as f:
@@ -53,7 +59,7 @@ def may_chu():
             return s
     except (OSError, ValueError):
         pass
-    now, ten = time.time(), os.path.basename(S['thu_muc'].rstrip('\\/')) or 'Tôi'
+    now, ten = time.time(), S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')) or 'Tôi'
     return {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'hourly': [0] * 24, 'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0},
             'brain': {'cli': False, 'active': False, 'busy': False, 'last': 0}, 'backup': {'installed': False, 'last': None}, 'report': {'last': None, 'last_t': 0, 'today': False},
             'cookie': {'count': 0}, 'models': [], 'ao': {'installed': False, 'ok': False, 'project': '', 'projects': []}, 'phong': [], 'skills': [], 'vai': [],
@@ -68,6 +74,11 @@ def trang_thai_chung():
         s[k] = []
     s.update(last_event=0, now=time.time(), update={})
     t = trang_thai()
+    may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
+    for u in s.get('staff') or []:
+        if may and any(str(d.get('name', '')).lower() == may for d in (u.get('devices') or []) if isinstance(d, dict)):
+            t['ten'] = str(u.get('name') or t['ten'])
+            break
     t['tuoi'] = s.pop('_tuoi', None)
     try:
         t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), 'index.html')))
@@ -140,7 +151,7 @@ def trang_thai():
         pass
     gui.sort(key=lambda x: -x['luc'])
     song = sum(1 for th in S['luong'] if th.is_alive())
-    return {'thu_muc': S['thu_muc'], 'ten': os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
+    return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
             'bat_dau': S['bat_dau'], 'song': song, 'ban_moi': bool(S.get('ban_moi')),
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),

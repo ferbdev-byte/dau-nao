@@ -360,7 +360,7 @@ def xu_ly(kho, db, nguoi, phieu):
         except (TypeError, ValueError):
             d = None
         if not d or not os.path.isfile(os.path.join(kho, d['duong'])):
-            return {'tt': 'khong-thay', 'loi': 'Tài liệu đó không còn trong kho. Anh chị tìm lại giúp.'}, None, None
+            return {'tt': 'khong-thay', 'loi': 'Tài liệu đó không còn trong kho. Bạn tìm lại giúp.'}, None, None
         ds, chac = [d], True
     else:
         hoi = ' '.join(str(phieu.get('hoi') or '').split())[:TOI_DA_HOI]
@@ -374,11 +374,11 @@ def xu_ly(kho, db, nguoi, phieu):
     d = ds[0]
     if quyen(nguoi, d) == 'duyet':
         return {'tt': 'cho-duyet', 'ds': [_gon(d, nguoi)],
-                'loi': 'Tài liệu này nằm trong %s nên cần anh Cường duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN)}, d, None
+                'loi': 'Tài liệu này nằm trong %s nên cần người điều hành duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN)}, d, None
     try:
         return {'tt': 'da-giao', 'ds': [_gon(d, nguoi)], 'file': giao(kho, nguoi, d)}, None, d
     except OSError:
-        return {'tt': 'khong-thay', 'loi': 'Máy chủ không chép được tài liệu này. Báo anh Cường giúp.'}, None, None
+        return {'tt': 'khong-thay', 'loi': 'Máy chủ không chép được tài liệu này. Báo người điều hành giúp.'}, None, None
 
 
 # ---------- đặt tên và xếp mục: đầu não đọc nội dung, mã ở đây kiểm rồi mới ghi vào sổ ----------

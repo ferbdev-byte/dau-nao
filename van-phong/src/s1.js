@@ -25,16 +25,16 @@ const CO_SAN={me:1,brain:1,sync:1,backup:1,report:1,vault:1,cloud:1,kho:1,sys:1}
 const phongLoc=ds=>(Array.isArray(ds)?ds:[]).filter((d,i,a)=>d&&/^[a-z][a-z0-9-]{1,23}$/.test(d.ma)&&!CO_SAN[d.ma]&&d.ten&&a.findIndex(x=>x&&x.ma===d.ma)===i).slice(0,8);
 const PHONG=phongLoc(live?LIVE.phong:[
  {ma:'ketoan',ten:'Kế Toán',vai_tro:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',mau:'#e3a008',noi:'report',st:'ready',
-  detail:'Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên hệ thống kế toán và khoá đọc do anh đặt. Số tiền và nội dung sổ sách ở lại bên đó.'},
+  detail:'Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên hệ thống kế toán và khoá đọc do người điều hành đặt. Số tiền và nội dung sổ sách ở lại bên đó.'},
  {ma:'screen',ten:'Tay Máy',vai_tro:'Phòng Tự động hoá: đọc và bấm ứng dụng trên máy host',mau:'#a98bff',noi:'brain',st:'ready',
-  detail:'Đã cài agent-desktop trên máy host ngày 13/11/2026: đọc và bấm ứng dụng qua cây trợ năng của Windows. Đã dùng để tự đọc lại trang điều hành. Chỉ phiên do anh giao việc mới được dùng.'}]);
+  detail:'Đã cài agent-desktop trên máy host ngày 13/11/2026: đọc và bấm ứng dụng qua cây trợ năng của Windows. Đã dùng để tự đọc lại trang điều hành. Chỉ phiên do người điều hành giao việc mới được dùng.'}]);
 const PHONG_KEY=PHONG.map(d=>d.ma).join();
 const ENT=[
- {id:'me',kind:'me',name:'Bạn (Cường)',role:'Nhà sáng lập, người giao việc',col:0xd1497a},
+ {id:'me',kind:'me',name:'Người điều hành',role:'Người giao việc và duyệt việc trên trang này',col:0xd1497a},
  {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành: Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
   next:'Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.'},
  {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng: Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
-  next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của Cường.'},
+  next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của người điều hành.'},
  {id:'backup',kind:'agent',name:'Thủ Kho',role:'Phòng Vận hành: rclone đẩy bản sao lưu lên Cloud',st:'wait',col:0x4fd0d8,
   next:'rclone đã cài, máy chủ tự sao lưu lúc 22h. Chưa có nơi nhận: chưa nối cloud, chưa cắm ổ ngoài.'},
  {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích: báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
@@ -46,7 +46,7 @@ const ENT=[
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
  {id:'kho',kind:'place',name:'Kho C:\\Kho',role:'Kho hồ sơ ở giữa tầng: mọi hồ sơ đổ về đây',st:'ready',col:0x8fd3ff,
-  next:'Đã có trên máy host, đang nhận file từ máy làm việc của Cường. Chưa có bản sao lưu.'}
+  next:'Đã có trên máy host, đang nhận file từ máy làm việc của người điều hành. Chưa có bản sao lưu.'}
 ]);
 if(live){ST.wait='Đang chờ';ENT.forEach(e=>{if(e.st){e.st='wait';e.next='Đang lấy trạng thái từ máy host…'}})}
 const E={};ENT.forEach(e=>E[e.id]=e);
@@ -153,18 +153,18 @@ const CITY=['Hà Nội','TP.HCM','Đà Nẵng','Cần Thơ','Hải Phòng','Hu�
 function mkRoomEnt(d){
   const i=ROOMS.length,id='r'+i,own=!!d.owner;
   const e={id,kind:'room',name:'Bàn '+d.name,col:own?0xd1497a:hsl((.09+i*.618034)%1,.6,.5),st:live?'wait':own?'ready':'off',
-    role:live?'Bàn trong khu làm việc, thư mục Nhan-vien\\'+d.name:own?'Bàn của anh, máy làm việc của Cường':'Bàn của nhân viên '+d.name+', làm từ xa ở '+d.city+', dùng Claude Pro',
+    role:live?'Bàn trong khu làm việc, thư mục Nhan-vien\\'+d.name:own?'Bàn của người điều hành':'Bàn của nhân viên '+d.name+', làm từ xa ở '+d.city+', dùng Claude Pro',
     next:live?'Đang lấy trạng thái từ máy host…':own?'Đã ghép với máy host tối 12/11/2026.':'Người ví dụ. Gửi họ file hướng dẫn kết nối, họ thêm HOST, rồi duyệt ở máy host.'};
   ENT.push(e);E[id]=e;
-  const r={e,i,id,owner:own,staff:d.name,short:own&&!live?'Máy Cường':d.name,tag:short(d.name,14),
+  const r={e,i,id,owner:own,staff:d.name,short:own&&!live?'Máy điều hành':d.name,tag:short(d.name,14),
     docs:[],queue:[],jobs:[],online:false,pulse:0,sendT:0,spT:0,today:0,
     on:own?420:468+(i*7)%26,off:own?1380:1038+(i*11)%28};
   if(!live)r.skills=(DEMO_SK[i]||[]).map(k=>({name:k[0],desc:k[1],chung:!!k[2],chay:0}));
   ROOMS.push(r);R[id]=r;addRoster(e);return r;
 }
 function nextStaff(){const k=ROOMS.filter(r=>!r.owner).length;return{name:k<26?String.fromCharCode(65+k):'N'+(k+1),city:CITY[k%CITY.length]}}
-if(live)LIVE.staff.forEach(s=>mkRoomEnt({name:s.name,owner:norm(s.name)==='cuong'}));
-else{mkRoomEnt({name:'Cường',owner:true});for(let i=0;i<4;i++)mkRoomEnt(nextStaff())}
+if(live)LIVE.staff.forEach(s=>mkRoomEnt({name:s.name,owner:false}));
+else{mkRoomEnt({name:'Điều hành',owner:true});for(let i=0;i<4;i++)mkRoomEnt(nextStaff())}
 const ownerOf=Object.create(null);ROOMS.forEach(r=>{ownerOf[r.staff]=r});
 
 /* ---- AI Lab: mỗi model AI một tủ máy, giao việc thẳng cho từng model ---- */
@@ -178,7 +178,7 @@ function mkModelEnt(d){
   ENT.push(e);E[id]=e;const m={e,id,hid:d.id,sub:inf[1],i:MODELS.length,auth:d.auth||'unknown',sessions:d.sessions||[],pulse:0,busy:0,key:'',note:''};
   MODELS.push(m);MD[id]=m;addRoster(e);return m;
 }
-const SACT={idle:'đang chờ lệnh',ready:'đang chờ lệnh',working:'đang làm',active:'đang làm',waiting_input:'chờ anh trả lời',blocked:'đang bị chặn',exited:'đã thoát'};
+const SACT={idle:'đang chờ lệnh',ready:'đang chờ lệnh',working:'đang làm',active:'đang làm',waiting_input:'chờ trả lời',blocked:'đang bị chặn',exited:'đã thoát'};
 /* các dự án đã đăng ký trong Agent Orchestrator: có từ hai dự án trở lên thì thẻ model hiện ô chọn dự án */
 const PJ=()=>live?((LIVE.ao||{}).projects||[]):[{id:'trung-tam',name:'Trung tâm'},{id:'ke-toan',name:'Hệ thống kế toán'}];
 const PJ0=()=>live?(LIVE.ao||{}).project:'trung-tam';
@@ -192,7 +192,7 @@ if(!live){
 log('backup','Thủ Kho sao lưu đêm: toàn bộ 128 hồ sơ đã lên cloud','22:00');
 log('backup','Thủ Kho kiểm kê kho: đủ 128 hồ sơ, khớp với cloud','02:00');
 log('sys','Trời hửng sáng, các phòng ban bật đèn vào ca','06:30');
-log('me','Anh Cường tới công ty','07:20');
+log('me','Người điều hành tới công ty','07:20');
 }
-addMsg('b',live?'Em là trợ lý điều hành của '+SYS+', chạy bằng Claude trên máy host. Anh hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là trợ lý điều hành của '+SYS+'. Anh hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
+addMsg('b',live?'Em là trợ lý điều hành của '+SYS+', chạy bằng Claude trên máy host. Hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là trợ lý điều hành của '+SYS+'. Hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
 renderCard();
