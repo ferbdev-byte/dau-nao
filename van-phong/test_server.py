@@ -2296,6 +2296,41 @@ class DoiMayChu(unittest.TestCase):
             self.assertEqual(json.load(f), {'bat': False})                                  # lựa chọn bật tắt sống qua khởi động lại
 
 
+class XepTaiLieu(unittest.TestCase):
+    """Tài liệu công việc đã có tên được chép vào Luu-tru theo mục; file gốc không đổi một byte; giấy tờ lương không chép."""
+
+    def test_chep_ban_sao_dung_muc_file_goc_nguyen_ven(self):
+        kho = tempfile.mkdtemp(dir=TMP)
+        db = os.path.join(kho, 'so.db')
+        nv = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
+        os.makedirs(nv)
+        nd = {'xyz123.txt': 'HOP DONG MUA BAN sat vun giua cong ty va ong Tran Van B ' * 5, 'abc.txt': 'BANG LUONG thang 10 cua nhan vien ' * 5,
+              'Bao-gia-X-NHAP.txt': 'BAO GIA ban nhom cho cong ty X, ban dang soan ' * 5}
+        for t, c in nd.items():
+            with open(os.path.join(nv, t), 'w', encoding='utf-8') as f:
+                f.write(c)
+        tai_lieu.quet(kho, db)
+        ds = tai_lieu.can_gan(db, 10)
+        so = {t: i for i, d, t, c in ds}
+        tai_lieu.ghi_gan(db, ds, json.dumps([{'so': so['xyz123.txt'], 'muc': 'Hợp đồng', 'ten': 'Hợp đồng mua bán sắt vụn - Trần Văn B', 'tu': 'Trần Văn B'},
+                                              {'so': so['abc.txt'], 'muc': 'Báo cáo', 'ten': 'Bảng lương tháng 10', 'tu': 'lương'},
+                                              {'so': so['Bao-gia-X-NHAP.txt'], 'muc': 'Báo giá', 'ten': 'Báo giá bán nhôm - Công ty X', 'tu': 'X'}], ensure_ascii=False), time.time())
+        truoc = tai_lieu.bam_file(os.path.join(nv, 'xyz123.txt'))
+        self.assertEqual(tai_lieu.xep(kho, db), [])                                         # file vừa lưu thì chưa chép
+        ra = tai_lieu.xep(kho, db, now=time.time() + 600)
+        dich = os.path.join(tai_lieu.LUU_TRU, 'Hợp đồng', 'Hợp đồng mua bán sắt vụn - Trần Văn B.txt')
+        self.assertEqual(ra, [(dich, 'NhanvienD')])                                               # bảng lương và bản nháp không được chép
+        self.assertEqual(tai_lieu.bam_file(os.path.join(kho, dich)), truoc)
+        self.assertEqual(tai_lieu.bam_file(os.path.join(nv, 'xyz123.txt')), truoc)          # file gốc nguyên vẹn, vẫn tên cũ
+        self.assertEqual(sorted(os.listdir(nv)), ['Bao-gia-X-NHAP.txt', 'abc.txt', 'xyz123.txt'])
+        self.assertEqual(tai_lieu.xep(kho, db, now=time.time() + 600), [])                  # chạy lại không chép trùng
+        tai_lieu.quet(kho, db)
+        self.assertEqual(tai_lieu.ke_thua(db), 1)                                           # bản trong kho mang luôn tên đã đặt, không hỏi đầu não nữa
+        self.assertEqual(tai_lieu.can_gan(db, 10), [])
+        self.assertEqual(tai_lieu.xep(kho, db, now=time.time() + 600), [])
+        self.assertEqual(tai_lieu.xep(kho, db, bo_chu=('NhanvienD',), now=time.time() + 600), [])
+
+
 class PhieuMoCoi(unittest.TestCase):
     def test_phieu_cua_nguoi_khong_con_thu_muc_tu_het(self):
         with srv.tl_lock:
