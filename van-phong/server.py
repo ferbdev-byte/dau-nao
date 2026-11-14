@@ -883,6 +883,7 @@ TL_CHO = {}
 TL = {'tong': 0, 'quet': 0}
 TL_DEM, TL_BAO = {}, {}          # nguoi -> cac lan lay trong mot gio gan day; lan bao chu gan nhat
 TL_GAN = str(conf('dat_ten_tai_lieu', 'DAUNAO_DAT_TEN', '1')) != '0'   # tat thi so van tim duoc theo ten file va chu ben trong
+TL_XEP = str(conf('xep_tai_lieu', 'DAUNAO_XEP_TAI_LIEU', '1')) != '0'   # chep ban sao tai lieu da co ten vao Luu-tru theo muc
 
 
 def tl_luu():
@@ -956,11 +957,25 @@ def tl_gan():
     return len(ds)
 
 
+def tl_xep():
+    """Chep ban sao tai lieu cong viec da co ten vao Luu-tru theo muc. File goc cua nhan vien khong bi dung toi."""
+    tai_lieu.ke_thua(TL_DB)
+    ra = tai_lieu.xep(KHO, TL_DB, bo_chu=(DOI_NGUOI,))
+    if ra:
+        tl_quet()
+        tai_lieu.ke_thua(TL_DB)
+        TL.update(tai_lieu.thong_ke(TL_DB))
+        emit('doc', 'Xếp %d tài liệu vào kho lưu trữ: %s' % (len(ra), '; '.join('%s (của %s)' % (os.path.basename(d), c) for d, c in ra[:3]) + ('...' if len(ra) > 3 else '')))
+    return len(ra)
+
+
 def tl_gan_loop():
     time.sleep(30)
     while True:
         try:
             lam = tl_gan() if TL_GAN else 0
+            if TL_XEP:
+                tl_xep()
         except Exception:
             logerr()
             lam = 0
