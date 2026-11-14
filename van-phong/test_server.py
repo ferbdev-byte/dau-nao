@@ -2233,6 +2233,60 @@ class QuanLyThongMinhHon(unittest.TestCase):
         self.assertEqual(kh3['buoc'][0]['tt'], ke_hoach.B_TRA_LAI)
 
 
+class DoiMayChu(unittest.TestCase):
+    """Đội máy chủ: mỗi vai một Trạm chạy trên máy chủ; chết thì mở lại, tắt đội hay xoá vai thì dừng."""
+
+    class Gia:
+        def __init__(self):
+            self.song, self.ten = True, ''
+
+        def poll(self):
+            return None if self.song else 0
+
+        def terminate(self):
+            self.song = False
+
+    def setUp(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        self.cu = (srv.VAI_CHUNG, srv.DOI_MAY_FILE, srv.doi_may_mo, srv.CLAUDE, srv.DOI_FILE, srv.LICH_FILE)
+        srv.VAI_CHUNG, srv.DOI_MAY_FILE, srv.DOI_FILE, srv.LICH_FILE = os.path.join(d, 'vai'), os.path.join(d, 'doi.json'), os.path.join(d, 'doi-hinh.md'), os.path.join(d, 'lich.json')
+        srv.CLAUDE = __file__
+        self.mo = []
+        srv.doi_may_mo = lambda vai, ten: (self.mo.append((vai, ten)) or self.Gia())
+        srv.DOI_MAY.update(bat=False, p={})
+        with srv.lock:
+            self.vai_cu = srv.snap.get('vai')
+
+    def tearDown(self):
+        srv.DOI_MAY.update(bat=False, p={})
+        srv.VAI_CHUNG, srv.DOI_MAY_FILE, srv.doi_may_mo, srv.CLAUDE, srv.DOI_FILE, srv.LICH_FILE = self.cu
+        with srv.lock:
+            srv.snap['vai'] = self.vai_cu
+
+    def test_bat_doi_moi_vai_mot_tro_ly(self):
+        self.assertIn('error', post('/api/act', {'do': 'doi_may_bat'})[1])                 # chưa có vai thì chưa bật được
+        post('/api/act', {'do': 'doi_mau'})
+        r = post('/api/act', {'do': 'doi_may_bat'})[1]
+        self.assertIn('4 trợ lý', r['msg'])
+        self.assertEqual(sorted(self.mo), [('bao-gia', 'claude-1'), ('cong-no', 'claude-2'), ('hop-dong', 'claude-3'), ('thu-ky', 'claude-4')])
+        self.assertEqual(srv.snapshot(0)['doi_may'], {'bat': True, 'vai': ['bao-gia', 'cong-no', 'hop-dong', 'thu-ky'], 'nguoi': 'Doi-may-chu'})
+        self.assertEqual(srv.doi_may_tick(), 4)
+        self.assertEqual(len(self.mo), 4)                                                   # đang chạy thì không mở thêm
+        srv.DOI_MAY['p']['cong-no'].song = False                                            # một trợ lý chết
+        srv.doi_may_tick()
+        self.assertEqual(self.mo[-1], ('cong-no', 'claude-2'))                              # được mở lại, đúng tên cũ
+        shutil.rmtree(os.path.join(srv.VAI_CHUNG, 'thu-ky'))                                # chủ xoá một vai
+        tho = srv.DOI_MAY['p']['thu-ky']
+        self.assertEqual(srv.doi_may_tick(), 3)
+        self.assertFalse(tho.song)
+        con = list(srv.DOI_MAY['p'].values())
+        self.assertIn('đã tắt', post('/api/act', {'do': 'doi_may_tat'})[1]['msg'])
+        self.assertTrue(all(not p.song for p in con))
+        self.assertEqual(srv.snapshot(0)['doi_may']['vai'], [])
+        with open(srv.DOI_MAY_FILE, encoding='utf-8') as f:
+            self.assertEqual(json.load(f), {'bat': False})                                  # lựa chọn bật tắt sống qua khởi động lại
+
+
 if __name__ == '__main__':
     ok = False
     try:
