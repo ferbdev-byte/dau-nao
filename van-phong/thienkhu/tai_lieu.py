@@ -18,6 +18,8 @@ import sqlite3
 import unicodedata
 import zipfile
 
+from . import ocr
+
 XIN, TRA, NHAN = 'xin', 'tra', 'Tai-lieu-nhan'
 LUU_TRU, MAT = 'Luu-tru', 'Mat'   # kho chỉ nằm trên máy chủ; thư mục con Mat thì chủ duyệt mới đưa
 GIOI_HAN_GIO = 30               # số tài liệu một người lấy được trong một giờ; vượt thì dừng và báo chủ
@@ -91,9 +93,14 @@ def doc_chu(p):
             try:
                 import pypdf
             except ImportError:
-                return ''
+                return ocr.doc(p)[:TOI_DA_CHU]
             r = pypdf.PdfReader(p)
-            return ' '.join((tr.extract_text() or '') for tr in r.pages[:80])[:TOI_DA_CHU]
+            chu = ' '.join((tr.extract_text() or '') for tr in r.pages[:80])[:TOI_DA_CHU]
+            if len(chu.strip()) < 40:          # PDF không có lớp chữ: là bản scan, đọc bằng OCR
+                chu = ocr.doc(p) or chu
+            return chu
+        if duoi in ocr.DUOI_ANH:
+            return ocr.doc(p)[:TOI_DA_CHU]
     except Exception:
         return ''
     return ''
@@ -182,9 +189,10 @@ def quet(kho, db):
     # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
     ban = c.execute('PRAGMA user_version').fetchone()[0]
     da = ban - 16 if ban >= 16 else {0: 0, 1: 1}.get(ban, 3)
-    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0)
+    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0) | (8 if ocr.co() else 0)
     lai_het = not da & 1
-    lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ())
+    lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ()) + (
+        ocr.DUOI_ANH + ('.pdf',) if can & 8 and not da & 8 else ())
     for rel, khu, chu in _liet_ke(kho):
         p = os.path.join(kho, rel)
         try:
