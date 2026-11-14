@@ -1215,7 +1215,7 @@ def ql_lam_duyet_ke_hoach(ma, quyet):
             b = next((x for x in (kh or {}).get('buoc', []) if x['so'] == int(so)), None)
             if not kh or kh['tt'] != ke_hoach.CHO_DUYET or b is None:
                 raise RuntimeError('kế hoạch không còn chờ duyệt')
-            b.update(nguoi_cu=b['nguoi'], nguoi=moi, vai='')
+            ke_hoach.doi_nguoi(b, moi)
             kh_luu(kh)
         doi = 'Đã đổi bước %s sang %s. ' % (so, moi)
     r = kh_act('plan_ok', {'id': ma, 'quan_ly': True})
