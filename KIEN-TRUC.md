@@ -142,6 +142,12 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Tự gộp khi kiểm thử đạt.** `.github/workflows/kiem-thu.yml` chạy kiểm thử cho mỗi PR vào `main`; đạt và PR do chủ repo mở từ chính repo này thì tự gộp. Máy chủ tự cập nhật theo `main` như trước.
 
+**Việc định kỳ.** Chủ đặt một lần trên trang (tên, việc, người hoặc đầu não, nhịp ngày, tuần, tháng, giờ); lịch nằm trong `Nhat-ky\lich.json`. Mỗi 30 giây `lich_tick` giao các việc đến hạn, mỗi kỳ đúng một lần; máy chủ tắt lúc đến giờ thì bật lại trong ngày vẫn giao. Việc thường vào thẳng hộp thư như lệnh giao tay; việc lớn chỉ đưa đầu não lập kế hoạch nên vẫn qua khâu duyệt. Tối đa 30 lịch.
+
+**Trần gọi AI.** Mọi lần máy chủ gọi Claude (hỏi đáp, lập kế hoạch, quản lý, đặt tên tài liệu) đều xin qua `ai_xin`. Quá `tran_goi_ai` lần trong ngày (mặc định 300, 0 là bỏ trần) thì từ chối tới hết ngày và báo ở Cần để ý. Trần này không tính các phiên Claude chạy trên máy nhân viên.
+
+**Đội hình.** Toàn bộ vai (nguyên văn `VAI.md`) và việc định kỳ gói được vào `_DAU-NAO\doi-hinh.md` để lưu git hay chép sang nơi khác; file chỉ có chữ, không có khoá. Nhập và "Tạo đội hình mẫu" chỉ thêm vai chưa có, không ghi đè, và tên vai phải hợp lệ nên không tạo được gì ngoài `Chung\Claude\vai`.
+
 **Trạm tự cập nhật.** `tram\dong_goi.py` dựng xong thì đặt `Tram.exe` và `phien-ban.json` (mã băm, kích thước) vào `Chung\Claude\tram`. Trạm trên máy nhân viên so mã băm lúc khởi động và mỗi năm phút; có bản mới đã về trọn, đúng mã băm, và không trợ lý nào đang làm dở thì nó tự thay mình rồi chạy lại. Thư mục `Chung` trên máy chủ phải để kiểu chỉ gửi trong Syncthing, để không máy nhân viên nào đẩy được một `Tram.exe` khác lên.
 
 **Mọi trợ lý đọc quy tắc trước khi làm.** Trạm đặt cùng một khối quy tắc công ty vào `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ở thư mục làm việc và chép kỹ năng vào `.claude\skills`, nên cả trợ lý cá nhân người dùng tự mở (Claude Code, Codex, Gemini CLI) cũng đọc quy tắc và thấy kỹ năng ngay khi mở phiên. Đặc tả ở mục 9 của `GIAO-THUC.md`.

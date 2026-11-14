@@ -382,6 +382,15 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--pa
 .qd b{display:block;font-weight:600;font-size:13.5px}
 .qd small{display:block;color:var(--muted);font-size:12px}
 .qd .none{border-left:0;padding-left:0;color:var(--muted)}
+.qd li.tat{border-left-color:var(--line);color:var(--muted)}
+.qd .nut2{margin-top:5px}.qd .nut2 .btn{font-size:12px;padding:2px 10px}
+.gap{margin-top:12px;font-size:13.5px}.gap summary{cursor:pointer;font-weight:600;color:var(--accent)}.gap .fine{margin:8px 0}
+.lf{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;margin-top:10px}
+.lf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);min-width:0}
+.lf label:nth-child(-n+2),.lf button{grid-column:1/-1}.lf button{justify-self:start}
+.lf input,.lf select,.lf textarea{font:inherit;font-size:13.5px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;min-width:0;width:100%;box-sizing:border-box;resize:vertical}
+.lf input:focus-visible,.lf select:focus-visible,.lf textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+[data-tram] #lich{display:none}
 .tn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
 .tn li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start}
 .tn i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:13px;background:var(--t-blue);color:var(--accent)}
@@ -561,6 +570,29 @@ dialog.pal::backdrop{background:#0f1b2d59}
           <h2>Quản lý <small>Claude trên máy chủ</small></h2>
           <p class="noi" id="ql-noi"></p>
           <ul class="qd" id="ql-ds"></ul>
+        </section>
+        <section id="lich" aria-label="Việc định kỳ" hidden>
+          <h2>Việc định kỳ <small id="lich-ai"></small></h2>
+          <ul class="qd" id="lich-ds"></ul>
+          <details class="gap">
+            <summary>Đặt việc định kỳ</summary>
+            <form id="lich-f" class="lf">
+              <label>Tên gọi<input name="ten" maxlength="60" required placeholder="Chốt công nợ tuần"></label>
+              <label>Việc cần làm mỗi kỳ<textarea name="viec" rows="3" maxlength="1500" required placeholder="Đối chiếu công nợ tuần này với phiếu cân, lập bảng chênh lệch"></textarea></label>
+              <label>Giao cho<select name="nguoi" id="lich-nguoi"></select></label>
+              <label>Vai<select name="vai" id="lich-vai"></select></label>
+              <label>Lặp<select name="nhip" id="lich-nhip"><option value="ngay">Mỗi ngày</option><option value="ngay-lam">Thứ Hai đến thứ Bảy</option><option value="tuan">Mỗi tuần</option><option value="thang">Mỗi tháng</option></select></label>
+              <label id="lich-thu-l" hidden>Vào<select name="thu"><option value="0">Thứ Hai</option><option value="1">Thứ Ba</option><option value="2">Thứ Tư</option><option value="3">Thứ Năm</option><option value="4">Thứ Sáu</option><option value="5">Thứ Bảy</option><option value="6">Chủ nhật</option></select></label>
+              <label id="lich-ngay-l" hidden>Ngày trong tháng<input name="ngay" type="number" min="1" max="28" value="1"></label>
+              <label>Giờ<input name="gio" type="time" value="08:00" required></label>
+              <button type="submit" class="btn go">Đặt việc định kỳ</button>
+            </form>
+          </details>
+          <details class="gap">
+            <summary>Đội hình</summary>
+            <p class="fine">Đội hình là toàn bộ vai và việc định kỳ, gói trong một file Markdown ở _DAU-NAO\doi-hinh.md. Nhập và tạo mẫu không ghi đè vai đã có.</p>
+            <div class="nut2"><button type="button" class="btn" data-doi="doi_mau">Tạo đội hình mẫu</button><button type="button" class="btn" data-doi="doi_xuat">Xuất ra file</button><button type="button" class="btn" data-doi="doi_nhap">Nhập từ file</button></div>
+          </details>
         </section>
         <section id="ops" aria-label="Cần để ý">
           <h2>Cần để ý <small id="watch-count"></small></h2>

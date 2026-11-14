@@ -165,6 +165,7 @@ function updOps(){
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
   renderKh();
   renderQl();
+  renderLich();
   renderTram();
 }
 
@@ -184,6 +185,29 @@ function renderQl(){
     +'<small>'+(q.lan_cuoi?'Lần quyết gần nhất: '+ago(q.lan_cuoi)+'. ':'Từ lúc máy chủ chạy chưa có việc nào cần quyết. ')+(q.cho_chu?q.cho_chu+' việc đã chuyển lên anh. ':'')+(q.dieu_le?'Điều lệ: '+esc(q.dieu_le):'Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.')+'</small></span>';
   $('ql-ds').innerHTML=(q.qd||[]).slice(0,6).map(d=>'<li class="'+(d.quyet==='hoi-chu'?'hoi':'')+'"><b>'+esc(d.quyet==='hoi-chu'?'Chuyển lên anh':'Đã quyết: '+d.nghia)+'</b>'+esc(short(d.viec,150))+'<small>'+esc(d.ly_do||'không ghi lý do')+' '+ago(d.luc)+'</small></li>').join('')
     ||'<li class="none">Chưa có quyết định nào. Khi có phiếu xin tài liệu cần duyệt, kế hoạch chờ duyệt hay bước việc bị trả lại, quyết định hiện ở đây.</li>';
+}
+/* việc định kỳ: danh sách, lần chạy tới, và số lần máy chủ đã gọi AI hôm nay so với trần */
+var lichKey='';
+function renderLich(){
+  const el=$('lich');if(!el)return;if(!live||tramOn){el.hidden=true;return}el.hidden=false;
+  const ds=LIVE.lich||[],ai=LIVE.goi_ai||{},vs=(LIVE.vai||[]).map(v=>v.name),ng=ROOMS.map(r=>r.staff);
+  const k=JSON.stringify([ds.map(l=>[l.id,l.bat,l.toi,l.so_lan,l.loi]),ai.so,ai.tran,vs,ng]);if(k===lichKey)return;lichKey=k;
+  $('lich-ai').textContent='AI hôm nay: '+(ai.so||0)+(ai.tran?' / '+ai.tran+' lần':' lần');
+  $('lich-ds').innerHTML=ds.map(l=>'<li class="'+(l.bat?'':'tat')+'"><b>'+esc(l.ten)+'</b>'+esc(l.mo_ta)+(l.kieu==='lon'?', đầu não lập kế hoạch':', giao '+esc(l.nguoi)+(l.vai?' (vai '+esc(l.vai)+')':''))
+    +'<small>'+(l.bat?(l.toi?'Lần tới: '+esc(l.toi)+'. ':''):'Đang tạm dừng. ')+'Đã chạy '+(l.so_lan||0)+' lần.'+(l.loi?' Kỳ gần nhất không giao được: '+esc(l.loi):'')+'</small>'
+    +'<span class="nut2"><button type="button" class="btn" data-lich="lich_bat" data-id="'+esc(l.id)+'">'+(l.bat?'Tạm dừng':'Chạy lại')+'</button><button type="button" class="btn" data-lich="lich_del" data-id="'+esc(l.id)+'">Xoá</button></span></li>').join('')
+    ||'<li class="none">Chưa có việc định kỳ nào. Đặt một việc, trung tâm tự giao đúng giờ mỗi kỳ.</li>';
+  const sn=$('lich-nguoi'),sv=$('lich-vai'),cn=sn.value,cv=sv.value;
+  sn.innerHTML='<option value="">Đầu não lập kế hoạch</option>'+ng.map(n=>'<option>'+esc(n)+'</option>').join('');sn.value=ng.indexOf(cn)>=0?cn:(ng[0]||'');
+  sv.innerHTML='<option value="">Không cần vai</option>'+vs.map(n=>'<option>'+esc(n)+'</option>').join('');sv.value=vs.indexOf(cv)>=0?cv:'';
+}
+if($('lich')){
+  const nh=$('lich-nhip'),doi=()=>{$('lich-thu-l').hidden=nh.value!=='tuan';$('lich-ngay-l').hidden=nh.value!=='thang'};nh.addEventListener('change',doi);doi();
+  $('lich-f').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f)),b=f.querySelector('button');
+    d.do='lich_add';d.kieu=d.nguoi?'viec':'lon';b.disabled=true;const j=await hostAct(d,'brain');b.disabled=false;if(!j.error){f.ten.value='';f.viec.value='';f.closest('details').open=false}});
+  $('lich').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.lich){b.disabled=true;await hostAct({do:b.dataset.lich,id:b.dataset.id},'brain');b.disabled=false}
+    else if(b.dataset.doi){b.disabled=true;await hostAct({do:b.dataset.doi},'brain');b.disabled=false}});
 }
 function renderKh(force){
   const ds=khList(),k=JSON.stringify(ds.map(p=>[p.id,p.tt,p.buoc.map(b=>b.so+b.tt+b.nguoi+(b.ket_qua||'').length).join()]))+'|'+ROOMS.map(r=>r.staff).join();
