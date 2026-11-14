@@ -1,0 +1,203 @@
+# -*- coding: utf-8 -*-
+"""Chạy thử toàn hệ thống khi chưa có nhân viên: python thu-nghiem\\chay_thu.py
+
+Tạo hai nhân viên thử (Thu-1, Thu-2) và một kho tài liệu mẫu ngay trên máy chủ, chạy Trạm thật với Claude thật cho hai người đó,
+giao việc qua đúng cổng trang điều hành dùng, rồi chấm từng bước. Xong thì dọn: mọi thứ đã tạo được chuyển vào _DAU-NAO\\Cho-xoa.
+Thêm --giu để giữ lại mà xem. Chỉ dùng thư viện chuẩn. Máy chủ phải đang chạy.
+"""
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+KHO = os.environ.get('DAUNAO_KHO', r'C:\Kho')
+CONG = int(os.environ.get('DAUNAO_PORT', '8765'))
+GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TRAM = os.path.join(GOC, 'tram', 'tram.py')
+NGUOI = ('Thu-1', 'Thu-2')
+MAU = os.path.join(KHO, 'Luu-tru', 'Thu-mau')
+KQ = []
+
+
+def goi(duong, than=None):
+    req = urllib.request.Request('http://127.0.0.1:%d%s' % (CONG, duong), data=json.dumps(than).encode() if than is not None else None,
+                                 headers={'Content-Type': 'application/json', 'X-DauNao': '1'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def cho(dieu_kien, giay, nhip=5):
+    """Chờ tới khi dieu_kien() trả về thứ gì đó khác rỗng, hoặc hết giờ. Trả về thứ đó."""
+    het = time.time() + giay
+    while time.time() < het:
+        try:
+            x = dieu_kien()
+        except Exception:
+            x = None
+        if x:
+            return x
+        time.sleep(nhip)
+    return None
+
+
+def cham(ten, dat, ghi=''):
+    KQ.append((ten, bool(dat), ' '.join(str(ghi).split())[:240]))
+    print('%s  %s  %s' % ('ĐẠT ' if dat else 'HỎNG', ten, KQ[-1][2]), flush=True)
+
+
+def viet(p, chu):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(chu)
+
+
+def dung_mau():
+    khach = ['Minh Long', 'Thép Việt', 'Hoà Phát Nam', 'Tân Tiến', 'Đại Phát']
+    hang = ['sắt vụn', 'nhôm phế', 'đồng phế', 'inox phế', 'giấy carton']
+    ten_xau = ['scan_%04d.txt', 'New Text Document (%d).txt', 'IMG_%d.txt', 'doc%d_final_final.txt', 'tai lieu %d.txt']
+    n = 0
+    for i, k in enumerate(khach):
+        n += 1
+        viet(os.path.join(MAU, ten_xau[i % 5] % (40 + n)), 'HỢP ĐỒNG MUA BÁN PHẾ LIỆU\nSố: %02d/2026/HĐMB\nBên bán: Công ty %s\nBên mua: Công Ty Bảo Long Scrap\n'
+             'Hàng hoá: %s, khối lượng %d tấn, đơn giá %d đồng/kg.\nThanh toán trong 15 ngày kể từ ngày giao hàng.\nNgày ký: %02d/10/2026.\n' % (n, k, hang[i], 10 + 5 * i, 7000 + 900 * i, 3 + i))
+        n += 1
+        viet(os.path.join(MAU, ten_xau[(i + 1) % 5] % (40 + n)), 'BÁO GIÁ THU MUA\nKính gửi: Công ty %s\nLoại hàng: %s\nĐơn giá: %d đồng/kg, giao tại bãi.\nHiệu lực 7 ngày từ %02d/11/2026.\n' % (k, hang[i], 6800 + 850 * i, 2 + i))
+        n += 1
+        viet(os.path.join(MAU, ten_xau[(i + 2) % 5] % (40 + n)), 'HOÁ ĐƠN GIÁ TRỊ GIA TĂNG\nSố hoá đơn: 00%03d\nĐơn vị mua: Công ty %s\nHàng hoá: %s\nThành tiền: %d.000.000 đồng\nNgày %02d/10/2026\n' % (100 + n, k, hang[i], 80 + 37 * i, 10 + i))
+        n += 1
+        viet(os.path.join(MAU, ten_xau[(i + 3) % 5] % (40 + n)), 'PHIẾU CÂN\nSố phiếu: PC-%04d\nKhách: Công ty %s\nLoại hàng: %s\nCân có tải: %d kg. Cân không tải: %d kg. Khối lượng hàng: %d kg.\nNgày cân: %02d/11/2026\n' % (500 + n, k, hang[i], 18400 + 900 * i, 7200, 11200 + 900 * i, 1 + i))
+    shutil.copyfile(os.path.join(MAU, ten_xau[0] % 41), os.path.join(MAU, 'ban chep (1).txt'))     # một bản trùng
+    viet(os.path.join(MAU, 'Thumbs.db'), 'x')                                                      # rác
+    viet(os.path.join(MAU, 'ghi tam.tmp'), 'x')
+    viet(os.path.join(KHO, 'Nhan-vien', 'Thu-1', 'Cong no thang 10.csv'), 'Khach,Con no,Han\nMinh Long,120000000,30/11/2026\nThep Viet,45500000,05/12/2026\nHoa Phat Nam,18200000,12/12/2026\n')
+    viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Bien ban giao nhan Tan Tien.txt'), 'BIÊN BẢN GIAO NHẬN HÀNG\nBên giao: Công ty Tân Tiến. Bên nhận: Công Ty Bảo Long Scrap.\nHàng: inox phế 14 tấn. Ngày 05/11/2026.\n')
+    return n
+
+
+def viec(nguoi, ma):
+    return next((t for t in goi('/api/state')['tasks'] if t.get('staff') == nguoi and t.get('id') == ma), None)
+
+
+def main():
+    giu = '--giu' in sys.argv
+    tram, luc = [], datetime.datetime.now()
+    try:
+        s = goi('/api/state')
+    except Exception as e:
+        print('Máy chủ không trả lời ở cổng %d: %s' % (CONG, e))
+        return 2
+    cham('Máy chủ đang chạy, quản lý đang bật', s['quan_ly']['bat'] and s['quan_ly']['claude'], 'gọi AI hôm nay %s/%s' % (s['goi_ai']['so'], s['goi_ai']['tran']))
+    da_co = [n for n in NGUOI if os.path.exists(os.path.join(KHO, 'Nhan-vien', n))] + ([MAU] if os.path.exists(MAU) else [])
+    if da_co:
+        print('Đã có sẵn: %s. Dọn lần chạy trước rồi chạy lại.' % ', '.join(da_co))
+        return 2
+    try:
+        so_mau = dung_mau()
+        ok = cho(lambda: all(n in [u['name'] for u in goi('/api/state')['staff']] for n in NGUOI), 90)
+        cham('Máy chủ nhận ra hai nhân viên thử', ok)
+        for n in NGUOI:
+            tram.append(subprocess.Popen([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', n), '--nghi', '5', '--khong-cap-may', '--chung', os.path.join(KHO, 'Chung', 'Claude')],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)))
+        ok = cho(lambda: all(any(a.get('active') for a in u.get('agents') or []) for u in goi('/api/state')['staff'] if u['name'] in NGUOI), 120)
+        cham('Trợ lý của hai người báo về trung tâm', ok)
+
+        # 1. giao thẳng một việc, đòi kết quả có bảng
+        r = goi('/api/act', {'do': 'assign', 'staff': 'Thu-1', 'text': 'Đọc file "Cong no thang 10.csv" trong thư mục này. Cho biết tổng công nợ và khách nào nợ nhiều nhất. '
+                                                                  'Trong câu trả lời cuối, viết thêm bảng công nợ theo từng khách bằng khối ```bang như đã dặn.'})
+        ma = (r.get('msg') or '').split()[3] if r.get('msg') else ''
+        cham('Giao thẳng một việc cho Thu-1', bool(ma), r.get('msg') or r.get('error'))
+        t = cho(lambda: (lambda x: x if x and x['state'] == 'xong' else None)(viec('Thu-1', ma)), 420) if ma else None
+        cham('Trợ lý nhận và làm xong việc', t, (t or {}).get('ket_qua', 'quá 7 phút chưa xong'))
+        cham('Kết quả có con số đúng (183.700.000)', t and '183' in (t.get('ket_qua') or '').replace(',', '.'), '')
+        cham('Kết quả có bảng hiện được trên trang', t and any(h.get('kieu') == 'bang' for h in t.get('hien') or []), '%d hàng' % len(((t or {}).get('hien') or [{}])[0].get('dong', [])))
+
+        # 2. kho tài liệu: rác bị bỏ, đầu não đặt tên, trùng được gộp
+        ds = cho(lambda: (lambda j: j['ds'] if len(j['ds']) >= 5 else None)(goi('/api/act', {'do': 'doc_tim', 'q': 'hợp đồng'})), 300)
+        ml = goi('/api/state')['muc_luc']
+        cham('Sổ tài liệu nhận %d tài liệu mẫu, bỏ 2 file rác' % so_mau, ml['tong'] >= so_mau and ml['tong'] <= so_mau + 8, 'sổ có %d tài liệu' % ml['tong'])
+        ok = cho(lambda: goi('/api/state')['muc_luc']['cho_ten'] == 0, 600, 10)
+        ml = goi('/api/state')['muc_luc']
+        cham('Đầu não đặt tên và xếp loại hết tài liệu', ok, json.dumps(ml.get('muc'), ensure_ascii=False))
+        cham('Xếp đúng loại: có Hợp đồng, Báo giá, Hoá đơn, Phiếu cân', all(ml.get('muc', {}).get(k, 0) >= 3 for k in ('Hợp đồng', 'Báo giá', 'Hoá đơn', 'Phiếu cân')), '')
+        j = goi('/api/act', {'do': 'doc_tim', 'q': 'hợp đồng Minh Long'})['ds']
+        cham('Tìm "hợp đồng Minh Long" ra đúng tài liệu, bản trùng được gộp', j and 'minh long' in (j[0]['ten'] + j[0]['file']).lower() and j[0]['ban_sao'] >= 1, (j[0]['ten'] if j else 'không ra gì'))
+
+        # 3. nhân viên xin tài liệu: của kho thì đưa ngay; của người khác thì quản lý quyết theo điều lệ
+        r = subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', 'hoá đơn Thép Việt'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
+        out = r.stdout.decode('utf-8', 'replace')
+        nhan = os.path.join(KHO, 'Nhan-vien', 'Thu-1', 'Tai-lieu-nhan')
+        cham('Xin "hoá đơn Thép Việt": máy chủ nhận ra đúng một tài liệu, không bắt chọn', '--lay-so' not in out, out.strip().split('\n')[0 if '--lay-so' in out else -1])
+        if '--lay-so' in out:          # máy chủ đưa danh sách: lấy tài liệu đứng đầu
+            import re
+            m = re.search(r'số (\d+):', out)
+            r = subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay-so', m.group(1) if m else '0'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
+            out = r.stdout.decode('utf-8', 'replace')
+        cham('Đúng hoá đơn của Thép Việt về thư mục Thu-1, không cần duyệt', os.path.isdir(nhan) and any('thep viet' in f.lower() or 'thép việt' in f.lower() for f in os.listdir(nhan)), out.strip().split('\n')[-1])
+        r = subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', 'biên bản giao nhận Tân Tiến'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
+        out = r.stdout.decode('utf-8', 'replace')
+        cham('Thu-1 xin tài liệu trong thư mục Thu-2: phải chờ duyệt', 'duyệt' in out.lower(), out.strip().split('\n')[-1])
+        truoc = len(os.listdir(nhan)) if os.path.isdir(nhan) else 0
+        ok = cho(lambda: len(os.listdir(nhan)) > truoc, 240)
+        qd = [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('tl:')]
+        cham('Quản lý tự duyệt theo điều lệ và file về tới Thu-1', ok, (qd[0]['nghia'] + '. ' + qd[0]['ly_do']) if qd else 'quản lý chưa quyết')
+
+        # 4. việc lớn: đầu não lập kế hoạch, quản lý duyệt, hai người làm lần lượt, quản lý soát
+        r = goi('/api/act', {'do': 'plan', 'muc_tieu': 'Tổng hợp công nợ tháng 10 thành báo cáo nội bộ: Thu-1 đọc file "Cong no thang 10.csv" trong thư mục của mình và tóm tắt công nợ theo từng khách; '
+                                                       'sau đó Thu-2 dựa vào tóm tắt đó lập bảng xếp hạng khách theo số nợ từ cao xuống thấp, lưu thành file .md trong thư mục của mình.'})
+        kid = r.get('id')
+        cham('Giao việc lớn cho quản lý', bool(kid), r.get('msg') or r.get('error'))
+        kh = lambda: next((k for k in goi('/api/state')['ke_hoach'] if k['id'] == kid), None)
+        k = cho(lambda: (lambda x: x if x and x['tt'] != 'dang-lap' else None)(kh()), 480) if kid else None
+        cham('Đầu não lập xong kế hoạch', k and k['tt'] != 'loi' and k['buoc'], '%d bước: %s' % (len((k or {}).get('buoc', [])), '; '.join('%s làm bước %d' % (b['nguoi'], b['so']) for b in (k or {}).get('buoc', []))) if k else '')
+        k = cho(lambda: (lambda x: x if x and x['tt'] in ('dang-chay', 'xong') else None)(kh()), 240) if k and k['tt'] == 'cho-duyet' else k
+        qd = [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'] == 'khd:' + str(kid)]
+        cham('Quản lý tự duyệt kế hoạch theo điều lệ', k and k['tt'] in ('dang-chay', 'xong'), (qd[0]['nghia'] + '. ' + qd[0]['ly_do']) if qd else 'quản lý chưa quyết')
+        k = cho(lambda: (lambda x: x if x and x['tt'] == 'xong' else None)(kh()), 1200, 10) if k and k['tt'] in ('dang-chay', 'xong') else None
+        cuoi = kh() or {}
+        cham('Các bước chạy lần lượt tới xong', k, '; '.join('bước %d %s' % (b['so'], b['tt']) for b in cuoi.get('buoc', [])))
+        thu = [f for f in os.listdir(os.path.join(KHO, 'Nhan-vien', 'Thu-2')) if f.lower().endswith('.md') and f not in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md')]
+        cham('Thu-2 có file bảng xếp hạng trong thư mục của mình', thu, ', '.join(thu))
+        soat = [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('khs:' + str(kid))]
+        cham('Quản lý soát kết quả từng bước', soat, '; '.join(d['nghia'] for d in soat))
+    finally:
+        for p in tram:
+            p.terminate()
+        try:                               # kế hoạch thử còn dang dở thì bỏ, để không nằm chờ chủ duyệt
+            for k in goi('/api/state')['ke_hoach']:
+                if k['id'] == locals().get('kid') and k['tt'] in ('cho-duyet', 'dang-chay', 'loi'):
+                    goi('/api/act', {'do': 'plan_drop', 'id': k['id']})
+        except Exception:
+            pass
+        s = goi('/api/state')
+        dat = sum(1 for k in KQ if k[1])
+        L = ['# Chạy thử toàn hệ thống, %s' % luc.strftime('%d/%m/%Y %H:%M'), '', 'Đạt %d trên %d bước, trong %d phút. Máy chủ đã gọi AI %s lần hôm nay (trần %s).' % (
+            dat, len(KQ), (datetime.datetime.now() - luc).seconds // 60, s['goi_ai']['so'], s['goi_ai']['tran']), '', '| Bước | Kết quả | Ghi chú |', '|---|---|---|']
+        L += ['| %s | %s | %s |' % (t, 'Đạt' if d else 'HỎNG', g.replace('|', '/')) for t, d, g in KQ]
+        bc = os.path.join(KHO, '_DAU-NAO', 'Bao-cao', 'Chay-thu %s.md' % luc.strftime('%Y-%m-%d %H%M'))
+        viet(bc, '\n'.join(L) + '\n')
+        print('\nĐạt %d/%d. Báo cáo: %s' % (dat, len(KQ), bc))
+        if not giu:
+            time.sleep(3)
+            dich = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'chay-thu-' + luc.strftime('%Y%m%d-%H%M%S'))
+            os.makedirs(dich, exist_ok=True)
+            for p in [os.path.join(KHO, 'Nhan-vien', n) for n in NGUOI] + [MAU]:
+                if os.path.exists(p):
+                    try:
+                        shutil.move(p, os.path.join(dich, os.path.basename(p)))
+                    except OSError as e:
+                        print('Chưa dọn được %s: %s' % (p, e))
+            print('Đã dọn nhân viên thử và tài liệu mẫu vào %s' % dich)
+    return 0 if KQ and all(k[1] for k in KQ) else 1
+
+
+if __name__ == '__main__':
+    for luong in (sys.stdout, sys.stderr):
+        try:
+            luong.reconfigure(encoding='utf-8', errors='replace')
+        except Exception:
+            pass
+    sys.exit(main())

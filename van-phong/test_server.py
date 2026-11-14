@@ -1949,6 +1949,15 @@ class KhoTaiLieuSach(unittest.TestCase):
         self.assertEqual(len(tai_lieu.theo_loai(self.db, '')), 2)
         self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 0)               # quét lại không đọc lại gì
 
+    def test_ten_khop_du_thi_dua_thang_du_noi_dung_file_khac_cung_co_cac_tu_do(self):
+        viet(os.path.join(self.kho, 'Chung', 'Hoa don Thep Viet 00102.txt'), 'Hoá đơn giá trị gia tăng, đơn vị mua Thép Việt')
+        viet(os.path.join(self.kho, 'Chung', 'Phieu can 0507.txt'), 'Phiếu cân hàng hoá của Thép Việt, đơn giá theo hợp đồng')   # có đủ hoa, don, thep, viet trong nội dung
+        tai_lieu.quet(self.kho, self.db)
+        ds, chac = tai_lieu.tim(self.db, 'hoá đơn Thép Việt')
+        self.assertEqual((len(ds), chac, ds[0]['ten']), (2, True, 'Hoa don Thep Viet 00102.txt'))
+        ds, chac = tai_lieu.tim(self.db, 'Thép Việt')
+        self.assertFalse(chac)                                                 # hỏi chung chung thì vẫn đưa danh sách để chọn
+
     def test_doc_lai_mot_luot_khi_so_len_ban_moi_va_giu_ten_da_dat(self):
         tai_lieu.quet(self.kho, self.db)
         c = tai_lieu.mo(self.db)
