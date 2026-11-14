@@ -13,6 +13,7 @@ SHELL = ('<!doctype html><html lang="vi"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
          '<style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}'
          'img{max-width:100%}[hidden]{display:none!important}</style></head><body>')
+THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # file nằm cạnh index.html; gsap và lenis thiếu thì trang vẫn chạy
 
 
 def read(name):
@@ -22,7 +23,7 @@ def read(name):
 def build():
     js = "".join(read("s%d.js" % i) for i in range(1, 7))
     page = (read("head.html").rstrip("\n") + "\n"
-            + '<script src="three.min.js"></script>\n<script src="OrbitControls.js"></script>\n'
+            + "".join('<script src="%s"></script>\n' % t for t in THU_VIEN)
             + "<script>\n" + js + "</script>\n")
     return SHELL + page + "</body></html>\n"
 
