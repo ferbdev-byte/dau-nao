@@ -163,9 +163,48 @@ def main():
         cham('Thu-2 có file bảng xếp hạng trong thư mục của mình', thu, ', '.join(thu))
         soat = [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('khs:' + str(kid))]
         cham('Quản lý soát kết quả từng bước', soat, '; '.join(d['nghia'] for d in soat))
+
+        # 5. việc định kỳ: đặt lịch chạy sau hai phút, trung tâm phải tự giao đúng giờ
+        gio = datetime.datetime.now() + datetime.timedelta(minutes=2)
+        if gio.date() == datetime.date.today():
+            r = goi('/api/act', {'do': 'lich_add', 'ten': 'Chạy thử định kỳ', 'viec': 'Đếm số file .csv trong thư mục này và trả lời bằng một câu ngắn.', 'nhip': 'ngay', 'gio': gio.strftime('%H:%M'), 'nguoi': 'Thu-1'})
+            lich_id = r.get('id')
+            cham('Đặt một việc định kỳ lúc %s' % gio.strftime('%H:%M'), bool(lich_id), r.get('msg') or r.get('error'))
+            dk = lambda: next((t for t in goi('/api/state')['tasks'] if t.get('staff') == 'Thu-1' and 'Chạy thử định kỳ' in (t.get('title') or '')), None)
+            t = cho(dk, 240)
+            cham('Đến giờ trung tâm tự giao việc định kỳ', t, 'giao lúc %s' % datetime.datetime.now().strftime('%H:%M:%S') if t else 'quá 4 phút chưa thấy việc')
+            t = cho(lambda: (lambda x: x if x and x['state'] == 'xong' else None)(dk()), 420) if t else None
+            cham('Trợ lý làm xong việc định kỳ', t, (t or {}).get('ket_qua', ''))
+
+        # 6. việc kẹt: tắt trợ lý của Thu-2, để một việc đã chờ ba giờ ở đó; quản lý phải rút lại và giao cho Thu-1
+        tram[1].terminate()
+        time.sleep(2)
+        tt = os.path.join(KHO, 'Nhan-vien', 'Thu-2', '_hop-thu', 'trang-thai')      # máy tắt hẳn thì file trạng thái cũ dần; ở đây bỏ luôn cho khỏi chờ 10 phút
+        for f in os.listdir(tt) if os.path.isdir(tt) else []:
+            os.remove(os.path.join(tt, f))
+        ok = cho(lambda: not any(a.get('active') for u in goi('/api/state')['staff'] if u['name'] == 'Thu-2' for a in u.get('agents') or []), 420)
+        cham('Trung tâm nhận ra trợ lý của Thu-2 đã dừng', ok)
+        sys.path.insert(0, os.path.join(GOC, 'van-phong'))
+        from thienkhu import hop_thu
+        ma_ket = hop_thu.dat_viec(KHO, 'Thu-2', 'Việc thử chuyển người: trả lời bằng một câu, hôm nay là thứ mấy trong tuần.', datetime.datetime.now() - datetime.timedelta(hours=3))
+        goc = os.path.join(KHO, 'Nhan-vien', 'Thu-2', '_hop-thu', 'viec-moi', ma_ket + '.md')
+        with open(goc, 'rb') as f:
+            truoc = f.read()
+        qd = cho(lambda: [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'] == 'vk:Thu-2:' + ma_ket], 300)
+        cham('Quản lý thấy việc kẹt và quyết theo điều lệ', qd and qd[0]['quyet'].startswith('chuyen:'), (qd[0]['nghia'] + '. ' + qd[0]['ly_do']) if qd else 'quá 5 phút quản lý chưa quyết')
+        with open(goc, 'rb') as f:
+            cham('File việc của Thu-2 nguyên vẹn, có phiếu rút riêng', f.read() == truoc and os.path.isfile(os.path.join(KHO, 'Nhan-vien', 'Thu-2', '_hop-thu', 'huy', ma_ket + '.md')), '')
+        ck = lambda: next((t for t in goi('/api/state')['tasks'] if t.get('staff') == 'Thu-1' and 'chuyển người' in (t.get('title') or '')), None)
+        t = cho(lambda: (lambda x: x if x and x['state'] == 'xong' else None)(ck()), 420)
+        cham('Thu-1 nhận việc được chuyển và làm xong', t, (t or {}).get('ket_qua', 'quá 7 phút chưa xong'))
     finally:
         for p in tram:
             p.terminate()
+        try:
+            if locals().get('lich_id'):
+                goi('/api/act', {'do': 'lich_del', 'id': lich_id})
+        except Exception:
+            pass
         try:                               # kế hoạch thử còn dang dở thì bỏ, để không nằm chờ chủ duyệt
             for k in goi('/api/state')['ke_hoach']:
                 if k['id'] == locals().get('kid') and k['tt'] in ('cho-duyet', 'dang-chay', 'loi'):
