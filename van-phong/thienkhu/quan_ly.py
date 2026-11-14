@@ -102,7 +102,7 @@ def ghi_nho(p, ds, hom_nay):
     co = chuan_dong(cu)
     moi = []
     for x in ds:
-        x = ' '.join(str(x or '').split())[:220]
+        x = re.sub(r'^(\d{1,2}/\d{1,2}/\d{4}\s*:\s*)+', '', ' '.join(str(x or '').split()))[:220]     # ngày do mã ghi, quản lý tự ghi thêm thì bỏ
         if len(x) < 12 or _CAM_GHI.search(x) or x.startswith(('#', '-')) or ' '.join(x.lower().split()) in co:
             continue
         co.add(' '.join(x.lower().split()))
