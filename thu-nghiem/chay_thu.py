@@ -185,11 +185,12 @@ def main():
                                                        'tính tổng doanh thu cả quý và cho biết tháng nào cao nhất.'})
         kid2 = r.get('id')
         kh2 = lambda: next((k for k in goi('/api/state')['ke_hoach'] if k['id'] == kid2), None)
-        k = cho(lambda: (lambda x: x if x and x['tt'] in ('dang-chay', 'xong', 'loi') else None)(kh2()), 600) if kid2 else None
-        cham('Kế hoạch giao nhầm người được lập và duyệt', k and k['tt'] != 'loi', '; '.join('%s làm bước %d' % (b['nguoi'], b['so']) for b in (k or {}).get('buoc', [])))
-        qd2 = cho(lambda: [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('khs:' + str(kid2)) and d['quyet'] != 'dat'], 600) if k and k['tt'] != 'loi' else None
-        cham('Quản lý soát, thấy kết quả chưa đạt và tự xử lý', qd2, (qd2[-1]['nghia'] + '. ' + qd2[-1]['ly_do'])[:400] if qd2 else 'quản lý cho đạt hoặc chưa quyết')
-        k = cho(lambda: (lambda x: x if x and x['tt'] == 'xong' and all(b.get('soat') for b in x['buoc']) else None)(kh2()), 600, 10) if qd2 else None
+        # Quản lý có hai chỗ để bắt lỗi này: lúc duyệt (đổi người rồi duyệt), hoặc lúc soát kết quả (giao lại cho người khác)
+        xu_ly = cho(lambda: [d for d in goi('/api/state')['quan_ly']['qd'] if (d['ma'] == 'khd:' + str(kid2) and d['quyet'] != 'duyet')
+                             or (d['ma'].startswith('khs:' + str(kid2)) and d['quyet'] != 'dat')], 900) if kid2 else None
+        cham('Quản lý tự tìm ra việc giao nhầm người', xu_ly, (xu_ly[-1]['nghia'] + '. ' + xu_ly[-1]['ly_do'])[:420] if xu_ly else 'quản lý duyệt và cho đạt, không thấy vấn đề')
+        cham('Quản lý tự xử lý, không đẩy lên chủ', xu_ly and xu_ly[-1]['quyet'] != 'hoi-chu', xu_ly[-1]['quyet'] if xu_ly else '')
+        k = cho(lambda: (lambda x: x if x and x['tt'] == 'xong' and all(b.get('soat') for b in x['buoc']) else None)(kh2()), 720, 10) if xu_ly and xu_ly[-1]['quyet'] != 'hoi-chu' else None
         cuoi2 = (k or kh2() or {}).get('buoc', [{}])[-1]
         cham('Sau khi quản lý xử lý, việc ra đúng tổng doanh thu 1.247', k and '1247' in (cuoi2.get('ket_qua') or '').replace('.', '').replace(',', '').replace(' ', ''),
              'người làm cuối: %s. %s' % (cuoi2.get('nguoi'), ' '.join((cuoi2.get('ket_qua') or '').split())[:160]))

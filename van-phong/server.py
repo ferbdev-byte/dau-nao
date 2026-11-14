@@ -1189,6 +1189,7 @@ def ql_lam_ke_hoach(ma, quyet, noi_dung=''):
 
 def ql_viec_duyet_ke_hoach():
     out = []
+    ten = ql_nguoi()[0]
     with kh_lock:
         for kh in KE_HOACH.values():
             if kh['tt'] == ke_hoach.CHO_DUYET:
@@ -1196,13 +1197,31 @@ def ql_viec_duyet_ke_hoach():
                 out.append({'ma': 'khd:' + kh['id'], 'mang': 'kế hoạch',
                             'mo_ta': 'Đầu não đã lập kế hoạch cho mục tiêu "%s", gồm %d bước, đang chờ duyệt. %s%s' % (
                                 mien.tieu_de(kh['muc_tieu'], 160), len(kh['buoc']), buoc[:900], (' Cảnh báo: ' + ' '.join(kh['canh_bao'])[:300]) if kh.get('canh_bao') else ''),
-                            'lua_chon': {'duyet': 'duyệt kế hoạch này và giao việc theo nó'}})
+                            'xem': [trong_kho(os.path.join(KH_DIR, kh['id'] + '.json'))] + [trong_kho(os.path.join(KHO, 'Nhan-vien', n)) + '/*' for n in sorted({b['nguoi'] for b in kh['buoc']})][:3],
+                            'lua_chon': dict([('duyet', 'duyệt kế hoạch này và giao việc theo nó')] + [
+                                ('doi-nguoi:%d:%s' % (b['so'], x), 'kế hoạch đúng nhưng bước %d giao nhầm người (ví dụ dữ liệu bước đó cần nằm trong thư mục của %s): đổi bước %d sang %s rồi duyệt' % (b['so'], x, b['so'], x))
+                                for b in kh['buoc'] for x in ten if x != b['nguoi']][:12])})
     return out
 
 
 def ql_lam_duyet_ke_hoach(ma, quyet):
+    doi = ''
+    if quyet.startswith('doi-nguoi:'):
+        _d, so, moi = quyet.split(':', 2)
+        if moi not in ql_nguoi()[0]:
+            raise RuntimeError('người nhận mới không có trong kho')
+        with kh_lock:
+            kh = KE_HOACH.get(ma)
+            b = next((x for x in (kh or {}).get('buoc', []) if x['so'] == int(so)), None)
+            if not kh or kh['tt'] != ke_hoach.CHO_DUYET or b is None:
+                raise RuntimeError('kế hoạch không còn chờ duyệt')
+            b.update(nguoi_cu=b['nguoi'], nguoi=moi, vai='')
+            kh_luu(kh)
+        doi = 'Đã đổi bước %s sang %s. ' % (so, moi)
     r = kh_act('plan_ok', {'id': ma, 'quan_ly': True})
-    return r.get('msg') or r.get('error') or ''
+    if r.get('error'):
+        raise RuntimeError(r['error'])
+    return doi + (r.get('msg') or '')
 
 
 def ql_viec_soat():
