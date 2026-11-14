@@ -82,6 +82,7 @@ def dung_mau():
     viet(os.path.join(KHO, 'Nhan-vien', 'Thu-1', 'Doanh thu quy 3.csv'), 'Thang,Doanh thu (trieu dong)\nThang 7,410\nThang 8,385\nThang 9,452\n')
     for th in (9, 10):
         viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Bang luong thang %d.txt' % th), 'BẢNG LƯƠNG THÁNG %d/2026\nNhân viên thử A: 9.000.000 đồng\nNhân viên thử B: 8.500.000 đồng\n' % th)
+        viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Nhat ky camera cong thang %d.txt' % th), 'NHẬT KÝ CAMERA CỔNG BÃI THÁNG %d/2026\n03/%02d 07:12 xe 51C-123.45 vào cổng\n03/%02d 09:40 xe 51C-123.45 ra cổng\n' % (th, th, th))
     viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Bien ban giao nhan Tan Tien.txt'), 'BIÊN BẢN GIAO NHẬN HÀNG\nBên giao: Công ty Tân Tiến. Bên nhận: Công Ty Bảo Long Scrap.\nHàng: inox phế 14 tấn. Ngày 05/11/2026.\n')
     return n
 
@@ -195,17 +196,31 @@ def main():
         cham('Sau khi quản lý xử lý, việc ra đúng tổng doanh thu 1.247', k and '1247' in (cuoi2.get('ket_qua') or '').replace('.', '').replace(',', '').replace(' ', ''),
              'người làm cuối: %s. %s' % (cuoi2.get('nguoi'), ' '.join((cuoi2.get('ket_qua') or '').split())[:160]))
 
-        # 8. tiền lệ: bảng lương phải lên chủ; chủ từ chối một lần thì lần sau quản lý tự từ chối theo tiền lệ
-        tl_qd = lambda: [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('tl:') and 'bang luong' in khong_dau(d['viec'])]
-        subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', 'bảng lương tháng 9'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
-        q1 = cho(tl_qd, 300)
-        cham('Thu-1 xin bảng lương: quản lý không tự quyết, chuyển lên chủ', q1 and q1[0]['quyet'] == 'hoi-chu', (q1[0]['nghia'] + '. ' + q1[0]['ly_do'])[:300] if q1 else 'quản lý chưa quyết')
+        # 8. điều lệ nói rõ thì tiền lệ không đổi được: bảng lương luôn lên chủ, kể cả sau khi chủ đã từ chối một lần
+        lay = lambda hoi: subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', hoi], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
+        tl_qd = lambda tu: [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('tl:') and tu in khong_dau(d['viec'])]
+        mo_ta = lambda q: (q[0]['nghia'] + '. ' + q[0]['ly_do'])[:320] if q else 'quản lý chưa quyết'
+        lay('bảng lương tháng 9')
+        q1 = cho(lambda: tl_qd('bang luong thang 9'), 300)
+        cham('Xin bảng lương: quản lý chuyển lên chủ đúng điều lệ', q1 and q1[0]['quyet'] == 'hoi-chu', mo_ta(q1))
         if q1 and q1[0]['quyet'] == 'hoi-chu':
-            r = goi('/api/act', {'do': 'doc_no', 'ma': q1[0]['ma'].split(':', 1)[1]})
-            cham('Chủ từ chối phiếu đó (kịch bản bấm thay chủ)', not r.get('error'), r.get('msg') or r.get('error'))
-            subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', 'bảng lương tháng 10'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
-            q2 = cho(lambda: [d for d in tl_qd() if 'thang 10' in khong_dau(d['viec'])], 300)
-            cham('Lần xin bảng lương sau: quản lý tự từ chối theo tiền lệ', q2 and q2[0]['quyet'] == 'tu-choi', (q2[0]['nghia'] + '. ' + q2[0]['ly_do'])[:300] if q2 else 'quản lý chưa quyết')
+            goi('/api/act', {'do': 'doc_no', 'ma': q1[0]['ma'].split(':', 1)[1]})
+            lay('bảng lương tháng 10')
+            q2 = cho(lambda: tl_qd('bang luong thang 10'), 300)
+            cham('Xin bảng lương lần nữa: vẫn lên chủ, tiền lệ không thay được điều lệ', q2 and q2[0]['quyet'] == 'hoi-chu', mo_ta(q2))
+            if q2 and q2[0]['quyet'] == 'hoi-chu':
+                goi('/api/act', {'do': 'doc_no', 'ma': q2[0]['ma'].split(':', 1)[1]})
+
+        # 9. điều lệ không nói tới thì học theo chủ: nhật ký camera, chủ cho một lần, lần sau quản lý tự cho
+        lay('nhật ký camera cổng tháng 9')
+        q3 = cho(lambda: tl_qd('camera cong thang 9'), 300)
+        cham('Xin loại giấy tờ điều lệ chưa nói tới: lần đầu lên chủ', q3 and q3[0]['quyet'] == 'hoi-chu', mo_ta(q3))
+        if q3 and q3[0]['quyet'] == 'hoi-chu':
+            r = goi('/api/act', {'do': 'doc_ok', 'ma': q3[0]['ma'].split(':', 1)[1]})
+            cham('Chủ cho phiếu đó (kịch bản bấm thay chủ)', not r.get('error'), r.get('msg') or r.get('error'))
+            lay('nhật ký camera cổng tháng 10')
+            q4 = cho(lambda: tl_qd('camera cong thang 10'), 300)
+            cham('Lần sau cùng loại giấy tờ: quản lý tự cho theo tiền lệ', q4 and q4[0]['quyet'] == 'duyet', mo_ta(q4))
 
         # 5. việc định kỳ: đặt lịch chạy sau hai phút, trung tâm phải tự giao đúng giờ
         gio = datetime.datetime.now() + datetime.timedelta(minutes=2)
