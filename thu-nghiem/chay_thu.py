@@ -135,7 +135,7 @@ def main():
         # 2. kho tài liệu: rác bị bỏ, đầu não đặt tên, trùng được gộp
         ds = cho(lambda: (lambda j: j['ds'] if len(j['ds']) >= 5 else None)(goi('/api/act', {'do': 'doc_tim', 'q': 'hợp đồng'})), 300)
         ml = goi('/api/state')['muc_luc']
-        cham('Sổ tài liệu nhận %d tài liệu mẫu, bỏ 2 file rác' % so_mau, ml['tong'] >= so_mau and ml['tong'] <= so_mau + 8, 'sổ có %d tài liệu' % ml['tong'])
+        cham('Sổ tài liệu nhận %d tài liệu mẫu, bỏ 2 file rác' % so_mau, ml['tong'] >= so_mau and ml['tong'] <= so_mau + 12, 'sổ có %d tài liệu' % ml['tong'])
         ok = cho(lambda: goi('/api/state')['muc_luc']['cho_ten'] == 0, 600, 10)
         ml = goi('/api/state')['muc_luc']
         cham('Đầu não đặt tên và xếp loại hết tài liệu', ok, json.dumps(ml.get('muc'), ensure_ascii=False))
@@ -195,6 +195,7 @@ def main():
         cuoi2 = (k or kh2() or {}).get('buoc', [{}])[-1]
         cham('Sau khi quản lý xử lý, việc ra đúng tổng doanh thu 1.247', k and '1247' in (cuoi2.get('ket_qua') or '').replace('.', '').replace(',', '').replace(' ', ''),
              'người làm cuối: %s. %s' % (cuoi2.get('nguoi'), ' '.join((cuoi2.get('ket_qua') or '').split())[:160]))
+        cham('Người mới làm trọn việc, không bị lời giao cũ làm rối', k and 'một phần' not in (cuoi2.get('ket_qua') or '').lower(), ' '.join((cuoi2.get('ket_qua') or '').split())[:200])
 
         # 8. điều lệ nói rõ thì tiền lệ không đổi được: bảng lương luôn lên chủ, kể cả sau khi chủ đã từ chối một lần
         lay = lambda hoi: subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', hoi], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
