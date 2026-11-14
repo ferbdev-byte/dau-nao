@@ -43,6 +43,52 @@ def _claude(base, now):
     return ds
 
 
+def da_huy(kho, nguoi):
+    """Mã các việc trung tâm đã rút lại (mỗi việc một tờ phiếu trong _hop-thu\\huy)."""
+    try:
+        return {f[:-3] for f in os.listdir(os.path.join(kho, 'Nhan-vien', nguoi, TEN, 'huy')) if f.lower().endswith('.md')}
+    except OSError:
+        return set()
+
+
+def huy_viec(kho, nguoi, ma, ly_do, now_dt):
+    """Trung tâm rút một việc chưa ai nhận: tạo đúng một tờ phiếu mới trong _hop-thu\\huy. File việc không bị sửa hay xoá;
+    Trạm thấy phiếu thì không nhận việc đó nữa và tự cất nó sang viec-xong. Trả về False nếu việc không còn chờ."""
+    if not re.match(r'^[0-9A-Za-z\-]{6,60}$', ma or ''):
+        return False
+    base = os.path.join(kho, 'Nhan-vien', nguoi, TEN)
+    if not os.path.isfile(os.path.join(base, 'viec-moi', ma + '.md')):
+        return False
+    os.makedirs(os.path.join(base, 'huy'), exist_ok=True)
+    try:
+        with open(os.path.join(base, 'huy', ma + '.md'), 'x', encoding='utf-8', newline='\n') as f:
+            f.write('---\nid: %s\nluc: %s\n---\n%s\n' % (ma, now_dt.strftime('%Y-%m-%dT%H:%M:%S'), ' '.join(str(ly_do).split())[:300]))
+    except FileExistsError:
+        pass
+    return True
+
+
+def than_viec(kho, nguoi, ma):
+    """Lời giao nguyên văn và vai của một việc đang chờ: (lời, vai), hoặc None nếu không còn trong viec-moi."""
+    if not re.match(r'^[0-9A-Za-z\-]{6,60}$', ma or ''):
+        return None
+    try:
+        with open(os.path.join(kho, 'Nhan-vien', nguoi, TEN, 'viec-moi', ma + '.md'), encoding='utf-8-sig', errors='replace') as f:
+            text = f.read(TOI_DA_FILE)
+    except OSError:
+        return None
+    can, dong = '', text.split('\n')
+    if dong and dong[0].strip() == '---':
+        het = next((i for i in range(1, min(len(dong), 30)) if dong[i].strip() == '---'), None)
+        if het:
+            for ln in dong[1:het]:
+                if ln.lower().startswith('can:'):
+                    can = re.sub(r'[^a-z0-9\-]', '', ln.split(':', 1)[1].strip().lower())[:40]
+            text = '\n'.join(dong[het + 1:])
+    m = mien._KET_QUA.search(text)
+    return (text[:m.start()] if m else text).strip(), can
+
+
 def doc(kho, nguoi, now):
     """Trả về các Claude đang báo về, danh sách việc và số đếm theo trạng thái của một người."""
     nha = os.path.join(kho, 'Nhan-vien', nguoi)
@@ -68,6 +114,9 @@ def doc(kho, nguoi, now):
                 if t['created'] is None:
                     t['created'] = mt
                 viec.append(t)
+    rut = da_huy(kho, nguoi)
+    if rut:
+        viec = [t for t in viec if not (t['state'] == mien.CHO and t['id'] in rut)]   # việc đã rút lại không còn là việc chờ
     cho = [t for t in viec if t['state'] == mien.CHO]
     lam = [t for t in viec if t['state'] == mien.DANG_LAM]
     xong = sorted((t for t in viec if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)

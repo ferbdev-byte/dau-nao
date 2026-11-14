@@ -1728,13 +1728,14 @@ class ViecDinhKy(unittest.TestCase):
         self.assertIn('msg', r)
         self.assertEqual([(l['ten'], l['mo_ta']) for l in srv.snapshot(0)['lich']], [('Gom phiếu cân', 'mỗi ngày lúc 23:59')])
         truoc = self.dem()
+        co_san = set(os.listdir(self.moi)) if os.path.isdir(self.moi) else set()
         srv.lich_tick(datetime.datetime.now().replace(hour=12, minute=0))
         self.assertEqual(self.dem(), truoc)                 # chưa tới giờ
         mai = datetime.datetime.now() + datetime.timedelta(days=1)
         srv.lich_tick(mai.replace(hour=23, minute=59))
         srv.lich_tick(mai.replace(hour=23, minute=59, second=30))
         self.assertEqual(self.dem(), truoc + 1)             # một kỳ một việc
-        moi = sorted(os.listdir(self.moi))[-1]
+        (moi,) = set(os.listdir(self.moi)) - co_san
         with open(os.path.join(self.moi, moi), encoding='utf-8') as f:
             self.assertIn('[Việc định kỳ “Gom phiếu cân”', f.read())
         self.assertEqual(srv.lich.doc(srv.LICH_FILE)[0]['so_lan'], 1)     # lịch nằm trong file, sống qua khởi động lại
@@ -1854,6 +1855,79 @@ class BangVaBieuDo(unittest.TestCase):
         self.assertEqual([h['kieu'] for h in t['hien']], ['bang', 'cot'])
         self.assertNotIn('```', t['ket_qua'])
         self.assertEqual(hop_thu.tim_viec(KHO, 'Binh', ma)['hien'][0]['ten'], 'Công nợ tháng 10')
+
+
+class QuanLyViecKet(unittest.TestCase):
+    """Việc chờ lâu ở người không có trợ lý chạy: quản lý rút lại bằng một tờ phiếu và giao cho người khác; file việc không bị đụng."""
+
+    def setUp(self):
+        self.cu = (srv.ql_nguoi, srv.VK_CHO, srv.SO_QD, srv.dau_nao_nghi, srv.CLAUDE, srv.DIEU_LE)
+        d = tempfile.mkdtemp(dir=TMP)
+        srv.VK_CHO, srv.SO_QD, srv.DIEU_LE = 60, os.path.join(d, 'qd.jsonl'), os.path.join(d, 'DIEU-LE.md')
+        srv.CLAUDE = __file__
+        srv.QL['da_hoi'].clear()
+        srv.QL['qd'].clear()
+        srv.QL_TK['luc'] = 0
+        r = post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'Gom phiếu cân tuần này thành một bảng tổng hợp (%s)' % self.id().rsplit('.', 1)[1], 'can': ''})[1]
+        self.ma = r['msg'].split()[3]
+        t = {'id': self.ma, 'state': mien.CHO, 'created': time.time() - 3 * 3600, 'title': 'Gom phiếu cân tuần này thành một bảng tổng hợp'}
+        srv.ql_nguoi = lambda: (['An', 'Binh'], ['Binh'], {'An': [t], 'Binh': []})
+        self.hop = os.path.join(KHO, 'Nhan-vien', 'An', '_hop-thu')
+        self.binh = os.path.join(KHO, 'Nhan-vien', 'Binh', '_hop-thu', 'viec-moi')
+
+    def tearDown(self):
+        srv.ql_nguoi, srv.VK_CHO, srv.SO_QD, srv.dau_nao_nghi, srv.CLAUDE, srv.DIEU_LE = self.cu
+        srv.QL['da_hoi'].clear()
+        srv.QL['qd'].clear()
+        srv.QL_TK['luc'] = 0
+
+    def test_quan_ly_chuyen_viec_ket_sang_nguoi_co_tro_ly(self):
+        (v,) = srv.ql_viec_ket()
+        self.assertEqual((v['ma'], list(v['lua_chon'])), ('vk:An:' + self.ma, ['chuyen:Binh']))
+        truoc = set(os.listdir(self.binh)) if os.path.isdir(self.binh) else set()
+        with open(os.path.join(self.hop, 'viec-moi', self.ma + '.md'), 'rb') as f:
+            goc = f.read()
+        srv.dau_nao_nghi = lambda loi: (json.dumps([{'ma': v['ma'], 'quyet': 'chuyen:Binh', 'ly_do': 'Điều lệ, mục Việc kẹt.'}]), '')
+        self.assertEqual(srv.ql_truc(), 1)
+        with open(os.path.join(self.hop, 'viec-moi', self.ma + '.md'), 'rb') as f:
+            self.assertEqual(f.read(), goc)                                     # file việc của nhân viên không bị sửa hay xoá
+        self.assertTrue(os.path.isfile(os.path.join(self.hop, 'huy', self.ma + '.md')))
+        (moi,) = set(os.listdir(self.binh)) - truoc
+        with open(os.path.join(self.binh, moi), encoding='utf-8') as f:
+            self.assertIn('Gom phiếu cân tuần này thành một bảng tổng hợp', f.read())
+        self.assertNotIn(self.ma, [t['id'] for t in hop_thu.doc(KHO, 'An', time.time())['tasks'] if t['state'] == mien.CHO])
+        self.assertIn('không còn chờ', srv.ql_lam_ket('An:' + self.ma, 'chuyen:Binh'))   # không chuyển hai lần
+        self.assertEqual(srv.snapshot(0)['quan_ly']['hom_nay'], [1, 0])
+        p = tram.nhan(self.hop, 'claude-1')                                             # Trạm không nhận việc đã rút, tự cất đi
+        self.assertFalse(p and os.path.basename(p) == self.ma + '.md')
+        with open(os.path.join(self.hop, 'viec-xong', 'claude-1', self.ma + '.md'), encoding='utf-8') as f:
+            self.assertIn('Đã huỷ', f.read())
+
+    def test_nguoi_co_tro_ly_dang_chay_thi_khong_dung_toi(self):
+        srv.ql_nguoi = lambda: (['An', 'Binh'], ['An', 'Binh'], {'An': [{'id': self.ma, 'state': mien.CHO, 'created': 0, 'title': 'x'}], 'Binh': []})
+        self.assertEqual(srv.ql_viec_ket(), [])
+
+    def test_chu_go_quyet_dinh_duyet_ke_hoach(self):
+        kh = ke_hoach.moi('Tổng hợp công nợ tháng 10 cho cả công ty', datetime.datetime.now())
+        kh.update(tt=ke_hoach.DANG_CHAY, buoc=[])
+        dir_cu, srv.KH_DIR = srv.KH_DIR, tempfile.mkdtemp(dir=TMP)
+        self.addCleanup(setattr, srv, 'KH_DIR', dir_cu)
+        self.addCleanup(srv.KE_HOACH.pop, kh['id'], None)
+        srv.KE_HOACH[kh['id']] = kh
+        d = {'luc': 123.5, 'ma': 'khd:' + kh['id'], 'mang': 'kế hoạch', 'viec': 'Kế hoạch thử', 'quyet': 'duyet', 'nghia': 'duyệt', 'ly_do': '', 'ket_qua': ''}
+        srv.QL['qd'].append(d)
+        self.assertIn('msg', post('/api/act', {'do': 'ql_undo', 'luc': 123.5})[1])
+        self.assertEqual(kh['tt'], ke_hoach.BO)
+        self.assertIn('error', post('/api/act', {'do': 'ql_undo', 'luc': 123.5})[1])     # gỡ một lần
+        srv.QL['qd'].append(dict(d, luc=124.5, ma='tl:abc', quyet='duyet', hoan=False))
+        self.assertIn('không gỡ được', post('/api/act', {'do': 'ql_undo', 'luc': 124.5})[1]['error'])
+
+    def test_goi_y_them_dieu_le_khi_hay_phai_hoi_chu(self):
+        for i in range(3):
+            srv.quan_ly.ghi_so(srv.SO_QD, {'luc': time.time() - i, 'ma': 'tl:%d' % i, 'mang': 'tài liệu', 'viec': 'x', 'quyet': 'hoi-chu'})
+        srv.QL_TK['luc'] = 0
+        (w,) = srv.ql_can_de_y()
+        self.assertIn('3 việc loại “tài liệu”', w['text'])
 
 
 if __name__ == '__main__':
