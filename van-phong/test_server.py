@@ -1967,6 +1967,33 @@ class KhoTaiLieuSach(unittest.TestCase):
         self.assertEqual(tai_lieu.tim(self.db, 'phiếu cân anh Tài')[0][0]['ten'], 'Phieu can Anh Tai.txt')
         self.assertEqual(tai_lieu.tim(self.db, 'lấy cho mình cái báo giá thép việt')[0][0]['ten'], 'Bao gia Thep Viet.txt')   # từ đệm thật thì vẫn bỏ được
 
+    def test_co_markitdown_thi_tim_duoc_so_trong_o_excel(self):
+        if not tai_lieu._mid():
+            self.skipTest('máy này chưa cài markitdown')
+        try:
+            import openpyxl
+        except ImportError:
+            self.skipTest('máy này chưa cài openpyxl')
+        wb = openpyxl.Workbook()
+        wb.active.append(['Khách', 'Số tiền'])
+        wb.active.append(['Đại Phát', 187654321])
+        os.makedirs(os.path.join(self.kho, 'Chung'), exist_ok=True)
+        wb.save(os.path.join(self.kho, 'Chung', 'so lieu.xlsx'))
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tai_lieu.tim(self.db, '187654321')[0][0]['ten'], 'so lieu.xlsx')      # cách đọc cũ bỏ sót số trong ô
+        self.assertEqual(tai_lieu.tim(self.db, 'Đại Phát')[0][0]['ten'], 'so lieu.xlsx')
+
+    def test_so_cu_duoc_doc_lai_dung_loai_file_khi_co_thu_vien_moi(self):
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        c.execute('PRAGMA user_version = 2')                                    # sổ ghi theo cách cũ: đã có mã băm và PDF
+        c.commit()
+        c.close()
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 0)               # trong kho thử không có file Office: không đọc lại gì
+        c = tai_lieu.mo(self.db)
+        self.assertGreaterEqual(c.execute('PRAGMA user_version').fetchone()[0], 16 + 1)
+        c.close()
+
     def test_doc_lai_mot_luot_khi_so_len_ban_moi_va_giu_ten_da_dat(self):
         tai_lieu.quet(self.kho, self.db)
         c = tai_lieu.mo(self.db)
