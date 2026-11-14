@@ -207,6 +207,16 @@ def loi_giao(kh, b):
     return '\n'.join(L)
 
 
+def doi_nguoi(b, moi):
+    """Đổi người làm một bước. Lời giao gốc có thể gọi tên người cũ hay "thư mục của mình", nên ghi thêm một câu để người mới không hiểu nhầm."""
+    cu = b['nguoi']
+    if moi == cu:
+        return
+    b.update(nguoi_cu=cu, nguoi=moi, vai='')
+    b['viec'] = ('%s\n\nLưu ý của quản lý: bước này lúc đầu giao cho %s, nay giao cho bạn (%s) vì dữ liệu cần dùng nằm trong thư mục của bạn hoặc %s không làm được. '
+                 'Chỗ nào lời giao nhắc "%s" hay "thư mục của %s" thì hiểu là bạn và thư mục của bạn; file kết quả lưu trong thư mục của bạn.' % (b['viec'], cu, moi, cu, cu, cu))[:1900]
+
+
 def giao_lai(kh, so, viec_moi='', nguoi_moi=''):
     """Đưa một bước bị trả lại về hàng chờ để giao lại, có thể kèm lời giao viết lại hoặc đổi người. Mỗi bước chỉ được giao lại một lần."""
     for b in kh['buoc']:
@@ -215,7 +225,7 @@ def giao_lai(kh, so, viec_moi='', nguoi_moi=''):
             if viec_moi:
                 b.update(viec_goc=b['viec'], viec=viec_moi[:1500])
             if nguoi_moi:
-                b['nguoi'] = nguoi_moi
+                doi_nguoi(b, nguoi_moi)
             return True
     return False
 
@@ -226,7 +236,7 @@ def lam_lai(kh, so, gop_y, nguoi_moi=''):
         if b['so'] == so and b['tt'] == B_XONG and not b.get('lai'):
             b.update(tt=B_CHO, ma='', ket_qua_cu='%s. Góp ý của quản lý: %s' % (b['ket_qua'][:300], gop_y), ket_qua='', lai=1, xong_luc=None, soat='')
             if nguoi_moi:
-                b.update(nguoi_cu=b['nguoi'], nguoi=nguoi_moi)
+                doi_nguoi(b, nguoi_moi)
             if kh['tt'] == XONG:
                 kh.update(tt=DANG_CHAY, xong_luc=None)
             return True

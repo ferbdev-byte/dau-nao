@@ -2150,6 +2150,7 @@ class QuanLyThongMinhHon(unittest.TestCase):
         self.assertIn('cho Binh', srv.ql_lam_soat('%s:1' % kh['id'], 'doi-nguoi:Binh', 'File nằm trong thư mục của Binh.'))
         b = kh['buoc'][0]
         self.assertEqual((b['tt'], b['nguoi'], b['nguoi_cu'], b['lai']), (ke_hoach.B_CHO, 'Binh', 'An', 1))
+        self.assertIn('thư mục của An', b['viec'])
         self.assertIn('File nằm trong thư mục của Binh.', b['ket_qua_cu'])
         self.assertNotIn('doi-nguoi:An', [k for x in srv.ql_viec_soat() for k in x['lua_chon']])       # đã đổi một lần thì không đổi nữa
 
@@ -2166,6 +2167,7 @@ class QuanLyThongMinhHon(unittest.TestCase):
         self.assertIn('Nhan-vien/An/*', v['xem'])
         self.assertIn('Đã đổi bước 1 sang Binh', srv.ql_lam_duyet_ke_hoach(kh['id'], 'doi-nguoi:1:Binh'))
         self.assertEqual((kh['tt'], kh['buoc'][0]['nguoi']), (ke_hoach.DANG_CHAY, 'Binh'))
+        self.assertIn('lúc đầu giao cho An, nay giao cho bạn (Binh)', kh['buoc'][0]['viec'])      # người mới không bị lời giao cũ làm rối
         with self.assertRaises(RuntimeError):                                    # đã duyệt rồi thì không đổi nữa
             srv.ql_lam_duyet_ke_hoach(kh['id'], 'doi-nguoi:1:An')
 
