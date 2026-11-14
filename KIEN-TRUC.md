@@ -175,6 +175,8 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 Quản lý vẫn không ghi file, không chạy lệnh; mọi thay đổi do mã thực hiện từ câu trả lời đã kiểm.
 
+**Bộ đọc đúng dấu tiếng Việt.** PaddleOCR làm rơi dấu, nên máy chủ có thêm EasyOCR trong một môi trường Python riêng `app\ocr-vi` (ngoài git, không đụng thư viện của máy chủ). Có môi trường đó thì thợ OCR chạy bằng nó và dùng EasyOCR (`vi`, `en`); không có thì dùng PaddleOCR như cũ. Dựng lại môi trường: `python -m venv app\ocr-vi`, rồi trong đó `pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu` và `pip install easyocr pypdfium2`. Đo ngày 15/11/2026 trên cùng ảnh thử: EasyOCR ra đúng "PHIẾU CÂN", "Tân Tiến", "Hợp đồng mua bán phế liệu", khoảng 1 giây một trang, cả với ảnh làm mờ và xoay 3 độ. PDF scan được dựng thành ảnh bằng `pypdfium2`. Cụm chữ được xếp lại thành dòng theo vị trí. Khi máy có bộ đọc này, sổ tự đọc lại ảnh và PDF một lượt.
+
 **Trạm tự cập nhật.** `tram\dong_goi.py` dựng xong thì đặt `Tram.exe` và `phien-ban.json` (mã băm, kích thước) vào `Chung\Claude\tram`. Trạm trên máy nhân viên so mã băm lúc khởi động và mỗi năm phút; có bản mới đã về trọn, đúng mã băm, và không trợ lý nào đang làm dở thì nó tự thay mình rồi chạy lại. Thư mục `Chung` trên máy chủ phải để kiểu chỉ gửi trong Syncthing, để không máy nhân viên nào đẩy được một `Tram.exe` khác lên.
 
 **Mọi trợ lý đọc quy tắc trước khi làm.** Trạm đặt cùng một khối quy tắc công ty vào `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ở thư mục làm việc và chép kỹ năng vào `.claude\skills`, nên cả trợ lý cá nhân người dùng tự mở (Claude Code, Codex, Gemini CLI) cũng đọc quy tắc và thấy kỹ năng ngay khi mở phiên. Đặc tả ở mục 9 của `GIAO-THUC.md`.

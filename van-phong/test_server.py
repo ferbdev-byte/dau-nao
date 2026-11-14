@@ -2024,6 +2024,27 @@ class KhoTaiLieuSach(unittest.TestCase):
         tai_lieu.quet(self.kho, self.db)
         self.assertEqual(tai_lieu.tim(self.db, 'scan')[0][0]['ten'], 'scan.png')             # vẫn vào sổ, tìm được theo tên
 
+    def test_cum_chu_ocr_duoc_xep_lai_thanh_dong(self):
+        from thienkhu import ocr_tho
+        cum = [(420, 52, 30, 'Tân Tiến'), (60, 50, 30, 'Khách: Công ty'), (60, 120, 30, 'Loại hàng: inox'), (380, 124, 30, 'phế'), (60, 10, 30, 'PHIẾU CÂN')]
+        self.assertEqual(ocr_tho.xep_dong(cum), ['PHIẾU CÂN', 'Khách: Công ty Tân Tiến', 'Loại hàng: inox phế'])
+        self.assertEqual(ocr_tho.xep_dong([]), [])
+
+    def test_co_bo_doc_tieng_viet_thi_so_doc_lai_anh_mot_lan(self):
+        from thienkhu import ocr
+        cu = (ocr.co, ocr.doc, ocr.tieng_viet)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'doc', cu[1]), setattr(ocr, 'tieng_viet', cu[2])))
+        viet(os.path.join(self.kho, 'Chung', 'IMG_2291.jpg'), 'x')
+        ocr.co, ocr.tieng_viet = (lambda: True), (lambda: False)
+        ocr.doc = lambda p, trang=3: 'PHIU CAN khach Tan Tin'                                   # bộ đọc cũ làm rơi dấu
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tai_lieu.tim(self.db, 'Tiến')[0], [])
+        ocr.tieng_viet = lambda: True
+        ocr.doc = lambda p, trang=3: 'PHIẾU CÂN khách Tân Tiến'
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 1)                                # có bộ đọc tốt hơn: đọc lại ảnh, một lần
+        self.assertEqual(tai_lieu.tim(self.db, 'Tân Tiến')[0][0]['ten'], 'IMG_2291.jpg')
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 0)
+
     def test_tho_ocr_ranh_thi_tu_nghi(self):
         from thienkhu import ocr
         tho = os.path.join(self.kho, 'tho_gia.py')
