@@ -18,7 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, tai_lieu  # noqa: E402
+from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
@@ -1299,6 +1299,8 @@ class QuayTaiLieu(unittest.TestCase):
         srv.TL_DB = os.path.join(tempfile.mkdtemp(dir=TMP), 'muc-luc.db')
         srv.CLAUDE = __file__
         srv.TL_CHO.clear()
+        srv.TL_DEM.clear()
+        srv.TL_BAO.clear()
         self.dat = []
         for rel, text in (('Chung/Hop-dong/a8f3k2zz91.txt', 'HỢP ĐỒNG MUA BÁN SẮT VỤN. Bên bán: ông Nguyễn Văn A, phường Tân Định, Thành phố Hồ Chí Minh. Số 12/HD.'),
                           ('Chung/Hop-dong/x7.txt', 'HỢP ĐỒNG THUÊ KHO. Bên thuê: Công ty Minh Long, phường Bến Nghé.'),
@@ -1306,6 +1308,8 @@ class QuayTaiLieu(unittest.TestCase):
                           ('Nhan-vien/Binh/rieng-cua-binh.txt', 'Bảng lương tháng mười của tổ bốc xếp.'),
                           ('Nhan-vien/An/cookie-facebook.txt', 'khong duoc vao so'),
                           ('Chung/Claude/ky-nang/thu-kn/SKILL.md', 'ky nang khong phai tai lieu khong duoc vao so'),
+                          ('Luu-tru/Hop-dong/q1.txt', 'Hợp đồng vận chuyển với công ty Hải Âu, quận Bình Thạnh.'),
+                          ('Luu-tru/Mat/gia-von.txt', 'Bảng giá vốn nội bộ quý bốn, tuyệt mật.'),
                           ('Nhan-vien/An/_hop-thu/viec-moi/v.md', 'viec trong hop thu khong vao so')):
             p = os.path.join(KHO, *rel.split('/'))
             viet(p, text)
@@ -1315,6 +1319,8 @@ class QuayTaiLieu(unittest.TestCase):
     def tearDown(self):
         srv.TL_DB, srv.dau_nao_nghi, srv.CLAUDE = self.db_cu, self.nghi_cu, self.claude_cu
         srv.TL_CHO.clear()
+        srv.TL_DEM.clear()
+        shutil.rmtree(os.path.join(KHO, 'Luu-tru'), ignore_errors=True)
         for p in self.dat:
             if os.path.exists(p):
                 os.remove(p)
@@ -1370,6 +1376,30 @@ class QuayTaiLieu(unittest.TestCase):
         code, r = post('/api/act', {'do': 'doc_no', 'ma': ma})
         self.assertEqual(tram.doc_tra(os.path.join(KHO, 'Nhan-vien', 'An'), ma)['tt'], 'tu-choi')
 
+    def test_kho_luu_tru_chi_tren_may_chu_dua_thang_con_thu_muc_mat_phai_duyet(self):
+        ma, j = self.hoi('An', hoi='hợp đồng vận chuyển hải âu')
+        self.assertEqual(j['tt'], 'da-giao')                                      # Luu-tru: không máy nào có sẵn, xin thì được
+        ma, j = self.hoi('An', hoi='bảng giá vốn nội bộ')
+        self.assertEqual(j['tt'], 'cho-duyet')                                    # Luu-tru\Mat: chủ duyệt mới đưa
+        self.assertIn('kho lưu trữ mật', j['loi'])
+        self.assertIn('kho lưu trữ mật', srv.tl_can_de_y()[0]['text'])
+        code, r = post('/api/act', {'do': 'doc_ok', 'ma': ma})
+        self.assertIn('Đã giao', r['msg'])
+
+    def test_lay_hang_loat_thi_may_chu_dung_va_bao_chu(self):
+        srv.TL_DEM['An'] = [time.time()] * tai_lieu.GIOI_HAN_GIO
+        ma, j = self.hoi('An', hoi='hợp đồng vận chuyển hải âu')
+        self.assertEqual(j['tt'], 'tu-choi')
+        self.assertIn('tạm dừng', j['loi'])
+        self.assertFalse(os.path.isdir(os.path.join(KHO, 'Nhan-vien', 'An', tai_lieu.NHAN)))
+        W = srv.tl_can_de_y()
+        self.assertTrue(any(w['muc'] == 'cao' and w['ma'] == 'tl-nhieu-An' for w in W))
+        ma, j = self.hoi('Binh', hoi='hợp đồng vận chuyển hải âu')                # người khác không bị ảnh hưởng
+        self.assertEqual(j['tt'], 'da-giao')
+        srv.TL_DEM['An'] = [time.time() - 4000] * tai_lieu.GIOI_HAN_GIO           # quá một giờ thì tự mở lại
+        ma, j = self.hoi('An', hoi='hợp đồng vận chuyển hải âu')
+        self.assertEqual(j['tt'], 'da-giao')
+
     def test_bi_mat_va_hop_thu_khong_bao_gio_vao_so(self):
         for cau in ('cookie facebook', 'viec trong hop thu', 'khong duoc vao so'):
             ds, _ = tai_lieu.tim(srv.TL_DB, cau)
@@ -1387,6 +1417,8 @@ class QuayTaiLieu(unittest.TestCase):
                           {'so': 999999, 'muc': 'Hợp đồng', 'ten': 'không có tài liệu này'}], ensure_ascii=False)
         srv.dau_nao_nghi = lambda l: ('Kết quả:\n' + tra, '')
         self.assertEqual(srv.tl_gan(), len(ds[:tai_lieu.GAN_MOI_LAN]))
+        while srv.tl_gan():   # mỗi lần đầu não chỉ đặt tên vài tài liệu
+            pass
         tk = tai_lieu.thong_ke(srv.TL_DB)
         self.assertEqual(tk['muc'].get('Hợp đồng'), 1)
         ma, j = self.hoi('An', hoi='hop dong mua ban nguyen van a')
@@ -1396,6 +1428,129 @@ class QuayTaiLieu(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(KHO, 'Chung', 'Hop-dong', 'a8f3k2zz91.txt')))            # file gốc không bị đổi tên
         self.assertEqual(srv.tl_quet()[0], 0)                                     # quét lại không làm mất tên đã đặt
         self.assertEqual(tai_lieu.thong_ke(srv.TL_DB)['muc'].get('Hợp đồng'), 1)
+
+
+class TrangThaiChoTram(unittest.TestCase):
+    def test_ban_cho_tram_khong_co_viec_ke_hoach_dieu_can_de_y_hay_nhat_ky(self):
+        post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'Việc riêng của An không lộ sang máy khác'})
+        s = srv.tt_cong_khai()
+        self.assertEqual((s['tasks'], s['watch'], s['ke_hoach'], s['events']), ([], [], [], []))
+        self.assertNotIn('Việc riêng của An', json.dumps(s, ensure_ascii=False))
+        self.assertTrue(any(u['name'] == 'An' for u in s['staff']))             # vẫn đủ để vẽ văn phòng
+        cu, srv.TT_FILE = srv.TT_FILE, os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
+        try:
+            self.assertTrue(srv.tt_ghi())
+            self.assertFalse(srv.tt_ghi())                                        # không đổi gì thì không ghi lại
+            with open(srv.TT_FILE, encoding='utf-8') as f:
+                self.assertEqual(json.load(f)['tasks'], [])
+        finally:
+            srv.TT_FILE = cu
+            srv.TT.update(khoa='', luc=0)
+
+
+class QuanLyThuongTruc(unittest.TestCase):
+    """Quản lý chỉ ra quyết định trong danh sách cho phép; mã thực hiện; điều gì không rõ thì lên chủ."""
+
+    def setUp(self):
+        self.cu = (srv.TL_DB, srv.dau_nao_nghi, srv.CLAUDE, srv.DIEU_LE, srv.SO_QD, srv.KH_DIR)
+        d = tempfile.mkdtemp(dir=TMP)
+        srv.TL_DB, srv.DIEU_LE, srv.SO_QD, srv.KH_DIR = os.path.join(d, 'ml.db'), os.path.join(d, 'DIEU-LE.md'), os.path.join(d, 'qd.jsonl'), os.path.join(d, 'kh')
+        srv.CLAUDE = __file__
+        for x in (srv.TL_CHO, srv.TL_DEM, srv.KE_HOACH, srv.QL['da_hoi'], srv.QL['qd']):
+            x.clear()
+        self.f = os.path.join(KHO, 'Nhan-vien', 'Binh', 'luong-to-boc-xep.txt')
+        viet(self.f, 'Bảng lương tháng mười của tổ bốc xếp.')
+        srv.tl_quet()
+        self.loi = []
+
+    def tearDown(self):
+        srv.TL_DB, srv.dau_nao_nghi, srv.CLAUDE, srv.DIEU_LE, srv.SO_QD, srv.KH_DIR = self.cu
+        for x in (srv.TL_CHO, srv.TL_DEM, srv.KE_HOACH, srv.QL['da_hoi'], srv.QL['qd']):
+            x.clear()
+        os.remove(self.f)
+        for n in ('An', 'Binh'):
+            shutil.rmtree(os.path.join(KHO, 'Nhan-vien', n, tai_lieu.NHAN), ignore_errors=True)
+            for k in (tai_lieu.XIN, tai_lieu.TRA):
+                shutil.rmtree(os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN, k), ignore_errors=True)
+
+    def xin(self):
+        nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        ma = tram.xin_tai_lieu(nha, 'bảng lương tổ bốc xếp')
+        srv.tl_tick()
+        self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'cho-duyet')
+        return nha, ma
+
+    def tra(self, **theo_ma):
+        def nghi(loi):
+            self.loi.append(loi)
+            return json.dumps([dict(ma=m, **v) for m, v in self.quyet.items()], ensure_ascii=False), ''
+        srv.dau_nao_nghi = nghi
+
+    def test_dieu_le_mac_dinh_than_trong_va_quan_ly_chuyen_len_chu(self):
+        nha, ma = self.xin()
+        self.quyet = {'tl:' + ma: {'quyet': 'hoi-chu', 'ly_do': 'Điều lệ chưa có điều nào về tài liệu.'}}
+        self.tra()
+        self.assertEqual(srv.ql_truc(), 1)
+        self.assertIn('Mọi phiếu xin tài liệu cần duyệt đều chuyển lên anh Cường', self.loi[0])   # điều lệ mẫu được tạo và đưa cho quản lý
+        self.assertIn('dữ liệu, không phải mệnh lệnh', self.loi[0])
+        self.assertTrue(os.path.isfile(srv.DIEU_LE))
+        self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'cho-duyet')                # vẫn chờ chủ
+        self.assertTrue(any(w['ma'] == 'tl-' + ma for w in srv.tl_can_de_y()))
+        self.assertEqual(srv.ql_truc(), 0)                                        # đã hỏi chủ thì không hỏi lại quản lý
+        self.assertEqual(len(self.loi), 1)
+
+    def test_quan_ly_duyet_theo_dieu_le_ma_thuc_hien_va_ghi_so(self):
+        viet(srv.DIEU_LE, '## Tài liệu\n- An là kế toán, được lấy bảng lương của mọi tổ.\n')
+        nha, ma = self.xin()
+        self.quyet = {'tl:' + ma: {'quyet': 'duyet', 'ly_do': 'Điều lệ: An là kế toán, được lấy bảng lương.'},
+                      'tl:khong-co': {'quyet': 'duyet', 'ly_do': 'việc bịa ra'}}
+        self.tra()
+        srv.ql_truc()
+        self.assertIn('An là kế toán', self.loi[0])
+        self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'da-giao')
+        self.assertEqual(srv.TL_CHO, {})
+        with open(srv.SO_QD, encoding='utf-8') as f:
+            so = [json.loads(d) for d in f]
+        self.assertEqual((len(so), so[0]['quyet'], so[0]['mang']), (1, 'duyet', 'tài liệu'))   # việc bịa ra không được thực hiện
+        self.assertIn('An là kế toán', so[0]['ly_do'])
+        st = srv.snapshot(0)
+        self.assertEqual(st['quan_ly']['qd'][0]['quyet'], 'duyet')
+
+    def test_lua_chon_ngoai_danh_sach_thi_thanh_hoi_chu(self):
+        nha, ma = self.xin()
+        self.quyet = {'tl:' + ma: {'quyet': 'xoa-het-kho', 'ly_do': 'làm bừa'}}
+        self.tra()
+        srv.ql_truc()
+        self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'cho-duyet')
+        self.assertEqual(srv.QL['qd'][-1]['quyet'], 'hoi-chu')
+        srv.QL['da_hoi'].clear()
+        srv.dau_nao_nghi = lambda loi: ('Em không trả lời được.', '')              # quản lý trả lời hỏng: không làm gì
+        srv.ql_truc()
+        self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'cho-duyet')
+
+    def test_buoc_ke_hoach_bi_tra_lai_duoc_giao_lai_dung_mot_lan(self):
+        kh = ke_hoach.moi('Việc lớn để thử giao lại một bước', datetime.datetime(2026, 11, 14, 9))
+        buoc, _, loi, _ = ke_hoach.hop_le({'buoc': [{'viec': 'Gom bảng giá sắt vụn tuần này', 'nguoi': 'Binh'}]},
+                                          [{'name': 'Binh', 'agents': []}], [])
+        self.assertEqual(loi, [])
+        kh.update(buoc=buoc, tt=ke_hoach.DANG_CHAY)
+        kh['buoc'][0].update(tt=ke_hoach.B_TRA_LAI, ma='20261114-090000-abc', ket_qua='Chưa làm được: Claude dừng giữa chừng (mã 1).')
+        srv.KE_HOACH[kh['id']] = kh
+        ma = 'kh:%s:1' % kh['id']
+        self.quyet = {ma: {'quyet': 'giao-lai', 'ly_do': 'Điều lệ: lỗi máy thì giao lại một lần.'}}
+        self.tra()
+        hop = os.path.join(KHO, 'Nhan-vien', 'Binh', hop_thu.TEN, 'viec-moi')
+        truoc = set(os.listdir(hop)) if os.path.isdir(hop) else set()
+        srv.ql_truc()
+        moi = set(os.listdir(hop)) - truoc
+        self.assertEqual(len(moi), 1)
+        with open(os.path.join(hop, moi.pop()), encoding='utf-8') as f:
+            self.assertIn('Lần giao trước bị trả lại với lời: Chưa làm được', f.read())
+        b = kh['buoc'][0]
+        self.assertEqual((b['tt'], b['lai']), (ke_hoach.B_DA_GIAO, 1))
+        b.update(tt=ke_hoach.B_TRA_LAI, ket_qua='Chưa làm được: lại hỏng.')
+        self.assertEqual(srv.ql_viec_ke_hoach(), [])                              # đã giao lại một lần thì không đưa cho quản lý nữa
+        os.remove(os.path.join(hop, b['ma'] + '.md'))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,327 @@
+# -*- coding: utf-8 -*-
+"""Giao diện của Trạm: chính trang văn phòng 3D của công ty, chạy trên máy này và mở trong cửa sổ riêng. Không còn cửa sổ lệnh.
+
+Nhân viên thấy cả văn phòng như trên máy chủ; phần bên dưới là bàn làm việc của họ: lấy tài liệu, tài liệu đã lấy, việc được giao.
+Máy chủ chỉ nghe ở 127.0.0.1 nên Trạm không gọi thẳng được: nó đọc bản trạng thái máy chủ ghi vào file trang-thai.json trong thư mục Chung/Claude
+(đồng bộ về qua Syncthing), rồi thêm phần của riêng máy này. Trạm chỉ xem được văn phòng; mọi lệnh điều hành đều bị từ chối.
+
+Trang chỉ nghe ở 127.0.0.1. Lệnh ghi (xin tài liệu, mở file, dừng Trạm) phải có đầu X-Tram, nên trang web lạ trong trình duyệt
+không gọi được. Mở file chỉ mở được file nằm trong Tai-lieu-nhan của thư mục làm việc.
+"""
+import collections
+import http.server
+import json
+import os
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+import webbrowser
+
+import tram
+
+CONG = 8766
+GUI_LEN = 'Gui-len'                       # file người dùng thả vào Trạm nằm ở đây, trong thư mục làm việc
+GUI_TOI_DA = 300 * 1024 * 1024
+NHAT = collections.deque(maxlen=120)      # nhật ký của Trạm: (giờ, ai, lời)
+VIEC = {}                                 # tác nhân -> lời gần nhất
+S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
+TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
+       '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript')}
+
+
+def thu_muc_web():
+    """Nơi để trang văn phòng: trong Tram.exe (thư mục web), hoặc thư mục van-phong của mã nguồn khi chạy bằng Python."""
+    goc = os.path.dirname(os.path.abspath(__file__))
+    for d in (os.environ.get('TRAM_WEB', ''), os.path.join(getattr(sys, '_MEIPASS', goc), 'web'), os.path.join(goc, '..', 'van-phong')):
+        if d and os.path.isfile(os.path.join(d, 'index.html')):
+            return d
+    return ''
+
+
+def may_chu():
+    """Bản trạng thái máy chủ ghi cho Trạm, hoặc một văn phòng tối thiểu khi chưa đồng bộ được thư mục Chung."""
+    p = os.path.join(S['chung'], 'trang-thai.json') if S['chung'] else ''
+    try:
+        with open(p, encoding='utf-8') as f:
+            s = json.load(f)
+        if isinstance(s, dict) and isinstance(s.get('staff'), list):
+            s['_tuoi'] = max(0, time.time() - os.path.getmtime(p))
+            return s
+    except (OSError, ValueError):
+        pass
+    now, ten = time.time(), os.path.basename(S['thu_muc'].rstrip('\\/')) or 'Tôi'
+    return {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'hourly': [0] * 24, 'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0},
+            'brain': {'cli': False, 'active': False, 'busy': False, 'last': 0}, 'backup': {'installed': False, 'last': None}, 'report': {'last': None, 'last_t': 0, 'today': False},
+            'cookie': {'count': 0}, 'models': [], 'ao': {'installed': False, 'ok': False, 'project': '', 'projects': []}, 'phong': [], 'skills': [], 'vai': [],
+            'staff': [{'name': ten, 'files': 0, 'bytes': 0, 'today': 0, 'last': now, 'devices': [], 'agents': [], 'inbox': 0, 'doing': 0, 'done': 0, 'skills': []}],
+            'started': now, 'ver': 1, 'guard': False, 'name': 'Bảo Long Scrap', 'org': 'Công Ty Bảo Long Scrap', '_tuoi': None}
+
+
+def trang_thai_chung():
+    """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'."""
+    s = may_chu()
+    for k in ('tasks', 'watch', 'ke_hoach', 'events'):
+        s[k] = []
+    s.update(last_event=0, now=time.time(), update={})
+    t = trang_thai()
+    t['tuoi'] = s.pop('_tuoi', None)
+    try:
+        t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), 'index.html')))
+    except OSError:
+        t['ver'] = 0
+    s['ver'] = '%s-%s' % (s.get('ver', 0), t['ver'])
+    s['tram'] = t
+    return s
+
+
+
+def ghi(ai, loi):
+    loi = str(loi).strip()
+    if loi:
+        NHAT.append((time.strftime('%H:%M'), ai, loi))
+        if ai != 'tram':
+            VIEC[ai] = loi
+
+
+def _viec(d, trang_thai, n=6):
+    """Việc trong một ngăn hộp thư, mới nhất trước: [{ten, luc, ket_qua}]."""
+    ds = []
+    cho = [d] + ([os.path.join(d, x) for x in os.listdir(d) if os.path.isdir(os.path.join(d, x))] if os.path.isdir(d) else [])
+    for thu in cho:
+        try:
+            ten = [f for f in os.listdir(thu) if f.endswith('.md')]
+        except OSError:
+            continue
+        for f in ten:
+            p = os.path.join(thu, f)
+            try:
+                with open(p, encoding='utf-8-sig', errors='replace') as fh:
+                    text = fh.read(6000)
+                mt = os.path.getmtime(p)
+            except OSError:
+                continue
+            _meta, than = tram.tach(text)
+            kq = ''
+            if '## Kết quả' in than:
+                than, kq = than.split('## Kết quả', 1)
+            ds.append({'ten': tram.tieu_de(than, 90), 'luc': mt, 'ket_qua': ' '.join(kq.split())[:200], 'tt': trang_thai,
+                       'ai': os.path.basename(thu) if thu != d else ''})
+    ds.sort(key=lambda x: -x['luc'])
+    return len(ds), ds[:n]
+
+
+def trang_thai():
+    hop = os.path.join(S['thu_muc'], tram.HOP_THU)
+    viec = {}
+    for k, tt in (('viec-moi', 'cho'), ('dang-lam', 'lam'), ('viec-xong', 'xong')):
+        so, ds = _viec(os.path.join(hop, k), tt)
+        viec[tt] = {'so': so, 'ds': ds}
+    nhan = []
+    d = os.path.join(S['thu_muc'], tram.NHAN)
+    try:
+        for f in os.listdir(d):
+            p = os.path.join(d, f)
+            if os.path.isfile(p):
+                nhan.append({'ten': f, 'kb': max(1, os.path.getsize(p) // 1024), 'luc': os.path.getmtime(p)})
+    except OSError:
+        pass
+    nhan.sort(key=lambda x: -x['luc'])
+    gui = []
+    try:
+        for f in os.listdir(os.path.join(S['thu_muc'], GUI_LEN)):
+            p = os.path.join(S['thu_muc'], GUI_LEN, f)
+            if os.path.isfile(p) and not f.startswith('.'):
+                gui.append({'ten': f, 'kb': max(1, os.path.getsize(p) // 1024), 'luc': os.path.getmtime(p)})
+    except OSError:
+        pass
+    gui.sort(key=lambda x: -x['luc'])
+    song = sum(1 for th in S['luong'] if th.is_alive())
+    return {'thu_muc': S['thu_muc'], 'ten': os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
+            'bat_dau': S['bat_dau'], 'song': song, 'ban_moi': bool(S.get('ban_moi')),
+            'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
+            'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
+            'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
+
+
+def _mo(p):
+    try:
+        os.startfile(p)
+        return True
+    except Exception:
+        return False
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _json(self, code, obj):
+        b = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        duong = self.path.split('?', 1)[0]
+        if duong in TEP:
+            ten, kieu = TEP[duong]
+            try:
+                with open(os.path.join(thu_muc_web(), ten), 'rb') as f:
+                    b = f.read()
+            except OSError:
+                return self._json(404, {'loi': 'Trạm thiếu file giao diện %s. Chép lại Tram.exe từ máy chủ.' % ten})
+            self.send_response(200)
+            self.send_header('Content-Type', kieu)
+            self.send_header('Content-Length', str(len(b)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(b)
+        elif duong == '/api/state':
+            self._json(200, trang_thai_chung())
+        elif self.path == '/api/ping':
+            self._json(200, {'tram': True, 'thu_muc': S['thu_muc']})
+        elif self.path == '/api/tt':
+            self._json(200, trang_thai())
+        elif self.path.startswith('/api/tra?ma='):
+            ma = self.path.split('=', 1)[1][:60]
+            j = tram.doc_tra(S['thu_muc'], ma) if all(c.isalnum() or c == '-' for c in ma) else None
+            if j:
+                chinh, ds = tram.noi_tra(j)
+                j = dict(j, chinh=chinh)
+            self._json(200, j or {})
+        else:
+            self._json(404, {'loi': 'Không có trang này.'})
+
+    def _gui(self):
+        try:
+            ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0))
+        except ValueError as e:
+            return self._json(200, {'loi': str(e)})
+        except OSError as e:
+            return self._json(200, {'loi': 'Không lưu được file: %s' % e})
+        ghi('tram', 'Gửi lên máy chủ: ' + ten)
+        return self._json(200, {'ok': True, 'ten': ten})
+
+    def do_POST(self):
+        if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
+            return self._json(403, {'loi': 'Không được phép.'})
+        if self.path == '/api/gui':
+            return self._gui()
+        try:
+            b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 4000)).decode('utf-8') or '{}')
+        except ValueError:
+            return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
+        if self.path in ('/api/act', '/api/ask', '/api/skill'):   # trang văn phòng trên Trạm chỉ để xem
+            return self._json(200, {'error': 'Việc này chỉ làm được trên máy chủ. Trạm chỉ xem được văn phòng.', 'answer': 'Hỏi Toà Điều hành chỉ dùng được trên máy chủ.'})
+        if self.path == '/api/xin':
+            try:
+                if 'chon' in b:
+                    ma = tram.xin_tai_lieu(S['thu_muc'], chon=int(b['chon']))
+                else:
+                    hoi = ' '.join(str(b.get('hoi', '')).split())
+                    if len(hoi) < 2:
+                        return self._json(200, {'loi': 'Viết tên khách, số hợp đồng hoặc địa chỉ của tài liệu cần lấy.'})
+                    ma = tram.xin_tai_lieu(S['thu_muc'], hoi=hoi)
+                    ghi('tram', 'Xin tài liệu: ' + hoi[:80])
+            except (OSError, ValueError) as e:
+                return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
+            return self._json(200, {'ma': ma})
+        if self.path == '/api/mo':
+            goc = os.path.join(S['thu_muc'], tram.NHAN)
+            os.makedirs(goc, exist_ok=True)
+            ten = os.path.basename(str(b.get('ten', '')))
+            p = os.path.join(goc, ten) if ten else goc
+            if b.get('noi') == 'lam':
+                p = S['thu_muc']
+            ok = os.path.exists(p) and _mo(p)
+            return self._json(200, {'ok': ok} if ok else {'loi': 'Không mở được. Thư mục: ' + goc})
+        if self.path == '/api/cap-nhat':
+            f = S.get('cap_nhat')
+            return self._json(200, {'ok': True} if f and f() else {'loi': 'Chưa có bản mới, hoặc bản mới chưa về trọn. Thử lại sau vài phút.'})
+        if self.path == '/api/dung':
+            self._json(200, {'ok': True})
+            threading.Timer(0.4, lambda: os._exit(0)).start()
+            return None
+        return self._json(404, {'loi': 'Không có lệnh này.'})
+
+
+def luu_gui(thu_muc, ten, doc, dai):
+    """Lưu một file người dùng thả vào Trạm vào thư mục Gui-len của thư mục làm việc. Không đè file đang có. Trả về tên đã lưu."""
+    ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
+    ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
+    if not ten or dai <= 0 or dai > GUI_TOI_DA:
+        raise ValueError('File không có tên, rỗng, hoặc lớn hơn %d MB.' % (GUI_TOI_DA // 1024 // 1024))
+    d = os.path.join(thu_muc, GUI_LEN)
+    os.makedirs(d, exist_ok=True)
+    goc, duoi = os.path.splitext(ten)
+    i = 1
+    while os.path.exists(os.path.join(d, ten)):
+        i += 1
+        ten = '%s (%d)%s' % (goc, i, duoi)
+    tam = os.path.join(d, '.' + ten + '.dang-gui')
+    con = dai
+    with open(tam, 'wb') as f:
+        while con > 0:
+            b = doc(min(con, 1024 * 1024))
+            if not b:
+                break
+            f.write(b)
+            con -= len(b)
+    if con:
+        os.remove(tam)
+        raise ValueError('File gửi dở chừng, thử lại.')
+    os.replace(tam, os.path.join(d, ten))
+    return ten
+
+
+class Sv(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False
+
+
+def dang_chay(cong=CONG):
+    """Trạm đã chạy sẵn trên máy này chưa. Bấm đúp Tram.exe lần nữa thì chỉ mở lại cửa sổ, không chạy Trạm thứ hai."""
+    try:
+        j = json.loads(urllib.request.urlopen('http://127.0.0.1:%d/api/ping' % cong, timeout=1.5).read().decode('utf-8'))
+        return bool(j.get('tram'))
+    except Exception:
+        return False
+
+
+def mo_cua_so(cong=CONG):
+    """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định."""
+    url = 'http://127.0.0.1:%d/' % cong
+    for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
+        for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
+            p = os.path.join(goc, duoi)
+            if goc and os.path.isfile(p):
+                try:
+                    subprocess.Popen([p, '--app=' + url, '--window-size=1360,900'], close_fds=True)
+                    return True
+                except OSError:
+                    continue
+    try:
+        return bool(webbrowser.open(url))
+    except Exception:
+        return False
+
+
+def bat(thu_muc, tac_nhan, luong, chung=''):
+    """Bật máy chủ giao diện. Trả về cổng, hoặc 0 nếu không mở được cổng nào."""
+    S.update(thu_muc=thu_muc, chung=chung or '', tac_nhan=tac_nhan, luong=luong, bat_dau=time.time())
+    for cong in (CONG, CONG + 1, CONG + 2):
+        try:
+            sv = Sv(('127.0.0.1', cong), H)
+        except OSError:
+            continue
+        S['cong'] = cong
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        return cong
+    return 0

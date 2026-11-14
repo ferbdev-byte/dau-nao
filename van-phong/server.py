@@ -12,7 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu import hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 
@@ -826,6 +826,7 @@ TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
 tl_lock = threading.Lock()
 TL_CHO = {}
 TL = {'tong': 0, 'quet': 0}
+TL_DEM, TL_BAO = {}, {}          # nguoi -> cac lan lay trong mot gio gan day; lan bao chu gan nhat
 TL_GAN = str(conf('dat_ten_tai_lieu', 'DAUNAO_DAT_TEN', '1')) != '0'   # tat thi so van tim duoc theo ten file va chu ben trong
 
 
@@ -857,15 +858,26 @@ def tl_quet():
 def tl_tick():
     with lock:
         names = [u['name'] for u in snap['staff_base']]
+    now = time.time()
     for n in names:
         for ma, phieu in tai_lieu.phieu_cho(KHO, n, hop_thu.TEN):
+            gan = [t for t in TL_DEM.get(n, []) if now - t < 3600]
+            TL_DEM[n] = gan
+            if len(gan) >= tai_lieu.GIOI_HAN_GIO:   # mot may lay hang loat: dung lai va bao chu
+                tai_lieu.tra_loi(KHO, n, ma, {'tt': 'tu-choi', 'loi': 'Anh chị đã lấy %d tài liệu trong một giờ nên máy chủ tạm dừng. Cần lấy thêm thì báo anh Cường.' % len(gan)}, hop_thu.TEN)
+                if now - TL_BAO.get(n, 0) > 3600:
+                    TL_BAO[n] = now
+                    emit('doc', '%s lấy %d tài liệu trong một giờ, máy chủ tạm dừng đưa tài liệu cho người này' % (n, len(gan)), owner=n)
+                continue
             tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
             tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
+            if giao:
+                TL_DEM[n].append(now)
             if cho:
                 with tl_lock:
-                    TL_CHO[ma] = {'nguoi': n, 'id': cho['id'], 'ten': cho['ten'], 'chu': cho['chu'], 'luc': time.time()}
+                    TL_CHO[ma] = {'nguoi': n, 'id': cho['id'], 'ten': cho['ten'], 'chu': tai_lieu.noi_o(cho), 'luc': time.time()}
                     tl_luu()
-                emit('doc', '%s xin tài liệu “%s” của %s, chờ anh duyệt' % (n, cho['ten'], cho['chu']), owner=n)
+                emit('doc', '%s xin tài liệu “%s” trong %s, chờ anh duyệt' % (n, cho['ten'], tai_lieu.noi_o(cho)), owner=n)
             elif giao:
                 emit('doc', '%s lấy tài liệu “%s” từ %s' % (n, giao['ten'], giao['thu_muc']), owner=n)
 
@@ -931,16 +943,126 @@ def tl_act(do, b):
     with tl_lock:
         TL_CHO.pop(ma, None)
         tl_luu()
-    emit('doc', 'Anh Cường duyệt: %s nhận tài liệu “%s” của %s' % (x['nguoi'], d['ten'], d['chu']), owner=x['nguoi'])
+    emit('doc', 'Anh Cường duyệt: %s nhận tài liệu “%s” từ %s' % (x['nguoi'], d['ten'], tai_lieu.noi_o(d)), owner=x['nguoi'])
     return {'msg': 'Đã giao “%s” cho %s.' % (d['ten'], x['nguoi'])}
 
 
 def tl_can_de_y():
     with tl_lock:
         ds = sorted(TL_CHO.items(), key=lambda kv: kv[1].get('luc', 0))
-    return [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong thư mục của %s.' % (x['nguoi'], x['ten'], x['chu']),
+    now = time.time()
+    qua = [{'muc': 'cao', 'ma': 'tl-nhieu-' + n, 'text': '%s đã lấy %d tài liệu trong một giờ. Máy chủ tạm dừng đưa tài liệu cho người này.' % (n, len([t for t in ts if now - t < 3600])),
+            'goi_y': 'Nếu không phải việc anh giao: xoá thiết bị của người này trong Syncthing trên máy chủ. Giới hạn tự mở lại sau một giờ.', 'ai': ''}
+           for n, ts in TL_DEM.items() if len([t for t in ts if now - t < 3600]) >= tai_lieu.GIOI_HAN_GIO]
+    return qua + [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong %s.' % (x['nguoi'], x['ten'], x['chu'] if str(x['chu']).startswith(('kho', 'thư mục')) else 'thư mục của %s' % x['chu']),
              'goi_y': 'Duyệt thì tài liệu tự về thư mục Tai-lieu-nhan của %s.' % x['nguoi'], 'do': {'do': 'doc_ok', 'ma': ma}, 'nut': 'Duyệt và giao', 'ai': ''}
             for ma, x in ds[:10]]
+
+
+# ---------- Quan ly thuong truc: Claude Ultra quyet nhung viec dieu le cho phep ----------
+# Moi mang khai viec can quyet kem lua chon duoc phep; quan ly chi tra ve quyet dinh, ma cua mang do thuc hien.
+# Dieu le do chu viet o C:\Kho\DIEU-LE.md. Viec quan ly chuyen len chu thi nam lai o Can de y nhu truoc, va khong hoi lai quan ly.
+DIEU_LE = os.path.join(KHO, 'DIEU-LE.md')
+SO_QD = os.path.join(LOG_DIR, 'quyet-dinh.jsonl')
+QL_BAT = str(conf('quan_ly', 'DAUNAO_QUAN_LY', '1')) != '0'
+QL = {'lan_cuoi': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set()}
+
+
+def ql_viec_tai_lieu():
+    with tl_lock:
+        ds = list(TL_CHO.items())
+    now = time.time()
+    out = []
+    for ma, x in ds:
+        da_lay = len([t for t in TL_DEM.get(x['nguoi'], []) if now - t < 3600])
+        out.append({'ma': 'tl:' + ma, 'mang': 'tài liệu',
+                    'mo_ta': '%s xin tài liệu "%s", nằm trong %s. Trong một giờ qua người này đã lấy %d tài liệu.' % (x['nguoi'], x['ten'], x['chu'], da_lay),
+                    'lua_chon': {'duyet': 'đưa tài liệu cho người xin', 'tu-choi': 'không đưa'}})
+    return out
+
+
+def ql_lam_tai_lieu(ma, quyet):
+    r = tl_act('doc_ok' if quyet == 'duyet' else 'doc_no', {'ma': ma})
+    return r.get('msg') or r.get('error') or ''
+
+
+def ql_viec_ke_hoach():
+    out = []
+    with kh_lock:
+        for kh in KE_HOACH.values():
+            if kh['tt'] != ke_hoach.DANG_CHAY:
+                continue
+            for b in kh['buoc']:
+                if b['tt'] == ke_hoach.B_TRA_LAI and not b.get('lai'):
+                    out.append({'ma': 'kh:%s:%d' % (kh['id'], b['so']), 'mang': 'việc giao',
+                                'mo_ta': 'Kế hoạch "%s": bước %d giao cho %s ("%s") bị trả lại với lời: %s' % (
+                                    mien.tieu_de(kh['muc_tieu'], 80), b['so'], b['nguoi'], mien.tieu_de(b['viec'], 120), b['ket_qua'][:300]),
+                                'lua_chon': {'giao-lai': 'giao lại bước này cho đúng người đó một lần nữa'}})
+    return out
+
+
+def ql_lam_ke_hoach(ma, quyet):
+    kid, so = ma.rsplit(':', 1)
+    with kh_lock:
+        kh = KE_HOACH.get(kid)
+        ok = bool(kh) and ke_hoach.giao_lai(kh, int(so))
+        if ok:
+            kh_luu(kh)
+    if ok:
+        kh_tick()
+    return 'Đã giao lại bước %s.' % so if ok else 'Bước này không còn giao lại được.'
+
+
+QL_MANG = {'tl': (ql_viec_tai_lieu, ql_lam_tai_lieu), 'kh': (ql_viec_ke_hoach, ql_lam_ke_hoach)}   # them mang moi: them mot dong o day
+
+
+def ql_truc():
+    """Mot lan truc: gom viec can quyet tu moi mang, hoi quan ly mot lan, thuc hien quyet dinh hop le. Tra ve so viec da dua cho quan ly."""
+    viec = []
+    for k, (lay, _lam) in QL_MANG.items():
+        try:
+            viec += lay()
+        except Exception:
+            logerr()
+    viec = [v for v in viec if v['ma'] not in QL['da_hoi']][:quan_ly.TOI_DA_VIEC]
+    if not viec or not os.path.exists(CLAUDE):
+        return 0
+    out, hong = dau_nao_nghi(quan_ly.loi_truc(quan_ly.doc_dieu_le(DIEU_LE), viec))
+    quyet = quan_ly.doc_quyet('' if hong else out, viec)
+    QL['lan_cuoi'] = time.time()
+    for v in viec:
+        q, ly = quyet[v['ma']]
+        kq = ''
+        if q == quan_ly.HOI_CHU:
+            QL['da_hoi'].add(v['ma'])
+        else:
+            mang, ma = v['ma'].split(':', 1)
+            try:
+                kq = QL_MANG[mang][1](ma, q)
+            except Exception:
+                logerr()
+                kq, q = 'Không thực hiện được, chuyển lên chủ.', quan_ly.HOI_CHU
+                QL['da_hoi'].add(v['ma'])
+        dong = {'luc': time.time(), 'ma': v['ma'], 'mang': v['mang'], 'viec': v['mo_ta'], 'quyet': q, 'nghia': v['lua_chon'].get(q, 'chuyển lên chủ'), 'ly_do': ly, 'ket_qua': kq}
+        QL['qd'].append(dong)
+        try:
+            quan_ly.ghi_so(SO_QD, dong)
+        except OSError:
+            logerr()
+        if q != quan_ly.HOI_CHU:
+            emit('manager', 'Quản lý quyết: %s. Việc: %s Lý do: %s' % (dong['nghia'], mien.tieu_de(v['mo_ta'], 140), ly or 'không ghi'))
+    return len(viec)
+
+
+def ql_loop():
+    time.sleep(45)
+    while True:
+        try:
+            if QL_BAT:
+                ql_truc()
+        except Exception:
+            logerr()
+        time.sleep(60)
 
 
 def kh_loop():
@@ -1481,6 +1603,7 @@ def snapshot(since):
         s['watch'] = []
     s['ke_hoach'] = kh_ds()
     s['muc_luc'] = dict(TL)
+    s['quan_ly'] = {'bat': QL_BAT, 'lan_cuoi': QL['lan_cuoi'], 'qd': list(QL['qd'])[-12:][::-1]}
     try:
         s['watch'] += tl_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
@@ -1592,6 +1715,52 @@ class H(http.server.BaseHTTPRequestHandler):
         self._json(200, ask(q))
 
 
+# ---------- Ban trang thai cho Tram: nhan vien thay van phong 3D tren may minh ----------
+# May chu chi nghe o 127.0.0.1, nen Tram khong goi thang duoc. Thay vao do may chu ghi mot ban trang thai da luoc vao
+# Chung\Claude (thu muc dong bo ve moi may). Ban nay khong co viec cua tung nguoi, ke hoach, dieu can de y, hay nhat ky.
+TT_FILE = os.path.join(KHO, 'Chung', 'Claude', 'trang-thai.json')
+TT = {'khoa': '', 'luc': 0}
+
+
+def tt_cong_khai():
+    s = snapshot(0)
+    for k in ('tasks', 'watch', 'ke_hoach', 'events', 'update'):
+        s[k] = [] if k != 'update' else {}
+    s['quan_ly'] = {'bat': QL_BAT, 'lan_cuoi': 0, 'qd': []}
+    s['last_event'] = 0
+    for u in s.get('staff', []):
+        for a in u.get('agents', []):
+            if a.get('viec'):
+                a['viec'] = 'Đang làm việc' if a.get('active') else 'Đang chờ việc'
+    return s
+
+
+def tt_ghi():
+    s = tt_cong_khai()
+    khoa = json.dumps({k: v for k, v in s.items() if k not in ('now', 'muc_luc', 'hourly')}, sort_keys=True, ensure_ascii=False)
+    khoa = re.sub(r'"(last|luc|t|quet|updated|created|seen|free)": [0-9.e+]+', '', khoa)
+    now = time.time()
+    if khoa == TT['khoa'] and now - TT['luc'] < 120:   # khong doi gi thi hai phut moi ghi mot lan, de Tram biet may chu con song
+        return False
+    if not os.path.isdir(os.path.dirname(TT_FILE)):
+        return False
+    with open(TT_FILE + '.tam', 'w', encoding='utf-8') as f:
+        json.dump(s, f, ensure_ascii=False)
+    os.replace(TT_FILE + '.tam', TT_FILE)
+    TT.update(khoa=khoa, luc=now)
+    return True
+
+
+def tt_loop():
+    time.sleep(8)
+    while True:
+        try:
+            tt_ghi()
+        except Exception:
+            logerr()
+        time.sleep(20)
+
+
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = False
@@ -1621,6 +1790,8 @@ if __name__ == '__main__':
     threading.Thread(target=kh_loop, daemon=True).start()
     threading.Thread(target=tl_loop, daemon=True).start()
     threading.Thread(target=tl_gan_loop, daemon=True).start()
+    threading.Thread(target=tt_loop, daemon=True).start()
+    threading.Thread(target=ql_loop, daemon=True).start()
     for ph in PHONG:
         threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
     srv.serve_forever()

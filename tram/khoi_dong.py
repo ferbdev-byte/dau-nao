@@ -15,14 +15,18 @@ Mỗi tác nhân một tên riêng (claude-1 đến claude-5). Tác nhân có va
 tác nhân không ghi vai nhận việc chung. Lúc vào ca, Trạm nạp vai và kỹ năng; thiếu gì thì tác nhân đó không chạy và Trạm nói rõ lý do.
 Gõ lệnh như tram.py vẫn được: Tram.exe "C:\\BaoLongScrap" --mot-lan
 """
+import hashlib
 import json
 import os
+import shutil
+import subprocess
 import re
 import sys
 import threading
 import time
 import xml.etree.ElementTree as ET
 
+import giao_dien
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
@@ -126,7 +130,7 @@ def cai_tu_chay():
     try:
         os.makedirs(os.path.dirname(KHOI_DONG), exist_ok=True)
         with open(KHOI_DONG, 'w', encoding='ascii', errors='replace') as f:
-            f.write('@echo off\r\ncd /d "%s"\r\nstart "Tram" "%s"\r\n' % (GOC, os.path.join(GOC, 'Tram.exe')))
+            f.write('@echo off\r\ncd /d "%s"\r\nstart "Tram" "%s" --nen\r\n' % (GOC, os.path.join(GOC, 'Tram.exe')))
         return True
     except OSError:
         return False
@@ -157,9 +161,70 @@ def cai_dat():
             json.dump(c, f, ensure_ascii=False, indent=1)
     except OSError:
         pass
-    bao('Đã cài xong Trạm.\n\nThư mục làm việc: %s%s%s\n\nĐể cửa sổ đen của Trạm mở; đóng nó là Trạm nghỉ.' % (
+    bao('Đã cài xong Trạm.\n\nThư mục làm việc: %s%s%s\n\nTrạm chạy ngầm, đóng cửa sổ của nó Trạm vẫn trực. Bấm đúp Tram.exe để mở lại cửa sổ; muốn Trạm nghỉ thì bấm Dừng Trạm.' % (
         tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else ''))
     return c
+
+
+# ---------- Trạm tự cập nhật: máy chủ đặt bản mới vào Chung\Claude\tram, Syncthing đưa về, Trạm tự thay mình ----------
+BAN_MOI = 'tram'   # thư mục con của Chung\Claude chứa Tram.exe và phien-ban.json
+
+
+def _bam(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def ban_moi(chung):
+    """Đường dẫn bản Tram.exe mới hơn bản đang chạy, hoặc None. Chỉ nhận khi file đã về trọn và đúng mã băm máy chủ ghi."""
+    if not chung or not getattr(sys, 'frozen', False):
+        return None
+    d = os.path.join(chung, BAN_MOI)
+    try:
+        with open(os.path.join(d, 'phien-ban.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        p = os.path.join(d, 'Tram.exe')
+        bam = str(j.get('sha256', '')).lower()
+        if len(bam) != 64 or os.path.getsize(p) != int(j.get('size', -1)):
+            return None
+        if _bam(sys.executable) == bam or _bam(p) != bam:
+            return None
+        return p
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def dang_lam_viec(thu_muc):
+    """Có trợ lý nào đang làm dở một việc không. Đang làm thì chưa cập nhật, để không cắt ngang."""
+    d = os.path.join(thu_muc, tram.HOP_THU, 'dang-lam')
+    try:
+        return any(f.endswith('.md') for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)) for f in os.listdir(os.path.join(d, x)))
+    except OSError:
+        return False
+
+
+def cap_nhat(p, nen=True):
+    """Thay Tram.exe bằng bản mới rồi chạy lại. Một file lệnh nhỏ chờ Trạm thoát, đổi file, mở lại. Trả về False nếu không làm được."""
+    moi = os.path.join(GOC, 'Tram.moi.exe')
+    lenh = os.path.join(GOC, 'cap-nhat.cmd')
+    try:
+        shutil.copyfile(p, moi)
+        with open(lenh, 'w', encoding='ascii', errors='replace') as f:
+            f.write('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "Tram.moi.exe" "Tram.exe" >nul 2>&1 && goto xong\r\n'
+                    'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "Tram.moi.exe" >nul 2>&1\r\n:xong\r\nstart "" "Tram.exe"' + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n')
+        # Tram.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
+        moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
+        moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Trạm
+    except OSError as e:
+        print('Không cập nhật được Trạm: %s' % e)
+        return False
+    print('Trạm cập nhật lên bản mới rồi chạy lại.')
+    threading.Timer(0.5, lambda: os._exit(0)).start()
+    return True
 
 
 def doc_cau_hinh():
@@ -173,20 +238,74 @@ def doc_cau_hinh():
     return None
 
 
+class _SoGhi:
+    """Tram.exe không còn cửa sổ lệnh: mọi dòng in ra đi vào nhật ký trên giao diện và file tram.log cạnh Tram.exe."""
+
+    def __init__(self):
+        self.dong = ''
+
+    def write(self, t):
+        self.dong += str(t)
+        while '\n' in self.dong:
+            d, self.dong = self.dong.split('\n', 1)
+            if d.strip():
+                giao_dien.ghi('tram', d)
+                try:
+                    p = os.path.join(GOC, 'tram.log')
+                    if os.path.exists(p) and os.path.getsize(p) > 1024 * 1024:
+                        os.replace(p, p + '.cu')
+                    with open(p, 'a', encoding='utf-8') as f:
+                        f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d))
+                except OSError:
+                    pass
+        return len(str(t))
+
+    def flush(self):
+        pass
+
+
+def _noi_cua_so_lenh():
+    """Gõ lệnh (Tram.exe --lay ...) từ một cửa sổ lệnh thì in kết quả ra chính cửa sổ đó."""
+    try:
+        import ctypes
+        if ctypes.windll.kernel32.AttachConsole(-1):
+            sys.stdout = sys.stderr = open('CONOUT$', 'w', encoding='utf-8', errors='replace')
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def main():
+    nen = '--nen' in sys.argv[1:]
+    tham_so = [a for a in sys.argv[1:] if a != '--nen']
+    if sys.stdout is None or sys.stderr is None:   # bản không cửa sổ lệnh
+        if not (tham_so and _noi_cua_so_lenh()):
+            sys.stdout = sys.stderr = _SoGhi()
     for luong in (sys.stdout, sys.stderr):   # cửa sổ lệnh Windows mặc định không in được chữ có dấu
         try:
             luong.reconfigure(encoding='utf-8', errors='replace')
         except Exception:
             pass
-    if len(sys.argv) > 1:   # gõ lệnh như tram.py
-        return tram.main(sys.argv[1:])
+    if tham_so:   # gõ lệnh như tram.py
+        return tram.main(tham_so)
+    try:   # dọn dấu vết của lần cập nhật trước
+        os.remove(os.path.join(GOC, 'Tram.moi.exe'))
+    except OSError:
+        pass
+    for cong in (giao_dien.CONG, giao_dien.CONG + 1, giao_dien.CONG + 2):
+        if giao_dien.dang_chay(cong):   # Trạm đang trực rồi: bấm đúp lần nữa chỉ mở lại cửa sổ
+            if not nen:
+                giao_dien.mo_cua_so(cong)
+            return 0
     c = doc_cau_hinh() or cai_dat()
     if not c:
-        print('Trạm chưa cài xong. Đóng cửa sổ này, làm theo lời nhắn rồi bấm đúp Tram.exe lại.')
-        input('Nhấn Enter để đóng.')
         return 2
-    return chay_ca(c)
+    p = ban_moi(c.get('chung') or '')
+    if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca
+        time.sleep(3)
+        return 0
+    return chay_ca(c, nen)
 
 
 def danh_sach_tac_nhan(c):
@@ -204,12 +323,11 @@ def danh_sach_tac_nhan(c):
     return ds
 
 
-def chay_ca(c):
+def chay_ca(c, nen=False):
     """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư."""
     claude = tram.tim_claude()
     if not claude:
-        print('Không tìm thấy Claude Code trên máy này. Cài Claude Code, đăng nhập, rồi chạy lại.')
-        input('Nhấn Enter để đóng.')
+        bao('Không tìm thấy Claude Code trên máy này.\n\nCài Claude Code, đăng nhập, rồi bấm đúp Tram.exe lại.')
         return 2
     chung = c.get('chung') if c.get('chung') and os.path.isdir(c['chung']) else None
     khoa = threading.Lock()
@@ -217,9 +335,9 @@ def chay_ca(c):
     def ghi_cua(ten):
         def ghi(s):
             with khoa:
-                print('[%s %s] %s' % (time.strftime('%H:%M'), ten, s), flush=True)
+                giao_dien.ghi(ten, s)
         return ghi
-    luong, ds = [], danh_sach_tac_nhan(c)
+    luong, ds, loi_ca, vao = [], danh_sach_tac_nhan(c), [], []
     vai_ds = sorted({t['vai'] for t in ds if t['vai']})
     nha = tram.nha_may()
     try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
@@ -232,122 +350,39 @@ def chay_ca(c):
             tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
         except ValueError as e:
             print('Tác nhân %s không vào ca: %s.' % (t['ten'], e))
+            loi_ca.append('%s: %s' % (t['ten'], e))
             continue
         th = threading.Thread(target=tram.chay, daemon=True, args=(c['thu_muc'], t['ten'], claude),
                               kwargs={'ghi': ghi_cua(t['ten']), 'chung': chung, 'vai': t['vai'], 'vai_ds': vai_ds, 'nha': nha})
         th.start()
         luong.append(th)
+        vao.append(t)
     if not luong:
-        print('Không tác nhân nào vào ca được. Sửa tram.json theo lời báo ở trên rồi chạy lại.')
-        input('Nhấn Enter để đóng.')
+        bao('Không trợ lý nào vào ca được.\n\n%s\n\nSửa tram.json cạnh Tram.exe rồi bấm đúp Tram.exe lại.' % '\n'.join(loi_ca))
         return 2
-    print('Trạm đang trực cho thư mục %s với %d tác nhân. Để cửa sổ này mở; đóng cửa sổ là Trạm nghỉ.' % (c['thu_muc'], len(luong)))
+    print('Trạm đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
+    cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
+    if not cong:
+        print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Trạm vẫn trực.')
+    elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp Tram.exe để mở cửa sổ
+        giao_dien.mo_cua_so(cong)
+    giao_dien.S['cap_nhat'] = lambda: (lambda p: bool(p) and cap_nhat(p, False))(ban_moi(chung))
+    dem = 0
     try:
-        if not quay_tai_lieu(c['thu_muc'], luong):   # máy không mở được cửa sổ thì trực như cũ
-            while any(th.is_alive() for th in luong):
-                time.sleep(1)
+        while any(th.is_alive() for th in luong):
+            time.sleep(1)
+            dem += 1
+            if dem % 300 == 0:   # năm phút xem một lần: có bản mới và không ai đang làm dở thì tự thay
+                p = ban_moi(chung)
+                giao_dien.S['ban_moi'] = bool(p)
+                if p and not dang_lam_viec(c['thu_muc']):
+                    cap_nhat(p, True)
     except KeyboardInterrupt:
         print('Trạm dừng.')
     return 0
 
 
-def quay_tai_lieu(thu_muc, luong):
-    """Cửa sổ lấy tài liệu: gõ một câu, máy chủ tra sổ rồi đưa file về thư mục Tai-lieu-nhan. Trả về False nếu không mở được cửa sổ."""
-    try:
-        import tkinter
-        r = tkinter.Tk()
-    except Exception:
-        return False
-    r.title('Trạm Bảo Long Scrap: lấy tài liệu')
-    r.geometry('640x430')
-    r.minsize(480, 360)
-    F = ('Segoe UI', 11)
-    tkinter.Label(r, text='Cần tài liệu gì?', font=('Segoe UI', 15, 'bold'), anchor='w').pack(fill='x', padx=14, pady=(12, 2))
-    tkinter.Label(r, text='Ví dụ: hợp đồng Nguyễn Văn A, hoặc báo giá công ty ABC phường Tân Định. Gõ không dấu cũng được.',
-                  font=('Segoe UI', 9), fg='#586981', anchor='w', justify='left', wraplength=600).pack(fill='x', padx=14)
-    hang = tkinter.Frame(r)
-    hang.pack(fill='x', padx=14, pady=8)
-    o = tkinter.Entry(hang, font=F)
-    o.pack(side='left', fill='x', expand=True, ipady=4)
-    nut = tkinter.Button(hang, text='Tìm', font=F, width=9)
-    nut.pack(side='left', padx=(8, 0))
-    tt = tkinter.Label(r, text='Trạm đang trực. Tài liệu lấy về nằm trong thư mục %s.' % tram.NHAN, font=('Segoe UI', 10), anchor='w', justify='left', wraplength=600)
-    tt.pack(fill='x', padx=14)
-    lb = tkinter.Listbox(r, font=F, activestyle='none')
-    lb.pack(fill='both', expand=True, padx=14, pady=8)
-    duoi = tkinter.Frame(r)
-    duoi.pack(fill='x', padx=14, pady=(0, 12))
-    lay = tkinter.Button(duoi, text='Lấy tài liệu đã chọn', font=F, state='disabled')
-    lay.pack(side='left')
-    mo = tkinter.Button(duoi, text='Mở thư mục tài liệu đã lấy', font=F)
-    mo.pack(side='right')
-    S = {'ma': None, 'het': 0, 'ds': []}
-
-    def gui(hoi=None, chon=None):
-        try:
-            S['ma'] = tram.xin_tai_lieu(thu_muc, hoi, chon)
-        except OSError as e:
-            tt.config(text='Không ghi được phiếu xin: %s' % e)
-            return
-        S['het'] = time.time() + 180
-        nut.config(state='disabled')
-        lay.config(state='disabled')
-        tt.config(text='Đã gửi về máy chủ, đang chờ trả lời (thường 10 đến 30 giây)...')
-
-    def tim(_e=None):
-        hoi = o.get().strip()
-        if len(hoi) < 2:
-            tt.config(text='Viết tên khách, số hợp đồng hoặc địa chỉ của tài liệu cần lấy.')
-            return
-        lb.delete(0, 'end')
-        S['ds'] = []
-        gui(hoi=hoi)
-
-    def chon(_e=None):
-        i = lb.curselection()
-        if i and S['ds'] and S['ma'] is None:
-            gui(chon=S['ds'][i[0]][0])
-
-    def mo_thu_muc():
-        d = os.path.join(thu_muc, tram.NHAN)
-        os.makedirs(d, exist_ok=True)
-        try:
-            os.startfile(d)
-        except Exception:
-            tt.config(text='Thư mục tài liệu đã lấy: %s' % d)
-
-    def nhip():
-        if S['ma']:
-            j = tram.doc_tra(thu_muc, S['ma'])
-            if j:
-                chinh, ds = tram.noi_tra(j)
-                S['ma'], S['ds'] = None, ds if j.get('tt') == 'chon' else []
-                lb.delete(0, 'end')
-                for _so, dong in ds:
-                    lb.insert('end', dong)
-                tt.config(text=chinh)
-                nut.config(state='normal')
-                lay.config(state='normal' if S['ds'] else 'disabled')
-                if j.get('tt') == 'da-giao':
-                    o.delete(0, 'end')
-            elif time.time() > S['het']:
-                S['ma'] = None
-                nut.config(state='normal')
-                tt.config(text='Máy chủ chưa trả lời. Kiểm tra Syncthing đang chạy và máy chủ đang bật, rồi thử lại.')
-        if not any(th.is_alive() for th in luong):
-            tt.config(text='Các trợ lý đã dừng. Đóng cửa sổ rồi mở lại Trạm.')
-        r.after(1000, nhip)
-
-    nut.config(command=tim)
-    lay.config(command=chon)
-    mo.config(command=mo_thu_muc)
-    o.bind('<Return>', tim)
-    lb.bind('<Double-Button-1>', chon)
-    o.focus_set()
-    r.after(1000, nhip)
-    r.mainloop()
-    return True
 
 
 if __name__ == '__main__':
