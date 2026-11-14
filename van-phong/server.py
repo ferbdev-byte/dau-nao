@@ -1209,6 +1209,7 @@ def ql_viec_soat():
     out = []
     if not KH_SOAT:
         return out
+    khac = ql_nguoi()[1][:3]
     with kh_lock:
         for kh in KE_HOACH.values():
             if kh['tt'] not in (ke_hoach.DANG_CHAY, ke_hoach.XONG):
@@ -1218,6 +1219,10 @@ def ql_viec_soat():
                     lua = {'dat': 'kết quả đạt, cho bước sau đi tiếp'}
                     if not b.get('lai'):
                         lua['giao-lai'] = 'kết quả chưa đạt, giao lại bước này một lần kèm góp ý (ghi góp ý vào lý do)'
+                        for x in khac:
+                            if x != b['nguoi']:
+                                lua['doi-nguoi:' + x] = ('kết quả chưa đạt vì người này không làm được hoặc không với tới dữ liệu cần dùng (ví dụ file nằm trong thư mục của %s): '
+                                                         'giao bước này cho %s, ghi vào lý do điều người mới cần biết' % (x, x))
                     out.append({'ma': 'khs:%s:%d' % (kh['id'], b['so']), 'mang': 'soát kết quả',
                                 'mo_ta': 'Kế hoạch "%s", bước %d. Việc giao cho %s: "%s". Kết quả báo về: "%s"' % (
                                     mien.tieu_de(kh['muc_tieu'], 80), b['so'], b['nguoi'], mien.tieu_de(b['viec'], 200), (b['ket_qua'] or 'không ghi gì')[:500]),
@@ -1234,15 +1239,20 @@ def ql_lam_soat(ma, quyet, ly_do=''):
         kh = KE_HOACH.get(kid)
         if not kh:
             return 'Kế hoạch không còn.'
-        if quyet == 'giao-lai':
-            lai = ke_hoach.lam_lai(kh, int(so), ly_do or 'làm lại cho đủ việc được giao')
+        nguoi_moi = quyet.split(':', 1)[1] if quyet.startswith('doi-nguoi:') else ''
+        if nguoi_moi and nguoi_moi not in ql_nguoi()[0]:
+            raise RuntimeError('người nhận mới không có trong kho')
+        if quyet == 'giao-lai' or nguoi_moi:
+            lai = ke_hoach.lam_lai(kh, int(so), ly_do or 'làm lại cho đủ việc được giao', nguoi_moi)
         if not lai:
             for b in kh['buoc']:
                 if b['so'] == int(so):
                     b['soat'] = 'dat' if quyet == 'dat' else 'hoi'
         kh_luu(kh)
     kh_tick()
-    return 'Đã giao lại bước %s kèm góp ý.' % so if lai else ('Bước %s đạt.' % so if quyet == 'dat' else 'Bước %s để anh Cường xem.' % so)
+    if lai:
+        return 'Đã giao bước %s cho %s kèm góp ý.' % (so, nguoi_moi) if nguoi_moi else 'Đã giao lại bước %s kèm góp ý.' % so
+    return 'Bước %s đạt.' % so if quyet == 'dat' else 'Bước %s để anh Cường xem.' % so
 
 
 try:
