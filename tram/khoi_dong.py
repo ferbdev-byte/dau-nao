@@ -126,6 +126,86 @@ def thu_muc_syncthing():
     return lam, chung
 
 
+# ---------- máy mới xin nối vào kho: Trạm tự thêm máy chủ vào Syncthing của máy này, rồi chờ anh Cường duyệt trên trang điều hành ----------
+_MA_MAY = re.compile(r'\b([A-Z2-7]{7}(?:-[A-Z2-7]{7}){7})\b')
+
+
+def ma_may_chu():
+    """Mã Syncthing của máy chủ, ghi trong file may-chu.txt đi cùng Tram.exe."""
+    try:
+        with open(os.path.join(GOC, 'may-chu.txt'), encoding='utf-8-sig') as f:
+            m = _MA_MAY.search(f.read(2000).upper())
+        return m.group(1) if m else ''
+    except OSError:
+        return ''
+
+
+def st_may_nay(duong, body=None, method=None):
+    """Gọi Syncthing đang chạy trên máy này. Khoá lấy từ file cấu hình của chính nó, không in ra đâu."""
+    import ssl
+    import urllib.request
+    for goc in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('APPDATA', '')):
+        try:
+            gui = ET.parse(os.path.join(goc, 'Syncthing', 'config.xml')).getroot().find('gui')
+        except Exception:
+            continue
+        cong = (gui.findtext('address') or '127.0.0.1:8384').strip().rsplit(':', 1)[-1]
+        goc_url = ('https' if gui.get('tls') == 'true' else 'http') + '://127.0.0.1:' + cong
+        q = urllib.request.Request(goc_url + duong, data=json.dumps(body).encode('utf-8') if body is not None else None,
+                                   headers={'X-API-Key': gui.findtext('apikey') or '', 'Content-Type': 'application/json'},
+                                   method=method or ('POST' if body is not None else 'GET'))
+        ctx = ssl._create_unverified_context() if goc_url.startswith('https') else None
+        with urllib.request.urlopen(q, timeout=8, context=ctx) as r:
+            t = r.read().decode('utf-8')
+        return json.loads(t) if t.strip() else None
+    raise OSError('Máy này chưa có Syncthing.')
+
+
+def xin_noi():
+    """Máy chưa đồng bộ thư mục nào: thêm máy chủ vào Syncthing của máy này (tự nhận thư mục máy chủ chia sẻ), rồi chờ được duyệt.
+
+    Trả về danh sách thư mục làm việc khi đã được duyệt, [] nếu người dùng thôi chờ, None nếu không tự làm được (thiếu may-chu.txt hay Syncthing)."""
+    mc = ma_may_chu()
+    if not mc:
+        return None
+    try:
+        toi = st_may_nay('/rest/system/status')['myID']
+        cu = next((d for d in st_may_nay('/rest/config/devices') if d.get('deviceID') == mc), None)
+        if cu is None:
+            d = st_may_nay('/rest/config/defaults/device')
+            d.update(deviceID=mc, name='May chu Bao Long Scrap', autoAcceptFolders=True)
+            st_may_nay('/rest/config/devices', d)
+        elif not cu.get('autoAcceptFolders'):
+            cu['autoAcceptFolders'] = True
+            st_may_nay('/rest/config/devices/' + mc, cu, 'PUT')
+    except Exception:
+        return None
+    try:
+        import tkinter
+        r = tkinter.Tk()
+    except Exception:
+        return None
+    r.title('Trạm Bảo Long Scrap')
+    r.geometry('520x250')
+    r.attributes('-topmost', True)
+    tkinter.Label(r, text='Đã gửi yêu cầu nối máy này tới máy chủ', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
+    tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10),
+                  text='Báo anh Cường mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Trạm tự chạy tiếp, thường sau một hai phút.' % toi[:7]).pack(fill='x', padx=18)
+    kq = {'lam': []}
+
+    def nhip():
+        lam, _chung = thu_muc_syncthing()
+        if lam:
+            kq['lam'] = lam
+            r.destroy()
+        else:
+            r.after(3000, nhip)
+    tkinter.Button(r, text='Thôi, để sau', font=('Segoe UI', 10), command=r.destroy).pack(side='bottom', pady=14)
+    r.after(3000, nhip)
+    r.mainloop()
+    return kq['lam']
+
+
 def cai_tu_chay():
     try:
         os.makedirs(os.path.dirname(KHOI_DONG), exist_ok=True)
@@ -150,8 +230,15 @@ def cai_dat():
     elif len(lam) > 1:
         tm = chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
     else:
-        bao('Không tìm thấy thư mục nào đang đồng bộ bằng Syncthing.\n\nNếu máy đã cài Syncthing, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, nhờ anh Cường cài Syncthing trước.')
-        tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
+        moi = xin_noi()   # máy mới: tự xin nối, chờ anh Cường duyệt trên trang điều hành
+        if moi == []:
+            return None
+        if moi:
+            lam, chung = thu_muc_syncthing()
+            tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
+        else:
+            bao('Không tìm thấy thư mục nào đang đồng bộ bằng Syncthing.\n\nNếu máy đã cài Syncthing, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, cài Syncthing từ syncthing.net rồi bấm đúp Tram.exe lại.')
+            tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
     if not tm or not os.path.isdir(tm):
         return None
     c = {'thu_muc': tm, 'chung': chung, 'tac_nhan': [{'ten': 'claude-1'}]}

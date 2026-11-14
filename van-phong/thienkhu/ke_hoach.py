@@ -179,11 +179,13 @@ def cap_nhat(kh, tim, now_ts):
     return doi
 
 
-def san_sang(kh):
-    """Các bước tới lượt giao: kế hoạch đang chạy, bước chưa giao, mọi bước nó chờ đã xong."""
+def san_sang(kh, cho_soat=False):
+    """Các bước tới lượt giao: kế hoạch đang chạy, bước chưa giao, mọi bước nó chờ đã xong.
+
+    cho_soat=True: bước trước còn phải được quản lý soát kết quả (đạt, hoặc đã chuyển lên chủ) thì bước sau mới đi."""
     if kh['tt'] != DANG_CHAY:
         return []
-    xong = {b['so'] for b in kh['buoc'] if b['tt'] == B_XONG}
+    xong = {b['so'] for b in kh['buoc'] if b['tt'] == B_XONG and (b.get('soat') or not cho_soat)}
     return [b for b in kh['buoc'] if b['tt'] == B_CHO and not b['ma'] and all(x in xong for x in b['sau'])]
 
 
@@ -209,6 +211,17 @@ def giao_lai(kh, so):
     for b in kh['buoc']:
         if b['so'] == so and b['tt'] == B_TRA_LAI and not b.get('lai'):
             b.update(tt=B_CHO, ma='', ket_qua_cu=b['ket_qua'], ket_qua='', lai=1, xong_luc=None)
+            return True
+    return False
+
+
+def lam_lai(kh, so, gop_y):
+    """Quản lý soát thấy kết quả một bước chưa đạt: giao lại bước đó một lần, kèm góp ý. Trả về True nếu đã đưa về hàng chờ."""
+    for b in kh['buoc']:
+        if b['so'] == so and b['tt'] == B_XONG and not b.get('lai'):
+            b.update(tt=B_CHO, ma='', ket_qua_cu='%s. Góp ý của quản lý: %s' % (b['ket_qua'][:300], gop_y), ket_qua='', lai=1, xong_luc=None, soat='')
+            if kh['tt'] == XONG:
+                kh.update(tt=DANG_CHAY, xong_luc=None)
             return True
     return False
 

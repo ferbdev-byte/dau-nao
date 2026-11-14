@@ -1,0 +1,29 @@
+# Chạy kiểm thử cho mỗi PR vào main. Đạt, và PR do chủ repo mở từ chính repo này, thì tự gộp.
+name: Kiem thu
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  kiem-thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Trang da dung khop voi ma nguon
+        run: python van-phong/src/build.py --check
+      - name: Kiem thu
+        run: python van-phong/test_server.py
+        env:
+          THIENKHU_AUTO_UPDATE: '0'
+          PYTHONIOENCODING: utf-8
+      - name: Tu gop khi kiem thu dat
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner
+        run: gh pr merge ${{ github.event.pull_request.number }} --merge --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
