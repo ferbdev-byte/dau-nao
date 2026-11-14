@@ -95,6 +95,12 @@ def main():
     if da_co:
         print('Đã có sẵn: %s. Dọn lần chạy trước rồi chạy lại.' % ', '.join(da_co))
         return 2
+    so_tay = os.path.join(KHO, 'SO-TAY.md')                   # quản lý sẽ ghi chuyện của nhân viên thử vào sổ tay: giữ bản gốc để trả lại
+    try:
+        with open(so_tay, 'rb') as f:
+            so_tay_goc = f.read()
+    except OSError:
+        so_tay_goc = None
     try:
         so_mau = dung_mau()
         ok = cho(lambda: all(n in [u['name'] for u in goi('/api/state')['staff']] for n in NGUOI), 90)
@@ -211,6 +217,15 @@ def main():
                     goi('/api/act', {'do': 'plan_drop', 'id': k['id']})
         except Exception:
             pass
+        try:
+            if so_tay_goc is None:
+                if os.path.exists(so_tay):
+                    os.remove(so_tay)
+            else:
+                with open(so_tay, 'wb') as f:
+                    f.write(so_tay_goc)
+        except OSError as e:
+            print('Chưa trả lại được sổ tay: %s' % e)
         s = goi('/api/state')
         dat = sum(1 for k in KQ if k[1])
         L = ['# Chạy thử toàn hệ thống, %s' % luc.strftime('%d/%m/%Y %H:%M'), '', 'Đạt %d trên %d bước, trong %d phút. Máy chủ đã gọi AI %s lần hôm nay (trần %s).' % (

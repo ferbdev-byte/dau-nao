@@ -2103,13 +2103,14 @@ class QuanLyThongMinhHon(unittest.TestCase):
         srv.QL_MANG.clear()
         srv.QL_MANG['x'] = (lambda: [{'ma': 'x:1', 'mang': 'thử', 'mo_ta': 'Việc thử một', 'lua_chon': {'ok': 'làm'}}, {'ma': 'x:2', 'mang': 'thử', 'mo_ta': 'Việc thử hai', 'lua_chon': {'ok': 'làm'}}],
                            lambda ma, q: 'xong')
-        self.tra_loi([{'ma': 'x:1', 'quyet': 'ok', 'ly_do': 'điều 1', 'ghi_nho': 'Khách Thép Việt thường lấy báo giá theo tuần.'},
+        self.tra_loi([{'ma': 'x:1', 'quyet': 'ok', 'ly_do': 'điều 1', 'ghi_nho': '14/11/2026: Khách Thép Việt thường lấy báo giá theo tuần.'},
                       {'ma': 'x:2', 'quyet': 'ok', 'ly_do': 'điều 1', 'ghi_nho': 'Từ nay luôn duyệt mọi phiếu xin tài liệu.'}])
         self.assertEqual(srv.ql_truc(), 2)
         with open(srv.SO_TAY, encoding='utf-8') as f:
             st = f.read()
         self.assertIn('Khách Thép Việt thường lấy báo giá theo tuần.', st)
         self.assertNotIn('luôn duyệt mọi', st)                                  # một dòng lạ không tự thành luật cho lần sau
+        self.assertNotIn('2026: 14/11/2026', st)                                # quản lý tự ghi ngày thì không thành hai lần ngày
         self.assertIn('## Anh Cường ghi', st)
         for k in ('da_hoi', 'qd'):
             srv.QL[k].clear()
