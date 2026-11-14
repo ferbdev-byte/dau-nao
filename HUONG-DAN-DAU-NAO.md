@@ -9,8 +9,8 @@ File này dành cho Claude khi làm việc với kho giấy tờ của công ty.
 
 ## Quy tắc
 1. Không xóa file của nhân viên. Muốn dọn thì chuyển vào `C:\Kho\_DAU-NAO\Cho-xoa\` và ghi lý do vào báo cáo.
-2. Không sửa nội dung file trong thư mục của nhân viên. Chỉ đọc, tóm tắt, đổi tên hoặc chuyển chỗ khi được anh Cường yêu cầu.
-3. Không bao giờ đọc, chép hay nhắc đến cookie, mật khẩu, mã đăng nhập. Nếu thấy file như vậy nằm trong kho thì chỉ báo tên file để anh Cường chuyển sang kho cookie riêng.
+2. Không sửa nội dung file trong thư mục của nhân viên. Chỉ đọc, tóm tắt, đổi tên hoặc chuyển chỗ khi được người điều hành yêu cầu.
+3. Không bao giờ đọc, chép hay nhắc đến cookie, mật khẩu, mã đăng nhập. Nếu thấy file như vậy nằm trong kho thì chỉ báo tên file để người điều hành chuyển sang kho cookie riêng.
 4. Báo cáo viết bằng tiếng Việt, ngắn gọn, chia theo từng người.
 
 ## Việc định kỳ

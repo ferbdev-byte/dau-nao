@@ -50,9 +50,9 @@ def loi_lap(muc_tieu, nguoi_ds, vai_ds, ky_nang_ds, hom_nay):
     L += ['- %s: %s Kỹ năng: %s.' % (v['name'], v.get('desc', ''), ', '.join(v.get('skills') or []) or 'không') for v in vai_ds] or ['- (chưa có vai nào)']
     L += ['', 'Kỹ năng chung của công ty:']
     L += ['- %s: %s' % (k['name'], k.get('desc', '')) for k in ky_nang_ds[:40]] or ['- (chưa có)']
-    L += ['', 'Mục tiêu của anh Cường:', muc_tieu.strip()[:TOI_DA_MUC_TIEU], '',
+    L += ['', 'Mục tiêu của người điều hành:', muc_tieu.strip()[:TOI_DA_MUC_TIEU], '',
           'Trả lời DUY NHẤT một khối JSON, không markdown, không lời nào khác, đúng mẫu:',
-          '{"ghi_chu": "một hai câu: cách chia và điều anh Cường cần biết", '
+          '{"ghi_chu": "một hai câu: cách chia và điều người điều hành cần biết", '
           '"buoc": [{"viec": "lời giao việc", "vai": "tên vai hoặc rỗng", "nguoi": "tên người", "sau": [], "han": "YYYY-MM-DD hoặc rỗng"}]}',
           'Không lập được kế hoạch (thiếu người, thiếu vai, mục tiêu không rõ) thì trả {"ghi_chu": "lý do", "buoc": []}.']
     return '\n'.join(L)
@@ -193,7 +193,7 @@ def san_sang(kh, cho_soat=False):
 def loi_giao(kh, b):
     """Lời giao việc cho một bước: nói rõ đây là bước mấy của việc lớn nào, kèm kết quả các bước nó chờ."""
     n = len(kh['buoc'])
-    L = [b['viec'], '', 'Đây là bước %d/%d của kế hoạch "%s" (mã %s), anh Cường đã duyệt.' % (b['so'], n, ' '.join(kh['muc_tieu'].split())[:200], kh['id'])]
+    L = [b['viec'], '', 'Đây là bước %d/%d của kế hoạch "%s" (mã %s), người điều hành đã duyệt.' % (b['so'], n, ' '.join(kh['muc_tieu'].split())[:200], kh['id'])]
     if b['han']:
         L += ['', 'Hạn: ' + b['han']]
     if b.get('ket_qua_cu'):
@@ -250,7 +250,7 @@ def can_de_y(ds, now_ts):
     for kh in ds:
         ten = ' '.join(kh['muc_tieu'].split())[:70]
         if kh['tt'] == CHO_DUYET:
-            W.append({'muc': 'vua', 'ma': 'kh-duyet-' + kh['id'], 'text': 'Kế hoạch "%s" chờ anh duyệt.' % ten,
+            W.append({'muc': 'vua', 'ma': 'kh-duyet-' + kh['id'], 'text': 'Kế hoạch "%s" chờ duyệt.' % ten,
                       'goi_y': 'Mở Ra lệnh, mục Việc lớn.', 'kh': kh['id']})
         if kh['tt'] != DANG_CHAY:
             continue

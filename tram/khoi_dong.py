@@ -127,7 +127,7 @@ def thu_muc_syncthing():
     return lam, chung
 
 
-# ---------- máy mới xin nối vào kho: Trạm tự thêm máy chủ vào Syncthing của máy này, rồi chờ anh Cường duyệt trên trang điều hành ----------
+# ---------- máy mới xin nối vào kho: Trạm tự thêm máy chủ vào Syncthing của máy này, rồi chờ người điều hành duyệt trên trang điều hành ----------
 _MA_MAY = re.compile(r'\b([A-Z2-7]{7}(?:-[A-Z2-7]{7}){7})\b')
 
 
@@ -191,7 +191,7 @@ def xin_noi():
     r.attributes('-topmost', True)
     tkinter.Label(r, text='Đã gửi yêu cầu nối máy này tới máy chủ', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
     tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10),
-                  text='Báo anh Cường mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Trạm tự chạy tiếp, thường sau một hai phút.' % toi[:7]).pack(fill='x', padx=18)
+                  text='Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Trạm tự chạy tiếp, thường sau một hai phút.' % toi[:7]).pack(fill='x', padx=18)
     kq = {'lam': []}
 
     def nhip():
@@ -205,6 +205,37 @@ def xin_noi():
     r.after(3000, nhip)
     r.mainloop()
     return kq['lam']
+
+
+def ten_nhan_vien(thu_muc):
+    """Tên nhân viên của thư mục làm việc: máy chủ đặt nhãn thư mục là Kho-<tên>. Thư mục trên máy có thể mang tên khác hẳn."""
+    dich = os.path.normcase(os.path.normpath(thu_muc))
+    for goc in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('APPDATA', '')):
+        try:
+            root = ET.parse(os.path.join(goc, 'Syncthing', 'config.xml')).getroot()
+        except Exception:
+            continue
+        for f in root.findall('folder'):
+            duong = os.path.normcase(os.path.normpath(os.path.expandvars(os.path.expanduser(f.get('path', '')))))
+            nhan = (f.get('label') or f.get('id') or '').strip()
+            if duong == dich and nhan.lower().startswith('kho-') and len(nhan) > 4:
+                return nhan[4:]
+    return ''
+
+
+def nhan_tu_may_chu():
+    """Cho Syncthing của máy này tự nhận thư mục máy chủ chia sẻ (thư mục Chung), để người dùng khỏi phải mở Syncthing bấm nhận."""
+    mc = ma_may_chu()
+    if not mc:
+        return False
+    try:
+        cu = next((d for d in st_may_nay('/rest/config/devices') if d.get('deviceID') == mc), None)
+        if cu is not None and not cu.get('autoAcceptFolders'):
+            cu['autoAcceptFolders'] = True
+            st_may_nay('/rest/config/devices/' + mc, cu, 'PUT')
+        return cu is not None
+    except Exception:
+        return False
 
 
 def cai_tu_chay():
@@ -231,7 +262,7 @@ def cai_dat():
     elif len(lam) > 1:
         tm = chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
     else:
-        moi = xin_noi()   # máy mới: tự xin nối, chờ anh Cường duyệt trên trang điều hành
+        moi = xin_noi()   # máy mới: tự xin nối, chờ người điều hành duyệt trên trang điều hành
         if moi == []:
             return None
         if moi:
@@ -243,7 +274,7 @@ def cai_dat():
     if not tm or not os.path.isdir(tm):
         return None
     c = {'thu_muc': tm, 'chung': chung, 'tac_nhan': [{'ten': 'claude-1'}]}
-    c['tu_chay'] = hoi_co('Cho Trạm tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc anh Cường giao luôn có người nhận.') and cai_tu_chay()
+    c['tu_chay'] = hoi_co('Cho Trạm tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.') and cai_tu_chay()
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
             json.dump(c, f, ensure_ascii=False, indent=1)
@@ -390,6 +421,7 @@ def main():
     if not c:
         return 2
     if not (c.get('chung') and os.path.isdir(c['chung'])):   # thư mục Chung được chia sẻ sau lúc cài: tự nhận, khỏi phải cài lại
+        nhan_tu_may_chu()
         _lam, ch = thu_muc_syncthing()
         if ch and os.path.isdir(ch):
             c['chung'] = ch
@@ -464,6 +496,8 @@ def chay_ca(c, nen=False):
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Trạm vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp Tram.exe để mở cửa sổ
         giao_dien.mo_cua_so(cong)
+    giao_dien.S['tim_chung'] = lambda: thu_muc_syncthing()[1]
+    giao_dien.S['ten'] = ten_nhan_vien(c['thu_muc'])
     giao_dien.S['cap_nhat'] = lambda: (lambda p: bool(p) and cap_nhat(p, False))(ban_moi(chung))
     dem = 0
     try:
