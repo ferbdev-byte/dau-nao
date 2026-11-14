@@ -152,6 +152,12 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Khu dưới của trang.** Dải số đo nằm ngang dưới phiếu lệnh; đường việc là một băng chuyền, mỗi việc đang làm là một kiện trôi từ ga Đang làm sang ga Đã xong; cột bên có bốn thẻ (Cần để ý, Quản lý, Định kỳ, Nhật ký), mỗi lúc mở một bảng. Mọi chuyển động tắt khi máy đặt giảm chuyển động.
 
+**Quản lý là người vận hành.** Nút chính trên bàn lệnh là "Giao cho quản lý": đầu não chia việc, quản lý duyệt theo điều lệ, giao, soát kết quả; chỉ việc ngoài điều lệ mới lên chủ. Ngoài bốn mảng cũ, quản lý có thêm `vk` (việc chờ quá `gio_cho_viec` giờ, mặc định 2, ở người không có trợ lý nào đang chạy: rút lại và giao cho người đang có trợ lý) và `lk` (việc định kỳ kỳ này không giao được: giao kỳ này cho người khác).
+
+**Rút một việc.** Trung tâm không sửa, không xoá file việc. Rút việc là tạo một tờ phiếu mới `_hop-thu\huy\<mã>.md`; từ lúc đó trung tâm không coi việc ấy là việc chờ, và Trạm thấy phiếu thì không nhận, tự cất file việc sang `viec-xong` kèm lời "Đã huỷ". Chỉ rút được việc chưa ai nhận. Đây là thứ thứ tư trung tâm được tạo trong thư mục nhân viên (cùng việc mới, câu trả lời tài liệu, bản chép tài liệu).
+
+**Gỡ quyết định.** Chủ gỡ được hai loại quyết định của quản lý ngay trên thẻ Quản lý: đã duyệt kế hoạch (kế hoạch dừng) và đã cho kết quả đạt (bước được giao làm lại). Các loại khác không gỡ được vì việc đã rời máy chủ. Báo cáo hằng ngày có mục "Quản lý trong 24 giờ qua"; mảng nào bảy ngày qua phải chuyển lên chủ từ ba lần thì Cần để ý gợi ý thêm điều lệ.
+
 **Trạm tự cập nhật.** `tram\dong_goi.py` dựng xong thì đặt `Tram.exe` và `phien-ban.json` (mã băm, kích thước) vào `Chung\Claude\tram`. Trạm trên máy nhân viên so mã băm lúc khởi động và mỗi năm phút; có bản mới đã về trọn, đúng mã băm, và không trợ lý nào đang làm dở thì nó tự thay mình rồi chạy lại. Thư mục `Chung` trên máy chủ phải để kiểu chỉ gửi trong Syncthing, để không máy nhân viên nào đẩy được một `Tram.exe` khác lên.
 
 **Mọi trợ lý đọc quy tắc trước khi làm.** Trạm đặt cùng một khối quy tắc công ty vào `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ở thư mục làm việc và chép kỹ năng vào `.claude\skills`, nên cả trợ lý cá nhân người dùng tự mở (Claude Code, Codex, Gemini CLI) cũng đọc quy tắc và thấy kỹ năng ngay khi mở phiên. Đặc tả ở mục 9 của `GIAO-THUC.md`.
