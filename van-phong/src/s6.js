@@ -221,7 +221,7 @@ if($('khotl')){
   const ben=$('ben');if(!ben)return;const nut=[].slice.call(ben.querySelectorAll('[data-the]')),gach=ben.querySelector('.gach');let dang='ops';
   try{const cu=localStorage.getItem('bls-the');if(cu&&nut.some(b=>b.dataset.the===cu))dang=cu}catch(e){}
   function ve(hieu){
-    nut.forEach(b=>{b.hidden=$(b.dataset.the).hidden});
+    nut.forEach(b=>{const an=$(b.dataset.the).hidden;if(b.hidden!==an)b.hidden=an});   /* chỉ ghi khi đổi: ghi lại cùng giá trị cũng đánh thức bộ theo dõi và trang quay vòng mãi */
     const mo_=$(dang).hidden?'ops':dang;
     nut.forEach(b=>{const p=$(b.dataset.the),mo=b.dataset.the===mo_;b.setAttribute('aria-selected',mo);b.tabIndex=mo?0:-1;p.classList.toggle('an',!mo);if(mo&&hieu){p.classList.remove('mo');void p.offsetWidth;p.classList.add('mo')}
       if(mo){gach.style.width=Math.max(8,b.offsetWidth-16)+'px';gach.style.transform='translateX('+(b.offsetLeft+8)+'px)'}});
@@ -427,14 +427,24 @@ function tramAgo(t){const d=Math.max(0,Date.now()/1000-t);return d<90?'vừa xon
 function xinBao(cls,html){$('xin-kq').hidden=false;const p=$('xin-tra');p.className='tra '+cls;p.innerHTML=html}
 function loaiTep(ten){const d=(/\.([0-9a-z]+)$/i.exec(ten)||[0,''])[1].toLowerCase();
   return{docx:['W','DOC'],doc:['W','DOC'],xlsx:['X','XLS'],xls:['X','XLS'],csv:['X','CSV'],pdf:['P','PDF'],pptx:['S','PPT'],ppt:['S','PPT'],png:['A','ẢNH'],jpg:['A','ẢNH'],jpeg:['A','ẢNH']}[d]||['',d.slice(0,4).toUpperCase()||'FILE']}
+/* Châm, cục nam châm trên ô gửi: mỗi trạng thái một nét mặt và một câu nói */
+var chamHen=0;const CHAM={ranh:'Thả giấy tờ vào đây, còn lại để Châm lo!',keo:'Ô, có hàng! Thả ra đi!',gui:'Đang hút về máy chủ…',xong:'Xong! Máy chủ sẽ tự đặt tên và xếp đúng mục.'};
+function cham(tt,loi){const th=$('tha'),b=$('cham-noi');if(!th||(th.dataset.tt===tt&&!loi))return;th.dataset.tt=tt;clearTimeout(chamHen);
+  const moi=b.cloneNode(false);moi.textContent=tt==='loi'?'Ối, chưa gửi được: '+loi:CHAM[tt];b.replaceWith(moi);   /* thay nút để bong bóng nảy lại */
+  if(tt==='xong'||tt==='loi')chamHen=setTimeout(()=>cham('ranh'),tt==='loi'?7000:4200)}
+function phao(el){if(!el||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=el.getBoundingClientRect(),h=document.createElement('div');h.className='phao';h.style.left=(r.left+r.width/2)+'px';h.style.top=(r.top+r.height/3)+'px';
+  const mau=['#e5484d','#ffc53d','#30c48d','#5b8def','#e4eaf2','#c9773b'];
+  for(let i=0;i<26;i++){const k=document.createElement('i'),g=Math.random()*Math.PI*2,v=90+Math.random()*190;k.style.cssText='--c:'+mau[i%mau.length]+';--b:'+['50%','3px','50% 3px'][i%3]+';--x:'+Math.round(Math.cos(g)*v)+'px;--y:'+Math.round(Math.sin(g)*v-70)+'px;--r:'+Math.round(Math.random()*720-360)+'deg;--d:'+(700+Math.round(Math.random()*500))+'ms';h.appendChild(k)}
+  document.body.appendChild(h);setTimeout(()=>h.remove(),1400)}
 /* gửi file lên: Trạm chép file vào thư mục Gui-len trong thư mục làm việc, Syncthing đưa về máy chủ */
 async function thaGui(files){
+  cham('gui');
   for(const f of Array.prototype.slice.call(files,0,20)){
     const x={ten:f.name,tt:'dang'};thaDang.unshift(x);tramKey='';renderTram();
     let j;try{j=await (await fetch('/api/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Trạm không nhận được file.'}}
     if(j.loi){x.tt='loi';x.loi=j.loi}else thaDang.splice(thaDang.indexOf(x),1);
     tramKey='';renderTram()}
-  if(!thaDang.some(x=>x.tt==='loi'))toast('Đã gửi. File sẽ về máy chủ sau vài chục giây.')}
+  const hong=thaDang.find(x=>x.tt==='loi');if(hong)cham('loi',hong.loi);else{cham('xong');phao($('tha'));toast('Đã gửi. File sẽ về máy chủ sau vài chục giây.')}}
 async function xinGui(b){
   $('xin-btn').disabled=true;$('xin-ds').innerHTML='';xinBao('cho','Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây.');
   const j=await tramPost('/api/xin',b);if(j.loi){xinBao('xau',esc(j.loi));$('xin-btn').disabled=false;return}
@@ -443,8 +453,8 @@ async function xinXem(){
   if(!xinMa)return;let j={};try{j=await (await fetch('/api/tra?ma='+xinMa,{cache:'no-store'})).json()}catch(e){}
   if(!j.tt){if(Date.now()>xinHet){xinMa=null;$('xin-btn').disabled=false;xinBao('xau','Máy chủ chưa trả lời. Kiểm tra Syncthing đang chạy và máy chủ đang bật, rồi thử lại.')}return}
   xinMa=null;$('xin-btn').disabled=false;const ds=j.ds||[];
-  if(j.tt==='da-giao'){const ten=String(j.file||'').split('/').pop();xinBao('tot','Đã lấy về: '+esc(ten)+' <button type="button" class="btn" data-mo="'+esc(ten)+'">Mở file</button>');$('xin-in').value='';tramKey=''}
-  else if(j.tt==='chon'){xinBao('','Có '+ds.length+' tài liệu khớp. Bấm Lấy ở tài liệu anh chị cần.');
+  if(j.tt==='da-giao'){const ten=String(j.file||'').split('/').pop();xinBao('tot','Đã lấy về: '+esc(ten)+' <button type="button" class="btn" data-mo="'+esc(ten)+'">Mở file</button>');phao($('xin-tra'));$('xin-in').value='';tramKey=''}
+  else if(j.tt==='chon'){xinBao('','Có '+ds.length+' tài liệu khớp. Bấm Lấy ở tài liệu bạn cần.');
     $('xin-ds').innerHTML=ds.map(x=>'<li><div class="ve"><span class="nd"><span class="tt">'+esc(x.ten)+'</span><span class="tm">'+(x.loai?'<em>'+esc(x.loai)+'</em>':'')+esc(x.thu_muc)+', '+esc(x.ngay)+', '+x.kb+' KB'+(x.quyen==='duyet'?', cần anh Cường duyệt':'')+'</span></span><span class="cu"><button type="button" class="btn go" data-chon="'+x.id+'">Lấy</button></span></div></li>').join('')}
   else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
 function renderTram(){
@@ -452,15 +462,16 @@ function renderTram(){
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Trạm rồi mở lại Tram.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ anh Cường chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Trạm mới. Trạm tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
-  $('tram-tn').innerHTML=t.tac_nhan.map(a=>'<li><i aria-hidden="true">'+esc(a.ten.slice(-1).toUpperCase())+'</i><div><b>'+esc(a.ten)+'</b><small>'+(a.vai?'vai '+esc(a.vai):'việc chung')+'</small><p>'+esc(a.viec)+'</p></div></li>').join('')||'<li class="none">Chưa có trợ lý nào vào ca.</li>';
+  $('tram-tn').innerHTML=t.tac_nhan.map(a=>{const lam=/^Đang làm/.test(a.viec||'');   /* trợ lý là một con ốc sáu cạnh có mặt: đang làm thì nhún và gõ */
+    return'<li'+(lam?' class="lam"':'')+'><i aria-hidden="true"><svg viewBox="0 0 38 38" width="38" height="38"><path class="vo" d="M19 3l14 8v16l-14 8-14-8V11z"/><circle class="e" cx="14" cy="18" r="2.3"/><circle class="e" cx="24" cy="18" r="2.3"/><path class="m" d="'+(lam?'M14 24q5 4 10 0':'M15 25h8')+'"/></svg></i><div><b>'+esc(a.ten)+'</b><small>'+(a.vai?'vai '+esc(a.vai):'việc chung')+'</small><p>'+esc(a.viec)+(lam?'<span class="cham3"><u></u><u></u><u></u></span>':'')+'</p></div></li>'}).join('')||'<li class="none">Chưa có trợ lý nào vào ca.</li>';
   const ve=v=>{const ma=v.ten+v.tt,moi=!tveFirst&&!tveSeen[ma];tveSeen[ma]=1;
     return'<li><div class="ve'+(moi?' moi':'')+'" style="cursor:default"><span class="nd"><span class="tt">'+esc(v.ten)+'</span><span class="tm">'+tramAgo(v.luc)+'</span>'+(v.ket_qua?'<span class="tk">'+esc(short(v.ket_qua,140))+'</span>':'')+'</span>'+(v.ai?'<span class="cu"><i aria-hidden="true">'+esc(v.ai.slice(-1).toUpperCase())+'</i><span>'+esc(v.ai)+'</span></span>':'')+'</div></li>'};
-  [['cho','Việc anh Cường giao sẽ đứng ở đây cho tới khi trợ lý nhận.'],['lam','Trợ lý đang làm việc nào thì phiếu nằm ở đây.'],['xong','Việc xong về đây, kèm kết quả.']].forEach(c=>{
+  [['cho','Chưa có việc nào chờ. Thảnh thơi!'],['lam','Trợ lý đang làm việc nào thì phiếu nằm ở đây.'],['xong','Việc xong về đây, kèm kết quả.']].forEach(c=>{
     const o=t.viec[c[0]],ul=$('tv-'+c[0]);$('tv-n-'+c[0]).textContent=o.so;ul.parentNode.classList.toggle('co',o.so>0);ul.innerHTML=o.ds.length?o.ds.map(ve).join(''):'<li class="none">'+c[1]+'</li>'});
-  tveFirst=false;$('tv-ghi').textContent=t.viec.cho.so+t.viec.lam.so+t.viec.xong.so?'':'trợ lý tự nhận và làm, anh chị không phải làm gì';
+  tveFirst=false;$('tv-ghi').textContent=t.viec.cho.so+t.viec.lam.so+t.viec.xong.so?'':'trợ lý tự nhận và làm, bạn không phải làm gì';
   $('nhan-so').textContent=t.so_nhan?t.so_nhan+' file trong thư mục Tai-lieu-nhan':'';
   $('nhan-ds').innerHTML=t.nhan.length?t.nhan.map(x=>{const l=loaiTep(x.ten);return'<li><button type="button" class="tep" data-mo="'+esc(x.ten)+'" title="Mở '+esc(x.ten)+'"><i class="'+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><b>'+esc(x.ten.replace(/\.[0-9a-z]+$/i,''))+'</b><span>lấy '+tramAgo(x.luc)+', '+x.kb+' KB</span></button></li>'}).join('')+'<li class="het"><button type="button" class="btn" data-mo="">Mở thư mục tài liệu đã lấy</button></li>'
-    :'<li class="none">Chưa lấy tài liệu nào. Gõ tên tài liệu vào tờ phiếu ở trên; file lấy về sẽ nằm ở đây.</li>';
+    :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô xanh ở trên; file lấy về sẽ nằm ở đây.</li>';
   $('tha-ds').innerHTML=thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(t.gui||[]).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
   $('tram-log').innerHTML=t.nhat_ky.slice(0,30).map(n=>'<li><time>'+esc(n.luc)+'</time><span>'+(n.ai!=='tram'?'<b>'+esc(n.ai)+'</b> ':'')+esc(n.loi)+'</span></li>').join('')||'<li><time></time><span>Chưa có gì.</span></li>';
 }
@@ -470,12 +481,13 @@ if(tramOn){
   {let thay='';try{thay=localStorage.getItem('bls-tram-hd')||''}catch(e){}$('chi-dan').hidden=!!thay}
   {const th=$('tha'),ti=$('tha-in');th.addEventListener('click',ev=>{if(ev.target!==ti)ti.click()});th.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ti.click()}});
     ti.addEventListener('change',()=>{if(ti.files.length)thaGui(ti.files);ti.value=''});
-    ['dragenter','dragover'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.add('keo')}));['dragleave','drop'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.remove('keo')}));
+    ['dragenter','dragover'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.add('keo');if(th.dataset.tt!=='gui')cham('keo')}));['dragleave','drop'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.remove('keo');if(th.dataset.tt==='keo')cham('ranh')}));
     th.addEventListener('drop',ev=>{if(ev.dataTransfer&&ev.dataTransfer.files.length)thaGui(ev.dataTransfer.files)});
     ['dragover','drop'].forEach(n=>window.addEventListener(n,ev=>ev.preventDefault()))}
   {const p=document.querySelector('.top p.desk');if(p)p.textContent='Trạm của '+LIVE.tram.ten}
+  {const g=new Date().getHours();$('chao-loi').textContent='Chào buổi '+(g<11?'sáng':g<13?'trưa':g<18?'chiều':'tối')+', '+LIVE.tram.ten+'!'}
   const xi=$('xin-in');
-  $('xin').addEventListener('submit',ev=>{ev.preventDefault();const q=xi.value.trim();if(q.length<2){$('xin-err').textContent='Viết tên khách, số hợp đồng hoặc địa chỉ của tài liệu cần lấy.';$('xin-err').hidden=false;xi.focus();return}$('xin-err').hidden=true;xinGui({hoi:q})});
+  $('xin').addEventListener('submit',ev=>{ev.preventDefault();const q=xi.value.trim();if(q.length<2){$('xin-err').textContent='Gõ tên khách, số hợp đồng hoặc địa chỉ của giấy tờ cần lấy.';$('xin-err').hidden=false;xi.focus();return}$('xin-err').hidden=true;xinGui({hoi:q})});
   xi.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('xin').requestSubmit()}});
   xi.addEventListener('input',()=>{$('xin-err').hidden=true});
   $('ban').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
