@@ -9,6 +9,7 @@ Nhân viên đẩy file lên với tên gì cũng được. File gốc không b�
 một cái tên rõ ràng, một mục (hợp đồng, báo giá...) và các từ để tìm (tên khách, số, địa chỉ). Lúc giao, bản chép mang tên rõ ràng đó.
 """
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -79,7 +80,53 @@ def mo(db):
     c.execute('CREATE TABLE IF NOT EXISTS tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
               "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
     c.execute('CREATE VIRTUAL TABLE IF NOT EXISTS tim USING fts5(ten, duong, chu, nhan)')
+    if 'bam' not in [r[1] for r in c.execute('PRAGMA table_info(tl)')]:
+        c.execute("ALTER TABLE tl ADD COLUMN bam TEXT DEFAULT ''")      # mã băm nội dung, để nhận ra hai file giống hệt nhau
     return c
+
+
+RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|bak|log)$|^~)', re.I)
+_BAC_KHU = {'chung': 0, 'luu': 1, 'rieng': 2, 'mat': 3}
+
+
+def bam_file(p):
+    """Mã băm nội dung một file (rỗng nếu quá lớn hoặc không đọc được)."""
+    try:
+        if os.path.getsize(p) > TOI_DA_FILE:
+            return ''
+        h = hashlib.sha1()
+        with open(p, 'rb') as f:
+            for khoi in iter(lambda: f.read(1 << 20), b''):
+                h.update(khoi)
+        return h.hexdigest()
+    except OSError:
+        return ''
+
+
+def _co_pdf():
+    try:
+        import pypdf  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def bo_trung(ds):
+    """Trong một danh sách kết quả, các file giống hệt nhau chỉ giữ một: bản ở chỗ dễ lấy nhất (kho chung trước, thư mục riêng sau).
+    'ban_sao' là số bản giống hệt đã gộp vào."""
+    tot, thu_tu = {}, []
+    for d in ds:
+        k = d.get('bam') or '#%s' % d['id']
+        if k not in tot:
+            d['ban_sao'] = 0
+            tot[k] = d
+            thu_tu.append(k)
+            continue
+        n = tot[k]['ban_sao'] + 1
+        if _BAC_KHU.get(d['khu'], 9) < _BAC_KHU.get(tot[k]['khu'], 9):
+            tot[k] = d
+        tot[k]['ban_sao'] = n
+    return [tot[k] for k in thu_tu]
 
 
 def _liet_ke(kho):
@@ -93,7 +140,7 @@ def _liet_ke(kho):
             ds[:] = [d for d in ds if not d.lower().startswith(BO_THU_MUC)
                      and not (khu == 'chung' and d == 'Claude' and os.path.samefile(thu, os.path.join(kho, rel)))]   # Chung\Claude là kỹ năng, vai, Trạm: không phải tài liệu
             for f in fs:
-                if f.startswith(('.', '~$')) or BI_MAT.search(f) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
+                if f.startswith(('.', '~$')) or BI_MAT.search(f) or RAC.search(f) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
                     continue
                 duong = os.path.relpath(os.path.join(thu, f), kho)
                 mat = khu == 'luu' and duong.lower().startswith((LUU_TRU + os.sep + MAT + os.sep).lower())
@@ -106,6 +153,10 @@ def quet(kho, db):
     cu = {r[1]: (r[0], r[2], r[3], r[4], r[5]) for r in c.execute("SELECT id, duong, mtime, size, loai || ' ' || nhan || ' ' || tom, gan_luc FROM tl")}
     now = datetime.datetime.now().timestamp()
     thay, con = 0, set()
+    # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
+    ban = c.execute('PRAGMA user_version').fetchone()[0]
+    can = 2 if _co_pdf() else 1
+    lai_pdf, lai_het = ban < 2 <= can, ban < 1
     for rel, khu, chu in _liet_ke(kho):
         p = os.path.join(kho, rel)
         try:
@@ -114,18 +165,23 @@ def quet(kho, db):
             continue
         con.add(rel)
         o = cu.get(rel)
-        if o and abs(o[1] - st.st_mtime) < 1 and o[2] == st.st_size:
+        if st.st_size == 0:
+            con.discard(rel)                  # file rỗng không phải tài liệu
+            continue
+        giu = bool(o) and abs(o[1] - st.st_mtime) < 1 and o[2] == st.st_size       # nội dung không đổi
+        if giu and not lai_het and not (lai_pdf and rel.lower().endswith('.pdf')):
             continue
         ten, thu = os.path.basename(rel), os.path.dirname(rel)
         if o:
             c.execute('DELETE FROM tim WHERE rowid=?', (o[0],))
             # nội dung đổi thì đặt tên lại, nhưng mỗi tài liệu không quá một lần một ngày
             c.execute('UPDATE tl SET mtime=?, size=?, khu=?, chu=?, gan=CASE WHEN ? - gan_luc > 86400 THEN 0 ELSE gan END WHERE id=?',
-                      (st.st_mtime, st.st_size, khu, chu, now, o[0]))
+                      (st.st_mtime, st.st_size, khu, chu, 0 if giu else now, o[0]))      # chỉ đọc lại chữ thì tên đã đặt giữ nguyên
             rid = o[0]
         else:
             rid = c.execute('INSERT INTO tl(duong, ten, thu_muc, chu, khu, mtime, size) VALUES(?,?,?,?,?,?,?)',
                             (rel, ten, thu, chu, khu, st.st_mtime, st.st_size)).lastrowid
+        c.execute('UPDATE tl SET bam=? WHERE id=?', (bam_file(p), rid))
         c.execute('INSERT INTO tim(rowid, ten, duong, chu, nhan) VALUES(?,?,?,?,?)',
                   (rid, chuan(os.path.splitext(ten)[0]), chuan(thu.replace(os.sep, ' ')), chuan(doc_chu(p)), chuan(o[3]) if o else ''))
         thay += 1
@@ -133,6 +189,8 @@ def quet(kho, db):
     for i, _ in mat:
         c.execute('DELETE FROM tim WHERE rowid=?', (i,))
         c.execute('DELETE FROM tl WHERE id=?', (i,))
+    if ban < can:
+        c.execute('PRAGMA user_version = %d' % can)
     c.commit()
     tong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
     c.close()
@@ -145,10 +203,21 @@ def tu_khoa(hoi):
 
 def _dong(r):
     return {'id': r[0], 'duong': r[1], 'ten': r[2], 'thu_muc': r[3], 'chu': r[4], 'khu': r[5],
-            'ngay': datetime.date.fromtimestamp(r[6]).strftime('%d/%m/%Y'), 'kb': max(1, r[7] // 1024), 'nhan': r[8] or '', 'loai': r[9] or ''}
+            'ngay': datetime.date.fromtimestamp(r[6]).strftime('%d/%m/%Y'), 'kb': max(1, r[7] // 1024), 'nhan': r[8] or '', 'loai': r[9] or '', 'bam': r[10] or ''}
 
 
-COT = 'tl.id, tl.duong, tl.ten, tl.thu_muc, tl.chu, tl.khu, tl.mtime, tl.size, tl.nhan, tl.loai'
+COT = 'tl.id, tl.duong, tl.ten, tl.thu_muc, tl.chu, tl.khu, tl.mtime, tl.size, tl.nhan, tl.loai, tl.bam'
+
+
+def theo_loai(db, loai, n=40):
+    """Tài liệu của một mục, mới nhất trước. loai rỗng: mọi tài liệu; 'chua': tài liệu chưa được đặt tên."""
+    c = mo(db)
+    try:
+        dk, ts = ('WHERE gan = 0', ()) if loai == 'chua' else ('WHERE gan = 1 AND loai = ?', (loai,)) if loai else ('', ())
+        rs = c.execute('SELECT ' + COT + ' FROM tl ' + dk + ' ORDER BY mtime DESC LIMIT ?', ts + (n * 2,)).fetchall()
+        return bo_trung([_dong(r) for r in rs])[:n]
+    finally:
+        c.close()
 
 
 def tim(db, hoi, n=SO_KET_QUA):
@@ -165,7 +234,8 @@ def tim(db, hoi, n=SO_KET_QUA):
             rs = c.execute('SELECT ' + COT + ' FROM tim JOIN tl ON tl.id = tim.rowid '
                            'WHERE tim MATCH ? ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0) LIMIT ?', (q, n)).fetchall()
             if rs:
-                return [_dong(r) for r in rs], chat and len(rs) == 1
+                ds = bo_trung([_dong(r) for r in rs])
+                return ds, chat and len(ds) == 1
         return [], False
     finally:
         c.close()
