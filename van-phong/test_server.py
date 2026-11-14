@@ -2296,6 +2296,15 @@ class DoiMayChu(unittest.TestCase):
             self.assertEqual(json.load(f), {'bat': False})                                  # lựa chọn bật tắt sống qua khởi động lại
 
 
+class PhieuMoCoi(unittest.TestCase):
+    def test_phieu_cua_nguoi_khong_con_thu_muc_tu_het(self):
+        with srv.tl_lock:
+            srv.TL_CHO['tl-ma-coi'] = {'nguoi': 'Khong-con-ai', 'ten': 'x.txt', 'id': 1}
+        srv.tl_tick()
+        with srv.tl_lock:
+            self.assertNotIn('tl-ma-coi', srv.TL_CHO)
+
+
 if __name__ == '__main__':
     ok = False
     try:
