@@ -15,8 +15,11 @@ Mỗi tác nhân một tên riêng (claude-1 đến claude-5). Tác nhân có va
 tác nhân không ghi vai nhận việc chung. Lúc vào ca, Trạm nạp vai và kỹ năng; thiếu gì thì tác nhân đó không chạy và Trạm nói rõ lý do.
 Gõ lệnh như tram.py vẫn được: Tram.exe "C:\\BaoLongScrap" --mot-lan
 """
+import hashlib
 import json
 import os
+import shutil
+import subprocess
 import re
 import sys
 import threading
@@ -163,6 +166,67 @@ def cai_dat():
     return c
 
 
+# ---------- Trạm tự cập nhật: máy chủ đặt bản mới vào Chung\Claude\tram, Syncthing đưa về, Trạm tự thay mình ----------
+BAN_MOI = 'tram'   # thư mục con của Chung\Claude chứa Tram.exe và phien-ban.json
+
+
+def _bam(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def ban_moi(chung):
+    """Đường dẫn bản Tram.exe mới hơn bản đang chạy, hoặc None. Chỉ nhận khi file đã về trọn và đúng mã băm máy chủ ghi."""
+    if not chung or not getattr(sys, 'frozen', False):
+        return None
+    d = os.path.join(chung, BAN_MOI)
+    try:
+        with open(os.path.join(d, 'phien-ban.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        p = os.path.join(d, 'Tram.exe')
+        bam = str(j.get('sha256', '')).lower()
+        if len(bam) != 64 or os.path.getsize(p) != int(j.get('size', -1)):
+            return None
+        if _bam(sys.executable) == bam or _bam(p) != bam:
+            return None
+        return p
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def dang_lam_viec(thu_muc):
+    """Có trợ lý nào đang làm dở một việc không. Đang làm thì chưa cập nhật, để không cắt ngang."""
+    d = os.path.join(thu_muc, tram.HOP_THU, 'dang-lam')
+    try:
+        return any(f.endswith('.md') for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)) for f in os.listdir(os.path.join(d, x)))
+    except OSError:
+        return False
+
+
+def cap_nhat(p, nen=True):
+    """Thay Tram.exe bằng bản mới rồi chạy lại. Một file lệnh nhỏ chờ Trạm thoát, đổi file, mở lại. Trả về False nếu không làm được."""
+    moi = os.path.join(GOC, 'Tram.moi.exe')
+    lenh = os.path.join(GOC, 'cap-nhat.cmd')
+    try:
+        shutil.copyfile(p, moi)
+        with open(lenh, 'w', encoding='ascii', errors='replace') as f:
+            f.write('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "Tram.moi.exe" "Tram.exe" >nul 2>&1 && goto xong\r\n'
+                    'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "Tram.moi.exe" >nul 2>&1\r\n:xong\r\nstart "" "Tram.exe"' + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n')
+        # Tram.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
+        moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
+        moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Trạm
+    except OSError as e:
+        print('Không cập nhật được Trạm: %s' % e)
+        return False
+    print('Trạm cập nhật lên bản mới rồi chạy lại.')
+    threading.Timer(0.5, lambda: os._exit(0)).start()
+    return True
+
+
 def doc_cau_hinh():
     try:
         with open(CAU_HINH, encoding='utf-8') as f:
@@ -225,6 +289,10 @@ def main():
             pass
     if tham_so:   # gõ lệnh như tram.py
         return tram.main(tham_so)
+    try:   # dọn dấu vết của lần cập nhật trước
+        os.remove(os.path.join(GOC, 'Tram.moi.exe'))
+    except OSError:
+        pass
     for cong in (giao_dien.CONG, giao_dien.CONG + 1, giao_dien.CONG + 2):
         if giao_dien.dang_chay(cong):   # Trạm đang trực rồi: bấm đúp lần nữa chỉ mở lại cửa sổ
             if not nen:
@@ -233,6 +301,10 @@ def main():
     c = doc_cau_hinh() or cai_dat()
     if not c:
         return 2
+    p = ban_moi(c.get('chung') or '')
+    if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca
+        time.sleep(3)
+        return 0
     return chay_ca(c, nen)
 
 
@@ -295,9 +367,17 @@ def chay_ca(c, nen=False):
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Trạm vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp Tram.exe để mở cửa sổ
         giao_dien.mo_cua_so(cong)
+    giao_dien.S['cap_nhat'] = lambda: (lambda p: bool(p) and cap_nhat(p, False))(ban_moi(chung))
+    dem = 0
     try:
         while any(th.is_alive() for th in luong):
             time.sleep(1)
+            dem += 1
+            if dem % 300 == 0:   # năm phút xem một lần: có bản mới và không ai đang làm dở thì tự thay
+                p = ban_moi(chung)
+                giao_dien.S['ban_moi'] = bool(p)
+                if p and not dang_lam_viec(c['thu_muc']):
+                    cap_nhat(p, True)
     except KeyboardInterrupt:
         print('Trạm dừng.')
     return 0

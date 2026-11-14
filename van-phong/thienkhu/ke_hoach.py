@@ -193,6 +193,8 @@ def loi_giao(kh, b):
     L = [b['viec'], '', 'Đây là bước %d/%d của kế hoạch "%s" (mã %s), anh Cường đã duyệt.' % (b['so'], n, ' '.join(kh['muc_tieu'].split())[:200], kh['id'])]
     if b['han']:
         L += ['', 'Hạn: ' + b['han']]
+    if b.get('ket_qua_cu'):
+        L += ['', 'Lần giao trước bị trả lại với lời: ' + ' '.join(b['ket_qua_cu'].split())[:400]]
     truoc = [x for x in kh['buoc'] if x['so'] in b['sau']]
     if truoc:
         L += ['', 'Kết quả các bước trước để dùng cho bước này:']
@@ -200,6 +202,15 @@ def loi_giao(kh, b):
             kq = ' '.join((x['ket_qua'] or 'không có kết quả ghi lại').split())
             L.append('- Bước %d (%s): %s' % (x['so'], x['nguoi'], kq[:KET_QUA_TRUOC]))
     return '\n'.join(L)
+
+
+def giao_lai(kh, so):
+    """Đưa một bước bị trả lại về hàng chờ để giao lại. Mỗi bước chỉ được giao lại một lần. Trả về True nếu đã đưa."""
+    for b in kh['buoc']:
+        if b['so'] == so and b['tt'] == B_TRA_LAI and not b.get('lai'):
+            b.update(tt=B_CHO, ma='', ket_qua_cu=b['ket_qua'], ket_qua='', lai=1, xong_luc=None)
+            return True
+    return False
 
 
 def can_de_y(ds, now_ts):
