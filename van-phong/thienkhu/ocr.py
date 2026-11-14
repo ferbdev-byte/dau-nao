@@ -9,14 +9,16 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 
 DUOI_ANH = ('.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp')
 TOI_DA_ANH = 25 * 1024 * 1024
 GIO_NAP = 300          # giây cho lần đọc đầu (nạp mô hình, lần đầu tiên còn phải tải mô hình về)
 GIO_DOC = 120          # giây cho mỗi file sau đó
+GIO_RANH = 300         # thợ không có việc chừng này giây thì tự nghỉ, trả lại bộ nhớ (mô hình chiếm gần 500 MB)
 THO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ocr_tho.py')
 _khoa = threading.Lock()
-_tt = {'p': None, 'q': None, 'nong': False, 'co': None}
+_tt = {'p': None, 'q': None, 'nong': False, 'co': None, 'luc': 0.0, 'canh': False}
 
 
 def co():
@@ -42,7 +44,18 @@ def _mo():
             q.put(dong)
         q.put(None)
     threading.Thread(target=doc_dong, daemon=True).start()
-    _tt.update(p=p, q=q, nong=False)
+    _tt.update(p=p, q=q, nong=False, luc=time.time())
+    if not _tt['canh']:
+        _tt['canh'] = True
+        threading.Thread(target=_canh_ranh, daemon=True).start()
+
+
+def _canh_ranh():
+    while True:
+        time.sleep(30)
+        with _khoa:
+            if _tt['p'] is not None and time.time() - _tt['luc'] > GIO_RANH:
+                dung()
 
 
 def dung():
@@ -76,6 +89,7 @@ def doc(duong, trang=3):
                 dung()
                 return ''
             _tt['nong'] = True
+            _tt['luc'] = time.time()
             return str(json.loads(dong.decode('utf-8', 'replace')).get('chu') or '')
         except Exception:
             dung()

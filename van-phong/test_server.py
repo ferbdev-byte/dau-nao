@@ -2023,6 +2023,25 @@ class KhoTaiLieuSach(unittest.TestCase):
         tai_lieu.quet(self.kho, self.db)
         self.assertEqual(tai_lieu.tim(self.db, 'scan')[0][0]['ten'], 'scan.png')             # vẫn vào sổ, tìm được theo tên
 
+    def test_tho_ocr_ranh_thi_tu_nghi(self):
+        from thienkhu import ocr
+        tho = os.path.join(self.kho, 'tho_gia.py')
+        viet(tho, 'import sys, json\nfor d in sys.stdin:\n    print(json.dumps({"chu": "chu doc duoc"}), flush=True)\n')
+        cu = (ocr.co, ocr.THO, ocr.GIO_RANH)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'THO', cu[1]), setattr(ocr, 'GIO_RANH', cu[2]), ocr.dung()))
+        ocr.co, ocr.THO = (lambda: True), tho
+        viet(os.path.join(self.kho, 'a.png'), 'x')
+        self.assertEqual(ocr.doc(os.path.join(self.kho, 'a.png')), 'chu doc duoc')
+        p = ocr._tt['p']
+        self.assertIsNone(p.poll())                                           # vừa làm xong: thợ còn đó cho file kế tiếp
+        ocr.GIO_RANH = -1
+        with ocr._khoa:                                                       # đúng điều kiện người canh dùng
+            if ocr._tt['p'] is not None and time.time() - ocr._tt['luc'] > ocr.GIO_RANH:
+                ocr.dung()
+        p.wait(10)
+        self.assertIsNone(ocr._tt['p'])
+        self.assertEqual(ocr.doc(os.path.join(self.kho, 'a.png')), 'chu doc duoc')   # có việc lại thì thợ mới được mở
+
     def test_doc_lai_mot_luot_khi_so_len_ban_moi_va_giu_ten_da_dat(self):
         tai_lieu.quet(self.kho, self.db)
         c = tai_lieu.mo(self.db)
