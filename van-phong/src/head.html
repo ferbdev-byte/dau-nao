@@ -829,6 +829,11 @@ dialog.pal::backdrop{background:#0f1b2d59}
   @keyframes noi{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 }
 @media (prefers-reduced-motion:reduce){#lenh .cua p,.xuong .cau,#desk .ve,#desk .btn{transition:none}}
+/* GSAP điều khiển lúc Châm thả thùng; Lenis làm cuộn trang mượt. Thiếu hai file đó thì trang vẫn chạy bằng CSS */
+.xuong.gs .cau{animation:none;transition:none}
+html.lenis,html.lenis body{height:auto}
+.lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}
+.lenis [data-lenis-prevent]{overscroll-behavior:contain}
 @media (max-width:700px){#lenh .cua:first-child{order:0;margin-left:0;width:100%}#lenh .cua:first-child .btn{width:100%}#lenh .cua p{display:none}}
 </style>
 

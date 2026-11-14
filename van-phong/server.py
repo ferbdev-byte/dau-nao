@@ -102,7 +102,8 @@ HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, 
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
-          '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript')}
+          '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript'),
+          '/gsap.min.js': ('gsap.min.js', 'application/javascript'), '/lenis.min.js': ('lenis.min.js', 'application/javascript')}
 
 KHO_RULE = '//' + KHO[0].lower() + KHO[2:].replace('\\', '/').rstrip('/')
 SENS = ('cookie', 'password', 'passwd', 'mat khau', 'mat-khau', 'matkhau', 'mat_khau', 'token', 'secret', 'credential',
