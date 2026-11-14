@@ -914,6 +914,12 @@ def tl_tick():
     with lock:
         names = [u['name'] for u in snap['staff_base']]
     now = time.time()
+    with tl_lock:   # nguoi xin khong con thu muc (nghi viec, thu muc thu nghiem da don): phieu cho duyet cua ho het nghia
+        mat = [m for m, x in TL_CHO.items() if not os.path.isdir(os.path.join(KHO, 'Nhan-vien', str(x.get('nguoi', '')) or '?'))]
+        for m in mat:
+            del TL_CHO[m]
+        if mat:
+            tl_luu()
     for n in names:
         for ma, phieu in tai_lieu.phieu_cho(KHO, n, hop_thu.TEN):
             gan = [t for t in TL_DEM.get(n, []) if now - t < 3600]
