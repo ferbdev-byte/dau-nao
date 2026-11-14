@@ -207,11 +207,15 @@ def loi_giao(kh, b):
     return '\n'.join(L)
 
 
-def giao_lai(kh, so):
-    """Đưa một bước bị trả lại về hàng chờ để giao lại. Mỗi bước chỉ được giao lại một lần. Trả về True nếu đã đưa."""
+def giao_lai(kh, so, viec_moi='', nguoi_moi=''):
+    """Đưa một bước bị trả lại về hàng chờ để giao lại, có thể kèm lời giao viết lại hoặc đổi người. Mỗi bước chỉ được giao lại một lần."""
     for b in kh['buoc']:
         if b['so'] == so and b['tt'] == B_TRA_LAI and not b.get('lai'):
             b.update(tt=B_CHO, ma='', ket_qua_cu=b['ket_qua'], ket_qua='', lai=1, xong_luc=None)
+            if viec_moi:
+                b.update(viec_goc=b['viec'], viec=viec_moi[:1500])
+            if nguoi_moi:
+                b['nguoi'] = nguoi_moi
             return True
     return False
 
