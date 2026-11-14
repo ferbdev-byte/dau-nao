@@ -105,6 +105,7 @@ def chon_mot(tieu_de, ds):
 def thu_muc_syncthing():
     """Các thư mục Syncthing đang đồng bộ trên máy này: (thư mục làm việc, thư mục Chung\\Claude)."""
     lam, chung = [], ''
+    mc = ma_may_chu()   # biết mã máy chủ thì chỉ tính thư mục đang chia sẻ với máy chủ: thư mục mặc định của Syncthing hay thư mục riêng của người dùng không phải thư mục làm việc
     for goc in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('APPDATA', '')):
         p = os.path.join(goc, 'Syncthing', 'config.xml')
         try:
@@ -114,7 +115,7 @@ def thu_muc_syncthing():
         for f in root.findall('folder'):
             duong = os.path.normpath(os.path.expandvars(os.path.expanduser(f.get('path', ''))))
             nhan = (f.get('label') or f.get('id') or '').lower()
-            if not os.path.isdir(duong):
+            if not os.path.isdir(duong) or (mc and mc not in [str(d.get('id', '')).upper() for d in f.findall('device')]):
                 continue
             ten = duong.replace('/', '\\').rstrip('\\').lower()
             if ten.endswith('\\chung\\claude') or ten.endswith('\\chung') or nhan.startswith('chung'):
