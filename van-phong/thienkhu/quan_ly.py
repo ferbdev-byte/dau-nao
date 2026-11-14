@@ -21,6 +21,10 @@ Anh viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa fil
 
 - Chưa có điều nào. Mọi phiếu xin tài liệu cần duyệt đều chuyển lên anh Cường.
 
+## Kế hoạch
+
+- Chưa có điều nào. Mọi kế hoạch đầu não lập đều chờ anh Cường duyệt.
+
 ## Việc giao
 
 - Bước của một kế hoạch bị trả lại vì lỗi máy (hết giờ, Claude dừng giữa chừng, mất kết nối) thì giao lại một lần.
