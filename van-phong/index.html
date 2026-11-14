@@ -1940,7 +1940,7 @@ function renderLich(){
   const el=$('lich');if(!el)return;if(!live||tramOn){el.hidden=true;return}el.hidden=false;
   const ds=LIVE.lich||[],ai=LIVE.goi_ai||{},vs=(LIVE.vai||[]).map(v=>v.name),ng=ROOMS.map(r=>r.staff);
   const dm=LIVE.doi_may||{};const k=JSON.stringify([ds.map(l=>[l.id,l.bat,l.toi,l.so_lan,l.loi]),ai.so,ai.tran,vs,ng,dm]);if(k===lichKey)return;lichKey=k;
-  $('doi-may').textContent=dm.bat?'Đội máy chủ đang bật: '+((dm.vai||[]).length?(dm.vai||[]).length+' trợ lý giữ các vai '+dm.vai.join(', ')+', làm việc trong Nhan-vien\\'+dm.nguoi+'.':'đang mở trợ lý.'):'Đội máy chủ đang tắt. Bật lên thì mỗi vai có một trợ lý chạy ngay trên máy chủ, nhận việc như một nhân viên.';
+  $('doi-may').textContent=dm.bat?'Đội máy chủ đang bật: '+((dm.vai||[]).length?(dm.vai||[]).length+' trợ lý giữ các vai '+dm.vai.join(', ')+', làm việc trong Nhan-vien\\'+dm.nguoi+'.':'đang mở trợ lý.')+((dm.thieu||[]).length?' Vai chưa ghi kỹ năng nên chưa có trợ lý: '+dm.thieu.join(', ')+'.':''):'Đội máy chủ đang tắt. Bật lên thì mỗi vai có một trợ lý chạy ngay trên máy chủ, nhận việc như một nhân viên.';
   const dn=$('doi-may-nut');dn.dataset.doi=dm.bat?'doi_may_tat':'doi_may_bat';dn.textContent=dm.bat?'Tắt đội máy chủ':'Bật đội máy chủ';
   $('lich-ai').textContent='AI hôm nay: '+(ai.so||0)+(ai.tran?' / '+ai.tran+' lần':' lần');
   $('lich-ds').innerHTML=ds.map(l=>'<li class="'+(l.bat?'':'tat')+'"><b>'+esc(l.ten)+'</b>'+esc(l.mo_ta)+(l.kieu==='lon'?', đầu não lập kế hoạch':', giao '+esc(l.nguoi)+(l.vai?' (vai '+esc(l.vai)+')':''))
