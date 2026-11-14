@@ -110,7 +110,7 @@ function renderOps(W,T){
   {const n=W.filter(w=>w.muc==='cao'||w.muc==='vua').length,a=$('attn');a.hidden=!n;a.className='attn'+(nang?' cao':'');a.textContent=n+' việc cần để ý'}
   /* việc nặng và vừa hiện đủ; ghi chú nhẹ gập lại thành một dòng, ai cần mới mở */
   const one=(w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.kh?'Xem kế hoạch':w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
-    return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b>'+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'};
+    return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b>'+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(w.nhap!=null&&live?'<label class="nhap"><span>Tên nhân viên</span><input data-nhap="'+esc(w.ma)+'" maxlength="30" value="'+esc(opsNhap[w.ma]!=null?opsNhap[w.ma]:w.nhap)+'"></label>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'};
   const chinh=W.map((w,i)=>w.muc==='thap'?'':one(w,i)).join(''),nhe=W.map((w,i)=>w.muc==='thap'?one(w,i):'').join(''),soNhe=W.filter(w=>w.muc==='thap').length;
   watchEl.innerHTML=(chinh||'<li class="ok"><p><b class="sev">Ổn</b>Không có gì cần anh xử lý.</p></li>')
     +(soNhe?'<li class="more"><details'+(watchOpen?' open':'')+'><summary>'+soNhe+' ghi chú khác</summary><ul class="watch">'+nhe+'</ul></details></li>':'');
@@ -128,7 +128,7 @@ function renderOps(W,T){
 $('ops').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.w!=null){const w=opsW[+b.dataset.w];if(!w)return;
-    if(w.do&&live){b.disabled=true;hostAct(w.do,'brain').then(()=>{opsKey=''})}else if(w.run)w.run();else if(w.kh)setCmd('kh');else{const id=w.sel||(ownerOf[w.ai]&&ownerOf[w.ai].id);if(id){stopTour();select(id,true)}}}
+    if(w.do&&live){b.disabled=true;const inp=watchEl.querySelector('[data-nhap="'+w.ma+'"]');hostAct(inp?Object.assign({},w.do,{ten:inp.value.trim()}):w.do,'brain').then(()=>{opsKey=''})}else if(w.run)w.run();else if(w.kh)setCmd('kh');else{const id=w.sel||(ownerOf[w.ai]&&ownerOf[w.ai].id);if(id){stopTour();select(id,true)}}}
 });
 /* phiếu việc trên đường việc: bấm vào thì bay tới bàn của người nhận */
 $('board').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;const r=ownerOf[b.dataset.s];if(r){stopTour();select(r.id,true)}});
@@ -174,7 +174,8 @@ const KH_TT={'dang-lap':'Đầu não đang lập','cho-duyet':'Chờ anh duyệt
 const B_TT={'cho':'Chờ bước trước','da-giao':'Đã giao, chờ nhận','dang-lam':'Đang làm','xong':'Xong','tra-lai':'Bị trả lại'};
 const khList=()=>(live?(LIVE.ke_hoach||[]):DEMO_KH).filter(p=>p.tt!=='bo');
 /* quản lý thường trực: đang trực hay không, và các quyết định gần nhất kèm lý do */
-var qlKey='';
+var qlKey='',opsNhap={};
+$('watch').addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.nhap)opsNhap[t.dataset.nhap]=t.value});
 function renderQl(){
   const el=$('ql');if(!el)return;if(!live){el.hidden=true;return}
   const q=LIVE.quan_ly||{},now=LIVE.now||Date.now()/1000,k=JSON.stringify([q.bat,q.claude,now-q.nhip>200,q.dieu_le,q.cho_chu,(q.qd||[]).length&&q.qd[0].luc,Math.floor(now/60)]);if(k===qlKey)return;qlKey=k;

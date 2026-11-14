@@ -800,7 +800,7 @@ def kh_tick():
                 elif b['tt'] == ke_hoach.B_TRA_LAI:
                     emit('plan', 'Kế hoạch “%s”: bước %d bị trả lại' % (ten, b['so']), kh=kh['id'], owner=b['nguoi'])
             giao = 0
-            for b in ke_hoach.san_sang(kh):
+            for b in ke_hoach.san_sang(kh, KH_SOAT):
                 try:
                     b['ma'] = hop_thu.dat_viec(KHO, b['nguoi'], ke_hoach.loi_giao(kh, b), datetime.datetime.now(), can=b['vai'])
                 except FileExistsError:
@@ -959,12 +959,90 @@ def tl_can_de_y():
             for ma, x in ds[:10]]
 
 
+# ---------- May moi xin noi vao kho: chu duyet bang mot nut tren trang, khong ai phai mo Syncthing ----------
+# Tram tren may moi tu them may chu vao Syncthing cua no. Syncthing o day thay mot may la xin noi; trung tam hien len Can de y.
+# Chu dat ten nhan vien va bam Duyet: trung tam them may do, tao thu muc rieng, chia se thu muc do va Chung. Khong tu nhan may nao.
+MAY = {'cho': [], 'luc': 0}
+_TEN_NV = re.compile(r'^[A-Za-z0-9][A-Za-z0-9\-]{1,29}$')
+
+
+def st_goi(path, body=None, method=None):
+    base, key = st_conf()
+    req = urllib.request.Request(base + path, data=json.dumps(body).encode('utf-8') if body is not None else None,
+                                 headers={'X-API-Key': key, 'Content-Type': 'application/json'}, method=method or ('POST' if body is not None else 'GET'))
+    ctx = ssl._create_unverified_context() if base.startswith('https') else None
+    with urllib.request.urlopen(req, timeout=8, context=ctx) as r:
+        t = r.read().decode('utf-8')
+    return json.loads(t) if t.strip() else None
+
+
+def may_quet():
+    ds = st_goi('/rest/cluster/pending/devices') or {}
+    MAY['cho'] = [{'id': i, 'ten': str(v.get('name') or '')[:60], 'dia_chi': str(v.get('address') or '')[:60]} for i, v in sorted(ds.items())][:10]
+    MAY['luc'] = time.time()
+
+
+def may_goi_y(ten):
+    t = re.sub(r'[^A-Za-z0-9]+', '-', tai_lieu.chuan(ten)).strip('-')
+    return (t[:1].upper() + t[1:30]) if t else 'Nhan-vien-moi'
+
+
+def may_can_de_y():
+    return [{'muc': 'vua', 'ma': 'may-' + m['id'][:7], 'text': 'Máy “%s” xin nối vào kho.' % (m['ten'] or m['id'][:7]),
+             'goi_y': 'Chỉ duyệt khi anh biết đây là máy của ai. Đặt tên nhân viên (chữ không dấu, số, gạch ngang) rồi bấm Duyệt: máy chủ tự tạo thư mục riêng và chia sẻ thư mục Chung cho máy này.',
+             'do': {'do': 'dev_ok', 'id': m['id']}, 'nut': 'Duyệt máy này', 'nhap': may_goi_y(m['ten']), 'ai': ''} for m in MAY['cho']]
+
+
+def may_act(do, b):
+    mid = str(b.get('id', ''))
+    m = next((x for x in MAY['cho'] if x['id'] == mid), None)
+    if not m:
+        return {'error': 'Máy này không còn trong danh sách xin nối.'}
+    if do == 'dev_no':
+        st_goi('/rest/cluster/pending/devices?device=' + urllib.parse.quote(mid), method='DELETE')
+        may_quet()
+        emit('device', 'Anh Cường từ chối máy “%s” xin nối vào kho' % (m['ten'] or mid[:7]))
+        return {'msg': 'Đã từ chối.'}
+    ten = str(b.get('ten', '')).strip()
+    if not _TEN_NV.match(ten):
+        return {'error': 'Tên nhân viên chỉ gồm chữ không dấu, số và gạch ngang, từ 2 đến 30 ký tự. Ví dụ: Lan, Hung-ke-toan.'}
+    nha = os.path.join(KHO, 'Nhan-vien', ten)
+    folders = st_goi('/rest/config/folders')
+    if os.path.isdir(nha) or any(os.path.normcase(f['path'].rstrip('\\/')) == os.path.normcase(nha) for f in folders):
+        return {'error': 'Đã có nhân viên tên %s. Chọn tên khác.' % ten}
+    toi = st_goi('/rest/system/status')['myID']
+    may = st_goi('/rest/config/defaults/device')
+    may.update(deviceID=mid, name='%s (%s)' % (ten, m['ten'] or mid[:7]))
+    st_goi('/rest/config/devices', may)
+    os.makedirs(nha)
+    f = st_goi('/rest/config/defaults/folder')
+    f.update(id='nv-' + ten.lower(), label=ten, path=nha, type='sendreceive', devices=[{'deviceID': toi}, {'deviceID': mid}])
+    st_goi('/rest/config/folders', f)
+    chung = next((x for x in folders if os.path.normcase(x['path'].rstrip('\\/')) == os.path.normcase(os.path.join(KHO, 'Chung'))), None)
+    if chung and not any(d['deviceID'] == mid for d in chung['devices']):
+        chung['devices'].append({'deviceID': mid})
+        st_goi('/rest/config/folders/' + urllib.parse.quote(chung['id']), chung, 'PUT')
+    may_quet()
+    emit('device', 'Anh Cường duyệt máy “%s” vào kho với tên nhân viên %s' % (m['ten'] or mid[:7], ten), owner=ten)
+    return {'msg': 'Đã thêm %s. Thư mục riêng và thư mục Chung sẽ tự về máy đó; Trạm bên đó tự chạy tiếp.' % ten + ('' if chung else ' Thư mục Chung chưa có trong Syncthing nên chưa chia sẻ được.')}
+
+
+def may_loop():
+    while True:
+        try:
+            may_quet()
+        except Exception:
+            MAY['cho'] = []
+        time.sleep(20)
+
+
 # ---------- Quan ly thuong truc: Claude Ultra quyet nhung viec dieu le cho phep ----------
 # Moi mang khai viec can quyet kem lua chon duoc phep; quan ly chi tra ve quyet dinh, ma cua mang do thuc hien.
 # Dieu le do chu viet o C:\Kho\DIEU-LE.md. Viec quan ly chuyen len chu thi nam lai o Can de y nhu truoc, va khong hoi lai quan ly.
 DIEU_LE = os.path.join(KHO, 'DIEU-LE.md')
 SO_QD = os.path.join(LOG_DIR, 'quyet-dinh.jsonl')
 QL_BAT = str(conf('quan_ly', 'DAUNAO_QUAN_LY', '1')) != '0'
+KH_SOAT = QL_BAT and str(conf('soat_ket_qua', 'DAUNAO_SOAT', '1')) != '0'   # quan ly soat ket qua tung buoc truoc khi buoc sau di
 QL = {'lan_cuoi': 0, 'nhip': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set()}
 
 
@@ -1031,7 +1109,46 @@ def ql_lam_duyet_ke_hoach(ma, quyet):
     return r.get('msg') or r.get('error') or ''
 
 
-QL_MANG = {'tl': (ql_viec_tai_lieu, ql_lam_tai_lieu), 'kh': (ql_viec_ke_hoach, ql_lam_ke_hoach), 'khd': (ql_viec_duyet_ke_hoach, ql_lam_duyet_ke_hoach)}   # them mang moi: them mot dong o day
+def ql_viec_soat():
+    out = []
+    if not KH_SOAT:
+        return out
+    with kh_lock:
+        for kh in KE_HOACH.values():
+            if kh['tt'] not in (ke_hoach.DANG_CHAY, ke_hoach.XONG):
+                continue
+            for b in kh['buoc']:
+                if b['tt'] == ke_hoach.B_XONG and not b.get('soat'):
+                    lua = {'dat': 'kết quả đạt, cho bước sau đi tiếp'}
+                    if not b.get('lai'):
+                        lua['giao-lai'] = 'kết quả chưa đạt, giao lại bước này một lần kèm góp ý (ghi góp ý vào lý do)'
+                    out.append({'ma': 'khs:%s:%d' % (kh['id'], b['so']), 'mang': 'soát kết quả',
+                                'mo_ta': 'Kế hoạch "%s", bước %d. Việc giao cho %s: "%s". Kết quả báo về: "%s"' % (
+                                    mien.tieu_de(kh['muc_tieu'], 80), b['so'], b['nguoi'], mien.tieu_de(b['viec'], 200), (b['ket_qua'] or 'không ghi gì')[:500]),
+                                'lua_chon': lua})
+    return out
+
+
+def ql_lam_soat(ma, quyet, ly_do=''):
+    kid, so = ma.rsplit(':', 1)
+    lai = False
+    with kh_lock:
+        kh = KE_HOACH.get(kid)
+        if not kh:
+            return 'Kế hoạch không còn.'
+        if quyet == 'giao-lai':
+            lai = ke_hoach.lam_lai(kh, int(so), ly_do or 'làm lại cho đủ việc được giao')
+        if not lai:
+            for b in kh['buoc']:
+                if b['so'] == int(so):
+                    b['soat'] = 'dat' if quyet == 'dat' else 'hoi'
+        kh_luu(kh)
+    kh_tick()
+    return 'Đã giao lại bước %s kèm góp ý.' % so if lai else ('Bước %s đạt.' % so if quyet == 'dat' else 'Bước %s để anh Cường xem.' % so)
+
+
+QL_MANG = {'tl': (ql_viec_tai_lieu, ql_lam_tai_lieu), 'kh': (ql_viec_ke_hoach, ql_lam_ke_hoach), 'khd': (ql_viec_duyet_ke_hoach, ql_lam_duyet_ke_hoach),
+           'khs': (ql_viec_soat, ql_lam_soat)}   # them mang moi: them mot dong o day
 
 
 def ql_truc():
@@ -1051,12 +1168,14 @@ def ql_truc():
     for v in viec:
         q, ly = quyet[v['ma']]
         kq = ''
+        mang, ma = v['ma'].split(':', 1)
         if q == quan_ly.HOI_CHU:
             QL['da_hoi'].add(v['ma'])
+            if mang == 'khs':   # chu se xem ket qua tren the ke hoach; buoc sau khong bi ket lai
+                ql_lam_soat(ma, 'hoi')
         else:
-            mang, ma = v['ma'].split(':', 1)
             try:
-                kq = QL_MANG[mang][1](ma, q)
+                kq = QL_MANG[mang][1](ma, q, ly) if mang == 'khs' else QL_MANG[mang][1](ma, q)
             except Exception:
                 logerr()
                 kq, q = 'Không thực hiện được, chuyển lên chủ.', quan_ly.HOI_CHU
@@ -1523,6 +1642,12 @@ def act(b):
         return kh_act(do, b)
     if do in ('doc_ok', 'doc_no'):
         return tl_act(do, b)
+    if do in ('dev_ok', 'dev_no'):
+        try:
+            return may_act(do, b)
+        except Exception:
+            logerr()
+            return {'error': 'Syncthing trên máy chủ không làm được việc này. Kiểm tra Syncthing đang chạy.'}
     if do == 'update':
         return update_apply()
     if do == 'skill_share':
@@ -1625,6 +1750,7 @@ def snapshot(since):
     s['quan_ly'] = {'bat': QL_BAT, 'claude': os.path.exists(CLAUDE), 'nhip': QL['nhip'], 'lan_cuoi': QL['lan_cuoi'], 'dieu_le': DIEU_LE if os.path.isfile(DIEU_LE) else '',
                     'cho_chu': len(QL['da_hoi']), 'qd': list(QL['qd'])[-12:][::-1]}
     try:
+        s['watch'] += may_can_de_y()
         s['watch'] += tl_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
     except Exception:
@@ -1722,7 +1848,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no'):
+                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
@@ -1812,6 +1938,7 @@ if __name__ == '__main__':
     threading.Thread(target=tl_gan_loop, daemon=True).start()
     threading.Thread(target=tt_loop, daemon=True).start()
     threading.Thread(target=ql_loop, daemon=True).start()
+    threading.Thread(target=may_loop, daemon=True).start()
     for ph in PHONG:
         threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
     srv.serve_forever()

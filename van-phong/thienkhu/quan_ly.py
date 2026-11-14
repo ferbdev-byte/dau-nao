@@ -15,20 +15,31 @@ TOI_DA_VIEC = 12                # số việc đưa cho quản lý trong một l
 DIEU_LE_MAU = '''# Điều lệ cho quản lý
 
 Quản lý (Claude Ultra trên máy chủ) chỉ tự quyết những điều ghi trong file này. Điều gì không ghi ở đây thì quản lý chuyển lên anh Cường.
+Đây là bản tự động rộng, soạn theo những gì anh Cường đã dặn. Dòng nào anh không chịu thì xoá hoặc sửa.
 Anh viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa file là có hiệu lực ngay ở lần trực kế tiếp.
 
 ## Tài liệu
 
-- Chưa có điều nào. Mọi phiếu xin tài liệu cần duyệt đều chuyển lên anh Cường.
+- Tài liệu nằm trong thư mục riêng của một người khác: duyệt khi đó là giấy tờ công việc của công ty (hợp đồng, báo giá, hoá đơn, phiếu cân, biên bản, công nợ, báo cáo).
+- Không tự duyệt bảng lương, giấy tờ cá nhân, giấy tờ tuỳ thân, và mọi thứ không rõ là gì: chuyển lên anh Cường.
+- Tài liệu trong kho lưu trữ mật: luôn chuyển lên anh Cường.
+- Người xin đã lấy từ 20 tài liệu trở lên trong một giờ qua: chuyển lên anh Cường.
 
 ## Kế hoạch
 
-- Chưa có điều nào. Mọi kế hoạch đầu não lập đều chờ anh Cường duyệt.
+- Duyệt kế hoạch khi đủ cả ba điều: không quá 5 bước, không có cảnh báo nào, và các bước chỉ là soạn, gom, tổng hợp, rà soát giấy tờ.
+- Kế hoạch có bước gửi gì đó ra ngoài công ty, chuyển tiền, ký kết, xoá dữ liệu, hoặc liên hệ khách: chuyển lên anh Cường.
 
 ## Việc giao
 
 - Bước của một kế hoạch bị trả lại vì lỗi máy (hết giờ, Claude dừng giữa chừng, mất kết nối) thì giao lại một lần.
 - Bước bị trả lại vì lý do khác (thiếu thông tin, việc ngoài vai, không có kỹ năng) thì chuyển lên anh Cường.
+
+## Soát kết quả
+
+- Kết quả nói rõ đã làm xong việc được giao và nêu ra thứ đã làm (tên file, con số, nội dung chính): đạt.
+- Kết quả trống, lạc đề, hoặc chỉ nói sẽ làm mà chưa làm: chưa đạt, giao lại kèm góp ý nêu rõ còn thiếu gì.
+- Không chắc: chuyển lên anh Cường.
 '''
 
 
