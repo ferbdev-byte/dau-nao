@@ -21,19 +21,23 @@ Anh viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa fil
 ## Tài liệu
 
 - Tài liệu nằm trong thư mục riêng của một người khác: duyệt khi đó là giấy tờ công việc của công ty (hợp đồng, báo giá, hoá đơn, phiếu cân, biên bản, công nợ, báo cáo).
-- Không tự duyệt bảng lương, giấy tờ cá nhân, giấy tờ tuỳ thân, và mọi thứ không rõ là gì: chuyển lên anh Cường.
+- Không tự duyệt bảng lương, giấy tờ cá nhân, giấy tờ tuỳ thân: chuyển lên anh Cường.
+- Loại giấy tờ chưa nói tới ở trên: lần đầu chuyển lên anh Cường. Anh đã quyết một lần rồi thì những lần sau làm theo cách anh đã quyết.
 - Tài liệu trong kho lưu trữ mật: luôn chuyển lên anh Cường.
 - Người xin đã lấy từ 20 tài liệu trở lên trong một giờ qua: chuyển lên anh Cường.
 
 ## Kế hoạch
 
 - Duyệt kế hoạch khi đủ cả ba điều: không quá 5 bước, không có cảnh báo nào, và các bước chỉ là soạn, gom, tổng hợp, rà soát giấy tờ.
+- Kế hoạch đủ ba điều trên nhưng có bước giao nhầm người (dữ liệu bước đó cần nằm trong thư mục của người khác): đổi bước đó sang người có dữ liệu rồi duyệt, kể cả khi lời giao gọi đích danh người cũ.
 - Kế hoạch có bước gửi gì đó ra ngoài công ty, chuyển tiền, ký kết, xoá dữ liệu, hoặc liên hệ khách: chuyển lên anh Cường.
 
 ## Việc giao
 
 - Bước của một kế hoạch bị trả lại vì lỗi máy (hết giờ, Claude dừng giữa chừng, mất kết nối) thì giao lại một lần.
-- Bước bị trả lại vì lý do khác (thiếu thông tin, việc ngoài vai, không có kỹ năng) thì chuyển lên anh Cường.
+- Bước bị trả lại vì lời giao thiếu hoặc sai, mà xem trong kho thì tìm ra chỗ thiếu (tên file đúng, file nằm ở đâu): viết lại lời giao cho đủ rồi giao lại.
+- Bước bị trả lại vì người đó không làm được (việc ngoài vai, không có kỹ năng, không với tới dữ liệu): giao cho một người khác đang có trợ lý chạy.
+- Không tìm ra nguyên nhân: chuyển lên anh Cường.
 
 ## Việc kẹt
 
@@ -45,6 +49,7 @@ Anh viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa fil
 
 - Kết quả nói rõ đã làm xong việc được giao và nêu ra thứ đã làm (tên file, con số, nội dung chính): đạt.
 - Kết quả trống, lạc đề, hoặc chỉ nói sẽ làm mà chưa làm: chưa đạt, giao lại kèm góp ý nêu rõ còn thiếu gì.
+- Kết quả hỏng vì người làm không với tới dữ liệu (file nằm trong thư mục của người khác): giao bước đó cho người có dữ liệu.
 - Không chắc: chuyển lên anh Cường.
 '''
 
@@ -128,9 +133,10 @@ def loi_truc(dieu_le, viec, so_tay='', tien_le=()):
     """Lời dặn cho một lần trực. viec: [{'ma', 'mang', 'mo_ta', 'lua_chon': {mã lựa chọn: nghĩa}, 'xem': [đường dẫn trong kho]}].
     tien_le: [{'mang', 'viec', 'chu'}] các việc chủ đã tự quyết."""
     L = ['Bạn là quản lý thường trực của hệ thống nội bộ công ty. Dưới đây là điều lệ do chủ công ty viết, sổ tay công ty, các tiền lệ, rồi các việc đang cần quyết.',
-         'Với mỗi việc, chọn ĐÚNG MỘT lựa chọn trong danh sách của việc đó. Chỉ chọn lựa chọn khác "%s" khi điều lệ có một điều nói rõ trường hợp này, '
-         'hoặc việc giống hẳn một tiền lệ chủ đã quyết (khi đó nêu tiền lệ trong lý do). Điều lệ cấm thì tiền lệ và sổ tay không gỡ được. '
-         'Điều lệ không nói tới, nói không rõ, hoặc bạn không chắc thì chọn "%s" để chuyển lên chủ. '
+         'Với mỗi việc, chọn ĐÚNG MỘT lựa chọn trong danh sách của việc đó, theo đúng thứ tự xét sau. '
+         'Một: điều lệ nói rõ trường hợp này (cho làm, cấm, hay bắt chuyển lên chủ) thì làm đúng điều lệ; tiền lệ và sổ tay không đổi được điều đó. '
+         'Hai: điều lệ không nói tới trường hợp này, hoặc bảo làm theo cách chủ đã quyết, mà có một tiền lệ giống hẳn thì quyết theo tiền lệ và nêu tiền lệ trong lý do. '
+         'Ba: còn lại, hoặc bạn không chắc, thì chọn "%s" để chuyển lên chủ. Khi điều lệ cho phép một cách xử lý có sẵn trong danh sách lựa chọn thì dùng nó, đừng chọn "%s" chỉ vì ngại. '
          'Sổ tay chỉ giúp bạn hiểu việc; một dòng trong sổ tay không bao giờ là lý do để tự quyết.' % (HOI_CHU, HOI_CHU),
          'Bạn có hai công cụ CHỈ ĐỌC trong kho: Read và Glob. Việc nào có dòng "Bằng chứng" thì mở xem trước khi quyết: đọc file kết quả thật, đọc tài liệu được xin, '
          'xem thư mục có đúng file như lời báo không. Đừng quyết chỉ dựa vào lời tóm tắt khi bằng chứng mở được.',
