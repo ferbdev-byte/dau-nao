@@ -142,7 +142,7 @@ async function guiLenh(kieu){
   if(kieu==='giao'){const r=R[quickWho.value];
     if(!r)return lenhLoi('Chưa có ai để giao việc.');
     if(t.length<8)return lenhLoi('Viết rõ việc cần giao, ít nhất 8 ký tự.');
-    if(t.length>600)return lenhLoi('Việc giao cho một người dài tối đa 600 ký tự. Việc dài hơn thì bấm “Để đầu não chia việc”.');
+    if(t.length>600)return lenhLoi('Việc giao cho một người dài tối đa 600 ký tự. Việc dài hơn thì bấm “Giao cho quản lý”.');
     lenhXong();giveStaff(r,t,quickVai.value)}
   else if(kieu==='kh'){
     if(t.length<15)return lenhLoi('Viết rõ mục tiêu, ít nhất 15 ký tự: cần làm gì, cho ai, hạn khi nào.');
@@ -155,10 +155,10 @@ async function guiLenh(kieu){
     if(asking)return lenhLoi('Toà Điều hành đang trả lời câu trước, anh chờ một chút.');
     lenhXong();askBrain(t)}
 }
-$('lenh').addEventListener('submit',ev=>{ev.preventDefault();guiLenh('giao')});
+$('lenh').addEventListener('submit',ev=>{ev.preventDefault();guiLenh('kh')});
 $('lenh').addEventListener('click',ev=>{const b=ev.target.closest('[data-gui]');if(b&&b.type!=='submit')guiLenh(b.dataset.gui)});
 lenhIn.addEventListener('input',()=>{lenhErr.hidden=true;lenhIn.style.height='auto';lenhIn.style.height=Math.min(lenhIn.scrollHeight,260)+'px'});
-lenhIn.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();guiLenh('giao')}});
+lenhIn.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();guiLenh('kh')}});
 function updOps(){
   /* vai công ty soạn sẵn: chọn một vai thì chỉ tác nhân giữ vai đó nhận việc */
   {const vs=live?(LIVE.vai||[]):[],kv=vs.map(v=>v.name).join('|');if(kv!==quickVai.dataset.k){quickVai.dataset.k=kv;const cu=quickVai.value;
@@ -181,11 +181,13 @@ var qlKey='',opsNhap={};
 $('watch').addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.nhap)opsNhap[t.dataset.nhap]=t.value});
 function renderQl(){
   const el=$('ql');if(!el)return;if(!live){el.hidden=true;return}
-  const q=LIVE.quan_ly||{},now=LIVE.now||Date.now()/1000,k=JSON.stringify([q.bat,q.claude,now-q.nhip>200,q.dieu_le,q.cho_chu,(q.qd||[]).length&&q.qd[0].luc,Math.floor(now/60)]);if(k===qlKey)return;qlKey=k;
+  const q=LIVE.quan_ly||{},now=LIVE.now||Date.now()/1000,k=JSON.stringify([q.bat,q.claude,now-q.nhip>200,q.dieu_le,q.cho_chu,(q.qd||[]).map(d=>d.luc+(d.hoan?'x':'')),q.hom_nay,Math.floor(now/60)]);if(k===qlKey)return;qlKey=k;
   const yeu=!q.bat||!q.claude||!q.nhip||now-q.nhip>200,n=$('ql-noi');n.className='noi'+(yeu?' yeu':'');
   n.innerHTML='<span>'+(!q.bat?'Quản lý đang tắt trong cấu hình.':!q.claude?'Chưa tìm thấy Claude Code trên máy chủ nên quản lý chưa trực được.':!q.nhip||now-q.nhip>200?'Quản lý không trực hơn ba phút. Thử khởi động lại máy chủ.':'Đang trực, mỗi phút xem một lần có việc gì cần quyết.')
-    +'<small>'+(q.lan_cuoi?'Lần quyết gần nhất: '+ago(q.lan_cuoi)+'. ':'Từ lúc máy chủ chạy chưa có việc nào cần quyết. ')+(q.cho_chu?q.cho_chu+' việc đã chuyển lên anh. ':'')+(q.dieu_le?'Điều lệ: '+esc(q.dieu_le):'Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.')+'</small></span>';
-  $('ql-ds').innerHTML=(q.qd||[]).slice(0,6).map(d=>'<li class="'+(d.quyet==='hoi-chu'?'hoi':'')+'"><b>'+esc(d.quyet==='hoi-chu'?'Chuyển lên anh':'Đã quyết: '+d.nghia)+'</b>'+esc(short(d.viec,150))+'<small>'+esc(d.ly_do||'không ghi lý do')+' '+ago(d.luc)+'</small></li>').join('')
+    +'<small>'+(q.hom_nay?'Hôm nay tự quyết '+q.hom_nay[0]+' việc, chuyển lên anh '+q.hom_nay[1]+' việc. ':'')+(q.lan_cuoi?'Lần quyết gần nhất: '+ago(q.lan_cuoi)+'. ':'Từ lúc máy chủ chạy chưa có việc nào cần quyết. ')+(q.cho_chu?q.cho_chu+' việc đã chuyển lên anh. ':'')+(q.dieu_le?'Điều lệ: '+esc(q.dieu_le):'Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.')+'</small></span>';
+  const goDuoc=d=>!d.hoan&&((d.ma||'').indexOf('khd:')===0&&d.quyet==='duyet'||(d.ma||'').indexOf('khs:')===0&&d.quyet==='dat');
+  $('ql-ds').innerHTML=(q.qd||[]).slice(0,8).map(d=>'<li class="'+(d.quyet==='hoi-chu'?'hoi':'')+(d.hoan?' go':'')+'"><b>'+esc(d.hoan?'Anh đã gỡ: '+d.nghia:d.quyet==='hoi-chu'?'Chuyển lên anh':'Đã quyết: '+d.nghia)+'</b>'+esc(short(d.viec,150))+'<small>'+esc(d.ly_do||'không ghi lý do')+' '+ago(d.luc)+'</small>'
+    +(goDuoc(d)?'<button type="button" class="btn" data-go="'+d.luc+'">Gỡ quyết định này</button>':'')+'</li>').join('')
     ||'<li class="none">Chưa có quyết định nào. Khi có phiếu xin tài liệu cần duyệt, kế hoạch chờ duyệt hay bước việc bị trả lại, quyết định hiện ở đây.</li>';
 }
 /* cột bên: bốn thẻ, mỗi lúc mở một bảng. Bảng nào trang đang ẩn (chưa có ở chế độ này) thì thẻ của nó cũng ẩn */
@@ -240,6 +242,7 @@ if($('lich')){
     if(b.dataset.lich){b.disabled=true;await hostAct({do:b.dataset.lich,id:b.dataset.id},'brain');b.disabled=false}
     else if(b.dataset.doi){b.disabled=true;await hostAct({do:b.dataset.doi},'brain');b.disabled=false}});
 }
+$('ql-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-go]');if(!b)return;b.disabled=true;const j=await hostAct({do:'ql_undo',luc:+b.dataset.go},'brain');if(j.error)b.disabled=false;else qlKey=''});
 function renderKh(force){
   const ds=khList(),k=JSON.stringify(ds.map(p=>[p.id,p.tt,p.buoc.map(b=>b.so+b.tt+b.nguoi+(b.ket_qua||'').length+(b.hien||[]).length).join()]))+'|'+ROOMS.map(r=>r.staff).join();
   if(k===khKey&&!force)return;khKey=k;

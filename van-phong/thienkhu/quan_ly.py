@@ -35,6 +35,12 @@ Anh viết bằng tiếng Việt thường, mỗi điều một dòng. Sửa fil
 - Bước của một kế hoạch bị trả lại vì lỗi máy (hết giờ, Claude dừng giữa chừng, mất kết nối) thì giao lại một lần.
 - Bước bị trả lại vì lý do khác (thiếu thông tin, việc ngoài vai, không có kỹ năng) thì chuyển lên anh Cường.
 
+## Việc kẹt
+
+- Việc chờ quá lâu ở người không có trợ lý nào đang chạy: rút lại và chuyển cho một người đang có trợ lý chạy.
+- Việc ghi rõ phải do đúng người đó làm, hoặc đụng tới giấy tờ riêng của người đó: chuyển lên anh Cường.
+- Việc định kỳ kỳ này không giao được cho người đã định: giao kỳ này cho một người khác đang có trợ lý chạy.
+
 ## Soát kết quả
 
 - Kết quả nói rõ đã làm xong việc được giao và nêu ra thứ đã làm (tên file, con số, nội dung chính): đạt.
@@ -89,6 +95,35 @@ def doc_quyet(text, viec):
             q, ly = HOI_CHU, ly if q == HOI_CHU else 'Quản lý không đưa ra quyết định hợp lệ.'
         out[v['ma']] = (q, ly)
     return out
+
+
+def doc_so(p, tu_luc, toi_da=400):
+    """Các quyết định từ một thời điểm trở đi (đọc phần cuối sổ)."""
+    try:
+        with open(p, 'rb') as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 400000))
+            dong = f.read().decode('utf-8', 'replace').split('\n')
+    except OSError:
+        return []
+    ra = []
+    for ln in dong[-toi_da:]:
+        try:
+            d = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and d.get('luc', 0) >= tu_luc:
+            ra.append(d)
+    return ra
+
+
+def tom_tat(ds):
+    """Đếm quyết định theo mảng: {mảng: [tự quyết, chuyển lên chủ]}."""
+    dem = {}
+    for d in ds:
+        o = dem.setdefault(str(d.get('mang', '')), [0, 0])
+        o[1 if d.get('quyet') == HOI_CHU else 0] += 1
+    return dem
 
 
 def ghi_so(p, dong):
