@@ -220,11 +220,13 @@ def giao_lai(kh, so, viec_moi='', nguoi_moi=''):
     return False
 
 
-def lam_lai(kh, so, gop_y):
-    """Quản lý soát thấy kết quả một bước chưa đạt: giao lại bước đó một lần, kèm góp ý. Trả về True nếu đã đưa về hàng chờ."""
+def lam_lai(kh, so, gop_y, nguoi_moi=''):
+    """Quản lý soát thấy kết quả một bước chưa đạt: giao lại bước đó một lần, kèm góp ý, có thể cho người khác. Trả về True nếu đã đưa về hàng chờ."""
     for b in kh['buoc']:
         if b['so'] == so and b['tt'] == B_XONG and not b.get('lai'):
             b.update(tt=B_CHO, ma='', ket_qua_cu='%s. Góp ý của quản lý: %s' % (b['ket_qua'][:300], gop_y), ket_qua='', lai=1, xong_luc=None, soat='')
+            if nguoi_moi:
+                b.update(nguoi_cu=b['nguoi'], nguoi=nguoi_moi)
             if kh['tt'] == XONG:
                 kh.update(tt=DANG_CHAY, xong_luc=None)
             return True

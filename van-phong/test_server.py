@@ -2136,6 +2136,23 @@ class QuanLyThongMinhHon(unittest.TestCase):
         srv.ql_truc()
         self.assertIn('Bang luong thang 10.xlsx', self.loi[-1])                  # lần sau quản lý thấy tiền lệ này
 
+    def test_soat_thay_nguoi_lam_khong_voi_toi_du_lieu_thi_doi_nguoi(self):
+        kh = ke_hoach.moi('Lập bảng doanh thu quý 3 cho cả công ty', datetime.datetime.now())
+        kh.update(tt=ke_hoach.DANG_CHAY, buoc=[{'so': 1, 'viec': 'Tính tổng doanh thu', 'vai': '', 'nguoi': 'An', 'sau': [], 'han': '', 'tt': ke_hoach.B_XONG,
+                                                'ma': 'm1', 'ket_qua': 'Không tìm thấy file doanh thu trong thư mục này.', 'xong_luc': time.time()}])
+        srv.KE_HOACH[kh['id']] = kh
+        self.addCleanup(srv.KE_HOACH.pop, kh['id'], None)
+        cu = (srv.kh_tick, srv.KH_SOAT)
+        srv.kh_tick, srv.KH_SOAT = (lambda: None), True
+        self.addCleanup(lambda: (setattr(srv, 'kh_tick', cu[0]), setattr(srv, 'KH_SOAT', cu[1])))
+        (v,) = [x for x in srv.ql_viec_soat() if x['ma'] == 'khs:%s:1' % kh['id']]
+        self.assertEqual(sorted(v['lua_chon']), ['dat', 'doi-nguoi:Binh', 'giao-lai'])
+        self.assertIn('cho Binh', srv.ql_lam_soat('%s:1' % kh['id'], 'doi-nguoi:Binh', 'File nằm trong thư mục của Binh.'))
+        b = kh['buoc'][0]
+        self.assertEqual((b['tt'], b['nguoi'], b['nguoi_cu'], b['lai']), (ke_hoach.B_CHO, 'Binh', 'An', 1))
+        self.assertIn('File nằm trong thư mục của Binh.', b['ket_qua_cu'])
+        self.assertNotIn('doi-nguoi:An', [k for x in srv.ql_viec_soat() for k in x['lua_chon']])       # đã đổi một lần thì không đổi nữa
+
     def test_nhan_xet_cuoi_ngay_moi_ngay_mot_lan(self):
         cu, srv.NX_DIR = srv.NX_DIR, tempfile.mkdtemp(dir=TMP)
         self.addCleanup(setattr, srv, 'NX_DIR', cu)

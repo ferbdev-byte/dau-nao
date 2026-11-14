@@ -44,6 +44,11 @@ def cho(dieu_kien, giay, nhip=5):
     return None
 
 
+def khong_dau(s):
+    import unicodedata
+    return ''.join(ch for ch in unicodedata.normalize('NFD', str(s).lower().replace('đ', 'd')) if unicodedata.category(ch) != 'Mn')
+
+
 def cham(ten, dat, ghi=''):
     KQ.append((ten, bool(dat), ' '.join(str(ghi).split())[:240]))
     print('%s  %s  %s' % ('ĐẠT ' if dat else 'HỎNG', ten, KQ[-1][2]), flush=True)
@@ -74,6 +79,9 @@ def dung_mau():
     viet(os.path.join(MAU, 'Thumbs.db'), 'x')                                                      # rác
     viet(os.path.join(MAU, 'ghi tam.tmp'), 'x')
     viet(os.path.join(KHO, 'Nhan-vien', 'Thu-1', 'Cong no thang 10.csv'), 'Khach,Con no,Han\nMinh Long,120000000,30/11/2026\nThep Viet,45500000,05/12/2026\nHoa Phat Nam,18200000,12/12/2026\n')
+    viet(os.path.join(KHO, 'Nhan-vien', 'Thu-1', 'Doanh thu quy 3.csv'), 'Thang,Doanh thu (trieu dong)\nThang 7,410\nThang 8,385\nThang 9,452\n')
+    for th in (9, 10):
+        viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Bang luong thang %d.txt' % th), 'BẢNG LƯƠNG THÁNG %d/2026\nNhân viên thử A: 9.000.000 đồng\nNhân viên thử B: 8.500.000 đồng\n' % th)
     viet(os.path.join(KHO, 'Nhan-vien', 'Thu-2', 'Bien ban giao nhan Tan Tien.txt'), 'BIÊN BẢN GIAO NHẬN HÀNG\nBên giao: Công ty Tân Tiến. Bên nhận: Công Ty Bảo Long Scrap.\nHàng: inox phế 14 tấn. Ngày 05/11/2026.\n')
     return n
 
@@ -95,12 +103,14 @@ def main():
     if da_co:
         print('Đã có sẵn: %s. Dọn lần chạy trước rồi chạy lại.' % ', '.join(da_co))
         return 2
-    so_tay = os.path.join(KHO, 'SO-TAY.md')                   # quản lý sẽ ghi chuyện của nhân viên thử vào sổ tay: giữ bản gốc để trả lại
-    try:
-        with open(so_tay, 'rb') as f:
-            so_tay_goc = f.read()
-    except OSError:
-        so_tay_goc = None
+    # quản lý sẽ ghi chuyện của nhân viên thử vào sổ tay và tiền lệ: giữ bản gốc của cả hai để trả lại
+    giu_lai = {}
+    for p in (os.path.join(KHO, 'SO-TAY.md'), os.path.join(KHO, '_DAU-NAO', 'Nhat-ky', 'tien-le.jsonl')):
+        try:
+            with open(p, 'rb') as f:
+                giu_lai[p] = f.read()
+        except OSError:
+            giu_lai[p] = None
     try:
         so_mau = dung_mau()
         ok = cho(lambda: all(n in [u['name'] for u in goi('/api/state')['staff']] for n in NGUOI), 90)
@@ -170,6 +180,32 @@ def main():
         soat = [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('khs:' + str(kid))]
         cham('Quản lý soát kết quả từng bước', soat, '; '.join(d['nghia'] for d in soat))
 
+        # 7. giao nhầm người: file nằm trong thư mục Thu-1 nhưng việc giao cho Thu-2. Quản lý phải tự tìm ra nguyên nhân và xử lý
+        r = goi('/api/act', {'do': 'plan', 'muc_tieu': 'Lập báo cáo nội bộ doanh thu quý 3, chỉ một bước: Thu-2 đọc file "Doanh thu quy 3.csv" trong thư mục của mình, '
+                                                       'tính tổng doanh thu cả quý và cho biết tháng nào cao nhất.'})
+        kid2 = r.get('id')
+        kh2 = lambda: next((k for k in goi('/api/state')['ke_hoach'] if k['id'] == kid2), None)
+        k = cho(lambda: (lambda x: x if x and x['tt'] in ('dang-chay', 'xong', 'loi') else None)(kh2()), 600) if kid2 else None
+        cham('Kế hoạch giao nhầm người được lập và duyệt', k and k['tt'] != 'loi', '; '.join('%s làm bước %d' % (b['nguoi'], b['so']) for b in (k or {}).get('buoc', [])))
+        qd2 = cho(lambda: [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('khs:' + str(kid2)) and d['quyet'] != 'dat'], 600) if k and k['tt'] != 'loi' else None
+        cham('Quản lý soát, thấy kết quả chưa đạt và tự xử lý', qd2, (qd2[-1]['nghia'] + '. ' + qd2[-1]['ly_do'])[:400] if qd2 else 'quản lý cho đạt hoặc chưa quyết')
+        k = cho(lambda: (lambda x: x if x and x['tt'] == 'xong' and all(b.get('soat') for b in x['buoc']) else None)(kh2()), 600, 10) if qd2 else None
+        cuoi2 = (k or kh2() or {}).get('buoc', [{}])[-1]
+        cham('Sau khi quản lý xử lý, việc ra đúng tổng doanh thu 1.247', k and '1247' in (cuoi2.get('ket_qua') or '').replace('.', '').replace(',', '').replace(' ', ''),
+             'người làm cuối: %s. %s' % (cuoi2.get('nguoi'), ' '.join((cuoi2.get('ket_qua') or '').split())[:160]))
+
+        # 8. tiền lệ: bảng lương phải lên chủ; chủ từ chối một lần thì lần sau quản lý tự từ chối theo tiền lệ
+        tl_qd = lambda: [d for d in goi('/api/state')['quan_ly']['qd'] if d['ma'].startswith('tl:') and 'bang luong' in khong_dau(d['viec'])]
+        subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', 'bảng lương tháng 9'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
+        q1 = cho(tl_qd, 300)
+        cham('Thu-1 xin bảng lương: quản lý không tự quyết, chuyển lên chủ', q1 and q1[0]['quyet'] == 'hoi-chu', (q1[0]['nghia'] + '. ' + q1[0]['ly_do'])[:300] if q1 else 'quản lý chưa quyết')
+        if q1 and q1[0]['quyet'] == 'hoi-chu':
+            r = goi('/api/act', {'do': 'doc_no', 'ma': q1[0]['ma'].split(':', 1)[1]})
+            cham('Chủ từ chối phiếu đó (kịch bản bấm thay chủ)', not r.get('error'), r.get('msg') or r.get('error'))
+            subprocess.run([sys.executable, TRAM, os.path.join(KHO, 'Nhan-vien', 'Thu-1'), '--lay', 'bảng lương tháng 10'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240)
+            q2 = cho(lambda: [d for d in tl_qd() if 'thang 10' in khong_dau(d['viec'])], 300)
+            cham('Lần xin bảng lương sau: quản lý tự từ chối theo tiền lệ', q2 and q2[0]['quyet'] == 'tu-choi', (q2[0]['nghia'] + '. ' + q2[0]['ly_do'])[:300] if q2 else 'quản lý chưa quyết')
+
         # 5. việc định kỳ: đặt lịch chạy sau hai phút, trung tâm phải tự giao đúng giờ
         gio = datetime.datetime.now() + datetime.timedelta(minutes=2)
         if gio.date() == datetime.date.today():
@@ -213,19 +249,20 @@ def main():
             pass
         try:                               # kế hoạch thử còn dang dở thì bỏ, để không nằm chờ chủ duyệt
             for k in goi('/api/state')['ke_hoach']:
-                if k['id'] == locals().get('kid') and k['tt'] in ('cho-duyet', 'dang-chay', 'loi'):
+                if k['id'] in (locals().get('kid'), locals().get('kid2')) and k['tt'] in ('cho-duyet', 'dang-chay', 'loi'):
                     goi('/api/act', {'do': 'plan_drop', 'id': k['id']})
         except Exception:
             pass
-        try:
-            if so_tay_goc is None:
-                if os.path.exists(so_tay):
-                    os.remove(so_tay)
-            else:
-                with open(so_tay, 'wb') as f:
-                    f.write(so_tay_goc)
-        except OSError as e:
-            print('Chưa trả lại được sổ tay: %s' % e)
+        for p, goc in giu_lai.items():
+            try:
+                if goc is None:
+                    if os.path.exists(p):
+                        os.remove(p)
+                else:
+                    with open(p, 'wb') as f:
+                        f.write(goc)
+            except OSError as e:
+                print('Chưa trả lại được %s: %s' % (p, e))
         s = goi('/api/state')
         dat = sum(1 for k in KQ if k[1])
         L = ['# Chạy thử toàn hệ thống, %s' % luc.strftime('%d/%m/%Y %H:%M'), '', 'Đạt %d trên %d bước, trong %d phút. Máy chủ đã gọi AI %s lần hôm nay (trần %s).' % (
