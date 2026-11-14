@@ -164,6 +164,7 @@ function updOps(){
   const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v}
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
   renderKh();
+  renderQl();
   renderTram();
 }
 
@@ -172,6 +173,17 @@ const khDs=$('kh-ds'),khSua={};let khKey='',DEMO_KH=[];
 const KH_TT={'dang-lap':'Đầu não đang lập','cho-duyet':'Chờ anh duyệt','dang-chay':'Đang chạy','xong':'Xong','bo':'Đã bỏ','loi':'Chưa lập được'};
 const B_TT={'cho':'Chờ bước trước','da-giao':'Đã giao, chờ nhận','dang-lam':'Đang làm','xong':'Xong','tra-lai':'Bị trả lại'};
 const khList=()=>(live?(LIVE.ke_hoach||[]):DEMO_KH).filter(p=>p.tt!=='bo');
+/* quản lý thường trực: đang trực hay không, và các quyết định gần nhất kèm lý do */
+var qlKey='';
+function renderQl(){
+  const el=$('ql');if(!el)return;if(!live){el.hidden=true;return}
+  const q=LIVE.quan_ly||{},now=LIVE.now||Date.now()/1000,k=JSON.stringify([q.bat,q.claude,now-q.nhip>200,q.dieu_le,q.cho_chu,(q.qd||[]).length&&q.qd[0].luc,Math.floor(now/60)]);if(k===qlKey)return;qlKey=k;
+  const yeu=!q.bat||!q.claude||!q.nhip||now-q.nhip>200,n=$('ql-noi');n.className='noi'+(yeu?' yeu':'');
+  n.innerHTML='<span>'+(!q.bat?'Quản lý đang tắt trong cấu hình.':!q.claude?'Chưa tìm thấy Claude Code trên máy chủ nên quản lý chưa trực được.':!q.nhip||now-q.nhip>200?'Quản lý không trực hơn ba phút. Thử khởi động lại máy chủ.':'Đang trực, mỗi phút xem một lần có việc gì cần quyết.')
+    +'<small>'+(q.lan_cuoi?'Lần quyết gần nhất: '+ago(q.lan_cuoi)+'. ':'Từ lúc máy chủ chạy chưa có việc nào cần quyết. ')+(q.cho_chu?q.cho_chu+' việc đã chuyển lên anh. ':'')+(q.dieu_le?'Điều lệ: '+esc(q.dieu_le):'Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.')+'</small></span>';
+  $('ql-ds').innerHTML=(q.qd||[]).slice(0,6).map(d=>'<li class="'+(d.quyet==='hoi-chu'?'hoi':'')+'"><b>'+esc(d.quyet==='hoi-chu'?'Chuyển lên anh':'Đã quyết: '+d.nghia)+'</b>'+esc(short(d.viec,150))+'<small>'+esc(d.ly_do||'không ghi lý do')+' '+ago(d.luc)+'</small></li>').join('')
+    ||'<li class="none">Chưa có quyết định nào. Khi có phiếu xin tài liệu cần duyệt, kế hoạch chờ duyệt hay bước việc bị trả lại, quyết định hiện ở đây.</li>';
+}
 function renderKh(force){
   const ds=khList(),k=JSON.stringify(ds.map(p=>[p.id,p.tt,p.buoc.map(b=>b.so+b.tt+b.nguoi+(b.ket_qua||'').length).join()]))+'|'+ROOMS.map(r=>r.staff).join();
   if(k===khKey&&!force)return;khKey=k;

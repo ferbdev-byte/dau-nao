@@ -301,6 +301,15 @@ def main():
     c = doc_cau_hinh() or cai_dat()
     if not c:
         return 2
+    if not (c.get('chung') and os.path.isdir(c['chung'])):   # thư mục Chung được chia sẻ sau lúc cài: tự nhận, khỏi phải cài lại
+        _lam, ch = thu_muc_syncthing()
+        if ch and os.path.isdir(ch):
+            c['chung'] = ch
+            try:
+                with open(CAU_HINH, 'w', encoding='utf-8') as f:
+                    json.dump(c, f, ensure_ascii=False, indent=1)
+            except OSError:
+                pass
     p = ban_moi(c.get('chung') or '')
     if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca
         time.sleep(3)

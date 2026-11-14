@@ -965,7 +965,7 @@ def tl_can_de_y():
 DIEU_LE = os.path.join(KHO, 'DIEU-LE.md')
 SO_QD = os.path.join(LOG_DIR, 'quyet-dinh.jsonl')
 QL_BAT = str(conf('quan_ly', 'DAUNAO_QUAN_LY', '1')) != '0'
-QL = {'lan_cuoi': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set()}
+QL = {'lan_cuoi': 0, 'nhip': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set()}
 
 
 def ql_viec_tai_lieu():
@@ -1013,7 +1013,25 @@ def ql_lam_ke_hoach(ma, quyet):
     return 'Đã giao lại bước %s.' % so if ok else 'Bước này không còn giao lại được.'
 
 
-QL_MANG = {'tl': (ql_viec_tai_lieu, ql_lam_tai_lieu), 'kh': (ql_viec_ke_hoach, ql_lam_ke_hoach)}   # them mang moi: them mot dong o day
+def ql_viec_duyet_ke_hoach():
+    out = []
+    with kh_lock:
+        for kh in KE_HOACH.values():
+            if kh['tt'] == ke_hoach.CHO_DUYET:
+                buoc = '; '.join('bước %d: %s làm "%s"%s' % (b['so'], b['nguoi'], mien.tieu_de(b['viec'], 70), (' (vai %s)' % b['vai']) if b['vai'] else '') for b in kh['buoc'])
+                out.append({'ma': 'khd:' + kh['id'], 'mang': 'kế hoạch',
+                            'mo_ta': 'Đầu não đã lập kế hoạch cho mục tiêu "%s", gồm %d bước, đang chờ duyệt. %s%s' % (
+                                mien.tieu_de(kh['muc_tieu'], 160), len(kh['buoc']), buoc[:900], (' Cảnh báo: ' + ' '.join(kh['canh_bao'])[:300]) if kh.get('canh_bao') else ''),
+                            'lua_chon': {'duyet': 'duyệt kế hoạch này và giao việc theo nó'}})
+    return out
+
+
+def ql_lam_duyet_ke_hoach(ma, quyet):
+    r = kh_act('plan_ok', {'id': ma, 'quan_ly': True})
+    return r.get('msg') or r.get('error') or ''
+
+
+QL_MANG = {'tl': (ql_viec_tai_lieu, ql_lam_tai_lieu), 'kh': (ql_viec_ke_hoach, ql_lam_ke_hoach), 'khd': (ql_viec_duyet_ke_hoach, ql_lam_duyet_ke_hoach)}   # them mang moi: them mot dong o day
 
 
 def ql_truc():
@@ -1058,6 +1076,7 @@ def ql_loop():
     time.sleep(45)
     while True:
         try:
+            QL['nhip'] = time.time()
             if QL_BAT:
                 ql_truc()
         except Exception:
@@ -1124,7 +1143,7 @@ def kh_act(do, b):
         else:
             return {'error': 'Không có lệnh đó.'}
     if do == 'plan_ok':
-        emit('plan', 'Anh Cường duyệt kế hoạch “%s” (%d bước)' % (ten, len(kh['buoc'])), kh=kid)
+        emit('plan', '%s duyệt kế hoạch “%s” (%d bước)' % ('Quản lý' if b.get('quan_ly') else 'Anh Cường', ten, len(kh['buoc'])), kh=kid)
         kh_tick()
         return {'msg': 'Đã duyệt. Trung tâm giao ngay các bước không phải chờ ai; bước sau tự giao khi bước trước xong.'}
     emit('plan', 'Anh Cường bỏ kế hoạch “%s”' % ten, kh=kid)
@@ -1603,7 +1622,8 @@ def snapshot(since):
         s['watch'] = []
     s['ke_hoach'] = kh_ds()
     s['muc_luc'] = dict(TL)
-    s['quan_ly'] = {'bat': QL_BAT, 'lan_cuoi': QL['lan_cuoi'], 'qd': list(QL['qd'])[-12:][::-1]}
+    s['quan_ly'] = {'bat': QL_BAT, 'claude': os.path.exists(CLAUDE), 'nhip': QL['nhip'], 'lan_cuoi': QL['lan_cuoi'], 'dieu_le': DIEU_LE if os.path.isfile(DIEU_LE) else '',
+                    'cho_chu': len(QL['da_hoi']), 'qd': list(QL['qd'])[-12:][::-1]}
     try:
         s['watch'] += tl_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
