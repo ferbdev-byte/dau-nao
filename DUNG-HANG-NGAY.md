@@ -1,27 +1,29 @@
-# Dùng hằng ngày: nhận việc từ anh Cường và làm cùng Claude
+# Dùng hằng ngày: gửi giấy tờ, lấy giấy tờ, và nhận việc từ anh Cường
 
-Một trang cho nhân viên. Cài đặt lần đầu xem `HUONG-DAN-NHAN-VIEN.md`.
+Một trang cho nhân viên. Cài đặt lần đầu xem HUONG-DAN.txt hoặc file PDF.
 
-## Việc tới bằng cách nào
+## Gửi giấy tờ lên máy chủ
 
-Anh Cường giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.
+Bấm đúp Tram.exe để mở cửa sổ Trạm. Kéo file thả vào ô vàng (ô có Châm, cục nam châm), hoặc cứ lưu file vào thư mục làm việc. Tên file để sao cũng được.
 
-- **Có Trạm đang chạy** (Trạm chạy ngầm, kể cả khi đã đóng cửa sổ): Trạm tự nhận việc, nhờ Claude làm, rồi lưu kết quả. Bạn không phải làm gì; mục "Việc anh Cường giao" trong cửa sổ Trạm cho thấy việc nào đang làm, việc nào đã xong.
-- **Không chạy Trạm**: mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Claude đọc việc mới và làm.
+Máy chủ đọc nội dung, đặt tên rõ ràng và chép một bản vào đúng mục trong kho (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File của bạn giữ nguyên tên và nội dung.
 
-## Lấy tài liệu từ máy chủ
+## Lấy giấy tờ từ máy chủ
 
-Bấm đúp Tram.exe để mở cửa sổ Trạm. Gõ vào ô "Cần tài liệu gì?", ví dụ `hop dong nguyen van a`, rồi Enter. Gõ không dấu cũng được.
+Gõ vào ô xanh "Cần lấy giấy gì nè?", ví dụ `hop dong nguyen van a`, rồi Enter. Gõ không dấu cũng được.
 
 - Chỉ một tài liệu khớp: file tự về sau 10 đến 30 giây.
 - Nhiều tài liệu khớp: bấm Lấy ở tài liệu bạn cần.
-- Tài liệu của người khác: chờ anh Cường duyệt, duyệt xong file tự về.
+- Tài liệu của người khác hoặc giấy tờ lương: chờ duyệt, duyệt xong file tự về.
 
-File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Tài liệu đã lấy" để bấm Mở.
+File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Giấy tờ đã lấy về" để bấm mở.
 
-## Đẩy tài liệu lên máy chủ
+## Việc anh Cường giao
 
-Bỏ file vào thư mục làm việc, tên gì cũng được. Máy chủ tự đặt tên rõ ràng và xếp mục trong sổ; file của bạn giữ nguyên tên.
+Anh Cường giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.
+
+- **Có Trạm đang chạy** (Trạm chạy ngầm, kể cả khi đã đóng cửa sổ): trợ lý tự nhận việc, làm, rồi lưu kết quả. Bạn không phải làm gì; mục "Việc được giao" cho thấy việc nào đang chờ, đang làm, xong rồi.
+- **Không chạy Trạm**: mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Claude đọc việc mới và làm.
 
 ## Kết quả nằm ở đâu
 
@@ -29,8 +31,8 @@ Kết quả là file mới trong thư mục làm việc của bạn, tên theo v
 
 | Việc cần | Bạn nhận được |
 |---|---|
-| Văn bản (thư, báo giá, hợp đồng) | File Word `.docx`, kèm bản chữ `.md` cạnh đó |
-| Bảng tính | File Excel `.xlsx`, kèm bản `.csv` cạnh đó |
+| Văn bản (thư, báo giá, hợp đồng) | File Word .docx, kèm bản chữ .md cạnh đó |
+| Bảng tính | File Excel .xlsx, kèm bản .csv cạnh đó |
 | Sửa một file có sẵn | Bản mới nằm cạnh file gốc, tên có thêm "ban 2". File gốc giữ nguyên |
 
 Kết quả tự đồng bộ về trung tâm; anh Cường thấy ngay trên trang. Bạn không phải gửi hay báo xong.
@@ -45,16 +47,17 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 
 ## Đừng làm
 
-- Đừng xoá, đổi tên hay sửa thư mục `_hop-thu` và `_ky-nang`. Đó là đường giao việc và kỹ năng của Claude.
+- Đừng xoá, đổi tên hay sửa thư mục _hop-thu và _ky-nang. Đó là đường giao việc và kỹ năng của Claude.
 - Đừng để mật khẩu, mã đăng nhập, ảnh chụp giấy tờ tuỳ thân trong thư mục làm việc. Mọi thứ trong đó đều về trung tâm.
-- Đừng chép `Tram.exe` vào thư mục làm việc.
+- Đừng chép Tram.exe vào thư mục làm việc.
 - Đừng nhờ Claude trong Trạm làm việc ngoài thư mục làm việc: nó không được phép, và sẽ báo không làm được.
 
 ## Khi có trục trặc
 
 | Thấy gì | Làm gì |
 |---|---|
-| Cửa sổ Trạm đã đóng | Bấm đúp `Tram.exe` lại |
-| Trạm báo "Không tìm thấy Claude Code" | Mở Claude Code, đăng nhập lại, rồi bấm đúp `Tram.exe` |
+| Không thấy cửa sổ Trạm | Bấm đúp Tram.exe: cửa sổ mở lại, Trạm vẫn đang trực ngầm |
+| Trạm báo "Không tìm thấy Claude Code" | Mở Claude Code, đăng nhập lại, rồi bấm đúp Tram.exe |
+| Cửa sổ Trạm ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn anh Cường |
 | Việc giao lâu không thấy kết quả | Xem cửa sổ Trạm có báo lỗi không; chụp màn hình gửi anh Cường |
-| Kết quả sai hẳn ý | Nhắn anh Cường giao lại, nói rõ chỗ sai. Đừng sửa file trong `_hop-thu` |
+| Kết quả sai hẳn ý | Nhắn anh Cường giao lại, nói rõ chỗ sai. Đừng sửa file trong _hop-thu |
