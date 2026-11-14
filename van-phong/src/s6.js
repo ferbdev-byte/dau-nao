@@ -182,10 +182,10 @@ var qlKey='',opsNhap={};
 $('watch').addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.nhap)opsNhap[t.dataset.nhap]=t.value});
 function renderQl(){
   const el=$('ql');if(!el)return;if(!live){el.hidden=true;return}
-  const q=LIVE.quan_ly||{},now=LIVE.now||Date.now()/1000,k=JSON.stringify([q.bat,q.claude,now-q.nhip>200,q.dieu_le,q.cho_chu,(q.qd||[]).map(d=>d.luc+(d.hoan?'x':'')),q.hom_nay,Math.floor(now/60)]);if(k===qlKey)return;qlKey=k;
+  const q=LIVE.quan_ly||{},now=LIVE.now||Date.now()/1000,k=JSON.stringify([q.bat,q.claude,now-q.nhip>200,q.dieu_le,q.so_tay,q.tien_le,q.cho_chu,(q.qd||[]).map(d=>d.luc+(d.hoan?'x':'')),q.hom_nay,Math.floor(now/60)]);if(k===qlKey)return;qlKey=k;
   const yeu=!q.bat||!q.claude||!q.nhip||now-q.nhip>200,n=$('ql-noi');n.className='noi'+(yeu?' yeu':'');
   n.innerHTML='<span>'+(!q.bat?'Quản lý đang tắt trong cấu hình.':!q.claude?'Chưa tìm thấy Claude Code trên máy chủ nên quản lý chưa trực được.':!q.nhip||now-q.nhip>200?'Quản lý không trực hơn ba phút. Thử khởi động lại máy chủ.':'Đang trực, mỗi phút xem một lần có việc gì cần quyết.')
-    +'<small>'+(q.hom_nay?'Hôm nay tự quyết '+q.hom_nay[0]+' việc, chuyển lên anh '+q.hom_nay[1]+' việc. ':'')+(q.lan_cuoi?'Lần quyết gần nhất: '+ago(q.lan_cuoi)+'. ':'Từ lúc máy chủ chạy chưa có việc nào cần quyết. ')+(q.cho_chu?q.cho_chu+' việc đã chuyển lên anh. ':'')+(q.dieu_le?'Điều lệ: '+esc(q.dieu_le):'Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.')+'</small></span>';
+    +'<small>'+(q.hom_nay?'Hôm nay tự quyết '+q.hom_nay[0]+' việc, chuyển lên anh '+q.hom_nay[1]+' việc. ':'')+(q.lan_cuoi?'Lần quyết gần nhất: '+ago(q.lan_cuoi)+'. ':'Từ lúc máy chủ chạy chưa có việc nào cần quyết. ')+(q.cho_chu?q.cho_chu+' việc đã chuyển lên anh. ':'')+(q.so_tay?'Sổ tay: '+esc(q.so_tay)+'. ':'')+(q.tien_le?'Đang theo '+q.tien_le+' tiền lệ anh đã quyết. ':'')+(q.dieu_le?'Điều lệ: '+esc(q.dieu_le):'Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.')+'</small></span>';
   const goDuoc=d=>!d.hoan&&((d.ma||'').indexOf('khd:')===0&&d.quyet==='duyet'||(d.ma||'').indexOf('khs:')===0&&d.quyet==='dat');
   $('ql-ds').innerHTML=(q.qd||[]).slice(0,8).map(d=>'<li class="'+(d.quyet==='hoi-chu'?'hoi':'')+(d.hoan?' go':'')+'"><b>'+esc(d.hoan?'Anh đã gỡ: '+d.nghia:d.quyet==='hoi-chu'?'Chuyển lên anh':'Đã quyết: '+d.nghia)+'</b>'+esc(short(d.viec,150))+'<small>'+esc(d.ly_do||'không ghi lý do')+' '+ago(d.luc)+'</small>'
     +(goDuoc(d)?'<button type="button" class="btn" data-go="'+d.luc+'">Gỡ quyết định này</button>':'')+'</li>').join('')
