@@ -164,6 +164,7 @@ function updOps(){
   const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v}
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
   renderKh();
+  renderTram();
 }
 
 /* ================= việc lớn: đầu não lập kế hoạch, anh duyệt, trung tâm giao lần lượt ================= */
@@ -310,7 +311,7 @@ function palDraw(){
   const c=palLs.querySelector('[aria-selected="true"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});
 }
 function palRun(k){const x=palL[k];if(!x||!x.run)return;pal.close();x.run()}
-function palOpen(){if(pal.open||!pal.showModal)return;palIn.value='';palI=0;pal.showModal();palDraw();palIn.focus()}
+function palOpen(){if(tramOn||pal.open||!pal.showModal)return;palIn.value='';palI=0;pal.showModal();palDraw();palIn.focus()}
 $('pal-open').addEventListener('click',palOpen);
 palIn.addEventListener('input',()=>{palI=0;palDraw()});
 palIn.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();palI=(palI+(ev.key==='ArrowDown'?1:palL.length-1))%Math.max(1,palL.length);palDraw()}else if(ev.key==='Enter'){ev.preventDefault();palRun(palI)}});
@@ -318,6 +319,78 @@ palLs.addEventListener('click',ev=>{const li=ev.target.closest('[data-i]');if(li
 pal.addEventListener('click',ev=>{if(ev.target===pal)pal.close()});
 document.addEventListener('keydown',ev=>{const t=ev.target,go=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='k'||ev.key==='K')){ev.preventDefault();palOpen()}else if(ev.key==='/'&&!go&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ev.preventDefault();palOpen()}});
+/* ================= bàn của nhân viên trên Trạm =================
+   Trang này cũng chạy trên máy nhân viên, do Trạm phục vụ. Khi đó trạng thái có thêm khoá "tram": bàn lệnh của chủ ẩn đi,
+   thay bằng bàn của nhân viên: lấy tài liệu, tài liệu đã lấy, việc được giao. Văn phòng 3D ở trên chỉ để xem. */
+var tramOn=!!(live&&LIVE&&LIVE.tram),thaDang=[],tramKey='',xinMa=null,xinHet=0,tveSeen={},tveFirst=true;
+function tramPost(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>({loi:'Trạm không trả lời. Bấm đúp Tram.exe để mở lại.'}))}
+function tramAgo(t){const d=Math.max(0,Date.now()/1000-t);return d<90?'vừa xong':d<3600?Math.round(d/60)+' phút trước':d<86400?Math.round(d/3600)+' giờ trước':Math.round(d/86400)+' ngày trước'}
+function xinBao(cls,html){$('xin-kq').hidden=false;const p=$('xin-tra');p.className='tra '+cls;p.innerHTML=html}
+function loaiTep(ten){const d=(/\.([0-9a-z]+)$/i.exec(ten)||[0,''])[1].toLowerCase();
+  return{docx:['W','DOC'],doc:['W','DOC'],xlsx:['X','XLS'],xls:['X','XLS'],csv:['X','CSV'],pdf:['P','PDF'],pptx:['S','PPT'],ppt:['S','PPT'],png:['A','ẢNH'],jpg:['A','ẢNH'],jpeg:['A','ẢNH']}[d]||['',d.slice(0,4).toUpperCase()||'FILE']}
+/* gửi file lên: Trạm chép file vào thư mục Gui-len trong thư mục làm việc, Syncthing đưa về máy chủ */
+async function thaGui(files){
+  for(const f of Array.prototype.slice.call(files,0,20)){
+    const x={ten:f.name,tt:'dang'};thaDang.unshift(x);tramKey='';renderTram();
+    let j;try{j=await (await fetch('/api/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Trạm không nhận được file.'}}
+    if(j.loi){x.tt='loi';x.loi=j.loi}else thaDang.splice(thaDang.indexOf(x),1);
+    tramKey='';renderTram()}
+  if(!thaDang.some(x=>x.tt==='loi'))toast('Đã gửi. File sẽ về máy chủ sau vài chục giây.')}
+async function xinGui(b){
+  $('xin-btn').disabled=true;$('xin-ds').innerHTML='';xinBao('cho','Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây.');
+  const j=await tramPost('/api/xin',b);if(j.loi){xinBao('xau',esc(j.loi));$('xin-btn').disabled=false;return}
+  xinMa=j.ma;xinHet=Date.now()+180000}
+async function xinXem(){
+  if(!xinMa)return;let j={};try{j=await (await fetch('/api/tra?ma='+xinMa,{cache:'no-store'})).json()}catch(e){}
+  if(!j.tt){if(Date.now()>xinHet){xinMa=null;$('xin-btn').disabled=false;xinBao('xau','Máy chủ chưa trả lời. Kiểm tra Syncthing đang chạy và máy chủ đang bật, rồi thử lại.')}return}
+  xinMa=null;$('xin-btn').disabled=false;const ds=j.ds||[];
+  if(j.tt==='da-giao'){const ten=String(j.file||'').split('/').pop();xinBao('tot','Đã lấy về: '+esc(ten)+' <button type="button" class="btn" data-mo="'+esc(ten)+'">Mở file</button>');$('xin-in').value='';tramKey=''}
+  else if(j.tt==='chon'){xinBao('','Có '+ds.length+' tài liệu khớp. Bấm Lấy ở tài liệu anh chị cần.');
+    $('xin-ds').innerHTML=ds.map(x=>'<li><div class="ve"><span class="nd"><span class="tt">'+esc(x.ten)+'</span><span class="tm">'+(x.loai?'<em>'+esc(x.loai)+'</em>':'')+esc(x.thu_muc)+', '+esc(x.ngay)+', '+x.kb+' KB'+(x.quyen==='duyet'?', cần anh Cường duyệt':'')+'</span></span><span class="cu"><button type="button" class="btn go" data-chon="'+x.id+'">Lấy</button></span></div></li>').join('')}
+  else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
+function renderTram(){
+  if(!tramOn||!LIVE||!LIVE.tram)return;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
+  noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Trạm rồi mở lại Tram.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ anh Cường chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Trạm mới. Trạm tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
+  $('tram-tn').innerHTML=t.tac_nhan.map(a=>'<li><i aria-hidden="true">'+esc(a.ten.slice(-1).toUpperCase())+'</i><div><b>'+esc(a.ten)+'</b><small>'+(a.vai?'vai '+esc(a.vai):'việc chung')+'</small><p>'+esc(a.viec)+'</p></div></li>').join('')||'<li class="none">Chưa có trợ lý nào vào ca.</li>';
+  const ve=v=>{const ma=v.ten+v.tt,moi=!tveFirst&&!tveSeen[ma];tveSeen[ma]=1;
+    return'<li><div class="ve'+(moi?' moi':'')+'" style="cursor:default"><span class="nd"><span class="tt">'+esc(v.ten)+'</span><span class="tm">'+tramAgo(v.luc)+'</span>'+(v.ket_qua?'<span class="tk">'+esc(short(v.ket_qua,140))+'</span>':'')+'</span>'+(v.ai?'<span class="cu"><i aria-hidden="true">'+esc(v.ai.slice(-1).toUpperCase())+'</i><span>'+esc(v.ai)+'</span></span>':'')+'</div></li>'};
+  [['cho','Việc anh Cường giao sẽ đứng ở đây cho tới khi trợ lý nhận.'],['lam','Trợ lý đang làm việc nào thì phiếu nằm ở đây.'],['xong','Việc xong về đây, kèm kết quả.']].forEach(c=>{
+    const o=t.viec[c[0]],ul=$('tv-'+c[0]);$('tv-n-'+c[0]).textContent=o.so;ul.parentNode.classList.toggle('co',o.so>0);ul.innerHTML=o.ds.length?o.ds.map(ve).join(''):'<li class="none">'+c[1]+'</li>'});
+  tveFirst=false;$('tv-ghi').textContent=t.viec.cho.so+t.viec.lam.so+t.viec.xong.so?'':'trợ lý tự nhận và làm, anh chị không phải làm gì';
+  $('nhan-so').textContent=t.so_nhan?t.so_nhan+' file trong thư mục Tai-lieu-nhan':'';
+  $('nhan-ds').innerHTML=t.nhan.length?t.nhan.map(x=>{const l=loaiTep(x.ten);return'<li><button type="button" class="tep" data-mo="'+esc(x.ten)+'" title="Mở '+esc(x.ten)+'"><i class="'+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><b>'+esc(x.ten.replace(/\.[0-9a-z]+$/i,''))+'</b><span>lấy '+tramAgo(x.luc)+', '+x.kb+' KB</span></button></li>'}).join('')+'<li class="het"><button type="button" class="btn" data-mo="">Mở thư mục tài liệu đã lấy</button></li>'
+    :'<li class="none">Chưa lấy tài liệu nào. Gõ tên tài liệu vào tờ phiếu ở trên; file lấy về sẽ nằm ở đây.</li>';
+  $('tha-ds').innerHTML=thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(t.gui||[]).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
+  $('tram-log').innerHTML=t.nhat_ky.slice(0,30).map(n=>'<li><time>'+esc(n.luc)+'</time><span>'+(n.ai!=='tram'?'<b>'+esc(n.ai)+'</b> ':'')+esc(n.loi)+'</span></li>').join('')||'<li><time></time><span>Chưa có gì.</span></li>';
+}
+if(tramOn){
+  document.documentElement.dataset.tram='1';$('desk').hidden=true;$('ban').hidden=false;document.title='Trạm '+ORG;
+  $('view').parentNode.insertBefore($('ban'),$('view'));   /* việc của nhân viên lên trước, văn phòng ở dưới */
+  {let thay='';try{thay=localStorage.getItem('bls-tram-hd')||''}catch(e){}$('chi-dan').hidden=!!thay}
+  {const th=$('tha'),ti=$('tha-in');th.addEventListener('click',ev=>{if(ev.target!==ti)ti.click()});th.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ti.click()}});
+    ti.addEventListener('change',()=>{if(ti.files.length)thaGui(ti.files);ti.value=''});
+    ['dragenter','dragover'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.add('keo')}));['dragleave','drop'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.remove('keo')}));
+    th.addEventListener('drop',ev=>{if(ev.dataTransfer&&ev.dataTransfer.files.length)thaGui(ev.dataTransfer.files)});
+    ['dragover','drop'].forEach(n=>window.addEventListener(n,ev=>ev.preventDefault()))}
+  {const p=document.querySelector('.top p.desk');if(p)p.textContent='Trạm của '+LIVE.tram.ten}
+  const xi=$('xin-in');
+  $('xin').addEventListener('submit',ev=>{ev.preventDefault();const q=xi.value.trim();if(q.length<2){$('xin-err').textContent='Viết tên khách, số hợp đồng hoặc địa chỉ của tài liệu cần lấy.';$('xin-err').hidden=false;xi.focus();return}$('xin-err').hidden=true;xinGui({hoi:q})});
+  xi.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('xin').requestSubmit()}});
+  xi.addEventListener('input',()=>{$('xin-err').hidden=true});
+  $('ban').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.chon)xinGui({chon:+b.dataset.chon});
+    else if(b.dataset.mo!=null){const j=await tramPost('/api/mo',{ten:b.dataset.mo});if(j.loi)toast(j.loi,true)}
+    else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
+    else if(b.id==='tram-cn'){b.disabled=true;const j=await tramPost('/api/cap-nhat');if(j.loi)toast(j.loi,true);else document.body.innerHTML='<p style="padding:48px;font-size:18px">Trạm đang cập nhật và sẽ tự chạy lại. Đóng cửa sổ này rồi bấm đúp Tram.exe sau nửa phút.</p>'}
+    else if(b.id==='tram-hd'){$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
+    else if(b.id==='tram-dung'&&confirm('Dừng Trạm? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại Tram.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Trạm đã dừng. Đóng cửa sổ này; bấm đúp Tram.exe để chạy lại.</p>'}});
+  setInterval(xinXem,1500);
+  {const toi=ownerOf[LIVE.tram.ten];if(toi)setTimeout(()=>select(toi.id,false),600)}
+  renderTram();
+}
 requestAnimationFrame(loop);
 }
 (async()=>{
