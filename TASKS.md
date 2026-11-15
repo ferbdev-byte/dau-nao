@@ -7,7 +7,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`HUONG-DAN-SAO-LUU.md`). — Ai: chủ
 - [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`KET-NOI-KE-TOAN.md`). — Ai: chủ
-- [ ] Chọn bàn làm kế toán: tick "Được ghi sổ thu chi" cho bàn đó ở mục Tài khoản Bàn Việc, rồi người đó khai số dư đầu kỳ trong thẻ Sổ thu chi. — Ai: chủ
+- [ ] Chọn bàn làm kế toán: ở mục Tài khoản Bàn Việc chọn loại Kế toán cho bàn đó rồi cấp mật khẩu tạm; người đó mở Bàn Việc ra màn hình Sổ thu chi và khai số dư đầu kỳ. — Ai: chủ
 - [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
