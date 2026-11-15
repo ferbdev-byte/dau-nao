@@ -17,7 +17,8 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     ban-chu\                   Bản chữ của file Word và Excel, do Bàn Việc chép ra để Claude đọc; trung tâm bỏ qua
     da-xuat.json               Sổ các bản Word và Excel Bàn Việc đã dựng, kèm mã băm, để dựng lại thì thay bản chưa ai sửa; trung tâm bỏ qua
     ky-nang\                   Bản chép kỹ năng chung của công ty, do Bàn Việc chép ra để Claude đọc; trung tâm bỏ qua
-    tai-khoan\<số>.json        Tài khoản Bàn Việc của bàn này, do trung tâm ghi (mục 11)
+    tai-khoan\<số>.json        Tài khoản Bàn Việc của bàn này và mã băm mật khẩu tạm, do trung tâm ghi (mục 11)
+    mat-khau\<số>.json         Tên và mã băm mật khẩu người dùng tự đặt lần đầu đăng nhập, do Bàn Việc ghi (mục 11)
 ```
 
 | Thư mục | Bên được ghi |
@@ -25,6 +26,7 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
 | `viec-moi` | Chỉ trung tâm, và chỉ tạo file mới |
 | `tai-khoan` | Chỉ trung tâm, và chỉ tạo file mới |
 | `dang-lam`, `viec-xong`, `trang-thai` | Chỉ Tác nhân của Người đó |
+| `mat-khau` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
 
 Trung tâm không bao giờ sửa, chuyển hay xoá file trong hộp thư.
 
@@ -217,19 +219,29 @@ Phiếu đã có câu trả lời cùng mã thì trung tâm không xử lý lạ
 
 ## 11. Tài khoản: Bàn Việc phải đăng nhập mới vào được
 
-Mỗi bàn một tài khoản, do người điều hành đặt trên máy chủ (thẻ Quản lý, mục Tài khoản Bàn Việc). Máy chủ không gọi được máy nhân viên, nên tài khoản đi bằng file: trung tâm ghi `_hop-thu\tai-khoan\<số>.json` vào thư mục của đúng bàn đó. Syncthing chỉ đưa thư mục của bàn nào về máy bàn đó, nên một máy không giữ mã băm của bàn khác.
+Mỗi bàn một tài khoản. Tên bàn là tên thư mục của người đó trong `Nhan-vien`; trang máy chủ ghi kèm tên máy đang ghép với bàn, và màn hình khoá của Bàn Việc ghi tên bàn cùng tên máy, để hai bên nói đúng một bàn.
+
+**Bước 1, máy chủ cấp mật khẩu tạm.** Người điều hành bấm Cấp mật khẩu tạm (thẻ Quản lý, mục Tài khoản Bàn Việc). Máy chủ sinh mật khẩu ngẫu nhiên dạng `ABCD-EFGH-JKLM`, hiện đúng một lần để đưa cho người dùng, và ghi `_hop-thu\tai-khoan\<số>.json` vào thư mục của đúng bàn đó. Syncthing chỉ đưa thư mục của bàn nào về máy bàn đó, nên một máy không giữ mã băm của bàn khác.
 
 ```json
-{"v": 1, "nguoi": "NhanvienD", "kieu": "pbkdf2-sha256", "vong": 600000, "muoi": "<hex>", "bam": "<hex>", "quyen": ["ke-toan"], "khoa": false, "luc": 1794750000.0}
+{"v": 1, "nguoi": "NhanvienD", "kieu": "pbkdf2-sha256", "vong": 600000, "muoi": "<hex>", "bam": "<hex>", "quyen": ["ke-toan"], "khoa": false, "tam": true, "cap": 1794750000.0, "luc": 1794750000.0}
 ```
 
-- File chỉ có muối và mã băm PBKDF2-SHA256 của mật khẩu. Mật khẩu không được lưu, không vào nhật ký, không vào bản trạng thái.
-- Tên file là số; **file có số lớn nhất là bản đang dùng**. Đổi mật khẩu, khoá, mở khoá, đổi quyền: trung tâm ghi thêm một file mới, không sửa file cũ. Bản mới nhất mà hỏng thì coi như chưa có tài khoản, không lùi về bản cũ.
-- `quyen` là quyền thêm của bàn; hiện chỉ có `ke-toan` (được ghi sổ thu chi). `khoa: true` là tài khoản đang bị khoá.
-- Bàn Việc (`tram/khoa.py`) kiểm mật khẩu ngay trên máy, cấp một phiên trong cookie `HttpOnly`, `SameSite=Strict`. Chưa đăng nhập thì trang chỉ nhận được một văn phòng trống và ô mật khẩu; mọi lệnh trả về 401. Gõ sai năm lần thì phải chờ, mỗi lần sai tiếp chờ lâu gấp đôi, tối đa 15 phút. Phiên để quá 12 giờ không dùng thì hết; tài khoản đổi trên máy chủ thì mọi phiên đang mở hết hiệu lực.
-- Bàn chưa có tài khoản thì Bàn Việc không vào được, cho tới khi người điều hành đặt mật khẩu.
+**Bước 2, người dùng đặt tên và mật khẩu mới.** Gõ đúng mật khẩu tạm thì chưa vào được gì: Bàn Việc bắt đặt tên của mình và một mật khẩu mới (ít nhất 8 ký tự, khác mật khẩu tạm), rồi ghi `_hop-thu\mat-khau\<số>.json`:
 
-Giới hạn cần biết: khoá này chặn người ngồi vào máy mở Bàn Việc. Nó không mã hoá gì; ai mở được thư mục làm việc bằng Windows thì vẫn đọc được file trong đó. Các trợ lý trực hộp thư không qua khoá: chúng vẫn nhận và làm việc được giao khi chưa ai đăng nhập.
+```json
+{"v": 1, "kieu": "pbkdf2-sha256", "vong": 600000, "muoi": "<hex>", "bam": "<hex>", "ten": "Nguyễn Thị Mẫu", "goc": 1794750000.0, "luc": 1794753600.0}
+```
+
+- `goc` bằng `cap` của bản máy chủ: bản của người dùng chỉ có hiệu lực cho đúng lần cấp đó. Còn hiệu lực thì chỉ mật khẩu của người dùng dùng được, mật khẩu tạm hết tác dụng. Máy chủ cấp lại thì `cap` đổi, bản của người dùng hết hiệu lực, và người dùng phải đặt lại từ mật khẩu tạm mới.
+- Cả hai file chỉ có muối và mã băm PBKDF2-SHA256. Mật khẩu không được lưu, không vào nhật ký, không vào bản trạng thái. Mật khẩu tạm chỉ nằm trong câu trả lời của đúng lần cấp.
+- Trong mỗi thư mục, tên file là số và **file có số lớn nhất là bản đang dùng**. Khoá, mở khoá, đổi quyền: trung tâm ghi thêm một bản mới, giữ nguyên `cap`, nên mật khẩu của người dùng vẫn dùng được. Bản mới nhất mà hỏng thì coi như không có, không lùi về bản cũ.
+- `quyen` là quyền thêm của bàn; hiện chỉ có `ke-toan` (được ghi sổ thu chi). `khoa: true` là tài khoản đang bị khoá.
+- Trung tâm chỉ đọc `ten`, `goc`, `luc` trong bản của người dùng, để người điều hành thấy bàn nào là của ai. Trợ lý bị cấm đọc cả hai thư mục.
+- Bàn Việc (`tram/khoa.py`) kiểm mật khẩu ngay trên máy, cấp một phiên trong cookie `HttpOnly`, `SameSite=Strict`. Chưa đăng nhập, hoặc mới gõ mật khẩu tạm mà chưa đặt mật khẩu mới, thì trang chỉ nhận được một văn phòng trống; mọi lệnh trả về 401. Gõ sai năm lần thì phải chờ, mỗi lần sai tiếp chờ lâu gấp đôi, tối đa 15 phút. Phiên để quá 12 giờ không dùng thì hết; tài khoản đổi trên máy chủ thì mọi phiên đang mở hết hiệu lực.
+- Bàn chưa có tài khoản thì Bàn Việc không vào được.
+
+Giới hạn cần biết: khoá này chặn người ngồi vào máy mở Bàn Việc. Nó không mã hoá gì; ai mở được thư mục làm việc bằng Windows thì vẫn đọc được file trong đó, và người rành máy có quyền ghi vào thư mục đó có thể tự đặt một bản mật khẩu. Các trợ lý trực hộp thư không qua khoá: chúng vẫn nhận và làm việc được giao khi chưa ai đăng nhập.
 
 ## 12. Sổ thu chi của bàn có quyền kế toán
 

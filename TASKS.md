@@ -8,7 +8,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`KET-NOI-KE-TOAN.md`). — Ai: chủ
 - [ ] Chọn bàn làm kế toán: tick "Được ghi sổ thu chi" cho bàn đó ở mục Tài khoản Bàn Việc, rồi người đó khai số dư đầu kỳ trong thẻ Sổ thu chi. — Ai: chủ
-- [ ] Đặt mật khẩu Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc. Bàn chưa có mật khẩu thì Bàn Việc không vào được. — Ai: chủ
+- [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
 
@@ -29,7 +29,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Chỗ đăng nhập Google Drive ngay trên trang, ở toà Cloud. — Ai: Claude
 - [x] Sổ thu chi đơn giản ngay trong Bàn Việc cho bàn có quyền kế toán; toà Sổ Quỹ trên trang máy chủ. — Ai: Claude
 - [ ] Sổ thu chi: đính ảnh hoặc file chứng từ vào từng khoản; in phiếu thu, phiếu chi. — Ai: Claude
-- [x] Bàn Việc phải đăng nhập mới vào được; người điều hành đặt mật khẩu cho từng bàn trên máy chủ. — Ai: Claude
+- [x] Bàn Việc phải đăng nhập mới vào được: máy chủ cấp mật khẩu tạm ngẫu nhiên cho từng bàn, lần đầu người dùng buộc phải đặt tên và mật khẩu mới. — Ai: Claude
 - [x] Các bàn tự rút kinh nghiệm từ những lần kết quả bị trả lại; người điều hành trả lại một việc đã xong kèm góp ý ngay trên trang. — Ai: Claude
 - [ ] Quản lý chuyển lên cùng một loại việc nhiều lần mà người điều hành lần nào cũng quyết một kiểu: đầu não soạn sẵn câu điều lệ, người điều hành bấm một lần là thêm vào `DIEU-LE.md`. — Ai: Claude
 - [ ] Trợ lý hay báo thiếu cùng một thứ (mẫu, bảng giá, số điện thoại): gom lại thành một dòng cần để ý, người điều hành bổ sung một lần. — Ai: Claude

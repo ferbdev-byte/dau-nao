@@ -252,7 +252,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 15 | Một phòng ban chỉ làm đúng những lệnh nó tự khai, và trạng thái của nó không chứa bí mật. | Máy chủ đối chiếu lệnh gửi lên với `lenh()` của phòng trước khi gọi `lam()`; trang chỉ nhận thẻ đã soạn (`mo_ta`), không nhận trạng thái thô; kiểm thử |
 | 16 | Tác nhân giữ vai chỉ nhận việc của vai đó và chỉ được thấy kỹ năng của vai; thiếu vai hay thiếu kỹ năng thì không vào ca. Chỉ nguồn có hàng rào cứng mới được chạy. | `tram.hop_vai()`, `tram.nap_vai()`, `tram.vao_ca()`; kiểm thử |
 | 17 | Đầu não không giao việc. Bước của một kế hoạch chỉ được giao sau khi chủ duyệt, và chỉ khi mọi bước nó chờ đã xong. | `ke_hoach.san_sang()` chỉ trả bước của kế hoạch `dang-chay`; chỉ `plan_ok` từ trang đặt trạng thái đó; kiểm thử |
-| 18 | Bàn Việc chỉ đưa dữ liệu và nhận lệnh sau khi đăng nhập đúng tài khoản của bàn; mật khẩu không nằm ở đâu ngoài đầu người dùng. | `giao_dien.H` kiểm phiên trước mọi lệnh; kiểm thử 401 từng đường và kiểm thử dò mật khẩu trong file, trạng thái, nhật ký |
+| 18 | Bàn Việc chỉ đưa dữ liệu và nhận lệnh sau khi đăng nhập đúng tài khoản của bàn; mật khẩu máy chủ cấp chỉ là mật khẩu tạm, người dùng buộc phải đặt mật khẩu của mình; không mật khẩu nào được lưu ở đâu. | `giao_dien.H` kiểm phiên trước mọi lệnh; kiểm thử 401 từng đường và kiểm thử dò mật khẩu trong file, trạng thái, nhật ký |
 | 19 | Sổ thu chi chỉ do người đăng nhập có quyền kế toán ghi, qua Bàn Việc; dòng đã ghi không sửa, không xoá. Máy chủ và trợ lý không ghi được vào sổ. | `giao_dien.H._so()` kiểm quyền; `tram.quyen()` cấm trợ lý ghi `_so-quy`; phòng Sổ Quỹ không có lệnh; kiểm thử |
 
 ## 10. Cấu trúc mã
@@ -309,10 +309,10 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
 | `van-phong/thienkhu/ke_toan.py` | Hỏi thăm hệ thống kế toán | Nơi duy nhất gọi ra hệ thống kế toán. Chỉ đọc; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm. |
 | `van-phong/thienkhu/ky_nang.py` | Danh mục kỹ năng, chép kỹ năng sang phần chung | Chỉ đọc phần đầu `SKILL.md`. Không bao giờ ghi vào `_ky-nang` của ai. |
-| `van-phong/thienkhu/tai_khoan.py` | Tài khoản Bàn Việc của từng bàn: băm mật khẩu, ghi bản tài khoản vào thư mục của đúng bàn đó | Chỉ tạo file mới. Không lưu mật khẩu; phần đưa lên trang không có muối hay mã băm. |
+| `van-phong/thienkhu/tai_khoan.py` | Tài khoản Bàn Việc của từng bàn: sinh mật khẩu tạm ngẫu nhiên, ghi bản tài khoản vào thư mục của đúng bàn đó, đọc tên người dùng đã đặt | Chỉ tạo file mới. Không lưu mật khẩu; phần đưa lên trang không có muối hay mã băm. |
 | `tram/so_quy.py` | Sổ thu chi trong Bàn Việc: ghi khoản thu chi, công nợ, báo sai, số dư luỹ kế từng quỹ, xuất Excel | Chỉ ghi thêm vào cuối sổ. Chỉ thư viện chuẩn. Định dạng trong `GIAO-THUC.md` mục 12. |
 | `van-phong/thienkhu/phong/so_quy.py` | Toà Sổ Quỹ: đọc bản tóm tắt của từng bàn, bày tiền đang có và công nợ | Chỉ đọc, chỉ lấy số nguyên. Không có lệnh nào. |
-| `tram/khoa.py` | Khoá của Bàn Việc: đọc bản tài khoản, kiểm mật khẩu, giữ phiên, bắt chờ khi gõ sai nhiều | Chỉ thư viện chuẩn. Định dạng file khớp với `tai_khoan.py` qua `GIAO-THUC.md` mục 11. |
+| `tram/khoa.py` | Khoá của Bàn Việc: đọc bản tài khoản, kiểm mật khẩu, bắt đặt tên và mật khẩu mới sau mật khẩu tạm, giữ phiên, bắt chờ khi gõ sai nhiều | Chỉ thư viện chuẩn. Định dạng file khớp với `tai_khoan.py` qua `GIAO-THUC.md` mục 11. |
 | `tram/tram.py` | Bàn Việc trên máy nhân viên | Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ: hai bên chỉ gặp nhau qua giao thức. |
 | `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các phần chưa tách | Không thêm quy tắc mới vào đây. Không thêm hiểu biết riêng về một phòng ban vào đây. |
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |
