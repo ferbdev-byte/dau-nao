@@ -880,10 +880,11 @@ html.lenis,html.lenis body{height:auto}
               <label>Việc cần làm mỗi kỳ<textarea name="viec" rows="3" maxlength="1500" required placeholder="Đối chiếu công nợ tuần này với phiếu cân, lập bảng chênh lệch"></textarea></label>
               <label>Giao cho<select name="nguoi" id="lich-nguoi"></select></label>
               <label>Vai<select name="vai" id="lich-vai"></select></label>
-              <label>Lặp<select name="nhip" id="lich-nhip"><option value="ngay">Mỗi ngày</option><option value="ngay-lam">Thứ Hai đến thứ Bảy</option><option value="tuan">Mỗi tuần</option><option value="thang">Mỗi tháng</option></select></label>
+              <label>Lặp<select name="nhip" id="lich-nhip"><option value="ngay">Mỗi ngày</option><option value="ngay-lam">Thứ Hai đến thứ Bảy</option><option value="tuan">Mỗi tuần</option><option value="thang">Mỗi tháng</option><option value="tai-lieu">Khi có tài liệu mới</option></select></label>
+              <label id="lich-muc-l" hidden>Thuộc mục<select name="muc"><option>Hợp đồng</option><option>Báo giá</option><option>Hoá đơn</option><option>Phiếu cân</option><option>Biên bản</option><option>Công nợ</option><option>Báo cáo</option></select></label>
               <label id="lich-thu-l" hidden>Vào<select name="thu"><option value="0">Thứ Hai</option><option value="1">Thứ Ba</option><option value="2">Thứ Tư</option><option value="3">Thứ Năm</option><option value="4">Thứ Sáu</option><option value="5">Thứ Bảy</option><option value="6">Chủ nhật</option></select></label>
               <label id="lich-ngay-l" hidden>Ngày trong tháng<input name="ngay" type="number" min="1" max="28" value="1"></label>
-              <label>Giờ<input name="gio" type="time" value="08:00" required></label>
+              <label id="lich-gio-l">Giờ<input name="gio" type="time" value="08:00" required></label>
               <button type="submit" class="btn go">Đặt việc định kỳ</button>
             </form>
           </details>
