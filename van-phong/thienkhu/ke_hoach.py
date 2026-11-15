@@ -243,6 +243,48 @@ def lam_lai(kh, so, gop_y, nguoi_moi=''):
     return False
 
 
+def can_bao_cao(kh, cho_soat=False):
+    """Kế hoạch đã xong cả, chưa có báo cáo cuối. cho_soat=True: còn phải chờ quản lý soát xong mọi bước (bước chưa đạt có thể bị giao lại)."""
+    return kh['tt'] == XONG and not kh.get('bao_cao') and bool(kh['buoc']) and (not cho_soat or all(b.get('soat') for b in kh['buoc']))
+
+
+def _o(t, n):
+    """Chữ cho một ô của bảng Markdown: một dòng, không có dấu gạch đứng."""
+    t = ' '.join(str(t or '').replace('|', '/').split())
+    return t if len(t) <= n else t[:n - 1] + '…'
+
+
+def _gio(ts):
+    return datetime.datetime.fromtimestamp(ts).strftime('%d/%m/%Y %H:%M') if ts else ''
+
+
+SOAT = {'dat': 'đạt', 'hoi': 'chờ người điều hành xem'}
+
+
+def bao_cao(kh):
+    """Báo cáo cuối của một kế hoạch đã xong, dạng Markdown. Chỉ gom điều đã ghi trong kế hoạch: mục tiêu, ai làm bước nào, kết quả từng bước.
+
+    Không thêm nhận định nào: báo cáo do mã dựng, không gọi AI."""
+    lai = [b['so'] for b in kh['buoc'] if b.get('lai')]
+    L = ['# Báo cáo kế hoạch: ' + _o(kh['muc_tieu'], 90), '',
+         '- Mã kế hoạch: %s' % kh['id'],
+         '- Lập lúc %s, xong lúc %s.' % (_gio(kh.get('luc')), _gio(kh.get('xong_luc'))),
+         '- %d bước, đều đã xong.%s' % (len(kh['buoc']), (' Giao lại một lần sau góp ý của quản lý: bước %s.' % ', '.join(str(x) for x in lai)) if lai else ''),
+         '', '## Mục tiêu', '', kh['muc_tieu'].strip(), '',
+         '## Các bước', '', '| Bước | Người làm | Vai | Việc | Xong lúc | Quản lý soát |', '|---|---|---|---|---|---|']
+    for b in kh['buoc']:
+        L.append('| %d | %s | %s | %s | %s | %s |' % (b['so'], _o(b['nguoi'], 40), _o(b.get('vai'), 30), _o(b['viec'], 110), _gio(b.get('xong_luc')),
+                                                    SOAT.get(b.get('soat') or '', 'không soát')))
+    L += ['', '## Kết quả từng bước', '']
+    for b in kh['buoc']:
+        L += ['### Bước %d: %s' % (b['so'], _o(b['viec'], 100)), '',
+              'Người làm: %s%s.' % (b['nguoi'], (', vai ' + b['vai']) if b.get('vai') else ''), '',
+              (b.get('ket_qua') or '(không có lời kết quả)').strip(), '']
+        if b.get('ket_qua_cu'):
+            L += ['Lần làm trước: ' + _o(b['ket_qua_cu'], 600), '']
+    return '\n'.join(L).rstrip() + '\n'
+
+
 def can_de_y(ds, now_ts):
     """Điều cần để ý từ các kế hoạch: chờ duyệt, bước bị trả lại, bước quá hạn."""
     W = []

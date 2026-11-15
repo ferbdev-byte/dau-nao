@@ -16,7 +16,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Soạn vai thật: `bao-gia`, `cong-no`, `hop-dong`, `thu-ky`, `marketing`; đội máy chủ chạy mỗi vai một trợ lý. — Ai: Claude
 - [x] Đầu não lập kế hoạch, chủ duyệt, trung tâm giao việc cho từng vai. — Ai: Claude
 - [x] Quản lý soát kết quả từng bước theo điều lệ, chưa đạt thì giao lại một lần kèm góp ý. — Ai: Claude
-- [ ] Báo cáo cuối cho một kế hoạch đã xong. — Ai: Claude
+- [x] Báo cáo cuối cho một kế hoạch đã xong: `Bao-cao\Ke-hoach-<mã>.md`, do mã dựng, không gọi AI. — Ai: Claude
 - [x] Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc; nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa. — Ai: Claude
 
 - [ ] Thử vòng giao việc trên hai máy thật nối bằng Syncthing, ghi kết quả vào `PROGRESS.md`. — Ai: Claude, sau khi Bàn Việc đã cài
