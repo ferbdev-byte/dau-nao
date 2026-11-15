@@ -369,27 +369,61 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .dock .ten[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .dock .nha{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 6px 0 4px;padding:0 6px 2px}
 .dock .nha i{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--tx2);transition:background .15s,color .15s,scale .2s var(--ease)}
-.dock .nha:hover i{color:var(--fg);scale:1.06}
+.dock .nha i{transition:background .15s,color .15s,scale .3s var(--bat),translate .3s var(--bat)}.dock .nha svg path{transition:translate .3s var(--bat)}
+.dock .nha:hover i{color:var(--fg);scale:1.1;translate:0 -3px}.dock .nha:hover svg path:first-child{translate:0 -1.4px}.dock .nha:hover svg path:last-child{translate:0 1.2px}
 .dock .nha[aria-pressed="true"]{background:none}
 .dock .nha[aria-pressed="true"] i{background:var(--accent);color:var(--on-accent)}
 .dock .nha svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .roster{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .roster button{--k:1;position:relative;flex:none;width:var(--av,38px);aspect-ratio:1;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:50%;
-  transform:translateY(calc((1 - var(--k))*6px)) scale(var(--k));transform-origin:50% 100%;transition:transform .14s ease-out}
+  --nho:calc((1 - var(--k))*15px + var(--len,0px))}
+/* rê chuột tới: hình nhô lên khỏi dải kính, toả sáng màu của chính nó, và phần bên trong hình cử động.
+   Nút đứng yên làm chỗ bắt chuột, chỉ hình bên trong nhô lên: hình không tuột khỏi con trỏ */
+.roster button:is(:hover,:focus-visible){--len:-4px;z-index:2}
+.roster button:not([style*="--k"]):is(:hover,:focus-visible){--k:1.34}
 .roster button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.roster .av{position:absolute;inset:3px;border-radius:50%;--ring:var(--off);--gap:var(--panel);box-shadow:0 0 0 2px var(--gap),0 0 0 3.6px var(--ring);
-  background:radial-gradient(circle closest-side at 50% 37%,#f1cfb0 0 52%,transparent 57%),radial-gradient(ellipse 37.5% 30% at 50% 100%,var(--c) 0 98%,transparent 100%),color-mix(in srgb,var(--c) 22%,var(--panel))}
+.roster .av{position:absolute;inset:3px;border-radius:50%;--ring:var(--off);--gap:var(--panel);box-shadow:0 0 0 2px var(--gap),0 0 0 3.6px var(--ring),0 0 0 0 transparent;
+  background:color-mix(in srgb,var(--c) 22%,var(--panel));transform:translateY(var(--nho)) scale(var(--k));transform-origin:50% 100%;transition:transform .34s var(--bat),box-shadow .25s}
+.roster button:is(:hover,:focus-visible) .av{box-shadow:0 0 0 2px var(--gap),0 0 0 3.6px var(--ring),0 6px 18px 3px color-mix(in srgb,var(--c) 58%,transparent)}
 .roster button:has(.pill.ready) .av{--ring:var(--ready)} .roster button:has(.pill.wait) .av{--ring:var(--mark)}
 .roster button[aria-pressed="true"]::after{content:"";position:absolute;left:50%;bottom:-5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fg)}
 /* model là một linh vật riêng, kho là dãy bìa hồ sơ, cloud là đám mây */
 .roster [data-k="model"] .av{border-radius:32%;background:radial-gradient(circle at 34% 47%,#fff 0 2.7px,transparent 3.2px),radial-gradient(circle at 66% 47%,#fff 0 2.7px,transparent 3.2px),linear-gradient(#0000 0 68%,#fff6 68% 75%,#0000 75%),var(--c)}
 .roster [data-k="model"] .av:has(svg){background:none}
 .roster .av svg{display:block;width:100%;height:100%;border-radius:inherit}
-.roster [data-k="place"] .av{border-radius:32%;background:linear-gradient(90deg,#1f4fd8 0 16%,#0000 16% 21%,#e3a008 21% 37%,#0000 37% 42%,#1fa463 42% 58%,#0000 58% 63%,#d1497a 63% 79%,#0000 79% 84%,#7a5af5 84%) center/60% 50% no-repeat,color-mix(in srgb,var(--c) 22%,var(--panel))}
-.roster [data-k="cloud"] .av{background:radial-gradient(circle at 38% 56%,#fff 0 18%,transparent 20%),radial-gradient(circle at 60% 46%,#fff 0 23%,transparent 25%),radial-gradient(circle at 70% 60%,#fff 0 16%,transparent 18%),#8fb8ff}
+.roster [data-k="place"] .av{border-radius:32%}
+.roster [data-k="cloud"] .av{background:#8fb8ff}
+/* người: lúc yên là một dáng người; rê chuột tới thì ngẩng lên, có mắt có miệng, chớp mắt và giơ tay chào */
+.hng .than{fill:var(--c)}.hng .dau>circle,.hng .tay circle{fill:#f1cfb0}.hng .mat circle{fill:#3b2a20}
+.hng .mieng{fill:none;stroke:#3b2a20;stroke-width:1.15;stroke-linecap:round}.hng .tay path{fill:none;stroke:var(--c);stroke-width:4.4;stroke-linecap:round}
+.hng .dau,.hng .tay,.hng .than,.hng .mat{transform-box:view-box}
+.hng .dau{transform-origin:20px 23px}.hng .than{transform-origin:20px 40px}.hng .mat{transform-origin:20px 14.3px}
+.hng .mat,.hng .mieng{opacity:0;transition:opacity .16s}
+.hng .tay{transform-origin:30px 33px;transform:translateY(14px) rotate(20deg);opacity:0;transition:transform .36s var(--bat),opacity .1s}
+.roster button:is(:hover,:focus-visible) .hng .dau{animation:ng-dau 2s ease-in-out infinite}
+.roster button:is(:hover,:focus-visible) .hng .than{animation:ng-tho 2s ease-in-out infinite}
+.roster button:is(:hover,:focus-visible) .hng :is(.mat,.mieng){opacity:1}
+.roster button:is(:hover,:focus-visible) .hng .mat{animation:ng-chop 2.6s .7s infinite}
+.roster button:is(:hover,:focus-visible) .hng .tay{opacity:1;transform:none;animation:ng-vay .42s ease-in-out .34s 6 alternate}
+@keyframes ng-dau{0%,100%{transform:none}25%{transform:translateY(-1.5px) rotate(-6deg)}75%{transform:translateY(-1.5px) rotate(6deg)}}
+@keyframes ng-tho{50%{transform:scale(1.05,1.07)}}
+@keyframes ng-chop{0%,90%,100%{transform:none}95%{transform:scaleY(.1)}}
+@keyframes ng-vay{from{transform:rotate(-15deg)}to{transform:rotate(13deg)}}
+/* kệ hồ sơ: các gáy hồ sơ lần lượt nhô lên như đang được rút ra */
+.hke .gay{transform-box:fill-box;transform-origin:50% 100%}
+.roster button:is(:hover,:focus-visible) .hke .gay{animation:ke-rut 1.15s var(--bat) calc(var(--i)*80ms) infinite}
+@keyframes ke-rut{0%,50%,100%{transform:none}20%{transform:translateY(-5px)}}
+/* đám mây: trôi nhẹ, có mây nhỏ bay tới và mũi tên đồng bộ đi lên */
+.hmay .m1 *,.hmay .m2 *{fill:#fff}.hmay .len{fill:none;stroke:#2f6fe0;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.hmay .m2{opacity:0;transform:translateX(8px);transition:opacity .2s,transform .5s var(--bat)}
+.roster button:is(:hover,:focus-visible) .hmay .m1{animation:may-troi 2.2s ease-in-out infinite}
+.roster button:is(:hover,:focus-visible) .hmay .m2{opacity:.9;transform:none}
+.roster button:is(:hover,:focus-visible) .hmay .len{animation:may-len 1.1s ease-out infinite}
+@keyframes may-troi{50%{transform:translateY(-1.8px)}}
+@keyframes may-len{0%{opacity:0;transform:translateY(4px)}30%,60%{opacity:1}100%{opacity:0;transform:translateY(-5px)}}
 .roster .tip{position:absolute;left:50%;bottom:calc(100% + 12px);z-index:6;display:flex;flex-direction:column;align-items:center;padding:6px 11px 7px;border-radius:11px;background:var(--fg);color:var(--bg);white-space:nowrap;pointer-events:none;
-  opacity:0;transform:translate(-50%,6px) scale(calc(1/var(--k)));transform-origin:50% 100%;transition:opacity .12s,transform .18s var(--ease)}
-.roster button:hover .tip,.roster button:focus-visible .tip{opacity:1;transform:translate(-50%,0) scale(calc(1/var(--k)))}
+  opacity:0;transform:translate(-50%,8px) scale(.82);transform-origin:50% 100%;transition:opacity .12s,transform .3s var(--bat)}
+.roster button:hover .tip,.roster button:focus-visible .tip{opacity:1;transform:translate(-50%,calc((1 - var(--k))*var(--av,38px) + var(--nho)))}
 .roster .n{font-weight:600;font-size:12.5px;line-height:1.35}
 .roster .a{font-size:11.5px;line-height:1.35;opacity:.75;max-width:250px;overflow:hidden;text-overflow:ellipsis}
 .roster .pill{display:none}
@@ -403,7 +437,10 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 @keyframes lv-lo{50%{transform:translateY(-2.4px)}}
 @keyframes lv-bong{50%{transform:scaleX(.72);opacity:.14}}
 @keyframes lv-doi{50%{transform:translateY(-1.4px)}}
-@media (prefers-reduced-motion:reduce){.lv *{animation:none!important}.roster button{transition:none}}
+/* linh vật AI: rê chuột tới thì nhún nhảy */
+.roster button:is(:hover,:focus-visible) :is(.lv,.lvh){animation:lv-vui 1.1s var(--bat) infinite;transform-origin:50% 80%}
+@keyframes lv-vui{0%,100%{transform:none}30%{transform:translateY(-2.2px) rotate(-7deg)}65%{transform:translateY(-1px) rotate(7deg)}}
+@media (prefers-reduced-motion:reduce){.lv *,.roster button :is(.lv,.lvh),.hng *,.hke *,.hmay *{animation:none!important}.roster .av,.roster .tip,.hng .tay,.hmay .m2{transition:none}}
 /* màn hẹp: sơ đồ nằm dưới khung 3D, cuộn ngang */
 @media (max-width:640px){.dock{position:static;margin:0;width:auto;max-width:none;overflow-x:auto;scrollbar-width:none}.roster .tip{display:none}.roster button{width:38px}.dock .nhom,.dock .nha{flex:none}}
 .about{color:var(--muted);font-size:var(--t-sm);max-width:86ch}
