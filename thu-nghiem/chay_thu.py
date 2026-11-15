@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Chạy thử toàn hệ thống khi chưa có nhân viên: python thu-nghiem\\chay_thu.py
 
-Tạo hai nhân viên thử (Thu-1, Thu-2) và một kho tài liệu mẫu ngay trên máy chủ, chạy Châm thật với Claude thật cho hai người đó,
+Tạo hai nhân viên thử (Thu-1, Thu-2) và một kho tài liệu mẫu ngay trên máy chủ, chạy Bàn Việc thật với Claude thật cho hai người đó,
 giao việc qua đúng cổng trang điều hành dùng, rồi chấm từng bước. Xong thì dọn: mọi thứ đã tạo được chuyển vào _DAU-NAO\\Cho-xoa.
 Thêm --giu để giữ lại mà xem. Chỉ dùng thư viện chuẩn. Máy chủ phải đang chạy.
 """
