@@ -14,6 +14,7 @@ Chỉ dùng thư viện chuẩn của Python. Máy cần có Claude Code đã c�
 import argparse
 import csv
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -135,6 +136,31 @@ def bao(hop, ten, viec, vai='', nguon='claude', ky_nang=()):
     with open(tam, 'w', encoding='utf-8', newline='\n') as f:
         json.dump({'viec': viec[:120], 'tram': PHIEN_BAN, 'vai': vai, 'nguon': nguon, 'ky_nang': list(ky_nang)[:30]}, f, ensure_ascii=False)
     os.replace(tam, os.path.join(d, ten + '.json'))
+
+
+def vai_dang_truc(hop, moi=600):
+    """Vai của mọi tác nhân đang trực trong thư mục làm việc này: đọc nhịp tim còn mới của từng tác nhân, xếp theo tên.
+
+    Nhiều tác nhân chung một thư mục, mỗi tác nhân một vai, phải ghi cùng một khối quy tắc. Mỗi tác nhân chỉ ghi vai của riêng mình
+    thì chúng ghi đè lẫn nhau không dứt (đo trên máy chủ ngày 15/11/2026: năm tác nhân, hơn hai vạn lần ghi một ngày)."""
+    d, ra, now = os.path.join(hop, 'trang-thai'), set(), time.time()
+    try:
+        ten_ds = os.listdir(d)
+    except OSError:
+        return []
+    for f in ten_ds:
+        if not f.endswith('.json'):
+            continue
+        try:
+            if now - os.path.getmtime(os.path.join(d, f)) > moi:
+                continue
+            with open(os.path.join(d, f), encoding='utf-8') as fh:
+                v = str(json.load(fh).get('vai') or '').strip().lower()
+        except (OSError, ValueError, AttributeError):
+            continue
+        if _TEN_KN.match(v):
+            ra.add(v)
+    return sorted(ra)
 
 
 def can_cua(p):
@@ -534,11 +560,44 @@ def chup(thu_muc):
     return anh
 
 
+SO_XUAT = 'da-xuat.json'   # trong _hop-thu: file Word và Excel Bàn Việc đã dựng, kèm mã băm lúc dựng
+
+
+def _so_xuat(thu_muc, ghi=None):
+    """Sổ các bản Word và Excel Bàn Việc đã dựng: {đường dẫn tương đối: mã băm}. Có `ghi` thì ghi sổ mới."""
+    p = os.path.join(thu_muc, HOP_THU, SO_XUAT)
+    if ghi is None:
+        try:
+            with open(p, encoding='utf-8') as f:
+                so = json.load(f)
+            return so if isinstance(so, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tam = '%s.%d.tmp' % (p, os.getpid())
+    with open(tam, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(dict(list(ghi.items())[-2000:]), f, ensure_ascii=False)
+    os.replace(tam, p)
+    return ghi
+
+
+def _bam_file(p):
+    try:
+        with open(p, 'rb') as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return ''
+
+
 def xuat(thu_muc, truoc):
-    """Dựng .docx cho mỗi file .md và .xlsx cho mỗi file .csv mà việc vừa rồi tạo ra hoặc sửa. Không bao giờ ghi đè file đã có."""
+    """Dựng .docx cho mỗi file .md và .xlsx cho mỗi file .csv mà việc vừa rồi tạo ra hoặc sửa.
+
+    Không bao giờ ghi đè file người dùng đã sửa hay tự đặt. Chỉ thay đúng bản do chính Bàn Việc dựng lần trước và từ đó chưa ai đụng tới
+    (mã băm còn khớp sổ): sửa đi sửa lại một báo giá vẫn chỉ có một file Word, không thành "(ban 2)", "(ban 3)"."""
     sau, ra = chup(thu_muc), []
     if truoc is None or sau is None:
         return ra
+    so, doi = _so_xuat(thu_muc), False
     for p in sorted(sau):
         if truoc.get(p) == sau[p] or os.path.getsize(p) > 2000000:
             continue
@@ -550,13 +609,35 @@ def xuat(thu_muc, truoc):
             goc, k = p[:p.rfind('.')], 1
             dich = goc + ('.docx' if la_md else '.xlsx')
             while os.path.exists(dich):
+                rel = os.path.relpath(dich, thu_muc)
+                if so.get(rel) and so[rel] == _bam_file(dich):
+                    try:   # bản của chính Bàn Việc, chưa ai sửa: thay bằng bản mới. Đang mở trong Word thì không thay được, sang tên kế tiếp
+                        tam = '%s.%d.tmp' % (dich, os.getpid())
+                        with open(tam, 'wb') as f:
+                            f.write(du_lieu)
+                        os.replace(tam, dich)
+                        break
+                    except OSError:
+                        try:
+                            os.remove(tam)
+                        except OSError:
+                            pass
                 k += 1
                 dich = '%s (ban %d)%s' % (goc, k, '.docx' if la_md else '.xlsx')
-            with open(dich, 'xb') as f:
-                f.write(du_lieu)
+            else:
+                with open(dich, 'xb') as f:
+                    f.write(du_lieu)
+            so.pop(os.path.relpath(dich, thu_muc), None)
+            so[os.path.relpath(dich, thu_muc)] = hashlib.sha256(du_lieu).hexdigest()
+            doi = True
             ra.append(os.path.relpath(dich, thu_muc))
         except Exception:
             continue   # một file không dựng được thì bỏ qua file đó, việc vẫn được trả
+    if doi:
+        try:
+            _so_xuat(thu_muc, so)
+        except OSError:
+            pass
     return ra
 
 
@@ -1007,14 +1088,15 @@ def _dat_khoi(p, khoi):
     if cu is None:
         moi = khoi + '\n'
     else:
-        i, j = cu.find(DAU_KHOI), cu.find(CUOI_KHOI)
+        # lấy dấu kết thúc cuối cùng: mảnh khối thừa do nhiều Bàn Việc từng ghi chồng lên nhau nằm giữa hai dấu, thay một lần là sạch
+        i, j = cu.find(DAU_KHOI), cu.rfind(CUOI_KHOI)
         if i >= 0 and j > i:
             moi = cu[:i] + khoi + cu[j + len(CUOI_KHOI):]
         else:
             moi = khoi + '\n\n' + cu
     if moi == cu:
         return False
-    tam = p + '.tram'
+    tam = '%s.%d.tram' % (p, os.getpid())   # mỗi tiến trình một file tạm: hai Bàn Việc cùng ghi không trộn chữ của nhau
     with open(tam, 'w', encoding='utf-8', newline='\n') as f:
         f.write(moi)
     os.replace(tam, p)
@@ -1095,6 +1177,7 @@ def dat_khoi_dau(thu_muc, chung=None, vai_ds=(), nha=None):
     ~/.gemini/GEMINI.md, ~/.claude/skills. Nhờ vậy trợ lý cá nhân mở ở bất kỳ thư mục nào trên máy cũng đọc quy tắc trước.
     Gọi lúc Bàn Việc vào ca và mỗi vòng trực; chỉ ghi khi có thay đổi. Trả về danh sách file đã ghi lại."""
     with _KHOA_KHOI_DAU:
+        vai_ds = sorted(set(vai_ds) | set(vai_dang_truc(os.path.join(thu_muc, HOP_THU))))   # mọi tác nhân trong thư mục ghi cùng một khối
         khoi = soan_khoi_dau(thu_muc, chung, vai_ds)
         doi = [f for f in FILE_KHOI_DAU if _dat_khoi(os.path.join(thu_muc, f), khoi)]
         _chep_skill_cc(thu_muc, chung)

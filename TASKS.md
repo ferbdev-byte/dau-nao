@@ -4,9 +4,8 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Đang chờ chủ (máy không làm thay được)
 
-- [ ] Gộp PR đang mở trên GitHub. — Ai: chủ
 - [ ] Cắm một ổ cứng ngoài đặt tên `SAOLUU`, hoặc nối một tài khoản cloud cho rclone (`HUONG-DAN-SAO-LUU.md`). — Ai: chủ
-- [ ] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
+- [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`KET-NOI-KE-TOAN.md`). — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
@@ -14,9 +13,11 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 ## Tiếp theo (máy làm được)
 
 - [x] Nhiều tác nhân trên một máy, mỗi tác nhân một vai; vai do công ty soạn trong `Chung\Claude\vai`. — Ai: Claude
-- [ ] Soạn vai thật đầu tiên (ví dụ `bao-gia`) từ mẫu `Chung\Claude\vai\_mau`. — Ai: chủ, Claude soạn giúp khi được bảo
+- [x] Soạn vai thật: `bao-gia`, `cong-no`, `hop-dong`, `thu-ky`, `marketing`; đội máy chủ chạy mỗi vai một trợ lý. — Ai: Claude
 - [x] Đầu não lập kế hoạch, chủ duyệt, trung tâm giao việc cho từng vai. — Ai: Claude
-- [ ] Đầu não soát kết quả từng bước, giao lại một lần kèm góp ý, viết báo cáo cuối. — Ai: Claude
+- [x] Quản lý soát kết quả từng bước theo điều lệ, chưa đạt thì giao lại một lần kèm góp ý. — Ai: Claude
+- [ ] Báo cáo cuối cho một kế hoạch đã xong. — Ai: Claude
+- [x] Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc; nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa. — Ai: Claude
 
 - [ ] Thử vòng giao việc trên hai máy thật nối bằng Syncthing, ghi kết quả vào `PROGRESS.md`. — Ai: Claude, sau khi Bàn Việc đã cài
 - [ ] Chuyển phòng Thủ Kho (sao lưu) sang khuôn phòng ban mô-đun, kèm kiểm thử. — Ai: Claude

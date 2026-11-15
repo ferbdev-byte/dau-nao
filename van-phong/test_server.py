@@ -333,6 +333,43 @@ class Tram(unittest.TestCase):
             viet(os.path.join(chung, 'ky-nang', 'hop-dong', 'SKILL.md'), '---\nname: hop-dong\ndescription: Cách soạn hợp đồng.\n---\nBước 1.\n')
         return chung
 
+    def test_nhieu_tac_nhan_chung_thu_muc_ghi_cung_mot_khoi_quy_tac(self):
+        kho, nha, goi = self.dung('kd2')
+        chung = self.vai_mau(kho)
+        self.vai_mau(kho, ten='hop-dong', ky='hop-dong', them_kn=False)
+        hop = os.path.join(nha, hop_thu.TEN)
+        tram.bao(hop, 'claude-1', 'Đang chờ việc', 'bao-gia')
+        tram.bao(hop, 'claude-2', 'Đang chờ việc', 'hop-dong')
+        self.assertEqual(tram.vai_dang_truc(hop), ['bao-gia', 'hop-dong'])
+        self.assertEqual(tram.dat_khoi_dau(nha, chung, ['bao-gia']), ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md'])
+        self.assertEqual(tram.dat_khoi_dau(nha, chung, ['hop-dong']), [])   # tác nhân giữ vai khác ghi ra đúng khối đó: không ai ghi đè ai
+        with open(os.path.join(nha, 'CLAUDE.md'), encoding='utf-8') as fh:
+            t = fh.read()
+        self.assertIn('- **bao-gia**', t)
+        self.assertIn('- **hop-dong**', t)
+        cu = time.time() - 700
+        os.utime(os.path.join(hop, 'trang-thai', 'claude-2.json'), (cu, cu))
+        self.assertEqual(tram.vai_dang_truc(hop), ['bao-gia'])               # tác nhân đã nghỉ quá mười phút thì vai rời khối
+
+    def test_khoi_quy_tac_bi_ghi_chong_thi_tu_lanh(self):
+        kho, nha, goi = self.dung('kd3')
+        chung = self.vai_mau(kho)
+        viet(os.path.join(nha, 'CLAUDE.md'), 'Ghi chú đầu.\n' + tram.DAU_KHOI + '\nkhối cũ\n' + tram.CUOI_KHOI + '\nmảnh thừa của lần ghi chồng\n'
+             + tram.CUOI_KHOI + '\nGhi chú cuối.\n')
+        tram.dat_khoi_dau(nha, chung, [])
+        with open(os.path.join(nha, 'CLAUDE.md'), encoding='utf-8') as fh:
+            t = fh.read()
+        self.assertEqual((t.count(tram.DAU_KHOI), t.count(tram.CUOI_KHOI)), (1, 1))
+        self.assertNotIn('mảnh thừa', t)
+        self.assertTrue(t.startswith('Ghi chú đầu.\n') and t.endswith('\nGhi chú cuối.\n'))   # phần người dùng viết ngoài khối giữ nguyên
+        self.assertEqual([f for f in os.listdir(nha) if f.endswith('.tram')], [])
+
+    def test_file_he_thong_tu_ghi_khong_vao_nhat_ky(self):
+        for n in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'trang-thai.json', 'CLAUDE.md.4321.tram'):
+            self.assertTrue(srv.skip_file(n), n)
+        for n in ('Bao gia.md', 'Hop dong.docx', 'trang-thai.xlsx'):
+            self.assertFalse(srv.skip_file(n), n)
+
     def test_tac_nhan_giu_vai_chi_nhan_viec_cua_vai_va_chi_theo_ky_nang_cua_vai(self):
         kho, nha, goi = self.dung('vai')
         chung = self.vai_mau(kho)
@@ -501,12 +538,20 @@ class Tram(unittest.TestCase):
         for lan in (1, 2):
             hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá và bảng kê lần %d' % lan, datetime.datetime(2026, 11, 13, 9, lan, 0))
             tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
-        co = sorted(f for f in os.listdir(nha) if f.endswith(('.docx', '.xlsx')))
-        self.assertEqual(co, ['2026-11-13 Bang ke (ban 2).xlsx', '2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
+        liet_ke = lambda: sorted(f for f in os.listdir(nha) if f.endswith(('.docx', '.xlsx')))
+        self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia.docx'])   # dựng lại thì thay bản chưa ai sửa, không sinh "(ban 2)"
         self.assertFalse(os.path.exists(os.path.join(nha, 'Ghi chu cu.docx')))  # file có từ trước không bị đụng tới
         self.assertIn('word/document.xml', zipfile.ZipFile(os.path.join(nha, '2026-11-13 Bao gia.docx')).namelist())
         kq = [t['ket_qua'] for t in hop_thu.doc(kho, 'Lan', time.time())['tasks']]
         self.assertTrue(all('Bàn Việc đã dựng: ' in k and '.docx' in k and '.xlsx' in k for k in kq))
+        with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'wb') as f:
+            f.write(b'nguoi dung da sua tay')
+        hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá và bảng kê lần 3', datetime.datetime(2026, 11, 13, 9, 3, 0))
+        tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
+        self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
+        with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'rb') as f:
+            self.assertEqual(f.read(), b'nguoi dung da sua tay')   # bản người dùng đã sửa không bao giờ bị ghi đè
+        self.assertEqual([f for f in os.listdir(nha) if f.endswith('.tmp')], [])
 
     def test_word_dung_tu_markdown_la_xml_hop_le(self):
         import xml.dom.minidom, zipfile, io

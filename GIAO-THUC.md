@@ -15,6 +15,7 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     viec-xong\                 Việc đã xong (được phép nằm trong viec-xong\<tên-tác-nhân>\)
     trang-thai\<tên>.json      Nhịp tim của từng Tác nhân
     ban-chu\                   Bản chữ của file Word và Excel, do Bàn Việc chép ra để Claude đọc; trung tâm bỏ qua
+    da-xuat.json               Sổ các bản Word và Excel Bàn Việc đã dựng, kèm mã băm, để dựng lại thì thay bản chưa ai sửa; trung tâm bỏ qua
     ky-nang\                   Bản chép kỹ năng chung của công ty, do Bàn Việc chép ra để Claude đọc; trung tâm bỏ qua
 ```
 
@@ -194,7 +195,7 @@ Mỗi loại trợ lý tự đọc một file khi mở phiên trong một thư m
 | Codex | `%USERPROFILE%\.codex\AGENTS.md` |
 | Gemini CLI | `%USERPROFILE%\.gemini\GEMINI.md` |
 
-Bản cấp máy ghi rõ thư mục làm việc của công ty và áp cho cả trợ lý công ty cấp lẫn trợ lý cá nhân. Cách ghi giống bản trong thư mục: chỉ thay khối, giữ phần người dùng tự viết, chỉ ghi khi đổi, cập nhật mỗi vòng trực. Bàn Việc không đặt bản cấp máy trên máy chủ. Cờ `--khong-cap-may` tắt bản cấp máy.
+Bản cấp máy ghi rõ thư mục làm việc của công ty và áp cho cả trợ lý công ty cấp lẫn trợ lý cá nhân. Nhiều tác nhân chung một thư mục ghi cùng một khối: danh sách vai trong khối gộp vai của mọi tác nhân có nhịp tim mới hơn mười phút, và mỗi tiến trình ghi qua một file tạm riêng. Cách ghi giống bản trong thư mục: chỉ thay khối, giữ phần người dùng tự viết, chỉ ghi khi đổi, cập nhật mỗi vòng trực. Bàn Việc không đặt bản cấp máy trên máy chủ. Cờ `--khong-cap-may` tắt bản cấp máy.
 
 Giới hạn: file khởi đầu bảo đảm trợ lý dòng lệnh (Claude Code, Codex, Gemini CLI) **được đọc** quy tắc khi mở phiên; ứng dụng chat trên web hay điện thoại không đọc file trên máy nên không nằm trong phạm vi này. Nó cũng không bảo đảm trợ lý làm đúng. Trợ lý của cá nhân chạy với quyền của người dùng, ngoài hàng rào của Bàn Việc.
 
