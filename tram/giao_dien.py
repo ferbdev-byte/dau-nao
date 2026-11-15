@@ -52,13 +52,19 @@ def thu_muc_web():
 
 def may_chu():
     """Bản trạng thái máy chủ ghi cho Bàn Việc, hoặc một văn phòng tối thiểu khi chưa đồng bộ được thư mục Chung."""
-    if not S['chung'] and callable(S.get('tim_chung')) and time.time() - S.get('tim_luc', 0) > 20:   # thư mục Chung về sau lúc Bàn Việc mở: tự nhận, khỏi mở lại
+    p = os.path.join(S['chung'], 'trang-thai.json') if S['chung'] else ''
+    try:
+        cu = not p or time.time() - os.path.getmtime(p) > 900
+    except OSError:
+        cu = True
+    if cu and callable(S.get('tim_chung')) and time.time() - S.get('tim_luc', 0) > 20:
+        # thư mục Chung về sau lúc Bàn Việc mở, hoặc chỗ đang ghi trong cấu hình không còn đồng bộ: tìm lại, khỏi phải mở lại hay cài lại
         S['tim_luc'] = time.time()
         try:
-            S['chung'] = S['tim_chung']() or ''
+            S['chung'] = S['tim_chung']() or S['chung']
         except Exception:
             pass
-    p = os.path.join(S['chung'], 'trang-thai.json') if S['chung'] else ''
+        p = os.path.join(S['chung'], 'trang-thai.json') if S['chung'] else ''
     try:
         with open(p, encoding='utf-8') as f:
             s = json.load(f)
@@ -240,7 +246,7 @@ class H(http.server.BaseHTTPRequestHandler):
         elif duong == '/api/ke-toan':
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
-            self._json(200, dict(ke_toan.xem(S['thu_muc']), quy_trinh=ke_toan.quy_trinh(S['chung'], S['thu_muc'])))
+            self._json(200, dict(ke_toan.xem(S['thu_muc']), quy_trinh=ke_toan.quy_trinh(S['chung'], S['thu_muc']), co_chung=bool(S['chung'])))
         elif duong == '/api/ke-toan/huong-dan':  # tờ hướng dẫn của công ty cho một việc của bàn kế toán
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
