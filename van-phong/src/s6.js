@@ -328,7 +328,7 @@ function renderLich(){
   sv.innerHTML='<option value="">Không cần vai</option>'+vs.map(n=>'<option>'+esc(n)+'</option>').join('');sv.value=vs.indexOf(cv)>=0?cv:'';
 }
 if($('lich')){
-  const nh=$('lich-nhip'),doi=()=>{$('lich-thu-l').hidden=nh.value!=='tuan';$('lich-ngay-l').hidden=nh.value!=='thang'};nh.addEventListener('change',doi);doi();
+  const nh=$('lich-nhip'),doi=()=>{$('lich-thu-l').hidden=nh.value!=='tuan';$('lich-ngay-l').hidden=nh.value!=='thang';$('lich-muc-l').hidden=nh.value!=='tai-lieu';$('lich-gio-l').hidden=nh.value==='tai-lieu'};nh.addEventListener('change',doi);doi();
   $('lich-f').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f)),b=f.querySelector('button');
     d.do='lich_add';d.kieu=d.nguoi?'viec':'lon';b.disabled=true;const j=await hostAct(d,'brain');b.disabled=false;if(!j.error){f.ten.value='';f.viec.value='';f.closest('details').open=false}});
   $('lich').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;

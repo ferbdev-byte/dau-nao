@@ -1599,11 +1599,51 @@ def lich_tick(now=None):
             emit('plan' if l['kieu'] == 'lon' else 'task', 'Đến giờ việc định kỳ “%s”: %s' % (l['ten'], 'đã đưa đầu não lập kế hoạch' if l['kieu'] == 'lon' else 'đã giao cho ' + l['nguoi']))
 
 
+def lich_tai_lieu(now=None):
+    """Quy tac "khi co tai lieu moi": tai lieu rieng cua nhan vien vua duoc dat ten, dung muc, thi giao viec cho doi may chu kem mot ban chep.
+
+    Ban chep nam trong Tai-lieu-nhan cua nguoi nhan viec, vi tro ly chi doc duoc trong thu muc lam viec cua minh. File goc khong bi dung toi.
+    Giay to ca nhan va bang luong (ten nghe nhay cam) khong bao gio tu giao: bo qua, viec do van thuoc nguoi dieu hanh."""
+    now = now or datetime.datetime.now()
+    hom_nay = now.date().isoformat()
+    with lich_lock:
+        ds = [dict(l) for l in LICH if l.get('nhip') == lich.TAI_LIEU and l.get('bat')]
+    for l in ds:
+        for tl in tai_lieu.moi_dat_ten(TL_DB, l['muc'], l.get('moc', 0), khong_cua=l['nguoi']):
+            if tl.get('nhay'):
+                loi, giao = None, False
+            elif not lich.khop(l, tl, hom_nay):
+                break                                  # cham tran hom nay: tai lieu con lai de mai
+            else:
+                giao = True
+                try:
+                    ban = tai_lieu.giao(KHO, l['nguoi'], tl)
+                    loi = act({'do': 'assign', 'staff': l['nguoi'], 'text': lich.loi_viec(l, tl, ban), 'can': l['vai']}).get('error', '')
+                except OSError:
+                    logerr()
+                    loi = 'Không chép được tài liệu vào thư mục của người nhận việc.'
+            with lich_lock:
+                that = next((x for x in LICH if x['id'] == l['id']), None)
+                if that is None:
+                    break
+                if giao:
+                    lich.da_giao(that, tl, hom_nay, loi)
+                else:
+                    lich.qua(that, tl)
+                l.update(that)
+                lich_luu()
+            if giao:
+                emit('sys' if loi else 'doc', ('Việc tự động “%s” không giao được cho tài liệu “%s”: %s' % (l['ten'], tl.get('nhan') or tl['ten'], loi)) if loi else
+                     'Có tài liệu mới “%s” của %s: việc tự động “%s” đã giao %s%s' % (tl.get('nhan') or tl['ten'], tl['chu'], l['ten'], l['nguoi'], (' (vai %s)' % l['vai']) if l['vai'] else ''),
+                     owner=l['nguoi'])
+
+
 def lich_loop():
     time.sleep(20)
     while True:
         try:
             lich_tick()
+            lich_tai_lieu()
         except Exception:
             logerr()
         time.sleep(30)
@@ -1614,9 +1654,11 @@ def lich_act(do, b):
         with lock:
             nguoi = [u['name'] for u in snap['staff_base']]
             vai = [v['name'] for v in snap.get('vai', [])]
-        l, loi = lich.hop_le(b, nguoi, vai, datetime.datetime.now())
+        l, loi = lich.hop_le(b, nguoi, vai, datetime.datetime.now(), muc_ds=tai_lieu.XEP_LOAI)
         if loi:
             return {'error': loi}
+        if l['nhip'] == lich.TAI_LIEU and l['nguoi'] != DOI_NGUOI:   # ket qua doi may chu lam ra khong quay lai thanh viec moi, nen khong the lap vong
+            return {'error': 'Việc khi có tài liệu mới chỉ giao cho đội máy chủ (%s).' % DOI_NGUOI}
         with lich_lock:
             if len(LICH) >= lich.TOI_DA:
                 return {'error': 'Đã có %d việc định kỳ, là mức tối đa. Xoá bớt rồi thêm.' % lich.TOI_DA}
