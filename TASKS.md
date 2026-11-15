@@ -25,6 +25,6 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Chuyển phòng Thư Ký (báo cáo ngày) sang khuôn phòng ban mô-đun. — Ai: Claude
 - [ ] Trang vẽ Giao Liên, Thủ Kho, Thư Ký từ dữ liệu phòng ban như các phòng khác; đưa vòng lặp và lịch chạy của chúng (kể cả nhắc việc) về vòng lặp chung. — Ai: Claude
 - [x] Người đi lại trong văn phòng 3D không đi xuyên vách kính. — Ai: Claude
-- [ ] Đo tốc độ khung hình của trang trên máy host; chậm thì hạ độ nét bóng đổ. — Ai: Claude
+- [x] Đo tốc độ khung hình của trang trên máy host (15/11/2026, RTX 5060 Ti, khung 975×522, chuyển động bật): mỗi khung 7 ms ở giữa, 11,7 ms ở mức 95%. Đủ 60 khung một giây, không cần hạ bóng đổ. — Ai: Claude
 - [x] Đóng Bàn Việc thành một file chạy, để máy nhân viên không cần cài Python. — Ai: Claude
 - [x] Trang hướng dẫn dùng hằng ngày cho nhân viên: `DUNG-HANG-NGAY.md`. — Ai: Claude
