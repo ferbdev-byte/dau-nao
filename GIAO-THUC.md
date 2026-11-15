@@ -236,7 +236,7 @@ Mỗi bàn một tài khoản. Tên bàn là tên thư mục của người đó
 - `goc` bằng `cap` của bản máy chủ: bản của người dùng chỉ có hiệu lực cho đúng lần cấp đó. Còn hiệu lực thì chỉ mật khẩu của người dùng dùng được, mật khẩu tạm hết tác dụng. Máy chủ cấp lại thì `cap` đổi, bản của người dùng hết hiệu lực, và người dùng phải đặt lại từ mật khẩu tạm mới.
 - Cả hai file chỉ có muối và mã băm PBKDF2-SHA256. Mật khẩu không được lưu, không vào nhật ký, không vào bản trạng thái. Mật khẩu tạm chỉ nằm trong câu trả lời của đúng lần cấp.
 - Trong mỗi thư mục, tên file là số và **file có số lớn nhất là bản đang dùng**. Khoá, mở khoá, đổi quyền: trung tâm ghi thêm một bản mới, giữ nguyên `cap`, nên mật khẩu của người dùng vẫn dùng được. Bản mới nhất mà hỏng thì coi như không có, không lùi về bản cũ.
-- `quyen` ghi loại tài khoản, do người điều hành chọn lúc cấp: có `ke-toan` là **tài khoản kế toán**, rỗng là **tài khoản văn phòng**. Cả hai loại cùng thấy văn phòng của công ty trong Bàn Việc; khác nhau ở cột việc. Tài khoản kế toán có bảng Sổ sách và bảng Việc của bàn (mục 12) thay cho Giấy tờ và Việc được giao; tài khoản văn phòng không có đường nào tới hai bảng đó. `khoa: true` là tài khoản đang bị khoá.
+- `quyen` ghi loại tài khoản, do người điều hành chọn lúc cấp (tài khoản kế toán còn có mục tiền qua ngân hàng chờ giải trình, mục 13): có `ke-toan` là **tài khoản kế toán**, rỗng là **tài khoản văn phòng**. Cả hai loại cùng thấy văn phòng của công ty trong Bàn Việc; khác nhau ở cột việc. Tài khoản kế toán có bảng Sổ sách và bảng Việc của bàn (mục 12) thay cho Giấy tờ và Việc được giao; tài khoản văn phòng không có đường nào tới hai bảng đó. `khoa: true` là tài khoản đang bị khoá.
 - Trung tâm chỉ đọc `ten`, `goc`, `luc` trong bản của người dùng, để người điều hành thấy bàn nào là của ai. Trợ lý bị cấm đọc cả hai thư mục.
 - Bàn Việc (`tram/khoa.py`) kiểm mật khẩu ngay trên máy, cấp một phiên trong cookie `HttpOnly`, `SameSite=Strict`. Chưa đăng nhập, hoặc mới gõ mật khẩu tạm mà chưa đặt mật khẩu mới, thì trang chỉ nhận được một văn phòng trống; mọi lệnh trả về 401. Gõ sai năm lần thì phải chờ, mỗi lần sai tiếp chờ lâu gấp đôi, tối đa 15 phút. Phiên để quá 12 giờ không dùng thì hết; tài khoản đổi trên máy chủ thì mọi phiên đang mở hết hiệu lực.
 - Bàn chưa có tài khoản thì Bàn Việc không vào được.
@@ -286,7 +286,40 @@ Chung\Claude\ky-nang\so-quy\
 - Sau khi sổ đứng yên năm phút, trợ lý trên máy chủ đọc sổ và nhận xét thêm theo đúng tờ hướng dẫn, mỗi sổ mỗi ngày nhiều nhất một lần, sổ không đổi thì không đọc lại. Mọi con số do mã tính; trợ lý chỉ nhận xét, không sửa sổ. Nội dung sổ được rào lại là dữ liệu của người ghi sổ.
 - Kết quả có số tiền và tên người nên không lên thẻ phòng ban (thẻ đi cả về máy nhân viên): thẻ chỉ có số sổ đã kiểm, số chỗ sai, số chỗ nên xem lại. Người điều hành mở kết quả bằng nút trên toà Sổ Sách.
 
-## 13. Dự kiến cho phiên bản sau
+## 13. Tiền qua ngân hàng: máy chủ ghi, kế toán giải trình
+
+Máy chủ tự ghi mọi khoản tiền vào, ra của tài khoản ngân hàng công ty (đọc qua SePay, chỉ đọc; xem `KET-NOI-NGAN-HANG.md`) vào kho chỉ thêm `Luu-tru\_Ke-toan\_ngan-hang`. Người không ghi lại những khoản đó; người chỉ nói mỗi khoản là khoản gì. Hai thư mục trong hộp thư của **bàn có tài khoản kế toán** mang việc này:
+
+```
+<thư mục của Người>\_hop-thu\
+  ngan-hang\<năm-tháng>\<mã>.json     Trung tâm tạo, mỗi khoản một file, tạo rồi không bao giờ ghi lại
+  giai-trinh\<năm-tháng>\<mã>.json    Bàn Việc ghi: lời giải trình của khoản cùng mã
+```
+
+Một khoản trung tâm đặt xuống:
+
+```json
+{"v": 1, "id": "<mã của ngân hàng>", "luc": "2026-11-16 08:30:00", "chieu": "ra", "tien": 9000000, "nd": "Chuyen luong T10 Nguyen Van Nam", "ma": "FT000003", "nh": "ACB", "tk": "6789", "goi_y": "Chi lương"}
+```
+
+`chieu` là `vao` hoặc `ra`; `tien` là số nguyên đồng; `tk` chỉ là bốn số cuối của số tài khoản; `goi_y` là loại máy đoán từ nội dung chuyển khoản, rỗng khi không đoán được. Không có số dư trong file này.
+
+Lời giải trình Bàn Việc ghi:
+
+```json
+{"v": 1, "id": "<cùng mã>", "loai": "Chi lương", "ghi_chu": "", "nguoi": "Kế toán An", "luc": 1794800000}
+```
+
+- `loai` phải hợp với chiều tiền. Tiền ra: `Chi lương`, `Ứng lương`, `Chi hoạt động`, `Rút tiền mặt`, `Việc riêng`, `Khác`. Tiền vào: `Thu`, `Nộp tiền mặt`, `Việc riêng`, `Khác`. Ba loại `Chi hoạt động`, `Việc riêng`, `Khác` buộc có ghi chú từ 3 ký tự; ghi chú dài nhất 300 ký tự. Danh sách này nằm ở cả `thienkhu/ngan_hang.py` lẫn `tram/ngan_hang.py` và có kiểm thử giữ cho khớp.
+- Ngày giờ, số tiền, nội dung là của ngân hàng: không có đường nào, ở Bàn Việc hay ở máy chủ, sửa được chúng.
+- Sửa lời giải trình là ghi đè file `giai-trinh` của chính bàn đó. Máy chủ chép mỗi lời mới thành một dòng thêm vào `giai-trinh.jsonl` trong kho; lời cũ vẫn còn.
+- Máy chủ không tin file từ máy nhân viên: lời giải trình cho khoản không có thật, sai chiều hay thiếu ghi chú thì bị bỏ qua, khoản đó vẫn tính là chờ.
+- Bàn nhận những khoản chưa giải trình và những khoản mới về trong ba ngày. Bàn kế toán mới (hoặc người mới ngồi vào bàn cũ) thấy ngay những khoản còn chờ.
+- Trợ lý trên máy nhân viên bị cấm đọc cả hai thư mục: nội dung chuyển khoản là chữ của người ngoài, và giải trình là việc của người.
+- Tài khoản văn phòng gọi `/api/ke-toan/giai-trinh` thì nhận 403.
+- Toà **Ngân Hàng** trên trang chỉ có số đếm: tháng này bao nhiêu khoản, bao nhiêu khoản chờ giải trình, bao nhiêu quá hai ngày, bao nhiêu được ghi là việc riêng, số dư có nối liền không. Số tiền và nội dung chỉ nằm trên máy chủ, trong trang `bien-dong.html` mở bằng nút của toà.
+
+## 14. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 

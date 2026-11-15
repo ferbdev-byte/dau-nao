@@ -599,7 +599,7 @@ function ktMd(t){const kh=[],chu=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>
 /* các việc công ty đã soạn quy trình cho bàn kế toán: tạo hoặc mở sổ tháng này từ mẫu, xem tờ hướng dẫn. Chỉ vẽ lại khi danh sách đổi, để tờ hướng dẫn đang mở không bị đóng.
    Con số trên thẻ là số sổ tháng này chưa tạo */
 function ktQt(ds,coChung){ds=ds||[];const khoa=JSON.stringify([ds,!!coChung]);
-  {const n=ds.filter(q=>q.so&&!q.co).length,b=$('kq-so'),c=n?String(n):'';if(b.textContent!==c)b.textContent=c}
+  {const n=ds.filter(q=>q.so&&!q.co).length+nhCho,b=$('kq-so'),c=n?String(n):'';if(b.textContent!==c)b.textContent=c}
   if(khoa===ktQtKhoa)return;ktQtKhoa=khoa;const tr=$('kt-trong');tr.hidden=!!ds.length;
   if(!ds.length)tr.innerHTML=coChung?'<b>Công ty chưa soạn việc nào cho bàn kế toán.</b> Khi người điều hành cài một quy trình trên máy chủ, mẫu và tờ hướng dẫn sẽ tự hiện ở đây sau chừng một phút.'
     :'<b>Máy này chưa nhận được thư mục Chung của công ty</b>, nên chưa có mẫu và tờ hướng dẫn. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing; nhận được là mục này tự hiện.';
@@ -607,9 +607,34 @@ function ktQt(ds,coChung){ds=ds||[];const khoa=JSON.stringify([ds,!!coChung]);
     +(q.so?'<button type="button" class="btn go" data-kt-so="'+esc(q.ma)+'">'+(q.co?'Mở sổ tháng này':'Tạo sổ tháng này từ mẫu')+'</button>':'')
     +'<button type="button" class="btn" data-kt-hd="'+esc(q.ma)+'" aria-expanded="'+(ktHd[q.ma]?'true':'false')+'" aria-controls="kt-hd-'+esc(q.ma)+'">'+(ktHd[q.ma]?'Đóng hướng dẫn':'Xem hướng dẫn')+'</button></div>'
     +'<div class="kt-hd" id="kt-hd-'+esc(q.ma)+'"'+(ktHd[q.ma]?'':' hidden')+'>'+(ktHd[q.ma]||'')+'</div></li>').join('')}
+/* tiền qua ngân hàng chờ giải trình: máy chủ đã ghi sẵn ngày giờ, số tiền, nội dung; kế toán chọn loại và ghi chú rồi bấm Ghi.
+   Chỉ vẽ lại khi danh sách đổi, và giữ lại chữ đang gõ dở, để một khoản mới về không xoá mất dòng người dùng đang điền */
+var nhKhoa='',nhSua={},nhCho=0,nhLoai={ra:[],vao:[],can:[]};
+function nhTien(x){return(x.chieu==='vao'?'+':'−')+Number(x.tien).toLocaleString('vi-VN')+' đ'}
+function nhLuc(s){const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(s||'');return m?m[4]+':'+m[5]+' ngày '+m[3]+'/'+m[2]:''}
+function nhDong(x,sua){const ds=nhLoai[x.chieu]||[],chon=sua?x.loai:(x.goi_y||'');
+  return'<li data-nh="'+esc(x.id)+'"><div class="nh-dau"><b class="nh-tien '+x.chieu+'">'+nhTien(x)+'</b><span>'+(x.chieu==='vao'?'tiền vào':'tiền ra')+' lúc '+nhLuc(x.luc)+(x.nh||x.tk?', '+esc((x.nh||'tài khoản')+(x.tk?' đuôi '+x.tk:'')):'')+'</span></div>'
+    +'<p class="nh-nd">'+(x.nd?esc(x.nd):'Ngân hàng không ghi nội dung cho khoản này.')+'</p>'
+    +'<div class="nh-o"><select aria-label="Khoản này là gì"><option value="">Khoản này là gì?</option>'+ds.map(l=>'<option'+(l===chon?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'
+    +'<input type="text" maxlength="300" value="'+esc(sua?x.ghi_chu||'':'')+'" placeholder="Ghi chú: cho ai, việc gì" aria-label="Ghi chú"><button type="button" class="btn go" data-nh-ghi>Ghi</button></div></li>'}
+function nhVe(d){d=d||{};const hop=$('nh'),cho=d.cho||[],xong=d.xong||[];nhCho=d.co?(d.so_cho||0):0;if(hop.hidden===!!d.co)hop.hidden=!d.co;if(!d.co)return;
+  nhLoai=d.loai||nhLoai;const sua=xong.filter(x=>nhSua[x.id]),con=xong.filter(x=>!nhSua[x.id]),khoa=JSON.stringify([cho.map(x=>x.id),xong.map(x=>[x.id,x.loai,x.ghi_chu]),Object.keys(nhSua)]);
+  if(khoa===nhKhoa)return;nhKhoa=khoa;const ds=$('nh-ds'),giu={},dang=document.activeElement&&document.activeElement.closest?document.activeElement.closest('#nh-ds li[data-nh]'):null,o=dang&&document.activeElement.tagName;
+  ds.querySelectorAll('li[data-nh]').forEach(li=>{giu[li.dataset.nh]=[li.querySelector('select').value,li.querySelector('input').value]});
+  $('nh-dem').textContent=d.so_cho?d.so_cho+' khoản'+(d.so_cho>cho.length?', đang hiện '+cho.length+' khoản cũ nhất':''):'';
+  ds.innerHTML=sua.map(x=>nhDong(x,true)).join('')+cho.map(x=>nhDong(x)).join('')||'<li class="none">Mọi khoản đã được giải trình. Có khoản mới là nó hiện ở đây.</li>';
+  ds.querySelectorAll('li[data-nh]').forEach(li=>{const g=giu[li.dataset.nh];if(g){if(g[0])li.querySelector('select').value=g[0];li.querySelector('input').value=g[1]}
+    if(dang&&li.dataset.nh===dang.dataset.nh){const e=li.querySelector(o==='SELECT'?'select':o==='INPUT'?'input':'button');if(e)e.focus()}});
+  $('nh-xong').hidden=!con.length;$('nh-xong-dem').textContent=con.length?con.length+' khoản':'';
+  $('nh-xong-ds').innerHTML=con.map(x=>'<li><b class="nh-tien '+x.chieu+'">'+nhTien(x)+'</b><em>'+esc(x.loai)+'</em><span>'+esc(x.ghi_chu||x.nd||'')+', lúc '+nhLuc(x.luc)+'</span><button type="button" class="lnk" data-nh-sua="'+esc(x.id)+'">Sửa</button></li>').join('')}
+async function nhGhi(li){const loai=li.querySelector('select').value,chu=li.querySelector('input').value.trim(),nut=li.querySelector('[data-nh-ghi]');
+  if(!loai){toast('Chọn khoản này là gì rồi bấm Ghi.',true);li.querySelector('select').focus();return}
+  if(nhLoai.can.indexOf(loai)>=0&&chu.length<3){toast('Loại “'+loai+'” cần ghi chú: tiền đi đâu, cho ai, việc gì.',true);li.querySelector('input').focus();return}
+  nut.disabled=true;const j=await tramPost('/api/ke-toan/giai-trinh',{id:li.dataset.nh,loai:loai,ghi_chu:chu});nut.disabled=false;
+  if(j.loi)return toast(j.loi,true);delete nhSua[li.dataset.nh];li.remove();nhKhoa='';toast('Đã ghi. Lời giải trình tự về máy chủ.');ktTai()}
 /* bảng Sổ sách: file hôm nay đã bỏ vào, và dải bảy ngày để thấy ngày nào đã nộp. Bàn Việc chỉ đếm file trong thư mục Ke-toan, không đọc nội dung */
 function ktVe(d){
-  ktQt(d.quy_trinh,d.co_chung);
+  nhVe(d.ngan_hang);ktQt(d.quy_trinh,d.co_chung);
   const gio=t=>{const x=new Date(t*1000);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
   $('kt-dem').textContent=d.so_hom_nay?d.so_hom_nay+' file':'';
   $('kt-ds').innerHTML=d.hom_nay.map(x=>{const l=loaiTep(x.ten),ten=x.ten.split('/').pop();
@@ -696,6 +721,9 @@ if(tramOn){
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {
     $('kt-mo').addEventListener('click',async()=>{const j=await tramPost('/api/mo',{noi:'ke-toan'});if(j.loi)toast(j.loi,true)});
+    $('nh').addEventListener('click',ev=>{const g=ev.target.closest('[data-nh-ghi]'),s=ev.target.closest('[data-nh-sua]');
+      if(g)nhGhi(g.closest('li'));if(s){nhSua[s.dataset.nhSua]=1;nhKhoa='';ktTai()}});
+    $('nh-ds').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();nhGhi(ev.target.closest('li'))}});
     $('kt-qt').addEventListener('click',async ev=>{const so=ev.target.closest('[data-kt-so]'),hd=ev.target.closest('[data-kt-hd]');
       if(so){so.disabled=true;const j=await tramPost('/api/ke-toan/so',{ma:so.dataset.ktSo});so.disabled=false;
         if(j.loi)return toast(j.loi,true);toast(j.moi?'Đã tạo '+j.ten+' từ mẫu của công ty, nằm trong thư mục Ke-toan.'+(j.mo?' Đang mở bằng Excel.':''):j.mo?'Đang mở '+j.ten+'.':'Sổ nằm trong thư mục Ke-toan: '+j.ten,!j.mo&&!j.moi);ktQtKhoa='';ktTai()}

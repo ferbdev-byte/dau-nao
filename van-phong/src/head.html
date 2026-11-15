@@ -364,6 +364,23 @@ html:not([data-kt]) .chi-kt{display:none!important}html[data-kt] .chi-vp{display
 .kt-hd{flex:1 1 100%;background:var(--s2);border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.6}.kt-hd[hidden]{display:none}
 .kt-hd h3{margin:16px 0 6px;font-size:15px;color:var(--fg);font-weight:700}.kt-hd h3:first-child{margin-top:0}.kt-hd p{margin:0 0 8px}.kt-hd ol,.kt-hd ul{margin:0 0 8px;padding-left:22px}.kt-hd li{margin:3px 0}
 .kt-hd ul{list-style:disc}.kt-hd li ul{margin:4px 0 2px}.kt-hd code{font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+/* tiền qua ngân hàng chờ giải trình: máy chủ ghi sẵn từng khoản, kế toán chỉ chọn loại và ghi chú. Số tiền là thứ nổi nhất của mỗi dòng */
+.nh{margin:0 0 30px}.nh[hidden]{display:none}
+.nh h3{margin:0 0 4px;font-weight:650;font-size:16.5px;line-height:1.3;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px}.nh h3 small{font-family:var(--body);font-weight:400;font-size:12.5px;color:var(--muted)}
+.nh>.fine{margin:0 0 12px;font-size:13.5px;max-width:70ch}
+.nh-ds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.nh-ds>li{padding:14px 18px 16px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}.nh-ds>li.none{border-style:dashed;background:none;color:var(--muted);font-size:13.5px}
+.nh-dau{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.nh-dau span{color:var(--muted);font-size:13px}
+.nh-tien{font-family:var(--display);font-size:21px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}.nh-tien.vao{color:var(--ready)}
+.nh-nd{margin:3px 0 11px;font-size:14px;line-height:1.45;color:var(--tx2);overflow-wrap:anywhere;max-width:80ch}
+.nh-o{display:flex;flex-wrap:wrap;gap:8px}
+.nh-o select,.nh-o input{font:inherit;font-size:14.5px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:0;box-sizing:border-box}
+.nh-o select{flex:0 1 210px}.nh-o input{flex:1 1 240px}.nh-o .btn{padding:8px 20px}
+.nh-o select:focus-visible,.nh-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.nh-xong{margin-top:14px}.nh-xong[hidden]{display:none}.nh-xong summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);padding:4px 0}.nh-xong summary small{font-weight:400;color:var(--muted)}
+.nh-xong .nh-ds{margin-top:8px;gap:6px}.nh-xong .nh-ds>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:10px 16px;border-radius:14px}
+.nh-xong .nh-tien{font-size:16px}.nh-xong em{font-style:normal;font-weight:600;font-size:13.5px}.nh-xong li>span{flex:1 1 200px;min-width:0;color:var(--tx2);font-size:13.5px;overflow-wrap:anywhere}
+.nh-xong .lnk{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 body .toast{z-index:2100}   /* lời báo phải nổi trên màn hình kế toán và màn hình khoá */
 .lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
 .lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
@@ -1082,6 +1099,12 @@ html.lenis,html.lenis body{height:auto}
         <section id="kq" class="an" role="tabpanel" aria-labelledby="the-kq" hidden>
           <h2>Việc của bàn này</h2>
           <p class="kq-phu">Mẫu và cách làm do công ty giữ. Ai ngồi bàn này cũng làm theo đúng một cách.</p>
+          <div class="nh" id="nh" hidden>
+            <h3>Tiền qua ngân hàng chờ giải trình <small id="nh-dem"></small></h3>
+            <p class="fine">Máy chủ tự ghi từng khoản vào, ra của tài khoản công ty. Bạn chỉ cần nói mỗi khoản là khoản gì; ngày giờ và số tiền là của ngân hàng, không sửa được.</p>
+            <ul class="nh-ds" id="nh-ds"></ul>
+            <details class="nh-xong" id="nh-xong" hidden><summary>Đã giải trình trong bảy ngày qua <small id="nh-xong-dem"></small></summary><ul class="nh-ds" id="nh-xong-ds"></ul></details>
+          </div>
           <ul class="kt-qt" id="kt-qt"></ul>
           <p class="kt-trong" id="kt-trong" hidden></p>
         </section>
