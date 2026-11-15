@@ -258,7 +258,14 @@ Kế toán làm số liệu bằng công cụ quen dùng (Excel, phần mềm k�
 - File thả trùng tên với file đã có thì được thêm số vào tên; không file nào bị ghi đè.
 - "Hôm nay" tính theo lúc file vào thư mục hoặc được sửa lần cuối, lấy cái muộn hơn. File tạm của Office (`~$`), file ẩn và file Syncthing đang chép dở không được tính.
 - Trợ lý bị cấm ghi vào `Ke-toan` (đọc thì được, khi được giao tổng hợp), và Bàn Việc không dựng bản Word, Excel nào ở đó.
-- Trung tâm không coi `Ke-toan` của một Người là hồ sơ: không lập mục lục, không đưa cho bàn khác, không đọc nội dung. Nó chỉ đếm file và bày lên toà **Sổ Sách**: hôm nay mỗi bàn kế toán về mấy file, file mới nhất về lúc nào. Tên file không lên trang. Lệnh duy nhất của toà là mở thư mục đó trên màn hình máy chủ.
+- Trung tâm không coi `Ke-toan` của một Người là hồ sơ: không lập mục lục, không đưa cho bàn khác, không đọc nội dung. Nó chỉ đếm file và bày lên toà **Sổ Sách**: hôm nay mỗi bàn kế toán về mấy file, file mới nhất về lúc nào. Tên file không lên trang. Lệnh của toà chỉ là mở thư mục trên màn hình máy chủ.
+- **Sổ sách là của công ty, không phải của người đang ngồi bàn đó.** Thư mục của Người đồng bộ hai chiều, nên người dùng xoá hay sửa trên máy mình thì bản ở máy chủ đổi theo. Vì thế mỗi file sổ sách về tới máy chủ được chép ngay một bản vào kho của công ty, chỉ nằm trên máy chủ:
+
+  ```
+  Luu-tru\_Ke-toan\<năm-tháng>\<năm-tháng-ngày>\<bàn>\<đường dẫn như trong Ke-toan của bàn>
+  ```
+
+  Ngày là ngày máy chủ nhận bản đó. Kho này chỉ thêm: mỗi file mỗi ngày một bản (sửa nhiều lần trong ngày thì giữ bản cuối của ngày), bản của ngày đã qua không bao giờ bị đổi, file bị xoá hay bị làm rỗng ở nguồn không làm mất bản đã giữ. Kho không vào mục lục tài liệu, không đồng bộ về máy nào, và nằm trong phần được sao lưu. Người nghỉ, máy hỏng hay thư mục bị xoá thì công ty vẫn còn đủ sổ sách tới ngày gần nhất máy đó còn nối.
 - `Chung\Ke-toan` (nếu có) vẫn là thư mục thường; quy định trên chỉ áp cho `Ke-toan` nằm ngay trong thư mục của một Người.
 
 ## 13. Dự kiến cho phiên bản sau

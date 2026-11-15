@@ -2871,8 +2871,63 @@ class SoSachKeToan(unittest.TestCase):
             shutil.rmtree(os.path.join(self.nha, '_hop-thu', d), ignore_errors=True)
         shutil.rmtree(os.path.join(self.nha, 'Ke-toan'), ignore_errors=True)
         self.addCleanup(shutil.rmtree, os.path.join(self.nha, 'Ke-toan'), True)
+        self.luu = os.path.join(KHO, 'Luu-tru', '_Ke-toan')                      # kho sổ sách của công ty, chỉ trên máy chủ
+        shutil.rmtree(self.luu, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, self.luu, True)
         khoa.PHIEN.clear()
         khoa.SAI.update(so=0, toi=0.0)
+
+    def test_cong_ty_giu_ban_rieng_nguoi_dung_xoa_hay_sua_thi_ban_da_giu_van_con(self):
+        goc, mo = os.path.join(self.nha, 'Ke-toan'), []
+
+        def co(thu):                                                             # mọi file trong một thư mục của kho, kèm nội dung
+            ra = {}
+            for d, _c, fs in os.walk(thu):
+                for f in fs:
+                    with open(os.path.join(d, f), encoding='utf-8') as tep:
+                        ra[os.path.relpath(os.path.join(d, f), thu).replace('\\', '/')] = tep.read()
+            return ra
+
+        def ngay(t):
+            n = datetime.date.fromtimestamp(t)
+            return os.path.join(self.luu, n.strftime('%Y-%m'), n.isoformat(), 'An')
+        viet(os.path.join(goc, 'So quy.xlsx'), 'ngay mot')
+        viet(os.path.join(goc, '2026-11-16', 'Cong no.xlsx'), 'cong no')
+        viet(os.path.join(goc, '~$So quy.xlsx'), 'file tam cua Excel')
+        viet(os.path.join(goc, 'rong.xlsx'), '')
+        ph, t1 = PhongSoSach(KHO, ban=lambda: ['An'], mo=mo.append), time.time()
+        tt = ph.kiem(None, t1)
+        self.assertEqual(co(ngay(t1)), {'So quy.xlsx': 'ngay mot', '2026-11-16/Cong no.xlsx': 'cong no'})   # file tạm và file rỗng không vào kho
+        self.assertEqual((tt['ban'][0]['giu'], tt['ban'][0]['loi'], tt['giu']), (2, 0, 2))
+        self.assertEqual(ph.can_de_y(tt, t1), [])
+        shutil.rmtree(goc)                                                       # người dùng xoá sạch trên máy mình, Syncthing xoá theo ở máy chủ
+        tt = ph.kiem(tt, t1 + 60)
+        self.assertEqual((tt['ban'][0]['tong'], tt['ban'][0]['giu']), (0, 2))
+        self.assertEqual(co(ngay(t1)), {'So quy.xlsx': 'ngay mot', '2026-11-16/Cong no.xlsx': 'cong no'})   # bản của công ty vẫn còn đủ
+        t2 = t1 + 86400                                                          # hôm sau file được làm tiếp
+        viet(os.path.join(goc, 'So quy.xlsx'), 'ngay hai, lam tiep')
+        tt = ph.kiem(tt, t2)
+        self.assertEqual(co(ngay(t2)), {'So quy.xlsx': 'ngay hai, lam tiep'})
+        viet(os.path.join(goc, 'So quy.xlsx'), 'ngay hai, ban cuoi cua ngay')
+        tt = ph.kiem(tt, t2 + 3600)
+        self.assertEqual(co(ngay(t2)), {'So quy.xlsx': 'ngay hai, ban cuoi cua ngay'})                    # trong ngày: giữ bản cuối của ngày đó
+        viet(os.path.join(goc, 'So quy.xlsx'), '')                               # file bị làm rỗng: không đè lên bản đã giữ
+        tt = ph.kiem(tt, t2 + 7200)
+        self.assertEqual(co(ngay(t2)), {'So quy.xlsx': 'ngay hai, ban cuoi cua ngay'})
+        self.assertEqual(co(ngay(t1))['So quy.xlsx'], 'ngay mot')                # bản của ngày đã qua không bao giờ bị đổi
+        truoc = co(self.luu)
+        PhongSoSach(KHO, ban=lambda: ['An']).kiem(None, t2 + 9000)               # máy chủ khởi động lại: đọc lại sổ, không chép lại thứ đã giữ
+        self.assertEqual({k: v for k, v in co(self.luu).items() if not k.endswith('_so.json')}, {k: v for k, v in truoc.items() if not k.endswith('_so.json')})
+        # kho của công ty chỉ nằm trên máy chủ: không thành hồ sơ, không vào sổ mục lục tài liệu, tên file không lên thẻ
+        self.assertFalse(any('_Ke-toan' in k for k in srv.walk()))
+        self.assertFalse(any('_Ke-toan' in d for d, _khu, _chu in tai_lieu._liet_ke(KHO)))
+        self.assertNotIn('So quy', json.dumps([tt, ph.the(tt, t2), ph.lenh(tt)], ensure_ascii=False))
+        self.assertIn('công ty đã giữ 2 file', ph.the(tt, t2)['detail'])
+        self.assertEqual(ph.lenh(tt), [('mo-kho', 'Mở kho sổ sách của công ty'), ('mo-0', 'Mở sổ sách của bàn An')])
+        self.assertIn('msg', ph.lam('mo-kho', tt))
+        self.assertEqual(mo, [self.luu])
+        hong = dict(tt, ban=[dict(tt['ban'][0], loi=3)])                         # chép không được (ổ đầy, tên quá dài) thì người điều hành được báo
+        self.assertEqual([(w['muc'], w['ma']) for w in ph.can_de_y(hong, t2)], [('vua', 'sosach-chua-giu')])
 
     def test_ban_viec_ke_lai_file_da_bo_vao_va_bo_qua_file_tam(self):
         goc = os.path.join(self.nha, 'Ke-toan')
@@ -2954,9 +3009,10 @@ class SoSachKeToan(unittest.TestCase):
         the = ph.the(tt, now)
         self.assertEqual((the['st'], the['pill'], the['text']), ('ready', 'Đã nhận', 'Hôm nay đã nhận 3 file sổ sách'))
         self.assertNotIn('Sổ quỹ', json.dumps([tt, the], ensure_ascii=False))                             # tên file không lên thẻ phòng ban (thẻ đi cả về máy nhân viên)
-        self.assertEqual(ph.lenh(tt), [('mo-0', 'Mở sổ sách của bàn An')])
+        self.assertEqual(ph.lenh(tt), [('mo-kho', 'Mở kho sổ sách của công ty'), ('mo-0', 'Mở sổ sách của bàn An')])
         self.assertIn('msg', ph.lam('mo-0', tt))
         self.assertEqual(mo, [os.path.join(KHO, 'Nhan-vien', 'An', 'Ke-toan')])
+        self.assertEqual(tt['ban'][0]['giu'], 3)                                # ba file đó đã có bản riêng trong kho của công ty
         self.assertIn('error', ph.lam('mo-7', tt))
         self.assertEqual(ph.bao_cao(tt), 'Sổ sách kế toán: hôm nay đã nhận 3 file')
         sau = ph.kiem(tt, now + 2 * 86400)                                       # hai ngày sau mà không có gì mới
