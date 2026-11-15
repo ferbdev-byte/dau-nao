@@ -31,6 +31,10 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Công ty giữ bản riêng của từng file sổ sách trong `Luu-tru\_Ke-toan`, không mất theo người dùng. — Ai: Claude
 - [ ] Bàn là vị trí, không phải người: đặt tên bàn theo vị trí, có thao tác đổi người ngồi bàn (khoá người cũ, gỡ máy cũ, cấp mật khẩu tạm cho người mới, hồ sơ ở lại). — Ai: Claude, chờ chủ quyết
 - [x] Quy trình sổ quỹ chạy thử: tờ hướng dẫn và file mẫu của công ty, Bàn Việc kế toán tạo sổ từ mẫu, máy chủ tự kiểm, trợ lý nhận xét. — Ai: Claude
+- [x] Tiền qua ngân hàng do máy ghi, kế toán chỉ giải trình trong Bàn Việc; máy canh quá hạn giải trình, việc riêng, số dư không nối liền. — Ai: Claude
+- [ ] Người điều hành tự đặt khoá SePay vào file `sepay.khoa` trên máy host để toà Ngân Hàng bắt đầu ghi (xem `KET-NOI-NGAN-HANG.md`). — Ai: chủ
+- [ ] Két tiền mặt: nối sổ quỹ với các khoản rút, nộp đã ghi từ ngân hàng; kiểm két. — Ai: Claude
+- [ ] Kéo tài liệu Google Docs của công ty về kho mỗi đêm thành file Word, Excel thật. — Ai: Claude, chờ chủ đăng nhập Google ở toà Cloud và chỉ thư mục Drive của công ty
 - [ ] Người điều hành và kế toán sửa tờ hướng dẫn `Chung\Claude\ky-nang\so-quy\SKILL.md` cho đúng cách làm thật; có file Excel sổ quỹ đang dùng thì đặt vào đó với tên `mau-so-quy.xlsx`. — Ai: chủ
 - [ ] Các việc kế toán nội bộ còn lại theo cùng kiểu (một tờ hướng dẫn, một file mẫu, máy tự kiểm): công nợ, bảng lương, khoá sổ tháng. — Ai: Claude, chờ chủ quyết
 - [ ] Báo kết quả kiểm về cho chính người ghi sổ; nhắc khi tới cuối ngày mà bàn kế toán chưa nộp. — Ai: Claude, chờ chủ quyết
