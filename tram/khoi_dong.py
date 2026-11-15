@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Lối vào của Tram.exe: bấm đúp là chạy. Không cần gõ lệnh, không cần cài Python, bình thường không phải chọn gì.
+"""Lối vào của Cham.exe: bấm đúp là chạy. Không cần gõ lệnh, không cần cài Python, bình thường không phải chọn gì.
 
-Lần đầu chạy, Trạm tự làm hết phần cài đặt:
+Lần đầu chạy, Châm tự làm hết phần cài đặt:
 1. Tìm Claude Code trên máy. Chưa có thì nói rõ cách cài rồi dừng.
 2. Đọc cấu hình Syncthing của máy này để biết thư mục làm việc đang đồng bộ về máy chủ, và thư mục Chung\\Claude nếu có.
    Chỉ có một thư mục làm việc thì chọn luôn; có nhiều thì hỏi; không tìm thấy thì mở cửa sổ chọn thư mục.
-3. Từ chối chạy trên máy chủ: thư mục kho của máy chủ chỉ để nhận file, Trạm phải chạy trên máy làm việc.
-4. Hỏi một câu có cho Trạm tự chạy khi bật máy không.
-Lựa chọn lưu vào tram.json cạnh Tram.exe; những lần sau chạy thẳng. Muốn cài lại thì xoá tram.json.
+3. Từ chối chạy trên máy chủ: thư mục kho của máy chủ chỉ để nhận file, Châm phải chạy trên máy làm việc.
+4. Hỏi một câu có cho Châm tự chạy khi bật máy không.
+Lựa chọn lưu vào tram.json cạnh Cham.exe; những lần sau chạy thẳng. Muốn cài lại thì xoá tram.json.
 
 Nhiều tác nhân trên một máy: sửa danh sách "tac_nhan" trong tram.json, ví dụ
     "tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2", "vai": "hop-dong"}, {"ten": "claude-3"}]
 Mỗi tác nhân một tên riêng (claude-1 đến claude-5). Tác nhân có vai chỉ nhận việc của vai đó và chỉ làm theo kỹ năng của vai;
-tác nhân không ghi vai nhận việc chung. Lúc vào ca, Trạm nạp vai và kỹ năng; thiếu gì thì tác nhân đó không chạy và Trạm nói rõ lý do.
-Gõ lệnh như tram.py vẫn được: Tram.exe "C:\\BaoLongScrap" --mot-lan
+tác nhân không ghi vai nhận việc chung. Lúc vào ca, Châm nạp vai và kỹ năng; thiếu gì thì tác nhân đó không chạy và Châm nói rõ lý do.
+Gõ lệnh như tram.py vẫn được: Cham.exe "C:\\BaoLongScrap" --mot-lan
 """
 import hashlib
 import json
@@ -30,6 +30,8 @@ import giao_dien
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
+TEN_EXE = os.path.basename(sys.executable) if getattr(sys, 'frozen', False) else 'Cham.exe'   # tên file đang chạy: Cham.exe, hoặc Tram.exe ở máy cài từ trước khi đổi tên
+TEN_MOI = os.path.splitext(TEN_EXE)[0] + '.moi.exe'
 CAU_HINH = os.path.join(GOC, 'tram.json')
 KHOI_DONG = os.path.join(os.environ.get('APPDATA', ''), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Tram Bao Long Scrap.cmd')
 
@@ -49,7 +51,7 @@ def _tk():
 def bao(chu):
     r, _, mb = _tk()
     if r:
-        mb.showinfo('Trạm', chu, parent=r)
+        mb.showinfo('Châm', chu, parent=r)
         r.destroy()
 
 
@@ -57,7 +59,7 @@ def hoi_co(chu):
     r, _, mb = _tk()
     if not r:
         return input(chu + ' (c/k): ').strip().lower().startswith('c')
-    kq = mb.askyesno('Trạm', chu, parent=r)
+    kq = mb.askyesno('Châm', chu, parent=r)
     r.destroy()
     return kq
 
@@ -82,7 +84,7 @@ def chon_mot(tieu_de, ds):
     import tkinter
     kq = {'d': ''}
     w = tkinter.Toplevel(r)
-    w.title('Trạm')
+    w.title('Châm')
     w.attributes('-topmost', True)
     tkinter.Label(w, text=tieu_de, padx=12, pady=8, anchor='w', justify='left').pack(fill='x')
     lb = tkinter.Listbox(w, width=70, height=min(8, len(ds)))
@@ -127,12 +129,12 @@ def thu_muc_syncthing():
     return lam, chung
 
 
-# ---------- máy mới xin nối vào kho: Trạm tự thêm máy chủ vào Syncthing của máy này, rồi chờ người điều hành duyệt trên trang điều hành ----------
+# ---------- máy mới xin nối vào kho: Châm tự thêm máy chủ vào Syncthing của máy này, rồi chờ người điều hành duyệt trên trang điều hành ----------
 _MA_MAY = re.compile(r'\b([A-Z2-7]{7}(?:-[A-Z2-7]{7}){7})\b')
 
 
 def ma_may_chu():
-    """Mã Syncthing của máy chủ, ghi trong file may-chu.txt đi cùng Tram.exe."""
+    """Mã Syncthing của máy chủ, ghi trong file may-chu.txt đi cùng Cham.exe."""
     try:
         with open(os.path.join(GOC, 'may-chu.txt'), encoding='utf-8-sig') as f:
             m = _MA_MAY.search(f.read(2000).upper())
@@ -186,12 +188,12 @@ def xin_noi():
         r = tkinter.Tk()
     except Exception:
         return None
-    r.title('Trạm Bảo Long Scrap')
+    r.title('Châm Bảo Long Scrap')
     r.geometry('520x250')
     r.attributes('-topmost', True)
     tkinter.Label(r, text='Đã gửi yêu cầu nối máy này tới máy chủ', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
     tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10),
-                  text='Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Trạm tự chạy tiếp, thường sau một hai phút.' % toi[:7]).pack(fill='x', padx=18)
+                  text='Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Châm tự chạy tiếp, thường sau một hai phút.' % toi[:7]).pack(fill='x', padx=18)
     kq = {'lam': []}
 
     def nhip():
@@ -242,7 +244,7 @@ def cai_tu_chay():
     try:
         os.makedirs(os.path.dirname(KHOI_DONG), exist_ok=True)
         with open(KHOI_DONG, 'w', encoding='ascii', errors='replace') as f:
-            f.write('@echo off\r\ncd /d "%s"\r\nstart "Tram" "%s" --nen\r\n' % (GOC, os.path.join(GOC, 'Tram.exe')))
+            f.write('@echo off\r\ncd /d "%s"\r\nstart "Cham" "%s" --nen\r\n' % (GOC, os.path.join(GOC, TEN_EXE)))
         return True
     except OSError:
         return False
@@ -251,10 +253,10 @@ def cai_tu_chay():
 def cai_dat():
     """Lần chạy đầu: tự tìm mọi thứ, chỉ hỏi khi không tự quyết được."""
     if os.path.isdir(r'C:\Kho\_DAU-NAO'):
-        bao('Đây là máy chủ, không phải máy làm việc.\n\nChép thư mục chứa Tram.exe sang máy làm việc của nhân viên rồi bấm đúp Tram.exe ở đó.')
+        bao('Đây là máy chủ, không phải máy làm việc.\n\nChép thư mục chứa Cham.exe sang máy làm việc của nhân viên rồi bấm đúp Cham.exe ở đó.')
         return None
     if not tram.tim_claude():
-        bao('Máy này chưa có Claude Code.\n\nCài Claude Code từ claude.com/download, đăng nhập bằng tài khoản Claude của bạn, rồi bấm đúp Tram.exe lại.')
+        bao('Máy này chưa có Claude Code.\n\nCài Claude Code từ claude.com/download, đăng nhập bằng tài khoản Claude của bạn, rồi bấm đúp Cham.exe lại.')
         return None
     lam, chung = thu_muc_syncthing()
     if len(lam) == 1:
@@ -269,24 +271,25 @@ def cai_dat():
             lam, chung = thu_muc_syncthing()
             tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
         else:
-            bao('Không tìm thấy thư mục nào đang đồng bộ bằng Syncthing.\n\nNếu máy đã cài Syncthing, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, cài Syncthing từ syncthing.net rồi bấm đúp Tram.exe lại.')
+            bao('Không tìm thấy thư mục nào đang đồng bộ bằng Syncthing.\n\nNếu máy đã cài Syncthing, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, cài Syncthing từ syncthing.net rồi bấm đúp Cham.exe lại.')
             tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
     if not tm or not os.path.isdir(tm):
         return None
     c = {'thu_muc': tm, 'chung': chung, 'tac_nhan': [{'ten': 'claude-1'}]}
-    c['tu_chay'] = hoi_co('Cho Trạm tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.') and cai_tu_chay()
+    c['tu_chay'] = hoi_co('Cho Châm tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.') and cai_tu_chay()
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
             json.dump(c, f, ensure_ascii=False, indent=1)
     except OSError:
         pass
-    bao('Đã cài xong Trạm.\n\nThư mục làm việc: %s%s%s\n\nTrạm chạy ngầm, đóng cửa sổ của nó Trạm vẫn trực. Bấm đúp Tram.exe để mở lại cửa sổ; muốn Trạm nghỉ thì bấm Dừng Trạm.' % (
+    bao('Đã cài xong Châm.\n\nThư mục làm việc: %s%s%s\n\nChâm chạy ngầm, đóng cửa sổ của nó Châm vẫn trực. Bấm đúp Cham.exe để mở lại cửa sổ; muốn Châm nghỉ thì bấm Dừng Châm.' % (
         tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else ''))
     return c
 
 
-# ---------- Trạm tự cập nhật: máy chủ đặt bản mới vào Chung\Claude\tram, Syncthing đưa về, Trạm tự thay mình ----------
-BAN_MOI = 'tram'   # thư mục con của Chung\Claude chứa Tram.exe và phien-ban.json
+# ---------- Châm tự cập nhật: máy chủ đặt bản mới vào Chung\Claude\tram, Syncthing đưa về, Châm tự thay mình ----------
+BAN_MOI = 'tram'   # thư mục con của Chung\Claude chứa bản mới và phien-ban.json
+TEP_BAN_MOI = 'Tram.exe'   # bản mới trong thư mục đó giữ tên cũ, để máy cài từ trước khi đổi tên vẫn tìm thấy
 
 
 def _bam(p):
@@ -298,14 +301,14 @@ def _bam(p):
 
 
 def ban_moi(chung):
-    """Đường dẫn bản Tram.exe mới hơn bản đang chạy, hoặc None. Chỉ nhận khi file đã về trọn và đúng mã băm máy chủ ghi."""
+    """Đường dẫn bản Cham.exe mới hơn bản đang chạy, hoặc None. Chỉ nhận khi file đã về trọn và đúng mã băm máy chủ ghi."""
     if not chung or not getattr(sys, 'frozen', False):
         return None
     d = os.path.join(chung, BAN_MOI)
     try:
         with open(os.path.join(d, 'phien-ban.json'), encoding='utf-8') as f:
             j = json.load(f)
-        p = os.path.join(d, 'Tram.exe')
+        p = os.path.join(d, TEP_BAN_MOI)
         bam = str(j.get('sha256', '')).lower()
         if len(bam) != 64 or os.path.getsize(p) != int(j.get('size', -1)):
             return None
@@ -326,22 +329,22 @@ def dang_lam_viec(thu_muc):
 
 
 def cap_nhat(p, nen=True):
-    """Thay Tram.exe bằng bản mới rồi chạy lại. Một file lệnh nhỏ chờ Trạm thoát, đổi file, mở lại. Trả về False nếu không làm được."""
-    moi = os.path.join(GOC, 'Tram.moi.exe')
+    """Thay Cham.exe bằng bản mới rồi chạy lại. Một file lệnh nhỏ chờ Châm thoát, đổi file, mở lại. Trả về False nếu không làm được."""
+    moi = os.path.join(GOC, TEN_MOI)
     lenh = os.path.join(GOC, 'cap-nhat.cmd')
     try:
         shutil.copyfile(p, moi)
         with open(lenh, 'w', encoding='ascii', errors='replace') as f:
-            f.write('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "Tram.moi.exe" "Tram.exe" >nul 2>&1 && goto xong\r\n'
-                    'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "Tram.moi.exe" >nul 2>&1\r\n:xong\r\nstart "" "Tram.exe"' + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n')
-        # Tram.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
+            f.write(('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "{m}" "{e}" >nul 2>&1 && goto xong\r\n'
+                     'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "{m}" >nul 2>&1\r\n:xong\r\nstart "" "{e}"').format(m=TEN_MOI, e=TEN_EXE) + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n')
+        # Cham.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
         moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
         moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Trạm
+        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Châm
     except OSError as e:
-        print('Không cập nhật được Trạm: %s' % e)
+        print('Không cập nhật được Châm: %s' % e)
         return False
-    print('Trạm cập nhật lên bản mới rồi chạy lại.')
+    print('Châm cập nhật lên bản mới rồi chạy lại.')
     threading.Timer(0.5, lambda: os._exit(0)).start()
     return True
 
@@ -358,7 +361,7 @@ def doc_cau_hinh():
 
 
 class _SoGhi:
-    """Tram.exe không còn cửa sổ lệnh: mọi dòng in ra đi vào nhật ký trên giao diện và file tram.log cạnh Tram.exe."""
+    """Cham.exe không còn cửa sổ lệnh: mọi dòng in ra đi vào nhật ký trên giao diện và file tram.log cạnh Cham.exe."""
 
     def __init__(self):
         self.dong = ''
@@ -384,7 +387,7 @@ class _SoGhi:
 
 
 def _noi_cua_so_lenh():
-    """Gõ lệnh (Tram.exe --lay ...) từ một cửa sổ lệnh thì in kết quả ra chính cửa sổ đó."""
+    """Gõ lệnh (Cham.exe --lay ...) từ một cửa sổ lệnh thì in kết quả ra chính cửa sổ đó."""
     try:
         import ctypes
         if ctypes.windll.kernel32.AttachConsole(-1):
@@ -409,11 +412,11 @@ def main():
     if tham_so:   # gõ lệnh như tram.py
         return tram.main(tham_so)
     try:   # dọn dấu vết của lần cập nhật trước
-        os.remove(os.path.join(GOC, 'Tram.moi.exe'))
+        os.remove(os.path.join(GOC, TEN_MOI))
     except OSError:
         pass
     for cong in (giao_dien.CONG, giao_dien.CONG + 1, giao_dien.CONG + 2):
-        if giao_dien.dang_chay(cong):   # Trạm đang trực rồi: bấm đúp lần nữa chỉ mở lại cửa sổ
+        if giao_dien.dang_chay(cong):   # Châm đang trực rồi: bấm đúp lần nữa chỉ mở lại cửa sổ
             if not nen:
                 giao_dien.mo_cua_so(cong)
             return 0
@@ -456,7 +459,7 @@ def chay_ca(c, nen=False):
     """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư."""
     claude = tram.tim_claude()
     if not claude:
-        bao('Không tìm thấy Claude Code trên máy này.\n\nCài Claude Code, đăng nhập, rồi bấm đúp Tram.exe lại.')
+        bao('Không tìm thấy Claude Code trên máy này.\n\nCài Claude Code, đăng nhập, rồi bấm đúp Cham.exe lại.')
         return 2
     chung = c.get('chung') if c.get('chung') and os.path.isdir(c['chung']) else None
     khoa = threading.Lock()
@@ -487,14 +490,14 @@ def chay_ca(c, nen=False):
         luong.append(th)
         vao.append(t)
     if not luong:
-        bao('Không trợ lý nào vào ca được.\n\n%s\n\nSửa tram.json cạnh Tram.exe rồi bấm đúp Tram.exe lại.' % '\n'.join(loi_ca))
+        bao('Không trợ lý nào vào ca được.\n\n%s\n\nSửa tram.json cạnh Cham.exe rồi bấm đúp Cham.exe lại.' % '\n'.join(loi_ca))
         return 2
-    print('Trạm đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
+    print('Châm đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     if not cong:
-        print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Trạm vẫn trực.')
-    elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp Tram.exe để mở cửa sổ
+        print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Châm vẫn trực.')
+    elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp Cham.exe để mở cửa sổ
         giao_dien.mo_cua_so(cong)
     giao_dien.S['tim_chung'] = lambda: thu_muc_syncthing()[1]
     giao_dien.S['ten'] = ten_nhan_vien(c['thu_muc'])
@@ -510,7 +513,7 @@ def chay_ca(c, nen=False):
                 if p and not dang_lam_viec(c['thu_muc']):
                     cap_nhat(p, True)
     except KeyboardInterrupt:
-        print('Trạm dừng.')
+        print('Châm dừng.')
     return 0
 
 

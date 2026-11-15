@@ -54,5 +54,5 @@ class TayMay(Phong):
             g = max(0, now - last)
             luc = 'vừa xong' if g < 90 else '%d phút trước' % (g // 60) if g < 3600 else '%d giờ trước' % (g // 3600) if g < 86400 else '%d ngày trước' % (g // 86400)
         return {'st': 'ready', 'off': False, 'pill': '', 'text': 'Vừa đọc màn hình một ứng dụng' if last and now - last < 300 else 'Chờ lệnh',
-                'detail': 'Công cụ điều khiển ứng dụng (agent-desktop %s) đã cài trên máy host: đọc và bấm ứng dụng qua cây trợ năng của Windows, không cần chụp màn hình. %s Chỉ phiên do anh giao việc mới được dùng; Trạm và khung hỏi đáp không có công cụ này.'
+                'detail': 'Công cụ điều khiển ứng dụng (agent-desktop %s) đã cài trên máy host: đọc và bấm ứng dụng qua cây trợ năng của Windows, không cần chụp màn hình. %s Chỉ phiên do anh giao việc mới được dùng; Châm và khung hỏi đáp không có công cụ này.'
                           % (tt.get('version', ''), ('Lần gần nhất đọc màn hình: %s.' % luc) if last else 'Chưa dùng lần nào.')}

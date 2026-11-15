@@ -297,7 +297,7 @@ class HopThu(unittest.TestCase):
 
 
 class Tram(unittest.TestCase):
-    """Trạm trên máy nhân viên và trung tâm chỉ gặp nhau qua file. Ở đây Claude được thay bằng một hàm giả."""
+    """Châm trên máy nhân viên và trung tâm chỉ gặp nhau qua file. Ở đây Claude được thay bằng một hàm giả."""
     def dung(self, ten, dap=(True, 'Đã soạn xong, file là 2026-11-13 Bao gia.md.')):
         kho = os.path.join(TMP, 'Kho-tram-' + ten)
         nha = os.path.join(kho, 'Nhan-vien', 'Lan')
@@ -419,11 +419,11 @@ class Tram(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(nha, '.claude', 'skills', 'cua-lan')))     # kỹ năng người dùng tự đặt giữ nguyên
         cho, cam = tram.quyen(nha)
         self.assertIn('CLAUDE.md)', cam)
-        self.assertIn('/.claude/**)', cam)                                      # việc của Trạm không sửa được quy tắc hay kỹ năng
+        self.assertIn('/.claude/**)', cam)                                      # việc của Châm không sửa được quy tắc hay kỹ năng
         hop_thu.dat_viec(kho, 'Lan', 'Việc thử sau khi đặt quy tắc', datetime.datetime(2026, 11, 13, 9, 0, 0))
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung)
         self.assertFalse(any(f.endswith('.docx') for f in os.listdir(nha)))     # file quy tắc không bị dựng thành Word
-        loi = goi[-1][1]                                                        # phiên tự chạy không tự đọc CLAUDE.md: Trạm nạp sẵn quy tắc
+        loi = goi[-1][1]                                                        # phiên tự chạy không tự đọc CLAUDE.md: Châm nạp sẵn quy tắc
         self.assertLess(loi.find('Quy tắc công ty: xưng hô lịch sự với khách.'), loi.find('Việc thử sau khi đặt quy tắc'))
         self.assertGreater(loi.find('Quy tắc công ty: xưng hô lịch sự với khách.'), -1)
         self.assertNotIn(tram.DAU_KHOI, loi)
@@ -505,7 +505,7 @@ class Tram(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(nha, 'Ghi chu cu.docx')))  # file có từ trước không bị đụng tới
         self.assertIn('word/document.xml', zipfile.ZipFile(os.path.join(nha, '2026-11-13 Bao gia.docx')).namelist())
         kq = [t['ket_qua'] for t in hop_thu.doc(kho, 'Lan', time.time())['tasks']]
-        self.assertTrue(all('Trạm đã dựng: ' in k and '.docx' in k and '.xlsx' in k for k in kq))
+        self.assertTrue(all('Châm đã dựng: ' in k and '.docx' in k and '.xlsx' in k for k in kq))
 
     def test_word_dung_tu_markdown_la_xml_hop_le(self):
         import xml.dom.minidom, zipfile, io
@@ -616,7 +616,7 @@ class KyNang(unittest.TestCase):
         self.assertEqual(ky_nang.doc(os.path.join(TMP, 'khong-co')), [])
         viet(os.path.join(goc, 'kieu-chuan', 'SKILL.md'), '---\nname: kieu-chuan\ntags: a, b\ndescription: >\n  Mô tả viết thành khối\n  nhiều dòng của YAML.\n\n  Dòng sau dòng trống.\nrequirements:\n  - x\n---\n# Thân\n')
         self.assertEqual(next(k for k in ky_nang.doc(goc) if k['name'] == 'kieu-chuan')['desc'], 'Mô tả viết thành khối nhiều dòng của YAML. Dòng sau dòng trống.')
-        self.assertEqual(dict(tram.doc_ky_nang(goc))['kieu-chuan'], 'Mô tả viết thành khối nhiều dòng của YAML. Dòng sau dòng trống.')   # Trạm đọc ra cùng một câu
+        self.assertEqual(dict(tram.doc_ky_nang(goc))['kieu-chuan'], 'Mô tả viết thành khối nhiều dòng của YAML. Dòng sau dòng trống.')   # Châm đọc ra cùng một câu
 
     def test_ky_nang_cua_tung_nguoi_len_trang_va_khong_bi_dem_la_ho_so(self):
         truoc = next(u for u in srv.snapshot(0)['staff'] if u['name'] == 'An')['files']
@@ -1200,7 +1200,7 @@ class KeHoachDauNao(unittest.TestCase):
         return sorted(os.listdir(d)) if os.path.isdir(d) else []
 
     def lam_xong(self, n, ket_qua):
-        """Giả làm Trạm: nhận việc đầu tiên trong hộp thư rồi trả kết quả."""
+        """Giả làm Châm: nhận việc đầu tiên trong hộp thư rồi trả kết quả."""
         hop = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN)
         f = self.moi_viec(n)[0]
         p = os.path.join(hop, 'viec-moi', f)
@@ -1901,7 +1901,7 @@ class QuanLyViecKet(unittest.TestCase):
         self.assertNotIn(self.ma, [t['id'] for t in hop_thu.doc(KHO, 'An', time.time())['tasks'] if t['state'] == mien.CHO])
         self.assertIn('không còn chờ', srv.ql_lam_ket('An:' + self.ma, 'chuyen:Binh'))   # không chuyển hai lần
         self.assertEqual(srv.snapshot(0)['quan_ly']['hom_nay'], [1, 0])
-        p = tram.nhan(self.hop, 'claude-1')                                             # Trạm không nhận việc đã rút, tự cất đi
+        p = tram.nhan(self.hop, 'claude-1')                                             # Châm không nhận việc đã rút, tự cất đi
         self.assertFalse(p and os.path.basename(p) == self.ma + '.md')
         with open(os.path.join(self.hop, 'viec-xong', 'claude-1', self.ma + '.md'), encoding='utf-8') as f:
             self.assertIn('Đã huỷ', f.read())
@@ -2234,7 +2234,7 @@ class QuanLyThongMinhHon(unittest.TestCase):
 
 
 class DoiMayChu(unittest.TestCase):
-    """Đội máy chủ: mỗi vai một Trạm chạy trên máy chủ; chết thì mở lại, tắt đội hay xoá vai thì dừng."""
+    """Đội máy chủ: mỗi vai một Châm chạy trên máy chủ; chết thì mở lại, tắt đội hay xoá vai thì dừng."""
 
     class Gia:
         def __init__(self):
@@ -2284,7 +2284,7 @@ class DoiMayChu(unittest.TestCase):
         tho = srv.DOI_MAY['p']['thu-ky']
         self.assertEqual(srv.doi_may_tick(), 3)
         self.assertFalse(tho.song)
-        with open(os.path.join(srv.VAI_CHUNG, 'bao-gia', 'VAI.md'), 'w', encoding='utf-8') as f:   # vai mất dòng kỹ năng: Trạm sẽ không cho vào ca
+        with open(os.path.join(srv.VAI_CHUNG, 'bao-gia', 'VAI.md'), 'w', encoding='utf-8') as f:   # vai mất dòng kỹ năng: Châm sẽ không cho vào ca
             f.write('---\nmo-ta: x\nky-nang: \n---\n\nx\n')
         self.assertEqual(srv.doi_may_tick(), 2)
         self.assertEqual(srv.snapshot(0)['doi_may']['thieu'], ['bao-gia'])

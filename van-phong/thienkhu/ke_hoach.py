@@ -19,7 +19,7 @@ CHO_DUYET, DANG_CHAY, XONG, BO, LOI = 'cho-duyet', 'dang-chay', 'xong', 'bo', 'l
 B_CHO, B_DA_GIAO, B_DANG_LAM, B_XONG, B_TRA_LAI = 'cho', 'da-giao', 'dang-lam', 'xong', 'tra-lai'
 _ID = re.compile(r'^kh-\d{8}-\d{6}$')
 _HAN = re.compile(r'^\d{4}-\d{2}-\d{2}$')
-TRA_LAI_DAU = ('không làm', 'khong lam', 'ngoai-vai', 'ngoài vai', 'chưa làm', 'chua lam')   # lời Trạm ghi khi không làm hay làm hỏng
+TRA_LAI_DAU = ('không làm', 'khong lam', 'ngoai-vai', 'ngoài vai', 'chưa làm', 'chua lam')   # lời Châm ghi khi không làm hay làm hỏng
 
 
 def ma_ke_hoach(now):
