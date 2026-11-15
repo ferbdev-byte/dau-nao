@@ -240,7 +240,12 @@ class H(http.server.BaseHTTPRequestHandler):
         elif duong == '/api/ke-toan':
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
-            self._json(200, ke_toan.xem(S['thu_muc']))
+            self._json(200, dict(ke_toan.xem(S['thu_muc']), quy_trinh=ke_toan.quy_trinh(S['chung'], S['thu_muc'])))
+        elif duong == '/api/ke-toan/huong-dan':  # tờ hướng dẫn của công ty cho một việc của bàn kế toán
+            if 'ke-toan' not in (self._tk().get('quyen') or []):
+                return self._json(403, KHONG_KT)
+            ma = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('ma', [''])[0][:40]
+            self._json(200, ke_toan.huong_dan(S['chung'], ma) or {'loi': 'Công ty chưa có tờ hướng dẫn cho việc này.'})
         elif self.path == '/api/tt':
             self._json(200, trang_thai())
         elif self.path.startswith('/api/tra?ma='):
@@ -315,6 +320,18 @@ class H(http.server.BaseHTTPRequestHandler):
             except (OSError, ValueError) as e:
                 return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
             return self._json(200, {'ma': ma})
+        if self.path == '/api/ke-toan/so':       # sổ tháng này của một việc: chưa có thì tạo từ file mẫu của công ty, rồi mở bằng Excel
+            if 'ke-toan' not in (self._tk().get('quyen') or []):
+                return self._json(403, KHONG_KT)
+            try:
+                p, moi = ke_toan.lay_so(S['chung'], S['thu_muc'], str(b.get('ma', ''))[:40])
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không tạo được sổ từ file mẫu: %s' % e})
+            if moi:
+                ghi('tram', 'Tạo sổ tháng này từ mẫu của công ty: ' + os.path.basename(p))
+            return self._json(200, {'ok': True, 'ten': os.path.basename(p), 'moi': moi, 'mo': _mo(p)})
         if self.path == '/api/mo':
             goc = os.path.join(S['thu_muc'], tram.NHAN)
             os.makedirs(goc, exist_ok=True)
