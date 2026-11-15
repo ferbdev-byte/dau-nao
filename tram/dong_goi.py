@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Đóng Châm thành một file Cham.exe cho máy nhân viên: python tram\\dong_goi.py
+"""Đóng Bàn Việc thành một file BanViec.exe cho máy nhân viên: python tram\\dong_goi.py
 
-Cần PyInstaller trên máy dựng (python -m pip install --user pyinstaller). Kết quả nằm ở app\\build\\Cham.exe, ngoài git.
+Cần PyInstaller trên máy dựng (python -m pip install --user pyinstaller). Kết quả nằm ở app\\build\\BanViec.exe, ngoài git.
 """
 import os
 import subprocess
@@ -10,17 +10,17 @@ import sys
 GOC = os.path.dirname(os.path.abspath(__file__))
 RA = os.path.join(GOC, '..', 'app', 'build')
 TAM = os.path.join(RA, 'tram-dung')
-VP = os.path.abspath(os.path.join(GOC, '..', 'van-phong'))   # trang văn phòng 3D đi cùng Cham.exe
-ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'Cham',
+VP = os.path.abspath(os.path.join(GOC, '..', 'van-phong'))   # trang văn phòng 3D đi cùng BanViec.exe
+ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec',
                           '--add-data', os.path.join(VP, 'index.html') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'three.min.js') + os.pathsep + 'web',
                           '--add-data', os.path.join(VP, 'OrbitControls.js') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'gsap.min.js') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'lenis.min.js') + os.pathsep + 'web',
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')])
 
-# Đặt bản vừa dựng vào Chung\Claude\tram: Syncthing đưa về mọi máy nhân viên, Châm ở đó tự thay mình.
+# Đặt bản vừa dựng vào Chung\Claude\tram: Syncthing đưa về mọi máy nhân viên, Bàn Việc ở đó tự thay mình.
 CHUNG = os.environ.get('TRAM_CHUNG', r'C:\Kho\Chung\Claude')
 if ma == 0 and os.path.isdir(CHUNG):
     import hashlib, json, shutil, time
-    exe = os.path.join(RA, 'Cham.exe')
+    exe = os.path.join(RA, 'BanViec.exe')
     d = os.path.join(CHUNG, 'tram')
     os.makedirs(d, exist_ok=True)
     bam = hashlib.sha256(open(exe, 'rb').read()).hexdigest()
@@ -31,5 +31,5 @@ if ma == 0 and os.path.isdir(CHUNG):
     shutil.copyfile(exe, os.path.join(d, 'Tram.exe'))   # trong thư mục cập nhật vẫn là tên cũ: máy cài từ trước khi đổi tên tìm đúng tên này
     with open(os.path.join(d, 'phien-ban.json'), 'w', encoding='utf-8') as f:
         json.dump({'sha256': bam, 'size': os.path.getsize(exe), 'luc': time.time()}, f)
-    print('Đã đặt bản mới vào %s (mã băm %s). Châm trên các máy sẽ tự cập nhật.' % (d, bam[:12]))
+    print('Đã đặt bản mới vào %s (mã băm %s). Bàn Việc trên các máy sẽ tự cập nhật.' % (d, bam[:12]))
 sys.exit(ma)

@@ -1101,7 +1101,7 @@ def may_act(do, b):
         st_goi('/rest/config/folders/' + urllib.parse.quote(chung['id']), chung, 'PUT')
     may_quet()
     emit('device', 'Người điều hành duyệt máy “%s” vào kho với tên nhân viên %s' % (m['ten'] or mid[:7], ten), owner=ten)
-    return {'msg': 'Đã thêm %s. Thư mục riêng và thư mục Chung sẽ tự về máy đó; Châm bên đó tự chạy tiếp.' % ten + ('' if chung else ' Thư mục Chung chưa có trong Syncthing nên chưa chia sẻ được.')}
+    return {'msg': 'Đã thêm %s. Thư mục riêng và thư mục Chung sẽ tự về máy đó; Bàn Việc bên đó tự chạy tiếp.' % ten + ('' if chung else ' Thư mục Chung chưa có trong Syncthing nên chưa chia sẻ được.')}
 
 
 def may_loop():
