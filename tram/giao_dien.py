@@ -77,6 +77,25 @@ def may_chu():
     return van_phong_trong()
 
 
+def xem_may_chu():
+    """Máy này có thấy máy chủ không: (thư mục Chung đang dùng, tuổi bản trạng thái hoặc None, lý do khi không thấy)."""
+    s = may_chu()
+    p = S['chung'] or ''
+    if s.get('_tuoi') is not None:
+        return p, s['_tuoi'], ''
+    if not p:
+        return '', None, 'chua-tim-thay-thu-muc-chung'
+    f = os.path.join(p, 'trang-thai.json')
+    if not os.path.exists(f):
+        return p, None, 'thu-muc-khong-co-ban-trang-thai'
+    try:
+        with open(f, encoding='utf-8') as fh:
+            json.load(fh)
+        return p, None, 'ban-trang-thai-khong-dung-dang'
+    except Exception as e:
+        return p, None, 'khong-doc-duoc-ban-trang-thai: ' + type(e).__name__
+
+
 def van_phong_trong():
     """Một văn phòng tối thiểu, không có gì của công ty: dùng khi chưa đồng bộ được thư mục Chung, và khi chưa đăng nhập."""
     now, ten = time.time(), S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')) or 'Tôi'
@@ -345,6 +364,16 @@ class H(http.server.BaseHTTPRequestHandler):
             except (OSError, ValueError) as e:
                 return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
             return self._json(200, {'ma': ma})
+        if self.path == '/api/chon-chung':       # Bàn Việc chưa tự tìm ra thư mục Chung: người dùng dán đường dẫn lấy trong Syncthing của máy này
+            if not callable(S.get('luu_chung')):
+                return self._json(200, {'loi': 'Bàn Việc này chưa nhận được việc chỉ chỗ thư mục Chung.'})
+            try:
+                S['chung'] = S['luu_chung'](str(b.get('duong', ''))[:400])
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            S['tim_luc'] = 0
+            ghi('tram', 'Người dùng chỉ chỗ thư mục Chung của công ty trên máy này')
+            return self._json(200, {'ok': True})
         if self.path == '/api/ke-toan/giai-trinh':   # kế toán nói một khoản tiền qua ngân hàng là khoản gì; lời giải trình tự đồng bộ về máy chủ
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)

@@ -104,12 +104,22 @@ def chon_mot(tieu_de, ds):
     return kq['d']
 
 
+def st_tep():
+    """Những chỗ Syncthing có thể để file cấu hình trên máy này, chỗ thường gặp trước. Cài kiểu khác (SyncTrayzor, cài cho cả máy) thì file nằm chỗ khác."""
+    e, ra = os.environ.get, []
+    for goc, phan in (('LOCALAPPDATA', ('Syncthing',)), ('APPDATA', ('Syncthing',)), ('STCONFDIR', ()), ('STHOMEDIR', ()), ('LOCALAPPDATA', ('SyncTrayzor', 'syncthing')),
+                      ('APPDATA', ('SyncTrayzor', 'syncthing')), ('USERPROFILE', ('.config', 'syncthing')), ('USERPROFILE', ('.local', 'state', 'syncthing')), ('PROGRAMDATA', ('Syncthing',))):
+        p = os.path.join(e(goc), *(phan + ('config.xml',))) if e(goc) else ''
+        if p and p not in ra:
+            ra.append(p)
+    return ra
+
+
 def thu_muc_syncthing():
     """Các thư mục Syncthing đang đồng bộ trên máy này: (thư mục làm việc, thư mục Chung\\Claude)."""
     lam, chung = [], ''
     mc = ma_may_chu()   # biết mã máy chủ thì chỉ tính thư mục đang chia sẻ với máy chủ: thư mục mặc định của Syncthing hay thư mục riêng của người dùng không phải thư mục làm việc
-    for goc in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('APPDATA', '')):
-        p = os.path.join(goc, 'Syncthing', 'config.xml')
+    for p in st_tep():
         try:
             root = ET.parse(p).getroot()
         except Exception:
@@ -148,6 +158,78 @@ def chung_gan(thu_muc):
     return ''
 
 
+_NHA = {'luc': 0.0, 'ds': []}
+
+
+def chung_trong_nha():
+    """Thư mục Chung\\Claude nằm trong thư mục riêng của người dùng máy này (Syncthing tự nhận thư mục thì đặt ở đó), tìm sâu hai tầng.
+    Chỉ tìm trong thư mục riêng: đó là nơi chỉ người dùng này ghi được, nên một thư mục giả tên Chung ở chỗ khác trên ổ không lừa được Bàn Việc.
+    Kết quả được nhớ năm phút, để lúc chưa thấy máy chủ Bàn Việc không quét ổ liên tục."""
+    if time.time() - _NHA['luc'] < 300:
+        return list(_NHA['ds'])
+    def con(goc):
+        try:
+            return sorted(t for t in os.listdir(goc) if os.path.isdir(os.path.join(goc, t)))
+        except OSError:
+            return []
+    nha, ra = os.path.expanduser('~'), []
+    for goc in [nha] + [os.path.join(nha, t) for t in con(nha) if not t.startswith('.') and t.lower() != 'appdata'][:80]:
+        for t in con(goc):
+            if t.lower().startswith('chung'):
+                for p in (os.path.join(goc, t, 'Claude'), os.path.join(goc, t)):
+                    if os.path.isfile(os.path.join(p, 'trang-thai.json')) and p not in ra:
+                        ra.append(p)
+                        break
+    _NHA.update(luc=time.time(), ds=ra[:6])
+    return list(_NHA['ds'])
+
+
+def nhan_chung(duong):
+    """Người dùng tự chỉ chỗ thư mục Chung (dán đường dẫn lấy trong Syncthing). Trả về thư mục Chung\\Claude dùng được; ném ValueError kèm câu nói khi không phải."""
+    s = str(duong or '').strip().strip('"').strip()
+    p = os.path.normpath(os.path.expandvars(os.path.expanduser(s))) if s else ''
+    if not p or not os.path.isabs(p) or not os.path.isdir(p):
+        raise ValueError('Không thấy thư mục đó trên máy này. Chép đúng dòng Đường dẫn của thư mục Chung trong Syncthing.')
+    for q in (os.path.join(p, 'Claude'), p, os.path.join(p, 'Chung', 'Claude')):
+        if os.path.isfile(os.path.join(q, 'trang-thai.json')):
+            return q
+    raise ValueError('Thư mục đó không phải thư mục Chung của công ty: trong đó không có Claude\\trang-thai.json. Xem lại đường dẫn của thư mục Chung trong Syncthing.')
+
+
+def chan_doan(thu_muc):
+    """Máy này thấy gì: file cấu hình Syncthing nào đọc được, trong đó có những thư mục nào, và những chỗ đã thử tìm thư mục Chung. Không có khoá hay mật khẩu nào trong này."""
+    mc, st = ma_may_chu(), {'tep': '', 'thu_muc': []}
+    for p in st_tep():
+        try:
+            root = ET.parse(p).getroot()
+        except Exception:
+            continue
+        st['tep'] = p
+        for f in root.findall('folder')[:8]:
+            duong = os.path.normpath(os.path.expandvars(os.path.expanduser(f.get('path', ''))))
+            st['thu_muc'].append({'nhan': (f.get('label') or f.get('id') or '')[:40], 'duong': duong[:200], 'co': os.path.isdir(duong),
+                                  'may_chu': bool(mc) and mc in [str(d.get('id', '')).upper() for d in f.findall('device')]})
+        break
+    return {'st': st, 'canh': chung_gan(thu_muc)[:200], 'nha': [p[:200] for p in chung_trong_nha()], 'co_ma_may_chu': bool(mc)}
+
+
+def ghi_may_nay(thu_muc, d, truoc=None):
+    """Kể tình trạng của máy này về máy chủ: một file nhỏ trong hộp thư, tự đồng bộ về. Người điều hành nhờ đó biết Bàn Việc ở bàn này chưa thấy thư mục Chung
+    mà không phải tới tận máy. Chỉ ghi khi nội dung đổi hoặc đã quá mười phút. Trả về (nội dung, lúc ghi) để lượt sau so."""
+    now = time.time()
+    if truoc and truoc[0] == d and now - truoc[1] < 600:
+        return truoc
+    p = os.path.join(thu_muc, tram.HOP_THU, 'may-nay.json')
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(dict(d, v=1, luc=int(now)), f, ensure_ascii=False)
+        os.replace(p + '.tmp', p)
+    except OSError:
+        return truoc
+    return d, now
+
+
 def _tuoi_chung(p):
     """Bản trạng thái máy chủ trong một thư mục Chung\\Claude đã cũ bao nhiêu giây; không có thì None."""
     try:
@@ -160,7 +242,7 @@ def tim_chung(thu_muc, dang_co=''):
     """Thư mục Chung\\Claude dùng được nhất lúc này: trong các chỗ tìm thấy (cấu hình đang ghi, Syncthing của máy, cạnh thư mục làm việc), lấy chỗ có bản
     trạng thái máy chủ mới nhất. Cấu hình trỏ vào một thư mục cũ không còn đồng bộ thì chỗ đang đồng bộ thật sẽ thắng."""
     ung = []
-    for p in (dang_co, thu_muc_syncthing()[1], chung_gan(thu_muc)):
+    for p in (dang_co, thu_muc_syncthing()[1], chung_gan(thu_muc)) + tuple(chung_trong_nha()):
         if p and os.path.isdir(p) and p not in ung:
             ung.append(p)
     if not ung:
@@ -186,9 +268,9 @@ def st_may_nay(duong, body=None, method=None):
     """Gọi Syncthing đang chạy trên máy này. Khoá lấy từ file cấu hình của chính nó, không in ra đâu."""
     import ssl
     import urllib.request
-    for goc in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('APPDATA', '')):
+    for tep in st_tep():
         try:
-            gui = ET.parse(os.path.join(goc, 'Syncthing', 'config.xml')).getroot().find('gui')
+            gui = ET.parse(tep).getroot().find('gui')
         except Exception:
             continue
         cong = (gui.findtext('address') or '127.0.0.1:8384').strip().rsplit(':', 1)[-1]
@@ -251,9 +333,9 @@ def xin_noi():
 def ten_nhan_vien(thu_muc):
     """Tên nhân viên của thư mục làm việc: máy chủ đặt nhãn thư mục là Kho-<tên>. Thư mục trên máy có thể mang tên khác hẳn."""
     dich = os.path.normcase(os.path.normpath(thu_muc))
-    for goc in (os.environ.get('LOCALAPPDATA', ''), os.environ.get('APPDATA', '')):
+    for tep in st_tep():
         try:
-            root = ET.parse(os.path.join(goc, 'Syncthing', 'config.xml')).getroot()
+            root = ET.parse(tep).getroot()
         except Exception:
             continue
         for f in root.findall('folder'):
@@ -339,23 +421,38 @@ def _bam(p):
     return h.hexdigest()
 
 
-def ban_moi(chung):
-    """Đường dẫn bản BanViec.exe mới hơn bản đang chạy, hoặc None. Chỉ nhận khi file đã về trọn và đúng mã băm máy chủ ghi."""
-    if not chung or not getattr(sys, 'frozen', False):
-        return None
-    d = os.path.join(chung, BAN_MOI)
+CAP_NHAT = 'cap-nhat'   # trong _hop-thu của thư mục làm việc: máy chủ đặt bản mới vào đây cho bàn chưa tự cập nhật được qua thư mục Chung
+
+
+def _ban_trong(d, phai_moi_hon=False):
+    """Bản BanViec.exe trong một thư mục (Tram.exe kèm phien-ban.json) nếu nó khác bản đang chạy: (đường dẫn, số bản), hoặc None.
+    Chỉ nhận khi file đã về trọn và đúng mã băm máy chủ ghi. Không bao giờ nhận bản có số nhỏ hơn bản đang chạy; `phai_moi_hon` thì số bản phải lớn hơn hẳn."""
     try:
         with open(os.path.join(d, 'phien-ban.json'), encoding='utf-8') as f:
             j = json.load(f)
         p = os.path.join(d, TEP_BAN_MOI)
         bam = str(j.get('sha256', '')).lower()
+        so = j.get('phien_ban')
+        so = so if isinstance(so, int) and not isinstance(so, bool) else 0
         if len(bam) != 64 or os.path.getsize(p) != int(j.get('size', -1)):
+            return None
+        if (so and so < tram.PHIEN_BAN) or (phai_moi_hon and so <= tram.PHIEN_BAN):
             return None
         if _bam(sys.executable) == bam or _bam(p) != bam:
             return None
-        return p
+        return p, so
     except (OSError, ValueError, TypeError):
         return None
+
+
+def ban_moi(chung, thu_muc=''):
+    """Đường dẫn bản BanViec.exe mới hơn bản đang chạy, hoặc None. Hai nơi: thư mục Chung\\Claude\\tram (đường chính), và hộp thư của chính thư mục làm việc
+    (máy chủ đặt bản mới vào đó khi thấy bàn này chạy bản cũ quá lâu, thường vì máy chưa thấy thư mục Chung). Có cả hai thì lấy bản số lớn hơn."""
+    if not getattr(sys, 'frozen', False):
+        return None
+    ung = [x for x in ((_ban_trong(os.path.join(chung, BAN_MOI)) if chung else None),
+                       (_ban_trong(os.path.join(thu_muc, tram.HOP_THU, CAP_NHAT), True) if thu_muc else None)) if x]
+    return max(ung, key=lambda x: x[1])[0] if ung else None
 
 
 def dang_lam_viec(thu_muc):
@@ -472,7 +569,7 @@ def main():
                 json.dump(c, f, ensure_ascii=False, indent=1)
         except OSError:
             pass
-    p = ban_moi(c.get('chung') or '')
+    p = ban_moi(c.get('chung') or '', c['thu_muc'])
     if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca
         time.sleep(3)
         return 0
@@ -539,15 +636,35 @@ def chay_ca(c, nen=False):
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp BanViec.exe để mở cửa sổ
         giao_dien.mo_cua_so(cong)
     giao_dien.S['tim_chung'] = lambda: tim_chung(c['thu_muc'], giao_dien.S.get('chung') or '')
+
+    def luu_chung(duong):
+        """Người dùng chỉ chỗ thư mục Chung bằng tay: kiểm, dùng ngay, và ghi vào tram.json để lần mở sau khỏi chỉ lại."""
+        p = nhan_chung(duong)
+        c['chung'] = p
+        try:
+            with open(CAU_HINH, 'w', encoding='utf-8') as f:
+                json.dump(c, f, ensure_ascii=False, indent=1)
+        except OSError:
+            pass
+        return p
+    giao_dien.S['luu_chung'] = luu_chung
+    may_nay = None
     giao_dien.S['ten'] = ten_nhan_vien(c['thu_muc'])
-    giao_dien.S['cap_nhat'] = lambda: (lambda p: bool(p) and cap_nhat(p, False))(ban_moi(chung))
+    giao_dien.S['cap_nhat'] = lambda: (lambda p: bool(p) and cap_nhat(p, False))(ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc']))
     dem = 0
     try:
         while any(th.is_alive() for th in luong):
             time.sleep(1)
             dem += 1
+            if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
+                try:
+                    duong, tuoi, ly_do = giao_dien.xem_may_chu()
+                    d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80]}
+                    may_nay = ghi_may_nay(c['thu_muc'], dict(d, **({} if d['thay'] else chan_doan(c['thu_muc']))), may_nay)
+                except Exception:
+                    pass
             if dem % 300 == 0:   # năm phút xem một lần: có bản mới và không ai đang làm dở thì tự thay
-                p = ban_moi(chung)
+                p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])   # thư mục Chung tìm thấy sau lúc mở (hoặc người dùng vừa chỉ chỗ) cũng được dùng để tự cập nhật
                 giao_dien.S['ban_moi'] = bool(p)
                 if p and not dang_lam_viec(c['thu_muc']):
                     cap_nhat(p, True)

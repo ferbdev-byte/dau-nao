@@ -333,7 +333,25 @@ Tiền mặt không qua ngân hàng nên máy không tự ghi được; kế to�
 - Thẻ chỉ nói khớp hay lệch và lệch ở mấy chỗ. Số tiền nằm trong trang `bien-dong.html`, mục Két tiền mặt.
 - Lệnh có câu hỏi: một phòng ban khai lệnh dạng `(mã, chữ trên nút, câu hỏi)` thì trang hỏi người điều hành một giá trị và gửi kèm ở trường `gia_tri` (nhiều nhất 60 ký tự). Phòng ban tự kiểm giá trị đó; nó là chữ người gõ.
 
-## 14. Dự kiến cho phiên bản sau
+## 14. Bàn Việc tự lo: lời kể của máy và đường cập nhật thứ hai
+
+Thư mục làm việc của một bàn luôn đồng bộ được với máy chủ (không thì bàn đó không làm việc được). Thư mục Chung thì có máy chưa thấy: Syncthing đặt nó ở chỗ Bàn Việc không tự tìm ra. Hai file trong hộp thư giúp bàn đó không bị bỏ rơi:
+
+```
+<thư mục của Người>\_hop-thu\
+  may-nay.json            Bàn Việc ghi, mỗi phút xem một lần, chỉ ghi khi đổi hoặc quá mười phút
+  cap-nhat\Tram.exe       Trung tâm đặt: bản Bàn Việc đang phát hành, khi bàn này chạy bản cũ quá lâu
+  cap-nhat\phien-ban.json Trung tâm đặt sau cùng: mã băm, cỡ file, số bản
+```
+
+- `may-nay.json`: `{"v": 1, "luc": ..., "phien_ban": 12, "may": "<tên máy>", "thu_muc": "...", "chung": "...", "thay": true, "ly_do": ""}`. `thay` là máy đó đang đọc được bản trạng thái của máy chủ. Khi `thay` là `false`, file kèm phần chẩn đoán: file cấu hình Syncthing nào đọc được, trong đó có thư mục nào, những chỗ đã thử tìm. Không có khoá hay mật khẩu nào trong file.
+- Trung tâm chỉ lấy tên máy, số bản và `thay` lên trang. Lời kể còn mới (dưới nửa giờ) mà `thay` là `false` thì người điều hành có một dòng Cần để ý. Đường dẫn trên máy nhân viên ở lại trong file.
+- Bàn Việc tìm thư mục Chung ở: chỗ đang ghi trong `tram.json`, cấu hình Syncthing của máy (nhiều chỗ cài khác nhau), cạnh thư mục làm việc, và trong thư mục riêng của người dùng (sâu hai tầng). Vẫn không thấy thì thẻ Máy này có ô để người dùng dán đường dẫn.
+- **Cập nhật.** Đường chính vẫn là `Chung\Claude\tram`. Phiếu `phien-ban.json` giờ có thêm `phien_ban`. Bàn nào đang trực mà nhịp tim báo số bản nhỏ hơn bản phát hành, sau mười lăm phút kể từ lúc phát hành, thì trung tâm chép bản đó vào `cap-nhat` trong hộp thư của bàn. Đây là chỗ duy nhất trung tâm thay file của chính nó trong thư mục nhân viên: phiếu bị gỡ trước, file exe vào sau, phiếu ghi sau cùng.
+- Bàn Việc xét cả hai nơi mỗi năm phút. Bản trong `cap-nhat` chỉ được nhận khi số bản lớn hơn hẳn bản đang chạy; bản có số nhỏ hơn không bao giờ được nhận ở đâu cả, nên không có chuyện lùi bản hay đổi qua đổi lại. Cỡ file và mã băm phải khớp phiếu.
+- Trợ lý không ghi được vào `_hop-thu`, nên không thay được file trong `cap-nhat`.
+
+## 15. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 

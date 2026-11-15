@@ -1216,6 +1216,37 @@ def may_act(do, b):
     return {'msg': 'Đã thêm %s. Thư mục riêng và thư mục Chung sẽ tự về máy đó; Bàn Việc bên đó tự chạy tiếp.' % ten + ('' if chung else ' Thư mục Chung chưa có trong Syncthing nên chưa chia sẻ được.')}
 
 
+def ban_viec_bu(now=None):
+    """Ban nao dang truc ma con chay Ban Viec cu hon ban dang phat hanh qua thu muc Chung, sau khi da cho du lau: dat ban moi vao hop thu cua chinh ban do
+    (thu muc lam viec cua ban luon dong bo duoc, ke ca khi may do chua thay thu muc Chung). Tra ve ten cac ban vua duoc dat."""
+    now = now or time.time()
+    nguon = os.path.join(KHO, 'Chung', 'Claude', 'tram')
+    ph = hop_thu.ban_phat_hanh(nguon)
+    with lock:
+        ds = [(u['name'], list(u.get('agents') or [])) for u in snap.get('staff_base', [])]
+    ra = []
+    for ten, agents in ds:
+        if ten == DOI_NGUOI or not hop_thu.can_bu(agents, ph, now):
+            continue
+        try:
+            if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):
+                ra.append(ten)
+                emit('sys', 'Bàn %s còn chạy Bàn Việc bản cũ và chưa tự cập nhật được qua thư mục Chung: máy chủ đặt bản %d vào hộp thư của bàn đó' % (ten, ph['phien_ban']))
+        except OSError:
+            logerr()
+    return ra
+
+
+def ban_viec_bu_loop():
+    time.sleep(50)
+    while True:
+        try:
+            ban_viec_bu()
+        except Exception:
+            logerr()
+        time.sleep(60)
+
+
 def may_loop():
     while True:
         try:
@@ -2835,6 +2866,7 @@ if __name__ == '__main__':
     doi_may_nap()
     threading.Thread(target=doi_may_loop, daemon=True).start()
     threading.Thread(target=so_quy_loop, daemon=True).start()
+    threading.Thread(target=ban_viec_bu_loop, daemon=True).start()
     for ph in PHONG:
         threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
     srv.serve_forever()

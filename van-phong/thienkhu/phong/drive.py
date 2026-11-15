@@ -93,6 +93,8 @@ class TaiLieuDrive(Phong):
         ngay = time.strftime('%Y-%m-%d', time.localtime(now))
         try:
             try:
+                if self.nhat_ky:
+                    os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)       # rclone không tự tạo thư mục của file nhật ký; thiếu là nó dừng ngay
                 ma = self.chay(self.lenh_keo(rc, thu_muc, ngay), 3600)
             except Exception as e:
                 ma = -2 if type(e).__name__ == 'TimeoutExpired' else -1
