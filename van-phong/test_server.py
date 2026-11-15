@@ -972,6 +972,63 @@ class KeToan(unittest.TestCase):
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
         self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing'])
 
+    def test_giao_lien_doc_syncthing_va_bao_may_noi_ngat(self):
+        from thienkhu.phong.giao_lien import GiaoLien
+        kho, noi = os.path.join(TMP, 'kho-gl'), {'B': {'connected': True}}
+
+        def hoi(path):
+            if path == '/rest/system/status':
+                return {'myID': 'A'}
+            if path == '/rest/system/connections':
+                return {'connections': noi}
+            if path == '/rest/config/devices':
+                return [{'deviceID': 'A', 'name': 'may-chu'}, {'deviceID': 'B', 'name': 'May-NhanvienD'}]
+            if path == '/rest/config/folders':
+                return [{'id': 'f1', 'label': 'Kho-NhanvienD', 'path': os.path.join(kho, 'Nhan-vien', 'NhanvienD'), 'devices': [{'deviceID': 'B'}]},
+                        {'id': 'f2', 'label': 'Ca-kho', 'path': kho, 'devices': []}]
+            return {'state': 'idle', 'needBytes': 0}
+        gl = GiaoLien(kho, lambda: hoi)
+        t1 = gl.kiem(None, 1.0)
+        self.assertEqual((t1['running'], t1['devices'], t1['syncing']), (True, [{'name': 'May-NhanvienD', 'connected': True}], 0))
+        self.assertEqual(t1['unsafe'], ['Ca-kho'])                                      # chia sẻ cả kho là chia sẻ sai chỗ
+        self.assertEqual(t1['by_staff'], {'lan': [{'name': 'May-NhanvienD', 'connected': True}]})
+        self.assertEqual(gl.su_kien(None, t1, 1.0), [])                                 # lượt đầu chưa có gì để so
+        noi['B'] = {'connected': False}
+        t2 = gl.kiem(t1, 2.0)
+        self.assertEqual(gl.su_kien(t1, t2, 2.0), [('device_off', 'Máy May-NhanvienD vừa ngắt kết nối')])
+        self.assertIn('0/1 máy nhân viên kết nối, 2 thư mục', gl.bao_cao(t2))
+
+        def tat():
+            raise OSError('Syncthing không trả lời')
+        hong = GiaoLien(kho, tat)
+        self.assertEqual(hong.kiem(None, 3.0), GiaoLien.TAT)
+        self.assertEqual(hong.su_kien(None, GiaoLien.TAT, 3.0), [])
+        self.assertIn('Syncthing không chạy', hong.bao_cao(GiaoLien.TAT))
+
+    def test_thu_kho_chi_sao_luu_khi_co_noi_nhan_va_moi_luc_mot_luot(self):
+        from thienkhu.phong.thu_kho import ThuKho
+        goi, bao, dich = [], [], [(None, False, None)]
+        tk = ThuKho('C:\\Kho', dich=lambda: dich[0], nhat_ky=os.path.join(TMP, 'rclone-thu', 'backup.log'), remote='saoluu', bo_qua=('*cookie*',),
+                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append((loai, chu)), nhan=lambda chu: None, bao_loi=lambda: None)
+        self.assertIn('Chưa cài rclone', tk.sao_luu()['error'])
+        dich[0] = ('rclone.exe', False, None)
+        self.assertIn('Chưa có nơi nhận', tk.sao_luu()['error'])
+        self.assertEqual(tk.kiem(None, 100.0), {'installed': True, 'last': None, 'cloud': False, 'ext': None, 'running': False})
+        dich[0] = ('rclone.exe', True, ('E:\\', 'SAOLUU'))
+        self.assertFalse(tk.kiem(None, 120.0)['cloud'])                                 # dò nơi nhận mỗi phút một lần
+        self.assertEqual(tk.kiem(None, 200.0)['ext'], 'SAOLUU')
+        self.assertIn('cloud và ổ ngoài SAOLUU', tk.sao_luu(auto=True)['msg'])
+        for _ in range(100):
+            if bao:
+                break
+            time.sleep(0.02)
+        self.assertEqual([x[:4] for x in goi], [['rclone.exe', 'copy', 'C:\\Kho', 'saoluu:Kho'], ['rclone.exe', 'copy', 'C:\\Kho', 'E:\\SaoLuu\\Kho']])
+        self.assertIn('--backup-dir', goi[0])                                           # bản cũ của file bị ghi đè được giữ lại
+        self.assertIn('*cookie*', goi[0])
+        self.assertEqual(bao[0][0], 'backup')
+        self.assertIn('tự động 22h: cloud xong, ổ ngoài SAOLUU xong', bao[0][1])
+        self.assertFalse(tk.khoa.locked())
+
     def test_phong_marketing_noi_vai_ky_nang_va_tro_ly(self):
         kn, vai, doi = os.path.join(TMP, 'mk-kn'), [], {'bat': False, 'vai': [], 'nguoi': 'Doi-may-chu'}
         viet(os.path.join(kn, 'copywriting', 'SKILL.md'), '---\nname: copywriting\n---\n')
