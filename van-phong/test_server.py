@@ -347,7 +347,14 @@ class Tram(unittest.TestCase):
             t = fh.read()
         self.assertIn('- **bao-gia**', t)
         self.assertIn('- **hop-dong**', t)
+        with open(os.path.join(hop, 'trang-thai', 'claude-2.json'), 'w', encoding='utf-8') as f:
+            f.write('{"viec": "đang ghi d')                                  # đọc trúng lúc tác nhân kia đang ghi nhịp tim
+        self.assertEqual(tram.vai_dang_truc(hop), ['bao-gia', 'hop-dong'])   # không vì thế mà coi vai đó đã nghỉ
+        viet(os.path.join(nha, 'CLAUDE.md.99999.tram'), 'file tạm của một Bàn Việc đã dừng giữa chừng')
         cu = time.time() - 700
+        os.utime(os.path.join(nha, 'CLAUDE.md.99999.tram'), (cu, cu))
+        tram.dat_khoi_dau(nha, chung, ['bao-gia'])
+        self.assertFalse(os.path.exists(os.path.join(nha, 'CLAUDE.md.99999.tram')))
         os.utime(os.path.join(hop, 'trang-thai', 'claude-2.json'), (cu, cu))
         self.assertEqual(tram.vai_dang_truc(hop), ['bao-gia'])               # tác nhân đã nghỉ quá mười phút thì vai rời khối
 
