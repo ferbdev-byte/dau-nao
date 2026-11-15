@@ -319,6 +319,20 @@ Lời giải trình Bàn Việc ghi:
 - Tài khoản văn phòng gọi `/api/ke-toan/giai-trinh` thì nhận 403.
 - Toà **Ngân Hàng** trên trang chỉ có số đếm: tháng này bao nhiêu khoản, bao nhiêu khoản chờ giải trình, bao nhiêu quá hai ngày, bao nhiêu được ghi là việc riêng, số dư có nối liền không. Số tiền và nội dung chỉ nằm trên máy chủ, trong trang `bien-dong.html` mở bằng nút của toà.
 
+### Két tiền mặt: chỗ nối giữa ngân hàng và sổ quỹ
+
+Tiền mặt không qua ngân hàng nên máy không tự ghi được; kế toán ghi trong sổ quỹ (mục 12). Hai bên nối nhau ở khoản rút và nộp tiền mặt:
+
+| Việc thật | Ngân hàng ghi (máy tự chép) | Kế toán giải trình trong Bàn Việc | Sổ quỹ phải có dòng |
+|---|---|---|---|
+| Rút tiền từ tài khoản về két | Một khoản tiền ra | `Rút tiền mặt` | Loại `Rút ngân hàng`, cột Thu, đúng số đó |
+| Nộp tiền trong két vào tài khoản | Một khoản tiền vào | `Nộp tiền mặt` | Loại `Nộp ngân hàng`, cột Chi, đúng số đó |
+
+- Toà Ngân Hàng so hai bên theo tháng, cho tháng này và tháng trước, từ kết quả kiểm sổ quỹ đã có trong `Luu-tru\_Ke-toan\_kiem` (nó không mở sổ ra đọc). Sổ quỹ chỉ bị coi là thiếu so với những khoản ngân hàng đã quá hai ngày, vì trong ngày kế toán có thể chưa kịp ghi; sổ ghi dư hơn ngân hàng thì báo ngay.
+- **Kiểm két.** Một người không phải kế toán đếm tiền trong két rồi bấm "Ghi kiểm két" ở toà Ngân Hàng trên máy chủ và gõ số tiền. Mỗi lần đếm là một dòng thêm vào `kiem-ket.jsonl`. Máy so số đếm được với tồn quỹ trong sổ tới hết ngày đếm; sổ được ghi bù sau đó thì lượt sau so lại.
+- Thẻ chỉ nói khớp hay lệch và lệch ở mấy chỗ. Số tiền nằm trong trang `bien-dong.html`, mục Két tiền mặt.
+- Lệnh có câu hỏi: một phòng ban khai lệnh dạng `(mã, chữ trên nút, câu hỏi)` thì trang hỏi người điều hành một giá trị và gửi kèm ở trường `gia_tri` (nhiều nhất 60 ký tự). Phòng ban tự kiểm giá trị đó; nó là chữ người gõ.
+
 ## 14. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:

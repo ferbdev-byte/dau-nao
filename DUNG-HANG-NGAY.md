@@ -28,6 +28,7 @@ Người điều hành cấp cho bạn tài khoản loại Kế toán thì cột
 
 - Thẻ **Việc của bàn** bày những việc công ty đã soạn sẵn cách làm. Với sổ quỹ: bấm "Tạo sổ tháng này từ mẫu" (những lần sau là "Mở sổ tháng này"), ghi mỗi khoản thu chi một dòng, lưu file là xong. Bấm "Xem hướng dẫn" để đọc cách ghi và những điều máy chủ sẽ kiểm.
 - Cũng ở thẻ **Việc của bàn**, mục "Tiền qua ngân hàng chờ giải trình": máy chủ tự ghi từng khoản vào, ra của tài khoản công ty, bạn không phải chép lại. Mỗi khoản bạn chọn nó là gì (lương, ứng lương, chi hoạt động, rút tiền mặt...), ghi chú nếu cần, rồi bấm Ghi. Máy đoán sẵn loại khi đoán được; đúng thì chỉ việc bấm Ghi. Ghi nhầm thì mở "Đã giải trình trong bảy ngày qua" và bấm Sửa. Khoản quá hai ngày chưa giải trình thì người điều hành được báo.
+- Sổ quỹ là sổ **tiền mặt trong két**. Rút tiền từ ngân hàng về két: ghi một dòng loại "Rút ngân hàng" ở cột Thu. Nộp tiền trong két vào ngân hàng: một dòng loại "Nộp ngân hàng" ở cột Chi. Số tiền phải đúng số ngân hàng đã ghi, vì máy so hai bên. Tiền chuyển khoản thì không ghi vào sổ quỹ; chỉ giải trình ở mục trên.
 - Thẻ **Sổ sách**, cuối ngày: kéo các file sổ sách khác thả vào ô có cục nam châm, hoặc bấm vào ô đó để chọn file. File nằm trong thư mục `Ke-toan`, xếp theo ngày.
 - Hoặc bấm "Mở thư mục Ke-toan" rồi lưu thẳng file vào đó. Mọi thứ trong thư mục này tự đồng bộ về máy chủ, không phải bấm gửi.
 - Bên dưới là dải bảy ngày (ngày nào đã bỏ file vào thì tô xanh) và danh sách file hôm nay. Thả hai file trùng tên thì file sau được thêm số vào tên, không file nào bị ghi đè.

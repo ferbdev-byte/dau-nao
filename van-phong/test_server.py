@@ -3253,7 +3253,7 @@ class QuyTrinhSoQuy(unittest.TestCase):
         self.assertEqual((p, moi), (os.path.join(self.goc, 'So-quy-2026-11.xlsx'), True))
         trang = zipfile.ZipFile(p).read('xl/worksheets/sheet1.xml').decode('utf-8')
         self.assertIn('<dataValidation type="list"', trang)                      # cột Loại khoản là danh sách chọn
-        self.assertIn('&quot;Thu,Chi lương,Ứng lương,Chi hoạt động,Khác&quot;', trang)
+        self.assertIn('&quot;Thu,Chi lương,Ứng lương,Chi hoạt động,Rút ngân hàng,Nộp ngân hàng,Khác&quot;', trang)
         self.assertIn('SUM($E$3:E3)-SUM($F$3:F3)', trang)                        # tồn quỹ tự tính
         self.assertIn('<c r="E3" s="2"/>', trang)                                # ô tiền để trống đã có sẵn định dạng số
         self.assertNotIn('[số]', trang)
@@ -3476,7 +3476,7 @@ class NganHangBienDong(unittest.TestCase):
         self.assertEqual((tt['cho'], tt['qua_han'], tt['vua']), (2, 2, 0))
         self.assertEqual([(w['ma'], w['muc'], w['nut']) for w in phong.dieu_can_de_y(ph, tt, sau)], [('nganhang-qua-han', 'vua', 'Xem biến động')])
         self.assertIn('2 khoản quá hai ngày', ph.the(tt, sau)['detail'])
-        self.assertEqual(ph.lenh(tt), [('xem', 'Xem biến động và giải trình'), ('hoi', 'Hỏi ngân hàng ngay')])
+        self.assertEqual([x[0] for x in ph.lenh(tt)], ['xem', 'hoi', 'kiem-ket'])
         self.assertIn('msg', ph.lam('xem', tt))
         self.assertEqual(mo[-1], os.path.join(self.thu, 'bien-dong.html'))
         with open(mo[-1], encoding='utf-8') as f:
@@ -3509,7 +3509,7 @@ class NganHangBienDong(unittest.TestCase):
     def test_may_chu_doc_khoa_tu_file_nguoi_dieu_hanh_dat_va_tro_ly_khong_doc_duoc_bien_dong(self):
         self.assertIn('nganhang', [p.ma for p in srv.PHONG])
         the = next(p for p in srv.snapshot(0)['phong'] if p['ma'] == 'nganhang')
-        self.assertEqual((the['pill'], the['off'], [x['ma'] for x in the['lenh']]), ('Chưa nối', True, ['mo-khoa']))     # chưa có khoá thì phòng này nằm yên
+        self.assertEqual((the['pill'], the['off'], [x['ma'] for x in the['lenh']]), ('Chưa nối', False, ['mo-khoa']))   # toà không tắt hẳn, để nút mở thư mục đặt khoá bấm được     # chưa có khoá thì phòng này nằm yên
         self.assertEqual(srv.sepay_khoa(), '')
         os.makedirs(srv.CONF_DIR, exist_ok=True)
         for ten, du, mong in (('sepay.khoa', b'\xef\xbb\xbfABCdef0123456789_-.|:xyz\r\n', 'ABCdef0123456789_-.|:xyz'), ('sepay.khoa', 'Bearer ABCdef0123456789xyz\n'.encode('utf-16'), 'ABCdef0123456789xyz'),
@@ -3531,6 +3531,130 @@ class NganHangBienDong(unittest.TestCase):
         self.assertEqual([ngan_hang.goi_y(dict(g, nd=n)) for n in ('TAM UNG LUONG T11 anh Nam', 'Ứng lương', 'thanh toán lương tháng 10', 'Rút tiền ATM', 'mua luong thuc', 'chuyen tien')],
                          ['Ứng lương', 'Ứng lương', 'Chi lương', 'Rút tiền mặt', 'Chi lương', ''])
         self.assertEqual([ngan_hang.goi_y({'chieu': 'vao', 'nd': n}) for n in ('NOP TIEN vao tk', 'Hoa Phat tt')], ['Nộp tiền mặt', 'Thu'])
+
+
+class KetTienMat(unittest.TestCase):
+    """Tiền mặt không qua ngân hàng nên do người ghi trong sổ quỹ. Máy nối hai bên ở khoản rút và nộp tiền mặt, và so tiền đếm được trong két với sổ:
+    rút từ ngân hàng bao nhiêu thì sổ quỹ phải ghi bấy nhiêu, và trong két phải còn đúng số sổ ghi."""
+
+    T0 = time.mktime((2026, 11, 16, 10, 0, 0, 0, 0, -1))
+    DAU = 'Ngày,Loại khoản,Nội dung,Người nhận hoặc nộp,Thu,Chi,Tồn quỹ,Số chứng từ,Ghi chú\n,Tồn đầu kỳ,Tiền đầu tháng,,,,5000000,,\n'
+
+    def setUp(self):
+        self.luu = os.path.join(KHO, 'Luu-tru', '_Ke-toan')
+        self.thu, self.kiem = os.path.join(self.luu, '_ngan-hang'), os.path.join(self.luu, '_kiem')
+        shutil.rmtree(self.luu, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, self.luu, True)
+        for d in ('ngan-hang', 'giai-trinh'):
+            self.addCleanup(shutil.rmtree, os.path.join(KHO, 'Nhan-vien', 'An', '_hop-thu', d), True)
+
+    def so(self, dong, ten='An/So-quy-2026-11.xlsx', now=None):
+        """Một sổ quỹ đã được toà Sổ Sách kiểm: kết quả nằm trong _kiem như khi chạy thật."""
+        p = os.path.join(self.luu, '2026-11', '2026-11-16', ten)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'wb') as f:
+            f.write(tram.csv_sang_xlsx(self.DAU + dong))
+        return so_quy.soat(self.kiem, ten, 'An', p, [os.path.getsize(p), 1], now or self.T0)['kq']
+
+    def test_so_quy_dem_rut_nop_ngan_hang_va_ton_quy_cuoi_tung_ngay(self):
+        kq = so_quy.kiem(so_quy.doc_xlsx(tram.csv_sang_xlsx(self.DAU + '2026-11-03,Rút ngân hàng,Rút về quỹ,,20000000,,,,\n2026-11-03,Chi hoạt động,Xăng xe tải,,,1500000,,,\n'
+                                                            '2026-11-10,Nộp ngân hàng,Nộp tiền bán hàng,,,5000000,,,\n2026-11-12,Rút ngân hàng,Rút thêm,,3000000,,,,\n')), datetime.date(2026, 11, 16))
+        self.assertEqual((kq['so_sai'], kq['so_nhac'], kq['rut'], kq['nop'], kq['ton_cuoi']), (0, 0, 23000000, 5000000, 21500000))
+        self.assertEqual(kq['ton_ngay'], [['2026-11-03', 23500000], ['2026-11-10', 18500000], ['2026-11-12', 21500000]])
+        kq = so_quy.kiem(so_quy.doc_xlsx(tram.csv_sang_xlsx(self.DAU + '2026-11-03,Rút ngân hàng,Rút về quỹ,,,2000000,,,\n2026-11-04,Nộp ngân hàng,Nộp,,1000000,,,,\n')), datetime.date(2026, 11, 16))
+        self.assertEqual([x['loi'] for x in kq['nhac']], ['Rút ngân hàng là tiền vào quỹ: ghi ở cột Thu.', 'Nộp ngân hàng là tiền ra khỏi quỹ: ghi ở cột Chi.'])
+        self.assertEqual((kq['rut'], kq['nop']), (0, 0))                          # ghi sai cột thì không được tính là đã rút, đã nộp
+        with open(os.path.join(srv.SQ_NGUON, 'mau-so-quy.csv'), encoding='utf-8') as f:
+            self.assertIn('|Rút ngân hàng|Nộp ngân hàng|', f.readline())          # file mẫu của công ty có sẵn hai loại khoản này
+        self.assertEqual([ngan_hang.so_tien(x) for x in ('15.000.000', '15,000,000 đ', ' 15000000 ', '0', '1 500 000 vnd', '15tr', '-5', '1.5', '', None, '9' * 15, '<b>')],
+                         [15000000, 15000000, 15000000, 0, 1500000, None, None, None, None, None, None, None])
+
+    def test_rut_nop_theo_ngan_hang_phai_khop_so_quy_va_tre_hai_ngay_moi_bao_thieu(self):
+        now = self.T0
+        g = lambda i, luc, chieu, tien: {'id': 'g%07d' % i, 'luc': luc, 'chieu': chieu, 'tien': tien, 'tk': '1'}     # noqa: E731
+        gd = {x['id']: x for x in (g(1, '2026-11-03 09:00:00', 'ra', 20000000), g(2, '2026-11-10 09:00:00', 'vao', 5000000), g(3, '2026-11-16 08:00:00', 'ra', 3000000),
+                                   g(4, '2026-11-05 09:00:00', 'ra', 7000000), g(5, '2026-10-20 09:00:00', 'ra', 4000000))}
+        gt = {'g0000001': {'loai': 'Rút tiền mặt'}, 'g0000002': {'loai': 'Nộp tiền mặt'}, 'g0000003': {'loai': 'Rút tiền mặt'}, 'g0000004': {'loai': 'Chi lương'}, 'g0000005': {'loai': 'Rút tiền mặt'}}
+        ket = ngan_hang.doi_chieu_ket(gd, gt, [], now)                           # chưa có sổ quỹ nào
+        self.assertEqual([(k['thang'], k['co_so'], k['nh_rut'], k['nh_nop'], len(k['lech'])) for k in ket], [('2026-11', False, 23000000, 5000000, 2), ('2026-10', False, 4000000, 0, 1)])
+        self.assertIn('chưa có sổ quỹ', ket[0]['lech'][0])
+        du = [{'kq': self.so('2026-11-03,Rút ngân hàng,Rút về quỹ,,20000000,,,,\n2026-11-10,Nộp ngân hàng,Nộp,,,5000000,,,\n')}]
+        k = ngan_hang.doi_chieu_ket(gd, gt, du, now)[0]                           # sổ ghi đủ hai khoản đã quá hai ngày; khoản rút sáng nay chưa ghi thì chưa bị báo
+        self.assertEqual((k['co_so'], k['so_rut'], k['so_nop'], k['ton'], k['lech']), (True, 20000000, 5000000, 20000000, []))
+        k = ngan_hang.doi_chieu_ket(gd, gt, du, now + 3 * 86400)[0]               # ba ngày sau vẫn chưa ghi khoản rút 3 triệu
+        self.assertEqual(len(k['lech']), 1)
+        self.assertTrue('sổ quỹ thiếu 3.000.000 đồng' in k['lech'][0] and 'Rút ngân hàng' in k['lech'][0])
+        thieu = [{'kq': self.so('2026-11-03,Rút ngân hàng,Rút về quỹ,,15000000,,,,\n2026-11-10,Nộp ngân hàng,Nộp,,,6000000,,,\n')}]
+        k = ngan_hang.doi_chieu_ket(gd, gt, thieu, now)[0]                        # rút 20 triệu mà sổ chỉ ghi 15; nộp 5 triệu mà sổ ghi 6
+        self.assertEqual(len(k['lech']), 2)
+        self.assertTrue('sổ quỹ thiếu 5.000.000 đồng' in k['lech'][0] and 'sổ quỹ ghi dư 1.000.000 đồng' in k['lech'][1])
+        self.assertEqual(ngan_hang.doi_chieu_ket({}, {}, [], now), [])            # không có sổ, không có rút nộp: không có gì để so
+        self.assertEqual((ngan_hang.ton_so(du, '2026-11-02'), ngan_hang.ton_so(du, '2026-11-05'), ngan_hang.ton_so(du, '2026-11-30'), ngan_hang.ton_so(du, '2026-12-01')),
+                         (5000000, 25000000, 20000000, None))                     # tồn quỹ theo sổ tới hết từng ngày; tháng chưa có sổ thì không có số để so
+
+    def test_kiem_ket_so_voi_so_quy_toi_het_ngay_dem_va_the_chi_co_so_dem(self):
+        now, mo = self.T0, []
+        ph = PhongNganHang(KHO, doc_khoa=lambda: '', ban=lambda: ['An'], mo=mo.append, ten_cong_ty=lambda: 'Công ty Thử')
+        ngan_hang.them(ph.thu, {}, [ngan_hang.chuan(_gd(1, '2026-11-03 09:00:00', ra=20000000, du=80000000, nd='RUT TIEN'))], now - 86400)
+        tt = ph.kiem(None, now)
+        self.assertEqual(([x[0] for x in ph.lenh(tt)], tt['ket_co'], tt['dem_luc']), (['xem', 'kiem-ket'], False, 0))
+        nh_bv._da_doc.clear()
+        nh_bv.giai_trinh(os.path.join(KHO, 'Nhan-vien', 'An'), _gd(1, '')['id'], 'Rút tiền mặt', '', 'Kế toán An', now)
+        self.so('2026-11-03,Rút ngân hàng,Rút về quỹ,,20000000,,,,\n2026-11-16,Chi hoạt động,Xăng xe tải,,,1500000,,,\n')
+        cu = (srv.PHONG, srv.phong_tt.get('nganhang'))                           # đặt phòng thử vào máy chủ thử, để lệnh đi đúng đường từ trang
+        srv.PHONG = [ph if p.ma == 'nganhang' else p for p in srv.PHONG]
+        self.addCleanup(lambda: (setattr(srv, 'PHONG', cu[0]), srv.phong_tt.__setitem__('nganhang', cu[1])))
+        tt = srv.phong_tt['nganhang'] = ph.kiem(tt, now)
+        self.assertEqual((tt['cho'], tt['ket_co'], tt['ket_lech']), (0, True, 0))
+        nut = next(p for p in srv.snapshot(0)['phong'] if p['ma'] == 'nganhang')['lenh']
+        self.assertEqual([x for x in nut if x['ma'] == 'kiem-ket'], [{'ma': 'kiem-ket', 'nut': 'Ghi kiểm két', 'hoi': 'Đếm tiền mặt trong két rồi gõ số tiền đếm được, tính bằng đồng:'}])
+        for xau in ('', 'mười lăm triệu', '15tr', '<script>'):
+            self.assertIn('error', post('/api/act', {'do': 'phong', 'ma': 'nganhang', 'lenh': 'kiem-ket', 'gia_tri': xau})[1])
+        self.assertFalse(os.path.exists(os.path.join(self.thu, 'kiem-ket.jsonl')))
+        self.assertIn('msg', post('/api/act', {'do': 'phong', 'ma': 'nganhang', 'lenh': 'kiem-ket', 'gia_tri': '23.000.000'})[1])   # đếm được 23 triệu; sổ tới hết hôm nay còn 23.500.000
+        with open(os.path.join(self.thu, 'kiem-ket.jsonl'), encoding='utf-8') as f:
+            dem = [json.loads(x) for x in f]
+        self.assertEqual([(x['dem'], x['ngay']) for x in dem], [(23000000, time.strftime('%Y-%m-%d'))])
+        self.assertEqual([(x['dem'], x['ngay']) for x in ngan_hang.doc_kiem_ket(self.thu)], [(23000000, time.strftime('%Y-%m-%d'))])
+        ket = [{'luc': now, 'ngay': '2026-11-16', 'dem': 23000000}]              # lần đếm thật mang ngày của máy đang chạy thử; phần so sánh dùng một lần đếm ngày cố định
+        self.assertEqual([(x['so'], x['lech']) for x in ngan_hang.kiem_ket(ket, so_quy.liet_ke(self.kiem))], [(23500000, -500000)])   # sổ tới hết ngày đếm còn 23.500.000: két thiếu 500.000
+        self.assertEqual([(x['so'], x['lech']) for x in ngan_hang.kiem_ket([dict(ket[0], ngay='2026-12-02')], so_quy.liet_ke(self.kiem))], [(None, None)])   # tháng chưa có sổ quỹ thì không có số để so
+        du = [{'kq': self.so('2026-11-03,Rút ngân hàng,Rút,,20000000,,,,\n2026-11-16,Chi hoạt động,Xăng,,,1500000,,,\n2026-11-16,Chi hoạt động,Mua văn phòng phẩm,,,500000,,,\n2026-11-17,Chi hoạt động,Hôm sau,,,900000,,,\n')}]
+        self.assertEqual([(x['so'], x['lech']) for x in ngan_hang.kiem_ket(ket, du)], [(23000000, 0)])    # kế toán ghi bù khoản của ngày đếm thì hết lệch; khoản ngày hôm sau không làm lệch lại
+        tt = dict(tt, noi=True, ok=True)
+        the = json.dumps([tt, ph.the(tt, now), ph.can_de_y(tt, now)], ensure_ascii=False)
+        self.assertTrue('Két tiền mặt: rút, nộp khớp với sổ quỹ; chưa kiểm két lần nào.' in the and '20000000' not in the and '20.000.000' not in the)
+        lech = dict(tt, ket_lech=2, dem_luc=now, dem_lech=True, dem_so=True)
+        self.assertEqual([w['ma'] for w in ph.can_de_y(lech, now)], ['nganhang-ket', 'nganhang-dem'])
+        self.assertEqual((ph.the(lech, now)['pill'], ph.the(lech, now)['st']), ('Két lệch', 'wait'))
+        self.assertIn('kiểm két lần cuối ngày 16/11, lệch với sổ quỹ', ph.the(lech, now)['detail'])
+        trang = ngan_hang.trang(ph._gd, ph._gt, now, 'Công ty Thử', ngan_hang.doi_chieu_ket(ph._gd, ph._gt, du, now), ngan_hang.kiem_ket(ket + [dict(ket[0], dem=22000000, luc=now + 60)], du))
+        self.assertTrue('Két tiền mặt' in trang and 'két thiếu 1.000.000' in trang and '>khớp<' in trang and '<script' not in trang)
+
+    def test_ban_quy_trinh_da_cai_con_nguyen_ban_goc_cu_thi_duoc_thay_ban_cong_ty_da_sua_thi_khong(self):
+        dich = os.path.join(srv.KN_CHUNG, 'so-quy')
+        shutil.rmtree(dich, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, dich, True)
+        self.assertEqual(srv.so_quy_nang(), 0)                                    # chưa cài thì không có gì để thay
+        self.assertIn('msg', srv.so_quy_cai())
+        self.assertEqual(srv.so_quy_nang(), 0)                                    # vừa cài bản mới nhất
+        import hashlib
+        cu = b'ban goc cu cua mau\n'
+        srv.SQ_BAN_CU, giu = {'mau-so-quy.csv': (hashlib.sha256(cu).hexdigest(),), 'SKILL.md': ('0' * 64,)}, srv.SQ_BAN_CU
+        self.addCleanup(setattr, srv, 'SQ_BAN_CU', giu)
+        with open(os.path.join(dich, 'mau-so-quy.csv'), 'wb') as f:
+            f.write(b'\xef\xbb\xbf' + cu.replace(b'\n', b'\r\n'))            # bản gốc cũ, qua Windows nên có BOM và xuống dòng kiểu Windows
+        with open(os.path.join(dich, 'SKILL.md'), 'a', encoding='utf-8') as f:
+            f.write('\nCông ty tự thêm: phiếu chi phải có chữ ký.\n')              # tờ hướng dẫn thì công ty đã sửa
+        self.assertEqual(srv.so_quy_nang(), 1)
+        with open(os.path.join(dich, 'mau-so-quy.csv'), encoding='utf-8') as f:
+            self.assertIn('Rút ngân hàng', f.read())
+        with open(os.path.join(dich, 'SKILL.md'), encoding='utf-8') as f:
+            self.assertIn('Công ty tự thêm', f.read())                            # bản công ty đã sửa không bị đụng tới
+        self.assertEqual(sorted(os.listdir(dich)), ['SKILL.md', 'mau-so-quy.csv'])
+        self.assertEqual(srv.so_quy_nang(), 0)
+        with open(os.path.join(srv.HERE, 'quy-trinh', 'so-quy', 'SKILL.md'), 'rb') as f:
+            self.assertNotIn(hashlib.sha256(f.read().replace(b'\r\n', b'\n')).hexdigest(), giu['SKILL.md'])   # bản gốc hiện tại không nằm trong danh sách bản cũ
 
 
 if __name__ == '__main__':

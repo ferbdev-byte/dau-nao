@@ -59,11 +59,13 @@ class Phong:
         return []
 
     def lenh(self, tt):
-        """Các lệnh trang được gửi cho phòng này lúc này: danh sách (mã lệnh, chữ trên nút)."""
+        """Các lệnh trang được gửi cho phòng này lúc này: danh sách (mã lệnh, chữ trên nút), hoặc (mã lệnh, chữ trên nút, câu hỏi) khi lệnh cần
+        người điều hành gõ một giá trị (trang hỏi bằng câu đó rồi gửi kèm)."""
         return []
 
-    def lam(self, lenh, tt):
-        """Làm một lệnh. Trả về {'msg': ...} hoặc {'error': ...}; kèm 'hoi_ngay': True nếu muốn được hỏi thăm lại ngay."""
+    def lam(self, lenh, tt, gia_tri=''):
+        """Làm một lệnh. Trả về {'msg': ...} hoặc {'error': ...}; kèm 'hoi_ngay': True nếu muốn được hỏi thăm lại ngay.
+        `gia_tri` chỉ được truyền cho lệnh đã khai câu hỏi trong `lenh`; nó là chữ người gõ, phòng tự kiểm."""
         return {'error': 'Phòng này không nhận lệnh đó.'}
 
     def bao_cao(self, tt):
@@ -77,7 +79,7 @@ def mo_ta(p, tt, now, bao_loi=None):
     Một phòng viết hỏng không được kéo sập cả trang: lỗi của nó thành một thẻ báo lỗi, các phòng khác vẫn hiện bình thường."""
     try:
         the = dict(Phong.the(p, tt, now), **(p.the(tt, now) or {}))
-        lenh = [{'ma': str(m)[:24], 'nut': str(n)[:40]} for m, n in p.lenh(tt)][:6]
+        lenh = [dict({'ma': str(x[0])[:24], 'nut': str(x[1])[:40]}, **({'hoi': str(x[2])[:160]} if len(x) > 2 and x[2] else {})) for x in p.lenh(tt)][:6]
     except Exception:
         if bao_loi:
             bao_loi()
