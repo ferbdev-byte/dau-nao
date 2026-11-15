@@ -232,7 +232,7 @@ function updOps(){
   const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v;tenNut()}
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
   renderKh();
-  renderQl();renderKn();
+  renderQl();renderKn();renderTk();
   renderLich();
   renderTl();
   renderTram();
@@ -247,6 +247,19 @@ const khList=()=>(live?(LIVE.ke_hoach||[]):DEMO_KH).filter(p=>p.tt!=='bo');
 /* quản lý thường trực: đang trực hay không, và các quyết định gần nhất kèm lý do */
 var qlKey='',opsNhap={},knKey='';
 /* kinh nghiệm đã rút: bàn nào, vai nào, từ việc gì, ai góp ý, đã dặn lại mấy lần; dòng nào không đúng thì bỏ */
+/* tài khoản Bàn Việc của từng bàn: đặt mật khẩu, cho ghi sổ thu chi, khoá. Ô mật khẩu đang có chữ thì không vẽ lại, để không mất chữ đang gõ */
+var tkKey='';
+function renderTk(){
+  const el=$('tk-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
+  const dm=(LIVE.doi_may||{}).nguoi,ds=(LIVE.staff||[]).filter(u=>u.name!==dm),k=JSON.stringify(ds.map(u=>[u.name,u.tai_khoan]));el.hidden=false;if(k===tkKey)return;
+  if([].some.call($('tk-ds').querySelectorAll('input[type=password]'),o=>o.value))return;tkKey=k;
+  const co=ds.filter(u=>(u.tai_khoan||{}).co).length;$('tk-dem').textContent=ds.length?'('+co+'/'+ds.length+' bàn đã có)':'';
+  $('tk-ds').innerHTML=ds.map(u=>{const t=u.tai_khoan||{},kt=(t.quyen||[]).indexOf('ke-toan')>=0,n=esc(u.name);
+    return'<li class="'+(t.co&&!t.khoa?'':'tat')+'"><b>Bàn '+n+'</b>'+(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.':'Đã có tài khoản, đặt '+ago(t.luc)+'.'+(kt?' Được ghi sổ thu chi.':''))
+      +'<div class="tk-o"><input type="password" autocomplete="new-password" maxlength="200" placeholder="'+(t.co?'Mật khẩu mới':'Mật khẩu')+', ít nhất 8 ký tự" aria-label="Mật khẩu cho bàn '+n+'"><label><input type="checkbox" data-tk-kt="'+n+'"'+(kt?' checked':'')+'> Được ghi sổ thu chi</label>'
+      +'<button type="button" class="btn" data-tk-dat="'+n+'">'+(t.co?'Đổi mật khẩu':'Đặt mật khẩu')+'</button>'+(t.co?'<button type="button" class="btn" data-tk-khoa="'+n+'">'+(t.khoa?'Mở khoá':'Khoá')+'</button>':'')+'</div></li>'}).join('')
+    ||'<li class="none">Chưa có bàn nhân viên nào trong kho.</li>';
+}
 function renderKn(){
   const el=$('kn-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
   const kn=LIVE.kinh_nghiem||{},ds=kn.ds||[],k=JSON.stringify([kn.bat,ds.map(x=>[x.id,x.dat,x.dung]),Math.floor((LIVE.now||0)/60)]);if(k===knKey)return;knKey=k;
@@ -354,6 +367,12 @@ if($('lich')){
     if(b.dataset.lich){b.disabled=true;await hostAct({do:b.dataset.lich,id:b.dataset.id},'brain');b.disabled=false}
     else if(b.dataset.doi){b.disabled=true;await hostAct({do:b.dataset.doi},'brain');b.disabled=false}});
 }
+$('tk-ds').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const li=b.closest('li'),o=li.querySelector('input[type=password]'),kt=li.querySelector('[data-tk-kt]').checked;let j;
+  if(b.dataset.tkDat){if(o.value.length<8){toast('Mật khẩu cần ít nhất 8 ký tự.',true);o.focus();return}b.disabled=true;j=await hostAct({do:'tk_dat',staff:b.dataset.tkDat,mat_khau:o.value,ke_toan:kt},'brain');if(!j.error)o.value=''}
+  else if(b.dataset.tkKhoa){b.disabled=true;j=await hostAct({do:'tk_khoa',staff:b.dataset.tkKhoa},'brain')}
+  b.disabled=false;tkKey=''});
+$('tk-ds').addEventListener('change',async ev=>{const c=ev.target;if(!c.dataset||!c.dataset.tkKt)return;const u=(LIVE.staff||[]).find(x=>x.name===c.dataset.tkKt);if(!u||!(u.tai_khoan||{}).co)return;   /* chưa có tài khoản thì ô này đi cùng lúc đặt mật khẩu */
+  c.disabled=true;await hostAct({do:'tk_quyen',staff:c.dataset.tkKt,ke_toan:c.checked},'brain');c.disabled=false;tkKey=''});
 $('kn-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-kn]');if(!b)return;b.disabled=true;const j=await hostAct({do:'kn_xoa',id:b.dataset.kn},'brain');if(j.error)b.disabled=false;else{const li=b.closest('li');if(li)li.remove()}knKey=''});
 $('ql-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-go]');if(!b)return;b.disabled=true;const j=await hostAct({do:'ql_undo',luc:+b.dataset.go},'brain');if(j.error)b.disabled=false;else qlKey=''});
 function renderKh(force){
@@ -559,8 +578,17 @@ async function xinXem(){
   else if(j.tt==='chon'){xinBao('','Có '+ds.length+' tài liệu khớp. Bấm Lấy ở tài liệu bạn cần.');
     $('xin-ds').innerHTML=ds.map(x=>{const l=loaiTep(x.ten);return'<li><div class="pv ba"><i class="loai '+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><span class="nd"><span class="tt">'+esc(x.ten)+'</span><span class="tm">'+(x.loai?'<em>'+esc(x.loai)+'</em>':'')+esc(x.thu_muc)+', '+esc(x.ngay)+', '+x.kb+' KB'+(x.quyen==='duyet'?', cần người điều hành duyệt':'')+'</span></span><button type="button" class="btn go" data-chon="'+x.id+'">Lấy</button></div></li>'}).join('')}
   else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
+/* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
+var khoaDang=null;
+function khoaXem(){
+  const k=(LIVE.tram||{}).khoa||{},can=!!k.can,m=$('khoa-man');if(khoaDang!==null&&khoaDang!==can){location.reload();return}
+  khoaDang=can;if(m.hidden===can)m.hidden=!can;if(!can)return;
+  const dan=!k.co_tk?'Bàn này chưa có tài khoản. Nhờ người điều hành đặt mật khẩu cho bàn này trên máy chủ. Máy này nhận sau khi đồng bộ, không cần mở lại.':k.bi_khoa?'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.':'Gõ mật khẩu của bàn này để vào.',an=!k.co_tk||!!k.bi_khoa;
+  $('khoa-ten').textContent='Bàn Việc'+(LIVE.tram.ten?' của '+LIVE.tram.ten:'');if($('khoa-dan').textContent!==dan)$('khoa-dan').textContent=dan;
+  if($('khoa-mk').hidden!==an){$('khoa-mk').hidden=$('khoa-nut').hidden=an;if(!an)$('khoa-mk').focus()}}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
+  khoaXem();if(khoaDang)return;
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
@@ -603,8 +631,13 @@ if(tramOn){
     else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
     else if(b.id==='tram-cn'){b.disabled=true;const j=await tramPost('/api/cap-nhat');if(j.loi)toast(j.loi,true);else document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đang cập nhật và sẽ tự chạy lại. Đóng cửa sổ này rồi bấm đúp BanViec.exe sau nửa phút.</p>'}
     else if(b.id==='tram-hd'){moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
+  $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),e=$('khoa-err'),n=$('khoa-nut');if(!o.value){o.focus();return}
+    n.disabled=true;const j=await tramPost('/api/dang-nhap',{mat_khau:o.value});o.value='';n.disabled=false;
+    if(j.ok){location.reload();return}e.textContent=j.loi||'Chưa đăng nhập được.';e.hidden=false;o.focus()});
+  $('khoa-mk').addEventListener('input',()=>{$('khoa-err').hidden=true});
   setInterval(xinXem,1500);
   {const toi=ownerOf[LIVE.tram.ten];if(toi)setTimeout(()=>{selected=toi.id;renderCard()},600)}
   renderTram();

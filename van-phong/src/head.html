@@ -336,6 +336,13 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .tlm button[aria-pressed="true"]{background:var(--t-blue);border-color:var(--accent);color:var(--accent)}
 .tlm button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
+.khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}
+.khoa-hop{width:min(380px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:30px 28px 26px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
+.khoa-hop svg{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.khoa-hop svg circle{fill:var(--accent);stroke:none}
+.khoa-hop h2{margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.2}.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}.khoa-hop .err{color:var(--danger)}
+.khoa-hop input,.tk-o input[type=password]{font:inherit;font-size:16px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;min-width:0;box-sizing:border-box}
+.khoa-hop input:focus-visible,.tk-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.khoa-hop .btn{align-self:flex-start;margin-top:4px}
+.tk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.tk-o input[type=password]{font-size:13.5px;padding:6px 9px;flex:1 1 190px}.tk-o label{display:inline-flex;gap:6px;align-items:center;font-size:13px}.tk-o .btn{font-size:12px;padding:4px 11px}
 .lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
 .lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
 .lai-o textarea{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:13.5px;line-height:1.45;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;resize:vertical}
@@ -912,6 +919,11 @@ html.lenis,html.lenis body{height:auto}
           <h2>Quản lý <small>Claude trên máy chủ</small></h2>
           <p class="noi" id="ql-noi"></p>
           <ul class="qd" id="ql-ds"></ul>
+          <details class="gap" id="tk-hop" hidden>
+            <summary>Tài khoản Bàn Việc <small id="tk-dem"></small></summary>
+            <p class="fine">Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Đặt mật khẩu cho từng bàn ở đây rồi báo cho người đó; máy của họ nhận sau khi đồng bộ. Máy chủ chỉ lưu mã băm, không lưu mật khẩu.</p>
+            <ul class="qd" id="tk-ds"></ul>
+          </details>
           <details class="gap" id="kn-hop" hidden>
             <summary>Kinh nghiệm đã rút <small id="kn-dem"></small></summary>
             <p class="fine">Kết quả bị trả lại kèm góp ý thì bàn đó nhớ lại. Lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn trước. Dòng nào không đúng thì bỏ.</p>
@@ -1037,7 +1049,7 @@ html.lenis,html.lenis body{height:auto}
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2>Bàn Việc trên máy này</h2>
           <p class="noi" id="tram-noi"></p>
-          <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
+          <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
           <h3 class="muc">Trợ lý của tôi</h3>
           <ul class="tn" id="tram-tn"></ul>
           <h3 class="muc">Vừa xảy ra trên máy này</h3>
@@ -1046,6 +1058,18 @@ html.lenis,html.lenis body{height:auto}
       </div>
     </div>
   </main>
+
+  <div class="khoa-man" id="khoa-man" hidden>
+    <form class="khoa-hop" id="khoa-f" novalidate>
+      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="21" width="30" height="20" rx="5"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="31" r="2.6"/></svg>
+      <h2 id="khoa-ten">Bàn Việc</h2>
+      <p id="khoa-dan">Gõ mật khẩu của bàn này để vào.</p>
+      <label class="vh" for="khoa-mk">Mật khẩu</label>
+      <input id="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu">
+      <p class="err" id="khoa-err" role="alert" hidden></p>
+      <button type="submit" class="btn go" id="khoa-nut">Đăng nhập</button>
+    </form>
+  </div>
 
   <dialog class="pal" id="pal" aria-label="Tìm và ra lệnh">
     <input type="text" id="pal-in" autocomplete="off" spellcheck="false" placeholder="Gõ tên phòng ban, người, hoặc việc cần làm" aria-label="Tìm hoặc ra lệnh" aria-controls="pal-ls">

@@ -2,6 +2,10 @@
 
 Một trang cho nhân viên. Cài đặt lần đầu xem HUONG-DAN.txt hoặc file PDF.
 
+## Đăng nhập
+
+Bàn Việc hỏi mật khẩu mỗi lần mở. Mật khẩu do người điều hành đặt cho bàn của bạn; quên thì nhờ người điều hành đặt lại. Gõ sai năm lần thì phải chờ một lúc mới gõ tiếp được. Rời máy thì bấm Đăng xuất ở thẻ Máy này. Trợ lý vẫn nhận và làm việc được giao khi bạn chưa đăng nhập.
+
 ## Gửi giấy tờ lên máy chủ
 
 Bấm đúp BanViec.exe để mở cửa sổ Bàn Việc. Kéo file thả vào ô có cục nam châm, hoặc cứ lưu file vào thư mục làm việc. Tên file để sao cũng được.

@@ -1,0 +1,101 @@
+# -*- coding: utf-8 -*-
+"""Tài khoản của Bàn Việc: mỗi bàn một tài khoản, do người điều hành đặt trên máy chủ.
+
+Máy chủ không gọi được máy nhân viên, nên tài khoản đi bằng file như mọi thứ khác: máy chủ ghi một file JSON vào
+Nhan-vien\\<Tên>\\_hop-thu\\tai-khoan\\ của đúng bàn đó. Syncthing chỉ đưa thư mục của bàn nào về máy bàn đó, nên máy này không giữ
+mã băm của bàn khác. File chỉ có muối và mã băm PBKDF2 của mật khẩu; mật khẩu không được lưu hay ghi vào nhật ký ở đâu cả.
+
+Đổi mật khẩu, khoá, mở khoá, đổi quyền: máy chủ ghi THÊM một file mới, không sửa file cũ. File có tên lớn nhất là bản đang dùng.
+Bàn Việc đọc file đó để kiểm mật khẩu (tram/khoa.py); định dạng ở hai nơi phải khớp nhau.
+"""
+import hashlib
+import json
+import os
+import secrets
+
+THU_MUC = 'tai-khoan'
+KIEU = 'pbkdf2-sha256'
+VONG = 600000
+QUYEN = ('ke-toan',)            # quyền thêm của một tài khoản; hiện chỉ có quyền ghi sổ thu chi
+NGAN_NHAT, DAI_NHAT = 8, 200
+
+
+def bam(mat_khau, muoi_hex, vong):
+    return hashlib.pbkdf2_hmac('sha256', mat_khau.encode('utf-8'), bytes.fromhex(muoi_hex), int(vong)).hex()
+
+
+def loi_mat_khau(mat_khau):
+    """Lời báo khi mật khẩu không dùng được, hoặc chuỗi rỗng khi được."""
+    if not isinstance(mat_khau, str) or len(mat_khau) < NGAN_NHAT:
+        return 'Mật khẩu cần ít nhất %d ký tự.' % NGAN_NHAT
+    if len(mat_khau) > DAI_NHAT:
+        return 'Mật khẩu dài quá %d ký tự.' % DAI_NHAT
+    if mat_khau.strip() != mat_khau:
+        return 'Mật khẩu không bắt đầu hay kết thúc bằng dấu cách.'
+    return ''
+
+
+def _quyen(ds):
+    return sorted({q for q in (ds or []) if q in QUYEN})
+
+
+def soan(nguoi, mat_khau, quyen, now):
+    """Nội dung file tài khoản cho một mật khẩu mới."""
+    muoi, vong = secrets.token_hex(16), VONG
+    return {'v': 1, 'nguoi': nguoi, 'kieu': KIEU, 'vong': vong, 'muoi': muoi, 'bam': bam(mat_khau, muoi, vong), 'quyen': _quyen(quyen), 'khoa': False, 'luc': now}
+
+
+def _thu_muc(kho, nguoi):
+    return os.path.join(kho, 'Nhan-vien', nguoi, '_hop-thu', THU_MUC)
+
+
+def moi_nhat(kho, nguoi):
+    """Bản tài khoản đang dùng của một bàn, hoặc None. Chỉ xét file có tên lớn nhất: nó hỏng thì coi như chưa có tài khoản, không lùi về bản cũ."""
+    d = _thu_muc(kho, nguoi)
+    try:
+        ten = sorted(f for f in os.listdir(d) if f.endswith('.json') and f[:-5].isdigit())
+    except OSError:
+        return None
+    if not ten:
+        return None
+    try:
+        with open(os.path.join(d, ten[-1]), encoding='utf-8') as f:
+            tk = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return tk if isinstance(tk, dict) and tk.get('kieu') == KIEU and tk.get('muoi') and tk.get('bam') else None
+
+
+def ghi(kho, nguoi, tk):
+    """Ghi một bản tài khoản mới. Chỉ tạo file mới, không bao giờ sửa file đã có."""
+    d = _thu_muc(kho, nguoi)
+    os.makedirs(d, exist_ok=True)
+    so = int(tk['luc'] * 1000)
+    while True:
+        p = os.path.join(d, '%015d.json' % so)
+        try:
+            with open(p, 'x', encoding='utf-8', newline='\n') as f:
+                json.dump(tk, f, ensure_ascii=False)
+            return p
+        except FileExistsError:
+            so += 1
+
+
+def doi(kho, nguoi, now, khoa=None, quyen=None):
+    """Khoá, mở khoá hoặc đổi quyền mà không đổi mật khẩu: chép bản đang dùng sang một bản mới. Trả về bản mới, hoặc None nếu bàn chưa có tài khoản."""
+    tk = moi_nhat(kho, nguoi)
+    if not tk:
+        return None
+    tk = dict(tk, luc=now)
+    if khoa is not None:
+        tk['khoa'] = bool(khoa)
+    if quyen is not None:
+        tk['quyen'] = _quyen(quyen)
+    ghi(kho, nguoi, tk)
+    return tk
+
+
+def xem(kho, nguoi):
+    """Phần cho trang điều hành: có tài khoản chưa, đang khoá không, quyền gì, đặt lúc nào. Không có muối hay mã băm."""
+    tk = moi_nhat(kho, nguoi)
+    return {'co': bool(tk), 'khoa': bool(tk and tk.get('khoa')), 'quyen': _quyen((tk or {}).get('quyen')), 'luc': (tk or {}).get('luc')}
