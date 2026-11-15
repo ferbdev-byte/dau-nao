@@ -1133,7 +1133,7 @@ function renderCard(){
   let h='<div class="chead"><div><h2>'+(e.kind==='model'&&LINH[e.id.slice(2)]?'<i class="lvh">'+LINH[e.id.slice(2)]+'</i>':'<i style="background:'+hex(e.col)+'"></i>')+esc(e.name)+'</h2><p class="role">'+esc(e.role)+'</p></div>'+
     '<div class="cnut">'+(e.kind==='room'&&ready3d?'<button type="button" class="btn" id="btn-follow" aria-pressed="'+(followId===e.id)+'">Theo dõi</button>':'')+'<button type="button" class="thu" id="card-mo" aria-expanded="'+card.classList.contains('mo')+'" aria-label="Mở hoặc thu gọn thẻ" title="Mở hoặc thu gọn thẻ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div></div>'+
     '<div><p class="lbl">'+(live?'Đang làm':'Đang làm trong mô phỏng')+'</p><p id="card-act">'+esc(actOf(e.id))+'</p></div>';
-  if(acts.length)h+='<div class="thao"><p class="lbl">'+(r?'Thao tác':'Giao việc')+'</p><div class="acts">'+acts.map((a,i)=>'<button type="button" class="btn" data-act="'+i+'">'+esc(a[0])+'</button>').join('')+'</div></div>';
+  if(acts.length)h+='<div class="thao"><p class="lbl">'+(r||e.id==='cloud'?'Thao tác':'Giao việc')+'</p><div class="acts">'+acts.map((a,i)=>'<button type="button" class="btn" data-act="'+i+'">'+esc(a[0])+'</button>').join('')+'</div></div>';
   if(e.kind==='model'){const m=MD[e.id];
     h+='<div><p class="lbl">Phiên làm việc</p>'+(m.sessions.length?'<ul class="sess">'+m.sessions.slice(0,5).map(x=>'<li><b>'+esc(short(x.name||x.id,44))+'</b><span>'+esc(sessText(x))+'</span></li>').join('')+'</ul>':'<p>Chưa có phiên nào.</p>')+'</div>';
     const pj=PJ();if(pj.length&&!pj.some(p=>p.id===m.proj))m.proj=(pj.find(p=>p.id===PJ0())||pj[0]).id;
@@ -1944,7 +1944,7 @@ function calcLS(s){
     if(!k.cloud&&!k.ext){LS.backup.st='wait';LS.backup.text='Đã cài rclone, chưa có nơi nhận bản sao lưu'}if(k.running)LS.backup.text='Đang sao lưu'}
   /* toà Cloud là chỗ đăng nhập Google Drive: bấm nút thì trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập ở đó */
   {const dn=k.noi==='dang-cho';
-    LS.cloud={st:k.cloud?(k.last?'ready':'wait'):dn?'wait':'off',
+    LS.cloud={st:k.cloud?(k.last?'ready':'wait'):dn?'wait':'off',pill:k.cloud?(k.last?'':'Đã nối'):dn?'Chờ đăng nhập':k.installed?'Chưa đăng nhập':'',
       text:k.cloud?(k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Đã nối Google Drive, chưa có bản sao lưu nào'):dn?'Đang chờ đăng nhập Google trên máy host':k.installed?'Chưa đăng nhập Google Drive':'Chưa cài rclone',
       detail:k.cloud?'Google Drive đã nối. Máy chủ sao lưu kho lên đó lúc 22h mỗi ngày, và chỉ thấy những file do chính nó đưa lên.'
         :dn?'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập rồi bấm cho phép. Quá 5 phút chưa xong thì máy chủ dừng chờ, bấm đăng nhập lại là được.'
