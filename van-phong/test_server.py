@@ -1339,6 +1339,26 @@ class KeHoachDauNao(unittest.TestCase):
         self.assertEqual(kh['tt'], 'xong')
         with open(os.path.join(srv.KH_DIR, kh['id'] + '.json'), encoding='utf-8') as fh:
             self.assertEqual(json.load(fh)['tt'], 'xong')                         # lưu lại, khởi động lại vẫn còn
+        bc = os.path.join(srv.BAOCAO, 'Ke-hoach-' + kh['id'][3:] + '.md')
+        self.assertEqual(kh['bao_cao'], os.path.basename(bc))                     # kế hoạch xong thì có báo cáo cuối
+        with open(bc, encoding='utf-8') as fh:
+            t = fh.read()
+        self.assertIn('Báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu', t)
+        self.assertIn('Bảng giá tuần này: 8.500 đ/kg.', t)                        # kết quả từng bước nằm trong báo cáo
+        self.assertIn('Đã soạn Bao gia cong ty A.docx', t)
+        self.assertEqual(len([d for d in t.split('\n') if d.startswith('| ') and d[2].isdigit()]), 2)   # bảng có đúng hai bước
+        m = os.path.getmtime(bc)
+        srv.kh_tick()
+        self.assertEqual(os.path.getmtime(bc), m)                                 # chỉ dựng một lần
+        self.assertNotEqual(srv.report_info()['last'], os.path.basename(bc))      # không bị coi là báo cáo ngày
+        k2 = json.loads(json.dumps(kh))
+        k2.pop('bao_cao')
+        for x in k2['buoc']:
+            x.pop('soat', None)
+        self.assertFalse(srv.ke_hoach.can_bao_cao(k2, True))                      # quản lý chưa soát xong thì chưa dựng: bước còn có thể bị giao lại
+        for x in k2['buoc']:
+            x['soat'] = 'dat'
+        self.assertTrue(srv.ke_hoach.can_bao_cao(k2, True))
         code, r = post('/api/act', {'do': 'plan_drop', 'id': kh['id']})
         self.assertIn('đã kết thúc', r['error'])
 

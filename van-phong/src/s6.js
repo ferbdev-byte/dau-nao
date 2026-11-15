@@ -353,7 +353,7 @@ function renderKh(force){
       :(p.tt==='dang-chay'||p.tt==='loi')?'<div class="kh-nut"><button type="button" class="btn" data-drop="'+esc(p.id)+'">'+(p.tt==='loi'?'Bỏ khỏi danh sách':'Dừng kế hoạch')+'</button></div>':'';
     const mo=khMo[p.id]!=null?khMo[p.id]:duyet,hat=p.buoc.length?p.buoc.map(b=>'<i class="'+(b.tt==='xong'?'xong':b.tt==='tra-lai'?'loi':b.tt==='cho'?'':'dang')+'"></i>').join(''):'<i class="dang"></i>';
     return'<li class="kh '+esc(p.tt)+'"><details data-khmo="'+esc(p.id)+'"'+(mo?' open':'')+'><summary><span class="kh-t">'+esc(short(p.muc_tieu,160))+'</span><span class="hat" aria-hidden="true">'+hat+'</span><span class="chip '+esc(p.tt)+'">'+(KH_TT[p.tt]||p.tt)+(p.tt==='dang-chay'?' '+xong+'/'+p.buoc.length:'')+'</span></summary><div class="than">'
-      +(p.ghi_chu?'<p class="kh-g">'+esc(p.ghi_chu)+'</p>':'')+(p.loi||[]).map(x=>'<p class="kh-loi">'+esc(x)+'</p>').join('')+(duyet?(p.canh_bao||[]).map(x=>'<p class="kh-cb">'+esc(x)+'</p>').join(''):'')
+      +(p.ghi_chu?'<p class="kh-g">'+esc(p.ghi_chu)+'</p>':'')+(p.bao_cao?'<p class="kh-g">Báo cáo cuối: <b>'+esc(p.bao_cao)+'</b> trong thư mục báo cáo.</p><div class="kh-nut"><button type="button" class="btn" data-mobc>Mở thư mục báo cáo</button></div>':'')+(p.loi||[]).map(x=>'<p class="kh-loi">'+esc(x)+'</p>').join('')+(duyet?(p.canh_bao||[]).map(x=>'<p class="kh-cb">'+esc(x)+'</p>').join(''):'')
       +(p.buoc.length?'<ol class="kh-b">'+p.buoc.map(buoc).join('')+'</ol>':'')+nut+'</div></details></li>'}).join('');
 }
 khDs.addEventListener('change',ev=>{const t=ev.target,id=t.dataset.kh;if(!id)return;const s=khSua[id]||(khSua[id]={}),so=t.dataset.so||t.dataset.bo;s[so]=s[so]||{};
@@ -362,6 +362,7 @@ khDs.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(
   if(b.dataset.ok){const id=b.dataset.ok,s=khSua[id]||{},buoc=Object.keys(s).map(so=>({so:+so,nguoi:s[so].nguoi||'',bo:!!s[so].bo}));b.disabled=true;
     if(live){const j=await hostAct({do:'plan_ok',id,buoc},'brain');b.disabled=false;if(!j.error){delete khSua[id];LIVE.ke_hoach.forEach(p=>{if(p.id===id)p.tt='dang-chay'});renderKh(true)}}
     else{demoDuyet(id,buoc);delete khSua[id]}}
+  else if('mobc' in b.dataset){if(live)hostAct({do:'open',target:'bao-cao'},'report');else toast('Bản mô phỏng không có thư mục báo cáo.')}
   else if(b.dataset.drop){const id=b.dataset.drop;b.disabled=true;
     if(live){const j=await hostAct({do:'plan_drop',id},'brain');b.disabled=false;if(!j.error){LIVE.ke_hoach.forEach(p=>{if(p.id===id)p.tt='bo'});renderKh(true)}}
     else{const p=DEMO_KH.find(x=>x.id===id);if(p){p.tt='bo';log('brain','Người điều hành bỏ kế hoạch “'+short(p.muc_tieu,60)+'”');toast('Đã bỏ kế hoạch.')}renderKh(true)}}

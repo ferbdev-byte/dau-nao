@@ -268,7 +268,7 @@ def report_info():
     best = None
     try:
         for n in os.listdir(d):
-            if n.lower().endswith('.md'):
+            if n.lower().endswith('.md') and n.lower().startswith('bao-cao-'):   # bao cao cuoi cua ke hoach (Ke-hoach-*.md) khong phai bao cao ngay
                 m = os.path.getmtime(os.path.join(d, n))
                 if best is None or m > best[1]:
                     best = (n, m)
@@ -876,6 +876,21 @@ def kh_tick():
                 emit('plan', 'Kế hoạch “%s” xong cả %d bước' % (ten, len(kh['buoc'])), kh=kh['id'])
             if doi or giao:
                 kh_luu(kh)
+        for kh in KE_HOACH.values():       # ke hoach xong ca, quan ly da soat xong: dung bao cao cuoi mot lan
+            if not ke_hoach.can_bao_cao(kh, KH_SOAT):
+                continue
+            ten_file = 'Ke-hoach-%s.md' % kh['id'][3:]
+            try:
+                os.makedirs(BAOCAO, exist_ok=True)
+                with open(os.path.join(BAOCAO, ten_file + '.tmp'), 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(ke_hoach.bao_cao(kh))
+                os.replace(os.path.join(BAOCAO, ten_file + '.tmp'), os.path.join(BAOCAO, ten_file))
+            except OSError:
+                logerr()
+                continue
+            kh['bao_cao'] = ten_file
+            kh_luu(kh)
+            emit('plan', 'Kế hoạch “%s”: báo cáo cuối là %s trong _DAU-NAO\\Bao-cao' % (mien.tieu_de(kh['muc_tieu'], 60), ten_file), kh=kh['id'])
 
 
 # ---------- Quay lay tai lieu: nhan vien noi mot cau, may chu dua dung file ve thu muc cua ho ----------
