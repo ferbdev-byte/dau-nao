@@ -19,7 +19,7 @@ from thienkhu.phong.marketing import Marketing  # noqa: E402
 from thienkhu.phong.giao_lien import GiaoLien  # noqa: E402
 from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
 from thienkhu.phong.thu_ky import ThuKy  # noqa: E402
-from thienkhu.phong.so_quy import SoQuy  # noqa: E402
+from thienkhu.phong.so_sach import SoSach  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -94,7 +94,8 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy'} | set(hop_thu.TEN_CU)
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy'}   # _so-quy: thu muc cua ban thu so thu chi da bo, de khong thanh ho so
+SO_SACH = 'Ke-toan'   # trong thu muc cua tung nguoi: so sach ke toan bo vao cuoi ngay. Khong phai ho so chung: khong lap muc luc, khong dua cho ban khac (thienkhu/phong/so_sach.py) | set(hop_thu.TEN_CU)
 # Tay May: cong cu dieu khien ung dung tren may host (agent-desktop). May chu chi xem da cai chua va lan dung gan nhat, khong bao gio chay no.
 # Hai noi co the cai: thu muc rieng trong .local (noi moi chuong trinh deu thay) va thu muc npm toan may.
 AD_GOI_DS = [os.path.join(HOME, '.local', 'agent-desktop-cli', 'node_modules', 'agent-desktop', 'package.json'),
@@ -210,7 +211,8 @@ def walk():
     cur = {}
     for root, dirs, files in os.walk(KHO):
         inside_brain = os.path.basename(root).lower() == '_dau-nao'
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not (inside_brain and d.lower() == 'van-phong')]
+        cua_nguoi = os.path.normcase(os.path.dirname(root)) == os.path.normcase(os.path.join(KHO, 'Nhan-vien'))     # root la thu muc cua mot nguoi
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not (inside_brain and d.lower() == 'van-phong') and not (cua_nguoi and d == SO_SACH)]
         for n in files:
             if skip_file(n):
                 continue
@@ -800,7 +802,7 @@ def tk_act(do, b):
             return {'msg': ('Đã khoá tài khoản của %s. Bàn Việc trên máy đó không vào được nữa sau khi đồng bộ.' if khoa else 'Đã mở khoá tài khoản của %s. Mật khẩu vẫn như cũ.') % nguoi}
         tai_khoan.doi(KHO, nguoi, now, quyen=quyen)
         emit('hub', 'Người điều hành đổi tài khoản Bàn Việc của %s thành tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
-        return {'msg': ('Bàn %s giờ là tài khoản kế toán: Bàn Việc mở ra màn hình Sổ thu chi.' if quyen else 'Bàn %s giờ là tài khoản văn phòng: Bàn Việc mở ra bàn làm việc.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
+        return {'msg': ('Bàn %s giờ là tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách cuối ngày.' if quyen else 'Bàn %s giờ là tài khoản văn phòng: Bàn Việc mở ra bàn làm việc.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
     except OSError:
         logerr()
         return {'error': 'Không ghi được file tài khoản, xem server.log.'}
@@ -1995,16 +1997,25 @@ def mo_trang(url):
 
 
 # ---------- Phong ban la mo-dun: them mot phong moi la them mot lop trong thienkhu/phong va ghi ten vao day ----------
-def so_quy_nguoi():
+def ban_ke_toan():
+    """Ten cac ban co tai khoan loai ke toan."""
     with lock:
-        return [u['name'] for u in snap.get('staff_base', [])]
+        ten = [u['name'] for u in snap.get('staff_base', [])]
+    return [n for n in ten if 'ke-toan' in tai_khoan.xem(KHO, n)['quyen']]
+
+
+def mo_thu_muc(p):
+    try:
+        os.startfile(p)
+    except (OSError, AttributeError):
+        logerr()
 
 
 PHONG = phong.hop_le([
     KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: kt_khoa(), mo_trang=lambda u: mo_trang(u)),
     TayMay(AD_GOI_DS, AD_NHA),
     Marketing([os.path.join(KHO, 'Nhan-vien', DOI_NGUOI, ky_nang.TEN), KN_CHUNG], doc_vai=lambda: ky_nang.doc_vai(VAI_CHUNG), doi=lambda: doi_may_xem()),
-    SoQuy(KHO, nguoi=lambda: so_quy_nguoi()),
+    SoSach(KHO, ban=lambda: ban_ke_toan(), mo=lambda p: mo_thu_muc(p)),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")

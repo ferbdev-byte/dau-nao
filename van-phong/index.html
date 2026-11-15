@@ -344,31 +344,20 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .khoa-hop input:focus-visible,.tk-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.khoa-hop .btn{align-self:flex-start;margin-top:4px}
 .tk-tam{margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:var(--t-yellow);color:#3d2f00;font-size:13px;line-height:1.5}.tk-tam code{display:inline-block;font:700 19px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;margin:2px 8px 4px 0;user-select:all}.tk-tam .btn{font-size:12px;padding:3px 10px;margin-right:6px}
 .tk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.tk-o input[type=password]{font-size:13.5px;padding:6px 9px;flex:1 1 190px}.tk-o label{display:inline-flex;gap:6px;align-items:center;font-size:13px}.tk-loai{display:inline-flex;gap:12px;align-items:center;border:0;padding:0;margin:0;min-width:0}.tk-loai legend{float:left;padding:0;margin-right:10px;font-size:13px;color:var(--muted)}.tk-o .btn{font-size:12px;padding:4px 11px}
-/* sổ thu chi: giao diện của tài khoản kế toán. Tài khoản kế toán mở Bàn Việc ra màn hình này thay cho bàn làm việc văn phòng; tài khoản văn phòng không có đường nào tới đây */
-.sq-man{position:fixed;inset:0;z-index:1500;background:var(--bg);overflow-y:auto;padding:0 clamp(14px,3vw,40px) 44px}.sq-man[hidden]{display:none}
-.sq-dau{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:18px 0 14px;background:var(--bg);max-width:1280px;margin:0 auto}
-.sq-dau h1{margin:0;font-family:var(--display);font-size:27px;line-height:1.15}.sq-dau p{margin:3px 0 0;color:var(--muted);font-size:13.5px}.sq-dau-nut{display:flex;gap:8px}
-.sq-luoi{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:20px;align-items:start;max-width:1280px;margin:0 auto}
-@media (max-width:900px){.sq-luoi{grid-template-columns:1fr}}
-.sq-o-lon{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.sq-o-lon .sq-f{border:0;padding:0;margin:0 0 6px}.sq-o-lon .sq-the{grid-template-columns:1fr 1fr}
-body .toast{z-index:2100}   /* lời báo phải nổi trên màn hình sổ và màn hình khoá */
-.sq-the{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}.sq-the div{padding:12px 14px;border-radius:14px;background:var(--s2,var(--panel2));min-width:0}
-.sq-the dt{font-size:12.5px;color:var(--muted)}.sq-the dd{margin:3px 0 0;font-family:var(--display);font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sq-the .am dd{color:var(--danger)}
-.sq-f{border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:0 0 20px;display:flex;flex-direction:column;gap:12px}.sq-f h3{margin:0;font-size:15px}
-.sq-chon{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel2)}.sq-chon input{position:absolute;opacity:0;pointer-events:none}
-.sq-chon span{display:block;padding:6px 16px;border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--muted)}.sq-chon input:checked+span{background:var(--accent);color:var(--on-accent)}.sq-chon input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
-.sq-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px}.sq-o .sq-rong{grid-column:1/-1}
-.sq-o label,.sq-dk label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
-.sq-o input,.sq-o select,.sq-dk input{font:inherit;font-size:14.5px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;min-width:0;width:100%;box-sizing:border-box}
-.sq-o input:focus-visible,.sq-o select:focus-visible,.sq-dk input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.sq-tien input{font-family:var(--display);font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
-.sq-tra{display:flex;gap:8px;align-items:center;font-size:13.5px}.sq-f .btn{align-self:flex-start}.sq-f .err{margin:0}
-.sq-thang{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.sq-thang b{min-width:112px;text-align:center;font-size:15px}.sq-thang span{flex:1;min-width:160px;color:var(--muted);font-size:13px}.sq-thang .btn{font-size:13px;padding:4px 12px}
-.sq-cuon{overflow-x:auto;margin:0 0 14px}.sq-bang{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
-.sq-bang th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}.sq-bang td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.sq-bang .so{text-align:right;white-space:nowrap}.sq-bang td:first-child{white-space:nowrap;color:var(--muted)}.sq-bang small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.sq-bang .thu{color:#127a4b}.sq-bang .chi{color:var(--fg)}.sq-bang .cho{color:var(--muted)}.sq-bang tr.huy td{color:var(--muted)}.sq-bang tr.huy b,.sq-bang tr.huy .so{text-decoration:line-through}.qd .sq-nut .btn{font-size:12px;padding:2px 9px}
-.sq-bang td:nth-child(2){width:99%}.sq-sai{font:inherit;font-size:12px;color:var(--muted);background:none;border:0;padding:0;margin-top:4px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.sq-sai:hover,.sq-sai:focus-visible{color:var(--danger)}
-.sq-bang td.trong{color:var(--muted);padding:18px 0}.sq-dk{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.sq-dk label{flex:1 1 150px}
+/* giao diện của tài khoản kế toán: một chỗ để bỏ file sổ sách cuối ngày. Tài khoản kế toán mở Bàn Việc ra màn hình này thay cho bàn làm việc văn phòng */
+.kt-man{position:fixed;inset:0;z-index:1500;background:var(--bg);overflow-y:auto;padding:0 clamp(14px,3vw,40px) 44px}.kt-man[hidden]{display:none}
+.kt-dau{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:22px 0 18px;max-width:1080px;margin:0 auto}
+.kt-dau h1{margin:0;font-family:var(--display);font-size:27px;line-height:1.15}.kt-dau p{margin:3px 0 0;color:var(--muted);font-size:13.5px}
+.kt-luoi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;max-width:1080px;margin:0 auto}
+@media (max-width:820px){.kt-luoi{grid-template-columns:1fr}}
+.kt-o{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;min-width:0}.kt-o h2{margin:0 0 12px;font-size:17px}.kt-o h2 small{font-weight:500;color:var(--muted);font-size:13px}.kt-o h3{margin:20px 0 10px;font-size:13.5px;color:var(--muted);font-weight:600}
+.kt-tha{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:34px 20px;border:2px dashed var(--line);border-radius:16px;background:var(--panel2);cursor:pointer;transition:border-color .2s,background .2s}
+.kt-tha:hover,.kt-tha:focus-visible,.kt-tha.keo{border-color:var(--accent);background:var(--t-blue);outline:none}.kt-tha svg{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.kt-tha h2{margin:6px 0 0;font-family:var(--display);font-size:21px}.kt-tha p{margin:0;color:var(--muted);font-size:14px;line-height:1.5;max-width:38ch}
+.kt-dang{list-style:none;margin:10px 0 0;padding:0;font-size:13px}.kt-dang li{padding:3px 0;color:var(--muted)}.kt-dang li.loi{color:var(--danger)}
+.kt-noi{margin:14px 0 12px;padding:10px 12px;border-radius:12px;background:var(--t-green);font-size:13.5px;line-height:1.45}.kt-noi.yeu{background:var(--t-yellow)}
+.kt-ds{max-height:none}.kt-ds li{border-left-color:var(--line)}.kt-ds li.moi{border-left-color:var(--accent)}
+body .toast{z-index:2100}   /* lời báo phải nổi trên màn hình kế toán và màn hình khoá */
 .lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
 .lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
 .lai-o textarea{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:13.5px;line-height:1.45;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;resize:vertical}
@@ -1085,37 +1074,29 @@ html.lenis,html.lenis body{height:auto}
     </div>
   </main>
 
-  <div class="sq-man" id="sq-man" data-lenis-prevent hidden>
-    <header class="sq-dau">
-      <div><h1>Sổ thu chi</h1><p id="sq-ai">Ghi tiền vào, tiền ra của công ty</p></div>
-      <div class="sq-dau-nut"><button type="button" class="btn" id="sq-thoat">Đăng xuất</button></div>
+  <div class="kt-man" id="kt-man" data-lenis-prevent hidden>
+    <header class="kt-dau">
+      <div><h1>Sổ sách kế toán</h1><p id="kt-ai"></p></div>
+      <button type="button" class="btn" id="kt-thoat">Đăng xuất</button>
     </header>
-    <div class="sq-luoi">
-      <section class="sq-o-lon" aria-label="Tiền đang có và ghi khoản mới">
-        <dl class="sq-the" id="sq-the"></dl>
-        <form class="sq-f" id="sq-f" novalidate>
-          <h3>Ghi một khoản</h3>
-          <div class="sq-chon" role="radiogroup" aria-label="Loại khoản"><label><input type="radio" name="loai" value="chi" checked><span>Khoản chi</span></label><label><input type="radio" name="loai" value="thu"><span>Khoản thu</span></label></div>
-          <div class="sq-o">
-            <label class="sq-tien">Số tiền (đồng)<input name="tien" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="350.000" required></label>
-            <label>Ngày<input name="ngay" type="date" required></label>
-            <label>Tiền ở đâu<select name="quy"><option value="tien-mat">Tiền mặt</option><option value="ngan-hang">Ngân hàng</option></select></label>
-            <label class="sq-rong">Nội dung<input name="noi_dung" maxlength="300" placeholder="Mua dầu máy cắt" required></label>
-            <label>Người liên quan<input name="doi_tac" maxlength="120" list="sq-ten" placeholder="Tiệm vật tư, khách, nhân viên"></label>
-            <label>Chứng từ<input name="chung_tu" maxlength="120" placeholder="Số hoá đơn, biên nhận"></label>
-          </div>
-          <datalist id="sq-ten"></datalist>
-          <label class="sq-tra"><input type="checkbox" name="da_tra" checked> <span id="sq-tra-chu">Tiền đã trả xong</span></label>
-          <p class="err" id="sq-err" role="alert" hidden></p>
-          <button type="submit" class="btn go" id="sq-ghi">Ghi vào sổ</button>
-        </form>
-        <details class="gap"><summary>Số dư đầu kỳ</summary><p class="fine">Tiền đang có trong quỹ lúc bắt đầu dùng sổ. Khai một lần; khai lại thì số mới thay số cũ.</p>
-          <form class="sq-dk" id="sq-dk"><label>Tiền mặt<input name="tien-mat" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><label>Ngân hàng<input name="ngan-hang" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><button type="submit" class="btn">Lưu số dư đầu kỳ</button></form></details>
+    <div class="kt-luoi">
+      <section class="kt-o" aria-label="Bỏ file sổ sách vào">
+        <div class="kt-tha" id="kt-tha" role="button" tabindex="0" aria-describedby="kt-mo-ta">
+          <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><path d="M6 14a4 4 0 0 1 4-4h9l4 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><path d="M24 34V22m0 0l-5 5m5-5l5 5"/></svg>
+          <h2>Bỏ file sổ sách vào đây</h2>
+          <p id="kt-mo-ta">Làm số liệu như bạn vẫn làm. Cuối ngày kéo file thả vào đây, hoặc bấm để chọn. Máy tự đưa về máy chủ.</p>
+          <input type="file" id="kt-in" multiple hidden>
+        </div>
+        <ul class="kt-dang" id="kt-dang"></ul>
+        <p class="kt-noi" id="kt-noi"></p>
+        <button type="button" class="btn" id="kt-mo">Mở thư mục Ke-toan</button>
+        <p class="fine">Lưu thẳng file vào thư mục Ke-toan cũng được: mọi thứ trong thư mục đó tự đồng bộ về máy chủ, không phải bấm gì.</p>
       </section>
-      <section class="sq-o-lon" aria-label="Sổ theo tháng và công nợ">
-        <div class="sq-thang"><button type="button" class="btn" id="sq-truoc" aria-label="Tháng trước">‹</button><b id="sq-thang-ten"></b><button type="button" class="btn" id="sq-sau" aria-label="Tháng sau">›</button><span id="sq-tong"></span><button type="button" class="btn" id="sq-xuat">Xuất Excel</button></div>
-        <div class="sq-cuon"><table class="sq-bang"><thead><tr><th scope="col">Ngày</th><th scope="col">Khoản</th><th scope="col" class="so">Số tiền</th><th scope="col" class="so">Số dư quỹ</th></tr></thead><tbody id="sq-dong"></tbody></table></div>
-        <details class="gap" id="sq-no-hop"><summary>Công nợ <small id="sq-no-dem"></small></summary><p class="fine">Khoản đã ghi nhưng tiền chưa trả. Trả rồi thì bấm Đã trả: tiền mới tính vào quỹ, theo ngày bấm.</p><ul class="qd" id="sq-no"></ul></details>
+      <section class="kt-o" aria-label="Đã bỏ vào">
+        <h2>Hôm nay đã bỏ vào <small id="kt-dem"></small></h2>
+        <ul class="qd kt-ds" id="kt-ds"></ul>
+        <h3>Những ngày trước</h3>
+        <ul class="qd kt-ds" id="kt-truoc"></ul>
       </section>
     </div>
   </div>
@@ -2319,7 +2300,7 @@ const khList=()=>(live?(LIVE.ke_hoach||[]):DEMO_KH).filter(p=>p.tt!=='bo');
 /* quản lý thường trực: đang trực hay không, và các quyết định gần nhất kèm lý do */
 var qlKey='',opsNhap={},knKey='';
 /* kinh nghiệm đã rút: bàn nào, vai nào, từ việc gì, ai góp ý, đã dặn lại mấy lần; dòng nào không đúng thì bỏ */
-/* tài khoản Bàn Việc của từng bàn: đặt mật khẩu, cho ghi sổ thu chi, khoá. Ô mật khẩu đang có chữ thì không vẽ lại, để không mất chữ đang gõ */
+/* tài khoản Bàn Việc của từng bàn: cấp mật khẩu tạm, chọn loại văn phòng hay kế toán, khoá. Ô mật khẩu đang có chữ thì không vẽ lại, để không mất chữ đang gõ */
 var tkKey='',tkTam={},tkLai={ten:'',luc:0};
 function renderTk(){
   const el=$('tk-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
@@ -2327,7 +2308,7 @@ function renderTk(){
   const co=ds.filter(u=>(u.tai_khoan||{}).co).length;$('tk-dem').textContent=ds.length?'('+co+'/'+ds.length+' bàn đã có)':'';
   $('tk-ds').innerHTML=ds.map(u=>{const t=u.tai_khoan||{},kt=(t.quyen||[]).indexOf('ke-toan')>=0,n=esc(u.name),may=(u.devices||[]).map(d=>d.name).filter(Boolean).join(', ');
     return'<li class="'+(t.co&&!t.khoa?'':'tat')+'"><b>Bàn '+n+(may?', máy '+esc(may):', chưa ghép máy nào')+'</b>'
-      +(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.'+(t.ten?' Người dùng: '+esc(t.ten)+'.':''):t.tam?'Đã cấp mật khẩu tạm '+ago(t.luc)+'. Người dùng chưa đặt tên và mật khẩu mới.':'Người dùng: '+esc(t.ten||'chưa ghi tên')+'. Đã đặt mật khẩu riêng '+ago(t.doi_luc)+'.')+(t.co?(kt?' Tài khoản kế toán: Bàn Việc mở ra Sổ thu chi.':' Tài khoản văn phòng.'):'')
+      +(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.'+(t.ten?' Người dùng: '+esc(t.ten)+'.':''):t.tam?'Đã cấp mật khẩu tạm '+ago(t.luc)+'. Người dùng chưa đặt tên và mật khẩu mới.':'Người dùng: '+esc(t.ten||'chưa ghi tên')+'. Đã đặt mật khẩu riêng '+ago(t.doi_luc)+'.')+(t.co?(kt?' Tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách.':' Tài khoản văn phòng.'):'')
       +(tkTam[u.name]?'<p class="tk-tam">Mật khẩu tạm của bàn '+n+':<br><code>'+esc(tkTam[u.name])+'</code><button type="button" class="btn" data-tk-chep="'+n+'">Chép</button><button type="button" class="btn" data-tk-an="'+n+'">Đã đưa xong</button><br>Chỉ hiện lần này. Đưa cho người dùng bàn này; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.</p>':'')
       +'<div class="tk-o"><fieldset class="tk-loai"><legend>Loại tài khoản</legend><label><input type="radio" name="tk-loai-'+n+'" value="vp" data-tk-loai="'+n+'"'+(kt?'':' checked')+'> Văn phòng</label><label><input type="radio" name="tk-loai-'+n+'" value="kt" data-tk-loai="'+n+'"'+(kt?' checked':'')+'> Kế toán</label></fieldset>'
       +'<button type="button" class="btn" data-tk-cap="'+n+'">'+(t.co?'Cấp lại mật khẩu tạm':'Cấp mật khẩu tạm')+'</button>'+(t.co?'<button type="button" class="btn" data-tk-khoa="'+n+'">'+(t.khoa?'Mở khoá':'Khoá')+'</button>':'')+'</div></li>'}).join('')
@@ -2655,33 +2636,25 @@ async function xinXem(){
   else if(j.tt==='chon'){xinBao('','Có '+ds.length+' tài liệu khớp. Bấm Lấy ở tài liệu bạn cần.');
     $('xin-ds').innerHTML=ds.map(x=>{const l=loaiTep(x.ten);return'<li><div class="pv ba"><i class="loai '+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><span class="nd"><span class="tt">'+esc(x.ten)+'</span><span class="tm">'+(x.loai?'<em>'+esc(x.loai)+'</em>':'')+esc(x.thu_muc)+', '+esc(x.ngay)+', '+x.kb+' KB'+(x.quyen==='duyet'?', cần người điều hành duyệt':'')+'</span></span><button type="button" class="btn go" data-chon="'+x.id+'">Lấy</button></div></li>'}).join('')}
   else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
-/* sổ thu chi: chỉ bàn có quyền kế toán thấy thẻ này. Mọi con số do Bàn Việc tính từ cuốn sổ; trang chỉ bày ra và gửi từng việc lên */
-var sqDL=null,sqThang='',sqLuc=0,sqBan=false;
-const sqTien=n=>Number(n||0).toLocaleString('vi-VN')+' đ',sqNgay=d=>d?d.slice(8)+'/'+d.slice(5,7):'',sqHomNay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function sqCham(o){const so=o.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');o.value=so.replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
-function sqVe(){
-  const d=sqDL;if(!d)return;const q=d.quy,VIEC={tien:['Chi','Thu'],no:['Ghi nợ phải trả','Ghi nợ phải thu'],tra:['Trả nợ','Thu nợ']};
-  $('sq-the').innerHTML=[['Tiền mặt đang có',q['tien-mat'].hien,q['tien-mat'].hien<0],['Ngân hàng đang có',q['ngan-hang'].hien,q['ngan-hang'].hien<0],['Người ta còn nợ mình',d.phai_thu,false],['Mình còn nợ người ta',d.phai_tra,d.phai_tra>0]]
-    .map(x=>'<div'+(x[2]?' class="am"':'')+'><dt>'+x[0]+'</dt><dd>'+sqTien(x[1])+'</dd></div>').join('');
-  $('sq-thang-ten').textContent='Tháng '+d.thang.slice(5)+'/'+d.thang.slice(0,4);$('sq-sau').disabled=d.thang>=d.nay;
-  $('sq-tong').textContent='Thu '+sqTien(d.thu)+', chi '+sqTien(d.chi)+'. Đầu tháng: tiền mặt '+sqTien(q['tien-mat'].dau)+', ngân hàng '+sqTien(q['ngan-hang'].dau)+'.';
-  $('sq-dong').innerHTML=d.dong.map(x=>{const thu=x.loai==='thu',di=x.kieu!=='no'&&x.huy===null,nho=[x.doi_tac,x.chung_tu?'chứng từ '+x.chung_tu:'',q[x.quy].ten,x.huy!==null?'Đã báo sai: '+x.huy:x.kieu==='no'?(x.da_tra?'đã trả sau đó':'chưa trả'):''].filter(Boolean).join(' · ');
-    return'<tr'+(x.huy!==null?' class="huy"':'')+'><td>'+sqNgay(x.ngay)+'</td><td><b>'+VIEC[x.kieu][thu?1:0]+'</b> '+esc(x.noi_dung)+'<small>'+esc(nho)+(x.kieu==='no'?' · '+sqTien(x.tien):'')+'</small>'
-      +(x.huy===null&&x.kieu!=='tra'?'<button type="button" class="sq-sai" data-sq-huy="'+esc(x.id)+'">Báo sai dòng này</button>':'')+'</td>'
-      +'<td class="so '+(di?(thu?'thu':'chi'):'cho')+'">'+(x.kieu==='no'&&x.huy===null?'ghi nợ':(thu?'+':'−')+sqTien(x.tien))+'</td><td class="so">'+(x.so_du===null?'':sqTien(x.so_du))+'</td></tr>'}).join('')
-    ||'<tr><td colspan="4" class="trong">'+(d.so_khoan?'Tháng này chưa ghi khoản nào.':'Sổ còn trống. Khai số dư đầu kỳ ở cuối trang rồi ghi khoản đầu tiên ở trên.')+'</td></tr>';
-  $('sq-no-dem').textContent=d.no.length?'('+d.no.length+')':'';
-  $('sq-no').innerHTML=d.no.map(x=>'<li class="'+(x.loai==='chi'?'hoi':'')+'"><b>'+(x.loai==='thu'?esc(x.doi_tac)+' còn nợ mình ':'Mình còn nợ '+esc(x.doi_tac)+' ')+sqTien(x.tien)+'</b>'+esc(x.noi_dung)+'<small>Ghi ngày '+sqNgay(x.ngay)+'/'+x.ngay.slice(0,4)+', '+q[x.quy].ten.toLowerCase()+(x.chung_tu?', chứng từ '+esc(x.chung_tu):'')+'</small>'
-    +'<div class="nut2 sq-nut"><button type="button" class="btn" data-sq-tra="'+esc(x.id)+'">Đã trả hôm nay</button></div></li>').join('')||'<li class="none">Không ai nợ ai.</li>';
-  $('sq-ten').innerHTML=d.doi_tac.map(t=>'<option value="'+esc(t)+'">').join('');
-}
-function sqDat(mo){$('sq-man').hidden=!mo;
-  if(mo){const t=LIVE.tram||{};document.title='Sổ thu chi '+ORG;$('sq-ai').textContent=ORG+', bàn '+t.ten+(t.nguoi_dung?', '+t.nguoi_dung:'')+'. Sổ chỉ ghi lại tiền vào, tiền ra; không chuyển tiền, không làm thuế.';sqTai(sqThang)}}
-async function sqTai(thang){
-  if(!sqBan)return;let j;try{const r=await fetch('/api/so'+(thang?'?thang='+encodeURIComponent(thang):''),{cache:'no-store'});j=await r.json()}catch(e){return}
-  if(j&&j.quy){sqDL=j;sqThang=j.thang;sqLuc=Date.now();sqVe()}}
-async function sqGui(b){const j=await tramPost('/api/so',Object.assign({thang:sqThang},b));if(j.loi){toast(j.loi,true);return false}if(j.so){sqDL=j.so;sqThang=j.so.thang;sqLuc=Date.now();sqVe()}return true}
-function sqDoiThang(k){if(!sqDL)return;const y=+sqDL.thang.slice(0,4),m=+sqDL.thang.slice(5)+k,d=new Date(y,m-1,1);sqTai(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+/* giao diện của tài khoản kế toán: kế toán làm số liệu bằng công cụ của mình, cuối ngày bỏ file vào thư mục Ke-toan, Syncthing tự đưa về máy chủ.
+   Màn hình này chỉ nhận file thả vào, mở thư mục, và kể lại hôm nay đã bỏ vào gì. Loại tài khoản do máy chủ chọn lúc cấp */
+var ktBan=false,ktLuc=0,ktDang=[];
+function ktVe(d){
+  const gio=t=>{const x=new Date(t*1000);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
+  $('kt-dem').textContent=d.so_hom_nay?'('+d.so_hom_nay+' file)':'';
+  $('kt-ds').innerHTML=d.hom_nay.map(x=>{const l=loaiTep(x.ten);return'<li class="moi"><b>'+esc(x.ten.split('/').pop())+'</b><small>'+(l[1]?esc(l[1])+', ':'')+x.kb.toLocaleString('vi-VN')+' KB, lúc '+gio(x.luc)+(x.ten.indexOf('/')>=0?', trong '+esc(x.ten.split('/').slice(0,-1).join('/')):'')+'</small></li>'}).join('')
+    ||'<li class="none">Hôm nay chưa có file nào. Cuối ngày bỏ file sổ sách vào ô bên cạnh.</li>';
+  $('kt-truoc').innerHTML=d.gan_day.map(x=>'<li><b>'+x.ngay.slice(8)+'/'+x.ngay.slice(5,7)+'/'+x.ngay.slice(0,4)+'</b>'+x.so+' file</li>').join('')||'<li class="none">Chưa có ngày nào.</li>';
+  const t=LIVE.tram||{},yeu=t.tuoi==null||t.tuoi>600,n=$('kt-noi');n.className='kt-noi'+(yeu?' yeu':'');
+  n.textContent=yeu?'Chưa thấy máy chủ. File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối lại được.':'Đang nối với máy chủ. File bỏ vào thường về tới máy chủ trong vòng một phút.';
+  $('kt-dang').innerHTML=ktDang.map(x=>'<li class="'+x.tt+'">'+esc(x.ten)+': '+(x.tt==='dang'?'đang chép vào thư mục…':esc(x.loi||''))+'</li>').join('')}
+async function ktTai(){if(!ktBan)return;ktLuc=Date.now();let j;try{j=await (await fetch('/api/ke-toan',{cache:'no-store'})).json()}catch(e){return}if(j&&j.hom_nay)ktVe(j)}
+async function ktGui(files){
+  let xong=0;for(const f of Array.prototype.slice.call(files,0,30)){const x={ten:f.name,tt:'dang'};ktDang.unshift(x);ktTai();
+    let j;try{j=await (await fetch('/api/ke-toan/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Bàn Việc không trả lời.'}}
+    if(j.loi){x.tt='loi';x.loi=j.loi}else{ktDang.splice(ktDang.indexOf(x),1);xong++}}
+  await ktTai();if(xong)toast('Đã bỏ '+xong+' file vào sổ sách. Máy tự đưa về máy chủ.');if(ktDang.some(x=>x.tt==='loi'))toast('Có file chưa bỏ vào được, xem dòng đỏ.',true)}
+function ktDat(mo){$('kt-man').hidden=!mo;if(mo){const t=LIVE.tram||{};document.title='Sổ sách kế toán '+ORG;$('kt-ai').textContent=ORG+', bàn '+t.ten+(t.nguoi_dung?', '+t.nguoi_dung:'');ktTai()}}
 /* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
 var khoaDang=null,khoaDoi=false;
 function khoaXem(){
@@ -2699,8 +2672,8 @@ function khoaXem(){
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
   khoaXem();if(khoaDang)return;
-  {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ thu chi, văn phòng thì là bàn làm việc */
-    if(co!==sqBan){sqBan=co;sqDat(co)}else if(co&&Date.now()-sqLuc>30000){sqLuc=Date.now();sqTai(sqThang)}}
+  {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
+    if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
@@ -2746,22 +2719,12 @@ if(tramOn){
     else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
-  {const f=$('sq-f'),dk=$('sq-dk'),doiChu=()=>{const thu=f.loai.value==='thu',tra=f.da_tra.checked;$('sq-tra-chu').textContent=thu?'Tiền đã nhận đủ':'Tiền đã trả xong';$('sq-ghi').textContent=tra?'Ghi vào sổ':thu?'Ghi nợ phải thu':'Ghi nợ phải trả'};
-    f.ngay.value=sqHomNay();f.addEventListener('change',doiChu);f.tien.addEventListener('input',()=>{sqCham(f.tien);$('sq-err').hidden=true});
-    [dk['tien-mat'],dk['ngan-hang']].forEach(o=>o.addEventListener('input',()=>sqCham(o)));
-    f.addEventListener('submit',async ev=>{ev.preventDefault();const e=$('sq-err'),n=$('sq-ghi'),tien=+f.tien.value.replace(/\D/g,'');
-      const loi=!tien?'Gõ số tiền.':f.noi_dung.value.trim().length<2?'Viết nội dung: tiền này để làm gì.':!f.da_tra.checked&&!f.doi_tac.value.trim()?'Khoản chưa trả thì phải ghi người liên quan, để biết ai nợ ai.':'';
-      if(loi){e.textContent=loi;e.hidden=false;return}e.hidden=true;n.disabled=true;
-      const ok=await sqGui({viec:'ghi',loai:f.loai.value,ngay:f.ngay.value,tien,quy:f.quy.value,doi_tac:f.doi_tac.value,noi_dung:f.noi_dung.value,chung_tu:f.chung_tu.value,da_tra:f.da_tra.checked,thang:f.ngay.value.slice(0,7)});n.disabled=false;
-      if(ok){toast('Đã ghi vào sổ.');f.tien.value=f.noi_dung.value=f.doi_tac.value=f.chung_tu.value='';f.da_tra.checked=true;doiChu();f.tien.focus()}});
-    dk.addEventListener('submit',async ev=>{ev.preventDefault();let ok=true;for(const k of ['tien-mat','ngan-hang']){const v=dk[k].value.replace(/\D/g,'');if(v!=='')ok=await sqGui({viec:'dau-ky',quy:k,tien:+v})&&ok}if(ok){toast('Đã lưu số dư đầu kỳ.');dk.reset()}});
-    $('sq-truoc').addEventListener('click',()=>sqDoiThang(-1));$('sq-sau').addEventListener('click',()=>sqDoiThang(1));
-    $('sq-xuat').addEventListener('click',async ev=>{ev.target.disabled=true;const j=await tramPost('/api/so',{viec:'xuat',thang:sqThang});ev.target.disabled=false;toast(j.loi||('Đã xuất '+j.ten+' và mở bằng Excel. File nằm trong thư mục _so-quy của thư mục làm việc.'),!!j.loi)});
-    $('sq-thoat').addEventListener('click',async()=>{await tramPost('/api/dang-xuat');location.reload()});
-    $('sq-man').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
-      if(b.dataset.sqHuy){const ly=prompt('Vì sao dòng này sai? Dòng sẽ bị gạch và không tính vào quỹ nữa, nhưng vẫn nằm trong sổ.');if(ly&&ly.trim().length>=4)await sqGui({viec:'huy',id:b.dataset.sqHuy,ly_do:ly});else if(ly!==null)toast('Viết lý do, ít nhất 4 ký tự.',true)}
-      else if(b.dataset.sqTra){b.disabled=true;if(await sqGui({viec:'tra',id:b.dataset.sqTra,ngay:sqHomNay()}))toast('Đã ghi là đã trả hôm nay. Tiền tính vào quỹ từ hôm nay.');else b.disabled=false}});
-    }
+  {const th=$('kt-tha'),ti=$('kt-in');th.addEventListener('click',()=>ti.click());th.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ti.click()}});
+    ti.addEventListener('change',()=>{if(ti.files.length)ktGui(ti.files);ti.value=''});
+    ['dragenter','dragover'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.add('keo')}));['dragleave','drop'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.remove('keo')}));
+    th.addEventListener('drop',ev=>{if(ev.dataTransfer&&ev.dataTransfer.files.length)ktGui(ev.dataTransfer.files)});
+    $('kt-mo').addEventListener('click',async()=>{const j=await tramPost('/api/mo',{noi:'ke-toan'});if(j.loi)toast(j.loi,true)});
+    $('kt-thoat').addEventListener('click',async()=>{await tramPost('/api/dang-xuat');location.reload()})}
   $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),o2=$('khoa-mk2'),ten=$('khoa-ten-o'),e=$('khoa-err'),n=$('khoa-nut'),bao=(c,cho)=>{e.textContent=c;e.hidden=false;(cho||o).focus()};
     if(khoaDoi){if(ten.value.trim().length<2)return bao('Viết tên của bạn.',ten);if(o.value.length<8)return bao('Mật khẩu mới cần ít nhất 8 ký tự.');if(o.value!==o2.value)return bao('Hai lần gõ mật khẩu mới chưa giống nhau.',o2);
       n.disabled=true;const j=await tramPost('/api/doi-mat-khau',{ten:ten.value,mat_khau:o.value});n.disabled=false;if(j.ok){o.value=o2.value='';location.reload();return}return bao(j.loi||'Chưa lưu được.')}

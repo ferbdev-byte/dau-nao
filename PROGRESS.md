@@ -6,6 +6,7 @@ Cập nhật lần cuối: 16/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 16/11/2026 | #83 | Bỏ sổ thu chi trong Bàn Việc. Tài khoản kế toán mở ra màn hình bỏ sổ sách: kế toán làm số liệu bằng công cụ quen dùng, cuối ngày thả file vào hoặc lưu thẳng vào thư mục `Ke-toan`, máy tự đồng bộ về máy chủ; toà Sổ Sách đếm file đã nhận hôm nay và mở thư mục đó |
 | 16/11/2026 | #82 | Hai loại tài khoản Bàn Việc, chọn lúc cấp trên máy chủ: văn phòng mở ra bàn làm việc, kế toán mở ra màn hình Sổ thu chi riêng, rộng cả cửa sổ |
 | 15/11/2026 | #81 | Mật khẩu Bàn Việc do máy chủ sinh ngẫu nhiên và chỉ là mật khẩu tạm: lần đầu mở, người dùng buộc phải đặt tên của mình và mật khẩu mới; danh sách tài khoản ghi bàn nào ghép với máy nào và người dùng là ai |
 | 15/11/2026 | #80 | Sổ thu chi đơn giản trong Bàn Việc: khoản thu, khoản chi, hai quỹ có số dư luỹ kế, công nợ, báo sai, xuất Excel; trên máy chủ có toà Sổ Quỹ chỉ đọc các con số tổng |
