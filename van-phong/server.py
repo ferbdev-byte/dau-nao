@@ -787,9 +787,9 @@ def tk_act(do, b):
         if do == 'tk_cap':
             mk = tai_khoan.sinh_mat_khau()
             tai_khoan.ghi(KHO, nguoi, tai_khoan.soan(nguoi, mk, quyen, now))
-            emit('hub', 'Người điều hành cấp mật khẩu tạm Bàn Việc cho %s%s' % (nguoi, ', được ghi sổ thu chi' if quyen else ''), owner=nguoi)
+            emit('hub', 'Người điều hành cấp mật khẩu tạm Bàn Việc cho %s, tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
             # mat khau tam di rieng mot khoa, khong nam trong 'msg': 'msg' duoc ghi vao nhat ky, khoa nay thi khong
-            return {'msg': 'Đã cấp mật khẩu tạm cho bàn %s. Đưa cho người dùng bàn đó; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.' % nguoi, 'mat_khau_tam': mk}
+            return {'msg': 'Đã cấp mật khẩu tạm cho bàn %s, tài khoản %s. Đưa cho người dùng bàn đó; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.' % (nguoi, 'kế toán' if quyen else 'văn phòng'), 'mat_khau_tam': mk}
         cu = tai_khoan.moi_nhat(KHO, nguoi)
         if not cu:
             return {'error': '%s chưa có tài khoản. Cấp mật khẩu tạm trước.' % nguoi}
@@ -799,8 +799,8 @@ def tk_act(do, b):
             emit('hub', 'Người điều hành %s tài khoản Bàn Việc của %s' % ('khoá' if khoa else 'mở khoá', nguoi), owner=nguoi)
             return {'msg': ('Đã khoá tài khoản của %s. Bàn Việc trên máy đó không vào được nữa sau khi đồng bộ.' if khoa else 'Đã mở khoá tài khoản của %s. Mật khẩu vẫn như cũ.') % nguoi}
         tai_khoan.doi(KHO, nguoi, now, quyen=quyen)
-        emit('hub', 'Người điều hành %s quyền ghi sổ thu chi của %s' % ('cho' if quyen else 'thu lại', nguoi), owner=nguoi)
-        return {'msg': ('%s được ghi sổ thu chi.' if quyen else '%s không còn ghi sổ thu chi.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
+        emit('hub', 'Người điều hành đổi tài khoản Bàn Việc của %s thành tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
+        return {'msg': ('Bàn %s giờ là tài khoản kế toán: Bàn Việc mở ra màn hình Sổ thu chi.' if quyen else 'Bàn %s giờ là tài khoản văn phòng: Bàn Việc mở ra bàn làm việc.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
     except OSError:
         logerr()
         return {'error': 'Không ghi được file tài khoản, xem server.log.'}

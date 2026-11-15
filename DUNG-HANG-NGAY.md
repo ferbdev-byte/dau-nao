@@ -22,11 +22,11 @@ Gõ vào ô "Cần lấy giấy gì?", ví dụ `hop dong nguyen van a`, rồi E
 
 File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Giấy tờ đã lấy về" để bấm mở.
 
-## Sổ thu chi (chỉ bàn kế toán)
+## Sổ thu chi (tài khoản kế toán)
 
-Bàn được người điều hành cho quyền kế toán sẽ thấy thẻ Sổ thu chi. Sổ là cuốn sổ ghi tiền của công ty: nó không chuyển tiền, không làm thuế, không xuất hoá đơn.
+Người điều hành cấp cho bạn tài khoản loại Kế toán thì Bàn Việc của bạn mở ra màn hình Sổ thu chi, không phải bàn làm việc văn phòng. Sổ là cuốn sổ ghi tiền của công ty: nó không chuyển tiền, không làm thuế, không xuất hoá đơn.
 
-- Lần đầu: mở mục Số dư đầu kỳ ở cuối thẻ, khai tiền mặt và tiền ngân hàng đang có.
+- Lần đầu: mở mục Số dư đầu kỳ ở cột bên trái, khai tiền mặt và tiền ngân hàng đang có.
 - Mỗi lần tiền vào hoặc ra: chọn Khoản thu hay Khoản chi, gõ số tiền, nội dung, người liên quan, số chứng từ, rồi bấm Ghi vào sổ.
 - Tiền chưa trả thì bỏ dấu tick "Tiền đã trả xong": khoản đó thành công nợ. Khi trả rồi, mở mục Công nợ bấm Đã trả hôm nay.
 - Ghi nhầm thì bấm "Báo sai dòng này" và viết lý do. Dòng bị gạch, không tính vào quỹ nữa, nhưng không mất; rồi ghi lại dòng đúng.

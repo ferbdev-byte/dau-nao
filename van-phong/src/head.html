@@ -343,8 +343,15 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .khoa-hop input,.tk-o input[type=password]{font:inherit;font-size:16px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;min-width:0;box-sizing:border-box}
 .khoa-hop input:focus-visible,.tk-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.khoa-hop .btn{align-self:flex-start;margin-top:4px}
 .tk-tam{margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:var(--t-yellow);color:#3d2f00;font-size:13px;line-height:1.5}.tk-tam code{display:inline-block;font:700 19px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;margin:2px 8px 4px 0;user-select:all}.tk-tam .btn{font-size:12px;padding:3px 10px;margin-right:6px}
-.tk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.tk-o input[type=password]{font-size:13.5px;padding:6px 9px;flex:1 1 190px}.tk-o label{display:inline-flex;gap:6px;align-items:center;font-size:13px}.tk-o .btn{font-size:12px;padding:4px 11px}
-/* sổ thu chi trong Bàn Việc */
+.tk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.tk-o input[type=password]{font-size:13.5px;padding:6px 9px;flex:1 1 190px}.tk-o label{display:inline-flex;gap:6px;align-items:center;font-size:13px}.tk-loai{display:inline-flex;gap:12px;align-items:center;border:0;padding:0;margin:0;min-width:0}.tk-loai legend{float:left;padding:0;margin-right:10px;font-size:13px;color:var(--muted)}.tk-o .btn{font-size:12px;padding:4px 11px}
+/* sổ thu chi: giao diện của tài khoản kế toán. Tài khoản kế toán mở Bàn Việc ra màn hình này thay cho bàn làm việc văn phòng; tài khoản văn phòng không có đường nào tới đây */
+.sq-man{position:fixed;inset:0;z-index:1500;background:var(--bg);overflow-y:auto;padding:0 clamp(14px,3vw,40px) 44px}.sq-man[hidden]{display:none}
+.sq-dau{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:18px 0 14px;background:var(--bg);max-width:1280px;margin:0 auto}
+.sq-dau h1{margin:0;font-family:var(--display);font-size:27px;line-height:1.15}.sq-dau p{margin:3px 0 0;color:var(--muted);font-size:13.5px}.sq-dau-nut{display:flex;gap:8px}
+.sq-luoi{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:20px;align-items:start;max-width:1280px;margin:0 auto}
+@media (max-width:900px){.sq-luoi{grid-template-columns:1fr}}
+.sq-o-lon{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.sq-o-lon .sq-f{border:0;padding:0;margin:0 0 6px}.sq-o-lon .sq-the{grid-template-columns:1fr 1fr}
+body .toast{z-index:2100}   /* lời báo phải nổi trên màn hình sổ và màn hình khoá */
 .sq-the{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}.sq-the div{padding:12px 14px;border-radius:14px;background:var(--s2,var(--panel2));min-width:0}
 .sq-the dt{font-size:12.5px;color:var(--muted)}.sq-the dd{margin:3px 0 0;font-family:var(--display);font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sq-the .am dd{color:var(--danger)}
 .sq-f{border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:0 0 20px;display:flex;flex-direction:column;gap:12px}.sq-f h3{margin:0;font-size:15px}
@@ -940,7 +947,7 @@ html.lenis,html.lenis body{height:auto}
           <ul class="qd" id="ql-ds"></ul>
           <details class="gap" id="tk-hop" hidden>
             <summary>Tài khoản Bàn Việc <small id="tk-dem"></small></summary>
-            <p class="fine">Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Bấm Cấp mật khẩu tạm cho một bàn, đưa mật khẩu đó cho người dùng; lần đầu mở Bàn Việc họ phải đặt tên của mình và một mật khẩu mới. Mật khẩu tạm chỉ hiện một lần; máy chủ chỉ lưu mã băm.</p>
+            <p class="fine">Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Chọn loại tài khoản (văn phòng hoặc kế toán), bấm Cấp mật khẩu tạm, rồi đưa mật khẩu đó cho người dùng; lần đầu mở Bàn Việc họ phải đặt tên của mình và một mật khẩu mới. Mật khẩu tạm chỉ hiện một lần; máy chủ chỉ lưu mã băm.</p>
             <ul class="qd" id="tk-ds"></ul>
           </details>
           <details class="gap" id="kn-hop" hidden>
@@ -998,7 +1005,6 @@ html.lenis,html.lenis body{height:auto}
         <div class="the" role="tablist" aria-label="Chọn bảng">
           <button type="button" role="tab" id="the-giay" data-the="giay" aria-controls="giay" aria-selected="true">Giấy tờ</button>
           <button type="button" role="tab" id="the-tv" data-the="tv" aria-controls="tv" aria-selected="false">Việc được giao<b id="tv-so"></b></button>
-          <button type="button" role="tab" id="the-so" data-the="so" aria-controls="so" aria-selected="false">Sổ thu chi</button>
           <button type="button" role="tab" id="the-may" data-the="may" aria-controls="may" aria-selected="false">Máy này<b id="may-bao"></b></button>
           <i class="gach" aria-hidden="true"></i>
         </div>
@@ -1066,31 +1072,6 @@ html.lenis,html.lenis body{height:auto}
             <section class="ga2" data-col="xong"><header><span class="nut" id="tv-n-xong">0</span><h3>Xong rồi</h3></header><ul class="ds" id="tv-xong"></ul></section>
           </div>
         </section>
-        <section id="so" class="an" role="tabpanel" aria-labelledby="the-so" hidden>
-          <h2>Sổ thu chi <small id="sq-nho">ghi tiền vào, tiền ra của công ty</small></h2>
-          <dl class="sq-the" id="sq-the"></dl>
-          <form class="sq-f" id="sq-f" novalidate>
-            <h3>Ghi một khoản</h3>
-            <div class="sq-chon" role="radiogroup" aria-label="Loại khoản"><label><input type="radio" name="loai" value="chi" checked><span>Khoản chi</span></label><label><input type="radio" name="loai" value="thu"><span>Khoản thu</span></label></div>
-            <div class="sq-o">
-              <label class="sq-tien">Số tiền (đồng)<input name="tien" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="350.000" required></label>
-              <label>Ngày<input name="ngay" type="date" required></label>
-              <label>Tiền ở đâu<select name="quy"><option value="tien-mat">Tiền mặt</option><option value="ngan-hang">Ngân hàng</option></select></label>
-              <label class="sq-rong">Nội dung<input name="noi_dung" maxlength="300" placeholder="Mua dầu máy cắt" required></label>
-              <label>Người liên quan<input name="doi_tac" maxlength="120" list="sq-ten" placeholder="Tiệm vật tư, khách, nhân viên"></label>
-              <label>Chứng từ<input name="chung_tu" maxlength="120" placeholder="Số hoá đơn, biên nhận"></label>
-            </div>
-            <datalist id="sq-ten"></datalist>
-            <label class="sq-tra"><input type="checkbox" name="da_tra" checked> <span id="sq-tra-chu">Tiền đã trả xong</span></label>
-            <p class="err" id="sq-err" role="alert" hidden></p>
-            <button type="submit" class="btn go" id="sq-ghi">Ghi vào sổ</button>
-          </form>
-          <div class="sq-thang"><button type="button" class="btn" id="sq-truoc" aria-label="Tháng trước">‹</button><b id="sq-thang-ten"></b><button type="button" class="btn" id="sq-sau" aria-label="Tháng sau">›</button><span id="sq-tong"></span><button type="button" class="btn" id="sq-xuat">Xuất Excel</button></div>
-          <div class="sq-cuon"><table class="sq-bang"><thead><tr><th scope="col">Ngày</th><th scope="col">Khoản</th><th scope="col" class="so">Số tiền</th><th scope="col" class="so">Số dư quỹ</th></tr></thead><tbody id="sq-dong"></tbody></table></div>
-          <details class="gap" id="sq-no-hop"><summary>Công nợ <small id="sq-no-dem"></small></summary><p class="fine">Khoản đã ghi nhưng tiền chưa trả. Trả rồi thì bấm Đã trả: tiền mới tính vào quỹ, theo ngày bấm.</p><ul class="qd" id="sq-no"></ul></details>
-          <details class="gap"><summary>Số dư đầu kỳ</summary><p class="fine">Tiền đang có trong quỹ lúc bắt đầu dùng sổ. Khai một lần; khai lại thì số mới thay số cũ.</p>
-            <form class="sq-dk" id="sq-dk"><label>Tiền mặt<input name="tien-mat" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><label>Ngân hàng<input name="ngan-hang" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><button type="submit" class="btn">Lưu số dư đầu kỳ</button></form></details>
-        </section>
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2>Bàn Việc trên máy này</h2>
           <p class="noi" id="tram-noi"></p>
@@ -1103,6 +1084,41 @@ html.lenis,html.lenis body{height:auto}
       </div>
     </div>
   </main>
+
+  <div class="sq-man" id="sq-man" data-lenis-prevent hidden>
+    <header class="sq-dau">
+      <div><h1>Sổ thu chi</h1><p id="sq-ai">Ghi tiền vào, tiền ra của công ty</p></div>
+      <div class="sq-dau-nut"><button type="button" class="btn" id="sq-thoat">Đăng xuất</button></div>
+    </header>
+    <div class="sq-luoi">
+      <section class="sq-o-lon" aria-label="Tiền đang có và ghi khoản mới">
+        <dl class="sq-the" id="sq-the"></dl>
+        <form class="sq-f" id="sq-f" novalidate>
+          <h3>Ghi một khoản</h3>
+          <div class="sq-chon" role="radiogroup" aria-label="Loại khoản"><label><input type="radio" name="loai" value="chi" checked><span>Khoản chi</span></label><label><input type="radio" name="loai" value="thu"><span>Khoản thu</span></label></div>
+          <div class="sq-o">
+            <label class="sq-tien">Số tiền (đồng)<input name="tien" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="350.000" required></label>
+            <label>Ngày<input name="ngay" type="date" required></label>
+            <label>Tiền ở đâu<select name="quy"><option value="tien-mat">Tiền mặt</option><option value="ngan-hang">Ngân hàng</option></select></label>
+            <label class="sq-rong">Nội dung<input name="noi_dung" maxlength="300" placeholder="Mua dầu máy cắt" required></label>
+            <label>Người liên quan<input name="doi_tac" maxlength="120" list="sq-ten" placeholder="Tiệm vật tư, khách, nhân viên"></label>
+            <label>Chứng từ<input name="chung_tu" maxlength="120" placeholder="Số hoá đơn, biên nhận"></label>
+          </div>
+          <datalist id="sq-ten"></datalist>
+          <label class="sq-tra"><input type="checkbox" name="da_tra" checked> <span id="sq-tra-chu">Tiền đã trả xong</span></label>
+          <p class="err" id="sq-err" role="alert" hidden></p>
+          <button type="submit" class="btn go" id="sq-ghi">Ghi vào sổ</button>
+        </form>
+        <details class="gap"><summary>Số dư đầu kỳ</summary><p class="fine">Tiền đang có trong quỹ lúc bắt đầu dùng sổ. Khai một lần; khai lại thì số mới thay số cũ.</p>
+          <form class="sq-dk" id="sq-dk"><label>Tiền mặt<input name="tien-mat" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><label>Ngân hàng<input name="ngan-hang" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><button type="submit" class="btn">Lưu số dư đầu kỳ</button></form></details>
+      </section>
+      <section class="sq-o-lon" aria-label="Sổ theo tháng và công nợ">
+        <div class="sq-thang"><button type="button" class="btn" id="sq-truoc" aria-label="Tháng trước">‹</button><b id="sq-thang-ten"></b><button type="button" class="btn" id="sq-sau" aria-label="Tháng sau">›</button><span id="sq-tong"></span><button type="button" class="btn" id="sq-xuat">Xuất Excel</button></div>
+        <div class="sq-cuon"><table class="sq-bang"><thead><tr><th scope="col">Ngày</th><th scope="col">Khoản</th><th scope="col" class="so">Số tiền</th><th scope="col" class="so">Số dư quỹ</th></tr></thead><tbody id="sq-dong"></tbody></table></div>
+        <details class="gap" id="sq-no-hop"><summary>Công nợ <small id="sq-no-dem"></small></summary><p class="fine">Khoản đã ghi nhưng tiền chưa trả. Trả rồi thì bấm Đã trả: tiền mới tính vào quỹ, theo ngày bấm.</p><ul class="qd" id="sq-no"></ul></details>
+      </section>
+    </div>
+  </div>
 
   <div class="khoa-man" id="khoa-man" hidden>
     <form class="khoa-hop" id="khoa-f" novalidate>
