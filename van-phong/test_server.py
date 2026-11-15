@@ -29,7 +29,8 @@ from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(os.path.dirname(HERE), 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # trạm chạy trên máy nhân viên
 sys.modules['tram'] = tram; sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'tram'))
-import khoa, giao_dien  # noqa: E402  (khoá và máy chủ giao diện của Bàn Việc)
+import khoa, giao_dien, so_quy  # noqa: E402  (khoá, máy chủ giao diện và sổ thu chi của Bàn Việc)
+from thienkhu.phong.so_quy import SoQuy as PhongSoQuy  # noqa: E402
 tai_khoan.VONG = 100000   # kiểm thử băm ít vòng cho nhanh; bản thật dùng 600.000 vòng
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
 srv.KN_BAT = False     # sổ kinh nghiệm tắt trong các kiểm thử khác, để lời giao việc của chúng không đổi; lớp KinhNghiem tự bật
@@ -980,7 +981,7 @@ class KeToan(unittest.TestCase):
         self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Tay Máy vừa đọc màn hình một ứng dụng trên máy host'])
         self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
-        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing'])
+        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'soquy'])
 
     def test_giao_lien_doc_syncthing_va_bao_may_noi_ngat(self):
         from thienkhu.phong.giao_lien import GiaoLien
@@ -1147,7 +1148,7 @@ class KeToan(unittest.TestCase):
         self.addCleanup(go)
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
-        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'hong'])   # các phòng khác vẫn hiện
+        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'soquy', 'hong'])   # các phòng khác vẫn hiện
         self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'hong')['text'], 'Phòng ban này đang gặp lỗi')
         self.assertIn('phong-loi-hong', [w['ma'] for w in s['watch']])
         Hong.lenh = lambda self, tt: [('lam', 'Làm')]
@@ -2814,6 +2815,122 @@ class DangNhapBanViec(unittest.TestCase):
         self.assertEqual(goi('/api/dang-xuat', {}, cookie=ck)[0], 200)
         self.assertEqual(goi('/api/tt', cookie=ck)[0], 401)
         self.assertTrue(goi('/api/state', cookie=ck)[1]['tram']['khoa']['can'])
+
+
+class SoThuChi(unittest.TestCase):
+    """Sổ thu chi đơn giản trong Bàn Việc: thu, chi, hai quỹ, công nợ, báo sai, xuất Excel. Máy chủ chỉ đọc mấy con số tổng."""
+
+    def setUp(self):
+        self.tm = tempfile.mkdtemp(dir=TMP)
+        self.nay = datetime.date(2026, 11, 15)
+
+    def ghi(self, **d):
+        moi, loi = so_quy.ghi(self.tm, dict({'loai': 'chi', 'ngay': '2026-11-10', 'tien': 350000, 'quy': 'tien-mat', 'doi_tac': 'Tiệm vật tư Hoà', 'noi_dung': 'Mua dầu máy cắt', 'da_tra': True}, **d))
+        self.assertEqual(loi, '')
+        return moi['id']
+
+    def test_thu_chi_cong_no_va_so_du_luy_ke(self):
+        for sai, chu in (({'tien': 0}, 'Số tiền'), ({'tien': 'abc'}, 'Số tiền'), ({'ngay': '2026-13-40'}, 'Ngày'), ({'loai': 'x'}, 'thu hay'), ({'quy': 'vang'}, 'tiền mặt hay'),
+                         ({'noi_dung': ''}, 'nội dung'), ({'da_tra': False, 'doi_tac': ''}, 'ai nợ ai')):
+            self.assertIn(chu, so_quy.ghi(self.tm, dict({'loai': 'chi', 'ngay': '2026-11-10', 'tien': 1000, 'quy': 'tien-mat', 'noi_dung': 'Thử', 'da_tra': True}, **sai))[1])
+        self.assertEqual(so_quy.xem(self.tm, '2026-11', self.nay)['so_khoan'], 0)
+        self.assertEqual(so_quy.dau_ky(self.tm, 'tien-mat', '5.000.000'), '')
+        self.assertEqual(so_quy.dau_ky(self.tm, 'ngan-hang', 20000000), '')
+        self.assertIn('số nguyên', so_quy.dau_ky(self.tm, 'tien-mat', -5))
+        self.ghi(ngay='2026-10-28', tien=1000000, noi_dung='Mua bao tải')                                # tháng trước: vào số dư đầu tháng 11
+        chi = self.ghi()                                                                                 # 10/11 chi tiền mặt 350.000
+        self.ghi(loai='thu', ngay='2026-11-12', tien='5.000.000 đ', quy='ngan-hang', doi_tac='UBND xã', noi_dung='Xã trả tiền thu gom')
+        no = self.ghi(loai='thu', ngay='2026-11-13', tien=2000000, doi_tac='Công ty Minh Long', noi_dung='Bán 200 kg nhôm', da_tra=False)   # người ta còn nợ
+        self.ghi(ngay='2026-11-14', tien=800000, doi_tac='Tiệm vật tư Hoà', noi_dung='Mua đá cắt', da_tra=False)                           # mình còn nợ
+        s = so_quy.xem(self.tm, '2026-11', self.nay)
+        self.assertEqual((s['quy']['tien-mat']['dau'], s['quy']['tien-mat']['cuoi'], s['quy']['ngan-hang']['dau'], s['quy']['ngan-hang']['cuoi']), (4000000, 3650000, 20000000, 25000000))
+        self.assertEqual((s['thu'], s['chi'], s['phai_thu'], s['phai_tra'], len(s['no']), s['so_khoan']), (5000000, 350000, 2000000, 800000, 2, 5))
+        self.assertEqual([(d['kieu'], d['so_du']) for d in s['dong']], [('no', None), ('no', None), ('tien', 25000000), ('tien', 3650000)])       # mới nhất trước; ghi nợ không đụng quỹ
+        self.assertEqual(s['doi_tac'][0], 'Tiệm vật tư Hoà')
+        self.assertIn('trước ngày ghi', so_quy.tra(self.tm, no, '2026-11-01'))
+        self.assertEqual(so_quy.tra(self.tm, no, '2026-12-02'), '')                                      # tháng 12 Minh Long mới trả
+        self.assertIn('không còn là công nợ', so_quy.tra(self.tm, no, '2026-12-03'))
+        s = so_quy.xem(self.tm, '2026-11', self.nay)
+        self.assertEqual((s['quy']['tien-mat']['cuoi'], s['quy']['tien-mat']['hien'], s['phai_thu']), (3650000, 5650000, 0))     # quỹ tháng 11 không đổi; tiền vào quỹ ở tháng 12
+        t12 = so_quy.xem(self.tm, '2026-12', self.nay)
+        self.assertEqual((t12['quy']['tien-mat']['dau'], t12['thu'], [(d['kieu'], d['so_du']) for d in t12['dong']]), (3650000, 2000000, [('tra', 5650000)]))
+        self.assertIn('lý do', so_quy.huy(self.tm, chi, ''))
+        self.assertEqual(so_quy.huy(self.tm, chi, 'Ghi nhầm số tiền'), '')
+        self.assertIn('đã báo sai', so_quy.huy(self.tm, chi, 'Ghi nhầm lần nữa'))
+        s = so_quy.xem(self.tm, '2026-11', self.nay)
+        self.assertEqual((s['quy']['tien-mat']['cuoi'], s['chi'], len(s['dong'])), (4000000, 0, 4))                               # dòng báo sai vẫn nằm trong sổ, không tính vào quỹ
+        self.assertEqual(next(d['huy'] for d in s['dong'] if d['id'] == chi), 'Ghi nhầm số tiền')
+        with open(os.path.join(self.tm, '_so-quy', 'so-thu-chi.jsonl'), encoding='utf-8') as f:
+            dong = f.read().strip().split('\n')
+        self.assertEqual(len(dong), 9)                                                                    # chỉ ghi thêm: 2 đầu kỳ, 5 khoản, 1 trả, 1 báo sai
+        with open(os.path.join(self.tm, '_so-quy', 'so-thu-chi.jsonl'), 'a', encoding='utf-8') as f:
+            f.write('dong hong {\n')
+        self.assertEqual(so_quy.xem(self.tm, '2026-11', self.nay)['so_khoan'], 5)                         # dòng hỏng thì bỏ qua
+        thang, chu = so_quy.bang_csv(self.tm, '2026-11')
+        self.assertEqual(thang, '2026-11')
+        for co in ('Số dư đầu tháng', 'Số dư cuối tháng', '12/11/2026', 'Xã trả tiền thu gom', 'Đã báo sai: Ghi nhầm số tiền', 'Ghi nợ phải trả'):
+            self.assertIn(co, chu)
+        self.assertTrue(tram.csv_sang_xlsx(chu).startswith(b'PK'))
+
+    def test_chi_ban_co_quyen_ke_toan_moi_vao_duoc_so_va_tro_ly_khong_ghi_duoc(self):
+        nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        for d in ('tai-khoan',):
+            shutil.rmtree(os.path.join(nha, '_hop-thu', d), ignore_errors=True)
+        shutil.rmtree(os.path.join(nha, '_so-quy'), ignore_errors=True)
+        khoa.PHIEN.clear()
+        khoa.SAI.update(so=0, toi=0.0)
+        mk = 'thu-nghiem-so-quy-2026'
+        post('/api/act', {'do': 'tk_dat', 'staff': 'An', 'mat_khau': mk})
+        cu = dict(giao_dien.S)
+        giao_dien.S.update(thu_muc=nha, chung='', tac_nhan=[], luong=[], ten='An')
+        cu_mo, giao_dien._mo = giao_dien._mo, lambda p: True                                              # không mở Excel thật khi kiểm thử
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close(), giao_dien.S.clear(), giao_dien.S.update(cu), setattr(giao_dien, '_mo', cu_mo), shutil.rmtree(os.path.join(nha, '_so-quy'), ignore_errors=True)))
+        goc = 'http://127.0.0.1:%d' % sv.server_address[1]
+
+        def goi(duong, body=None, cookie=''):
+            rq = urllib.request.Request(goc + duong, data=None if body is None else json.dumps(body).encode('utf-8'),
+                                        headers={'X-Tram': '1', 'Content-Type': 'application/json', 'Cookie': cookie}, method='GET' if body is None else 'POST')
+            try:
+                with urllib.request.urlopen(rq, timeout=10) as r:
+                    return r.status, json.loads(r.read().decode('utf-8')), (r.headers.get('Set-Cookie') or '').split(';')[0]
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read().decode('utf-8') or '{}'), ''
+        khoan = {'viec': 'ghi', 'loai': 'thu', 'ngay': datetime.date.today().isoformat(), 'tien': 1500000, 'quy': 'tien-mat', 'doi_tac': 'Khách lẻ', 'noi_dung': 'Bán sắt vụn', 'da_tra': True}
+        self.assertEqual(goi('/api/so')[0], 401)                                                          # chưa đăng nhập
+        self.assertEqual(goi('/api/so', khoan)[0], 401)
+        ck = goi('/api/dang-nhap', {'mat_khau': mk})[2]
+        self.assertEqual(goi('/api/so', cookie=ck)[0], 403)                                               # đăng nhập rồi nhưng bàn không có quyền kế toán
+        self.assertEqual(goi('/api/so', khoan, ck)[0], 403)
+        self.assertFalse(os.path.exists(os.path.join(nha, '_so-quy')))
+        post('/api/act', {'do': 'tk_quyen', 'staff': 'An', 'ke_toan': True})
+        self.assertEqual(goi('/api/so', cookie=ck)[0], 401)                                               # đổi quyền trên máy chủ: phải đăng nhập lại
+        ck = goi('/api/dang-nhap', {'mat_khau': mk})[2]
+        code, j, _ = goi('/api/so', khoan, ck)
+        self.assertEqual((code, j['ok'], j['so']['quy']['tien-mat']['hien'], j['so']['thu']), (200, True, 1500000, 1500000))
+        self.assertIn('Số tiền', goi('/api/so', dict(khoan, tien=-1), ck)[1]['loi'])
+        self.assertEqual(goi('/api/so', {'viec': 'dau-ky', 'quy': 'ngan-hang', 'tien': 9000000}, ck)[1]['so']['quy']['ngan-hang']['hien'], 9000000)
+        self.assertEqual(goi('/api/so?thang=2026-01', cookie=ck)[1]['thang'], '2026-01')
+        j = goi('/api/so', {'viec': 'xuat'}, ck)[1]
+        self.assertTrue(j['ok'] and os.path.isfile(os.path.join(nha, '_so-quy', j['ten'])))
+        cam = tram.quyen(nha)[1]
+        self.assertIn('Edit(%s/_so-quy/**)' % tram.quy_tac(nha), cam)                                     # trợ lý không sửa được sổ
+        self.assertIn('Read(%s/_hop-thu/tai-khoan/**)' % tram.quy_tac(nha), cam)                          # và không đọc bản tài khoản
+        cur = srv.walk()
+        self.assertFalse(any('_so-quy' in k for k in cur))                                                # máy chủ không coi sổ là hồ sơ
+        # máy chủ: phòng Sổ Quỹ chỉ đọc bản tóm tắt, chỉ lấy số
+        ph = PhongSoQuy(KHO, nguoi=lambda: ['An', 'Binh'])
+        tt = ph.kiem(None, time.time())
+        self.assertEqual([(b['ten'], b['tien_mat'], b['ngan_hang'], b['thu'], b['so_khoan']) for b in tt['ban']], [('An', 1500000, 9000000, 1500000, 1)])
+        the = ph.the(tt, time.time())
+        self.assertEqual((the['st'], the['text']), ('ready', 'Tiền mặt 1.500.000 đ, ngân hàng 9.000.000 đ'))
+        self.assertNotIn('Khách lẻ', json.dumps([tt, the], ensure_ascii=False))                            # tên người và nội dung khoản không lên trang máy chủ
+        self.assertIn('tiền mặt 1.500.000 đ', ph.bao_cao(tt))
+        self.assertEqual(PhongSoQuy(KHO, nguoi=lambda: ['Binh']).the({'ban': []}, 0)['pill'], 'Chưa mở sổ')
+        viet(os.path.join(nha, '_so-quy', 'tom-tat.json'), '{"quy": {"tien-mat": "<b>x</b>", "ngan-hang": 1e99}, "thu": true, "so_khoan": 3}')
+        b = ph.kiem(None, time.time())['ban'][0]
+        self.assertEqual((b['tien_mat'], b['ngan_hang'], b['thu'], b['so_khoan']), (0, 0, 0, 3))          # bản tóm tắt bị sửa bậy: thứ không phải số nguyên thành 0
 
 
 if __name__ == '__main__':
