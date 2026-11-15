@@ -12,7 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, tai_khoan, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 from thienkhu.phong.marketing import Marketing  # noqa: E402
@@ -2011,11 +2011,66 @@ def mo_thu_muc(p):
         logerr()
 
 
+# ---------- Quy trinh so quy: to huong dan va file mau cua cong ty, may tu kiem so moi khi file ve ----------
+# Quy trinh la mot ky nang chung (Chung\Claude\ky-nang\so-quy), nguoi dieu hanh cai bang mot lan bam o toa So Sach. Ban goc nam trong ma nguon,
+# cai roi thi ban trong ky nang chung la ban dung: cong ty sua o do, ca nguoi lan may lam theo. Chua cai thi may chu khong mo so nao ra doc.
+SQ_NGUON = os.path.join(HERE, 'quy-trinh', so_quy.MA)
+
+
+def so_quy_cai():
+    dich = os.path.join(KN_CHUNG, so_quy.MA)
+    if os.path.exists(dich):
+        return {'msg': 'Quy trình sổ quỹ đã có trong kỹ năng chung của công ty.'}
+    try:
+        os.makedirs(KN_CHUNG, exist_ok=True)
+        ky_nang.chep(SQ_NGUON, dich)
+    except (OSError, ValueError):
+        logerr()
+        return {'error': 'Không cài được quy trình sổ quỹ. Chi tiết nằm trong server.log.'}
+    emit('sys', 'Người điều hành cài quy trình sổ quỹ vào kỹ năng chung của công ty: tờ hướng dẫn và file mẫu')
+    return {'msg': 'Đã cài quy trình sổ quỹ. Bàn kế toán thấy file mẫu và tờ hướng dẫn trong Bàn Việc; sổ quỹ về tới máy chủ là máy tự kiểm. '
+                   'Muốn đổi cách làm thì sửa SKILL.md trong Chung\\Claude\\ky-nang\\so-quy.'}
+
+
+SO_SACH_PHONG = SoSach(KHO, ban=lambda: ban_ke_toan(), mo=lambda p: mo_thu_muc(p), kn=KN_CHUNG, cai=lambda: so_quy_cai())
+
+
+def so_quy_soat_tick(now=None):
+    """Nho tro ly doc nhung so quy vua duoc may kiem, theo dung to huong dan cua cong ty. Moi so moi ngay nhieu nhat mot lan, sau khi file dung yen.
+    Tro ly chi nhan xet: moi con so da do ma tinh, va tro ly khong co cong cu nao de sua gi. Tra ve so so da doc."""
+    hd = so_quy.huong_dan(os.path.join(KN_CHUNG, so_quy.MA))
+    if not hd or not os.path.exists(CLAUDE):
+        return 0
+    n = 0
+    for b in so_quy.cho_ai(SO_SACH_PHONG.thu_kiem, now or time.time()):
+        try:
+            hang = so_quy.doc_tep(b.get('nguon') or '')
+        except ValueError as e:
+            so_quy.ghi_ai(SO_SACH_PHONG.thu_kiem, b['khoa'], 'Không đọc lại được bản trong kho: %s.' % e, now or time.time(), hong=True)
+            continue
+        out, hong = dau_nao_nghi(so_quy.loi_soat(hd, b, hang))
+        so_quy.ghi_ai(SO_SACH_PHONG.thu_kiem, b['khoa'], hong or out, now or time.time(), hong=bool(hong))
+        emit('phong', ('Trợ lý chưa đọc được sổ quỹ của bàn %s: %s' % (b['ban'], hong)) if hong else
+             'Trợ lý đã đọc sổ quỹ của bàn %s theo tờ hướng dẫn của công ty; nhận xét nằm trong kết quả kiểm' % b['ban'], phong='sosach')
+        n += 1
+    return n
+
+
+def so_quy_loop():
+    time.sleep(40)
+    while True:
+        try:
+            so_quy_soat_tick()
+        except Exception:
+            logerr()
+        time.sleep(60)
+
+
 PHONG = phong.hop_le([
     KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: kt_khoa(), mo_trang=lambda u: mo_trang(u)),
     TayMay(AD_GOI_DS, AD_NHA),
     Marketing([os.path.join(KHO, 'Nhan-vien', DOI_NGUOI, ky_nang.TEN), KN_CHUNG], doc_vai=lambda: ky_nang.doc_vai(VAI_CHUNG), doi=lambda: doi_may_xem()),
-    SoSach(KHO, ban=lambda: ban_ke_toan(), mo=lambda p: mo_thu_muc(p)),
+    SO_SACH_PHONG,
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
@@ -2695,6 +2750,7 @@ if __name__ == '__main__':
     threading.Thread(target=lich_loop, daemon=True).start()
     doi_may_nap()
     threading.Thread(target=doi_may_loop, daemon=True).start()
+    threading.Thread(target=so_quy_loop, daemon=True).start()
     for ph in PHONG:
         threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
     srv.serve_forever()

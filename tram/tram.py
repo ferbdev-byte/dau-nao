@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 8
+PHIEN_BAN = 9
 HOP_THU = '_hop-thu'
 KY_NANG = '_ky-nang'
 KE_TOAN = 'Ke-toan'  # sổ sách kế toán bỏ vào cuối ngày (ke_toan.py): của người, trợ lý không ghi vào và không dựng bản Word, Excel ở đó
@@ -488,8 +488,28 @@ def _cot(c):
     return t
 
 
+_DAU_COT = re.compile(r'(.*\S)\s*\[([^\[\]]{1,300})\]')
+
+
+def _dau_cot(v):
+    """Tiêu đề cột có thể kèm một lời dặn trong ngoặc vuông, dùng cho file mẫu: [a|b|c] là danh sách chọn, [số] là cột số, [ngày] là cột ngày.
+    Trả về (tiêu đề đã bỏ lời dặn, kiểu, danh sách chọn). Lời dặn không hợp lệ thì giữ nguyên tiêu đề."""
+    m = _DAU_COT.fullmatch(v)
+    if not m:
+        return v, '', []
+    trong = m.group(2).strip()
+    if '|' in trong:
+        ds = [x.strip() for x in trong.split('|') if x.strip()]
+        if 2 <= len(ds) <= 30 and not any(',' in x or '"' in x for x in ds) and len(','.join(ds)) <= 250:
+            return m.group(1), 'chon', ds
+        return v, '', []
+    k = _bo_dau(trong)
+    return (m.group(1), k, []) if k in ('so', 'ngay') else (v, '', [])
+
+
 def csv_sang_xlsx(text):
-    """Dựng một file Excel từ CSV: hàng đầu là tiêu đề, số thành số, công thức tính toán thành công thức. Trả về bytes."""
+    """Dựng một file Excel từ CSV: hàng đầu là tiêu đề, số thành số, công thức tính toán thành công thức. Trả về bytes.
+    Tiêu đề cột kèm lời dặn trong ngoặc vuông (xem _dau_cot) thì cột đó có danh sách chọn, hoặc ô trống của cột có sẵn định dạng số, ngày."""
     text = text.lstrip('﻿')
     dau = text.split('\n', 1)[0]
     ngan = max(',;\t', key=lambda k: dau.count(k)) if dau else ','
@@ -498,6 +518,11 @@ def csv_sang_xlsx(text):
         hang.pop()
     so_cot = min(50, max((len(r) for r in hang), default=1))
     rong = [8] * so_cot
+    kieu_cot = [('', [])] * so_cot
+    for c in range(min(so_cot, len(hang[0]) if hang else 0)):
+        hang[0][c], k, ds = _dau_cot(hang[0][c].strip())
+        kieu_cot[c] = (k, ds)
+        rong[c] = max(rong[c], {'so': 16, 'ngay': 13}.get(k, 0), max((len(x) + 5 for x in ds), default=0))
     x = []
     la_so = lambda v: bool(re.fullmatch(r'-?\d{1,15}(\.\d+)?', v)) and not (len(v.lstrip('-')) > 1 and v.lstrip('-')[0] == '0' and '.' not in v)
     # cột nào có số lẻ thì cả cột hiện hai chữ số lẻ, để tổng không bị làm tròn mất phần lẻ
@@ -506,7 +531,7 @@ def csv_sang_xlsx(text):
         o = []
         for c in range(so_cot):
             v = r[c].strip() if c < len(r) else ''
-            rong[c] = max(rong[c], min(50, len(v) + 3))
+            rong[c] = max(rong[c], 0 if v.startswith('=') else min(50, len(v) + 3))     # công thức dài không làm cột rộng ra
             ref = '%s%d' % (_cot(c), k + 1)
             if k == 0:
                 o.append('<c r="%s" t="inlineStr" s="1"><is><t xml:space="preserve">%s</t></is></c>' % (ref, _x(v)))
@@ -516,9 +541,13 @@ def csv_sang_xlsx(text):
                 o.append('<c r="%s" s="%d"><v>%s</v></c>' % (ref, 3 if le[c] else 2, v))
             elif _ngay(v) is not None:
                 o.append('<c r="%s" s="5"><v>%d</v></c>' % (ref, _ngay(v)))
+            elif not v and kieu_cot[c][0] in ('so', 'ngay'):      # ô trống của cột số, cột ngày trong file mẫu: người dùng gõ vào là có sẵn định dạng
+                o.append('<c r="%s" s="%d"/>' % (ref, 2 if kieu_cot[c][0] == 'so' else 5))
             else:
                 o.append('<c r="%s" t="inlineStr" s="4"><is><t xml:space="preserve">%s</t></is></c>' % (ref, _x(v)))
         x.append('<row r="%d">%s</row>' % (k + 1, ''.join(o)))
+    chon = ['<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="%s2:%s%d"><formula1>%s</formula1></dataValidation>'
+            % (_cot(c), _cot(c), max(len(hang), 1000), _x('"' + ','.join(ds) + '"')) for c, (k, ds) in enumerate(kieu_cot) if k == 'chon']
     ss = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
     vien = '<border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border>'
     kieu = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet %s><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>'
@@ -534,8 +563,9 @@ def csv_sang_xlsx(text):
             '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs>'
             '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' % (ss, vien))
     trang = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet %s><sheetViews><sheetView workbookViewId="0">'
-             '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>%s</cols><sheetData>%s</sheetData></worksheet>'
-             % (ss, ''.join('<col min="%d" max="%d" width="%d" customWidth="1"/>' % (c + 1, c + 1, w) for c, w in enumerate(rong)), ''.join(x)))
+             '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>%s</cols><sheetData>%s</sheetData>%s</worksheet>'
+             % (ss, ''.join('<col min="%d" max="%d" width="%d" customWidth="1"/>' % (c + 1, c + 1, w) for c, w in enumerate(rong)), ''.join(x),
+                ('<dataValidations count="%d">%s</dataValidations>' % (len(chon), ''.join(chon))) if chon else ''))
     return _zip([
         ('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
