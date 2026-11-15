@@ -336,6 +336,10 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .tlm button[aria-pressed="true"]{background:var(--t-blue);border-color:var(--accent);color:var(--accent)}
 .tlm button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
+.lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
+.lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
+.lai-o textarea{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:13.5px;line-height:1.45;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;resize:vertical}
+.lai-o textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hb{margin-top:8px}.hb>b{display:block;font-size:13px;margin-bottom:5px}
 .hcuon{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
 .hb table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -908,6 +912,11 @@ html.lenis,html.lenis body{height:auto}
           <h2>Quản lý <small>Claude trên máy chủ</small></h2>
           <p class="noi" id="ql-noi"></p>
           <ul class="qd" id="ql-ds"></ul>
+          <details class="gap" id="kn-hop" hidden>
+            <summary>Kinh nghiệm đã rút <small id="kn-dem"></small></summary>
+            <p class="fine">Kết quả bị trả lại kèm góp ý thì bàn đó nhớ lại. Lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn trước. Dòng nào không đúng thì bỏ.</p>
+            <ul class="qd" id="kn-ds"></ul>
+          </details>
         </section>
         <section id="lich" class="an" role="tabpanel" aria-labelledby="the-lich" hidden>
           <h2>Việc định kỳ <small id="lich-ai"></small></h2>

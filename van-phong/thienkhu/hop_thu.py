@@ -77,7 +77,13 @@ def than_viec(kho, nguoi, ma):
             text = f.read(TOI_DA_FILE)
     except OSError:
         return None
-    can, dong = '', text.split('\n')
+    loi, can, _kq = _tach(text)
+    return loi, can
+
+
+def _tach(text):
+    """Tách một file việc thành (lời giao nguyên văn, vai, kết quả)."""
+    can, dong = '', text.lstrip('\ufeff').split('\n')
     if dong and dong[0].strip() == '---':
         het = next((i for i in range(1, min(len(dong), 30)) if dong[i].strip() == '---'), None)
         if het:
@@ -86,7 +92,25 @@ def than_viec(kho, nguoi, ma):
                     can = re.sub(r'[^a-z0-9\-]', '', ln.split(':', 1)[1].strip().lower())[:40]
             text = '\n'.join(dong[het + 1:])
     m = mien._KET_QUA.search(text)
-    return (text[:m.start()] if m else text).strip(), can
+    return (text[:m.start()] if m else text).strip(), can, (text[m.end():].strip() if m else '')
+
+
+def than_xong(kho, nguoi, ma):
+    """Lời giao nguyên văn, vai và kết quả của một việc đã xong: (lời, vai, kết quả), hoặc None nếu việc đó chưa xong hay không còn."""
+    if not re.match(r'^[0-9A-Za-z\-]{6,60}$', ma or ''):
+        return None
+    goc = os.path.join(kho, 'Nhan-vien', nguoi, TEN, 'viec-xong')
+    try:
+        cho = [goc] + [os.path.join(goc, d) for d in sorted(os.listdir(goc)) if os.path.isdir(os.path.join(goc, d))]
+    except OSError:
+        return None
+    for d in cho:
+        try:
+            with open(os.path.join(d, ma + '.md'), encoding='utf-8-sig', errors='replace') as f:
+                return _tach(f.read(TOI_DA_FILE))
+        except OSError:
+            continue
+    return None
 
 
 def doc(kho, nguoi, now):
