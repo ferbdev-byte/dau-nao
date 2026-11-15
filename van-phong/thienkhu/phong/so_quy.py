@@ -50,8 +50,8 @@ class SoQuy(Phong):
         ban = tt.get('ban') or []
         if not ban:
             return {'st': 'wait', 'off': False, 'pill': 'Chưa mở sổ', 'text': 'Chưa bàn nào ghi sổ thu chi',
-                    'detail': 'Sổ thu chi nằm trong Bàn Việc của bàn có quyền kế toán. Cho một bàn quyền đó ở thẻ Quản lý, mục Tài khoản Bàn Việc; '
-                              'người đó mở Bàn Việc sẽ thấy thẻ Sổ thu chi. Máy chủ chỉ đọc các con số tổng, không ghi được vào sổ.'}
+                    'detail': 'Sổ thu chi là giao diện của tài khoản kế toán. Ở thẻ Quản lý, mục Tài khoản Bàn Việc, chọn loại Kế toán cho một bàn rồi cấp mật khẩu tạm; '
+                              'người đó mở Bàn Việc sẽ ra màn hình Sổ thu chi. Máy chủ chỉ đọc các con số tổng, không ghi được vào sổ.'}
         tm, nh = sum(b['tien_mat'] for b in ban), sum(b['ngan_hang'] for b in ban)
         dong = ['Bàn %s: tiền mặt %s, ngân hàng %s; tháng %s thu %s, chi %s; phải thu %s, phải trả %s; %d khoản đã ghi, sổ đổi lần cuối %s trước.' % (
             b['ten'], tien(b['tien_mat']), tien(b['ngan_hang']), '/'.join(reversed(b['thang'].split('-'))) or 'này', tien(b['thu']), tien(b['chi']),

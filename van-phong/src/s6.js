@@ -255,9 +255,9 @@ function renderTk(){
   const co=ds.filter(u=>(u.tai_khoan||{}).co).length;$('tk-dem').textContent=ds.length?'('+co+'/'+ds.length+' bàn đã có)':'';
   $('tk-ds').innerHTML=ds.map(u=>{const t=u.tai_khoan||{},kt=(t.quyen||[]).indexOf('ke-toan')>=0,n=esc(u.name),may=(u.devices||[]).map(d=>d.name).filter(Boolean).join(', ');
     return'<li class="'+(t.co&&!t.khoa?'':'tat')+'"><b>Bàn '+n+(may?', máy '+esc(may):', chưa ghép máy nào')+'</b>'
-      +(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.'+(t.ten?' Người dùng: '+esc(t.ten)+'.':''):t.tam?'Đã cấp mật khẩu tạm '+ago(t.luc)+'. Người dùng chưa đặt tên và mật khẩu mới.':'Người dùng: '+esc(t.ten||'chưa ghi tên')+'. Đã đặt mật khẩu riêng '+ago(t.doi_luc)+'.')+(t.co&&kt?' Được ghi sổ thu chi.':'')
+      +(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.'+(t.ten?' Người dùng: '+esc(t.ten)+'.':''):t.tam?'Đã cấp mật khẩu tạm '+ago(t.luc)+'. Người dùng chưa đặt tên và mật khẩu mới.':'Người dùng: '+esc(t.ten||'chưa ghi tên')+'. Đã đặt mật khẩu riêng '+ago(t.doi_luc)+'.')+(t.co?(kt?' Tài khoản kế toán: Bàn Việc mở ra Sổ thu chi.':' Tài khoản văn phòng.'):'')
       +(tkTam[u.name]?'<p class="tk-tam">Mật khẩu tạm của bàn '+n+':<br><code>'+esc(tkTam[u.name])+'</code><button type="button" class="btn" data-tk-chep="'+n+'">Chép</button><button type="button" class="btn" data-tk-an="'+n+'">Đã đưa xong</button><br>Chỉ hiện lần này. Đưa cho người dùng bàn này; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.</p>':'')
-      +'<div class="tk-o"><label><input type="checkbox" data-tk-kt="'+n+'"'+(kt?' checked':'')+'> Được ghi sổ thu chi</label>'
+      +'<div class="tk-o"><fieldset class="tk-loai"><legend>Loại tài khoản</legend><label><input type="radio" name="tk-loai-'+n+'" value="vp" data-tk-loai="'+n+'"'+(kt?'':' checked')+'> Văn phòng</label><label><input type="radio" name="tk-loai-'+n+'" value="kt" data-tk-loai="'+n+'"'+(kt?' checked':'')+'> Kế toán</label></fieldset>'
       +'<button type="button" class="btn" data-tk-cap="'+n+'">'+(t.co?'Cấp lại mật khẩu tạm':'Cấp mật khẩu tạm')+'</button>'+(t.co?'<button type="button" class="btn" data-tk-khoa="'+n+'">'+(t.khoa?'Mở khoá':'Khoá')+'</button>':'')+'</div></li>'}).join('')
     ||'<li class="none">Chưa có bàn nhân viên nào trong kho.</li>';
 }
@@ -368,16 +368,16 @@ if($('lich')){
     if(b.dataset.lich){b.disabled=true;await hostAct({do:b.dataset.lich,id:b.dataset.id},'brain');b.disabled=false}
     else if(b.dataset.doi){b.disabled=true;await hostAct({do:b.dataset.doi},'brain');b.disabled=false}});
 }
-$('tk-ds').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const li=b.closest('li'),kt=li.querySelector('[data-tk-kt]').checked,d=b.dataset;let j;
+$('tk-ds').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const li=b.closest('li'),kt=li.querySelector('[data-tk-loai][value=kt]').checked,d=b.dataset;let j;
   if(d.tkChep){try{await navigator.clipboard.writeText(tkTam[d.tkChep]||'');toast('Đã chép mật khẩu tạm.')}catch(e){toast('Không chép được, bôi đen rồi chép tay.',true)}return}
   if(d.tkAn){delete tkTam[d.tkAn];tkKey='';renderTk();return}
   if(d.tkCap){const u=(LIVE.staff||[]).find(x=>x.name===d.tkCap);   /* bàn đã có tài khoản: cấp lại làm mật khẩu người dùng đang dùng hết hiệu lực, nên phải bấm hai lần */
     if(u&&(u.tai_khoan||{}).co&&!(tkLai.ten===d.tkCap&&Date.now()-tkLai.luc<6000)){tkLai={ten:d.tkCap,luc:Date.now()};toast('Bấm lần nữa để cấp lại. Mật khẩu bàn '+d.tkCap+' đang dùng sẽ hết hiệu lực, người dùng phải đặt lại.');return}
     tkLai={ten:'',luc:0};b.disabled=true;j=await hostAct({do:'tk_cap',staff:d.tkCap,ke_toan:kt},'brain');if(j.mat_khau_tam)tkTam[d.tkCap]=j.mat_khau_tam}
   else if(d.tkKhoa){b.disabled=true;j=await hostAct({do:'tk_khoa',staff:d.tkKhoa},'brain')}
-  b.disabled=false;tkKey='';renderTk()});
-$('tk-ds').addEventListener('change',async ev=>{const c=ev.target;if(!c.dataset||!c.dataset.tkKt)return;const u=(LIVE.staff||[]).find(x=>x.name===c.dataset.tkKt);if(!u||!(u.tai_khoan||{}).co)return;   /* chưa có tài khoản thì ô này đi cùng lúc đặt mật khẩu */
-  c.disabled=true;await hostAct({do:'tk_quyen',staff:c.dataset.tkKt,ke_toan:c.checked},'brain');c.disabled=false;tkKey=''});
+  b.disabled=false;await poll();tkKey='';renderTk()});   /* hỏi lại trạng thái ngay, để dòng tài khoản đổi theo luôn */
+$('tk-ds').addEventListener('change',async ev=>{const c=ev.target;if(!c.dataset||!c.dataset.tkLoai)return;const u=(LIVE.staff||[]).find(x=>x.name===c.dataset.tkLoai);if(!u||!(u.tai_khoan||{}).co)return;   /* chưa có tài khoản thì loại đi cùng lúc cấp mật khẩu */
+  await hostAct({do:'tk_quyen',staff:c.dataset.tkLoai,ke_toan:c.value==='kt'},'brain');await poll();tkKey='';renderTk()});
 $('kn-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-kn]');if(!b)return;b.disabled=true;const j=await hostAct({do:'kn_xoa',id:b.dataset.kn},'brain');if(j.error)b.disabled=false;else{const li=b.closest('li');if(li)li.remove()}knKey=''});
 $('ql-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-go]');if(!b)return;b.disabled=true;const j=await hostAct({do:'ql_undo',luc:+b.dataset.go},'brain');if(j.error)b.disabled=false;else qlKey=''});
 function renderKh(force){
@@ -603,6 +603,8 @@ function sqVe(){
     +'<div class="nut2 sq-nut"><button type="button" class="btn" data-sq-tra="'+esc(x.id)+'">Đã trả hôm nay</button></div></li>').join('')||'<li class="none">Không ai nợ ai.</li>';
   $('sq-ten').innerHTML=d.doi_tac.map(t=>'<option value="'+esc(t)+'">').join('');
 }
+function sqDat(mo){$('sq-man').hidden=!mo;
+  if(mo){const t=LIVE.tram||{};document.title='Sổ thu chi '+ORG;$('sq-ai').textContent=ORG+', bàn '+t.ten+(t.nguoi_dung?', '+t.nguoi_dung:'')+'. Sổ chỉ ghi lại tiền vào, tiền ra; không chuyển tiền, không làm thuế.';sqTai(sqThang)}}
 async function sqTai(thang){
   if(!sqBan)return;let j;try{const r=await fetch('/api/so'+(thang?'?thang='+encodeURIComponent(thang):''),{cache:'no-store'});j=await r.json()}catch(e){return}
   if(j&&j.quy){sqDL=j;sqThang=j.thang;sqLuc=Date.now();sqVe()}}
@@ -625,8 +627,8 @@ function khoaXem(){
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
   khoaXem();if(khoaDang)return;
-  {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0,p=$('so');if(co!==sqBan){sqBan=co;if(p.hidden===co)p.hidden=!co;if(co)sqTai('')}
-    else if(co&&!p.classList.contains('an')&&Date.now()-sqLuc>30000){sqLuc=Date.now();sqTai(sqThang)}}
+  {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ thu chi, văn phòng thì là bàn làm việc */
+    if(co!==sqBan){sqBan=co;sqDat(co)}else if(co&&Date.now()-sqLuc>30000){sqLuc=Date.now();sqTai(sqThang)}}
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
@@ -683,10 +685,11 @@ if(tramOn){
     dk.addEventListener('submit',async ev=>{ev.preventDefault();let ok=true;for(const k of ['tien-mat','ngan-hang']){const v=dk[k].value.replace(/\D/g,'');if(v!=='')ok=await sqGui({viec:'dau-ky',quy:k,tien:+v})&&ok}if(ok){toast('Đã lưu số dư đầu kỳ.');dk.reset()}});
     $('sq-truoc').addEventListener('click',()=>sqDoiThang(-1));$('sq-sau').addEventListener('click',()=>sqDoiThang(1));
     $('sq-xuat').addEventListener('click',async ev=>{ev.target.disabled=true;const j=await tramPost('/api/so',{viec:'xuat',thang:sqThang});ev.target.disabled=false;toast(j.loi||('Đã xuất '+j.ten+' và mở bằng Excel. File nằm trong thư mục _so-quy của thư mục làm việc.'),!!j.loi)});
-    $('so').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+    $('sq-thoat').addEventListener('click',async()=>{await tramPost('/api/dang-xuat');location.reload()});
+    $('sq-man').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
       if(b.dataset.sqHuy){const ly=prompt('Vì sao dòng này sai? Dòng sẽ bị gạch và không tính vào quỹ nữa, nhưng vẫn nằm trong sổ.');if(ly&&ly.trim().length>=4)await sqGui({viec:'huy',id:b.dataset.sqHuy,ly_do:ly});else if(ly!==null)toast('Viết lý do, ít nhất 4 ký tự.',true)}
       else if(b.dataset.sqTra){b.disabled=true;if(await sqGui({viec:'tra',id:b.dataset.sqTra,ngay:sqHomNay()}))toast('Đã ghi là đã trả hôm nay. Tiền tính vào quỹ từ hôm nay.');else b.disabled=false}});
-    $('the-so').addEventListener('click',()=>sqTai(sqThang))}
+    }
   $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),o2=$('khoa-mk2'),ten=$('khoa-ten-o'),e=$('khoa-err'),n=$('khoa-nut'),bao=(c,cho)=>{e.textContent=c;e.hidden=false;(cho||o).focus()};
     if(khoaDoi){if(ten.value.trim().length<2)return bao('Viết tên của bạn.',ten);if(o.value.length<8)return bao('Mật khẩu mới cần ít nhất 8 ký tự.');if(o.value!==o2.value)return bao('Hai lần gõ mật khẩu mới chưa giống nhau.',o2);
       n.disabled=true;const j=await tramPost('/api/doi-mat-khau',{ten:ten.value,mat_khau:o.value});n.disabled=false;if(j.ok){o.value=o2.value='';location.reload();return}return bao(j.loi||'Chưa lưu được.')}
