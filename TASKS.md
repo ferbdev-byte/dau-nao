@@ -35,7 +35,8 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Người điều hành tự đặt khoá SePay vào file `sepay.khoa` trên máy host để toà Ngân Hàng bắt đầu ghi (xem `KET-NOI-NGAN-HANG.md`). — Ai: chủ
 - [x] Két tiền mặt: nối sổ quỹ với các khoản rút, nộp đã ghi từ ngân hàng; kiểm két. — Ai: Claude
 - [ ] Phân công một người không phải kế toán kiểm két định kỳ và bất chợt (nút "Ghi kiểm két" ở toà Ngân Hàng). — Ai: chủ
-- [ ] Kéo tài liệu Google Docs của công ty về kho mỗi đêm thành file Word, Excel thật. — Ai: Claude, chờ chủ đăng nhập Google ở toà Cloud và chỉ thư mục Drive của công ty
+- [x] Kéo tài liệu Google Docs của công ty về kho mỗi đêm thành file Word, Excel thật. — Ai: Claude
+- [ ] Người điều hành đăng nhập Google (chỉ đọc) và chọn thư mục Drive của công ty ở toà Tài Liệu Drive; chuyển tài liệu đang nằm ở tài khoản Google riêng của nhân viên về Drive của công ty. — Ai: chủ
 - [ ] Người điều hành và kế toán sửa tờ hướng dẫn `Chung\Claude\ky-nang\so-quy\SKILL.md` cho đúng cách làm thật; có file Excel sổ quỹ đang dùng thì đặt vào đó với tên `mau-so-quy.xlsx`. — Ai: chủ
 - [ ] Các việc kế toán nội bộ còn lại theo cùng kiểu (một tờ hướng dẫn, một file mẫu, máy tự kiểm): công nợ, bảng lương, khoá sổ tháng. — Ai: Claude, chờ chủ quyết
 - [ ] Báo kết quả kiểm về cho chính người ghi sổ; nhắc khi tới cuối ngày mà bàn kế toán chưa nộp. — Ai: Claude, chờ chủ quyết

@@ -21,6 +21,7 @@ from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
 from thienkhu.phong.thu_ky import ThuKy  # noqa: E402
 from thienkhu.phong.so_sach import SoSach  # noqa: E402
 from thienkhu.phong.ngan_hang import NganHang  # noqa: E402
+from thienkhu.phong.drive import TaiLieuDrive  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -79,6 +80,10 @@ EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup')
 BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*Cookie*', '*password*', '*Password*', '*passwd*',
            '*mat-khau*', '*matkhau*', '*mat_khau*', '*mật khẩu*', '*Mật khẩu*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx')
 RCLONE_LOG = r'C:\rclone\backup.log'
+# Tai lieu Google Docs cua cong ty keo ve kho moi dem (thienkhu/phong/drive.py). Lan dang nhap rieng, chi doc, cat duoi mot ten remote khac voi remote sao luu.
+REMOTE_TL = str(conf('remote_tai_lieu', 'THIENKHU_REMOTE_TL', 'tailieu'))
+REMOTE_TL = REMOTE_TL if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TL) and REMOTE_TL != REMOTE else 'tailieu'
+DRIVE_AT = hhmm('gio_keo_drive', '21:30')
 AO = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'agent-orchestrator', 'resources', 'daemon', 'ao.exe')
 AO_PROJECT = str(conf('du_an_ao', 'THIENKHU_AO_PROJECT', 'dau-nao'))
 # He thong ke toan cua cong ty chay o noi khac (Bao Long Hub). Dia chi la cau hinh, khong viet trong ma; khoa doc nam trong file rieng ngoai kho.
@@ -99,7 +104,7 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy', '_Ke-toan'}   # _so-quy: thu muc cua ban thu so thu chi da bo; _Ke-toan: kho so sach cua cong ty trong Luu-tru (phong/so_sach.py), khong thanh ho so
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy', '_Ke-toan', '_Drive', '_Drive-cu'}   # _so-quy: thu muc cua ban thu so thu chi da bo; _Ke-toan: kho so sach cua cong ty trong Luu-tru (phong/so_sach.py), khong thanh ho so
 SO_SACH = 'Ke-toan'   # trong thu muc cua tung nguoi: so sach ke toan bo vao cuoi ngay. Khong phai ho so chung: khong lap muc luc, khong dua cho ban khac (thienkhu/phong/so_sach.py) | set(hop_thu.TEN_CU)
 # Tay May: cong cu dieu khien ung dung tren may host (agent-desktop). May chu chi xem da cai chua va lan dung gan nhat, khong bao gio chay no.
 # Hai noi co the cai: thu muc rieng trong .local (noi moi chuong trinh deu thay) va thu muc npm toan may.
@@ -567,6 +572,18 @@ def backup_targets():
         except Exception:
             pass
     return rc, cloud, ext_drive()
+
+
+def rclone_co(remote):
+    """May chu da co lan dang nhap rclone mang ten nay chua. Chi hoi ten cac remote, khong doc file cau hinh cua rclone."""
+    rc = find_rclone()
+    if not rc:
+        return False
+    try:
+        out = subprocess.run([rc, 'listremotes'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, creationflags=NOWIN).stdout.decode('utf-8', 'replace')
+        return (remote + ':') in out.split()
+    except Exception:
+        return False
 
 
 def _chay_rclone(lenh, het_gio):
@@ -2134,6 +2151,9 @@ PHONG = phong.hop_le([
     SO_SACH_PHONG,
     NganHang(KHO, doc_khoa=lambda: sepay_khoa(), ban=lambda: ban_ke_toan(), mo=lambda p: mo_thu_muc(p), mo_khoa=lambda: nh_mo_khoa(), goc=NH_GOC, tu=NH_TU,
              ten_cong_ty=lambda: TEN_CONG_TY),
+    TaiLieuDrive(KHO, rclone=lambda: find_rclone(), co_remote=lambda: rclone_co(REMOTE_TL), remote=REMOTE_TL, chay=lambda lenh, het_gio: _chay_rclone(lenh, het_gio),
+                 chay_noi=lambda lenh, het_gio, thay_link: _chay_noi(lenh, het_gio, thay_link), gio=DRIVE_AT, mo=lambda p: mo_thu_muc(p),
+                 nhat_ky=os.path.join(os.path.dirname(RCLONE_LOG), 'drive.log'), bao_loi=lambda: logerr()),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
