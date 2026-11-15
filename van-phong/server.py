@@ -772,8 +772,8 @@ KE_HOACH = {}
 
 
 def tk_act(do, b):
-    """Tai khoan Ban Viec cua tung ban: dat mat khau, khoa hoac mo khoa, doi quyen. May chu chi ghi muoi va ma bam vao thu muc cua dung ban do;
-    mat khau khong duoc luu, khong vao nhat ky, khong vao loi tra ve."""
+    """Tai khoan Ban Viec cua tung ban: cap mat khau tam ngau nhien, khoa hoac mo khoa, doi quyen. May chu chi ghi muoi va ma bam vao thu muc cua dung ban do;
+    mat khau tam chi nam trong cau tra loi cua dung lan cap do, khong duoc luu va khong vao nhat ky."""
     nguoi = str(b.get('staff', ''))
     with lock:
         names = [u['name'] for u in snap['staff_base']]
@@ -784,16 +784,15 @@ def tk_act(do, b):
     now = time.time()
     quyen = ['ke-toan'] if b.get('ke_toan') else []
     try:
-        if do == 'tk_dat':
-            loi = tai_khoan.loi_mat_khau(b.get('mat_khau'))
-            if loi:
-                return {'error': loi}
-            tai_khoan.ghi(KHO, nguoi, tai_khoan.soan(nguoi, b['mat_khau'], quyen, now))
-            emit('hub', 'Người điều hành đặt mật khẩu Bàn Việc cho %s%s' % (nguoi, ', được ghi sổ thu chi' if quyen else ''), owner=nguoi)
-            return {'msg': 'Đã đặt mật khẩu Bàn Việc cho %s. Máy của %s nhận sau khi đồng bộ; đang mở Bàn Việc thì phải đăng nhập lại.' % (nguoi, nguoi)}
+        if do == 'tk_cap':
+            mk = tai_khoan.sinh_mat_khau()
+            tai_khoan.ghi(KHO, nguoi, tai_khoan.soan(nguoi, mk, quyen, now))
+            emit('hub', 'Người điều hành cấp mật khẩu tạm Bàn Việc cho %s%s' % (nguoi, ', được ghi sổ thu chi' if quyen else ''), owner=nguoi)
+            # mat khau tam di rieng mot khoa, khong nam trong 'msg': 'msg' duoc ghi vao nhat ky, khoa nay thi khong
+            return {'msg': 'Đã cấp mật khẩu tạm cho bàn %s. Đưa cho người dùng bàn đó; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.' % nguoi, 'mat_khau_tam': mk}
         cu = tai_khoan.moi_nhat(KHO, nguoi)
         if not cu:
-            return {'error': '%s chưa có tài khoản. Đặt mật khẩu trước.' % nguoi}
+            return {'error': '%s chưa có tài khoản. Cấp mật khẩu tạm trước.' % nguoi}
         if do == 'tk_khoa':
             khoa = not cu.get('khoa')
             tai_khoan.doi(KHO, nguoi, now, khoa=khoa)
@@ -2315,7 +2314,7 @@ def act(b):
             return {'error': 'Việc này vừa được giao rồi.'}
         return {'msg': 'Đã đặt việc %s vào hộp thư của %s%s. %s sẽ thấy khi máy đồng bộ.' % (
             ma, name, (' cho vai ' + can) if can else '', ('Tác nhân giữ vai %s' % can) if can else 'Claude của ' + name)}
-    if do in ('tk_dat', 'tk_khoa', 'tk_quyen'):
+    if do in ('tk_cap', 'tk_khoa', 'tk_quyen'):
         return tk_act(do, b)
     if do == 'task_lai':
         return viec_lam_lai(str(b.get('staff', '')), str(b.get('id', '')), str(b.get('gop_y', '')))
@@ -2586,7 +2585,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_dat', 'tk_khoa', 'tk_quyen', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)

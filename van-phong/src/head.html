@@ -339,9 +339,10 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}
 .khoa-hop{width:min(380px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:30px 28px 26px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
 .khoa-hop svg{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.khoa-hop svg circle{fill:var(--accent);stroke:none}
-.khoa-hop h2{margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.2}.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}.khoa-hop .err{color:var(--danger)}
+.khoa-ban{font-size:12.5px!important;margin-top:-6px!important}.khoa-hop h2{margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.2}.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}.khoa-hop .err{color:var(--danger)}
 .khoa-hop input,.tk-o input[type=password]{font:inherit;font-size:16px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;min-width:0;box-sizing:border-box}
 .khoa-hop input:focus-visible,.tk-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.khoa-hop .btn{align-self:flex-start;margin-top:4px}
+.tk-tam{margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:var(--t-yellow);color:#3d2f00;font-size:13px;line-height:1.5}.tk-tam code{display:inline-block;font:700 19px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;margin:2px 8px 4px 0;user-select:all}.tk-tam .btn{font-size:12px;padding:3px 10px;margin-right:6px}
 .tk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.tk-o input[type=password]{font-size:13.5px;padding:6px 9px;flex:1 1 190px}.tk-o label{display:inline-flex;gap:6px;align-items:center;font-size:13px}.tk-o .btn{font-size:12px;padding:4px 11px}
 /* sổ thu chi trong Bàn Việc */
 .sq-the{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}.sq-the div{padding:12px 14px;border-radius:14px;background:var(--s2,var(--panel2));min-width:0}
@@ -939,7 +940,7 @@ html.lenis,html.lenis body{height:auto}
           <ul class="qd" id="ql-ds"></ul>
           <details class="gap" id="tk-hop" hidden>
             <summary>Tài khoản Bàn Việc <small id="tk-dem"></small></summary>
-            <p class="fine">Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Đặt mật khẩu cho từng bàn ở đây rồi báo cho người đó; máy của họ nhận sau khi đồng bộ. Máy chủ chỉ lưu mã băm, không lưu mật khẩu.</p>
+            <p class="fine">Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Bấm Cấp mật khẩu tạm cho một bàn, đưa mật khẩu đó cho người dùng; lần đầu mở Bàn Việc họ phải đặt tên của mình và một mật khẩu mới. Mật khẩu tạm chỉ hiện một lần; máy chủ chỉ lưu mã băm.</p>
             <ul class="qd" id="tk-ds"></ul>
           </details>
           <details class="gap" id="kn-hop" hidden>
@@ -1107,9 +1108,14 @@ html.lenis,html.lenis body{height:auto}
     <form class="khoa-hop" id="khoa-f" novalidate>
       <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="21" width="30" height="20" rx="5"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="31" r="2.6"/></svg>
       <h2 id="khoa-ten">Bàn Việc</h2>
+      <p class="khoa-ban" id="khoa-ban"></p>
       <p id="khoa-dan">Gõ mật khẩu của bàn này để vào.</p>
+      <label class="vh" for="khoa-ten-o">Tên của bạn</label>
+      <input id="khoa-ten-o" type="text" autocomplete="name" maxlength="40" placeholder="Tên của bạn, ví dụ Nguyễn Thị Lan" hidden>
       <label class="vh" for="khoa-mk">Mật khẩu</label>
       <input id="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu">
+      <label class="vh" for="khoa-mk2">Gõ lại mật khẩu mới</label>
+      <input id="khoa-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới" hidden>
       <p class="err" id="khoa-err" role="alert" hidden></p>
       <button type="submit" class="btn go" id="khoa-nut">Đăng nhập</button>
     </form>

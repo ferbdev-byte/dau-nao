@@ -5,7 +5,11 @@ Máy chủ không gọi được máy nhân viên, nên tài khoản đi bằng 
 Nhan-vien\\<Tên>\\_hop-thu\\tai-khoan\\ của đúng bàn đó. Syncthing chỉ đưa thư mục của bàn nào về máy bàn đó, nên máy này không giữ
 mã băm của bàn khác. File chỉ có muối và mã băm PBKDF2 của mật khẩu; mật khẩu không được lưu hay ghi vào nhật ký ở đâu cả.
 
-Đổi mật khẩu, khoá, mở khoá, đổi quyền: máy chủ ghi THÊM một file mới, không sửa file cũ. File có tên lớn nhất là bản đang dùng.
+Mật khẩu máy chủ cấp là mật khẩu TẠM, sinh ngẫu nhiên, chỉ hiện một lần cho người điều hành để đưa cho người dùng. Lần đầu mở Bàn Việc,
+người dùng buộc phải đặt tên của mình và một mật khẩu mới; Bàn Việc ghi mã băm của mật khẩu mới vào _hop-thu\\mat-khau (do Bàn Việc ghi,
+máy chủ chỉ đọc tên người dùng ở đó). Bản của người dùng gắn với một lần cấp (khoá 'cap'): cấp lại mật khẩu tạm thì bản đó hết hiệu lực.
+
+Cấp lại, khoá, mở khoá, đổi quyền: máy chủ ghi THÊM một file mới, không sửa file cũ. File có tên lớn nhất là bản đang dùng.
 Bàn Việc đọc file đó để kiểm mật khẩu (tram/khoa.py); định dạng ở hai nơi phải khớp nhau.
 """
 import hashlib
@@ -14,6 +18,8 @@ import os
 import secrets
 
 THU_MUC = 'tai-khoan'
+RIENG = 'mat-khau'               # trong _hop-thu: bản mật khẩu người dùng tự đặt, do Bàn Việc ghi
+CHU_MK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'   # bỏ các chữ dễ nhầm khi đọc cho nhau: I, O, 0, 1
 KIEU = 'pbkdf2-sha256'
 VONG = 600000
 QUYEN = ('ke-toan',)            # quyền thêm của một tài khoản; hiện chỉ có quyền ghi sổ thu chi
@@ -35,14 +41,20 @@ def loi_mat_khau(mat_khau):
     return ''
 
 
+def sinh_mat_khau():
+    """Mật khẩu tạm ngẫu nhiên, dạng ABCD-EFGH-JKLM: mười hai ký tự, khoảng 60 bit."""
+    return '-'.join(''.join(secrets.choice(CHU_MK) for _ in range(4)) for _ in range(3))
+
+
 def _quyen(ds):
     return sorted({q for q in (ds or []) if q in QUYEN})
 
 
 def soan(nguoi, mat_khau, quyen, now):
-    """Nội dung file tài khoản cho một mật khẩu mới."""
+    """Nội dung file tài khoản cho một lần cấp mật khẩu tạm. 'cap' là mốc của lần cấp này: bản mật khẩu người dùng tự đặt gắn vào nó."""
     muoi, vong = secrets.token_hex(16), VONG
-    return {'v': 1, 'nguoi': nguoi, 'kieu': KIEU, 'vong': vong, 'muoi': muoi, 'bam': bam(mat_khau, muoi, vong), 'quyen': _quyen(quyen), 'khoa': False, 'luc': now}
+    return {'v': 1, 'nguoi': nguoi, 'kieu': KIEU, 'vong': vong, 'muoi': muoi, 'bam': bam(mat_khau, muoi, vong), 'quyen': _quyen(quyen), 'khoa': False,
+            'tam': True, 'cap': now, 'luc': now}
 
 
 def _thu_muc(kho, nguoi):
@@ -95,7 +107,23 @@ def doi(kho, nguoi, now, khoa=None, quyen=None):
     return tk
 
 
+def rieng(kho, nguoi, cap):
+    """Tên người dùng đã đặt và lúc họ đặt mật khẩu riêng, cho đúng lần cấp `cap`: (tên, lúc) hoặc ('', None). Máy chủ không đọc mã băm ở đây."""
+    d = os.path.join(kho, 'Nhan-vien', nguoi, '_hop-thu', RIENG)
+    try:
+        ten = sorted(f for f in os.listdir(d) if f.endswith('.json') and f[:-5].isdigit())
+        with open(os.path.join(d, ten[-1]), encoding='utf-8') as f:
+            r = json.loads(f.read(4000))
+        if cap is None or r.get('goc') != cap:
+            return '', None
+        return ' '.join(str(r.get('ten') or '').split())[:40], float(r.get('luc') or 0) or None
+    except (OSError, ValueError, IndexError, AttributeError, TypeError):
+        return '', None
+
+
 def xem(kho, nguoi):
-    """Phần cho trang điều hành: có tài khoản chưa, đang khoá không, quyền gì, đặt lúc nào. Không có muối hay mã băm."""
+    """Phần cho trang điều hành: có tài khoản chưa, đang khoá không, quyền gì, cấp lúc nào, người dùng đã đặt tên và mật khẩu riêng chưa. Không có muối hay mã băm."""
     tk = moi_nhat(kho, nguoi)
-    return {'co': bool(tk), 'khoa': bool(tk and tk.get('khoa')), 'quyen': _quyen((tk or {}).get('quyen')), 'luc': (tk or {}).get('luc')}
+    ten, doi_luc = rieng(kho, nguoi, tk.get('cap')) if tk else ('', None)
+    return {'co': bool(tk), 'khoa': bool(tk and tk.get('khoa')), 'quyen': _quyen((tk or {}).get('quyen')), 'luc': (tk or {}).get('cap') or (tk or {}).get('luc'),
+            'tam': bool(tk) and doi_luc is None, 'ten': ten, 'doi_luc': doi_luc}

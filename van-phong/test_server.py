@@ -2703,57 +2703,86 @@ class KinhNghiem(unittest.TestCase):
 
 
 class DangNhapBanViec(unittest.TestCase):
-    """Bàn Việc phải đăng nhập mới vào được. Người điều hành đặt mật khẩu cho từng bàn trên máy chủ; máy nhân viên chỉ nhận muối và mã băm."""
-    MK = 'thu-nghiem-Kho-An-2026'      # mật khẩu thử, chỉ có trong kho tạm của kiểm thử
+    """Bàn Việc phải đăng nhập mới vào được. Máy chủ cấp mật khẩu tạm ngẫu nhiên cho từng bàn; lần đầu vào, người dùng buộc phải đặt tên và mật khẩu mới."""
+    MK = 'mat-khau-rieng-cua-An-2026'      # mật khẩu người dùng tự đặt trong kiểm thử, chỉ có trong kho tạm
 
     def setUp(self):
         self.nha = os.path.join(KHO, 'Nhan-vien', 'An')
-        shutil.rmtree(os.path.join(self.nha, '_hop-thu', 'tai-khoan'), ignore_errors=True)
+        for d in ('tai-khoan', 'mat-khau'):
+            shutil.rmtree(os.path.join(self.nha, '_hop-thu', d), ignore_errors=True)
         khoa.PHIEN.clear()
         khoa.SAI.update(so=0, toi=0.0)
 
-    def dat(self, mk=None, **them):
-        return post('/api/act', dict({'do': 'tk_dat', 'staff': 'An', 'mat_khau': mk or self.MK}, **them))[1]
+    def cap(self, **them):
+        """Máy chủ cấp mật khẩu tạm cho bàn An; trả về mật khẩu tạm."""
+        return post('/api/act', dict({'do': 'tk_cap', 'staff': 'An'}, **them))[1]['mat_khau_tam']
 
-    def test_may_chu_dat_mat_khau_chi_ghi_ma_bam_vao_dung_ban_do(self):
-        self.assertIn('error', post('/api/act', {'do': 'tk_dat', 'staff': 'Khong-co', 'mat_khau': self.MK})[1])
-        self.assertIn('ít nhất 8', self.dat('ngan')['error'])
+    def vao(self, tam, mk=None, ten='Nguyễn Văn An'):
+        """Đăng nhập bằng mật khẩu tạm rồi đặt tên và mật khẩu mới; trả về mã phiên."""
+        ma = khoa.dang_nhap(self.nha, tam)[0]
+        self.assertEqual(khoa.doi_mat_khau(self.nha, ma, ten, mk or self.MK), '')
+        return ma
+
+    def test_may_chu_cap_mat_khau_tam_ngau_nhien_va_chi_ghi_ma_bam_vao_dung_ban_do(self):
+        self.assertIn('error', post('/api/act', {'do': 'tk_cap', 'staff': 'Khong-co'})[1])
         self.assertIn('error', post('/api/act', {'do': 'tk_khoa', 'staff': 'An'})[1])                 # chưa có tài khoản thì không khoá được
-        self.assertEqual(srv.snapshot(0)['staff'][0]['tai_khoan'], {'co': False, 'khoa': False, 'quyen': [], 'luc': None})
-        self.assertIn('msg', self.dat(ke_toan=True))
-        (ten,) = os.listdir(os.path.join(self.nha, '_hop-thu', 'tai-khoan'))
-        with open(os.path.join(self.nha, '_hop-thu', 'tai-khoan', ten), encoding='utf-8') as f:
+        self.assertEqual(srv.snapshot(0)['staff'][0]['tai_khoan'], {'co': False, 'khoa': False, 'quyen': [], 'luc': None, 'tam': False, 'ten': '', 'doi_luc': None})
+        r = post('/api/act', {'do': 'tk_cap', 'staff': 'An', 'ke_toan': True})[1]
+        tam = r['mat_khau_tam']
+        self.assertRegex(tam, r'^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$')
+        self.assertNotIn(tam, r['msg'])                                          # lời báo được ghi vào nhật ký; mật khẩu tạm thì không
+        self.assertNotEqual(tam, self.cap(ke_toan=True))                         # mỗi lần cấp một mật khẩu khác
+        tam = self.cap(ke_toan=True)
+        d = os.path.join(self.nha, '_hop-thu', 'tai-khoan')
+        with open(os.path.join(d, sorted(os.listdir(d))[-1]), encoding='utf-8') as f:
             chu = f.read()
         tk = json.loads(chu)
-        self.assertEqual((tk['nguoi'], tk['kieu'], tk['quyen'], tk['khoa']), ('An', 'pbkdf2-sha256', ['ke-toan'], False))
-        self.assertEqual(tk['bam'], tai_khoan.bam(self.MK, tk['muoi'], tk['vong']))
+        self.assertEqual((tk['nguoi'], tk['kieu'], tk['quyen'], tk['khoa'], tk['tam'], tk['cap']), ('An', 'pbkdf2-sha256', ['ke-toan'], False, True, tk['luc']))
+        self.assertEqual(tk['bam'], tai_khoan.bam(tam, tk['muoi'], tk['vong']))
         s = srv.snapshot(0)
-        for noi in (chu, json.dumps(s, ensure_ascii=False), json.dumps(srv.tt_cong_khai(), ensure_ascii=False)):
-            self.assertNotIn(self.MK, noi)                                       # mật khẩu không nằm trong file, trạng thái hay nhật ký
+        with open(os.path.join(srv.LOG_DIR, time.strftime('su-kien-%Y-%m.jsonl')), encoding='utf-8') as f:
+            nhat_ky = f.read()
+        for noi in (chu, json.dumps(s, ensure_ascii=False), json.dumps(srv.tt_cong_khai(), ensure_ascii=False), nhat_ky):
+            self.assertNotIn(tam, noi)                                           # mật khẩu tạm không nằm trong file, trạng thái hay nhật ký
         self.assertNotIn(tk['bam'], json.dumps(s, ensure_ascii=False))
         an = next(u for u in s['staff'] if u['name'] == 'An')
-        self.assertEqual((an['tai_khoan']['co'], an['tai_khoan']['quyen']), (True, ['ke-toan']))
+        self.assertEqual((an['tai_khoan']['co'], an['tai_khoan']['quyen'], an['tai_khoan']['tam'], an['tai_khoan']['ten']), (True, ['ke-toan'], True, ''))
         self.assertNotIn('tai_khoan', srv.tt_cong_khai()['staff'][0])
         self.assertFalse(os.path.exists(os.path.join(KHO, 'Nhan-vien', 'Binh', '_hop-thu', 'tai-khoan')))    # bàn khác không nhận gì
+        self.vao(tam)
+        an = tai_khoan.xem(KHO, 'An')
+        self.assertEqual((an['tam'], an['ten'], an['doi_luc'] is not None), (False, 'Nguyễn Văn An', True))                 # máy chủ thấy tên người dùng đã đặt, không thấy mã băm
         self.assertIn('msg', post('/api/act', {'do': 'tk_quyen', 'staff': 'An', 'ke_toan': False})[1])
-        self.assertEqual(tai_khoan.xem(KHO, 'An')['quyen'], [])
-        self.assertEqual(len(os.listdir(os.path.join(self.nha, '_hop-thu', 'tai-khoan'))), 2)         # đổi quyền là ghi thêm file, không sửa file cũ
+        self.assertEqual((tai_khoan.xem(KHO, 'An')['quyen'], tai_khoan.xem(KHO, 'An')['ten']), ([], 'Nguyễn Văn An'))      # đổi quyền không làm mất tên và mật khẩu người dùng đã đặt
         cu, srv.DOI_NGUOI = srv.DOI_NGUOI, 'Binh'
         try:
-            self.assertIn('không cần tài khoản', post('/api/act', {'do': 'tk_dat', 'staff': 'Binh', 'mat_khau': self.MK})[1]['error'])
+            self.assertIn('không cần tài khoản', post('/api/act', {'do': 'tk_cap', 'staff': 'Binh'})[1]['error'])
         finally:
             srv.DOI_NGUOI = cu
 
-    def test_ban_viec_kiem_mat_khau_va_phien_het_hieu_luc_khi_may_chu_doi_tai_khoan(self):
-        self.assertIn('chưa có tài khoản', khoa.dang_nhap(self.nha, self.MK)[1])
-        self.assertEqual(khoa.tinh_trang(self.nha), {'co_tk': False, 'bi_khoa': False})
-        self.dat()
+    def test_lan_dau_phai_dat_ten_va_mat_khau_moi_roi_chi_mat_khau_moi_dung_duoc(self):
+        self.assertIn('chưa có tài khoản', khoa.dang_nhap(self.nha, 'ABCD-EFGH-JKLM')[1])
+        self.assertEqual(khoa.tinh_trang(self.nha), {'co_tk': False, 'bi_khoa': False, 'ten': ''})
+        tam = self.cap()
         self.assertEqual(khoa.dang_nhap(self.nha, 'sai-mat-khau-roi'), ('', 'Mật khẩu không đúng.'))
         self.assertEqual(khoa.dang_nhap(self.nha, None)[0], '')
-        ma, loi = khoa.dang_nhap(self.nha, self.MK)
-        self.assertTrue(ma and not loi)
+        ma = khoa.dang_nhap(self.nha, tam)[0]
+        self.assertTrue(ma)
+        self.assertIsNone(khoa.phien(self.nha, ma))                              # gõ đúng mật khẩu tạm vẫn chưa vào được
+        self.assertTrue(khoa.phai_doi(self.nha, ma))
+        for ten, mk, chu in (('A', self.MK, 'tên của bạn'), ('Nguyễn Văn An', 'ngan', 'ít nhất 8'), ('Nguyễn Văn An', tam, 'khác mật khẩu được cấp'), ('Nguyễn Văn An', ' ' + self.MK, 'dấu cách')):
+            self.assertIn(chu, khoa.doi_mat_khau(self.nha, ma, ten, mk))
+        self.assertIn('Phiên đã hết', khoa.doi_mat_khau(self.nha, 'ma-phien-bia', 'Nguyễn Văn An', self.MK))
+        self.assertEqual(khoa.doi_mat_khau(self.nha, ma, '  Nguyễn   Văn An ', self.MK), '')
         self.assertEqual(khoa.phien(self.nha, ma)['nguoi'], 'An')
-        self.assertIsNone(khoa.phien(self.nha, 'ma-phien-bia'))
+        self.assertFalse(khoa.phai_doi(self.nha, ma))
+        self.assertEqual(khoa.tinh_trang(self.nha)['ten'], 'Nguyễn Văn An')
+        (ten,) = os.listdir(os.path.join(self.nha, '_hop-thu', 'mat-khau'))
+        with open(os.path.join(self.nha, '_hop-thu', 'mat-khau', ten), encoding='utf-8') as f:
+            self.assertNotIn(self.MK, f.read())                                  # bản của người dùng cũng chỉ có mã băm
+        self.assertEqual(khoa.dang_nhap(self.nha, tam), ('', 'Mật khẩu không đúng.'))                    # mật khẩu tạm hết tác dụng
+        ma = khoa.dang_nhap(self.nha, self.MK)[0]
+        self.assertEqual(khoa.phien(self.nha, ma)['nguoi'], 'An')                # mật khẩu riêng vào thẳng, không phải đổi nữa
         self.assertIsNone(khoa.phien(self.nha, ma, now=time.time() + khoa.HET_PHIEN + 5))             # để lâu quá thì phải đăng nhập lại
         ma = khoa.dang_nhap(self.nha, self.MK)[0]
         post('/api/act', {'do': 'tk_khoa', 'staff': 'An'})
@@ -2761,23 +2790,26 @@ class DangNhapBanViec(unittest.TestCase):
         self.assertIn('bị khoá', khoa.dang_nhap(self.nha, self.MK)[1])
         post('/api/act', {'do': 'tk_khoa', 'staff': 'An'})
         ma = khoa.dang_nhap(self.nha, self.MK)[0]
-        self.assertTrue(ma)
-        self.dat('mat-khau-moi-cua-An-2')
+        self.assertEqual(khoa.phien(self.nha, ma)['nguoi'], 'An')                # mở khoá: mật khẩu riêng vẫn dùng được
+        tam2 = self.cap()                                                        # máy chủ cấp lại: mật khẩu riêng cũ hết hiệu lực, phải đặt lại
         self.assertIsNone(khoa.phien(self.nha, ma))
-        self.assertEqual(khoa.dang_nhap(self.nha, self.MK)[0], '')                # mật khẩu cũ hết dùng
-        self.assertTrue(khoa.dang_nhap(self.nha, 'mat-khau-moi-cua-An-2')[0])
+        self.assertEqual(khoa.dang_nhap(self.nha, self.MK)[0], '')
+        self.assertEqual(khoa.tinh_trang(self.nha)['ten'], '')
+        ma = khoa.dang_nhap(self.nha, tam2)[0]
+        self.assertTrue(khoa.phai_doi(self.nha, ma))
+        khoa.SAI.update(so=0, toi=0.0)
         for _ in range(khoa.SAI_TOI_DA):
             khoa.dang_nhap(self.nha, 'doan-mo-mat-khau')
-        self.assertIn('Chờ', khoa.dang_nhap(self.nha, 'mat-khau-moi-cua-An-2')[1])                      # gõ sai nhiều lần thì phải chờ, kể cả khi sau đó gõ đúng
+        self.assertIn('Chờ', khoa.dang_nhap(self.nha, tam2)[1])                  # gõ sai nhiều lần thì phải chờ, kể cả khi sau đó gõ đúng
         d = os.path.join(self.nha, '_hop-thu', 'tai-khoan')
         with open(os.path.join(d, '9' * 15 + '.json'), 'w') as f:
             f.write('{"hong')
         khoa.SAI.update(so=0, toi=0.0)
-        self.assertIn('chưa có tài khoản', khoa.dang_nhap(self.nha, 'mat-khau-moi-cua-An-2')[1])        # bản mới nhất hỏng: không lùi về bản cũ
+        self.assertIn('chưa có tài khoản', khoa.dang_nhap(self.nha, tam2)[1])    # bản mới nhất hỏng: không lùi về bản cũ
         os.remove(os.path.join(d, '9' * 15 + '.json'))
 
-    def test_chua_dang_nhap_thi_trang_ban_viec_khong_nhan_duoc_gi(self):
-        self.dat(ke_toan=True)
+    def test_chua_dang_nhap_hoac_chua_doi_mat_khau_thi_trang_ban_viec_khong_nhan_duoc_gi(self):
+        tam = self.cap(ke_toan=True)
         viet(os.path.join(self.nha, '_hop-thu', 'viec-moi', '20261101-080000-abcd.md'), '---\ngiao-thuc: 1\nid: 20261101-080000-abcd\ncho: An\ntu: trung-tam\nluc: 2026-11-01T08:00:00\n---\nViệc kín của An\n')
         self.addCleanup(os.remove, os.path.join(self.nha, '_hop-thu', 'viec-moi', '20261101-080000-abcd.md'))
         cu = dict(giao_dien.S)
@@ -2795,26 +2827,38 @@ class DangNhapBanViec(unittest.TestCase):
                     return r.status, json.loads(r.read().decode('utf-8')), r.headers.get('Set-Cookie') or ''
             except urllib.error.HTTPError as e:
                 return e.code, json.loads(e.read().decode('utf-8') or '{}'), ''
+        kin = (('/api/tt', None), ('/api/tra?ma=abc', None), ('/api/so', None), ('/api/xin', {'hoi': 'hợp đồng'}), ('/api/mo', {}), ('/api/dung', {}), ('/api/so', {'viec': 'xuat'}))
         code, s, _ = goi('/api/state')
-        self.assertEqual((code, s['tram']['khoa']), (200, {'co_tk': True, 'bi_khoa': False, 'can': True}))
+        self.assertEqual((code, s['tram']['khoa']), (200, {'co_tk': True, 'bi_khoa': False, 'ten': '', 'can': True, 'doi': False}))
         self.assertEqual((s['tram']['thu_muc'], s['tram']['viec']['cho'], s['tram']['nhat_ky']), ('', {'so': 0, 'ds': []}, []))
         self.assertNotIn('Việc kín của An', json.dumps(s, ensure_ascii=False))
-        for duong, body in (('/api/tt', None), ('/api/tra?ma=abc', None), ('/api/xin', {'hoi': 'hợp đồng'}), ('/api/mo', {}), ('/api/dung', {}), ('/api/dang-xuat', {})):
+        for duong, body in kin:
             self.assertEqual(goi(duong, body)[0], 401, duong)
-        self.assertEqual(goi('/api/dang-nhap', {'mat_khau': self.MK}, dau={'Content-Type': 'application/json'})[0], 403)      # thiếu đầu X-Tram: trang lạ không gọi được
+        self.assertIn('Phiên đã hết', goi('/api/doi-mat-khau', {'ten': 'Nguyễn Văn An', 'mat_khau': self.MK})[1]['loi'])           # chưa gõ mật khẩu tạm thì không đặt được mật khẩu
+        self.assertEqual(goi('/api/dang-nhap', {'mat_khau': tam}, dau={'Content-Type': 'application/json'})[0], 403)      # thiếu đầu X-Tram: trang lạ không gọi được
         self.assertEqual(goi('/api/dang-nhap', {'mat_khau': 'sai-hoan-toan'})[1], {'loi': 'Mật khẩu không đúng.'})
-        code, j, ck = goi('/api/dang-nhap', {'mat_khau': self.MK})
-        self.assertEqual(j, {'ok': True})
+        code, j, ck = goi('/api/dang-nhap', {'mat_khau': tam})
+        self.assertEqual(j, {'ok': True, 'doi': True})
         self.assertIn('HttpOnly', ck)
         self.assertIn('SameSite=Strict', ck)
         ck = ck.split(';')[0]
         s = goi('/api/state', cookie=ck)[1]
-        self.assertEqual(s['tram']['khoa'], {'can': False, 'quyen': ['ke-toan']})
-        self.assertEqual((s['tram']['thu_muc'], s['tram']['viec']['cho']['so']), (self.nha, 1))
+        self.assertEqual((s['tram']['khoa']['can'], s['tram']['khoa']['doi'], s['tram']['thu_muc']), (True, True, ''))       # đúng mật khẩu tạm: vẫn khoá, chờ đặt tên và mật khẩu mới
+        for duong, body in kin:
+            self.assertEqual(goi(duong, body, ck)[0], 401, duong)
+        self.assertIn('ít nhất 8', goi('/api/doi-mat-khau', {'ten': 'Nguyễn Văn An', 'mat_khau': 'ngan'}, ck)[1]['loi'])
+        self.assertEqual(goi('/api/doi-mat-khau', {'ten': 'Nguyễn Văn An', 'mat_khau': self.MK}, ck)[1], {'ok': True})
+        s = goi('/api/state', cookie=ck)[1]
+        self.assertEqual((s['tram']['khoa'], s['tram']['nguoi_dung']), ({'can': False, 'quyen': ['ke-toan']}, 'Nguyễn Văn An'))
+        self.assertEqual((s['tram']['thu_muc'], s['tram']['ten'], s['tram']['viec']['cho']['so']), (self.nha, 'An', 1))
         self.assertEqual(goi('/api/tt', cookie=ck)[0], 200)
         self.assertEqual(goi('/api/dang-xuat', {}, cookie=ck)[0], 200)
         self.assertEqual(goi('/api/tt', cookie=ck)[0], 401)
-        self.assertTrue(goi('/api/state', cookie=ck)[1]['tram']['khoa']['can'])
+        k = goi('/api/state', cookie=ck)[1]['tram']['khoa']
+        self.assertEqual((k['can'], k['doi'], k['ten']), (True, False, 'Nguyễn Văn An'))                                      # màn hình khoá biết tên người dùng của bàn
+        self.assertEqual(goi('/api/dang-nhap', {'mat_khau': self.MK})[1], {'ok': True, 'doi': False})
+        cam = tram.quyen(self.nha)[1]
+        self.assertIn('Read(%s/_hop-thu/mat-khau/**)' % tram.quy_tac(self.nha), cam)                     # trợ lý không đọc được bản mật khẩu
 
 
 class SoThuChi(unittest.TestCase):
@@ -2879,8 +2923,10 @@ class SoThuChi(unittest.TestCase):
         shutil.rmtree(os.path.join(nha, '_so-quy'), ignore_errors=True)
         khoa.PHIEN.clear()
         khoa.SAI.update(so=0, toi=0.0)
+        shutil.rmtree(os.path.join(nha, '_hop-thu', 'mat-khau'), ignore_errors=True)
         mk = 'thu-nghiem-so-quy-2026'
-        post('/api/act', {'do': 'tk_dat', 'staff': 'An', 'mat_khau': mk})
+        tam = post('/api/act', {'do': 'tk_cap', 'staff': 'An'})[1]['mat_khau_tam']
+        self.assertEqual(khoa.doi_mat_khau(nha, khoa.dang_nhap(nha, tam)[0], 'Kế toán An', mk), '')          # người dùng đã đặt tên và mật khẩu riêng
         cu = dict(giao_dien.S)
         giao_dien.S.update(thu_muc=nha, chung='', tac_nhan=[], luong=[], ten='An')
         cu_mo, giao_dien._mo = giao_dien._mo, lambda p: True                                              # không mở Excel thật khi kiểm thử
