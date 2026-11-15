@@ -231,7 +231,30 @@ Mỗi bàn một tài khoản, do người điều hành đặt trên máy chủ
 
 Giới hạn cần biết: khoá này chặn người ngồi vào máy mở Bàn Việc. Nó không mã hoá gì; ai mở được thư mục làm việc bằng Windows thì vẫn đọc được file trong đó. Các trợ lý trực hộp thư không qua khoá: chúng vẫn nhận và làm việc được giao khi chưa ai đăng nhập.
 
-## 12. Dự kiến cho phiên bản sau
+## 12. Sổ thu chi của bàn có quyền kế toán
+
+Bàn có quyền `ke-toan` thấy thẻ **Sổ thu chi** trong Bàn Việc. Sổ nằm cạnh hộp thư, trong thư mục làm việc của bàn đó:
+
+```
+<thư mục của Người>\_so-quy\
+    so-thu-chi.jsonl        Cuốn sổ: mỗi dòng một bản ghi JSON, chỉ ghi thêm vào cuối
+    tom-tat.json            Vài con số tổng, Bàn Việc ghi lại mỗi lần sổ đổi; trung tâm chỉ đọc file này
+    So-thu-chi-<tháng>.xlsx Bản xuất Excel của một tháng
+```
+
+| Bản ghi | Nghĩa |
+|---|---|
+| `{"k":"ghi","id","loai":"thu"\|"chi","ngay","tien","quy":"tien-mat"\|"ngan-hang","doi_tac","noi_dung","chung_tu","da_tra","luc"}` | Một khoản thu hoặc chi. `da_tra: false` là công nợ: đã ghi nhưng tiền chưa đi |
+| `{"k":"tra","id","ngay","luc"}` | Khoản nợ đó đã được trả; tiền tính vào quỹ từ ngày này |
+| `{"k":"huy","id","ly_do","luc"}` | Báo sai: dòng bị gạch, không còn tính vào quỹ hay công nợ, và vẫn nằm trong sổ |
+| `{"k":"dau-ky","quy","tien","luc"}` | Tiền đang có trong một quỹ lúc bắt đầu dùng sổ; bản ghi sau thay bản ghi trước |
+
+- Chỉ Bàn Việc ghi vào `_so-quy`, và chỉ khi phiên đang đăng nhập có quyền `ke-toan`. Trợ lý bị cấm ghi vào thư mục này (đọc thì được, để tổng hợp khi được giao).
+- Dòng đã ghi không sửa, không xoá. Số tiền là số nguyên đồng.
+- Trung tâm không coi `_so-quy` là hồ sơ: không lập mục lục, không đưa cho bàn khác. Nó chỉ đọc `tom-tat.json`, chỉ lấy số nguyên, và bày lên toà **Sổ Quỹ**. Tên người và nội dung từng khoản không lên trang máy chủ.
+- Sổ không chuyển tiền, không làm thuế, không xuất hoá đơn.
+
+## 13. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 
