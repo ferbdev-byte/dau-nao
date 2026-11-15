@@ -6,6 +6,7 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 15/11/2026 | #69 | Kế hoạch xong thì có báo cáo cuối trong `Bao-cao\Ke-hoach-<mã>.md`: mục tiêu, ai làm bước nào, kết quả từng bước |
 | 15/11/2026 | #67 – #68 | Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc, hết ghi đè lẫn nhau (trước đó hơn hai vạn lần ghi một ngày); nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa |
 | 15/11/2026 | #66 | Kỹ năng GSAP và gỡ lỗi cho phiên làm mã trong repo |
 | 15/11/2026 | #65 | Phòng Marketing: vai `marketing` trong đội máy chủ, 21 kỹ năng riêng của đội |
