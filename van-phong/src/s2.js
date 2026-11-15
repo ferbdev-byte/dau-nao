@@ -13,7 +13,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(PAL.bg);
 const cam=new THREE.PerspectiveCamera(24,1,1,1400);
 const ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=26;ctl.maxDistance=520;ctl.maxPolarAngle=PI*.44;ctl.autoRotateSpeed=.8;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const FONT='"Lexend","Be Vietnam Pro","Segoe UI",sans-serif',FONT2='"Be Vietnam Pro","Segoe UI",sans-serif';
+const FONT='"Bricolage Grotesque","Be Vietnam Pro","Segoe UI",sans-serif',FONT2='"Be Vietnam Pro","Segoe UI",sans-serif';
 const SG=new THREE.SphereGeometry(1,18,14),UB=new THREE.BoxGeometry(1,1,1),CG=new THREE.CylinderGeometry(1,1,1,16),BODY=new THREE.CylinderGeometry(.23,.3,.95,12),RING=new THREE.RingGeometry(.9,1,56),pickables=[],STAR={};
 const L=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
 const B=c=>new THREE.MeshBasicMaterial({color:c});
@@ -261,6 +261,7 @@ function drawStele(m){
   g.fillStyle=on?c:sub;g.font='600 150px '+FONT;g.fillText(String(m.busy),26,366);
   g.fillStyle=sub;g.font='500 23px '+FONT2;g.fillText('phiên đang chạy',34,402);g.fillText(m.sessions.length+' phiên đang mở',34,434);
   g.fillStyle=inkc;g.font='500 21px '+FONT2;m.sessions.slice(0,2).forEach((x,i)=>g.fillText('· '+short(x.name||x.id,26),30,486+i*30,W-56));
+  if(m.linh)g.drawImage(m.linh,W-174,226,144,144);
   if(on){g.fillStyle=c;g.fillRect(30,548,W-60,3);g.fillStyle=inkc;g.font='600 21px '+FONT2;g.fillText('Bấm để giao việc',30,584)}
   m.tex.needsUpdate=true;
 }
@@ -271,6 +272,8 @@ function buildModel(m){
   m.cv=document.createElement('canvas');m.cv.width=384;m.cv.height=608;m.tex=new THREE.CanvasTexture(m.cv);
   m.panel=new THREE.Sprite(new THREE.SpriteMaterial({map:m.tex,transparent:true,depthWrite:false}));m.panel.center.set(.5,0);m.panel.scale.set(2.6,4.12,1);m.panel.position.set(0,1.75,-.5);m.panel.userData.id=m.id;s.g.add(m.panel);pickables.push(m.panel);
   s.label.visible=false;drawStele(m);
+  /* linh vật của model lên bảng tủ máy: vẽ từ chính hình SVG trong sơ đồ công ty */
+  {const sv=LINH[m.hid];if(sv){const im=new Image();im.onload=()=>{m.linh=im;drawStele(m)};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sv.replace('<svg ','<svg width="288" height="288" '))}}
 }
 MODELS.forEach(buildModel);
 let ndLine=null;
