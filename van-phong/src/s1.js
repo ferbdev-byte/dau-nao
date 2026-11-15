@@ -122,12 +122,17 @@ function cardMo(mo){
   if(card.classList.contains('mo')===mo)return;const h0=card.offsetHeight;card.classList.toggle('mo',mo);const b=$('card-mo');if(b)b.setAttribute('aria-expanded',String(mo));
   if(window.gsap&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&getComputedStyle(card).position==='absolute'){const h1=card.offsetHeight;gsap.fromTo(card,{height:h0},{height:h1,duration:.55,ease:'expo.out',clearProps:'height',overwrite:true})}}
 const tourTen=(b,t)=>{const s=b.querySelector('span');if(s)s.textContent=t;else b.textContent=t};
+/* hình trong sơ đồ: người, kệ hồ sơ, đám mây. Vẽ bằng SVG để từng phần cử động được khi rê chuột tới */
+const HINH_NGUOI='<svg class="hng" viewBox="0 0 40 40" aria-hidden="true"><ellipse class="than" cx="20" cy="40" rx="15" ry="12"/><g class="tay"><path d="M30.4 32c1.7-3 2.1-6.6 1.2-9.8"/><circle cx="31.5" cy="20.4" r="2.8"/></g><g class="dau"><circle cx="20" cy="14.8" r="7.7"/><g class="mat"><circle cx="17.3" cy="14.3" r="1.05"/><circle cx="22.7" cy="14.3" r="1.05"/></g><path class="mieng" d="M17.2 17.5q2.8 2.4 5.6 0"/></g></svg>',
+  HINH_KHO='<svg class="hke" viewBox="0 0 40 40" aria-hidden="true">'+['#1f4fd8','#e3a008','#1fa463','#d1497a','#7a5af5'].map((m,i)=>'<rect class="gay" style="--i:'+i+'" x="'+(8+i*5.04)+'" y="10" width="3.84" height="20" rx=".9" fill="'+m+'"/>').join('')+'</svg>',
+  HINH_MAY='<svg class="hmay" viewBox="0 0 40 40" aria-hidden="true"><g class="m2"><circle cx="30.5" cy="12.5" r="3.4"/><circle cx="34" cy="14" r="2.6"/><rect x="30" y="13" width="5" height="3.6" rx="1.8"/></g><g class="m1"><circle cx="15.2" cy="22.4" r="6"/><circle cx="24" cy="18.4" r="7.4"/><circle cx="28" cy="24" r="5.9"/><rect x="15" y="21.6" width="13.4" height="6.8" rx="3.4"/></g><path class="len" d="M21.6 27.4v-7.2m-3 3l3-3 3 3"/></svg>';
 function addRoster(e){
   if(e.kind==='me')return;
   const b=document.createElement('button');b.type='button';b.id='agent-'+e.id;b.dataset.id=e.id;
   /* mỗi mục là một thẻ tên: hình đại diện vẽ bằng màu của chính người hay phòng đó, vòng quanh hình là trạng thái */
   b.dataset.k=e.id==='cloud'?'cloud':e.kind;
-  b.innerHTML='<i class="av" style="--c:'+hex(e.col)+'">'+(e.kind==='model'&&LINH[e.id.slice(2)]||'')+'</i><span class="tip"><span class="n">'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'')+'</span>';b.setAttribute('aria-label',e.name);
+  const k=b.dataset.k,hinh=k==='model'?(LINH[e.id.slice(2)]||''):k==='place'?HINH_KHO:k==='cloud'?HINH_MAY:HINH_NGUOI;b.style.setProperty('--c',hex(e.col));
+  b.innerHTML='<i class="av'+(k==='model'?'':' co')+'" style="--c:'+hex(e.col)+'">'+hinh+'</i><span class="tip"><span class="n">'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'')+'</span>';b.setAttribute('aria-label',e.name);
   {const tp=b.lastChild;rosterAct[e.id]=tp.children[1];rosterPill[e.id]=tp.children[2]||null;rosterBtn[e.id]=b}
   b.addEventListener('click',()=>{stopTour();select(e.id,true)});rgOf(e).appendChild(b);
 }
