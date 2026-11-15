@@ -174,7 +174,7 @@ CAO, VUA, THAP = 'cao', 'vua', 'thap'
 _THU_TU = {CAO: 0, VUA: 1, THAP: 2}
 
 
-def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_phong=()):
+def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_phong=(), khong_gui=()):
     """Từ ảnh chụp trạng thái, rút ra danh sách điều cần để ý, nặng trước nhẹ sau.
 
     s: trạng thái của máy chủ. now: giây. ngay_lam_viec(t): số ngày làm việc từ t tới nay.
@@ -228,6 +228,8 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
     if not (s.get('ao') or {}).get('ok'):
         them(THAP, 'ao-dung', 'Chưa giao việc cho AI được vì ứng dụng điều phối đang tắt.', 'Mở ứng dụng Agent Orchestrator trên máy host.')
     for u in s['staff_base']:
+        if u['name'] in khong_gui:      # đội máy chủ làm ngay trên máy host, không có máy nào phải gửi file về
+            continue
         if not u['last']:
             them(THAP, 'chua-gui', '%s chưa gửi file nào về kho.' % u['name'], ai=u['name'])
         elif ngay_lam_viec(u['last']) > 3:
