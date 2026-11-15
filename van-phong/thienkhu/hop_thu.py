@@ -53,7 +53,7 @@ def da_huy(kho, nguoi):
 
 def huy_viec(kho, nguoi, ma, ly_do, now_dt):
     """Trung tâm rút một việc chưa ai nhận: tạo đúng một tờ phiếu mới trong _hop-thu\\huy. File việc không bị sửa hay xoá;
-    Châm thấy phiếu thì không nhận việc đó nữa và tự cất nó sang viec-xong. Trả về False nếu việc không còn chờ."""
+    Bàn Việc thấy phiếu thì không nhận việc đó nữa và tự cất nó sang viec-xong. Trả về False nếu việc không còn chờ."""
     if not re.match(r'^[0-9A-Za-z\-]{6,60}$', ma or ''):
         return False
     base = os.path.join(kho, 'Nhan-vien', nguoi, TEN)

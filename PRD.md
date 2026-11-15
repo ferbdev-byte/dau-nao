@@ -25,7 +25,7 @@ Người dùng trang là người dùng cuối, không phải lập trình viên
 |---|---|
 | Đồng bộ hồ sơ từ máy nhân viên về kho (Syncthing) | Chạy |
 | Trang điều hành 3D, bản trực tiếp và bản mô phỏng | Chạy |
-| Giao việc cho Claude của một người qua hộp thư; Châm trên máy nhân viên nhận và làm | Chạy trên một máy; chưa thử hai máy |
+| Giao việc cho Claude của một người qua hộp thư; Bàn Việc trên máy nhân viên nhận và làm | Chạy trên một máy; chưa thử hai máy |
 | Hỏi Toà Điều hành (Claude trên máy host, chỉ đọc kho) | Chạy |
 | Cần để ý: cảnh báo kèm cách xử lý | Chạy |
 | Báo cáo sáng | Chạy |
