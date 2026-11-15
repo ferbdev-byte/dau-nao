@@ -80,10 +80,11 @@ def van_phong_trong():
             'started': now, 'ver': 1, 'guard': False, 'name': 'Bảo Long Scrap', 'org': 'Công Ty Bảo Long Scrap', '_tuoi': None}
 
 
-def trang_thai_chung(tk=None):
+def trang_thai_chung(tk=None, doi=False):
     """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'.
 
-    tk: tài khoản của phiên đang đăng nhập. Không có thì chỉ trả về một văn phòng trống và lời báo đang khoá: không việc, không file, không nhật ký."""
+    tk: tài khoản của phiên đã vào hẳn. Không có thì chỉ trả về một văn phòng trống và lời báo đang khoá: không việc, không file, không nhật ký.
+    doi: phiên đã gõ đúng mật khẩu tạm nhưng chưa đặt tên và mật khẩu mới; vẫn là đang khoá, trang bày ô đặt tên và mật khẩu."""
     s = may_chu() if tk else van_phong_trong()
     for k in ('tasks', 'watch', 'ke_hoach', 'events'):
         s[k] = []
@@ -91,11 +92,12 @@ def trang_thai_chung(tk=None):
     if tk:
         t = trang_thai()
         t['khoa'] = {'can': False, 'quyen': [q for q in (tk.get('quyen') or []) if isinstance(q, str)][:8]}
+        t['nguoi_dung'] = khoa.tinh_trang(S['thu_muc'])['ten']       # tên người dùng tự đặt lần đầu đăng nhập; 'ten' vẫn là tên bàn
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
              'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': False, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
-             'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True)}
+             'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi))}
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
     for u in s.get('staff') or []:
         if may and any(str(d.get('name', '')).lower() == may for d in (u.get('devices') or []) if isinstance(d, dict)):
@@ -230,7 +232,7 @@ class H(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b)
         elif duong == '/api/state':
-            self._json(200, trang_thai_chung(self._tk()))
+            self._json(200, trang_thai_chung(self._tk(), khoa.phai_doi(S['thu_muc'], self._ma_phien())))
         elif self.path == '/api/ping':
             self._json(200, {'tram': True})
         elif not self._tk():
@@ -296,7 +298,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
             return self._json(403, {'loi': 'Không được phép.'})
-        if self.path != '/api/dang-nhap' and not self._tk():
+        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat') and not self._tk():
             return self._json(401, CHUA_VAO)
         if self.path == '/api/gui':
             return self._gui()
@@ -310,8 +312,18 @@ class H(http.server.BaseHTTPRequestHandler):
             ma, loi = khoa.dang_nhap(S['thu_muc'], b.get('mat_khau'))
             if not ma:
                 return self._json(200, {'loi': loi})
-            ghi('tram', 'Đăng nhập vào Bàn Việc')
-            return self._json(200, {'ok': True}, [('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, ma))])
+            doi = khoa.phai_doi(S['thu_muc'], ma)
+            if not doi:
+                ghi('tram', 'Đăng nhập vào Bàn Việc')
+            return self._json(200, {'ok': True, 'doi': doi}, [('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, ma))])
+        if self.path == '/api/doi-mat-khau':     # lần đầu: đặt tên và mật khẩu mới thì mới vào được
+            try:
+                loi = khoa.doi_mat_khau(S['thu_muc'], self._ma_phien(), b.get('ten'), b.get('mat_khau'))
+            except OSError as e:
+                loi = 'Không lưu được mật khẩu mới: %s' % e
+            if not loi:
+                ghi('tram', 'Đặt tên và mật khẩu mới cho Bàn Việc')
+            return self._json(200, {'loi': loi} if loi else {'ok': True})
         if self.path == '/api/dang-xuat':
             khoa.dang_xuat(self._ma_phien())
             ghi('tram', 'Đăng xuất khỏi Bàn Việc')
