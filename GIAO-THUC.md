@@ -268,6 +268,24 @@ Kế toán làm số liệu bằng công cụ quen dùng (Excel, phần mềm k�
   Ngày là ngày máy chủ nhận bản đó. Kho này chỉ thêm: mỗi file mỗi ngày một bản (sửa nhiều lần trong ngày thì giữ bản cuối của ngày), bản của ngày đã qua không bao giờ bị đổi, file bị xoá hay bị làm rỗng ở nguồn không làm mất bản đã giữ. Kho không vào mục lục tài liệu, không đồng bộ về máy nào, và nằm trong phần được sao lưu. Người nghỉ, máy hỏng hay thư mục bị xoá thì công ty vẫn còn đủ sổ sách tới ngày gần nhất máy đó còn nối.
 - `Chung\Ke-toan` (nếu có) vẫn là thư mục thường; quy định trên chỉ áp cho `Ke-toan` nằm ngay trong thư mục của một Người.
 
+### Quy trình của một việc: tờ hướng dẫn và file mẫu do công ty giữ
+
+Cách làm một việc không nằm trong đầu người đang ngồi bàn. Mỗi việc là một **kỹ năng chung** trong `Chung\Claude\ky-nang\<tên>` (mục 7), chỉ có chữ:
+
+```
+Chung\Claude\ky-nang\so-quy\
+    SKILL.md            Tờ hướng dẫn: việc này là gì, người làm từng bước ra sao, máy kiểm những gì. Phần đầu có dòng `ban: ke-toan`
+    mau-so-quy.csv      File mẫu. Có thêm mau-so-quy.xlsx thì dùng file Excel đó làm mẫu
+```
+
+- Kỹ năng có dòng `ban: ke-toan` thì hiện trên màn hình Bàn Việc của tài khoản kế toán, ở mục "Việc của bàn này": tạo sổ tháng này từ mẫu, mở sổ, xem tờ hướng dẫn. Người làm và trợ lý đọc cùng một tờ.
+- Sổ tháng này tên là `<Tên-mẫu>-<năm>-<tháng>.xlsx` trong `Ke-toan` (mẫu `mau-so-quy` thành `So-quy-2026-11.xlsx`). Sổ đã có thì chỉ mở ra, không bao giờ tạo đè.
+- Tiêu đề cột trong file mẫu CSV được kèm một lời dặn trong ngoặc vuông: `[a|b|c]` là danh sách chọn, `[số]` là cột số, `[ngày]` là cột ngày. Bàn Việc dựng thành file Excel có danh sách chọn và định dạng sẵn; lời dặn không hiện trong file.
+- Quy trình đầu tiên là **sổ quỹ**. Người điều hành cài nó bằng một lần bấm ở toà Sổ Sách; bản gốc nằm trong mã nguồn (`van-phong/quy-trinh/so-quy`), cài rồi thì bản trong kỹ năng chung là bản dùng và không bị ghi đè. Công ty sửa `SKILL.md` ở đó thì cả người lẫn máy làm theo.
+- **Chưa cài thì máy chủ không mở sổ nào ra đọc.** Đã cài thì mỗi bản sổ quỹ vừa vào kho của công ty (file `.xlsx` tên có "sổ quỹ" hoặc "thu chi") được kiểm bằng mã: cộng trừ, dòng thiếu, tồn quỹ âm, ứng lương theo từng người. Kết quả là một file `.json` và một trang `.html` trong `Luu-tru\_Ke-toan\_kiem`, chỉ trên máy chủ. Các file sổ sách khác vẫn chỉ được đếm và giữ.
+- Sau khi sổ đứng yên năm phút, trợ lý trên máy chủ đọc sổ và nhận xét thêm theo đúng tờ hướng dẫn, mỗi sổ mỗi ngày nhiều nhất một lần, sổ không đổi thì không đọc lại. Mọi con số do mã tính; trợ lý chỉ nhận xét, không sửa sổ. Nội dung sổ được rào lại là dữ liệu của người ghi sổ.
+- Kết quả có số tiền và tên người nên không lên thẻ phòng ban (thẻ đi cả về máy nhân viên): thẻ chỉ có số sổ đã kiểm, số chỗ sai, số chỗ nên xem lại. Người điều hành mở kết quả bằng nút trên toà Sổ Sách.
+
 ## 13. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:

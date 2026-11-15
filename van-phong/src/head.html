@@ -357,6 +357,13 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .kt-dang{list-style:none;margin:10px 0 0;padding:0;font-size:13px}.kt-dang li{padding:3px 0;color:var(--muted)}.kt-dang li.loi{color:var(--danger)}
 .kt-noi{margin:14px 0 12px;padding:10px 12px;border-radius:12px;background:var(--t-green);font-size:13.5px;line-height:1.45}.kt-noi.yeu{background:var(--t-yellow)}
 .kt-ds{max-height:none}.kt-ds li{border-left-color:var(--line)}.kt-ds li.moi{border-left-color:var(--accent)}
+.kt-viec{grid-column:1/-1}.kt-viec[hidden]{display:none}.kt-viec>p.fine{margin:-6px 0 12px;font-size:13px}
+.kt-qt{list-style:none;margin:0;padding:0}.kt-qt>li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 0;border-top:1px solid var(--line)}.kt-qt>li:first-child{border-top:0;padding-top:2px}
+.kt-qt .ten{flex:1 1 300px;min-width:0}.kt-qt .ten b{display:block;font-size:16px}.kt-qt .ten span{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:2px;max-width:70ch}
+.kt-qt .nut{display:flex;flex-wrap:wrap;gap:8px}.kt-qt .btn{padding:8px 16px}
+.kt-hd{flex:1 1 100%;background:var(--panel2);border-radius:14px;padding:16px 20px;font-size:14.5px;line-height:1.6;max-width:78ch}.kt-hd[hidden]{display:none}
+.kt-hd h3{margin:16px 0 6px;font-size:15px;color:var(--fg);font-weight:700}.kt-hd h3:first-child{margin-top:0}.kt-hd p{margin:0 0 8px}.kt-hd ol,.kt-hd ul{margin:0 0 8px;padding-left:22px}.kt-hd li{margin:3px 0}
+.kt-hd ul{list-style:disc}.kt-hd li ul{margin:4px 0 2px}.kt-hd code{font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 5px}
 body .toast{z-index:2100}   /* lời báo phải nổi trên màn hình kế toán và màn hình khoá */
 .lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
 .lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
@@ -1080,6 +1087,11 @@ html.lenis,html.lenis body{height:auto}
       <button type="button" class="btn" id="kt-thoat">Đăng xuất</button>
     </header>
     <div class="kt-luoi">
+      <section class="kt-o kt-viec" id="kt-viec" aria-labelledby="kt-viec-h" hidden>
+        <h2 id="kt-viec-h">Việc của bàn này</h2>
+        <p class="fine">Mẫu và cách làm do công ty giữ. Ai ngồi bàn này cũng làm theo đúng một cách.</p>
+        <ul class="kt-qt" id="kt-qt"></ul>
+      </section>
       <section class="kt-o" aria-label="Bỏ file sổ sách vào">
         <div class="kt-tha" id="kt-tha" role="button" tabindex="0" aria-describedby="kt-mo-ta">
           <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><path d="M6 14a4 4 0 0 1 4-4h9l4 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><path d="M24 34V22m0 0l-5 5m5-5l5 5"/></svg>
