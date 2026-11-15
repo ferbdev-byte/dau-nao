@@ -32,7 +32,7 @@ from xml.sax.saxutils import escape
 PHIEN_BAN = 8
 HOP_THU = '_hop-thu'
 KY_NANG = '_ky-nang'
-SO_QUY = '_so-quy'   # sổ thu chi của bàn có quyền kế toán (so_quy.py): chỉ Bàn Việc ghi
+KE_TOAN = 'Ke-toan'  # sổ sách kế toán bỏ vào cuối ngày (ke_toan.py): của người, trợ lý không ghi vào và không dựng bản Word, Excel ở đó
 VAI = 'vai'           # vai của tác nhân, do công ty soạn sẵn trong Chung\Claude\vai\<tên vai>\VAI.md
 NGUON = ('claude',)   # nguồn tác nhân Bàn Việc chạy được: chỉ nguồn nào có hàng rào cứng như Claude Code mới được thêm vào đây
 NGOAI_VAI = 'NGOAI-VAI:'
@@ -94,7 +94,7 @@ def quyen(thu_muc):
     cho = 'Read(%s/**),Glob,Edit(%s/**)' % (g, g)   # quy tắc Edit phủ mọi công cụ ghi file, kể cả Write
     cam = ['%s(%s/**/%s)' % (t, g, m) for t in ('Read', 'Edit') for m in BI_MAT]
     cam.append('Edit(%s/%s/**)' % (g, HOP_THU))
-    cam.append('Edit(%s/%s/**)' % (g, SO_QUY))    # sổ thu chi chỉ người có quyền kế toán ghi qua Bàn Việc; trợ lý đọc được để tổng hợp, không sửa được
+    cam.append('Edit(%s/%s/**)' % (g, KE_TOAN))   # sổ sách kế toán là của người làm kế toán; trợ lý đọc được khi được giao tổng hợp, không sửa được
     cam.append('Read(%s/%s/tai-khoan/**)' % (g, HOP_THU))   # bản tài khoản đăng nhập của bàn không phải thứ trợ lý cần đọc
     cam.append('Read(%s/%s/mat-khau/**)' % (g, HOP_THU))
     cam.append('Edit(%s/%s/**)' % (g, KY_NANG))   # một việc không được sửa kỹ năng: lời dặn không tự viết lại mình
@@ -549,7 +549,7 @@ def csv_sang_xlsx(text):
         ('xl/worksheets/sheet1.xml', trang), ('xl/styles.xml', kieu)])
 
 
-BO_QUA = {HOP_THU, KY_NANG, SO_QUY, '_thien-khu', '.stversions', '.stfolder', '.git', '.claude', 'node_modules', '__pycache__'}
+BO_QUA = {HOP_THU, KY_NANG, KE_TOAN, '_so-quy', '_thien-khu', '.stversions', '.stfolder', '.git', '.claude', 'node_modules', '__pycache__'}
 
 
 def chup(thu_muc):

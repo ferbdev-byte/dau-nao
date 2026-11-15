@@ -248,12 +248,12 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 11 | Mọi lệnh từ trang và mọi chuyển trạng thái của Việc đều vào sổ cái. | `do_POST`; `stats()` |
 | 12 | Giao thức hộp thư chỉ được thêm, không đổi nghĩa cái đã có. | Số phiên bản trong đầu file Việc; kiểm thử đọc file kiểu cũ |
 | 13 | Kỹ năng của một Người chỉ tới Claude của người khác sau khi chủ đưa nó sang phần chung. Chỉ phần chữ được chép; một Việc không sửa được kỹ năng. | `ky_nang.chep()` và `ky_nang.nhan()` chỉ nhận `.md`, `.txt`, `.csv`; lệnh `skill_share` và cổng tải lên `/api/skill` chỉ đến từ trang trên máy host, và kỹ năng tải lên chỉ vào phần chung, không vào `_ky-nang` của ai; Bàn Việc cấm ghi vào `_ky-nang`; kiểm thử |
-| 14 | Trung tâm chỉ đọc hệ thống kế toán bên ngoài, và chỉ giữ số đếm. Với sổ thu chi trong Bàn Việc, nó chỉ đọc bản tóm tắt bằng số. | `ke_toan.py` chỉ dùng GET và lọc câu trả lời; kiểm thử với hệ thống giả trả thừa số tiền |
+| 14 | Trung tâm chỉ đọc hệ thống kế toán bên ngoài, và chỉ giữ số đếm. | `ke_toan.py` chỉ dùng GET và lọc câu trả lời; kiểm thử với hệ thống giả trả thừa số tiền |
 | 15 | Một phòng ban chỉ làm đúng những lệnh nó tự khai, và trạng thái của nó không chứa bí mật. | Máy chủ đối chiếu lệnh gửi lên với `lenh()` của phòng trước khi gọi `lam()`; trang chỉ nhận thẻ đã soạn (`mo_ta`), không nhận trạng thái thô; kiểm thử |
 | 16 | Tác nhân giữ vai chỉ nhận việc của vai đó và chỉ được thấy kỹ năng của vai; thiếu vai hay thiếu kỹ năng thì không vào ca. Chỉ nguồn có hàng rào cứng mới được chạy. | `tram.hop_vai()`, `tram.nap_vai()`, `tram.vao_ca()`; kiểm thử |
 | 17 | Đầu não không giao việc. Bước của một kế hoạch chỉ được giao sau khi chủ duyệt, và chỉ khi mọi bước nó chờ đã xong. | `ke_hoach.san_sang()` chỉ trả bước của kế hoạch `dang-chay`; chỉ `plan_ok` từ trang đặt trạng thái đó; kiểm thử |
 | 18 | Bàn Việc chỉ đưa dữ liệu và nhận lệnh sau khi đăng nhập đúng tài khoản của bàn; mật khẩu máy chủ cấp chỉ là mật khẩu tạm, người dùng buộc phải đặt mật khẩu của mình; không mật khẩu nào được lưu ở đâu. | `giao_dien.H` kiểm phiên trước mọi lệnh; kiểm thử 401 từng đường và kiểm thử dò mật khẩu trong file, trạng thái, nhật ký |
-| 19 | Sổ thu chi chỉ do người đăng nhập có quyền kế toán ghi, qua Bàn Việc; dòng đã ghi không sửa, không xoá. Máy chủ và trợ lý không ghi được vào sổ. | `giao_dien.H._so()` kiểm quyền; `tram.quyen()` cấm trợ lý ghi `_so-quy`; phòng Sổ Quỹ không có lệnh; kiểm thử |
+| 19 | Sổ sách kế toán là file của người làm kế toán, nằm trong `Ke-toan` của bàn đó. Bàn Việc và máy chủ không đọc nội dung, không tính toán trên đó; máy chủ không lập mục lục và không đưa cho bàn khác; trợ lý không ghi được vào. | `giao_dien.H` kiểm quyền `ke-toan` ở `/api/ke-toan`; `tram.quyen()` cấm trợ lý ghi `Ke-toan`; `server.walk()` bỏ qua `Ke-toan` của từng Người; thẻ toà Sổ Sách chỉ có số đếm; kiểm thử |
 
 ## 10. Cấu trúc mã
 
@@ -310,8 +310,8 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | `van-phong/thienkhu/ke_toan.py` | Hỏi thăm hệ thống kế toán | Nơi duy nhất gọi ra hệ thống kế toán. Chỉ đọc; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm. |
 | `van-phong/thienkhu/ky_nang.py` | Danh mục kỹ năng, chép kỹ năng sang phần chung | Chỉ đọc phần đầu `SKILL.md`. Không bao giờ ghi vào `_ky-nang` của ai. |
 | `van-phong/thienkhu/tai_khoan.py` | Tài khoản Bàn Việc của từng bàn: sinh mật khẩu tạm ngẫu nhiên, ghi bản tài khoản vào thư mục của đúng bàn đó, đọc tên người dùng đã đặt | Chỉ tạo file mới. Không lưu mật khẩu; phần đưa lên trang không có muối hay mã băm. |
-| `tram/so_quy.py` | Sổ thu chi trong Bàn Việc: ghi khoản thu chi, công nợ, báo sai, số dư luỹ kế từng quỹ, xuất Excel | Chỉ ghi thêm vào cuối sổ. Chỉ thư viện chuẩn. Định dạng trong `GIAO-THUC.md` mục 12. |
-| `van-phong/thienkhu/phong/so_quy.py` | Toà Sổ Quỹ: đọc bản tóm tắt của từng bàn, bày tiền đang có và công nợ | Chỉ đọc, chỉ lấy số nguyên. Không có lệnh nào. |
+| `tram/ke_toan.py` | Thư mục sổ sách kế toán trong Bàn Việc: liệt kê file hôm nay đã bỏ vào, đếm theo ngày | Không đọc nội dung file. Chỉ thư viện chuẩn. Quy định trong `GIAO-THUC.md` mục 12. |
+| `van-phong/thienkhu/phong/so_sach.py` | Toà Sổ Sách: đếm file sổ sách mỗi bàn kế toán đưa về hôm nay, mở thư mục đó trên màn hình máy chủ | Chỉ đếm; không đọc nội dung, không đưa tên file lên trang. |
 | `tram/khoa.py` | Khoá của Bàn Việc: đọc bản tài khoản, kiểm mật khẩu, bắt đặt tên và mật khẩu mới sau mật khẩu tạm, giữ phiên, bắt chờ khi gõ sai nhiều | Chỉ thư viện chuẩn. Định dạng file khớp với `tai_khoan.py` qua `GIAO-THUC.md` mục 11. |
 | `tram/tram.py` | Bàn Việc trên máy nhân viên | Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ: hai bên chỉ gặp nhau qua giao thức. |
 | `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các phần chưa tách | Không thêm quy tắc mới vào đây. Không thêm hiểu biết riêng về một phòng ban vào đây. |
