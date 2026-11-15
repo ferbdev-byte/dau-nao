@@ -236,16 +236,16 @@ Mỗi bàn một tài khoản. Tên bàn là tên thư mục của người đó
 - `goc` bằng `cap` của bản máy chủ: bản của người dùng chỉ có hiệu lực cho đúng lần cấp đó. Còn hiệu lực thì chỉ mật khẩu của người dùng dùng được, mật khẩu tạm hết tác dụng. Máy chủ cấp lại thì `cap` đổi, bản của người dùng hết hiệu lực, và người dùng phải đặt lại từ mật khẩu tạm mới.
 - Cả hai file chỉ có muối và mã băm PBKDF2-SHA256. Mật khẩu không được lưu, không vào nhật ký, không vào bản trạng thái. Mật khẩu tạm chỉ nằm trong câu trả lời của đúng lần cấp.
 - Trong mỗi thư mục, tên file là số và **file có số lớn nhất là bản đang dùng**. Khoá, mở khoá, đổi quyền: trung tâm ghi thêm một bản mới, giữ nguyên `cap`, nên mật khẩu của người dùng vẫn dùng được. Bản mới nhất mà hỏng thì coi như không có, không lùi về bản cũ.
-- `quyen` là quyền thêm của bàn; hiện chỉ có `ke-toan` (được ghi sổ thu chi). `khoa: true` là tài khoản đang bị khoá.
+- `quyen` ghi loại tài khoản, do người điều hành chọn lúc cấp: có `ke-toan` là **tài khoản kế toán**, rỗng là **tài khoản văn phòng**. Tài khoản kế toán mở Bàn Việc ra màn hình Sổ thu chi (mục 12) thay cho bàn làm việc; tài khoản văn phòng mở ra bàn làm việc và không có đường nào tới sổ. `khoa: true` là tài khoản đang bị khoá.
 - Trung tâm chỉ đọc `ten`, `goc`, `luc` trong bản của người dùng, để người điều hành thấy bàn nào là của ai. Trợ lý bị cấm đọc cả hai thư mục.
 - Bàn Việc (`tram/khoa.py`) kiểm mật khẩu ngay trên máy, cấp một phiên trong cookie `HttpOnly`, `SameSite=Strict`. Chưa đăng nhập, hoặc mới gõ mật khẩu tạm mà chưa đặt mật khẩu mới, thì trang chỉ nhận được một văn phòng trống; mọi lệnh trả về 401. Gõ sai năm lần thì phải chờ, mỗi lần sai tiếp chờ lâu gấp đôi, tối đa 15 phút. Phiên để quá 12 giờ không dùng thì hết; tài khoản đổi trên máy chủ thì mọi phiên đang mở hết hiệu lực.
 - Bàn chưa có tài khoản thì Bàn Việc không vào được.
 
 Giới hạn cần biết: khoá này chặn người ngồi vào máy mở Bàn Việc. Nó không mã hoá gì; ai mở được thư mục làm việc bằng Windows thì vẫn đọc được file trong đó, và người rành máy có quyền ghi vào thư mục đó có thể tự đặt một bản mật khẩu. Các trợ lý trực hộp thư không qua khoá: chúng vẫn nhận và làm việc được giao khi chưa ai đăng nhập.
 
-## 12. Sổ thu chi của bàn có quyền kế toán
+## 12. Sổ thu chi: giao diện của tài khoản kế toán
 
-Bàn có quyền `ke-toan` thấy thẻ **Sổ thu chi** trong Bàn Việc. Sổ nằm cạnh hộp thư, trong thư mục làm việc của bàn đó:
+Tài khoản kế toán (mục 11) đăng nhập xong thì Bàn Việc là màn hình **Sổ thu chi**, không phải bàn làm việc văn phòng. Sổ nằm cạnh hộp thư, trong thư mục làm việc của bàn đó:
 
 ```
 <thư mục của Người>\_so-quy\
@@ -261,7 +261,7 @@ Bàn có quyền `ke-toan` thấy thẻ **Sổ thu chi** trong Bàn Việc. Sổ
 | `{"k":"huy","id","ly_do","luc"}` | Báo sai: dòng bị gạch, không còn tính vào quỹ hay công nợ, và vẫn nằm trong sổ |
 | `{"k":"dau-ky","quy","tien","luc"}` | Tiền đang có trong một quỹ lúc bắt đầu dùng sổ; bản ghi sau thay bản ghi trước |
 
-- Chỉ Bàn Việc ghi vào `_so-quy`, và chỉ khi phiên đang đăng nhập có quyền `ke-toan`. Trợ lý bị cấm ghi vào thư mục này (đọc thì được, để tổng hợp khi được giao).
+- Chỉ Bàn Việc ghi vào `_so-quy`, và chỉ khi phiên đang đăng nhập là tài khoản kế toán; tài khoản văn phòng gọi tới sổ thì nhận 403. Trợ lý bị cấm ghi vào thư mục này (đọc thì được, để tổng hợp khi được giao).
 - Dòng đã ghi không sửa, không xoá. Số tiền là số nguyên đồng.
 - Trung tâm không coi `_so-quy` là hồ sơ: không lập mục lục, không đưa cho bàn khác. Nó chỉ đọc `tom-tat.json`, chỉ lấy số nguyên, và bày lên toà **Sổ Quỹ**. Tên người và nội dung từng khoản không lên trang máy chủ.
 - Sổ không chuyển tiền, không làm thuế, không xuất hoá đơn.
