@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
+from thienkhu.phong.marketing import Marketing  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -1861,6 +1862,7 @@ def mo_trang(url):
 PHONG = phong.hop_le([
     KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: kt_khoa(), mo_trang=lambda u: mo_trang(u)),
     TayMay(AD_GOI_DS, AD_NHA),
+    Marketing([os.path.join(KHO, 'Nhan-vien', DOI_NGUOI, ky_nang.TEN), KN_CHUNG], doc_vai=lambda: ky_nang.doc_vai(VAI_CHUNG), doi=lambda: doi_may_xem()),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
