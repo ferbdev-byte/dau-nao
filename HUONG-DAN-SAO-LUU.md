@@ -45,3 +45,26 @@ Không bao giờ khôi phục thẳng vào `C:\Kho`.
 ## Về dung lượng
 
 Máy host hiện chỉ có một ổ C 1TB. Kho 5 đến 20TB sẽ cần thêm ổ; khi có ổ mới, đặt biến môi trường `DAUNAO_KHO` trỏ tới đường dẫn kho mới rồi khởi động lại máy chủ.
+
+## Kéo tài liệu Google Docs của công ty về kho
+
+Google Docs, Sheets, Slides chỉ là đường link, không phải file trên máy: không bỏ vào thư mục để đồng bộ được, và ai có quyền trên Drive cũng xoá hay sửa được. Toà **Tài Liệu Drive** kéo một thư mục Drive của công ty về máy chủ mỗi đêm lúc 21:30 (khoá `gio_keo_drive` trong `cau-hinh.json`), thành file thật: Docs thành `.docx`, Sheets thành `.xlsx`, Slides thành `.pptx`.
+
+Người điều hành làm hai việc, một lần, ngay trên toà đó:
+
+1. Bấm **Đăng nhập Google để đọc tài liệu**. Trình duyệt trên máy host mở trang của Google; tự đăng nhập bằng tài khoản Google của công ty. Đây là lần đăng nhập riêng, chỉ xin quyền đọc. Lần đăng nhập ở toà Cloud (để sao lưu) không dùng được cho việc này: nó được cấp quyền hẹp nhất, chỉ thấy file do chính phần sao lưu tạo ra.
+2. Bấm **Chọn thư mục Drive** rồi gõ tên thư mục chứa tài liệu của công ty, đúng như trên Drive. Thư mục con thì gõ kiểu `Cong ty/Tai lieu`.
+
+Tài liệu phải nằm trên Drive của công ty, không nằm ở tài khoản Google riêng của nhân viên: của ai đứng tên thì người đó mang đi được.
+
+| Chuyện xảy ra trên Drive | Ở kho của công ty |
+|---|---|
+| Thêm file | Đêm đó có trong `Luu-tru\_Drive\<tên thư mục>` |
+| Sửa file | Bản mới thay vào; bản cũ chuyển sang `Luu-tru\_Drive-cu\<ngày>` |
+| Xoá file | Không đổi gì: file vẫn còn trong kho |
+
+- Máy chỉ đọc Drive, không ghi, không xoá gì trên đó.
+- Thư mục kéo về không vào mục lục tài liệu và không đưa cho bàn nào; thẻ của toà chỉ có số đếm. Nó nằm trong kho nên được sao lưu cùng kho.
+- Máy chủ không thấy mật khẩu Google: rclone tự cất mã truy cập trong file cấu hình của nó, ngoài kho. Nút **Ngắt phần đọc tài liệu** gỡ lần đăng nhập khỏi máy host; file đã kéo về vẫn nguyên.
+- Kéo hỏng (sai tên thư mục, mất mạng) thì có dòng trong Cần để ý, kèm nút kéo lại.
+
