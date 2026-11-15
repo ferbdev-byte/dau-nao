@@ -343,6 +343,24 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .khoa-hop input,.tk-o input[type=password]{font:inherit;font-size:16px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;min-width:0;box-sizing:border-box}
 .khoa-hop input:focus-visible,.tk-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.khoa-hop .btn{align-self:flex-start;margin-top:4px}
 .tk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.tk-o input[type=password]{font-size:13.5px;padding:6px 9px;flex:1 1 190px}.tk-o label{display:inline-flex;gap:6px;align-items:center;font-size:13px}.tk-o .btn{font-size:12px;padding:4px 11px}
+/* sổ thu chi trong Bàn Việc */
+.sq-the{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}.sq-the div{padding:12px 14px;border-radius:14px;background:var(--s2,var(--panel2));min-width:0}
+.sq-the dt{font-size:12.5px;color:var(--muted)}.sq-the dd{margin:3px 0 0;font-family:var(--display);font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sq-the .am dd{color:var(--danger)}
+.sq-f{border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:0 0 20px;display:flex;flex-direction:column;gap:12px}.sq-f h3{margin:0;font-size:15px}
+.sq-chon{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel2)}.sq-chon input{position:absolute;opacity:0;pointer-events:none}
+.sq-chon span{display:block;padding:6px 16px;border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--muted)}.sq-chon input:checked+span{background:var(--accent);color:var(--on-accent)}.sq-chon input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.sq-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px}.sq-o .sq-rong{grid-column:1/-1}
+.sq-o label,.sq-dk label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+.sq-o input,.sq-o select,.sq-dk input{font:inherit;font-size:14.5px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;min-width:0;width:100%;box-sizing:border-box}
+.sq-o input:focus-visible,.sq-o select:focus-visible,.sq-dk input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.sq-tien input{font-family:var(--display);font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
+.sq-tra{display:flex;gap:8px;align-items:center;font-size:13.5px}.sq-f .btn{align-self:flex-start}.sq-f .err{margin:0}
+.sq-thang{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.sq-thang b{min-width:112px;text-align:center;font-size:15px}.sq-thang span{flex:1;min-width:160px;color:var(--muted);font-size:13px}.sq-thang .btn{font-size:13px;padding:4px 12px}
+.sq-cuon{overflow-x:auto;margin:0 0 14px}.sq-bang{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.sq-bang th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}.sq-bang td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.sq-bang .so{text-align:right;white-space:nowrap}.sq-bang td:first-child{white-space:nowrap;color:var(--muted)}.sq-bang small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sq-bang .thu{color:#127a4b}.sq-bang .chi{color:var(--fg)}.sq-bang .cho{color:var(--muted)}.sq-bang tr.huy td{color:var(--muted)}.sq-bang tr.huy b,.sq-bang tr.huy .so{text-decoration:line-through}.qd .sq-nut .btn{font-size:12px;padding:2px 9px}
+.sq-bang td:nth-child(2){width:99%}.sq-sai{font:inherit;font-size:12px;color:var(--muted);background:none;border:0;padding:0;margin-top:4px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.sq-sai:hover,.sq-sai:focus-visible{color:var(--danger)}
+.sq-bang td.trong{color:var(--muted);padding:18px 0}.sq-dk{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.sq-dk label{flex:1 1 150px}
 .lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
 .lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
 .lai-o textarea{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:13.5px;line-height:1.45;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;resize:vertical}
@@ -979,6 +997,7 @@ html.lenis,html.lenis body{height:auto}
         <div class="the" role="tablist" aria-label="Chọn bảng">
           <button type="button" role="tab" id="the-giay" data-the="giay" aria-controls="giay" aria-selected="true">Giấy tờ</button>
           <button type="button" role="tab" id="the-tv" data-the="tv" aria-controls="tv" aria-selected="false">Việc được giao<b id="tv-so"></b></button>
+          <button type="button" role="tab" id="the-so" data-the="so" aria-controls="so" aria-selected="false">Sổ thu chi</button>
           <button type="button" role="tab" id="the-may" data-the="may" aria-controls="may" aria-selected="false">Máy này<b id="may-bao"></b></button>
           <i class="gach" aria-hidden="true"></i>
         </div>
@@ -1045,6 +1064,31 @@ html.lenis,html.lenis body{height:auto}
             <section class="ga2" data-col="lam"><header><span class="nut" id="tv-n-lam">0</span><h3>Đang làm</h3></header><ul class="ds" id="tv-lam"></ul></section>
             <section class="ga2" data-col="xong"><header><span class="nut" id="tv-n-xong">0</span><h3>Xong rồi</h3></header><ul class="ds" id="tv-xong"></ul></section>
           </div>
+        </section>
+        <section id="so" class="an" role="tabpanel" aria-labelledby="the-so" hidden>
+          <h2>Sổ thu chi <small id="sq-nho">ghi tiền vào, tiền ra của công ty</small></h2>
+          <dl class="sq-the" id="sq-the"></dl>
+          <form class="sq-f" id="sq-f" novalidate>
+            <h3>Ghi một khoản</h3>
+            <div class="sq-chon" role="radiogroup" aria-label="Loại khoản"><label><input type="radio" name="loai" value="chi" checked><span>Khoản chi</span></label><label><input type="radio" name="loai" value="thu"><span>Khoản thu</span></label></div>
+            <div class="sq-o">
+              <label class="sq-tien">Số tiền (đồng)<input name="tien" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="350.000" required></label>
+              <label>Ngày<input name="ngay" type="date" required></label>
+              <label>Tiền ở đâu<select name="quy"><option value="tien-mat">Tiền mặt</option><option value="ngan-hang">Ngân hàng</option></select></label>
+              <label class="sq-rong">Nội dung<input name="noi_dung" maxlength="300" placeholder="Mua dầu máy cắt" required></label>
+              <label>Người liên quan<input name="doi_tac" maxlength="120" list="sq-ten" placeholder="Tiệm vật tư, khách, nhân viên"></label>
+              <label>Chứng từ<input name="chung_tu" maxlength="120" placeholder="Số hoá đơn, biên nhận"></label>
+            </div>
+            <datalist id="sq-ten"></datalist>
+            <label class="sq-tra"><input type="checkbox" name="da_tra" checked> <span id="sq-tra-chu">Tiền đã trả xong</span></label>
+            <p class="err" id="sq-err" role="alert" hidden></p>
+            <button type="submit" class="btn go" id="sq-ghi">Ghi vào sổ</button>
+          </form>
+          <div class="sq-thang"><button type="button" class="btn" id="sq-truoc" aria-label="Tháng trước">‹</button><b id="sq-thang-ten"></b><button type="button" class="btn" id="sq-sau" aria-label="Tháng sau">›</button><span id="sq-tong"></span><button type="button" class="btn" id="sq-xuat">Xuất Excel</button></div>
+          <div class="sq-cuon"><table class="sq-bang"><thead><tr><th scope="col">Ngày</th><th scope="col">Khoản</th><th scope="col" class="so">Số tiền</th><th scope="col" class="so">Số dư quỹ</th></tr></thead><tbody id="sq-dong"></tbody></table></div>
+          <details class="gap" id="sq-no-hop"><summary>Công nợ <small id="sq-no-dem"></small></summary><p class="fine">Khoản đã ghi nhưng tiền chưa trả. Trả rồi thì bấm Đã trả: tiền mới tính vào quỹ, theo ngày bấm.</p><ul class="qd" id="sq-no"></ul></details>
+          <details class="gap"><summary>Số dư đầu kỳ</summary><p class="fine">Tiền đang có trong quỹ lúc bắt đầu dùng sổ. Khai một lần; khai lại thì số mới thay số cũ.</p>
+            <form class="sq-dk" id="sq-dk"><label>Tiền mặt<input name="tien-mat" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><label>Ngân hàng<input name="ngan-hang" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="0"></label><button type="submit" class="btn">Lưu số dư đầu kỳ</button></form></details>
         </section>
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2>Bàn Việc trên máy này</h2>

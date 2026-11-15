@@ -19,6 +19,7 @@ from thienkhu.phong.marketing import Marketing  # noqa: E402
 from thienkhu.phong.giao_lien import GiaoLien  # noqa: E402
 from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
 from thienkhu.phong.thu_ky import ThuKy  # noqa: E402
+from thienkhu.phong.so_quy import SoQuy  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -93,7 +94,7 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN} | set(hop_thu.TEN_CU)
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy'} | set(hop_thu.TEN_CU)
 # Tay May: cong cu dieu khien ung dung tren may host (agent-desktop). May chu chi xem da cai chua va lan dung gan nhat, khong bao gio chay no.
 # Hai noi co the cai: thu muc rieng trong .local (noi moi chuong trinh deu thay) va thu muc npm toan may.
 AD_GOI_DS = [os.path.join(HOME, '.local', 'agent-desktop-cli', 'node_modules', 'agent-desktop', 'package.json'),
@@ -1995,10 +1996,16 @@ def mo_trang(url):
 
 
 # ---------- Phong ban la mo-dun: them mot phong moi la them mot lop trong thienkhu/phong va ghi ten vao day ----------
+def so_quy_nguoi():
+    with lock:
+        return [u['name'] for u in snap.get('staff_base', [])]
+
+
 PHONG = phong.hop_le([
     KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: kt_khoa(), mo_trang=lambda u: mo_trang(u)),
     TayMay(AD_GOI_DS, AD_NHA),
     Marketing([os.path.join(KHO, 'Nhan-vien', DOI_NGUOI, ky_nang.TEN), KN_CHUNG], doc_vai=lambda: ky_nang.doc_vai(VAI_CHUNG), doi=lambda: doi_may_xem()),
+    SoQuy(KHO, nguoi=lambda: so_quy_nguoi()),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
