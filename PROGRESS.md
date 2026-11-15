@@ -1,12 +1,24 @@
 # PROGRESS: đã xong, còn lỗi, bước tiếp theo
 
-Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
+Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 ## Đã xong
 
 | Ngày | PR | Việc |
 |---|---|---|
-| 14/11/2026 | #30 (chờ gộp) | Đầu não lập kế hoạch cho việc lớn: chia tối đa 8 bước cho từng người, từng vai; mã kiểm kế hoạch; chủ duyệt rồi trung tâm mới giao, lần lượt, kèm kết quả bước trước |
+| 15/11/2026 | #67 | Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc, hết ghi đè lẫn nhau (trước đó hơn hai vạn lần ghi một ngày); nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa |
+| 15/11/2026 | #66 | Kỹ năng GSAP và gỡ lỗi cho phiên làm mã trong repo |
+| 15/11/2026 | #65 | Phòng Marketing: vai `marketing` trong đội máy chủ, 21 kỹ năng riêng của đội |
+| 15/11/2026 | #58 – #64 | Dựng lại toàn bộ giao diện và chuyển động của trang máy chủ và phần mềm máy nhân viên; đổi tên phần mềm máy nhân viên thành Bàn Việc |
+| 15/11/2026 | #57 | Xếp bản sao tài liệu của nhân viên vào `Luu-tru` theo mục |
+| 15/11/2026 | #54 – #56 | Đội máy chủ: mỗi vai một trợ lý chạy ngay trên máy chủ |
+| 14–15/11/2026 | #42 – #45, #52 – #53 | Sổ tài liệu đọc file Office, PDF, ảnh chụp và bản scan |
+| 14/11/2026 | #46 – #51 | Quản lý xem bằng chứng, sổ tay công ty, tiền lệ; tự sửa việc giao nhầm người |
+| 14/11/2026 | #38 – #41 | Quản lý nhận việc mặc định, chuyển việc kẹt; kịch bản chạy thử toàn hệ thống bằng Claude thật |
+| 14/11/2026 | #36 – #37 | Việc định kỳ, trần gọi AI theo ngày, đội hình trong một file Markdown |
+| 14/11/2026 | #33 – #35 | Quản lý thường trực theo điều lệ, soát kết quả; tự gộp khi kiểm thử đạt; Bàn Việc tự cập nhật |
+| 14/11/2026 | #31 – #32 | Lấy tài liệu bằng một câu; văn phòng 3D và bàn làm việc trên máy nhân viên |
+| 14/11/2026 | #30 | Đầu não lập kế hoạch cho việc lớn: chia tối đa 8 bước cho từng người, từng vai; mã kiểm kế hoạch; chủ duyệt rồi trung tâm mới giao, lần lượt, kèm kết quả bước trước |
 | 14/11/2026 | #29 | Quy tắc công ty cấp máy: trợ lý cá nhân mở ở bất kỳ đâu trên máy cũng đọc trước |
 | 13/11/2026 | #28 | Vai: nhiều tác nhân trên một máy, mỗi tác nhân một vai; vào ca tự nạp vai và đúng kỹ năng của vai, thiếu thì không chạy; chỉ nhận việc của vai; làm trong khuôn |
 | 13/11/2026 | #27 | Bàn Việc tự cài: tự tìm thư mục làm việc, tự chạy khi bật máy, từ chối chạy trên máy chủ |
@@ -28,7 +40,6 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 ## Còn lỗi hoặc còn thiếu
 
 - **Chưa có bản sao lưu nào.** Đã cài rclone, chưa có nơi nhận. Đây là rủi ro lớn nhất.
-- **Chưa tự bật khi khởi động máy.** Mất điện ngày 13/11/2026 lúc 03:16, không gì tự chạy lại.
 - **Vòng giao việc chưa thử trên hai máy.**
 - **Kế toán mới canh sống chết**; đếm việc chờ cần khoá đọc.
 - **Chưa đo tốc độ khung hình** của trang trên máy host sau khi thêm bóng đổ.
@@ -36,6 +47,6 @@ Cập nhật lần cuối: 13/11/2026. Ghi mới lên trên.
 
 ## Bước tiếp theo
 
-1. Chủ gộp PR #30 và làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
+1. Chủ làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
 2. Chép `BanViec.exe` sang máy làm việc của chủ, bấm đúp, rồi thử vòng giao việc giữa hai máy.
 3. Chuyển dần Thủ Kho, Giao Liên, Thư Ký sang khuôn phòng ban mô-đun.
