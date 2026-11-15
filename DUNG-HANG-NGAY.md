@@ -22,15 +22,14 @@ Gõ vào ô "Cần lấy giấy gì?", ví dụ `hop dong nguyen van a`, rồi E
 
 File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Giấy tờ đã lấy về" để bấm mở.
 
-## Sổ thu chi (tài khoản kế toán)
+## Sổ sách kế toán (tài khoản kế toán)
 
-Người điều hành cấp cho bạn tài khoản loại Kế toán thì Bàn Việc của bạn mở ra màn hình Sổ thu chi, không phải bàn làm việc văn phòng. Sổ là cuốn sổ ghi tiền của công ty: nó không chuyển tiền, không làm thuế, không xuất hoá đơn.
+Người điều hành cấp cho bạn tài khoản loại Kế toán thì Bàn Việc của bạn mở ra màn hình Sổ sách kế toán, không phải bàn làm việc văn phòng. Bạn vẫn làm số liệu bằng Excel hay phần mềm bạn quen dùng; Bàn Việc không tính toán gì thay bạn.
 
-- Lần đầu: mở mục Số dư đầu kỳ ở cột bên trái, khai tiền mặt và tiền ngân hàng đang có.
-- Mỗi lần tiền vào hoặc ra: chọn Khoản thu hay Khoản chi, gõ số tiền, nội dung, người liên quan, số chứng từ, rồi bấm Ghi vào sổ.
-- Tiền chưa trả thì bỏ dấu tick "Tiền đã trả xong": khoản đó thành công nợ. Khi trả rồi, mở mục Công nợ bấm Đã trả hôm nay.
-- Ghi nhầm thì bấm "Báo sai dòng này" và viết lý do. Dòng bị gạch, không tính vào quỹ nữa, nhưng không mất; rồi ghi lại dòng đúng.
-- Xuất Excel đưa ra file của tháng đang xem, nằm trong thư mục `_so-quy` của thư mục làm việc.
+- Cuối ngày: kéo các file sổ sách thả vào ô "Bỏ file sổ sách vào đây", hoặc bấm vào ô đó để chọn file. File nằm trong thư mục `Ke-toan`, xếp theo ngày.
+- Hoặc bấm "Mở thư mục Ke-toan" rồi lưu thẳng file vào đó. Mọi thứ trong thư mục này tự đồng bộ về máy chủ, không phải bấm gửi.
+- Cột bên phải cho thấy hôm nay bạn đã bỏ vào những file nào. Thả hai file trùng tên thì file sau được thêm số vào tên, không file nào bị ghi đè.
+- Máy chưa nối được máy chủ thì file vẫn nằm yên trong thư mục và tự về khi nối lại.
 
 ## Việc được giao
 
