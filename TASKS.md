@@ -28,6 +28,9 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Trang vẽ Giao Liên, Thủ Kho, Thư Ký từ dữ liệu phòng ban như các phòng khác; đưa vòng lặp và lịch chạy của chúng (kể cả nhắc việc) về vòng lặp chung. — Ai: Claude
 - [x] Chỗ đăng nhập Google Drive ngay trên trang, ở toà Cloud. — Ai: Claude
 - [x] Tài khoản kế toán: bỏ sổ thu chi trong Bàn Việc; kế toán làm số liệu như thường, cuối ngày bỏ file vào thư mục `Ke-toan`, máy tự đồng bộ về máy chủ; toà Sổ Sách đếm file đã nhận. — Ai: Claude
+- [x] Công ty giữ bản riêng của từng file sổ sách trong `Luu-tru\_Ke-toan`, không mất theo người dùng. — Ai: Claude
+- [ ] Bàn là vị trí, không phải người: đặt tên bàn theo vị trí, có thao tác đổi người ngồi bàn (khoá người cũ, gỡ máy cũ, cấp mật khẩu tạm cho người mới, hồ sơ ở lại). — Ai: Claude, chờ chủ quyết
+- [ ] Quy trình của bàn nằm trong hệ thống: công ty khai bàn kế toán phải nộp gì, khi nào; màn hình của bàn hiện danh sách đó; thiếu thì máy chủ báo. — Ai: Claude, chờ chủ quyết
 - [x] Bàn Việc phải đăng nhập mới vào được: máy chủ cấp mật khẩu tạm ngẫu nhiên cho từng bàn, lần đầu người dùng buộc phải đặt tên và mật khẩu mới. — Ai: Claude
 - [x] Các bàn tự rút kinh nghiệm từ những lần kết quả bị trả lại; người điều hành trả lại một việc đã xong kèm góp ý ngay trên trang. — Ai: Claude
 - [ ] Quản lý chuyển lên cùng một loại việc nhiều lần mà người điều hành lần nào cũng quyết một kiểu: đầu não soạn sẵn câu điều lệ, người điều hành bấm một lần là thêm vào `DIEU-LE.md`. — Ai: Claude
