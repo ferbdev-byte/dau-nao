@@ -33,6 +33,19 @@ Khoá do chính người điều hành đặt. Máy chủ chỉ đọc file đó
 
 Ngoài ra: SePay từ chối khoá, hoặc không trả lời quá mười phút, thì có dòng trong Cần để ý. Nối lại là máy tự ghi bù.
 
+## Két tiền mặt
+
+Tiền mặt không qua ngân hàng nên kế toán vẫn ghi trong sổ quỹ. Máy nối hai bên và canh thêm hai điều:
+
+| Điều | Máy báo khi | Ý nghĩa |
+|---|---|---|
+| Rút, nộp không khớp sổ quỹ | Ngân hàng ghi rút (hoặc nộp) tiền mặt mà sổ quỹ của tháng đó ghi ít hơn sau hai ngày, ghi nhiều hơn, hoặc chưa có sổ | Tiền rời tài khoản nhưng không vào két trên sổ, hoặc ngược lại |
+| Kiểm két lệch | Số tiền đếm được trong két khác tồn quỹ trong sổ tới hết ngày đếm | Sổ chưa ghi đủ, hoặc két thiếu, dư |
+
+Kiểm két: một người **không phải kế toán** đếm tiền trong két, rồi ở toà Ngân Hàng bấm **Ghi kiểm két** và gõ số tiền (ví dụ `15.000.000`). Nên làm định kỳ, và bất chợt. Nếu hôm đó kế toán chưa ghi đủ sổ thì ghi cho xong; máy tự so lại, không phải đếm lại.
+
+Trong sổ quỹ, rút tiền về két là dòng loại "Rút ngân hàng" ở cột Thu, nộp tiền vào tài khoản là dòng loại "Nộp ngân hàng" ở cột Chi (file mẫu có sẵn hai loại này).
+
 ## Cấu hình thêm (không bắt buộc)
 
 Trong `cau-hinh.json` của máy host:
@@ -45,5 +58,5 @@ Trong `cau-hinh.json` của máy host:
 ## Điều phần này không làm
 
 - Không chuyển tiền, không lập lệnh chi, không đụng tới ngân hàng ngoài việc đọc.
-- Không ghi tiền mặt: tiền mặt không qua ngân hàng nên vẫn do kế toán ghi trong sổ quỹ. Khoản rút và nộp tiền mặt là chỗ nối giữa hai bên.
+- Không tự ghi tiền mặt: tiền mặt không qua ngân hàng nên vẫn do kế toán ghi trong sổ quỹ. Máy chỉ so sổ quỹ với ngân hàng và với số tiền đếm được trong két.
 - Không thay sao kê của ngân hàng khi làm việc với cơ quan thuế; đây là sổ nội bộ để công ty tự kiểm soát.

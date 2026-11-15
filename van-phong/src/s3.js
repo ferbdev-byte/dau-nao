@@ -77,7 +77,8 @@ function doAction(name,arg){
 }
 const come=id=>['Gọi phòng này',()=>callOver(id)];
 /* nút của một phòng ban trên bản trực tiếp: đúng những lệnh phòng đó đang nhận, gửi về đúng phòng đó */
-const lenhPhong=d=>(d.lenh||[]).map(l=>[String(l.nut),()=>hostAct({do:'phong',ma:d.ma,lenh:l.ma},d.ma)]).concat([come(d.ma)]);
+const lenhPhong=d=>(d.lenh||[]).map(l=>[String(l.nut),()=>{if(!l.hoi)return hostAct({do:'phong',ma:d.ma,lenh:l.ma},d.ma);
+  const v=prompt(String(l.hoi));if(v!==null&&v.trim())return hostAct({do:'phong',ma:d.ma,lenh:l.ma,gia_tri:v.trim().slice(0,60)},d.ma)}]).concat([come(d.ma)]);   /* lệnh có câu hỏi: người điều hành gõ một giá trị, phòng ban tự kiểm */
 Object.assign(ACT,{
   brain:[['Gọi họp giao ban',()=>doAction('standup')],come('brain')],
   sync:[['Gửi 3 hồ sơ thử',()=>doAction('send_docs',{count:3})],come('sync')],
