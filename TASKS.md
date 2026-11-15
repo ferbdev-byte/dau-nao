@@ -30,7 +30,10 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Tài khoản kế toán: bỏ sổ thu chi trong Bàn Việc; kế toán làm số liệu như thường, cuối ngày bỏ file vào thư mục `Ke-toan`, máy tự đồng bộ về máy chủ; toà Sổ Sách đếm file đã nhận. — Ai: Claude
 - [x] Công ty giữ bản riêng của từng file sổ sách trong `Luu-tru\_Ke-toan`, không mất theo người dùng. — Ai: Claude
 - [ ] Bàn là vị trí, không phải người: đặt tên bàn theo vị trí, có thao tác đổi người ngồi bàn (khoá người cũ, gỡ máy cũ, cấp mật khẩu tạm cho người mới, hồ sơ ở lại). — Ai: Claude, chờ chủ quyết
-- [ ] Quy trình của bàn nằm trong hệ thống: công ty khai bàn kế toán phải nộp gì, khi nào; màn hình của bàn hiện danh sách đó; thiếu thì máy chủ báo. — Ai: Claude, chờ chủ quyết
+- [x] Quy trình sổ quỹ chạy thử: tờ hướng dẫn và file mẫu của công ty, Bàn Việc kế toán tạo sổ từ mẫu, máy chủ tự kiểm, trợ lý nhận xét. — Ai: Claude
+- [ ] Người điều hành và kế toán sửa tờ hướng dẫn `Chung\Claude\ky-nang\so-quy\SKILL.md` cho đúng cách làm thật; có file Excel sổ quỹ đang dùng thì đặt vào đó với tên `mau-so-quy.xlsx`. — Ai: chủ
+- [ ] Các việc kế toán nội bộ còn lại theo cùng kiểu (một tờ hướng dẫn, một file mẫu, máy tự kiểm): công nợ, bảng lương, khoá sổ tháng. — Ai: Claude, chờ chủ quyết
+- [ ] Báo kết quả kiểm về cho chính người ghi sổ; nhắc khi tới cuối ngày mà bàn kế toán chưa nộp. — Ai: Claude, chờ chủ quyết
 - [x] Bàn Việc phải đăng nhập mới vào được: máy chủ cấp mật khẩu tạm ngẫu nhiên cho từng bàn, lần đầu người dùng buộc phải đặt tên và mật khẩu mới. — Ai: Claude
 - [x] Các bàn tự rút kinh nghiệm từ những lần kết quả bị trả lại; người điều hành trả lại một việc đã xong kèm góp ý ngay trên trang. — Ai: Claude
 - [ ] Quản lý chuyển lên cùng một loại việc nhiều lần mà người điều hành lần nào cũng quyết một kiểu: đầu não soạn sẵn câu điều lệ, người điều hành bấm một lần là thêm vào `DIEU-LE.md`. — Ai: Claude
