@@ -592,7 +592,7 @@ if(tramOn){
 /* ================= chuyển động của giao diện =================
    Mở trang: thanh trên hạ xuống, máy quay lướt vào văn phòng, các tấm kính và cột giao việc vào chỗ lần lượt, đường việc tự vẽ từ trên xuống.
    Thiếu GSAP hoặc người dùng tắt chuyển động thì trang hiện ngay, không thiếu gì. */
-{const html=document.documentElement,G=window.gsap,tinh=matchMedia('(hover:hover) and (pointer:fine)').matches;
+{const html=document.documentElement,G=window.gsap,tinh=!matchMedia('(hover:none) and (pointer:coarse)').matches;
   datKieu('kh');
   /* tiêu đề ô giao việc: tách từng chữ để hiện dần */
   const tieu=document.querySelector(tramOn?'#chao-loi':'#lenh h2 label');
@@ -622,6 +622,9 @@ if(tramOn){
   /* sơ đồ công ty ở đáy văn phòng: hình gần con trỏ thì phóng to, như một dãy biểu tượng */
   {const dk=$('zones');let hen=0,mx=-1;const ve=()=>{hen=0;dk.querySelectorAll('.roster button').forEach(b=>{const r=b.getBoundingClientRect(),d=Math.abs(mx-(r.left+r.width/2)),k=mx<0?1:1+.55*Math.pow(Math.max(0,1-d/105),2);b.style.setProperty('--k',k.toFixed(3))})};
     if(dk&&tinh&&!still){dk.addEventListener('pointermove',e=>{mx=e.clientX;if(!hen)hen=requestAnimationFrame(ve)});dk.addEventListener('pointerleave',()=>{mx=-1;if(!hen)hen=requestAnimationFrame(ve)})}}
+  /* rê chuột tới một hình trong sơ đồ thì đúng chỗ của người hay phòng đó trong văn phòng gợn một vòng sóng: nhìn là biết ai ngồi đâu */
+  {const dk=$('zones'),luc={};if(dk&&G&&!still)dk.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('.roster button');if(!b||(e.relatedTarget&&b.contains(e.relatedTarget)))return;
+      const id=b.dataset.id,now=performance.now();if(now-(luc[id]||0)<1100)return;luc[id]=now;const d=diemTren(id);if(d)vongLan(d.x,d.y)})}
   /* sơ đồ dài quá bề ngang văn phòng thì các hình cùng nhỏ lại cho vừa */
   {const dk=$('zones'),can=()=>{const n=dk.querySelectorAll('.roster button').length,g=[].filter.call(dk.querySelectorAll('.nhom'),x=>x.querySelector('.roster').childElementCount).length;if(!n)return;
       const v=clamp(Math.floor((view.clientWidth-140-g*22)/n)-8,20,38)+'px';if(dk.style.getPropertyValue('--av')!==v)dk.style.setProperty('--av',v)};
