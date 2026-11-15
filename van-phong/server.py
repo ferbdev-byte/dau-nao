@@ -12,7 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 from thienkhu.phong.marketing import Marketing  # noqa: E402
@@ -20,6 +20,7 @@ from thienkhu.phong.giao_lien import GiaoLien  # noqa: E402
 from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
 from thienkhu.phong.thu_ky import ThuKy  # noqa: E402
 from thienkhu.phong.so_sach import SoSach  # noqa: E402
+from thienkhu.phong.ngan_hang import NganHang  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -90,6 +91,10 @@ try:
     KT_NHIP = max(120, min(3600, int(conf('ke_toan_nhip', 'THIENKHU_KE_TOAN_NHIP', 300))))   # giay giua hai lan hoi tham
 except (TypeError, ValueError):
     KT_NHIP = 300
+# Bien dong ngan hang doc qua SePay (thienkhu/ngan_hang.py). Khoa do nguoi dieu hanh tu dat vao file rieng ngoai kho; chua co file thi may chu khong goi ra mang.
+SEPAY_KHOA = os.path.join(CONF_DIR, 'sepay.khoa')
+NH_GOC = ngan_hang.dia_chi(conf('sepay_api', 'THIENKHU_SEPAY_API', ngan_hang.GOC))
+NH_TU = str(conf('ngan_hang_tu', None, ''))   # 'YYYY-MM-DD': ep ngay bat dau ghi; de trong thi ghi tu dau ngay noi lan dau
 WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
@@ -2066,11 +2071,37 @@ def so_quy_loop():
         time.sleep(60)
 
 
+# ---------- Ngan hang: may chu tu ghi bien dong so du, ke toan giai trinh tung khoan trong Ban Viec ----------
+def sepay_khoa():
+    """Khoa SePay do nguoi dieu hanh tu dat vao file sepay.khoa (Notepad hay them duoi .txt nen nhan ca hai ten). May chu khong bao gio tao, ghi hay in khoa nay."""
+    for p in (SEPAY_KHOA, SEPAY_KHOA + '.txt'):
+        try:
+            with open(p, 'rb') as f:
+                d = f.read(1200)
+        except OSError:
+            continue
+        k = d.decode('utf-16' if d[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig', 'ignore').strip()
+        k = k[7:].strip() if k[:7].lower() == 'bearer ' else k
+        if re.fullmatch(r'[A-Za-z0-9_\-\.\|:~+/=]{16,400}', k):
+            return k
+    return ''
+
+
+def nh_mo_khoa():
+    try:
+        os.makedirs(CONF_DIR, exist_ok=True)
+    except OSError:
+        logerr()
+    mo_thu_muc(CONF_DIR)
+
+
 PHONG = phong.hop_le([
     KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: kt_khoa(), mo_trang=lambda u: mo_trang(u)),
     TayMay(AD_GOI_DS, AD_NHA),
     Marketing([os.path.join(KHO, 'Nhan-vien', DOI_NGUOI, ky_nang.TEN), KN_CHUNG], doc_vai=lambda: ky_nang.doc_vai(VAI_CHUNG), doi=lambda: doi_may_xem()),
     SO_SACH_PHONG,
+    NganHang(KHO, doc_khoa=lambda: sepay_khoa(), ban=lambda: ban_ke_toan(), mo=lambda p: mo_thu_muc(p), mo_khoa=lambda: nh_mo_khoa(), goc=NH_GOC, tu=NH_TU,
+             ten_cong_ty=lambda: TEN_CONG_TY),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")

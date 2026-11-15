@@ -18,7 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402
+from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402
 from thienkhu import ocr as _ocr  # noqa: E402
 _ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, kể cả trên máy đã cài; kiểm thử nào cần thì tự thay
 srv.SO_TAY, srv.TIEN_LE = os.path.join(TMP, 'SO-TAY.md'), os.path.join(TMP, 'tien-le.jsonl')   # sổ tay và tiền lệ thử nằm ngoài kho thử
@@ -32,6 +32,8 @@ sys.modules['tram'] = tram; sys.path.insert(0, os.path.join(os.path.dirname(HERE
 import khoa, giao_dien  # noqa: E402  (khoá và máy chủ giao diện của Bàn Việc)
 import ke_toan as so_sach_bv  # noqa: E402  (thư mục sổ sách kế toán trên Bàn Việc; ke_toan ở trên là mô-đun nối hệ thống kế toán ngoài của máy chủ)
 from thienkhu.phong.so_sach import SoSach as PhongSoSach  # noqa: E402
+from thienkhu.phong.ngan_hang import NganHang as PhongNganHang  # noqa: E402
+import ngan_hang as nh_bv  # noqa: E402  (tiền ngân hàng chờ giải trình trên Bàn Việc; ngan_hang ở trên là mô-đun của máy chủ)
 tai_khoan.VONG = 100000   # kiểm thử băm ít vòng cho nhanh; bản thật dùng 600.000 vòng
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
 srv.KN_BAT = False     # sổ kinh nghiệm tắt trong các kiểm thử khác, để lời giao việc của chúng không đổi; lớp KinhNghiem tự bật
@@ -982,7 +984,7 @@ class KeToan(unittest.TestCase):
         self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Tay Máy vừa đọc màn hình một ứng dụng trên máy host'])
         self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
-        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'sosach'])
+        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang'])
 
     def test_giao_lien_doc_syncthing_va_bao_may_noi_ngat(self):
         from thienkhu.phong.giao_lien import GiaoLien
@@ -1149,7 +1151,7 @@ class KeToan(unittest.TestCase):
         self.addCleanup(go)
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
-        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'hong'])   # các phòng khác vẫn hiện
+        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'hong'])   # các phòng khác vẫn hiện
         self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'hong')['text'], 'Phòng ban này đang gặp lỗi')
         self.assertIn('phong-loi-hong', [w['ma'] for w in s['watch']])
         Hong.lenh = lambda self, tt: [('lam', 'Làm')]
@@ -2978,7 +2980,8 @@ class SoSachKeToan(unittest.TestCase):
         ck = goi('/api/dang-nhap', {'mat_khau': mk})[2]
         self.assertEqual(goi('/api/state', cookie=ck)[1]['tram']['khoa'], {'can': False, 'quyen': []})
         for duong, body, ten in (('/api/ke-toan', None, None), ('/api/mo', {'noi': 'ke-toan'}, None), ('/api/ke-toan/gui', b'abc', 'So quy.xlsx'),
-                                 ('/api/ke-toan/huong-dan?ma=so-quy', None, None), ('/api/ke-toan/so', {'ma': 'so-quy'}, None)):
+                                 ('/api/ke-toan/huong-dan?ma=so-quy', None, None), ('/api/ke-toan/so', {'ma': 'so-quy'}, None),
+                                 ('/api/ke-toan/giai-trinh', {'id': 'aaaaaaaa-1', 'loai': 'Thu'}, None)):
             self.assertEqual(goi(duong, body, ck, ten)[0], 403, duong)           # tài khoản văn phòng không tới được sổ sách
         self.assertFalse(os.path.exists(os.path.join(self.nha, 'Ke-toan')))
         self.assertEqual(srv.ban_ke_toan(), [])
@@ -2993,6 +2996,17 @@ class SoSachKeToan(unittest.TestCase):
             self.assertEqual(f.read(), b'so lieu ngay')
         viet(os.path.join(self.nha, 'Ke-toan', 'Tu luu thang vao thu muc.xlsx'), 'kế toán tự lưu, không qua Bàn Việc')
         d = goi('/api/ke-toan', cookie=ck)[1]
+        self.assertEqual((d['ngan_hang']['co'], d['ngan_hang']['so_cho']), (False, 0))   # máy chủ chưa đặt khoản ngân hàng nào xuống thì mục đó không hiện
+        self.assertIn('loi', goi('/api/ke-toan/giai-trinh', {'id': 'aaaaaaaa-1', 'loai': 'Thu'}, ck)[1])
+        self.addCleanup(shutil.rmtree, os.path.join(self.nha, '_hop-thu', 'ngan-hang'), True)
+        self.addCleanup(shutil.rmtree, os.path.join(self.nha, '_hop-thu', 'giai-trinh'), True)
+        ngan_hang.phat(os.path.join(self.nha, '_hop-thu'), {'id': 'aaaaaaaa-1', 'luc': '2026-11-16 08:00:00', 'chieu': 'ra', 'tien': 1500000, 'nd': 'TT tien xang', 'tk': '0123456789'})
+        self.assertIn('ghi chú', goi('/api/ke-toan/giai-trinh', {'id': 'aaaaaaaa-1', 'loai': 'Chi hoạt động'}, ck)[1]['loi'])
+        self.assertEqual(goi('/api/ke-toan/giai-trinh', {'id': 'aaaaaaaa-1', 'loai': 'Chi hoạt động', 'ghi_chu': 'Xăng xe tải'}, ck)[1], {'ok': True})
+        nh = goi('/api/ke-toan', cookie=ck)[1]['ngan_hang']
+        self.assertEqual((nh['co'], nh['so_cho'], [(x['loai'], x['ghi_chu'], x['tk']) for x in nh['xong']]), (True, 0, [('Chi hoạt động', 'Xăng xe tải', '6789')]))
+        with open(os.path.join(self.nha, '_hop-thu', 'giai-trinh', '2026-11', 'aaaaaaaa-1.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['nguoi'], 'Kế toán An')                # lời giải trình mang tên người đang ngồi bàn
         self.assertEqual((d['quy_trinh'], d['co_chung']), ([], False))           # máy này chưa có thư mục Chung nên chưa có việc nào của công ty để bày, và trang nói rõ lý do
         self.assertIn('loi', goi('/api/ke-toan/so', {'ma': 'so-quy'}, ck)[1])
         self.assertIn('loi', goi('/api/ke-toan/huong-dan?ma=so-quy', cookie=ck)[1])
@@ -3295,6 +3309,228 @@ class QuyTrinhSoQuy(unittest.TestCase):
         self.assertTrue('<c r="A2" s="5"/>' in t and '<c r="C2" s="2"/>' in t and 'sqref="B2:B1000"' in t and '&quot;Thu,Chi&quot;' in t)
         t = x('Khách,Nợ [đồng],Loại [một|],Mã [x]\nMinh Long,47500000,,\n')       # lời dặn không hợp lệ thì tiêu đề giữ nguyên, file như trước
         self.assertTrue('Nợ [đồng]' in t and 'Loại [một|]' in t and 'Mã [x]' in t and 'dataValidation' not in t)
+
+
+class _SePayGia(http.server.BaseHTTPRequestHandler):
+    """Cổng SePay giả chạy ngay trên máy thử: trả giao dịch theo trang, từ chối khoá sai, và có một đường dẫn chuyển hướng để thử khoá không đi theo."""
+    ds, khoa, goi = [], 'khoa-thu-nghiem-sepay-0123456789', []
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        u = urllib.parse.urlsplit(self.path)
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        type(self).goi.append((u.path, self.headers.get('Authorization'), q))
+        if u.path.startswith('/chuyen'):
+            self.send_response(302)
+            self.send_header('Location', 'http://127.0.0.1:%d/v2/transactions?%s' % (self.server.server_address[1], u.query))
+            self.end_headers()
+            return
+        if self.headers.get('Authorization') != 'Bearer ' + self.khoa:
+            code, than = 401, {'status': 'error'}
+        else:
+            ds = sorted((x for x in self.ds if x['transaction_date'] >= q['transaction_date_from']), key=lambda x: x['transaction_date'])
+            trang, moi = int(q.get('page', 1)), int(q['per_page'])
+            code, than = 200, {'status': 'success', 'data': ds[(trang - 1) * moi:trang * moi],
+                               'meta': {'pagination': {'total': len(ds), 'per_page': moi, 'current_page': trang, 'has_more': trang * moi < len(ds)}}}
+        than = json.dumps(than).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(than)))
+        self.end_headers()
+        self.wfile.write(than)
+
+
+def _gd(i, luc, vao=0, ra=0, du=0, nd='', tk='0123456789'):
+    """Một giao dịch đúng hình dạng SePay API v2 trả về."""
+    return {'id': '0000aaaa-0000-4000-8000-%012d' % i, 'transaction_date': luc, 'account_number': tk, 'va': None, 'transfer_type': 'in' if vao else 'out', 'amount_in': vao,
+            'amount_out': ra, 'accumulated': du, 'transaction_content': nd, 'reference_number': 'FT%06d' % i, 'code': None, 'bank_brand_name': 'ACB', 'bank_account_id': 'bbbb', 'va_id': None,
+            'webhook_success': None}
+
+
+class NganHangBienDong(unittest.TestCase):
+    """Tiền qua ngân hàng: máy chủ tự ghi từng khoản vào kho chỉ thêm của công ty, kế toán chỉ giải trình trong Bàn Việc, và máy canh ba điều
+    (quá hạn giải trình, việc riêng, số dư không nối liền). Không ai giấu được một khoản đã qua tài khoản, và người nghỉ thì sổ vẫn ở công ty."""
+
+    T0 = time.mktime((2026, 11, 16, 10, 0, 0, 0, 0, -1))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _SePayGia)
+        threading.Thread(target=cls.sv.serve_forever, daemon=True).start()
+        cls.goc = 'http://127.0.0.1:%d' % cls.sv.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.sv.shutdown()
+        cls.sv.server_close()
+
+    def setUp(self):
+        self.nha, self.thu = os.path.join(KHO, 'Nhan-vien', 'An'), os.path.join(KHO, 'Luu-tru', '_Ke-toan', '_ngan-hang')
+        for d in (self.thu, os.path.join(self.nha, '_hop-thu', 'ngan-hang'), os.path.join(self.nha, '_hop-thu', 'giai-trinh')):
+            shutil.rmtree(d, ignore_errors=True)
+            self.addCleanup(shutil.rmtree, d, True)
+        _SePayGia.ds, _SePayGia.goi = [], []
+        nh_bv._da_doc.clear()
+
+    def test_chi_giu_truong_can_va_bo_giao_dich_khong_co_ma_gio_hay_tien(self):
+        g = ngan_hang.chuan(dict(_gd(7, '2026-11-16T08:30:05+07:00', ra=1500000, du=98500000, nd='  TT   tien\nxang  '), thua='x'))
+        self.assertEqual(g, {'id': '0000aaaa-0000-4000-8000-000000000007', 'luc': '2026-11-16 08:30:05', 'tk': '0123456789', 'nh': 'ACB', 'chieu': 'ra', 'tien': 1500000, 'du': 98500000,
+                             'nd': 'TT tien xang', 'ma': 'FT000007'})
+        self.assertEqual(ngan_hang.chuan(dict(_gd(8, '2026-11-16 08:30:05', vao=0), amount_in='250000'))['chieu'], 'vao')     # số tiền dạng chuỗi vẫn nhận
+        for hong in (None, 'x', {}, dict(_gd(1, '2026-11-16 08:00:00', vao=5), id='../../x'), dict(_gd(1, '2026-13-40 08:00:00', vao=5)), _gd(1, '2026-11-16 08:00:00'),
+                     dict(_gd(1, '2026-11-16 08:00:00'), amount_out=-5), dict(_gd(1, '2026-11-16 08:00:00'), amount_in=True), dict(_gd(1, '2026-11-16 08:00:00'), amount_in=1.5),
+                     dict(_gd(1, '2026-11-16 08:00:00'), amount_in=float('inf'))):
+            self.assertIsNone(ngan_hang.chuan(hong), hong)
+        self.assertEqual(ngan_hang.dia_chi('http://sepay.vn.ke-xau.example'), ngan_hang.GOC)       # địa chỉ lạ không thay được địa chỉ thật
+        self.assertEqual(ngan_hang.dia_chi(self.goc + '/'), self.goc)
+
+    def test_hoi_sepay_doc_het_cac_trang_va_khoa_khong_di_theo_chuyen_huong(self):
+        _SePayGia.ds = [_gd(i, '2026-11-%02d 08:%02d:00' % (1 + i // 60, i % 60), vao=1000 + i) for i in range(250)]
+        r = ngan_hang.lay(_SePayGia.khoa, '2026-11-01 00:00:00', self.goc)
+        self.assertEqual((r['ok'], r['code'], len(r['ds']), r['con']), (True, 200, 250, False))
+        self.assertEqual([(d, q['page'], q['per_page'], q['transaction_date_sort']) for d, _k, q in _SePayGia.goi], [('/v2/transactions', str(i), '100', 'asc') for i in (1, 2, 3)])
+        r = ngan_hang.lay(_SePayGia.khoa, '2026-11-01 00:00:00', self.goc, trang_toi_da=2)
+        self.assertEqual((len(r['ds']), r['con']), (200, True))                 # nhiều quá một lượt thì báo còn, lượt sau đọc tiếp
+        self.assertEqual(len(ngan_hang.lay(_SePayGia.khoa, '2026-11-05 00:00:00', self.goc)['ds']), 10)
+        r = ngan_hang.lay('khoa-sai-0123456789abcdef', '2026-11-01 00:00:00', self.goc)
+        self.assertEqual((r['ok'], r['code'], r['ds']), (False, 401, []))
+        _SePayGia.goi = []
+        r = ngan_hang.lay(_SePayGia.khoa, '2026-11-01 00:00:00', self.goc + '/chuyen')
+        self.assertEqual((r['ok'], r['code']), (False, 302))
+        self.assertEqual([d for d, _k, _q in _SePayGia.goi], ['/chuyen/v2/transactions'])   # bị bảo chuyển sang địa chỉ khác thì dừng: khoá không được gửi tới nơi thứ hai
+        s = socket.socket(); s.bind(('127.0.0.1', 0)); cong = s.getsockname()[1]; s.close()
+        r = ngan_hang.lay(_SePayGia.khoa, '2026-11-01 00:00:00', 'http://127.0.0.1:%d' % cong, het_gio=3)
+        self.assertEqual((r['ok'], r['code']), (False, None))
+
+    def test_so_du_khong_noi_lien_thi_bao_con_cung_mot_giay_thi_khong_bao_nham(self):
+        c = lambda *a, **k: ngan_hang.chuan(_gd(*a, **k))                         # noqa: E731
+        lien = [c(1, '2026-11-16 08:00:00', vao=100, du=1100), c(2, '2026-11-16 08:05:00', ra=300, du=800), c(3, '2026-11-16 08:05:00', vao=50, du=850), c(4, '2026-11-16 09:00:00', ra=100, du=750)]
+        self.assertEqual(ngan_hang.lech_du(lien), [])
+        self.assertEqual(ngan_hang.lech_du([lien[0], lien[2], lien[1], lien[3]]), [])      # hai khoản cùng một giây về theo thứ tự nào cũng được
+        self.assertEqual(ngan_hang.lech_du([lien[2], lien[1], lien[3]]), [])               # chuỗi bắt đầu bằng một nhóm cùng giây
+        ho = lien[:3] + [c(4, '2026-11-16 09:00:00', ra=100, du=700), c(5, '2026-11-16 09:30:00', vao=10, du=710)]
+        self.assertEqual(ngan_hang.lech_du(ho), [{'tk': '0123456789', 'luc': '2026-11-16 09:00:00', 'lech': -50}])    # thiếu một khoản ra 50 đồng: báo đúng chỗ, và chỉ một lần
+        khac = [c(6, '2026-11-16 08:00:00', vao=5, du=999, tk='999'), c(7, '2026-11-16 08:01:00', vao=5, du=1004, tk='999')]
+        self.assertEqual(ngan_hang.lech_du(lien + khac), [])                                # mỗi tài khoản một chuỗi riêng
+        self.assertEqual(ngan_hang.lech_du([lien[0], c(8, '2026-11-16 08:30:00', ra=5), lien[3]]), [])   # khoản không kèm số dư làm đứt chuỗi, không báo bừa
+
+    def test_may_chu_ghi_bien_dong_ke_toan_giai_trinh_va_the_chi_co_so_dem(self):
+        now, khoa_o, mo = self.T0, [''], []
+        ph = PhongNganHang(KHO, doc_khoa=lambda: khoa_o[0], ban=lambda: ['An'], mo=mo.append, mo_khoa=lambda: mo.append('khoa'), goc=self.goc, ten_cong_ty=lambda: 'Công ty Thử')
+        _SePayGia.ds = [_gd(1, '2026-11-15 09:00:00', ra=5, du=50000005),
+                        _gd(2, '2026-11-16 08:00:00', vao=80000000, du=130000000, nd='HOA PHAT tt tien hang <script>alert(1)</script>'),
+                        _gd(3, '2026-11-16 08:30:00', ra=9000000, du=121000000, nd='Chuyen luong T10 Nguyen Van Nam'),
+                        _gd(4, '2026-11-16 09:00:00', ra=20000000, du=101000000, nd='RUT TIEN ATM'), _gd(5, '2026-11-16 09:10:00', ra=1500000, du=99500000, nd='abc')]
+        ma = lambda i: _gd(i, '')['id']                                           # noqa: E731
+        tt = ph.kiem(None, now)                                                   # chưa có khoá: không gọi ra mạng, không tạo gì
+        self.assertEqual((tt, _SePayGia.goi, os.path.exists(self.thu)), ({'noi': False, 'kiem': now}, [], False))
+        self.assertEqual((ph.the(tt, now)['pill'], ph.lenh(tt), ph.can_de_y(tt, now), ph.bao_cao(tt), ph.nghi(tt)), ('Chưa nối', [('mo-khoa', 'Mở thư mục đặt khoá')], [], '', 60))
+        self.assertIn('msg', ph.lam('mo-khoa', tt))
+        self.assertEqual(mo, ['khoa'])
+        khoa_o[0] = _SePayGia.khoa                                                # người điều hành đặt khoá: máy ghi từ đầu ngày hôm đó, không kéo lịch sử cũ về
+        truoc, tt = tt, ph.kiem(tt, now)
+        self.assertEqual((tt['ok'], tt['vua'], tt['tong'], tt['thang'], tt['cho'], tt['qua_han'], tt['lech'], tt['rieng'], tt['ban']), (True, 4, 4, 4, 4, 0, 0, 0, 1))
+        self.assertEqual(_SePayGia.goi[0][2]['transaction_date_from'], '2026-11-16 00:00:00')
+        self.assertEqual(ph.su_kien(truoc, tt, now), ['Ngân hàng: đã nối được SePay, máy bắt đầu ghi biến động của tài khoản công ty', 'Ngân hàng: ghi thêm 4 khoản vào kho của công ty'])
+        the = ph.the(tt, now)
+        self.assertEqual((the['st'], the['pill'], the['text']), ('wait', 'Chờ giải trình', '4 khoản chờ giải trình'))
+        lo = json.dumps([tt, the, ph.can_de_y(tt, now), ph.bao_cao(tt), phong.mo_ta(ph, tt, now)], ensure_ascii=False)
+        for cam in ('80000000', '80.000.000', 'HOA PHAT', 'Nguyen Van Nam', '0123456789', '130000000', _SePayGia.khoa):
+            self.assertNotIn(cam, lo)                                             # thẻ đi cả về máy nhân viên: không số tiền, không nội dung, không số tài khoản, không khoá
+        hop = os.path.join(self.nha, '_hop-thu', 'ngan-hang', '2026-11')
+        self.assertEqual(sorted(os.listdir(hop)), [ma(i) + '.json' for i in (2, 3, 4, 5)])
+        with open(os.path.join(hop, ma(3) + '.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f), {'v': 1, 'id': ma(3), 'luc': '2026-11-16 08:30:00', 'chieu': 'ra', 'tien': 9000000, 'nd': 'Chuyen luong T10 Nguyen Van Nam', 'ma': 'FT000003',
+                                            'nh': 'ACB', 'tk': '6789', 'goi_y': 'Chi lương'})     # bàn kế toán nhận đủ để giải trình: không số dư, số tài khoản chỉ bốn số cuối
+        gio = {f: os.stat(os.path.join(hop, f)).st_mtime_ns for f in os.listdir(hop)}
+        d = nh_bv.xem(self.nha, now)                                              # Bàn Việc của kế toán: bốn khoản chờ, cũ trước, máy đoán sẵn loại khi đoán được
+        self.assertEqual((d['co'], d['so_cho'], [(x['id'], x['goi_y']) for x in d['cho']]), (True, 4, [(ma(2), 'Thu'), (ma(3), 'Chi lương'), (ma(4), 'Rút tiền mặt'), (ma(5), '')]))
+        for sai, loai, chu in ((ma(5), 'Chi hoạt động', ''), (ma(2), 'Chi lương', ''), (ma(3), 'Thu', ''), ('../../tai-khoan/ban', 'Thu', ''), (ma(9), 'Thu', ''), (ma(5), 'Khác', 'x' * 301),
+                               (ma(5), '', 'abc'), (ma(5), None, 'abc')):
+            self.assertRaises(ValueError, nh_bv.giai_trinh, self.nha, sai, loai, chu, 'Kế toán An', now)
+        self.assertFalse(os.path.exists(os.path.join(self.nha, '_hop-thu', 'giai-trinh')))
+        nh_bv.giai_trinh(self.nha, ma(3), 'Chi lương', '', 'Kế toán An', now + 60)
+        nh_bv.giai_trinh(self.nha, ma(5), 'Việc riêng', 'Mua đồ cho nhà', 'Kế toán An', now + 70)
+        d = nh_bv.xem(self.nha, now + 80)
+        self.assertEqual((d['so_cho'], [(x['id'], x['loai'], x['ghi_chu']) for x in d['xong']]), (2, [(ma(5), 'Việc riêng', 'Mua đồ cho nhà'), (ma(3), 'Chi lương', '')]))
+        truoc, tt = tt, ph.kiem(tt, now + 200)                                     # Syncthing đưa lời giải trình về: máy chủ chép vào sổ của công ty
+        self.assertEqual((tt['vua'], tt['vua_gt'], tt['cho'], tt['rieng'], tt['tong']), (0, 2, 2, 1, 4))
+        self.assertEqual(ph.su_kien(truoc, tt, now + 200), ['Ngân hàng: kế toán vừa giải trình 2 khoản'])
+        self.assertEqual([(w['ma'], w['muc'], w['do']) for w in phong.dieu_can_de_y(ph, tt, now + 200)], [('nganhang-rieng', 'thap', {'do': 'phong', 'ma': 'nganhang', 'lenh': 'xem'})])
+        self.assertEqual(gio, {f: os.stat(os.path.join(hop, f)).st_mtime_ns for f in os.listdir(hop)})   # trung tâm chỉ tạo file mới trong thư mục nhân viên, không ghi lại
+        nh_bv.giai_trinh(self.nha, ma(5), 'Chi hoạt động', 'Mua xăng xe tải', 'Kế toán An', now + 300)   # kế toán sửa lời giải trình
+        tt = ph.kiem(tt, now + 400)
+        self.assertEqual((tt['vua_gt'], tt['rieng'], tt['cho']), (1, 0, 2))
+        with open(os.path.join(self.thu, 'giai-trinh.jsonl'), encoding='utf-8') as f:
+            so = [json.loads(x) for x in f]
+        self.assertEqual([(x['id'], x['loai'], x['ghi_chu'], x['nguoi'], x['ban']) for x in so], [(ma(3), 'Chi lương', '', 'Kế toán An', 'An'), (ma(5), 'Việc riêng', 'Mua đồ cho nhà', 'Kế toán An', 'An'),
+                         (ma(5), 'Chi hoạt động', 'Mua xăng xe tải', 'Kế toán An', 'An')])               # sửa là thêm dòng: lời cũ vẫn còn trong sổ của công ty
+        viet(os.path.join(self.nha, '_hop-thu', 'giai-trinh', '2026-11', ma(2) + '.json'), json.dumps({'id': ma(2), 'loai': 'Chi lương', 'ghi_chu': ''}))   # file lời giải trình bị sửa tay cho sai chiều
+        viet(os.path.join(self.nha, '_hop-thu', 'giai-trinh', '2026-11', ma(9) + '.json'), json.dumps({'id': ma(9), 'loai': 'Thu', 'ghi_chu': ''}))          # và một khoản không có thật
+        tt = ph.kiem(tt, now + 500)
+        self.assertEqual((tt['vua_gt'], tt['cho']), (0, 2))                        # máy chủ tự kiểm lại, không tin file từ máy nhân viên
+        sau = now + 3 * 86400                                                      # ba ngày sau vẫn còn hai khoản chưa ai nói là gì
+        tt = ph.kiem(tt, sau)
+        self.assertEqual((tt['cho'], tt['qua_han'], tt['vua']), (2, 2, 0))
+        self.assertEqual([(w['ma'], w['muc'], w['nut']) for w in phong.dieu_can_de_y(ph, tt, sau)], [('nganhang-qua-han', 'vua', 'Xem biến động')])
+        self.assertIn('2 khoản quá hai ngày', ph.the(tt, sau)['detail'])
+        self.assertEqual(ph.lenh(tt), [('xem', 'Xem biến động và giải trình'), ('hoi', 'Hỏi ngân hàng ngay')])
+        self.assertIn('msg', ph.lam('xem', tt))
+        self.assertEqual(mo[-1], os.path.join(self.thu, 'bien-dong.html'))
+        with open(mo[-1], encoding='utf-8') as f:
+            trang = f.read()
+        self.assertTrue('&lt;script&gt;alert(1)&lt;/script&gt;' in trang and '<script' not in trang)       # nội dung chuyển khoản là chữ của người ngoài: không thành mã
+        self.assertTrue('80.000.000' in trang and 'Mua xăng xe tải' in trang and 'Quá hạn giải trình' in trang and 'Công ty Thử' in trang and _SePayGia.khoa not in trang)
+        with open(os.path.join(self.thu, 'bien-dong-2026-11.jsonl'), encoding='utf-8') as f:
+            self.assertEqual([json.loads(x)['id'] for x in f], [ma(i) for i in (2, 3, 4, 5)])           # hỏi lại nhiều lượt, mỗi khoản vẫn chỉ một dòng
+        khoa_o[0] = 'khoa-da-bi-thu-hoi-0123456789'                               # khoá bị thu hồi: báo rõ, số liệu đã ghi vẫn nguyên
+        truoc, tt = tt, ph.kiem(tt, sau + 100)
+        self.assertEqual((tt['ok'], tt['code'], tt['hong'], tt['tong'], ph.the(tt, sau + 100)['pill'], ph.nghi(tt)), (False, 401, 1, 4, 'Khoá bị từ chối', 120))
+        self.assertEqual(ph.su_kien(truoc, tt, sau + 100), ['Ngân hàng: SePay từ chối khoá của máy chủ'])
+        self.assertIn('nganhang-khoa', [w['ma'] for w in ph.can_de_y(tt, sau + 100)])
+        khoa_o[0] = _SePayGia.khoa                                                # máy chủ khởi động lại: đọc lại kho, không ghi trùng, lời giải trình vẫn còn
+        _SePayGia.ds.append(_gd(6, '2026-11-19 09:00:00', ra=500000, du=98000000, nd='ck'))              # 99.500.000 trừ 500.000 phải là 99.000.000: hở một triệu
+        ph2 = PhongNganHang(KHO, doc_khoa=lambda: khoa_o[0], ban=lambda: ['An', 'Binh'], goc=self.goc)
+        tt = ph2.kiem(None, sau + 200)
+        self.assertEqual((tt['tong'], tt['vua'], tt['cho'], tt['lech'], tt['ban']), (5, 1, 3, 1, 2))
+        self.assertEqual(_SePayGia.goi[-1][2]['transaction_date_from'], '2026-11-16 00:00:00')            # mỗi lượt lùi ba ngày, nhưng không sớm hơn ngày bắt đầu ghi
+        self.assertEqual([w['ma'] for w in ph2.can_de_y(tt, sau + 200)], ['nganhang-lech', 'nganhang-qua-han'])
+        self.assertEqual(sorted(os.listdir(os.path.join(KHO, 'Nhan-vien', 'Binh', '_hop-thu', 'ngan-hang', '2026-11'))), [ma(i) + '.json' for i in (2, 4, 6)])   # bàn kế toán mới nhận khoản còn chờ
+        self.addCleanup(shutil.rmtree, os.path.join(KHO, 'Nhan-vien', 'Binh', '_hop-thu', 'ngan-hang'), True)
+        self.assertEqual(ph2.bao_cao(tt), 'Ngân hàng: hôm qua ghi 0 khoản, 3 khoản đang chờ giải trình')
+        khoa_o[0] = ''                                                            # gỡ khoá: ngừng ghi khoản mới, không gọi mạng, kế toán vẫn giải trình tiếp được
+        so_goi = len(_SePayGia.goi)
+        nh_bv.giai_trinh(self.nha, ma(6), 'Khác', 'Phí chuyển tiền', 'Kế toán An', sau + 250)
+        tt = ph2.kiem(tt, sau + 300)
+        self.assertEqual((tt['noi'], len(_SePayGia.goi), tt['vua_gt'], tt['cho'], ph2.the(tt, sau + 300)['pill']), (False, so_goi, 1, 2, 'Đã ngắt'))
+
+    def test_may_chu_doc_khoa_tu_file_nguoi_dieu_hanh_dat_va_tro_ly_khong_doc_duoc_bien_dong(self):
+        self.assertIn('nganhang', [p.ma for p in srv.PHONG])
+        the = next(p for p in srv.snapshot(0)['phong'] if p['ma'] == 'nganhang')
+        self.assertEqual((the['pill'], the['off'], [x['ma'] for x in the['lenh']]), ('Chưa nối', True, ['mo-khoa']))     # chưa có khoá thì phòng này nằm yên
+        self.assertEqual(srv.sepay_khoa(), '')
+        os.makedirs(srv.CONF_DIR, exist_ok=True)
+        for ten, du, mong in (('sepay.khoa', b'\xef\xbb\xbfABCdef0123456789_-.|:xyz\r\n', 'ABCdef0123456789_-.|:xyz'), ('sepay.khoa', 'Bearer ABCdef0123456789xyz\n'.encode('utf-16'), 'ABCdef0123456789xyz'),
+                              ('sepay.khoa.txt', b'  ABCdef0123456789xyz  ', 'ABCdef0123456789xyz'), ('sepay.khoa', b'khoa co dau cach 0123456789', ''), ('sepay.khoa', b'ngan', ''),
+                              ('sepay.khoa', b'ABCdef0123456789xyz\nX-Them: 1', '')):
+            p = os.path.join(srv.CONF_DIR, ten)
+            with open(p, 'wb') as f:
+                f.write(du)
+            try:
+                self.assertEqual(srv.sepay_khoa(), mong, du)
+            finally:
+                os.remove(p)
+        cho, cam = tram.quyen(self.nha)
+        for thu_muc in ('ngan-hang', 'giai-trinh'):                               # nội dung chuyển khoản là chữ của người ngoài, và giải trình là việc của người
+            self.assertIn('Read(%s/_hop-thu/%s/**)' % (tram.quy_tac(self.nha), thu_muc), cam)
+        self.assertIn('Edit(%s/_hop-thu/**)' % tram.quy_tac(self.nha), cam)
+        self.assertEqual((nh_bv.LOAI_RA, nh_bv.LOAI_VAO, nh_bv.CAN_GHI_CHU), (ngan_hang.LOAI_RA, ngan_hang.LOAI_VAO, ngan_hang.CAN_GHI_CHU))   # hai bên không dùng chung mã nên phải khớp nhau
+        g = {'chieu': 'ra', 'nd': ''}
+        self.assertEqual([ngan_hang.goi_y(dict(g, nd=n)) for n in ('TAM UNG LUONG T11 anh Nam', 'Ứng lương', 'thanh toán lương tháng 10', 'Rút tiền ATM', 'mua luong thuc', 'chuyen tien')],
+                         ['Ứng lương', 'Ứng lương', 'Chi lương', 'Rút tiền mặt', 'Chi lương', ''])
+        self.assertEqual([ngan_hang.goi_y({'chieu': 'vao', 'nd': n}) for n in ('NOP TIEN vao tk', 'Hoa Phat tt')], ['Nộp tiền mặt', 'Thu'])
 
 
 if __name__ == '__main__':

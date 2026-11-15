@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 10
+PHIEN_BAN = 11
 HOP_THU = '_hop-thu'
 KY_NANG = '_ky-nang'
 KE_TOAN = 'Ke-toan'  # sổ sách kế toán bỏ vào cuối ngày (ke_toan.py): của người, trợ lý không ghi vào và không dựng bản Word, Excel ở đó
@@ -97,6 +97,8 @@ def quyen(thu_muc):
     cam.append('Edit(%s/%s/**)' % (g, KE_TOAN))   # sổ sách kế toán là của người làm kế toán; trợ lý đọc được khi được giao tổng hợp, không sửa được
     cam.append('Read(%s/%s/tai-khoan/**)' % (g, HOP_THU))   # bản tài khoản đăng nhập của bàn không phải thứ trợ lý cần đọc
     cam.append('Read(%s/%s/mat-khau/**)' % (g, HOP_THU))
+    cam.append('Read(%s/%s/ngan-hang/**)' % (g, HOP_THU))   # biến động ngân hàng (ngan_hang.py): nội dung chuyển khoản là chữ của người ngoài, và việc giải trình là của người, không phải của trợ lý
+    cam.append('Read(%s/%s/giai-trinh/**)' % (g, HOP_THU))
     cam.append('Edit(%s/%s/**)' % (g, KY_NANG))   # một việc không được sửa kỹ năng: lời dặn không tự viết lại mình
     cam.append('Edit(%s/.claude/**)' % g)          # cũng không sửa kỹ năng Bàn Việc chép cho các phiên Claude Code
     cam += ['Edit(%s/%s)' % (g, f) for f in FILE_KHOI_DAU]   # và không sửa lời dặn khởi đầu Bàn Việc đặt cho mọi trợ lý
