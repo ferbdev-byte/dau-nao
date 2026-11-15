@@ -1897,6 +1897,54 @@ class ViecDinhKy(unittest.TestCase):
         self.assertIn('msg', post('/api/act', {'do': 'lich_del', 'id': r['id']})[1])
         self.assertEqual(srv.snapshot(0)['lich'], [])
 
+    def test_co_tai_lieu_moi_thi_tu_giao_viec_kem_ban_chep(self):
+        cu = (srv.TL_DB, srv.DOI_NGUOI)
+        srv.TL_DB, srv.DOI_NGUOI = os.path.join(tempfile.mkdtemp(dir=TMP), 'ml.db'), 'An'      # trong kho thử, An đóng vai đội máy chủ
+        self.addCleanup(lambda: (setattr(srv, 'TL_DB', cu[0]), setattr(srv, 'DOI_NGUOI', cu[1])))
+        t, muc = datetime.datetime(2026, 11, 16, 7, 0), srv.tai_lieu.XEP_LOAI
+        mau = {'ten': 'Rà hợp đồng mới', 'viec': 'Rà soát hợp đồng vừa về, liệt kê điều khoản thiếu', 'nhip': 'tai-lieu', 'muc': 'Hợp đồng', 'nguoi': 'An'}
+        l, loi = srv.lich.hop_le(mau, ['An'], [], t, muc_ds=muc)
+        self.assertEqual((loi, srv.lich.mo_ta(l), srv.lich.den_han(l, t), srv.lich.lan_toi(l, t)),
+                         ('', 'khi có tài liệu mới thuộc mục Hợp đồng', False, 'khi có tài liệu mới'))
+        self.assertTrue(srv.lich.hop_le(dict(mau, muc='Khác'), ['An'], [], t, muc_ds=muc)[1])                 # mục không cho tự giao
+        self.assertTrue(srv.lich.hop_le(dict(mau, kieu='lon', nguoi=''), ['An'], [], t, muc_ds=muc)[1])       # không qua đầu não
+        tl = {'loai': 'Hợp đồng', 'chu': 'Binh', 'gan_luc': l['moc'] + 5, 'ten': 'scan01.txt', 'nhan': 'Hợp đồng mua sắt công ty A'}
+        self.assertTrue(srv.lich.khop(l, tl, '2026-11-16'))
+        self.assertFalse(srv.lich.khop(l, dict(tl, loai='Báo giá'), '2026-11-16'))
+        self.assertFalse(srv.lich.khop(l, dict(tl, chu='An'), '2026-11-16'))                                   # kết quả của người nhận việc không quay lại thành việc
+        self.assertFalse(srv.lich.khop(l, dict(tl, gan_luc=l['moc'] - 1), '2026-11-16'))                       # có tên từ trước khi đặt quy tắc
+        self.assertFalse(srv.lich.khop(dict(l, ngay_dem='2026-11-16', dem=srv.lich.TRAN_NGAY), tl, '2026-11-16'))   # chạm trần ngày
+        self.assertTrue(srv.lich.khop(dict(l, ngay_dem='2026-11-15', dem=srv.lich.TRAN_NGAY), tl, '2026-11-16'))    # sang ngày thì chạy tiếp
+
+        self.assertIn('chỉ giao cho đội máy chủ', post('/api/act', dict(mau, do='lich_add', nguoi='Binh'))[1]['error'])
+        r = post('/api/act', dict(mau, do='lich_add'))[1]
+        self.assertIn('khi có tài liệu mới thuộc mục Hợp đồng', r['msg'])
+        ds = [('Binh', 'scan01.txt', 'Hợp đồng mua sắt công ty A'), ('Binh', 'scan02.txt', 'Hợp đồng lao động và bảng lương'), ('An', 'cua-an.txt', 'Hợp đồng An tự soạn')]
+        c, sau = srv.tai_lieu.mo(srv.TL_DB), time.time() + 60
+        for i, (chu, ten, nhan) in enumerate(ds, 1):
+            viet(os.path.join(KHO, 'Nhan-vien', chu, ten), 'nội dung ' + nhan)
+            c.execute("INSERT INTO tl(id, duong, ten, thu_muc, chu, khu, mtime, size, nhan, loai, gan, gan_luc) VALUES(?,?,?,?,?,'rieng',?,10,?,'Hợp đồng',1,?)",
+                      (i, os.path.join('Nhan-vien', chu, ten), ten, os.path.join('Nhan-vien', chu), chu, sau, nhan, sau + i))
+        c.commit()
+        c.close()
+        self.assertEqual([(d['ten'], d['nhay']) for d in srv.tai_lieu.moi_dat_ten(srv.TL_DB, 'Hợp đồng', 0, khong_cua='An')], [('scan01.txt', False), ('scan02.txt', True)])
+        truoc, co_san = self.dem(), set(os.listdir(self.moi)) if os.path.isdir(self.moi) else set()
+        srv.lich_tai_lieu()
+        srv.lich_tai_lieu()
+        self.assertEqual(self.dem(), truoc + 1)                    # một tài liệu một việc; bảng lương và file của chính An không thành việc
+        (moi,) = set(os.listdir(self.moi)) - co_san
+        with open(os.path.join(self.moi, moi), encoding='utf-8') as f:
+            text = f.read()
+        self.assertIn('[Việc tự động “Rà hợp đồng mới”: có tài liệu mới] Rà soát hợp đồng vừa về', text)
+        self.assertIn('Tai-lieu-nhan/Hợp đồng mua sắt công ty A.txt', text)
+        ban = os.path.join(KHO, 'Nhan-vien', 'An', 'Tai-lieu-nhan')
+        self.assertEqual(os.listdir(ban), ['Hợp đồng mua sắt công ty A.txt'])                                 # trợ lý đọc bản chép trong thư mục của mình
+        with open(os.path.join(KHO, 'Nhan-vien', 'Binh', 'scan01.txt'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'nội dung Hợp đồng mua sắt công ty A')                                  # file gốc của nhân viên không bị đụng tới
+        q = srv.lich.doc(srv.LICH_FILE)[0]
+        self.assertEqual((q['so_lan'], q['dem'], q['loi']), (1, 1, ''))
+        shutil.rmtree(ban)
+
     def test_viec_lon_dinh_ky_van_cho_duyet(self):
         goi = []
         cu, srv.kh_act = srv.kh_act, lambda do, b: (goi.append((do, b['muc_tieu'])) or {'msg': 'ok'})

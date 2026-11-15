@@ -256,6 +256,19 @@ def theo_loai(db, loai, n=40):
         c.close()
 
 
+def moi_dat_ten(db, loai, sau, khong_cua='', n=5):
+    """Tài liệu riêng của nhân viên, thuộc một mục, vừa được đặt tên sau mốc `sau`; cũ trước. Dùng cho việc tự giao khi có tài liệu mới.
+
+    Không lấy tài liệu của `khong_cua` (người sẽ nhận việc). Mỗi dòng kèm gan_luc và nhay: tên nghe như giấy tờ cá nhân hay bảng lương."""
+    c = mo(db)
+    try:
+        rs = c.execute('SELECT ' + COT + ', tl.gan_luc FROM tl WHERE tl.gan = 1 AND tl.khu = ? AND tl.loai = ? AND tl.gan_luc > ? AND tl.chu != ? '
+                       'ORDER BY tl.gan_luc LIMIT ?', ('rieng', loai, float(sau or 0), khong_cua or '', n)).fetchall()
+    finally:
+        c.close()
+    return [dict(_dong(r[:-1]), gan_luc=r[-1], nhay=bool(NHAY.search(chuan(r[2] + ' ' + (r[8] or ''))))) for r in rs]
+
+
 def tim(db, hoi, n=SO_KET_QUA):
     """Tài liệu khớp nhất với câu hỏi. Mọi từ đều phải có; không ra gì thì nới thành có từ nào hay từ đó.
 
