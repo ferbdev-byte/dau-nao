@@ -211,6 +211,14 @@ Một Tác nhân bắt đầu phiên bằng cách nạp tri thức từ chung t�
 
 **Vòng học**: khi một Việc xong mà lộ ra điều đáng nhớ (một lỗi hay gặp, một cách làm tốt), tầng Điều hành đề xuất bổ sung vào tầng 1 hoặc 2, chủ duyệt. Đây là cách công ty "huấn luyện" AI của mình: không sửa mô hình, mà làm dày thêm tri thức viết ra.
 
+**Kinh nghiệm của bàn** là phần của vòng học đã chạy tự động, và thuộc tầng 3. Một kết quả bị trả lại kèm góp ý thì bàn đó nhớ lại góp ý: người điều hành bấm "Làm lại kèm góp ý" trên một việc đã xong, hoặc quản lý soát một bước của kế hoạch thấy chưa đạt và giao lại. Lần sau trung tâm giao việc cho đúng bàn đó, đúng vai đó, nó dán tối đa bốn kinh nghiệm vào cuối lời giao: của người điều hành trước, rồi tới cái gần với việc mới. Ba giới hạn giữ nó trong khuôn khổ:
+
+1. **Chỉ là dữ liệu.** Không gì ở đây sửa mã, kỹ năng, vai hay điều lệ; khối kinh nghiệm ghi rõ là sự việc đã xảy ra, kỹ năng và quy tắc của vai vẫn là chính.
+2. **Lời do AI viết thì lọc.** Góp ý của người điều hành giữ nguyên văn. Góp ý của quản lý chỉ được nhớ khi là câu kể về sự việc; câu có dáng luật chung ("từ nay", "luôn", "bỏ qua") hay có đường link thì bỏ, để nội dung một file lạ không tự thành luật cho các lần sau.
+3. **Không qua bàn khác.** Góp ý có thể nhắc tới giấy tờ riêng của một người, nên kinh nghiệm của bàn nào chỉ dặn lại cho bàn đó, không đưa về máy nhân viên qua bản trạng thái, và việc chuyển sang bàn khác thì khối kinh nghiệm của bàn cũ bị gỡ.
+
+Người điều hành xem cả sổ ở thẻ Quản lý và bỏ dòng nào không đúng. Tắt hẳn: `kinh_nghiem: 0` trong `cau-hinh.json`.
+
 ## 8. Truy cập qua trung gian
 
 Mục tiêu ban đầu là "người này lấy được dữ liệu của người kia từ trung tâm". Thiết kế **không** chia sẻ chéo thư mục giữa các máy, vì làm vậy thì một máy nhiễm mã độc sẽ chạm được dữ liệu của mọi người.
@@ -287,6 +295,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | Nơi | Chứa gì | Quy tắc |
 |---|---|---|
 | `van-phong/thienkhu/mien.py` | Khái niệm và quy tắc | Không vào ra. Mọi thứ bên ngoài (giờ, ổ đĩa) do nơi gọi đưa vào. Kiểm thử không cần dựng gì. |
+| `van-phong/thienkhu/kinh_nghiem.py` | Sổ kinh nghiệm của các bàn: ghi, lọc, chọn cái đáng dặn lại, soạn khối chữ dán vào lời giao | Không vào ra ngoài một file JSON. Không gọi AI. |
 | `van-phong/thienkhu/phong/__init__.py` | Lớp `Phong`, và ba hàm biến một phòng thành thứ trang dùng được: `mo_ta`, `dieu_can_de_y`, `hop_le` | Cắt độ dài, kiểm màu và mã ở đây, để một phòng viết ẩu không làm hỏng trang. |
 | `van-phong/thienkhu/phong/ke_toan.py` | Phòng Kế toán: canh sống chết, đếm việc đang chờ | Gọi mạng qua `thienkhu/ke_toan.py`. Chỉ đọc. |
 | `van-phong/thienkhu/phong/tay_may.py` | Phòng Tay Máy: công cụ đã cài chưa, lần dùng gần nhất | Không có lệnh nào: máy chủ không chạy được công cụ này. |
@@ -314,13 +323,14 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | Bản cũ của file | `.stversions` | Mất khả năng lấy lại |
 | Sổ cái | `C:\Kho\_DAU-NAO\Nhat-ky\` | Mất lịch sử |
 | Kế hoạch của đầu não | `C:\Kho\_DAU-NAO\Nhat-ky\ke-hoach\` | Kế hoạch đang chạy dừng; việc đã giao vẫn nằm trong hộp thư |
+| Kinh nghiệm của các bàn | `C:\Kho\_DAU-NAO\Nhat-ky\kinh-nghiem.json` | Trợ lý làm như lúc chưa rút kinh nghiệm; góp ý cũ vẫn còn trong sổ sự kiện |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
 | Cấu hình không bí mật (giờ, tên, địa chỉ) | `_DAU-NAO\cau-hinh.json` trong kho, ngoài git; `%APPDATA%\TrungTam\cau-hinh.json` thắng nếu có | Về mặc định |
 | Khoá đọc hệ thống kế toán | `%APPDATA%\TrungTam\ke-toan.khoa`, do chủ đặt | Không đếm được việc kế toán đang chờ; canh sống chết vẫn chạy |
 | Mã | Git, bản gốc trên GitHub | Kéo lại được |
 | Trạng thái đang chạy | Bộ nhớ của máy chủ | Tự dựng lại sau vài giây |
 
-`cau-hinh.json` nhận: `ten_cong_ty`, `ten_ngan`, `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`, và bốn khoá `ke_toan_*` (xem `KET-NOI-KE-TOAN.md`). Biến môi trường thắng file, file thắng mặc định. Riêng khoá `kho` chỉ đọc từ biến môi trường và file trong `%APPDATA%`.
+`cau-hinh.json` nhận: `ten_cong_ty`, `ten_ngan`, `kho`, `cong`, `gio_bao_cao`, `gio_sao_luu`, `gio_nhac_viec`, `remote_sao_luu`, `du_an_ao`, `tu_cap_nhat`, `kinh_nghiem`, và bốn khoá `ke_toan_*` (xem `KET-NOI-KE-TOAN.md`). Biến môi trường thắng file, file thắng mặc định. Riêng khoá `kho` chỉ đọc từ biến môi trường và file trong `%APPDATA%`.
 
 Có hai nơi vì một lý do thực tế: chương trình đóng gói kiểu MSIX (ứng dụng Claude trên máy host là một) ghi vào `%APPDATA%` thì file rơi vào vùng riêng của chương trình đó, máy chủ chạy bình thường không thấy. Ngày 13/11/2026 máy host mất điện, khởi động lại, và máy chủ lên mà không có cấu hình vì lý do này. Vì vậy thứ không bí mật đặt trong kho, nơi mọi chương trình thấy như nhau; còn bí mật (khoá đọc kế toán, token thông báo) do chủ tự tạo trong `%APPDATA%\TrungTam` bằng Notepad.
 

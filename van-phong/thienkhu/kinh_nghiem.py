@@ -1,0 +1,128 @@
+# -*- coding: utf-8 -*-
+"""Kinh nghiệm: mỗi bàn nhớ những lần kết quả của mình bị trả lại và vì sao; lần sau giao việc, trung tâm dặn lại trước.
+
+Đây là chỗ các trợ lý khôn dần lên, và chỉ bằng dữ liệu: mã không tự sửa mã; kỹ năng, vai và điều lệ vẫn chỉ người điều hành sửa.
+
+Hai nguồn:
+- 'chu': người điều hành trả lại một kết quả kèm góp ý. Lời của người điều hành, giữ nguyên văn.
+- 'quan-ly': quản lý soát một bước của kế hoạch thấy chưa đạt và giao lại kèm góp ý. Lời đó do AI viết sau khi đọc file trong kho,
+  nên chỉ nhận câu kể về sự việc; câu có dáng quy tắc hay mệnh lệnh chung thì bỏ, để nội dung một file lạ không tự thành luật cho các lần sau.
+
+Kinh nghiệm của bàn nào chỉ dặn lại cho chính bàn đó, đúng vai đó: góp ý có thể nhắc tới giấy tờ riêng của người đó.
+Lúc dặn lại, nó được ghi là sự việc đã xảy ra để tham khảo; kỹ năng và quy tắc của vai vẫn là chính.
+"""
+import json
+import os
+import re
+
+CHU, QUAN_LY = 'chu', 'quan-ly'
+TOI_DA = 40               # số kinh nghiệm giữ cho một bàn, một vai; đầy thì bỏ cái cũ nhất không phải của người điều hành
+MOI_LAN = 4               # số kinh nghiệm dặn lại trong một lần giao việc
+DAI = 300                 # số ký tự của một góp ý
+DAU = 'Kinh nghiệm từ những lần trước ở bàn này'
+_BO = re.compile(r'\n*^' + re.escape(DAU) + r'.*\Z', re.S | re.M)
+_CAM = re.compile(r'(luôn luôn|\bluôn\b|\bhãy\b|\bđừng\b|bỏ qua|từ nay|quy tắc|điều lệ|mọi việc|mọi lần|bất kể|https?://|www\.)', re.I)
+_TU = re.compile(r'[0-9a-zà-ỹđ]{3,}', re.I)
+
+
+def doc(p):
+    try:
+        with open(p, encoding='utf-8') as f:
+            d = json.load(f)
+        return [x for x in d.get('ds', []) if isinstance(x, dict) and x.get('id') and x.get('ban') and x.get('chu')]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def luu(p, ds):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+        json.dump({'v': 1, 'ds': ds}, f, ensure_ascii=False, indent=1)
+    os.replace(p + '.tmp', p)
+
+
+def sach(chu, n=DAI):
+    """Một dòng, gọn khoảng trắng, không quá n ký tự."""
+    t = ' '.join(str(chu or '').split())
+    return t if len(t) <= n else t[:n - 1].rstrip() + '…'
+
+
+def hop_le(chu, nguon):
+    """Góp ý của người điều hành thì nhận. Góp ý do AI viết chỉ nhận khi là câu kể về sự việc, không có dáng luật chung, không có đường link."""
+    if len(chu) < 12:
+        return False
+    return nguon == CHU or not _CAM.search(chu)
+
+
+def _khoa(chu):
+    return ' '.join(chu.lower().split())
+
+
+def them(ds, ban, vai, viec, ma, chu, nguon, now):
+    """Ghi một kinh nghiệm cho bàn `ban`, vai `vai`. Trả về dòng vừa ghi, hoặc None nếu không hợp lệ hay đã có."""
+    chu = sach(chu)
+    if not ban or nguon not in (CHU, QUAN_LY) or not hop_le(chu, nguon):
+        return None
+    vai = vai or ''
+    cung = [x for x in ds if x['ban'] == ban and x.get('vai', '') == vai]
+    if any(_khoa(x['chu']) == _khoa(chu) for x in cung):
+        return None
+    moi = {'id': 'kn-%d-%03d' % (int(now), len(ds) % 1000), 'ban': ban, 'vai': vai, 'viec': sach(viec, 90), 'ma': str(ma or '')[:80],
+           'chu': chu, 'nguon': nguon, 'luc': now, 'dat': False, 'dung': 0}
+    while any(x['id'] == moi['id'] for x in ds):
+        moi['id'] += 'x'
+    ds.append(moi)
+    if len(cung) + 1 > TOI_DA:
+        bo = next((x for x in cung if x['nguon'] != CHU), cung[0])     # cung xếp theo thứ tự ghi: cái đầu là cũ nhất
+        ds.remove(bo)
+    return moi
+
+
+def da_dat(ds, ma):
+    """Việc mang mã `ma` làm lại theo góp ý thì đạt: đánh dấu kinh nghiệm đó là đã kiểm chứng. Trả về True nếu có đổi."""
+    doi = False
+    for x in ds:
+        if ma and x.get('ma') == ma and not x.get('dat'):
+            x['dat'] = doi = True
+    return doi
+
+
+def xoa(ds, id_):
+    for x in ds:
+        if x['id'] == id_:
+            ds.remove(x)
+            return x
+    return None
+
+
+def _tu(t):
+    return set(w.lower() for w in _TU.findall(t or ''))
+
+
+def chon(ds, ban, vai, viec_moi, n=MOI_LAN):
+    """Những kinh nghiệm đáng dặn lại cho một việc sắp giao: cùng bàn, cùng vai; của người điều hành trước, rồi tới cái gần nghĩa với việc mới, rồi cái mới nhất."""
+    tu = _tu(viec_moi)
+    cung = [x for x in ds if x['ban'] == ban and x.get('vai', '') == (vai or '')]
+    cung.sort(key=lambda x: (x['nguon'] == CHU, len(tu & _tu(x.get('viec', '') + ' ' + x['chu'])), bool(x.get('dat')), x.get('luc', 0)), reverse=True)
+    return cung[:n]
+
+
+def loi_dan(chon_ds):
+    """Khối chữ dán vào cuối lời giao việc."""
+    if not chon_ds:
+        return ''
+    L = ['', '', DAU + ' (sự việc đã xảy ra, đọc để khỏi lặp lại; kỹ năng và quy tắc của vai vẫn là chính):']
+    for x in chon_ds:
+        ai = 'người điều hành' if x['nguon'] == CHU else 'quản lý'
+        L.append('- Việc “%s” bị %s trả lại. Góp ý: %s%s' % (x.get('viec') or 'không ghi tên', ai, x['chu'], ' Làm lại theo góp ý thì đạt.' if x.get('dat') else ''))
+    return '\n'.join(L)
+
+
+def bo(text):
+    """Gỡ khối kinh nghiệm khỏi một lời giao (khi việc được chuyển sang bàn khác, kinh nghiệm của bàn cũ không đi theo)."""
+    return _BO.sub('', text or '').rstrip()
+
+
+def xem(ds, n=60):
+    """Danh sách cho trang điều hành, mới nhất trước."""
+    return [{k: x.get(k) for k in ('id', 'ban', 'vai', 'viec', 'chu', 'nguon', 'luc', 'dat', 'dung')} for x in sorted(ds, key=lambda x: x.get('luc', 0), reverse=True)[:n]]

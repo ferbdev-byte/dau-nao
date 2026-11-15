@@ -6,6 +6,8 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 15/11/2026 | #78 | Các bàn tự rút kinh nghiệm: kết quả bị trả lại kèm góp ý (người điều hành bấm Làm lại kèm góp ý, hoặc quản lý soát bước thấy chưa đạt) thì bàn đó nhớ lại, lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn trước |
+| 15/11/2026 | #76 – #77 | Thẻ Cloud ghi đúng bước đăng nhập; không nhắc đội máy chủ "chưa gửi file nào về kho" |
 | 15/11/2026 | #75 | Chỗ đăng nhập Google Drive ngay trên trang: bấm toà Cloud, trình duyệt trên máy host mở trang đăng nhập của Google, xong thì sao lưu lên Drive |
 | 15/11/2026 | #73 – #74 | Sơ đồ công ty ở đáy văn phòng sống hơn: rê chuột tới thì hình nhô lên, toả sáng, người ngẩng mặt chào, kệ hồ sơ và đám mây cử động, linh vật AI nhún nhảy, và chỗ của người đó trong văn phòng 3D gợn sóng |
 | 15/11/2026 | #72 | Việc tự giao khi có tài liệu mới: nhân viên đưa file vào, đầu não đặt tên và xếp mục, quy tắc đúng mục thì đội máy chủ tự nhận việc kèm bản chép |
