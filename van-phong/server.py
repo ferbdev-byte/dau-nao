@@ -193,9 +193,12 @@ def human(n):
 
 
 # ---------- kho: quet ten file, khong doc noi dung ----------
+FILE_MAY = ('claude.md', 'agents.md', 'gemini.md', 'trang-thai.json')   # file he thong tu ghi lai: khong phai ho so, khong phai viec cua ai
+
+
 def skip_file(n):
     l = n.lower()
-    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l.startswith('~$') or l.endswith('.tmp') \
+    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.tram')) \
         or l.startswith('.syncthing.') or l.startswith('~syncthing~')
 
 
