@@ -60,7 +60,8 @@ const dateStr=()=>DAYS[sim.date.getDay()]+' '+sim.date.getDate()+'/'+(sim.date.g
 /* ================= giao diện ================= */
 let selected='brain',followId=null,focusId=null,mode='orbit',tourTimer=null,ready3d=false;
 const card=$('card'),logEl=$('log'),actText={me:'Đang đứng xem'},rosterAct={},rosterPill={},rosterBtn={},LS={},ACT={};
-const RG={me:$('r-agents'),agent:$('r-agents'),room:$('r-rooms'),place:$('r-places'),model:$('r-models')};
+/* sơ đồ công ty xếp theo khu của văn phòng: điều hành, kho và hạ tầng, khu làm việc, AI Lab */
+const RG_KHO={sync:1,backup:1,kho:1,vault:1,cloud:1},rgOf=e=>$(e.kind==='room'?'r-lv':e.kind==='model'?'r-ai':RG_KHO[e.id]?'r-kho':'r-dh');
 const actOf=id=>actText[id]||'Đang chờ';
 let roomActs=()=>[];
 /* danh sách dài trong thẻ thì gập lại, chỉ để một dòng đếm; thẻ vẽ lại vẫn nhớ cái nào đang mở */
@@ -75,8 +76,8 @@ function renderCard(){
   const e=E[selected],r=R[e.id];
   const acts=!ready3d?[]:r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
   const tin0=$('task-in')||$('assign-in'),keep=tin0&&card.dataset.for===e.id?tin0.value:'';card.dataset.for=e.id;
-  let h='<div class="chead"><div><h2><i style="background:'+hex(e.col)+'"></i>'+esc(e.name)+'</h2><p class="role">'+esc(e.role)+'</p></div>'+
-    (e.kind==='room'&&ready3d?'<button type="button" class="btn" id="btn-follow" aria-pressed="'+(followId===e.id)+'">Theo dõi</button>':'')+'</div>'+
+  let h='<div class="chead"><div><h2>'+(e.kind==='model'&&LINH[e.id.slice(2)]?'<i class="lvh">'+LINH[e.id.slice(2)]+'</i>':'<i style="background:'+hex(e.col)+'"></i>')+esc(e.name)+'</h2><p class="role">'+esc(e.role)+'</p></div>'+
+    '<div class="cnut">'+(e.kind==='room'&&ready3d?'<button type="button" class="btn" id="btn-follow" aria-pressed="'+(followId===e.id)+'">Theo dõi</button>':'')+'<button type="button" class="thu" id="card-mo" aria-expanded="'+card.classList.contains('mo')+'" aria-label="Mở hoặc thu gọn thẻ" title="Mở hoặc thu gọn thẻ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div></div>'+
     '<div><p class="lbl">'+(live?'Đang làm':'Đang làm trong mô phỏng')+'</p><p id="card-act">'+esc(actOf(e.id))+'</p></div>';
   if(acts.length)h+='<div class="thao"><p class="lbl">'+(r?'Thao tác':'Giao việc')+'</p><div class="acts">'+acts.map((a,i)=>'<button type="button" class="btn" data-act="'+i+'">'+esc(a[0])+'</button>').join('')+'</div></div>';
   if(e.kind==='model'){const m=MD[e.id];
@@ -103,26 +104,38 @@ function renderCard(){
   const af=$('assign');if(af){const ai=$('assign-in');ai.value=keep;af.addEventListener('submit',ev=>{ev.preventDefault();const t=ai.value.trim();if(t.length<8){$('assign-note').textContent='Viết rõ việc cần giao, ít nhất 8 ký tự.';return}ai.value='';giveStaff(R[e.id],t)})}
   Array.prototype.forEach.call(card.querySelectorAll('[data-up]'),b=>b.addEventListener('click',()=>pickSkill(b.dataset.up)));
   Array.prototype.forEach.call(card.querySelectorAll('[data-skill]'),b=>b.addEventListener('click',()=>shareSkill(r,(r.skills||[])[+b.dataset.skill])));
+  {const cm=$('card-mo');if(cm)cm.addEventListener('click',()=>cardMo(!card.classList.contains('mo')))}
   const f=$('btn-follow');
   if(f)f.addEventListener('click',()=>{stopTour();followId=followId===e.id?null:e.id;if(followId)flyTo(e.id);f.setAttribute('aria-pressed',String(followId===e.id))});
   Array.prototype.forEach.call(card.querySelectorAll('[data-act]'),b=>b.addEventListener('click',()=>acts[+b.dataset.act][1]()));
   Array.prototype.forEach.call(card.querySelectorAll('details[data-o]'),d=>d.addEventListener('toggle',()=>{OPEN[d.dataset.o]=d.open}));
   for(const k in rosterBtn)rosterBtn[k].setAttribute('aria-pressed',String(k===selected));
 }
+/* linh vật của từng AI trong AI Lab. Tự vẽ, không dùng logo của hãng nào: nhận ra nhờ màu và một nét riêng.
+   Claude Code là gương mặt cam nằm giữa hai dấu ngoặc nhọn; Codex là một cửa sổ dòng lệnh xanh có dấu nhắc; Agy (Antigravity) lơ lửng trên bóng của mình giữa ba quả bóng màu; Gemini là hai anh em sinh đôi */
+const LINH={'claude-code':'<svg xmlns="http://www.w3.org/2000/svg" class="lv" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#fbe9dc"/><path d="M12.5 9.5c-3.2 0-3.6 2.2-3.6 4.6s-.6 4.3-2.9 5.9c2.3 1.6 2.9 3.5 2.9 5.9s.4 4.6 3.6 4.6M27.5 9.5c3.2 0 3.6 2.2 3.6 4.6s.6 4.3 2.9 5.9c-2.3 1.6-2.9 3.5-2.9 5.9s-.4 4.6-3.6 4.6" fill="none" stroke="#b9541a" stroke-width="2.4" stroke-linecap="round"/><rect x="12.5" y="12" width="15" height="16" rx="7" fill="#e2762a"/><circle cx="17.2" cy="19" r="1.7" fill="#fff"/><circle cx="22.8" cy="19" r="1.7" fill="#fff"/><rect class="nhay" x="18.4" y="23" width="3.2" height="1.8" rx=".9" fill="#fff"/></svg>',
+ codex:'<svg xmlns="http://www.w3.org/2000/svg" class="lv" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#0e2a23"/><rect x="6.5" y="9" width="27" height="22" rx="5.5" fill="#19b58c"/><path d="M6.5 15h27" stroke="#0e2a23" stroke-width="1.3"/><circle cx="10.6" cy="12" r="1.05" fill="#0e2a23"/><circle cx="14" cy="12" r="1.05" fill="#0e2a23"/><path d="M12.5 19.5l4.2 3.3-4.2 3.3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect class="nhay" x="19.5" y="24.6" width="8.5" height="2.5" rx="1.25" fill="#fff"/></svg>',
+ agy:'<svg xmlns="http://www.w3.org/2000/svg" class="lv" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#e6effe"/><ellipse class="bong" cx="20" cy="33.6" rx="7.5" ry="1.7" fill="#2b6fe0" opacity=".28"/><g class="lo"><rect x="11.5" y="11.5" width="17" height="15" rx="7.5" fill="#2b6fe0"/><circle cx="17" cy="18.4" r="1.8" fill="#fff"/><circle cx="23" cy="18.4" r="1.8" fill="#fff"/><path d="M17.6 22.3q2.4 1.7 4.8 0" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></g><circle class="b1" cx="8" cy="11" r="2.4" fill="#ea4335"/><circle class="b2" cx="31.5" cy="8.5" r="2.4" fill="#fbbc04"/><circle class="b3" cx="33" cy="23.5" r="2.4" fill="#34a853"/></svg>',
+ gemini:'<svg xmlns="http://www.w3.org/2000/svg" class="lv" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#efeafd"/><g class="doi1"><circle cx="14.5" cy="20.5" r="9" fill="#7a5cd6"/><circle cx="11.8" cy="19.4" r="1.4" fill="#fff"/><circle cx="16.4" cy="19.4" r="1.4" fill="#fff"/><path d="M12 23.2q2.1 1.5 4.2 0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g><g class="doi2"><circle cx="25.5" cy="20.5" r="9" fill="#3f86ee" fill-opacity=".93"/><circle cx="23.6" cy="19.4" r="1.4" fill="#fff"/><circle cx="28.2" cy="19.4" r="1.4" fill="#fff"/><path d="M23.8 23.2q2.1 1.5 4.2 0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></svg>'};
+/* thẻ đang chọn mặc định thu gọn còn tên và việc đang làm; mở ra thì cao dần tới đủ nội dung */
+function cardMo(mo){
+  if(card.classList.contains('mo')===mo)return;const h0=card.offsetHeight;card.classList.toggle('mo',mo);const b=$('card-mo');if(b)b.setAttribute('aria-expanded',String(mo));
+  if(window.gsap&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&getComputedStyle(card).position==='absolute'){const h1=card.offsetHeight;gsap.fromTo(card,{height:h0},{height:h1,duration:.55,ease:'expo.out',clearProps:'height',overwrite:true})}}
+const tourTen=(b,t)=>{const s=b.querySelector('span');if(s)s.textContent=t;else b.textContent=t};
 function addRoster(e){
   if(e.kind==='me')return;
   const b=document.createElement('button');b.type='button';b.id='agent-'+e.id;b.dataset.id=e.id;
   /* mỗi mục là một thẻ tên: hình đại diện vẽ bằng màu của chính người hay phòng đó, vòng quanh hình là trạng thái */
   b.dataset.k=e.id==='cloud'?'cloud':e.kind;
-  b.innerHTML='<i class="av" style="--c:'+hex(e.col)+'"></i><span class="n">'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'');b.title=e.name;
-  rosterAct[e.id]=b.children[2];rosterPill[e.id]=b.children[3]||null;rosterBtn[e.id]=b;
-  b.addEventListener('click',()=>{stopTour();select(e.id,true)});RG[e.kind].appendChild(b);
+  b.innerHTML='<i class="av" style="--c:'+hex(e.col)+'">'+(e.kind==='model'&&LINH[e.id.slice(2)]||'')+'</i><span class="tip"><span class="n">'+esc(e.name)+'</span><span class="a">Đang chờ</span>'+(e.st?'<span class="pill '+e.st+'">'+ST[e.st]+'</span>':'')+'</span>';b.setAttribute('aria-label',e.name);
+  {const tp=b.lastChild;rosterAct[e.id]=tp.children[1];rosterPill[e.id]=tp.children[2]||null;rosterBtn[e.id]=b}
+  b.addEventListener('click',()=>{stopTour();select(e.id,true)});rgOf(e).appendChild(b);
 }
 ENT.forEach(addRoster);
 /* thẻ ra lệnh có hai việc: giao việc cho một người, hoặc hỏi Toà Điều hành */
 /* đưa mắt tới đúng chỗ trên bàn lệnh: câu trả lời, các việc lớn, hoặc tờ phiếu để viết */
-function setCmd(m){const el=m==='kh'&&!$('lon').hidden?$('lon'):m==='hoi'&&!$('dap').hidden?$('dap'):$('lenh');el.scrollIntoView({behavior:'smooth',block:'nearest'});if(el.id==='lenh')$('lenh-in').focus({preventScroll:true})}
-function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();
+function setCmd(m){if(window.moThe)moThe('viec');if(m==='giao')datKieu('giao');const el=m==='kh'&&!$('lon').hidden?$('lon'):m==='hoi'&&!$('dap').hidden?$('dap'):$('lenh');el.scrollIntoView({behavior:'smooth',block:'nearest'});if(el.id==='lenh')$('lenh-in').focus({preventScroll:true})}
+function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();cardMo(true);
   /* thẻ nằm trên văn phòng ở đầu trang: chọn từ danh sách bên dưới thì cuộn lên cho thấy thẻ */
   if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
 /* dòng nhật ký viết cho người đọc: bỏ phần kỹ thuật, và chuyện lặp lại liền nhau thì gộp thành một dòng có số lần */
@@ -140,7 +153,7 @@ function log(who,text,time){
   logEl.insertBefore(li,logEl.firstChild);
   while(logEl.children.length>60)logEl.removeChild(logEl.lastChild);
 }
-function stopTour(){if(!tourTimer)return;clearInterval(tourTimer);tourTimer=null;const b=$('btn-tour');b.setAttribute('aria-pressed','false');b.textContent='Tham quan';renderCard()}
+function stopTour(){if(!tourTimer)return;clearInterval(tourTimer);tourTimer=null;const b=$('btn-tour');b.setAttribute('aria-pressed','false');tourTen(b,'Tham quan');renderCard()}
 const msgs=$('msgs');
 function addMsg(cls,text){if(cls==='u')$('dap').hidden=false;const p=document.createElement('p');p.className=cls;p.textContent=text;msgs.appendChild(p);msgs.scrollTop=msgs.scrollHeight;return p}
 
