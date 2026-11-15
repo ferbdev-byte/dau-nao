@@ -22,7 +22,7 @@ RIENG = 'mat-khau'               # trong _hop-thu: bản mật khẩu người d
 CHU_MK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'   # bỏ các chữ dễ nhầm khi đọc cho nhau: I, O, 0, 1
 KIEU = 'pbkdf2-sha256'
 VONG = 600000
-QUYEN = ('ke-toan',)            # quyền thêm của một tài khoản; hiện chỉ có quyền ghi sổ thu chi
+QUYEN = ('ke-toan',)            # loại tài khoản: có ke-toan là tài khoản kế toán (Bàn Việc mở ra màn hình bỏ sổ sách), rỗng là văn phòng
 NGAN_NHAT, DAI_NHAT = 8, 200
 
 

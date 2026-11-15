@@ -23,13 +23,13 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
+import ke_toan
 import khoa
-import so_quy
 import tram
 
 CONG = 8766
 COOKIE = 'banviec'
-KHONG_KT = {'loi': 'Bàn này không có quyền ghi sổ thu chi. Hỏi người điều hành.'}
+KHONG_KT = {'loi': 'Việc này chỉ dành cho tài khoản kế toán.'}
 CHUA_VAO = {'loi': 'Chưa đăng nhập. Mở lại cửa sổ Bàn Việc rồi gõ mật khẩu.', 'khoa': True}
 GUI_LEN = 'Gui-len'                       # file người dùng thả vào Bàn Việc nằm ở đây, trong thư mục làm việc
 GUI_TOI_DA = 300 * 1024 * 1024
@@ -237,10 +237,10 @@ class H(http.server.BaseHTTPRequestHandler):
             self._json(200, {'tram': True})
         elif not self._tk():
             self._json(401, CHUA_VAO)
-        elif duong == '/api/so':
+        elif duong == '/api/ke-toan':
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
-            self._json(200, so_quy.xem(S['thu_muc'], (urllib.parse.parse_qs(self.path.partition('?')[2]).get('thang') or [''])[0]))
+            self._json(200, ke_toan.xem(S['thu_muc']))
         elif self.path == '/api/tt':
             self._json(200, trang_thai())
         elif self.path.startswith('/api/tra?ma='):
@@ -253,47 +253,15 @@ class H(http.server.BaseHTTPRequestHandler):
         else:
             self._json(404, {'loi': 'Không có trang này.'})
 
-    def _gui(self):
+    def _gui(self, con=GUI_LEN, loi_ghi='Gửi lên máy chủ: '):
         try:
-            ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0))
+            ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0), con)
         except ValueError as e:
             return self._json(200, {'loi': str(e)})
         except OSError as e:
             return self._json(200, {'loi': 'Không lưu được file: %s' % e})
-        ghi('tram', 'Gửi lên máy chủ: ' + ten)
+        ghi('tram', loi_ghi + ten)
         return self._json(200, {'ok': True, 'ten': ten})
-
-    def _so(self, b):
-        """Sổ thu chi: ghi một khoản, đánh dấu một khoản nợ đã trả, báo sai một dòng, khai số dư đầu kỳ, xuất Excel. Chỉ bàn có quyền kế toán."""
-        if 'ke-toan' not in ((self._tk() or {}).get('quyen') or []):
-            return self._json(403, KHONG_KT)
-        tm, viec, loi = S['thu_muc'], b.get('viec'), ''
-        try:
-            if viec == 'ghi':
-                moi, loi = so_quy.ghi(tm, b)
-                if moi:
-                    ghi('tram', 'Sổ thu chi: ghi một khoản %s' % ('thu' if moi['loai'] == 'thu' else 'chi'))
-            elif viec == 'tra':
-                loi = so_quy.tra(tm, b.get('id'), b.get('ngay'))
-            elif viec == 'huy':
-                loi = so_quy.huy(tm, b.get('id'), b.get('ly_do'))
-                if not loi:
-                    ghi('tram', 'Sổ thu chi: báo sai một dòng')
-            elif viec == 'dau-ky':
-                loi = so_quy.dau_ky(tm, b.get('quy'), b.get('tien'))
-            elif viec == 'xuat':
-                thang, chu = so_quy.bang_csv(tm, b.get('thang'))
-                p = os.path.join(tm, so_quy.THU_MUC, 'So-thu-chi-%s.xlsx' % thang)
-                os.makedirs(os.path.dirname(p), exist_ok=True)
-                with open(p, 'wb') as f:
-                    f.write(tram.csv_sang_xlsx(chu))
-                _mo(p)
-                return self._json(200, {'ok': True, 'ten': os.path.basename(p)})
-            else:
-                loi = 'Không có việc này trong sổ thu chi.'
-        except OSError as e:
-            return self._json(200, {'loi': 'Không ghi được sổ (file đang mở trong Excel, hoặc ổ đĩa đầy): %s' % e})
-        return self._json(200, {'loi': loi} if loi else {'ok': True, 'so': so_quy.xem(tm, b.get('thang'))})
 
     def do_POST(self):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
@@ -302,6 +270,10 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(401, CHUA_VAO)
         if self.path == '/api/gui':
             return self._gui()
+        if self.path == '/api/ke-toan/gui':     # kế toán thả file sổ sách: vào Ke-toan\<ngày hôm nay>, Syncthing tự đưa về máy chủ
+            if 'ke-toan' not in (self._tk().get('quyen') or []):
+                return self._json(403, KHONG_KT)
+            return self._gui(os.path.join(ke_toan.THU_MUC, time.strftime('%Y-%m-%d')), 'Bỏ vào sổ sách kế toán: ')
         try:
             b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 4000)).decode('utf-8') or '{}')
         except ValueError:
@@ -328,8 +300,6 @@ class H(http.server.BaseHTTPRequestHandler):
             khoa.dang_xuat(self._ma_phien())
             ghi('tram', 'Đăng xuất khỏi Bàn Việc')
             return self._json(200, {'ok': True}, [('Set-Cookie', '%s=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0' % COOKIE)])
-        if self.path == '/api/so':
-            return self._so(b)
         if self.path in ('/api/act', '/api/ask', '/api/skill'):   # trang văn phòng trên Bàn Việc chỉ để xem
             return self._json(200, {'error': 'Việc này chỉ làm được trên máy chủ. Bàn Việc chỉ xem được văn phòng.', 'answer': 'Hỏi Toà Điều hành chỉ dùng được trên máy chủ.'})
         if self.path == '/api/xin':
@@ -352,6 +322,11 @@ class H(http.server.BaseHTTPRequestHandler):
             p = os.path.join(goc, ten) if ten else goc
             if b.get('noi') == 'lam':
                 p = S['thu_muc']
+            elif b.get('noi') == 'ke-toan':
+                if 'ke-toan' not in (self._tk().get('quyen') or []):
+                    return self._json(403, KHONG_KT)
+                p = os.path.join(S['thu_muc'], ke_toan.THU_MUC)
+                os.makedirs(p, exist_ok=True)
             ok = os.path.exists(p) and _mo(p)
             return self._json(200, {'ok': ok} if ok else {'loi': 'Không mở được. Thư mục: ' + goc})
         if self.path == '/api/cap-nhat':
@@ -364,13 +339,13 @@ class H(http.server.BaseHTTPRequestHandler):
         return self._json(404, {'loi': 'Không có lệnh này.'})
 
 
-def luu_gui(thu_muc, ten, doc, dai):
-    """Lưu một file người dùng thả vào Bàn Việc vào thư mục Gui-len của thư mục làm việc. Không đè file đang có. Trả về tên đã lưu."""
+def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
+    """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu."""
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
     ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
     if not ten or dai <= 0 or dai > GUI_TOI_DA:
         raise ValueError('File không có tên, rỗng, hoặc lớn hơn %d MB.' % (GUI_TOI_DA // 1024 // 1024))
-    d = os.path.join(thu_muc, GUI_LEN)
+    d = os.path.join(thu_muc, con)
     os.makedirs(d, exist_ok=True)
     goc, duoi = os.path.splitext(ten)
     i = 1
