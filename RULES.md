@@ -27,5 +27,5 @@
 - **Giao diện:** sửa trong `van-phong/src`, không sửa `index.html`. Dùng biến trong `head.html`. Bản trực tiếp chỉ hiện số đo được thật.
 - **Giao thức hộp thư chỉ được thêm**, không đổi nghĩa cái đã có.
 - **Chữ cho người đọc viết bằng tiếng Việt, lời thường.** Lấy tên công ty từ cấu hình `ten_cong_ty`, không viết cứng. Mã mới không chứa tên hệ thống hay tên công ty.
-- **Không thêm thư viện ngoài** cho máy chủ và Trạm; chỉ thư viện chuẩn của Python.
+- **Không thêm thư viện ngoài** cho máy chủ và Châm; chỉ thư viện chuẩn của Python.
 - **Mỗi đợt làm một nhánh và một PR**; thông điệp commit nói làm gì và vì sao. Sau khi đẩy thì khởi động lại máy chủ và kiểm tra `/api/state`.

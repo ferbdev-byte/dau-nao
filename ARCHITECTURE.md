@@ -9,7 +9,7 @@ Bản tóm tắt để bắt đầu nhanh. Bản gốc, gồm nguyên tắc, mô
 | Máy chủ | Python 3, chỉ thư viện chuẩn (`http.server`), nghe ở `127.0.0.1:8765` | Không cần cài gói, chạy được khi mất mạng |
 | Trang | HTML, CSS, JavaScript thuần; Three.js r128 đặt sẵn trong repo | Không bước biên dịch phức tạp; không tải gì từ ngoài |
 | Đồng bộ | Syncthing | File là xe buýt: máy nhân viên và máy host trao đổi qua thư mục |
-| Trạm trên máy nhân viên | `tram/tram.py`, một file Python chuẩn | Cài tay, không tự cập nhật |
+| Châm trên máy nhân viên | `tram/tram.py`, một file Python chuẩn | Cài tay, không tự cập nhật |
 | AI | Claude CLI (`claude -p`), Agent Orchestrator cho AI Lab | Gọi không người ngồi cạnh luôn có hàng rào: `--restricted --strict-mcp-config --tools ...` |
 | Sao lưu | rclone, chép một chiều kho ra ngoài | Không bao giờ ghi ngược vào kho |
 | Điều khiển ứng dụng | agent-desktop (Tay Máy) | Mặc định chỉ đọc |
@@ -34,7 +34,7 @@ C:\Kho\                         kho chung của công ty
    │  ├─ src\                   mã trang: head.html, s1.js … s6.js
    │  ├─ index.html             dựng từ src bằng src\build.py, không sửa tay
    │  └─ test_server.py         kiểm thử
-   ├─ tram\tram.py              Trạm cho máy nhân viên
+   ├─ tram\tram.py              Châm cho máy nhân viên
    ├─ app\                      ứng dụng Windows bọc trang
    ├─ Bao-cao\, Cho-xoa\        báo cáo hằng ngày; file chờ xoá (ngoài git)
    └─ cau-hinh.json             cấu hình không bí mật (ngoài git)
@@ -45,7 +45,7 @@ C:\Kho\                         kho chung của công ty
 
 **1. Hồ sơ về kho.** Nhân viên lưu file trong thư mục làm việc → Syncthing chép về `C:\Kho\Nhan-vien\<Tên>` → máy chủ quét tên, cỡ, thời gian (không đọc nội dung) → trang hiện số đo, hồ sơ theo giờ, nhật ký → rclone chép kho ra cloud hoặc ổ ngoài.
 
-**2. Giao việc.** Chủ viết một câu trên trang → máy chủ tạo một file Việc mới trong `_hop-thu\viec-moi` của người đó (thao tác ghi duy nhất vào thư mục nhân viên) → Syncthing đưa sang máy họ → Trạm nhận, gọi Claude có hàng rào, ghi kết quả vào `viec-xong` → Syncthing đưa về → máy chủ đọc hộp thư, trang hiện kết quả.
+**2. Giao việc.** Chủ viết một câu trên trang → máy chủ tạo một file Việc mới trong `_hop-thu\viec-moi` của người đó (thao tác ghi duy nhất vào thư mục nhân viên) → Syncthing đưa sang máy họ → Châm nhận, gọi Claude có hàng rào, ghi kết quả vào `viec-xong` → Syncthing đưa về → máy chủ đọc hộp thư, trang hiện kết quả.
 
 **3. Hỏi và canh.** Chủ hỏi Toà Điều hành → Claude CLI trên máy host chỉ được đọc trong `C:\Kho`. Các phòng ban mô-đun tự hỏi thăm hệ thống bên ngoài theo nhịp riêng (kế toán: chỉ GET, chỉ giữ số đếm) → trang hiện thẻ và mục Cần để ý.
 
