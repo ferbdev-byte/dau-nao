@@ -578,6 +578,31 @@ async function xinXem(){
   else if(j.tt==='chon'){xinBao('','Có '+ds.length+' tài liệu khớp. Bấm Lấy ở tài liệu bạn cần.');
     $('xin-ds').innerHTML=ds.map(x=>{const l=loaiTep(x.ten);return'<li><div class="pv ba"><i class="loai '+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><span class="nd"><span class="tt">'+esc(x.ten)+'</span><span class="tm">'+(x.loai?'<em>'+esc(x.loai)+'</em>':'')+esc(x.thu_muc)+', '+esc(x.ngay)+', '+x.kb+' KB'+(x.quyen==='duyet'?', cần người điều hành duyệt':'')+'</span></span><button type="button" class="btn go" data-chon="'+x.id+'">Lấy</button></div></li>'}).join('')}
   else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
+/* sổ thu chi: chỉ bàn có quyền kế toán thấy thẻ này. Mọi con số do Bàn Việc tính từ cuốn sổ; trang chỉ bày ra và gửi từng việc lên */
+var sqDL=null,sqThang='',sqLuc=0,sqBan=false;
+const sqTien=n=>Number(n||0).toLocaleString('vi-VN')+' đ',sqNgay=d=>d?d.slice(8)+'/'+d.slice(5,7):'',sqHomNay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function sqCham(o){const so=o.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');o.value=so.replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+function sqVe(){
+  const d=sqDL;if(!d)return;const q=d.quy,VIEC={tien:['Chi','Thu'],no:['Ghi nợ phải trả','Ghi nợ phải thu'],tra:['Trả nợ','Thu nợ']};
+  $('sq-the').innerHTML=[['Tiền mặt đang có',q['tien-mat'].hien,q['tien-mat'].hien<0],['Ngân hàng đang có',q['ngan-hang'].hien,q['ngan-hang'].hien<0],['Người ta còn nợ mình',d.phai_thu,false],['Mình còn nợ người ta',d.phai_tra,d.phai_tra>0]]
+    .map(x=>'<div'+(x[2]?' class="am"':'')+'><dt>'+x[0]+'</dt><dd>'+sqTien(x[1])+'</dd></div>').join('');
+  $('sq-thang-ten').textContent='Tháng '+d.thang.slice(5)+'/'+d.thang.slice(0,4);$('sq-sau').disabled=d.thang>=d.nay;
+  $('sq-tong').textContent='Thu '+sqTien(d.thu)+', chi '+sqTien(d.chi)+'. Đầu tháng: tiền mặt '+sqTien(q['tien-mat'].dau)+', ngân hàng '+sqTien(q['ngan-hang'].dau)+'.';
+  $('sq-dong').innerHTML=d.dong.map(x=>{const thu=x.loai==='thu',di=x.kieu!=='no'&&x.huy===null,nho=[x.doi_tac,x.chung_tu?'chứng từ '+x.chung_tu:'',q[x.quy].ten,x.huy!==null?'Đã báo sai: '+x.huy:x.kieu==='no'?(x.da_tra?'đã trả sau đó':'chưa trả'):''].filter(Boolean).join(' · ');
+    return'<tr'+(x.huy!==null?' class="huy"':'')+'><td>'+sqNgay(x.ngay)+'</td><td><b>'+VIEC[x.kieu][thu?1:0]+'</b> '+esc(x.noi_dung)+'<small>'+esc(nho)+(x.kieu==='no'?' · '+sqTien(x.tien):'')+'</small>'
+      +(x.huy===null&&x.kieu!=='tra'?'<button type="button" class="sq-sai" data-sq-huy="'+esc(x.id)+'">Báo sai dòng này</button>':'')+'</td>'
+      +'<td class="so '+(di?(thu?'thu':'chi'):'cho')+'">'+(x.kieu==='no'&&x.huy===null?'ghi nợ':(thu?'+':'−')+sqTien(x.tien))+'</td><td class="so">'+(x.so_du===null?'':sqTien(x.so_du))+'</td></tr>'}).join('')
+    ||'<tr><td colspan="4" class="trong">'+(d.so_khoan?'Tháng này chưa ghi khoản nào.':'Sổ còn trống. Khai số dư đầu kỳ ở cuối trang rồi ghi khoản đầu tiên ở trên.')+'</td></tr>';
+  $('sq-no-dem').textContent=d.no.length?'('+d.no.length+')':'';
+  $('sq-no').innerHTML=d.no.map(x=>'<li class="'+(x.loai==='chi'?'hoi':'')+'"><b>'+(x.loai==='thu'?esc(x.doi_tac)+' còn nợ mình ':'Mình còn nợ '+esc(x.doi_tac)+' ')+sqTien(x.tien)+'</b>'+esc(x.noi_dung)+'<small>Ghi ngày '+sqNgay(x.ngay)+'/'+x.ngay.slice(0,4)+', '+q[x.quy].ten.toLowerCase()+(x.chung_tu?', chứng từ '+esc(x.chung_tu):'')+'</small>'
+    +'<div class="nut2 sq-nut"><button type="button" class="btn" data-sq-tra="'+esc(x.id)+'">Đã trả hôm nay</button></div></li>').join('')||'<li class="none">Không ai nợ ai.</li>';
+  $('sq-ten').innerHTML=d.doi_tac.map(t=>'<option value="'+esc(t)+'">').join('');
+}
+async function sqTai(thang){
+  if(!sqBan)return;let j;try{const r=await fetch('/api/so'+(thang?'?thang='+encodeURIComponent(thang):''),{cache:'no-store'});j=await r.json()}catch(e){return}
+  if(j&&j.quy){sqDL=j;sqThang=j.thang;sqLuc=Date.now();sqVe()}}
+async function sqGui(b){const j=await tramPost('/api/so',Object.assign({thang:sqThang},b));if(j.loi){toast(j.loi,true);return false}if(j.so){sqDL=j.so;sqThang=j.so.thang;sqLuc=Date.now();sqVe()}return true}
+function sqDoiThang(k){if(!sqDL)return;const y=+sqDL.thang.slice(0,4),m=+sqDL.thang.slice(5)+k,d=new Date(y,m-1,1);sqTai(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
 /* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
 var khoaDang=null;
 function khoaXem(){
@@ -589,6 +614,8 @@ function khoaXem(){
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
   khoaXem();if(khoaDang)return;
+  {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0,p=$('so');if(co!==sqBan){sqBan=co;if(p.hidden===co)p.hidden=!co;if(co)sqTai('')}
+    else if(co&&!p.classList.contains('an')&&Date.now()-sqLuc>30000){sqLuc=Date.now();sqTai(sqThang)}}
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
@@ -634,6 +661,21 @@ if(tramOn){
     else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
+  {const f=$('sq-f'),dk=$('sq-dk'),doiChu=()=>{const thu=f.loai.value==='thu',tra=f.da_tra.checked;$('sq-tra-chu').textContent=thu?'Tiền đã nhận đủ':'Tiền đã trả xong';$('sq-ghi').textContent=tra?'Ghi vào sổ':thu?'Ghi nợ phải thu':'Ghi nợ phải trả'};
+    f.ngay.value=sqHomNay();f.addEventListener('change',doiChu);f.tien.addEventListener('input',()=>{sqCham(f.tien);$('sq-err').hidden=true});
+    [dk['tien-mat'],dk['ngan-hang']].forEach(o=>o.addEventListener('input',()=>sqCham(o)));
+    f.addEventListener('submit',async ev=>{ev.preventDefault();const e=$('sq-err'),n=$('sq-ghi'),tien=+f.tien.value.replace(/\D/g,'');
+      const loi=!tien?'Gõ số tiền.':f.noi_dung.value.trim().length<2?'Viết nội dung: tiền này để làm gì.':!f.da_tra.checked&&!f.doi_tac.value.trim()?'Khoản chưa trả thì phải ghi người liên quan, để biết ai nợ ai.':'';
+      if(loi){e.textContent=loi;e.hidden=false;return}e.hidden=true;n.disabled=true;
+      const ok=await sqGui({viec:'ghi',loai:f.loai.value,ngay:f.ngay.value,tien,quy:f.quy.value,doi_tac:f.doi_tac.value,noi_dung:f.noi_dung.value,chung_tu:f.chung_tu.value,da_tra:f.da_tra.checked,thang:f.ngay.value.slice(0,7)});n.disabled=false;
+      if(ok){toast('Đã ghi vào sổ.');f.tien.value=f.noi_dung.value=f.doi_tac.value=f.chung_tu.value='';f.da_tra.checked=true;doiChu();f.tien.focus()}});
+    dk.addEventListener('submit',async ev=>{ev.preventDefault();let ok=true;for(const k of ['tien-mat','ngan-hang']){const v=dk[k].value.replace(/\D/g,'');if(v!=='')ok=await sqGui({viec:'dau-ky',quy:k,tien:+v})&&ok}if(ok){toast('Đã lưu số dư đầu kỳ.');dk.reset()}});
+    $('sq-truoc').addEventListener('click',()=>sqDoiThang(-1));$('sq-sau').addEventListener('click',()=>sqDoiThang(1));
+    $('sq-xuat').addEventListener('click',async ev=>{ev.target.disabled=true;const j=await tramPost('/api/so',{viec:'xuat',thang:sqThang});ev.target.disabled=false;toast(j.loi||('Đã xuất '+j.ten+' và mở bằng Excel. File nằm trong thư mục _so-quy của thư mục làm việc.'),!!j.loi)});
+    $('so').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+      if(b.dataset.sqHuy){const ly=prompt('Vì sao dòng này sai? Dòng sẽ bị gạch và không tính vào quỹ nữa, nhưng vẫn nằm trong sổ.');if(ly&&ly.trim().length>=4)await sqGui({viec:'huy',id:b.dataset.sqHuy,ly_do:ly});else if(ly!==null)toast('Viết lý do, ít nhất 4 ký tự.',true)}
+      else if(b.dataset.sqTra){b.disabled=true;if(await sqGui({viec:'tra',id:b.dataset.sqTra,ngay:sqHomNay()}))toast('Đã ghi là đã trả hôm nay. Tiền tính vào quỹ từ hôm nay.');else b.disabled=false}});
+    $('the-so').addEventListener('click',()=>sqTai(sqThang))}
   $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),e=$('khoa-err'),n=$('khoa-nut');if(!o.value){o.focus();return}
     n.disabled=true;const j=await tramPost('/api/dang-nhap',{mat_khau:o.value});o.value='';n.disabled=false;
     if(j.ok){location.reload();return}e.textContent=j.loi||'Chưa đăng nhập được.';e.hidden=false;o.focus()});
