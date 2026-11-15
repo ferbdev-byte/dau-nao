@@ -377,6 +377,9 @@ html:not([data-kt]) .chi-kt{display:none!important}html[data-kt] .chi-vp{display
 .nh-o select,.nh-o input{font:inherit;font-size:14.5px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:0;box-sizing:border-box}
 .nh-o select{flex:0 1 210px}.nh-o input{flex:1 1 240px}.nh-o .btn{padding:8px 20px}
 .nh-o select:focus-visible,.nh-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chung-tay{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:var(--s2)}.chung-tay[hidden]{display:none}.chung-tay p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--tx2);max-width:70ch}
+.chung-tay div{display:flex;flex-wrap:wrap;gap:8px}.chung-tay input{flex:1 1 260px;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-sizing:border-box}
+.chung-tay input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .nh-xong{margin-top:14px}.nh-xong[hidden]{display:none}.nh-xong summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);padding:4px 0}.nh-xong summary small{font-weight:400;color:var(--muted)}
 .nh-xong .nh-ds{margin-top:8px;gap:6px}.nh-xong .nh-ds>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:10px 16px;border-radius:14px}
 .nh-xong .nh-tien{font-size:16px}.nh-xong em{font-style:normal;font-weight:600;font-size:13.5px}.nh-xong li>span{flex:1 1 200px;min-width:0;color:var(--tx2);font-size:13.5px;overflow-wrap:anywhere}
@@ -1111,6 +1114,10 @@ html.lenis,html.lenis body{height:auto}
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2>Bàn Việc trên máy này</h2>
           <p class="noi" id="tram-noi"></p>
+          <div class="chung-tay" id="chung-tay" hidden>
+            <p>Bàn Việc chưa tìm thấy thư mục Chung của công ty trên máy này, nên chưa có việc của bàn, mẫu sổ và bản cập nhật. Nếu Syncthing trên máy này đã có thư mục Chung: mở Syncthing, bấm vào thư mục Chung, chép dòng Đường dẫn rồi dán vào đây.</p>
+            <div><input type="text" id="chung-o" maxlength="400" spellcheck="false" placeholder="Ví dụ: C:\Users\NhanvienD\Chung" aria-label="Đường dẫn thư mục Chung trên máy này"><button type="button" class="btn go" id="chung-nut">Dùng thư mục này</button></div>
+          </div>
           <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
           <h3 class="muc">Trợ lý của tôi</h3>
           <ul class="tn" id="tram-tn"></ul>

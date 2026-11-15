@@ -646,7 +646,7 @@ function ktVe(d){
     h+='<li class="'+(n?'co':'')+(i?'':' nay')+(!i&&ktNay!=null&&n>ktNay?' vua':'')+'" aria-label="'+(i?thu[x.getDay()]:'Hôm nay')+' ngày '+x.getDate()+': '+(n?n+' file':'chưa có file')+'"><span aria-hidden="true">'+(i?tat[x.getDay()]:'Hôm nay')+'</span><b aria-hidden="true">'+x.getDate()+'</b><small aria-hidden="true">'+(n?n+' file':'–')+'</small></li>'}
   ktNay=d.so_hom_nay;$('kt-tuan').innerHTML=h;$('kt-tong').textContent=tong?tong+' file':'chưa có file nào';
   const t=LIVE.tram||{},yeu=t.tuoi==null||t.tuoi>600,n=$('kt-noi');n.hidden=!yeu;
-  if(yeu)n.textContent=(t.tuoi==null?'Chưa thấy máy chủ: máy này chưa nhận được thư mục Chung của công ty.':'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút.')+' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.'}
+  if(yeu)n.textContent=(t.tuoi==null?'Chưa thấy máy chủ: máy này chưa nhận được thư mục Chung của công ty.':'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút.')+' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.'+(t.tuoi==null?' Mở thẻ Máy này để chỉ chỗ thư mục Chung.':'')}
 async function ktTai(){if(!ktBan)return;ktLuc=Date.now();let j;try{j=await (await fetch('/api/ke-toan',{cache:'no-store'})).json()}catch(e){return}if(j&&j.hom_nay)ktVe(j)}
 /* loại tài khoản: kế toán thì cột việc đổi sang Sổ sách và Việc của bàn; văn phòng, cục nam châm, đường bay của file vẫn là của Bàn Việc */
 function ktDat(co){document.documentElement.toggleAttribute('data-kt',co);$('tv').hidden=co;$('kq').hidden=!co;
@@ -678,6 +678,7 @@ function renderTram(){
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
+  {const ct=$('chung-tay'),an=t.tuoi!=null;if(ct.hidden!==an)ct.hidden=an}   /* chưa thấy thư mục Chung: cho người dùng chỉ chỗ bằng tay */
   $('tram-tn').innerHTML=t.tac_nhan.map(a=>{const lam=/^Đang làm/.test(a.viec||'');   /* trợ lý là một con ốc sáu cạnh có mặt: đang làm thì nhún và gõ */
     return'<li'+(lam?' class="lam"':'')+'><i aria-hidden="true"><svg viewBox="0 0 38 38" width="38" height="38"><path class="vo" d="M19 3l14 8v16l-14 8-14-8V11z"/><circle class="e" cx="14" cy="18" r="2.3"/><circle class="e" cx="24" cy="18" r="2.3"/><path class="m" d="'+(lam?'M14 24q5 4 10 0':'M15 25h8')+'"/></svg></i><div><b>'+esc(a.ten)+'</b><small>'+(a.vai?'vai '+esc(a.vai):'việc chung')+'</small><p>'+esc(a.viec)+(lam?'<span class="cham3"><u></u><u></u><u></u></span>':'')+'</p></div></li>'}).join('')||'<li class="none">Chưa có trợ lý nào vào ca.</li>';
   const ve=(v,st)=>'<li data-pv="'+esc(v.ten)+'"><div class="pv '+st+'" style="cursor:default"><i class="nguoi" aria-hidden="true">'+esc(v.ai?v.ai.slice(-1).toUpperCase():'…')+'</i><span class="nd"><span class="tt">'+esc(v.ten)+'</span><span class="tm">'+esc((v.ai?v.ai+', ':'')+tramAgo(v.luc))+'</span>'+(v.ket_qua?'<span class="tk">'+esc(short(v.ket_qua,140))+'</span>':'')+'</span></div></li>';
@@ -721,6 +722,9 @@ if(tramOn){
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {
     $('kt-mo').addEventListener('click',async()=>{const j=await tramPost('/api/mo',{noi:'ke-toan'});if(j.loi)toast(j.loi,true)});
+    {const gui=async()=>{const o=$('chung-o'),n=$('chung-nut');if(!o.value.trim()){o.focus();return}n.disabled=true;const j=await tramPost('/api/chon-chung',{duong:o.value});n.disabled=false;
+        if(j.loi)return toast(j.loi,true);o.value='';tramKey='';ktQtKhoa='';toast('Đã nhận thư mục Chung. Dừng Bàn Việc rồi mở lại BanViec.exe để trợ lý nạp vai và kỹ năng của công ty.')};
+      $('chung-nut').addEventListener('click',gui);$('chung-o').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();gui()}})}
     $('nh').addEventListener('click',ev=>{const g=ev.target.closest('[data-nh-ghi]'),s=ev.target.closest('[data-nh-sua]');
       if(g)nhGhi(g.closest('li'));if(s){nhSua[s.dataset.nhSua]=1;nhKhoa='';ktTai()}});
     $('nh-ds').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();nhGhi(ev.target.closest('li'))}});
