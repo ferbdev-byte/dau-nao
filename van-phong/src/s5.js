@@ -20,7 +20,7 @@ function calcLS(s){
     if(!k.cloud&&!k.ext){LS.backup.st='wait';LS.backup.text='Đã cài rclone, chưa có nơi nhận bản sao lưu'}if(k.running)LS.backup.text='Đang sao lưu'}
   /* toà Cloud là chỗ đăng nhập Google Drive: bấm nút thì trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập ở đó */
   {const dn=k.noi==='dang-cho';
-    LS.cloud={st:k.cloud?(k.last?'ready':'wait'):dn?'wait':'off',
+    LS.cloud={st:k.cloud?(k.last?'ready':'wait'):dn?'wait':'off',pill:k.cloud?(k.last?'':'Đã nối'):dn?'Chờ đăng nhập':k.installed?'Chưa đăng nhập':'',
       text:k.cloud?(k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Đã nối Google Drive, chưa có bản sao lưu nào'):dn?'Đang chờ đăng nhập Google trên máy host':k.installed?'Chưa đăng nhập Google Drive':'Chưa cài rclone',
       detail:k.cloud?'Google Drive đã nối. Máy chủ sao lưu kho lên đó lúc 22h mỗi ngày, và chỉ thấy những file do chính nó đưa lên.'
         :dn?'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập rồi bấm cho phép. Quá 5 phút chưa xong thì máy chủ dừng chờ, bấm đăng nhập lại là được.'
