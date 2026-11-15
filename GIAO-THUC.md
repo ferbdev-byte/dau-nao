@@ -2,7 +2,7 @@
 
 Đặc tả cách trung tâm và các Tác nhân (Claude trên máy từng người) trao đổi Việc và trạng thái. Hai bên không gọi nhau qua mạng; chúng đọc và ghi file trong một thư mục được Syncthing đồng bộ.
 
-Bên phía nhân viên có hai cách làm đúng giao thức này. Cách chính là Trạm (`tram/tram.py`): một chương trình nhỏ tự làm các bước nhận, báo, trả, và chỉ nhờ Claude làm phần việc. Cách thứ hai là người dùng mở Claude và bảo nó làm theo các bước trong `C:\Kho\Chung\Claude\CLAUDE.md`. Tài liệu này là bản gốc; có gì lệch thì bản này đúng.
+Bên phía nhân viên có hai cách làm đúng giao thức này. Cách chính là Châm (`tram/tram.py`): một chương trình nhỏ tự làm các bước nhận, báo, trả, và chỉ nhờ Claude làm phần việc. Cách thứ hai là người dùng mở Claude và bảo nó làm theo các bước trong `C:\Kho\Chung\Claude\CLAUDE.md`. Tài liệu này là bản gốc; có gì lệch thì bản này đúng.
 
 ## 1. Bố cục
 
@@ -14,8 +14,8 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     dang-lam\<tên-tác-nhân>\   Việc đang làm, mỗi Tác nhân một thư mục
     viec-xong\                 Việc đã xong (được phép nằm trong viec-xong\<tên-tác-nhân>\)
     trang-thai\<tên>.json      Nhịp tim của từng Tác nhân
-    ban-chu\                   Bản chữ của file Word và Excel, do Trạm chép ra để Claude đọc; trung tâm bỏ qua
-    ky-nang\                   Bản chép kỹ năng chung của công ty, do Trạm chép ra để Claude đọc; trung tâm bỏ qua
+    ban-chu\                   Bản chữ của file Word và Excel, do Châm chép ra để Claude đọc; trung tâm bỏ qua
+    ky-nang\                   Bản chép kỹ năng chung của công ty, do Châm chép ra để Claude đọc; trung tâm bỏ qua
 ```
 
 | Thư mục | Bên được ghi |
@@ -71,7 +71,7 @@ Trạng thái của một Việc là thư mục chứa file của nó. Không c�
 Báo giá ở Bao-gia\2026-11-13 Bao gia Cong ty A.docx. Giá lấy theo bảng 01/11.
 ```
 
-Mục kết quả ghi: đã làm gì, file kết quả ở đâu, và điều gì người giao cần biết. Việc không làm được cũng trả theo đúng cách này, ghi rõ lý do. Trạm trả việc vào `viec-xong\<tên của mình>\` để trung tâm biết ai đã làm.
+Mục kết quả ghi: đã làm gì, file kết quả ở đâu, và điều gì người giao cần biết. Việc không làm được cũng trả theo đúng cách này, ghi rõ lý do. Châm trả việc vào `viec-xong\<tên của mình>\` để trung tâm biết ai đã làm.
 
 **Bị ngắt giữa chừng.** Tác nhân khởi động lại thì xem `dang-lam\<tên của mình>\` trước. File đã có mục kết quả thì chỉ chuyển đi; chưa có thì làm lại từ đầu.
 
@@ -85,7 +85,7 @@ Mỗi Tác nhân có một file `trang-thai\<tên>.json`:
 {"viec": "Đang soạn báo giá cho công ty A", "tram": 5, "vai": "bao-gia", "nguon": "claude", "ky_nang": ["bao-gia"]}
 ```
 
-`viec` là bắt buộc; `vai`, `nguon`, `ky_nang` (vai đang giữ, nguồn của Tác nhân, các kỹ năng đã nạp lúc vào ca) có từ Trạm phiên bản 5. Trung tâm hiện chúng trên thẻ của Người.
+`viec` là bắt buộc; `vai`, `nguon`, `ky_nang` (vai đang giữ, nguồn của Tác nhân, các kỹ năng đã nạp lúc vào ca) có từ Châm phiên bản 5. Trung tâm hiện chúng trên thẻ của Người.
 
 - Tên Tác nhân: `claude-1`, `claude-2`… trong phạm vi một Người. Hai Tác nhân chạy cùng lúc không được trùng tên.
 - Ghi lại file khi bắt đầu phiên, khi đổi việc, và ít nhất năm phút một lần khi đang làm.
@@ -121,16 +121,16 @@ Chung\Claude\ky-nang\<tên-kỹ-năng>\SKILL.md             kỹ năng chung c�
 | Việc | Ai làm | Bằng cách nào |
 |---|---|---|
 | Thêm, sửa, gỡ kỹ năng riêng | Người đó | Chép thư mục kỹ năng vào `_ky-nang` trong thư mục làm việc; đồng bộ đưa về trung tâm |
-| Dùng kỹ năng | Trạm của Người đó | Trước mỗi Việc, Trạm nêu tên, mô tả và đường dẫn các kỹ năng trong lời dặn; Claude đọc `SKILL.md` của kỹ năng khớp với Việc |
+| Dùng kỹ năng | Châm của Người đó | Trước mỗi Việc, Châm nêu tên, mô tả và đường dẫn các kỹ năng trong lời dặn; Claude đọc `SKILL.md` của kỹ năng khớp với Việc |
 | Đưa một kỹ năng thành kỹ năng chung | Chỉ chủ | Bấm trên thẻ của Người đó ở trang điều hành; trung tâm chép phần chữ sang `Chung\Claude\ky-nang` |
-| Nhận kỹ năng chung | Trạm trên từng máy | Chạy Trạm kèm `--chung <thư mục Chung\Claude đã đồng bộ>`; Trạm chép phần chữ vào `_hop-thu\ky-nang` |
+| Nhận kỹ năng chung | Châm trên từng máy | Chạy Châm kèm `--chung <thư mục Chung\Claude đã đồng bộ>`; Châm chép phần chữ vào `_hop-thu\ky-nang` |
 
 Quy tắc:
 
 1. **Kỹ năng là lời dặn, nên đi theo vùng tin cậy.** Kỹ năng riêng chỉ chạy trên Claude của chính người đặt nó. Nó chỉ tới Claude của người khác sau khi chủ bấm đưa sang phần chung.
-2. **Kỹ năng là chữ, không phải mã.** Chỉ file `.md`, `.txt`, `.csv` được chép sang phần chung và sang `_hop-thu\ky-nang`. File chạy được ở lại chỗ cũ; Claude trong Trạm vốn không chạy được lệnh.
-3. **Kỹ năng không cho thêm quyền.** Hàng rào cứng của Trạm giữ nguyên: chỉ đọc ghi trong thư mục làm việc, không lệnh, không mạng.
-4. **Một Việc không sửa được kỹ năng.** Trạm cấm Claude ghi vào `_ky-nang` và `_hop-thu`. Chỉ người mới sửa kỹ năng.
+2. **Kỹ năng là chữ, không phải mã.** Chỉ file `.md`, `.txt`, `.csv` được chép sang phần chung và sang `_hop-thu\ky-nang`. File chạy được ở lại chỗ cũ; Claude trong Châm vốn không chạy được lệnh.
+3. **Kỹ năng không cho thêm quyền.** Hàng rào cứng của Châm giữ nguyên: chỉ đọc ghi trong thư mục làm việc, không lệnh, không mạng.
+4. **Một Việc không sửa được kỹ năng.** Châm cấm Claude ghi vào `_ky-nang` và `_hop-thu`. Chỉ người mới sửa kỹ năng.
 5. Kỹ năng riêng trùng tên với kỹ năng chung thì bản riêng thắng trên máy người đó.
 6. Trung tâm chỉ đọc phần đầu của `SKILL.md` (tên, mô tả) để lập danh mục, và không bao giờ ghi vào `_ky-nang` của ai. `_ky-nang` không được tính là hồ sơ.
 
@@ -147,17 +147,17 @@ ky-nang: bao-gia, evidence-before-done
 Giá lấy từ bảng giá tuần này trong Chung\Kien-thuc. Không tự ước lượng giá.
 ```
 
-**Vào ca.** Khi Trạm khởi động, mỗi Tác nhân đọc `VAI.md` của vai mình và nạp đúng các kỹ năng ghi ở dòng `ky-nang`, lấy từ kỹ năng riêng của Người hoặc kỹ năng chung. Thiếu `VAI.md`, thiếu kỹ năng nào, hay máy chưa có `Chung\Claude`, thì Tác nhân đó **không vào ca** và Trạm nói rõ thiếu gì. Trạm nạp lại vai và kỹ năng trước mỗi Việc, nên công ty sửa kỹ năng là Tác nhân làm theo bản mới từ việc kế tiếp.
+**Vào ca.** Khi Châm khởi động, mỗi Tác nhân đọc `VAI.md` của vai mình và nạp đúng các kỹ năng ghi ở dòng `ky-nang`, lấy từ kỹ năng riêng của Người hoặc kỹ năng chung. Thiếu `VAI.md`, thiếu kỹ năng nào, hay máy chưa có `Chung\Claude`, thì Tác nhân đó **không vào ca** và Châm nói rõ thiếu gì. Châm nạp lại vai và kỹ năng trước mỗi Việc, nên công ty sửa kỹ năng là Tác nhân làm theo bản mới từ việc kế tiếp.
 
 **Nhận việc theo vai.** Việc có `can: <vai>` chỉ Tác nhân giữ đúng vai đó nhận. Việc không có `can` thì Tác nhân không giữ vai, hoặc giữ vai `chung`, nhận. Việc không ai hợp vai thì nằm chờ, và trung tâm báo khi chờ quá một ngày như mọi việc khác.
 
-**Làm trong khuôn.** Lời dặn cho Tác nhân giữ vai chỉ nêu các kỹ năng của vai, kèm quy tắc riêng của vai, và đòi: đọc hết `SKILL.md` của các kỹ năng đó trước khi làm; làm đúng bước, đúng thứ tự, đúng mẫu; không tự thêm bước, không tự chế cách làm, không lấy hiểu biết riêng thay cho kỹ năng; điều kỹ năng không nói thì không làm và ghi rõ. Việc không thuộc vai thì không làm gì, trả lời bắt đầu bằng `NGOAI-VAI:`; Trạm trả việc với kết quả "Không làm: việc này ngoài vai".
+**Làm trong khuôn.** Lời dặn cho Tác nhân giữ vai chỉ nêu các kỹ năng của vai, kèm quy tắc riêng của vai, và đòi: đọc hết `SKILL.md` của các kỹ năng đó trước khi làm; làm đúng bước, đúng thứ tự, đúng mẫu; không tự thêm bước, không tự chế cách làm, không lấy hiểu biết riêng thay cho kỹ năng; điều kỹ năng không nói thì không làm và ghi rõ. Việc không thuộc vai thì không làm gì, trả lời bắt đầu bằng `NGOAI-VAI:`; Châm trả việc với kết quả "Không làm: việc này ngoài vai".
 
-Giới hạn cần biết: "không tự chế" là lời dặn, không phải hàng rào. Hàng rào cứng vẫn là của Trạm (chỉ đọc ghi trong thư mục làm việc, không lệnh, không mạng, không sửa kỹ năng). Vai thu hẹp việc Tác nhân được nhận và kỹ năng nó được thấy; còn làm có đúng khuôn hay không thì người giao vẫn phải soát kết quả.
+Giới hạn cần biết: "không tự chế" là lời dặn, không phải hàng rào. Hàng rào cứng vẫn là của Châm (chỉ đọc ghi trong thư mục làm việc, không lệnh, không mạng, không sửa kỹ năng). Vai thu hẹp việc Tác nhân được nhận và kỹ năng nó được thấy; còn làm có đúng khuôn hay không thì người giao vẫn phải soát kết quả.
 
-**Nguồn.** Hiện Trạm chỉ chạy Tác nhân nguồn `claude` (Claude Code). Nguồn khác (Gemini, Codex…) chỉ được thêm khi nó có hàng rào cứng tương đương: giới hạn công cụ, không lệnh, không mạng, nhốt trong thư mục làm việc. Trước khi có, Trạm từ chối cho chạy.
+**Nguồn.** Hiện Châm chỉ chạy Tác nhân nguồn `claude` (Claude Code). Nguồn khác (Gemini, Codex…) chỉ được thêm khi nó có hàng rào cứng tương đương: giới hạn công cụ, không lệnh, không mạng, nhốt trong thư mục làm việc. Trước khi có, Châm từ chối cho chạy.
 
-**Cài trên máy.** Danh sách Tác nhân nằm trong `tram.json` cạnh `Tram.exe`:
+**Cài trên máy.** Danh sách Tác nhân nằm trong `tram.json` cạnh `Cham.exe`:
 
 ```json
 "tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2", "vai": "hop-dong"}, {"ten": "claude-3"}]
@@ -167,9 +167,9 @@ Vai do công ty soạn trong `Chung\Claude\vai`; nhân viên không tự đặt 
 
 ## 9. Lời dặn khởi đầu: mọi trợ lý đọc quy tắc trước khi làm
 
-Trạm không chỉ dặn những Tác nhân nó tự chạy. Người dùng còn mở trợ lý của riêng mình (Claude Code, Codex, Gemini CLI…) trong thư mục làm việc; những phiên đó cũng phải đọc quy tắc của công ty trước khi làm.
+Châm không chỉ dặn những Tác nhân nó tự chạy. Người dùng còn mở trợ lý của riêng mình (Claude Code, Codex, Gemini CLI…) trong thư mục làm việc; những phiên đó cũng phải đọc quy tắc của công ty trước khi làm.
 
-Mỗi loại trợ lý tự đọc một file khi mở phiên trong một thư mục: Claude Code đọc `CLAUDE.md`, Codex và nhiều trợ lý khác đọc `AGENTS.md`, Gemini CLI đọc `GEMINI.md`. Trạm đặt **cùng một khối quy tắc** vào cả ba file, ở gốc thư mục làm việc:
+Mỗi loại trợ lý tự đọc một file khi mở phiên trong một thư mục: Claude Code đọc `CLAUDE.md`, Codex và nhiều trợ lý khác đọc `AGENTS.md`, Gemini CLI đọc `GEMINI.md`. Châm đặt **cùng một khối quy tắc** vào cả ba file, ở gốc thư mục làm việc:
 
 ```
 <!-- BAT DAU: quy tac cong ty do Tram tu ghi. ... -->
@@ -180,13 +180,13 @@ Mỗi loại trợ lý tự đọc một file khi mở phiên trong một thư m
 <!-- KET THUC: quy tac cong ty -->
 ```
 
-- Trạm đặt khối lúc vào ca và kiểm lại mỗi vòng trực; công ty sửa quy tắc hay kỹ năng thì phiên mở sau đó đọc bản mới. Chỉ ghi khi có thay đổi.
+- Châm đặt khối lúc vào ca và kiểm lại mỗi vòng trực; công ty sửa quy tắc hay kỹ năng thì phiên mở sau đó đọc bản mới. Chỉ ghi khi có thay đổi.
 - Phần người dùng tự viết trong các file đó, ngoài khối, được giữ nguyên.
-- Trạm chép phần chữ của mọi kỹ năng (riêng và chung) sang `.claude\skills` để Claude Code tự thấy và tự dùng. Trạm chỉ gỡ những gì chính nó đã chép (sổ `.tram-da-chep.json`); kỹ năng người dùng tự đặt ở đó giữ nguyên.
-- Việc do Trạm chạy không sửa được ba file đó hay `.claude`.
-- Phiên Trạm tự chạy cho việc được giao (chế độ hạn chế `--restricted`) không tự đọc `CLAUDE.md`: thử ngày 13/11/2026 trên máy chủ cho thấy vậy. Vì thế Trạm đưa thẳng khối quy tắc vào đầu lời dặn của mỗi việc. Tác nhân giữ vai nhận khối không kèm danh sách mọi kỹ năng, chỉ kỹ năng của vai.
+- Châm chép phần chữ của mọi kỹ năng (riêng và chung) sang `.claude\skills` để Claude Code tự thấy và tự dùng. Châm chỉ gỡ những gì chính nó đã chép (sổ `.tram-da-chep.json`); kỹ năng người dùng tự đặt ở đó giữ nguyên.
+- Việc do Châm chạy không sửa được ba file đó hay `.claude`.
+- Phiên Châm tự chạy cho việc được giao (chế độ hạn chế `--restricted`) không tự đọc `CLAUDE.md`: thử ngày 13/11/2026 trên máy chủ cho thấy vậy. Vì thế Châm đưa thẳng khối quy tắc vào đầu lời dặn của mỗi việc. Tác nhân giữ vai nhận khối không kèm danh sách mọi kỹ năng, chỉ kỹ năng của vai.
 
-**Cấp máy: trợ lý mở ở bất kỳ đâu trên máy.** Trợ lý cá nhân không phải lúc nào cũng mở trong thư mục làm việc. Vì vậy, ngay khi `Tram.exe` chạy (tự chạy lúc người dùng đăng nhập Windows), Trạm còn đặt bản cấp máy của khối vào thư mục người dùng. Đây là những file mỗi loại trợ lý tự đọc ở **mọi** phiên trên máy:
+**Cấp máy: trợ lý mở ở bất kỳ đâu trên máy.** Trợ lý cá nhân không phải lúc nào cũng mở trong thư mục làm việc. Vì vậy, ngay khi `Cham.exe` chạy (tự chạy lúc người dùng đăng nhập Windows), Châm còn đặt bản cấp máy của khối vào thư mục người dùng. Đây là những file mỗi loại trợ lý tự đọc ở **mọi** phiên trên máy:
 
 | Trợ lý | File cấp máy |
 |---|---|
@@ -194,21 +194,21 @@ Mỗi loại trợ lý tự đọc một file khi mở phiên trong một thư m
 | Codex | `%USERPROFILE%\.codex\AGENTS.md` |
 | Gemini CLI | `%USERPROFILE%\.gemini\GEMINI.md` |
 
-Bản cấp máy ghi rõ thư mục làm việc của công ty và áp cho cả trợ lý công ty cấp lẫn trợ lý cá nhân. Cách ghi giống bản trong thư mục: chỉ thay khối, giữ phần người dùng tự viết, chỉ ghi khi đổi, cập nhật mỗi vòng trực. Trạm không đặt bản cấp máy trên máy chủ. Cờ `--khong-cap-may` tắt bản cấp máy.
+Bản cấp máy ghi rõ thư mục làm việc của công ty và áp cho cả trợ lý công ty cấp lẫn trợ lý cá nhân. Cách ghi giống bản trong thư mục: chỉ thay khối, giữ phần người dùng tự viết, chỉ ghi khi đổi, cập nhật mỗi vòng trực. Châm không đặt bản cấp máy trên máy chủ. Cờ `--khong-cap-may` tắt bản cấp máy.
 
-Giới hạn: file khởi đầu bảo đảm trợ lý dòng lệnh (Claude Code, Codex, Gemini CLI) **được đọc** quy tắc khi mở phiên; ứng dụng chat trên web hay điện thoại không đọc file trên máy nên không nằm trong phạm vi này. Nó cũng không bảo đảm trợ lý làm đúng. Trợ lý của cá nhân chạy với quyền của người dùng, ngoài hàng rào của Trạm.
+Giới hạn: file khởi đầu bảo đảm trợ lý dòng lệnh (Claude Code, Codex, Gemini CLI) **được đọc** quy tắc khi mở phiên; ứng dụng chat trên web hay điện thoại không đọc file trên máy nên không nằm trong phạm vi này. Nó cũng không bảo đảm trợ lý làm đúng. Trợ lý của cá nhân chạy với quyền của người dùng, ngoài hàng rào của Châm.
 
 ## 10. Lấy tài liệu từ máy chủ
 
-Thêm hai thư mục trong `_hop-thu` và một thư mục cạnh nó. Trạm cũ không biết tới chúng vẫn chạy bình thường.
+Thêm hai thư mục trong `_hop-thu` và một thư mục cạnh nó. Châm cũ không biết tới chúng vẫn chạy bình thường.
 
 | Thư mục | Ai ghi | Nội dung |
 |---|---|---|
-| `_hop-thu\xin\<mã>.json` | Máy nhân viên (Trạm hoặc trợ lý) | `{"hoi": "<mô tả tài liệu>"}` hoặc `{"chon": <id>}`. Mã gồm chữ thường, số, gạch ngang, 6 đến 40 ký tự. |
+| `_hop-thu\xin\<mã>.json` | Máy nhân viên (Châm hoặc trợ lý) | `{"hoi": "<mô tả tài liệu>"}` hoặc `{"chon": <id>}`. Mã gồm chữ thường, số, gạch ngang, 6 đến 40 ký tự. |
 | `_hop-thu\tra\<mã>.json` | Trung tâm | `tt` là `da-giao` (kèm `file`), `chon` (kèm `ds`), `cho-duyet`, `khong-thay` hoặc `tu-choi` (kèm `loi`). Mỗi dòng của `ds`: `id`, `ten`, `goc`, `loai`, `thu_muc`, `ngay`, `kb`, `quyen`. |
 | `Tai-lieu-nhan\` | Trung tâm | Bản chép tài liệu đã giao. Trùng tên thì thêm số, không ghi đè. Thư mục này không vào sổ mục lục. |
 
-Phiếu đã có câu trả lời cùng mã thì trung tâm không xử lý lại. Trạm dọn phiếu và câu trả lời cũ hơn hai ngày. Dòng lệnh: `Tram.exe --lay "hợp đồng nguyễn văn a"` và `Tram.exe --lay-so <id>`.
+Phiếu đã có câu trả lời cùng mã thì trung tâm không xử lý lại. Châm dọn phiếu và câu trả lời cũ hơn hai ngày. Dòng lệnh: `Cham.exe --lay "hợp đồng nguyễn văn a"` và `Cham.exe --lay-so <id>`.
 
 ## 11. Dự kiến cho phiên bản sau
 

@@ -4,13 +4,13 @@ Một trang cho nhân viên. Cài đặt lần đầu xem HUONG-DAN.txt hoặc f
 
 ## Gửi giấy tờ lên máy chủ
 
-Bấm đúp Tram.exe để mở cửa sổ Trạm. Kéo file thả vào ô vàng (ô có Châm, cục nam châm), hoặc cứ lưu file vào thư mục làm việc. Tên file để sao cũng được.
+Bấm đúp Cham.exe để mở cửa sổ Châm. Kéo file thả vào ô có Châm (cục nam châm), hoặc cứ lưu file vào thư mục làm việc. Tên file để sao cũng được.
 
 Máy chủ đọc nội dung, đặt tên rõ ràng và chép một bản vào đúng mục trong kho (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File của bạn giữ nguyên tên và nội dung.
 
 ## Lấy giấy tờ từ máy chủ
 
-Gõ vào ô xanh "Cần lấy giấy gì nè?", ví dụ `hop dong nguyen van a`, rồi Enter. Gõ không dấu cũng được.
+Gõ vào ô "Cần lấy giấy gì?", ví dụ `hop dong nguyen van a`, rồi Enter. Gõ không dấu cũng được.
 
 - Chỉ một tài liệu khớp: file tự về sau 10 đến 30 giây.
 - Nhiều tài liệu khớp: bấm Lấy ở tài liệu bạn cần.
@@ -22,8 +22,8 @@ File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Gi
 
 Người điều hành giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.
 
-- **Có Trạm đang chạy** (Trạm chạy ngầm, kể cả khi đã đóng cửa sổ): trợ lý tự nhận việc, làm, rồi lưu kết quả. Bạn không phải làm gì; mục "Việc được giao" cho thấy việc nào đang chờ, đang làm, xong rồi.
-- **Không chạy Trạm**: mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Claude đọc việc mới và làm.
+- **Có Châm đang chạy** (Châm chạy ngầm, kể cả khi đã đóng cửa sổ): trợ lý tự nhận việc, làm, rồi lưu kết quả. Bạn không phải làm gì; mục "Việc được giao" cho thấy việc nào đang chờ, đang làm, xong rồi.
+- **Không chạy Châm**: mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Claude đọc việc mới và làm.
 
 ## Kết quả nằm ở đâu
 
@@ -43,21 +43,21 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 
 1. Mở file và đọc lại hết một lượt.
 2. Soát số liệu: giá, khối lượng, ngày, tên công ty, số điện thoại.
-3. Thêm logo và kiểu chữ riêng nếu cần: bản Trạm dựng theo kiểu trình bày chung.
+3. Thêm logo và kiểu chữ riêng nếu cần: bản Châm dựng theo kiểu trình bày chung.
 
 ## Đừng làm
 
 - Đừng xoá, đổi tên hay sửa thư mục _hop-thu và _ky-nang. Đó là đường giao việc và kỹ năng của Claude.
 - Đừng để mật khẩu, mã đăng nhập, ảnh chụp giấy tờ tuỳ thân trong thư mục làm việc. Mọi thứ trong đó đều về trung tâm.
-- Đừng chép Tram.exe vào thư mục làm việc.
-- Đừng nhờ Claude trong Trạm làm việc ngoài thư mục làm việc: nó không được phép, và sẽ báo không làm được.
+- Đừng chép Cham.exe vào thư mục làm việc.
+- Đừng nhờ Claude trong Châm làm việc ngoài thư mục làm việc: nó không được phép, và sẽ báo không làm được.
 
 ## Khi có trục trặc
 
 | Thấy gì | Làm gì |
 |---|---|
-| Không thấy cửa sổ Trạm | Bấm đúp Tram.exe: cửa sổ mở lại, Trạm vẫn đang trực ngầm |
-| Trạm báo "Không tìm thấy Claude Code" | Mở Claude Code, đăng nhập lại, rồi bấm đúp Tram.exe |
-| Cửa sổ Trạm ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn người điều hành |
-| Việc giao lâu không thấy kết quả | Xem cửa sổ Trạm có báo lỗi không; chụp màn hình gửi người điều hành |
+| Không thấy cửa sổ Châm | Bấm đúp Cham.exe: cửa sổ mở lại, Châm vẫn đang trực ngầm |
+| Châm báo "Không tìm thấy Claude Code" | Mở Claude Code, đăng nhập lại, rồi bấm đúp Cham.exe |
+| Cửa sổ Châm ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn người điều hành |
+| Việc giao lâu không thấy kết quả | Xem cửa sổ Châm có báo lỗi không; chụp màn hình gửi người điều hành |
 | Kết quả sai hẳn ý | Nhắn người điều hành giao lại, nói rõ chỗ sai. Đừng sửa file trong _hop-thu |

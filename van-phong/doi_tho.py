@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Chạy một Trạm của đội máy chủ và tự thoát khi máy chủ (tiến trình cha) không còn.
+"""Chạy một Châm của đội máy chủ và tự thoát khi máy chủ (tiến trình cha) không còn.
 
-Máy chủ được canh gác khởi động lại mỗi lần cập nhật. Không có file này thì các Trạm con sẽ sống tiếp sau khi máy chủ cũ chết,
+Máy chủ được canh gác khởi động lại mỗi lần cập nhật. Không có file này thì các Châm con sẽ sống tiếp sau khi máy chủ cũ chết,
 và máy chủ mới lại mở thêm một bộ nữa: hai trợ lý cùng tên giành việc của nhau.
 
 Dùng: python doi_tho.py <pid máy chủ> <các tham số của tram.py>"""
