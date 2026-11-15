@@ -236,7 +236,7 @@ Mỗi bàn một tài khoản. Tên bàn là tên thư mục của người đó
 - `goc` bằng `cap` của bản máy chủ: bản của người dùng chỉ có hiệu lực cho đúng lần cấp đó. Còn hiệu lực thì chỉ mật khẩu của người dùng dùng được, mật khẩu tạm hết tác dụng. Máy chủ cấp lại thì `cap` đổi, bản của người dùng hết hiệu lực, và người dùng phải đặt lại từ mật khẩu tạm mới.
 - Cả hai file chỉ có muối và mã băm PBKDF2-SHA256. Mật khẩu không được lưu, không vào nhật ký, không vào bản trạng thái. Mật khẩu tạm chỉ nằm trong câu trả lời của đúng lần cấp.
 - Trong mỗi thư mục, tên file là số và **file có số lớn nhất là bản đang dùng**. Khoá, mở khoá, đổi quyền: trung tâm ghi thêm một bản mới, giữ nguyên `cap`, nên mật khẩu của người dùng vẫn dùng được. Bản mới nhất mà hỏng thì coi như không có, không lùi về bản cũ.
-- `quyen` ghi loại tài khoản, do người điều hành chọn lúc cấp: có `ke-toan` là **tài khoản kế toán**, rỗng là **tài khoản văn phòng**. Tài khoản kế toán mở Bàn Việc ra màn hình bỏ sổ sách (mục 12) thay cho bàn làm việc; tài khoản văn phòng mở ra bàn làm việc và không có đường nào tới màn hình đó. `khoa: true` là tài khoản đang bị khoá.
+- `quyen` ghi loại tài khoản, do người điều hành chọn lúc cấp: có `ke-toan` là **tài khoản kế toán**, rỗng là **tài khoản văn phòng**. Cả hai loại cùng thấy văn phòng của công ty trong Bàn Việc; khác nhau ở cột việc. Tài khoản kế toán có bảng Sổ sách và bảng Việc của bàn (mục 12) thay cho Giấy tờ và Việc được giao; tài khoản văn phòng không có đường nào tới hai bảng đó. `khoa: true` là tài khoản đang bị khoá.
 - Trung tâm chỉ đọc `ten`, `goc`, `luc` trong bản của người dùng, để người điều hành thấy bàn nào là của ai. Trợ lý bị cấm đọc cả hai thư mục.
 - Bàn Việc (`tram/khoa.py`) kiểm mật khẩu ngay trên máy, cấp một phiên trong cookie `HttpOnly`, `SameSite=Strict`. Chưa đăng nhập, hoặc mới gõ mật khẩu tạm mà chưa đặt mật khẩu mới, thì trang chỉ nhận được một văn phòng trống; mọi lệnh trả về 401. Gõ sai năm lần thì phải chờ, mỗi lần sai tiếp chờ lâu gấp đôi, tối đa 15 phút. Phiên để quá 12 giờ không dùng thì hết; tài khoản đổi trên máy chủ thì mọi phiên đang mở hết hiệu lực.
 - Bàn chưa có tài khoản thì Bàn Việc không vào được.
@@ -254,7 +254,7 @@ Kế toán làm số liệu bằng công cụ quen dùng (Excel, phần mềm k�
 ```
 
 - Không có bước gửi. Syncthing đồng bộ cả thư mục làm việc, nên file nằm trong `Ke-toan` là tự về `Nhan-vien\<Tên>\Ke-toan` trên máy chủ.
-- Tài khoản kế toán đăng nhập xong thì Bàn Việc là màn hình **Sổ sách kế toán**: một ô thả file, nút mở thư mục `Ke-toan`, và danh sách file hôm nay đã bỏ vào. Tài khoản văn phòng gọi tới các đường này thì nhận 403.
+- Tài khoản kế toán đăng nhập xong thì cột việc của Bàn Việc có bảng **Sổ sách**: ô thả file (cùng ô có cục nam châm của Bàn Việc, file vào `Ke-toan` thay cho `Gui-len`), dải bảy ngày cho thấy ngày nào đã bỏ file vào, danh sách file hôm nay, và nút mở thư mục `Ke-toan`. Tài khoản văn phòng gọi tới các đường này thì nhận 403.
 - File thả trùng tên với file đã có thì được thêm số vào tên; không file nào bị ghi đè.
 - "Hôm nay" tính theo lúc file vào thư mục hoặc được sửa lần cuối, lấy cái muộn hơn. File tạm của Office (`~$`), file ẩn và file Syncthing đang chép dở không được tính.
 - Trợ lý bị cấm ghi vào `Ke-toan` (đọc thì được, khi được giao tổng hợp), và Bàn Việc không dựng bản Word, Excel nào ở đó.

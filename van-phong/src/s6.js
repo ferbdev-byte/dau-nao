@@ -541,9 +541,10 @@ function xinBao(cls,html){$('xin-kq').hidden=false;const p=$('xin-tra');p.classN
 function loaiTep(ten){const d=(/\.([0-9a-z]+)$/i.exec(ten)||[0,''])[1].toLowerCase();
   return{docx:['W','DOC'],doc:['W','DOC'],xlsx:['X','XLS'],xls:['X','XLS'],csv:['X','CSV'],pdf:['P','PDF'],pptx:['S','PPT'],ppt:['S','PPT'],png:['A','ẢNH'],jpg:['A','ẢNH'],jpeg:['A','ẢNH']}[d]||['',d.slice(0,4).toUpperCase()||'FILE']}
 /* cục nam châm trên ô gửi: mỗi trạng thái một nét mặt và một câu nói */
-var chamHen=0;const CHAM={ranh:'Thả giấy tờ vào đây, còn lại để máy chủ lo!',keo:'Ô, có hàng! Thả ra đi!',gui:'Đang hút về máy chủ…',xong:'Xong! Máy chủ sẽ tự đặt tên và xếp đúng mục.'};
+var chamHen=0;const CHAM={ranh:'Thả giấy tờ vào đây, còn lại để máy chủ lo!',keo:'Ô, có hàng! Thả ra đi!',gui:'Đang hút về máy chủ…',xong:'Xong! Máy chủ sẽ tự đặt tên và xếp đúng mục.'},
+  CHAM_KT={ranh:'Sổ sách hôm nay đâu? Thả vào đây nào!',keo:'Ô, có sổ! Thả ra đi!',gui:'Đang cất vào thư mục Ke-toan…',xong:'Xong! Máy tự đưa về công ty.'};
 function cham(tt,loi){const th=$('tha'),b=$('cham-noi');if(!th||(th.dataset.tt===tt&&!loi))return;th.dataset.tt=tt;clearTimeout(chamHen);
-  const moi=b.cloneNode(false);moi.textContent=tt==='loi'?'Ối, chưa gửi được: '+loi:CHAM[tt];b.replaceWith(moi);   /* thay nút để bong bóng nảy lại */
+  const moi=b.cloneNode(false);moi.textContent=tt==='loi'?'Ối, chưa gửi được: '+loi:(ktBan?CHAM_KT:CHAM)[tt];b.replaceWith(moi);   /* thay nút để bong bóng nảy lại */
   if(tt==='xong'||tt==='loi')chamHen=setTimeout(()=>cham('ranh'),tt==='loi'?7000:4200)}
 function phao(el){   /* vụn sắt, vụn đồng, vụn nhôm tung lên rồi rơi */
   if(!el||!window.gsap||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=el.getBoundingClientRect?el.getBoundingClientRect():{left:el.x,top:el.y,width:0,height:0},x=r.left+r.width/2,y=r.top+r.height/3;
@@ -552,24 +553,25 @@ function phao(el){   /* vụn sắt, vụn đồng, vụn nhôm tung lên rồi 
     const a=rnd(0,PI*2),v=rnd(90,260),vx=Math.cos(a)*v,vy=Math.sin(a)*v-120,o={t:0},q=rnd(-540,540);
     gsap.to(o,{t:1,duration:rnd(.7,1.15),ease:'power1.out',onUpdate(){const t=o.t;gsap.set(e,{x:x+vx*t,y:y+vy*t+330*t*t,rotation:q*t,opacity:1-t*t*t})},onComplete(){e.remove()}})}}
 /* gửi xong: mỗi file một tấm phiếu bay từ ô thả về kho hồ sơ trong văn phòng. Lấy được một file: tấm phiếu bay từ kho về kệ giấy */
-function bayVeKho(ds){
-  if(!window.gsap||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const th=$('tha').getBoundingClientRect(),a={x:th.left+70,y:th.top+th.height/2},d=diemTren('kho');phao($('tha'));
-  if(!d){flare('kho',1.6);return}
-  ds.forEach((ten,i)=>setTimeout(()=>bayGiua(a,d,ten,true,()=>{vongLan(d.x,d.y);flare('kho',1.8)}),i*190))}
+function bayVeKho(ds,noi){noi=noi||'kho';
+  if(!window.gsap||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const th=$('tha').getBoundingClientRect(),a={x:th.left+70,y:th.top+th.height/2},d=diemTren(noi);phao($('tha'));
+  if(!d){flare(noi,1.6);return}
+  ds.forEach((ten,i)=>setTimeout(()=>bayGiua(a,d,ten,true,()=>{vongLan(d.x,d.y);flare(noi,1.8)}),i*190))}
 function bayTuKho(ten){
   if(!window.gsap||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const k=$('nhan-ds').getBoundingClientRect(),b={x:k.left+34,y:clamp(k.top+24,100,innerHeight-50)},d=diemTren('kho');
   if(!d){phao(b);return}
   flare('kho',1.6);bayGiua(d,b,ten,false,()=>phao(b))}
-/* gửi file lên: Bàn Việc chép file vào thư mục Gui-len trong thư mục làm việc, Syncthing đưa về máy chủ */
+/* gửi file lên: Bàn Việc chép file vào thư mục Gui-len trong thư mục làm việc (tài khoản kế toán: vào Ke-toan, theo ngày), Syncthing đưa về máy chủ */
 async function thaGui(files){
-  const ba=Array.prototype.slice.call(files,0,3).map(f=>f.name);   /* giữ tên ngay: ô chọn file bị xoá trắng sau khi gọi, danh sách sẽ rỗng */
+  const kt=ktBan,ba=Array.prototype.slice.call(files,0,3).map(f=>f.name);   /* giữ tên ngay: ô chọn file bị xoá trắng sau khi gọi, danh sách sẽ rỗng */
   cham('gui');
   for(const f of Array.prototype.slice.call(files,0,20)){
     const x={ten:f.name,tt:'dang'};thaDang.unshift(x);tramKey='';renderTram();
-    let j;try{j=await (await fetch('/api/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Bàn Việc không nhận được file.'}}
+    let j;try{j=await (await fetch(kt?'/api/ke-toan/gui':'/api/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Bàn Việc không nhận được file.'}}
     if(j.loi){x.tt='loi';x.loi=j.loi}else thaDang.splice(thaDang.indexOf(x),1);
     tramKey='';renderTram()}
-  const hong=thaDang.find(x=>x.tt==='loi');if(hong)cham('loi',hong.loi);else{cham('xong');bayVeKho(ba);toast('Đã gửi. File sẽ về máy chủ sau vài chục giây.')}}
+  const hong=thaDang.find(x=>x.tt==='loi');if(hong)cham('loi',hong.loi);else{cham('xong');bayVeKho(ba,kt&&STAR.sosach?'sosach':'kho');toast(kt?'Đã bỏ vào sổ sách. Máy tự đưa về máy chủ.':'Đã gửi. File sẽ về máy chủ sau vài chục giây.')}
+  if(kt)ktTai()}
 async function xinGui(b){
   if(window.gsap&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const r=$('xin-btn').getBoundingClientRect();tiaLua(r.left+r.width/2,r.top+6)}
   $('xin-btn').disabled=true;$('xin-ds').innerHTML='';xinBao('cho','Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây.');
@@ -585,7 +587,7 @@ async function xinXem(){
   else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
 /* giao diện của tài khoản kế toán: kế toán làm số liệu bằng công cụ của mình, cuối ngày bỏ file vào thư mục Ke-toan, Syncthing tự đưa về máy chủ.
    Màn hình này chỉ nhận file thả vào, mở thư mục, và kể lại hôm nay đã bỏ vào gì. Loại tài khoản do máy chủ chọn lúc cấp */
-var ktBan=false,ktLuc=0,ktDang=[],ktHd={},ktQtKhoa='';
+var ktBan=false,ktLuc=0,ktHd={},ktQtKhoa='',ktNay=null;
 /* tờ hướng dẫn của công ty viết bằng Markdown đơn giản: tiêu đề ##, danh sách đánh số, gạch đầu dòng. Mã hoá hết rồi mới dựng thẻ, nên chữ trong tờ không thành mã */
 function ktMd(t){const kh=[],chu=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');let muc=null;
   String(t||'').split('\n').forEach(l=>{let m;if(/^#\s/.test(l))return;
@@ -594,29 +596,40 @@ function ktMd(t){const kh=[],chu=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>
     else if((m=l.match(/^\s{2,}-\s+(.*)/))&&muc&&muc.ds.length){muc.ds[muc.ds.length-1].con.push(chu(m[1]))}
     else if(l.trim()){muc=null;kh.push('<p>'+chu(l.trim())+'</p>')}});
   return kh.map(x=>typeof x==='string'?x:'<'+x.k+'>'+x.ds.map(i=>'<li>'+i.c+(i.con.length?'<ul>'+i.con.map(c=>'<li>'+c+'</li>').join('')+'</ul>':'')+'</li>').join('')+'</'+x.k+'>').join('')}
-/* các việc công ty đã soạn quy trình cho bàn kế toán: tạo hoặc mở sổ tháng này từ mẫu, xem tờ hướng dẫn. Chỉ vẽ lại khi danh sách đổi, để tờ hướng dẫn đang mở không bị đóng */
-function ktQt(ds){ds=ds||[];const khoa=JSON.stringify(ds);$('kt-viec').hidden=!ds.length;if(khoa===ktQtKhoa)return;ktQtKhoa=khoa;
+/* các việc công ty đã soạn quy trình cho bàn kế toán: tạo hoặc mở sổ tháng này từ mẫu, xem tờ hướng dẫn. Chỉ vẽ lại khi danh sách đổi, để tờ hướng dẫn đang mở không bị đóng.
+   Con số trên thẻ là số sổ tháng này chưa tạo */
+function ktQt(ds,coChung){ds=ds||[];const khoa=JSON.stringify([ds,!!coChung]);
+  {const n=ds.filter(q=>q.so&&!q.co).length,b=$('kq-so'),c=n?String(n):'';if(b.textContent!==c)b.textContent=c}
+  if(khoa===ktQtKhoa)return;ktQtKhoa=khoa;const tr=$('kt-trong');tr.hidden=!!ds.length;
+  if(!ds.length)tr.innerHTML=coChung?'<b>Công ty chưa soạn việc nào cho bàn kế toán.</b> Khi người điều hành cài một quy trình trên máy chủ, mẫu và tờ hướng dẫn sẽ tự hiện ở đây sau chừng một phút.'
+    :'<b>Máy này chưa nhận được thư mục Chung của công ty</b>, nên chưa có mẫu và tờ hướng dẫn. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing; nhận được là mục này tự hiện.';
   $('kt-qt').innerHTML=ds.map(q=>'<li><div class="ten"><b>'+esc(q.ten)+'</b><span>'+esc(q.mo_ta)+'</span></div><div class="nut">'
     +(q.so?'<button type="button" class="btn go" data-kt-so="'+esc(q.ma)+'">'+(q.co?'Mở sổ tháng này':'Tạo sổ tháng này từ mẫu')+'</button>':'')
     +'<button type="button" class="btn" data-kt-hd="'+esc(q.ma)+'" aria-expanded="'+(ktHd[q.ma]?'true':'false')+'" aria-controls="kt-hd-'+esc(q.ma)+'">'+(ktHd[q.ma]?'Đóng hướng dẫn':'Xem hướng dẫn')+'</button></div>'
     +'<div class="kt-hd" id="kt-hd-'+esc(q.ma)+'"'+(ktHd[q.ma]?'':' hidden')+'>'+(ktHd[q.ma]||'')+'</div></li>').join('')}
+/* bảng Sổ sách: file hôm nay đã bỏ vào, và dải bảy ngày để thấy ngày nào đã nộp. Bàn Việc chỉ đếm file trong thư mục Ke-toan, không đọc nội dung */
 function ktVe(d){
-  ktQt(d.quy_trinh);
+  ktQt(d.quy_trinh,d.co_chung);
   const gio=t=>{const x=new Date(t*1000);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
-  $('kt-dem').textContent=d.so_hom_nay?'('+d.so_hom_nay+' file)':'';
-  $('kt-ds').innerHTML=d.hom_nay.map(x=>{const l=loaiTep(x.ten);return'<li class="moi"><b>'+esc(x.ten.split('/').pop())+'</b><small>'+(l[1]?esc(l[1])+', ':'')+x.kb.toLocaleString('vi-VN')+' KB, lúc '+gio(x.luc)+(x.ten.indexOf('/')>=0?', trong '+esc(x.ten.split('/').slice(0,-1).join('/')):'')+'</small></li>'}).join('')
-    ||'<li class="none">Hôm nay chưa có file nào. Cuối ngày bỏ file sổ sách vào ô bên cạnh.</li>';
-  $('kt-truoc').innerHTML=d.gan_day.map(x=>'<li><b>'+x.ngay.slice(8)+'/'+x.ngay.slice(5,7)+'/'+x.ngay.slice(0,4)+'</b>'+x.so+' file</li>').join('')||'<li class="none">Chưa có ngày nào.</li>';
-  const t=LIVE.tram||{},yeu=t.tuoi==null||t.tuoi>600,n=$('kt-noi');n.className='kt-noi'+(yeu?' yeu':'');
-  n.textContent=yeu?'Chưa thấy máy chủ. File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối lại được.':'Đang nối với máy chủ. File bỏ vào thường về tới máy chủ trong vòng một phút.';
-  $('kt-dang').innerHTML=ktDang.map(x=>'<li class="'+x.tt+'">'+esc(x.ten)+': '+(x.tt==='dang'?'đang chép vào thư mục…':esc(x.loi||''))+'</li>').join('')}
+  $('kt-dem').textContent=d.so_hom_nay?d.so_hom_nay+' file':'';
+  $('kt-ds').innerHTML=d.hom_nay.map(x=>{const l=loaiTep(x.ten),ten=x.ten.split('/').pop();
+    return'<li><div class="pv tep" style="cursor:default"><i class="loai '+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><span class="nd"><span class="tt">'+esc(ten.replace(/\.[0-9a-z]+$/i,''))+'</span><span class="tm">lúc '+gio(x.luc)+', '+x.kb.toLocaleString('vi-VN')+' KB</span></span></div></li>'}).join('')
+    ||'<li class="none">Hôm nay chưa có file nào. Làm xong sổ sách thì thả vào ô ở trên.</li>';
+  const dem={},nay=new Date(d.ngay+'T00:00:00'),thu=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'],tat=['CN','T2','T3','T4','T5','T6','T7'];let h='',tong=0;
+  d.gan_day.forEach(x=>{dem[x.ngay]=x.so});dem[d.ngay]=d.so_hom_nay;
+  for(let i=6;i>=0;i--){const x=new Date(nay);x.setDate(nay.getDate()-i);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),n=dem[k]||0;tong+=n;
+    h+='<li class="'+(n?'co':'')+(i?'':' nay')+(!i&&ktNay!=null&&n>ktNay?' vua':'')+'" aria-label="'+(i?thu[x.getDay()]:'Hôm nay')+' ngày '+x.getDate()+': '+(n?n+' file':'chưa có file')+'"><span aria-hidden="true">'+(i?tat[x.getDay()]:'Hôm nay')+'</span><b aria-hidden="true">'+x.getDate()+'</b><small aria-hidden="true">'+(n?n+' file':'–')+'</small></li>'}
+  ktNay=d.so_hom_nay;$('kt-tuan').innerHTML=h;$('kt-tong').textContent=tong?tong+' file':'chưa có file nào';
+  const t=LIVE.tram||{},yeu=t.tuoi==null||t.tuoi>600,n=$('kt-noi');n.hidden=!yeu;
+  if(yeu)n.textContent=(t.tuoi==null?'Chưa thấy máy chủ: máy này chưa nhận được thư mục Chung của công ty.':'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút.')+' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.'}
 async function ktTai(){if(!ktBan)return;ktLuc=Date.now();let j;try{j=await (await fetch('/api/ke-toan',{cache:'no-store'})).json()}catch(e){return}if(j&&j.hom_nay)ktVe(j)}
-async function ktGui(files){
-  let xong=0;for(const f of Array.prototype.slice.call(files,0,30)){const x={ten:f.name,tt:'dang'};ktDang.unshift(x);ktTai();
-    let j;try{j=await (await fetch('/api/ke-toan/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Bàn Việc không trả lời.'}}
-    if(j.loi){x.tt='loi';x.loi=j.loi}else{ktDang.splice(ktDang.indexOf(x),1);xong++}}
-  await ktTai();if(xong)toast('Đã bỏ '+xong+' file vào sổ sách. Máy tự đưa về máy chủ.');if(ktDang.some(x=>x.tt==='loi'))toast('Có file chưa bỏ vào được, xem dòng đỏ.',true)}
-function ktDat(mo){$('kt-man').hidden=!mo;if(mo){const t=LIVE.tram||{};document.title='Sổ sách kế toán '+ORG;$('kt-ai').textContent=ORG+', bàn '+t.ten+(t.nguoi_dung?', '+t.nguoi_dung:'');ktTai()}}
+/* loại tài khoản: kế toán thì cột việc đổi sang Sổ sách và Việc của bàn; văn phòng, cục nam châm, đường bay của file vẫn là của Bàn Việc */
+function ktDat(co){document.documentElement.toggleAttribute('data-kt',co);$('tv').hidden=co;$('kq').hidden=!co;
+  $('the-giay').firstChild.nodeValue=co?'Sổ sách':'Giấy tờ';
+  $('chao-phu').textContent=co?'Sổ sách làm xong thì bỏ vào đây, máy tự đưa về công ty.':'Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.';
+  $('tha-ten').textContent=co?'Bỏ sổ sách vào đây':'Gửi giấy tờ lên máy chủ';
+  $('tha-mo-ta').textContent=co?'Làm số liệu như bạn vẫn làm. Cuối ngày kéo file thả vào đây, hoặc bấm để chọn.':'Kéo file thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.';
+  $('cham-noi').textContent=(co?CHAM_KT:CHAM).ranh;if(co)ktTai()}
 /* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
 var khoaDang=null,khoaDoi=false;
 function khoaXem(){
@@ -654,7 +667,7 @@ function renderTram(){
   truotPhieu($('nhan-ds'),()=>{$('nhan-ds').innerHTML=t.nhan.length?t.nhan.map(x=>{const l=loaiTep(x.ten);return'<li data-pv="'+esc(x.ten)+'"><button type="button" class="pv tep" data-mo="'+esc(x.ten)+'" title="Mở '+esc(x.ten)+'"><i class="loai '+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><span class="nd"><span class="tt">'+esc(x.ten.replace(/\.[0-9a-z]+$/i,''))+'</span><span class="tm">lấy '+tramAgo(x.luc)+', '+x.kb+' KB</span></span></button></li>'}).join('')+'<li class="het"><button type="button" class="btn" data-mo="">Mở thư mục tài liệu đã lấy</button></li>'
     :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô ở trên; file lấy về sẽ nằm ở đây.</li>'},tveFirst);
   tveFirst=false;
-  $('tha-ds').innerHTML=thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(t.gui||[]).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
+  $('tha-ds').innerHTML=thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
   $('tram-log').innerHTML=t.nhat_ky.slice(0,30).map(n=>'<li><time>'+esc(n.luc)+'</time><span>'+(n.ai!=='tram'?'<b>'+esc(n.ai)+'</b> ':'')+esc(n.loi)+'</span></li>').join('')||'<li><time></time><span>Chưa có gì.</span></li>';
 }
 if(tramOn){
@@ -677,21 +690,18 @@ if(tramOn){
     else if(b.dataset.mo!=null){const j=await tramPost('/api/mo',{ten:b.dataset.mo});if(j.loi)toast(j.loi,true)}
     else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
     else if(b.id==='tram-cn'){b.disabled=true;const j=await tramPost('/api/cap-nhat');if(j.loi)toast(j.loi,true);else document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đang cập nhật và sẽ tự chạy lại. Đóng cửa sổ này rồi bấm đúp BanViec.exe sau nửa phút.</p>'}
-    else if(b.id==='tram-hd'){moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    else if(b.id==='tram-hd'){if(ktBan)moBan('kq');else{moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}}
     else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
-  {const th=$('kt-tha'),ti=$('kt-in');th.addEventListener('click',()=>ti.click());th.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ti.click()}});
-    ti.addEventListener('change',()=>{if(ti.files.length)ktGui(ti.files);ti.value=''});
-    ['dragenter','dragover'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.add('keo')}));['dragleave','drop'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.remove('keo')}));
-    th.addEventListener('drop',ev=>{if(ev.dataTransfer&&ev.dataTransfer.files.length)ktGui(ev.dataTransfer.files)});
+  {
     $('kt-mo').addEventListener('click',async()=>{const j=await tramPost('/api/mo',{noi:'ke-toan'});if(j.loi)toast(j.loi,true)});
     $('kt-qt').addEventListener('click',async ev=>{const so=ev.target.closest('[data-kt-so]'),hd=ev.target.closest('[data-kt-hd]');
       if(so){so.disabled=true;const j=await tramPost('/api/ke-toan/so',{ma:so.dataset.ktSo});so.disabled=false;
         if(j.loi)return toast(j.loi,true);toast(j.moi?'Đã tạo '+j.ten+' từ mẫu của công ty, nằm trong thư mục Ke-toan.'+(j.mo?' Đang mở bằng Excel.':''):j.mo?'Đang mở '+j.ten+'.':'Sổ nằm trong thư mục Ke-toan: '+j.ten,!j.mo&&!j.moi);ktQtKhoa='';ktTai()}
       if(hd){const ma=hd.dataset.ktHd;if(ktHd[ma]){delete ktHd[ma]}else{let j;try{j=await (await fetch('/api/ke-toan/huong-dan?ma='+encodeURIComponent(ma),{cache:'no-store'})).json()}catch(e){j={loi:'Bàn Việc không trả lời.'}}
           if(j.loi)return toast(j.loi,true);ktHd[ma]=ktMd(j.chu)}ktQtKhoa='';ktTai()}});
-    $('kt-thoat').addEventListener('click',async()=>{await tramPost('/api/dang-xuat');location.reload()})}
+  }
   $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),o2=$('khoa-mk2'),ten=$('khoa-ten-o'),e=$('khoa-err'),n=$('khoa-nut'),bao=(c,cho)=>{e.textContent=c;e.hidden=false;(cho||o).focus()};
     if(khoaDoi){if(ten.value.trim().length<2)return bao('Viết tên của bạn.',ten);if(o.value.length<8)return bao('Mật khẩu mới cần ít nhất 8 ký tự.');if(o.value!==o2.value)return bao('Hai lần gõ mật khẩu mới chưa giống nhau.',o2);
       n.disabled=true;const j=await tramPost('/api/doi-mat-khau',{ten:ten.value,mat_khau:o.value});n.disabled=false;if(j.ok){o.value=o2.value='';location.reload();return}return bao(j.loi||'Chưa lưu được.')}

@@ -24,12 +24,12 @@ File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Gi
 
 ## Sổ sách kế toán (tài khoản kế toán)
 
-Người điều hành cấp cho bạn tài khoản loại Kế toán thì Bàn Việc của bạn mở ra màn hình Sổ sách kế toán, không phải bàn làm việc văn phòng. Bạn vẫn làm số liệu bằng Excel hay phần mềm bạn quen dùng; Bàn Việc không tính toán gì thay bạn.
+Người điều hành cấp cho bạn tài khoản loại Kế toán thì cột bên phải của Bàn Việc có ba thẻ: **Sổ sách**, **Việc của bàn** và **Máy này**. Bạn vẫn làm số liệu bằng Excel hay phần mềm bạn quen dùng; Bàn Việc không tính toán gì thay bạn.
 
-- Mục **Việc của bàn này** bày những việc công ty đã soạn sẵn cách làm. Với sổ quỹ: bấm "Tạo sổ tháng này từ mẫu" (những lần sau là "Mở sổ tháng này"), ghi mỗi khoản thu chi một dòng, lưu file là xong. Bấm "Xem hướng dẫn" để đọc cách ghi và những điều máy chủ sẽ kiểm.
-- Cuối ngày: kéo các file sổ sách khác thả vào ô "Bỏ file sổ sách vào đây", hoặc bấm vào ô đó để chọn file. File nằm trong thư mục `Ke-toan`, xếp theo ngày.
+- Thẻ **Việc của bàn** bày những việc công ty đã soạn sẵn cách làm. Với sổ quỹ: bấm "Tạo sổ tháng này từ mẫu" (những lần sau là "Mở sổ tháng này"), ghi mỗi khoản thu chi một dòng, lưu file là xong. Bấm "Xem hướng dẫn" để đọc cách ghi và những điều máy chủ sẽ kiểm.
+- Thẻ **Sổ sách**, cuối ngày: kéo các file sổ sách khác thả vào ô có cục nam châm, hoặc bấm vào ô đó để chọn file. File nằm trong thư mục `Ke-toan`, xếp theo ngày.
 - Hoặc bấm "Mở thư mục Ke-toan" rồi lưu thẳng file vào đó. Mọi thứ trong thư mục này tự đồng bộ về máy chủ, không phải bấm gửi.
-- Cột bên phải cho thấy hôm nay bạn đã bỏ vào những file nào. Thả hai file trùng tên thì file sau được thêm số vào tên, không file nào bị ghi đè.
+- Bên dưới là dải bảy ngày (ngày nào đã bỏ file vào thì tô xanh) và danh sách file hôm nay. Thả hai file trùng tên thì file sau được thêm số vào tên, không file nào bị ghi đè.
 - Máy chưa nối được máy chủ thì file vẫn nằm yên trong thư mục và tự về khi nối lại.
 
 ## Việc được giao
