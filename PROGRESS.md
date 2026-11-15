@@ -6,6 +6,7 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 15/11/2026 | #81 | Mật khẩu Bàn Việc do máy chủ sinh ngẫu nhiên và chỉ là mật khẩu tạm: lần đầu mở, người dùng buộc phải đặt tên của mình và mật khẩu mới; danh sách tài khoản ghi bàn nào ghép với máy nào và người dùng là ai |
 | 15/11/2026 | #80 | Sổ thu chi đơn giản trong Bàn Việc: khoản thu, khoản chi, hai quỹ có số dư luỹ kế, công nợ, báo sai, xuất Excel; trên máy chủ có toà Sổ Quỹ chỉ đọc các con số tổng |
 | 15/11/2026 | #79 | Bàn Việc phải đăng nhập mới vào được: người điều hành đặt mật khẩu cho từng bàn ở thẻ Quản lý, máy nhân viên chỉ nhận muối và mã băm; chưa đăng nhập thì trang không nhận được việc, file hay nhật ký nào |
 | 15/11/2026 | #78 | Các bàn tự rút kinh nghiệm: kết quả bị trả lại kèm góp ý (người điều hành bấm Làm lại kèm góp ý, hoặc quản lý soát bước thấy chưa đạt) thì bàn đó nhớ lại, lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn trước |

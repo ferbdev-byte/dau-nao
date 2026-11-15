@@ -4,7 +4,7 @@ Một trang cho nhân viên. Cài đặt lần đầu xem HUONG-DAN.txt hoặc f
 
 ## Đăng nhập
 
-Bàn Việc hỏi mật khẩu mỗi lần mở. Mật khẩu do người điều hành đặt cho bàn của bạn; quên thì nhờ người điều hành đặt lại. Gõ sai năm lần thì phải chờ một lúc mới gõ tiếp được. Rời máy thì bấm Đăng xuất ở thẻ Máy này. Trợ lý vẫn nhận và làm việc được giao khi bạn chưa đăng nhập.
+Bàn Việc hỏi mật khẩu mỗi lần mở. Lần đầu, người điều hành đưa bạn một mật khẩu tạm; gõ vào thì Bàn Việc bắt bạn viết tên của mình và đặt một mật khẩu mới, từ đó chỉ mật khẩu mới dùng được. Màn hình khoá ghi tên bàn và tên máy: báo đúng hai thứ đó khi xin mật khẩu. Quên mật khẩu thì nhờ người điều hành cấp lại mật khẩu tạm. Gõ sai năm lần thì phải chờ một lúc mới gõ tiếp được. Rời máy thì bấm Đăng xuất ở thẻ Máy này. Trợ lý vẫn nhận và làm việc được giao khi bạn chưa đăng nhập.
 
 ## Gửi giấy tờ lên máy chủ
 

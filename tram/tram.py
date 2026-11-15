@@ -96,6 +96,7 @@ def quyen(thu_muc):
     cam.append('Edit(%s/%s/**)' % (g, HOP_THU))
     cam.append('Edit(%s/%s/**)' % (g, SO_QUY))    # sổ thu chi chỉ người có quyền kế toán ghi qua Bàn Việc; trợ lý đọc được để tổng hợp, không sửa được
     cam.append('Read(%s/%s/tai-khoan/**)' % (g, HOP_THU))   # bản tài khoản đăng nhập của bàn không phải thứ trợ lý cần đọc
+    cam.append('Read(%s/%s/mat-khau/**)' % (g, HOP_THU))
     cam.append('Edit(%s/%s/**)' % (g, KY_NANG))   # một việc không được sửa kỹ năng: lời dặn không tự viết lại mình
     cam.append('Edit(%s/.claude/**)' % g)          # cũng không sửa kỹ năng Bàn Việc chép cho các phiên Claude Code
     cam += ['Edit(%s/%s)' % (g, f) for f in FILE_KHOI_DAU]   # và không sửa lời dặn khởi đầu Bàn Việc đặt cho mọi trợ lý
