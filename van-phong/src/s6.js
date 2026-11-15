@@ -124,8 +124,9 @@ function renderOps(W,T){
   const mauCua=ten=>{const r=ownerOf[ten];return r?hex(r.e.col):''};
   const the=t=>{const luc=live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at,st=t.state==='dang-lam'?'lam':t.state==='xong'?'xong':'cho',c=mauCua(t.staff),ai=t.agent?' ('+t.agent+')':'';
     return'<li data-pv="'+esc(t.id)+'"><button type="button" class="pv '+st+'" data-s="'+esc(t.staff)+'" title="Xem bàn của '+esc(t.staff)+'"><i class="nguoi" aria-hidden="true"'+(c?' style="--c:'+c+'"':'')+'>'+esc(String(t.staff||'?').charAt(0).toUpperCase())+'</i><span class="nd"><span class="tt">'+esc(t.title)+'</span><span class="tm">'
-      +esc(st==='cho'?'Chờ '+t.staff+' nhận, '+luc:st==='lam'?t.staff+ai+' đang làm, '+luc:t.staff+ai+', '+luc)+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</span></button>'+hienKhoi(t.hien,'v'+t.id)+'</li>'};
+      +esc(st==='cho'?'Chờ '+t.staff+' nhận, '+luc:st==='lam'?t.staff+ai+' đang làm, '+luc:t.staff+ai+', '+luc)+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</span></button>'+hienKhoi(t.hien,'v'+t.id)+(live&&!tramOn&&st==='xong'?laiKhoi(t):'')+'</li>'};
   const bd=$('board');let dangLam=0;
+  const dg=document.activeElement,dgMa=dg&&dg.dataset&&bd.contains(dg)?dg.dataset.laiChu:'',dgCho=dgMa?[dg.selectionStart,dg.selectionEnd]:null;   /* đang gõ góp ý thì vẽ lại không làm mất chỗ gõ */
   truotPhieu(bd,()=>{
     [['cho','t-cho','n-cho','Chưa có việc nào chờ.'],['dang-lam','t-lam','n-lam','Chưa ai đang làm.'],['xong','t-xong','n-xong','Việc xong sẽ về đây, kèm kết quả.']].forEach(c=>{
       const ds=T.filter(t=>t.state===c[0]),ul=$(c[1]),nb=$(c[2]);if(c[0]==='xong')ds.reverse();if(c[0]==='dang-lam')dangLam=ds.length;ul.parentNode.classList.toggle('co',ds.length>0);
@@ -133,6 +134,7 @@ function renderOps(W,T){
       ul.innerHTML=ds.length?ds.slice(0,30).map(the).join(''):'<li class="none">'+c[3]+'</li>';
       if(c[0]==='xong'){const b=$('xong-them'),du=Math.min(ds.length,30)-4,an=du<=0;if(b.hidden!==an)b.hidden=an;if(!an)b.textContent=ul.classList.contains('het')?'Thu gọn':'Xem thêm '+du+' việc đã xong'}});
     bd.classList.toggle('chay',dangLam>0);bd.style.setProperty('--dai',Math.max(120,bd.offsetHeight-120)+'px')},veFirst);
+  if(dgMa){const o=bd.querySelector('[data-lai-chu="'+dgMa+'"]');if(o){o.focus();try{o.setSelectionRange(dgCho[0],dgCho[1])}catch(e){}}}
   T.forEach(t=>veSeen.add(t.id+t.state));veFirst=false;
   $('tasks-count').textContent=T.length?'':'Chưa có phiếu nào. Viết việc ở trên rồi bấm giao.';
 }
@@ -143,7 +145,10 @@ $('ops').addEventListener('click',ev=>{
 });
 /* phiếu việc trên đường việc: bấm vào thì bay tới bàn của người nhận */
 $('xong-them').addEventListener('click',()=>{$('t-xong').classList.toggle('het');opsKey='';renderOps(opsW,opsT)});
-$('board').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;const r=ownerOf[b.dataset.s];if(r){stopTour();select(r.id,true)}});
+$('board').addEventListener('click',ev=>{const g=ev.target.closest('[data-lai-gui]');
+  if(g){const id=g.dataset.laiGui,chu=(laiChu[id]||'').trim();if(chu.length<8){toast('Viết rõ chỗ nào chưa đạt, ít nhất 8 ký tự.',true);return}
+    g.disabled=true;hostAct({do:'task_lai',staff:g.dataset.nv,id,gop_y:chu},(ownerOf[g.dataset.nv]||{}).id||'brain').then(j=>{if(!j.error){delete laiChu[id];laiMo.delete(id);knKey=''}opsKey='';renderOps(opsW,opsT)});return}
+  const b=ev.target.closest('[data-s]');if(!b)return;const r=ownerOf[b.dataset.s];if(r){stopTour();select(r.id,true)}});
 /* một tờ phiếu, ba cách gửi: giao cho một người, để đầu não chia việc, hoặc chỉ hỏi */
 function lenhLoi(t){lenhErr.textContent=t;lenhErr.hidden=false;lenhIn.focus()}
 /* vẽ lại một danh sách phiếu: phiếu mới thì rơi vào chỗ; phiếu đổi chỗ thì trượt từ chỗ cũ sang chỗ mới, đổi ga thì loé một vòng màu của ga */
@@ -227,7 +232,7 @@ function updOps(){
   const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v;tenNut()}
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
   renderKh();
-  renderQl();
+  renderQl();renderKn();
   renderLich();
   renderTl();
   renderTram();
@@ -240,7 +245,16 @@ const KH_TT={'dang-lap':'Đầu não đang lập','cho-duyet':'Chờ duyệt','d
 const B_TT={'cho':'Chờ bước trước','da-giao':'Đã giao, chờ nhận','dang-lam':'Đang làm','xong':'Xong','tra-lai':'Bị trả lại'};
 const khList=()=>(live?(LIVE.ke_hoach||[]):DEMO_KH).filter(p=>p.tt!=='bo');
 /* quản lý thường trực: đang trực hay không, và các quyết định gần nhất kèm lý do */
-var qlKey='',opsNhap={};
+var qlKey='',opsNhap={},knKey='';
+/* kinh nghiệm đã rút: bàn nào, vai nào, từ việc gì, ai góp ý, đã dặn lại mấy lần; dòng nào không đúng thì bỏ */
+function renderKn(){
+  const el=$('kn-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
+  const kn=LIVE.kinh_nghiem||{},ds=kn.ds||[],k=JSON.stringify([kn.bat,ds.map(x=>[x.id,x.dat,x.dung]),Math.floor((LIVE.now||0)/60)]);if(k===knKey)return;knKey=k;
+  el.hidden=false;$('kn-dem').textContent=ds.length?'('+ds.length+')':'';
+  $('kn-ds').innerHTML=ds.map(x=>'<li><b>Bàn '+esc(x.ban)+(x.vai?', vai '+esc(x.vai):'')+'</b>Việc “'+esc(short(x.viec||'',80))+'”: '+esc(x.chu)
+    +'<small>'+(x.nguon==='chu'?'Người điều hành góp ý':'Quản lý góp ý')+' '+ago(x.luc)+(x.dat?', làm lại thì đạt':'')+'. '+(x.dung?'Đã dặn lại '+x.dung+' lần.':'Chưa dặn lại lần nào.')+'</small><button type="button" class="btn" data-kn="'+esc(x.id)+'">Bỏ</button></li>').join('')
+    ||'<li class="none">'+(kn.bat===false?'Sổ kinh nghiệm đang tắt trong cấu hình.':'Chưa có kinh nghiệm nào. Khi một kết quả bị trả lại kèm góp ý, góp ý đó hiện ở đây.')+'</li>';
+}
 $('watch').addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.nhap)opsNhap[t.dataset.nhap]=t.value});
 function renderQl(){
   const el=$('ql');if(!el)return;if(!live){el.hidden=true;return}
@@ -309,7 +323,12 @@ function hienKhoi(hs,ma){
     return'<div class="hb">'+ten+'<dl class="hc">'+h.nhan.map((n,i)=>'<dt>'+esc(n)+'</dt><dd'+(h.so[i]<0?' class="am"':'')+'><i style="width:'+Math.max(1,Math.round(Math.abs(h.so[i])/mx*100))+'%"></i><span>'+so(h.so[i])+'</span></dd>').join('')+'</dl></div>'};
   const co=k=>hs.some(h=>h.kieu===k),nhan=co('bang')&&co('cot')?'Xem bảng và biểu đồ':co('bang')?'Xem bảng':'Xem biểu đồ';
   return'<details class="hien" data-hien="'+esc(ma)+'"'+(hienMo.has(ma)?' open':'')+'><summary>'+nhan+'</summary>'+hs.map(mot).join('')+'</details>'}
-document.addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.hien){if(d.open)hienMo.add(d.dataset.hien);else hienMo.delete(d.dataset.hien)}},true);
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset&&d.dataset.hien){if(d.open)hienMo.add(d.dataset.hien);else hienMo.delete(d.dataset.hien)}
+  if(d.dataset&&d.dataset.lai){if(d.open){laiMo.add(d.dataset.lai);const o=d.querySelector('textarea');if(o&&document.activeElement!==o)o.focus()}else laiMo.delete(d.dataset.lai)}},true);
+/* trả lại một việc đã xong kèm góp ý: máy chủ giao lại cho đúng bàn đó, và bàn đó nhớ góp ý cho các lần sau */
+const laiMo=new Set(),laiChu={};
+function laiKhoi(t){return'<details class="hien lai" data-lai="'+esc(t.id)+'"'+(laiMo.has(t.id)?' open':'')+'><summary>Làm lại kèm góp ý</summary><div class="lai-o"><textarea data-lai-chu="'+esc(t.id)+'" rows="2" maxlength="600" placeholder="Chỗ nào chưa đạt, cần sửa gì" aria-label="Góp ý cho việc này">'+esc(laiChu[t.id]||'')+'</textarea><button type="button" class="btn" data-lai-gui="'+esc(t.id)+'" data-nv="'+esc(t.staff)+'">Giao lại</button></div></details>'}
+$('board').addEventListener('input',ev=>{const o=ev.target;if(o.dataset&&o.dataset.laiChu)laiChu[o.dataset.laiChu]=o.value});
 /* việc định kỳ: danh sách, lần chạy tới, và số lần máy chủ đã gọi AI hôm nay so với trần */
 var lichKey='';
 function renderLich(){
@@ -335,6 +354,7 @@ if($('lich')){
     if(b.dataset.lich){b.disabled=true;await hostAct({do:b.dataset.lich,id:b.dataset.id},'brain');b.disabled=false}
     else if(b.dataset.doi){b.disabled=true;await hostAct({do:b.dataset.doi},'brain');b.disabled=false}});
 }
+$('kn-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-kn]');if(!b)return;b.disabled=true;const j=await hostAct({do:'kn_xoa',id:b.dataset.kn},'brain');if(j.error)b.disabled=false;else{const li=b.closest('li');if(li)li.remove()}knKey=''});
 $('ql-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-go]');if(!b)return;b.disabled=true;const j=await hostAct({do:'ql_undo',luc:+b.dataset.go},'brain');if(j.error)b.disabled=false;else qlKey=''});
 function renderKh(force){
   const ds=khList().filter(p=>p.tt!=='xong'&&p.tt!=='bo'),k=JSON.stringify(ds.map(p=>[p.id,p.tt,p.buoc.map(b=>b.so+b.tt+b.nguoi+(b.ket_qua||'').length+(b.hien||[]).length).join()]))+'|'+ROOMS.map(r=>r.staff).join();

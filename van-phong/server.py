@@ -12,7 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 from thienkhu.phong.marketing import Marketing  # noqa: E402
@@ -703,6 +703,64 @@ def ask(q):
         asking.release()
 
 
+# ---------- Kinh nghiem: moi ban nho nhung lan ket qua bi tra lai, lan sau trung tam dan lai truoc khi giao ----------
+# He thong tu khon dan o day, va chi bang du lieu (thienkhu/kinh_nghiem.py). Kinh nghiem cua ban nao chi dan lai cho chinh ban do.
+KN_FILE = os.path.join(LOG_DIR, 'kinh-nghiem.json')
+KN_BAT = str(conf('kinh_nghiem', 'DAUNAO_KINH_NGHIEM', '1')) != '0'
+kn_lock = threading.Lock()
+KN = {'ds': None}
+
+
+def kn_ds():
+    """Goi khi dang giu kn_lock."""
+    if KN['ds'] is None:
+        KN['ds'] = kinh_nghiem.doc(KN_FILE)
+    return KN['ds']
+
+
+def kn_luu():
+    try:
+        kinh_nghiem.luu(KN_FILE, KN['ds'])
+    except OSError:
+        logerr()
+
+
+def kn_them(ban, vai, viec, ma, chu, nguon):
+    """Ghi mot kinh nghiem; tra ve True neu da ghi."""
+    if not KN_BAT:
+        return False
+    viec = mien.tieu_de(viec, 90)
+    with kn_lock:
+        moi = kinh_nghiem.them(kn_ds(), ban, vai, viec, ma, chu, nguon, time.time())
+        if moi:
+            kn_luu()
+    if moi:
+        emit('manager', 'Bàn %s%s ghi thêm một kinh nghiệm từ việc “%s”: %s' % (ban, (' (vai %s)' % vai) if vai else '', mien.tieu_de(viec, 60), mien.tieu_de(moi['chu'], 160)), owner=ban)
+    return bool(moi)
+
+
+def kn_xem():
+    with kn_lock:
+        return {'bat': KN_BAT, 'ds': kinh_nghiem.xem(kn_ds())}
+
+
+def giao_viec(nguoi, text, now_dt, can=''):
+    """Moi viec trung tam giao deu di qua day. Go khoi kinh nghiem cu (viec chuyen tu ban khac sang thi kinh nghiem cua ban cu khong di theo),
+    roi dan kinh nghiem cua chinh ban nhan, dung vai. Tra ve ma viec."""
+    text = kinh_nghiem.bo(text)
+    chon = []
+    if KN_BAT:
+        with kn_lock:
+            chon = kinh_nghiem.chon(kn_ds(), nguoi, can, text)
+    ma = hop_thu.dat_viec(KHO, nguoi, text + kinh_nghiem.loi_dan(chon), now_dt, can=can)
+    if chon:
+        with kn_lock:
+            for x in chon:
+                x['dung'] = x.get('dung', 0) + 1
+            kn_luu()
+    return ma
+
+
 # ---------- Ke hoach cua dau nao: viec lon chia buoc, chu duyet, trung tam giao lan luot ----------
 # Dau nao (Claude tren may host) chi de xuat ke hoach bang JSON, voi dung hang rao cua phien hoi dap: chi doc kho, khong lenh,
 # khong mang, khong connector. Moi viec ghi (giao viec vao hop thu) do ma o day lam, va chi sau khi chu bam duyet.
@@ -710,6 +768,36 @@ KH_DIR = os.path.join(LOG_DIR, 'ke-hoach')
 kh_lock = threading.Lock()        # giu KE_HOACH
 lap_khoa = threading.Lock()       # moi luc dau nao lap mot ke hoach
 KE_HOACH = {}
+
+
+def viec_lam_lai(nguoi, ma, gop_y):
+    """Nguoi dieu hanh tra lai mot viec da xong kem gop y: giao lai cho dung ban do, dung vai do, va ban do nho gop y nay cho cac lan sau."""
+    gop_y = ' '.join(gop_y.split())[:600]
+    with lock:
+        names = [u['name'] for u in snap['staff_base']]
+    if nguoi not in names:
+        return {'error': 'Không có nhân viên đó trong kho.'}
+    if len(gop_y) < 8:
+        return {'error': 'Viết rõ chỗ nào chưa đạt, ít nhất 8 ký tự.'}
+    than = hop_thu.than_xong(KHO, nguoi, ma)
+    if than is None:
+        return {'error': 'Không còn thấy việc đó trong mục đã xong.'}
+    loi, can, kq = than
+    loi = kinh_nghiem.bo(loi)
+    ten = mien.tieu_de(loi, 70)
+    moi = '\n'.join([loi[:1500], '', 'Lần trước việc này đã làm xong nhưng người điều hành trả lại. Góp ý của người điều hành: ' + gop_y,
+                     'Kết quả lần trước: ' + (' '.join(mien.bo_khoi(kq).split())[:500] or 'không ghi gì'),
+                     'Làm lại cho đúng góp ý. Sửa trên file kết quả cũ nếu còn, đừng tạo thêm bản mới khi không cần.'])
+    try:
+        ma_moi = giao_viec(nguoi, moi, datetime.datetime.now(), can=can)
+    except FileExistsError:
+        return {'error': 'Việc này vừa được giao lại rồi.'}
+    except OSError:
+        logerr()
+        return {'error': 'Không đặt được việc vào hộp thư, xem server.log.'}
+    kn_them(nguoi, can, loi, ma, gop_y, kinh_nghiem.CHU)
+    emit('hub', 'Người điều hành trả lại việc “%s” của %s kèm góp ý, đã giao lại' % (ten, nguoi), owner=nguoi, task=ma_moi)
+    return {'msg': 'Đã giao lại cho %s kèm góp ý (việc %s).%s' % (nguoi, ma_moi, ' Bàn này nhớ góp ý đó cho các lần sau.' if KN_BAT else '')}
 
 
 def kh_nap():
@@ -807,7 +895,7 @@ def kh_tick():
             giao = 0
             for b in ke_hoach.san_sang(kh, KH_SOAT):
                 try:
-                    b['ma'] = hop_thu.dat_viec(KHO, b['nguoi'], ke_hoach.loi_giao(kh, b), datetime.datetime.now(), can=b['vai'])
+                    b['ma'] = giao_viec(b['nguoi'], ke_hoach.loi_giao(kh, b), datetime.datetime.now(), can=b['vai'])
                 except FileExistsError:
                     continue
                 except OSError:
@@ -1247,6 +1335,7 @@ def ql_lam_soat(ma, quyet, ly_do=''):
         nguoi_moi = quyet.split(':', 1)[1] if quyet.startswith('doi-nguoi:') else ''
         if nguoi_moi and nguoi_moi not in ql_nguoi()[0]:
             raise RuntimeError('người nhận mới không có trong kho')
+        truoc = next((dict(b) for b in kh['buoc'] if b['so'] == int(so)), None)
         if quyet == 'giao-lai' or nguoi_moi:
             lai = ke_hoach.lam_lai(kh, int(so), ly_do or 'làm lại cho đủ việc được giao', nguoi_moi)
         if not lai:
@@ -1254,6 +1343,12 @@ def ql_lam_soat(ma, quyet, ly_do=''):
                 if b['so'] == int(so):
                     b['soat'] = 'dat' if quyet == 'dat' else 'hoi'
         kh_luu(kh)
+    if lai and not nguoi_moi and ly_do and truoc:        # tra lai cho chinh nguoi do kem gop y: ban do nho lai de lan sau khoi lap
+        kn_them(truoc['nguoi'], truoc.get('vai', ''), truoc['viec'], 'khs:' + ma, ly_do, kinh_nghiem.QUAN_LY)
+    elif quyet == 'dat' and truoc and truoc.get('lai') and KN_BAT:      # lam lai theo gop y thi dat: kinh nghiem do da duoc kiem chung
+        with kn_lock:
+            if kinh_nghiem.da_dat(kn_ds(), 'khs:' + ma):
+                kn_luu()
     kh_tick()
     if lai:
         return 'Đã giao bước %s cho %s kèm góp ý.' % (so, nguoi_moi) if nguoi_moi else 'Đã giao lại bước %s kèm góp ý.' % so
@@ -1317,7 +1412,7 @@ def ql_lam_ket(ma, quyet):
     if kh:
         kh_tick()
     else:
-        hop_thu.dat_viec(KHO, moi, than[0], now, can=than[1])
+        giao_viec(moi, than[0], now, can=than[1])
     emit('hub', 'Quản lý chuyển việc “%s” từ %s sang %s' % (mien.tieu_de(than[0], 70), nguoi, moi), owner=moi)
     return 'Đã rút việc khỏi %s và giao cho %s.' % (nguoi, moi)
 
@@ -2172,11 +2267,19 @@ def act(b):
         if len(text) < 8:
             return {'error': 'Viết rõ việc cần giao, ít nhất 8 ký tự.'}
         try:
-            ma = hop_thu.dat_viec(KHO, name, text, datetime.datetime.now(), can=can)
+            ma = giao_viec(name, text, datetime.datetime.now(), can=can)
         except FileExistsError:
             return {'error': 'Việc này vừa được giao rồi.'}
         return {'msg': 'Đã đặt việc %s vào hộp thư của %s%s. %s sẽ thấy khi máy đồng bộ.' % (
             ma, name, (' cho vai ' + can) if can else '', ('Tác nhân giữ vai %s' % can) if can else 'Claude của ' + name)}
+    if do == 'task_lai':
+        return viec_lam_lai(str(b.get('staff', '')), str(b.get('id', '')), str(b.get('gop_y', '')))
+    if do == 'kn_xoa':
+        with kn_lock:
+            x = kinh_nghiem.xoa(kn_ds(), str(b.get('id', '')))
+            if x:
+                kn_luu()
+        return {'msg': 'Đã bỏ kinh nghiệm đó. Từ lần giao sau không dặn lại nữa.'} if x else {'error': 'Không còn kinh nghiệm đó.'}
     if do in ('plan', 'plan_ok', 'plan_drop'):
         r = kh_act(do, b)
         if do != 'plan' and not r.get('error'):
@@ -2329,6 +2432,7 @@ def snapshot(since):
     s['muc_luc'] = dict(TL)
     s['lich'] = lich_xem()
     s['doi_may'] = doi_may_xem()
+    s['kinh_nghiem'] = kn_xem()
     s['goi_ai'] = ai_xem()
     s['quan_ly'] = {'bat': QL_BAT, 'claude': os.path.exists(CLAUDE), 'nhip': QL['nhip'], 'lan_cuoi': QL['lan_cuoi'], 'dieu_le': DIEU_LE if os.path.isfile(DIEU_LE) else '',
                     'so_tay': SO_TAY if os.path.isfile(SO_TAY) else '', 'tien_le': len(quan_ly.doc_tien_le(TIEN_LE)),
@@ -2436,7 +2540,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
@@ -2461,6 +2565,7 @@ def tt_cong_khai():
     for k in ('tasks', 'watch', 'ke_hoach', 'events', 'update'):
         s[k] = [] if k != 'update' else {}
     s['quan_ly'] = {'bat': QL_BAT, 'lan_cuoi': 0, 'qd': []}
+    s['kinh_nghiem'] = {'bat': KN_BAT, 'ds': []}      # gop y co the nhac toi giay to rieng cua tung nguoi
     s['last_event'] = 0
     for u in s.get('staff', []):
         for a in u.get('agents', []):
