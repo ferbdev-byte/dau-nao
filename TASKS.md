@@ -7,6 +7,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`HUONG-DAN-SAO-LUU.md`). — Ai: chủ
 - [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`KET-NOI-KE-TOAN.md`). — Ai: chủ
+- [ ] Đặt mật khẩu Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc. Bàn chưa có mật khẩu thì Bàn Việc không vào được. — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
 
@@ -25,6 +26,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Chuyển phòng Thư Ký (báo cáo ngày) sang khuôn phòng ban mô-đun. — Ai: Claude
 - [ ] Trang vẽ Giao Liên, Thủ Kho, Thư Ký từ dữ liệu phòng ban như các phòng khác; đưa vòng lặp và lịch chạy của chúng (kể cả nhắc việc) về vòng lặp chung. — Ai: Claude
 - [x] Chỗ đăng nhập Google Drive ngay trên trang, ở toà Cloud. — Ai: Claude
+- [x] Bàn Việc phải đăng nhập mới vào được; người điều hành đặt mật khẩu cho từng bàn trên máy chủ. — Ai: Claude
 - [x] Các bàn tự rút kinh nghiệm từ những lần kết quả bị trả lại; người điều hành trả lại một việc đã xong kèm góp ý ngay trên trang. — Ai: Claude
 - [ ] Quản lý chuyển lên cùng một loại việc nhiều lần mà người điều hành lần nào cũng quyết một kiểu: đầu não soạn sẵn câu điều lệ, người điều hành bấm một lần là thêm vào `DIEU-LE.md`. — Ai: Claude
 - [ ] Trợ lý hay báo thiếu cùng một thứ (mẫu, bảng giá, số điện thoại): gom lại thành một dòng cần để ý, người điều hành bổ sung một lần. — Ai: Claude

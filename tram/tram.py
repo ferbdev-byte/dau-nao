@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 7
+PHIEN_BAN = 8
 HOP_THU = '_hop-thu'
 KY_NANG = '_ky-nang'
 VAI = 'vai'           # vai của tác nhân, do công ty soạn sẵn trong Chung\Claude\vai\<tên vai>\VAI.md
