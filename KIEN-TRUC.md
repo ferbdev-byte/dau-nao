@@ -239,7 +239,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 2 | Trang chỉ nhận lệnh từ chính nó. | Kiểm tra Host, Origin, header riêng; kiểm thử 403 |
 | 3 | Khung chat chỉ đọc, chỉ trong kho, không đọc file tên giống bí mật. | Quyền truyền cho Claude CLI; kiểm thử |
 | 4 | Trung tâm đọc nội dung Hồ sơ chỉ để lập sổ mục lục (từ 14/11/2026, theo yêu cầu của chủ: máy chủ là nơi cất giữ và lấy ra). Chữ đọc được nằm trong `Nhat-ky\muc-luc.db` trên máy chủ, không rời máy chủ. File giống mật khẩu, cookie, khoá, cùng hộp thư và `_ky-nang`, không bao giờ vào sổ. Đầu não đọc Hồ sơ để đặt tên với hàng rào chỉ đọc. | `tai_lieu._liet_ke()` và `BI_MAT`; kiểm thử |
-| 5 | Trung tâm không sửa, không xoá, không đổi tên gì trong `Nhan-vien`. Nó chỉ tạo file mới ở ba chỗ, không ghi đè file của người dùng: một Việc trong `_hop-thu\viec-moi`, một câu trả lời trong `_hop-thu\tra`, một bản chép tài liệu trong `Tai-lieu-nhan`. | `hop_thu.dat_viec()` mở file ở chế độ chỉ-tạo; `tai_lieu.giao()` thêm số khi trùng tên; kiểm thử |
+| 5 | Trung tâm không sửa, không xoá, không đổi tên gì trong `Nhan-vien`. Nó chỉ tạo file mới ở bốn chỗ, không ghi đè file của người dùng: một bản tài khoản Bàn Việc trong `_hop-thu\tai-khoan`, một Việc trong `_hop-thu\viec-moi`, một câu trả lời trong `_hop-thu\tra`, một bản chép tài liệu trong `Tai-lieu-nhan`. | `hop_thu.dat_viec()` mở file ở chế độ chỉ-tạo; `tai_lieu.giao()` thêm số khi trùng tên; kiểm thử |
 | 6 | Sao lưu một chiều từ kho ra; kho không bao giờ là đích. | `backup_run()` chỉ dùng `rclone copy` kèm `--backup-dir` |
 | 7 | Không chia sẻ cả kho, cả `Nhan-vien`, hay `_DAU-NAO` qua Syncthing. | Máy chủ phát hiện, xếp vào điều cần để ý mức nặng |
 | 8 | Mã chỉ lên `main` qua PR do người gộp. Máy chủ chỉ tự cập nhật từ `main`, cây làm việc sạch, qua đủ biên dịch, bản dựng, kiểm thử. | `update_apply()`; kiểm thử |
@@ -252,6 +252,7 @@ A không bao giờ ghi được vào thư mục của B, và mọi lần lấy �
 | 15 | Một phòng ban chỉ làm đúng những lệnh nó tự khai, và trạng thái của nó không chứa bí mật. | Máy chủ đối chiếu lệnh gửi lên với `lenh()` của phòng trước khi gọi `lam()`; trang chỉ nhận thẻ đã soạn (`mo_ta`), không nhận trạng thái thô; kiểm thử |
 | 16 | Tác nhân giữ vai chỉ nhận việc của vai đó và chỉ được thấy kỹ năng của vai; thiếu vai hay thiếu kỹ năng thì không vào ca. Chỉ nguồn có hàng rào cứng mới được chạy. | `tram.hop_vai()`, `tram.nap_vai()`, `tram.vao_ca()`; kiểm thử |
 | 17 | Đầu não không giao việc. Bước của một kế hoạch chỉ được giao sau khi chủ duyệt, và chỉ khi mọi bước nó chờ đã xong. | `ke_hoach.san_sang()` chỉ trả bước của kế hoạch `dang-chay`; chỉ `plan_ok` từ trang đặt trạng thái đó; kiểm thử |
+| 18 | Bàn Việc chỉ đưa dữ liệu và nhận lệnh sau khi đăng nhập đúng tài khoản của bàn; mật khẩu không nằm ở đâu ngoài đầu người dùng. | `giao_dien.H` kiểm phiên trước mọi lệnh; kiểm thử 401 từng đường và kiểm thử dò mật khẩu trong file, trạng thái, nhật ký |
 
 ## 10. Cấu trúc mã
 
@@ -307,6 +308,8 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
 | `van-phong/thienkhu/ke_toan.py` | Hỏi thăm hệ thống kế toán | Nơi duy nhất gọi ra hệ thống kế toán. Chỉ đọc; lọc câu trả lời, chỉ giữ mã nhóm, tên nhóm và số đếm. |
 | `van-phong/thienkhu/ky_nang.py` | Danh mục kỹ năng, chép kỹ năng sang phần chung | Chỉ đọc phần đầu `SKILL.md`. Không bao giờ ghi vào `_ky-nang` của ai. |
+| `van-phong/thienkhu/tai_khoan.py` | Tài khoản Bàn Việc của từng bàn: băm mật khẩu, ghi bản tài khoản vào thư mục của đúng bàn đó | Chỉ tạo file mới. Không lưu mật khẩu; phần đưa lên trang không có muối hay mã băm. |
+| `tram/khoa.py` | Khoá của Bàn Việc: đọc bản tài khoản, kiểm mật khẩu, giữ phiên, bắt chờ khi gõ sai nhiều | Chỉ thư viện chuẩn. Định dạng file khớp với `tai_khoan.py` qua `GIAO-THUC.md` mục 11. |
 | `tram/tram.py` | Bàn Việc trên máy nhân viên | Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ: hai bên chỉ gặp nhau qua giao thức. |
 | `van-phong/server.py` | Lắp ráp, vòng lặp, HTTP, và các phần chưa tách | Không thêm quy tắc mới vào đây. Không thêm hiểu biết riêng về một phòng ban vào đây. |
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |

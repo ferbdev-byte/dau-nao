@@ -18,7 +18,7 @@ _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
-from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402
+from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, tai_khoan, tai_lieu  # noqa: E402
 from thienkhu import ocr as _ocr  # noqa: E402
 _ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, kể cả trên máy đã cài; kiểm thử nào cần thì tự thay
 srv.SO_TAY, srv.TIEN_LE = os.path.join(TMP, 'SO-TAY.md'), os.path.join(TMP, 'tien-le.jsonl')   # sổ tay và tiền lệ thử nằm ngoài kho thử
@@ -28,6 +28,9 @@ from thienkhu.phong.marketing import Marketing as PhongMarketing  # noqa: E402
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(os.path.dirname(HERE), 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # trạm chạy trên máy nhân viên
+sys.modules['tram'] = tram; sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'tram'))
+import khoa, giao_dien  # noqa: E402  (khoá và máy chủ giao diện của Bàn Việc)
+tai_khoan.VONG = 100000   # kiểm thử băm ít vòng cho nhanh; bản thật dùng 600.000 vòng
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
 srv.KN_BAT = False     # sổ kinh nghiệm tắt trong các kiểm thử khác, để lời giao việc của chúng không đổi; lớp KinhNghiem tự bật
 srv.BEAT = os.path.join(TMP, 'canh-gac.beat')
@@ -2696,6 +2699,121 @@ class KinhNghiem(unittest.TestCase):
         self.assertEqual(len(cua_an), kinh_nghiem.TOI_DA)
         self.assertIn('m4', [x['ma'] for x in cua_an])                           # đầy thì bỏ cái cũ của quản lý, giữ lời người điều hành
         self.assertEqual(len({x['id'] for x in ds}), len(ds))
+
+
+class DangNhapBanViec(unittest.TestCase):
+    """Bàn Việc phải đăng nhập mới vào được. Người điều hành đặt mật khẩu cho từng bàn trên máy chủ; máy nhân viên chỉ nhận muối và mã băm."""
+    MK = 'thu-nghiem-Kho-An-2026'      # mật khẩu thử, chỉ có trong kho tạm của kiểm thử
+
+    def setUp(self):
+        self.nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        shutil.rmtree(os.path.join(self.nha, '_hop-thu', 'tai-khoan'), ignore_errors=True)
+        khoa.PHIEN.clear()
+        khoa.SAI.update(so=0, toi=0.0)
+
+    def dat(self, mk=None, **them):
+        return post('/api/act', dict({'do': 'tk_dat', 'staff': 'An', 'mat_khau': mk or self.MK}, **them))[1]
+
+    def test_may_chu_dat_mat_khau_chi_ghi_ma_bam_vao_dung_ban_do(self):
+        self.assertIn('error', post('/api/act', {'do': 'tk_dat', 'staff': 'Khong-co', 'mat_khau': self.MK})[1])
+        self.assertIn('ít nhất 8', self.dat('ngan')['error'])
+        self.assertIn('error', post('/api/act', {'do': 'tk_khoa', 'staff': 'An'})[1])                 # chưa có tài khoản thì không khoá được
+        self.assertEqual(srv.snapshot(0)['staff'][0]['tai_khoan'], {'co': False, 'khoa': False, 'quyen': [], 'luc': None})
+        self.assertIn('msg', self.dat(ke_toan=True))
+        (ten,) = os.listdir(os.path.join(self.nha, '_hop-thu', 'tai-khoan'))
+        with open(os.path.join(self.nha, '_hop-thu', 'tai-khoan', ten), encoding='utf-8') as f:
+            chu = f.read()
+        tk = json.loads(chu)
+        self.assertEqual((tk['nguoi'], tk['kieu'], tk['quyen'], tk['khoa']), ('An', 'pbkdf2-sha256', ['ke-toan'], False))
+        self.assertEqual(tk['bam'], tai_khoan.bam(self.MK, tk['muoi'], tk['vong']))
+        s = srv.snapshot(0)
+        for noi in (chu, json.dumps(s, ensure_ascii=False), json.dumps(srv.tt_cong_khai(), ensure_ascii=False)):
+            self.assertNotIn(self.MK, noi)                                       # mật khẩu không nằm trong file, trạng thái hay nhật ký
+        self.assertNotIn(tk['bam'], json.dumps(s, ensure_ascii=False))
+        an = next(u for u in s['staff'] if u['name'] == 'An')
+        self.assertEqual((an['tai_khoan']['co'], an['tai_khoan']['quyen']), (True, ['ke-toan']))
+        self.assertNotIn('tai_khoan', srv.tt_cong_khai()['staff'][0])
+        self.assertFalse(os.path.exists(os.path.join(KHO, 'Nhan-vien', 'Binh', '_hop-thu', 'tai-khoan')))    # bàn khác không nhận gì
+        self.assertIn('msg', post('/api/act', {'do': 'tk_quyen', 'staff': 'An', 'ke_toan': False})[1])
+        self.assertEqual(tai_khoan.xem(KHO, 'An')['quyen'], [])
+        self.assertEqual(len(os.listdir(os.path.join(self.nha, '_hop-thu', 'tai-khoan'))), 2)         # đổi quyền là ghi thêm file, không sửa file cũ
+        cu, srv.DOI_NGUOI = srv.DOI_NGUOI, 'Binh'
+        try:
+            self.assertIn('không cần tài khoản', post('/api/act', {'do': 'tk_dat', 'staff': 'Binh', 'mat_khau': self.MK})[1]['error'])
+        finally:
+            srv.DOI_NGUOI = cu
+
+    def test_ban_viec_kiem_mat_khau_va_phien_het_hieu_luc_khi_may_chu_doi_tai_khoan(self):
+        self.assertIn('chưa có tài khoản', khoa.dang_nhap(self.nha, self.MK)[1])
+        self.assertEqual(khoa.tinh_trang(self.nha), {'co_tk': False, 'bi_khoa': False})
+        self.dat()
+        self.assertEqual(khoa.dang_nhap(self.nha, 'sai-mat-khau-roi'), ('', 'Mật khẩu không đúng.'))
+        self.assertEqual(khoa.dang_nhap(self.nha, None)[0], '')
+        ma, loi = khoa.dang_nhap(self.nha, self.MK)
+        self.assertTrue(ma and not loi)
+        self.assertEqual(khoa.phien(self.nha, ma)['nguoi'], 'An')
+        self.assertIsNone(khoa.phien(self.nha, 'ma-phien-bia'))
+        self.assertIsNone(khoa.phien(self.nha, ma, now=time.time() + khoa.HET_PHIEN + 5))             # để lâu quá thì phải đăng nhập lại
+        ma = khoa.dang_nhap(self.nha, self.MK)[0]
+        post('/api/act', {'do': 'tk_khoa', 'staff': 'An'})
+        self.assertIsNone(khoa.phien(self.nha, ma))                              # khoá trên máy chủ: phiên đang mở bị đá ra
+        self.assertIn('bị khoá', khoa.dang_nhap(self.nha, self.MK)[1])
+        post('/api/act', {'do': 'tk_khoa', 'staff': 'An'})
+        ma = khoa.dang_nhap(self.nha, self.MK)[0]
+        self.assertTrue(ma)
+        self.dat('mat-khau-moi-cua-An-2')
+        self.assertIsNone(khoa.phien(self.nha, ma))
+        self.assertEqual(khoa.dang_nhap(self.nha, self.MK)[0], '')                # mật khẩu cũ hết dùng
+        self.assertTrue(khoa.dang_nhap(self.nha, 'mat-khau-moi-cua-An-2')[0])
+        for _ in range(khoa.SAI_TOI_DA):
+            khoa.dang_nhap(self.nha, 'doan-mo-mat-khau')
+        self.assertIn('Chờ', khoa.dang_nhap(self.nha, 'mat-khau-moi-cua-An-2')[1])                      # gõ sai nhiều lần thì phải chờ, kể cả khi sau đó gõ đúng
+        d = os.path.join(self.nha, '_hop-thu', 'tai-khoan')
+        with open(os.path.join(d, '9' * 15 + '.json'), 'w') as f:
+            f.write('{"hong')
+        khoa.SAI.update(so=0, toi=0.0)
+        self.assertIn('chưa có tài khoản', khoa.dang_nhap(self.nha, 'mat-khau-moi-cua-An-2')[1])        # bản mới nhất hỏng: không lùi về bản cũ
+        os.remove(os.path.join(d, '9' * 15 + '.json'))
+
+    def test_chua_dang_nhap_thi_trang_ban_viec_khong_nhan_duoc_gi(self):
+        self.dat(ke_toan=True)
+        viet(os.path.join(self.nha, '_hop-thu', 'viec-moi', '20261101-080000-abcd.md'), '---\ngiao-thuc: 1\nid: 20261101-080000-abcd\ncho: An\ntu: trung-tam\nluc: 2026-11-01T08:00:00\n---\nViệc kín của An\n')
+        self.addCleanup(os.remove, os.path.join(self.nha, '_hop-thu', 'viec-moi', '20261101-080000-abcd.md'))
+        cu = dict(giao_dien.S)
+        giao_dien.S.update(thu_muc=self.nha, chung='', tac_nhan=[], luong=[], ten='An')
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close(), giao_dien.S.clear(), giao_dien.S.update(cu)))
+        goc = 'http://127.0.0.1:%d' % sv.server_address[1]
+
+        def goi(duong, body=None, cookie='', dau=None):
+            h = dict({'X-Tram': '1', 'Content-Type': 'application/json'} if dau is None else dau, **({'Cookie': cookie} if cookie else {}))
+            rq = urllib.request.Request(goc + duong, data=None if body is None else json.dumps(body).encode('utf-8'), headers=h, method='GET' if body is None else 'POST')
+            try:
+                with urllib.request.urlopen(rq, timeout=10) as r:
+                    return r.status, json.loads(r.read().decode('utf-8')), r.headers.get('Set-Cookie') or ''
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read().decode('utf-8') or '{}'), ''
+        code, s, _ = goi('/api/state')
+        self.assertEqual((code, s['tram']['khoa']), (200, {'co_tk': True, 'bi_khoa': False, 'can': True}))
+        self.assertEqual((s['tram']['thu_muc'], s['tram']['viec']['cho'], s['tram']['nhat_ky']), ('', {'so': 0, 'ds': []}, []))
+        self.assertNotIn('Việc kín của An', json.dumps(s, ensure_ascii=False))
+        for duong, body in (('/api/tt', None), ('/api/tra?ma=abc', None), ('/api/xin', {'hoi': 'hợp đồng'}), ('/api/mo', {}), ('/api/dung', {}), ('/api/dang-xuat', {})):
+            self.assertEqual(goi(duong, body)[0], 401, duong)
+        self.assertEqual(goi('/api/dang-nhap', {'mat_khau': self.MK}, dau={'Content-Type': 'application/json'})[0], 403)      # thiếu đầu X-Tram: trang lạ không gọi được
+        self.assertEqual(goi('/api/dang-nhap', {'mat_khau': 'sai-hoan-toan'})[1], {'loi': 'Mật khẩu không đúng.'})
+        code, j, ck = goi('/api/dang-nhap', {'mat_khau': self.MK})
+        self.assertEqual(j, {'ok': True})
+        self.assertIn('HttpOnly', ck)
+        self.assertIn('SameSite=Strict', ck)
+        ck = ck.split(';')[0]
+        s = goi('/api/state', cookie=ck)[1]
+        self.assertEqual(s['tram']['khoa'], {'can': False, 'quyen': ['ke-toan']})
+        self.assertEqual((s['tram']['thu_muc'], s['tram']['viec']['cho']['so']), (self.nha, 1))
+        self.assertEqual(goi('/api/tt', cookie=ck)[0], 200)
+        self.assertEqual(goi('/api/dang-xuat', {}, cookie=ck)[0], 200)
+        self.assertEqual(goi('/api/tt', cookie=ck)[0], 401)
+        self.assertTrue(goi('/api/state', cookie=ck)[1]['tram']['khoa']['can'])
 
 
 if __name__ == '__main__':
