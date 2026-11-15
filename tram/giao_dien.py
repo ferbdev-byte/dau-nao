@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Giao diện của Châm: chính trang văn phòng 3D của công ty, chạy trên máy này và mở trong cửa sổ riêng. Không còn cửa sổ lệnh.
+"""Giao diện của Bàn Việc: chính trang văn phòng 3D của công ty, chạy trên máy này và mở trong cửa sổ riêng. Không còn cửa sổ lệnh.
 
 Nhân viên thấy cả văn phòng như trên máy chủ; phần bên dưới là bàn làm việc của họ: lấy tài liệu, tài liệu đã lấy, việc được giao.
-Máy chủ chỉ nghe ở 127.0.0.1 nên Châm không gọi thẳng được: nó đọc bản trạng thái máy chủ ghi vào file trang-thai.json trong thư mục Chung/Claude
-(đồng bộ về qua Syncthing), rồi thêm phần của riêng máy này. Châm chỉ xem được văn phòng; mọi lệnh điều hành đều bị từ chối.
+Máy chủ chỉ nghe ở 127.0.0.1 nên Bàn Việc không gọi thẳng được: nó đọc bản trạng thái máy chủ ghi vào file trang-thai.json trong thư mục Chung/Claude
+(đồng bộ về qua Syncthing), rồi thêm phần của riêng máy này. Bàn Việc chỉ xem được văn phòng; mọi lệnh điều hành đều bị từ chối.
 
-Trang chỉ nghe ở 127.0.0.1. Lệnh ghi (xin tài liệu, mở file, dừng Châm) phải có đầu X-Tram, nên trang web lạ trong trình duyệt
+Trang chỉ nghe ở 127.0.0.1. Lệnh ghi (xin tài liệu, mở file, dừng Bàn Việc) phải có đầu X-Tram, nên trang web lạ trong trình duyệt
 không gọi được. Mở file chỉ mở được file nằm trong Tai-lieu-nhan của thư mục làm việc.
 """
 import collections
@@ -24,9 +24,9 @@ import webbrowser
 import tram
 
 CONG = 8766
-GUI_LEN = 'Gui-len'                       # file người dùng thả vào Châm nằm ở đây, trong thư mục làm việc
+GUI_LEN = 'Gui-len'                       # file người dùng thả vào Bàn Việc nằm ở đây, trong thư mục làm việc
 GUI_TOI_DA = 300 * 1024 * 1024
-NHAT = collections.deque(maxlen=120)      # nhật ký của Châm: (giờ, ai, lời)
+NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ, ai, lời)
 VIEC = {}                                 # tác nhân -> lời gần nhất
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
 TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
@@ -35,7 +35,7 @@ TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.h
 
 
 def thu_muc_web():
-    """Nơi để trang văn phòng: trong Cham.exe (thư mục web), hoặc thư mục van-phong của mã nguồn khi chạy bằng Python."""
+    """Nơi để trang văn phòng: trong BanViec.exe (thư mục web), hoặc thư mục van-phong của mã nguồn khi chạy bằng Python."""
     goc = os.path.dirname(os.path.abspath(__file__))
     for d in (os.environ.get('TRAM_WEB', ''), os.path.join(getattr(sys, '_MEIPASS', goc), 'web'), os.path.join(goc, '..', 'van-phong')):
         if d and os.path.isfile(os.path.join(d, 'index.html')):
@@ -44,8 +44,8 @@ def thu_muc_web():
 
 
 def may_chu():
-    """Bản trạng thái máy chủ ghi cho Châm, hoặc một văn phòng tối thiểu khi chưa đồng bộ được thư mục Chung."""
-    if not S['chung'] and callable(S.get('tim_chung')) and time.time() - S.get('tim_luc', 0) > 20:   # thư mục Chung về sau lúc Châm mở: tự nhận, khỏi mở lại
+    """Bản trạng thái máy chủ ghi cho Bàn Việc, hoặc một văn phòng tối thiểu khi chưa đồng bộ được thư mục Chung."""
+    if not S['chung'] and callable(S.get('tim_chung')) and time.time() - S.get('tim_luc', 0) > 20:   # thư mục Chung về sau lúc Bàn Việc mở: tự nhận, khỏi mở lại
         S['tim_luc'] = time.time()
         try:
             S['chung'] = S['tim_chung']() or ''
@@ -188,7 +188,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 with open(os.path.join(thu_muc_web(), ten), 'rb') as f:
                     b = f.read()
             except OSError:
-                return self._json(404, {'loi': 'Châm thiếu file giao diện %s. Chép lại Cham.exe từ máy chủ.' % ten})
+                return self._json(404, {'loi': 'Bàn Việc thiếu file giao diện %s. Chép lại BanViec.exe từ máy chủ.' % ten})
             self.send_response(200)
             self.send_header('Content-Type', kieu)
             self.send_header('Content-Length', str(len(b)))
@@ -230,8 +230,8 @@ class H(http.server.BaseHTTPRequestHandler):
             b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 4000)).decode('utf-8') or '{}')
         except ValueError:
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
-        if self.path in ('/api/act', '/api/ask', '/api/skill'):   # trang văn phòng trên Châm chỉ để xem
-            return self._json(200, {'error': 'Việc này chỉ làm được trên máy chủ. Châm chỉ xem được văn phòng.', 'answer': 'Hỏi Toà Điều hành chỉ dùng được trên máy chủ.'})
+        if self.path in ('/api/act', '/api/ask', '/api/skill'):   # trang văn phòng trên Bàn Việc chỉ để xem
+            return self._json(200, {'error': 'Việc này chỉ làm được trên máy chủ. Bàn Việc chỉ xem được văn phòng.', 'answer': 'Hỏi Toà Điều hành chỉ dùng được trên máy chủ.'})
         if self.path == '/api/xin':
             try:
                 if 'chon' in b:
@@ -265,7 +265,7 @@ class H(http.server.BaseHTTPRequestHandler):
 
 
 def luu_gui(thu_muc, ten, doc, dai):
-    """Lưu một file người dùng thả vào Châm vào thư mục Gui-len của thư mục làm việc. Không đè file đang có. Trả về tên đã lưu."""
+    """Lưu một file người dùng thả vào Bàn Việc vào thư mục Gui-len của thư mục làm việc. Không đè file đang có. Trả về tên đã lưu."""
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
     ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
     if not ten or dai <= 0 or dai > GUI_TOI_DA:
@@ -299,7 +299,7 @@ class Sv(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def dang_chay(cong=CONG):
-    """Châm đã chạy sẵn trên máy này chưa. Bấm đúp Cham.exe lần nữa thì chỉ mở lại cửa sổ, không chạy Châm thứ hai."""
+    """Bàn Việc đã chạy sẵn trên máy này chưa. Bấm đúp BanViec.exe lần nữa thì chỉ mở lại cửa sổ, không chạy Bàn Việc thứ hai."""
     try:
         j = json.loads(urllib.request.urlopen('http://127.0.0.1:%d/api/ping' % cong, timeout=1.5).read().decode('utf-8'))
         return bool(j.get('tram'))

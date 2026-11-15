@@ -624,10 +624,10 @@ dialog.pal::backdrop{background:#0f1b2d59}
 html.lenis,html.lenis body{height:auto}
 .lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}
 .lenis [data-lenis-prevent]{overscroll-behavior:contain}
-/* ================= Châm: bàn của nhân viên =================
+/* ================= Bàn Việc: trang của nhân viên =================
    Cùng một ngôn ngữ với trang máy chủ: công ty bên trái, cột việc bên phải. Cột có ba thẻ: giấy tờ (gửi lên, lấy về, kệ giấy đã lấy),
    việc được giao (đường việc ba ga), và máy này (tình trạng, trợ lý, nhật ký). Gửi một file thì tấm phiếu bay từ ô thả về kho hồ sơ
-   trong văn phòng; lấy được một file thì tấm phiếu bay từ kho về kệ. Châm là cục nam châm ngồi ở ô thả, đổi nét mặt theo việc đang làm. */
+   trong văn phòng; lấy được một file thì tấm phiếu bay từ kho về kệ. Cục nam châm ngồi ở ô thả đổi nét mặt theo việc đang làm. */
 [data-tram] .palbtn,[data-tram] #mode-link,[data-tram] .console,[data-tram] .card .thao,[data-tram] .card form,[data-tram] .card .up,[data-tram] .card .up+.fine,[data-tram] .mach{display:none}
 .viec .the #tv-so{background:var(--accent);color:var(--on-accent)}
 .chao{margin:2px 0 18px}
@@ -639,7 +639,7 @@ html.lenis,html.lenis body{height:auto}
 .chi-dan ol{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.55}
 .chi-dan li+li{margin-top:4px}
 
-/* ô thả: viền đứt chạy quanh khi có file kéo tới; Châm ngồi bên trái */
+/* ô thả: viền đứt chạy quanh khi có file kéo tới; cục nam châm ngồi bên trái */
 .tha{position:relative;display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 16px;align-items:center;padding:18px 20px 18px 16px;border-radius:20px;background:var(--s2);cursor:pointer;outline:0;--vien:var(--muted);
   transition:background .3s,scale .4s var(--ease),box-shadow .3s}
 .tha .vien{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -927,9 +927,9 @@ html.lenis,html.lenis body{height:auto}
             <p id="chao-phu">Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.</p>
           </header>
           <div class="chi-dan" id="chi-dan" hidden>
-            <h3>Châm làm giúp bạn ba việc</h3>
+            <h3>Bàn Việc làm giúp bạn ba việc</h3>
             <ol>
-              <li><b>Gửi giấy tờ lên.</b> Kéo file thả vào ô có Châm ngồi. Không cần đặt tên, máy chủ tự đặt tên và xếp đúng mục.</li>
+              <li><b>Gửi giấy tờ lên.</b> Kéo file thả vào ô có cục nam châm. Không cần đặt tên, máy chủ tự đặt tên và xếp đúng mục.</li>
               <li><b>Lấy giấy tờ về.</b> Gõ tên khách, số hợp đồng hoặc địa chỉ vào ô “Cần lấy giấy gì?” rồi nhấn Enter. File tự về máy này.</li>
               <li><b>Việc được giao.</b> Trợ lý tự nhận và làm. Bạn xem kết quả ở thẻ Việc được giao.</li>
             </ol>
@@ -949,7 +949,7 @@ html.lenis,html.lenis body{height:auto}
               </svg>
             </div>
             <div class="tha-chu">
-              <p class="bong" id="cham-noi" role="status" aria-live="polite">Thả giấy tờ vào đây, còn lại để Châm lo!</p>
+              <p class="bong" id="cham-noi" role="status" aria-live="polite">Thả giấy tờ vào đây, còn lại để máy chủ lo!</p>
               <h3>Gửi giấy tờ lên máy chủ</h3>
               <p id="tha-mo-ta">Kéo file thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.</p>
             </div>
@@ -986,9 +986,9 @@ html.lenis,html.lenis body{height:auto}
           </div>
         </section>
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
-          <h2>Châm trên máy này</h2>
+          <h2>Bàn Việc trên máy này</h2>
           <p class="noi" id="tram-noi"></p>
-          <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-dung">Dừng Châm</button></div>
+          <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
           <h3 class="muc">Trợ lý của tôi</h3>
           <ul class="tn" id="tram-tn"></ul>
           <h3 class="muc">Vừa xảy ra trên máy này</h3>
