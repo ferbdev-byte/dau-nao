@@ -619,12 +619,18 @@ if(tramOn){
       .from(co('.ga2 .nut'),{scale:.3,opacity:0,stagger:.11,duration:.5,ease:'back.out(2.4)',clearProps:'all'},.85)
       .from(co('.ga2>header h3,.ga2 ul>li'),{x:16,opacity:0,stagger:.035,duration:.5,clearProps:'all'},.95);
   }
-  /* sơ đồ công ty ở đáy văn phòng: hình gần con trỏ thì phóng to, như một dãy biểu tượng */
-  {const dk=$('zones');let hen=0,mx=-1;const ve=()=>{hen=0;dk.querySelectorAll('.roster button').forEach(b=>{const r=b.getBoundingClientRect(),d=Math.abs(mx-(r.left+r.width/2)),k=mx<0?1:1+.55*Math.pow(Math.max(0,1-d/105),2);b.style.setProperty('--k',k.toFixed(3))})};
-    if(dk&&tinh&&!still){dk.addEventListener('pointermove',e=>{mx=e.clientX;if(!hen)hen=requestAnimationFrame(ve)});dk.addEventListener('pointerleave',()=>{mx=-1;if(!hen)hen=requestAnimationFrame(ve)})}}
+  /* sơ đồ công ty ở đáy văn phòng: hình gần con trỏ thì lớn lên, hình bên cạnh lớn theo một chút.
+     Độ lớn không nhảy theo từng lần chuột nhúc nhích: mỗi khung hình nó chỉ đi một phần quãng đường tới đích, nên chuyển động trôi đều và êm */
+  {const dk=$('zones');let mx=-1,hen=0,truoc=0;
+    const buoc=t=>{const dt=Math.min(48,truoc?t-truoc:16);truoc=t;const an=1-Math.exp(-dt/150);let con=false;
+      dk.querySelectorAll('.roster button').forEach(b=>{const r=b.getBoundingClientRect(),d=mx-(r.left+r.width/2),dich=mx<0?1:1+.38*Math.exp(-d*d/1849);
+        let k=b._k||1;k=Math.abs(dich-k)<.0015?dich:k+(dich-k)*an;if(k!==dich)con=true;if(k!==b._k){b._k=k;b.style.setProperty('--k',k.toFixed(4))}});
+      if(con)hen=requestAnimationFrame(buoc);else{hen=0;truoc=0}},goi=()=>{if(!hen)hen=requestAnimationFrame(buoc)};
+    if(dk&&tinh&&!still){dk.classList.add('muot');dk.addEventListener('pointermove',e=>{mx=e.clientX;goi()});dk.addEventListener('pointerleave',()=>{mx=-1;goi()})}}
   /* rê chuột tới một hình trong sơ đồ thì đúng chỗ của người hay phòng đó trong văn phòng gợn một vòng sóng: nhìn là biết ai ngồi đâu */
   {const dk=$('zones'),luc={};if(dk&&G&&!still)dk.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('.roster button');if(!b||(e.relatedTarget&&b.contains(e.relatedTarget)))return;
-      const id=b.dataset.id,now=performance.now();if(now-(luc[id]||0)<1100)return;luc[id]=now;const d=diemTren(id);if(d)vongLan(d.x,d.y)})}
+      const id=b.dataset.id,now=performance.now();if(now-(luc[id]||0)<1800)return;luc[id]=now;const d=diemTren(id);if(!d)return;
+      const v=document.createElement('i');v.className='gon';document.body.appendChild(v);G.fromTo(v,{x:d.x,y:d.y,scale:.2,opacity:.5},{scale:1,opacity:0,duration:1.7,ease:'sine.out',onComplete(){v.remove()}})})}
   /* sơ đồ dài quá bề ngang văn phòng thì các hình cùng nhỏ lại cho vừa */
   {const dk=$('zones'),can=()=>{const n=dk.querySelectorAll('.roster button').length,g=[].filter.call(dk.querySelectorAll('.nhom'),x=>x.querySelector('.roster').childElementCount).length;if(!n)return;
       const v=clamp(Math.floor((view.clientWidth-140-g*22)/n)-8,20,38)+'px';if(dk.style.getPropertyValue('--av')!==v)dk.style.setProperty('--av',v)};
