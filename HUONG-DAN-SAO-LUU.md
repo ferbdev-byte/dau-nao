@@ -2,14 +2,20 @@
 
 Máy chủ (`van-phong/server.py`) tự sao lưu `C:\Kho` lúc 22h mỗi ngày, và khi bấm **Sao lưu ngay** ở thẻ Thủ Kho trên trang. rclone đã cài sẵn trên máy host. Việc còn lại là cho nó biết nơi nhận; có nơi nào thì sao lưu ra nơi đó.
 
-## Nơi nhận 1: cloud (anh Cường làm một lần)
+## Nơi nhận 1: Google Drive (đăng nhập một lần ngay trên trang)
 
-1. Mở cmd, gõ `rclone config`.
-2. Chọn `n` (new remote), đặt tên đúng là `saoluu`.
-3. Chọn hãng cloud của anh trong danh sách (Google Drive, OneDrive, Dropbox, pCloud, S3…), rồi làm theo các bước đăng nhập trên trình duyệt.
-4. Xong thì gõ `rclone lsd saoluu:` để thử. Thấy danh sách thư mục là được.
+1. Trên trang điều hành, bấm toà **Cloud**, rồi bấm **Đăng nhập Google Drive**. Khi kho chưa có nơi sao lưu, mục "Cần để ý" cũng có nút này.
+2. Trình duyệt trên máy host mở trang đăng nhập của Google. Người điều hành tự đăng nhập rồi bấm cho phép. Có 5 phút; quá giờ thì bấm đăng nhập lại.
+3. Thẻ Cloud ghi "Đã nối Google Drive". Bản sao lưu nằm trong thư mục `Kho` trên Drive.
 
-Trong vòng một phút, thẻ Thủ Kho trên trang sẽ ghi "cloud đã nối". Bản sao lưu nằm ở `saoluu:Kho`.
+Điều cần biết:
+
+- Máy chủ không thấy mật khẩu. rclone tự cất mã truy cập trong `%APPDATA%\rclone\rclone.conf` trên máy host: ngoài kho, không đồng bộ đi đâu, và máy chủ không đọc file đó.
+- Quyền xin là "chỉ những file do chính ứng dụng này tạo": máy chủ không thấy phần còn lại của Drive.
+- Đổi tài khoản: ở thẻ Cloud bấm **Ngắt Google Drive** hai lần, rồi đăng nhập lại. Ngắt không xoá gì trên Drive. Muốn thu hồi hẳn quyền thì gỡ ứng dụng rclone trong phần bảo mật của tài khoản Google.
+- Trình duyệt không tự mở: thẻ Cloud có nút **Mở lại trang đăng nhập**. Link đó chỉ mở được trên chính máy host.
+
+Hãng cloud khác (OneDrive, Dropbox, pCloud, S3…): mở cmd trên máy host, gõ `rclone config`, tạo remote tên đúng là `saoluu`, rồi gõ `rclone lsd saoluu:` để thử.
 
 ## Nơi nhận 2: ổ cứng ngoài
 

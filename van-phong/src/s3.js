@@ -111,6 +111,9 @@ async function upSkill(list){
   if(selected==='brain')renderCard();
 }
 $('sk-dir').addEventListener('change',e=>upSkill(e.target.files));$('sk-files').addEventListener('change',e=>upSkill(e.target.files));
+/* ngắt Google Drive phải bấm hai lần trong sáu giây: một lần bấm nhầm không làm mất chỗ sao lưu */
+let cloudKhoa='',ngatLuc=0;
+function ngatDrive(){if(Date.now()-ngatLuc<6000){ngatLuc=0;hostAct({do:'cloud_ngat'},'cloud')}else{ngatLuc=Date.now();toast('Bấm Ngắt Google Drive lần nữa để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.')}}
 function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],

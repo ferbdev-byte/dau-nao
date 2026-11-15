@@ -6,6 +6,7 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 15/11/2026 | #75 | Chỗ đăng nhập Google Drive ngay trên trang: bấm toà Cloud, trình duyệt trên máy host mở trang đăng nhập của Google, xong thì sao lưu lên Drive |
 | 15/11/2026 | #73 – #74 | Sơ đồ công ty ở đáy văn phòng sống hơn: rê chuột tới thì hình nhô lên, toả sáng, người ngẩng mặt chào, kệ hồ sơ và đám mây cử động, linh vật AI nhún nhảy, và chỗ của người đó trong văn phòng 3D gợn sóng |
 | 15/11/2026 | #72 | Việc tự giao khi có tài liệu mới: nhân viên đưa file vào, đầu não đặt tên và xếp mục, quy tắc đúng mục thì đội máy chủ tự nhận việc kèm bản chép |
 | 15/11/2026 | #71 | Đo tốc độ khung hình của trang trên máy host: mỗi khung 7 ms ở giữa, 11,7 ms ở mức 95% (khung 975×522, chuyển động bật). Đo bằng cách tự đẩy từng khung trong khung trình duyệt đang ẩn, chưa đo trên màn hình thật |

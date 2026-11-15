@@ -1013,7 +1013,7 @@ class KeToan(unittest.TestCase):
         self.assertIn('Chưa cài rclone', tk.sao_luu()['error'])
         dich[0] = ('rclone.exe', False, None)
         self.assertIn('Chưa có nơi nhận', tk.sao_luu()['error'])
-        self.assertEqual(tk.kiem(None, 100.0), {'installed': True, 'last': None, 'cloud': False, 'ext': None, 'running': False})
+        self.assertEqual(tk.kiem(None, 100.0), {'installed': True, 'last': None, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': ''})
         dich[0] = ('rclone.exe', True, ('E:\\', 'SAOLUU'))
         self.assertFalse(tk.kiem(None, 120.0)['cloud'])                                 # dò nơi nhận mỗi phút một lần
         self.assertEqual(tk.kiem(None, 200.0)['ext'], 'SAOLUU')
@@ -1028,6 +1028,60 @@ class KeToan(unittest.TestCase):
         self.assertEqual(bao[0][0], 'backup')
         self.assertIn('tự động 22h: cloud xong, ổ ngoài SAOLUU xong', bao[0][1])
         self.assertFalse(tk.khoa.locked())
+
+    def test_thu_kho_noi_google_drive_qua_trinh_duyet_tren_may_chu(self):
+        from thienkhu.phong.thu_kho import ThuKho
+        goi, bao, dich, ket = [], [], [('rclone.exe', False, None)], {'ma': 0, 'cho': threading.Event()}
+
+        class TimeoutExpired(Exception):
+            pass
+
+        def chay_noi(lenh, het_gio, thay_link):
+            goi.append(lenh)
+            thay_link('http://127.0.0.1:53682/auth?state=abc')
+            ket['cho'].wait(2)
+            if ket['ma'] == 'qua-gio':
+                raise TimeoutExpired()
+            if ket['ma'] == 0:
+                dich[0] = ('rclone.exe', True, None)          # rclone đã ghi remote vào cấu hình của nó
+            return ket['ma']
+        tk = ThuKho('C:\\Kho', dich=lambda: dich[0], nhat_ky=os.path.join(TMP, 'rclone-thu', 'backup.log'), remote='saoluu', bo_qua=(),
+                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append(chu), nhan=lambda chu: None, bao_loi=lambda: None, chay_noi=chay_noi)
+
+        def cho_xong():
+            for _ in range(150):
+                if tk.kiem(None, time.time())['noi'] != 'dang-cho':
+                    return tk.kiem(None, time.time())
+                time.sleep(0.02)
+        self.assertIn('Chưa nối', tk.ngat_drive()['error'])
+        self.assertIn('trang đăng nhập của Google', tk.noi_drive()['msg'])
+        time.sleep(0.05)
+        tt = tk.kiem(None, time.time())
+        self.assertEqual((tt['noi'], tt['noi_link']), ('dang-cho', 'http://127.0.0.1:53682/auth?state=abc'))
+        self.assertIn('Đang chờ đăng nhập', tk.noi_drive()['error'])                    # mỗi lúc một lượt đăng nhập
+        ket['cho'].set()
+        tt = cho_xong()
+        self.assertEqual((tt['noi'], tt['cloud'], tt['noi_link']), ('xong', True, ''))
+        self.assertEqual(goi[0], ['rclone.exe', 'config', 'create', 'saoluu', 'drive', 'scope=drive.file'])   # chỉ xin quyền với file do chính rclone đưa lên
+        self.assertEqual(goi[1], ['rclone.exe', 'lsd', 'saoluu:'])                       # hỏi Drive một lần cho chắc là vào được
+        self.assertIn('đã nối Google Drive', bao[-1])
+        self.assertIn('đã nối rồi', tk.noi_drive()['msg'])
+        self.assertEqual([x[0] for x in tk.lenh(tt)], ['sao-luu', 'ngat-drive'])
+        dich_truoc = len(goi)
+        self.assertIn('Đã ngắt Google Drive', tk.ngat_drive()['msg'])
+        self.assertEqual(goi[dich_truoc], ['rclone.exe', 'config', 'delete', 'saoluu'])
+        for ma, chu in ((1, 'không nối được'), ('qua-gio', 'chưa đăng nhập xong')):     # hỏng hay quá giờ: dọn mục cấu hình dở dang, báo lý do
+            dich[0], ket['ma'] = ('rclone.exe', False, None), ma
+            tk.noi_drive()
+            tt = cho_xong()
+            self.assertEqual(tt['noi'], 'loi')
+            self.assertIn(chu, tt['noi_loi'])
+            self.assertEqual(goi[-1], ['rclone.exe', 'config', 'delete', 'saoluu'])
+        self.assertIn('Chưa cài rclone', post('/api/act', {'do': 'cloud_noi'})[1]['error'])     # máy chủ thử không có rclone
+        with srv.lock:
+            trang = json.loads(json.dumps(srv.snap))
+        w = srv.attention(dict(trang, backup=dict(tt, installed=True, cloud=False, ext=None)))
+        self.assertEqual([(x['do'], x['nut']) for x in w if x['ma'] == 'chua-sao-luu'], [({'do': 'cloud_noi'}, 'Đăng nhập Google Drive')])
 
     def test_phong_marketing_noi_vai_ky_nang_va_tro_ly(self):
         kn, vai, doi = os.path.join(TMP, 'mk-kn'), [], {'bat': False, 'vai': [], 'nguoi': 'Doi-may-chu'}

@@ -202,7 +202,8 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
         them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.', 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: HUONG-DAN-SAO-LUU.md.')
     elif not sao_luu['cloud'] and not sao_luu['ext']:
         them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
-             'Cắm một ổ cứng ngoài đặt tên SAOLUU, hoặc nối một tài khoản cloud. Cách làm: HUONG-DAN-SAO-LUU.md.')
+             'Đăng nhập Google Drive ở toà Cloud, hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. Chi tiết: HUONG-DAN-SAO-LUU.md.',
+             {'do': 'cloud_noi'}, 'Đăng nhập Google Drive')
     elif not sao_luu['last'] or now - sao_luu['last'] > 26 * 3600:
         them(VUA, 'sao-luu-cu', 'Đã hơn một ngày chưa sao lưu hồ sơ.', '', {'do': 'backup'}, 'Sao lưu ngay')
     if not linh_canh:
