@@ -7,6 +7,7 @@ Hộp thư là không gian giao thức giữa trung tâm và Claude trên máy n
 import json
 import os
 import re
+import shutil
 
 from . import mien
 
@@ -35,7 +36,9 @@ def _claude(base, now):
             except Exception:
                 continue
             j = j if isinstance(j, dict) else {}
+            ban = j.get('tram')
             ds.append({'name': f[:-5][:30], 'viec': str(j.get('viec', ''))[:120], 't': mt, 'active': now - mt < SONG,
+                       'tram': ban if isinstance(ban, int) and not isinstance(ban, bool) and 0 < ban < 100000 else 0,   # số bản Bàn Việc đang chạy ở bàn đó
                        'vai': re.sub(r'[^a-z0-9\-]', '', str(j.get('vai') or ''))[:40], 'nguon': re.sub(r'[^a-z0-9\-]', '', str(j.get('nguon') or 'claude'))[:20],
                        'ky_nang': [re.sub(r'[^a-z0-9\-]', '', str(k))[:40] for k in (j.get('ky_nang') or [])[:12] if isinstance(k, str)]})
     except OSError:
@@ -113,6 +116,74 @@ def than_xong(kho, nguoi, ma):
     return None
 
 
+def may_nay(base, now):
+    """Lời Bàn Việc trên máy nhân viên tự kể (file may-nay.json trong hộp thư): máy tên gì, bản mấy, đã thấy thư mục Chung của công ty chưa.
+    Trả về {'may', 'ban', 'thay', 'luc'} hoặc None khi chưa có hay đã cũ quá nửa giờ. Đường dẫn trên máy nhân viên ở lại trong file, không lên trang."""
+    p = os.path.join(base, 'may-nay.json')
+    try:
+        mt = os.path.getmtime(p)
+        if now - mt > 1800 or os.path.getsize(p) > 8000:
+            return None
+        with open(p, encoding='utf-8-sig') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(j, dict):
+        return None
+    ban = j.get('phien_ban')
+    return {'may': re.sub(r'[^A-Za-z0-9_\-]', '', str(j.get('may') or ''))[:40], 'ban': ban if isinstance(ban, int) and not isinstance(ban, bool) and 0 < ban < 100000 else 0,
+            'thay': j.get('thay') is True, 'luc': mt}
+
+
+CAP_NHAT, CHO_TU_CAP_NHAT = 'cap-nhat', 900      # thư mục trong hộp thư; và số giây cho bàn tự cập nhật qua thư mục Chung trước khi máy chủ đặt bản mới vào hộp thư
+
+
+def ban_phat_hanh(thu_muc):
+    """Bản Bàn Việc máy chủ đang phát hành trong Chung\\Claude\\tram: {'sha256', 'size', 'luc', 'phien_ban'} hoặc None khi chưa có hay phiếu chưa ghi số bản."""
+    try:
+        with open(os.path.join(thu_muc, 'phien-ban.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        so, bam = j.get('phien_ban'), str(j.get('sha256', '')).lower()
+        if not isinstance(so, int) or isinstance(so, bool) or so <= 0 or len(bam) != 64 or os.path.getsize(os.path.join(thu_muc, 'Tram.exe')) != int(j.get('size', -1)):
+            return None
+        return {'sha256': bam, 'size': int(j['size']), 'luc': float(j.get('luc') or 0), 'phien_ban': so}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def can_bu(agents, phat_hanh, now):
+    """Bàn này có cần máy chủ đặt bản mới vào hộp thư không: có Bàn Việc đang trực, chạy bản cũ hơn bản phát hành, và bản phát hành đã ra đủ lâu
+    để nó tự cập nhật qua thư mục Chung mà vẫn chưa. Bàn không trực thì thôi: mở lên nó tự cập nhật theo đường chính trước."""
+    if not phat_hanh or now - phat_hanh['luc'] < CHO_TU_CAP_NHAT:
+        return False
+    ban = [a.get('tram') or 0 for a in agents or [] if a.get('active')]
+    return bool(ban) and 0 < max(ban) < phat_hanh['phien_ban']
+
+
+def dat_ban_moi(kho, nguoi, thu_muc, phat_hanh):
+    """Đặt bản Bàn Việc đang phát hành vào hộp thư của một bàn (_hop-thu\\cap-nhat). Đã có đúng bản đó thì không làm gì. Trả về True khi vừa đặt.
+    Phiếu được gỡ trước và ghi sau cùng, để Bàn Việc không bao giờ nhận một file exe về dở."""
+    d = os.path.join(kho, 'Nhan-vien', nguoi, TEN, CAP_NHAT)
+    phieu, dich = os.path.join(d, 'phien-ban.json'), os.path.join(d, 'Tram.exe')
+    try:
+        with open(phieu, encoding='utf-8') as f:
+            if str(json.load(f).get('sha256', '')).lower() == phat_hanh['sha256'] and os.path.getsize(dich) == phat_hanh['size']:
+                return False
+    except (OSError, ValueError, AttributeError):
+        pass
+    os.makedirs(d, exist_ok=True)
+    try:
+        os.remove(phieu)
+    except OSError:
+        pass
+    shutil.copyfile(os.path.join(thu_muc, 'Tram.exe'), dich + '.tam')
+    os.replace(dich + '.tam', dich)
+    with open(phieu + '.tam', 'w', encoding='utf-8', newline='\n') as f:
+        json.dump({'sha256': phat_hanh['sha256'], 'size': phat_hanh['size'], 'luc': phat_hanh['luc'], 'phien_ban': phat_hanh['phien_ban']}, f)
+    os.replace(phieu + '.tam', phieu)
+    return True
+
+
 def doc(kho, nguoi, now):
     """Trả về các Claude đang báo về, danh sách việc và số đếm theo trạng thái của một người."""
     nha = os.path.join(kho, 'Nhan-vien', nguoi)
@@ -144,7 +215,7 @@ def doc(kho, nguoi, now):
     cho = [t for t in viec if t['state'] == mien.CHO]
     lam = [t for t in viec if t['state'] == mien.DANG_LAM]
     xong = sorted((t for t in viec if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)
-    return {'agents': _claude(base, now), 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
+    return {'agents': _claude(base, now), 'may_nay': may_nay(base, now), 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
             'inbox': len(cho), 'doing': len(lam), 'done': len(xong),
             'inbox_old': min((t['updated'] for t in cho), default=None),
             'doing_old': min((t['updated'] for t in lam), default=None)}

@@ -29,7 +29,9 @@ if ma == 0 and os.path.isdir(CHUNG):
     except OSError:
         pass
     shutil.copyfile(exe, os.path.join(d, 'Tram.exe'))   # trong thư mục cập nhật vẫn là tên cũ: máy cài từ trước khi đổi tên tìm đúng tên này
+    sys.path.insert(0, GOC)
+    import tram                                            # số bản ghi kèm, để máy chủ biết bàn nào còn chạy bản cũ và Bàn Việc không bao giờ tự lùi bản
     with open(os.path.join(d, 'phien-ban.json'), 'w', encoding='utf-8') as f:
-        json.dump({'sha256': bam, 'size': os.path.getsize(exe), 'luc': time.time()}, f)
+        json.dump({'sha256': bam, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN}, f)
     print('Đã đặt bản mới vào %s (mã băm %s). Bàn Việc trên các máy sẽ tự cập nhật.' % (d, bam[:12]))
 sys.exit(ma)

@@ -210,6 +210,11 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
         them(VUA, 'linh-canh', 'Lính canh không chạy: nếu máy chủ tắt thì sẽ không tự bật lại.',
              'Chạy pythonw van-phong\\canh-gac.pyw, và tạo lối tắt trong Startup để nó tự chạy.')
     for u in s['staff_base']:
+        mn = u.get('may_nay')
+        if mn and not mn.get('thay'):        # Bàn Việc ở bàn đó tự kể: nó đang chạy mà chưa thấy thư mục Chung của công ty
+            them(VUA, 'ban-viec-chua-thay-chung', 'Bàn Việc ở bàn %s%s đang chạy nhưng chưa thấy thư mục Chung của công ty.' % (u['name'], (' (máy %s)' % mn['may']) if mn.get('may') else ''),
+                 'Người ngồi bàn đó chưa thấy văn phòng, việc của bàn và mẫu sổ. Trên máy đó: mở Bàn Việc, thẻ Máy này, dán đường dẫn thư mục Chung lấy trong Syncthing. '
+                 'Chi tiết máy đó tự kể nằm trong file may-nay.json trong hộp thư của bàn.', ai=u['name'])
         if u.get('inbox_old') and now - u['inbox_old'] > 86400 and ngay_lam_viec(u['inbox_old']) >= 1:
             them(VUA, 'viec-cho-lau', '%s có việc chờ trong hộp thư hơn một ngày mà chưa Claude nào nhận.' % u['name'],
                  'Nhắc %s mở Claude trong thư mục làm việc đã đồng bộ.' % u['name'], ai=u['name'])
