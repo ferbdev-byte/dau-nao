@@ -3,7 +3,8 @@
 let camFly=null;
 /* máy quay luôn nhìn chéo từ một hướng; mỗi khung nhìn là "lùi ra bao xa để vừa một vùng sàn" */
 const DIR=V(-.376,.6,.706).normalize(),CR=V(0,1,0).cross(DIR).normalize(),CU=DIR.clone().cross(CR).normalize(),cardEl=$('card'),HOME={tgt:V(0,1,0)};
-let padR=0;   /* phần bên phải khung hình bị thẻ đang chọn che, tính bằng điểm ảnh */
+let padR=0,camMo=0;   /* camMo: tới giờ này máy quay còn đang lướt vào lúc mở trang */
+const MAT_TROI='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M15.5 4.5l-1.4 1.4M5.9 14.1l-1.4 1.4"/></svg>',MAT_TRANG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.2 12.2A6.8 6.8 0 0 1 7.8 3.8a6.8 6.8 0 1 0 8.4 8.4z"/></svg>';   /* phần bên phải khung hình bị thẻ đang chọn che, tính bằng điểm ảnh */
 function fitView(x0,x1,z0,z1){
   const c=V((x0+x1)/2,1,(z0+z1)/2),t=Math.tan(cam.fov*PI/360),w=canvas.clientWidth||1,h=canvas.clientHeight||1;let hw=0,hh=0;
   [[x0,0,z0],[x1,0,z0],[x0,0,z1],[x1,0,z1],[x0,3.4,z0],[x1,3.4,z0],[x0,3.4,z1],[x1,3.4,z1]].forEach(p=>{const v=V(p[0],p[1],p[2]).sub(c);hw=Math.max(hw,Math.abs(v.dot(CR)));hh=Math.max(hh,Math.abs(v.dot(CU)))});
@@ -22,14 +23,15 @@ zoneBtns.forEach(b=>b.addEventListener('click',()=>{stopTour();ctl.autoRotate=fa
 function zoomBy(k){const d=cam.position.clone().sub(ctl.target);camFly={pos:ctl.target.clone().add(d.setLength(clamp(d.length()*k,ctl.minDistance,ctl.maxDistance))),tgt:ctl.target.clone()}}
 $('btn-in').addEventListener('click',()=>zoomBy(.78));$('btn-out').addEventListener('click',()=>zoomBy(1.28));
 $('btn-spin').addEventListener('click',ev=>{ctl.autoRotate=!ctl.autoRotate;camFly=null;ev.currentTarget.setAttribute('aria-pressed',String(ctl.autoRotate))});
-{const b=$('btn-nen');b.textContent=DARK?'Nền sáng':'Nền tối';b.addEventListener('click',()=>{try{localStorage.setItem('bls-nen',DARK?'light':'dark')}catch(e){}location.reload()})}
+{const b=$('btn-nen'),ten=DARK?'Đổi sang nền sáng':'Đổi sang nền tối';b.innerHTML=DARK?MAT_TROI:MAT_TRANG;b.setAttribute('aria-label',ten);b.title=ten;
+  b.addEventListener('click',()=>{try{localStorage.setItem('bls-nen',DARK?'light':'dark')}catch(e){}document.documentElement.classList.add('doi-nen');setTimeout(()=>location.reload(),200)})}
 const btnTour=$('btn-tour'),btnHome=$('btn-home');
 let TOUR=[],tourI=0;
 function tourStep(){const id=TOUR[tourI++%TOUR.length];selected=id;flyTo(id);flare(id,1.5);renderCard();setZone('')}
 btnTour.addEventListener('click',()=>{
   if(tourTimer){stopTour();return}
   tourI=0;TOUR=['brain','sync','kho'].concat(ROOMS.slice(0,2).map(r=>r.id),['backup','cloud','report'].concat(PHONG.map(d=>d.ma),['vault']),MODELS.filter(m=>m.e.st==='ready').slice(0,2).map(m=>m.id));
-  tourStep();tourTimer=setInterval(tourStep,6500);btnTour.setAttribute('aria-pressed','true');btnTour.textContent='Dừng tham quan'});
+  tourStep();tourTimer=setInterval(tourStep,6500);btnTour.setAttribute('aria-pressed','true');tourTen(btnTour,'Dừng tham quan')});
 const ray=new THREE.Raycaster();let down=null;
 canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(tourTimer)stopTour();camFly=null;setZone('')});
 canvas.addEventListener('wheel',()=>{camFly=null},{passive:true});
@@ -49,10 +51,10 @@ $('pw-burst').addEventListener('click',()=>{const on=ROOMS.filter(r=>r.online),s
 $('pw-net').addEventListener('click',()=>netOutage());
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;
   /* thẻ đang chọn nổi bên phải: dời tâm khung hình sang trái nửa bề rộng thẻ để văn phòng nằm giữa phần còn trống */
-  padR=getComputedStyle(cardEl).position==='absolute'&&w>700?cardEl.offsetWidth+12:0;if(padR)cam.setViewOffset(w,h,padR/2,0,w,h);else cam.clearViewOffset();
-  cam.updateProjectionMatrix();labelK=clamp(620/h,1,1.7)*clamp(w/820,.62,1)*Math.tan(cam.fov*PI/360)/.4245;rescaleSprites();
+  {const cs=getComputedStyle(cardEl);padR=cs.position==='absolute'&&w>700&&cs.getPropertyValue('--bu').trim()==='1'?cardEl.offsetWidth+12:0}if(padR)cam.setViewOffset(w,h,padR/2,0,w,h);else cam.clearViewOffset();
+  cam.updateProjectionMatrix();labelK=clamp(620/h,.8,1.7)*clamp(w/820,.62,1)*Math.tan(cam.fov*PI/360)/.4245;rescaleSprites();
   /* đang đứng ở một khung nhìn có tên thì khung hình đổi cỡ là lùi lại cho vừa */
-  if(ready3d&&ZONE[zoneNow]&&!tourTimer){const v=ZONE[zoneNow]();camFly=null;cam.position.copy(v.pos);ctl.target.copy(v.tgt)}}
+  if(ready3d&&ZONE[zoneNow]&&!tourTimer){const v=ZONE[zoneNow]();if(performance.now()<camMo)camFly=v;else{camFly=null;cam.position.copy(v.pos);ctl.target.copy(v.tgt)}}}
 if(window.ResizeObserver){const ro=new ResizeObserver(resize);ro.observe(view);ro.observe(canvas)}else window.addEventListener('resize',resize);
 resize();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sprites.forEach(s=>{if(s.userData.set)s.userData.set(s.userData.text)});MODELS.forEach(drawStele);drawOrg()});
