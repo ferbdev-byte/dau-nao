@@ -138,8 +138,8 @@ class SoSach(Phong):
             if (self._da_kiem.get(khoa) or [None])[0] != ban[:2]:
                 try:
                     b = so_quy.soat(self.thu_kiem, khoa, ten, os.path.join(self.luu, ban[2][:7], ban[2], ten, rel), ban[:2], now)
-                except OSError:
-                    continue                                 # ổ đầy hay file kết quả đang bị mở: lượt sau kiểm lại
+                except Exception:
+                    continue                                 # ổ đầy, file kết quả đang bị mở, hay một lỗi chưa lường: bỏ sổ này lượt này, các sổ khác và việc giữ file không bị kéo theo
                 self._da_kiem[khoa] = (ban[:2], b['kq']['so_sai'], b['kq']['so_nhac'], now)
             _dau, sai, nhac, luc = self._da_kiem[khoa]
             ra = {'so': ra['so'] + 1, 'sai': ra['sai'] + sai, 'nhac': ra['nhac'] + nhac, 'luc': max(ra['luc'], luc)}
