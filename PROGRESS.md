@@ -6,6 +6,7 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 15/11/2026 | #71 | Đo tốc độ khung hình của trang trên máy host: mỗi khung 7 ms ở giữa, 11,7 ms ở mức 95% (khung 975×522, chuyển động bật). Đo bằng cách tự đẩy từng khung trong khung trình duyệt đang ẩn, chưa đo trên màn hình thật |
 | 15/11/2026 | #70 | Giao Liên, Thủ Kho, Thư Ký thành phòng ban mô-đun trong `thienkhu/phong/`; `server.py` gọn đi hơn một trăm dòng |
 | 15/11/2026 | #69 | Kế hoạch xong thì có báo cáo cuối trong `Bao-cao\Ke-hoach-<mã>.md`: mục tiêu, ai làm bước nào, kết quả từng bước |
 | 15/11/2026 | #67 – #68 | Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc, hết ghi đè lẫn nhau (trước đó hơn hai vạn lần ghi một ngày); nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa |
@@ -44,7 +45,6 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 - **Chưa có bản sao lưu nào.** Đã cài rclone, chưa có nơi nhận. Đây là rủi ro lớn nhất.
 - **Vòng giao việc chưa thử trên hai máy.**
 - **Kế toán mới canh sống chết**; đếm việc chờ cần khoá đọc.
-- **Chưa đo tốc độ khung hình** của trang trên máy host sau khi thêm bóng đổ.
 - Danh sách đầy đủ: mục 15 "Điểm yếu đã biết" của `KIEN-TRUC.md`.
 
 ## Bước tiếp theo
