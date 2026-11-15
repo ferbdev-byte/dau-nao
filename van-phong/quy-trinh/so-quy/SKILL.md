@@ -1,6 +1,6 @@
 ---
 name: so-quy
-description: Sổ quỹ hằng ngày của kế toán nội bộ. Mọi khoản thu chi (lương, ứng lương, chi hoạt động) ghi vào một file Excel theo mẫu của công ty; máy chủ tự kiểm mỗi ngày.
+description: Sổ quỹ tiền mặt hằng ngày của kế toán nội bộ. Mọi khoản thu chi bằng tiền mặt (lương, ứng lương, chi hoạt động, rút và nộp ngân hàng) ghi vào một file Excel theo mẫu của công ty; máy chủ tự kiểm mỗi ngày.
 ban: ke-toan
 ---
 
@@ -10,16 +10,23 @@ ban: ke-toan
 
 ## Việc này là gì
 
-Sổ quỹ ghi mỗi lần tiền của công ty vào hoặc ra, và sau mỗi lần còn lại bao nhiêu. Mỗi tháng một file Excel.
+Sổ quỹ ghi mỗi lần tiền mặt vào hoặc ra khỏi két của công ty, và sau mỗi lần trong két còn lại bao nhiêu. Mỗi tháng một file Excel.
 
-Tồn đầu kỳ cộng tổng thu, trừ tổng chi, phải bằng tồn cuối kỳ, và phải khớp tiền thật công ty đang có.
+Tồn đầu kỳ cộng tổng thu, trừ tổng chi, phải bằng tồn cuối kỳ, và phải khớp tiền thật đang nằm trong két.
+
+Tiền qua tài khoản ngân hàng thì không ghi vào đây: máy chủ tự ghi từng khoản từ ngân hàng, kế toán chỉ giải trình trong Bàn Việc. Hai bên nối nhau ở hai loại khoản:
+
+- **Rút ngân hàng**: rút tiền từ tài khoản về két. Ghi ở cột Thu, đúng số tiền ngân hàng đã trừ.
+- **Nộp ngân hàng**: lấy tiền trong két nộp vào tài khoản. Ghi ở cột Chi, đúng số tiền ngân hàng đã cộng.
+
+Trong Bàn Việc, khoản ngân hàng tương ứng được giải trình là "Rút tiền mặt" hoặc "Nộp tiền mặt". Máy so hai bên: ngân hàng ghi rút bao nhiêu thì sổ quỹ phải ghi rút bấy nhiêu.
 
 ## Người làm
 
 1. Đầu tháng, trong Bàn Việc bấm "Tạo sổ tháng này từ mẫu". File mới nằm trong thư mục Ke-toan, tên là So-quy-năm-tháng.xlsx. Ghi số tiền đang có vào ô Tồn quỹ của dòng "Tồn đầu kỳ".
 2. Mỗi lần tiền vào hoặc ra, ghi một dòng:
    - Ngày: ngày tiền thật sự vào hoặc ra.
-   - Loại khoản: chọn trong danh sách (Thu, Chi lương, Ứng lương, Chi hoạt động, Khác).
+   - Loại khoản: chọn trong danh sách (Thu, Chi lương, Ứng lương, Chi hoạt động, Rút ngân hàng, Nộp ngân hàng, Khác).
    - Nội dung: viết đủ để người khác đọc là hiểu. Ví dụ "Trả lương tháng 10", "Xăng xe tải 51C".
    - Người nhận hoặc nộp: bắt buộc với Chi lương và Ứng lương. Mỗi người chỉ dùng một cách viết tên.
    - Thu hoặc Chi: chỉ ghi một trong hai ô, số dương, đơn vị đồng.
@@ -38,6 +45,8 @@ Mỗi khi file về, máy chủ tự kiểm bằng mã. Người điều hành x
 - Dòng thiếu loại khoản, thiếu nội dung; lương và ứng lương thiếu tên người.
 - Ngày ngoài tháng của sổ, ngày ở tương lai, hai dòng giống hệt nhau.
 - Tổng ứng lương của từng người trong tháng; nhắc khi trả lương cho người đã ứng.
+- Tổng "Rút ngân hàng" và "Nộp ngân hàng" của tháng so với các khoản rút, nộp tiền mặt ngân hàng đã ghi. Sổ ghi thiếu quá hai ngày, hoặc ghi dư, thì người điều hành được báo.
+- Kiểm két: một người không phải kế toán đếm tiền trong két và gõ con số trên máy chủ. Máy so với tồn quỹ trong sổ tới hết ngày đếm, nên sổ phải được ghi đủ trong ngày.
 
 Sau đó trợ lý đọc sổ và nhận xét thêm theo các điều dưới đây. Trợ lý chỉ đọc và nhận xét, không sửa sổ, không quyết định thay người.
 

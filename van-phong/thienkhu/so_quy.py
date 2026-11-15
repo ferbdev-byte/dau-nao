@@ -217,7 +217,8 @@ def kiem(hang, hom_nay):
 
     'sai' là chỗ phải sửa (số liệu của sổ không tin được khi còn những chỗ này); 'nhac' là chỗ nên xem lại. Mỗi mục: {'dong', 'loi'}."""
     kq = {'v': 1, 'dung_mau': False, 'thieu_cot': [], 'so_dong': 0, 'thang': '', 'ton_dau': 0, 'co_ton_dau': False, 'tong_thu': 0, 'tong_chi': 0, 'ton_cuoi': 0,
-          'theo_loai': [], 'ung': [], 'luong': [], 'hom_nay': 0, 'ngay_cuoi': '', 'sai': [], 'nhac': [], 'so_sai': 0, 'so_nhac': 0}
+          'theo_loai': [], 'ung': [], 'luong': [], 'hom_nay': 0, 'ngay_cuoi': '', 'sai': [], 'nhac': [], 'so_sai': 0, 'so_nhac': 0,
+          'rut': 0, 'nop': 0, 'ton_ngay': []}        # rut, nop: tiền rút từ ngân hàng về quỹ và nộp từ quỹ vào ngân hàng; ton_ngay: tồn quỹ cuối từng ngày có ghi
     vt, dau = {}, -1
     for i, (_r, o) in enumerate(hang[:12]):
         c = _cot(o)
@@ -237,6 +238,7 @@ def kiem(hang, hom_nay):
         return o[vt[k]].strip() if k in vt and vt[k] < len(o) else ''
     ton, lech, am, truoc, da_co = 0.0, False, False, None, {}
     loai_tong, ung, luong, luong_dong, ngay_ds = collections.OrderedDict(), collections.OrderedDict(), collections.OrderedDict(), [], []
+    ton_ngay = {}
     for r, o in hang[dau + 1:]:
         ngay_v, loai, nd, nguoi = o_(o, 'ngay'), o_(o, 'loai'), o_(o, 'noi_dung'), o_(o, 'nguoi')
         thu, thu_ok = _tien(o_(o, 'thu'))
@@ -287,6 +289,15 @@ def kiem(hang, hom_nay):
             nhac.append({'dong': r, 'loi': 'Loại là Thu nhưng tiền ghi ở cột Chi.'})
         elif (kl.startswith('chi') or la_ung) and thu and not chi:
             nhac.append({'dong': r, 'loi': 'Loại là %s nhưng tiền ghi ở cột Thu.' % loai})
+        la_rut, la_nop = kl.startswith('rut') and 'ngan hang' in kl, kl.startswith('nop') and 'ngan hang' in kl
+        if la_rut and chi and not thu:
+            nhac.append({'dong': r, 'loi': 'Rút ngân hàng là tiền vào quỹ: ghi ở cột Thu.'})
+        elif la_nop and thu and not chi:
+            nhac.append({'dong': r, 'loi': 'Nộp ngân hàng là tiền ra khỏi quỹ: ghi ở cột Chi.'})
+        kq['rut'] += thu if la_rut else 0
+        kq['nop'] += chi if la_nop else 0
+        if d:
+            ton_ngay[d.isoformat()] = ton
         if d:
             ngay_ds.append((r, d))
             if d > hom_nay:
@@ -322,6 +333,7 @@ def kiem(hang, hom_nay):
     if not kq['co_ton_dau'] and kq['so_dong']:
         nhac.append({'dong': 0, 'loi': 'Sổ chưa có dòng "Tồn đầu kỳ" nên máy coi đầu tháng quỹ bằng 0.'})
     kq['ton_cuoi'] = ton
+    kq['ton_ngay'] = [[k, ton_ngay[k]] for k in sorted(ton_ngay)][:400]
     kq['theo_loai'], kq['ung'], kq['luong'] = list(loai_tong.values()), list(ung.values()), list(luong.values())
     sai.sort(key=lambda x: x['dong'])
     nhac.sort(key=lambda x: x['dong'])
