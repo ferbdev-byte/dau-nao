@@ -129,6 +129,45 @@ def thu_muc_syncthing():
     return lam, chung
 
 
+def chung_gan(thu_muc):
+    """Thư mục Chung\\Claude nằm cạnh thư mục làm việc, khi không đọc được cấu hình Syncthing của máy (Syncthing cài kiểu khác, chạy bằng tài khoản khác).
+    Chỉ nhận thư mục có dấu của máy chủ: bản trạng thái, hoặc thư mục tram, vai, ky-nang."""
+    def la_chung(p):
+        return os.path.isdir(p) and any(os.path.exists(os.path.join(p, x)) for x in ('trang-thai.json', 'tram', 'vai', 'ky-nang'))
+    cha = os.path.dirname(os.path.normpath(thu_muc or ''))
+    for goc in (cha, os.path.dirname(cha)):
+        try:
+            ten_ds = sorted(os.listdir(goc)) if goc else []
+        except OSError:
+            continue
+        for t in ten_ds:
+            if t.lower().startswith('chung'):
+                for p in (os.path.join(goc, t, 'Claude'), os.path.join(goc, t)):
+                    if la_chung(p):
+                        return p
+    return ''
+
+
+def _tuoi_chung(p):
+    """Bản trạng thái máy chủ trong một thư mục Chung\\Claude đã cũ bao nhiêu giây; không có thì None."""
+    try:
+        return max(0.0, time.time() - os.path.getmtime(os.path.join(p, 'trang-thai.json'))) if p else None
+    except OSError:
+        return None
+
+
+def tim_chung(thu_muc, dang_co=''):
+    """Thư mục Chung\\Claude dùng được nhất lúc này: trong các chỗ tìm thấy (cấu hình đang ghi, Syncthing của máy, cạnh thư mục làm việc), lấy chỗ có bản
+    trạng thái máy chủ mới nhất. Cấu hình trỏ vào một thư mục cũ không còn đồng bộ thì chỗ đang đồng bộ thật sẽ thắng."""
+    ung = []
+    for p in (dang_co, thu_muc_syncthing()[1], chung_gan(thu_muc)):
+        if p and os.path.isdir(p) and p not in ung:
+            ung.append(p)
+    if not ung:
+        return ''
+    return min(ung, key=lambda p: (_tuoi_chung(p) is None, _tuoi_chung(p) or 0, ung.index(p)))
+
+
 # ---------- máy mới xin nối vào kho: Bàn Việc tự thêm máy chủ vào Syncthing của máy này, rồi chờ người điều hành duyệt trên trang điều hành ----------
 _MA_MAY = re.compile(r'\b([A-Z2-7]{7}(?:-[A-Z2-7]{7}){7})\b')
 
@@ -275,7 +314,7 @@ def cai_dat():
             tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
     if not tm or not os.path.isdir(tm):
         return None
-    c = {'thu_muc': tm, 'chung': chung, 'tac_nhan': [{'ten': 'claude-1'}]}
+    c = {'thu_muc': tm, 'chung': chung or chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
     c['tu_chay'] = hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.') and cai_tu_chay()
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
@@ -425,14 +464,14 @@ def main():
         return 2
     if not (c.get('chung') and os.path.isdir(c['chung'])):   # thư mục Chung được chia sẻ sau lúc cài: tự nhận, khỏi phải cài lại
         nhan_tu_may_chu()
-        _lam, ch = thu_muc_syncthing()
-        if ch and os.path.isdir(ch):
-            c['chung'] = ch
-            try:
-                with open(CAU_HINH, 'w', encoding='utf-8') as f:
-                    json.dump(c, f, ensure_ascii=False, indent=1)
-            except OSError:
-                pass
+    ch = tim_chung(c['thu_muc'], c.get('chung') or '')       # cấu hình trỏ vào chỗ cũ, hay Syncthing của máy không đọc được: lấy chỗ đang đồng bộ thật
+    if ch and ch != c.get('chung'):
+        c['chung'] = ch
+        try:
+            with open(CAU_HINH, 'w', encoding='utf-8') as f:
+                json.dump(c, f, ensure_ascii=False, indent=1)
+        except OSError:
+            pass
     p = ban_moi(c.get('chung') or '')
     if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca
         time.sleep(3)
@@ -499,7 +538,7 @@ def chay_ca(c, nen=False):
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp BanViec.exe để mở cửa sổ
         giao_dien.mo_cua_so(cong)
-    giao_dien.S['tim_chung'] = lambda: thu_muc_syncthing()[1]
+    giao_dien.S['tim_chung'] = lambda: tim_chung(c['thu_muc'], giao_dien.S.get('chung') or '')
     giao_dien.S['ten'] = ten_nhan_vien(c['thu_muc'])
     giao_dien.S['cap_nhat'] = lambda: (lambda p: bool(p) and cap_nhat(p, False))(ban_moi(chung))
     dem = 0

@@ -6,6 +6,7 @@ Cập nhật lần cuối: 16/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 16/11/2026 | #87 | Tài khoản kế toán dùng lại đúng giao diện Bàn Việc (văn phòng 3D, cục nam châm, đường bay của file) thay cho màn hình trắng: cột việc có bảng Sổ sách với dải bảy ngày và bảng Việc của bàn; Bàn Việc tự tìm thư mục Chung nằm cạnh thư mục làm việc khi không đọc được cấu hình Syncthing, và bỏ chỗ ghi cũ không còn đồng bộ |
 | 16/11/2026 | #86 | Bộ đọc sổ quỹ đứng vững trước file lạ: ô có giá trị không phải số tiền, file hỏng hay file cài bẫy chỉ thành một dòng báo, không làm phòng Sổ Sách dừng; đã mở sổ mẫu bằng LibreOffice, tính lại và lưu, kết quả kiểm khớp từng dòng |
 | 16/11/2026 | #85 | Quy trình sổ quỹ chạy thử cho kế toán nội bộ: tờ hướng dẫn và file mẫu là kỹ năng chung của công ty (lương, ứng lương, chi hoạt động, thu); Bàn Việc kế toán tạo sổ tháng từ mẫu và bày tờ hướng dẫn; máy chủ tự kiểm sổ bằng mã mỗi khi file về, trợ lý nhận xét thêm theo đúng tờ hướng dẫn, kết quả chỉ người điều hành xem |
 | 16/11/2026 | #84 | Sổ sách kế toán là của công ty: mỗi file về tới máy chủ được chép ngay một bản vào `Luu-tru\_Ke-toan`, xếp theo ngày, chỉ thêm; người dùng xoá hay sửa trên máy mình thì bản đã giữ vẫn còn |

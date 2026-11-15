@@ -2993,7 +2993,7 @@ class SoSachKeToan(unittest.TestCase):
             self.assertEqual(f.read(), b'so lieu ngay')
         viet(os.path.join(self.nha, 'Ke-toan', 'Tu luu thang vao thu muc.xlsx'), 'kế toán tự lưu, không qua Bàn Việc')
         d = goi('/api/ke-toan', cookie=ck)[1]
-        self.assertEqual(d['quy_trinh'], [])                                     # máy này chưa có thư mục Chung nên chưa có việc nào của công ty để bày
+        self.assertEqual((d['quy_trinh'], d['co_chung']), ([], False))           # máy này chưa có thư mục Chung nên chưa có việc nào của công ty để bày, và trang nói rõ lý do
         self.assertIn('loi', goi('/api/ke-toan/so', {'ma': 'so-quy'}, ck)[1])
         self.assertIn('loi', goi('/api/ke-toan/huong-dan?ma=so-quy', cookie=ck)[1])
         self.assertEqual((d['so_hom_nay'], sorted(x['ten'] for x in d['hom_nay'])), (3, sorted([nay + '/Sổ quỹ 16-11.xlsx', nay + '/Sổ quỹ 16-11 (2).xlsx', 'Tu luu thang vao thu muc.xlsx'])))
@@ -3115,7 +3115,7 @@ class QuyTrinhSoQuy(unittest.TestCase):
         can = ph.can_de_y(tt2, t1 + 30)
         self.assertEqual([(w['ma'], w['lenh']) for w in can], [('sosach-so-quy-sai', 'xem-kiem')])
         lo = json.dumps([tt2, the, ph.lenh(tt2), phong.mo_ta(ph, tt2, t1 + 30)], ensure_ascii=False)    # những thứ này đi cả về máy nhân viên
-        for cam in ('Nguyễn Văn Nam', 'Hoà Phát', '2.000.000', '2000000', '117', 'So-quy'):
+        for cam in ('Nguyễn Văn Nam', 'Hoà Phát', '2.000.000', '2000000', '117.500.000', '117500000', '80000000', 'So-quy'):   # số tiền viết đủ: một mẩu như 117 có thể tình cờ nằm trong mốc giờ
             self.assertNotIn(cam, lo)
         self.assertEqual(ph.lenh(tt2)[:2], [('xem-kiem', 'Xem kết quả kiểm sổ quỹ'), ('mo-kho', 'Mở kho sổ sách của công ty')])
         self.assertIn('msg', ph.lam('xem-kiem', tt2))                            # kết quả đầy đủ chỉ nằm trên máy chủ, người điều hành mở ra xem
@@ -3263,6 +3263,30 @@ class QuyTrinhSoQuy(unittest.TestCase):
             f.write(b'file mau that cua cong ty')
         with open(so_sach_bv.lay_so(chung, self.nha, 'so-quy', now + 60 * 86400)[0], 'rb') as f:
             self.assertEqual(f.read(), b'file mau that cua cong ty')
+
+    def test_ban_viec_tu_tim_thu_muc_chung_canh_thu_muc_lam_viec(self):
+        """Không đọc được cấu hình Syncthing của máy, hoặc cấu hình trỏ vào một chỗ cũ: Bàn Việc vẫn tìm ra thư mục Chung đang đồng bộ thật."""
+        import khoi_dong
+        goc = tempfile.mkdtemp(prefix='tim-chung-', dir=TMP)
+        lam, that, cu = os.path.join(goc, 'Sync', 'Kho-An'), os.path.join(goc, 'Sync', 'Chung', 'Claude'), os.path.join(goc, 'cu', 'Chung', 'Claude')
+        os.makedirs(lam)
+        cu_ham, khoi_dong.thu_muc_syncthing = khoi_dong.thu_muc_syncthing, lambda: ([], '')      # máy này không đọc được cấu hình Syncthing
+        self.addCleanup(setattr, khoi_dong, 'thu_muc_syncthing', cu_ham)
+        self.assertEqual((khoi_dong.chung_gan(lam), khoi_dong.tim_chung(lam)), ('', ''))
+        os.makedirs(os.path.join(goc, 'Sync', 'Chung-rac'))                     # tên giống nhưng không có dấu của máy chủ: bỏ qua
+        os.makedirs(os.path.join(that, 'ky-nang'))
+        self.assertEqual((khoi_dong.chung_gan(lam), khoi_dong.tim_chung(lam)), (that, that))
+        viet(os.path.join(cu, 'trang-thai.json'), '{}')
+        os.utime(os.path.join(cu, 'trang-thai.json'), (time.time() - 5000, time.time() - 5000))
+        self.assertEqual(khoi_dong.tim_chung(lam, cu), cu)                       # chỗ đang ghi còn bản trạng thái, chỗ kia chưa có: giữ chỗ đang ghi
+        viet(os.path.join(that, 'trang-thai.json'), '{}')
+        self.assertEqual(khoi_dong.tim_chung(lam, cu), that)                     # chỗ đang đồng bộ thật có bản mới hơn thì thắng
+        cu_s = dict(giao_dien.S)
+        self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu_s)))
+        viet(os.path.join(that, 'trang-thai.json'), json.dumps({'staff': [], 'phong': []}))
+        giao_dien.S.update(thu_muc=lam, chung=cu, tim_chung=lambda: khoi_dong.tim_chung(lam, giao_dien.S.get('chung') or ''), tim_luc=0)
+        s = giao_dien.may_chu()                                                  # đang chạy mà chỗ ghi đã cũ quá mười lăm phút: tự chuyển sang chỗ mới
+        self.assertEqual((giao_dien.S['chung'], s['_tuoi'] < 60), (that, True))
 
     def test_file_mau_csv_co_loi_dan_trong_tieu_de_cot(self):
         x = lambda t: zipfile.ZipFile(io.BytesIO(tram.csv_sang_xlsx(t))).read('xl/worksheets/sheet1.xml').decode('utf-8')   # noqa: E731
