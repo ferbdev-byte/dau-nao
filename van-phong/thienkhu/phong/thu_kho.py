@@ -3,6 +3,9 @@
 
 Đây là một toà có sẵn trên trang (mã `backup`): trang tự vẽ nó, nên phòng này không nằm trong `server.PHONG`.
 Sao lưu chỉ chép một chiều từ kho ra; bản cũ của file bị ghi đè được giữ trong `Kho-cu`. Phòng không bao giờ xoá gì trong kho.
+
+Nối cloud: phòng chỉ bảo rclone mở trang đăng nhập của Google trong trình duyệt trên máy chủ. Người điều hành tự đăng nhập ở đó.
+Phòng không bao giờ thấy mật khẩu hay mã truy cập: rclone tự cất mã trong file cấu hình của nó, ngoài kho, và phòng không đọc file đó.
 """
 import datetime
 import os
@@ -14,30 +17,97 @@ from . import Phong
 class ThuKho(Phong):
     ma, ten, mau, nhip, co_san = 'backup', 'Thủ Kho', '#e3a008', 3, True
     vai_tro = 'Thủ Kho: sao lưu kho ra cloud và ổ ngoài'
+    HAN_DANG_NHAP = 300      # giây chờ người điều hành đăng nhập Google trong trình duyệt
 
-    def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi):
+    def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None):
         self.kho, self.dich, self.nhat_ky, self.remote, self.bo_qua = kho, dich, nhat_ky, remote, tuple(bo_qua)
         self.chay, self.bao, self.nhan, self.bao_loi = chay, bao, nhan, bao_loi
         # dich() → (đường dẫn rclone hoặc None, có remote cloud không, (gốc ổ ngoài, nhãn) hoặc None)
         # chay(lệnh, hết giờ) → mã thoát; bao(loại, chữ) ghi nhật ký; nhan(chữ) báo người điều hành; bao_loi() ghi lỗi
         self.khoa = threading.Lock()            # mỗi lúc chỉ một lượt sao lưu
+        # chay_noi(lệnh, hết giờ, thay_link) → mã thoát; ném TimeoutExpired khi quá giờ. thay_link(đường link) được gọi khi rclone in ra link đăng nhập
+        self.chay_noi, self.khoa_noi = chay_noi, threading.Lock()
+        self._noi = {'tt': '', 'loi': '', 'link': ''}   # tt: rỗng, 'dang-cho', 'xong' hoặc 'loi'
         self._dich, self._dich_luc = (None, False, None), 0
 
     def dau(self):
-        return {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}
+        return {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': ''}
 
     def kiem(self, truoc, now):
         if now - self._dich_luc > 60:           # dò rclone và ổ ngoài mỗi phút một lần là đủ
             self._dich_luc, self._dich = now, self.dich()
         tg = self._dich
         return {'installed': bool(tg[0]), 'last': os.path.getmtime(self.nhat_ky) if os.path.exists(self.nhat_ky) else None,
-                'cloud': tg[1], 'ext': tg[2][1] if tg[2] else None, 'running': self.khoa.locked()}
+                'cloud': tg[1], 'ext': tg[2][1] if tg[2] else None, 'running': self.khoa.locked(),
+                'noi': self._noi['tt'], 'noi_loi': self._noi['loi'], 'noi_link': self._noi['link']}
 
     def lenh(self, tt):
-        return [('sao-luu', 'Sao lưu ngay')]
+        return [('sao-luu', 'Sao lưu ngay')] + ([('ngat-drive', 'Ngắt Google Drive')] if tt.get('cloud') else [('noi-drive', 'Đăng nhập Google Drive')])
 
     def lam(self, lenh, tt):
-        return self.sao_luu() if lenh == 'sao-luu' else Phong.lam(self, lenh, tt)
+        lam = {'sao-luu': self.sao_luu, 'noi-drive': self.noi_drive, 'ngat-drive': self.ngat_drive}.get(lenh)
+        return lam() if lam else Phong.lam(self, lenh, tt)
+
+    def noi_drive(self):
+        """Nối Google Drive làm nơi nhận bản sao lưu. rclone mở trang đăng nhập của Google trong trình duyệt trên máy chủ.
+
+        Phạm vi xin là drive.file: rclone chỉ thấy những file do chính nó đưa lên, không thấy phần còn lại của Drive."""
+        rc, cloud, _ext = self.dich()
+        if not rc:
+            return {'error': 'Chưa cài rclone trên máy host.'}
+        if cloud:
+            return {'msg': 'Google Drive đã nối rồi. Muốn đổi tài khoản thì ngắt trước rồi đăng nhập lại.'}
+        if not self.chay_noi or not self.khoa_noi.acquire(blocking=False):
+            return {'error': 'Đang chờ đăng nhập Google trong trình duyệt trên máy host. Đăng nhập cho xong, hoặc chờ %d phút rồi bấm lại.' % (self.HAN_DANG_NHAP // 60)}
+        self._noi = {'tt': 'dang-cho', 'loi': '', 'link': ''}
+
+        def thay_link(u):
+            self._noi = dict(self._noi, link=str(u)[:200])
+
+        def work():
+            loi = ''
+            try:
+                ma = self.chay_noi([rc, 'config', 'create', self.remote, 'drive', 'scope=drive.file'], self.HAN_DANG_NHAP, thay_link)
+                if ma != 0:
+                    loi = 'rclone không nối được Google Drive (mã %d).' % ma
+                elif self.chay([rc, 'lsd', self.remote + ':'], 60) != 0:      # hỏi Drive một lần: mã truy cập dùng được thật
+                    loi = 'Đăng nhập xong nhưng chưa đọc được Google Drive. Thử đăng nhập lại.'
+            except Exception as e:
+                if type(e).__name__ == 'TimeoutExpired':
+                    loi = 'Quá %d phút chưa đăng nhập xong nên máy chủ dừng chờ. Bấm đăng nhập lại khi sẵn sàng.' % (self.HAN_DANG_NHAP // 60)
+                else:
+                    self.bao_loi()
+                    loi = 'Gặp lỗi khi nối Google Drive, xem server.log.'
+            if loi:
+                try:
+                    self.chay([rc, 'config', 'delete', self.remote], 30)      # dọn mục cấu hình dở dang, để lần sau bắt đầu sạch
+                except Exception:
+                    pass
+            self._dich_luc = 0
+            self._noi = {'tt': 'loi' if loi else 'xong', 'loi': loi, 'link': ''}
+            self.khoa_noi.release()
+            self.bao('backup', ('Nối Google Drive chưa xong: ' + loi) if loi else 'Thủ Kho đã nối Google Drive: từ giờ bản sao lưu lên cloud')
+
+        threading.Thread(target=work, daemon=True).start()
+        return {'msg': 'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập và bấm cho phép; xong thì trang này tự báo.'}
+
+    def ngat_drive(self):
+        """Gỡ Google Drive khỏi rclone trên máy chủ. Không xoá gì trên Drive."""
+        rc, cloud, _ext = self.dich()
+        if not rc or not cloud:
+            return {'error': 'Chưa nối Google Drive nào.'}
+        if self.khoa.locked():
+            return {'error': 'Thủ Kho đang sao lưu dở, chờ xong lượt này rồi ngắt.'}
+        try:
+            ma = self.chay([rc, 'config', 'delete', self.remote], 30)
+        except Exception:
+            self.bao_loi()
+            ma = 1
+        self._dich_luc, self._noi = 0, {'tt': '', 'loi': '', 'link': ''}
+        if ma != 0:
+            return {'error': 'Không ngắt được Google Drive, xem server.log.'}
+        self.bao('backup', 'Người điều hành ngắt Google Drive khỏi máy chủ. Các bản sao lưu đã có trên Drive vẫn nằm đó')
+        return {'msg': 'Đã ngắt Google Drive. Các bản sao lưu đã có trên Drive vẫn nằm đó; máy chủ không còn vào được.'}
 
     def sao_luu(self, auto=False):
         rc, cloud, ext = self.dich()

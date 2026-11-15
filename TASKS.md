@@ -4,7 +4,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Đang chờ chủ (máy không làm thay được)
 
-- [ ] Cắm một ổ cứng ngoài đặt tên `SAOLUU`, hoặc nối một tài khoản cloud cho rclone (`HUONG-DAN-SAO-LUU.md`). — Ai: chủ
+- [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`HUONG-DAN-SAO-LUU.md`). — Ai: chủ
 - [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`KET-NOI-KE-TOAN.md`). — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
@@ -24,6 +24,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Chuyển phòng Giao Liên (Syncthing) sang khuôn phòng ban mô-đun. — Ai: Claude
 - [x] Chuyển phòng Thư Ký (báo cáo ngày) sang khuôn phòng ban mô-đun. — Ai: Claude
 - [ ] Trang vẽ Giao Liên, Thủ Kho, Thư Ký từ dữ liệu phòng ban như các phòng khác; đưa vòng lặp và lịch chạy của chúng (kể cả nhắc việc) về vòng lặp chung. — Ai: Claude
+- [x] Chỗ đăng nhập Google Drive ngay trên trang, ở toà Cloud. — Ai: Claude
 - [x] Việc tự giao khi có tài liệu mới: quy tắc theo mục tài liệu, giao đội máy chủ kèm bản chép. — Ai: Claude
 - [x] Người đi lại trong văn phòng 3D không đi xuyên vách kính. — Ai: Claude
 - [x] Đo tốc độ khung hình của trang trên máy host (15/11/2026, RTX 5060 Ti, khung 975×522, chuyển động bật): mỗi khung 7 ms ở giữa, 11,7 ms ở mức 95%. Đủ 60 khung một giây, không cần hạ bóng đổ. — Ai: Claude
