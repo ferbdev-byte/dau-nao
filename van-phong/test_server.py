@@ -24,6 +24,7 @@ _ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, k
 srv.SO_TAY, srv.TIEN_LE = os.path.join(TMP, 'SO-TAY.md'), os.path.join(TMP, 'tien-le.jsonl')   # sổ tay và tiền lệ thử nằm ngoài kho thử
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402
+from thienkhu.phong.marketing import Marketing as PhongMarketing  # noqa: E402
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(os.path.dirname(HERE), 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # trạm chạy trên máy nhân viên
@@ -917,7 +918,26 @@ class KeToan(unittest.TestCase):
         self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Tay Máy vừa đọc màn hình một ứng dụng trên máy host'])
         self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
-        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen'])
+        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing'])
+
+    def test_phong_marketing_noi_vai_ky_nang_va_tro_ly(self):
+        kn, vai, doi = os.path.join(TMP, 'mk-kn'), [], {'bat': False, 'vai': [], 'nguoi': 'Doi-may-chu'}
+        viet(os.path.join(kn, 'copywriting', 'SKILL.md'), '---\nname: copywriting\n---\n')
+        ph = PhongMarketing([kn], doc_vai=lambda: vai, doi=lambda: doi)
+        the = lambda: phong.mo_ta(ph, ph.kiem(None, 1.0), 1.0)
+        self.assertEqual(the()['pill'], 'Chưa lập')                                    # chưa có vai thì phòng tắt đèn
+        vai.append({'name': 'marketing', 'desc': '', 'skills': ['copywriting', 'emails']})
+        self.assertEqual((ph.kiem(None, 1.0)['thieu'], the()['pill']), (['emails'], 'Thiếu kỹ năng'))
+        viet(os.path.join(kn, 'emails', 'SKILL.md'), 'x')
+        self.assertEqual(the()['pill'], 'Đội đang tắt')
+        doi.update(bat=True)
+        self.assertEqual(the()['pill'], 'Chưa trực')
+        t0 = ph.kiem(None, 1.0)
+        doi.update(vai=['marketing'])
+        t1 = ph.kiem(t0, 2.0)
+        self.assertEqual((the()['st'], the()['text']), ('ready', 'Trợ lý marketing đang trực, 2 kỹ năng'))
+        self.assertEqual(ph.su_kien(t0, t1, 2.0), ['Trợ lý marketing vào ca'])
+        self.assertEqual(ph.lenh(t1), [])                                              # phòng không nhận lệnh nào từ trang
 
     def test_mot_phong_ban_hong_khong_keo_sap_trang_va_bao_cao(self):
         class Hong(phong.Phong):
@@ -954,7 +974,7 @@ class KeToan(unittest.TestCase):
         self.addCleanup(go)
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
-        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'hong'])   # các phòng khác vẫn hiện
+        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'hong'])   # các phòng khác vẫn hiện
         self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'hong')['text'], 'Phòng ban này đang gặp lỗi')
         self.assertIn('phong-loi-hong', [w['ma'] for w in s['watch']])
         Hong.lenh = lambda self, tt: [('lam', 'Làm')]
