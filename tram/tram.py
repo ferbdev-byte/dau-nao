@@ -138,29 +138,34 @@ def bao(hop, ten, viec, vai='', nguon='claude', ky_nang=()):
     os.replace(tam, os.path.join(d, ten + '.json'))
 
 
+_VAI_THAY = {}   # file nhịp tim → (vai, giờ sửa của file lúc đọc được lần cuối)
+
+
 def vai_dang_truc(hop, moi=600):
     """Vai của mọi tác nhân đang trực trong thư mục làm việc này: đọc nhịp tim còn mới của từng tác nhân, xếp theo tên.
 
     Nhiều tác nhân chung một thư mục, mỗi tác nhân một vai, phải ghi cùng một khối quy tắc. Mỗi tác nhân chỉ ghi vai của riêng mình
-    thì chúng ghi đè lẫn nhau không dứt (đo trên máy chủ ngày 15/11/2026: năm tác nhân, hơn hai vạn lần ghi một ngày)."""
-    d, ra, now = os.path.join(hop, 'trang-thai'), set(), time.time()
+    thì chúng ghi đè lẫn nhau không dứt (đo trên máy chủ ngày 15/11/2026: năm tác nhân, hơn hai vạn lần ghi một ngày).
+    File nhịp tim đang bị tác nhân kia ghi thì có lúc không đọc được: khi đó dùng lại điều đã thấy lần trước, không coi là vai đã nghỉ."""
+    d, now = os.path.join(hop, 'trang-thai'), time.time()
     try:
         ten_ds = os.listdir(d)
     except OSError:
-        return []
+        ten_ds = []
     for f in ten_ds:
         if not f.endswith('.json'):
             continue
+        p = os.path.join(d, f)
         try:
-            if now - os.path.getmtime(os.path.join(d, f)) > moi:
+            mt = os.path.getmtime(p)
+            if now - mt > moi:
+                _VAI_THAY.pop(p, None)
                 continue
-            with open(os.path.join(d, f), encoding='utf-8') as fh:
-                v = str(json.load(fh).get('vai') or '').strip().lower()
+            with open(p, encoding='utf-8') as fh:
+                _VAI_THAY[p] = (str(json.load(fh).get('vai') or '').strip().lower(), mt)
         except (OSError, ValueError, AttributeError):
             continue
-        if _TEN_KN.match(v):
-            ra.add(v)
-    return sorted(ra)
+    return sorted({v for p, (v, t) in _VAI_THAY.items() if os.path.dirname(p) == d and now - t <= moi and _TEN_KN.match(v)})
 
 
 def can_cua(p):
@@ -1079,12 +1084,14 @@ def soan_khoi_dau(thu_muc, chung=None, vai_ds=(), may=False, liet_ke=True):
 
 
 def _dat_khoi(p, khoi):
-    """Đặt khối quy tắc vào một file: thay khối cũ nếu có, không thì thêm lên đầu. Giữ nguyên phần người dùng tự viết. Trả về True nếu có ghi."""
+    """Đặt khối quy tắc vào đầu file p, giữ nguyên phần người dùng tự viết bên ngoài khối. Trả về True nếu file đổi."""
     try:
         with open(p, encoding='utf-8-sig', errors='replace') as f:
             cu = f.read()
-    except OSError:
+    except FileNotFoundError:
         cu = None
+    except OSError:
+        return False   # file đang bị tiến trình khác giữ: lượt sau ghi. Coi là "chưa có file" thì sẽ ghi mất phần người dùng tự viết
     if cu is None:
         moi = khoi + '\n'
     else:
@@ -1097,9 +1104,16 @@ def _dat_khoi(p, khoi):
     if moi == cu:
         return False
     tam = '%s.%d.tram' % (p, os.getpid())   # mỗi tiến trình một file tạm: hai Bàn Việc cùng ghi không trộn chữ của nhau
-    with open(tam, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(moi)
-    os.replace(tam, p)
+    try:
+        with open(tam, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(moi)
+        os.replace(tam, p)
+    except OSError:
+        try:
+            os.remove(tam)   # file đích đang bị tiến trình khác giữ: bỏ lượt này, không để lại file tạm
+        except OSError:
+            pass
+        return False
     return True
 
 
@@ -1177,6 +1191,12 @@ def dat_khoi_dau(thu_muc, chung=None, vai_ds=(), nha=None):
     ~/.gemini/GEMINI.md, ~/.claude/skills. Nhờ vậy trợ lý cá nhân mở ở bất kỳ thư mục nào trên máy cũng đọc quy tắc trước.
     Gọi lúc Bàn Việc vào ca và mỗi vòng trực; chỉ ghi khi có thay đổi. Trả về danh sách file đã ghi lại."""
     with _KHOA_KHOI_DAU:
+        try:
+            for f in os.listdir(thu_muc):   # file tạm của một Bàn Việc đã dừng giữa chừng
+                if re.fullmatch(r'(CLAUDE|AGENTS|GEMINI)\.md(\.\d+)?\.tram', f) and time.time() - os.path.getmtime(os.path.join(thu_muc, f)) > 60:
+                    os.remove(os.path.join(thu_muc, f))
+        except OSError:
+            pass
         vai_ds = sorted(set(vai_ds) | set(vai_dang_truc(os.path.join(thu_muc, HOP_THU))))   # mọi tác nhân trong thư mục ghi cùng một khối
         khoi = soan_khoi_dau(thu_muc, chung, vai_ds)
         doi = [f for f in FILE_KHOI_DAU if _dat_khoi(os.path.join(thu_muc, f), khoi)]
