@@ -2053,7 +2053,7 @@ def attention(s):
     d = datetime.datetime.now()
     now, tt = time.time(), phong_xem()
     them = [w for ph in PHONG for w in phong.dieu_can_de_y(ph, tt.get(ph.ma) or ph.dau(), now, phong_bao_loi(ph.ma))]
-    return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them)
+    return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them, khong_gui=(DOI_NGUOI,))
 
 
 def watch_list(s, bo=()):

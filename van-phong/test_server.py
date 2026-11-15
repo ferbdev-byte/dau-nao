@@ -296,6 +296,12 @@ class HopThu(unittest.TestCase):
         self.assertTrue(any(w['ma'] == 'linh-canh' for w in W))
         self.assertTrue(all(set(w) == {'muc', 'ma', 'text', 'goi_y', 'do', 'nut', 'ai'} for w in W))
 
+    def test_doi_may_chu_khong_bi_nhac_chua_gui_file(self):
+        with srv.lock:
+            trang = json.loads(json.dumps(srv.snap))
+        w = srv.attention(dict(trang, staff_base=[{'name': srv.DOI_NGUOI, 'last': None}, {'name': 'Lan', 'last': None}]))
+        self.assertEqual([x['ai'] for x in w if x['ma'] in ('chua-gui', 'vang')], ['Lan'])   # đội máy chủ không có máy nào phải gửi file về
+
 
 class Tram(unittest.TestCase):
     """Bàn Việc trên máy nhân viên và trung tâm chỉ gặp nhau qua file. Ở đây Claude được thay bằng một hàm giả."""
