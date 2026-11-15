@@ -11,9 +11,11 @@ Chỉ dùng thư viện chuẩn. Nội dung file là dữ liệu của người 
 import collections
 import csv
 import datetime
+import hashlib
 import html
 import io
 import json
+import math
 import os
 import re
 import unicodedata
@@ -24,6 +26,9 @@ MA = 'so-quy'                 # tên kỹ năng chung của công ty cho việc 
 THU_KIEM = '_kiem'            # trong kho sổ sách của công ty: kết quả kiểm của từng sổ
 TOI_DA_TEP = 20000000
 TOI_DA_HANG = 5000
+TOI_DA_PHAN = 15000000         # một phần XML trong file sau khi giải nén; sổ quỹ thật chỉ vài trăm KB, lớn hơn là file lạ hoặc bom nén
+TOI_DA_O = 300                # số ký tự giữ lại của một ô
+TOI_DA_TIEN = 1e13            # số tiền lớn hơn mức này (mười nghìn tỷ đồng) coi là gõ nhầm, không đưa vào phép cộng
 TOI_DA_NEU = 60               # số chỗ sai, số chỗ nên xem được kể ra
 YEN = 300                     # sổ đứng yên chừng này giây thì trợ lý mới đọc: tránh đọc lúc người ghi còn đang lưu dở
 _SN = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
@@ -44,18 +49,17 @@ def la_so_quy(ten):
 
 
 # ---------- đọc Excel ----------
-def _phan(z, ten, tran=40000000):
+def _phan(z, ten, tran=TOI_DA_PHAN):
+    """Một phần XML trong file nén, hoặc None khi không có, quá lớn, hỏng, hay có khai báo DTD (file văn phòng thật không bao giờ có; đó là đường
+    của bom thực thể). File do máy khác gửi về nên mọi lỗi giải nén và phân tích đều thành None chứ không ném ra ngoài."""
     try:
         if z.getinfo(ten).file_size > tran:
             return None
-    except KeyError:
-        return None
-    d = z.read(ten)
-    if b'<!DOCTYPE' in d[:4000] or b'<!ENTITY' in d[:4000]:      # file văn phòng thật không bao giờ có khai báo này
-        return None
-    try:
+        d = z.read(ten)
+        if b'<!DOCTYPE' in d or b'<!ENTITY' in d:
+            return None
         return ET.fromstring(d)
-    except ET.ParseError:
+    except Exception:
         return None
 
 
@@ -70,8 +74,17 @@ def doc_xlsx(data):
     """Các hàng của trang tính đầu tiên: danh sách (số hàng trong Excel, [giá trị từng ô dạng chữ]). Ngày thành năm-tháng-ngày, công thức lấy giá trị
     Excel đã tính; công thức chưa có giá trị thì coi là ô trống. File hỏng, có mật khẩu hoặc không phải Excel thì ném ValueError."""
     try:
+        return _doc_xlsx(data)
+    except ValueError:
+        raise
+    except Exception as e:            # file do máy khác gửi về: bất cứ lỗi nào khi đọc cũng chỉ có nghĩa là "không đọc được"
+        raise ValueError('file hỏng (%s)' % type(e).__name__)
+
+
+def _doc_xlsx(data):
+    try:
         z = zipfile.ZipFile(io.BytesIO(data))
-    except (zipfile.BadZipFile, OSError):
+    except Exception:
         raise ValueError('không mở được file')
     so, qh = _phan(z, 'xl/workbook.xml'), _phan(z, 'xl/_rels/workbook.xml.rels')
     if so is None or qh is None:
@@ -113,13 +126,15 @@ def doc_xlsx(data):
             elif kieu == 'n' and gt:
                 try:
                     x, s_ = float(gt), int(c.get('s', '0') or 0)
-                    if s_ < len(kieu_ngay) and kieu_ngay[s_] and 1 <= x < 200000:
+                    if not math.isfinite(x):
+                        pass                                # inf, nan: giữ nguyên chữ, bộ kiểm sẽ báo là không phải số
+                    elif s_ < len(kieu_ngay) and kieu_ngay[s_] and 1 <= x < 200000:
                         gt = (moc + datetime.timedelta(seconds=round(x * 86400))).strftime('%Y-%m-%d')
                     else:
                         gt = str(int(x)) if x == int(x) and abs(x) < 1e15 else repr(round(x, 4))
-                except ValueError:
+                except (ValueError, OverflowError):
                     pass
-            o.append(' '.join(gt.split()))
+            o.append(' '.join(gt[:TOI_DA_O * 4].split())[:TOI_DA_O])
         while o and not o[-1]:
             o.pop()
         try:
@@ -176,9 +191,10 @@ def _tien(v):
     if re.fullmatch(r'-?\d{1,3}([.,]\d{3})+', t):
         t = t.replace('.', '').replace(',', '')
     try:
-        return float(t), True
+        x = float(t)
     except ValueError:
         return None, False
+    return (x, True) if math.isfinite(x) and abs(x) <= TOI_DA_TIEN else (None, False)     # inf, nan và số lớn vô lý không được vào phép cộng
 
 
 def _ngay(v):
@@ -315,8 +331,8 @@ def kiem(hang, hom_nay):
 
 # ---------- kết quả trên đĩa: mỗi sổ một file JSON và một trang cho người điều hành mở ----------
 def ten_tep(khoa):
-    """Tên file kết quả của một sổ, từ 'bàn/đường dẫn trong Ke-toan'."""
-    return re.sub(r'[^0-9A-Za-zÀ-ỹ._\- ]+', '_', khoa.replace('/', '__'))[:150]
+    """Tên file kết quả của một sổ, từ 'bàn/đường dẫn trong Ke-toan': phần đọc được, cộng tám ký tự băm để hai sổ khác nhau không bao giờ trùng tên."""
+    return re.sub(r'[^0-9A-Za-zÀ-ỹ._\- ]+', '_', khoa.replace('/', '__')).strip(' .')[:120] + '-' + hashlib.sha256(khoa.encode('utf-8')).hexdigest()[:8]
 
 
 def doc(thu, khoa):
@@ -345,8 +361,11 @@ def soat(thu, khoa, ban_ten, nguon, dau, now):
     cu = doc(thu, khoa) or {}
     try:
         kq = kiem(doc_tep(nguon), datetime.date.fromtimestamp(now))
-    except ValueError as e:
-        kq = dict(kiem([], datetime.date.fromtimestamp(now)), sai=[{'dong': 0, 'loi': 'Máy không đọc được file này: %s. File có thể đang hỏng hoặc đặt mật khẩu.' % e}], so_sai=1, thieu_cot=[])
+        trang({'kq': kq, 'luc': now})                       # kết quả phải dựng được thành trang; không thì coi như không đọc được
+        json.dumps(kq, allow_nan=False)
+    except Exception as e:                                  # một file lạ không bao giờ được làm hỏng cả phòng: mọi lỗi thành một dòng báo
+        ly_do = str(e) if isinstance(e, ValueError) and len(str(e)) < 80 and 'convert' not in str(e) else 'file có nội dung máy không xử lý được'
+        kq = dict(kiem([], datetime.date.fromtimestamp(now)), sai=[{'dong': 0, 'loi': 'Máy không đọc được file này: %s. File có thể đang hỏng hoặc đặt mật khẩu.' % ly_do}], so_sai=1, thieu_cot=[])
     ban = {'v': 1, 'khoa': khoa, 'ban': ban_ten, 'ten': khoa.split('/', 1)[-1], 'nguon': nguon, 'dau': list(dau), 'luc': now, 'kq': kq, 'ai': cu.get('ai')}
     luu(thu, ban)
     return ban

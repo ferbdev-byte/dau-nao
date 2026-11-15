@@ -6,6 +6,7 @@ Cập nhật lần cuối: 16/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 16/11/2026 | #86 | Bộ đọc sổ quỹ đứng vững trước file lạ: ô có giá trị không phải số tiền, file hỏng hay file cài bẫy chỉ thành một dòng báo, không làm phòng Sổ Sách dừng; đã mở sổ mẫu bằng LibreOffice, tính lại và lưu, kết quả kiểm khớp từng dòng |
 | 16/11/2026 | #85 | Quy trình sổ quỹ chạy thử cho kế toán nội bộ: tờ hướng dẫn và file mẫu là kỹ năng chung của công ty (lương, ứng lương, chi hoạt động, thu); Bàn Việc kế toán tạo sổ tháng từ mẫu và bày tờ hướng dẫn; máy chủ tự kiểm sổ bằng mã mỗi khi file về, trợ lý nhận xét thêm theo đúng tờ hướng dẫn, kết quả chỉ người điều hành xem |
 | 16/11/2026 | #84 | Sổ sách kế toán là của công ty: mỗi file về tới máy chủ được chép ngay một bản vào `Luu-tru\_Ke-toan`, xếp theo ngày, chỉ thêm; người dùng xoá hay sửa trên máy mình thì bản đã giữ vẫn còn |
 | 16/11/2026 | #83 | Bỏ sổ thu chi trong Bàn Việc. Tài khoản kế toán mở ra màn hình bỏ sổ sách: kế toán làm số liệu bằng công cụ quen dùng, cuối ngày thả file vào hoặc lưu thẳng vào thư mục `Ke-toan`, máy tự đồng bộ về máy chủ; toà Sổ Sách đếm file đã nhận hôm nay và mở thư mục đó |
