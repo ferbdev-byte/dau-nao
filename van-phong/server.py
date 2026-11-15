@@ -565,9 +565,32 @@ def _chay_rclone(lenh, het_gio):
     return subprocess.run(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN).returncode
 
 
+_LINK_DN = re.compile(r'http://127\.0\.0\.1:53682/auth\?state=[A-Za-z0-9_\-]+')
+
+
+def _chay_noi(lenh, het_gio, thay_link):
+    """Chay rclone noi cloud va cho nguoi dieu hanh dang nhap xong. rclone tu mo trinh duyet; dong no in ra co duong link dang nhap
+    (chi mo duoc tren chinh may nay), dua link do len trang de mo lai khi trinh duyet khong tu bat. Khong ghi dong nao cua rclone vao nhat ky,
+    va khong doc dau ra chinh cua no: do la noi rclone in muc cau hinh vua tao."""
+    p = subprocess.Popen(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=NOWIN)
+
+    def doc():
+        for dong in iter(p.stderr.readline, b''):
+            m = _LINK_DN.search(dong.decode('utf-8', 'replace'))
+            if m:
+                thay_link(m.group(0))
+    threading.Thread(target=doc, daemon=True).start()
+    try:
+        return p.wait(timeout=het_gio)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        raise
+
+
 # Thu Kho la mot phong ban mo-dun (thienkhu/phong/thu_kho.py); may chu dua trang thai len trang duoi khoa backup
 THU_KHO = ThuKho(KHO, dich=lambda: backup_targets(), nhat_ky=RCLONE_LOG, remote=REMOTE, bo_qua=BK_EXCL, chay=lambda lenh, het_gio: _chay_rclone(lenh, het_gio),
-                 bao=lambda loai, chu: emit(loai, chu), nhan=lambda chu: notify(chu), bao_loi=lambda: logerr())
+                 bao=lambda loai, chu: emit(loai, chu), nhan=lambda chu: notify(chu), bao_loi=lambda: logerr(),
+                 chay_noi=lambda lenh, het_gio, thay: _chay_noi(lenh, het_gio, thay))
 backing = THU_KHO.khoa
 
 
@@ -2246,6 +2269,10 @@ def act(b):
         return {'msg': 'Đã gửi một tin thử qua Telegram.'} if notify('Tin thử từ trang điều hành.') else {'error': 'Telegram không nhận tin. Kiểm tra token và chat id.'}
     if do == 'backup':
         return backup_run()
+    if do == 'cloud_noi':
+        return THU_KHO.noi_drive()
+    if do == 'cloud_ngat':
+        return THU_KHO.ngat_drive()
     if do == 'rescan':
         try:
             base, key = st_conf()
@@ -2409,7 +2436,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'backup', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
+                if do in ('assign', 'task', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
@@ -2439,6 +2466,7 @@ def tt_cong_khai():
         for a in u.get('agents', []):
             if a.get('viec'):
                 a['viec'] = 'Đang làm việc' if a.get('active') else 'Đang chờ việc'
+    s['backup'] = dict(s.get('backup') or {}, noi_loi='', noi_link='')   # link dang nhap chi mo duoc tren may chu, khong dua ve may nhan vien
     return s
 
 
