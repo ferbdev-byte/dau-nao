@@ -12,7 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, phong, quan_ly, tai_khoan, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 from thienkhu.phong.marketing import Marketing  # noqa: E402
@@ -768,6 +768,42 @@ KH_DIR = os.path.join(LOG_DIR, 'ke-hoach')
 kh_lock = threading.Lock()        # giu KE_HOACH
 lap_khoa = threading.Lock()       # moi luc dau nao lap mot ke hoach
 KE_HOACH = {}
+
+
+def tk_act(do, b):
+    """Tai khoan Ban Viec cua tung ban: dat mat khau, khoa hoac mo khoa, doi quyen. May chu chi ghi muoi va ma bam vao thu muc cua dung ban do;
+    mat khau khong duoc luu, khong vao nhat ky, khong vao loi tra ve."""
+    nguoi = str(b.get('staff', ''))
+    with lock:
+        names = [u['name'] for u in snap['staff_base']]
+    if nguoi not in names:
+        return {'error': 'Không có nhân viên đó trong kho.'}
+    if nguoi == DOI_NGUOI:
+        return {'error': 'Đội máy chủ làm ngay trên máy host, không dùng Bàn Việc nên không cần tài khoản.'}
+    now = time.time()
+    quyen = ['ke-toan'] if b.get('ke_toan') else []
+    try:
+        if do == 'tk_dat':
+            loi = tai_khoan.loi_mat_khau(b.get('mat_khau'))
+            if loi:
+                return {'error': loi}
+            tai_khoan.ghi(KHO, nguoi, tai_khoan.soan(nguoi, b['mat_khau'], quyen, now))
+            emit('hub', 'Người điều hành đặt mật khẩu Bàn Việc cho %s%s' % (nguoi, ', được ghi sổ thu chi' if quyen else ''), owner=nguoi)
+            return {'msg': 'Đã đặt mật khẩu Bàn Việc cho %s. Máy của %s nhận sau khi đồng bộ; đang mở Bàn Việc thì phải đăng nhập lại.' % (nguoi, nguoi)}
+        cu = tai_khoan.moi_nhat(KHO, nguoi)
+        if not cu:
+            return {'error': '%s chưa có tài khoản. Đặt mật khẩu trước.' % nguoi}
+        if do == 'tk_khoa':
+            khoa = not cu.get('khoa')
+            tai_khoan.doi(KHO, nguoi, now, khoa=khoa)
+            emit('hub', 'Người điều hành %s tài khoản Bàn Việc của %s' % ('khoá' if khoa else 'mở khoá', nguoi), owner=nguoi)
+            return {'msg': ('Đã khoá tài khoản của %s. Bàn Việc trên máy đó không vào được nữa sau khi đồng bộ.' if khoa else 'Đã mở khoá tài khoản của %s. Mật khẩu vẫn như cũ.') % nguoi}
+        tai_khoan.doi(KHO, nguoi, now, quyen=quyen)
+        emit('hub', 'Người điều hành %s quyền ghi sổ thu chi của %s' % ('cho' if quyen else 'thu lại', nguoi), owner=nguoi)
+        return {'msg': ('%s được ghi sổ thu chi.' if quyen else '%s không còn ghi sổ thu chi.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
+    except OSError:
+        logerr()
+        return {'error': 'Không ghi được file tài khoản, xem server.log.'}
 
 
 def viec_lam_lai(nguoi, ma, gop_y):
@@ -2272,6 +2308,8 @@ def act(b):
             return {'error': 'Việc này vừa được giao rồi.'}
         return {'msg': 'Đã đặt việc %s vào hộp thư của %s%s. %s sẽ thấy khi máy đồng bộ.' % (
             ma, name, (' cho vai ' + can) if can else '', ('Tác nhân giữ vai %s' % can) if can else 'Claude của ' + name)}
+    if do in ('tk_dat', 'tk_khoa', 'tk_quyen'):
+        return tk_act(do, b)
     if do == 'task_lai':
         return viec_lam_lai(str(b.get('staff', '')), str(b.get('id', '')), str(b.get('gop_y', '')))
     if do == 'kn_xoa':
@@ -2451,6 +2489,7 @@ def snapshot(since):
     staff, tasks = s.pop('staff_base', []), []
     for u in staff:
         u['devices'] = by.get(u['name'].lower(), [])
+        u['tai_khoan'] = tai_khoan.xem(KHO, u['name'])
         tasks += u.pop('tasks', [])
     s['staff'] = staff
     mo = sorted((t for t in tasks if t['state'] != mien.XONG), key=lambda t: t['created'])[:100]
@@ -2540,7 +2579,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_dat', 'tk_khoa', 'tk_quyen', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
@@ -2568,6 +2607,7 @@ def tt_cong_khai():
     s['kinh_nghiem'] = {'bat': KN_BAT, 'ds': []}      # gop y co the nhac toi giay to rieng cua tung nguoi
     s['last_event'] = 0
     for u in s.get('staff', []):
+        u.pop('tai_khoan', None)
         for a in u.get('agents', []):
             if a.get('viec'):
                 a['viec'] = 'Đang làm việc' if a.get('active') else 'Đang chờ việc'

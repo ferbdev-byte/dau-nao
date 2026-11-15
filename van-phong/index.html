@@ -336,6 +336,13 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .tlm button[aria-pressed="true"]{background:var(--t-blue);border-color:var(--accent);color:var(--accent)}
 .tlm button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
+.khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}
+.khoa-hop{width:min(380px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:30px 28px 26px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
+.khoa-hop svg{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.khoa-hop svg circle{fill:var(--accent);stroke:none}
+.khoa-hop h2{margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.2}.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}.khoa-hop .err{color:var(--danger)}
+.khoa-hop input,.tk-o input[type=password]{font:inherit;font-size:16px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;min-width:0;box-sizing:border-box}
+.khoa-hop input:focus-visible,.tk-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.khoa-hop .btn{align-self:flex-start;margin-top:4px}
+.tk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.tk-o input[type=password]{font-size:13.5px;padding:6px 9px;flex:1 1 190px}.tk-o label{display:inline-flex;gap:6px;align-items:center;font-size:13px}.tk-o .btn{font-size:12px;padding:4px 11px}
 .lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
 .lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
 .lai-o textarea{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:13.5px;line-height:1.45;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;resize:vertical}
@@ -912,6 +919,11 @@ html.lenis,html.lenis body{height:auto}
           <h2>Quản lý <small>Claude trên máy chủ</small></h2>
           <p class="noi" id="ql-noi"></p>
           <ul class="qd" id="ql-ds"></ul>
+          <details class="gap" id="tk-hop" hidden>
+            <summary>Tài khoản Bàn Việc <small id="tk-dem"></small></summary>
+            <p class="fine">Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Đặt mật khẩu cho từng bàn ở đây rồi báo cho người đó; máy của họ nhận sau khi đồng bộ. Máy chủ chỉ lưu mã băm, không lưu mật khẩu.</p>
+            <ul class="qd" id="tk-ds"></ul>
+          </details>
           <details class="gap" id="kn-hop" hidden>
             <summary>Kinh nghiệm đã rút <small id="kn-dem"></small></summary>
             <p class="fine">Kết quả bị trả lại kèm góp ý thì bàn đó nhớ lại. Lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn trước. Dòng nào không đúng thì bỏ.</p>
@@ -1037,7 +1049,7 @@ html.lenis,html.lenis body{height:auto}
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2>Bàn Việc trên máy này</h2>
           <p class="noi" id="tram-noi"></p>
-          <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
+          <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
           <h3 class="muc">Trợ lý của tôi</h3>
           <ul class="tn" id="tram-tn"></ul>
           <h3 class="muc">Vừa xảy ra trên máy này</h3>
@@ -1046,6 +1058,18 @@ html.lenis,html.lenis body{height:auto}
       </div>
     </div>
   </main>
+
+  <div class="khoa-man" id="khoa-man" hidden>
+    <form class="khoa-hop" id="khoa-f" novalidate>
+      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="21" width="30" height="20" rx="5"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="31" r="2.6"/></svg>
+      <h2 id="khoa-ten">Bàn Việc</h2>
+      <p id="khoa-dan">Gõ mật khẩu của bàn này để vào.</p>
+      <label class="vh" for="khoa-mk">Mật khẩu</label>
+      <input id="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu">
+      <p class="err" id="khoa-err" role="alert" hidden></p>
+      <button type="submit" class="btn go" id="khoa-nut">Đăng nhập</button>
+    </form>
+  </div>
 
   <dialog class="pal" id="pal" aria-label="Tìm và ra lệnh">
     <input type="text" id="pal-in" autocomplete="off" spellcheck="false" placeholder="Gõ tên phòng ban, người, hoặc việc cần làm" aria-label="Tìm hoặc ra lệnh" aria-controls="pal-ls">
@@ -2214,7 +2238,7 @@ function updOps(){
   const k=ROOMS.map(r=>r.staff).join('|');if(k!==whoKey){whoKey=k;const v=quickWho.value;quickWho.innerHTML=ROOMS.map(r=>'<option value="'+r.id+'">'+esc(r.staff)+'</option>').join('');if(R[v])quickWho.value=v;tenNut()}
   renderOps(live?(LIVE.watch||[]):demoWatch(),live?(LIVE.tasks||[]):DEMO_T);
   renderKh();
-  renderQl();renderKn();
+  renderQl();renderKn();renderTk();
   renderLich();
   renderTl();
   renderTram();
@@ -2229,6 +2253,19 @@ const khList=()=>(live?(LIVE.ke_hoach||[]):DEMO_KH).filter(p=>p.tt!=='bo');
 /* quản lý thường trực: đang trực hay không, và các quyết định gần nhất kèm lý do */
 var qlKey='',opsNhap={},knKey='';
 /* kinh nghiệm đã rút: bàn nào, vai nào, từ việc gì, ai góp ý, đã dặn lại mấy lần; dòng nào không đúng thì bỏ */
+/* tài khoản Bàn Việc của từng bàn: đặt mật khẩu, cho ghi sổ thu chi, khoá. Ô mật khẩu đang có chữ thì không vẽ lại, để không mất chữ đang gõ */
+var tkKey='';
+function renderTk(){
+  const el=$('tk-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
+  const dm=(LIVE.doi_may||{}).nguoi,ds=(LIVE.staff||[]).filter(u=>u.name!==dm),k=JSON.stringify(ds.map(u=>[u.name,u.tai_khoan]));el.hidden=false;if(k===tkKey)return;
+  if([].some.call($('tk-ds').querySelectorAll('input[type=password]'),o=>o.value))return;tkKey=k;
+  const co=ds.filter(u=>(u.tai_khoan||{}).co).length;$('tk-dem').textContent=ds.length?'('+co+'/'+ds.length+' bàn đã có)':'';
+  $('tk-ds').innerHTML=ds.map(u=>{const t=u.tai_khoan||{},kt=(t.quyen||[]).indexOf('ke-toan')>=0,n=esc(u.name);
+    return'<li class="'+(t.co&&!t.khoa?'':'tat')+'"><b>Bàn '+n+'</b>'+(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.':'Đã có tài khoản, đặt '+ago(t.luc)+'.'+(kt?' Được ghi sổ thu chi.':''))
+      +'<div class="tk-o"><input type="password" autocomplete="new-password" maxlength="200" placeholder="'+(t.co?'Mật khẩu mới':'Mật khẩu')+', ít nhất 8 ký tự" aria-label="Mật khẩu cho bàn '+n+'"><label><input type="checkbox" data-tk-kt="'+n+'"'+(kt?' checked':'')+'> Được ghi sổ thu chi</label>'
+      +'<button type="button" class="btn" data-tk-dat="'+n+'">'+(t.co?'Đổi mật khẩu':'Đặt mật khẩu')+'</button>'+(t.co?'<button type="button" class="btn" data-tk-khoa="'+n+'">'+(t.khoa?'Mở khoá':'Khoá')+'</button>':'')+'</div></li>'}).join('')
+    ||'<li class="none">Chưa có bàn nhân viên nào trong kho.</li>';
+}
 function renderKn(){
   const el=$('kn-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
   const kn=LIVE.kinh_nghiem||{},ds=kn.ds||[],k=JSON.stringify([kn.bat,ds.map(x=>[x.id,x.dat,x.dung]),Math.floor((LIVE.now||0)/60)]);if(k===knKey)return;knKey=k;
@@ -2336,6 +2373,12 @@ if($('lich')){
     if(b.dataset.lich){b.disabled=true;await hostAct({do:b.dataset.lich,id:b.dataset.id},'brain');b.disabled=false}
     else if(b.dataset.doi){b.disabled=true;await hostAct({do:b.dataset.doi},'brain');b.disabled=false}});
 }
+$('tk-ds').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const li=b.closest('li'),o=li.querySelector('input[type=password]'),kt=li.querySelector('[data-tk-kt]').checked;let j;
+  if(b.dataset.tkDat){if(o.value.length<8){toast('Mật khẩu cần ít nhất 8 ký tự.',true);o.focus();return}b.disabled=true;j=await hostAct({do:'tk_dat',staff:b.dataset.tkDat,mat_khau:o.value,ke_toan:kt},'brain');if(!j.error)o.value=''}
+  else if(b.dataset.tkKhoa){b.disabled=true;j=await hostAct({do:'tk_khoa',staff:b.dataset.tkKhoa},'brain')}
+  b.disabled=false;tkKey=''});
+$('tk-ds').addEventListener('change',async ev=>{const c=ev.target;if(!c.dataset||!c.dataset.tkKt)return;const u=(LIVE.staff||[]).find(x=>x.name===c.dataset.tkKt);if(!u||!(u.tai_khoan||{}).co)return;   /* chưa có tài khoản thì ô này đi cùng lúc đặt mật khẩu */
+  c.disabled=true;await hostAct({do:'tk_quyen',staff:c.dataset.tkKt,ke_toan:c.checked},'brain');c.disabled=false;tkKey=''});
 $('kn-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-kn]');if(!b)return;b.disabled=true;const j=await hostAct({do:'kn_xoa',id:b.dataset.kn},'brain');if(j.error)b.disabled=false;else{const li=b.closest('li');if(li)li.remove()}knKey=''});
 $('ql-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-go]');if(!b)return;b.disabled=true;const j=await hostAct({do:'ql_undo',luc:+b.dataset.go},'brain');if(j.error)b.disabled=false;else qlKey=''});
 function renderKh(force){
@@ -2541,8 +2584,17 @@ async function xinXem(){
   else if(j.tt==='chon'){xinBao('','Có '+ds.length+' tài liệu khớp. Bấm Lấy ở tài liệu bạn cần.');
     $('xin-ds').innerHTML=ds.map(x=>{const l=loaiTep(x.ten);return'<li><div class="pv ba"><i class="loai '+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><span class="nd"><span class="tt">'+esc(x.ten)+'</span><span class="tm">'+(x.loai?'<em>'+esc(x.loai)+'</em>':'')+esc(x.thu_muc)+', '+esc(x.ngay)+', '+x.kb+' KB'+(x.quyen==='duyet'?', cần người điều hành duyệt':'')+'</span></span><button type="button" class="btn go" data-chon="'+x.id+'">Lấy</button></div></li>'}).join('')}
   else xinBao(j.tt==='cho-duyet'?'':'xau',esc(j.loi||'Máy chủ chưa trả lời được.'))}
+/* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
+var khoaDang=null;
+function khoaXem(){
+  const k=(LIVE.tram||{}).khoa||{},can=!!k.can,m=$('khoa-man');if(khoaDang!==null&&khoaDang!==can){location.reload();return}
+  khoaDang=can;if(m.hidden===can)m.hidden=!can;if(!can)return;
+  const dan=!k.co_tk?'Bàn này chưa có tài khoản. Nhờ người điều hành đặt mật khẩu cho bàn này trên máy chủ. Máy này nhận sau khi đồng bộ, không cần mở lại.':k.bi_khoa?'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.':'Gõ mật khẩu của bàn này để vào.',an=!k.co_tk||!!k.bi_khoa;
+  $('khoa-ten').textContent='Bàn Việc'+(LIVE.tram.ten?' của '+LIVE.tram.ten:'');if($('khoa-dan').textContent!==dan)$('khoa-dan').textContent=dan;
+  if($('khoa-mk').hidden!==an){$('khoa-mk').hidden=$('khoa-nut').hidden=an;if(!an)$('khoa-mk').focus()}}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
+  khoaXem();if(khoaDang)return;
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),yeu=t.tuoi==null||t.tuoi>600||!t.song;noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
@@ -2585,8 +2637,13 @@ if(tramOn){
     else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
     else if(b.id==='tram-cn'){b.disabled=true;const j=await tramPost('/api/cap-nhat');if(j.loi)toast(j.loi,true);else document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đang cập nhật và sẽ tự chạy lại. Đóng cửa sổ này rồi bấm đúp BanViec.exe sau nửa phút.</p>'}
     else if(b.id==='tram-hd'){moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
+  $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),e=$('khoa-err'),n=$('khoa-nut');if(!o.value){o.focus();return}
+    n.disabled=true;const j=await tramPost('/api/dang-nhap',{mat_khau:o.value});o.value='';n.disabled=false;
+    if(j.ok){location.reload();return}e.textContent=j.loi||'Chưa đăng nhập được.';e.hidden=false;o.focus()});
+  $('khoa-mk').addEventListener('input',()=>{$('khoa-err').hidden=true});
   setInterval(xinXem,1500);
   {const toi=ownerOf[LIVE.tram.ten];if(toi)setTimeout(()=>{selected=toi.id;renderCard()},600)}
   renderTram();

@@ -66,7 +66,8 @@ Phần này không bắt buộc. Bình thường bạn mở Claude trong thư m�
 1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
 2. Xin người điều hành thư mục `BanViec-Bao-Long-Scrap` và chép vào máy bạn, ví dụ `C:\BanViec`. Đừng để trong thư mục làm việc.
 3. Bấm đúp `BanViec.exe`. Bàn Việc tự tìm thư mục làm việc đang đồng bộ (đọc cấu hình Syncthing của máy bạn) và thư mục `Chung\Claude` nếu có. Máy đồng bộ nhiều thư mục thì Bàn Việc hỏi chọn một. Khi được hỏi có tự chạy khi bật máy không, bấm Yes.
-4. Để cửa sổ đó mở. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Bàn Việc nghỉ.
+4. Gõ mật khẩu của bàn bạn. Mật khẩu do người điều hành đặt trên máy chủ; chưa được đặt thì Bàn Việc báo "Bàn này chưa có tài khoản" và chưa vào được. Quên mật khẩu thì nhờ người điều hành đặt lại.
+5. Để cửa sổ đó mở. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Bàn Việc nghỉ.
 
 Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): mở `tram.json` cạnh `BanViec.exe` bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi bấm đúp `BanViec.exe` lại. Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Bàn Việc ghi rõ thiếu gì.
 

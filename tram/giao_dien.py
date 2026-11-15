@@ -5,6 +5,8 @@ Nhân viên thấy cả văn phòng như trên máy chủ; phần bên dưới l
 Máy chủ chỉ nghe ở 127.0.0.1 nên Bàn Việc không gọi thẳng được: nó đọc bản trạng thái máy chủ ghi vào file trang-thai.json trong thư mục Chung/Claude
 (đồng bộ về qua Syncthing), rồi thêm phần của riêng máy này. Bàn Việc chỉ xem được văn phòng; mọi lệnh điều hành đều bị từ chối.
 
+Phải đăng nhập mới vào được (khoa.py): chưa đăng nhập thì trang chỉ nhận được một văn phòng trống và ô mật khẩu, mọi lệnh đều bị từ chối.
+
 Trang chỉ nghe ở 127.0.0.1. Lệnh ghi (xin tài liệu, mở file, dừng Bàn Việc) phải có đầu X-Tram, nên trang web lạ trong trình duyệt
 không gọi được. Mở file chỉ mở được file nằm trong Tai-lieu-nhan của thư mục làm việc.
 """
@@ -21,9 +23,12 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
+import khoa
 import tram
 
 CONG = 8766
+COOKIE = 'banviec'
+CHUA_VAO = {'loi': 'Chưa đăng nhập. Mở lại cửa sổ Bàn Việc rồi gõ mật khẩu.', 'khoa': True}
 GUI_LEN = 'Gui-len'                       # file người dùng thả vào Bàn Việc nằm ở đây, trong thư mục làm việc
 GUI_TOI_DA = 300 * 1024 * 1024
 NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ, ai, lời)
@@ -60,6 +65,11 @@ def may_chu():
             return s
     except (OSError, ValueError):
         pass
+    return van_phong_trong()
+
+
+def van_phong_trong():
+    """Một văn phòng tối thiểu, không có gì của công ty: dùng khi chưa đồng bộ được thư mục Chung, và khi chưa đăng nhập."""
     now, ten = time.time(), S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')) or 'Tôi'
     return {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'hourly': [0] * 24, 'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0},
             'brain': {'cli': False, 'active': False, 'busy': False, 'last': 0}, 'backup': {'installed': False, 'last': None}, 'report': {'last': None, 'last_t': 0, 'today': False},
@@ -68,13 +78,22 @@ def may_chu():
             'started': now, 'ver': 1, 'guard': False, 'name': 'Bảo Long Scrap', 'org': 'Công Ty Bảo Long Scrap', '_tuoi': None}
 
 
-def trang_thai_chung():
-    """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'."""
-    s = may_chu()
+def trang_thai_chung(tk=None):
+    """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'.
+
+    tk: tài khoản của phiên đang đăng nhập. Không có thì chỉ trả về một văn phòng trống và lời báo đang khoá: không việc, không file, không nhật ký."""
+    s = may_chu() if tk else van_phong_trong()
     for k in ('tasks', 'watch', 'ke_hoach', 'events'):
         s[k] = []
     s.update(last_event=0, now=time.time(), update={})
-    t = trang_thai()
+    if tk:
+        t = trang_thai()
+        t['khoa'] = {'can': False, 'quyen': [q for q in (tk.get('quyen') or []) if isinstance(q, str)][:8]}
+    else:
+        rong = {'so': 0, 'ds': []}
+        t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
+             'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': False, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
+             'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True)}
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
     for u in s.get('staff') or []:
         if may and any(str(d.get('name', '')).lower() == may for d in (u.get('devices') or []) if isinstance(d, dict)):
@@ -171,14 +190,27 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _json(self, code, obj):
+    def _json(self, code, obj, dau=()):
         b = json.dumps(obj, ensure_ascii=False).encode('utf-8')
         self.send_response(code)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('Content-Length', str(len(b)))
         self.send_header('Cache-Control', 'no-store')
+        for k, v in dau:
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(b)
+
+    def _ma_phien(self):
+        for doan in (self.headers.get('Cookie') or '').split(';'):
+            k, _, v = doan.strip().partition('=')
+            if k == COOKIE:
+                return v[:100]
+        return ''
+
+    def _tk(self):
+        """Tài khoản của phiên đang đăng nhập, hoặc None."""
+        return khoa.phien(S['thu_muc'], self._ma_phien())
 
     def do_GET(self):
         duong = self.path.split('?', 1)[0]
@@ -196,9 +228,11 @@ class H(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b)
         elif duong == '/api/state':
-            self._json(200, trang_thai_chung())
+            self._json(200, trang_thai_chung(self._tk()))
         elif self.path == '/api/ping':
-            self._json(200, {'tram': True, 'thu_muc': S['thu_muc']})
+            self._json(200, {'tram': True})
+        elif not self._tk():
+            self._json(401, CHUA_VAO)
         elif self.path == '/api/tt':
             self._json(200, trang_thai())
         elif self.path.startswith('/api/tra?ma='):
@@ -224,12 +258,26 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
             return self._json(403, {'loi': 'Không được phép.'})
+        if self.path != '/api/dang-nhap' and not self._tk():
+            return self._json(401, CHUA_VAO)
         if self.path == '/api/gui':
             return self._gui()
         try:
             b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 4000)).decode('utf-8') or '{}')
         except ValueError:
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
+        if not isinstance(b, dict):
+            return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
+        if self.path == '/api/dang-nhap':
+            ma, loi = khoa.dang_nhap(S['thu_muc'], b.get('mat_khau'))
+            if not ma:
+                return self._json(200, {'loi': loi})
+            ghi('tram', 'Đăng nhập vào Bàn Việc')
+            return self._json(200, {'ok': True}, [('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, ma))])
+        if self.path == '/api/dang-xuat':
+            khoa.dang_xuat(self._ma_phien())
+            ghi('tram', 'Đăng xuất khỏi Bàn Việc')
+            return self._json(200, {'ok': True}, [('Set-Cookie', '%s=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0' % COOKIE)])
         if self.path in ('/api/act', '/api/ask', '/api/skill'):   # trang văn phòng trên Bàn Việc chỉ để xem
             return self._json(200, {'error': 'Việc này chỉ làm được trên máy chủ. Bàn Việc chỉ xem được văn phòng.', 'answer': 'Hỏi Toà Điều hành chỉ dùng được trên máy chủ.'})
         if self.path == '/api/xin':
