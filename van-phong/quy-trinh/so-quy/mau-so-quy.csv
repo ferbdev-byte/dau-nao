@@ -1,4 +1,4 @@
-Ngày [ngày],Loại khoản [Thu|Chi lương|Ứng lương|Chi hoạt động|Khác],Nội dung,Người nhận hoặc nộp,Thu [số],Chi [số],Tồn quỹ [số],Số chứng từ,Ghi chú
+Ngày [ngày],Loại khoản [Thu|Chi lương|Ứng lương|Chi hoạt động|Rút ngân hàng|Nộp ngân hàng|Khác],Nội dung,Người nhận hoặc nộp,Thu [số],Chi [số],Tồn quỹ [số],Số chứng từ,Ghi chú
 ,Tồn đầu kỳ,Tiền đang có trong quỹ đầu tháng,,,,0,,Ghi số tiền đang có vào ô Tồn quỹ của dòng này
 ,,,,,,"=IF(AND(E3="""",F3=""""),"""",$G$2+SUM($E$3:E3)-SUM($F$3:F3))",,
 ,,,,,,"=IF(AND(E4="""",F4=""""),"""",$G$2+SUM($E$3:E4)-SUM($F$3:F4))",,

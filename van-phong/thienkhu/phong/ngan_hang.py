@@ -12,6 +12,7 @@ import time
 
 from .. import hop_thu
 from .. import ngan_hang as cong
+from .. import so_quy
 from ..mien import khoang
 from . import THAP, VUA, Phong
 
@@ -27,6 +28,7 @@ class NganHang(Phong):
         self.goc, self.ten_cong_ty = cong.dia_chi(goc), ten_cong_ty
         self.tu = str(tu) if cong._NGAY.match(str(tu or '')) else ''        # ngày bắt đầu ghi do cấu hình ép; rỗng thì là ngày nối lần đầu
         self.thu = os.path.join(kho, 'Luu-tru', '_Ke-toan', cong.THU)
+        self.thu_kiem = os.path.join(kho, 'Luu-tru', '_Ke-toan', so_quy.THU_KIEM)     # kết quả kiểm sổ quỹ của toà Sổ Sách: nguồn để so tiền mặt
         self._gd = self._gt = self._bd = None
         self._da_phat, self._da_doc = set(), {}
 
@@ -50,11 +52,11 @@ class NganHang(Phong):
             self._bd = bd
         return self._bd
 
-    def _ghi_trang(self, now):
+    def _ghi_trang(self, now, ket=(), dem=()):
         p = os.path.join(self.thu, cong.BAO_CAO)
         try:
             with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-                f.write(cong.trang(self._gd, self._gt, now, self.ten_cong_ty()))
+                f.write(cong.trang(self._gd, self._gt, now, self.ten_cong_ty(), ket, dem))
             os.replace(p + '.tmp', p)
         except OSError:
             pass                                  # trang đang bị một chương trình giữ: lượt sau ghi lại, số liệu trong kho không bị ảnh hưởng
@@ -63,7 +65,8 @@ class NganHang(Phong):
         khoa = self.doc_khoa()
         if self._gd is None:
             self._gd, self._gt = cong.doc(self.thu)
-        if not khoa and not self._gd:
+        dem_ds = cong.doc_kiem_ket(self.thu)
+        if not khoa and not self._gd and not dem_ds:
             return {'noi': False, 'kiem': now}
         tt = {'noi': bool(khoa), 'ok': None, 'code': None, 'hong': 0, 'ngung_tu': None, 'tran': False, 'kiem': now, 'vua': 0, 'vua_gt': 0, 'ket': 0}
         if khoa:
@@ -90,7 +93,12 @@ class NganHang(Phong):
                 self._da_phat.add((ten, g['id']))
             tt['vua_gt'] += cong.ghi_giai_trinh(self.thu, self._gd, self._gt, cong.doc_giai_trinh(hop, ten, self._da_doc), now)
         tt.update(cong.tom(self._gd, self._gt, now), ban=len(ban))
-        self._ghi_trang(now)
+        so_ds = so_quy.liet_ke(self.thu_kiem)                # sổ quỹ đã được toà Sổ Sách kiểm: chỉ đọc kết quả, không mở sổ
+        ket, dem = cong.doi_chieu_ket(self._gd, self._gt, so_ds, now), cong.kiem_ket(dem_ds, so_ds)
+        cuoi = dem[-1] if dem else None
+        tt.update(ket_co=bool(ket), ket_lech=sum(len(k['lech']) for k in ket), dem_luc=cuoi['luc'] if cuoi else 0, dem_lech=bool(cuoi and cuoi['lech']),
+                  dem_so=bool(cuoi and cuoi['so'] is not None))
+        self._ghi_trang(now, ket, dem)
         return tt
 
     def nghi(self, tt):
@@ -115,14 +123,20 @@ class NganHang(Phong):
     def the(self, tt, now):
         kho = ' Từng khoản nằm trong Luu-tru\\_Ke-toan\\_ngan-hang trên máy chủ; kho đó chỉ thêm, không sửa, không xoá. Thẻ này chỉ có số đếm.'
         if not tt.get('noi') and not tt.get('tong'):
-            return {'st': 'off', 'off': True, 'pill': 'Chưa nối', 'text': 'Chưa nối tài khoản ngân hàng',
+            return {'st': 'wait', 'off': False, 'pill': 'Chưa nối', 'text': 'Chưa nối tài khoản ngân hàng',     # không tắt hẳn toà: trang giấu nút của toà đã tắt, mà nút mở thư mục đặt khoá phải bấm được
                     'detail': 'Máy chủ chưa có khoá SePay nên chưa ghi biến động ngân hàng. Người điều hành lấy khoá API trong tài khoản SePay của công ty rồi tự đặt vào '
                               'file sepay.khoa trong thư mục cấu hình của máy host (file chỉ có một dòng là khoá). Máy chủ chỉ dùng khoá để đọc và không hiện khoá ở đâu cả. '
                               'Đặt xong chừng một phút là máy bắt đầu ghi, tính từ đầu ngày hôm đó. Xem KET-NOI-NGAN-HANG.md.'}
         cho, han = tt.get('cho') or 0, tt.get('qua_han') or 0
         dem = 'Tháng này đã ghi %d khoản. %s' % (tt.get('thang') or 0, ('%d khoản đang chờ kế toán giải trình%s.' % (cho, (', trong đó %d khoản quá hai ngày' % han) if han else ''))
                                                  if cho else 'Mọi khoản đã được giải trình.')
-        them = (' Số dư không nối liền ở %d chỗ trong bảy ngày qua.' % tt['lech'] if tt.get('lech') else '') + (
+        ket = ''
+        if tt.get('ket_co') or tt.get('dem_luc'):
+            ket = ' Két tiền mặt: ' + ('rút, nộp không khớp với sổ quỹ ở %d chỗ' % tt['ket_lech'] if tt.get('ket_lech') else 'rút, nộp khớp với sổ quỹ') + (
+                '; kiểm két lần cuối ngày %s, %s.' % (time.strftime('%d/%m', time.localtime(tt['dem_luc'])),
+                                                     'lệch với sổ quỹ' if tt.get('dem_lech') else 'khớp với sổ quỹ' if tt.get('dem_so') else 'chưa có sổ quỹ để so')
+                if tt.get('dem_luc') else '; chưa kiểm két lần nào.')
+        them = ket + (' Số dư không nối liền ở %d chỗ trong bảy ngày qua.' % tt['lech'] if tt.get('lech') else '') + (
             ' %d khoản được ghi là việc riêng trong bảy ngày qua.' % tt['rieng'] if tt.get('rieng') else '') + (
             ' Chưa bàn nào là tài khoản kế toán nên chưa ai giải trình được.' if not tt.get('ban') else '')
         if not tt.get('noi'):
@@ -134,7 +148,9 @@ class NganHang(Phong):
         if (tt.get('hong') or 0) >= 3:
             return {'st': 'off', 'off': False, 'pill': 'Không trả lời', 'text': 'SePay không trả lời, đã ' + khoang(now - (tt.get('ngung_tu') or now)),
                     'detail': 'Máy chủ không hỏi được SePay. Máy tự thử lại mỗi hai phút và lùi ba ngày mỗi lượt hỏi, nên nối lại là không sót khoản nào. ' + dem + kho}
-        return {'st': 'wait' if cho or tt.get('lech') else 'ready', 'off': False, 'pill': 'Chờ giải trình' if cho else 'Số dư hở' if tt.get('lech') else 'Đã khớp',
+        ket_xau = tt.get('ket_lech') or tt.get('dem_lech')
+        return {'st': 'wait' if cho or tt.get('lech') or ket_xau else 'ready', 'off': False,
+                'pill': 'Chờ giải trình' if cho else 'Số dư hở' if tt.get('lech') else 'Két lệch' if ket_xau else 'Đã khớp',
                 'text': ('%d khoản chờ giải trình' % cho) if cho else 'Mọi khoản đã được giải trình',
                 'detail': dem + them + (' Lượt vừa rồi còn khoản chưa đọc hết, máy đọc tiếp ở lượt sau.' if tt.get('tran') else '') + kho}
 
@@ -151,6 +167,12 @@ class NganHang(Phong):
         if tt.get('lech'):
             W.append(dict(xem, muc=VUA, ma='nganhang-lech', text='Số dư ngân hàng không nối liền ở %d chỗ trong bảy ngày qua.' % tt['lech'],
                           goi_y='Có thể có khoản tiền máy chưa ghi được. Xem biến động rồi so với sao kê của ngân hàng quanh lúc đó.'))
+        if tt.get('ket_lech'):
+            W.append(dict(xem, muc=VUA, ma='nganhang-ket', text='Tiền mặt rút, nộp qua ngân hàng không khớp với sổ quỹ ở %d chỗ.' % tt['ket_lech'],
+                          goi_y='Rút tiền từ ngân hàng về két thì sổ quỹ phải có dòng "Rút ngân hàng" đúng số đó; nộp thì dòng "Nộp ngân hàng". Xem chỗ lệch rồi hỏi kế toán.'))
+        if tt.get('dem_lech'):
+            W.append(dict(xem, muc=VUA, ma='nganhang-dem', text='Lần kiểm két gần nhất lệch với sổ quỹ.',
+                          goi_y='Nếu hôm đó còn khoản chưa ghi sổ thì kế toán ghi cho đủ, máy tự so lại. Còn lệch thì đếm lại và tìm khoản thiếu.'))
         if tt.get('qua_han'):
             W.append(dict(xem, muc=VUA, ma='nganhang-qua-han', text='Có %d khoản tiền qua ngân hàng quá hai ngày chưa được giải trình.' % tt['qua_han'],
                           goi_y='Nhắc kế toán mở Bàn Việc, thẻ Việc của bàn, chọn loại và ghi chú cho từng khoản.' if tt.get('ban') else
@@ -159,14 +181,24 @@ class NganHang(Phong):
             W.append(dict(xem, muc=THAP, ma='nganhang-rieng', text='Có %d khoản qua tài khoản công ty được ghi là việc riêng trong bảy ngày qua.' % tt['rieng'],
                           goi_y='Tài khoản là của công ty. Xem từng khoản và ghi chú của kế toán.'))
         if tt.get('ket'):
-            W.append({'muc': THAP, 'ma': 'nganhang-ket', 'text': 'Có %d khoản chưa đưa được xuống bàn kế toán.' % tt['ket'], 'goi_y': 'Thường do ổ đầy. Máy tự thử lại ở lượt sau.'})
+            W.append({'muc': THAP, 'ma': 'nganhang-chua-dua', 'text': 'Có %d khoản chưa đưa được xuống bàn kế toán.' % tt['ket'], 'goi_y': 'Thường do ổ đầy. Máy tự thử lại ở lượt sau.'})
         return W
 
     def lenh(self, tt):
-        return ([('xem', 'Xem biến động và giải trình')] if tt.get('tong') and self.mo else []) + ([('hoi', 'Hỏi ngân hàng ngay')] if tt.get('noi') else []) + (
+        return ([('xem', 'Xem biến động và giải trình')] if (tt.get('tong') or tt.get('dem_luc')) and self.mo else []) + ([('hoi', 'Hỏi ngân hàng ngay')] if tt.get('noi') else []) + (
+            [('kiem-ket', 'Ghi kiểm két', 'Đếm tiền mặt trong két rồi gõ số tiền đếm được, tính bằng đồng:')] if tt.get('tong') or tt.get('ket_co') or tt.get('dem_luc') else []) + (
             [('mo-khoa', 'Mở thư mục đặt khoá')] if not tt.get('noi') and self.mo_khoa else [])
 
-    def lam(self, lenh, tt):
+    def lam(self, lenh, tt, gia_tri=''):
+        if lenh == 'kiem-ket':
+            dem = cong.so_tien(gia_tri)
+            if dem is None:
+                return {'error': 'Số tiền không đọc được. Gõ số tiền đếm được trong két, ví dụ 15.000.000.'}
+            try:
+                cong.ghi_kiem_ket(self.thu, dem, time.time())
+            except OSError:
+                return {'error': 'Không ghi được lần kiểm két vào kho.'}
+            return {'msg': 'Đã ghi lần kiểm két. Máy so với tồn quỹ trong sổ quỹ tới hết hôm nay; kết quả hiện trên thẻ sau ít giây.', 'hoi_ngay': True}
         if lenh == 'hoi':
             return {'msg': 'Đang hỏi ngân hàng, kết quả hiện sau ít giây.', 'hoi_ngay': True}
         if lenh == 'mo-khoa' and self.mo_khoa:

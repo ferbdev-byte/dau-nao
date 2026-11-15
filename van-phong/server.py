@@ -7,7 +7,7 @@ Chi doc ten, kich thuoc va thoi gian cua file, khong doc noi dung.
 Viec that qua /api/act: mo thu muc trong kho, lap bao cao, quet lai dong bo, giao viec cho model qua
 Agent Orchestrator. Tu lap bao cao moi sang 7h35. canh-gac.pyw giu cho may chu nay song 24/24.
 """
-import collections, datetime, glob, http.server, json, os, re, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
+import collections, datetime, glob, hashlib, http.server, json, os, re, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
 import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
@@ -2037,6 +2037,34 @@ def so_quy_cai():
                    'Muốn đổi cách làm thì sửa SKILL.md trong Chung\\Claude\\ky-nang\\so-quy.'}
 
 
+# Ban goc doi (them loai khoan, sua to huong dan) thi ban da cai chi duoc thay khi cong ty chua sua gi trong do: no con dung nguyen van mot ban goc cu.
+# Ma bam tinh tren noi dung da bo dau xuong dong kieu Windows va dau BOM, de mot lan git doi dau dong khong lam ban cu thanh "da sua".
+SQ_BAN_CU = {'SKILL.md': ('1fff3c46b72524173273212fe70b779d67792ce7d47c22a5044f02f894b11101',), 'mau-so-quy.csv': ('af5ada8447e912decb228f72035f449f30b296cc54b7bb98beb621338a4735c5',)}
+
+
+def so_quy_nang():
+    """Thay nhung file cua quy trinh so quy da cai ma con nguyen ban goc cu bang ban goc moi. File cong ty da sua thi de nguyen. Tra ve so file da thay."""
+    dich, n = os.path.join(KN_CHUNG, so_quy.MA), 0
+    chuan = lambda d: d.replace(b'\r\n', b'\n').lstrip(b'\xef\xbb\xbf')     # noqa: E731
+    for ten, cu in SQ_BAN_CU.items():
+        try:
+            with open(os.path.join(dich, ten), 'rb') as f:
+                da_cai = chuan(f.read(400000))
+            with open(os.path.join(SQ_NGUON, ten), 'rb') as f:
+                moi = chuan(f.read(400000))
+            if da_cai == moi or hashlib.sha256(da_cai).hexdigest() not in cu:
+                continue
+            with open(os.path.join(dich, ten + '.dang-thay'), 'wb') as f:
+                f.write(moi)
+            os.replace(os.path.join(dich, ten + '.dang-thay'), os.path.join(dich, ten))
+            n += 1
+        except OSError:
+            continue
+    if n:
+        emit('sys', 'Quy trình sổ quỹ trong kỹ năng chung còn nguyên bản gốc cũ nên được thay bằng bản gốc mới (%d file). Bản công ty đã sửa thì không bị đụng tới' % n)
+    return n
+
+
 SO_SACH_PHONG = SoSach(KHO, ban=lambda: ban_ke_toan(), mo=lambda p: mo_thu_muc(p), kn=KN_CHUNG, cai=lambda: so_quy_cai())
 
 
@@ -2063,6 +2091,10 @@ def so_quy_soat_tick(now=None):
 
 def so_quy_loop():
     time.sleep(40)
+    try:
+        so_quy_nang()
+    except Exception:
+        logerr()
     while True:
         try:
             so_quy_soat_tick()
@@ -2498,9 +2530,10 @@ def act(b):
             return {'error': 'Không có phòng ban đó.'}
         tt = phong_xem().get(ph.ma) or ph.dau()
         try:
-            if lenh not in [m for m, _ in ph.lenh(tt)]:
+            khai = {x[0]: (x[2] if len(x) > 2 else '') for x in ph.lenh(tt)}      # lenh co cau hoi thi nhan them mot gia tri nguoi dieu hanh go; phong tu kiem gia tri do
+            if lenh not in khai:
                 return {'error': 'Phòng này không nhận lệnh đó lúc này.'}
-            r = dict(ph.lam(lenh, tt) or {})
+            r = dict((ph.lam(lenh, tt, str(b.get('gia_tri', ''))[:60]) if khai[lenh] else ph.lam(lenh, tt)) or {})
         except Exception:
             logerr()
             return {'error': 'Phòng %s gặp lỗi khi làm lệnh đó.' % ph.ten}

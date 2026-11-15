@@ -15,6 +15,11 @@ Ba điều máy tự canh, không cần ai nhớ:
 - khoản nào được ghi là việc riêng (tài khoản là của công ty, việc riêng đi qua đó thì người điều hành phải biết);
 - số dư có nối liền không: số dư sau một khoản phải bằng số dư trước đó cộng trừ đúng khoản ấy. Hở ra là có khoản máy chưa ghi được.
 
+Tiền mặt. Tiền mặt không qua ngân hàng nên máy không tự ghi được; kế toán ghi trong sổ quỹ (thienkhu/so_quy.py). Hai bên nối nhau ở khoản rút và
+nộp tiền mặt: rút từ ngân hàng thì ngân hàng ghi tiền ra và sổ quỹ phải có một dòng "Rút ngân hàng" đúng số đó; nộp thì ngược lại. Máy so hai bên
+theo tháng (`doi_chieu_ket`). Chỗ còn lại là tiền thật trong két: một người không phải kế toán đếm rồi gõ con số trên máy chủ, máy so với tồn quỹ
+trong sổ tới hết ngày đếm (`kiem_ket`). Sổ kiểm két cũng chỉ thêm.
+
 Mô-đun này là mã thuần cộng một hàm gọi mạng (`lay`). Nó không sửa gì bên ngân hàng: SePay chỉ đọc, và máy chủ chỉ gọi đúng một địa chỉ đọc.
 Khoá SePay do người điều hành tự đặt vào một file ngoài kho; mã này nhận khoá qua tham số, không bao giờ ghi hay in nó ra.
 """
@@ -34,6 +39,8 @@ THU = '_ngan-hang'                    # trong Luu-tru\_Ke-toan, chỉ nằm trê
 HOP = 'ngan-hang'                     # trong _hop-thu của bàn kế toán: mỗi biến động một file do trung tâm tạo
 TRA = 'giai-trinh'                    # trong _hop-thu của bàn kế toán: lời giải trình do Bàn Việc ghi
 SO_GT = 'giai-trinh.jsonl'
+SO_KET = 'kiem-ket.jsonl'             # mỗi lần kiểm két một dòng: lúc đếm, ngày, số tiền đếm được
+RUT, NOP = 'Rút tiền mặt', 'Nộp tiền mặt'
 BAO_CAO = 'bien-dong.html'
 LOAI_RA = ('Chi lương', 'Ứng lương', 'Chi hoạt động', 'Rút tiền mặt', 'Việc riêng', 'Khác')
 LOAI_VAO = ('Thu', 'Nộp tiền mặt', 'Việc riêng', 'Khác')
@@ -345,6 +352,91 @@ def tom(gd, gt, now):
             'moi': int(max((g.get('nhan') or 0 for g in gd.values()), default=0))}
 
 
+# ---------- két tiền mặt: nối sổ quỹ với các khoản rút, nộp đã ghi từ ngân hàng ----------
+def so_tien(chuoi):
+    """Số tiền người gõ vào ("15.000.000", "15,000,000 đ", "15000000") thành số nguyên đồng, hoặc None khi không phải một số tiền."""
+    s = re.sub(r'(đ|d|vnd|vnđ|đồng)\s*$', '', str(chuoi if chuoi is not None else '').strip().lower()).strip()
+    if not re.fullmatch(r'\d{1,3}([., ]\d{3})+|\d{1,14}', s):
+        return None
+    n = int(re.sub(r'[., ]', '', s))
+    return n if n <= 10 ** 13 else None
+
+
+def _so_cua_thang(so_ds, thang):
+    """Các sổ quỹ đúng mẫu của một tháng, trong những kết quả kiểm của so_quy.liet_ke()."""
+    return [b['kq'] for b in so_ds or [] if isinstance(b.get('kq'), dict) and b['kq'].get('dung_mau') and b['kq'].get('thang') == thang]
+
+
+def ton_so(so_ds, ngay):
+    """Tồn quỹ theo sổ tới hết một ngày ('YYYY-MM-DD'), cộng mọi sổ quỹ của tháng đó; None khi tháng đó chưa có sổ quỹ nào."""
+    ds = _so_cua_thang(so_ds, ngay[:7])
+    if not ds:
+        return None
+    tong = 0
+    for kq in ds:
+        t = kq.get('ton_dau') or 0
+        for d, v in kq.get('ton_ngay') or []:
+            if d <= ngay:
+                t = v
+        tong += t
+    return int(round(tong))
+
+
+def doi_chieu_ket(gd, gt, so_ds, now):
+    """So tiền mặt rút, nộp theo ngân hàng với sổ quỹ, cho tháng này và tháng trước. Trả về [{'thang', 'co_so', 'nh_rut', 'nh_nop', 'so_rut', 'so_nop', 'ton', 'lech': [câu]}].
+
+    Trong ngày kế toán có thể chưa kịp ghi sổ, nên sổ chỉ bị coi là thiếu so với những khoản ngân hàng đã quá hai ngày. Sổ ghi nhiều hơn ngân hàng thì báo ngay:
+    không thể rút từ ngân hàng một khoản mà ngân hàng không ghi. Khoản chưa giải trình thì chưa tính; nó đã được nhắc ở chỗ khác."""
+    nay = time.localtime(now)
+    thang = [time.strftime('%Y-%m', nay), '%04d-%02d' % ((nay.tm_year, nay.tm_mon - 1) if nay.tm_mon > 1 else (nay.tm_year - 1, 12))]
+    ra = []
+    for t in thang:
+        nh = {RUT: [0, 0], NOP: [0, 0]}                # [mọi khoản, khoản đã quá hai ngày]
+        for g in gd.values():
+            loai = (gt.get(g['id']) or {}).get('loai')
+            if g['luc'][:7] == t and loai in nh:
+                nh[loai][0] += g['tien']
+                nh[loai][1] += g['tien'] if giay(g['luc']) + HAN < now else 0
+        so = _so_cua_thang(so_ds, t)
+        so_rut, so_nop = int(round(sum(k.get('rut') or 0 for k in so))), int(round(sum(k.get('nop') or 0 for k in so)))
+        lech = []
+        for ten, cot, (moi, cu), s in (('rút tiền mặt', 'Rút ngân hàng', nh[RUT], so_rut), ('nộp tiền mặt', 'Nộp ngân hàng', nh[NOP], so_nop)):
+            if not so and cu:
+                lech.append('Ngân hàng ghi %s %s đồng trong tháng %s/%s nhưng chưa có sổ quỹ của tháng đó.' % (ten, tien(cu), t[5:], t[:4]))
+            elif so and s < cu:
+                lech.append('Ngân hàng ghi %s %s đồng, sổ quỹ tháng %s/%s chỉ ghi "%s" %s đồng: sổ quỹ thiếu %s đồng.' % (ten, tien(cu), t[5:], t[:4], cot, tien(s), tien(cu - s)))
+            elif so and s > moi:
+                lech.append('Sổ quỹ tháng %s/%s ghi "%s" %s đồng, ngân hàng chỉ ghi %s %s đồng: sổ quỹ ghi dư %s đồng.' % (t[5:], t[:4], cot, tien(s), ten, tien(moi), tien(s - moi)))
+        if so or nh[RUT][0] or nh[NOP][0]:
+            ra.append({'thang': t, 'co_so': bool(so), 'nh_rut': nh[RUT][0], 'nh_nop': nh[NOP][0], 'so_rut': so_rut, 'so_nop': so_nop,
+                       'ton': int(round(sum(k.get('ton_cuoi') or 0 for k in so))) if so else None, 'lech': lech})
+    return ra
+
+
+def doc_kiem_ket(thu):
+    """Các lần kiểm két đã ghi, cũ trước: [{'luc', 'ngay', 'dem'}]."""
+    ra = [{'luc': j['luc'], 'ngay': j['ngay'], 'dem': j['dem']} for j in _doc_dong(os.path.join(thu, SO_KET))
+          if isinstance(j.get('luc'), (int, float)) and _NGAY.match(str(j.get('ngay') or '')) and _so(j.get('dem')) is not None]
+    return sorted(ra, key=lambda x: x['luc'])
+
+
+def ghi_kiem_ket(thu, dem, now):
+    """Ghi một lần kiểm két: số tiền đếm được trong két lúc này. Chỉ thêm dòng."""
+    d = {'luc': int(now), 'ngay': time.strftime('%Y-%m-%d', time.localtime(now)), 'dem': int(dem)}
+    _them_dong(os.path.join(thu, SO_KET), [d])
+    return d
+
+
+def kiem_ket(ket_ds, so_ds):
+    """Mỗi lần kiểm két so với tồn quỹ trong sổ tới hết ngày đếm: [{'luc', 'ngay', 'dem', 'so', 'lech'}]. `so` là None khi tháng đó chưa có sổ quỹ.
+    Sổ được ghi bổ sung sau thì lượt sau so lại, nên một lần đếm lệch vì sổ chưa ghi kịp sẽ tự hết lệch khi sổ đủ."""
+    ra = []
+    for k in ket_ds:
+        so = ton_so(so_ds, k['ngay'])
+        ra.append(dict(k, so=so, lech=(k['dem'] - so) if so is not None else None))
+    return ra
+
+
 # ---------- trang cho người điều hành, chỉ nằm trên máy chủ ----------
 def tien(x):
     return format(int(x), ',').replace(',', '.')
@@ -367,8 +459,34 @@ _KIEU = ('<style>body{font:15px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;bac
          '.bao ul{margin:6px 0 0;padding-left:20px}.khong{color:#5b6b80}</style>')
 
 
-def trang(gd, gt, now, ten_cong_ty=''):
-    """Trang biến động và lời giải trình của tháng này và tháng trước, kèm mọi khoản cũ hơn chưa giải trình. Mọi chữ đều được mã hoá, không có mã chạy."""
+def _trang_ket(ket, dem):
+    """Mục két tiền mặt của trang: rút, nộp theo ngân hàng so với sổ quỹ, và các lần kiểm két."""
+    if not ket and not dem:
+        return ''
+    ra = ['<h2>Két tiền mặt</h2><p class="mo">Tiền mặt không qua ngân hàng nên kế toán ghi trong sổ quỹ. Hai bên nối nhau ở khoản rút và nộp tiền mặt: '
+          'ngân hàng ghi bao nhiêu thì sổ quỹ phải ghi bấy nhiêu.</p>']
+    lech = [c for k in ket for c in k['lech']]
+    if lech:
+        ra.append('<div class="bao"><b>Rút, nộp tiền mặt không khớp với sổ quỹ ở %d chỗ.</b><ul>%s</ul></div>' % (len(lech), ''.join('<li>%s</li>' % _x(c) for c in lech)))
+    if ket:
+        ra.append('<table style="max-width:860px"><tr><th>Tháng</th><th class="t">Ngân hàng ghi rút</th><th class="t">Sổ quỹ ghi rút</th><th class="t">Ngân hàng ghi nộp</th><th class="t">Sổ quỹ ghi nộp</th>'
+                  '<th class="t">Tồn quỹ theo sổ</th></tr>' + ''.join(
+                      '<tr><td>%s/%s</td><td class="t">%s</td><td class="t">%s</td><td class="t">%s</td><td class="t">%s</td><td class="t">%s</td></tr>' % (
+                          k['thang'][5:], k['thang'][:4], tien(k['nh_rut']), tien(k['so_rut']) if k['co_so'] else 'chưa có sổ', tien(k['nh_nop']), tien(k['so_nop']) if k['co_so'] else 'chưa có sổ',
+                          tien(k['ton']) if k['ton'] is not None else '') for k in ket) + '</table>')
+    if dem:
+        ra.append('<p></p><table style="max-width:860px"><tr><th>Kiểm két lúc</th><th class="t">Đếm được</th><th class="t">Sổ quỹ tới hết ngày đó</th><th class="t">Lệch</th></tr>' + ''.join(
+            '<tr class="%s"><td class="g">%s</td><td class="t">%s</td><td class="t">%s</td><td class="t">%s</td></tr>' % (
+                'rieng' if k['lech'] else '', time.strftime('%H:%M %d/%m/%Y', time.localtime(k['luc'])), tien(k['dem']), tien(k['so']) if k['so'] is not None else 'chưa có sổ quỹ',
+                ('khớp' if not k['lech'] else ('két dư ' if k['lech'] > 0 else 'két thiếu ') + tien(abs(k['lech']))) if k['lech'] is not None else '') for k in dem[::-1][:12]) + '</table>')
+    else:
+        ra.append('<p class="mo">Chưa kiểm két lần nào. Một người không phải kế toán đếm tiền trong két rồi bấm "Ghi kiểm két" ở toà Ngân Hàng.</p>')
+    return ''.join(ra)
+
+
+def trang(gd, gt, now, ten_cong_ty='', ket=(), dem=()):
+    """Trang biến động và lời giải trình của tháng này và tháng trước, kèm mọi khoản cũ hơn chưa giải trình. Mọi chữ đều được mã hoá, không có mã chạy.
+    `ket` là kết quả của doi_chieu_ket, `dem` của kiem_ket."""
     nay = time.localtime(now)
     thang = time.strftime('%Y-%m', nay)
     truoc = '%04d-%02d' % ((nay.tm_year, nay.tm_mon - 1) if nay.tm_mon > 1 else (nay.tm_year - 1, 12))
@@ -418,7 +536,7 @@ def trang(gd, gt, now, ten_cong_ty=''):
                        'nhiều hơn' if x['lech'] > 0 else 'ít hơn', tien(abs(x['lech']))) for x in lech[-20:]))
     return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Biến động ngân hàng</title>%s</head><body><main>'
             '<h1>Biến động ngân hàng%s</h1><p class="mo">Máy chủ tự ghi từ ngân hàng lúc %s. Kho này chỉ thêm, không sửa, không xoá. Trang này chỉ nằm trên máy chủ. '
-            'Dòng vàng: chưa giải trình. Dòng cam: quá hai ngày chưa giải trình. Dòng đỏ nhạt: được ghi là việc riêng.</p>%s%s%s%s</main></body></html>') % (
-        _KIEU, (' của ' + _x(ten_cong_ty)) if ten_cong_ty else '', time.strftime('%H:%M ngày %d/%m/%Y', nay), bao, mot_thang(thang),
+            'Dòng vàng: chưa giải trình. Dòng cam: quá hai ngày chưa giải trình. Dòng đỏ nhạt: được ghi là việc riêng.</p>%s%s%s%s%s</main></body></html>') % (
+        _KIEU, (' của ' + _x(ten_cong_ty)) if ten_cong_ty else '', time.strftime('%H:%M ngày %d/%m/%Y', nay), bao, _trang_ket(list(ket), list(dem)), mot_thang(thang),
         mot_thang(truoc) if any(g['luc'][:7] == truoc for g in ds) else '',
         ('<h2>Cũ hơn, chưa giải trình</h2>' + bang(cu)) if cu else '')
