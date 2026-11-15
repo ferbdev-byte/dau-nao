@@ -20,7 +20,7 @@ Sáu file ở gốc repo, đọc theo thứ tự này:
   - `index.html`: file máy chủ phục vụ, dựng từ `src`. Không sửa tay.
   - `three.min.js`, `OrbitControls.js`: thư viện Three.js r128 đặt sẵn để trang chạy không cần mạng.
 - `Bao-cao/`, `Cho-xoa/`: báo cáo hằng ngày và file chờ xóa. Không nằm trong git.
-- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`. Skill `agent-desktop`, `agent-desktop-windows` là của bên ngoài (giữ nguyên văn, không sửa); skill `tay-may` là quy tắc của công ty khi dùng chúng.
+- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`. Skill `agent-desktop`, `agent-desktop-windows` là của bên ngoài (giữ nguyên văn, không sửa); skill `tay-may` là quy tắc của công ty khi dùng chúng. Skill `gsap-core`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`, `gsap-scrolltrigger` (GreenSock) và `systematic-debugging`, `test-driven-development`, `verification-before-completion` (obra/superpowers) cũng là của bên ngoài, chỉ chép phần chữ, giữ nguyên văn: dùng khi làm animation của trang, gỡ lỗi và viết kiểm thử. Trang chỉ dùng lõi GSAP đặt sẵn trong `van-phong/gsap.min.js`; không thêm plugin hay thư viện tải qua mạng.
 
 ## Quy tắc bắt buộc
 1. Không đọc, sao chép hay nhắc tới nội dung cookie, mật khẩu, mã đăng nhập. Thấy file như vậy thì chỉ báo tên file.
