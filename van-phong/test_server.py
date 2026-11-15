@@ -2828,7 +2828,8 @@ class DangNhapBanViec(unittest.TestCase):
                     return r.status, json.loads(r.read().decode('utf-8')), r.headers.get('Set-Cookie') or ''
             except urllib.error.HTTPError as e:
                 return e.code, json.loads(e.read().decode('utf-8') or '{}'), ''
-        kin = (('/api/tt', None), ('/api/tra?ma=abc', None), ('/api/ke-toan', None), ('/api/xin', {'hoi': 'hợp đồng'}), ('/api/mo', {}), ('/api/dung', {}), ('/api/mo', {'noi': 'ke-toan'}))
+        kin = (('/api/tt', None), ('/api/tra?ma=abc', None), ('/api/ke-toan', None), ('/api/xin', {'hoi': 'hợp đồng'}), ('/api/mo', {}), ('/api/dung', {}), ('/api/mo', {'noi': 'ke-toan'}),
+               ('/api/ke-toan/huong-dan?ma=so-quy', None), ('/api/ke-toan/so', {'ma': 'so-quy'}))
         code, s, _ = goi('/api/state')
         self.assertEqual((code, s['tram']['khoa']), (200, {'co_tk': True, 'bi_khoa': False, 'ten': '', 'can': True, 'doi': False}))
         self.assertEqual((s['tram']['thu_muc'], s['tram']['viec']['cho'], s['tram']['nhat_ky']), ('', {'so': 0, 'ds': []}, []))
@@ -3132,15 +3133,59 @@ class QuyTrinhSoQuy(unittest.TestCase):
         self.ghi_so('x', ten='Cong-no-thang-11.xlsx')                            # file sổ sách khác vẫn chỉ được giữ, không đọc
         self.assertEqual(ph.kiem(tt3, t1 + 120)['ban'][0]['soat']['so'], 1)
         moi = PhongSoSach(KHO, ban=lambda: ['An'], kn=srv.KN_CHUNG)              # máy chủ khởi động lại: đọc lại kết quả đã có, không kiểm lại
-        truoc = os.path.getmtime(os.path.join(self.kiem, 'An__So-quy-2026-11.xlsx.json'))
+        truoc = os.path.getmtime(os.path.join(self.kiem, so_quy.ten_tep('An/So-quy-2026-11.xlsx') + '.json'))
         self.assertEqual([moi.kiem(None, t1 + 150)['ban'][0]['soat'][k] for k in ('so', 'sai')], [1, 0])
-        self.assertEqual(os.path.getmtime(os.path.join(self.kiem, 'An__So-quy-2026-11.xlsx.json')), truoc)
+        self.assertEqual(os.path.getmtime(os.path.join(self.kiem, so_quy.ten_tep('An/So-quy-2026-11.xlsx') + '.json')), truoc)
         with open(os.path.join(self.goc, 'So-quy-2026-11.xlsx'), 'wb') as f:
             f.write(b'file hong, khong phai Excel')
         hong = moi.kiem(None, t1 + 180)
         self.assertEqual(hong['ban'][0]['soat']['sai'], 1)
         self.assertIn('Máy không đọc được file này', so_quy.doc(self.kiem, 'An/So-quy-2026-11.xlsx')['kq']['sai'][0]['loi'])
         self.assertFalse(any('_kiem' in k or '_Ke-toan' in k for k in srv.walk()))
+
+    def test_file_la_tu_may_khac_khong_lam_hong_phong_so_sach(self):
+        """Sổ do máy khác gửi về: file hỏng, file cài bẫy hay một ô có giá trị lạ chỉ thành một dòng báo, không bao giờ làm phòng Sổ Sách dừng lại."""
+        tot = tram.csv_sang_xlsx(self.DAU + '2026-11-03,Chi hoạt động,Xăng,,,1500000,,,\n')
+        trang = 'xl/worksheets/sheet1.xml'
+
+        def sua(ham):
+            z, b = zipfile.ZipFile(io.BytesIO(tot)), io.BytesIO()
+            with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as o:
+                for n in z.namelist():
+                    o.writestr(n, ham(z.read(n)) if n == trang else z.read(n))
+            return b.getvalue()
+        o_so = lambda v: sua(lambda d: d.replace(b'<c r="F3" s="2"><v>1500000</v></c>', b'<c r="F3"><v>' + v + b'</v></c>'))   # noqa: E731
+        nay = datetime.date(2026, 11, 16)
+        for v in (b'inf', b'nan', b'1e308', b'-inf'):                             # giá trị không phải số tiền: báo ở đúng dòng, không vào phép cộng
+            kq = so_quy.kiem(so_quy.doc_xlsx(o_so(v)), nay)
+            self.assertEqual(((kq['tong_chi'], kq['ton_cuoi']), [x['dong'] for x in kq['sai']]), ((0, 50000000), [3]), v)
+            self.assertIn('không phải là số', kq['sai'][0]['loi'])
+            so_quy.trang({'kq': kq, 'luc': 0})
+        bay = b'<?xml version="1.0"?><!-- ' + b'x' * 6000 + b' --><!DOCTYPE a [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+        hong = {'không phải Excel': b'day khong phai file Excel', 'rỗng': b'', 'cắt ngang': tot[:len(tot) // 2],
+                'trang tính không phải XML': sua(lambda d: b'<worksheet><sheetData><row r="1"><c'),
+                'khai báo thực thể giấu sau sáu nghìn byte': sua(lambda d: bay + d.split(b'?>', 1)[1]),
+                'bom nén': sua(lambda d: d.replace(b'<sheetData>', b'<sheetData>' + b' ' * (so_quy.TOI_DA_PHAN + 10)))}
+        for ten, data in hong.items():
+            with self.assertRaises(ValueError, msg=ten):
+                so_quy.doc_xlsx(data)
+        dai = so_quy.doc_xlsx(sua(lambda d: d.replace('>Xăng<'.encode('utf-8'), b'>' + b'A' * 500000 + b'<')))
+        self.assertLessEqual(max(len(x) for _r, o in dai for x in o), so_quy.TOI_DA_O)      # ô dài bất thường bị cắt, không phình trang kết quả
+        ph = PhongSoSach(KHO, ban=lambda: ['An'], kn=srv.KN_CHUNG)
+        srv.so_quy_cai()
+        os.makedirs(self.goc, exist_ok=True)
+        t = time.time()
+        for i, data in enumerate(list(hong.values())[2:] + [o_so(b'inf'), o_so(b'nan')]):
+            with open(os.path.join(self.goc, 'So-quy-la-%d.xlsx' % i), 'wb') as f:
+                f.write(data)
+        with open(os.path.join(self.goc, 'So-quy-2026-11.xlsx'), 'wb') as f:
+            f.write(tot)
+        tt = ph.kiem(None, t)                                                    # không ném lỗi; sổ tốt vẫn được kiểm bên cạnh các file lạ
+        self.assertEqual((tt['ban'][0]['soat']['so'], tt['ban'][0]['soat']['sai'], tt['ban'][0]['giu']), (7, 6, 7))
+        self.assertEqual(so_quy.doc(self.kiem, 'An/So-quy-2026-11.xlsx')['kq']['so_sai'], 0)
+        self.assertIn('Máy không đọc được file này', so_quy.doc(self.kiem, 'An/So-quy-la-0.xlsx')['kq']['sai'][0]['loi'])
+        self.assertNotEqual(so_quy.ten_tep('An/B__c.xlsx'), so_quy.ten_tep('An__B/c.xlsx'))   # hai sổ khác nhau không bao giờ chung một file kết quả
+        self.assertNotIn('/', so_quy.ten_tep('An/../../x.xlsx').replace('\\', '/'))
 
     def test_tro_ly_doc_so_theo_to_huong_dan_moi_so_moi_ngay_mot_lan(self):
         goi = []
@@ -3164,7 +3209,7 @@ class QuyTrinhSoQuy(unittest.TestCase):
         self.assertTrue('Khoản chi số 899' in loi and 'Khoản chi số 0 ' not in loi and 'chỉ có' in loi and 'Loại khoản' in loi)
         b = so_quy.doc(self.kiem, 'An/So-quy-2026-11.xlsx')
         self.assertEqual(b['ai']['chu'], '- Dòng 3: nội dung "Xăng xe tải" nên ghi rõ xe nào.\n- Dòng 5: <b>khoản thu lớn</b>.')
-        with open(os.path.join(self.kiem, 'An__So-quy-2026-11.xlsx.html'), encoding='utf-8') as f:
+        with open(os.path.join(self.kiem, so_quy.ten_tep('An/So-quy-2026-11.xlsx') + '.html'), encoding='utf-8') as f:
             trang = f.read()
         self.assertIn('nên ghi rõ xe nào', trang)
         self.assertIn('&lt;b&gt;khoản thu lớn', trang)                           # lời của trợ lý cũng chỉ là chữ trên trang
@@ -3172,7 +3217,7 @@ class QuyTrinhSoQuy(unittest.TestCase):
         self.ghi_so(self.TOT)
         ph.kiem(None, t1 + 900)
         self.assertEqual((srv.so_quy_soat_tick(t1 + 1300), len(goi)), (0, 1))    # cùng ngày sổ đổi tiếp: hôm nay không đọc lại
-        self.assertIn('viết cho bản trước', self.chu(os.path.join(self.kiem, 'An__So-quy-2026-11.xlsx.html')))
+        self.assertIn('viết cho bản trước', self.chu(os.path.join(self.kiem, so_quy.ten_tep('An/So-quy-2026-11.xlsx') + '.html')))
         self.assertEqual((srv.so_quy_soat_tick(t1 + 86400 + 1300), len(goi)), (1, 2))   # hôm sau đọc bản mới
         self.assertEqual((srv.so_quy_soat_tick(t1 + 2 * 86400 + 1300), len(goi)), (0, 2))   # sổ không đổi thì hôm sau nữa cũng không đọc lại
         srv.dau_nao_nghi = lambda loi: ('', 'Hôm nay máy chủ đã chạm trần lần gọi AI.')
