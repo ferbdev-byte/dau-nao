@@ -25,6 +25,7 @@ import webbrowser
 
 import ke_toan
 import khoa
+import ngan_hang
 import tram
 
 CONG = 8766
@@ -246,7 +247,7 @@ class H(http.server.BaseHTTPRequestHandler):
         elif duong == '/api/ke-toan':
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
-            self._json(200, dict(ke_toan.xem(S['thu_muc']), quy_trinh=ke_toan.quy_trinh(S['chung'], S['thu_muc']), co_chung=bool(S['chung'])))
+            self._json(200, dict(ke_toan.xem(S['thu_muc']), quy_trinh=ke_toan.quy_trinh(S['chung'], S['thu_muc']), co_chung=bool(S['chung']), ngan_hang=ngan_hang.xem(S['thu_muc'])))
         elif duong == '/api/ke-toan/huong-dan':  # tờ hướng dẫn của công ty cho một việc của bàn kế toán
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
@@ -274,15 +275,33 @@ class H(http.server.BaseHTTPRequestHandler):
         ghi('tram', loi_ghi + ten)
         return self._json(200, {'ok': True, 'ten': ten})
 
+    def _bo_than(self):
+        """Đọc bỏ thân yêu cầu trước khi từ chối. Trả lời rồi đóng khi thân còn nằm trong ống thì Windows cắt kết nối, bên gọi nhận lỗi mạng thay cho câu từ chối."""
+        try:
+            con = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            con = 0
+        if con > 2000000:
+            self.close_connection = True
+            return
+        while con > 0:
+            d = self.rfile.read(min(con, 65536))
+            if not d:
+                break
+            con -= len(d)
+
     def do_POST(self):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
+            self._bo_than()
             return self._json(403, {'loi': 'Không được phép.'})
         if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat') and not self._tk():
+            self._bo_than()
             return self._json(401, CHUA_VAO)
         if self.path == '/api/gui':
             return self._gui()
         if self.path == '/api/ke-toan/gui':     # kế toán thả file sổ sách: vào Ke-toan\<ngày hôm nay>, Syncthing tự đưa về máy chủ
             if 'ke-toan' not in (self._tk().get('quyen') or []):
+                self._bo_than()
                 return self._json(403, KHONG_KT)
             return self._gui(os.path.join(ke_toan.THU_MUC, time.strftime('%Y-%m-%d')), 'Bỏ vào sổ sách kế toán: ')
         try:
@@ -326,6 +345,17 @@ class H(http.server.BaseHTTPRequestHandler):
             except (OSError, ValueError) as e:
                 return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
             return self._json(200, {'ma': ma})
+        if self.path == '/api/ke-toan/giai-trinh':   # kế toán nói một khoản tiền qua ngân hàng là khoản gì; lời giải trình tự đồng bộ về máy chủ
+            if 'ke-toan' not in (self._tk().get('quyen') or []):
+                return self._json(403, KHONG_KT)
+            try:
+                bd = ngan_hang.giai_trinh(S['thu_muc'], str(b.get('id', ''))[:64], b.get('loai'), str(b.get('ghi_chu') or '')[:2000], khoa.tinh_trang(S['thu_muc'])['ten'] or S.get('ten') or '')
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không ghi được lời giải trình: %s' % e})
+            ghi('tram', 'Giải trình một khoản tiền %s ngân hàng: %s' % ('vào' if bd['chieu'] == 'vao' else 'ra', bd['loai']))
+            return self._json(200, {'ok': True})
         if self.path == '/api/ke-toan/so':       # sổ tháng này của một việc: chưa có thì tạo từ file mẫu của công ty, rồi mở bằng Excel
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
