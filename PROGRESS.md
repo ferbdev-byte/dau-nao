@@ -6,6 +6,7 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 15/11/2026 | #70 | Giao Liên, Thủ Kho, Thư Ký thành phòng ban mô-đun trong `thienkhu/phong/`; `server.py` gọn đi hơn một trăm dòng |
 | 15/11/2026 | #69 | Kế hoạch xong thì có báo cáo cuối trong `Bao-cao\Ke-hoach-<mã>.md`: mục tiêu, ai làm bước nào, kết quả từng bước |
 | 15/11/2026 | #67 – #68 | Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc, hết ghi đè lẫn nhau (trước đó hơn hai vạn lần ghi một ngày); nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa |
 | 15/11/2026 | #66 | Kỹ năng GSAP và gỡ lỗi cho phiên làm mã trong repo |
@@ -50,4 +51,4 @@ Cập nhật lần cuối: 15/11/2026. Ghi mới lên trên.
 
 1. Chủ làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
 2. Chép `BanViec.exe` sang máy làm việc của chủ, bấm đúp, rồi thử vòng giao việc giữa hai máy.
-3. Chuyển dần Thủ Kho, Giao Liên, Thư Ký sang khuôn phòng ban mô-đun.
+3. Cho trang vẽ Giao Liên, Thủ Kho, Thư Ký từ dữ liệu phòng ban, và đưa vòng lặp của chúng về vòng lặp chung.

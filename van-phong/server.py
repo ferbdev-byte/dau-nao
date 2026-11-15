@@ -16,6 +16,9 @@ from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, ky_nang, mien, 
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 from thienkhu.phong.marketing import Marketing  # noqa: E402
+from thienkhu.phong.giao_lien import GiaoLien  # noqa: E402
+from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
+from thienkhu.phong.thu_ky import ThuKy  # noqa: E402
 
 HOME = os.path.expanduser('~')
 CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
@@ -264,20 +267,7 @@ kn_prev = {}
 
 
 def report_info():
-    d = BAOCAO
-    best = None
-    try:
-        for n in os.listdir(d):
-            if n.lower().endswith('.md') and n.lower().startswith('bao-cao-'):   # bao cao cuoi cua ke hoach (Ke-hoach-*.md) khong phai bao cao ngay
-                m = os.path.getmtime(os.path.join(d, n))
-                if best is None or m > best[1]:
-                    best = (n, m)
-    except OSError:
-        pass
-    if not best:
-        return {'last': None, 'last_t': None, 'today': False}
-    mid = datetime.datetime.combine(datetime.date.today(), datetime.time()).timestamp()
-    return {'last': best[0], 'last_t': best[1], 'today': best[1] >= mid}
+    return THU_KY.kiem(None, time.time())
 
 
 def stats(cur):
@@ -386,56 +376,24 @@ def st_get(base, key, path):
         return json.loads(r.read().decode('utf-8'))
 
 
+# Giao Lien la mot phong ban mo-dun (thienkhu/phong/giao_lien.py); may chu chi chay vong lap va dua trang thai len trang duoi khoa sync
+GIAO_LIEN = GiaoLien(KHO, lambda: (lambda path, bk=st_conf(): st_get(bk[0], bk[1], path)))
+
+
 def sync_loop():
-    known = None
+    truoc = None
     while True:
         try:
-            base, key = st_conf()
-            me = st_get(base, key, '/rest/system/status')['myID']
-            conns = st_get(base, key, '/rest/system/connections').get('connections', {})
-            devs = {d['deviceID']: (d.get('name') or d['deviceID'][:7])
-                    for d in st_get(base, key, '/rest/config/devices') if d['deviceID'] != me}
-            folders = st_get(base, key, '/rest/config/folders')
-            out_f, by_staff, syncing, unsafe = [], {}, 0, []
-            kho_l = os.path.normpath(KHO).lower()
-            repo_l = os.path.join(kho_l, '_dau-nao')
-            nv = os.path.normpath(os.path.join(KHO, 'Nhan-vien')).lower()
-            for f in folders:
-                try:
-                    s = st_get(base, key, '/rest/db/status?folder=' + urllib.parse.quote(f['id']))
-                except Exception:
-                    s = {}
-                state_, need = s.get('state', '?'), s.get('needBytes', 0)
-                if state_ in ('syncing', 'sync-preparing') or need:
-                    syncing += 1
-                out_f.append({'label': f.get('label') or f['id'], 'state': state_, 'need': need})
-                p = os.path.normpath(f.get('path', ''))
-                pl = p.lower()
-                if pl == kho_l or kho_l.startswith(pl + os.sep) or pl == repo_l or pl.startswith(repo_l + os.sep) \
-                        or pl == os.path.join(kho_l, 'nhan-vien'):
-                    unsafe.append(f.get('label') or f['id'])
-                if p.lower().startswith(nv + os.sep):
-                    staff = p[len(nv) + 1:].split(os.sep)[0].lower()
-                    for d in f.get('devices', []):
-                        did = d['deviceID']
-                        if did in devs:
-                            by_staff.setdefault(staff, []).append(
-                                {'name': devs[did], 'connected': bool(conns.get(did, {}).get('connected'))})
-            dl = [{'name': n, 'connected': bool(conns.get(i, {}).get('connected'))} for i, n in devs.items()]
-            now_on = {d['name'] for d in dl if d['connected']}
-            if known is not None:
-                for n in sorted(now_on - known):
-                    emit('device_on', 'Máy ' + n + ' vừa kết nối với kho')
-                for n in sorted(known - now_on):
-                    emit('device_off', 'Máy ' + n + ' vừa ngắt kết nối')
-            known = now_on
+            now = time.time()
+            tt = GIAO_LIEN.kiem(truoc, now)
+            for loai, chu in GIAO_LIEN.su_kien(truoc, tt, now):
+                emit(loai, chu)
             with lock:
-                snap['sync'] = {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff,
-                                'unsafe': unsafe}
+                snap['sync'] = tt
+            truoc = tt
         except Exception:
-            with lock:
-                snap['sync'] = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []}
-        time.sleep(4)
+            logerr()
+        time.sleep(GIAO_LIEN.nghi(truoc))
 
 
 # ---------- Claude CLI va sao luu ----------
@@ -603,53 +561,22 @@ def backup_targets():
     return rc, cloud, ext_drive()
 
 
-backing = threading.Lock()
+def _chay_rclone(lenh, het_gio):
+    return subprocess.run(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN).returncode
+
+
+# Thu Kho la mot phong ban mo-dun (thienkhu/phong/thu_kho.py); may chu dua trang thai len trang duoi khoa backup
+THU_KHO = ThuKho(KHO, dich=lambda: backup_targets(), nhat_ky=RCLONE_LOG, remote=REMOTE, bo_qua=BK_EXCL, chay=lambda lenh, het_gio: _chay_rclone(lenh, het_gio),
+                 bao=lambda loai, chu: emit(loai, chu), nhan=lambda chu: notify(chu), bao_loi=lambda: logerr())
+backing = THU_KHO.khoa
 
 
 def backup_run(auto=False):
-    rc, cloud, ext = backup_targets()
-    if not rc:
-        return {'error': 'Chưa cài rclone trên máy host.'}
-    if not cloud and not ext:
-        return {'error': 'Chưa có nơi nhận bản sao lưu: rclone chưa có remote tên "%s" và chưa cắm ổ ngoài có nhãn SAOLUU. Xem HUONG-DAN-SAO-LUU.md.' % REMOTE}
-    if not backing.acquire(blocking=False):
-        return {'error': 'Thủ Kho đang sao lưu dở, chờ xong lượt này đã.'}
-
-    def work():
-        res = []
-        try:
-            os.makedirs(os.path.dirname(RCLONE_LOG), exist_ok=True)
-            day = datetime.datetime.now().strftime('%Y-%m-%d-%H%M')
-            opts = ['--log-file', RCLONE_LOG, '--log-level', 'INFO', '--transfers', '4']
-            for g in BK_EXCL:
-                opts += ['--exclude', g]
-            jobs = []
-            if cloud:
-                jobs.append(('cloud', REMOTE + ':Kho', REMOTE + ':Kho-cu/' + day))
-            if ext:
-                jobs.append(('ổ ngoài ' + ext[1], ext[0] + 'SaoLuu\\Kho', ext[0] + 'SaoLuu\\Kho-cu\\' + day))
-            for name, dst, old in jobs:
-                # chi chep mot chieu tu kho ra; ban cu cua file bi ghi de duoc giu trong Kho-cu
-                r = subprocess.run([rc, 'copy', KHO, dst, '--backup-dir', old] + opts, stdin=subprocess.DEVNULL,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=6 * 3600, creationflags=NOWIN)
-                res.append(name + (' xong' if r.returncode == 0 else ' LỖI (mã %d, xem C:\\rclone\\backup.log)' % r.returncode))
-        except Exception:
-            logerr()
-            res.append('gặp lỗi, xem server.log')
-        finally:
-            backing.release()
-        emit('backup', 'Thủ Kho sao lưu' + (' tự động 22h' if auto else '') + ': ' + ', '.join(res))
-        if any('LỖI' in x or 'lỗi' in x for x in res):
-            notify('Sao lưu có lỗi: ' + ', '.join(res))
-
-    threading.Thread(target=work, daemon=True).start()
-    return {'msg': 'Thủ Kho bắt đầu sao lưu ra ' + ' và '.join((['cloud'] if cloud else []) + (['ổ ngoài ' + ext[1]] if ext else [])) + '.'}
+    return THU_KHO.sao_luu(auto)
 
 
 def brain_loop():
     was = False
-    t_tg, tg = 0, (None, False, None)
-    last_bk = os.path.getmtime(RCLONE_LOG) if os.path.exists(RCLONE_LOG) else None
     while True:
         try:
             last = None
@@ -661,15 +588,10 @@ def brain_loop():
             if active and not was and not asking.locked():
                 emit('brain_on', 'Toà Điều hành bắt đầu một phiên Claude trong ' + KHO)
             was = active
-            bk = os.path.getmtime(RCLONE_LOG) if os.path.exists(RCLONE_LOG) else None
-            if time.time() - t_tg > 60:
-                t_tg = time.time()
-                tg = backup_targets()
-            last_bk = bk
+            sao_luu = THU_KHO.kiem(None, time.time())
             with lock:
                 snap['brain'].update(cli=os.path.exists(CLAUDE), active=active, last=last)
-                snap['backup'] = {'installed': bool(tg[0]), 'last': bk, 'cloud': tg[1], 'ext': tg[2][1] if tg[2] else None,
-                                  'running': backing.locked()}
+                snap['backup'] = sao_luu
         except Exception:
             logerr()
         time.sleep(3)
@@ -2002,6 +1924,10 @@ def models_loop():
 
 
 # ---------- viec that: bao cao, mo thu muc, quet dong bo, giao viec ----------
+# Thu Ky la mot phong ban mo-dun (thienkhu/phong/thu_ky.py): may chu gom so lieu, phong soan chu
+THU_KY = ThuKy(BAOCAO, KHO, TEN_CONG_TY, human=lambda n: human(n), nhay_cam=lambda n: sensitive(n), sact=SACT)
+
+
 def make_report(auto=False):
     cur = dict(last_cur) or walk()
     now = datetime.datetime.now()
@@ -2010,52 +1936,7 @@ def make_report(auto=False):
         s = json.loads(json.dumps(snap))
     recent = sorted(((v[0], rel, v[1]) for rel, v in cur.items()
                      if v[0] >= day and not rel.lower().startswith('_dau-nao')), reverse=True)
-    L = ['# Báo cáo ' + TEN_CONG_TY + ' · ' + now.strftime('%d/%m/%Y %H:%M'), '',
-         'Do Thư Ký lập ' + ('tự động lúc 7h35' if auto else 'theo lệnh của người điều hành') + '. Chỉ dựa trên tên, kích thước và thời gian sửa của file, không đọc nội dung.', '',
-         '## Kho ' + KHO, '',
-         '- Tổng số file giấy tờ: %d (%s)' % (s['kho']['files'], human(s['kho']['bytes'])),
-         '- Thêm hoặc sửa trong hôm nay: %d' % s['kho']['today'],
-         '- Thêm hoặc sửa trong 24 giờ qua: %d' % len(recent),
-         '- Ổ đĩa còn trống: ' + human(s['kho']['free']), '', '## Theo từng người', '']
-    if s['staff_base']:
-        L += ['| Người | Số file | Dung lượng | Hôm nay | File mới nhất |', '|---|---|---|---|---|']
-        for u in s['staff_base']:
-            last = datetime.datetime.fromtimestamp(u['last']).strftime('%d/%m %H:%M') if u['last'] else 'chưa có'
-            L.append('| %s | %d | %s | %d | %s |' % (u['name'], u['files'], human(u['bytes']), u['today'], last))
-        L += ['', '| Người | Claude đang chạy | Việc chờ | Đang làm | Đã xong |', '|---|---|---|---|---|']
-        mo = [t for u in s['staff_base'] for t in u.get('tasks', []) if t['state'] != mien.XONG]
-        for u in s['staff_base']:
-            L.append('| %s | %d | %d | %d | %d |' % (u['name'], sum(1 for a in u.get('agents', []) if a['active']), u.get('inbox', 0), u.get('doing', 0), u.get('done', 0)))
-        if mo:
-            L += ['', '### Việc đang mở', '']
-            for t in sorted(mo, key=lambda t: t['created']):
-                L.append('- %s · %s%s · giao %s · “%s”' % ('đang làm' if t['state'] == mien.DANG_LAM else 'chờ nhận', t['staff'],
-                         (' (' + t['agent'] + ')') if t['agent'] else '', datetime.datetime.fromtimestamp(t['created']).strftime('%d/%m %H:%M'), t['title']))
-    else:
-        L.append('Chưa có thư mục nào trong Nhan-vien.')
-    L += ['', '## File mới hoặc vừa sửa trong 24 giờ', '']
-    hidden = 0
-    shown = 0
-    for mt, rel, sz in recent:
-        if sensitive(os.path.basename(rel)):
-            hidden += 1
-            continue
-        if shown < 40:
-            L.append('- %s · %s · %s' % (datetime.datetime.fromtimestamp(mt).strftime('%d/%m %H:%M'), rel, human(sz)))
-            shown += 1
-    if not shown:
-        L.append('Không có file nào.')
-    if len(recent) - hidden > shown:
-        L.append('- … và %d file khác' % (len(recent) - hidden - shown))
-    if hidden:
-        L.append('- %d file có tên liên quan cookie hoặc mật khẩu không được liệt kê. Nên chuyển sang kho mật khẩu riêng.' % hidden)
-    sy = s['sync']
-    conn = sum(1 for d in sy['devices'] if d['connected'])
-    L += ['', '## Hệ thống', '',
-          '- Đồng bộ (Giao Liên): ' + ('Syncthing đang chạy, %d/%d máy nhân viên kết nối, %d thư mục' % (conn, len(sy['devices']), len(sy['folders'])) if sy['running'] else 'Syncthing không chạy'),
-          '- Sao lưu (Thủ Kho): ' + (('rclone đã cài, lần gần nhất ' + datetime.datetime.fromtimestamp(s['backup']['last']).strftime('%d/%m %H:%M')) if s['backup']['last'] else ('rclone đã cài, chưa có lần sao lưu nào' if s['backup']['installed'] else 'chưa cài rclone, kho chưa được sao lưu lên cloud')),
-          '- Máy chủ chạy liên tục từ ' + datetime.datetime.fromtimestamp(s['started']).strftime('%d/%m %H:%M')]
-    tt = phong_xem()
+    tt, dong_phong = phong_xem(), []
     for ph in PHONG:
         try:
             dong = ph.bao_cao(tt.get(ph.ma) or ph.dau())
@@ -2063,11 +1944,8 @@ def make_report(auto=False):
             phong_bao_loi(ph.ma)()
             dong = ''
         if dong:
-            L.append('- ' + str(dong)[:300])
-    kn = ['%s %d' % (u['name'], len(u['skills'])) for u in s['staff_base'] if u.get('skills')]
-    if kn or s.get('skills'):
-        L.append('- Kỹ năng: riêng của từng người: %s; chung của công ty: %d' % (', '.join(kn) or 'chưa có', len(s.get('skills') or [])))
-    L.append('')
+            dong_phong.append(str(dong))
+    L = []
     try:
         tk = quan_ly.tom_tat(quan_ly.doc_so(SO_QD, time.time() - 86400))
         L += ['## Quản lý trong 24 giờ qua', '']
@@ -2079,19 +1957,11 @@ def make_report(auto=False):
                 L += ['', 'Nhận xét cuối ngày của quản lý:', ''] + ['- ' + ln.strip() for ln in f.read().split('\n') if ln.strip()]
     except Exception:
         logerr()
-    L += watch_list(s, bo=('chua-bao-cao',)) + ['', '## AI Lab: các model', '']
-    if s['models']:
-        for m in s['models']:
-            st = {'authorized': 'sẵn sàng', 'unknown': 'chưa cài'}.get(m['auth'], 'đã cài, chưa xác nhận đăng nhập')
-            L.append('- %s: %s, %d phiên đang mở' % (m['label'], st, len(m['sessions'])))
-            for x in m['sessions']:
-                L.append('  - “%s”: %s%s' % (x['name'], SACT.get(x['activity'], x['activity']), (' · PR #%s' % x['pr']) if x['pr'] else ''))
-    else:
-        L.append('Không lấy được danh sách model từ Agent Orchestrator.')
     os.makedirs(BAOCAO, exist_ok=True)
-    name = 'Bao-cao-' + now.strftime('%Y-%m-%d') + ('' if auto else now.strftime('-%H%M')) + '.md'
+    name = THU_KY.ten_file(now, auto)
     with open(os.path.join(BAOCAO, name), 'w', encoding='utf-8') as f:
-        f.write('\n'.join(L) + '\n')
+        f.write(THU_KY.soan(now, auto, s, recent, {'he_thong': [GIAO_LIEN.bao_cao(s['sync']), THU_KHO.bao_cao(s['backup'])], 'phong': dong_phong,
+                                                   'quan_ly': L, 'can_de_y': watch_list(s, bo=('chua-bao-cao',))}))
     return name
 
 

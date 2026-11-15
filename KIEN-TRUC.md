@@ -290,6 +290,9 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | `van-phong/thienkhu/phong/__init__.py` | Lớp `Phong`, và ba hàm biến một phòng thành thứ trang dùng được: `mo_ta`, `dieu_can_de_y`, `hop_le` | Cắt độ dài, kiểm màu và mã ở đây, để một phòng viết ẩu không làm hỏng trang. |
 | `van-phong/thienkhu/phong/ke_toan.py` | Phòng Kế toán: canh sống chết, đếm việc đang chờ | Gọi mạng qua `thienkhu/ke_toan.py`. Chỉ đọc. |
 | `van-phong/thienkhu/phong/tay_may.py` | Phòng Tay Máy: công cụ đã cài chưa, lần dùng gần nhất | Không có lệnh nào: máy chủ không chạy được công cụ này. |
+| `van-phong/thienkhu/phong/giao_lien.py` | Giao Liên (toà có sẵn `sync`): đọc Syncthing, máy nào nối, thư mục nào đồng bộ, thư mục nào chia sẻ sai chỗ | Chỉ đọc Syncthing qua hàm máy chủ đưa vào. Không đổi cấu hình, không duyệt máy mới. |
+| `van-phong/thienkhu/phong/thu_kho.py` | Thủ Kho (toà có sẵn `backup`): dò nơi nhận, chạy rclone, mỗi lúc một lượt | Chép một chiều từ kho ra, bản cũ giữ trong `Kho-cu`. Lệnh chạy và nhật ký do máy chủ đưa vào. |
+| `van-phong/thienkhu/phong/thu_ky.py` | Thư Ký (toà có sẵn `report`): báo cáo ngày mới nhất, soạn chữ của báo cáo ngày | Chỉ soạn chữ từ bản trạng thái; các dòng cần hỏi nơi khác do máy chủ gom sẵn. |
 | `van-phong/thienkhu/phong/marketing.py` | Phòng Marketing: vai `marketing` đã lập chưa, kỹ năng vai ghi đã đủ chưa, trợ lý giữ vai có đang trực không | Chỉ đọc đĩa, không có lệnh nào. Bộ kỹ năng marketing (chỉ phần chữ) nằm trong `Nhan-vien\Doi-may-chu\_ky-nang`, tách khỏi kỹ năng chung của cả công ty; vai ghi tối đa 12 kỹ năng, trợ lý đọc tối đa 30 kỹ năng đầu của thư mục. |
 | `van-phong/thienkhu/phong/tin_nhan.py` | **Chưa bật** (chủ chưa cần, 13/11/2026; bật lại bằng cách ghi lớp này vào `PHONG`). Phòng Tin Nhắn: nhắn vào Telegram của chủ khi có điều cần làm ngay, nhắn lại khi đã ổn | Chỉ gửi tới cuộc trò chuyện riêng của người nhắn cho bot đầu tiên. Mã bot chỉ đọc từ `%APPDATA%\TrungTam\telegram.khoa`, không lên trang, không vào nhật ký. Nhớ đã báo gì trong `Nhat-ky\tin-nhan.json` để khởi động lại không nhắn trùng. |
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
@@ -361,7 +364,7 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 3. **Bản Word và Excel do Bàn Việc dựng theo một kiểu trình bày chung.** Sửa một hợp đồng có sẵn thì nội dung giữ, nhưng kiểu chữ, logo, đầu trang của file gốc không sang bản mới. Bảng tính dựng ra có một trang. Bàn Việc chưa đọc file `.doc`, `.xls` đời cũ và file có mật khẩu.
 4. **Máy nhân viên phải có sẵn Claude Code và Syncthing.** Bàn Việc đã là một file chạy (`BanViec.exe`), không cần Python, nhưng không tự cài hai thứ đó.
 5. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
-6. **`server.py` còn lớn.** Kế Toán và Tay Máy đã thành mô-đun phòng ban; Giao Liên, Thủ Kho, Thư Ký và Két Sắt còn nằm trong máy chủ, tách dần theo mục 10.
+6. **`server.py` còn lớn.** Kế Toán, Tay Máy, Marketing là phòng ban mô-đun. Giao Liên, Thủ Kho, Thư Ký cũng đã là mô-đun trong `thienkhu/phong/`, nhưng trang vẫn tự vẽ ba toà này và vòng lặp, lịch chạy của chúng còn ở máy chủ. Két Sắt còn nằm trong máy chủ.
 7. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
 8. **Quản lý chỉ tự quyết trong điều lệ.** Đầu não lập kế hoạch, quản lý duyệt, giao và soát kết quả theo `C:\Kho\DIEU-LE.md`; điều gì không ghi trong đó vẫn chờ người điều hành.
 9. **Mọi thứ chạy dưới một tài khoản Windows.**
