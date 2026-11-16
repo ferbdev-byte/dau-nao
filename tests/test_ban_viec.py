@@ -343,6 +343,25 @@ class Tram(unittest.TestCase):
         self.assertIn('Edit(//c/BaoLongScrap/_hop-thu/**)', cam)
         self.assertEqual(tram.CO_RAO, ('--tools', 'Read,Glob,Edit,Write', '--restricted', '--strict-mcp-config'))
 
+    def test_loi_giao_di_qua_stdin_khong_qua_dong_lenh(self):
+        # Claude cài bằng npm là claude.cmd; Windows chạy nó qua cmd.exe, chỉ nhận dòng lệnh dưới 8.191 ký tự. Lời giao kèm quy tắc công ty
+        # dài hơn thế thì Claude dừng ngay ("The command line is too long", máy bàn Cuong ngày 17/11/2026).
+        goi, loi = [], 'Đếm file trong thư mục làm việc. ' * 600
+
+        class Xong:
+            returncode, stdout, stderr = 0, 'Đã đếm xong.'.encode('utf-8'), b''
+        cu = tram.subprocess.run
+        tram.subprocess.run = lambda lenh, **k: goi.append((lenh, k)) or Xong()
+        try:
+            self.assertEqual(tram.chay_claude('claude.cmd', 'C:\\BaoLongScrap', loi, 60), (True, 'Đã đếm xong.'))
+        finally:
+            tram.subprocess.run = cu
+        ((lenh, k),) = goi
+        self.assertEqual(lenh[:6], ['claude.cmd', '-p'] + list(tram.CO_RAO))
+        self.assertLess(len(' '.join(lenh)), 8000)                                # chỉ còn tên công cụ và quyền, không có lời giao
+        self.assertEqual(k['input'].decode('utf-8'), loi)
+        self.assertNotIn('stdin', k)
+
     def test_file_viec_viet_hong_van_tach_duoc_loi_giao(self):
         self.assertEqual(tram.tach('---\ngiao-thuc: 1\ncho: NhanvienD\n---\nLàm việc A\n'), ({'giao-thuc': '1', 'cho': 'NhanvienD'}, 'Làm việc A'))
         self.assertEqual(tram.tach('---\nkhông đóng phần đầu\nLàm việc B'), ({}, '---\nkhông đóng phần đầu\nLàm việc B'))

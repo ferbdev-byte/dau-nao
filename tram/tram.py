@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 26
+PHIEN_BAN = 27
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    27: ['Sửa lỗi: trên máy cài Claude bằng npm, việc được giao dừng ngay vì lời giao kèm quy tắc công ty dài quá giới hạn dòng lệnh của Windows.',
+         'Giờ lời giao đi vào Claude theo đường khác, dài bao nhiêu cũng chạy được.'],
     26: ['Máy không hiển thị được hình 3D vẫn dùng được Bàn Việc đầy đủ. Trước đây trên những máy đó trang chỉ hiện dòng "không hiển thị được 3D" rồi đứng yên, kể cả màn hình đăng nhập.'],
     25: ['Trang Giấy tờ làm lại: đầu trang có đèn báo đã nối máy chủ, trợ lý đang làm gì, các con số tự đếm lên khi có file mới, và văn phòng 3D thu nhỏ; file gửi lên bay vào kho trong đó.',
          'Ô gửi giấy tờ và ô xin giấy tờ nằm cạnh nhau; giấy tờ đã lấy về xếp thành lưới thẻ file. Sổ sách: bảy ngày qua là bảy cột cao theo số file.',
@@ -295,11 +297,13 @@ def nhan(hop, ten, vai=''):
 
 
 def chay_claude(claude, thu_muc, loi, het_gio):
-    """Gọi Claude Code một lần, không hỏi đáp. Trả về (được hay không, lời đáp)."""
+    """Gọi Claude Code một lần, không hỏi đáp. Trả về (được hay không, lời đáp).
+    Lời giao đi qua stdin, không qua dòng lệnh: Claude cài bằng npm là file claude.cmd, Windows chạy nó qua cmd.exe, mà cmd.exe chỉ nhận
+    dòng lệnh dưới 8.191 ký tự; lời giao kèm quy tắc công ty dài hơn thế thì Claude dừng ngay (thấy ngày 17/11/2026 trên máy bàn Cuong)."""
     cho, cam = quyen(thu_muc)
     try:
-        r = subprocess.run([claude, '-p', loi] + list(CO_RAO) + ['--allowedTools', cho, '--disallowedTools', cam],
-                           cwd=thu_muc, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        r = subprocess.run([claude, '-p'] + list(CO_RAO) + ['--allowedTools', cho, '--disallowedTools', cam], input=loi.encode('utf-8'),
+                           cwd=thu_muc, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=het_gio, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except subprocess.TimeoutExpired:
         return False, 'Chưa làm xong: quá %d phút nên trạm dừng việc này. Giao lại với phạm vi nhỏ hơn.' % (het_gio // 60)
