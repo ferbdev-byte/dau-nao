@@ -4005,6 +4005,7 @@ class BanViecTuLo(unittest.TestCase):
         self.goc = tempfile.mkdtemp(prefix='tu-lo-', dir=TMP)
         self.addCleanup(shutil.rmtree, self.goc, True)
         cu = (khoi_dong.thu_muc_syncthing, dict(os.environ), dict(giao_dien.S), khoi_dong.sys)
+        self.tms = cu[0]
         khoi_dong.thu_muc_syncthing = lambda: ([], '')
         khoi_dong._NHA.update(luc=0.0, ds=[])
 
@@ -4062,6 +4063,69 @@ class BanViecTuLo(unittest.TestCase):
         self.assertIn('không phải thư mục Chung', goi({'duong': lam})['loi'])
         self.assertEqual((goi({'duong': xa}), giao_dien.S['chung'], da_luu[-1]), ({'ok': True}, os.path.join(xa, 'Claude'), xa))
         self.assertEqual(giao_dien.xem_may_chu()[2], '')                          # chỉ chỗ xong là thấy máy chủ ngay, không phải mở lại
+
+    def test_syncthing_ghi_duong_dan_tuong_doi_thi_tim_duoi_cho_syncthing_dang_chay(self):
+        """Máy thật đã gặp: Syncthing nhận thư mục Chung với đường dẫn chỉ là "Chung". Thư mục đó nằm dưới chỗ Syncthing chạy; Bàn Việc tìm dưới chỗ của mình
+        nên báo mãi "Chưa thấy máy chủ" dù máy chủ thấy thư mục đã về đủ."""
+        kd, nha = self.kd, os.path.join(self.goc, 'Users', 'Cuong')
+        cho_st, cho_exe, lam = os.path.join(nha, 'AppData', 'Local', 'Programs', 'Syncthing'), os.path.join(self.goc, 'Tai-ve'), os.path.join(self.goc, 'ThienKhu')
+        tep = os.path.join(nha, 'AppData', 'Local', 'Syncthing', 'config.xml')
+        os.makedirs(lam)
+        os.environ.update(HOME=nha, USERPROFILE=nha, LOCALAPPDATA=os.path.join(nha, 'AppData', 'Local'), APPDATA=os.path.join(nha, 'AppData', 'Roaming'),
+                          PROGRAMDATA=os.path.join(self.goc, 'P'), STCONFDIR='', STHOMEDIR='')
+        viet(tep, '<configuration><folder id="chung" label="Chung" path="Chung"><device id="X"/></folder>'
+                  '<folder id="kho-cuong" label="Kho-Cuong" path="%s"><device id="X"/></folder></configuration>' % lam)
+        cu = (kd._st_dang_chay, kd._thu_muc_hien_hanh, kd.ma_may_chu, dict(kd._ST_GOC), dict(kd._ST_DA))
+
+        def tra():
+            kd._st_dang_chay, kd._thu_muc_hien_hanh, kd.ma_may_chu = cu[:3]
+            kd._ST_GOC.clear()
+            kd._ST_GOC.update(cu[3])
+            kd._ST_DA.clear()
+            kd._ST_DA.update(cu[4])
+        self.addCleanup(tra)
+        kd._ST_GOC.update(luc=0.0, ds=[])
+        kd._ST_DA.clear()
+        hoi, dung = [], [cho_st + os.sep]
+        kd.ma_may_chu = lambda: ''
+        kd._st_dang_chay = lambda: (hoi.append(1), [(4321, os.path.join(cho_exe, 'syncthing.exe'))])[1]
+        kd._thu_muc_hien_hanh = lambda pid: dung[0] if pid == 4321 else ''
+        kd.thu_muc_syncthing = self.tms
+        self.assertEqual((kd.thu_muc_syncthing(), kd.st_duong('Chung', tep)), (([lam], ''), ''))       # chưa thấy ở đâu thì không đoán bừa
+        os.makedirs(os.path.join(nha, 'Chung', 'Claude'))                          # một thư mục trùng tên không có dấu của Syncthing: không nhận
+        self.assertEqual(kd.st_duong('Chung', tep), '')
+        d = kd.chan_doan(lam)['st']
+        self.assertEqual([(x['nhan'], x['duong'], x['co']) for x in d['thu_muc']], [('Chung', 'Chung', False), ('Kho-Cuong', lam, True)])
+        self.assertEqual(d['goc'], [cho_st, cho_exe, os.path.dirname(tep), nha])   # kể về máy chủ những chỗ đã thử, chỗ chắc nhất trước
+        that = os.path.join(cho_st, 'Chung')
+        viet(os.path.join(that, 'Claude', 'trang-thai.json'), json.dumps({'staff': [], 'phong': []}))
+        os.makedirs(os.path.join(that, '.stfolder'))
+        self.assertEqual((kd.st_duong('Chung', tep), kd.thu_muc_syncthing()), (that, ([lam], os.path.join(that, 'Claude'))))
+        self.assertEqual((kd.tim_chung(lam), kd.ten_nhan_vien(lam)), (os.path.join(that, 'Claude'), 'Cuong'))
+        d = kd.chan_doan(lam)['st']
+        self.assertEqual(([(x['duong'], x['co']) for x in d['thu_muc']], 'goc' in d), ([(that, True), (lam, True)], False))
+        self.assertEqual(len(hoi), 1)                                             # hỏi Windows danh sách tiến trình một lần, không phải mỗi lượt tìm
+        self.assertEqual((kd.st_duong(lam, tep), kd.st_duong('', tep), kd.st_duong(None)), (os.path.normpath(lam), '', ''))    # đường dẫn đầy đủ thì giữ nguyên
+        # không đọc được chỗ Syncthing đang đứng: thử chỗ chứa syncthing.exe, rồi chỗ chứa file cấu hình
+        shutil.rmtree(that)
+        dung[0] = ''
+        kd._ST_GOC.update(luc=0.0, ds=[])
+        self.assertEqual(kd.st_duong('Chung', tep), '')                            # chỗ đã nhớ mà không còn thì tìm lại, không dùng chỗ cũ
+        os.makedirs(os.path.join(os.path.dirname(tep), 'Chung', '.stfolder'))
+        self.assertEqual(kd.st_duong('Chung', tep), os.path.join(os.path.dirname(tep), 'Chung'))
+        os.makedirs(os.path.join(cho_exe, 'Chung', '.stfolder'))
+        kd._ST_DA.clear()
+        self.assertEqual(kd.st_duong('Chung', tep), os.path.join(cho_exe, 'Chung'))
+        self.assertEqual(len(hoi), 2)
+
+    def test_file_tha_vao_bi_tu_choi_thi_noi_dung_ly_do(self):
+        import io
+        for ten, dai, can in (('a.txt', 0, 'File rỗng (0 byte)'), ('', 5, 'Tên file không dùng được'), (' ... ', 5, 'Tên file không dùng được'), ('a.txt', giao_dien.GUI_TOI_DA + 1, 'lớn hơn 300 MB')):
+            with self.assertRaises(ValueError) as e:
+                giao_dien.luu_gui(self.goc, ten, io.BytesIO(b'x' * 8).read, dai)
+            self.assertIn(can, str(e.exception))
+        self.assertFalse(os.path.exists(os.path.join(self.goc, giao_dien.GUI_LEN)))                  # bị từ chối thì không để lại gì
+        self.assertEqual((giao_dien.luu_gui(self.goc, 'a.txt', io.BytesIO(b'xin chao').read, 8), giao_dien.luu_gui(self.goc, 'a.txt', io.BytesIO(b'xin chao').read, 8)), ('a.txt', 'a (2).txt'))
 
     def test_ban_viec_ke_tinh_trang_ve_may_chu_va_nguoi_dieu_hanh_duoc_bao(self):
         kd, nha = self.kd, os.path.join(KHO, 'Nhan-vien', 'Binh')
