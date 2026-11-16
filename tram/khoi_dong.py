@@ -632,6 +632,15 @@ def ban_moi(chung, thu_muc=''):
     return max(ung, key=lambda x: x[1])[0] if ung else None
 
 
+def ban_moi_gi(p):
+    """Bản mới có gì so với bản đang chạy: những dòng trong phiếu nằm cạnh file cài mới. Không đọc được thì danh sách rỗng."""
+    try:
+        with open(os.path.join(os.path.dirname(p), 'phien-ban.json'), encoding='utf-8') as f:
+            return tram.thay_doi_sach(json.load(f).get('thay_doi'), tram.PHIEN_BAN)
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
 def dang_lam_viec(thu_muc):
     """Có trợ lý nào đang làm dở một việc không. Đang làm thì chưa cập nhật, để không cắt ngang."""
     d = os.path.join(thu_muc, tram.HOP_THU, 'dang-lam')
@@ -854,6 +863,7 @@ def chay_ca(c, nen=False):
             if dem % 60 == 20:   # mỗi phút xem một lần có bản mới chưa (ở thư mục Chung, hoặc trong hộp thư của chính bàn này)
                 p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
                 giao_dien.S['ban_moi'] = bool(p) and time.time() >= giao_dien.S.get('ban_moi_tu', 0)
+                giao_dien.S['ban_moi_gi'] = ban_moi_gi(p) if p else []
                 # không ai mở cửa sổ và không trợ lý nào đang làm dở: tự thay luôn. Đang có người dùng thì trang che màn hình bằng nút Cập nhật, bấm một lần là xong
                 if p and time.time() - giao_dien.S.get('xem_luc', 0) > 30 and not dang_lam_viec(c['thu_muc']):
                     giao_dien.khoa.cat_phien(os.path.join(GOC, 'phien.tam'))

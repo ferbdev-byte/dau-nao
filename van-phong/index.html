@@ -341,7 +341,7 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .tl-sua{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tl-sua select,.tl-sua input{font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 8px;min-width:0}
 .tl-sua input{flex:1 1 220px}.tl-sua .btn{font-size:12px;padding:3px 10px}.tl-sua select:focus-visible,.tl-sua input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
-.khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}.cn-man{z-index:2100}.cn-man svg{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}.cn-man{z-index:2100}.cn-gi{margin:0;padding-left:18px;font-size:14px;line-height:1.5;color:var(--fg)}.cn-gi[hidden]{display:none}.cn-gi li{margin-bottom:3px}.cn-man svg{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .khoa-hop{width:min(380px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:30px 28px 26px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
 .khoa-hop svg{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.khoa-hop svg circle{fill:var(--accent);stroke:none}
 .khoa-ban{font-size:12.5px!important;margin-top:-6px!important}.khoa-hop h2{margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.2}.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}.khoa-hop .err{color:var(--danger)}
@@ -1146,6 +1146,7 @@ html.lenis,html.lenis body{height:auto}
       <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M24 8v22M15 21l9 9 9-9M10 38h28"/></svg>
       <h2 id="cn-ten">Có bản Bàn Việc mới</h2>
       <p id="cn-dan">Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.</p>
+      <ul class="cn-gi" id="cn-gi" hidden></ul>
       <p class="err" id="cn-err" role="alert" hidden></p>
       <button type="button" class="btn go" id="cn-nut">Cập nhật</button>
     </div>
@@ -2806,9 +2807,19 @@ function khoaXem(){
   if(mk.hidden!==an||khoaDoi!==doi||nut.hidden!==an){khoaDoi=doi;mk.hidden=nut.hidden=an;$('khoa-ten-o').hidden=$('khoa-mk2').hidden=!doi;mk.placeholder=doi?'Mật khẩu mới':'Mật khẩu';mk.autocomplete=doi?'new-password':'current-password';
     nut.textContent=doi?'Lưu và vào':'Đăng nhập';if(!an)(doi?$('khoa-ten-o'):mk).focus()}}
 /* có bản Bàn Việc mới: che màn hình bằng một nút. Bấm một lần, Bàn Việc tự thay bản mới rồi chạy lại, trang tự tải lại khi bản mới lên */
-var cnDang=false;
-function cnXem(){const m=$('cn-man'),co=cnDang||!!(LIVE.tram&&LIVE.tram.ban_moi);if(m.hidden===co){m.hidden=!co;if(co)$('cn-nut').focus()}}
-async function cnBam(){if(cnDang)return;const n=$('cn-nut'),e=$('cn-err'),d=$('cn-dan'),cu=(LIVE.tram||{}).phien_ban;n.disabled=true;e.hidden=true;
+var cnDang=false,cnVua=false,cnKey='';
+/* bản đã thấy lần trước nhớ trong trình duyệt: lên bản mới thì nhắc một lần là bản này có gì */
+function cnNho(v){try{if(v===undefined)return +(localStorage.getItem('bls-ban')||0);localStorage.setItem('bls-ban',String(v))}catch(e){}return 0}
+function cnXem(){const m=$('cn-man'),t=LIVE.tram||{},moi=!!t.ban_moi,td=t.thay_doi||{};let cu=cnNho();if(!cu&&t.phien_ban){cu=t.phien_ban;cnNho(cu)}   /* lần đầu mở trên máy này: bản đang chạy là bản đã thấy */
+  const vua=Object.keys(td).map(Number).filter(b=>b>cu&&b<=t.phien_ban).sort((a,b)=>b-a).reduce((a,b)=>a.concat(td[b]||[]),[]).slice(0,10);   /* mọi thứ mới từ bản người này thấy lần trước */
+  if(!moi&&!cnDang&&t.phien_ban&&cu<t.phien_ban){if(vua.length)cnVua=true;else cnNho(t.phien_ban)}
+  const co=cnDang||moi||cnVua,ds=moi?t.ban_moi_gi||[]:cnVua?vua:[],k=JSON.stringify([moi,cnVua,ds,t.phien_ban]);
+  if(k!==cnKey&&!cnDang){cnKey=k;const g=$('cn-gi');g.innerHTML=ds.map(x=>'<li>'+esc(x)+'</li>').join('');g.hidden=!ds.length;
+    if(moi){$('cn-ten').textContent='Có bản Bàn Việc mới';$('cn-dan').textContent='Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.'+(ds.length?' Bản mới có:':'');$('cn-nut').textContent='Cập nhật'}
+    else if(cnVua){$('cn-ten').textContent='Bàn Việc vừa lên bản '+t.phien_ban;$('cn-dan').textContent='Có gì mới:';$('cn-nut').textContent='Đã hiểu'}}
+  if(m.hidden===co){m.hidden=!co;if(co)$('cn-nut').focus()}}
+async function cnBam(){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){cnVua=false;cnNho((LIVE.tram||{}).phien_ban);cnXem();return}
+  const n=$('cn-nut'),e=$('cn-err'),d=$('cn-dan'),cu=(LIVE.tram||{}).phien_ban;n.disabled=true;e.hidden=true;
   const j=await tramPost('/api/cap-nhat');if(j.loi){n.disabled=false;e.textContent=j.loi;e.hidden=false;return}
   cnDang=true;n.hidden=true;$('cn-ten').textContent='Đang cập nhật Bàn Việc';d.textContent='Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
   let tat=false;const t0=Date.now(),hoi=async()=>{let p=null;try{p=await (await fetch('/api/ping',{cache:'no-store'})).json()}catch(x){}

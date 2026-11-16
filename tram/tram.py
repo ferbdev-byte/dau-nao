@@ -29,7 +29,45 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 18
+PHIEN_BAN = 19
+# Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
+# Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
+THAY_DOI = {
+    19: ['Màn hình cập nhật giờ nói rõ bản mới có gì trước khi bạn bấm, và nhắc lại một lần sau khi cập nhật xong.'],
+    18: ['Thêm mục Góp ý cho người điều hành ở thẻ Máy này: viết vài dòng, gửi, và xem lời đáp ngay tại đó.'],
+    17: ['Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài Syncthing.'],
+    16: ['Máy chưa có Claude Code vẫn dùng được Bàn Việc để gửi, lấy giấy tờ và làm sổ sách; chỉ chưa có trợ lý nhận việc.',
+         'Bàn Việc tìm Claude Code ở thêm nhiều chỗ cài.'],
+    15: ['Thả cả thư mục vào ô gửi được: Bàn Việc gửi mọi file bên trong.',
+         'File không gửi được thì ghi đúng lý do ngay cạnh tên file.',
+         'Sửa lỗi máy báo "Chưa thấy máy chủ" dù đã nối.'],
+}
+THAY_DOI_GIU = 6        # số bản gần nhất chép vào phiếu
+
+
+def thay_doi_gan():
+    """Các mục thay đổi của những bản gần nhất, để ghi vào phiếu phát hành: {"<số bản>": [dòng]}."""
+    return {str(k): THAY_DOI[k] for k in sorted(THAY_DOI, reverse=True)[:THAY_DOI_GIU]}
+
+
+def thay_doi_sach(j, tu=0, toi_da=10):
+    """Những dòng thay đổi của các bản lớn hơn `tu` trong một phiếu phát hành, bản mới trước. Phiếu là dữ liệu từ ngoài vào: chỉ lấy chữ, cắt ngắn, giới hạn số dòng."""
+    ra = []
+    if not isinstance(j, dict):
+        return ra
+    try:
+        ban = sorted((int(k) for k in j if str(k).isdigit()), reverse=True)
+    except (TypeError, ValueError):
+        return ra
+    for b in ban:
+        ds = j.get(str(b))
+        if b <= tu or not isinstance(ds, list):
+            continue
+        for d in ds:
+            d = ' '.join(''.join(c if c >= ' ' and c != '\x7f' else ' ' for c in str(d)).split())[:200] if isinstance(d, str) else ''
+            if d and len(ra) < toi_da:
+                ra.append(d)
+    return ra
 HOP_THU = '_hop-thu'
 KY_NANG = '_ky-nang'
 KE_TOAN = 'Ke-toan'  # sổ sách kế toán bỏ vào cuối ngày (ke_toan.py): của người, trợ lý không ghi vào và không dựng bản Word, Excel ở đó
