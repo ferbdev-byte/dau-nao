@@ -335,6 +335,8 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .tlm button b{font-weight:600;color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
 .tlm button[aria-pressed="true"]{background:var(--t-blue);border-color:var(--accent);color:var(--accent)}
 .tlm button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gy{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}.gy select,.gy textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;min-width:0;resize:vertical}
+.gy select:focus-visible,.gy textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.gy .btn{align-self:flex-start}#gy-ds li.cho{border-left-color:var(--line)}#gy-ds li i{display:block;font-style:normal;margin-top:4px;color:var(--fg)}
 .tl-chot{margin:-4px 0 12px;font-size:13px;line-height:1.5;color:var(--muted)}.tl-chot[hidden]{display:none}
 .tl-sua{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tl-sua select,.tl-sua input{font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 8px;min-width:0}
 .tl-sua input{flex:1 1 220px}.tl-sua .btn{font-size:12px;padding:3px 10px}.tl-sua select:focus-visible,.tl-sua input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -1125,6 +1127,13 @@ html.lenis,html.lenis body{height:auto}
           <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
           <h3 class="muc">Trợ lý của tôi</h3>
           <ul class="tn" id="tram-tn"></ul>
+          <h3 class="muc">Góp ý cho người điều hành</h3>
+          <form class="gy" id="gy-f" novalidate>
+            <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
+            <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
+            <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
+          </form>
+          <ul class="qd" id="gy-ds"></ul>
           <h3 class="muc">Vừa xảy ra trên máy này</h3>
           <ol class="log" id="tram-log"></ol>
         </section>
