@@ -271,7 +271,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if 'ke-toan' not in (self._tk().get('quyen') or []):
                 return self._json(403, KHONG_KT)
             ma = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('ma', [''])[0][:40]
-            self._json(200, ke_toan.huong_dan(S['chung'], ma) or {'loi': 'Công ty chưa có tờ hướng dẫn cho việc này.'})
+            self._json(200, ke_toan.huong_dan(S['chung'], ma, S['thu_muc']) or {'loi': 'Công ty chưa có tờ hướng dẫn cho việc này.'})
         elif self.path == '/api/tt':
             self._json(200, trang_thai())
         elif self.path.startswith('/api/tra?ma='):

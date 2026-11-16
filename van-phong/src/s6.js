@@ -589,7 +589,7 @@ async function xinXem(){
    Màn hình này chỉ nhận file thả vào, mở thư mục, và kể lại hôm nay đã bỏ vào gì. Loại tài khoản do máy chủ chọn lúc cấp */
 var ktBan=false,ktLuc=0,ktHd={},ktQtKhoa='',ktNay=null;
 /* tờ hướng dẫn của công ty viết bằng Markdown đơn giản: tiêu đề ##, danh sách đánh số, gạch đầu dòng. Mã hoá hết rồi mới dựng thẻ, nên chữ trong tờ không thành mã */
-function ktMd(t){const kh=[],chu=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');let muc=null;
+function ktMd(t){const kh=[],chu=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');let muc=null;
   String(t||'').split('\n').forEach(l=>{let m;if(/^#\s/.test(l))return;
     if((m=l.match(/^##+\s+(.*)/))){muc=null;kh.push('<h3>'+chu(m[1])+'</h3>')}
     else if((m=l.match(/^(\d+\.|-)\s+(.*)/))){const k=m[1]==='-'?'ul':'ol';if(!muc||muc.k!==k){muc={k:k,ds:[]};kh.push(muc)}muc.ds.push({c:chu(m[2]),con:[]})}
@@ -601,8 +601,7 @@ function ktMd(t){const kh=[],chu=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>
 function ktQt(ds,coChung){ds=ds||[];const khoa=JSON.stringify([ds,!!coChung]);
   {const n=ds.filter(q=>q.so&&!q.co).length+nhCho,b=$('kq-so'),c=n?String(n):'';if(b.textContent!==c)b.textContent=c}
   if(khoa===ktQtKhoa)return;ktQtKhoa=khoa;const tr=$('kt-trong');tr.hidden=!!ds.length;
-  if(!ds.length)tr.innerHTML=coChung?'<b>Công ty chưa soạn việc nào cho bàn kế toán.</b> Khi người điều hành cài một quy trình trên máy chủ, mẫu và tờ hướng dẫn sẽ tự hiện ở đây sau chừng một phút.'
-    :'<b>Máy này chưa nhận được thư mục Chung của công ty</b>, nên chưa có mẫu và tờ hướng dẫn. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing; nhận được là mục này tự hiện.';
+  if(!ds.length)tr.innerHTML='<b>Chưa có mẫu sổ và tờ hướng dẫn nào cho bàn kế toán.</b> Khi người điều hành cài một quy trình trên máy chủ (ví dụ sổ quỹ), mẫu và tờ hướng dẫn tự về bàn này sau chừng một phút, không phải cài gì trên máy.';
   $('kt-qt').innerHTML=ds.map(q=>'<li><div class="ten"><b>'+esc(q.ten)+'</b><span>'+esc(q.mo_ta)+'</span></div><div class="nut">'
     +(q.so?'<button type="button" class="btn go" data-kt-so="'+esc(q.ma)+'">'+(q.co?'Mở sổ tháng này':'Tạo sổ tháng này từ mẫu')+'</button>':'')
     +'<button type="button" class="btn" data-kt-hd="'+esc(q.ma)+'" aria-expanded="'+(ktHd[q.ma]?'true':'false')+'" aria-controls="kt-hd-'+esc(q.ma)+'">'+(ktHd[q.ma]?'Đóng hướng dẫn':'Xem hướng dẫn')+'</button></div>'
@@ -617,7 +616,11 @@ function nhDong(x,sua){const ds=nhLoai[x.chieu]||[],chon=sua?x.loai:(x.goi_y||''
     +'<p class="nh-nd">'+(x.nd?esc(x.nd):'Ngân hàng không ghi nội dung cho khoản này.')+'</p>'
     +'<div class="nh-o"><select aria-label="Khoản này là gì"><option value="">Khoản này là gì?</option>'+ds.map(l=>'<option'+(l===chon?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'
     +'<input type="text" maxlength="300" value="'+esc(sua?x.ghi_chu||'':'')+'" placeholder="Ghi chú: cho ai, việc gì" aria-label="Ghi chú"><button type="button" class="btn go" data-nh-ghi>Ghi</button></div></li>'}
-function nhVe(d){d=d||{};const hop=$('nh'),cho=d.cho||[],xong=d.xong||[];nhCho=d.co?(d.so_cho||0):0;if(hop.hidden===!!d.co)hop.hidden=!d.co;if(!d.co)return;
+function nhVe(d){d=d||{};const hop=$('nh'),cho=d.cho||[],xong=d.xong||[];nhCho=d.co?(d.so_cho||0):0;if(hop.hidden)hop.hidden=false;
+  if(!d.co){   /* máy chủ chưa đặt khoản nào xuống (công ty chưa nối ngân hàng, hoặc chưa có giao dịch): vẫn bày mục này và nói rõ, để người ngồi bàn biết việc đó làm ở đây */
+    if(nhKhoa!=='trong'){nhKhoa='trong';$('nh-dem').textContent='';$('nh-xong').hidden=true;
+      $('nh-ds').innerHTML='<li class="none">Chưa có khoản nào. Khi công ty nối tài khoản ngân hàng với máy chủ, mỗi khoản tiền vào, ra sẽ tự hiện ở đây; bạn chỉ chọn nó là khoản gì (lương, ứng lương, chi hoạt động, rút tiền mặt...) rồi bấm Ghi.</li>'}
+    return}
   nhLoai=d.loai||nhLoai;const sua=xong.filter(x=>nhSua[x.id]),con=xong.filter(x=>!nhSua[x.id]),khoa=JSON.stringify([cho.map(x=>x.id),xong.map(x=>[x.id,x.loai,x.ghi_chu]),Object.keys(nhSua)]);
   if(khoa===nhKhoa)return;nhKhoa=khoa;const ds=$('nh-ds'),giu={},dang=document.activeElement&&document.activeElement.closest?document.activeElement.closest('#nh-ds li[data-nh]'):null,o=dang&&document.activeElement.tagName;
   ds.querySelectorAll('li[data-nh]').forEach(li=>{giu[li.dataset.nh]=[li.querySelector('select').value,li.querySelector('input').value]});
@@ -654,7 +657,7 @@ function ktDat(co){document.documentElement.toggleAttribute('data-kt',co);$('tv'
   $('chao-phu').textContent=co?'Sổ sách làm xong thì bỏ vào đây, máy tự đưa về công ty.':'Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.';
   $('tha-ten').textContent=co?'Bỏ sổ sách vào đây':'Gửi giấy tờ lên máy chủ';
   $('tha-mo-ta').textContent=co?'Làm số liệu như bạn vẫn làm. Cuối ngày kéo file thả vào đây, hoặc bấm để chọn.':'Kéo file thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.';
-  $('cham-noi').textContent=(co?CHAM_KT:CHAM).ranh;if(co)ktTai()}
+  $('cham-noi').textContent=(co?CHAM_KT:CHAM).ranh;if(co){ktTai();setTimeout(()=>$('the-kq').click(),0)}}   /* tài khoản kế toán mở ra là thấy ngay việc của bàn: sổ quỹ, tiền ngân hàng chờ giải trình */
 /* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
 var khoaDang=null,khoaDoi=false;
 function khoaXem(){

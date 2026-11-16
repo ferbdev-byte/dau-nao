@@ -10,12 +10,14 @@ Chung\\Claude\\ky-nang, gồm tờ hướng dẫn SKILL.md (phần đầu ghi `b
 ra màn hình kế toán: tạo sổ tháng này từ mẫu, mở sổ, xem tờ hướng dẫn. Người mới ngồi vào bàn là có đủ để làm tiếp.
 """
 import datetime
+import json
 import os
 import re
 import time
 
 THU_MUC = 'Ke-toan'
 KY_NANG = 'ky-nang'                       # trong thư mục Chung\Claude đã đồng bộ về máy này
+HOP_THU, QUY_TRINH = '_hop-thu', 'quy-trinh'   # bản các quy trình của bàn kế toán do máy chủ đặt vào hộp thư của chính bàn này
 _TEN = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')
 MAU_TOI_DA = 5000000
 _BO = ('~$', '.', '~syncthing~')          # file tạm của Office, file ẩn, file Syncthing đang chép dở
@@ -96,17 +98,34 @@ def _ten_so(mau, now):
     return '%s-%s.xlsx' % (goc[:1].upper() + goc[1:], time.strftime('%Y-%m', time.localtime(now)))
 
 
+def noi_lay(chung, thu_muc):
+    """Nơi lấy quy trình: (thư mục chứa các quy trình, tập mã được dùng hoặc None nếu dùng hết).
+
+    Máy này thấy thư mục Chung của công ty thì lấy thẳng ở đó. Không thấy (Syncthing đặt thư mục Chung ở chỗ Bàn Việc không tìm ra, hay chưa chia sẻ)
+    thì lấy bản máy chủ đặt trong hộp thư của bàn: thư mục làm việc luôn đồng bộ được, nên bàn kế toán không bao giờ mất mẫu và tờ hướng dẫn."""
+    g = os.path.join(chung, KY_NANG) if chung else ''
+    if g and os.path.isdir(g):
+        return g, None
+    h = os.path.join(thu_muc, HOP_THU, QUY_TRINH) if thu_muc else ''
+    try:
+        with open(os.path.join(h, 'danh-sach.json'), encoding='utf-8-sig') as f:
+            ds = json.load(f).get('ds')
+        return h, {m for m in ds if isinstance(m, str)}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return '', None
+
+
 def quy_trinh(chung, thu_muc, now=None):
     """Các việc công ty đã soạn quy trình cho bàn kế toán: [{'ma', 'ten', 'mo_ta', 'so': tên sổ tháng này, 'co': sổ đó đã có chưa}]."""
     now = time.time() if now is None else now
-    goc, ra = (os.path.join(chung, KY_NANG) if chung else ''), []
+    (goc, duoc), ra = noi_lay(chung, thu_muc), []
     try:
         ten_ds = sorted(os.listdir(goc)) if goc else []
     except OSError:
         ten_ds = []
     for ma in ten_ds:
         p = os.path.join(goc, ma, 'SKILL.md')
-        if not _TEN.match(ma) or not os.path.isfile(p):
+        if not _TEN.match(ma) or not os.path.isfile(p) or (duoc is not None and ma not in duoc):
             continue
         try:
             meta, ten, _than = _to(p)
@@ -120,12 +139,13 @@ def quy_trinh(chung, thu_muc, now=None):
     return ra[:12]
 
 
-def huong_dan(chung, ma):
+def huong_dan(chung, ma, thu_muc=''):
     """Tờ hướng dẫn của một việc: {'ten', 'chu'}, hoặc None khi không có việc đó."""
-    if not chung or not _TEN.match(str(ma or '')):
+    goc, duoc = noi_lay(chung, thu_muc)
+    if not goc or not _TEN.match(str(ma or '')) or (duoc is not None and ma not in duoc):
         return None
     try:
-        meta, ten, than = _to(os.path.join(chung, KY_NANG, ma, 'SKILL.md'))
+        meta, ten, than = _to(os.path.join(goc, ma, 'SKILL.md'))
     except OSError:
         return None
     return {'ten': (ten or ma)[:80], 'chu': than[:20000]} if meta.get('ban') == 'ke-toan' else None
@@ -135,9 +155,9 @@ def lay_so(chung, thu_muc, ma, now=None):
     """Sổ tháng này của một việc: chưa có thì tạo từ file mẫu của công ty, có rồi thì giữ nguyên, không bao giờ ghi đè. Trả về (đường dẫn, vừa tạo hay không).
     Ném ValueError khi việc đó không có hoặc chưa có file mẫu."""
     now = time.time() if now is None else now
-    if not chung or not _TEN.match(str(ma or '')) or not huong_dan(chung, ma):
+    if not _TEN.match(str(ma or '')) or not huong_dan(chung, ma, thu_muc):
         raise ValueError('Công ty chưa có quy trình này.')
-    goc = os.path.join(chung, KY_NANG, ma)
+    goc = os.path.join(noi_lay(chung, thu_muc)[0], ma)
     mau = _mau(goc)
     if not mau:
         raise ValueError('Quy trình này chưa có file mẫu.')
