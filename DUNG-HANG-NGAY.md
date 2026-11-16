@@ -10,6 +10,8 @@ Bàn Việc hỏi mật khẩu mỗi lần mở. Lần đầu, người điều 
 
 Bấm đúp BanViec.exe để mở cửa sổ Bàn Việc. Kéo file thả vào ô có cục nam châm, hoặc cứ lưu file vào thư mục làm việc. Tên file để sao cũng được.
 
+Thả cả một thư mục cũng được: Bàn Việc gửi mọi file bên trong, kể cả trong thư mục con, mỗi lần tối đa 100 file. File nào không gửi được thì ô thả ghi lý do ngay cạnh tên file: file rỗng (0 byte) không gửi; file lớn hơn 300 MB thì lưu thẳng vào thư mục làm việc.
+
 Máy chủ đọc nội dung, đặt tên rõ ràng và chép một bản vào đúng mục trong kho (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File của bạn giữ nguyên tên và nội dung.
 
 ## Lấy giấy tờ từ máy chủ
