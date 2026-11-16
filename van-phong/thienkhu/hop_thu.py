@@ -146,7 +146,9 @@ def ban_phat_hanh(thu_muc):
         so, bam = j.get('phien_ban'), str(j.get('sha256', '')).lower()
         if not isinstance(so, int) or isinstance(so, bool) or so <= 0 or len(bam) != 64 or os.path.getsize(os.path.join(thu_muc, 'Tram.exe')) != int(j.get('size', -1)):
             return None
-        return {'sha256': bam, 'size': int(j['size']), 'luc': float(j.get('luc') or 0), 'phien_ban': so}
+        td = j.get('thay_doi')
+        return {'sha256': bam, 'size': int(j['size']), 'luc': float(j.get('luc') or 0), 'phien_ban': so,
+                'thay_doi': td if isinstance(td, dict) and len(json.dumps(td)) < 8000 else {}}       # bản mới có gì, để Bàn Việc bày cho người dùng trước khi họ bấm cập nhật
     except (OSError, ValueError, TypeError, AttributeError):
         return None
 
@@ -179,7 +181,7 @@ def dat_ban_moi(kho, nguoi, thu_muc, phat_hanh):
     shutil.copyfile(os.path.join(thu_muc, 'Tram.exe'), dich + '.tam')
     os.replace(dich + '.tam', dich)
     with open(phieu + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'sha256': phat_hanh['sha256'], 'size': phat_hanh['size'], 'luc': phat_hanh['luc'], 'phien_ban': phat_hanh['phien_ban']}, f)
+        json.dump({'sha256': phat_hanh['sha256'], 'size': phat_hanh['size'], 'luc': phat_hanh['luc'], 'phien_ban': phat_hanh['phien_ban'], 'thay_doi': phat_hanh.get('thay_doi') or {}}, f, ensure_ascii=False)
     os.replace(phieu + '.tam', phieu)
     return True
 

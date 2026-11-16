@@ -32,6 +32,6 @@ if ma == 0 and os.path.isdir(CHUNG):
     sys.path.insert(0, GOC)
     import tram                                            # số bản ghi kèm, để máy chủ biết bàn nào còn chạy bản cũ và Bàn Việc không bao giờ tự lùi bản
     with open(os.path.join(d, 'phien-ban.json'), 'w', encoding='utf-8') as f:
-        json.dump({'sha256': bam, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN}, f)
+        json.dump({'sha256': bam, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}, f, ensure_ascii=False)
     print('Đã đặt bản mới vào %s (mã băm %s). Bàn Việc trên các máy sẽ tự cập nhật.' % (d, bam[:12]))
 sys.exit(ma)
