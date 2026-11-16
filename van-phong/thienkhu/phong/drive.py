@@ -1,27 +1,49 @@
 # -*- coding: utf-8 -*-
-"""Tài Liệu Drive: mỗi đêm kéo tài liệu của công ty trên Google Drive về kho thành file thật.
+"""Tài Liệu Drive: kéo tài liệu của công ty trên Google Drive về kho thành file thật, để các bàn gõ tên hay dán link là lấy được.
 
 Vì sao. Google Docs, Sheets chỉ là đường link: không phải file trên máy nên không bỏ vào thư mục để đồng bộ được, và ai có quyền trên Drive
-cũng xoá hay sửa được. Phòng này kéo một thư mục Drive của công ty về Luu-tru\\_Drive trên máy chủ; Docs thành .docx, Sheets thành .xlsx,
+cũng xoá hay sửa được. Phòng này kéo các thư mục Drive của công ty về Luu-tru\\_Drive trên máy chủ; Docs thành .docx, Sheets thành .xlsx,
 Slides thành .pptx. Chỉ kéo một chiều và không bao giờ xoá ở đây: file bị xoá trên Drive vẫn còn trong kho, file bị sửa thì bản cũ được chuyển
-vào Luu-tru\\_Drive-cu\\<ngày> trước khi bản mới vào.
+vào Luu-tru\\_Drive-cu\\<ngày>\\<thư mục> trước khi bản mới vào.
+
+Chọn thư mục. Người điều hành gõ tên một hay vài thư mục, cách nhau bằng dấu chấm phẩy. Máy tự tìm mỗi tên ở ba chỗ, lần lượt: Drive của tôi,
+Được chia sẻ với tôi, Drive dùng chung (phần đầu đường dẫn là tên Drive dùng chung). Gõ đúng "Được chia sẻ với tôi" thì kéo mọi thứ đã được
+chia sẻ cho tài khoản này. Lối tắt trên Drive không được đi theo: chỉ file nằm thật trong thư mục đã chọn mới được kéo.
+
+Nhịp. Trong giờ làm máy kéo lại mỗi vài phút (rclone chỉ tải file mới hoặc vừa sửa), ngoài giờ thì mỗi đêm một lần. Sau mỗi lượt máy ghi mã
+của từng file trên Drive (mã nằm trong link) vào _ma.json. Ai dán link một file thì máy lấy riêng file đó về ngay, để bản giao là bản mới nhất.
+Link của file nằm ngoài các thư mục đã chọn thì không lấy, kể cả khi tài khoản đăng nhập đọc được: người dán link không thấy được gì rộng hơn
+những gì công ty đã để trong thư mục chung.
 
 Quyền. Phần sao lưu của Thủ Kho đăng nhập Google với quyền hẹp nhất (chỉ thấy file do chính nó tạo), nên không đọc được tài liệu của công ty.
 Phòng này dùng một lần đăng nhập riêng, chỉ đọc (scope drive.readonly), cất dưới một tên remote khác. Người điều hành tự đăng nhập trong trình
 duyệt trên máy chủ; phòng không thấy mật khẩu hay mã truy cập (rclone tự cất trong file cấu hình của nó, ngoài kho) và không đọc file đó.
 
-Thẻ chỉ có số đếm. Thư mục kéo về không vào mục lục tài liệu và không đưa cho bàn nào: trong đó có thể có cả bảng lương, hợp đồng.
+Mục lục. File kéo về vào sổ mục lục (thienkhu/tai_lieu.py, khu 'drive') và không đi qua đầu não: tên là tên file trên Drive, mục đoán từ tên.
+File lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì người điều hành duyệt mới đưa. Thẻ chỉ có số đếm, không tên file hay tên thư mục:
+thẻ đi cả về máy nhân viên.
 """
 import json
 import os
+import re
 import threading
 import time
+import unicodedata
 
 from . import THAP, VUA, Phong
+from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, chuan
 
-GOC, CU, SO = '_Drive', '_Drive-cu', '_so.json'
+GOC, CU, SO, MA = DRIVE_GOC, '_Drive-cu', DRIVE_SO, DRIVE_MA
 HAN_DANG_NHAP = 300          # giây chờ người điều hành đăng nhập Google trong trình duyệt
 TRE = 2 * 86400              # đã đủ điều kiện mà quá hai ngày không kéo được lần nào thì báo
+TOI_DA_NGUON = 8
+XUAT = 'docx,xlsx,pptx'
+NOI_TEN = {'toi': 'Drive của tôi', 'chia-se': 'Được chia sẻ với tôi', 'chung': 'Drive dùng chung'}
+CHIA_SE = ('duoc chia se voi toi', 'chia se voi toi', 'shared with me')     # gõ đúng tên này: kéo mọi thứ đã được chia sẻ cho tài khoản
+MOI = 60                     # file vừa lấy riêng về trong ngần này giây thì dán link lần nữa không lấy lại
+LINK_GIU = 120               # kết quả một lần lấy theo link dùng lại được trong ngần này giây
+_MA_DRIVE = re.compile(r'^[A-Za-z0-9_\-]{10,100}$')
+_DAC_BIET = '<>:"|?*\\'
 
 
 def ten_thu_muc(chuoi):
@@ -31,6 +53,21 @@ def ten_thu_muc(chuoi):
     if not s or len(s) > 200 or any(ord(c) < 32 for c in s) or any(p in ('', '.', '..') for p in phan):
         return None
     return '/'.join(phan)
+
+
+def ds_thu_muc(chuoi):
+    """Các thư mục người điều hành gõ, cách nhau bằng dấu chấm phẩy hoặc xuống dòng: danh sách tên đã làm gọn, hoặc None khi có tên không dùng được."""
+    phan = [p for p in re.split(r'[;\n]+', str(chuoi if chuoi is not None else '')) if p.strip()]
+    if not phan or len(phan) > TOI_DA_NGUON:
+        return None
+    ra = []
+    for p in phan:
+        t = ten_thu_muc(p)
+        if not t:
+            return None
+        if t not in ra:
+            ra.append(t)
+    return ra
 
 
 def ten_dich(thu_muc):
@@ -48,22 +85,81 @@ def dem_tep(goc, toi_da=200000):
     return n
 
 
+def ma_hoa_ten(ten):
+    """Tên một file hay thư mục trên Drive thành tên rclone ghi xuống ổ Windows: ký tự Windows không nhận đổi sang dạng chữ rộng,
+    ký tự điều khiển sang ký hiệu của nó, dấu cách hay dấu chấm cuối tên cũng vậy."""
+    s = ''.join(chr(ord(c) + 0xFEE0) if c in _DAC_BIET else chr(0x2400 + ord(c)) if ord(c) < 32 else c for c in str(ten))
+    if s.endswith(' '):
+        s = s[:-1] + '␠'
+    elif s.endswith('.'):
+        s = s[:-1] + '．'
+    return s
+
+
+def _so_ten(ten):
+    """Dạng để so hai tên khi cách ghi khác nhau: bỏ cách đổi ký tự của rclone, cùng một kiểu dựng chữ có dấu, chữ thường."""
+    s = unicodedata.normalize('NFC', str(ten)).replace('‛', '')
+    s = ''.join(chr(ord(c) - 0xFEE0) if 0xFF01 <= ord(c) <= 0xFF5E else ' ' if c == '␠' else '' if 0x2400 <= ord(c) < 0x2420 else c for c in s)
+    return s.lower()
+
+
+def tim_tep(goc, duong):
+    """Đường dẫn thật trên ổ của một file Drive nằm dưới `goc` (đường dẫn kiểu rclone, ngăn bằng '/'), hoặc None."""
+    p = goc
+    for phan in [x for x in str(duong).split('/') if x]:
+        if phan in ('.', '..'):
+            return None
+        try:
+            ten = os.listdir(p)
+        except OSError:
+            return None
+        dung = ma_hoa_ten(phan)
+        khop = [x for x in ten if x == dung] or [x for x in ten if _so_ten(x) == _so_ten(phan)]
+        if not khop:
+            return None
+        p = os.path.join(p, khop[0])
+    return p if p != goc and os.path.isfile(p) else None
+
+
+def _nguon_hop_le(x):
+    """Một nguồn đọc từ sổ, đã kiểm; None khi hỏng."""
+    if not isinstance(x, dict) or x.get('noi') not in NOI_TEN:
+        return None
+    duong = ten_thu_muc(x.get('duong')) if x.get('duong') else ''
+    if (x.get('duong') and not duong) or (not duong and x['noi'] == 'toi'):     # cả Drive của tôi thì không kéo: phải chọn một thư mục
+        return None
+    dich = str(x.get('dich') or '')
+    if not dich or ten_dich(dich) != dich or dich.startswith(('_', '.')):
+        return None
+    ng = {'ten': ten_thu_muc(x.get('ten')) or duong, 'duong': duong, 'noi': x['noi'], 'dich': dich}
+    if x['noi'] == 'chung':
+        if not _MA_DRIVE.match(str(x.get('drive_id') or '')):
+            return None
+        ng['drive_id'] = x['drive_id']
+    return ng
+
+
 class TaiLieuDrive(Phong):
     ma, ten, mau, noi, nhip = 'drive', 'Tài Liệu Drive', '#2f9aa0', 'cloud', 60
-    vai_tro = 'Tài liệu Google Docs, Sheets của công ty: mỗi đêm kéo về kho thành file Word, Excel thật; file bị xoá hay sửa trên Drive thì công ty vẫn còn bản'
+    vai_tro = ('Tài liệu Google Docs, Sheets của công ty: kéo về kho thành file Word, Excel thật để các bàn gõ tên hay dán link là lấy được; '
+               'file bị xoá hay sửa trên Drive thì công ty vẫn còn bản')
 
-    def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, gio=(21, 30), mo=None, nhat_ky='', bao_loi=None):
+    def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
+                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None):
         # rclone(): đường dẫn rclone hoặc None; co_remote(): đã đăng nhập phần đọc tài liệu chưa; chay(lệnh, hết giờ) → mã thoát;
+        # chay_ra(lệnh, hết giờ) → (mã thoát, chữ rclone in ra): đọc danh sách file kèm mã Drive, danh sách Drive dùng chung;
         # chay_noi(lệnh, hết giờ, thay_link) → mã thoát, gọi thay_link(đường link) khi rclone in link đăng nhập; mo(đường dẫn hoặc link): mở trên màn hình máy chủ
-        self.kho, self.rclone, self.co_remote, self.remote, self.chay, self.chay_noi = kho, rclone, co_remote, remote, chay, chay_noi
-        self.gio, self.mo, self.nhat_ky, self.bao_loi = gio, mo, nhat_ky, bao_loi or (lambda: None)
+        # lap: số giây giữa hai lượt kéo trong giờ làm (0: chỉ kéo mỗi đêm); gio_lam: ((giờ, phút) bắt đầu, (giờ, phút) kết thúc)
+        self.kho, self.rclone, self.co_remote, self.remote, self.chay, self.chay_noi, self.chay_ra = kho, rclone, co_remote, remote, chay, chay_noi, chay_ra
+        self.gio, self.lap, self.gio_lam, self.mo, self.nhat_ky, self.bao_loi = gio, int(lap or 0), gio_lam, mo, nhat_ky, bao_loi or (lambda: None)
         self.goc, self.cu = os.path.join(kho, 'Luu-tru', GOC), os.path.join(kho, 'Luu-tru', CU)
-        self._so, self._dem, self._ngay = None, None, ''
-        self._keo, self._noi_khoa = threading.Lock(), threading.Lock()
+        self._so, self._dem, self._ngay, self._ban_ma = None, None, '', None
+        self._keo, self._noi_khoa, self._link_khoa = threading.Lock(), threading.Lock(), threading.Lock()
         self._noi = {'tt': '', 'loi': '', 'link': ''}       # tt: rỗng, 'dang-cho', 'loi'
-        self._xin_keo = False
+        self._xin_keo, self._da_noi, self._xong_keo = False, False, 0.0
+        self._link, self._moi = {}, {}                     # mã file -> {'luc', 'xong'} của một lần lấy theo link; mã file -> lúc vừa lấy riêng về
 
-    # ---------- sổ nhỏ của phòng: thư mục đã chọn và lần kéo gần nhất ----------
+    # ---------- sổ nhỏ của phòng: các thư mục đã chọn, lần kéo gần nhất, mã Drive của từng file ----------
     def _doc_so(self):
         if self._so is None:
             try:
@@ -73,90 +169,327 @@ class TaiLieuDrive(Phong):
                 j = {}
             j = j if isinstance(j, dict) else {}
             lan = j.get('lan') if isinstance(j.get('lan'), dict) else {}
-            self._so = {'thu_muc': ten_thu_muc(j.get('thu_muc')) or '', 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}}
+            nguon = [ng for ng in (_nguon_hop_le(x) for x in (j.get('nguon') if isinstance(j.get('nguon'), list) else [])) if ng][:TOI_DA_NGUON]
+            cu = ten_thu_muc(j.get('thu_muc'))
+            if not nguon and cu:        # sổ của bản trước: một thư mục trong Drive của tôi
+                nguon = [{'ten': cu, 'duong': cu, 'noi': 'toi', 'dich': ten_dich(cu)}]
+            self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}}
         return self._so
 
     def _ghi_so(self):
         os.makedirs(self.goc, exist_ok=True)
         p = os.path.join(self.goc, SO)
         with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(dict(self._so, v=1), f, ensure_ascii=False)
+            json.dump(dict(self._so, v=2), f, ensure_ascii=False)
         os.replace(p + '.tmp', p)
 
-    # ---------- kéo về ----------
-    def lenh_keo(self, rc, thu_muc, ngay):
-        """Lệnh rclone cho một lượt kéo. `copy` không xoá gì ở đích; bản bị thay được chuyển vào thư mục của ngày hôm đó trước khi bản mới vào."""
-        return [rc, 'copy', '%s:%s' % (self.remote, thu_muc), os.path.join(self.goc, ten_dich(thu_muc)), '--backup-dir', os.path.join(self.cu, ngay),
-                '--drive-export-formats', 'docx,xlsx,pptx', '--transfers', '4'] + (['--log-file', self.nhat_ky, '--log-level', 'NOTICE'] if self.nhat_ky else [])
+    def _doc_ma(self):
+        if self._ban_ma is None:
+            try:
+                with open(os.path.join(self.goc, MA), encoding='utf-8') as f:
+                    j = json.load(f)
+                m = j.get('ma') if isinstance(j, dict) else None
+            except (OSError, ValueError):
+                m = None
+            self._ban_ma = {k: v for k, v in m.items() if _MA_DRIVE.match(str(k)) and isinstance(v, list) and len(v) == 2
+                            and all(isinstance(s, str) for s in v)} if isinstance(m, dict) else {}
+        return dict(self._ban_ma)
 
-    def _lam_keo(self, rc, thu_muc, now):
-        ngay = time.strftime('%Y-%m-%d', time.localtime(now))
+    def _ghi_ma(self, ban):
+        os.makedirs(self.goc, exist_ok=True)
+        p = os.path.join(self.goc, MA)
+        with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+            json.dump({'v': 1, 'ma': ban}, f, ensure_ascii=False)
+        os.replace(p + '.tmp', p)
+        self._ban_ma = dict(ban)
+
+    # ---------- lệnh rclone ----------
+    def _nk(self):
+        return ['--log-file', self.nhat_ky, '--log-level', 'NOTICE'] if self.nhat_ky else []
+
+    @staticmethod
+    def _co(ng):
+        return {'chia-se': ['--drive-shared-with-me'], 'chung': ['--drive-team-drive', ng.get('drive_id', '')]}.get(ng['noi'], [])
+
+    def _o(self, ng):
+        return '%s:%s' % (self.remote, ng['duong'])
+
+    @staticmethod
+    def _nguon_cu(ng):
+        """Bản trước gọi lệnh kéo bằng tên một thư mục trong Drive của tôi: vẫn nhận."""
+        return ng if isinstance(ng, dict) else {'ten': ng, 'duong': ng, 'noi': 'toi', 'dich': ten_dich(ng)}
+
+    def lenh_keo(self, rc, ng, ngay):
+        """Lệnh rclone cho một lượt kéo một thư mục. `copy` không xoá gì ở đích; bản bị thay được chuyển vào thư mục của ngày hôm đó trước khi bản mới vào."""
+        ng = self._nguon_cu(ng)
+        return [rc, 'copy', self._o(ng), os.path.join(self.goc, ng['dich']), '--backup-dir', os.path.join(self.cu, ngay, ng['dich']),
+                '--drive-export-formats', XUAT, '--drive-skip-shortcuts', '--transfers', '4'] + self._co(ng) + self._nk()
+
+    def lenh_liet_ke(self, rc, ng):
+        """Danh sách mọi file của một thư mục, kèm mã Drive của từng file (mã nằm trong link)."""
+        return [rc, 'lsjson', self._o(ng), '-R', '--files-only', '--no-mimetype', '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + self._co(ng) + self._nk()
+
+    def lenh_lay_mot(self, rc, ng, ds, ngay):
+        """Lấy riêng vài file của một thư mục (đường dẫn ghi trong file `ds`), không đi hết thư mục."""
+        return [rc, 'copy', self._o(ng), os.path.join(self.goc, ng['dich']), '--files-from-raw', ds, '--no-traverse', '--backup-dir', os.path.join(self.cu, ngay, ng['dich']),
+                '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + self._co(ng) + self._nk()
+
+    def lenh_tim(self, rc, ng):
+        """Hỏi Drive xem thư mục có ở đó không: mã thoát 0 là có, 3 là không thấy."""
+        return [rc, 'lsf', self._o(ng), '--dirs-only', '--max-depth', '1'] + self._co(ng)
+
+    def _chay(self, lenh, het_gio):
         try:
-            try:
-                if self.nhat_ky:
-                    os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)       # rclone không tự tạo thư mục của file nhật ký; thiếu là nó dừng ngay
-                ma = self.chay(self.lenh_keo(rc, thu_muc, ngay), 3600)
-            except Exception as e:
-                ma = -2 if type(e).__name__ == 'TimeoutExpired' else -1
-                if ma == -1:
-                    self.bao_loi()
-            self._so['lan'] = {'luc': int(time.time()), 'ma': ma, 'ngay': ngay}
-            self._dem = None
-            try:
-                self._ghi_so()
-            except OSError:
+            return self.chay(lenh, het_gio)
+        except Exception as e:
+            if type(e).__name__ == 'TimeoutExpired':
+                return -2
+            self.bao_loi()
+            return -1
+
+    def _chay_ra(self, lenh, het_gio):
+        if not self.chay_ra:
+            return -1, b''
+        try:
+            return self.chay_ra(lenh, het_gio)
+        except Exception as e:
+            if type(e).__name__ != 'TimeoutExpired':
                 self.bao_loi()
+            return -1, b''
+
+    @staticmethod
+    def _json(ra):
+        try:
+            return json.loads(ra.decode('utf-8', 'replace') if isinstance(ra, (bytes, bytearray)) else (ra or ''))
+        except ValueError:
+            return None
+
+    # ---------- chọn thư mục: tự tìm ở Drive của tôi, Được chia sẻ với tôi, Drive dùng chung ----------
+    def _drives(self, rc):
+        ma, ra = self._chay_ra([rc, 'backend', 'drives', self.remote + ':'], 60)
+        j = self._json(ra) if ma == 0 else None
+        return [{'id': x['id'], 'name': str(x.get('name') or '')} for x in j if isinstance(x, dict) and _MA_DRIVE.match(str(x.get('id') or ''))] if isinstance(j, list) else []
+
+    def _tim_nguon(self, rc, ten, drives):
+        if chuan(ten).strip() in CHIA_SE:
+            return {'ten': ten, 'duong': '', 'noi': 'chia-se'}
+        for noi in ('toi', 'chia-se'):
+            ng = {'ten': ten, 'duong': ten, 'noi': noi}
+            if self._chay(self.lenh_tim(rc, ng), 60) == 0:
+                return ng
+        dau, _, sau = ten.partition('/')
+        if not drives:
+            drives.extend(self._drives(rc) or [None])        # None: đã hỏi, tài khoản không có Drive dùng chung nào
+        for d in drives:
+            if d and chuan(d['name']).strip() == chuan(dau).strip():
+                ng = {'ten': ten, 'duong': sau, 'noi': 'chung', 'drive_id': d['id']}
+                if self._chay(self.lenh_tim(rc, ng), 60) == 0:
+                    return ng
+        return None
+
+    def _dat_cho(self, nguon):
+        """Thư mục ở kho cho từng nguồn: nguồn đã chọn từ trước giữ chỗ cũ, nguồn mới lấy tên không trùng với thư mục nào đang có."""
+        cu = self._doc_so()['nguon']
+        try:
+            co = {x.lower() for x in os.listdir(self.goc)}
+        except OSError:
+            co = set()
+        dung = set()
+        for ng in nguon:
+            c = next((x for x in cu if (x['noi'], x['duong'], x.get('drive_id')) == (ng['noi'], ng['duong'], ng.get('drive_id'))), None)
+            if c and c['dich'].lower() not in dung:
+                ng['dich'] = c['dich']
+                dung.add(c['dich'].lower())
+        giu = {x['dich'].lower() for x in nguon if x.get('dich')}
+        for ng in nguon:
+            if ng.get('dich'):
+                continue
+            goc = ten_dich(ng['duong']) if ng['duong'] else ('Chia se voi toi' if ng['noi'] == 'chia-se' else ten_dich(ng['ten'].split('/')[0]))
+            goc = ('Drive ' + goc) if goc.startswith(('_', '.')) else goc
+            ten, k = goc, 1
+            while ten.lower() in dung or ten.lower() in giu or ten.lower() in co:
+                k += 1
+                ten = '%s (%d)' % (goc, k)
+            ng['dich'] = ten
+            dung.add(ten.lower())
+        return nguon
+
+    # ---------- kéo về ----------
+    def _liet_ke(self, rc, ng):
+        """Mã Drive của từng file trong một thư mục đã chọn: {mã: [thư mục ở kho, đường dẫn]}, hoặc None khi rclone không liệt kê được."""
+        ma, ra = self._chay_ra(self.lenh_liet_ke(rc, ng), 900)
+        j = self._json(ra) if ma == 0 else None
+        if not isinstance(j, list):
+            return None
+        return {x['ID']: [ng['dich'], x['Path']] for x in j if isinstance(x, dict) and not x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or ''))
+                and isinstance(x.get('Path'), str) and x['Path']}
+
+    def _keo_het(self, rc, nguon, now):
+        """Một lượt kéo mọi thư mục đã chọn, rồi ghi lại mã Drive của từng file. Gọi khi đang giữ khoá kéo."""
+        ngay = time.strftime('%Y-%m-%d', time.localtime(now))
+        if self.nhat_ky:
+            try:
+                os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)       # rclone không tự tạo thư mục của file nhật ký; thiếu là nó dừng ngay
+            except OSError:
+                pass
+        ma_chung, ban = 0, self._doc_ma()
+        for ng in nguon:
+            ma = self._chay(self.lenh_keo(rc, ng, ngay), 3600)
+            ma_chung = ma_chung or ma
+            ds = self._liet_ke(rc, ng) if self.chay_ra else None
+            if ds is not None:
+                ban = {k: v for k, v in ban.items() if v[0] != ng['dich']}
+                ban.update(ds)
+        giu = {ng['dich'] for ng in nguon}
+        try:
+            self._ghi_ma({k: v for k, v in ban.items() if v[0] in giu})
+        except OSError:
+            self.bao_loi()
+        self._so['lan'] = {'luc': int(now), 'ma': ma_chung, 'ngay': ngay}
+        self._dem, self._xong_keo = None, time.time()
+        try:
+            self._ghi_so()
+        except OSError:
+            self.bao_loi()
+
+    def _lam_keo(self, rc, nguon, now):
+        try:
+            self._keo_het(rc, nguon, now)
+        except Exception:
+            self.bao_loi()
         finally:
             self._keo.release()                 # nhả khoá sau khi kết quả đã ghi xong, để lượt hỏi thăm kế thấy đúng kết quả của lượt kéo này
 
     def kiem(self, truoc, now):
         so, rc = self._doc_so(), self.rclone()
         co = bool(rc) and bool(self.co_remote())
-        nay, gio = time.strftime('%Y-%m-%d', time.localtime(now)), time.localtime(now)
-        den_gio = (gio.tm_hour, gio.tm_min) >= tuple(self.gio) and so['lan']['ngay'] != nay
-        if co and so['thu_muc'] and (self._xin_keo or den_gio) and self.chay and self._keo.acquire(blocking=False):
+        self._da_noi = co
+        lt = time.localtime(now)
+        nay, hm = time.strftime('%Y-%m-%d', lt), (lt.tm_hour, lt.tm_min)
+        den_gio = hm >= tuple(self.gio) and so['lan']['ngay'] != nay
+        trong_gio = bool(self.lap) and tuple(self.gio_lam[0]) <= hm < tuple(self.gio_lam[1]) and now - (so['lan']['luc'] or 0) >= self.lap
+        if co and so['nguon'] and (self._xin_keo or den_gio or trong_gio) and self.chay and self._keo.acquire(blocking=False):
             self._xin_keo = False
-            threading.Thread(target=self._lam_keo, args=(rc, so['thu_muc'], now), daemon=True).start()
+            threading.Thread(target=self._lam_keo, args=(rc, list(so['nguon']), now), daemon=True).start()
         if self._dem is None or self._ngay != nay:
-            dich = os.path.join(self.goc, ten_dich(so['thu_muc'])) if so['thu_muc'] else ''
-            self._dem = (dem_tep(dich) if dich and os.path.isdir(dich) else 0, dem_tep(os.path.join(self.cu, nay)) if os.path.isdir(os.path.join(self.cu, nay)) else 0)
+            dich = [os.path.join(self.goc, ng['dich']) for ng in so['nguon']]
+            hom_nay = os.path.join(self.cu, nay)
+            self._dem = (sum(dem_tep(d) for d in dich if os.path.isdir(d)), dem_tep(hom_nay) if os.path.isdir(hom_nay) else 0)
             self._ngay = nay
         lan = so['lan']
-        return {'rclone': bool(rc), 'noi': co, 'cho_noi': self._noi['tt'] == 'dang-cho', 'loi_noi': self._noi['loi'][:160], 'chon': bool(so['thu_muc']), 'dang': self._keo.locked(),
-                'lan': lan['luc'], 'ma': lan['ma'], 'tong': self._dem[0], 'cu': self._dem[1], 'co_dich': self._dem[0] > 0, 'kiem': now,
-                'tu': (truoc or {}).get('tu') or now if (co and so['thu_muc']) else 0}      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
+        return {'rclone': bool(rc), 'noi': co, 'cho_noi': self._noi['tt'] == 'dang-cho', 'loi_noi': self._noi['loi'][:160], 'chon': bool(so['nguon']),
+                'so_nguon': len(so['nguon']), 'dang': self._keo.locked(), 'lan': lan['luc'], 'ma': lan['ma'], 'tong': self._dem[0], 'cu': self._dem[1],
+                'co_dich': self._dem[0] > 0, 'kiem': now,
+                'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0}      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
+
+    # ---------- lấy theo link ----------
+    def tim_ma(self, ma):
+        """File Drive mang mã này nằm ở đâu trong kho (đường dẫn tương đối từ kho), hoặc None: chưa kéo về, hay không nằm trong thư mục đã chọn."""
+        x = self._doc_ma().get(str(ma))
+        if not x or x[0] not in {ng['dich'] for ng in self._doc_so()['nguon']}:
+            return None
+        p = tim_tep(os.path.join(self.goc, x[0]), x[1])
+        return os.path.relpath(p, self.kho) if p else None
+
+    def theo_link(self, ma, now=None):
+        """Một bàn dán link một file Drive. Trả về ('chua', None) khi máy chủ chưa nối Drive hay chưa chọn thư mục; ('cho', None) khi đang lấy
+        file về; ('co', đường dẫn trong kho) khi đã có bản mới; ('khong', None) khi file không nằm trong các thư mục đã chọn."""
+        rc, so = self.rclone(), self._doc_so()
+        if not (rc and so['nguon'] and self._da_noi and self.chay):
+            return 'chua', None
+        ma, t = str(ma), time.time()
+        with self._link_khoa:
+            j = self._link.get(ma)
+            if j and not j['xong']:
+                return 'cho', None
+            rel = self.tim_ma(ma)
+            if j and t - j['xong'] < LINK_GIU:
+                return ('co', rel) if rel else ('khong', None)
+            if rel and (self._keo.locked() or t - max(self._moi.get(ma, 0), self._xong_keo) < MOI):
+                return 'co', rel            # đang có lượt kéo cả thư mục thì giao bản đang có; vừa kéo hay vừa lấy riêng về thì khỏi lấy lại
+            for k in [k for k, v in self._link.items() if v['xong'] and t - v['xong'] > LINK_GIU]:
+                del self._link[k]
+            self._link[ma] = {'luc': t, 'xong': 0}
+        threading.Thread(target=self._lay_link, args=(rc, ma, rel, now or t), daemon=True).start()
+        return 'cho', None
+
+    def _lay_link(self, rc, ma, rel, now):
+        bat_dau = time.time()
+        try:
+            with self._keo:
+                so = self._doc_so()
+                x = self._doc_ma().get(ma)
+                ng = next((n for n in so['nguon'] if x and n['dich'] == x[0]), None)
+                if rel and ng:
+                    self._lay_mot(rc, ng, x[1], now)
+                    self._moi[ma] = time.time()
+                elif self._xong_keo < bat_dau and so['nguon']:      # chưa có mã này: kéo lại mọi thư mục (có lượt kéo vừa xong sau lúc dán link thì thôi)
+                    self._keo_het(rc, list(so['nguon']), now)
+        except Exception:
+            self.bao_loi()
+        finally:
+            with self._link_khoa:
+                if ma in self._link:
+                    self._link[ma]['xong'] = time.time()
+
+    def _lay_mot(self, rc, ng, duong, now):
+        ngay = time.strftime('%Y-%m-%d', time.localtime(now))
+        tam = os.path.join(self.goc, '_tam')
+        ds = os.path.join(tam, 'mot-%d.txt' % threading.get_ident())
+        try:
+            os.makedirs(tam, exist_ok=True)
+            with open(ds, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(duong + '\n')
+            return self._chay(self.lenh_lay_mot(rc, ng, ds, ngay), 300)
+        except OSError:
+            self.bao_loi()
+            return -1
+        finally:
+            try:
+                os.remove(ds)
+            except OSError:
+                pass
 
     # ---------- chữ cho trang ----------
+    def _nhip(self):
+        gio = '%02d:%02d' % tuple(self.gio)
+        if not self.lap:
+            return 'Mỗi đêm lúc %s máy tự kéo.' % gio
+        return 'Trong giờ làm (%02d:%02d đến %02d:%02d) máy kéo lại mỗi %d phút, ngoài giờ thì kéo lúc %s.' % (tuple(self.gio_lam[0]) + tuple(self.gio_lam[1]) + (max(1, self.lap // 60), gio))
+
     def the(self, tt, now):
         gio = '%02d:%02d' % tuple(self.gio)
         chung = (' Kéo một chiều, chỉ đọc Drive, không xoá gì ở kho: file bị xoá trên Drive vẫn còn, file bị sửa thì bản cũ nằm trong Luu-tru\\_Drive-cu. '
-                 'Thư mục kéo về không vào mục lục tài liệu và không đưa cho bàn nào.')
+                 'File kéo về vào mục lục: các bàn gõ tên hay dán link là lấy được; file lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì chờ người điều hành duyệt.')
         if not tt.get('rclone'):
             return {'st': 'off', 'off': True, 'pill': 'Chưa cài', 'text': 'Máy chủ chưa có rclone', 'detail': 'Chưa cài rclone trên máy host nên chưa kéo được tài liệu từ Google Drive. Xem HUONG-DAN-SAO-LUU.md.'}
         if not tt.get('noi'):
             cho = tt.get('cho_noi')
             return {'st': 'wait', 'off': False, 'pill': 'Chờ đăng nhập' if cho else 'Chưa đăng nhập', 'text': 'Đang chờ đăng nhập Google trong trình duyệt trên máy host' if cho else 'Chưa đăng nhập Google để đọc tài liệu',
                     'detail': ((tt.get('loi_noi') + ' ') if tt.get('loi_noi') else '') + 'Phần sao lưu chỉ thấy file do chính nó tạo, nên đọc tài liệu của công ty cần một lần đăng nhập riêng, '
-                              'chỉ đọc. Bấm nút đăng nhập, trình duyệt trên máy host mở trang của Google; người điều hành tự đăng nhập bằng tài khoản Google của công ty. '
+                              'chỉ đọc. Bấm nút đăng nhập, trình duyệt trên máy host mở trang của Google; người điều hành tự đăng nhập bằng tài khoản Google thấy được tài liệu của công ty. '
                               'Máy chủ không thấy mật khẩu.' + chung}
         if not tt.get('chon'):
             return {'st': 'wait', 'off': False, 'pill': 'Chưa chọn thư mục', 'text': 'Chưa chọn thư mục Drive của công ty',
-                    'detail': 'Đã đăng nhập Google. Bấm "Chọn thư mục Drive" rồi gõ tên thư mục chứa tài liệu của công ty trên Drive. Từ đó mỗi đêm lúc %s máy tự kéo về.' % gio + chung}
-        dem = 'Đang giữ %d file%s.' % (tt.get('tong') or 0, (', hôm nay giữ thêm %d bản cũ của file bị sửa' % tt['cu']) if tt.get('cu') else '')
+                    'detail': 'Đã đăng nhập Google. Bấm "Chọn thư mục Drive" rồi gõ tên thư mục chứa tài liệu của công ty; nhiều thư mục thì cách nhau bằng dấu chấm phẩy. '
+                              'Máy tự tìm trong Drive của tôi, Được chia sẻ với tôi và Drive dùng chung, rồi kéo về ngay. ' + self._nhip() + chung}
+        dem = 'Đang giữ %d file từ %d thư mục Drive%s.' % (tt.get('tong') or 0, tt.get('so_nguon') or 1, (', hôm nay giữ thêm %d bản cũ của file bị sửa' % tt['cu']) if tt.get('cu') else '')
         if tt.get('dang'):
-            return {'st': 'wait', 'off': False, 'pill': 'Đang kéo', 'text': 'Đang kéo tài liệu từ Drive về', 'detail': dem + chung}
+            return {'st': 'wait', 'off': False, 'pill': 'Đang kéo', 'text': 'Đang kéo tài liệu từ Drive về', 'detail': dem + ' Lần đầu có thể lâu.' + chung}
         if not tt.get('lan'):
             return {'st': 'wait', 'off': False, 'pill': 'Chờ tới giờ', 'text': 'Sẽ kéo tài liệu về lúc %s' % gio, 'detail': 'Chưa kéo lần nào. Bấm "Kéo về ngay" nếu không muốn chờ.' + chung}
         luc = time.strftime('%H:%M ngày %d/%m', time.localtime(tt['lan']))
         if tt.get('ma') != 0:
             vi = {3: 'không thấy thư mục đó trên Drive; chọn lại thư mục cho đúng tên', -2: 'quá một giờ chưa xong; lượt sau kéo tiếp phần còn lại'}.get(tt.get('ma'), 'rclone báo mã %s' % tt.get('ma'))
             return {'st': 'off', 'off': False, 'pill': 'Kéo hỏng', 'text': 'Lần kéo lúc %s không xong' % luc, 'detail': 'Lần kéo gần nhất không xong: %s. %s' % (vi, dem) + chung}
-        return {'st': 'ready', 'off': False, 'pill': 'Đã kéo', 'text': 'Đã kéo tài liệu về lúc %s' % luc, 'detail': dem + ' Mỗi đêm lúc %s máy tự kéo.' % gio + chung}
+        return {'st': 'ready', 'off': False, 'pill': 'Đã kéo', 'text': 'Đã kéo tài liệu về lúc %s' % luc, 'detail': dem + ' ' + self._nhip() + chung}
 
     def su_kien(self, truoc, tt, now):
         cu = truoc or {}
         if truoc is None or not tt.get('lan') or tt['lan'] == cu.get('lan'):
             return ['Tài liệu Drive: đã đăng nhập Google, phần đọc tài liệu'] if tt.get('noi') and truoc is not None and not cu.get('noi') else []
+        if tt.get('ma') == 0 and cu.get('ma') == 0 and cu.get('tong') == tt.get('tong'):
+            return []                           # kéo lại trong giờ làm mà không có gì mới: khỏi ghi nhật ký mỗi mười lăm phút
         return ['Tài liệu Drive: kéo về xong, đang giữ %d file' % (tt.get('tong') or 0) if tt.get('ma') == 0 else 'Tài liệu Drive: lần kéo vừa rồi không xong (mã %s)' % tt.get('ma')]
 
     def can_de_y(self, tt, now):
@@ -174,7 +507,7 @@ class TaiLieuDrive(Phong):
             return []
         if not tt.get('noi'):
             return ([('noi', 'Đăng nhập Google để đọc tài liệu')] if self.chay_noi else []) + ([('mo-link', 'Mở lại trang đăng nhập')] if tt.get('cho_noi') and self.mo else [])
-        chon = [('chon', 'Chọn thư mục Drive', 'Gõ tên thư mục trên Google Drive chứa tài liệu của công ty:')]
+        chon = [('chon', 'Chọn thư mục Drive', 'Gõ tên thư mục trên Google Drive chứa tài liệu của công ty (nhiều thư mục thì cách nhau bằng dấu ;):')]
         return ([('keo', 'Kéo về ngay')] if tt.get('chon') and not tt.get('dang') else []) + ([('mo', 'Mở thư mục đã kéo về')] if tt.get('co_dich') and self.mo else []) + chon + [
             ('ngat', 'Ngắt phần đọc tài liệu')]
 
@@ -205,40 +538,45 @@ class TaiLieuDrive(Phong):
                 return {'error': 'Đang chờ đăng nhập Google trong trình duyệt trên máy host. Đăng nhập cho xong, hoặc chờ %d phút rồi bấm lại.' % (HAN_DANG_NHAP // 60)}
             self._noi = {'tt': 'dang-cho', 'loi': '', 'link': ''}
             threading.Thread(target=self._dang_nhap, args=(rc,), daemon=True).start()
-            return {'msg': 'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập bằng tài khoản Google của công ty; phần này chỉ xin quyền đọc.', 'hoi_ngay': True}
+            return {'msg': 'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập bằng tài khoản Google thấy được tài liệu của công ty; phần này chỉ xin quyền đọc.', 'hoi_ngay': True}
         if lenh == 'mo-link' and self.mo:
             if not self._noi.get('link'):
                 return {'error': 'Chưa có trang đăng nhập nào đang chờ. Bấm đăng nhập lại.'}
             self.mo(self._noi['link'])
             return {'msg': 'Đã mở lại trang đăng nhập trên màn hình máy host.'}
         if lenh == 'chon':
-            ten = ten_thu_muc(gia_tri)
-            if not ten:
-                return {'error': 'Tên thư mục không dùng được. Gõ đúng tên thư mục trên Drive, ví dụ: Tai lieu cong ty.'}
-            self._doc_so()['thu_muc'] = ten
-            self._dem = None
+            ds = ds_thu_muc(gia_tri)
+            if not ds:
+                return {'error': 'Tên thư mục không dùng được. Gõ đúng tên thư mục trên Drive, ví dụ: Tai lieu cong ty. Nhiều thư mục thì cách nhau bằng dấu chấm phẩy.'}
+            if not self.chay:
+                return {'error': 'Máy chủ chưa chạy được rclone.'}
+            drives, nguon, khong = [], [], []
+            for ten in ds:
+                ng = self._tim_nguon(rc, ten, drives)
+                (nguon if ng else khong).append(ng or ten)
+            if khong:
+                return {'error': 'Không thấy %s trên Drive (đã tìm trong Drive của tôi, Được chia sẻ với tôi và Drive dùng chung). Gõ đúng tên, có dấu; thư mục con thì gõ cả đường dẫn, '
+                                 'ví dụ: Cong ty/Hop dong. Thư mục người khác chia sẻ thì tài khoản đã đăng nhập phải được chia sẻ trước.' % ', '.join('thư mục “%s”' % x for x in khong)}
+            self._doc_so()['nguon'] = self._dat_cho(nguon)
+            self._dem, self._xin_keo = None, True
             try:
                 self._ghi_so()
             except OSError:
                 return {'error': 'Không ghi được lựa chọn vào kho.'}
-            return {'msg': 'Đã chọn thư mục Drive. Máy kéo về mỗi đêm; bấm "Kéo về ngay" nếu muốn thử luôn.', 'hoi_ngay': True}
+            return {'msg': 'Đã chọn %s. Máy bắt đầu kéo về ngay; lần đầu có thể lâu. %s' % ('; '.join('“%s” (%s)' % (ng['ten'], NOI_TEN[ng['noi']]) for ng in nguon), self._nhip()),
+                    'hoi_ngay': True}
         if lenh == 'keo':
             if not (tt.get('noi') and tt.get('chon')):
                 return {'error': 'Cần đăng nhập Google và chọn thư mục Drive trước.'}
             self._xin_keo = True
             return {'msg': 'Bắt đầu kéo tài liệu từ Drive về. Lần đầu có thể lâu; kết quả hiện trên thẻ.', 'hoi_ngay': True}
         if lenh == 'mo' and self.mo:
-            p = os.path.join(self.goc, ten_dich(self._doc_so()['thu_muc'])) if self._doc_so()['thu_muc'] else ''
-            if not p or not os.path.isdir(p):
+            if not any(os.path.isdir(os.path.join(self.goc, ng['dich'])) for ng in self._doc_so()['nguon']):
                 return {'error': 'Chưa kéo được file nào về.'}
-            self.mo(p)
+            self.mo(self.goc)
             return {'msg': 'Đã mở thư mục tài liệu kéo về trên màn hình máy host.'}
         if lenh == 'ngat':
-            try:
-                ma = self.chay([rc, 'config', 'delete', self.remote], 30)
-            except Exception:
-                self.bao_loi()
-                ma = -1
+            ma = self._chay([rc, 'config', 'delete', self.remote], 30)
             return {'msg': 'Đã gỡ lần đăng nhập đọc tài liệu khỏi máy host. File đã kéo về vẫn nguyên. Muốn thu hồi hẳn quyền thì vào tài khoản Google, mục ứng dụng có quyền truy cập, gỡ rclone.',
                     'hoi_ngay': True} if ma == 0 else {'error': 'Không gỡ được lần đăng nhập (mã %s).' % ma}
         return Phong.lam(self, lenh, tt)
