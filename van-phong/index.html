@@ -335,6 +335,9 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .tlm button b{font-weight:600;color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
 .tlm button[aria-pressed="true"]{background:var(--t-blue);border-color:var(--accent);color:var(--accent)}
 .tlm button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tl-chot{margin:-4px 0 12px;font-size:13px;line-height:1.5;color:var(--muted)}.tl-chot[hidden]{display:none}
+.tl-sua{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tl-sua select,.tl-sua input{font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 8px;min-width:0}
+.tl-sua input{flex:1 1 220px}.tl-sua .btn{font-size:12px;padding:3px 10px}.tl-sua select:focus-visible,.tl-sua input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
 .khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}.cn-man{z-index:2100}.cn-man svg{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .khoa-hop{width:min(380px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:30px 28px 26px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
@@ -1000,6 +1003,7 @@ html.lenis,html.lenis body{height:auto}
         </section>
         <section id="khotl" class="an" role="tabpanel" aria-labelledby="the-khotl" hidden>
           <h2 id="tl-dem"></h2>
+          <p class="tl-chot" id="tl-chot" hidden></p>
           <form id="tl-f" class="tlf" role="search"><label class="vh" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" maxlength="200" placeholder="Tên khách, số hợp đồng, địa chỉ"><button type="submit" class="btn">Tìm</button></form>
           <div class="tlm" id="tl-muc" role="group" aria-label="Xem theo loại"></div>
           <ul class="qd" id="tl-ds" aria-live="polite"></ul>
@@ -2380,7 +2384,7 @@ async function tlTim(){
   if(lan!==tlLan)return;
   if(j.error){ds.innerHTML='<li class="none">'+esc(j.error)+'</li>';return}
   ds.innerHTML=(j.ds||[]).map(d=>'<li><b>'+esc(d.ten)+'</b>'+(d.ten!==d.file?esc(d.file):'')+'<small>'+esc((d.loai?d.loai+', ':'')+d.o+', '+d.ngay+', '+d.kb+' KB')+(d.ban_sao?', có '+d.ban_sao+' bản giống hệt ở chỗ khác':'')+'</small>'
-    +'<span class="nut2"><button type="button" class="btn" data-mo="'+d.id+'">Mở</button><button type="button" class="btn" data-mo="'+d.id+'" data-tm="1">Mở thư mục</button></span></li>').join('')
+    +'<span class="nut2"><button type="button" class="btn" data-mo="'+d.id+'">Mở</button><button type="button" class="btn" data-mo="'+d.id+'" data-tm="1">Mở thư mục</button><button type="button" class="btn" data-sua="'+d.id+'" data-loai="'+esc(d.loai||'')+'" data-ten="'+esc(d.co_ten?d.ten:'')+'">Xếp lại</button></span></li>').join('')
     ||'<li class="none">Không thấy tài liệu nào khớp. Thử ít chữ hơn, hoặc bỏ chọn loại.</li>';
 }
 function renderTl(){
@@ -2388,6 +2392,8 @@ function renderTl(){
   const m=LIVE.muc_luc||{},k=JSON.stringify([m,tlLoai]);if(k===tlKey)return;tlKey=k;
   $('tl-dem').textContent=(m.tong||0)+' tài liệu trong sổ'+(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'');
   const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
+  {const c=m.chot||{},e=$('tl-chot'),g=m.goi||[],t=(c.ngay&&c.tong?'Chốt ngày '+c.ngay.split('-').reverse().slice(0,2).join('/')+': nhận '+c.tong+' file từ '+c.so_ban+' bàn, đã xếp '+c.co_ten+(c.khong_doc?', '+c.khong_doc+' file không đọc được':'')+(c.cho?', '+c.cho+' file còn chờ':'')+'. ':'')
+    +(m.mau?'Máy đang giữ '+m.mau+' mẫu bạn đã tự tay xếp. ':'')+(g[0]?'Hôm nay đã gọi đầu não '+g[0]+' lần để đặt tên'+(g[1]?' (trần '+g[1]+')':'')+'.':'');e.textContent=t;e.hidden=!t}
   $('tl-muc').innerHTML=muc.map(x=>'<button type="button" data-loai="'+esc(x[0])+'" aria-pressed="'+(tlLoai===x[0])+'">'+esc(x[1])+'<b>'+x[2]+'</b></button>').join('');
   if(!$('tl-ds').childElementCount)tlTim();
 }
@@ -2395,6 +2401,14 @@ if($('khotl')){
   $('tl-f').addEventListener('submit',ev=>{ev.preventDefault();tlTim()});
   $('tl-muc').addEventListener('click',ev=>{const b=ev.target.closest('[data-loai]');if(!b)return;tlLoai=tlLoai===b.dataset.loai?'':b.dataset.loai;tlKey='';renderTl();tlTim()});
   $('tl-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-mo]');if(!b)return;b.disabled=true;await hostAct({do:'doc_mo',id:+b.dataset.mo,thu_muc:b.dataset.tm?1:0},'kho');b.disabled=false});
+  /* xếp lại: người điều hành tự chọn mục và đặt tên; máy giữ làm mẫu cho tài liệu cùng kiểu về sau */
+  $('tl-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-sua],[data-luu],[data-thoi]');if(!b)return;const li=b.closest('li');
+    if(b.dataset.thoi!==undefined){li.querySelector('.tl-sua').remove();return}
+    if(b.dataset.sua){if(li.querySelector('.tl-sua'))return;const f=document.createElement('div');f.className='tl-sua';
+      f.innerHTML='<label class="vh" for="tl-sl-'+b.dataset.sua+'">Mục</label><select id="tl-sl-'+b.dataset.sua+'">'+((LIVE.muc_luc||{}).loai||[]).map(x=>'<option'+(x===b.dataset.loai?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'
+        +'<label class="vh" for="tl-st-'+b.dataset.sua+'">Tên rõ ràng</label><input id="tl-st-'+b.dataset.sua+'" maxlength="100" placeholder="Loại giấy tờ - bên liên quan - số hoặc ngày" value="'+esc(b.dataset.ten||'')+'">'
+        +'<button type="button" class="btn go" data-luu="'+b.dataset.sua+'">Lưu</button><button type="button" class="btn" data-thoi>Thôi</button>';li.appendChild(f);f.querySelector('input').focus();return}
+    const f=li.querySelector('.tl-sua');b.disabled=true;const j=await hostAct({do:'doc_sua',id:+b.dataset.luu,loai:f.querySelector('select').value,ten:f.querySelector('input').value},'kho');b.disabled=false;if(!j.error){tlKey='';tlTim()}});
 }
 /* cột việc: một hàng thẻ, mỗi lúc mở một bảng, mở trang luôn là thẻ đầu. Bảng nào trang đang ẩn (chưa có ở chế độ này) thì thẻ của nó cũng ẩn.
    Dùng cho cả cột giao việc của máy chủ lẫn cột của Bàn Việc trên máy nhân viên. Trả về hàm mở một bảng theo mã */
