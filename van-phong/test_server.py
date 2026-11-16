@@ -79,6 +79,8 @@ class QuyenHoiKho(unittest.TestCase):
     def test_phien_hoi_dap_khong_thay_connector_hay_cai_dat_rieng_cua_may(self):
         # không có hai cờ này, phiên hỏi đáp trên máy host nhìn thấy mọi connector của chủ máy: Gmail, cơ sở dữ liệu, điều khiển máy
         self.assertEqual(srv.ASK_RAO, ('--tools', 'Read,Glob', '--restricted', '--strict-mcp-config'))
+        self.assertEqual(srv.ASK_MODEL, ('--model', srv.AI_MODEL))                 # moi lan goi Claude deu ghim model, khong theo mac dinh cua tai khoan
+        self.assertEqual(srv.AI_MODEL_MAC_DINH, 'claude-opus-5-5')
 
 
 class QuetKho(unittest.TestCase):

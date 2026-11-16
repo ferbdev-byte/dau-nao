@@ -133,6 +133,13 @@ ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE
 # Hang rao cung cho Claude tra loi cau hoi: chi hai cong cu doc; --restricted bo qua cai dat rieng cua may va nhot cong cu file
 # trong thu muc lam viec; --strict-mcp-config khong nap connector hay plugin nao (neu khong, phien nay thay ca Gmail, co so du lieu...)
 ASK_RAO = ('--tools', 'Read,Glob', '--restricted', '--strict-mcp-config')
+# Model cho moi lan may chu goi Claude. Ghim han mot model de chi phi va chat luong khong doi theo mac dinh cua tai khoan dang dang nhap.
+# Doi bang khoa "model" trong cau-hinh.json; ghi sai dang thi dung mac dinh nay.
+AI_MODEL_MAC_DINH = 'claude-opus-5-5'
+AI_MODEL = str(conf('model', 'DAUNAO_MODEL', AI_MODEL_MAC_DINH)).strip()
+if not re.fullmatch(r'[a-z0-9][a-z0-9.\-]{2,63}', AI_MODEL):
+    AI_MODEL = AI_MODEL_MAC_DINH
+ASK_MODEL = ('--model', AI_MODEL)
 ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
 
 
@@ -710,7 +717,7 @@ def ask(q):
         with lock:
             snap['brain']['busy'] = True
         emit('ask', 'Người điều hành hỏi Toà Điều hành: “' + q[:80] + '”')
-        r = subprocess.run([CLAUDE, '-p', RULES + q] + list(ASK_RAO) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
+        r = subprocess.run([CLAUDE, '-p', RULES + q] + list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
                            cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         out = r.stdout.decode('utf-8', 'replace').strip()
@@ -893,7 +900,7 @@ def dau_nao_nghi(loi):
     if not ai_xin():
         return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % AI_TRAN
     try:
-        r = subprocess.run([CLAUDE, '-p', loi] + list(ASK_RAO) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
+        r = subprocess.run([CLAUDE, '-p', loi] + list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
                            cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=420, creationflags=NOWIN)
     except subprocess.TimeoutExpired:
