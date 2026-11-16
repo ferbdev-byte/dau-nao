@@ -540,11 +540,12 @@ def ql_hoc_ban(now=None):
         if viec:
             with mc.tro_ly.kn_lock:
                 da_nho = [x['chu'] for x in mc.tro_ly.kn_ds() if x['ban'] == ban][-12:]
-            out, hong = mc.tro_ly.dau_nao_nghi(kinh_nghiem.loi_xem_lai(ban, viec, da_nho), doc_kho=False)
+            out, hong = mc.tro_ly.dau_nao_nghi(kinh_nghiem.loi_xem_lai(ban, viec, da_nho, bt_ten()), doc_kho=False)
             if not hong:
                 for ma, chu in kinh_nghiem.doc_bai_hoc(out, {v['ma'] for v in viec}):
                     v = next(x for x in viec if x['ma'] == ma)
                     ghi += mc.tro_ly.kn_them(ban, v['vai'], v['viec'], ma, chu, kinh_nghiem.XEM_LAI)
+                bt_ghi(ban, kinh_nghiem.doc_thieu(out, {v['ma'] for v in viec}), ts)
         moc[ban] = {'ngay': hom_nay, 'moc': max([tu] + ([] if hong else [t['updated'] for t in xong]))}     # xem hong thi lan sau xem lai cac viec nay
         try:
             kinh_nghiem.luu_moc(HOC_FILE, moc)
@@ -555,6 +556,99 @@ def ql_hoc_ban(now=None):
                 ban, len(viec), (', chưa xem được: ' + hong) if hong else ', không có gì đáng nhớ thêm'), owner=ban)
         return ban, ghi
     return None
+
+
+# ---------- Bao thieu: tro ly cac ban hay bao thieu cung mot thu cong ty phai dua; nguoi dieu hanh bo sung mot lan cho moi ban ----------
+BT_FILE = os.path.join(LOG_DIR, 'bao-thieu.json')        # cac lan bao thieu rut ra khi xem lai tung ban, va moc tung thu da xu ly
+BT_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'CLAUDE.md')   # quy tac chung moi ban doc: nguoi dieu hanh bo sung vao day
+BT_MUC = '## Người điều hành bổ sung'
+bt_lock = threading.Lock()
+
+
+def bt_doc():
+    """So bao thieu: ([{'luc', 'ban', 'ma', 'thu'}], {khoa: luc da bo sung hay bo qua})."""
+    try:
+        with open(BT_FILE, encoding='utf-8') as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return [], {}
+    if not isinstance(d, dict):
+        return [], {}
+    ds = [x for x in d.get('ds') or [] if isinstance(x, dict)] if isinstance(d.get('ds'), list) else []
+    xong = {str(k): v for k, v in (d.get('xong') or {}).items() if isinstance(v, (int, float))} if isinstance(d.get('xong'), dict) else {}
+    return ds, xong
+
+
+def bt_luu(ds, xong, now):
+    """Ghi so bao thieu, chi giu 14 ngay gan nhat. Goi khi dang giu bt_lock."""
+    ds = [x for x in ds if isinstance(x.get('luc'), (int, float)) and now - x['luc'] < QL_GIU][-300:]
+    xong = {k: v for k, v in xong.items() if now - v < QL_GIU}
+    os.makedirs(os.path.dirname(BT_FILE), exist_ok=True)
+    with open(BT_FILE + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+        json.dump({'v': 1, 'ds': ds, 'xong': xong}, f, ensure_ascii=False)
+    os.replace(BT_FILE + '.tmp', BT_FILE)
+
+
+def bt_ghi(ban, thieu, now):
+    """Ghi cac thu ban `ban` bao thieu trong mot lan xem lai: [(ma viec, ten thu)]. Cung ban, cung viec, cung thu thi khong ghi lai."""
+    if not thieu:
+        return
+    with bt_lock:
+        ds, xong = bt_doc()
+        da = {(x.get('ban'), x.get('ma'), kinh_nghiem.khoa_thieu(x.get('thu'))) for x in ds}
+        for ma, thu in thieu:
+            k = (ban, ma, kinh_nghiem.khoa_thieu(thu))
+            if k not in da:
+                da.add(k)
+                ds.append({'luc': now, 'ban': ban, 'ma': ma, 'thu': thu})
+        try:
+            bt_luu(ds, xong, now)
+        except OSError:
+            logerr()
+
+
+def bt_ten(now=None):
+    """Ten cac thu da bao thieu trong 14 ngay qua, moi thu mot ten (cach goi gan nhat), toi da 20: dua cho dau nao de goi trung mot ten."""
+    now = now or time.time()
+    with bt_lock:
+        ds = bt_doc()[0]
+    ten = {}
+    for x in sorted((x for x in ds if isinstance(x.get('luc'), (int, float)) and now - x['luc'] < QL_GIU), key=lambda x: x['luc']):
+        ten[kinh_nghiem.khoa_thieu(x.get('thu'))] = str(x.get('thu', ''))
+    return list(ten.values())[::-1][:20]
+
+
+def bt_can_de_y(now=None):
+    """Moi thu tro ly bao thieu o tu ba viec hay tu hai ban tro len (14 ngay qua, chua xu ly): mot dong can de y, kem o bo sung."""
+    now = now or time.time()
+    with bt_lock:
+        ds, xong = bt_doc()
+    return [{'muc': 'vua', 'ma': 'thieu-' + g['khoa'], 'text': 'Trợ lý báo thiếu “%s” ở %d việc trong 14 ngày qua (bàn %s).' % (g['thu'], g['so'], ', '.join(g['ban'])),
+             'goi_y': 'Bổ sung một lần: gõ vào ô, máy ghi vào quy tắc chung mọi bàn đọc (Chung\\Claude\\CLAUDE.md); là file thì đặt vào Chung rồi gõ chỗ để. Xoá trống ô rồi bấm là bỏ qua.',
+             'do': {'do': 'bt_bo_sung', 'khoa': g['khoa']}, 'nut': 'Bổ sung cho mọi bàn', 'nhap': '', 'nhap_ten': 'Thông tin bổ sung', 'nhap_dai': 300, 'ai': ''}
+            for g in kinh_nghiem.gom_thieu(ds, now - QL_GIU, xong)]
+
+
+def bt_bo_sung(khoa, ten):
+    """Nguoi dieu hanh bo sung thu con thieu cho moi ban: ghi vao muc BT_MUC cua quy tac chung. O de trong thi bo qua thu do."""
+    ten, now = ' '.join(str(ten or '').split())[:300], time.time()
+    with bt_lock:
+        ds, xong = bt_doc()
+        g = next((g for g in kinh_nghiem.gom_thieu(ds, now - QL_GIU, xong) if g['khoa'] == str(khoa)), None)
+        if not g:
+            return {'error': 'Dòng này không còn.'}
+        try:
+            moi = quan_ly.them_dong(BT_CHUNG, '%s: %s' % (g['thu'], ten), BT_MUC) if ten else False
+            xong[g['khoa']] = now
+            bt_luu(ds, xong, now)
+        except OSError:
+            logerr()
+            return {'error': 'Không ghi được vào %s.' % BT_CHUNG}
+    if not ten:
+        emit('manager', 'Người điều hành bỏ qua thứ trợ lý báo thiếu: %s' % g['thu'])
+        return {'msg': 'Đã bỏ qua. Các bàn còn báo thiếu thứ này thì dòng hiện lại.'}
+    emit('manager', 'Người điều hành bổ sung cho mọi bàn: %s' % g['thu'])
+    return {'msg': ('Đã ghi vào quy tắc chung. Bàn Việc đưa vào lời dặn của mọi bàn ở vòng trực kế tiếp.') if moi else 'Quy tắc chung đã có dòng này.'}
 
 
 # ---------- Dieu le soan san: chu quyet mot loai viec nhieu lan cung mot kieu thi dau nao soan mot dieu, chu bam mot lan la them ----------
