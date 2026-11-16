@@ -385,6 +385,21 @@ def st_may_nay(duong, body=None, method=None):
     raise OSError('Máy này chưa có Syncthing.')
 
 
+def st_cho_thu_muc_moi():
+    """Syncthing trên Windows để trống ô "đường dẫn mặc định": thư mục máy chủ chia sẻ được nhận với đường dẫn chỉ là cái tên, tức nằm ngay trong chỗ cài Syncthing.
+    Trước khi xin nối, đặt ô đó về thư mục riêng của người dùng, để thư mục làm việc và thư mục Chung nằm ở chỗ người dùng tìm thấy được.
+    Chỉ đặt khi ô đang trống; người dùng đã chọn chỗ khác thì giữ nguyên. Trả về True khi vừa đặt."""
+    try:
+        d = st_may_nay('/rest/config/defaults/folder')
+        if isinstance(d, dict) and not str(d.get('path') or '').strip():
+            d['path'] = '~'
+            st_may_nay('/rest/config/defaults/folder', d, 'PUT')
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def xin_noi():
     """Máy chưa đồng bộ thư mục nào: thêm máy chủ vào Syncthing của máy này (tự nhận thư mục máy chủ chia sẻ), rồi chờ được duyệt.
 
@@ -392,6 +407,7 @@ def xin_noi():
     mc = ma_may_chu()
     if not mc:
         return None
+    st_cho_thu_muc_moi()
     try:
         toi = st_may_nay('/rest/system/status')['myID']
         cu = next((d for d in st_may_nay('/rest/config/devices') if d.get('deviceID') == mc), None)
