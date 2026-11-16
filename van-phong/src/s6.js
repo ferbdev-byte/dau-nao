@@ -290,7 +290,7 @@ async function tlTim(){
   if(lan!==tlLan)return;
   if(j.error){ds.innerHTML='<li class="none">'+esc(j.error)+'</li>';return}
   ds.innerHTML=(j.ds||[]).map(d=>'<li><b>'+esc(d.ten)+'</b>'+(d.ten!==d.file?esc(d.file):'')+'<small>'+esc((d.loai?d.loai+', ':'')+d.o+', '+d.ngay+', '+d.kb+' KB')+(d.ban_sao?', có '+d.ban_sao+' bản giống hệt ở chỗ khác':'')+'</small>'
-    +'<span class="nut2"><button type="button" class="btn" data-mo="'+d.id+'">Mở</button><button type="button" class="btn" data-mo="'+d.id+'" data-tm="1">Mở thư mục</button></span></li>').join('')
+    +'<span class="nut2"><button type="button" class="btn" data-mo="'+d.id+'">Mở</button><button type="button" class="btn" data-mo="'+d.id+'" data-tm="1">Mở thư mục</button><button type="button" class="btn" data-sua="'+d.id+'" data-loai="'+esc(d.loai||'')+'" data-ten="'+esc(d.co_ten?d.ten:'')+'">Xếp lại</button></span></li>').join('')
     ||'<li class="none">Không thấy tài liệu nào khớp. Thử ít chữ hơn, hoặc bỏ chọn loại.</li>';
 }
 function renderTl(){
@@ -298,6 +298,8 @@ function renderTl(){
   const m=LIVE.muc_luc||{},k=JSON.stringify([m,tlLoai]);if(k===tlKey)return;tlKey=k;
   $('tl-dem').textContent=(m.tong||0)+' tài liệu trong sổ'+(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'');
   const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
+  {const c=m.chot||{},e=$('tl-chot'),g=m.goi||[],t=(c.ngay&&c.tong?'Chốt ngày '+c.ngay.split('-').reverse().slice(0,2).join('/')+': nhận '+c.tong+' file từ '+c.so_ban+' bàn, đã xếp '+c.co_ten+(c.khong_doc?', '+c.khong_doc+' file không đọc được':'')+(c.cho?', '+c.cho+' file còn chờ':'')+'. ':'')
+    +(m.mau?'Máy đang giữ '+m.mau+' mẫu bạn đã tự tay xếp. ':'')+(g[0]?'Hôm nay đã gọi đầu não '+g[0]+' lần để đặt tên'+(g[1]?' (trần '+g[1]+')':'')+'.':'');e.textContent=t;e.hidden=!t}
   $('tl-muc').innerHTML=muc.map(x=>'<button type="button" data-loai="'+esc(x[0])+'" aria-pressed="'+(tlLoai===x[0])+'">'+esc(x[1])+'<b>'+x[2]+'</b></button>').join('');
   if(!$('tl-ds').childElementCount)tlTim();
 }
@@ -305,6 +307,14 @@ if($('khotl')){
   $('tl-f').addEventListener('submit',ev=>{ev.preventDefault();tlTim()});
   $('tl-muc').addEventListener('click',ev=>{const b=ev.target.closest('[data-loai]');if(!b)return;tlLoai=tlLoai===b.dataset.loai?'':b.dataset.loai;tlKey='';renderTl();tlTim()});
   $('tl-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-mo]');if(!b)return;b.disabled=true;await hostAct({do:'doc_mo',id:+b.dataset.mo,thu_muc:b.dataset.tm?1:0},'kho');b.disabled=false});
+  /* xếp lại: người điều hành tự chọn mục và đặt tên; máy giữ làm mẫu cho tài liệu cùng kiểu về sau */
+  $('tl-ds').addEventListener('click',async ev=>{const b=ev.target.closest('[data-sua],[data-luu],[data-thoi]');if(!b)return;const li=b.closest('li');
+    if(b.dataset.thoi!==undefined){li.querySelector('.tl-sua').remove();return}
+    if(b.dataset.sua){if(li.querySelector('.tl-sua'))return;const f=document.createElement('div');f.className='tl-sua';
+      f.innerHTML='<label class="vh" for="tl-sl-'+b.dataset.sua+'">Mục</label><select id="tl-sl-'+b.dataset.sua+'">'+((LIVE.muc_luc||{}).loai||[]).map(x=>'<option'+(x===b.dataset.loai?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'
+        +'<label class="vh" for="tl-st-'+b.dataset.sua+'">Tên rõ ràng</label><input id="tl-st-'+b.dataset.sua+'" maxlength="100" placeholder="Loại giấy tờ - bên liên quan - số hoặc ngày" value="'+esc(b.dataset.ten||'')+'">'
+        +'<button type="button" class="btn go" data-luu="'+b.dataset.sua+'">Lưu</button><button type="button" class="btn" data-thoi>Thôi</button>';li.appendChild(f);f.querySelector('input').focus();return}
+    const f=li.querySelector('.tl-sua');b.disabled=true;const j=await hostAct({do:'doc_sua',id:+b.dataset.luu,loai:f.querySelector('select').value,ten:f.querySelector('input').value},'kho');b.disabled=false;if(!j.error){tlKey='';tlTim()}});
 }
 /* cột việc: một hàng thẻ, mỗi lúc mở một bảng, mở trang luôn là thẻ đầu. Bảng nào trang đang ẩn (chưa có ở chế độ này) thì thẻ của nó cũng ẩn.
    Dùng cho cả cột giao việc của máy chủ lẫn cột của Bàn Việc trên máy nhân viên. Trả về hàm mở một bảng theo mã */

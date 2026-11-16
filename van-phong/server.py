@@ -664,7 +664,11 @@ try:
     AI_TRAN = max(0, int(conf('tran_goi_ai', 'DAUNAO_TRAN_AI', 300)))      # 0: khong dat tran
 except (TypeError, ValueError):
     AI_TRAN = 300
-AI = {'ngay': '', 'so': 0, 'bao': ''}
+try:
+    TL_TRAN = max(0, int(conf('tran_dat_ten', 'DAUNAO_TRAN_DAT_TEN', 600)))   # quy rieng cho viec dat ten tai lieu: mot ngay nhieu file khong lam can quy cua hoi dap va quan ly
+except (TypeError, ValueError):
+    TL_TRAN = 600
+AI = {'ngay': '', 'so': 0, 'bao': '', 'ten': 0}
 ai_lock = threading.Lock()
 
 
@@ -672,28 +676,31 @@ def ai_nap():
     try:
         with open(AI_FILE, encoding='utf-8') as f:
             d = json.load(f)
-        AI.update(ngay=str(d.get('ngay', '')), so=int(d.get('so', 0)))
+        AI.update(ngay=str(d.get('ngay', '')), so=int(d.get('so', 0)), ten=int(d.get('ten', 0)))
     except (OSError, ValueError, TypeError):
         pass
 
 
-def ai_xin():
-    """Xin mot lan goi Claude tren may chu. Het tran thi tu choi cho toi het ngay; dem lai tu 0 khi sang ngay moi."""
+def ai_xin(quy='so'):
+    """Xin mot lan goi Claude tren may chu. Het tran thi tu choi cho toi het ngay; dem lai tu 0 khi sang ngay moi.
+    quy 'so' la quy chung (hoi dap, ke hoach, quan ly); quy 'ten' la quy rieng cua viec dat ten tai lieu, co tran rieng."""
     hom_nay = datetime.date.today().isoformat()
     bao = False
+    tran = TL_TRAN if quy == 'ten' else AI_TRAN
     with ai_lock:
         if AI['ngay'] != hom_nay:
-            AI.update(ngay=hom_nay, so=0)
-        if AI_TRAN and AI['so'] >= AI_TRAN:
-            bao, AI['bao'] = AI['bao'] != hom_nay, hom_nay
+            AI.update(ngay=hom_nay, so=0, ten=0)
+        if tran and AI[quy] >= tran:
+            if quy == 'so':
+                bao, AI['bao'] = AI['bao'] != hom_nay, hom_nay
             duoc = False
         else:
-            AI['so'] += 1
+            AI[quy] += 1
             duoc = True
             try:
                 os.makedirs(LOG_DIR, exist_ok=True)
                 with open(AI_FILE, 'w', encoding='utf-8') as f:
-                    json.dump({'ngay': AI['ngay'], 'so': AI['so']}, f)
+                    json.dump({'ngay': AI['ngay'], 'so': AI['so'], 'ten': AI['ten']}, f)
             except OSError:
                 pass
     if bao:
@@ -703,7 +710,8 @@ def ai_xin():
 
 def ai_xem():
     with ai_lock:
-        return {'so': AI['so'] if AI['ngay'] == datetime.date.today().isoformat() else 0, 'tran': AI_TRAN}
+        nay = AI['ngay'] == datetime.date.today().isoformat()
+        return {'so': AI['so'] if nay else 0, 'tran': AI_TRAN, 'ten': AI['ten'] if nay else 0, 'tran_ten': TL_TRAN}
 
 
 def ask(q):
@@ -895,10 +903,10 @@ def kh_luu(kh):
         logerr()
 
 
-def dau_nao_nghi(loi):
+def dau_nao_nghi(loi, quy='so'):
     """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. Tra ve (cau tra loi, loi neu hong)."""
-    if not ai_xin():
-        return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % AI_TRAN
+    if not ai_xin(quy):
+        return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % (TL_TRAN if quy == 'ten' else AI_TRAN)
     try:
         r = subprocess.run([CLAUDE, '-p', loi] + list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
                            cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -1001,6 +1009,17 @@ TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
 tl_lock = threading.Lock()
 TL_CHO = {}
 TL = {'tong': 0, 'quet': 0}
+CHOT_AT = hhmm('gio_chot_ngay', '19:00')       # sau gio nay cua mot ngay lam viec: xu ly het file cua ngay roi chot
+TL_CHOT_FILE = os.path.join(LOG_DIR, 'chot-ngay.json')
+TL_CHOT = {}
+TL_HONG = {}
+try:
+    with open(TL_CHOT_FILE, encoding='utf-8') as _f:
+        _j = json.load(_f)
+    if isinstance(_j, dict):
+        TL_CHOT.update(_j)
+except (OSError, ValueError):
+    pass
 TL_DEM, TL_BAO = {}, {}          # nguoi -> cac lan lay trong mot gio gan day; lan bao chu gan nhat
 TL_GAN = str(conf('dat_ten_tai_lieu', 'DAUNAO_DAT_TEN', '1')) != '0'   # tat thi so van tim duoc theo ten file va chu ben trong
 TL_XEP = str(conf('xep_tai_lieu', 'DAUNAO_XEP_TAI_LIEU', '1')) != '0'   # chep ban sao tai lieu da co ten vao Luu-tru theo muc
@@ -1064,17 +1083,66 @@ def tl_tick():
                 emit('doc', '%s lấy tài liệu “%s” từ %s' % (n, giao['ten'], giao['thu_muc']), owner=n)
 
 
+def ca_chot(now=None):
+    """Dang trong ca chot ngay khong: tu gio chot (mac dinh 19:00) toi 6 gio sang hom sau, cua mot ngay lam viec (thu hai den thu bay).
+    Tra ve ngay duoc chot (datetime.date) hoac None."""
+    now = now or datetime.datetime.now()
+    if (now.hour, now.minute) >= CHOT_AT:
+        ngay = now.date()
+    elif now.hour < 6:
+        ngay = now.date() - datetime.timedelta(days=1)
+    else:
+        return None
+    return ngay if ngay.weekday() != 6 else None
+
+
 def tl_gan():
-    """Nho dau nao dat ten va xep muc cho vai tai lieu chua co ten. Dau nao chi doc; ma kiem ket qua roi moi ghi vao so."""
-    ds = tai_lieu.can_gan(TL_DB)
+    """Nho dau nao dat ten va xep muc cho vai tai lieu chua co ten. Dau nao chi doc; ma kiem ket qua roi moi ghi vao so.
+    Trong ca chot ngay moi lan goi nhieu tai lieu hon. Tai lieu giong mot mau nguoi dieu hanh da tu tay xep thi duoc dan kem mau do."""
+    ds = tai_lieu.can_gan(TL_DB, tai_lieu.GAN_CA_DEM if ca_chot() else tai_lieu.GAN_MOI_LAN)
     if not ds or not os.path.exists(CLAUDE):
         return 0
-    out, _hong = dau_nao_nghi(tai_lieu.loi_gan(ds))
+    mau = {i: tai_lieu.mau_giong(TL_DB, chu) for i, _d, _t, chu in ds}
+    out, hong = dau_nao_nghi(tai_lieu.loi_gan(ds, mau), 'ten')
+    if hong and not out:
+        # het quy, hoac dau nao khong chay duoc: de nguyen hang cho, khong danh dau "khong doc duoc". Cung mot lo hong ba lan lien thi moi coi la khong doc duoc, de khong ket mai
+        TL_HONG.update(lo=ds[0][0], so=TL_HONG.get('so', 0) + 1 if TL_HONG.get('lo') == ds[0][0] else 1)
+        if TL_HONG['so'] < 3 or 'chạm trần' in hong:
+            return 0
+    TL_HONG.clear()
     n = tai_lieu.ghi_gan(TL_DB, ds, out, time.time())
     TL.update(tai_lieu.thong_ke(TL_DB))
     if n:
         emit('doc', 'Đầu não đặt tên và xếp mục cho %d tài liệu mới' % n)
     return len(ds)
+
+
+def _ngay_khoang(ngay):
+    t = datetime.datetime.combine(ngay, datetime.time()).timestamp()
+    return t, t + 86400
+
+
+def tl_chot():
+    """Chot ngay: sau gio chot cua mot ngay lam viec, khi hang cho dat ten da het (hoac quy goi AI cua viec nay da can), ghi lai mot lan
+    hom nay moi ban day len bao nhieu file, xep vao dau, file nao khong doc duoc."""
+    ngay = ca_chot()
+    if not ngay or TL_CHOT.get('ngay') == ngay.isoformat():
+        return None
+    con = tai_lieu.thong_ke(TL_DB).get('cho_ten', 0)
+    if con and TL_GAN and os.path.exists(CLAUDE) and (not TL_TRAN or ai_xem()['ten'] < TL_TRAN):
+        return None      # con dang lam: chot khi xong
+    ck = tai_lieu.chot_ngay(TL_DB, *_ngay_khoang(ngay))
+    TL_CHOT.clear()
+    TL_CHOT.update(ngay=ngay.isoformat(), luc=time.time(), tong=ck['tong'], co_ten=ck['co_ten'], cho=ck['cho'], khong_doc=ck['khong_doc'], so_ban=len(ck['ban']))
+    try:
+        with open(TL_CHOT_FILE, 'w', encoding='utf-8') as f:
+            json.dump(TL_CHOT, f)
+    except OSError:
+        logerr()
+    if ck['tong']:
+        emit('doc', 'Chốt ngày %s: nhận %d file từ %d bàn, đã đặt tên và xếp mục %d%s%s' % (ngay.strftime('%d/%m'), ck['tong'], len(ck['ban']), ck['co_ten'],
+             (', %d file không đọc được' % ck['khong_doc']) if ck['khong_doc'] else '', (', %d file còn chờ sang mai' % ck['cho']) if ck['cho'] else ''))
+    return ck
 
 
 def tl_xep():
@@ -1096,6 +1164,7 @@ def tl_gan_loop():
             lam = tl_gan() if TL_GAN else 0
             if TL_XEP:
                 tl_xep()
+            tl_chot()
         except Exception:
             logerr()
             lam = 0
@@ -1150,6 +1219,9 @@ def tl_can_de_y():
     qua = [{'muc': 'cao', 'ma': 'tl-nhieu-' + n, 'text': '%s đã lấy %d tài liệu trong một giờ. Máy chủ tạm dừng đưa tài liệu cho người này.' % (n, len([t for t in ts if now - t < 3600])),
             'goi_y': 'Nếu không phải việc đã giao: xoá thiết bị của người này trong Syncthing trên máy chủ. Giới hạn tự mở lại sau một giờ.', 'ai': ''}
            for n, ts in TL_DEM.items() if len([t for t in ts if now - t < 3600]) >= tai_lieu.GIOI_HAN_GIO]
+    if TL_CHOT.get('khong_doc') and now - TL_CHOT.get('luc', 0) < 86400:
+        qua.append({'muc': 'thap', 'ma': 'chot-khong-doc-' + str(TL_CHOT.get('ngay')), 'text': 'Chốt ngày %s: %d file các bàn đẩy lên không đọc được nên chưa có tên và mục.' % (TL_CHOT.get('ngay'), TL_CHOT['khong_doc']),
+                    'goi_y': 'Mở thẻ Tài liệu, chọn "Chưa đặt tên", rồi bấm Xếp lại ở từng file để tự đặt mục và tên. Tên file có trong báo cáo sáng.', 'ai': ''})
     return qua + [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong %s.' % (x['nguoi'], x['ten'], x['chu'] if str(x['chu']).startswith(('kho', 'thư mục')) else 'thư mục của %s' % x['chu']),
              'goi_y': 'Duyệt thì tài liệu tự về thư mục Tai-lieu-nhan của %s.' % x['nguoi'], 'do': {'do': 'doc_ok', 'ma': ma}, 'nut': 'Duyệt và giao', 'ai': ''}
             for ma, x in ds[:10]]
@@ -2340,6 +2412,10 @@ def make_report(auto=False):
         L += ['## Quản lý trong 24 giờ qua', '']
         L += ['- %s: tự quyết %d việc, chuyển lên người điều hành %d việc' % (m or 'khác', c[0], c[1]) for m, c in sorted(tk.items())] or ['Không có việc nào cần quyết.']
         L += ['- Máy chủ gọi AI %d lần hôm nay (trần %s).' % (ai_xem()['so'], AI_TRAN or 'không đặt')]
+        hom_qua = datetime.date.today() - datetime.timedelta(days=1)
+        dong = tai_lieu.chot_dong(tai_lieu.chot_ngay(TL_DB, *_ngay_khoang(hom_qua))) if os.path.exists(TL_DB) else []
+        if dong:
+            L += ['', '## Giấy tờ các bàn đẩy lên hôm qua (%s)' % hom_qua.strftime('%d/%m'), ''] + dong
         nx = os.path.join(NX_DIR, datetime.date.today().strftime('%Y-%m-%d') + '.md')
         if os.path.isfile(nx):
             with open(nx, encoding='utf-8') as f:
@@ -2528,8 +2604,16 @@ def act(b):
         ds = tai_lieu.tim(TL_DB, q, 30)[0] if q else tai_lieu.theo_loai(TL_DB, loai, 40)
         if q and loai:
             ds = [d for d in ds if d['loai'] == loai]
-        return {'ds': [{'id': d['id'], 'ten': d['nhan'] or d['ten'], 'file': d['ten'], 'loai': d['loai'], 'o': tai_lieu.noi_o(d), 'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'],
+        return {'ds': [{'id': d['id'], 'ten': d['nhan'] or d['ten'], 'co_ten': bool(d['nhan']), 'file': d['ten'], 'loai': d['loai'], 'o': tai_lieu.noi_o(d), 'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'],
                         'ban_sao': d.get('ban_sao', 0)} for d in ds]}
+    if do == 'doc_sua':
+        try:
+            r = tai_lieu.sua(KHO, TL_DB, int(b.get('id')), str(b.get('loai', ''))[:40], str(b.get('ten', ''))[:200], time.time())
+        except (TypeError, ValueError) as e:
+            return {'error': str(e) if isinstance(e, ValueError) and str(e) and 'int()' not in str(e) else 'Không có tài liệu đó.'}
+        TL.update(tai_lieu.thong_ke(TL_DB))
+        emit('doc', 'Người điều hành xếp lại “%s” vào mục %s; máy giữ làm mẫu cho tài liệu cùng kiểu' % (r['ten'], r['loai']))
+        return {'msg': 'Đã xếp lại. Từ giờ tài liệu cùng kiểu sẽ được xếp theo cách này.' + (' Bản trong kho đã dời sang %s.' % ('kho mật' if r['kin'] else 'mục mới') if r['doi'] else '')}
     if do == 'doc_mo':
         try:
             d = tai_lieu.lay(TL_DB, int(b.get('id')))
@@ -2661,7 +2745,7 @@ def snapshot(since):
         logerr()
         s['watch'] = []
     s['ke_hoach'] = kh_ds()
-    s['muc_luc'] = dict(TL)
+    s['muc_luc'] = dict(TL, loai=list(tai_lieu.LOAI), chot=dict(TL_CHOT), goi=[ai_xem()['ten'], TL_TRAN])
     s['lich'] = lich_xem()
     s['doi_may'] = doi_may_xem()
     s['kinh_nghiem'] = kn_xem()
