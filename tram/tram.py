@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 22
+PHIEN_BAN = 23
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    23: ['Xin tài liệu nhanh hơn nhiều: phiếu xin và file trả về đi ngay, không còn chờ đồng bộ tự phát hiện.',
+         'File vừa thả vào ô gửi cũng lên máy chủ ngay.'],
     22: ['Tài liệu trên Google Drive: tải về từ drive.google.com (chuột phải, Tải xuống) rồi thả cả thư mục vào ô gửi.',
          'Thả nhầm lối tắt Google Docs (.gdoc, .gsheet) hay lối tắt Windows thì Bàn Việc báo ngay và chỉ cách lấy file thật, không còn nhận một file rỗng ruột.'],
     21: ['Thẻ Máy này có mục "Bàn Việc bản mấy, có gì mới": xem lại được bất cứ lúc nào từng bản đã thay đổi gì.',

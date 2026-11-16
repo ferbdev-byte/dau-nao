@@ -397,6 +397,33 @@ def st_get(base, key, path):
         return json.loads(r.read().decode('utf-8'))
 
 
+_ST_MA = {}
+
+
+def st_day(nguoi, con=('_hop-thu', 'Tai-lieu-nhan')):
+    """Vua ghi xong cau tra loi hay mot ban tai lieu vao thu muc cua mot nguoi: bao Syncthing quet ngay may thu muc con do, de no ve may ho lien
+    thay vi cho Syncthing tu thay (mac dinh muoi giay). Chay nen; hong thi thoi, Syncthing van tu thay nhu cu."""
+    def lam():
+        try:
+            ma = _ST_MA.get(nguoi)
+            if not ma:
+                dich = os.path.normcase(os.path.normpath(os.path.join(KHO, 'Nhan-vien', nguoi)))
+                for f in ET.parse(ST_CFG).getroot().findall('folder'):
+                    if os.path.normcase(os.path.normpath(os.path.expanduser(f.get('path', '')))) == dich and f.get('id'):
+                        ma = _ST_MA[nguoi] = f.get('id')
+                        break
+            if not ma:
+                return
+            base, key = st_conf()
+            q = urllib.request.Request(base + '/rest/db/scan?folder=' + urllib.parse.quote(ma, safe='') + ''.join('&sub=' + urllib.parse.quote(c, safe='') for c in con),
+                                       data=b'', method='POST', headers={'X-API-Key': key})
+            ctx = ssl._create_unverified_context() if base.startswith('https') else None
+            urllib.request.urlopen(q, timeout=8, context=ctx).read()
+        except Exception:
+            pass
+    threading.Thread(target=lam, daemon=True).start()
+
+
 # Giao Lien la mot phong ban mo-dun (thienkhu/phong/giao_lien.py); may chu chi chay vong lap va dua trang thai len trang duoi khoa sync
 GIAO_LIEN = GiaoLien(KHO, lambda: (lambda path, bk=st_conf(): st_get(bk[0], bk[1], path)))
 
@@ -1078,6 +1105,7 @@ def tl_tick():
                     logerr()
             tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
             tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
+            st_day(n)
             if giao:
                 TL_DEM[n].append(now)
             if cho:
@@ -1186,7 +1214,7 @@ def tl_loop():
             tl_tick()
         except Exception:
             logerr()
-        time.sleep(4)
+        time.sleep(1.5)      # nguoi xin tai lieu dang ngoi cho: xem hop thu day hon
 
 
 def tl_act(do, b):
@@ -1211,6 +1239,7 @@ def tl_act(do, b):
         logerr()
         return {'error': 'Không chép được tài liệu.'}
     tai_lieu.tra_loi(KHO, x['nguoi'], ma, {'tt': 'da-giao', 'ds': [tai_lieu._gon(d, x['nguoi'])], 'file': f}, hop_thu.TEN)
+    st_day(x['nguoi'])
     with tl_lock:
         TL_CHO.pop(ma, None)
         tl_luu()
