@@ -944,6 +944,20 @@ class TuQuyetHet(unittest.TestCase):
         self.assertEqual(srv.ql_truc(), 0)
         self.assertEqual((self.lam, srv.QL['da_hoi'], list(srv.QL['qd'])), ([], set(), []))   # không vì máy hỏng mà từ chối oan
 
+    def test_tra_loi_khong_doc_duoc_thi_chua_quyet_gi(self):
+        self.mang_thu()
+        srv.dau_nao_nghi = lambda loi, quy='so', doc_kho=True: ('Em chưa chắc, để em xem lại [Nhan-vien/An] sau.', '')
+        self.assertEqual(srv.ql_truc(), 0)
+        self.assertEqual((self.lam, srv.QL['da_hoi'], list(srv.QL['qd'])), ([], set(), []))   # như đầu não không trả lời: lần trực sau quyết
+
+    def test_ma_thieu_phan_mang_va_duong_dan_windows_van_doc_duoc(self):
+        self.mang_thu()
+        srv.dau_nao_nghi = lambda loi, quy='so', doc_kho=True: (
+            'Em đã xem [Nhan-vien/An].\n```json\n[{"ma": "1", "quyet": "lam", "ly_do": "File nằm ở Nhan-vien\\An."}, {"ma": "x:2", "quyet": "lam"}]\n```', '')
+        self.assertEqual(srv.ql_truc(), 2)
+        self.assertEqual(sorted(self.lam), [('1', 'lam'), ('2', 'lam')])          # trước đây: "không hợp lệ" nên chọn cách an toàn (bỏ)
+        self.assertEqual({d['ma']: d['ly_do'] for d in srv.QL['qd']}['x:1'], 'File nằm ở Nhan-vien\\An.')
+
     def test_khong_nhac_viet_dieu_le_khi_khong_co_nguoi(self):
         for i in range(3):
             quan_ly.ghi_so(srv.SO_QD, {'luc': time.time() - i, 'ma': 'tl:%d' % i, 'mang': 'tài liệu', 'viec': 'x', 'quyet': 'hoi-chu'})
@@ -990,6 +1004,20 @@ class TuQuyetHet(unittest.TestCase):
         kh2 = self.ke_hoach(ke_hoach.XONG, ke_hoach.B_XONG, 'Em sẽ làm sau.')
         self.assertEqual(srv.ql_lam_soat('%s:1' % kh2['id'], 'dung'), 'Bước 1 không đạt.')         # kế hoạch đã xong: chỉ ghi là không đạt
         self.assertEqual((kh2['tt'], kh2['buoc'][0]['soat']), (ke_hoach.XONG, 'dung'))
+
+
+class DocTraLoiQuanLy(unittest.TestCase):
+    """Câu trả lời của quản lý lệch khuôn một chút vẫn đọc đúng; lệch tới mức phải đoán thì không đoán."""
+
+    def test_ghep_cau_tra_loi_voi_viec(self):
+        khd = [{'ma': 'khd:kh-1', 'lua_chon': {'duyet': 'duyệt', 'bo': 'bỏ'}}]
+        tl = '[{"ma": "kh-1", "quyet": "duyet", "ly_do": "Đủ ba điều.", "noi_dung": "Gom công nợ", "ghi_nho": "x"}]'
+        self.assertEqual(quan_ly.doc_quyet(tl, khd), {'khd:kh-1': ('duyet', 'Đủ ba điều.')})
+        self.assertEqual(quan_ly.doc_them(tl, khd)['khd:kh-1']['noi_dung'], 'Gom công nợ')
+        hai = [{'ma': 'kh:kh-1:1', 'lua_chon': {'giao-lai': 'giao lại'}}, {'ma': 'khs:kh-1:1', 'lua_chon': {'dat': 'đạt'}}]
+        q = quan_ly.doc_quyet('[{"ma": "kh-1:1", "quyet": "giao-lai"}]', hai)     # phần còn lại của mã khớp hai việc: không đoán
+        self.assertEqual({k: v[0] for k, v in q.items()}, {'kh:kh-1:1': quan_ly.HOI_CHU, 'khs:kh-1:1': quan_ly.HOI_CHU})
+        self.assertEqual(quan_ly.doc_mang('Không chắc, xin xem lại [sau].'), [])
 
 
 class DieuLeSoanSan(unittest.TestCase):
