@@ -11,7 +11,12 @@ DIEU_LE = os.path.join(KHO, 'DIEU-LE.md')
 SO_QD = os.path.join(LOG_DIR, 'quyet-dinh.jsonl')
 QL_BAT = str(conf('quan_ly', 'DAUNAO_QUAN_LY', '1')) != '0'
 KH_SOAT = QL_BAT and str(conf('soat_ket_qua', 'DAUNAO_SOAT', '1')) != '0'   # quan ly soat ket qua tung buoc truoc khi buoc sau di
-QL = {'lan_cuoi': 0, 'nhip': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set(), 'mo_ta': {}}
+QL = {'lan_cuoi': 0, 'nhip': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set(), 'mo_ta': {}, 'luc': {}, 'cho_chu': 0}
+# Viec da chuyen len chu (da_hoi) va mo ta cua no (de chu quyet xong thi thanh tien le) duoc ghi ra dia: may chu khoi dong lai
+# khong hoi lai quan ly va khong chuyen len chu lan nua, va chu quyet sau lan khoi dong lai van thanh tien le.
+QL_FILE = os.path.join(LOG_DIR, 'quan-ly-hoi-chu.json')
+QL_GIU = 14 * 86400                                     # viec da chuyen len qua chung nay thi thoi nho
+ql_hoi_lock = threading.Lock()
 SO_TAY = os.path.join(KHO, 'SO-TAY.md')                 # so tay cong ty: quan ly va dau nao doc truoc moi lan nghi; chu sua duoc
 TIEN_LE = os.path.join(LOG_DIR, 'tien-le.jsonl')        # viec quan ly chuyen len ma chu da tu quyet, va quyet dinh chu da go
 
@@ -31,9 +36,65 @@ def tien_le_ghi(mang, viec, chu):
         logerr()
 
 
+def ql_ghi_hoi():
+    """Ghi cac viec da chuyen len chu ra dia, bo viec cu hon QL_GIU. Goi khi dang giu ql_hoi_lock."""
+    now = time.time()
+    for ma in [m for m, t in QL['luc'].items() if now - t >= QL_GIU]:
+        QL['da_hoi'].discard(ma)
+        QL['mo_ta'].pop(ma, None)
+        QL['luc'].pop(ma, None)
+    d = {'v': 1, 'hoi': {ma: QL['luc'].get(ma, now) for ma in QL['da_hoi']},
+         'mo_ta': {ma: [mt[0], mt[1], QL['luc'].get(ma, now)] for ma, mt in QL['mo_ta'].items()}}
+    try:
+        os.makedirs(os.path.dirname(QL_FILE), exist_ok=True)
+        with open(QL_FILE + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(d, f, ensure_ascii=False)
+        os.replace(QL_FILE + '.tmp', QL_FILE)
+    except OSError:
+        logerr()
+
+
+def ql_nap(now=None):
+    """May chu chay len: doc lai cac viec da chuyen len chu. Tra ve so viec doc duoc."""
+    now = now or time.time()
+    try:
+        with open(QL_FILE, encoding='utf-8') as f:
+            d = json.load(f)
+        hoi, mo_ta = dict(d.get('hoi') or {}), dict(d.get('mo_ta') or {})
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 0
+    with ql_hoi_lock:
+        for ma, t in hoi.items():
+            if isinstance(t, (int, float)) and now - t < QL_GIU:
+                QL['da_hoi'].add(str(ma))
+                QL['luc'][str(ma)] = t
+        for ma, x in mo_ta.items():
+            if isinstance(x, list) and len(x) == 3 and isinstance(x[2], (int, float)) and now - x[2] < QL_GIU:
+                QL['mo_ta'][str(ma)] = (str(x[0]), str(x[1]))
+                QL['luc'].setdefault(str(ma), x[2])
+        return len(QL['da_hoi'])
+
+
+def ql_hoi_chu(ma, mo_ta=None):
+    """Quan ly vua chuyen mot viec len chu: nho, ke ca qua lan khoi dong lai."""
+    with ql_hoi_lock:
+        QL['da_hoi'].add(ma)
+        if mo_ta:
+            QL['mo_ta'][ma] = mo_ta
+        QL['luc'][ma] = time.time()
+        QL['cho_chu'] += 1
+        ql_ghi_hoi()
+
+
 def tien_le_tu_chu(ma, chu):
     """Chu vua tu quyet mot viec quan ly da chuyen len: ghi thanh tien le de lan sau quan ly quyet theo."""
-    mt = QL['mo_ta'].pop(ma, None)
+    with ql_hoi_lock:
+        mt = QL['mo_ta'].pop(ma, None)
+        if ma in QL['da_hoi']:
+            QL['da_hoi'].discard(ma)
+            QL['cho_chu'] = max(0, QL['cho_chu'] - 1)
+        QL['luc'].pop(ma, None)
+        ql_ghi_hoi()
     if mt:
         tien_le_ghi(mt[0], mt[1], chu)
 
@@ -349,12 +410,15 @@ def ql_can_de_y():
 
 def ql_truc():
     """Mot lan truc: gom viec can quyet tu moi mang, hoi quan ly mot lan, thuc hien quyet dinh hop le. Tra ve so viec da dua cho quan ly."""
-    viec = []
+    viec, hong = [], False
     for k, (lay, _lam) in QL_MANG.items():
         try:
             viec += lay()
         except Exception:
+            hong = True
             logerr()
+    if not hong:      # viec da chuyen len ma van con cho quyet; viec chu da quyet hay tu het thi khong dem
+        QL['cho_chu'] = sum(1 for v in viec if v['ma'] in QL['da_hoi'])
     viec = [v for v in viec if v['ma'] not in QL['da_hoi']][:quan_ly.TOI_DA_VIEC]
     if not viec or not os.path.exists(CLAUDE):
         return 0
@@ -371,8 +435,7 @@ def ql_truc():
         kq = ''
         mang, ma = v['ma'].split(':', 1)
         if q == quan_ly.HOI_CHU:
-            QL['da_hoi'].add(v['ma'])
-            QL['mo_ta'][v['ma']] = (v['mang'], v['mo_ta'])
+            ql_hoi_chu(v['ma'], (v['mang'], v['mo_ta']))
             if mang == 'khs':   # chu se xem ket qua tren the ke hoach; buoc sau khong bi ket lai
                 ql_lam_soat(ma, 'hoi')
         else:
@@ -382,7 +445,7 @@ def ql_truc():
             except Exception:
                 logerr()
                 kq, q = 'Không thực hiện được, chuyển lên chủ.', quan_ly.HOI_CHU
-                QL['da_hoi'].add(v['ma'])
+                ql_hoi_chu(v['ma'])
         dong = {'luc': time.time(), 'ma': v['ma'], 'mang': v['mang'], 'viec': v['mo_ta'], 'quyet': q, 'nghia': v['lua_chon'].get(q, 'chuyển lên chủ'), 'ly_do': ly, 'ket_qua': kq}
         QL['qd'].append(dong)
         QL_TK['luc'] = 0
@@ -425,6 +488,74 @@ def ql_nhan_xet(now=None):
         f.write(chu + '\n')
     emit('manager', 'Nhận xét cuối ngày của quản lý: ' + ' '.join(chu.split())[:400])
     return chu
+
+
+# ---------- Tu hoc tung ban: may cua ban nao mo len thi quan ly xem lai viec ban do lam xong tu lan truoc, ghi dieu dang nho cho chinh ban do ----------
+# Moi ban moi ngay mot lan, luc dau tien thay may ban do mo (sang ra la luc nguoi dung mo may; may chay suot thi la luc qua ngay moi), de viec
+# giao trong ngay da mang theo dieu vua rut ra. Phien dau nao khong co cong cu nao: chi doc loi giao va ket qua tro ly bao ve trong hop thu.
+HOC_FILE = os.path.join(LOG_DIR, 'hoc-tung-ban.json')   # moi ban: ngay da xem lai, va moc viec xong cuoi cung da xem; nho qua lan khoi dong lai
+HOC_DA = set()                                          # (ban, ngay) da xem trong lan chay nay: khong ghi duoc file moc thi cung khong xem lai, khong goi AI lai
+
+
+def ql_ban_dang_mo():
+    """Ban nao dang mo may: may cua ban do dang noi Syncthing voi may chu, hay tro ly cua ban do dang bao nhip tim."""
+    with lock:
+        by = (snap.get('sync') or {}).get('by_staff') or {}
+        ds = [(u['name'], any(a.get('active') for a in u.get('agents') or [])) for u in snap['staff_base']]
+    return [n for n, chay in ds if chay or any(d.get('connected') for d in by.get(n.lower(), []))]
+
+
+def ql_hoc_ban(now=None):
+    """Xem lai toi da mot ban: ban dang mo may ma hom nay chua xem. Tra ve (ban, so dieu da ghi) neu vua xem, hoac None."""
+    now = now or datetime.datetime.now()
+    if not mc.tro_ly.KN_BAT or not os.path.exists(CLAUDE):
+        return None
+    hom_nay, ts = now.date().isoformat(), now.timestamp()
+    moc = kinh_nghiem.doc_moc(HOC_FILE)
+    for ban in ql_ban_dang_mo():
+        m = moc.get(ban) or {}
+        if m.get('ngay') == hom_nay or (ban, hom_nay) in HOC_DA:
+            continue
+        HOC_DA.add((ban, hom_nay))
+        tu = m['moc'] if isinstance(m.get('moc'), (int, float)) else ts - 86400      # lan dau: viec xong trong mot ngay qua
+        xong = sorted((t for t in hop_thu.doc(KHO, ban, ts)['tasks'] if t.get('state') == mien.XONG and (t.get('updated') or 0) > tu),
+                      key=lambda t: t['updated'])[-kinh_nghiem.XEM_TOI_DA:]
+        viec = []
+        for t in xong:
+            than = hop_thu.than_xong(KHO, ban, t['id'])
+            if than:
+                viec.append({'ma': t['id'], 'vai': than[1], 'viec': kinh_nghiem.bo(than[0]), 'kq': mien.bo_khoi(than[2]),
+                             'lai': 'nhưng người điều hành trả lại' in than[0]})
+        hong, ghi = '', 0
+        if viec:
+            with mc.tro_ly.kn_lock:
+                da_nho = [x['chu'] for x in mc.tro_ly.kn_ds() if x['ban'] == ban][-12:]
+            out, hong = mc.tro_ly.dau_nao_nghi(kinh_nghiem.loi_xem_lai(ban, viec, da_nho), doc_kho=False)
+            if not hong:
+                for ma, chu in kinh_nghiem.doc_bai_hoc(out, {v['ma'] for v in viec}):
+                    v = next(x for x in viec if x['ma'] == ma)
+                    ghi += mc.tro_ly.kn_them(ban, v['vai'], v['viec'], ma, chu, kinh_nghiem.XEM_LAI)
+        moc[ban] = {'ngay': hom_nay, 'moc': max([tu] + ([] if hong else [t['updated'] for t in xong]))}     # xem hong thi lan sau xem lai cac viec nay
+        try:
+            kinh_nghiem.luu_moc(HOC_FILE, moc)
+        except OSError:
+            logerr()
+        if viec and not ghi:
+            emit('manager', 'Máy bàn %s vừa mở: quản lý xem lại %d việc bàn này làm xong từ lần trước%s.' % (
+                ban, len(viec), (', chưa xem được: ' + hong) if hong else ', không có gì đáng nhớ thêm'), owner=ban)
+        return ban, ghi
+    return None
+
+
+def hoc_loop():
+    time.sleep(90)
+    while True:
+        try:
+            while ql_hoc_ban():
+                pass
+        except Exception:
+            logerr()
+        time.sleep(60)
 
 
 def ql_loop():

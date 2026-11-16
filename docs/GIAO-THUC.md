@@ -59,7 +59,7 @@ Phần sau dòng `---` thứ hai là lời giao việc nguyên văn. Dòng đầ
 
 Tác nhân **không sửa phần đầu**. Tác nhân chỉ được thêm vào cuối file.
 
-Trung tâm có thể dán vào cuối lời giao một khối bắt đầu bằng dòng `Kinh nghiệm từ những lần trước ở bàn này`: những lần kết quả của chính bàn đó, đúng vai đó, bị trả lại và góp ý kèm theo. Đó là sự việc để tham khảo, không phải quy tắc; kỹ năng và quy tắc của vai vẫn là chính. Bàn Việc không cần hiểu khối này, nó đi cùng lời giao tới Claude. Trung tâm gỡ khối khi chuyển một việc sang bàn khác.
+Trung tâm có thể dán vào cuối lời giao một khối bắt đầu bằng dòng `Kinh nghiệm từ những lần trước ở bàn này`: những lần kết quả của chính bàn đó, đúng vai đó, bị trả lại và góp ý kèm theo, và điều quản lý rút ra khi xem lại việc bàn đó đã làm xong. Đó là sự việc để tham khảo, không phải quy tắc; kỹ năng và quy tắc của vai vẫn là chính. Bàn Việc không cần hiểu khối này, nó đi cùng lời giao tới Claude. Trung tâm gỡ khối khi chuyển một việc sang bàn khác.
 
 ## 3. Vòng đời
 
