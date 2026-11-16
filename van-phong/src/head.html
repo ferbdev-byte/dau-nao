@@ -410,8 +410,6 @@ body .toast{z-index:2100}   /* lời báo phải nổi trên màn hình kế to�
 .tn b{font-weight:600;font-size:14px}.tn small{color:var(--muted);font-size:12px;margin-left:6px}
 .tn p{margin:0;font-size:13px;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
 .tn .none{display:block;color:var(--muted);font-size:var(--t-sm)}
-#tram-log li{grid-template-columns:40px minmax(0,1fr)}
-#tram-log li::before{display:none}
 @media (prefers-reduced-motion:reduce){.tep{transition:none}.tep:hover{transform:none}.tra.cho::before{animation:none}}
 @media (prefers-reduced-motion:reduce){.ve.moi,.tram[data-col="lam"].co .moc b{animation:none}.phieu{transition:none}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1096,16 +1094,185 @@ html.lenis,html.lenis body{height:auto}
   .card.insp{max-height:none}
   #sodo .view{height:clamp(380px,62vh,620px)}
 }
-/* Bàn Việc trên máy nhân viên: cùng một bộ thành phần */
-.chao h2{font-weight:600;font-size:24px;line-height:32px;letter-spacing:0}
+/* ================= Bàn Việc: bàn của nhân viên =================
+   Đầu trang Giấy tờ là một tấm thẻ: đèn nối máy chủ, lời chào, trợ lý (con ốc sáu cạnh) đang làm gì, ba con số đếm lên khi đổi;
+   bên phải là văn phòng 3D thu nhỏ, file gửi lên bay vào kho trong đó. Dưới là hai việc chính nằm cạnh nhau: ô thả giấy tờ có cục nam châm,
+   ô xin giấy tờ và lời máy chủ đáp; cuối là kệ giấy tờ đã lấy về, xếp thành lưới thẻ file. Máy này là bốn đèn tình trạng, trợ lý, góp ý, nhật ký */
+.chao h2{font-weight:600;font-size:26px;line-height:34px;letter-spacing:-.01em}
 .chao p{font-size:14px}
 .bang h3.muc{margin:28px 0 10px;font-size:15px;font-weight:600;color:var(--fg)}
-#may .nut2{margin:12px 0 4px}
-.khoa-hop{border-radius:16px;box-shadow:var(--shadow);border-color:var(--hl)}
+.ban-dau{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px;margin:0 0 16px;padding:20px;border:1px solid var(--hl);border-radius:16px;
+  background:radial-gradient(110% 130% at 0% 0%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 62%),var(--panel)}
+.ban-chao{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ban-chao .chao{margin:0}
+.chao .ban-tt{display:inline-flex;align-items:center;gap:8px;width:fit-content;margin:0 0 10px;padding:3px 11px 3px 9px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:20px;color:var(--muted);background:var(--neutral)}
+.ban-tt i{width:8px;height:8px;border-radius:50%;background:var(--dot-off)}
+.chao .ban-tt.ok{color:color-mix(in srgb,var(--dot-ok) 70%,var(--fg));background:color-mix(in srgb,var(--dot-ok) 13%,transparent)}.ban-tt.ok i{background:var(--dot-ok)}
+.chao .ban-tt.vua{color:color-mix(in srgb,var(--dot-wait) 55%,var(--fg));background:color-mix(in srgb,var(--dot-wait) 17%,transparent)}.ban-tt.vua i{background:var(--dot-wait)}
+.chao .ban-tt.xau{color:var(--danger);background:color-mix(in srgb,var(--dot-bad) 12%,transparent)}.ban-tt.xau i{background:var(--dot-bad)}
+.ban-tl{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:9px 14px 9px 9px;border:0;border-radius:12px;background:var(--panel);box-shadow:0 0 0 1px var(--hl);font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .175s,box-shadow .175s}
+.ban-tl:hover{background:var(--hover);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,var(--hl))}
+.ban-tl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ban-tl>.oc{flex:none}
+.ban-tl .nd{min-width:0;flex:1;display:flex;flex-direction:column}
+.ban-tl b{font-size:14px;font-weight:600;line-height:20px}.ban-tl b small{font-weight:400;color:var(--muted);font-size:12.5px}
+.ban-tl .nd>span{font-size:13px;line-height:18px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ban-tl .them{flex:none;font-size:12.5px;font-weight:500;color:var(--accent)}
+.cham3{display:inline-flex;gap:3px;flex:none}
+.cham3 u{width:4px;height:4px;border-radius:50%;background:var(--tia);text-decoration:none}
+.ban-so{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.ban-so>div{min-width:0;padding:11px 14px 12px;border-radius:12px;background:var(--panel);box-shadow:0 0 0 1px var(--hl)}
+.ban-so dt{font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ban-so dd{margin:0}
+.ban-so .v{font-size:22px;line-height:30px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ban-so .s{font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* văn phòng thu nhỏ: chỉ để xem, không có sơ đồ và nút máy quay; bấm Xem cả văn phòng để mở trang Sơ đồ */
+.ban-san{position:relative;min-width:0;min-height:280px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--hl);background:var(--bg)}
+.ban-san>.san{position:absolute;inset:0;display:block}
+.ban-san .view{height:100%;border:0;border-radius:0;background:var(--bg)}
+.ban-san .dock,.ban-san .cong,.ban-san .hint,.ban-san .console,.ban-san .card{display:none}
+.ban-san-mo{position:absolute;right:10px;bottom:10px;z-index:6;height:30px;padding:0 13px;border:0;border-radius:999px;font:inherit;font-size:12.5px;font-weight:600;color:var(--fg);background:var(--kinh);backdrop-filter:blur(10px);box-shadow:var(--noi);cursor:pointer;transition:background .175s}
+.ban-san-mo:hover{background:var(--panel)}
+.ban-san-mo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* lời chỉ dẫn lần đầu: ba ô, mỗi ô một việc */
+.chi-dan{margin:0 0 16px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--accent) 6%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}
+.chi-dan h3{margin:0 0 12px;font-size:15px;font-weight:600}
+.chi-ba{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.chi-ba li{display:flex;flex-direction:column;gap:3px;padding:12px 14px 14px;border-radius:12px;background:var(--panel);box-shadow:0 0 0 1px var(--hl);font-size:13px;line-height:1.45;color:var(--muted)}
+.chi-ba i{width:32px;height:32px;margin-bottom:6px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--accent)}
+.chi-ba svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chi-ba b{font-size:14px;font-weight:600;color:var(--fg)}
+/* hai việc chính cạnh nhau */
+.ban-hai{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.ban-cot{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ban-cot>.tha{flex:1;min-height:228px;align-content:center;border-radius:16px;background:var(--panel2)}
+.ban-cot>.tha .vien rect{rx:15px;ry:15px}
+.ban-cot>.giao,.ban-cot>.dap,.ban-cot>.ke,.ban-cot>.kt-noi{margin:0}
+.tha h3{font-weight:600;font-size:18px}
+#tha-ds{flex-direction:column;flex-wrap:nowrap;gap:6px;margin:14px 0 0}
+#tha-ds li{display:flex;align-items:center;gap:9px;max-width:none;padding:7px 12px 7px 9px;border-radius:8px;background:var(--panel);box-shadow:0 0 0 1px var(--hl);font-size:13px;line-height:18px}
+#tha-ds li>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tha-ds li::before{content:"";flex:none;width:16px;height:16px;box-sizing:border-box;border-radius:50%;background:var(--dot-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.4 8.3l2.4 2.4 4.8-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+#tha-ds li.dang::before{background:none;border:2px solid color-mix(in srgb,var(--accent) 22%,transparent);border-top-color:var(--accent)}
+#tha-ds li.loi::before{background:var(--dot-bad) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/12px no-repeat}
+#tha-ds li.loi>span{white-space:normal}
+.ban-cot>.dap{border-radius:12px;background:var(--panel);box-shadow:0 0 0 1px var(--hl)}
+.ban-cot>.dap .tra{font-size:14px}
+/* kệ giấy tờ đã lấy về: lưới thẻ file, rê chuột thì thẻ nhấc lên */
+.ke-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ke-luoi>li.none,.ke-luoi>li.het{grid-column:1/-1}
+.ke-luoi .pv.tep{height:100%;align-items:center;transition:transform .2s var(--ease),box-shadow .2s,background .2s}
+.ke-luoi .pv.tep:hover{transform:translateY(-2px);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,var(--hl)),0 10px 24px -14px rgba(0,0,0,.35)}
+.ke-luoi .pv .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pv.tep{grid-template-columns:34px minmax(0,1fr)}
+.ke{margin-top:24px}
+.ke h3{font-weight:600;font-size:15px}
+/* kế toán: bảy ngày là bảy cột, cao theo số file */
+.ke-tuan{padding:14px 16px 16px;border:1px solid var(--hl);border-radius:12px;background:var(--panel)}
+.ke-tuan h3{margin:0 0 12px}
+.kt-tuan li{justify-content:flex-end;min-height:132px;padding:10px 2px 8px;border-radius:10px;background:var(--panel2)}
+.kt-tuan li.co{background:var(--panel2)}
+.kt-tuan .cot{display:block;flex:none;width:56%;height:var(--h,3px);margin:0 0 8px;border-radius:5px 5px 2px 2px;background:var(--neutral);transform-origin:50% 100%}
+.kt-tuan li.co .cot{background:var(--dot-ok)}.kt-tuan li.nay .cot{background:var(--accent)}
+/* trợ lý: con ốc sáu cạnh */
+.oc{display:block;overflow:visible}
+.oc .vo{fill:color-mix(in srgb,var(--accent) 14%,var(--panel));stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round}
+.oc .mat circle{fill:var(--fg)}.oc .mat{transform-box:fill-box;transform-origin:center}
+.oc .mieng,.oc .mat-nham{fill:none;stroke:var(--fg);stroke-width:2.2;stroke-linecap:round}
+.oc.lam .vo{fill:color-mix(in srgb,var(--lua) 30%,var(--panel));stroke:var(--tia)}
+.oc.ngu .vo{fill:var(--panel2);stroke:var(--dot-off)}.oc.ngu .mieng,.oc.ngu .mat-nham{stroke:var(--muted)}
+.oc .z{font:700 10px/1 var(--body);fill:var(--muted)}
+.tn li{grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center}
+.tn li>.oc{width:40px;height:40px}
+.tn p{display:flex;align-items:center;gap:6px}
+.tn .cham3{margin:0}
+.tl-hang{margin:0 0 4px}
+.tn-ngang{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.tn-ngang>li{padding:12px 14px;border-radius:12px;background:var(--panel);box-shadow:0 0 0 1px var(--hl)}
+.tn-ngang>li.lam{box-shadow:0 0 0 1px color-mix(in srgb,var(--tia) 55%,var(--hl));background:color-mix(in srgb,var(--lua) 7%,var(--panel))}
+/* máy này: bốn đèn tình trạng */
+.may-tt{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.may-tt>li{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 16px;border-radius:12px;background:var(--panel);box-shadow:0 0 0 1px var(--hl);--c:var(--dot-off)}
+.may-tt>li.ok{--c:var(--dot-ok)}.may-tt>li.vua{--c:var(--dot-wait)}.may-tt>li.xau{--c:var(--dot-bad)}
+.may-tt>li.xau{box-shadow:0 0 0 1px color-mix(in srgb,var(--dot-bad) 45%,var(--hl));background:color-mix(in srgb,var(--dot-bad) 5%,var(--panel))}
+.may-tt>li.vua{box-shadow:0 0 0 1px color-mix(in srgb,var(--dot-wait) 55%,var(--hl))}
+.may-tt .den{position:relative;flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,var(--panel));color:color-mix(in srgb,var(--c) 75%,var(--fg))}
+.may-tt .den svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.may-tt .den::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel)}
+.may-tt .nd{min-width:0;flex:1;display:flex;flex-direction:column}
+.may-tt b{font-size:14px;font-weight:600;line-height:20px}
+.may-tt .nd>span{font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
+.may-tt .duong{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.may-tt .btn{flex:none;height:28px;font-size:12.5px;padding:0 12px}
+.may-hai{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:16px}
+.may-hai .tn{padding:14px 16px 16px;gap:14px}
+.may-gy .gy{padding:14px 16px 0;margin:0}
+.may-gy .gy select,.may-gy .gy textarea{background:var(--panel);border-radius:8px}
+.may-gy .qd{margin:14px 16px 16px}.may-gy .qd:empty{display:none}
+.may-log{margin-top:16px}
+.may-log .log{max-height:340px;overflow-y:auto;padding:8px 12px 10px 4px}
+#tram-log .dot{background:var(--accent)}#tram-log .dot.tl{background:var(--tia)}
+#tram-log b{font-weight:600}
+.chi-ba li+li{margin-top:0}
+.ban-cot>.giao,.ban-cot>#xin{flex:1;display:flex;flex-direction:column;margin:0}
+.ban-cot>.giao textarea{flex:1;min-height:72px}
+.ban-cot>.giao .cach{margin-top:auto}
+/* phiếu việc của bàn: người nhận là trợ lý, vẽ bằng con ốc nhỏ; việc chưa ai nhận là một vòng xám chờ */
+.pv .nguoi.oc-o{background:none;box-shadow:none}
+.pv .nguoi.oc-o .oc{width:30px;height:30px}
+.pv.cho .nguoi.cho-o{background:var(--panel2);color:var(--muted);box-shadow:0 0 0 1.5px var(--dot-wait)}
+/* việc của bàn kế toán: hai khối thẻ trắng, mỗi quy trình một thẻ có hình cuốn sổ */
+#kq .kq-phu{margin:0 0 16px}
+.nh{margin:0 0 16px;padding:16px 16px 18px;border:1px solid var(--hl);border-radius:12px;background:var(--panel)}
+.nh h3{font-weight:600;font-size:15px;margin:0 0 4px}
+.nh>.fine{max-width:80ch;margin:0 0 12px;color:var(--muted)}
+.nh-ds>li{border-radius:12px;border-color:var(--hl);padding:14px 16px 15px}
+.nh-ds>li.none{border-style:dashed;background:var(--panel2);border-color:var(--line)}
+.nh-o select,.nh-o input{border-radius:8px;background:var(--panel)}
+.nh-tien{font-weight:600;font-size:19px}
+.kt-qt>li{gap:12px 16px;padding:16px 18px;border-radius:12px;border-color:var(--hl)}
+.kt-qt .kt-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--dot-ok) 14%,var(--panel));color:color-mix(in srgb,var(--dot-ok) 70%,var(--fg))}
+.kt-qt .kt-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.kt-qt .ten b{font-weight:600;font-size:16px}
+.kt-hd{border-radius:12px;background:var(--panel2)}
+.kt-trong{border-radius:12px}
+.ban-moi{margin-top:16px;border-radius:12px;border-color:var(--hl)}
+.may-nut{margin:16px 0 0}
+.btn.nguy{color:var(--danger)}
+.btn.nguy:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+/* màn khoá và màn cập nhật: tên công ty ở đầu, hình biểu tượng trong ô màu, nút rộng hết thẻ */
+.khoa-man{background:radial-gradient(70% 55% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--fg) 8%,transparent) 1px,transparent 1.5px) 0 0/22px 22px,var(--bg)}
+.khoa-hop{width:min(400px,100%);gap:12px;padding:26px 28px 28px;border-radius:16px;border-color:var(--hl);box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 50px -18px rgba(15,23,42,.3)}
+.khoa-hop .khoa-hieu{display:flex;align-items:center;gap:9px;margin:0 0 8px;font-size:13px;font-weight:600;color:var(--fg)}
+.khoa-hieu .mk{width:22px;height:22px;border-radius:7px}
+.khoa-hop>svg{width:52px;height:52px;padding:12px;box-sizing:border-box;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.khoa-hop h2{font-weight:600;font-size:22px}
 .khoa-hop input,.tk-o input[type=password]{background:var(--panel);border-radius:8px}
-.khoa-hop h2{font-weight:600}
-.ban-moi{border-radius:12px;border-color:var(--hl)}
-.ke h3{font-weight:600}
+.khoa-hop input{height:42px}
+.khoa-hop .btn{align-self:stretch;height:40px;font-size:14.5px;margin-top:6px}
+@media (max-width:1180px){.ban-dau{grid-template-columns:minmax(0,1fr)}.ban-san{min-height:240px}}
+@media (max-width:900px){.ban-hai,.may-tt,.may-hai,.chi-ba{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.ban-so{grid-template-columns:minmax(0,1fr)}.ban-dau{padding:14px}}
+@media (prefers-reduced-motion:no-preference){
+  .ban-tt.ok i{animation:song 2.4s ease-out infinite}
+  .oc.lam{animation:oc-nhun .85s ease-in-out infinite alternate;transform-origin:50% 90%}
+  .oc.cho .mat{animation:chop 4.6s infinite}
+  .oc.ngu .z{animation:oc-z 2.8s ease-in-out infinite}
+  @keyframes oc-nhun{from{transform:translateY(1px) rotate(-3deg)}to{transform:translateY(-2px) rotate(3deg)}}
+  @keyframes oc-z{0%{opacity:0;transform:translate(0,5px)}35%{opacity:1}100%{opacity:0;transform:translate(5px,-7px)}}
+  .cham3 u{animation:dang-go 1.2s ease-in-out infinite}.cham3 u:nth-child(2){animation-delay:.16s}.cham3 u:nth-child(3){animation-delay:.32s}
+  #tha-ds li.dang::before{animation:quay .8s linear infinite}
+  .may-tt>li.ok .den::after{animation:den-nhip 2.4s ease-in-out infinite}
+  @keyframes den-nhip{50%{box-shadow:0 0 0 2px var(--panel),0 0 0 6px color-mix(in srgb,var(--c) 28%,transparent)}}
+  .may-tt>li.xau .den::after{animation:den-do 1.8s ease-out infinite}
+  .kt-tuan .cot{animation:cot-len .9s var(--ease) both}
+  .kt-tuan li:nth-child(2) .cot{animation-delay:.04s}.kt-tuan li:nth-child(3) .cot{animation-delay:.08s}.kt-tuan li:nth-child(4) .cot{animation-delay:.12s}.kt-tuan li:nth-child(5) .cot{animation-delay:.16s}.kt-tuan li:nth-child(6) .cot{animation-delay:.2s}.kt-tuan li:nth-child(7) .cot{animation-delay:.24s}
+  @keyframes cot-len{from{transform:scaleY(0)}}
+  #tram-log li.moi{animation:log-vao .6s var(--ease) both}
+  #tram-log li.moi::after{content:"";position:absolute;inset:0;border-radius:8px;background:color-mix(in srgb,var(--accent) 12%,transparent);pointer-events:none;animation:log-sang 2.6s ease-out forwards}
+  .ban-so .v.doi{animation:so-doi 1.4s var(--ease)}
+  .ban-cot>.dap:not([hidden]){animation:bang-mo .4s var(--ease)}
+}
 </style>
 
 <div class="app">
@@ -1341,73 +1508,88 @@ html.lenis,html.lenis body{height:auto}
           <i class="gach" aria-hidden="true"></i>
         </div>
         <section id="giay" role="tabpanel" aria-labelledby="the-giay">
-          <header class="chao">
-            <h2 id="chao-loi">Chào bạn!</h2>
-            <p id="chao-phu">Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.</p>
-          </header>
+          <div class="ban-dau">
+            <div class="ban-chao">
+              <header class="chao">
+                <p class="ban-tt" id="ban-tt" role="status"><i aria-hidden="true"></i><span>Đang xem máy chủ…</span></p>
+                <h2 id="chao-loi">Chào bạn!</h2>
+                <p id="chao-phu">Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.</p>
+              </header>
+              <button type="button" class="ban-tl" id="ban-tl"></button>
+              <dl class="ban-so" id="ban-so"></dl>
+            </div>
+            <div class="ban-san" data-san><button type="button" class="ban-san-mo" id="ban-san-mo">Xem cả văn phòng</button></div>
+          </div>
           <div class="chi-dan chi-vp" id="chi-dan" hidden>
             <h3>Bàn Việc làm giúp bạn ba việc</h3>
-            <ol>
-              <li><b>Gửi giấy tờ lên.</b> Kéo file thả vào ô có cục nam châm. Không cần đặt tên, máy chủ tự đặt tên và xếp đúng mục.</li>
-              <li><b>Lấy giấy tờ về.</b> Gõ tên khách, số hợp đồng hoặc địa chỉ vào ô “Cần lấy giấy gì?” rồi nhấn Enter. File tự về máy này.</li>
-              <li><b>Việc được giao.</b> Trợ lý tự nhận và làm. Bạn xem kết quả ở thẻ Việc được giao.</li>
-            </ol>
+            <ul class="chi-ba">
+              <li><i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 13V4M6.5 7.5L10 4l3.5 3.5"/><path d="M4 12.5v2.5a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg></i><b>Gửi giấy tờ lên</b><span>Kéo file thả vào ô có cục nam châm. Không cần đặt tên, máy chủ tự đặt tên và xếp đúng mục.</span></li>
+              <li><i aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="M13 13l3.5 3.5"/></svg></i><b>Lấy giấy tờ về</b><span>Gõ tên khách, số hợp đồng hoặc địa chỉ vào ô “Cần lấy giấy gì?” rồi nhấn Enter. File tự về máy này.</span></li>
+              <li><i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M8 12.2q2 1.5 4 0"/><path d="M7.6 9.2v.4M12.4 9.2v.4"/></svg></i><b>Việc được giao</b><span>Trợ lý tự nhận và làm. Bạn xem kết quả ở trang Việc được giao.</span></li>
+            </ul>
             <button type="button" class="btn go" id="chi-dan-ok">Rõ rồi</button>
           </div>
-          <div class="tha" id="tha" role="button" tabindex="0" aria-describedby="tha-mo-ta" data-tt="ranh">
-            <svg class="vien" aria-hidden="true"><rect x="1" y="1" rx="19" ry="19"/></svg>
-            <div class="cham" aria-hidden="true">
-              <svg viewBox="16 30 88 128">
-                <g class="tia"><path d="M40 128q20 13 40 0"/><path d="M33 137q27 19 54 0"/></g>
-                <g class="giay"><rect x="41" y="112" width="38" height="32" rx="4"/><path d="M48 122h24M48 129h24M48 136h15"/></g>
-                <path class="than" d="M22 118V74a38 38 0 0 1 76 0v44H74V74a14 14 0 0 0-28 0v44z"/>
-                <path class="cuc" d="M22 100h24v18H22zM74 100h24v18H74z"/>
-                <g class="mat"><ellipse cx="47" cy="46" rx="6.6" ry="7.6"/><ellipse cx="73" cy="46" rx="6.6" ry="7.6"/></g>
-                <g class="ngu"><circle cx="48.5" cy="47.5" r="3.3"/><circle cx="74.5" cy="47.5" r="3.3"/></g>
-                <path class="mieng" d="M54 56q6 5 12 0"/>
-              </svg>
+          <div class="ban-hai">
+            <div class="ban-cot">
+            <div class="tha" id="tha" role="button" tabindex="0" aria-describedby="tha-mo-ta" data-tt="ranh">
+              <svg class="vien" aria-hidden="true"><rect x="1" y="1" rx="19" ry="19"/></svg>
+              <div class="cham" aria-hidden="true">
+                <svg viewBox="16 30 88 128">
+                  <g class="tia"><path d="M40 128q20 13 40 0"/><path d="M33 137q27 19 54 0"/></g>
+                  <g class="giay"><rect x="41" y="112" width="38" height="32" rx="4"/><path d="M48 122h24M48 129h24M48 136h15"/></g>
+                  <path class="than" d="M22 118V74a38 38 0 0 1 76 0v44H74V74a14 14 0 0 0-28 0v44z"/>
+                  <path class="cuc" d="M22 100h24v18H22zM74 100h24v18H74z"/>
+                  <g class="mat"><ellipse cx="47" cy="46" rx="6.6" ry="7.6"/><ellipse cx="73" cy="46" rx="6.6" ry="7.6"/></g>
+                  <g class="ngu"><circle cx="48.5" cy="47.5" r="3.3"/><circle cx="74.5" cy="47.5" r="3.3"/></g>
+                  <path class="mieng" d="M54 56q6 5 12 0"/>
+                </svg>
+              </div>
+              <div class="tha-chu">
+                <p class="bong" id="cham-noi" role="status" aria-live="polite">Thả giấy tờ vào đây, còn lại để máy chủ lo!</p>
+                <h3 id="tha-ten">Gửi giấy tờ lên máy chủ</h3>
+                <p id="tha-mo-ta">Kéo file hay cả thư mục thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.</p>
+              </div>
+              <input type="file" id="tha-in" multiple hidden>
+              <ul id="tha-ds"></ul>
             </div>
-            <div class="tha-chu">
-              <p class="bong" id="cham-noi" role="status" aria-live="polite">Thả giấy tờ vào đây, còn lại để máy chủ lo!</p>
-              <h3 id="tha-ten">Gửi giấy tờ lên máy chủ</h3>
-              <p id="tha-mo-ta">Kéo file hay cả thư mục thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.</p>
+              <p class="kt-noi chi-kt" id="kt-noi" role="status" hidden></p>
             </div>
-            <input type="file" id="tha-in" multiple hidden>
-            <ul id="tha-ds"></ul>
-          </div>
-          <p class="kt-noi chi-kt" id="kt-noi" role="status" hidden></p>
-          <div class="ke chi-kt">
-            <h3>Bảy ngày qua <small id="kt-tong"></small></h3>
-            <ol class="kt-tuan" id="kt-tuan" aria-label="Số file sổ sách bỏ vào từng ngày"></ol>
+            <div class="ban-cot">
+            <form class="giao chi-vp" id="xin" novalidate>
+              <h2><label for="xin-in">Cần lấy giấy gì?</label></h2>
+              <textarea id="xin-in" rows="1" maxlength="300" placeholder="Ví dụ: hợp đồng Nguyễn Văn A, hoặc dán link Google Docs"></textarea>
+              <p class="err" id="xin-err" role="alert" hidden></p>
+              <div class="cach">
+                <div class="hang">
+                  <p class="giai">Gõ không dấu cũng được, hoặc dán link Google Docs, Sheets. Một tài liệu khớp thì máy chủ đưa về luôn; nhiều tài liệu thì bạn chọn.</p>
+                  <button type="submit" class="btn go" id="xin-btn">Tìm và lấy về<kbd>↵</kbd></button>
+                </div>
+              </div>
+            </form>
+            <div class="dap chi-vp" id="xin-kq" hidden>
+              <h3>Máy chủ trả lời</h3>
+              <p class="tra" id="xin-tra" role="status" aria-live="polite"></p>
+              <ul class="chon-tl" id="xin-ds"></ul>
+            </div>
+              <div class="ke chi-kt ke-tuan">
+                <h3>Bảy ngày qua <small id="kt-tong"></small></h3>
+                <ol class="kt-tuan" id="kt-tuan" aria-label="Số file sổ sách bỏ vào từng ngày"></ol>
+              </div>
+            </div>
           </div>
           <div class="ke chi-kt">
             <h3>Hôm nay đã bỏ vào <small id="kt-dem"></small></h3>
-            <ul class="tu" id="kt-ds"></ul>
+            <ul class="tu ke-luoi" id="kt-ds"></ul>
             <div class="kt-mo"><button type="button" class="btn" id="kt-mo">Mở thư mục Ke-toan</button><p class="fine">Lưu thẳng file vào thư mục này cũng được: nó tự đồng bộ về máy chủ.</p></div>
           </div>
-          <form class="giao chi-vp" id="xin" novalidate>
-            <h2><label for="xin-in">Cần lấy giấy gì?</label></h2>
-            <textarea id="xin-in" rows="1" maxlength="300" placeholder="Ví dụ: hợp đồng Nguyễn Văn A, hoặc dán link Google Docs"></textarea>
-            <p class="err" id="xin-err" role="alert" hidden></p>
-            <div class="cach">
-              <div class="hang">
-                <p class="giai">Gõ không dấu cũng được, hoặc dán link Google Docs, Sheets. Một tài liệu khớp thì máy chủ đưa về luôn; nhiều tài liệu thì bạn chọn.</p>
-                <button type="submit" class="btn go" id="xin-btn">Tìm và lấy về<kbd>↵</kbd></button>
-              </div>
-            </div>
-          </form>
-          <div class="dap chi-vp" id="xin-kq" hidden>
-            <h3>Máy chủ trả lời</h3>
-            <p class="tra" id="xin-tra" role="status" aria-live="polite"></p>
-            <ul class="chon-tl" id="xin-ds"></ul>
-          </div>
           <div class="ke chi-vp">
-            <h3>Giấy tờ đã lấy về <small id="nhan-so"></small></h3>
-            <ul class="tu" id="nhan-ds"></ul>
+            <h3>Kệ giấy tờ đã lấy về <small id="nhan-so"></small></h3>
+            <ul class="tu ke-luoi" id="nhan-ds"></ul>
           </div>
         </section>
         <section id="tv" class="an" role="tabpanel" aria-labelledby="the-tv">
           <h2 class="dau-trang"><span class="vh">Việc được giao</span><small id="tv-ghi"></small></h2>
+          <div class="tl-hang" id="tv-tl"></div>
           <div class="dong" id="tv-board" aria-label="Đường việc">
             <section class="ga2" data-col="cho"><header><span class="nut" id="tv-n-cho">0</span><h3>Đang chờ</h3></header><ul class="ds" id="tv-cho"></ul></section>
             <section class="ga2" data-col="lam"><header><span class="nut" id="tv-n-lam">0</span><h3>Đang làm</h3></header><ul class="ds" id="tv-lam"></ul></section>
@@ -1428,24 +1610,25 @@ html.lenis,html.lenis body{height:auto}
         </section>
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2 class="vh">Bàn Việc trên máy này</h2>
-          <p class="noi" id="tram-noi"></p>
+          <ul class="may-tt" id="may-tt" aria-label="Tình trạng máy này"></ul>
           <div class="chung-tay" id="chung-tay" hidden>
             <p>Bàn Việc chưa tìm thấy thư mục Chung của công ty trên máy này, nên chưa có việc của bàn, mẫu sổ và bản cập nhật. Nếu Syncthing trên máy này đã có thư mục Chung: mở Syncthing, bấm vào thư mục Chung, chép dòng Đường dẫn rồi dán vào đây.</p>
             <div><input type="text" id="chung-o" maxlength="400" spellcheck="false" placeholder="Ví dụ: C:\Users\NhanvienD\Chung" aria-label="Đường dẫn thư mục Chung trên máy này"><button type="button" class="btn go" id="chung-nut">Dùng thư mục này</button></div>
           </div>
-          <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
+          <div class="may-hai">
+            <section class="khoi" aria-labelledby="may-tl-t"><header class="khoi-dau"><h3 id="may-tl-t">Trợ lý của tôi</h3></header><ul class="tn" id="tram-tn"></ul></section>
+            <section class="khoi may-gy" aria-labelledby="may-gy-t"><header class="khoi-dau"><h3 id="may-gy-t">Góp ý cho người điều hành</h3></header>
+            <form class="gy" id="gy-f" novalidate>
+              <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
+              <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
+              <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
+            </form>
+              <ul class="qd" id="gy-ds"></ul>
+            </section>
+          </div>
+          <section class="khoi may-log" aria-labelledby="may-log-t"><header class="khoi-dau"><h3 id="may-log-t">Vừa xảy ra trên máy này</h3></header><ol class="log" id="tram-log"></ol></section>
           <details class="ban-moi" id="tram-moi"><summary id="tram-moi-ten">Bàn Việc</summary><div id="tram-moi-ds"></div></details>
-          <h3 class="muc">Trợ lý của tôi</h3>
-          <ul class="tn" id="tram-tn"></ul>
-          <h3 class="muc">Góp ý cho người điều hành</h3>
-          <form class="gy" id="gy-f" novalidate>
-            <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
-            <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
-            <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
-          </form>
-          <ul class="qd" id="gy-ds"></ul>
-          <h3 class="muc">Vừa xảy ra trên máy này</h3>
-          <ol class="log" id="tram-log"></ol>
+          <div class="nut2 may-nut"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn nguy" id="tram-dung">Dừng Bàn Việc</button></div>
         </section>
       </div>
     </div>
@@ -1454,6 +1637,7 @@ html.lenis,html.lenis body{height:auto}
 
   <div class="khoa-man cn-man" id="cn-man" hidden>
     <div class="khoa-hop" role="alertdialog" aria-labelledby="cn-ten" aria-describedby="cn-dan">
+      <p class="khoa-hieu" aria-hidden="true"><i class="mk"></i><span class="khoa-org">Công Ty Bảo Long Scrap</span></p>
       <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M24 8v22M15 21l9 9 9-9M10 38h28"/></svg>
       <h2 id="cn-ten">Có bản Bàn Việc mới</h2>
       <p id="cn-dan">Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.</p>
@@ -1464,6 +1648,7 @@ html.lenis,html.lenis body{height:auto}
   </div>
   <div class="khoa-man" id="khoa-man" hidden>
     <form class="khoa-hop" id="khoa-f" novalidate>
+      <p class="khoa-hieu" aria-hidden="true"><i class="mk"></i><span class="khoa-org">Công Ty Bảo Long Scrap</span></p>
       <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="21" width="30" height="20" rx="5"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="31" r="2.6"/></svg>
       <h2 id="khoa-ten">Bàn Việc</h2>
       <p class="khoa-ban" id="khoa-ban"></p>
