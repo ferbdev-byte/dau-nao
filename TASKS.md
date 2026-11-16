@@ -33,7 +33,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Quy trình sổ quỹ chạy thử: tờ hướng dẫn và file mẫu của công ty, Bàn Việc kế toán tạo sổ từ mẫu, máy chủ tự kiểm, trợ lý nhận xét. — Ai: Claude
 - [x] Tiền qua ngân hàng do máy ghi, kế toán chỉ giải trình trong Bàn Việc; máy canh quá hạn giải trình, việc riêng, số dư không nối liền. — Ai: Claude
 - [ ] Người điều hành tự đặt khoá SePay vào file `sepay.khoa` trên máy host để toà Ngân Hàng bắt đầu ghi (xem `KET-NOI-NGAN-HANG.md`). — Ai: chủ
-- [ ] Đọc `Nhan-vien\Cuong\_hop-thu\may-nay.json` sau khi máy thử lên Bàn Việc bản 12, tìm ra vì sao máy đó không tự thấy thư mục Chung, sửa tận gốc. — Ai: Claude
+- [ ] Máy thử không tự thấy thư mục Chung. Đã đọc `Nhan-vien\Cuong\_hop-thu\may-nay.json`: Syncthing ở máy đó ghi đường dẫn thư mục Chung là `Chung` (tương đối). Bàn Việc bản 15 tính đường dẫn đó từ chỗ Syncthing chạy. Còn lại: xác nhận máy thử lên bản 15 thì `thay` thành `true`. — Ai: Claude
 - [x] Két tiền mặt: nối sổ quỹ với các khoản rút, nộp đã ghi từ ngân hàng; kiểm két. — Ai: Claude
 - [ ] Phân công một người không phải kế toán kiểm két định kỳ và bất chợt (nút "Ghi kiểm két" ở toà Ngân Hàng). — Ai: chủ
 - [x] Kéo tài liệu Google Docs của công ty về kho mỗi đêm thành file Word, Excel thật. — Ai: Claude

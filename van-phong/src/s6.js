@@ -562,16 +562,36 @@ function bayTuKho(ten){
   if(!d){phao(b);return}
   flare('kho',1.6);bayGiua(d,b,ten,false,()=>phao(b))}
 /* gửi file lên: Bàn Việc chép file vào thư mục Gui-len trong thư mục làm việc (tài khoản kế toán: vào Ke-toan, theo ngày), Syncthing đưa về máy chủ */
-async function thaGui(files){
-  const kt=ktBan,ba=Array.prototype.slice.call(files,0,3).map(f=>f.name);   /* giữ tên ngay: ô chọn file bị xoá trắng sau khi gọi, danh sách sẽ rỗng */
-  cham('gui');
-  for(const f of Array.prototype.slice.call(files,0,20)){
+const THA_MAX=100,THA_LON=300*1048576;
+async function thaGui(files,them){
+  const kt=ktBan,tat=Array.prototype.slice.call(files),ds=tat.slice(0,THA_MAX),da=[];   /* giữ danh sách ngay: ô chọn file bị xoá trắng sau khi gọi */
+  thaDang=thaDang.filter(x=>x.tt==='dang').concat(them||[],tat.length>THA_MAX?[{ten:'Còn '+(tat.length-THA_MAX)+' file chưa gửi',tt:'loi',loi:'Mỗi lần gửi tối đa '+THA_MAX+' file. Thả tiếp phần còn lại.'}]:[]);   /* lời báo của lần thả trước không còn đúng nữa */
+  if(ds.length)cham('gui');
+  for(const f of ds){
     const x={ten:f.name,tt:'dang'};thaDang.unshift(x);tramKey='';renderTram();
-    let j;try{j=await (await fetch(kt?'/api/ke-toan/gui':'/api/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Bàn Việc không nhận được file.'}}
-    if(j.loi){x.tt='loi';x.loi=j.loi}else thaDang.splice(thaDang.indexOf(x),1);
+    let j;
+    if(!f.size)j={loi:'File rỗng (0 byte), không có gì để gửi.'};
+    else if(f.size>THA_LON)j={loi:'File lớn hơn 300 MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.'};
+    else try{j=await (await fetch(kt?'/api/ke-toan/gui':'/api/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Không đọc được file này. Đóng file nếu đang mở ở chương trình khác rồi gửi lại.'}}
+    if(j.loi){x.tt='loi';x.loi=j.loi}else{const i=thaDang.indexOf(x);if(i>=0)thaDang.splice(i,1);da.push(f.name)}
     tramKey='';renderTram()}
-  const hong=thaDang.find(x=>x.tt==='loi');if(hong)cham('loi',hong.loi);else{cham('xong');bayVeKho(ba,kt&&STAR.sosach?'sosach':'kho');toast(kt?'Đã bỏ vào sổ sách. Máy tự đưa về máy chủ.':'Đã gửi. File sẽ về máy chủ sau vài chục giây.')}
-  if(kt)ktTai()}
+  const hong=thaDang.filter(x=>x.tt==='loi');
+  if(da.length){bayVeKho(da.slice(0,3),kt&&STAR.sosach?'sosach':'kho');toast((kt?'Đã bỏ '+da.length+' file vào sổ sách. Máy tự đưa về máy chủ.':'Đã gửi '+da.length+' file. File sẽ về máy chủ sau vài chục giây.')+(hong.length?' '+hong.length+' mục không gửi được, xem lý do ở từng mục.':''))}
+  if(hong.length)cham('loi',hong.length>1||da.length?hong.length+' mục, lý do ghi ở từng mục.':hong[0].loi);else if(da.length)cham('xong');else cham('ranh');
+  tramKey='';renderTram();if(kt)ktTai()}
+/* thả cả thư mục: lấy mọi file bên trong, kể cả trong thư mục con. Phải lấy các mục ngay trong lúc thả; đọc bên trong thì làm sau được */
+function thaMo(e,ra,sau){
+  if(ra.length>=2000)return Promise.resolve(0);
+  if(e.isFile){if(sau&&/^(\.|~\$|thumbs\.db$|desktop\.ini$)/i.test(e.name))return Promise.resolve(0);   /* file ẩn của hệ điều hành, file khoá của Word và Excel: không phải giấy tờ */
+    return new Promise(r=>e.file(f=>{ra.push(f);r(1)},()=>r(0)))}
+  if(!e.isDirectory||sau>5)return Promise.resolve(0);
+  const rd=e.createReader();let n=0;
+  const lo=()=>new Promise(r=>rd.readEntries(async ds=>{if(!ds.length)return r(n);for(const c of ds)n+=await thaMo(c,ra,sau+1);r(lo())},()=>r(n)));   /* mỗi lượt đọc chỉ trả một phần: đọc tới khi hết */
+  return lo()}
+async function thaMuc(en){
+  const ra=[],bao=[];cham('gui');
+  for(const e of en){const n=await thaMo(e,ra,0);if(e.isDirectory&&!n)bao.push({ten:e.name,tt:'loi',loi:'Thư mục không có file nào.'})}
+  thaGui(ra,bao)}
 async function xinGui(b){
   if(window.gsap&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const r=$('xin-btn').getBoundingClientRect();tiaLua(r.left+r.width/2,r.top+6)}
   $('xin-btn').disabled=true;$('xin-ds').innerHTML='';xinBao('cho','Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây.');
@@ -656,7 +676,7 @@ function ktDat(co){document.documentElement.toggleAttribute('data-kt',co);$('tv'
   $('the-giay').firstChild.nodeValue=co?'Sổ sách':'Giấy tờ';
   $('chao-phu').textContent=co?'Sổ sách làm xong thì bỏ vào đây, máy tự đưa về công ty.':'Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.';
   $('tha-ten').textContent=co?'Bỏ sổ sách vào đây':'Gửi giấy tờ lên máy chủ';
-  $('tha-mo-ta').textContent=co?'Làm số liệu như bạn vẫn làm. Cuối ngày kéo file thả vào đây, hoặc bấm để chọn.':'Kéo file thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.';
+  $('tha-mo-ta').textContent=co?'Làm số liệu như bạn vẫn làm. Cuối ngày kéo file hay cả thư mục thả vào đây, hoặc bấm để chọn.':'Kéo file hay cả thư mục thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.';
   $('cham-noi').textContent=(co?CHAM_KT:CHAM).ranh;if(co){ktTai();setTimeout(()=>$('the-kq').click(),0)}}   /* tài khoản kế toán mở ra là thấy ngay việc của bàn: sổ quỹ, tiền ngân hàng chờ giải trình */
 /* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
 var khoaDang=null,khoaDoi=false;
@@ -717,7 +737,9 @@ if(tramOn){
   {const th=$('tha'),ti=$('tha-in');th.addEventListener('click',ev=>{if(ev.target!==ti)ti.click()});th.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ti.click()}});
     ti.addEventListener('change',()=>{if(ti.files.length)thaGui(ti.files);ti.value=''});
     ['dragenter','dragover'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.add('keo');if(th.dataset.tt!=='gui')cham('keo')}));['dragleave','drop'].forEach(n=>th.addEventListener(n,ev=>{ev.preventDefault();th.classList.remove('keo');if(th.dataset.tt==='keo')cham('ranh')}));
-    th.addEventListener('drop',ev=>{if(ev.dataTransfer&&ev.dataTransfer.files.length)thaGui(ev.dataTransfer.files)});
+    th.addEventListener('drop',ev=>{const dt=ev.dataTransfer;if(!dt)return;
+      const en=Array.prototype.map.call(dt.items||[],x=>x.kind==='file'&&x.webkitGetAsEntry?x.webkitGetAsEntry():null).filter(Boolean);
+      if(en.some(e=>e.isDirectory))thaMuc(en);else if(dt.files.length)thaGui(dt.files)});
     ['dragover','drop'].forEach(n=>window.addEventListener(n,ev=>ev.preventDefault()))}
   {const p=document.querySelector('.top p.desk');if(p)p.textContent='Bàn Việc của '+LIVE.tram.ten}
   {const g=new Date().getHours();$('chao-loi').textContent='Chào buổi '+(g<11?'sáng':g<13?'trưa':g<18?'chiều':'tối')+', '+(LIVE.tram.nguoi_dung||LIVE.tram.ten)+'!'}

@@ -432,8 +432,12 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
     """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu."""
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
     ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
-    if not ten or dai <= 0 or dai > GUI_TOI_DA:
-        raise ValueError('File không có tên, rỗng, hoặc lớn hơn %d MB.' % (GUI_TOI_DA // 1024 // 1024))
+    if not ten:
+        raise ValueError('Tên file không dùng được. Đổi tên file rồi gửi lại.')
+    if dai <= 0:
+        raise ValueError('File rỗng (0 byte), không có gì để gửi.')
+    if dai > GUI_TOI_DA:
+        raise ValueError('File lớn hơn %d MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.' % (GUI_TOI_DA // 1024 // 1024))
     d = os.path.join(thu_muc, con)
     os.makedirs(d, exist_ok=True)
     goc, duoi = os.path.splitext(ten)
