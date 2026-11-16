@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Điều hành: kế hoạch của đầu não, quản lý thường trực, việc kẹt, quản lý thông minh hơn, điều lệ soạn sẵn, báo thiếu, việc định kỳ, kỹ năng, sổ kinh nghiệm,
+"""Điều hành: kế hoạch của đầu não, quản lý thường trực, việc kẹt, quản lý thông minh hơn, tự quyết hết, điều lệ soạn sẵn, báo thiếu, việc định kỳ, kỹ năng, sổ kinh nghiệm,
 đội hình.
 
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_dieu_hanh)."""
@@ -810,7 +810,7 @@ class QuanLyThongMinhHon(unittest.TestCase):
         srv.kh_tick, srv.KH_SOAT = (lambda: None), True
         self.addCleanup(lambda: (setattr(srv, 'kh_tick', cu[0]), setattr(srv, 'KH_SOAT', cu[1])))
         (v,) = [x for x in srv.ql_viec_soat() if x['ma'] == 'khs:%s:1' % kh['id']]
-        self.assertEqual(sorted(v['lua_chon']), ['dat', 'doi-nguoi:Binh', 'giao-lai'])
+        self.assertEqual(sorted(v['lua_chon']), ['dat', 'doi-nguoi:Binh', 'dung', 'giao-lai'])
         self.assertIn('cho Binh', srv.ql_lam_soat('%s:1' % kh['id'], 'doi-nguoi:Binh', 'File nằm trong thư mục của Binh.'))
         b = kh['buoc'][0]
         self.assertEqual((b['tt'], b['nguoi'], b['nguoi_cu'], b['lai']), (ke_hoach.B_CHO, 'Binh', 'An', 1))
@@ -827,7 +827,7 @@ class QuanLyThongMinhHon(unittest.TestCase):
         cu_tick, srv.kh_tick = srv.kh_tick, lambda: None
         self.addCleanup(setattr, srv, 'kh_tick', cu_tick)
         (v,) = [x for x in srv.ql_viec_duyet_ke_hoach() if x['ma'] == 'khd:' + kh['id']]
-        self.assertEqual(sorted(v['lua_chon']), ['doi-nguoi:1:Binh', 'duyet'])
+        self.assertEqual(sorted(v['lua_chon']), ['bo', 'doi-nguoi:1:Binh', 'duyet'])
         self.assertIn('Nhan-vien/An/*', v['xem'])
         self.assertIn('Đã đổi bước 1 sang Binh', srv.ql_lam_duyet_ke_hoach(kh['id'], 'doi-nguoi:1:Binh'))
         self.assertEqual((kh['tt'], kh['buoc'][0]['nguoi']), (ke_hoach.DANG_CHAY, 'Binh'))
@@ -861,7 +861,7 @@ class QuanLyThongMinhHon(unittest.TestCase):
         self.addCleanup(setattr, srv, 'kh_tick', cu_tick)
         kh = ke()
         (v,) = [x for x in srv.ql_viec_ke_hoach() if x['ma'] == 'kh:%s:1' % kh['id']]
-        self.assertEqual(sorted(v['lua_chon']), ['doi-nguoi:Binh', 'giao-lai', 'sua-loi-giao'])
+        self.assertEqual(sorted(v['lua_chon']), ['doi-nguoi:Binh', 'dung', 'giao-lai', 'sua-loi-giao'])
         self.assertEqual(v['xem'], ['Nhan-vien/An'])
         moi = 'Tóm tắt công nợ theo từng khách, lấy số liệu trong file "Cong no thang 10.csv" ở thư mục của bạn.'
         self.assertIn('viết lại', srv.ql_lam_ke_hoach('%s:1' % kh['id'], 'sua-loi-giao', moi))
@@ -874,6 +874,122 @@ class QuanLyThongMinhHon(unittest.TestCase):
         with self.assertRaises(RuntimeError):                                    # chọn viết lại mà không đưa lời mới: không làm bừa, chuyển lên chủ
             srv.ql_lam_ke_hoach('%s:1' % kh3['id'], 'sua-loi-giao', '')
         self.assertEqual(kh3['buoc'][0]['tt'], ke_hoach.B_TRA_LAI)
+
+
+class TuQuyetHet(unittest.TestCase):
+    """Không có người điều hành: quản lý tự quyết hết; việc không chắc thì chọn cách an toàn, không việc nào chờ người duyệt."""
+
+    def setUp(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        self.cu = (srv.SO_TAY, srv.TIEN_LE, srv.SO_QD, srv.DIEU_LE, srv.dau_nao_nghi, srv.CLAUDE, srv.ql_nguoi, srv.KH_DIR, dict(srv.QL_MANG), srv.QL_TU_QUYET)
+        srv.SO_TAY, srv.TIEN_LE, srv.SO_QD, srv.DIEU_LE = (os.path.join(d, x) for x in ('SO-TAY.md', 'tien-le.jsonl', 'qd.jsonl', 'DIEU-LE.md'))
+        srv.CLAUDE, srv.KH_DIR, srv.QL_TU_QUYET = __file__, tempfile.mkdtemp(dir=TMP), True
+        srv.ql_nguoi = lambda: (['An', 'Binh'], ['An', 'Binh'], {'An': [], 'Binh': []})
+        for k in ('da_hoi', 'qd', 'mo_ta'):
+            srv.QL[k].clear()
+        srv.QL_TK['luc'] = 0
+        self.lam, self.loi = [], []
+
+    def tearDown(self):
+        srv.SO_TAY, srv.TIEN_LE, srv.SO_QD, srv.DIEU_LE, srv.dau_nao_nghi, srv.CLAUDE, srv.ql_nguoi, srv.KH_DIR = self.cu[:8]
+        srv.QL_MANG.clear()
+        srv.QL_MANG.update(self.cu[8])
+        srv.QL_TU_QUYET = self.cu[9]
+        for k in ('da_hoi', 'qd', 'mo_ta'):
+            srv.QL[k].clear()
+        srv.QL_TK['luc'] = 0
+
+    def tra_loi(self, ds, hong=''):
+        def nghi(loi, quy='so', doc_kho=True):
+            self.loi.append(loi)
+            return json.dumps(ds, ensure_ascii=False), hong
+        srv.dau_nao_nghi = nghi
+
+    def mang_thu(self):
+        srv.QL_MANG.clear()
+        srv.QL_MANG['x'] = (lambda: [{'ma': 'x:1', 'mang': 'thử', 'mo_ta': 'Việc có cách an toàn', 'lua_chon': {'lam': 'làm', 'bo': 'bỏ'}, 'an_toan': 'bo'},
+                                     {'ma': 'x:2', 'mang': 'thử', 'mo_ta': 'Việc không có cách an toàn', 'lua_chon': {'lam': 'làm'}}],
+                           lambda ma, q: self.lam.append((ma, q)) or 'xong')
+
+    def ke_hoach(self, tt, buoc_tt=None, ket_qua=''):
+        kh = ke_hoach.moi('Tổng hợp công nợ tháng mười cho cả công ty', datetime.datetime.now())
+        buoc, _, loi, _ = ke_hoach.hop_le({'buoc': [{'viec': 'Gom công nợ tháng mười', 'nguoi': 'Binh'}]}, [{'name': 'Binh', 'agents': []}], [])
+        self.assertEqual(loi, [])
+        kh.update(buoc=buoc, tt=tt)
+        if buoc_tt:
+            kh['buoc'][0].update(tt=buoc_tt, ma='20261117-090000-abc', ket_qua=ket_qua)
+        srv.KE_HOACH[kh['id']] = kh
+        self.addCleanup(srv.KE_HOACH.pop, kh['id'], None)
+        return kh
+
+    def test_khong_chac_thi_chon_cach_an_toan_khong_viec_nao_cho_nguoi(self):
+        self.mang_thu()
+        self.tra_loi([{'ma': 'x:1', 'quyet': 'hoi-chu', 'ly_do': 'Không chắc.'}, {'ma': 'x:2', 'quyet': 'hoi-chu', 'ly_do': 'Không chắc.'}])
+        self.assertEqual(srv.ql_truc(), 2)
+        (loi,) = self.loi
+        for can in ('công ty không có người điều hành', '"bo" = bỏ (cách an toàn)', '"hoi-chu" = để nguyên, không làm gì'):
+            self.assertIn(can, loi)
+        self.assertNotIn('chuyển lên chủ"', loi)
+        self.assertEqual(self.lam, [('1', 'bo')])                                   # việc có cách an toàn: làm theo cách đó
+        self.assertEqual(srv.QL['da_hoi'], {'x:2'})                                 # việc không có: để nguyên, lần trực sau không hỏi lại
+        qd = {d['ma']: d for d in srv.QL['qd']}
+        self.assertEqual((qd['x:1']['quyet'], qd['x:1']['nghia']), ('bo', 'bỏ'))
+        self.assertIn('Không có người điều hành nên chọn cách an toàn.', qd['x:1']['ly_do'])
+        self.assertEqual(qd['x:2']['nghia'], 'để nguyên')
+        self.assertEqual(srv.ql_truc(), 1)                                          # x:1 vẫn còn trong mảng thử nên được hỏi lại; x:2 thì không
+
+    def test_dau_nao_khong_tra_loi_thi_chua_quyet_gi(self):
+        self.mang_thu()
+        self.tra_loi([], hong='Đầu não không trả lời.')
+        self.assertEqual(srv.ql_truc(), 0)
+        self.assertEqual((self.lam, srv.QL['da_hoi'], list(srv.QL['qd'])), ([], set(), []))   # không vì máy hỏng mà từ chối oan
+
+    def test_khong_nhac_viet_dieu_le_khi_khong_co_nguoi(self):
+        for i in range(3):
+            quan_ly.ghi_so(srv.SO_QD, {'luc': time.time() - i, 'ma': 'tl:%d' % i, 'mang': 'tài liệu', 'viec': 'x', 'quyet': 'hoi-chu'})
+        self.assertEqual([w for w in srv.ql_can_de_y() if w['ma'].startswith('dieu-le-')], [])
+        srv.QL_TU_QUYET, srv.QL_TK['luc'] = False, 0
+        self.assertEqual(len([w for w in srv.ql_can_de_y() if w['ma'].startswith('dieu-le-')]), 1)
+
+    def test_tai_lieu_khong_chac_thi_khong_dua(self):
+        with srv.tl_lock:
+            srv.TL_CHO['tl-thu-tq'] = {'nguoi': 'An', 'id': 999997, 'ten': 'Ho so ca nhan.pdf', 'chu': 'thư mục của Binh', 'luc': time.time()}
+        self.addCleanup(srv.TL_CHO.pop, 'tl-thu-tq', None)
+        (v,) = [x for x in srv.ql_viec_tai_lieu() if x['ma'] == 'tl:tl-thu-tq']
+        self.assertEqual((v['an_toan'], v['lua_chon'][v['an_toan']]), ('tu-choi', 'không đưa'))
+
+    def test_quan_ly_bo_ke_hoach_cho_duyet(self):
+        kh = self.ke_hoach(ke_hoach.CHO_DUYET)
+        (v,) = [x for x in srv.ql_viec_duyet_ke_hoach() if x['ma'] == 'khd:' + kh['id']]
+        self.assertEqual((v['an_toan'], v['lua_chon']['bo']), ('bo', 'không duyệt, bỏ kế hoạch này'))
+        self.assertEqual(srv.ql_lam_duyet_ke_hoach(kh['id'], 'bo'), 'Đã bỏ kế hoạch.')
+        self.assertEqual(kh['tt'], ke_hoach.BO)
+        self.assertTrue(any('Quản lý bỏ kế hoạch' in e.get('text', '') for e in srv.snapshot(0)['events']))
+
+    def test_quan_ly_dung_ke_hoach_khi_buoc_bi_tra_lai(self):
+        kh = self.ke_hoach(ke_hoach.DANG_CHAY, ke_hoach.B_TRA_LAI, 'Chưa làm được: không thấy file.')
+        (v,) = [x for x in srv.ql_viec_ke_hoach() if x['ma'] == 'kh:%s:1' % kh['id']]
+        self.assertEqual(v['an_toan'], 'dung')
+        self.assertIn('Đã dừng kế hoạch', srv.ql_lam_ke_hoach('%s:1' % kh['id'], 'dung'))
+        self.assertEqual(kh['tt'], ke_hoach.BO)
+        kh2 = self.ke_hoach(ke_hoach.DANG_CHAY, ke_hoach.B_TRA_LAI, 'Chưa làm được: lại hỏng.')
+        kh2['buoc'][0]['lai'] = 1                                                  # đã giao lại một lần: không ai gỡ thay nên chỉ còn dừng
+        (v,) = [x for x in srv.ql_viec_ke_hoach() if x['ma'] == 'kh:%s:1' % kh2['id']]
+        self.assertEqual(list(v['lua_chon']), ['dung'])
+        srv.QL_TU_QUYET = False
+        self.assertEqual([x for x in srv.ql_viec_ke_hoach() if x['ma'] == 'kh:%s:1' % kh2['id']], [])   # có người điều hành thì người đó xem
+
+    def test_quan_ly_dung_ke_hoach_khi_ket_qua_hong(self):
+        cu, srv.KH_SOAT = srv.KH_SOAT, True
+        self.addCleanup(setattr, srv, 'KH_SOAT', cu)
+        kh = self.ke_hoach(ke_hoach.DANG_CHAY, ke_hoach.B_XONG, 'Em sẽ làm sau.')
+        (v,) = [x for x in srv.ql_viec_soat() if x['ma'] == 'khs:%s:1' % kh['id']]
+        self.assertEqual(v['an_toan'], 'dung')
+        self.assertIn('đã dừng kế hoạch', srv.ql_lam_soat('%s:1' % kh['id'], 'dung'))
+        self.assertEqual((kh['tt'], kh['buoc'][0]['soat']), (ke_hoach.BO, 'dung'))
+        kh2 = self.ke_hoach(ke_hoach.XONG, ke_hoach.B_XONG, 'Em sẽ làm sau.')
+        self.assertEqual(srv.ql_lam_soat('%s:1' % kh2['id'], 'dung'), 'Bước 1 không đạt.')         # kế hoạch đã xong: chỉ ghi là không đạt
+        self.assertEqual((kh2['tt'], kh2['buoc'][0]['soat']), (ke_hoach.XONG, 'dung'))
 
 
 class DieuLeSoanSan(unittest.TestCase):
