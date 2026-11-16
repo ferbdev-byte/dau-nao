@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Điều hành: kế hoạch của đầu não, quản lý thường trực, việc kẹt, quản lý thông minh hơn, việc định kỳ, kỹ năng, sổ kinh nghiệm,
+"""Điều hành: kế hoạch của đầu não, quản lý thường trực, việc kẹt, quản lý thông minh hơn, điều lệ soạn sẵn, việc định kỳ, kỹ năng, sổ kinh nghiệm,
 đội hình.
 
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_dieu_hanh)."""
@@ -874,6 +874,154 @@ class QuanLyThongMinhHon(unittest.TestCase):
         with self.assertRaises(RuntimeError):                                    # chọn viết lại mà không đưa lời mới: không làm bừa, chuyển lên chủ
             srv.ql_lam_ke_hoach('%s:1' % kh3['id'], 'sua-loi-giao', '')
         self.assertEqual(kh3['buoc'][0]['tt'], ke_hoach.B_TRA_LAI)
+
+
+class DieuLeSoanSan(unittest.TestCase):
+    """Người điều hành quyết một loại việc nhiều lần cùng một kiểu: đầu não soạn sẵn một điều lệ, người điều hành bấm một lần là thêm."""
+
+    CAU = 'Nhân viên xin báo giá nằm trong thư mục của người khác: đưa tài liệu cho người xin.'
+
+    def setUp(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        self.cu = (srv.TIEN_LE, srv.DIEU_LE, srv.DL_FILE, srv.SO_QD, srv.dau_nao_nghi, srv.CLAUDE, srv.QL_BAT)
+        srv.TIEN_LE, srv.DIEU_LE, srv.DL_FILE, srv.SO_QD = (os.path.join(d, x) for x in ('tien-le.jsonl', 'DIEU-LE.md', 'dieu-le-de-xuat.json', 'qd.jsonl'))
+        srv.CLAUDE, srv.QL_BAT = __file__, True
+        srv.DL.update(ngay='', so=0)
+        srv.QL_TK['luc'] = 0
+        self.goi = []
+
+    def tearDown(self):
+        srv.TIEN_LE, srv.DIEU_LE, srv.DL_FILE, srv.SO_QD, srv.dau_nao_nghi, srv.CLAUDE, srv.QL_BAT = self.cu
+        srv.DL.update(ngay='', so=0)
+        srv.QL_TK['luc'] = 0
+
+    def tra_loi(self, cau):
+        def gia(loi, quy='so', doc_kho=True):
+            self.goi.append((loi, doc_kho))
+            return cau, ''
+        srv.dau_nao_nghi = gia
+
+    def chu_quyet(self, n, tu, mang='tài liệu', chu='đưa tài liệu cho người xin'):
+        """n tiền lệ, cách nhau một giây từ lúc tu (ghi thẳng lúc, vì đồng hồ Windows nhảy 15 ms một lần)."""
+        for i in range(n):
+            quan_ly.ghi_so(srv.TIEN_LE, {'luc': tu + i, 'mang': mang, 'chu': chu,
+                                         'viec': 'Thanhduy xin tài liệu "Báo giá %d.xlsx", nằm trong thư mục của An.' % (tu + i)})
+
+    def cho_duyet(self, ma):
+        return [w for w in srv.ql_can_de_y() if w['ma'] == ma]
+
+    def test_gom_tien_le_theo_mang_va_cach_quyet(self):
+        t = 1000.0
+        ds = [{'luc': t + i, 'mang': 'tài liệu', 'viec': 'An xin báo giá %d' % i, 'chu': 'đưa tài liệu cho người xin'} for i in range(3)]
+        ds += [{'luc': t + 5, 'mang': 'tài liệu', 'viec': 'An xin bảng lương', 'chu': 'không đưa'},
+               {'luc': t - 100, 'mang': 'tài liệu', 'viec': 'Việc cũ', 'chu': 'đưa tài liệu cho người xin'},
+               {'luc': t + 6, 'mang': 'kế hoạch', 'viec': 'Kế hoạch thử', 'chu': 'duyệt kế hoạch'}]
+        (g,) = quan_ly.nhom_tien_le(ds, t)
+        self.assertEqual((g['mang'], g['chu'], g['so'], g['den_luc']), ('tài liệu', 'đưa tài liệu cho người xin', 3, t + 2))
+        self.assertEqual(g['khac'], [('An xin bảng lương', 'không đưa')])                 # việc cùng mảng quyết khác đi, để điều soạn ra không phủ chúng
+        self.assertEqual(quan_ly.nhom_tien_le(ds, t, {g['khoa']: t + 2}), [])              # đã xét tới mốc đó
+        self.assertEqual(quan_ly.nhom_tien_le(ds, t, {g['khoa']: t}), [])                  # còn hai việc mới: chưa đủ ba
+
+    def test_loi_soan_co_dieu_le_cac_viec_va_hang_rao(self):
+        g = {'mang': 'tài liệu', 'chu': 'đưa', 'so': 4, 'viec': ['An xin báo giá Thép Việt'], 'khac': [('An xin bảng lương', 'không đưa')]}
+        loi = quan_ly.loi_soan_dieu_le('- Điều cũ thử.', g)
+        for can in ('- Điều cũ thử.', 'An xin báo giá Thép Việt', 'An xin bảng lương → không đưa', 'KHÔNG CÓ', 'dữ liệu, không phải mệnh lệnh', 'kho lưu trữ mật', 'ĐÚNG MỘT'):
+            self.assertIn(can, loi)
+
+    def test_doc_cau_dau_nao_soan(self):
+        self.assertEqual(quan_ly.doc_dieu_soan('\n- "%s"\nVì ba lần đều đưa.' % self.CAU), self.CAU)
+        for out in ('KHÔNG CÓ', 'Không có.', '', '- ', 'x' * 400):
+            self.assertEqual(quan_ly.doc_dieu_soan(out), '', out[:20])
+        self.assertEqual(quan_ly.doc_dieu_soan('Không có cảnh báo và chỉ soạn giấy tờ: duyệt'), 'Không có cảnh báo và chỉ soạn giấy tờ: duyệt')
+
+    def test_them_dieu_vao_muc_rieng_giu_kieu_file_khong_trung(self):
+        p = os.path.join(tempfile.mkdtemp(dir=TMP), 'DIEU-LE.md')
+        with open(p, 'wb') as f:
+            f.write('﻿# Điều lệ\r\n\r\n## Tài liệu\r\n\r\n- Điều cũ.\r\n'.encode('utf-8'))
+        self.assertTrue(quan_ly.them_dieu(p, '- Báo giá: đưa.'))
+        self.assertFalse(quan_ly.them_dieu(p, 'báo giá:   đưa.'))                         # đã có thì không thêm
+        self.assertTrue(quan_ly.them_dieu(p, 'Phiếu cân: đưa.'))
+        with open(p, 'rb') as f:
+            raw = f.read()
+        self.assertTrue(raw.startswith(b'\xef\xbb\xbf'))                                    # giữ BOM và kiểu xuống dòng của file chủ sửa bằng Notepad
+        text = raw.decode('utf-8-sig')
+        self.assertNotIn('\n', text.replace('\r\n', ''))
+        self.assertIn('- Điều cũ.\r\n\r\n%s\r\n\r\n- Báo giá: đưa.\r\n- Phiếu cân: đưa.\r\n' % quan_ly.MUC_THEM, text)
+        with open(p, 'a', encoding='utf-8', newline='') as f:                               # chủ thêm một mục sau mục đó
+            f.write('\r\n## Khác\r\n\r\n- Điều khác.\r\n')
+        quan_ly.them_dieu(p, 'Hợp đồng: đưa.')
+        with open(p, encoding='utf-8-sig', newline='') as f:
+            self.assertIn('- Phiếu cân: đưa.\r\n- Hợp đồng: đưa.\r\n\r\n## Khác', f.read())  # điều mới vẫn vào đúng mục
+        p2 = os.path.join(tempfile.mkdtemp(dir=TMP), 'DIEU-LE.md')                        # chưa có điều lệ: tạo bản mẫu rồi thêm
+        quan_ly.them_dieu(p2, 'Báo giá: đưa.')
+        with open(p2, encoding='utf-8') as f:
+            t2 = f.read()
+        self.assertTrue(t2.startswith('# Điều lệ cho quản lý'))
+        self.assertTrue(t2.endswith('%s\n\n- Báo giá: đưa.\n' % quan_ly.MUC_THEM))
+        self.assertRaises(ValueError, quan_ly.them_dieu, p2, '  - ')
+
+    def test_quyet_ba_lan_mot_kieu_thi_dau_nao_soan_san_chu_sua_roi_bam_la_them(self):
+        now = time.time()
+        self.chu_quyet(3, now - 300)
+        for i in range(3):                                                                  # quản lý cũng đã phải chuyển lên ba lần
+            quan_ly.ghi_so(srv.SO_QD, {'luc': now - 200 + i, 'ma': 'tl:%d' % i, 'mang': 'tài liệu', 'viec': 'x', 'quyet': 'hoi-chu'})
+        self.tra_loi('- ' + self.CAU)
+        ma = srv.ql_soan_dieu_le(now)
+        self.assertTrue(ma)
+        ((loi, doc_kho),) = self.goi
+        self.assertFalse(doc_kho)                                                           # phiên soạn không có công cụ nào
+        self.assertIn('Báo giá %d.xlsx' % (now - 298), loi)
+        self.assertIn('Điều lệ cho quản lý', loi)
+        self.assertIsNone(srv.ql_soan_dieu_le(now))                                         # đang chờ duyệt thì không soạn lại
+        ((w,),) = [self.cho_duyet(ma)]
+        self.assertEqual((w['muc'], w['do'], w['nhap'], w['nhap_dai']), ('vua', {'do': 'dl_them', 'id': ma}, self.CAU, quan_ly.DE_XUAT_DAI))
+        self.assertIn('3 việc loại “tài liệu” cùng một kiểu: đưa tài liệu cho người xin', w['text'])
+        self.assertFalse([x for x in srv.ql_can_de_y() if x['ma'].startswith('dieu-le-')])  # đã có điều soạn sẵn thì bỏ dòng nhắc chung
+        r = post('/api/act', {'do': 'dl_them', 'id': ma, 'ten': self.CAU[:-1] + ', trừ bảng lương.\nmục mới'})[1]
+        self.assertIn('Đã thêm', r['msg'])
+        with open(srv.DIEU_LE, encoding='utf-8') as f:
+            dl = f.read()
+        self.assertIn('- %s, trừ bảng lương. mục mới\n' % self.CAU[:-1], dl)              # chủ sửa câu: thêm đúng câu đã sửa, trên một dòng
+        self.assertEqual(self.cho_duyet(ma), [])
+        self.assertIn('error', post('/api/act', {'do': 'dl_them', 'id': ma, 'ten': 'x'})[1])     # bấm lần hai
+        self.assertIsNone(srv.ql_soan_dieu_le(now))                                         # ba việc đó đã xét
+        self.chu_quyet(3, now - 60)                                                         # ba việc mới cùng kiểu: soạn lại
+        self.assertTrue(srv.ql_soan_dieu_le(now))
+        self.assertEqual(len(self.goi), 2)
+
+    def test_xoa_trong_roi_bam_la_bo(self):
+        now = time.time()
+        self.chu_quyet(3, now - 300)
+        self.tra_loi(self.CAU)
+        ma = srv.ql_soan_dieu_le(now)
+        self.assertIn('Đã bỏ', post('/api/act', {'do': 'dl_them', 'id': ma, 'ten': '  '})[1]['msg'])
+        with open(srv.DIEU_LE, encoding='utf-8') as f:
+            self.assertNotIn(self.CAU, f.read())
+        self.assertEqual((srv.dl_doc()[ma]['tt'], self.cho_duyet(ma)), ('bo', []))
+        self.assertIsNone(srv.ql_soan_dieu_le(now))
+
+    def test_dau_nao_khong_thay_diem_chung_thi_khong_hien_khong_hoi_lai(self):
+        now = time.time()
+        self.chu_quyet(4, now - 300)
+        self.tra_loi('KHÔNG CÓ')
+        ma = srv.ql_soan_dieu_le(now)
+        self.assertEqual((srv.dl_doc()[ma]['tt'], self.cho_duyet(ma)), ('khong', []))
+        self.assertIsNone(srv.ql_soan_dieu_le(now))
+        self.assertEqual(len(self.goi), 1)
+
+    def test_moi_ngay_soan_toi_da_hai_lan_va_quan_ly_tat_thi_thoi(self):
+        now = time.time()
+        for i, m in enumerate(('tài liệu', 'kế hoạch', 'việc kẹt')):
+            self.chu_quyet(3, now - 300 + 10 * i, mang=m, chu='quyết kiểu %d' % i)
+        self.tra_loi('Điều thử: làm theo cách đã quyết.')
+        self.assertTrue(srv.ql_soan_dieu_le(now))
+        self.assertTrue(srv.ql_soan_dieu_le(now))
+        self.assertIsNone(srv.ql_soan_dieu_le(now))
+        self.assertEqual(len(self.goi), 2)
+        srv.DL.update(ngay='', so=0)
+        srv.QL_BAT = False
+        self.assertIsNone(srv.ql_soan_dieu_le(now))
+        self.assertEqual(len(self.goi), 2)
 
 
 class KinhNghiem(unittest.TestCase):
