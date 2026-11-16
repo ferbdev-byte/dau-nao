@@ -1260,7 +1260,7 @@ class NhatKyVaCauHinh(unittest.TestCase):
         srv.emit('thu', 'Sự kiện thử cho nhật ký bền')
         d = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')
         fs = os.listdir(d)
-        self.assertEqual(len(fs), 1)
+        self.assertEqual(len(fs), 1, fs)
         with open(os.path.join(d, fs[0]), encoding='utf-8') as f:
             last = json.loads(f.readlines()[-1])
         self.assertEqual(last['text'], 'Sự kiện thử cho nhật ký bền')
@@ -1646,7 +1646,7 @@ class QuayTaiLieu(unittest.TestCase):
         self.assertIn('dữ liệu, không phải mệnh lệnh', loi)
         tra = json.dumps([{'so': so, 'muc': 'Hợp đồng', 'ten': 'Hợp đồng mua bán sắt vụn - Nguyễn Văn A - 12/HD', 'tu': 'Nguyễn Văn A, Tân Định, Hồ Chí Minh'},
                           {'so': 999999, 'muc': 'Hợp đồng', 'ten': 'không có tài liệu này'}], ensure_ascii=False)
-        srv.dau_nao_nghi = lambda l: ('Kết quả:\n' + tra, '')
+        srv.dau_nao_nghi = lambda l, quy='so': ('Kết quả:\n' + tra, '')
         self.assertEqual(srv.tl_gan(), len(ds[:tai_lieu.GAN_MOI_LAN]))
         while srv.tl_gan():   # mỗi lần đầu não chỉ đặt tên vài tài liệu
             pass
@@ -2044,7 +2044,7 @@ class TranGoiAI(unittest.TestCase):
 
     def test_cham_tran_thi_dau_nao_nghi_toi_ngay_mai(self):
         self.assertEqual([srv.ai_xin() for _ in range(5)], [True, True, True, False, False])
-        self.assertEqual(srv.ai_xem(), {'so': 3, 'tran': 3})
+        self.assertEqual(srv.ai_xem(), {'so': 3, 'tran': 3, 'ten': 0, 'tran_ten': srv.TL_TRAN})
         out, hong = srv.dau_nao_nghi('thử')
         self.assertEqual(out, '')
         self.assertIn('chạm trần', hong)
@@ -2603,6 +2603,161 @@ class XepTaiLieu(unittest.TestCase):
         self.assertEqual(tai_lieu.can_gan(db, 10), [])
         self.assertEqual(tai_lieu.xep(kho, db, now=time.time() + 600), [])
         self.assertEqual(tai_lieu.xep(kho, db, bo_chu=('Lan',), now=time.time() + 600), [])
+
+
+class ChotNgayVaSuaLaNho(unittest.TestCase):
+    """Cuối ngày các bàn đẩy cả loạt file tên gì cũng được: máy xử lý hết trong đêm bằng quỹ gọi AI riêng, sáng ra nói rõ mỗi bàn nhận gì, xếp đâu,
+    file nào không đọc được. Người điều hành tự tay xếp lại một file thì máy giữ làm mẫu, tài liệu cùng kiểu về sau được dặn theo mẫu đó."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        self.cu = (srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_TRAN, srv.AI_FILE, dict(srv.AI), dict(srv.TL_CHOT), srv.TL_CHOT_FILE, srv.ca_chot, srv.TL_GAN)
+        srv.TL_DB, srv.KHO, srv.CLAUDE, srv.TL_GAN = self.db, self.kho, sys.executable, True
+        srv.AI_FILE, srv.TL_CHOT_FILE = os.path.join(self.kho, 'goi-ai.json'), os.path.join(self.kho, 'chot-ngay.json')
+        srv.AI.update(ngay='', so=0, ten=0, bao='')
+        srv.TL_CHOT.clear()
+        srv.TL_HONG.clear()
+
+    def tearDown(self):
+        srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_TRAN, srv.AI_FILE = self.cu[:6]
+        srv.AI.update(self.cu[6])
+        srv.TL_CHOT.clear()
+        srv.TL_CHOT.update(self.cu[7])
+        srv.TL_CHOT_FILE, srv.ca_chot, srv.TL_GAN = self.cu[8:]
+
+    def day(self, ban, ten, chu):
+        viet(os.path.join(self.kho, 'Nhan-vien', ban, ten), chu)
+
+    def test_muc_moi_va_muc_giu_rieng_va_so_sach_ke_toan_khong_vao_so(self):
+        for m in ('Chấm công', 'Bảng lương', 'Hồ sơ nhân sự', 'Phiếu thu chi', 'Công văn', 'Danh sách'):
+            self.assertIn(m, tai_lieu.LOAI)
+        self.assertEqual(set(tai_lieu.LOAI) - set(tai_lieu.XEP_LOAI), {'Giấy tờ pháp lý', 'Chấm công', 'Bảng lương', 'Hồ sơ nhân sự', 'Khác'})
+        self.day('Lan', 'a1.txt', 'BANG CHAM CONG thang 11 to boc xep, ngay cong tung nguoi ' * 4)
+        self.day('Lan', 'a2.txt', 'CONG VAN gui cong ty Hoa Phat ve viec doi lich giao hang ' * 4)
+        self.day('Lan', os.path.join('Ke-toan', '2026-11-16', 'so-quy.csv'), 'so quy tien mat thang 11 ' * 8)       # sổ sách kế toán: có kho riêng
+        self.day('Lan', os.path.join('Du-an', 'Ke-toan', 'ghi-chu.txt'), 'ghi chu ve ke toan cua du an, khong phai so sach ' * 4)   # chỉ thư mục Ke-toan ở gốc mới là sổ sách
+        tai_lieu.quet(self.kho, self.db)
+        ds = tai_lieu.can_gan(self.db, 10)
+        self.assertEqual(sorted(t for _i, _d, t, _c in ds), ['a1.txt', 'a2.txt', 'ghi-chu.txt'])
+        so = {t: i for i, _d, t, _c in ds}
+        tai_lieu.ghi_gan(self.db, ds, json.dumps([{'so': so['a1.txt'], 'muc': 'Chấm công', 'ten': 'Bảng chấm công tổ bốc xếp - 11.2026', 'tu': 'bốc xếp'},
+                                                   {'so': so['a2.txt'], 'muc': 'Công văn', 'ten': 'Công văn đổi lịch giao hàng - Hoà Phát', 'tu': 'Hoà Phát'}], ensure_ascii=False), time.time())
+        ra = tai_lieu.xep(self.kho, self.db, now=time.time() + 600)
+        self.assertEqual([os.path.dirname(d) for d, _c in ra], [os.path.join(tai_lieu.LUU_TRU, 'Công văn')])     # chấm công ở lại bàn, công văn vào kho chung
+        self.assertIn('Chấm công: bảng chấm công', tai_lieu.loi_gan(ds))
+
+    def test_nguoi_dieu_hanh_xep_lai_thi_may_giu_lam_mau_va_dan_cho_tai_lieu_cung_kieu(self):
+        mau = 'BANG KE THU MUA PHE LIEU ngay 14 thang 11 nha cung cap Nguyen Van Teo khoi luong sat nhom dong don gia thanh tien nguoi lap bang thu kho ky ten '
+        self.day('Lan', 'scan001.txt', mau * 3)
+        tai_lieu.quet(self.kho, self.db)
+        ds = tai_lieu.can_gan(self.db, 10)
+        tai_lieu.ghi_gan(self.db, ds, json.dumps([{'so': ds[0][0], 'muc': 'Báo cáo', 'ten': 'Báo cáo thu mua', 'tu': ''}], ensure_ascii=False), time.time())
+        self.assertEqual(len(tai_lieu.xep(self.kho, self.db, now=time.time() + 600)), 1)
+        tai_lieu.quet(self.kho, self.db)
+        tai_lieu.ke_thua(self.db)
+        cu = os.path.join(self.kho, tai_lieu.LUU_TRU, 'Báo cáo', 'Báo cáo thu mua.txt')
+        self.assertTrue(os.path.isfile(cu))
+        self.assertEqual(tai_lieu.mau_giong(self.db, mau), [])                              # chưa ai sửa gì: không có mẫu
+        for sai in (('Không có', 'Bảng kê'), ('Danh sách', 'x')):
+            self.assertRaises(ValueError, tai_lieu.sua, self.kho, self.db, ds[0][0], sai[0], sai[1], time.time())
+        self.assertRaises(ValueError, tai_lieu.sua, self.kho, self.db, 999999, 'Danh sách', 'Bảng kê thu mua', time.time())
+        r = tai_lieu.sua(self.kho, self.db, ds[0][0], 'Danh sách', 'Bảng kê thu mua phế liệu - Nguyễn Văn Tèo - 14.11.2026', time.time())
+        moi = os.path.join(self.kho, tai_lieu.LUU_TRU, 'Danh sách', 'Bảng kê thu mua phế liệu - Nguyễn Văn Tèo - 14.11.2026.txt')
+        self.assertEqual((r['loai'], r['doi'], r['kin'], os.path.isfile(moi), os.path.exists(cu)), ('Danh sách', 1, False, True, False))   # bản trong kho dời sang mục mới
+        self.assertTrue(os.path.isfile(os.path.join(self.kho, 'Nhan-vien', 'Lan', 'scan001.txt')))                 # file của nhân viên không bị đụng tới
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual((tai_lieu.can_gan(self.db, 10), tai_lieu.thong_ke(self.db)['muc'], tai_lieu.thong_ke(self.db)['mau']), ([], {'Danh sách': 2}, 1))   # không file nào phải đặt tên lại
+        self.assertEqual([d['nhan'] for d in tai_lieu.tim(self.db, 'bang ke thu mua teo')[0]], ['Bảng kê thu mua phế liệu - Nguyễn Văn Tèo - 14.11.2026'])
+        # hôm sau một bàn khác đẩy lên một bảng kê cùng kiểu, tên file tào lao: lời hỏi đầu não có kèm mẫu; giấy tờ khác hẳn thì không kèm
+        self.day('Binh', 'IMG_2231.txt', mau.replace('Nguyen Van Teo', 'Tran Thi Hoa').replace('14', '15') * 3)
+        self.day('Binh', 'khac.txt', 'HOP DONG LAO DONG giua cong ty va ong Le Van Nam, chuc danh lai xe, muc luong thoa thuan, thoi han mot nam ' * 3)
+        tai_lieu.quet(self.kho, self.db)
+        ds2 = tai_lieu.can_gan(self.db, 10)
+        gan = {t: tai_lieu.mau_giong(self.db, c) for _i, _d, t, c in ds2}
+        self.assertEqual(([m['loai'] for m in gan['IMG_2231.txt']], gan['khac.txt']), (['Danh sách'], []))
+        loi = tai_lieu.loi_gan(ds2, {i: gan[t] for i, _d, t, _c in ds2})
+        self.assertEqual(loi.count('Người điều hành đã tự tay xếp một tài liệu cùng kiểu'), 1)
+        self.assertIn('vào mục "Danh sách" với tên "Bảng kê thu mua phế liệu - Nguyễn Văn Tèo - 14.11.2026"', loi)
+        # sửa thành mục giữ riêng: bản trong kho chung dời vào kho mật, từ đó ai lấy cũng phải được duyệt
+        r = tai_lieu.sua(self.kho, self.db, ds[0][0], 'Bảng lương', 'Bảng lương tổ thu mua - 11.2026', time.time())
+        self.assertEqual((r['kin'], r['doi'], os.path.exists(moi)), (True, 1, False))
+        self.assertTrue(os.path.isfile(os.path.join(self.kho, tai_lieu.LUU_TRU, tai_lieu.MAT, 'Bảng lương', 'Bảng lương tổ thu mua - 11.2026.txt')))
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual([(tai_lieu.quyen('Binh', d), tai_lieu.quyen('Lan', d)) for d in tai_lieu.theo_loai(self.db, 'Bảng lương')], [('duyet', 'thang')])   # bàn khác phải chờ duyệt, người đẩy lên vẫn lấy được
+        self.assertEqual(tai_lieu.xep(self.kho, self.db, now=time.time() + 600), [])       # không bị chép lại ra kho chung
+        self.assertEqual(tai_lieu.thong_ke(self.db)['mau'], 1)                              # sửa lại cùng một file: thay mẫu cũ, không chồng thêm
+
+    def test_chot_ngay_dem_theo_ban_va_bao_cao(self):
+        now = time.time()
+        self.day('Lan', 'f1.txt', 'HOP DONG mua ban sat vun voi ong A ' * 5)
+        self.day('Lan', 'f2.txt', 'BAO GIA nhom cho cong ty B ' * 5)
+        self.day('Lan', 'f3.txt', 'xyz ' * 20)
+        self.day('Binh', 'g1.txt', 'PHIEU CAN xe 51C lo sat ' * 5)
+        tai_lieu.quet(self.kho, self.db)
+        ds = tai_lieu.can_gan(self.db, 10)
+        so = {t: i for i, _d, t, _c in ds}
+        tra = json.dumps([{'so': so['f1.txt'], 'muc': 'Hợp đồng', 'ten': 'Hợp đồng mua bán sắt vụn - A', 'tu': ''}, {'so': so['f2.txt'], 'muc': 'Báo giá', 'ten': 'Báo giá nhôm - B', 'tu': ''},
+                          {'so': so['f3.txt'], 'muc': 'Khác', 'ten': '', 'tu': ''}], ensure_ascii=False)
+        tai_lieu.ghi_gan(self.db, [d for d in ds if d[2] != 'g1.txt'], tra, now)
+        ck = tai_lieu.chot_ngay(self.db, now - 3600, now + 3600)
+        self.assertEqual((ck['tong'], ck['co_ten'], ck['cho'], ck['khong_doc']), (4, 2, 1, 1))
+        self.assertEqual(ck['ban']['Lan'], {'nhan': 3, 'co_ten': 2, 'cho': 0, 'muc': {'Hợp đồng': 1, 'Báo giá': 1}, 'khong_doc': ['f3.txt']})
+        self.assertEqual(ck['ban']['Binh'], {'nhan': 1, 'co_ten': 0, 'cho': 1, 'muc': {}, 'khong_doc': []})
+        L = tai_lieu.chot_dong(ck)
+        self.assertEqual(L[0], '- Cả công ty: nhận 4 file, đã đặt tên và xếp mục 2, 1 file không đọc được, 1 file còn chờ.')
+        self.assertEqual(L[1:], ['- Bàn Binh: 1 file. Còn chờ: 1', '- Bàn Lan: 3 file. Xếp: Báo giá 1, Hợp đồng 1. Không đọc được: f3.txt'])
+        self.assertEqual((tai_lieu.chot_ngay(self.db, now + 86400, now + 172800)['tong'], tai_lieu.chot_dong({'tong': 0})), (0, []))   # ngày không ai đẩy gì: không có dòng nào
+
+    def test_ca_dem_co_quy_rieng_het_quy_khong_danh_dau_hong_va_chot_mot_lan(self):
+        import re
+        D = datetime.datetime
+        self.assertEqual([srv.ca_chot(D(2026, 11, 16, 18, 59)), srv.ca_chot(D(2026, 11, 16, 19, 0)), srv.ca_chot(D(2026, 11, 17, 5, 59)), srv.ca_chot(D(2026, 11, 17, 6, 0))],
+                         [None, datetime.date(2026, 11, 16), datetime.date(2026, 11, 16), None])                   # thứ hai: từ 19 giờ tới 6 giờ sáng hôm sau
+        self.assertEqual([srv.ca_chot(D(2026, 11, 21, 20, 0)), srv.ca_chot(D(2026, 11, 22, 20, 0)), srv.ca_chot(D(2026, 11, 23, 2, 0))], [datetime.date(2026, 11, 21), None, None])   # thứ bảy có, chủ nhật không
+        for i in range(10):
+            self.day('Lan', 'f%02d.txt' % i, ('HOP DONG so %d mua ban sat vun voi ong A ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        goi = []
+
+        def nghi(loi, quy='so'):
+            if not srv.ai_xin(quy):
+                return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI.' % srv.TL_TRAN
+            goi.append((quy, loi.count('--- Tài liệu số')))
+            return json.dumps([{'so': int(x), 'muc': 'Hợp đồng', 'ten': 'Hợp đồng số %s' % x, 'tu': ''} for x in re.findall(r'--- Tài liệu số (\d+)', loi)]), ''
+        srv.dau_nao_nghi, srv.TL_TRAN = nghi, 1
+        srv.ca_chot = lambda now=None: None                                             # ban ngày: mỗi lần 4 tài liệu
+        self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['so'], srv.ai_xem()['ten']), (4, [('ten', 4)], 0, 1))     # đặt tên không ăn vào quỹ của hỏi đáp và quản lý
+        self.assertEqual((srv.tl_gan(), tai_lieu.thong_ke(self.db)['cho_ten'], tai_lieu.theo_loai(self.db, 'chua', 40) != []), (0, 6, True))   # hết quỹ: file vẫn nằm chờ, không bị ghi là không đọc được
+        self.assertIsNone(srv.tl_chot())                                                # chưa tới giờ chốt
+        hom = datetime.date.today() if datetime.date.today().weekday() != 6 else datetime.date.today() - datetime.timedelta(days=1)
+        srv.ca_chot = lambda now=None: hom
+        srv.TL_TRAN = 0                                                                 # ca đêm, quỹ còn: mỗi lần 8 tài liệu, làm tới hết
+        self.assertIsNone(srv.tl_chot())                                                # còn hàng chờ thì chưa chốt
+        self.assertEqual((srv.tl_gan(), goi[-1], srv.tl_gan()), (6, ('ten', 6), 0))
+        su = []
+        cu_emit, srv.emit = srv.emit, lambda loai, text, **k: su.append(text)
+        self.addCleanup(setattr, srv, 'emit', cu_emit)
+        ck = srv.tl_chot()
+        if hom == datetime.date.today():
+            self.assertEqual((ck['tong'], ck['co_ten'], len(su), 'nhận 10 file từ 1 bàn, đã đặt tên và xếp mục 10' in su[0]), (10, 10, 1, True))
+        self.assertEqual((srv.tl_chot(), srv.TL_CHOT['ngay'], os.path.isfile(srv.TL_CHOT_FILE)), (None, hom.isoformat(), True))     # mỗi ngày chốt một lần
+        # hết quỹ giữa ca đêm mà còn hàng chờ: vẫn chốt, và nói rõ còn bao nhiêu file sang mai
+        self.day('Lan', 'muon.txt', 'BIEN BAN giao nhan hang voi ong C ' * 5)
+        tai_lieu.quet(self.kho, self.db)
+        srv.TL_CHOT.clear()
+        srv.TL_TRAN = 1
+        srv.AI.update(ngay=datetime.date.today().isoformat(), ten=1)
+        ck = srv.tl_chot()
+        self.assertEqual(ck['cho'] if hom == datetime.date.today() else 1, 1)
+        # người điều hành xếp lại trên trang
+        i = tai_lieu.theo_loai(self.db, 'Hợp đồng')[0]['id']
+        self.assertIn('error', srv.act({'do': 'doc_sua', 'id': 'x', 'loai': 'Hợp đồng', 'ten': 'abc'}))
+        self.assertIn('Không có mục đó', srv.act({'do': 'doc_sua', 'id': i, 'loai': 'Linh tinh', 'ten': 'abc'})['error'])
+        r = srv.act({'do': 'doc_sua', 'id': i, 'loai': 'Công nợ', 'ten': 'Đối chiếu công nợ - ông A'})
+        self.assertIn('Đã xếp lại', r['msg'])
+        self.assertEqual((tai_lieu.lay(self.db, i)['loai'], srv.TL['mau']), ('Công nợ', 1))
+        self.assertEqual(sorted(srv.snapshot(0)['muc_luc'])[:3], ['cho_ten', 'chot', 'co_ten'])
 
 
 class PhieuMoCoi(unittest.TestCase):
