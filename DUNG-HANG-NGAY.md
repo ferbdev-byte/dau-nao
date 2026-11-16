@@ -36,6 +36,12 @@ Người điều hành cấp cho bạn tài khoản loại Kế toán thì cột
 - Bên dưới là dải bảy ngày (ngày nào đã bỏ file vào thì tô xanh) và danh sách file hôm nay. Thả hai file trùng tên thì file sau được thêm số vào tên, không file nào bị ghi đè.
 - Máy chưa nối được máy chủ thì file vẫn nằm yên trong thư mục và tự về khi nối lại.
 
+## Tài liệu đang nằm trên Google Drive của bạn
+
+Mở drive.google.com, chọn các file hoặc cả thư mục, bấm chuột phải rồi chọn **Tải xuống**. Google nén thành một file zip và tự đổi Google Docs, Sheets, Slides thành Word, Excel, PowerPoint. Giải nén rồi kéo cả thư mục thả vào ô gửi.
+
+Máy có ổ Google Drive (ổ G:): file Word, Excel, PDF trong đó kéo thả bình thường. Riêng file đuôi `.gdoc`, `.gsheet`, `.gslides` chỉ là lối tắt, không có nội dung; Bàn Việc không nhận và sẽ nhắc bạn tải bản thật về.
+
 ## Góp ý cho người điều hành
 
 Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì: mở thẻ **Máy này**, mục "Góp ý cho người điều hành", chọn loại, viết vài dòng rồi bấm Gửi góp ý. Người điều hành đọc trên trang điều hành; lời đáp hiện ngay dưới góp ý của bạn. Mỗi ngày gửi được tối đa mười góp ý; việc gấp thì nhắn thẳng.
