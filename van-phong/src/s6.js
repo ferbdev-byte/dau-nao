@@ -672,9 +672,20 @@ function khoaXem(){
   if($('khoa-dan').textContent!==dan)$('khoa-dan').textContent=dan;
   if(mk.hidden!==an||khoaDoi!==doi||nut.hidden!==an){khoaDoi=doi;mk.hidden=nut.hidden=an;$('khoa-ten-o').hidden=$('khoa-mk2').hidden=!doi;mk.placeholder=doi?'Mật khẩu mới':'Mật khẩu';mk.autocomplete=doi?'new-password':'current-password';
     nut.textContent=doi?'Lưu và vào':'Đăng nhập';if(!an)(doi?$('khoa-ten-o'):mk).focus()}}
+/* có bản Bàn Việc mới: che màn hình bằng một nút. Bấm một lần, Bàn Việc tự thay bản mới rồi chạy lại, trang tự tải lại khi bản mới lên */
+var cnDang=false;
+function cnXem(){const m=$('cn-man'),co=cnDang||!!(LIVE.tram&&LIVE.tram.ban_moi);if(m.hidden===co){m.hidden=!co;if(co)$('cn-nut').focus()}}
+async function cnBam(){if(cnDang)return;const n=$('cn-nut'),e=$('cn-err'),d=$('cn-dan'),cu=(LIVE.tram||{}).phien_ban;n.disabled=true;e.hidden=true;
+  const j=await tramPost('/api/cap-nhat');if(j.loi){n.disabled=false;e.textContent=j.loi;e.hidden=false;return}
+  cnDang=true;n.hidden=true;$('cn-ten').textContent='Đang cập nhật Bàn Việc';d.textContent='Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
+  let tat=false;const t0=Date.now(),hoi=async()=>{let p=null;try{p=await (await fetch('/api/ping',{cache:'no-store'})).json()}catch(x){}
+    if(!p)tat=true;   /* bản cũ đã thoát */
+    if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.reload();return}
+    if(Date.now()-t0>150000){$('cn-ten').textContent='Chưa thấy Bàn Việc chạy lại';d.textContent='Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.';return}
+    setTimeout(hoi,1500)};setTimeout(hoi,2000)}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
-  khoaXem();if(khoaDang)return;
+  cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
@@ -718,7 +729,7 @@ if(tramOn){
     if(b.dataset.chon)xinGui({chon:+b.dataset.chon});
     else if(b.dataset.mo!=null){const j=await tramPost('/api/mo',{ten:b.dataset.mo});if(j.loi)toast(j.loi,true)}
     else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
-    else if(b.id==='tram-cn'){b.disabled=true;const j=await tramPost('/api/cap-nhat');if(j.loi)toast(j.loi,true);else document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đang cập nhật và sẽ tự chạy lại. Đóng cửa sổ này rồi bấm đúp BanViec.exe sau nửa phút.</p>'}
+    else if(b.id==='tram-cn'){cnBam()}
     else if(b.id==='tram-hd'){if(ktBan)moBan('kq');else{moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}}
     else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
@@ -737,6 +748,7 @@ if(tramOn){
       if(hd){const ma=hd.dataset.ktHd;if(ktHd[ma]){delete ktHd[ma]}else{let j;try{j=await (await fetch('/api/ke-toan/huong-dan?ma='+encodeURIComponent(ma),{cache:'no-store'})).json()}catch(e){j={loi:'Bàn Việc không trả lời.'}}
           if(j.loi)return toast(j.loi,true);ktHd[ma]=ktMd(j.chu)}ktQtKhoa='';ktTai()}});
   }
+  $('cn-nut').addEventListener('click',cnBam);
   $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),o2=$('khoa-mk2'),ten=$('khoa-ten-o'),e=$('khoa-err'),n=$('khoa-nut'),bao=(c,cho)=>{e.textContent=c;e.hidden=false;(cho||o).focus()};
     if(khoaDoi){if(ten.value.trim().length<2)return bao('Viết tên của bạn.',ten);if(o.value.length<8)return bao('Mật khẩu mới cần ít nhất 8 ký tự.');if(o.value!==o2.value)return bao('Hai lần gõ mật khẩu mới chưa giống nhau.',o2);
       n.disabled=true;const j=await tramPost('/api/doi-mat-khau',{ten:ten.value,mat_khau:o.value});n.disabled=false;if(j.ok){o.value=o2.value='';location.reload();return}return bao(j.loi||'Chưa lưu được.')}

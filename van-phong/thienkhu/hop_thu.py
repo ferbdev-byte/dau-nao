@@ -151,10 +151,10 @@ def ban_phat_hanh(thu_muc):
         return None
 
 
-def can_bu(agents, phat_hanh, now):
+def can_bu(agents, phat_hanh, now, thay=None):
     """Bàn này có cần máy chủ đặt bản mới vào hộp thư không: có Bàn Việc đang trực, chạy bản cũ hơn bản phát hành, và bản phát hành đã ra đủ lâu
     để nó tự cập nhật qua thư mục Chung mà vẫn chưa. Bàn không trực thì thôi: mở lên nó tự cập nhật theo đường chính trước."""
-    if not phat_hanh or now - phat_hanh['luc'] < CHO_TU_CAP_NHAT:
+    if not phat_hanh or (thay is not False and now - phat_hanh['luc'] < CHO_TU_CAP_NHAT):     # bàn tự kể là chưa thấy thư mục Chung (thay là False) thì khỏi chờ: đường chính không tới được nó
         return False
     ban = [a.get('tram') or 0 for a in agents or [] if a.get('active')]
     return bool(ban) and 0 < max(ban) < phat_hanh['phien_ban']
