@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Dựng van-phong/index.html của trang điều hành từ src/head.html và src/s1.js … s6.js.
+"""Dựng van-phong/index.html của trang điều hành (cũng là trang của Bàn Việc) từ mã nguồn trong src/:
+
+    dau.html    tiêu đề, phông chữ, chọn nền sáng tối
+    css/        kiểu trang, ghép theo thứ tự CSS dưới đây: luật đứng sau đè luật đứng trước
+    than.html   khung trang: thanh bên, các trang, màn khoá và màn cập nhật
+    js/         mã trang, ghép theo thứ tự JS dưới đây; cả trang là một hàm main(), mở ở du-lieu.js và đóng ở trang.js
+    ../vendor/  thư viện viết sẵn; trang gọi theo tên, máy chủ và Bàn Việc chỉ đường tới vendor/
 
     python van-phong/src/build.py           dựng lại index.html
     python van-phong/src/build.py --check   chỉ so với index.html hiện có, không ghi
@@ -13,7 +19,30 @@ SHELL = ('<!doctype html><html lang="vi"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
          '<style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}'
          'img{max-width:100%}[hidden]{display:none!important}</style></head><body>')
-THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # file nằm cạnh index.html; gsap và lenis thiếu thì trang vẫn chạy
+CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nền trang
+       "khung",            # thanh bên, đầu trang, mặt trắng chứa các trang
+       "van-phong-3d",     # sân khấu 3D, số đo, nút máy quay, thẻ của thứ đang chọn
+       "bang",             # nhật ký, danh sách gập, kỹ năng, cần để ý, kế hoạch, sổ quyết định
+       "ke-toan",          # bàn kế toán: sổ sách, tiền qua ngân hàng chờ giải trình
+       "so-do",            # sơ đồ công ty ở đáy văn phòng, hình đại diện, linh vật AI
+       "lenh-va-viec",     # bảng lệnh, cột việc, ô giao việc, đường việc, phiếu bay
+       "ban-viec-trang",   # Bàn Việc: ô thả, ô lấy giấy tờ, máy này
+       "astryx",           # lớp thành phần dùng chung theo Astryx
+       "tong-quan",        # trang Tổng quan: công ty đang chạy
+       "trang-chia-doi",   # Phòng ban, Bàn làm việc, Sơ đồ: danh sách và ô chi tiết
+       "ban-viec-ban",     # Bàn Việc: bàn của nhân viên
+       "khoa")             # màn khoá và màn cập nhật
+JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
+      "canh-3d",           # cảnh 3D
+      "mo-phong",          # mô phỏng một ngày và các mệnh lệnh
+      "camera",            # máy quay, bấm chọn, khung hỏi
+      "truc-tiep",         # dữ liệu thật từ máy chủ, sự kiện
+      "bang-dieu-hanh",    # cập nhật giao diện, cần để ý, việc đã giao
+      "ke-hoach",          # việc lớn: kế hoạch của đầu não
+      "vong-lap",          # vòng lặp, bảng lệnh Ctrl K
+      "ban-viec",          # bàn của nhân viên trên Bàn Việc
+      "trang")             # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
+THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
 
 
 def read(name):
@@ -21,8 +50,9 @@ def read(name):
 
 
 def build():
-    js = "".join(read("s%d.js" % i) for i in range(1, 7))
-    page = (read("head.html").rstrip("\n") + "\n"
+    css = "".join(read("css/%s.css" % t) for t in CSS)
+    js = "".join(read("js/%s.js" % t) for t in JS)
+    page = ((read("dau.html") + "<style>\n" + css + "</style>\n\n" + read("than.html")).rstrip("\n") + "\n"
             + "".join('<script src="%s"></script>\n' % t for t in THU_VIEN)
             + "<script>\n" + js + "</script>\n")
     return SHELL + page + "</body></html>\n"

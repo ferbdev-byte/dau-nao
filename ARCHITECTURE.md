@@ -32,7 +32,8 @@ C:\Kho\                         kho chung của công ty
    │  ├─ thienkhu\              lõi: mien.py (quy tắc thuần), hop_thu.py, ky_nang.py, ke_toan.py
    │  │  ├─ phong\              phòng ban mô-đun: ke_toan.py, tay_may.py
    │  │  └─ may_chu\            các phần lắp ráp của máy chủ, mỗi việc một file: nen (cấu hình, trạng thái chung), quet, dong_bo, ..., web (trang và /api)
-   │  ├─ src\                   mã trang: head.html, s1.js … s6.js
+   │  ├─ src\                   mã trang: dau.html, css\, than.html, js\; build.py ghép thành index.html
+   │  ├─ vendor\                thư viện viết sẵn: three.js, OrbitControls, GSAP, Lenis
    │  ├─ index.html             dựng từ src bằng src\build.py, không sửa tay
    │  └─ test_server.py         chạy mọi kiểm thử trong tests\
    ├─ tram\tram.py              Bàn Việc cho máy nhân viên
