@@ -1,0 +1,10 @@
+# -*- coding: utf-8 -*-
+"""Các phần của máy chủ, mỗi phần một việc. van-phong/server.py chỉ nạp các phần theo thứ tự PHAN rồi chạy các vòng lặp và trang.
+
+Mã trong một phần dùng thẳng mọi tên của nen (from thienkhu.may_chu.nen import *: cấu hình, khoá, snap, emit, logerr...);
+tên của phần khác thì gọi qua tên phần: mc.ke_hoach.kh_tick(), mc.tai_lieu.TL. Không phần nào gán lại tên của nen lúc chạy,
+chỉ sửa tại chỗ (snap.update, events.append), vì mỗi phần giữ bản chép của các tên đó.
+Giữ đúng thứ tự nạp: có phần dùng tên của phần đứng trước ngay lúc nạp (phong cần doi_may và so_sach, bao_cao cần ao).
+"""
+PHAN = ('nen', 'quet', 'dong_bo', 'cap_nhat', 'sao_luu', 'tro_ly', 'ke_hoach', 'tai_lieu', 'ban', 'quan_ly', 'lich', 'doi_may', 'so_sach', 'phong', 'ao',
+        'bao_cao', 'web')

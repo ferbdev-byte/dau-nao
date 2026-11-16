@@ -1,0 +1,288 @@
+# -*- coding: utf-8 -*-
+"""Tài liệu: mục lục, phiếu xin tài liệu qua hộp thư, đặt tên và xếp tài liệu, chốt ngày, xin theo link Drive; các vòng tài liệu.
+"""
+from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
+from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+
+# ---------- Quay lay tai lieu: nhan vien noi mot cau, may chu dua dung file ve thu muc cua ho ----------
+# Trung tam ghi them hai thu vao thu muc nhan vien: cau tra loi trong _hop-thu\tra, va ban chep tai lieu trong Tai-lieu-nhan.
+# Tai lieu chung va cua chinh nguoi xin thi dua thang; cua nguoi khac thi cho chu duyet tren trang. Moi lan lay deu vao so cai.
+TL_DB = os.path.join(LOG_DIR, 'muc-luc.db')
+TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
+tl_lock = threading.Lock()
+TL_CHO = {}
+TL = {'tong': 0, 'quet': 0}
+CHOT_AT = hhmm('gio_chot_ngay', '19:00')       # sau gio nay cua mot ngay lam viec: xu ly het file cua ngay roi chot
+TL_CHOT_FILE = os.path.join(LOG_DIR, 'chot-ngay.json')
+TL_CHOT = {}
+TL_HONG = {}
+try:
+    with open(TL_CHOT_FILE, encoding='utf-8') as _f:
+        _j = json.load(_f)
+    if isinstance(_j, dict):
+        TL_CHOT.update(_j)
+except (OSError, ValueError):
+    pass
+TL_DEM, TL_BAO = {}, {}          # nguoi -> cac lan lay trong mot gio gan day; lan bao chu gan nhat
+TL_GAN = str(conf('dat_ten_tai_lieu', 'DAUNAO_DAT_TEN', '1')) != '0'   # tat thi so van tim duoc theo ten file va chu ben trong
+TL_XEP = str(conf('xep_tai_lieu', 'DAUNAO_XEP_TAI_LIEU', '1')) != '0'   # chep ban sao tai lieu da co ten vao Luu-tru theo muc
+
+
+def tl_luu():
+    try:
+        with open(TL_CHO_FILE + '.tam', 'w', encoding='utf-8') as f:
+            json.dump(TL_CHO, f, ensure_ascii=False, indent=1)
+        os.replace(TL_CHO_FILE + '.tam', TL_CHO_FILE)
+    except OSError:
+        logerr()
+
+
+def tl_nap():
+    try:
+        with open(TL_CHO_FILE, encoding='utf-8') as f:
+            j = json.load(f)
+        if isinstance(j, dict):
+            TL_CHO.update({k: v for k, v in j.items() if isinstance(v, dict)})
+    except (OSError, ValueError):
+        pass
+
+
+def tl_quet(han=None):
+    thay, mat, tong = tai_lieu.quet(KHO, TL_DB, han)
+    TL.update(tong=tong, quet=time.time())
+    return thay, mat, tong
+
+
+TL_LINK = {}          # ma phieu -> luc may chu thay lan dau mot phieu xin theo link Drive con dang cho lay file ve
+LINK_CHO = 150        # Ban Viec cho cau tra loi toi ba phut: qua ngan nay giay ma Drive chua tra file thi bao nguoi xin
+
+
+def drive_phong():
+    return next((p for p in mc.phong.PHONG if p.ma == 'drive'), None)
+
+
+def tl_link(ma, phieu, now):
+    """Phieu xin co duong link Google Docs, Sheets, Slides hay Drive. Tra ve None (khong phai link: xu ly nhu moi phieu), 'cho' (may chu dang lay
+    file ve tu Drive, chua tra loi), mot cau tra loi de ghi ngay, hoac phieu {'chon': id} de giao file theo luat thuong (file luong, nhan su cho duyet)."""
+    loai, fid = tai_lieu.link_drive(phieu.get('hoi'))
+    if not loai:
+        return None
+    if loai == 'thu-muc':
+        return {'tt': 'khong-thay', 'loi': 'Đây là link của cả một thư mục. Mở thư mục đó, bấm chuột phải vào đúng file cần lấy, chọn Chia sẻ rồi Sao chép đường liên kết, và dán link của file.'}
+    if loai != 'tep':
+        return {'tt': 'khong-thay', 'loi': 'Link này không trỏ tới một file trên Google Drive. Mở file, bấm Chia sẻ rồi Sao chép đường liên kết, và dán lại link đó.'}
+    ph = drive_phong()
+    tt, rel = ph.theo_link(fid, now) if ph else ('chua', None)
+    if tt == 'cho':
+        if now - TL_LINK.setdefault(ma, now) < LINK_CHO:
+            return 'cho'
+        return {'tt': 'khong-thay', 'loi': 'Google Drive trả file về chậm. Máy chủ vẫn đang lấy; vài phút nữa dán lại link này.'}
+    if tt == 'chua':
+        return {'tt': 'khong-thay', 'loi': 'Máy chủ chưa nối Google Drive của công ty nên chưa lấy được file theo link. Báo người điều hành.'}
+    if tt != 'co' or not rel:
+        return {'tt': 'khong-thay', 'loi': 'File trong link này không nằm trong thư mục Drive của công ty nên máy chủ không lấy. Nhờ người tạo file chuyển nó vào thư mục chung '
+                                           'của công ty trên Drive, hoặc mở file, chọn Tệp rồi Tải xuống, và thả file vừa tải vào Bàn Việc.'}
+    d = tai_lieu.quet_mot(KHO, TL_DB, rel)
+    if not d:
+        return {'tt': 'khong-thay', 'loi': 'Máy chủ đã lấy file này về nhưng không đưa ra được (file rỗng, hoặc tên giống mật khẩu). Báo người điều hành.'}
+    return {'chon': d['id']}
+
+
+def tl_tick():
+    with lock:
+        names = [u['name'] for u in snap['staff_base']]
+    now = time.time()
+    for m in [m for m, t in TL_LINK.items() if now - t > 3600]:      # phieu xin theo link da bi don khoi hop thu
+        TL_LINK.pop(m, None)
+    with tl_lock:   # nguoi xin khong con thu muc (nghi viec, thu muc thu nghiem da don): phieu cho duyet cua ho het nghia
+        mat = [m for m, x in TL_CHO.items() if not os.path.isdir(os.path.join(KHO, 'Nhan-vien', str(x.get('nguoi', '')) or '?'))]
+        for m in mat:
+            del TL_CHO[m]
+        if mat:
+            tl_luu()
+    for n in names:
+        for ma, phieu in tai_lieu.phieu_cho(KHO, n, hop_thu.TEN):
+            gan = [t for t in TL_DEM.get(n, []) if now - t < 3600]
+            TL_DEM[n] = gan
+            if len(gan) >= tai_lieu.GIOI_HAN_GIO:   # mot may lay hang loat: dung lai va bao chu
+                tai_lieu.tra_loi(KHO, n, ma, {'tt': 'tu-choi', 'loi': 'Bạn đã lấy %d tài liệu trong một giờ nên máy chủ tạm dừng. Cần lấy thêm thì báo người điều hành.' % len(gan)}, hop_thu.TEN)
+                if now - TL_BAO.get(n, 0) > 3600:
+                    TL_BAO[n] = now
+                    emit('doc', '%s lấy %d tài liệu trong một giờ, máy chủ tạm dừng đưa tài liệu cho người này' % (n, len(gan)), owner=n)
+                continue
+            try:
+                kq = tl_link(ma, phieu, now)
+            except Exception:
+                logerr()
+                kq = {'tt': 'khong-thay', 'loi': 'Máy chủ gặp lỗi khi lấy file theo link này. Báo người điều hành.'}
+            if kq == 'cho':
+                continue                           # dang lay file tu Drive ve: luot sau tra loi
+            TL_LINK.pop(ma, None)
+            if isinstance(kq, dict) and 'tt' in kq:
+                tai_lieu.tra_loi(KHO, n, ma, kq, hop_thu.TEN)
+                mc.dong_bo.st_day(n)
+                continue
+            if kq:
+                phieu = kq
+            elif now - TL.get('quet', 0) > 15:     # file nguoi nay vua tha vao co the chua kip vao so: quet lai truoc khi tra, de "vua gui xong tim khong thay" khong xay ra
+                try:
+                    tl_quet(3)
+                except Exception:
+                    logerr()
+            tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
+            tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
+            mc.dong_bo.st_day(n)
+            if giao:
+                TL_DEM[n].append(now)
+            if cho:
+                with tl_lock:
+                    TL_CHO[ma] = {'nguoi': n, 'id': cho['id'], 'ten': cho['ten'], 'chu': tai_lieu.noi_o(cho), 'luc': time.time()}
+                    tl_luu()
+                emit('doc', '%s xin tài liệu “%s” trong %s, chờ duyệt' % (n, cho['ten'], tai_lieu.noi_o(cho)), owner=n)
+            elif giao:
+                emit('doc', '%s lấy tài liệu “%s” từ %s' % (n, giao['ten'], tai_lieu.thu_muc_xem(giao)), owner=n)
+
+
+def ca_chot(now=None):
+    """Dang trong ca chot ngay khong: tu gio chot (mac dinh 19:00) toi 6 gio sang hom sau, cua mot ngay lam viec (thu hai den thu bay).
+    Tra ve ngay duoc chot (datetime.date) hoac None."""
+    now = now or datetime.datetime.now()
+    if (now.hour, now.minute) >= CHOT_AT:
+        ngay = now.date()
+    elif now.hour < 6:
+        ngay = now.date() - datetime.timedelta(days=1)
+    else:
+        return None
+    return ngay if ngay.weekday() != 6 else None
+
+
+def tl_gan():
+    """Nho dau nao dat ten va xep muc cho vai tai lieu chua co ten. Dau nao chi doc; ma kiem ket qua roi moi ghi vao so.
+    Trong ca chot ngay moi lan goi nhieu tai lieu hon. Tai lieu giong mot mau nguoi dieu hanh da tu tay xep thi duoc dan kem mau do."""
+    ds = tai_lieu.can_gan(TL_DB, tai_lieu.GAN_CA_DEM if ca_chot() else tai_lieu.GAN_MOI_LAN)
+    if not ds or not os.path.exists(CLAUDE):
+        return 0
+    mau = {i: tai_lieu.mau_giong(TL_DB, chu) for i, _d, _t, chu in ds}
+    out, hong = mc.tro_ly.dau_nao_nghi(tai_lieu.loi_gan(ds, mau), 'ten')
+    if hong and not out:
+        # het quy, hoac dau nao khong chay duoc: de nguyen hang cho, khong danh dau "khong doc duoc". Cung mot lo hong ba lan lien thi moi coi la khong doc duoc, de khong ket mai
+        TL_HONG.update(lo=ds[0][0], so=TL_HONG.get('so', 0) + 1 if TL_HONG.get('lo') == ds[0][0] else 1)
+        if TL_HONG['so'] < 3 or 'chạm trần' in hong:
+            return 0
+    TL_HONG.clear()
+    n = tai_lieu.ghi_gan(TL_DB, ds, out, time.time())
+    TL.update(tai_lieu.thong_ke(TL_DB))
+    if n:
+        emit('doc', 'Đầu não đặt tên và xếp mục cho %d tài liệu mới' % n)
+    return len(ds)
+
+
+def _ngay_khoang(ngay):
+    t = datetime.datetime.combine(ngay, datetime.time()).timestamp()
+    return t, t + 86400
+
+
+def tl_chot():
+    """Chot ngay: sau gio chot cua mot ngay lam viec, khi hang cho dat ten da het (hoac quy goi AI cua viec nay da can), ghi lai mot lan
+    hom nay moi ban day len bao nhieu file, xep vao dau, file nao khong doc duoc."""
+    ngay = ca_chot()
+    if not ngay or TL_CHOT.get('ngay') == ngay.isoformat():
+        return None
+    con = tai_lieu.thong_ke(TL_DB).get('cho_ten', 0)
+    if con and TL_GAN and os.path.exists(CLAUDE) and (not mc.tro_ly.TL_TRAN or mc.tro_ly.ai_xem()['ten'] < mc.tro_ly.TL_TRAN):
+        return None      # con dang lam: chot khi xong
+    ck = tai_lieu.chot_ngay(TL_DB, *_ngay_khoang(ngay))
+    TL_CHOT.clear()
+    TL_CHOT.update(ngay=ngay.isoformat(), luc=time.time(), tong=ck['tong'], co_ten=ck['co_ten'], cho=ck['cho'], khong_doc=ck['khong_doc'], so_ban=len(ck['ban']))
+    try:
+        with open(TL_CHOT_FILE, 'w', encoding='utf-8') as f:
+            json.dump(TL_CHOT, f)
+    except OSError:
+        logerr()
+    if ck['tong']:
+        emit('doc', 'Chốt ngày %s: nhận %d file từ %d bàn, đã đặt tên và xếp mục %d%s%s' % (ngay.strftime('%d/%m'), ck['tong'], len(ck['ban']), ck['co_ten'],
+             (', %d file không đọc được' % ck['khong_doc']) if ck['khong_doc'] else '', (', %d file còn chờ sang mai' % ck['cho']) if ck['cho'] else ''))
+    return ck
+
+
+def tl_xep():
+    """Chep ban sao tai lieu cong viec da co ten vao Luu-tru theo muc. File goc cua nhan vien khong bi dung toi."""
+    tai_lieu.ke_thua(TL_DB)
+    ra = tai_lieu.xep(KHO, TL_DB, bo_chu=(mc.doi_may.DOI_NGUOI,))
+    if ra:
+        tl_quet()
+        tai_lieu.ke_thua(TL_DB)
+        TL.update(tai_lieu.thong_ke(TL_DB))
+        emit('doc', 'Xếp %d tài liệu vào kho lưu trữ: %s' % (len(ra), '; '.join('%s (của %s)' % (os.path.basename(d), c) for d, c in ra[:3]) + ('...' if len(ra) > 3 else '')))
+    return len(ra)
+
+
+def tl_gan_loop():
+    time.sleep(30)
+    while True:
+        try:
+            lam = tl_gan() if TL_GAN else 0
+            if TL_XEP:
+                tl_xep()
+            tl_chot()
+        except Exception:
+            logerr()
+            lam = 0
+        time.sleep(15 if lam else 90)
+
+
+def tl_loop():
+    while True:
+        try:
+            if time.time() - TL['quet'] > 60:
+                tl_quet(20)                  # lan dau keo ca Drive cong ty ve co the co hang nghin file: moi luot doc toi da hai muoi giay, phieu xin khong phai cho
+                TL.update(tai_lieu.thong_ke(TL_DB))
+            tl_tick()
+        except Exception:
+            logerr()
+        time.sleep(1.5)      # nguoi xin tai lieu dang ngoi cho: xem hop thu day hon
+
+
+def tl_act(do, b):
+    ma = str(b.get('ma', ''))
+    with tl_lock:
+        x = TL_CHO.get(ma)
+        if not x:
+            return {'error': 'Phiếu xin này không còn chờ duyệt.'}
+        if do == 'doc_no':
+            del TL_CHO[ma]
+            tl_luu()
+    if do == 'doc_no':
+        tai_lieu.tra_loi(KHO, x['nguoi'], ma, {'tt': 'tu-choi', 'loi': 'Người điều hành không duyệt cho lấy tài liệu “%s”.' % x['ten']}, hop_thu.TEN)
+        emit('doc', 'Người điều hành không duyệt cho %s lấy “%s”' % (x['nguoi'], x['ten']), owner=x['nguoi'])
+        return {'msg': 'Đã từ chối.'}
+    d = tai_lieu.lay(TL_DB, x['id'])
+    if not d or not os.path.isfile(os.path.join(KHO, d['duong'])):
+        return {'error': 'Tài liệu đó không còn trong kho.'}
+    try:
+        f = tai_lieu.giao(KHO, x['nguoi'], d)
+    except OSError:
+        logerr()
+        return {'error': 'Không chép được tài liệu.'}
+    tai_lieu.tra_loi(KHO, x['nguoi'], ma, {'tt': 'da-giao', 'ds': [tai_lieu._gon(d, x['nguoi'])], 'file': f}, hop_thu.TEN)
+    mc.dong_bo.st_day(x['nguoi'])
+    with tl_lock:
+        TL_CHO.pop(ma, None)
+        tl_luu()
+    emit('doc', 'Người điều hành duyệt: %s nhận tài liệu “%s” từ %s' % (x['nguoi'], d['ten'], tai_lieu.noi_o(d)), owner=x['nguoi'])
+    return {'msg': 'Đã giao “%s” cho %s.' % (d['ten'], x['nguoi'])}
+
+
+def tl_can_de_y():
+    with tl_lock:
+        ds = sorted(TL_CHO.items(), key=lambda kv: kv[1].get('luc', 0))
+    now = time.time()
+    qua = [{'muc': 'cao', 'ma': 'tl-nhieu-' + n, 'text': '%s đã lấy %d tài liệu trong một giờ. Máy chủ tạm dừng đưa tài liệu cho người này.' % (n, len([t for t in ts if now - t < 3600])),
+            'goi_y': 'Nếu không phải việc đã giao: xoá thiết bị của người này trong Syncthing trên máy chủ. Giới hạn tự mở lại sau một giờ.', 'ai': ''}
+           for n, ts in TL_DEM.items() if len([t for t in ts if now - t < 3600]) >= tai_lieu.GIOI_HAN_GIO]
+    if TL_CHOT.get('khong_doc') and now - TL_CHOT.get('luc', 0) < 86400:
+        qua.append({'muc': 'thap', 'ma': 'chot-khong-doc-' + str(TL_CHOT.get('ngay')), 'text': 'Chốt ngày %s: %d file các bàn đẩy lên không đọc được nên chưa có tên và mục.' % (TL_CHOT.get('ngay'), TL_CHOT['khong_doc']),
+                    'goi_y': 'Mở thẻ Tài liệu, chọn "Chưa đặt tên", rồi bấm Xếp lại ở từng file để tự đặt mục và tên. Tên file có trong báo cáo sáng.', 'ai': ''})
+    return qua + [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong %s.' % (x['nguoi'], x['ten'], x['chu'] if str(x['chu']).startswith(('kho', 'thư mục', 'Drive')) else 'thư mục của %s' % x['chu']),
+             'goi_y': 'Duyệt thì tài liệu tự về thư mục Tai-lieu-nhan của %s.' % x['nguoi'], 'do': {'do': 'doc_ok', 'ma': ma}, 'nut': 'Duyệt và giao', 'ai': ''}
+            for ma, x in ds[:10]]

@@ -1,0 +1,227 @@
+# -*- coding: utf-8 -*-
+"""Các bàn: tài khoản Bàn Việc, góp ý, máy xin nối, bàn chạy Bàn Việc cũ, bản trạng thái gửi về máy nhân viên (trang-thai.json).
+"""
+from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
+from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+
+
+def tk_act(do, b):
+    """Tai khoan Ban Viec cua tung ban: cap mat khau tam ngau nhien, khoa hoac mo khoa, doi quyen. May chu chi ghi muoi va ma bam vao thu muc cua dung ban do;
+    mat khau tam chi nam trong cau tra loi cua dung lan cap do, khong duoc luu va khong vao nhat ky."""
+    nguoi = str(b.get('staff', ''))
+    with lock:
+        names = [u['name'] for u in snap['staff_base']]
+    if nguoi not in names:
+        return {'error': 'Không có nhân viên đó trong kho.'}
+    if nguoi == mc.doi_may.DOI_NGUOI:
+        return {'error': 'Đội máy chủ làm ngay trên máy host, không dùng Bàn Việc nên không cần tài khoản.'}
+    now = time.time()
+    quyen = ['ke-toan'] if b.get('ke_toan') else []
+    try:
+        if do == 'tk_cap':
+            mk = tai_khoan.sinh_mat_khau()
+            tai_khoan.ghi(KHO, nguoi, tai_khoan.soan(nguoi, mk, quyen, now))
+            emit('hub', 'Người điều hành cấp mật khẩu tạm Bàn Việc cho %s, tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
+            # mat khau tam di rieng mot khoa, khong nam trong 'msg': 'msg' duoc ghi vao nhat ky, khoa nay thi khong
+            return {'msg': 'Đã cấp mật khẩu tạm cho bàn %s, tài khoản %s. Đưa cho người dùng bàn đó; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.' % (nguoi, 'kế toán' if quyen else 'văn phòng'), 'mat_khau_tam': mk}
+        cu = tai_khoan.moi_nhat(KHO, nguoi)
+        if not cu:
+            return {'error': '%s chưa có tài khoản. Cấp mật khẩu tạm trước.' % nguoi}
+        if do == 'tk_khoa':
+            khoa = not cu.get('khoa')
+            tai_khoan.doi(KHO, nguoi, now, khoa=khoa)
+            emit('hub', 'Người điều hành %s tài khoản Bàn Việc của %s' % ('khoá' if khoa else 'mở khoá', nguoi), owner=nguoi)
+            return {'msg': ('Đã khoá tài khoản của %s. Bàn Việc trên máy đó không vào được nữa sau khi đồng bộ.' if khoa else 'Đã mở khoá tài khoản của %s. Mật khẩu vẫn như cũ.') % nguoi}
+        tai_khoan.doi(KHO, nguoi, now, quyen=quyen)
+        emit('hub', 'Người điều hành đổi tài khoản Bàn Việc của %s thành tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
+        return {'msg': ('Bàn %s giờ là tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách cuối ngày.' if quyen else 'Bàn %s giờ là tài khoản văn phòng: Bàn Việc mở ra bàn làm việc.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
+    except OSError:
+        logerr()
+        return {'error': 'Không ghi được file tài khoản, xem server.log.'}
+
+
+# ---------- Gop y cua cac ban: nguoi dieu hanh doc va dap tren trang. Noi dung gop y la du lieu, khong bao gio dua cho dau nao hay quan ly ----------
+GY = {'luc': 0.0, 'ds': [], 'da_bao': None}
+GY_BAO_FILE = os.path.join(LOG_DIR, 'gop-y-da-bao.json')
+
+
+def gy_ds(moi=False):
+    """Gop y cua moi ban, doc lai nhieu nhat hai muoi giay mot lan. Gop y moi toi thi ghi mot dong nhat ky (khong kem noi dung)."""
+    now = time.time()
+    if moi or now - GY['luc'] > 20:
+        with lock:
+            names = [u['name'] for u in snap.get('staff_base', []) if u['name'] != mc.doi_may.DOI_NGUOI]
+        ds = gop_y.doc(KHO, names)
+        if GY['da_bao'] is None:
+            try:
+                with open(GY_BAO_FILE, encoding='utf-8') as f:
+                    GY['da_bao'] = set(json.load(f))
+            except (OSError, ValueError, TypeError):
+                GY['da_bao'] = set()
+        la = [g for g in ds if g['ban'] + '/' + g['ma'] not in GY['da_bao']]
+        for g in la:
+            emit('doc', 'Bàn %s gửi một góp ý (%s)' % (g['ban'], g['loai']), owner=g['ban'])
+        if la:
+            GY['da_bao'] = {g['ban'] + '/' + g['ma'] for g in ds}
+            try:
+                os.makedirs(LOG_DIR, exist_ok=True)
+                with open(GY_BAO_FILE, 'w', encoding='utf-8') as f:
+                    json.dump(sorted(GY['da_bao']), f)
+            except OSError:
+                logerr()
+        GY.update(luc=now, ds=ds)
+    return GY['ds']
+
+
+def gy_can_de_y():
+    return [{'muc': 'thap', 'ma': 'gy-%s-%s' % (g['ban'], g['ma']), 'text': 'Bàn %s góp ý (%s): %s' % (g['ban'], g['loai'], g['nd']),
+             'goi_y': 'Người gửi: %s%s. Viết vài chữ trả lời rồi bấm nút; để trống cũng được. Người gửi thấy ngay trong Bàn Việc của họ.' % (g['nguoi'] or g['ban'], (', máy ' + g['may']) if g['may'] else ''),
+             'do': {'do': 'gy_xem', 'ban': g['ban'], 'ma': g['ma']}, 'nut': 'Đã xem', 'nhap': '', 'nhap_ten': 'Trả lời', 'nhap_dai': gop_y.DAI_TRA, 'ai': ''}
+            for g in gy_ds() if not g['xem']][:8]
+
+
+# ---------- May moi xin noi vao kho: chu duyet bang mot nut tren trang, khong ai phai mo Syncthing ----------
+# Tram tren may moi tu them may chu vao Syncthing cua no. Syncthing o day thay mot may la xin noi; trung tam hien len Can de y.
+# Chu dat ten nhan vien va bam Duyet: trung tam them may do, tao thu muc rieng, chia se thu muc do va Chung. Khong tu nhan may nao.
+MAY = {'cho': [], 'luc': 0}
+_TEN_NV = re.compile(r'^[A-Za-z0-9][A-Za-z0-9\-]{1,29}$')
+
+
+def may_quet():
+    ds = mc.dong_bo.st_goi('/rest/cluster/pending/devices') or {}
+    MAY['cho'] = [{'id': i, 'ten': str(v.get('name') or '')[:60], 'dia_chi': str(v.get('address') or '')[:60]} for i, v in sorted(ds.items())][:10]
+    MAY['luc'] = time.time()
+
+
+def may_goi_y(ten):
+    t = re.sub(r'[^A-Za-z0-9]+', '-', tai_lieu.chuan(ten)).strip('-')
+    return (t[:1].upper() + t[1:30]) if t else 'Nhan-vien-moi'
+
+
+def may_can_de_y():
+    return [{'muc': 'vua', 'ma': 'may-' + m['id'][:7], 'text': 'Máy “%s” xin nối vào kho.' % (m['ten'] or m['id'][:7]),
+             'goi_y': 'Chỉ duyệt khi biết chắc đây là máy của ai. Đặt tên nhân viên (chữ không dấu, số, gạch ngang) rồi bấm Duyệt: máy chủ tự tạo thư mục riêng và chia sẻ thư mục Chung cho máy này.',
+             'do': {'do': 'dev_ok', 'id': m['id']}, 'nut': 'Duyệt máy này', 'nhap': may_goi_y(m['ten']), 'ai': ''} for m in MAY['cho']]
+
+
+def may_act(do, b):
+    mid = str(b.get('id', ''))
+    m = next((x for x in MAY['cho'] if x['id'] == mid), None)
+    if not m:
+        return {'error': 'Máy này không còn trong danh sách xin nối.'}
+    if do == 'dev_no':
+        mc.dong_bo.st_goi('/rest/cluster/pending/devices?device=' + urllib.parse.quote(mid), method='DELETE')
+        may_quet()
+        emit('device', 'Người điều hành từ chối máy “%s” xin nối vào kho' % (m['ten'] or mid[:7]))
+        return {'msg': 'Đã từ chối.'}
+    ten = str(b.get('ten', '')).strip()
+    if not _TEN_NV.match(ten):
+        return {'error': 'Tên nhân viên chỉ gồm chữ không dấu, số và gạch ngang, từ 2 đến 30 ký tự. Ví dụ: Lan, Hung-ke-toan.'}
+    nha = os.path.join(KHO, 'Nhan-vien', ten)
+    folders = mc.dong_bo.st_goi('/rest/config/folders')
+    if os.path.isdir(nha) or any(os.path.normcase(f['path'].rstrip('\\/')) == os.path.normcase(nha) for f in folders):
+        return {'error': 'Đã có nhân viên tên %s. Chọn tên khác.' % ten}
+    toi = mc.dong_bo.st_goi('/rest/system/status')['myID']
+    may = mc.dong_bo.st_goi('/rest/config/defaults/device')
+    may.update(deviceID=mid, name='%s (%s)' % (ten, m['ten'] or mid[:7]))
+    mc.dong_bo.st_goi('/rest/config/devices', may)
+    os.makedirs(nha)
+    f = mc.dong_bo.st_goi('/rest/config/defaults/folder')
+    f.update(id='nv-' + ten.lower(), label=ten, path=nha, type='sendreceive', devices=[{'deviceID': toi}, {'deviceID': mid}])
+    mc.dong_bo.st_goi('/rest/config/folders', f)
+    chung = next((x for x in folders if os.path.normcase(x['path'].rstrip('\\/')) == os.path.normcase(os.path.join(KHO, 'Chung'))), None)
+    if chung and not any(d['deviceID'] == mid for d in chung['devices']):
+        chung['devices'].append({'deviceID': mid})
+        mc.dong_bo.st_goi('/rest/config/folders/' + urllib.parse.quote(chung['id']), chung, 'PUT')
+    may_quet()
+    emit('device', 'Người điều hành duyệt máy “%s” vào kho với tên nhân viên %s' % (m['ten'] or mid[:7], ten), owner=ten)
+    return {'msg': 'Đã thêm %s. Thư mục riêng và thư mục Chung sẽ tự về máy đó; Bàn Việc bên đó tự chạy tiếp.' % ten + ('' if chung else ' Thư mục Chung chưa có trong Syncthing nên chưa chia sẻ được.')}
+
+
+def ban_viec_bu(now=None):
+    """Ban nao dang truc ma con chay Ban Viec cu hon ban dang phat hanh qua thu muc Chung, sau khi da cho du lau: dat ban moi vao hop thu cua chinh ban do
+    (thu muc lam viec cua ban luon dong bo duoc, ke ca khi may do chua thay thu muc Chung). Tra ve ten cac ban vua duoc dat."""
+    now = now or time.time()
+    nguon = os.path.join(KHO, 'Chung', 'Claude', 'tram')
+    ph = hop_thu.ban_phat_hanh(nguon)
+    with lock:
+        ds = [(u['name'], list(u.get('agents') or []), (u.get('may_nay') or {}).get('thay'), (u.get('may_nay') or {}).get('ban')) for u in snap.get('staff_base', [])]
+    ra = []
+    for ten, agents, thay, ban_ke in ds:
+        if ten == mc.doi_may.DOI_NGUOI or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
+            continue
+        try:
+            if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):
+                ra.append(ten)
+                emit('sys', 'Bàn %s còn chạy Bàn Việc bản cũ và chưa tự cập nhật được qua thư mục Chung: máy chủ đặt bản %d vào hộp thư của bàn đó' % (ten, ph['phien_ban']))
+        except OSError:
+            logerr()
+    return ra
+
+
+def ban_viec_bu_loop():
+    time.sleep(50)
+    while True:
+        try:
+            ban_viec_bu()
+        except Exception:
+            logerr()
+        time.sleep(60)
+
+
+def may_loop():
+    while True:
+        try:
+            may_quet()
+        except Exception:
+            MAY['cho'] = []
+        time.sleep(20)
+
+
+# ---------- Ban trang thai cho Tram: nhan vien thay van phong 3D tren may minh ----------
+# May chu chi nghe o 127.0.0.1, nen Tram khong goi thang duoc. Thay vao do may chu ghi mot ban trang thai da luoc vao
+# Chung\Claude (thu muc dong bo ve moi may). Ban nay khong co viec cua tung nguoi, ke hoach, dieu can de y, hay nhat ky.
+TT_FILE = os.path.join(KHO, 'Chung', 'Claude', 'trang-thai.json')
+TT = {'khoa': '', 'luc': 0}
+
+
+def tt_cong_khai():
+    s = mc.web.snapshot(0)
+    for k in ('tasks', 'watch', 'ke_hoach', 'events', 'update'):
+        s[k] = [] if k != 'update' else {}
+    s['quan_ly'] = {'bat': mc.quan_ly.QL_BAT, 'lan_cuoi': 0, 'qd': []}
+    s['kinh_nghiem'] = {'bat': mc.tro_ly.KN_BAT, 'ds': []}      # gop y co the nhac toi giay to rieng cua tung nguoi
+    s['last_event'] = 0
+    for u in s.get('staff', []):
+        u.pop('tai_khoan', None)
+        for a in u.get('agents', []):
+            if a.get('viec'):
+                a['viec'] = 'Đang làm việc' if a.get('active') else 'Đang chờ việc'
+    s['backup'] = dict(s.get('backup') or {}, noi_loi='', noi_link='')   # link dang nhap chi mo duoc tren may chu, khong dua ve may nhan vien
+    return s
+
+
+def tt_ghi():
+    s = tt_cong_khai()
+    khoa = json.dumps({k: v for k, v in s.items() if k not in ('now', 'muc_luc', 'hourly')}, sort_keys=True, ensure_ascii=False)
+    khoa = re.sub(r'"(last|luc|t|quet|updated|created|seen|free)": [0-9.e+]+', '', khoa)
+    now = time.time()
+    if khoa == TT['khoa'] and now - TT['luc'] < 120:   # khong doi gi thi hai phut moi ghi mot lan, de Tram biet may chu con song
+        return False
+    if not os.path.isdir(os.path.dirname(TT_FILE)):
+        return False
+    with open(TT_FILE + '.tam', 'w', encoding='utf-8') as f:
+        json.dump(s, f, ensure_ascii=False)
+    os.replace(TT_FILE + '.tam', TT_FILE)
+    TT.update(khoa=khoa, luc=now)
+    return True
+
+
+def tt_loop():
+    time.sleep(8)
+    while True:
+        try:
+            tt_ghi()
+        except Exception:
+            logerr()
+        time.sleep(20)

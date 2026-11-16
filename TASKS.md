@@ -11,6 +11,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
+- [ ] Sáu file lời dặn trợ lý trong `.claude/` còn trỏ vào `server.py` cũ (máy không được ghi vào `.claude`): `SENS`, `SENS_GLOBS` nay ở `van-phong/thienkhu/may_chu/nen.py` (`skills/quet-file-nhay-cam`, `skills/ghep-may-nhan-vien`, `agents/ket-sat.md`), `workdays_since` ở `thienkhu/may_chu/bao_cao.py` (`skills/kiem-tra-suc-khoe`); Thợ Trang (`agents/tho-trang.md`, `skills/sua-trang-van-phong`) sửa máy chủ thì nay sửa cả `van-phong/thienkhu/may_chu/`. — Ai: chủ
 - [ ] (Không bắt buộc) Cho CI lưu ảnh từng thẻ giao diện mỗi PR: trong `.github/workflows/kiem-thu.yml`, bước `Kiem thu` thêm `ANH_GIAO_DIEN: anh` vào `env`; ngay sau bước đó thêm bước `- uses: actions/upload-artifact@v4` với `if: always()` và `with:` gồm `name: anh-giao-dien`, `path: anh`. Máy không tự sửa được file workflow. — Ai: chủ
 
 ## Tiếp theo (máy làm được)
@@ -19,7 +20,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 - [x] Đợt 1: công cụ triển khai và phát hành vào `cong-cu/`; phát hành Bàn Việc một lệnh; vòng lặp nền chạy qua `thienkhu/vong.py` (lỗi trùng ghi một lần mỗi giờ, log xoay vòng, vòng lỗi liên tục lên Cần để ý); vòng AI Lab thôi ghi lỗi mỗi 6 giây khi ứng dụng điều phối tắt. — Ai: Claude
 - [x] Đợt 2: kiểm thử chuyển vào `tests/` theo vùng, `van-phong/test_server.py` chỉ còn là lệnh chạy; hộp thư mẫu `tests/mau-hop-thu` hai bên cùng đọc; kiểm giao diện bằng Chrome hay Edge không cửa sổ, chạy cả trong CI. Tìm ra và sửa: máy không có WebGL thì cả trang chết. — Ai: Claude
-- [ ] Đợt 3: `server.py` chỉ còn phần ghép nối: vòng lặp về mô-đun của nó trong `thienkhu`, đường API sang `thienkhu/web.py`. — Ai: Claude
+- [x] Đợt 3: `server.py` chỉ còn nạp các phần rồi chạy; mã việc dời nguyên văn vào `thienkhu/may_chu/`, mỗi việc một file (vòng lặp về phần của nó, lệnh từ trang và `/api` ở `web.py`); kiểm thử không đổi. — Ai: Claude
 - [ ] Đợt 4: nguồn trang tách thành `src/css/`, `src/js/`; `@layer`; xoá luật CSS cũ bị đè; thư viện vào `vendor/`. Xong thì phát hành Bàn Việc bản 26 (mang luôn bản sửa lỗi không có WebGL của đợt 2). — Ai: Claude
 - [ ] Đợt 5: tài liệu vào `docs/`, gộp tài liệu trùng, PROGRESS chỉ giữ phần gần, số bản Bàn Việc ra `tram/phien-ban.json`. — Ai: Claude
 

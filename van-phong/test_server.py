@@ -54,7 +54,10 @@ if __name__ == '__main__':
         con = [c for c in chon if c not in lop and c.split('.')[0] not in lop and c not in {t for _, t in lop.values()}]
         if con:
             raise SystemExit('Không có kiểm thử: %s' % ', '.join(con))
-        ok = unittest.TextTestRunner(verbosity=1, warnings=None if sys.warnoptions else 'default').run(bo(lop, chon)).wasSuccessful()   # như unittest.main
+        kq = unittest.TextTestRunner(verbosity=1, warnings=None if sys.warnoptions else 'default').run(bo(lop, chon))   # như unittest.main
+        for t, ly_do in kq.skipped:
+            print('bỏ qua %s: %s' % (t.id(), ly_do), file=sys.stderr)
+        ok = kq.wasSuccessful()
     finally:
         if 'khung' in sys.modules:
             sys.modules['khung'].don()
