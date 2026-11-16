@@ -82,7 +82,7 @@ MK_TAM, MK_RIENG = 'MAUT-HUKE-EMTH', 'mat-khau-mau-cua-lan'          # mật kh�
 
 class HaiBenCungHieu(unittest.TestCase):
     """Hợp đồng hộp thư. Máy chủ (van-phong/thienkhu) và Bàn Việc (tram) không dùng chung mã, chỉ gặp nhau qua file trong thư mục của bàn.
-    tests/mau-hop-thu giữ một mẫu cho mỗi loại file trong GIAO-THUC.md. Hai bên cùng đọc mẫu và phải hiểu như nhau; bên ghi phải ghi ra đúng dạng mẫu."""
+    tests/mau-hop-thu giữ một mẫu cho mỗi loại file trong docs/GIAO-THUC.md. Hai bên cùng đọc mẫu và phải hiểu như nhau; bên ghi phải ghi ra đúng dạng mẫu."""
 
     def setUp(self):
         self.kho = tempfile.mkdtemp(dir=TMP)

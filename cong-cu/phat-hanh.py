@@ -9,7 +9,7 @@
 4. Phát hành: gỡ phiếu cũ, chép Tram.exe, ghi phiếu phien-ban.json; Syncthing đưa về mọi máy, Bàn Việc tự thay mình.
    --dat-ngay <bàn>: đặt luôn bản mới vào hộp thư cập nhật của các bàn này (máy chưa thấy thư mục Chung vẫn nhận được);
    các bàn khác máy chủ tự đặt khi thấy chạy bản cũ quá lâu.
-5. Làm lại gói tải về app\\BanViec-Bao-Long-Scrap.zip từ tram/goi (tờ hướng dẫn, PDF), DUNG-HANG-NGAY.md, file exe vừa thử,
+5. Làm lại gói tải về app\\BanViec-Bao-Long-Scrap.zip từ tram/goi (tờ hướng dẫn, PDF), docs/DUNG-HANG-NGAY.md, file exe vừa thử,
    và may-chu.txt (app\\may-chu.txt, hay lấy từ gói cũ). Gói này và may-chu.txt nằm ngoài git."""
 import argparse
 import hashlib
@@ -75,7 +75,7 @@ def goi_tai_ve(exe):
             f.write(mc)
     hd = open(os.path.join(REPO, 'tram', 'goi', 'HUONG-DAN.txt'), encoding='utf-8').read().replace('\r\n', '\n').replace('\n', '\r\n')
     tep = {GOC_ZIP + 'HUONG-DAN.txt': hd.encode('utf-8'), GOC_ZIP + 'may-chu.txt': mc, GOC_ZIP + 'BanViec.exe': open(exe, 'rb').read(),
-           GOC_ZIP + 'DUNG-HANG-NGAY.txt': open(os.path.join(REPO, 'DUNG-HANG-NGAY.md'), 'rb').read(),
+           GOC_ZIP + 'DUNG-HANG-NGAY.txt': open(os.path.join(REPO, 'docs', 'DUNG-HANG-NGAY.md'), 'rb').read(),
            GOC_ZIP + TEN_PDF: open(os.path.join(REPO, 'tram', 'goi', TEN_PDF), 'rb').read()}
     with zipfile.ZipFile(z + '.tam', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for n in sorted(tep):

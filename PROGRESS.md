@@ -6,6 +6,7 @@ Cập nhật lần cuối: 17/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 17/11/2026 | #114 | Nâng cấu trúc, đợt 5: tài liệu. Gốc repo chỉ còn `README.md`, `CLAUDE.md`, `TASKS.md`, `PROGRESS.md`; mười một tài liệu khác vào `docs/`. `ARCHITECTURE.md` gộp vào đầu `docs/KIEN-TRUC.md` thành mục Tóm tắt (công nghệ, thư mục, luồng dữ liệu; sửa chỗ cũ ghi Bàn Việc cài tay, không tự cập nhật). `RULES.md` gộp vào `CLAUDE.md`: một danh sách quy tắc bắt buộc và một mục quy tắc viết mã, không còn hai bản lệch nhau. `PROGRESS.md` chỉ giữ 30 dòng gần nhất, dòng cũ hơn ở `docs/tien-do/2026-11.md`. Chữ trên trang, lời dặn của trợ lý hỏi đáp và công cụ phát hành trỏ đúng chỗ mới. Không làm `tram/phien-ban.json`: tên đó đã là phiếu phát hành ở thư mục Chung và trong hộp thư từng bàn, còn số bản là thứ giữ Bàn Việc không bao giờ tự lùi bản; để nguyên trong `tram/tram.py` là chắc nhất. 222 kiểm thử. |
 | 17/11/2026 | #113 | Nâng cấu trúc, đợt 4: nguồn trang. `van-phong/src/head.html` và `s1.js`…`s6.js` tách theo việc: `dau.html`; 13 file `css/` (nền và biến màu, khung, văn phòng 3D, bảng, kế toán, sơ đồ, lệnh và việc, trang Bàn Việc, Astryx, tổng quan, trang chia đôi, bàn Bàn Việc, màn khoá); `than.html`; 10 file `js/` (dữ liệu, cảnh 3D, mô phỏng, camera, đọc trực tiếp, bảng điều hành, kế hoạch, vòng lặp, Bàn Việc, trang). `build.py` ghép theo thứ tự ghi sẵn và ra đúng từng byte `index.html` cũ. Thư viện (three.js r128, OrbitControls, GSAP 3.15.1, Lenis 1.3.27) vào `van-phong/vendor/` kèm `README.md` ghi phiên bản và giấy phép; địa chỉ trên trang không đổi. Bỏ 236 khai báo CSS chắc chắn bị đè (cùng ngữ cảnh, cùng bộ chọn, có luật sau khai báo lại) và 17 luật rỗng: CSS nhẹ 5,3 KB (4,3%). Ước lượng 30–40% trước đó sai: phần lớn CSS cũ vẫn thắng ở chỗ nào đó. Kiểm bằng chính Chrome: danh sách khai báo có thể thắng của hai bản giống hệt; chụp 18 màn (trang điều hành từng thẻ, Bàn Việc văn phòng, kế toán, màn khoá) trước và sau, không lệch điểm ảnh nào. Không làm `@layer`: thử bọc mỗi file CSS vào một lớp theo đúng thứ tự thì cả 18 màn đều lệch (nút đổi nền thành hình tròn, biểu tượng co lại thành một chấm, thẻ mất bóng), vì luật ở lớp sau thắng bất kể độ đặc hiệu. Bàn Việc bản 26: máy không hiển thị được 3D vẫn dùng đủ Bàn Việc (bản sửa của đợt 2). 222 kiểm thử. |
 | 17/11/2026 | #112 | Nâng cấu trúc, đợt 3: máy chủ chia phần. `server.py` từ 3.131 dòng còn chừng 70 dòng: chỉ nạp các phần rồi chạy vòng lặp và trang. Mã dời nguyên văn sang `van-phong/thienkhu/may_chu/`, mỗi việc một file: `nen` (cấu hình, đường dẫn, khoá, trạng thái chung, emit, logerr), `quet`, `dong_bo`, `cap_nhat`, `sao_luu`, `tro_ly`, `ke_hoach`, `tai_lieu`, `ban`, `quan_ly`, `lich`, `doi_may`, `so_sach`, `phong`, `ao`, `bao_cao`, `web`. Mỗi phần dùng thẳng tên của `nen`, gọi phần khác qua `mc.<phần>`. Dời bằng công cụ rồi kiểm bằng máy: bỏ tiền tố `mc.<phần>.` thì 296 câu lệnh cấp đầu và khối chạy chính giống hệt bản cũ; mọi tên mã dùng tới đều có thật. Kiểm thử không sửa bài nào (khung giữ cửa vào `srv` như cũ), thêm hai bài giữ quy ước không phần nào gán lại tên của `nen`. Bộ chạy kiểm thử in tên bài bị bỏ qua và lý do. Không đổi hành vi. |
 | 17/11/2026 | #111 | Nâng cấu trúc, đợt 2: kiểm thử. `van-phong/test_server.py` chỉ còn là lệnh chạy (CI và `cong-cu/kiem-thu.py` vẫn gọi nó; thêm tên file hay tên lớp để chạy một phần). 203 kiểm thử chuyển nguyên vào `tests/`, mỗi vùng một file: máy chủ, hộp thư, Bàn Việc, điều hành, tài liệu, Drive, kế toán, ngân hàng; `tests/khung.py` dựng kho và máy chủ tạm dùng chung; thứ tự chạy giữ như cũ. Hợp đồng hộp thư: `tests/mau-hop-thu` giữ một file mẫu cho mỗi loại file trong `GIAO-THUC.md` (việc, nhịp tim, xin tài liệu, lời tự kể, góp ý, tài khoản, tiền ngân hàng, bản cập nhật); 11 kiểm thử cho máy chủ và Bàn Việc cùng đọc mẫu và bên ghi phải ghi đúng dạng mẫu. Kiểm giao diện: trang điều hành (trực tiếp, mô phỏng, có 3D) và Bàn Việc (chưa đăng nhập, bàn văn phòng, bàn kế toán) mở trong Chrome hay Edge không cửa sổ, bấm qua từng thẻ, có lỗi JavaScript là trượt; không cần thư viện ngoài, chạy cả trong CI, máy không có trình duyệt thì bỏ qua. Kiểm thử này tìm ra một lỗi thật: máy không có WebGL thì cả trang chết, chỉ còn dòng "không hiển thị được 3D"; giờ trang vẫn chạy đủ, chỉ không vẽ văn phòng 3D (máy chủ có ngay; Bàn Việc nhận ở bản 26). Máy chủ tự cập nhật thì không mở trình duyệt (`KIEM_GIAO_DIEN=0`). Công cụ triển khai nhận cả "OK (skipped=N)". |
@@ -35,48 +36,8 @@ Cập nhật lần cuối: 17/11/2026. Ghi mới lên trên.
 | 16/11/2026 | #87 | Tài khoản kế toán dùng lại đúng giao diện Bàn Việc (văn phòng 3D, cục nam châm, đường bay của file) thay cho màn hình trắng: cột việc có bảng Sổ sách với dải bảy ngày và bảng Việc của bàn; Bàn Việc tự tìm thư mục Chung nằm cạnh thư mục làm việc khi không đọc được cấu hình Syncthing, và bỏ chỗ ghi cũ không còn đồng bộ |
 | 16/11/2026 | #86 | Bộ đọc sổ quỹ đứng vững trước file lạ: ô có giá trị không phải số tiền, file hỏng hay file cài bẫy chỉ thành một dòng báo, không làm phòng Sổ Sách dừng; đã mở sổ mẫu bằng LibreOffice, tính lại và lưu, kết quả kiểm khớp từng dòng |
 | 16/11/2026 | #85 | Quy trình sổ quỹ chạy thử cho kế toán nội bộ: tờ hướng dẫn và file mẫu là kỹ năng chung của công ty (lương, ứng lương, chi hoạt động, thu); Bàn Việc kế toán tạo sổ tháng từ mẫu và bày tờ hướng dẫn; máy chủ tự kiểm sổ bằng mã mỗi khi file về, trợ lý nhận xét thêm theo đúng tờ hướng dẫn, kết quả chỉ người điều hành xem |
-| 16/11/2026 | #84 | Sổ sách kế toán là của công ty: mỗi file về tới máy chủ được chép ngay một bản vào `Luu-tru\_Ke-toan`, xếp theo ngày, chỉ thêm; người dùng xoá hay sửa trên máy mình thì bản đã giữ vẫn còn |
-| 16/11/2026 | #83 | Bỏ sổ thu chi trong Bàn Việc. Tài khoản kế toán mở ra màn hình bỏ sổ sách: kế toán làm số liệu bằng công cụ quen dùng, cuối ngày thả file vào hoặc lưu thẳng vào thư mục `Ke-toan`, máy tự đồng bộ về máy chủ; toà Sổ Sách đếm file đã nhận hôm nay và mở thư mục đó |
-| 16/11/2026 | #82 | Hai loại tài khoản Bàn Việc, chọn lúc cấp trên máy chủ: văn phòng mở ra bàn làm việc, kế toán mở ra màn hình Sổ thu chi riêng, rộng cả cửa sổ |
-| 15/11/2026 | #81 | Mật khẩu Bàn Việc do máy chủ sinh ngẫu nhiên và chỉ là mật khẩu tạm: lần đầu mở, người dùng buộc phải đặt tên của mình và mật khẩu mới; danh sách tài khoản ghi bàn nào ghép với máy nào và người dùng là ai |
-| 15/11/2026 | #80 | Sổ thu chi đơn giản trong Bàn Việc: khoản thu, khoản chi, hai quỹ có số dư luỹ kế, công nợ, báo sai, xuất Excel; trên máy chủ có toà Sổ Quỹ chỉ đọc các con số tổng |
-| 15/11/2026 | #79 | Bàn Việc phải đăng nhập mới vào được: người điều hành đặt mật khẩu cho từng bàn ở thẻ Quản lý, máy nhân viên chỉ nhận muối và mã băm; chưa đăng nhập thì trang không nhận được việc, file hay nhật ký nào |
-| 15/11/2026 | #78 | Các bàn tự rút kinh nghiệm: kết quả bị trả lại kèm góp ý (người điều hành bấm Làm lại kèm góp ý, hoặc quản lý soát bước thấy chưa đạt) thì bàn đó nhớ lại, lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn trước |
-| 15/11/2026 | #76 – #77 | Thẻ Cloud ghi đúng bước đăng nhập; không nhắc đội máy chủ "chưa gửi file nào về kho" |
-| 15/11/2026 | #75 | Chỗ đăng nhập Google Drive ngay trên trang: bấm toà Cloud, trình duyệt trên máy host mở trang đăng nhập của Google, xong thì sao lưu lên Drive |
-| 15/11/2026 | #73 – #74 | Sơ đồ công ty ở đáy văn phòng sống hơn: rê chuột tới thì hình nhô lên, toả sáng, người ngẩng mặt chào, kệ hồ sơ và đám mây cử động, linh vật AI nhún nhảy, và chỗ của người đó trong văn phòng 3D gợn sóng |
-| 15/11/2026 | #72 | Việc tự giao khi có tài liệu mới: nhân viên đưa file vào, đầu não đặt tên và xếp mục, quy tắc đúng mục thì đội máy chủ tự nhận việc kèm bản chép |
-| 15/11/2026 | #71 | Đo tốc độ khung hình của trang trên máy host: mỗi khung 7 ms ở giữa, 11,7 ms ở mức 95% (khung 975×522, chuyển động bật). Đo bằng cách tự đẩy từng khung trong khung trình duyệt đang ẩn, chưa đo trên màn hình thật |
-| 15/11/2026 | #70 | Giao Liên, Thủ Kho, Thư Ký thành phòng ban mô-đun trong `thienkhu/phong/`; `server.py` gọn đi hơn một trăm dòng |
-| 15/11/2026 | #69 | Kế hoạch xong thì có báo cáo cuối trong `Bao-cao\Ke-hoach-<mã>.md`: mục tiêu, ai làm bước nào, kết quả từng bước |
-| 15/11/2026 | #67 – #68 | Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc, hết ghi đè lẫn nhau (trước đó hơn hai vạn lần ghi một ngày); nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa |
-| 15/11/2026 | #66 | Kỹ năng GSAP và gỡ lỗi cho phiên làm mã trong repo |
-| 15/11/2026 | #65 | Phòng Marketing: vai `marketing` trong đội máy chủ, 21 kỹ năng riêng của đội |
-| 15/11/2026 | #58 – #64 | Dựng lại toàn bộ giao diện và chuyển động của trang máy chủ và phần mềm máy nhân viên; đổi tên phần mềm máy nhân viên thành Bàn Việc |
-| 15/11/2026 | #57 | Xếp bản sao tài liệu của nhân viên vào `Luu-tru` theo mục |
-| 15/11/2026 | #54 – #56 | Đội máy chủ: mỗi vai một trợ lý chạy ngay trên máy chủ |
-| 14–15/11/2026 | #42 – #45, #52 – #53 | Sổ tài liệu đọc file Office, PDF, ảnh chụp và bản scan |
-| 14/11/2026 | #46 – #51 | Quản lý xem bằng chứng, sổ tay công ty, tiền lệ; tự sửa việc giao nhầm người |
-| 14/11/2026 | #38 – #41 | Quản lý nhận việc mặc định, chuyển việc kẹt; kịch bản chạy thử toàn hệ thống bằng Claude thật |
-| 14/11/2026 | #36 – #37 | Việc định kỳ, trần gọi AI theo ngày, đội hình trong một file Markdown |
-| 14/11/2026 | #33 – #35 | Quản lý thường trực theo điều lệ, soát kết quả; tự gộp khi kiểm thử đạt; Bàn Việc tự cập nhật |
-| 14/11/2026 | #31 – #32 | Lấy tài liệu bằng một câu; văn phòng 3D và bàn làm việc trên máy nhân viên |
-| 14/11/2026 | #30 | Đầu não lập kế hoạch cho việc lớn: chia tối đa 8 bước cho từng người, từng vai; mã kiểm kế hoạch; chủ duyệt rồi trung tâm mới giao, lần lượt, kèm kết quả bước trước |
-| 14/11/2026 | #29 | Quy tắc công ty cấp máy: trợ lý cá nhân mở ở bất kỳ đâu trên máy cũng đọc trước |
-| 13/11/2026 | #28 | Vai: nhiều tác nhân trên một máy, mỗi tác nhân một vai; vào ca tự nạp vai và đúng kỹ năng của vai, thiếu thì không chạy; chỉ nhận việc của vai; làm trong khuôn |
-| 13/11/2026 | #27 | Bàn Việc tự cài: tự tìm thư mục làm việc, tự chạy khi bật máy, từ chối chạy trên máy chủ |
-| 13/11/2026 | #26 | Trang dùng hằng ngày cho nhân viên; người trong văn phòng 3D không đi xuyên vách |
-| 13/11/2026 | #25 | Bàn Việc thành `BanViec.exe` bấm đúp là chạy, không cần Python. Đã thử với Claude thật trên máy host: nhận việc, làm xong sau 6 giây, dựng file Word |
-| 13/11/2026 | #24 | Bộ tài liệu PRD, ARCHITECTURE, DESIGN, RULES, TASKS, PROGRESS |
-| 13/11/2026 | #23 | Tải kỹ năng lên ngay trên trang |
-| 13/11/2026 | #22 | Văn phòng sống động hơn: người gõ phím có bóng ba chấm, người đi lại cầm hồ sơ; phần dưới trang viết bằng lời thường |
-| 13/11/2026 | #21 | Phần giữa trang gọn lại: dải số đo mỏng, ba thẻ việc cạnh nhau |
-| 13/11/2026 | #20 | Giao diện v3: văn phòng sáng nhìn từ trên xuống, người và đồ đạc có chi tiết, bóng đổ |
-| 13/11/2026 | #19 | Giao diện v2 (bảng lệnh Ctrl K, dòng kết quả); phòng ban là mô-đun (Kế Toán, Tay Máy) |
-| 13/11/2026 | #18 | Tay Máy dùng agent-desktop, chỉ đọc mặc định |
-| 13/11/2026 | #17 | Kỹ năng: riêng từng người, chủ đưa sang phần chung |
-| 13/11/2026 | #16 | Nối hệ thống kế toán (canh sống chết); AI Lab giao việc theo dự án |
-| 11–12/11/2026 | #1 – #15 | Trang 3D, hộp thư, Bàn Việc có hàng rào cứng, Word và Excel từ kết quả của Claude, tự cập nhật từ `main`, đổi tên thành Bảo Long Scrap, kiến trúc đích |
+
+Các dòng cũ hơn: `docs/tien-do/2026-11.md`.
 
 Đã kiểm với Claude thật: trung tâm giao Việc, Bàn Việc nhận, Claude làm, kết quả về, trên cùng một máy.
 
@@ -85,7 +46,7 @@ Cập nhật lần cuối: 17/11/2026. Ghi mới lên trên.
 - **Chưa có bản sao lưu nào.** Đã cài rclone, chưa có nơi nhận. Đây là rủi ro lớn nhất.
 - **Vòng giao việc chưa thử trên hai máy.**
 - **Kế toán mới canh sống chết**; đếm việc chờ cần khoá đọc.
-- Danh sách đầy đủ: mục 15 "Điểm yếu đã biết" của `KIEN-TRUC.md`.
+- Danh sách đầy đủ: mục 15 "Điểm yếu đã biết" của `docs/KIEN-TRUC.md`.
 
 ## Bước tiếp theo
 

@@ -5,7 +5,7 @@ Bàn Việc ghi mỗi góp ý thành một file trong _hop-thu\\gop-y của bàn
 _hop-thu\\gop-y-tra\\<mã>.json của đúng bàn đó (file duy nhất trung tâm tạo cho việc này; không sửa, không xoá file của bàn).
 Góp ý là dữ liệu do máy nhân viên gửi lên: chỉ hiện cho người điều hành đọc. Không đoạn nào ở đây đưa nội dung góp ý cho đầu não hay quản lý,
 nên một câu trong góp ý không thể thành lệnh cho máy.
-Danh sách loại phải khớp với tram/gop_y.py (hai bên không dùng chung mã; hợp đồng nằm trong GIAO-THUC.md).
+Danh sách loại phải khớp với tram/gop_y.py (hai bên không dùng chung mã; hợp đồng nằm trong docs/GIAO-THUC.md).
 """
 import json
 import os

@@ -462,7 +462,7 @@ class TaiLieuDrive(Phong):
         chung = (' Kéo một chiều, chỉ đọc Drive, không xoá gì ở kho: file bị xoá trên Drive vẫn còn, file bị sửa thì bản cũ nằm trong Luu-tru\\_Drive-cu. '
                  'File kéo về vào mục lục: các bàn gõ tên hay dán link là lấy được; file lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì chờ người điều hành duyệt.')
         if not tt.get('rclone'):
-            return {'st': 'off', 'off': True, 'pill': 'Chưa cài', 'text': 'Máy chủ chưa có rclone', 'detail': 'Chưa cài rclone trên máy host nên chưa kéo được tài liệu từ Google Drive. Xem HUONG-DAN-SAO-LUU.md.'}
+            return {'st': 'off', 'off': True, 'pill': 'Chưa cài', 'text': 'Máy chủ chưa có rclone', 'detail': 'Chưa cài rclone trên máy host nên chưa kéo được tài liệu từ Google Drive. Xem docs\\HUONG-DAN-SAO-LUU.md.'}
         if not tt.get('noi'):
             cho = tt.get('cho_noi')
             return {'st': 'wait', 'off': False, 'pill': 'Chờ đăng nhập' if cho else 'Chưa đăng nhập', 'text': 'Đang chờ đăng nhập Google trong trình duyệt trên máy host' if cho else 'Chưa đăng nhập Google để đọc tài liệu',

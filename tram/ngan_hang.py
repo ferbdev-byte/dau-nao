@@ -7,7 +7,7 @@ _hop-thu\\giai-trinh\\<năm-tháng>\\<mã>.json; Syncthing đưa về máy chủ
 
 Bàn Việc không sửa, không xoá file máy chủ đặt xuống. Ngày giờ và số tiền là của ngân hàng: ở đây không có chỗ nào đổi được chúng.
 Sửa lời giải trình thì ghi đè file lời giải trình của chính bàn này; máy chủ giữ cả lời cũ lẫn lời mới.
-Danh sách loại ở đây phải khớp với thienkhu/ngan_hang.py trên máy chủ (hai bên không dùng chung mã; hợp đồng nằm trong GIAO-THUC.md).
+Danh sách loại ở đây phải khớp với thienkhu/ngan_hang.py trên máy chủ (hai bên không dùng chung mã; hợp đồng nằm trong docs/GIAO-THUC.md).
 """
 import json
 import os
