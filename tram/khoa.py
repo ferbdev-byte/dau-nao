@@ -101,10 +101,57 @@ def dang_nhap(thu_muc, mat_khau, now=None):
     return ma, ''
 
 
+PHIEN_CHO = {}                 # mã băm của mã phiên -> phiên, nhận lại từ bản Bàn Việc vừa tự thay mình (cat_phien, nhan_phien)
+
+
+def _bam_ma(ma):
+    return hashlib.sha256(str(ma).encode('utf-8')).hexdigest()
+
+
+def cat_phien(p, now=None):
+    """Ngay trước khi Bàn Việc tự thay bản mới: cất các phiên đang mở vào một file nhỏ để bản mới nhận lại, người dùng khỏi đăng nhập lại sau một lần cập nhật.
+    File chỉ chứa mã băm của mã phiên (cầm file không vào được), bản mới đọc xong là xoá, và quá ba phút thì không nhận."""
+    now = time.time() if now is None else now
+    with _KHOA:
+        ds = {_bam_ma(k): dict(v) for k, v in PHIEN.items() if now - v['luc'] <= HET_PHIEN}
+    try:
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump({'luc': now, 'ds': ds}, f)
+    except OSError:
+        pass
+
+
+def nhan_phien(p, now=None):
+    """Bản mới vừa chạy lên: nhận lại các phiên bản cũ cất, rồi xoá file. Trả về số phiên nhận được."""
+    now = time.time() if now is None else now
+    try:
+        with open(p, encoding='utf-8') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        j = None
+    try:
+        os.remove(p)
+    except OSError:
+        pass
+    if not isinstance(j, dict) or not isinstance(j.get('ds'), dict) or not isinstance(j.get('luc'), (int, float)) or not 0 <= now - j['luc'] <= 180:
+        return 0
+    n = 0
+    with _KHOA:
+        for k, v in j['ds'].items():
+            if isinstance(k, str) and len(k) == 64 and isinstance(v, dict) and isinstance(v.get('luc'), (int, float)):
+                PHIEN_CHO[k] = {'luc': float(v['luc']), 'tk': v.get('tk'), 'doi': bool(v.get('doi'))}
+                n += 1
+    return n
+
+
 def _phien(thu_muc, ma, now):
     """(phiên, tài khoản) của một mã phiên còn hiệu lực, hoặc (None, None). Tài khoản đổi trên máy chủ (cấp lại, khoá, quyền) thì phiên cũ hết hiệu lực."""
     with _KHOA:
         p = PHIEN.get(ma or '')
+        if not p and ma and PHIEN_CHO:
+            p = PHIEN_CHO.pop(_bam_ma(ma), None)       # phiên mở từ trước lần tự cập nhật: nhận lại đúng một lần
+            if p:
+                PHIEN[ma] = p
         if not p:
             return None, None
         if now - p['luc'] > HET_PHIEN:

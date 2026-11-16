@@ -438,11 +438,76 @@ def _ban_trong(d, phai_moi_hon=False):
             return None
         if (so and so < tram.PHIEN_BAN) or (phai_moi_hon and so <= tram.PHIEN_BAN):
             return None
-        if _bam(sys.executable) == bam or _bam(p) != bam:
+        if _bam_toi() == bam or _bam(p) != bam:
             return None
         return p, so
     except (OSError, ValueError, TypeError):
         return None
+
+
+_TOI = {}
+
+
+def _bam_toi():
+    """Mã băm của file BanViec.exe đang chạy. File đang chạy không đổi được, nên chỉ băm một lần."""
+    if _TOI.get('tep') != sys.executable:
+        _TOI.update(tep=sys.executable, bam=_bam(sys.executable))
+    return _TOI['bam']
+
+
+def ban_da_cai():
+    """Những BanViec.exe khác đã cài trên máy này (đang chạy, hoặc được đặt tự chạy lúc bật máy), không tính chính file này: [(đường dẫn, [số tiến trình])].
+    Chỉ nhận chỗ có tram.json nằm cạnh: đó mới là một Bàn Việc đã cài."""
+    toi, ra = os.path.normcase(os.path.normpath(sys.executable)), {}
+    try:
+        out = subprocess.run(['powershell', '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='BanViec.exe' OR Name='Tram.exe'\" | "
+                              "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             timeout=30, creationflags=0x08000000).stdout.decode('utf-8', 'replace')
+    except Exception:
+        out = ''
+    for ln in out.splitlines():
+        pid, _, p = ln.strip().partition('|')
+        if pid.isdigit() and p and os.path.normcase(os.path.normpath(p)) != toi:
+            ra.setdefault(os.path.normpath(p), []).append(int(pid))
+    try:
+        with open(KHOI_DONG, encoding='ascii', errors='replace') as f:
+            m = re.search(r'start "[^"]*" "([^"]+)"', f.read(2000))
+        if m and os.path.normcase(os.path.normpath(m.group(1))) != toi:
+            ra.setdefault(os.path.normpath(m.group(1)), [])
+    except OSError:
+        pass
+    return [(p, pid) for p, pid in ra.items() if os.path.isfile(p) and os.path.isfile(os.path.join(os.path.dirname(p), 'tram.json'))]
+
+
+def tiep_quan(nen=False):
+    """File này vừa được tải về và bấm chạy ở một chỗ khác chỗ đã cài (cạnh nó không có tram.json, mà máy đã có một Bàn Việc cài sẵn): dừng bản đã cài,
+    chép chính mình đè lên nó, rồi chạy bản ở chỗ đã cài. Người dùng chỉ tải một file và bấm đúp; không phải tìm thư mục cũ, không phải cài lại.
+    Trả về True khi đã chuyển giao xong (file này thoát)."""
+    if not getattr(sys, 'frozen', False) or os.path.exists(CAU_HINH):
+        return False
+    try:
+        ds = ban_da_cai()
+        if not ds:
+            return False
+        dich, pid_ds = ds[0]
+        if _bam(dich) != _bam_toi():
+            for pid in pid_ds:
+                subprocess.run(['taskkill', '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
+            for _ in range(40):                 # bản cũ vừa dừng, Windows nhả file chậm vài giây
+                try:
+                    shutil.copyfile(sys.executable, dich + '.moi')
+                    os.replace(dich + '.moi', dich)
+                    break
+                except OSError:
+                    time.sleep(0.5)
+            else:
+                return False
+        moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
+        moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+        subprocess.Popen([dich] + (['--nen'] if nen else []), cwd=os.path.dirname(dich), env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)
+        return True
+    except Exception:
+        return False
 
 
 def ban_moi(chung, thu_muc=''):
@@ -551,6 +616,8 @@ def main():
         os.remove(os.path.join(GOC, TEN_MOI))
     except OSError:
         pass
+    if tiep_quan(nen):                  # file vừa tải về, máy đã có Bàn Việc cài sẵn: thay bản đó rồi nhường chỗ
+        return 0
     for cong in (giao_dien.CONG, giao_dien.CONG + 1, giao_dien.CONG + 2):
         if giao_dien.dang_chay(cong):   # Bàn Việc đang trực rồi: bấm đúp lần nữa chỉ mở lại cửa sổ
             if not nen:
@@ -650,7 +717,16 @@ def chay_ca(c, nen=False):
     giao_dien.S['luu_chung'] = luu_chung
     may_nay = None
     giao_dien.S['ten'] = ten_nhan_vien(c['thu_muc'])
-    giao_dien.S['cap_nhat'] = lambda: (lambda p: bool(p) and cap_nhat(p, False))(ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc']))
+    giao_dien.khoa.nhan_phien(os.path.join(GOC, 'phien.tam'))       # vừa tự thay bản mới: người đang dùng không phải đăng nhập lại
+
+    def cap_nhat_ngay():
+        """Người dùng bấm Cập nhật: thay bản mới rồi chạy lại ngầm; trang đang mở tự tải lại khi bản mới lên."""
+        p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
+        if not p:
+            return False
+        giao_dien.khoa.cat_phien(os.path.join(GOC, 'phien.tam'))
+        return cap_nhat(p, True)
+    giao_dien.S['cap_nhat'] = cap_nhat_ngay
     dem = 0
     try:
         while any(th.is_alive() for th in luong):
@@ -663,10 +739,12 @@ def chay_ca(c, nen=False):
                     may_nay = ghi_may_nay(c['thu_muc'], dict(d, **({} if d['thay'] else chan_doan(c['thu_muc']))), may_nay)
                 except Exception:
                     pass
-            if dem % 300 == 0:   # năm phút xem một lần: có bản mới và không ai đang làm dở thì tự thay
-                p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])   # thư mục Chung tìm thấy sau lúc mở (hoặc người dùng vừa chỉ chỗ) cũng được dùng để tự cập nhật
-                giao_dien.S['ban_moi'] = bool(p)
-                if p and not dang_lam_viec(c['thu_muc']):
+            if dem % 60 == 20:   # mỗi phút xem một lần có bản mới chưa (ở thư mục Chung, hoặc trong hộp thư của chính bàn này)
+                p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
+                giao_dien.S['ban_moi'] = bool(p) and time.time() >= giao_dien.S.get('ban_moi_tu', 0)
+                # không ai mở cửa sổ và không trợ lý nào đang làm dở: tự thay luôn. Đang có người dùng thì trang che màn hình bằng nút Cập nhật, bấm một lần là xong
+                if p and time.time() - giao_dien.S.get('xem_luc', 0) > 30 and not dang_lam_viec(c['thu_muc']):
+                    giao_dien.khoa.cat_phien(os.path.join(GOC, 'phien.tam'))
                     cap_nhat(p, True)
     except KeyboardInterrupt:
         print('Bàn Việc dừng.')

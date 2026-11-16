@@ -351,6 +351,9 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 - **Cập nhật.** Đường chính vẫn là `Chung\Claude\tram`. Phiếu `phien-ban.json` giờ có thêm `phien_ban`. Bàn nào đang trực mà nhịp tim báo số bản nhỏ hơn bản phát hành, sau mười lăm phút kể từ lúc phát hành, thì trung tâm chép bản đó vào `cap-nhat` trong hộp thư của bàn. Đây là chỗ duy nhất trung tâm thay file của chính nó trong thư mục nhân viên: phiếu bị gỡ trước, file exe vào sau, phiếu ghi sau cùng.
 - Bàn Việc xét cả hai nơi mỗi năm phút. Bản trong `cap-nhat` chỉ được nhận khi số bản lớn hơn hẳn bản đang chạy; bản có số nhỏ hơn không bao giờ được nhận ở đâu cả, nên không có chuyện lùi bản hay đổi qua đổi lại. Cỡ file và mã băm phải khớp phiếu.
 - Trợ lý không ghi được vào `_hop-thu`, nên không thay được file trong `cap-nhat`.
+- **Có bản mới thì phải cập nhật mới dùng tiếp.** Bàn Việc xem mỗi phút. Thấy bản mới mà đang có cửa sổ mở thì trang che màn hình bằng một nút Cập nhật (cả ở màn hình đăng nhập), và máy chủ giao diện từ chối mọi thao tác khác với mã 409. Bấm một lần: Bàn Việc tự thay bản mới, chạy lại ngầm, trang tự tải lại; phiên đăng nhập được giữ qua lần thay (file `phien.tam` cạnh BanViec.exe chỉ chứa mã băm của mã phiên, đọc xong là xoá, quá ba phút không nhận). Không có cửa sổ nào mở và không trợ lý nào đang làm dở thì Bàn Việc tự thay luôn. Không thay được (thư mục không cho ghi) thì mở lại cho dùng tiếp và nửa giờ sau mời lại.
+- Bàn tự kể là chưa thấy thư mục Chung thì trung tâm đặt bản mới vào `cap-nhat` ngay, không chờ mười lăm phút.
+- **File tải về tự thay bản đã cài.** BanViec.exe được bấm chạy ở một chỗ không có `tram.json` nằm cạnh, trên máy đã có một Bàn Việc cài sẵn (đang chạy, hoặc có lối tự chạy lúc bật máy): nó dừng bản đã cài, chép chính mình đè lên, rồi chạy bản ở chỗ đã cài. Người dùng chỉ tải một file và bấm đúp.
 
 ## 15. Dự kiến cho phiên bản sau
 
