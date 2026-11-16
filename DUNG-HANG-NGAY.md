@@ -26,7 +26,7 @@ File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Gi
 
 ## Sổ sách kế toán (tài khoản kế toán)
 
-Người điều hành cấp cho bạn tài khoản loại Kế toán thì cột bên phải của Bàn Việc có ba thẻ: **Sổ sách**, **Việc của bàn** và **Máy này**. Bạn vẫn làm số liệu bằng Excel hay phần mềm bạn quen dùng; Bàn Việc không tính toán gì thay bạn.
+Người điều hành cấp cho bạn tài khoản loại Kế toán thì thanh bên trái của Bàn Việc có ba trang: **Sổ sách**, **Việc của bàn** và **Máy này** (cùng trang Sơ đồ văn phòng). Bạn vẫn làm số liệu bằng Excel hay phần mềm bạn quen dùng; Bàn Việc không tính toán gì thay bạn.
 
 - Thẻ **Việc của bàn** bày những việc công ty đã soạn sẵn cách làm. Với sổ quỹ: bấm "Tạo sổ tháng này từ mẫu" (những lần sau là "Mở sổ tháng này"), ghi mỗi khoản thu chi một dòng, lưu file là xong. Bấm "Xem hướng dẫn" để đọc cách ghi và những điều máy chủ sẽ kiểm.
 - Cũng ở thẻ **Việc của bàn**, mục "Tiền qua ngân hàng chờ giải trình": máy chủ tự ghi từng khoản vào, ra của tài khoản công ty, bạn không phải chép lại. Mỗi khoản bạn chọn nó là gì (lương, ứng lương, chi hoạt động, rút tiền mặt...), ghi chú nếu cần, rồi bấm Ghi. Máy đoán sẵn loại khi đoán được; đúng thì chỉ việc bấm Ghi. Ghi nhầm thì mở "Đã giải trình trong bảy ngày qua" và bấm Sửa. Khoản quá hai ngày chưa giải trình thì người điều hành được báo.
