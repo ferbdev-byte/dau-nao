@@ -205,12 +205,14 @@ def viec_lam_lai(nguoi, ma, gop_y):
     return {'msg': 'Đã giao lại cho %s kèm góp ý (việc %s).%s' % (nguoi, ma_moi, ' Bàn này nhớ góp ý đó cho các lần sau.' if KN_BAT else '')}
 
 
-def dau_nao_nghi(loi, quy='so'):
-    """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. Tra ve (cau tra loi, loi neu hong)."""
+def dau_nao_nghi(loi, quy='so', doc_kho=True):
+    """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. doc_kho=False: phien khong co cong cu nao, chi nghi tren chu dua vao.
+    Tra ve (cau tra loi, loi neu hong)."""
     if not ai_xin(quy):
         return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % (TL_TRAN if quy == 'ten' else AI_TRAN)
+    rao = list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY] if doc_kho else list(KHONG_CONG_CU) + list(ASK_MODEL)
     try:
-        r = subprocess.run([CLAUDE, '-p', loi] + list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
+        r = subprocess.run([CLAUDE, '-p', loi] + rao,
                            cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=420, creationflags=NOWIN)
     except subprocess.TimeoutExpired:

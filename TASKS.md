@@ -29,6 +29,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Đợt 4: nguồn trang tách thành `src/dau.html`, `src/css/` (13 file), `src/than.html`, `src/js/` (10 file), ghép lại ra đúng `index.html` cũ; thư viện vào `vendor/` kèm phiên bản và giấy phép; bỏ 236 khai báo CSS chắc chắn bị đè (5,3 KB, không phải 30–40% như ước lượng). Không làm `@layer`: thử bọc lớp thì cả 18 màn chụp đều lệch (luật ở lớp sau thắng bất kể độ đặc hiệu). Bàn Việc bản 26 mang bản sửa lỗi không có WebGL của đợt 2. — Ai: Claude
 - [x] Đợt 5: gốc repo chỉ còn `README.md`, `CLAUDE.md`, `TASKS.md`, `PROGRESS.md`, tài liệu khác vào `docs/`; `ARCHITECTURE.md` gộp vào `docs/KIEN-TRUC.md`, `RULES.md` gộp vào `CLAUDE.md`; `PROGRESS.md` giữ 30 dòng gần nhất, dòng cũ theo tháng ở `docs/tien-do/`. Không làm `tram/phien-ban.json`: trùng tên phiếu phát hành, còn số bản là thứ giữ Bàn Việc không tự lùi bản. — Ai: Claude
 
+- [x] Từng bàn tự học mỗi ngày: lúc máy bàn đó mở, quản lý xem lại việc bàn đó làm xong và ghi điều đáng nhớ cho chính bàn đó. Quản lý nhớ việc đã chuyển lên chủ qua lần khởi động lại. — Ai: Claude
 - [x] Nhiều tác nhân trên một máy, mỗi tác nhân một vai; vai do công ty soạn trong `Chung\Claude\vai`. — Ai: Claude
 - [x] Soạn vai thật: `bao-gia`, `cong-no`, `hop-dong`, `thu-ky`, `marketing`; đội máy chủ chạy mỗi vai một trợ lý. — Ai: Claude
 - [x] Đầu não lập kế hoạch, chủ duyệt, trung tâm giao việc cho từng vai. — Ai: Claude

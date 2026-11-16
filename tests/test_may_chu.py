@@ -30,6 +30,27 @@ class QuyenHoiKho(unittest.TestCase):
         self.assertEqual(srv.ASK_MODEL, ('--model', srv.AI_MODEL))                 # moi lan goi Claude deu ghim model, khong theo mac dinh cua tai khoan
         self.assertEqual(srv.AI_MODEL_MAC_DINH, 'claude-opus-5-5')
 
+    def test_phien_chi_nghi_tren_chu_khong_co_cong_cu_nao(self):
+        # quản lý xem lại việc của một bàn chỉ cần lời giao và kết quả đưa vào; phiên đó không mở được file nào trong kho
+        self.assertEqual(srv.KHONG_CONG_CU, ('--tools', '', '--restricted', '--strict-mcp-config'))
+        goi = []
+
+        class Xong:
+            stdout = 'được'.encode('utf-8')
+        import subprocess
+        cu = subprocess.run
+        subprocess.run = lambda lenh, **k: goi.append(lenh) or Xong()
+        try:
+            self.assertEqual(srv.dau_nao_nghi('thử', doc_kho=False), ('được', ''))
+            self.assertEqual(srv.dau_nao_nghi('thử'), ('được', ''))
+        finally:
+            subprocess.run = cu
+        khong, co = goi
+        self.assertEqual(khong[3:7], list(srv.KHONG_CONG_CU))
+        self.assertNotIn('--allowedTools', khong)
+        self.assertEqual(co[3:7], list(srv.ASK_RAO))
+        self.assertIn('--allowedTools', co)
+
 
 class QuetKho(unittest.TestCase):
     def test_dem_file_theo_nguoi(self):

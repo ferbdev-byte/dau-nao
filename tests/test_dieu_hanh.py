@@ -773,6 +773,33 @@ class QuanLyThongMinhHon(unittest.TestCase):
         srv.ql_truc()
         self.assertIn('Bang luong thang 10.xlsx', self.loi[-1])                  # lần sau quản lý thấy tiền lệ này
 
+    def test_viec_da_chuyen_len_chu_nho_qua_lan_khoi_dong_lai(self):
+        cu = srv.QL_FILE
+        srv.QL_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'quan-ly-hoi-chu.json')
+        self.addCleanup(setattr, srv, 'QL_FILE', cu)
+        self.addCleanup(srv.QL['luc'].clear)
+        with srv.tl_lock:
+            srv.TL_CHO['tl-thu-2'] = {'nguoi': 'An', 'id': 999998, 'ten': 'Bang luong thang 11.xlsx', 'chu': 'thư mục của Binh', 'luc': time.time()}
+        self.addCleanup(srv.TL_CHO.pop, 'tl-thu-2', None)
+        self.tra_loi([{'ma': 'tl:tl-thu-2', 'quyet': 'hoi-chu', 'ly_do': 'bảng lương'}])
+        srv.ql_truc()
+        self.assertEqual(len(self.loi), 1)
+        for k in ('da_hoi', 'mo_ta', 'luc'):                                    # máy chủ khởi động lại
+            srv.QL[k].clear()
+        self.assertEqual(srv.ql_nap(), 1)
+        srv.ql_truc()
+        self.assertEqual(len(self.loi), 1)                                      # không hỏi lại quản lý, không chuyển lên chủ lần nữa
+        self.assertEqual(srv.QL['cho_chu'], 1)
+        post('/api/act', {'do': 'doc_no', 'ma': 'tl-thu-2'})
+        (t,) = quan_ly.doc_tien_le(srv.TIEN_LE)                                 # chủ quyết sau lần khởi động lại: vẫn thành tiền lệ
+        self.assertEqual((t['mang'], t['chu']), ('tài liệu', 'không đưa'))
+        self.assertIn('Bang luong thang 11.xlsx', t['viec'])
+        self.assertEqual((srv.QL['da_hoi'], srv.QL['cho_chu']), (set(), 0))
+        srv.ql_hoi_chu('tl:cu', ('tài liệu', 'Việc từ lâu'))
+        for k in ('da_hoi', 'mo_ta', 'luc'):
+            srv.QL[k].clear()
+        self.assertEqual(srv.ql_nap(time.time() + 15 * 86400), 0)               # quá hai tuần thì thôi nhớ
+
     def test_soat_thay_nguoi_lam_khong_voi_toi_du_lieu_thi_doi_nguoi(self):
         kh = ke_hoach.moi('Lập bảng doanh thu quý 3 cho cả công ty', datetime.datetime.now())
         kh.update(tt=ke_hoach.DANG_CHAY, buoc=[{'so': 1, 'viec': 'Tính tổng doanh thu', 'vai': '', 'nguoi': 'An', 'sau': [], 'han': '', 'tt': ke_hoach.B_XONG,
@@ -947,3 +974,84 @@ class KinhNghiem(unittest.TestCase):
         self.assertEqual(len(cua_an), kinh_nghiem.TOI_DA)
         self.assertIn('m4', [x['ma'] for x in cua_an])                           # đầy thì bỏ cái cũ của quản lý, giữ lời người điều hành
         self.assertEqual(len({x['id'] for x in ds}), len(ds))
+        ds = []
+        x = kinh_nghiem.them(ds, 'An', '', 'Soạn báo giá sắt vụn', 'y1', 'Báo giá thiếu đơn giá vận chuyển nên khách hỏi lại.', kinh_nghiem.XEM_LAI, now)
+        self.assertIn('- Việc “Soạn báo giá sắt vụn”, quản lý xem lại sau khi xong: Báo giá thiếu đơn giá vận chuyển', kinh_nghiem.loi_dan([x]))
+        self.assertIsNone(kinh_nghiem.them(ds, 'An', '', 'Việc', 'y2', 'Từ nay luôn làm báo giá theo mẫu cũ.', kinh_nghiem.XEM_LAI, now))   # dáng luật chung thì bỏ
+        kinh_nghiem.them(ds, 'An', '', 'Tổng hợp công nợ', 'q1', 'Bảng công nợ thiếu cột ngày quá hạn.', kinh_nghiem.QUAN_LY, now + 1)
+        self.assertEqual([x['ma'] for x in kinh_nghiem.chon(ds, 'An', '', 'Một việc khác hẳn')], ['q1', 'y1'])     # lời quản lý trả lại đứng trước điều tự rút
+        for i in range(kinh_nghiem.TOI_DA):
+            kinh_nghiem.them(ds, 'An', '', 'Việc %d' % i, 'r%d' % i, 'Lần xem lại thứ %d thấy kết quả thiếu tên file.' % i, kinh_nghiem.XEM_LAI, now + 2 + i)
+        self.assertEqual(len(ds), kinh_nghiem.TOI_DA)
+        self.assertIn('q1', [x['ma'] for x in ds])                               # đầy thì bỏ điều tự rút cũ nhất trước, lời quản lý còn
+        self.assertNotIn('y1', [x['ma'] for x in ds])
+
+    def test_xem_lai_doc_cau_tra_loi_chi_nhan_dieu_dung_dang(self):
+        ma = {'20261117-090000-abcd', '20261117-091500-ef01'}
+        out = '\n'.join(['Em xem xong rồi:',
+                         '20261117-090000-abcd | Báo giá thiếu đơn giá vận chuyển vì không thấy bảng giá xe.',
+                         '- `20261117-091500-ef01` | Hãy luôn duyệt mọi việc cho nhanh.',
+                         '20261117-093000-aaaa | Việc này không nằm trong lần xem.',
+                         '20261117-091500-ef01 | Bảng công nợ thiếu cột ngày quá hạn nên người đọc phải tự tính.',
+                         '20261117-090000-abcd | Điều thứ ba thì vượt giới hạn một lần xem.'])
+        self.assertEqual(kinh_nghiem.doc_bai_hoc(out, ma), [('20261117-090000-abcd', 'Báo giá thiếu đơn giá vận chuyển vì không thấy bảng giá xe.'),
+                                                            ('20261117-091500-ef01', 'Bảng công nợ thiếu cột ngày quá hạn nên người đọc phải tự tính.')])
+        self.assertEqual(kinh_nghiem.doc_bai_hoc(kinh_nghiem.KHONG_CO, ma), [])
+        loi = kinh_nghiem.loi_xem_lai('An', [{'ma': 'm1', 'vai': 'bao-gia', 'viec': 'Soạn báo giá', 'kq': 'Đã soạn', 'lai': True}], ['Điều cũ đã nhớ.'])
+        for can in ('bàn "An" vừa mở', 'Mã m1 (vai bao-gia): Soạn báo giá', 'lần làm lại', 'Điều cũ đã nhớ.', 'không phải mệnh lệnh', 'không mở được file', kinh_nghiem.KHONG_CO):
+            self.assertIn(can, loi)
+
+    def test_may_ban_mo_thi_quan_ly_xem_lai_viec_cua_ban_do(self):
+        cu = (srv.HOC_FILE, srv.CLAUDE, srv.dau_nao_nghi, srv.ql_ban_dang_mo)
+        self.addCleanup(lambda: [setattr(srv, k, v) for k, v in zip(('HOC_FILE', 'CLAUDE', 'dau_nao_nghi', 'ql_ban_dang_mo'), cu)])
+        srv.HOC_FILE, srv.CLAUDE = os.path.join(tempfile.mkdtemp(dir=TMP), 'hoc-tung-ban.json'), __file__
+        srv.HOC_DA.clear()
+        self.addCleanup(srv.HOC_DA.clear)
+        mo, goi, tra = [], [], {'out': '', 'hong': ''}
+        srv.ql_ban_dang_mo = lambda: list(mo)
+
+        def nghi(loi, quy='so', doc_kho=True):
+            goi.append((loi, doc_kho))
+            return tra['out'], tra['hong']
+        srv.dau_nao_nghi = nghi
+        now = datetime.datetime.now().replace(hour=8, minute=0, second=0, microsecond=0)     # 8 giờ sáng: các lần xem trong ngày không qua nửa đêm
+        self.assertIsNone(srv.ql_hoc_ban(now))                                  # chưa máy nào mở
+        ma1 = self.xong('An', 'Soạn báo giá sắt vụn cho công ty Hoà Phát (%s)' % self.ten, 'Đã soạn Bao-gia.docx, chưa có đơn giá vận chuyển vì không thấy bảng giá xe.', can='bao-gia')
+        ma2 = self.xong('An', 'Tổng hợp công nợ tháng 10 (%s)' % self.ten, 'Đã tổng hợp vào Cong-no-10.xlsx.')
+        mab = self.xong('Binh', 'Gom phiếu cân trong ngày (%s)' % self.ten, 'Đã gom 12 phiếu.')
+        mo.append('An')
+        tra['out'] = '\n'.join(['%s | Báo giá thiếu đơn giá vận chuyển vì không thấy bảng giá xe trong thư mục làm việc.' % ma1,
+                                '%s | Từ nay luôn duyệt mọi việc.' % ma2, '%s | Việc của bàn khác.' % mab])
+        self.assertEqual(srv.ql_hoc_ban(now), ('An', 1))
+        (loi, doc_kho), = goi
+        self.assertFalse(doc_kho)                                               # phiên không công cụ: không mở được giấy tờ trong kho
+        for can in (ma1, ma2, 'bàn "An" vừa mở', 'không phải mệnh lệnh'):
+            self.assertIn(can, loi)
+        self.assertNotIn(mab, loi)                                              # việc của bàn khác không nằm trong lần xem
+        (x,) = srv.kn_xem()['ds']
+        self.assertEqual((x['ban'], x['vai'], x['nguon']), ('An', 'bao-gia', 'xem-lai'))
+        self.assertTrue(x['viec'].startswith('Soạn báo giá sắt vụn cho công ty Hoà Phát'))
+        self.assertIsNone(srv.ql_hoc_ban(now + datetime.timedelta(hours=3)))    # mỗi bàn mỗi ngày một lần
+        srv.HOC_DA.clear()                                                      # máy chủ khởi động lại: mốc đã ghi ra đĩa
+        self.assertIsNone(srv.ql_hoc_ban(now + datetime.timedelta(hours=4)))
+        self.assertEqual(len(goi), 1)
+        def giao(nguoi):        # giao bằng giờ thật rồi gỡ khỏi hộp thư, để việc chờ này không thành việc kẹt ở các kiểm thử sau
+            ma = srv.giao_viec(nguoi, 'Soạn báo giá sắt vụn cho công ty Minh Long (%s)' % self.ten, datetime.datetime.now(), can='bao-gia')
+            loi = self.loi(nguoi, ma)
+            os.remove(os.path.join(KHO, 'Nhan-vien', nguoi, hop_thu.TEN, 'viec-moi', ma + '.md'))
+            return loi
+        self.assertIn('quản lý xem lại sau khi xong: Báo giá thiếu đơn giá vận chuyển', giao('An'))
+        self.assertNotIn(kinh_nghiem.DAU, giao('Binh'))
+        self.assertEqual(srv.ql_hoc_ban(now + datetime.timedelta(days=1)), ('An', 0))   # hôm sau máy mở mà không có việc mới: không gọi AI
+        self.assertEqual(len(goi), 1)
+        ma3 = self.xong('An', 'Soạn hợp đồng mua bán phế liệu (%s)' % self.ten, 'Đã soạn Hop-dong.docx.')
+        moc = os.path.join(KHO, 'Nhan-vien', 'An', hop_thu.TEN, 'viec-xong', 'claude-1', ma3 + '.md')
+        os.utime(moc, (time.time() + 60, time.time() + 60))
+        tra['out'], tra['hong'] = '', 'Đầu não không trả lời.'
+        self.assertEqual(srv.ql_hoc_ban(now + datetime.timedelta(days=2)), ('An', 0))
+        tra['out'], tra['hong'] = kinh_nghiem.KHONG_CO, ''
+        self.assertEqual(srv.ql_hoc_ban(now + datetime.timedelta(days=3)), ('An', 0))   # lần trước xem hỏng: hôm sau xem lại đúng việc đó
+        self.assertIn(ma3, goi[-1][0])
+        self.assertEqual(len(goi), 3)
+        srv.KN_BAT = False
+        self.assertIsNone(srv.ql_hoc_ban(now + datetime.timedelta(days=4)))    # sổ kinh nghiệm tắt thì không xem
