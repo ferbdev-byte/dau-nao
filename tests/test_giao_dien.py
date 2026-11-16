@@ -1,0 +1,182 @@
+# -*- coding: utf-8 -*-
+"""Giao diện: mở trang điều hành và trang Bàn Việc trong một trình duyệt không cửa sổ, bấm qua từng thẻ; có lỗi JavaScript là trượt.
+
+Dùng Chrome, Chromium hay Edge có sẵn trên máy (máy chạy CI của GitHub có Chrome); không có thì bỏ qua. TRINH_DUYET=<đường dẫn> chọn trình duyệt khác,
+ANH_GIAO_DIEN=<thư mục> chụp thêm ảnh từng thẻ vào thư mục đó, KIEM_GIAO_DIEN=0 bỏ qua cả lớp (máy chủ tự cập nhật thì đặt biến này: không mở trình duyệt).
+Không cần thư viện ngoài: trang được chèn một đoạn mã nhỏ ghi lại lỗi và tự bấm qua các thẻ, trình duyệt in DOM ra (--dump-dom), kiểm thử đọc kết quả
+ở cuối DOM. Trình duyệt chạy với hồ sơ tạm, không ra mạng ngoài (mọi tên miền trừ 127.0.0.1 đều không phân giải), xong thì xoá hồ sơ đó.
+
+Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_giao_dien)."""
+import html as _html
+import re
+import subprocess
+
+from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
+
+MAU = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')
+MK_RIENG = 'mat-khau-mau-cua-lan'      # mật khẩu mẫu trong tests/mau-hop-thu/_hop-thu/mat-khau, chỉ dùng trong kiểm thử
+
+# Chèn vào đầu <head>, chạy trước mọi mã của trang: ghi lại lỗi, đợi trang dựng xong rồi bấm lần lượt từng thẻ đang hiện,
+# cuối cùng ghi kết quả thành JSON trong <pre id="__ket-qua"> ở cuối trang. Địa chỉ có ?chup=<thẻ> thì chỉ mở thẻ đó để chụp ảnh.
+CHEN = r"""<script>(function(){var loi=[];
+addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''));
+ else if(e.target&&(e.target.src||e.target.href))loi.push('TAI: '+(e.target.src||e.target.href))},true);
+addEventListener('unhandledrejection',function(e){var r=e.reason;loi.push('PROMISE: '+(r&&r.message||r))});
+var ce=console.error;console.error=function(){loi.push('CONSOLE: '+[].map.call(arguments,String).join(' '));return ce.apply(console,arguments)};
+function xong(kq){var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)}
+var chup=(location.search.match(/[?&]chup=([\w-]+)/)||[])[1];
+addEventListener('load',function(){setTimeout(function(){
+ var tram=document.documentElement.dataset.tram==='1',ben=document.getElementById(tram?'cb':'ben'),da=[],i=0,
+  nut=ben?[].slice.call(ben.querySelectorAll('[role=tablist] [data-the]')).filter(function(b){return !b.hidden}):[];
+ if(chup){nut.forEach(function(b){if(b.dataset.the===chup)b.click()});return}     /* chụp ảnh: chỉ mở đúng một thẻ */
+ (function buoc(){
+  if(i<nut.length){var b=nut[i++];b.click();setTimeout(function(){var p=document.getElementById(b.dataset.the);
+   da.push([b.dataset.the,b.getAttribute('aria-selected')==='true',!!p&&!p.hidden&&!p.classList.contains('an')]);buoc()},400);return}
+  var an=function(id){var e=document.getElementById(id);return !e||e.hidden};
+  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl')})})()},1500)})})();</script>"""
+
+
+def tim_trinh_duyet():
+    """Đường dẫn Chrome, Chromium hay Edge trên máy này, hoặc None."""
+    if os.environ.get('TRINH_DUYET'):
+        return os.environ['TRINH_DUYET'] if os.path.isfile(os.environ['TRINH_DUYET']) else None
+    for ten in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'msedge', 'chrome'):
+        p = shutil.which(ten)
+        if p:
+            return p
+    for p in (r'%ProgramFiles%\Google\Chrome\Application\chrome.exe', r'%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe',
+              r'%LocalAppData%\Google\Chrome\Application\chrome.exe', r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe',
+              r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'):
+        p = os.path.expandvars(p)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+TRINH_DUYET = tim_trinh_duyet()
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+@unittest.skipUnless(TRINH_DUYET, 'không có Chrome, Chromium hay Edge trên máy này')
+class GiaoDien(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tam = tempfile.mkdtemp(dir=TMP)
+        with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
+            goc = f.read()
+        cls.trang = os.path.join(cls.tam, 'trang.html')       # trang thật, chèn thêm đoạn kiểm tra
+        with open(cls.trang, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(goc.replace('<head>', '<head>' + CHEN, 1))
+
+    def chay(self, url, them, cho):
+        """Một lần chạy trình duyệt không cửa sổ với hồ sơ tạm. Trả về (stdout, stderr)."""
+        ho_so = tempfile.mkdtemp(dir=self.tam)
+        lenh = [TRINH_DUYET, '--headless', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + ho_so, '--no-proxy-server',
+                '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--disable-background-networking', '--disable-component-update',
+                '--disable-sync', '--disable-extensions', '--disable-default-apps', '--no-pings', '--mute-audio', '--enable-unsafe-swiftshader',
+                '--virtual-time-budget=%d' % cho] + them + [url]
+        if sys.platform.startswith('linux'):
+            lenh.insert(1, '--no-sandbox')      # máy Linux chạy CI hay chạy bằng root thường không dựng được hộp cát; trang chỉ là trang của mình, mạng ngoài đã chặn
+        try:
+            r = subprocess.run(lenh, capture_output=True, timeout=90)
+        finally:
+            shutil.rmtree(ho_so, ignore_errors=True)
+        return r.stdout, r.stderr.decode('utf-8', 'replace')
+
+    def mo(self, url, ten, co_3d=False):
+        """Mở trang, bấm qua mọi thẻ; trang không được có lỗi JavaScript và mỗi thẻ bấm vào phải mở đúng bảng của nó. Trả về kết quả đoạn kiểm tra."""
+        them = [] if co_3d else ['--disable-3d-apis']           # máy không có 3D vẫn phải dùng được trang
+        ra, loi_tr = self.chay(url, them + ['--window-size=1280,800', '--dump-dom'], 9000)
+        if b'<html' not in ra[:2000].lower():
+            self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
+        m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
+        self.assertTrue(m, '%s: trang không chạy tới cuối đoạn kiểm tra' % ten)
+        kq = json.loads(_html.unescape(m.group(1).decode('utf-8')))
+        goc = url.split('#')[0].rstrip('/')
+        loi = [x for x in kq['loi'] if not (x.startswith('TAI: ') and not x[5:].startswith(goc))]     # chỉ tính file của chính trang; phông chữ từ mạng ngoài bị chặn
+        if co_3d and any('Error creating WebGL context' in x for x in loi):
+            self.skipTest('trình duyệt trên máy này không có WebGL')
+        if not co_3d:
+            loi = [x for x in loi if 'Error creating WebGL context' not in x]        # three.js tự báo khi không tạo được cảnh: đúng điều đang thử
+        self.assertEqual(loi, [], ten)
+        self.assertEqual([t for t, chon, hien in kq['the'] if not (chon and hien)], [], '%s: thẻ bấm vào mà không mở bảng của nó' % ten)
+        self.assertEqual(kq['khong_3d'], not co_3d, ten)
+        anh = os.environ.get('ANH_GIAO_DIEN')
+        if anh:
+            os.makedirs(anh, exist_ok=True)
+            dau, _, sau = url.partition('#')
+            for the in [t[0] for t in kq['the'] if not co_3d or t[0] in ('tq', 'sodo')]:      # ảnh có 3D lâu: chỉ chụp hai trang có văn phòng
+                self.chay(dau + '?chup=' + the + ('#' + sau if sau else ''), them + ['--window-size=1440,900', '--hide-scrollbars',
+                          '--screenshot=' + os.path.join(os.path.abspath(anh), '%s-%s.png' % (ten, the))], 3500)
+        return kq
+
+    # ---------- trang điều hành trên máy chủ ----------
+    def dieu_hanh(self):
+        cu = srv.STATIC['/']
+        srv.STATIC['/'] = (self.trang, 'text/html; charset=utf-8')         # đường dẫn tuyệt đối: os.path.join bỏ phần thư mục của máy chủ
+        self.addCleanup(srv.STATIC.__setitem__, '/', cu)
+        return BASE + '/'
+
+    def test_trang_dieu_hanh_truc_tiep(self):
+        kq = self.mo(self.dieu_hanh(), 'dieu-hanh')
+        self.assertEqual((kq['tram'], kq['song']), (False, 'Trực tiếp'))
+        self.assertGreaterEqual(len(kq['the']), 8)
+
+    def test_trang_dieu_hanh_mo_phong(self):
+        kq = self.mo(self.dieu_hanh() + '#mo-phong', 'dieu-hanh-mo-phong')
+        self.assertEqual((kq['tram'], kq['song']), (False, 'Mô phỏng'))
+
+    def test_trang_dieu_hanh_co_van_phong_3d(self):
+        self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
+
+    # ---------- Bàn Việc trên máy nhân viên ----------
+    def ban_viec(self, quyen):
+        """Một Bàn Việc chạy ngay trong tiến trình kiểm thử. Thư mục làm việc mang hộp thư mẫu (việc, xin tài liệu, góp ý, tiền ngân hàng),
+        giấy tờ đã nhận, file đã gửi, sổ sách. quyen None: chưa ai đăng nhập; còn lại: đã đăng nhập bằng tài khoản có các quyền đó."""
+        kho = tempfile.mkdtemp(dir=self.tam)
+        nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
+        shutil.copytree(MAU, os.path.join(nha, '_hop-thu'), copy_function=shutil.copyfile, ignore=shutil.ignore_patterns('cap-nhat'))
+        hom_nay = time.strftime('%Y-%m-%d')
+        for rel in ('Tai-lieu-nhan/Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Tai-lieu-nhan/Bien-ban-giao-hang-0457.pdf', 'Gui-len/Phieu-can-0457.pdf',
+                    'Ke-toan/%s/So-quy-thang-11.xlsx' % hom_nay, 'Ke-toan/Cong-no-thang-11.xlsx'):
+            viet(os.path.join(nha, *rel.split('/')), 'x' * 3000)
+        chung = os.path.join(kho, 'Chung', 'Claude')
+        shutil.copytree(os.path.join(HERE, 'quy-trinh', 'so-quy'), os.path.join(chung, 'ky-nang', 'so-quy'))
+        cu = dict(giao_dien.S)
+        self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
+        giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}, {'ten': 'claude-2', 'vai': 'doi-chieu', 'nguon': 'claude'}],
+                           luong=[], ten='NhanvienD', ban_moi=False, bat_dau=time.time())
+        vp = giao_dien.van_phong_trong()
+        vp.pop('_tuoi', None)
+        viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))     # bản trạng thái máy chủ ghi vào thư mục Chung
+        cu_tep = giao_dien.TEP['/']
+        giao_dien.TEP['/'] = (self.trang, 'text/html; charset=utf-8')
+        self.addCleanup(giao_dien.TEP.__setitem__, '/', cu_tep)
+        if quyen is not None:
+            tai_khoan.doi(kho, 'NhanvienD', time.time(), quyen=quyen)              # cùng lần cấp: mật khẩu riêng trong hộp thư mẫu vẫn dùng được
+            ma, loi = khoa.dang_nhap(nha, MK_RIENG)
+            self.assertEqual(loi, '')
+            cu_phien = giao_dien.H._ma_phien
+            giao_dien.H._ma_phien = lambda h: ma                         # trình duyệt không mang được cookie: coi mọi yêu cầu là của phiên này
+            self.addCleanup(setattr, giao_dien.H, '_ma_phien', cu_phien)
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
+        return 'http://127.0.0.1:%d/' % sv.server_address[1]
+
+    def test_ban_viec_chua_dang_nhap(self):
+        kq = self.mo(self.ban_viec(None), 'ban-viec-khoa')
+        self.assertEqual((kq['tram'], kq['khoa'], kq['cap_nhat']), (True, True, False))
+
+    def test_ban_viec_tai_khoan_van_phong(self):
+        kq = self.mo(self.ban_viec([]), 'ban-viec-van-phong')
+        the = [t[0] for t in kq['the']]
+        self.assertEqual((kq['tram'], kq['khoa']), (True, False))
+        self.assertTrue({'giay', 'tv', 'may', 'sodo'} <= set(the) and 'kq' not in the, the)        # bàn văn phòng không có đường tới việc của bàn kế toán
+
+    def test_ban_viec_tai_khoan_ke_toan(self):
+        kq = self.mo(self.ban_viec(['ke-toan']), 'ban-viec-ke-toan')
+        the = [t[0] for t in kq['the']]
+        self.assertEqual((kq['tram'], kq['khoa']), (True, False))
+        self.assertTrue({'giay', 'kq', 'may', 'sodo'} <= set(the) and 'tv' not in the, the)      # thẻ Giấy tờ của bàn kế toán là Sổ sách

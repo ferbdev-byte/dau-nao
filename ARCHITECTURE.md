@@ -33,8 +33,10 @@ C:\Kho\                         kho chung của công ty
    │  │  └─ phong\              phòng ban mô-đun: ke_toan.py, tay_may.py
    │  ├─ src\                   mã trang: head.html, s1.js … s6.js
    │  ├─ index.html             dựng từ src bằng src\build.py, không sửa tay
-   │  └─ test_server.py         kiểm thử
+   │  └─ test_server.py         chạy mọi kiểm thử trong tests\
    ├─ tram\tram.py              Bàn Việc cho máy nhân viên
+   ├─ tests\                    kiểm thử theo vùng; khung.py dựng kho và máy chủ tạm; mau-hop-thu\ là hộp thư mẫu hai bên cùng đọc
+   ├─ cong-cu\                  triển khai, kiểm thử, phát hành Bàn Việc (cong-cu\README.md)
    ├─ app\                      ứng dụng Windows bọc trang
    ├─ Bao-cao\, Cho-xoa\        báo cáo hằng ngày; file chờ xoá (ngoài git)
    └─ cau-hinh.json             cấu hình không bí mật (ngoài git)
