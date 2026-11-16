@@ -239,7 +239,7 @@ def snapshot(since):
     s['goi_ai'] = mc.tro_ly.ai_xem()
     s['quan_ly'] = {'bat': mc.quan_ly.QL_BAT, 'claude': os.path.exists(CLAUDE), 'nhip': mc.quan_ly.QL['nhip'], 'lan_cuoi': mc.quan_ly.QL['lan_cuoi'], 'dieu_le': mc.quan_ly.DIEU_LE if os.path.isfile(mc.quan_ly.DIEU_LE) else '',
                     'so_tay': mc.quan_ly.SO_TAY if os.path.isfile(mc.quan_ly.SO_TAY) else '', 'tien_le': len(quan_ly.doc_tien_le(mc.quan_ly.TIEN_LE)),
-                    'cho_chu': len(mc.quan_ly.QL['da_hoi']), 'qd': list(mc.quan_ly.QL['qd'])[-12:][::-1], 'hom_nay': [sum(c[0] for c in mc.quan_ly.ql_thong_ke()['ngay'].values()), sum(c[1] for c in mc.quan_ly.ql_thong_ke()['ngay'].values())]}
+                    'cho_chu': mc.quan_ly.QL['cho_chu'], 'qd': list(mc.quan_ly.QL['qd'])[-12:][::-1], 'hom_nay': [sum(c[0] for c in mc.quan_ly.ql_thong_ke()['ngay'].values()), sum(c[1] for c in mc.quan_ly.ql_thong_ke()['ngay'].values())]}
     try:
         s['watch'] += mc.ban.may_can_de_y()
         s['watch'] += mc.quan_ly.ql_can_de_y()
