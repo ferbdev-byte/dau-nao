@@ -24,7 +24,7 @@
 - **Ba vòng:** quy tắc thuần viết vào `van-phong/thienkhu/mien.py` (không đụng đĩa, mạng); phần đụng đĩa hay mạng viết thành bộ chuyển riêng; phần lắp ráp nằm trong `van-phong/thienkhu/may_chu/`, `server.py` chỉ nạp các phần rồi chạy.
 - **Hệ thống bên ngoài mới là một phòng ban:** một lớp con của `Phong` trong `van-phong/thienkhu/phong/`. Không viết cứng tên phòng ban vào phần lắp ráp hay `van-phong/src`.
 - **Mỗi thay đổi kèm kiểm thử** trong `tests/` (chạy hết bằng `python van-phong\test_server.py`). Trước khi đẩy: `python van-phong\src\build.py`, `python van-phong\src\build.py --check`, `python van-phong\test_server.py` đều phải qua.
-- **Giao diện:** sửa trong `van-phong/src`, không sửa `index.html`. Dùng biến trong `head.html`. Bản trực tiếp chỉ hiện số đo được thật.
+- **Giao diện:** sửa trong `van-phong/src`, không sửa `index.html`. Dùng biến trong `src/css/nen.css`. Bản trực tiếp chỉ hiện số đo được thật.
 - **Giao thức hộp thư chỉ được thêm**, không đổi nghĩa cái đã có.
 - **Chữ cho người đọc viết bằng tiếng Việt, lời thường.** Lấy tên công ty từ cấu hình `ten_cong_ty`, không viết cứng. Mã mới không chứa tên hệ thống hay tên công ty.
 - **Không thêm thư viện ngoài** cho máy chủ và Bàn Việc; chỉ thư viện chuẩn của Python.

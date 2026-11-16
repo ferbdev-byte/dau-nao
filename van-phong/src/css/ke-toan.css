@@ -1,0 +1,64 @@
+/* tài khoản kế toán: vẫn là văn phòng và cột việc của Bàn Việc. Bảng Giấy tờ thành bảng Sổ sách, bảng Việc được giao thành Việc của bàn.
+   Thứ chỉ của văn phòng mang lớp chi-vp, thứ chỉ của kế toán mang lớp chi-kt; loại tài khoản ghi ở data-kt trên thẻ html */
+html:not([data-kt]) .chi-kt{display:none!important}html[data-kt] .chi-vp{display:none!important}
+.kt-noi{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 9%,var(--panel));color:var(--danger);font-size:13px;line-height:1.45}.kt-noi[hidden]{display:none}
+.kt-tuan{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.kt-tuan li{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11.5px;line-height:1.25;color:var(--muted);min-width:0}
+.kt-tuan li b{font-family:var(--display);font-size:18px;font-weight:650;line-height:1.15;color:var(--fg);font-variant-numeric:tabular-nums}
+.kt-tuan li small{font-size:11px;white-space:nowrap}
+.kt-tuan li.co{color:var(--fg)}.kt-tuan li.co small{font-weight:600}
+.kt-tuan li.nay{box-shadow:inset 0 0 0 2px var(--accent)}.kt-tuan li.nay>span{color:var(--accent);font-weight:600}
+.kt-mo{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.kt-mo .fine{margin:0;flex:1 1 220px}
+@media (prefers-reduced-motion:no-preference){.kt-tuan li.vua b{animation:nay .5s var(--bat)}}
+.kq-phu{margin:-8px 0 16px;color:var(--tx2);font-size:14px;line-height:1.45}
+.kt-trong{margin:0;padding:16px 18px;background:var(--s2);font-size:14px;line-height:1.55;color:var(--tx2)}.kt-trong[hidden]{display:none}.kt-trong b{color:var(--fg)}
+.kt-qt{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.kt-qt>li{display:flex;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line)}
+.kt-qt .ten{flex:1 1 260px;min-width:0}.kt-qt .ten b{display:block;font-family:var(--display);line-height:1.25}.kt-qt .ten span{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:2px;max-width:70ch}
+.kt-qt .nut{display:flex;flex-wrap:wrap;gap:8px}.kt-qt .btn{padding:8px 16px}
+.kt-hd{flex:1 1 100%;padding:16px 18px;font-size:14px;line-height:1.6}.kt-hd[hidden]{display:none}
+.kt-hd h3{margin:16px 0 6px;font-size:15px;color:var(--fg);font-weight:700}.kt-hd h3:first-child{margin-top:0}.kt-hd p{margin:0 0 8px}.kt-hd ol,.kt-hd ul{margin:0 0 8px;padding-left:22px}.kt-hd li{margin:3px 0}
+.kt-hd ul{list-style:disc}.kt-hd li ul{margin:4px 0 2px}.kt-hd code{font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+/* tiền qua ngân hàng chờ giải trình: máy chủ ghi sẵn từng khoản, kế toán chỉ chọn loại và ghi chú. Số tiền là thứ nổi nhất của mỗi dòng */
+.nh[hidden]{display:none}
+.nh h3{line-height:1.3;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px}.nh h3 small{font-family:var(--body);font-weight:400;font-size:12.5px;color:var(--muted)}
+.nh>.fine{font-size:13.5px;}
+.nh-ds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.nh-ds>li{background:var(--panel);border:1px solid var(--line)}.nh-ds>li.none{color:var(--muted);font-size:13.5px}
+.nh-dau{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.nh-dau span{color:var(--muted);font-size:13px}
+.nh-tien{font-family:var(--display);line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}.nh-tien.vao{color:var(--ready)}
+.nh-nd{margin:3px 0 11px;font-size:14px;line-height:1.45;color:var(--tx2);overflow-wrap:anywhere;max-width:80ch}
+.nh-o{display:flex;flex-wrap:wrap;gap:8px}
+.nh-o select,.nh-o input{font:inherit;font-size:14.5px;color:var(--fg);border:1px solid var(--line);padding:8px 12px;min-width:0;box-sizing:border-box}
+.nh-o select{flex:0 1 210px}.nh-o input{flex:1 1 240px}.nh-o .btn{padding:8px 20px}
+.nh-o select:focus-visible,.nh-o input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chung-tay{margin:12px 0 0;padding:14px 16px;border-radius:14px;background:var(--s2)}.chung-tay[hidden]{display:none}.chung-tay p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--tx2);max-width:70ch}
+.chung-tay div{display:flex;flex-wrap:wrap;gap:8px}.chung-tay input{flex:1 1 260px;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-sizing:border-box}
+.chung-tay input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.nh-xong{margin-top:14px}.nh-xong[hidden]{display:none}.nh-xong summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);padding:4px 0}.nh-xong summary small{font-weight:400;color:var(--muted)}
+.nh-xong .nh-ds{margin-top:8px;gap:6px}.nh-xong .nh-ds>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:10px 16px;border-radius:14px}
+.nh-xong .nh-tien{font-size:16px}.nh-xong em{font-style:normal;font-weight:600;font-size:13.5px}.nh-xong li>span{flex:1 1 200px;min-width:0;color:var(--tx2);font-size:13.5px;overflow-wrap:anywhere}
+.nh-xong .lnk{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+body .toast{z-index:2100}   /* lời báo phải nổi trên màn hình kế toán và màn hình khoá */
+.lai summary{color:var(--muted);font-weight:500}.lai[open] summary,.lai summary:hover{color:var(--accent)}
+.lai-o{display:flex;gap:8px;align-items:flex-end;margin-top:6px}.lai-o .btn{flex:none;font-size:12.5px;padding:5px 12px}
+.lai-o textarea{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:13.5px;line-height:1.45;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;resize:vertical}
+.lai-o textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hb{margin-top:8px}.hb>b{display:block;font-size:13px;margin-bottom:5px}
+.hcuon{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+.hb table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.hb th,.hb td{padding:5px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.hb th{background:var(--panel2);font-weight:600;white-space:nowrap}.hb tbody tr:last-child td{border-bottom:0}
+.hc{display:grid;grid-template-columns:minmax(60px,34%) minmax(0,1fr);gap:6px 10px;margin:0;align-items:center}
+.hc dt{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}.hc dd{margin:0;display:flex;align-items:center;gap:7px;min-width:0}
+.hc i{display:block;height:12px;border-radius:3px;background:var(--accent);flex:0 0 auto;max-width:calc(100% - 70px)}
+.hc dd.am i{background:var(--danger)}.hc span{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+.tn li{display:grid;}
+.tn i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:13px;background:var(--t-blue);color:var(--accent)}
+.tn b{font-weight:600;font-size:14px}.tn small{color:var(--muted);font-size:12px;margin-left:6px}
+.tn p{margin:0;font-size:13px;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
+.tn .none{display:block;color:var(--muted);font-size:var(--t-sm)}
+@media (prefers-reduced-motion:reduce){.tep{transition:none}.tep:hover{transform:none}.tra.cho::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.ve.moi,.tram[data-col="lam"].co .moc b{animation:none}.phieu{transition:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+

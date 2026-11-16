@@ -25,9 +25,9 @@ python van-phong/src/build.py
 
 ## Bố cục mã nguồn
 
-- `van-phong/src/head.html`: tiêu đề, CSS và khung trang: thanh chỉ huy, sa bàn 3D kèm bản đồ nhỏ, cột hồ sơ, truyền lệnh, nhật ký và các danh sách bên dưới.
-- `van-phong/src/s1.js` … `s6.js`: mã của trang, ghép theo thứ tự: `s1.js` dữ liệu và thẻ hồ sơ, `s2.js` cảnh 3D, `s3.js` mô phỏng và mệnh lệnh, `s4.js` camera và khung chat, `s5.js` đọc trạng thái trực tiếp, `s6.js` giao diện và vòng lặp.
-- `van-phong/src/build.py`: dựng `van-phong/index.html` từ `head.html` và `s1.js` … `s6.js`; thêm `--check` thì chỉ so sánh, không ghi.
+- `van-phong/src/`: mã nguồn của trang. `dau.html` (tiêu đề, phông chữ, nền sáng tối), `css/` (kiểu trang, mỗi phần một file), `than.html` (khung trang: thanh bên, các trang, màn khoá), `js/` (mã trang, mỗi việc một file: dữ liệu và thẻ, cảnh 3D, mô phỏng, máy quay, dữ liệu trực tiếp, bảng điều hành, kế hoạch, vòng lặp và bảng lệnh, Bàn Việc, các trang).
+- `van-phong/src/build.py`: ghép các file trên theo thứ tự ghi trong nó thành `van-phong/index.html`; thêm `--check` thì chỉ so sánh, không ghi.
+- `van-phong/vendor/`: thư viện viết sẵn (three.js, OrbitControls, GSAP, Lenis), bản và giấy phép trong `vendor/README.md`.
 - `van-phong/server.py`: máy chủ trực tiếp chỉ nghe ở `127.0.0.1`: quét tên file trong kho (không đọc nội dung), đọc trạng thái Syncthing, Claude CLI và sao lưu rồi phát cho trang 3D.
 
 ## Tên gọi

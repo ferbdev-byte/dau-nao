@@ -1,0 +1,121 @@
+/* ================= chuyển động của giao diện =================
+   Mở trang: thanh trên hạ xuống, máy quay lướt vào văn phòng, các tấm kính và cột giao việc vào chỗ lần lượt, đường việc tự vẽ từ trên xuống.
+   Thiếu GSAP hoặc người dùng tắt chuyển động thì trang hiện ngay, không thiếu gì. */
+{const html=document.documentElement,G=window.gsap,tinh=!matchMedia('(hover:none) and (pointer:coarse)').matches;
+  datKieu('kh');
+  html.classList.remove('cho-mo');   /* trang hiện ngay, không có màn mở đầu */
+  /* sơ đồ công ty ở đáy văn phòng: hình gần con trỏ thì lớn lên, hình bên cạnh lớn theo một chút.
+     Độ lớn không nhảy theo từng lần chuột nhúc nhích: mỗi khung hình nó chỉ đi một phần quãng đường tới đích, nên chuyển động trôi đều và êm */
+  {const dk=$('zones');let mx=-1,hen=0,truoc=0;
+    const buoc=t=>{const dt=Math.min(48,truoc?t-truoc:16);truoc=t;const an=1-Math.exp(-dt/150);let con=false;
+      dk.querySelectorAll('.roster button').forEach(b=>{const r=b.getBoundingClientRect(),d=mx-(r.left+r.width/2),dich=mx<0?1:1+.38*Math.exp(-d*d/1849);
+        let k=b._k||1;k=Math.abs(dich-k)<.0015?dich:k+(dich-k)*an;if(k!==dich)con=true;if(k!==b._k){b._k=k;b.style.setProperty('--k',k.toFixed(4))}});
+      if(con)hen=requestAnimationFrame(buoc);else{hen=0;truoc=0}},goi=()=>{if(!hen)hen=requestAnimationFrame(buoc)};
+    if(dk&&tinh&&!still){dk.classList.add('muot');dk.addEventListener('pointermove',e=>{mx=e.clientX;goi()});dk.addEventListener('pointerleave',()=>{mx=-1;goi()})}}
+  /* rê chuột tới một hình trong sơ đồ thì đúng chỗ của người hay phòng đó trong văn phòng gợn một vòng sóng: nhìn là biết ai ngồi đâu */
+  {const dk=$('zones'),luc={};if(dk&&G&&!still)dk.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('.roster button');if(!b||(e.relatedTarget&&b.contains(e.relatedTarget)))return;
+      const id=b.dataset.id,now=performance.now();if(now-(luc[id]||0)<1800)return;luc[id]=now;const d=diemTren(id);if(!d)return;
+      const v=document.createElement('i');v.className='gon';document.body.appendChild(v);G.fromTo(v,{x:d.x,y:d.y,scale:.2,opacity:.5},{scale:1,opacity:0,duration:1.7,ease:'sine.out',onComplete(){v.remove()}})})}
+  /* sơ đồ dài quá bề ngang văn phòng thì các hình cùng nhỏ lại cho vừa */
+  {const dk=$('zones'),can=()=>{const n=dk.querySelectorAll('.roster button').length,g=[].filter.call(dk.querySelectorAll('.nhom'),x=>x.querySelector('.roster').childElementCount).length;if(!n)return;
+      const v=clamp(Math.floor((view.clientWidth-140-g*22)/n)-8,20,38)+'px';if(dk.style.getPropertyValue('--av')!==v)dk.style.setProperty('--av',v)};
+    can();if(window.ResizeObserver)new ResizeObserver(can).observe(view);new MutationObserver(can).observe(dk,{childList:true,subtree:true})}
+}
+/* ================= các trang của khung mới: Tổng quan, Phòng ban, Bàn làm việc =================
+   Không có dữ liệu riêng: đọc đúng những gì văn phòng 3D và cột việc đang dùng (số đo, điều cần để ý, phiếu việc, nhật ký, phòng ban, bàn).
+   Mỗi phần chỉ vẽ lại khi nội dung đổi. Bấm một dòng phòng ban hay một bàn thì mở trang đó với thẻ chi tiết của nó ở bên phải */
+var trangSan=false;
+let tqKey='',tqLogKey='',pbKey='',nvKey='',tqbKey='',tqbDau=true,tqLogCu=null;
+const stCua=e=>e&&(e.st==='ready'||e.st==='wait')?e.st:'off';
+function hangPb(id){const e=E[id];if(!e)return'';const st=stCua(e);
+  return'<li><button type="button" class="hang-nut" data-chon="'+esc(id)+'"'+(selected===id?' aria-current="true"':'')+'><span class="mau '+st+'" style="--c:'+hex(e.col)+'" aria-hidden="true"></span>'
+    +'<span><span class="ten">'+esc(e.name)+'</span><span class="phu">'+esc(actOf(id))+'</span></span><span class="pill '+st+'">'+esc(e.stt||ST[st])+'</span></button></li>'}
+/* một bàn: chấm xanh khi máy đang kết nối; có trợ lý đang làm thì hình đại diện có vòng quay và ba chấm đang gõ */
+function hangNv(r){const on=!!r.online,ag=(r.agents||[]).filter(a=>a.active).length,ben=ag?ag+' trợ lý đang làm':on?(live?'Đang kết nối':'Trong ca'):(live?'Chưa kết nối':'Vắng');
+  return'<li><button type="button" class="hang-nut" data-chon="'+esc(r.id)+'"'+(selected===r.id?' aria-current="true"':'')+'><span class="av'+(on?' on':' tat')+(ag?' lam':'')+'" style="--c:'+hex(r.e.col)+'" aria-hidden="true">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</span>'
+    +'<span><span class="ten">'+esc(r.staff)+'</span><span class="phu">'+esc(actOf(r.id))+'</span></span><span class="ben">'+esc(ben)+(ag?'<i class="dang-go" aria-hidden="true"><i></i><i></i><i></i></i>':'')+'</span></button></li>'}
+const nhomPb=()=>[['Điều hành',['brain','report']],['Phòng ban',PHONG.map(d=>d.ma)],['Kho và hạ tầng',['sync','backup','kho','vault','cloud']],['AI Lab',MODELS.map(m=>m.id)]].map(g=>[g[0],g[1].filter(id=>E[id])]).filter(g=>g[1].length);
+/* một phiếu trên dòng việc của Tổng quan: người nhận, việc, ai đang làm và từ lúc nào */
+function chipViec(t){const st=t.state==='dang-lam'?'lam':t.state==='xong'?'xong':'cho',r=ownerOf[t.staff],c=r?hex(r.e.col):'',ai=t.agent?' ('+t.agent+')':'',
+  luc=live?(st==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(st==='xong'?'xong lúc ':'giao lúc ')+t.at;
+  return'<li data-pv="'+esc(t.id)+'"><button type="button" class="pv '+st+'" data-cot="'+st+'" title="'+esc(t.title)+'"><i class="nguoi" aria-hidden="true"'+(c?' style="--c:'+c+'"':'')+'>'+esc(String(t.staff||'?').charAt(0).toUpperCase())+'</i>'
+    +'<span class="nd"><span class="tt">'+esc(t.title)+'</span><span class="tm">'+esc((st==='lam'?t.staff+ai+' đang làm, ':st==='cho'?'Chờ '+t.staff+' nhận, ':t.staff+ai+', ')+luc)+'</span></span></button></li>'}
+/* dòng việc: ba ga trên một đường ray. Phiếu đổi ga thì trượt sang ga mới và loé màu của ga; có người đang làm thì ray chạy */
+function veDong(){
+  const T=opsT||[],g={cho:[],lam:[],xong:[]};
+  T.forEach(t=>g[t.state==='dang-lam'?'lam':t.state==='xong'?'xong':'cho'].push(t));
+  g.cho.sort((a,b)=>(a.created||0)-(b.created||0));g.lam.sort((a,b)=>(b.updated||b.created||0)-(a.updated||a.created||0));g.xong.sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const k=JSON.stringify(['cho','lam','xong'].map(c=>[g[c].length,g[c].slice(0,3).map(t=>t.id+t.state+t.title+(t.agent||'')+t.staff)]))+(live?Math.floor(Date.now()/60000):'');
+  if(k===tqbKey)return;tqbKey=k;
+  const bc=$('tq-bc'),trong={cho:'Không có việc nào đang chờ.',lam:'Chưa ai đang làm.',xong:'Việc xong sẽ về đây.'};
+  truotPhieu(bc,()=>{['cho','lam','xong'].forEach(c=>{const ds=g[c],ul=$('tqb-'+c),nb=$('tqb-n-'+c),n=String(ds.length);ul.parentNode.classList.toggle('co',ds.length>0);
+      if(nb.textContent!==n){nb.textContent=n;if(!tqbDau){nb.classList.remove('nay');void nb.offsetWidth;nb.classList.add('nay')}}
+      ul.innerHTML=ds.length?ds.slice(0,3).map(chipViec).join('')+(ds.length>3?'<li class="them-dong">và '+(ds.length-3)+' việc nữa</li>':''):'<li class="none">'+trong[c]+'</li>'});
+    bc.classList.toggle('chay',g.lam.length>0)},tqbDau);
+  $('tq-viec-dem').textContent=T.length?(g.lam.length?g.lam.length+' đang làm':'chưa ai đang làm')+', '+g.cho.length+' chờ nhận':'';
+  tqbDau=false;
+}
+/* dòng chuyện bên văn phòng: chép từ nhật ký; chuyện mới trượt vào từ trên và sáng lên một lúc */
+function veSong(){
+  const lis=[].slice.call(logEl.children,0,40),k=lis.map(li=>li.dataset.t+'|'+li.querySelector('time').textContent+'|'+(li.dataset.n||1)).join('\n');
+  if(k===tqLogKey)return;tqLogKey=k;
+  const cu=tqLogCu,moi=new Set();
+  $('tq-log').innerHTML=lis.length?lis.map(li=>{const kk=li.dataset.t+'|'+li.querySelector('time').textContent+'|'+(li.dataset.n||1);moi.add(kk);return cu&&!cu.has(kk)?li.outerHTML.replace('<li','<li class="moi"'):li.outerHTML}).join('')
+    :'<li><time></time><span></span><span>Chưa có chuyện gì.</span></li>';
+  tqLogCu=moi;
+}
+function veTrang(){
+  if(!trangSan)return;
+  /* tổng quan: điều cần để ý, phòng ban, bàn làm việc; dòng việc; chuyện đang xảy ra */
+  if(!tramOn){
+    const W=opsW||[],chinh=W.filter(w=>w.muc==='cao'||w.muc==='vua'),pbIds=['brain','report'].concat(PHONG.map(d=>d.ma),['sync','backup','kho','cloud','vault']);
+    const k=JSON.stringify([chinh.map(w=>w.muc+w.text),W.length,pbIds.map(id=>{const e=E[id];return e?[e.st,e.stt,actOf(id)]:0}),ROOMS.map(r=>[r.staff,r.online,actOf(r.id),(r.agents||[]).filter(a=>a.active).length])]);
+    if(k!==tqKey){tqKey=k;
+      $('tq-ops').innerHTML=(chinh.length?chinh.slice(0,6).map(w=>'<li><button type="button" class="hang-nut" data-mo="ops"><span class="cham '+esc(w.muc)+'" aria-hidden="true"></span><span><span class="ten">'+esc(w.text)+'</span>'+(w.goi_y?'<span class="phu">'+esc(w.goi_y)+'</span>':'')+'</span><span class="ben">'+(w.muc==='cao'?'Cần làm ngay':'Nên xem')+'</span></button></li>').join('')
+        :'<li class="none">Không có gì cần xử lý.'+(W.length?' '+W.length+' ghi chú nhẹ ở trang Cần để ý.':'')+'</li>')+(chinh.length>6?'<li class="none">Còn '+(chinh.length-6)+' mục nữa ở trang Cần để ý.</li>':'');
+      $('tq-pb').innerHTML=pbIds.filter(id=>E[id]).slice(0,8).map(hangPb).join('');
+      $('tq-nv').innerHTML=ROOMS.length?ROOMS.slice(0,8).map(hangNv).join('')+(ROOMS.length>8?'<li class="none">Còn '+(ROOMS.length-8)+' bàn ở trang Bàn làm việc.</li>':''):'<li class="none">Chưa có bàn nào nối vào kho.</li>'}
+    veDong();veSong();
+    /* phòng ban: theo nhóm như sơ đồ công ty */
+    const g=nhomPb(),pk=JSON.stringify([selected,g.map(x=>x[1].map(id=>{const e=E[id];return[e.st,e.stt,actOf(id)]}))]);
+    if(pk!==pbKey){pbKey=pk;$('pb-ds').innerHTML=g.map(x=>'<section class="nhom-ds"><h3>'+esc(x[0])+' <small>'+x[1].length+'</small></h3><ul class="hang-ds">'+x[1].map(hangPb).join('')+'</ul></section>').join('')}
+    const nk=JSON.stringify([selected,ROOMS.map(r=>[r.staff,r.online,actOf(r.id),(r.agents||[]).filter(a=>a.active).length])]);
+    if(nk!==nvKey){nvKey=nk;const on=ROOMS.filter(r=>r.online).length;
+      $('nv-ds').innerHTML='<section class="nhom-ds"><h3>Khu làm việc <small>'+on+'/'+ROOMS.length+(live?' đang kết nối':' trong ca')+'</small></h3><ul class="hang-ds">'+(ROOMS.length?ROOMS.map(hangNv).join(''):'<li class="none">Chưa có bàn nào nối vào kho.</li>')+'</ul></section>'}
+  }
+}
+/* đổi trang: tên trang lên đầu trang. Văn phòng 3D đi theo trang có chỗ cho nó (Tổng quan hay Sơ đồ).
+   Ở Tổng quan thẻ của thứ đang chọn nổi trên văn phòng, thu gọn; ở các trang có ô chi tiết thì thẻ nằm trong ô đó */
+window.doiTrang=(b,p)=>{
+  const t=(b.querySelector('.nhan')||b).textContent.trim(),h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
+  const so=p&&p.querySelector('[data-san]'),san=$('san');if(so&&san.parentNode!==so)so.appendChild(san);
+  if(p&&p.id==='tq'){if(card.parentNode!==view){view.appendChild(card);card.classList.remove('insp');cardMo(false)}}
+  else{const o=p&&p.querySelector('[data-insp]');if(o&&card.parentNode!==o){o.appendChild(card);card.classList.add('insp')}}
+  /* mở Bàn làm việc mà thẻ đang là của một phòng ban (hay ngược lại) thì chọn sẵn mục đầu của trang đó */
+  if(p&&p.id==='nv'&&!R[selected]&&ROOMS.length)select(ROOMS[0].id);else if(p&&p.id==='pb'&&(R[selected]||selected==='me'))select('brain');
+  if(so)requestAnimationFrame(resize)};
+{const the=$(tramOn?'cb':'ben').querySelector('[role="tablist"]'),b=the&&the.querySelector('[aria-selected="true"]');if(b)window.doiTrang(b,$(b.dataset.the))}
+{const sg=$('tq-song');if(sg){sg.textContent=live?'Trực tiếp':'Mô phỏng';sg.classList.toggle('mp',!live)}}
+/* bấm trong các trang mới */
+$('desk').addEventListener('click',ev=>{
+  const c=ev.target.closest('[data-chon]');if(c){stopTour();const id=c.dataset.chon,ve=c.closest('#tq');if(ve&&window.moThe)moThe(R[id]?'nv':'pb');select(id,true);pbKey=nvKey='';veTrang();return}
+  const m=ev.target.closest('[data-mo-the],[data-mo]');if(m&&window.moThe){moThe(m.dataset.moThe||m.dataset.mo);return}
+  const k=ev.target.closest('#tq-bc [data-cot]');if(k){setTab(k.dataset.cot);return}});
+/* Tổng quan để yên chừng một phút thì máy quay tự lượn chậm quanh văn phòng, như màn hình theo dõi; chạm chuột, cuộn hay gõ phím là dừng */
+{let yen=0,troi=false;const dung=()=>{yen=0;if(troi){troi=false;ctl.autoRotate=false;ctl.autoRotateSpeed=.8}};
+  ['pointerdown','wheel','keydown'].forEach(n=>window.addEventListener(n,dung,{passive:true,capture:true}));
+  setInterval(()=>{const tq=$('tq');if(matchMedia('(prefers-reduced-motion:reduce)').matches||tramOn||!tq||tq.classList.contains('an')||!tq.contains(view)||tourTimer||followId||(ctl.autoRotate&&!troi)){yen=0;return}
+    yen+=5;if(yen>=60&&!troi){troi=true;camFly=null;ctl.autoRotateSpeed=.25;ctl.autoRotate=true}},5000)}
+trangSan=true;veTrang();
+/* cuộn mượt bằng Lenis; vùng tự cuộn bên trong (cột bên, danh sách phiếu, khung 3D, ô nhập) giữ cách cuộn riêng */
+if(window.Lenis&&!matchMedia('(prefers-reduced-motion:reduce)').matches){try{
+  window.cuonMuot=new Lenis({autoRaf:true,duration:.9,prevent:n=>{for(let e=n;e&&e!==document.body;e=e.parentElement){
+    if(e.id==='view'||e.tagName==='CANVAS'||e.tagName==='TEXTAREA'||e.tagName==='SELECT'||e.tagName==='DIALOG')return true;
+    const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+1)return true}return false}})}catch(e){}}
+requestAnimationFrame(loop);
+}
+(async()=>{
+  const local=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);let s=null;
+  if(local&&location.hash!=='#mo-phong'){try{const r=await fetch('/api/state?since=0',{cache:'no-store'});if(r.ok)s=await r.json()}catch(e){}}
+  main(s,local);
+})();

@@ -12,8 +12,9 @@ RA = os.path.join(GOC, '..', 'app', 'build')
 TAM = os.path.join(RA, 'tram-dung')
 VP = os.path.abspath(os.path.join(GOC, '..', 'van-phong'))   # trang văn phòng 3D đi cùng BanViec.exe
 ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec',
-                          '--add-data', os.path.join(VP, 'index.html') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'three.min.js') + os.pathsep + 'web',
-                          '--add-data', os.path.join(VP, 'OrbitControls.js') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'gsap.min.js') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'lenis.min.js') + os.pathsep + 'web',
+                          '--add-data', os.path.join(VP, 'index.html') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'vendor', 'three.min.js') + os.pathsep + 'web/vendor',
+                          '--add-data', os.path.join(VP, 'vendor', 'OrbitControls.js') + os.pathsep + 'web/vendor', '--add-data', os.path.join(VP, 'vendor', 'gsap.min.js') + os.pathsep + 'web/vendor',
+                          '--add-data', os.path.join(VP, 'vendor', 'lenis.min.js') + os.pathsep + 'web/vendor',
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')])
 
 # Đặt bản vừa dựng vào Chung\Claude\tram: Syncthing đưa về mọi máy nhân viên, Bàn Việc ở đó tự thay mình.

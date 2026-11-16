@@ -1,0 +1,398 @@
+<div class="app">
+  <aside class="nav-ben" id="nav-ben" aria-label="Công ty">
+    <div class="hieu">
+      <i class="mk" aria-hidden="true"></i>
+      <div class="hieu-chu"><h1 id="org">Công Ty Bảo Long Scrap</h1><p class="desk" id="desk-ten">Trung tâm điều hành</p></div>
+    </div>
+    <div class="nav-chan">
+      <div class="mode">
+        <span class="tag" id="mode-tag">Mô phỏng</span>
+        <a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a>
+      </div>
+      <button type="button" class="btn ico" id="btn-nen" aria-label="Đổi nền"></button>
+    </div>
+  </aside>
+  <div class="khung">
+  <header class="top">
+    <h2 class="tieu" id="tieu-de" aria-live="polite">Tổng quan</h2>
+    <button type="button" class="palbtn" id="pal-open" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><span>Tìm và ra lệnh</span><kbd>Ctrl K</kbd></button>
+    <div class="phai">
+      <button type="button" class="attn" id="attn" hidden></button>
+      <p class="now"><span id="date">Thứ Năm 12/11</span><b id="clock">07:20</b></p>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="viec" id="desk">
+      <div class="bang" id="ben">
+        <div class="the" role="tablist" aria-label="Chọn trang" aria-orientation="vertical">
+          <button type="button" role="tab" id="the-tq" data-the="tq" aria-controls="tq" aria-selected="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 3.5h5v6h-5zM11.5 3.5h5v3.5h-5zM11.5 10h5v6.5h-5zM3.5 12.5h5v4h-5z"/></svg><span class="nhan">Tổng quan</span></button>
+          <span class="nhom-ten" aria-hidden="true">Công việc</span>
+          <button type="button" role="tab" id="the-viec" data-the="viec" aria-controls="viec" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h3l8.5-8.5-3-3L4 13z"/><path d="M11 6l3 3"/></svg><span class="nhan">Giao việc</span></button>
+          <button type="button" role="tab" id="the-ops" data-the="ops" aria-controls="ops" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l7 12.5H3z"/><path d="M10 8.5v3.2M10 13.9v.1"/></svg><span class="nhan">Cần để ý</span><b id="the-n"></b></button>
+          <button type="button" role="tab" id="the-khotl" data-the="khotl" aria-controls="khotl" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6.5a2 2 0 0 1 2-2h3l1.6 1.8h4.4a2 2 0 0 1 2 2v6.2a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/></svg><span class="nhan">Tài liệu</span></button>
+          <span class="nhom-ten" aria-hidden="true">Công ty</span>
+          <button type="button" role="tab" id="the-pb" data-the="pb" aria-controls="pb" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5h13M5 16.5V5.5l5-2 5 2v11"/><path d="M8 8h1M11 8h1M8 11h1M11 11h1M9 16.5v-2.5h2v2.5"/></svg><span class="nhan">Phòng ban</span></button>
+          <button type="button" role="tab" id="the-nv" data-the="nv" aria-controls="nv" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="7.5" cy="7" r="2.6"/><path d="M2.8 16c.5-2.8 2.3-4.4 4.7-4.4s4.2 1.6 4.7 4.4"/><circle cx="13.8" cy="7.6" r="2.1"/><path d="M13.2 11.6c2 .1 3.4 1.5 3.9 3.8"/></svg><span class="nhan">Bàn làm việc</span></button>
+          <button type="button" role="tab" id="the-sodo" data-the="sodo" aria-controls="sodo" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l7 3.8-7 3.8-7-3.8z"/><path d="M3 10.4l7 3.8 7-3.8M3 13.6l7 3.8 7-3.8"/></svg><span class="nhan">Sơ đồ văn phòng</span></button>
+          <span class="nhom-ten" aria-hidden="true">Điều hành</span>
+          <button type="button" role="tab" id="the-ql" data-the="ql" aria-controls="ql" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l5.5 2.2v4.3c0 3.3-2.3 5.8-5.5 7-3.2-1.2-5.5-3.7-5.5-7V5.2z"/><path d="M7.5 10l1.8 1.8 3.4-3.6"/></svg><span class="nhan">Quản lý</span></button>
+          <button type="button" role="tab" id="the-lich" data-the="lich" aria-controls="lich" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="12" rx="2"/><path d="M3.5 8.5h13M7 3v3M13 3v3"/></svg><span class="nhan">Định kỳ</span></button>
+          <button type="button" role="tab" id="the-nk" data-the="nk" aria-controls="nk" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.6"/></svg><span class="nhan">Nhật ký</span></button>
+          <i class="gach" aria-hidden="true"></i>
+        </div>
+        <section id="tq" role="tabpanel" aria-labelledby="the-tq">
+          <div class="tq-dau">
+            <div class="tq-san" data-san></div>
+            <section class="khoi tq-song" aria-labelledby="tq-log-t"><header class="khoi-dau"><h3 id="tq-log-t">Đang diễn ra</h3><span class="song" id="tq-song">Trực tiếp</span></header><ol class="log" id="tq-log"></ol><footer class="khoi-chan"><button type="button" class="lnk" data-mo-the="nk">Xem toàn bộ nhật ký</button></footer></section>
+          </div>
+          <section class="khoi tq-dong" aria-labelledby="tq-viec-t"><header class="khoi-dau"><h3 id="tq-viec-t">Dòng việc</h3><small class="dong-dem" id="tq-viec-dem"></small><button type="button" class="lnk" data-mo-the="viec">Giao việc</button></header>
+            <div class="bc" id="tq-bc"><i class="bc-ray" aria-hidden="true"></i><section class="bc-ga" data-col="cho"><header><span class="nut" id="tqb-n-cho">0</span><h4>Chờ nhận</h4></header><ul class="ds" id="tqb-cho"></ul></section><section class="bc-ga" data-col="lam"><header><span class="nut" id="tqb-n-lam">0</span><h4>Đang làm</h4></header><ul class="ds" id="tqb-lam"></ul></section><section class="bc-ga" data-col="xong"><header><span class="nut" id="tqb-n-xong">0</span><h4>Đã xong</h4></header><ul class="ds" id="tqb-xong"></ul></section></div>
+          </section>
+          <div class="tq-luoi">
+            <section class="khoi" aria-labelledby="tq-ops-t"><header class="khoi-dau"><h3 id="tq-ops-t">Cần để ý</h3><button type="button" class="lnk" data-mo-the="ops">Xem tất cả</button></header><ul class="hang-ds" id="tq-ops"></ul></section>
+            <section class="khoi" aria-labelledby="tq-pb-t"><header class="khoi-dau"><h3 id="tq-pb-t">Phòng ban</h3><button type="button" class="lnk" data-mo-the="pb">Xem chi tiết</button></header><ul class="hang-ds" id="tq-pb"></ul></section>
+            <section class="khoi" aria-labelledby="tq-nv-t"><header class="khoi-dau"><h3 id="tq-nv-t">Bàn làm việc</h3><button type="button" class="lnk" data-mo-the="nv">Xem chi tiết</button></header><ul class="hang-ds" id="tq-nv"></ul></section>
+          </div>
+          <details class="about">
+        <summary>Trang này hiển thị gì</summary>
+            <p id="sub">Hệ thống hồ sơ nội bộ, vẽ thành một tầng văn phòng. Toà Điều hành là phòng lớn ở cuối tầng, điều phối các phòng ban; kho hồ sơ nằm giữa tầng. Mỗi nhân viên có một bàn trong khu làm việc, mỗi hồ sơ là một chấm màu bay về kho. AI Lab bên phải là các model AI, bấm vào bảng của từng model để giao việc. Bấm Ctrl K để tìm hoặc ra lệnh bằng bàn phím.</p>
+            <p id="note">Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host. Ban đêm đồng hồ chạy nhanh gấp bốn. Trạng thái thật của từng bộ phận nằm ở mục "Ngoài đời thật" trong thẻ hồ sơ, ghi lúc 04:45 ngày 13/11/2026.</p>
+          </details>
+        </section>
+        <section id="viec" class="an" role="tabpanel" aria-labelledby="the-viec">
+          <form class="giao" id="lenh" novalidate>
+            <h2><label for="lenh-in">Cần giao việc gì?</label></h2>
+            <textarea id="lenh-in" rows="2" maxlength="1200" placeholder="Viết việc cần làm, ví dụ: soạn báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu"></textarea>
+            <p class="err" id="lenh-err" role="alert" hidden></p>
+            <div class="cach">
+              <div class="kieu" id="lenh-kieu" role="radiogroup" aria-label="Gửi việc này theo cách nào">
+                <label><input type="radio" name="kieu" value="kh" checked>Qua quản lý</label>
+                <label><input type="radio" name="kieu" value="giao">Giao một người</label>
+                <label><input type="radio" name="kieu" value="hoi" id="ask-btn">Chỉ hỏi</label>
+                <i class="con" aria-hidden="true"></i>
+              </div>
+              <p class="giai" id="lenh-giai">Quản lý chia việc, chọn người, duyệt theo điều lệ và soát kết quả. Việc ngoài điều lệ mới chuyển lên người điều hành.</p>
+              <div class="hang">
+                <div class="chon" id="lenh-chon" hidden>
+                  <label class="vh" for="quick-who">Giao thẳng cho</label>
+                  <select id="quick-who"></select>
+                  <label class="vh" for="quick-vai">Vai nhận việc</label>
+                  <select id="quick-vai" hidden></select>
+                </div>
+                <button type="submit" class="btn go" id="kh-btn"><span id="lenh-nut">Giao cho quản lý</span><kbd>Ctrl ↵</kbd></button>
+              </div>
+            </div>
+          </form>
+          <div class="dap" id="dap" hidden>
+            <h3>Toà Điều hành trả lời</h3>
+            <div class="msgs" id="msgs" aria-live="polite"></div>
+            <p class="fine" id="ask-note">Số liệu trong câu trả lời ở đây là của mô phỏng.</p>
+          </div>
+          <div class="dong" id="board" aria-label="Đường việc">
+            <section class="ga2 g-kh" id="lon" hidden>
+              <header><span class="nut" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h7M3 12h4"/></svg></span><h3>Quản lý đang chia việc</h3><b id="kh-n"></b></header>
+              <ul class="khs" id="kh-ds"></ul>
+            </section>
+            <section class="ga2" data-col="cho">
+              <header><span class="nut" id="n-cho">0</span><h3>Chờ nhận</h3><small id="tasks-count"></small></header>
+              <ul class="ds" id="t-cho"></ul>
+            </section>
+            <section class="ga2" data-col="lam">
+              <header><span class="nut" id="n-lam">0</span><h3>Đang làm</h3></header>
+              <ul class="ds" id="t-lam"></ul>
+            </section>
+            <section class="ga2" data-col="xong">
+              <header><span class="nut" id="n-xong">0</span><h3>Đã xong</h3></header>
+              <ul class="ds" id="t-xong"></ul>
+              <button type="button" class="them" id="xong-them" hidden></button>
+            </section>
+          </div>
+        </section>
+        <section id="ops" class="an" role="tabpanel" aria-labelledby="the-ops">
+          <h2 class="dau-trang"><span class="vh">Cần để ý</span><small id="watch-count"></small></h2>
+          <ul class="watch" id="watch" aria-live="polite"></ul>
+        </section>
+        <section id="ql" class="an" role="tabpanel" aria-labelledby="the-ql">
+          <h2 class="dau-trang"><span class="vh">Quản lý</span><small>Claude trên máy chủ chia việc, chọn người, duyệt theo điều lệ và soát kết quả</small></h2>
+          <p class="noi" id="ql-noi"></p>
+          <ul class="qd" id="ql-ds"></ul>
+          <details class="gap" id="tk-hop" hidden>
+            <summary>Tài khoản Bàn Việc <small id="tk-dem"></small></summary>
+            <p class="fine">Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Chọn loại tài khoản (văn phòng hoặc kế toán), bấm Cấp mật khẩu tạm, rồi đưa mật khẩu đó cho người dùng; lần đầu mở Bàn Việc họ phải đặt tên của mình và một mật khẩu mới. Mật khẩu tạm chỉ hiện một lần; máy chủ chỉ lưu mã băm.</p>
+            <ul class="qd" id="tk-ds"></ul>
+          </details>
+          <details class="gap" id="kn-hop" hidden>
+            <summary>Kinh nghiệm đã rút <small id="kn-dem"></small></summary>
+            <p class="fine">Kết quả bị trả lại kèm góp ý thì bàn đó nhớ lại. Lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn trước. Dòng nào không đúng thì bỏ.</p>
+            <ul class="qd" id="kn-ds"></ul>
+          </details>
+        </section>
+        <section id="lich" class="an" role="tabpanel" aria-labelledby="the-lich" hidden>
+          <h2 class="dau-trang"><span class="vh">Việc định kỳ</span><small id="lich-ai"></small></h2>
+          <ul class="qd" id="lich-ds"></ul>
+          <details class="gap">
+            <summary>Đặt việc định kỳ</summary>
+            <form id="lich-f" class="lf">
+              <label>Tên gọi<input name="ten" maxlength="60" required placeholder="Chốt công nợ tuần"></label>
+              <label>Việc cần làm mỗi kỳ<textarea name="viec" rows="3" maxlength="1500" required placeholder="Đối chiếu công nợ tuần này với phiếu cân, lập bảng chênh lệch"></textarea></label>
+              <label>Giao cho<select name="nguoi" id="lich-nguoi"></select></label>
+              <label>Vai<select name="vai" id="lich-vai"></select></label>
+              <label>Lặp<select name="nhip" id="lich-nhip"><option value="ngay">Mỗi ngày</option><option value="ngay-lam">Thứ Hai đến thứ Bảy</option><option value="tuan">Mỗi tuần</option><option value="thang">Mỗi tháng</option><option value="tai-lieu">Khi có tài liệu mới</option></select></label>
+              <label id="lich-muc-l" hidden>Thuộc mục<select name="muc"><option>Hợp đồng</option><option>Báo giá</option><option>Hoá đơn</option><option>Phiếu cân</option><option>Biên bản</option><option>Công nợ</option><option>Báo cáo</option></select></label>
+              <label id="lich-thu-l" hidden>Vào<select name="thu"><option value="0">Thứ Hai</option><option value="1">Thứ Ba</option><option value="2">Thứ Tư</option><option value="3">Thứ Năm</option><option value="4">Thứ Sáu</option><option value="5">Thứ Bảy</option><option value="6">Chủ nhật</option></select></label>
+              <label id="lich-ngay-l" hidden>Ngày trong tháng<input name="ngay" type="number" min="1" max="28" value="1"></label>
+              <label id="lich-gio-l">Giờ<input name="gio" type="time" value="08:00" required></label>
+              <button type="submit" class="btn go">Đặt việc định kỳ</button>
+            </form>
+          </details>
+          <details class="gap">
+            <summary>Đội hình</summary>
+            <p class="fine">Đội hình là toàn bộ vai và việc định kỳ, gói trong một file Markdown ở _DAU-NAO\doi-hinh.md. Nhập và tạo mẫu không ghi đè vai đã có.</p>
+            <p class="fine" id="doi-may"></p>
+            <div class="nut2"><button type="button" class="btn" id="doi-may-nut" data-doi="doi_may_bat">Bật đội máy chủ</button></div>
+            <div class="nut2"><button type="button" class="btn" data-doi="doi_mau">Tạo đội hình mẫu</button><button type="button" class="btn" data-doi="doi_xuat">Xuất ra file</button><button type="button" class="btn" data-doi="doi_nhap">Nhập từ file</button></div>
+          </details>
+        </section>
+        <section id="khotl" class="an" role="tabpanel" aria-labelledby="the-khotl" hidden>
+          <h2 id="tl-dem"></h2>
+          <p class="tl-chot" id="tl-chot" hidden></p>
+          <form id="tl-f" class="tlf" role="search"><label class="vh" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" maxlength="200" placeholder="Tên khách, số hợp đồng, địa chỉ"><button type="submit" class="btn">Tìm</button></form>
+          <div class="tlm" id="tl-muc" role="group" aria-label="Xem theo loại"></div>
+          <ul class="qd" id="tl-ds" aria-live="polite"></ul>
+        </section>
+        <section id="nk" class="an" role="tabpanel" aria-labelledby="the-nk">
+          <ol class="log" id="log"></ol>
+        </section>
+        <section id="pb" class="an" role="tabpanel" aria-labelledby="the-pb">
+          <div class="chia"><div class="ds-cot" id="pb-ds"></div><div class="o-insp" data-insp></div></div>
+        </section>
+        <section id="nv" class="an" role="tabpanel" aria-labelledby="the-nv">
+          <div class="chia"><div class="ds-cot" id="nv-ds"></div><div class="o-insp" data-insp></div></div>
+        </section>
+        <section id="sodo" class="an" role="tabpanel" aria-labelledby="the-sodo">
+          <div class="chia"><div class="o-san" data-san>
+    <div class="san" id="san">
+    <div class="view" id="view">
+      <canvas id="c" tabindex="0" aria-label="Văn phòng 3D của công ty nhìn từ trên xuống: phòng điều hành, các phòng ban, kho hồ sơ, khu làm việc và AI Lab. Sơ đồ công ty ở đáy khung có đủ các mục."></canvas>
+      <dl class="mach" id="rail" aria-label="Tình hình công ty" aria-live="polite"></dl>
+      <div class="hint" id="hint"></div>
+      <div class="cong" role="group" aria-label="Máy quay">
+        <button type="button" id="btn-tour" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16c0-4 2-6 6-6s6-2 6-6"/><circle cx="4" cy="16" r="1.6"/><path d="M13.5 4H16v2.5"/></svg><span>Tham quan</span></button>
+        <button type="button" id="btn-spin" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M14.5 2.5v3h-3"/></svg><span>Tự xoay</span></button>
+        <hr>
+        <button type="button" id="btn-in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Phóng to</span></button>
+        <button type="button" id="btn-out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg><span>Thu nhỏ</span></button>
+      </div>
+      <nav class="dock" id="zones" aria-label="Sơ đồ công ty">
+        <button type="button" class="ten nha" id="btn-home" data-z="all" aria-pressed="true"><i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.8l6.6 3.6L10 10 3.4 6.4z"/><path d="M3.4 10L10 13.6l6.6-3.6M3.4 13.6L10 17.2l6.6-3.6"/></svg></i>Toàn cảnh</button>
+        <div class="nhom"><div class="roster" id="r-dh"></div><button type="button" class="ten" data-z="dh" aria-pressed="false">Điều hành</button></div>
+        <div class="nhom"><div class="roster" id="r-kho"></div><button type="button" class="ten" data-z="kho" aria-pressed="false">Kho và hạ tầng</button></div>
+        <div class="nhom"><div class="roster" id="r-lv"></div><button type="button" class="ten" data-z="lv" aria-pressed="false">Khu làm việc<span class="vh" id="rooms-count"></span></button></div>
+        <div class="nhom"><div class="roster" id="r-ai"></div><button type="button" class="ten" data-z="ai" aria-pressed="false">AI Lab<span class="vh" id="models-count"></span></button></div>
+      </nav>
+      <div class="nogl" id="nogl" hidden>Thiết bị này không hiển thị được 3D. Sơ đồ công ty ở đáy khung vẫn dùng được.</div>
+    </div>
+
+    <div class="console" id="console">
+      <div class="group" id="speed">
+        <span>Tốc độ</span>
+        <button type="button" class="btn" data-s="0" aria-pressed="false">Dừng</button>
+        <button type="button" class="btn" data-s="1" aria-pressed="true">1×</button>
+        <button type="button" class="btn" data-s="3" aria-pressed="false">3×</button>
+        <button type="button" class="btn" data-s="10" aria-pressed="false">10×</button>
+      </div>
+      <div class="group time" id="timebox">
+        <label for="time">Giờ trong ngày</label>
+        <input type="range" id="time" min="0" max="1435" step="5" value="440">
+        <output id="time-out" for="time">07:20</output>
+      </div>
+      <div class="group" id="powers">
+        <span>Thử tình huống</span>
+        <button type="button" class="btn" id="pw-room">Tuyển thêm một người</button>
+        <button type="button" class="btn" id="pw-burst">Giờ cao điểm</button>
+        <button type="button" class="btn" id="pw-net">Mất mạng 15 giây</button>
+      </div>
+    </div>
+    </div></div>
+            <div class="o-insp" data-insp><aside class="panel card insp" id="card" aria-label="Chi tiết"></aside></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="viec" id="ban" hidden>
+      <div class="bang" id="cb">
+        <div class="the" role="tablist" aria-label="Chọn trang" aria-orientation="vertical">
+          <button type="button" role="tab" id="the-giay" data-the="giay" aria-controls="giay" aria-selected="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M11.5 3.5v3h3M8 10.5h4M8 13.5h4"/></svg><span class="nhan">Giấy tờ</span></button>
+          <button type="button" role="tab" id="the-tv" data-the="tv" aria-controls="tv" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6l1.6 1.6L8.4 4.8M4 12l1.6 1.6 2.8-2.8"/><path d="M10.5 6.2h5.5M10.5 12.2h5.5"/></svg><span class="nhan">Việc được giao</span><b id="tv-so"></b></button>
+          <button type="button" role="tab" id="the-kq" data-the="kq" aria-controls="kq" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3" width="11" height="14" rx="2"/><path d="M7 6.5h6M7 10h1.5M11.5 10H13M7 13.5h1.5M11.5 13.5H13"/></svg><span class="nhan">Việc của bàn</span><b id="kq-so"></b></button>
+          <button type="button" role="tab" id="the-may" data-the="may" aria-controls="may" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="9.5" rx="1.8"/><path d="M7.5 16.5h5M10 13.5v3"/></svg><span class="nhan">Máy này</span><b id="may-bao"></b></button>
+          <i class="gach" aria-hidden="true"></i>
+        </div>
+        <section id="giay" role="tabpanel" aria-labelledby="the-giay">
+          <div class="ban-dau">
+            <div class="ban-chao">
+              <header class="chao">
+                <p class="ban-tt" id="ban-tt" role="status"><i aria-hidden="true"></i><span>Đang xem máy chủ…</span></p>
+                <h2 id="chao-loi">Chào bạn!</h2>
+                <p id="chao-phu">Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.</p>
+              </header>
+              <button type="button" class="ban-tl" id="ban-tl"></button>
+              <dl class="ban-so" id="ban-so"></dl>
+            </div>
+            <div class="ban-san" data-san><button type="button" class="ban-san-mo" id="ban-san-mo">Xem cả văn phòng</button></div>
+          </div>
+          <div class="chi-dan chi-vp" id="chi-dan" hidden>
+            <h3>Bàn Việc làm giúp bạn ba việc</h3>
+            <ul class="chi-ba">
+              <li><i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 13V4M6.5 7.5L10 4l3.5 3.5"/><path d="M4 12.5v2.5a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg></i><b>Gửi giấy tờ lên</b><span>Kéo file thả vào ô có cục nam châm. Không cần đặt tên, máy chủ tự đặt tên và xếp đúng mục.</span></li>
+              <li><i aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="M13 13l3.5 3.5"/></svg></i><b>Lấy giấy tờ về</b><span>Gõ tên khách, số hợp đồng hoặc địa chỉ vào ô “Cần lấy giấy gì?” rồi nhấn Enter. File tự về máy này.</span></li>
+              <li><i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/><path d="M8 12.2q2 1.5 4 0"/><path d="M7.6 9.2v.4M12.4 9.2v.4"/></svg></i><b>Việc được giao</b><span>Trợ lý tự nhận và làm. Bạn xem kết quả ở trang Việc được giao.</span></li>
+            </ul>
+            <button type="button" class="btn go" id="chi-dan-ok">Rõ rồi</button>
+          </div>
+          <div class="ban-hai">
+            <div class="ban-cot">
+            <div class="tha" id="tha" role="button" tabindex="0" aria-describedby="tha-mo-ta" data-tt="ranh">
+              <svg class="vien" aria-hidden="true"><rect x="1" y="1" rx="19" ry="19"/></svg>
+              <div class="cham" aria-hidden="true">
+                <svg viewBox="16 30 88 128">
+                  <g class="tia"><path d="M40 128q20 13 40 0"/><path d="M33 137q27 19 54 0"/></g>
+                  <g class="giay"><rect x="41" y="112" width="38" height="32" rx="4"/><path d="M48 122h24M48 129h24M48 136h15"/></g>
+                  <path class="than" d="M22 118V74a38 38 0 0 1 76 0v44H74V74a14 14 0 0 0-28 0v44z"/>
+                  <path class="cuc" d="M22 100h24v18H22zM74 100h24v18H74z"/>
+                  <g class="mat"><ellipse cx="47" cy="46" rx="6.6" ry="7.6"/><ellipse cx="73" cy="46" rx="6.6" ry="7.6"/></g>
+                  <g class="ngu"><circle cx="48.5" cy="47.5" r="3.3"/><circle cx="74.5" cy="47.5" r="3.3"/></g>
+                  <path class="mieng" d="M54 56q6 5 12 0"/>
+                </svg>
+              </div>
+              <div class="tha-chu">
+                <p class="bong" id="cham-noi" role="status" aria-live="polite">Thả giấy tờ vào đây, còn lại để máy chủ lo!</p>
+                <h3 id="tha-ten">Gửi giấy tờ lên máy chủ</h3>
+                <p id="tha-mo-ta">Kéo file hay cả thư mục thả vào đây, hoặc bấm để chọn. Tên file để sao cũng được.</p>
+              </div>
+              <input type="file" id="tha-in" multiple hidden>
+              <ul id="tha-ds"></ul>
+            </div>
+              <p class="kt-noi chi-kt" id="kt-noi" role="status" hidden></p>
+            </div>
+            <div class="ban-cot">
+            <form class="giao chi-vp" id="xin" novalidate>
+              <h2><label for="xin-in">Cần lấy giấy gì?</label></h2>
+              <textarea id="xin-in" rows="1" maxlength="300" placeholder="Ví dụ: hợp đồng Nguyễn Văn A, hoặc dán link Google Docs"></textarea>
+              <p class="err" id="xin-err" role="alert" hidden></p>
+              <div class="cach">
+                <div class="hang">
+                  <p class="giai">Gõ không dấu cũng được, hoặc dán link Google Docs, Sheets. Một tài liệu khớp thì máy chủ đưa về luôn; nhiều tài liệu thì bạn chọn.</p>
+                  <button type="submit" class="btn go" id="xin-btn">Tìm và lấy về<kbd>↵</kbd></button>
+                </div>
+              </div>
+            </form>
+            <div class="dap chi-vp" id="xin-kq" hidden>
+              <h3>Máy chủ trả lời</h3>
+              <p class="tra" id="xin-tra" role="status" aria-live="polite"></p>
+              <ul class="chon-tl" id="xin-ds"></ul>
+            </div>
+              <div class="ke chi-kt ke-tuan">
+                <h3>Bảy ngày qua <small id="kt-tong"></small></h3>
+                <ol class="kt-tuan" id="kt-tuan" aria-label="Số file sổ sách bỏ vào từng ngày"></ol>
+              </div>
+            </div>
+          </div>
+          <div class="ke chi-kt">
+            <h3>Hôm nay đã bỏ vào <small id="kt-dem"></small></h3>
+            <ul class="tu ke-luoi" id="kt-ds"></ul>
+            <div class="kt-mo"><button type="button" class="btn" id="kt-mo">Mở thư mục Ke-toan</button><p class="fine">Lưu thẳng file vào thư mục này cũng được: nó tự đồng bộ về máy chủ.</p></div>
+          </div>
+          <div class="ke chi-vp">
+            <h3>Kệ giấy tờ đã lấy về <small id="nhan-so"></small></h3>
+            <ul class="tu ke-luoi" id="nhan-ds"></ul>
+          </div>
+        </section>
+        <section id="tv" class="an" role="tabpanel" aria-labelledby="the-tv">
+          <h2 class="dau-trang"><span class="vh">Việc được giao</span><small id="tv-ghi"></small></h2>
+          <div class="tl-hang" id="tv-tl"></div>
+          <div class="dong" id="tv-board" aria-label="Đường việc">
+            <section class="ga2" data-col="cho"><header><span class="nut" id="tv-n-cho">0</span><h3>Đang chờ</h3></header><ul class="ds" id="tv-cho"></ul></section>
+            <section class="ga2" data-col="lam"><header><span class="nut" id="tv-n-lam">0</span><h3>Đang làm</h3></header><ul class="ds" id="tv-lam"></ul></section>
+            <section class="ga2" data-col="xong"><header><span class="nut" id="tv-n-xong">0</span><h3>Xong rồi</h3></header><ul class="ds" id="tv-xong"></ul></section>
+          </div>
+        </section>
+        <section id="kq" class="an" role="tabpanel" aria-labelledby="the-kq" hidden>
+          <h2 class="vh">Việc của bàn này</h2>
+          <p class="kq-phu">Mẫu và cách làm do công ty giữ. Ai ngồi bàn này cũng làm theo đúng một cách.</p>
+          <div class="nh" id="nh" hidden>
+            <h3>Tiền qua ngân hàng chờ giải trình <small id="nh-dem"></small></h3>
+            <p class="fine">Máy chủ tự ghi từng khoản vào, ra của tài khoản công ty. Bạn chỉ cần nói mỗi khoản là khoản gì; ngày giờ và số tiền là của ngân hàng, không sửa được.</p>
+            <ul class="nh-ds" id="nh-ds"></ul>
+            <details class="nh-xong" id="nh-xong" hidden><summary>Đã giải trình trong bảy ngày qua <small id="nh-xong-dem"></small></summary><ul class="nh-ds" id="nh-xong-ds"></ul></details>
+          </div>
+          <ul class="kt-qt" id="kt-qt"></ul>
+          <p class="kt-trong" id="kt-trong" hidden></p>
+        </section>
+        <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
+          <h2 class="vh">Bàn Việc trên máy này</h2>
+          <ul class="may-tt" id="may-tt" aria-label="Tình trạng máy này"></ul>
+          <div class="chung-tay" id="chung-tay" hidden>
+            <p>Bàn Việc chưa tìm thấy thư mục Chung của công ty trên máy này, nên chưa có việc của bàn, mẫu sổ và bản cập nhật. Nếu Syncthing trên máy này đã có thư mục Chung: mở Syncthing, bấm vào thư mục Chung, chép dòng Đường dẫn rồi dán vào đây.</p>
+            <div><input type="text" id="chung-o" maxlength="400" spellcheck="false" placeholder="Ví dụ: C:\Users\Lan\Chung" aria-label="Đường dẫn thư mục Chung trên máy này"><button type="button" class="btn go" id="chung-nut">Dùng thư mục này</button></div>
+          </div>
+          <div class="may-hai">
+            <section class="khoi" aria-labelledby="may-tl-t"><header class="khoi-dau"><h3 id="may-tl-t">Trợ lý của tôi</h3></header><ul class="tn" id="tram-tn"></ul></section>
+            <section class="khoi may-gy" aria-labelledby="may-gy-t"><header class="khoi-dau"><h3 id="may-gy-t">Góp ý cho người điều hành</h3></header>
+            <form class="gy" id="gy-f" novalidate>
+              <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
+              <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
+              <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
+            </form>
+              <ul class="qd" id="gy-ds"></ul>
+            </section>
+          </div>
+          <section class="khoi may-log" aria-labelledby="may-log-t"><header class="khoi-dau"><h3 id="may-log-t">Vừa xảy ra trên máy này</h3></header><ol class="log" id="tram-log"></ol></section>
+          <details class="ban-moi" id="tram-moi"><summary id="tram-moi-ten">Bàn Việc</summary><div id="tram-moi-ds"></div></details>
+          <div class="nut2 may-nut"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn nguy" id="tram-dung">Dừng Bàn Việc</button></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  </div>
+
+  <div class="khoa-man cn-man" id="cn-man" hidden>
+    <div class="khoa-hop" role="alertdialog" aria-labelledby="cn-ten" aria-describedby="cn-dan">
+      <p class="khoa-hieu" aria-hidden="true"><i class="mk"></i><span class="khoa-org">Công Ty Bảo Long Scrap</span></p>
+      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M24 8v22M15 21l9 9 9-9M10 38h28"/></svg>
+      <h2 id="cn-ten">Có bản Bàn Việc mới</h2>
+      <p id="cn-dan">Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.</p>
+      <ul class="cn-gi" id="cn-gi" hidden></ul>
+      <p class="err" id="cn-err" role="alert" hidden></p>
+      <button type="button" class="btn go" id="cn-nut">Cập nhật</button>
+    </div>
+  </div>
+  <div class="khoa-man" id="khoa-man" hidden>
+    <form class="khoa-hop" id="khoa-f" novalidate>
+      <p class="khoa-hieu" aria-hidden="true"><i class="mk"></i><span class="khoa-org">Công Ty Bảo Long Scrap</span></p>
+      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="21" width="30" height="20" rx="5"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="31" r="2.6"/></svg>
+      <h2 id="khoa-ten">Bàn Việc</h2>
+      <p class="khoa-ban" id="khoa-ban"></p>
+      <p id="khoa-dan">Gõ mật khẩu của bàn này để vào.</p>
+      <label class="vh" for="khoa-ten-o">Tên của bạn</label>
+      <input id="khoa-ten-o" type="text" autocomplete="name" maxlength="40" placeholder="Tên của bạn, ví dụ Nguyễn Thị Lan" hidden>
+      <label class="vh" for="khoa-mk">Mật khẩu</label>
+      <input id="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu">
+      <label class="vh" for="khoa-mk2">Gõ lại mật khẩu mới</label>
+      <input id="khoa-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới" hidden>
+      <p class="err" id="khoa-err" role="alert" hidden></p>
+      <button type="submit" class="btn go" id="khoa-nut">Đăng nhập</button>
+    </form>
+  </div>
+
+  <dialog class="pal" id="pal" aria-label="Tìm và ra lệnh">
+    <input type="text" id="pal-in" autocomplete="off" spellcheck="false" placeholder="Gõ tên phòng ban, người, hoặc việc cần làm" aria-label="Tìm hoặc ra lệnh" aria-controls="pal-ls">
+    <ul id="pal-ls" role="listbox"></ul>
+    <p class="hd"><span>Lên xuống để chọn, Enter để làm, Esc để đóng</span><span>Giao nhanh: gõ tên người, dấu hai chấm, rồi việc</span></p>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="sk-dir" webkitdirectory multiple hidden>
+  <input type="file" id="sk-files" multiple accept=".md,.txt,.csv" hidden>
+</div>

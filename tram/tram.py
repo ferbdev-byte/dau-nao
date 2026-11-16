@@ -29,10 +29,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 25
+PHIEN_BAN = 26
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    26: ['Máy không hiển thị được hình 3D vẫn dùng được Bàn Việc đầy đủ. Trước đây trên những máy đó trang chỉ hiện dòng "không hiển thị được 3D" rồi đứng yên, kể cả màn hình đăng nhập.'],
     25: ['Trang Giấy tờ làm lại: đầu trang có đèn báo đã nối máy chủ, trợ lý đang làm gì, các con số tự đếm lên khi có file mới, và văn phòng 3D thu nhỏ; file gửi lên bay vào kho trong đó.',
          'Ô gửi giấy tờ và ô xin giấy tờ nằm cạnh nhau; giấy tờ đã lấy về xếp thành lưới thẻ file. Sổ sách: bảy ngày qua là bảy cột cao theo số file.',
          'Trang Máy này có bốn đèn tình trạng (máy chủ, trợ lý, bản Bàn Việc, thư mục làm việc) và nhật ký có dòng mới trượt vào.'],
