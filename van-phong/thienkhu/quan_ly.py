@@ -322,24 +322,36 @@ def doc_dieu_soan(out):
 
 
 def them_dieu(p, cau):
-    """Thêm một điều vào cuối mục MUC_THEM của điều lệ (chưa có mục thì tạo ở cuối file). Đã có điều y hệt thì không thêm.
-    Giữ kiểu xuống dòng và BOM của file. Trả về True nếu vừa thêm."""
+    """Thêm một điều vào cuối mục MUC_THEM của điều lệ (chưa có điều lệ thì tạo bản mẫu trước). Trả về True nếu vừa thêm."""
     cau = chuan_dieu(cau)[:DE_XUAT_DAI]
     if not cau:
         raise ValueError('Điều lệ trống.')
-    doc_dieu_le(p)                                  # chưa có file thì tạo bản mẫu trước
-    with open(p, 'rb') as f:
-        raw = f.read()
+    doc_dieu_le(p)
+    return them_dong(p, cau, MUC_THEM)
+
+
+def them_dong(p, cau, muc):
+    """Thêm một dòng gạch đầu dòng vào cuối mục `muc` của một file Markdown (chưa có mục thì tạo ở cuối file, chưa có file thì tạo).
+    Đã có dòng y hệt thì không thêm. Giữ kiểu xuống dòng và BOM của file. Trả về True nếu vừa thêm."""
+    cau = chuan_dieu(cau)
+    if not cau:
+        raise ValueError('Dòng trống.')
+    try:
+        with open(p, 'rb') as f:
+            raw = f.read()
+    except FileNotFoundError:
+        raw = b''
+        os.makedirs(os.path.dirname(p), exist_ok=True)
     text = raw.decode('utf-8-sig')
     if ' '.join(cau.lower().split()) in chuan_dong(text):
         return False
     nl = '\r\n' if '\r\n' in text else '\n'
     dong = text.replace('\r\n', '\n').split('\n')
-    i = next((k for k, ln in enumerate(dong) if ln.strip() == MUC_THEM), None)
+    i = next((k for k, ln in enumerate(dong) if ln.strip() == muc), None)
     if i is None:
         while dong and not dong[-1].strip():
             dong.pop()
-        dong += ['', MUC_THEM, '', '- ' + cau, '']
+        dong += ([''] if dong else []) + [muc, '', '- ' + cau, '']
     else:
         j = next((k for k in range(i + 1, len(dong)) if dong[k].startswith('#')), len(dong))
         while j > i + 1 and not dong[j - 1].strip():

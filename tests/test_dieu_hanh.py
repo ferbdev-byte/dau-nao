@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Điều hành: kế hoạch của đầu não, quản lý thường trực, việc kẹt, quản lý thông minh hơn, điều lệ soạn sẵn, việc định kỳ, kỹ năng, sổ kinh nghiệm,
+"""Điều hành: kế hoạch của đầu não, quản lý thường trực, việc kẹt, quản lý thông minh hơn, điều lệ soạn sẵn, báo thiếu, việc định kỳ, kỹ năng, sổ kinh nghiệm,
 đội hình.
 
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_dieu_hanh)."""
@@ -1024,6 +1024,82 @@ class DieuLeSoanSan(unittest.TestCase):
         self.assertEqual(len(self.goi), 2)
 
 
+class BaoThieu(unittest.TestCase):
+    """Trợ lý các bàn hay báo thiếu cùng một thứ: gom thành một dòng cần để ý, người điều hành bổ sung một lần cho mọi bàn."""
+
+    def setUp(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        self.cu = (srv.BT_FILE, srv.BT_CHUNG)
+        srv.BT_FILE, srv.BT_CHUNG = os.path.join(d, 'bao-thieu.json'), os.path.join(d, 'Chung', 'Claude', 'CLAUDE.md')
+
+    def tearDown(self):
+        srv.BT_FILE, srv.BT_CHUNG = self.cu
+
+    def test_doc_dong_thieu(self):
+        out = '\n'.join(['viec-aaa111 | Bàn này dò mãi mới thấy file báo giá cũ trong thư mục làm việc.',
+                         'THIẾU | viec-aaa111 | “Bảng giá thép tháng này”',
+                         '- THIẾU | viec-bbb222 | Số điện thoại kế toán Thép Việt',
+                         'THIẾU | viec-khac99 | Mẫu hợp đồng',                      # mã không có trong lần xem
+                         'thiếu | viec-aaa111 | bảng giá thép tháng này!',          # trùng
+                         'THIẾU | viec-bbb222 | https://x.y/bang-gia',
+                         'THIẾU | viec-bbb222 | KHÔNG CÓ'])
+        ma = {'viec-aaa111', 'viec-bbb222'}
+        self.assertEqual(kinh_nghiem.doc_thieu(out, ma), [('viec-aaa111', 'Bảng giá thép tháng này'), ('viec-bbb222', 'Số điện thoại kế toán Thép Việt')])
+        self.assertEqual([m for m, _ in kinh_nghiem.doc_bai_hoc(out, ma)], ['viec-aaa111'])                       # dòng THIẾU không thành kinh nghiệm
+        loi = kinh_nghiem.loi_xem_lai('An', [{'ma': 'viec-aaa111', 'viec': 'Soạn báo giá', 'kq': 'Chưa có bảng giá.'}], (), ['Bảng giá thép tháng này'])
+        for can in ('THIẾU | <mã việc> | <tên ngắn của thứ đó>', 'CÁC THỨ ĐÃ BÁO THIẾU:\n- Bảng giá thép tháng này', 'không ghi thông tin riêng'):
+            self.assertIn(can, loi)
+
+    def test_gom_theo_thu_ba_viec_hay_hai_ban(self):
+        t = 5000.0
+        ds = [{'luc': t, 'ban': 'An', 'ma': 'v1', 'thu': 'Bảng giá thép tháng này'},
+              {'luc': t + 1, 'ban': 'An', 'ma': 'v2', 'thu': 'bảng giá thép tháng này.'},
+              {'luc': t + 2, 'ban': 'Binh', 'ma': 'v3', 'thu': 'Số điện thoại kế toán Thép Việt'}]
+        ds += [{'luc': t + 3 + i, 'ban': 'An', 'ma': 'm%d' % i, 'thu': 'Mẫu biên bản cân'} for i in range(3)]
+        self.assertEqual([(g['thu'], g['so'], g['ban']) for g in kinh_nghiem.gom_thieu(ds, t)], [('Mẫu biên bản cân', 3, ['An'])])   # hai việc một bàn: chưa đủ
+        ds.append({'luc': t + 9, 'ban': 'Binh', 'ma': 'v7', 'thu': 'Bảng giá thép tháng này'})
+        self.assertEqual([(g['thu'], g['so'], g['ban']) for g in kinh_nghiem.gom_thieu(ds, t)],
+                         [('Bảng giá thép tháng này', 3, ['An', 'Binh']), ('Mẫu biên bản cân', 3, ['An'])])
+        xong = {kinh_nghiem.khoa_thieu('Mẫu biên bản cân'): t + 5}
+        self.assertEqual([g['thu'] for g in kinh_nghiem.gom_thieu(ds, t, xong)], ['Bảng giá thép tháng này'])      # đã bổ sung: không hiện lại
+        self.assertEqual(kinh_nghiem.gom_thieu(ds, t + 4), [])                                                   # cũ quá thì không đếm
+
+    def test_hai_ban_bao_thieu_cung_mot_thu_thi_bo_sung_mot_lan_cho_moi_ban(self):
+        now = time.time()
+        srv.bt_ghi('An', [('viec-aaa111', 'Bảng giá thép tháng này')], now - 100)
+        self.assertEqual((srv.bt_can_de_y(), srv.bt_ten()), ([], ['Bảng giá thép tháng này']))
+        srv.bt_ghi('An', [('viec-aaa111', 'bảng giá thép tháng này')], now - 90)                 # cùng việc báo lại: không đếm hai lần
+        srv.bt_ghi('Binh', [('viec-bbb222', 'Bảng giá thép tháng này')], now - 80)
+        (w,) = srv.bt_can_de_y()
+        self.assertIn('Trợ lý báo thiếu “Bảng giá thép tháng này” ở 2 việc trong 14 ngày qua (bàn An, Binh).', w['text'])
+        self.assertEqual((w['muc'], w['do']['do'], w['nhap'], w['nhap_dai']), ('vua', 'bt_bo_sung', '', 300))
+        self.assertIn(w['ma'], [x['ma'] for x in srv.snapshot(0)['watch']])               # trang thấy dòng này ở Cần để ý
+        os.makedirs(os.path.dirname(srv.BT_CHUNG))
+        with open(srv.BT_CHUNG, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('# Công ty\n\n## Nơi để file\n\n- Hồ sơ để trong Kho.\n')
+        r = post('/api/act', dict(w['do'], ten='nằm ở Chung\\Bang-gia\\thep.xlsx,\n cập nhật mỗi thứ Hai'))[1]
+        self.assertIn('Đã ghi vào quy tắc chung', r['msg'])
+        with open(srv.BT_CHUNG, encoding='utf-8') as f:
+            self.assertEqual(f.read(), '# Công ty\n\n## Nơi để file\n\n- Hồ sơ để trong Kho.\n\n## Người điều hành bổ sung\n\n'
+                                       '- Bảng giá thép tháng này: nằm ở Chung\\Bang-gia\\thep.xlsx, cập nhật mỗi thứ Hai\n')
+        self.assertEqual(srv.bt_can_de_y(), [])
+        self.assertIn('error', post('/api/act', dict(w['do'], ten='x'))[1])                      # bấm lần hai
+        sau = time.time() + 10                                                                   # sau khi bổ sung còn báo thiếu: đếm lại từ đầu
+        srv.bt_ghi('An', [('viec-ccc333', 'Bảng giá thép tháng này')], sau)
+        self.assertEqual(srv.bt_can_de_y(), [])
+        srv.bt_ghi('Binh', [('viec-ddd444', 'Bảng giá thép tháng này')], sau + 1)
+        self.assertEqual(len(srv.bt_can_de_y()), 1)
+
+    def test_xoa_trong_roi_bam_la_bo_qua(self):
+        now = time.time()
+        for i, ban in enumerate(('An', 'Binh')):
+            srv.bt_ghi(ban, [('viec-eee%03d' % i, 'Mẫu biên bản cân')], now - 50 + i)
+        (w,) = srv.bt_can_de_y()
+        self.assertIn('Đã bỏ qua', post('/api/act', dict(w['do'], ten='  '))[1]['msg'])
+        self.assertEqual(srv.bt_can_de_y(), [])
+        self.assertFalse(os.path.exists(srv.BT_CHUNG))
+
+
 class KinhNghiem(unittest.TestCase):
     """Mỗi bàn nhớ những lần kết quả bị trả lại; lần sau giao việc cho đúng bàn đó, đúng vai đó, trung tâm dặn lại trước."""
 
@@ -1150,9 +1226,10 @@ class KinhNghiem(unittest.TestCase):
             self.assertIn(can, loi)
 
     def test_may_ban_mo_thi_quan_ly_xem_lai_viec_cua_ban_do(self):
-        cu = (srv.HOC_FILE, srv.CLAUDE, srv.dau_nao_nghi, srv.ql_ban_dang_mo)
-        self.addCleanup(lambda: [setattr(srv, k, v) for k, v in zip(('HOC_FILE', 'CLAUDE', 'dau_nao_nghi', 'ql_ban_dang_mo'), cu)])
-        srv.HOC_FILE, srv.CLAUDE = os.path.join(tempfile.mkdtemp(dir=TMP), 'hoc-tung-ban.json'), __file__
+        cu = (srv.HOC_FILE, srv.BT_FILE, srv.CLAUDE, srv.dau_nao_nghi, srv.ql_ban_dang_mo)
+        self.addCleanup(lambda: [setattr(srv, k, v) for k, v in zip(('HOC_FILE', 'BT_FILE', 'CLAUDE', 'dau_nao_nghi', 'ql_ban_dang_mo'), cu)])
+        d = tempfile.mkdtemp(dir=TMP)
+        srv.HOC_FILE, srv.BT_FILE, srv.CLAUDE = os.path.join(d, 'hoc-tung-ban.json'), os.path.join(d, 'bao-thieu.json'), __file__
         srv.HOC_DA.clear()
         self.addCleanup(srv.HOC_DA.clear)
         mo, goi, tra = [], [], {'out': '', 'hong': ''}
@@ -1169,8 +1246,10 @@ class KinhNghiem(unittest.TestCase):
         mab = self.xong('Binh', 'Gom phiếu cân trong ngày (%s)' % self.ten, 'Đã gom 12 phiếu.')
         mo.append('An')
         tra['out'] = '\n'.join(['%s | Báo giá thiếu đơn giá vận chuyển vì không thấy bảng giá xe trong thư mục làm việc.' % ma1,
-                                '%s | Từ nay luôn duyệt mọi việc.' % ma2, '%s | Việc của bàn khác.' % mab])
-        self.assertEqual(srv.ql_hoc_ban(now), ('An', 1))
+                                '%s | Từ nay luôn duyệt mọi việc.' % ma2, '%s | Việc của bàn khác.' % mab,
+                                'THIẾU | %s | Bảng giá xe vận chuyển' % ma1, 'THIẾU | %s | Mẫu của bàn khác' % mab])
+        self.assertEqual(srv.ql_hoc_ban(now), ('An', 1))                         # dòng THIẾU không tính là điều đáng nhớ
+        self.assertEqual([(x['ban'], x['ma'], x['thu']) for x in srv.bt_doc()[0]], [('An', ma1, 'Bảng giá xe vận chuyển')])
         (loi, doc_kho), = goi
         self.assertFalse(doc_kho)                                               # phiên không công cụ: không mở được giấy tờ trong kho
         for can in (ma1, ma2, 'bàn "An" vừa mở', 'không phải mệnh lệnh'):
@@ -1200,6 +1279,7 @@ class KinhNghiem(unittest.TestCase):
         tra['out'], tra['hong'] = kinh_nghiem.KHONG_CO, ''
         self.assertEqual(srv.ql_hoc_ban(now + datetime.timedelta(days=3)), ('An', 0))   # lần trước xem hỏng: hôm sau xem lại đúng việc đó
         self.assertIn(ma3, goi[-1][0])
+        self.assertIn('CÁC THỨ ĐÃ BÁO THIẾU:\n- Bảng giá xe vận chuyển', goi[-1][0])  # thứ đã báo thiếu được gọi đúng một tên ở các lần xem sau
         self.assertEqual(len(goi), 3)
         srv.KN_BAT = False
         self.assertIsNone(srv.ql_hoc_ban(now + datetime.timedelta(days=4)))    # sổ kinh nghiệm tắt thì không xem
