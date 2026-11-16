@@ -14,6 +14,14 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Tiếp theo (máy làm được)
 
+### Nâng cấu trúc dự án (17/11/2026, năm đợt, mỗi đợt một PR, không đổi hành vi)
+
+- [x] Đợt 1: công cụ triển khai và phát hành vào `cong-cu/`; phát hành Bàn Việc một lệnh; vòng lặp nền chạy qua `thienkhu/vong.py` (lỗi trùng ghi một lần mỗi giờ, log xoay vòng, vòng lỗi liên tục lên Cần để ý); vòng AI Lab thôi ghi lỗi mỗi 6 giây khi ứng dụng điều phối tắt. — Ai: Claude
+- [ ] Đợt 2: tách `test_server.py` thành `tests/` theo vùng; bộ file hộp thư mẫu hai bên cùng đọc; kiểm giao diện trong CI. — Ai: Claude
+- [ ] Đợt 3: `server.py` chỉ còn phần ghép nối: vòng lặp về mô-đun của nó trong `thienkhu`, đường API sang `thienkhu/web.py`. — Ai: Claude
+- [ ] Đợt 4: nguồn trang tách thành `src/css/`, `src/js/`; `@layer`; xoá luật CSS cũ bị đè; thư viện vào `vendor/`. — Ai: Claude
+- [ ] Đợt 5: tài liệu vào `docs/`, gộp tài liệu trùng, PROGRESS chỉ giữ phần gần, số bản Bàn Việc ra `tram/phien-ban.json`. — Ai: Claude
+
 - [x] Nhiều tác nhân trên một máy, mỗi tác nhân một vai; vai do công ty soạn trong `Chung\Claude\vai`. — Ai: Claude
 - [x] Soạn vai thật: `bao-gia`, `cong-no`, `hop-dong`, `thu-ky`, `marketing`; đội máy chủ chạy mỗi vai một trợ lý. — Ai: Claude
 - [x] Đầu não lập kế hoạch, chủ duyệt, trung tâm giao việc cho từng vai. — Ai: Claude

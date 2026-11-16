@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from thienkhu import gop_y  # noqa: E402  (gop y cua cac ban gui nguoi dieu hanh)
-from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu, vong  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 from thienkhu.phong.marketing import Marketing  # noqa: E402
@@ -170,9 +170,9 @@ _ev = 0
 
 
 def logerr():
+    """Ghi lỗi đang xử lý vào server.log. Cùng một lỗi của cùng một vòng chỉ ghi một lần mỗi giờ; file tự xoay vòng (thienkhu/vong.py)."""
     try:
-        with open(os.path.join(HERE, 'server.log'), 'a', encoding='utf-8') as f:
-            f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + traceback.format_exc()[-1500:] + '\n')
+        vong.ghi_loi(os.path.join(HERE, 'server.log'))
     except Exception:
         pass
 
@@ -2450,6 +2450,17 @@ def ao_run(args, timeout):
     return r.returncode, r.stdout.decode('utf-8', 'replace'), r.stderr.decode('utf-8', 'replace')
 
 
+class AoTat(Exception):
+    """Ứng dụng điều phối (Agent Orchestrator) không trả lời: daemon chưa chạy, hay lệnh trả mã lỗi, hay không in ra gì."""
+
+
+def ao_json(args, timeout):
+    ma, ra, loi = ao_run(args, timeout)
+    if ma != 0 or not ra.strip():
+        raise AoTat((loi.strip().splitlines() or ['ao %s trả mã %d, không in ra gì' % (' '.join(args[:2]), ma)])[0][:200])
+    return json.loads(ra)
+
+
 SACT = {'idle': 'đang chờ lệnh', 'working': 'đang làm', 'active': 'đang làm', 'waiting_input': 'đang chờ trả lời',
         'exited': 'đã thoát'}
 
@@ -2466,11 +2477,11 @@ def du_an_ao(text):
 def models_loop():
     cat, t_cat, known, projects = {}, 0, None, []
     while True:
-        ok = False
+        ok, loi_ao = False, ''
         try:
             if os.path.exists(AO):
                 if not cat or time.time() - t_cat > 120:
-                    j = json.loads(ao_run(['agent', 'ls', '--json'], 60)[1])
+                    j = ao_json(['agent', 'ls', '--json'], 60)
                     c = {}
                     for a in j.get('supported', []):
                         au = str(a.get('authStatus') or 'unknown').split(' ')[0]
@@ -2482,7 +2493,7 @@ def models_loop():
                         projects = du_an_ao(ao_run(['project', 'ls', '--json'], 30)[1])
                     except Exception:
                         pass
-                data = json.loads(ao_run(['session', 'ls', '--json', '--all'], 30)[1]).get('data', [])
+                data = ao_json(['session', 'ls', '--json', '--all'], 30).get('data', [])
                 ok = True
                 by, now = {}, {}
                 for x in sorted(data, key=lambda x: x.get('updatedAt', ''), reverse=True):
@@ -2512,14 +2523,16 @@ def models_loop():
                 ms = [dict(cat[i], sessions=by.get(i, [])[:6]) for i in order]
                 with lock:
                     snap['models'] = ms
+        except AoTat as e:
+            loi_ao = str(e)        # ứng dụng điều phối đang tắt: mục Cần để ý đã báo, không ghi traceback mỗi 6 giây
         except Exception:
             logerr()
         with lock:
-            snap['ao'] = {'installed': os.path.exists(AO), 'ok': ok, 'project': AO_PROJECT, 'projects': projects}
+            snap['ao'] = {'installed': os.path.exists(AO), 'ok': ok, 'project': AO_PROJECT, 'projects': projects, 'loi': '' if ok else loi_ao}
             if not ok:
                 for m in snap['models']:
                     m['sessions'] = []
-        time.sleep(6)
+        time.sleep(6 if ok or not os.path.exists(AO) else 60)
 
 
 # ---------- viec that: bao cao, mo thu muc, quet dong bo, giao viec ----------
@@ -2914,6 +2927,7 @@ def snapshot(since):
         s['watch'] += tl_can_de_y()
         s['watch'] += gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
+        s['watch'] += vong.can_de_y(s['now'])
     except Exception:
         logerr()
     by = s['sync'].pop('by_staff', {})
@@ -3082,6 +3096,7 @@ if __name__ == '__main__':
         srv = S(('127.0.0.1', PORT), H)
     except OSError:
         sys.exit(0)  # da co ban khac dang chay
+    vong.dat_log(os.path.join(HERE, 'server.log'))
     restore_events()
     kh_nap()
     tl_nap()
@@ -3094,23 +3109,23 @@ if __name__ == '__main__':
         last_cur.update(first)
     except Exception:
         logerr()
-    threading.Thread(target=scan_loop, args=(first,), daemon=True).start()
-    threading.Thread(target=sync_loop, daemon=True).start()
-    threading.Thread(target=brain_loop, daemon=True).start()
-    threading.Thread(target=models_loop, daemon=True).start()
-    threading.Thread(target=auto_loop, daemon=True).start()
-    threading.Thread(target=update_loop, daemon=True).start()
-    threading.Thread(target=kh_loop, daemon=True).start()
-    threading.Thread(target=tl_loop, daemon=True).start()
-    threading.Thread(target=tl_gan_loop, daemon=True).start()
-    threading.Thread(target=tt_loop, daemon=True).start()
-    threading.Thread(target=ql_loop, daemon=True).start()
-    threading.Thread(target=may_loop, daemon=True).start()
-    threading.Thread(target=lich_loop, daemon=True).start()
+    vong.chay('scan', scan_loop, first)
+    vong.chay('sync', sync_loop)
+    vong.chay('brain', brain_loop)
+    vong.chay('models', models_loop)
+    vong.chay('auto', auto_loop)
+    vong.chay('update', update_loop)
+    vong.chay('kh', kh_loop)
+    vong.chay('tl', tl_loop)
+    vong.chay('tl_gan', tl_gan_loop)
+    vong.chay('tt', tt_loop)
+    vong.chay('ql', ql_loop)
+    vong.chay('may', may_loop)
+    vong.chay('lich', lich_loop)
     doi_may_nap()
-    threading.Thread(target=doi_may_loop, daemon=True).start()
-    threading.Thread(target=so_quy_loop, daemon=True).start()
-    threading.Thread(target=ban_viec_bu_loop, daemon=True).start()
+    vong.chay('doi_may', doi_may_loop)
+    vong.chay('so_quy', so_quy_loop)
+    vong.chay('ban_viec_bu', ban_viec_bu_loop)
     for ph in PHONG:
-        threading.Thread(target=phong_loop, args=(ph,), daemon=True).start()
+        vong.chay('phong-' + ph.ma, phong_loop, ph)
     srv.serve_forever()

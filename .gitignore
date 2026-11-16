@@ -3,6 +3,7 @@ Bao-cao/
 Cho-xoa/
 *.lnk
 van-phong/server.log
+van-phong/server.log.*
 __pycache__/
 *.pyc
 van-phong/canh-gac.log*
@@ -12,3 +13,6 @@ app/build/
 Nhat-ky/
 /cau-hinh.json
 app/ocr-vi/
+# gói tải về của Bàn Việc và mã máy chủ đi kèm: dựng bằng cong-cu/phat-hanh.py, không phải mã nguồn
+app/BanViec-Bao-Long-Scrap.zip
+app/may-chu.txt
