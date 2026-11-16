@@ -61,7 +61,7 @@ Claude Code mở trong repo này có sẵn một đội agent (`.claude/agents/`
 | `thu-kho` | Sao lưu bằng rclone lên cloud và ra ổ ngoài, thử khôi phục | `sao-luu-kho` |
 | `thu-ky` | Báo cáo, kiểm tra sức khoẻ, ai vắng quá 3 ngày làm việc | `kiem-tra-suc-khoe` |
 | `ket-sat` | Rà tên file nhạy cảm, rà quyền chia sẻ | `quet-file-nhay-cam` |
-| `tho-trang` | Sửa `van-phong/src` và `van-phong/server.py` | `sua-trang-van-phong` |
+| `tho-trang` | Sửa `van-phong/src` và máy chủ (`van-phong/server.py`, `van-phong/thienkhu/may_chu`) | `sua-trang-van-phong` |
 | `kiem-duyet` | Duyệt mọi thay đổi theo quy tắc bắt buộc trong `CLAUDE.md` | |
 
 Skill `thien-khu-dieu-phoi` chọn agent cho từng yêu cầu, gom kết quả và hỏi người điều hành trước việc khó hoàn tác. Việc sửa mã luôn đi theo cặp: `tho-trang` làm, `kiem-duyet` duyệt.

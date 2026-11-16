@@ -1,0 +1,364 @@
+# -*- coding: utf-8 -*-
+"""Trang và /api: lệnh từ trang (act), bản trạng thái (snapshot), bộ xử lý HTTP chỉ nghe 127.0.0.1.
+"""
+from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
+from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+
+ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
+ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
+STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
+          '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript'),
+          '/gsap.min.js': ('gsap.min.js', 'application/javascript'), '/lenis.min.js': ('lenis.min.js', 'application/javascript')}
+
+
+def act(b):
+    do = str(b.get('do', ''))
+    if do == 'open':
+        t = str(b.get('target', ''))
+        if t == 'kho':
+            p = KHO
+        elif t == 'bao-cao':
+            p = BAOCAO
+            os.makedirs(p, exist_ok=True)
+        elif t.startswith('staff:'):
+            with lock:
+                names = [u['name'] for u in snap['staff_base']]
+            if t[6:] not in names:
+                return {'error': 'Không có thư mục nhân viên đó trong kho.'}
+            p = os.path.join(KHO, 'Nhan-vien', t[6:])
+        else:
+            return {'error': 'Không mở được chỗ đó.'}
+        if not os.path.isdir(p):
+            return {'error': 'Thư mục không còn trên máy host.'}
+        os.startfile(p)
+        return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
+    if do == 'report':
+        return {'msg': 'Thư Ký đã lập ' + mc.bao_cao.make_report() + ' trong _DAU-NAO\\Bao-cao.'}
+    if do == 'assign':
+        name = str(b.get('staff', ''))
+        text = str(b.get('text', '')).strip()[:2000]
+        can = str(b.get('can', '') or '').strip().lower()
+        with lock:
+            names = [u['name'] for u in snap['staff_base']]
+            co_vai = [v['name'] for v in snap.get('vai', [])]
+        if name not in names:
+            return {'error': 'Không có nhân viên đó trong kho.'}
+        if can and can not in co_vai:
+            return {'error': 'Không có vai đó trong Chung\\Claude\\vai.'}
+        if len(text) < 8:
+            return {'error': 'Viết rõ việc cần giao, ít nhất 8 ký tự.'}
+        try:
+            ma = mc.tro_ly.giao_viec(name, text, datetime.datetime.now(), can=can)
+        except FileExistsError:
+            return {'error': 'Việc này vừa được giao rồi.'}
+        return {'msg': 'Đã đặt việc %s vào hộp thư của %s%s. %s sẽ thấy khi máy đồng bộ.' % (
+            ma, name, (' cho vai ' + can) if can else '', ('Tác nhân giữ vai %s' % can) if can else 'Claude của ' + name)}
+    if do in ('tk_cap', 'tk_khoa', 'tk_quyen'):
+        return mc.ban.tk_act(do, b)
+    if do == 'task_lai':
+        return mc.tro_ly.viec_lam_lai(str(b.get('staff', '')), str(b.get('id', '')), str(b.get('gop_y', '')))
+    if do == 'kn_xoa':
+        with mc.tro_ly.kn_lock:
+            x = kinh_nghiem.xoa(mc.tro_ly.kn_ds(), str(b.get('id', '')))
+            if x:
+                mc.tro_ly.kn_luu()
+        return {'msg': 'Đã bỏ kinh nghiệm đó. Từ lần giao sau không dặn lại nữa.'} if x else {'error': 'Không còn kinh nghiệm đó.'}
+    if do in ('plan', 'plan_ok', 'plan_drop'):
+        r = mc.ke_hoach.kh_act(do, b)
+        if do != 'plan' and not r.get('error'):
+            mc.quan_ly.tien_le_tu_chu('khd:' + str(b.get('id', '')), 'duyệt kế hoạch' if do == 'plan_ok' else 'không duyệt, bỏ kế hoạch')
+        return r
+    if do in ('doc_ok', 'doc_no'):
+        r = mc.tai_lieu.tl_act(do, b)
+        if not r.get('error'):
+            mc.quan_ly.tien_le_tu_chu('tl:' + str(b.get('ma', '')), 'đưa tài liệu cho người xin' if do == 'doc_ok' else 'không đưa')
+        return r
+    if do == 'doc_tim':
+        q, loai = ' '.join(str(b.get('q', '')).split())[:200], str(b.get('loai', ''))[:40]
+        if loai and loai != 'chua' and loai not in tai_lieu.LOAI:
+            return {'error': 'Không có mục đó.'}
+        ds = tai_lieu.tim(mc.tai_lieu.TL_DB, q, 30)[0] if q else tai_lieu.theo_loai(mc.tai_lieu.TL_DB, loai, 40)
+        if q and loai:
+            ds = [d for d in ds if d['loai'] == loai]
+        return {'ds': [{'id': d['id'], 'ten': d['nhan'] or d['ten'], 'co_ten': bool(d['nhan']), 'file': d['ten'], 'loai': d['loai'], 'o': tai_lieu.noi_o(d), 'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'],
+                        'ban_sao': d.get('ban_sao', 0)} for d in ds]}
+    if do == 'gy_xem':
+        try:
+            co = gop_y.da_xem(KHO, str(b.get('ban', '')), str(b.get('ma', '')), str(b.get('ten', ''))[:gop_y.DAI_TRA + 10], time.time())
+        except ValueError as e:
+            return {'error': str(e)}
+        except OSError:
+            logerr()
+            return {'error': 'Không ghi được lời đáp vào thư mục của bàn đó.'}
+        mc.ban.gy_ds(True)
+        emit('doc', 'Người điều hành đã xem góp ý của bàn %s%s' % (b.get('ban'), ' và trả lời' if co else ''), owner=str(b.get('ban', '')))
+        return {'msg': 'Đã ghi. Người gửi sẽ thấy trong Bàn Việc của họ sau vài chục giây.'}
+    if do == 'doc_sua':
+        try:
+            r = tai_lieu.sua(KHO, mc.tai_lieu.TL_DB, int(b.get('id')), str(b.get('loai', ''))[:40], str(b.get('ten', ''))[:200], time.time())
+        except (TypeError, ValueError) as e:
+            return {'error': str(e) if isinstance(e, ValueError) and str(e) and 'int()' not in str(e) else 'Không có tài liệu đó.'}
+        mc.tai_lieu.TL.update(tai_lieu.thong_ke(mc.tai_lieu.TL_DB))
+        emit('doc', 'Người điều hành xếp lại “%s” vào mục %s; máy giữ làm mẫu cho tài liệu cùng kiểu' % (r['ten'], r['loai']))
+        return {'msg': 'Đã xếp lại. Từ giờ tài liệu cùng kiểu sẽ được xếp theo cách này.' + (' Bản trong kho đã dời sang %s.' % ('kho mật' if r['kin'] else 'mục mới') if r['doi'] else '')}
+    if do == 'doc_mo':
+        try:
+            d = tai_lieu.lay(mc.tai_lieu.TL_DB, int(b.get('id')))
+        except (TypeError, ValueError):
+            d = None
+        p = os.path.join(KHO, d['duong']) if d else ''
+        if not d or not os.path.isfile(p):
+            return {'error': 'Tài liệu này không còn trong kho.'}
+        os.startfile(os.path.dirname(p) if b.get('thu_muc') else p)
+        return {'msg': 'Đã mở %s%s trên màn hình máy chủ.' % ('thư mục chứa ' if b.get('thu_muc') else '', d['ten'])}
+    if do == 'ql_undo':
+        return mc.quan_ly.ql_hoan_tac(b)
+    if do in ('lich_add', 'lich_del', 'lich_bat'):
+        return mc.lich.lich_act(do, b)
+    if do in ('doi_may_bat', 'doi_may_tat'):
+        return mc.doi_may.doi_may_act(do == 'doi_may_bat')
+    if do in ('doi_xuat', 'doi_nhap', 'doi_mau'):
+        try:
+            return mc.lich.doi_act(do)
+        except OSError:
+            logerr()
+            return {'error': 'Không ghi được file đội hình trên máy chủ.'}
+    if do in ('dev_ok', 'dev_no'):
+        try:
+            return mc.ban.may_act(do, b)
+        except Exception:
+            logerr()
+            return {'error': 'Syncthing trên máy chủ không làm được việc này. Kiểm tra Syncthing đang chạy.'}
+    if do == 'update':
+        return mc.cap_nhat.update_apply()
+    if do == 'skill_share':
+        name, ten = str(b.get('staff', '')), str(b.get('skill', ''))
+        with lock:
+            names = [u['name'] for u in snap['staff_base']]
+        if name not in names or not ky_nang.TEN_HOP_LE.match(ten):
+            return {'error': 'Không có kỹ năng đó.'}
+        nguon, dich = os.path.join(KHO, 'Nhan-vien', name, ky_nang.TEN, ten), os.path.join(KN_CHUNG, ten)
+        try:
+            if os.path.exists(dich):   # ban chung cu khong bi xoa: chuyen vao Cho-xoa roi moi dat ban moi
+                cu = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ky-nang-%s-%s' % (ten, time.strftime('%Y%m%d-%H%M%S')))
+                os.makedirs(os.path.dirname(cu), exist_ok=True)
+                shutil.move(dich, cu)
+            os.makedirs(KN_CHUNG, exist_ok=True)
+            n, bo = ky_nang.chep(nguon, dich)
+        except FileNotFoundError:
+            return {'error': 'Không có kỹ năng đó.'}
+        except Exception:
+            logerr()
+            return {'error': 'Không chép được kỹ năng sang phần chung.'}
+        return {'msg': 'Đã đưa kỹ năng “%s” của %s thành kỹ năng chung (%d file chữ%s). Máy nhân viên nhận khi thư mục Chung\\Claude được chia sẻ qua đồng bộ.'
+                       % (ten, name, n, (', %d file khác không được chép' % bo) if bo else '')}
+    if do == 'phong':
+        ph = next((x for x in mc.phong.PHONG if x.ma == str(b.get('ma', ''))), None)
+        lenh = str(b.get('lenh', ''))[:24]
+        if not ph:
+            return {'error': 'Không có phòng ban đó.'}
+        tt = mc.phong.phong_xem().get(ph.ma) or ph.dau()
+        try:
+            khai = {x[0]: (x[2] if len(x) > 2 else '') for x in ph.lenh(tt)}      # lenh co cau hoi thi nhan them mot gia tri nguoi dieu hanh go; phong tu kiem gia tri do
+            if lenh not in khai:
+                return {'error': 'Phòng này không nhận lệnh đó lúc này.'}
+            r = dict((ph.lam(lenh, tt, str(b.get('gia_tri', ''))[:900]) if khai[lenh] else ph.lam(lenh, tt)) or {})
+        except Exception:
+            logerr()
+            return {'error': 'Phòng %s gặp lỗi khi làm lệnh đó.' % ph.ten}
+        if r.pop('hoi_ngay', None):
+            mc.phong.phong_goi[ph.ma].set()
+        return r if ('msg' in r or 'error' in r) else {'error': 'Phòng ban không trả lời.'}
+    if do == 'notify_test':
+        if not notify_cfg():
+            return {'error': 'Chưa nối Telegram. Xem SO-TAY-SU-CO.md, mục Thông báo.'}
+        return {'msg': 'Đã gửi một tin thử qua Telegram.'} if notify('Tin thử từ trang điều hành.') else {'error': 'Telegram không nhận tin. Kiểm tra token và chat id.'}
+    if do == 'backup':
+        return mc.sao_luu.backup_run()
+    if do == 'cloud_noi':
+        return mc.sao_luu.THU_KHO.noi_drive()
+    if do == 'cloud_ngat':
+        return mc.sao_luu.THU_KHO.ngat_drive()
+    if do == 'rescan':
+        try:
+            base, key = mc.dong_bo.st_conf()
+            req = urllib.request.Request(base + '/rest/db/scan', data=b'', method='POST', headers={'X-API-Key': key})
+            ctx = ssl._create_unverified_context() if base.startswith('https') else None
+            urllib.request.urlopen(req, timeout=8, context=ctx).read()
+        except Exception:
+            return {'error': 'Không gọi được Syncthing trên máy host.'}
+        return {'msg': 'Giao Liên đã bảo Syncthing quét lại mọi thư mục đồng bộ.'}
+    if do == 'task':
+        hid = str(b.get('model', ''))
+        text = ' '.join(str(b.get('text', '')).split())[:2000]
+        proj = str(b.get('project') or AO_PROJECT)
+        with lock:
+            m = next((m for m in snap['models'] if m['id'] == hid), None)
+            aok = snap['ao']['ok']
+            duan = [p['id'] for p in snap['ao'].get('projects') or []] or [AO_PROJECT]
+        if proj not in duan:
+            return {'error': 'Dự án này chưa đăng ký trong Agent Orchestrator trên máy host.'}
+        if not m or m['auth'] != 'authorized':
+            return {'error': 'Model này chưa sẵn sàng trên máy host.'}
+        if not aok:
+            return {'error': 'Agent Orchestrator không chạy. Mở ứng dụng Orchestrator trên máy host rồi giao lại.'}
+        if len(text) < 8:
+            return {'error': 'Viết rõ việc cần giao, ít nhất 8 ký tự.'}
+        if time.time() - last_task[0] < 30:
+            return {'error': 'Vừa giao một việc xong, chờ 30 giây rồi giao tiếp.'}
+        last_task[0] = time.time()
+        try:
+            code, out, err = mc.ao.ao_run(['spawn', '--project', proj, '--harness', hid, '--name', text[:80],
+                                     '--prompt', mc.ao.TASK_RULES + text], 120)
+        except Exception:
+            logerr()
+            return {'error': 'Không gọi được Agent Orchestrator.'}
+        if code != 0:
+            return {'error': 'Agent Orchestrator không mở được phiên: ' + (err or out).strip()[-200:]}
+        return {'msg': 'Đã giao cho %s trong dự án %s. Phiên mới đang mở trong Agent Orchestrator, xong sẽ có PR chờ duyệt.' % (m['label'], proj)}
+    return {'error': 'Không có việc đó.'}
+
+
+def snapshot(since):
+    with lock:
+        s = json.loads(json.dumps(snap))
+        ev = [e for e in events if e['id'] > since]
+        s['events'] = ev[-40:] if since else ev[-25:]
+        s['last_event'] = mc.nen._ev
+        s['now'] = time.time()
+    try:
+        s['watch'] = mc.bao_cao.attention(s)
+    except Exception:
+        logerr()
+        s['watch'] = []
+    s['ke_hoach'] = mc.ke_hoach.kh_ds()
+    s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN])
+    s['lich'] = mc.lich.lich_xem()
+    s['doi_may'] = mc.doi_may.doi_may_xem()
+    s['kinh_nghiem'] = mc.tro_ly.kn_xem()
+    s['goi_ai'] = mc.tro_ly.ai_xem()
+    s['quan_ly'] = {'bat': mc.quan_ly.QL_BAT, 'claude': os.path.exists(CLAUDE), 'nhip': mc.quan_ly.QL['nhip'], 'lan_cuoi': mc.quan_ly.QL['lan_cuoi'], 'dieu_le': mc.quan_ly.DIEU_LE if os.path.isfile(mc.quan_ly.DIEU_LE) else '',
+                    'so_tay': mc.quan_ly.SO_TAY if os.path.isfile(mc.quan_ly.SO_TAY) else '', 'tien_le': len(quan_ly.doc_tien_le(mc.quan_ly.TIEN_LE)),
+                    'cho_chu': len(mc.quan_ly.QL['da_hoi']), 'qd': list(mc.quan_ly.QL['qd'])[-12:][::-1], 'hom_nay': [sum(c[0] for c in mc.quan_ly.ql_thong_ke()['ngay'].values()), sum(c[1] for c in mc.quan_ly.ql_thong_ke()['ngay'].values())]}
+    try:
+        s['watch'] += mc.ban.may_can_de_y()
+        s['watch'] += mc.quan_ly.ql_can_de_y()
+        if mc.tro_ly.AI_TRAN and s['goi_ai']['so'] >= mc.tro_ly.AI_TRAN:
+            s['watch'].append({'muc': 'vua', 'ma': 'tran-ai', 'text': 'Hôm nay máy chủ đã gọi AI đủ %d lần, chạm trần.' % mc.tro_ly.AI_TRAN,
+                               'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})
+        s['watch'] += mc.tai_lieu.tl_can_de_y()
+        s['watch'] += mc.ban.gy_can_de_y()
+        s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
+        s['watch'] += vong.can_de_y(s['now'])
+    except Exception:
+        logerr()
+    by = s['sync'].pop('by_staff', {})
+    staff, tasks = s.pop('staff_base', []), []
+    for u in staff:
+        u['devices'] = by.get(u['name'].lower(), [])
+        u['tai_khoan'] = tai_khoan.xem(KHO, u['name'])
+        tasks += u.pop('tasks', [])
+    s['staff'] = staff
+    mo = sorted((t for t in tasks if t['state'] != mien.XONG), key=lambda t: t['created'])[:100]
+    xong = sorted((t for t in tasks if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)[:15]
+    s['tasks'] = mo + xong
+    try:
+        s['ver'] = int(os.path.getmtime(os.path.join(HERE, 'index.html')))
+        s['guard'] = time.time() - os.path.getmtime(BEAT) < 100
+    except OSError:
+        s.setdefault('ver', 0)
+        s['guard'] = False
+    tt = mc.phong.phong_xem()
+    s['phong'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.PHONG]
+    s['name'] = TEN_NGAN
+    s['org'] = TEN_CONG_TY
+    s['notify'] = bool(notify_cfg())
+    s['conf'] = {'kho': KHO, 'bao_cao': '%02d:%02d' % REPORT_AT, 'sao_luu': '%02d:%02d' % BACKUP_AT, 'nhac_viec': '%02d:%02d' % REMIND_AT,
+                 'tu_cap_nhat': mc.cap_nhat.AUTO_UPDATE, 'ten_cong_ty': TEN_CONG_TY}
+    return s
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    server_version = 'TrungTam/2'
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body, ctype):
+        self.send_response(code)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code, obj):
+        self._send(code, json.dumps(obj, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
+
+    def do_GET(self):
+        if self.headers.get('Host', '') not in ALLOWED_HOSTS:
+            return self._send(403, b'forbidden', 'text/plain')
+        u = urllib.parse.urlparse(self.path)
+        if u.path == '/api/ping':
+            return self._json(200, {'ok': 1, 'app': 'thien-khu', 'org': TEN_CONG_TY})
+        if u.path == '/api/state':
+            try:
+                since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])
+            except ValueError:
+                since = 0
+            return self._json(200, snapshot(since))
+        if u.path in STATIC:
+            name, ctype = STATIC[u.path]
+            try:
+                with open(os.path.join(HERE, name), 'rb') as f:
+                    return self._send(200, f.read(), ctype)
+            except OSError:
+                pass
+        self._send(404, b'not found', 'text/plain')
+
+    def do_POST(self):
+        ok = self.headers.get('Host', '') in ALLOWED_HOSTS and self.headers.get('X-DauNao') == '1' \
+            and 'application/json' in self.headers.get('Content-Type', '') \
+            and self.headers.get('Origin', 'http://' + self.headers.get('Host', '')) in ALLOWED_ORIGINS
+        try:
+            n = max(0, min(int(self.headers.get('Content-Length', '0')), 1700000 if self.path == '/api/skill' else 12000))
+            raw = self.rfile.read(n)
+        except Exception:
+            raw = b''
+        if not ok or self.path not in ('/api/ask', '/api/act', '/api/skill'):
+            return self._send(403, b'forbidden', 'text/plain')
+        try:
+            body = json.loads(raw.decode('utf-8'))
+            if not isinstance(body, dict):
+                body = {}
+        except Exception:
+            body = {}
+        if self.path == '/api/skill':
+            try:
+                res = mc.tro_ly.tai_ky_nang(body)
+            except Exception:
+                logerr()
+                res = {'error': 'Máy host gặp lỗi khi nhận kỹ năng.'}
+            emit('skill', str(res.get('msg') or res.get('error') or '')[:200])
+            return self._json(200, res)
+        if self.path == '/api/act':
+            try:
+                res = act(body)
+                do = str(body.get('do', ''))[:20]
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
+                    emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
+                         do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
+                return self._json(200, res)
+            except Exception:
+                logerr()
+                return self._json(200, {'error': 'Máy host gặp lỗi khi làm việc này.'})
+        q = str(body.get('q', '')).strip()[:500]
+        if not q:
+            return self._json(400, {'error': 'Thiếu câu hỏi.'})
+        self._json(200, mc.tro_ly.ask(q))
+
+
+class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False

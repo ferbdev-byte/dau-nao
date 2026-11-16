@@ -36,7 +36,7 @@ Sáu file ở gốc repo, đọc theo thứ tự này:
 - Xem bản mô phỏng: `http://localhost:8765/#mo-phong`. Bản trực tiếp: `http://localhost:8765`.
 - Trang vẽ công ty thành một tầng văn phòng sáng nhìn chéo từ trên xuống (`DESIGN.md`). Nền sáng là mặc định; cảnh 3D lấy màu từ `PAL` trong `src/s2.js`, phần còn lại từ biến ở đầu `src/head.html`.
 - Trang có bảng lệnh: Ctrl K hoặc phím `/`. Mọi nút mới thêm vào `ACT` hay lệnh của một phòng ban tự có mặt trong bảng lệnh, không cần đăng ký riêng.
-- Máy chủ đọc lại `index.html` mỗi lần tải trang nên sửa giao diện không cần khởi động lại. Sửa `server.py` thì phải khởi động lại tiến trình `pythonw` đang chạy nó.
+- Máy chủ đọc lại `index.html` mỗi lần tải trang nên sửa giao diện không cần khởi động lại. Sửa mã Python của máy chủ (`server.py`, `thienkhu/`) thì phải khởi động lại tiến trình `pythonw` đang chạy nó.
 - Kiểm thử: `python cong-cu/kiem-thu.py`. Triển khai một gói thay đổi: `cong-cu\trien-khai.ps1`. Phát hành Bàn Việc: `python cong-cu/phat-hanh.py`. Cách dùng ở `cong-cu/README.md`; công cụ nằm trong repo, không để trong `Cho-xoa`.
 - Vòng lặp nền mới chạy bằng `vong.chay(ten, ham)` (`van-phong/thienkhu/vong.py`), lỗi ghi bằng `logerr()`: cùng một lỗi chỉ ghi một lần mỗi giờ, `server.log` tự xoay vòng, vòng lỗi liên tục tự lên mục Cần để ý.
 
@@ -58,20 +58,20 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 - `KIEN-TRUC.md`: nguyên tắc, mô hình miền, bất biến, cấu trúc mã. Sửa mã mà trái mục "Nguyên tắc" hoặc "Bất biến" thì mã sai.
 - `GIAO-THUC.md`: đặc tả hộp thư. Giao thức chỉ được thêm, không đổi nghĩa cái đã có.
-- Quy tắc mới viết vào `van-phong/thienkhu/mien.py` (không vào ra), phần đụng đĩa hay mạng viết thành bộ chuyển riêng; `server.py` chỉ lắp ráp. Mỗi thay đổi kèm kiểm thử trong `tests/` (mỗi vùng một file `test_*.py`; đổi dạng một file trong hộp thư thì thêm mẫu ở `tests/mau-hop-thu`); chạy hết bằng `python van-phong/test_server.py`.
+- Quy tắc mới viết vào `van-phong/thienkhu/mien.py` (không vào ra), phần đụng đĩa hay mạng viết thành bộ chuyển riêng; phần lắp ráp (vòng lặp, `/api`) nằm trong `van-phong/thienkhu/may_chu/`, mỗi việc một file; `server.py` chỉ nạp các phần rồi chạy. Mỗi thay đổi kèm kiểm thử trong `tests/` (mỗi vùng một file `test_*.py`; đổi dạng một file trong hộp thư thì thêm mẫu ở `tests/mau-hop-thu`); chạy hết bằng `python van-phong/test_server.py`.
 
 ## Phòng ban là mô-đun
 
 - Mỗi hệ thống bên ngoài mà trung tâm canh (kế toán, Tay Máy, sau này là ngân hàng, website, bàn cân) là một lớp con của `Phong` trong `van-phong/thienkhu/phong/`. Khuôn và quy ước ghi ở đầu `phong/__init__.py` và mục 10 của `KIEN-TRUC.md`.
-- Nối thêm một hệ thống: viết một file trong `phong/`, ghi tên lớp vào `PHONG` trong `server.py`, viết kiểm thử. Không sửa vòng lặp của máy chủ, không sửa `/api/state`, không sửa trang: phòng kính trên sàn văn phòng, thẻ, nút, mục “Cần để ý”, bảng lệnh và dòng báo cáo sáng tự có từ những gì lớp đó trả về.
+- Nối thêm một hệ thống: viết một file trong `phong/`, ghi tên lớp vào `PHONG` trong `thienkhu/may_chu/phong.py`, viết kiểm thử. Không sửa vòng lặp của máy chủ, không sửa `/api/state`, không sửa trang: phòng kính trên sàn văn phòng, thẻ, nút, mục “Cần để ý”, bảng lệnh và dòng báo cáo sáng tự có từ những gì lớp đó trả về.
 - Chỉ `kiem` và `lam` được đụng đĩa hay mạng. Trạng thái `kiem` trả về sẽ lên trang: không bao giờ để khoá, token, số tiền hay tên người trong đó.
 - Trang chỉ gửi được lệnh mà phòng tự khai trong `lenh()`; đừng nhận địa chỉ, đường dẫn hay tham số tự do từ trang.
-- Không viết cứng tên một phòng ban vào `server.py` hay `van-phong/src`. Bốn phòng cũ (Giao Liên, Thủ Kho, Thư Ký, Két Sắt) còn nằm trong `server.py`; khi sửa phòng nào thì chuyển phòng đó sang khuôn này.
+- Không viết cứng tên một phòng ban vào phần lắp ráp (`server.py`, `thienkhu/may_chu`) hay `van-phong/src`. Bốn phòng cũ (Giao Liên, Thủ Kho, Thư Ký, Két Sắt) còn phần riêng trong `thienkhu/may_chu`; khi sửa phòng nào thì chuyển phòng đó sang khuôn này.
 
 ## Gọi Claude tự động
 
 - `tram/tram.py` là Bàn Việc chạy trên máy nhân viên: nhận việc từ hộp thư, gọi Claude làm, trả kết quả. Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ; hai bên chỉ gặp nhau qua `GIAO-THUC.md`.
-- Mọi lệnh `claude -p` chạy không có người ngồi cạnh (hỏi đáp trong `server.py`, Bàn Việc) phải kèm `--restricted --strict-mcp-config` và `--tools` nêu đúng công cụ cần. Thiếu hai cờ đó, phiên Claude mang theo mọi connector của chủ máy (thư, cơ sở dữ liệu, điều khiển máy). Không bao giờ cấp công cụ chạy lệnh cho các phiên này. Kiểm thử giữ quy tắc này; lý do ghi ở mục 5 của `KIEN-TRUC.md`.
+- Mọi lệnh `claude -p` chạy không có người ngồi cạnh (hỏi đáp của máy chủ, Bàn Việc) phải kèm `--restricted --strict-mcp-config` và `--tools` nêu đúng công cụ cần. Thiếu hai cờ đó, phiên Claude mang theo mọi connector của chủ máy (thư, cơ sở dữ liệu, điều khiển máy). Không bao giờ cấp công cụ chạy lệnh cho các phiên này. Kiểm thử giữ quy tắc này; lý do ghi ở mục 5 của `KIEN-TRUC.md`.
 
 ## Hệ thống kế toán
 

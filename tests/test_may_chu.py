@@ -511,7 +511,8 @@ class VongLapNen(unittest.TestCase):
         for i in range(1, 50):
             self.assertFalse(self._loi(t0 + i * 6))
         self.assertTrue(self._loi(t0 + 3601))
-        chu = open(self.log, encoding='utf-8').read()
+        with open(self.log, encoding='utf-8') as f:
+            chu = f.read()
         self.assertEqual(chu.count('KeyError'), 2)
         self.assertIn('[thu] (lặp lại 49 lần từ lần ghi trước)', chu)
 
@@ -575,3 +576,32 @@ class VongLapNen(unittest.TestCase):
             self.assertEqual(srv.ao_json(['session', 'ls'], 5), {'data': []})
         finally:
             srv.ao_run = goc
+
+
+class CacPhanMayChu(unittest.TestCase):
+    """Máy chủ chia thành các phần trong thienkhu/may_chu. Mỗi phần chép tên của nen lúc nạp (from ... nen import *),
+    nên không phần nào được gán lại một tên của nen: gán ở một phần thì các phần khác vẫn giữ giá trị cũ."""
+
+    def cay(self, p):
+        with open(os.path.join(HERE, 'thienkhu', 'may_chu', p + '.py'), encoding='utf-8') as f:
+            return ast.parse(f.read())
+
+    def test_moi_phan_co_loi_dau_va_nap_dung_thu_tu(self):
+        self.assertEqual(sorted(f[:-3] for f in os.listdir(os.path.join(HERE, 'thienkhu', 'may_chu')) if f.endswith('.py') and f != '__init__.py'), sorted(mc.PHAN))
+        for p in mc.PHAN:
+            self.assertTrue(ast.get_docstring(self.cay(p)), p)
+            self.assertIn('thienkhu.may_chu.' + p, sys.modules)
+        self.assertEqual(mc.PHAN[0], 'nen')
+
+    def test_khong_phan_nao_gan_lai_ten_cua_nen(self):
+        nen = {n for n in vars(mc.nen) if not n.startswith('_')}
+        for p in mc.PHAN[1:]:
+            for x in ast.walk(self.cay(p)):
+                if isinstance(x, ast.Global):
+                    self.assertFalse(set(x.names) & nen, (p, x.names))
+            for n in self.cay(p).body:
+                if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+                    self.assertNotIn(n.name, nen, p)
+                elif not isinstance(n, (ast.Import, ast.ImportFrom)):
+                    ten = {x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
+                    self.assertFalse(ten & nen, (p, ten & nen))
