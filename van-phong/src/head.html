@@ -341,7 +341,8 @@ kbd{font-family:var(--body);font-weight:600;font-size:11.5px;background:var(--s2
 .tl-sua{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tl-sua select,.tl-sua input{font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 8px;min-width:0}
 .tl-sua input{flex:1 1 220px}.tl-sua .btn{font-size:12px;padding:3px 10px}.tl-sua select:focus-visible,.tl-sua input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
-.khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}.cn-man{z-index:2100}.cn-gi{margin:0;padding-left:18px;font-size:14px;line-height:1.5;color:var(--fg)}.cn-gi[hidden]{display:none}.cn-gi li{margin-bottom:3px}.cn-man svg{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}.ban-moi{margin:14px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:9px 13px;font-size:13.5px;line-height:1.5}.ban-moi summary{cursor:pointer;font-weight:600}.ban-moi summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}.ban-moi b{display:block;margin:8px 0 2px;font-size:12.5px;color:var(--muted);font-weight:600}.ban-moi ul{margin:0;padding-left:18px}.ban-moi li{margin-bottom:2px}
+.cn-man{z-index:2100}.cn-gi{margin:0;padding-left:18px;font-size:14px;line-height:1.5;color:var(--fg)}.cn-gi[hidden]{display:none}.cn-gi li{margin-bottom:3px}.cn-man svg{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .khoa-hop{width:min(380px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:30px 28px 26px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px -30px rgba(15,23,42,.35)}
 .khoa-hop svg{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.khoa-hop svg circle{fill:var(--accent);stroke:none}
 .khoa-ban{font-size:12.5px!important;margin-top:-6px!important}.khoa-hop h2{margin:6px 0 0;font-family:var(--display);font-size:24px;line-height:1.2}.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}.khoa-hop .err{color:var(--danger)}
@@ -1125,6 +1126,7 @@ html.lenis,html.lenis body{height:auto}
             <div><input type="text" id="chung-o" maxlength="400" spellcheck="false" placeholder="Ví dụ: C:\Users\Lan\Chung" aria-label="Đường dẫn thư mục Chung trên máy này"><button type="button" class="btn go" id="chung-nut">Dùng thư mục này</button></div>
           </div>
           <div class="nut2"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-mo">Mở thư mục làm việc</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn" id="tram-dung">Dừng Bàn Việc</button></div>
+          <details class="ban-moi" id="tram-moi"><summary id="tram-moi-ten">Bàn Việc</summary><div id="tram-moi-ds"></div></details>
           <h3 class="muc">Trợ lý của tôi</h3>
           <ul class="tn" id="tram-tn"></ul>
           <h3 class="muc">Góp ý cho người điều hành</h3>
