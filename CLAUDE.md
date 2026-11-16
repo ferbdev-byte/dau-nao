@@ -37,6 +37,8 @@ Sáu file ở gốc repo, đọc theo thứ tự này:
 - Trang vẽ công ty thành một tầng văn phòng sáng nhìn chéo từ trên xuống (`DESIGN.md`). Nền sáng là mặc định; cảnh 3D lấy màu từ `PAL` trong `src/s2.js`, phần còn lại từ biến ở đầu `src/head.html`.
 - Trang có bảng lệnh: Ctrl K hoặc phím `/`. Mọi nút mới thêm vào `ACT` hay lệnh của một phòng ban tự có mặt trong bảng lệnh, không cần đăng ký riêng.
 - Máy chủ đọc lại `index.html` mỗi lần tải trang nên sửa giao diện không cần khởi động lại. Sửa `server.py` thì phải khởi động lại tiến trình `pythonw` đang chạy nó.
+- Kiểm thử: `python cong-cu/kiem-thu.py`. Triển khai một gói thay đổi: `cong-cu\trien-khai.ps1`. Phát hành Bàn Việc: `python cong-cu/phat-hanh.py`. Cách dùng ở `cong-cu/README.md`; công cụ nằm trong repo, không để trong `Cho-xoa`.
+- Vòng lặp nền mới chạy bằng `vong.chay(ten, ham)` (`van-phong/thienkhu/vong.py`), lỗi ghi bằng `logerr()`: cùng một lỗi chỉ ghi một lần mỗi giờ, `server.log` tự xoay vòng, vòng lỗi liên tục tự lên mục Cần để ý.
 
 ## Hộp thư `_hop-thu` trong thư mục của từng người
 

@@ -4883,6 +4883,99 @@ class BanViecTuLo(unittest.TestCase):
         self.assertIsNone(kd.ban_moi(os.path.dirname(nguon), nha))                # chạy từ mã nguồn thì không tự thay mình
 
 
+class VongLapNen(unittest.TestCase):
+    """Vòng lặp nền: lỗi trùng ghi một lần mỗi giờ, log xoay vòng, vòng văng lỗi được chạy lại, ứng dụng điều phối tắt không ghi traceback."""
+    def setUp(self):
+        from thienkhu import vong
+        self.v = vong
+        self.cu = (vong.LOG_TOI_DA, vong.LOG_GIU, vong.CHO_DAU, vong.CHO_TOI_DA, dict(vong.LOI), dict(vong.VONG))
+        vong.LOI.clear(); vong.VONG.clear()
+        self.d = tempfile.mkdtemp(prefix='vong-', dir=TMP)
+        self.log = os.path.join(self.d, 'server.log')
+
+    def tearDown(self):
+        v = self.v
+        v.LOG_TOI_DA, v.LOG_GIU, v.CHO_DAU, v.CHO_TOI_DA = self.cu[:4]
+        v.LOI.clear(); v.LOI.update(self.cu[4]); v.VONG.clear(); v.VONG.update(self.cu[5])
+
+    def _loi(self, t, ten='thu'):
+        try:
+            {}['khong-co']
+        except KeyError:
+            return self.v.ghi_loi(self.log, ten, t)
+
+    def test_loi_trung_chi_ghi_mot_lan_moi_gio(self):
+        t0 = 1_800_000_000
+        self.assertTrue(self._loi(t0))
+        for i in range(1, 50):
+            self.assertFalse(self._loi(t0 + i * 6))
+        self.assertTrue(self._loi(t0 + 3601))
+        chu = open(self.log, encoding='utf-8').read()
+        self.assertEqual(chu.count('KeyError'), 2)
+        self.assertIn('[thu] (lặp lại 49 lần từ lần ghi trước)', chu)
+
+    def test_vong_khac_hay_dong_khac_la_loi_khac(self):
+        self.assertTrue(self._loi(100, 'a'))
+        self.assertTrue(self._loi(100, 'b'))
+        self.assertEqual(len(self.v.LOI), 2)
+
+    def test_ten_luong_bo_so_thu_tu(self):
+        self.assertEqual(self.v.ten_vong('Thread-12 (process_request_thread)'), 'process_request_thread')
+        self.assertEqual(self.v.ten_vong('Thread-3'), 'luong')
+        self.assertEqual(self.v.ten_vong('models'), 'models')
+
+    def test_log_xoay_vong_giu_dung_so_file(self):
+        self.v.LOG_TOI_DA, self.v.LOG_GIU = 300, 3
+        for i in range(30):
+            try:
+                raise ValueError('loi %d' % i)
+            except ValueError:
+                self.v.ghi_loi(self.log, 'v%d' % i, 1000 + i)
+        tep = sorted(f for f in os.listdir(self.d) if f.startswith('server.log'))
+        self.assertEqual(tep, ['server.log', 'server.log.1', 'server.log.2'])
+        self.assertTrue(all(os.path.getsize(os.path.join(self.d, f)) < 300 + 2000 for f in tep))
+
+    def test_loi_lien_tuc_len_can_de_y(self):
+        t0 = 2_000_000_000
+        for i in range(self.v.NGUONG):
+            self._loi(t0 + i * 6, 'models')
+        w = self.v.can_de_y(t0 + 200)
+        self.assertEqual([x['ma'] for x in w], ['vong-models'])
+        self.assertEqual(w[0]['muc'], 'thap')
+        self.assertIn('KeyError', w[0]['text'])
+        self.assertEqual(self.v.can_de_y(t0 + 3 * 3600), [])
+
+    def test_vong_van_loi_thi_chay_lai(self):
+        self.v.CHO_DAU, self.v.CHO_TOI_DA = 0.01, 0.02
+        self.v.dat_log(self.log)
+        lan, xong = [], threading.Event()
+        def ham(x):
+            lan.append(x)
+            if len(lan) < 3:
+                raise RuntimeError('hong')
+            xong.set()
+        self.v.chay('thu-chay-lai', ham, 7)
+        self.assertTrue(xong.wait(5))
+        self.assertEqual(lan, [7, 7, 7])
+        self.assertEqual(self.v.VONG['thu-chay-lai']['chay_lai'], 2)
+        self.assertIn('Vòng “thu-chay-lai” của máy chủ bị dừng', self.v.can_de_y()[0]['text'])
+
+    def test_ung_dung_dieu_phoi_tat_khong_phai_traceback(self):
+        goc = srv.ao_run
+        try:
+            srv.ao_run = lambda a, t: (1, '', 'AO daemon is not running (stale run-file) - start it with `ao start`\n')
+            with self.assertRaises(srv.AoTat) as e:
+                srv.ao_json(['agent', 'ls', '--json'], 5)
+            self.assertIn('AO daemon is not running', str(e.exception))
+            srv.ao_run = lambda a, t: (0, '', '')
+            with self.assertRaises(srv.AoTat):
+                srv.ao_json(['session', 'ls'], 5)
+            srv.ao_run = lambda a, t: (0, '{"data": []}', '')
+            self.assertEqual(srv.ao_json(['session', 'ls'], 5), {'data': []})
+        finally:
+            srv.ao_run = goc
+
+
 if __name__ == '__main__':
     ok = False
     try:
