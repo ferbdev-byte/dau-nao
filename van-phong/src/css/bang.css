@@ -93,6 +93,9 @@
 .watch .nhap{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12.5px;color:var(--muted);margin-top:6px}
 .watch .nhap input{font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0;width:170px}
 .watch .nhap input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.watch .nhap.dai{grid-column:1/-1;flex-direction:column;align-items:stretch}
+.watch .nhap textarea{font:inherit;font-size:14px;line-height:1.45;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;width:100%;box-sizing:border-box;min-height:4.6em;resize:vertical}
+.watch .nhap textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 /* sổ quyết định của quản lý: mỗi dòng là quyết định, việc, và lý do theo điều lệ */
 .qd{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;max-height:260px;overflow-y:auto;scrollbar-width:thin}
 .qd li{font-size:13px;line-height:1.45;padding-left:12px;border-left:3px solid var(--accent);overflow-wrap:anywhere}

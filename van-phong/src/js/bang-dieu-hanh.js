@@ -82,8 +82,9 @@ function renderOps(W,T){
   $('watch-count').textContent=nang?nang+' cần làm ngay':'';
   {const n=W.filter(w=>w.muc==='cao'||w.muc==='vua').length,a=$('attn');a.hidden=!n;a.className='attn'+(nang?' cao':'');a.textContent=n+' việc cần để ý'}
   /* việc nặng và vừa hiện đủ; ghi chú nhẹ gập lại thành một dòng, ai cần mới mở */
-  const one=(w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.kh?'Xem kế hoạch':w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
-    return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b>'+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(w.nhap!=null&&live?'<label class="nhap"><span>'+esc(w.nhap_ten||'Tên nhân viên')+'</span><input data-nhap="'+esc(w.ma)+'" maxlength="'+(w.nhap_dai||30)+'" value="'+esc(opsNhap[w.ma]!=null?opsNhap[w.ma]:w.nhap)+'"></label>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'};
+  /* ô nhập dài (trả lời góp ý, điều lệ soạn sẵn) thành ô nhiều dòng chiếm cả bề ngang */
+  const one=(w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.kh?'Xem kế hoạch':w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'',dai=(w.nhap_dai||30)>60,gt=esc(opsNhap[w.ma]!=null?opsNhap[w.ma]:w.nhap);
+    return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b>'+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(w.nhap!=null&&live?'<label class="nhap'+(dai?' dai':'')+'"><span>'+esc(w.nhap_ten||'Tên nhân viên')+'</span>'+(dai?'<textarea data-nhap="'+esc(w.ma)+'" maxlength="'+w.nhap_dai+'" rows="3">'+gt+'</textarea>':'<input data-nhap="'+esc(w.ma)+'" maxlength="'+(w.nhap_dai||30)+'" value="'+gt+'">')+'</label>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'};
   const chinh=W.map((w,i)=>w.muc==='thap'?'':one(w,i)).join(''),nhe=W.map((w,i)=>w.muc==='thap'?one(w,i):'').join(''),soNhe=W.filter(w=>w.muc==='thap').length;
   watchEl.innerHTML=(chinh||'<li class="ok"><p><b class="sev">Ổn</b>Không có gì cần xử lý.</p></li>')
     +(soNhe?'<li class="more"><details'+(watchOpen?' open':'')+'><summary>'+soNhe+' ghi chú khác</summary><ul class="watch">'+nhe+'</ul></details></li>':'');
