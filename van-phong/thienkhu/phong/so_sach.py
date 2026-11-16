@@ -17,9 +17,10 @@ Chưa cài thì phòng này không mở file nào ra đọc. Các file sổ sác
 import datetime
 import json
 import os
+import re
 import shutil
 
-from .. import so_quy
+from .. import hop_thu, so_quy
 from . import VUA, Phong
 
 THU_MUC = 'Ke-toan'
@@ -89,6 +90,59 @@ def giu(goc, ds, luu, ban, so, now):
     return moi, loi
 
 
+QT = 'quy-trinh'                              # trong hộp thư của bàn kế toán: bản các quy trình của công ty dành cho bàn kế toán
+_MA = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')
+MAU_TOI_DA = 5000000
+
+
+def _cua_ke_toan(p):
+    """Tờ hướng dẫn này có dòng `ban: ke-toan` ở phần đầu không."""
+    try:
+        with open(p, encoding='utf-8-sig', errors='replace') as f:
+            chu = f.read(4000).replace('\r\n', '\n')
+    except OSError:
+        return False
+    cuoi = chu.find('\n---', 4) if chu.startswith('---\n') else -1
+    return cuoi > 0 and any(re.fullmatch(r'ban:\s*["\']?ke-toan["\']?\s*', ln) for ln in chu[4:cuoi].split('\n'))
+
+
+def dua_quy_trinh(kn, hop):
+    """Đặt vào hộp thư của một bàn kế toán bản các quy trình công ty soạn cho bàn kế toán (tờ hướng dẫn và file mẫu), và giữ cho khớp với kỹ năng chung.
+
+    Bàn Việc vốn lấy quy trình từ thư mục Chung. Máy nào chưa thấy thư mục đó thì bàn kế toán trắng trơn. Thư mục làm việc của bàn thì luôn đồng bộ được,
+    nên bản trong hộp thư bảo đảm người ngồi bàn luôn có mẫu và tờ hướng dẫn. Chỉ ghi khi nội dung khác; danh-sach.json nói những quy trình nào còn dùng.
+    Trả về số file vừa ghi."""
+    try:
+        ma_ds = [m for m in sorted(os.listdir(kn)) if _MA.match(m) and _cua_ke_toan(os.path.join(kn, m, 'SKILL.md'))][:12]
+    except OSError:
+        ma_ds = []
+    dich, n = os.path.join(hop, QT), 0
+    if not ma_ds and not os.path.isdir(dich):
+        return 0
+
+    def dat(p, du):
+        try:
+            with open(p, 'rb') as f:
+                if f.read(MAU_TOI_DA + 1) == du:
+                    return 0
+        except OSError:
+            pass
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p + '.tam', 'wb') as f:
+            f.write(du)
+        os.replace(p + '.tam', p)
+        return 1
+    for m in ma_ds:
+        for f in sorted(os.listdir(os.path.join(kn, m))):
+            nguon = os.path.join(kn, m, f)
+            if not (f == 'SKILL.md' or (f.lower().startswith('mau-') and f.lower().endswith(('.csv', '.xlsx')))) or not os.path.isfile(nguon) or os.path.getsize(nguon) > MAU_TOI_DA:
+                continue
+            with open(nguon, 'rb') as fh:
+                n += dat(os.path.join(dich, m, f), fh.read())
+    n += dat(os.path.join(dich, 'danh-sach.json'), json.dumps({'v': 1, 'ds': ma_ds}).encode('utf-8'))
+    return n
+
+
 class SoSach(Phong):
     ma, ten, mau, nhip = 'sosach', 'Sổ Sách', '#0f9d7a', 30
     vai_tro = 'Sổ sách kế toán: kế toán làm số liệu như thường, cuối ngày bỏ file vào thư mục Ke-toan, máy tự đồng bộ về đây và công ty giữ bản riêng'
@@ -153,6 +207,11 @@ class SoSach(Phong):
             tong, hom_nay, moi = dem(ds, now)
             vua, loi = giu(goc, ds, self.luu, ten, so, now)
             doi += vua
+            if self.kn and os.path.isdir(os.path.join(self.kho, 'Nhan-vien', ten)):
+                try:
+                    dua_quy_trinh(self.kn, os.path.join(self.kho, 'Nhan-vien', ten, hop_thu.TEN))
+                except OSError:
+                    pass                                     # ổ đầy hay file đang bị giữ: lượt sau đặt lại, việc giữ sổ sách không bị kéo theo
             ra.append({'ten': str(ten)[:40], 'tong': tong, 'hom_nay': hom_nay, 'moi': moi, 'giu': sum(1 for k in so if k.startswith(ten + '/')), 'loi': loi,
                        'soat': self._soat(ten, ds, so, now) if qt else None})
         if doi:
