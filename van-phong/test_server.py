@@ -4450,6 +4450,41 @@ class BanViecTuLo(unittest.TestCase):
         giao_dien.S.clear()
         giao_dien.S.update(cu_s)
 
+    def test_vua_ghi_xong_thi_bao_syncthing_dua_di_lien(self):
+        """Xin tài liệu mà chờ hơn nửa phút: phần lớn thời gian là chờ Syncthing tự thấy file mới. Ghi xong thì bảo nó quét ngay đúng thư mục con đó."""
+        kd, lam = self.kd, os.path.join(self.goc, 'ThienKhu')
+        os.makedirs(lam)
+        tep = os.path.join(self.goc, 'st', 'config.xml')
+        viet(tep, '<configuration><folder id="kho cuong/1" label="Kho-Cuong" path="%s"/><folder id="chung" label="Chung" path="%s"/></configuration>' % (lam, os.path.join(self.goc, 'C')))
+        goi, cu = [], (kd.st_tep, kd.st_may_nay, dict(kd._ST_MA))
+        kd.st_tep, kd.st_may_nay = (lambda: [tep]), (lambda duong, body=None, method=None: goi.append((duong, method)))
+
+        def tra():
+            kd.st_tep, kd.st_may_nay = cu[:2]
+            kd._ST_MA.clear()
+            kd._ST_MA.update(cu[2])
+        self.addCleanup(tra)
+        kd._ST_MA.clear()
+        kd.st_quet_ngay(lam, ('_hop-thu', 'Gửi lên'))
+        kd.st_quet_ngay(os.path.join(self.goc, 'khong-dong-bo'), ('x',))
+        for _ in range(40):
+            if goi:
+                break
+            time.sleep(0.05)
+        time.sleep(0.1)
+        self.assertEqual(goi, [('/rest/db/scan?folder=kho%20cuong%2F1&sub=_hop-thu&sub=G%E1%BB%ADi%20l%C3%AAn', 'POST')])     # chỉ quét thư mục con vừa ghi; thư mục không đồng bộ thì không gọi
+        cu_s = dict(giao_dien.S)
+        da = []
+        giao_dien.S['quet_ngay'] = lambda *con: da.append(con)
+        giao_dien.day_ngay('_hop-thu')
+        giao_dien.S['quet_ngay'] = lambda *con: (_ for _ in ()).throw(OSError('hỏng'))
+        giao_dien.day_ngay('_hop-thu')                                          # hỏng thì thôi, không làm hỏng việc vừa ghi
+        giao_dien.S.pop('quet_ngay')
+        giao_dien.day_ngay('_hop-thu')
+        self.assertEqual(da, [('_hop-thu',)])
+        giao_dien.S.clear()
+        giao_dien.S.update(cu_s)
+
     def test_file_tha_vao_bi_tu_choi_thi_noi_dung_ly_do(self):
         import io
         for ten, dai, can in (('a.txt', 0, 'File rỗng (0 byte)'), ('', 5, 'Tên file không dùng được'), (' ... ', 5, 'Tên file không dùng được'), ('a.txt', giao_dien.GUI_TOI_DA + 1, 'lớn hơn 300 MB')):

@@ -385,6 +385,37 @@ def st_may_nay(duong, body=None, method=None):
     raise OSError('Máy này chưa có Syncthing.')
 
 
+_ST_MA = {}
+
+
+def st_quet_ngay(thu_muc, con=()):
+    """Bảo Syncthing trên máy này quét ngay vài thư mục con của thư mục làm việc, thay vì chờ nó tự thấy (mặc định mười giây).
+    Gọi sau khi Bàn Việc vừa ghi một phiếu hay một file: thứ vừa ghi lên đường về máy chủ liền. Chạy nền, hỏng thì thôi: Syncthing vẫn tự thấy như cũ."""
+    import urllib.parse
+
+    def lam():
+        try:
+            ma = _ST_MA.get(thu_muc)
+            if not ma:
+                dich = os.path.normcase(os.path.normpath(thu_muc))
+                for tep in st_tep():
+                    try:
+                        root = ET.parse(tep).getroot()
+                    except Exception:
+                        continue
+                    for f in root.findall('folder'):
+                        if os.path.normcase(st_duong(f.get('path', ''), tep)) == dich and f.get('id'):
+                            ma = _ST_MA[thu_muc] = f.get('id')
+                            break
+                    if ma:
+                        break
+            if ma:
+                st_may_nay('/rest/db/scan?folder=' + urllib.parse.quote(ma, safe='') + ''.join('&sub=' + urllib.parse.quote(c, safe='') for c in con), {}, 'POST')
+        except Exception:
+            pass
+    threading.Thread(target=lam, daemon=True).start()
+
+
 def st_cho_thu_muc_moi():
     """Syncthing trên Windows để trống ô "đường dẫn mặc định": thư mục máy chủ chia sẻ được nhận với đường dẫn chỉ là cái tên, tức nằm ngay trong chỗ cài Syncthing.
     Trước khi xin nối, đặt ô đó về thư mục riêng của người dùng, để thư mục làm việc và thư mục Chung nằm ở chỗ người dùng tìm thấy được.
@@ -849,6 +880,7 @@ def chay_ca(c, nen=False, vua_cai=False):
     print('Bàn Việc đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
     giao_dien.S['tro_ly'] = bool(claude)
+    giao_dien.S['quet_ngay'] = lambda *con: st_quet_ngay(c['thu_muc'], con)
     giao_dien.S['ban_da_xem'] = ban_da_xem(vua_cai)
 
     def da_hieu():
