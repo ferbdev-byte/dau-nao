@@ -123,7 +123,7 @@ def trang_thai_chung(tk=None, doi=False):
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
-             'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
+             'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
              'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi))}
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
     for u in s.get('staff') or []:
@@ -204,7 +204,7 @@ def trang_thai():
     song = sum(1 for th in S['luong'] if th.is_alive())
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
             'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
-            'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(),
+            'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
@@ -316,10 +316,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
             self._bo_than()
             return self._json(403, {'loi': 'Không được phép.'})
-        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat') and not self._tk():
+        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat', '/api/da-hieu') and not self._tk():
             self._bo_than()
             return self._json(401, CHUA_VAO)
-        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung'):
+        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu'):
             self._bo_than()                                # đã có bản mới: phải cập nhật rồi mới dùng tiếp. Trang che màn hình bằng nút Cập nhật; đây là chốt phía sau nó
             return self._json(409, {'loi': 'Có bản Bàn Việc mới. Bấm Cập nhật để dùng tiếp.', 'cap_nhat': True})
         if self.path == '/api/gui':
@@ -432,6 +432,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(200, {'ok': True})
             S.update(ban_moi=False, ban_moi_tu=time.time() + 1800)   # không thay được (file bị giữ, thư mục không cho ghi): mở lại cho dùng tiếp, nửa giờ sau mời lại
             return self._json(200, {'loi': 'Chưa cập nhật được: bản mới chưa về trọn, hoặc Bàn Việc không ghi được vào thư mục của nó. Bạn dùng tiếp được; nửa giờ nữa Bàn Việc mời lại.'})
+        if self.path == '/api/da-hieu':          # người dùng đã đọc bảng "bản mới có gì": từ giờ không nhắc lại bản này nữa
+            if callable(S.get('da_hieu')):
+                S['da_hieu']()
+            else:
+                S['ban_da_xem'] = tram.PHIEN_BAN
+            return self._json(200, {'ok': True})
         if self.path == '/api/dung':
             self._json(200, {'ok': True})
             threading.Timer(0.4, lambda: os._exit(0)).start()
