@@ -1071,6 +1071,11 @@ def tl_tick():
                     TL_BAO[n] = now
                     emit('doc', '%s lấy %d tài liệu trong một giờ, máy chủ tạm dừng đưa tài liệu cho người này' % (n, len(gan)), owner=n)
                 continue
+            if now - TL.get('quet', 0) > 15:       # file nguoi nay vua tha vao co the chua kip vao so: quet lai truoc khi tra, de "vua gui xong tim khong thay" khong xay ra
+                try:
+                    tl_quet()
+                except Exception:
+                    logerr()
             tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
             tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
             if giao:
