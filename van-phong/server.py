@@ -40,6 +40,7 @@ if __name__ == '__main__':
     mc.tai_lieu.tl_nap()
     mc.tro_ly.ai_nap()
     mc.lich.lich_nap()
+    mc.quan_ly.ql_nap()
     first = {}
     try:
         first = mc.quet.walk()
@@ -58,6 +59,7 @@ if __name__ == '__main__':
     vong.chay('tl_gan', mc.tai_lieu.tl_gan_loop)
     vong.chay('tt', mc.ban.tt_loop)
     vong.chay('ql', mc.quan_ly.ql_loop)
+    vong.chay('hoc', mc.quan_ly.hoc_loop)
     vong.chay('may', mc.ban.may_loop)
     vong.chay('lich', mc.lich.lich_loop)
     mc.doi_may.doi_may_nap()

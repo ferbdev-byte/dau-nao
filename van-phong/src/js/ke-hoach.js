@@ -26,8 +26,8 @@ function renderKn(){
   const kn=LIVE.kinh_nghiem||{},ds=kn.ds||[],k=JSON.stringify([kn.bat,ds.map(x=>[x.id,x.dat,x.dung]),Math.floor((LIVE.now||0)/60)]);if(k===knKey)return;knKey=k;
   el.hidden=false;$('kn-dem').textContent=ds.length?'('+ds.length+')':'';
   $('kn-ds').innerHTML=ds.map(x=>'<li><b>Bàn '+esc(x.ban)+(x.vai?', vai '+esc(x.vai):'')+'</b>Việc “'+esc(short(x.viec||'',80))+'”: '+esc(x.chu)
-    +'<small>'+(x.nguon==='chu'?'Người điều hành góp ý':'Quản lý góp ý')+' '+ago(x.luc)+(x.dat?', làm lại thì đạt':'')+'. '+(x.dung?'Đã dặn lại '+x.dung+' lần.':'Chưa dặn lại lần nào.')+'</small><button type="button" class="btn" data-kn="'+esc(x.id)+'">Bỏ</button></li>').join('')
-    ||'<li class="none">'+(kn.bat===false?'Sổ kinh nghiệm đang tắt trong cấu hình.':'Chưa có kinh nghiệm nào. Khi một kết quả bị trả lại kèm góp ý, góp ý đó hiện ở đây.')+'</li>';
+    +'<small>'+(x.nguon==='chu'?'Người điều hành góp ý':x.nguon==='xem-lai'?'Quản lý tự rút khi xem lại việc':'Quản lý góp ý')+' '+ago(x.luc)+(x.dat?', làm lại thì đạt':'')+'. '+(x.dung?'Đã dặn lại '+x.dung+' lần.':'Chưa dặn lại lần nào.')+'</small><button type="button" class="btn" data-kn="'+esc(x.id)+'">Bỏ</button></li>').join('')
+    ||'<li class="none">'+(kn.bat===false?'Sổ kinh nghiệm đang tắt trong cấu hình.':'Chưa có kinh nghiệm nào. Mỗi ngày, lúc máy một bàn mở lên, quản lý xem lại việc bàn đó đã làm xong và ghi điều đáng nhớ ở đây; kết quả bị trả lại kèm góp ý cũng vào đây.')+'</li>';
 }
 $('watch').addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.nhap)opsNhap[t.dataset.nhap]=t.value});
 function renderQl(){

@@ -126,6 +126,8 @@ ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE
 # Hang rao cung cho Claude tra loi cau hoi: chi hai cong cu doc; --restricted bo qua cai dat rieng cua may va nhot cong cu file
 # trong thu muc lam viec; --strict-mcp-config khong nap connector hay plugin nao (neu khong, phien nay thay ca Gmail, co so du lieu...)
 ASK_RAO = ('--tools', 'Read,Glob', '--restricted', '--strict-mcp-config')
+# Phien chi nghi tren chu dua vao (vi du quan ly xem lai viec mot ban da lam xong): khong co cong cu nao, khong mo duoc file nao trong kho
+KHONG_CONG_CU = ('--tools', '', '--restricted', '--strict-mcp-config')
 # Model cho moi lan may chu goi Claude. Ghim han mot model de chi phi va chat luong khong doi theo mac dinh cua tai khoan dang dang nhap.
 # Doi bang khoa "model" trong cau-hinh.json; ghi sai dang thi dung mac dinh nay.
 AI_MODEL_MAC_DINH = 'claude-opus-5-5'
