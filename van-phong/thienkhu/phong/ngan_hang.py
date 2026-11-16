@@ -126,7 +126,7 @@ class NganHang(Phong):
             return {'st': 'wait', 'off': False, 'pill': 'Chưa nối', 'text': 'Chưa nối tài khoản ngân hàng',     # không tắt hẳn toà: trang giấu nút của toà đã tắt, mà nút mở thư mục đặt khoá phải bấm được
                     'detail': 'Máy chủ chưa có khoá SePay nên chưa ghi biến động ngân hàng. Người điều hành lấy khoá API trong tài khoản SePay của công ty rồi tự đặt vào '
                               'file sepay.khoa trong thư mục cấu hình của máy host (file chỉ có một dòng là khoá). Máy chủ chỉ dùng khoá để đọc và không hiện khoá ở đâu cả. '
-                              'Đặt xong chừng một phút là máy bắt đầu ghi, tính từ đầu ngày hôm đó. Xem KET-NOI-NGAN-HANG.md.'}
+                              'Đặt xong chừng một phút là máy bắt đầu ghi, tính từ đầu ngày hôm đó. Xem docs\\KET-NOI-NGAN-HANG.md.'}
         cho, han = tt.get('cho') or 0, tt.get('qua_han') or 0
         dem = 'Tháng này đã ghi %d khoản. %s' % (tt.get('thang') or 0, ('%d khoản đang chờ kế toán giải trình%s.' % (cho, (', trong đó %d khoản quá hai ngày' % han) if han else ''))
                                                  if cho else 'Mọi khoản đã được giải trình.')
@@ -160,7 +160,7 @@ class NganHang(Phong):
             return W
         if tt.get('noi') and tt.get('code') in (401, 403):
             W.append({'muc': VUA, 'ma': 'nganhang-khoa', 'text': 'SePay từ chối khoá của máy chủ nên biến động ngân hàng đang không được ghi.',
-                      'goi_y': 'Vào tài khoản SePay của công ty tạo lại khoá API rồi tự đặt vào file sepay.khoa (xem KET-NOI-NGAN-HANG.md).'})
+                      'goi_y': 'Vào tài khoản SePay của công ty tạo lại khoá API rồi tự đặt vào file sepay.khoa (xem docs\\KET-NOI-NGAN-HANG.md).'})
         elif tt.get('noi') and (tt.get('hong') or 0) >= 5:
             W.append({'muc': VUA, 'ma': 'nganhang-dung', 'text': 'Máy chủ không hỏi được SePay đã %s nên chưa ghi được khoản mới.' % khoang(now - (tt.get('ngung_tu') or now)),
                       'goi_y': 'Kiểm tra mạng của máy host. Nối lại là máy tự ghi bù các khoản trong lúc đứt.'})

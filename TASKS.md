@@ -4,14 +4,19 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Đang chờ chủ (máy không làm thay được)
 
-- [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`HUONG-DAN-SAO-LUU.md`). — Ai: chủ
+- [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`docs/HUONG-DAN-SAO-LUU.md`). — Ai: chủ
 - [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
-- [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`KET-NOI-KE-TOAN.md`). — Ai: chủ
+- [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`docs/KET-NOI-KE-TOAN.md`). — Ai: chủ
 - [ ] Chọn bàn làm kế toán: ở mục Tài khoản Bàn Việc chọn loại Kế toán cho bàn đó rồi cấp mật khẩu tạm; người đó làm số liệu như thường, cuối ngày bỏ file vào màn hình Bàn Việc hoặc lưu thẳng vào thư mục `Ke-toan`. — Ai: chủ
 - [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
-- [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
+- [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`docs/HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
-- [ ] Sáu file lời dặn trợ lý trong `.claude/` còn trỏ vào `server.py` cũ và nguồn trang cũ (máy không được ghi vào `.claude`): `SENS`, `SENS_GLOBS` nay ở `van-phong/thienkhu/may_chu/nen.py` (`skills/quet-file-nhay-cam`, `skills/ghep-may-nhan-vien`, `agents/ket-sat.md`), `workdays_since` ở `thienkhu/may_chu/bao_cao.py` (`skills/kiem-tra-suc-khoe`); Thợ Trang (`agents/tho-trang.md`, `skills/sua-trang-van-phong`) sửa máy chủ thì nay sửa cả `van-phong/thienkhu/may_chu/`. Nguồn trang cũng đã đổi tên (bảng file trong `skills/sua-trang-van-phong/SKILL.md`, dòng bố cục trong `agents/tho-trang.md`): `head.html` thành `src/dau.html` (đầu trang), `src/css/*.css` (CSS, biến màu ở `nen.css`) và `src/than.html` (khung trang); `s1.js` thành `src/js/du-lieu.js`, `s2.js` thành `canh-3d.js`, `s3.js` thành `mo-phong.js`, `s4.js` thành `camera.js`, `s5.js` và đầu `s6.js` thành `truc-tiep.js`, phần còn lại của `s6.js` chia ra `bang-dieu-hanh.js`, `ke-hoach.js`, `vong-lap.js`, `ban-viec.js`, `trang.js`; thứ tự ghép ghi ở `van-phong/src/build.py`. — Ai: chủ
+- [ ] Sửa lời dặn trợ lý trong `.claude/` cho khớp cấu trúc mới (máy không được ghi vào `.claude`; bản vá soạn sẵn: `Cho-xoa\sua-claude.patch`, xem rồi chạy `git apply Cho-xoa\sua-claude.patch` trên một nhánh). — Ai: chủ
+  - `SENS`, `SENS_GLOBS` nay ở `van-phong/thienkhu/may_chu/nen.py`: `skills/quet-file-nhay-cam`, `skills/ghep-may-nhan-vien`, `agents/ket-sat.md`.
+  - `workdays_since` nay ở `van-phong/thienkhu/may_chu/bao_cao.py`: `skills/kiem-tra-suc-khoe`.
+  - Thợ Trang (`agents/tho-trang.md`, `skills/sua-trang-van-phong`): sửa máy chủ thì sửa cả `van-phong/thienkhu/may_chu/`. Nguồn trang đã đổi tên: `head.html` thành `src/dau.html`, `src/css/*.css` (biến màu ở `nen.css`) và `src/than.html`; `s1.js` đến `s4.js` thành `src/js/du-lieu.js`, `canh-3d.js`, `mo-phong.js`, `camera.js`; `s5.js` và đầu `s6.js` thành `truc-tiep.js`; phần còn lại của `s6.js` là `bang-dieu-hanh.js`, `ke-hoach.js`, `vong-lap.js`, `ban-viec.js`, `trang.js` (thứ tự ghép ở `van-phong/src/build.py`).
+  - Tài liệu đã vào `docs/`: `HUONG-DAN-DAU-NAO.md` (`agents/giao-lien.md`, `agents/ket-sat.md`, `skills/ghep-may-nhan-vien`, `skills/go-may-nhan-vien`, `skills/thien-khu-dieu-phoi`), `SO-TAY-SU-CO.md` (`skills/go-may-nhan-vien`, `skills/xu-ly-su-co`), `HUONG-DAN-SAO-LUU.md` (`skills/xu-ly-su-co`).
+  - `agents/kiem-duyet.md` nói "sáu quy tắc bắt buộc trong `CLAUDE.md`"; `RULES.md` đã gộp vào nên nay là mười ba.
 - [ ] (Không bắt buộc) Cho CI lưu ảnh từng thẻ giao diện mỗi PR: trong `.github/workflows/kiem-thu.yml`, bước `Kiem thu` thêm `ANH_GIAO_DIEN: anh` vào `env`; ngay sau bước đó thêm bước `- uses: actions/upload-artifact@v4` với `if: always()` và `with:` gồm `name: anh-giao-dien`, `path: anh`. Máy không tự sửa được file workflow. — Ai: chủ
 
 ## Tiếp theo (máy làm được)
@@ -22,7 +27,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Đợt 2: kiểm thử chuyển vào `tests/` theo vùng, `van-phong/test_server.py` chỉ còn là lệnh chạy; hộp thư mẫu `tests/mau-hop-thu` hai bên cùng đọc; kiểm giao diện bằng Chrome hay Edge không cửa sổ, chạy cả trong CI. Tìm ra và sửa: máy không có WebGL thì cả trang chết. — Ai: Claude
 - [x] Đợt 3: `server.py` chỉ còn nạp các phần rồi chạy; mã việc dời nguyên văn vào `thienkhu/may_chu/`, mỗi việc một file (vòng lặp về phần của nó, lệnh từ trang và `/api` ở `web.py`); kiểm thử không đổi. — Ai: Claude
 - [x] Đợt 4: nguồn trang tách thành `src/dau.html`, `src/css/` (13 file), `src/than.html`, `src/js/` (10 file), ghép lại ra đúng `index.html` cũ; thư viện vào `vendor/` kèm phiên bản và giấy phép; bỏ 236 khai báo CSS chắc chắn bị đè (5,3 KB, không phải 30–40% như ước lượng). Không làm `@layer`: thử bọc lớp thì cả 18 màn chụp đều lệch (luật ở lớp sau thắng bất kể độ đặc hiệu). Bàn Việc bản 26 mang bản sửa lỗi không có WebGL của đợt 2. — Ai: Claude
-- [ ] Đợt 5: tài liệu vào `docs/`, gộp tài liệu trùng, PROGRESS chỉ giữ phần gần, số bản Bàn Việc ra `tram/phien-ban.json`. — Ai: Claude
+- [x] Đợt 5: gốc repo chỉ còn `README.md`, `CLAUDE.md`, `TASKS.md`, `PROGRESS.md`, tài liệu khác vào `docs/`; `ARCHITECTURE.md` gộp vào `docs/KIEN-TRUC.md`, `RULES.md` gộp vào `CLAUDE.md`; `PROGRESS.md` giữ 30 dòng gần nhất, dòng cũ theo tháng ở `docs/tien-do/`. Không làm `tram/phien-ban.json`: trùng tên phiếu phát hành, còn số bản là thứ giữ Bàn Việc không tự lùi bản. — Ai: Claude
 
 - [x] Nhiều tác nhân trên một máy, mỗi tác nhân một vai; vai do công ty soạn trong `Chung\Claude\vai`. — Ai: Claude
 - [x] Soạn vai thật: `bao-gia`, `cong-no`, `hop-dong`, `thu-ky`, `marketing`; đội máy chủ chạy mỗi vai một trợ lý. — Ai: Claude
@@ -42,7 +47,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Bàn là vị trí, không phải người: đặt tên bàn theo vị trí, có thao tác đổi người ngồi bàn (khoá người cũ, gỡ máy cũ, cấp mật khẩu tạm cho người mới, hồ sơ ở lại). — Ai: Claude, chờ chủ quyết
 - [x] Quy trình sổ quỹ chạy thử: tờ hướng dẫn và file mẫu của công ty, Bàn Việc kế toán tạo sổ từ mẫu, máy chủ tự kiểm, trợ lý nhận xét. — Ai: Claude
 - [x] Tiền qua ngân hàng do máy ghi, kế toán chỉ giải trình trong Bàn Việc; máy canh quá hạn giải trình, việc riêng, số dư không nối liền. — Ai: Claude
-- [ ] Người điều hành tự đặt khoá SePay vào file `sepay.khoa` trên máy host để toà Ngân Hàng bắt đầu ghi (xem `KET-NOI-NGAN-HANG.md`). — Ai: chủ
+- [ ] Người điều hành tự đặt khoá SePay vào file `sepay.khoa` trên máy host để toà Ngân Hàng bắt đầu ghi (xem `docs/KET-NOI-NGAN-HANG.md`). — Ai: chủ
 - [x] Máy thử không tự thấy thư mục Chung: Syncthing ở máy đó ghi đường dẫn thư mục Chung là `Chung` (tương đối); Bàn Việc bản 15 tính từ chỗ Syncthing chạy. Máy thử đã lên bản 15 và kể về `thay: true`. — Ai: Claude
 - [x] Chốt ngày, quỹ gọi AI riêng cho đặt tên tài liệu, thêm mục, sửa là nhớ. — Ai: Claude
 - [ ] Đo một đợt 100 file thật qua đêm: mất bao lâu, tốn bao nhiêu lượt gọi. — Ai: Claude

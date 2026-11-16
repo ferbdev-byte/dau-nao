@@ -2,10 +2,11 @@
 
 Mã nguồn và quy tắc của hệ thống điều hành nội bộ Công Ty Bảo Long Scrap: bộ não điều phối kho giấy tờ `C:\Kho`.
 
-- Quy tắc vận hành kho: [HUONG-DAN-DAU-NAO.md](HUONG-DAN-DAU-NAO.md)
-- Hướng dẫn cho agent làm việc trong repo: [CLAUDE.md](CLAUDE.md)
+- Quy tắc vận hành kho: [docs/HUONG-DAN-DAU-NAO.md](docs/HUONG-DAN-DAU-NAO.md)
+- Quy tắc của repo, cho người và agent làm việc trong repo: [CLAUDE.md](CLAUDE.md)
+- Tài liệu (kiến trúc, giao thức hộp thư, hướng dẫn, sổ tay sự cố): thư mục [docs/](docs)
 - Trang điều hành: thư mục `van-phong/`
-- Nối với hệ thống kế toán của công ty: [KET-NOI-KE-TOAN.md](KET-NOI-KE-TOAN.md)
+- Nối với hệ thống kế toán của công ty: [docs/KET-NOI-KE-TOAN.md](docs/KET-NOI-KE-TOAN.md)
 
 ## Chạy trang
 
@@ -32,7 +33,7 @@ python van-phong/src/build.py
 
 ## Tên gọi
 
-Hệ thống mang tên công ty: **Bảo Long Scrap**. Tên hiển thị lấy từ khoá `ten_cong_ty` trong `cau-hinh.json`. Tên cũ là Đầu Não rồi tới một tên khác; vài mã kỹ thuật còn giữ dấu tên cũ (`_DAU-NAO`, gói `thienkhu`, `thien-khu` trong `/api/ping`) và không đổi. Xem mục "Tên gọi" trong `KIEN-TRUC.md`.
+Hệ thống mang tên công ty: **Bảo Long Scrap**. Tên hiển thị lấy từ khoá `ten_cong_ty` trong `cau-hinh.json`. Tên cũ là Đầu Não rồi tới một tên khác; vài mã kỹ thuật còn giữ dấu tên cũ (`_DAU-NAO`, gói `thienkhu`, `thien-khu` trong `/api/ping`) và không đổi. Xem mục "Tên gọi" trong `docs/KIEN-TRUC.md`.
 Tên thư mục `_DAU-NAO`, tên repo `dau-nao` và các biến `DAUNAO_*` giữ nguyên để không làm gãy đường dẫn, Syncthing và Agent Orchestrator.
 
 ## Tương tác thật, AI Lab và chạy 24/24

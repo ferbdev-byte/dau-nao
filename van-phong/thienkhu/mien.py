@@ -197,12 +197,12 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
     if not dong_bo['running']:
         them(CAO, 'dong-bo-dung', 'Syncthing không chạy nên không máy nào đồng bộ được.', 'Mở Syncthing trên máy host.')
     if o_dia and o_dia[0] < o_dia[1] * 0.1:
-        them(CAO, 'o-day', 'Ổ chứa kho chỉ còn trống dưới 10%.', 'Dọn ổ hoặc chuyển kho sang ổ lớn hơn (xem SO-TAY-SU-CO.md).')
+        them(CAO, 'o-day', 'Ổ chứa kho chỉ còn trống dưới 10%.', 'Dọn ổ hoặc chuyển kho sang ổ lớn hơn (xem docs\\SO-TAY-SU-CO.md).')
     if not sao_luu['installed']:
-        them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.', 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: HUONG-DAN-SAO-LUU.md.')
+        them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.', 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: docs\\HUONG-DAN-SAO-LUU.md.')
     elif not sao_luu['cloud'] and not sao_luu['ext']:
         them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
-             'Đăng nhập Google Drive ở toà Cloud, hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. Chi tiết: HUONG-DAN-SAO-LUU.md.',
+             'Đăng nhập Google Drive ở toà Cloud, hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. Chi tiết: docs\\HUONG-DAN-SAO-LUU.md.',
              {'do': 'cloud_noi'}, 'Đăng nhập Google Drive')
     elif not sao_luu['last'] or now - sao_luu['last'] > 26 * 3600:
         them(VUA, 'sao-luu-cu', 'Đã hơn một ngày chưa sao lưu hồ sơ.', '', {'do': 'backup'}, 'Sao lưu ngay')
