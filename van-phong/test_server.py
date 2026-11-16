@@ -655,6 +655,12 @@ class Tram(unittest.TestCase):
         self.assertEqual(tram.tach('Làm việc C')[1], 'Làm việc C')
 
 
+def luc_an_toan(du=300):
+    """Giờ lúc này; khi sắp sang ngày mới thì lùi lại vài phút, để các mốc "vài chục giây sau" trong một kiểm thử không rơi sang hôm sau."""
+    now, mai = time.time(), time.mktime((datetime.date.today() + datetime.timedelta(days=1)).timetuple())
+    return now if mai - now > du else mai - du - 1
+
+
 def viet(p, text):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf-8') as f:
@@ -2875,6 +2881,7 @@ class SoSachKeToan(unittest.TestCase):
             shutil.rmtree(os.path.join(self.nha, '_hop-thu', d), ignore_errors=True)
         shutil.rmtree(os.path.join(self.nha, 'Ke-toan'), ignore_errors=True)
         self.addCleanup(shutil.rmtree, os.path.join(self.nha, 'Ke-toan'), True)
+        shutil.rmtree(os.path.join(self.nha, '_hop-thu', 'quy-trinh'), ignore_errors=True)
         self.luu = os.path.join(KHO, 'Luu-tru', '_Ke-toan')                      # kho sổ sách của công ty, chỉ trên máy chủ
         shutil.rmtree(self.luu, ignore_errors=True)
         self.addCleanup(shutil.rmtree, self.luu, True)
@@ -3056,7 +3063,7 @@ class QuyTrinhSoQuy(unittest.TestCase):
     def setUp(self):
         self.nha, self.luu, self.kn = os.path.join(KHO, 'Nhan-vien', 'An'), os.path.join(KHO, 'Luu-tru', '_Ke-toan'), os.path.join(srv.KN_CHUNG, 'so-quy')
         self.goc, self.kiem = os.path.join(self.nha, 'Ke-toan'), os.path.join(self.luu, '_kiem')
-        for d in (self.goc, self.luu, self.kn):
+        for d in (self.goc, self.luu, self.kn, os.path.join(self.nha, '_hop-thu', 'quy-trinh')):
             shutil.rmtree(d, ignore_errors=True)
             self.addCleanup(shutil.rmtree, d, True)
         self.cu = (srv.CLAUDE, srv.dau_nao_nghi)
@@ -3109,7 +3116,7 @@ class QuyTrinhSoQuy(unittest.TestCase):
         mo = []
         ph = PhongSoSach(KHO, ban=lambda: ['An'], mo=mo.append, kn=srv.KN_CHUNG, cai=srv.so_quy_cai)
         self.ghi_so(self.TOT + '2026-11-12,Chi hoạt động,Sửa xe,,,,,,\n')
-        t1 = time.time()
+        t1 = luc_an_toan()
         tt = ph.kiem(None, t1)
         self.assertEqual((tt['quy_trinh'], tt['ban'][0]['soat'], os.path.exists(self.kiem)), (False, None, False))    # công ty chưa cài quy trình: máy chủ không mở sổ nào ra đọc
         self.assertIn(('cai-so-quy', 'Cài quy trình sổ quỹ'), ph.lenh(tt))
@@ -3312,6 +3319,63 @@ class QuyTrinhSoQuy(unittest.TestCase):
         self.assertTrue('<c r="A2" s="5"/>' in t and '<c r="C2" s="2"/>' in t and 'sqref="B2:B1000"' in t and '&quot;Thu,Chi&quot;' in t)
         t = x('Khách,Nợ [đồng],Loại [một|],Mã [x]\nMinh Long,47500000,,\n')       # lời dặn không hợp lệ thì tiêu đề giữ nguyên, file như trước
         self.assertTrue('Nợ [đồng]' in t and 'Loại [một|]' in t and 'Mã [x]' in t and 'dataValidation' not in t)
+
+
+class QuyTrinhQuaHopThu(unittest.TestCase):
+    """Bàn kế toán không được trắng trơn chỉ vì máy của nó chưa thấy thư mục Chung: máy chủ đặt bản các quy trình vào hộp thư của chính bàn đó,
+    Bàn Việc lấy ở đó khi không thấy thư mục Chung. Thư mục làm việc luôn đồng bộ được."""
+
+    def setUp(self):
+        self.nha, self.kn = os.path.join(KHO, 'Nhan-vien', 'An'), srv.KN_CHUNG
+        self.hop = os.path.join(self.nha, '_hop-thu', 'quy-trinh')
+        for d in (os.path.join(self.kn, 'so-quy'), os.path.join(self.kn, 'viet-bao-gia'), os.path.join(self.kn, 'cong-no'), self.hop, os.path.join(self.nha, 'Ke-toan'), os.path.join(KHO, 'Luu-tru', '_Ke-toan')):
+            shutil.rmtree(d, ignore_errors=True)
+            self.addCleanup(shutil.rmtree, d, True)
+
+    def test_may_chu_dat_quy_trinh_vao_hop_thu_va_ban_viec_dung_duoc_khi_khong_thay_thu_muc_chung(self):
+        from thienkhu.phong import so_sach
+        hop = os.path.join(self.nha, '_hop-thu')
+        self.assertEqual((so_sach.dua_quy_trinh(self.kn, hop), os.path.exists(self.hop)), (0, False))    # công ty chưa cài quy trình nào: không tạo gì trong hộp thư
+        self.assertIn('msg', srv.so_quy_cai())
+        viet(os.path.join(self.kn, 'viet-bao-gia', 'SKILL.md'), '---\nname: viet-bao-gia\ndescription: Soạn báo giá\n---\n# Báo giá\n')     # kỹ năng của bàn khác: không đưa cho kế toán
+        viet(os.path.join(self.kn, 'cong-no', 'SKILL.md'), '---\nname: cong-no\nban: "ke-toan"\n---\n# Công nợ\n')
+        with open(os.path.join(self.kn, 'cong-no', 'mau-cong-no.xlsx'), 'wb') as f:
+            f.write(tram.csv_sang_xlsx('Khách,Nợ [số]\n'))
+        viet(os.path.join(self.kn, 'cong-no', 'chay.py'), 'print(1)')                                   # file không phải tờ hướng dẫn hay file mẫu: ở lại
+        ph, now = PhongSoSach(KHO, ban=lambda: ['An'], kn=self.kn), luc_an_toan()
+        ph.kiem(None, now)                                                                              # toà Sổ Sách tự đặt, mỗi lượt hỏi thăm
+        co = lambda: sorted(os.path.relpath(os.path.join(d, f), self.hop).replace(os.sep, '/') for d, _c, fs in os.walk(self.hop) for f in fs)   # noqa: E731
+        self.assertEqual(co(), ['cong-no/SKILL.md', 'cong-no/mau-cong-no.xlsx', 'danh-sach.json', 'so-quy/SKILL.md', 'so-quy/mau-so-quy.csv'])
+        gio = {f: os.stat(os.path.join(self.hop, f)).st_mtime_ns for f in co()}
+        ph.kiem(None, now + 30)
+        self.assertEqual(gio, {f: os.stat(os.path.join(self.hop, f)).st_mtime_ns for f in co()})        # không đổi gì thì không ghi lại: Syncthing không phải chép lại
+        # Bàn Việc trên máy không thấy thư mục Chung: vẫn có đủ việc của bàn, mẫu và tờ hướng dẫn
+        qt = so_sach_bv.quy_trinh('', self.nha, now)
+        self.assertEqual([(q['ma'], q['ten'], q['so'], q['co']) for q in qt], [('cong-no', 'Công nợ', 'Cong-no-%s.xlsx' % time.strftime('%Y-%m', time.localtime(now)), False),
+                                                                             ('so-quy', 'Sổ quỹ hằng ngày', 'So-quy-%s.xlsx' % time.strftime('%Y-%m', time.localtime(now)), False)])
+        self.assertIn('Rút ngân hàng', so_sach_bv.huong_dan('', 'so-quy', self.nha)['chu'])
+        self.assertIsNone(so_sach_bv.huong_dan('', 'viet-bao-gia', self.nha))
+        p, moi = so_sach_bv.lay_so('', self.nha, 'so-quy', now)
+        self.assertTrue(moi and os.path.dirname(p) == os.path.join(self.nha, 'Ke-toan') and zipfile.is_zipfile(p))
+        self.assertTrue(so_sach_bv.quy_trinh('', self.nha, now)[1]['co'])
+        # công ty sửa tờ hướng dẫn và gỡ một quy trình: bản trong hộp thư theo kịp, quy trình đã gỡ thôi hiện
+        viet(os.path.join(self.kn, 'so-quy', 'SKILL.md'), self.doc(os.path.join(self.kn, 'so-quy', 'SKILL.md')) + '\nCÔNG TY SỬA THÊM\n')
+        shutil.rmtree(os.path.join(self.kn, 'cong-no'))
+        ph.kiem(None, now + 60)
+        self.assertIn('CÔNG TY SỬA THÊM', so_sach_bv.huong_dan('', 'so-quy', self.nha)['chu'])
+        self.assertEqual([q['ma'] for q in so_sach_bv.quy_trinh('', self.nha, now)], ['so-quy'])
+        self.assertIsNone(so_sach_bv.huong_dan('', 'cong-no', self.nha))
+        self.assertRaises(ValueError, so_sach_bv.lay_so, '', self.nha, 'cong-no', now)
+        # máy thấy thư mục Chung thì lấy thẳng ở đó; thư mục Chung chưa có kỹ năng nào thì vẫn dùng bản trong hộp thư
+        chung = os.path.dirname(self.kn)
+        self.assertEqual(so_sach_bv.noi_lay(chung, self.nha), (self.kn, None))
+        self.assertEqual(so_sach_bv.noi_lay(os.path.join(TMP, 'chung-rong'), self.nha)[1], {'so-quy'})
+        self.assertEqual(so_sach_bv.noi_lay('', os.path.join(KHO, 'Nhan-vien', 'Binh')), ('', None))
+
+    @staticmethod
+    def doc(p):
+        with open(p, encoding='utf-8') as f:
+            return f.read()
 
 
 class _SePayGia(http.server.BaseHTTPRequestHandler):
