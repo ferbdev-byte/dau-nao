@@ -15,7 +15,7 @@ của từng file trên Drive (mã nằm trong link) vào _ma.json. Ai dán link
 Link của file nằm ngoài các thư mục đã chọn thì không lấy, kể cả khi tài khoản đăng nhập đọc được: người dán link không thấy được gì rộng hơn
 những gì công ty đã để trong thư mục chung.
 
-Quyền. Phần sao lưu của Thủ Kho đăng nhập Google với quyền hẹp nhất (chỉ thấy file do chính nó tạo), nên không đọc được tài liệu của công ty.
+Quyền. Phần sao lưu của phòng Sao Lưu đăng nhập Google với quyền hẹp nhất (chỉ thấy file do chính nó tạo), nên không đọc được tài liệu của công ty.
 Phòng này dùng một lần đăng nhập riêng, chỉ đọc (scope drive.readonly), cất dưới một tên remote khác. Người điều hành tự đăng nhập trong trình
 duyệt trên máy chủ; phòng không thấy mật khẩu hay mã truy cập (rclone tự cất trong file cấu hình của nó, ngoài kho) và không đọc file đó.
 

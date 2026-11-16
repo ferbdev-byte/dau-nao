@@ -33,7 +33,7 @@ def act(b):
         os.startfile(p)
         return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
     if do == 'report':
-        return {'msg': 'Thư Ký đã lập ' + mc.bao_cao.make_report() + ' trong _DAU-NAO\\Bao-cao.'}
+        return {'msg': 'Phòng Báo Cáo đã lập ' + mc.bao_cao.make_report() + ' trong _DAU-NAO\\Bao-cao.'}
     if do == 'assign':
         name = str(b.get('staff', ''))
         text = str(b.get('text', '')).strip()[:2000]
@@ -191,7 +191,7 @@ def act(b):
             urllib.request.urlopen(req, timeout=8, context=ctx).read()
         except Exception:
             return {'error': 'Không gọi được Syncthing trên máy host.'}
-        return {'msg': 'Giao Liên đã bảo Syncthing quét lại mọi thư mục đồng bộ.'}
+        return {'msg': 'Phòng Đồng Bộ đã bảo Syncthing quét lại mọi thư mục đồng bộ.'}
     if do == 'task':
         hid = str(b.get('model', ''))
         text = ' '.join(str(b.get('text', '')).split())[:2000]

@@ -13,7 +13,7 @@ Mở file này khi có chuyện. Mỗi mục: dấu hiệu, cách kiểm tra, c�
 
 Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (Win+R, gõ `shell:startup`, tạo lối tắt tới `pythonw "C:\Kho\_DAU-NAO\van-phong\canh-gac.pyw"`). Kiểm tra thêm:
 
-- Syncthing có chạy không (biểu tượng ở khay hệ thống, hoặc thẻ Giao Liên trên trang).
+- Syncthing có chạy không (biểu tượng ở khay hệ thống, hoặc thẻ Đồng Bộ trên trang).
 - Agent Orchestrator có mở không, nếu cần giao việc cho model.
 
 Để máy tự hồi phục sau mất điện, anh Cường cần tự bật trong máy: tự đăng nhập Windows, và trong BIOS chọn bật lại máy khi có điện. Nên có UPS.
@@ -63,7 +63,7 @@ Báo cáo ghi cảnh báo khi ổ còn dưới 10%. Khi có ổ mới: chép kho
    {"telegram_token": "<token của bot>", "telegram_chat_id": "<chat id của anh>"}
    ```
 
-4. Trên trang, mở thẻ Thư Ký, bấm "Gửi thử thông báo".
+4. Trên trang, mở thẻ Báo Cáo, bấm "Gửi thử thông báo".
 
 File này nằm ngoài kho nên không bị đồng bộ, không bị sao lưu, và khung chat hỏi kho không đọc được.
 

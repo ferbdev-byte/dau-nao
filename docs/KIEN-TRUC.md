@@ -14,7 +14,7 @@ Tài liệu này là bản thiết kế gốc. Mục Tóm tắt ngay dưới đ�
 | Bàn Việc trên máy nhân viên | `tram/`, chỉ thư viện chuẩn của Python, đóng thành một file `BanViec.exe` | Máy nhân viên không cần cài Python; bản mới máy chủ phát hành thì Bàn Việc tự thay mình |
 | AI | Claude CLI (`claude -p`), Agent Orchestrator cho AI Lab | Gọi không người ngồi cạnh luôn có hàng rào: `--restricted --strict-mcp-config --tools ...`; lời dặn đưa qua stdin, không qua dòng lệnh |
 | Sao lưu | rclone, chép một chiều kho ra ngoài | Không bao giờ ghi ngược vào kho |
-| Điều khiển ứng dụng | agent-desktop (Tay Máy) | Mặc định chỉ đọc |
+| Điều khiển ứng dụng | agent-desktop (phòng Tự Động) | Mặc định chỉ đọc |
 | Giữ máy chủ sống | `van-phong/canh-gac.pyw` (lính canh) | Máy chủ chết thì tự bật lại trong một phút |
 | Tự cập nhật | Máy host kéo `main` từ GitHub khi cây sạch và qua đủ kiểm thử | Mã chỉ lên `main` qua PR do chủ gộp |
 
@@ -379,10 +379,10 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | `van-phong/thienkhu/kinh_nghiem.py` | Sổ kinh nghiệm của các bàn: ghi, lọc, chọn cái đáng dặn lại, soạn khối chữ dán vào lời giao; soạn lời xem lại việc của một bàn và đọc câu trả lời | Không vào ra ngoài file JSON của nó. Không gọi AI. |
 | `van-phong/thienkhu/phong/__init__.py` | Lớp `Phong`, và ba hàm biến một phòng thành thứ trang dùng được: `mo_ta`, `dieu_can_de_y`, `hop_le` | Cắt độ dài, kiểm màu và mã ở đây, để một phòng viết ẩu không làm hỏng trang. |
 | `van-phong/thienkhu/phong/ke_toan.py` | Phòng Kế toán: canh sống chết, đếm việc đang chờ | Gọi mạng qua `thienkhu/ke_toan.py`. Chỉ đọc. |
-| `van-phong/thienkhu/phong/tay_may.py` | Phòng Tay Máy: công cụ đã cài chưa, lần dùng gần nhất | Không có lệnh nào: máy chủ không chạy được công cụ này. |
-| `van-phong/thienkhu/phong/giao_lien.py` | Giao Liên (toà có sẵn `sync`): đọc Syncthing, máy nào nối, thư mục nào đồng bộ, thư mục nào chia sẻ sai chỗ | Chỉ đọc Syncthing qua hàm máy chủ đưa vào. Không đổi cấu hình, không duyệt máy mới. |
-| `van-phong/thienkhu/phong/thu_kho.py` | Thủ Kho (toà có sẵn `backup`): dò nơi nhận, chạy rclone, mỗi lúc một lượt; nối và ngắt Google Drive | Chép một chiều từ kho ra, bản cũ giữ trong `Kho-cu`. Lệnh chạy và nhật ký do máy chủ đưa vào. Nối cloud chỉ bảo rclone mở trang đăng nhập của Google; mật khẩu và mã truy cập không bao giờ đi qua máy chủ. |
-| `van-phong/thienkhu/phong/thu_ky.py` | Thư Ký (toà có sẵn `report`): báo cáo ngày mới nhất, soạn chữ của báo cáo ngày | Chỉ soạn chữ từ bản trạng thái; các dòng cần hỏi nơi khác do máy chủ gom sẵn. |
+| `van-phong/thienkhu/phong/tay_may.py` | Phòng Tự Động: công cụ đã cài chưa, lần dùng gần nhất | Không có lệnh nào: máy chủ không chạy được công cụ này. |
+| `van-phong/thienkhu/phong/giao_lien.py` | Phòng Đồng Bộ (toà có sẵn `sync`): đọc Syncthing, máy nào nối, thư mục nào đồng bộ, thư mục nào chia sẻ sai chỗ | Chỉ đọc Syncthing qua hàm máy chủ đưa vào. Không đổi cấu hình, không duyệt máy mới. |
+| `van-phong/thienkhu/phong/thu_kho.py` | Phòng Sao Lưu (toà có sẵn `backup`): dò nơi nhận, chạy rclone, mỗi lúc một lượt; nối và ngắt Google Drive | Chép một chiều từ kho ra, bản cũ giữ trong `Kho-cu`. Lệnh chạy và nhật ký do máy chủ đưa vào. Nối cloud chỉ bảo rclone mở trang đăng nhập của Google; mật khẩu và mã truy cập không bao giờ đi qua máy chủ. |
+| `van-phong/thienkhu/phong/thu_ky.py` | Phòng Báo Cáo (toà có sẵn `report`): báo cáo ngày mới nhất, soạn chữ của báo cáo ngày | Chỉ soạn chữ từ bản trạng thái; các dòng cần hỏi nơi khác do máy chủ gom sẵn. |
 | `van-phong/thienkhu/phong/marketing.py` | Phòng Marketing: vai `marketing` đã lập chưa, kỹ năng vai ghi đã đủ chưa, trợ lý giữ vai có đang trực không | Chỉ đọc đĩa, không có lệnh nào. Bộ kỹ năng marketing (chỉ phần chữ) nằm trong `Nhan-vien\Doi-may-chu\_ky-nang`, tách khỏi kỹ năng chung của cả công ty; vai ghi tối đa 12 kỹ năng, trợ lý đọc tối đa 30 kỹ năng đầu của thư mục. |
 | `van-phong/thienkhu/phong/tin_nhan.py` | **Chưa bật** (chủ chưa cần, 13/11/2026; bật lại bằng cách ghi lớp này vào `PHONG`). Phòng Tin Nhắn: nhắn vào Telegram của chủ khi có điều cần làm ngay, nhắn lại khi đã ổn | Chỉ gửi tới cuộc trò chuyện riêng của người nhắn cho bot đầu tiên. Mã bot chỉ đọc từ `%APPDATA%\TrungTam\telegram.khoa`, không lên trang, không vào nhật ký. Nhớ đã báo gì trong `Nhat-ky\tin-nhan.json` để khởi động lại không nhắn trùng. |
 | `van-phong/thienkhu/hop_thu.py` | Đọc và ghi hộp thư | Nơi duy nhất mở file trong `_hop-thu`. |
@@ -404,7 +404,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | `van-phong/canh-gac.pyw` | Giữ máy chủ sống | Không phụ thuộc gì vào máy chủ ngoài `/api/ping`. |
 | `van-phong/src/` | Trang | `css/` kiểu trang, `than.html` khung, `js/` mã: `du-lieu` dữ liệu và thẻ, `canh-3d` cảnh 3D, `mo-phong` mô phỏng và lệnh, `camera` máy quay và khung hỏi, `truc-tiep` đọc trạng thái, `bang-dieu-hanh` bảng điều hành, `ke-hoach`, `vong-lap` vòng lặp và bảng lệnh, `ban-viec` bàn của nhân viên, `trang` các trang và đổi trang; `build.py` ghép theo thứ tự. Trang dựng phòng ban từ `s.phong`, không viết cứng phòng nào. |
 
-**Cách tách dần** (không viết lại từ đầu): bốn phòng còn phần lắp ráp riêng trong `thienkhu/may_chu` là Giao Liên (Syncthing), Thủ Kho (sao lưu), Thư Ký (báo cáo, nhắc việc) và Két Sắt. Mỗi khi chạm vào một phòng, chuyển nó thành một lớp trong `phong/` theo đúng khuôn trên, kèm kiểm thử. Thứ tự dự kiến: Thủ Kho, Giao Liên, Thư Ký. AI Lab và hộp thư là hai thứ khác loại (nhiều thực thể, không phải một phòng) và giữ khuôn riêng. Bộ kiểm thử là lưới an toàn.
+**Cách tách dần** (không viết lại từ đầu): bốn phòng còn phần lắp ráp riêng trong `thienkhu/may_chu` là Đồng Bộ (Syncthing), Sao Lưu (rclone), Báo Cáo (báo cáo, nhắc việc) và Bảo Mật. Mỗi khi chạm vào một phòng, chuyển nó thành một lớp trong `phong/` theo đúng khuôn trên, kèm kiểm thử. Thứ tự dự kiến: Sao Lưu, Đồng Bộ, Báo Cáo. AI Lab và hộp thư là hai thứ khác loại (nhiều thực thể, không phải một phòng) và giữ khuôn riêng. Bộ kiểm thử là lưới an toàn.
 
 ## 11. Trạng thái nằm ở đâu
 
@@ -470,11 +470,11 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 3. **Bản Word và Excel do Bàn Việc dựng theo một kiểu trình bày chung.** Sửa một hợp đồng có sẵn thì nội dung giữ, nhưng kiểu chữ, logo, đầu trang của file gốc không sang bản mới. Bảng tính dựng ra có một trang. Bàn Việc chưa đọc file `.doc`, `.xls` đời cũ và file có mật khẩu.
 4. **Máy nhân viên phải có sẵn Claude Code và Syncthing.** Bàn Việc đã là một file chạy (`BanViec.exe`), không cần Python, nhưng không tự cài hai thứ đó.
 5. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
-6. **Bốn phòng cũ chưa theo khuôn phòng ban.** Kế Toán, Tay Máy, Marketing là phòng ban mô-đun. Giao Liên, Thủ Kho, Thư Ký cũng đã là mô-đun trong `thienkhu/phong/`, nhưng trang vẫn tự vẽ ba toà này và vòng lặp, lịch chạy của chúng còn ở máy chủ. Két Sắt còn nằm trong máy chủ.
+6. **Bốn phòng cũ chưa theo khuôn phòng ban.** Kế Toán, Tự Động, Marketing là phòng ban mô-đun. Đồng Bộ, Sao Lưu, Báo Cáo cũng đã là mô-đun trong `thienkhu/phong/`, nhưng trang vẫn tự vẽ ba toà này và vòng lặp, lịch chạy của chúng còn ở máy chủ. Bảo Mật còn nằm trong máy chủ.
 7. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
 8. **Quản lý chỉ tự quyết trong điều lệ.** Đầu não lập kế hoạch, quản lý duyệt, giao và soát kết quả theo `C:\Kho\DIEU-LE.md`; điều gì không ghi trong đó vẫn chờ người điều hành. Điều đầu não soạn sẵn chỉ vào điều lệ khi người điều hành bấm thêm. Bật `tu_quyet` thì không chờ ai: việc quản lý không chắc thì chọn cách an toàn hoặc để nguyên.
 9. **Mọi thứ chạy dưới một tài khoản Windows.**
-10. **Tay Máy (agent-desktop) điều khiển được mọi ứng dụng của tài khoản đang đăng nhập trên máy host.** Nó đọc được màn hình, bộ nhớ tạm và bấm được nút. Hàng rào hiện là quy tắc trong `CLAUDE.md` và skill `tay-may`, cộng với việc công cụ mặc định không chiếm chuột phím; đó là lời dặn, chưa phải hàng rào cứng. Máy chủ ghi mỗi lần Tay Máy đọc màn hình vào nhật ký.
+10. **Phòng Tự Động (agent-desktop) điều khiển được mọi ứng dụng của tài khoản đang đăng nhập trên máy host.** Nó đọc được màn hình, bộ nhớ tạm và bấm được nút. Hàng rào hiện là quy tắc trong `CLAUDE.md` và skill `tay-may`, cộng với việc công cụ mặc định không chiếm chuột phím; đó là lời dặn, chưa phải hàng rào cứng. Máy chủ ghi mỗi lần phòng Tự Động đọc màn hình vào nhật ký.
 11. **Các phiên trong AI Lab (Agent Orchestrator) chạy ngoài hàng rào cứng.** Chúng cần chạy lệnh để sửa mã, và mang theo mọi connector của chủ máy. Chỉ giao cho chúng việc sửa mã trong các kho đã đăng ký, và đọc PR trước khi gộp. Với kho mã kế toán điều này quan trọng gấp đôi: đó là hệ thống giữ tiền và đang chạy thật.
 12. **Trung tâm mới biết hệ thống kế toán sống hay chết.** Số việc kế toán đang chờ cần một cổng đếm ở bên kế toán và một khoá do chủ đặt (xem `KET-NOI-KE-TOAN.md`).
 
