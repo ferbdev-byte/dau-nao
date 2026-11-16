@@ -12,7 +12,7 @@ Tài liệu này là bản thiết kế gốc. Mục Tóm tắt ngay dưới đ�
 | Trang | HTML, CSS, JavaScript thuần; three.js r128 và các thư viện khác đặt sẵn trong `van-phong/vendor` | Không bước biên dịch phức tạp; không tải gì từ ngoài |
 | Đồng bộ | Syncthing | File là xe buýt: máy nhân viên và máy host trao đổi qua thư mục |
 | Bàn Việc trên máy nhân viên | `tram/`, chỉ thư viện chuẩn của Python, đóng thành một file `BanViec.exe` | Máy nhân viên không cần cài Python; bản mới máy chủ phát hành thì Bàn Việc tự thay mình |
-| AI | Claude CLI (`claude -p`), Agent Orchestrator cho AI Lab | Gọi không người ngồi cạnh luôn có hàng rào: `--restricted --strict-mcp-config --tools ...` |
+| AI | Claude CLI (`claude -p`), Agent Orchestrator cho AI Lab | Gọi không người ngồi cạnh luôn có hàng rào: `--restricted --strict-mcp-config --tools ...`; lời dặn đưa qua stdin, không qua dòng lệnh |
 | Sao lưu | rclone, chép một chiều kho ra ngoài | Không bao giờ ghi ngược vào kho |
 | Điều khiển ứng dụng | agent-desktop (Tay Máy) | Mặc định chỉ đọc |
 | Giữ máy chủ sống | `van-phong/canh-gac.pyw` (lính canh) | Máy chủ chết thì tự bật lại trong một phút |

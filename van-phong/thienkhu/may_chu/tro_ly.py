@@ -99,8 +99,8 @@ def ask(q):
         with lock:
             snap['brain']['busy'] = True
         emit('ask', 'Người điều hành hỏi Toà Điều hành: “' + q[:80] + '”')
-        r = subprocess.run([CLAUDE, '-p', RULES + q] + list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY],
-                           cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        r = subprocess.run([CLAUDE, '-p'] + list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY], input=(RULES + q).encode('utf-8'),
+                           cwd=KHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         out = r.stdout.decode('utf-8', 'replace').strip()
         if not out:
@@ -212,8 +212,8 @@ def dau_nao_nghi(loi, quy='so', doc_kho=True):
         return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % (TL_TRAN if quy == 'ten' else AI_TRAN)
     rao = list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY] if doc_kho else list(KHONG_CONG_CU) + list(ASK_MODEL)
     try:
-        r = subprocess.run([CLAUDE, '-p', loi] + rao,
-                           cwd=KHO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        r = subprocess.run([CLAUDE, '-p'] + rao, input=loi.encode('utf-8'),         # lời dặn qua stdin: dòng lệnh Windows có giới hạn độ dài
+                           cwd=KHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=420, creationflags=NOWIN)
     except subprocess.TimeoutExpired:
         return '', 'Đầu não nghĩ quá 7 phút nên em dừng lại. Viết mục tiêu gọn hơn rồi lập lại.'
