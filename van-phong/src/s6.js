@@ -711,8 +711,9 @@ function cnXem(){const m=$('cn-man'),t=LIVE.tram||{},moi=!!t.ban_moi,td=t.thay_d
   if(k!==cnKey&&!cnDang){cnKey=k;const g=$('cn-gi');g.innerHTML=ds.map(x=>'<li>'+esc(x)+'</li>').join('');g.hidden=!ds.length;
     if(moi){$('cn-ten').textContent='Có bản Bàn Việc mới';$('cn-dan').textContent='Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.'+(ds.length?' Bản mới có:':'');$('cn-nut').textContent='Cập nhật'}
     else if(cnVua){$('cn-ten').textContent='Bàn Việc vừa lên bản '+t.phien_ban;$('cn-dan').textContent='Có gì mới:';$('cn-nut').textContent='Đã hiểu'}}
-  if(m.hidden===co){m.hidden=!co;if(co)$('cn-nut').focus()}}
-async function cnBam(){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){cnDaHieu=(LIVE.tram||{}).phien_ban;cnXem();tramPost('/api/da-hieu');return}
+  if(m.hidden===co){m.hidden=!co;if(co&&(moi||cnDang))$('cn-nut').focus()}}   /* bảng "vừa lên bản" không lấy tiêu điểm vào nút: người đang gõ mật khẩu nhấn Enter là tắt mất bảng mà chưa kịp đọc */
+async function cnBam(ev){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){if(ev&&ev.detail===0)return;   /* chỉ nhận bấm chuột thật, không nhận Enter hay phím cách */
+  cnDaHieu=(LIVE.tram||{}).phien_ban;cnXem();tramPost('/api/da-hieu');return}
   const n=$('cn-nut'),e=$('cn-err'),d=$('cn-dan'),cu=(LIVE.tram||{}).phien_ban;n.disabled=true;e.hidden=true;
   const j=await tramPost('/api/cap-nhat');if(j.loi){n.disabled=false;e.textContent=j.loi;e.hidden=false;return}
   cnDang=true;n.hidden=true;$('cn-ten').textContent='Đang cập nhật Bàn Việc';d.textContent='Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
@@ -726,10 +727,12 @@ function renderTram(){
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song&&!kt0?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(kt0?'<small>Máy này chưa có Claude Code nên chưa có trợ lý nhận việc được giao. Gửi giấy tờ, lấy giấy tờ và sổ sách vẫn dùng bình thường. Muốn có trợ lý: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc.</small>':'')+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
+  {const td=t.thay_doi||{},ks=Object.keys(td).map(Number).sort((a,b)=>b-a);$('tram-moi-ten').textContent='Bàn Việc bản '+t.phien_ban+(ks.length?' · bấm để xem có gì mới':'');   /* xem lại được bất cứ lúc nào từng bản đã thay đổi gì */
+    $('tram-moi-ds').innerHTML=ks.map(b=>'<b>Bản '+b+(b===t.phien_ban?' (đang dùng)':'')+'</b><ul>'+(td[b]||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>').join('')}
   {const g=t.gop_y||{ds:[],loai:[]},sl=$('gy-loai');if(sl&&!sl.childElementCount)sl.innerHTML=g.loai.map(x=>'<option>'+esc(x)+'</option>').join('');   /* góp ý đã gửi và lời đáp của người điều hành */
     $('gy-ds').innerHTML=g.ds.map(x=>'<li class="'+(x.xem?'':'cho')+'"><b>'+esc(x.loai)+'</b>'+esc(x.nd)+'<small>'+tramAgo(x.luc)+(x.xem?', người điều hành đã xem':', chưa có ai xem')+'</small>'+(x.tra?'<i>Người điều hành trả lời: '+esc(x.tra)+'</i>':'')+'</li>').join('')}
   {const ct=$('chung-tay'),an=t.tuoi!=null;if(ct.hidden!==an)ct.hidden=an}   /* chưa thấy thư mục Chung: cho người dùng chỉ chỗ bằng tay */
