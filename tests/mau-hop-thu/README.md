@@ -1,10 +1,10 @@
 # Hộp thư mẫu
 
-Mỗi file trong `_hop-thu` là một mẫu đóng băng của một loại file trong hộp thư (xem `GIAO-THUC.md`), đặt đúng chỗ như trong thư mục của một bàn tên Lan.
+Mỗi file trong `_hop-thu` là một mẫu đóng băng của một loại file trong hộp thư (xem `docs/GIAO-THUC.md`), đặt đúng chỗ như trong thư mục của một bàn tên Lan.
 
 Máy chủ (`van-phong/thienkhu`) và Bàn Việc (`tram`) không dùng chung mã. Lớp `HaiBenCungHieu` trong `tests/test_hop_thu.py` chép thư mục này vào một kho tạm rồi cho hai bên cùng đọc: hai bên phải hiểu như nhau, và bên ghi phải ghi ra đúng dạng mẫu. Sửa một bên mà quên bên kia thì kiểm thử trượt.
 
-Đổi dạng một loại file thì sửa `GIAO-THUC.md` và cả hai bên trước, rồi mới sửa mẫu. Giao thức chỉ được thêm, không được đổi nghĩa cái đã có (mục 6), nên mẫu cũ phải vẫn đọc được: thêm mẫu mới thay vì sửa mẫu cũ.
+Đổi dạng một loại file thì sửa `docs/GIAO-THUC.md` và cả hai bên trước, rồi mới sửa mẫu. Giao thức chỉ được thêm, không được đổi nghĩa cái đã có (mục 6), nên mẫu cũ phải vẫn đọc được: thêm mẫu mới thay vì sửa mẫu cũ.
 
 | Mẫu | Bên ghi | Bên đọc |
 |---|---|---|

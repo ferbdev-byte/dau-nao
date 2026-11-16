@@ -3,7 +3,7 @@
 
 Trung tâm chỉ hỏi hai điều: hệ thống đó có sống không, và có bao nhiêu việc kế toán đang chờ.
 Chỉ đọc. Không lấy số tiền, tên người hay nội dung hồ sơ; những thứ đó ở lại bên hệ thống kế toán.
-Hợp đồng giữa hai bên nằm trong KET-NOI-KE-TOAN.md.
+Hợp đồng giữa hai bên nằm trong docs/KET-NOI-KE-TOAN.md.
 """
 import json
 import re

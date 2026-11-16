@@ -171,7 +171,7 @@ def act(b):
         return r if ('msg' in r or 'error' in r) else {'error': 'Phòng ban không trả lời.'}
     if do == 'notify_test':
         if not notify_cfg():
-            return {'error': 'Chưa nối Telegram. Xem SO-TAY-SU-CO.md, mục Thông báo.'}
+            return {'error': 'Chưa nối Telegram. Xem docs\\SO-TAY-SU-CO.md, mục Thông báo.'}
         return {'msg': 'Đã gửi một tin thử qua Telegram.'} if notify('Tin thử từ trang điều hành.') else {'error': 'Telegram không nhận tin. Kiểm tra token và chat id.'}
     if do == 'backup':
         return mc.sao_luu.backup_run()

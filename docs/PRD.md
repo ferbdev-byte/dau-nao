@@ -48,4 +48,4 @@ Người dùng trang là người dùng cuối, không phải lập trình viên
 
 Số Việc đi hết một vòng (chủ giao, Claude của nhân viên làm, kết quả về trang) mà không ai phải ngồi canh. Và: chủ mở trang, trong mười giây trả lời được bốn câu: hồ sơ có an toàn không, ai đang làm gì, việc giao tới đâu, có gì cần biết ngay.
 
-Chi tiết thiết kế: `ARCHITECTURE.md`, `KIEN-TRUC.md`, `DESIGN.md`.
+Chi tiết thiết kế: `KIEN-TRUC.md` (mục Tóm tắt: công nghệ, thư mục, luồng dữ liệu), `DESIGN.md`.

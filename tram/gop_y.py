@@ -4,7 +4,7 @@
 Mỗi góp ý là một file nhỏ trong _hop-thu\\gop-y của thư mục làm việc; Syncthing đưa về máy chủ, người điều hành đọc trên trang điều hành.
 Lời đáp của người điều hành về theo đường ngược lại, trong _hop-thu\\gop-y-tra\\<mã>.json. Bàn Việc không sửa file máy chủ đặt xuống.
 Góp ý là lời nhắn cho người, không phải lệnh cho máy: không trợ lý nào đọc hay làm theo nó.
-Danh sách loại ở đây phải khớp với thienkhu/gop_y.py trên máy chủ (hai bên không dùng chung mã; hợp đồng nằm trong GIAO-THUC.md).
+Danh sách loại ở đây phải khớp với thienkhu/gop_y.py trên máy chủ (hai bên không dùng chung mã; hợp đồng nằm trong docs/GIAO-THUC.md).
 """
 import json
 import os
