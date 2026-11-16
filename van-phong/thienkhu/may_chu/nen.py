@@ -1,0 +1,231 @@
+# -*- coding: utf-8 -*-
+"""Nền của máy chủ: cấu hình (cau-hinh.json và biến môi trường), đường dẫn, khoá và trạng thái dùng chung (snap, events), ghi sự kiện (emit),
+ghi lỗi (logerr), gửi tin (notify). Mọi phần khác lấy hết tên ở đây bằng `from thienkhu.may_chu.nen import *`.
+"""
+import collections, datetime, glob, hashlib, http.server, json, os, re, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
+import ctypes, unicodedata, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
+from thienkhu import gop_y  # noqa: E402  (gop y cua cac ban gui nguoi dieu hanh)
+from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu, vong  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
+from thienkhu.phong.ke_toan import KeToan  # noqa: E402
+from thienkhu.phong.tay_may import TayMay  # noqa: E402
+from thienkhu.phong.marketing import Marketing  # noqa: E402
+from thienkhu.phong.giao_lien import GiaoLien  # noqa: E402
+from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
+from thienkhu.phong.thu_ky import ThuKy  # noqa: E402
+from thienkhu.phong.so_sach import SoSach  # noqa: E402
+from thienkhu.phong.ngan_hang import NganHang  # noqa: E402
+from thienkhu.phong.drive import TaiLieuDrive  # noqa: E402
+
+HOME = os.path.expanduser('~')
+CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'TrungTam')  # ngoai kho va ngoai git
+if not os.path.isdir(CONF_DIR) and os.path.isdir(os.path.join(os.environ.get('APPDATA', HOME), 'ThienKhu')):
+    CONF_DIR = os.path.join(os.environ.get('APPDATA', HOME), 'ThienKhu')  # may da cau hinh tu thoi ten cu
+
+
+def load_conf(path=None):
+    try:
+        with open(path or os.path.join(CONF_DIR, 'cau-hinh.json'), encoding='utf-8-sig') as f:
+            c = json.load(f)
+        return c if isinstance(c, dict) else {}
+    except Exception:
+        return {}
+
+
+CONF = load_conf()
+
+
+def conf(key, env, default):
+    """Thu tu uu tien: bien moi truong, roi cau-hinh.json, roi mac dinh."""
+    v = os.environ.get(env) if env else None
+    return v if v not in (None, '') else CONF.get(key, default)
+
+
+def hhmm(key, default):
+    try:
+        h, m = str(conf(key, None, default)).split(':')
+        return int(h) % 24, int(m) % 60
+    except Exception:
+        h, m = default.split(':')
+        return int(h), int(m)
+
+
+KHO = str(conf('kho', 'DAUNAO_KHO', r'C:\Kho'))
+# Cau hinh khong bi mat con duoc doc o _DAU-NAO\cau-hinh.json trong kho (ngoai git): gio, ten, dia chi. File trong %APPDATA% thang.
+# Ly do co noi thu hai: mot chuong trinh dong goi kieu MSIX (nhu ung dung Claude) ghi vao %APPDATA% thi file roi vao vung rieng cua no, may chu khong thay.
+# Bi mat (khoa doc ke toan, token thong bao) khong bao gio dat o day: chung chi nam trong %APPDATA%\TrungTam.
+CONF_KHO = os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json')
+CONF = dict(load_conf(CONF_KHO), **CONF)
+# Ten la thu HIEN THI va doi duoc qua cau hinh. Ma (app 'thien-khu', goi thienkhu, bien THIENKHU_*, DAUNAO_*) la ma, khong phai ten: khong doi.
+TEN_CONG_TY_MD = 'Công Ty Bảo Long Scrap'
+TEN_CONG_TY = ' '.join(str(conf('ten_cong_ty', 'THIENKHU_TEN_CONG_TY', TEN_CONG_TY_MD)).split())[:60] or TEN_CONG_TY_MD
+TEN_NGAN = ' '.join(str(conf('ten_ngan', None, mien.ten_ngan(TEN_CONG_TY))).split())[:40] or TEN_CONG_TY  # ten goi gon: bo chu 'Cong ty' o dau
+PORT = int(conf('cong', 'DAUNAO_PORT', 8765))
+REPORT_AT = hhmm('gio_bao_cao', '07:35')
+BACKUP_AT = hhmm('gio_sao_luu', '22:00')
+REMIND_AT = hhmm('gio_nhac_viec', '17:00')
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # thư mục van-phong
+CLAUDE = os.path.join(HOME, '.local', 'bin', 'claude.exe')
+PROJECT = os.path.join(HOME, '.claude', 'projects', KHO.replace(':', '-').replace('\\', '-').replace('/', '-'))
+ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.xml')
+NOTIFY_CFG = os.path.join(CONF_DIR, 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
+REMOTE = str(conf('remote_sao_luu', 'THIENKHU_REMOTE', 'saoluu'))
+EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup')
+BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*Cookie*', '*password*', '*Password*', '*passwd*',
+           '*mat-khau*', '*matkhau*', '*mat_khau*', '*mật khẩu*', '*Mật khẩu*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx')
+RCLONE_LOG = r'C:\rclone\backup.log'
+# Tai lieu Google Docs cua cong ty keo ve kho moi dem (thienkhu/phong/drive.py). Lan dang nhap rieng, chi doc, cat duoi mot ten remote khac voi remote sao luu.
+REMOTE_TL = str(conf('remote_tai_lieu', 'THIENKHU_REMOTE_TL', 'tailieu'))
+REMOTE_TL = REMOTE_TL if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TL) and REMOTE_TL != REMOTE else 'tailieu'
+DRIVE_AT = hhmm('gio_keo_drive', '21:30')
+try:
+    DRIVE_LAP = max(0, min(720, int(conf('drive_lap_phut', 'THIENKHU_DRIVE_LAP', 15)))) * 60     # trong gio lam keo lai moi chung nay phut; 0 thi chi keo moi dem
+except (TypeError, ValueError):
+    DRIVE_LAP = 15 * 60
+DRIVE_GIO_LAM = (hhmm('drive_gio_lam_tu', '07:00'), hhmm('drive_gio_lam_den', '19:00'))
+AO = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'agent-orchestrator', 'resources', 'daemon', 'ao.exe')
+AO_PROJECT = str(conf('du_an_ao', 'THIENKHU_AO_PROJECT', 'dau-nao'))
+# He thong ke toan cua cong ty chay o noi khac (Bao Long Hub). Dia chi la cau hinh, khong viet trong ma; khoa doc nam trong file rieng ngoai kho.
+KT_WEB = ke_toan.dia_chi(conf('ke_toan_web', 'THIENKHU_KE_TOAN_WEB', ''))
+KT_API = ke_toan.dia_chi(conf('ke_toan_api', 'THIENKHU_KE_TOAN_API', ''))
+KT_TRANG = str(conf('ke_toan_trang', None, '/accounting'))
+KT_TRANG = KT_TRANG if re.fullmatch(r'/[A-Za-z0-9_\-/]{0,80}', KT_TRANG) else ''
+KT_KHOA = os.path.join(CONF_DIR, 'ke-toan.khoa')
+try:
+    KT_NHIP = max(120, min(3600, int(conf('ke_toan_nhip', 'THIENKHU_KE_TOAN_NHIP', 300))))   # giay giua hai lan hoi tham
+except (TypeError, ValueError):
+    KT_NHIP = 300
+# Bien dong ngan hang doc qua SePay (thienkhu/ngan_hang.py). Khoa do nguoi dieu hanh tu dat vao file rieng ngoai kho; chua co file thi may chu khong goi ra mang.
+SEPAY_KHOA = os.path.join(CONF_DIR, 'sepay.khoa')
+NH_GOC = ngan_hang.dia_chi(conf('sepay_api', 'THIENKHU_SEPAY_API', ngan_hang.GOC))
+NH_TU = str(conf('ngan_hang_tu', None, ''))   # 'YYYY-MM-DD': ep ngay bat dau ghi; de trong thi ghi tu dau ngay noi lan dau
+WALL = ('claude-code', 'agy', 'codex', 'gemini')
+BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
+BEAT = os.path.join(HERE, 'canh-gac.beat')
+NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy', '_Ke-toan', '_Drive', '_Drive-cu'}   # _so-quy: thu muc cua ban thu so thu chi da bo; _Ke-toan: kho so sach cua cong ty trong Luu-tru (phong/so_sach.py), khong thanh ho so
+SO_SACH = 'Ke-toan'   # trong thu muc cua tung nguoi: so sach ke toan bo vao cuoi ngay. Khong phai ho so chung: khong lap muc luc, khong dua cho ban khac (thienkhu/phong/so_sach.py) | set(hop_thu.TEN_CU)
+# Tay May: cong cu dieu khien ung dung tren may host (agent-desktop). May chu chi xem da cai chua va lan dung gan nhat, khong bao gio chay no.
+# Hai noi co the cai: thu muc rieng trong .local (noi moi chuong trinh deu thay) va thu muc npm toan may.
+AD_GOI_DS = [os.path.join(HOME, '.local', 'agent-desktop-cli', 'node_modules', 'agent-desktop', 'package.json'),
+             os.path.join(os.environ.get('APPDATA', ''), 'npm', 'node_modules', 'agent-desktop', 'package.json')]
+AD_NHA = os.path.join(HOME, '.agent-desktop')
+KN_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'ky-nang')
+VAI_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'vai')   # vai cua tac nhan, cong ty soan san; Tram tren may nhan vien doc o day   # ky nang chung cua ca cong ty; chi chu dua ky nang vao day
+LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
+HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
+KHO_RULE = '//' + KHO[0].lower() + KHO[2:].replace('\\', '/').rstrip('/')
+SENS = ('cookie', 'password', 'passwd', 'mat khau', 'mat-khau', 'matkhau', 'mat_khau', 'token', 'secret', 'credential',
+        'session', '.env', 'id_rsa', '.pem', '.pfx', '.kdbx', '2fa', 'private key', 'private-key')
+SENS_GLOBS = ('*cookie*', '*Cookie*', '*COOKIE*', '*password*', '*Password*', '*passwd*', '*token*', '*Token*', '*secret*',
+              '*Secret*', '*credential*', '*session*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx', '*mat-khau*',
+              '*matkhau*', '*mat_khau*', '*mat khau*', '*mật khẩu*', '*Mật khẩu*', '*2fa*')
+# Claude tra loi cau hoi chi duoc doc trong kho, va khong duoc doc file co ten giong bi mat
+# Khong cap Grep: Grep doc duoc noi dung file ngoai kho
+ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE
+# Hang rao cung cho Claude tra loi cau hoi: chi hai cong cu doc; --restricted bo qua cai dat rieng cua may va nhot cong cu file
+# trong thu muc lam viec; --strict-mcp-config khong nap connector hay plugin nao (neu khong, phien nay thay ca Gmail, co so du lieu...)
+ASK_RAO = ('--tools', 'Read,Glob', '--restricted', '--strict-mcp-config')
+# Model cho moi lan may chu goi Claude. Ghim han mot model de chi phi va chat luong khong doi theo mac dinh cua tai khoan dang dang nhap.
+# Doi bang khoa "model" trong cau-hinh.json; ghi sai dang thi dung mac dinh nay.
+AI_MODEL_MAC_DINH = 'claude-opus-5-5'
+AI_MODEL = str(conf('model', 'DAUNAO_MODEL', AI_MODEL_MAC_DINH)).strip()
+if not re.fullmatch(r'[a-z0-9][a-z0-9.\-]{2,63}', AI_MODEL):
+    AI_MODEL = AI_MODEL_MAC_DINH
+ASK_MODEL = ('--model', AI_MODEL)
+ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
+
+
+def sensitive(name):
+    n = unicodedata.normalize('NFD', name.lower())
+    n = ''.join(c for c in n if unicodedata.category(c) != 'Mn').replace('đ', 'd')
+    return any(k in n for k in SENS)
+
+
+lock = threading.Lock()
+asking = threading.Lock()
+snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': [], 'hourly': [0] * 24,
+        'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []},
+        'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
+        'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
+        'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': 0, 'auto': True},
+        'cookie': {'count': 0}, 'skills': [], 'models': [], 'ao': {'installed': os.path.exists(AO), 'ok': False, 'project': AO_PROJECT, 'projects': []}, 'started': time.time()}
+last_cur = {}
+last_task = [0.0]
+events = collections.deque(maxlen=400)
+_ev = 0
+
+
+def logerr():
+    """Ghi lỗi đang xử lý vào server.log. Cùng một lỗi của cùng một vòng chỉ ghi một lần mỗi giờ; file tự xoay vòng (thienkhu/vong.py)."""
+    try:
+        vong.ghi_loi(os.path.join(HERE, 'server.log'))
+    except Exception:
+        pass
+
+
+def emit(kind, text, **kw):
+    global _ev
+    with lock:
+        _ev += 1
+        e = {'id': _ev, 't': time.time(), 'kind': kind, 'text': text}
+        e.update(kw)
+        events.append(e)
+        try:
+            os.makedirs(LOG_DIR, exist_ok=True)
+            with open(os.path.join(LOG_DIR, time.strftime('su-kien-%Y-%m.jsonl')), 'a', encoding='utf-8') as f:
+                f.write(json.dumps(e, ensure_ascii=False) + '\n')
+        except OSError:
+            pass
+
+
+def restore_events():
+    """Doc lai cac su kien gan nhat sau khi may chu khoi dong lai, de nhat ky tren trang khong mat."""
+    global _ev
+    try:
+        files = sorted(f for f in os.listdir(LOG_DIR) if f.startswith('su-kien-') and f.endswith('.jsonl'))
+        lines = []
+        for fn in files[-2:]:
+            with open(os.path.join(LOG_DIR, fn), encoding='utf-8') as f:
+                lines += f.readlines()[-400:]
+        for ln in lines[-300:]:
+            try:
+                e = json.loads(ln)
+                if isinstance(e, dict) and 'id' in e and 'text' in e:
+                    events.append(e)
+                    _ev = max(_ev, int(e['id']))
+            except Exception:
+                continue
+    except OSError:
+        pass
+
+
+def human(n):
+    for unit in ('B', 'KB', 'MB', 'GB'):
+        if n < 1024 or unit == 'GB':
+            return ('%d %s' % (n, unit)) if unit == 'B' else ('%.1f %s' % (n, unit))
+        n /= 1024.0
+
+
+# ---------- Bao tin cho nguoi dieu hanh qua Telegram (thong-bao.json) ----------
+def notify_cfg():
+    try:
+        with open(NOTIFY_CFG, encoding='utf-8-sig') as f:
+            c = json.load(f)
+        tok, chat = str(c.get('telegram_token', '')).strip(), str(c.get('telegram_chat_id', '')).strip()
+        return (tok, chat) if ':' in tok and chat.lstrip('-').isdigit() else None
+    except Exception:
+        return None
+
+
+def notify(text):
+    """Gui tin qua Telegram neu nguoi dieu hanh da dien thong-bao.json. Khong bao gio ghi token ra nhat ky."""
+    c = notify_cfg()
+    if not c:
+        return False
+    try:
+        data = urllib.parse.urlencode({'chat_id': c[1], 'text': (TEN_NGAN + ' · ' + text)[:3500]}).encode('utf-8')
+        with urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % c[0], data=data, timeout=15) as r:
+            return r.status == 200
+    except Exception:
+        return False

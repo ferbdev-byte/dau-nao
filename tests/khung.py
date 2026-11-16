@@ -2,9 +2,11 @@
 """Khung chung của mọi kiểm thử: một kho tạm, một máy chủ tạm ở cổng khác, các mô-đun của máy chủ và của Bàn Việc đã nạp sẵn.
 
 Không đụng tới kho thật hay máy chủ đang chạy. Mỗi file test_*.py lấy mọi thứ ở đây bằng `from khung import *`.
+srv là cửa vào máy chủ như khi nó còn là một file: đọc srv.X lấy X ở phần đang giữ nó trong thienkhu/may_chu, gán srv.X = ... thì thay
+X ở mọi phần đang có nó (dat). Muốn chạm thẳng một phần thì dùng mc.<phần>.
 Chạy mọi kiểm thử: python van-phong/test_server.py. Kho tạm và máy chủ tạm được dọn khi chạy xong.
 """
-import atexit, datetime, hashlib, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile  # noqa: F401,E401
+import ast, atexit, datetime, hashlib, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile  # noqa: F401,E401
 
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # gốc repo
 HERE = os.path.join(GOC, 'van-phong')                               # mã của máy chủ
@@ -21,7 +23,30 @@ with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Mật khẩu ngân hàng.txt'), 
 _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.close()  # noqa: E702
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
-srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)  # noqa: E702
+_server = importlib.util.module_from_spec(spec); spec.loader.exec_module(_server)  # noqa: E702
+from thienkhu import may_chu as mc  # noqa: E402  (các phần của máy chủ)
+
+
+def dat(ten, gia_tri):
+    """Thay một tên của máy chủ trong lúc kiểm thử, ở mọi phần đang giữ tên đó: phần đặt ra nó, và các phần chép tên của nen lúc nạp."""
+    co = [m for m in (sys.modules['thienkhu.may_chu.' + p] for p in mc.PHAN) if ten in vars(m)]
+    if not co:
+        raise AttributeError('máy chủ không có tên %s' % ten)
+    for m in co:
+        setattr(m, ten, gia_tri)
+
+
+class _CuaVao:
+    """srv của kiểm thử, như khi máy chủ còn là một file: đọc srv.X lấy X ở phần đang giữ nó; gán srv.X = ... thì thay ở mọi phần (dat)."""
+
+    def __getattr__(self, ten):
+        return getattr(_server, ten)
+
+    def __setattr__(self, ten, gia_tri):
+        dat(ten, gia_tri)
+
+
+srv = _CuaVao()
 from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402,F401
 from thienkhu import ocr as _ocr  # noqa: E402
 _ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, kể cả trên máy đã cài; kiểm thử nào cần thì tự thay

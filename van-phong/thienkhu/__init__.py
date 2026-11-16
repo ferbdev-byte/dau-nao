@@ -5,6 +5,8 @@
                 Không đụng tới đĩa, mạng hay đồng hồ, nên kiểm thử được mà không cần dựng gì.
     hop_thu.py  Bộ chuyển: đọc hộp thư _hop-thu trên đĩa và trả về dữ liệu của miền.
 
-server.py là nơi lắp ráp. Chức năng mới viết vào gói này trước, server.py chỉ gọi tới.
+    may_chu/    Phần lắp ráp của máy chủ: vòng lặp, lệnh từ trang, /api, mỗi việc một file. server.py chỉ nạp các phần rồi chạy.
+
+Chức năng mới viết vào gói này: quy tắc vào mien.py, đụng đĩa hay mạng thì một bộ chuyển riêng, phần lắp ráp gọi tới.
 Xem KIEN-TRUC.md, mục "Cấu trúc mã".
 """
