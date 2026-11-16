@@ -445,6 +445,14 @@ class H(http.server.BaseHTTPRequestHandler):
         return self._json(404, {'loi': 'Không có lệnh này.'})
 
 
+# File Google Docs, Sheets, Slides trong ổ Google Drive trên máy (Google Drive for desktop) chỉ là lối tắt vài trăm byte trỏ lên mạng: không có nội dung.
+# Nhận im thì máy chủ giữ một file rỗng ruột mà người gửi tưởng đã nộp xong.
+LOI_TAT_GOOGLE = ('.gdoc', '.gsheet', '.gslides', '.gdraw', '.gform', '.gmap', '.gsite', '.gjam', '.gscript', '.gtable', '.gnote')
+LOI_TAT_WINDOWS = ('.lnk', '.url')
+LOI_GOOGLE = ('Đây là lối tắt tới Google Docs, không có nội dung bên trong. Mở drive.google.com, chuột phải vào file (hoặc cả thư mục), chọn Tải xuống: '
+              'Google đổi nó thành Word, Excel hoặc PowerPoint. Rồi gửi file vừa tải về.')
+
+
 def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
     """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu."""
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
@@ -453,6 +461,10 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
         raise ValueError('Tên file không dùng được. Đổi tên file rồi gửi lại.')
     if dai <= 0:
         raise ValueError('File rỗng (0 byte), không có gì để gửi.')
+    if ten.lower().endswith(LOI_TAT_GOOGLE):
+        raise ValueError(LOI_GOOGLE)
+    if ten.lower().endswith(LOI_TAT_WINDOWS):
+        raise ValueError('Đây là lối tắt, không phải tài liệu. Mở lối tắt ra, tìm file thật rồi gửi file đó.')
     if dai > GUI_TOI_DA:
         raise ValueError('File lớn hơn %d MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.' % (GUI_TOI_DA // 1024 // 1024))
     d = os.path.join(thu_muc, con)
