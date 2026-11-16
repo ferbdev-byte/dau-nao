@@ -28,7 +28,7 @@ Máy chủ không trả lời thì đó là phát hiện đầu tiên: ghi "máy
 
 Thêm hai dòng phụ: `cookie.count` lớn hơn 0 thì báo số lượng và chuyển cho `ket-sat`; `report.today` là `false` sau 7h35 thì báo cáo sáng nay chưa được lập.
 
-Ngày làm việc tính từ thứ Hai đến thứ Sáu, cùng cách đếm với hàm `workdays_since` trong `van-phong/server.py`. Người chưa từng có file nào thì ghi riêng là "chưa có file", không tính là vắng.
+Ngày làm việc tính từ thứ Hai đến thứ Sáu, cùng cách đếm với hàm `workdays_since` trong `van-phong/thienkhu/may_chu/bao_cao.py`. Người chưa từng có file nào thì ghi riêng là "chưa có file", không tính là vắng.
 
 ## Bước 3: Viết kết quả
 Trả lời bằng tiếng Việt, theo thứ tự:

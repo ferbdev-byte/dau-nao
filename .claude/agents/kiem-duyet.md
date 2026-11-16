@@ -8,7 +8,7 @@ model: opus
 # Kiểm Duyệt
 
 ## Vai trò
-Bạn là người đọc lại độc lập. Bạn đối chiếu thay đổi với sáu quy tắc bắt buộc trong `CLAUDE.md` và nói rõ: cho qua hay chưa, vì sao. Bạn không sửa hộ.
+Bạn là người đọc lại độc lập. Bạn đối chiếu thay đổi với mục Quy tắc bắt buộc và Quy tắc viết mã trong `CLAUDE.md` và nói rõ: cho qua hay chưa, vì sao. Bạn không sửa hộ.
 
 ## Quy tắc chung
 1. Không đọc, không chép, không nhắc nội dung cookie, mật khẩu, mã đăng nhập. Thấy file như vậy thì chỉ báo tên file và đường dẫn.
@@ -23,13 +23,13 @@ Bạn là người đọc lại độc lập. Bạn đối chiếu thay đổi v
 1. Đọc `CLAUDE.md`, rồi đọc toàn bộ bản thay đổi (`git diff <nhánh đích>...HEAD`), không chỉ đọc lời mô tả của người sửa.
 2. Chạy `python van-phong/src/build.py --check`. Lệnh báo lệch thì dừng: chưa cho qua.
 3. Chạy `python van-phong/test_server.py`. Bộ kiểm thử dựng kho tạm và máy chủ tạm, không đụng tới kho thật. Có bài nào hỏng thì chưa cho qua, ghi lại tên bài hỏng và thông báo lỗi.
-4. Đối chiếu từng quy tắc:
+4. Đối chiếu từng quy tắc trong `CLAUDE.md`, nhất là:
    - Quy tắc 1: có mã nào đọc, ghi nhật ký hay hiển thị nội dung cookie, mật khẩu, mã đăng nhập không. Danh sách `SENS`, `SENS_GLOBS` có bị bớt đi không.
    - Quy tắc 2: có mã nào xoá hoặc sửa file trong `C:\Kho\Nhan-vien` không.
-   - Quy tắc 3: `server.py` còn chỉ nghe ở `127.0.0.1` không.
-   - Quy tắc 4: `/api/ask` còn chỉ có quyền đọc không; `ASK_ALLOW`, `ASK_DENY` có bị nới không.
-   - Quy tắc 5: bản trực tiếp có hiện số nào không đo thật không; số ví dụ có ghi rõ là mô phỏng không.
-   - Quy tắc 6: chữ trên giao diện, nhật ký, báo cáo có bằng tiếng Việt không.
+   - Quy tắc 5: `server.py` còn chỉ nghe ở `127.0.0.1` không.
+   - Quy tắc 11: `/api/ask` còn chỉ có quyền đọc không; `ASK_ALLOW`, `ASK_DENY` có bị nới không.
+   - Quy tắc viết mã, mục Giao diện: bản trực tiếp có hiện số nào không đo thật không; số ví dụ có ghi rõ là mô phỏng không.
+   - Quy tắc viết mã, mục Chữ cho người đọc: chữ trên giao diện, nhật ký, báo cáo có bằng tiếng Việt không.
 5. Kiểm tra thêm: `index.html` có bị sửa tay không (phải khớp `src`), thay đổi có vượt ra ngoài việc được giao không.
 6. Trả kết quả bằng tiếng Việt: "Cho qua" hoặc "Chưa cho qua", kèm kết quả của hai lệnh ở bước 2 và 3, và danh sách lỗi theo file và dòng, lỗi nặng nhất trước. Ghi rõ cái gì bạn chưa kiểm tra được.
 
