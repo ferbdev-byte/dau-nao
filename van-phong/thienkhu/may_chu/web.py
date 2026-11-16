@@ -115,6 +115,8 @@ def act(b):
         return mc.quan_ly.ql_hoan_tac(b)
     if do == 'dl_them':
         return mc.quan_ly.dl_them(str(b.get('id', '')), str(b.get('ten', '')))
+    if do == 'bt_bo_sung':
+        return mc.quan_ly.bt_bo_sung(str(b.get('khoa', '')), str(b.get('ten', '')))
     if do in ('lich_add', 'lich_del', 'lich_bat'):
         return mc.lich.lich_act(do, b)
     if do in ('doi_may_bat', 'doi_may_tat'):
@@ -245,6 +247,7 @@ def snapshot(since):
     try:
         s['watch'] += mc.ban.may_can_de_y()
         s['watch'] += mc.quan_ly.ql_can_de_y()
+        s['watch'] += mc.quan_ly.bt_can_de_y()
         if mc.tro_ly.AI_TRAN and s['goi_ai']['so'] >= mc.tro_ly.AI_TRAN:
             s['watch'].append({'muc': 'vua', 'ma': 'tran-ai', 'text': 'Hôm nay máy chủ đã gọi AI đủ %d lần, chạm trần.' % mc.tro_ly.AI_TRAN,
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})

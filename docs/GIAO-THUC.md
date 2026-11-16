@@ -187,6 +187,7 @@ Mỗi loại trợ lý tự đọc một file khi mở phiên trong một thư m
 <!-- KET THUC: quy tac cong ty -->
 ```
 
+- Mục "Người điều hành bổ sung" ở cuối `Chung\Claude\CLAUDE.md` do trung tâm ghi, mỗi lần người điều hành bổ sung một thứ trợ lý các bàn hay báo thiếu (mẫu, bảng giá, số điện thoại...); phần còn lại của file do công ty viết tay.
 - Bàn Việc đặt khối lúc vào ca và kiểm lại mỗi vòng trực; công ty sửa quy tắc hay kỹ năng thì phiên mở sau đó đọc bản mới. Chỉ ghi khi có thay đổi.
 - Phần người dùng tự viết trong các file đó, ngoài khối, được giữ nguyên.
 - Bàn Việc chép phần chữ của mọi kỹ năng (riêng và chung) sang `.claude\skills` để Claude Code tự thấy và tự dùng. Bàn Việc chỉ gỡ những gì chính nó đã chép (sổ `.tram-da-chep.json`); kỹ năng người dùng tự đặt ở đó giữ nguyên.

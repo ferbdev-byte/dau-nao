@@ -65,7 +65,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Bàn Việc phải đăng nhập mới vào được: máy chủ cấp mật khẩu tạm ngẫu nhiên cho từng bàn, lần đầu người dùng buộc phải đặt tên và mật khẩu mới. — Ai: Claude
 - [x] Các bàn tự rút kinh nghiệm từ những lần kết quả bị trả lại; người điều hành trả lại một việc đã xong kèm góp ý ngay trên trang. — Ai: Claude
 - [x] Quản lý chuyển lên cùng một loại việc nhiều lần mà người điều hành lần nào cũng quyết một kiểu: đầu não soạn sẵn câu điều lệ, người điều hành bấm một lần là thêm vào `DIEU-LE.md`. — Ai: Claude
-- [ ] Trợ lý hay báo thiếu cùng một thứ (mẫu, bảng giá, số điện thoại): gom lại thành một dòng cần để ý, người điều hành bổ sung một lần. — Ai: Claude
+- [x] Trợ lý hay báo thiếu cùng một thứ (mẫu, bảng giá, số điện thoại): gom lại thành một dòng cần để ý, người điều hành bổ sung một lần. — Ai: Claude
 - [x] Việc tự giao khi có tài liệu mới: quy tắc theo mục tài liệu, giao đội máy chủ kèm bản chép. — Ai: Claude
 - [x] Người đi lại trong văn phòng 3D không đi xuyên vách kính. — Ai: Claude
 - [x] Đo tốc độ khung hình của trang trên máy host (15/11/2026, RTX 5060 Ti, khung 975×522, chuyển động bật): mỗi khung 7 ms ở giữa, 11,7 ms ở mức 95%. Đủ 60 khung một giây, không cần hạ bóng đổ. — Ai: Claude

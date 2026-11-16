@@ -279,6 +279,7 @@ Một Tác nhân bắt đầu phiên bằng cách nạp tri thức từ chung t�
 - Người điều hành bấm "Làm lại kèm góp ý" trên một việc đã xong: bàn đó nhớ nguyên văn góp ý.
 - Quản lý soát một bước của kế hoạch thấy chưa đạt và giao lại: bàn đó nhớ góp ý của quản lý.
 - **Tự học mỗi ngày:** lần đầu trong ngày thấy máy của một bàn mở (máy nối Syncthing với máy chủ, hay trợ lý của bàn đó báo nhịp tim; sáng ra là lúc người dùng mở máy, máy chạy suốt thì là lúc qua ngày mới), quản lý xem lại tối đa tám việc bàn đó làm xong từ lần xem trước và ghi tối đa hai điều đáng nhớ: chỗ làm thiếu hay sai, trở ngại, cách làm cho kết quả tốt. Mỗi bàn mỗi ngày một lần gọi AI, và chỉ khi có việc mới xong. Phiên này không có công cụ nào: chỉ đọc lời giao và kết quả trợ lý báo về trong hộp thư, không mở giấy tờ của nhân viên. Mốc đã xem của từng bàn ở `Nhat-ky\hoc-tung-ban.json`; xem hỏng thì hôm sau xem lại đúng các việc đó.
+- **Báo thiếu:** cùng lần xem lại đó, đầu não ghi riêng những thứ công ty phải đưa mà trợ lý báo là còn thiếu (mẫu, bảng giá, số điện thoại...), mỗi thứ một tên ngắn, gọi lại đúng tên các bàn đã báo trước đó. Một thứ bị báo ở từ ba việc hay từ hai bàn trong 14 ngày thì thành một dòng ở Cần để ý; người điều hành gõ thông tin vào ô rồi bấm là máy ghi một dòng vào mục "Người điều hành bổ sung" của `Chung\Claude\CLAUDE.md`, quy tắc chung mọi bàn đọc; xoá trống rồi bấm là bỏ qua. Sau đó bàn nào còn báo thiếu thứ đó thì đếm lại từ đầu. Sổ ở `Nhat-ky\bao-thieu.json`; dòng này chỉ ở trang của người điều hành, không về máy nhân viên.
 
 Lần sau trung tâm giao việc cho đúng bàn đó, đúng vai đó, nó dán tối đa bốn kinh nghiệm vào cuối lời giao: của người điều hành trước, rồi tới cái gần với việc mới. Sổ đầy (40 dòng một bàn, một vai) thì bỏ điều tự rút cũ nhất trước, rồi tới góp ý cũ của quản lý. Ba giới hạn giữ nó trong khuôn khổ:
 
@@ -412,6 +413,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | Kế hoạch của đầu não | `C:\Kho\_DAU-NAO\Nhat-ky\ke-hoach\` | Kế hoạch đang chạy dừng; việc đã giao vẫn nằm trong hộp thư |
 | Kinh nghiệm của các bàn | `C:\Kho\_DAU-NAO\Nhat-ky\kinh-nghiem.json` | Trợ lý làm như lúc chưa rút kinh nghiệm; góp ý cũ vẫn còn trong sổ sự kiện |
 | Mốc tự học của từng bàn | `C:\Kho\_DAU-NAO\Nhat-ky\hoc-tung-ban.json` | Lần xem kế tiếp chỉ xem các việc xong trong một ngày qua |
+| Các lần trợ lý báo thiếu | `C:\Kho\_DAU-NAO\Nhat-ky\bao-thieu.json` | Đếm lại từ đầu; thứ đã bổ sung vẫn nằm trong quy tắc chung |
 | Điều lệ đầu não soạn sẵn | `C:\Kho\_DAU-NAO\Nhat-ky\dieu-le-de-xuat.json` | Điều đang chờ duyệt mất; nhóm tiền lệ đã xét có thể được soạn lại một lần |
 | Việc quản lý đã chuyển lên chủ | `C:\Kho\_DAU-NAO\Nhat-ky\quan-ly-hoi-chu.json` | Quản lý hỏi lại các việc đang chờ chủ một lần; chủ quyết các việc đó thì không thành tiền lệ |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
