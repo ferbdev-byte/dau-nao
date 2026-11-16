@@ -73,6 +73,7 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 | Thấy gì | Làm gì |
 |---|---|
 | Không thấy cửa sổ Bàn Việc | Bấm đúp BanViec.exe: cửa sổ mở lại, Bàn Việc vẫn đang trực ngầm |
+| Màn hình hiện "Có bản Bàn Việc mới" | Bấm Cập nhật rồi chờ chừng nửa phút. Bàn Việc tự thay bản mới và mở lại; không phải tải hay cài gì, không phải đăng nhập lại. Chưa cập nhật thì chưa dùng tiếp được |
 | Bàn Việc báo "Không tìm thấy Claude Code" | Mở Claude Code, đăng nhập lại, rồi bấm đúp BanViec.exe |
 | Cửa sổ Bàn Việc ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn người điều hành |
 | Việc giao lâu không thấy kết quả | Xem cửa sổ Bàn Việc có báo lỗi không; chụp màn hình gửi người điều hành |
