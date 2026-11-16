@@ -4298,6 +4298,27 @@ class BanViecTuLo(unittest.TestCase):
         giao_dien.S.clear()
         giao_dien.S.update(cu)
 
+    def test_truoc_khi_xin_noi_dat_cho_cho_thu_muc_moi_ve_thu_muc_rieng(self):
+        """Syncthing trên Windows để trống đường dẫn mặc định, nên thư mục máy chủ chia sẻ rơi vào chỗ cài Syncthing với đường dẫn tương đối."""
+        kd, goi, tra = self.kd, [], [{'id': '', 'path': '', 'type': 'sendreceive'}]
+        cu = kd.st_may_nay
+
+        def gia(duong, body=None, method=None):
+            goi.append((duong, method, (body or {}).get('path')))
+            if body is not None:
+                tra[0] = body
+            return dict(tra[0])
+        kd.st_may_nay = gia
+        self.addCleanup(setattr, kd, 'st_may_nay', cu)
+        self.assertTrue(kd.st_cho_thu_muc_moi())
+        self.assertEqual((goi[-1], tra[0]['type']), (('/rest/config/defaults/folder', 'PUT', '~'), 'sendreceive'))      # chỉ đổi đường dẫn, mọi thứ khác giữ nguyên
+        self.assertFalse(kd.st_cho_thu_muc_moi())                                 # đã có đường dẫn thì thôi
+        tra[0] = {'path': 'D:\\DongBo'}
+        self.assertFalse(kd.st_cho_thu_muc_moi())                                 # người dùng đã chọn chỗ khác: giữ nguyên
+        self.assertEqual(tra[0]['path'], 'D:\\DongBo')
+        kd.st_may_nay = lambda *a, **k: (_ for _ in ()).throw(OSError('không có Syncthing'))
+        self.assertFalse(kd.st_cho_thu_muc_moi())
+
     def test_file_tha_vao_bi_tu_choi_thi_noi_dung_ly_do(self):
         import io
         for ten, dai, can in (('a.txt', 0, 'File rỗng (0 byte)'), ('', 5, 'Tên file không dùng được'), (' ... ', 5, 'Tên file không dùng được'), ('a.txt', giao_dien.GUI_TOI_DA + 1, 'lớn hơn 300 MB')):
