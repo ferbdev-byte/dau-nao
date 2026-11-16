@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 16
+PHIEN_BAN = 17
 HOP_THU = '_hop-thu'
 KY_NANG = '_ky-nang'
 KE_TOAN = 'Ke-toan'  # sổ sách kế toán bỏ vào cuối ngày (ke_toan.py): của người, trợ lý không ghi vào và không dựng bản Word, Excel ở đó
