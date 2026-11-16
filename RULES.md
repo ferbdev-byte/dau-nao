@@ -23,7 +23,7 @@
 - **Đọc trước khi sửa:** `ARCHITECTURE.md`, mục Nguyên tắc và Bất biến của `KIEN-TRUC.md`, `GIAO-THUC.md` nếu đụng hộp thư, `DESIGN.md` nếu đụng giao diện. Mã trái Nguyên tắc hay Bất biến là mã sai.
 - **Ba vòng:** quy tắc thuần viết vào `van-phong/thienkhu/mien.py` (không đụng đĩa, mạng); phần đụng đĩa hay mạng viết thành bộ chuyển riêng; `server.py` chỉ lắp ráp.
 - **Hệ thống bên ngoài mới là một phòng ban:** một lớp con của `Phong` trong `van-phong/thienkhu/phong/`. Không viết cứng tên phòng ban vào `server.py` hay `van-phong/src`.
-- **Mỗi thay đổi kèm kiểm thử** trong `van-phong/test_server.py`. Trước khi đẩy: `python van-phong\src\build.py`, `python van-phong\src\build.py --check`, `python van-phong\test_server.py` đều phải qua.
+- **Mỗi thay đổi kèm kiểm thử** trong `tests/` (chạy hết bằng `python van-phong\test_server.py`). Trước khi đẩy: `python van-phong\src\build.py`, `python van-phong\src\build.py --check`, `python van-phong\test_server.py` đều phải qua.
 - **Giao diện:** sửa trong `van-phong/src`, không sửa `index.html`. Dùng biến trong `head.html`. Bản trực tiếp chỉ hiện số đo được thật.
 - **Giao thức hộp thư chỉ được thêm**, không đổi nghĩa cái đã có.
 - **Chữ cho người đọc viết bằng tiếng Việt, lời thường.** Lấy tên công ty từ cấu hình `ten_cong_ty`, không viết cứng. Mã mới không chứa tên hệ thống hay tên công ty.

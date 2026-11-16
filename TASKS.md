@@ -11,15 +11,16 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
+- [ ] (Không bắt buộc) Cho CI lưu ảnh từng thẻ giao diện mỗi PR: trong `.github/workflows/kiem-thu.yml`, bước `Kiem thu` thêm `ANH_GIAO_DIEN: anh` vào `env`; ngay sau bước đó thêm bước `- uses: actions/upload-artifact@v4` với `if: always()` và `with:` gồm `name: anh-giao-dien`, `path: anh`. Máy không tự sửa được file workflow. — Ai: chủ
 
 ## Tiếp theo (máy làm được)
 
 ### Nâng cấu trúc dự án (17/11/2026, năm đợt, mỗi đợt một PR, không đổi hành vi)
 
 - [x] Đợt 1: công cụ triển khai và phát hành vào `cong-cu/`; phát hành Bàn Việc một lệnh; vòng lặp nền chạy qua `thienkhu/vong.py` (lỗi trùng ghi một lần mỗi giờ, log xoay vòng, vòng lỗi liên tục lên Cần để ý); vòng AI Lab thôi ghi lỗi mỗi 6 giây khi ứng dụng điều phối tắt. — Ai: Claude
-- [ ] Đợt 2: tách `test_server.py` thành `tests/` theo vùng; bộ file hộp thư mẫu hai bên cùng đọc; kiểm giao diện trong CI. — Ai: Claude
+- [x] Đợt 2: kiểm thử chuyển vào `tests/` theo vùng, `van-phong/test_server.py` chỉ còn là lệnh chạy; hộp thư mẫu `tests/mau-hop-thu` hai bên cùng đọc; kiểm giao diện bằng Chrome hay Edge không cửa sổ, chạy cả trong CI. Tìm ra và sửa: máy không có WebGL thì cả trang chết. — Ai: Claude
 - [ ] Đợt 3: `server.py` chỉ còn phần ghép nối: vòng lặp về mô-đun của nó trong `thienkhu`, đường API sang `thienkhu/web.py`. — Ai: Claude
-- [ ] Đợt 4: nguồn trang tách thành `src/css/`, `src/js/`; `@layer`; xoá luật CSS cũ bị đè; thư viện vào `vendor/`. — Ai: Claude
+- [ ] Đợt 4: nguồn trang tách thành `src/css/`, `src/js/`; `@layer`; xoá luật CSS cũ bị đè; thư viện vào `vendor/`. Xong thì phát hành Bàn Việc bản 26 (mang luôn bản sửa lỗi không có WebGL của đợt 2). — Ai: Claude
 - [ ] Đợt 5: tài liệu vào `docs/`, gộp tài liệu trùng, PROGRESS chỉ giữ phần gần, số bản Bàn Việc ra `tram/phien-ban.json`. — Ai: Claude
 
 - [x] Nhiều tác nhân trên một máy, mỗi tác nhân một vai; vai do công ty soạn trong `Chung\Claude\vai`. — Ai: Claude

@@ -1,7 +1,8 @@
 /* ================= cảnh 3D: một tầng văn phòng sáng, nhìn chéo từ trên xuống ================= */
 const view=$('view'),canvas=$('c'),hint=$('hint');
 let renderer,RT=0,T=0;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('nogl').hidden=false;canvas.hidden=true;return}
+/* máy không vẽ được 3D (không có WebGL): chỉ thôi vẽ cảnh, mọi phần khác của trang vẫn chạy. Trước đây dừng hẳn ở đây nên cả trang chết */
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('nogl').hidden=false;canvas.hidden=true;renderer={setPixelRatio(){},setSize(){},render(){},shadowMap:{}}}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const DARK=document.documentElement.dataset.theme==='dark';
 /* bảng màu của cảnh đi theo nền trang */
