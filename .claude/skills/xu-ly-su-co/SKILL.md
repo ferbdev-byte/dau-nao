@@ -5,7 +5,7 @@ description: Xử lý sự cố Bảo Long Scrap theo sổ tay. Kích hoạt khi
 
 # Xử lý sự cố
 
-Nguồn gốc là `SO-TAY-SU-CO.md` ở gốc repo. Đọc mục tương ứng trong đó trước khi làm; skill này chỉ tóm tắt và xếp thứ tự. Hai chỗ lệch nhau thì theo sổ tay và báo lại chỗ lệch.
+Nguồn gốc là `docs/SO-TAY-SU-CO.md`. Đọc mục tương ứng trong đó trước khi làm; skill này chỉ tóm tắt và xếp thứ tự. Hai chỗ lệch nhau thì theo sổ tay và báo lại chỗ lệch.
 
 ## Nguyên tắc
 1. **Kiểm tra chỉ đọc trước.** Xác nhận sự cố có thật và đo được gì thì ghi lại, chưa đổi gì.
@@ -42,7 +42,7 @@ Hành động, theo thứ tự:
 1. Tạm dừng máy đó trong Syncthing (Pause thiết bị, `PATCH /rest/config/devices/<Device ID>` với `{"paused": true}`). Việc này hoàn tác được bằng cách bỏ tạm dừng, nên `giao-lien` làm ngay rồi báo anh Cường liền sau đó.
 2. Không xoá gì trong kho. Bản sạch nằm trong `.stversions` của thư mục đó.
 3. Chưa chắc bản sao lưu còn sạch mà sắp tới lượt 22h: hỏi anh Cường để tạm dừng máy chủ cho nó không sao lưu đè. Phải dừng cả lính canh, không thì 60 giây sau máy chủ tự lên lại.
-4. Khôi phục file (từ `.stversions` hoặc từ bản sao lưu theo `HUONG-DAN-SAO-LUU.md`): hỏi anh Cường, chép bản cũ ra chỗ khác, không ghi đè vào thư mục của nhân viên.
+4. Khôi phục file (từ `.stversions` hoặc từ bản sao lưu theo `docs/HUONG-DAN-SAO-LUU.md`): hỏi anh Cường, chép bản cũ ra chỗ khác, không ghi đè vào thư mục của nhân viên.
 5. Chỉ ghép lại máy đó sau khi anh Cường xác nhận máy đã cài lại sạch.
 
 ## Trang báo "NGUY HIỂM: đang chia sẻ nhầm"
@@ -58,7 +58,7 @@ Kiểm tra: `kho.free` trong `/api/state`, so với ngưỡng 10% dung lượng 
 Hành động: báo anh Cường con số đo được và thư mục nào chiếm chỗ. Không tự xoá gì để lấy chỗ. Khi có ổ mới, cả chuỗi sau đều phải hỏi trước và làm lần lượt: chép kho sang, đặt biến môi trường `DAUNAO_KHO` trỏ tới đường dẫn mới, sửa đường dẫn thư mục trong Syncthing, khởi động lại máy chủ. Giữ nguyên kho cũ cho tới khi anh Cường xác nhận kho mới chạy đúng.
 
 ## Sự cố khác
-Mất file hoặc ghi đè nhầm, file tên nghi chứa cookie hay mật khẩu, thông báo Telegram: xem mục tương ứng trong `SO-TAY-SU-CO.md`. Nhân viên nghỉ việc hoặc đổi máy: dùng skill `go-may-nhan-vien`.
+Mất file hoặc ghi đè nhầm, file tên nghi chứa cookie hay mật khẩu, thông báo Telegram: xem mục tương ứng trong `docs/SO-TAY-SU-CO.md`. Nhân viên nghỉ việc hoặc đổi máy: dùng skill `go-may-nhan-vien`.
 
 ## Báo lại
 Bằng tiếng Việt: sự cố gì, đã kiểm tra gì và thấy gì, đã làm gì, việc nào đang chờ anh Cường quyết.

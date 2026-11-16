@@ -15,7 +15,7 @@ Người làm: agent `giao-lien`. Mọi lệnh gọi API Syncthing ở `127.0.0.
 
 ## Các bước
 
-1. **Ghi vào danh sách.** Người điều phối thêm một dòng vào bảng "Danh sách nhân viên" trong `HUONG-DAN-DAU-NAO.md` sau khi anh Cường đồng ý. Chưa có dòng này thì Giao Liên không ghép.
+1. **Ghi vào danh sách.** Người điều phối thêm một dòng vào bảng "Danh sách nhân viên" trong `docs/HUONG-DAN-DAU-NAO.md` sau khi anh Cường đồng ý. Chưa có dòng này thì Giao Liên không ghép.
 
 2. **Xem cấu hình hiện có.** `GET /rest/config/devices` và `GET /rest/config/folders`. Nếu Device ID hoặc thư mục `nv-<ten>` đã có thì báo lại, không tạo trùng.
 
@@ -56,7 +56,7 @@ Người làm: agent `giao-lien`. Mọi lệnh gọi API Syncthing ở `127.0.0.
    desktop.ini
    ```
 
-   Danh sách này đi theo `SENS_GLOBS` trong `van-phong/server.py`. `.stignore` không tự đồng bộ sang máy nhân viên: nó chỉ ngăn máy host nhận các file đó.
+   Danh sách này đi theo `SENS_GLOBS` trong `van-phong/thienkhu/may_chu/nen.py`. `.stignore` không tự đồng bộ sang máy nhân viên: nó chỉ ngăn máy host nhận các file đó.
 
 6. **Thư mục chung, nếu cần.** Thêm máy của người đó vào `devices` của thư mục `Chung\<Phòng-ban>` tương ứng. Chỉ phòng ban của họ.
 

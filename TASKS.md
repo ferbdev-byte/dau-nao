@@ -11,7 +11,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
 - [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`docs/HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
-- [ ] Sửa lời dặn trợ lý trong `.claude/` cho khớp cấu trúc mới (máy không được ghi vào `.claude`; bản vá soạn sẵn: `Cho-xoa\sua-claude.patch`, xem rồi chạy `git apply Cho-xoa\sua-claude.patch` trên một nhánh). — Ai: chủ
+- [x] Sửa lời dặn trợ lý trong `.claude/` cho khớp cấu trúc mới (máy không được ghi vào `.claude`; bản vá soạn sẵn: `Cho-xoa\sua-claude.patch`, xem rồi chạy `git apply Cho-xoa\sua-claude.patch` trên một nhánh). — Ai: chủ
   - `SENS`, `SENS_GLOBS` nay ở `van-phong/thienkhu/may_chu/nen.py`: `skills/quet-file-nhay-cam`, `skills/ghep-may-nhan-vien`, `agents/ket-sat.md`.
   - `workdays_since` nay ở `van-phong/thienkhu/may_chu/bao_cao.py`: `skills/kiem-tra-suc-khoe`.
   - Thợ Trang (`agents/tho-trang.md`, `skills/sua-trang-van-phong`): sửa máy chủ thì sửa cả `van-phong/thienkhu/may_chu/`. Nguồn trang đã đổi tên: `head.html` thành `src/dau.html`, `src/css/*.css` (biến màu ở `nen.css`) và `src/than.html`; `s1.js` đến `s4.js` thành `src/js/du-lieu.js`, `canh-3d.js`, `mo-phong.js`, `camera.js`; `s5.js` và đầu `s6.js` thành `truc-tiep.js`; phần còn lại của `s6.js` là `bang-dieu-hanh.js`, `ke-hoach.js`, `vong-lap.js`, `ban-viec.js`, `trang.js` (thứ tự ghép ở `van-phong/src/build.py`).

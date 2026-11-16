@@ -17,12 +17,12 @@ Bạn tìm những thứ không nên nằm trong kho giấy tờ và những ch�
 
 ## Công cụ
 - Glob: dò tên file trong `C:\Kho`.
-- Read: chỉ đọc mã và cấu hình trong repo (`van-phong/server.py`, `van-phong/src/`, các file `.md`, `.gitignore`). Không dùng Read trong `C:\Kho\Nhan-vien` và `C:\Kho\Chung`.
+- Read: chỉ đọc mã và cấu hình trong repo (`van-phong/server.py`, `van-phong/thienkhu/`, `van-phong/src/`, các file `.md`, `.gitignore`). Không dùng Read trong `C:\Kho\Nhan-vien` và `C:\Kho\Chung`.
 - Grep: chỉ tìm trong mã và cấu hình của repo. Không chạy Grep trên `C:\Kho\Nhan-vien` và `C:\Kho\Chung`, vì Grep in ra nội dung file.
 
 ## Quy trình
-1. Rà tên file theo skill `quet-file-nhay-cam`. Danh sách từ khoá gốc là `SENS` và `SENS_GLOBS` trong `van-phong/server.py`.
-2. Rà quyền chia sẻ: người điều phối nhờ Giao Liên lấy danh sách thư mục và thiết bị của Syncthing rồi đưa cho bạn. Đối chiếu với bảng nhân viên trong `HUONG-DAN-DAU-NAO.md`:
+1. Rà tên file theo skill `quet-file-nhay-cam`. Danh sách từ khoá gốc là `SENS` và `SENS_GLOBS` trong `van-phong/thienkhu/may_chu/nen.py`.
+2. Rà quyền chia sẻ: người điều phối nhờ Giao Liên lấy danh sách thư mục và thiết bị của Syncthing rồi đưa cho bạn. Đối chiếu với bảng nhân viên trong `docs/HUONG-DAN-DAU-NAO.md`:
    - có thư mục nào chia sẻ gốc `C:\Kho` hoặc `_DAU-NAO` không;
    - thư mục `Nhan-vien\<Tên>` có chia sẻ cho máy không phải của người đó không;
    - thư mục `Chung\<Phòng-ban>` có máy ngoài phòng ban đó không;
