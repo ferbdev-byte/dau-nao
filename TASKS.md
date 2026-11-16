@@ -42,7 +42,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Kéo tài liệu Google Docs của công ty về kho mỗi đêm thành file Word, Excel thật. — Ai: Claude
 - [x] Tài liệu Drive vào mục lục: bàn gõ tên hay dán link Google Docs là lấy được; giờ làm kéo lại mỗi 15 phút; nhiều thư mục, tự tìm ở ba chỗ trên Drive. — Ai: Claude
 - [ ] Người điều hành đăng nhập Google (chỉ đọc) và chọn các thư mục Drive của công ty ở toà Tài Liệu Drive; tài liệu đang nằm ở Drive riêng của nhân viên thì chuyển vào thư mục chung, hoặc chia sẻ thư mục đó cho tài khoản đã đăng nhập. — Ai: chủ
-- [ ] Bàn Việc: chữ gợi ý ô Lấy tài liệu nói rõ dán link được; lời nhắc khi thả file `.gdoc` đổi thành "dán link". Đi cùng bản Bàn Việc kế. — Ai: Claude
+- [x] Bàn Việc: chữ gợi ý ô Lấy tài liệu nói rõ dán link được; lời nhắc khi thả file `.gdoc` đổi thành "dán link". Đi cùng bản Bàn Việc kế. — Ai: Claude (bản 24, #108)
 - [ ] Người điều hành và kế toán sửa tờ hướng dẫn `Chung\Claude\ky-nang\so-quy\SKILL.md` cho đúng cách làm thật; có file Excel sổ quỹ đang dùng thì đặt vào đó với tên `mau-so-quy.xlsx`. — Ai: chủ
 - [ ] Các việc kế toán nội bộ còn lại theo cùng kiểu (một tờ hướng dẫn, một file mẫu, máy tự kiểm): công nợ, bảng lương, khoá sổ tháng. — Ai: Claude, chờ chủ quyết
 - [ ] Báo kết quả kiểm về cho chính người ghi sổ; nhắc khi tới cuối ngày mà bàn kế toán chưa nộp. — Ai: Claude, chờ chủ quyết

@@ -453,8 +453,8 @@ class H(http.server.BaseHTTPRequestHandler):
 # Nhận im thì máy chủ giữ một file rỗng ruột mà người gửi tưởng đã nộp xong.
 LOI_TAT_GOOGLE = ('.gdoc', '.gsheet', '.gslides', '.gdraw', '.gform', '.gmap', '.gsite', '.gjam', '.gscript', '.gtable', '.gnote')
 LOI_TAT_WINDOWS = ('.lnk', '.url')
-LOI_GOOGLE = ('Đây là lối tắt tới Google Docs, không có nội dung bên trong. Mở drive.google.com, chuột phải vào file (hoặc cả thư mục), chọn Tải xuống: '
-              'Google đổi nó thành Word, Excel hoặc PowerPoint. Rồi gửi file vừa tải về.')
+LOI_GOOGLE = ('Đây là lối tắt tới Google Docs, không có nội dung bên trong. File nằm trong thư mục Drive của công ty thì không cần gửi: máy chủ tự lấy về; '
+              'cần lấy thì dán link của nó vào ô Cần lấy giấy gì. File ở Drive riêng của bạn thì mở drive.google.com, chuột phải vào file, chọn Tải xuống rồi gửi file vừa tải.')
 
 
 def day_ngay(*con):
