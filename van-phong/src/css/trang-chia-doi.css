@@ -1,0 +1,30 @@
+/* ================= Phòng ban, Bàn làm việc, Sơ đồ: danh sách bên trái, chi tiết bên phải ================= */
+.chia{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.o-insp{position:sticky;top:calc(var(--top-h) + 24px);min-width:0}
+.o-insp:empty{display:none}
+.ds-cot{display:flex;flex-direction:column;gap:16px;min-width:0}
+.nhom-ds{border:1px solid var(--hl);border-radius:12px;overflow:hidden}
+.nhom-ds>h3{margin:0;padding:8px 16px;font-size:13.5px;font-weight:600;line-height:20px;background:var(--panel2);border-bottom:1px solid var(--hl);display:flex;gap:8px}
+.nhom-ds>h3 small{font-weight:500;color:var(--muted)}
+.card.insp{position:static;display:flex;width:auto;max-height:calc(100vh - var(--top-h) - 48px);overflow-y:auto;scrollbar-width:thin;box-sizing:border-box;border-radius:12px;padding:16px 18px 18px;background:var(--panel);border:1px solid var(--hl);box-shadow:none;backdrop-filter:none}
+.card.insp .thu{display:none}
+.card.insp h2{font-size:17px;font-weight:600}
+.card.insp h2 i{width:10px;height:10px}
+.card.insp .role{font-size:13px}
+.card.insp .real{border-top:1px solid var(--hl)}
+#sodo{padding:16px}
+.view>.card{border-radius:12px;padding:12px 14px 14px;width:min(300px,calc(100% - 32px))}
+.view>.card.mo{width:min(330px,calc(100% - 32px))}
+.view>.card h2{font-size:16px}
+#sodo .chia{gap:16px}
+#sodo .view{height:calc(100vh - var(--top-h) - 50px);height:calc(100dvh - var(--top-h) - 50px);min-height:460px;border:1px solid var(--hl);border-radius:12px;background:var(--bg)}
+#sodo .o-insp{top:calc(var(--top-h) + 16px)}
+#sodo .card.insp{max-height:calc(100vh - var(--top-h) - 50px)}
+.dock,.mach,.cong{border-radius:12px}
+.dock{border-radius:16px}
+@media (max-width:1099px){
+  .chia{grid-template-columns:minmax(0,1fr)}
+  .o-insp{position:static}
+  .card.insp{max-height:none}
+  #sodo .view{height:clamp(380px,62vh,620px)}
+}

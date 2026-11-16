@@ -16,11 +16,11 @@ Sáu file ở gốc repo, đọc theo thứ tự này:
 - `HUONG-DAN-DAU-NAO.md`: quy tắc vận hành kho. Đọc trước khi làm bất cứ việc gì đụng tới `C:\Kho`.
 - `van-phong/`: trang điều hành chạy trực tiếp trên máy host.
   - `server.py`: máy chủ Python thuần, chỉ nghe ở `127.0.0.1:8765`. Nó đọc tên file, kích thước và thời gian sửa trong `C:\Kho`, trạng thái Syncthing và Claude CLI; không đọc nội dung file.
-  - `src/head.html`, `src/s1.js` … `src/s6.js`: mã nguồn của trang.
+  - `src/`: mã nguồn của trang: `dau.html`, `css/` (kiểu, mỗi phần một file), `than.html` (khung trang), `js/` (mã, mỗi việc một file); thứ tự ghép nằm trong `src/build.py`.
   - `index.html`: file máy chủ phục vụ, dựng từ `src`. Không sửa tay.
-  - `three.min.js`, `OrbitControls.js`: thư viện Three.js r128 đặt sẵn để trang chạy không cần mạng.
+  - `vendor/`: thư viện viết sẵn (three.js r128, OrbitControls, GSAP, Lenis) để trang chạy không cần mạng; bản và giấy phép trong `vendor/README.md`.
 - `Bao-cao/`, `Cho-xoa/`: báo cáo hằng ngày và file chờ xóa. Không nằm trong git.
-- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`. Skill `agent-desktop`, `agent-desktop-windows` là của bên ngoài (giữ nguyên văn, không sửa); skill `tay-may` là quy tắc của công ty khi dùng chúng. Skill `gsap-core`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`, `gsap-scrolltrigger` (GreenSock) và `systematic-debugging`, `test-driven-development`, `verification-before-completion` (obra/superpowers) cũng là của bên ngoài, chỉ chép phần chữ, giữ nguyên văn: dùng khi làm animation của trang, gỡ lỗi và viết kiểm thử. Trang chỉ dùng lõi GSAP đặt sẵn trong `van-phong/gsap.min.js`; không thêm plugin hay thư viện tải qua mạng.
+- `.claude/agents/`, `.claude/skills/`: đội agent (Giao Liên, Thủ Kho, Thư Ký, Két Sắt, Thợ Trang, Kiểm Duyệt) và các skill hướng dẫn từng việc; bắt đầu từ skill `thien-khu-dieu-phoi`. Skill `agent-desktop`, `agent-desktop-windows` là của bên ngoài (giữ nguyên văn, không sửa); skill `tay-may` là quy tắc của công ty khi dùng chúng. Skill `gsap-core`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`, `gsap-scrolltrigger` (GreenSock) và `systematic-debugging`, `test-driven-development`, `verification-before-completion` (obra/superpowers) cũng là của bên ngoài, chỉ chép phần chữ, giữ nguyên văn: dùng khi làm animation của trang, gỡ lỗi và viết kiểm thử. Trang chỉ dùng lõi GSAP đặt sẵn trong `van-phong/vendor/gsap.min.js`; không thêm plugin hay thư viện tải qua mạng.
 
 ## Quy tắc bắt buộc
 1. Không đọc, sao chép hay nhắc tới nội dung cookie, mật khẩu, mã đăng nhập. Thấy file như vậy thì chỉ báo tên file.
@@ -34,7 +34,7 @@ Sáu file ở gốc repo, đọc theo thứ tự này:
 - Sửa trang: sửa trong `van-phong/src`, rồi chạy `python van-phong/src/build.py` để dựng lại `index.html`.
 - Kiểm tra `index.html` có khớp với `src` không: `python van-phong/src/build.py --check`.
 - Xem bản mô phỏng: `http://localhost:8765/#mo-phong`. Bản trực tiếp: `http://localhost:8765`.
-- Trang vẽ công ty thành một tầng văn phòng sáng nhìn chéo từ trên xuống (`DESIGN.md`). Nền sáng là mặc định; cảnh 3D lấy màu từ `PAL` trong `src/s2.js`, phần còn lại từ biến ở đầu `src/head.html`.
+- Trang vẽ công ty thành một tầng văn phòng sáng nhìn chéo từ trên xuống (`DESIGN.md`). Nền sáng là mặc định; cảnh 3D lấy màu từ `PAL` trong `src/js/canh-3d.js`, phần còn lại từ biến trong `src/css/nen.css`.
 - Trang có bảng lệnh: Ctrl K hoặc phím `/`. Mọi nút mới thêm vào `ACT` hay lệnh của một phòng ban tự có mặt trong bảng lệnh, không cần đăng ký riêng.
 - Máy chủ đọc lại `index.html` mỗi lần tải trang nên sửa giao diện không cần khởi động lại. Sửa mã Python của máy chủ (`server.py`, `thienkhu/`) thì phải khởi động lại tiến trình `pythonw` đang chạy nó.
 - Kiểm thử: `python cong-cu/kiem-thu.py`. Triển khai một gói thay đổi: `cong-cu\trien-khai.ps1`. Phát hành Bàn Việc: `python cong-cu/phat-hanh.py`. Cách dùng ở `cong-cu/README.md`; công cụ nằm trong repo, không để trong `Cho-xoa`.

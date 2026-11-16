@@ -85,11 +85,11 @@ class Http(unittest.TestCase):
             self.assertIn(k, s)
         self.assertFalse(s['notify'])
         self.assertEqual((s['org'], s['name']), ('Công Ty Bảo Long Scrap', 'Bảo Long Scrap'))
-        with open(os.path.join(HERE, 'src', 'head.html'), encoding='utf-8') as f:  # tên mặc định trong mã và tiêu đề tĩnh của trang phải khớp
+        with open(os.path.join(HERE, 'src', 'dau.html'), encoding='utf-8') as f:  # tên mặc định trong mã và tiêu đề tĩnh của trang phải khớp
             self.assertIn('<title>%s</title>' % srv.TEN_CONG_TY_MD, f.read())
 
     def test_khong_phuc_vu_file_ngoai_danh_sach(self):
-        for p in ('/server.py', '/../server.py', '/src/s1.js', '/canh-gac.pyw'):
+        for p in ('/server.py', '/../server.py', '/src/js/du-lieu.js', '/vendor/three.min.js', '/canh-gac.pyw'):
             with self.assertRaises(urllib.error.HTTPError) as c:
                 urllib.request.urlopen(BASE + p, timeout=10)
             self.assertEqual(c.exception.code, 404)

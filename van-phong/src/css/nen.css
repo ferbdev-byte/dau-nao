@@ -1,0 +1,45 @@
+/* Văn phòng nhìn từ trên xuống. Cả công ty là một tầng văn phòng sáng: mỗi phòng ban một phòng kính, mỗi người một bàn.
+   Cảnh 3D là phần chính của trang; mọi thứ khác là thẻ trắng bo góc xếp bên dưới. Trạng thái là chấm màu và nhãn tròn, không phải khung viền.
+   Thứ tự: thanh tên, văn phòng (kèm thẻ của thứ đang chọn), rồi bàn lệnh: tờ phiếu để viết lệnh và đường việc ở bên trái, tình hình và nhật ký ở cột bên. */
+/* Màu, chữ, bo góc theo Astryx, hệ thiết kế mã nguồn mở của Meta (giấy phép MIT): nền xám nhạt, mặt trắng, viền mảnh,
+   chữ gần đen, một màu nhấn xanh dương; nút chính là viên thuốc đen (nền tối thì trắng). Chữ Be Vietnam Pro vì đủ dấu tiếng Việt. */
+:root{
+  --bg:#f1f4f7; --panel:#ffffff; --panel2:#f3f6f8; --line:#ccd3db; --fg:#0a1317; --muted:#4e606f;
+  --accent:#0064e0; --on-accent:#ffffff; --mark:#e9af08; --brass:#c58600; --danger:#d31130;
+  --t-pink:#fce8eb; --t-yellow:#fcf3d9; --t-blue:#e5effc; --t-green:#e3f4e8;
+  --ready:#0d8626; --wait:#8a5a00; --off:#647685; --ready-bg:#e1f4e6; --wait-bg:#fbf0d2; --off-bg:#eef1f4;
+  --glass:#ffffffee; --shadow:0 1px 2px rgba(0,0,0,.1),0 2px 12px rgba(0,0,0,.1);
+  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:12px;
+  --t-xs:12px; --t-sm:13px; --t-md:14px;
+  --sp-1:6px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+  --display:"Be Vietnam Pro","Segoe UI",system-ui,sans-serif;
+  --body:"Be Vietnam Pro","Segoe UI",system-ui,sans-serif;
+  --inv:#0a1317; --on-inv:#ffffff; --neutral:rgba(5,54,89,.1); --hover:rgba(5,54,89,.05); --press:rgba(5,54,89,.14);
+  --dot-ok:#24bb5e; --dot-wait:#e2a400; --dot-bad:#e3193b; --dot-off:#8494a3;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#111112; --panel:#1f1f22; --panel2:#28292c; --line:#494d53; --fg:#dfe2e5; --muted:#aaafb5;
+  --accent:#3e9efb; --on-accent:#0a1317; --mark:#f2c00b; --brass:#f2c00b; --danger:#f5394f;
+  --t-pink:#3a1d22; --t-yellow:#352c12; --t-blue:#132a45; --t-green:#15301f;
+  --ready:#4cc26f; --wait:#f2c00b; --off:#aaafb5; --ready-bg:#16321f; --wait-bg:#3a3012; --off-bg:#2b2c30;
+  --glass:#1f1f22ee; --shadow:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);
+  --inv:#ffffff; --on-inv:#0a1317; --neutral:rgba(223,226,229,.14); --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.12);
+  --dot-ok:#26a756; --dot-wait:#f2c00b; --dot-bad:#f5394f; --dot-off:#8c939b; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#111112; --panel:#1f1f22; --panel2:#28292c; --line:#494d53; --fg:#dfe2e5; --muted:#aaafb5;
+  --accent:#3e9efb; --on-accent:#0a1317; --mark:#f2c00b; --brass:#f2c00b; --danger:#f5394f;
+  --t-pink:#3a1d22; --t-yellow:#352c12; --t-blue:#132a45; --t-green:#15301f;
+  --ready:#4cc26f; --wait:#f2c00b; --off:#aaafb5; --ready-bg:#16321f; --wait-bg:#3a3012; --off-bg:#2b2c30;
+  --glass:#1f1f22ee; --shadow:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);
+  --inv:#ffffff; --on-inv:#0a1317; --neutral:rgba(223,226,229,.14); --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.12);
+  --dot-ok:#26a756; --dot-wait:#f2c00b; --dot-bad:#f5394f; --dot-off:#8c939b; color-scheme:dark }
+
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:var(--t-md);line-height:1.5}
+.app{display:flex;flex-direction:column;min-height:100vh}
+/* nhịp chuyển động ngắn của Astryx (175 ms), mặt phụ, viền mảnh, kính mờ nổi trên văn phòng 3D */
+:root{--ease:cubic-bezier(.24,1,.4,1);--bat:cubic-bezier(.34,1.56,.64,1);--top-h:57px;--nav-w:244px;
+  --s2:#f3f6f8;--hl:rgba(5,54,89,.1);--tx2:#4e606f;--kinh:#ffffffe6;--kinh-vien:rgba(5,54,89,.1);--noi:0 1px 2px rgba(0,0,0,.1),0 2px 12px rgba(0,0,0,.1);--lua:#e9af08;--tren-lua:#1c1400;--tia:#eb6e00}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--s2:#28292c;--hl:rgba(242,244,246,.1);--tx2:#aaafb5;--kinh:#1f1f22e6;--kinh-vien:rgba(242,244,246,.1);--noi:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);--lua:#f2c00b;--tia:#fb8c00} }
+:root[data-theme="dark"]{--s2:#28292c;--hl:rgba(242,244,246,.1);--tx2:#aaafb5;--kinh:#1f1f22e6;--kinh-vien:rgba(242,244,246,.1);--noi:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);--lua:#f2c00b;--tia:#fb8c00}
+

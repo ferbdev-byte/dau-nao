@@ -7,8 +7,8 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
-          '/three.min.js': ('three.min.js', 'application/javascript'), '/OrbitControls.js': ('OrbitControls.js', 'application/javascript'),
-          '/gsap.min.js': ('gsap.min.js', 'application/javascript'), '/lenis.min.js': ('lenis.min.js', 'application/javascript')}
+          '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
+          '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript')}   # thư viện nằm trong van-phong/vendor
 
 
 def act(b):

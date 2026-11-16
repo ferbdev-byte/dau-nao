@@ -4,7 +4,7 @@ Màu, chữ, thành phần và phong cách của trang điều hành (`van-phong
 
 ## Bảng màu và chữ
 
-Mọi giá trị là biến CSS ở đầu `van-phong/src/head.html`. Thành phần mới dùng biến, không gõ số. Cảnh 3D lấy màu từ `PAL` trong `van-phong/src/s2.js`.
+Mọi giá trị là biến CSS trong `van-phong/src/css/nen.css`. Thành phần mới dùng biến, không gõ số. Cảnh 3D lấy màu từ `PAL` trong `van-phong/src/js/canh-3d.js`.
 
 | Biến | Nền sáng | Nền tối | Dùng cho |
 |---|---|---|---|
@@ -31,17 +31,17 @@ Cỡ chữ: 12 px cho nhãn phụ, 13 px cho chữ phụ, 14–15 px cho thân b
 | Thành phần | Trông thế nào | Ở đâu trong mã |
 |---|---|---|
 | Thanh tên | Dính trên cùng khi cuộn | `.top` |
-| Văn phòng 3D | Canvas chiếm hai phần ba chiều cao màn hình | `.view`, cảnh trong `s2.js` |
-| Thẻ đang chọn | Nổi ở góc phải văn phòng; màn hình hẹp thì xuống dưới | `#card`, dựng trong `renderCard()` ở `s1.js` |
+| Văn phòng 3D | Canvas chiếm hai phần ba chiều cao màn hình | `.view`, cảnh trong `js/canh-3d.js` |
+| Thẻ đang chọn | Nổi ở góc phải văn phòng; màn hình hẹp thì xuống dưới | `#card`, dựng trong `renderCard()` ở `js/du-lieu.js` |
 | Hàng nút khu | Viên thuốc, nút đang chọn màu mực | `.dock`, `#zones` |
-| Dải số đo | Một dải mỏng chia bốn ô, chấm màu trước nhãn | `.rail`, dựng trong `updStats()` ở `s6.js` |
-| Cần để ý | Mỗi mục một dòng, vạch màu bên trái là mức độ; ghi chú nhẹ gập lại | `.watch`, `renderOps()` ở `s6.js` |
-| Ra lệnh | Một thẻ, hai nút đổi giữa Giao việc và Hỏi Toà Điều hành | `.cmd`, `setCmd()` ở `s1.js` |
-| Nhật ký | Trục thời gian, chuyện lặp liền nhau gộp có số lần | `.log`, `log()` ở `s1.js` |
+| Dải số đo | Một dải mỏng chia bốn ô, chấm màu trước nhãn | `.rail`, dựng trong `updStats()` ở `js/bang-dieu-hanh.js` |
+| Cần để ý | Mỗi mục một dòng, vạch màu bên trái là mức độ; ghi chú nhẹ gập lại | `.watch`, `renderOps()` ở `js/bang-dieu-hanh.js` |
+| Ra lệnh | Một thẻ, hai nút đổi giữa Giao việc và Hỏi Toà Điều hành | `.cmd`, `setCmd()` ở `js/du-lieu.js` |
+| Nhật ký | Trục thời gian, chuyện lặp liền nhau gộp có số lần | `.log`, `log()` ở `js/du-lieu.js` |
 | Ai đang ở văn phòng | Hình đại diện có vòng màu, tên, trạng thái bằng chữ | `.roster` |
-| Kỹ năng | Gập thành một dòng đếm; mỗi kỹ năng một dòng bấm để mở | `.sk`, `skItem()` ở `s1.js` |
-| Bảng lệnh | Hộp thoại Ctrl K, gõ là tìm, Enter là làm | `dialog.pal`, `palAll()` ở `s6.js` |
-| Dòng kết quả | Hiện vài giây ở mép dưới sau mỗi lệnh | `.toast`, `toast()` ở `s6.js` |
+| Kỹ năng | Gập thành một dòng đếm; mỗi kỹ năng một dòng bấm để mở | `.sk`, `skItem()` ở `js/du-lieu.js` |
+| Bảng lệnh | Hộp thoại Ctrl K, gõ là tìm, Enter là làm | `dialog.pal`, `palAll()` ở `js/vong-lap.js` |
+| Dòng kết quả | Hiện vài giây ở mép dưới sau mỗi lệnh | `.toast`, `toast()` ở `js/vong-lap.js` |
 
 ## Ai dùng, để làm gì
 
@@ -90,10 +90,10 @@ Máy quay luôn nhìn từ một hướng, góc nhìn hẹp (24 độ) và đứ
 
 Ý tưởng là **văn phòng nhìn từ trên xuống**, theo mẫu chủ chọn ngày 13/11/2026: nền sáng, sàn trắng, vách kính xanh, người và đồ đạc là khối màu đơn giản, cây là quả cầu xanh trên thân mảnh. Mỗi phòng ban có màu riêng, nhuộm nhẹ lên sàn phòng, áo của người trong phòng và màn hình trên bàn. Thẻ trắng bo góc, nút hình viên thuốc, nút đang chọn màu mực đậm. Màu mang nghĩa giữ nguyên ở mọi nơi: hồng là cần làm ngay, vàng là nên xem, xanh dương là đang làm, xanh lá là đã xong hoặc ổn.
 
-Hình trong cảnh là mô hình có chi tiết chứ không phải khối trơn: người có chân, thân, hai tay có khuỷu, đầu, tóc; bàn có ngăn kéo, ghế có chân sao, màn hình có chữ chạy, cây nhiều tán, bóng đổ mềm xuống sàn. Cử động đi theo trạng thái thật, không trang trí suông: phòng đang chạy hay đang chờ thì người gõ phím, trên đầu có bóng ba chấm nhảy (thấy được cả khi nhìn toàn cảnh), thỉnh thoảng ngừng tay nhìn quanh; chưa có thì ghế trống; năm nhân viên cầm hồ sơ đi lại giữa các phòng qua cửa trước; phòng được gọi thì người vẫy tay; mỗi Claude đang chạy là một chú máy lơ lửng chớp mắt cạnh bàn; hồ sơ là tờ giấy vừa bay vừa xoay. Mọi hình dựng bằng mã trong `src/s2.js`, không tải file mô hình từ ngoài, để trang chạy được khi máy host không có mạng.
+Hình trong cảnh là mô hình có chi tiết chứ không phải khối trơn: người có chân, thân, hai tay có khuỷu, đầu, tóc; bàn có ngăn kéo, ghế có chân sao, màn hình có chữ chạy, cây nhiều tán, bóng đổ mềm xuống sàn. Cử động đi theo trạng thái thật, không trang trí suông: phòng đang chạy hay đang chờ thì người gõ phím, trên đầu có bóng ba chấm nhảy (thấy được cả khi nhìn toàn cảnh), thỉnh thoảng ngừng tay nhìn quanh; chưa có thì ghế trống; năm nhân viên cầm hồ sơ đi lại giữa các phòng qua cửa trước; phòng được gọi thì người vẫy tay; mỗi Claude đang chạy là một chú máy lơ lửng chớp mắt cạnh bàn; hồ sơ là tờ giấy vừa bay vừa xoay. Mọi hình dựng bằng mã trong `src/js/canh-3d.js`, không tải file mô hình từ ngoài, để trang chạy được khi máy host không có mạng.
 
 Thứ gì dài thì gập lại để không chiếm chỗ: danh sách kỹ năng trong thẻ chỉ hiện một dòng đếm, bấm mới mở; mỗi kỹ năng một dòng lấy câu đầu của mô tả làm tên, bấm mới hiện tên thư mục và phần "dùng khi nào".
 
-Nền sáng là mặc định, kể cả khi máy đặt nền tối; nút trên thanh tên đổi sang nền tối và trình duyệt nhớ lựa chọn. Cảnh 3D đổi bảng màu theo nền (`PAL` trong `src/s2.js`).
+Nền sáng là mặc định, kể cả khi máy đặt nền tối; nút trên thanh tên đổi sang nền tối và trình duyệt nhớ lựa chọn. Cảnh 3D đổi bảng màu theo nền (`PAL` trong `src/js/canh-3d.js`).
 
-Màu, cỡ chữ, bo góc, khoảng cách là biến ở đầu `src/head.html`; thành phần mới dùng biến, không gõ số. Chuyển động có nghĩa: vòng màu loang trên sàn khi một phòng có việc, chấm màu chạy dọc cáp khi có dữ liệu, hồ sơ là chấm bay về kho. Lúc mở trang các khối trượt vào một lần; tắt khi máy đặt giảm chuyển động.
+Màu, cỡ chữ, bo góc, khoảng cách là biến trong `src/css/nen.css`; thành phần mới dùng biến, không gõ số. Chuyển động có nghĩa: vòng màu loang trên sàn khi một phòng có việc, chấm màu chạy dọc cáp khi có dữ liệu, hồ sơ là chấm bay về kho. Lúc mở trang các khối trượt vào một lần; tắt khi máy đặt giảm chuyển động.
