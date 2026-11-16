@@ -3378,6 +3378,135 @@ class QuyTrinhQuaHopThu(unittest.TestCase):
             return f.read()
 
 
+class CapNhatMotLanBam(unittest.TestCase):
+    """Có bản mới thì người dùng phải cập nhật mới dùng tiếp, và cập nhật là một lần bấm: không tải file, không đăng nhập lại.
+    File tải về lần cuối tự thay bản đã cài khi được bấm chạy ở bất cứ đâu."""
+
+    def setUp(self):
+        import khoi_dong
+        self.kd = khoi_dong
+        self.goc = tempfile.mkdtemp(prefix='mot-lan-bam-', dir=TMP)
+        self.addCleanup(shutil.rmtree, self.goc, True)
+        cu = (dict(giao_dien.S), khoi_dong.sys, khoi_dong.subprocess, khoi_dong.CAU_HINH, khoi_dong.KHOI_DONG, dict(khoi_dong._TOI))
+
+        def tra():
+            giao_dien.S.clear()
+            giao_dien.S.update(cu[0])
+            khoi_dong.sys, khoi_dong.subprocess, khoi_dong.CAU_HINH, khoi_dong.KHOI_DONG = cu[1], cu[2], cu[3], cu[4]
+            khoi_dong._TOI.clear()
+            khoi_dong._TOI.update(cu[5])
+            khoa.PHIEN.clear()
+            khoa.PHIEN_CHO.clear()
+        self.addCleanup(tra)
+        khoa.PHIEN.clear()
+        khoa.PHIEN_CHO.clear()
+
+    def test_phien_dang_nhap_di_qua_mot_lan_tu_cap_nhat(self):
+        tep, now = os.path.join(self.goc, 'phien.tam'), time.time()
+        khoa.PHIEN.update({'ma-phien-dang-mo': {'luc': now, 'tk': 123.0, 'doi': False}, 'ma-phien-het-han': {'luc': now - khoa.HET_PHIEN - 5, 'tk': 123.0, 'doi': False}})
+        khoa.cat_phien(tep, now)
+        with open(tep, encoding='utf-8') as f:
+            chu = f.read()
+        self.assertTrue('ma-phien-dang-mo' not in chu and len(json.loads(chu)['ds']) == 1)        # file chỉ có mã băm, và chỉ của phiên còn hạn
+        khoa.PHIEN.clear()                                                        # Bàn Việc thoát, bản mới chạy lên
+        self.assertEqual((khoa.nhan_phien(tep, now + 20), os.path.exists(tep)), (1, False))        # đọc xong là xoá
+        cu_doc, khoa.doc = khoa.doc, lambda thu_muc: {'luc': 123.0}
+        self.addCleanup(setattr, khoa, 'doc', cu_doc)
+        self.assertIsNone(khoa.phien(self.goc, 'ma-la', now + 21))
+        self.assertTrue(khoa.phien(self.goc, 'ma-phien-dang-mo', now + 21))       # người đang dùng không phải đăng nhập lại
+        self.assertEqual((khoa.PHIEN_CHO, list(khoa.PHIEN)), ({}, ['ma-phien-dang-mo']))
+        khoa.PHIEN.update({'x': {'luc': now, 'tk': 1.0, 'doi': False}})
+        khoa.cat_phien(tep, now)
+        khoa.PHIEN.clear()
+        self.assertEqual((khoa.nhan_phien(tep, now + 600), os.path.exists(tep), khoa.PHIEN_CHO), (0, False, {}))   # file cất quá ba phút thì không nhận
+        viet(tep, '{hong')
+        self.assertEqual((khoa.nhan_phien(tep, now), os.path.exists(tep)), (0, False))
+
+    def test_co_ban_moi_thi_phai_cap_nhat_moi_dung_tiep_va_khong_can_dang_nhap_de_cap_nhat(self):
+        nha, da_goi = os.path.join(self.goc, 'lam'), []
+        os.makedirs(nha)
+        giao_dien.S.update(thu_muc=nha, chung='', tac_nhan=[], luong=[], ten='Lan', ban_moi=False, cap_nhat=lambda: (da_goi.append(1), True)[1])
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
+        goc = 'http://127.0.0.1:%d' % sv.server_address[1]
+
+        def goi(duong, body=None):
+            rq = urllib.request.Request(goc + duong, data=None if body is None else json.dumps(body).encode('utf-8'), headers={'X-Tram': '1', 'Content-Type': 'application/json'})
+            try:
+                with urllib.request.urlopen(rq, timeout=10) as r:
+                    return r.status, json.loads(r.read().decode('utf-8'))
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read().decode('utf-8') or '{}')
+        self.assertEqual(goi('/api/ping')[1], {'tram': True, 'phien_ban': tram.PHIEN_BAN})
+        s = goi('/api/state')[1]
+        self.assertEqual((s['tram']['ban_moi'], time.time() - giao_dien.S['xem_luc'] < 5), (False, True))   # có cửa sổ đang mở thì Bàn Việc biết, để không tự thay mình sau lưng người dùng
+        self.assertEqual(goi('/api/mo', {})[0], 401)
+        giao_dien.S['ban_moi'] = True                                             # bản mới vừa về
+        self.assertTrue(goi('/api/state')[1]['tram']['ban_moi'])                  # chưa đăng nhập cũng được báo: màn hình khoá cũng bị che bằng nút Cập nhật
+        self.assertEqual(goi('/api/mo', {})[0], 401)
+        cu_tk, giao_dien.H._tk = giao_dien.H._tk, lambda self: {'quyen': ['ke-toan']}
+        self.addCleanup(setattr, giao_dien.H, '_tk', cu_tk)
+        for duong, body in (('/api/mo', {'noi': 'lam'}), ('/api/ke-toan/so', {'ma': 'so-quy'}), ('/api/ke-toan/giai-trinh', {'id': 'x'}), ('/api/xin', {'hoi': 'x'}), ('/api/chon-chung', {'duong': 'x'})):
+            code, j = goi(duong, body)
+            self.assertEqual((code, j.get('cap_nhat')), (409, True), duong)       # đã đăng nhập mà chưa cập nhật: không dùng tiếp được
+        giao_dien.H._tk = lambda self: None
+        self.assertEqual((goi('/api/cap-nhat', {}), da_goi), ((200, {'ok': True}), [1]))             # một lần bấm, không cần đăng nhập
+        giao_dien.S['cap_nhat'] = lambda: False                                   # không thay được file: không nhốt người dùng lại
+        code, j = goi('/api/cap-nhat', {})
+        self.assertTrue(code == 200 and 'dùng tiếp được' in j['loi'] and giao_dien.S['ban_moi'] is False and giao_dien.S['ban_moi_tu'] > time.time() + 1700)
+        giao_dien.H._tk = lambda self: {'quyen': []}
+        self.assertEqual(goi('/api/mo', {'noi': 'lam'})[0], 200)
+
+    def test_file_tai_ve_bam_chay_o_dau_cung_tu_thay_ban_da_cai(self):
+        import types
+        kd = self.kd
+        cai, tai = os.path.join(self.goc, 'Da cai', 'BanViec.exe'), os.path.join(self.goc, 'Downloads', 'BanViec.exe')
+        viet(os.path.join(os.path.dirname(cai), 'tram.json'), '{}')
+        for p, du in ((cai, b'ban cu dang chay'), (tai, b'ban moi vua tai ve')):
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'wb') as f:
+                f.write(du)
+        lenh, mo = [], []
+
+        class GiaLap:
+            DEVNULL, PIPE = -3, -1
+
+            @staticmethod
+            def run(l, **k):
+                lenh.append(l)
+                ra = ('4321|%s\r\n4322|%s\r\n999|%s\r\n77|C:\\khac\\BanViec.exe\r\n' % (cai, cai, tai)) if l[0] == 'powershell' else ''
+                return types.SimpleNamespace(stdout=ra.encode('utf-8'), returncode=0)
+
+            @staticmethod
+            def Popen(l, **k):
+                mo.append((l, k.get('cwd')))
+        kd.subprocess, kd.sys = GiaLap, types.SimpleNamespace(frozen=True, executable=tai)
+        kd.CAU_HINH, kd.KHOI_DONG = os.path.join(os.path.dirname(tai), 'tram.json'), os.path.join(self.goc, 'khong-co.cmd')
+        self.assertEqual(kd.ban_da_cai(), [(cai, [4321, 4322])])                  # chính nó và chỗ không có tram.json không tính
+        self.assertTrue(kd.tiep_quan())
+        self.assertEqual([l for l in lenh if l[0] == 'taskkill'], [['taskkill', '/F', '/PID', '4321'], ['taskkill', '/F', '/PID', '4322']])
+        with open(cai, 'rb') as f:
+            self.assertEqual(f.read(), b'ban moi vua tai ve')                     # bản đã cài nay là bản vừa tải
+        self.assertEqual((mo, sorted(os.listdir(os.path.dirname(cai)))), ([([cai], os.path.dirname(cai))], ['BanViec.exe', 'tram.json']))
+        lenh.clear()
+        mo.clear()
+        kd._TOI.clear()
+        self.assertTrue(kd.tiep_quan(nen=True))                                   # bấm lần nữa: bản đã cài giống hệt rồi, không dừng ai, chỉ gọi nó lên
+        self.assertEqual(([l for l in lenh if l[0] == 'taskkill'], mo), ([], [([cai, '--nen'], os.path.dirname(cai))]))
+        viet(kd.CAU_HINH, '{}')                                                   # chính nó là bản đã cài (có tram.json nằm cạnh): chạy bình thường
+        self.assertFalse(kd.tiep_quan())
+        os.remove(kd.CAU_HINH)
+        os.remove(os.path.join(os.path.dirname(cai), 'tram.json'))                # máy chưa cài Bàn Việc bao giờ: file này tự cài như lần đầu
+        self.assertFalse(kd.tiep_quan())
+        viet(os.path.join(os.path.dirname(cai), 'tram.json'), '{}')
+        viet(kd.KHOI_DONG, '@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (os.path.dirname(cai), cai))
+        GiaLap.run = staticmethod(lambda l, **k: types.SimpleNamespace(stdout=b'', returncode=0))
+        self.assertEqual(kd.ban_da_cai(), [(cai, [])])                            # bản đã cài đang không chạy: vẫn tìm ra nhờ lối tự chạy lúc bật máy
+        kd.sys = types.SimpleNamespace(frozen=False, executable=tai)
+        self.assertFalse(kd.tiep_quan())                                          # chạy từ mã nguồn thì không thay ai
+
+
 class _SePayGia(http.server.BaseHTTPRequestHandler):
     """Cổng SePay giả chạy ngay trên máy thử: trả giao dịch theo trang, từ chối khoá sai, và có một đường dẫn chuyển hướng để thử khoá không đi theo."""
     ds, khoa, goi = [], 'khoa-thu-nghiem-sepay-0123456789', []
@@ -3986,6 +4115,7 @@ class BanViecTuLo(unittest.TestCase):
         self.assertEqual([hop_thu.can_bu(a, ph, now) for a in (cu, moi_roi, nghi, [])], [False] * 4)                 # mới phát hành một phút: để bàn tự cập nhật qua thư mục Chung đã
         tre = dict(ph, luc=now - 1000)
         self.assertEqual([hop_thu.can_bu(a, tre, now) for a in (cu, moi_roi, nghi, [], [{'active': True, 'tram': 0}])], [True, False, False, False, False])
+        self.assertEqual([hop_thu.can_bu(cu, ph, now, thay) for thay in (None, True, False)], [False, False, True])   # bàn tự kể là chưa thấy thư mục Chung: đặt ngay, khỏi chờ đường chính
         self.assertEqual(hop_thu.can_bu(cu, None, now), False)
         self.assertTrue(hop_thu.dat_ban_moi(KHO, 'Binh', nguon, tre))
         self.assertEqual(sorted(os.listdir(hop)), ['Tram.exe', 'phien-ban.json'])

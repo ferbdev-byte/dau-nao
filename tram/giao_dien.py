@@ -122,7 +122,7 @@ def trang_thai_chung(tk=None, doi=False):
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
-             'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': False, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
+             'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
              'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi))}
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
     for u in s.get('staff') or []:
@@ -258,9 +258,10 @@ class H(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b)
         elif duong == '/api/state':
+            S['xem_luc'] = time.time()                   # có cửa sổ đang mở: Bàn Việc không tự thay mình sau lưng người dùng, mà mời bấm cập nhật
             self._json(200, trang_thai_chung(self._tk(), khoa.phai_doi(S['thu_muc'], self._ma_phien())))
         elif self.path == '/api/ping':
-            self._json(200, {'tram': True})
+            self._json(200, {'tram': True, 'phien_ban': tram.PHIEN_BAN})
         elif not self._tk():
             self._json(401, CHUA_VAO)
         elif duong == '/api/ke-toan':
@@ -313,9 +314,12 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
             self._bo_than()
             return self._json(403, {'loi': 'Không được phép.'})
-        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat') and not self._tk():
+        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat') and not self._tk():
             self._bo_than()
             return self._json(401, CHUA_VAO)
+        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung'):
+            self._bo_than()                                # đã có bản mới: phải cập nhật rồi mới dùng tiếp. Trang che màn hình bằng nút Cập nhật; đây là chốt phía sau nó
+            return self._json(409, {'loi': 'Có bản Bàn Việc mới. Bấm Cập nhật để dùng tiếp.', 'cap_nhat': True})
         if self.path == '/api/gui':
             return self._gui()
         if self.path == '/api/ke-toan/gui':     # kế toán thả file sổ sách: vào Ke-toan\<ngày hôm nay>, Syncthing tự đưa về máy chủ
@@ -411,9 +415,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 os.makedirs(p, exist_ok=True)
             ok = os.path.exists(p) and _mo(p)
             return self._json(200, {'ok': ok} if ok else {'loi': 'Không mở được. Thư mục: ' + goc})
-        if self.path == '/api/cap-nhat':
+        if self.path == '/api/cap-nhat':           # một lần bấm: Bàn Việc tự thay bản mới rồi chạy lại, trang tự tải lại. Không cần đăng nhập: nó chỉ chạy bản đã kiểm mã băm
             f = S.get('cap_nhat')
-            return self._json(200, {'ok': True} if f and f() else {'loi': 'Chưa có bản mới, hoặc bản mới chưa về trọn. Thử lại sau vài phút.'})
+            if f and f():
+                return self._json(200, {'ok': True})
+            S.update(ban_moi=False, ban_moi_tu=time.time() + 1800)   # không thay được (file bị giữ, thư mục không cho ghi): mở lại cho dùng tiếp, nửa giờ sau mời lại
+            return self._json(200, {'loi': 'Chưa cập nhật được: bản mới chưa về trọn, hoặc Bàn Việc không ghi được vào thư mục của nó. Bạn dùng tiếp được; nửa giờ nữa Bàn Việc mời lại.'})
         if self.path == '/api/dung':
             self._json(200, {'ok': True})
             threading.Timer(0.4, lambda: os._exit(0)).start()
