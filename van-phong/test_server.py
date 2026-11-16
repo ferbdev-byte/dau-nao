@@ -2694,6 +2694,19 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.assertEqual(tai_lieu.xep(self.kho, self.db, now=time.time() + 600), [])       # không bị chép lại ra kho chung
         self.assertEqual(tai_lieu.thong_ke(self.db)['mau'], 1)                              # sửa lại cùng một file: thay mẫu cũ, không chồng thêm
 
+    def test_tim_khong_vo_tai_lieu_khong_lien_quan_va_bat_duoc_khuc_giua_ten_file(self):
+        self.day('NhanvienD', 'phieu.txt', 'PHIEU CHI mua van phong pham cho to bao ve ' * 4)
+        self.day('NhanvienD', 'bg.txt', 'BAO GIA nhom phe lieu cho cong ty Hoa Phat ' * 4)
+        self.day('NhanvienD', 'tt.txt', 'DE NGHI THANH TOAN dot hai cho trung tam y te Vinh Phong ' * 4)
+        self.day('NhanvienD', 'zxqkjh8812_final.txt', 'noi dung gi do khong lien quan ' * 4)
+        tai_lieu.quet(self.kho, self.db)
+        ten = lambda q: sorted(d['ten'] for d in tai_lieu.tim(self.db, q)[0])      # noqa: E731
+        self.assertEqual(ten('thanh toan vinh phong'), ['tt.txt'])
+        self.assertEqual(ten('thanh toan vinh long cuu'), ['tt.txt'])              # không đủ mọi từ nhưng trúng quá nửa: vẫn ra
+        self.assertEqual(ten('giay phep moi truong phong'), [])                    # chỉ dính một chữ "phong" trong năm: không vơ phiếu chi văn phòng phẩm vào
+        self.assertEqual(ten('qkjh88'), ['zxqkjh8812_final.txt'])                  # gõ một khúc giữa cái tên gõ bừa
+        self.assertEqual((ten('100%'), ten('zz_khong_co')), ([], []))
+
     def test_chot_ngay_dem_theo_ban_va_bao_cao(self):
         now = time.time()
         self.day('NhanvienD', 'f1.txt', 'HOP DONG mua ban sat vun voi ong A ' * 5)
