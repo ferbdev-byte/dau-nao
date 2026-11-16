@@ -202,7 +202,7 @@ def trang_thai():
     gui.sort(key=lambda x: -x['luc'])
     song = sum(1 for th in S['luong'] if th.is_alive())
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song, 'ban_moi': bool(S.get('ban_moi')),
+            'bat_dau': S['bat_dau'], 'song': song, 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}

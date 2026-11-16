@@ -4275,6 +4275,29 @@ class BanViecTuLo(unittest.TestCase):
         self.assertEqual(kd.st_duong('Chung', tep), os.path.join(cho_exe, 'Chung'))
         self.assertEqual(len(hoi), 2)
 
+    def test_khong_co_claude_code_ban_viec_van_chay_va_van_duoc_cap_nhat(self):
+        """Máy chỉ gửi, lấy giấy tờ và làm sổ sách không buộc phải có Claude Code; Claude Code cài kiểu khác thì Bàn Việc vẫn tìm ra."""
+        nha = os.path.join(self.goc, 'Users', 'Hoa')
+        os.environ.update(HOME=nha, USERPROFILE=nha, PATH=os.path.join(self.goc, 'khong-co-gi'), APPDATA=os.path.join(nha, 'AppData', 'Roaming'), LOCALAPPDATA=os.path.join(nha, 'AppData', 'Local'))
+        os.environ.pop('TRAM_CLAUDE', None)
+        self.assertIsNone(tram.tim_claude())
+        npm = os.path.join(nha, 'AppData', 'Roaming', 'npm', 'claude.cmd')
+        viet(npm, '@echo off')
+        self.assertEqual(tram.tim_claude(), npm)                                  # cài bằng npm
+        wg = os.path.join(nha, 'AppData', 'Local', 'Microsoft', 'WinGet', 'Links', 'claude.exe')
+        viet(wg, 'x')
+        self.assertEqual(tram.tim_claude(), wg)                                   # cài bằng winget, PATH của chương trình đang mở chưa kịp có
+        ph, now = {'phien_ban': 16, 'luc': time.time() - 7200, 'sha256': 'a' * 64, 'size': 1}, time.time()
+        self.assertEqual([hop_thu.can_bu([], ph, now), hop_thu.can_bu([], ph, now, None, 15), hop_thu.can_bu([], ph, now, None, 16), hop_thu.can_bu([{'active': True, 'tram': 16}], ph, now, None, 15)],
+                         [False, True, False, False])                             # bàn không có trợ lý: máy chủ theo số bản Bàn Việc tự kể để đưa bản mới
+        cu = dict(giao_dien.S)
+        giao_dien.S.update(thu_muc=self.goc, tac_nhan=[], luong=[], bat_dau=time.time(), tro_ly=False)
+        self.assertEqual((giao_dien.trang_thai()['tro_ly'], giao_dien.trang_thai()['song']), (False, 0))
+        giao_dien.S.pop('tro_ly')
+        self.assertTrue(giao_dien.trang_thai()['tro_ly'])
+        giao_dien.S.clear()
+        giao_dien.S.update(cu)
+
     def test_file_tha_vao_bi_tu_choi_thi_noi_dung_ly_do(self):
         import io
         for ten, dai, can in (('a.txt', 0, 'File rỗng (0 byte)'), ('', 5, 'Tên file không dùng được'), (' ... ', 5, 'Tên file không dùng được'), ('a.txt', giao_dien.GUI_TOI_DA + 1, 'lớn hơn 300 MB')):
