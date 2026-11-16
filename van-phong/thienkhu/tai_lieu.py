@@ -302,6 +302,16 @@ def tim(db, hoi, n=SO_KET_QUA):
             q = noi.join('"%s"*' % t for t in tk)
             rs = c.execute('SELECT ' + COT + ' FROM tim JOIN tl ON tl.id = tim.rowid '
                            'WHERE tim MATCH ? ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0) LIMIT ?', (q, n)).fetchall()
+            if rs and not chat and len(tk) >= 3:
+                # nới thành "có từ nào hay từ đó" thì dễ vơ cả tài liệu chỉ dính một chữ thường gặp: giữ những tài liệu có từ một nửa số từ trở lên
+                can = (len(tk) + 1) // 2
+                giu = []
+                for r in rs:
+                    chu = ' '.join(x or '' for x in (c.execute('SELECT ten, duong, chu, nhan FROM tim WHERE rowid=?', (r[0],)).fetchone() or ()))
+                    co = set(re.findall(r'[0-9a-z]+', chu))
+                    if sum(1 for t in tk if t in co or any(x.startswith(t) for x in co)) >= can:
+                        giu.append(r)
+                rs = giu
             if rs:
                 ds = bo_trung([_dong(r) for r in rs])
                 if chat and len(ds) > 1:
@@ -310,6 +320,14 @@ def tim(db, hoi, n=SO_KET_QUA):
                     if len(dung) == 1:
                         return dung + [d for d in ds if d is not dung[0]], True
                 return ds, chat and len(ds) == 1
+        # tên file kiểu gõ bừa, mã dài: người hỏi gõ một khúc ở giữa tên thì chỉ mục theo từ không bắt được. Tìm thẳng khúc đó trong tên file và tên đã đặt
+        khuc = ' '.join(str(hoi).split()).lower()
+        if len(khuc) >= 3:
+            mau = '%' + khuc.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+            rs = c.execute('SELECT ' + COT + " FROM tl WHERE lower(ten) LIKE ? ESCAPE '\\' OR lower(nhan) LIKE ? ESCAPE '\\' ORDER BY mtime DESC LIMIT ?", (mau, mau, n)).fetchall()
+            if rs:
+                ds = bo_trung([_dong(r) for r in rs])
+                return ds, len(ds) == 1
         return [], False
     finally:
         c.close()
