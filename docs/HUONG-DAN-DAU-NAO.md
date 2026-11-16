@@ -5,7 +5,7 @@ File này dành cho Claude khi làm việc với kho giấy tờ của công ty.
 ## Cấu trúc kho
 - `C:\Kho\Nhan-vien\<Ten>\` : thư mục riêng của từng nhân viên, đồng bộ 2 chiều với máy của họ qua Syncthing.
 - `C:\Kho\Chung\<Phong-ban>\` : thư mục chung theo phòng ban, chỉ thành viên phòng ban đó được đồng bộ.
-- `C:\Kho\_DAU-NAO\` : chỗ của đầu não: hướng dẫn này, báo cáo hằng ngày (`Bao-cao\`), file chờ xóa (`Cho-xoa\`).
+- `C:\Kho\_DAU-NAO\` : chỗ của đầu não: mã và tài liệu (hướng dẫn này ở `docs\`), báo cáo hằng ngày (`Bao-cao\`), file chờ xóa (`Cho-xoa\`).
 
 ## Quy tắc
 1. Không xóa file của nhân viên. Muốn dọn thì chuyển vào `C:\Kho\_DAU-NAO\Cho-xoa\` và ghi lý do vào báo cáo.

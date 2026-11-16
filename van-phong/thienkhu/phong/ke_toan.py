@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Phòng Kế toán: hệ thống kế toán của công ty chạy ở nơi khác; trung tâm chỉ canh nó sống hay chết và đếm việc đang chờ.
 
-Hợp đồng với bên kế toán nằm trong KET-NOI-KE-TOAN.md. Phần gọi mạng nằm trong thienkhu/ke_toan.py.
+Hợp đồng với bên kế toán nằm trong docs/KET-NOI-KE-TOAN.md. Phần gọi mạng nằm trong thienkhu/ke_toan.py.
 """
 from .. import ke_toan as cong
 from ..mien import khoang
@@ -45,7 +45,7 @@ class KeToan(Phong):
     def the(self, tt, now):
         if not tt.get('configured'):
             return {'st': 'off', 'off': True, 'pill': 'Chưa nối', 'text': 'Chưa nối hệ thống kế toán',
-                    'detail': 'Chưa có địa chỉ hệ thống kế toán trong cấu hình của máy host (khoá ke_toan_web và ke_toan_api, xem KET-NOI-KE-TOAN.md).'}
+                    'detail': 'Chưa có địa chỉ hệ thống kế toán trong cấu hình của máy host (khoá ke_toan_web và ke_toan_api, xem docs\\KET-NOI-KE-TOAN.md).'}
         if not tt.get('checked'):
             return {'st': 'wait', 'off': False, 'pill': '', 'text': 'Đang hỏi thăm hệ thống kế toán', 'detail': 'Đang hỏi thăm hệ thống kế toán lần đầu…'}
         hong, v = self._hong(tt), tt.get('tasks')
@@ -62,7 +62,7 @@ class KeToan(Phong):
         elif v and v.get('code') == 404:
             viec, text = 'Đã có khoá đọc, nhưng bên hệ thống kế toán chưa mở cổng đếm việc cho trung tâm.', 'Đang chạy'
         else:
-            viec, text = ('Chưa đếm được việc đang chờ.' if tt.get('key') else 'Chưa đếm việc đang chờ: máy host chưa có khoá đọc (xem KET-NOI-KE-TOAN.md).'), 'Đang chạy'
+            viec, text = ('Chưa đếm được việc đang chờ.' if tt.get('key') else 'Chưa đếm việc đang chờ: máy host chưa có khoá đọc (xem docs\\KET-NOI-KE-TOAN.md).'), 'Đang chạy'
         ms = (tt.get('api') or {}).get('ms')
         return {'st': 'ready', 'off': False, 'pill': '', 'text': text,
                 'detail': 'Trang web và máy chủ của hệ thống kế toán đều trả lời%s, hỏi thăm lần cuối %s trước. %s Trung tâm chỉ đọc số đếm, không lấy số tiền hay nội dung sổ sách.'
@@ -82,7 +82,7 @@ class KeToan(Phong):
             W.append({'muc': VUA, 'ma': 'ke-toan-viec', 'text': 'Kế toán có %d việc đang chờ: %s.' % (v['total'], ke), 'lenh': 'mo', 'nut': 'Mở Kế toán'})
         elif v.get('code') in (401, 403):
             W.append({'muc': THAP, 'ma': 'ke-toan-khoa', 'text': 'Hệ thống kế toán từ chối khoá đọc của trung tâm nên chưa đếm được việc đang chờ.',
-                      'goi_y': 'Khoá trong file ke-toan.khoa trên máy host phải khớp với khoá đặt bên hệ thống kế toán (xem KET-NOI-KE-TOAN.md).'})
+                      'goi_y': 'Khoá trong file ke-toan.khoa trên máy host phải khớp với khoá đặt bên hệ thống kế toán (xem docs\\KET-NOI-KE-TOAN.md).'})
         return W
 
     def lenh(self, tt):
@@ -90,7 +90,7 @@ class KeToan(Phong):
 
     def lam(self, lenh, tt):
         if not (self.web or self.api):
-            return {'error': 'Chưa cấu hình địa chỉ hệ thống kế toán (xem KET-NOI-KE-TOAN.md).'}
+            return {'error': 'Chưa cấu hình địa chỉ hệ thống kế toán (xem docs\\KET-NOI-KE-TOAN.md).'}
         if lenh == 'hoi':
             return {'msg': 'Đang hỏi lại hệ thống kế toán, kết quả hiện sau ít giây.', 'hoi_ngay': True}
         if lenh == 'mo':

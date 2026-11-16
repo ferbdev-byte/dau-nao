@@ -4,7 +4,7 @@
     python tram.py "C:\\BaoLongScrap"              chạy mãi, 20 giây xem hộp thư một lần
     python tram.py "C:\\BaoLongScrap" --mot-lan    làm hết việc đang chờ rồi thoát
 
-Bàn Việc lo phần giao thức trong GIAO-THUC.md: nhận việc bằng cách chuyển file, báo nhịp tim, ghi kết quả, trả việc.
+Bàn Việc lo phần giao thức trong docs/GIAO-THUC.md: nhận việc bằng cách chuyển file, báo nhịp tim, ghi kết quả, trả việc.
 Claude chỉ lo phần làm việc, và chỉ được đọc, ghi trong thư mục làm việc này.
 Claude viết văn bản thành file .md và bảng tính thành file .csv; Bàn Việc dựng bản Word và Excel từ đó.
 File Word và Excel có sẵn thì Bàn Việc chép phần chữ ra để Claude đọc được.

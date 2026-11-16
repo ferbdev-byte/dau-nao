@@ -114,7 +114,7 @@ class ThuKho(Phong):
         if not rc:
             return {'error': 'Chưa cài rclone trên máy host.'}
         if not cloud and not ext:
-            return {'error': 'Chưa có nơi nhận bản sao lưu: rclone chưa có remote tên "%s" và chưa cắm ổ ngoài có nhãn SAOLUU. Xem HUONG-DAN-SAO-LUU.md.' % self.remote}
+            return {'error': 'Chưa có nơi nhận bản sao lưu: rclone chưa có remote tên "%s" và chưa cắm ổ ngoài có nhãn SAOLUU. Xem docs\\HUONG-DAN-SAO-LUU.md.' % self.remote}
         if not self.khoa.acquire(blocking=False):
             return {'error': 'Thủ Kho đang sao lưu dở, chờ xong lượt này đã.'}
 

@@ -97,7 +97,7 @@ def main():
                 break
             time.sleep(1)
         else:
-            message('Máy chủ không lên sau 40 giây. Xem van-phong\\server.log và SO-TAY-SU-CO.md.')
+            message('Máy chủ không lên sau 40 giây. Xem van-phong\\server.log và docs\\SO-TAY-SU-CO.md.')
             return
     try:
         import webview
