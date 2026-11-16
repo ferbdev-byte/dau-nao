@@ -58,7 +58,7 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 - `KIEN-TRUC.md`: nguyên tắc, mô hình miền, bất biến, cấu trúc mã. Sửa mã mà trái mục "Nguyên tắc" hoặc "Bất biến" thì mã sai.
 - `GIAO-THUC.md`: đặc tả hộp thư. Giao thức chỉ được thêm, không đổi nghĩa cái đã có.
-- Quy tắc mới viết vào `van-phong/thienkhu/mien.py` (không vào ra), phần đụng đĩa hay mạng viết thành bộ chuyển riêng; `server.py` chỉ lắp ráp. Mỗi thay đổi kèm kiểm thử trong `van-phong/test_server.py`.
+- Quy tắc mới viết vào `van-phong/thienkhu/mien.py` (không vào ra), phần đụng đĩa hay mạng viết thành bộ chuyển riêng; `server.py` chỉ lắp ráp. Mỗi thay đổi kèm kiểm thử trong `tests/` (mỗi vùng một file `test_*.py`; đổi dạng một file trong hộp thư thì thêm mẫu ở `tests/mau-hop-thu`); chạy hết bằng `python van-phong/test_server.py`.
 
 ## Phòng ban là mô-đun
 

@@ -1,0 +1,104 @@
+# -*- coding: utf-8 -*-
+"""Khung chung của mọi kiểm thử: một kho tạm, một máy chủ tạm ở cổng khác, các mô-đun của máy chủ và của Bàn Việc đã nạp sẵn.
+
+Không đụng tới kho thật hay máy chủ đang chạy. Mỗi file test_*.py lấy mọi thứ ở đây bằng `from khung import *`.
+Chạy mọi kiểm thử: python van-phong/test_server.py. Kho tạm và máy chủ tạm được dọn khi chạy xong.
+"""
+import atexit, datetime, hashlib, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile  # noqa: F401,E401
+
+GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # gốc repo
+HERE = os.path.join(GOC, 'van-phong')                               # mã của máy chủ
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+TMP = tempfile.mkdtemp(prefix='thienkhu-test-')
+KHO = os.path.join(TMP, 'Kho')
+for d in ('Nhan-vien/An', 'Nhan-vien/Binh', 'Chung/Ke-toan', '_DAU-NAO/Bao-cao'):
+    os.makedirs(os.path.join(KHO, d))
+with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Hop dong 01.docx'), 'w') as f:
+    f.write('x' * 2000)
+with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Mật khẩu ngân hàng.txt'), 'w', encoding='utf-8') as f:
+    f.write('bi mat')
+_s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.close()  # noqa: E702
+os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
+spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
+srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)  # noqa: E702
+from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402,F401
+from thienkhu import ocr as _ocr  # noqa: E402
+_ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, kể cả trên máy đã cài; kiểm thử nào cần thì tự thay
+srv.SO_TAY, srv.TIEN_LE = os.path.join(TMP, 'SO-TAY.md'), os.path.join(TMP, 'tien-le.jsonl')   # sổ tay và tiền lệ thử nằm ngoài kho thử
+from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402,F401
+from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402,F401
+from thienkhu.phong.marketing import Marketing as PhongMarketing  # noqa: E402,F401
+from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402,F401
+_spec = importlib.util.spec_from_file_location('tram', os.path.join(GOC, 'tram', 'tram.py'))
+tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # noqa: E702  (trạm chạy trên máy nhân viên)
+sys.modules['tram'] = tram; sys.path.insert(0, os.path.join(GOC, 'tram'))  # noqa: E702
+import khoa, giao_dien  # noqa: E402,E401,F401  (khoá và máy chủ giao diện của Bàn Việc)
+import ke_toan as so_sach_bv  # noqa: E402,F401  (thư mục sổ sách kế toán trên Bàn Việc; ke_toan ở trên là mô-đun nối hệ thống kế toán ngoài của máy chủ)
+from thienkhu.phong.so_sach import SoSach as PhongSoSach  # noqa: E402,F401
+from thienkhu.phong.ngan_hang import NganHang as PhongNganHang  # noqa: E402,F401
+from thienkhu.phong import drive as phong_drive  # noqa: E402,F401
+import gop_y as gy_bv  # noqa: E402,F401  (góp ý trên Bàn Việc)
+from thienkhu import gop_y  # noqa: E402,F401
+import ngan_hang as nh_bv  # noqa: E402,F401  (tiền ngân hàng chờ giải trình trên Bàn Việc; ngan_hang ở trên là mô-đun của máy chủ)
+tai_khoan.VONG = 100000   # kiểm thử băm ít vòng cho nhanh; bản thật dùng 600.000 vòng
+srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
+srv.KN_BAT = False     # sổ kinh nghiệm tắt trong các kiểm thử khác, để lời giao việc của chúng không đổi; lớp KinhNghiem tự bật
+srv.BEAT = os.path.join(TMP, 'canh-gac.beat')
+srv.backup_targets = lambda: (None, False, None)  # không bao giờ chạy sao lưu thật trong lúc kiểm thử
+srv.notify_cfg = lambda: None  # không bao giờ gửi tin thật
+cur = srv.walk(); srv.stats(cur); srv.last_cur.update(cur)  # noqa: E702
+httpd = srv.S(('127.0.0.1', PORT), srv.H)
+threading.Thread(target=httpd.serve_forever, daemon=True).start()
+BASE = 'http://127.0.0.1:%d' % PORT
+CA_CHOT_THAT = srv.ca_chot
+srv.ca_chot = lambda now=None: None      # kiểm thử chạy giờ nào cũng như nhau: mặc định không ở trong ca chốt ngày (sau 19 giờ máy làm tám file một lượt)
+
+
+def post(path, body, headers=None):
+    h = {'Content-Type': 'application/json', 'X-DauNao': '1'} if headers is None else headers
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode('utf-8'), headers=h, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, json.loads(r.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        e.read()
+        return e.code, None
+
+
+def luc_an_toan(du=300):
+    """Giờ lúc này; khi sắp sang ngày mới thì lùi lại vài phút, để các mốc "vài chục giây sau" trong một kiểm thử không rơi sang hôm sau."""
+    now, mai = time.time(), time.mktime((datetime.date.today() + datetime.timedelta(days=1)).timetuple())
+    return now if mai - now > du else mai - du - 1
+
+
+def viet(p, text):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def trang_goc(**doi):
+    """Bản trạng thái mẫu cho các quy tắc cần để ý: mọi thứ bình thường. Khoá nào truyền vào thì thay khoá đó."""
+    s = {'sync': {'running': True, 'unsafe': []}, 'cookie': {'count': 0}, 'report': {'today': True}, 'ao': {'ok': True},
+         'backup': {'installed': True, 'cloud': True, 'ext': None, 'last': 1000.0},
+         'update': {'ok': True, 'branch': 'main', 'behind': 0, 'dirty': False},
+         'staff_base': [{'name': 'An', 'last': 990.0, 'inbox_old': None, 'doing_old': None}]}
+    s.update(doi)
+    return s
+
+
+_DA_DON = []
+
+
+def don():
+    """Tắt máy chủ tạm và xoá kho tạm. Gọi nhiều lần cũng được; chạy kiểu nào thì lúc thoát cũng tự gọi."""
+    if _DA_DON:
+        return
+    _DA_DON.append(1)
+    httpd.shutdown()
+    httpd.server_close()
+    shutil.rmtree(TMP, ignore_errors=True)
+
+
+atexit.register(don)
