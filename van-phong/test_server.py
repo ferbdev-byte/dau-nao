@@ -4381,6 +4381,37 @@ class BanViecTuLo(unittest.TestCase):
         kd.st_may_nay = lambda *a, **k: (_ for _ in ()).throw(OSError('không có Syncthing'))
         self.assertFalse(kd.st_cho_thu_muc_moi())
 
+    def test_ban_moi_co_gi_di_cung_phieu_va_toi_man_hinh_cap_nhat(self):
+        """Cập nhật thì phải nói cho người dùng biết cập nhật cái gì: các dòng thay đổi đi theo phiếu phát hành, qua cả đường hộp thư, tới màn hình cập nhật."""
+        import hashlib
+        self.assertIn(tram.PHIEN_BAN, tram.THAY_DOI)                                 # bản đang viết phải có lời cho người dùng
+        self.assertTrue(all(isinstance(d, str) and 10 < len(d) <= 200 for ds in tram.THAY_DOI.values() for d in ds))
+        gan = tram.thay_doi_gan()
+        self.assertEqual((len(gan) <= tram.THAY_DOI_GIU, str(tram.PHIEN_BAN) in gan), (True, True))
+        self.assertEqual(tram.thay_doi_sach({'9': ['bản chín'], '8': ['bản tám'], '7': ['bản bảy']}, 7), ['bản chín', 'bản tám'])     # chỉ những bản mới hơn bản đang chạy, mới trước
+        self.assertEqual(tram.thay_doi_sach({'9': ['a\nb  c', 5, 'x' * 500], 'la': ['bỏ'], '8': 'không phải danh sách'}, 0), ['a b c', 'x' * 200])   # phiếu là dữ liệu: chỉ lấy chữ, cắt ngắn
+        self.assertEqual((tram.thay_doi_sach(None), tram.thay_doi_sach({'9': ['d%d' % i for i in range(30)]}, 0, 4)), ([], ['d0', 'd1', 'd2', 'd3']))
+        nguon, moi = os.path.join(self.goc, 'Chung', 'Claude', 'tram'), b'ban moi' * 50
+        viet(os.path.join(nguon, 'x'), '')
+        with open(os.path.join(nguon, 'Tram.exe'), 'wb') as f:
+            f.write(moi)
+        ban = tram.PHIEN_BAN + 1
+        viet(os.path.join(nguon, 'phien-ban.json'), json.dumps({'sha256': hashlib.sha256(moi).hexdigest(), 'size': len(moi), 'luc': time.time(), 'phien_ban': ban, 'thay_doi': {str(ban): ['Có nút mới.'], str(tram.PHIEN_BAN): ['Đã có rồi.']}}))
+        ph = hop_thu.ban_phat_hanh(nguon)
+        self.assertEqual(ph['thay_doi'][str(ban)], ['Có nút mới.'])
+        self.assertEqual(self.kd.ban_moi_gi(os.path.join(nguon, 'Tram.exe')), ['Có nút mới.'])
+        nha = os.path.join(KHO, 'Nhan-vien', 'Binh')
+        self.addCleanup(shutil.rmtree, os.path.join(nha, '_hop-thu', 'cap-nhat'), True)
+        self.assertTrue(hop_thu.dat_ban_moi(KHO, 'Binh', nguon, ph))
+        self.assertEqual(self.kd.ban_moi_gi(os.path.join(nha, '_hop-thu', 'cap-nhat', 'Tram.exe')), ['Có nút mới.'])              # qua đường hộp thư vẫn còn
+        self.assertEqual(self.kd.ban_moi_gi(os.path.join(self.goc, 'khong-co', 'Tram.exe')), [])
+        cu = dict(giao_dien.S)
+        giao_dien.S.update(thu_muc=self.goc, tac_nhan=[], luong=[], bat_dau=time.time(), ban_moi=True, ban_moi_gi=['Có nút mới.'])
+        t = giao_dien.trang_thai_chung()['tram']                                     # chưa đăng nhập cũng thấy: màn hình cập nhật che cả màn hình khoá
+        self.assertEqual((t['ban_moi'], t['ban_moi_gi'], t['thay_doi']), (True, ['Có nút mới.'], gan))
+        giao_dien.S.clear()
+        giao_dien.S.update(cu)
+
     def test_file_tha_vao_bi_tu_choi_thi_noi_dung_ly_do(self):
         import io
         for ten, dai, can in (('a.txt', 0, 'File rỗng (0 byte)'), ('', 5, 'Tên file không dùng được'), (' ... ', 5, 'Tên file không dùng được'), ('a.txt', giao_dien.GUI_TOI_DA + 1, 'lớn hơn 300 MB')):
