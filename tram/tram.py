@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 15
+PHIEN_BAN = 16
 HOP_THU = '_hop-thu'
 KY_NANG = '_ky-nang'
 KE_TOAN = 'Ke-toan'  # sổ sách kế toán bỏ vào cuối ngày (ke_toan.py): của người, trợ lý không ghi vào và không dựng bản Word, Excel ở đó
@@ -71,9 +71,15 @@ Việc được giao:
 
 
 def tim_claude(chi_dinh=None):
-    ung_vien = [chi_dinh, os.environ.get('TRAM_CLAUDE'), shutil.which('claude'),
-                os.path.join(os.path.expanduser('~'), '.local', 'bin', 'claude.exe'),
-                os.path.join(os.path.expanduser('~'), '.local', 'bin', 'claude')]
+    nha, e = os.path.expanduser('~'), os.environ.get
+    ung_vien = [chi_dinh, e('TRAM_CLAUDE'), shutil.which('claude'),
+                os.path.join(nha, '.local', 'bin', 'claude.exe'), os.path.join(nha, '.local', 'bin', 'claude')]
+    # Claude Code cài kiểu khác (winget, npm, bản cài cũ), hoặc vừa cài xong mà Windows chưa nạp lại PATH cho chương trình đang mở
+    if e('LOCALAPPDATA'):
+        ung_vien += [os.path.join(e('LOCALAPPDATA'), 'Microsoft', 'WinGet', 'Links', 'claude.exe'), os.path.join(e('LOCALAPPDATA'), 'Programs', 'claude-code', 'claude.exe')]
+    if e('APPDATA'):
+        ung_vien += [os.path.join(e('APPDATA'), 'npm', 'claude.cmd')]
+    ung_vien += [os.path.join(nha, '.claude', 'local', 'claude.exe'), os.path.join(nha, '.claude', 'local', 'claude.cmd'), os.path.join(nha, '.claude', 'local', 'claude')]
     for p in ung_vien:
         if p and os.path.exists(p):
             return p
