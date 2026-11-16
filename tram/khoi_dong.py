@@ -671,6 +671,35 @@ def cap_nhat(p, nen=True):
     return True
 
 
+DA_XEM = os.path.join(GOC, 'ban-da-xem.json')
+
+
+def ban_da_xem(vua_cai=False):
+    """Bản Bàn Việc mà người dùng máy này đã được báo là có gì mới. Nhớ trong một file cạnh BanViec.exe, không nhớ trong trình duyệt:
+    cửa sổ Bàn Việc có thể mở bằng trình duyệt khác, và bản tự thay ngầm lúc không ai mở cửa sổ vẫn phải được báo ở lần mở sau.
+    Chưa có file: máy vừa cài thì coi như đã xem bản đang chạy; máy cài từ trước (lên từ bản chưa biết ghi file này) thì coi như mới xem tới bản liền trước."""
+    try:
+        with open(DA_XEM, encoding='utf-8') as f:
+            b = json.load(f).get('ban')
+        if isinstance(b, int) and not isinstance(b, bool) and 0 < b <= tram.PHIEN_BAN:
+            return b
+    except (OSError, ValueError, AttributeError):
+        pass
+    b = tram.PHIEN_BAN if vua_cai else tram.PHIEN_BAN - 1
+    ghi_da_xem(b)
+    return b
+
+
+def ghi_da_xem(ban=None):
+    try:
+        with open(DA_XEM + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump({'ban': tram.PHIEN_BAN if ban is None else ban}, f)
+        os.replace(DA_XEM + '.tmp', DA_XEM)
+        return True
+    except OSError:
+        return False
+
+
 def doc_cau_hinh():
     try:
         with open(CAU_HINH, encoding='utf-8') as f:
@@ -744,7 +773,9 @@ def main():
             if not nen:
                 giao_dien.mo_cua_so(cong)
             return 0
-    c = doc_cau_hinh() or cai_dat()
+    c = doc_cau_hinh()
+    vua_cai = not c
+    c = c or cai_dat()
     if not c:
         return 2
     if not (c.get('chung') and os.path.isdir(c['chung'])):   # thư mục Chung được chia sẻ sau lúc cài: tự nhận, khỏi phải cài lại
@@ -761,7 +792,7 @@ def main():
     if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca
         time.sleep(3)
         return 0
-    return chay_ca(c, nen)
+    return chay_ca(c, nen, vua_cai)
 
 
 def danh_sach_tac_nhan(c):
@@ -779,7 +810,7 @@ def danh_sach_tac_nhan(c):
     return ds
 
 
-def chay_ca(c, nen=False):
+def chay_ca(c, nen=False, vua_cai=False):
     """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư."""
     claude = tram.tim_claude()      # không có Claude Code thì Bàn Việc vẫn chạy: gửi, lấy giấy tờ, sổ sách, cập nhật đều không cần trợ lý. Chỉ việc được giao là chưa có ai nhận
     if not claude:
@@ -818,6 +849,12 @@ def chay_ca(c, nen=False):
     print('Bàn Việc đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
     giao_dien.S['tro_ly'] = bool(claude)
+    giao_dien.S['ban_da_xem'] = ban_da_xem(vua_cai)
+
+    def da_hieu():
+        if ghi_da_xem():
+            giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
+    giao_dien.S['da_hieu'] = da_hieu
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     if not cong:
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.')

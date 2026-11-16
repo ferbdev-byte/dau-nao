@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 19
+PHIEN_BAN = 20
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    20: ['Sau mỗi lần cập nhật, Bàn Việc hiện bảng này để nói bản mới có gì. Lần cập nhật trước chưa hiện; giờ đã sửa.',
+         'Mục Góp ý cho người điều hành nằm ở thẻ Máy này, bên dưới mục Trợ lý của tôi.'],
     19: ['Màn hình cập nhật giờ nói rõ bản mới có gì trước khi bạn bấm, và nhắc lại một lần sau khi cập nhật xong.'],
     18: ['Thêm mục Góp ý cho người điều hành ở thẻ Máy này: viết vài dòng, gửi, và xem lời đáp ngay tại đó.'],
     17: ['Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài Syncthing.'],

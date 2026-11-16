@@ -4412,6 +4412,27 @@ class BanViecTuLo(unittest.TestCase):
         giao_dien.S.clear()
         giao_dien.S.update(cu)
 
+    def test_ban_da_bao_cho_nguoi_dung_nho_canh_file_cai(self):
+        """Lên bản mới thì phải báo có gì mới, kể cả khi Bàn Việc tự thay ngầm hay cửa sổ mở bằng trình duyệt khác: nhớ trong file cạnh BanViec.exe."""
+        kd = self.kd
+        cu = kd.DA_XEM
+        kd.DA_XEM = os.path.join(self.goc, 'ban-da-xem.json')
+        self.addCleanup(setattr, kd, 'DA_XEM', cu)
+        self.assertEqual(kd.ban_da_xem(vua_cai=True), tram.PHIEN_BAN)             # máy vừa cài: không có gì để báo
+        os.remove(kd.DA_XEM)
+        self.assertEqual(kd.ban_da_xem(), tram.PHIEN_BAN - 1)                     # máy cài từ trước, lên từ bản chưa biết ghi file này: báo bản đang chạy
+        self.assertEqual(kd.ban_da_xem(vua_cai=True), tram.PHIEN_BAN - 1)         # đã có file thì theo file
+        self.assertTrue(kd.ghi_da_xem())
+        self.assertEqual(kd.ban_da_xem(), tram.PHIEN_BAN)
+        for hong in ('{hong', '[1]', json.dumps({'ban': tram.PHIEN_BAN + 5}), json.dumps({'ban': True})):
+            viet(kd.DA_XEM, hong)
+            self.assertEqual(kd.ban_da_xem(), tram.PHIEN_BAN - 1)
+        cu_s = dict(giao_dien.S)
+        giao_dien.S.update(thu_muc=self.goc, tac_nhan=[], luong=[], bat_dau=time.time(), ban_da_xem=tram.PHIEN_BAN - 1)
+        self.assertEqual(giao_dien.trang_thai_chung()['tram']['ban_da_xem'], tram.PHIEN_BAN - 1)
+        giao_dien.S.clear()
+        giao_dien.S.update(cu_s)
+
     def test_file_tha_vao_bi_tu_choi_thi_noi_dung_ly_do(self):
         import io
         for ten, dai, can in (('a.txt', 0, 'File rỗng (0 byte)'), ('', 5, 'Tên file không dùng được'), (' ... ', 5, 'Tên file không dùng được'), ('a.txt', giao_dien.GUI_TOI_DA + 1, 'lớn hơn 300 MB')):
