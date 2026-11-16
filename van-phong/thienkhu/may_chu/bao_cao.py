@@ -1,0 +1,127 @@
+# -*- coding: utf-8 -*-
+"""Báo cáo sáng (Thư Ký), những điều cần để ý, vòng tự động (báo cáo, sao lưu, nhắc việc theo giờ).
+"""
+from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
+from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+
+# ---------- viec that: bao cao, mo thu muc, quet dong bo, giao viec ----------
+# Thu Ky la mot phong ban mo-dun (thienkhu/phong/thu_ky.py): may chu gom so lieu, phong soan chu
+THU_KY = ThuKy(BAOCAO, KHO, TEN_CONG_TY, human=lambda n: human(n), nhay_cam=lambda n: sensitive(n), sact=mc.ao.SACT)
+
+
+def make_report(auto=False):
+    cur = dict(last_cur) or mc.quet.walk()
+    now = datetime.datetime.now()
+    day = time.time() - 86400
+    with lock:
+        s = json.loads(json.dumps(snap))
+    recent = sorted(((v[0], rel, v[1]) for rel, v in cur.items()
+                     if v[0] >= day and not rel.lower().startswith('_dau-nao')), reverse=True)
+    tt, dong_phong = mc.phong.phong_xem(), []
+    for ph in mc.phong.PHONG:
+        try:
+            dong = ph.bao_cao(tt.get(ph.ma) or ph.dau())
+        except Exception:      # mot phong hong khong duoc lam mat bao cao sang
+            mc.phong.phong_bao_loi(ph.ma)()
+            dong = ''
+        if dong:
+            dong_phong.append(str(dong))
+    L = []
+    try:
+        tk = quan_ly.tom_tat(quan_ly.doc_so(mc.quan_ly.SO_QD, time.time() - 86400))
+        L += ['## Quản lý trong 24 giờ qua', '']
+        L += ['- %s: tự quyết %d việc, chuyển lên người điều hành %d việc' % (m or 'khác', c[0], c[1]) for m, c in sorted(tk.items())] or ['Không có việc nào cần quyết.']
+        L += ['- Máy chủ gọi AI %d lần hôm nay (trần %s).' % (mc.tro_ly.ai_xem()['so'], mc.tro_ly.AI_TRAN or 'không đặt')]
+        gm, gc = gop_y.tom(mc.ban.gy_ds(), time.time() - 86400)
+        if gm or gc:
+            L += ['- Góp ý của các bàn: %d cái mới trong 24 giờ qua, %d cái chưa xem.' % (gm, gc)]
+        hom_qua = datetime.date.today() - datetime.timedelta(days=1)
+        dong = tai_lieu.chot_dong(tai_lieu.chot_ngay(mc.tai_lieu.TL_DB, *mc.tai_lieu._ngay_khoang(hom_qua))) if os.path.exists(mc.tai_lieu.TL_DB) else []
+        if dong:
+            L += ['', '## Giấy tờ các bàn đẩy lên hôm qua (%s)' % hom_qua.strftime('%d/%m'), ''] + dong
+        nx = os.path.join(mc.quan_ly.NX_DIR, datetime.date.today().strftime('%Y-%m-%d') + '.md')
+        if os.path.isfile(nx):
+            with open(nx, encoding='utf-8') as f:
+                L += ['', 'Nhận xét cuối ngày của quản lý:', ''] + ['- ' + ln.strip() for ln in f.read().split('\n') if ln.strip()]
+    except Exception:
+        logerr()
+    os.makedirs(BAOCAO, exist_ok=True)
+    name = THU_KY.ten_file(now, auto)
+    with open(os.path.join(BAOCAO, name), 'w', encoding='utf-8') as f:
+        f.write(THU_KY.soan(now, auto, s, recent, {'he_thong': [mc.dong_bo.GIAO_LIEN.bao_cao(s['sync']), mc.sao_luu.THU_KHO.bao_cao(s['backup'])], 'phong': dong_phong,
+                                                   'quan_ly': L, 'can_de_y': watch_list(s, bo=('chua-bao-cao',))}))
+    return name
+
+
+def workdays_since(t):
+    d, today, n = datetime.date.fromtimestamp(t), datetime.date.today(), 0
+    while d < today:
+        d += datetime.timedelta(days=1)
+        if d.weekday() < 5:
+            n += 1
+    return n
+
+
+def attention(s):
+    """Những điều cần để ý lúc này. Quy tắc nằm trong mien.can_de_y; ở đây chỉ đưa vào ổ đĩa, lính canh và đồng hồ."""
+    try:
+        du = shutil.disk_usage(KHO)
+        disk = (du.free, du.total)
+    except OSError:
+        disk = None
+    try:
+        guard = time.time() - os.path.getmtime(BEAT) < 100
+    except OSError:
+        guard = False
+    d = datetime.datetime.now()
+    now, tt = time.time(), mc.phong.phong_xem()
+    them = [w for ph in mc.phong.PHONG for w in phong.dieu_can_de_y(ph, tt.get(ph.ma) or ph.dau(), now, mc.phong.phong_bao_loi(ph.ma))]
+    return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them, khong_gui=(mc.doi_may.DOI_NGUOI,))
+
+
+def watch_list(s, bo=()):
+    W = ['- ' + w['text'] + ((' ' + w['goi_y']) if w['goi_y'] else '') for w in attention(s) if w['ma'] not in bo]
+    return ['', '## Cần để ý', ''] + (W or ['Không có gì bất thường.'])
+
+
+def auto_loop():
+    reminded = backed = None
+    seen, t_w = None, 0
+    while True:
+        try:
+            d = datetime.datetime.now()
+            if time.time() - t_w > 600 and time.time() - snap['started'] > 90:
+                t_w = time.time()
+                with lock:
+                    s0 = json.loads(json.dumps(snap))
+                cur_w = {w['text'] for w in attention(s0) if w['muc'] != mien.THAP}  # chi bao ra ngoai viec nang va vua
+                if seen is None:
+                    notify('Máy chủ vừa khởi động lúc ' + datetime.datetime.fromtimestamp(snap['started']).strftime('%H:%M %d/%m') + '.' + ((' Cần để ý:\n' + '\n'.join(sorted(cur_w))) if cur_w else ' Mọi thứ bình thường.'))
+                elif cur_w - seen:
+                    notify('Có việc mới cần để ý:\n' + '\n'.join(sorted(cur_w - seen)))
+                seen = cur_w
+            if d.hour == BACKUP_AT[0] and BACKUP_AT[1] <= d.minute < BACKUP_AT[1] + 5 and backed != d.date():
+                backed = d.date()
+                with lock:
+                    ok = snap['backup']['cloud'] or snap['backup']['ext']
+                if ok:
+                    mc.sao_luu.backup_run(auto=True)
+            if d.hour == REMIND_AT[0] and REMIND_AT[1] <= d.minute < REMIND_AT[1] + 5 and reminded != d.date() and d.weekday() < 5:
+                reminded = d.date()
+                with lock:
+                    n = snap['kho']['today']
+                emit('remind', 'Thư Ký nhắc việc 17h: hôm nay kho nhận %d file, ai còn hồ sơ thì gửi nốt trước khi nghỉ' % n)
+        except Exception:
+            logerr()
+        try:
+            now = datetime.datetime.now()
+            name = 'Bao-cao-' + now.strftime('%Y-%m-%d') + '.md'
+            if (now.hour, now.minute) >= REPORT_AT and time.time() - snap['started'] > 60 \
+                    and not os.path.exists(os.path.join(BAOCAO, name)):
+                name = make_report(auto=True)
+                with lock:
+                    k0 = dict(snap['kho'])
+                notify('Báo cáo sáng %s đã có trong Bao-cao. Kho có %d file, hôm nay %d file mới hoặc sửa.' % (name, k0['files'], k0['today']))
+        except Exception:
+            logerr()
+        time.sleep(30)
