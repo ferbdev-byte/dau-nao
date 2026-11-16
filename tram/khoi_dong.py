@@ -115,6 +115,101 @@ def st_tep():
     return ra
 
 
+_ST_GOC = {'luc': 0.0, 'ds': []}
+_ST_DA = {}
+
+
+def _st_dang_chay():
+    """Những Syncthing đang chạy trên máy này: [(số tiến trình, đường dẫn syncthing.exe)]."""
+    if os.name != 'nt':
+        return []
+    try:
+        out = subprocess.run(['powershell', '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='syncthing.exe'\" | "
+                              "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             timeout=30, creationflags=0x08000000).stdout.decode('utf-8', 'replace')
+    except Exception:
+        return []
+    return [(int(a), b.strip()) for a, _, b in (ln.strip().partition('|') for ln in out.splitlines()) if a.isdigit()][:6]
+
+
+def _thu_muc_hien_hanh(pid):
+    """Thư mục hiện hành của một tiến trình khác của cùng người dùng (Windows 64 bit), hoặc ''. Chỉ đọc, đúng cách các trình xem tiến trình vẫn làm:
+    hỏi Windows chỗ để khối thông tin của tiến trình, rồi đọc dòng thư mục hiện hành trong đó."""
+    if os.name != 'nt':
+        return ''
+    try:
+        import ctypes
+        from ctypes import wintypes
+        if ctypes.sizeof(ctypes.c_void_p) != 8:
+            return ''
+        k, nt = ctypes.WinDLL('kernel32', use_last_error=True), ctypes.WinDLL('ntdll')
+        k.OpenProcess.restype, k.OpenProcess.argtypes = wintypes.HANDLE, [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k.ReadProcessMemory.restype = wintypes.BOOL
+        k.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        nt.NtQueryInformationProcess.restype = ctypes.c_long
+        nt.NtQueryInformationProcess.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p]
+        h = k.OpenProcess(0x0400 | 0x0010, False, int(pid))      # chỉ hỏi thông tin và đọc
+        if not h:
+            return ''
+        try:
+            def doc(dia_chi, n):
+                b, da = ctypes.create_string_buffer(n), ctypes.c_size_t(0)
+                if not k.ReadProcessMemory(h, ctypes.c_void_p(dia_chi), b, n, ctypes.byref(da)) or da.value != n:
+                    raise OSError('không đọc được')
+                return b.raw
+            tt = (ctypes.c_void_p * 6)()
+            if nt.NtQueryInformationProcess(h, 0, ctypes.byref(tt), ctypes.sizeof(tt), None) != 0 or not tt[1]:
+                return ''
+            tham_so = int.from_bytes(doc(tt[1] + 0x20, 8), 'little')
+            u = doc(tham_so + 0x38, 16)
+            dai, vung = int.from_bytes(u[:2], 'little'), int.from_bytes(u[8:], 'little')
+            if not 0 < dai <= 2080 or dai % 2 or not vung:
+                return ''
+            return doc(vung, dai).decode('utf-16-le', 'replace')
+        finally:
+            k.CloseHandle(h)
+    except Exception:
+        return ''
+
+
+def st_goc(tep=''):
+    """Những chỗ mà một đường dẫn tương đối trong cấu hình Syncthing có thể được tính từ đó, chỗ chắc nhất trước: thư mục hiện hành của Syncthing đang chạy
+    (Syncthing tính đường dẫn tương đối từ đúng chỗ này), thư mục chứa syncthing.exe, thư mục chứa file cấu hình, thư mục riêng của người dùng.
+    Danh sách Syncthing đang chạy được nhớ năm phút: hỏi Windows mất cả giây."""
+    if time.time() - _ST_GOC['luc'] >= 300:
+        ds, ra = _st_dang_chay(), []
+        for p in [_thu_muc_hien_hanh(pid) for pid, _exe in ds] + [os.path.dirname(exe) for _pid, exe in ds if exe]:
+            if p and os.path.isabs(p) and os.path.normpath(p) not in ra:
+                ra.append(os.path.normpath(p))
+        _ST_GOC.update(luc=time.time(), ds=ra[:8])
+    ra = list(_ST_GOC['ds'])
+    for p in (os.path.dirname(tep) if tep else '', os.path.expanduser('~')):
+        if p and p != '~' and os.path.isabs(p) and os.path.normpath(p) not in ra:
+            ra.append(os.path.normpath(p))
+    return ra
+
+
+def st_duong(duong, tep=''):
+    """Chỗ thật trên máy của một thư mục ghi trong cấu hình Syncthing, hoặc '' khi không biết nó nằm đâu.
+    Syncthing cho ghi đường dẫn tương đối: thư mục được nhận lúc ô đường dẫn mặc định để trống thì chỉ còn mỗi cái tên ("Chung"). Thư mục đó nằm dưới chỗ
+    Syncthing đang chạy, không phải dưới chỗ Bàn Việc chạy. Chỉ nhận chỗ có dấu .stfolder mà Syncthing đặt trong mọi thư mục nó đồng bộ."""
+    p = os.path.expandvars(os.path.expanduser(str(duong or '').strip()))
+    if not p:
+        return ''
+    if os.path.isabs(p):
+        return os.path.normpath(p)
+    da = _ST_DA.get((tep, p))
+    if da and os.path.isdir(os.path.join(da, '.stfolder')):
+        return da
+    for goc in st_goc(tep):
+        q = os.path.normpath(os.path.join(goc, p))
+        if os.path.isdir(os.path.join(q, '.stfolder')):
+            _ST_DA[(tep, p)] = q
+            return q
+    return ''
+
+
 def thu_muc_syncthing():
     """Các thư mục Syncthing đang đồng bộ trên máy này: (thư mục làm việc, thư mục Chung\\Claude)."""
     lam, chung = [], ''
@@ -125,9 +220,11 @@ def thu_muc_syncthing():
         except Exception:
             continue
         for f in root.findall('folder'):
-            duong = os.path.normpath(os.path.expandvars(os.path.expanduser(f.get('path', ''))))
             nhan = (f.get('label') or f.get('id') or '').lower()
-            if not os.path.isdir(duong) or (mc and mc not in [str(d.get('id', '')).upper() for d in f.findall('device')]):
+            if mc and mc not in [str(d.get('id', '')).upper() for d in f.findall('device')]:
+                continue
+            duong = st_duong(f.get('path', ''), p)
+            if not duong or not os.path.isdir(duong):
                 continue
             ten = duong.replace('/', '\\').rstrip('\\').lower()
             if ten.endswith('\\chung\\claude') or ten.endswith('\\chung') or nhan.startswith('chung'):
@@ -206,9 +303,12 @@ def chan_doan(thu_muc):
             continue
         st['tep'] = p
         for f in root.findall('folder')[:8]:
-            duong = os.path.normpath(os.path.expandvars(os.path.expanduser(f.get('path', ''))))
-            st['thu_muc'].append({'nhan': (f.get('label') or f.get('id') or '')[:40], 'duong': duong[:200], 'co': os.path.isdir(duong),
+            ghi = f.get('path', '')
+            duong = st_duong(ghi, p)
+            st['thu_muc'].append({'nhan': (f.get('label') or f.get('id') or '')[:40], 'duong': (duong or ghi)[:200], 'co': bool(duong) and os.path.isdir(duong),
                                   'may_chu': bool(mc) and mc in [str(d.get('id', '')).upper() for d in f.findall('device')]})
+        if not all(x['co'] for x in st['thu_muc']):
+            st['goc'] = [g[:200] for g in st_goc(p)][:8]      # những chỗ đã thử tính đường dẫn tương đối từ đó
         break
     return {'st': st, 'canh': chung_gan(thu_muc)[:200], 'nha': [p[:200] for p in chung_trong_nha()], 'co_ma_may_chu': bool(mc)}
 
@@ -339,9 +439,8 @@ def ten_nhan_vien(thu_muc):
         except Exception:
             continue
         for f in root.findall('folder'):
-            duong = os.path.normcase(os.path.normpath(os.path.expandvars(os.path.expanduser(f.get('path', '')))))
             nhan = (f.get('label') or f.get('id') or '').strip()
-            if duong == dich and nhan.lower().startswith('kho-') and len(nhan) > 4:
+            if nhan.lower().startswith('kho-') and len(nhan) > 4 and os.path.normcase(st_duong(f.get('path', ''), tep)) == dich:
                 return nhan[4:]
     return ''
 
