@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import sqlite3
+import time
 import unicodedata
 import zipfile
 
@@ -42,6 +43,32 @@ GAN_MOI_LAN = 4                 # số tài liệu đầu não đặt tên trong
 GAN_CA_DEM = 8                  # trong ca chốt ngày: mỗi lần gọi nhiều tài liệu hơn để xong trong đêm
 CHU_CHO_GAN = 2500              # số ký tự chữ của mỗi tài liệu đưa cho đầu não
 _MA = re.compile(r'^[0-9a-z\-]{6,40}$')
+# Tài liệu kéo từ Google Drive của công ty (thienkhu/phong/drive.py) nằm trong Luu-tru\_Drive\<thư mục>, khu 'drive'. Không đi qua đầu não:
+# tên là tên file trên Drive, mục đoán từ tên. Thư mục Drive người điều hành chọn là kho chung của công ty nên file trong đó đưa thẳng,
+# trừ file mang dấu lương, chấm công, nhân sự, giấy tờ pháp lý, kế toán, hay nằm trong thư mục như vậy: những file đó chờ người điều hành duyệt.
+DRIVE_GOC, DRIVE_SO, DRIVE_MA = '_Drive', '_so.json', '_ma.json'
+KIN_DRIVE = ('Bảng lương', 'Chấm công', 'Hồ sơ nhân sự', 'Giấy tờ pháp lý')
+QUY_LOAI = (    # cụm từ (đã bỏ dấu) cho biết mục của một file theo tên; cụm đứng trước nhất trong tên thắng, bằng nhau thì mục đứng trước trong danh sách thắng
+    ('Bảng lương', ('bang luong', 'phieu luong', 'luong thang', 'tien luong', 'quy luong', 'ung luong', 'luong nhan vien', 'thuong tet')),
+    ('Chấm công', ('cham cong', 'bang cong')),
+    ('Hồ sơ nhân sự', ('nhan su', 'hop dong lao dong', 'hdld', 'so yeu ly lich', 'ly lich', 'cccd', 'cmnd', 'can cuoc', 'ho chieu', 'ho so nhan vien', 'bhxh', 'bao hiem xa hoi')),
+    ('Giấy tờ pháp lý', ('giay phep', 'dang ky kinh doanh', 'dkkd', 'giay chung nhan', 'phap ly', 'dieu le')),
+    ('Phiếu cân', ('phieu can', 've can')),
+    ('Phiếu thu chi', ('phieu thu', 'phieu chi', 'uy nhiem chi', 'unc')),
+    ('Hoá đơn', ('hoa don', 'gtgt', 'invoice')),
+    ('Báo giá', ('bao gia', 'bang gia')),
+    ('Biên bản', ('bien ban',)),
+    ('Hợp đồng', ('hop dong', 'hd', 'phu luc')),
+    ('Công nợ', ('cong no', 'doi chieu')),
+    ('Công văn', ('cong van', 'thong bao', 'quyet dinh', 'to trinh', 'giay de nghi')),
+    ('Danh sách', ('danh sach', 'bang ke', 'theo doi')),
+    ('Báo cáo', ('bao cao', 'tong hop')),
+)
+KIN_THU_MUC = ('mat', 'bi mat', 'rieng', 'rieng tu', 'ca nhan', 'private', 'confidential', 'luong', 'nhan su', 'ke toan')
+# chữ trong file cho biết đó là bảng lương dù tên file là gì: một cụm mạnh, hoặc hai cụm yếu
+LUONG_MANH = ('luong co ban', 'thuc linh', 'thuc lanh', 'tong luong', 'luong thuc nhan', 'tam ung luong')
+LUONG_YEU = ('bhxh', 'bao hiem xa hoi', 'ngay cong', 'phu cap', 'giam tru gia canh')
+_LINK = re.compile(r'https?://(?:docs|drive)\.google\.com/[^\s<>"]+', re.I)
 # không bao giờ vào sổ: hộp thư, kỹ năng, thư mục máy tự tạo, tài liệu đã lấy về, và mọi thứ giống mật khẩu hay cookie
 BO_THU_MUC = ('_', '.', NHAN.lower())
 BI_MAT = re.compile(r'(cookie|mat[\s_\-]?khau|password|passwd|token|\.khoa$|\.env$|\.pem$|\.key$|id_rsa)', re.I)
@@ -134,8 +161,8 @@ def mo(db):
     return c
 
 
-RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|bak|log)$|^~)', re.I)
-_BAC_KHU = {'chung': 0, 'luu': 1, 'rieng': 2, 'mat': 3}
+RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~)', re.I)
+_BAC_KHU = {'chung': 0, 'luu': 1, 'drive': 1, 'rieng': 2, 'mat': 3}
 
 
 def bam_file(p):
@@ -178,6 +205,26 @@ def bo_trung(ds):
     return [tot[k] for k in thu_tu]
 
 
+def _bo_tep(f):
+    """File không bao giờ vào sổ: file ẩn, file khoá của Word, lối tắt, file giống mật khẩu hay cookie, file rác, lời dặn cho trợ lý."""
+    return f.startswith(('.', '~$')) or f.lower().endswith(LOI_TAT) or bool(BI_MAT.search(f)) or bool(RAC.search(f)) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md')
+
+
+def drive_thu_muc(kho):
+    """Các thư mục trong Luu-tru\\_Drive đang được kéo từ Drive (sổ của phòng Tài Liệu Drive). Thư mục của nguồn đã bỏ chọn không vào sổ nữa."""
+    try:
+        with open(os.path.join(kho, LUU_TRU, DRIVE_GOC, DRIVE_SO), encoding='utf-8') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(j, dict):
+        return []
+    ds = [x.get('dich') for x in j.get('nguon') or [] if isinstance(x, dict)] if isinstance(j.get('nguon'), list) else []
+    if not ds and isinstance(j.get('thu_muc'), str) and j['thu_muc'].strip('/ '):     # sổ của bản trước: một thư mục
+        ds = [''.join('_' if c in '<>:"|?*' else c for c in j['thu_muc'].replace('\\', '/').strip('/ ').split('/')[-1]).rstrip('. ')[:80] or 'Drive']
+    return [d for d in ds if isinstance(d, str) and d and not d.startswith(('_', '.')) and not re.search(r'[\\/:*?"<>|]', d)]
+
+
 def _liet_ke(kho):
     """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ)."""
     goc = [('Chung', 'chung', ''), (LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
@@ -191,18 +238,126 @@ def _liet_ke(kho):
                      and not (khu == 'chung' and d == 'Claude' and goc_khu)        # Chung\Claude là kỹ năng, vai, Bàn Việc: không phải tài liệu
                      and not (khu == 'rieng' and d.lower() == SO_SACH and goc_khu)]   # sổ sách kế toán có kho riêng: không vào sổ, không tới đầu não, không sang bàn khác
             for f in fs:
-                if f.startswith(('.', '~$')) or f.lower().endswith(LOI_TAT) or BI_MAT.search(f) or RAC.search(f) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
+                if _bo_tep(f):
                     continue
                 duong = os.path.relpath(os.path.join(thu, f), kho)
                 mat = khu == 'luu' and duong.lower().startswith((LUU_TRU + os.sep + MAT + os.sep).lower())
                 yield duong, 'mat' if mat else khu, chu
+    for dich in drive_thu_muc(kho):      # Luu-tru\_Drive bị bỏ ở lượt trên (thư mục bắt đầu bằng dấu gạch dưới): đi riêng, thư mục trên Drive tên gì cũng được
+        for thu, ds, fs in os.walk(os.path.join(kho, LUU_TRU, DRIVE_GOC, dich)):
+            ds[:] = [d for d in ds if not d.startswith('.')]
+            for f in fs:
+                if not _bo_tep(f):
+                    yield os.path.relpath(os.path.join(thu, f), kho), 'drive', ''
 
 
-def quet(kho, db):
-    """Đưa sổ khớp với kho: thêm file mới, đọc lại file đã đổi, gạch file đã mất. Trả về (thêm hoặc đổi, gạch, tổng)."""
+def _cum(t):
+    """Một tên đã bỏ dấu, chỉ còn chữ và số, kẹp giữa hai dấu cách: để dò cụm từ theo từng chữ trọn vẹn."""
+    return ' %s ' % ' '.join(re.findall(r'[0-9a-z]+', chuan(t)))
+
+
+def loai_theo_ten(ten):
+    """Mục của một giấy tờ đoán từ tên (của file hay của thư mục chứa nó), hoặc rỗng khi tên không nói gì."""
+    t = _cum(ten)
+    tot, vi = '', len(t) + 1
+    for loai, cum in QUY_LOAI:
+        for x in cum:
+            i = t.find(' %s ' % x)
+            if 0 <= i < vi:
+                tot, vi = loai, i
+    if t.startswith(' luong ') and vi > 0:          # "Lương T10", "Lương nhân viên": tên bắt đầu bằng chữ lương
+        tot = 'Bảng lương'
+    return tot
+
+
+def _phan_drive(duong):
+    """Các tầng thư mục (tính từ thư mục nguồn, kể cả nó) và tên file của một file trong Luu-tru\\_Drive."""
+    phan = [p for p in str(duong).replace('\\', '/').split('/') if p]
+    if len(phan) > 2 and phan[0].lower() == LUU_TRU.lower() and phan[1] == DRIVE_GOC:
+        phan = phan[2:]
+    return phan[:-1], (phan[-1] if phan else '')
+
+
+def drive_loai(duong, chu=''):
+    """Mục của một file kéo từ Drive: đoán từ tên file, rồi tới tên các thư mục chứa nó từ trong ra ngoài; không gọi đầu não.
+    Chữ trong file mang dấu bảng lương thì xếp Bảng lương, tên file là gì cũng vậy."""
+    thu, ten = _phan_drive(duong)
+    loai = next((x for x in (loai_theo_ten(p) for p in [os.path.splitext(ten)[0]] + thu[::-1]) if x), '') or 'Khác'
+    if loai not in KIN_DRIVE and chu:
+        t = _cum(chu[:30000])
+        if any(' %s ' % x in t for x in LUONG_MANH) or sum(1 for x in LUONG_YEU if ' %s ' % x in t) >= 2:
+            loai = 'Bảng lương'
+    return loai
+
+
+def drive_kin(duong):
+    """File Drive này phải chờ người điều hành duyệt không: tên file hay một thư mục chứa nó mang dấu lương, chấm công, nhân sự,
+    giấy tờ cá nhân, giấy tờ pháp lý, kế toán; hoặc nằm trong thư mục mật, riêng, cá nhân."""
+    thu, ten = _phan_drive(duong)
+    for i, p in enumerate(thu + [os.path.splitext(ten)[0]]):
+        t = _cum(p)
+        if loai_theo_ten(p) in KIN_DRIVE or ' ke toan ' in t or (i < len(thu) and t.strip() in KIN_THU_MUC):
+            return True
+    return False
+
+
+def link_drive(hoi):
+    """Link Google Docs, Sheets, Slides hay Drive trong câu xin: ('tep', mã file), ('thu-muc', mã thư mục), ('khac', None) với link Google
+    không trỏ tới một file, hoặc (None, None) khi câu xin không có link."""
+    m = _LINK.search(str(hoi or ''))
+    if not m:
+        return None, None
+    u = m.group(0)
+    t = re.search(r'/folders/([A-Za-z0-9_\-]{10,100})', u)
+    if t:
+        return 'thu-muc', t.group(1)
+    t = re.search(r'/d/(?!e/)([A-Za-z0-9_\-]{10,100})', u) or re.search(r'[?&]id=([A-Za-z0-9_\-]{10,100})', u)
+    return ('tep', t.group(1)) if t else ('khac', None)
+
+
+def _doc_vao(c, kho, rel, khu, chu, st, o, now, giu=False):
+    """Đọc một file vào sổ: dòng mới, hoặc đọc lại dòng cũ `o` (id, mtime, size, "mục tên từ khoá", gan_luc, sua). Trả về id của dòng."""
+    p = os.path.join(kho, rel)
+    ten, thu = os.path.basename(rel), os.path.dirname(rel)
+    chu_doc = doc_chu(p)
+    if khu == 'drive':      # tên là tên file trên Drive, mục đoán từ tên; người điều hành đã tự tay xếp thì giữ cách xếp đó
+        nhan, loai = _ten_sach(os.path.splitext(ten)[0]), drive_loai(rel, chu_doc)
+    if o:
+        c.execute('DELETE FROM tim WHERE rowid=?', (o[0],))
+        if khu == 'drive':
+            c.execute('UPDATE tl SET mtime=?, size=?, khu=?, chu=? WHERE id=?', (st.st_mtime, st.st_size, khu, chu, o[0]))
+            if not o[5]:
+                c.execute("UPDATE tl SET nhan=?, loai=?, tom='', gan=1, gan_luc=? WHERE id=?", (nhan, loai, now, o[0]))
+        else:
+            # nội dung đổi thì đặt tên lại, nhưng mỗi tài liệu không quá một lần một ngày
+            c.execute('UPDATE tl SET mtime=?, size=?, khu=?, chu=?, gan=CASE WHEN ? - gan_luc > 86400 THEN 0 ELSE gan END WHERE id=?',
+                      (st.st_mtime, st.st_size, khu, chu, 0 if giu else now, o[0]))      # chỉ đọc lại chữ thì tên đã đặt giữ nguyên
+        rid = o[0]
+    elif khu == 'drive':
+        rid = c.execute('INSERT INTO tl(duong, ten, thu_muc, chu, khu, mtime, size, them, nhan, loai, gan, gan_luc) VALUES(?,?,?,?,?,?,?,?,?,?,1,?)',
+                        (rel, ten, thu, chu, khu, st.st_mtime, st.st_size, now, nhan, loai, now)).lastrowid
+    else:
+        rid = c.execute('INSERT INTO tl(duong, ten, thu_muc, chu, khu, mtime, size, them) VALUES(?,?,?,?,?,?,?,?)',
+                        (rel, ten, thu, chu, khu, st.st_mtime, st.st_size, now)).lastrowid
+    c.execute('UPDATE tl SET bam=? WHERE id=?', (bam_file(p), rid))
+    tim_nhan = chuan(loai + ' ' + nhan) if khu == 'drive' and not (o and o[5]) else chuan(o[3]) if o else ''
+    c.execute('INSERT INTO tim(rowid, ten, duong, chu, nhan) VALUES(?,?,?,?,?)',
+              (rid, chuan(os.path.splitext(ten)[0]), chuan(thu.replace(os.sep, ' ')), chuan(chu_doc), tim_nhan))
+    return rid
+
+
+_CU = "SELECT id, duong, mtime, size, loai || ' ' || nhan || ' ' || tom, gan_luc, sua FROM tl"
+
+
+def quet(kho, db, han=None):
+    """Đưa sổ khớp với kho: thêm file mới, đọc lại file đã đổi, gạch file đã mất. Trả về (thêm hoặc đổi, gạch, tổng).
+
+    han: số giây tối đa cho việc đọc file mới hoặc vừa đổi; hết giờ thì lượt sau đọc tiếp. Lần đầu kéo Drive của công ty về có thể có
+    hàng nghìn file, đọc một lượt sẽ giữ chân người đang chờ lấy tài liệu."""
     c = mo(db)
-    cu = {r[1]: (r[0], r[2], r[3], r[4], r[5]) for r in c.execute("SELECT id, duong, mtime, size, loai || ' ' || nhan || ' ' || tom, gan_luc FROM tl")}
+    cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
     now = datetime.datetime.now().timestamp()
+    het = time.monotonic() + han if han is not None else None
     thay, con = 0, set()
     # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
     # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown, 8 OCR, 32 OCR đọc đúng dấu tiếng Việt). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
@@ -226,19 +381,9 @@ def quet(kho, db):
         giu = bool(o) and abs(o[1] - st.st_mtime) < 1 and o[2] == st.st_size       # nội dung không đổi
         if giu and not lai_het and not rel.lower().endswith(lai_duoi or ('\x00',)):
             continue
-        ten, thu = os.path.basename(rel), os.path.dirname(rel)
-        if o:
-            c.execute('DELETE FROM tim WHERE rowid=?', (o[0],))
-            # nội dung đổi thì đặt tên lại, nhưng mỗi tài liệu không quá một lần một ngày
-            c.execute('UPDATE tl SET mtime=?, size=?, khu=?, chu=?, gan=CASE WHEN ? - gan_luc > 86400 THEN 0 ELSE gan END WHERE id=?',
-                      (st.st_mtime, st.st_size, khu, chu, 0 if giu else now, o[0]))      # chỉ đọc lại chữ thì tên đã đặt giữ nguyên
-            rid = o[0]
-        else:
-            rid = c.execute('INSERT INTO tl(duong, ten, thu_muc, chu, khu, mtime, size, them) VALUES(?,?,?,?,?,?,?,?)',
-                            (rel, ten, thu, chu, khu, st.st_mtime, st.st_size, now)).lastrowid
-        c.execute('UPDATE tl SET bam=? WHERE id=?', (bam_file(p), rid))
-        c.execute('INSERT INTO tim(rowid, ten, duong, chu, nhan) VALUES(?,?,?,?,?)',
-                  (rid, chuan(os.path.splitext(ten)[0]), chuan(thu.replace(os.sep, ' ')), chuan(doc_chu(p)), chuan(o[3]) if o else ''))
+        if het is not None and not giu and time.monotonic() >= het:
+            continue                          # hết giờ của lượt này: file mới để lượt sau đọc
+        _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
         thay += 1
     mat = [(v[0], d) for d, v in cu.items() if d not in con]
     for i, _ in mat:
@@ -252,16 +397,62 @@ def quet(kho, db):
     return thay, len(mat), tong
 
 
+def quet_mot(kho, db, rel):
+    """Đọc ngay một file của kho vào sổ (hay đọc lại nếu nó vừa đổi), không chờ lượt quét: dùng khi một bàn dán link một file Drive vừa kéo về.
+    Trả về dòng của file trong sổ, hoặc None khi file không được vào sổ (rỗng, tên giống mật khẩu) hay không còn."""
+    rel = os.path.normpath(rel)
+    khu = next((k for r, k, _c in _liet_ke_mot(kho, rel)), None)
+    if not khu:
+        return None
+    try:
+        st = os.stat(os.path.join(kho, rel))
+    except OSError:
+        return None
+    if not st.st_size:
+        return None
+    c = mo(db)
+    try:
+        r = c.execute(_CU + ' WHERE duong=?', (rel,)).fetchone()
+        o = (r[0], r[2], r[3], r[4], r[5], r[6]) if r else None
+        if not o or abs(o[1] - st.st_mtime) >= 1 or o[2] != st.st_size:
+            _doc_vao(c, kho, rel, khu, '', st, o, datetime.datetime.now().timestamp())
+            c.commit()
+    finally:
+        c.close()
+    return lay_duong(db, rel)
+
+
+def _liet_ke_mot(kho, rel):
+    """Một file có được vào sổ không, và thuộc khu nào: chỉ nhận file trong Luu-tru\\_Drive (khu 'drive')."""
+    thu, ten = _phan_drive(rel)
+    if not thu or thu[0] not in drive_thu_muc(kho) or _bo_tep(ten) or any(p.startswith('.') for p in thu):
+        return []
+    if not os.path.normpath(rel).lower().startswith(os.path.join(LUU_TRU, DRIVE_GOC, thu[0]).lower() + os.sep):
+        return []
+    return [(rel, 'drive', '')]
+
+
+def lay_duong(db, duong):
+    """Dòng của một file trong sổ theo đường dẫn trong kho, hoặc None."""
+    c = mo(db)
+    try:
+        r = c.execute('SELECT ' + COT + ' FROM tl WHERE duong=?', (os.path.normpath(duong),)).fetchone()
+        return _dong(r) if r else None
+    finally:
+        c.close()
+
+
 def tu_khoa(hoi):
     return [t for t in re.findall(r'[0-9a-z]+', chuan(hoi)) if t not in DUNG][:12]
 
 
 def _dong(r):
     return {'id': r[0], 'duong': r[1], 'ten': r[2], 'thu_muc': r[3], 'chu': r[4], 'khu': r[5],
-            'ngay': datetime.date.fromtimestamp(r[6]).strftime('%d/%m/%Y'), 'kb': max(1, r[7] // 1024), 'nhan': r[8] or '', 'loai': r[9] or '', 'bam': r[10] or ''}
+            'ngay': datetime.date.fromtimestamp(r[6]).strftime('%d/%m/%Y'), 'kb': max(1, r[7] // 1024), 'nhan': r[8] or '', 'loai': r[9] or '', 'bam': r[10] or '',
+            'sua': bool(r[11]) if len(r) > 11 else False}
 
 
-COT = 'tl.id, tl.duong, tl.ten, tl.thu_muc, tl.chu, tl.khu, tl.mtime, tl.size, tl.nhan, tl.loai, tl.bam'
+COT = 'tl.id, tl.duong, tl.ten, tl.thu_muc, tl.chu, tl.khu, tl.mtime, tl.size, tl.nhan, tl.loai, tl.bam, tl.sua'
 
 
 def theo_loai(db, loai, n=40):
@@ -343,13 +534,28 @@ def lay(db, rid):
 
 
 def quyen(nguoi, d):
-    """'thang': đưa ngay. 'duyet': chờ chủ bấm duyệt."""
+    """'thang': đưa ngay. 'duyet': chờ chủ bấm duyệt.
+
+    File kéo từ Drive của công ty: đưa thẳng, trừ file mang dấu lương, chấm công, nhân sự, giấy tờ pháp lý, kế toán (theo mục, tên file hay
+    thư mục chứa nó). Người điều hành đã tự tay xếp lại thì theo mục người đó chọn."""
+    if d['khu'] == 'drive':
+        kin = d.get('loai') in KIN_DRIVE or (not d.get('sua') and drive_kin(d['duong']))
+        return 'duyet' if kin else 'thang'
     return 'thang' if d['khu'] in ('chung', 'luu') or (d['chu'] and d['chu'] == nguoi) else 'duyet'
 
 
 def noi_o(d):
     """Tài liệu nằm ở đâu, nói cho người đọc."""
-    return 'kho lưu trữ mật' if d['khu'] == 'mat' else ('thư mục của ' + d['chu']) if d['chu'] else 'kho'
+    return ('kho lưu trữ mật' if d['khu'] == 'mat' else 'Drive của công ty' if d['khu'] == 'drive'
+            else ('thư mục của ' + d['chu']) if d['chu'] else 'kho')
+
+
+def thu_muc_xem(d):
+    """Thư mục của một tài liệu, viết cho người xin đọc: file Drive thì là đường dẫn trên Drive, không phải chỗ cất trên máy chủ."""
+    if d['khu'] == 'drive':
+        thu, _ten = _phan_drive(d['duong'])
+        return 'Drive: ' + '/'.join(thu) if thu else 'Drive'
+    return d['thu_muc']
 
 
 def giao(kho, nguoi, d):
@@ -399,7 +605,7 @@ def tra_loi(kho, nguoi, ma, tra, hop_thu='_hop-thu'):
 
 def _gon(d, nguoi):
     return {'id': d['id'], 'ten': (d.get('nhan') or os.path.splitext(d['ten'])[0]) + os.path.splitext(d['ten'])[1], 'goc': d['ten'], 'loai': d.get('loai', ''),
-            'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'], 'quyen': quyen(nguoi, d)}
+            'thu_muc': thu_muc_xem(d), 'ngay': d['ngay'], 'kb': d['kb'], 'quyen': quyen(nguoi, d)}
 
 
 def xu_ly(kho, db, nguoi, phieu):
@@ -423,8 +629,9 @@ def xu_ly(kho, db, nguoi, phieu):
         return {'tt': 'chon', 'ds': [_gon(d, nguoi) for d in ds]}, None, None
     d = ds[0]
     if quyen(nguoi, d) == 'duyet':
-        return {'tt': 'cho-duyet', 'ds': [_gon(d, nguoi)],
-                'loi': 'Tài liệu này nằm trong %s nên cần người điều hành duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN)}, d, None
+        loi = ('File này trên Drive thuộc loại phải có người điều hành duyệt (lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý). Duyệt xong nó tự về thư mục %s.' % NHAN
+               if d['khu'] == 'drive' else 'Tài liệu này nằm trong %s nên cần người điều hành duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN))
+        return {'tt': 'cho-duyet', 'ds': [_gon(d, nguoi)], 'loi': loi}, d, None
     try:
         return {'tt': 'da-giao', 'ds': [_gon(d, nguoi)], 'file': giao(kho, nguoi, d)}, None, d
     except OSError:

@@ -217,6 +217,8 @@ Thêm hai thư mục trong `_hop-thu` và một thư mục cạnh nó. Bàn Vi�
 
 Phiếu đã có câu trả lời cùng mã thì trung tâm không xử lý lại. Bàn Việc dọn phiếu và câu trả lời cũ hơn hai ngày. Dòng lệnh: `BanViec.exe --lay "hợp đồng nguyễn văn a"` và `BanViec.exe --lay-so <id>`.
 
+`hoi` có link Google Docs, Sheets, Slides hay Drive (`docs.google.com/.../d/<mã>`, `drive.google.com/file/d/<mã>`, `...open?id=<mã>`) thì trung tâm lấy đúng file mang mã đó từ thư mục Drive của công ty, rồi trả lời như với `chon`. Trong lúc trung tâm lấy file về từ Drive, phiếu chưa có câu trả lời, tối đa 150 giây; Bàn Việc chờ tới 180 giây như mọi phiếu. Link thư mục, link không trỏ tới một file, và link của file nằm ngoài thư mục Drive của công ty được trả `khong-thay` kèm lời giải thích. Bàn Việc không phải làm gì khác: nó gửi nguyên câu người dùng gõ.
+
 ## 11. Tài khoản: Bàn Việc phải đăng nhập mới vào được
 
 Mỗi bàn một tài khoản. Tên bàn là tên thư mục của người đó trong `Nhan-vien`; trang máy chủ ghi kèm tên máy đang ghép với bàn, và màn hình khoá của Bàn Việc ghi tên bàn cùng tên máy, để hai bên nói đúng một bàn.
