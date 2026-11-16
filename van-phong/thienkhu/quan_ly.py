@@ -168,15 +168,47 @@ def loi_truc(dieu_le, viec, so_tay='', tien_le=(), tu_quyet=False):
     return '\n'.join(L)
 
 
-def doc_them(text):
-    """Phần thêm trong câu trả lời của quản lý: {mã: {'noi_dung', 'ghi_nho'}}."""
-    m = re.search(r'\[.*\]', text or '', re.S)
-    try:
-        j = json.loads(m.group(0)) if m else []
-    except ValueError:
-        j = []
-    return {str(x.get('ma')): {'noi_dung': str(x.get('noi_dung') or '').strip()[:1500], 'ghi_nho': str(x.get('ghi_nho') or '')}
-            for x in j if isinstance(x, dict)} if isinstance(j, list) else {}
+_THOAT = re.compile(r'\\\\|\\u[0-9a-fA-F]{4}|\\[/"bfnrt]|\\')
+
+
+def doc_mang(text):
+    """Khối JSON (một danh sách) trong câu trả lời của quản lý; không có thì []. Chịu được chữ thừa quanh khối, kể cả chữ có dấu ngoặc vuông,
+    và dấu \\ chưa thoát của đường dẫn Windows (Nhan-vien\\An viết thẳng vào JSON)."""
+    text = text or ''
+    for t in (text, _THOAT.sub(lambda m: '\\\\' if m.group(0) == '\\' else m.group(0), text)):
+        i = t.find('[')
+        while i >= 0:
+            try:
+                j = json.JSONDecoder().raw_decode(t, i)[0]
+            except ValueError:
+                j = None
+            if isinstance(j, list) and any(isinstance(x, dict) for x in j):
+                return [x for x in j if isinstance(x, dict)]
+            i = t.find('[', i + 1)
+    return []
+
+
+def khop(ds, viec):
+    """Ghép câu trả lời với việc: {mã việc: câu trả lời}. Quản lý hay viết thiếu phần mảng của mã ("kh-..." thay cho "khd:kh-..."):
+    vẫn nhận khi phần còn lại chỉ khớp đúng một việc. Một việc với một câu trả lời thì ghép thẳng."""
+    theo = {''.join(str(x.get('ma', '')).split()): x for x in ds}
+    out = {}
+    for v in viec:
+        d = v['ma'].split(':', 1)[-1]
+        x = theo.get(v['ma'])
+        if x is None and sum(1 for w in viec if w['ma'].split(':', 1)[-1] == d) == 1:
+            x = theo.get(d)
+        if x is None and len(viec) == 1 and len(ds) == 1:
+            x = ds[0]
+        if x is not None:
+            out[v['ma']] = x
+    return out
+
+
+def doc_them(text, viec):
+    """Phần thêm trong câu trả lời của quản lý: {mã việc: {'noi_dung', 'ghi_nho'}}."""
+    return {ma: {'noi_dung': str(x.get('noi_dung') or '').strip()[:1500], 'ghi_nho': str(x.get('ghi_nho') or '')}
+            for ma, x in khop(doc_mang(text), viec).items()}
 
 
 def doc_tien_le(p, n=25):
@@ -199,12 +231,7 @@ def doc_tien_le(p, n=25):
 
 def doc_quyet(text, viec):
     """Đọc câu trả lời của quản lý. Việc nào không có câu trả lời hợp lệ thì thành hỏi chủ. Trả về {mã: (quyết, lý do)}."""
-    m = re.search(r'\[.*\]', text or '', re.S)
-    try:
-        j = json.loads(m.group(0)) if m else []
-    except ValueError:
-        j = []
-    theo = {str(x.get('ma')): x for x in j if isinstance(x, dict)} if isinstance(j, list) else {}
+    theo = khop(doc_mang(text), viec)
     out = {}
     for v in viec:
         x = theo.get(v['ma']) or {}
