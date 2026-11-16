@@ -402,10 +402,20 @@ def ql_thong_ke():
 
 
 def ql_can_de_y():
-    """Mang nao trong bay ngay qua quan ly phai chuyen len chu tu ba lan tro len: goi y chu them dieu le cho mang do."""
-    return [{'muc': 'thap', 'ma': 'dieu-le-' + re.sub(r'[^a-z0-9]+', '-', tai_lieu.chuan(m)), 'text': 'Bảy ngày qua quản lý chuyển lên người điều hành %d việc loại “%s”.' % (c[1], m),
-             'goi_y': 'Thêm một điều về loại việc này vào %s thì từ lần sau quản lý tự quyết.' % DIEU_LE, 'do': None, 'nut': '', 'ai': ''}
-            for m, c in ql_thong_ke()['tuan'].items() if c[1] >= 3 and m]
+    """Dieu le dau nao da soan san cho chu duyet; va mang nao trong bay ngay qua quan ly phai chuyen len chu tu ba lan tro len ma chua co
+    dieu soan san: goi y chu them dieu le cho mang do."""
+    now = time.time()
+    with dl_lock:
+        cho = sorted(((k, x) for k, x in dl_doc().items() if x.get('tt') == 'cho' and x.get('cau') and now - (x.get('luc') or 0) < QL_GIU), key=lambda kx: kx[1]['luc'])
+    out = [{'muc': 'vua', 'ma': k, 'text': 'Người điều hành đã quyết %d việc loại “%s” cùng một kiểu: %s. Đầu não soạn sẵn một điều lệ để từ lần sau quản lý tự quyết.' % (
+                x.get('so', 0), x.get('mang', ''), x.get('chu', '')),
+            'goi_y': 'Đọc kỹ, sửa nếu cần rồi bấm Thêm vào điều lệ. Không muốn thêm thì xoá trống ô rồi bấm.',
+            'do': {'do': 'dl_them', 'id': k}, 'nut': 'Thêm vào điều lệ', 'nhap': x['cau'], 'nhap_ten': 'Điều soạn sẵn', 'nhap_dai': quan_ly.DE_XUAT_DAI, 'ai': ''}
+           for k, x in cho]
+    co = {x.get('mang') for _, x in cho}
+    return out + [{'muc': 'thap', 'ma': 'dieu-le-' + re.sub(r'[^a-z0-9]+', '-', tai_lieu.chuan(m)), 'text': 'Bảy ngày qua quản lý chuyển lên người điều hành %d việc loại “%s”.' % (c[1], m),
+                   'goi_y': 'Thêm một điều về loại việc này vào %s thì từ lần sau quản lý tự quyết.' % DIEU_LE, 'do': None, 'nut': '', 'ai': ''}
+                  for m, c in ql_thong_ke()['tuan'].items() if c[1] >= 3 and m and m not in co]
 
 
 def ql_truc():
@@ -547,12 +557,103 @@ def ql_hoc_ban(now=None):
     return None
 
 
+# ---------- Dieu le soan san: chu quyet mot loai viec nhieu lan cung mot kieu thi dau nao soan mot dieu, chu bam mot lan la them ----------
+DL_FILE = os.path.join(LOG_DIR, 'dieu-le-de-xuat.json')   # cac dieu dau nao da soan: cho duyet, da them, da bo, hay khong soan duoc
+DL_MOI_NGAY = 2                                           # so lan soan toi da moi ngay
+DL = {'ngay': '', 'so': 0}
+dl_lock = threading.Lock()
+
+
+def dl_doc():
+    """So de xuat: {ma: {'khoa', 'mang', 'chu', 'so', 'den_luc', 'luc', 'cau', 'tt'}}; tt la cho, them, bo hay khong."""
+    try:
+        with open(DL_FILE, encoding='utf-8') as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    ds = d.get('ds') if isinstance(d, dict) else None
+    return {str(k): v for k, v in ds.items() if isinstance(v, dict)} if isinstance(ds, dict) else {}
+
+
+def dl_ghi(ds, now):
+    """Ghi so de xuat, bo de xuat cu hon QL_GIU (tien le cu hon the khong con duoc dem nua). Goi khi dang giu dl_lock."""
+    ds = {k: v for k, v in ds.items() if isinstance(v.get('luc'), (int, float)) and now - v['luc'] < QL_GIU}
+    os.makedirs(os.path.dirname(DL_FILE), exist_ok=True)
+    with open(DL_FILE + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+        json.dump({'v': 1, 'ds': ds}, f, ensure_ascii=False)
+    os.replace(DL_FILE + '.tmp', DL_FILE)
+
+
+def ql_soan_dieu_le(now=None):
+    """Soan toi da mot dieu le cho mot nhom viec chu da quyet cung mot kieu tu ba lan tro len ma chua xet. Tra ve ma de xuat vua ghi, hoac None."""
+    now = now or time.time()
+    if not QL_BAT or not os.path.exists(CLAUDE):
+        return None
+    ngay = datetime.date.fromtimestamp(now).isoformat()
+    if DL['ngay'] != ngay:
+        DL.update(ngay=ngay, so=0)
+    if DL['so'] >= DL_MOI_NGAY:
+        return None
+    with dl_lock:
+        ds = dl_doc()
+    moc, cho = {}, set()
+    for x in ds.values():
+        k = str(x.get('khoa', ''))
+        moc[k] = max(moc.get(k, 0), x.get('den_luc') or 0)
+        if x.get('tt') == 'cho' and now - (x.get('luc') or 0) < QL_GIU:      # de xuat cho qua lau thi thoi cho
+            cho.add(k)
+    nhom = [n for n in quan_ly.nhom_tien_le(quan_ly.doc_tien_le(TIEN_LE, 200), now - QL_GIU, moc) if n['khoa'] not in cho]
+    if not nhom:
+        return None
+    n = nhom[0]
+    DL['so'] += 1
+    out, hong = mc.tro_ly.dau_nao_nghi(quan_ly.loi_soan_dieu_le(quan_ly.doc_dieu_le(DIEU_LE), n), doc_kho=False)
+    if hong:
+        return None
+    cau = quan_ly.doc_dieu_soan(out)
+    ma = 'dl-%s-%d' % (n['khoa'], int(n['den_luc']))
+    with dl_lock:
+        ds = dl_doc()
+        ds[ma] = {'khoa': n['khoa'], 'mang': n['mang'], 'chu': n['chu'], 'so': n['so'], 'den_luc': n['den_luc'], 'luc': now, 'cau': cau, 'tt': 'cho' if cau else 'khong'}
+        try:
+            dl_ghi(ds, now)
+        except OSError:
+            logerr()
+            return None
+    if cau:
+        emit('manager', 'Đầu não soạn sẵn một điều lệ cho loại việc “%s” người điều hành đã quyết %d lần cùng một kiểu, chờ duyệt ở Cần để ý' % (n['mang'], n['so']))
+    return ma
+
+
+def dl_them(ma, cau):
+    """Nguoi dieu hanh bam Them vao dieu le (co the da sua cau). O de trong thi bo de xuat."""
+    cau, now = quan_ly.chuan_dieu(cau)[:quan_ly.DE_XUAT_DAI], time.time()
+    with dl_lock:
+        ds = dl_doc()
+        x = ds.get(str(ma))
+        if not x or x.get('tt') != 'cho':
+            return {'error': 'Đề xuất này không còn.'}
+        try:
+            moi = quan_ly.them_dieu(DIEU_LE, cau) if cau else False
+            x.update(tt='them' if cau else 'bo', cau=cau or x.get('cau', ''), xong=now)
+            dl_ghi(ds, now)
+        except OSError:
+            logerr()
+            return {'error': 'Không ghi được vào %s.' % DIEU_LE}
+    if not cau:
+        emit('manager', 'Người điều hành bỏ điều lệ soạn sẵn cho loại việc “%s”' % x.get('mang', ''))
+        return {'msg': 'Đã bỏ đề xuất này. Người điều hành quyết thêm %d việc như vậy nữa thì đầu não soạn lại.' % quan_ly.DE_XUAT_TOI_THIEU}
+    emit('manager', 'Người điều hành thêm vào điều lệ: %s' % cau)
+    return {'msg': ('Đã thêm vào %s. Từ lần trực sau quản lý tự quyết loại việc này.' % DIEU_LE) if moi else 'Điều này đã có trong điều lệ.'}
+
+
 def hoc_loop():
     time.sleep(90)
     while True:
         try:
             while ql_hoc_ban():
                 pass
+            ql_soan_dieu_le()
         except Exception:
             logerr()
         time.sleep(60)

@@ -232,6 +232,7 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 - **Sổ tay** là ghi chép, không phải luật. Phần "Người điều hành ghi" do chủ viết. Phần "Quản lý ghi" do mã thêm từ trường `ghi_nho` trong câu trả lời của quản lý: chỉ nhận câu kể ngắn, bỏ câu có dáng mệnh lệnh hay quy tắc ("luôn", "từ nay", "điều lệ", "duyệt mọi"...) để một dòng trong file lạ không tự thành luật cho lần sau; giữ 120 dòng gần nhất, không ghi trùng. Đầu não cũng đọc sổ tay khi lập kế hoạch.
 - **Tiền lệ** sinh ra khi chủ tự quyết một việc quản lý đã chuyển lên (đưa hay không đưa tài liệu, duyệt hay bỏ kế hoạch) và khi chủ gỡ một quyết định của quản lý. Việc giống hẳn một tiền lệ thì quản lý được quyết theo; điều lệ cấm thì tiền lệ không gỡ được.
+- **Điều lệ soạn sẵn.** Một mảng có từ ba tiền lệ cùng một cách quyết trong 14 ngày mà chưa xét thì vòng tự học nhờ đầu não soạn một điều lệ cho đúng nhóm việc đó, trong phiên không có công cụ nào, kèm các việc cùng mảng người điều hành quyết khác đi để điều soạn ra không phủ chúng. Đầu não không thấy điểm chung, hay nhóm việc đụng kho mật, bảng lương, giấy tờ cá nhân, tiền, ký kết, gửi ra ngoài, thì trả lời KHÔNG CÓ. Điều soạn được hiện ở Cần để ý trong một ô sửa được; người điều hành bấm "Thêm vào điều lệ" thì mã ghi đúng câu trong ô vào cuối mục "Người điều hành duyệt từ đề xuất" của `DIEU-LE.md` (giữ BOM và kiểu xuống dòng; đã có thì không ghi), xoá trống ô rồi bấm là bỏ. Đã thêm, đã bỏ hay không soạn được thì phải có thêm ba tiền lệ mới mới soạn lại; mỗi ngày soạn tối đa hai lần. Sổ ở `Nhat-ky\dieu-le-de-xuat.json`.
 - **Bước bị trả lại** có thêm hai cách xử lý ngoài giao lại nguyên văn: viết lại lời giao (quản lý đưa lời mới trong `noi_dung`; không đưa thì việc lên chủ) và đổi sang người đang có trợ lý chạy.
 - **Nhận xét cuối ngày:** sau 17:30 quản lý đọc lại quyết định và sự kiện cả ngày, viết ba dòng vào `Nhat-ky\nhan-xet\<ngày>.md`; báo cáo hằng ngày chép lại.
 
@@ -411,6 +412,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | Kế hoạch của đầu não | `C:\Kho\_DAU-NAO\Nhat-ky\ke-hoach\` | Kế hoạch đang chạy dừng; việc đã giao vẫn nằm trong hộp thư |
 | Kinh nghiệm của các bàn | `C:\Kho\_DAU-NAO\Nhat-ky\kinh-nghiem.json` | Trợ lý làm như lúc chưa rút kinh nghiệm; góp ý cũ vẫn còn trong sổ sự kiện |
 | Mốc tự học của từng bàn | `C:\Kho\_DAU-NAO\Nhat-ky\hoc-tung-ban.json` | Lần xem kế tiếp chỉ xem các việc xong trong một ngày qua |
+| Điều lệ đầu não soạn sẵn | `C:\Kho\_DAU-NAO\Nhat-ky\dieu-le-de-xuat.json` | Điều đang chờ duyệt mất; nhóm tiền lệ đã xét có thể được soạn lại một lần |
 | Việc quản lý đã chuyển lên chủ | `C:\Kho\_DAU-NAO\Nhat-ky\quan-ly-hoi-chu.json` | Quản lý hỏi lại các việc đang chờ chủ một lần; chủ quyết các việc đó thì không thành tiền lệ |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
 | Cấu hình không bí mật (giờ, tên, địa chỉ) | `_DAU-NAO\cau-hinh.json` trong kho, ngoài git; `%APPDATA%\TrungTam\cau-hinh.json` thắng nếu có | Về mặc định |
@@ -464,7 +466,7 @@ Mỗi chặng thêm vào, không phá chặng trước. Nguyên tắc 1 và bấ
 5. **Mã nằm trong kho.** Đang được che bằng bất biến 7.
 6. **Bốn phòng cũ chưa theo khuôn phòng ban.** Kế Toán, Tay Máy, Marketing là phòng ban mô-đun. Giao Liên, Thủ Kho, Thư Ký cũng đã là mô-đun trong `thienkhu/phong/`, nhưng trang vẫn tự vẽ ba toà này và vòng lặp, lịch chạy của chúng còn ở máy chủ. Két Sắt còn nằm trong máy chủ.
 7. **Quét cả kho theo chu kỳ.** Đủ tới vài trăm nghìn file; hơn thế thì chuyển sang nghe sự kiện của Syncthing.
-8. **Quản lý chỉ tự quyết trong điều lệ.** Đầu não lập kế hoạch, quản lý duyệt, giao và soát kết quả theo `C:\Kho\DIEU-LE.md`; điều gì không ghi trong đó vẫn chờ người điều hành.
+8. **Quản lý chỉ tự quyết trong điều lệ.** Đầu não lập kế hoạch, quản lý duyệt, giao và soát kết quả theo `C:\Kho\DIEU-LE.md`; điều gì không ghi trong đó vẫn chờ người điều hành. Điều đầu não soạn sẵn chỉ vào điều lệ khi người điều hành bấm thêm.
 9. **Mọi thứ chạy dưới một tài khoản Windows.**
 10. **Tay Máy (agent-desktop) điều khiển được mọi ứng dụng của tài khoản đang đăng nhập trên máy host.** Nó đọc được màn hình, bộ nhớ tạm và bấm được nút. Hàng rào hiện là quy tắc trong `CLAUDE.md` và skill `tay-may`, cộng với việc công cụ mặc định không chiếm chuột phím; đó là lời dặn, chưa phải hàng rào cứng. Máy chủ ghi mỗi lần Tay Máy đọc màn hình vào nhật ký.
 11. **Các phiên trong AI Lab (Agent Orchestrator) chạy ngoài hàng rào cứng.** Chúng cần chạy lệnh để sửa mã, và mang theo mọi connector của chủ máy. Chỉ giao cho chúng việc sửa mã trong các kho đã đăng ký, và đọc PR trước khi gộp. Với kho mã kế toán điều này quan trọng gấp đôi: đó là hệ thống giữ tiền và đang chạy thật.
