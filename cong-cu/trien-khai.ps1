@@ -26,7 +26,7 @@ if (Test-Path "$t\XOA.txt") { Get-Content "$t\XOA.txt" -Encoding UTF8 | Where-Ob
 cmd /c "python van-phong\src\build.py --check 2>&1" | Select-Object -Last 1
 $kq = cmd /c "python cong-cu\kiem-thu.py 2>&1" | Select-String -Pattern '^Ran |^OK|FAILED|^ERROR|^FAIL' | ForEach-Object { $_.Line }
 $kq
-if (-not ($kq -contains 'OK') -or ($kq -match 'FAILED')) { 'KIEM THU KHONG DAT: dung lai, chua commit'; exit 1 }
+if (-not ($kq -match '^OK') -or ($kq -match 'FAILED')) { 'KIEM THU KHONG DAT: dung lai, chua commit'; exit 1 }   # OK (skipped=N) cung la dat
 Copy-Item "$t\MSG_TK.txt" .git\MSG_TK.txt -Force
 if ($duong.Count) { git add -A -- $duong }
 git commit -q -F .git\MSG_TK.txt

@@ -1,0 +1,26 @@
+{
+ "tt": "chon",
+ "ds": [
+  {
+   "id": 17,
+   "ten": "Hợp đồng mua bán sắt vụn - Nguyễn Văn A.docx",
+   "goc": "scan001.docx",
+   "loai": "Hợp đồng",
+   "thu_muc": "Nhan-vien/Binh",
+   "ngay": "14/11/2026",
+   "kb": 48,
+   "quyen": "thang"
+  },
+  {
+   "id": 23,
+   "ten": "Phụ lục hợp đồng - Nguyễn Văn A.pdf",
+   "goc": "IMG_2231.pdf",
+   "loai": "Hợp đồng",
+   "thu_muc": "Chung/Hop-dong",
+   "ngay": "15/11/2026",
+   "kb": 310,
+   "quyen": "thang"
+  }
+ ],
+ "ma": "tl-20261117-093000-001"
+}

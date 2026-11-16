@@ -544,7 +544,7 @@ def update_apply(auto=False):
                     [py, os.path.join(HERE, 'src', 'build.py'), '--check'], [py, os.path.join(HERE, 'test_server.py')]):
             try:
                 if subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180,
-                                  creationflags=NOWIN, env=dict(os.environ, THIENKHU_AUTO_UPDATE='0')).returncode != 0:
+                                  creationflags=NOWIN, env=dict(os.environ, THIENKHU_AUTO_UPDATE='0', KIEM_GIAO_DIEN='0')).returncode != 0:   # tự cập nhật không mở trình duyệt
                     ok = False
                     break
             except Exception:
