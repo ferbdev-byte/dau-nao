@@ -109,6 +109,12 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 - Bí mật (khoá đọc kế toán, token thông báo): chỉ trong `%APPDATA%\TrungTam`, do anh Cường tự tạo. Không đặt bí mật vào file trong kho.
 - Đừng ghi cấu hình vào `%APPDATA%` từ một phiên chạy qua ứng dụng Claude trên máy host: ứng dụng đó được đóng gói kiểu MSIX nên file rơi vào vùng riêng của nó (`%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming`), máy chủ chạy bình thường không thấy.
 
+## MausBot: đội bot của chủ trên máy host
+
+- MausBot (OpenMausBot) là ứng dụng chủ tự cài trên máy host, có đội bot riêng. Nó nói chuyện với máy chủ chỉ qua `cong-cu/mcp-may-chu.py` (MCP theo stdio, gọi 127.0.0.1): xem tình hình, giao việc lớn qua quản lý, xem kế hoạch.
+- Không thêm vào cửa đó công cụ giao thẳng cho bàn, duyệt máy mới, cấp mật khẩu Bàn Việc, đọc nội dung giấy tờ, đọc kinh nghiệm của bàn, hay sửa điều lệ. Việc MausBot giao đi qua đầu não và quản lý như việc người điều hành giao.
+- Không mở các file có khoá trong `%USERPROFILE%\.openmausbot` (`providers`, `hook-tokens`, `credentials.bin`, `browser-engine-key`, `cloud-account.bin`, `config.json`). Không đổi cài đặt của MausBot (bật tự duyệt, thêm MCP) thay chủ.
+
 ## Tay Máy: điều khiển ứng dụng trên máy host
 
 - Công cụ là `agent-desktop` (Vercel Labs, Apache-2.0), cài ở `%USERPROFILE%\.local\agent-desktop-cli`, lệnh gọi nằm ở `%USERPROFILE%\.local\bin\agent-desktop.cmd` để mọi chương trình đều thấy (bản cài bằng `npm -g` từ ứng dụng Claude rơi vào vùng riêng của ứng dụng đó, chương trình khác không thấy). Trong PowerShell gọi `agent-desktop.cmd` (máy host chặn file `.ps1`; không đổi chính sách chạy script). Cách dùng ở skill `agent-desktop` và `agent-desktop-windows`; quy tắc của công ty ở skill `tay-may`. Đọc `tay-may` trước.
