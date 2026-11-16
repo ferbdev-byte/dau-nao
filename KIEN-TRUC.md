@@ -49,7 +49,7 @@ Bảy nguyên tắc này quyết định mọi lựa chọn bên dưới. Khi ph
 | 4 | **Sổ cái là sự thật.** Mọi sự kiện ghi một dòng, không sửa, không xoá. Màn hình và báo cáo đều là cái nhìn dựng từ trạng thái và sổ cái. | Khởi động lại không mất gì; truy lại được ai làm gì, lúc nào. |
 | 5 | **Quyền tối thiểu, qua trung gian.** Không ai, không AI nào thấy nhiều hơn mức cần. Muốn thứ của người khác thì xin qua trung tâm. | Không chia sẻ chéo giữa các máy nhân viên. |
 | 6 | **Tri thức viết ra thì mới có.** AI không nhớ gì giữa các phiên. Công ty "dạy" AI bằng cách viết quy tắc, quy trình, mẫu vào một chỗ chung. | Đầu tư vào thư mục kiến thức là đầu tư vào năng lực của mọi AI trong công ty. |
-| 7 | **Vận hành trước, trang trí sau.** Màn hình đầu tiên phải trả lời bốn câu hỏi ở mục 1 trong mười giây. | Bảng điều hành đứng trên cảnh 3D. |
+| 7 | **Vận hành trước, trang trí sau.** Màn hình đầu tiên phải trả lời bốn câu hỏi ở mục 1 trong mười giây. | Trang đầu là Tổng quan: bốn số đo nổi trên văn phòng 3D đang chạy, số việc cần để ý ở thanh trên của mọi trang. |
 
 ## 3. Mô hình miền
 
@@ -154,7 +154,7 @@ Ba tầng, theo mẫu lập kế hoạch, thực thi, soát lại:
 
 **Bảng và biểu đồ trong kết quả.** Trợ lý muốn kết quả hiện thành bảng hay biểu đồ cột thì ghi một khối chữ ```bang hoặc ```bieu-do trong phần Kết quả (Bàn Việc dặn cách viết trong lời giao việc). `mien.trinh_bay` đọc khối đó thành dữ liệu đã kiểm (tối đa 2 khối, 40 hàng, 8 cột, 24 cột biểu đồ); trang tự dựng bảng và biểu đồ từ dữ liệu và thoát mọi ký tự, nên trợ lý không đưa được HTML hay mã nào lên trang.
 
-**Khu dưới của trang.** Dải số đo nằm ngang dưới phiếu lệnh; đường việc là một băng chuyền, mỗi việc đang làm là một kiện trôi từ ga Đang làm sang ga Đã xong; cột bên có bốn thẻ (Cần để ý, Quản lý, Định kỳ, Nhật ký), mỗi lúc mở một bảng. Mọi chuyển động tắt khi máy đặt giảm chuyển động.
+**Khung trang.** Các trang nằm ở thanh bên trái (Tổng quan, Giao việc, Cần để ý, Tài liệu, Phòng ban, Bàn làm việc, Sơ đồ văn phòng, Quản lý, Định kỳ, Nhật ký); tên trang ở thanh trên cùng, cạnh ô tìm lệnh. Tổng quan mở đầu bằng văn phòng 3D đang chạy (bốn số đo nổi ở góc trên, thẻ của thứ đang chọn, sơ đồ công ty ở đáy) cạnh dòng chuyện vừa xảy ra; dưới là dòng việc (ba ga Chờ nhận, Đang làm, Đã xong trên một đường ray: phiếu đổi ga thì trượt sang ga mới, có người đang làm thì ray chạy) và ba danh sách có đèn trạng thái. Để yên một phút thì máy quay tự lượn chậm quanh văn phòng; chạm vào là dừng. Văn phòng 3D chỉ có một: mở trang Sơ đồ văn phòng thì nó chuyển sang đó, kèm ô chi tiết bên phải; trang nào không hiện văn phòng thì không vẽ. Trang Giao việc giữ đường việc dọc có vệt sáng chạy. Mọi chuyển động tắt khi máy đặt giảm chuyển động.
 
 **Quản lý là người vận hành.** Nút chính trên bàn lệnh là "Giao cho quản lý": đầu não chia việc, quản lý duyệt theo điều lệ, giao, soát kết quả; chỉ việc ngoài điều lệ mới lên chủ. Ngoài bốn mảng cũ, quản lý có thêm `vk` (việc chờ quá `gio_cho_viec` giờ, mặc định 2, ở người không có trợ lý nào đang chạy: rút lại và giao cho người đang có trợ lý) và `lk` (việc định kỳ kỳ này không giao được: giao kỳ này cho người khác).
 
