@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Máy chủ: quét kho, quyền hỏi kho, báo cáo, trang và đường /api, quy tắc cần để ý, nhật ký, cập nhật, gọi AI, bảng và biểu đồ,
-phiếu mở cổng, vòng lặp nền, máy mới xin nối và đổi máy chủ.
+phiếu mở cổng, vòng lặp nền, máy mới xin nối, đổi máy chủ, và cửa MCP cho MausBot.
 
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_may_chu)."""
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
+import subprocess  # noqa: E402  (chạy cửa MCP như MausBot chạy)
 
 
 class TenNhayCam(unittest.TestCase):
@@ -626,3 +627,52 @@ class CacPhanMayChu(unittest.TestCase):
                 elif not isinstance(n, (ast.Import, ast.ImportFrom)):
                     ten = {x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
                     self.assertFalse(ten & nen, (p, ten & nen))
+
+
+class CuaMcp(unittest.TestCase):
+    """Cửa MCP cho MausBot (cong-cu/mcp-may-chu.py): nói chuyện với máy chủ ở 127.0.0.1, chỉ ba công cụ, việc lớn đi qua quản lý."""
+
+    def chay(self, *tin):
+        dau = ('\n'.join(json.dumps(t, ensure_ascii=False) for t in tin) + '\n').encode('utf-8')
+        r = subprocess.run([sys.executable, '-I', os.path.join(GOC, 'cong-cu', 'mcp-may-chu.py')], input=dau, capture_output=True, timeout=60,
+                           env=dict(os.environ, DAUNAO_PORT=str(PORT)))
+        self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+        return {x.get('id'): x for x in (json.loads(d) for d in r.stdout.decode('utf-8').splitlines() if d.strip())}
+
+    def goi(self, ma, ten, a=None):
+        return {'jsonrpc': '2.0', 'id': ma, 'method': 'tools/call', 'params': {'name': ten, 'arguments': a or {}}}
+
+    def test_ba_cong_cu_va_khuon_kho(self):
+        ra = self.chay({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'thu', 'version': '0'}}},
+                       {'jsonrpc': '2.0', 'method': 'notifications/initialized'},
+                       {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'},
+                       self.goi(3, 'tinh_hinh'),
+                       self.goi(4, 'giao_viec_lon', {'muc_tieu': 'ngắn'}),
+                       self.goi(5, 'xem_ke_hoach', {'ma': 'kh-khong-co'}),
+                       self.goi(6, 'giao_thang_cho_ban', {'ban': 'An'}),
+                       {'jsonrpc': '2.0', 'id': 7, 'method': 'resources/list'},
+                       {'jsonrpc': '2.0', 'id': 8, 'method': 'ping'})
+        self.assertEqual(sorted(ra), [1, 2, 3, 4, 5, 6, 7, 8])                    # thông báo không được trả lời
+        self.assertEqual((ra[1]['result']['protocolVersion'], ra[1]['result']['serverInfo']['name']), ('2025-06-18', 'bao-long-may-chu'))
+        self.assertEqual([c['name'] for c in ra[2]['result']['tools']], ['tinh_hinh', 'giao_viec_lon', 'xem_ke_hoach'])   # không có công cụ giao thẳng, duyệt máy hay cấp mật khẩu
+        th = ra[3]['result']
+        self.assertFalse(th['isError'])
+        for can in ('Các bàn:', '- An:', '- Binh:', 'Quản lý:'):
+            self.assertIn(can, th['content'][0]['text'])
+        self.assertTrue(ra[4]['result']['isError'])
+        self.assertIn('Viết rõ mục tiêu', ra[4]['result']['content'][0]['text'])     # việc lớn đi qua đúng lệnh của trang
+        self.assertTrue(ra[5]['result']['isError'])
+        self.assertTrue(ra[6]['result']['isError'])
+        self.assertEqual(ra[7]['error']['code'], -32601)
+        self.assertEqual(ra[8]['result'], {})
+
+    def test_may_chu_khong_chay_thi_bao_ro(self):
+        s = socket.socket()
+        s.bind(('127.0.0.1', 0))
+        cong = s.getsockname()[1]
+        s.close()
+        r = subprocess.run([sys.executable, '-I', os.path.join(GOC, 'cong-cu', 'mcp-may-chu.py')], input=(json.dumps(self.goi(1, 'tinh_hinh')) + '\n').encode('utf-8'),
+                           capture_output=True, timeout=60, env=dict(os.environ, DAUNAO_PORT=str(cong)))
+        kq = json.loads(r.stdout.decode('utf-8'))['result']
+        self.assertTrue(kq['isError'])
+        self.assertIn('Máy chủ không trả lời', kq['content'][0]['text'])

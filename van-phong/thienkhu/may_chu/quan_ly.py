@@ -11,6 +11,9 @@ DIEU_LE = os.path.join(KHO, 'DIEU-LE.md')
 SO_QD = os.path.join(LOG_DIR, 'quyet-dinh.jsonl')
 QL_BAT = str(conf('quan_ly', 'DAUNAO_QUAN_LY', '1')) != '0'
 KH_SOAT = QL_BAT and str(conf('soat_ket_qua', 'DAUNAO_SOAT', '1')) != '0'   # quan ly soat ket qua tung buoc truoc khi buoc sau di
+# Cong ty khong co nguoi dieu hanh: quan ly tu quyet het. Viec no khong chac thi chon cach an toan cua viec do (tu choi, bo, dung),
+# viec khong co cach an toan thi de nguyen; khong viec nao cho nguoi duyet.
+QL_TU_QUYET = str(conf('tu_quyet', 'DAUNAO_TU_QUYET', '0')) != '0'
 QL = {'lan_cuoi': 0, 'nhip': 0, 'qd': collections.deque(maxlen=40), 'da_hoi': set(), 'mo_ta': {}, 'luc': {}, 'cho_chu': 0}
 # Viec da chuyen len chu (da_hoi) va mo ta cua no (de chu quyet xong thi thanh tien le) duoc ghi ra dia: may chu khoi dong lai
 # khong hoi lai quan ly va khong chuyen len chu lan nua, va chu quyet sau lan khoi dong lai van thanh tien le.
@@ -110,7 +113,7 @@ def ql_viec_tai_lieu():
         out.append({'ma': 'tl:' + ma, 'mang': 'tài liệu',
                     'mo_ta': '%s xin tài liệu "%s", nằm trong %s. Trong một giờ qua người này đã lấy %d tài liệu.' % (x['nguoi'], x['ten'], x['chu'], da_lay),
                     'xem': [d['duong'].replace(os.sep, '/')] if d and d['khu'] != 'mat' and not d['duong'].lower().endswith(('.docx', '.xlsx', '.xls', '.pptx', '.msg')) else [],
-                    'lua_chon': {'duyet': 'đưa tài liệu cho người xin', 'tu-choi': 'không đưa'}})
+                    'lua_chon': {'duyet': 'đưa tài liệu cho người xin', 'tu-choi': 'không đưa'}, 'an_toan': 'tu-choi'})
     return out
 
 
@@ -127,17 +130,19 @@ def ql_viec_ke_hoach():
             if kh['tt'] != ke_hoach.DANG_CHAY:
                 continue
             for b in kh['buoc']:
-                if b['tt'] == ke_hoach.B_TRA_LAI and not b.get('lai'):
-                    lua = {'giao-lai': 'giao lại bước này cho đúng người đó một lần nữa, lời giao giữ nguyên',
-                           'sua-loi-giao': 'lời giao thiếu hoặc sai nên việc bị trả lại: giao lại cho người đó với lời giao viết lại (ghi lời giao mới, đầy đủ, vào "noi_dung")'}
-                    for x in khac:
+                if b['tt'] == ke_hoach.B_TRA_LAI and (not b.get('lai') or QL_TU_QUYET):    # da giao lai mot lan: chi con dung, khong ai khac go
+                    lua = {} if b.get('lai') else {
+                        'giao-lai': 'giao lại bước này cho đúng người đó một lần nữa, lời giao giữ nguyên',
+                        'sua-loi-giao': 'lời giao thiếu hoặc sai nên việc bị trả lại: giao lại cho người đó với lời giao viết lại (ghi lời giao mới, đầy đủ, vào "noi_dung")'}
+                    lua['dung'] = 'dừng cả kế hoạch, không giao lại bước này nữa'
+                    for x in ([] if b.get('lai') else khac):
                         if x != b['nguoi']:
                             lua['doi-nguoi:' + x] = 'người này không làm được: giao bước này cho %s (đang có trợ lý chạy)' % x
                     out.append({'ma': 'kh:%s:%d' % (kh['id'], b['so']), 'mang': 'việc giao',
                                 'mo_ta': 'Kế hoạch "%s": bước %d giao cho %s ("%s") bị trả lại với lời: %s' % (
                                     mien.tieu_de(kh['muc_tieu'], 80), b['so'], b['nguoi'], mien.tieu_de(b['viec'], 300), b['ket_qua'][:400]),
                                 'xem': [x for x in [trong_kho(os.path.join(KHO, 'Nhan-vien', b['nguoi']))] if x],
-                                'lua_chon': lua})
+                                'lua_chon': lua, 'an_toan': 'dung'})
     return out
 
 
@@ -145,6 +150,8 @@ def ql_lam_ke_hoach(ma, quyet, noi_dung=''):
     kid, so = ma.rsplit(':', 1)
     viec_moi = noi_dung if quyet == 'sua-loi-giao' else ''
     nguoi_moi = quyet.split(':', 1)[1] if quyet.startswith('doi-nguoi:') else ''
+    if quyet == 'dung':
+        return ql_dung_ke_hoach(kid, 'Đã dừng kế hoạch: bước %s bị trả lại.' % so)
     if quyet == 'sua-loi-giao' and len(viec_moi) < 15:
         raise RuntimeError('quản lý chọn viết lại lời giao nhưng không đưa lời giao mới')
     if nguoi_moi and nguoi_moi not in ql_nguoi()[0]:
@@ -174,11 +181,21 @@ def ql_viec_duyet_ke_hoach():
                             'xem': [trong_kho(os.path.join(mc.ke_hoach.KH_DIR, kh['id'] + '.json'))] + [trong_kho(os.path.join(KHO, 'Nhan-vien', n)) + '/*' for n in sorted({b['nguoi'] for b in kh['buoc']})][:3],
                             'lua_chon': dict([('duyet', 'duyệt kế hoạch này và giao việc theo nó')] + [
                                 ('doi-nguoi:%d:%s' % (b['so'], x), 'kế hoạch đúng nhưng bước %d giao nhầm người (ví dụ dữ liệu bước đó cần nằm trong thư mục của %s): đổi bước %d sang %s rồi duyệt' % (b['so'], x, b['so'], x))
-                                for b in kh['buoc'] for x in ten if x != b['nguoi']][:12])})
+                                for b in kh['buoc'] for x in ten if x != b['nguoi']][:12] + [('bo', 'không duyệt, bỏ kế hoạch này')]), 'an_toan': 'bo'})
     return out
 
 
+def ql_dung_ke_hoach(kid, msg):
+    """Quan ly bo hay dung mot ke hoach. Viec da giao van nam trong hop thu cua nguoi nhan."""
+    r = mc.ke_hoach.kh_act('plan_drop', {'id': kid, 'quan_ly': True})
+    if r.get('error'):
+        raise RuntimeError(r['error'])
+    return msg
+
+
 def ql_lam_duyet_ke_hoach(ma, quyet):
+    if quyet == 'bo':
+        return ql_dung_ke_hoach(ma, 'Đã bỏ kế hoạch.')
     doi = ''
     if quyet.startswith('doi-nguoi:'):
         _d, so, moi = quyet.split(':', 2)
@@ -209,7 +226,8 @@ def ql_viec_soat():
                 continue
             for b in kh['buoc']:
                 if b['tt'] == ke_hoach.B_XONG and not b.get('soat'):
-                    lua = {'dat': 'kết quả đạt, cho bước sau đi tiếp'}
+                    lua = {'dat': 'kết quả đạt, cho bước sau đi tiếp',
+                           'dung': 'kết quả hỏng mà giao lại cũng không sửa được: dừng kế hoạch, các bước sau không giao nữa'}
                     if not b.get('lai'):
                         lua['giao-lai'] = 'kết quả chưa đạt, giao lại bước này một lần kèm góp ý (ghi góp ý vào lý do)'
                         for x in khac:
@@ -221,12 +239,23 @@ def ql_viec_soat():
                                     mien.tieu_de(kh['muc_tieu'], 80), b['so'], b['nguoi'], mien.tieu_de(b['viec'], 200), (b['ket_qua'] or 'không ghi gì')[:500]),
                                 'xem': [x for x in [trong_kho(os.path.join(KHO, 'Nhan-vien', b['nguoi'], hop_thu.TEN, 'viec-xong')) + '/**/' + b.get('ma', '') + '.md' if b.get('ma') else '',
                                                     trong_kho(os.path.join(KHO, 'Nhan-vien', b['nguoi'])) + '/*'] if x],
-                                'lua_chon': lua})
+                                'lua_chon': lua, 'an_toan': 'dung'})
     return out
 
 
 def ql_lam_soat(ma, quyet, ly_do=''):
     kid, so = ma.rsplit(':', 1)
+    if quyet == 'dung':
+        with mc.ke_hoach.kh_lock:
+            kh = mc.ke_hoach.KE_HOACH.get(kid)
+            if not kh:
+                return 'Kế hoạch không còn.'
+            for b in kh['buoc']:
+                if b['so'] == int(so):
+                    b['soat'] = 'dung'
+            mc.ke_hoach.kh_luu(kh)
+            chay = kh['tt'] in (ke_hoach.DANG_CHAY, ke_hoach.LOI)
+        return ql_dung_ke_hoach(kid, 'Bước %s không đạt: đã dừng kế hoạch.' % so) if chay else 'Bước %s không đạt.' % so
     lai = False
     with mc.ke_hoach.kh_lock:
         kh = mc.ke_hoach.KE_HOACH.get(kid)
@@ -413,6 +442,8 @@ def ql_can_de_y():
             'do': {'do': 'dl_them', 'id': k}, 'nut': 'Thêm vào điều lệ', 'nhap': x['cau'], 'nhap_ten': 'Điều soạn sẵn', 'nhap_dai': quan_ly.DE_XUAT_DAI, 'ai': ''}
            for k, x in cho]
     co = {x.get('mang') for _, x in cho}
+    if QL_TU_QUYET:          # khong co nguoi dieu hanh de viet them dieu le
+        return out
     return out + [{'muc': 'thap', 'ma': 'dieu-le-' + re.sub(r'[^a-z0-9]+', '-', tai_lieu.chuan(m)), 'text': 'Bảy ngày qua quản lý chuyển lên người điều hành %d việc loại “%s”.' % (c[1], m),
                    'goi_y': 'Thêm một điều về loại việc này vào %s thì từ lần sau quản lý tự quyết.' % DIEU_LE, 'do': None, 'nut': '', 'ai': ''}
                   for m, c in ql_thong_ke()['tuan'].items() if c[1] >= 3 and m and m not in co]
@@ -432,7 +463,10 @@ def ql_truc():
     viec = [v for v in viec if v['ma'] not in QL['da_hoi']][:quan_ly.TOI_DA_VIEC]
     if not viec or not os.path.exists(CLAUDE):
         return 0
-    out, hong = mc.tro_ly.dau_nao_nghi(quan_ly.loi_truc(quan_ly.doc_dieu_le(DIEU_LE), viec, quan_ly.doc_so_tay(SO_TAY), quan_ly.doc_tien_le(TIEN_LE)))
+    out, hong = mc.tro_ly.dau_nao_nghi(quan_ly.loi_truc(quan_ly.doc_dieu_le(DIEU_LE), viec, quan_ly.doc_so_tay(SO_TAY), quan_ly.doc_tien_le(TIEN_LE), QL_TU_QUYET))
+    if hong and QL_TU_QUYET:      # khong co nguoi nhan viec chuyen len: quan ly chua nghi duoc thi de lan truc sau quyet, khong tu choi oan
+        QL['lan_cuoi'] = time.time()
+        return 0
     quyet = quan_ly.doc_quyet('' if hong else out, viec)
     them = quan_ly.doc_them('' if hong else out)
     try:
@@ -442,6 +476,8 @@ def ql_truc():
     QL['lan_cuoi'] = time.time()
     for v in viec:
         q, ly = quyet[v['ma']]
+        if q == quan_ly.HOI_CHU and QL_TU_QUYET and v.get('an_toan') in v['lua_chon']:
+            q, ly = v['an_toan'], ((ly + ' ') if ly else '') + 'Không có người điều hành nên chọn cách an toàn.'
         kq = ''
         mang, ma = v['ma'].split(':', 1)
         if q == quan_ly.HOI_CHU:
@@ -454,9 +490,10 @@ def ql_truc():
                       else QL_MANG[mang][1](ma, q))
             except Exception:
                 logerr()
-                kq, q = 'Không thực hiện được, chuyển lên chủ.', quan_ly.HOI_CHU
+                kq, q = 'Không thực hiện được, ' + ('để nguyên.' if QL_TU_QUYET else 'chuyển lên chủ.'), quan_ly.HOI_CHU
                 ql_hoi_chu(v['ma'])
-        dong = {'luc': time.time(), 'ma': v['ma'], 'mang': v['mang'], 'viec': v['mo_ta'], 'quyet': q, 'nghia': v['lua_chon'].get(q, 'chuyển lên chủ'), 'ly_do': ly, 'ket_qua': kq}
+        dong = {'luc': time.time(), 'ma': v['ma'], 'mang': v['mang'], 'viec': v['mo_ta'], 'quyet': q,
+                'nghia': v['lua_chon'].get(q, 'để nguyên' if QL_TU_QUYET else 'chuyển lên chủ'), 'ly_do': ly, 'ket_qua': kq}
         QL['qd'].append(dong)
         QL_TK['luc'] = 0
         try:

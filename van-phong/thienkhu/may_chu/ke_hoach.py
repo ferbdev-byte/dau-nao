@@ -132,6 +132,9 @@ def kh_loop():
         time.sleep(15)
 
 
+NGUON = {'mausbot': 'MausBot'}      # ngoài người điều hành, ai được giao việc lớn qua /api/act (cong-cu/mcp-may-chu.py ghi nguồn)
+
+
 def kh_act(do, b):
     if do == 'plan':
         muc = ' '.join(str(b.get('muc_tieu', '')).split())[:ke_hoach.TOI_DA_MUC_TIEU]
@@ -153,7 +156,7 @@ def kh_act(do, b):
         except Exception:
             lap_khoa.release()
             raise
-        emit('plan', 'Người điều hành giao việc lớn cho đầu não: “%s”. Đầu não đang lập kế hoạch' % mien.tieu_de(muc, 80), kh=kh['id'])
+        emit('plan', '%s giao việc lớn cho đầu não: “%s”. Đầu não đang lập kế hoạch' % (NGUON.get(str(b.get('nguon', '')), 'Người điều hành'), mien.tieu_de(muc, 80)), kh=kh['id'])
         return {'msg': 'Đầu não đang lập kế hoạch, thường mất 1 đến 5 phút. Xong sẽ hiện ở mục “Quản lý đang lo” để duyệt.', 'id': kh['id']}
     kid = str(b.get('id', ''))
     with kh_lock:
@@ -185,5 +188,5 @@ def kh_act(do, b):
         emit('plan', '%s duyệt kế hoạch “%s” (%d bước)' % ('Quản lý' if b.get('quan_ly') else 'Người điều hành', ten, len(kh['buoc'])), kh=kid)
         kh_tick()
         return {'msg': 'Đã duyệt. Trung tâm giao ngay các bước không phải chờ ai; bước sau tự giao khi bước trước xong.'}
-    emit('plan', 'Người điều hành bỏ kế hoạch “%s”' % ten, kh=kid)
+    emit('plan', '%s bỏ kế hoạch “%s”' % ('Quản lý' if b.get('quan_ly') else 'Người điều hành', ten), kh=kid)
     return {'msg': 'Đã bỏ kế hoạch.' + (' %d việc đã giao vẫn nằm trong hộp thư của người nhận.' % da_giao if da_giao else '')}
