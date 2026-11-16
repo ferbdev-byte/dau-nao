@@ -8,7 +8,7 @@ Bàn Việc hỏi mật khẩu mỗi lần mở. Lần đầu, người điều 
 
 ## Gửi giấy tờ lên máy chủ
 
-Bấm đúp BanViec.exe để mở cửa sổ Bàn Việc. Kéo file thả vào ô có cục nam châm, hoặc cứ lưu file vào thư mục làm việc. Tên file để sao cũng được.
+Bấm đúp BanViec.exe để mở cửa sổ Bàn Việc. Đầu trang Giấy tờ có đèn báo: xanh "Đã nối máy chủ" là gửi được. Kéo file thả vào ô có cục nam châm, hoặc cứ lưu file vào thư mục làm việc. Tên file để sao cũng được.
 
 Thả cả một thư mục cũng được: Bàn Việc gửi mọi file bên trong, kể cả trong thư mục con, mỗi lần tối đa 100 file. File nào không gửi được thì ô thả ghi lý do ngay cạnh tên file: file rỗng (0 byte) không gửi; file lớn hơn 300 MB thì lưu thẳng vào thư mục làm việc.
 
@@ -22,7 +22,7 @@ Gõ vào ô "Cần lấy giấy gì?", ví dụ `hop dong nguyen van a`, rồi E
 - Nhiều tài liệu khớp: bấm Lấy ở tài liệu bạn cần.
 - Tài liệu của người khác hoặc giấy tờ lương: chờ duyệt, duyệt xong file tự về.
 
-File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở mục "Giấy tờ đã lấy về" để bấm mở.
+File lấy về nằm trong thư mục `Tai-lieu-nhan`, và hiện ở "Kệ giấy tờ đã lấy về" cuối trang Giấy tờ để bấm mở.
 
 ## Sổ sách kế toán (tài khoản kế toán)
 
@@ -88,7 +88,7 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 |---|---|
 | Không thấy cửa sổ Bàn Việc | Bấm đúp BanViec.exe: cửa sổ mở lại, Bàn Việc vẫn đang trực ngầm |
 | Màn hình hiện "Có bản Bàn Việc mới" | Bấm Cập nhật rồi chờ chừng nửa phút. Bàn Việc tự thay bản mới và mở lại; không phải tải hay cài gì, không phải đăng nhập lại. Chưa cập nhật thì chưa dùng tiếp được |
-| Thẻ Máy này ghi "Máy này chưa có Claude Code" | Gửi, lấy giấy tờ và sổ sách vẫn dùng bình thường. Muốn có trợ lý nhận việc được giao: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc |
-| Cửa sổ Bàn Việc ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn người điều hành |
+| Trang Máy này, đèn Trợ lý ghi "Máy này chưa có Claude Code" | Gửi, lấy giấy tờ và sổ sách vẫn dùng bình thường. Muốn có trợ lý nhận việc được giao: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc |
+| Đèn đầu trang Giấy tờ đỏ, ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng và Syncthing đang chạy; vẫn vậy thì nhắn người điều hành |
 | Việc giao lâu không thấy kết quả | Xem cửa sổ Bàn Việc có báo lỗi không; chụp màn hình gửi người điều hành |
 | Kết quả sai hẳn ý | Nhắn người điều hành giao lại, nói rõ chỗ sai. Đừng sửa file trong _hop-thu |
