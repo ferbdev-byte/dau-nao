@@ -113,6 +113,8 @@ def act(b):
         return {'msg': 'Đã mở %s%s trên màn hình máy chủ.' % ('thư mục chứa ' if b.get('thu_muc') else '', d['ten'])}
     if do == 'ql_undo':
         return mc.quan_ly.ql_hoan_tac(b)
+    if do == 'dl_them':
+        return mc.quan_ly.dl_them(str(b.get('id', '')), str(b.get('ten', '')))
     if do in ('lich_add', 'lich_del', 'lich_bat'):
         return mc.lich.lich_act(do, b)
     if do in ('doi_may_bat', 'doi_may_tat'):
