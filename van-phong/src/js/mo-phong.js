@@ -31,17 +31,17 @@ function addRoom(def,quiet){
   return r;
 }
 function backupRun(){
-  if(backing)return'Thủ Kho đang sao lưu dở, chờ gói dữ liệu tới Cloud đã';
+  if(backing)return'Phòng Sao Lưu đang chép dở, chờ gói dữ liệu tới Cloud đã';
   backing=true;setAct('backup','Gom bản sao lưu từ trung tâm dữ liệu',5);flare('backup',1);const n=sim.filedTotal;
   meteor('kho','backup',E.backup.col,1.8,()=>{flare('backup',1.2);meteor('backup','cloud',E.backup.col,2.6,()=>{backing=false;flare('cloud',1.6);
-    if(!live){sim.backed=Math.max(sim.backed,n);sim.lastBackup=hhmm();log('backup','Thủ Kho sao lưu xong: '+sim.backed+'/'+sim.filedTotal+' hồ sơ đã lên Cloud')}},.3)},.3);
-  return'Thủ Kho đang đẩy bản sao lưu lên Cloud';
+    if(!live){sim.backed=Math.max(sim.backed,n);sim.lastBackup=hhmm();log('backup','Phòng Sao Lưu chép xong: '+sim.backed+'/'+sim.filedTotal+' hồ sơ đã lên Cloud')}},.3)},.3);
+  return'Phòng Sao Lưu đang đẩy bản sao lưu lên Cloud';
 }
 function sweep(ids,gap){ids.forEach((id,i)=>setTimeout(()=>flare(id,1.4),i*(gap||260)));lineBoost=1}
 const SEVEN=agents.map(a=>a.id).concat(['cloud']);
 function report(){
   sweep(['report','brain','kho']);beam('report','brain',0x7ee0a8);setAct('report','Gửi báo cáo cho người điều hành',5);
-  const t='Báo cáo: hôm nay '+sim.filedToday+' hồ sơ, đã đọc '+sim.classified+', sao lưu '+sim.backed+'/'+sim.filedTotal;log('report','Thư Ký gửi '+t.toLowerCase());say('report',short(t,44),6);return'Thư Ký đã gửi báo cáo';
+  const t='Báo cáo: hôm nay '+sim.filedToday+' hồ sơ, đã đọc '+sim.classified+', sao lưu '+sim.backed+'/'+sim.filedTotal;log('report','Phòng Báo Cáo gửi '+t.toLowerCase());say('report',short(t,44),6);return'Phòng Báo Cáo đã gửi báo cáo';
 }
 function standup(){
   if(sim.standup)return'Các phòng ban đang họp giao ban rồi';
@@ -49,10 +49,10 @@ function standup(){
   agents.forEach(a=>setAct(a.id,'Họp giao ban',6));log('brain','Toà Điều hành gọi họp giao ban: các phòng ban lần lượt báo cáo');say('brain','Họp giao ban',5);return'Đã gọi họp giao ban';
 }
 function inventory(){sweep(['backup','kho','cloud']);beam('backup','kho',0x7fd6dc);setAct('backup','Kiểm kê kho',5);
-  log('backup','Thủ Kho kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Cloud có '+sim.backed);return'Thủ Kho bắt đầu kiểm kê kho'}
+  log('backup','Phòng Sao Lưu kiểm kê: kho có '+sim.filedTotal+' hồ sơ, trên Cloud có '+sim.backed);return'Phòng Sao Lưu bắt đầu kiểm kê kho'}
 function cookieToMe(){const r=ROOMS[0];flare('vault',1.5);setAct('vault','Mở két, gửi cookie',5);
-  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Két Sắt gửi gói mã hoá mang cookie tới '+r.e.name+'. Toà Điều hành không chạm vào cookie')},.35);
-  return'Két Sắt đang mở két và gửi cookie tới bàn điều hành'}
+  if(r)meteor('vault',r.id,0xffd54a,2.6,()=>{r.star.flare=1.5;log('vault','Phòng Bảo Mật gửi gói mã hoá mang cookie tới '+r.e.name+'. Toà Điều hành không chạm vào cookie')},.35);
+  return'Phòng Bảo Mật đang mở két và gửi cookie tới bàn điều hành'}
 function netOutage(){if(netDown>0)return'Đang mất mạng rồi';netDown=15;log('sys','Mất mạng: cáp về kho hồ sơ đỏ đèn, hồ sơ dồn lại ở các bàn');return'Đã giả lập mất mạng 15 giây'}
 function netBack(){let n=0;ROOMS.forEach(r=>{const w=r.wait;r.wait=0;for(let i=0;i<w;i++){inflight++;const d=newDoc();setTimeout(()=>meteor(r.id,'kho',r.e.col,2.2,()=>arrive(r,d)),(n++)*220)}});
   log('sys','Có mạng lại: '+n+' hồ sơ dồn lại cùng đổ về kho hồ sơ')}
@@ -170,7 +170,7 @@ async function giveTask(m,text){
   const x={id:'thu-'+(demoSeq++),name:short(text,44),role:'worker',activity:'working',project:m.proj};m.sessions.unshift(x);m.note='Phiên thử đang chạy trong mô phỏng.';
   setTimeout(()=>{x.activity='idle';x.pr=demoSeq+6;m.star.flare=2;m.note='Phiên thử đã xong và mở PR #'+x.pr+' trong mô phỏng.';log(m.id,m.e.name+' làm xong “'+x.name+'”, mở PR #'+x.pr+' chờ duyệt')},22000);
 }
-const SCHED=[[120,inventory],[455,report],[510,standup],[720,backupRun],[1020,()=>{sweep(['report']);say('report','17h: nhắc việc',6);log('report','Thư Ký đánh chuông 17h, nhắc mọi người gửi nốt hồ sơ')}],[1080,backupRun],[1320,backupRun]];
+const SCHED=[[120,inventory],[455,report],[510,standup],[720,backupRun],[1020,()=>{sweep(['report']);say('report','17h: nhắc việc',6);log('report','Phòng Báo Cáo đánh chuông 17h, nhắc mọi người gửi nốt hồ sơ')}],[1080,backupRun],[1320,backupRun]];
 const SCREEN=['Đối chiếu số liệu trên bảng tính','Gửi tin nhắc lịch qua app nhắn tin','Nhập bảng kê vào bảng tính','Chép ghi chú cuộc họp'];
 let screenT=40;
 function newDay(){sim.date=new Date(sim.date.getTime()+86400000);sim.filedToday=0;sim.classified=0;sim.hourly.fill(0);ROOMS.forEach(r=>{r.today=0;r.manual=false})}
@@ -186,6 +186,6 @@ function stepSim(dt){
     if(r.online){r.sendT-=adv;if(r.sendT<=0){r.sendT=rnd(18,60);spawnDoc(r)}}});
   if(readQ.length){readT-=adv;if(readT<=0){readT=rnd(1.5,3.5);const d=readQ.shift();sim.classified++;flare('brain',.8);beam('brain','kho');setAct('brain','Đọc “'+d.name+'”',3);log('brain','Toà Điều hành đọc “'+d.name+'”, xếp vào '+d.folder)}}
   if(sim.filedTotal-sim.backed>=12&&!backing)backupRun();
-  screenT-=adv;if(screenT<=0&&!night&&E.screen){screenT=rnd(35,80);const t=pick(SCREEN);setAct('screen',t,6);flare('screen',.8);log('screen','Tay Máy: '+t.toLowerCase())}
+  screenT-=adv;if(screenT<=0&&!night&&E.screen){screenT=rnd(35,80);const t=pick(SCREEN);setAct('screen',t,6);flare('screen',.8);log('screen','Tự Động: '+t.toLowerCase())}
   for(const id in actUntil)if(actUntil[id]&&sim.abs>actUntil[id]){actUntil[id]=0;actText[id]=IDLE[id]||'Đang chờ'}
 }

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tay Máy: công cụ điều khiển ứng dụng trên máy host (agent-desktop).
+"""Phòng Tự Động: công cụ điều khiển ứng dụng trên máy host (agent-desktop).
 
 Trung tâm chỉ xem công cụ đã cài chưa và lần gần nhất nó đọc màn hình là khi nào. Trung tâm không bao giờ chạy công cụ này.
 """
@@ -11,8 +11,8 @@ from . import Phong
 
 
 class TayMay(Phong):
-    ma, ten, mau, nhip = 'screen', 'Tay Máy', '#a98bff', 6
-    vai_tro = 'Phòng Tự động hoá: điều khiển màn hình các app'
+    ma, ten, mau, nhip = 'screen', 'Tự Động', '#a98bff', 6
+    vai_tro = 'Phòng Tự Động: điều khiển màn hình các app'
 
     def __init__(self, goi_ds=(), nha=''):
         self.goi_ds, self.nha, self._bao = list(goi_ds), nha, 0.0
@@ -38,11 +38,11 @@ class TayMay(Phong):
         return {'installed': True, 'version': ver, 'last': last}
 
     def su_kien(self, truoc, tt, now):
-        # mỗi lần Tay Máy đọc màn hình đều để lại dấu trong nhật ký, nhưng không quá một dòng mỗi mười phút
+        # mỗi lần phòng Tự Động đọc màn hình đều để lại dấu trong nhật ký, nhưng không quá một dòng mỗi mười phút
         cu = (truoc or {}).get('last')
         if tt.get('last') and cu and tt['last'] > cu + 1 and now - self._bao > 600:
             self._bao = now
-            return ['Tay Máy vừa đọc màn hình một ứng dụng trên máy host']
+            return ['Phòng Tự Động vừa đọc màn hình một ứng dụng trên máy host']
         return []
 
     def the(self, tt, now):
