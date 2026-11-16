@@ -3,7 +3,7 @@
 
 Dựng một kho tạm và một máy chủ tạm ở cổng khác, không đụng tới kho thật hay máy chủ đang chạy.
 """
-import datetime, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile
+import datetime, hashlib, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix='thienkhu-test-')
@@ -4090,41 +4090,86 @@ class KetTienMat(unittest.TestCase):
 
 
 class TaiLieuGoogleDrive(unittest.TestCase):
-    """Google Docs chỉ là đường link. Mỗi đêm máy chủ kéo thư mục Drive của công ty về kho thành file thật, một chiều, chỉ đọc:
-    file bị xoá trên Drive vẫn còn ở công ty, file bị sửa thì bản cũ được giữ theo ngày."""
+    """Google Docs chỉ là đường link. Máy chủ kéo các thư mục Drive của công ty về kho thành file thật, một chiều, chỉ đọc:
+    file bị xoá trên Drive vẫn còn ở công ty, file bị sửa thì bản cũ được giữ theo ngày. Dán link một file thì máy lấy riêng file đó về."""
 
     T0 = time.mktime((2026, 11, 16, 10, 0, 0, 0, 0, -1))
+    DRIVE_CHUNG = '0AbCdEfGhIjK12345'
 
     def setUp(self):
         self.goc, self.cu, self.xa = os.path.join(KHO, 'Luu-tru', '_Drive'), os.path.join(KHO, 'Luu-tru', '_Drive-cu'), os.path.join(TMP, 'drive-gia')
-        for d in (self.goc, self.cu, self.xa):
+        self.xa_cs, self.xa_tm = os.path.join(TMP, 'drive-gia-chia-se'), os.path.join(TMP, 'drive-gia-chung')
+        for d in (self.goc, self.cu, self.xa, self.xa_cs, self.xa_tm):
             shutil.rmtree(d, ignore_errors=True)
             self.addCleanup(shutil.rmtree, d, True)
         self.lenh, self.co, self.ma, self.mo = [], [False], [0], []
 
+    def goc_xa(self, lenh):
+        """Thư mục giả làm chỗ trên Drive mà một lệnh rclone nhắm tới."""
+        if '--drive-shared-with-me' in lenh:
+            return self.xa_cs
+        if '--drive-team-drive' in lenh:
+            return os.path.join(self.xa_tm, lenh[lenh.index('--drive-team-drive') + 1])
+        return self.xa
+
+    @staticmethod
+    def ma_gia(rel):
+        return 'id' + hashlib.sha1(rel.replace(os.sep, '/').encode('utf-8')).hexdigest()[:24]
+
+    @staticmethod
+    def ten_xa(ten):
+        """Tên thật trên Drive của một file giả. Drive cho đặt tên có dấu hai chấm, dấu hỏi; ổ Windows thì không, nên file giả ghi chúng là %3A, %3F."""
+        return ten.replace('%3A', ':').replace('%3F', '?')
+
     def rclone_gia(self, lenh, het_gio):
-        """Làm đúng điều `rclone copy --backup-dir` làm, trên một thư mục giả làm Drive: chép file mới và file đã đổi, chuyển bản bị thay vào thư mục bản cũ, không xoá gì ở đích."""
+        """Làm đúng điều `rclone copy --backup-dir` làm, trên một thư mục giả làm Drive: chép file mới và file đã đổi (tên ghi xuống theo cách rclone
+        đổi ký tự Windows không nhận), chuyển bản bị thay vào thư mục bản cũ, không xoá gì ở đích. `--files-from-raw` thì chỉ chép những file đó."""
         self.lenh.append(lenh)
         if lenh[1] == 'config':
             self.co[0] = False
             return 0
+        if lenh[1] == 'lsf':
+            return 0 if os.path.isdir(os.path.join(self.goc_xa(lenh), lenh[2].split(':', 1)[1])) else 3
         if lenh[1] != 'copy' or self.ma[0]:
-            return self.ma[0]
-        nguon, dich, cu = os.path.join(self.xa, lenh[2].split(':', 1)[1]), lenh[3], lenh[lenh.index('--backup-dir') + 1]
+            return self.ma[0] if lenh[1] != 'lsd' else 0
+        nguon, dich, cu = os.path.join(self.goc_xa(lenh), lenh[2].split(':', 1)[1]), lenh[3], lenh[lenh.index('--backup-dir') + 1]
         if not os.path.isdir(nguon):
             return 3
+        chi = None
+        if '--files-from-raw' in lenh:
+            with open(lenh[lenh.index('--files-from-raw') + 1], encoding='utf-8') as f:
+                chi = {x.strip() for x in f if x.strip()}
         for d, _c, tep in os.walk(nguon):
             for f in tep:
                 rel = os.path.relpath(os.path.join(d, f), nguon)
-                moi, den = self.doc_tho(os.path.join(d, f)), os.path.join(dich, rel)
+                if chi is not None and self.ten_xa(rel.replace(os.sep, '/')) not in chi:
+                    continue
+                ghi = os.path.join(*[phong_drive.ma_hoa_ten(self.ten_xa(p)) for p in rel.split(os.sep)])
+                moi, den = self.doc_tho(os.path.join(d, f)), os.path.join(dich, ghi)
                 if os.path.exists(den) and self.doc_tho(den) != moi:
-                    os.makedirs(os.path.dirname(os.path.join(cu, rel)), exist_ok=True)
-                    os.replace(den, os.path.join(cu, rel))
+                    os.makedirs(os.path.dirname(os.path.join(cu, ghi)), exist_ok=True)
+                    os.replace(den, os.path.join(cu, ghi))
                 if not os.path.exists(den):
                     os.makedirs(os.path.dirname(den), exist_ok=True)
                     with open(den, 'wb') as fo:
                         fo.write(moi)
         return 0
+
+    def rclone_ra(self, lenh, het_gio):
+        self.lenh.append(lenh)
+        if lenh[1] == 'backend':
+            return 0, json.dumps([{'id': self.DRIVE_CHUNG, 'kind': 'drive#drive', 'name': 'Công ty'}]).encode('utf-8')
+        if lenh[1] != 'lsjson' or self.ma[0]:
+            return self.ma[0] or 1, b''
+        nguon = os.path.join(self.goc_xa(lenh), lenh[2].split(':', 1)[1])
+        if not os.path.isdir(nguon):
+            return 3, b''
+        ds = []
+        for d, _c, tep in os.walk(nguon):
+            for f in tep:
+                rel = self.ten_xa(os.path.relpath(os.path.join(d, f), nguon).replace(os.sep, '/'))
+                ds.append({'Path': rel, 'Name': self.ten_xa(f), 'Size': -1, 'IsDir': False, 'ID': self.ma_gia(os.path.relpath(os.path.join(d, f), self.goc_xa(lenh)))})
+        return 0, json.dumps(ds, ensure_ascii=False).encode('utf-8')
 
     @staticmethod
     def doc_tho(p):
@@ -4137,14 +4182,24 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             thay_link('http://127.0.0.1:53682/auth?state=abc')
             self.co[0] = True
             return 0
-        return phong_drive.TaiLieuDrive(KHO, rclone=lambda: 'rclone', co_remote=lambda: self.co[0], remote='tailieu', chay=self.rclone_gia, chay_noi=noi, gio=(21, 30), mo=self.mo.append, **k)
+        return phong_drive.TaiLieuDrive(KHO, rclone=lambda: 'rclone', co_remote=lambda: self.co[0], remote='tailieu', chay=self.rclone_gia, chay_noi=noi,
+                                        chay_ra=k.pop('chay_ra', self.rclone_ra), gio=(21, 30), mo=self.mo.append, **k)
 
     @staticmethod
     def cho(ph):
-        for _ in range(200):                                                      # lượt kéo chạy ở luồng riêng: chờ nó xong
-            if not ph._keo.locked():
+        for _ in range(300):                                                      # lượt kéo chạy ở luồng riêng: chờ nó xong
+            if not ph._keo.locked() and all(v['xong'] for v in ph._link.values()):
                 return
             time.sleep(0.01)
+
+    def dang_nhap(self, ph, now):
+        tt = ph.kiem(None, now)
+        ph.lam('noi', tt)
+        for _ in range(200):
+            if not ph._noi_khoa.locked():
+                break
+            time.sleep(0.01)
+        return ph.kiem(tt, now)
 
     def test_dang_nhap_rieng_chi_doc_chon_thu_muc_roi_moi_dem_keo_mot_lan(self):
         ph, now = self.phong(), self.T0
@@ -4158,28 +4213,33 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual(self.lenh[:2], [['rclone', 'config', 'create', 'tailieu', 'drive', 'scope=drive.readonly'], ['rclone', 'lsd', 'tailieu:']])   # lần đăng nhập riêng, chỉ xin quyền đọc
         tt = ph.kiem(tt, now)
         self.assertEqual((ph.the(tt, now)['pill'], [x[0] for x in ph.lenh(tt)]), ('Chưa chọn thư mục', ['chon', 'ngat']))
-        self.assertEqual([x for x in ph.lenh(tt) if x[0] == 'chon'][0][2], 'Gõ tên thư mục trên Google Drive chứa tài liệu của công ty:')
-        for xau in ('', '   ', '..', 'a/../b', '/', 'x' * 201, 'a\x01b'):
+        self.assertIn('dấu ;', [x for x in ph.lenh(tt) if x[0] == 'chon'][0][2])
+        for xau in ('', '   ', '..', 'a/../b', '/', 'x' * 201, 'a\x01b', ';'.join('t%d' % i for i in range(9))):
             self.assertIn('error', ph.lam('chon', tt, xau), xau)
-        self.assertIn('msg', ph.lam('chon', tt, '  \\Tai lieu  cong ty/ '))
-        with open(os.path.join(self.goc, '_so.json'), encoding='utf-8') as f:
-            self.assertEqual(json.load(f)['thu_muc'], 'Tai lieu cong ty')
         viet(os.path.join(self.xa, 'Tai lieu cong ty', 'Hop dong', 'HD 01 Hoa Phat.docx'), 'bản một')
         viet(os.path.join(self.xa, 'Tai lieu cong ty', 'Bang gia.xlsx'), 'giá tháng 11')
         self.lenh.clear()
-        tt = ph.kiem(tt, now)                                                     # 10 giờ sáng: chưa tới giờ kéo
+        r = ph.lam('chon', tt, '  \\Tai lieu  cong ty/ ')
+        self.assertIn('“Tai lieu cong ty” (Drive của tôi)', r['msg'])
+        self.assertEqual(self.lenh, [['rclone', 'lsf', 'tailieu:Tai lieu cong ty', '--dirs-only', '--max-depth', '1']])     # hỏi Drive cho chắc là có thư mục đó
+        with open(os.path.join(self.goc, '_so.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['nguon'], [{'ten': 'Tai lieu cong ty', 'duong': 'Tai lieu cong ty', 'noi': 'toi', 'dich': 'Tai lieu cong ty'}])
+        self.lenh.clear()
+        tt = ph.kiem(tt, now)                                                     # chọn xong là kéo ngay, không chờ tới đêm
         self.cho(ph)
-        self.assertEqual((ph.the(tt, now)['pill'], self.lenh, [x[0] for x in ph.lenh(tt)]), ('Chờ tới giờ', [], ['keo', 'chon', 'ngat']))
-        dem = now + 12 * 3600                                                     # 22 giờ: tới giờ
-        ph.kiem(tt, dem)
-        self.cho(ph)
-        self.assertEqual(self.lenh, [['rclone', 'copy', 'tailieu:Tai lieu cong ty', os.path.join(self.goc, 'Tai lieu cong ty'), '--backup-dir', os.path.join(self.cu, '2026-11-16'),
-                                      '--drive-export-formats', 'docx,xlsx,pptx', '--transfers', '4']])
+        dich, cu_ngay = os.path.join(self.goc, 'Tai lieu cong ty'), os.path.join(self.cu, '2026-11-16', 'Tai lieu cong ty')
+        self.assertEqual(self.lenh, [['rclone', 'copy', 'tailieu:Tai lieu cong ty', dich, '--backup-dir', cu_ngay, '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts', '--transfers', '4'],
+                                     ['rclone', 'lsjson', 'tailieu:Tai lieu cong ty', '-R', '--files-only', '--no-mimetype', '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts']])
         nk = os.path.join(TMP, 'nhat-ky-rclone', 'drive.log')                     # có đặt file nhật ký thì thư mục của nó được tạo trước, vì rclone không tự tạo
         self.assertEqual(self.phong(nhat_ky=nk).lenh_keo('rclone', 'A', '2026-11-16')[-4:], ['--log-file', nk, '--log-level', 'NOTICE'])
-        tt = ph.kiem(tt, dem + 60)
+        tt = ph.kiem(tt, now + 60)
         self.cho(ph)
-        self.assertEqual((len(self.lenh), tt['ma'], tt['tong'], tt['cu'], ph.the(tt, dem + 60)['pill'], [x[0] for x in ph.lenh(tt)]), (1, 0, 2, 0, 'Đã kéo', ['keo', 'mo', 'chon', 'ngat']))   # mỗi đêm một lần
+        self.assertEqual((len(self.lenh), tt['ma'], tt['tong'], tt['cu'], ph.the(tt, now + 60)['pill'], [x[0] for x in ph.lenh(tt)]), (2, 0, 2, 0, 'Đã kéo', ['keo', 'mo', 'chon', 'ngat']))
+        self.lenh.clear()
+        dem = now + 12 * 3600                                                     # 22 giờ: hôm nay đã kéo rồi, không kéo nữa
+        ph.kiem(tt, dem)
+        self.cho(ph)
+        self.assertEqual(self.lenh, [])
         lo = json.dumps([tt, ph.the(tt, dem + 60), phong.mo_ta(ph, tt, dem + 60)], ensure_ascii=False)
         self.assertTrue('Hoa Phat' not in lo and 'Bang gia' not in lo and 'Tai lieu cong ty' not in lo)   # thẻ đi cả về máy nhân viên: không tên file, không tên thư mục
         # hôm sau: trên Drive một file bị sửa, một file bị xoá
@@ -4190,13 +4250,13 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.cho(ph)
         tt = ph.kiem(tt, mai + 60)
         doc = lambda *p: self.doc_tho(os.path.join(*p)).decode('utf-8')          # noqa: E731
-        self.assertEqual(doc(self.goc, 'Tai lieu cong ty', 'Hop dong', 'HD 01 Hoa Phat.docx'), 'bản hai, ai đó vừa sửa giá')
-        self.assertEqual(doc(self.cu, '2026-11-17', 'Hop dong', 'HD 01 Hoa Phat.docx'), 'bản một')                 # bản cũ được giữ theo ngày
-        self.assertEqual(doc(self.goc, 'Tai lieu cong ty', 'Bang gia.xlsx'), 'giá tháng 11')                        # file bị xoá trên Drive vẫn còn ở công ty
+        self.assertEqual(doc(dich, 'Hop dong', 'HD 01 Hoa Phat.docx'), 'bản hai, ai đó vừa sửa giá')
+        self.assertEqual(doc(self.cu, '2026-11-17', 'Tai lieu cong ty', 'Hop dong', 'HD 01 Hoa Phat.docx'), 'bản một')   # bản cũ được giữ theo ngày
+        self.assertEqual(doc(dich, 'Bang gia.xlsx'), 'giá tháng 11')                                                 # file bị xoá trên Drive vẫn còn ở công ty
         self.assertEqual((tt['tong'], tt['cu']), (2, 1))
         self.assertIn('msg', ph.lam('mo', tt))
-        self.assertEqual(self.mo, [os.path.join(self.goc, 'Tai lieu cong ty')])
-        self.assertFalse(any('_Drive' in k for k in srv.walk()))                  # thư mục kéo về không vào mục lục: không bàn nào xin lấy được
+        self.assertEqual(self.mo, [self.goc])
+        self.assertFalse(any('_Drive' in k for k in srv.walk()))                  # thư mục kéo về không thành hồ sơ của ai
         # kéo hỏng thì báo, và phòng mới (máy chủ khởi động lại) đọc lại lựa chọn cũ
         self.ma[0] = 3
         self.assertIn('msg', ph.lam('keo', tt))
@@ -4214,21 +4274,255 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual(self.lenh[-1], ['rclone', 'config', 'delete', 'tailieu'])
         tt = ph2.kiem(tre, mai + 3 * 86400)
         self.assertEqual((tt['noi'], ph2.the(tt, mai + 3 * 86400)['pill']), (False, 'Chưa đăng nhập'))
-        self.assertTrue(os.path.exists(os.path.join(self.goc, 'Tai lieu cong ty', 'Bang gia.xlsx')))                 # ngắt đăng nhập không đụng tới file đã kéo về
+        self.assertTrue(os.path.exists(os.path.join(dich, 'Bang gia.xlsx')))     # ngắt đăng nhập không đụng tới file đã kéo về
         self.co[0] = True
         ph2.lam('keo', ph2.kiem(tt, mai + 3 * 86400))
         ph2.kiem(tt, mai + 3 * 86400 + 60)
         self.cho(ph2)
         self.assertEqual((os.path.isdir(os.path.dirname(nk)), self.lenh[-1][-4:-2]), (True, ['--log-file', nk]))
 
+    def test_so_cu_mot_thu_muc_van_doc_duoc(self):
+        os.makedirs(self.goc, exist_ok=True)
+        with open(os.path.join(self.goc, '_so.json'), 'w', encoding='utf-8') as f:
+            json.dump({'thu_muc': 'Cong ty/Tai lieu', 'lan': {'luc': 5, 'ma': 0, 'ngay': '2026-11-15'}}, f)
+        ph = self.phong()
+        self.assertEqual(ph._doc_so()['nguon'], [{'ten': 'Cong ty/Tai lieu', 'duong': 'Cong ty/Tai lieu', 'noi': 'toi', 'dich': 'Tai lieu'}])
+        self.assertEqual(tai_lieu.drive_thu_muc(KHO), ['Tai lieu'])
+
+    def test_tu_tim_thu_muc_o_ba_cho_nhieu_thu_muc_mot_lan(self):
+        ph, now = self.phong(), self.T0
+        tt = self.dang_nhap(ph, now)
+        os.makedirs(os.path.join(self.xa, 'Hop dong'))                            # Drive của tôi
+        os.makedirs(os.path.join(self.xa_cs, 'Ho so khach', 'Hop dong'))         # thư mục người khác chia sẻ cho tài khoản này
+        os.makedirs(os.path.join(self.xa_tm, self.DRIVE_CHUNG, 'Ke toan'))       # Drive dùng chung "Công ty"
+        r = ph.lam('chon', tt, 'Không có thư mục này; Hop dong')
+        self.assertIn('thư mục “Không có thư mục này”', r['error'])
+        self.assertNotIn('nguon', open(os.path.join(self.goc, '_so.json'), encoding='utf-8').read() if os.path.exists(os.path.join(self.goc, '_so.json')) else '')
+        os.makedirs(os.path.join(self.goc, 'Ke toan'))                            # thư mục cũ trùng tên đang nằm ở kho: nguồn mới không chép đè vào
+        r = ph.lam('chon', tt, 'Hop dong; Ho so khach/Hop dong; cong ty/Ke toan; Công ty; Được chia sẻ với tôi')
+        self.assertIn('“Ho so khach/Hop dong” (Được chia sẻ với tôi)', r['msg'])
+        ng = ph._doc_so()['nguon']
+        self.assertEqual([(x['noi'], x['duong'], x['dich'], x.get('drive_id')) for x in ng],
+                         [('toi', 'Hop dong', 'Hop dong', None), ('chia-se', 'Ho so khach/Hop dong', 'Hop dong (2)', None),
+                          ('chung', 'Ke toan', 'Ke toan (2)', self.DRIVE_CHUNG), ('chung', '', 'Công ty', self.DRIVE_CHUNG), ('chia-se', '', 'Chia se voi toi', None)])
+        self.assertEqual([phong_drive.TaiLieuDrive._co(x) for x in ng][1:3], [['--drive-shared-with-me'], ['--drive-team-drive', self.DRIVE_CHUNG]])
+        self.assertEqual(sorted(tai_lieu.drive_thu_muc(KHO)), sorted(['Hop dong', 'Hop dong (2)', 'Ke toan (2)', 'Công ty', 'Chia se voi toi']))
+        r2 = ph.lam('chon', tt, 'Ho so khach/Hop dong')                           # chọn lại: nguồn đã có giữ chỗ cũ ở kho
+        self.assertIn('msg', r2)
+        self.assertEqual([x['dich'] for x in ph._doc_so()['nguon']], ['Hop dong (2)'])
+
+    def test_trong_gio_lam_keo_lai_moi_muoi_lam_phut(self):
+        ph, now = self.phong(lap=900), self.T0
+        tt = self.dang_nhap(ph, now)
+        os.makedirs(os.path.join(self.xa, 'A'))
+        ph.lam('chon', tt, 'A')
+        dem = []
+        for phut, gio_phut in ((0, '10:00'), (10, '10:10'), (16, '10:16'), (600, '20:00'), (12 * 60, '22:00'), (21 * 60 + 5, '07:05 hôm sau')):
+            self.lenh.clear()
+            tt = ph.kiem(tt, now + phut * 60)
+            self.cho(ph)
+            dem.append((gio_phut, sum(1 for x in self.lenh if x[1] == 'copy')))
+        self.assertEqual(dem, [('10:00', 1), ('10:10', 0), ('10:16', 1), ('20:00', 0), ('22:00', 0), ('07:05 hôm sau', 1)])
+        tt = ph.kiem(tt, now + (21 * 60 + 6) * 60)
+        self.assertIn('mỗi 15 phút', ph.the(tt, now)['detail'])
+
+    def test_dan_link_lay_dung_file_moi_nhat_va_khong_ra_ngoai_thu_muc_da_chon(self):
+        ph, now = self.phong(), self.T0
+        self.assertEqual(ph.theo_link('idkhongco1234567', now), ('chua', None))   # chưa đăng nhập, chưa chọn thư mục
+        tt = self.dang_nhap(ph, now)
+        bg = os.path.join(self.xa, 'Tai lieu', 'Bao gia', 'Bao gia%3A thep%3F T11.xlsx')      # trên Drive: "Bao gia: thep? T11.xlsx"
+        viet(bg, 'giá thép 8.200')
+        viet(os.path.join(self.xa, 'Rieng cua sep.docx'), 'ngoài thư mục chung')
+        ph.lam('chon', tt, 'Tai lieu')
+        tt = ph.kiem(tt, now)
+        self.cho(ph)
+        ma_bg, ma_rieng = self.ma_gia(os.path.join('Tai lieu', 'Bao gia', 'Bao gia%3A thep%3F T11.xlsx')), self.ma_gia('Rieng cua sep.docx')
+        rel = ph.tim_ma(ma_bg)
+        self.assertEqual(rel, os.path.join('Luu-tru', '_Drive', 'Tai lieu', 'Bao gia', 'Bao gia： thep？ T11.xlsx'))   # tên trên ổ là tên rclone đã đổi ký tự
+        self.assertEqual(ph.theo_link(ma_bg, now), ('co', rel))                   # vừa kéo xong: giao luôn bản đang có
+        viet(bg, 'giá thép 8.500, vừa sửa')                                       # có người vừa sửa trên Drive
+        ph._xong_keo = 0
+        self.lenh.clear()
+        self.assertEqual(ph.theo_link(ma_bg, now), ('cho', None))
+        self.cho(ph)
+        self.assertEqual(ph.theo_link(ma_bg, now), ('co', rel))
+        self.assertEqual([x[1:4] for x in self.lenh], [['copy', 'tailieu:Tai lieu', os.path.join(self.goc, 'Tai lieu')]])
+        self.assertIn('--files-from-raw', self.lenh[0])                           # chỉ lấy riêng file đó, không đi hết thư mục
+        with open(os.path.join(KHO, rel), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'giá thép 8.500, vừa sửa')
+        self.assertFalse(os.listdir(os.path.join(self.goc, '_tam')))              # danh sách tạm đã dọn
+        # file vừa tạo trên Drive sau lượt kéo: chưa có mã, máy kéo lại rồi giao
+        viet(os.path.join(self.xa, 'Tai lieu', 'Bien ban moi.docx'), 'biên bản vừa lập')
+        ma_moi = self.ma_gia(os.path.join('Tai lieu', 'Bien ban moi.docx'))
+        self.assertEqual(ph.theo_link(ma_moi, now), ('cho', None))
+        self.cho(ph)
+        self.assertEqual(ph.theo_link(ma_moi, now), ('co', os.path.join('Luu-tru', '_Drive', 'Tai lieu', 'Bien ban moi.docx')))
+        # file nằm ngoài thư mục đã chọn: tài khoản đọc được nhưng máy chủ không lấy
+        self.assertEqual(ph.theo_link(ma_rieng, now), ('cho', None))
+        self.cho(ph)
+        self.assertEqual(ph.theo_link(ma_rieng, now), ('khong', None))
+        self.assertFalse(os.path.exists(os.path.join(self.goc, 'Rieng cua sep.docx')))
+        with open(os.path.join(self.goc, '_ma.json'), encoding='utf-8') as f:
+            self.assertNotIn(ma_rieng, json.load(f)['ma'])
+
     def test_ten_thu_muc_va_phong_nam_yen_khi_may_chua_co_rclone(self):
         self.assertEqual([phong_drive.ten_thu_muc(x) for x in ('Tai lieu', ' /A/B/ ', 'A\\B', 'Kế toán: 2026', '.', None)], ['Tai lieu', 'A/B', 'A/B', 'Kế toán: 2026', None, None])
         self.assertEqual([phong_drive.ten_dich(x) for x in ('A/B', 'Kế toán: 2026?', 'x/...')], ['B', 'Kế toán_ 2026_', 'Drive'])
+        self.assertEqual(phong_drive.ds_thu_muc(' A ; B/C\nA;; '), ['A', 'B/C'])
+        self.assertEqual([phong_drive.ma_hoa_ten(x) for x in ('a:b?', 'cuối. ', 'x.')], ['a：b？', 'cuối.␠', 'x．'])
         ph = phong_drive.TaiLieuDrive(KHO, rclone=lambda: None)
         tt = ph.kiem(None, self.T0)
         self.assertEqual((ph.the(tt, self.T0)['pill'], ph.lenh(tt), ph.can_de_y(tt, self.T0), ph.lam('keo', tt)), ('Chưa cài', [], [], {'error': 'Máy chủ chưa có rclone.'}))
         self.assertIn('drive', [p.ma for p in srv.PHONG])
         self.assertTrue(srv.REMOTE_TL != srv.REMOTE and {'_Drive', '_Drive-cu'} <= srv.SKIP_DIRS)   # lần đăng nhập đọc tài liệu không dùng chung tên với lần đăng nhập sao lưu
+        self.assertEqual((srv.DRIVE_LAP, srv.DRIVE_GIO_LAM), (900, ((7, 0), (19, 0))))
+
+
+class DriveTrongMucLuc(unittest.TestCase):
+    """File kéo từ Drive của công ty vào sổ mục lục: tìm theo tên hay chữ bên trong, dán link là lấy được. Không đi qua đầu não.
+    File lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì người điều hành duyệt mới đưa."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        g = os.path.join(self.kho, 'Luu-tru', '_Drive')
+        os.makedirs(g)
+        with open(os.path.join(g, '_so.json'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 2, 'nguon': [{'ten': 'Tai lieu cong ty', 'duong': 'Tai lieu cong ty', 'noi': 'toi', 'dich': 'Tai lieu cong ty'}]}, f)
+        for rel, chu in (('Tai lieu cong ty/Hop dong/HD 01 Hoa Phat.txt', 'Hợp đồng mua bán phế liệu với Hoà Phát, phường Linh Trung.'),
+                         ('Tai lieu cong ty/Bang gia thep T11.txt', 'Bảng giá thép phế tháng 11.'),
+                         ('Tai lieu cong ty/Ke toan/So quy T10.txt', 'Sổ quỹ tiền mặt tháng 10.'),
+                         ('Tai lieu cong ty/Nhan su/Nguyen Van Binh.txt', 'Sơ yếu lý lịch.'),
+                         ('Tai lieu cong ty/Tong hop T10.txt', 'Họ tên, Lương cơ bản, Thực lĩnh, Ký nhận'),
+                         ('Tai lieu cong ty/Phieu can xe 51C.txt', 'Phiếu cân xe 51C, khối lượng 12 tấn.'),
+                         ('Tai lieu cong ty/Ban do kho.txt.partial', 'rclone đang ghi dở'),
+                         ('Nguon da bo/x.txt', 'thư mục của nguồn đã bỏ chọn'),
+                         ('_tam/mot-1.txt', 'danh sách tạm')):
+            viet(os.path.join(g, *rel.split('/')), chu)
+        self.nha = os.path.join(self.kho, 'Nhan-vien', 'An')
+        os.makedirs(self.nha)
+
+    def test_vao_so_khong_qua_dau_nao_tim_duoc_va_file_kin_cho_duyet(self):
+        _t, _m, tong = tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tong, 6)                                                 # bỏ file rclone đang ghi dở, nguồn đã bỏ chọn, danh sách tạm
+        self.assertEqual(tai_lieu.can_gan(self.db), [])                           # không file nào phải hỏi đầu não
+        muc = {d['ten']: (d['loai'], d['nhan'], tai_lieu.quyen('An', d)) for d in tai_lieu.theo_loai(self.db, '', 20)}
+        self.assertEqual(muc, {'HD 01 Hoa Phat.txt': ('Hợp đồng', 'HD 01 Hoa Phat', 'thang'), 'Bang gia thep T11.txt': ('Báo giá', 'Bang gia thep T11', 'thang'),
+                               'So quy T10.txt': ('Khác', 'So quy T10', 'duyet'), 'Nguyen Van Binh.txt': ('Hồ sơ nhân sự', 'Nguyen Van Binh', 'duyet'),
+                               'Tong hop T10.txt': ('Bảng lương', 'Tong hop T10', 'duyet'), 'Phieu can xe 51C.txt': ('Phiếu cân', 'Phieu can xe 51C', 'thang')})
+        tra, cho, giao = tai_lieu.xu_ly(self.kho, self.db, 'An', {'hoi': 'hợp đồng hoà phát'})
+        self.assertEqual((tra['tt'], tra['ds'][0]['thu_muc'], tra['ds'][0]['loai']), ('da-giao', 'Drive: Tai lieu cong ty/Hop dong', 'Hợp đồng'))
+        self.assertTrue(os.path.isfile(os.path.join(self.nha, tai_lieu.NHAN, 'HD 01 Hoa Phat.txt')))
+        tra, _c, _g = tai_lieu.xu_ly(self.kho, self.db, 'An', {'hoi': 'phường linh trung'})          # tìm theo chữ bên trong
+        self.assertEqual(tra['tt'], 'da-giao')
+        tra, cho, giao = tai_lieu.xu_ly(self.kho, self.db, 'An', {'hoi': 'sổ quỹ tháng 10'})
+        self.assertEqual((tra['tt'], bool(cho), giao), ('cho-duyet', True, None))
+        self.assertIn('phải có người điều hành duyệt', tra['loi'])
+        self.assertEqual(tai_lieu.noi_o(cho), 'Drive của công ty')
+        d = next(x for x in tai_lieu.theo_loai(self.db, '', 20) if x['ten'] == 'Nguyen Van Binh.txt')
+        tai_lieu.sua(self.kho, self.db, d['id'], 'Hợp đồng', 'Hợp đồng mua bán - Nguyễn Văn Bình', time.time())     # người điều hành tự xếp lại: theo cách người đó xếp
+        d = tai_lieu.lay(self.db, d['id'])
+        self.assertEqual((d['loai'], d['sua'], tai_lieu.quyen('An', d)), ('Hợp đồng', True, 'thang'))
+        self.assertTrue(os.path.isfile(os.path.join(self.kho, d['duong'])))       # file kéo từ Drive không bị dời đi đâu
+        viet(os.path.join(self.kho, d['duong']), 'Sơ yếu lý lịch, bản sửa trên Drive')
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tai_lieu.lay(self.db, d['id'])['loai'], 'Hợp đồng')       # kéo lại bản mới vẫn giữ cách người điều hành đã xếp
+
+    def test_doan_muc_theo_ten_va_dau_kin(self):
+        self.assertEqual([tai_lieu.loai_theo_ten(x) for x in ('Biên bản thanh lý hợp đồng', 'HĐ-02 Thép Việt', 'Lương T10', 'Bảng kê khối lượng', 'Vật tư tháng 10', 'Sổ tay')],
+                         ['Biên bản', 'Hợp đồng', 'Bảng lương', 'Danh sách', '', ''])
+        self.assertTrue(tai_lieu.drive_kin('Luu-tru/_Drive/Cong ty/Bí mật/a.docx'))
+        self.assertTrue(tai_lieu.drive_kin('Luu-tru/_Drive/Kế toán 2026/Bao gia.xlsx'))
+        self.assertFalse(tai_lieu.drive_kin('Luu-tru/_Drive/Cong ty/Mặt hàng/Bang ke khoi luong.xlsx'))   # "mặt hàng", "khối lượng" không phải dấu kín
+        self.assertEqual(tai_lieu.drive_loai('Luu-tru/_Drive/Cong ty/Hop dong/Nguyen Van A.docx'), 'Hợp đồng')   # tên file không nói gì: lấy theo thư mục chứa nó
+
+    def test_doc_link_google(self):
+        a = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-xy'
+        self.assertEqual([tai_lieu.link_drive(x) for x in (
+            'lấy giúp file này https://docs.google.com/document/d/%s/edit?usp=sharing nhé' % a,
+            'https://docs.google.com/spreadsheets/u/0/d/%s/edit#gid=0' % a,
+            'https://drive.google.com/file/d/%s/view?usp=drive_link' % a,
+            'https://drive.google.com/open?id=%s' % a,
+            'https://drive.google.com/drive/u/1/folders/%s' % a,
+            'https://docs.google.com/document/d/e/2PACX-1vabcdefghijklmnop/pub',
+            'hợp đồng nguyễn văn a')],
+            [('tep', a), ('tep', a), ('tep', a), ('tep', a), ('thu-muc', a), ('khac', None), (None, None)])
+
+    def test_quet_co_han_gio_lan_sau_doc_tiep_va_doc_ngay_mot_file(self):
+        _t, _m, tong = tai_lieu.quet(self.kho, self.db, han=0)                   # hết giờ ngay: chưa đọc file nào
+        self.assertEqual(tong, 0)
+        rel = os.path.join('Luu-tru', '_Drive', 'Tai lieu cong ty', 'Bang gia thep T11.txt')
+        d = tai_lieu.quet_mot(self.kho, self.db, rel)                             # bàn vừa dán link file này: đọc ngay file đó
+        self.assertEqual((d['khu'], d['loai']), ('drive', 'Báo giá'))
+        self.assertIsNone(tai_lieu.quet_mot(self.kho, self.db, os.path.join('Luu-tru', '_Drive', 'Nguon da bo', 'x.txt')))
+        self.assertIsNone(tai_lieu.quet_mot(self.kho, self.db, os.path.join('Nhan-vien', 'An', 'x.txt')))
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[2], 6)
+
+
+class XinTheoLinkDrive(unittest.TestCase):
+    """Dán link Google Docs vào ô lấy tài liệu: máy chủ lấy đúng file đó từ Drive của công ty về, theo luật thường (file lương chờ duyệt)."""
+
+    def setUp(self):
+        self.db_cu, self.dp_cu = srv.TL_DB, srv.drive_phong
+        srv.TL_DB = os.path.join(tempfile.mkdtemp(dir=TMP), 'muc-luc.db')
+        srv.TL_CHO.clear()
+        srv.TL_DEM.clear()
+        srv.TL_LINK.clear()
+        g = os.path.join(KHO, 'Luu-tru', '_Drive')
+        self.addCleanup(shutil.rmtree, os.path.join(KHO, 'Luu-tru'), True)
+        os.makedirs(g, exist_ok=True)
+        with open(os.path.join(g, '_so.json'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 2, 'nguon': [{'ten': 'Cong ty', 'duong': 'Cong ty', 'noi': 'toi', 'dich': 'Cong ty'}]}, f)
+        viet(os.path.join(g, 'Cong ty', 'Bao gia Hoa Phat.docx'), 'Báo giá thép cho Hoà Phát')
+        viet(os.path.join(g, 'Cong ty', 'Luong', 'Bang luong T10.xlsx'), 'Bảng lương tháng 10')
+        self.dap = {}
+
+        class Gia:
+            def theo_link(o, ma, now):
+                return self.dap.get(ma, ('khong', None))
+        srv.drive_phong = lambda: Gia()
+
+    def tearDown(self):
+        srv.TL_DB, srv.drive_phong = self.db_cu, self.dp_cu
+        srv.TL_CHO.clear()
+        srv.TL_LINK.clear()
+        for k in (tai_lieu.XIN, tai_lieu.TRA):
+            shutil.rmtree(os.path.join(KHO, 'Nhan-vien', 'An', hop_thu.TEN, k), ignore_errors=True)
+        shutil.rmtree(os.path.join(KHO, 'Nhan-vien', 'An', tai_lieu.NHAN), ignore_errors=True)
+
+    def xin(self, hoi):
+        nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        ma = tram.xin_tai_lieu(nha, hoi)
+        srv.tl_tick()
+        return nha, ma, tram.doc_tra(nha, ma)
+
+    def test_dan_link_cho_lay_ve_roi_giao_file_luong_cho_duyet(self):
+        a, b = 'idBaoGiaHoaPhat0123456789', 'idBangLuongT10x0123456789'
+        self.dap[a] = ('cho', None)
+        nha, ma, j = self.xin('https://docs.google.com/document/d/%s/edit?usp=sharing' % a)
+        self.assertIsNone(j)                                                      # máy chủ đang lấy file về: chưa trả lời, Bàn Việc vẫn chờ
+        self.dap[a] = ('co', os.path.join('Luu-tru', '_Drive', 'Cong ty', 'Bao gia Hoa Phat.docx'))
+        srv.tl_tick()
+        j = tram.doc_tra(nha, ma)
+        self.assertEqual((j['tt'], j['file']), ('da-giao', 'Tai-lieu-nhan/Bao gia Hoa Phat.docx'))
+        self.assertNotIn(ma, srv.TL_LINK)
+        self.dap[b] = ('co', os.path.join('Luu-tru', '_Drive', 'Cong ty', 'Luong', 'Bang luong T10.xlsx'))
+        _n, ma, j = self.xin('https://docs.google.com/spreadsheets/d/%s/edit' % b)
+        self.assertEqual(j['tt'], 'cho-duyet')
+        self.assertTrue(any(w['ma'] == 'tl-' + ma and 'trong Drive của công ty' in w['text'] for w in srv.tl_can_de_y()))
+        for link, can in (('https://drive.google.com/drive/folders/%s' % a, 'link của cả một thư mục'), ('https://drive.google.com/file/d/idNgoaiThuMuc0123456789/view', 'không nằm trong thư mục Drive'),
+                          ('https://docs.google.com/document/d/e/2PACX-1vabcdefghijklmnop/pub', 'không trỏ tới một file')):
+            _n, _m, j = self.xin(link)
+            self.assertEqual(j['tt'], 'khong-thay')
+            self.assertIn(can, j['loi'])
+        self.dap['idChua0123456789'] = ('chua', None)
+        _n, _m, j = self.xin('https://drive.google.com/open?id=idChua0123456789')
+        self.assertIn('chưa nối Google Drive', j['loi'])
+        self.dap['idCham0123456789'] = ('cho', None)
+        nha, ma, j = self.xin('https://drive.google.com/open?id=idCham0123456789')
+        srv.TL_LINK[ma] -= srv.LINK_CHO + 1                                       # Drive trả chậm quá thời gian Bàn Việc còn chờ
+        srv.tl_tick()
+        self.assertIn('trả file về chậm', tram.doc_tra(nha, ma)['loi'])
 
 
 class BanViecTuLo(unittest.TestCase):

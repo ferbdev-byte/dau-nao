@@ -36,11 +36,13 @@ Người điều hành cấp cho bạn tài khoản loại Kế toán thì cột
 - Bên dưới là dải bảy ngày (ngày nào đã bỏ file vào thì tô xanh) và danh sách file hôm nay. Thả hai file trùng tên thì file sau được thêm số vào tên, không file nào bị ghi đè.
 - Máy chưa nối được máy chủ thì file vẫn nằm yên trong thư mục và tự về khi nối lại.
 
-## Tài liệu đang nằm trên Google Drive của bạn
+## Tài liệu đang nằm trên Google Drive
 
-Mở drive.google.com, chọn các file hoặc cả thư mục, bấm chuột phải rồi chọn **Tải xuống**. Google nén thành một file zip và tự đổi Google Docs, Sheets, Slides thành Word, Excel, PowerPoint. Giải nén rồi kéo cả thư mục thả vào ô gửi.
+Tài liệu nằm trong thư mục Drive của công ty thì **không cần gửi**: máy chủ tự kéo về, trong giờ làm cứ 15 phút một lần. Cần lấy một file thì gõ tên nó vào ô **Lấy tài liệu**, hoặc mở file trên Drive, bấm **Chia sẻ** rồi **Sao chép đường liên kết**, và dán link vào ô đó. Máy chủ lấy bản mới nhất từ Drive về, thường trong vài giây đến một phút. File lương, chấm công, nhân sự, kế toán thì chờ người điều hành duyệt như mọi khi.
 
-Máy có ổ Google Drive (ổ G:): file Word, Excel, PDF trong đó kéo thả bình thường. Riêng file đuôi `.gdoc`, `.gsheet`, `.gslides` chỉ là lối tắt, không có nội dung; Bàn Việc không nhận và sẽ nhắc bạn tải bản thật về.
+Dán link mà máy báo file không nằm trong thư mục Drive của công ty: file đó đang ở Drive riêng của ai đó. Nhờ người tạo file chuyển nó vào thư mục chung của công ty; hoặc mở file, chọn **Tệp**, **Tải xuống**, rồi thả file vừa tải vào ô gửi. Link của cả một thư mục thì không lấy được: mở thư mục rồi lấy link của đúng file cần.
+
+Máy có ổ Google Drive (ổ G:): file Word, Excel, PDF trong đó kéo thả bình thường. Riêng file đuôi `.gdoc`, `.gsheet`, `.gslides` chỉ là lối tắt, không có nội dung; Bàn Việc không nhận. Muốn lấy thì dán link của nó vào ô **Lấy tài liệu**.
 
 ## Góp ý cho người điều hành
 

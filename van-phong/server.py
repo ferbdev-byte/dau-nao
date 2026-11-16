@@ -85,6 +85,11 @@ RCLONE_LOG = r'C:\rclone\backup.log'
 REMOTE_TL = str(conf('remote_tai_lieu', 'THIENKHU_REMOTE_TL', 'tailieu'))
 REMOTE_TL = REMOTE_TL if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TL) and REMOTE_TL != REMOTE else 'tailieu'
 DRIVE_AT = hhmm('gio_keo_drive', '21:30')
+try:
+    DRIVE_LAP = max(0, min(720, int(conf('drive_lap_phut', 'THIENKHU_DRIVE_LAP', 15)))) * 60     # trong gio lam keo lai moi chung nay phut; 0 thi chi keo moi dem
+except (TypeError, ValueError):
+    DRIVE_LAP = 15 * 60
+DRIVE_GIO_LAM = (hhmm('drive_gio_lam_tu', '07:00'), hhmm('drive_gio_lam_den', '19:00'))
 AO = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'agent-orchestrator', 'resources', 'daemon', 'ao.exe')
 AO_PROJECT = str(conf('du_an_ao', 'THIENKHU_AO_PROJECT', 'dau-nao'))
 # He thong ke toan cua cong ty chay o noi khac (Bao Long Hub). Dia chi la cau hinh, khong viet trong ma; khoa doc nam trong file rieng ngoai kho.
@@ -625,6 +630,12 @@ def _chay_rclone(lenh, het_gio):
     return subprocess.run(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN).returncode
 
 
+def _chay_rclone_ra(lenh, het_gio):
+    """Chay rclone va lay chu no in ra (danh sach file kem ma Drive, danh sach Drive dung chung). Chi dung cho lenh liet ke: khong lenh nao in ma truy cap."""
+    p = subprocess.run(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN)
+    return p.returncode, p.stdout
+
+
 _LINK_DN = re.compile(r'http://127\.0\.0\.1:53682/auth\?state=[A-Za-z0-9_\-]+')
 
 
@@ -1072,16 +1083,53 @@ def tl_nap():
         pass
 
 
-def tl_quet():
-    thay, mat, tong = tai_lieu.quet(KHO, TL_DB)
+def tl_quet(han=None):
+    thay, mat, tong = tai_lieu.quet(KHO, TL_DB, han)
     TL.update(tong=tong, quet=time.time())
     return thay, mat, tong
+
+
+TL_LINK = {}          # ma phieu -> luc may chu thay lan dau mot phieu xin theo link Drive con dang cho lay file ve
+LINK_CHO = 150        # Ban Viec cho cau tra loi toi ba phut: qua ngan nay giay ma Drive chua tra file thi bao nguoi xin
+
+
+def drive_phong():
+    return next((p for p in PHONG if p.ma == 'drive'), None)
+
+
+def tl_link(ma, phieu, now):
+    """Phieu xin co duong link Google Docs, Sheets, Slides hay Drive. Tra ve None (khong phai link: xu ly nhu moi phieu), 'cho' (may chu dang lay
+    file ve tu Drive, chua tra loi), mot cau tra loi de ghi ngay, hoac phieu {'chon': id} de giao file theo luat thuong (file luong, nhan su cho duyet)."""
+    loai, fid = tai_lieu.link_drive(phieu.get('hoi'))
+    if not loai:
+        return None
+    if loai == 'thu-muc':
+        return {'tt': 'khong-thay', 'loi': 'Đây là link của cả một thư mục. Mở thư mục đó, bấm chuột phải vào đúng file cần lấy, chọn Chia sẻ rồi Sao chép đường liên kết, và dán link của file.'}
+    if loai != 'tep':
+        return {'tt': 'khong-thay', 'loi': 'Link này không trỏ tới một file trên Google Drive. Mở file, bấm Chia sẻ rồi Sao chép đường liên kết, và dán lại link đó.'}
+    ph = drive_phong()
+    tt, rel = ph.theo_link(fid, now) if ph else ('chua', None)
+    if tt == 'cho':
+        if now - TL_LINK.setdefault(ma, now) < LINK_CHO:
+            return 'cho'
+        return {'tt': 'khong-thay', 'loi': 'Google Drive trả file về chậm. Máy chủ vẫn đang lấy; vài phút nữa dán lại link này.'}
+    if tt == 'chua':
+        return {'tt': 'khong-thay', 'loi': 'Máy chủ chưa nối Google Drive của công ty nên chưa lấy được file theo link. Báo người điều hành.'}
+    if tt != 'co' or not rel:
+        return {'tt': 'khong-thay', 'loi': 'File trong link này không nằm trong thư mục Drive của công ty nên máy chủ không lấy. Nhờ người tạo file chuyển nó vào thư mục chung '
+                                           'của công ty trên Drive, hoặc mở file, chọn Tệp rồi Tải xuống, và thả file vừa tải vào Bàn Việc.'}
+    d = tai_lieu.quet_mot(KHO, TL_DB, rel)
+    if not d:
+        return {'tt': 'khong-thay', 'loi': 'Máy chủ đã lấy file này về nhưng không đưa ra được (file rỗng, hoặc tên giống mật khẩu). Báo người điều hành.'}
+    return {'chon': d['id']}
 
 
 def tl_tick():
     with lock:
         names = [u['name'] for u in snap['staff_base']]
     now = time.time()
+    for m in [m for m, t in TL_LINK.items() if now - t > 3600]:      # phieu xin theo link da bi don khoi hop thu
+        TL_LINK.pop(m, None)
     with tl_lock:   # nguoi xin khong con thu muc (nghi viec, thu muc thu nghiem da don): phieu cho duyet cua ho het nghia
         mat = [m for m, x in TL_CHO.items() if not os.path.isdir(os.path.join(KHO, 'Nhan-vien', str(x.get('nguoi', '')) or '?'))]
         for m in mat:
@@ -1098,9 +1146,23 @@ def tl_tick():
                     TL_BAO[n] = now
                     emit('doc', '%s lấy %d tài liệu trong một giờ, máy chủ tạm dừng đưa tài liệu cho người này' % (n, len(gan)), owner=n)
                 continue
-            if now - TL.get('quet', 0) > 15:       # file nguoi nay vua tha vao co the chua kip vao so: quet lai truoc khi tra, de "vua gui xong tim khong thay" khong xay ra
+            try:
+                kq = tl_link(ma, phieu, now)
+            except Exception:
+                logerr()
+                kq = {'tt': 'khong-thay', 'loi': 'Máy chủ gặp lỗi khi lấy file theo link này. Báo người điều hành.'}
+            if kq == 'cho':
+                continue                           # dang lay file tu Drive ve: luot sau tra loi
+            TL_LINK.pop(ma, None)
+            if isinstance(kq, dict) and 'tt' in kq:
+                tai_lieu.tra_loi(KHO, n, ma, kq, hop_thu.TEN)
+                st_day(n)
+                continue
+            if kq:
+                phieu = kq
+            elif now - TL.get('quet', 0) > 15:     # file nguoi nay vua tha vao co the chua kip vao so: quet lai truoc khi tra, de "vua gui xong tim khong thay" khong xay ra
                 try:
-                    tl_quet()
+                    tl_quet(3)
                 except Exception:
                     logerr()
             tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
@@ -1114,7 +1176,7 @@ def tl_tick():
                     tl_luu()
                 emit('doc', '%s xin tài liệu “%s” trong %s, chờ duyệt' % (n, cho['ten'], tai_lieu.noi_o(cho)), owner=n)
             elif giao:
-                emit('doc', '%s lấy tài liệu “%s” từ %s' % (n, giao['ten'], giao['thu_muc']), owner=n)
+                emit('doc', '%s lấy tài liệu “%s” từ %s' % (n, giao['ten'], tai_lieu.thu_muc_xem(giao)), owner=n)
 
 
 def ca_chot(now=None):
@@ -1209,7 +1271,7 @@ def tl_loop():
     while True:
         try:
             if time.time() - TL['quet'] > 60:
-                tl_quet()
+                tl_quet(20)                  # lan dau keo ca Drive cong ty ve co the co hang nghin file: moi luot doc toi da hai muoi giay, phieu xin khong phai cho
                 TL.update(tai_lieu.thong_ke(TL_DB))
             tl_tick()
         except Exception:
@@ -1297,7 +1359,7 @@ def tl_can_de_y():
     if TL_CHOT.get('khong_doc') and now - TL_CHOT.get('luc', 0) < 86400:
         qua.append({'muc': 'thap', 'ma': 'chot-khong-doc-' + str(TL_CHOT.get('ngay')), 'text': 'Chốt ngày %s: %d file các bàn đẩy lên không đọc được nên chưa có tên và mục.' % (TL_CHOT.get('ngay'), TL_CHOT['khong_doc']),
                     'goi_y': 'Mở thẻ Tài liệu, chọn "Chưa đặt tên", rồi bấm Xếp lại ở từng file để tự đặt mục và tên. Tên file có trong báo cáo sáng.', 'ai': ''})
-    return qua + [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong %s.' % (x['nguoi'], x['ten'], x['chu'] if str(x['chu']).startswith(('kho', 'thư mục')) else 'thư mục của %s' % x['chu']),
+    return qua + [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong %s.' % (x['nguoi'], x['ten'], x['chu'] if str(x['chu']).startswith(('kho', 'thư mục', 'Drive')) else 'thư mục của %s' % x['chu']),
              'goi_y': 'Duyệt thì tài liệu tự về thư mục Tai-lieu-nhan của %s.' % x['nguoi'], 'do': {'do': 'doc_ok', 'ma': ma}, 'nut': 'Duyệt và giao', 'ai': ''}
             for ma, x in ds[:10]]
 
@@ -2337,7 +2399,8 @@ PHONG = phong.hop_le([
     NganHang(KHO, doc_khoa=lambda: sepay_khoa(), ban=lambda: ban_ke_toan(), mo=lambda p: mo_thu_muc(p), mo_khoa=lambda: nh_mo_khoa(), goc=NH_GOC, tu=NH_TU,
              ten_cong_ty=lambda: TEN_CONG_TY),
     TaiLieuDrive(KHO, rclone=lambda: find_rclone(), co_remote=lambda: rclone_co(REMOTE_TL), remote=REMOTE_TL, chay=lambda lenh, het_gio: _chay_rclone(lenh, het_gio),
-                 chay_noi=lambda lenh, het_gio, thay_link: _chay_noi(lenh, het_gio, thay_link), gio=DRIVE_AT, mo=lambda p: mo_thu_muc(p),
+                 chay_noi=lambda lenh, het_gio, thay_link: _chay_noi(lenh, het_gio, thay_link), chay_ra=lambda lenh, het_gio: _chay_rclone_ra(lenh, het_gio),
+                 gio=DRIVE_AT, lap=DRIVE_LAP, gio_lam=DRIVE_GIO_LAM, mo=lambda p: mo_thu_muc(p),
                  nhat_ky=os.path.join(os.path.dirname(RCLONE_LOG), 'drive.log'), bao_loi=lambda: logerr()),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
@@ -2764,7 +2827,7 @@ def act(b):
             khai = {x[0]: (x[2] if len(x) > 2 else '') for x in ph.lenh(tt)}      # lenh co cau hoi thi nhan them mot gia tri nguoi dieu hanh go; phong tu kiem gia tri do
             if lenh not in khai:
                 return {'error': 'Phòng này không nhận lệnh đó lúc này.'}
-            r = dict((ph.lam(lenh, tt, str(b.get('gia_tri', ''))[:60]) if khai[lenh] else ph.lam(lenh, tt)) or {})
+            r = dict((ph.lam(lenh, tt, str(b.get('gia_tri', ''))[:900]) if khai[lenh] else ph.lam(lenh, tt)) or {})
         except Exception:
             logerr()
             return {'error': 'Phòng %s gặp lỗi khi làm lệnh đó.' % ph.ten}
