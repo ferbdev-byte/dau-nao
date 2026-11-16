@@ -37,7 +37,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Báo cáo cuối cho một kế hoạch đã xong: `Bao-cao\Ke-hoach-<mã>.md`, do mã dựng, không gọi AI. — Ai: Claude
 - [x] Nhiều trợ lý chung một thư mục ghi cùng một khối quy tắc; nhật ký bỏ file hệ thống tự ghi; dựng lại Word, Excel thì thay bản chưa ai sửa. — Ai: Claude
 
-- [ ] Thử vòng giao việc trên hai máy thật nối bằng Syncthing, ghi kết quả vào `PROGRESS.md`. — Ai: Claude, sau khi Bàn Việc đã cài
+- [x] Thử vòng giao việc trên hai máy thật nối bằng Syncthing, ghi kết quả vào `PROGRESS.md`. — Ai: Claude. Xong 17/11/2026 (#123): chạy trọn, không ai duyệt.
 - [x] Chuyển phòng Thủ Kho (sao lưu) sang khuôn phòng ban mô-đun, kèm kiểm thử. — Ai: Claude
 - [x] Chuyển phòng Giao Liên (Syncthing) sang khuôn phòng ban mô-đun. — Ai: Claude
 - [x] Chuyển phòng Thư Ký (báo cáo ngày) sang khuôn phòng ban mô-đun. — Ai: Claude
