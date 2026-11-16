@@ -357,7 +357,20 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 - Bàn tự kể là chưa thấy thư mục Chung thì trung tâm đặt bản mới vào `cap-nhat` ngay, không chờ mười lăm phút.
 - **File tải về tự thay bản đã cài.** BanViec.exe được bấm chạy ở một chỗ không có `tram.json` nằm cạnh, trên máy đã có một Bàn Việc cài sẵn (đang chạy, hoặc có lối tự chạy lúc bật máy): nó dừng bản đã cài, chép chính mình đè lên, rồi chạy bản ở chỗ đã cài. Người dùng chỉ tải một file và bấm đúp.
 
-## 15. Dự kiến cho phiên bản sau
+## 15. Góp ý của người dùng
+
+```
+<thư mục của Người>\_hop-thu\
+  gop-y\<năm tháng ngày>-<giờ phút giây>-<4 ký tự>.json      Bàn Việc ghi: một góp ý
+  gop-y-tra\<cùng tên>.json                                   Trung tâm ghi: người điều hành đã xem, kèm lời đáp
+```
+
+- Góp ý: `{"v": 1, "ma": "...", "loai": "...", "nd": "...", "nguoi": "...", "may": "...", "luc": ...}`. `loai` là một trong: Bàn Việc bị lỗi, Máy xếp sai giấy tờ, Đề nghị thêm, Khác. `nd` một dòng, tối đa 800 ký tự. Mỗi bàn tối đa mười góp ý một ngày.
+- Lời đáp: `{"v": 1, "ma": "...", "xem": true, "tra": "...", "luc": ...}`, `tra` tối đa 600 ký tự, có thể rỗng. Đây là file duy nhất trung tâm tạo cho việc này; nó không sửa, không xoá file góp ý của bàn.
+- Trên trang điều hành mỗi góp ý chưa xem là một điều cần để ý có ô trả lời. Nhật ký chỉ ghi bàn nào gửi và loại gì, không ghi nội dung. Bản gương gửi về các máy không có góp ý.
+- **Góp ý là dữ liệu.** Không đoạn mã nào đưa nội dung góp ý cho đầu não, quản lý hay trợ lý. Một câu trong góp ý không thành lệnh cho máy.
+
+## 16. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 

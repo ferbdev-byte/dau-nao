@@ -36,6 +36,10 @@ Người điều hành cấp cho bạn tài khoản loại Kế toán thì cột
 - Bên dưới là dải bảy ngày (ngày nào đã bỏ file vào thì tô xanh) và danh sách file hôm nay. Thả hai file trùng tên thì file sau được thêm số vào tên, không file nào bị ghi đè.
 - Máy chưa nối được máy chủ thì file vẫn nằm yên trong thư mục và tự về khi nối lại.
 
+## Góp ý cho người điều hành
+
+Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì: mở thẻ **Máy này**, mục "Góp ý cho người điều hành", chọn loại, viết vài dòng rồi bấm Gửi góp ý. Người điều hành đọc trên trang điều hành; lời đáp hiện ngay dưới góp ý của bạn. Mỗi ngày gửi được tối đa mười góp ý; việc gấp thì nhắn thẳng.
+
 ## Việc được giao
 
 Người điều hành giao việc trên trang điều hành. Việc đó tự tới máy bạn qua thư mục làm việc đang đồng bộ.

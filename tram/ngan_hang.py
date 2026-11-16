@@ -113,11 +113,12 @@ def xem(thu_muc, now=None):
                 continue
             loai, chu = gt.get('loai'), gt.get('ghi_chu') if isinstance(gt.get('ghi_chu'), str) else ''
             if gt.get('id') == ma and isinstance(loai, str) and hop_le(bd, loai, chu) is None:
-                xong.append(dict(bd, loai=loai, ghi_chu=chu, luc_gt=luc))
+                ghi = gt.get('luc')
+                xong.append(dict(bd, loai=loai, ghi_chu=chu, luc_gt=luc, ghi_luc=ghi if isinstance(ghi, int) and not isinstance(ghi, bool) else 0))
             else:
                 cho.append(bd)                # lời giải trình hỏng thì coi như chưa có, để người dùng ghi lại
     cho.sort(key=lambda x: (x['luc'], x['id']))
-    xong.sort(key=lambda x: -x['luc_gt'])
+    xong.sort(key=lambda x: (-x['luc_gt'], -x['ghi_luc'], x['id']))      # hai lời ghi sát nhau có thể cùng giờ sửa file: xếp tiếp theo giờ ghi trong lời giải trình
     return {'co': co, 'so_cho': len(cho), 'cho': cho[:60], 'xong': xong[:40], 'loai': {'ra': list(LOAI_RA), 'vao': list(LOAI_VAO), 'can': list(CAN_GHI_CHU)}}
 
 

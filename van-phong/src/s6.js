@@ -115,7 +115,7 @@ function renderOps(W,T){
   {const n=W.filter(w=>w.muc==='cao'||w.muc==='vua').length,a=$('attn');a.hidden=!n;a.className='attn'+(nang?' cao':'');a.textContent=n+' việc cần để ý'}
   /* việc nặng và vừa hiện đủ; ghi chú nhẹ gập lại thành một dòng, ai cần mới mở */
   const one=(w,i)=>{const nut=(w.do&&live)||w.run?w.nut:w.kh?'Xem kế hoạch':w.ai&&ownerOf[w.ai]?'Xem bàn '+w.ai:w.sel?'Xem':'';
-    return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b>'+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(w.nhap!=null&&live?'<label class="nhap"><span>Tên nhân viên</span><input data-nhap="'+esc(w.ma)+'" maxlength="30" value="'+esc(opsNhap[w.ma]!=null?opsNhap[w.ma]:w.nhap)+'"></label>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'};
+    return'<li class="'+esc(w.muc)+'"><p><b class="sev">'+(SEV[w.muc]||SEV.thap)+'</b>'+esc(w.text)+(w.goi_y?'<span class="g">'+esc(w.goi_y)+'</span>':'')+'</p>'+(w.nhap!=null&&live?'<label class="nhap"><span>'+esc(w.nhap_ten||'Tên nhân viên')+'</span><input data-nhap="'+esc(w.ma)+'" maxlength="'+(w.nhap_dai||30)+'" value="'+esc(opsNhap[w.ma]!=null?opsNhap[w.ma]:w.nhap)+'"></label>':'')+(nut?'<button type="button" class="btn" data-w="'+i+'">'+esc(nut)+'</button>':'')+'</li>'};
   const chinh=W.map((w,i)=>w.muc==='thap'?'':one(w,i)).join(''),nhe=W.map((w,i)=>w.muc==='thap'?one(w,i):'').join(''),soNhe=W.filter(w=>w.muc==='thap').length;
   watchEl.innerHTML=(chinh||'<li class="ok"><p><b class="sev">Ổn</b>Không có gì cần xử lý.</p></li>')
     +(soNhe?'<li class="more"><details'+(watchOpen?' open':'')+'><summary>'+soNhe+' ghi chú khác</summary><ul class="watch">'+nhe+'</ul></details></li>':'');
@@ -718,10 +718,12 @@ function renderTram(){
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const noi=$('tram-noi'),kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);noi.className='noi'+(yeu?' yeu':'');
   noi.innerHTML='<span>'+(!t.song&&!kt0?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':t.tuoi==null?'Chưa thấy máy chủ. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đang trực và đã nối máy chủ.')+'<small>'+esc(t.thu_muc)+'</small>'+(kt0?'<small>Máy này chưa có Claude Code nên chưa có trợ lý nhận việc được giao. Gửi giấy tờ, lấy giấy tờ và sổ sách vẫn dùng bình thường. Muốn có trợ lý: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc.</small>':'')+(t.ban_moi?'<small>Có bản Bàn Việc mới. Bàn Việc tự cập nhật khi trợ lý rảnh. <button type="button" class="lnk" id="tram-cn">Cập nhật ngay</button></small>':'')+'</span>';
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
+  {const g=t.gop_y||{ds:[],loai:[]},sl=$('gy-loai');if(sl&&!sl.childElementCount)sl.innerHTML=g.loai.map(x=>'<option>'+esc(x)+'</option>').join('');   /* góp ý đã gửi và lời đáp của người điều hành */
+    $('gy-ds').innerHTML=g.ds.map(x=>'<li class="'+(x.xem?'':'cho')+'"><b>'+esc(x.loai)+'</b>'+esc(x.nd)+'<small>'+tramAgo(x.luc)+(x.xem?', người điều hành đã xem':', chưa có ai xem')+'</small>'+(x.tra?'<i>Người điều hành trả lời: '+esc(x.tra)+'</i>':'')+'</li>').join('')}
   {const ct=$('chung-tay'),an=t.tuoi!=null;if(ct.hidden!==an)ct.hidden=an}   /* chưa thấy thư mục Chung: cho người dùng chỉ chỗ bằng tay */
   $('tram-tn').innerHTML=t.tac_nhan.map(a=>{const lam=/^Đang làm/.test(a.viec||'');   /* trợ lý là một con ốc sáu cạnh có mặt: đang làm thì nhún và gõ */
     return'<li'+(lam?' class="lam"':'')+'><i aria-hidden="true"><svg viewBox="0 0 38 38" width="38" height="38"><path class="vo" d="M19 3l14 8v16l-14 8-14-8V11z"/><circle class="e" cx="14" cy="18" r="2.3"/><circle class="e" cx="24" cy="18" r="2.3"/><path class="m" d="'+(lam?'M14 24q5 4 10 0':'M15 25h8')+'"/></svg></i><div><b>'+esc(a.ten)+'</b><small>'+(a.vai?'vai '+esc(a.vai):'việc chung')+'</small><p>'+esc(a.viec)+(lam?'<span class="cham3"><u></u><u></u><u></u></span>':'')+'</p></div></li>'}).join('')||'<li class="none">'+(kt0?'Máy này chưa có Claude Code nên chưa có trợ lý.':'Chưa có trợ lý nào vào ca.')+'</li>';
@@ -768,6 +770,8 @@ if(tramOn){
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {
     $('kt-mo').addEventListener('click',async()=>{const j=await tramPost('/api/mo',{noi:'ke-toan'});if(j.loi)toast(j.loi,true)});
+    $('gy-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('gy-nd'),n=$('gy-nut');if(!o.value.trim()){o.focus();return}n.disabled=true;
+      const j=await tramPost('/api/gop-y',{loai:$('gy-loai').value,noi_dung:o.value});n.disabled=false;if(j.loi){toast(j.loi,true);return}o.value='';tramKey='';toast('Đã gửi. Người điều hành sẽ thấy trên trang điều hành sau vài chục giây.')});
     {const gui=async()=>{const o=$('chung-o'),n=$('chung-nut');if(!o.value.trim()){o.focus();return}n.disabled=true;const j=await tramPost('/api/chon-chung',{duong:o.value});n.disabled=false;
         if(j.loi)return toast(j.loi,true);o.value='';tramKey='';ktQtKhoa='';toast('Đã nhận thư mục Chung. Dừng Bàn Việc rồi mở lại BanViec.exe để trợ lý nạp vai và kỹ năng của công ty.')};
       $('chung-nut').addEventListener('click',gui);$('chung-o').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();gui()}})}
