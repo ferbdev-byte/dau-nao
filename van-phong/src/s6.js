@@ -703,18 +703,16 @@ function khoaXem(){
   if(mk.hidden!==an||khoaDoi!==doi||nut.hidden!==an){khoaDoi=doi;mk.hidden=nut.hidden=an;$('khoa-ten-o').hidden=$('khoa-mk2').hidden=!doi;mk.placeholder=doi?'Mật khẩu mới':'Mật khẩu';mk.autocomplete=doi?'new-password':'current-password';
     nut.textContent=doi?'Lưu và vào':'Đăng nhập';if(!an)(doi?$('khoa-ten-o'):mk).focus()}}
 /* có bản Bàn Việc mới: che màn hình bằng một nút. Bấm một lần, Bàn Việc tự thay bản mới rồi chạy lại, trang tự tải lại khi bản mới lên */
-var cnDang=false,cnVua=false,cnKey='';
-/* bản đã thấy lần trước nhớ trong trình duyệt: lên bản mới thì nhắc một lần là bản này có gì */
-function cnNho(v){try{if(v===undefined)return +(localStorage.getItem('bls-ban')||0);localStorage.setItem('bls-ban',String(v))}catch(e){}return 0}
-function cnXem(){const m=$('cn-man'),t=LIVE.tram||{},moi=!!t.ban_moi,td=t.thay_doi||{};let cu=cnNho();if(!cu&&t.phien_ban){cu=t.phien_ban;cnNho(cu)}   /* lần đầu mở trên máy này: bản đang chạy là bản đã thấy */
+var cnDang=false,cnVua=false,cnKey='',cnDaHieu=0;
+function cnXem(){const m=$('cn-man'),t=LIVE.tram||{},moi=!!t.ban_moi,td=t.thay_doi||{},cu=cnDaHieu>=t.phien_ban?cnDaHieu:(t.ban_da_xem||t.phien_ban);   /* bản người dùng máy này đã được báo: Bàn Việc nhớ cạnh file cài, không nhớ trong trình duyệt */
   const vua=Object.keys(td).map(Number).filter(b=>b>cu&&b<=t.phien_ban).sort((a,b)=>b-a).reduce((a,b)=>a.concat(td[b]||[]),[]).slice(0,10);   /* mọi thứ mới từ bản người này thấy lần trước */
-  if(!moi&&!cnDang&&t.phien_ban&&cu<t.phien_ban){if(vua.length)cnVua=true;else cnNho(t.phien_ban)}
+  cnVua=!moi&&!cnDang&&!!t.phien_ban&&cu<t.phien_ban&&vua.length>0;
   const co=cnDang||moi||cnVua,ds=moi?t.ban_moi_gi||[]:cnVua?vua:[],k=JSON.stringify([moi,cnVua,ds,t.phien_ban]);
   if(k!==cnKey&&!cnDang){cnKey=k;const g=$('cn-gi');g.innerHTML=ds.map(x=>'<li>'+esc(x)+'</li>').join('');g.hidden=!ds.length;
     if(moi){$('cn-ten').textContent='Có bản Bàn Việc mới';$('cn-dan').textContent='Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.'+(ds.length?' Bản mới có:':'');$('cn-nut').textContent='Cập nhật'}
     else if(cnVua){$('cn-ten').textContent='Bàn Việc vừa lên bản '+t.phien_ban;$('cn-dan').textContent='Có gì mới:';$('cn-nut').textContent='Đã hiểu'}}
   if(m.hidden===co){m.hidden=!co;if(co)$('cn-nut').focus()}}
-async function cnBam(){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){cnVua=false;cnNho((LIVE.tram||{}).phien_ban);cnXem();return}
+async function cnBam(){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){cnDaHieu=(LIVE.tram||{}).phien_ban;cnXem();tramPost('/api/da-hieu');return}
   const n=$('cn-nut'),e=$('cn-err'),d=$('cn-dan'),cu=(LIVE.tram||{}).phien_ban;n.disabled=true;e.hidden=true;
   const j=await tramPost('/api/cap-nhat');if(j.loi){n.disabled=false;e.textContent=j.loi;e.hidden=false;return}
   cnDang=true;n.hidden=true;$('cn-ten').textContent='Đang cập nhật Bàn Việc';d.textContent='Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
