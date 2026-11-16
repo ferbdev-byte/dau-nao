@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Đồng bộ (Giao Liên): cấu hình và lệnh hỏi Syncthing trên máy chủ, số liệu đồng bộ trong ngày, vòng đồng bộ.
+"""Đồng bộ: cấu hình và lệnh hỏi Syncthing trên máy chủ, số liệu đồng bộ trong ngày, vòng đồng bộ.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)

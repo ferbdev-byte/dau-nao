@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Sao lưu (Thủ Kho): tìm rclone, ổ ngoài và nơi sao lưu, chạy rclone, đăng nhập Drive.
+"""Sao lưu: tìm rclone, ổ ngoài và nơi sao lưu, chạy rclone, đăng nhập Drive.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)

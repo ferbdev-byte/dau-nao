@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Báo cáo sáng (Thư Ký), những điều cần để ý, vòng tự động (báo cáo, sao lưu, nhắc việc theo giờ).
+"""Báo cáo sáng, những điều cần để ý, vòng tự động (báo cáo, sao lưu, nhắc việc theo giờ).
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
@@ -110,7 +110,7 @@ def auto_loop():
                 reminded = d.date()
                 with lock:
                     n = snap['kho']['today']
-                emit('remind', 'Thư Ký nhắc việc 17h: hôm nay kho nhận %d file, ai còn hồ sơ thì gửi nốt trước khi nghỉ' % n)
+                emit('remind', 'Phòng Báo Cáo nhắc việc 17h: hôm nay kho nhận %d file, ai còn hồ sơ thì gửi nốt trước khi nghỉ' % n)
         except Exception:
             logerr()
         try:

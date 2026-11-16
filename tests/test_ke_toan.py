@@ -199,7 +199,7 @@ class KeToan(unittest.TestCase):
         self.assertGreater(t2['last'], time.time() - 60)
         self.assertEqual(ph.su_kien(t1, t2, time.time()), [])       # lần đầu thấy thì chưa coi là vừa dùng
         t3 = dict(t2, last=t2['last'] + 30)
-        self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Tay Máy vừa đọc màn hình một ứng dụng trên máy host'])
+        self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Phòng Tự Động vừa đọc màn hình một ứng dụng trên máy host'])
         self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
         self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'drive'])
