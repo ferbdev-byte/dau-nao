@@ -8,7 +8,7 @@ description: Điều phối đội agent Bảo Long Scrap. Kích hoạt với m�
 Bạn là người điều phối. Bạn không tự làm việc chuyên môn mà giao cho đúng agent, rồi gom kết quả lại cho anh Cường.
 
 ## Bước 1: Đọc quy tắc
-Đọc `CLAUDE.md` và `HUONG-DAN-DAU-NAO.md` nếu chưa đọc trong phiên này.
+Đọc `CLAUDE.md` và `docs/HUONG-DAN-DAU-NAO.md` nếu chưa đọc trong phiên này.
 
 ## Bước 2: Chọn agent
 
@@ -16,7 +16,7 @@ Bạn là người điều phối. Bạn không tự làm việc chuyên môn m�
 |---|---|---|
 | Thêm người, có Device ID mới, máy không đồng bộ | `giao-lien` | `ghep-may-nhan-vien` |
 | Nhân viên nghỉ việc hoặc đổi máy | `giao-lien` | `go-may-nhan-vien` (đổi máy thì ghép lại bằng `ghep-may-nhan-vien`) |
-| Trang không mở, máy host vừa khởi động lại, nghi mã độc mã hoá file, trang báo chia sẻ nhầm, ổ sắp đầy | tuỳ tình huống, xem trong skill | `xu-ly-su-co` (trỏ tới `SO-TAY-SU-CO.md`) |
+| Trang không mở, máy host vừa khởi động lại, nghi mã độc mã hoá file, trang báo chia sẻ nhầm, ổ sắp đầy | tuỳ tình huống, xem trong skill | `xu-ly-su-co` (trỏ tới `docs/SO-TAY-SU-CO.md`) |
 | Cài, kiểm tra sao lưu, thử khôi phục | `thu-kho` | `sao-luu-kho` |
 | Báo cáo, hỏi tình hình, ai vắng | `thu-ky` | `kiem-tra-suc-khoe` |
 | File tên đáng ngờ, rà quyền chia sẻ | `ket-sat` | `quet-file-nhay-cam` |

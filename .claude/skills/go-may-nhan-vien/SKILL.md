@@ -5,10 +5,10 @@ description: Gỡ máy của một nhân viên khỏi Syncthing trên máy host.
 
 # Gỡ máy nhân viên
 
-Người làm: agent `giao-lien`. Các bước đi theo mục "Nhân viên nghỉ việc hoặc đổi máy" trong `SO-TAY-SU-CO.md`. Mọi lệnh gọi API Syncthing ở `127.0.0.1`, lấy API key vào biến như hướng dẫn trong `.claude/agents/giao-lien.md`, không in key ra.
+Người làm: agent `giao-lien`. Các bước đi theo mục "Nhân viên nghỉ việc hoặc đổi máy" trong `docs/SO-TAY-SU-CO.md`. Mọi lệnh gọi API Syncthing ở `127.0.0.1`, lấy API key vào biến như hướng dẫn trong `.claude/agents/giao-lien.md`, không in key ra.
 
 ## Cần có trước khi bắt đầu
-- Tên nhân viên đúng như trong bảng "Danh sách nhân viên" ở `HUONG-DAN-DAU-NAO.md`.
+- Tên nhân viên đúng như trong bảng "Danh sách nhân viên" ở `docs/HUONG-DAN-DAU-NAO.md`.
 - Biết rõ là nghỉ việc hay đổi máy.
 - Anh Cường đã đồng ý gỡ thiết bị này. Chưa có câu đồng ý thì dừng ở bước 1 và hỏi.
 
@@ -22,7 +22,7 @@ Người làm: agent `giao-lien`. Các bước đi theo mục "Nhân viên ngh�
 
 4. **Giữ nguyên thư mục trong kho.** `C:\Kho\Nhan-vien\<Tên>` ở lại nguyên vẹn. Glob để xác nhận thư mục vẫn còn. Sau này cần dọn thì người điều phối hỏi anh Cường rồi chuyển vào `C:\Kho\_DAU-NAO\Cho-xoa` kèm lý do, không xoá.
 
-5. **Xoá dòng trong danh sách.** Người điều phối xoá dòng của người đó trong bảng "Danh sách nhân viên" ở `HUONG-DAN-DAU-NAO.md`. Đổi máy thì giữ dòng này, bỏ qua bước 5 và bước 6.
+5. **Xoá dòng trong danh sách.** Người điều phối xoá dòng của người đó trong bảng "Danh sách nhân viên" ở `docs/HUONG-DAN-DAU-NAO.md`. Đổi máy thì giữ dòng này, bỏ qua bước 5 và bước 6.
 
 6. **Nhắc anh Cường thu hồi tài khoản.** Hai việc anh Cường tự làm, agent không làm thay và không mở kho mật khẩu:
    - thu hồi tài khoản Claude Pro của người đó;

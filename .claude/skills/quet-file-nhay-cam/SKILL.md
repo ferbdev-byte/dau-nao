@@ -8,7 +8,7 @@ description: Dò trong kho C:\Kho các file có tên nghi chứa cookie, mật k
 Người làm: agent `ket-sat`. Chỉ dò theo tên file. Không mở file nào trong kho.
 
 ## Bước 1: Lấy danh sách từ khoá
-Đọc `SENS` và `SENS_GLOBS` trong `van-phong/server.py`. Đó là danh sách gốc, máy chủ cũng dùng nó. Hiện gồm: cookie, password, passwd, mật khẩu (các cách viết có dấu, không dấu, có gạch), token, secret, credential, session, `.env`, `id_rsa`, `.pem`, `.pfx`, `.kdbx`, 2fa, private key.
+Đọc `SENS` và `SENS_GLOBS` trong `van-phong/thienkhu/may_chu/nen.py`. Đó là danh sách gốc, máy chủ cũng dùng nó. Hiện gồm: cookie, password, passwd, mật khẩu (các cách viết có dấu, không dấu, có gạch), token, secret, credential, session, `.env`, `id_rsa`, `.pem`, `.pfx`, `.kdbx`, 2fa, private key.
 
 ## Bước 2: Dò theo tên bằng Glob
 Chạy Glob trong `C:\Kho\Nhan-vien` và `C:\Kho\Chung`, mỗi từ khoá một mẫu, ví dụ:
