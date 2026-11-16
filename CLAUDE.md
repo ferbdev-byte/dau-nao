@@ -95,6 +95,7 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 - `tram/tram.py` là Bàn Việc chạy trên máy nhân viên: nhận việc từ hộp thư, gọi Claude làm, trả kết quả. Một file, chỉ thư viện chuẩn, không dùng chung mã với máy chủ; hai bên chỉ gặp nhau qua `docs/GIAO-THUC.md`.
 - Mọi lệnh `claude -p` chạy không có người ngồi cạnh (hỏi đáp của máy chủ, Bàn Việc) phải kèm `--restricted --strict-mcp-config` và `--tools` nêu đúng công cụ cần. Thiếu hai cờ đó, phiên Claude mang theo mọi connector của chủ máy (thư, cơ sở dữ liệu, điều khiển máy). Không bao giờ cấp công cụ chạy lệnh cho các phiên này. Kiểm thử giữ quy tắc này; lý do ghi ở mục 5 của `docs/KIEN-TRUC.md`.
+- Lời dặn cho `claude -p` đưa qua stdin, không đặt trên dòng lệnh. Windows cắt dòng lệnh ở 8.191 ký tự khi Claude cài bằng npm (`claude.cmd` chạy qua cmd.exe) và ở 32.767 ký tự khi chạy thẳng; lời giao kèm quy tắc công ty vượt mức đầu là Claude dừng ngay.
 
 ## Hệ thống kế toán
 

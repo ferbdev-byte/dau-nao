@@ -40,17 +40,19 @@ class QuyenHoiKho(unittest.TestCase):
             stdout = 'được'.encode('utf-8')
         import subprocess
         cu = subprocess.run
-        subprocess.run = lambda lenh, **k: goi.append(lenh) or Xong()
+        subprocess.run = lambda lenh, **k: goi.append((lenh, k)) or Xong()
         try:
             self.assertEqual(srv.dau_nao_nghi('thử', doc_kho=False), ('được', ''))
             self.assertEqual(srv.dau_nao_nghi('thử'), ('được', ''))
         finally:
             subprocess.run = cu
-        khong, co = goi
-        self.assertEqual(khong[3:7], list(srv.KHONG_CONG_CU))
+        (khong, k), (co, _k) = goi
+        self.assertEqual(khong[1:6], ['-p'] + list(srv.KHONG_CONG_CU))
         self.assertNotIn('--allowedTools', khong)
-        self.assertEqual(co[3:7], list(srv.ASK_RAO))
+        self.assertEqual(co[2:6], list(srv.ASK_RAO))
         self.assertIn('--allowedTools', co)
+        self.assertEqual(k['input'], 'thử'.encode('utf-8'))                      # lời dặn đi qua stdin, không nằm trên dòng lệnh
+        self.assertNotIn('thử', khong + co)
 
 
 class QuetKho(unittest.TestCase):
