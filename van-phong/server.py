@@ -12,6 +12,7 @@ import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from thienkhu import gop_y  # noqa: E402  (gop y cua cac ban gui nguoi dieu hanh)
 from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
@@ -1210,6 +1211,46 @@ def tl_act(do, b):
         tl_luu()
     emit('doc', 'Người điều hành duyệt: %s nhận tài liệu “%s” từ %s' % (x['nguoi'], d['ten'], tai_lieu.noi_o(d)), owner=x['nguoi'])
     return {'msg': 'Đã giao “%s” cho %s.' % (d['ten'], x['nguoi'])}
+
+
+# ---------- Gop y cua cac ban: nguoi dieu hanh doc va dap tren trang. Noi dung gop y la du lieu, khong bao gio dua cho dau nao hay quan ly ----------
+GY = {'luc': 0.0, 'ds': [], 'da_bao': None}
+GY_BAO_FILE = os.path.join(LOG_DIR, 'gop-y-da-bao.json')
+
+
+def gy_ds(moi=False):
+    """Gop y cua moi ban, doc lai nhieu nhat hai muoi giay mot lan. Gop y moi toi thi ghi mot dong nhat ky (khong kem noi dung)."""
+    now = time.time()
+    if moi or now - GY['luc'] > 20:
+        with lock:
+            names = [u['name'] for u in snap.get('staff_base', []) if u['name'] != DOI_NGUOI]
+        ds = gop_y.doc(KHO, names)
+        if GY['da_bao'] is None:
+            try:
+                with open(GY_BAO_FILE, encoding='utf-8') as f:
+                    GY['da_bao'] = set(json.load(f))
+            except (OSError, ValueError, TypeError):
+                GY['da_bao'] = set()
+        la = [g for g in ds if g['ban'] + '/' + g['ma'] not in GY['da_bao']]
+        for g in la:
+            emit('doc', 'Bàn %s gửi một góp ý (%s)' % (g['ban'], g['loai']), owner=g['ban'])
+        if la:
+            GY['da_bao'] = {g['ban'] + '/' + g['ma'] for g in ds}
+            try:
+                os.makedirs(LOG_DIR, exist_ok=True)
+                with open(GY_BAO_FILE, 'w', encoding='utf-8') as f:
+                    json.dump(sorted(GY['da_bao']), f)
+            except OSError:
+                logerr()
+        GY.update(luc=now, ds=ds)
+    return GY['ds']
+
+
+def gy_can_de_y():
+    return [{'muc': 'thap', 'ma': 'gy-%s-%s' % (g['ban'], g['ma']), 'text': 'Bàn %s góp ý (%s): %s' % (g['ban'], g['loai'], g['nd']),
+             'goi_y': 'Người gửi: %s%s. Viết vài chữ trả lời rồi bấm nút; để trống cũng được. Người gửi thấy ngay trong Bàn Việc của họ.' % (g['nguoi'] or g['ban'], (', máy ' + g['may']) if g['may'] else ''),
+             'do': {'do': 'gy_xem', 'ban': g['ban'], 'ma': g['ma']}, 'nut': 'Đã xem', 'nhap': '', 'nhap_ten': 'Trả lời', 'nhap_dai': gop_y.DAI_TRA, 'ai': ''}
+            for g in gy_ds() if not g['xem']][:8]
 
 
 def tl_can_de_y():
@@ -2412,6 +2453,9 @@ def make_report(auto=False):
         L += ['## Quản lý trong 24 giờ qua', '']
         L += ['- %s: tự quyết %d việc, chuyển lên người điều hành %d việc' % (m or 'khác', c[0], c[1]) for m, c in sorted(tk.items())] or ['Không có việc nào cần quyết.']
         L += ['- Máy chủ gọi AI %d lần hôm nay (trần %s).' % (ai_xem()['so'], AI_TRAN or 'không đặt')]
+        gm, gc = gop_y.tom(gy_ds(), time.time() - 86400)
+        if gm or gc:
+            L += ['- Góp ý của các bàn: %d cái mới trong 24 giờ qua, %d cái chưa xem.' % (gm, gc)]
         hom_qua = datetime.date.today() - datetime.timedelta(days=1)
         dong = tai_lieu.chot_dong(tai_lieu.chot_ngay(TL_DB, *_ngay_khoang(hom_qua))) if os.path.exists(TL_DB) else []
         if dong:
@@ -2606,6 +2650,17 @@ def act(b):
             ds = [d for d in ds if d['loai'] == loai]
         return {'ds': [{'id': d['id'], 'ten': d['nhan'] or d['ten'], 'co_ten': bool(d['nhan']), 'file': d['ten'], 'loai': d['loai'], 'o': tai_lieu.noi_o(d), 'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'],
                         'ban_sao': d.get('ban_sao', 0)} for d in ds]}
+    if do == 'gy_xem':
+        try:
+            co = gop_y.da_xem(KHO, str(b.get('ban', '')), str(b.get('ma', '')), str(b.get('ten', ''))[:gop_y.DAI_TRA + 10], time.time())
+        except ValueError as e:
+            return {'error': str(e)}
+        except OSError:
+            logerr()
+            return {'error': 'Không ghi được lời đáp vào thư mục của bàn đó.'}
+        gy_ds(True)
+        emit('doc', 'Người điều hành đã xem góp ý của bàn %s%s' % (b.get('ban'), ' và trả lời' if co else ''), owner=str(b.get('ban', '')))
+        return {'msg': 'Đã ghi. Người gửi sẽ thấy trong Bàn Việc của họ sau vài chục giây.'}
     if do == 'doc_sua':
         try:
             r = tai_lieu.sua(KHO, TL_DB, int(b.get('id')), str(b.get('loai', ''))[:40], str(b.get('ten', ''))[:200], time.time())
@@ -2760,6 +2815,7 @@ def snapshot(since):
             s['watch'].append({'muc': 'vua', 'ma': 'tran-ai', 'text': 'Hôm nay máy chủ đã gọi AI đủ %d lần, chạm trần.' % AI_TRAN,
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})
         s['watch'] += tl_can_de_y()
+        s['watch'] += gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
     except Exception:
         logerr()
