@@ -6,6 +6,7 @@ Cập nhật lần cuối: 16/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 16/11/2026 | #106 | Xin tài liệu chờ hơn nửa phút: phần lớn là chờ Syncthing tự thấy file mới ở hai đầu. Giờ Bàn Việc ghi phiếu xin (hay file gửi, góp ý) xong là bảo Syncthing quét ngay thư mục con đó; máy chủ trả lời xong cũng vậy; máy chủ xem hộp thư mỗi giây rưỡi thay vì bốn giây. Bàn Việc bản 23. 187 kiểm thử. |
 | 16/11/2026 | #105 | Tìm tài liệu: trước khi trả lời một phiếu xin, máy chủ quét lại sổ để file vừa thả vào cũng tìm ra; khi phải nới thành "có từ nào hay từ đó" thì chỉ giữ tài liệu trúng từ một nửa số từ (trước đây vơ cả tài liệu dính một chữ); tên file gõ bừa thì gõ một khúc giữa tên cũng ra. 186 kiểm thử. |
 | 16/11/2026 | #104 | Tài liệu trên Google Drive của nhân viên: Bàn Việc nhận ra lối tắt Google Docs (.gdoc, .gsheet, .gslides…) và lối tắt Windows, từ chối kèm cách tải bản thật về; máy chủ không cho các file đó vào sổ. Tờ dùng hằng ngày có mục hướng dẫn. Bàn Việc bản 22. |
 | 16/11/2026 | #103 | Thẻ Máy này có mục "Bàn Việc bản N, có gì mới" xem lại được bất cứ lúc nào. Bảng báo sau khi cập nhật không lấy tiêu điểm vào nút Đã hiểu và chỉ nhận bấm chuột: trước đó người đang gõ mật khẩu nhấn Enter là bảng tắt trước khi kịp đọc. Bàn Việc bản 21. |

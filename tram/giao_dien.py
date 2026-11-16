@@ -290,6 +290,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def _gui(self, con=GUI_LEN, loi_ghi='Gửi lên máy chủ: '):
         try:
             ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0), con)
+            day_ngay(con.split('/')[0].split('\\')[0])
         except ValueError as e:
             return self._json(200, {'loi': str(e)})
         except OSError as e:
@@ -361,12 +362,14 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 if 'chon' in b:
                     ma = tram.xin_tai_lieu(S['thu_muc'], chon=int(b['chon']))
+                    day_ngay(tram.HOP_THU)
                 else:
                     hoi = ' '.join(str(b.get('hoi', '')).split())
                     if len(hoi) < 2:
                         return self._json(200, {'loi': 'Viết tên khách, số hợp đồng hoặc địa chỉ của tài liệu cần lấy.'})
                     ma = tram.xin_tai_lieu(S['thu_muc'], hoi=hoi)
                     ghi('tram', 'Xin tài liệu: ' + hoi[:80])
+                    day_ngay(tram.HOP_THU)
             except (OSError, ValueError) as e:
                 return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
             return self._json(200, {'ma': ma})
@@ -378,6 +381,7 @@ class H(http.server.BaseHTTPRequestHandler):
             except OSError as e:
                 return self._json(200, {'loi': 'Không ghi được góp ý: %s' % e})
             ghi('tram', 'Đã gửi một góp ý cho người điều hành')
+            day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
         if self.path == '/api/chon-chung':       # Bàn Việc chưa tự tìm ra thư mục Chung: người dùng dán đường dẫn lấy trong Syncthing của máy này
             if not callable(S.get('luu_chung')):
@@ -451,6 +455,16 @@ LOI_TAT_GOOGLE = ('.gdoc', '.gsheet', '.gslides', '.gdraw', '.gform', '.gmap', '
 LOI_TAT_WINDOWS = ('.lnk', '.url')
 LOI_GOOGLE = ('Đây là lối tắt tới Google Docs, không có nội dung bên trong. Mở drive.google.com, chuột phải vào file (hoặc cả thư mục), chọn Tải xuống: '
               'Google đổi nó thành Word, Excel hoặc PowerPoint. Rồi gửi file vừa tải về.')
+
+
+def day_ngay(*con):
+    """Vừa ghi xong một phiếu hay một file vào thư mục làm việc: bảo Syncthing đưa đi liền, không chờ nó tự thấy."""
+    f = S.get('quet_ngay')
+    if callable(f):
+        try:
+            f(*con)
+        except Exception:
+            pass
 
 
 def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
