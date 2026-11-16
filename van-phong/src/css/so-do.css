@@ -1,0 +1,93 @@
+/* sơ đồ công ty: một dải kính ở đáy văn phòng. Mỗi phòng ban, mỗi người, mỗi AI là một hình đại diện, vòng quanh hình là trạng thái;
+   xếp theo khu, tên khu bên dưới là nút đưa máy quay tới khu đó. Rê chuột thì hình phóng to và hiện tên kèm việc đang làm */
+.dock{position:absolute;left:0;right:0;bottom:14px;margin-inline:auto;width:fit-content;max-width:calc(100% - 28px);box-sizing:border-box;z-index:3;display:flex;align-items:flex-end;padding:9px 6px 5px;}
+.dock .nhom{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:0 10px}
+.dock .nhom+.nhom,.dock .nha+.nhom{border-left:1px solid var(--kinh-vien)}
+.dock .nhom:has(.roster:empty){display:none}
+.dock .ten{font:inherit;font-size:11px;font-weight:600;line-height:1.3;color:var(--muted);background:none;border:0;padding:1px 7px 2px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:color .15s,background .15s}
+.dock .ten:hover{color:var(--fg)}
+.dock .ten:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dock .ten[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dock .nha{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 6px 0 4px;padding:0 6px 2px}
+.dock .nha i{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--tx2);}
+.dock .nha i{transition:background .3s,color .3s,scale .6s cubic-bezier(.22,1,.36,1),translate .6s cubic-bezier(.22,1,.36,1)}.dock .nha svg path{transition:translate .6s cubic-bezier(.22,1,.36,1)}
+.dock .nha:hover i{color:var(--fg);scale:1.06;translate:0 -2px}.dock .nha:hover svg path:first-child{translate:0 -1.3px}.dock .nha:hover svg path:last-child{translate:0 1.1px}
+.dock .nha[aria-pressed="true"]{background:none}
+.dock .nha[aria-pressed="true"] i{background:var(--accent);color:var(--on-accent)}
+.dock .nha svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.roster{display:flex;align-items:flex-end;gap:8px;min-width:0}
+/* --a: độ "thức" của một hình trong sơ đồ, 0 lúc yên và 1 khi chuột ở trên. Nó đổi từ từ, và mọi cử động bên trong hình nhân với nó,
+   nên hình thức dậy và lắng xuống êm, không giật: rời chuột thì cử động dừng tại chỗ rồi tan dần về dáng đứng yên */
+@property --a{syntax:'<number>';inherits:true;initial-value:0}
+.roster button{--k:1;--a:0;position:relative;flex:none;width:var(--av,38px);aspect-ratio:1;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:50%;
+  --nho:calc((1 - var(--k))*26px);transition:--a .8s cubic-bezier(.22,1,.36,1)}
+/* rê chuột tới: hình nhô lên khỏi dải kính, toả sáng màu của chính nó, và phần bên trong hình cử động.
+   Nút đứng yên làm chỗ bắt chuột, chỉ hình bên trong nhô lên: hình không tuột khỏi con trỏ */
+.roster button:is(:hover,:focus-visible){--a:1;z-index:2}
+.roster button:not([style*="--k"]):is(:hover,:focus-visible){--k:1.3}
+.roster button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.roster .av{position:absolute;inset:3px;border-radius:50%;--ring:var(--off);--gap:var(--panel);box-shadow:0 0 0 2px var(--gap),0 0 0 3.6px var(--ring),0 0 0 0 transparent;
+  background:color-mix(in srgb,var(--c) 22%,var(--panel));transform:translateY(var(--nho)) scale(var(--k));transform-origin:50% 100%;transition:transform .6s cubic-bezier(.22,1,.36,1),box-shadow .6s ease}
+.dock.muot .roster .av{transition:box-shadow .6s ease}   /* nơi mã đã tự làm mượt độ phóng to theo con trỏ thì không chuyển tiếp thêm lần nữa */
+.roster button:is(:hover,:focus-visible) .av{box-shadow:0 0 0 2px var(--gap),0 0 0 3.6px var(--ring),0 6px 18px 3px color-mix(in srgb,var(--c) 58%,transparent)}
+.roster button:has(.pill.ready) .av{--ring:var(--ready)} .roster button:has(.pill.wait) .av{--ring:var(--mark)}
+.roster button[aria-pressed="true"]::after{content:"";position:absolute;left:50%;bottom:-5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fg)}
+/* model là một linh vật riêng, kho là dãy bìa hồ sơ, cloud là đám mây */
+.roster [data-k="model"] .av{border-radius:32%;background:radial-gradient(circle at 34% 47%,#fff 0 2.7px,transparent 3.2px),radial-gradient(circle at 66% 47%,#fff 0 2.7px,transparent 3.2px),linear-gradient(#0000 0 68%,#fff6 68% 75%,#0000 75%),var(--c)}
+.roster [data-k="model"] .av:has(svg){background:none}
+.roster .av svg{display:block;width:100%;height:100%;border-radius:inherit}
+.roster [data-k="place"] .av{border-radius:32%}
+.roster [data-k="cloud"] .av{background:#8fb8ff}
+/* người: lúc yên là một dáng người; rê chuột tới thì ngẩng lên, hiện mắt miệng, chớp mắt và giơ tay chào */
+.hng .than{fill:var(--c)}.hng .dau>circle,.hng .tay circle{fill:#f1cfb0}.hng .mat circle{fill:#3b2a20}
+.hng .mieng{fill:none;stroke:#3b2a20;stroke-width:1.15;stroke-linecap:round}.hng .tay path{fill:none;stroke:var(--c);stroke-width:4.4;stroke-linecap:round}
+.hng .dau,.hng .tay,.hng .vay,.hng .than,.hng .mat{transform-box:view-box}
+.hng .dau{transform-origin:20px 23px;animation:ng-dau 3.8s ease-in-out infinite paused}
+.hng .than{transform-origin:20px 40px;animation:ng-tho 3.8s ease-in-out infinite paused}
+.hng .mat{transform-origin:20px 14.3px;animation:ng-chop 3.6s 1.2s infinite paused}
+.hng .mat,.hng .mieng{opacity:var(--a)}
+.hng .tay{transform-origin:30px 33px;transform:translateY(calc((1 - var(--a))*14px)) rotate(calc((1 - var(--a))*18deg));opacity:var(--a)}
+.hng .vay{transform-origin:30px 33px;animation:ng-vay 1.7s ease-in-out infinite paused}
+.roster button:is(:hover,:focus-visible) .hng :is(.dau,.than,.mat,.vay){animation-play-state:running}
+@keyframes ng-dau{0%,100%{transform:translateY(calc(var(--a)*-.7px)) rotate(calc(var(--a)*-3.5deg))}50%{transform:translateY(calc(var(--a)*-1.7px)) rotate(calc(var(--a)*3.5deg))}}
+@keyframes ng-tho{0%,100%{transform:scale(1)}50%{transform:scale(calc(1 + var(--a)*.035),calc(1 + var(--a)*.05))}}
+@keyframes ng-chop{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+@keyframes ng-vay{0%,100%{transform:rotate(calc(var(--a)*-9deg))}50%{transform:rotate(calc(var(--a)*9deg))}}
+/* kệ hồ sơ: các gáy hồ sơ lần lượt nhô lên như một làn sóng chậm */
+.hke .gay{transform-box:fill-box;transform-origin:50% 100%;animation:ke-rut 2.8s ease-in-out calc(var(--i)*180ms) infinite paused}
+.roster button:is(:hover,:focus-visible) .hke .gay{animation-play-state:running}
+@keyframes ke-rut{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(calc(var(--a)*-3.6px))}}
+/* đám mây: trôi nhẹ, có mây nhỏ bay tới và mũi tên đồng bộ đi lên */
+.hmay .m1 *,.hmay .m2 *{fill:#fff}.hmay .len{fill:none;stroke:#2f6fe0;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:may-len 2.4s ease-in-out infinite paused}
+.hmay .m1{animation:may-troi 4s ease-in-out infinite paused}
+.hmay .m2{opacity:calc(var(--a)*.9);transform:translateX(calc((1 - var(--a))*8px))}
+.roster button:is(:hover,:focus-visible) .hmay :is(.m1,.len){animation-play-state:running}
+@keyframes may-troi{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--a)*-1.8px))}}
+@keyframes may-len{0%{opacity:0;transform:translateY(3.5px)}35%,60%{opacity:var(--a)}100%{opacity:0;transform:translateY(-4.5px)}}
+.roster .tip{position:absolute;left:50%;bottom:calc(100% + 12px);z-index:6;display:flex;flex-direction:column;align-items:center;padding:6px 11px 7px;border-radius:11px;background:var(--fg);color:var(--bg);white-space:nowrap;pointer-events:none;
+  opacity:var(--a);transform:translate(-50%,calc((1 - var(--k))*var(--av,38px) + var(--nho) + (1 - var(--a))*7px))}
+.roster .n{font-weight:600;font-size:12.5px;line-height:1.35}
+.roster .a{font-size:11.5px;line-height:1.35;opacity:.75;max-width:250px;overflow:hidden;text-overflow:ellipsis}
+.roster .pill{display:none}
+/* linh vật của từng AI trong AI Lab: tự vẽ, lấy màu và nét riêng của từng hãng làm dấu nhận */
+.lv .nhay{animation:lv-nhay 1.1s steps(2,jump-none) infinite}
+.lv .lo{animation:lv-lo 2.6s ease-in-out infinite}
+.lv .bong{animation:lv-bong 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.lv .b1{animation:lv-lo 2.1s -.4s ease-in-out infinite}.lv .b2{animation:lv-lo 2.4s -1.1s ease-in-out infinite}.lv .b3{animation:lv-lo 1.9s -.8s ease-in-out infinite}
+.lv .doi1{animation:lv-doi 3.2s ease-in-out infinite}.lv .doi2{animation:lv-doi 3.2s -1.6s ease-in-out infinite}
+@keyframes lv-nhay{50%{opacity:0}}
+@keyframes lv-lo{50%{transform:translateY(-2.4px)}}
+@keyframes lv-bong{50%{transform:scaleX(.72);opacity:.14}}
+@keyframes lv-doi{50%{transform:translateY(-1.4px)}}
+/* linh vật AI: rê chuột tới thì đung đưa nhè nhẹ */
+.roster button :is(.lv,.lvh){transform-origin:50% 80%;animation:lv-vui 3.2s ease-in-out infinite paused}
+.roster button:is(:hover,:focus-visible) :is(.lv,.lvh){animation-play-state:running}
+@keyframes lv-vui{0%,100%{transform:translateY(calc(var(--a)*-.4px)) rotate(calc(var(--a)*-3.5deg))}50%{transform:translateY(calc(var(--a)*-1.6px)) rotate(calc(var(--a)*3.5deg))}}
+@media (prefers-reduced-motion:reduce){.lv *,.roster button :is(.lv,.lvh),.hng *,.hke *,.hmay *{animation:none!important}.roster button,.roster .av{transition:none}}
+/* màn hẹp: sơ đồ nằm dưới khung 3D, cuộn ngang */
+@media (max-width:640px){.dock{position:static;margin:0;width:auto;max-width:none;overflow-x:auto;scrollbar-width:none}.roster .tip{display:none}.roster button{width:38px}.dock .nhom,.dock .nha{flex:none}}
+.about{color:var(--muted);font-size:var(--t-sm);max-width:86ch}
+.about summary{width:fit-content}
+.about summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.about p{margin:8px 0 0;}
+
