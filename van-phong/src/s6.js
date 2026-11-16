@@ -581,6 +581,8 @@ async function thaGui(files,them){
     const x={ten:f.name,tt:'dang'};thaDang.unshift(x);tramKey='';renderTram();
     let j;
     if(!f.size)j={loi:'File rỗng (0 byte), không có gì để gửi.'};
+    else if(/\.(gdoc|gsheet|gslides|gdraw|gform|gmap|gsite|gjam|gscript|gtable|gnote)$/i.test(f.name))j={loi:'Đây là lối tắt tới Google Docs, không có nội dung. Mở drive.google.com, chuột phải vào file hoặc cả thư mục, chọn Tải xuống, rồi gửi file vừa tải về.'};
+    else if(/\.(lnk|url)$/i.test(f.name))j={loi:'Đây là lối tắt, không phải tài liệu. Tìm file thật rồi gửi file đó.'};
     else if(f.size>THA_LON)j={loi:'File lớn hơn 300 MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.'};
     else try{j=await (await fetch(kt?'/api/ke-toan/gui':'/api/gui',{method:'POST',headers:{'X-Tram':'1','X-Ten':encodeURIComponent(f.name),'Content-Type':'application/octet-stream'},body:f})).json()}catch(e){j={loi:'Không đọc được file này. Đóng file nếu đang mở ở chương trình khác rồi gửi lại.'}}
     if(j.loi){x.tt='loi';x.loi=j.loi}else{const i=thaDang.indexOf(x);if(i>=0)thaDang.splice(i,1);da.push(f.name)}

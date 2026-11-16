@@ -33,6 +33,7 @@ LOAI = ('Hợp đồng', 'Báo giá', 'Hoá đơn', 'Phiếu cân', 'Phiếu thu
 LOAI_RIENG = ('Giấy tờ pháp lý', 'Chấm công', 'Bảng lương', 'Hồ sơ nhân sự', 'Khác')
 LOAI_GIAI = ('Phiếu thu chi: phiếu thu, phiếu chi, uỷ nhiệm chi. Công văn: thư, thông báo, quyết định, tờ trình. Danh sách: danh sách khách, bảng kê, bảng theo dõi. '
              'Chấm công: bảng chấm công, bảng công. Bảng lương: lương, thưởng, ứng lương. Hồ sơ nhân sự: hợp đồng lao động, sơ yếu lý lịch, giấy tờ tuỳ thân của người lao động.')
+LOI_TAT = ('.gdoc', '.gsheet', '.gslides', '.gdraw', '.gform', '.gmap', '.gsite', '.gjam', '.gscript', '.gtable', '.gnote', '.lnk', '.url')   # lối tắt Google Docs và Windows: không có nội dung, không phải tài liệu
 SO_SACH = 'ke-toan'             # thư mục sổ sách kế toán trong thư mục của từng người: có kho riêng (thienkhu/phong/so_sach.py), không vào sổ này
 MAU_TU = 120                    # số từ đầu của một tài liệu dùng để so với các mẫu người điều hành đã xếp
 MAU_GIU = 400                   # số mẫu giữ lại; đầy thì bỏ mẫu cũ nhất
@@ -190,7 +191,7 @@ def _liet_ke(kho):
                      and not (khu == 'chung' and d == 'Claude' and goc_khu)        # Chung\Claude là kỹ năng, vai, Bàn Việc: không phải tài liệu
                      and not (khu == 'rieng' and d.lower() == SO_SACH and goc_khu)]   # sổ sách kế toán có kho riêng: không vào sổ, không tới đầu não, không sang bàn khác
             for f in fs:
-                if f.startswith(('.', '~$')) or BI_MAT.search(f) or RAC.search(f) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
+                if f.startswith(('.', '~$')) or f.lower().endswith(LOI_TAT) or BI_MAT.search(f) or RAC.search(f) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'):
                     continue
                 duong = os.path.relpath(os.path.join(thu, f), kho)
                 mat = khu == 'luu' and duong.lower().startswith((LUU_TRU + os.sep + MAT + os.sep).lower())

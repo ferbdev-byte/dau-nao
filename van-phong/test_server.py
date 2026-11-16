@@ -2607,6 +2607,10 @@ class XepTaiLieu(unittest.TestCase):
         self.assertEqual(tai_lieu.xep(kho, db, bo_chu=('Lan',), now=time.time() + 600), [])
 
 
+CA_CHOT_THAT = srv.ca_chot
+srv.ca_chot = lambda now=None: None      # kiểm thử chạy giờ nào cũng như nhau: mặc định không ở trong ca chốt ngày (sau 19 giờ máy làm tám file một lượt)
+
+
 class ChotNgayVaSuaLaNho(unittest.TestCase):
     """Cuối ngày các bàn đẩy cả loạt file tên gì cũng được: máy xử lý hết trong đêm bằng quỹ gọi AI riêng, sáng ra nói rõ mỗi bàn nhận gì, xếp đâu,
     file nào không đọc được. Người điều hành tự tay xếp lại một file thì máy giữ làm mẫu, tài liệu cùng kiểu về sau được dặn theo mẫu đó."""
@@ -2714,9 +2718,9 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
     def test_ca_dem_co_quy_rieng_het_quy_khong_danh_dau_hong_va_chot_mot_lan(self):
         import re
         D = datetime.datetime
-        self.assertEqual([srv.ca_chot(D(2026, 11, 16, 18, 59)), srv.ca_chot(D(2026, 11, 16, 19, 0)), srv.ca_chot(D(2026, 11, 17, 5, 59)), srv.ca_chot(D(2026, 11, 17, 6, 0))],
+        self.assertEqual([CA_CHOT_THAT(D(2026, 11, 16, 18, 59)), CA_CHOT_THAT(D(2026, 11, 16, 19, 0)), CA_CHOT_THAT(D(2026, 11, 17, 5, 59)), CA_CHOT_THAT(D(2026, 11, 17, 6, 0))],
                          [None, datetime.date(2026, 11, 16), datetime.date(2026, 11, 16), None])                   # thứ hai: từ 19 giờ tới 6 giờ sáng hôm sau
-        self.assertEqual([srv.ca_chot(D(2026, 11, 21, 20, 0)), srv.ca_chot(D(2026, 11, 22, 20, 0)), srv.ca_chot(D(2026, 11, 23, 2, 0))], [datetime.date(2026, 11, 21), None, None])   # thứ bảy có, chủ nhật không
+        self.assertEqual([CA_CHOT_THAT(D(2026, 11, 21, 20, 0)), CA_CHOT_THAT(D(2026, 11, 22, 20, 0)), CA_CHOT_THAT(D(2026, 11, 23, 2, 0))], [datetime.date(2026, 11, 21), None, None])   # thứ bảy có, chủ nhật không
         for i in range(10):
             self.day('Lan', 'f%02d.txt' % i, ('HOP DONG so %d mua ban sat vun voi ong A ' % i) * 5)
         tai_lieu.quet(self.kho, self.db)
@@ -4439,6 +4443,13 @@ class BanViecTuLo(unittest.TestCase):
             with self.assertRaises(ValueError) as e:
                 giao_dien.luu_gui(self.goc, ten, io.BytesIO(b'x' * 8).read, dai)
             self.assertIn(can, str(e.exception))
+        for ten, can in (('Hợp đồng A.gdoc', 'lối tắt tới Google Docs'), ('Bang luong.GSHEET', 'drive.google.com'), ('trinh-chieu.gslides', 'Tải xuống'), ('Bao gia.lnk', 'lối tắt, không phải tài liệu'), ('trang.url', 'lối tắt')):
+            with self.assertRaises(ValueError) as e:      # người dùng có tài liệu trên Google Drive: lối tắt của ổ Drive trên máy không có nội dung, phải nói rõ cách lấy file thật
+                giao_dien.luu_gui(self.goc, ten, io.BytesIO(b'{"doc_id": "x"}').read, 15)
+            self.assertIn(can, str(e.exception))
+        viet(os.path.join(self.goc, 'Kho2', 'Nhan-vien', 'An', 'Hop dong.gdoc'), '{"doc_id": "x"}')       # lưu thẳng vào thư mục làm việc: máy chủ không cho vào sổ, không tốn lượt đầu não
+        viet(os.path.join(self.goc, 'Kho2', 'Nhan-vien', 'An', 'that.docx.txt'), 'noi dung that ' * 10)
+        self.assertEqual([os.path.basename(d) for d, _k, _c in tai_lieu._liet_ke(os.path.join(self.goc, 'Kho2'))], ['that.docx.txt'])
         self.assertFalse(os.path.exists(os.path.join(self.goc, giao_dien.GUI_LEN)))                  # bị từ chối thì không để lại gì
         self.assertEqual((giao_dien.luu_gui(self.goc, 'a.txt', io.BytesIO(b'xin chao').read, 8), giao_dien.luu_gui(self.goc, 'a.txt', io.BytesIO(b'xin chao').read, 8)), ('a.txt', 'a (2).txt'))
 
