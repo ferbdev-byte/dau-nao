@@ -1302,10 +1302,10 @@ def ban_viec_bu(now=None):
     nguon = os.path.join(KHO, 'Chung', 'Claude', 'tram')
     ph = hop_thu.ban_phat_hanh(nguon)
     with lock:
-        ds = [(u['name'], list(u.get('agents') or []), (u.get('may_nay') or {}).get('thay')) for u in snap.get('staff_base', [])]
+        ds = [(u['name'], list(u.get('agents') or []), (u.get('may_nay') or {}).get('thay'), (u.get('may_nay') or {}).get('ban')) for u in snap.get('staff_base', [])]
     ra = []
-    for ten, agents, thay in ds:
-        if ten == DOI_NGUOI or not hop_thu.can_bu(agents, ph, now, thay):
+    for ten, agents, thay, ban_ke in ds:
+        if ten == DOI_NGUOI or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
             continue
         try:
             if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):
