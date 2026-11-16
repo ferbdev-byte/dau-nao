@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Thủ Kho: sao lưu kho ra cloud và ổ ngoài bằng rclone.
+"""Phòng Sao Lưu: chép kho ra cloud và ổ ngoài bằng rclone.
 
 Đây là một toà có sẵn trên trang (mã `backup`): trang tự vẽ nó, nên phòng này không nằm trong `server.PHONG`.
 Sao lưu chỉ chép một chiều từ kho ra; bản cũ của file bị ghi đè được giữ trong `Kho-cu`. Phòng không bao giờ xoá gì trong kho.
@@ -15,8 +15,8 @@ from . import Phong
 
 
 class ThuKho(Phong):
-    ma, ten, mau, nhip, co_san = 'backup', 'Thủ Kho', '#e3a008', 3, True
-    vai_tro = 'Thủ Kho: sao lưu kho ra cloud và ổ ngoài'
+    ma, ten, mau, nhip, co_san = 'backup', 'Sao Lưu', '#e3a008', 3, True
+    vai_tro = 'Phòng Sao Lưu: chép kho ra cloud và ổ ngoài'
     HAN_DANG_NHAP = 300      # giây chờ người điều hành đăng nhập Google trong trình duyệt
 
     def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None):
@@ -86,7 +86,7 @@ class ThuKho(Phong):
             self._dich_luc = 0
             self._noi = {'tt': 'loi' if loi else 'xong', 'loi': loi, 'link': ''}
             self.khoa_noi.release()
-            self.bao('backup', ('Nối Google Drive chưa xong: ' + loi) if loi else 'Thủ Kho đã nối Google Drive: từ giờ bản sao lưu lên cloud')
+            self.bao('backup', ('Nối Google Drive chưa xong: ' + loi) if loi else 'Phòng Sao Lưu đã nối Google Drive: từ giờ bản sao lưu lên cloud')
 
         threading.Thread(target=work, daemon=True).start()
         return {'msg': 'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập và bấm cho phép; xong thì trang này tự báo.'}
@@ -97,7 +97,7 @@ class ThuKho(Phong):
         if not rc or not cloud:
             return {'error': 'Chưa nối Google Drive nào.'}
         if self.khoa.locked():
-            return {'error': 'Thủ Kho đang sao lưu dở, chờ xong lượt này rồi ngắt.'}
+            return {'error': 'Phòng Sao Lưu đang chép dở, chờ xong lượt này rồi ngắt.'}
         try:
             ma = self.chay([rc, 'config', 'delete', self.remote], 30)
         except Exception:
@@ -116,7 +116,7 @@ class ThuKho(Phong):
         if not cloud and not ext:
             return {'error': 'Chưa có nơi nhận bản sao lưu: rclone chưa có remote tên "%s" và chưa cắm ổ ngoài có nhãn SAOLUU. Xem docs\\HUONG-DAN-SAO-LUU.md.' % self.remote}
         if not self.khoa.acquire(blocking=False):
-            return {'error': 'Thủ Kho đang sao lưu dở, chờ xong lượt này đã.'}
+            return {'error': 'Phòng Sao Lưu đang chép dở, chờ xong lượt này đã.'}
 
         def work():
             res = []
@@ -140,14 +140,14 @@ class ThuKho(Phong):
                 res.append('gặp lỗi, xem server.log')
             finally:
                 self.khoa.release()
-            self.bao('backup', 'Thủ Kho sao lưu' + (' tự động 22h' if auto else '') + ': ' + ', '.join(res))
+            self.bao('backup', 'Phòng Sao Lưu chép kho' + (' tự động 22h' if auto else '') + ': ' + ', '.join(res))
             if any('LỖI' in x or 'lỗi' in x for x in res):
                 self.nhan('Sao lưu có lỗi: ' + ', '.join(res))
 
         threading.Thread(target=work, daemon=True).start()
-        return {'msg': 'Thủ Kho bắt đầu sao lưu ra ' + ' và '.join((['cloud'] if cloud else []) + (['ổ ngoài ' + ext[1]] if ext else [])) + '.'}
+        return {'msg': 'Phòng Sao Lưu bắt đầu chép kho ra ' + ' và '.join((['cloud'] if cloud else []) + (['ổ ngoài ' + ext[1]] if ext else [])) + '.'}
 
     def bao_cao(self, tt):
         if tt.get('last'):
-            return 'Sao lưu (Thủ Kho): rclone đã cài, lần gần nhất ' + datetime.datetime.fromtimestamp(tt['last']).strftime('%d/%m %H:%M')
-        return 'Sao lưu (Thủ Kho): ' + ('rclone đã cài, chưa có lần sao lưu nào' if tt.get('installed') else 'chưa cài rclone, kho chưa được sao lưu lên cloud')
+            return 'Sao lưu: rclone đã cài, lần gần nhất ' + datetime.datetime.fromtimestamp(tt['last']).strftime('%d/%m %H:%M')
+        return 'Sao lưu: ' + ('rclone đã cài, chưa có lần sao lưu nào' if tt.get('installed') else 'chưa cài rclone, kho chưa được sao lưu lên cloud')

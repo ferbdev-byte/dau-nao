@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Thư Ký: báo cáo ngày của trung tâm.
+"""Phòng Báo Cáo: báo cáo ngày của trung tâm.
 
 Đây là một toà có sẵn trên trang (mã `report`): trang tự vẽ nó, nên phòng này không nằm trong `server.PHONG`.
 Phòng chỉ soạn chữ từ bản trạng thái máy chủ đưa cho: tên, kích thước, thời gian sửa của file. Nó không đọc nội dung file nào.
@@ -13,8 +13,8 @@ from .. import mien
 
 
 class ThuKy(Phong):
-    ma, ten, mau, nhip, co_san = 'report', 'Thư Ký', '#d1497a', 60, True
-    vai_tro = 'Thư Ký: lập báo cáo ngày cho người điều hành'
+    ma, ten, mau, nhip, co_san = 'report', 'Báo Cáo', '#d1497a', 60, True
+    vai_tro = 'Phòng Báo Cáo: lập báo cáo ngày cho người điều hành'
 
     def __init__(self, thu_muc, kho, ten_cong_ty, human, nhay_cam, sact):
         self.thu_muc, self.kho, self.ten_cong_ty = thu_muc, kho, ten_cong_ty
@@ -46,7 +46,7 @@ class ThuKy(Phong):
         """Chữ của báo cáo ngày. s là bản trạng thái; recent là [(giờ sửa, đường dẫn, cỡ)] của 24 giờ qua, mới trước;
         them là các dòng máy chủ gom sẵn: he_thong, phong, quan_ly, can_de_y."""
         L = ['# Báo cáo ' + self.ten_cong_ty + ' · ' + now.strftime('%d/%m/%Y %H:%M'), '',
-             'Do Thư Ký lập ' + ('tự động lúc 7h35' if auto else 'theo lệnh của người điều hành') + '. Chỉ dựa trên tên, kích thước và thời gian sửa của file, không đọc nội dung.', '',
+             'Do phòng Báo Cáo lập ' + ('tự động lúc 7h35' if auto else 'theo lệnh của người điều hành') + '. Chỉ dựa trên tên, kích thước và thời gian sửa của file, không đọc nội dung.', '',
              '## Kho ' + self.kho, '',
              '- Tổng số file giấy tờ: %d (%s)' % (s['kho']['files'], self.human(s['kho']['bytes'])),
              '- Thêm hoặc sửa trong hôm nay: %d' % s['kho']['today'],

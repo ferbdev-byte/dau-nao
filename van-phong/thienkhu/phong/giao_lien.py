@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Giao Liên: canh Syncthing. Máy nào đang nối với kho, thư mục nào đang đồng bộ, thư mục nào chia sẻ sai chỗ.
+"""Phòng Đồng Bộ: canh Syncthing. Máy nào đang nối với kho, thư mục nào đang đồng bộ, thư mục nào chia sẻ sai chỗ.
 
 Đây là một toà có sẵn trên trang (mã `sync`): trang tự vẽ nó, nên phòng này không nằm trong `server.PHONG`.
 Máy chủ chỉ chạy vòng lặp: gọi `kiem`, đưa trạng thái vào `/api/state` dưới khoá `sync`, ghi các dòng `su_kien` vào nhật ký.
@@ -12,8 +12,8 @@ from . import Phong
 
 
 class GiaoLien(Phong):
-    ma, ten, mau, nhip, co_san = 'sync', 'Giao Liên', '#1fa463', 4, True
-    vai_tro = 'Giao Liên: canh Syncthing, máy nào đang nối với kho và thư mục nào đang đồng bộ'
+    ma, ten, mau, nhip, co_san = 'sync', 'Đồng Bộ', '#1fa463', 4, True
+    vai_tro = 'Phòng Đồng Bộ: canh Syncthing, máy nào đang nối với kho và thư mục nào đang đồng bộ'
     TAT = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []}
 
     def __init__(self, kho, mo):
@@ -74,6 +74,6 @@ class GiaoLien(Phong):
 
     def bao_cao(self, tt):
         if not tt.get('running'):
-            return 'Đồng bộ (Giao Liên): Syncthing không chạy'
-        return 'Đồng bộ (Giao Liên): Syncthing đang chạy, %d/%d máy nhân viên kết nối, %d thư mục' % (
+            return 'Đồng bộ: Syncthing không chạy'
+        return 'Đồng bộ: Syncthing đang chạy, %d/%d máy nhân viên kết nối, %d thư mục' % (
             sum(1 for d in tt['devices'] if d['connected']), len(tt['devices']), len(tt['folders']))

@@ -26,22 +26,22 @@ const phongLoc=ds=>(Array.isArray(ds)?ds:[]).filter((d,i,a)=>d&&/^[a-z][a-z0-9-]
 const PHONG=phongLoc(live?LIVE.phong:[
  {ma:'ketoan',ten:'Kế Toán',vai_tro:'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty',mau:'#e3a008',noi:'report',st:'ready',
   detail:'Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên hệ thống kế toán và khoá đọc do người điều hành đặt. Số tiền và nội dung sổ sách ở lại bên đó.'},
- {ma:'screen',ten:'Tay Máy',vai_tro:'Phòng Tự động hoá: đọc và bấm ứng dụng trên máy host',mau:'#a98bff',noi:'brain',st:'ready',
+ {ma:'screen',ten:'Tự Động',vai_tro:'Phòng Tự Động: đọc và bấm ứng dụng trên máy host',mau:'#a98bff',noi:'brain',st:'ready',
   detail:'Đã cài agent-desktop trên máy host ngày 13/11/2026: đọc và bấm ứng dụng qua cây trợ năng của Windows. Đã dùng để tự đọc lại trang điều hành. Chỉ phiên do người điều hành giao việc mới được dùng.'}]);
 const PHONG_KEY=PHONG.map(d=>d.ma).join();
 const ENT=[
  {id:'me',kind:'me',name:'Người điều hành',role:'Người giao việc và duyệt việc trên trang này',col:0xd1497a},
  {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành: Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
   next:'Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.'},
- {id:'sync',kind:'agent',name:'Giao Liên',role:'Phòng Hạ tầng mạng: Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
+ {id:'sync',kind:'agent',name:'Đồng Bộ',role:'Phòng Đồng Bộ: Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
   next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của người điều hành.'},
- {id:'backup',kind:'agent',name:'Thủ Kho',role:'Phòng Vận hành: rclone đẩy bản sao lưu lên Cloud',st:'wait',col:0x4fd0d8,
+ {id:'backup',kind:'agent',name:'Sao Lưu',role:'Phòng Sao Lưu: rclone đẩy bản sao lưu lên Cloud',st:'wait',col:0x4fd0d8,
   next:'rclone đã cài, máy chủ tự sao lưu lúc 22h. Chưa có nơi nhận: chưa nối cloud, chưa cắm ổ ngoài.'},
- {id:'report',kind:'agent',name:'Thư Ký',role:'Phòng Phân tích: báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
+ {id:'report',kind:'agent',name:'Báo Cáo',role:'Phòng Báo Cáo: báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
   next:'Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.'},
 ].concat(PHONG.map(d=>({id:d.ma,kind:'agent',dept:true,name:String(d.ten),role:String(d.vai_tro||''),st:d.st==='ready'||d.st==='wait'?d.st:'off',
   col:/^#[0-9a-f]{6}$/i.test(d.mau||'')?parseInt(d.mau.slice(1),16):0x8899aa,noi:d.noi,next:String(d.detail||'')})),[
- {id:'vault',kind:'agent',name:'Két Sắt',role:'Phòng Bảo mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
+ {id:'vault',kind:'agent',name:'Bảo Mật',role:'Phòng Bảo Mật: Bitwarden giữ cookie, Toà Điều hành không được đọc',st:'off',col:0xc9d2e4,
   next:'Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.'},
  {id:'cloud',kind:'agent',name:'Cloud',role:'Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu',st:'off',col:0xe6ecff,
   next:'Chưa nối cloud nào.'},
@@ -207,10 +207,10 @@ if(live)(LIVE.models||[]).slice(0,7).forEach(mkModelEnt);
 else[{id:'claude-code',auth:'authorized',sessions:[{id:'tk-1',name:'Điều phối chung',role:'orchestrator',activity:'idle',project:'trung-tam'}]},{id:'agy',auth:'authorized'},{id:'codex',auth:'unknown'},{id:'gemini',auth:'configured'}].forEach(mkModelEnt);
 
 if(!live){
-log('backup','Thủ Kho sao lưu đêm: toàn bộ 128 hồ sơ đã lên cloud','22:00');
-log('backup','Thủ Kho kiểm kê kho: đủ 128 hồ sơ, khớp với cloud','02:00');
+log('backup','Phòng Sao Lưu chép đêm: toàn bộ 128 hồ sơ đã lên cloud','22:00');
+log('backup','Phòng Sao Lưu kiểm kê kho: đủ 128 hồ sơ, khớp với cloud','02:00');
 log('sys','Trời hửng sáng, các phòng ban bật đèn vào ca','06:30');
 log('me','Người điều hành tới công ty','07:20');
 }
-addMsg('b',live?'Em là trợ lý điều hành của '+SYS+', chạy bằng Claude trên máy host. Hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là trợ lý điều hành của '+SYS+'. Hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi Thư Ký. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
+addMsg('b',live?'Em là trợ lý điều hành của '+SYS+', chạy bằng Claude trên máy host. Hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?':'Em là trợ lý điều hành của '+SYS+'. Hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi phòng Báo Cáo. Muốn giao việc cho một model thì bấm vào tủ máy của nó trong AI Lab.');
 renderCard();

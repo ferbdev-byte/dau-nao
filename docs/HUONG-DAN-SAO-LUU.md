@@ -1,6 +1,6 @@
 # Sao lưu kho Bảo Long Scrap
 
-Máy chủ (`van-phong/server.py`) tự sao lưu `C:\Kho` lúc 22h mỗi ngày, và khi bấm **Sao lưu ngay** ở thẻ Thủ Kho trên trang. rclone đã cài sẵn trên máy host. Việc còn lại là cho nó biết nơi nhận; có nơi nào thì sao lưu ra nơi đó.
+Máy chủ (`van-phong/server.py`) tự sao lưu `C:\Kho` lúc 22h mỗi ngày, và khi bấm **Sao lưu ngay** ở thẻ Sao Lưu trên trang. rclone đã cài sẵn trên máy host. Việc còn lại là cho nó biết nơi nhận; có nơi nào thì sao lưu ra nơi đó.
 
 ## Nơi nhận 1: Google Drive (đăng nhập một lần ngay trên trang)
 

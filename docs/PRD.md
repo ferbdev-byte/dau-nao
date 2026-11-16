@@ -30,7 +30,7 @@ Người dùng trang là người dùng cuối, không phải lập trình viên
 | Cần để ý: cảnh báo kèm cách xử lý | Chạy |
 | Báo cáo sáng | Chạy |
 | Kỹ năng: riêng từng người, chung cả công ty, tải lên từ trang | Chạy |
-| Phòng ban là mô-đun (Kế Toán, Tay Máy) | Chạy |
+| Phòng ban là mô-đun (Kế Toán, Tự Động) | Chạy |
 | Canh hệ thống kế toán (sống chết, đếm việc chờ) | Canh sống chết chạy; đếm việc chờ chờ khoá đọc |
 | AI Lab: giao việc sửa mã cho các model qua Agent Orchestrator | Chạy |
 | Sao lưu ra cloud hoặc ổ ngoài | Đã cài công cụ, chưa có nơi nhận |

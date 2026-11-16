@@ -40,7 +40,7 @@ Tên thư mục `_DAU-NAO`, tên repo `dau-nao` và các biến `DAUNAO_*` giữ
 
 - `van-phong/server.py` nhận việc thật qua `POST /api/act` (chỉ từ chính trang ở 127.0.0.1): mở thư mục trong kho trên màn hình máy host, lập báo cáo vào `Bao-cao/`, bảo Syncthing quét lại, giao việc cho một model.
 - AI Lab là các model trong Agent Orchestrator, mỗi model một tủ máy (Claude Code, Agy, Codex, Gemini CLI). Giao việc ở tủ nào thì máy chủ gọi `ao spawn` cho model đó trong dự án `dau-nao`; kết quả là một PR, không tự gộp.
-- Thư Ký tự lập `Bao-cao-YYYY-MM-DD.md` mỗi sáng sau 7h35, chỉ dựa trên tên, kích thước và thời gian sửa của file.
+- Phòng Báo Cáo tự lập `Bao-cao-YYYY-MM-DD.md` mỗi sáng sau 7h35, chỉ dựa trên tên, kích thước và thời gian sửa của file.
 - `van-phong/canh-gac.pyw` là lính canh: 30 giây kiểm tra một lần, máy chủ chết hoặc treo thì khởi động lại. Chạy bằng `pythonw van-phong\canh-gac.pyw`.
 - `/api/ask` vẫn chỉ có quyền đọc. Máy chủ vẫn chỉ nghe trên 127.0.0.1.
 
@@ -48,7 +48,7 @@ Tên thư mục `_DAU-NAO`, tên repo `dau-nao` và các biến `DAUNAO_*` giữ
 
 Trang 3D vẽ hệ thống thành khuôn viên một công ty công nghệ:
 
-- Toà Điều hành mang tên công ty. Năm phòng ban: Hạ tầng mạng (Giao Liên), Vận hành (Thủ Kho), Phân tích (Thư Ký), Tự động hoá (Tay Máy), Bảo mật (Két Sắt). Cloud là hạ tầng thuê ngoài.
+- Toà Điều hành mang tên công ty. Năm phòng ban: Đồng Bộ (Syncthing), Sao Lưu (rclone), Báo Cáo (báo cáo sáng, nhắc việc), Tự Động (điều khiển ứng dụng), Bảo Mật (giữ cookie). Cloud là hạ tầng thuê ngoài.
 - Kho `C:\Kho` là trung tâm dữ liệu ở giữa. Mỗi thư mục trong `Nhan-vien` là một bàn trong khu làm việc; bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối.
 - Mỗi file mới hoặc vừa sửa là một gói dữ liệu bay từ bàn về trung tâm dữ liệu; bản sao lưu bay lên Cloud.
 

@@ -32,7 +32,7 @@ class Phong:
     mau = '#8899aa'    # màu toà nhà và chấm trong nhật ký
     noi = 'brain'      # cáp nối về đâu: 'brain' hoặc mã một toà có sẵn
     nhip = 300         # giây giữa hai lần hỏi thăm khi mọi thứ ổn
-    co_san = False     # True: toà có sẵn trên trang (Giao Liên, Thủ Kho, Thư Ký). Trang tự vẽ nó nên nó không nằm trong server.PHONG; máy chủ gọi thẳng
+    co_san = False     # True: toà có sẵn trên trang (Đồng Bộ, Sao Lưu, Báo Cáo). Trang tự vẽ nó nên nó không nằm trong server.PHONG; máy chủ gọi thẳng
 
     def dau(self):
         """Trạng thái trước lượt hỏi thăm đầu tiên."""
