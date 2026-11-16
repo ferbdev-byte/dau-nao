@@ -475,9 +475,6 @@ def cai_dat():
     if os.path.isdir(r'C:\Kho\_DAU-NAO'):
         bao('Đây là máy chủ, không phải máy làm việc.\n\nChép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.')
         return None
-    if not tram.tim_claude():
-        bao('Máy này chưa có Claude Code.\n\nCài Claude Code từ claude.com/download, đăng nhập bằng tài khoản Claude của bạn, rồi bấm đúp BanViec.exe lại.')
-        return None
     lam, chung = thu_muc_syncthing()
     if len(lam) == 1:
         tm = lam[0]
@@ -759,10 +756,9 @@ def danh_sach_tac_nhan(c):
 
 def chay_ca(c, nen=False):
     """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư."""
-    claude = tram.tim_claude()
+    claude = tram.tim_claude()      # không có Claude Code thì Bàn Việc vẫn chạy: gửi, lấy giấy tờ, sổ sách, cập nhật đều không cần trợ lý. Chỉ việc được giao là chưa có ai nhận
     if not claude:
-        bao('Không tìm thấy Claude Code trên máy này.\n\nCài Claude Code, đăng nhập, rồi bấm đúp BanViec.exe lại.')
-        return 2
+        print('Máy này chưa có Claude Code: Bàn Việc chạy không có trợ lý. Cài Claude Code, đăng nhập, rồi mở lại Bàn Việc để trợ lý nhận việc được giao.', flush=True)
     chung = c.get('chung') if c.get('chung') and os.path.isdir(c['chung']) else None
     khoa = threading.Lock()
 
@@ -779,7 +775,7 @@ def chay_ca(c, nen=False):
             print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)
     except OSError as e:
         print('Không đặt được quy tắc công ty: %s' % e, flush=True)
-    for t in ds:
+    for t in ds if claude else []:
         try:
             tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
         except ValueError as e:
@@ -791,11 +787,12 @@ def chay_ca(c, nen=False):
         th.start()
         luong.append(th)
         vao.append(t)
-    if not luong:
+    if claude and not luong:
         bao('Không trợ lý nào vào ca được.\n\n%s\n\nSửa tram.json cạnh BanViec.exe rồi bấm đúp BanViec.exe lại.' % '\n'.join(loi_ca))
         return 2
     print('Bàn Việc đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
+    giao_dien.S['tro_ly'] = bool(claude)
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     if not cong:
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.')
@@ -828,7 +825,7 @@ def chay_ca(c, nen=False):
     giao_dien.S['cap_nhat'] = cap_nhat_ngay
     dem = 0
     try:
-        while any(th.is_alive() for th in luong):
+        while not claude or any(th.is_alive() for th in luong):
             time.sleep(1)
             dem += 1
             if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
