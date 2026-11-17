@@ -452,6 +452,8 @@ class FileNgoaiThuMucLamViec(unittest.TestCase):
         self.assertTrue(os.path.isfile(self.chep('Desktop', 'tu de.txt')))
         self.assertTrue(os.path.isfile(os.path.join(self.dt, 'Hop dong', 'HD 12.docx')))         # gốc để nguyên
         self.assertFalse(os.path.exists(self.ng.so_file))
+        cat = os.path.join(os.path.dirname(self.ng.so_file), 'ban-chep-cu')
+        self.assertTrue(os.path.isfile(os.path.join(cat, 'Desktop', 'Hop dong', 'HD 12.docx')))   # không xoá trên máy nhân viên: đưa ra ngoài thư mục đồng bộ
         self.assertEqual(ngoai.don_sach(self.tm, self.ng.so_file), 0)
 
     def test_chep_ban_goc_de_nguyen(self):
