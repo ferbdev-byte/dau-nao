@@ -88,6 +88,9 @@ def tl_link(ma, phieu, now):
         return {'tt': 'khong-thay', 'loi': 'Google Drive trả file về chậm. Máy chủ vẫn đang lấy; vài phút nữa dán lại link này.'}
     if tt == 'chua':
         return {'tt': 'khong-thay', 'loi': 'Máy chủ chưa nối Google Drive của công ty nên chưa lấy được file theo link. Báo người điều hành.'}
+    if (tt != 'co' or not rel) and mc.chia_se.drive_xong():
+        return {'tt': 'khong-thay', 'loi': 'Tài liệu công ty đã chuyển hết từ Drive lên máy chủ, máy chủ không lấy từ Drive nữa, và file trong link này không có trên máy chủ. '
+                                           'Gõ tên hay nội dung tài liệu để tìm; cần file này thì tải về rồi bỏ vào thư mục Gửi lên máy chủ.'}
     if tt != 'co' or not rel:
         return {'tt': 'khong-thay', 'loi': 'File trong link này không nằm trong thư mục Drive của công ty nên máy chủ không lấy. Nhờ người tạo file chuyển nó vào thư mục chung '
                                            'của công ty trên Drive, hoặc mở file, chọn Tệp rồi Tải xuống, và thả file vừa tải vào Bàn Việc.'}
