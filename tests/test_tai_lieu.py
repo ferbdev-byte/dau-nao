@@ -343,6 +343,36 @@ class TimHieuY(unittest.TestCase):
         self.assertEqual(sorted(self.ten('hondat')[0]), ['Bao gia - Trung tam Y te Hon Dat.txt', 'Bao gia bao bi BVTV - UBND xa Hon Dat.txt'])
 
 
+class TimTheoY(unittest.TestCase):
+    """Gõ chữ không khớp file nào (gọi khác tên, gõ sai, tả theo nội dung): đầu não đoán trên tên, mục, tóm tắt các file người đó được xem."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        for rel in ('Nhan-vien/Binh/scan001.pdf.txt', 'Nhan-vien/Binh/scan002.pdf.txt', 'Chung/Bang gia.txt'):
+            viet(os.path.join(self.kho, *rel.split('/')), 'chữ bên trong số tài khoản 0123456789')
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        c.execute("UPDATE tl SET nhan='Hợp đồng mua sắt vụn Minh Long', loai='Hợp đồng', tom='bên mua Minh Long, giao tháng 10' WHERE ten='scan001.pdf.txt'")
+        c.execute("UPDATE tl SET nhan='Phiếu chi tiền điện', loai='Phiếu thu chi' WHERE ten='scan002.pdf.txt'")
+        c.commit()
+        c.close()
+        self.cu = tai_lieu.PHAN_QUYEN
+        tai_lieu.PHAN_QUYEN = lambda: {'Admin': '*', 'Binh': ['Hợp đồng']}
+        self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', self.cu)
+
+    def test_chi_dua_file_duoc_xem_va_chi_giu_ma_hop_le(self):
+        ten = sorted(d['ten'] for d in tai_lieu.ung_vien(self.db, 'Lan'))
+        self.assertEqual(ten, ['Bang gia.txt'])                                                   # chưa được giao mảng: chỉ Chung, đầu não không thấy file khác
+        ds = tai_lieu.ung_vien(self.db, 'Binh')
+        loi = tai_lieu.loi_doan('cái hợp đồng bán phế liệu cho Minh Long', ds)
+        self.assertIn('Hợp đồng mua sắt vụn Minh Long', loi)
+        self.assertNotIn('0123456789', loi)                                                     # không đưa chữ bên trong file
+        hd = next(d for d in ds if d['loai'] == 'Hợp đồng')
+        self.assertEqual([d['id'] for d in tai_lieu.doc_doan('Em chọn: [%d, 99999, %d]' % (hd['id'], hd['id']), ds)], [hd['id']])
+        self.assertEqual(tai_lieu.doc_doan('không biết', ds), [])
+
+
 class PhanQuyenTheoMang(unittest.TestCase):
     """Đặt phan_quyen thì mỗi bàn chỉ thấy file của mình, Chung và giấy tờ mảng mình; người điều hành ("*") thấy tất cả; mảng khác không lộ cả tên."""
 
