@@ -274,7 +274,9 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
   o.innerHTML=esc(tt)+(d.dang==='noi'&&d.link?' <a href="'+esc(d.link)+'" target="_blank" rel="noopener">Trình duyệt chưa mở thì bấm vào đây.</a>':'')+
     (d.loi&&!dang?(tt?'<br>':'')+'<span class="loi">'+esc(d.loi)+'</span>':'')+
     ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'')+
-    (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'');
+    (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'')+
+    (d.noi&&!dang&&Array.isArray(d.chu_duoc)?'<br>'+(d.chu_duoc.length?'Chỉ lấy mục do '+d.chu_duoc.map(esc).join(', ')+' chia sẻ'+(d.cua_toi?', và Drive của tôi.':'; Drive riêng của bạn không lấy.'):'Người điều hành chưa chọn tài khoản nào để lấy, nên chưa lấy gì.'):'')+
+    (d.noi&&!dang&&(d.bo_qua||[]).length?'<br>Không lấy '+d.bo_qua.length+' mục người khác chia sẻ cho bạn: '+d.bo_qua.slice(0,5).map(x=>esc(x.ten)+(x.chu?' ('+esc(x.chu)+')':'')).join(', ')+(d.bo_qua.length>5?' và '+(d.bo_qua.length-5)+' mục khác':'')+'.':'');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
 function veNgoai(t){   /* file nằm ngoài thư mục làm việc đã được chép vào Ngoai-thu-muc; file nhạy cảm không chép; Không lấy */
   const n=t.ngoai;$('ng').hidden=!n;if(!n)return;
