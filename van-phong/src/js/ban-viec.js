@@ -226,12 +226,27 @@ async function cnBam(ev){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){if
     if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.reload();return}
     if(Date.now()-t0>150000){$('cn-ten').textContent='Chưa thấy Bàn Việc chạy lại';d.textContent='Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.';return}
     setTimeout(hoi,1500)};setTimeout(hoi,2000)}
+function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
+  const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},
+    cho=v=>v.cho?'trong '+v.cho:'ở thư mục làm việc';
+  $('xoa').hidden=!x.so&&!x.vua.length;$('xoa-so').textContent=x.so?x.so+' file':'';
+  $('xoa-loat').hidden=!x.loat.length;
+  $('xoa-loat').innerHTML=x.loat.map(g=>'<div><p><b>Lúc '+gio(g.tu)+', bàn này mất '+g.so+' file một lúc.</b> Không cố ý xoá thì lấy lại cả loạt một lần.</p>'+(g.dang?'<small>Đang lấy lại…</small>':'<button type="button" class="btn go" data-loat="'+esc(g.bao[0])+'">Lấy lại cả loạt</button>')+'</div>').join('');
+  $('xoa-ds').innerHTML=x.ds.map(v=>'<li class="'+v.tt+'"><span class="nd"><span class="tt" title="'+esc(v.ten)+'">'+esc(v.ten)+'</span><span class="tm">Xoá '+tramAgo(v.luc)+', '+esc(cho(v))+(v.tt==='loi'?'. '+esc(v.loi):'')+'</span></span>'+
+    (v.tt==='dang'?'<small>Đang lấy lại…</small>':'<button type="button" class="btn" data-lay="'+esc(v.bao)+'" data-duong="'+esc(v.duong)+'">'+(v.tt==='loi'?'Thử lại':'Lấy lại')+'</button>')+'</li>').join('');
+  $('xoa-them').hidden=x.so<=x.ds.length;$('xoa-them').textContent='Còn '+(x.so-x.ds.length)+' file nữa chưa bày ra. Lấy lại tất cả thì lấy cả những file đó.';
+  $('xoa-vua').hidden=!x.vua.length;$('xoa-vua').innerHTML=x.vua.map(v=>'<li>Đã lấy lại <b>'+esc(v.ten)+'</b> '+esc(cho(v))+'</li>').join('');
+  $('xoa-nut').hidden=x.so-x.ds.filter(v=>v.tt==='dang').length<2;
+  const nh=/^(\d{1,2}):(\d{2})$/.exec(String((LIVE.conf||{}).nhac_viec||''))||[0,17,0],d=new Date(),toi=d.getHours()*60+d.getMinutes()>=+nh[1]*60+ +nh[2];
+  let an=0;try{an=+localStorage.getItem('bls-xoa-'+d.toDateString())||0}catch(e){}
+  const hien=toi&&x.hom_nay>an;$('xoa-nhac').hidden=!hien;
+  if(hien)$('xoa-nhac-chu').textContent='Hôm nay bạn đã xoá '+x.hom_nay+' file. Xoá nhầm file nào thì lấy lại trước khi nghỉ.'}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
@@ -257,6 +272,7 @@ function renderTram(){
     :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô ở trên; file lấy về sẽ nằm ở đây.</li>'},tveFirst);
   tveFirst=false;
   $('tha-ds').innerHTML=thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
+  veXoa(t);
   veTlog(t);
 }
 if(tramOn){
@@ -281,6 +297,11 @@ if(tramOn){
   $('ban').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
     if(b.dataset.chon)xinGui({chon:+b.dataset.chon});
     else if(b.dataset.mo!=null){const j=await tramPost('/api/mo',{ten:b.dataset.mo});if(j.loi)toast(j.loi,true)}
+    else if(b.dataset.lay!=null||b.dataset.loat!=null||b.id==='xoa-het'){b.disabled=true;
+      const j=await tramPost('/api/lay-lai',b.dataset.lay!=null?{bao:b.dataset.lay,duong:b.dataset.duong}:b.dataset.loat!=null?{loat:b.dataset.loat}:{tat_ca:true});b.disabled=false;
+      if(j.loi){toast(j.loi,true);return}tramKey='';toast(j.so>1?'Đã xin lấy lại '+j.so+' file. File về đúng chỗ cũ sau ít giây.':'Đã xin lấy lại. File về đúng chỗ cũ sau ít giây.')}
+    else if(b.id==='xoa-xem'){$('xoa').scrollIntoView({behavior:'smooth',block:'start'})}
+    else if(b.id==='xoa-an'){try{localStorage.setItem('bls-xoa-'+new Date().toDateString(),String((LIVE.tram.lay_lai||{}).hom_nay||0))}catch(e){}$('xoa-nhac').hidden=true}
     else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
     else if(b.id==='tram-cn'){cnBam()}
     else if(b.id==='ban-san-mo'){moBan('sodo')}
