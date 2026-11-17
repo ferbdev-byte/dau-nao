@@ -508,7 +508,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, {'ok': True})
         if self.path == '/api/dung':
             self._json(200, {'ok': True})
-            threading.Timer(0.4, lambda: os._exit(0)).start()
+            threading.Timer(0.4, lambda: (S['tat_khay']() if callable(S.get('tat_khay')) else None, os._exit(0))).start()
             return None
         return self._json(404, {'loi': 'Không có lệnh này.'})
 

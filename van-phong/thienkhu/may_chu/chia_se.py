@@ -6,6 +6,9 @@ Bàn Việc gửi danh sách mã Drive của các mục đó vào _hop-thu\\driv
 (cua_ban), mục nào bàn khác đã giữ (ban_khac). Mã nào bàn nào báo trước thì bàn đó giữ; bàn giữ mà bảy ngày không báo lại mục đó
 (đã ngắt Drive, máy hỏng, người nghỉ) thì giao cho bàn báo kế tiếp. Phiếu là dữ liệu: chỉ đọc mã và tên, không làm gì khác.
 
+Thư mục trong Drive của tôi: bàn nào kéo Drive của mình thì báo kèm mã mọi thư mục trong đó. Đồng nghiệp được chia sẻ chính thư mục ấy
+(hay một thư mục con) thì không kéo thêm bản nữa mà xem bản của người sở hữu; người sở hữu được ưu tiên giữ bản.
+
 Xem chung: mọi bàn từng báo một mục (tức là đã được chia sẻ mục đó trên Drive) được xem toàn bộ bản trên máy chủ, kể cả khi tài khoản Drive
 của người chia sẻ đã đóng. Mỗi bàn nhận một danh mục (_hop-thu\\thu-muc-chung): tên, thư mục, cỡ, ngày của từng file; bấm Lấy về thì
 gửi phiếu xin (_hop-thu\\xin-chung), máy chủ chép file vào Tai-lieu-nhan của bàn đó (không đè). Chỉ bàn được chia sẻ mới lấy được; đường dẫn
@@ -15,6 +18,7 @@ Hợp đồng: docs/GIAO-THUC.md mục 17.
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.dong_bo.st_day)
 from thienkhu import lay_lai  # noqa: E402  (ghi_moi, doc: tạo file mới trong hộp thư, đọc phiếu)
+from thienkhu.phong.drive import _so_ten, ma_hoa_ten  # noqa: E402  (cách rclone đổi tên Drive khi ghi xuống ổ Windows)
 
 CS_FILE = os.path.join(LOG_DIR, 'drive-chia-se.json')
 CS = {'muc': {}, 'phieu': {}}      # muc: mã Drive -> {ban, ten, thay}; phieu: mã phiếu đã trả lời -> lúc
@@ -22,6 +26,11 @@ CS_GIU = 7 * 86400
 _CS_ID = re.compile(r'^[\w-]{10,120}$')
 _CS_MA = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}$')
 cs_lock = threading.Lock()
+
+
+def _ten(ten):
+    t = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', ten).strip(' .')       # như Bàn Việc đặt tên thư mục (tram/drive_ban._ten)
+    return t[:120] or 'khong-ten'
 
 
 def cs_nap():
@@ -49,27 +58,61 @@ def cs_luu():
         logerr()
 
 
-def cs_chia(ban, ds, now):
-    """Chia các mục một bàn vừa báo. Trả về câu trả lời {cua_ban: [mã], ban_khac: [{id, ten, ban}]}."""
-    cua, khac = [], []
+def cs_chia(ban, ds, now, cua_toi=()):
+    """Chia các mục một bàn vừa báo. Trả về câu trả lời {cua_ban: [mã], ban_khac: [{id, ten, ban}], thu_muc: {mã: tên thư mục}}.
+    cua_toi: mọi thư mục trong Drive của tôi của bàn đó [{id, duong}]: bàn đó đã kéo cả Drive của mình, nên thư mục nào trong đó mà bàn khác
+    được chia sẻ thì xem bản của bàn này, không kéo thêm. Người sở hữu được ưu tiên giữ bản."""
+    cua, khac, moi_xem = [], [], []
     with cs_lock:
+        bao = set()
+        for x in list(cua_toi)[:20000]:
+            if not isinstance(x, dict) or not _CS_ID.match(str(x.get('id', ''))):
+                continue
+            ma, duong = str(x['id']), str(x.get('duong', ''))[:1000]
+            if not duong or any(p in ('', '.', '..') for p in duong.split('/')):
+                continue
+            bao.add(ma)
+            e = CS['muc'].get(ma)
+            if e and e['ban'] != ban:
+                moi_xem.append((ma, e['ten'], 'chu'))
+            xem = dict(e.get('xem') or {}) if e else {}
+            xem.pop(ban, None)                 # thư mục của chính mình: không bày ở mục Thư mục được chia sẻ của mình
+            CS['muc'][ma] = {'ban': ban, 'ten': duong.split('/')[-1][:200], 'thay': now, 'muc': True, 'goc': 'cua-toi', 'duong': duong, 'xem': xem}
+        if bao:      # thư mục bàn này không còn trong Drive của mình (xoá, chuyển đi) mà chưa ai xem: bỏ khỏi sổ
+            for ma in [k for k, e in CS['muc'].items() if e.get('goc') == 'cua-toi' and e['ban'] == ban and k not in bao and not e.get('xem')]:
+                del CS['muc'][ma]
         for x in ds[:2000]:
             if not isinstance(x, dict) or not _CS_ID.match(str(x.get('id', ''))):
                 continue
             ma, ten = str(x['id']), ' '.join(str(x.get('ten', '')).split())[:200]
             e = CS['muc'].get(ma)
             xem = dict(e.get('xem') or {}) if e else {}
-            if not e or (e['ban'] != ban and now - e['thay'] > CS_GIU):
-                e = CS['muc'][ma] = {'ban': ban, 'ten': ten, 'thay': now, 'muc': bool(x.get('muc'))}
+            if e and e.get('goc') == 'cua-toi' and e['ban'] == ban:
+                continue                          # thư mục kiểu cũ "thêm vào Drive của tôi": đã kéo về cùng Drive của tôi, không kéo lần nữa
+            if e and e.get('goc') == 'cua-toi' and e['ban'] != ban and now - e['thay'] <= CS_GIU:
+                pass                              # nằm trong Drive của người sở hữu, bàn đó đã kéo về: bàn này chỉ xem
+            elif not e or e.get('goc') == 'cua-toi' and e['ban'] != ban:
+                e = CS['muc'][ma] = {'ban': ban, 'ten': ten, 'thay': now, 'muc': bool(x.get('muc')), 'thu_muc': _ten('%s (%s)' % (ten, ma[-6:]))}
+            elif e['ban'] != ban and now - e['thay'] > CS_GIU:     # bàn giữ cũ bảy ngày không báo lại: giao bàn này, giữ nguyên tên thư mục
+                e.update(ban=ban, thay=now)
+                moi_xem.append((ma, e['ten'], 'giu'))
             elif e['ban'] == ban:
-                e.update(thay=now, ten=ten)
+                e['thay'] = now                    # tên trên Drive có đổi thì tên thư mục vẫn giữ: không sinh thêm một bản
+            if e.get('goc') != 'cua-toi':
+                e.setdefault('thu_muc', _ten('%s (%s)' % (e['ten'], ma[-6:])))
+            if ban not in xem and (xem or e['ban'] != ban):    # ai được xem thêm bản người khác giữ: ghi sổ
+                moi_xem.append((ma, e['ten'], 'xem'))
             xem[ban] = now                    # bàn này được chia sẻ mục này trên Drive: được xem bản trên máy chủ, mãi về sau
             e['xem'] = xem
             if e['ban'] == ban:
                 cua.append(ma)
             else:
                 khac.append({'id': ma, 'ten': e['ten'], 'ban': e['ban']})
-    return {'cua_ban': cua, 'ban_khac': khac}
+        tm = {ma: CS['muc'][ma]['thu_muc'] for ma in cua if CS['muc'][ma].get('thu_muc')}
+    for ma, ten, loai in moi_xem:       # sổ để người điều hành soát: ai được xem thêm, ai nhận giữ thay
+        emit('drive_chia', {'xem': '%s được xem mục chia sẻ “%s” trên máy chủ', 'giu': '%s nhận giữ mục chia sẻ “%s” (bàn giữ cũ bảy ngày không báo)',
+                            'chu': '%s là người sở hữu “%s”: máy chủ giữ bản của %s từ nay'}[loai] % ((ban, ten, ban) if loai == 'chu' else (ban, ten)), owner=ban)
+    return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm}
 
 
 def cs_tick(now=None):
@@ -90,14 +133,15 @@ def cs_tick(now=None):
             if ma in CS['phieu'] or os.path.exists(os.path.join(hop, 'drive-chung-tra', f)):
                 continue
             try:
-                if os.path.getsize(os.path.join(hop, 'drive-chung', f)) > 600000:
+                if os.path.getsize(os.path.join(hop, 'drive-chung', f)) > 8 * 2 ** 20:
                     raise ValueError
                 with open(os.path.join(hop, 'drive-chung', f), encoding='utf-8-sig') as fh:
                     j = json.load(fh)
                 ds = j.get('ds') if isinstance(j, dict) and isinstance(j.get('ds'), list) else []
+                cua_toi = j.get('cua_toi') if isinstance(j, dict) and isinstance(j.get('cua_toi'), list) else []
             except (OSError, ValueError):
-                ds = []
-            tra = dict(cs_chia(ban, ds, now), v=1, ma=ma, luc=int(now))
+                ds, cua_toi = [], []
+            tra = dict(cs_chia(ban, ds, now, cua_toi), v=1, ma=ma, luc=int(now))
             try:
                 d = os.path.join(hop, 'drive-chung-tra')
                 os.makedirs(d, exist_ok=True)
@@ -131,41 +175,53 @@ CS_DANG = {}                # bàn -> (mã băm danh mục đã gửi, lúc gử
 CS_TOI_DA = 10000
 
 
-def _ten(ten):
-    t = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', ten).strip(' .')       # như Bàn Việc đặt tên thư mục (tram/drive_ban._ten)
-    return t[:120] or 'khong-ten'
+def _tim_thu_muc(goc, duong):
+    """Thư mục thật trên ổ của một đường dẫn kiểu Drive (rclone đổi ký tự Windows không nhận khi ghi xuống), hoặc None."""
+    p = goc
+    for phan in [x for x in str(duong).split('/') if x]:
+        if phan in ('.', '..'):
+            return None
+        try:
+            ten = [x for x in os.listdir(p) if os.path.isdir(os.path.join(p, x))]
+        except OSError:
+            return None
+        khop = [x for x in ten if x == ma_hoa_ten(phan)] or [x for x in ten if _so_ten(x) == _so_ten(phan)]
+        if not khop:
+            return None
+        p = os.path.join(p, khop[0])
+    return p if p != goc else None
 
 
 def cs_goc(e):
-    """Bản trên máy chủ của một mục: (thư mục gốc, [đường dẫn tương đối của các file]) hay (None, [])."""
-    d = os.path.join(KHO, 'Nhan-vien', e['ban'], 'Google-Drive', 'Duoc-chia-se')
-    if e.get('muc'):
-        g = os.path.join(d, _ten(e['ten']))
-        ds = []
-        for goc, _c, fs in os.walk(g):
-            for f in fs:
-                if not f.startswith(('~$', '.')) and not f.endswith(('.tmp', '.tam')):
-                    ds.append(os.path.relpath(os.path.join(goc, f), g).replace(os.sep, '/'))
-                    if len(ds) >= CS_TOI_DA:
-                        return g, ds
-        return (g, sorted(ds)) if os.path.isdir(g) else (None, [])
-    try:
-        ten = os.listdir(d)
-    except OSError:
+    """Bản trên máy chủ của một mục: (thư mục của mục, [đường dẫn tương đối của các file]) hay (None, []). Mỗi mục một thư mục riêng."""
+    if e.get('goc') == 'cua-toi':
+        g = _tim_thu_muc(os.path.join(KHO, 'Nhan-vien', e['ban'], 'Google-Drive', 'Cua-toi'), e['duong'])
+    else:
+        g = os.path.join(KHO, 'Nhan-vien', e['ban'], 'Google-Drive', 'Duoc-chia-se', e.get('thu_muc') or _ten('%s' % e['ten']))
+    if not g or not os.path.isdir(g):
         return None, []
-    goc_ten = os.path.splitext(e['ten'])[0].lower()
-    hop = [f for f in ten if f == e['ten'] or f.lower() in (e['ten'].lower() + '.docx', e['ten'].lower() + '.xlsx', e['ten'].lower() + '.pptx')
-           or (os.path.splitext(f)[0].lower() == goc_ten and os.path.isfile(os.path.join(d, f)))]
-    return (d, hop[:1]) if hop else (None, [])
+    ds = []
+    for goc, _c, fs in os.walk(g):
+        for f in fs:
+            if not f.startswith(('~$', '.')) and not f.endswith(('.tmp', '.tam', '.partial')):
+                ds.append(os.path.relpath(os.path.join(goc, f), g).replace(os.sep, '/'))
+                if len(ds) >= CS_TOI_DA:
+                    return g, sorted(ds)
+    return g, sorted(ds)
 
 
-def cs_danh_muc(ban):
-    """Danh mục các mục bàn này được xem: [{id, ten, ban, ds: [{duong, kb, luc}]}]."""
+def cs_danh_muc(ban, nho=None):
+    """Danh mục các mục bàn này được xem: [{id, ten, ban, ds: [{duong, kb, luc}]}]. nho: chỗ giữ danh sách file của từng mục trong một lượt."""
     with cs_lock:
         cac = [(k, dict(e)) for k, e in CS['muc'].items() if ban in (e.get('xem') or {})]
     ra, tong = [], 0
     for k, e in sorted(cac, key=lambda x: x[1]['ten'].lower()):
-        g, ds = cs_goc(e)
+        if nho is not None and k in nho:
+            g, ds = nho[k]
+        else:
+            g, ds = cs_goc(e)
+            if nho is not None:
+                nho[k] = (g, ds)
         tep = []
         for r in ds[:max(0, CS_TOI_DA - tong)]:
             try:
@@ -183,13 +239,15 @@ def cs_dang(now=None):
     now = time.time() if now is None else now
     with cs_lock:
         cac_ban = sorted({b for e in CS['muc'].values() for b in (e.get('xem') or {})})
+    nho = {}
     for ban in cac_ban:
         if not os.path.isdir(os.path.join(KHO, 'Nhan-vien', ban)):
             continue
-        dm = cs_danh_muc(ban)
+        dm = cs_danh_muc(ban, nho)
         bam = hashlib.sha256(json.dumps(dm, sort_keys=True).encode('utf-8')).hexdigest()
+        bo = hashlib.sha256(json.dumps([[m['id'], [x['duong'] for x in m['ds']]] for m in dm]).encode('utf-8')).hexdigest()   # chỉ tên file và thư mục
         cu = CS_DANG.get(ban)
-        if cu and cu[0] == bam:
+        if cu and (cu[0] == bam or (cu[2] == bo and now - cu[1] < 600)):    # chỉ giờ sửa, cỡ đổi: mười phút gửi một lần, khỏi đẩy danh mục liên tục
             continue
         ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), bam[:4])
         try:
@@ -199,7 +257,7 @@ def cs_dang(now=None):
         except OSError:
             logerr()
             continue
-        CS_DANG[ban] = (bam, now)
+        CS_DANG[ban] = (bam, now, bo)
         mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
