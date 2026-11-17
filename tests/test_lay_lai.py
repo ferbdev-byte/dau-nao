@@ -397,6 +397,46 @@ class FileNgoaiThuMucLamViec(unittest.TestCase):
         self.assertEqual(self.ng.luot(), 0)
         self.assertFalse(os.path.exists(self.chep('Desktop', 'Bang ke.xlsx')))
 
+    def test_khong_lay_file_nhay_cam(self):
+        import zipfile
+
+        def xlsx(p, chu):
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with zipfile.ZipFile(p, 'w') as z:
+                z.writestr('xl/sharedStrings.xml', '<sst><si><t>%s</t></si></sst>' % chu)
+        viet(os.path.join(self.dt, 'Ca nhan', 'Don xin.docx'), 'x')                    # thư mục Cá nhân: không lấy cả thư mục
+        viet(os.path.join(self.dt, 'Riêng tư', 'a.pdf'), 'x')
+        viet(os.path.join(self.dt, 'Dự án', 'Mật', 'b.pdf'), 'x')                     # tầng nào cũng vậy
+        viet(os.path.join(self.dt, 'Mặt bằng kho', 'So do.docx'), 'sơ đồ')            # "mặt bằng" không phải "mật"
+        for t in ('CCCD Nguyễn Văn A.pdf', 'Sao kê VCB T10.pdf', 'Bảng lương tháng 10.xlsx', 'Phieu luong T9.pdf', 'Kết quả xét nghiệm.pdf', 'So yeu ly lich.docx'):
+            viet(os.path.join(self.dt, t), 'x')
+        viet(os.path.join(self.dt, 'Khối lượng phế liệu T10.xlsx'), 'khối lượng')    # "khối lượng" không phải lương
+        viet(os.path.join(self.dt, 'CV 123 gui UBND.docx'), 'công văn')               # CV là công văn
+        xlsx(os.path.join(self.dt, 'T10.xlsx'), 'Họ tên | Lương cơ bản | Thực lĩnh')   # tên vô hại, bên trong là bảng lương
+        xlsx(os.path.join(self.dt, 'Can hang.xlsx'), 'Khối lượng | Đơn giá | Thành tiền')
+        self.assertEqual(self.ng.luot(), 4)
+        da = sorted(os.path.relpath(os.path.join(r, f), self.chep()).replace(os.sep, '/') for r, _d, fs in os.walk(self.chep()) for f in fs)
+        self.assertEqual(da, ['Desktop/CV 123 gui UBND.docx', 'Desktop/Can hang.xlsx', 'Desktop/Khối lượng phế liệu T10.xlsx', 'Desktop/Mặt bằng kho/So do.docx'])
+        self.assertEqual(self.ng.xem()['bo_qua'], 10)
+        # chép rồi mới thành nhạy cảm (sửa thành bảng lương): bỏ bản chép, gốc để nguyên
+        xlsx(os.path.join(self.dt, 'Can hang.xlsx'), 'Thực lĩnh')
+        os.utime(os.path.join(self.dt, 'Can hang.xlsx'), (time.time() + 5,) * 2)
+        self.ng.luot()
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'Can hang.xlsx')))
+        self.assertTrue(os.path.isfile(os.path.join(self.dt, 'Can hang.xlsx')))
+        # người dùng bấm Không lấy: bỏ bản chép, sửa gốc cũng không chép lại; cả thư mục thì thư mục chứa file, không bao giờ cả Desktop
+        self.ng.khong_lay('Desktop/CV 123 gui UBND.docx')
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'CV 123 gui UBND.docx')))
+        os.utime(os.path.join(self.dt, 'CV 123 gui UBND.docx'), (time.time() + 9,) * 2)
+        self.ng.luot()
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'CV 123 gui UBND.docx')))
+        self.assertEqual(self.ng.khong_lay('Desktop/Khối lượng phế liệu T10.xlsx', ca_thu_muc=True), 'Desktop/Khối lượng phế liệu T10.xlsx')
+        self.assertEqual(self.ng.khong_lay('Desktop/Mặt bằng kho/So do.docx', ca_thu_muc=True), 'Desktop/Mặt bằng kho')
+        viet(os.path.join(self.dt, 'Mặt bằng kho', 'Moi.docx'), 'mới')
+        self.ng.luot()
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'Mặt bằng kho')))
+        self.assertRaises(ValueError, self.ng.khong_lay, '../x')
+
     def test_thu_muc_lam_viec_nam_trong_desktop(self):
         tm = os.path.join(self.dt, 'Bao Long')
         viet(os.path.join(tm, 'Trong.docx'), 'trong thư mục làm việc')

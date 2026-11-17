@@ -8,7 +8,7 @@ bấm Lấy lại là file về đúng chỗ cũ ngay, không cần mạng.
 
 Kho tạm không đồng bộ đi đâu và tự dọn: bản của file còn đó bỏ sau ba ngày kể từ lần chép (chỉ khi máy đã thấy máy chủ sau lần chép đó:
 file đã về máy chủ, máy chủ giữ tiếp), bản của file đã xoá giữ ba mươi ngày, cả kho không quá 2 GB, ổ còn dưới 2 GB thì thôi chép thêm.
-Không giữ file lớn hơn 200 MB, file tạm của Office, file tên như mật khẩu hay cookie, thư mục hệ thống Tai-lieu-nhan (bản gốc nằm trên máy chủ) và Google-Drive (bản gốc nằm trên Drive).
+Không giữ file lớn hơn 200 MB, file tạm của Office, file tên như mật khẩu hay cookie, thư mục hệ thống Tai-lieu-nhan (bản gốc nằm trên máy chủ), Google-Drive (bản gốc nằm trên Drive) và Ngoai-thu-muc (bản gốc nằm ngoài thư mục làm việc).
 Không bao giờ sửa, xoá hay đè file trong thư mục làm việc: lấy lại chỉ tạo file mới; chỗ cũ đã có file thì thêm "(lấy lại)" vào tên.
 """
 import hashlib
@@ -25,7 +25,7 @@ TEN = 'giu-tam'
 GIU_TEP, GIU_XOA, GIU_LAY = 3 * 86400, 30 * 86400, 86400
 TOI_DA_TEP, TOI_DA_KHO, TOI_DA_LUOT, CON_TRONG = 200 * 2 ** 20, 2 * 2 ** 30, 300 * 2 ** 20, 2 * 2 ** 30
 TOI_DA_SO = 50000      # thư mục làm việc quá chừng này file thì không giữ tạm: đi qua mỗi lượt tốn quá
-BO_QUA = {'_hop-thu', '_thien-khu', '_ky-nang', '_so-quy', 'Tai-lieu-nhan', 'Google-Drive', 'node_modules', '__pycache__'}   # và mọi thư mục tên bắt đầu bằng dấu chấm
+BO_QUA = {'_hop-thu', '_thien-khu', '_ky-nang', '_so-quy', 'Tai-lieu-nhan', 'Google-Drive', 'Ngoai-thu-muc', 'node_modules', '__pycache__'}   # và mọi thư mục tên bắt đầu bằng dấu chấm
 _NHAY = re.compile(r'cookie|passw|mat[-_ ]?khau|mật khẩu|token|secret|credential|id_rsa|\.env$|\.pem$|\.key$|\.kdbx$|\.ppk$')
 
 
