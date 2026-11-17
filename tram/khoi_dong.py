@@ -550,7 +550,7 @@ def cai_dat():
             json.dump(c, f, ensure_ascii=False, indent=1)
     except OSError:
         pass
-    bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. Bấm đúp BanViec.exe để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Dừng Bàn Việc.' % (
+    bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. Bấm đúp BanViec.exe để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
         tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else ''))
     return c
 
@@ -941,7 +941,11 @@ def chay_ca(c, nen=False, vua_cai=False):
     except Exception as e:
         print('Không bật được phần Google Drive: %s' % e, flush=True)
     if cong:  # biểu tượng ở khay cạnh đồng hồ: bấm là mở cửa sổ Bàn Việc
-        khay.bat('Bàn Việc ' + (giao_dien.S.get('ten') or ''), lambda: giao_dien.mo_cua_so(cong), bao_nen=bool(nen))
+        def thoat():    # menu bấm phải ở khay: thoát hẳn, không chạy nền nữa (mở lại BanViec.exe là chạy lại)
+            giao_dien.ghi('tram', 'Thoát Bàn Việc từ biểu tượng ở khay')
+            khay.tat()
+            os._exit(0)
+        khay.bat('Bàn Việc ' + (giao_dien.S.get('ten') or ''), lambda: giao_dien.mo_cua_so(cong), bao_nen=bool(nen), thoat=thoat)
         giao_dien.S['tat_khay'] = khay.tat
     dem = 0
     try:

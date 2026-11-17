@@ -35,6 +35,6 @@ CẬP NHẬT VỀ SAU: không phải tải lại gói này. Có bản mới thì
    - Thư mục Chung: chỉ từ máy chủ xuống.
    - Hai máy không cần cùng mạng, không cần mở cổng. Máy tắt thì khi bật lại tự đồng bộ tiếp.
 
-Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp BanViec.exe để mở lại; muốn Bàn Việc nghỉ thì bấm Dừng Bàn Việc.
+Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp BanViec.exe để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
 Muốn cài lại: xoá file tram.json cạnh BanViec.exe rồi bấm đúp lại.
 Dùng hằng ngày: xem DUNG-HANG-NGAY.txt.
