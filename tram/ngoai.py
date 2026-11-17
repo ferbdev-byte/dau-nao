@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Tài liệu nằm ngoài thư mục làm việc: người dùng lưu ra Desktop, Tài liệu (Documents) hay Tải về (Downloads) rồi quên kéo vào.
+"""ĐÃ TẮT từ bản 40: chép tự động lấy nhầm cả giấy tờ riêng. Bàn Việc chỉ còn gọi don_sach() để bỏ các bản đã chép.
+Trạm chỉ lấy file người dùng tự để vào thư mục làm việc.
+
+(Mô tả cũ) Tài liệu nằm ngoài thư mục làm việc: người dùng lưu ra Desktop, Tài liệu (Documents) hay Tải về (Downloads) rồi quên kéo vào.
 
 Bàn Việc tự chép một bản vào <thư mục làm việc>\\Ngoai-thu-muc\\<Desktop|Tai-lieu|Tai-ve>\\<đường dẫn cũ>, Syncthing đưa về máy chủ như mọi
 file. File gốc để nguyên chỗ cũ: không sửa, không dời, không xoá. Gốc sửa thì bản chép nhận bản mới;
@@ -362,3 +365,56 @@ class Ngoai:
                     loi = str(e)
                     ghi('Chép file ngoài thư mục làm việc gặp lỗi: %s' % loi[:200])
             time.sleep(max(60.0, (time.time() - t0) * 20))
+
+
+def don_sach(thu_muc, so_file):
+    """Bản 40: bỏ mọi bản đã chép vào Ngoai-thu-muc (chỉ những file có trong sổ, tức do Bàn Việc chép; gốc ở Desktop, Tài liệu, Tải về
+    để nguyên), bỏ thư mục trống, bỏ sổ. File khác người dùng tự để vào Ngoai-thu-muc thì giữ. Trả về số file đã bỏ."""
+    try:
+        with open(so_file, encoding='utf-8') as f:
+            tep = json.load(f).get('tep') or {}
+    except (OSError, ValueError, AttributeError):
+        tep = {}
+    goc = os.path.join(thu_muc, THU_MUC)
+    n = 0
+    for k in list(tep) if isinstance(tep, dict) else []:
+        if not isinstance(k, str) or not k or '..' in k.split('/'):
+            continue
+        p = os.path.join(goc, *k.split('/'))
+        try:
+            os.remove(p)
+            n += 1
+        except OSError:
+            pass
+    for d, _ds, _fs in sorted(os.walk(goc), key=lambda x: -len(x[0])) if os.path.isdir(goc) else []:
+        try:
+            os.rmdir(d)              # chỉ bỏ thư mục đã trống
+        except OSError:
+            pass
+    for f in (so_file, so_file + '.tam'):
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    return n
+
+
+LOI_TAT = 'Gửi lên máy chủ.url'
+
+
+def cho_bo_vao(thu_muc, con='Gui-len', desktop=None):
+    """Bản 40: một chỗ rõ ràng để người dùng tự bỏ file vào: <thư mục làm việc>\\Gui-len (cùng chỗ file thả vào cửa sổ Bàn Việc), kèm lối tắt
+    "Gửi lên máy chủ" trên Desktop mở thẳng thư mục đó. Chỉ tạo khi chưa có; không đụng file nào khác trên Desktop. Trả về đường dẫn thư mục."""
+    d = os.path.join(thu_muc, con)
+    os.makedirs(d, exist_ok=True)
+    if desktop is None and os.name == 'nt':
+        desktop = _thu_muc_windows(NGUON[0][1]) or os.path.join(os.environ.get('USERPROFILE') or os.path.expanduser('~'), 'Desktop')
+    if desktop and os.path.isdir(desktop):
+        lt = os.path.join(desktop, LOI_TAT)
+        if not os.path.exists(lt):
+            try:
+                with open(lt, 'w', encoding='utf-8') as f:
+                    f.write('[InternetShortcut]\nURL=file:///%s\n' % os.path.abspath(d).replace('\\', '/'))
+            except OSError:
+                pass
+    return d
