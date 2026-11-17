@@ -72,6 +72,8 @@ def ll_xoa(dels, cur, now=None):
     theo = {}
     for rel, (mt, co) in dels:
         p = rel.split(os.sep)
+        if len(p) >= 4 and p[0].lower() == 'nhan-vien' and p[2] == 'Ngoai-thu-muc':
+            continue                # bản Bàn Việc tự chép từ ngoài thư mục làm việc rồi tự bỏ (trùng, nhạy cảm, người dùng bấm Không lấy): gốc vẫn ở chỗ cũ
         if len(p) >= 3 and p[0].lower() == 'nhan-vien':
             theo.setdefault(p[1], []).append((os.path.join(*p[2:]), mt, co))
     for ban, ds in theo.items():
