@@ -902,6 +902,27 @@ class BanViecTuLo(unittest.TestCase):
         kd.st_may_nay = lambda *a, **k: (_ for _ in ()).throw(OSError('không có Syncthing'))
         self.assertFalse(kd.st_cho_thu_muc_moi())
 
+    def test_may_chu_xoa_thi_file_tren_may_nhan_vien_khong_mat(self):
+        """Bàn Việc bật ignoreDelete cho thư mục làm việc trên máy nhân viên: lệnh xoá từ máy chủ không áp xuống; chỉ vá đúng một trường."""
+        kd, goi, tra = self.kd, [], {'id': 'nv-lan', 'type': 'sendreceive', 'path': 'C:\\Lam'}
+        cu = (kd.st_may_nay, kd.st_ma)
+
+        def gia(duong, body=None, method=None):
+            goi.append((duong, method, body))
+            if body is not None:
+                tra.update(body)
+            return dict(tra)
+        kd.st_may_nay, kd.st_ma = gia, lambda t: 'nv-lan'
+        self.addCleanup(lambda: (setattr(kd, 'st_may_nay', cu[0]), setattr(kd, 'st_ma', cu[1])))
+        self.assertTrue(kd.st_chan_xoa('C:\\Lam'))
+        self.assertIn(('/rest/config/folders/nv-lan', 'PATCH', {'ignoreDelete': True}), goi)
+        self.assertEqual(tra['type'], 'sendreceive')
+        n = len(goi)
+        self.assertTrue(kd.st_chan_xoa('C:\\Lam'))
+        self.assertEqual(len(goi), n + 1)                                         # đã bật: chỉ đọc, không ghi lại
+        kd.st_ma = lambda t: None
+        self.assertFalse(kd.st_chan_xoa('C:\\Lam'))                             # chưa có thư mục làm việc: báo chưa chặn
+
     def test_ban_moi_co_gi_di_cung_phieu_va_toi_man_hinh_cap_nhat(self):
         """Cập nhật thì phải nói cho người dùng biết cập nhật cái gì: các dòng thay đổi đi theo phiếu phát hành, qua cả đường hộp thư, tới màn hình cập nhật."""
         import hashlib
