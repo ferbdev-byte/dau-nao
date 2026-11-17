@@ -340,6 +340,33 @@ class GiuTamTrenMay(unittest.TestCase):
         self.assertIsNone(giu_tam.kho_tam(os.environ.get('LOCALAPPDATA', TMP)))           # kho tạm không bao giờ nằm trong thư mục làm việc
 
 
+class GuiNhieuFile(unittest.TestCase):
+    """Thả cả thư mục hàng nghìn file: giữ cây thư mục, gửi song song không giành tên nhau, Syncthing quét gom."""
+
+    def test_giu_cay_va_gui_song_song(self):
+        tm = tempfile.mkdtemp(dir=TMP)
+        self.addCleanup(shutil.rmtree, tm, True)
+        g = lambda ten, duong='': giao_dien.luu_gui(tm, ten, io.BytesIO(b'noi dung').read, 8, duong=duong)
+        self.assertEqual(g('HD.docx', 'Ho so/KH A'), 'Ho so/KH A/HD.docx')
+        self.assertEqual(g('HD.docx', 'Ho so/KH B'), 'Ho so/KH B/HD.docx')                     # cùng tên, khác thư mục: không thành "(2)"
+        self.assertEqual(g('x.pdf', '../../ra ngoai/./a:b'), 'ra ngoai/ab/x.pdf')                 # không ra khỏi Gui-len
+        ra = []
+        th = [threading.Thread(target=lambda: ra.append(g('trung.xlsx', 'Cung'))) for _ in range(12)]
+        for t in th:
+            t.start()
+        for t in th:
+            t.join()
+        self.assertEqual(len(set(ra)), 12)                                                       # gửi cùng lúc: mỗi file một tên, không file nào đè file nào
+        self.assertEqual(len(os.listdir(os.path.join(tm, 'Gui-len', 'Cung'))), 12)
+        da, cu = [], giao_dien.S.get('quet_ngay')
+        giao_dien.S['quet_ngay'] = lambda *con: da.append(con)
+        self.addCleanup(lambda: giao_dien.S.__setitem__('quet_ngay', cu) if cu else giao_dien.S.pop('quet_ngay', None))
+        for _ in range(200):
+            giao_dien.day_gom('Gui-len')
+        time.sleep(1.4)
+        self.assertEqual(da, [('Gui-len',)])                                                     # hai trăm file: Syncthing quét một lần
+
+
 class FileNgoaiThuMucLamViec(unittest.TestCase):
     """Người dùng lưu ra Desktop, Tài liệu, Tải về rồi quên kéo vào: Bàn Việc chép một bản vào Ngoai-thu-muc, gốc để nguyên, không trùng."""
 
@@ -610,6 +637,36 @@ class ChiaMucDriveChung(unittest.TestCase):
         self.assertEqual(tra['ban_khac'][0]['ban'], 'Binh')
         self.assertFalse(mc.chia_se._duoc_lay('ke.gia@notcty.vn', {'@cty.vn'}))
         self.assertTrue(mc.chia_se._duoc_lay('Nguoi.Moi@CTY.vn', {'@cty.vn'}))
+
+    def test_lay_ca_thu_muc_va_nhieu_phieu(self):
+        """Hàng nghìn file: lấy cả thư mục bằng một phiếu (liên kết cứng, giữ cây thư mục); bấm lấy nhiều file thì phiếu nào cũng được trả lời."""
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hồ sơ của A', 'muc': True, 'chu': 'a@cty.vn'}]
+        g = os.path.join(KHO, 'Nhan-vien', 'An', 'Google-Drive', 'Duoc-chia-se', 'Hồ sơ của A (fGhIjK)')
+        for i in range(30):
+            viet(os.path.join(g, 'Khach hang', 'KH %02d' % i, 'Hop dong.docx'), 'hợp đồng %d' % i)
+        viet(os.path.join(g, 'Bang gia.xlsx'), 'bảng giá')
+        mc.chia_se.cs_chia('An', ds, now)
+        mc.chia_se.cs_chia('Binh', ds, now)
+        mc.chia_se.cs_giu_ban(now)
+        srv.cs_dang(now)
+        nha = os.path.join(KHO, 'Nhan-vien', 'Binh')
+        self.assertEqual(thu_muc_chung.tom(nha)['so_tep'], 31)
+        tra = srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'thu_muc': 'Khach hang'}, now)
+        self.assertEqual((tra['tt'], tra['so'], tra['file']), ('da-giao', 30, 'Tai-lieu-nhan/Khach hang'))
+        p = os.path.join(nha, 'Tai-lieu-nhan', 'Khach hang', 'KH 07', 'Hop dong.docx')
+        with open(p, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'hợp đồng 7')                                           # giữ cây thư mục: hai file cùng tên không đè nhau
+        self.assertEqual(os.stat(p).st_ino, os.stat(os.path.join(KHO, 'Luu-tru', '_Drive-chung', 'Hồ sơ của A (fGhIjK)', 'Khach hang', 'KH 07', 'Hop dong.docx')).st_ino)   # liên kết cứng
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'thu_muc': 'Khach hang'}, now)['file'], 'Tai-lieu-nhan/Khach hang (2)')   # lấy lần nữa: không đè
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'thu_muc': ''}, now)['so'], 31)                                   # cả mục
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'thu_muc': '../An'}, now)['tt'], 'khong-duoc')
+        self.assertEqual(srv.cs_lay('Minh', {'id': '1AbCdEfGhIjK', 'thu_muc': ''}, now)['tt'], 'khong-duoc')                     # không được chia sẻ
+        self.assertRaises(ValueError, thu_muc_chung.xin, nha, '1AbCdEfGhIjK', '', None, 'Khong co')
+        ma = [thu_muc_chung.xin(nha, '1AbCdEfGhIjK', 'Khach hang/KH %02d/Hop dong.docx' % i, now + i) for i in range(25)]
+        ma.append(thu_muc_chung.xin(nha, '1AbCdEfGhIjK', '', now + 30, thu='Khach hang/KH 01'))
+        srv.cs_tick_lay(now + 31)
+        self.assertEqual([thu_muc_chung.tra(nha, m)['tt'] for m in ma], ['da-giao'] * 26)       # quá hai mươi phiếu một lúc: không phiếu nào bị bỏ sót
 
     def test_xoa_o_dau_may_chu_van_giu(self):
         """Máy chủ là chủ bản: người giữ xoá file trên máy mình (hay xoá cả thư mục cho nhẹ ổ), file đó đã mất trên Drive, máy chủ vẫn còn,

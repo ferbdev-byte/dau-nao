@@ -14,6 +14,7 @@ import collections
 import http.server
 import json
 import os
+import secrets
 import socketserver
 import subprocess
 import sys
@@ -192,6 +193,8 @@ def trang_thai():
             p = os.path.join(d, f)
             if os.path.isfile(p):
                 nhan.append({'ten': f, 'kb': max(1, os.path.getsize(p) // 1024), 'luc': os.path.getmtime(p)})
+            elif os.path.isdir(p) and not f.startswith('.'):        # lấy cả thư mục từ máy chủ: một mục trên kệ
+                nhan.append({'ten': f, 'kb': 0, 'luc': os.path.getmtime(p), 'muc': True})
     except OSError:
         pass
     nhan.sort(key=lambda x: -x['luc'])
@@ -305,8 +308,9 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def _gui(self, con=GUI_LEN, loi_ghi='Gửi lên máy chủ: '):
         try:
-            ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0), con)
-            day_ngay(con.split('/')[0].split('\\')[0])
+            ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0), con,
+                          urllib.parse.unquote(self.headers.get('X-Duong', ''))[:600])
+            day_gom(con.split('/')[0].split('\\')[0])
         except ValueError as e:
             return self._json(200, {'loi': str(e)})
         except OSError as e:
@@ -429,12 +433,13 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, {'ok': True, 'ma': ma, 'so': so + len(ve), 'ngay': len(ve), 'canh': hong})
         if self.path == '/api/lay-chung':        # lấy một file của thư mục được chia sẻ: máy chủ chép vào Tai-lieu-nhan
             try:
-                ma = thu_muc_chung.xin(S['thu_muc'], str(b.get('id', ''))[:120], str(b.get('duong', ''))[:500])
+                ma = thu_muc_chung.xin(S['thu_muc'], str(b.get('id', ''))[:120], str(b.get('duong', ''))[:500],
+                                       thu=str(b['thu_muc'])[:500] if isinstance(b.get('thu_muc'), str) else None)
             except ValueError as e:
                 return self._json(200, {'loi': str(e)})
             except OSError as e:
                 return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
-            ghi('tram', 'Xin lấy “%s” từ thư mục được chia sẻ' % str(b.get('duong', '')).split('/')[-1][:80])
+            ghi('tram', 'Xin lấy “%s” từ thư mục được chia sẻ' % (str(b.get('duong') or b.get('thu_muc') or 'cả mục').split('/')[-1][:80]))
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
         if self.path == '/api/ngoai':            # Không lấy một file (hay cả thư mục chứa nó) nằm ngoài thư mục làm việc
@@ -541,8 +546,37 @@ def day_ngay(*con):
             pass
 
 
-def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
-    """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu."""
+_GOM = {'con': set(), 'hen': None}
+_GOM_KHOA = threading.Lock()
+
+
+def day_gom(*con):
+    """Như day_ngay, nhưng gom: thả hàng nghìn file thì Syncthing quét mỗi giây một lần, không quét một lần cho mỗi file."""
+    with _GOM_KHOA:
+        _GOM['con'].update(con)
+        if _GOM['hen']:
+            return
+
+        def chay():
+            with _GOM_KHOA:
+                c, _GOM['con'], _GOM['hen'] = tuple(sorted(_GOM['con'])), set(), None
+            day_ngay(*c)
+        _GOM['hen'] = threading.Timer(1.0, chay)
+        _GOM['hen'].daemon = True
+        _GOM['hen'].start()
+
+
+_TEN_KHOA = threading.Lock()      # nhiều file gửi cùng lúc: chọn tên và đặt file vào chỗ từng file một, không hai file giành một tên
+
+
+def _sach(phan):
+    phan = ''.join(c for c in str(phan) if c not in '<>:"/\\|?*' and ord(c) >= 32).strip().strip('.').strip()
+    return phan[:100]
+
+
+def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong=''):
+    """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu.
+    duong: thư mục con bên trong (thả cả thư mục thì giữ nguyên cây thư mục, hai file cùng tên ở hai thư mục không thành "(2)")."""
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
     ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
     if not ten:
@@ -555,14 +589,10 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
         raise ValueError('Đây là lối tắt, không phải tài liệu. Mở lối tắt ra, tìm file thật rồi gửi file đó.')
     if dai > GUI_TOI_DA:
         raise ValueError('File lớn hơn %d MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.' % (GUI_TOI_DA // 1024 // 1024))
-    d = os.path.join(thu_muc, con)
+    phan = [x for x in (_sach(p) for p in str(duong or '').replace('\\', '/').split('/')) if x and x not in ('.', '..')][:8]
+    d = os.path.join(thu_muc, con, *phan)
     os.makedirs(d, exist_ok=True)
-    goc, duoi = os.path.splitext(ten)
-    i = 1
-    while os.path.exists(os.path.join(d, ten)):
-        i += 1
-        ten = '%s (%d)%s' % (goc, i, duoi)
-    tam = os.path.join(d, '.' + ten + '.dang-gui')
+    tam = os.path.join(d, '.%s.%s.dang-gui' % (ten, secrets.token_hex(3)))
     con = dai
     with open(tam, 'wb') as f:
         while con > 0:
@@ -574,8 +604,14 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN):
     if con:
         os.remove(tam)
         raise ValueError('File gửi dở chừng, thử lại.')
-    os.replace(tam, os.path.join(d, ten))
-    return ten
+    goc, duoi = os.path.splitext(ten)
+    with _TEN_KHOA:
+        i = 1
+        while os.path.exists(os.path.join(d, ten)):
+            i += 1
+            ten = '%s (%d)%s' % (goc, i, duoi)
+        os.replace(tam, os.path.join(d, ten))
+    return '/'.join(phan + [ten])
 
 
 class Sv(socketserver.ThreadingMixIn, http.server.HTTPServer):
