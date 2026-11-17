@@ -635,7 +635,7 @@ class ChiaMucDriveChung(unittest.TestCase):
     def setUp(self):
         cu = (srv.CS_FILE, json.loads(json.dumps(mc.chia_se.CS)), mc.dong_bo.st_day)
         srv.CS_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'cs.json')
-        mc.chia_se.CS.update(muc={}, phieu={}, chon={})
+        mc.chia_se.CS.update(muc={}, phieu={}, chon={}, sach={}, xong={})
         mc.dong_bo.st_day = lambda *a, **k: None
         mc.chia_se.CS_DANG.clear()
         cu_ch = mc.chia_se.cs_cau_hinh
@@ -667,6 +667,19 @@ class ChiaMucDriveChung(unittest.TestCase):
         self.assertEqual(doc('Binh')['cua_ban'], ['1ZzYyXxWwVvU'])
         self.assertEqual((doc('An')['cua_ban'], doc('An')['ban_khac']), (['1AbCdEfGhIjK'], [{'id': '1ZzYyXxWwVvU', 'ten': 'Bao gia.xlsx', 'ban': 'Binh'}]))
         self.assertEqual(srv.cs_chia('An', ds, now + 8 * 86400)['cua_ban'], ['1AbCdEfGhIjK', '1ZzYyXxWwVvU'])   # Binh bảy ngày không báo lại: giao An
+
+    def test_keo_tron_roi_thi_thoi_lay_tu_drive(self):
+        """Mọi mục được giao lại đã có bàn giữ báo kéo trọn: máy chủ chốt, từ đó trả về không mục nào để kéo."""
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hop dong', 'muc': True, 'chu': 'a@cty.vn'}, {'id': '1ZzYyXxWwVvU', 'ten': 'Hoa don', 'muc': True, 'chu': 'a@cty.vn'}]
+        self.assertEqual(len(srv.cs_chia('An', ds, now)['cua_ban']), 2)
+        tra = srv.cs_chia('An', ds, now + 900, sach=['1AbCdEfGhIjK'])                      # mới trọn một mục: chưa chốt
+        self.assertEqual(len(tra['cua_ban']), 2)
+        self.assertFalse(mc.chia_se.drive_xong())
+        tra = srv.cs_chia('An', ds, now + 1800, sach=['1AbCdEfGhIjK', '1ZzYyXxWwVvU'])
+        self.assertEqual((tra['cua_ban'], tra.get('xong'), tra['cua_toi']), ([], True, False))
+        self.assertTrue(mc.chia_se.drive_xong())
+        self.assertEqual(srv.cs_chia('Binh', ds, now + 2000)['cua_ban'], [])                # bàn khác cũng thôi kéo
 
     def test_dong_nghiep_chia_thu_muc_cua_minh(self):
         """An nối Drive (đã kéo cả Drive của tôi), share thư mục cho Binh: Binh không kéo thêm bản, xem bản của An trên máy chủ."""

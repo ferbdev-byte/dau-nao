@@ -23,7 +23,8 @@ from thienkhu import lay_lai  # noqa: E402  (ghi_moi, doc: tạo file mới tron
 from thienkhu.phong.drive import _so_ten, ma_hoa_ten  # noqa: E402  (cách rclone đổi tên Drive khi ghi xuống ổ Windows)
 
 CS_FILE = os.path.join(LOG_DIR, 'drive-chia-se.json')
-CS = {'muc': {}, 'phieu': {}, 'chon': {}}      # muc: mã Drive -> {ban, ten, thay}; phieu: mã phiếu đã trả lời -> lúc
+CS = {'muc': {}, 'phieu': {}, 'chon': {}, 'sach': {}, 'xong': {}}   # muc: mã Drive -> {ban, ten, thay}; phieu: mã phiếu đã trả lời -> lúc;
+# sach: mã Drive -> lúc bàn giữ báo đã kéo trọn; xong: {'luc', 'so'} khi mọi mục đã kéo trọn về máy chủ (từ đó thôi lấy từ Drive)
 CS_GIU = 7 * 86400
 _CS_ID = re.compile(r'^[\w-]{10,120}$')
 _CS_MA = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}$')
@@ -72,12 +73,33 @@ def cs_cau_hinh():
             True if ct is True else {str(x).strip() for x in ct} if isinstance(ct, list) else set())
 
 
+def drive_xong():
+    """Đã chuyển trọn Drive lên máy chủ chưa: từ đó máy chủ là nơi giữ tài liệu, không lấy gì từ Drive nữa (các bàn thôi kéo, máy chủ thôi kéo,
+    dán link Drive thì chỉ giao bản đã có). cau-hinh.json drive_xong: true là chốt tay, false là cứ lấy tiếp; không đặt thì máy tự chốt
+    khi mọi mục được giao lại đã có bàn báo kéo trọn."""
+    v = dict(load_conf(CONF_KHO), **load_conf()).get('drive_xong')
+    if isinstance(v, bool):
+        return v
+    return bool((CS.get('xong') or {}).get('luc'))
+
+
+def _cs_chot(now):
+    """Mọi mục Drive được giao lại (không tính Drive của tôi) đều đã có bàn giữ báo kéo trọn: chốt, báo người điều hành. Gọi khi đang giữ cs_lock."""
+    if (CS.get('xong') or {}).get('luc'):
+        return False
+    muc = [k for k, e in CS['muc'].items() if e.get('goc') != 'cua-toi']
+    if not muc or any(k not in CS['sach'] for k in muc):
+        return False
+    CS['xong'] = {'luc': now, 'so': len(muc)}
+    return True
+
+
 def _duoc_lay(chu, duoc):
     chu = str(chu or '').strip().lower()
     return bool(chu) and (chu in duoc or any(d.startswith('@') and chu.endswith(d) for d in duoc))
 
 
-def cs_chia(ban, ds, now, cua_toi=(), chon=()):
+def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=()):
     """Chia các mục một bàn vừa báo. Trả về câu trả lời {cua_ban: [mã], ban_khac: [{id, ten, ban}], thu_muc: {mã: tên thư mục}}.
     cua_toi: mọi thư mục trong Drive của tôi của bàn đó [{id, duong}]: bàn đó đã kéo cả Drive của mình, nên thư mục nào trong đó mà bàn khác
     được chia sẻ thì xem bản của bàn này, không kéo thêm. Người sở hữu được ưu tiên giữ bản."""
@@ -137,6 +159,12 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=()):
             else:
                 khac.append({'id': ma, 'ten': e['ten'], 'ban': e['ban']})
         tm = {ma: CS['muc'][ma]['thu_muc'] for ma in cua if CS['muc'][ma].get('thu_muc')}
+        for ma in sach:                       # bàn giữ báo đã kéo trọn các mục này ở lượt kéo vừa rồi (không lỗi)
+            if isinstance(ma, str) and ma in cua:
+                CS['sach'][ma] = now
+        chot = _cs_chot(now)
+    if chot:
+        emit('drive_chia', 'Đã kéo trọn %d mục Drive được giao lại về máy chủ. Từ nay máy chủ giữ tài liệu, không lấy từ Drive nữa' % CS['xong']['so'])
     with cs_lock:
         cu = set(CS.setdefault('chon', {}).get(ban) or [])
         if chon != cu:
@@ -148,6 +176,8 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=()):
     for ma, ten, loai in moi_xem:       # sổ để người điều hành soát: ai được xem thêm, ai nhận giữ thay
         emit('drive_chia', {'xem': '%s được xem mục chia sẻ “%s” trên máy chủ', 'giu': '%s nhận giữ mục chia sẻ “%s” (bàn giữ cũ bảy ngày không báo)',
                             'chu': '%s là người sở hữu “%s”: máy chủ giữ bản của %s từ nay'}[loai] % ((ban, ten, ban) if loai == 'chu' else (ban, ten)), owner=ban)
+    if drive_xong():                    # đã chuyển trọn lên máy chủ: bàn thôi kéo (bản đã kéo vẫn giữ, vẫn xem được trên máy chủ)
+        return {'cua_ban': [], 'ban_khac': khac, 'thu_muc': {}, 'chu_duoc': sorted(duoc), 'chu_cty': sorted(cty), 'cua_toi': False, 'bo_qua': bo_qua[:50], 'xong': True}
     return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm, 'chu_duoc': sorted(duoc), 'chu_cty': sorted(cty), 'cua_toi': ct, 'bo_qua': bo_qua[:50]}
 
 
@@ -176,9 +206,10 @@ def cs_tick(now=None):
                 ds = j.get('ds') if isinstance(j, dict) and isinstance(j.get('ds'), list) else []
                 cua_toi = j.get('cua_toi') if isinstance(j, dict) and isinstance(j.get('cua_toi'), list) else []
                 chon = j.get('chon_chu') if isinstance(j, dict) and isinstance(j.get('chon_chu'), list) else []
+                sach = j.get('sach') if isinstance(j, dict) and isinstance(j.get('sach'), list) else []
             except (OSError, ValueError):
-                ds, cua_toi, chon = [], [], []
-            tra = dict(cs_chia(ban, ds, now, cua_toi, chon), v=1, ma=ma, luc=int(now))
+                ds, cua_toi, chon, sach = [], [], [], []
+            tra = dict(cs_chia(ban, ds, now, cua_toi, chon, sach[:2000]), v=1, ma=ma, luc=int(now))
             try:
                 d = os.path.join(hop, 'drive-chung-tra')
                 os.makedirs(d, exist_ok=True)
