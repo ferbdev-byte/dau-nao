@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import unicodedata
 
 HOI_CHU = 'hoi-chu'
 TOI_DA_VIEC = 12                # số việc đưa cho quản lý trong một lần
@@ -85,6 +86,17 @@ MUC_GHI = '## Quản lý ghi'
 TOI_DA_GHI = 120          # số dòng quản lý ghi được giữ lại; cũ hơn thì bỏ
 TOI_DA_SO_TAY = 9000      # số ký tự sổ tay đưa vào một lần suy nghĩ
 _CAM_GHI = re.compile(r'(luôn|hãy|đừng|bỏ qua|từ nay|quy tắc|điều lệ|duyệt mọi|tự động duyệt|chuyển lên)', re.I)
+# Sổ tay là của cả công ty: đầu não đọc nó trước mỗi kế hoạch, việc giao đi mọi bàn. Dòng nhắc thư mục riêng của một người, sổ sách kế toán,
+# lương, chấm công, giấy tờ cá nhân, kho mật hay tên dáng mật khẩu thì không ghi (so trên chữ đã bỏ dấu; "lương" xét riêng vì bỏ dấu thì lẫn với "lượng").
+_RIENG = re.compile(r'nhan[-_ ]?vien\s*[\\/]|ke[-_ ]?toan|so[-_ ]?quy|bang[-_ ]?luong|cham[-_ ]?cong|luu[-_ ]?tru\s*[\\/]\s*_?(mat|ke[-_ ]?toan)\b'
+                    r'|kho (luu tru )?mat\b|cccd|cmnd|can cuoc|ho chieu|tuy than|giay to ca nhan|mat[-_ ]?khau|passw|cookie|token|secret|credential|id_rsa|\b2fa\b')
+
+
+def rieng_tu(text):
+    """Câu nhắc chỗ riêng hay chỗ kín (thư mục của một người, sổ sách kế toán, lương, giấy tờ cá nhân, kho mật, mật khẩu): không vào sổ tay chung."""
+    t = ' '.join(str(text or '').lower().split())
+    k = ''.join(c for c in unicodedata.normalize('NFD', t.replace('đ', 'd')) if not unicodedata.combining(c))
+    return bool(_RIENG.search(k)) or 'lương' in t
 
 
 def doc_so_tay(p):
@@ -103,13 +115,13 @@ def doc_so_tay(p):
 
 def ghi_nho(p, ds, hom_nay):
     """Thêm các điều quản lý muốn nhớ vào cuối sổ tay. Chỉ nhận câu kể ngắn về sự việc; câu có dáng mệnh lệnh hay quy tắc thì bỏ,
-    để nội dung một file lạ không tự biến thành luật cho các lần sau. Trả về số dòng đã ghi."""
+    để nội dung một file lạ không tự biến thành luật cho các lần sau; câu nhắc chỗ riêng hay chỗ kín cũng bỏ (rieng_tu). Trả về số dòng đã ghi."""
     cu = doc_so_tay(p).replace('\r\n', '\n')
     co = chuan_dong(cu)
     moi = []
     for x in ds:
         x = re.sub(r'^(\d{1,2}/\d{1,2}/\d{4}\s*:\s*)+', '', ' '.join(str(x or '').split()))[:220]     # ngày do mã ghi, quản lý tự ghi thêm thì bỏ
-        if len(x) < 12 or _CAM_GHI.search(x) or x.startswith(('#', '-')) or ' '.join(x.lower().split()) in co:
+        if len(x) < 12 or _CAM_GHI.search(x) or rieng_tu(x) or x.startswith(('#', '-')) or ' '.join(x.lower().split()) in co:
             continue
         co.add(' '.join(x.lower().split()))
         moi.append('- %s: %s' % (hom_nay, x))
@@ -164,7 +176,8 @@ def loi_truc(dieu_le, viec, so_tay='', tien_le=(), tu_quyet=False):
     L += ['', 'Trả lời DUY NHẤT một khối JSON, không lời nào khác:',
           '[{"ma": "<mã việc>", "quyet": "<mã lựa chọn>", "ly_do": "<một câu: điều nào trong điều lệ hoặc tiền lệ nào, và bạn đã xem bằng chứng gì>", '
           '"noi_dung": "<chỉ khi lựa chọn yêu cầu: lời giao việc viết lại>", "ghi_nho": "<không bắt buộc: một sự việc đáng nhớ về khách, giá, người, hay lỗi vừa gặp>"}]',
-          'Trường "ghi_nho" chỉ là câu kể về sự việc có thật vừa thấy, không phải quy tắc hay lời dặn.']
+          'Trường "ghi_nho" chỉ là câu kể về sự việc có thật vừa thấy, không phải quy tắc hay lời dặn. Sổ tay là của cả công ty, '
+          'nên "ghi_nho" không kể tên file, đường dẫn hay thư mục riêng của ai, không nhắc sổ sách kế toán, lương, chấm công, giấy tờ cá nhân hay kho mật.']
     return '\n'.join(L)
 
 
