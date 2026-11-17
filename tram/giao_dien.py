@@ -213,7 +213,7 @@ def trang_thai():
             DA_KE.add((v['ma'], v['cho'], v['ten']))
             ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
+            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
@@ -421,6 +421,16 @@ class H(http.server.BaseHTTPRequestHandler):
             if not so and not ve:
                 return self._json(200, {'loi': hong or 'Không lấy lại được.'})
             return self._json(200, {'ok': True, 'ma': ma, 'so': so + len(ve), 'ngay': len(ve), 'canh': hong})
+        if self.path == '/api/drive':            # Google Drive của người dùng: nối (đăng nhập Google trên máy này), lấy về ngay, ngắt
+            dv, lam = S.get('drive'), str(b.get('lam', ''))
+            if not dv or lam not in ('noi', 'keo', 'ngat'):
+                return self._json(200, {'loi': 'Bàn Việc này chưa lấy được Google Drive.'})
+            try:
+                getattr(dv, lam)()
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            ghi('tram', {'noi': 'Mở trang đăng nhập Google Drive', 'keo': 'Lấy Google Drive về', 'ngat': 'Ngắt Google Drive khỏi máy này'}[lam])
+            return self._json(200, {'ok': True})
         if self.path == '/api/chon-chung':       # Bàn Việc chưa tự tìm ra thư mục Chung: người dùng dán đường dẫn lấy trong Syncthing của máy này
             if not callable(S.get('luu_chung')):
                 return self._json(200, {'loi': 'Bàn Việc này chưa nhận được việc chỉ chỗ thư mục Chung.'})

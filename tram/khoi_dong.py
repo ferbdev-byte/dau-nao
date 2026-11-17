@@ -26,8 +26,10 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
+import drive_ban
 import giao_dien
 import giu_tam
+import khay
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
@@ -926,6 +928,13 @@ def chay_ca(c, nen=False, vua_cai=False):
                                                                    'ghi': lambda s: giao_dien.ghi('tram', s)}).start()
         except Exception as e:
             print('Không bật được giữ tạm file trên máy này: %s' % e, flush=True)
+    try:      # Google Drive của người dùng: tự đăng nhập trên máy này, Drive về thư mục làm việc rồi về máy chủ
+        dv = giao_dien.S['drive'] = drive_ban.DriveBan(c['thu_muc'], lambda: giao_dien.S.get('chung') or chung or '')
+        threading.Thread(target=dv.vong, daemon=True).start()
+    except Exception as e:
+        print('Không bật được phần Google Drive: %s' % e, flush=True)
+    if cong:  # biểu tượng ở khay cạnh đồng hồ: bấm là mở cửa sổ Bàn Việc
+        khay.bat('Bàn Việc ' + (giao_dien.S.get('ten') or ''), lambda: giao_dien.mo_cua_so(cong), bao_nen=bool(nen))
     dem = 0
     try:
         while not claude or any(th.is_alive() for th in luong):
