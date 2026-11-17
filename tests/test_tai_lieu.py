@@ -316,6 +316,41 @@ class KhoTaiLieuSach(unittest.TestCase):
         self.assertIn('error', post('/api/act', {'do': 'doc_mo', 'id': 99999})[1])
 
 
+class PhanQuyenTheoMang(unittest.TestCase):
+    """Đặt phan_quyen thì mỗi bàn chỉ thấy file của mình, Chung và giấy tờ mảng mình; người điều hành ("*") thấy tất cả; mảng khác không lộ cả tên."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        for rel, chu in (('Nhan-vien/Binh/HD Minh Long.txt', 'Hợp đồng mua bán sắt vụn Minh Long'), ('Nhan-vien/Binh/Hoa don Minh Long.txt', 'Hoá đơn GTGT Minh Long'),
+                         ('Luu-tru/Mat/HD mat Minh Long.txt', 'Hợp đồng mật Minh Long'), ('Chung/Bang gia Minh Long.txt', 'Báo giá chung Minh Long')):
+            viet(os.path.join(self.kho, *rel.split('/')), chu)
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        for ten, loai in (('HD Minh Long.txt', 'Hợp đồng'), ('Hoa don Minh Long.txt', 'Hoá đơn'), ('HD mat Minh Long.txt', 'Hợp đồng')):
+            c.execute('UPDATE tl SET loai=? WHERE ten=?', (loai, ten))
+        c.commit()
+        c.close()
+        self.cu = tai_lieu.PHAN_QUYEN
+        tai_lieu.PHAN_QUYEN = lambda: {'Admin': '*', 'KeToan': ['Chứng từ'], 'Binh': ['Hợp đồng']}
+        self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', self.cu)
+
+    def ten(self, nguoi, hoi='minh long'):
+        tra = tai_lieu.xu_ly(self.kho, self.db, nguoi, {'hoi': hoi})[0]
+        return sorted(d['goc'] for d in tra.get('ds', []))
+
+    def test_moi_ban_chi_thay_mang_cua_minh(self):
+        self.assertEqual(self.ten('KeToan'), ['Bang gia Minh Long.txt', 'Hoa don Minh Long.txt'])            # chứng từ và Chung; hợp đồng không lộ tên
+        self.assertEqual(self.ten('Binh'), ['Bang gia Minh Long.txt', 'HD Minh Long.txt', 'Hoa don Minh Long.txt'])   # của mình; kho mật thì không
+        self.assertEqual(self.ten('Admin'), ['Bang gia Minh Long.txt', 'HD Minh Long.txt', 'HD mat Minh Long.txt', 'Hoa don Minh Long.txt'])
+        self.assertEqual(self.ten('NhanvienD'), ['Bang gia Minh Long.txt'])                                         # chưa được giao mảng nào: chỉ Chung
+        tra = tai_lieu.xu_ly(self.kho, self.db, 'KeToan', {'hoi': 'hợp đồng mua bán sắt vụn'})[0]
+        self.assertEqual(tra['tt'], 'khong-thay')
+        rid = next(d['id'] for d in tai_lieu.tim(self.db, 'minh long', 20)[0] if d['ten'] == 'HD Minh Long.txt')
+        self.assertEqual(tai_lieu.xu_ly(self.kho, self.db, 'KeToan', {'chon': rid})[0]['tt'], 'khong-thay')   # xin theo mã cũng không được
+        self.assertEqual(tai_lieu.xu_ly(self.kho, self.db, 'Binh', {'chon': rid})[0]['tt'], 'da-giao')
+
+
 class XepTaiLieu(unittest.TestCase):
     """Tài liệu công việc đã có tên được chép vào Luu-tru theo mục; file gốc không đổi một byte; giấy tờ lương không chép."""
 

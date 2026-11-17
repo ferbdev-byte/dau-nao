@@ -367,6 +367,56 @@ class GuiNhieuFile(unittest.TestCase):
         self.assertEqual(da, [('Gui-len',)])                                                     # hai trăm file: Syncthing quét một lần
 
 
+class GuiLenMayChu(unittest.TestCase):
+    """Thư mục Gửi lên máy chủ nằm ngoài thư mục làm việc: chưa gửi thì chưa lên. Tự gửi lúc 16:30 (tắt được) hay bấm Gửi ngay."""
+
+    def setUp(self):
+        self.goc = tempfile.mkdtemp(dir=TMP)
+        self.tm, self.hop, self.dt = (os.path.join(self.goc, x) for x in ('lam-viec', 'hop', 'Desktop'))
+        for d in (self.tm, self.dt):
+            os.makedirs(d)
+        self.hg = hop_gui.HopGui(self.tm, os.path.join(self.goc, 'so', 'hop.json'), self.hop)
+        self.addCleanup(shutil.rmtree, self.goc, True)
+
+    def test_gui_ngay_doi_vao_gui_len_giu_cay_khong_de(self):
+        viet(os.path.join(self.hop, 'HD 12.docx'), 'mới')
+        viet(os.path.join(self.hop, 'Du an X', 'Bao gia.xlsx'), 'báo giá')
+        viet(os.path.join(self.hop, '~$HD 12.docx'), 'khoá')
+        viet(os.path.join(self.tm, 'Gui-len', 'HD 12.docx'), 'cũ')
+        now = time.time() + 60
+        self.assertEqual(self.hg.xem(now)['so_cho'], 2)
+        self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'Du an X')))       # chưa gửi thì chưa vào thư mục làm việc
+        self.assertEqual(self.hg.gui(now), 2)
+        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Du an X', 'Bao gia.xlsx')))
+        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'HD 12 (2).docx')))  # không đè
+        self.assertFalse(os.path.exists(os.path.join(self.hop, 'Du an X')))
+        self.assertEqual(self.hg.xem(now)['so_cho'], 0)
+
+    def test_tu_gui_sau_gio_moi_ngay_mot_lan_tat_duoc(self):
+        hom_nay = datetime.datetime.now().replace(second=0, microsecond=0)
+        sang, chieu = hom_nay.replace(hour=9, minute=0).timestamp(), hom_nay.replace(hour=16, minute=31).timestamp()
+        self.assertFalse(self.hg.den_gio(sang))
+        self.assertTrue(self.hg.den_gio(chieu))
+        self.hg.gui(chieu, tu=True)
+        self.assertFalse(self.hg.den_gio(chieu + 600))                                         # hôm nay gửi rồi
+        self.hg.so['ngay'] = ''
+        self.hg.dat(False)
+        self.assertFalse(self.hg.den_gio(chieu))                                               # tắt: chỉ gửi khi bấm
+        self.assertFalse(hop_gui.HopGui(self.tm, self.hg.so_file, self.hop).so['tu_gui'])      # nhớ qua lần mở sau
+
+    def test_loi_tat_tao_moi_sua_ban_cu_de_nguyen_cua_nguoi_dung(self):
+        lt = os.path.join(self.dt, hop_gui.LOI_TAT)
+        cu = os.path.join(self.tm, 'Gui-len')
+        viet(lt, '[InternetShortcut]\nURL=file:///%s\n' % os.path.abspath(cu).replace('\\', '/'))     # lối tắt của bản 40
+        self.hg.loi_tat(self.dt, (cu,))
+        with open(lt, encoding='utf-8') as f:
+            self.assertIn(os.path.abspath(self.hop).replace('\\', '/'), f.read())
+        viet(lt, 'người dùng sửa')
+        self.hg.loi_tat(self.dt, (cu,))
+        with open(lt, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'người dùng sửa')
+
+
 class FileNgoaiThuMucLamViec(unittest.TestCase):
     """Người dùng lưu ra Desktop, Tài liệu, Tải về rồi quên kéo vào: Bàn Việc chép một bản vào Ngoai-thu-muc, gốc để nguyên, không trùng."""
 
@@ -394,17 +444,6 @@ class FileNgoaiThuMucLamViec(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.dt, 'Hop dong', 'HD 12.docx')))         # gốc để nguyên
         self.assertFalse(os.path.exists(self.ng.so_file))
         self.assertEqual(ngoai.don_sach(self.tm, self.ng.so_file), 0)
-
-    def test_ban_40_cho_bo_vao_va_loi_tat_tren_desktop(self):
-        d = ngoai.cho_bo_vao(self.tm, 'Gui-len', self.dt)
-        self.assertTrue(os.path.isdir(os.path.join(self.tm, 'Gui-len')))
-        lt = os.path.join(self.dt, ngoai.LOI_TAT)
-        with open(lt, encoding='utf-8') as f:
-            self.assertIn(os.path.abspath(d).replace('\\', '/'), f.read())
-        viet(lt, 'người dùng sửa')
-        ngoai.cho_bo_vao(self.tm, 'Gui-len', self.dt)                                                # có rồi thì để nguyên
-        with open(lt, encoding='utf-8') as f:
-            self.assertEqual(f.read(), 'người dùng sửa')
 
     def test_chep_ban_goc_de_nguyen(self):
         viet(os.path.join(self.dt, 'Bao gia Hoa Phat.xlsx'), 'báo giá')
