@@ -103,8 +103,8 @@ def ask(q):
                            cwd=KHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         out = r.stdout.decode('utf-8', 'replace').strip()
-        if not out:
-            return {'error': 'Claude trên máy host không trả lời được câu này.'}
+        if r.returncode != 0 or not out:      # Claude dừng với mã lỗi: chữ nó in ra là lời báo lỗi, không phải câu trả lời
+            return {'error': ' '.join(['Claude trên máy host không trả lời được câu này.', loi_cli(r) if r.returncode else ''])}
         return {'answer': out[:2000]}
     except subprocess.TimeoutExpired:
         return {'error': 'Claude trên máy host trả lời quá lâu nên em dừng lại.'}
@@ -205,6 +205,15 @@ def viec_lam_lai(nguoi, ma, gop_y):
     return {'msg': 'Đã giao lại cho %s kèm góp ý (việc %s).%s' % (nguoi, ma_moi, ' Bàn này nhớ góp ý đó cho các lần sau.' if KN_BAT else '')}
 
 
+def loi_cli(r):
+    """Dòng cuối của lời báo lỗi Claude in ra khi dừng giữa chừng (stderr trước, không có thì stdout), cắt ngắn; không có thì ''."""
+    for b in (r.stderr, r.stdout):
+        t = (b or b'').decode('utf-8', 'replace').strip()
+        if t:
+            return t.split('\n')[-1].strip()[:200]
+    return ''
+
+
 def dau_nao_nghi(loi, quy='so', doc_kho=True):
     """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. doc_kho=False: phien khong co cong cu nao, chi nghi tren chu dua vao.
     Tra ve (cau tra loi, loi neu hong)."""
@@ -220,6 +229,8 @@ def dau_nao_nghi(loi, quy='so', doc_kho=True):
     except OSError:
         return '', 'Không chạy được Claude trên máy chủ.'
     out = r.stdout.decode('utf-8', 'replace')
+    if r.returncode != 0:      # như Bàn Việc: Claude dừng với mã lỗi (hết lượt, mất mạng...) thì chữ nó in ra không phải lời của đầu não
+        return '', ('Claude trên máy chủ dừng giữa chừng (mã %d). %s' % (r.returncode, loi_cli(r))).strip()
     return out, ('' if out.strip() else 'Đầu não không trả lời.')
 
 

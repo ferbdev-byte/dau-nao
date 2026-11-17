@@ -76,10 +76,12 @@ def tinh_hinh(_a):
         'đang trực' if q.get('bat') else 'đang tắt', ', tự quyết hết không chờ người duyệt' if q.get('tu_quyet') else '',
         hn[0], 'để nguyên' if q.get('tu_quyet') else 'chuyển lên người điều hành', hn[1]))
     L += ['', 'Các bàn:']
+    doi = (s.get('doi_may') or {}).get('nguoi')
     for u in s.get('staff') or []:
         chay = [a.get('name', '') for a in u.get('agents') or [] if a.get('active')]
         noi = any(d.get('connected') for d in u.get('devices') or [])
-        L.append('- %s: %s%s' % (u.get('name'), 'máy đang nối' if noi else 'máy chưa nối', ', trợ lý đang chạy: ' + ', '.join(chay) if chay else ', không có trợ lý nào chạy'))
+        may = 'đội chạy ngay trên máy chủ' if doi and u.get('name') == doi else 'máy đang nối' if noi else 'máy chưa nối'   # đội máy chủ không có máy riêng để nối
+        L.append('- %s: %s%s' % (u.get('name'), may, ', trợ lý đang chạy: ' + ', '.join(chay) if chay else ', không có trợ lý nào chạy'))
     viec = s.get('tasks') or []
     dem = {k: sum(1 for t in viec if t.get('state') == k) for k in VIEC}
     L += ['', 'Việc: %d chờ nhận, %d đang làm, %d vừa xong.' % (dem['cho'], dem['dang-lam'], dem['xong'])]
