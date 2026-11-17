@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
 """Google Drive của người dùng về máy chủ: người dùng tự đăng nhập Google trên máy mình, Bàn Việc kéo Drive về thư mục làm việc, Syncthing đưa về máy chủ.
 
-Vì sao. Người sắp nghỉ có tài liệu trên Drive riêng; đóng tài khoản Google là file của họ mất, cả với người được chia sẻ. Bấm Nối Google Drive
-trên Bàn Việc của chính họ là toàn bộ Drive (Drive của tôi và Được chia sẻ với tôi) thành file thật trong <thư mục làm việc>\\Google-Drive,
-về máy chủ như mọi file khác. Docs thành .docx, Sheets thành .xlsx, Slides thành .pptx.
+Vì sao. Tài liệu công ty nằm trên Drive của người sắp nghỉ (A); A chia sẻ lại cho B, C. B bấm Nối Google Drive trên Bàn Việc của mình là
+các mục A chia sẻ thành file thật trong <thư mục làm việc>\\Google-Drive, về máy chủ như mọi file khác. Docs thành .docx, Sheets thành .xlsx, Slides thành .pptx.
+
+Chỉ lấy đúng phần được giao lại. Máy chủ quyết lấy gì (cau-hinh.json, khoá drive_chu: email tài khoản được lấy, hay @tên-miền): chỉ mục trong
+Được chia sẻ với tôi mà chủ sở hữu (rclone đọc từ Drive) đúng tài khoản đó mới được kéo, cả thư mục và mọi thứ bên trong; mục của người khác
+chia sẻ cho B (bạn bè, công ty khác) thì bỏ qua và kể tên. Chưa chọn tài khoản nào thì không lấy gì. Drive của tôi (của chính B) không lấy,
+trừ khi người điều hành bật cho bàn đó (khoá drive_cua_toi).
 
 Quyền. Đăng nhập chỉ đọc (drive.readonly), người dùng tự làm trong trình duyệt trên máy mình. Mã truy cập do rclone cất trong
 %LOCALAPPDATA%\\BanViec\\rclone.conf, ngoài thư mục làm việc: không đồng bộ đi đâu, Bàn Việc không đọc file đó. Ngắt là xoá lần đăng nhập
@@ -104,7 +108,8 @@ class DriveBan:
         self.thu_muc, self._chung = thu_muc, chung       # chung: đường dẫn thư mục Chung, hay hàm trả về nó (Bàn Việc có thể tìm ra Chung sau lúc mở)
         self.conf, self.tep_tt = os.path.join(_goc(), 'rclone.conf'), os.path.join(_goc(), 'drive.json')
         self.chay = chay or self._chay            # chay(lệnh, hết giờ, thay_dong) -> mã thoát; thay_dong(dòng) với từng dòng rclone in ra
-        self.tt = {'noi': False, 'luc': 0, 'loi': '', 'so': 0, 'dang': '', 'ban_khac': [], 'lon': [], 'chia_ids': [], 'chia_luc': 0}
+        self.tt = {'noi': False, 'luc': 0, 'loi': '', 'so': 0, 'dang': '', 'ban_khac': [], 'lon': [], 'chia_ids': [], 'chia_luc': 0,
+                   'chu_duoc': None, 'bo_qua': [], 'cua_toi': False}
         self.day = None                            # day(): bảo Syncthing đưa phiếu đi ngay
         self.link = ''
         self.khoa = threading.Lock()
@@ -112,7 +117,7 @@ class DriveBan:
             with open(self.tep_tt, encoding='utf-8') as f:
                 j = json.load(f)
             if isinstance(j, dict):
-                self.tt.update({k: j[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc') if k in j})
+                self.tt.update({k: j[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi') if k in j})
         except (OSError, ValueError):
             pass
 
@@ -124,7 +129,7 @@ class DriveBan:
         try:
             os.makedirs(_goc(), exist_ok=True)
             with open(self.tep_tt + '.tam', 'w', encoding='utf-8') as f:
-                json.dump({k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc')}, f, ensure_ascii=False)
+                json.dump({k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi')}, f, ensure_ascii=False)
             os.replace(self.tep_tt + '.tam', self.tep_tt)
         except OSError:
             pass
@@ -219,23 +224,29 @@ class DriveBan:
         goc, loi, lon = os.path.join(self.thu_muc, THU_MUC), [], []
         # --inplace: ghi thẳng vào file đích, không qua file tạm .partial (Syncthing sẽ đồng bộ rồi xoá file tạm, máy chủ tưởng là file bị xoá)
         xuat = ['--drive-export-formats', XUAT, '--drive-skip-shortcuts', '--max-size', TOI_DA, '--transfers', '4', '--inplace', '--config', self.conf]
-        dich_ct = os.path.join(goc, NGUON[0][0])
-        het_cho = self._du_cho([rc, 'size', REMOTE + ':'], dich_ct)
-        if het_cho:
-            loi.append('Drive của tôi: ' + het_cho)
-        elif self.chay([rc, 'copy', REMOTE + ':', dich_ct] + xuat, HAN_KEO) != 0:
-            loi.append('Drive của tôi chưa lấy trọn; lượt sau lấy tiếp.')
-        lon += ['Drive của tôi/' + x for x in self._lon([rc, 'lsf', REMOTE + ':'])]
-        # mọi thư mục trong Drive của tôi, kèm mã: báo máy chủ để đồng nghiệp được chia sẻ chính thư mục đó khỏi kéo thêm một bản
-        ma, chu = self._ra([rc, 'lsjson', REMOTE + ':', '-R', '--dirs-only', '--drive-skip-shortcuts', '--config', self.conf], 1800)
+        # Lấy gì là máy chủ quyết (câu trả lời mới nhất): chỉ mục do tài khoản người điều hành chọn chia sẻ; Drive của tôi chỉ khi được bật cho bàn này
+        tra = self._tra_moi(os.path.join(self.thu_muc, HOP_THU))
+        cua_toi = []
+        if tra.get('cua_toi') is True:
+            dich_ct = os.path.join(goc, NGUON[0][0])
+            het_cho = self._du_cho([rc, 'size', REMOTE + ':'], dich_ct)
+            if het_cho:
+                loi.append('Drive của tôi: ' + het_cho)
+            elif self.chay([rc, 'copy', REMOTE + ':', dich_ct] + xuat, HAN_KEO) != 0:
+                loi.append('Drive của tôi chưa lấy trọn; lượt sau lấy tiếp.')
+            lon += ['Drive của tôi/' + x for x in self._lon([rc, 'lsf', REMOTE + ':'])]
+            # mọi thư mục trong Drive của tôi, kèm mã: báo máy chủ để đồng nghiệp được chia sẻ chính thư mục đó khỏi kéo thêm một bản
+            ma, chu = self._ra([rc, 'lsjson', REMOTE + ':', '-R', '--dirs-only', '--drive-skip-shortcuts', '--config', self.conf], 1800)
+            try:
+                cua_toi = [{'id': str(x['ID']), 'duong': str(x['Path'])[:1000]} for x in json.loads(chu or '[]')
+                           if isinstance(x, dict) and _ID.match(str(x.get('ID', ''))) and x.get('Path')][:20000] if ma == 0 else []
+            except ValueError:
+                cua_toi = []
+        # -M: kèm chủ sở hữu của từng mục (email), để máy chủ chỉ cho lấy mục của đúng tài khoản được giao lại
+        ma, chu = self._ra([rc, 'lsjson', REMOTE + ':', '--drive-shared-with-me', '--max-depth', '1', '-M', '--drive-metadata-owner', 'read', '--config', self.conf], 600)
         try:
-            cua_toi = [{'id': str(x['ID']), 'duong': str(x['Path'])[:1000]} for x in json.loads(chu or '[]')
-                       if isinstance(x, dict) and _ID.match(str(x.get('ID', ''))) and x.get('Path')][:20000] if ma == 0 else []
-        except ValueError:
-            cua_toi = []
-        ma, chu = self._ra([rc, 'lsjson', REMOTE + ':', '--drive-shared-with-me', '--max-depth', '1', '--config', self.conf], 600)
-        try:
-            ds = [{'id': str(x['ID']), 'ten': str(x['Name'])[:200], 'muc': bool(x.get('IsDir'))} for x in json.loads(chu or '[]')
+            ds = [{'id': str(x['ID']), 'ten': str(x['Name'])[:200], 'muc': bool(x.get('IsDir')),
+                   'chu': str((x.get('Metadata') or {}).get('owner') or '').strip().lower()[:200]} for x in json.loads(chu or '[]')
                   if isinstance(x, dict) and _ID.match(str(x.get('ID', '')))] if ma == 0 else None
         except ValueError:
             ds = None
@@ -262,8 +273,12 @@ class DriveBan:
                     ma = self.chay([rc, 'backend', 'copyid', REMOTE + ':', x['id'], dich + os.sep] + xuat, HAN_KEO)
                 if ma != 0:
                     loi.append('%s chưa lấy trọn; lượt sau lấy tiếp.' % x['ten'])
+            tra = self._tra_moi(os.path.join(self.thu_muc, HOP_THU))
             with self.khoa:
                 self.tt['ban_khac'] = khac
+                self.tt['chu_duoc'] = [str(x)[:200] for x in tra.get('chu_duoc') or [] if isinstance(x, str)][:20] if 'chu_duoc' in tra else None
+                self.tt['bo_qua'] = [{'ten': str(x.get('ten', ''))[:200], 'chu': str(x.get('chu', ''))[:200]} for x in tra.get('bo_qua') or [] if isinstance(x, dict)][:50]
+                self.tt['cua_toi'] = tra.get('cua_toi') is True
         so = sum(len(fs) for _, _, fs in os.walk(goc))
         with self.khoa:
             self.tt.update(luc=time.time(), so=so, lon=lon[:50], loi=' '.join(loi)[:600])
@@ -273,7 +288,7 @@ class DriveBan:
         Trả về (mã các mục bàn này kéo, [{ten, ban}] các mục bàn khác đã giữ, {mã: tên thư mục máy chủ đặt}). Chưa có câu trả lời cho mục nào thì lượt sau mới kéo."""
         now = time.time() if now is None else now
         hop = os.path.join(self.thu_muc, HOP_THU)
-        ids = [hashlib.sha256(json.dumps([sorted(x['id'] for x in ds), sorted((x['id'], x['duong']) for x in cua_toi)]).encode('utf-8')).hexdigest()]
+        ids = [hashlib.sha256(json.dumps([sorted((x['id'], x.get('chu', '')) for x in ds), sorted((x['id'], x['duong']) for x in cua_toi)]).encode('utf-8')).hexdigest()]
         tra = self._tra_moi(hop)
         if (ds or cua_toi) and (self.tt.get('chia_ids') != ids or now - self.tt.get('chia_luc', 0) > 86400):
             ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
