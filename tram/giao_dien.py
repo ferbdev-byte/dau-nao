@@ -628,8 +628,60 @@ def dang_chay(cong=CONG):
         return False
 
 
+def tim_cua_so():
+    """Cửa sổ Bàn Việc đang mở trên máy này (cửa sổ ứng dụng của Edge hay Chrome, tiêu đề bắt đầu bằng "Bàn Việc"), hay None.
+    Cửa sổ trình duyệt thường có đuôi "- Microsoft Edge", "- Google Chrome": không tính, đó là một thẻ trong trình duyệt."""
+    if os.name != 'nt':
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes as w
+        u32 = ctypes.WinDLL('user32')
+        ra = []
+
+        def xem(h, _l):
+            n = u32.GetWindowTextLengthW(h)
+            if n <= 0 or not u32.IsWindowVisible(h):
+                return True
+            b = ctypes.create_unicode_buffer(n + 1)
+            u32.GetWindowTextW(h, b, n + 1)
+            c = ctypes.create_unicode_buffer(64)
+            u32.GetClassNameW(h, c, 64)
+            t = b.value.strip()
+            if c.value == 'Chrome_WidgetWin_1' and t.startswith('Bàn Việc') and not t.endswith(('Edge', 'Chrome', 'Cốc Cốc')):
+                ra.append(h)
+                return False
+            return True
+        u32.EnumWindows(ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)(xem), 0)
+        return ra[0] if ra else None
+    except Exception:
+        return None
+
+
+def dua_len(h):
+    """Đưa một cửa sổ đã mở lên trước (đang thu nhỏ thì mở ra). Windows chặn chương trình chạy nền giành tiêu điểm: nhấn nhả phím Alt một lần
+    (không gõ gì) là cách thường dùng để được phép. Trả về True khi cửa sổ đã ở trước."""
+    try:
+        import ctypes
+        u32 = ctypes.WinDLL('user32')
+        u32.ShowWindow(h, 9 if u32.IsIconic(h) else 5)          # SW_RESTORE, SW_SHOW
+        if not u32.SetForegroundWindow(h):
+            u32.keybd_event(0x12, 0, 0, 0)                       # Alt xuống
+            u32.keybd_event(0x12, 0, 2, 0)                       # Alt lên
+            u32.SetForegroundWindow(h)
+        u32.BringWindowToTop(h)
+        return u32.GetForegroundWindow() == h
+    except Exception:
+        return False
+
+
 def mo_cua_so(cong=CONG):
-    """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định."""
+    """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định.
+    Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa."""
+    h = tim_cua_so()
+    if h:
+        dua_len(h)
+        return True
     url = 'http://127.0.0.1:%d/' % cong
     for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
         for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
