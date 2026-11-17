@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 38
+PHIEN_BAN = 39
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    39: ['Google Drive: không cần biết trước email của người giao lại tài liệu. Bàn Việc kể ra mọi tài khoản đã chia sẻ cho bạn, bấm Lấy cạnh đúng người là lấy về.',
+         'Chọn xong là lấy ngay, không chờ lượt sau mười lăm phút.'],
     38: ['Bấm vào biểu tượng Bàn Việc (hay bấm đúp BanViec.exe) khi cửa sổ đang mở: đưa đúng cửa sổ đó lên trước, không mở thêm cửa sổ thứ hai.'],
     37: ['Google Drive chỉ lấy thư mục của tài khoản được giao lại (người điều hành chọn). Drive riêng của bạn và file người khác chia sẻ cho bạn không lấy.',
          'Mục Google Drive của tôi kể rõ đang lấy của tài khoản nào và các mục bỏ qua.',
