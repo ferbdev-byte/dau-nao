@@ -133,7 +133,7 @@ class LayLaiFileDaXoa(unittest.TestCase):
         self.assertEqual((x['so'], x['hom_nay'], x['loat']), (1, 1, []))
         self.assertIn(('An', (hop_thu.TEN,)), self.day)                      # phiếu báo đi về máy An ngay
         self.assertEqual(srv.ll_can_de_y(), [])                               # xoá một file thì không phải báo động
-        ma, so = ll_bv.xin(self.nha, bao=nid, duong=duong)
+        ma, so, _may = ll_bv.xin(self.nha, bao=nid, duong=duong)
         self.assertEqual(so, 1)
         self.assertEqual(ll_bv.xem(self.nha)['ds'][0]['tt'], 'dang')
         srv.ll_tick()
@@ -210,7 +210,7 @@ class LayLaiFileDaXoa(unittest.TestCase):
         self.assertIn(('xoa_nhieu', 'An', ), [(k, o) for k, _, o in self.ev])
         x = ll_bv.xem(self.nha)
         self.assertEqual((x['so'], len(x['ds']), [g['so'] for g in x['loat']]), (35, 35, [35]))
-        ma, so = ll_bv.xin(self.nha, loat=x['loat'][0]['bao'][0])
+        ma, so, _may = ll_bv.xin(self.nha, loat=x['loat'][0]['bao'][0])
         self.assertEqual(so, 35)
         self.assertTrue(ll_bv.xem(self.nha)['loat'][0]['dang'])
         srv.ll_tick()
@@ -239,3 +239,100 @@ class LayLaiFileDaXoa(unittest.TestCase):
         self.assertEqual(os.listdir(os.path.join(self.hop, 'lay-lai')), [])                       # phiếu xin quá hai ngày đã dọn
         self.assertRaises(ValueError, ll_bv.xin, self.nha, bao=moi, duong='../Binh/b.txt')
         self.assertRaises(ValueError, ll_bv.xin, self.nha, loat=moi)                              # một file không phải một loạt
+
+
+class ChonBanCu(unittest.TestCase):
+    """File đúng hôm trước, sửa sai hôm sau, rồi xoá: phiếu báo kể các bản cũ máy chủ còn giữ, người dùng chọn bản đúng để lấy."""
+
+    setUp = LayLaiFileDaXoa.setUp
+    viet, tra = LayLaiFileDaXoa.viet, LayLaiFileDaXoa.tra
+
+    def test_chon_ban_hom_truoc(self):
+        now = time.time()
+        rel, duong = os.path.join('Hop-dong', 'Bao gia.docx'), 'Hop-dong/Bao gia.docx'
+        sv = os.path.join(self.nha, '.stversions', 'Hop-dong')
+        os.makedirs(sv)
+        for t, nd in ((now - 2 * 86400, 'bản đúng hôm kia'), (now - 86400, 'bản sửa sai hôm qua')):     # Syncthing cất bản cũ mỗi lần file bị sửa
+            p = os.path.join(sv, 'Bao gia~%s.docx' % nhan(t))
+            with open(p, 'w', encoding='utf-8') as f:
+                f.write(nd)
+            os.utime(p, (t - 600, t - 600))
+        self.viet(rel, 'bản cuối cũng sai', now - 3600)
+        truoc = srv.walk()
+        bb = os.path.join(sv, 'Bao gia~%s.docx' % nhan(now))
+        os.rename(os.path.join(self.nha, rel), bb)                     # xoá: Syncthing cất bản cuối
+        srv.diff(truoc, srv.walk())
+        x = ll_bv.xem(self.nha)['ds'][0]
+        self.assertEqual([b['luc'] for b in x['ban']], sorted([b['luc'] for b in x['ban']], reverse=True))
+        self.assertEqual(len(x['ban']), 3)
+        hom_kia = x['ban'][2]['luc']
+        ma, so, _ = ll_bv.xin(self.nha, bao=x['bao'], duong=duong, ban=hom_kia)
+        srv.ll_tick()
+        with open(os.path.join(self.nha, rel), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'bản đúng hôm kia')
+        self.assertEqual(self.tra(ma)['ds'][0]['ban'], hom_kia)
+        self.assertEqual(ll_bv.xem(self.nha)['so'], 0)
+
+
+class GiuTamTrenMay(unittest.TestCase):
+    """File chưa kịp về máy chủ mà lỡ xoá: Bàn Việc giữ tạm bản của mỗi file vừa lưu, ngoài thư mục làm việc, và lấy lại ngay trên máy."""
+
+    def setUp(self):
+        self.tm = os.path.join(tempfile.mkdtemp(dir=TMP), 'Lam-viec')
+        os.makedirs(os.path.join(self.tm, '_hop-thu'))
+        self.gt = giu_tam.GiuTam(self.tm, os.path.join(tempfile.mkdtemp(dir=TMP), 'giu-tam'))
+        self.now = time.time()
+
+    def viet(self, rel, nd, mt=None):
+        p = os.path.join(self.tm, *rel.split('/'))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(nd)
+        mt = self.now - 60 if mt is None else mt
+        os.utime(p, (mt, mt))
+        return p
+
+    def test_vua_tao_da_xoa_van_lay_lai_duoc(self):
+        p = self.viet('Bao gia/Bao gia moi.xlsx', 'chưa kịp về máy chủ')
+        self.viet('Cu/File cu nam ngoai.docx', 'cũ', self.now - 400 * 86400)       # file cũ đã nằm trên máy chủ từ lâu: không chép
+        self.viet('mat-khau-ngan-hang.txt', 'bí mật')                               # tên như mật khẩu: không chép
+        self.viet('_hop-thu/viec.json', '{}')
+        self.gt.luot(self.now)
+        self.assertEqual(sorted(self.gt.so['tep']), ['Bao gia/Bao gia moi.xlsx'])
+        os.remove(p)                                                                  # Shift+Delete, máy đang mất mạng
+        self.gt.luot(self.now + 5)
+        x = ll_bv.xem(self.tm, self.now + 6, may=self.gt.xem())
+        self.assertEqual([(m['nguon'], m['duong'], m['tt']) for m in x['ds']], [('may', 'Bao gia/Bao gia moi.xlsx', '')])
+        ma, so, tai_may = ll_bv.xin(self.tm, bao=x['ds'][0]['bao'], duong='Bao gia/Bao gia moi.xlsx', nguon='may', may=self.gt.xem())
+        self.assertEqual((ma, so), (None, 0))                                         # không cần máy chủ
+        self.assertEqual(self.gt.lay(*tai_may[0]), 'Bao gia/Bao gia moi.xlsx')
+        with open(p, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'chưa kịp về máy chủ')
+        self.assertEqual(int(os.path.getmtime(p)), int(self.now - 60))
+        x = ll_bv.xem(self.tm, self.now + 7, may=self.gt.xem())
+        self.assertEqual((x['so'], [v['ten'] for v in x['vua']]), (0, ['Bao gia moi.xlsx']))
+
+    def test_doi_ten_khong_phai_xoa_va_khong_de(self):
+        p = self.viet('a.docx', 'nội dung a')
+        self.gt.luot(self.now)
+        os.rename(p, os.path.join(self.tm, 'b.docx'))
+        self.gt.luot(self.now + 5)
+        self.assertEqual(self.gt.xem()['ds'], [])
+        os.remove(os.path.join(self.tm, 'b.docx'))
+        self.gt.luot(self.now + 10)
+        self.viet('b.docx', 'file mới cùng tên')
+        dot = self.gt.xem()['ds'][0]['dot']
+        self.assertEqual(self.gt.lay(dot, 'b.docx'), 'b (lấy lại).docx')
+        with open(os.path.join(self.tm, 'b.docx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'file mới cùng tên')
+
+    def test_tu_don(self):
+        self.viet('a.docx', 'a')
+        self.gt.luot(self.now)
+        self.gt.luot(self.now + 4 * 86400)                       # ba ngày, nhưng chưa thấy máy chủ lần nào: còn giữ
+        self.assertIn('a.docx', self.gt.so['tep'])
+        self.gt.luot(self.now + 4 * 86400 + 5, on=True)          # đã thấy máy chủ: file đã về đó, bỏ bản tạm
+        self.assertEqual(self.gt.so['tep'], {})
+        self.gt._don_ban()
+        self.assertEqual([f for _, _, fs in os.walk(os.path.join(self.gt.goc, 'ban')) for f in fs], [])
+        self.assertIsNone(giu_tam.kho_tam(os.environ.get('LOCALAPPDATA', TMP)))           # kho tạm không bao giờ nằm trong thư mục làm việc

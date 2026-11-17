@@ -67,22 +67,30 @@ def _cac(thu_muc, con, toi_da):
     return ra
 
 
-def _tinh(thu_muc, now):
+def _tinh(thu_muc, now, may=None):
     """Như _tinh_moi, nhớ trong nửa phút. Trang hỏi mỗi giây, mà sau một lần xoá hàng loạt mỗi lần tính phải xem cả nghìn file đã có lại chưa:
-    chỉ tính lại khi một ngăn của hộp thư đổi (thư mục đổi giờ sửa khi có file thêm, bớt) hay đã quá nửa phút."""
-    khoa = [thu_muc, int(now // 30)]
+    chỉ tính lại khi một ngăn của hộp thư đổi (thư mục đổi giờ sửa khi có file thêm, bớt), khi sổ giữ tạm trên máy đổi, hay đã quá nửa phút."""
+    khoa = [thu_muc, int(now // 30), (may or {}).get('phien')]
     for con in (DA_XOA, XIN, TRA):
         try:
             khoa.append(os.stat(os.path.join(thu_muc, HOP_THU, con)).st_mtime_ns)
         except OSError:
             khoa.append(None)
     if _NHO.get('khoa') != khoa:
-        _NHO.update(khoa=khoa, ra=_tinh_moi(thu_muc, now))
+        _NHO.update(khoa=khoa, ra=_tinh_moi(thu_muc, now, may))
     return _NHO['ra']
 
 
-def _tinh_moi(thu_muc, now):
-    """Mọi file còn lấy lại được (mới xoá nhất trước), các loạt xoá hàng loạt, và các câu trả lời mới của máy chủ."""
+def _ban_ke(v):
+    """Các bản cũ máy chủ kể trong phiếu báo, đã kiểm: [{luc, kb}]."""
+    return [{'luc': x['luc'], 'kb': x['kb'] if isinstance(x.get('kb'), int) else 0} for x in (v if isinstance(v, list) else [])[:30]
+            if isinstance(x, dict) and isinstance(x.get('luc'), int) and not isinstance(x.get('luc'), bool)]
+
+
+def _tinh_moi(thu_muc, now, may=None):
+    """Mọi file còn lấy lại được (mới xoá nhất trước), các loạt xoá hàng loạt, và các file vừa lấy lại.
+    Hai nguồn: phiếu báo của máy chủ (nguon 'chu'), và bản giữ tạm ngay trên máy này (nguon 'may', giu_tam.py: lấy lại tức thì, kể cả file chưa kịp về máy chủ).
+    Một file có cả hai thì chỉ bày một dòng, lấy từ máy này; các bản cũ máy chủ còn giữ vẫn kèm theo để chọn."""
     bao, xin, tra = _cac(thu_muc, DA_XOA, 400000), _cac(thu_muc, XIN, 64000), _cac(thu_muc, TRA, 400000)
     da, loi, dang, dang_ca, vua = set(), {}, set(), set(), []
     for ma in sorted(tra):
@@ -104,13 +112,29 @@ def _tinh_moi(thu_muc, now):
                 dang_ca.add(str(x.get('bao')))
             elif isinstance(x, dict):
                 dang.add((str(x.get('bao')), str(x.get('duong'))))
-    muc, luc_bao = [], {}
+    muc, luc_nhom, tren_may = [], {}, {}
+    for x in sorted((may or {}).get('ds') or [], key=lambda x: -x['luc']):
+        d = _duong(x.get('duong'))
+        if not d:
+            continue
+        if x.get('lay'):
+            f = _duong(x['lay'])
+            if f and abs(now - (x.get('lay_luc') or 0)) < VUA:
+                vua.append({'ma': 'may:' + x['dot'], 'ten': os.path.basename(f), 'cho': os.path.dirname(f).replace('\\', '/'), 'luc': int(x['lay_luc'])})
+            continue
+        if x.get('lay') == '' or now - x['luc'] > GIU_BAO or x['duong'] in tren_may or os.path.exists(os.path.join(thu_muc, d)):
+            continue
+        k = 'may:' + x['dot']
+        luc_nhom[k] = int(x['luc'])
+        m = {'bao': x['dot'], 'nguon': 'may', 'khoa': k, 'duong': x['duong'], 'ten': os.path.basename(d), 'cho': os.path.dirname(d).replace('\\', '/'),
+             'luc': int(x['luc']), 'kb': (int(x.get('co') or 0) + 1023) // 1024, 'tt': '', 'loi': '', 'ban': [], 'bao_chu': ''}
+        tren_may[x['duong']] = m
+        muc.append(m)
     for ma in sorted(bao, reverse=True):
         j = bao[ma]
         luc = j.get('luc') if isinstance(j.get('luc'), int) else int(_luc(ma) or 0)
         if j.get('ma') != ma or now - luc > GIU_BAO or not isinstance(j.get('ds'), list):
             continue
-        luc_bao[ma] = luc
         for x in j['ds'][:2000]:
             d = _duong(x.get('duong')) if isinstance(x, dict) else None
             if not d:
@@ -118,63 +142,85 @@ def _tinh_moi(thu_muc, now):
             k = (ma, x['duong'])
             if k in da or os.path.exists(os.path.join(thu_muc, d)):     # đã lấy lại, hay file đã có lại ở chỗ cũ
                 continue
+            ban = _ban_ke(x.get('ban'))
+            if x['duong'] in tren_may:                                 # máy này có bản tạm: lấy từ máy này; bản cũ hơn thì xin máy chủ
+                if ban and not tren_may[x['duong']]['ban']:
+                    tren_may[x['duong']].update(ban=ban, bao_chu=ma)
+                continue
             tt = 'dang' if ma in dang_ca or k in dang else 'loi' if k in loi else ''
-            muc.append({'bao': ma, 'duong': x['duong'], 'ten': os.path.basename(d), 'cho': os.path.dirname(d).replace('\\', '/'), 'luc': luc,
-                        'kb': x['kb'] if isinstance(x.get('kb'), int) and not isinstance(x.get('kb'), bool) else 0, 'tt': tt, 'loi': loi.get(k, '') if tt == 'loi' else ''})
+            luc_nhom[ma] = luc
+            muc.append({'bao': ma, 'nguon': 'chu', 'khoa': ma, 'duong': x['duong'], 'ten': os.path.basename(d), 'cho': os.path.dirname(d).replace('\\', '/'), 'luc': luc,
+                        'kb': x['kb'] if isinstance(x.get('kb'), int) and not isinstance(x.get('kb'), bool) else 0, 'tt': tt,
+                        'loi': loi.get(k, '') if tt == 'loi' else '', 'ban': ban, 'bao_chu': ma})
+    muc.sort(key=lambda m: -m['luc'])
     nhom, dem = [], {}
     for m in muc:
-        dem[m['bao']] = dem.get(m['bao'], 0) + 1
-    for ma in sorted(dem, key=lambda b: luc_bao[b]):        # phiếu báo cách nhau dưới mười phút là cùng một loạt
-        if nhom and luc_bao[ma] - nhom[-1]['den'] <= CUA_SO:
-            nhom[-1]['bao'].append(ma)
-            nhom[-1]['den'] = luc_bao[ma]
-            nhom[-1]['so'] += dem[ma]
+        dem[m['khoa']] = dem.get(m['khoa'], 0) + 1
+    for k in sorted(dem, key=lambda b: luc_nhom[b]):          # phiếu báo, đợt xoá cách nhau dưới mười phút là cùng một loạt
+        if nhom and luc_nhom[k] - nhom[-1]['den'] <= CUA_SO:
+            nhom[-1]['bao'].append(k)
+            nhom[-1]['den'] = luc_nhom[k]
+            nhom[-1]['so'] += dem[k]
         else:
-            nhom.append({'bao': [ma], 'tu': luc_bao[ma], 'den': luc_bao[ma], 'so': dem[ma]})
+            nhom.append({'bao': [k], 'tu': luc_nhom[k], 'den': luc_nhom[k], 'so': dem[k]})
     for g in nhom:
-        g['dang'] = all(m['tt'] == 'dang' for m in muc if m['bao'] in g['bao'])
+        g['dang'] = all(m['tt'] == 'dang' for m in muc if m['khoa'] in g['bao'])
     return muc, [g for g in nhom if g['so'] >= NHIEU], vua
 
 
-def xem(thu_muc, now=None):
+def xem(thu_muc, now=None, may=None):
     """Mục File đã xoá của trang: {ds: file bày ra, so: tổng số file, hom_nay: số file xoá hôm nay, loat: các loạt xoá hàng loạt, vua: vừa lấy lại}.
-    File đã có lại ở chỗ cũ và file đã lấy lại thì không bày. tt: 'dang' là đang chờ máy chủ chép, 'loi' là máy chủ không lấy được (kèm loi)."""
+    may: sổ giữ tạm trên máy này (GiuTam.xem()). File đã có lại ở chỗ cũ và file đã lấy lại thì không bày.
+    tt: 'dang' là đang chờ máy chủ chép, 'loi' là máy chủ không lấy được (kèm loi). ban: các bản cũ máy chủ còn giữ, để chọn."""
     now = time.time() if now is None else now
     if now - _DON[0] > 3600:
         _DON[0] = now
         don(thu_muc, now)
-    muc, loat, vua = _tinh(thu_muc, now)
+    muc, loat, vua = _tinh(thu_muc, now, may)
     nua_dem = time.mktime(datetime.date.fromtimestamp(now).timetuple())
     return {'ds': muc[:HIEN], 'so': len(muc), 'hom_nay': sum(1 for m in muc if m['luc'] >= nua_dem), 'loat': loat[-3:],
             'vua': sorted(vua, key=lambda v: -v['luc'])[:10]}
 
 
-def xin(thu_muc, bao=None, duong=None, loat=None, tat_ca=False, now=None):
-    """Ghi một phiếu xin lấy lại: một file (bao và duong như trong phiếu báo), cả một loạt (loat: mã một phiếu báo trong loạt), hoặc tất cả.
-    Trả về (mã phiếu, số file xin). Ném ValueError kèm câu nói cho người dùng khi không có gì để xin."""
+def xin(thu_muc, bao=None, duong=None, nguon='chu', ban=None, loat=None, tat_ca=False, now=None, may=None):
+    """Chọn file cần lấy lại: một file (bao, duong, nguon như trên trang; ban: lúc cất của một bản cũ máy chủ giữ), cả một loạt (loat), hoặc tất cả.
+    File có bản tạm trên máy này thì trả về để lấy ngay; file chỉ máy chủ có thì ghi một phiếu xin. Trả về (mã phiếu hay None, số file xin máy chủ,
+    [(mã đợt, đường dẫn)] lấy trên máy này). Ném ValueError kèm câu nói cho người dùng khi không có gì để lấy."""
     now = time.time() if now is None else now
-    muc, nhom, _vua = _tinh(thu_muc, now)
+    muc, nhom, _vua = _tinh(thu_muc, now, may)
     cho = [m for m in muc if m['tt'] != 'dang']
-    if bao is not None:
-        dong = [{'bao': m['bao'], 'duong': m['duong']} for m in cho if m['bao'] == bao and m['duong'] == duong][:1]
-        so = len(dong)
+    if bao is not None and ban is not None:      # chọn một bản cũ: luôn xin máy chủ, theo phiếu báo của máy chủ
+        chon = [m for m in cho if m['duong'] == duong and m['bao_chu'] and (m['bao'] == bao or m['bao_chu'] == bao) and any(b['luc'] == ban for b in m['ban'])][:1]
+        dong = [{'bao': m['bao_chu'], 'duong': m['duong'], 'ban': ban} for m in chon]
+        if not dong:
+            raise ValueError('Máy chủ không có bản đó của file này.')
+        tai_may, chu = [], chon
     else:
-        if loat is not None:
+        if bao is not None:
+            chon = [m for m in cho if m['bao'] == bao and m['duong'] == duong and m['nguon'] == nguon][:1]
+        elif loat is not None:
             g = next((g for g in nhom if loat in g['bao']), None)
-            bs = set(g['bao']) if g else set()
+            chon = [m for m in cho if g and m['khoa'] in g['bao']]
         else:
-            bs = {m['bao'] for m in cho} if tat_ca else set()
-        dong, so = [{'bao': b} for b in sorted(bs)], sum(1 for m in cho if m['bao'] in bs)   # cả phiếu: máy chủ tự bỏ file đã có lại ở chỗ cũ
-    if not so:
-        raise ValueError('Không còn file nào chờ lấy lại ở đây: file đã về máy này, hoặc máy chủ đang chép.')
-    ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
-    d = os.path.join(thu_muc, HOP_THU, XIN)
-    os.makedirs(d, exist_ok=True)
-    p = os.path.join(d, ma + '.json')
-    with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'ma': ma, 'ds': dong, 'luc': int(now)}, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
-    return ma, so
+            chon = cho if tat_ca else []
+        tai_may = [(m['bao'], m['duong']) for m in chon if m['nguon'] == 'may']
+        chu = [m for m in chon if m['nguon'] == 'chu']
+        if not chon:
+            raise ValueError('Không còn file nào chờ lấy lại ở đây: file đã về máy này, hoặc máy chủ đang chép.')
+        if len(chu) <= 500:
+            dong = [{'bao': m['bao'], 'duong': m['duong']} for m in chu]
+        else:                                      # quá nhiều: xin cả phiếu, máy chủ tự bỏ file đã có lại ở chỗ cũ
+            dong = [{'bao': b} for b in sorted({m['bao'] for m in chu})]
+    ma = None
+    if dong:
+        ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
+        d = os.path.join(thu_muc, HOP_THU, XIN)
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, ma + '.json')
+        with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
+            json.dump({'v': 1, 'ma': ma, 'ds': dong, 'luc': int(now)}, f, ensure_ascii=False)
+        os.replace(p + '.tam', p)
+    return ma, len(chu), tai_may
 
 
 def don(thu_muc, now=None):

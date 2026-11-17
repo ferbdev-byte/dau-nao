@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 28
+PHIEN_BAN = 29
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    29: ['Lỡ xoá file lúc chưa kịp về máy chủ (vừa tạo, hay máy đang mất mạng) vẫn lấy lại được: Bàn Việc giữ tạm bản của mỗi file vừa lưu ngay trên máy này.',
+         'Vừa xoá file là đầu trang hiện ngay nút Lấy lại. Muốn bản cũ hơn bản lúc xoá thì bấm Chọn bản rồi chọn theo ngày giờ.'],
     28: ['Trang Giấy tờ có mục File đã xoá: lỡ xoá nhầm một file trong thư mục làm việc thì bấm Lấy lại, file về đúng chỗ cũ sau ít giây.',
          'Lỡ xoá nhiều file một lúc thì có nút Lấy lại cả loạt. Buổi chiều, tới giờ nhắc việc, Bàn Việc nhắc hôm nay bạn đã xoá bao nhiêu file.'],
     27: ['Sửa lỗi: trên máy cài Claude bằng npm, việc được giao dừng ngay vì lời giao kèm quy tắc công ty dài quá giới hạn dòng lệnh của Windows.',
