@@ -77,10 +77,6 @@ hub_prev = {}
 kn_prev = {}
 
 
-def report_info():
-    return mc.bao_cao.THU_KY.kiem(None, time.time())
-
-
 def stats(cur):
     mid = datetime.datetime.combine(datetime.date.today(), datetime.time()).timestamp()
     hourly = [0] * 24
@@ -146,7 +142,6 @@ def stats(cur):
                     emit('skill', '%s gỡ kỹ năng “%s”' % (n, ten), owner=n)
         kn_prev[n] = {k['name']: k['t'] for k in ds}
     free = shutil.disk_usage(KHO).free
-    rep = report_info()
     with lock:
         snap['kho'] = {'files': files, 'bytes': total_b, 'today': today, 'free': free}
         snap['hourly'] = hourly
@@ -154,7 +149,6 @@ def stats(cur):
         snap['skills'] = chung
         snap['vai'] = ky_nang.doc_vai(VAI_CHUNG)
         snap['staff_base'] = [per[n] for n in names]
-        snap['report'] = rep
 
 
 def scan_loop(prev):

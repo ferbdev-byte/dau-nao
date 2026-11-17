@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Phòng ban là mô-đun.
 
-Mỗi phòng ban của trung tâm là một lớp con của `Phong`. Nó tự biết bốn việc:
+Mỗi phòng ban của trung tâm là một lớp con của `Phong`. Nó tự biết năm việc:
 hỏi thăm thế giới bên ngoài (`kiem`), nói trạng thái của mình bằng chữ (`the`),
-nêu điều chủ cần để ý (`can_de_y`), và nhận lệnh từ trang (`lenh`, `lam`).
+nêu điều chủ cần để ý (`can_de_y`), nhận lệnh từ trang (`lenh`, `lam`), và tự làm việc đến giờ (`hen`).
 
 Máy chủ không biết gì riêng về từng phòng ban: nó chạy một vòng lặp cho mỗi phòng, gom trạng thái vào `/api/state`,
 gộp điều cần để ý, chuyển lệnh. Trang cũng vậy: nó dựng toà nhà, thẻ và nút từ đúng những gì máy chủ gửi.
@@ -14,6 +14,9 @@ Quy ước:
 - `kiem` là nơi duy nhất được đụng đĩa hay mạng. Mọi hàm khác là hàm thuần: cùng đầu vào thì cùng đầu ra, kiểm thử không cần dựng gì.
 - Trạng thái `kiem` trả về phải là dữ liệu JSON và chỉ chứa thứ được phép lên trang. Bí mật không bao giờ nằm trong trạng thái.
 - Phòng ban không tự ghi nhật ký, không tự gửi thông báo: nó trả về chữ, máy chủ làm phần còn lại.
+- Ba toà có sẵn trên trang (Đồng Bộ `sync`, Sao Lưu `backup`, Báo Cáo `report`, `co_san = True`) cũng là phòng ban theo khuôn này:
+  chạy trong cùng vòng lặp chung, thẻ lên trang dưới khoá `toa` của /api/state, trạng thái nằm thêm dưới khoá mã của nó.
+  Khác các phòng khác ở chỗ trang vẽ chúng ở lô đất cố định của chúng, và chúng không nằm trong `server.PHONG`.
 """
 import re
 
@@ -32,7 +35,7 @@ class Phong:
     mau = '#8899aa'    # màu toà nhà và chấm trong nhật ký
     noi = 'brain'      # cáp nối về đâu: 'brain' hoặc mã một toà có sẵn
     nhip = 300         # giây giữa hai lần hỏi thăm khi mọi thứ ổn
-    co_san = False     # True: toà có sẵn trên trang (Đồng Bộ, Sao Lưu, Báo Cáo). Trang tự vẽ nó nên nó không nằm trong server.PHONG; máy chủ gọi thẳng
+    co_san = False     # True: toà có sẵn trên trang (Đồng Bộ, Sao Lưu, Báo Cáo): đứng ở lô cố định, không nằm trong server.PHONG (xem may_chu/phong.co_san)
 
     def dau(self):
         """Trạng thái trước lượt hỏi thăm đầu tiên."""
@@ -71,6 +74,24 @@ class Phong:
     def bao_cao(self, tt):
         """Một dòng cho báo cáo sáng, hoặc rỗng."""
         return ''
+
+    def hen(self, tt, now):
+        """Việc đến giờ thì tự làm (sao lưu đêm, báo cáo sáng, nhắc việc): danh sách mã lệnh. Vòng lặp chung gọi `lam` cho từng lệnh,
+        ngay sau lượt hỏi thăm. Lệnh hẹn giờ không cần khai trong `lenh`: trang không gửi được nó."""
+        return []
+
+
+def gio_chu(gio):
+    """(22, 0) thành "22h", (7, 35) thành "7h35"."""
+    return '%dh' % gio[0] if not gio[1] else '%dh%02d' % (gio[0], gio[1])
+
+
+def luc_truoc(t, now):
+    """Bao lâu trước, viết như trang vẫn viết: vừa xong, 5 phút trước, 3 giờ trước, 2 ngày trước."""
+    s = now - t
+    lam_tron = lambda x: int(x + 0.5)       # noqa: E731  (làm tròn như Math.round của trang)
+    return 'vừa xong' if s < 90 else '%d phút trước' % lam_tron(s / 60) if s < 3600 else '%d giờ trước' % lam_tron(s / 3600) if s < 86400 \
+        else '%d ngày trước' % lam_tron(s / 86400)
 
 
 def mo_ta(p, tt, now, bao_loi=None):

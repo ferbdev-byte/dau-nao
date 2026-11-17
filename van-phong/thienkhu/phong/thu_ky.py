@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
 """Phòng Báo Cáo: báo cáo ngày của trung tâm.
 
-Đây là một toà có sẵn trên trang (mã `report`): trang tự vẽ nó, nên phòng này không nằm trong `server.PHONG`.
+Đây là một toà có sẵn trên trang (mã `report`): trang vẽ nó ở lô cố định, nên phòng này không nằm trong `server.PHONG`.
+Vòng lặp chung của phòng ban chạy nó; báo cáo sáng và nhắc việc chiều là lịch hẹn giờ của chính phòng (`hen`).
 Phòng chỉ soạn chữ từ bản trạng thái máy chủ đưa cho: tên, kích thước, thời gian sửa của file. Nó không đọc nội dung file nào.
 Các đoạn cần hỏi nơi khác (dòng của từng phòng ban, sổ quyết định của quản lý, điều cần để ý) do máy chủ gom sẵn rồi đưa vào `them`.
 """
 import datetime
 import os
 
-from . import Phong
+from . import Phong, gio_chu, luc_truoc
 from .. import mien
 
 
@@ -16,15 +17,21 @@ class ThuKy(Phong):
     ma, ten, mau, nhip, co_san = 'report', 'Báo Cáo', '#d1497a', 60, True
     vai_tro = 'Phòng Báo Cáo: lập báo cáo ngày cho người điều hành'
 
-    def __init__(self, thu_muc, kho, ten_cong_ty, human, nhay_cam, sact):
+    def __init__(self, thu_muc, kho, ten_cong_ty, human, nhay_cam, sact, gio=(7, 35), gio_nhac=(17, 0), lap=None, nhac=None, san_sang=None, thong_bao=None):
         self.thu_muc, self.kho, self.ten_cong_ty = thu_muc, kho, ten_cong_ty
         self.human, self.nhay_cam, self.sact = human, nhay_cam, sact   # cỡ file thành chữ; tên file có nhạy cảm không; chữ cho trạng thái một phiên AI
+        self.gio, self.gio_nhac, self._nhac = tuple(gio), tuple(gio_nhac), None   # giờ báo cáo sáng, giờ nhắc việc; ngày đã nhắc gần nhất
+        self.lap = lap or (lambda auto: '')             # lap(auto): máy chủ lập báo cáo ngày, trả về tên file
+        self.nhac = nhac or (lambda: None)              # nhac(): máy chủ nhắc mọi người gửi nốt hồ sơ
+        self.san_sang = san_sang or (lambda: True)      # máy chủ đã chạy đủ lâu để số liệu trong báo cáo là thật chưa
+        self.thong_bao = thong_bao or (lambda: False)   # đã nối kênh thông báo chưa
 
     def dau(self):
-        return {'last': None, 'last_t': None, 'today': False}
+        return {'last': None, 'last_t': None, 'today': False, 'tu_dong': False, 'thong_bao': False}
 
     def kiem(self, truoc, now):
         """Báo cáo ngày mới nhất trong thư mục báo cáo. Báo cáo cuối của kế hoạch (Ke-hoach-*.md) không phải báo cáo ngày."""
+        tu_dong = os.path.exists(os.path.join(self.thu_muc, self.ten_file(datetime.datetime.fromtimestamp(now), True)))
         best = None
         try:
             for n in os.listdir(self.thu_muc):
@@ -35,9 +42,35 @@ class ThuKy(Phong):
         except OSError:
             pass
         if not best:
-            return self.dau()
+            return dict(self.dau(), thong_bao=self.thong_bao())
         mid = datetime.datetime.combine(datetime.date.fromtimestamp(now), datetime.time()).timestamp()
-        return {'last': best[0], 'last_t': best[1], 'today': best[1] >= mid}
+        return {'last': best[0], 'last_t': best[1], 'today': best[1] >= mid, 'tu_dong': tu_dong, 'thong_bao': self.thong_bao()}
+
+    def the(self, tt, now):
+        return {'st': 'ready' if tt.get('today') else 'wait', 'off': False,
+                'text': ('Đã có báo cáo hôm nay' if tt.get('today') else 'Chưa có báo cáo hôm nay') + (', Telegram đã nối' if tt.get('thong_bao') else ', chưa nối Telegram'),
+                'detail': ('Báo cáo gần nhất: %s (%s).' % (tt['last'], luc_truoc(tt['last_t'], now))) if tt.get('last')
+                else 'Chưa có báo cáo nào trong _DAU-NAO\\Bao-cao. Phòng Báo Cáo tự lập báo cáo sau %s mỗi sáng, hoặc bấm Lập báo cáo ngay.' % gio_chu(self.gio)}
+
+    def hen(self, tt, now):
+        """Báo cáo sáng: sau giờ đã đặt mà hôm nay chưa có bản tự động thì lập. Nhắc việc: thứ hai tới thứ sáu, trong năm phút đầu của giờ nhắc,
+        mỗi ngày một lần."""
+        d = datetime.datetime.fromtimestamp(now)
+        ra = []
+        if (d.hour, d.minute) >= self.gio and not tt.get('tu_dong') and self.san_sang():
+            ra.append('lap-bao-cao')
+        if d.weekday() < 5 and self.gio_nhac <= (d.hour, d.minute) < (self.gio_nhac[0], self.gio_nhac[1] + 5) and self._nhac != d.date():
+            self._nhac = d.date()
+            ra.append('nhac-viec')
+        return ra
+
+    def lam(self, lenh, tt, gia_tri=''):
+        if lenh == 'lap-bao-cao':
+            return {'msg': 'Phòng Báo Cáo đã lập ' + self.lap(True)}
+        if lenh == 'nhac-viec':
+            self.nhac()
+            return {'msg': 'Đã nhắc việc.'}
+        return Phong.lam(self, lenh, tt, gia_tri)
 
     def ten_file(self, now, auto):
         return 'Bao-cao-' + now.strftime('%Y-%m-%d') + ('' if auto else now.strftime('-%H%M')) + '.md'

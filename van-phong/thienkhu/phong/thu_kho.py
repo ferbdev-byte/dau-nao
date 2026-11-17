@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Phòng Sao Lưu: chép kho ra cloud và ổ ngoài bằng rclone.
 
-Đây là một toà có sẵn trên trang (mã `backup`): trang tự vẽ nó, nên phòng này không nằm trong `server.PHONG`.
+Đây là một toà có sẵn trên trang (mã `backup`): trang vẽ nó ở lô cố định, nên phòng này không nằm trong `server.PHONG`.
+Vòng lặp chung của phòng ban chạy nó; sao lưu đêm là lịch hẹn giờ của chính phòng (`hen`), mỗi ngày một lần trong năm phút đầu của giờ đã đặt.
 Sao lưu chỉ chép một chiều từ kho ra; bản cũ của file bị ghi đè được giữ trong `Kho-cu`. Phòng không bao giờ xoá gì trong kho.
 
 Nối cloud: phòng chỉ bảo rclone mở trang đăng nhập của Google trong trình duyệt trên máy chủ. Người điều hành tự đăng nhập ở đó.
@@ -11,7 +12,7 @@ import datetime
 import os
 import threading
 
-from . import Phong
+from . import Phong, gio_chu, luc_truoc
 
 
 class ThuKho(Phong):
@@ -19,7 +20,7 @@ class ThuKho(Phong):
     vai_tro = 'Phòng Sao Lưu: chép kho ra cloud và ổ ngoài'
     HAN_DANG_NHAP = 300      # giây chờ người điều hành đăng nhập Google trong trình duyệt
 
-    def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None):
+    def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None, gio=(22, 0)):
         self.kho, self.dich, self.nhat_ky, self.remote, self.bo_qua = kho, dich, nhat_ky, remote, tuple(bo_qua)
         self.chay, self.bao, self.nhan, self.bao_loi = chay, bao, nhan, bao_loi
         # dich() → (đường dẫn rclone hoặc None, có remote cloud không, (gốc ổ ngoài, nhãn) hoặc None)
@@ -29,6 +30,7 @@ class ThuKho(Phong):
         self.chay_noi, self.khoa_noi = chay_noi, threading.Lock()
         self._noi = {'tt': '', 'loi': '', 'link': ''}   # tt: rỗng, 'dang-cho', 'xong' hoặc 'loi'
         self._dich, self._dich_luc = (None, False, None), 0
+        self.gio, self._tu_dong = tuple(gio), None     # giờ sao lưu tự động mỗi đêm; ngày đã tới lượt tự động gần nhất
 
     def dau(self):
         return {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': ''}
@@ -41,11 +43,37 @@ class ThuKho(Phong):
                 'cloud': tg[1], 'ext': tg[2][1] if tg[2] else None, 'running': self.khoa.locked(),
                 'noi': self._noi['tt'], 'noi_loi': self._noi['loi'], 'noi_link': self._noi['link']}
 
+    def the(self, tt, now):
+        if not tt.get('installed'):
+            return {'st': 'off', 'off': True, 'text': 'Chưa cài rclone',
+                    'detail': 'Chưa cài rclone nên kho chưa được sao lưu lên cloud. Cho Claude biết cloud đang dùng là hãng nào.'}
+        last = tt.get('last')
+        cu = not last or now - last > 93600
+        st = 'wait' if cu else 'ready'
+        chu = (('Bản sao lưu đã cũ: ' if cu else 'Sao lưu gần nhất ') + luc_truoc(last, now)) if last else 'Đã cài rclone, chưa có lần sao lưu nào'
+        ct = 'rclone đã cài.' + ((' Nhật ký sao lưu cập nhật %s.' % luc_truoc(last, now)) if last else ' Chưa có nhật ký sao lưu.')
+        ct += ' Nơi nhận: %s; %s. Máy chủ tự sao lưu lúc %s.' % (
+            'Google Drive đã nối' if tt.get('cloud') else 'cloud chưa nối, đăng nhập Google Drive ở toà Cloud',
+            ('ổ ngoài %s đang cắm' % tt['ext']) if tt.get('ext') else 'chưa cắm ổ ngoài nhãn SAOLUU', gio_chu(self.gio))
+        if not tt.get('cloud') and not tt.get('ext'):
+            st, chu = 'wait', 'Đã cài rclone, chưa có nơi nhận bản sao lưu'
+        if tt.get('running'):
+            chu = 'Đang sao lưu'
+        return {'st': st, 'off': False, 'text': chu, 'detail': ct}
+
+    def hen(self, tt, now):
+        """Sao lưu tự động: một lần mỗi ngày, trong năm phút đầu của giờ đã đặt. Lúc đó chưa có nơi nhận thì bỏ qua ngày đó."""
+        d = datetime.datetime.fromtimestamp(now)
+        if not self.gio <= (d.hour, d.minute) < (self.gio[0], self.gio[1] + 5) or self._tu_dong == d.date():
+            return []
+        self._tu_dong = d.date()
+        return ['sao-luu-tu-dong'] if tt.get('cloud') or tt.get('ext') else []
+
     def lenh(self, tt):
         return [('sao-luu', 'Sao lưu ngay')] + ([('ngat-drive', 'Ngắt Google Drive')] if tt.get('cloud') else [('noi-drive', 'Đăng nhập Google Drive')])
 
     def lam(self, lenh, tt):
-        lam = {'sao-luu': self.sao_luu, 'noi-drive': self.noi_drive, 'ngat-drive': self.ngat_drive}.get(lenh)
+        lam = {'sao-luu': self.sao_luu, 'noi-drive': self.noi_drive, 'ngat-drive': self.ngat_drive, 'sao-luu-tu-dong': lambda: self.sao_luu(True)}.get(lenh)
         return lam() if lam else Phong.lam(self, lenh, tt)
 
     def noi_drive(self):
