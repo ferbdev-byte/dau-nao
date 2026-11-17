@@ -757,7 +757,7 @@ def xu_ly(kho, db, nguoi, phieu):
         chac = chac and bool(ds) and quyen(nguoi, ds[0]) != 'an'
         ds = [x for x in ds if quyen(nguoi, x) != 'an'][:SO_KET_QUA]      # giấy tờ mảng khác: không kể ra, kể cả tên
         if not ds:
-            return {'tt': 'khong-thay', 'loi': 'Không thấy tài liệu nào khớp với "%s". Thử tên khách, số hợp đồng hoặc địa chỉ.' % hoi}, None, None
+            return {'tt': 'khong-thay', 'loi': 'Không thấy tài liệu nào khớp với "%s" trong phần bạn được xem. File vừa gửi lên cần vài phút mới tìm được. Thử tả khác (tên khách, số hợp đồng, địa chỉ); chắc chắn có mà vẫn không thấy thì hỏi người điều hành, có thể file thuộc mảng bạn chưa được giao.' % hoi}, None, None
     if not chac:
         return {'tt': 'chon', 'ds': [_gon(d, nguoi) for d in ds]}, None, None
     d = ds[0]
