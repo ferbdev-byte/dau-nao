@@ -52,6 +52,7 @@ Những điều AI tuyệt đối không được làm:
 
 - **Đọc trước khi sửa:** mục Tóm tắt, Nguyên tắc và Bất biến của `docs/KIEN-TRUC.md`; `docs/GIAO-THUC.md` nếu đụng hộp thư; `docs/DESIGN.md` nếu đụng giao diện. Mã trái Nguyên tắc hay Bất biến là mã sai.
 - **Ba vòng:** quy tắc thuần viết vào `van-phong/thienkhu/mien.py` (không đụng đĩa, mạng); phần đụng đĩa hay mạng viết thành bộ chuyển riêng; phần lắp ráp (vòng lặp, `/api`) nằm trong `van-phong/thienkhu/may_chu/`, mỗi việc một file; `server.py` chỉ nạp các phần rồi chạy.
+- **Đổi chỗ nhận dữ liệu từ ngoài** (phiếu hộp thư, cổng `/api`, đăng nhập, phân quyền, file người dùng gửi lên, lời gọi AI): rà theo `docs/ky-nang-dev/security-review/SKILL.md` trước khi đẩy.
 - **Mỗi thay đổi kèm kiểm thử** trong `tests/` (mỗi vùng một file `test_*.py`; đổi dạng một file trong hộp thư thì thêm mẫu ở `tests/mau-hop-thu`); chạy hết bằng `python van-phong/test_server.py`. Trước khi đẩy: `python van-phong/src/build.py`, `python van-phong/src/build.py --check`, `python van-phong/test_server.py` đều phải qua.
 - **Giao diện:** sửa trong `van-phong/src`, không sửa `index.html`. Dùng biến trong `src/css/nen.css`. Ở chế độ trực tiếp, trang chỉ hiện số liệu đo được thật; số liệu ví dụ chỉ dùng ở chế độ mô phỏng và phải ghi rõ là mô phỏng.
 - **Giao thức hộp thư chỉ được thêm**, không đổi nghĩa cái đã có.
