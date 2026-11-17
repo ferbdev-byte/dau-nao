@@ -183,7 +183,8 @@ mkStar('kho',E.kho.col,KHO.x,KHO.z,'Kho hồ sơ',{w:11,d:7,top:3.5,lz:-3.5,at:1
   const m=new THREE.Mesh(new THREE.PlaneGeometry(8,1),new THREE.MeshBasicMaterial({map:orgTex}));m.position.set(0,2.6,-3.42);g.add(m);box(g,8.2,1.16,.1,M.dark,0,2.6,-3.5)}});
 let khoN=-1;
 function khoFill(n){n=clamp(n,6,khoDocs.length);if(n===khoN)return;khoN=n;khoDocs.forEach((m,i)=>{m.visible=i<n})}
-function setOrg(t,n){ORG=String(t).slice(0,60);SYS=String(n||gon(ORG)).slice(0,40);document.title=ORG;$('org').textContent=ORG;E.brain.name=SYS;STAR.brain.label.userData.set(SYS);drawOrg()}
+function setOrg(t,n){ORG=String(t).slice(0,60);SYS=String(n||gon(ORG)).slice(0,40);document.title=(document.documentElement.dataset.tram==='1'?'Bàn Việc ':'')+ORG;   /* Bàn Việc: tiêu đề luôn bắt đầu bằng "Bàn Việc", máy tìm lại đúng cửa sổ đang mở */
+$('org').textContent=ORG;E.brain.name=SYS;STAR.brain.label.userData.set(SYS);drawOrg()}
 setOrg(ORG,SYS);
 /* cloud: nơi nhận bản sao lưu ở bên ngoài, vẽ thành một đám mây trên cột */
 mkStar('cloud',E.cloud.col,24,-9,'Cloud',{w:4,d:3.4,top:7.6,at:5.4,lamp:[1.3,.55,1.1],build:(g,s,root)=>{box(root,4,.06,3.4,L(mix(0x5a9cff,.8)),0,.33,0);
