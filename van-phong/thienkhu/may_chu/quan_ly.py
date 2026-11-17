@@ -495,6 +495,8 @@ def ql_truc():
         dong = {'luc': time.time(), 'ma': v['ma'], 'mang': v['mang'], 'viec': v['mo_ta'], 'quyet': q,
                 'nghia': v['lua_chon'].get(q, 'để nguyên' if QL_TU_QUYET else 'chuyển lên chủ'), 'ly_do': ly, 'ket_qua': kq}
         QL['qd'].append(dong)
+        if mang in ('khd', 'kh', 'khs'):      # kế hoạch mang theo quyết định gần nhất của quản lý: MausBot xem được vì sao bị bỏ
+            mc.ke_hoach.kh_ghi_quan_ly(ma.split(':')[0], dong['nghia'], ly)
         QL_TK['luc'] = 0
         try:
             quan_ly.ghi_so(SO_QD, dong)

@@ -41,6 +41,16 @@ def kh_luu(kh):
         logerr()
 
 
+def kh_ghi_quan_ly(kid, nghia, ly_do):
+    """Ghi vào kế hoạch quyết định gần nhất của quản lý về nó (duyệt, giao lại, dừng, bỏ, soát), để trang và MausBot thấy vì sao."""
+    with kh_lock:
+        kh = KE_HOACH.get(kid)
+        if kh is None:
+            return
+        kh['quan_ly'] = {'nghia': str(nghia or '')[:200], 'ly_do': str(ly_do or '')[:300], 'luc': time.time()}
+        kh_luu(kh)
+
+
 def kh_lap(kh_id):
     """Chay trong luong rieng: nho dau nao lap ke hoach, kiem bang ma, luu lai cho chu duyet."""
     try:
