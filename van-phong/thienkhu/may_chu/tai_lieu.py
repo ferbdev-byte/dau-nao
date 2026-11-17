@@ -139,6 +139,8 @@ def tl_tick():
                 except Exception:
                     logerr()
             tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
+            if tra.get('tt') == 'khong-thay' and phieu.get('hoi'):
+                tra = tl_doan(n, phieu, tra)
             tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
             mc.dong_bo.st_day(n)
             if giao:
@@ -150,6 +152,23 @@ def tl_tick():
                 emit('doc', '%s xin tài liệu “%s” trong %s, chờ duyệt' % (n, cho['ten'], tai_lieu.noi_o(cho)), owner=n)
             elif giao:
                 emit('doc', '%s lấy tài liệu “%s” từ %s' % (n, giao['ten'], tai_lieu.thu_muc_xem(giao)), owner=n)
+
+
+def tl_doan(n, phieu, tra):
+    """Gõ chữ không khớp file nào: nhờ đầu não đoán theo ý trên tên, mục và tóm tắt các tài liệu người này được xem (phân quyền giữ nguyên).
+    Chỉ đưa danh sách để người đó chọn, không tự giao. Đầu não không chạy được thì trả lời không thấy như cũ."""
+    if not os.path.exists(CLAUDE):
+        return tra
+    ds = tai_lieu.ung_vien(TL_DB, n)
+    if not ds:
+        return tra
+    hoi = ' '.join(str(phieu.get('hoi') or '').split())[:tai_lieu.TOI_DA_HOI]
+    out, _hong = mc.tro_ly.dau_nao_nghi(tai_lieu.loi_doan(hoi, ds), 'so', doc_kho=False)
+    chon = tai_lieu.doc_doan(out, ds)
+    if not chon:
+        return tra
+    return {'tt': 'chon', 'ds': [tai_lieu._gon(d, n) for d in chon],
+            'loi': 'Không có file nào đúng chữ bạn gõ. Đây là các file có nội dung gần ý bạn nhất, bạn chọn file cần lấy.'}
 
 
 def ca_chot(now=None):
