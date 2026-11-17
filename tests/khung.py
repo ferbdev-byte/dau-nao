@@ -53,7 +53,7 @@ _ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, k
 srv.SO_TAY, srv.TIEN_LE = os.path.join(TMP, 'SO-TAY.md'), os.path.join(TMP, 'tien-le.jsonl')   # sổ tay và tiền lệ thử nằm ngoài kho thử
 srv.QL_FILE, srv.HOC_FILE = os.path.join(TMP, 'quan-ly-hoi-chu.json'), os.path.join(TMP, 'hoc-tung-ban.json')   # sổ việc đã chuyển lên chủ, mốc tự học của từng bàn
 srv.DL_FILE, srv.BT_FILE = os.path.join(TMP, 'dieu-le-de-xuat.json'), os.path.join(TMP, 'bao-thieu.json')   # điều lệ soạn sẵn chờ chủ duyệt, sổ báo thiếu
-srv.LL_FILE = os.path.join(TMP, 'lay-lai.json')   # sổ file đã xoá của các bàn nằm ngoài kho thử: nhật ký thử chỉ có sự kiện
+srv.LL_FILE, srv.CS_FILE = os.path.join(TMP, 'lay-lai.json'), os.path.join(TMP, 'drive-chia-se.json')   # sổ file đã xoá của các bàn nằm ngoài kho thử: nhật ký thử chỉ có sự kiện
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402,F401
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402,F401
 from thienkhu.phong.marketing import Marketing as PhongMarketing  # noqa: E402,F401
