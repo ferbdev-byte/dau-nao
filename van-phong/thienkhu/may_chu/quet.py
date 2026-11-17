@@ -57,6 +57,10 @@ def diff(prev, cur):
     # ma va du lieu van hanh cua trung tam (_DAU-NAO) khong phai ho so cua cong ty: khong dua vao nhat ky, tru bao cao
     bc = '_dau-nao' + os.sep + 'bao-cao' + os.sep
     changes = [c for c in changes if not c[1].lower().startswith('_dau-nao' + os.sep) or c[1].lower().startswith(bc)]
+    try:    # file của bàn bị xoá mà máy chủ còn giữ bản cũ: báo đúng bàn đó để tự lấy lại; xoá hàng loạt thì báo động (lay_lai.py). Trước khi cắt bớt danh sách
+        mc.lay_lai.ll_xoa([(rel, prev[rel]) for kind, rel, _size in changes if kind == 'file_del'], cur)
+    except Exception:
+        logerr()
     if len(changes) > 30:
         emit('bulk', '%d file thay đổi cùng lúc trong kho' % len(changes))
         changes = changes[:12]

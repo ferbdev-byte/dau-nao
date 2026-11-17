@@ -41,7 +41,8 @@ Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây
 
 - Làm việc bình thường trong thư mục đó. Lưu file là file tự về kho, không cần bấm gì.
 - Máy tắt hay mất mạng không sao; có mạng lại là đồng bộ tiếp.
-- Lỡ xoá hay ghi đè nhầm: máy chủ giữ bản cũ 90 ngày; báo người điều hành để lấy lại.
+- Lỡ xoá nhầm: mở Bàn Việc, trang Giấy tờ, mục File đã xoá, bấm Lấy lại. File về đúng chỗ cũ sau ít giây; chỗ đó đã có file khác thì bản lấy lại thêm chữ "(lấy lại)" vào tên.
+- Ghi đè nhầm, hay file xoá đã quá ba mươi ngày: máy chủ giữ bản cũ 90 ngày; báo người điều hành để lấy lại.
 
 ## Không để vào thư mục này
 

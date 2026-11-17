@@ -254,6 +254,7 @@ def snapshot(since):
             s['watch'].append({'muc': 'vua', 'ma': 'tran-ai', 'text': 'Hôm nay máy chủ đã gọi AI đủ %d lần, chạm trần.' % mc.tro_ly.AI_TRAN,
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})
         s['watch'] += mc.tai_lieu.tl_can_de_y()
+        s['watch'] += mc.lay_lai.ll_can_de_y()
         s['watch'] += mc.ban.gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
         s['watch'] += vong.can_de_y(s['now'])

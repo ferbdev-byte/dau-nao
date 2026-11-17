@@ -26,6 +26,7 @@ import webbrowser
 import ke_toan
 import gop_y
 import khoa
+import lay_lai
 import ngan_hang
 import tram
 
@@ -37,6 +38,7 @@ GUI_LEN = 'Gui-len'                       # file người dùng thả vào Bàn 
 GUI_TOI_DA = 300 * 1024 * 1024
 NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ, ai, lời)
 VIEC = {}                                 # tác nhân -> lời gần nhất
+DA_KE = set()                             # file máy chủ vừa lấy lại đã ghi vào nhật ký
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
 TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
        '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
@@ -202,8 +204,16 @@ def trang_thai():
         pass
     gui.sort(key=lambda x: -x['luc'])
     song = sum(1 for th in S['luong'] if th.is_alive())
+    try:
+        ll = lay_lai.xem(S['thu_muc'])
+    except OSError:
+        ll = {'ds': [], 'so': 0, 'hom_nay': 0, 'loat': [], 'vua': []}
+    for v in ll['vua']:              # máy chủ vừa chép lại file: ghi một dòng vào nhật ký của máy này, mỗi file một lần
+        if (v['ma'], v['cho'], v['ten']) not in DA_KE:
+            DA_KE.add((v['ma'], v['cho'], v['ten']))
+            ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
+            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
@@ -383,6 +393,19 @@ class H(http.server.BaseHTTPRequestHandler):
             ghi('tram', 'Đã gửi một góp ý cho người điều hành')
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
+        if self.path == '/api/lay-lai':          # xin máy chủ chép lại file đã xoá: một file, một loạt xoá hàng loạt, hay tất cả
+            try:
+                if b.get('bao') is not None:
+                    ma, so = lay_lai.xin(S['thu_muc'], bao=str(b.get('bao'))[:40], duong=str(b.get('duong', ''))[:400])
+                else:
+                    ma, so = lay_lai.xin(S['thu_muc'], loat=str(b['loat'])[:40] if b.get('loat') else None, tat_ca=b.get('tat_ca') is True)
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không ghi được phiếu xin lấy lại: %s' % e})
+            ghi('tram', 'Xin lấy lại %s đã xoá' % ('1 file' if so == 1 else '%d file' % so))
+            day_ngay(tram.HOP_THU)
+            return self._json(200, {'ok': True, 'ma': ma, 'so': so})
         if self.path == '/api/chon-chung':       # Bàn Việc chưa tự tìm ra thư mục Chung: người dùng dán đường dẫn lấy trong Syncthing của máy này
             if not callable(S.get('luu_chung')):
                 return self._json(200, {'loi': 'Bàn Việc này chưa nhận được việc chỉ chỗ thư mục Chung.'})

@@ -20,9 +20,16 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 ## Một nhân viên báo mất file hoặc ghi đè nhầm
 
-1. Kho giữ bản cũ 90 ngày trong `C:\Kho\Nhan-vien\<Tên>\.stversions`: phòng Đồng Bộ tự bật cho mọi thư mục nhân viên. Tìm file ở đó, tên có kèm ngày giờ.
-2. Chép bản cũ ra chỗ khác cho nhân viên xem trước. Không ghi đè thẳng vào thư mục của họ.
-3. Quá 90 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
+1. Xoá nhầm trong ba mươi ngày qua: người đó tự lấy lại trong Bàn Việc, trang Giấy tờ, mục File đã xoá, bấm Lấy lại. File về đúng chỗ cũ.
+2. Ghi đè nhầm, hay file không có trong mục đó: kho giữ bản cũ 90 ngày trong `C:\Kho\Nhan-vien\<Tên>\.stversions`: phòng Đồng Bộ tự bật cho mọi thư mục nhân viên. Tìm file ở đó, tên có kèm ngày giờ.
+3. Chép bản cũ ra chỗ khác cho nhân viên xem trước. Không ghi đè thẳng vào thư mục của họ.
+4. Quá 90 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
+
+## Trang điều hành báo một bàn xoá hàng loạt
+
+1. Hỏi người đó có cố ý xoá không.
+2. Xoá nhầm: người đó mở Bàn Việc, trang Giấy tờ, mục File đã xoá, bấm Lấy lại cả loạt. Báo động tự tắt khi các file đó đã có lại.
+3. Nghi máy bị phá hay mã độc: làm như mục dưới. Không xoá gì trong kho; bản cũ vẫn nằm trong `.stversions`.
 
 ## Nghi có mã độc mã hoá file trên máy một nhân viên
 
