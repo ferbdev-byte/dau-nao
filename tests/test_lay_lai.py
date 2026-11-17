@@ -382,6 +382,30 @@ class FileNgoaiThuMucLamViec(unittest.TestCase):
     def chep(self, *p):
         return os.path.join(self.tm, 'Ngoai-thu-muc', *p)
 
+    def test_ban_40_don_sach_ban_chep_goc_de_nguyen(self):
+        viet(os.path.join(self.dt, 'Hop dong', 'HD 12.docx'), 'hợp đồng')
+        viet(os.path.join(self.tv, 'Hoa don.pdf'), 'hoá đơn')
+        self.assertEqual(self.ng.luot(), 2)
+        viet(self.chep('Desktop', 'tu de.txt'), 'người dùng tự để')                                 # không do Bàn Việc chép: giữ
+        self.assertEqual(ngoai.don_sach(self.tm, self.ng.so_file), 2)
+        self.assertFalse(os.path.exists(self.chep('Tai-ve')))
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'Hop dong')))
+        self.assertTrue(os.path.isfile(self.chep('Desktop', 'tu de.txt')))
+        self.assertTrue(os.path.isfile(os.path.join(self.dt, 'Hop dong', 'HD 12.docx')))         # gốc để nguyên
+        self.assertFalse(os.path.exists(self.ng.so_file))
+        self.assertEqual(ngoai.don_sach(self.tm, self.ng.so_file), 0)
+
+    def test_ban_40_cho_bo_vao_va_loi_tat_tren_desktop(self):
+        d = ngoai.cho_bo_vao(self.tm, 'Gui-len', self.dt)
+        self.assertTrue(os.path.isdir(os.path.join(self.tm, 'Gui-len')))
+        lt = os.path.join(self.dt, ngoai.LOI_TAT)
+        with open(lt, encoding='utf-8') as f:
+            self.assertIn(os.path.abspath(d).replace('\\', '/'), f.read())
+        viet(lt, 'người dùng sửa')
+        ngoai.cho_bo_vao(self.tm, 'Gui-len', self.dt)                                                # có rồi thì để nguyên
+        with open(lt, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'người dùng sửa')
+
     def test_chep_ban_goc_de_nguyen(self):
         viet(os.path.join(self.dt, 'Bao gia Hoa Phat.xlsx'), 'báo giá')
         viet(os.path.join(self.dt, 'Hop dong', 'HD 12.docx'), 'hợp đồng')

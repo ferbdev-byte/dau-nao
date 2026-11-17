@@ -929,11 +929,16 @@ def chay_ca(c, nen=False, vua_cai=False):
                                                                    'ghi': lambda s: giao_dien.ghi('tram', s)}).start()
         except Exception as e:
             print('Không bật được giữ tạm file trên máy này: %s' % e, flush=True)
-        try:   # tài liệu lưu ra Desktop, Tài liệu, Tải về mà quên kéo vào: chép một bản vào Ngoai-thu-muc để lên máy chủ, gốc để nguyên
-            ng = giao_dien.S['ngoai'] = ngoai.Ngoai(c['thu_muc'], os.path.join(os.path.dirname(os.path.dirname(kho)), 'ngoai', os.path.basename(kho) + '.json'))
-            threading.Thread(target=ng.vong, daemon=True, kwargs={'ghi': lambda s: giao_dien.ghi('tram', s)}).start()
+        try:   # bản 40: thôi tự chép file ngoài thư mục làm việc (lấy nhầm giấy tờ riêng); bỏ các bản đã chép, gốc để nguyên
+            n = ngoai.don_sach(c['thu_muc'], os.path.join(os.path.dirname(os.path.dirname(kho)), 'ngoai', os.path.basename(kho) + '.json'))
+            if n:
+                giao_dien.ghi('tram', 'Đã bỏ %d bản chép file ngoài thư mục làm việc (Ngoai-thu-muc); file gốc để nguyên' % n)
         except Exception as e:
-            print('Không bật được phần file ngoài thư mục làm việc: %s' % e, flush=True)
+            print('Không dọn được Ngoai-thu-muc: %s' % e, flush=True)
+        try:   # chỗ để người dùng tự bỏ file vào: Gui-len trong thư mục làm việc, lối tắt "Gửi lên máy chủ" trên Desktop
+            ngoai.cho_bo_vao(c['thu_muc'], giao_dien.GUI_LEN)
+        except Exception as e:
+            print('Không tạo được thư mục Gui-len: %s' % e, flush=True)
     try:      # Google Drive của người dùng: tự đăng nhập trên máy này, Drive về thư mục làm việc rồi về máy chủ
         dv = giao_dien.S['drive'] = drive_ban.DriveBan(c['thu_muc'], lambda: giao_dien.S.get('chung') or chung or '')
         dv.day = lambda: st_quet_ngay(c['thu_muc'], (tram.HOP_THU,))
