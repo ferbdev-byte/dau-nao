@@ -19,7 +19,7 @@ import time
 import unicodedata
 import zipfile
 
-from . import ocr
+from . import mien, ocr
 
 XIN, TRA, NHAN = 'xin', 'tra', 'Tai-lieu-nhan'
 LUU_TRU, MAT = 'Luu-tru', 'Mat'   # kho chỉ nằm trên máy chủ; thư mục con Mat thì chủ duyệt mới đưa
@@ -720,12 +720,7 @@ def _ten_sach(t):
 
 def ghi_gan(db, ds, tra_loi_text, now_ts):
     """Ghi kết quả đầu não đặt tên vào sổ. Tài liệu đầu não không trả lời được đánh dấu đã thử, để không hỏi mãi. Trả về số tài liệu có tên mới."""
-    m = re.search(r'\[.*\]', tra_loi_text or '', re.S)
-    try:
-        j = json.loads(m.group(0)) if m else []
-    except ValueError:
-        j = []
-    theo = {int(x['so']): x for x in j if isinstance(x, dict) and str(x.get('so', '')).lstrip('-').isdigit()} if isinstance(j, list) else {}
+    theo = {int(x['so']): x for x in mien.mang_json(tra_loi_text) if str(x.get('so', '')).lstrip('-').isdigit()}
     c = mo(db)
     n = 0
     try:
