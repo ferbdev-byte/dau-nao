@@ -420,6 +420,8 @@ class ChiaMucDriveChung(unittest.TestCase):
                 shutil.rmtree(p, ignore_errors=True)
                 self.addCleanup(shutil.rmtree, p, True)
 
+        self.addCleanup(shutil.rmtree, os.path.join(KHO, 'Luu-tru', '_Drive-chung'), True)
+
         def tra_lai():
             srv.CS_FILE, mc.dong_bo.st_day = cu[0], cu[2]
             mc.chia_se.CS.update(cu[1])
@@ -465,6 +467,38 @@ class ChiaMucDriveChung(unittest.TestCase):
         self.assertIn('1FoLdErAbCdE', mc.chia_se.CS['muc'])
         mc.chia_se.cs_chia('An', [], now + 120, cua_toi[1:2])                                               # đã có người xem: giữ trong sổ
         self.assertIn('1FoLdErAbCdE', mc.chia_se.CS['muc'])
+
+    def test_xoa_o_dau_may_chu_van_giu(self):
+        """Máy chủ là chủ bản: người giữ xoá file trên máy mình (hay xoá cả thư mục cho nhẹ ổ), file đó đã mất trên Drive, máy chủ vẫn còn,
+        người được chia sẻ vẫn thấy và lấy được, không ai duyệt. File sửa thì máy chủ nhận bản mới."""
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hồ sơ của A', 'muc': True}]
+        g = os.path.join(KHO, 'Nhan-vien', 'An', 'Google-Drive', 'Duoc-chia-se', 'Hồ sơ của A (fGhIjK)')
+        viet(os.path.join(g, 'Khach hang', 'Hop dong.docx'), 'hợp đồng')
+        viet(os.path.join(g, 'Bang gia.xlsx'), 'bảng giá cũ')
+        viet(os.path.join(g, '~$Bang gia.xlsx'), 'khoá của Excel')
+        mc.chia_se.cs_chia('An', ds, now)
+        mc.chia_se.cs_chia('Binh', ds, now)
+        self.assertEqual(mc.chia_se.cs_giu_ban(now), 2)
+        kho = os.path.join(KHO, 'Luu-tru', '_Drive-chung', 'Hồ sơ của A (fGhIjK)')
+        self.assertEqual(os.stat(os.path.join(kho, 'Bang gia.xlsx')).st_ino, os.stat(os.path.join(g, 'Bang gia.xlsx')).st_ino)   # liên kết cứng: không tốn thêm chỗ
+        self.assertEqual(mc.chia_se.cs_giu_ban(now), 0)                                                                      # không đổi: không làm lại
+        shutil.rmtree(os.path.join(g, 'Khach hang'))                                                                         # An xoá trên máy mình
+        os.remove(os.path.join(g, 'Bang gia.xlsx'))
+        viet(os.path.join(g, 'Bang gia.xlsx'), 'bảng giá mới hơn')                                                          # Syncthing đưa bản sửa: file mới thay chỗ
+        os.utime(os.path.join(g, 'Bang gia.xlsx'), (now + 60, now + 60))
+        self.assertEqual(mc.chia_se.cs_giu_ban(now + 60), 1)
+        with open(os.path.join(kho, 'Bang gia.xlsx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'bảng giá mới hơn')
+        self.assertTrue(os.path.isfile(os.path.join(kho, 'Khach hang', 'Hop dong.docx')))                                 # đã xoá bên máy An: máy chủ vẫn giữ
+        dm = mc.chia_se.cs_danh_muc('Binh')
+        self.assertEqual(sorted(x['duong'] for x in dm[0]['ds']), ['Bang gia.xlsx', 'Khach hang/Hop dong.docx'])
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'duong': 'Khach hang/Hop dong.docx'}, now)['tt'], 'da-giao')
+        q = mc.chia_se.tai_lieu.quyen
+        self.assertEqual(q('Binh', {'duong': os.path.join('Luu-tru', '_Drive-chung', 'Hồ sơ của A (fGhIjK)', 'Khach hang', 'Hop dong.docx'), 'khu': 'chia', 'chu': ''}), 'thang')
+        self.assertEqual(q('NhanvienE', {'duong': 'Luu-tru/_Drive-chung/Hồ sơ của A (fGhIjK)/Bang gia.xlsx', 'khu': 'chia', 'chu': ''}), 'duyet')
+        ke = [(r.replace(os.sep, '/'), k) for r, k, _c in mc.chia_se.tai_lieu._liet_ke(KHO) if '_Drive-chung' in r]
+        self.assertIn(('Luu-tru/_Drive-chung/Hồ sơ của A (fGhIjK)/Khach hang/Hop dong.docx', 'chia'), ke)                 # ô xin giấy tờ tìm ra, kể cả file đã xoá bên máy An
 
     def test_ban_khong_giu_van_nhin_va_lay_duoc(self):
         """A nghỉ, share cho An và Binh; An giữ bản trên máy chủ. Binh nhìn cả thư mục trên Bàn Việc và lấy file mình cần, không phải nhớ tên."""
