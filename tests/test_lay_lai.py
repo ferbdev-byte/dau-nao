@@ -388,13 +388,19 @@ class GuiLenMayChu(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'Du an X')))       # chưa gửi thì chưa vào thư mục làm việc
         self.assertEqual(self.hg.gui(now), 2)
         self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Du an X', 'Bao gia.xlsx')))
-        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'HD 12 (2).docx')))  # không đè
+        with open(os.path.join(self.tm, 'Gui-len', 'HD 12.docx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'mới')                                                   # bản sửa thay bản cũ, không sinh "(2)"
+        with open(os.path.join(self.hop, hop_gui.NHAT_KY), encoding='utf-8-sig') as f:
+            nk = f.read()
+        self.assertIn('Du an X/Bao gia.xlsx', nk)                                               # người dùng biết file đã đi đâu
+        self.assertEqual(self.hg.xem(now)['so_cho'], 0)                                         # sổ ghi không bị gửi lên
         self.assertFalse(os.path.exists(os.path.join(self.hop, 'Du an X')))
         self.assertEqual(self.hg.xem(now)['so_cho'], 0)
 
     def test_tu_gui_sau_gio_moi_ngay_mot_lan_tat_duoc(self):
         hom_nay = datetime.datetime.now().replace(second=0, microsecond=0)
         sang, chieu = hom_nay.replace(hour=9, minute=0).timestamp(), hom_nay.replace(hour=16, minute=31).timestamp()
+        self.hg.so['ngay'] = (hom_nay.date() - datetime.timedelta(days=1)).isoformat()         # hôm qua đã gửi
         self.assertFalse(self.hg.den_gio(sang))
         self.assertTrue(self.hg.den_gio(chieu))
         self.hg.gui(chieu, tu=True)
@@ -403,6 +409,9 @@ class GuiLenMayChu(unittest.TestCase):
         self.hg.dat(False)
         self.assertFalse(self.hg.den_gio(chieu))                                               # tắt: chỉ gửi khi bấm
         self.assertFalse(hop_gui.HopGui(self.tm, self.hg.so_file, self.hop).so['tu_gui'])      # nhớ qua lần mở sau
+        self.hg.dat(True)
+        self.hg.so['ngay'] = (hom_nay.date() - datetime.timedelta(days=2)).isoformat()         # hôm qua máy tắt trước 16:30
+        self.assertTrue(self.hg.den_gio(sang))                                                 # sáng nay mở máy là gửi bù
 
     def test_loi_tat_tao_moi_sua_ban_cu_de_nguyen_cua_nguoi_dung(self):
         lt = os.path.join(self.dt, hop_gui.LOI_TAT)

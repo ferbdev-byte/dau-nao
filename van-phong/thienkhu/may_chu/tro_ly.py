@@ -212,7 +212,7 @@ def loi_cli(r):
     return ''
 
 
-def dau_nao_nghi(loi, quy='so', doc_kho=True):
+def dau_nao_nghi(loi, quy='so', doc_kho=True, het_gio=420):
     """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. doc_kho=False: phien khong co cong cu nao, chi nghi tren chu dua vao.
     Tra ve (cau tra loi, loi neu hong)."""
     if not ai_xin(quy):
@@ -221,9 +221,9 @@ def dau_nao_nghi(loi, quy='so', doc_kho=True):
     try:
         r = subprocess.run([CLAUDE, '-p'] + rao, input=loi.encode('utf-8'),         # lời dặn qua stdin: dòng lệnh Windows có giới hạn độ dài
                            cwd=KHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           timeout=420, creationflags=NOWIN)
+                           timeout=het_gio, creationflags=NOWIN)
     except subprocess.TimeoutExpired:
-        return '', 'Đầu não nghĩ quá 7 phút nên em dừng lại. Viết mục tiêu gọn hơn rồi lập lại.'
+        return '', 'Đầu não nghĩ quá %d phút nên em dừng lại. Viết mục tiêu gọn hơn rồi lập lại.' % max(1, het_gio // 60)
     except OSError:
         return '', 'Không chạy được Claude trên máy chủ.'
     out = r.stdout.decode('utf-8', 'replace')

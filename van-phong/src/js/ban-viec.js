@@ -110,7 +110,7 @@ async function thaMuc(en){
   thaGui(ra,bao)}
 async function xinGui(b){
   if(window.gsap&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const r=$('xin-btn').getBoundingClientRect();tiaLua(r.left+r.width/2,r.top+6)}
-  $('xin-btn').disabled=true;$('xin-ds').innerHTML='';xinBao('cho','Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây.');
+  $('xin-btn').disabled=true;$('xin-ds').innerHTML='';xinBao('cho','Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây; gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút. Không cần bấm lại.');
   const j=await tramPost('/api/xin',b);if(j.loi){xinBao('xau',esc(j.loi));$('xin-btn').disabled=false;return}
   xinMa=j.ma;xinHet=Date.now()+180000}
 async function xinXem(){
@@ -290,7 +290,7 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
 function veHopGui(t){   /* thư mục Gửi lên máy chủ: file chờ gửi, tự gửi lúc 16:30 hay bấm Gửi ngay */
   const h=t.hop_gui;$('hg').hidden=!h;if(!h)return;
-  $('hg-tt').textContent=(h.so_cho?h.so_cho+' file đang chờ gửi.'+(h.tu_gui?' Tự gửi lúc '+h.gio+'.':' Bấm Gửi ngay khi muốn gửi.'):'Không có file nào đang chờ gửi.')+(h.luc?' Lần gửi gần nhất: '+h.so+' file, '+tramAgo(h.luc)+'.':'');
+  $('hg-tt').textContent=(h.so_cho?h.so_cho+' file đang chờ gửi.'+(h.tu_gui?' Tự gửi lúc '+h.gio+' (máy tắt lúc đó thì gửi khi mở lại).':' Bấm Gửi ngay khi muốn gửi.'):'Không có file nào đang chờ gửi.')+(h.luc?' Lần gửi gần nhất: '+h.so+' file, '+tramAgo(h.luc)+'.':'');
   $('hg-ds').innerHTML=(h.cho||[]).map(x=>'<li><span class="nd"><span class="tt" title="'+esc(x.ten)+'">'+esc(x.ten)+'</span><span class="tm">'+x.kb+' KB</span></span></li>').join('');
   $('hg-tu').checked=!!h.tu_gui;$('hg-gio').textContent=h.gio;$('hg-gui').disabled=!h.so_cho}
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
