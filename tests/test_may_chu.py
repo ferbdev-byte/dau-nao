@@ -668,6 +668,16 @@ class CuaMcp(unittest.TestCase):
         self.assertEqual(ra[7]['error']['code'], -32601)
         self.assertEqual(ra[8]['result'], {})
 
+    def test_ke_hoach_bi_bo_thi_mausbot_thay_ly_do(self):
+        kh = ke_hoach.moi('Đếm file trong thư mục của An để thử vòng giao việc', datetime.datetime.now())
+        kh.update(tt=ke_hoach.BO, quan_ly={'nghia': 'không duyệt, bỏ kế hoạch này', 'ly_do': 'Điều lệ chỉ duyệt việc giấy tờ.', 'luc': time.time()})
+        srv.KE_HOACH[kh['id']] = kh
+        self.addCleanup(srv.KE_HOACH.pop, kh['id'], None)
+        ra = self.chay(self.goi(1, 'xem_ke_hoach', {'ma': kh['id']}), self.goi(2, 'tinh_hinh'))
+        self.assertIn('Quản lý quyết gần nhất', ra[1]['result']['content'][0]['text'])
+        self.assertIn('không duyệt, bỏ kế hoạch này. Lý do: Điều lệ chỉ duyệt việc giấy tờ.', ra[1]['result']['content'][0]['text'])
+        self.assertIn('Lý do quản lý bỏ: Điều lệ chỉ duyệt việc giấy tờ.', ra[2]['result']['content'][0]['text'])
+
     def test_may_chu_khong_chay_thi_bao_ro(self):
         s = socket.socket()
         s.bind(('127.0.0.1', 0))

@@ -996,6 +996,18 @@ class TuQuyetHet(unittest.TestCase):
         self.assertEqual(kh['tt'], ke_hoach.BO)
         self.assertTrue(any('Quản lý bỏ kế hoạch' in e.get('text', '') for e in srv.snapshot(0)['events']))
 
+    def test_ke_hoach_mang_ly_do_cua_quan_ly(self):
+        kh = self.ke_hoach(ke_hoach.CHO_DUYET)
+        cu = dict(srv.QL_MANG)
+        srv.QL_MANG.clear()
+        srv.QL_MANG['khd'] = (lambda: [v for v in cu['khd'][0]() if v['ma'] == 'khd:' + kh['id']], cu['khd'][1])   # chỉ kế hoạch của bài này
+        self.tra_loi([{'ma': 'khd:' + kh['id'], 'quyet': 'bo', 'ly_do': 'Điều lệ chỉ duyệt việc giấy tờ; đây là việc thử máy.'}])
+        self.assertEqual(srv.ql_truc(), 1)
+        self.assertEqual(kh['tt'], ke_hoach.BO)
+        self.assertEqual((kh['quan_ly']['nghia'], kh['quan_ly']['ly_do']), ('không duyệt, bỏ kế hoạch này', 'Điều lệ chỉ duyệt việc giấy tờ; đây là việc thử máy.'))
+        (k,) = [x for x in srv.kh_ds() if x['id'] == kh['id']]
+        self.assertEqual(k['quan_ly']['ly_do'], 'Điều lệ chỉ duyệt việc giấy tờ; đây là việc thử máy.')     # lên /api/state cho trang và cửa MCP
+
     def test_quan_ly_dung_ke_hoach_khi_buoc_bi_tra_lai(self):
         kh = self.ke_hoach(ke_hoach.DANG_CHAY, ke_hoach.B_TRA_LAI, 'Chưa làm được: không thấy file.')
         (v,) = [x for x in srv.ql_viec_ke_hoach() if x['ma'] == 'kh:%s:1' % kh['id']]

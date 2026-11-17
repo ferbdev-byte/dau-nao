@@ -31,14 +31,16 @@ CONG_CU = [
     {'name': 'giao_viec_lon',
      'description': 'Giao một việc lớn cho đầu não của máy chủ. Đầu não chia thành các bước cho từng bàn, quản lý duyệt theo điều lệ công ty, '
                     'rồi máy chủ tự giao từng bước. Việc ngoài khuôn khổ (chuyển tiền, ký kết, gửi ra ngoài, xoá dữ liệu...) sẽ bị quản lý bỏ. '
-                    'Trả về mã kế hoạch để xem lại bằng xem_ke_hoach.',
+                    'Trả về mã kế hoạch để xem lại bằng xem_ke_hoach; kế hoạch bị bỏ thì xem_ke_hoach cho biết lý do của quản lý, '
+                    'sửa mục tiêu cho hợp điều lệ rồi giao lại.',
      'inputSchema': {'type': 'object', 'properties': {'muc_tieu': {
          'type': 'string', 'minLength': 15, 'maxLength': 1500,
          'description': 'Mục tiêu viết rõ bằng tiếng Việt: cần làm gì, cho ai, hạn khi nào.'}},
          'required': ['muc_tieu'], 'additionalProperties': False},
      'annotations': {'title': 'Giao việc lớn', 'readOnlyHint': False, 'destructiveHint': False, 'openWorldHint': False}},
     {'name': 'xem_ke_hoach',
-     'description': 'Xem một kế hoạch theo mã (các bước, ai làm, đã tới đâu, kết quả báo về). Không ghi mã thì liệt kê các kế hoạch gần nhất. Chỉ đọc.',
+     'description': 'Xem một kế hoạch theo mã (các bước, ai làm, đã tới đâu, kết quả báo về, quản lý quyết gì và vì sao). '
+                    'Không ghi mã thì liệt kê các kế hoạch gần nhất. Chỉ đọc.',
      'inputSchema': {'type': 'object', 'properties': {'ma': {'type': 'string', 'description': 'Mã kế hoạch, ví dụ kh-20261117-090000'}},
                      'additionalProperties': False},
      'annotations': {'title': 'Xem kế hoạch', 'readOnlyHint': True, 'openWorldHint': False}},
@@ -89,8 +91,10 @@ def tinh_hinh(_a):
         L += ['', 'Kế hoạch gần nhất:']
         for k in kh[:6]:
             b = k.get('buoc') or []
-            L.append('- %s “%s”: %s, %d/%d bước xong' % (k.get('id'), gon(k.get('muc_tieu'), 90), KH.get(k.get('tt'), k.get('tt')),
-                                                       sum(1 for x in b if x.get('tt') == 'xong'), len(b)))
+            q = k.get('quan_ly') or {}
+            L.append('- %s “%s”: %s, %d/%d bước xong%s' % (k.get('id'), gon(k.get('muc_tieu'), 90), KH.get(k.get('tt'), k.get('tt')),
+                                                         sum(1 for x in b if x.get('tt') == 'xong'), len(b),
+                                                         ('. Lý do quản lý bỏ: ' + gon(q.get('ly_do'), 200)) if k.get('tt') == 'bo' and q.get('ly_do') else ''))
     w = s.get('watch') or []
     L += ['', 'Cần để ý:' if w else 'Cần để ý: không có gì.']
     L += ['- %s' % gon(x.get('text'), 200) for x in w[:12]]
@@ -121,6 +125,9 @@ def xem_ke_hoach(a):
                                              ('. Kết quả: ' + gon(b.get('ket_qua'), 400)) if b.get('ket_qua') else ''))
     if k.get('ghi_chu'):
         L.append('Ghi chú của đầu não: ' + gon(k.get('ghi_chu'), 300))
+    q = k.get('quan_ly') or {}
+    if q.get('nghia'):
+        L.append('Quản lý quyết gần nhất (%s): %s. Lý do: %s' % (luc(q.get('luc')), q['nghia'], gon(q.get('ly_do'), 300) or 'không ghi'))
     return '\n'.join(L), False
 
 
@@ -158,7 +165,7 @@ def mot_tin(m):
         return tra(m['id'], {'protocolVersion': v if v in PHIEN_BAN else PHIEN_BAN[0], 'capabilities': {'tools': {'listChanged': False}},
                              'serverInfo': {'name': 'bao-long-may-chu', 'title': 'Máy chủ Bảo Long Scrap', 'version': '1'},
                              'instructions': 'Dùng tinh_hinh để xem công ty, giao_viec_lon để giao việc qua quản lý (quản lý duyệt theo điều lệ), '
-                                             'xem_ke_hoach để theo dõi. Không giao được việc ngoài khuôn khổ.'})
+                                             'xem_ke_hoach để theo dõi và xem vì sao quản lý bỏ một kế hoạch. Không giao được việc ngoài khuôn khổ.'})
     if viec == 'ping':
         return tra(m['id'], {})
     if viec == 'tools/list':
