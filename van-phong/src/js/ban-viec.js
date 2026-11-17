@@ -281,9 +281,13 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
     (d.loi&&!dang?(tt?'<br>':'')+'<span class="loi">'+esc(d.loi)+'</span>':'')+
     ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'')+
     (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'')+
-    (d.noi&&!dang&&Array.isArray(d.chu_duoc)?'<br>'+(d.chu_duoc.length?'Đang lấy mục do '+d.chu_duoc.map(esc).join(', ')+' chia sẻ'+(d.cua_toi?', và Drive của tôi.':'; Drive riêng của bạn và mục người khác chia sẻ thì không lấy.'):'Chưa lấy gì: bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn ở danh sách dưới.'):'');
+    (d.noi&&!dang&&(d.theo_link||(d.chon_link||[]).length)?'<br>Chỉ lấy đúng các thư mục chọn theo link bên dưới; mục khác trong Drive, kể cả mục cùng người đó chia sẻ, không lấy.':'')+
+    (d.noi&&!dang&&!d.theo_link&&!(d.chon_link||[]).length&&Array.isArray(d.chu_duoc)?'<br>'+(d.chu_duoc.length?'Đang lấy mục do '+d.chu_duoc.map(esc).join(', ')+' chia sẻ'+(d.cua_toi?', và Drive của tôi.':'; Drive riêng của bạn và mục người khác chia sẻ thì không lấy.'):'Chưa lấy gì: bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn ở danh sách dưới.'):'');
+  /* lấy đúng thư mục theo link: chọn theo link thì không lấy theo người chia sẻ nữa */
+  const lk=d.chon_link||[];$('dr-lk').hidden=!d.noi||d.xong;
+  $('dr-lk-ds').innerHTML=lk.map(m=>'<li><span class="nd"><span class="tt">Thư mục …'+esc(m.slice(-6))+'</span><span class="tm">'+esc(m)+'</span></span><small class="dr-dang">Đang lấy</small><button type="button" class="btn" data-dr-link="'+esc(m)+'">Thôi lấy</button></li>').join('');
   /* ai đã chia sẻ gì cho bàn này: bấm Lấy cạnh đúng người (không cần biết trước email). Tài khoản công ty đã chọn sẵn thì không bỏ được ở đây */
-  const ng=d.noi?d.nguoi_chia||[]:[],chon=d.chon_chu||[],cty=d.chu_cty||[];
+  const ng=d.noi&&!d.theo_link&&!lk.length?d.nguoi_chia||[]:[],chon=d.chon_chu||[],cty=d.chu_cty||[];
   $('dr-ng').innerHTML=ng.map(x=>{const c=x.chu,co=chon.includes(c)||cty.includes(c);
     return'<li><span class="nd"><span class="tt">'+esc(c||'Không rõ chủ')+'</span><span class="tm">'+x.so+' mục: '+x.ten.map(esc).join(', ')+(x.so>x.ten.length?'…':'')+'</span></span>'+
       (!c?'':cty.includes(c)?'<small class="dr-dang">Đang lấy (công ty chọn)</small>':co?'<small class="dr-dang">Đang lấy</small><button type="button" class="btn" data-dr-chu="'+esc(c)+'" data-dr-lay="0">Thôi lấy</button>':'<button type="button" class="btn go" data-dr-chu="'+esc(c)+'" data-dr-lay="1">Lấy</button>')+'</li>'}).join('');
@@ -379,6 +383,10 @@ if(tramOn){
       const j=await tramPost('/api/lay-lai',b.dataset.lay!=null?Object.assign({bao:b.dataset.lay,duong:b.dataset.duong},b.dataset.may?{may:true}:{},b.dataset.ban?{ban:+b.dataset.ban}:{}):b.dataset.loat!=null?{loat:b.dataset.loat}:{tat_ca:true});b.disabled=false;
       if(j.loi){toast(j.loi,true);return}tramKey='';
       toast(j.ngay&&!j.ma?(j.ngay>1?'Đã lấy lại '+j.ngay+' file về đúng chỗ cũ.':'Đã lấy lại, file đã về đúng chỗ cũ.'):j.so>1?'Đã xin lấy lại '+j.so+' file. File về đúng chỗ cũ sau ít giây.':'Đã xin lấy lại. File về đúng chỗ cũ sau ít giây.')}
+    else if(b.id==='dr-lk-them'||b.dataset.drLink!=null){const lay=b.id==='dr-lk-them',url=lay?$('dr-lk-in').value.trim():b.dataset.drLink;if(!url)return;
+      if(!lay&&!confirm('Thôi lấy thư mục này? Bản đã về máy chủ vẫn giữ.'))return;b.disabled=true;
+      const j=await tramPost('/api/drive',{lam:'link',url:url,lay:lay});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';if(lay)$('dr-lk-in').value='';
+      toast(lay?'Đã chọn. Bàn Việc lấy đúng thư mục này về máy chủ, không lấy gì khác.':'Đã thôi lấy thư mục này.')}
     else if(b.dataset.drChu!=null){const lay=b.dataset.drLay==='1';if(!lay&&!confirm('Thôi lấy các mục do '+b.dataset.drChu+' chia sẻ? Bản đã về máy chủ vẫn giữ.'))return;b.disabled=true;
       const j=await tramPost('/api/drive',{lam:'chon',chu:b.dataset.drChu,lay:lay});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';
       toast(lay?'Đã chọn. Bàn Việc đang lấy các mục người này chia sẻ về máy chủ.':'Đã thôi lấy các mục người này chia sẻ.')}
