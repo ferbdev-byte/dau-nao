@@ -533,11 +533,18 @@ def lay(db, rid):
         c.close()
 
 
+CHUNG = None     # CHUNG(nguoi, duong) -> True khi file nằm trong bản máy chủ giữ của một mục Drive người đó được chia sẻ (máy chủ đặt)
+
+
 def quyen(nguoi, d):
     """'thang': đưa ngay. 'duyet': chờ chủ bấm duyệt.
 
+    File của mục Google Drive người xin được chia sẻ (bản máy chủ giữ trong thư mục của bàn kéo về): đưa thẳng, ai được chia sẻ cũng ngang nhau.
+
     File kéo từ Drive của công ty: đưa thẳng, trừ file mang dấu lương, chấm công, nhân sự, giấy tờ pháp lý, kế toán (theo mục, tên file hay
     thư mục chứa nó). Người điều hành đã tự tay xếp lại thì theo mục người đó chọn."""
+    if CHUNG and nguoi and CHUNG(nguoi, d['duong']):
+        return 'thang'
     if d['khu'] == 'drive':
         kin = d.get('loai') in KIN_DRIVE or (not d.get('sua') and drive_kin(d['duong']))
         return 'duyet' if kin else 'thang'

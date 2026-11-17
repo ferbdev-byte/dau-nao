@@ -453,7 +453,10 @@ class ChiaMucDriveChung(unittest.TestCase):
         srv.cs_dang(now)
         self.assertEqual([(m['ten'], m['ban'], [x['duong'] for x in m['ds']]) for m in thu_muc_chung.danh_muc(os.path.join(KHO, 'Nhan-vien', 'Binh'))],
                          [('Bao gia: 2026', 'An', ['Thang 11.xlsx'])])
-        self.assertEqual(mc.chia_se.cs_danh_muc('An'), [])                                                 # thư mục của chính mình: không bày ở mục được chia sẻ
+        self.assertEqual(mc.chia_se.cs_danh_muc('An'), [])
+        q = mc.chia_se.tai_lieu.quyen
+        self.assertEqual(q('Binh', {'duong': 'Nhan-vien/An/Google-Drive/Cua-toi/Du an/' + mc.chia_se.ma_hoa_ten('Bao gia: 2026') + '/Thang 11.xlsx', 'khu': 'nv', 'chu': 'An'}), 'thang')
+        self.assertEqual(q('Binh', {'duong': 'Nhan-vien/An/Google-Drive/Cua-toi/Du an/Khac.xlsx', 'khu': 'nv', 'chu': 'An'}), 'duyet')          # ngoài thư mục được chia sẻ                                                 # thư mục của chính mình: không bày ở mục được chia sẻ
         # thư mục kiểu cũ "thêm vào Drive của tôi": đã kéo về cùng Drive của tôi, không kéo thêm vào Duoc-chia-se
         tra = mc.chia_se.cs_chia('Binh', [{'id': '1LeGaCyAbCd', 'ten': 'Cu', 'muc': True}], now, [{'id': '1LeGaCyAbCd', 'duong': 'Cu'}])
         self.assertEqual((tra['cua_ban'], tra['ban_khac']), ([], []))
@@ -479,6 +482,12 @@ class ChiaMucDriveChung(unittest.TestCase):
         dm = thu_muc_chung.danh_muc(nha)
         self.assertEqual([(m['ten'], m['ban'], sorted(x['duong'] for x in m['ds'])) for m in dm], [('Hồ sơ của A', 'An', ['Bang gia 2026.xlsx', 'Khach hang/Hop dong Hoa Phat.docx'])])
         self.assertEqual(thu_muc_chung.tom(nha), {'so_muc': 1, 'so_tep': 2})
+        q = mc.chia_se.tai_lieu.quyen
+        tl = lambda d: {'duong': d, 'khu': 'nv', 'chu': 'An'}
+        self.assertEqual(q('Binh', tl('Nhan-vien\\An\\Google-Drive\\Duoc-chia-se\\Hồ sơ của A (fGhIjK)\\Khach hang\\Hop dong Hoa Phat.docx')), 'thang')   # được chia sẻ: lấy thẳng, không ai duyệt
+        self.assertEqual(q('Minh', tl('Nhan-vien/An/Google-Drive/Duoc-chia-se/Hồ sơ của A (fGhIjK)/Bang gia 2026.xlsx')), 'duyet')                 # không được chia sẻ mục đó
+        self.assertEqual(q('Binh', tl('Nhan-vien/An/Google-Drive/Duoc-chia-se/Hồ sơ của A (fGhIjK)/../../Cua-toi/x.docx')), 'duyet')
+        self.assertEqual(q('Binh', tl('Nhan-vien/An/Tai-lieu/luong.xlsx')), 'duyet')                                                                 # file riêng của An: như cũ
         ma = thu_muc_chung.xin(nha, '1AbCdEfGhIjK', 'Khach hang/Hop dong Hoa Phat.docx')
         self.assertRaises(ValueError, thu_muc_chung.xin, nha, '1AbCdEfGhIjK', '../../Minh/bang-luong.xlsx')
         srv.cs_tick_lay(now)
