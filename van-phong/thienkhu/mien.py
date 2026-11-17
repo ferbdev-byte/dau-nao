@@ -5,7 +5,50 @@ Mọi hàm ở đây nhận dữ liệu và trả dữ liệu. Thời gian, ổ 
 """
 import datetime
 import hashlib
+import json
 import re
+
+# ---------- đọc câu trả lời của AI ----------
+_THOAT = re.compile(r'\\\\|\\u[0-9a-fA-F]{4}|\\["/nr]|\\')
+_NGO = re.compile(r'\\[bft][0-9A-Za-z]')     # \b, \f, \t ngay trước chữ: gần như chắc là đường dẫn Windows (\bao-gia, \tai-lieu), không phải ký tự điều khiển
+
+
+def sua_thoat(text):
+    """Dấu \\ không thành cặp trong JSON do AI viết (đường dẫn Windows như Nhan-vien\\An, ...\\bao-gia.pdf) thành \\\\ để đọc đúng.
+    Giữ nguyên cặp \\\\, \\", \\/, \\uXXXX và \\n, \\r (xuống dòng thật)."""
+    return _THOAT.sub(lambda m: '\\\\' if m.group(0) == '\\' else m.group(0), text or '')
+
+
+def khoi_json(text, mo, hop):
+    """Khối JSON đầu tiên trong câu trả lời của AI, bắt đầu bằng dấu `mo` ('[' hay '{'), mà hop(khối) đúng; không có thì None.
+    Chịu được chữ thừa quanh khối, kể cả chữ có dấu ngoặc, và dấu \\ chưa thoát: đọc lại sau sua_thoat khi lần đầu không đọc được,
+    hay đọc được mà có dáng \\b, \\f, \\t đứng trước chữ (đường dẫn bị đọc nhầm thành ký tự điều khiển). Thử cả khối trước khối con bên trong."""
+    text = text or ''
+    i = text.find(mo)
+    while i >= 0:
+        s = text[i:]
+        try:
+            j = json.JSONDecoder().raw_decode(s)[0]
+        except ValueError:
+            j = None
+        if j is None or not hop(j) or _NGO.search(s):
+            try:
+                k = json.JSONDecoder().raw_decode(sua_thoat(s))[0]
+            except ValueError:
+                k = None
+            if k is not None and hop(k):
+                return k
+        if j is not None and hop(j):
+            return j
+        i = text.find(mo, i + 1)
+    return None
+
+
+def mang_json(text):
+    """Danh sách JSON đầu tiên có đối tượng trong câu trả lời của AI: [đối tượng]; không có thì []. Xem khoi_json."""
+    j = khoi_json(text, '[', lambda x: isinstance(x, list) and any(isinstance(y, dict) for y in x))
+    return [x for x in j if isinstance(x, dict)] if j else []
+
 
 # ---------- giao thức hộp thư ----------
 GIAO_THUC = 1                       # phiên bản giao thức ghi trong đầu mỗi file việc

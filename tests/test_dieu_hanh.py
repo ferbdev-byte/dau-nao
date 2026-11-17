@@ -1033,7 +1033,16 @@ class DocTraLoiQuanLy(unittest.TestCase):
         hai = [{'ma': 'kh:kh-1:1', 'lua_chon': {'giao-lai': 'giao lại'}}, {'ma': 'khs:kh-1:1', 'lua_chon': {'dat': 'đạt'}}]
         q = quan_ly.doc_quyet('[{"ma": "kh-1:1", "quyet": "giao-lai"}]', hai)     # phần còn lại của mã khớp hai việc: không đoán
         self.assertEqual({k: v[0] for k, v in q.items()}, {'kh:kh-1:1': quan_ly.HOI_CHU, 'khs:kh-1:1': quan_ly.HOI_CHU})
-        self.assertEqual(quan_ly.doc_mang('Không chắc, xin xem lại [sau].'), [])
+        self.assertEqual(mien.mang_json('Không chắc, xin xem lại [sau].'), [])
+
+    def test_ke_hoach_co_duong_dan_windows_chua_thoat(self):
+        tra = '```json\n{"buoc": [{"viec": "Mở file Nhan-vien\\An\\bao-gia.pdf rồi tóm tắt", "nguoi": "An"}], "ghi_chu": "Một bước."}\n```'
+        j = ke_hoach.tach_json(tra)
+        self.assertEqual((j['buoc'][0]['viec'], j['ghi_chu']), ('Mở file Nhan-vien\\An\\bao-gia.pdf rồi tóm tắt', 'Một bước.'))   # cả khối, không phải bước bên trong
+        self.assertEqual(ke_hoach.tach_json('{"a": 1}'), {'a': 1})
+        self.assertIsNone(ke_hoach.tach_json('Không lập được.'))
+        self.assertEqual(mien.mang_json('[{"so": 1, "tu": "C:\\bao-gia"}]'), [{'so': 1, 'tu': 'C:\\bao-gia'}])      # \b đúng cú pháp mà là đường dẫn
+        self.assertEqual(mien.mang_json('[{"ten": "dòng 1\\ndòng 2", "duong": "C:\\\\Kho"}]'), [{'ten': 'dòng 1\ndòng 2', 'duong': 'C:\\Kho'}])   # thoát đúng thì giữ
 
 
 class DieuLeSoanSan(unittest.TestCase):
