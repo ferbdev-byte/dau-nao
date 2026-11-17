@@ -3,10 +3,11 @@
 
 Thư mục nằm ngoài thư mục làm việc (%USERPROFILE%\\Gui-len-may-chu, có lối tắt "Gửi lên máy chủ" trên Desktop), nên chưa có gì lên máy chủ
 cho tới khi gửi. Hai cách gửi:
-- tự gửi: mỗi ngày làm việc, tới GIO (16:30, trước 17:00) Bàn Việc dời mọi file trong đó vào <thư mục làm việc>\\Gui-len, Syncthing đưa lên;
-  máy tắt lúc đó thì gửi khi mở lại sau giờ đó trong ngày. Người dùng tắt được (chỉ gửi khi tự bấm);
+- tự gửi: mỗi ngày, tới GIO (16:30, trước 17:00) Bàn Việc dời mọi file trong đó vào <thư mục làm việc>\\Gui-len, Syncthing đưa lên;
+  máy tắt lúc đó thì gửi ngay khi mở lại (kể cả sáng hôm sau). Người dùng tắt được (chỉ gửi khi tự bấm);
 - người dùng bấm Gửi ngay trên Bàn Việc.
-Bỏ nhầm file thì lấy ra trước giờ gửi là xong. File dời đi giữ nguyên cây thư mục, không đè file đang có (trùng tên thì thêm số).
+Bỏ nhầm file thì lấy ra trước giờ gửi là xong. File dời đi giữ nguyên cây thư mục. Gửi lại file cùng tên (bản sửa) thì thay bản cũ trong Gui-len: máy chủ có một bản mới nhất,
+bản cũ máy chủ vẫn giữ trong lịch sử phiên bản. Mỗi lần gửi ghi vào file NHAT_KY trong thư mục, để người dùng biết file đã đi đâu.
 Không gửi file khoá của Office (~$), file ẩn, file tạm, lối tắt, file vừa sửa chưa tới 10 giây (đang chép dở).
 """
 import datetime
@@ -20,19 +21,18 @@ THU_MUC = 'Gui-len-may-chu'
 LOI_TAT = 'Gửi lên máy chủ.url'
 GIO = (16, 30)
 BO_DUOI = ('.tmp', '.temp', '.part', '.crdownload', '.lnk', '.url', '.ini')
+NHAT_KY = '_Đã gửi lên máy chủ.txt'
 
 
 def mac_dinh():
     return os.path.join(os.environ.get('USERPROFILE') or os.path.expanduser('~'), THU_MUC)
 
 
-def _ten_trong(d, ten):
-    goc, duoi = os.path.splitext(ten)
-    p, i = os.path.join(d, ten), 1
-    while os.path.exists(p):
-        i += 1
-        p = os.path.join(d, '%s (%d)%s' % (goc, i, duoi))
-    return p
+def moc_gan_nhat(now):
+    """Lúc tự gửi gần nhất đã qua: GIO hôm nay nếu đã qua, không thì GIO hôm qua."""
+    t = datetime.datetime.fromtimestamp(now)
+    m = t.replace(hour=GIO[0], minute=GIO[1], second=0, microsecond=0)
+    return m if t >= m else m - datetime.timedelta(days=1)
 
 
 class HopGui:
@@ -41,7 +41,7 @@ class HopGui:
         self.hop = hop or mac_dinh()
         self.dich = os.path.join(thu_muc, dich)
         self.khoa = threading.Lock()
-        self.so = {'tu_gui': True, 'ngay': '', 'luc': 0, 'so': 0}
+        self.so = {'tu_gui': True, 'ngay': moc_gan_nhat(time.time()).date().isoformat(), 'luc': 0, 'so': 0}   # lần đầu: không gửi bù mốc đã qua
         try:
             with open(so_file, encoding='utf-8') as f:
                 j = json.load(f)
@@ -62,7 +62,7 @@ class HopGui:
         for thu, ds, fs in os.walk(self.hop):
             ds[:] = [d for d in ds if not d.startswith(('.', '~'))]
             for f in fs:
-                if f.startswith(('~$', '.')) or f.lower().endswith(BO_DUOI):
+                if f.startswith(('~$', '.')) or f.lower().endswith(BO_DUOI) or (f == NHAT_KY and thu == self.hop):
                     continue
                 p = os.path.join(thu, f)
                 try:
@@ -76,16 +76,21 @@ class HopGui:
     def gui(self, now=None, tu=False):
         """Dời mọi file đang chờ vào Gui-len. Trả về số file đã dời."""
         now = time.time() if now is None else now
-        n = 0
+        n, da = 0, []
         with self.khoa:
             for rel, _c in self._ds(now):
                 d = os.path.join(self.dich, os.path.dirname(rel))
                 try:
                     os.makedirs(d, exist_ok=True)
-                    shutil.move(os.path.join(self.hop, rel), _ten_trong(d, os.path.basename(rel)))
+                    shutil.copy2(os.path.join(self.hop, rel), os.path.join(d, os.path.basename(rel)) + '.tam-gui')
+                    os.replace(os.path.join(d, os.path.basename(rel)) + '.tam-gui', os.path.join(d, os.path.basename(rel)))   # bản sửa thay bản cũ
+                    os.remove(os.path.join(self.hop, rel))
                     n += 1
+                    da.append(rel)
                 except OSError:
                     continue
+            if da:
+                self._ghi_nhat_ky(now, da)
             for thu, _ds, _fs in sorted(os.walk(self.hop), key=lambda x: -len(x[0])):
                 if os.path.normcase(thu) != os.path.normcase(self.hop):
                     try:
@@ -93,11 +98,26 @@ class HopGui:
                     except OSError:
                         pass
             if tu:
-                self.so['ngay'] = datetime.date.fromtimestamp(now).isoformat()
+                self.so['ngay'] = moc_gan_nhat(now).date().isoformat()
             if n:
                 self.so['luc'], self.so['so'] = now, n
             self._luu()
         return n
+
+    def _ghi_nhat_ky(self, now, da):
+        p = os.path.join(self.hop, NHAT_KY)
+        try:
+            with open(p, encoding='utf-8-sig') as f:
+                cu = f.read().splitlines()[2:]
+        except OSError:
+            cu = []
+        moi = ['%s  %s' % (datetime.datetime.fromtimestamp(now).strftime('%d/%m %H:%M'), r.replace('\\', '/')) for r in da]
+        dau = ['File trong thư mục này đã gửi lên máy chủ thì chuyển sang %s. Mới nhất ở trên:' % self.dich, '']
+        try:
+            with open(p, 'w', encoding='utf-8-sig') as f:
+                f.write('\n'.join(dau + moi[::-1] + cu[:200 - len(moi)]) + '\n')
+        except OSError:
+            pass
 
     def dat(self, tu_gui):
         with self.khoa:
@@ -105,10 +125,9 @@ class HopGui:
             self._luu()
 
     def den_gio(self, now=None):
-        """Tới lượt tự gửi chưa: đang bật, đã qua GIO, hôm nay chưa tự gửi."""
+        """Tới lượt tự gửi chưa: đang bật và mốc GIO gần nhất chưa gửi (máy tắt lúc 16:30 thì mở lại là gửi bù, kể cả sáng hôm sau)."""
         now = time.time() if now is None else now
-        t = datetime.datetime.fromtimestamp(now)
-        return self.so['tu_gui'] and (t.hour, t.minute) >= GIO and self.so['ngay'] != t.date().isoformat()
+        return self.so['tu_gui'] and self.so['ngay'] < moc_gan_nhat(now).date().isoformat()
 
     def xem(self, now=None):
         now = time.time() if now is None else now
