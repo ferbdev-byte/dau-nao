@@ -2,7 +2,7 @@
 """Thư mục được chia sẻ, xem ngay trên Bàn Việc: máy chủ giữ bản, bàn nhìn danh mục rồi lấy file mình cần, không phải nhớ tên.
 
 Mục Google Drive người khác chia sẻ cho bàn này (kể cả người đã nghỉ, tài khoản đã đóng) nằm trên máy chủ. Máy chủ gửi danh mục vào
-_hop-thu\\thu-muc-chung (tên, thư mục, cỡ, ngày từng file). Bấm Lấy về: Bàn Việc ghi phiếu vào _hop-thu\\xin-chung, máy chủ chép file vào
+_hop-thu\\thu-muc-chung (tên, thư mục, cỡ, ngày từng file). Bấm Lấy về (một file, hay cả một thư mục): Bàn Việc ghi phiếu vào _hop-thu\\xin-chung, máy chủ chép file vào
 Tai-lieu-nhan và trả lời trong _hop-thu\\xin-chung-tra. Bàn Việc dùng danh mục mới nhất, dọn bản cũ; không sửa file máy chủ đặt xuống.
 Hợp đồng: docs/GIAO-THUC.md mục 17.
 """
@@ -60,7 +60,7 @@ def _danh_muc(d, ten):
         if isinstance(m, dict) and isinstance(m.get('ds'), list):
             ra.append({'id': str(m.get('id', ''))[:120], 'ten': str(m.get('ten', ''))[:200], 'ban': str(m.get('ban', ''))[:60],
                        'ds': [{'duong': str(x.get('duong', ''))[:500], 'kb': int(x.get('kb') or 0), 'luc': int(x.get('luc') or 0)}
-                              for x in m['ds'][:10000] if isinstance(x, dict) and x.get('duong')]})
+                              for x in m['ds'][:50000] if isinstance(x, dict) and x.get('duong')]})
     return ra
 
 
@@ -70,16 +70,20 @@ def tom(thu_muc):
     return {'so_muc': len(dm), 'so_tep': sum(len(m['ds']) for m in dm)}
 
 
-def xin(thu_muc, ma, duong, now=None):
-    """Ghi phiếu xin một file. Trả về mã phiếu. ValueError khi file không có trong danh mục."""
-    if not any(m['id'] == ma and any(x['duong'] == duong for x in m['ds']) for m in danh_muc(thu_muc)):
+def xin(thu_muc, ma, duong, now=None, thu=None):
+    """Ghi phiếu xin một file, hay cả một thư mục (thu: đường dẫn thư mục trong mục, '' là cả mục). Trả về mã phiếu. ValueError khi không có trong danh mục."""
+    if thu is not None:
+        thu = thu.strip('/')
+        if '..' in thu.split('/') or not any(m['id'] == ma and any(x['duong'].startswith(thu + '/' if thu else '') for x in m['ds']) for m in danh_muc(thu_muc)):
+            raise ValueError('Thư mục này không còn file nào trên máy chủ.')
+    elif not any(m['id'] == ma and any(x['duong'] == duong for x in m['ds']) for m in danh_muc(thu_muc)):
         raise ValueError('File này không còn trong thư mục được chia sẻ.')
     now = time.time() if now is None else now
     p = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
     d = os.path.join(thu_muc, HOP_THU, XIN)
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, p + '.json.tam'), 'w', encoding='utf-8') as f:
-        json.dump({'v': 1, 'ma': p, 'id': ma, 'duong': duong, 'luc': int(now)}, f, ensure_ascii=False)
+        json.dump(dict({'v': 1, 'ma': p, 'id': ma, 'luc': int(now)}, **({'thu_muc': thu} if thu is not None else {'duong': duong})), f, ensure_ascii=False)
     os.replace(os.path.join(d, p + '.json.tam'), os.path.join(d, p + '.json'))
     don(thu_muc, now)
     return p
