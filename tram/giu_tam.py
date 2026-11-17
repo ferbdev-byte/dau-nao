@@ -32,7 +32,7 @@ _NHAY = re.compile(r'cookie|passw|mat[-_ ]?khau|mật khẩu|token|secret|creden
 def bo_qua(ten):
     l = ten.lower()
     return (l in ('.stignore', 'desktop.ini', 'thumbs.db', 'claude.md', 'agents.md', 'gemini.md') or l.startswith(('~$', '.syncthing.', '~syncthing~', '.~lock'))
-            or l.endswith(('.tmp', '.tram', '.tam', '.part', '.crdownload')) or bool(_NHAY.search(l)))
+            or l.endswith(('.tmp', '.tram', '.tam', '.part', '.partial', '.crdownload')) or bool(_NHAY.search(l)))
 
 
 def kho_tam(thu_muc):

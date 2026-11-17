@@ -353,7 +353,10 @@ class DriveCuaNguoiDung(unittest.TestCase):
                 thay_dong('Please go to the following link: http://127.0.0.1:53682/auth?state=abcXYZ')
             if l[1] == 'copy':
                 viet(os.path.join(l[3], 'Hop dong A.docx'), 'x')
-            if l[1] == 'lsjson':
+            if l[1] == 'lsjson' and '--dirs-only' in l:
+                thay_dong('2026/11/17 09:00:00 NOTICE: dòng nhật ký lẫn vào')
+                thay_dong('[{"ID": "1DiRcUaToI1", "Path": "Du an/Bao gia", "Name": "Bao gia", "IsDir": true}]')
+            elif l[1] == 'lsjson':
                 thay_dong('[{"ID": "1AbCdEfGhIjK", "Name": "Hồ sơ của A", "IsDir": true},')
                 thay_dong('{"ID": "1ZzYyXxWwVvU", "Name": "Bao gia.xlsx", "IsDir": false}]')
             return 0
@@ -371,11 +374,15 @@ class DriveCuaNguoiDung(unittest.TestCase):
             time.sleep(0.02)
         x = dv.xem()
         self.assertEqual((x['noi'], x['so'], x['loi']), (True, 1, ''))                   # Drive của tôi; mục chia sẻ chờ máy chủ chia
-        self.assertIn('scope=drive.readonly', lenh[0])                                  # chỉ đọc
-        self.assertIn('--drive-shared-with-me', lenh[2])
+        tao = [l for l in lenh if l[1:3] == ['config', 'create']]
+        self.assertTrue(tao and 'scope=drive.readonly' in tao[0])                       # chỉ đọc
+        self.assertTrue(any(l[1] == 'lsjson' and '--drive-shared-with-me' in l for l in lenh))
+        self.assertTrue(all('--inplace' in l for l in lenh if l[1] == 'copy'))          # không file tạm .partial: máy chủ không tưởng là file bị xoá
         self.assertFalse(any('--drive-root-folder-id' in l or 'copyid' in l for l in lenh))   # chưa có câu trả lời của máy chủ: chưa kéo mục chia sẻ nào
         xin = os.listdir(os.path.join(tm, '_hop-thu', 'drive-chung'))
         self.assertEqual(len(xin), 1)
+        with open(os.path.join(tm, '_hop-thu', 'drive-chung', xin[0]), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['cua_toi'], [{'id': '1DiRcUaToI1', 'duong': 'Du an/Bao gia'}])      # thư mục trong Drive của tôi, kèm mã
         viet(os.path.join(tm, '_hop-thu', 'drive-chung-tra', xin[0]), json.dumps({'v': 1, 'cua_ban': ['1AbCdEfGhIjK'],
              'ban_khac': [{'id': '1ZzYyXxWwVvU', 'ten': 'Bao gia.xlsx', 'ban': 'Binh'}]}))
         n = len(lenh)
@@ -429,15 +436,43 @@ class ChiaMucDriveChung(unittest.TestCase):
         self.assertEqual((doc('An')['cua_ban'], doc('An')['ban_khac']), (['1AbCdEfGhIjK'], [{'id': '1ZzYyXxWwVvU', 'ten': 'Bao gia.xlsx', 'ban': 'Binh'}]))
         self.assertEqual(srv.cs_chia('An', ds, now + 8 * 86400)['cua_ban'], ['1AbCdEfGhIjK', '1ZzYyXxWwVvU'])   # Binh bảy ngày không báo lại: giao An
 
+    def test_dong_nghiep_chia_thu_muc_cua_minh(self):
+        """An nối Drive (đã kéo cả Drive của tôi), share thư mục cho Binh: Binh không kéo thêm bản, xem bản của An trên máy chủ."""
+        now = time.time()
+        g = os.path.join(KHO, 'Nhan-vien', 'An', 'Google-Drive', 'Cua-toi', 'Du an', mc.chia_se.ma_hoa_ten('Bao gia: 2026'))   # rclone đổi ':' khi ghi xuống ổ
+        viet(os.path.join(g, 'Thang 11.xlsx'), 'bảng giá')
+        mc.chia_se.cs_chia('Minh', [{'id': '1OwNeRfIrSt', 'ten': 'Hop dong', 'muc': True}], now)          # Minh giữ trước, rồi người sở hữu nối Drive
+        cua_toi = [{'id': '1FoLdErAbCdE', 'duong': 'Du an/Bao gia: 2026'}, {'id': '1OwNeRfIrSt', 'duong': 'Hop dong'},
+                   {'id': '1BoQuaXxYyZz', 'duong': 'Rac'}, {'id': '1XxXx', 'duong': 'ma sai'}, {'id': '1DuOnGsAiIi', 'duong': '../x'}]
+        mc.chia_se.cs_chia('An', [], now, cua_toi)
+        self.assertNotIn('1XxXx', mc.chia_se.CS['muc'])
+        self.assertNotIn('1DuOnGsAiIi', mc.chia_se.CS['muc'])
+        tra = mc.chia_se.cs_chia('Binh', [{'id': '1FoLdErAbCdE', 'ten': 'Bao gia: 2026', 'muc': True}], now)
+        self.assertEqual((tra['cua_ban'], tra['ban_khac']), ([], [{'id': '1FoLdErAbCdE', 'ten': 'Bao gia: 2026', 'ban': 'An'}]))   # không kéo thêm bản
+        self.assertEqual(mc.chia_se.cs_chia('Minh', [{'id': '1OwNeRfIrSt', 'ten': 'Hop dong', 'muc': True}], now)['cua_ban'], [])  # người sở hữu giữ: Minh thôi kéo
+        srv.cs_dang(now)
+        self.assertEqual([(m['ten'], m['ban'], [x['duong'] for x in m['ds']]) for m in thu_muc_chung.danh_muc(os.path.join(KHO, 'Nhan-vien', 'Binh'))],
+                         [('Bao gia: 2026', 'An', ['Thang 11.xlsx'])])
+        self.assertEqual(mc.chia_se.cs_danh_muc('An'), [])                                                 # thư mục của chính mình: không bày ở mục được chia sẻ
+        # thư mục kiểu cũ "thêm vào Drive của tôi": đã kéo về cùng Drive của tôi, không kéo thêm vào Duoc-chia-se
+        tra = mc.chia_se.cs_chia('Binh', [{'id': '1LeGaCyAbCd', 'ten': 'Cu', 'muc': True}], now, [{'id': '1LeGaCyAbCd', 'duong': 'Cu'}])
+        self.assertEqual((tra['cua_ban'], tra['ban_khac']), ([], []))
+        mc.chia_se.cs_chia('An', [], now + 60, cua_toi[:2])                                                 # 'Rac' đã xoá trên Drive, chưa ai xem: bỏ khỏi sổ
+        self.assertNotIn('1BoQuaXxYyZz', mc.chia_se.CS['muc'])
+        self.assertIn('1FoLdErAbCdE', mc.chia_se.CS['muc'])
+        mc.chia_se.cs_chia('An', [], now + 120, cua_toi[1:2])                                               # đã có người xem: giữ trong sổ
+        self.assertIn('1FoLdErAbCdE', mc.chia_se.CS['muc'])
+
     def test_ban_khong_giu_van_nhin_va_lay_duoc(self):
         """A nghỉ, share cho An và Binh; An giữ bản trên máy chủ. Binh nhìn cả thư mục trên Bàn Việc và lấy file mình cần, không phải nhớ tên."""
         now = time.time()
         ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hồ sơ của A', 'muc': True}]
-        g = os.path.join(KHO, 'Nhan-vien', 'An', 'Google-Drive', 'Duoc-chia-se', 'Hồ sơ của A')
+        g = os.path.join(KHO, 'Nhan-vien', 'An', 'Google-Drive', 'Duoc-chia-se', 'Hồ sơ của A (fGhIjK)')   # mỗi mục một thư mục, tên do máy chủ đặt
         viet(os.path.join(g, 'Khach hang', 'Hop dong Hoa Phat.docx'), 'hợp đồng')
         viet(os.path.join(g, 'Bang gia 2026.xlsx'), 'bảng giá')
-        mc.chia_se.cs_chia('An', ds, now)
+        self.assertEqual(mc.chia_se.cs_chia('An', ds, now)['thu_muc'], {'1AbCdEfGhIjK': 'Hồ sơ của A (fGhIjK)'})
         mc.chia_se.cs_chia('Binh', ds, now)
+        self.assertEqual(mc.chia_se.cs_chia('An', [dict(ds[0], ten='Hồ sơ A (đổi tên)')], now)['thu_muc'], {'1AbCdEfGhIjK': 'Hồ sơ của A (fGhIjK)'})   # đổi tên trên Drive: thư mục giữ nguyên
         mc.chia_se.cs_chia('Minh', [{'id': '1ZzYyXxWwVvU', 'ten': 'Khác', 'muc': True}], now)
         srv.cs_dang(now)
         nha = os.path.join(KHO, 'Nhan-vien', 'Binh')

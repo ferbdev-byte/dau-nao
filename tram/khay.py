@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Biểu tượng Bàn Việc ở khay hệ thống (cạnh đồng hồ Windows): Bàn Việc chạy ngầm vẫn thấy nó đang chạy, bấm một lần là mở cửa sổ.
 
-Bấm trái hay bấm đúp: mở cửa sổ Bàn Việc. Bấm phải: menu Mở Bàn Việc. Windows hay giấu biểu tượng mới vào khay phụ (mũi tên ^ cạnh đồng hồ);
+Bấm trái hay bấm đúp: mở cửa sổ Bàn Việc. Bàn Việc thoát (dừng hay tự thay bản mới) thì gỡ biểu tượng trước (tat), không để lại biểu tượng ma. Bấm phải: menu Mở Bàn Việc. Windows hay giấu biểu tượng mới vào khay phụ (mũi tên ^ cạnh đồng hồ);
 người dùng kéo nó ra thanh tác vụ để luôn thấy. Explorer khởi động lại thì biểu tượng tự gắn lại. Chỉ thư viện chuẩn (ctypes), chỉ chạy trên Windows.
 """
 import ctypes
@@ -11,9 +11,10 @@ import threading
 
 WM_APP, WM_DESTROY, WM_COMMAND = 0x8000, 0x0002, 0x0111
 WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_RBUTTONUP = 0x0202, 0x0203, 0x0205
-NIM_ADD, NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0, 1, 2, 4, 0x10
+NIM_ADD, NIM_DELETE, NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0, 2, 1, 2, 4, 0x10
 TPM_RIGHTBUTTON, MF_STRING, LAN_MO = 0x0002, 0, 1
 _GIU = []      # giữ hàm gọi lại và lớp cửa sổ sống suốt đời Bàn Việc
+_GO = []       # hàm gỡ biểu tượng, đặt khi đã gắn
 
 
 def bat(ten, mo, bao_nen=False):
@@ -22,6 +23,16 @@ def bat(ten, mo, bao_nen=False):
         return False
     threading.Thread(target=_chay, args=(ten, mo, bao_nen), daemon=True).start()
     return True
+
+
+def tat():
+    """Gỡ biểu tượng trước khi Bàn Việc thoát (dừng, hay tự thay bản mới). Không gỡ thì Windows để lại một biểu tượng ma tới khi rê chuột qua,
+    và mỗi lần cập nhật lại thêm một cái."""
+    for f in _GO:
+        try:
+            f()
+        except Exception:
+            pass
 
 
 def _chay(ten, mo, bao_nen):
@@ -110,6 +121,7 @@ def _vong(ten, mo, bao_nen):
         nid.szInfo = 'Bấm vào biểu tượng này để mở Bàn Việc. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.'
     if not gan():
         raise OSError('Shell_NotifyIconW')
+    _GO.append(lambda: s32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid)))
     msg = w.MSG()
     while u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
         u32.TranslateMessage(ctypes.byref(msg))
