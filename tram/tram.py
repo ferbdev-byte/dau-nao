@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 27
+PHIEN_BAN = 28
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    28: ['Trang Giấy tờ có mục File đã xoá: lỡ xoá nhầm một file trong thư mục làm việc thì bấm Lấy lại, file về đúng chỗ cũ sau ít giây.',
+         'Lỡ xoá nhiều file một lúc thì có nút Lấy lại cả loạt. Buổi chiều, tới giờ nhắc việc, Bàn Việc nhắc hôm nay bạn đã xoá bao nhiêu file.'],
     27: ['Sửa lỗi: trên máy cài Claude bằng npm, việc được giao dừng ngay vì lời giao kèm quy tắc công ty dài quá giới hạn dòng lệnh của Windows.',
          'Giờ lời giao đi vào Claude theo đường khác, dài bao nhiêu cũng chạy được.'],
     26: ['Máy không hiển thị được hình 3D vẫn dùng được Bàn Việc đầy đủ. Trước đây trên những máy đó trang chỉ hiện dòng "không hiển thị được 3D" rồi đứng yên, kể cả màn hình đăng nhập.'],

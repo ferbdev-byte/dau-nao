@@ -231,6 +231,7 @@
           <i class="gach" aria-hidden="true"></i>
         </div>
         <section id="giay" role="tabpanel" aria-labelledby="the-giay">
+          <p class="xoa-nhac" id="xoa-nhac" role="status" hidden><span id="xoa-nhac-chu"></span><button type="button" class="btn" id="xoa-xem">Xem file đã xoá</button><button type="button" class="btn" id="xoa-an">Ẩn</button></p>
           <div class="ban-dau">
             <div class="ban-chao">
               <header class="chao">
@@ -308,6 +309,15 @@
           <div class="ke chi-vp">
             <h3>Kệ giấy tờ đã lấy về <small id="nhan-so"></small></h3>
             <ul class="tu ke-luoi" id="nhan-ds"></ul>
+          </div>
+          <div class="xoa" id="xoa" hidden>
+            <h3>File đã xoá <small id="xoa-so"></small></h3>
+            <p class="fine">Xoá nhầm file nào thì bấm Lấy lại. File về đúng chỗ cũ trên máy này sau ít giây; chỗ đó đã có file khác thì bản lấy lại thêm chữ “(lấy lại)” vào tên, không đè file nào.</p>
+            <div class="xoa-loat" id="xoa-loat" hidden></div>
+            <ul class="xoa-ds" id="xoa-ds"></ul>
+            <p class="xoa-them" id="xoa-them" hidden></p>
+            <ul class="xoa-vua" id="xoa-vua" hidden></ul>
+            <div class="xoa-nut" id="xoa-nut" hidden><button type="button" class="btn" id="xoa-het">Lấy lại tất cả</button></div>
           </div>
         </section>
         <section id="tv" class="an" role="tabpanel" aria-labelledby="the-tv">

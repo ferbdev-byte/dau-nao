@@ -224,6 +224,21 @@ class HaiBenCungHieu(unittest.TestCase):
         gop_y.da_xem(self.kho, 'Lan', mau['ma'], dap['tra'], dap['luc'])
         self.assertEqual(self.doc_json(os.path.join(self.hop, 'gop-y-tra', mau['ma'] + '.json')), dap)                    # máy chủ đáp đúng dạng mẫu
 
+    def test_bao_xoa_va_lay_lai(self):
+        bao, xin, tra = (json.loads(self.mau(r)) for r in ('da-xoa/20261117-101500-c0de.json', 'lay-lai/20261117-102000-be11.json', 'lay-lai-tra/20261117-102000-be11.json'))
+        ds = [(os.path.join('Hop-dong', 'Hợp đồng mua bán sắt vụn - Nguyễn Văn A.docx'), 48 * 1024), ('Bao-gia-thang-11.xlsx', 12 * 1024 - 100)]
+        self.assertEqual(lay_lai.phieu_bao(bao['ma'], ds, bao['luc']), bao)                       # máy chủ ghi phiếu báo đúng dạng mẫu
+        x = ll_bv.xem(self.nha, tra['luc'] + 60)
+        self.assertEqual([(m['bao'], m['duong'], m['ten'], m['cho'], m['kb'], m['tt']) for m in x['ds']],
+                         [(bao['ma'], bao['ds'][0]['duong'], bao['ds'][0]['ten'], 'Hop-dong', 48, '')])       # file máy chủ đã lấy lại thì không bày nữa
+        self.assertEqual([(v['ten'], v['cho']) for v in x['vua']], [('Bao-gia-thang-11.xlsx', '')])
+        d = tempfile.mkdtemp(dir=TMP)
+        shutil.copytree(os.path.join(self.hop, 'da-xoa'), os.path.join(d, '_hop-thu', 'da-xoa'))
+        ma, so = ll_bv.xin(d, bao=bao['ma'], duong='Bao-gia-thang-11.xlsx', now=xin['luc'])
+        self.assertEqual(dict(self.doc_json(os.path.join(d, '_hop-thu', 'lay-lai', ma + '.json')), ma=''), dict(xin, ma=''))   # Bàn Việc ghi phiếu xin đúng dạng mẫu
+        self.assertEqual(set(tra), {'v', 'ma', 'tt', 'so', 'ds', 'loi_ds', 'loi', 'luc'})        # câu trả lời máy chủ ghi: xem LayLaiFileDaXoa
+        self.assertEqual((lay_lai.DA_XOA, lay_lai.XIN, lay_lai.TRA, lay_lai.NHIEU, lay_lai.CUA_SO), (ll_bv.DA_XOA, ll_bv.XIN, ll_bv.TRA, ll_bv.NHIEU, ll_bv.CUA_SO))
+
     def test_tai_khoan_va_mat_khau_rieng(self):
         tk = khoa.doc(self.nha)
         self.assertEqual(tk, json.loads(self.mau('tai-khoan/001794750000000.json')))

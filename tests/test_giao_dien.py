@@ -33,7 +33,7 @@ addEventListener('load',function(){setTimeout(function(){
   if(i<nut.length){var b=nut[i++];b.click();setTimeout(function(){var p=document.getElementById(b.dataset.the);
    da.push([b.dataset.the,b.getAttribute('aria-selected')==='true',!!p&&!p.hidden&&!p.classList.contains('an')]);buoc()},400);return}
   var an=function(id){var e=document.getElementById(id);return !e||e.hidden};
-  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl')})})()},1500)})})();</script>"""
+  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
 
 
 def tim_trinh_duyet():
@@ -141,6 +141,9 @@ class GiaoDien(unittest.TestCase):
         for rel in ('Tai-lieu-nhan/Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Tai-lieu-nhan/Bien-ban-giao-hang-0457.pdf', 'Gui-len/Phieu-can-0457.pdf',
                     'Ke-toan/%s/So-quy-thang-11.xlsx' % hom_nay, 'Ke-toan/Cong-no-thang-11.xlsx'):
             viet(os.path.join(nha, *rel.split('/')), 'x' * 3000)
+        ma_xoa = time.strftime('%Y%m%d-%H%M%S') + '-0d0d'        # một file vừa xoá: mục File đã xoá có việc để bày
+        viet(os.path.join(nha, '_hop-thu', 'da-xoa', ma_xoa + '.json'), json.dumps({'v': 1, 'ma': ma_xoa, 'luc': int(time.time()) - 120, 'so': 1,
+             'ds': [{'duong': 'Bao-gia/Bao gia sat vun thang 11.xlsx', 'ten': 'Bao gia sat vun thang 11.xlsx', 'kb': 21}]}, ensure_ascii=False))
         chung = os.path.join(kho, 'Chung', 'Claude')
         shutil.copytree(os.path.join(HERE, 'quy-trinh', 'so-quy'), os.path.join(chung, 'ky-nang', 'so-quy'))
         cu = dict(giao_dien.S)
@@ -174,6 +177,7 @@ class GiaoDien(unittest.TestCase):
         the = [t[0] for t in kq['the']]
         self.assertEqual((kq['tram'], kq['khoa']), (True, False))
         self.assertTrue({'giay', 'tv', 'may', 'sodo'} <= set(the) and 'kq' not in the, the)        # bàn văn phòng không có đường tới việc của bàn kế toán
+        self.assertGreaterEqual(kq['xoa'], 1)                                                     # mục File đã xoá bày file vừa xoá, có nút Lấy lại
 
     def test_ban_viec_tai_khoan_ke_toan(self):
         kq = self.mo(self.ban_viec(['ke-toan']), 'ban-viec-ke-toan')
