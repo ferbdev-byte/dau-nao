@@ -237,6 +237,41 @@ class KeToan(unittest.TestCase):
         self.assertEqual(hong.su_kien(None, GiaoLien.TAT, 3.0), [])
         self.assertIn('Syncthing không chạy', hong.bao_cao(GiaoLien.TAT))
 
+    def test_giao_lien_bat_giu_ban_cu_cho_thu_muc_nhan_vien_chua_co(self):
+        from thienkhu.phong.giao_lien import GiaoLien, BO_QUA
+        kho, goi, bao, bo_qua = os.path.join(TMP, 'kho-giu'), [], [], {'f1': ['~$*'], 'f2': None}
+
+        def hoi(path):
+            if path == '/rest/system/status':
+                return {'myID': 'A'}
+            if path == '/rest/system/connections':
+                return {'connections': {}}
+            if path == '/rest/config/devices':
+                return [{'deviceID': 'A', 'name': 'may-chu'}]
+            if path == '/rest/config/folders':
+                return [{'id': 'f1', 'label': 'Kho-Lan', 'type': 'sendreceive', 'path': os.path.join(kho, 'Nhan-vien', 'Lan'), 'devices': [], 'versioning': {'type': ''}},
+                        {'id': 'f2', 'label': 'Kho-Binh', 'type': 'sendreceive', 'path': os.path.join(kho, 'Nhan-vien', 'Binh'), 'devices': [],
+                         'versioning': {'type': 'staggered', 'params': {'maxAge': '7776000'}}},
+                        {'id': 'f3', 'label': 'Chung', 'type': 'sendonly', 'path': os.path.join(kho, 'Chung'), 'devices': [], 'versioning': {'type': ''}}]
+            if path.startswith('/rest/db/ignores?folder='):
+                return {'ignore': bo_qua[path.split('=')[1]]}
+            return {'state': 'idle', 'needBytes': 0}
+        chi_doc = GiaoLien(kho, lambda: hoi)
+        tt = chi_doc.kiem(None, 1000.0)
+        self.assertEqual(tt['thieu_giu'], [{'id': 'f1', 'nhan': 'Kho-Lan'}])       # Chung chỉ gửi đi nên không cần; Kho-Binh đã giữ
+        self.assertEqual(chi_doc.hen(tt, 1000.0), [])                                  # không được đưa hàm sửa thì chỉ đọc
+        gl = GiaoLien(kho, lambda: hoi, sua=lambda path, body, method: goi.append((method, path, body)), bao=lambda loai, chu: bao.append(loai))
+        self.assertEqual(gl.hen(tt, 1000.0), ['giu-ban-cu'])
+        self.assertIn('Kho-Lan', gl.lam('giu-ban-cu', tt)['msg'])
+        self.assertEqual(goi, [('PATCH', '/rest/config/folders/f1', {'versioning': {'type': 'staggered', 'params': {'maxAge': '7776000'}, 'cleanupIntervalS': 3600,
+                                                                                   'fsPath': '', 'fsType': 'basic'}})])   # đã có danh sách bỏ qua thì để nguyên
+        self.assertEqual(bao, ['device_giu'])
+        self.assertEqual(gl.hen(tt, time.time()), [])                                  # vừa thử thì mười phút sau mới thử lại
+        gl2 = GiaoLien(kho, lambda: hoi, sua=lambda path, body, method: goi.append((method, path, body)))
+        tt2 = dict(tt, thieu_giu=[{'id': 'f2', 'nhan': 'Kho-Binh'}])
+        gl2.lam('giu-ban-cu', tt2)
+        self.assertEqual(goi[-1], ('POST', '/rest/db/ignores?folder=f2', {'ignore': BO_QUA}))   # chưa có danh sách bỏ qua thì thêm, file tạm Office không thành rác
+
     def test_thu_kho_chi_sao_luu_khi_co_noi_nhan_va_moi_luc_mot_luot(self):
         from thienkhu.phong.thu_kho import ThuKho
         goi, bao, dich = [], [], [(None, False, None)]

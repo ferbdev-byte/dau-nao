@@ -4,22 +4,33 @@
 Đây là một toà có sẵn trên trang (mã `sync`): trang vẽ nó ở lô cố định, nên phòng này không nằm trong `server.PHONG`.
 Vòng lặp chung của phòng ban chạy nó: gọi `kiem`, đưa trạng thái vào `/api/state` dưới khoá `sync` và thẻ dưới khoá `toa`,
 ghi các dòng `su_kien` vào nhật ký với đúng loại sự kiện trang vẫn dùng (máy vừa nối, vừa ngắt).
-Phòng chỉ đọc Syncthing; nó không đổi cấu hình, không duyệt máy mới.
+Phòng chỉ đọc Syncthing, trừ một việc (người điều hành đồng ý ngày 17/11/2026): thư mục nhân viên nào trên máy chủ chưa giữ bản cũ thì phòng bật
+giữ bản cũ 90 ngày (file bị xoá hay bị ghi đè từ máy nhân viên được máy chủ cất vào .stversions), và nếu thư mục đó chưa có danh sách bỏ qua
+thì thêm danh sách bỏ qua file tạm của Office, để bản cũ không thành rác. Phòng không duyệt máy mới, không đổi gì khác.
 """
 import os
+import time
 import urllib.parse
 
 from . import Phong
 
 
+GIU_BAN_CU = {'type': 'staggered', 'params': {'maxAge': str(90 * 86400)}, 'cleanupIntervalS': 3600, 'fsPath': '', 'fsType': 'basic'}
+BO_QUA = ['~$*', '*.tmp', 'Thumbs.db', 'desktop.ini']     # file khoá tạm của Office và file hệ thống của Windows
+THU_LAI = 600       # giây giữa hai lần thử bật giữ bản cũ cho cùng một thư mục, khi lần trước hỏng
+
+
 class GiaoLien(Phong):
     ma, ten, mau, nhip, co_san = 'sync', 'Đồng Bộ', '#1fa463', 4, True
     vai_tro = 'Phòng Đồng Bộ: canh Syncthing, máy nào đang nối với kho và thư mục nào đang đồng bộ'
-    TAT = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []}
+    TAT = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': [], 'thieu_giu': []}
 
-    def __init__(self, kho, mo):
+    def __init__(self, kho, mo, sua=None, bao=None, bao_loi=None):
         self.kho, self.mo = kho, mo     # mo() trả về hàm hoi(đường dẫn) → JSON của Syncthing cho một lượt hỏi thăm; ném lỗi khi Syncthing không trả lời
+        # sua(đường dẫn, body, method) gọi API Syncthing để đổi cấu hình; None thì phòng chỉ đọc. bao(loại, chữ) ghi nhật ký; bao_loi() ghi lỗi
+        self.sua, self.bao, self.bao_loi = sua, bao or (lambda loai, chu: None), bao_loi or (lambda: None)
         self._noi = None                # tên các máy đang nối ở lượt hỏi thăm được gần nhất
+        self._thu = {}                  # mã thư mục -> lúc thử bật giữ bản cũ gần nhất
 
     def dau(self):
         return dict(self.TAT)
@@ -31,7 +42,7 @@ class GiaoLien(Phong):
             conns = hoi('/rest/system/connections').get('connections', {})
             devs = {d['deviceID']: (d.get('name') or d['deviceID'][:7]) for d in hoi('/rest/config/devices') if d['deviceID'] != me}
             folders = hoi('/rest/config/folders')
-            out_f, by_staff, syncing, unsafe = [], {}, 0, []
+            out_f, by_staff, syncing, unsafe, thieu_giu = [], {}, 0, [], []
             kho_l = os.path.normpath(self.kho).lower()
             repo_l = os.path.join(kho_l, '_dau-nao')
             nv = os.path.normpath(os.path.join(self.kho, 'Nhan-vien')).lower()
@@ -51,6 +62,8 @@ class GiaoLien(Phong):
                         or pl == os.path.join(kho_l, 'nhan-vien'):
                     unsafe.append(f.get('label') or f['id'])
                 if p.lower().startswith(nv + os.sep):
+                    if f.get('type') in ('sendreceive', 'receiveonly') and not (f.get('versioning') or {}).get('type'):
+                        thieu_giu.append({'id': f['id'], 'nhan': f.get('label') or f['id']})     # file xoá từ máy nhân viên sẽ mất hẳn trên máy chủ
                     staff = p[len(nv) + 1:].split(os.sep)[0].lower()
                     for d in f.get('devices', []):
                         did = d['deviceID']
@@ -58,7 +71,7 @@ class GiaoLien(Phong):
                             by_staff.setdefault(staff, []).append(
                                 {'name': devs[did], 'connected': bool(conns.get(did, {}).get('connected'))})
             dl = [{'name': n, 'connected': bool(conns.get(i, {}).get('connected'))} for i, n in devs.items()]
-            return {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff, 'unsafe': unsafe}
+            return {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff, 'unsafe': unsafe, 'thieu_giu': thieu_giu}
         except Exception:
             return dict(self.TAT)
 
@@ -76,6 +89,33 @@ class GiaoLien(Phong):
         return {'st': 'ready' if noi else 'wait', 'off': False, 'text': chu,
                 'detail': 'Syncthing đang chạy với %d thư mục đồng bộ, %d/%d máy nhân viên kết nối.%s' % (
                     len(tt.get('folders') or []), noi, len(dv), '' if dv else ' Cần Device ID của một máy nhân viên để ghép.')}
+
+    def hen(self, tt, now):
+        """Thư mục nhân viên chưa giữ bản cũ thì bật ngay ở lượt hỏi thăm này (hỏng thì mười phút sau thử lại)."""
+        if self.sua and any(now - self._thu.get(x['id'], 0) > THU_LAI for x in tt.get('thieu_giu') or []):
+            return ['giu-ban-cu']
+        return []
+
+    def lam(self, lenh, tt, gia_tri=''):
+        if lenh != 'giu-ban-cu' or not self.sua:
+            return Phong.lam(self, lenh, tt, gia_tri)
+        xong, now = [], time.time()
+        for x in tt.get('thieu_giu') or []:
+            if now - self._thu.get(x['id'], 0) <= THU_LAI:
+                continue
+            self._thu[x['id']] = now
+            ma = urllib.parse.quote(x['id'], safe='')
+            try:
+                self.sua('/rest/config/folders/' + ma, {'versioning': dict(GIU_BAN_CU)}, 'PATCH')
+                if not (self.mo()('/rest/db/ignores?folder=' + ma) or {}).get('ignore'):      # đã có danh sách bỏ qua thì để nguyên
+                    self.sua('/rest/db/ignores?folder=' + ma, {'ignore': list(BO_QUA)}, 'POST')
+            except Exception:
+                self.bao_loi()
+                continue
+            xong.append(x['nhan'])
+            self.bao('device_giu', 'Phòng Đồng Bộ bật giữ bản cũ 90 ngày cho thư mục %s: file bị xoá hay bị ghi đè từ máy nhân viên '
+                                   'được máy chủ giữ lại trong .stversions' % x['nhan'])
+        return {'msg': 'Đã bật giữ bản cũ cho ' + ', '.join(xong) + '.'} if xong else {'error': 'Chưa bật được giữ bản cũ.'}
 
     def su_kien(self, truoc, tt, now):
         """Máy vừa nối, vừa ngắt, so với lượt hỏi thăm được gần nhất. Trả về các cặp (loại sự kiện, chữ)."""
