@@ -163,7 +163,7 @@ def tl_doan(n, phieu, tra):
     if not ds:
         return tra
     hoi = ' '.join(str(phieu.get('hoi') or '').split())[:tai_lieu.TOI_DA_HOI]
-    out, _hong = mc.tro_ly.dau_nao_nghi(tai_lieu.loi_doan(hoi, ds), 'so', doc_kho=False)
+    out, _hong = mc.tro_ly.dau_nao_nghi(tai_lieu.loi_doan(hoi, ds), 'so', doc_kho=False, het_gio=100)   # Bàn Việc chờ tối đa 180 giây
     chon = tai_lieu.doc_doan(out, ds)
     if not chon:
         return tra
