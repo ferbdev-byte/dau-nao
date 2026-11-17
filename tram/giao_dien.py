@@ -205,11 +205,11 @@ def trang_thai():
     gui.sort(key=lambda x: -x['luc'])
     song = sum(1 for th in S['luong'] if th.is_alive())
     try:
-        ll = lay_lai.xem(S['thu_muc'])
+        ll = lay_lai.xem(S['thu_muc'], may=S['giu_tam'].xem() if S.get('giu_tam') else None)
     except OSError:
         ll = {'ds': [], 'so': 0, 'hom_nay': 0, 'loat': [], 'vua': []}
-    for v in ll['vua']:              # máy chủ vừa chép lại file: ghi một dòng vào nhật ký của máy này, mỗi file một lần
-        if (v['ma'], v['cho'], v['ten']) not in DA_KE:
+    for v in ll['vua']:              # máy chủ vừa chép lại file: ghi một dòng vào nhật ký của máy này, mỗi file một lần (lấy trên máy này thì đã ghi lúc bấm)
+        if not v['ma'].startswith('may:') and (v['ma'], v['cho'], v['ten']) not in DA_KE:
             DA_KE.add((v['ma'], v['cho'], v['ten']))
             ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
@@ -393,19 +393,34 @@ class H(http.server.BaseHTTPRequestHandler):
             ghi('tram', 'Đã gửi một góp ý cho người điều hành')
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
-        if self.path == '/api/lay-lai':          # xin máy chủ chép lại file đã xoá: một file, một loạt xoá hàng loạt, hay tất cả
+        if self.path == '/api/lay-lai':          # lấy lại file đã xoá: một file (hay một bản cũ của nó), một loạt xoá hàng loạt, hay tất cả
+            gt = S.get('giu_tam')
             try:
+                ban = b.get('ban') if isinstance(b.get('ban'), int) and not isinstance(b.get('ban'), bool) else None
                 if b.get('bao') is not None:
-                    ma, so = lay_lai.xin(S['thu_muc'], bao=str(b.get('bao'))[:40], duong=str(b.get('duong', ''))[:400])
+                    ma, so, tai_may = lay_lai.xin(S['thu_muc'], bao=str(b.get('bao'))[:40], duong=str(b.get('duong', ''))[:400], nguon='may' if b.get('may') else 'chu',
+                                                  ban=ban, may=gt.xem() if gt else None)
                 else:
-                    ma, so = lay_lai.xin(S['thu_muc'], loat=str(b['loat'])[:40] if b.get('loat') else None, tat_ca=b.get('tat_ca') is True)
+                    ma, so, tai_may = lay_lai.xin(S['thu_muc'], loat=str(b['loat'])[:60] if b.get('loat') else None, tat_ca=b.get('tat_ca') is True, may=gt.xem() if gt else None)
             except ValueError as e:
                 return self._json(200, {'loi': str(e)})
             except OSError as e:
                 return self._json(200, {'loi': 'Không ghi được phiếu xin lấy lại: %s' % e})
-            ghi('tram', 'Xin lấy lại %s đã xoá' % ('1 file' if so == 1 else '%d file' % so))
-            day_ngay(tram.HOP_THU)
-            return self._json(200, {'ok': True, 'ma': ma, 'so': so})
+            ve, hong = [], ''
+            for dot, duong in tai_may if gt else []:     # có bản tạm trên máy này: lấy ngay, không chờ máy chủ
+                try:
+                    ve.append(gt.lay(dot, duong))
+                except (ValueError, OSError) as e:
+                    hong = str(e)
+            if so:
+                ghi('tram', 'Xin máy chủ lấy lại %s đã xoá' % ('1 file' if so == 1 else '%d file' % so))
+                day_ngay(tram.HOP_THU)
+            if ve:
+                ghi('tram', 'Đã lấy lại ngay trên máy này: ' + (ve[0] if len(ve) == 1 else '%d file' % len(ve)))
+                day_ngay(*sorted({v.split('/')[0] if '/' in v else '' for v in ve}))
+            if not so and not ve:
+                return self._json(200, {'loi': hong or 'Không lấy lại được.'})
+            return self._json(200, {'ok': True, 'ma': ma, 'so': so + len(ve), 'ngay': len(ve), 'canh': hong})
         if self.path == '/api/chon-chung':       # Bàn Việc chưa tự tìm ra thư mục Chung: người dùng dán đường dẫn lấy trong Syncthing của máy này
             if not callable(S.get('luu_chung')):
                 return self._json(200, {'loi': 'Bàn Việc này chưa nhận được việc chỉ chỗ thư mục Chung.'})

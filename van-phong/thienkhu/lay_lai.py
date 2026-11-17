@@ -124,10 +124,25 @@ def ban_truoc(goc, rel, luc):
     return None
 
 
+BAN_TOI_DA = 30                # số bản cũ kể ra cho mỗi file trong phiếu báo, mới nhất trước
+
+
+def cac_ban_ke(ds):
+    """Các bản cũ của một file viết vào phiếu báo để bàn chọn: [{"luc": lúc cất, "kb": cỡ}], mới cất nhất trước. ds: kết quả cac_ban."""
+    return [{'luc': int(b[0]), 'kb': (b[3] + 1023) // 1024} for b in ds[:BAN_TOI_DA]]
+
+
 def phieu_bao(ma, ds, now):
-    """Phiếu báo xoá gửi bàn. ds: [(đường dẫn trong thư mục bàn, cỡ)]."""
-    return {'v': 1, 'ma': ma, 'luc': int(now), 'so': len(ds),
-            'ds': [{'duong': d.replace(os.sep, '/'), 'ten': d.split(os.sep)[-1], 'kb': (c + 1023) // 1024} for d, c in ds[:TOI_DA]]}
+    """Phiếu báo xoá gửi bàn. ds: [(đường dẫn trong thư mục bàn, cỡ)] hay [(đường dẫn, cỡ, các bản cũ)].
+    Có từ hai bản cũ trở lên thì phiếu kể ra (ban) để người dùng chọn bản muốn lấy, không chỉ bản lúc xoá."""
+    ra = []
+    for x in ds[:TOI_DA]:
+        d, c = x[0], x[1]
+        m = {'duong': d.replace(os.sep, '/'), 'ten': d.split(os.sep)[-1], 'kb': (c + 1023) // 1024}
+        if len(x) > 2 and len(x[2]) > 1:
+            m['ban'] = x[2]
+        ra.append(m)
+    return {'v': 1, 'ma': ma, 'luc': int(now), 'so': len(ds), 'ds': ra}
 
 
 def ghi_moi(thu_muc, ten, j):

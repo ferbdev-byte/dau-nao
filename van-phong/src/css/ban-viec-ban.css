@@ -164,3 +164,6 @@
 .xoa-nut{margin:12px 0 0}.xoa-nut[hidden]{display:none}
 .xoa-nhac{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 14px;padding:10px 12px 10px 14px;border-radius:12px;background:color-mix(in srgb,var(--dot-wait) 16%,var(--panel));font-size:14px;line-height:1.45}.xoa-nhac[hidden]{display:none}
 .xoa-nhac span{flex:1 1 260px}
+.xoa-ds>li{flex-wrap:wrap}
+.xoa-ban{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px}
+.xoa-ban p{flex:1 1 100%;margin:0 0 2px;font-size:12.5px;color:var(--muted)}
