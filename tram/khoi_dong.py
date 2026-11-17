@@ -701,7 +701,7 @@ def cap_nhat(p, nen=True):
         print('Không cập nhật được Bàn Việc: %s' % e)
         return False
     print('Bàn Việc cập nhật lên bản mới rồi chạy lại.')
-    threading.Timer(0.5, lambda: os._exit(0)).start()
+    threading.Timer(0.5, lambda: (khay.tat(), os._exit(0))).start()     # gỡ biểu tượng ở khay trước: bản mới gắn cái của nó
     return True
 
 
@@ -936,6 +936,7 @@ def chay_ca(c, nen=False, vua_cai=False):
         print('Không bật được phần Google Drive: %s' % e, flush=True)
     if cong:  # biểu tượng ở khay cạnh đồng hồ: bấm là mở cửa sổ Bàn Việc
         khay.bat('Bàn Việc ' + (giao_dien.S.get('ten') or ''), lambda: giao_dien.mo_cua_so(cong), bao_nen=bool(nen))
+        giao_dien.S['tat_khay'] = khay.tat
     dem = 0
     try:
         while not claude or any(th.is_alive() for th in luong):

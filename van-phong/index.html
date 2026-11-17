@@ -1254,7 +1254,7 @@ html.lenis,html.lenis body{height:auto}
 .xoa-ban p{flex:1 1 100%;margin:0 0 2px;font-size:12.5px;color:var(--muted)}
 /* Google Drive của người dùng */
 .may-drive{margin-top:16px}.may-drive>.fine{max-width:80ch;margin:0 0 8px;color:var(--muted)}
-.dr-tt{margin:0 0 10px;font-size:14px;line-height:1.5}.dr-tt.loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
+.dr-tt{margin:0 0 10px;font-size:14px;line-height:1.5}.dr-tt .loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
 .may-drive [hidden]{display:none}
 /* thư mục được chia sẻ: máy chủ giữ bản, bàn nhìn rồi lấy */
 .ctm{margin:24px 0 0;padding:16px 16px 18px;border:1px solid var(--hl);border-radius:12px;background:var(--panel)}.ctm[hidden]{display:none}
@@ -3449,10 +3449,12 @@ function veChungDs(){
 function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, ngắt */
   const d=t.drive,o=$('dr-tt');if(!d){o.textContent='Bàn Việc này chưa lấy được Google Drive.';['dr-noi','dr-keo','dr-ngat'].forEach(i=>$(i).hidden=true);return}
   const dang=d.dang==='noi'?'Đang chờ bạn đăng nhập Google trong trình duyệt vừa mở. Chọn đúng tài khoản rồi bấm Cho phép.':d.dang==='keo'?'Đang lấy Drive về…':'';
-  o.className='dr-tt'+(d.loi&&!dang?' loi':'');
-  o.innerHTML=esc(dang||(d.loi?d.loi:d.noi?(d.luc?'Đã nối. Lần lấy gần nhất '+tramAgo(d.luc)+', '+d.so+' file trong thư mục '+d.thu_muc+'.':'Đã nối, đang chờ lượt lấy đầu.'):d.rclone?'Chưa nối.':'Máy này chưa có công cụ lấy Drive; máy chủ sẽ đặt sẵn trong vài phút.'))+
-    (d.dang==='noi'&&d.link?' <a href="'+esc(d.link)+'" target="_blank" rel="noopener">Trình duyệt chưa mở thì bấm vào đây.</a>':'')+
-    ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'');
+  const tt=dang||(d.noi?(d.luc?'Đã nối. Lần lấy gần nhất '+tramAgo(d.luc)+', '+d.so+' file trong thư mục '+d.thu_muc+'.':'Đã nối, đang chờ lượt lấy đầu.'):d.loi?'':d.rclone?'Chưa nối.':'Máy này chưa có công cụ lấy Drive; máy chủ sẽ đặt sẵn trong vài phút.'),lon=d.lon||[];
+  o.className='dr-tt';
+  o.innerHTML=esc(tt)+(d.dang==='noi'&&d.link?' <a href="'+esc(d.link)+'" target="_blank" rel="noopener">Trình duyệt chưa mở thì bấm vào đây.</a>':'')+
+    (d.loi&&!dang?(tt?'<br>':'')+'<span class="loi">'+esc(d.loi)+'</span>':'')+
+    ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'')+
+    (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
   const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},
