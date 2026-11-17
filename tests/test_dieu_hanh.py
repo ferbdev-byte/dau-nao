@@ -756,6 +756,22 @@ class QuanLyThongMinhHon(unittest.TestCase):
         with open(srv.SO_TAY, encoding='utf-8') as f:
             self.assertEqual(f.read().count('Khách Thép Việt thường'), 1)               # không ghi trùng
 
+    def test_so_tay_chung_khong_ghi_cho_rieng(self):
+        ds = ['Thư mục Nhan-vien/Cuong có Ke-toan/So-quy-2026-11.xlsx và 4 báo giá.',
+              'File Gui-len/bang_cham_cong_09_2026.xlsx nằm trong thư mục gửi lên.',
+              'Bảng lương tháng 10 đã gửi cho kế toán.',
+              'Hồ sơ có bản chụp CCCD của khách lẻ.',
+              'Khách Hoà Phát chốt giá thép phế 15.200 đồng một ký tháng 11.',
+              'Số lượng báo giá thu gom tuần này là 4.']
+        self.assertEqual([quan_ly.rieng_tu(x) for x in ds], [True, True, True, True, False, False])     # "lượng" không lẫn với "lương"
+        self.assertEqual(quan_ly.ghi_nho(srv.SO_TAY, ds, '17/11/2026'), 2)
+        with open(srv.SO_TAY, encoding='utf-8') as f:
+            st = f.read()
+        self.assertIn('- 17/11/2026: Khách Hoà Phát chốt giá', st)
+        for khong in ('Nhan-vien/', 'So-quy', 'cham_cong', 'Bảng lương', 'CCCD'):
+            self.assertNotIn(khong, st)
+        self.assertIn('không kể tên file, đường dẫn hay thư mục riêng của ai', quan_ly.loi_truc('', [], '', (), True))
+
     def test_chu_quyet_viec_chuyen_len_thi_thanh_tien_le(self):
         with srv.tl_lock:
             srv.TL_CHO['tl-thu-1'] = {'nguoi': 'An', 'id': 999999, 'ten': 'Bang luong thang 10.xlsx', 'chu': 'thư mục của Binh', 'luc': time.time()}
