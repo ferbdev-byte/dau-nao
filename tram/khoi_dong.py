@@ -930,6 +930,7 @@ def chay_ca(c, nen=False, vua_cai=False):
             print('Không bật được giữ tạm file trên máy này: %s' % e, flush=True)
     try:      # Google Drive của người dùng: tự đăng nhập trên máy này, Drive về thư mục làm việc rồi về máy chủ
         dv = giao_dien.S['drive'] = drive_ban.DriveBan(c['thu_muc'], lambda: giao_dien.S.get('chung') or chung or '')
+        dv.day = lambda: st_quet_ngay(c['thu_muc'], (tram.HOP_THU,))
         threading.Thread(target=dv.vong, daemon=True).start()
     except Exception as e:
         print('Không bật được phần Google Drive: %s' % e, flush=True)
