@@ -430,6 +430,8 @@ Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo D
 - Đã đặt `phan_quyen`: bàn `"*"` (người điều hành) thấy mọi giấy tờ. Bàn khác thấy file của chính mình, thư mục `Chung`, mục Drive mình được chia sẻ (§17) và giấy tờ thuộc mục được giao; kho mật chỉ bàn `"*"`. Giấy tờ khác không ra trong kết quả tìm (kể cả tên), xin theo mã thì trả `khong-thay`. Bàn chưa có trong `phan_quyen` chỉ thấy của mình và `Chung`.
 - Chưa đặt `phan_quyen`: như cũ, giấy tờ của bàn khác chờ người điều hành duyệt.
 
+- **Máy chủ xoá không lan xuống máy nhân viên** (bản 42): Bàn Việc bật `ignoreDelete` cho thư mục làm việc trong Syncthing của máy nhân viên và báo `"chan_xoa": true` trong `_hop-thu\may-nay.json`. Máy chủ chỉ được xoá bản trên máy chủ trong thư mục của bàn đã báo `chan_xoa`.
+
 ## 19. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
