@@ -47,24 +47,8 @@ def st_day(nguoi, con=('_hop-thu', 'Tai-lieu-nhan')):
     threading.Thread(target=lam, daemon=True).start()
 
 
-# Giao Lien la mot phong ban mo-dun (thienkhu/phong/giao_lien.py); may chu chi chay vong lap va dua trang thai len trang duoi khoa sync
+# Dong Bo la mot phong ban mo-dun (thienkhu/phong/giao_lien.py), mot toa co san: vong lap chung cua phong ban (phan phong) chay no
 GIAO_LIEN = GiaoLien(KHO, lambda: (lambda path, bk=st_conf(): st_get(bk[0], bk[1], path)))
-
-
-def sync_loop():
-    truoc = None
-    while True:
-        try:
-            now = time.time()
-            tt = GIAO_LIEN.kiem(truoc, now)
-            for loai, chu in GIAO_LIEN.su_kien(truoc, tt, now):
-                emit(loai, chu)
-            with lock:
-                snap['sync'] = tt
-            truoc = tt
-        except Exception:
-            logerr()
-        time.sleep(GIAO_LIEN.nghi(truoc))
 
 
 def st_goi(path, body=None, method=None):

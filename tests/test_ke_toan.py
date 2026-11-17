@@ -135,7 +135,7 @@ class KeToan(unittest.TestCase):
         self.assertNotIn('ketoan', s)                              # trạng thái thô của phòng không lên trang, chỉ có thẻ
         self.assertIn('ke-toan-viec', [w['ma'] for w in s['watch']])
         srv.make_report()
-        with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
+        with open(os.path.join(srv.BAOCAO, srv.THU_KY.kiem(None, time.time())['last']), encoding='utf-8') as f:
             self.assertIn('- Kế toán: hệ thống kế toán đang chạy, 6 việc đang chờ', f.read())
 
     def test_mo_trang_ke_toan_chi_theo_dia_chi_trong_cau_hinh(self):
@@ -375,7 +375,7 @@ class KeToan(unittest.TestCase):
         Hong.lenh = lambda self, tt: [('lam', 'Làm')]
         self.assertEqual(post('/api/act', {'do': 'phong', 'ma': 'hong', 'lenh': 'lam'})[1], {'error': 'Phòng Phòng Hỏng gặp lỗi khi làm lệnh đó.'})
         srv.make_report()                                           # báo cáo sáng vẫn ra, chỉ thiếu dòng của phòng hỏng
-        with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
+        with open(os.path.join(srv.BAOCAO, srv.THU_KY.kiem(None, time.time())['last']), encoding='utf-8') as f:
             self.assertIn('## Hệ thống', f.read())
         self.assertLess(time.time() - srv.phong_loi_luc['hong'], 60)   # lỗi được ghi, và chỉ ghi thưa
 
@@ -968,3 +968,70 @@ class QuyTrinhQuaHopThu(unittest.TestCase):
     def doc(p):
         with open(p, encoding='utf-8') as f:
             return f.read()
+
+
+class ToaCoSan(unittest.TestCase):
+    """Đồng Bộ, Sao Lưu, Báo Cáo theo khuôn phòng ban: chạy trong vòng lặp chung, thẻ do máy chủ soạn (khoá toa), lịch hẹn giờ là của chính phòng."""
+
+    def test_ba_toa_len_trang_bang_the_cua_phong(self):
+        s = srv.snapshot(0)
+        self.assertEqual([d['ma'] for d in s['toa']], ['sync', 'backup', 'report'])
+        for d in s['toa']:
+            self.assertIn(d['st'], ('ready', 'wait', 'off'))
+            self.assertTrue(d['text'] and d['detail'])
+        self.assertFalse({'sync', 'backup', 'report'} & {d['ma'] for d in s['phong']})        # không thành phòng kính thứ hai trên sàn
+        from thienkhu.phong.giao_lien import GiaoLien
+        self.assertEqual(GiaoLien('C:\\Kho', None).the(dict(GiaoLien.TAT, running=True, devices=[{'name': 'A', 'connected': True}], unsafe=['Ca-kho']), 0)['text'],
+                         'NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã')
+
+    def test_sao_luu_dem_bao_cao_sang_nhac_viec_la_lich_cua_phong(self):
+        from thienkhu.phong.thu_kho import ThuKho
+        from thienkhu.phong.thu_ky import ThuKy
+        L = lambda *a: datetime.datetime(*a).timestamp()       # noqa: E731
+        tk = ThuKho('C:\\Kho', dich=lambda: (None, False, None), nhat_ky='x', remote='r', bo_qua=(), chay=None, bao=None, nhan=None, bao_loi=None, gio=(22, 0))
+        co = {'cloud': True, 'ext': None}
+        self.assertEqual(tk.hen(co, L(2026, 11, 17, 21, 59)), [])
+        self.assertEqual(tk.hen(co, L(2026, 11, 17, 22, 1)), ['sao-luu-tu-dong'])
+        self.assertEqual(tk.hen(co, L(2026, 11, 17, 22, 3)), [])                                # mỗi ngày một lần
+        self.assertEqual(tk.hen({'cloud': False, 'ext': None}, L(2026, 11, 18, 22, 0)), [])    # chưa có nơi nhận thì thôi
+        self.assertIn('Máy chủ tự sao lưu lúc 22h.', tk.the({'installed': True, 'last': None, 'cloud': True}, L(2026, 11, 17, 9, 0))['detail'])
+        da = []
+        ky = ThuKy('x', 'C:\\Kho', 'Cty', human=None, nhay_cam=None, sact=None, gio=(7, 35), gio_nhac=(17, 0),
+                   lap=lambda auto: da.append(('lap', auto)) or 'Bao-cao-2026-11-17.md', nhac=lambda: da.append('nhac'), san_sang=lambda: True)
+        self.assertEqual(ky.hen({'tu_dong': False}, L(2026, 11, 17, 7, 30)), [])
+        self.assertEqual(ky.hen({'tu_dong': False}, L(2026, 11, 17, 7, 36)), ['lap-bao-cao'])
+        self.assertEqual(ky.hen({'tu_dong': True}, L(2026, 11, 17, 9, 0)), [])                  # đã có bản tự động hôm nay
+        self.assertEqual(ky.hen({'tu_dong': True}, L(2026, 11, 17, 17, 2)), ['nhac-viec'])
+        self.assertEqual(ky.hen({'tu_dong': True}, L(2026, 11, 17, 17, 4)), [])                 # mỗi ngày một lần
+        self.assertEqual(ky.hen({'tu_dong': True}, L(2026, 11, 22, 17, 1)), [])                 # chủ nhật không nhắc
+        self.assertIn('Bao-cao-2026-11-17.md', ky.lam('lap-bao-cao', {})['msg'])
+        ky.lam('nhac-viec', {})
+        self.assertEqual(da, [('lap', True), 'nhac'])
+        self.assertEqual(ky.lam('la', {}), {'error': 'Phòng này không nhận lệnh đó.'})
+
+    def test_vong_lap_chung_chay_toa_co_san(self):
+        class Thu(phong.Phong):
+            ma, ten, co_san = 'thu-toa', 'Thử', True
+
+            def __init__(self):
+                self.da = []
+
+            def kiem(self, truoc, now):
+                return {'n': (truoc or {}).get('n', 0) + 1}
+
+            def su_kien(self, truoc, tt, now):
+                return [('device_on', 'Máy May-Thu vừa kết nối với kho')] if tt['n'] == 1 else ['Toà thử hỏi thăm lần hai']
+
+            def hen(self, tt, now):
+                return ['lam-thu']
+
+            def lam(self, lenh, tt, gia_tri=''):
+                self.da.append(lenh)
+                return {'msg': 'ok'}
+        p = Thu()
+        self.addCleanup(lambda: (srv.snap.pop('thu-toa', None), srv.phong_tt.pop('thu-toa', None)))
+        tt = srv.phong_luot(p, None)
+        self.assertEqual((tt, srv.snap['thu-toa'], p.da), ({'n': 1}, {'n': 1}, ['lam-thu']))     # toà có sẵn: trạng thái nằm cả dưới khoá mã của nó
+        srv.phong_luot(p, tt)
+        ev = [e for e in srv.snapshot(0)['events'] if 'May-Thu' in e['text'] or 'Toà thử' in e['text']]
+        self.assertEqual([(e['kind'], e.get('phong')) for e in ev[-2:]], [('device_on', None), ('phong', 'thu-toa')])
