@@ -8,6 +8,15 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 # Trung tam ghi them hai thu vao thu muc nhan vien: cau tra loi trong _hop-thu\tra, va ban chep tai lieu trong Tai-lieu-nhan.
 # Tai lieu chung va cua chinh nguoi xin thi dua thang; cua nguoi khac thi cho chu duyet tren trang. Moi lan lay deu vao so cai.
 TL_DB = os.path.join(LOG_DIR, 'muc-luc.db')
+
+
+def tl_phan_quyen():
+    """phan_quyen trong cau-hinh.json, đọc lại mỗi lần (sửa là có hiệu lực): {"<bàn>": "*" | ["Hợp đồng", "Chứng từ", ...]}."""
+    v = dict(load_conf(CONF_KHO), **load_conf()).get('phan_quyen')
+    return v if isinstance(v, dict) else {}
+
+
+tai_lieu.PHAN_QUYEN = tl_phan_quyen
 TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
 tl_lock = threading.Lock()
 TL_CHO = {}

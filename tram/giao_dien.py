@@ -217,7 +217,7 @@ def trang_thai():
             DA_KE.add((v['ma'], v['cho'], v['ten']))
             ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'ngoai': S['ngoai'].xem() if S.get('ngoai') else None, 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
+            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
@@ -442,16 +442,21 @@ class H(http.server.BaseHTTPRequestHandler):
             ghi('tram', 'Xin lấy “%s” từ thư mục được chia sẻ' % (str(b.get('duong') or b.get('thu_muc') or 'cả mục').split('/')[-1][:80]))
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
-        if self.path == '/api/ngoai':            # Không lấy một file (hay cả thư mục chứa nó) nằm ngoài thư mục làm việc
-            ng = S.get('ngoai')
-            if not ng:
-                return self._json(200, {'loi': 'Bàn Việc này chưa bật phần file ngoài thư mục làm việc.'})
-            try:
-                c = ng.khong_lay(str(b.get('k', ''))[:600], b.get('ca_thu_muc') is True)
-            except ValueError as e:
-                return self._json(200, {'loi': str(e)})
-            ghi('tram', 'Không lấy từ nay: %s' % c[:120])
-            return self._json(200, {'ok': True})
+        if self.path == '/api/hop-gui':          # thư mục Gửi lên máy chủ: gửi ngay, bật tắt tự gửi, mở thư mục
+            hg, lam = S.get('hop_gui'), str(b.get('lam', ''))
+            if not hg or lam not in ('gui', 'tu_gui', 'mo'):
+                return self._json(200, {'loi': 'Bàn Việc này chưa có thư mục Gửi lên máy chủ.'})
+            if lam == 'mo':
+                return self._json(200, {'ok': True} if _mo(hg.hop) else {'loi': 'Không mở được. Thư mục: ' + hg.hop})
+            if lam == 'tu_gui':
+                hg.dat(b.get('bat') is True)
+                ghi('tram', 'Tự gửi lúc %s: %s' % (hg.xem()['gio'], 'bật' if b.get('bat') is True else 'tắt, chỉ gửi khi bấm'))
+                return self._json(200, {'ok': True})
+            n = hg.gui()
+            if n:
+                ghi('tram', 'Gửi ngay: đã đưa %d file trong thư mục Gửi lên máy chủ vào %s' % (n, GUI_LEN))
+                day_ngay(GUI_LEN)
+            return self._json(200, {'ok': True, 'so': n})
         if self.path == '/api/drive':            # Google Drive của người dùng: nối (đăng nhập Google trên máy này), lấy về ngay, ngắt
             dv, lam = S.get('drive'), str(b.get('lam', ''))
             if not dv or lam not in ('noi', 'keo', 'ngat', 'chon'):
