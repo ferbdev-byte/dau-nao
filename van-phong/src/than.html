@@ -368,6 +368,9 @@
           <section class="khoi may-drive" aria-labelledby="may-dr-t"><header class="khoi-dau"><h3 id="may-dr-t">Google Drive của tôi</h3></header>
             <p class="fine">Nối một lần, rồi bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn (ví dụ người nghỉ việc): các thư mục người đó chia sẻ được chép thành file thật vào thư mục Google-Drive và lưu trên máy chủ công ty, kể cả khi người giao đã đóng tài khoản. Drive riêng của bạn và file người khác chia sẻ cho bạn thì không lấy.</p>
             <p class="dr-tt" id="dr-tt" role="status"></p>
+            <div id="dr-lk" hidden><label class="fine" for="dr-lk-in">Lấy đúng thư mục được giao lại: dán link thư mục trên Drive (chỉ thư mục đó và mọi thứ bên trong được lấy, không lấy gì khác)</label>
+              <div class="nut2"><input id="dr-lk-in" type="url" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"><button type="button" class="btn go" id="dr-lk-them">Lấy thư mục này</button></div>
+              <ul class="ng-ds" id="dr-lk-ds" aria-label="Thư mục lấy theo link"></ul></div>
             <ul class="ng-ds" id="dr-ng" aria-label="Ai đã chia sẻ cho bạn"></ul>
             <div class="nut2"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
           </section>

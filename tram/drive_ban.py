@@ -42,6 +42,16 @@ CON_TRONG = 5 * 2 ** 30
 _LINK = re.compile(r'https?://127\.0\.0\.1:\d+/auth\?state=[\w-]+')
 HOP_THU, XIN_CHUNG, TRA_CHUNG = '_hop-thu', 'drive-chung', 'drive-chung-tra'
 _ID = re.compile(r'^[\w-]{10,120}$')
+_LINK_DRIVE = (re.compile(r'/folders/([A-Za-z0-9_\-]{10,100})'), re.compile(r'/d/(?!e/)([A-Za-z0-9_\-]{10,100})'), re.compile(r'[?&]id=([A-Za-z0-9_\-]{10,100})'))
+
+
+def ma_link(url):
+    """Mã Drive trong link thư mục hay file (drive.google.com/drive/folders/<mã>, .../d/<mã>, ...?id=<mã>), hoặc None."""
+    for r in _LINK_DRIVE:
+        m = r.search(str(url or ''))
+        if m:
+            return m.group(1)
+    return None
 _MA = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}$')
 _KHONG_CUA_SO = 0x08000000 if os.name == 'nt' else 0
 _NHAT_KY = re.compile(r'^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} ')      # dòng nhật ký rclone in lẫn vào: bỏ khi đọc kết quả
@@ -109,7 +119,7 @@ class DriveBan:
         self.conf, self.tep_tt = os.path.join(_goc(), 'rclone.conf'), os.path.join(_goc(), 'drive.json')
         self.chay = chay or self._chay            # chay(lệnh, hết giờ, thay_dong) -> mã thoát; thay_dong(dòng) với từng dòng rclone in ra
         self.tt = {'noi': False, 'luc': 0, 'loi': '', 'so': 0, 'dang': '', 'ban_khac': [], 'lon': [], 'chia_ids': [], 'chia_luc': 0,
-                   'chu_duoc': None, 'bo_qua': [], 'cua_toi': False, 'chu_cty': [], 'chon_chu': [], 'nguoi_chia': []}
+                   'chu_duoc': None, 'bo_qua': [], 'cua_toi': False, 'chu_cty': [], 'chon_chu': [], 'nguoi_chia': [], 'chon_link': [], 'sach': [], 'xong': False}
         self.cho_tra = 120                         # giây chờ máy chủ trả lời phiếu vừa gửi (khỏi chờ lượt sau mười lăm phút)
         self._lai = False
         self.day = None                            # day(): bảo Syncthing đưa phiếu đi ngay
@@ -119,7 +129,7 @@ class DriveBan:
             with open(self.tep_tt, encoding='utf-8') as f:
                 j = json.load(f)
             if isinstance(j, dict):
-                self.tt.update({k: j[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia') if k in j})
+                self.tt.update({k: j[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia', 'chon_link', 'sach', 'xong') if k in j})
         except (OSError, ValueError):
             pass
 
@@ -131,7 +141,7 @@ class DriveBan:
         try:
             os.makedirs(_goc(), exist_ok=True)
             with open(self.tep_tt + '.tam', 'w', encoding='utf-8') as f:
-                json.dump({k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia')}, f, ensure_ascii=False)
+                json.dump({k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia', 'chon_link', 'sach', 'xong')}, f, ensure_ascii=False)
             os.replace(self.tep_tt + '.tam', self.tep_tt)
         except OSError:
             pass
@@ -219,6 +229,23 @@ class DriveBan:
         elif self.tt['noi']:
             self.keo()
 
+    def chon_link(self, url, lay=True):
+        """Lấy đúng một thư mục (hay file) theo link người giao lại tài liệu đã gửi: chỉ mục mang mã đó và mọi thứ bên trong được kéo,
+        không lấy gì khác trong Drive, kể cả mục khác cùng người đó chia sẻ. Thôi lấy thì không kéo thêm; bản đã về máy chủ vẫn giữ."""
+        ma = ma_link(url) if lay else (str(url or '') if _ID.match(str(url or '')) else ma_link(url))
+        if not ma:
+            raise ValueError('Đây không phải link thư mục hay file Google Drive. Mở thư mục trên Drive, bấm Chia sẻ rồi Sao chép đường liên kết, và dán lại.')
+        with self.khoa:
+            ds = [x for x in self.tt.get('chon_link') or [] if x != ma] + ([ma] if lay else [])
+            self.tt.update(chon_link=ds[:20], chia_ids=[])      # gửi phiếu mới ngay
+            self._luu()
+            dang = self.tt['dang']
+        if dang:
+            self._lai = True
+        elif self.tt['noi']:
+            self.keo()
+        return ma
+
     def keo(self):
         rc = tim_rclone(self.chung)
         if not rc or not self.tt['noi']:
@@ -275,6 +302,11 @@ class DriveBan:
                   if isinstance(x, dict) and _ID.match(str(x.get('ID', '')))] if ma == 0 else None
         except ValueError:
             ds = None
+        if ds is not None:              # thư mục chọn theo link mà không nằm trong Được chia sẻ với tôi (mở bằng link, chưa được thêm): hỏi Drive nó là thư mục hay file
+            co = {x['id'] for x in ds}
+            for ma_l in [m for m in self.tt.get('chon_link') or [] if m not in co][:20]:
+                la_tm = self._ra([rc, 'lsjson', REMOTE + ':', '--drive-root-folder-id', ma_l, '--max-depth', '1', '--files-only', '--config', self.conf], 300)[0] == 0
+                ds.append({'id': ma_l, 'ten': ('Thư mục theo link' if la_tm else 'File theo link') + ' ' + ma_l[-6:], 'muc': la_tm, 'chu': ''})
         if ds is not None:              # ai đã chia sẻ gì cho bàn này: để người dùng chọn đúng người giao lại tài liệu
             nhom = {}
             for x in ds:
@@ -315,6 +347,7 @@ class DriveBan:
                 self.tt['cua_toi'] = tra.get('cua_toi') is True
                 self.tt['chu_cty'] = [str(x)[:200] for x in tra.get('chu_cty') or [] if isinstance(x, str)][:20]
                 self.tt['xong'] = tra.get('xong') is True
+                self.tt['theo_link'] = tra.get('theo_link') is True
                 if not loi and sach:
                     self.tt['sach'] = sorted(sach)
         so = sum(len(fs) for _, _, fs in os.walk(goc))
@@ -328,14 +361,15 @@ class DriveBan:
         hop = os.path.join(self.thu_muc, HOP_THU)
         chon = sorted(self.tt.get('chon_chu') or [])
         sach = sorted(self.tt.get('sach') or [])
-        ids = [hashlib.sha256(json.dumps([sorted((x['id'], x.get('chu', '')) for x in ds), sorted((x['id'], x['duong']) for x in cua_toi), chon, sach]).encode('utf-8')).hexdigest()]
+        link = sorted(self.tt.get('chon_link') or [])
+        ids = [hashlib.sha256(json.dumps([sorted((x['id'], x.get('chu', '')) for x in ds), sorted((x['id'], x['duong']) for x in cua_toi), chon, sach, link]).encode('utf-8')).hexdigest()]
         tra = self._tra_moi(hop)
         if (ds or cua_toi) and (self.tt.get('chia_ids') != ids or now - self.tt.get('chia_luc', 0) > 86400):
             ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
             d = os.path.join(hop, XIN_CHUNG)
             os.makedirs(d, exist_ok=True)
             with open(os.path.join(d, ma + '.json.tam'), 'w', encoding='utf-8', newline='\n') as f:
-                json.dump({'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'chon_chu': chon, 'sach': sach[:2000], 'luc': int(now)}, f, ensure_ascii=False)
+                json.dump({'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'chon_chu': chon, 'sach': sach[:2000], 'chon_link': link, 'luc': int(now)}, f, ensure_ascii=False)
             os.replace(os.path.join(d, ma + '.json.tam'), os.path.join(d, ma + '.json'))
             self.tt.update(chia_ids=ids, chia_luc=now)
             self._luu()

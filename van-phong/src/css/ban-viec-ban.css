@@ -198,3 +198,4 @@
 .ctm-tm .tt::before{content:"";display:inline-block;width:14px;height:11px;margin:0 8px 0 0;border:1.5px solid var(--muted);border-radius:1px 4px 3px 3px;box-shadow:inset 0 3px 0 var(--muted);vertical-align:-1px}
 .ctm-tm button:hover .tt,.ctm-tm button:focus-visible .tt{color:var(--accent)}
 .ctm-ds .het{padding:8px 12px;font-size:13px;color:var(--muted)}
+#dr-lk-in{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--hl);border-radius:6px;font:inherit;background:transparent;color:inherit}
