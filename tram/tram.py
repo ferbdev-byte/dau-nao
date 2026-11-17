@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 30
+PHIEN_BAN = 31
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    31: ['Google Drive: file người khác chia sẻ cho nhiều người (ví dụ người nghỉ việc share cho cả bạn và đồng nghiệp) chỉ một người lấy về máy chủ, không còn bị trùng.',
+         'Mục Google Drive của tôi kể ra mục chia sẻ nào đồng nghiệp đã lấy về giúp.'],
     30: ['Bàn Việc có biểu tượng ở khay cạnh đồng hồ: bấm vào là mở. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.',
          'Thẻ Máy này có mục Google Drive của tôi: nối một lần là Drive của bạn được chép về máy chủ công ty, đóng tài khoản Google rồi tài liệu vẫn còn.'],
     29: ['Lỡ xoá file lúc chưa kịp về máy chủ (vừa tạo, hay máy đang mất mạng) vẫn lấy lại được: Bàn Việc giữ tạm bản của mỗi file vừa lưu ngay trên máy này.',

@@ -22,6 +22,8 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     da-xoa\<mã>.json           File đã xoá mà máy chủ còn giữ bản cũ, do trung tâm ghi (mục 16)
     lay-lai\<mã>.json          Phiếu xin lấy lại file đã xoá, do Bàn Việc ghi (mục 16)
     lay-lai-tra\<mã>.json      Câu trả lời cho phiếu xin lấy lại, do trung tâm ghi (mục 16)
+    drive-chung\<mã>.json      Các mục Google Drive được chia sẻ cho người này, do Bàn Việc ghi (mục 17)
+    drive-chung-tra\<mã>.json  Mục nào bàn này kéo về, mục nào bàn khác đã giữ, do trung tâm ghi (mục 17)
 ```
 
 | Thư mục | Bên được ghi |
@@ -32,6 +34,8 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
 | `mat-khau` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
 | `da-xoa`, `lay-lai-tra` | Chỉ trung tâm, và chỉ tạo file mới |
 | `lay-lai` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
+| `drive-chung` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
+| `drive-chung-tra` | Chỉ trung tâm, và chỉ tạo file mới |
 
 Trung tâm không bao giờ sửa, chuyển hay xoá file trong hộp thư.
 
@@ -401,7 +405,17 @@ Thư mục của mỗi bàn trên máy chủ giữ bản cũ 90 ngày (phòng Đ
 - Vừa xoá file (mười phút) thì đầu trang Giấy tờ hiện ngay nút Lấy lại.
 - **Xoá hàng loạt là báo động.** Một bàn mất từ 20 file trong mười phút thì trang điều hành có một điều cần để ý mức cao trong một ngày, tới khi các file của đợt đó có lại.
 
-## 17. Dự kiến cho phiên bản sau
+## 17. Google Drive được chia sẻ cho nhiều bàn: mỗi mục một bàn kéo
+
+Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo Drive của tôi về `Google-Drive\Cua-toi`. Mục trong Được chia sẻ với tôi thì nhiều bàn có thể cùng thấy (người nghỉ việc share cho cả B và C), nên trung tâm chia, để máy chủ chỉ giữ một bản.
+
+- Phiếu: `drive-chung\<mã>.json` = `{"v": 1, "ma": "...", "ds": [{"id": "<mã Drive>", "ten": "...", "muc": <là thư mục>}], "luc": ...}`, các mục ở tầng đầu của Được chia sẻ với tôi. Bàn Việc gửi khi danh sách đổi, hay mỗi ngày một lần.
+- Trả lời: `drive-chung-tra\<cùng tên>.json` = `{"v": 1, "ma": "...", "cua_ban": ["<mã Drive>"], "ban_khac": [{"id", "ten", "ban"}], "luc": ...}`.
+- Mã nào bàn nào báo trước thì bàn đó giữ. Bàn giữ mà bảy ngày không báo lại mục đó thì mục đó giao cho bàn báo kế tiếp. Sổ chia nằm ở `_DAU-NAO\Nhat-ky\drive-chia-se.json`.
+- Bàn Việc chỉ kéo mục mình giữ, vào `Google-Drive\Duoc-chia-se\<tên>`, và dùng câu trả lời mới nhất; mục chưa có câu trả lời thì lượt sau mới kéo. Bàn Việc giữ câu trả lời mới nhất, dọn phiếu và câu trả lời cũ hơn hai ngày.
+- Kéo một chiều: người khác sửa hay thêm file trên Drive thì lượt kéo sau đưa bản mới về; sửa bản trong `Google-Drive` trên máy không đẩy ngược lên Drive.
+
+## 18. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 

@@ -234,7 +234,8 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
   const dang=d.dang==='noi'?'Đang chờ bạn đăng nhập Google trong trình duyệt vừa mở. Chọn đúng tài khoản rồi bấm Cho phép.':d.dang==='keo'?'Đang lấy Drive về…':'';
   o.className='dr-tt'+(d.loi&&!dang?' loi':'');
   o.innerHTML=esc(dang||(d.loi?d.loi:d.noi?(d.luc?'Đã nối. Lần lấy gần nhất '+tramAgo(d.luc)+', '+d.so+' file trong thư mục '+d.thu_muc+'.':'Đã nối, đang chờ lượt lấy đầu.'):d.rclone?'Chưa nối.':'Máy này chưa có công cụ lấy Drive; máy chủ sẽ đặt sẵn trong vài phút.'))+
-    (d.dang==='noi'&&d.link?' <a href="'+esc(d.link)+'" target="_blank" rel="noopener">Trình duyệt chưa mở thì bấm vào đây.</a>':'');
+    (d.dang==='noi'&&d.link?' <a href="'+esc(d.link)+'" target="_blank" rel="noopener">Trình duyệt chưa mở thì bấm vào đây.</a>':'')+
+    ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
   const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},

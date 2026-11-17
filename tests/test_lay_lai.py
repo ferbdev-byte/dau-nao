@@ -351,6 +351,9 @@ class DriveCuaNguoiDung(unittest.TestCase):
                 thay_dong('Please go to the following link: http://127.0.0.1:53682/auth?state=abcXYZ')
             if l[1] == 'copy':
                 viet(os.path.join(l[3], 'Hop dong A.docx'), 'x')
+            if l[1] == 'lsjson':
+                thay_dong('[{"ID": "1AbCdEfGhIjK", "Name": "Hồ sơ của A", "IsDir": true},')
+                thay_dong('{"ID": "1ZzYyXxWwVvU", "Name": "Bao gia.xlsx", "IsDir": false}]')
             return 0
         rc = os.path.join(tm, 'rclone.exe')
         viet(rc, 'rclone')
@@ -365,11 +368,57 @@ class DriveCuaNguoiDung(unittest.TestCase):
                 break
             time.sleep(0.02)
         x = dv.xem()
-        self.assertEqual((x['noi'], x['so'], x['loi']), (True, 2, ''))                   # Drive của tôi và Được chia sẻ với tôi
+        self.assertEqual((x['noi'], x['so'], x['loi']), (True, 1, ''))                   # Drive của tôi; mục chia sẻ chờ máy chủ chia
         self.assertIn('scope=drive.readonly', lenh[0])                                  # chỉ đọc
-        self.assertEqual(sorted(os.listdir(os.path.join(tm, 'Google-Drive'))), ['Cua-toi', 'Duoc-chia-se'])
         self.assertIn('--drive-shared-with-me', lenh[2])
+        self.assertFalse(any('--drive-root-folder-id' in l or 'copyid' in l for l in lenh))   # chưa có câu trả lời của máy chủ: chưa kéo mục chia sẻ nào
+        xin = os.listdir(os.path.join(tm, '_hop-thu', 'drive-chung'))
+        self.assertEqual(len(xin), 1)
+        viet(os.path.join(tm, '_hop-thu', 'drive-chung-tra', xin[0]), json.dumps({'v': 1, 'cua_ban': ['1AbCdEfGhIjK'],
+             'ban_khac': [{'id': '1ZzYyXxWwVvU', 'ten': 'Bao gia.xlsx', 'ban': 'Binh'}]}))
+        n = len(lenh)
+        dv.keo()
+        for _ in range(100):
+            if not dv.xem()['dang']:
+                break
+            time.sleep(0.02)
+        moi = lenh[n:]
+        self.assertTrue(any('--drive-root-folder-id' in l and '1AbCdEfGhIjK' in l for l in moi))          # mục bàn này giữ: kéo
+        self.assertFalse(any('1ZzYyXxWwVvU' in l for l in moi))                                          # mục bàn khác đã giữ: bỏ, khỏi trùng
+        self.assertEqual(dv.xem()['ban_khac'], [{'ten': 'Bao gia.xlsx', 'ban': 'Binh'}])
+        self.assertEqual(len(os.listdir(os.path.join(tm, '_hop-thu', 'drive-chung'))), 1)                # danh sách không đổi: không gửi phiếu mới
         self.assertTrue(all('sync' not in l and '--delete' not in ' '.join(l) for l in lenh))   # chỉ chép, không bao giờ xoá
         dv.ngat()
         self.assertFalse(dv.xem()['noi'])
         self.assertTrue(os.path.isfile(os.path.join(tm, 'Google-Drive', 'Cua-toi', 'Hop dong A.docx')))   # ngắt rồi file vẫn giữ
+
+
+class ChiaMucDriveChung(unittest.TestCase):
+    """B và C cùng được người nghỉ việc chia sẻ: máy chủ chỉ cho một bàn kéo mỗi mục."""
+
+    def setUp(self):
+        cu = (srv.CS_FILE, json.loads(json.dumps(mc.chia_se.CS)), mc.dong_bo.st_day)
+        srv.CS_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'cs.json')
+        mc.chia_se.CS.update(muc={}, phieu={})
+        mc.dong_bo.st_day = lambda *a, **k: None
+        for b in ('An', 'Binh'):
+            for d in ('drive-chung', 'drive-chung-tra'):
+                p = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, d)
+                shutil.rmtree(p, ignore_errors=True)
+                self.addCleanup(shutil.rmtree, p, True)
+
+        def tra_lai():
+            srv.CS_FILE, mc.dong_bo.st_day = cu[0], cu[2]
+            mc.chia_se.CS.update(cu[1])
+        self.addCleanup(tra_lai)
+
+    def test_moi_muc_mot_ban(self):
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hồ sơ của A', 'muc': True}, {'id': '1ZzYyXxWwVvU', 'ten': 'Bao gia.xlsx', 'muc': False}]
+        for b, duoi, them in (('Binh', '000a', ds[1:]), ('An', '000b', ds)):
+            viet(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung', '%s-%s.json' % (nhan(now), duoi)), json.dumps({'v': 1, 'ds': them}))
+            srv.cs_tick(now)
+        doc = lambda b: json.load(open(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung-tra', os.listdir(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung-tra'))[0]), encoding='utf-8'))
+        self.assertEqual(doc('Binh')['cua_ban'], ['1ZzYyXxWwVvU'])
+        self.assertEqual((doc('An')['cua_ban'], doc('An')['ban_khac']), (['1AbCdEfGhIjK'], [{'id': '1ZzYyXxWwVvU', 'ten': 'Bao gia.xlsx', 'ban': 'Binh'}]))
+        self.assertEqual(srv.cs_chia('An', ds, now + 8 * 86400)['cua_ban'], ['1AbCdEfGhIjK', '1ZzYyXxWwVvU'])   # Binh bảy ngày không báo lại: giao An
