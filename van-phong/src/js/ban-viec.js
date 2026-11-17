@@ -229,18 +229,43 @@ async function cnBam(ev){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){if
 const xoaMo=new Set();let xoaVua=[];
 function ngayBan(s){const d=new Date(s*1000),h=new Date(),hq=new Date(h-864e5),g=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   return d.toDateString()===h.toDateString()?'Hôm nay '+g:d.toDateString()===hq.toDateString()?'Hôm qua '+g:['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+g}   /* các file đang mở danh sách bản cũ */
-let ctmDs=null,ctmKhoa='';
-const khongDau=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
-function veChung(t){   /* thư mục được chia sẻ: máy chủ giữ bản; tìm theo tên hay mở thư mục rồi Lấy về */
+let ctmDs=null,ctmKhoa='',ctmCho=null,ctmLoai='',ctmXep='moi';   /* ctmCho: {id, p} thư mục đang mở; null là danh sách các mục */
+const khongDau=x=>String(x).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const CTM_LOAI=[['','Tất cả'],['w','Word'],['x','Excel'],['p','PowerPoint'],['pdf','PDF'],['a','Ảnh'],['k','Khác']];
+function ctmLoaiCua(ten){const d=(/\.([^.\/]+)$/.exec(ten)||[])[1];const e=(d||'').toLowerCase();
+  return/^(docx?|odt|rtf)$/.test(e)?'w':/^(xlsx?|xlsm|ods|csv)$/.test(e)?'x':/^(pptx?|odp)$/.test(e)?'p':e==='pdf'?'pdf':/^(jpe?g|png|gif|webp|heic|bmp|tiff?|svg)$/.test(e)?'a':'k'}
+function veChung(t){   /* thư mục được chia sẻ: máy chủ giữ bản; mở thư mục, lọc theo loại file, xếp mới sửa trước, hay gõ tên để tìm; rồi Lấy về */
   const c=t.chung||{so_muc:0,so_tep:0},k=c.so_muc+'|'+c.so_tep;$('ctm').hidden=!c.so_muc;if(!c.so_muc)return;
   $('ctm-so').textContent=c.so_tep+' file';
   if(k!==ctmKhoa){ctmKhoa=k;fetch('/api/thu-muc-chung',{cache:'no-store'}).then(r=>r.json()).then(j=>{ctmDs=j.muc||[];veChungDs()}).catch(()=>{})}}
 function veChungDs(){
-  if(!ctmDs)return;const q=khongDau($('ctm-tim').value.trim()),dong=(m,x)=>{const i=x.duong.lastIndexOf('/'),ten=x.duong.slice(i+1),cho=i>0?x.duong.slice(0,i):'';
-    return'<li><span class="nd"><span class="tt" title="'+esc(ten)+'">'+esc(ten)+'</span><span class="tm">'+esc((cho?cho+', ':'')+x.kb+' KB, sửa '+tramAgo(x.luc))+'</span></span><button type="button" class="btn" data-lay-chung="'+esc(m.id)+'" data-duong="'+esc(x.duong)+'">Lấy về</button></li>'};
-  if(q){const ra=[];ctmDs.forEach(m=>m.ds.forEach(x=>{if(ra.length<200&&khongDau(m.ten+'/'+x.duong).includes(q))ra.push(dong(m,x))}));
-    $('ctm-ds').innerHTML=ra.length?'<ul>'+ra.join('')+'</ul>'+(ra.length>=200?'<p class="het">Còn nữa; gõ thêm chữ cho gọn.</p>':''):'<p class="het">Không có file nào khớp.</p>';return}
-  $('ctm-ds').innerHTML=ctmDs.map(m=>'<details><summary>'+esc(m.ten)+' <small>'+m.ds.length+' file, máy chủ giữ qua bàn '+esc(m.ban)+'</small></summary><ul>'+m.ds.slice(0,300).map(x=>dong(m,x)).join('')+'</ul>'+(m.ds.length>300?'<p class="het">Còn '+(m.ds.length-300)+' file nữa; gõ tên vào ô tìm.</p>':'')+'</details>').join('')}
+  if(!ctmDs)return;
+  const q=khongDau($('ctm-tim').value.trim()),m0=ctmCho&&ctmDs.find(m=>m.id===ctmCho.id);if(ctmCho&&!m0)ctmCho=null;
+  const p=ctmCho?ctmCho.p:'',tien=p?p+'/':'';
+  /* phạm vi: thư mục đang mở (cả thư mục con), hay tất cả các mục */
+  const pv=[];(m0?[m0]:ctmDs).forEach(m=>m.ds.forEach(x=>{if(!tien||x.duong.startsWith(tien))pv.push([m,x])}));
+  const dem={};pv.forEach(([,x])=>{const l=ctmLoaiCua(x.duong);dem[l]=(dem[l]||0)+1});
+  const xep=(a,b)=>ctmXep==='moi'?b[1].luc-a[1].luc:a[1].duong.localeCompare(b[1].duong,'vi');
+  const dong=([m,x],tu)=>{const r=x.duong.slice(tu.length),i=r.lastIndexOf('/'),ten=r.slice(i+1),cho=i>0?r.slice(0,i):'';
+    return'<li><span class="nd"><span class="tt" title="'+esc(ten)+'">'+esc(ten)+'</span><span class="tm">'+esc([m0?cho:m.ten+(cho?'/'+cho:''),x.kb+' KB','sửa '+ngayBan(x.luc)].filter(Boolean).join(', '))+'</span></span><button type="button" class="btn" data-lay-chung="'+esc(m.id)+'" data-duong="'+esc(x.duong)+'">Lấy về</button></li>'};
+  let h='<div class="ctm-loc" role="group" aria-label="Loại file">'+CTM_LOAI.map(([v,t])=>v&&!dem[v]?'':'<button type="button" class="ctm-chip" data-ctm-loai="'+v+'" aria-pressed="'+(ctmLoai===v)+'">'+t+' <small>'+(v?dem[v]:pv.length)+'</small></button>').join('')+
+    '<label class="ctm-xep">Xếp <select id="ctm-xep"><option value="moi"'+(ctmXep==='moi'?' selected':'')+'>Mới sửa trước</option><option value="ten"'+(ctmXep==='ten'?' selected':'')+'>Tên A–Z</option></select></label></div>';
+  if(ctmCho){const ph=p?p.split('/'):[];
+    h+='<nav class="ctm-dg" aria-label="Đang ở"><button type="button" data-ctm-di="">Tất cả</button>'+'<span>›</span><button type="button" data-ctm-di="'+esc(m0.id)+'|"'+(ph.length?'':' aria-current="true"')+'>'+esc(m0.ten)+'</button>'+
+      ph.map((x,i)=>'<span>›</span><button type="button" data-ctm-di="'+esc(m0.id)+'|'+esc(ph.slice(0,i+1).join('/'))+'"'+(i===ph.length-1?' aria-current="true"':'')+'>'+esc(x)+'</button>').join('')+'</nav>'}
+  const khop=([m,x])=>(!ctmLoai||ctmLoaiCua(x.duong)===ctmLoai)&&(!q||khongDau(m0?x.duong.slice(tien.length):m.ten+'/'+x.duong).includes(q));
+  if(q||ctmLoai){   /* tìm hay lọc loại: một danh sách phẳng trong phạm vi đang mở */
+    const ra=pv.filter(khop).sort(xep);
+    h+=ra.length?'<ul>'+ra.slice(0,300).map(v=>dong(v,m0?tien:'')).join('')+'</ul>'+(ra.length>300?'<p class="het">Còn '+(ra.length-300)+' file nữa; gõ thêm chữ cho gọn.</p>':''):'<p class="het">Không có file nào khớp.</p>'}
+  else if(!ctmCho){   /* các mục được chia sẻ, mỗi mục như một thư mục */
+    h+='<ul class="ctm-tm">'+ctmDs.map(m=>'<li><button type="button" data-ctm-di="'+esc(m.id)+'|"><span class="nd"><span class="tt">'+esc(m.ten)+'</span><span class="tm">'+m.ds.length+' file, máy chủ giữ qua bàn '+esc(m.ban)+'</span></span></button></li>').join('')+'</ul>'}
+  else{   /* trong một thư mục: thư mục con trước, rồi file */
+    const con={},tep=[];pv.forEach(v=>{const r=v[1].duong.slice(tien.length),i=r.indexOf('/');if(i>0)con[r.slice(0,i)]=(con[r.slice(0,i)]||0)+1;else tep.push(v)});
+    const ten=Object.keys(con).sort((a,b)=>a.localeCompare(b,'vi'));
+    h+=(ten.length?'<ul class="ctm-tm">'+ten.map(t=>'<li><button type="button" data-ctm-di="'+esc(m0.id)+'|'+esc(tien+t)+'"><span class="nd"><span class="tt">'+esc(t)+'</span><span class="tm">'+con[t]+' file</span></span></button></li>').join('')+'</ul>':'')+
+      (tep.length?'<ul>'+tep.sort(xep).slice(0,300).map(v=>dong(v,tien)).join('')+'</ul>'+(tep.length>300?'<p class="het">Còn '+(tep.length-300)+' file nữa; gõ tên vào ô tìm.</p>':''):'')+
+      (!ten.length&&!tep.length?'<p class="het">Thư mục trống.</p>':'')}
+  $('ctm-ds').innerHTML=h}
 function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, ngắt */
   const d=t.drive,o=$('dr-tt');if(!d){o.textContent='Bàn Việc này chưa lấy được Google Drive.';['dr-noi','dr-keo','dr-ngat'].forEach(i=>$(i).hidden=true);return}
   const dang=d.dang==='noi'?'Đang chờ bạn đăng nhập Google trong trình duyệt vừa mở. Chọn đúng tài khoản rồi bấm Cho phép.':d.dang==='keo'?'Đang lấy Drive về…':'';
@@ -359,6 +384,10 @@ if(tramOn){
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {
     $('ctm-tim').addEventListener('input',veChungDs);
+    $('ctm-ds').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+      if(b.dataset.ctmLoai!=null){ctmLoai=ctmLoai===b.dataset.ctmLoai?'':b.dataset.ctmLoai;veChungDs()}
+      else if(b.dataset.ctmDi!=null){const v=b.dataset.ctmDi,i=v.indexOf('|');ctmCho=v?{id:v.slice(0,i),p:v.slice(i+1)}:null;ctmLoai='';veChungDs();$('ctm').scrollIntoView({block:'nearest'})}});
+    $('ctm-ds').addEventListener('change',ev=>{if(ev.target.id==='ctm-xep'){ctmXep=ev.target.value;veChungDs()}});
     $('kt-mo').addEventListener('click',async()=>{const j=await tramPost('/api/mo',{noi:'ke-toan'});if(j.loi)toast(j.loi,true)});
     $('gy-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('gy-nd'),n=$('gy-nut');if(!o.value.trim()){o.focus();return}n.disabled=true;
       const j=await tramPost('/api/gop-y',{loai:$('gy-loai').value,noi_dung:o.value});n.disabled=false;if(j.loi){toast(j.loi,true);return}o.value='';tramKey='';toast('Đã gửi. Người điều hành sẽ thấy trên trang điều hành sau vài chục giây.')});
