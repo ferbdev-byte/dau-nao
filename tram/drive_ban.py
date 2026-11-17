@@ -109,7 +109,9 @@ class DriveBan:
         self.conf, self.tep_tt = os.path.join(_goc(), 'rclone.conf'), os.path.join(_goc(), 'drive.json')
         self.chay = chay or self._chay            # chay(lệnh, hết giờ, thay_dong) -> mã thoát; thay_dong(dòng) với từng dòng rclone in ra
         self.tt = {'noi': False, 'luc': 0, 'loi': '', 'so': 0, 'dang': '', 'ban_khac': [], 'lon': [], 'chia_ids': [], 'chia_luc': 0,
-                   'chu_duoc': None, 'bo_qua': [], 'cua_toi': False}
+                   'chu_duoc': None, 'bo_qua': [], 'cua_toi': False, 'chu_cty': [], 'chon_chu': [], 'nguoi_chia': []}
+        self.cho_tra = 120                         # giây chờ máy chủ trả lời phiếu vừa gửi (khỏi chờ lượt sau mười lăm phút)
+        self._lai = False
         self.day = None                            # day(): bảo Syncthing đưa phiếu đi ngay
         self.link = ''
         self.khoa = threading.Lock()
@@ -117,7 +119,7 @@ class DriveBan:
             with open(self.tep_tt, encoding='utf-8') as f:
                 j = json.load(f)
             if isinstance(j, dict):
-                self.tt.update({k: j[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi') if k in j})
+                self.tt.update({k: j[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia') if k in j})
         except (OSError, ValueError):
             pass
 
@@ -129,7 +131,7 @@ class DriveBan:
         try:
             os.makedirs(_goc(), exist_ok=True)
             with open(self.tep_tt + '.tam', 'w', encoding='utf-8') as f:
-                json.dump({k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi')}, f, ensure_ascii=False)
+                json.dump({k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia')}, f, ensure_ascii=False)
             os.replace(self.tep_tt + '.tam', self.tep_tt)
         except OSError:
             pass
@@ -168,6 +170,12 @@ class DriveBan:
                 with self.khoa:
                     self.tt['dang'] = ''
                     self._luu()
+                if self._lai and self.tt['noi']:      # người dùng vừa chọn lấy thêm tài khoản trong lúc đang lấy: lấy lại ngay một lượt
+                    self._lai = False
+                    try:
+                        self.keo()
+                    except ValueError:
+                        pass
         threading.Thread(target=chay, daemon=True).start()
 
     def _ra(self, lenh, het_gio):
@@ -193,6 +201,23 @@ class DriveBan:
             if ma == 0:
                 self._keo(rc)
         self._nen('noi', lam)
+
+    def chon(self, chu, lay=True):
+        """Người dùng chọn lấy (hay thôi lấy) các mục do một tài khoản chia sẻ: tài khoản của người giao lại tài liệu (người nghỉ việc).
+        Không cần biết trước email: Bàn Việc kể ra mọi tài khoản đã chia sẻ cho bàn này, người dùng bấm Lấy cạnh đúng người. Thôi lấy thì
+        không kéo thêm; bản đã về máy chủ vẫn giữ."""
+        chu = str(chu or '').strip().lower()[:200]
+        if '@' not in chu:
+            raise ValueError('Không rõ tài khoản nào.')
+        with self.khoa:
+            ds = [x for x in self.tt.get('chon_chu') or [] if x != chu] + ([chu] if lay else [])
+            self.tt.update(chon_chu=ds[:20], chia_ids=[])      # gửi phiếu mới ngay
+            self._luu()
+            dang = self.tt['dang']
+        if dang:
+            self._lai = True
+        elif self.tt['noi']:
+            self.keo()
 
     def keo(self):
         rc = tim_rclone(self.chung)
@@ -250,6 +275,12 @@ class DriveBan:
                   if isinstance(x, dict) and _ID.match(str(x.get('ID', '')))] if ma == 0 else None
         except ValueError:
             ds = None
+        if ds is not None:              # ai đã chia sẻ gì cho bàn này: để người dùng chọn đúng người giao lại tài liệu
+            nhom = {}
+            for x in ds:
+                nhom.setdefault(x['chu'], []).append(x['ten'])
+            with self.khoa:
+                self.tt['nguoi_chia'] = [{'chu': c, 'so': len(t), 'ten': t[:3]} for c, t in sorted(nhom.items(), key=lambda a: (-len(a[1]), a[0]))][:30]
         if ds is None:
             loi.append('Chưa đọc được danh sách Được chia sẻ với tôi; lượt sau thử lại.')
             if cua_toi:
@@ -279,6 +310,7 @@ class DriveBan:
                 self.tt['chu_duoc'] = [str(x)[:200] for x in tra.get('chu_duoc') or [] if isinstance(x, str)][:20] if 'chu_duoc' in tra else None
                 self.tt['bo_qua'] = [{'ten': str(x.get('ten', ''))[:200], 'chu': str(x.get('chu', ''))[:200]} for x in tra.get('bo_qua') or [] if isinstance(x, dict)][:50]
                 self.tt['cua_toi'] = tra.get('cua_toi') is True
+                self.tt['chu_cty'] = [str(x)[:200] for x in tra.get('chu_cty') or [] if isinstance(x, str)][:20]
         so = sum(len(fs) for _, _, fs in os.walk(goc))
         with self.khoa:
             self.tt.update(luc=time.time(), so=so, lon=lon[:50], loi=' '.join(loi)[:600])
@@ -288,19 +320,27 @@ class DriveBan:
         Trả về (mã các mục bàn này kéo, [{ten, ban}] các mục bàn khác đã giữ, {mã: tên thư mục máy chủ đặt}). Chưa có câu trả lời cho mục nào thì lượt sau mới kéo."""
         now = time.time() if now is None else now
         hop = os.path.join(self.thu_muc, HOP_THU)
-        ids = [hashlib.sha256(json.dumps([sorted((x['id'], x.get('chu', '')) for x in ds), sorted((x['id'], x['duong']) for x in cua_toi)]).encode('utf-8')).hexdigest()]
+        chon = sorted(self.tt.get('chon_chu') or [])
+        ids = [hashlib.sha256(json.dumps([sorted((x['id'], x.get('chu', '')) for x in ds), sorted((x['id'], x['duong']) for x in cua_toi), chon]).encode('utf-8')).hexdigest()]
         tra = self._tra_moi(hop)
         if (ds or cua_toi) and (self.tt.get('chia_ids') != ids or now - self.tt.get('chia_luc', 0) > 86400):
             ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
             d = os.path.join(hop, XIN_CHUNG)
             os.makedirs(d, exist_ok=True)
             with open(os.path.join(d, ma + '.json.tam'), 'w', encoding='utf-8', newline='\n') as f:
-                json.dump({'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'luc': int(now)}, f, ensure_ascii=False)
+                json.dump({'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'chon_chu': chon, 'luc': int(now)}, f, ensure_ascii=False)
             os.replace(os.path.join(d, ma + '.json.tam'), os.path.join(d, ma + '.json'))
             self.tt.update(chia_ids=ids, chia_luc=now)
             self._luu()
             if callable(self.day):
                 self.day()
+            het = time.time() + self.cho_tra          # chờ câu trả lời của chính phiếu này (thường vài chục giây) rồi lấy luôn
+            while time.time() < het:
+                time.sleep(3)
+                t = self._tra_moi(hop)
+                if t.get('ma') == ma:
+                    tra = t
+                    break
         cua = set(x for x in tra.get('cua_ban', []) if isinstance(x, str))
         khac = [{'ten': str(x.get('ten', ''))[:200], 'ban': str(x.get('ban', ''))[:60]} for x in tra.get('ban_khac', []) if isinstance(x, dict)][:200]
         tm = {str(k): str(v) for k, v in (tra.get('thu_muc') or {}).items()} if isinstance(tra.get('thu_muc'), dict) else {}
