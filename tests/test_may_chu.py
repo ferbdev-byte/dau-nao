@@ -37,7 +37,7 @@ class QuyenHoiKho(unittest.TestCase):
         goi = []
 
         class Xong:
-            stdout = 'được'.encode('utf-8')
+            stdout, stderr, returncode = 'được'.encode('utf-8'), b'', 0
         import subprocess
         cu = subprocess.run
         subprocess.run = lambda lenh, **k: goi.append((lenh, k)) or Xong()
@@ -53,6 +53,29 @@ class QuyenHoiKho(unittest.TestCase):
         self.assertIn('--allowedTools', co)
         self.assertEqual(k['input'], 'thử'.encode('utf-8'))                      # lời dặn đi qua stdin, không nằm trên dòng lệnh
         self.assertNotIn('thử', khong + co)
+
+
+class ClaudeDungVoiMaLoi(unittest.TestCase):
+    """Claude dừng với mã lỗi (hết lượt, mất mạng...) mà vẫn in chữ ra: máy chủ coi là hỏng, như Bàn Việc, không coi chữ đó là câu trả lời."""
+
+    def test_ma_loi_la_hong(self):
+        class Loi:
+            stdout, stderr, returncode = 'Claude AI usage limit reached'.encode('utf-8'), b'', 1
+        import subprocess
+        cu, cu_claude, cu_ai, cu_dem = subprocess.run, srv.CLAUDE, srv.AI_FILE, dict(srv.AI)
+        subprocess.run, srv.CLAUDE = (lambda lenh, **k: Loi()), __file__
+        srv.AI_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'goi-ai.json')      # sổ đếm lượt gọi AI riêng cho bài này
+        try:
+            out, hong = srv.dau_nao_nghi('thử')
+            hoi = srv.ask('Hôm nay có gì mới?')
+        finally:
+            subprocess.run, srv.CLAUDE, srv.AI_FILE = cu, cu_claude, cu_ai
+            srv.AI.clear()
+            srv.AI.update(cu_dem)
+        self.assertEqual(out, '')
+        self.assertEqual(hong, 'Claude trên máy chủ dừng giữa chừng (mã 1). Claude AI usage limit reached')
+        self.assertNotIn('answer', hoi)
+        self.assertIn('usage limit', hoi['error'])
 
 
 class QuetKho(unittest.TestCase):
@@ -677,6 +700,18 @@ class CuaMcp(unittest.TestCase):
         self.assertIn('Quản lý quyết gần nhất', ra[1]['result']['content'][0]['text'])
         self.assertIn('không duyệt, bỏ kế hoạch này. Lý do: Điều lệ chỉ duyệt việc giấy tờ.', ra[1]['result']['content'][0]['text'])
         self.assertIn('Lý do quản lý bỏ: Điều lệ chỉ duyệt việc giấy tờ.', ra[2]['result']['content'][0]['text'])
+
+    def test_doi_may_chu_khong_bi_bao_la_may_chua_noi(self):
+        spec = importlib.util.spec_from_file_location('cua_mcp_thu', os.path.join(GOC, 'cong-cu', 'mcp-may-chu.py'))
+        cua = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cua)
+        cua.goi = lambda duong, body=None: {'org': 'Công ty thử', 'now': time.time(), 'doi_may': {'nguoi': 'Doi-may-chu', 'bat': True},
+                                           'staff': [{'name': 'Doi-may-chu', 'devices': [], 'agents': [{'name': 'claude-1', 'active': True}]},
+                                                     {'name': 'An', 'devices': [{'connected': False}], 'agents': []}]}
+        chu, loi = cua.tinh_hinh({})
+        self.assertFalse(loi)
+        self.assertIn('- Doi-may-chu: đội chạy ngay trên máy chủ, trợ lý đang chạy: claude-1', chu)
+        self.assertIn('- An: máy chưa nối', chu)
 
     def test_may_chu_khong_chay_thi_bao_ro(self):
         s = socket.socket()
