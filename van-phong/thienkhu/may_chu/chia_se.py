@@ -192,6 +192,27 @@ def _tim_thu_muc(goc, duong):
     return p if p != goc else None
 
 
+def cs_duoc(nguoi, duong):
+    """File (đường dẫn trong kho) có nằm trong bản máy chủ giữ của một mục Drive mà người này được chia sẻ không. Được chia sẻ thì lấy thẳng,
+    không ai phải duyệt: mọi người được chia sẻ ngang nhau."""
+    p = [x for x in str(duong).replace('\\', '/').split('/') if x]
+    if len(p) < 6 or p[0] != 'Nhan-vien' or p[2] != 'Google-Drive' or '..' in p or '.' in p:
+        return False
+    with cs_lock:
+        cac = [e for e in CS['muc'].values() if e.get('ban') == p[1] and nguoi in (e.get('xem') or {})]
+    for e in cac:
+        if e.get('goc') == 'cua-toi':
+            k = [_so_ten(x) for x in str(e.get('duong', '')).split('/') if x]
+            if p[3] == 'Cua-toi' and k and [_so_ten(x) for x in p[4:4 + len(k)]] == k and len(p) > 4 + len(k):
+                return True
+        elif p[3] == 'Duoc-chia-se' and p[4] == (e.get('thu_muc') or _ten(e['ten'])):
+            return True
+    return False
+
+
+tai_lieu.CHUNG = cs_duoc      # phiếu xin giấy tờ: file của mục được chia sẻ thì người được chia sẻ lấy thẳng
+
+
 def cs_goc(e):
     """Bản trên máy chủ của một mục: (thư mục của mục, [đường dẫn tương đối của các file]) hay (None, []). Mỗi mục một thư mục riêng."""
     if e.get('goc') == 'cua-toi':
