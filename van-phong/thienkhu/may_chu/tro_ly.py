@@ -19,10 +19,8 @@ def brain_loop():
             if active and not was and not asking.locked():
                 emit('brain_on', 'Toà Điều hành bắt đầu một phiên Claude trong ' + KHO)
             was = active
-            sao_luu = mc.sao_luu.THU_KHO.kiem(None, time.time())
             with lock:
                 snap['brain'].update(cli=os.path.exists(CLAUDE), active=active, last=last)
-                snap['backup'] = sao_luu
         except Exception:
             logerr()
         time.sleep(3)

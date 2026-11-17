@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Phòng Đồng Bộ: canh Syncthing. Máy nào đang nối với kho, thư mục nào đang đồng bộ, thư mục nào chia sẻ sai chỗ.
 
-Đây là một toà có sẵn trên trang (mã `sync`): trang tự vẽ nó, nên phòng này không nằm trong `server.PHONG`.
-Máy chủ chỉ chạy vòng lặp: gọi `kiem`, đưa trạng thái vào `/api/state` dưới khoá `sync`, ghi các dòng `su_kien` vào nhật ký.
+Đây là một toà có sẵn trên trang (mã `sync`): trang vẽ nó ở lô cố định, nên phòng này không nằm trong `server.PHONG`.
+Vòng lặp chung của phòng ban chạy nó: gọi `kiem`, đưa trạng thái vào `/api/state` dưới khoá `sync` và thẻ dưới khoá `toa`,
+ghi các dòng `su_kien` vào nhật ký với đúng loại sự kiện trang vẫn dùng (máy vừa nối, vừa ngắt).
 Phòng chỉ đọc Syncthing; nó không đổi cấu hình, không duyệt máy mới.
 """
 import os
@@ -60,6 +61,21 @@ class GiaoLien(Phong):
             return {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff, 'unsafe': unsafe}
         except Exception:
             return dict(self.TAT)
+
+    def the(self, tt, now):
+        dv = tt.get('devices') or []
+        noi = sum(1 for d in dv if d.get('connected'))
+        if not tt.get('running'):
+            return {'st': 'off', 'off': True, 'text': 'Syncthing không chạy', 'detail': 'Không gọi được Syncthing trên máy host. Mở Syncthing để đồng bộ chạy lại.'}
+        if tt.get('unsafe'):
+            return {'st': 'wait', 'off': False, 'text': 'NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã',
+                    'detail': 'Thư mục Syncthing “%s” chia sẻ cả kho, cả Nhan-vien hoặc mã của trung tâm. Máy nhân viên có thể sửa được mã máy chủ. '
+                              'Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.' % ', '.join(tt['unsafe'])}
+        chu = ('Đang đồng bộ %d thư mục' % tt['syncing']) if tt.get('syncing') else ('%d/%d máy nhân viên đang kết nối' % (noi, len(dv))) if dv \
+            else 'Syncthing chạy, chưa ghép máy nhân viên nào'
+        return {'st': 'ready' if noi else 'wait', 'off': False, 'text': chu,
+                'detail': 'Syncthing đang chạy với %d thư mục đồng bộ, %d/%d máy nhân viên kết nối.%s' % (
+                    len(tt.get('folders') or []), noi, len(dv), '' if dv else ' Cần Device ID của một máy nhân viên để ghép.')}
 
     def su_kien(self, truoc, tt, now):
         """Máy vừa nối, vừa ngắt, so với lượt hỏi thăm được gần nhất. Trả về các cặp (loại sự kiện, chữ)."""

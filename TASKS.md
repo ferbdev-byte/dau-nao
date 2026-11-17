@@ -41,7 +41,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Chuyển phòng Thủ Kho (sao lưu) sang khuôn phòng ban mô-đun, kèm kiểm thử. — Ai: Claude
 - [x] Chuyển phòng Giao Liên (Syncthing) sang khuôn phòng ban mô-đun. — Ai: Claude
 - [x] Chuyển phòng Thư Ký (báo cáo ngày) sang khuôn phòng ban mô-đun. — Ai: Claude
-- [ ] Trang vẽ Đồng Bộ, Sao Lưu, Báo Cáo từ dữ liệu phòng ban như các phòng khác; đưa vòng lặp và lịch chạy của chúng (kể cả nhắc việc) về vòng lặp chung. — Ai: Claude
+- [x] Trang vẽ Đồng Bộ, Sao Lưu, Báo Cáo từ dữ liệu phòng ban như các phòng khác; đưa vòng lặp và lịch chạy của chúng (kể cả nhắc việc) về vòng lặp chung. — Ai: Claude. Xong 17/11/2026 (#128).
 - [x] Chỗ đăng nhập Google Drive ngay trên trang, ở toà Cloud. — Ai: Claude
 - [x] Tài khoản kế toán: bỏ sổ thu chi trong Bàn Việc; kế toán làm số liệu như thường, cuối ngày bỏ file vào thư mục `Ke-toan`, máy tự đồng bộ về máy chủ; toà Sổ Sách đếm file đã nhận. — Ai: Claude
 - [x] Công ty giữ bản riêng của từng file sổ sách trong `Luu-tru\_Ke-toan`, không mất theo người dùng. — Ai: Claude

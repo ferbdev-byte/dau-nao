@@ -49,7 +49,6 @@ if __name__ == '__main__':
     except Exception:
         mc.nen.logerr()
     vong.chay('scan', mc.quet.scan_loop, first)
-    vong.chay('sync', mc.dong_bo.sync_loop)
     vong.chay('brain', mc.tro_ly.brain_loop)
     vong.chay('models', mc.ao.models_loop)
     vong.chay('auto', mc.bao_cao.auto_loop)
@@ -66,6 +65,6 @@ if __name__ == '__main__':
     vong.chay('doi_may', mc.doi_may.doi_may_loop)
     vong.chay('so_quy', mc.so_sach.so_quy_loop)
     vong.chay('ban_viec_bu', mc.ban.ban_viec_bu_loop)
-    for ph in mc.phong.PHONG:
+    for ph in mc.phong.PHONG + mc.phong.co_san():          # mọi phòng ban, kể cả ba toà có sẵn, chạy cùng một vòng lặp
         vong.chay('phong-' + ph.ma, mc.phong.phong_loop, ph)
     srv.serve_forever()

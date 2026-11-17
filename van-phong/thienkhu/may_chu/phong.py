@@ -32,24 +32,51 @@ def phong_bao_loi(ma):
     return bao
 
 
+def co_san():
+    """Ba toà có sẵn trên trang, cũng là phòng ban theo khuôn chung: Đồng Bộ, Sao Lưu, Báo Cáo. Gọi lúc chạy, khi mọi phần đã nạp
+    (Báo Cáo nằm trong phần bao_cao, nạp sau phần này)."""
+    return [mc.dong_bo.GIAO_LIEN, mc.sao_luu.THU_KHO, mc.bao_cao.THU_KY]
+
+
 def phong_xem():
     with lock:
         return dict(phong_tt)
 
 
+def hoi_ngay(ma):
+    """Đánh thức vòng của một phòng để nó hỏi thăm lại ngay (vừa lập báo cáo, vừa bấm sao lưu...)."""
+    ev = phong_goi.get(ma)
+    if ev:
+        ev.set()
+
+
+def phong_luot(p, truoc):
+    """Một lượt của một phòng: hỏi thăm, ghi sự kiện, cất trạng thái, rồi làm các việc đến giờ. Trả về trạng thái mới.
+    Sự kiện là chữ (ghi loại 'phong'), hoặc cặp (loại, chữ) khi toà có sẵn cần đúng loại trang vẫn dùng (máy vừa nối, vừa ngắt)."""
+    now = time.time()
+    tt = p.kiem(truoc, now)
+    for x in p.su_kien(truoc, tt, now):
+        if isinstance(x, tuple):
+            emit(x[0], x[1])
+        else:
+            emit('phong', x, phong=p.ma)
+    with lock:
+        phong_tt[p.ma] = tt
+        if p.co_san:
+            snap[p.ma] = tt                 # trang, báo cáo sáng và mục Cần để ý vẫn đọc trạng thái toà có sẵn dưới khoá mã của nó
+    for lenh in p.hen(tt, now):
+        p.lam(lenh, tt)
+    return tt
+
+
 def phong_loop(p):
-    time.sleep(4)
+    time.sleep(0 if p.co_san else 4)        # toà có sẵn hỏi thăm ngay khi máy chủ lên, như vòng riêng của nó trước đây: trang không thấy trạng thái giả
+    goi = phong_goi.setdefault(p.ma, threading.Event())
     truoc = None
     while True:
-        phong_goi[p.ma].clear()
+        goi.clear()
         try:
-            now = time.time()
-            tt = p.kiem(truoc, now)
-            for text in p.su_kien(truoc, tt, now):
-                emit('phong', text, phong=p.ma)
-            with lock:
-                phong_tt[p.ma] = tt
-            truoc = tt
+            truoc = phong_luot(p, truoc)
         except Exception:
             phong_bao_loi(p.ma)()
-        phong_goi[p.ma].wait(max(3, min(3600, p.nghi(truoc if truoc is not None else p.dau()))))
+        goi.wait(max(3, min(3600, p.nghi(truoc if truoc is not None else p.dau()))))
