@@ -537,13 +537,49 @@ def lay(db, rid):
 CHUNG = None     # CHUNG(nguoi, duong) -> True khi file nằm trong bản máy chủ giữ của một mục Drive người đó được chia sẻ (máy chủ đặt)
 
 
+PHAN_QUYEN = None   # PHAN_QUYEN() -> {"<bàn>": "*" hay [mục]}: máy chủ đặt, đọc phan_quyen trong cau-hinh.json mỗi lần
+NHOM = {'Chứng từ': ('Hoá đơn', 'Phiếu thu chi', 'Phiếu cân', 'Công nợ')}   # tên gọn dùng được trong phan_quyen
+
+
+def muc_duoc(nguoi):
+    """None khi chưa đặt phan_quyen (cách cũ: của người khác thì chờ duyệt). '*' khi bàn được xem mọi giấy tờ (người điều hành),
+    không thì tập các mục (hợp đồng, hoá đơn...) bàn đó được xem."""
+    try:
+        pq = PHAN_QUYEN() if PHAN_QUYEN else {}
+    except Exception:
+        pq = {}
+    if not isinstance(pq, dict) or not pq:
+        return None
+    v = pq.get(nguoi) if nguoi else None
+    if v == '*' or (isinstance(v, list) and '*' in v):
+        return '*'
+    ra = set()
+    for x in v if isinstance(v, list) else [v] if isinstance(v, str) else []:
+        ra.update(NHOM.get(str(x).strip(), (str(x).strip(),)))
+    return ra
+
+
 def quyen(nguoi, d):
-    """'thang': đưa ngay. 'duyet': chờ chủ bấm duyệt.
+    """'thang': bàn này thấy và lấy ngay. 'an': không thấy (không ra trong kết quả tìm, xin theo mã cũng như không có).
 
-    File của mục Google Drive người xin được chia sẻ (bản máy chủ giữ trong thư mục của bàn kéo về): đưa thẳng, ai được chia sẻ cũng ngang nhau.
+    Phân quyền theo mảng: người điều hành (phan_quyen "*") thấy tất cả. Mỗi bàn thấy file của chính mình, thư mục Chung, mục Drive mình
+    được chia sẻ, và giấy tờ thuộc các mục được giao trong phan_quyen (kế toán: chứng từ; bàn làm hợp đồng: Hợp đồng). Giấy tờ mảng khác,
+    kể cả nằm trong Luu-tru hay Drive công ty, bàn khác không thấy. Kho mật (Luu-tru\\Mat) chỉ người điều hành."""
+    duoc = muc_duoc(nguoi)
+    if duoc is None:
+        return _quyen_cu(nguoi, d)
+    if duoc == '*':
+        return 'thang'
+    if d['khu'] == 'mat':
+        return 'an'
+    if (d['chu'] and d['chu'] == nguoi) or d['khu'] == 'chung' or (CHUNG and nguoi and CHUNG(nguoi, d['duong'])):
+        return 'thang'
+    loai = d.get('loai') or (drive_loai(d['duong']) if d['khu'] == 'drive' else '')
+    return 'thang' if loai and loai in duoc else 'an'
 
-    File kéo từ Drive của công ty: đưa thẳng, trừ file mang dấu lương, chấm công, nhân sự, giấy tờ pháp lý, kế toán (theo mục, tên file hay
-    thư mục chứa nó). Người điều hành đã tự tay xếp lại thì theo mục người đó chọn."""
+
+def _quyen_cu(nguoi, d):
+    """Khi chưa đặt phan_quyen: 'thang' đưa ngay, 'duyet' chờ chủ duyệt (file của người khác, kho mật, file kín của Drive công ty)."""
     if CHUNG and nguoi and CHUNG(nguoi, d['duong']):
         return 'thang'
     if d['khu'] == 'drive':
@@ -625,14 +661,16 @@ def xu_ly(kho, db, nguoi, phieu):
             d = lay(db, phieu['chon'])
         except (TypeError, ValueError):
             d = None
-        if not d or not os.path.isfile(os.path.join(kho, d['duong'])):
+        if not d or not os.path.isfile(os.path.join(kho, d['duong'])) or quyen(nguoi, d) == 'an':
             return {'tt': 'khong-thay', 'loi': 'Tài liệu đó không còn trong kho. Bạn tìm lại giúp.'}, None, None
         ds, chac = [d], True
     else:
         hoi = ' '.join(str(phieu.get('hoi') or '').split())[:TOI_DA_HOI]
         if len(tu_khoa(hoi)) < 1:
             return {'tt': 'khong-thay', 'loi': 'Viết rõ hơn tài liệu cần lấy: tên khách, số hợp đồng, phường, thành phố.'}, None, None
-        ds, chac = tim(db, hoi)
+        ds, chac = tim(db, hoi, SO_KET_QUA * 5)
+        chac = chac and bool(ds) and quyen(nguoi, ds[0]) != 'an'
+        ds = [x for x in ds if quyen(nguoi, x) != 'an'][:SO_KET_QUA]      # giấy tờ mảng khác: không kể ra, kể cả tên
         if not ds:
             return {'tt': 'khong-thay', 'loi': 'Không thấy tài liệu nào khớp với "%s". Thử tên khách, số hợp đồng hoặc địa chỉ.' % hoi}, None, None
     if not chac:

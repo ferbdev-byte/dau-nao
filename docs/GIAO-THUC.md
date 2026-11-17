@@ -424,7 +424,13 @@ Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo D
 - **Không ai duyệt file chung.** Phiếu xin giấy tờ thường (`xin`) mà tài liệu khớp nằm trong bản máy chủ giữ của một mục người xin được chia sẻ (`Google-Drive\Duoc-chia-se\<thu_muc>` của bàn giữ, hay thư mục được chia sẻ trong `Google-Drive\Cua-toi` của người sở hữu) thì giao thẳng, như file của chính mình. Người không được chia sẻ mục đó thì như cũ.
 - Kéo một chiều: người khác sửa hay thêm file trên Drive thì lượt kéo sau đưa bản mới về; sửa bản trong `Google-Drive` trên máy không đẩy ngược lên Drive.
 
-## 18. Dự kiến cho phiên bản sau
+## 18. Phân quyền giấy tờ theo mảng
+
+- `cau-hinh.json` của máy chủ: `"phan_quyen": {"<tên bàn>": "*" | ["<mục>", ...]}`, đọc lại mỗi phiếu xin. Mục là tên trong `tai_lieu.LOAI` (`Hợp đồng`, `Hoá đơn`...) hay tên nhóm `Chứng từ` (Hoá đơn, Phiếu thu chi, Phiếu cân, Công nợ).
+- Đã đặt `phan_quyen`: bàn `"*"` (người điều hành) thấy mọi giấy tờ. Bàn khác thấy file của chính mình, thư mục `Chung`, mục Drive mình được chia sẻ (§17) và giấy tờ thuộc mục được giao; kho mật chỉ bàn `"*"`. Giấy tờ khác không ra trong kết quả tìm (kể cả tên), xin theo mã thì trả `khong-thay`. Bàn chưa có trong `phan_quyen` chỉ thấy của mình và `Chung`.
+- Chưa đặt `phan_quyen`: như cũ, giấy tờ của bàn khác chờ người điều hành duyệt.
+
+## 19. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 

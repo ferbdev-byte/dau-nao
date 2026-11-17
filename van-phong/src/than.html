@@ -371,10 +371,12 @@
             <ul class="ng-ds" id="dr-ng" aria-label="Ai đã chia sẻ cho bạn"></ul>
             <div class="nut2"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
           </section>
-          <section class="khoi may-drive" id="ng" aria-labelledby="may-ng-t" hidden><header class="khoi-dau"><h3 id="may-ng-t">File nằm ngoài thư mục làm việc</h3></header>
-            <p class="fine">File Word, Excel, PowerPoint, PDF bạn lưu ra Desktop, Tài liệu hay Tải về mà quên kéo vào thư mục làm việc: Bàn Việc tự chép một bản vào thư mục Ngoai-thu-muc để lên máy chủ. File gốc để nguyên chỗ cũ; gốc lỡ xoá thì bản chép vẫn còn. Giấy tờ riêng không chép: để trong thư mục tên Riêng hay Cá nhân thì chắc chắn không lấy.</p>
-            <p class="dr-tt" id="ng-tt" role="status"></p>
-            <ul class="ng-ds" id="ng-ds"></ul>
+          <section class="khoi may-drive" id="hg" aria-labelledby="may-hg-t" hidden><header class="khoi-dau"><h3 id="may-hg-t">Gửi lên máy chủ</h3></header>
+            <p class="fine">Bàn Việc chỉ đưa lên máy chủ file trong thư mục làm việc. File để chỗ khác (Desktop, Tải về...) thì bỏ vào thư mục Gửi lên máy chủ (lối tắt trên Desktop). Chưa gửi thì chưa lên: bỏ nhầm thì lấy ra là xong.</p>
+            <p class="dr-tt" id="hg-tt" role="status"></p>
+            <ul class="ng-ds" id="hg-ds"></ul>
+            <label class="fine"><input type="checkbox" id="hg-tu"> Tự gửi mỗi ngày lúc <span id="hg-gio">16:30</span></label>
+            <div class="nut2"><button type="button" class="btn go" id="hg-gui">Gửi ngay</button><button type="button" class="btn" id="hg-mo">Mở thư mục</button></div>
           </section>
           <section class="khoi may-log" aria-labelledby="may-log-t"><header class="khoi-dau"><h3 id="may-log-t">Vừa xảy ra trên máy này</h3></header><ol class="log" id="tram-log"></ol></section>
           <details class="ban-moi" id="tram-moi"><summary id="tram-moi-ten">Bàn Việc</summary><div id="tram-moi-ds"></div></details>

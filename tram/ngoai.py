@@ -398,23 +398,3 @@ def don_sach(thu_muc, so_file):
             pass
     return n
 
-
-LOI_TAT = 'Gửi lên máy chủ.url'
-
-
-def cho_bo_vao(thu_muc, con='Gui-len', desktop=None):
-    """Bản 40: một chỗ rõ ràng để người dùng tự bỏ file vào: <thư mục làm việc>\\Gui-len (cùng chỗ file thả vào cửa sổ Bàn Việc), kèm lối tắt
-    "Gửi lên máy chủ" trên Desktop mở thẳng thư mục đó. Chỉ tạo khi chưa có; không đụng file nào khác trên Desktop. Trả về đường dẫn thư mục."""
-    d = os.path.join(thu_muc, con)
-    os.makedirs(d, exist_ok=True)
-    if desktop is None and os.name == 'nt':
-        desktop = _thu_muc_windows(NGUON[0][1]) or os.path.join(os.environ.get('USERPROFILE') or os.path.expanduser('~'), 'Desktop')
-    if desktop and os.path.isdir(desktop):
-        lt = os.path.join(desktop, LOI_TAT)
-        if not os.path.exists(lt):
-            try:
-                with open(lt, 'w', encoding='utf-8') as f:
-                    f.write('[InternetShortcut]\nURL=file:///%s\n' % os.path.abspath(d).replace('\\', '/'))
-            except OSError:
-                pass
-    return d
