@@ -9,6 +9,8 @@ import json
 import os
 import re
 
+from . import mien
+
 TOI_DA_BUOC = 8
 TOI_DA_VIEC = 1500
 TOI_DA_MUC_TIEU = 1200
@@ -59,19 +61,10 @@ def loi_lap(muc_tieu, nguoi_ds, vai_ds, ky_nang_ds, hom_nay):
 
 
 def tach_json(text):
-    """Lấy khối JSON đầu tiên trong câu trả lời của đầu não. Trả None nếu không có."""
-    s = (text or '').strip()
-    s = re.sub(r'^```(?:json)?\s*|\s*```$', '', s)
-    i = s.find('{')
-    while i >= 0:
-        try:
-            j, _ = json.JSONDecoder().raw_decode(s[i:])
-            if isinstance(j, dict):
-                return j
-        except ValueError:
-            pass
-        i = s.find('{', i + 1)
-    return None
+    """Lấy khối JSON đầu tiên trong câu trả lời của đầu não. Trả None nếu không có.
+    Đường dẫn Windows chưa thoát dấu \\ vẫn đọc được, và đọc lại cả khối trước khi thử một đối tượng con bên trong nó."""
+    s = re.sub(r'^```(?:json)?\s*|\s*```$', '', (text or '').strip())
+    return mien.khoi_json(s, '{', lambda x: isinstance(x, dict))
 
 
 def _vai_cua(nguoi_ds):

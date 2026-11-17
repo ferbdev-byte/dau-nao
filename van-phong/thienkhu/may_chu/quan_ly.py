@@ -464,7 +464,7 @@ def ql_truc():
     if not viec or not os.path.exists(CLAUDE):
         return 0
     out, hong = mc.tro_ly.dau_nao_nghi(quan_ly.loi_truc(quan_ly.doc_dieu_le(DIEU_LE), viec, quan_ly.doc_so_tay(SO_TAY), quan_ly.doc_tien_le(TIEN_LE), QL_TU_QUYET))
-    if QL_TU_QUYET and (hong or not quan_ly.doc_mang(out)):   # khong co nguoi nhan viec chuyen len: quan ly chua nghi duoc, hay tra loi khong doc duoc,
+    if QL_TU_QUYET and (hong or not mien.mang_json(out)):   # khong co nguoi nhan viec chuyen len: quan ly chua nghi duoc, hay tra loi khong doc duoc,
         QL['lan_cuoi'] = time.time()                          # thi de lan truc sau quyet, khong tu choi oan
         return 0
     quyet = quan_ly.doc_quyet('' if hong else out, viec)

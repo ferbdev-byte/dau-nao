@@ -122,6 +122,24 @@ class QuayTaiLieu(unittest.TestCase):
         self.assertEqual(c.execute("SELECT COUNT(*) FROM tl WHERE duong LIKE '%cookie%' OR duong LIKE '%_hop-thu%' OR duong LIKE '%thu-kn%'").fetchone()[0], 0)
         c.close()
 
+    def test_tra_loi_dat_ten_lech_khuon_van_doc_duoc_khong_doc_duoc_thi_hoi_lai(self):
+        ds = tai_lieu.can_gan(srv.TL_DB, 10)[:2]
+        so = ds[0][0]
+        tra = ('Em đã đọc [2 tài liệu].\n```json\n[{"so": %d, "muc": "Hợp đồng", "ten": "Hợp đồng mua bán sắt vụn", "tu": "file ở Nhan-vien\\An"}]\n```' % so)
+        self.assertEqual(tai_lieu.ghi_gan(srv.TL_DB, ds[:1], tra, time.time()), 1)            # chữ thừa có dấu ngoặc vuông, đường dẫn chưa thoát
+        c = tai_lieu.mo(srv.TL_DB)
+        self.assertEqual(c.execute('SELECT nhan, gan FROM tl WHERE id=?', (so,)).fetchone(), ('Hợp đồng mua bán sắt vụn', 1))
+        c.close()
+        cu = (srv.dau_nao_nghi, srv.CLAUDE, dict(srv.TL_HONG))
+        self.addCleanup(lambda: (setattr(srv, 'dau_nao_nghi', cu[0]), setattr(srv, 'CLAUDE', cu[1]), srv.TL_HONG.clear(), srv.TL_HONG.update(cu[2])))
+        srv.dau_nao_nghi, srv.CLAUDE = (lambda l, quy='so': ('Em chưa chắc tên các file này.', '')), sys.executable
+        srv.TL_HONG.clear()
+        cho = tai_lieu.thong_ke(srv.TL_DB)['cho_ten']
+        self.assertEqual([srv.tl_gan(), srv.tl_gan()], [0, 0])                                 # trả lời không đọc được: hàng chờ giữ nguyên, lần sau hỏi lại
+        self.assertEqual(tai_lieu.thong_ke(srv.TL_DB)['cho_ten'], cho)
+        self.assertGreater(srv.tl_gan(), 0)                                                     # ba lần liền mới coi là không đọc được, không kẹt mãi
+        self.assertLess(tai_lieu.thong_ke(srv.TL_DB)['cho_ten'], cho)
+
     def test_dau_nao_dat_ten_xep_muc_file_ten_tao_lao(self):
         ds = tai_lieu.can_gan(srv.TL_DB, 10)
         so = next(i for i, d, t, c in ds if t == 'a8f3k2zz91.txt')
