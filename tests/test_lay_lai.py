@@ -340,6 +340,72 @@ class GiuTamTrenMay(unittest.TestCase):
         self.assertIsNone(giu_tam.kho_tam(os.environ.get('LOCALAPPDATA', TMP)))           # kho tạm không bao giờ nằm trong thư mục làm việc
 
 
+class FileNgoaiThuMucLamViec(unittest.TestCase):
+    """Người dùng lưu ra Desktop, Tài liệu, Tải về rồi quên kéo vào: Bàn Việc chép một bản vào Ngoai-thu-muc, gốc để nguyên, không trùng."""
+
+    def setUp(self):
+        self.goc = tempfile.mkdtemp(dir=TMP)
+        self.tm = os.path.join(self.goc, 'lam-viec')
+        self.dt, self.tv = os.path.join(self.goc, 'Desktop'), os.path.join(self.goc, 'Downloads')
+        for d in (self.tm, self.dt, self.tv):
+            os.makedirs(d)
+        self.ng = ngoai.Ngoai(self.tm, os.path.join(self.goc, 'so', 'ngoai.json'), lambda: [('Desktop', self.dt, 4), ('Tai-ve', self.tv, 1)])
+        self.addCleanup(shutil.rmtree, self.goc, True)
+
+    def chep(self, *p):
+        return os.path.join(self.tm, 'Ngoai-thu-muc', *p)
+
+    def test_chep_ban_goc_de_nguyen(self):
+        viet(os.path.join(self.dt, 'Bao gia Hoa Phat.xlsx'), 'báo giá')
+        viet(os.path.join(self.dt, 'Hop dong', 'HD 12.docx'), 'hợp đồng')
+        viet(os.path.join(self.dt, 'anh.jpg'), 'ảnh')                     # không phải tài liệu làm việc
+        viet(os.path.join(self.dt, '~$Bao gia Hoa Phat.xlsx'), 'khoá')     # file khoá của Office
+        viet(os.path.join(self.dt, 'mat khau.xlsx'), 'x')                  # tên như mật khẩu
+        viet(os.path.join(self.tv, 'a', 'b', 'qua sau.pdf'), 'x')          # Tải về chỉ xuống một tầng thư mục con
+        viet(os.path.join(self.tv, 'Hoa don.pdf'), 'hoá đơn')
+        self.assertEqual(self.ng.luot(), 3)
+        self.assertTrue(os.path.isfile(self.chep('Desktop', 'Hop dong', 'HD 12.docx')))
+        self.assertTrue(os.path.isfile(self.chep('Tai-ve', 'Hoa don.pdf')))
+        self.assertTrue(os.path.isfile(os.path.join(self.dt, 'Bao gia Hoa Phat.xlsx')))           # gốc để nguyên
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'anh.jpg')))
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'mat khau.xlsx')))
+        self.assertFalse(os.path.exists(self.chep('Tai-ve', 'a')))
+        self.assertEqual(self.ng.luot(), 0)                                                         # không đổi: không chép lại
+        self.assertEqual(self.ng.xem()['so'], 3)
+        p = os.path.join(self.dt, 'Bao gia Hoa Phat.xlsx')                                         # gốc sửa: bản chép nhận bản mới
+        viet(p, 'báo giá mới')
+        os.utime(p, (time.time() + 5,) * 2)
+        self.assertEqual(self.ng.luot(), 1)
+        with open(self.chep('Desktop', 'Bao gia Hoa Phat.xlsx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'báo giá mới')
+        os.remove(os.path.join(self.tv, 'Hoa don.pdf'))                                             # gốc lỡ xoá: bản chép vẫn còn
+        self.ng.luot()
+        self.assertTrue(os.path.isfile(self.chep('Tai-ve', 'Hoa don.pdf')))
+
+    def test_khong_trung(self):
+        viet(os.path.join(self.tm, 'Khach hang', 'HD 7.docx'), 'đã có trong thư mục làm việc')
+        viet(os.path.join(self.dt, 'HD 7 (ban sao).docx'), 'đã có trong thư mục làm việc')         # cùng nội dung: người dùng đã tự kéo vào
+        viet(os.path.join(self.dt, 'Ke hoach.docx'), 'kế hoạch')
+        self.assertEqual(self.ng.luot(), 1)
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'HD 7 (ban sao).docx')))
+        shutil.move(os.path.join(self.dt, 'Ke hoach.docx'), os.path.join(self.tm, 'Ke hoach.docx'))  # chép rồi người dùng mới dời gốc vào
+        self.ng.luot()
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'Ke hoach.docx')))                     # bỏ bản chép: không trùng
+        viet(os.path.join(self.dt, 'Bang ke.xlsx'), 'bảng kê')
+        self.ng.luot()
+        os.remove(self.chep('Desktop', 'Bang ke.xlsx'))                                             # người dùng xoá bản chép: thôi chép
+        self.assertEqual(self.ng.luot(), 0)
+        self.assertFalse(os.path.exists(self.chep('Desktop', 'Bang ke.xlsx')))
+
+    def test_thu_muc_lam_viec_nam_trong_desktop(self):
+        tm = os.path.join(self.dt, 'Bao Long')
+        viet(os.path.join(tm, 'Trong.docx'), 'trong thư mục làm việc')
+        viet(os.path.join(self.dt, 'Ngoai.docx'), 'ngoài')
+        ng = ngoai.Ngoai(tm, os.path.join(self.goc, 'so2.json'), lambda: [('Desktop', self.dt, 4)])
+        self.assertEqual(ng.luot(), 1)
+        self.assertFalse(os.path.exists(os.path.join(tm, 'Ngoai-thu-muc', 'Desktop', 'Bao Long')))   # không tự chép chính mình
+
+
 class DriveCuaNguoiDung(unittest.TestCase):
     """Người sắp nghỉ bấm Nối Google Drive trên Bàn Việc của mình: đăng nhập chỉ đọc, Drive về thư mục làm việc, rồi về máy chủ như mọi file."""
 

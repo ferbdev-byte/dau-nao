@@ -276,6 +276,9 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
     ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'')+
     (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
+function veNgoai(t){   /* file nằm ngoài thư mục làm việc đã được chép vào Ngoai-thu-muc */
+  const n=t.ngoai;$('ng').hidden=!n;if(!n)return;
+  $('ng-tt').innerHTML=n.so?'Đã đưa '+n.so+' file lên máy chủ, trong thư mục '+esc(n.thu_muc)+'.'+(n.moi.length?'<br>Mới chép: '+n.moi.map(x=>esc(x.ten)+' <small>('+esc(x.cho.replace(/^Tai-lieu/,'Tài liệu').replace(/^Tai-ve/,'Tải về'))+', '+tramAgo(x.luc)+')</small>').join(', '):''):'Chưa có file nào nằm ngoài thư mục làm việc.'}
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
   const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},
     cho=v=>v.cho?'trong '+v.cho:'ở thư mục làm việc';
@@ -306,7 +309,7 @@ function renderTram(){
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.ngoai,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
@@ -332,7 +335,7 @@ function renderTram(){
     :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô ở trên; file lấy về sẽ nằm ở đây.</li>'},tveFirst);
   tveFirst=false;
   $('tha-ds').innerHTML=thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
-  veXoa(t);veDrive(t);veChung(t);
+  veXoa(t);veDrive(t);veNgoai(t);veChung(t);
   veTlog(t);
 }
 if(tramOn){

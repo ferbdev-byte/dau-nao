@@ -1,0 +1,242 @@
+# -*- coding: utf-8 -*-
+"""Tài liệu nằm ngoài thư mục làm việc: người dùng lưu ra Desktop, Tài liệu (Documents) hay Tải về (Downloads) rồi quên kéo vào.
+
+Bàn Việc tự chép một bản vào <thư mục làm việc>\\Ngoai-thu-muc\\<Desktop|Tai-lieu|Tai-ve>\\<đường dẫn cũ>, Syncthing đưa về máy chủ như mọi
+file, và kho tạm trên máy (giu_tam.py) giữ luôn. File gốc để nguyên chỗ cũ: không sửa, không dời, không xoá. Gốc sửa thì bản chép nhận bản mới;
+gốc lỡ xoá thì bản chép vẫn còn (lấy ở Ngoai-thu-muc, hay trên máy chủ).
+
+Chỉ chép tài liệu làm việc: Word, Excel, PowerPoint, PDF, CSV, RTF, OpenDocument; không quá 100 MB; không file tạm của Office, không file tên
+như mật khẩu hay cookie, không thư mục ẩn hay của hệ thống, không file chỉ nằm trên mây (OneDrive chưa tải về: đọc vào là kéo cả file về máy).
+Không trùng: thư mục làm việc đã có đúng nội dung đó (người dùng đã tự kéo vào) thì không chép; gốc được dời vào thư mục làm việc sau khi đã
+chép thì bỏ bản chép. Người dùng xoá bản chép trong Ngoai-thu-muc thì thôi chép file đó, tới khi gốc được sửa lại.
+Mỗi lượt chép tối đa 300 MB, ổ còn dưới 2 GB thì thôi. Sổ nằm ở %LOCALAPPDATA%\\BanViec, ngoài thư mục làm việc.
+"""
+import hashlib
+import json
+import os
+import shutil
+import threading
+import time
+
+import giu_tam
+
+THU_MUC = 'Ngoai-thu-muc'
+# (tên thư mục con trong Ngoai-thu-muc, mã thư mục của Windows, tên mặc định trong thư mục người dùng, số tầng thư mục con được đi xuống)
+NGUON = (('Desktop', '{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}', 'Desktop', 3),
+         ('Tai-lieu', '{FDD39AD0-238F-46AF-ADB4-6C85480369C7}', 'Documents', 3),
+         ('Tai-ve', '{374DE290-123F-4565-9164-39C4925E467B}', 'Downloads', 1))
+DUOI = {'.doc', '.docx', '.docm', '.dot', '.dotx', '.xls', '.xlsx', '.xlsm', '.xlsb', '.csv', '.ppt', '.pptx', '.pptm', '.pdf',
+        '.odt', '.ods', '.odp', '.rtf'}
+BO_THU_MUC = {'my music', 'my pictures', 'my videos', 'custom office templates', 'onenote notebooks', 'outlook files', 'node_modules',
+              '__pycache__', 'appdata', '$recycle.bin', 'windowspowershell', 'powershell'}
+TOI_DA_TEP, TOI_DA_LUOT, CON_TRONG, TOI_DA_SO = 100 * 2 ** 20, 300 * 2 ** 20, 2 * 2 ** 30, 50000
+_AN = 0x2 | 0x4 | 0x1000 | 0x40000 | 0x400000      # ẩn, hệ thống, ngoại tuyến, chỉ nằm trên mây (mở ra hay đọc vào là tải về)
+
+
+def _thu_muc_windows(ma):
+    try:
+        import ctypes
+        from ctypes import wintypes
+        import uuid
+        g = uuid.UUID(ma)
+        guid = (ctypes.c_byte * 16).from_buffer_copy(g.bytes_le)
+        p = ctypes.c_wchar_p()
+        s32 = ctypes.WinDLL('shell32')
+        if s32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(p)) != 0:
+            return None
+        try:
+            return p.value
+        finally:
+            ctypes.WinDLL('ole32').CoTaskMemFree(ctypes.cast(p, wintypes.LPVOID))
+    except Exception:
+        return None
+
+
+def nguon_mac_dinh():
+    """[(tên, thư mục thật, số tầng)] Desktop, Tài liệu, Tải về của người đang dùng máy (theo Windows; đã dời sang ổ khác hay OneDrive cũng tìm ra)."""
+    if os.name != 'nt':
+        return []
+    ra = []
+    for ten, ma, mac_dinh, tang in NGUON:
+        p = _thu_muc_windows(ma) or os.path.join(os.environ.get('USERPROFILE') or os.path.expanduser('~'), mac_dinh)
+        if p and os.path.isdir(p):
+            ra.append((ten, p, tang))
+    return ra
+
+
+def _bam(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def _an(st):
+    return bool(getattr(st, 'st_file_attributes', 0) & _AN)
+
+
+class Ngoai:
+    def __init__(self, thu_muc, so_file, nguon=None):
+        self.thu_muc, self.so_file = thu_muc, so_file
+        self.nguon = nguon if nguon is not None else nguon_mac_dinh
+        self.khoa = threading.Lock()
+        self.so = {'v': 1, 'tep': {}, 'bo': {}, 'moi': []}     # tep: khoá -> [giờ sửa, cỡ, lúc chép]; bo: khoá -> [giờ sửa, cỡ] thôi chép
+        try:
+            with open(so_file, encoding='utf-8') as f:
+                j = json.load(f)
+            if isinstance(j, dict) and isinstance(j.get('tep'), dict) and isinstance(j.get('bo'), dict):
+                self.so.update(tep=j['tep'], bo=j['bo'], moi=j.get('moi') if isinstance(j.get('moi'), list) else [])
+        except (OSError, ValueError):
+            pass
+
+    def _luu(self):
+        os.makedirs(os.path.dirname(self.so_file), exist_ok=True)
+        with open(self.so_file + '.tam', 'w', encoding='utf-8') as f:
+            json.dump(self.so, f, ensure_ascii=False)
+        os.replace(self.so_file + '.tam', self.so_file)
+
+    def _trong(self, p):
+        tm = os.path.join(os.path.normcase(os.path.abspath(self.thu_muc)), '')
+        return os.path.join(os.path.normcase(os.path.abspath(p)), '').startswith(tm)
+
+    def _di(self, ten, goc, tang):
+        """File tài liệu trong một nguồn: {đường dẫn gạch xuôi: (đường dẫn thật, giờ sửa, cỡ)}. Bỏ qua thư mục làm việc nếu nó nằm trong nguồn."""
+        ra = {}
+        goc = os.path.abspath(goc)
+        for thu, ds, fs in os.walk(goc):
+            sau = 0 if thu == goc else os.path.relpath(thu, goc).count(os.sep) + 1
+            giu = []
+            for d in ds:
+                p = os.path.join(thu, d)
+                try:
+                    st = os.stat(p, follow_symlinks=False)
+                except OSError:
+                    continue
+                if (sau < tang and not d.startswith(('.', '$', '~')) and d.lower() not in BO_THU_MUC and not _an(st)
+                        and not os.path.islink(p) and not self._trong(p)):
+                    giu.append(d)
+            ds[:] = giu
+            for f in fs:
+                if os.path.splitext(f)[1].lower() not in DUOI or giu_tam.bo_qua(f):
+                    continue
+                p = os.path.join(thu, f)
+                try:
+                    st = os.stat(p, follow_symlinks=False)
+                except OSError:
+                    continue
+                if 0 < st.st_size <= TOI_DA_TEP and not _an(st) and not self._trong(p):
+                    ra[ten + '/' + os.path.relpath(p, goc).replace(os.sep, '/')] = (p, int(st.st_mtime), st.st_size)
+                if len(ra) >= TOI_DA_SO:
+                    return ra
+        return ra
+
+    def _co_san(self):
+        """Cỡ -> [đường dẫn] các file đang có trong thư mục làm việc, trừ Ngoai-thu-muc: để biết người dùng đã tự kéo vào chưa."""
+        ra, n = {}, 0
+        for thu, ds, fs in os.walk(self.thu_muc):
+            ds[:] = [d for d in ds if d not in giu_tam.BO_QUA and d != THU_MUC and not d.startswith('.')]
+            for f in fs:
+                try:
+                    ra.setdefault(os.path.getsize(os.path.join(thu, f)), []).append(os.path.join(thu, f))
+                except OSError:
+                    continue
+                n += 1
+                if n >= TOI_DA_SO:
+                    return ra
+        return ra
+
+    def luot(self, now=None):
+        """Một lượt: chép tài liệu mới hay vừa sửa ngoài thư mục làm việc vào Ngoai-thu-muc. Trả về số file vừa chép."""
+        now = time.time() if now is None else now
+        cac = [(ten, goc, tang) for ten, goc, tang in self.nguon() if os.path.isdir(goc)]
+        thay, da_di = {}, {ten for ten, _g, _t in cac}
+        for ten, goc, tang in cac:
+            thay.update(self._di(ten, goc, tang))
+        dich_goc = os.path.join(self.thu_muc, THU_MUC)
+        co_san, bam = None, {}
+
+        def da_co(p, co):            # đúng nội dung này đã có trong thư mục làm việc (ngoài Ngoai-thu-muc)
+            nonlocal co_san
+            if co_san is None:
+                co_san = self._co_san()
+            if not co_san.get(co):
+                return False
+            if p not in bam:
+                bam[p] = _bam(p)
+            for q in co_san[co]:
+                try:
+                    if q not in bam:
+                        bam[q] = _bam(q)
+                except OSError:
+                    continue
+                if bam[q] == bam[p]:
+                    return True
+            return False
+
+        chep, dem, doi = 0, 0, False
+        with self.khoa:
+            for k, (p, mt, co) in sorted(thay.items()):
+                dich = os.path.join(dich_goc, *k.split('/'))
+                r = self.so['tep'].get(k)
+                if r and r[:2] == [mt, co]:
+                    if not os.path.exists(dich):          # người dùng xoá bản chép: thôi chép, tới khi gốc được sửa lại
+                        self.so['bo'][k] = [mt, co]
+                        del self.so['tep'][k]
+                        doi = True
+                    continue
+                if self.so['bo'].get(k) == [mt, co]:
+                    continue
+                try:
+                    if not r and da_co(p, co):              # người dùng đã tự kéo vào thư mục làm việc: không chép thêm
+                        self.so['bo'][k] = [mt, co]
+                        doi = True
+                        continue
+                    if chep + co > TOI_DA_LUOT or shutil.disk_usage(self.thu_muc).free < CON_TRONG:
+                        break
+                    os.makedirs(os.path.dirname(dich), exist_ok=True)
+                    shutil.copy2(p, dich + '.tam')
+                    os.replace(dich + '.tam', dich)
+                except OSError:
+                    continue
+                chep += co
+                dem += 1
+                self.so['tep'][k] = [mt, co, int(now)]
+                self.so['bo'].pop(k, None)
+                self.so['moi'] = ([{'ten': k.split('/')[-1], 'cho': k.rsplit('/', 1)[0], 'luc': int(now)}] + self.so['moi'])[:20]
+                doi = True
+            # gốc không còn ở chỗ cũ: được dời vào thư mục làm việc (đúng nội dung) thì bỏ bản chép cho khỏi trùng; xoá hay dời đi chỗ khác thì giữ
+            for k in [k for k in self.so['tep'] if k not in thay and k.split('/')[0] in da_di]:
+                dich = os.path.join(dich_goc, *k.split('/'))
+                try:
+                    if os.path.isfile(dich) and da_co(dich, os.path.getsize(dich)):
+                        os.remove(dich)
+                except OSError:
+                    pass
+                del self.so['tep'][k]
+                doi = True
+            for k in [k for k in self.so['bo'] if k not in thay and k.split('/')[0] in da_di]:
+                del self.so['bo'][k]
+                doi = True
+            if doi:
+                self._luu()
+        return dem
+
+    def xem(self):
+        with self.khoa:
+            return {'so': len(self.so['tep']), 'moi': list(self.so['moi'][:5]), 'thu_muc': THU_MUC}
+
+    def vong(self, ghi=lambda s: None):
+        loi = ''
+        while True:
+            t0 = time.time()
+            try:
+                n = self.luot(t0)
+                if n:
+                    ghi('Đã chép %d file nằm ngoài thư mục làm việc vào %s để lên máy chủ' % (n, THU_MUC))
+                loi = ''
+            except Exception as e:
+                if str(e) != loi:
+                    loi = str(e)
+                    ghi('Chép file ngoài thư mục làm việc gặp lỗi: %s' % loi[:200])
+            time.sleep(max(60.0, (time.time() - t0) * 20))

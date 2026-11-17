@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 33
+PHIEN_BAN = 34
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    34: ['File Word, Excel, PowerPoint, PDF lưu ra Desktop, Tài liệu hay Tải về mà quên kéo vào thư mục làm việc: Bàn Việc tự chép một bản vào Ngoai-thu-muc để lên máy chủ.',
+         'File gốc để nguyên chỗ cũ; gốc lỡ xoá thì bản chép vẫn còn.'],
     33: ['Thư mục được chia sẻ (thẻ Giấy tờ) xem như ổ đĩa: mở từng thư mục và thư mục con, lọc theo loại file (Word, Excel, PowerPoint, PDF, ảnh), xếp file mới sửa lên trước. Không nhớ tên file vẫn tìm ra.'],
     32: ['Google Drive: thư mục đồng nghiệp chia sẻ cho bạn từ Drive của chính họ không bị lấy về máy chủ thêm một bản; bạn xem bản của họ ở mục Thư mục được chia sẻ.',
          'Lấy Drive về an toàn hơn: đo chỗ trống trước (luôn chừa 5 GB), file lớn hơn 1 GB thì kể tên để tải tay, mỗi mục được chia sẻ nằm trong thư mục riêng nên hai mục trùng tên không đè nhau.',

@@ -44,6 +44,7 @@ Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây
 - Lỡ xoá nhầm: vừa xoá xong thì đầu trang Giấy tờ của Bàn Việc hiện nút Lấy lại, bấm là xong. Để lâu hơn thì vào mục File đã xoá, bấm Lấy lại. Lấy được cả file chưa kịp về máy chủ, miễn Bàn Việc đang chạy lúc bạn lưu file. Chỗ cũ đã có file khác thì bản lấy lại thêm chữ "(lấy lại)" vào tên.
 - Tài liệu người khác chia sẻ cho bạn trên Drive (kể cả người đã nghỉ): Bàn Việc, trang Giấy tờ, mục Thư mục được chia sẻ. Gõ vài chữ của tên để tìm, hay mở từng thư mục, bấm Lấy về.
 - Bàn Việc chạy ngầm: bấm biểu tượng Bàn Việc cạnh đồng hồ (không thấy thì bấm mũi tên ^) để mở.
+- Lưu file ra Desktop, Tài liệu hay Tải về mà quên kéo vào thư mục làm việc: Bàn Việc tự chép một bản (Word, Excel, PowerPoint, PDF) vào thư mục Ngoai-thu-muc để lên máy chủ, file gốc để nguyên. Gốc lỡ xoá thì lấy bản trong Ngoai-thu-muc. Không muốn chép file nào thì xoá bản chép của nó trong Ngoai-thu-muc, Bàn Việc thôi chép file đó.
 - Tài liệu trên Google Drive riêng: Bàn Việc, thẻ Máy này, mục Google Drive của tôi, bấm Nối Google Drive và đăng nhập. Drive được chép về máy chủ công ty; nghỉ việc hay đóng tài khoản Google thì tài liệu vẫn còn.
 - Muốn bản cũ hơn (file đúng hôm trước, sửa sai rồi mới xoá): trong mục File đã xoá bấm Chọn bản, chọn theo ngày giờ.
 - Ghi đè nhầm, hay file xoá đã quá ba mươi ngày: máy chủ giữ bản cũ 90 ngày; báo người điều hành để lấy lại.
