@@ -368,21 +368,29 @@ class Ngoai:
 
 
 def don_sach(thu_muc, so_file):
-    """Bản 40: bỏ mọi bản đã chép vào Ngoai-thu-muc (chỉ những file có trong sổ, tức do Bàn Việc chép; gốc ở Desktop, Tài liệu, Tải về
-    để nguyên), bỏ thư mục trống, bỏ sổ. File khác người dùng tự để vào Ngoai-thu-muc thì giữ. Trả về số file đã bỏ."""
+    """Bản 40: đưa mọi bản đã chép trong Ngoai-thu-muc (chỉ những file có trong sổ, tức do Bàn Việc chép; gốc ở Desktop, Tài liệu, Tải về
+    để nguyên) ra khỏi thư mục làm việc, sang %LOCALAPPDATA%\\BanViec\\ngoai\\ban-chep-cu trên chính máy này: không đồng bộ đi đâu nữa,
+    và không xoá file nào trên máy nhân viên. File người dùng tự để vào Ngoai-thu-muc thì giữ nguyên chỗ. Trả về số file đã đưa ra."""
     try:
         with open(so_file, encoding='utf-8') as f:
             tep = json.load(f).get('tep') or {}
     except (OSError, ValueError, AttributeError):
         tep = {}
     goc = os.path.join(thu_muc, THU_MUC)
+    cat = os.path.join(os.path.dirname(so_file), 'ban-chep-cu')
     n = 0
     for k in list(tep) if isinstance(tep, dict) else []:
         if not isinstance(k, str) or not k or '..' in k.split('/'):
             continue
         p = os.path.join(goc, *k.split('/'))
+        if not os.path.isfile(p):
+            continue
+        d = os.path.join(cat, *k.split('/'))
         try:
-            os.remove(p)
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+            if os.path.exists(d):
+                d = '%s (%d)%s' % (os.path.splitext(d)[0], int(time.time()), os.path.splitext(d)[1])
+            shutil.move(p, d)
             n += 1
         except OSError:
             pass
@@ -391,9 +399,9 @@ def don_sach(thu_muc, so_file):
             os.rmdir(d)              # chỉ bỏ thư mục đã trống
         except OSError:
             pass
-    for f in (so_file, so_file + '.tam'):
+    if os.path.exists(so_file):
         try:
-            os.remove(f)
+            os.replace(so_file, so_file + '.da-don')       # sổ cũ để lại, lần sau khỏi làm lại
         except OSError:
             pass
     return n
