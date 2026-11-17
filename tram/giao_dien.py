@@ -27,6 +27,7 @@ import ke_toan
 import gop_y
 import khoa
 import lay_lai
+import thu_muc_chung
 import ngan_hang
 import tram
 
@@ -213,7 +214,7 @@ def trang_thai():
             DA_KE.add((v['ma'], v['cho'], v['ten']))
             ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
+            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
@@ -285,6 +286,11 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(403, KHONG_KT)
             ma = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('ma', [''])[0][:40]
             self._json(200, ke_toan.huong_dan(S['chung'], ma, S['thu_muc']) or {'loi': 'Công ty chưa có tờ hướng dẫn cho việc này.'})
+        elif duong == '/api/thu-muc-chung':         # danh mục đủ của thư mục được chia sẻ: chỉ khi người dùng mở mục đó
+            self._json(200, {'muc': thu_muc_chung.danh_muc(S['thu_muc'])})
+        elif self.path.startswith('/api/tra-chung?ma='):
+            ma = self.path.split('=', 1)[1][:40]
+            self._json(200, (thu_muc_chung.tra(S['thu_muc'], ma) if all(c.isalnum() or c == '-' for c in ma) else None) or {})
         elif self.path == '/api/tt':
             self._json(200, trang_thai())
         elif self.path.startswith('/api/tra?ma='):
@@ -421,6 +427,16 @@ class H(http.server.BaseHTTPRequestHandler):
             if not so and not ve:
                 return self._json(200, {'loi': hong or 'Không lấy lại được.'})
             return self._json(200, {'ok': True, 'ma': ma, 'so': so + len(ve), 'ngay': len(ve), 'canh': hong})
+        if self.path == '/api/lay-chung':        # lấy một file của thư mục được chia sẻ: máy chủ chép vào Tai-lieu-nhan
+            try:
+                ma = thu_muc_chung.xin(S['thu_muc'], str(b.get('id', ''))[:120], str(b.get('duong', ''))[:500])
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
+            ghi('tram', 'Xin lấy “%s” từ thư mục được chia sẻ' % str(b.get('duong', '')).split('/')[-1][:80])
+            day_ngay(tram.HOP_THU)
+            return self._json(200, {'ok': True, 'ma': ma})
         if self.path == '/api/drive':            # Google Drive của người dùng: nối (đăng nhập Google trên máy này), lấy về ngay, ngắt
             dv, lam = S.get('drive'), str(b.get('lam', ''))
             if not dv or lam not in ('noi', 'keo', 'ngat'):

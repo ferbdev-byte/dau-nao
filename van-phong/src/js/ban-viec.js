@@ -229,6 +229,18 @@ async function cnBam(ev){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){if
 const xoaMo=new Set();let xoaVua=[];
 function ngayBan(s){const d=new Date(s*1000),h=new Date(),hq=new Date(h-864e5),g=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   return d.toDateString()===h.toDateString()?'Hôm nay '+g:d.toDateString()===hq.toDateString()?'Hôm qua '+g:['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+g}   /* các file đang mở danh sách bản cũ */
+let ctmDs=null,ctmKhoa='';
+const khongDau=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+function veChung(t){   /* thư mục được chia sẻ: máy chủ giữ bản; tìm theo tên hay mở thư mục rồi Lấy về */
+  const c=t.chung||{so_muc:0,so_tep:0},k=c.so_muc+'|'+c.so_tep;$('ctm').hidden=!c.so_muc;if(!c.so_muc)return;
+  $('ctm-so').textContent=c.so_tep+' file';
+  if(k!==ctmKhoa){ctmKhoa=k;fetch('/api/thu-muc-chung',{cache:'no-store'}).then(r=>r.json()).then(j=>{ctmDs=j.muc||[];veChungDs()}).catch(()=>{})}}
+function veChungDs(){
+  if(!ctmDs)return;const q=khongDau($('ctm-tim').value.trim()),dong=(m,x)=>{const i=x.duong.lastIndexOf('/'),ten=x.duong.slice(i+1),cho=i>0?x.duong.slice(0,i):'';
+    return'<li><span class="nd"><span class="tt" title="'+esc(ten)+'">'+esc(ten)+'</span><span class="tm">'+esc((cho?cho+', ':'')+x.kb+' KB, sửa '+tramAgo(x.luc))+'</span></span><button type="button" class="btn" data-lay-chung="'+esc(m.id)+'" data-duong="'+esc(x.duong)+'">Lấy về</button></li>'};
+  if(q){const ra=[];ctmDs.forEach(m=>m.ds.forEach(x=>{if(ra.length<200&&khongDau(m.ten+'/'+x.duong).includes(q))ra.push(dong(m,x))}));
+    $('ctm-ds').innerHTML=ra.length?'<ul>'+ra.join('')+'</ul>'+(ra.length>=200?'<p class="het">Còn nữa; gõ thêm chữ cho gọn.</p>':''):'<p class="het">Không có file nào khớp.</p>';return}
+  $('ctm-ds').innerHTML=ctmDs.map(m=>'<details><summary>'+esc(m.ten)+' <small>'+m.ds.length+' file, máy chủ giữ qua bàn '+esc(m.ban)+'</small></summary><ul>'+m.ds.slice(0,300).map(x=>dong(m,x)).join('')+'</ul>'+(m.ds.length>300?'<p class="het">Còn '+(m.ds.length-300)+' file nữa; gõ tên vào ô tìm.</p>':'')+'</details>').join('')}
 function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, ngắt */
   const d=t.drive,o=$('dr-tt');if(!d){o.textContent='Bàn Việc này chưa lấy được Google Drive.';['dr-noi','dr-keo','dr-ngat'].forEach(i=>$(i).hidden=true);return}
   const dang=d.dang==='noi'?'Đang chờ bạn đăng nhập Google trong trình duyệt vừa mở. Chọn đúng tài khoản rồi bấm Cho phép.':d.dang==='keo'?'Đang lấy Drive về…':'';
@@ -267,7 +279,7 @@ function renderTram(){
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
@@ -293,7 +305,7 @@ function renderTram(){
     :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô ở trên; file lấy về sẽ nằm ở đây.</li>'},tveFirst);
   tveFirst=false;
   $('tha-ds').innerHTML=thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
-  veXoa(t);veDrive(t);
+  veXoa(t);veDrive(t);veChung(t);
   veTlog(t);
 }
 if(tramOn){
@@ -326,6 +338,10 @@ if(tramOn){
     else if(b.id==='dr-noi'||b.id==='dr-keo'||(b.id==='dr-ngat'&&confirm('Ngắt Google Drive khỏi máy này? File đã lấy về vẫn giữ nguyên.'))){b.disabled=true;
       const j=await tramPost('/api/drive',{lam:b.id.slice(3)});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';
       toast(b.id==='dr-noi'?'Trình duyệt sẽ mở trang đăng nhập Google.':b.id==='dr-keo'?'Đang lấy Drive về.':'Đã ngắt Google Drive.')}
+    else if(b.dataset.layChung!=null){b.disabled=true;const j=await tramPost('/api/lay-chung',{id:b.dataset.layChung,duong:b.dataset.duong});
+      if(j.loi){b.disabled=false;toast(j.loi,true);return}toast('Đã xin máy chủ. File về Kệ giấy tờ đã lấy về sau ít giây.');
+      for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,2000));const r=await fetch('/api/tra-chung?ma='+j.ma,{cache:'no-store'}).then(r=>r.json()).catch(()=>({}));
+        if(r.tt){b.disabled=false;if(r.tt==='da-giao'){tramKey='';toast('Đã lấy về: '+String(r.file||'').split('/').pop())}else toast(r.loi||'Máy chủ không đưa được file này.',true);return}}b.disabled=false}
     else if(b.id==='xoa-xem'){$('xoa').scrollIntoView({behavior:'smooth',block:'start'})}
     else if(b.id==='xoa-an'){try{const v=$('xoa-nhac').dataset.vua;if(v)localStorage.setItem('bls-xoa-vua',v);else localStorage.setItem('bls-xoa-'+new Date().toDateString(),String((LIVE.tram.lay_lai||{}).hom_nay||0))}catch(e){}$('xoa-nhac').hidden=true}
     else if(b.id==='xoa-lay-vua'){b.disabled=true;let n=0,loi='';
@@ -340,6 +356,7 @@ if(tramOn){
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {
+    $('ctm-tim').addEventListener('input',veChungDs);
     $('kt-mo').addEventListener('click',async()=>{const j=await tramPost('/api/mo',{noi:'ke-toan'});if(j.loi)toast(j.loi,true)});
     $('gy-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('gy-nd'),n=$('gy-nut');if(!o.value.trim()){o.focus();return}n.disabled=true;
       const j=await tramPost('/api/gop-y',{loai:$('gy-loai').value,noi_dung:o.value});n.disabled=false;if(j.loi){toast(j.loi,true);return}o.value='';tramKey='';toast('Đã gửi. Người điều hành sẽ thấy trên trang điều hành sau vài chục giây.')});

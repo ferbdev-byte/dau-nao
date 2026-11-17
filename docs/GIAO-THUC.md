@@ -24,6 +24,9 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     lay-lai-tra\<mã>.json      Câu trả lời cho phiếu xin lấy lại, do trung tâm ghi (mục 16)
     drive-chung\<mã>.json      Các mục Google Drive được chia sẻ cho người này, do Bàn Việc ghi (mục 17)
     drive-chung-tra\<mã>.json  Mục nào bàn này kéo về, mục nào bàn khác đã giữ, do trung tâm ghi (mục 17)
+    thu-muc-chung\<mã>.json    Danh mục file của các mục được chia sẻ mà bàn này được xem, do trung tâm ghi (mục 17)
+    xin-chung\<mã>.json        Phiếu xin một file trong danh mục đó, do Bàn Việc ghi (mục 17)
+    xin-chung-tra\<mã>.json    Câu trả lời, do trung tâm ghi (mục 17)
 ```
 
 | Thư mục | Bên được ghi |
@@ -35,7 +38,8 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
 | `da-xoa`, `lay-lai-tra` | Chỉ trung tâm, và chỉ tạo file mới |
 | `lay-lai` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
 | `drive-chung` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
-| `drive-chung-tra` | Chỉ trung tâm, và chỉ tạo file mới |
+| `drive-chung-tra`, `thu-muc-chung`, `xin-chung-tra` | Chỉ trung tâm, và chỉ tạo file mới |
+| `xin-chung` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
 
 Trung tâm không bao giờ sửa, chuyển hay xoá file trong hộp thư.
 
@@ -413,6 +417,7 @@ Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo D
 - Trả lời: `drive-chung-tra\<cùng tên>.json` = `{"v": 1, "ma": "...", "cua_ban": ["<mã Drive>"], "ban_khac": [{"id", "ten", "ban"}], "luc": ...}`.
 - Mã nào bàn nào báo trước thì bàn đó giữ. Bàn giữ mà bảy ngày không báo lại mục đó thì mục đó giao cho bàn báo kế tiếp. Sổ chia nằm ở `_DAU-NAO\Nhat-ky\drive-chia-se.json`.
 - Bàn Việc chỉ kéo mục mình giữ, vào `Google-Drive\Duoc-chia-se\<tên>`, và dùng câu trả lời mới nhất; mục chưa có câu trả lời thì lượt sau mới kéo. Bàn Việc giữ câu trả lời mới nhất, dọn phiếu và câu trả lời cũ hơn hai ngày.
+- **Nhìn để lấy.** Mọi bàn từng báo một mục (tức là được chia sẻ mục đó trên Drive) được xem bản trên máy chủ mãi về sau, kể cả khi tài khoản Drive của người chia sẻ đã đóng. Trung tâm gửi `thu-muc-chung\<mã>.json` = `{"v": 1, "ma", "luc", "muc": [{"id", "ten", "ban": "<bàn giữ bản>", "ds": [{"duong", "kb", "luc"}]}]}` khi danh mục đổi (xem lại mỗi phút); Bàn Việc dùng bản mới nhất, dọn bản cũ. Bấm Lấy về: `xin-chung\<mã>.json` = `{"v": 1, "ma", "id", "duong", "luc"}`; trả lời `xin-chung-tra\<cùng tên>.json` = `{"tt": "da-giao", "file"}` hay `{"tt": "khong-duoc", "loi"}`. Trung tâm chép file vào `Tai-lieu-nhan` của bàn xin (trùng tên thì thêm số), chỉ khi bàn đó được xem mục đó và file nằm trong bản của đúng mục đó.
 - Kéo một chiều: người khác sửa hay thêm file trên Drive thì lượt kéo sau đưa bản mới về; sửa bản trong `Google-Drive` trên máy không đẩy ngược lên Drive.
 
 ## 18. Dự kiến cho phiên bản sau
