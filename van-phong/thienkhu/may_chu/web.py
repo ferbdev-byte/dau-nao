@@ -33,7 +33,9 @@ def act(b):
         os.startfile(p)
         return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
     if do == 'report':
-        return {'msg': 'Phòng Báo Cáo đã lập ' + mc.bao_cao.make_report() + ' trong _DAU-NAO\\Bao-cao.'}
+        ten = mc.bao_cao.make_report()
+        mc.phong.hoi_ngay('report')          # thẻ Báo Cáo thấy bản mới ngay, không chờ tới lượt hỏi thăm kế
+        return {'msg': 'Phòng Báo Cáo đã lập ' + ten + ' trong _DAU-NAO\\Bao-cao.'}
     if do == 'assign':
         name = str(b.get('staff', ''))
         text = str(b.get('text', '')).strip()[:2000]
@@ -275,6 +277,7 @@ def snapshot(since):
         s['guard'] = False
     tt = mc.phong.phong_xem()
     s['phong'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.PHONG]
+    s['toa'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.co_san()]   # thẻ của ba toà có sẵn
     s['name'] = TEN_NGAN
     s['org'] = TEN_CONG_TY
     s['notify'] = bool(notify_cfg())

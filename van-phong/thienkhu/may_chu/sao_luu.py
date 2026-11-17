@@ -87,10 +87,10 @@ def _chay_noi(lenh, het_gio, thay_link):
         raise
 
 
-# Thu Kho la mot phong ban mo-dun (thienkhu/phong/thu_kho.py); may chu dua trang thai len trang duoi khoa backup
+# Sao Luu la mot phong ban mo-dun (thienkhu/phong/thu_kho.py), mot toa co san: vong lap chung chay no, sao luu dem la lich hen gio cua no
 THU_KHO = ThuKho(KHO, dich=lambda: backup_targets(), nhat_ky=RCLONE_LOG, remote=REMOTE, bo_qua=BK_EXCL, chay=lambda lenh, het_gio: _chay_rclone(lenh, het_gio),
                  bao=lambda loai, chu: emit(loai, chu), nhan=lambda chu: notify(chu), bao_loi=lambda: logerr(),
-                 chay_noi=lambda lenh, het_gio, thay: _chay_noi(lenh, het_gio, thay))
+                 chay_noi=lambda lenh, het_gio, thay: _chay_noi(lenh, het_gio, thay), gio=BACKUP_AT)
 backing = THU_KHO.khoa
 
 

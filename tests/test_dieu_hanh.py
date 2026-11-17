@@ -69,7 +69,7 @@ class KyNang(unittest.TestCase):
         self.assertEqual([k['name'] for k in s['skills']], ['bao-gia'])
         self.assertTrue(next(u for u in s['staff'] if u['name'] == 'An')['skills'][0]['chung'])
         srv.make_report()
-        with open(os.path.join(srv.BAOCAO, srv.report_info()['last']), encoding='utf-8') as f:
+        with open(os.path.join(srv.BAOCAO, srv.THU_KY.kiem(None, time.time())['last']), encoding='utf-8') as f:
             self.assertIn('- Kỹ năng: riêng của từng người: An 1; chung của công ty: 1', f.read())
         viet(os.path.join(goc, 'bao-gia', 'SKILL.md'), '---\nname: bao-gia\ndescription: Bản mới\n---\n')
         self.assertIn('msg', post('/api/act', {'do': 'skill_share', 'staff': 'An', 'skill': 'bao-gia'})[1])   # đưa lại: bản chung cũ vào Cho-xoa
@@ -265,7 +265,7 @@ class KeHoachDauNao(unittest.TestCase):
         m = os.path.getmtime(bc)
         srv.kh_tick()
         self.assertEqual(os.path.getmtime(bc), m)                                 # chỉ dựng một lần
-        self.assertNotEqual(srv.report_info()['last'], os.path.basename(bc))      # không bị coi là báo cáo ngày
+        self.assertNotEqual(srv.THU_KY.kiem(None, time.time())['last'], os.path.basename(bc))      # không bị coi là báo cáo ngày
         k2 = json.loads(json.dumps(kh))
         k2.pop('bao_cao')
         for x in k2['buoc']:
