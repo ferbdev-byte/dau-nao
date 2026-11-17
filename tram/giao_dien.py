@@ -437,6 +437,16 @@ class H(http.server.BaseHTTPRequestHandler):
             ghi('tram', 'Xin lấy “%s” từ thư mục được chia sẻ' % str(b.get('duong', '')).split('/')[-1][:80])
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
+        if self.path == '/api/ngoai':            # Không lấy một file (hay cả thư mục chứa nó) nằm ngoài thư mục làm việc
+            ng = S.get('ngoai')
+            if not ng:
+                return self._json(200, {'loi': 'Bàn Việc này chưa bật phần file ngoài thư mục làm việc.'})
+            try:
+                c = ng.khong_lay(str(b.get('k', ''))[:600], b.get('ca_thu_muc') is True)
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            ghi('tram', 'Không lấy từ nay: %s' % c[:120])
+            return self._json(200, {'ok': True})
         if self.path == '/api/drive':            # Google Drive của người dùng: nối (đăng nhập Google trên máy này), lấy về ngay, ngắt
             dv, lam = S.get('drive'), str(b.get('lam', ''))
             if not dv or lam not in ('noi', 'keo', 'ngat'):
