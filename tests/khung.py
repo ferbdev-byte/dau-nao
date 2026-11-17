@@ -21,7 +21,7 @@ with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Hop dong 01.docx'), 'w') as f:
 with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Mật khẩu ngân hàng.txt'), 'w', encoding='utf-8') as f:
     f.write('bi mat')
 _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.close()  # noqa: E702
-os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP)
+os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP, LOCALAPPDATA=TMP)   # LOCALAPPDATA: máy chủ thử không thấy Syncthing thật của máy host
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 _server = importlib.util.module_from_spec(spec); spec.loader.exec_module(_server)  # noqa: E702
 from thienkhu import may_chu as mc  # noqa: E402  (các phần của máy chủ)
