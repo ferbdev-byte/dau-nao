@@ -6,6 +6,7 @@ Cập nhật lần cuối: 17/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 17/11/2026 | #124 | Sổ tay công ty không ghi chỗ riêng. Sau các lần thử vòng tự chạy, quản lý ghi vào `SO-TAY.md` danh sách file trong thư mục bàn Cuong, có cả file sổ quỹ trong `Ke-toan` và file chấm công; đầu não đọc sổ tay trước mỗi kế hoạch nên tên đó có thể lọt vào việc giao cho bàn khác. Giờ mã bỏ mọi dòng ghi nhớ nhắc thư mục riêng của một người, sổ sách kế toán, lương, chấm công, giấy tờ cá nhân, kho mật hay tên dáng mật khẩu ("lượng" không bị lẫn với "lương"), lời trực dặn rõ điều đó; các dòng như thế đã có trong sổ tay được dời sang `Cho-xoa`. Dọn PROGRESS, KIEN-TRUC theo lần thử trên hai máy. Kiểm thử 252. |
 | 17/11/2026 | #123 | Vòng tự chạy chạy trọn trên hai máy thật, không ai duyệt. Cửa MCP (gọi như MausBot) giao mục tiêu "bàn Cuong tóm tắt tài liệu hướng dẫn nối máy thành năm ý"; đầu não lập kế hoạch một bước trong 9 giây; quản lý tự duyệt theo điều lệ và giao; việc tới máy bàn Cuong qua Syncthing, Bàn Việc 27 làm xong trong 2 phút; quản lý mở file kết quả, soát đạt; báo cáo cuối vào `_DAU-NAO\Bao-cao`. Cả vòng 3 phút. Lần thử trước giao việc đếm file thì quản lý bỏ, đúng điều lệ (không phải việc giấy tờ). |
 | 17/11/2026 | #122 | Thử lại vòng tự chạy qua cửa MCP khi Bàn Việc bàn Cuong đã lên bản 27: quản lý bỏ kế hoạch với lý do "không đưa ra quyết định hợp lệ". Chạy lại đúng lời trực ấy trên máy chủ thì thấy quản lý có lúc viết mã việc thiếu phần mảng ("kh-..." thay cho "khd:kh-..."), mã không ghép được câu trả lời nên chọn cách an toàn. Sửa: mã việc thiếu phần mảng vẫn ghép đúng khi không lẫn với việc khác; khối JSON có chữ thừa quanh, có dấu ngoặc vuông trong chữ hay có đường dẫn Windows chưa thoát dấu `\` vẫn đọc được; ở chế độ tự quyết, câu trả lời không đọc được thì như đầu não không trả lời, lần trực sau quyết. Kiểm thử 251. |
 | 17/11/2026 | #121 | Đổi tên hiển thị năm phòng cho dễ hiểu: Giao Liên thành Đồng Bộ, Thủ Kho thành Sao Lưu, Thư Ký thành Báo Cáo, Két Sắt thành Bảo Mật, Tay Máy thành Tự Động, trên trang, trong lời báo của máy chủ và tài liệu. Câu báo viết "Phòng Sao Lưu đang chép dở..." để không lặp chữ. Mã (`sync`, `backup`, `report`, `vault`, `screen`), tên file và agent trong `.claude` giữ nguyên; bảng tên và mã ghi ở `CLAUDE.md`. Kiểm thử 248. |
@@ -35,7 +36,6 @@ Cập nhật lần cuối: 17/11/2026. Ghi mới lên trên.
 | 16/11/2026 | #97 | Chốt ngày: việc đặt tên tài liệu có quỹ gọi AI riêng (600 lần một ngày), sau 19 giờ thứ hai đến thứ bảy máy làm tám file một lượt tới khi hết hàng chờ rồi ghi một lần chốt; báo cáo sáng nói mỗi bàn hôm qua đẩy bao nhiêu file, xếp vào đâu, file nào không đọc được. Thêm sáu mục (Phiếu thu chi, Công văn, Danh sách, Chấm công, Bảng lương, Hồ sơ nhân sự); ba mục sau cùng giữ riêng. Sửa là nhớ: người điều hành bấm Xếp lại ở thẻ Tài liệu, máy giữ làm mẫu và dặn đầu não theo mẫu cho tài liệu cùng kiểu. Sửa một chỗ hở: file trong thư mục Ke-toan của kế toán trước đây vẫn vào sổ mục lục và tới đầu não; giờ thì không. Hết quỹ gọi AI không còn làm file bị ghi nhầm là không đọc được. 180 kiểm thử. |
 | 16/11/2026 | #96 | Đầu não trên máy chủ ghim model `claude-opus-5-5` cho mọi lần gọi Claude (trước đó chạy theo mặc định của tài khoản, đang là Fable 5.2). Đổi bằng khoá `model` trong `cau-hinh.json`. |
 | 16/11/2026 | #95 | Tìm ra vì sao máy thử không thấy thư mục Chung: Syncthing ở đó ghi đường dẫn thư mục Chung chỉ là "Chung", Bàn Việc tìm dưới chỗ của mình thay vì dưới chỗ Syncthing chạy. Bàn Việc giờ tính đường dẫn kiểu đó từ chỗ Syncthing đang chạy. Ô thả giấy tờ: thả cả thư mục thì gửi mọi file bên trong; file bị từ chối thì ghi đúng lý do cạnh tên (rỗng, quá 300 MB, không đọc được); quá 100 file một lần thì nói rõ còn bao nhiêu file chưa gửi thay vì lặng lẽ bỏ. Bàn Việc bản 15. 176 kiểm thử. |
-| 16/11/2026 | #94 | Thử thật trên Windows bằng file BanViec.exe đã đóng gói, trong một thư mục tạm: bản cũ đang chạy, bấm file bản mới ở chỗ khác thì nó tự thay bản đã cài và chạy lên; đặt một bản mới hơn vào hộp thư thì Bàn Việc báo có bản mới, một lần gọi cập nhật là tự thay rồi chạy lại. 13 trên 13 bước đạt. Tờ dùng hằng ngày nói thêm về màn hình cập nhật. |
 
 Các dòng cũ hơn: `docs/tien-do/2026-11.md`.
 
@@ -44,12 +44,10 @@ Các dòng cũ hơn: `docs/tien-do/2026-11.md`.
 ## Còn lỗi hoặc còn thiếu
 
 - **Chưa có bản sao lưu nào.** Đã cài rclone, chưa có nơi nhận. Đây là rủi ro lớn nhất.
-- **Vòng giao việc chưa thử trên hai máy.**
 - **Kế toán mới canh sống chết**; đếm việc chờ cần khoá đọc.
 - Danh sách đầy đủ: mục 15 "Điểm yếu đã biết" của `docs/KIEN-TRUC.md`.
 
 ## Bước tiếp theo
 
 1. Chủ làm các việc trong mục "Đang chờ chủ" của `TASKS.md`, trước hết là sao lưu.
-2. Chép `BanViec.exe` sang máy làm việc của chủ, bấm đúp, rồi thử vòng giao việc giữa hai máy.
-3. Cho trang vẽ Giao Liên, Thủ Kho, Thư Ký từ dữ liệu phòng ban, và đưa vòng lặp của chúng về vòng lặp chung.
+2. Cho trang vẽ Đồng Bộ, Sao Lưu, Báo Cáo từ dữ liệu phòng ban, và đưa vòng lặp của chúng về vòng lặp chung.
