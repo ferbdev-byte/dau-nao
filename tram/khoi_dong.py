@@ -27,6 +27,7 @@ import time
 import xml.etree.ElementTree as ET
 
 import giao_dien
+import giu_tam
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
@@ -917,6 +918,14 @@ def chay_ca(c, nen=False, vua_cai=False):
         giao_dien.khoa.cat_phien(os.path.join(GOC, 'phien.tam'))
         return cap_nhat(p, True)
     giao_dien.S['cap_nhat'] = cap_nhat_ngay
+    kho = giu_tam.kho_tam(c['thu_muc'])
+    if kho:   # giữ tạm mỗi file vừa lưu trên chính máy này: lỡ xoá trước khi kịp về máy chủ vẫn lấy lại được
+        try:
+            gt = giao_dien.S['giu_tam'] = giu_tam.GiuTam(c['thu_muc'], kho)
+            threading.Thread(target=gt.vong, daemon=True, kwargs={'on': lambda: (giao_dien.xem_may_chu()[1] or 10 ** 9) < 900,
+                                                                   'ghi': lambda s: giao_dien.ghi('tram', s)}).start()
+        except Exception as e:
+            print('Không bật được giữ tạm file trên máy này: %s' % e, flush=True)
     dem = 0
     try:
         while not claude or any(th.is_alive() for th in luong):

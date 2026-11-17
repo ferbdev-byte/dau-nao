@@ -85,9 +85,10 @@ def ll_xoa(dels, cur, now=None):
             if d not in goc:
                 goc[d] = lay_lai.goc_ban(thu_muc, r)[0]
             g = goc[d]
-            b = lay_lai.tim_ban(g, os.path.relpath(os.path.join(thu_muc, r), g), mt, co, now, nho=nho) if g else None
+            rg = os.path.relpath(os.path.join(thu_muc, r), g) if g else None
+            b = lay_lai.tim_ban(g, rg, mt, co, now, nho=nho) if g else None
             if b:
-                mat.append((r, os.path.relpath(b[1], thu_muc), b[3]))
+                mat.append((r, os.path.relpath(b[1], thu_muc), b[3], lay_lai.cac_ban_ke(lay_lai.cac_ban(g, rg, nho))))
         if mat:
             ll_bao(ban, mat, now)
 
@@ -96,12 +97,12 @@ def ll_bao(ban, mat, now):
     """Ghi phiếu báo xoá vào hộp thư của bàn, vào sổ, và đếm cho báo động xoá hàng loạt."""
     ma = lay_lai.ma_moi(now)
     try:
-        lay_lai.ghi_moi(os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN, lay_lai.DA_XOA), ma + '.json', lay_lai.phieu_bao(ma, [(r, co) for r, _b, co in mat], now))
+        lay_lai.ghi_moi(os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN, lay_lai.DA_XOA), ma + '.json', lay_lai.phieu_bao(ma, [(m[0], m[2], m[3]) for m in mat], now))
     except OSError:
         logerr()
         return
     with ll_lock:
-        LL['tb'][ma] = {'ban': ban, 'luc': now, 'ds': [list(m) for m in mat], 'lay': {}}
+        LL['tb'][ma] = {'ban': ban, 'luc': now, 'ds': [list(m[:3]) for m in mat], 'lay': {}}
         dem = LL_DEM[ban] = [t for t in LL_DEM.get(ban, []) if now - t <= lay_lai.CUA_SO] + [now] * len(mat)
         c, moi = LL['canh'].get(ban), False
         if c and now - c['den'] <= lay_lai.CUA_SO:      # đợt đang xoá tiếp: dồn vào cùng một báo động
@@ -134,29 +135,39 @@ def ll_lam(ban, j, now):
                 hong.append({'bao': ma, 'duong': str(duong or '')[:300], 'loi': 'Máy chủ không có phiếu báo xoá này.'})
                 continue
             d = None if duong is None else str(duong).replace('/', os.sep)
+            chon = x.get('ban') if d is not None and isinstance(x.get('ban'), int) and not isinstance(x.get('ban'), bool) else None
             cac = [m for m in tb['ds'] if d is None or m[0] == d]
             if not cac:
                 hong.append({'bao': ma, 'duong': str(duong)[:300], 'loi': 'File này không có trong phiếu báo xoá.'})
             for m in cac:
-                if (ma, m[0]) not in thay:
-                    thay.add((ma, m[0]))
-                    viec.append((ma, tb, m, d is None))
+                if (ma, m[0], chon) not in thay:
+                    thay.add((ma, m[0], chon))
+                    viec.append((ma, tb, m, d is None, chon))
     goc = os.path.join(os.path.normcase(os.path.normpath(thu_muc)), '')
-    for ma, tb, m, ca_phieu in viec:
+    for ma, tb, m, ca_phieu, chon in viec:
         r = m[0]
+        khoa = r if chon is None else '%s@%d' % (r, chon)   # mỗi bản lấy lại một lần
         dich = os.path.normpath(os.path.join(thu_muc, r))
         if not os.path.normcase(dich).startswith(goc):      # sổ của chính máy chủ, nhưng vẫn giữ chốt: không ghi ra ngoài thư mục bàn
             continue
-        if r in tb['lay']:
-            xong.append({'bao': ma, 'duong': _xuoi(r), 'file': _xuoi(tb['lay'][r])})
+        if khoa in tb['lay']:
+            xong.append(dict({'bao': ma, 'duong': _xuoi(r), 'file': _xuoi(tb['lay'][khoa])}, **({} if chon is None else {'ban': chon})))
             continue
         if ca_phieu and os.path.exists(dich):            # lấy cả phiếu: file đã có lại ở chỗ cũ thì không chép thêm một bản trùng
             continue
-        ban_p = os.path.join(thu_muc, m[1])
-        if not os.path.isfile(ban_p):                     # bản của đúng lần xoá đã bị Syncthing tỉa: lấy bản cất ngay trước đó
+        if chon is not None:                              # người dùng chọn một bản cũ hơn bản lúc xoá
             g, rg = lay_lai.goc_ban(thu_muc, r)
-            b = lay_lai.ban_truoc(g, rg, tb['luc']) if g else None
-            ban_p = b[1] if b else None
+            b = next((b for b in (lay_lai.cac_ban(g, rg) if g else []) if int(b[0]) == chon), None)
+            if not b:
+                hong.append({'bao': ma, 'duong': _xuoi(r), 'ban': chon, 'loi': 'Bản này không còn trên máy chủ (Syncthing đã tỉa bớt). Chọn bản khác.'})
+                continue
+            ban_p = b[1]
+        else:
+            ban_p = os.path.join(thu_muc, m[1])
+            if not os.path.isfile(ban_p):                 # bản của đúng lần xoá đã bị Syncthing tỉa: lấy bản cất ngay trước đó
+                g, rg = lay_lai.goc_ban(thu_muc, r)
+                b = lay_lai.ban_truoc(g, rg, tb['luc']) if g else None
+                ban_p = b[1] if b else None
         if not ban_p:
             hong.append({'bao': ma, 'duong': _xuoi(r), 'loi': 'Máy chủ không còn giữ bản cũ của file này.'})
             continue
@@ -168,8 +179,8 @@ def ll_lam(ban, j, now):
             continue
         moi = os.path.relpath(p, thu_muc)
         with ll_lock:
-            tb['lay'][r] = moi
-        xong.append({'bao': ma, 'duong': _xuoi(r), 'file': _xuoi(moi)})
+            tb['lay'][khoa] = moi
+        xong.append(dict({'bao': ma, 'duong': _xuoi(r), 'file': _xuoi(moi)}, **({} if chon is None else {'ban': chon})))
         con.add(_xuoi(os.path.dirname(moi)))
     tt = ('da-lay' if not hong else 'mot-phan') if xong else ('khong-duoc' if hong else 'da-lay')
     return {'tt': tt, 'so': len(xong), 'ds': xong[:lay_lai.TOI_DA], 'loi_ds': hong[:200], 'loi': hong[0]['loi'] if hong else ''}, con
@@ -229,7 +240,7 @@ def ll_can_de_y(now=None):
         dem = LL_CON.get(ban)
         if not dem or now - dem[0] > 60:
             with ll_lock:
-                cac = [(m[0], m[0] in t['lay']) for t in LL['tb'].values() if t['ban'] == ban and c['tu'] - 1 <= t['luc'] <= c['den'] + 1 for m in t['ds']]
+                cac = [(m[0], any(k == m[0] or k.startswith(m[0] + '@') for k in t['lay'])) for t in LL['tb'].values() if t['ban'] == ban and c['tu'] - 1 <= t['luc'] <= c['den'] + 1 for m in t['ds']]
             thu_muc = os.path.join(KHO, 'Nhan-vien', ban)
             dem = LL_CON[ban] = (now, sum(1 for r, da in cac if not da and not os.path.exists(os.path.join(thu_muc, r))))
         if dem[1] <= 0:
