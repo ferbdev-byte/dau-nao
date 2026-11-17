@@ -163,6 +163,7 @@ def cs_loop():
             cs_tick()
             cs_tick_lay()
             if lan % 12 == 0:
+                cs_giu_ban()
                 cs_dang()
         except Exception:
             logerr()
@@ -173,6 +174,7 @@ def cs_loop():
 # ---------- xem chung: danh mục file của các mục được chia sẻ, và lấy một file về Tai-lieu-nhan ----------
 CS_DANG = {}                # bàn -> (mã băm danh mục đã gửi, lúc gửi)
 CS_TOI_DA = 10000
+CS_KHO = '_Drive-chung'      # Luu-tru\\_Drive-chung: bản máy chủ tự giữ của mọi mục được chia sẻ
 
 
 def _tim_thu_muc(goc, duong):
@@ -196,7 +198,12 @@ def cs_duoc(nguoi, duong):
     """File (đường dẫn trong kho) có nằm trong bản máy chủ giữ của một mục Drive mà người này được chia sẻ không. Được chia sẻ thì lấy thẳng,
     không ai phải duyệt: mọi người được chia sẻ ngang nhau."""
     p = [x for x in str(duong).replace('\\', '/').split('/') if x]
-    if len(p) < 6 or p[0] != 'Nhan-vien' or p[2] != 'Google-Drive' or '..' in p or '.' in p:
+    if '..' in p or '.' in p:
+        return False
+    if len(p) >= 4 and p[0] == tai_lieu.LUU_TRU and p[1] == CS_KHO:          # bản máy chủ tự giữ
+        with cs_lock:
+            return any(_ten_kho(k, e) == p[2] and nguoi in (e.get('xem') or {}) for k, e in CS['muc'].items())
+    if len(p) < 6 or p[0] != 'Nhan-vien' or p[2] != 'Google-Drive':
         return False
     with cs_lock:
         cac = [e for e in CS['muc'].values() if e.get('ban') == p[1] and nguoi in (e.get('xem') or {})]
@@ -213,18 +220,79 @@ def cs_duoc(nguoi, duong):
 tai_lieu.CHUNG = cs_duoc      # phiếu xin giấy tờ: file của mục được chia sẻ thì người được chia sẻ lấy thẳng
 
 
-def cs_goc(e):
-    """Bản trên máy chủ của một mục: (thư mục của mục, [đường dẫn tương đối của các file]) hay (None, []). Mỗi mục một thư mục riêng."""
+def _nguon(e):
+    """Thư mục bản kéo về của một mục, trong thư mục của bàn kéo (đồng bộ hai chiều với máy bàn đó), hay None."""
     if e.get('goc') == 'cua-toi':
-        g = _tim_thu_muc(os.path.join(KHO, 'Nhan-vien', e['ban'], 'Google-Drive', 'Cua-toi'), e['duong'])
-    else:
-        g = os.path.join(KHO, 'Nhan-vien', e['ban'], 'Google-Drive', 'Duoc-chia-se', e.get('thu_muc') or _ten('%s' % e['ten']))
+        return _tim_thu_muc(os.path.join(KHO, 'Nhan-vien', e['ban'], 'Google-Drive', 'Cua-toi'), e['duong'])
+    return os.path.join(KHO, 'Nhan-vien', e['ban'], 'Google-Drive', 'Duoc-chia-se', e.get('thu_muc') or _ten('%s' % e['ten']))
+
+
+def _ten_kho(ma, e):
+    return e.get('thu_muc') or _ten('%s (%s)' % (e['ten'], str(ma)[-6:]))
+
+
+def _kho(ma, e):
+    """Bản máy chủ tự giữ của một mục: Luu-tru\\_Drive-chung\\<tên>. Chỉ nằm trên máy chủ, không đồng bộ đi đâu, không bao giờ bị xoá theo máy nhân viên."""
+    return os.path.join(KHO, tai_lieu.LUU_TRU, CS_KHO, _ten_kho(ma, e))
+
+
+def _tam(f):
+    return f.startswith(('~$', '.')) or f.endswith(('.tmp', '.tam', '.partial', '.tam-giu'))
+
+
+def cs_giu_ban(now=None):
+    """Máy chủ là chủ bản: mọi file của mục được chia sẻ có mặt trong Luu-tru\\_Drive-chung, kể cả khi người giữ xoá trên máy mình hay trên Drive.
+    Bản của máy chủ là liên kết cứng tới file Syncthing đưa về (cùng ổ, không tốn thêm chỗ); Syncthing thay hay xoá file bên thư mục nhân viên
+    thì bản của máy chủ vẫn còn nguyên. File sửa thì máy chủ nhận bản mới. Chỉ thêm, không bao giờ xoá. Trả về số file vừa giữ."""
+    with cs_lock:
+        cac = [(k, dict(e)) for k, e in CS['muc'].items() if e.get('xem')]
+    so = 0
+    for ma, e in cac:
+        g = _nguon(e)
+        if not g or not os.path.isdir(g):
+            continue
+        kho = _kho(ma, e)
+        for goc, ds, fs in os.walk(g):
+            ds[:] = [d for d in ds if not d.startswith('.')]
+            for f in fs:
+                if _tam(f):
+                    continue
+                nguon = os.path.join(goc, f)
+                dich = os.path.join(kho, os.path.relpath(nguon, g))
+                try:
+                    a = os.stat(nguon)
+                    try:
+                        b = os.stat(dich)
+                        if (b.st_size, int(b.st_mtime)) == (a.st_size, int(a.st_mtime)):
+                            continue
+                    except FileNotFoundError:
+                        pass
+                    os.makedirs(os.path.dirname(dich), exist_ok=True)
+                    tam = dich + '.tam-giu'
+                    if os.path.lexists(tam):
+                        os.remove(tam)
+                    try:
+                        os.link(nguon, tam)
+                    except OSError:
+                        shutil.copy2(nguon, tam)     # ổ không cho liên kết cứng: chép
+                    os.replace(tam, dich)
+                    so += 1
+                except OSError:
+                    continue
+    return so
+
+
+def cs_goc(e, ma=None):
+    """Bản trên máy chủ của một mục: (thư mục, [đường dẫn tương đối của các file]) hay (None, []). Đọc bản máy chủ tự giữ; chưa có thì bản kéo về."""
+    g = _kho(ma, e) if ma else None
+    if not g or not os.path.isdir(g):
+        g = _nguon(e)
     if not g or not os.path.isdir(g):
         return None, []
     ds = []
     for goc, _c, fs in os.walk(g):
         for f in fs:
-            if not f.startswith(('~$', '.')) and not f.endswith(('.tmp', '.tam', '.partial')):
+            if not _tam(f):
                 ds.append(os.path.relpath(os.path.join(goc, f), g).replace(os.sep, '/'))
                 if len(ds) >= CS_TOI_DA:
                     return g, sorted(ds)
@@ -240,7 +308,7 @@ def cs_danh_muc(ban, nho=None):
         if nho is not None and k in nho:
             g, ds = nho[k]
         else:
-            g, ds = cs_goc(e)
+            g, ds = cs_goc(e, k)
             if nho is not None:
                 nho[k] = (g, ds)
         tep = []
@@ -289,7 +357,7 @@ def cs_lay(ban, j, now):
         e = dict(CS['muc'].get(ma) or {})
     if not e or ban not in (e.get('xem') or {}):
         return {'tt': 'khong-duoc', 'loi': 'Bàn này không được chia sẻ mục đó.'}
-    g, ds = cs_goc(e)
+    g, ds = cs_goc(e, ma)
     if not g or duong not in ds:
         return {'tt': 'khong-duoc', 'loi': 'Không còn file này trên máy chủ.'}
     nguon = os.path.normpath(os.path.join(g, *duong.split('/')))

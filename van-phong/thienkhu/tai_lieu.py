@@ -162,7 +162,7 @@ def mo(db):
 
 
 RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~)', re.I)
-_BAC_KHU = {'chung': 0, 'luu': 1, 'drive': 1, 'rieng': 2, 'mat': 3}
+_BAC_KHU = {'chung': 0, 'luu': 1, 'drive': 1, 'chia': 1, 'rieng': 2, 'mat': 3}   # chia: bản máy chủ giữ của mục Drive được chia sẻ (Luu-tru\\_Drive-chung)
 
 
 def bam_file(p):
@@ -228,6 +228,7 @@ def drive_thu_muc(kho):
 def _liet_ke(kho):
     """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ)."""
     goc = [('Chung', 'chung', ''), (LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
+    goc.append((os.path.join(LUU_TRU, '_Drive-chung'), 'chia', ''))      # mục Drive được chia sẻ: người được chia sẻ lấy thẳng (CHUNG); trùng bản trong thư mục nhân viên thì gộp
     nv = os.path.join(kho, 'Nhan-vien')
     if os.path.isdir(nv):
         goc += [(os.path.join('Nhan-vien', n), 'rieng', n) for n in sorted(os.listdir(nv)) if os.path.isdir(os.path.join(nv, n))]
@@ -553,7 +554,7 @@ def quyen(nguoi, d):
 
 def noi_o(d):
     """Tài liệu nằm ở đâu, nói cho người đọc."""
-    return ('kho lưu trữ mật' if d['khu'] == 'mat' else 'Drive của công ty' if d['khu'] == 'drive'
+    return ('kho lưu trữ mật' if d['khu'] == 'mat' else 'Drive của công ty' if d['khu'] == 'drive' else 'thư mục được chia sẻ' if d['khu'] == 'chia'
             else ('thư mục của ' + d['chu']) if d['chu'] else 'kho')
 
 
@@ -562,6 +563,8 @@ def thu_muc_xem(d):
     if d['khu'] == 'drive':
         thu, _ten = _phan_drive(d['duong'])
         return 'Drive: ' + '/'.join(thu) if thu else 'Drive'
+    if d['khu'] == 'chia':
+        return 'Được chia sẻ: ' + '/'.join(d['thu_muc'].replace('\\', '/').split('/')[2:])
     return d['thu_muc']
 
 
