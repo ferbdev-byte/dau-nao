@@ -25,6 +25,12 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 3. Chép bản cũ ra chỗ khác cho nhân viên xem trước. Không ghi đè thẳng vào thư mục của họ.
 4. Quá 90 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
 
+## Một nhân viên sắp nghỉ, tài liệu nằm trên Google Drive riêng
+
+1. Trước khi đóng tài khoản Google của người đó: người đó mở Bàn Việc, thẻ Máy này, bấm Nối Google Drive, đăng nhập. Đóng tài khoản là file người đó sở hữu mất luôn, cả với người được chia sẻ.
+2. Chờ dòng "Đã nối. Lần lấy gần nhất…" có số file, và thư mục `C:\Kho\Nhan-vien\<Tên>\Google-Drive` trên máy chủ có đủ file. File trên 200 MB không được kéo: chuyển tay.
+3. Người nhận việc lấy file qua ô Cần lấy giấy gì trên Bàn Việc của họ. Xong mới đóng tài khoản.
+
 ## Trang điều hành báo một bàn xoá hàng loạt
 
 1. Hỏi người đó có cố ý xoá không.

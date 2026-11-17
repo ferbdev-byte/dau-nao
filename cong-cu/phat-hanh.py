@@ -57,9 +57,33 @@ def phat(exe, kho, dat_ngay):
     with open(os.path.join(d, 'phien-ban.json'), 'w', encoding='utf-8') as f:
         json.dump({'sha256': bam(exe), 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}, f, ensure_ascii=False)
     print('phát hành: bản', tram.PHIEN_BAN, bam(exe)[:12])
+    dat_rclone(kho)
     ph = hop_thu.ban_phat_hanh(d)
     for ban in dat_ngay:
         print('đặt vào hộp thư bàn', ban + ':', hop_thu.dat_ban_moi(kho, ban, d, ph))
+
+
+def dat_rclone(kho):
+    """Đặt rclone của máy chủ vào Chung\\Claude\\cong-cu kèm mã băm, để Bàn Việc nối Google Drive của người dùng mà máy nhân viên không phải tự cài."""
+    import glob
+    la = os.environ.get('LOCALAPPDATA', '')      # cùng chỗ tìm như máy chủ (may_chu/sao_luu.find_rclone)
+    rc = next((p for p in (r'C:\rclone\rclone.exe', os.path.join(la, 'Microsoft', 'WinGet', 'Links', 'rclone.exe')) if os.path.exists(p)), None) \
+        or next(iter(glob.glob(os.path.join(la, 'Microsoft', 'WinGet', 'Packages', 'Rclone.Rclone*', '*', 'rclone.exe'))), None)
+    if not rc:
+        print('rclone: máy chủ chưa có, Bàn Việc chưa nối Google Drive được')
+        return
+    d = os.path.join(kho, 'Chung', 'Claude', 'cong-cu')
+    os.makedirs(d, exist_ok=True)
+    p, j = os.path.join(d, 'rclone.exe'), os.path.join(d, 'rclone.json')
+    if not os.path.isfile(p) or bam(p) != bam(rc):
+        try:
+            os.remove(j)              # gỡ mã băm cũ trước: không máy nào dùng một file chép dở
+        except OSError:
+            pass
+        shutil.copyfile(rc, p)
+    with open(j, 'w', encoding='utf-8') as f:
+        json.dump({'sha256': bam(p), 'size': os.path.getsize(p)}, f)
+    print('rclone: đã đặt vào', d, bam(p)[:12])
 
 
 def goi_tai_ve(exe):
