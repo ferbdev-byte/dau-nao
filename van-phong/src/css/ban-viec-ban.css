@@ -172,7 +172,7 @@
 .dr-tt{margin:0 0 10px;font-size:14px;line-height:1.5}.dr-tt .loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
 .may-drive [hidden]{display:none}
 .ng-ds{margin:4px 0 0;padding:0;list-style:none;max-height:320px;overflow:auto}.ng-ds li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--hl)}
-.ng-ds .nd{flex:1;min-width:0;display:flex;flex-direction:column}.ng-ds .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.ng-ds .tm{font-size:12.5px;color:var(--muted)}.ng-ds .btn{flex:none}
+.ng-ds .nd{flex:1;min-width:0;display:flex;flex-direction:column}.ng-ds .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.ng-ds .tm{font-size:12.5px;color:var(--muted)}.ng-ds .btn{flex:none}.dr-dang{flex:none;font-size:12.5px;font-weight:600;color:var(--ok,#1a7f4b)}
 /* thư mục được chia sẻ: máy chủ giữ bản, bàn nhìn rồi lấy */
 .ctm{margin:24px 0 0;padding:16px 16px 18px;border:1px solid var(--hl);border-radius:12px;background:var(--panel)}.ctm[hidden]{display:none}
 .ctm h3{font-weight:600;font-size:15px;margin:0 0 4px}

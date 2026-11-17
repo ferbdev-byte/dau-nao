@@ -507,9 +507,12 @@ class DriveCuaNguoiDung(unittest.TestCase):
         self.addCleanup(setattr, drive_ban, 'tim_rclone', cu)
         dv = drive_ban.DriveBan(tm, '', chay=chay)
         dv.tep_tt = os.path.join(tm, 'drive.json')
+        dv.cho_tra = 0
         dv.noi()
         x = self.cho(dv)
         self.assertEqual((x['noi'], x['so'], x['loi']), (True, 0, ''))                   # chưa có câu trả lời của máy chủ: chưa lấy gì
+        self.assertEqual(x['nguoi_chia'], [{'chu': 'a@cty.vn', 'so': 1, 'ten': ['Hồ sơ của A']},          # không cần biết trước email của A:
+                                           {'chu': 'ban.be@gmail.com', 'so': 1, 'ten': ['Ảnh đi chơi']}])  # Bàn Việc kể ai đã chia sẻ gì, người dùng chọn
         tao = [l for l in lenh if l[1:3] == ['config', 'create']]
         self.assertTrue(tao and 'scope=drive.readonly' in tao[0])                       # chỉ đọc
         self.assertTrue(any(l[1] == 'lsjson' and '--drive-shared-with-me' in l and '-M' in l for l in lenh))   # đọc kèm chủ sở hữu
@@ -519,6 +522,13 @@ class DriveCuaNguoiDung(unittest.TestCase):
         with open(os.path.join(tm, '_hop-thu', 'drive-chung', xin[0]), encoding='utf-8') as f:
             j = json.load(f)
         self.assertEqual(([x['chu'] for x in j['ds']], j['cua_toi']), (['a@cty.vn', 'ban.be@gmail.com'], []))
+        dv.chon('A@cty.vn')                                                                     # bấm Lấy cạnh tài khoản của A
+        x = self.cho(dv)
+        self.assertEqual(x['chon_chu'], ['a@cty.vn'])
+        self.assertRaises(ValueError, dv.chon, 'khong-phai-email')
+        d = os.path.join(tm, '_hop-thu', 'drive-chung')
+        with open(max((os.path.join(d, f) for f in os.listdir(d)), key=os.path.getmtime), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['chon_chu'], ['a@cty.vn'])                             # chọn xong: gửi phiếu mới ngay
         viet(os.path.join(tm, '_hop-thu', 'drive-chung-tra', xin[0]), json.dumps({'v': 1, 'cua_ban': ['1AbCdEfGhIjK'], 'ban_khac': [],
              'chu_duoc': ['a@cty.vn'], 'cua_toi': False, 'bo_qua': [{'ten': 'Ảnh đi chơi', 'chu': 'ban.be@gmail.com'}]}))
         n = len(lenh)
@@ -529,7 +539,7 @@ class DriveCuaNguoiDung(unittest.TestCase):
         self.assertFalse(any('1ZzYyXxWwVvU' in l for l in moi))                                          # mục người khác chia sẻ cho B: không
         self.assertFalse(any(l[1] == 'copy' and '--drive-root-folder-id' not in l for l in moi))          # Drive riêng của B: không
         self.assertEqual((x['chu_duoc'], x['bo_qua'], x['cua_toi']), (['a@cty.vn'], [{'ten': 'Ảnh đi chơi', 'chu': 'ban.be@gmail.com'}], False))
-        self.assertEqual(len(os.listdir(os.path.join(tm, '_hop-thu', 'drive-chung'))), 1)                # danh sách không đổi: không gửi phiếu mới
+        self.assertEqual(len(os.listdir(os.path.join(tm, '_hop-thu', 'drive-chung'))), 2)                # danh sách không đổi: không gửi phiếu mới
         # người điều hành bật Drive của tôi cho bàn này (ví dụ chính A trước khi nghỉ): lấy cả Drive riêng, báo mã thư mục
         viet(os.path.join(tm, '_hop-thu', 'drive-chung-tra', '20991231-000000-ffff.json'), json.dumps({'v': 1, 'cua_ban': ['1AbCdEfGhIjK'], 'ban_khac': [],
              'chu_duoc': ['a@cty.vn'], 'cua_toi': True, 'bo_qua': []}))
@@ -553,7 +563,7 @@ class ChiaMucDriveChung(unittest.TestCase):
     def setUp(self):
         cu = (srv.CS_FILE, json.loads(json.dumps(mc.chia_se.CS)), mc.dong_bo.st_day)
         srv.CS_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'cs.json')
-        mc.chia_se.CS.update(muc={}, phieu={})
+        mc.chia_se.CS.update(muc={}, phieu={}, chon={})
         mc.dong_bo.st_day = lambda *a, **k: None
         mc.chia_se.CS_DANG.clear()
         cu_ch = mc.chia_se.cs_cau_hinh
@@ -615,6 +625,19 @@ class ChiaMucDriveChung(unittest.TestCase):
         self.assertIn('1FoLdErAbCdE', mc.chia_se.CS['muc'])
         mc.chia_se.cs_chia('An', [], now + 120, cua_toi[1:2])                                               # đã có người xem: giữ trong sổ
         self.assertIn('1FoLdErAbCdE', mc.chia_se.CS['muc'])
+
+    def test_nguoi_dung_tu_chon_nguoi_giao_lai(self):
+        """Không cần người điều hành biết trước email của A: B bấm Lấy cạnh tài khoản của A trên Bàn Việc; chỉ áp cho bàn của B."""
+        now = time.time()
+        mc.chia_se.cs_cau_hinh = lambda: (set(), set())
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Tài liệu công ty', 'muc': True, 'chu': 'a.nghi@gmail.com'},
+              {'id': '1BaNbEaNhXx1', 'ten': 'Ảnh đi chơi', 'muc': True, 'chu': 'ban.be@gmail.com'}]
+        tra = mc.chia_se.cs_chia('Binh', ds, now, (), ['A.Nghi@gmail.com'])
+        self.assertEqual((tra['cua_ban'], tra['chu_duoc'], tra['chu_cty']), (['1AbCdEfGhIjK'], ['a.nghi@gmail.com'], []))
+        self.assertEqual([x['ten'] for x in tra['bo_qua']], ['Ảnh đi chơi'])
+        self.assertEqual(mc.chia_se.cs_chia('NhanvienE', ds, now)['cua_ban'], [])                    # NhanvienE chưa chọn: không lấy, không xem
+        self.assertNotIn('NhanvienE', mc.chia_se.CS['muc']['1AbCdEfGhIjK']['xem'])
+        self.assertEqual(mc.chia_se.CS['chon']['Binh'], ['a.nghi@gmail.com'])                   # sổ: bàn nào chọn lấy tài khoản nào
 
     def test_chi_lay_muc_cua_tai_khoan_duoc_giao(self):
         """Chỉ mục do tài khoản người điều hành chọn sở hữu mới được lấy, được xem; mục người khác chia sẻ cho bàn thì bỏ qua và kể tên."""

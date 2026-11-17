@@ -27,8 +27,8 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 ## Một nhân viên sắp nghỉ, tài liệu nằm trên Google Drive riêng
 
-1. Trước khi đóng tài khoản Google của người đó: người đó mở Bàn Việc, thẻ Máy này, bấm Nối Google Drive, đăng nhập. Đóng tài khoản là file người đó sở hữu mất luôn, cả với người được chia sẻ.
-2. Chờ dòng "Đã nối. Lần lấy gần nhất…" có số file, và thư mục `C:\Kho\Nhan-vien\<Tên>\Google-Drive` trên máy chủ có đủ file. File trên 200 MB không được kéo: chuyển tay.
+1. Trước khi đóng tài khoản Google của người đó: người điều hành thêm tên bàn của người đó vào `"drive_cua_toi": ["Tên-bàn"]` trong `C:\Kho\_DAU-NAO\cau-hinh.json` (Drive riêng không tự lấy), rồi người đó mở Bàn Việc, thẻ Máy này, bấm Nối Google Drive, đăng nhập. Đóng tài khoản là file người đó sở hữu mất luôn, cả với người được chia sẻ. Người đó đã nghỉ, không nối được: làm theo mục bàn giao bằng chia sẻ ở dưới.
+2. Chờ dòng "Đã nối. Lần lấy gần nhất…" có số file, và thư mục `C:\Kho\Nhan-vien\<Tên>\Google-Drive` trên máy chủ có đủ file. File trên 1 GB không được kéo (Bàn Việc kể tên): chuyển tay.
 3. Người nhận việc lấy file qua ô Cần lấy giấy gì trên Bàn Việc của họ. Xong mới đóng tài khoản.
 
 ## Trang điều hành báo một bàn xoá hàng loạt
@@ -54,8 +54,8 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 Tài liệu công ty nằm trên Google Drive của người nghỉ (A), bàn giao bằng cách chia sẻ cho B, C:
 1. Trước khi A đóng tài khoản: A chia sẻ thư mục công ty (cả thư mục gốc, không chia sẻ lẻ từng file) cho B và C.
-2. Mở `C:\Kho\_DAU-NAO\cau-hinh.json`, thêm `"drive_chu": "email-cua-A@gmail.com"` (nhiều tài khoản: ngăn bằng dấu phẩy; cả tên miền công ty: `"@ten-mien.vn"`). Sửa là có hiệu lực, không cần chạy lại máy chủ.
-3. B, C bấm Nối Google Drive trên Bàn Việc (thẻ Máy này). Chỉ mục do tài khoản trong `drive_chu` sở hữu được lấy; Drive riêng của B, C và file người khác chia sẻ cho họ không lấy (Bàn Việc kể tên mục bỏ qua). Mục A chia sẻ cho cả B và C chỉ một máy kéo, máy kia xem bản trên máy chủ.
+2. Không cần biết trước gmail của A: B (hay C) bấm Nối Google Drive, Bàn Việc kể ra mọi tài khoản đã chia sẻ cho họ kèm tên vài mục; bấm Lấy cạnh tài khoản của A. Muốn chọn sẵn cho cả công ty thì thêm `"drive_chu": "email-cua-A@gmail.com"` vào `C:\Kho\_DAU-NAO\cau-hinh.json` (nhiều tài khoản: ngăn bằng dấu phẩy; cả tên miền công ty: `"@ten-mien.vn"`), sửa là có hiệu lực.
+3. Chỉ mục do tài khoản được chọn sở hữu được lấy; Drive riêng của B, C và file người khác chia sẻ cho họ không lấy (Bàn Việc kể tên mục bỏ qua). Mục A chia sẻ cho cả B và C chỉ một máy kéo, máy kia xem bản trên máy chủ.
 4. Chờ máy kéo xong (mục Google Drive của tôi ghi giờ lấy gần nhất), kiểm `C:\Kho\Luu-tru\_Drive-chung` có đủ, rồi mới đóng tài khoản A.
 5. Muốn lấy cả Drive riêng của một bàn (ví dụ chính A còn làm và tự nối): thêm `"drive_cua_toi": ["Tên-bàn"]` (hay `true` cho mọi bàn).
 

@@ -454,13 +454,17 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, {'ok': True})
         if self.path == '/api/drive':            # Google Drive của người dùng: nối (đăng nhập Google trên máy này), lấy về ngay, ngắt
             dv, lam = S.get('drive'), str(b.get('lam', ''))
-            if not dv or lam not in ('noi', 'keo', 'ngat'):
+            if not dv or lam not in ('noi', 'keo', 'ngat', 'chon'):
                 return self._json(200, {'loi': 'Bàn Việc này chưa lấy được Google Drive.'})
             try:
-                getattr(dv, lam)()
+                if lam == 'chon':        # chọn lấy (thôi lấy) các mục do một tài khoản chia sẻ cho bàn này
+                    dv.chon(str(b.get('chu', ''))[:200], b.get('lay') is not False)
+                else:
+                    getattr(dv, lam)()
             except ValueError as e:
                 return self._json(200, {'loi': str(e)})
-            ghi('tram', {'noi': 'Mở trang đăng nhập Google Drive', 'keo': 'Lấy Google Drive về', 'ngat': 'Ngắt Google Drive khỏi máy này'}[lam])
+            ghi('tram', {'noi': 'Mở trang đăng nhập Google Drive', 'keo': 'Lấy Google Drive về', 'ngat': 'Ngắt Google Drive khỏi máy này',
+                         'chon': '%s các mục do %s chia sẻ' % ('Chọn lấy' if b.get('lay') is not False else 'Thôi lấy', str(b.get('chu', ''))[:80])}[lam])
             return self._json(200, {'ok': True})
         if self.path == '/api/chon-chung':       # Bàn Việc chưa tự tìm ra thư mục Chung: người dùng dán đường dẫn lấy trong Syncthing của máy này
             if not callable(S.get('luu_chung')):
