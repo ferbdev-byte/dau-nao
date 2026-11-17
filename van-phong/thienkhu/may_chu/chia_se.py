@@ -198,7 +198,7 @@ def cs_loop():
 
 # ---------- xem chung: danh mục file của các mục được chia sẻ, và lấy một file về Tai-lieu-nhan ----------
 CS_DANG = {}                # bàn -> (mã băm danh mục đã gửi, lúc gửi)
-CS_TOI_DA = 10000
+CS_TOI_DA = 50000           # số file nhiều nhất của một mục trong danh mục (kho chia sẻ có thể tới hàng chục nghìn file)
 CS_KHO = '_Drive-chung'      # Luu-tru\\_Drive-chung: bản máy chủ tự giữ của mọi mục được chia sẻ
 
 
@@ -375,21 +375,71 @@ def cs_dang(now=None):
         mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
+def _giao(ban, nguon, rel):
+    """Đưa một file của bản máy chủ vào Tai-lieu-nhan\\<rel> của bàn: liên kết cứng (cùng ổ: tức thì, không tốn chỗ; Syncthing thay hay xoá bên bàn
+    thì bản máy chủ vẫn nguyên), không được thì chép. Không đè: trùng tên thì thêm số. Trả về đường dẫn trong thư mục của bàn."""
+    nha = os.path.join(KHO, 'Nhan-vien', ban)
+    dich = os.path.join(nha, tai_lieu.NHAN, *rel.split('/'))
+    os.makedirs(os.path.dirname(dich), exist_ok=True)
+    goc, duoi = os.path.splitext(dich)
+    i = 1
+    while os.path.lexists(dich):
+        i += 1
+        dich = '%s (%d)%s' % (goc, i, duoi)
+    try:
+        os.link(nguon, dich)
+    except OSError:
+        shutil.copy2(nguon, dich)
+    return os.path.relpath(dich, nha).replace(os.sep, '/')
+
+
 def cs_lay(ban, j, now):
-    """Một phiếu xin lấy một file của mục chia sẻ. Trả về câu trả lời."""
-    ma, duong = str((j or {}).get('id', '')), str((j or {}).get('duong', ''))
+    """Một phiếu xin lấy một file, hay cả một thư mục ('thu_muc': đường dẫn trong mục, '' là cả mục), của mục chia sẻ. Trả về câu trả lời."""
+    j = j if isinstance(j, dict) else {}
+    ma = str(j.get('id', ''))
     with cs_lock:
         e = dict(CS['muc'].get(ma) or {})
     if not e or ban not in (e.get('xem') or {}):
         return {'tt': 'khong-duoc', 'loi': 'Bàn này không được chia sẻ mục đó.'}
     g, ds = cs_goc(e, ma)
-    if not g or duong not in ds:
+    if not g:
+        return {'tt': 'khong-duoc', 'loi': 'Không còn mục này trên máy chủ.'}
+    goc_g = os.path.join(os.path.normcase(os.path.normpath(g)), '')
+    if isinstance(j.get('thu_muc'), str):            # cả thư mục: một phiếu, máy chủ đưa cả cây vào Tai-lieu-nhan\\<tên thư mục>
+        thu = j['thu_muc'].strip('/')
+        if '..' in thu.split('/'):
+            return {'tt': 'khong-duoc', 'loi': 'Không rõ thư mục nào.'}
+        tien = thu + '/' if thu else ''
+        chon = [r for r in ds if r.startswith(tien)]
+        if not chon:
+            return {'tt': 'khong-duoc', 'loi': 'Thư mục này không còn file nào trên máy chủ.'}
+        ten = _ten(thu.split('/')[-1] if thu else e['ten'])
+        cho, i = ten, 1
+        while os.path.lexists(os.path.join(KHO, 'Nhan-vien', ban, tai_lieu.NHAN, cho)):
+            i += 1
+            cho = '%s (%d)' % (ten, i)
+        n = 0
+        for r in chon:
+            nguon = os.path.normpath(os.path.join(g, *r.split('/')))
+            if not os.path.normcase(nguon).startswith(goc_g) or not os.path.isfile(nguon):
+                continue
+            try:
+                _giao(ban, nguon, cho + '/' + r[len(tien):])
+                n += 1
+            except OSError:
+                logerr()
+        if not n:
+            return {'tt': 'khong-duoc', 'loi': 'Máy chủ không đưa được file nào của thư mục này.'}
+        emit('doc', '%s lấy cả thư mục “%s” (%d file) từ mục chia sẻ “%s”' % (ban, thu or e['ten'], n, e['ten']), owner=ban)
+        return {'tt': 'da-giao', 'file': tai_lieu.NHAN + '/' + cho, 'so': n}
+    duong = str(j.get('duong', ''))
+    if duong not in ds:
         return {'tt': 'khong-duoc', 'loi': 'Không còn file này trên máy chủ.'}
     nguon = os.path.normpath(os.path.join(g, *duong.split('/')))
-    if not os.path.normcase(nguon).startswith(os.path.join(os.path.normcase(os.path.normpath(g)), '')) or not os.path.isfile(nguon):
+    if not os.path.normcase(nguon).startswith(goc_g) or not os.path.isfile(nguon):
         return {'tt': 'khong-duoc', 'loi': 'Không còn file này trên máy chủ.'}
     try:
-        f = tai_lieu.giao(KHO, ban, {'duong': os.path.relpath(nguon, KHO), 'ten': os.path.basename(nguon)})
+        f = _giao(ban, nguon, os.path.basename(nguon))
     except OSError:
         logerr()
         return {'tt': 'khong-duoc', 'loi': 'Máy chủ không chép được file này.'}
@@ -410,10 +460,13 @@ def cs_tick_lay(now=None):
             ten = sorted(f for f in os.listdir(os.path.join(hop, 'xin-chung')) if f.endswith('.json') and _CS_MA.match(f[:-5]))
         except OSError:
             continue
-        for f in ten[-20:]:
+        lam, t0 = 0, time.time()
+        for f in ten:                # mọi phiếu chưa trả lời, cũ trước (không bỏ sót phiếu khi người dùng bấm nhiều); mỗi lượt không quá ba mươi giây
             ma = f[:-5]
             if ma in CS['phieu'] or os.path.exists(os.path.join(hop, 'xin-chung-tra', f)):
                 continue
+            if time.time() - t0 > 30:
+                break
             tra = dict(cs_lay(ban, lay_lai.doc(os.path.join(hop, 'xin-chung', f), 4000), now), v=1, ma=ma, luc=int(now))
             try:
                 lay_lai.ghi_moi(os.path.join(hop, 'xin-chung-tra'), f, tra)
@@ -421,5 +474,8 @@ def cs_tick_lay(now=None):
                 logerr()
             with cs_lock:
                 CS['phieu'][ma] = now
+            lam += 1
+        if lam:                      # cả loạt: lưu sổ và bảo Syncthing đưa đi một lần
+            with cs_lock:
                 cs_luu()
             mc.dong_bo.st_day(ban)
