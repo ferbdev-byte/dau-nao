@@ -226,19 +226,32 @@ async function cnBam(ev){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){if
     if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.reload();return}
     if(Date.now()-t0>150000){$('cn-ten').textContent='Chưa thấy Bàn Việc chạy lại';d.textContent='Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.';return}
     setTimeout(hoi,1500)};setTimeout(hoi,2000)}
+const xoaMo=new Set();let xoaVua=[];
+function ngayBan(s){const d=new Date(s*1000),h=new Date(),hq=new Date(h-864e5),g=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return d.toDateString()===h.toDateString()?'Hôm nay '+g:d.toDateString()===hq.toDateString()?'Hôm qua '+g:['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+g}   /* các file đang mở danh sách bản cũ */
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
   const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},
     cho=v=>v.cho?'trong '+v.cho:'ở thư mục làm việc';
   $('xoa').hidden=!x.so&&!x.vua.length;$('xoa-so').textContent=x.so?x.so+' file':'';
   $('xoa-loat').hidden=!x.loat.length;
   $('xoa-loat').innerHTML=x.loat.map(g=>'<div><p><b>Lúc '+gio(g.tu)+', bàn này mất '+g.so+' file một lúc.</b> Không cố ý xoá thì lấy lại cả loạt một lần.</p>'+(g.dang?'<small>Đang lấy lại…</small>':'<button type="button" class="btn go" data-loat="'+esc(g.bao[0])+'">Lấy lại cả loạt</button>')+'</div>').join('');
-  $('xoa-ds').innerHTML=x.ds.map(v=>'<li class="'+v.tt+'"><span class="nd"><span class="tt" title="'+esc(v.ten)+'">'+esc(v.ten)+'</span><span class="tm">Xoá '+tramAgo(v.luc)+', '+esc(cho(v))+(v.tt==='loi'?'. '+esc(v.loi):'')+'</span></span>'+
-    (v.tt==='dang'?'<small>Đang lấy lại…</small>':'<button type="button" class="btn" data-lay="'+esc(v.bao)+'" data-duong="'+esc(v.duong)+'">'+(v.tt==='loi'?'Thử lại':'Lấy lại')+'</button>')+'</li>').join('');
+  $('xoa-ds').innerHTML=x.ds.map(v=>{const k=v.bao+'|'+v.duong,ban=v.ban||[],mo=xoaMo.has(k)&&ban.length>1;
+    return'<li class="'+v.tt+(mo?' mo':'')+'"><span class="nd"><span class="tt" title="'+esc(v.ten)+'">'+esc(v.ten)+'</span><span class="tm">Xoá '+tramAgo(v.luc)+', '+esc(cho(v))+(v.tt==='loi'?'. '+esc(v.loi):'')+'</span></span>'+
+    (v.tt==='dang'?'<small>Đang lấy lại…</small>':(ban.length>1?'<button type="button" class="btn" data-xem-ban="'+esc(k)+'" aria-expanded="'+mo+'">Chọn bản</button>':'')+
+      '<button type="button" class="btn" data-lay="'+esc(v.bao)+'" data-duong="'+esc(v.duong)+'"'+(v.nguon==='may'?' data-may="1"':'')+'>'+(v.tt==='loi'?'Thử lại':'Lấy lại')+'</button>')+
+    (mo?'<div class="xoa-ban"><p>Máy chủ còn giữ các bản này. Chọn bản muốn lấy; Lấy lại là bản cuối, lúc xoá.</p>'+ban.map((b,i)=>'<button type="button" class="btn" data-lay="'+esc(v.bao_chu)+'" data-duong="'+esc(v.duong)+'" data-ban="'+b.luc+'">'+ngayBan(b.luc)+(i===0?' (lúc xoá)':'')+'</button>').join('')+'</div>':'')+'</li>'}).join('');
   $('xoa-them').hidden=x.so<=x.ds.length;$('xoa-them').textContent='Còn '+(x.so-x.ds.length)+' file nữa chưa bày ra. Lấy lại tất cả thì lấy cả những file đó.';
   $('xoa-vua').hidden=!x.vua.length;$('xoa-vua').innerHTML=x.vua.map(v=>'<li>Đã lấy lại <b>'+esc(v.ten)+'</b> '+esc(cho(v))+'</li>').join('');
   $('xoa-nut').hidden=x.so-x.ds.filter(v=>v.tt==='dang').length<2;
   const nh=/^(\d{1,2}):(\d{2})$/.exec(String((LIVE.conf||{}).nhac_viec||''))||[0,17,0],d=new Date(),toi=d.getHours()*60+d.getMinutes()>=+nh[1]*60+ +nh[2];
-  let an=0;try{an=+localStorage.getItem('bls-xoa-'+d.toDateString())||0}catch(e){}
+  let an=0,anVua=0;try{an=+localStorage.getItem('bls-xoa-'+d.toDateString())||0;anVua=+localStorage.getItem('bls-xoa-vua')||0}catch(e){}
+  /* vừa xoá trong mười phút: báo ngay đầu trang, một nút Lấy lại là xong, không phải đi tìm */
+  const vua=x.ds.filter(v=>Date.now()/1000-v.luc<600&&v.tt!=='dang'&&v.luc>anVua),nut=$('xoa-lay-vua');
+  xoaVua=vua;nut.hidden=!vua.length;
+  if(vua.length){$('xoa-nhac').hidden=false;$('xoa-nhac').dataset.vua=String(Math.max(...vua.map(v=>v.luc)));
+    $('xoa-nhac-chu').textContent=vua.length===1?'Bạn vừa xoá “'+vua[0].ten+'”. Xoá nhầm thì bấm Lấy lại.':'Bạn vừa xoá '+vua.length+' file. Xoá nhầm thì bấm Lấy lại cả '+vua.length+' file.';
+    nut.textContent=vua.length===1?'Lấy lại':'Lấy lại cả '+vua.length+' file';return}
+  $('xoa-nhac').dataset.vua='';
   const hien=toi&&x.hom_nay>an;$('xoa-nhac').hidden=!hien;
   if(hien)$('xoa-nhac-chu').textContent='Hôm nay bạn đã xoá '+x.hom_nay+' file. Xoá nhầm file nào thì lấy lại trước khi nghỉ.'}
 function renderTram(){
@@ -297,11 +310,16 @@ if(tramOn){
   $('ban').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
     if(b.dataset.chon)xinGui({chon:+b.dataset.chon});
     else if(b.dataset.mo!=null){const j=await tramPost('/api/mo',{ten:b.dataset.mo});if(j.loi)toast(j.loi,true)}
+    else if(b.dataset.xemBan!=null){const k=b.dataset.xemBan;if(xoaMo.has(k))xoaMo.delete(k);else xoaMo.add(k);veXoa(LIVE.tram)}
     else if(b.dataset.lay!=null||b.dataset.loat!=null||b.id==='xoa-het'){b.disabled=true;
-      const j=await tramPost('/api/lay-lai',b.dataset.lay!=null?{bao:b.dataset.lay,duong:b.dataset.duong}:b.dataset.loat!=null?{loat:b.dataset.loat}:{tat_ca:true});b.disabled=false;
-      if(j.loi){toast(j.loi,true);return}tramKey='';toast(j.so>1?'Đã xin lấy lại '+j.so+' file. File về đúng chỗ cũ sau ít giây.':'Đã xin lấy lại. File về đúng chỗ cũ sau ít giây.')}
+      const j=await tramPost('/api/lay-lai',b.dataset.lay!=null?Object.assign({bao:b.dataset.lay,duong:b.dataset.duong},b.dataset.may?{may:true}:{},b.dataset.ban?{ban:+b.dataset.ban}:{}):b.dataset.loat!=null?{loat:b.dataset.loat}:{tat_ca:true});b.disabled=false;
+      if(j.loi){toast(j.loi,true);return}tramKey='';
+      toast(j.ngay&&!j.ma?(j.ngay>1?'Đã lấy lại '+j.ngay+' file về đúng chỗ cũ.':'Đã lấy lại, file đã về đúng chỗ cũ.'):j.so>1?'Đã xin lấy lại '+j.so+' file. File về đúng chỗ cũ sau ít giây.':'Đã xin lấy lại. File về đúng chỗ cũ sau ít giây.')}
     else if(b.id==='xoa-xem'){$('xoa').scrollIntoView({behavior:'smooth',block:'start'})}
-    else if(b.id==='xoa-an'){try{localStorage.setItem('bls-xoa-'+new Date().toDateString(),String((LIVE.tram.lay_lai||{}).hom_nay||0))}catch(e){}$('xoa-nhac').hidden=true}
+    else if(b.id==='xoa-an'){try{const v=$('xoa-nhac').dataset.vua;if(v)localStorage.setItem('bls-xoa-vua',v);else localStorage.setItem('bls-xoa-'+new Date().toDateString(),String((LIVE.tram.lay_lai||{}).hom_nay||0))}catch(e){}$('xoa-nhac').hidden=true}
+    else if(b.id==='xoa-lay-vua'){b.disabled=true;let n=0,loi='';
+      for(const v of xoaVua){const j=await tramPost('/api/lay-lai',Object.assign({bao:v.bao,duong:v.duong},v.nguon==='may'?{may:true}:{}));if(j.loi)loi=j.loi;else n++}
+      b.disabled=false;tramKey='';if(loi&&!n){toast(loi,true);return}toast(n>1?'Đã lấy lại '+n+' file về đúng chỗ cũ.':'Đã lấy lại, file về đúng chỗ cũ.')}
     else if(b.id==='chi-dan-ok'){$('chi-dan').hidden=true;try{localStorage.setItem('bls-tram-hd','1')}catch(e){}$('xin-in').focus()}
     else if(b.id==='tram-cn'){cnBam()}
     else if(b.id==='ban-san-mo'){moBan('sodo')}
