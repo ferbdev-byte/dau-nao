@@ -29,10 +29,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 43
+PHIEN_BAN = 44
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    44: ['Drive: kéo trọn tài liệu công ty về máy chủ xong là Bàn Việc thôi lấy từ Drive; từ đó tìm tài liệu trên máy chủ.'],
     43: ['Gửi lên máy chủ: máy tắt lúc 16:30 thì mở lại là gửi bù. Gửi lại file cùng tên thì thay bản cũ, không sinh bản (2).',
          'File đã gửi được ghi trong _Đã gửi lên máy chủ.txt. Tìm tài liệu báo rõ hơn khi không thấy hay phải chờ máy chủ đoán theo ý.'],
     42: ['An toàn: máy chủ xoá bản của nó thì file trên máy bạn không mất theo. File mới máy chủ gửi xuống vẫn nhận như cũ.'],

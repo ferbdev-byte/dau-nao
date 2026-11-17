@@ -145,13 +145,14 @@ class TaiLieuDrive(Phong):
                'file bị xoá hay sửa trên Drive thì công ty vẫn còn bản')
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
-                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None):
+                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False):
         # rclone(): đường dẫn rclone hoặc None; co_remote(): đã đăng nhập phần đọc tài liệu chưa; chay(lệnh, hết giờ) → mã thoát;
         # chay_ra(lệnh, hết giờ) → (mã thoát, chữ rclone in ra): đọc danh sách file kèm mã Drive, danh sách Drive dùng chung;
         # chay_noi(lệnh, hết giờ, thay_link) → mã thoát, gọi thay_link(đường link) khi rclone in link đăng nhập; mo(đường dẫn hoặc link): mở trên màn hình máy chủ
         # lap: số giây giữa hai lượt kéo trong giờ làm (0: chỉ kéo mỗi đêm); gio_lam: ((giờ, phút) bắt đầu, (giờ, phút) kết thúc)
         self.kho, self.rclone, self.co_remote, self.remote, self.chay, self.chay_noi, self.chay_ra = kho, rclone, co_remote, remote, chay, chay_noi, chay_ra
         self.gio, self.lap, self.gio_lam, self.mo, self.nhat_ky, self.bao_loi = gio, int(lap or 0), gio_lam, mo, nhat_ky, bao_loi or (lambda: None)
+        self.xong = xong          # xong(): đã chuyển trọn Drive lên máy chủ thì thôi kéo, link chỉ giao bản đã có
         self.goc, self.cu = os.path.join(kho, 'Luu-tru', GOC), os.path.join(kho, 'Luu-tru', CU)
         self._so, self._dem, self._ngay, self._ban_ma = None, None, '', None
         self._keo, self._noi_khoa, self._link_khoa = threading.Lock(), threading.Lock(), threading.Lock()
@@ -368,7 +369,7 @@ class TaiLieuDrive(Phong):
         nay, hm = time.strftime('%Y-%m-%d', lt), (lt.tm_hour, lt.tm_min)
         den_gio = hm >= tuple(self.gio) and so['lan']['ngay'] != nay
         trong_gio = bool(self.lap) and tuple(self.gio_lam[0]) <= hm < tuple(self.gio_lam[1]) and now - (so['lan']['luc'] or 0) >= self.lap
-        if co and so['nguon'] and (self._xin_keo or den_gio or trong_gio) and self.chay and self._keo.acquire(blocking=False):
+        if co and so['nguon'] and (self._xin_keo or den_gio or trong_gio) and self.chay and not self.xong() and self._keo.acquire(blocking=False):
             self._xin_keo = False
             threading.Thread(target=self._lam_keo, args=(rc, list(so['nguon']), now), daemon=True).start()
         if self._dem is None or self._ngay != nay:
@@ -398,6 +399,9 @@ class TaiLieuDrive(Phong):
         if not (rc and so['nguon'] and self._da_noi and self.chay):
             return 'chua', None
         ma, t = str(ma), time.time()
+        if self.xong():                    # đã chuyển trọn lên máy chủ: không lấy từ Drive nữa, chỉ giao bản đã có
+            rel = self.tim_ma(ma)
+            return ('co', rel) if rel else ('khong', None)
         with self._link_khoa:
             j = self._link.get(ma)
             if j and not j['xong']:

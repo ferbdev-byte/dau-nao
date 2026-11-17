@@ -3505,7 +3505,7 @@ function veChungDs(){
 function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, ngắt */
   const d=t.drive,o=$('dr-tt');if(!d){o.textContent='Bàn Việc này chưa lấy được Google Drive.';['dr-noi','dr-keo','dr-ngat'].forEach(i=>$(i).hidden=true);return}
   const dang=d.dang==='noi'?'Đang chờ bạn đăng nhập Google trong trình duyệt vừa mở. Chọn đúng tài khoản rồi bấm Cho phép.':d.dang==='keo'?'Đang lấy Drive về…':'';
-  const tt=dang||(d.noi?(d.luc?'Đã nối. Lần lấy gần nhất '+tramAgo(d.luc)+', '+d.so+' file trong thư mục '+d.thu_muc+'.':'Đã nối, đang chờ lượt lấy đầu.'):d.loi?'':d.rclone?'Chưa nối.':'Máy này chưa có công cụ lấy Drive; máy chủ sẽ đặt sẵn trong vài phút.'),lon=d.lon||[];
+  const tt=dang||(d.xong?'Tài liệu công ty đã chuyển hết từ Drive lên máy chủ. Bàn Việc thôi lấy từ Drive; tìm tài liệu trên máy chủ ở mục Lấy tài liệu.':'')||(d.noi?(d.luc?'Đã nối. Lần lấy gần nhất '+tramAgo(d.luc)+', '+d.so+' file trong thư mục '+d.thu_muc+'.':'Đã nối, đang chờ lượt lấy đầu.'):d.loi?'':d.rclone?'Chưa nối.':'Máy này chưa có công cụ lấy Drive; máy chủ sẽ đặt sẵn trong vài phút.'),lon=d.lon||[];
   o.className='dr-tt';
   o.innerHTML=esc(tt)+(d.dang==='noi'&&d.link?' <a href="'+esc(d.link)+'" target="_blank" rel="noopener">Trình duyệt chưa mở thì bấm vào đây.</a>':'')+
     (d.loi&&!dang?(tt?'<br>':'')+'<span class="loi">'+esc(d.loi)+'</span>':'')+

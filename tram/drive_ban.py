@@ -152,7 +152,7 @@ class DriveBan:
     def xem(self):
         rc = bool(tim_rclone(self.chung))
         with self.khoa:
-            return dict({k: v for k, v in self.tt.items() if k not in ('chia_ids', 'chia_luc')}, rclone=rc, link=self.link if self.tt['dang'] == 'noi' else '', thu_muc=THU_MUC)
+            return dict({k: v for k, v in self.tt.items() if k not in ('chia_ids', 'chia_luc', 'sach')}, rclone=rc, link=self.link if self.tt['dang'] == 'noi' else '', thu_muc=THU_MUC)
 
     def _nen(self, viec, lam):
         with self.khoa:
@@ -287,6 +287,7 @@ class DriveBan:
                 self._chia([], cua_toi)
         else:                                     # "Được chia sẻ với tôi": mỗi mục chỉ một bàn kéo về, máy chủ chia (docs/GIAO-THUC.md mục 17)
             cua_ban, khac, ten_tm = self._chia(ds, cua_toi)
+            sach = []                             # mục kéo trọn ở lượt này: báo máy chủ ở phiếu sau, đủ hết thì máy chủ chốt, thôi lấy từ Drive
             for x in ds:
                 if x['id'] not in cua_ban:
                     continue
@@ -304,6 +305,8 @@ class DriveBan:
                     ma = self.chay([rc, 'backend', 'copyid', REMOTE + ':', x['id'], dich + os.sep] + xuat, HAN_KEO)
                 if ma != 0:
                     loi.append('%s chưa lấy trọn; lượt sau lấy tiếp.' % x['ten'])
+                else:
+                    sach.append(x['id'])
             tra = self._tra_moi(os.path.join(self.thu_muc, HOP_THU))
             with self.khoa:
                 self.tt['ban_khac'] = khac
@@ -311,6 +314,9 @@ class DriveBan:
                 self.tt['bo_qua'] = [{'ten': str(x.get('ten', ''))[:200], 'chu': str(x.get('chu', ''))[:200]} for x in tra.get('bo_qua') or [] if isinstance(x, dict)][:50]
                 self.tt['cua_toi'] = tra.get('cua_toi') is True
                 self.tt['chu_cty'] = [str(x)[:200] for x in tra.get('chu_cty') or [] if isinstance(x, str)][:20]
+                self.tt['xong'] = tra.get('xong') is True
+                if not loi and sach:
+                    self.tt['sach'] = sorted(sach)
         so = sum(len(fs) for _, _, fs in os.walk(goc))
         with self.khoa:
             self.tt.update(luc=time.time(), so=so, lon=lon[:50], loi=' '.join(loi)[:600])
@@ -321,14 +327,15 @@ class DriveBan:
         now = time.time() if now is None else now
         hop = os.path.join(self.thu_muc, HOP_THU)
         chon = sorted(self.tt.get('chon_chu') or [])
-        ids = [hashlib.sha256(json.dumps([sorted((x['id'], x.get('chu', '')) for x in ds), sorted((x['id'], x['duong']) for x in cua_toi), chon]).encode('utf-8')).hexdigest()]
+        sach = sorted(self.tt.get('sach') or [])
+        ids = [hashlib.sha256(json.dumps([sorted((x['id'], x.get('chu', '')) for x in ds), sorted((x['id'], x['duong']) for x in cua_toi), chon, sach]).encode('utf-8')).hexdigest()]
         tra = self._tra_moi(hop)
         if (ds or cua_toi) and (self.tt.get('chia_ids') != ids or now - self.tt.get('chia_luc', 0) > 86400):
             ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
             d = os.path.join(hop, XIN_CHUNG)
             os.makedirs(d, exist_ok=True)
             with open(os.path.join(d, ma + '.json.tam'), 'w', encoding='utf-8', newline='\n') as f:
-                json.dump({'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'chon_chu': chon, 'luc': int(now)}, f, ensure_ascii=False)
+                json.dump({'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'chon_chu': chon, 'sach': sach[:2000], 'luc': int(now)}, f, ensure_ascii=False)
             os.replace(os.path.join(d, ma + '.json.tam'), os.path.join(d, ma + '.json'))
             self.tt.update(chia_ids=ids, chia_luc=now)
             self._luu()
