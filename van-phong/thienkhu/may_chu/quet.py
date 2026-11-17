@@ -11,7 +11,7 @@ FILE_MAY = ('claude.md', 'agents.md', 'gemini.md', 'trang-thai.json')   # file h
 
 def skip_file(n):
     l = n.lower()
-    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.tram')) \
+    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.tram', '.partial')) \
         or l.startswith('.syncthing.') or l.startswith('~syncthing~')
 
 
