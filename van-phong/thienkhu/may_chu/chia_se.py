@@ -2,7 +2,8 @@
 """Mục Google Drive nhiều bàn cùng được chia sẻ: chia cho đúng một bàn kéo về, để máy chủ không giữ hai bản.
 
 Người nghỉ việc share cho cả B và C; cả hai nối Google Drive trên Bàn Việc thì cả hai cùng thấy mục đó trong Được chia sẻ với tôi.
-Chỉ lấy mục mà chủ sở hữu là tài khoản người điều hành chọn (cau-hinh.json: drive_chu); mục người khác chia sẻ cho bàn thì bỏ qua.
+Chỉ lấy mục mà chủ sở hữu là tài khoản được chọn: người dùng tự chọn trên Bàn Việc (bấm Lấy cạnh tài khoản người giao lại tài liệu),
+hay người điều hành chọn cho cả công ty (cau-hinh.json: drive_chu); mục người khác chia sẻ cho bàn thì bỏ qua.
 Bàn Việc gửi danh sách mã Drive của các mục đó vào _hop-thu\\drive-chung; ở đây trả lời trong _hop-thu\\drive-chung-tra: mục nào bàn đó giữ
 (cua_ban), mục nào bàn khác đã giữ (ban_khac). Mã nào bàn nào báo trước thì bàn đó giữ; bàn giữ mà bảy ngày không báo lại mục đó
 (đã ngắt Drive, máy hỏng, người nghỉ) thì giao cho bàn báo kế tiếp. Phiếu là dữ liệu: chỉ đọc mã và tên, không làm gì khác.
@@ -22,7 +23,7 @@ from thienkhu import lay_lai  # noqa: E402  (ghi_moi, doc: tạo file mới tron
 from thienkhu.phong.drive import _so_ten, ma_hoa_ten  # noqa: E402  (cách rclone đổi tên Drive khi ghi xuống ổ Windows)
 
 CS_FILE = os.path.join(LOG_DIR, 'drive-chia-se.json')
-CS = {'muc': {}, 'phieu': {}}      # muc: mã Drive -> {ban, ten, thay}; phieu: mã phiếu đã trả lời -> lúc
+CS = {'muc': {}, 'phieu': {}, 'chon': {}}      # muc: mã Drive -> {ban, ten, thay}; phieu: mã phiếu đã trả lời -> lúc
 CS_GIU = 7 * 86400
 _CS_ID = re.compile(r'^[\w-]{10,120}$')
 _CS_MA = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}$')
@@ -76,12 +77,14 @@ def _duoc_lay(chu, duoc):
     return bool(chu) and (chu in duoc or any(d.startswith('@') and chu.endswith(d) for d in duoc))
 
 
-def cs_chia(ban, ds, now, cua_toi=()):
+def cs_chia(ban, ds, now, cua_toi=(), chon=()):
     """Chia các mục một bàn vừa báo. Trả về câu trả lời {cua_ban: [mã], ban_khac: [{id, ten, ban}], thu_muc: {mã: tên thư mục}}.
     cua_toi: mọi thư mục trong Drive của tôi của bàn đó [{id, duong}]: bàn đó đã kéo cả Drive của mình, nên thư mục nào trong đó mà bàn khác
     được chia sẻ thì xem bản của bàn này, không kéo thêm. Người sở hữu được ưu tiên giữ bản."""
     cua, khac, moi_xem, bo_qua = [], [], [], []
-    duoc, ct = cs_cau_hinh()
+    cty, ct = cs_cau_hinh()
+    chon = {str(x).strip().lower()[:200] for x in list(chon)[:20] if '@' in str(x)}    # tài khoản người dùng bàn này tự chọn lấy (người giao lại tài liệu)
+    duoc = cty | chon
     ct = ct is True or ban in ct
     if not ct:
         cua_toi = ()                  # Drive của tôi của bàn này không lấy: không nhận làm bản của người sở hữu
@@ -134,10 +137,18 @@ def cs_chia(ban, ds, now, cua_toi=()):
             else:
                 khac.append({'id': ma, 'ten': e['ten'], 'ban': e['ban']})
         tm = {ma: CS['muc'][ma]['thu_muc'] for ma in cua if CS['muc'][ma].get('thu_muc')}
+    with cs_lock:
+        cu = set(CS.setdefault('chon', {}).get(ban) or [])
+        if chon != cu:
+            CS['chon'][ban] = sorted(chon)
+    for c in sorted(chon - cu):         # người điều hành thấy bàn nào chọn lấy tài khoản nào
+        emit('drive_chia', '%s chọn lấy các mục do %s chia sẻ' % (ban, c), owner=ban)
+    for c in sorted(cu - chon):
+        emit('drive_chia', '%s thôi lấy các mục do %s chia sẻ' % (ban, c), owner=ban)
     for ma, ten, loai in moi_xem:       # sổ để người điều hành soát: ai được xem thêm, ai nhận giữ thay
         emit('drive_chia', {'xem': '%s được xem mục chia sẻ “%s” trên máy chủ', 'giu': '%s nhận giữ mục chia sẻ “%s” (bàn giữ cũ bảy ngày không báo)',
                             'chu': '%s là người sở hữu “%s”: máy chủ giữ bản của %s từ nay'}[loai] % ((ban, ten, ban) if loai == 'chu' else (ban, ten)), owner=ban)
-    return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm, 'chu_duoc': sorted(duoc), 'cua_toi': ct, 'bo_qua': bo_qua[:50]}
+    return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm, 'chu_duoc': sorted(duoc), 'chu_cty': sorted(cty), 'cua_toi': ct, 'bo_qua': bo_qua[:50]}
 
 
 def cs_tick(now=None):
@@ -164,9 +175,10 @@ def cs_tick(now=None):
                     j = json.load(fh)
                 ds = j.get('ds') if isinstance(j, dict) and isinstance(j.get('ds'), list) else []
                 cua_toi = j.get('cua_toi') if isinstance(j, dict) and isinstance(j.get('cua_toi'), list) else []
+                chon = j.get('chon_chu') if isinstance(j, dict) and isinstance(j.get('chon_chu'), list) else []
             except (OSError, ValueError):
-                ds, cua_toi = [], []
-            tra = dict(cs_chia(ban, ds, now, cua_toi), v=1, ma=ma, luc=int(now))
+                ds, cua_toi, chon = [], [], []
+            tra = dict(cs_chia(ban, ds, now, cua_toi, chon), v=1, ma=ma, luc=int(now))
             try:
                 d = os.path.join(hop, 'drive-chung-tra')
                 os.makedirs(d, exist_ok=True)
