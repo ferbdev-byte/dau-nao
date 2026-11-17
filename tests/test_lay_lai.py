@@ -336,3 +336,40 @@ class GiuTamTrenMay(unittest.TestCase):
         self.gt._don_ban()
         self.assertEqual([f for _, _, fs in os.walk(os.path.join(self.gt.goc, 'ban')) for f in fs], [])
         self.assertIsNone(giu_tam.kho_tam(os.environ.get('LOCALAPPDATA', TMP)))           # kho tạm không bao giờ nằm trong thư mục làm việc
+
+
+class DriveCuaNguoiDung(unittest.TestCase):
+    """Người sắp nghỉ bấm Nối Google Drive trên Bàn Việc của mình: đăng nhập chỉ đọc, Drive về thư mục làm việc, rồi về máy chủ như mọi file."""
+
+    def test_noi_keo_ngat(self):
+        tm = tempfile.mkdtemp(dir=TMP)
+        lenh = []
+
+        def chay(l, het_gio, thay_dong=lambda s: None):
+            lenh.append(l)
+            if l[1] == 'config' and l[2] == 'create':
+                thay_dong('Please go to the following link: http://127.0.0.1:53682/auth?state=abcXYZ')
+            if l[1] == 'copy':
+                viet(os.path.join(l[3], 'Hop dong A.docx'), 'x')
+            return 0
+        rc = os.path.join(tm, 'rclone.exe')
+        viet(rc, 'rclone')
+        cu = drive_ban.tim_rclone
+        drive_ban.tim_rclone = lambda chung='': rc
+        self.addCleanup(setattr, drive_ban, 'tim_rclone', cu)
+        dv = drive_ban.DriveBan(tm, '', chay=chay)
+        dv.tep_tt = os.path.join(tm, 'drive.json')
+        dv.noi()
+        for _ in range(100):
+            if not dv.xem()['dang']:
+                break
+            time.sleep(0.02)
+        x = dv.xem()
+        self.assertEqual((x['noi'], x['so'], x['loi']), (True, 2, ''))                   # Drive của tôi và Được chia sẻ với tôi
+        self.assertIn('scope=drive.readonly', lenh[0])                                  # chỉ đọc
+        self.assertEqual(sorted(os.listdir(os.path.join(tm, 'Google-Drive'))), ['Cua-toi', 'Duoc-chia-se'])
+        self.assertIn('--drive-shared-with-me', lenh[2])
+        self.assertTrue(all('sync' not in l and '--delete' not in ' '.join(l) for l in lenh))   # chỉ chép, không bao giờ xoá
+        dv.ngat()
+        self.assertFalse(dv.xem()['noi'])
+        self.assertTrue(os.path.isfile(os.path.join(tm, 'Google-Drive', 'Cua-toi', 'Hop dong A.docx')))   # ngắt rồi file vẫn giữ
