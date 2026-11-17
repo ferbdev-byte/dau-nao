@@ -128,7 +128,10 @@
 .tl-sua input{flex:1 1 220px}.tl-sua .btn{font-size:12px;padding:3px 10px}.tl-sua select:focus-visible,.tl-sua input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hien{font-size:13px;margin:6px 2px 2px}.hien summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:12.5px}
 .khoa-man{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:var(--bg)}.khoa-man[hidden]{display:none}.ban-moi{margin:14px 0 0;border:1px solid var(--line);background:var(--panel2);padding:9px 13px;font-size:13.5px;line-height:1.5}.ban-moi summary{cursor:pointer;font-weight:600}.ban-moi summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}.ban-moi b{display:block;margin:8px 0 2px;font-size:12.5px;color:var(--muted);font-weight:600}.ban-moi ul{margin:0;padding-left:18px}.ban-moi li{margin-bottom:2px}
-.cn-man{z-index:2100}.cn-gi{margin:0;padding-left:18px;font-size:14px;line-height:1.5;color:var(--fg)}.cn-gi[hidden]{display:none}.cn-gi li{margin-bottom:3px}.cn-man svg{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.khoa-man{overflow-y:auto;place-items:safe center}
+.cn-man{z-index:2100}.cn-man .khoa-hop{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px)}.cn-man .cn-gi{flex:1 1 auto;min-height:3em;overflow-y:auto}.cn-man #cn-nut{flex:none}
+@media (max-height:760px){.cn-man .khoa-hop{gap:8px;padding-top:16px;padding-bottom:18px}.cn-man .khoa-hop>svg,.cn-man .khoa-hieu{display:none}}
+.cn-gi{margin:0;padding-left:18px;font-size:14px;line-height:1.5;color:var(--fg)}.cn-gi[hidden]{display:none}.cn-gi li{margin-bottom:3px}.cn-man svg{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .khoa-hop{box-sizing:border-box;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);}
 .khoa-hop svg{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.khoa-hop svg circle{fill:var(--accent);stroke:none}
 .khoa-ban{font-size:12.5px!important;margin-top:-6px!important}.khoa-hop h2{margin:6px 0 0;font-family:var(--display);line-height:1.2}.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}.khoa-hop .err{color:var(--danger)}

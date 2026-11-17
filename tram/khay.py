@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Biểu tượng Bàn Việc ở khay hệ thống (cạnh đồng hồ Windows): Bàn Việc chạy ngầm vẫn thấy nó đang chạy, bấm một lần là mở cửa sổ.
 
-Bấm trái hay bấm đúp: mở cửa sổ Bàn Việc. Bàn Việc thoát (dừng hay tự thay bản mới) thì gỡ biểu tượng trước (tat), không để lại biểu tượng ma. Bấm phải: menu Mở Bàn Việc. Windows hay giấu biểu tượng mới vào khay phụ (mũi tên ^ cạnh đồng hồ);
+Bấm trái hay bấm đúp: mở cửa sổ Bàn Việc. Bàn Việc thoát (dừng hay tự thay bản mới) thì gỡ biểu tượng trước (tat), không để lại biểu tượng ma. Bấm phải: menu Mở Bàn Việc, Thoát Bàn Việc (hỏi lại một lần rồi mới thoát). Windows hay giấu biểu tượng mới vào khay phụ (mũi tên ^ cạnh đồng hồ);
 người dùng kéo nó ra thanh tác vụ để luôn thấy. Explorer khởi động lại thì biểu tượng tự gắn lại. Chỉ thư viện chuẩn (ctypes), chỉ chạy trên Windows.
 """
 import ctypes
@@ -12,16 +12,17 @@ import threading
 WM_APP, WM_DESTROY, WM_COMMAND = 0x8000, 0x0002, 0x0111
 WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_RBUTTONUP = 0x0202, 0x0203, 0x0205
 NIM_ADD, NIM_DELETE, NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0, 2, 1, 2, 4, 0x10
-TPM_RIGHTBUTTON, MF_STRING, LAN_MO = 0x0002, 0, 1
+TPM_RIGHTBUTTON, MF_STRING, MF_SEPARATOR, LAN_MO, LAN_THOAT = 0x0002, 0, 0x0800, 1, 2
+MB_YESNO, MB_ICONQUESTION, MB_TOPMOST, MB_SETFOREGROUND, IDYES = 0x4, 0x20, 0x40000, 0x10000, 6
 _GIU = []      # giữ hàm gọi lại và lớp cửa sổ sống suốt đời Bàn Việc
 _GO = []       # hàm gỡ biểu tượng, đặt khi đã gắn
 
 
-def bat(ten, mo, bao_nen=False):
-    """Gắn biểu tượng vào khay trong một luồng riêng. mo(): mở cửa sổ. bao_nen: Bàn Việc vừa tự chạy ngầm lúc bật máy, báo một dòng cho người dùng biết."""
+def bat(ten, mo, bao_nen=False, thoat=None):
+    """Gắn biểu tượng vào khay trong một luồng riêng. mo(): mở cửa sổ. thoat(): thoát hẳn Bàn Việc (menu bấm phải). bao_nen: Bàn Việc vừa tự chạy ngầm lúc bật máy, báo một dòng cho người dùng biết."""
     if os.name != 'nt':
         return False
-    threading.Thread(target=_chay, args=(ten, mo, bao_nen), daemon=True).start()
+    threading.Thread(target=_chay, args=(ten, mo, bao_nen, thoat), daemon=True).start()
     return True
 
 
@@ -35,14 +36,14 @@ def tat():
             pass
 
 
-def _chay(ten, mo, bao_nen):
+def _chay(ten, mo, bao_nen, thoat=None):
     try:
-        _vong(ten, mo, bao_nen)
+        _vong(ten, mo, bao_nen, thoat)
     except Exception as e:        # khay hỏng thì Bàn Việc vẫn chạy như cũ
         print('Không gắn được biểu tượng ở khay: %s' % e, flush=True)
 
 
-def _vong(ten, mo, bao_nen):
+def _vong(ten, mo, bao_nen, thoat=None):
     from ctypes import wintypes as w
     u32, s32, k32 = ctypes.WinDLL('user32', use_last_error=True), ctypes.WinDLL('shell32'), ctypes.WinDLL('kernel32')
     LRESULT = ctypes.c_ssize_t
@@ -54,6 +55,7 @@ def _vong(ten, mo, bao_nen):
     u32.RegisterWindowMessageW.argtypes = (w.LPCWSTR,)
     u32.TrackPopupMenu.argtypes = (w.HMENU, w.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.HWND, w.LPVOID)
     u32.AppendMenuW.argtypes = (w.HMENU, w.UINT, ctypes.c_size_t, w.LPCWSTR)
+    u32.MessageBoxW.argtypes = (w.HWND, w.LPCWSTR, w.LPCWSTR, w.UINT)
     u32.CreatePopupMenu.restype = w.HMENU
     u32.LoadIconW.argtypes = (w.HINSTANCE, w.LPVOID)
     u32.LoadIconW.restype = w.HICON
@@ -87,6 +89,9 @@ def _vong(ten, mo, bao_nen):
             elif lp == WM_RBUTTONUP:
                 m = u32.CreatePopupMenu()
                 u32.AppendMenuW(m, MF_STRING, LAN_MO, 'Mở Bàn Việc')
+                if callable(thoat):
+                    u32.AppendMenuW(m, MF_SEPARATOR, 0, None)
+                    u32.AppendMenuW(m, MF_STRING, LAN_THOAT, 'Thoát Bàn Việc')
                 d = w.POINT()
                 u32.GetCursorPos(ctypes.byref(d))
                 u32.SetForegroundWindow(hwnd)
@@ -96,10 +101,18 @@ def _vong(ten, mo, bao_nen):
         if msg == WM_COMMAND and (wp & 0xFFFF) == LAN_MO:
             threading.Thread(target=mo, daemon=True).start()
             return 0
+        if msg == WM_COMMAND and (wp & 0xFFFF) == LAN_THOAT and callable(thoat):
+            threading.Thread(target=hoi_thoat, daemon=True).start()
+            return 0
         if msg == tao_lai:                       # Explorer vừa chạy lại: khay mới trống, gắn lại biểu tượng
             gan()
             return 0
         return u32.DefWindowProcW(hwnd, msg, wp, lp)
+
+    def hoi_thoat():
+        if u32.MessageBoxW(None, 'Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc cho tới khi mở lại BanViec.exe. '
+                             'File đã lưu vẫn đồng bộ về máy chủ như thường.', 'Bàn Việc', MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND) == IDYES:
+            thoat()
 
     goi = WNDPROC(proc)
     lop = WNDCLASSEXW(cbSize=ctypes.sizeof(WNDCLASSEXW), lpfnWndProc=goi, hInstance=hinst, lpszClassName='BanViecKhay')

@@ -36,7 +36,7 @@ function ocSvg(st,co){co=co||44;const mieng=st==='lam'?'M16.5 27q5.5 4.6 11 0':'
 function tlLam(t,a){const v=((t.viec||{}).lam||{}).ds||[],cua=v.find(x=>x.ai===a.ten);return cua?cua.ten:/^(Đang làm|Nhận việc):\s*/.test(a.viec||'')?String(a.viec).replace(/^(Đang làm|Nhận việc):\s*/,''):''}
 function tlTt(t){const kt0=t.tro_ly===false,dung=!t.song&&!kt0,ds=t.tac_nhan||[];
   if(kt0)return{st:'ngu',ten:'Chưa có trợ lý',chu:'Máy này chưa cài Claude Code. Gửi và lấy giấy tờ vẫn dùng bình thường.'};
-  if(dung)return{st:'ngu',ten:'Trợ lý đã dừng',chu:'Mở trang Máy này, bấm Dừng Bàn Việc rồi mở lại BanViec.exe.'};
+  if(dung)return{st:'ngu',ten:'Trợ lý đã dừng',chu:'Mở trang Máy này, bấm Thoát Bàn Việc rồi mở lại BanViec.exe.'};
   const lam=ds.map(a=>[a,tlLam(t,a)]).filter(x=>x[1]);
   if(lam.length)return{st:'lam',ten:lam[0][0].ten,chu:'Đang làm “'+lam[0][1]+'”',them:ds.length-1};
   return{st:'cho',ten:ds.length?ds[0].ten:'Trợ lý',chu:'Đang chờ việc. Có việc giao là tự nhận.',them:ds.length-1}}
@@ -61,7 +61,7 @@ function veMayTt(t){const kt0=t.tro_ly===false,ds=t.tac_nhan||[],x=tlTt(t),ic={m
     ban:'<path d="M10 3.5v9M6.5 9L10 12.5 13.5 9"/><path d="M4 14v1.5h12V14"/>',tm:'<path d="M3.5 6a1.5 1.5 0 0 1 1.5-1.5h3l1.6 1.8H15A1.5 1.5 0 0 1 16.5 7.8v6.7A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5z"/>'};
   const dong=(lop,i,ten,chu,nut)=>'<li class="'+lop+'"><i class="den" aria-hidden="true"><svg viewBox="0 0 20 20">'+ic[i]+'</svg></i><span class="nd"><b>'+ten+'</b><span>'+chu+'</span></span>'+(nut||'')+'</li>';
   const h=dong(t.tuoi==null?'xau':t.tuoi>600?'vua':'ok','may','Máy chủ',t.tuoi==null?'Chưa thấy. Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing.':t.tuoi>600?'Im lặng '+Math.round(t.tuoi/60)+' phút. Kiểm tra Syncthing đang chạy.':'Đã nối, máy chủ trả lời đều.')
-    +dong(kt0?'tat':x.st==='ngu'?'xau':'ok','tl','Trợ lý',kt0?'Máy này chưa có Claude Code nên chưa có trợ lý nhận việc. Muốn có: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc.':x.st==='ngu'?'Các trợ lý đã dừng. Bấm Dừng Bàn Việc rồi mở lại BanViec.exe.':ds.length+' trợ lý đang trực'+(x.st==='lam'?', 1 đang làm việc':'')+'.')
+    +dong(kt0?'tat':x.st==='ngu'?'xau':'ok','tl','Trợ lý',kt0?'Máy này chưa có Claude Code nên chưa có trợ lý nhận việc. Muốn có: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc.':x.st==='ngu'?'Các trợ lý đã dừng. Bấm Thoát Bàn Việc rồi mở lại BanViec.exe.':ds.length+' trợ lý đang trực'+(x.st==='lam'?', 1 đang làm việc':'')+'.')
     +dong(t.ban_moi?'vua':'ok','ban','Bàn Việc bản '+esc(t.phien_ban),t.ban_moi?'Có bản mới. Bàn Việc tự cập nhật khi trợ lý rảnh.':'Đang dùng bản mới nhất.',t.ban_moi?'<button type="button" class="btn go" id="tram-cn">Cập nhật ngay</button>':'')
     +dong('ok','tm','Thư mục làm việc','<span class="duong">'+esc(t.thu_muc)+'</span>','<button type="button" class="btn" id="tram-mo">Mở</button>');
   const el=$('may-tt');if(el.dataset.k!==h){el.dataset.k=h;el.innerHTML=h}}
@@ -391,7 +391,7 @@ if(tramOn){
     else if(b.id==='tram-hd'){if(ktBan)moBan('kq');else{moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}}
     else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
-    else if(b.id==='tram-dung'&&confirm('Dừng Bàn Việc? Trợ lý trên máy này sẽ thôi nhận việc cho tới khi mở lại BanViec.exe.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Bàn Việc đã dừng. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
+    else if(b.id==='tram-dung'&&confirm('Thoát Bàn Việc? Máy này sẽ thôi chạy nền: thôi giữ tạm file, thôi lấy Google Drive, trợ lý thôi nhận việc, cho tới khi mở lại BanViec.exe. File đã lưu vẫn đồng bộ về máy chủ như thường.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Đã thoát Bàn Việc. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {
     $('ctm-tim').addEventListener('input',veChungDs);
     $('ctm-ds').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
@@ -402,7 +402,7 @@ if(tramOn){
     $('gy-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('gy-nd'),n=$('gy-nut');if(!o.value.trim()){o.focus();return}n.disabled=true;
       const j=await tramPost('/api/gop-y',{loai:$('gy-loai').value,noi_dung:o.value});n.disabled=false;if(j.loi){toast(j.loi,true);return}o.value='';tramKey='';toast('Đã gửi. Người điều hành sẽ thấy trên trang điều hành sau vài chục giây.')});
     {const gui=async()=>{const o=$('chung-o'),n=$('chung-nut');if(!o.value.trim()){o.focus();return}n.disabled=true;const j=await tramPost('/api/chon-chung',{duong:o.value});n.disabled=false;
-        if(j.loi)return toast(j.loi,true);o.value='';tramKey='';ktQtKhoa='';toast('Đã nhận thư mục Chung. Dừng Bàn Việc rồi mở lại BanViec.exe để trợ lý nạp vai và kỹ năng của công ty.')};
+        if(j.loi)return toast(j.loi,true);o.value='';tramKey='';ktQtKhoa='';toast('Đã nhận thư mục Chung. Thoát Bàn Việc rồi mở lại BanViec.exe để trợ lý nạp vai và kỹ năng của công ty.')};
       $('chung-nut').addEventListener('click',gui);$('chung-o').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();gui()}})}
     $('nh').addEventListener('click',ev=>{const g=ev.target.closest('[data-nh-ghi]'),s=ev.target.closest('[data-nh-sua]');
       if(g)nhGhi(g.closest('li'));if(s){nhSua[s.dataset.nhSua]=1;nhKhoa='';ktTai()}});
