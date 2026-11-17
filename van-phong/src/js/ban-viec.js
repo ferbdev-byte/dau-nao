@@ -276,9 +276,14 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
     ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'')+
     (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
-function veNgoai(t){   /* file nằm ngoài thư mục làm việc đã được chép vào Ngoai-thu-muc */
+function veNgoai(t){   /* file nằm ngoài thư mục làm việc đã được chép vào Ngoai-thu-muc; file nhạy cảm không chép; Không lấy */
   const n=t.ngoai;$('ng').hidden=!n;if(!n)return;
-  $('ng-tt').innerHTML=n.so?'Đã đưa '+n.so+' file lên máy chủ, trong thư mục '+esc(n.thu_muc)+'.'+(n.moi.length?'<br>Mới chép: '+n.moi.map(x=>esc(x.ten)+' <small>('+esc(x.cho.replace(/^Tai-lieu/,'Tài liệu').replace(/^Tai-ve/,'Tải về'))+', '+tramAgo(x.luc)+')</small>').join(', '):''):'Chưa có file nào nằm ngoài thư mục làm việc.'}
+  const cho=x=>x.replace(/^Tai-lieu/,'Tài liệu').replace(/^Tai-ve/,'Tải về');
+  $('ng-tt').innerHTML=(n.so?'Đã đưa '+n.so+' file lên máy chủ, trong thư mục '+esc(n.thu_muc)+'.':'Chưa có file nào nằm ngoài thư mục làm việc.')+
+    (n.bo_qua?'<br>'+n.bo_qua+' file trông như giấy tờ riêng (căn cước, lương, sao kê, sức khoẻ...) nên không chép. Cần cho công việc thì tự kéo vào thư mục làm việc.':'');
+  $('ng-ds').innerHTML=(n.moi||[]).map(x=>{const tm=x.k.indexOf('/')!==x.k.lastIndexOf('/');
+    return'<li><span class="nd"><span class="tt" title="'+esc(x.ten)+'">'+esc(x.ten)+'</span><span class="tm">'+esc(cho(x.cho))+', chép '+tramAgo(x.luc)+'</span></span>'+
+      '<button type="button" class="btn" data-ng-bo="'+esc(x.k)+'">Không lấy</button>'+(tm?'<button type="button" class="btn" data-ng-bo="'+esc(x.k)+'" data-ng-tm="1">Không lấy cả thư mục</button>':'')+'</li>'}).join('')}
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
   const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},
     cho=v=>v.cho?'trong '+v.cho:'ở thư mục làm việc';
@@ -368,6 +373,8 @@ if(tramOn){
     else if(b.id==='dr-noi'||b.id==='dr-keo'||(b.id==='dr-ngat'&&confirm('Ngắt Google Drive khỏi máy này? File đã lấy về vẫn giữ nguyên.'))){b.disabled=true;
       const j=await tramPost('/api/drive',{lam:b.id.slice(3)});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';
       toast(b.id==='dr-noi'?'Trình duyệt sẽ mở trang đăng nhập Google.':b.id==='dr-keo'?'Đang lấy Drive về.':'Đã ngắt Google Drive.')}
+    else if(b.dataset.ngBo!=null){b.disabled=true;const j=await tramPost('/api/ngoai',{k:b.dataset.ngBo,ca_thu_muc:!!b.dataset.ngTm});b.disabled=false;
+      if(j.loi){toast(j.loi,true);return}tramKey='';toast(b.dataset.ngTm?'Đã bỏ bản chép; cả thư mục này không lấy nữa.':'Đã bỏ bản chép; file này không lấy nữa.')}
     else if(b.dataset.layChung!=null){b.disabled=true;const j=await tramPost('/api/lay-chung',{id:b.dataset.layChung,duong:b.dataset.duong});
       if(j.loi){b.disabled=false;toast(j.loi,true);return}toast('Đã xin máy chủ. File về Kệ giấy tờ đã lấy về sau ít giây.');
       for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,2000));const r=await fetch('/api/tra-chung?ma='+j.ma,{cache:'no-store'}).then(r=>r.json()).catch(()=>({}));

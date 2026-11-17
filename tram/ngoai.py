@@ -2,7 +2,7 @@
 """Tài liệu nằm ngoài thư mục làm việc: người dùng lưu ra Desktop, Tài liệu (Documents) hay Tải về (Downloads) rồi quên kéo vào.
 
 Bàn Việc tự chép một bản vào <thư mục làm việc>\\Ngoai-thu-muc\\<Desktop|Tai-lieu|Tai-ve>\\<đường dẫn cũ>, Syncthing đưa về máy chủ như mọi
-file, và kho tạm trên máy (giu_tam.py) giữ luôn. File gốc để nguyên chỗ cũ: không sửa, không dời, không xoá. Gốc sửa thì bản chép nhận bản mới;
+file. File gốc để nguyên chỗ cũ: không sửa, không dời, không xoá. Gốc sửa thì bản chép nhận bản mới;
 gốc lỡ xoá thì bản chép vẫn còn (lấy ở Ngoai-thu-muc, hay trên máy chủ).
 
 Chỉ chép tài liệu làm việc: Word, Excel, PowerPoint, PDF, CSV, RTF, OpenDocument; không quá 100 MB; không file tạm của Office, không file tên
@@ -10,13 +10,23 @@ như mật khẩu hay cookie, không thư mục ẩn hay của hệ thống, kh�
 Không trùng: thư mục làm việc đã có đúng nội dung đó (người dùng đã tự kéo vào) thì không chép; gốc được dời vào thư mục làm việc sau khi đã
 chép thì bỏ bản chép. Người dùng xoá bản chép trong Ngoai-thu-muc thì thôi chép file đó, tới khi gốc được sửa lại.
 Mỗi lượt chép tối đa 300 MB, ổ còn dưới 2 GB thì thôi. Sổ nằm ở %LOCALAPPDATA%\\BanViec, ngoài thư mục làm việc.
+
+File nhạy cảm không chép, thà sót còn hơn lấy nhầm (cần cho công việc thì người dùng tự kéo vào thư mục làm việc):
+- thư mục tên Riêng, Riêng tư, Cá nhân, Mật, Bí mật, Gia đình, Private, Personal, Confidential, Không lấy (ở tầng nào cũng vậy);
+- tên file mang dấu giấy tờ tuỳ thân (CCCD, CMND, căn cước, hộ chiếu, hộ khẩu, khai sinh, kết hôn), tiền riêng (sao kê, thẻ tín dụng,
+  sổ tiết kiệm), lương (bảng lương, phiếu lương), sức khoẻ (bệnh án, xét nghiệm, đơn thuốc), lý lịch, mật khẩu;
+- bảng tính, văn bản có chữ của bảng lương bên trong (thực lĩnh, lương cơ bản, tổng lương) dù tên file là gì.
+Người dùng bấm Không lấy (một file hay cả thư mục) thì bản chép bị bỏ và không bao giờ chép lại. Bản đã chép mà nay thành nhạy cảm cũng bị bỏ.
 """
 import hashlib
 import json
 import os
+import re
 import shutil
 import threading
 import time
+import unicodedata
+import zipfile
 
 import giu_tam
 
@@ -31,6 +41,54 @@ BO_THU_MUC = {'my music', 'my pictures', 'my videos', 'custom office templates',
               '__pycache__', 'appdata', '$recycle.bin', 'windowspowershell', 'powershell'}
 TOI_DA_TEP, TOI_DA_LUOT, CON_TRONG, TOI_DA_SO = 100 * 2 ** 20, 300 * 2 ** 20, 2 * 2 ** 30, 50000
 _AN = 0x2 | 0x4 | 0x1000 | 0x40000 | 0x400000      # ẩn, hệ thống, ngoại tuyến, chỉ nằm trên mây (mở ra hay đọc vào là tải về)
+# File nhạy cảm (so trên chữ đã bỏ dấu, chữ thường, chỉ còn chữ và số). Thư mục: tên đúng bằng, hay bắt đầu bằng, một cụm dưới đây.
+THU_MUC_RIENG = ('rieng', 'rieng tu', 'ca nhan', 'bi mat', 'gia dinh', 'private', 'personal', 'confidential', 'khong lay', 'khong dong bo')
+TEN_NHAY = re.compile(r'(^| )(cccd|cmnd|can cuoc|chung minh nhan dan|ho chieu|passport|ho khau|khai sinh|ket hon|ly hon|sao ke|bank statement|'
+                      r'the tin dung|credit card|so tiet kiem|bang luong|phieu luong|luong thang|tien luong|ung luong|quy luong|payslip|salary|'
+                      r'benh an|xet nghiem|don thuoc|ket qua kham|so yeu ly lich|ly lich|resume|rieng tu|private|personal|mat khau|password)( |$)')
+CHU_NHAY = ('thuc linh', 'thuc lanh', 'luong co ban', 'tong luong', 'luong thuc nhan', 'tam ung luong')     # chữ của bảng lương bên trong file
+_ZIP = {'.docx', '.docm', '.dotx', '.xlsx', '.xlsm', '.pptx', '.pptm', '.odt', '.ods', '.odp'}
+
+
+def khong_dau(s):
+    s = unicodedata.normalize('NFD', str(s)).replace('đ', 'd').replace('Đ', 'D')
+    s = ''.join(c for c in s if not unicodedata.combining(c)).lower()
+    return ' '.join(re.findall(r'[0-9a-z]+', s))
+
+
+def thu_muc_rieng(ten):
+    t = khong_dau(ten)
+    return t == 'mat' or any(t == p or t.startswith(p + ' ') for p in THU_MUC_RIENG)
+
+
+def ten_nhay(ten):
+    return bool(TEN_NHAY.search(khong_dau(os.path.splitext(ten)[0])))
+
+
+def chu_nhay(p):
+    """Đọc chữ bên trong (Word, Excel, PowerPoint, OpenDocument, CSV, RTF; không đọc PDF): có chữ của bảng lương thì là nhạy cảm."""
+    duoi = os.path.splitext(p)[1].lower()
+    chu = []
+    try:
+        if duoi in _ZIP:
+            with zipfile.ZipFile(p) as z:
+                con = 3 * 2 ** 20
+                for n in z.namelist():
+                    if n.endswith('.xml') and (n.startswith(('word/', 'ppt/slides/')) or n in ('xl/sharedStrings.xml', 'content.xml')):
+                        with z.open(n) as f:
+                            b = f.read(con)
+                        con -= len(b)
+                        chu.append(re.sub(r'<[^>]+>', ' ', b.decode('utf-8', 'ignore')))
+                        if con <= 0:
+                            break
+        elif duoi in ('.csv', '.rtf'):
+            with open(p, 'rb') as f:
+                b = f.read(2 ** 20)
+            chu.append(b.decode('utf-8', 'ignore'))
+    except (OSError, zipfile.BadZipFile, RuntimeError, ValueError):
+        return False
+    t = ' %s ' % khong_dau(' '.join(chu))
+    return any(' %s ' % c in t for c in CHU_NHAY)
 
 
 def _thu_muc_windows(ma):
@@ -81,12 +139,16 @@ class Ngoai:
         self.thu_muc, self.so_file = thu_muc, so_file
         self.nguon = nguon if nguon is not None else nguon_mac_dinh
         self.khoa = threading.Lock()
-        self.so = {'v': 1, 'tep': {}, 'bo': {}, 'moi': []}     # tep: khoá -> [giờ sửa, cỡ, lúc chép]; bo: khoá -> [giờ sửa, cỡ] thôi chép
+        self.bo_qua = self._bo_qua = 0
+        self.so = {'v': 1, 'tep': {}, 'bo': {}, 'moi': [], 'chan': [], 'nhay': {}}
+        # tep: khoá -> [giờ sửa, cỡ, lúc chép]; bo: khoá -> [giờ sửa, cỡ] thôi chép; chan: khoá file hay thư mục người dùng bấm Không lấy;
+        # nhay: khoá -> [giờ sửa, cỡ] đã đọc thấy là nhạy cảm (khỏi đọc lại)
         try:
             with open(so_file, encoding='utf-8') as f:
                 j = json.load(f)
             if isinstance(j, dict) and isinstance(j.get('tep'), dict) and isinstance(j.get('bo'), dict):
-                self.so.update(tep=j['tep'], bo=j['bo'], moi=j.get('moi') if isinstance(j.get('moi'), list) else [])
+                self.so.update(tep=j['tep'], bo=j['bo'], moi=j.get('moi') if isinstance(j.get('moi'), list) else [],
+                               chan=[x for x in j.get('chan') or [] if isinstance(x, str)], nhay=j.get('nhay') if isinstance(j.get('nhay'), dict) else {})
         except (OSError, ValueError):
             pass
 
@@ -115,10 +177,16 @@ class Ngoai:
                     continue
                 if (sau < tang and not d.startswith(('.', '$', '~')) and d.lower() not in BO_THU_MUC and not _an(st)
                         and not os.path.islink(p) and not self._trong(p)):
+                    if thu_muc_rieng(d):
+                        self._bo_qua += 1
+                        continue
                     giu.append(d)
             ds[:] = giu
             for f in fs:
                 if os.path.splitext(f)[1].lower() not in DUOI or giu_tam.bo_qua(f):
+                    continue
+                if ten_nhay(f):
+                    self._bo_qua += 1
                     continue
                 p = os.path.join(thu, f)
                 try:
@@ -150,6 +218,7 @@ class Ngoai:
         """Một lượt: chép tài liệu mới hay vừa sửa ngoài thư mục làm việc vào Ngoai-thu-muc. Trả về số file vừa chép."""
         now = time.time() if now is None else now
         cac = [(ten, goc, tang) for ten, goc, tang in self.nguon() if os.path.isdir(goc)]
+        self._bo_qua = 0
         thay, da_di = {}, {ten for ten, _g, _t in cac}
         for ten, goc, tang in cac:
             thay.update(self._di(ten, goc, tang))
@@ -176,6 +245,23 @@ class Ngoai:
 
         chep, dem, doi = 0, 0, False
         with self.khoa:
+            chan = tuple(self.so['chan'])
+            for k in list(thay):            # người dùng bấm Không lấy; hay chữ bên trong là của bảng lương: không chép, bản đã chép thì bỏ
+                p, mt, co = thay[k]
+                nh = self.so['nhay'].get(k)
+                if nh is None or nh[:2] != [mt, co]:
+                    nh = self.so['nhay'][k] = [mt, co, chu_nhay(p)]
+                    doi = True
+                if any(k == c or k.startswith(c + '/') for c in chan):
+                    del thay[k]
+                elif nh[2]:
+                    del thay[k]
+                    self._bo_qua += 1
+            goc_cua = {t: g for t, g, _n in cac}
+            for k in [k for k in self.so['tep'] if k not in thay and k.split('/')[0] in goc_cua]:
+                if os.path.exists(os.path.join(goc_cua[k.split('/')[0]], *k.split('/')[1:])):
+                    self._bo(k)             # gốc còn đó mà nay không được chép (nhạy cảm, Không lấy): bỏ bản chép, gốc để nguyên
+                    doi = True
             for k, (p, mt, co) in sorted(thay.items()):
                 dich = os.path.join(dich_goc, *k.split('/'))
                 r = self.so['tep'].get(k)
@@ -203,7 +289,7 @@ class Ngoai:
                 dem += 1
                 self.so['tep'][k] = [mt, co, int(now)]
                 self.so['bo'].pop(k, None)
-                self.so['moi'] = ([{'ten': k.split('/')[-1], 'cho': k.rsplit('/', 1)[0], 'luc': int(now)}] + self.so['moi'])[:20]
+                self.so['moi'] = ([{'k': k, 'ten': k.split('/')[-1], 'cho': k.rsplit('/', 1)[0], 'luc': int(now)}] + [x for x in self.so['moi'] if x.get('k') != k])[:20]
                 doi = True
             # gốc không còn ở chỗ cũ: được dời vào thư mục làm việc (đúng nội dung) thì bỏ bản chép cho khỏi trùng; xoá hay dời đi chỗ khác thì giữ
             for k in [k for k in self.so['tep'] if k not in thay and k.split('/')[0] in da_di]:
@@ -218,13 +304,49 @@ class Ngoai:
             for k in [k for k in self.so['bo'] if k not in thay and k.split('/')[0] in da_di]:
                 del self.so['bo'][k]
                 doi = True
+            for k in [k for k in self.so['nhay'] if k.split('/')[0] in goc_cua and not os.path.exists(os.path.join(goc_cua[k.split('/')[0]], *k.split('/')[1:]))]:
+                del self.so['nhay'][k]
+                doi = True
+            self.bo_qua = self._bo_qua
             if doi:
                 self._luu()
         return dem
 
+    def _bo(self, k):          # gọi khi đang giữ khoa: bỏ bản chép của một file (chỉ bản trong Ngoai-thu-muc; gốc để nguyên)
+        goc = os.path.join(self.thu_muc, THU_MUC)
+        p = os.path.join(goc, *k.split('/'))
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+        d = os.path.dirname(p)
+        while os.path.normcase(d) != os.path.normcase(goc) and os.path.normcase(d).startswith(os.path.normcase(goc)):
+            try:
+                os.rmdir(d)                 # thư mục chỉ còn trống thì bỏ; còn file thì thôi
+            except OSError:
+                break
+            d = os.path.dirname(d)
+        self.so['tep'].pop(k, None)
+        self.so['moi'] = [x for x in self.so['moi'] if x.get('k') != k]
+
+    def khong_lay(self, k, ca_thu_muc=False):
+        """Người dùng bấm Không lấy: bỏ bản chép, không bao giờ chép lại file đó (hay cả thư mục chứa nó)."""
+        k = str(k).strip('/')
+        if not k or '..' in k.split('/') or k.split('/')[0] not in {t for t, _m, _d, _s in NGUON}:
+            raise ValueError('Không rõ file nào.')
+        c = k.rsplit('/', 1)[0] if ca_thu_muc and k.count('/') >= 2 else k      # cả thư mục: thư mục chứa file, không bao giờ cả Desktop
+        with self.khoa:
+            if c not in self.so['chan']:
+                self.so['chan'].append(c)
+            for x in [x for x in self.so['tep'] if x == c or x.startswith(c + '/')]:
+                self._bo(x)
+            self._luu()
+        return c
+
     def xem(self):
         with self.khoa:
-            return {'so': len(self.so['tep']), 'moi': list(self.so['moi'][:5]), 'thu_muc': THU_MUC}
+            return {'so': len(self.so['tep']), 'moi': [x for x in self.so['moi'] if x.get('k')][:8], 'thu_muc': THU_MUC, 'bo_qua': self.bo_qua,
+                    'chan': len(self.so['chan'])}
 
     def vong(self, ghi=lambda s: None):
         loi = ''
