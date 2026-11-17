@@ -772,12 +772,51 @@ def xu_ly(kho, db, nguoi, phieu):
 
 
 # ---------- đặt tên và xếp mục: đầu não đọc nội dung, mã ở đây kiểm rồi mới ghi vào sổ ----------
-def can_gan(db, n=GAN_MOI_LAN):
-    """Tài liệu chưa có tên rõ ràng: [(id, đường dẫn, tên file, chữ đã đọc được)]."""
+def nhay_cam(duong, khu='', chu=''):
+    """Giấy tờ nhạy cảm thì không đưa cho đầu não (không ra khỏi máy chủ): kho mật; tên file hay một thư mục chứa nó mang dấu lương,
+    chấm công, nhân sự, giấy tờ cá nhân (CCCD, hộ chiếu, lý lịch), giấy tờ pháp lý, kế toán; thư mục mật, riêng, cá nhân;
+    hoặc chữ trong file mang dấu bảng lương. Trả về mục đoán được (để xếp không cần đầu não), hay rỗng khi không nhạy cảm."""
+    phan = [p for p in str(duong).replace('\\', '/').split('/') if p]
+    thu, ten = phan[:-1], (os.path.splitext(phan[-1])[0] if phan else '')
+    loai = next((x for x in (loai_theo_ten(p) for p in [ten] + thu[::-1]) if x), '')
+    if khu == 'mat' or loai in KIN_DRIVE:
+        return loai or 'Khác'
+    for p in thu + [ten]:
+        t = _cum(p)
+        if ' ke toan ' in t or t.strip() in KIN_THU_MUC:
+            return loai or 'Khác'
+    dau = loai_theo_ten((chu or '')[:400])          # tiêu đề ở đầu file: "BẢNG CHẤM CÔNG", "HỢP ĐỒNG LAO ĐỘNG", "Căn cước công dân"...
+    if dau in KIN_DRIVE:
+        return dau
+    t = _cum((chu or '')[:30000])
+    if any(' %s ' % x in t for x in LUONG_MANH) or sum(1 for x in LUONG_YEU if ' %s ' % x in t) >= 2:
+        return 'Bảng lương'
+    return ''
+
+
+def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
+    """Tài liệu chưa có tên rõ ràng để nhờ đầu não: [(id, đường dẫn, tên file, chữ đã đọc được)].
+    Giấy tờ nhạy cảm (nhay_cam) thì không đưa: xếp mục theo tên ngay ở đây, giữ tên file, tìm theo tên và chữ trong file vẫn được."""
     c = mo(db)
     try:
-        rs = c.execute('SELECT tl.id, tl.duong, tl.ten, tim.chu FROM tl JOIN tim ON tim.rowid = tl.id WHERE tl.gan = 0 ORDER BY tl.mtime DESC LIMIT ?', (n,)).fetchall()
-        return [(r[0], r[1], r[2], r[3] or '') for r in rs]
+        ra = []
+        while len(ra) < n:
+            rs = c.execute('SELECT tl.id, tl.duong, tl.ten, tim.chu, tl.khu FROM tl JOIN tim ON tim.rowid = tl.id WHERE tl.gan = 0 ORDER BY tl.mtime DESC LIMIT ?',
+                           (n * 3,)).fetchall()
+            if not rs:
+                break
+            kin = 0
+            for r in rs:
+                loai = nhay_cam(r[1], r[4], r[3] or '')
+                if loai:
+                    c.execute("UPDATE tl SET nhan='', loai=?, tom='', gan=1, gan_luc=? WHERE id=?", (loai, now_ts or time.time(), r[0]))
+                    kin += 1
+                elif len(ra) < n and all(x[0] != r[0] for x in ra):
+                    ra.append((r[0], r[1], r[2], r[3] or ''))
+            c.commit()
+            if not kin:
+                break
+        return ra
     finally:
         c.close()
 
