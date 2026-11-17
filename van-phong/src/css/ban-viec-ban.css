@@ -171,3 +171,17 @@
 .may-drive{margin-top:16px}.may-drive>.fine{max-width:80ch;margin:0 0 8px;color:var(--muted)}
 .dr-tt{margin:0 0 10px;font-size:14px;line-height:1.5}.dr-tt.loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
 .may-drive [hidden]{display:none}
+/* thư mục được chia sẻ: máy chủ giữ bản, bàn nhìn rồi lấy */
+.ctm{margin:24px 0 0;padding:16px 16px 18px;border:1px solid var(--hl);border-radius:12px;background:var(--panel)}.ctm[hidden]{display:none}
+.ctm h3{font-weight:600;font-size:15px;margin:0 0 4px}
+.ctm>.fine{max-width:80ch;margin:0 0 10px;color:var(--muted)}
+#ctm-tim{width:100%;max-width:520px;margin:0 0 12px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--fg);font:inherit}
+.ctm-ds details{margin:0 0 8px;border-radius:10px;background:var(--panel2)}
+.ctm-ds summary{cursor:pointer;padding:10px 12px;font-weight:600;font-size:14px}.ctm-ds summary small{font-weight:400;color:var(--muted)}
+.ctm-ds ul{margin:0;padding:0 8px 8px;list-style:none;max-height:420px;overflow:auto}
+.ctm-ds li{display:flex;align-items:center;gap:12px;padding:6px 4px 6px 8px;border-top:1px solid var(--hl)}
+.ctm-ds li .nd{flex:1;min-width:0;display:flex;flex-direction:column}
+.ctm-ds li .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.ctm-ds li .tm{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctm-ds li .btn{flex:none}
+.ctm-ds .het{padding:8px 12px;font-size:13px;color:var(--muted)}

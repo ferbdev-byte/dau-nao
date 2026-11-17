@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Lấy lại file xoá nhầm: máy chủ báo đúng bàn đã xoá, Bàn Việc bấm Lấy lại, bản cũ Syncthing giữ trên máy chủ về đúng chỗ cũ.
 Xoá hàng loạt là báo động. Phiếu xin của bàn là dữ liệu: máy chủ chỉ chép lại file nó đã ghi là bàn đó mất, và không đè file nào."""
+from pathlib import Path
+
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
 
@@ -401,8 +403,12 @@ class ChiaMucDriveChung(unittest.TestCase):
         srv.CS_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'cs.json')
         mc.chia_se.CS.update(muc={}, phieu={})
         mc.dong_bo.st_day = lambda *a, **k: None
+        mc.chia_se.CS_DANG.clear()
         for b in ('An', 'Binh'):
-            for d in ('drive-chung', 'drive-chung-tra'):
+            for d in ('Google-Drive', 'Tai-lieu-nhan'):
+                p = os.path.join(KHO, 'Nhan-vien', b, d)
+                self.addCleanup(shutil.rmtree, p, True)
+            for d in ('drive-chung', 'drive-chung-tra', 'thu-muc-chung', 'xin-chung', 'xin-chung-tra'):
                 p = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, d)
                 shutil.rmtree(p, ignore_errors=True)
                 self.addCleanup(shutil.rmtree, p, True)
@@ -418,7 +424,34 @@ class ChiaMucDriveChung(unittest.TestCase):
         for b, duoi, them in (('Binh', '000a', ds[1:]), ('An', '000b', ds)):
             viet(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung', '%s-%s.json' % (nhan(now), duoi)), json.dumps({'v': 1, 'ds': them}))
             srv.cs_tick(now)
-        doc = lambda b: json.load(open(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung-tra', os.listdir(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung-tra'))[0]), encoding='utf-8'))
+        doc = lambda b: json.loads(Path(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung-tra', os.listdir(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-chung-tra'))[0])).read_text(encoding='utf-8'))
         self.assertEqual(doc('Binh')['cua_ban'], ['1ZzYyXxWwVvU'])
         self.assertEqual((doc('An')['cua_ban'], doc('An')['ban_khac']), (['1AbCdEfGhIjK'], [{'id': '1ZzYyXxWwVvU', 'ten': 'Bao gia.xlsx', 'ban': 'Binh'}]))
         self.assertEqual(srv.cs_chia('An', ds, now + 8 * 86400)['cua_ban'], ['1AbCdEfGhIjK', '1ZzYyXxWwVvU'])   # Binh bảy ngày không báo lại: giao An
+
+    def test_ban_khong_giu_van_nhin_va_lay_duoc(self):
+        """A nghỉ, share cho An và Binh; An giữ bản trên máy chủ. Binh nhìn cả thư mục trên Bàn Việc và lấy file mình cần, không phải nhớ tên."""
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hồ sơ của A', 'muc': True}]
+        g = os.path.join(KHO, 'Nhan-vien', 'An', 'Google-Drive', 'Duoc-chia-se', 'Hồ sơ của A')
+        viet(os.path.join(g, 'Khach hang', 'Hop dong Hoa Phat.docx'), 'hợp đồng')
+        viet(os.path.join(g, 'Bang gia 2026.xlsx'), 'bảng giá')
+        mc.chia_se.cs_chia('An', ds, now)
+        mc.chia_se.cs_chia('Binh', ds, now)
+        mc.chia_se.cs_chia('Minh', [{'id': '1ZzYyXxWwVvU', 'ten': 'Khác', 'muc': True}], now)
+        srv.cs_dang(now)
+        nha = os.path.join(KHO, 'Nhan-vien', 'Binh')
+        dm = thu_muc_chung.danh_muc(nha)
+        self.assertEqual([(m['ten'], m['ban'], sorted(x['duong'] for x in m['ds'])) for m in dm], [('Hồ sơ của A', 'An', ['Bang gia 2026.xlsx', 'Khach hang/Hop dong Hoa Phat.docx'])])
+        self.assertEqual(thu_muc_chung.tom(nha), {'so_muc': 1, 'so_tep': 2})
+        ma = thu_muc_chung.xin(nha, '1AbCdEfGhIjK', 'Khach hang/Hop dong Hoa Phat.docx')
+        self.assertRaises(ValueError, thu_muc_chung.xin, nha, '1AbCdEfGhIjK', '../../Minh/bang-luong.xlsx')
+        srv.cs_tick_lay(now)
+        tra = thu_muc_chung.tra(nha, ma)
+        self.assertEqual(tra['tt'], 'da-giao')
+        with open(os.path.join(nha, 'Tai-lieu-nhan', 'Hop dong Hoa Phat.docx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'hợp đồng')
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'duong': '../../../Binh/x'}, now)['tt'], 'khong-duoc')
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1ZzYyXxWwVvU', 'duong': 'x'}, now)['tt'], 'khong-duoc')          # không được chia sẻ mục đó
+        srv.cs_dang(now + 60)
+        self.assertEqual(len(os.listdir(os.path.join(nha, '_hop-thu', 'thu-muc-chung'))), 1)                       # danh mục không đổi: không gửi lại

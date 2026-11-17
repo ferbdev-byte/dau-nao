@@ -34,7 +34,8 @@ PHIEN_BAN = 31
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
     31: ['Google Drive: file người khác chia sẻ cho nhiều người (ví dụ người nghỉ việc share cho cả bạn và đồng nghiệp) chỉ một người lấy về máy chủ, không còn bị trùng.',
-         'Mục Google Drive của tôi kể ra mục chia sẻ nào đồng nghiệp đã lấy về giúp.'],
+         'Mục Google Drive của tôi kể ra mục chia sẻ nào đồng nghiệp đã lấy về giúp.',
+         'Trang Giấy tờ có mục Thư mục được chia sẻ: nhìn cả thư mục người khác chia sẻ cho bạn (máy chủ giữ bản, kể cả khi người đó đã nghỉ), tìm theo tên, bấm Lấy về.'],
     30: ['Bàn Việc có biểu tượng ở khay cạnh đồng hồ: bấm vào là mở. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.',
          'Thẻ Máy này có mục Google Drive của tôi: nối một lần là Drive của bạn được chép về máy chủ công ty, đóng tài khoản Google rồi tài liệu vẫn còn.'],
     29: ['Lỡ xoá file lúc chưa kịp về máy chủ (vừa tạo, hay máy đang mất mạng) vẫn lấy lại được: Bàn Việc giữ tạm bản của mỗi file vừa lưu ngay trên máy này.',
