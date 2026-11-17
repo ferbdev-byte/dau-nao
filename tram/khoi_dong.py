@@ -393,6 +393,44 @@ def st_may_nay(duong, body=None, method=None):
 _ST_MA = {}
 
 
+def st_ma(thu_muc):
+    """Mã Syncthing của thư mục làm việc trên máy này (đọc từ cấu hình Syncthing), hoặc None."""
+    ma = _ST_MA.get(thu_muc)
+    if not ma:
+        dich = os.path.normcase(os.path.normpath(thu_muc))
+        for tep in st_tep():
+            try:
+                root = ET.parse(tep).getroot()
+            except Exception:
+                continue
+            for f in root.findall('folder'):
+                if os.path.normcase(st_duong(f.get('path', ''), tep)) == dich and f.get('id'):
+                    ma = _ST_MA[thu_muc] = f.get('id')
+                    break
+            if ma:
+                break
+    return ma
+
+
+def st_chan_xoa(thu_muc):
+    """Máy chủ xoá bản của nó thì file trên máy này không được mất theo: bật ignoreDelete cho thư mục làm việc trong Syncthing của máy này.
+    Máy này vẫn nhận file mới và bản sửa từ máy chủ; xoá trên máy này vẫn báo về máy chủ như cũ (máy chủ giữ bản cũ). Thư mục Chung không đổi.
+    Trả về True khi chặn đang bật."""
+    import urllib.parse
+    try:
+        ma = st_ma(thu_muc)
+        if not ma:
+            return False
+        duong = '/rest/config/folders/' + urllib.parse.quote(ma, safe='')
+        f = st_may_nay(duong)
+        if isinstance(f, dict) and f.get('ignoreDelete') is not True:
+            st_may_nay(duong, {'ignoreDelete': True}, 'PATCH')
+            f = st_may_nay(duong)
+        return isinstance(f, dict) and f.get('ignoreDelete') is True
+    except Exception:
+        return False
+
+
 def st_quet_ngay(thu_muc, con=()):
     """Bảo Syncthing trên máy này quét ngay vài thư mục con của thư mục làm việc, thay vì chờ nó tự thấy (mặc định mười giây).
     Gọi sau khi Bàn Việc vừa ghi một phiếu hay một file: thứ vừa ghi lên đường về máy chủ liền. Chạy nền, hỏng thì thôi: Syncthing vẫn tự thấy như cũ."""
@@ -400,20 +438,7 @@ def st_quet_ngay(thu_muc, con=()):
 
     def lam():
         try:
-            ma = _ST_MA.get(thu_muc)
-            if not ma:
-                dich = os.path.normcase(os.path.normpath(thu_muc))
-                for tep in st_tep():
-                    try:
-                        root = ET.parse(tep).getroot()
-                    except Exception:
-                        continue
-                    for f in root.findall('folder'):
-                        if os.path.normcase(st_duong(f.get('path', ''), tep)) == dich and f.get('id'):
-                            ma = _ST_MA[thu_muc] = f.get('id')
-                            break
-                    if ma:
-                        break
+            ma = st_ma(thu_muc)
             if ma:
                 st_may_nay('/rest/db/scan?folder=' + urllib.parse.quote(ma, safe='') + ''.join('&sub=' + urllib.parse.quote(c, safe='') for c in con), {}, 'POST')
         except Exception:
@@ -964,7 +989,8 @@ def chay_ca(c, nen=False, vua_cai=False):
             if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
                 try:
                     duong, tuoi, ly_do = giao_dien.xem_may_chu()
-                    d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80]}
+                    d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80],
+                         'chan_xoa': st_chan_xoa(c['thu_muc'])}
                     may_nay = ghi_may_nay(c['thu_muc'], dict(d, **({} if d['thay'] else chan_doan(c['thu_muc']))), may_nay)
                 except Exception:
                     pass
