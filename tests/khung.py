@@ -47,12 +47,13 @@ class _CuaVao:
 
 
 srv = _CuaVao()
-from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402,F401
+from thienkhu import hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, lay_lai, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu  # noqa: E402,F401
 from thienkhu import ocr as _ocr  # noqa: E402
 _ocr.co = lambda: False      # kiểm thử không nạp mô hình OCR thật, kể cả trên máy đã cài; kiểm thử nào cần thì tự thay
 srv.SO_TAY, srv.TIEN_LE = os.path.join(TMP, 'SO-TAY.md'), os.path.join(TMP, 'tien-le.jsonl')   # sổ tay và tiền lệ thử nằm ngoài kho thử
 srv.QL_FILE, srv.HOC_FILE = os.path.join(TMP, 'quan-ly-hoi-chu.json'), os.path.join(TMP, 'hoc-tung-ban.json')   # sổ việc đã chuyển lên chủ, mốc tự học của từng bàn
 srv.DL_FILE, srv.BT_FILE = os.path.join(TMP, 'dieu-le-de-xuat.json'), os.path.join(TMP, 'bao-thieu.json')   # điều lệ soạn sẵn chờ chủ duyệt, sổ báo thiếu
+srv.LL_FILE = os.path.join(TMP, 'lay-lai.json')   # sổ file đã xoá của các bàn nằm ngoài kho thử: nhật ký thử chỉ có sự kiện
 from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402,F401
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402,F401
 from thienkhu.phong.marketing import Marketing as PhongMarketing  # noqa: E402,F401
@@ -66,6 +67,7 @@ from thienkhu.phong.so_sach import SoSach as PhongSoSach  # noqa: E402,F401
 from thienkhu.phong.ngan_hang import NganHang as PhongNganHang  # noqa: E402,F401
 from thienkhu.phong import drive as phong_drive  # noqa: E402,F401
 import gop_y as gy_bv  # noqa: E402,F401  (góp ý trên Bàn Việc)
+import lay_lai as ll_bv  # noqa: E402,F401  (file đã xoá trên Bàn Việc; lay_lai ở trên là quy tắc của máy chủ)
 from thienkhu import gop_y  # noqa: E402,F401
 import ngan_hang as nh_bv  # noqa: E402,F401  (tiền ngân hàng chờ giải trình trên Bàn Việc; ngan_hang ở trên là mô-đun của máy chủ)
 tai_khoan.VONG = 100000   # kiểm thử băm ít vòng cho nhanh; bản thật dùng 600.000 vòng

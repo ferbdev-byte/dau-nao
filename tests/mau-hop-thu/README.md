@@ -17,5 +17,6 @@ Máy chủ (`van-phong/thienkhu`) và Bàn Việc (`tram`) không dùng chung m�
 | `tai-khoan/*.json`, `mat-khau/*.json` | Trung tâm cấp, Bàn Việc ghi mật khẩu riêng | Bên kia |
 | `ngan-hang/<tháng>/*.json`, `giai-trinh/<tháng>/*.json` | Trung tâm đặt khoản, Bàn Việc ghi lời giải trình | Bên kia |
 | `cap-nhat/phien-ban.json` | Trung tâm (`hop_thu.dat_ban_moi`) | Bàn Việc |
+| `da-xoa/*.json`, `lay-lai/*.json`, `lay-lai-tra/*.json` | Trung tâm báo file đã xoá, Bàn Việc xin lấy lại, trung tâm trả lời | Bên kia |
 
 Mật khẩu trong `tai-khoan` và `mat-khau` là mật khẩu mẫu chỉ dùng trong kiểm thử. File `cap-nhat/Tram.exe` không nằm ở đây: kiểm thử tự viết nó từ một hằng số mà mã băm trong `phien-ban.json` khớp.

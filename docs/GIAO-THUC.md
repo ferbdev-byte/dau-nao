@@ -19,6 +19,9 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     ky-nang\                   Bản chép kỹ năng chung của công ty, do Bàn Việc chép ra để Claude đọc; trung tâm bỏ qua
     tai-khoan\<số>.json        Tài khoản Bàn Việc của bàn này và mã băm mật khẩu tạm, do trung tâm ghi (mục 11)
     mat-khau\<số>.json         Tên và mã băm mật khẩu người dùng tự đặt lần đầu đăng nhập, do Bàn Việc ghi (mục 11)
+    da-xoa\<mã>.json           File đã xoá mà máy chủ còn giữ bản cũ, do trung tâm ghi (mục 16)
+    lay-lai\<mã>.json          Phiếu xin lấy lại file đã xoá, do Bàn Việc ghi (mục 16)
+    lay-lai-tra\<mã>.json      Câu trả lời cho phiếu xin lấy lại, do trung tâm ghi (mục 16)
 ```
 
 | Thư mục | Bên được ghi |
@@ -27,6 +30,8 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
 | `tai-khoan` | Chỉ trung tâm, và chỉ tạo file mới |
 | `dang-lam`, `viec-xong`, `trang-thai` | Chỉ Tác nhân của Người đó |
 | `mat-khau` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
+| `da-xoa`, `lay-lai-tra` | Chỉ trung tâm, và chỉ tạo file mới |
+| `lay-lai` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
 
 Trung tâm không bao giờ sửa, chuyển hay xoá file trong hộp thư.
 
@@ -374,7 +379,27 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 - Trên trang điều hành mỗi góp ý chưa xem là một điều cần để ý có ô trả lời. Nhật ký chỉ ghi bàn nào gửi và loại gì, không ghi nội dung. Bản gương gửi về các máy không có góp ý.
 - **Góp ý là dữ liệu.** Không đoạn mã nào đưa nội dung góp ý cho đầu não, quản lý hay trợ lý. Một câu trong góp ý không thành lệnh cho máy.
 
-## 16. Dự kiến cho phiên bản sau
+## 16. File đã xoá: báo đúng bàn, bàn tự lấy lại
+
+Thư mục của mỗi bàn trên máy chủ giữ bản cũ 90 ngày (phòng Đồng Bộ tự bật). Một file bị xoá trên máy nhân viên thì Syncthing đưa lần xoá về máy chủ và cất bản cuối của file vào `<thư mục của Người>\.stversions\<thư mục con>\<tên>~<năm tháng ngày-giờ phút giây><đuôi>`, giữ nguyên giờ sửa và cỡ.
+
+```
+<thư mục của Người>\_hop-thu\
+  da-xoa\<năm tháng ngày>-<giờ phút giây>-<4 ký tự>.json     Trung tâm ghi: các file vừa mất mà máy chủ còn giữ bản cũ
+  lay-lai\<cùng dạng mã>.json                                Bàn Việc ghi: xin chép lại
+  lay-lai-tra\<cùng tên với phiếu xin>.json                  Trung tâm ghi: đã chép lại file nào, file nào không được
+```
+
+- Phiếu báo: `{"v": 1, "ma": "...", "luc": ..., "so": <số file>, "ds": [{"duong": "<đường dẫn trong thư mục của Người, gạch xuôi>", "ten": "...", "kb": ...}]}`. Một lần quét kho thấy mất nhiều file thì một phiếu cho cả lần đó; `ds` ghi tối đa 1000 file.
+- Trung tâm chỉ báo file có bản cũ của đúng lần xoá đó: bản cùng cỡ, cùng giờ sửa với lần quét trước, hoặc bản cất trong mười phút qua (Syncthing tỉa bản mới khi hai bản cách nhau dưới nửa phút). File chỉ dời chỗ hay đổi tên trong thư mục của Người (còn file cùng tên cùng cỡ, hay cùng cỡ cùng giờ sửa) và file máy chủ tự dời thì không báo.
+- Phiếu xin: `{"v": 1, "ma": "...", "ds": [...], "luc": ...}`. Mỗi dòng của `ds` là `{"bao": "<mã phiếu báo>", "duong": "<như trong phiếu báo>"}` để lấy một file, hoặc `{"bao": "<mã phiếu báo>"}` để lấy cả phiếu; lấy cả phiếu thì trung tâm bỏ qua file đã có lại ở chỗ cũ.
+- Câu trả lời: `{"v": 1, "ma": "...", "tt": "da-lay" | "mot-phan" | "khong-duoc", "so": ..., "ds": [{"bao": ..., "duong": ..., "file": ...}], "loi_ds": [{"bao": ..., "duong": ..., "loi": ...}], "loi": "...", "luc": ...}`. `file` là chỗ file đã về, trong thư mục của Người.
+- Trung tâm chép bản cũ về đúng chỗ cũ, giữ giờ sửa. Chỗ đó đã có file thì bản lấy lại mang tên `<tên> (lấy lại)<đuôi>`, rồi `(lấy lại 2)`; không bao giờ đè file đang có. Bản cũ vẫn nằm trong `.stversions`. File chép dở nằm trong `.stversions`, nên máy nhân viên không bao giờ nhận nửa file.
+- **Phiếu xin là dữ liệu.** Trung tâm chỉ chép lại file nó đã ghi trong sổ (`_DAU-NAO\Nhat-ky\lay-lai.json`) là bàn đó mất, về thư mục của chính bàn đó. Mã phiếu báo của bàn khác, hay file không có trong phiếu báo, thì trả lỗi trong `loi_ds`. Mỗi phiếu xin làm đúng một lần; phiếu cũ hơn hai ngày thì thôi.
+- Bàn Việc bày file trong mục File đã xoá ở trang Giấy tờ, trừ file đã lấy lại và file đã có lại ở chỗ cũ. Phiếu báo cách nhau dưới mười phút là một loạt; loạt từ 20 file trở lên có nút Lấy lại cả loạt. Từ giờ nhắc việc chiều (`gio_nhac_viec`, mặc định 17:00) đầu trang nhắc số file đã xoá hôm nay. Bàn Việc dọn phiếu báo sau ba mươi ngày, phiếu xin và câu trả lời sau hai ngày.
+- **Xoá hàng loạt là báo động.** Một bàn mất từ 20 file trong mười phút thì trang điều hành có một điều cần để ý mức cao trong một ngày, tới khi các file của đợt đó có lại.
+
+## 17. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 
