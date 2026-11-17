@@ -99,7 +99,14 @@ def _duoc_lay(chu, duoc):
     return bool(chu) and (chu in duoc or any(d.startswith('@') and chu.endswith(d) for d in duoc))
 
 
-def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=()):
+def cs_link():
+    """Thư mục, file Drive công ty chọn lấy theo link (cau-hinh.json drive_link: một link hay danh sách link). Trả về tập mã."""
+    v = dict(load_conf(CONF_KHO), **load_conf()).get('drive_link') or []
+    v = [v] if isinstance(v, str) else v if isinstance(v, list) else []
+    return {m for m in (tai_lieu.link_drive(x)[1] or (str(x).strip() if _CS_ID.match(str(x).strip()) else None) for x in v) if m}
+
+
+def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=(), chon_link=()):
     """Chia các mục một bàn vừa báo. Trả về câu trả lời {cua_ban: [mã], ban_khac: [{id, ten, ban}], thu_muc: {mã: tên thư mục}}.
     cua_toi: mọi thư mục trong Drive của tôi của bàn đó [{id, duong}]: bàn đó đã kéo cả Drive của mình, nên thư mục nào trong đó mà bàn khác
     được chia sẻ thì xem bản của bàn này, không kéo thêm. Người sở hữu được ưu tiên giữ bản."""
@@ -107,7 +114,8 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=()):
     cty, ct = cs_cau_hinh()
     chon = {str(x).strip().lower()[:200] for x in list(chon)[:20] if '@' in str(x)}    # tài khoản người dùng bàn này tự chọn lấy (người giao lại tài liệu)
     duoc = cty | chon
-    ct = ct is True or ban in ct
+    link = cs_link() | {str(x) for x in list(chon_link)[:20] if _CS_ID.match(str(x))}   # có chọn theo link: chỉ lấy đúng các mã đó, không xét chủ sở hữu
+    ct = (ct is True or ban in ct) and not link
     if not ct:
         cua_toi = ()                  # Drive của tôi của bàn này không lấy: không nhận làm bản của người sở hữu
     with cs_lock:
@@ -132,7 +140,7 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=()):
             if not isinstance(x, dict) or not _CS_ID.match(str(x.get('id', ''))):
                 continue
             ma, ten = str(x['id']), ' '.join(str(x.get('ten', '')).split())[:200]
-            if not _duoc_lay(x.get('chu'), duoc):      # chủ sở hữu không phải tài khoản được giao lại: không lấy, không cho xem
+            if (ma not in link) if link else not _duoc_lay(x.get('chu'), duoc):   # ngoài link đã chọn, hay chủ sở hữu không phải tài khoản được giao lại: không lấy, không cho xem
                 bo_qua.append({'ten': ten, 'chu': str(x.get('chu') or '')[:200]})
                 continue
             e = CS['muc'].get(ma)
@@ -178,7 +186,7 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=()):
                             'chu': '%s là người sở hữu “%s”: máy chủ giữ bản của %s từ nay'}[loai] % ((ban, ten, ban) if loai == 'chu' else (ban, ten)), owner=ban)
     if drive_xong():                    # đã chuyển trọn lên máy chủ: bàn thôi kéo (bản đã kéo vẫn giữ, vẫn xem được trên máy chủ)
         return {'cua_ban': [], 'ban_khac': khac, 'thu_muc': {}, 'chu_duoc': sorted(duoc), 'chu_cty': sorted(cty), 'cua_toi': False, 'bo_qua': bo_qua[:50], 'xong': True}
-    return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm, 'chu_duoc': sorted(duoc), 'chu_cty': sorted(cty), 'cua_toi': ct, 'bo_qua': bo_qua[:50]}
+    return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm, 'chu_duoc': sorted(duoc), 'chu_cty': sorted(cty), 'cua_toi': ct, 'bo_qua': bo_qua[:50], 'theo_link': bool(link)}
 
 
 def cs_tick(now=None):
@@ -207,9 +215,10 @@ def cs_tick(now=None):
                 cua_toi = j.get('cua_toi') if isinstance(j, dict) and isinstance(j.get('cua_toi'), list) else []
                 chon = j.get('chon_chu') if isinstance(j, dict) and isinstance(j.get('chon_chu'), list) else []
                 sach = j.get('sach') if isinstance(j, dict) and isinstance(j.get('sach'), list) else []
+                lk = j.get('chon_link') if isinstance(j, dict) and isinstance(j.get('chon_link'), list) else []
             except (OSError, ValueError):
-                ds, cua_toi, chon, sach = [], [], [], []
-            tra = dict(cs_chia(ban, ds, now, cua_toi, chon, sach[:2000]), v=1, ma=ma, luc=int(now))
+                ds, cua_toi, chon, sach, lk = [], [], [], [], []
+            tra = dict(cs_chia(ban, ds, now, cua_toi, chon, sach[:2000], lk[:20]), v=1, ma=ma, luc=int(now))
             try:
                 d = os.path.join(hop, 'drive-chung-tra')
                 os.makedirs(d, exist_ok=True)
