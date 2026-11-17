@@ -1688,7 +1688,7 @@ html.lenis,html.lenis body{height:auto}
             </section>
           </div>
           <section class="khoi may-drive" aria-labelledby="may-dr-t"><header class="khoi-dau"><h3 id="may-dr-t">Google Drive của tôi</h3></header>
-            <p class="fine">Nối một lần là toàn bộ Drive của bạn, cả file người khác chia sẻ cho bạn, được chép thành file thật vào thư mục Google-Drive trong thư mục làm việc và lưu trên máy chủ công ty. Đóng tài khoản Google rồi tài liệu vẫn còn.</p>
+            <p class="fine">Nối một lần là các thư mục công ty được giao lại cho bạn (tài khoản do người điều hành chọn) được chép thành file thật vào thư mục Google-Drive và lưu trên máy chủ công ty, kể cả khi người giao đã đóng tài khoản. Drive riêng của bạn và file người khác chia sẻ cho bạn thì không lấy.</p>
             <p class="dr-tt" id="dr-tt" role="status"></p>
             <div class="nut2"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
           </section>
@@ -3499,7 +3499,9 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
   o.innerHTML=esc(tt)+(d.dang==='noi'&&d.link?' <a href="'+esc(d.link)+'" target="_blank" rel="noopener">Trình duyệt chưa mở thì bấm vào đây.</a>':'')+
     (d.loi&&!dang?(tt?'<br>':'')+'<span class="loi">'+esc(d.loi)+'</span>':'')+
     ((d.ban_khac||[]).length&&!dang?'<br>Mục được chia sẻ mà bàn khác đã lấy về máy chủ, bàn này không lấy lại cho khỏi trùng: '+d.ban_khac.slice(0,8).map(x=>esc(x.ten)+' ('+esc(x.ban)+')').join(', ')+(d.ban_khac.length>8?' và '+(d.ban_khac.length-8)+' mục khác':'')+'.':'')+
-    (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'');
+    (lon.length&&!dang?'<br>File lớn hơn 1 GB không tự lấy về, tải tay từ Drive rồi bỏ vào thư mục làm việc: '+lon.slice(0,5).map(esc).join(', ')+(lon.length>5?' và '+(lon.length-5)+' file khác':'')+'.':'')+
+    (d.noi&&!dang&&Array.isArray(d.chu_duoc)?'<br>'+(d.chu_duoc.length?'Chỉ lấy mục do '+d.chu_duoc.map(esc).join(', ')+' chia sẻ'+(d.cua_toi?', và Drive của tôi.':'; Drive riêng của bạn không lấy.'):'Người điều hành chưa chọn tài khoản nào để lấy, nên chưa lấy gì.'):'')+
+    (d.noi&&!dang&&(d.bo_qua||[]).length?'<br>Không lấy '+d.bo_qua.length+' mục người khác chia sẻ cho bạn: '+d.bo_qua.slice(0,5).map(x=>esc(x.ten)+(x.chu?' ('+esc(x.chu)+')':'')).join(', ')+(d.bo_qua.length>5?' và '+(d.bo_qua.length-5)+' mục khác':'')+'.':'');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
 function veNgoai(t){   /* file nằm ngoài thư mục làm việc đã được chép vào Ngoai-thu-muc; file nhạy cảm không chép; Không lấy */
   const n=t.ngoai;$('ng').hidden=!n;if(!n)return;

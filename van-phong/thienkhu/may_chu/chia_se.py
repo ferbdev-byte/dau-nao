@@ -2,6 +2,7 @@
 """Mục Google Drive nhiều bàn cùng được chia sẻ: chia cho đúng một bàn kéo về, để máy chủ không giữ hai bản.
 
 Người nghỉ việc share cho cả B và C; cả hai nối Google Drive trên Bàn Việc thì cả hai cùng thấy mục đó trong Được chia sẻ với tôi.
+Chỉ lấy mục mà chủ sở hữu là tài khoản người điều hành chọn (cau-hinh.json: drive_chu); mục người khác chia sẻ cho bàn thì bỏ qua.
 Bàn Việc gửi danh sách mã Drive của các mục đó vào _hop-thu\\drive-chung; ở đây trả lời trong _hop-thu\\drive-chung-tra: mục nào bàn đó giữ
 (cua_ban), mục nào bàn khác đã giữ (ban_khac). Mã nào bàn nào báo trước thì bàn đó giữ; bàn giữ mà bảy ngày không báo lại mục đó
 (đã ngắt Drive, máy hỏng, người nghỉ) thì giao cho bàn báo kế tiếp. Phiếu là dữ liệu: chỉ đọc mã và tên, không làm gì khác.
@@ -58,11 +59,32 @@ def cs_luu():
         logerr()
 
 
+def cs_cau_hinh():
+    """Lấy gì từ Drive của các bàn: đọc lại cau-hinh.json mỗi lần (sửa là có hiệu lực, không phải chạy lại máy chủ).
+    drive_chu: email tài khoản được lấy (chuỗi ngăn bằng dấu phẩy, hay danh sách), "@ten-mien" là mọi tài khoản của tên miền đó.
+    drive_cua_toi: true là mọi bàn, hay danh sách tên bàn, được lấy cả Drive của tôi của chính bàn đó. Mặc định: không."""
+    c = dict(load_conf(CONF_KHO), **load_conf())
+    chu = c.get('drive_chu') or []
+    chu = chu.split(',') if isinstance(chu, str) else chu if isinstance(chu, list) else []
+    ct = c.get('drive_cua_toi')
+    return ({str(x).strip().lower() for x in chu if str(x).strip()},
+            True if ct is True else {str(x).strip() for x in ct} if isinstance(ct, list) else set())
+
+
+def _duoc_lay(chu, duoc):
+    chu = str(chu or '').strip().lower()
+    return bool(chu) and (chu in duoc or any(d.startswith('@') and chu.endswith(d) for d in duoc))
+
+
 def cs_chia(ban, ds, now, cua_toi=()):
     """Chia các mục một bàn vừa báo. Trả về câu trả lời {cua_ban: [mã], ban_khac: [{id, ten, ban}], thu_muc: {mã: tên thư mục}}.
     cua_toi: mọi thư mục trong Drive của tôi của bàn đó [{id, duong}]: bàn đó đã kéo cả Drive của mình, nên thư mục nào trong đó mà bàn khác
     được chia sẻ thì xem bản của bàn này, không kéo thêm. Người sở hữu được ưu tiên giữ bản."""
-    cua, khac, moi_xem = [], [], []
+    cua, khac, moi_xem, bo_qua = [], [], [], []
+    duoc, ct = cs_cau_hinh()
+    ct = ct is True or ban in ct
+    if not ct:
+        cua_toi = ()                  # Drive của tôi của bàn này không lấy: không nhận làm bản của người sở hữu
     with cs_lock:
         bao = set()
         for x in list(cua_toi)[:20000]:
@@ -85,6 +107,9 @@ def cs_chia(ban, ds, now, cua_toi=()):
             if not isinstance(x, dict) or not _CS_ID.match(str(x.get('id', ''))):
                 continue
             ma, ten = str(x['id']), ' '.join(str(x.get('ten', '')).split())[:200]
+            if not _duoc_lay(x.get('chu'), duoc):      # chủ sở hữu không phải tài khoản được giao lại: không lấy, không cho xem
+                bo_qua.append({'ten': ten, 'chu': str(x.get('chu') or '')[:200]})
+                continue
             e = CS['muc'].get(ma)
             xem = dict(e.get('xem') or {}) if e else {}
             if e and e.get('goc') == 'cua-toi' and e['ban'] == ban:
@@ -112,7 +137,7 @@ def cs_chia(ban, ds, now, cua_toi=()):
     for ma, ten, loai in moi_xem:       # sổ để người điều hành soát: ai được xem thêm, ai nhận giữ thay
         emit('drive_chia', {'xem': '%s được xem mục chia sẻ “%s” trên máy chủ', 'giu': '%s nhận giữ mục chia sẻ “%s” (bàn giữ cũ bảy ngày không báo)',
                             'chu': '%s là người sở hữu “%s”: máy chủ giữ bản của %s từ nay'}[loai] % ((ban, ten, ban) if loai == 'chu' else (ban, ten)), owner=ban)
-    return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm}
+    return {'cua_ban': cua, 'ban_khac': khac, 'thu_muc': tm, 'chu_duoc': sorted(duoc), 'cua_toi': ct, 'bo_qua': bo_qua[:50]}
 
 
 def cs_tick(now=None):

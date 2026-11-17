@@ -52,6 +52,13 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 4. Thu hồi tài khoản Claude Pro và các tài khoản trong kho mật khẩu của người đó.
 5. Đổi máy: làm bước 1, rồi ghép máy mới như một người mới với cùng tên thư mục.
 
+Tài liệu công ty nằm trên Google Drive của người nghỉ (A), bàn giao bằng cách chia sẻ cho B, C:
+1. Trước khi A đóng tài khoản: A chia sẻ thư mục công ty (cả thư mục gốc, không chia sẻ lẻ từng file) cho B và C.
+2. Mở `C:\Kho\_DAU-NAO\cau-hinh.json`, thêm `"drive_chu": "email-cua-A@gmail.com"` (nhiều tài khoản: ngăn bằng dấu phẩy; cả tên miền công ty: `"@ten-mien.vn"`). Sửa là có hiệu lực, không cần chạy lại máy chủ.
+3. B, C bấm Nối Google Drive trên Bàn Việc (thẻ Máy này). Chỉ mục do tài khoản trong `drive_chu` sở hữu được lấy; Drive riêng của B, C và file người khác chia sẻ cho họ không lấy (Bàn Việc kể tên mục bỏ qua). Mục A chia sẻ cho cả B và C chỉ một máy kéo, máy kia xem bản trên máy chủ.
+4. Chờ máy kéo xong (mục Google Drive của tôi ghi giờ lấy gần nhất), kiểm `C:\Kho\Luu-tru\_Drive-chung` có đủ, rồi mới đóng tài khoản A.
+5. Muốn lấy cả Drive riêng của một bàn (ví dụ chính A còn làm và tự nối): thêm `"drive_cua_toi": ["Tên-bàn"]` (hay `true` cho mọi bàn).
+
 ## Trang báo "NGUY HIỂM: đang chia sẻ nhầm"
 
 Có thư mục Syncthing chia sẻ cả `C:\Kho`, cả `Nhan-vien`, hoặc `_DAU-NAO`. Máy nhân viên khi đó sửa được mã máy chủ. Vào Syncthing, bỏ chia sẻ thư mục đó ngay. Chỉ chia sẻ từng thư mục `Nhan-vien\<Tên>` và `Chung\<Phòng-ban>`.
