@@ -30,6 +30,7 @@ import drive_ban
 import giao_dien
 import giu_tam
 import khay
+import ngoai
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
@@ -928,6 +929,11 @@ def chay_ca(c, nen=False, vua_cai=False):
                                                                    'ghi': lambda s: giao_dien.ghi('tram', s)}).start()
         except Exception as e:
             print('Không bật được giữ tạm file trên máy này: %s' % e, flush=True)
+        try:   # tài liệu lưu ra Desktop, Tài liệu, Tải về mà quên kéo vào: chép một bản vào Ngoai-thu-muc để lên máy chủ, gốc để nguyên
+            ng = giao_dien.S['ngoai'] = ngoai.Ngoai(c['thu_muc'], os.path.join(os.path.dirname(os.path.dirname(kho)), 'ngoai', os.path.basename(kho) + '.json'))
+            threading.Thread(target=ng.vong, daemon=True, kwargs={'ghi': lambda s: giao_dien.ghi('tram', s)}).start()
+        except Exception as e:
+            print('Không bật được phần file ngoài thư mục làm việc: %s' % e, flush=True)
     try:      # Google Drive của người dùng: tự đăng nhập trên máy này, Drive về thư mục làm việc rồi về máy chủ
         dv = giao_dien.S['drive'] = drive_ban.DriveBan(c['thu_muc'], lambda: giao_dien.S.get('chung') or chung or '')
         dv.day = lambda: st_quet_ngay(c['thu_muc'], (tram.HOP_THU,))
