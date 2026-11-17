@@ -47,8 +47,10 @@ def st_day(nguoi, con=('_hop-thu', 'Tai-lieu-nhan')):
     threading.Thread(target=lam, daemon=True).start()
 
 
-# Dong Bo la mot phong ban mo-dun (thienkhu/phong/giao_lien.py), mot toa co san: vong lap chung cua phong ban (phan phong) chay no
-GIAO_LIEN = GiaoLien(KHO, lambda: (lambda path, bk=st_conf(): st_get(bk[0], bk[1], path)))
+# Dong Bo la mot phong ban mo-dun (thienkhu/phong/giao_lien.py), mot toa co san: vong lap chung cua phong ban (phan phong) chay no.
+# Phong chi doc Syncthing, tru viec bat giu ban cu 90 ngay cho thu muc nhan vien chua co (st_goi, khai sau ham nay).
+GIAO_LIEN = GiaoLien(KHO, lambda: (lambda path, bk=st_conf(): st_get(bk[0], bk[1], path)), sua=lambda path, body, method: st_goi(path, body, method),
+                     bao=lambda loai, chu: emit(loai, chu), bao_loi=lambda: logerr())
 
 
 def st_goi(path, body=None, method=None):

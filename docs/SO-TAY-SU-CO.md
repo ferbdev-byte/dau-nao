@@ -20,9 +20,9 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 ## Một nhân viên báo mất file hoặc ghi đè nhầm
 
-1. Kho giữ bản cũ ít nhất 30 ngày trong `C:\Kho\Nhan-vien\<Tên>\.stversions`. Tìm file ở đó, tên có kèm ngày giờ.
+1. Kho giữ bản cũ 90 ngày trong `C:\Kho\Nhan-vien\<Tên>\.stversions`: phòng Đồng Bộ tự bật cho mọi thư mục nhân viên. Tìm file ở đó, tên có kèm ngày giờ.
 2. Chép bản cũ ra chỗ khác cho nhân viên xem trước. Không ghi đè thẳng vào thư mục của họ.
-3. Quá 30 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
+3. Quá 90 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
 
 ## Nghi có mã độc mã hoá file trên máy một nhân viên
 
