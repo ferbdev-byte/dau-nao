@@ -316,6 +316,33 @@ class KhoTaiLieuSach(unittest.TestCase):
         self.assertIn('error', post('/api/act', {'do': 'doc_mo', 'id': 99999})[1])
 
 
+class TimHieuY(unittest.TestCase):
+    """Gõ thừa từ chung chung hay gõ dính liền vẫn ra đúng giấy tờ, không vơ bừa tài liệu chỉ dính một chữ."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        ds = {'Quyet dinh thanh lap BCD - UBND xa Vinh Phong.txt': 'Quyết định thành lập ban chỉ đạo thu gom chất thải xã Vĩnh Phong',
+              'Bao gia - Trung tam Y te Hon Dat.txt': 'Báo giá thu gom xử lý chất thải nguy hại cho Trung tâm Y tế Hòn Đất',
+              'Bao gia bao bi BVTV - UBND xa Hon Dat.txt': 'Báo giá xử lý bao bì thuốc bảo vệ thực vật xã Hòn Đất'}
+        for i in range(8):
+            ds['Phieu chi %d.txt' % i] = 'Phiếu chi thanh toán tiền văn phòng phẩm lần %d cho công ty' % i
+        for ten, chu in ds.items():
+            viet(os.path.join(self.kho, 'Chung', ten), chu)
+        tai_lieu.quet(self.kho, self.db)
+
+    def ten(self, hoi):
+        ds, chac = tai_lieu.tim(self.db, hoi)
+        return [d['ten'] for d in ds], chac
+
+    def test_tu_chung_chung_khong_lam_lac_y(self):
+        self.assertEqual(self.ten('thanh toán vinh phong'), (['Quyet dinh thanh lap BCD - UBND xa Vinh Phong.txt'], True))
+
+    def test_go_dinh_lien_van_ra(self):
+        self.assertEqual(self.ten('yte hon dat'), (['Bao gia - Trung tam Y te Hon Dat.txt'], True))
+        self.assertEqual(sorted(self.ten('hondat')[0]), ['Bao gia - Trung tam Y te Hon Dat.txt', 'Bao gia bao bi BVTV - UBND xa Hon Dat.txt'])
+
+
 class PhanQuyenTheoMang(unittest.TestCase):
     """Đặt phan_quyen thì mỗi bàn chỉ thấy file của mình, Chung và giấy tờ mảng mình; người điều hành ("*") thấy tất cả; mảng khác không lộ cả tên."""
 

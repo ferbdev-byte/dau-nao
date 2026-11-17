@@ -480,6 +480,43 @@ def moi_dat_ten(db, loai, sau, khong_cua='', n=5):
     return [dict(_dong(r[:-1]), gan_luc=r[-1], nhay=bool(NHAY.search(chuan(r[2] + ' ' + (r[8] or ''))))) for r in rs]
 
 
+def _tu_hiem(c, tk):
+    """Hiểu câu hỏi hơn khi gõ đủ từ không ra gì: từ gõ dính liền (yte, hondat) thì tách thành cụm (y tế); từ gặp ở quá nhiều tài liệu
+    (thanh toán, công ty) thì bỏ, giữ từ hiếm (tên xã, tên khách) và bắt chúng đứng liền nhau như một cụm."""
+    def dem(q):
+        try:
+            return c.execute('SELECT count(*) FROM tim WHERE tim MATCH ?', (q,)).fetchone()[0]
+        except sqlite3.Error:
+            return 0
+    tong = c.execute('SELECT count(*) FROM tl').fetchone()[0] or 1
+    ra, df = [], {}
+    for t in tk:
+        q = '"%s"*' % t
+        n = dem(q)
+        if not n and 3 <= len(t) <= 12 and t.isalpha():
+            for i in range(1, len(t)):
+                q2 = '"%s %s"*' % (t[:i], t[i:])
+                n2 = dem(q2)
+                if n2:
+                    q, n = q2, n2
+                    break
+        ra.append(q)
+        df[q] = n
+    if any(not n for n in df.values()):
+        ra = [q for q in ra if df[q]]
+        if len(ra) < (len(tk) + 1) // 2:      # quá nửa số từ không có ở đâu: câu hỏi nói về thứ khác, đừng vơ theo vài chữ còn lại
+            return []
+    tran = max(3, tong // 20)
+    hiem = [q for q in ra if df[q] <= tran]
+    if hiem and len(hiem) < len(ra):
+        ra = hiem
+    if len(ra) >= 2 and all(not q.startswith('"') or ' ' not in q for q in ra):
+        cum = '"%s"*' % ' '.join(q.strip('"*') for q in ra)       # các từ hiếm đứng liền nhau: Vĩnh Phong, Hòn Đất
+        if dem(cum):
+            return [cum]
+    return [q.strip('"*') if ' ' not in q else q for q in ra]
+
+
 def tim(db, hoi, n=SO_KET_QUA):
     """Tài liệu khớp nhất với câu hỏi. Mọi từ đều phải có; không ra gì thì nới thành có từ nào hay từ đó.
 
@@ -490,8 +527,11 @@ def tim(db, hoi, n=SO_KET_QUA):
     gon = [t for t in du if t not in DUNG_MEM] or du
     c = mo(db)
     try:
-        for tk, noi, chat in ((du, ' AND ', True), (gon, ' AND ', True), (gon, ' OR ', False)):
-            q = noi.join('"%s"*' % t for t in tk)
+        hiem = _tu_hiem(c, gon)
+        for tk, noi, chat in ((du, ' AND ', True), (gon, ' AND ', True), (hiem, ' AND ', True), (gon, ' OR ', False)):
+            if not tk or (tk is hiem and tk == gon):
+                continue
+            q = noi.join(t if t.startswith('"') else '"%s"*' % t for t in tk)
             rs = c.execute('SELECT ' + COT + ' FROM tim JOIN tl ON tl.id = tim.rowid '
                            'WHERE tim MATCH ? ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0) LIMIT ?', (q, n)).fetchall()
             if rs and not chat and len(tk) >= 3:
