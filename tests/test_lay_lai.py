@@ -681,6 +681,28 @@ class ChiaMucDriveChung(unittest.TestCase):
         self.assertTrue(mc.chia_se.drive_xong())
         self.assertEqual(srv.cs_chia('Binh', ds, now + 2000)['cua_ban'], [])                # bàn khác cũng thôi kéo
 
+    def test_chon_theo_link_chi_lay_dung_thu_muc_do(self):
+        """Dán link thư mục được giao lại: chỉ đúng mã đó được kéo; mục khác cùng chủ chia sẻ, Drive của tôi đều không lấy."""
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Tai lieu cong ty', 'muc': True, 'chu': 'a@cty.vn'},
+              {'id': '1ZzYyXxWwVvU', 'ten': 'Anh gia dinh', 'muc': True, 'chu': 'a@cty.vn'},
+              {'id': '1LlMmNnOoPpQ', 'ten': 'Thu muc theo link', 'muc': True, 'chu': ''}]
+        tra = srv.cs_chia('An', ds, now, chon_link=['1LlMmNnOoPpQ'])
+        self.assertEqual((tra['cua_ban'], tra['cua_toi'], tra['theo_link']), (['1LlMmNnOoPpQ'], False, True))
+        self.assertEqual(sorted(x['ten'] for x in tra['bo_qua']), ['Anh gia dinh', 'Tai lieu cong ty'])
+        self.assertEqual(srv.cs_chia('Binh', ds, now + 60, chon_link=['1LlMmNnOoPpQ'])['cua_ban'], [])     # bàn khác cùng dán link: một bàn kéo thôi
+        cu = mc.chia_se.cs_link
+        mc.chia_se.cs_link = lambda: {'1AbCdEfGhIjK'}                                                       # công ty đặt sẵn link trong cau-hinh.json
+        self.addCleanup(setattr, mc.chia_se, 'cs_link', cu)
+        self.assertEqual(sorted(srv.cs_chia('Chi', ds, now + 120)['cua_ban']), ['1AbCdEfGhIjK'])
+
+    def test_ma_trong_link_drive(self):
+        for u, ma in (('https://drive.google.com/drive/folders/1LlMmNnOoPpQrS?usp=sharing', '1LlMmNnOoPpQrS'),
+                      ('https://drive.google.com/drive/u/1/folders/1LlMmNnOoPpQrS', '1LlMmNnOoPpQrS'),
+                      ('https://docs.google.com/document/d/1AbCdEfGhIjKlM/edit', '1AbCdEfGhIjKlM'),
+                      ('https://drive.google.com/open?id=1ZzYyXxWwVvUu', '1ZzYyXxWwVvUu'), ('xin chao', None)):
+            self.assertEqual(drive_ban.ma_link(u), ma)
+
     def test_dong_nghiep_chia_thu_muc_cua_minh(self):
         """An nối Drive (đã kéo cả Drive của tôi), share thư mục cho Binh: Binh không kéo thêm bản, xem bản của An trên máy chủ."""
         now = time.time()
