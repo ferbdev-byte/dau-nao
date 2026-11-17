@@ -68,7 +68,8 @@ from thienkhu.phong.ngan_hang import NganHang as PhongNganHang  # noqa: E402,F40
 from thienkhu.phong import drive as phong_drive  # noqa: E402,F401
 import gop_y as gy_bv  # noqa: E402,F401  (góp ý trên Bàn Việc)
 import drive_ban  # noqa: E402,F401  (Google Drive của người dùng trên Bàn Việc)
-import giu_tam  # noqa: E402,F401  (giữ tạm file trên máy nhân viên)
+import giu_tam  # noqa: E402,F401
+import thu_muc_chung  # noqa: E402,F401  (thư mục được chia sẻ trên Bàn Việc)  (giữ tạm file trên máy nhân viên)
 import lay_lai as ll_bv  # noqa: E402,F401  (file đã xoá trên Bàn Việc; lay_lai ở trên là quy tắc của máy chủ)
 from thienkhu import gop_y  # noqa: E402,F401
 import ngan_hang as nh_bv  # noqa: E402,F401  (tiền ngân hàng chờ giải trình trên Bàn Việc; ngan_hang ở trên là mô-đun của máy chủ)
