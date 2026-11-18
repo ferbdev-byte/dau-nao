@@ -59,6 +59,7 @@ def make_report(auto=False):
         dong = tai_lieu.chot_dong(tai_lieu.chot_ngay(mc.tai_lieu.TL_DB, *mc.tai_lieu._ngay_khoang(hom_qua))) if os.path.exists(mc.tai_lieu.TL_DB) else []
         if dong:
             L += ['', '## Giấy tờ các bàn đẩy lên hôm qua (%s)' % hom_qua.strftime('%d/%m'), ''] + dong
+        L += mc.an_giang.ag_bao_cao()
         nx = os.path.join(mc.quan_ly.NX_DIR, datetime.date.today().strftime('%Y-%m-%d') + '.md')
         if os.path.isfile(nx):
             with open(nx, encoding='utf-8') as f:

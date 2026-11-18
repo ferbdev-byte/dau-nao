@@ -28,7 +28,8 @@ def _doc(p):
 
 
 def xem(thu_muc):
-    """{'duoc': bool, 'tt': {mã xã: trạng thái}, 'ls': [...], 'luc'}: bản của máy chủ, cộng các lần sửa máy chủ chưa nhận. Dọn phiếu máy chủ đã nhận."""
+    """{'duoc': bool, 'tt': {mã xã: trạng thái}, 'ls': [...], 'pl': phân loại, 'dx': đề xuất, 'luc'}: bản của máy chủ, cộng các lần sửa máy chủ
+    chưa nhận. Phân loại và đề xuất là của máy chủ (máy chủ xếp lại sau khi nhận phiếu). Dọn phiếu máy chủ đã nhận."""
     j = _doc(os.path.join(thu_muc, HOP_THU, TT))
     if not j or j.get('duoc') is not True:
         return {'duoc': False}
@@ -52,7 +53,8 @@ def xem(thu_muc):
         e = tt.setdefault(p['xa'], {})
         if p['luc'] >= e.get('luc', 0):
             e.update(p['thay'], luc=int(p['luc']), ai='Máy này', cho=True)
-    return {'duoc': True, 'tt': tt, 'ls': [x for x in j.get('ls') or [] if isinstance(x, dict)][-30:], 'luc': j.get('luc', 0)}
+    return {'duoc': True, 'tt': tt, 'ls': [x for x in j.get('ls') or [] if isinstance(x, dict)][-30:], 'luc': j.get('luc', 0),
+            'pl': j.get('pl') if isinstance(j.get('pl'), dict) else {}, 'dx': [x for x in j.get('dx') or [] if isinstance(x, dict)][:10]}
 
 
 def sua(thu_muc, xa, thay, now=None):
