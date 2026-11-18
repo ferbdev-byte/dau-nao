@@ -171,6 +171,9 @@ def mo(db):
 
 
 RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~)', re.I)
+# chương trình và kịch bản chạy được: không phải giấy tờ, dễ là mã độc ("Bao gia.pdf.exe"). Không vào sổ nên không ai tìm ra, không bàn nào được giao
+CHAY = re.compile(r'\.(exe|com|scr|pif|bat|cmd|ps1|psm1|psd1|vbs|vbe|js|jse|wsf|wsh|hta|msi|msp|mst|cpl|jar|reg|scf|inf|dll|sys|appref-ms|'
+                  r'application|gadget|msc|chm|iso|img|vhd|vhdx|xll|library-ms|settingcontent-ms)$', re.I)
 _BAC_KHU = {'chung': 0, 'luu': 1, 'drive': 1, 'chia': 1, 'rieng': 2, 'mat': 3}   # chia: bản máy chủ giữ của mục Drive được chia sẻ (Luu-tru\\_Drive-chung)
 
 
@@ -216,7 +219,8 @@ def bo_trung(ds):
 
 def _bo_tep(f):
     """File không bao giờ vào sổ: file ẩn, file khoá của Word, lối tắt, file giống mật khẩu hay cookie, file rác, lời dặn cho trợ lý."""
-    return f.startswith(('.', '~$')) or f.lower().endswith(LOI_TAT) or bool(BI_MAT.search(f)) or bool(RAC.search(f)) or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md')
+    return (f.startswith(('.', '~$')) or f.lower().endswith(LOI_TAT) or bool(BI_MAT.search(f)) or bool(RAC.search(f)) or bool(CHAY.search(f))
+            or f in ('CLAUDE.md', 'AGENTS.md', 'GEMINI.md'))
 
 
 def drive_thu_muc(kho):
@@ -655,16 +659,26 @@ def quyen(nguoi, d):
         return 'thang'
     if d['khu'] == 'mat':
         return 'an'
-    if (d['chu'] and d['chu'] == nguoi) or d['khu'] == 'chung' or (CHUNG and nguoi and CHUNG(nguoi, d['duong'])):
+    if (d['chu'] and d['chu'] == nguoi) or d['khu'] == 'chung':
         return 'thang'
     loai = d.get('loai') or (drive_loai(d['duong']) if d['khu'] == 'drive' else '')
-    return 'thang' if loai and loai in duoc else 'an'
+    if loai and loai in duoc:
+        return 'thang'
+    if CHUNG and nguoi and CHUNG(nguoi, d['duong']):      # mục Drive bàn này tự báo là được chia sẻ: giấy tờ nhạy cảm trong đó vẫn phải người điều hành duyệt
+        return 'duyet' if la_kin(d) else 'thang'
+    return 'an'
+
+
+def la_kin(d):
+    """Giấy tờ nhạy cảm (lương, chấm công, nhân sự, giấy tờ pháp lý, kế toán, thư mục mật hay riêng): theo mục đã xếp,
+    hay theo tên file và các thư mục chứa nó (người điều hành đã tự tay xếp thì chỉ theo mục)."""
+    return d.get('loai') in KIN_DRIVE or d.get('khu') == 'mat' or (not d.get('sua') and bool(nhay_cam(d.get('duong') or '', d.get('khu') or '')))
 
 
 def _quyen_cu(nguoi, d):
     """Khi chưa đặt phan_quyen: 'thang' đưa ngay, 'duyet' chờ chủ duyệt (file của người khác, kho mật, file kín của Drive công ty)."""
     if CHUNG and nguoi and CHUNG(nguoi, d['duong']):
-        return 'thang'
+        return 'duyet' if la_kin(d) else 'thang'
     if d['khu'] == 'drive':
         kin = d.get('loai') in KIN_DRIVE or (not d.get('sua') and drive_kin(d['duong']))
         return 'duyet' if kin else 'thang'
@@ -956,7 +970,8 @@ def so_mau(db):
 
 
 def loi_gan(ds, mau=None):
-    """Lời dặn cho đầu não: đặt tên và xếp mục cho vài tài liệu. Tài liệu không có chữ (bản scan, ảnh) thì đầu não mở file ra đọc.
+    """Lời dặn cho đầu não: đặt tên và xếp mục cho vài tài liệu, chỉ trên chữ đã đọc sẵn (phiên không có công cụ nào: chữ trong một file lạ
+    không khiến được nó mở file khác trong kho).
     mau: {số tài liệu: [mẫu người điều hành đã xếp cho tài liệu cùng kiểu]}; có thì dặn kèm, để lần sau xếp giống lần người điều hành đã sửa."""
     L = ['Bạn là thủ thư của kho hồ sơ nội bộ. Với mỗi tài liệu dưới đây, hãy đặt một cái tên rõ ràng và xếp vào một mục.',
          'Nhân viên đẩy file lên với tên bất kỳ, nên đừng tin tên file; hãy dựa vào nội dung.',
@@ -971,7 +986,7 @@ def loi_gan(ds, mau=None):
         if len(chu.strip()) >= 40:
             L.append('Chữ trong tài liệu (đã bỏ dấu, có thể bị cắt): ' + ' '.join(chu.split())[:CHU_CHO_GAN])
         else:
-            L.append('Chưa đọc được chữ. Hãy mở file này ra đọc: ' + duong)
+            L.append('Chưa đọc được chữ: để tên rỗng và mục "Khác".')      # can_gan không đưa file không chữ; phiên đặt tên không mở được file nào
         for m in (mau or {}).get(i) or []:
             L.append('Người điều hành đã tự tay xếp một tài liệu cùng kiểu (file "%s") vào mục "%s" với tên "%s". Cùng kiểu giấy tờ thì xếp cùng mục và đặt tên theo cùng cách, thay bên liên quan và ngày cho đúng tài liệu này.'
                      % (_ten_sach(m['ten'])[:80], m['loai'], _ten_sach(m['nhan'])))

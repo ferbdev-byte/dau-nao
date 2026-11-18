@@ -957,6 +957,35 @@ class ChiaMucDriveChung(unittest.TestCase):
         ke = [(r.replace(os.sep, '/'), k) for r, k, _c in mc.chia_se.tai_lieu._liet_ke(KHO) if '_Drive-chung' in r]
         self.assertIn(('Luu-tru/_Drive-chung/Hồ sơ của A (fGhIjK)/Khach hang/Hop dong.docx', 'chia'), ke)                 # ô xin giấy tờ tìm ra, kể cả file đã xoá bên máy An
 
+    def test_giay_to_nhay_cam_va_file_chay_duoc_trong_muc_chia_se(self):
+        """Bàn tự báo mình được chia sẻ mục nào: lương, nhân sự trong mục đó vẫn qua người điều hành duyệt; file chạy được không bày, không giao."""
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hồ sơ của A', 'muc': True, 'chu': 'a@cty.vn'}]
+        g = os.path.join(KHO, 'Nhan-vien', 'An', 'Google-Drive', 'Duoc-chia-se', 'Hồ sơ của A (fGhIjK)')
+        viet(os.path.join(g, 'Khach hang', 'Hop dong Hoa Phat.docx'), 'hợp đồng')
+        viet(os.path.join(g, 'Nhan su', 'Bang luong T10.xlsx'), 'lương')
+        viet(os.path.join(g, 'Bao gia.pdf.exe'), 'MZ')
+        mc.chia_se.cs_chia('An', ds, now)
+        mc.chia_se.cs_chia('Binh', ds, now)
+        self.assertEqual(sorted(mc.chia_se.cs_goc(mc.chia_se.CS['muc']['1AbCdEfGhIjK'], '1AbCdEfGhIjK')[1]), ['Khach hang/Hop dong Hoa Phat.docx', 'Nhan su/Bang luong T10.xlsx'])
+        q = mc.chia_se.tai_lieu.quyen
+        tl = lambda d, **k: dict({'duong': 'Nhan-vien/An/Google-Drive/Duoc-chia-se/Hồ sơ của A (fGhIjK)/' + d, 'khu': 'nv', 'chu': 'An'}, **k)  # noqa: E731
+        self.assertEqual((q('Binh', tl('Khach hang/Hop dong Hoa Phat.docx')), q('Binh', tl('Nhan su/Bang luong T10.xlsx'))), ('thang', 'duyet'))
+        self.assertEqual(q('Binh', tl('Khach hang/x.xlsx', loai='Bảng lương')), 'duyet')                    # chữ trong file là bảng lương dù tên không nói
+        cu = mc.chia_se.tai_lieu.PHAN_QUYEN
+        self.addCleanup(setattr, mc.chia_se.tai_lieu, 'PHAN_QUYEN', cu)
+        mc.chia_se.tai_lieu.PHAN_QUYEN = lambda: {'Binh': ['Hợp đồng'], 'Sep': '*'}
+        self.assertEqual((q('Binh', tl('Khach hang/Hop dong Hoa Phat.docx', loai='Hợp đồng')), q('Binh', tl('Nhan su/Bang luong T10.xlsx', loai='Bảng lương')),
+                          q('Sep', tl('Nhan su/Bang luong T10.xlsx', loai='Bảng lương'))), ('thang', 'duyet', 'thang'))
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'duong': 'Nhan su/Bang luong T10.xlsx'}, now), {'tt': 'khong-duoc', 'loi': mc.chia_se.DUYET_CHIA})
+        self.assertEqual(srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'duong': 'Bao gia.pdf.exe'}, now)['tt'], 'khong-duoc')
+        tra = srv.cs_lay('Binh', {'id': '1AbCdEfGhIjK', 'thu_muc': ''}, now)
+        self.assertEqual((tra['tt'], tra['so']), ('da-giao', 1))
+        self.assertIn('1 file nhạy cảm', tra['loi'])
+        nhan_ve = os.path.join(KHO, 'Nhan-vien', 'Binh', 'Tai-lieu-nhan')
+        self.assertEqual(sorted(os.path.relpath(os.path.join(a, f), nhan_ve).replace(os.sep, '/') for a, _d, fs in os.walk(nhan_ve) for f in fs), ['Hồ sơ của A/Khach hang/Hop dong Hoa Phat.docx'])
+        self.assertTrue(mc.chia_se.tai_lieu._bo_tep('Bao gia.pdf.EXE') and mc.chia_se.tai_lieu._bo_tep('in.js') and not mc.chia_se.tai_lieu._bo_tep('Hop dong.docx'))
+
     def test_ban_khong_giu_van_nhin_va_lay_duoc(self):
         """A nghỉ, share cho An và Binh; An giữ bản trên máy chủ. Binh nhìn cả thư mục trên Bàn Việc và lấy file mình cần, không phải nhớ tên."""
         now = time.time()
