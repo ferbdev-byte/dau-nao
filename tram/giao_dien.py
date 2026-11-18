@@ -14,6 +14,7 @@ import collections
 import http.server
 import json
 import os
+import re
 import secrets
 import socketserver
 import subprocess
@@ -225,6 +226,11 @@ def trang_thai():
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
 
 
+# chương trình và kịch bản chạy được (như thienkhu/tai_lieu.CHAY): file nhận về mà là loại này thì không mở bằng một cú bấm
+CHAY = re.compile(r'\.(exe|com|scr|pif|bat|cmd|ps1|psm1|psd1|vbs|vbe|js|jse|wsf|wsh|hta|msi|msp|mst|cpl|jar|reg|scf|inf|dll|sys|appref-ms|'
+                  r'application|gadget|msc|chm|iso|img|vhd|vhdx|xll|library-ms|settingcontent-ms)$', re.I)
+
+
 def _mo(p):
     try:
         os.startfile(p)
@@ -260,6 +266,8 @@ class H(http.server.BaseHTTPRequestHandler):
         return khoa.phien(S['thu_muc'], self._ma_phien())
 
     def do_GET(self):
+        if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost'):     # trang lạ đổi tên miền của nó sang 127.0.0.1 (DNS rebinding) không đọc được gì
+            return self._json(403, {'loi': 'Không được phép.'})
         duong = self.path.split('?', 1)[0]
         if duong in TEP:
             ten, kieu = TEP[duong]
@@ -521,6 +529,9 @@ class H(http.server.BaseHTTPRequestHandler):
             os.makedirs(goc, exist_ok=True)
             ten = os.path.basename(str(b.get('ten', '')))
             p = os.path.join(goc, ten) if ten else goc
+            if ten and CHAY.search(ten) and not b.get('noi'):
+                return self._json(200, {'loi': 'File “%s” là chương trình hay kịch bản chạy được, không phải giấy tờ, nên Bàn Việc không mở nó. '
+                                                'Đừng bấm đúp vào nó; hỏi người điều hành trước.' % ten})
             if b.get('noi') == 'lam':
                 p = S['thu_muc']
             elif b.get('noi') == 'ke-toan':

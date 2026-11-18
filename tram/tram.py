@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 51
+PHIEN_BAN = 52
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    52: ['Bàn Việc không mở file chương trình (.exe, .bat, .js...) nhận về: đó không phải giấy tờ, dễ là mã độc.',
+         'Giấy tờ lương, nhân sự, kế toán trong mục Drive được chia sẻ phải qua người điều hành duyệt mới lấy được.'],
     51: ['Chuột phải vào file (ở Zalo, Tải về...), chọn Gửi tới, Gửi lên máy chủ: file được chép vào đó, bản gốc để nguyên.',
          'Gửi file trùng tên với file đã gửi thì không đè: file mới thêm (2) vào tên.'],
     50: ['Thư mục làm việc nằm trong OneDrive hay Google Drive cá nhân, hay có file bị sửa cùng lúc hai nơi (sync-conflict), thì Bàn Việc báo ngay.',
