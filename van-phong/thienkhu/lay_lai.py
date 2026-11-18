@@ -17,6 +17,7 @@ import time
 
 BAN = '.stversions'
 DA_XOA, XIN, TRA = 'da-xoa', 'lay-lai', 'lay-lai-tra'   # ngăn trong hộp thư: phiếu báo xoá, phiếu xin lấy lại, câu trả lời
+RUT, RUT_TRA = 'rut-lai', 'rut-lai-tra'                # phiếu rút lại file gửi nhầm (bản 48), câu trả lời
 NHIEU, CUA_SO = 20, 600        # một bàn mất từ chừng này file trong mười phút: xoá hàng loạt
 GIU = 30 * 86400               # phiếu báo xoá sống ba mươi ngày
 GIU_PHIEU = 2 * 86400          # phiếu xin cũ hơn hai ngày thì thôi làm (Bàn Việc dọn nó)
@@ -122,6 +123,19 @@ def ban_truoc(goc, rel, luc):
         if b[0] <= luc + 60:
             return b
     return None
+
+
+def xoa_moi_ban(thu_muc, rel):
+    """Rút lại file gửi nhầm: bỏ mọi bản cũ của file rel mà máy chủ đang giữ trong .stversions. Trả về số bản đã bỏ."""
+    g, rg = goc_ban(thu_muc, rel)
+    n = 0
+    for b in cac_ban(g, rg) if g else []:
+        try:
+            os.remove(b[1])
+            n += 1
+        except OSError:
+            pass
+    return n
 
 
 BAN_TOI_DA = 30                # số bản cũ kể ra cho mỗi file trong phiếu báo, mới nhất trước
