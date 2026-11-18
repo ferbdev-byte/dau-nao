@@ -1,0 +1,72 @@
+/* trang An Giang: nút lọc có số đếm, bản đồ 105 xã tô theo trạng thái (xám chưa gửi, xanh dương đã gửi email, xanh lá đã chốt hợp đồng),
+   cột bên có thẻ của xã đang chọn và danh sách. Màu lấy từ biến của trang nên sáng tối đều đúng. */
+.ag{--ag-cho:var(--off-bg);--ag-cho-v:var(--line);--ag-gui:color-mix(in srgb,var(--accent) 42%,var(--panel));--ag-gui-v:var(--accent);--ag-chot:color-mix(in srgb,var(--ready) 55%,var(--panel));--ag-chot-v:var(--ready);
+  display:flex;flex-direction:column;gap:12px}
+.ag-dau{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ag-loc{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto}
+.ag-c{height:30px;box-sizing:border-box;border:0;background:var(--neutral);border-radius:999px;padding:0 12px;font:inherit;font-size:13px;font-weight:500;color:var(--fg);display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:background .175s var(--ease)}
+.ag-c b{font-weight:700;font-variant-numeric:tabular-nums}
+.ag-c:hover{background:var(--press)}
+.ag-c[aria-pressed="true"]{background:var(--inv);color:var(--on-inv)}
+.ag-c.gui::before,.ag-c.chot::before,.ag-c.cho::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ag-cho-v)}
+.ag-c.gui::before{background:var(--ag-gui-v)}.ag-c.chot::before{background:var(--ag-chot-v)}
+.ag-c.thieu b{color:var(--danger)}.ag-c.thieu[aria-pressed="true"] b{color:inherit}
+.ag-tim{display:flex;flex:0 1 280px}
+.ag-tim input{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 10px}
+.ag-tim input:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.ag-than{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);gap:12px;align-items:start}
+@media (max-width:900px){.ag-than{grid-template-columns:1fr}}
+.ag-bd{position:relative;margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.ag-bd svg{display:block;width:100%;height:auto;aspect-ratio:2000/1639;max-height:72vh;touch-action:none;cursor:grab;user-select:none}
+.ag-bd svg:active{cursor:grabbing}
+.ag-bd path{fill:var(--ag-cho);stroke:var(--ag-cho-v);stroke-width:1.4;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .25s var(--ease),opacity .25s var(--ease)}
+.ag-bd path.gui{fill:var(--ag-gui);stroke:var(--ag-gui-v)}
+.ag-bd path.chot{fill:var(--ag-chot);stroke:var(--ag-chot-v)}
+.ag-bd path.mo{opacity:.28}
+.ag-bd path:hover{filter:brightness(1.08)}
+.ag-bd path.chon{stroke:var(--fg);stroke-width:2.6;opacity:1}
+.ag-rg circle{fill:var(--mark);stroke:var(--panel);stroke-width:3;vector-effect:non-scaling-stroke}
+.ag-rg text{font:600 26px var(--body);fill:var(--fg);paint-order:stroke;stroke:var(--panel2);stroke-width:5px}
+.ag-zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px}
+.ag-zoom .btn{width:30px;height:30px;padding:0;font-size:16px;line-height:1;background:var(--glass);box-shadow:var(--shadow)}
+.ag-chu{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);background:var(--glass);border-radius:999px;padding:4px 12px}
+.ag-chu span{display:inline-flex;align-items:center;gap:6px}
+.ag-chu span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ag-cho);border:1px solid var(--ag-cho-v)}
+.ag-chu .gui::before{background:var(--ag-gui);border-color:var(--ag-gui-v)}.ag-chu .chot::before{background:var(--ag-chot);border-color:var(--ag-chot-v)}
+.ag-ben{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ag-goi{margin:0;font-size:13px;color:var(--muted);line-height:1.5;padding:12px;border:1px dashed var(--line);border-radius:var(--r-md)}
+.ag-the{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ag-cho-v);border-radius:var(--r-md);padding:12px 14px;display:flex;flex-direction:column;gap:8px;animation:ag-vao .28s var(--bat)}
+.ag-the.gui{border-left-color:var(--ag-gui-v)}.ag-the.chot{border-left-color:var(--ag-chot-v)}
+@keyframes ag-vao{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ag-the{animation:none}.ag-bd path{transition:none}}
+.ag-the header{display:flex;align-items:center;gap:8px}
+.ag-the h3{margin:0;font-size:17px;font-weight:700;flex:1;min-width:0}
+.ag-the header .btn.ico{width:28px;height:28px;padding:0;font-size:16px}
+.ag-phu{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.ag-em{margin:0;font-size:13px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;overflow-wrap:anywhere}
+.ag-em .thieu{color:var(--danger)}
+.ag-hop{display:flex;flex-wrap:wrap;gap:8px}
+.ag-hop label{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.ag-hop input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.ag-o{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.ag-o input,.ag-o textarea{font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;resize:vertical}
+.ag-o input:focus-visible,.ag-o textarea:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.ag-nut{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ag-nut small{color:var(--muted);font-size:12px}
+.ag .nhan{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;background:var(--off-bg);color:var(--off)}
+.ag .nhan.gui{background:var(--t-blue);color:var(--accent)}.ag .nhan.chot{background:var(--ready-bg);color:var(--ready)}
+.ag-ds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:min(62vh,560px);overflow-y:auto;scrollbar-width:thin}
+.ag-ds .none{font-size:13px;color:var(--muted);padding:8px}
+.ag-h{width:100%;display:flex;align-items:center;gap:10px;text-align:left;font:inherit;color:var(--fg);background:transparent;border:0;border-radius:var(--r-sm);padding:7px 8px;cursor:pointer}
+.ag-h:hover{background:var(--hover)}
+.ag-h[aria-current="true"]{background:var(--neutral)}
+.ag-h .cham{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ag-cho-v)}
+.ag-h.gui .cham{background:var(--ag-gui-v)}.ag-h.chot .cham{background:var(--ag-chot-v)}
+.ag-h .nd{flex:1;min-width:0;display:flex;flex-direction:column}
+.ag-h .ten{font-size:13.5px;font-weight:600}
+.ag-h .phu{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-ls summary{cursor:pointer;font-size:13px;font-weight:600}
+.ag-ls ol{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto}
+.ag-ls li{font-size:13px;line-height:1.45}
+.ag-ls li small{display:block;color:var(--muted);font-size:12px}
+.ag-ls .lnk{font:inherit;font-weight:600}

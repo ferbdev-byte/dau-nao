@@ -8,7 +8,8 @@ ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
           '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
-          '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript')}   # thư viện nằm trong van-phong/vendor
+          '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
+          '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # thư viện nằm trong van-phong/vendor
 
 
 def act(b):
@@ -103,6 +104,12 @@ def act(b):
         mc.tai_lieu.TL.update(tai_lieu.thong_ke(mc.tai_lieu.TL_DB))
         emit('doc', 'Người điều hành xếp lại “%s” vào mục %s; máy giữ làm mẫu cho tài liệu cùng kiểu' % (r['ten'], r['loai']))
         return {'msg': 'Đã xếp lại. Từ giờ tài liệu cùng kiểu sẽ được xếp theo cách này.' + (' Bản trong kho đã dời sang %s.' % ('kho mật' if r['kin'] else 'mục mới') if r['doi'] else '')}
+    if do == 'ag_sua':                  # người điều hành sửa trạng thái một xã của trang An Giang
+        try:
+            doi = mc.an_giang.ag_sua(str(b.get('ma', '')), b.get('thay'), 'Người điều hành')
+        except (ValueError, TypeError) as e:
+            return {'error': str(e) if isinstance(e, ValueError) else 'Giá trị không hợp lệ.'}
+        return {'msg': 'Đã lưu.' if doi else 'Không có gì thay đổi.'}
     if do == 'doc_mo':
         try:
             d = tai_lieu.lay(mc.tai_lieu.TL_DB, int(b.get('id')))
@@ -240,6 +247,7 @@ def snapshot(since):
     s['ke_hoach'] = mc.ke_hoach.kh_ds()
     s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN])
     s['lich'] = mc.lich.lich_xem()
+    s['an_giang'] = mc.an_giang.ag_xem()
     s['doi_may'] = mc.doi_may.doi_may_xem()
     s['kinh_nghiem'] = mc.tro_ly.kn_xem()
     s['goi_ai'] = mc.tro_ly.ai_xem()
