@@ -812,7 +812,23 @@ def _noi_cua_so_lenh():
     return False
 
 
+def gui_len_tu_menu(ds):
+    """Chuột phải file > Gửi tới > Gửi lên máy chủ: chép (không dời) các file đã chọn vào thư mục Gửi lên máy chủ, rồi mở thư mục đó
+    cho người dùng thấy file đã vào. File gốc (trong Zalo, Tải về, Desktop...) để nguyên. Gửi như mọi file trong đó: 16:30 hay bấm Gửi ngay."""
+    hop = hop_gui.mac_dinh()
+    _n, loi = hop_gui.chep_vao(hop, ds)
+    if loi:
+        bao('Có file chưa bỏ vào Gửi lên máy chủ được:\n\n%s' % '\n'.join(loi[:10]))
+    try:
+        os.startfile(hop)
+    except (OSError, AttributeError):
+        pass
+    return 1 if loi else 0
+
+
 def main():
+    if sys.argv[1:2] == [hop_gui.THAM_SO]:         # menu chuột phải Gửi tới > Gửi lên máy chủ: chép file rồi thôi, không mở thêm một Bàn Việc
+        return gui_len_tu_menu(sys.argv[2:])
     nen = '--nen' in sys.argv[1:]
     tham_so = [a for a in sys.argv[1:] if a != '--nen']
     if sys.stdout is None or sys.stderr is None:   # bản không cửa sổ lệnh
@@ -966,6 +982,8 @@ def chay_ca(c, nen=False, vua_cai=False):
         try:   # thư mục Gửi lên máy chủ: người dùng tự bỏ file vào; tự gửi lúc 16:30 (tắt được) hay bấm Gửi ngay
             hg = giao_dien.S['hop_gui'] = hop_gui.HopGui(c['thu_muc'], os.path.join(os.path.dirname(os.path.dirname(kho)), 'hop-gui', os.path.basename(kho) + '.json'))
             hg.loi_tat(ngoai._thu_muc_windows(ngoai.NGUON[0][1]) if os.name == 'nt' else None, (os.path.join(c['thu_muc'], giao_dien.GUI_LEN),))
+            if os.name == 'nt' and getattr(sys, 'frozen', False):    # menu chuột phải Gửi tới > Gửi lên máy chủ
+                hg.menu_gui_toi(ngoai._thu_muc_windows(hop_gui.SENDTO), os.path.join(GOC, TEN_EXE))
             threading.Thread(target=hg.vong, daemon=True, kwargs={'ghi': lambda s: giao_dien.ghi('tram', s),
                                                                    'day': lambda: st_quet_ngay(c['thu_muc'], (giao_dien.GUI_LEN,))}).start()
         except Exception as e:
