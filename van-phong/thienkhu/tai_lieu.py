@@ -689,6 +689,20 @@ def tra_loi(kho, nguoi, ma, tra, hop_thu='_hop-thu'):
     os.replace(p + '.tam', p)
 
 
+def bo_khoi_so(db, duong):
+    """Bỏ một file khỏi sổ tìm kiếm (file đã bị rút lại): không còn ra trong kết quả tìm, kể cả tên."""
+    c = mo(db)
+    try:
+        ids = [r[0] for r in c.execute('SELECT id FROM tl WHERE duong = ?', (duong,))]
+        for i in ids:
+            c.execute('DELETE FROM tim WHERE rowid = ?', (i,))
+            c.execute('DELETE FROM tl WHERE id = ?', (i,))
+        c.commit()
+        return len(ids)
+    finally:
+        c.close()
+
+
 DOAN_TOI_DA = 300     # số tài liệu tối đa đưa đầu não xét khi tìm theo ý
 
 
@@ -796,7 +810,8 @@ def nhay_cam(duong, khu='', chu=''):
 
 def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
     """Tài liệu chưa có tên rõ ràng để nhờ đầu não: [(id, đường dẫn, tên file, chữ đã đọc được)].
-    Giấy tờ nhạy cảm (nhay_cam) thì không đưa: xếp mục theo tên ngay ở đây, giữ tên file, tìm theo tên và chữ trong file vẫn được."""
+    Giấy tờ nhạy cảm (nhay_cam), và ảnh hay bản scan không có chữ (không biết có nhạy cảm không) thì không đưa: xếp mục theo tên ngay ở đây,
+    giữ tên file, tìm theo tên và chữ trong file vẫn được; người điều hành đặt tên tay trên trang máy chủ nếu cần."""
     c = mo(db)
     try:
         ra = []
@@ -808,6 +823,8 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
             kin = 0
             for r in rs:
                 loai = nhay_cam(r[1], r[4], r[3] or '')
+                if not loai and len((r[3] or '').strip()) < 40:     # ảnh, bản scan không có chữ: không biết có nhạy cảm không thì không đưa đầu não
+                    loai = next((x for x in (loai_theo_ten(p) for p in reversed(str(r[1]).replace('\\', '/').split('/'))) if x), '') or 'Khác'
                 if loai:
                     c.execute("UPDATE tl SET nhan='', loai=?, tom='', gan=1, gan_luc=? WHERE id=?", (loai, now_ts or time.time(), r[0]))
                     kin += 1
