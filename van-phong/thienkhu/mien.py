@@ -20,7 +20,11 @@ VAN_DE = {   # mã vấn đề Bàn Việc tự kể (tram/suc_khoe.py) -> (lờ
     'gui-ket': ('có file trong Gửi lên máy chủ chưa gửi được', 'Thường do file đang mở. Người đó đóng file rồi bấm Gửi ngay.'),
     'dong-bo-loi': ('có file không đồng bộ được', 'Thường do tên file có ký tự lạ hay đường dẫn quá dài. Người đó xem tên file ở thẻ Máy này.'),
     'cho-lau': ('file của máy đó chưa lên máy chủ hơn 30 phút', 'Kiểm máy đó còn nối mạng và Syncthing còn chạy.'),
+    'dong-bo-ngoai': ('thư mục làm việc nằm trong OneDrive, Google Drive hay Dropbox cá nhân, giấy tờ công ty đang bị đồng bộ ra ngoài',
+                      'Gấp: dời thư mục làm việc ra khỏi thư mục đồng bộ cá nhân (ví dụ C:\\BanViec), hay tắt đồng bộ của OneDrive cho thư mục đó.'),
+    'trung-sua': ('có file bị sửa cùng lúc ở hai nơi, Syncthing giữ cả hai bản', 'Người đó mở cả hai bản (tên có sync-conflict), giữ bản đúng.'),
 }
+IM_LANG = 30 * 60      # Bàn Việc ở một bàn không kể gì quá chừng này giây trong giờ làm: có thể đã bị tắt
 
 def sua_thoat(text):
     """Dấu \\ không thành cặp trong JSON do AI viết (đường dẫn Windows như Nhan-vien\\An, ...\\bao-gia.pdf) thành \\\\ để đọc đúng.
@@ -267,6 +271,13 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
             them(VUA, 'ban-viec-chua-thay-chung', 'Bàn Việc ở bàn %s%s đang chạy nhưng chưa thấy thư mục Chung của công ty.' % (u['name'], (' (máy %s)' % mn['may']) if mn.get('may') else ''),
                  'Người ngồi bàn đó chưa thấy văn phòng, việc của bàn và mẫu sổ. Trên máy đó: mở Bàn Việc, thẻ Máy này, dán đường dẫn thư mục Chung lấy trong Syncthing. '
                  'Chi tiết máy đó tự kể nằm trong file may-nay.json trong hộp thư của bàn.', ai=u['name'])
+        luc = u.get('may_nay_luc') or 0
+        t = datetime.datetime.fromtimestamp(now)
+        if luc and now - luc > IM_LANG and t.weekday() < 6 and 7 <= t.hour < 18:   # bàn đã từng chạy Bàn Việc mà giờ im lặng trong giờ làm
+            them(VUA, 'ban-viec-im-%s' % u['name'], 'Bàn Việc ở bàn %s im lặng từ %s: có thể đã bị tắt hay máy đang tắt.' % (
+                u['name'], datetime.datetime.fromtimestamp(luc).strftime('%H:%M ngày %d/%m')),
+                 'Khi Bàn Việc tắt, máy đó không gửi file, không tự cập nhật và không báo lỗi được. Nhờ người đó mở Bàn Việc (biểu tượng trên Desktop hay menu Start).',
+                 ai=u['name'])
         for x in (mn or {}).get('van_de') or []:     # Bàn Việc ở bàn đó tự kiểm thấy vấn đề (chỉ mã và số đếm, không có tên file)
             loi, goi_y = VAN_DE.get(x['ma'], ('', ''))
             if loi:
