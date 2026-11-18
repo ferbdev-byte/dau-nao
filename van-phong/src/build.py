@@ -31,6 +31,7 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "tong-quan",        # trang Tổng quan: công ty đang chạy
        "trang-chia-doi",   # Phòng ban, Bàn làm việc, Sơ đồ: danh sách và ô chi tiết
        "ban-viec-ban",     # Bàn Việc: bàn của nhân viên
+       "an-giang",         # trang An Giang: bản đồ và danh sách 105 xã, máy chủ lẫn Bàn Việc
        "khoa")             # màn khoá và màn cập nhật
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
@@ -41,6 +42,7 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "ke-hoach",          # việc lớn: kế hoạch của đầu não
       "vong-lap",          # vòng lặp, bảng lệnh Ctrl K
       "ban-viec",          # bàn của nhân viên trên Bàn Việc
+      "an-giang",          # trang An Giang: gửi email, chốt hợp đồng với 105 xã
       "trang")             # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
 

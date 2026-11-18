@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
+import an_giang
 import ke_toan
 import gop_y
 import hop_gui
@@ -46,7 +47,8 @@ DA_KE = set()                             # file máy chủ vừa lấy lại đ
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
 TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
        '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
-       '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript')}   # thư viện nằm trong thư mục vendor cạnh index.html
+       '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
+       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # thư viện nằm trong thư mục vendor cạnh index.html
 
 
 def thu_muc_web():
@@ -219,7 +221,7 @@ def trang_thai():
             DA_KE.add((v['ma'], v['cho'], v['ten']))
             ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
+            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
@@ -524,6 +526,17 @@ class H(http.server.BaseHTTPRequestHandler):
             if moi:
                 ghi('tram', 'Tạo sổ tháng này từ mẫu của công ty: ' + os.path.basename(p))
             return self._json(200, {'ok': True, 'ten': os.path.basename(p), 'moi': moi, 'mo': _mo(p)})
+        if self.path == '/api/an-giang/sua':      # sửa trạng thái một xã của trang An Giang: ghi phiếu cho máy chủ, trang hiện ngay
+            if not an_giang.xem(S['thu_muc']).get('duoc'):
+                return self._json(403, {'loi': 'Bàn này chưa được xem trang An Giang. Báo người điều hành.'})
+            try:
+                an_giang.sua(S['thu_muc'], b.get('ma'), b.get('thay'))
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không ghi được: %s' % e})
+            ghi('tram', 'An Giang: lưu thay đổi cho %s' % str(b.get('ten') or b.get('ma') or '')[:80])
+            return self._json(200, {'ok': True})
         if self.path == '/api/mo':
             goc = os.path.join(S['thu_muc'], tram.NHAN)
             os.makedirs(goc, exist_ok=True)

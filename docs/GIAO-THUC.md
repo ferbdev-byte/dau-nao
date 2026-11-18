@@ -27,6 +27,8 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     thu-muc-chung\<mã>.json    Danh mục file của các mục được chia sẻ mà bàn này được xem, do trung tâm ghi (mục 17)
     xin-chung\<mã>.json        Phiếu xin một file trong danh mục đó, do Bàn Việc ghi (mục 17)
     xin-chung-tra\<mã>.json    Câu trả lời, do trung tâm ghi (mục 17)
+    an-giang\<mã>.json         Phiếu sửa trạng thái một xã của trang An Giang, do Bàn Việc ghi (mục 19)
+    an-giang-tt.json           Trạng thái 105 xã An Giang cho bàn này, do trung tâm ghi (mục 19)
 ```
 
 | Thư mục | Bên được ghi |
@@ -441,7 +443,18 @@ Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo D
 
 - **Máy chủ xoá không lan xuống máy nhân viên** (bản 42): Bàn Việc bật `ignoreDelete` cho thư mục làm việc trong Syncthing của máy nhân viên và báo `"chan_xoa": true` trong `_hop-thu\may-nay.json`. Máy chủ chỉ được xoá bản trên máy chủ trong thư mục của bàn đã báo `chan_xoa`.
 
-## 19. Dự kiến cho phiên bản sau
+## 19. An Giang: gửi email và chốt hợp đồng với 105 xã
+
+Đem từ repo `angiang-checker` (bản đồ Leaflet, Supabase, Vercel) vào máy chủ: dữ liệu nằm trên máy chủ, không còn ra Supabase hay Vercel.
+
+- **Danh sách và bản đồ.** `van-phong/vendor/an-giang.json`, dựng bằng `cong-cu/an_giang_du_lieu.py <file Excel 105 xã> <angiang34.geojson>`: mỗi xã `{ma, ten, loai, sap_nhap, email, d, tam, km, ma_xa, dtich, dan_so}`. `ma` là tên bỏ dấu nối gạch (`xa-an-phu`). `d` là đường SVG đã chiếu và rút gọn (khung `khung`), `km` là đường chim bay tới Rạch Giá. Ba đặc khu đảo (Lại Sơn, An Sơn, Nam Du) không có trong bản đồ gốc nên chỉ có trong danh sách. Máy chủ và Bàn Việc đều phục vụ file này ở `/an-giang.json`.
+- **Sổ.** `Nhat-ky\an-giang.json` trên máy chủ: mỗi xã `gui` (đã gửi email), `hop_dong` (đã chốt hợp đồng), `dt`, `email` (sửa tay khi danh sách thiếu hay sai), `ghi`. Mỗi trường giữ lúc sửa và người sửa riêng: lần sửa sau thắng, phiếu cũ tới muộn không đè. Giữ 300 lần sửa gần nhất.
+- **Bàn Việc sửa.** `an-giang\<mã>.json` = `{"v": 1, "ma", "luc", "xa", "thay": {trường: giá trị}}`. Trung tâm ghi vào sổ với người sửa là tên bàn (theo thư mục, không theo phiếu), kiểm kiểu, độ dài, dạng email và số điện thoại; phiếu sai bị bỏ. Trang hiện ngay lần sửa của máy này trong lúc chờ.
+- **Trung tâm gửi.** `an-giang-tt.json` = `{"v": 1, "duoc": true, "luc", "tt": {mã: {gui, hop_dong, dt, email, ghi, luc, ai}}, "ls": [30 lần sửa gần nhất], "da": [mã phiếu đã nhận]}` khi có đổi. Bàn Việc dọn phiếu có trong `da`.
+- **Ai được xem.** Bàn có `"*"` hay mục `"An Giang"` trong `phan_quyen` (§18); chưa đặt `phan_quyen` thì mọi bàn. Bàn khác nhận `{"v": 1, "duoc": false}`: trang ẩn, phiếu của bàn đó bị bỏ qua.
+- **Người điều hành** sửa thẳng trên trang máy chủ (`/api/act` lệnh `ag_sua`, người sửa là "Người điều hành"). Trang có lọc (tất cả, chưa gửi, đã gửi, đã chốt, thiếu email), tìm theo tên, email, ghi chú, và Xuất CSV theo bộ lọc đang chọn.
+
+## 20. Dự kiến cho phiên bản sau
 
 Chưa có hiệu lực, ghi lại để giữ hướng:
 

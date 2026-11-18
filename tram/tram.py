@@ -29,10 +29,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 52
+PHIEN_BAN = 53
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    53: ['Thẻ An Giang: bản đồ và danh sách 105 xã, phường. Đánh dấu đã gửi email, đã chốt hợp đồng, ghi số điện thoại và ghi chú; mọi bàn cùng thấy.'],
     52: ['Bàn Việc không mở file chương trình (.exe, .bat, .js...) nhận về: đó không phải giấy tờ, dễ là mã độc.',
          'Giấy tờ lương, nhân sự, kế toán trong mục Drive được chia sẻ phải qua người điều hành duyệt mới lấy được.'],
     51: ['Chuột phải vào file (ở Zalo, Tải về...), chọn Gửi tới, Gửi lên máy chủ: file được chép vào đó, bản gốc để nguyên.',
