@@ -346,7 +346,7 @@ class DriveTrongMucLuc(unittest.TestCase):
 
     def test_doan_muc_theo_ten_va_dau_kin(self):
         self.assertEqual([tai_lieu.loai_theo_ten(x) for x in ('Biên bản thanh lý hợp đồng', 'HĐ-02 Thép Việt', 'Lương T10', 'Bảng kê khối lượng', 'Vật tư tháng 10', 'Sổ tay')],
-                         ['Biên bản', 'Hợp đồng', 'Bảng lương', 'Danh sách', '', ''])
+                         ['Hợp đồng', 'Hợp đồng', 'Bảng lương', 'Danh sách', '', ''])   # biên bản thanh lý thuộc hợp đồng
         self.assertTrue(tai_lieu.drive_kin('Luu-tru/_Drive/Cong ty/Bí mật/a.docx'))
         self.assertTrue(tai_lieu.drive_kin('Luu-tru/_Drive/Kế toán 2026/Bao gia.xlsx'))
         self.assertFalse(tai_lieu.drive_kin('Luu-tru/_Drive/Cong ty/Mặt hàng/Bang ke khoi luong.xlsx'))   # "mặt hàng", "khối lượng" không phải dấu kín
