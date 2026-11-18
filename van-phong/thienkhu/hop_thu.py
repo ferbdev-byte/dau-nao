@@ -222,7 +222,11 @@ def doc(kho, nguoi, now):
     cho = [t for t in viec if t['state'] == mien.CHO]
     lam = [t for t in viec if t['state'] == mien.DANG_LAM]
     xong = sorted((t for t in viec if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)
-    return {'agents': _claude(base, now), 'may_nay': may_nay(base, now), 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
+    try:
+        mn_luc = os.path.getmtime(os.path.join(base, 'may-nay.json'))     # Bàn Việc ở bàn này kể lần cuối lúc nào, kể cả khi đã cũ
+    except OSError:
+        mn_luc = 0
+    return {'agents': _claude(base, now), 'may_nay': may_nay(base, now), 'may_nay_luc': mn_luc, 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
             'inbox': len(cho), 'doing': len(lam), 'done': len(xong),
             'inbox_old': min((t['updated'] for t in cho), default=None),
             'doing_old': min((t['updated'] for t in lam), default=None)}
