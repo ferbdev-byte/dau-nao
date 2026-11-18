@@ -62,6 +62,7 @@ if __name__ == '__main__':
     vong.chay('lay_lai', mc.lay_lai.ll_loop)
     vong.chay('chia_se', mc.chia_se.cs_loop)
     vong.chay('an_giang', mc.an_giang.ag_loop)
+    vong.chay('an_giang_cu', mc.an_giang.ag_cu_loop)
     vong.chay('tt', mc.ban.tt_loop)
     vong.chay('ql', mc.quan_ly.ql_loop)
     vong.chay('hoc', mc.quan_ly.hoc_loop)
