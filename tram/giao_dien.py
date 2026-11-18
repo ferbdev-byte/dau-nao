@@ -26,6 +26,7 @@ import webbrowser
 
 import ke_toan
 import gop_y
+import hop_gui
 import khoa
 import lay_lai
 import thu_muc_chung
@@ -444,13 +445,21 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, {'ok': True, 'ma': ma})
         if self.path == '/api/hop-gui':          # thư mục Gửi lên máy chủ: gửi ngay, bật tắt tự gửi, mở thư mục
             hg, lam = S.get('hop_gui'), str(b.get('lam', ''))
-            if not hg or lam not in ('gui', 'tu_gui', 'mo'):
+            if not hg or lam not in ('gui', 'tu_gui', 'mo', 'rut'):
                 return self._json(200, {'loi': 'Bàn Việc này chưa có thư mục Gửi lên máy chủ.'})
             if lam == 'mo':
                 return self._json(200, {'ok': True} if _mo(hg.hop) else {'loi': 'Không mở được. Thư mục: ' + hg.hop})
             if lam == 'tu_gui':
                 hg.dat(b.get('bat') is True)
                 ghi('tram', 'Tự gửi lúc %s: %s' % (hg.xem()['gio'], 'bật' if b.get('bat') is True else 'tắt, chỉ gửi khi bấm'))
+                return self._json(200, {'ok': True})
+            if lam == 'rut':                     # rút lại file gửi nhầm: máy chủ bỏ bản của nó và mọi bản cũ, file trên máy này cất về _Đã rút lại
+                try:
+                    hg.rut(str(b.get('ten', ''))[:500])
+                except ValueError as e:
+                    return self._json(200, {'loi': str(e)})
+                ghi('tram', 'Rút lại file đã gửi: %s' % str(b.get('ten', ''))[:120])
+                day_ngay(hop_gui.HOP_THU)
                 return self._json(200, {'ok': True})
             n = hg.gui()
             if n:

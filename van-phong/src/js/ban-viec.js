@@ -296,7 +296,11 @@ function veHopGui(t){   /* thư mục Gửi lên máy chủ: file chờ gửi, t
   const h=t.hop_gui;$('hg').hidden=!h;if(!h)return;
   $('hg-tt').textContent=(h.so_cho?h.so_cho+' file đang chờ gửi.'+(h.tu_gui?' Tự gửi lúc '+h.gio+' (máy tắt lúc đó thì gửi khi mở lại).':' Bấm Gửi ngay khi muốn gửi.'):'Không có file nào đang chờ gửi.')+(h.luc?' Lần gửi gần nhất: '+h.so+' file, '+tramAgo(h.luc)+'.':'');
   $('hg-ds').innerHTML=(h.cho||[]).map(x=>'<li><span class="nd"><span class="tt" title="'+esc(x.ten)+'">'+esc(x.ten)+'</span><span class="tm">'+x.kb+' KB</span></span></li>').join('');
-  $('hg-tu').checked=!!h.tu_gui;$('hg-gio').textContent=h.gio;$('hg-gui').disabled=!h.so_cho}
+  $('hg-tu').checked=!!h.tu_gui;$('hg-gio').textContent=h.gio;$('hg-gui').disabled=!h.so_cho;$('hg-gui').dataset.giu=h.giu||'';
+  $('hg-giu').hidden=!h.giu||!h.so_cho;$('hg-giu').textContent=h.giu?'Không tự gửi lượt này vì '+h.giu+'. Mở thư mục xem lại, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.':'';
+  const da=h.da_gui||[],tt={dang:'Đang rút lại…',xong:'Đã rút lại'};$('hg-da-k').hidden=!da.length;
+  $('hg-da').innerHTML=da.map(x=>'<li><span class="nd"><span class="tt" title="'+esc(x.ten)+'">'+esc(x.ten)+'</span><span class="tm">'+esc(tramAgo(x.luc))+(x.loi?' · '+esc(x.loi):'')+'</span></span>'+
+    (x.rut==='dang'?'<small class="dr-dang">'+tt.dang+'</small>':'<button type="button" class="btn" data-hg-rut="'+esc(x.ten)+'">Rút lại</button>')+'</li>').join('')}
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
   const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},
     cho=v=>v.cho?'trong '+v.cho:'ở thư mục làm việc';
@@ -393,6 +397,9 @@ if(tramOn){
     else if(b.id==='dr-noi'||b.id==='dr-keo'||(b.id==='dr-ngat'&&confirm('Ngắt Google Drive khỏi máy này? File đã lấy về vẫn giữ nguyên.'))){b.disabled=true;
       const j=await tramPost('/api/drive',{lam:b.id.slice(3)});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';
       toast(b.id==='dr-noi'?'Trình duyệt sẽ mở trang đăng nhập Google.':b.id==='dr-keo'?'Đang lấy Drive về.':'Đã ngắt Google Drive.')}
+    else if(b.dataset.hgRut!=null){if(!confirm('Rút lại “'+b.dataset.hgRut+'”? Máy chủ sẽ bỏ bản của nó và mọi bản cũ. File của bạn cất về thư mục _Đã rút lại.'))return;b.disabled=true;
+      const j=await tramPost('/api/hop-gui',{lam:'rut',ten:b.dataset.hgRut});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';toast('Đã gửi yêu cầu rút lại. Máy chủ làm xong trong 1 đến 2 phút.')}
+    else if(b.id==='hg-gui'&&b.dataset.giu&&!confirm('Lượt này có '+b.dataset.giu+'. Chắc là gửi hết lên máy chủ?'))return;
     else if(b.id==='hg-gui'||b.id==='hg-mo'){b.disabled=true;const j=await tramPost('/api/hop-gui',{lam:b.id.slice(3)});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';
       if(b.id==='hg-gui')toast(j.so?'Đã gửi '+j.so+' file. File lên máy chủ trong ít phút.':'Không có file nào để gửi.')}
     else if(b.dataset.layChung!=null){b.disabled=true;const ca=b.dataset.thuMuc!=null,j=await tramPost('/api/lay-chung',ca?{id:b.dataset.layChung,thu_muc:b.dataset.thuMuc}:{id:b.dataset.layChung,duong:b.dataset.duong});
