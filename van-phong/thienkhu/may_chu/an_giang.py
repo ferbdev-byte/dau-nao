@@ -9,6 +9,11 @@ của bàn đó bị bỏ qua. Người điều hành sửa thẳng trên trang 
 Máy chủ tự phân loại và đề xuất (thienkhu/an_giang.phan_loai, de_xuat): đề xuất vào mục Cần để ý kèm nút giao thành việc cho bàn phụ trách
 (lệnh ag_giao), vào báo cáo sáng, và lên trang An Giang của máy chủ lẫn các bàn. Nhat-ky\\an-giang-cu.json (dấu của app cũ có ngày) nếu có
 thì được nhập một lần lúc máy chủ bật rồi đổi tên thành an-giang-cu.da-nhap.json.
+
+App cũ (angiang-checker) vẫn dùng song song: có %APPDATA%\\TrungTam\\an-giang.khoa (email, mật khẩu một tài khoản của app cũ, người điều hành
+tự ghi) thì mỗi AG_CU_NHIP giây máy chủ đăng nhập Supabase của app cũ, đọc bảng commune_states, ghi vào sổ trường nào bên đó mới hơn và đẩy lên
+trường nào sổ mới hơn (thienkhu/an_giang.doi_chieu). Máy chủ không ghi, không in khoá và mã đăng nhập; mã chỉ nằm trong bộ nhớ.
+File hợp đồng của từng xã tìm trong mục lục tài liệu (muc-luc.db) mười phút một lần: chỉ máy chủ thấy tên file, các bàn chỉ thấy số file.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.dong_bo.st_day)
@@ -18,6 +23,13 @@ AG_FILE = os.path.join(LOG_DIR, 'an-giang.json')
 AG = {'tt': {}, 'ls': [], 'phieu': {}, 'giao': {}}       # giao: mã đề xuất -> {'luc', 'ban', 'viec'} lần giao gần nhất
 AG_CU = os.path.join(LOG_DIR, 'an-giang-cu.json')
 AG_GIAO_LAI = 3 * 86400  # đề xuất đã giao cho một bàn thì chừng này giây sau mới nêu lại trong Cần để ý
+AG_KHOA = os.path.join(CONF_DIR, 'an-giang.khoa')        # {"email": ..., "mat_khau": ...} của một tài khoản app cũ, ngoài kho và ngoài git
+AG_CU_TRANG = 'https://angiang-checker.vercel.app/api/config'   # app cũ tự công khai địa chỉ Supabase và khoá công khai (anon) ở đây
+AG_CU_NHIP = 30
+AG_SB = {'bat': False, 'luc': 0, 'loi': '', 'loi_tu': 0, 'keo': 0, 'day': 0}   # trạng thái đồng bộ app cũ cho trang (không có khoá hay mã nào)
+_AG_PHIEN = {}           # địa chỉ, khoá công khai, mã đăng nhập của app cũ: chỉ trong bộ nhớ, không ghi ra đâu
+AG_HD = {'luc': 0, 'ds': None}   # {mã xã: [{'id', 'ten'}]} file hợp đồng trong mục lục; None khi chưa có mục lục
+AG_HD_NHIP = 600
 AG_DANG = {}                 # bàn -> mã băm bản trạng thái đã gửi (chỉ trong bộ nhớ: máy chủ chạy lại thì gửi lại một lần)
 AG_PHIEU, AG_TT = 'an-giang', 'an-giang-tt.json'
 AG_GIU = 2000             # số mã phiếu đã nhận giữ lại để không làm một phiếu hai lần
@@ -86,7 +98,8 @@ def ag_sua(ma, thay, ai, now=None):
     if doi:
         x = an_giang.danh_sach().get(ma, {})
         viec = [{'gui': 'đã gửi email' if doi.get('gui') else 'bỏ đánh dấu đã gửi email', 'hop_dong': 'đã chốt hợp đồng' if doi.get('hop_dong') else 'huỷ chốt hợp đồng',
-                 'dt': 'số điện thoại', 'email': 'email', 'ghi': 'ghi chú'}[k] for k in doi]
+                 'dt': 'số điện thoại', 'email': 'email', 'ghi': 'ghi chú', 'lien_he': 'liên hệ ' + str(doi.get('lien_he') or ''),
+                 'hen': ('hẹn ' + doi['hen']) if doi.get('hen') else 'bỏ hẹn', 'tu_choi': 'xã từ chối' if doi.get('tu_choi') else 'bỏ dấu từ chối'}.get(k, k) for k in doi]
         emit('an_giang', '%s: %s %s' % (ai, x.get('ten', ma), ', '.join(viec)), owner=ai if ai in _ag_ban() else '')
     return doi
 
@@ -113,11 +126,19 @@ def ag_ban_lam():
 
 
 def ag_can_de_y(now=None):
-    """Đề xuất An Giang cho mục Cần để ý, kèm nút giao cho bàn phụ trách. Đề xuất vừa giao thì thôi nêu trong AG_GIAO_LAI."""
+    """Đề xuất An Giang cho mục Cần để ý, kèm nút giao cho bàn phụ trách. Đề xuất vừa giao thì thôi nêu trong AG_GIAO_LAI.
+    Thêm một dòng khi chưa nối app cũ, hay nối mà hỏng quá mười phút."""
     now = time.time() if now is None else now
     with ag_lock:
-        dx, giao = an_giang.de_xuat(AG, now), dict(AG.get('giao') or {})
+        dx, giao = an_giang.de_xuat(AG, now, hd=AG_HD['ds']), dict(AG.get('giao') or {})
     ban, W = ag_ban_lam(), []
+    if not AG_SB['bat']:
+        W.append({'muc': 'thap', 'ma': 'ag-cu-chua-noi', 'text': 'An Giang chưa đồng bộ với app cũ: ai đánh dấu trên angiang-checker thì máy chủ không thấy, và ngược lại.',
+                  'goi_y': 'Tạo một tài khoản cho máy chủ trong Supabase của app cũ (Authentication, Add user), rồi dùng Notepad ghi file %s với nội dung '
+                           '{"email": "<email tài khoản đó>", "mat_khau": "<mật khẩu>"}. Máy chủ tự nối trong nửa phút.' % AG_KHOA, 'do': None, 'nut': '', 'ai': ''})
+    elif AG_SB['loi'] and now - (AG_SB['loi_tu'] or now) > 600:
+        W.append({'muc': 'vua', 'ma': 'ag-cu-loi', 'text': 'An Giang không đồng bộ được với app cũ: ' + AG_SB['loi'],
+                  'goi_y': 'Hai bên đang lệch nhau. Kiểm email, mật khẩu trong %s và mạng của máy host.' % AG_KHOA, 'do': None, 'nut': '', 'ai': ''})
     for d in dx:
         if now - (giao.get(d['ma']) or {}).get('luc', 0) < AG_GIAO_LAI:
             continue
@@ -131,8 +152,8 @@ def ag_giao(loai, now=None):
     """Giao một đề xuất thành việc trong hộp thư của bàn phụ trách (lệnh ag_giao trên trang máy chủ)."""
     now = time.time() if now is None else now
     with ag_lock:
-        d = next((x for x in an_giang.de_xuat(AG, now) if x['ma'] == str(loai)), None)
-        text = an_giang.loi_giao(AG, d, now) if d else ''
+        d = next((x for x in an_giang.de_xuat(AG, now, hd=AG_HD['ds']) if x['ma'] == str(loai)), None)
+        text = an_giang.loi_giao(AG, d, now, hd=AG_HD['ds']) if d else ''
     if not d:
         return {'error': 'Đề xuất này không còn nữa: trang An Giang vừa đổi.'}
     ban = ag_ban_lam()
@@ -152,14 +173,14 @@ def ag_giao(loai, now=None):
 def ag_bao_cao(now=None):
     """Mục An Giang của báo cáo sáng."""
     with ag_lock:
-        return an_giang.bao_cao(AG, time.time() if now is None else now)
+        return an_giang.bao_cao(AG, time.time() if now is None else now, hd=AG_HD['ds'])
 
 
 def _ag_ban_tt(now):
     """Phần chung của bản trạng thái gửi các bàn và trang máy chủ: sổ gọn, lịch sử, phân loại, đề xuất. Gọi khi đang giữ ag_lock."""
-    pl = an_giang.phan_loai(AG, now)
-    dx = [{k: x[k] for k in ('ma', 'muc', 'so', 'tieu', 'goi_y', 'xa')} for x in an_giang.de_xuat(AG, now, pl=pl)]
-    return {'tt': an_giang.gon(AG), 'pl': {m: {k: r[k] for k in ('nhom', 'ten', 'loi', 'ngay', 'gan')} for m, r in pl.items()}, 'dx': dx}
+    pl = an_giang.phan_loai(AG, now, hd=AG_HD['ds'])
+    dx = [{k: x[k] for k in ('ma', 'muc', 'so', 'tieu', 'goi_y', 'xa')} for x in an_giang.de_xuat(AG, now, pl=pl, hd=AG_HD['ds'])]
+    return {'tt': an_giang.gon(AG), 'pl': {m: {k: r[k] for k in ('nhom', 'ten', 'loi', 'ngay', 'gan', 'hd')} for m, r in pl.items()}, 'dx': dx}
 
 
 def ag_tick(now=None):
@@ -215,13 +236,131 @@ def ag_xem(now=None):
     now = time.time() if now is None else now
     ban = ag_ban_lam()
     with ag_lock:
-        return dict(_ag_ban_tt(now), ls=list(AG['ls'][-40:])[::-1], dem=an_giang.dem(AG), ban=ban or '', giao=dict(AG.get('giao') or {}))
+        return dict(_ag_ban_tt(now), ls=list(AG['ls'][-40:])[::-1], dem=an_giang.dem(AG), ban=ban or '', giao=dict(AG.get('giao') or {}),
+                    hd={m: v[:5] for m, v in (AG_HD['ds'] or {}).items()}, cu=dict(AG_SB))
 
 
 def ag_loop():
     while True:
         try:
+            ag_hd_moi()
             ag_tick()
         except Exception:
             logerr()
         time.sleep(5)
+
+
+def ag_hd_moi(now=None):
+    """Dựng lại danh sách file hợp đồng của từng xã từ mục lục tài liệu, AG_HD_NHIP giây một lần. Bỏ qua kho mật."""
+    now = time.time() if now is None else now
+    if AG_HD['luc'] and now - AG_HD['luc'] < AG_HD_NHIP:
+        return
+    AG_HD['luc'] = now
+    if not os.path.isfile(mc.tai_lieu.TL_DB):
+        AG_HD['ds'] = None
+        return
+    c = tai_lieu.mo(mc.tai_lieu.TL_DB)
+    try:
+        rs = c.execute('SELECT id, duong, ten, nhan, loai, khu FROM tl').fetchall()
+    finally:
+        c.close()
+    hd = tai_lieu.LOAI[0]
+    hang = [r[:4] for r in rs if r[5] != 'mat' and (r[4] == hd or (not r[4] and tai_lieu.loai_ten_duong(r[1]) == hd))]
+    AG_HD['ds'] = an_giang.tim_hd(an_giang.danh_sach(), hang)
+
+
+# ---------- đồng bộ với app cũ ----------
+def _ag_goi(url, du_lieu=None, dau=None, cach=None, het=20):
+    req = urllib.request.Request(url, data=None if du_lieu is None else json.dumps(du_lieu).encode('utf-8'), headers=dict(dau or {}), method=cach)
+    req.add_header('User-Agent', 'TrungTam-AnGiang')
+    if du_lieu is not None:
+        req.add_header('Content-Type', 'application/json')
+    with urllib.request.urlopen(req, timeout=het) as r:
+        b = r.read(5000000)
+    return json.loads(b.decode('utf-8')) if b.strip() else None
+
+
+def _ag_khoa():
+    try:
+        with open(AG_KHOA, encoding='utf-8-sig') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return j if isinstance(j, dict) and isinstance(j.get('email'), str) and isinstance(j.get('mat_khau'), str) and j['email'] and j['mat_khau'] else None
+
+
+def _ag_phien(k, now):
+    """Địa chỉ Supabase, khoá công khai và mã đăng nhập còn hạn của app cũ (đăng nhập lại khi hết hạn)."""
+    P = _AG_PHIEN
+    if not P.get('url'):
+        if str(k.get('url', '')).startswith('https://') and k.get('anon'):
+            P.update(url=k['url'].rstrip('/'), anon=k['anon'])
+        else:
+            req = urllib.request.Request(AG_CU_TRANG, headers={'User-Agent': 'TrungTam-AnGiang'})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                t = r.read(20000).decode('utf-8', 'replace')
+            m = re.search(r'=\s*(\{.*\})\s*;?\s*$', t, re.S)
+            c = json.loads(m.group(1)) if m else {}
+            if not (str(c.get('url', '')).startswith('https://') and c.get('anonKey')):
+                raise ValueError('App cũ không cho biết địa chỉ Supabase.')
+            P.update(url=c['url'].rstrip('/'), anon=c['anonKey'])
+    if P.get('tok') and now < P.get('het', 0) - 120:
+        return P
+    j, dau = None, {'apikey': P['anon']}
+    if P.get('lam_moi'):
+        try:
+            j = _ag_goi(P['url'] + '/auth/v1/token?grant_type=refresh_token', {'refresh_token': P['lam_moi']}, dau, 'POST')
+        except (OSError, ValueError):
+            j = None
+    if not j:
+        try:
+            j = _ag_goi(P['url'] + '/auth/v1/token?grant_type=password', {'email': k['email'], 'password': k['mat_khau']}, dau, 'POST')
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 401, 422):
+                raise ValueError('đăng nhập không được: sai email hay mật khẩu trong an-giang.khoa.')
+            raise
+    P.update(tok=j['access_token'], lam_moi=j.get('refresh_token'), het=now + float(j.get('expires_in') or 3600), uid=(j.get('user') or {}).get('id') or '')
+    return P
+
+
+def ag_cu_tick(now=None):
+    """Một lần đồng bộ với app cũ: đọc mọi dòng, ghi vào sổ bên mới hơn, đẩy lên các xã sổ mới hơn."""
+    now = time.time() if now is None else now
+    k = _ag_khoa()
+    if not k:
+        _AG_PHIEN.clear()
+        AG_SB.update(bat=False, loi='', loi_tu=0)
+        return
+    AG_SB['bat'] = True
+    try:
+        P = _ag_phien(k, now)
+        dau = {'apikey': P['anon'], 'Authorization': 'Bearer ' + P['tok']}
+        dong = _ag_goi(P['url'] + '/rest/v1/commune_states?select=commune_key,commune_name,email_sent,contracted,phone,note,updated_at', None, dau)
+        with ag_lock:
+            keo, day = an_giang.doi_chieu(AG, dong)
+        for m, thay, luc in keo:
+            try:
+                ag_sua(m, thay, an_giang.NGUOI_CU, min(luc, now))
+            except ValueError:
+                pass
+        if day:
+            iso = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).isoformat()
+            with ag_lock:
+                hang = [dict(an_giang.dong_cu(AG, m, d), updated_at=iso, updated_by=P['uid'] or None) for m, d in day.items()]
+            _ag_goi(P['url'] + '/rest/v1/commune_states?on_conflict=commune_key', hang, dict(dau, Prefer='resolution=merge-duplicates,return=minimal'), 'POST')
+        AG_SB.update(luc=now, loi='', loi_tu=0, keo=AG_SB['keo'] + len(keo), day=AG_SB['day'] + len(day))
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            _AG_PHIEN.pop('tok', None)
+        AG_SB.update(loi='Supabase của app cũ trả lỗi %d.' % e.code, loi_tu=AG_SB['loi_tu'] or now)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        AG_SB.update(loi=str(e)[:200] if isinstance(e, ValueError) else 'không nối được Supabase của app cũ (mạng của máy host?).', loi_tu=AG_SB['loi_tu'] or now)
+
+
+def ag_cu_loop():
+    while True:
+        try:
+            ag_cu_tick()
+        except Exception:
+            logerr()
+        time.sleep(AG_CU_NHIP)
