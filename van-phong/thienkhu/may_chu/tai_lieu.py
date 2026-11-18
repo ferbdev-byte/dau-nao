@@ -194,7 +194,7 @@ def tl_gan():
     if not ds or not os.path.exists(CLAUDE):
         return 0
     mau = {i: tai_lieu.mau_giong(TL_DB, chu) for i, _d, _t, chu in ds}
-    out, hong = mc.tro_ly.dau_nao_nghi(tai_lieu.loi_gan(ds, mau), 'ten')
+    out, hong = mc.tro_ly.dau_nao_nghi(tai_lieu.loi_gan(ds, mau), 'ten', doc_kho=False)   # chỉ nghĩ trên chữ đưa vào, không đọc được file nào trong kho
     if not mien.mang_json(out):
         # het quy, dau nao khong chay duoc, hay tra loi khong doc duoc: de nguyen hang cho, khong danh dau "khong doc duoc". Cung mot lo hong ba lan lien thi moi coi la khong doc duoc, de khong ket mai
         TL_HONG.update(lo=ds[0][0], so=TL_HONG.get('so', 0) + 1 if TL_HONG.get('lo') == ds[0][0] else 1)

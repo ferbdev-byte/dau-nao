@@ -369,7 +369,7 @@ def cs_goc(e, ma=None):
     ds = []
     for goc, _c, fs in os.walk(g):
         for f in fs:
-            if not _tam(f):
+            if not _tam(f) and not tai_lieu.CHAY.search(f):        # chương trình chạy được không phải giấy tờ: không bày, không giao
                 ds.append(os.path.relpath(os.path.join(goc, f), g).replace(os.sep, '/'))
                 if len(ds) >= CS_TOI_DA:
                     return g, sorted(ds)
@@ -445,6 +445,27 @@ def _giao(ban, nguon, rel):
     return os.path.relpath(dich, nha).replace(os.sep, '/')
 
 
+def _can_duyet(ban, nguon):
+    """File này của mục chia sẻ có phải đi đường xin tài liệu (người điều hành duyệt) không: giấy tờ nhạy cảm mà bàn này không được giao mục đó.
+    Bàn tự báo mình được chia sẻ mục nào, nên lương, nhân sự, kế toán, pháp lý trong mục đó không đưa thẳng."""
+    if tai_lieu.muc_duoc(ban) == '*':
+        return False
+    rel = os.path.relpath(nguon, KHO)
+    d = None
+    try:
+        if os.path.isfile(mc.tai_lieu.TL_DB):
+            d = tai_lieu.lay_duong(mc.tai_lieu.TL_DB, rel)
+    except Exception:
+        logerr()
+    if d:
+        return tai_lieu.quyen(ban, d) != 'thang'
+    return bool(tai_lieu.nhay_cam(rel))
+
+
+DUYET_CHIA = ('File này thuộc loại phải có người điều hành duyệt (lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý). '
+              'Gõ tên file vào ô Xin tài liệu để gửi yêu cầu; duyệt xong nó tự về.')
+
+
 def cs_lay(ban, j, now):
     """Một phiếu xin lấy một file, hay cả một thư mục ('thu_muc': đường dẫn trong mục, '' là cả mục), của mục chia sẻ. Trả về câu trả lời."""
     j = j if isinstance(j, dict) else {}
@@ -470,10 +491,13 @@ def cs_lay(ban, j, now):
         while os.path.lexists(os.path.join(KHO, 'Nhan-vien', ban, tai_lieu.NHAN, cho)):
             i += 1
             cho = '%s (%d)' % (ten, i)
-        n = 0
+        n, duyet = 0, 0
         for r in chon:
             nguon = os.path.normpath(os.path.join(g, *r.split('/')))
             if not os.path.normcase(nguon).startswith(goc_g) or not os.path.isfile(nguon):
+                continue
+            if _can_duyet(ban, nguon):
+                duyet += 1
                 continue
             try:
                 _giao(ban, nguon, cho + '/' + r[len(tien):])
@@ -481,15 +505,20 @@ def cs_lay(ban, j, now):
             except OSError:
                 logerr()
         if not n:
-            return {'tt': 'khong-duoc', 'loi': 'Máy chủ không đưa được file nào của thư mục này.'}
+            return {'tt': 'khong-duoc', 'loi': DUYET_CHIA if duyet else 'Máy chủ không đưa được file nào của thư mục này.'}
         emit('doc', '%s lấy cả thư mục “%s” (%d file) từ mục chia sẻ “%s”' % (ban, thu or e['ten'], n, e['ten']), owner=ban)
-        return {'tt': 'da-giao', 'file': tai_lieu.NHAN + '/' + cho, 'so': n}
+        tra = {'tt': 'da-giao', 'file': tai_lieu.NHAN + '/' + cho, 'so': n}
+        if duyet:
+            tra['loi'] = '%d file nhạy cảm (lương, nhân sự, kế toán, pháp lý) không đưa thẳng: gõ tên file vào ô Xin tài liệu để người điều hành duyệt.' % duyet
+        return tra
     duong = str(j.get('duong', ''))
     if duong not in ds:
         return {'tt': 'khong-duoc', 'loi': 'Không còn file này trên máy chủ.'}
     nguon = os.path.normpath(os.path.join(g, *duong.split('/')))
     if not os.path.normcase(nguon).startswith(goc_g) or not os.path.isfile(nguon):
         return {'tt': 'khong-duoc', 'loi': 'Không còn file này trên máy chủ.'}
+    if _can_duyet(ban, nguon):
+        return {'tt': 'khong-duoc', 'loi': DUYET_CHIA}
     try:
         f = _giao(ban, nguon, os.path.basename(nguon))
     except OSError:
