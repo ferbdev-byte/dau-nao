@@ -15,6 +15,7 @@ ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windo
                           '--add-data', os.path.join(VP, 'index.html') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'vendor', 'three.min.js') + os.pathsep + 'web/vendor',
                           '--add-data', os.path.join(VP, 'vendor', 'OrbitControls.js') + os.pathsep + 'web/vendor', '--add-data', os.path.join(VP, 'vendor', 'gsap.min.js') + os.pathsep + 'web/vendor',
                           '--add-data', os.path.join(VP, 'vendor', 'lenis.min.js') + os.pathsep + 'web/vendor',
+                          '--add-data', os.path.join(VP, 'vendor', 'an-giang.json') + os.pathsep + 'web/vendor',   # danh sách và bản đồ 105 xã An Giang
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')])
 
 # Đặt bản vừa dựng vào Chung\Claude\tram: Syncthing đưa về mọi máy nhân viên, Bàn Việc ở đó tự thay mình.
