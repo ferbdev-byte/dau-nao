@@ -497,6 +497,23 @@ class MayNayGapChuyen(unittest.TestCase):
         self.assertEqual([(x['ma'], x['so']) for x in ds], [('dong-bo-loi', 1), ('cho-lau', 3)])
 
 
+class MayNayGapChuyenThem(unittest.TestCase):
+    def test_dong_bo_ngoai_trung_sua_bo_thang(self):
+        import suc_khoe
+        self.assertTrue(suc_khoe.trong_dong_bo_ngoai(os.path.join(TMP, 'OneDrive - Cong ty', 'BanViec')))
+        self.assertTrue(suc_khoe.trong_dong_bo_ngoai(os.path.join(TMP, 'Google Drive', 'Lam viec')))
+        self.assertFalse(suc_khoe.trong_dong_bo_ngoai(os.path.join(TMP, 'BanViec')))
+        tm = tempfile.mkdtemp(dir=TMP)
+        viet(os.path.join(tm, 'Bao gia.sync-conflict-20261118-101010-ABCDEFG.xlsx'), 'x')
+        viet(os.path.join(tm, 'Du an', 'HD moi.docx'), 'x')
+        viet(os.path.join(tm, 'Gui-len', 'da gui.docx'), 'x')                      # qua Gửi lên máy chủ: không nhắc
+        viet(os.path.join(tm, 'ghi chu.md'), 'x')                                   # trợ lý ghi chú: không nhắc
+        ds = {x['ma']: x for x in suc_khoe.kiem(tm)}
+        self.assertEqual(ds['trung-sua']['so'], 1)
+        self.assertEqual(ds['bo-thang']['ten'], ['HD moi.docx'])
+        self.assertEqual([x['ma'] for x in suc_khoe.ma_gui(list(ds.values()))], ['trung-sua'])   # nhắc bỏ thẳng chỉ trên máy này
+
+
 class FileNgoaiThuMucLamViec(unittest.TestCase):
     """Người dùng lưu ra Desktop, Tài liệu, Tải về rồi quên kéo vào: Bàn Việc chép một bản vào Ngoai-thu-muc, gốc để nguyên, không trùng."""
 

@@ -1056,6 +1056,19 @@ class BanViecTuLo(unittest.TestCase):
         viet(p, '[1, 2]')
         self.assertIsNone(hop_thu.may_nay(os.path.join(nha, '_hop-thu'), time.time()))
 
+    def test_ban_viec_im_lang_trong_gio_lam_thi_bao_nguoi_dieu_hanh(self):
+        import datetime
+        trua = datetime.datetime(2026, 11, 18, 14, 0).timestamp()                  # thứ Tư, 14 giờ
+        dem = datetime.datetime(2026, 11, 18, 22, 0).timestamp()
+        nv = lambda ten, luc, vd=(): {'name': ten, 'last': trua, 'files': 1, 'agents': [], 'may_nay': {'may': 'M', 'ban': 49, 'thay': True, 'luc': luc, 'van_de': list(vd)} if trua - luc < 1800 else None, 'may_nay_luc': luc}  # noqa: E731
+        m = trang_goc(staff_base=[nv('Admin', trua - 18 * 3600), nv('Cuong', trua - 60, [{'ma': 'dong-bo-ngoai', 'so': 1}]), nv('Moi', 0)])
+        W = {w['ma']: w for w in mien.can_de_y(m, trua, lambda t: 0, True, (50, 100))}
+        self.assertIn('ban-viec-im-Admin', W)                                    # tắt Bàn Việc từ tối qua: người điều hành biết
+        self.assertNotIn('ban-viec-im-Cuong', W)
+        self.assertNotIn('ban-viec-im-Moi', W)                                   # chưa từng chạy Bàn Việc thì không báo im lặng
+        self.assertIn('OneDrive', W['van-de-dong-bo-ngoai-Cuong']['text'])
+        self.assertNotIn('ban-viec-im-Admin', {w['ma'] for w in mien.can_de_y(m, dem, lambda t: 0, True, (50, 100))})   # ngoài giờ làm thì thôi
+
     def test_ban_chay_ban_cu_qua_lau_thi_may_chu_dat_ban_moi_vao_hop_thu_va_ban_viec_tu_thay(self):
         import hashlib
         import types

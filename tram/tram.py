@@ -29,10 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 49
+PHIEN_BAN = 50
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    50: ['Thư mục làm việc nằm trong OneDrive hay Google Drive cá nhân, hay có file bị sửa cùng lúc hai nơi (sync-conflict), thì Bàn Việc báo ngay.',
+         'File bỏ thẳng vào thư mục làm việc thì Bàn Việc nhắc dùng Gửi lên máy chủ để còn rút lại được.'],
     49: ['Máy có chuyện (mất máy chủ, ổ sắp đầy, file kẹt chưa gửi, file không đồng bộ được, lâu chưa lên máy chủ) thì Bàn Việc nói ngay việc cần làm.',
          'Người điều hành cũng được báo tự động, không kèm tên file của bạn.'],
     48: ['Gửi nhầm thì bấm Rút lại: máy chủ bỏ bản của nó và mọi bản cũ, file của bạn cất về _Đã rút lại.',
