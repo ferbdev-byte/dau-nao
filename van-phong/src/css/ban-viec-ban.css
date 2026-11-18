@@ -202,3 +202,4 @@
 .hg-giu{color:var(--wait)}
 .may-hoi details{border-top:1px solid var(--hl);padding:8px 0}.may-hoi details:first-of-type{border-top:0}
 .may-hoi summary{cursor:pointer;font-weight:500}.may-hoi details p{margin:6px 0 0;color:var(--muted);line-height:1.55}
+.may-vd{border-color:var(--wait)}.may-vd .tt{color:var(--wait)}
