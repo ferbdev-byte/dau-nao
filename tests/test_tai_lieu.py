@@ -152,14 +152,16 @@ class QuayTaiLieu(unittest.TestCase):
         while srv.tl_gan():   # mỗi lần đầu não chỉ đặt tên vài tài liệu
             pass
         tk = tai_lieu.thong_ke(srv.TL_DB)
-        self.assertEqual(tk['muc'].get('Hợp đồng'), 1)
+        c = tai_lieu.mo(srv.TL_DB)
+        self.assertEqual(c.execute("SELECT loai FROM tl WHERE ten='a8f3k2zz91.txt'").fetchone()[0], 'Hợp đồng')
+        c.close()
         ma, j = self.hoi('An', hoi='hop dong mua ban nguyen van a')
         self.assertEqual(j['tt'], 'da-giao')
         self.assertEqual(j['ds'][0]['loai'], 'Hợp đồng')
         self.assertEqual(j['file'], tai_lieu.NHAN + '/Hợp đồng mua bán sắt vụn - Nguyễn Văn A - 12 HD.txt')   # bản giao mang tên rõ ràng, ký tự cấm bị bỏ
         self.assertTrue(os.path.isfile(os.path.join(KHO, 'Chung', 'Hop-dong', 'a8f3k2zz91.txt')))            # file gốc không bị đổi tên
         self.assertEqual(srv.tl_quet()[0], 0)                                     # quét lại không làm mất tên đã đặt
-        self.assertEqual(tai_lieu.thong_ke(srv.TL_DB)['muc'].get('Hợp đồng'), 1)
+        self.assertEqual(tai_lieu.thong_ke(srv.TL_DB)['muc'].get('Hợp đồng'), tk['muc'].get('Hợp đồng'))
 
 
 class KhoTaiLieuSach(unittest.TestCase):

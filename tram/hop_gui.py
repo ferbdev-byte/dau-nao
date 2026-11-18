@@ -9,10 +9,14 @@ cho tới khi gửi. Hai cách gửi:
 Bỏ nhầm file thì lấy ra trước giờ gửi là xong. File dời đi giữ nguyên cây thư mục. Gửi lại file cùng tên (bản sửa) thì thay bản cũ trong Gui-len: máy chủ có một bản mới nhất,
 bản cũ máy chủ vẫn giữ trong lịch sử phiên bản. Mỗi lần gửi ghi vào file NHAT_KY trong thư mục, để người dùng biết file đã đi đâu.
 Không gửi file khoá của Office (~$), file ẩn, file tạm, lối tắt, file vừa sửa chưa tới 10 giây (đang chép dở).
+Bản 48: lượt bất thường (quá NHIEU_FILE file, quá NHIEU_MB, hay toàn ảnh) thì không tự gửi, chờ người dùng xem lại rồi bấm Gửi ngay.
+Gửi nhầm thì Rút lại: máy chủ bỏ bản của nó và mọi bản cũ (phiếu rut-lai), xong Bàn Việc cất file về thư mục RUT trong Gửi lên máy chủ
+(không tự gửi lại). Không xoá file nào trên máy nhân viên.
 """
 import datetime
 import json
 import os
+import secrets
 import shutil
 import threading
 import time
@@ -22,6 +26,10 @@ LOI_TAT = 'Gửi lên máy chủ.url'
 GIO = (16, 30)
 BO_DUOI = ('.tmp', '.temp', '.part', '.crdownload', '.lnk', '.url', '.ini')
 NHAT_KY = '_Đã gửi lên máy chủ.txt'
+RUT = '_Đã rút lại'                     # file rút lại cất ở đây, không tự gửi lại
+NHIEU_FILE, NHIEU_MB = 200, 1024        # một lượt quá chừng này thì không tự gửi
+ANH = ('.jpg', '.jpeg', '.png', '.heic', '.heif', '.gif', '.bmp', '.webp', '.mp4', '.mov', '.avi')
+HOP_THU, PHIEU_RUT, TRA_RUT = '_hop-thu', 'rut-lai', 'rut-lai-tra'
 
 
 def mac_dinh():
@@ -41,7 +49,8 @@ class HopGui:
         self.hop = hop or mac_dinh()
         self.dich = os.path.join(thu_muc, dich)
         self.khoa = threading.Lock()
-        self.so = {'tu_gui': True, 'ngay': moc_gan_nhat(time.time()).date().isoformat(), 'luc': 0, 'so': 0}   # lần đầu: không gửi bù mốc đã qua
+        self.so = {'tu_gui': True, 'ngay': moc_gan_nhat(time.time()).date().isoformat(), 'luc': 0, 'so': 0,   # lần đầu: không gửi bù mốc đã qua
+                   'da_gui': [], 'rut': {}, 'giu': ''}   # da_gui: [[đường dẫn, lúc]] mới trước; rut: đường dẫn -> {ma, tt, loi}; giu: lý do không tự gửi
         try:
             with open(so_file, encoding='utf-8') as f:
                 j = json.load(f)
@@ -60,7 +69,7 @@ class HopGui:
     def _ds(self, now):
         ra = []
         for thu, ds, fs in os.walk(self.hop):
-            ds[:] = [d for d in ds if not d.startswith(('.', '~'))]
+            ds[:] = [d for d in ds if not d.startswith(('.', '~')) and not (d == RUT and thu == self.hop)]
             for f in fs:
                 if f.startswith(('~$', '.')) or f.lower().endswith(BO_DUOI) or (f == NHAT_KY and thu == self.hop):
                     continue
@@ -91,6 +100,9 @@ class HopGui:
                     continue
             if da:
                 self._ghi_nhat_ky(now, da)
+                moi = [r.replace('\\', '/') for r in da]
+                self.so['da_gui'] = ([[r, now] for r in moi] + [x for x in self.so['da_gui'] if x[0] not in moi])[:100]
+                self.so['giu'] = ''
             for thu, _ds, _fs in sorted(os.walk(self.hop), key=lambda x: -len(x[0])):
                 if os.path.normcase(thu) != os.path.normcase(self.hop):
                     try:
@@ -119,6 +131,78 @@ class HopGui:
         except OSError:
             pass
 
+    def bat_thuong(self, now=None):
+        """Lượt đang chờ có bất thường không (lỡ kéo cả thư mục, cả kho ảnh): trả về lý do, hay rỗng."""
+        ds = self._ds(time.time() if now is None else now)
+        if len(ds) > NHIEU_FILE:
+            return '%d file một lượt' % len(ds)
+        mb = sum(c for _r, c in ds) / 1048576
+        if mb > NHIEU_MB:
+            return '%.1f GB một lượt' % (mb / 1024)
+        anh = sum(1 for r, _c in ds if r.lower().endswith(ANH))
+        if len(ds) >= 20 and anh >= 0.8 * len(ds):
+            return '%d trong %d file là ảnh hay video' % (anh, len(ds))
+        return ''
+
+    def rut(self, rel, now=None):
+        """Rút lại một file đã gửi: gửi phiếu cho máy chủ bỏ bản của nó và mọi bản cũ. Máy chủ làm xong thì xong_rut cất file về RUT."""
+        now = time.time() if now is None else now
+        r = str(rel or '').replace('\\', '/').strip('/')
+        p = os.path.normpath(os.path.join(self.dich, *r.split('/'))) if r else ''
+        if not r or '..' in r.split('/') or not os.path.normcase(p).startswith(os.path.join(os.path.normcase(os.path.normpath(self.dich)), '')):
+            raise ValueError('Chỉ rút lại được file đã gửi trong Gui-len.')
+        if not os.path.isfile(p):
+            raise ValueError('Không thấy file này trong Gui-len nữa.')
+        ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
+        d = os.path.join(self.thu_muc, HOP_THU, PHIEU_RUT)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, ma + '.json.tam'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ma': ma, 'luc': int(now), 'ds': [r]}, f, ensure_ascii=False)
+        os.replace(os.path.join(d, ma + '.json.tam'), os.path.join(d, ma + '.json'))
+        with self.khoa:
+            self.so['rut'][r] = {'ma': ma, 'tt': 'dang', 'luc': int(now)}
+            self._luu()
+        return ma
+
+    def xong_rut(self, now=None):
+        """Đọc câu trả lời rút lại. Máy chủ đã bỏ bản của nó thì cất file từ Gui-len về RUT trong Gửi lên máy chủ (không xoá, không tự gửi lại)."""
+        now = time.time() if now is None else now
+        doi = False
+        with self.khoa:
+            for r, x in list(self.so['rut'].items()):
+                if x.get('tt') != 'dang':
+                    if now - x.get('luc', now) > 7 * 86400:
+                        del self.so['rut'][r]
+                        doi = True
+                    continue
+                try:
+                    with open(os.path.join(self.thu_muc, HOP_THU, TRA_RUT, x['ma'] + '.json'), encoding='utf-8') as f:
+                        tra = json.load(f)
+                except (OSError, ValueError):
+                    if now - x.get('luc', now) > 600:
+                        x.update(tt='loi', loi='Máy chủ chưa trả lời. Kiểm tra máy chủ còn chạy rồi bấm Rút lại lần nữa.')
+                        doi = True
+                    continue
+                if any(isinstance(y, dict) and y.get('duong') == r for y in tra.get('ds') or []):
+                    src = os.path.join(self.dich, *r.split('/'))
+                    dst = os.path.join(self.hop, RUT, *r.split('/'))
+                    try:
+                        os.makedirs(os.path.dirname(dst), exist_ok=True)
+                        if os.path.exists(dst):
+                            dst = '%s (%d)%s' % (os.path.splitext(dst)[0], int(now), os.path.splitext(dst)[1])
+                        if os.path.isfile(src):
+                            shutil.move(src, dst)
+                        x.update(tt='xong', luc=int(now))
+                    except OSError:
+                        x.update(tt='loi', loi='Máy chủ đã bỏ bản của nó, nhưng chưa cất được file trên máy này (file đang mở?). Đóng file rồi bấm Rút lại lần nữa.')
+                    self.so['da_gui'] = [y for y in self.so['da_gui'] if y[0] != r]
+                else:
+                    x.update(tt='loi', loi=str(tra.get('loi') or 'Máy chủ không rút lại được file này.')[:300])
+                doi = True
+            if doi:
+                self._luu()
+        return doi
+
     def dat(self, tu_gui):
         with self.khoa:
             self.so['tu_gui'] = bool(tu_gui)
@@ -133,8 +217,10 @@ class HopGui:
         now = time.time() if now is None else now
         with self.khoa:
             ds = self._ds(now)
+            gan = [{'ten': r, 'luc': int(l), 'rut': (self.so['rut'].get(r) or {}).get('tt', ''), 'loi': (self.so['rut'].get(r) or {}).get('loi', '')}
+                   for r, l in self.so['da_gui'][:15] if now - l < 30 * 86400]
             return {'thu_muc': self.hop, 'cho': [{'ten': r.replace('\\', '/'), 'kb': max(1, c // 1024)} for r, c in ds[:20]], 'so_cho': len(ds),
-                    'tu_gui': self.so['tu_gui'], 'gio': '%02d:%02d' % GIO, 'luc': self.so['luc'], 'so': self.so['so']}
+                    'tu_gui': self.so['tu_gui'], 'gio': '%02d:%02d' % GIO, 'luc': self.so['luc'], 'so': self.so['so'], 'giu': self.so['giu'], 'da_gui': gan}
 
     def loi_tat(self, desktop, cu=()):
         """Lối tắt "Gửi lên máy chủ" trên Desktop mở thẳng thư mục này. Chưa có thì tạo; có rồi mà trỏ chỗ cũ của Bàn Việc (cu) thì sửa; khác thì để nguyên."""
@@ -158,10 +244,20 @@ class HopGui:
         while True:
             try:
                 if self.den_gio():
-                    n = self.gui(tu=True)
-                    if n:
-                        ghi('Tới giờ gửi: đã đưa %d file trong thư mục Gửi lên máy chủ vào %s' % (n, os.path.basename(self.dich)))
-                        day()
+                    ly = self.bat_thuong()
+                    if ly:                         # lỡ kéo cả thư mục ảnh hay vài nghìn file: không tự gửi, chờ người dùng xem lại
+                        with self.khoa:
+                            if self.so['giu'] != ly:
+                                self.so['giu'] = ly
+                                self._luu()
+                                ghi('Không tự gửi lúc %02d:%02d: %s. Xem lại thư mục Gửi lên máy chủ rồi bấm Gửi ngay nếu đúng là cần gửi' % (GIO + (ly,)))
+                    else:
+                        n = self.gui(tu=True)
+                        if n:
+                            ghi('Tới giờ gửi: đã đưa %d file trong thư mục Gửi lên máy chủ vào %s' % (n, os.path.basename(self.dich)))
+                            day()
+                if self.xong_rut():
+                    day()
             except Exception as e:
                 ghi('Gửi lên máy chủ gặp lỗi: %s' % str(e)[:200])
             time.sleep(60)

@@ -409,6 +409,12 @@ Thư mục của mỗi bàn trên máy chủ giữ bản cũ 90 ngày (phòng Đ
 - Vừa xoá file (mười phút) thì đầu trang Giấy tờ hiện ngay nút Lấy lại.
 - **Xoá hàng loạt là báo động.** Một bàn mất từ 20 file trong mười phút thì trang điều hành có một điều cần để ý mức cao trong một ngày, tới khi các file của đợt đó có lại.
 
+### Rút lại file gửi nhầm (bản 48)
+
+- Bàn Việc ghi `_hop-thu\rut-lai\<mã>.json`: `{"v":1,"ma","luc","ds":["<đường dẫn trong Gui-len>"]}`.
+- Máy chủ chỉ làm khi `may-nay.json` của bàn đó có `"chan_xoa": true` (xoá trên máy chủ không lan xuống máy nhân viên), và chỉ file trong `Gui-len` của chính bàn đó. Làm: bỏ bản trên máy chủ, mọi bản cũ trong `.stversions`, dòng trong sổ tìm kiếm, và dòng của file đó trong phiếu báo xoá. Trả `_hop-thu\rut-lai-tra\<mã>.json`: `{"tt":"da-rut"|"mot-phan"|"khong-duoc","ds":[{"duong","ban_cu"}],"loi"}`.
+- Có câu trả lời thì Bàn Việc chuyển file từ `Gui-len` về `<Gửi lên máy chủ>\_Đã rút lại` (không xoá, không tự gửi lại).
+
 ## 17. Google Drive được chia sẻ cho nhiều bàn: mỗi mục một bàn kéo
 
 Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo Drive của tôi về `Google-Drive\Cua-toi`. Mục trong Được chia sẻ với tôi thì nhiều bàn có thể cùng thấy (người nghỉ việc share cho cả B và C), nên trung tâm chia, để máy chủ chỉ giữ một bản.

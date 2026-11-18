@@ -107,6 +107,24 @@ class LayLaiFileDaXoa(unittest.TestCase):
         self.addCleanup(lambda: os.path.exists(p) and os.remove(p))
         return p
 
+    def test_rut_lai_bo_ban_may_chu_va_moi_ban_cu_chi_khi_da_chan_xoa(self):
+        for d in ('Gui-len',):
+            self.addCleanup(shutil.rmtree, os.path.join(self.nha, d), True)
+        now = time.time()
+        self.viet(os.path.join('Gui-len', 'Du an', 'CCCD.jpg'), 'anh', now - 100)
+        self.viet(os.path.join('.stversions', 'Gui-len', 'Du an', 'CCCD~20261118-100000.jpg'), 'ban cu', now - 900)
+        may = self.viet(os.path.join(hop_thu.TEN, 'may-nay.json'), json.dumps({'phien_ban': 39}), now)
+        tra = srv.ll_rut('An', {'ds': ['Du an/CCCD.jpg']}, now)
+        self.assertEqual(tra['tt'], 'khong-duoc')                                   # máy chưa chặn xoá: không xoá gì (sẽ lan xuống máy nhân viên)
+        self.assertTrue(os.path.isfile(os.path.join(self.nha, 'Gui-len', 'Du an', 'CCCD.jpg')))
+        with open(may, 'w', encoding='utf-8') as f:
+            json.dump({'phien_ban': 48, 'chan_xoa': True}, f)
+        self.assertEqual(srv.ll_rut('An', {'ds': ['../Hop-dong/x.txt']}, now)['tt'], 'khong-duoc')   # chỉ trong Gui-len của chính bàn đó
+        tra = srv.ll_rut('An', {'ds': ['Du an/CCCD.jpg']}, now)
+        self.assertEqual((tra['tt'], tra['ds']), ('da-rut', [{'duong': 'Du an/CCCD.jpg', 'ban_cu': 1}]))
+        self.assertFalse(os.path.exists(os.path.join(self.nha, 'Gui-len', 'Du an', 'CCCD.jpg')))
+        self.assertEqual(os.listdir(os.path.join(self.nha, '.stversions', 'Gui-len', 'Du an')), [])
+
     def xoa_tren_may_nhan_vien(self, *rels):
         """Như Syncthing trên máy chủ nhận lần xoá từ máy nhân viên: dời file vào .stversions, tên thêm giờ cất, giữ giờ sửa."""
         t = nhan(time.time())
@@ -412,6 +430,33 @@ class GuiLenMayChu(unittest.TestCase):
         self.hg.dat(True)
         self.hg.so['ngay'] = (hom_nay.date() - datetime.timedelta(days=2)).isoformat()         # hôm qua máy tắt trước 16:30
         self.assertTrue(self.hg.den_gio(sang))                                                 # sáng nay mở máy là gửi bù
+
+    def test_luot_bat_thuong_thi_khong_tu_gui(self):
+        for i in range(25):
+            viet(os.path.join(self.hop, 'Anh', 'IMG_%03d.jpg' % i), 'anh')
+        self.assertIn('ảnh', self.hg.bat_thuong(time.time() + 60))
+        os.makedirs(os.path.join(self.hop, 'x'), exist_ok=True)
+        for i in range(25):
+            os.remove(os.path.join(self.hop, 'Anh', 'IMG_%03d.jpg' % i))
+        viet(os.path.join(self.hop, 'HD.docx'), 'hop dong')
+        self.assertEqual(self.hg.bat_thuong(time.time() + 60), '')
+
+    def test_rut_lai_cat_file_ve_da_rut_khong_xoa(self):
+        viet(os.path.join(self.hop, 'Du an', 'CCCD.jpg'), 'anh')
+        now = time.time() + 60
+        self.assertEqual(self.hg.gui(now), 1)
+        self.assertEqual([x['ten'] for x in self.hg.xem(now)['da_gui']], ['Du an/CCCD.jpg'])
+        self.assertRaises(ValueError, self.hg.rut, '../ngoai.txt')
+        ma = self.hg.rut('Du an/CCCD.jpg', now)
+        with open(os.path.join(self.tm, '_hop-thu', 'rut-lai', ma + '.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['ds'], ['Du an/CCCD.jpg'])
+        self.assertFalse(self.hg.xong_rut(now))                                  # máy chủ chưa trả lời: chưa đụng file
+        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Du an', 'CCCD.jpg')))
+        viet(os.path.join(self.tm, '_hop-thu', 'rut-lai-tra', ma + '.json'), json.dumps({'tt': 'da-rut', 'ds': [{'duong': 'Du an/CCCD.jpg'}]}))
+        self.assertTrue(self.hg.xong_rut(now))
+        self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'Du an', 'CCCD.jpg')))
+        self.assertTrue(os.path.isfile(os.path.join(self.hop, hop_gui.RUT, 'Du an', 'CCCD.jpg')))   # file của người dùng còn, cất riêng
+        self.assertEqual((self.hg.xem(now)['so_cho'], self.hg.xem(now)['da_gui']), (0, []))         # không tự gửi lại
 
     def test_loi_tat_tao_moi_sua_ban_cu_de_nguyen_cua_nguoi_dung(self):
         lt = os.path.join(self.dt, hop_gui.LOI_TAT)

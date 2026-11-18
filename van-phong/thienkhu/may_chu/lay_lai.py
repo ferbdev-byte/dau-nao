@@ -188,6 +188,58 @@ def ll_lam(ban, j, now):
     return {'tt': tt, 'so': len(xong), 'ds': xong[:lay_lai.TOI_DA], 'loi_ds': hong[:200], 'loi': hong[0]['loi'] if hong else ''}, con
 
 
+def _chan_xoa(ban):
+    """Bàn này đã bật chặn xoá chưa (Bàn Việc 42 trở lên báo trong may-nay.json): chưa thì máy chủ không xoá gì trong thư mục bàn đó."""
+    try:
+        with open(os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN, 'may-nay.json'), encoding='utf-8') as f:
+            return json.load(f).get('chan_xoa') is True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def ll_rut(ban, j, now):
+    """Rút lại file gửi nhầm: bỏ bản trên máy chủ, mọi bản cũ máy chủ giữ, và dòng trong sổ tìm kiếm. Chỉ file trong Gui-len của chính bàn đó.
+    Bàn chưa bật chặn xoá thì không làm (xoá trên máy chủ sẽ lan xuống máy nhân viên). File trên máy nhân viên Bàn Việc tự cất, không xoá."""
+    ds = j.get('ds') if isinstance(j, dict) else None
+    if not isinstance(ds, list) or not ds:
+        return {'tt': 'khong-duoc', 'ds': [], 'loi': 'Phiếu rút lại không đọc được.'}
+    if not _chan_xoa(ban):
+        return {'tt': 'khong-duoc', 'ds': [], 'loi': 'Bàn Việc trên máy này chưa bật chặn xoá nên máy chủ chưa rút lại được. Cập nhật Bàn Việc rồi thử lại.'}
+    thu_muc = os.path.join(KHO, 'Nhan-vien', ban)
+    goc = os.path.join(os.path.normcase(os.path.normpath(os.path.join(thu_muc, 'Gui-len'))), '')
+    xong, hong = [], []
+    for x in ds[:200]:
+        r = str(x or '').replace('/', os.sep).strip(os.sep)
+        p = os.path.normpath(os.path.join(thu_muc, 'Gui-len', r))
+        if not r or not os.path.normcase(p).startswith(goc):
+            hong.append({'duong': str(x)[:300], 'loi': 'Chỉ rút lại được file trong Gui-len của chính bàn này.'})
+            continue
+        rel = os.path.relpath(p, thu_muc)
+        try:
+            if os.path.isfile(p):
+                os.remove(p)                      # bản trên máy chủ; máy nhân viên đã chặn xoá nên bản của họ còn nguyên
+        except OSError:
+            logerr()
+            hong.append({'duong': _xuoi(r), 'loi': 'Máy chủ chưa bỏ được bản này, thử lại sau.'})
+            continue
+        n = lay_lai.xoa_moi_ban(thu_muc, rel)
+        try:
+            if os.path.isfile(mc.tai_lieu.TL_DB):
+                tai_lieu.bo_khoi_so(mc.tai_lieu.TL_DB, os.path.join('Nhan-vien', ban, rel))
+        except Exception:
+            logerr()
+        with ll_lock:
+            for tb in LL['tb'].values():
+                if tb.get('ban') == ban:
+                    tb['ds'] = [m for m in tb['ds'] if m[0] != rel]
+        xong.append({'duong': _xuoi(r), 'ban_cu': n})
+    with ll_lock:
+        ll_luu()
+    if xong:
+        emit('lay_lai', '%s rút lại %d file gửi nhầm; máy chủ đã bỏ cả bản cũ' % (ban, len(xong)), owner=ban)
+    return {'tt': 'da-rut' if not hong else ('mot-phan' if xong else 'khong-duoc'), 'ds': xong, 'loi_ds': hong[:50], 'loi': hong[0]['loi'] if hong else ''}
+
+
 def ll_tick(now=None):
     """Trả lời phiếu xin lấy lại của mọi bàn. Mỗi phiếu làm đúng một lần (sổ phieu), kể cả khi bàn đã dọn câu trả lời."""
     now = time.time() if now is None else now
@@ -198,6 +250,25 @@ def ll_tick(now=None):
         return
     for ban in cac_ban:
         hop = os.path.join(nv, ban, hop_thu.TEN)
+        try:
+            rut = sorted(f for f in os.listdir(os.path.join(hop, lay_lai.RUT)) if f.endswith('.json') and lay_lai.la_ma(f[:-5]))
+        except OSError:
+            rut = []
+        for f in rut[:20]:
+            ma, luc = f[:-5], lay_lai.luc_ma(f[:-5])
+            with ll_lock:
+                da = ('rut:' + ma) in LL['phieu']
+            if da or luc is None or now - luc > lay_lai.GIU_PHIEU or os.path.exists(os.path.join(hop, lay_lai.RUT_TRA, f)):
+                continue
+            tra = ll_rut(ban, lay_lai.doc(os.path.join(hop, lay_lai.RUT, f), 200000), now)
+            try:
+                lay_lai.ghi_moi(os.path.join(hop, lay_lai.RUT_TRA), f, dict(tra, v=1, ma=ma, luc=int(now)))
+            except OSError:
+                logerr()
+            with ll_lock:
+                LL['phieu']['rut:' + ma] = now
+                ll_luu()
+            mc.dong_bo.st_day(ban, (hop_thu.TEN,))
         try:
             ten = sorted(f for f in os.listdir(os.path.join(hop, lay_lai.XIN)) if f.endswith('.json') and lay_lai.la_ma(f[:-5]))
         except OSError:
