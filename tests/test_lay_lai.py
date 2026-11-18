@@ -397,20 +397,26 @@ class GuiLenMayChu(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.goc, True)
 
     def test_gui_ngay_doi_vao_gui_len_giu_cay_khong_de(self):
-        viet(os.path.join(self.hop, 'HD 12.docx'), 'mới')
+        viet(os.path.join(self.hop, 'Hop dong.docx'), 'HĐ khách B')
         viet(os.path.join(self.hop, 'Du an X', 'Bao gia.xlsx'), 'báo giá')
+        viet(os.path.join(self.hop, 'HD 12.docx'), 'y hệt')
         viet(os.path.join(self.hop, '~$HD 12.docx'), 'khoá')
-        viet(os.path.join(self.tm, 'Gui-len', 'HD 12.docx'), 'cũ')
+        viet(os.path.join(self.tm, 'Gui-len', 'Hop dong.docx'), 'HĐ khách A')
+        viet(os.path.join(self.tm, 'Gui-len', 'HD 12.docx'), 'y hệt')
         now = time.time() + 60
-        self.assertEqual(self.hg.xem(now)['so_cho'], 2)
+        self.assertEqual(self.hg.xem(now)['so_cho'], 3)
         self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'Du an X')))       # chưa gửi thì chưa vào thư mục làm việc
-        self.assertEqual(self.hg.gui(now), 2)
+        self.assertEqual(self.hg.gui(now), 3)
         self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Du an X', 'Bao gia.xlsx')))
-        with open(os.path.join(self.tm, 'Gui-len', 'HD 12.docx'), encoding='utf-8') as f:
-            self.assertEqual(f.read(), 'mới')                                                   # bản sửa thay bản cũ, không sinh "(2)"
+        for ten, nd in (('Hop dong.docx', 'HĐ khách A'), ('Hop dong (2).docx', 'HĐ khách B')):    # trùng tên khác nội dung: giữ cả hai, không đè
+            with open(os.path.join(self.tm, 'Gui-len', ten), encoding='utf-8') as f:
+                self.assertEqual(f.read(), nd)
+        self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'HD 12 (2).docx')))  # y hệt bản đã gửi: không sinh bản thứ hai
+        self.assertEqual(sorted(x['ten'] for x in self.hg.xem(now)['da_gui']), ['Du an X/Bao gia.xlsx', 'HD 12.docx', 'Hop dong (2).docx'])   # Rút lại theo đúng tên trên máy chủ
         with open(os.path.join(self.hop, hop_gui.NHAT_KY), encoding='utf-8-sig') as f:
             nk = f.read()
         self.assertIn('Du an X/Bao gia.xlsx', nk)                                               # người dùng biết file đã đi đâu
+        self.assertIn('Hop dong (2).docx', nk)
         self.assertEqual(self.hg.xem(now)['so_cho'], 0)                                         # sổ ghi không bị gửi lên
         self.assertFalse(os.path.exists(os.path.join(self.hop, 'Du an X')))
         self.assertEqual(self.hg.xem(now)['so_cho'], 0)
@@ -457,6 +463,37 @@ class GuiLenMayChu(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'Du an', 'CCCD.jpg')))
         self.assertTrue(os.path.isfile(os.path.join(self.hop, hop_gui.RUT, 'Du an', 'CCCD.jpg')))   # file của người dùng còn, cất riêng
         self.assertEqual((self.hg.xem(now)['so_cho'], self.hg.xem(now)['da_gui']), (0, []))         # không tự gửi lại
+
+    def test_gui_toi_chep_khong_doi_goc_de_nguyen(self):
+        zalo = os.path.join(self.goc, 'Zalo Received Files')
+        viet(os.path.join(zalo, 'HDMB Minh Long.pdf'), 'bản ký')
+        viet(os.path.join(zalo, 'Ho so ABC', 'trang 1.jpg'), 'ảnh')
+        viet(os.path.join(zalo, 'loi tat.lnk'), 'x')
+        viet(os.path.join(self.hop, 'HDMB Minh Long.pdf'), 'bản khác đang chờ')
+        n, loi = hop_gui.chep_vao(self.hop, [os.path.join(zalo, 'HDMB Minh Long.pdf'), os.path.join(zalo, 'Ho so ABC'), os.path.join(zalo, 'loi tat.lnk'),
+                                             os.path.join(zalo, 'khong co.pdf'), os.path.join(self.hop, 'HDMB Minh Long.pdf')])
+        self.assertEqual(n, 2)
+        self.assertEqual(len(loi), 2)                                                            # lối tắt, file không có: báo, không chép
+        self.assertTrue(os.path.isfile(os.path.join(zalo, 'HDMB Minh Long.pdf')))               # gốc để nguyên chỗ cũ
+        with open(os.path.join(self.hop, 'HDMB Minh Long (2).pdf'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'bản ký')                                                 # trùng tên file đang chờ: không đè
+        self.assertTrue(os.path.isfile(os.path.join(self.hop, 'Ho so ABC', 'trang 1.jpg')))
+
+    def test_menu_gui_toi_viet_khi_chua_co_hay_exe_doi_cho(self):
+        st, exe = os.path.join(self.goc, 'SendTo'), os.path.join(self.goc, 'BanViec.exe')
+        os.makedirs(st)
+        viet(exe, 'exe')
+        da = []
+
+        def viet_lt(p, dich, ts):
+            da.append((os.path.basename(p), dich, ts))
+            viet(p, 'lnk')
+        self.assertTrue(self.hg.menu_gui_toi(st, exe, viet_lt))
+        self.assertFalse(self.hg.menu_gui_toi(st, exe, viet_lt))                                  # có rồi: để nguyên
+        os.remove(os.path.join(st, hop_gui.GUI_TOI))
+        self.assertTrue(self.hg.menu_gui_toi(st, exe, viet_lt))                                   # mất thì đặt lại, như lối tắt trên Desktop
+        self.assertEqual(da[0], (hop_gui.GUI_TOI, exe, '--gui-len'))
+        self.assertFalse(self.hg.menu_gui_toi(os.path.join(self.goc, 'khong-co'), exe, viet_lt))
 
     def test_loi_tat_tao_moi_sua_ban_cu_de_nguyen_cua_nguoi_dung(self):
         lt = os.path.join(self.dt, hop_gui.LOI_TAT)

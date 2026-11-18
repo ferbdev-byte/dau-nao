@@ -48,17 +48,26 @@ _MA = re.compile(r'^[0-9a-z\-]{6,40}$')
 # trừ file mang dấu lương, chấm công, nhân sự, giấy tờ pháp lý, kế toán, hay nằm trong thư mục như vậy: những file đó chờ người điều hành duyệt.
 DRIVE_GOC, DRIVE_SO, DRIVE_MA = '_Drive', '_so.json', '_ma.json'
 KIN_DRIVE = ('Bảng lương', 'Chấm công', 'Hồ sơ nhân sự', 'Giấy tờ pháp lý')
+# "HĐ" đứng trơn: hợp đồng hay hoá đơn đều viết tắt vậy, nên là dấu yếu (thư mục chứa nói rõ hơn thì theo thư mục).
+# HĐ kèm loại (HĐMB, HĐ kinh tế...) là hợp đồng; HĐ kèm GTGT, điện tử, hay một số bắt đầu bằng 0 (số hoá đơn 0001234) là hoá đơn.
+HD_TRON = 'hd'
+HD_KIEU = ('mb', 'kt', 'nt', 'dv', 'vc', 'tm', 'cc', 'gc')       # mua bán, kinh tế, nguyên tắc, dịch vụ, vận chuyển, thương mại, cung cấp, gia công
+HD_KIEU_DAI = ('mua ban', 'kinh te', 'nguyen tac', 'dich vu', 'van chuyen', 'thuong mai', 'cung cap', 'gia cong')
+SO_HOA_DON = re.compile(r' hd (?:so )?0[0-9]{4,} ')
+UU_TIEN = ('thanh ly hop dong', 'thanh ly hd')                  # "Biên bản thanh lý hợp đồng" thuộc hợp đồng, dù chữ biên bản đứng trước
+LUAT_TEN = 2                     # đổi luật xếp mục theo tên thì tăng số này: máy chủ xếp lại một lần các giấy tờ đã xếp theo tên (xep_lai_theo_ten)
 QUY_LOAI = (    # cụm từ (đã bỏ dấu) cho biết mục của một file theo tên; cụm đứng trước nhất trong tên thắng, bằng nhau thì mục đứng trước trong danh sách thắng
     ('Bảng lương', ('bang luong', 'phieu luong', 'luong thang', 'tien luong', 'quy luong', 'ung luong', 'luong nhan vien', 'thuong tet')),
     ('Chấm công', ('cham cong', 'bang cong')),
-    ('Hồ sơ nhân sự', ('nhan su', 'hop dong lao dong', 'hdld', 'so yeu ly lich', 'ly lich', 'cccd', 'cmnd', 'can cuoc', 'ho chieu', 'ho so nhan vien', 'bhxh', 'bao hiem xa hoi')),
+    ('Hồ sơ nhân sự', ('nhan su', 'hop dong lao dong', 'hdld', 'hd lao dong', 'hop dong thu viec', 'hd thu viec', 'hdtv', 'so yeu ly lich', 'ly lich',
+                       'cccd', 'cmnd', 'can cuoc', 'ho chieu', 'ho so nhan vien', 'bhxh', 'bao hiem xa hoi')),
     ('Giấy tờ pháp lý', ('giay phep', 'dang ky kinh doanh', 'dkkd', 'giay chung nhan', 'phap ly', 'dieu le')),
     ('Phiếu cân', ('phieu can', 've can')),
     ('Phiếu thu chi', ('phieu thu', 'phieu chi', 'uy nhiem chi', 'unc')),
-    ('Hoá đơn', ('hoa don', 'gtgt', 'invoice')),
+    ('Hoá đơn', ('hoa don', 'gtgt', 'invoice', 'hddt', 'hd dien tu', 'hdgtgt')),
     ('Báo giá', ('bao gia', 'bang gia')),
     ('Biên bản', ('bien ban',)),
-    ('Hợp đồng', ('hop dong', 'hd', 'phu luc')),
+    ('Hợp đồng', ('hop dong', 'phu luc', 'thanh ly hop dong', 'thanh ly hd', HD_TRON) + tuple('hd' + x for x in HD_KIEU) + tuple('hd ' + x for x in HD_KIEU + HD_KIEU_DAI)),
     ('Công nợ', ('cong no', 'doi chieu')),
     ('Công văn', ('cong van', 'thong bao', 'quyet dinh', 'to trinh', 'giay de nghi')),
     ('Danh sách', ('danh sach', 'bang ke', 'theo doi')),
@@ -257,18 +266,52 @@ def _cum(t):
     return ' %s ' % ' '.join(re.findall(r'[0-9a-z]+', chuan(t)))
 
 
-def loai_theo_ten(ten):
-    """Mục của một giấy tờ đoán từ tên (của file hay của thư mục chứa nó), hoặc rỗng khi tên không nói gì."""
+def _loai_ten(ten, kin_truoc=True):
+    """(mục, yếu) đoán từ một tên. Yếu: chỉ dựa vào chữ "HĐ" đứng trơn.
+    kin_truoc: dấu nhạy cảm (lương, chấm công, nhân sự, pháp lý) thắng dù đứng sau ("Phụ lục HĐLĐ Nguyễn Văn A" là hồ sơ nhân sự)."""
     t = _cum(ten)
-    tot, vi = '', len(t) + 1
-    for loai, cum in QUY_LOAI:
+    if t.startswith(' luong '):          # "Lương T10", "Lương nhân viên": tên bắt đầu bằng chữ lương
+        return 'Bảng lương', False
+    gap = []                             # (vị trí, thứ tự mục, mục, cụm)
+    for so, (loai, cum) in enumerate(QUY_LOAI):
         for x in cum:
             i = t.find(' %s ' % x)
-            if 0 <= i < vi:
-                tot, vi = loai, i
-    if t.startswith(' luong ') and vi > 0:          # "Lương T10", "Lương nhân viên": tên bắt đầu bằng chữ lương
-        tot = 'Bảng lương'
-    return tot
+            if i >= 0:
+                gap.append((i, so, loai, x))
+    m = SO_HOA_DON.search(t)
+    if m:
+        gap.append((m.start(), -1, 'Hoá đơn', 'so hoa don'))
+    if not gap:
+        return '', False
+    kin = [g for g in gap if g[2] in KIN_DRIVE]
+    if kin and kin_truoc:
+        return min(kin)[2], False
+    uu = [g for g in gap if g[3] in UU_TIEN]
+    if uu:
+        return min(uu)[2], False
+    ro = [g for g in gap if g[3] != HD_TRON]
+    if ro:
+        return min(ro)[2], False
+    return min(gap)[2], True
+
+
+def loai_theo_ten(ten):
+    """Mục của một giấy tờ đoán từ tên (của file hay của thư mục chứa nó), hoặc rỗng khi tên không nói gì."""
+    return _loai_ten(ten)[0]
+
+
+def loai_ten_duong(duong):
+    """Mục theo tên của một đường dẫn trong kho: tên file rồi tới các thư mục chứa nó; không nói gì thì Khác."""
+    phan = [p for p in str(duong).replace('\\', '/').split('/') if p]
+    return (loai_theo_phan([os.path.splitext(phan[-1])[0]] + phan[:-1][::-1]) if phan else '') or 'Khác'
+
+
+def loai_theo_phan(phan):
+    """Mục đoán từ tên file rồi tới các thư mục chứa nó, từ trong ra ngoài (phan: [tên file không đuôi, thư mục trong cùng, ..., ngoài cùng]).
+    Dấu nhạy cảm ở bất kỳ tầng nào thắng; rồi tới tầng gần nhất nói rõ; "HĐ" trơn chỉ dùng khi không tầng nào nói rõ hơn."""
+    ds = [_loai_ten(p) for p in phan]
+    kin = next((l for l, _y in ds if l in KIN_DRIVE), '')
+    return kin or next((l for l, y in ds if l and not y), '') or next((l for l, _y in ds if l), '')
 
 
 def _phan_drive(duong):
@@ -283,7 +326,7 @@ def drive_loai(duong, chu=''):
     """Mục của một file kéo từ Drive: đoán từ tên file, rồi tới tên các thư mục chứa nó từ trong ra ngoài; không gọi đầu não.
     Chữ trong file mang dấu bảng lương thì xếp Bảng lương, tên file là gì cũng vậy."""
     thu, ten = _phan_drive(duong)
-    loai = next((x for x in (loai_theo_ten(p) for p in [os.path.splitext(ten)[0]] + thu[::-1]) if x), '') or 'Khác'
+    loai = loai_theo_phan([os.path.splitext(ten)[0]] + thu[::-1]) or 'Khác'
     if loai not in KIN_DRIVE and chu:
         t = _cum(chu[:30000])
         if any(' %s ' % x in t for x in LUONG_MANH) or sum(1 for x in LUONG_YEU if ' %s ' % x in t) >= 2:
@@ -792,14 +835,14 @@ def nhay_cam(duong, khu='', chu=''):
     hoặc chữ trong file mang dấu bảng lương. Trả về mục đoán được (để xếp không cần đầu não), hay rỗng khi không nhạy cảm."""
     phan = [p for p in str(duong).replace('\\', '/').split('/') if p]
     thu, ten = phan[:-1], (os.path.splitext(phan[-1])[0] if phan else '')
-    loai = next((x for x in (loai_theo_ten(p) for p in [ten] + thu[::-1]) if x), '')
+    loai = loai_theo_phan([ten] + thu[::-1])
     if khu == 'mat' or loai in KIN_DRIVE:
         return loai or 'Khác'
     for p in thu + [ten]:
         t = _cum(p)
         if ' ke toan ' in t or t.strip() in KIN_THU_MUC:
             return loai or 'Khác'
-    dau = loai_theo_ten((chu or '')[:400])          # tiêu đề ở đầu file: "BẢNG CHẤM CÔNG", "HỢP ĐỒNG LAO ĐỘNG", "Căn cước công dân"...
+    dau = _loai_ten((chu or '')[:400], kin_truoc=False)[0]          # tiêu đề ở đầu file: "BẢNG CHẤM CÔNG", "HỢP ĐỒNG LAO ĐỘNG", "Căn cước công dân"...
     if dau in KIN_DRIVE:
         return dau
     t = _cum((chu or '')[:30000])
@@ -812,6 +855,7 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
     """Tài liệu chưa có tên rõ ràng để nhờ đầu não: [(id, đường dẫn, tên file, chữ đã đọc được)].
     Giấy tờ nhạy cảm (nhay_cam), và ảnh hay bản scan không có chữ (không biết có nhạy cảm không) thì không đưa: xếp mục theo tên ngay ở đây,
     giữ tên file, tìm theo tên và chữ trong file vẫn được; người điều hành đặt tên tay trên trang máy chủ nếu cần."""
+    xep_lai_theo_ten(db)
     c = mo(db)
     try:
         ra = []
@@ -824,7 +868,7 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
             for r in rs:
                 loai = nhay_cam(r[1], r[4], r[3] or '')
                 if not loai and len((r[3] or '').strip()) < 40:     # ảnh, bản scan không có chữ: không biết có nhạy cảm không thì không đưa đầu não
-                    loai = next((x for x in (loai_theo_ten(p) for p in reversed(str(r[1]).replace('\\', '/').split('/'))) if x), '') or 'Khác'
+                    loai = loai_ten_duong(r[1])
                 if loai:
                     c.execute("UPDATE tl SET nhan='', loai=?, tom='', gan=1, gan_luc=? WHERE id=?", (loai, now_ts or time.time(), r[0]))
                     kin += 1
@@ -834,6 +878,40 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
             if not kin:
                 break
         return ra
+    finally:
+        c.close()
+
+
+def xep_lai_theo_ten(db):
+    """Luật xếp theo tên đổi (LUAT_TEN): xếp lại một lần các giấy tờ đã xếp theo tên (nhạy cảm, ảnh và scan không chữ, file Drive),
+    và đưa về mục nhạy cảm giấy tờ nào nay mang dấu nhạy cảm dù đầu não đã đặt tên. Người điều hành đã tự tay xếp thì để nguyên.
+    Chỉ đổi mục trong sổ (quyền xem theo mục), không dời file. Trả về số dòng đã đổi mục; đã xếp theo luật này rồi thì None."""
+    c = mo(db)
+    try:
+        c.execute('CREATE TABLE IF NOT EXISTS luat(k TEXT PRIMARY KEY, v INTEGER)')
+        r = c.execute("SELECT v FROM luat WHERE k='ten'").fetchone()
+        if r and r[0] >= LUAT_TEN:
+            return None
+        doi = 0
+        for i, duong, khu, loai, nhan, tom, chu in c.execute(
+                'SELECT tl.id, tl.duong, tl.khu, tl.loai, tl.nhan, tl.tom, tim.chu FROM tl JOIN tim ON tim.rowid = tl.id WHERE tl.gan = 1 AND tl.sua = 0').fetchall():
+            chu = chu or ''
+            if khu == 'drive':
+                moi = drive_loai(duong, chu)
+            else:
+                kin = nhay_cam(duong, khu, chu)
+                if not nhan and not tom:                  # đã xếp theo tên, không qua đầu não
+                    moi = kin or (loai_ten_duong(duong) if len(chu.strip()) < 40 else loai)
+                else:                                     # đầu não đã đặt tên: chỉ kéo về mục nhạy cảm
+                    moi = kin if kin in KIN_DRIVE else loai
+            if moi and moi != loai:
+                c.execute('UPDATE tl SET loai=? WHERE id=?', (moi, i))
+                if khu == 'drive':
+                    c.execute('UPDATE tim SET nhan=? WHERE rowid=?', (chuan(moi + ' ' + (nhan or '')), i))
+                doi += 1
+        c.execute("INSERT OR REPLACE INTO luat(k, v) VALUES ('ten', ?)", (LUAT_TEN,))
+        c.commit()
+        return doi
     finally:
         c.close()
 

@@ -6,14 +6,17 @@ cho tới khi gửi. Hai cách gửi:
 - tự gửi: mỗi ngày, tới GIO (16:30, trước 17:00) Bàn Việc dời mọi file trong đó vào <thư mục làm việc>\\Gui-len, Syncthing đưa lên;
   máy tắt lúc đó thì gửi ngay khi mở lại (kể cả sáng hôm sau). Người dùng tắt được (chỉ gửi khi tự bấm);
 - người dùng bấm Gửi ngay trên Bàn Việc.
-Bỏ nhầm file thì lấy ra trước giờ gửi là xong. File dời đi giữ nguyên cây thư mục. Gửi lại file cùng tên (bản sửa) thì thay bản cũ trong Gui-len: máy chủ có một bản mới nhất,
-bản cũ máy chủ vẫn giữ trong lịch sử phiên bản. Mỗi lần gửi ghi vào file NHAT_KY trong thư mục, để người dùng biết file đã đi đâu.
+Bỏ nhầm file thì lấy ra trước giờ gửi là xong. File dời đi giữ nguyên cây thư mục. Bản 51: Gui-len đã có file khác cùng tên thì không đè
+(hai khách cùng tên "Hop dong.docx" từng đè nhau): file mới thêm (2), (3) vào tên; y hệt nội dung thì coi như đã gửi. Mỗi lần gửi ghi vào file NHAT_KY trong thư mục, để người dùng biết file đã đi đâu.
 Không gửi file khoá của Office (~$), file ẩn, file tạm, lối tắt, file vừa sửa chưa tới 10 giây (đang chép dở).
 Bản 48: lượt bất thường (quá NHIEU_FILE file, quá NHIEU_MB, hay toàn ảnh) thì không tự gửi, chờ người dùng xem lại rồi bấm Gửi ngay.
 Gửi nhầm thì Rút lại: máy chủ bỏ bản của nó và mọi bản cũ (phiếu rut-lai), xong Bàn Việc cất file về thư mục RUT trong Gửi lên máy chủ
 (không tự gửi lại). Không xoá file nào trên máy nhân viên.
+Bản 51: menu chuột phải Gửi tới > Gửi lên máy chủ (lối tắt GUI_TOI trong thư mục SendTo, trỏ BanViec.exe --gui-len): file đang nằm ở Zalo,
+Tải về, Desktop... được chép (không dời) vào thư mục này, file gốc để nguyên chỗ cũ.
 """
 import datetime
+import filecmp
 import json
 import os
 import secrets
@@ -30,6 +33,9 @@ RUT = '_Đã rút lại'                     # file rút lại cất ở đây, 
 NHIEU_FILE, NHIEU_MB = 200, 1024        # một lượt quá chừng này thì không tự gửi
 ANH = ('.jpg', '.jpeg', '.png', '.heic', '.heif', '.gif', '.bmp', '.webp', '.mp4', '.mov', '.avi')
 HOP_THU, PHIEU_RUT, TRA_RUT = '_hop-thu', 'rut-lai', 'rut-lai-tra'
+GUI_TOI = 'Gửi lên máy chủ.lnk'        # trong thư mục SendTo của Windows: menu chuột phải Gửi tới
+SENDTO = '{8983036C-27C0-404B-8F08-102D10DCFD74}'   # mã thư mục SendTo của Windows (Known Folder)
+THAM_SO = '--gui-len'
 
 
 def mac_dinh():
@@ -43,6 +49,86 @@ def moc_gan_nhat(now):
     return m if t >= m else m - datetime.timedelta(days=1)
 
 
+def _ten_moi(d, ten):
+    """Đường dẫn trong d cho ten mà chưa có gì chiếm: trùng thì thêm (2), (3)..."""
+    goc, duoi = os.path.splitext(ten)
+    for k in range(1, 1000):
+        p = os.path.join(d, ten if k == 1 else '%s (%d)%s' % (goc, k, duoi))
+        if not os.path.exists(p):
+            return p
+    raise OSError('quá nhiều file cùng tên')
+
+
+def chep_vao(hop, ds):
+    """Gửi tới > Gửi lên máy chủ: chép (không dời) các file hay thư mục người dùng chọn vào thư mục Gửi lên máy chủ; gốc để nguyên.
+    Trùng tên với file đang chờ thì thêm (2). Trả về (số file đã chép, [lời báo file không chép được])."""
+    os.makedirs(hop, exist_ok=True)
+    goc = os.path.normcase(os.path.abspath(hop))
+    n, loi = 0, []
+    for x in ds:
+        p = os.path.abspath(str(x).strip().strip('"'))
+        ten = os.path.basename(p.rstrip('\\/')) or p
+        if os.path.normcase(p) == goc or os.path.normcase(p).startswith(goc + os.sep):
+            continue                                     # đã nằm trong Gửi lên máy chủ
+        try:
+            if os.path.isdir(p):
+                dich = _ten_moi(hop, ten)
+                shutil.copytree(p, dich, ignore=shutil.ignore_patterns('~$*', '*.lnk', '*.url', '*.tmp', 'desktop.ini', 'Thumbs.db'))
+                n += sum(len(fs) for _t, _d, fs in os.walk(dich))
+            elif os.path.isfile(p):
+                if ten.lower().endswith(BO_DUOI) or ten.startswith('~$'):
+                    loi.append('%s: lối tắt hay file tạm, không phải tài liệu' % ten)
+                    continue
+                shutil.copy2(p, _ten_moi(hop, ten))
+                n += 1
+            else:
+                loi.append('%s: không thấy file' % ten)
+        except OSError as e:
+            loi.append('%s: %s' % (ten, e.strerror or e))
+    return n, loi
+
+
+def lnk(p, dich, doi_so=''):
+    """Viết lối tắt Windows p chạy dich kèm doi_so, qua COM IShellLinkW của Windows (gọi bằng ctypes, không cần thư viện thêm)."""
+    import ctypes
+    from ctypes import wintypes
+    ole = ctypes.OleDLL('ole32')
+
+    class GUID(ctypes.Structure):
+        _fields_ = [('a', ctypes.c_ulong), ('b', ctypes.c_ushort), ('c', ctypes.c_ushort), ('d', ctypes.c_ubyte * 8)]
+
+    def guid(x):
+        g = GUID()
+        ole.CLSIDFromString(ctypes.c_wchar_p(x), ctypes.byref(g))
+        return g
+
+    def goi(obj, i, *args, kieu=()):            # gọi hàm thứ i trong bảng hàm của một đối tượng COM
+        vt = ctypes.cast(ctypes.cast(obj, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+        return ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *kieu)(vt[i])(obj, *args)
+    try:
+        ole.CoInitialize(None)
+        mo = True
+    except OSError:                              # luồng này đã khởi động COM kiểu khác: dùng luôn
+        mo = False
+    sl, pf = ctypes.c_void_p(), ctypes.c_void_p()
+    try:
+        ole.CoCreateInstance(ctypes.byref(guid('{00021401-0000-0000-C000-000000000046}')), None, 1,
+                             ctypes.byref(guid('{000214F9-0000-0000-C000-000000000046}')), ctypes.byref(sl))     # ShellLink, IShellLinkW
+        goi(sl, 20, dich, kieu=(ctypes.c_wchar_p,))                            # SetPath
+        if doi_so:
+            goi(sl, 11, doi_so, kieu=(ctypes.c_wchar_p,))                      # SetArguments
+        goi(sl, 9, os.path.dirname(dich), kieu=(ctypes.c_wchar_p,))            # SetWorkingDirectory
+        goi(sl, 17, dich, 0, kieu=(ctypes.c_wchar_p, ctypes.c_int))            # SetIconLocation
+        goi(sl, 0, ctypes.byref(guid('{0000010b-0000-0000-C000-000000000046}')), ctypes.byref(pf), kieu=(ctypes.c_void_p, ctypes.c_void_p))  # IPersistFile
+        goi(pf, 6, p, True, kieu=(ctypes.c_wchar_p, wintypes.BOOL))            # Save
+    finally:
+        for x in (pf, sl):
+            if x.value:
+                goi(x, 2)                                                      # Release
+        if mo:
+            ole.CoUninitialize()
+
+
 class HopGui:
     def __init__(self, thu_muc, so_file, hop=None, dich='Gui-len'):
         self.thu_muc, self.so_file = thu_muc, so_file
@@ -50,7 +136,7 @@ class HopGui:
         self.dich = os.path.join(thu_muc, dich)
         self.khoa = threading.Lock()
         self.so = {'tu_gui': True, 'ngay': moc_gan_nhat(time.time()).date().isoformat(), 'luc': 0, 'so': 0,   # lần đầu: không gửi bù mốc đã qua
-                   'da_gui': [], 'rut': {}, 'giu': '', 'ket': []}   # ket: file lượt vừa rồi chưa gửi được (đang mở...)   # da_gui: [[đường dẫn, lúc]] mới trước; rut: đường dẫn -> {ma, tt, loi}; giu: lý do không tự gửi
+                   'da_gui': [], 'rut': {}, 'giu': '', 'ket': [], 'gui_toi': ''}   # ket: file lượt vừa rồi chưa gửi được (đang mở...)   # da_gui: [[đường dẫn, lúc]] mới trước; rut: đường dẫn -> {ma, tt, loi}; giu: lý do không tự gửi
         try:
             with open(so_file, encoding='utf-8') as f:
                 j = json.load(f)
@@ -82,6 +168,22 @@ class HopGui:
                     ra.append((os.path.relpath(p, self.hop), st.st_size))
         return sorted(ra)
 
+    @staticmethod
+    def _ten_dich(d, ten, nguon):
+        """Tên trong Gui-len cho file nguon: (tên, đã có y hệt). Chưa có thì giữ tên; đã có file khác cùng tên thì thêm (2), (3)..."""
+        goc, duoi = os.path.splitext(ten)
+        for k in range(1, 1000):
+            t = ten if k == 1 else '%s (%d)%s' % (goc, k, duoi)
+            p = os.path.join(d, t)
+            if not os.path.exists(p):
+                return t, False
+            try:
+                if os.path.isfile(p) and filecmp.cmp(p, nguon, shallow=False):
+                    return t, True
+            except OSError:
+                pass
+        raise OSError('quá nhiều file cùng tên')
+
     def gui(self, now=None, tu=False):
         """Dời mọi file đang chờ vào Gui-len. Trả về số file đã dời."""
         now = time.time() if now is None else now
@@ -89,13 +191,16 @@ class HopGui:
         with self.khoa:
             for rel, _c in self._ds(now):
                 d = os.path.join(self.dich, os.path.dirname(rel))
+                nguon = os.path.join(self.hop, rel)
                 try:
                     os.makedirs(d, exist_ok=True)
-                    shutil.copy2(os.path.join(self.hop, rel), os.path.join(d, os.path.basename(rel)) + '.tam-gui')
-                    os.replace(os.path.join(d, os.path.basename(rel)) + '.tam-gui', os.path.join(d, os.path.basename(rel)))   # bản sửa thay bản cũ
-                    os.remove(os.path.join(self.hop, rel))
+                    ten, co = self._ten_dich(d, os.path.basename(rel), nguon)
+                    if not co:                     # file khác cùng tên đã gửi trước đó thì giữ cả hai, không đè
+                        shutil.copy2(nguon, os.path.join(d, ten) + '.tam-gui')
+                        os.replace(os.path.join(d, ten) + '.tam-gui', os.path.join(d, ten))
+                    os.remove(nguon)
                     n += 1
-                    da.append(rel)
+                    da.append(os.path.join(os.path.dirname(rel), ten))
                 except OSError:
                     ket.append(rel.replace('\\', '/'))
                     continue
@@ -241,6 +346,22 @@ class HopGui:
                     f.write(moi)
             except OSError:
                 pass
+
+    def menu_gui_toi(self, sendto, exe, viet=lnk):
+        """Lối tắt Gửi lên máy chủ trong thư mục SendTo (menu chuột phải Gửi tới), chạy exe --gui-len. Chưa có, hay exe đã dời chỗ, thì viết."""
+        if not sendto or not os.path.isdir(sendto) or not exe or not os.path.isfile(exe):
+            return False
+        p = os.path.join(sendto, GUI_TOI)
+        if os.path.isfile(p) and self.so.get('gui_toi') == exe:
+            return False
+        try:
+            viet(p, exe, THAM_SO)
+        except OSError:
+            return False
+        with self.khoa:
+            self.so['gui_toi'] = exe
+            self._luu()
+        return True
 
     def vong(self, ghi=lambda s: None, day=lambda: None):
         while True:

@@ -395,6 +395,42 @@ class KhongDuaGiayToNhayCamChoDauNao(unittest.TestCase):
         self.assertEqual([d['ten'] for d in tai_lieu.tim(db, 'nguyen van a')[0]], ['Bang luong T10.txt'])
 
 
+class XepMucTheoTenHopDong(unittest.TestCase):
+    """Tên viết tắt của người làm hợp đồng: HĐ trơn là dấu yếu, HĐ kèm loại là hợp đồng, HĐ kèm GTGT hay số hoá đơn là hoá đơn."""
+
+    def test_hd_viet_tat(self):
+        ra = {n: tai_lieu.loai_theo_ten(n) for n in ('HDMB Cong ty ABC', 'HĐ MB Minh Long', 'HĐKT 02', 'Thanh ly HD ABC', 'Biên bản thanh lý hợp đồng ABC',
+                                                     'HD GTGT 0001234', 'HĐ 0001234', 'HĐ 15-2026', 'Phụ lục HĐLĐ Nguyễn Văn A', 'Biên bản giao nhận theo hợp đồng 15')}
+        self.assertEqual(ra, {'HDMB Cong ty ABC': 'Hợp đồng', 'HĐ MB Minh Long': 'Hợp đồng', 'HĐKT 02': 'Hợp đồng', 'Thanh ly HD ABC': 'Hợp đồng',
+                              'Biên bản thanh lý hợp đồng ABC': 'Hợp đồng', 'HD GTGT 0001234': 'Hoá đơn', 'HĐ 0001234': 'Hoá đơn', 'HĐ 15-2026': 'Hợp đồng',
+                              'Phụ lục HĐLĐ Nguyễn Văn A': 'Hồ sơ nhân sự', 'Biên bản giao nhận theo hợp đồng 15': 'Biên bản'})
+        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/NhanvienD/Hoa don/HD 123.pdf'), 'Hoá đơn')        # HĐ trơn: thư mục chứa nói rõ hơn
+        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/NhanvienD/Khach ABC/HD 01.pdf'), 'Hợp đồng')
+        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/NhanvienD/Nhan su/Hop dong ABC.pdf'), 'Hồ sơ nhân sự')
+        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/Phu luc HDLD A.pdf'), 'Hồ sơ nhân sự')          # trước đây lọt vào Hợp đồng và đi đầu não
+
+    def test_xep_lai_mot_lan_khi_doi_luat(self):
+        kho = tempfile.mkdtemp(dir=TMP)
+        db = os.path.join(kho, 'so.db')
+        viet(os.path.join(kho, 'Nhan-vien', 'NhanvienD', 'HD GTGT 0001234.pdf'), 'x')                       # scan không chữ: xếp theo tên
+        viet(os.path.join(kho, 'Nhan-vien', 'NhanvienD', 'Phu luc HDLD A.docx'), 'PHU LUC so 2 dieu chinh muc luong ' * 3)
+        viet(os.path.join(kho, 'Nhan-vien', 'NhanvienD', 'sua tay.pdf'), 'x')
+        tai_lieu.quet(kho, db)
+        c = tai_lieu.mo(db)
+        c.execute("UPDATE tl SET gan=1, loai='Hợp đồng', nhan='', tom='' WHERE ten='HD GTGT 0001234.pdf'")          # xếp theo luật cũ
+        c.execute("UPDATE tl SET gan=1, loai='Hợp đồng', nhan='Phụ lục hợp đồng', tom='Điều chỉnh' WHERE ten='Phu luc HDLD A.docx'")   # đầu não đã đặt tên
+        c.execute("UPDATE tl SET gan=1, loai='Báo giá', nhan='', tom='', sua=1 WHERE ten='sua tay.pdf'")              # người điều hành đã tự xếp
+        c.execute("DELETE FROM luat") if c.execute("SELECT name FROM sqlite_master WHERE name='luat'").fetchone() else None
+        c.commit()
+        c.close()
+        self.assertEqual(tai_lieu.xep_lai_theo_ten(db), 2)
+        c = tai_lieu.mo(db)
+        self.assertEqual(dict(c.execute('SELECT ten, loai FROM tl').fetchall()),
+                         {'HD GTGT 0001234.pdf': 'Hoá đơn', 'Phu luc HDLD A.docx': 'Hồ sơ nhân sự', 'sua tay.pdf': 'Báo giá'})
+        c.close()
+        self.assertIsNone(tai_lieu.xep_lai_theo_ten(db))                                              # chỉ một lần cho mỗi luật
+
+
 class PhanQuyenTheoMang(unittest.TestCase):
     """Đặt phan_quyen thì mỗi bàn chỉ thấy file của mình, Chung và giấy tờ mảng mình; người điều hành ("*") thấy tất cả; mảng khác không lộ cả tên."""
 
