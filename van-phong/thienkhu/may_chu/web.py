@@ -110,6 +110,8 @@ def act(b):
         except (ValueError, TypeError) as e:
             return {'error': str(e) if isinstance(e, ValueError) else 'Giá trị không hợp lệ.'}
         return {'msg': 'Đã lưu.' if doi else 'Không có gì thay đổi.'}
+    if do == 'ag_giao':                 # người điều hành duyệt một đề xuất An Giang: thành việc cho bàn phụ trách
+        return mc.an_giang.ag_giao(str(b.get('loai', '')))
     if do == 'doc_mo':
         try:
             d = tai_lieu.lay(mc.tai_lieu.TL_DB, int(b.get('id')))
@@ -266,6 +268,7 @@ def snapshot(since):
         s['watch'] += mc.ban.gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
         s['watch'] += vong.can_de_y(s['now'])
+        s['watch'] += mc.an_giang.ag_can_de_y()
     except Exception:
         logerr()
     by = s['sync'].pop('by_staff', {})
