@@ -292,6 +292,9 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
     return'<li><span class="nd"><span class="tt">'+esc(c||'Không rõ chủ')+'</span><span class="tm">'+x.so+' mục: '+x.ten.map(esc).join(', ')+(x.so>x.ten.length?'…':'')+'</span></span>'+
       (!c?'':cty.includes(c)?'<small class="dr-dang">Đang lấy (công ty chọn)</small>':co?'<small class="dr-dang">Đang lấy</small><button type="button" class="btn" data-dr-chu="'+esc(c)+'" data-dr-lay="0">Thôi lấy</button>':'<button type="button" class="btn go" data-dr-chu="'+esc(c)+'" data-dr-lay="1">Lấy</button>')+'</li>'}).join('');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
+function veVanDe(t){   /* máy này đang gặp chuyện gì, việc cần làm (Bàn Việc tự kiểm mỗi phút) */
+  const v=t.van_de||[];$('vd').hidden=!v.length;
+  $('vd-ds').innerHTML=v.map(x=>'<li><span class="nd"><span class="tt">'+esc(x.text)+(x.so>1?' ('+x.so+')':'')+'</span><span class="tm">'+esc(x.lam)+((x.ten||[]).length?' File: '+x.ten.map(esc).join(', '):'')+'</span></span></li>').join('')}
 function veHopGui(t){   /* thư mục Gửi lên máy chủ: file chờ gửi, tự gửi lúc 16:30 hay bấm Gửi ngay */
   const h=t.hop_gui;$('hg').hidden=!h;if(!h)return;
   $('hg-tt').textContent=(h.so_cho?h.so_cho+' file đang chờ gửi.'+(h.tu_gui?' Tự gửi lúc '+h.gio+' (máy tắt lúc đó thì gửi khi mở lại).':' Bấm Gửi ngay khi muốn gửi.'):'Không có file nào đang chờ gửi.')+(h.luc?' Lần gửi gần nhất: '+h.so+' file, '+tramAgo(h.luc)+'.':'');
@@ -331,7 +334,7 @@ function renderTram(){
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.hop_gui,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.hop_gui,t.van_de,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
@@ -357,7 +360,7 @@ function renderTram(){
     :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô ở trên; file lấy về sẽ nằm ở đây.</li>'},tveFirst);
   tveFirst=false;
   $('tha-ds').innerHTML=(thaTien?'<li class="dang"><span>Đang gửi '+thaTien.xong+'/'+thaTien.tong+' file'+(thaTien.loi?' <small>'+thaTien.loi+' file không gửi được</small>':'')+'</span></li>':'')+thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
-  veXoa(t);veDrive(t);veHopGui(t);veChung(t);
+  veXoa(t);veDrive(t);veVanDe(t);veHopGui(t);veChung(t);
   veTlog(t);
 }
 if(tramOn){
