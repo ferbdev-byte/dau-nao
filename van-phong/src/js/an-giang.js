@@ -1,0 +1,95 @@
+/* trang An Giang: gửi email và chốt hợp đồng với 105 xã, phường, đặc khu của tỉnh (đem từ angiang-checker vào máy chủ).
+   Máy chủ giữ sổ: trang máy chủ sửa thẳng (lệnh ag_sua), Bàn Việc ghi phiếu cho máy chủ và hiện ngay lần sửa của mình.
+   Danh sách gốc (tên, email, sáp nhập) và bản đồ đã rút gọn nằm trong /an-giang.json; trang chỉ vẽ đường SVG có sẵn. */
+var AG={nen:null,dang:false,dung:'',key:'',loc:'tat',tim:'',chon:'',tam:{},vb:null,keo:null};
+const AG_LOC=[['tat','Tất cả'],['cho','Chưa gửi'],['gui','Đã gửi'],['chot','Đã chốt'],['thieu','Thiếu email']];
+const AG_MUC={cho:'Chưa gửi',gui:'Đã gửi email',chot:'Đã chốt hợp đồng'};
+const agChuan=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
+function agO(){return $(tramOn?'bag':'ag')}
+function agDL(){if(tramOn){const a=LIVE&&LIVE.tram&&LIVE.tram.an_giang;return a&&a.duoc?a:null}return live&&LIVE&&LIVE.an_giang?LIVE.an_giang:null}
+function agXa(ma){return((AG.nen&&AG.nen.xa)||[]).find(x=>x.ma===ma)}
+function agTT(ma){const d=agDL(),t=Object.assign({},(d&&d.tt&&d.tt[ma])||{}),m=AG.tam[ma];
+  if(m){if(t.luc&&t.luc>=m.luc)delete AG.tam[ma];else Object.assign(t,m.thay)}return t}
+function agMuc(x){const t=agTT(x.ma);return t.hop_dong?'chot':t.gui?'gui':'cho'}
+function agEmail(x){return(agTT(x.ma).email||'').trim()||(x.email||[]).join(', ')}
+function agKhop(x,loc,tim){const m=agMuc(x);
+  if(loc==='cho'&&m!=='cho'||loc==='gui'&&m!=='gui'||loc==='chot'&&m!=='chot'||loc==='thieu'&&agEmail(x))return false;
+  const q=agChuan(tim==null?AG.tim:tim).trim();return!q||agChuan(x.ten+' '+agEmail(x)+' '+(x.sap_nhap||'')+' '+(agTT(x.ma).ghi||'')).indexOf(q)>=0}
+/* khung trang, dựng một lần khi đã có file nền */
+function agDung(o){
+  const n=AG.nen,k=n.khung||[2000,1600],rg=n.rach_gia;AG.vb=[0,0,k[0],k[1]];
+  o.innerHTML='<div class="ag"><header class="ag-dau"><div class="ag-loc" role="group" aria-label="Lọc theo trạng thái"></div>'
+    +'<form class="ag-tim" role="search"><label class="vh" for="'+o.id+'-q">Tìm xã</label><input id="'+o.id+'-q" type="search" maxlength="80" placeholder="Tên xã, phường, email, ghi chú"></form>'
+    +'<button type="button" class="btn" data-ag-csv>Xuất CSV</button></header>'
+    +'<div class="ag-than"><figure class="ag-bd"><svg viewBox="0 0 '+k[0]+' '+k[1]+'" role="img" aria-label="Bản đồ các xã, phường, đặc khu tỉnh An Giang">'
+    +n.xa.filter(x=>x.d).map(x=>'<path data-ag-ma="'+esc(x.ma)+'" d="'+esc(x.d)+'"><title>'+esc(x.ten)+'</title></path>').join('')
+    +(rg?'<g class="ag-rg" aria-hidden="true"><circle cx="'+rg[0]+'" cy="'+rg[1]+'" r="9"/><text x="'+(rg[0]+14)+'" y="'+(rg[1]+5)+'">Rạch Giá</text></g>':'')+'</svg>'
+    +'<div class="ag-zoom"><button type="button" class="btn ico" data-ag-z="1" aria-label="Phóng to">+</button><button type="button" class="btn ico" data-ag-z="-1" aria-label="Thu nhỏ">−</button><button type="button" class="btn ico" data-ag-z="0" aria-label="Xem cả tỉnh">⤢</button></div>'
+    +'<figcaption class="ag-chu"><span class="cho">Chưa gửi</span><span class="gui">Đã gửi email</span><span class="chot">Đã chốt hợp đồng</span></figcaption></figure>'
+    +'<div class="ag-ben"><div class="ag-ct" aria-live="polite"></div><ul class="ag-ds" aria-label="Danh sách xã"></ul></div></div>'
+    +'<details class="ag-ls"><summary>Ai vừa sửa gì</summary><ol></ol></details></div>';
+  AG.dung=o.id;const svg=o.querySelector('svg');
+  o.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-ag-loc]');if(b){AG.loc=b.dataset.agLoc;agVe(true);return}
+    const z=ev.target.closest('[data-ag-z]');if(z){const v=+z.dataset.agZ;if(!v)agNhin();else{const w=AG.vb[2]*(v>0?.6:1.6);agNhin(AG.vb[0]+AG.vb[2]/2,AG.vb[1]+AG.vb[3]/2,w)}return}
+    if(ev.target.closest('[data-ag-csv]')){agCsv();return}
+    if(ev.target.closest('[data-ag-dong]')){AG.chon='';agVe(true);return}
+    if(ev.target.closest('[data-ag-luu]')){agLuuTay();return}
+    const c=ev.target.closest('[data-ag-chep]');if(c){const t=c.dataset.agChep;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Đã chép '+t),()=>toast('Không chép được, bôi đen rồi Ctrl C.',true));return}
+    const m=ev.target.closest('[data-ag-ma]');if(m&&!(AG.keo&&AG.keo.di)){AG.chon=AG.chon===m.dataset.agMa?'':m.dataset.agMa;agVe(true);if(AG.chon&&m.tagName!=='path'){const x=agXa(AG.chon);if(x&&x.tam)agNhin(x.tam[0],x.tam[1],Math.min(AG.vb[2],520))}}});
+  o.addEventListener('change',ev=>{const f=ev.target.closest('[data-ag-f]');if(f&&f.type==='checkbox'&&AG.chon){const th={};th[f.dataset.agF]=f.checked;agLuu(AG.chon,th)}});
+  o.querySelector('.ag-tim').addEventListener('submit',ev=>ev.preventDefault());
+  o.querySelector('.ag-tim input').addEventListener('input',ev=>{AG.tim=ev.target.value;agVe(true)});
+  /* kéo để dời, lăn chuột để phóng: đổi viewBox của bản đồ */
+  svg.addEventListener('wheel',ev=>{ev.preventDefault();const r=svg.getBoundingClientRect(),v=AG.vb,px=v[0]+(ev.clientX-r.left)/r.width*v[2],py=v[1]+(ev.clientY-r.top)/r.height*v[3],s=ev.deltaY<0?.8:1.25,w=Math.max(120,Math.min(k[0]*1.2,v[2]*s)),h=w*v[3]/v[2];
+    AG.vb=[px-(px-v[0])*w/v[2],py-(py-v[1])*h/v[3],w,h];agVb()},{passive:false});
+  svg.addEventListener('pointerdown',ev=>{AG.keo={x:ev.clientX,y:ev.clientY,vb:AG.vb.slice(),di:false}});
+  svg.addEventListener('pointermove',ev=>{const g=AG.keo;if(!g)return;const dx=ev.clientX-g.x,dy=ev.clientY-g.y;if(!g.di&&Math.abs(dx)+Math.abs(dy)<6)return;
+    if(!g.di){g.di=true;try{svg.setPointerCapture(ev.pointerId)}catch(e){}}const r=svg.getBoundingClientRect();AG.vb=[g.vb[0]-dx/r.width*g.vb[2],g.vb[1]-dy/r.height*g.vb[3],g.vb[2],g.vb[3]];agVb()});
+  const tha=()=>{setTimeout(()=>{AG.keo=null},0)};svg.addEventListener('pointerup',tha);svg.addEventListener('pointercancel',tha);
+}
+function agVb(){const o=agO(),s=o&&o.querySelector('.ag-bd svg');if(s)s.setAttribute('viewBox',AG.vb.map(v=>Math.round(v)).join(' '))}
+function agNhin(cx,cy,w){const k=AG.nen.khung;if(cx==null){AG.vb=[0,0,k[0],k[1]];agVb();return}const h=w*k[1]/k[0];AG.vb=[cx-w/2,cy-h/2,w,h];agVb()}
+function agLs(d){const ds=((d&&d.ls)||[]).slice().sort((a,b)=>b.luc-a.luc).slice(0,30),ch=x=>Object.keys(x.thay||{}).map(f=>({gui:x.thay.gui?'đánh dấu đã gửi email':'bỏ đánh dấu đã gửi',hop_dong:x.thay.hop_dong?'chốt hợp đồng':'huỷ chốt hợp đồng',dt:'sửa số điện thoại',email:'sửa email',ghi:'sửa ghi chú'})[f]).filter(Boolean).join(', ');
+  return ds.length?ds.map(x=>'<li><b>'+esc(x.ai||'')+'</b> '+esc(ch(x))+' cho <button type="button" class="lnk" data-ag-ma="'+esc(x.ma)+'">'+esc(x.ten||x.ma)+'</button><small>'+esc(ago(x.luc))+'</small></li>').join(''):'<li class="none">Chưa ai sửa gì.</li>'}
+function agThe(x){const t=agTT(x.ma),m=agMuc(x),em=agEmail(x),so=[x.km!=null?'cách Rạch Giá khoảng '+x.km+' km (chim bay)':'',x.dan_so?Number(x.dan_so).toLocaleString('vi-VN')+' người':'',x.dtich?x.dtich+' km²':''].filter(Boolean);
+  const o=(f,nhan,kieu,dai,goi)=>'<label class="ag-o"><span>'+nhan+'</span>'+(kieu==='ta'?'<textarea data-ag-f="'+f+'" maxlength="'+dai+'" rows="3" placeholder="'+goi+'">'+esc(t[f]||'')+'</textarea>':'<input data-ag-f="'+f+'" type="'+kieu+'" maxlength="'+dai+'" value="'+esc(t[f]||'')+'" placeholder="'+goi+'">')+'</label>';
+  return'<article class="ag-the '+m+'"><header><h3>'+esc(x.ten)+'</h3><span class="nhan '+m+'">'+AG_MUC[m]+'</span><button type="button" class="btn ico" data-ag-dong aria-label="Đóng">×</button></header>'
+    +(so.length?'<p class="ag-phu">'+esc(so.join(', '))+'</p>':'')+(x.sap_nhap?'<p class="ag-phu">Sáp nhập từ: '+esc(x.sap_nhap)+'</p>':'')
+    +'<p class="ag-em">'+(em?em.split(/[\s,;]+/).filter(Boolean).map(e=>'<a href="mailto:'+esc(e)+'">'+esc(e)+'</a><button type="button" class="lnk" data-ag-chep="'+esc(e)+'">Chép</button>').join(' '):'<span class="thieu">Chưa có email. Ghi vào ô Email bên dưới khi tìm được.</span>')+'</p>'
+    +'<div class="ag-hop"><label><input type="checkbox" data-ag-f="gui"'+(t.gui?' checked':'')+'> Đã gửi email</label><label><input type="checkbox" data-ag-f="hop_dong"'+(t.hop_dong?' checked':'')+'> Đã chốt hợp đồng</label></div>'
+    +o('dt','Số điện thoại liên hệ','tel',40,'Ví dụ 0296 3841 234')+o('email','Email (khi danh sách thiếu hay sai)','text',200,'ten@angiang.gov.vn')+o('ghi','Ghi chú','ta',1000,'Ai đã nghe máy, hẹn gì, cần gửi gì')
+    +'<div class="ag-nut"><button type="button" class="btn go" data-ag-luu>Lưu</button>'+(t.luc?'<small>Sửa lần cuối: '+esc(t.ai||'')+', '+esc(ago(t.luc))+(t.cho?' (đang chờ máy chủ ghi)':'')+'</small>':'')+'</div></article>'}
+function agVe(ep){
+  const o=agO(),d=agDL();if(!o||!AG.nen||AG.dung!==o.id)return;
+  const ct=o.querySelector('.ag-ct'),dg=document.activeElement,go=dg&&ct.contains(dg)&&dg.dataset&&dg.dataset.agF&&dg.type!=='checkbox';
+  const k=JSON.stringify([d&&d.tt,AG.tam,AG.loc,AG.tim,AG.chon,d&&d.ls&&d.ls.length]);if(k===AG.key&&!ep)return;AG.key=k;
+  const xa=AG.nen.xa,dem={};AG_LOC.forEach(([l])=>dem[l]=xa.filter(x=>agKhop(x,l,'')).length);     /* số trên nút lọc: không tính chữ đang tìm */
+  o.querySelector('.ag-loc').innerHTML=AG_LOC.map(([l,t])=>'<button type="button" class="ag-c '+l+'" data-ag-loc="'+l+'" aria-pressed="'+(AG.loc===l)+'">'+t+'<b>'+dem[l]+'</b></button>').join('');
+  o.querySelectorAll('.ag-bd path').forEach(p=>{const x=agXa(p.dataset.agMa);if(!x)return;const c=agMuc(x)+(agKhop(x,AG.loc)?'':' mo')+(AG.chon===x.ma?' chon':'');if(p.getAttribute('class')!==c)p.setAttribute('class',c)});
+  const ds=xa.filter(x=>agKhop(x,AG.loc));
+  o.querySelector('.ag-ds').innerHTML=ds.length?ds.map(x=>{const m=agMuc(x),em=agEmail(x);return'<li><button type="button" class="ag-h '+m+'" data-ag-ma="'+esc(x.ma)+'"'+(AG.chon===x.ma?' aria-current="true"':'')+'><i class="cham" aria-hidden="true"></i><span class="nd"><span class="ten">'+esc(x.ten)+'</span><span class="phu">'+esc(em||'Chưa có email')+'</span></span><span class="nhan '+m+'">'+AG_MUC[m]+'</span></button></li>'}).join(''):'<li class="none">Không có xã nào khớp.</li>';
+  if(!go){const x=AG.chon&&agXa(AG.chon);ct.innerHTML=x?agThe(x):'<p class="ag-goi">Bấm một xã trên bản đồ hay trong danh sách để ghi đã gửi email, chốt hợp đồng, số điện thoại và ghi chú.</p>'}
+  o.querySelector('.ag-ls ol').innerHTML=agLs(d)}
+async function agLuu(ma,thay){
+  AG.tam[ma]={thay:Object.assign({},(AG.tam[ma]||{}).thay,thay),luc:Date.now()/1000};agVe(true);
+  let j;const x=agXa(ma);
+  if(tramOn)j=await tramPost('/api/an-giang/sua',{ma,thay,ten:x?x.ten:ma});
+  else try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_sua',ma,thay})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
+  const loi=j&&(j.loi||j.error);if(loi){delete AG.tam[ma];toast(loi,true);agVe(true);return false}
+  toast(tramOn?'Đã lưu. Máy chủ ghi vào sổ trong vài giây.':'Đã lưu.');return true}
+function agLuuTay(){const o=agO(),ma=AG.chon,t=agTT(ma),th={};if(!ma)return;
+  o.querySelectorAll('.ag-ct [data-ag-f]').forEach(f=>{if(f.type==='checkbox')return;const v=f.value.trim();if(v!==(t[f.dataset.agF]||'').trim())th[f.dataset.agF]=v});
+  if(!Object.keys(th).length){toast('Không có gì thay đổi.');return}document.activeElement&&document.activeElement.blur&&document.activeElement.blur();agLuu(ma,th)}
+function agCsv(){const xa=AG.nen.xa.filter(x=>agKhop(x,AG.loc)),c=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',
+    h=['Tên','Loại','Email','Đã gửi email','Đã chốt hợp đồng','Số điện thoại','Ghi chú','Cách Rạch Giá (km)','Sửa lần cuối','Người sửa'];
+  const ds=xa.map(x=>{const t=agTT(x.ma);return[x.ten,x.loai,agEmail(x),t.gui||t.hop_dong?'Có':'Chưa',t.hop_dong?'Có':'Chưa',t.dt||'',t.ghi||'',x.km==null?'':x.km,t.luc?new Date(t.luc*1000).toLocaleString('vi-VN'):'',t.ai||'']});
+  const b=new Blob(['﻿'+[h].concat(ds).map(r=>r.map(c).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='An Giang '+(AG_LOC.find(l=>l[0]===AG.loc)||['',''])[1]+' '+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function renderAg(){
+  if(!AG)return;                       /* trang vẽ lần đầu trước khi tới đoạn mã này: lần cập nhật sau sẽ vẽ */
+  const o=agO(),d=agDL(),kia=$(tramOn?'ag':'bag');if(kia&&!kia.hidden)kia.hidden=true;if(!o)return;
+  if(!d){if(!o.hidden)o.hidden=true;return}if(o.hidden)o.hidden=false;
+  if(!AG.nen){if(!AG.dang){AG.dang=true;fetch('/an-giang.json').then(r=>r.json()).then(j=>{AG.nen=j;AG.dang=false;renderAg()}).catch(()=>{AG.dang=false})}return}
+  if(AG.dung!==o.id)agDung(o);agVe(false)}
+try{renderAg()}catch(e){}   /* bản trạng thái đầu có thể về trước khi tới đoạn mã này */

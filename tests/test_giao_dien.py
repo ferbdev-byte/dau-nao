@@ -54,6 +54,9 @@ def tim_trinh_duyet():
 
 
 TRINH_DUYET = tim_trinh_duyet()
+from thienkhu import an_giang as ag_mc  # noqa: E402
+AG_MAU = [('xa-an-phu', {'gui': True}), ('phuong-long-xuyen', {'gui': True, 'hop_dong': True, 'dt': '0296 3841 234'}), ('phuong-rach-gia', {'gui': True}),
+          ('xa-chau-thanh', {'gui': True, 'ghi': 'Hẹn gọi lại thứ hai'}), ('dac-khu-phu-quoc', {'hop_dong': True})]
 
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
@@ -116,6 +119,12 @@ class GiaoDien(unittest.TestCase):
         cu = srv.STATIC['/']
         srv.STATIC['/'] = (self.trang, 'text/html; charset=utf-8')         # đường dẫn tuyệt đối: os.path.join bỏ phần thư mục của máy chủ
         self.addCleanup(srv.STATIC.__setitem__, '/', cu)
+        cu_ag = json.loads(json.dumps(mc.an_giang.AG))                     # trang An Giang có vài xã đã gửi, đã chốt để bày đủ màu
+        self.addCleanup(lambda: mc.an_giang.AG.update(cu_ag))
+        so = {}
+        for i, (ma, thay) in enumerate(AG_MAU):
+            ag_mc.sua(so, ma, thay, 'NhanvienD', time.time() - 3600 + i)
+        mc.an_giang.AG.update(tt=so['tt'], ls=so['ls'])
         return BASE + '/'
 
     def test_trang_dieu_hanh_truc_tiep(self):
@@ -150,6 +159,10 @@ class GiaoDien(unittest.TestCase):
         self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
         giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}, {'ten': 'claude-2', 'vai': 'doi-chieu', 'nguon': 'claude'}],
                            luong=[], ten='NhanvienD', ban_moi=False, bat_dau=time.time())
+        so = {}
+        for i, (ma, thay) in enumerate(AG_MAU):
+            ag_mc.sua(so, ma, thay, 'Binh', time.time() - 3600 + i)
+        viet(os.path.join(nha, '_hop-thu', 'an-giang-tt.json'), json.dumps({'v': 1, 'duoc': True, 'tt': ag_mc.gon(so), 'ls': so['ls'], 'da': [], 'luc': int(time.time())}, ensure_ascii=False))
         vp = giao_dien.van_phong_trong()
         vp.pop('_tuoi', None)
         viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))     # bản trạng thái máy chủ ghi vào thư mục Chung
