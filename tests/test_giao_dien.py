@@ -124,7 +124,8 @@ class GiaoDien(unittest.TestCase):
         so = {}
         for i, (ma, thay) in enumerate(AG_MAU):
             ag_mc.sua(so, ma, thay, 'NhanvienD', time.time() - 3600 + i)
-        mc.an_giang.AG.update(tt=so['tt'], ls=so['ls'])
+        ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'NhanvienD', time.time() - 20 * 86400)       # gửi lâu chưa chốt: có đề xuất gọi lại
+        mc.an_giang.AG.update(tt=so['tt'], ls=so['ls'], giao={})
         return BASE + '/'
 
     def test_trang_dieu_hanh_truc_tiep(self):
@@ -162,7 +163,9 @@ class GiaoDien(unittest.TestCase):
         so = {}
         for i, (ma, thay) in enumerate(AG_MAU):
             ag_mc.sua(so, ma, thay, 'Binh', time.time() - 3600 + i)
-        viet(os.path.join(nha, '_hop-thu', 'an-giang-tt.json'), json.dumps({'v': 1, 'duoc': True, 'tt': ag_mc.gon(so), 'ls': so['ls'], 'da': [], 'luc': int(time.time())}, ensure_ascii=False))
+        ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'Binh', time.time() - 20 * 86400)
+        viet(os.path.join(nha, '_hop-thu', 'an-giang-tt.json'), json.dumps({'v': 1, 'duoc': True, 'tt': ag_mc.gon(so), 'ls': so['ls'], 'da': [], 'luc': int(time.time()),
+                                                                           'pl': ag_mc.phan_loai(so, time.time()), 'dx': ag_mc.de_xuat(so, time.time())}, ensure_ascii=False))
         vp = giao_dien.van_phong_trong()
         vp.pop('_tuoi', None)
         viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))     # bản trạng thái máy chủ ghi vào thư mục Chung
