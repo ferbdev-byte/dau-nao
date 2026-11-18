@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """An Giang: 105 xã, phường, đặc khu (đem từ angiang-checker vào máy chủ). Máy chủ giữ sổ, Bàn Việc ghi phiếu sửa, mỗi trường lần sửa sau thắng."""
+import datetime
 import re
+import sqlite3
 import time
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
@@ -53,10 +55,10 @@ class AnGiangSo(unittest.TestCase):
         self.assertEqual(ds[dx['gui-ngay']['xa'][0]].get('email') != [], True)
         self.assertIn('Xã Vĩnh Hậu (12 ngày, gần Xã An Phú đã chốt)', dx['goi-lai']['text'])
         viec = ag_mc.loi_giao(so, dx['goi-lai'], now)
-        self.assertIn('- Xã Vĩnh Hậu: email: vinhhau@angiang.gov.vn; đã gửi email 12 ngày trước; gần Xã An Phú', viec)
+        self.assertIn('- Xã Vĩnh Hậu: email: vinhhau@angiang.gov.vn; gửi email ngày %s (12 ngày trước); gần Xã An Phú' % datetime.date.fromtimestamp(now - 12 * N).strftime('%d/%m/%Y'), viec)
         bc = '\n'.join(ag_mc.bao_cao(so, now))
         self.assertIn('Đã chốt 1/105 xã, 3 xã đã gửi email đang chờ chốt, 101 xã chưa gửi.', bc)
-        self.assertIn('1 xã đã gửi email quá 7 ngày mà chưa chốt', bc)
+        self.assertIn('1 xã đã gửi email hay liên hệ quá 7 ngày mà chưa chốt', bc)
 
     def test_nhap_app_cu_lui_ngay_va_khong_de_lan_sua_moi(self):
         so, N = {}, ag_mc.NGAY
@@ -72,14 +74,75 @@ class AnGiangSo(unittest.TestCase):
         self.assertEqual([(x['ai'], x['ma']) for x in so['ls']], [('App cũ', 'xa-nhon-hoi'), ('App cũ', 'xa-vinh-hau')])   # dòng của lần nhập tay đã bỏ
         self.assertEqual(ag_mc.phan_loai(so, 500 * N)['xa-vinh-hau']['nhom'], 'nguoi')        # 100 ngày: biết là đã nguội
 
+    def test_lien_he_hen_tu_choi_va_file_hop_dong(self):
+        N = ag_mc.NGAY
+        now = time.mktime((2026, 11, 19, 9, 0, 0, 0, 0, -1))
+        so = {}
+        ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'An', now - 40 * N)
+        self.assertEqual(ag_mc.phan_loai(so, now)['xa-vinh-hau']['nhom'], 'nguoi')
+        ag_mc.sua(so, 'xa-vinh-hau', {'lien_he': '2026-11-17'}, 'An', now)                   # gọi lại hôm kia: tính từ lần liên hệ
+        r = ag_mc.phan_loai(so, now)['xa-vinh-hau']
+        self.assertEqual((r['nhom'], r['ngay']), ('cho_tl', 2))
+        self.assertIn('Liên hệ lần cuối 2 ngày trước', r['loi'])
+        ag_mc.sua(so, 'xa-vinh-hau', {'hen': '2026-11-25'}, 'An', now)
+        self.assertEqual(ag_mc.phan_loai(so, now)['xa-vinh-hau']['nhom'], 'hen')
+        self.assertNotIn('xa-vinh-hau', [m for d in ag_mc.de_xuat(so, now) for m in d['xa']])   # đã hẹn: chưa tới ngày thì thôi đề xuất
+        r = ag_mc.phan_loai(so, now + 8 * N)['xa-vinh-hau']
+        self.assertEqual((r['nhom'], r['ngay']), ('den_hen', 2))
+        self.assertEqual(ag_mc.de_xuat(so, now + 8 * N)[0]['xa'], ['xa-vinh-hau'])            # tới hẹn: đứng đầu
+        self.assertIn('Xã Vĩnh Hậu (quá hẹn 2 ngày)', ag_mc.de_xuat(so, now + 8 * N)[0]['text'])
+        ag_mc.sua(so, 'xa-vinh-hau', {'tu_choi': True}, 'An', now + 8 * N)
+        self.assertEqual(ag_mc.phan_loai(so, now + 8 * N)['xa-vinh-hau']['nhom'], 'tu_choi')
+        self.assertNotIn('xa-vinh-hau', [m for d in ag_mc.de_xuat(so, now + 8 * N) for m in d['xa']])
+        for thay in ({'hen': '25/11/2026'}, {'lien_he': '2026-13-01'}, {'tu_choi': 'co'}):
+            self.assertRaises(ValueError, ag_mc.sua, so, 'xa-vinh-hau', thay, 'An', now)
+        ds = ag_mc.danh_sach()
+        hd = ag_mc.tim_hd(ds, [(1, 'Chung/Hop-dong/HĐ thu mua phế liệu xã Vĩnh Hòa Hưng.pdf', 'HĐ thu mua phế liệu xã Vĩnh Hòa Hưng.pdf', ''),
+                               (2, 'Cuong/HD UBND An Phu 2026.docx', 'HD UBND An Phu 2026.docx', ''), (3, 'Cuong/HĐ huyện Châu Thành.pdf', 'x', '')])
+        self.assertEqual(sorted(hd), ['xa-an-phu', 'xa-vinh-hoa-hung'])                      # Vĩnh Hòa Hưng không tính cho Vĩnh Hòa; "huyện" không phải xã
+        ag_mc.sua(so, 'xa-nhon-hoi', {'hop_dong': True}, 'An', now)
+        dx = {d['ma']: d for d in ag_mc.de_xuat(so, now, hd=hd)}
+        self.assertEqual(sorted(dx['chot-theo-hd']['xa']), ['xa-an-phu', 'xa-vinh-hoa-hung'])
+        self.assertEqual(dx['thieu-hd']['xa'], ['xa-nhon-hoi'])
+        self.assertNotIn('chot-theo-hd', {d['ma'] for d in ag_mc.de_xuat(so, now)})            # chưa có mục lục: không đoán
+        self.assertIn('Kho đã có 1 file hợp đồng', ag_mc.phan_loai(so, now, hd=hd)['xa-an-phu']['loi'])
+
+    def test_doi_chieu_voi_app_cu_hai_chieu_khong_vong(self):
+        N = ag_mc.NGAY
+        so = {}
+        ag_mc.nhap_cu(so, [{'ma': 'xa-nhon-hoi', 'thay': {'gui': True, 'hop_dong': True}, 'luc': 100 * N}])
+        ag_mc.sua(so, 'xa-an-phu', {'ghi': 'Hẹn thứ hai'}, 'An', 300 * N)                     # sổ mới hơn, app cũ chưa có dòng
+        ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'An', 300 * N)                            # sổ mới hơn app cũ
+        iso = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).isoformat()
+        dong = [{'commune_key': 'nhơnhội', 'commune_name': 'Xã Nhơn Hội', 'email_sent': True, 'contracted': True, 'phone': '', 'note': '', 'updated_at': iso(100 * N + 30)},
+                {'commune_key': 'vĩnhhậu', 'commune_name': 'Xã Vĩnh Hậu', 'email_sent': False, 'contracted': False, 'phone': 'anh Tư, 0909', 'note': 'gọi sau', 'updated_at': iso(200 * N)},
+                {'commune_key': 'phúhữu', 'commune_name': 'Xã Phú Hữu', 'email_sent': True, 'contracted': False, 'phone': '0296 123', 'note': '', 'updated_at': iso(250 * N)},
+                {'commune_key': 'khôngcó', 'commune_name': 'Xã Không Có', 'email_sent': True, 'updated_at': iso(1)}]
+        keo, day = ag_mc.doi_chieu(so, dong)
+        self.assertEqual(keo, [('xa-vinh-hau', {'ghi': 'gọi sau'}, 200 * N), ('xa-phu-huu', {'gui': True, 'dt': '0296 123'}, 250 * N)])
+        self.assertEqual(sorted(day), ['xa-an-phu', 'xa-vinh-hau'])                          # Nhơn Hội giống nhau: không đẩy, không kéo
+        for m, thay, luc in keo:
+            ag_mc.sua(so, m, thay, ag_mc.NGUOI_CU, luc)
+        d = ag_mc.dong_cu(so, 'xa-vinh-hau', day['xa-vinh-hau'])
+        self.assertEqual((d['commune_key'], d['email_sent'], d['phone'], d['note']), ('vĩnhhậu', True, 'anh Tư, 0909', 'gọi sau'))   # số có chữ: giữ nguyên bên đó
+        d = ag_mc.dong_cu(so, 'xa-an-phu', None)
+        self.assertEqual((d['commune_key'], d['commune_name'], d['note'], d['email_sent']), ('anphú', 'Xã An Phú', 'Hẹn thứ hai', False))
+        dong[1].update(email_sent=True, updated_at=iso(400 * N))                              # sau khi đẩy lên: bên đó bằng sổ
+        dong.append(dict(d, updated_at=iso(400 * N)))
+        self.assertEqual(ag_mc.doi_chieu(so, dong), ([], {}))                                 # không quay vòng
+        self.assertEqual(ag_mc.khoa_cu('Đặc khu Phú Quốc'), 'phúquốc')
+
 
 class AnGiangMayChuVaBan(unittest.TestCase):
     """Bàn Việc ghi phiếu, máy chủ ghi sổ và gửi bản trạng thái cho mọi bàn được xem."""
 
     def setUp(self):
-        cu = (srv.AG_FILE, json.loads(json.dumps(mc.an_giang.AG)), mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU)
+        cu = (srv.AG_FILE, json.loads(json.dumps(mc.an_giang.AG)), mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA,
+              mc.an_giang._ag_goi, dict(mc.an_giang.AG_SB), dict(mc.an_giang.AG_HD), mc.tai_lieu.TL_DB)
         d = tempfile.mkdtemp(dir=TMP)
-        srv.AG_FILE, srv.AG_CU = os.path.join(d, 'an-giang.json'), os.path.join(d, 'an-giang-cu.json')
+        srv.AG_FILE, srv.AG_CU, srv.AG_KHOA = os.path.join(d, 'an-giang.json'), os.path.join(d, 'an-giang-cu.json'), os.path.join(d, 'an-giang.khoa')
+        mc.an_giang.AG_HD.update(luc=0, ds=None)
+        mc.an_giang._AG_PHIEN.clear()
         mc.an_giang.AG.update(tt={}, ls=[], phieu={}, giao={})
         mc.an_giang.AG_DANG.clear()
         mc.dong_bo.st_day = lambda *a, **k: None
@@ -92,7 +155,9 @@ class AnGiangMayChuVaBan(unittest.TestCase):
                 self.addCleanup(lambda q=q: shutil.rmtree(q, True) if os.path.isdir(q) else (os.remove(q) if os.path.exists(q) else None))
 
         def tra_lai():
-            srv.AG_FILE, mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU = cu[0], cu[2], cu[3], cu[4]
+            srv.AG_FILE, mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA, mc.an_giang._ag_goi = cu[0], cu[2], cu[3], cu[4], cu[5], cu[6]
+            mc.an_giang.AG_SB.clear(), mc.an_giang.AG_SB.update(cu[7]), mc.an_giang.AG_HD.update(cu[8]), mc.an_giang._AG_PHIEN.clear()
+            mc.tai_lieu.TL_DB = cu[9]
             mc.an_giang.AG.update(cu[1])
             mc.an_giang.AG_DANG.clear()
             ag_bv.CHO.clear()
@@ -156,7 +221,7 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         f = [x for x in os.listdir(moi) if x.endswith('.md')]
         self.addCleanup(lambda: [os.remove(os.path.join(moi, x)) for x in f if os.path.exists(os.path.join(moi, x))])
         with open(os.path.join(moi, f[-1]), encoding='utf-8') as fh:
-            self.assertIn('- Xã Vĩnh Hậu: email: vinhhau@angiang.gov.vn; đã gửi email 12 ngày trước; gần Xã An Phú', fh.read())
+            self.assertIn('- Xã Vĩnh Hậu: email: vinhhau@angiang.gov.vn; gửi email ngày %s (12 ngày trước); gần Xã An Phú' % datetime.date.fromtimestamp(now - 12 * N).strftime('%d/%m/%Y'), fh.read())
         self.assertNotIn('ag-goi-lai', [x['ma'] for x in mc.an_giang.ag_can_de_y(now)])          # vừa giao: thôi nêu
         self.assertIn('ag-goi-lai', [x['ma'] for x in mc.an_giang.ag_can_de_y(now + 4 * N)])
         mc.an_giang.ag_tick(now)
@@ -166,3 +231,65 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         x = ag_bv.xem(an)
         self.assertEqual((x['pl']['xa-vinh-hau']['ten'], x['dx'][0]['xa']), ('Cần gọi lại', ['xa-vinh-hau']))
         self.assertIn('## An Giang', mc.an_giang.ag_bao_cao(now))
+
+    def test_dong_bo_app_cu_qua_supabase(self):
+        goi = []
+        bang = [{'commune_key': 'vĩnhhậu', 'commune_name': 'Xã Vĩnh Hậu', 'email_sent': True, 'contracted': False, 'phone': '', 'note': 'đã gửi qua app cũ',
+                 'updated_at': '2026-11-10T02:22:58.655+00:00'}]
+
+        def gia(url, du_lieu=None, dau=None, cach=None, het=20):
+            goi.append((url.split('?')[0].rsplit('/', 2)[-2:], cach, dict(dau or {}), du_lieu))
+            if 'grant_type=password' in url:
+                if du_lieu['password'] != 'dung':
+                    raise ValueError('đăng nhập không được: sai email hay mật khẩu trong an-giang.khoa.')
+                return {'access_token': 'tok-1', 'refresh_token': 'r-1', 'expires_in': 3600, 'user': {'id': 'uid-1'}}
+            if cach == 'POST':
+                return None
+            return bang
+        mc.an_giang._ag_goi = gia
+        mc.an_giang.ag_cu_tick(1000)
+        self.assertEqual((mc.an_giang.AG_SB['bat'], goi), (False, []))                         # chưa có khoá: không gọi gì
+        self.assertIn('ag-cu-chua-noi', [x['ma'] for x in mc.an_giang.ag_can_de_y(1000)])
+        viet(srv.AG_KHOA, json.dumps({'email': 'may-chu@x.vn', 'mat_khau': 'sai', 'url': 'https://abc.supabase.co', 'anon': 'cong-khai'}))
+        mc.an_giang.ag_cu_tick(1000)
+        self.assertIn('sai email hay mật khẩu', mc.an_giang.AG_SB['loi'])
+        self.assertIn('ag-cu-loi', [x['ma'] for x in mc.an_giang.ag_can_de_y(1000 + 700)])
+        viet(srv.AG_KHOA, json.dumps({'email': 'may-chu@x.vn', 'mat_khau': 'dung', 'url': 'https://abc.supabase.co', 'anon': 'cong-khai'}))
+        mc.an_giang.ag_sua('xa-an-phu', {'hop_dong': True}, 'An', 2000)
+        goi.clear()
+        mc.an_giang.ag_cu_tick(3000)
+        self.assertEqual(mc.an_giang.AG_SB['loi'], '')
+        self.assertEqual(mc.an_giang.ag_xem()['tt']['xa-vinh-hau']['ghi'], 'đã gửi qua app cũ')          # kéo về
+        self.assertEqual(mc.an_giang.ag_xem()['tt']['xa-vinh-hau']['ai'], 'App cũ')
+        day = [g for g in goi if g[1] == 'POST' and g[0] == ['v1', 'commune_states']]
+        self.assertEqual(len(day), 1)
+        self.assertEqual([(x['commune_key'], x['contracted'], x['updated_by']) for x in day[0][3]], [('anphú', True, 'uid-1')])   # đẩy lên
+        self.assertEqual(day[0][2]['Authorization'], 'Bearer tok-1')
+        self.assertNotIn('dung', json.dumps(mc.an_giang.ag_xem(), ensure_ascii=False))                  # mật khẩu, mã không lên trang
+        self.assertNotIn('tok-1', json.dumps(mc.an_giang.ag_xem(), ensure_ascii=False))
+        bang.append(dict(day[0][3][0], updated_at='2026-11-19T00:00:00+00:00'))
+        goi.clear()
+        mc.an_giang.ag_cu_tick(3030)
+        self.assertEqual([g for g in goi if g[1] == 'POST'], [])                                     # đã bằng nhau: không đăng nhập lại, không đẩy
+
+    def test_file_hop_dong_trong_muc_luc(self):
+        db = os.path.join(tempfile.mkdtemp(dir=TMP), 'muc-luc.db')
+        c = tai_lieu.mo(db)
+        c.executemany('INSERT INTO tl(id, duong, ten, thu_muc, chu, khu, mtime, size, loai) VALUES (?,?,?,?,?,?,?,?,?)', [
+            (1, 'Nhan-vien/An/HĐ thu mua xã Vĩnh Hậu.pdf', 'HĐ thu mua xã Vĩnh Hậu.pdf', '', 'An', 'rieng', 1, 10, 'Hợp đồng'),
+            (2, 'Nhan-vien/An/Báo giá xã An Phú.pdf', 'Báo giá xã An Phú.pdf', '', 'An', 'rieng', 1, 10, 'Báo giá'),
+            (3, 'Nhan-vien/An/HĐMB xa Phu Huu.docx', 'HĐMB xa Phu Huu.docx', '', 'An', 'rieng', 1, 10, ''),
+            (4, 'Mat/HĐ xã Tân An.pdf', 'HĐ xã Tân An.pdf', '', 'An', 'mat', 1, 10, 'Hợp đồng')])
+        c.commit()
+        c.close()
+        mc.tai_lieu.TL_DB = db
+        mc.an_giang.ag_hd_moi(5000)
+        self.assertEqual(sorted(mc.an_giang.AG_HD['ds']), ['xa-phu-huu', 'xa-vinh-hau'])         # báo giá không tính, kho mật không tính
+        x = mc.an_giang.ag_xem(5000)
+        self.assertEqual((x['hd']['xa-vinh-hau'], x['pl']['xa-vinh-hau']['hd']), ([{'id': 1, 'ten': 'HĐ thu mua xã Vĩnh Hậu.pdf'}], 1))
+        self.assertIn('chot-theo-hd', [d['ma'] for d in x['dx']])
+        mc.an_giang.ag_tick(5000)
+        with open(os.path.join(self.ban['An'], '_hop-thu', 'an-giang-tt.json'), encoding='utf-8') as fh:
+            j = json.load(fh)
+        self.assertNotIn('HĐ thu mua', json.dumps(j, ensure_ascii=False))                         # bàn chỉ thấy số file, không thấy tên
+        self.assertEqual(j['pl']['xa-vinh-hau']['hd'], 1)

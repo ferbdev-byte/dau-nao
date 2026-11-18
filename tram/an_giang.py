@@ -11,8 +11,8 @@ import secrets
 import time
 
 HOP_THU, PHIEU, TT = '_hop-thu', 'an-giang', 'an-giang-tt.json'
-TRUONG = {'gui': bool, 'hop_dong': bool, 'dt': str, 'email': str, 'ghi': str}
-DAI = {'dt': 40, 'email': 200, 'ghi': 1000}
+TRUONG = {'gui': bool, 'hop_dong': bool, 'dt': str, 'email': str, 'ghi': str, 'lien_he': str, 'hen': str, 'tu_choi': bool}
+DAI = {'dt': 40, 'email': 200, 'ghi': 1000, 'lien_he': 10, 'hen': 10}     # lien_he, hen: ngày 'YYYY-MM-DD' (máy chủ kiểm lại)
 CHO = {}          # thư mục làm việc -> {mã phiếu: {'xa', 'thay', 'luc'}}: lần sửa của máy này máy chủ chưa nhận
 
 
