@@ -597,6 +597,8 @@ class DangNhapBanViec(unittest.TestCase):
         self.assertEqual((s['tram']['khoa'], s['tram']['nguoi_dung']), ({'can': False, 'quyen': ['ke-toan']}, 'Nguyễn Văn An'))
         self.assertEqual((s['tram']['thu_muc'], s['tram']['ten'], s['tram']['viec']['cho']['so']), (self.nha, 'An', 1))
         self.assertEqual(goi('/api/tt', cookie=ck)[0], 200)
+        self.assertIn('chương trình', goi('/api/mo', {'ten': 'Bao gia.pdf.exe'}, ck)[1]['loi'])        # file chạy được nhận về: không mở bằng một cú bấm
+        self.assertEqual(goi('/api/state', cookie=ck, dau={'Host': 'trang-la.example:80'})[0], 403)    # trang lạ trỏ tên miền về 127.0.0.1 (DNS rebinding): không đọc được
         self.assertEqual(goi('/api/dang-xuat', {}, cookie=ck)[0], 200)
         self.assertEqual(goi('/api/tt', cookie=ck)[0], 401)
         k = goi('/api/state', cookie=ck)[1]['tram']['khoa']

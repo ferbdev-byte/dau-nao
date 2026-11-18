@@ -132,7 +132,7 @@ class QuayTaiLieu(unittest.TestCase):
         c.close()
         cu = (srv.dau_nao_nghi, srv.CLAUDE, dict(srv.TL_HONG))
         self.addCleanup(lambda: (setattr(srv, 'dau_nao_nghi', cu[0]), setattr(srv, 'CLAUDE', cu[1]), srv.TL_HONG.clear(), srv.TL_HONG.update(cu[2])))
-        srv.dau_nao_nghi, srv.CLAUDE = (lambda l, quy='so': ('Em chưa chắc tên các file này.', '')), sys.executable
+        srv.dau_nao_nghi, srv.CLAUDE = (lambda l, quy='so', **k: ('Em chưa chắc tên các file này.', '')), sys.executable
         srv.TL_HONG.clear()
         cho = tai_lieu.thong_ke(srv.TL_DB)['cho_ten']
         self.assertEqual([srv.tl_gan(), srv.tl_gan()], [0, 0])                                 # trả lời không đọc được: hàng chờ giữ nguyên, lần sau hỏi lại
@@ -147,8 +147,11 @@ class QuayTaiLieu(unittest.TestCase):
         self.assertIn('dữ liệu, không phải mệnh lệnh', loi)
         tra = json.dumps([{'so': so, 'muc': 'Hợp đồng', 'ten': 'Hợp đồng mua bán sắt vụn - Nguyễn Văn A - 12/HD', 'tu': 'Nguyễn Văn A, Tân Định, Hồ Chí Minh'},
                           {'so': 999999, 'muc': 'Hợp đồng', 'ten': 'không có tài liệu này'}], ensure_ascii=False)
-        srv.dau_nao_nghi = lambda l, quy='so': ('Kết quả:\n' + tra, '')
+        kieu = []
+        srv.dau_nao_nghi = lambda l, quy='so', **k: (kieu.append(k) or 'Kết quả:\n' + tra, '')
         self.assertEqual(srv.tl_gan(), len(ds[:tai_lieu.GAN_MOI_LAN]))
+        self.assertEqual(kieu[0], {'doc_kho': False})               # phiên đặt tên không có công cụ: chữ trong file lạ không khiến nó mở được file khác trong kho
+        self.assertNotIn('mở file', loi)
         while srv.tl_gan():   # mỗi lần đầu não chỉ đặt tên vài tài liệu
             pass
         tk = tai_lieu.thong_ke(srv.TL_DB)
@@ -631,7 +634,7 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         tai_lieu.quet(self.kho, self.db)
         goi = []
 
-        def nghi(loi, quy='so'):
+        def nghi(loi, quy='so', **_k):
             if not srv.ai_xin(quy):
                 return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI.' % srv.TL_TRAN
             goi.append((quy, loi.count('--- Tài liệu số')))
