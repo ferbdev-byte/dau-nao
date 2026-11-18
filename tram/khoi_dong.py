@@ -31,6 +31,7 @@ import giao_dien
 import giu_tam
 import khay
 import hop_gui
+import suc_khoe
 import ngoai
 import tram
 
@@ -391,6 +392,7 @@ def st_may_nay(duong, body=None, method=None):
 
 
 _ST_MA = {}
+_SK = {}          # suc_khoe nhớ giữa các lần kiểm
 
 
 def st_ma(thu_muc):
@@ -989,8 +991,10 @@ def chay_ca(c, nen=False, vua_cai=False):
             if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
                 try:
                     duong, tuoi, ly_do = giao_dien.xem_may_chu()
+                    vd = suc_khoe.kiem(c['thu_muc'], giao_dien.S.get('hop_gui'), st_may_nay, st_ma(c['thu_muc']), ma_may_chu(), tuoi is not None, nho=_SK)
+                    giao_dien.S['van_de'] = vd
                     d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80],
-                         'chan_xoa': st_chan_xoa(c['thu_muc'])}
+                         'chan_xoa': st_chan_xoa(c['thu_muc']), 'van_de': suc_khoe.ma_gui(vd)}
                     may_nay = ghi_may_nay(c['thu_muc'], dict(d, **({} if d['thay'] else chan_doan(c['thu_muc']))), may_nay)
                 except Exception:
                     pass

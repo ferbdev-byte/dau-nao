@@ -202,10 +202,16 @@ class HaiBenCungHieu(unittest.TestCase):
         self.assertEqual(tram.noi_tra(tram.doc_tra(self.nha, 'tl-20261117-093000-001')), ('Có 2 tài liệu khớp. Chọn đúng tài liệu cần lấy.', dong))
         self.assertEqual(tram.noi_tra(tram.doc_tra(self.nha, 'tl-20261117-093100-002')), ('Đã lấy về: Tai-lieu-nhan/Hợp đồng mua bán sắt vụn - Nguyễn Văn A.docx', dong[:1]))
 
+    def test_van_de_ban_viec_tu_ke_chi_ma_va_so(self):
+        p = os.path.join(self.hop, 'may-nay.json')
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump({'phien_ban': 49, 'thay': True, 'van_de': [{'ma': 'gui-ket', 'so': 2, 'ten': ['Luong.xlsx']}, {'ma': 'la', 'so': 1}, {'ma': 'o-day', 'so': True}]}, f)
+        self.assertEqual(hop_thu.may_nay(self.hop, self.now)['van_de'], [{'ma': 'gui-ket', 'so': 2}, {'ma': 'o-day', 'so': 1}])   # mã lạ bỏ, tên file không lên trang
+
     def test_loi_tu_ke_cua_ban_viec(self):
         import khoi_dong
         p = os.path.join(self.hop, 'may-nay.json')
-        self.assertEqual(hop_thu.may_nay(self.hop, self.now), {'may': 'MAY-LAN', 'ban': 25, 'thay': False, 'luc': os.path.getmtime(p)})
+        self.assertEqual(hop_thu.may_nay(self.hop, self.now), {'may': 'MAY-LAN', 'ban': 25, 'thay': False, 'luc': os.path.getmtime(p), 'van_de': []})
         mau = json.loads(self.mau('may-nay.json'))
         d = tempfile.mkdtemp(dir=TMP)
         khoi_dong.ghi_may_nay(d, {k: v for k, v in mau.items() if k not in ('v', 'luc')})

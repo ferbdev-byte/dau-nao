@@ -13,6 +13,15 @@ _THOAT = re.compile(r'\\\\|\\u[0-9a-fA-F]{4}|\\["/nr]|\\')
 _NGO = re.compile(r'\\[bft][0-9A-Za-z]')     # \b, \f, \t ngay trước chữ: gần như chắc là đường dẫn Windows (\bao-gia, \tai-lieu), không phải ký tự điều khiển
 
 
+
+VAN_DE = {   # mã vấn đề Bàn Việc tự kể (tram/suc_khoe.py) -> (lời cho người điều hành, gợi ý)
+    'dong-bo-tat': ('Syncthing trên máy đó không chạy', 'File của bàn đó không lên máy chủ. Nhờ người đó khởi động lại máy.'),
+    'o-day': ('ổ đĩa máy đó sắp đầy', 'Nhờ người đó dọn bớt file (thùng rác, Tải về).'),
+    'gui-ket': ('có file trong Gửi lên máy chủ chưa gửi được', 'Thường do file đang mở. Người đó đóng file rồi bấm Gửi ngay.'),
+    'dong-bo-loi': ('có file không đồng bộ được', 'Thường do tên file có ký tự lạ hay đường dẫn quá dài. Người đó xem tên file ở thẻ Máy này.'),
+    'cho-lau': ('file của máy đó chưa lên máy chủ hơn 30 phút', 'Kiểm máy đó còn nối mạng và Syncthing còn chạy.'),
+}
+
 def sua_thoat(text):
     """Dấu \\ không thành cặp trong JSON do AI viết (đường dẫn Windows như Nhan-vien\\An, ...\\bao-gia.pdf) thành \\\\ để đọc đúng.
     Giữ nguyên cặp \\\\, \\", \\/, \\uXXXX và \\n, \\r (xuống dòng thật)."""
@@ -258,6 +267,10 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
             them(VUA, 'ban-viec-chua-thay-chung', 'Bàn Việc ở bàn %s%s đang chạy nhưng chưa thấy thư mục Chung của công ty.' % (u['name'], (' (máy %s)' % mn['may']) if mn.get('may') else ''),
                  'Người ngồi bàn đó chưa thấy văn phòng, việc của bàn và mẫu sổ. Trên máy đó: mở Bàn Việc, thẻ Máy này, dán đường dẫn thư mục Chung lấy trong Syncthing. '
                  'Chi tiết máy đó tự kể nằm trong file may-nay.json trong hộp thư của bàn.', ai=u['name'])
+        for x in (mn or {}).get('van_de') or []:     # Bàn Việc ở bàn đó tự kiểm thấy vấn đề (chỉ mã và số đếm, không có tên file)
+            loi, goi_y = VAN_DE.get(x['ma'], ('', ''))
+            if loi:
+                them(VUA, 'van-de-%s-%s' % (x['ma'], u['name']), 'Bàn %s: %s%s.' % (u['name'], loi, (' (%d)' % x['so']) if x.get('so', 1) > 1 else ''), goi_y, ai=u['name'])
         if u.get('inbox_old') and now - u['inbox_old'] > 86400 and ngay_lam_viec(u['inbox_old']) >= 1:
             them(VUA, 'viec-cho-lau', '%s có việc chờ trong hộp thư hơn một ngày mà chưa Claude nào nhận.' % u['name'],
                  'Nhắc %s mở Claude trong thư mục làm việc đã đồng bộ.' % u['name'], ai=u['name'])

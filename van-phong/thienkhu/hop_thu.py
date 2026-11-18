@@ -116,6 +116,9 @@ def than_xong(kho, nguoi, ma):
     return None
 
 
+VAN_DE = mien.VAN_DE     # mã vấn đề Bàn Việc tự kể; lời và gợi ý nằm ở mien
+
+
 def may_nay(base, now):
     """Lời Bàn Việc trên máy nhân viên tự kể (file may-nay.json trong hộp thư): máy tên gì, bản mấy, đã thấy thư mục Chung của công ty chưa.
     Trả về {'may', 'ban', 'thay', 'luc'} hoặc None khi chưa có hay đã cũ quá nửa giờ. Đường dẫn trên máy nhân viên ở lại trong file, không lên trang."""
@@ -131,8 +134,10 @@ def may_nay(base, now):
     if not isinstance(j, dict):
         return None
     ban = j.get('phien_ban')
+    vd = [{'ma': x['ma'], 'so': x['so'] if isinstance(x.get('so'), int) and not isinstance(x.get('so'), bool) else 1}
+          for x in (j.get('van_de') if isinstance(j.get('van_de'), list) else [])[:10] if isinstance(x, dict) and x.get('ma') in VAN_DE]
     return {'may': re.sub(r'[^A-Za-z0-9_\-]', '', str(j.get('may') or ''))[:40], 'ban': ban if isinstance(ban, int) and not isinstance(ban, bool) and 0 < ban < 100000 else 0,
-            'thay': j.get('thay') is True, 'luc': mt}
+            'thay': j.get('thay') is True, 'luc': mt, 'van_de': vd}
 
 
 CAP_NHAT, CHO_TU_CAP_NHAT = 'cap-nhat', 900      # thư mục trong hộp thư; và số giây cho bàn tự cập nhật qua thư mục Chung trước khi máy chủ đặt bản mới vào hộp thư

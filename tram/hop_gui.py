@@ -50,7 +50,7 @@ class HopGui:
         self.dich = os.path.join(thu_muc, dich)
         self.khoa = threading.Lock()
         self.so = {'tu_gui': True, 'ngay': moc_gan_nhat(time.time()).date().isoformat(), 'luc': 0, 'so': 0,   # lần đầu: không gửi bù mốc đã qua
-                   'da_gui': [], 'rut': {}, 'giu': ''}   # da_gui: [[đường dẫn, lúc]] mới trước; rut: đường dẫn -> {ma, tt, loi}; giu: lý do không tự gửi
+                   'da_gui': [], 'rut': {}, 'giu': '', 'ket': []}   # ket: file lượt vừa rồi chưa gửi được (đang mở...)   # da_gui: [[đường dẫn, lúc]] mới trước; rut: đường dẫn -> {ma, tt, loi}; giu: lý do không tự gửi
         try:
             with open(so_file, encoding='utf-8') as f:
                 j = json.load(f)
@@ -85,7 +85,7 @@ class HopGui:
     def gui(self, now=None, tu=False):
         """Dời mọi file đang chờ vào Gui-len. Trả về số file đã dời."""
         now = time.time() if now is None else now
-        n, da = 0, []
+        n, da, ket = 0, [], []
         with self.khoa:
             for rel, _c in self._ds(now):
                 d = os.path.join(self.dich, os.path.dirname(rel))
@@ -97,6 +97,7 @@ class HopGui:
                     n += 1
                     da.append(rel)
                 except OSError:
+                    ket.append(rel.replace('\\', '/'))
                     continue
             if da:
                 self._ghi_nhat_ky(now, da)
@@ -109,6 +110,7 @@ class HopGui:
                         os.rmdir(thu)          # thư mục con đã trống
                     except OSError:
                         pass
+            self.so['ket'] = ket[:50]
             if tu:
                 self.so['ngay'] = moc_gan_nhat(now).date().isoformat()
             if n:
