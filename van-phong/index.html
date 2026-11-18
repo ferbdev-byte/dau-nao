@@ -1291,6 +1291,7 @@ html.lenis,html.lenis body{height:auto}
 .hg-giu{color:var(--wait)}
 .may-hoi details{border-top:1px solid var(--hl);padding:8px 0}.may-hoi details:first-of-type{border-top:0}
 .may-hoi summary{cursor:pointer;font-weight:500}.may-hoi details p{margin:6px 0 0;color:var(--muted);line-height:1.55}
+.may-vd{border-color:var(--wait)}.may-vd .tt{color:var(--wait)}
 /* màn khoá và màn cập nhật: tên công ty ở đầu, hình biểu tượng trong ô màu, nút rộng hết thẻ */
 .khoa-man{background:radial-gradient(70% 55% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--fg) 8%,transparent) 1px,transparent 1.5px) 0 0/22px 22px,var(--bg)}
 .khoa-hop{width:min(400px,100%);gap:12px;padding:26px 28px 28px;border-radius:16px;border-color:var(--hl);box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 50px -18px rgba(15,23,42,.3)}
@@ -1702,6 +1703,8 @@ html.lenis,html.lenis body{height:auto}
             <ul class="ng-ds" id="dr-ng" aria-label="Ai đã chia sẻ cho bạn"></ul>
             <div class="nut2"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
           </section>
+          <section class="khoi may-vd" id="vd" aria-labelledby="may-vd-t" hidden><header class="khoi-dau"><h3 id="may-vd-t">Máy này đang gặp chuyện</h3></header>
+            <ul class="ng-ds" id="vd-ds"></ul><p class="fine">Người điều hành đã được báo tự động; tên file của bạn không gửi đi.</p></section>
           <section class="khoi may-drive" id="hg" aria-labelledby="may-hg-t" hidden><header class="khoi-dau"><h3 id="may-hg-t">Gửi lên máy chủ</h3></header>
             <p class="fine">Bàn Việc chỉ đưa lên máy chủ file trong thư mục làm việc. File để chỗ khác (Desktop, Tải về...) thì bỏ vào thư mục Gửi lên máy chủ (lối tắt trên Desktop). Chưa gửi thì chưa lên: bỏ nhầm thì lấy ra là xong. Gửi rồi thì file chuyển đi, xem danh sách trong file “_Đã gửi lên máy chủ.txt” ở đó. Sửa xong gửi lại cùng tên thì máy chủ thay bằng bản mới. Đừng bỏ file thẳng vào thư mục làm việc: ở đó file lên máy chủ ngay.</p>
             <p class="dr-tt" id="hg-tt" role="status"></p>
@@ -3549,6 +3552,9 @@ function veDrive(t){   /* Google Drive của người dùng: nối, lấy về, 
     return'<li><span class="nd"><span class="tt">'+esc(c||'Không rõ chủ')+'</span><span class="tm">'+x.so+' mục: '+x.ten.map(esc).join(', ')+(x.so>x.ten.length?'…':'')+'</span></span>'+
       (!c?'':cty.includes(c)?'<small class="dr-dang">Đang lấy (công ty chọn)</small>':co?'<small class="dr-dang">Đang lấy</small><button type="button" class="btn" data-dr-chu="'+esc(c)+'" data-dr-lay="0">Thôi lấy</button>':'<button type="button" class="btn go" data-dr-chu="'+esc(c)+'" data-dr-lay="1">Lấy</button>')+'</li>'}).join('');
   $('dr-noi').hidden=d.noi||!!d.dang;$('dr-keo').hidden=!d.noi||!!d.dang;$('dr-ngat').hidden=!d.noi||!!d.dang}
+function veVanDe(t){   /* máy này đang gặp chuyện gì, việc cần làm (Bàn Việc tự kiểm mỗi phút) */
+  const v=t.van_de||[];$('vd').hidden=!v.length;
+  $('vd-ds').innerHTML=v.map(x=>'<li><span class="nd"><span class="tt">'+esc(x.text)+(x.so>1?' ('+x.so+')':'')+'</span><span class="tm">'+esc(x.lam)+((x.ten||[]).length?' File: '+x.ten.map(esc).join(', '):'')+'</span></span></li>').join('')}
 function veHopGui(t){   /* thư mục Gửi lên máy chủ: file chờ gửi, tự gửi lúc 16:30 hay bấm Gửi ngay */
   const h=t.hop_gui;$('hg').hidden=!h;if(!h)return;
   $('hg-tt').textContent=(h.so_cho?h.so_cho+' file đang chờ gửi.'+(h.tu_gui?' Tự gửi lúc '+h.gio+' (máy tắt lúc đó thì gửi khi mở lại).':' Bấm Gửi ngay khi muốn gửi.'):'Không có file nào đang chờ gửi.')+(h.luc?' Lần gửi gần nhất: '+h.so+' file, '+tramAgo(h.luc)+'.':'');
@@ -3588,7 +3594,7 @@ function renderTram(){
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.hop_gui,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.hop_gui,t.van_de,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
   const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
@@ -3614,7 +3620,7 @@ function renderTram(){
     :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô ở trên; file lấy về sẽ nằm ở đây.</li>'},tveFirst);
   tveFirst=false;
   $('tha-ds').innerHTML=(thaTien?'<li class="dang"><span>Đang gửi '+thaTien.xong+'/'+thaTien.tong+' file'+(thaTien.loi?' <small>'+thaTien.loi+' file không gửi được</small>':'')+'</span></li>':'')+thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
-  veXoa(t);veDrive(t);veHopGui(t);veChung(t);
+  veXoa(t);veDrive(t);veVanDe(t);veHopGui(t);veChung(t);
   veTlog(t);
 }
 if(tramOn){

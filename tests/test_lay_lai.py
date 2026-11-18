@@ -471,6 +471,32 @@ class GuiLenMayChu(unittest.TestCase):
             self.assertEqual(f.read(), 'người dùng sửa')
 
 
+class MayNayGapChuyen(unittest.TestCase):
+    """Bàn Việc tự kiểm máy này mỗi phút: nói lời thường kèm việc cần làm; về máy chủ chỉ đi mã và số đếm."""
+
+    def test_kiem(self):
+        import suc_khoe
+        tm = tempfile.mkdtemp(dir=TMP)
+        self.assertEqual(suc_khoe.kiem(tm, thay=True), [])
+        hg = type('H', (), {'so': {'ket': ['Bang luong.xlsx']}})()
+        ds = suc_khoe.kiem(tm, hg, thay=False)
+        self.assertEqual([x['ma'] for x in ds], ['mat-may-chu', 'gui-ket'])
+        self.assertEqual(ds[1]['ten'], ['Bang luong.xlsx'])                                  # tên file chỉ hiện trên máy này
+        self.assertEqual(suc_khoe.ma_gui(ds), [{'ma': 'mat-may-chu', 'so': 1}, {'ma': 'gui-ket', 'so': 1}])
+
+        def tat(duong):
+            raise OSError('khong chay')
+        self.assertEqual([x['ma'] for x in suc_khoe.kiem(tm, st=tat)], ['dong-bo-tat'])
+        nho, goi = {}, {'/rest/system/ping': {}, 'err': {'errors': [{'path': 'Gui-len/ten?la.docx', 'error': 'invalid'}]}, 'cmp': {'needItems': 3}}
+
+        def st(duong):
+            return goi['err'] if 'errors' in duong else goi['cmp'] if 'completion' in duong else {}
+        ds = suc_khoe.kiem(tm, st=st, ma_thu_muc='nv-lan', ma_may_chu='ABC', now=1000, nho=nho)
+        self.assertEqual([(x['ma'], x['ten']) for x in ds], [('dong-bo-loi', ['ten?la.docx'])])   # chờ chưa lâu thì chưa báo
+        ds = suc_khoe.kiem(tm, st=st, ma_thu_muc='nv-lan', ma_may_chu='ABC', now=1000 + 31 * 60, nho=nho)
+        self.assertEqual([(x['ma'], x['so']) for x in ds], [('dong-bo-loi', 1), ('cho-lau', 3)])
+
+
 class FileNgoaiThuMucLamViec(unittest.TestCase):
     """Người dùng lưu ra Desktop, Tài liệu, Tải về rồi quên kéo vào: Bàn Việc chép một bản vào Ngoai-thu-muc, gốc để nguyên, không trùng."""
 

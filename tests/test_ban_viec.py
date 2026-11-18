@@ -1043,7 +1043,7 @@ class BanViecTuLo(unittest.TestCase):
         self.assertIs(kd.ghi_may_nay(nha, d, lan1), lan1)                         # không đổi gì thì mười phút mới ghi lại, để Syncthing không phải chép liên tục
         self.assertEqual(os.stat(p).st_mtime_ns, gio)
         now = time.time()
-        self.assertEqual(hop_thu.may_nay(os.path.join(nha, '_hop-thu'), now), {'may': 'MAY-BINH', 'ban': 12, 'thay': False, 'luc': os.path.getmtime(p)})
+        self.assertEqual(hop_thu.may_nay(os.path.join(nha, '_hop-thu'), now), {'may': 'MAY-BINH', 'ban': 12, 'thay': False, 'luc': os.path.getmtime(p), 'van_de': []})
         self.assertIsNone(hop_thu.may_nay(os.path.join(nha, '_hop-thu'), now + 3600))                 # lời kể cũ quá nửa giờ thì thôi: Bàn Việc đã tắt
         self.assertEqual(hop_thu.doc(KHO, 'Binh', now)['may_nay']['thay'], False)
         nv = lambda ten, mn: {'name': ten, 'last': now, 'files': 1, 'agents': [], 'may_nay': mn}     # noqa: E731
