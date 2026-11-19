@@ -19,6 +19,11 @@ Quyền. Phần sao lưu của phòng Sao Lưu đăng nhập Google với quyề
 Phòng này dùng một lần đăng nhập riêng, chỉ đọc (scope drive.readonly), cất dưới một tên remote khác. Người điều hành tự đăng nhập trong trình
 duyệt trên máy chủ; phòng không thấy mật khẩu hay mã truy cập (rclone tự cất trong file cấu hình của nó, ngoài kho) và không đọc file đó.
 
+Nhân sự làm trên Drive. Mỗi người một thư mục con trong thư mục công ty (công ty làm chủ, chia sẻ quyền sửa cho Gmail của người đó). Tài khoản
+Gmail thường thì người tạo file vẫn xoá được file của mình, nên mỗi lượt máy so mã Drive với lượt trước: thư mục con nào mất từ NGUONG_MAT file
+trong một ngày (bị xoá hay chuyển ra ngoài) thì báo người điều hành; bản đã kéo về vẫn còn trên máy chủ. File trong thư mục con trùng tên một bàn
+(hay ghi trong drive_ban của cau-hinh.json) là của bàn đó trong mục lục.
+
 Mục lục. File kéo về vào sổ mục lục (thienkhu/tai_lieu.py, khu 'drive') và không đi qua đầu não: tên là tên file trên Drive, mục đoán từ tên.
 File lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì người điều hành duyệt mới đưa. Thẻ chỉ có số đếm, không tên file hay tên thư mục:
 thẻ đi cả về máy nhân viên.
@@ -37,6 +42,8 @@ GOC, CU, SO, MA = DRIVE_GOC, '_Drive-cu', DRIVE_SO, DRIVE_MA
 HAN_DANG_NHAP = 300          # giây chờ người điều hành đăng nhập Google trong trình duyệt
 TRE = 2 * 86400              # đã đủ điều kiện mà quá hai ngày không kéo được lần nào thì báo
 TOI_DA_NGUON = 8
+NGUONG_MAT = 5               # một thư mục con mất từ chừng này file trên Drive trong 24 giờ thì báo
+GIU_MAT = 7 * 86400          # giữ dấu các lần mất file trong sổ chừng này giây
 XUAT = 'docx,xlsx,pptx'
 NOI_TEN = {'toi': 'Drive của tôi', 'chia-se': 'Được chia sẻ với tôi', 'chung': 'Drive dùng chung'}
 CHIA_SE = ('duoc chia se voi toi', 'chia se voi toi', 'shared with me')     # gõ đúng tên này: kéo mọi thứ đã được chia sẻ cho tài khoản
@@ -174,7 +181,9 @@ class TaiLieuDrive(Phong):
             cu = ten_thu_muc(j.get('thu_muc'))
             if not nguon and cu:        # sổ của bản trước: một thư mục trong Drive của tôi
                 nguon = [{'ten': cu, 'duong': cu, 'noi': 'toi', 'dich': ten_dich(cu)}]
-            self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}}
+            mat = [x for x in (j.get('mat') if isinstance(j.get('mat'), list) else []) if isinstance(x, dict) and isinstance(x.get('so'), int)
+                   and isinstance(x.get('luc'), (int, float)) and isinstance(x.get('thu'), str) and isinstance(x.get('dich'), str)]
+            self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}, 'mat': mat[-500:]}
         return self._so
 
     def _ghi_so(self):
@@ -339,6 +348,13 @@ class TaiLieuDrive(Phong):
             ma_chung = ma_chung or ma
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
             if ds is not None:
+                truoc = [v[1] for k, v in ban.items() if v[0] == ng['dich'] and k not in ds]     # lượt trước có, giờ không còn trên Drive
+                if truoc and len(truoc) < len(ds) + len(truoc):           # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
+                    dem = {}
+                    for p in truoc:
+                        t = p.split('/')[0] if '/' in p else ''
+                        dem[t] = dem.get(t, 0) + 1
+                    self._so.setdefault('mat', []).extend({'luc': int(now), 'dich': ng['dich'], 'thu': t, 'so': n} for t, n in sorted(dem.items()))
                 ban = {k: v for k, v in ban.items() if v[0] != ng['dich']}
                 ban.update(ds)
         giu = {ng['dich'] for ng in nguon}
@@ -347,6 +363,7 @@ class TaiLieuDrive(Phong):
         except OSError:
             self.bao_loi()
         self._so['lan'] = {'luc': int(now), 'ma': ma_chung, 'ngay': ngay}
+        self._so['mat'] = [x for x in self._so.get('mat') or [] if now - x['luc'] < GIU_MAT][-500:]
         self._dem, self._xong_keo = None, time.time()
         try:
             self._ghi_so()
@@ -496,15 +513,28 @@ class TaiLieuDrive(Phong):
             return []                           # kéo lại trong giờ làm mà không có gì mới: khỏi ghi nhật ký mỗi mười lăm phút
         return ['Tài liệu Drive: kéo về xong, đang giữ %d file' % (tt.get('tong') or 0) if tt.get('ma') == 0 else 'Tài liệu Drive: lần kéo vừa rồi không xong (mã %s)' % tt.get('ma')]
 
+    def mat_trong_ngay(self, now):
+        """{(thư mục đã chọn, thư mục con): số file mất trên Drive trong 24 giờ qua}."""
+        ra = {}
+        for x in self._doc_so().get('mat') or []:
+            if now - x['luc'] < 86400:
+                k = (x['dich'], x['thu'])
+                ra[k] = ra.get(k, 0) + x['so']
+        return ra
+
     def can_de_y(self, tt, now):
         if not (tt.get('noi') and tt.get('chon')):
             return []
+        mat = [{'muc': VUA, 'ma': 'drive-mat-%s-%s' % (d, t), 'text': 'Trên Google Drive, thư mục %s mất %d file trong 24 giờ qua (bị xoá hay chuyển ra ngoài).'
+                % ('“%s”' % (t or d) if t else '“%s” (thư mục gốc)' % d, n),
+                'goi_y': 'Máy chủ vẫn giữ bản đã kéo về trong Luu-tru\\_Drive. Hỏi người làm trong thư mục đó; xoá nhầm thì lấy lại từ thùng rác Drive hay từ máy chủ.'}
+               for (d, t), n in sorted(self.mat_trong_ngay(now).items()) if n >= NGUONG_MAT]
         if tt.get('lan') and tt.get('ma') != 0:
-            return [{'muc': VUA, 'ma': 'drive-hong', 'text': 'Lần kéo tài liệu từ Google Drive gần nhất không xong.',
+            return mat + [{'muc': VUA, 'ma': 'drive-hong', 'text': 'Lần kéo tài liệu từ Google Drive gần nhất không xong.',
                      'goi_y': 'Mã 3 là sai tên thư mục: chọn lại. Mã khác thường do mạng; bấm kéo lại, còn hỏng thì xem nhật ký rclone.', 'lenh': 'keo', 'nut': 'Kéo lại'}]
         if not tt.get('dang') and now - max(tt.get('lan') or 0, tt.get('tu') or now) > TRE:
-            return [{'muc': THAP, 'ma': 'drive-tre', 'text': 'Đã quá hai ngày chưa kéo tài liệu từ Google Drive về.', 'goi_y': 'Máy host có bật vào giờ kéo không? Bấm kéo ngay.', 'lenh': 'keo', 'nut': 'Kéo ngay'}]
-        return []
+            return mat + [{'muc': THAP, 'ma': 'drive-tre', 'text': 'Đã quá hai ngày chưa kéo tài liệu từ Google Drive về.', 'goi_y': 'Máy host có bật vào giờ kéo không? Bấm kéo ngay.', 'lenh': 'keo', 'nut': 'Kéo ngay'}]
+        return mat
 
     def lenh(self, tt):
         if not tt.get('rclone'):
