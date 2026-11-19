@@ -32,6 +32,7 @@ Cỡ chữ: 12 px cho nhãn phụ, 13 px cho chữ phụ, 14–15 px cho thân b
 |---|---|---|
 | Thanh tên | Dính trên cùng khi cuộn | `.top` |
 | Văn phòng 3D | Canvas chiếm hai phần ba chiều cao màn hình | `.view`, cảnh trong `js/canh-3d.js` |
+| Sơ đồ phẳng | Thay văn phòng 3D khi máy không vẽ được 3D hay card màn hình mất cảnh: mỗi khu một mảng sàn, mỗi phòng, bàn, tủ AI một khối bấm được, mép trước tô màu phòng, chấm đèn là trạng thái | `.phang`, `.khu2`, `.o2`; `ve2d()` ở `js/trang.js` |
 | Thẻ đang chọn | Nổi ở góc phải văn phòng; màn hình hẹp thì xuống dưới | `#card`, dựng trong `renderCard()` ở `js/du-lieu.js` |
 | Hàng nút khu | Viên thuốc, nút đang chọn màu mực | `.dock`, `#zones` |
 | Dải số đo | Một dải mỏng chia bốn ô, chấm màu trước nhãn | `.rail`, dựng trong `updStats()` ở `js/bang-dieu-hanh.js` |
@@ -58,7 +59,7 @@ Giao diện tốt nhất cho nhân viên là không có giao diện. Mọi thứ
 Cả công ty vẽ thành **một tầng văn phòng sáng nhìn chéo từ trên xuống**: mỗi phòng ban một phòng vách kính, mỗi người một bàn, mỗi model một tủ máy. Văn phòng là phần chính của trang; mọi thứ khác là thẻ trắng xếp bên dưới.
 
 1. **Thanh tên** (ở lại khi cuộn): tên công ty, nút "Tìm và ra lệnh", nút đếm việc cần để ý (đỏ khi có việc cần làm ngay, bấm là cuộn tới danh sách), bản trực tiếp hay mô phỏng, ngày giờ, nút đổi nền sáng tối.
-2. **Văn phòng 3D**: chiếm khoảng hai phần ba chiều cao màn hình. Mỗi phòng có một nhãn tròn treo trên vách sau; chấm màu trên nhãn và đèn ở góc phòng là trạng thái (xanh chạy, vàng chờ, xám tắt). Thẻ của thứ đang chọn nổi ở góc phải. Hàng nút dưới đáy: Tự xoay, thu phóng, và năm khung nhìn có tên (Toàn cảnh, Điều hành, Kho và hạ tầng, Khu làm việc, AI Lab), Tham quan.
+2. **Văn phòng 3D**: chiếm khoảng hai phần ba chiều cao màn hình. Mỗi phòng có một nhãn tròn treo trên vách sau; chấm màu trên nhãn và đèn ở góc phòng là trạng thái (xanh chạy, vàng chờ, xám tắt). Thẻ của thứ đang chọn nổi ở góc phải. Hàng nút dưới đáy: Tự xoay, thu phóng, và năm khung nhìn có tên (Toàn cảnh, Điều hành, Kho và hạ tầng, Khu làm việc, AI Lab), Tham quan. Máy không vẽ được 3D (không có WebGL, hay card màn hình mất cảnh giữa chừng) thì khung này là **sơ đồ phẳng**: cùng bốn khu xếp như cảnh 3D, mỗi phòng, mỗi bàn một khối có tên, trạng thái và việc đang làm; bấm khối mở đúng thẻ như bấm trong 3D. Khung không bao giờ để đen trơn.
 3. **Bốn số đo** trong một dải mỏng liền nhau: Hồ sơ, Sao lưu, Người và AI, Máy chủ. Chấm trước nhãn là mức độ; số đứng đầu câu viết to. Ô Hồ sơ có mười hai cột nhỏ là hồ sơ về kho theo giờ, từ 7h tới 18h.
 4. **Ba thẻ việc đặt cạnh nhau**, mỗi thẻ tự cuộn bên trong chứ không đẩy trang dài ra:
    - *Cần để ý*: nặng trước nhẹ sau, mỗi mục một dòng gọn có nút xử lý.

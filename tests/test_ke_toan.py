@@ -215,6 +215,8 @@ class KeToan(unittest.TestCase):
                 return {'connections': noi}
             if path == '/rest/config/devices':
                 return [{'deviceID': 'A', 'name': 'may-chu'}, {'deviceID': 'B', 'name': 'May-Lan'}]
+            if path == '/rest/stats/device':
+                return {'B': {'lastSeen': '2026-11-19T03:31:22Z'}}
             if path == '/rest/config/folders':
                 return [{'id': 'f1', 'label': 'Kho-Lan', 'path': os.path.join(kho, 'Nhan-vien', 'Lan'), 'devices': [{'deviceID': 'B'}]},
                         {'id': 'f2', 'label': 'Ca-kho', 'path': kho, 'devices': []}]
@@ -223,11 +225,12 @@ class KeToan(unittest.TestCase):
         t1 = gl.kiem(None, 1.0)
         self.assertEqual((t1['running'], t1['devices'], t1['syncing']), (True, [{'name': 'May-Lan', 'connected': True}], 0))
         self.assertEqual(t1['unsafe'], ['Ca-kho'])                                      # chia sẻ cả kho là chia sẻ sai chỗ
-        self.assertEqual(t1['by_staff'], {'lan': [{'name': 'May-Lan', 'connected': True}]})
+        self.assertEqual(t1['by_staff'], {'lan': [{'name': 'May-Lan', 'connected': True, 'lien_lac': 1}]})     # đang nối: liên lạc là lúc này
         self.assertEqual(gl.su_kien(None, t1, 1.0), [])                                 # lượt đầu chưa có gì để so
         noi['B'] = {'connected': False}
         t2 = gl.kiem(t1, 2.0)
         self.assertEqual(gl.su_kien(t1, t2, 2.0), [('device_off', 'Máy May-Lan vừa ngắt kết nối')])
+        self.assertEqual(t2['by_staff']['lan'][0]['lien_lac'], int(datetime.datetime(2026, 11, 19, 3, 31, 22, tzinfo=datetime.timezone.utc).timestamp()))   # lần cuối Syncthing thấy máy đó
         self.assertIn('0/1 máy nhân viên kết nối, 2 thư mục', gl.bao_cao(t2))
 
         def tat():

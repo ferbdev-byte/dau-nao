@@ -8,7 +8,9 @@ Phòng chỉ đọc Syncthing, trừ một việc (người điều hành đồn
 giữ bản cũ 90 ngày (file bị xoá hay bị ghi đè từ máy nhân viên được máy chủ cất vào .stversions), và nếu thư mục đó chưa có danh sách bỏ qua
 thì thêm danh sách bỏ qua file tạm của Office, để bản cũ không thành rác. Phòng không duyệt máy mới, không đổi gì khác.
 """
+import datetime
 import os
+import re
 import time
 import urllib.parse
 
@@ -18,6 +20,21 @@ from . import Phong
 GIU_BAN_CU = {'type': 'staggered', 'params': {'maxAge': str(90 * 86400)}, 'cleanupIntervalS': 3600, 'fsPath': '', 'fsType': 'basic'}
 BO_QUA = ['~$*', '*.tmp', 'Thumbs.db', 'desktop.ini']     # file khoá tạm của Office và file hệ thống của Windows
 THU_LAI = 600       # giây giữa hai lần thử bật giữ bản cũ cho cùng một thư mục, khi lần trước hỏng
+
+
+_GIO = re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)?$')
+
+
+def doc_gio(s):
+    """Giờ kiểu Syncthing (2026-11-19T10:31:22.123456789+07:00) ra giây. 0 khi không có, không đọc được, hay là năm 1970 (chưa thấy bao giờ)."""
+    m = _GIO.match(str(s or ''))
+    if not m:
+        return 0
+    try:
+        t = datetime.datetime.fromisoformat(m.group(1) + ('+00:00' if m.group(2) in (None, 'Z') else m.group(2))).timestamp()
+    except ValueError:
+        return 0
+    return int(t) if t > 365 * 86400 else 0
 
 
 class GiaoLien(Phong):
@@ -40,6 +57,13 @@ class GiaoLien(Phong):
             hoi = self.mo()
             me = hoi('/rest/system/status')['myID']
             conns = hoi('/rest/system/connections').get('connections', {})
+            try:
+                thay = hoi('/rest/stats/device') or {}       # lần cuối máy chủ thấy từng máy (bản 59: mỗi máy một lần liên lạc cuối)
+            except Exception:
+                thay = {}
+
+            def lien_lac(did):
+                return int(now) if conns.get(did, {}).get('connected') else doc_gio((thay.get(did) or {}).get('lastSeen'))
             devs = {d['deviceID']: (d.get('name') or d['deviceID'][:7]) for d in hoi('/rest/config/devices') if d['deviceID'] != me}
             folders = hoi('/rest/config/folders')
             out_f, by_staff, syncing, unsafe, thieu_giu = [], {}, 0, [], []
@@ -69,7 +93,7 @@ class GiaoLien(Phong):
                         did = d['deviceID']
                         if did in devs:
                             by_staff.setdefault(staff, []).append(
-                                {'name': devs[did], 'connected': bool(conns.get(did, {}).get('connected'))})
+                                {'name': devs[did], 'connected': bool(conns.get(did, {}).get('connected')), 'lien_lac': lien_lac(did)})
             dl = [{'name': n, 'connected': bool(conns.get(i, {}).get('connected'))} for i, n in devs.items()]
             return {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff, 'unsafe': unsafe, 'thieu_giu': thieu_giu}
         except Exception:

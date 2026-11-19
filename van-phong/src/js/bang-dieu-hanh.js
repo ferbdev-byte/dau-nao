@@ -12,7 +12,10 @@ function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
   const who={k:'Người và AI',g:on+'/'+ROOMS.length+(live?' kết nối':' trong ca'),v:on+'/'+ROOMS.length+(live?' nhân viên đang kết nối':' người trong ca'),s:(cl?cl+' trợ lý AI đang làm việc':'chưa trợ lý AI nào đang làm')+', '+mr+'/'+MODELS.length+' AI sẵn sàng',c:on?'ok':'warn'};
   let rd;
-  if(live){const k=LIVE.kho,b=LIVE.backup||{},u=LIVE.update||{};
+  if(live&&LIVE.cong_khai){const kc={g:'Không chia sẻ',v:'Máy chủ không chia sẻ',s:'chỉ người điều hành xem được',c:''};   /* bàn nhân viên, bản 59 */
+    rd=[Object.assign({k:'Hồ sơ'},kc),Object.assign({k:'Sao lưu'},kc),who,
+      connLost?{k:'Máy chủ',g:'Mất kết nối',v:'Mất kết nối',s:'đang thử nối lại',c:'bad'}:Object.assign({k:'Máy chủ'},kc)];
+  }else if(live){const k=LIVE.kho,b=LIVE.backup||{},u=LIVE.update||{};
     rd=[{k:'Hồ sơ',g:k.files+' file',v:k.files+' file trong kho',s:k.today?'hôm nay thêm hoặc sửa '+k.today+' file':'hôm nay chưa có file mới',c:'ok'},
       {k:'Sao lưu',g:b.running?'Đang chạy':b.last?ago(b.last):'Chưa có',v:b.running?'Đang sao lưu':b.last?'Gần nhất '+ago(b.last):'Chưa sao lưu lần nào',s:'ổ đĩa còn trống '+fmtB(k.free),c:b.running?'ok':!b.last?'bad':LS.backup&&LS.backup.st==='ready'?'ok':'warn'},
       who,
@@ -57,7 +60,7 @@ function updUI(){
   ENT.forEach(e=>{const el=rosterAct[e.id];if(!el)return;const s=actOf(e.id);if(el.textContent!==s){el.textContent=s;rosterBtn[e.id].setAttribute('aria-label',E[e.id].name+': '+s)}});
   const ca=$('card-act');if(ca){const s=actOf(selected);if(ca.textContent!==s)ca.textContent=s}
   drawHolo(Math.floor(sim.min/60));
-  {const kt=live?'Kho hồ sơ · '+LIVE.kho.files+' file':'Kho hồ sơ · '+sim.filedTotal+' hồ sơ',kl=STAR.kho.label;if(kl.userData.text!==kt)kl.userData.set(kt);
+  {const kt=live&&LIVE.cong_khai?'Kho hồ sơ':live?'Kho hồ sơ · '+LIVE.kho.files+' file':'Kho hồ sơ · '+sim.filedTotal+' hồ sơ',kl=STAR.kho.label;if(kl.userData.text!==kt)kl.userData.set(kt);
    if(!live){const ct='Cloud · '+sim.backed+'/'+sim.filedTotal,cl=STAR.cloud.label;if(cl.userData.text!==ct)cl.userData.set(ct)}}
   updStats();updOps();veTrang();
 }

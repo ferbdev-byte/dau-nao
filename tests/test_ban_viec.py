@@ -369,21 +369,80 @@ class Tram(unittest.TestCase):
 
 
 class TrangThaiChoTram(unittest.TestCase):
-    def test_ban_cho_tram_khong_co_viec_ke_hoach_dieu_can_de_y_hay_nhat_ky(self):
+    def test_ban_chung_chi_co_truong_duoc_phep_phan_rieng_vao_hop_thu_cua_ban(self):
+        """Bản 59, mức tối thiểu: bản chung dựng mới từ danh sách trường được phép công khai. Mỗi bàn chỉ biết ai đang kết nối, bàn nào đang hoạt động,
+        bao nhiêu trợ lý đang làm việc. Phần riêng của từng bàn (thư mục, máy, việc) chỉ vào hộp thư của chính bàn đó."""
         post('/api/act', {'do': 'assign', 'staff': 'An', 'text': 'Việc riêng của An không lộ sang máy khác'})
-        s = srv.tt_cong_khai()
-        self.assertEqual((s['tasks'], s['watch'], s['ke_hoach'], s['events']), ([], [], [], []))
-        self.assertNotIn('Việc riêng của An', json.dumps(s, ensure_ascii=False))
-        self.assertTrue(any(u['name'] == 'An' for u in s['staff']))             # vẫn đủ để vẽ văn phòng
+        snap = srv.snapshot(0)
+        an = next(u for u in snap['staff'] if u['name'] == 'An')
+        an['devices'] = [{'name': 'MAY-AN-RIENG', 'connected': True, 'lien_lac': 1763520000}]
+        an['agents'] = [{'name': 'claude-1', 'active': True, 'viec': 'Đối chiếu công nợ khách Minh Long'}, {'name': 'claude-2', 'active': False, 'viec': ''}]
+        s = srv.tt_cong_khai(snap)
+        ds = srv.TT_CONG_KHAI
+        for k, v in s.items():                     # ngoài danh sách chỉ có khung trống cho Bàn Việc 58, đúng hằng số, không mang dữ liệu
+            self.assertTrue(k in ds[''] or (k in srv.TT_CU and v == srv.TT_CU[k]), k)
+        self.assertEqual(set(s['conf']) - set(ds['conf']), set())
+        for x in s['phong']:
+            self.assertEqual(set(x) - set(ds['phong']), set())
+        for x in s['staff']:
+            for k, v in x.items():
+                self.assertTrue(k in ds['staff'] or (k in srv.TT_CU_BAN and v == srv.TT_CU_BAN[k]), k)
+        chu = json.dumps(s, ensure_ascii=False)
+        for x in ('Việc riêng của An', 'MAY-AN-RIENG', 'Minh Long', 'claude-1', 'an_giang', 'quyen', 'tai_khoan', KHO.replace('\\', '\\\\')):
+            self.assertNotIn(x, chu)
+        u = next(x for x in s['staff'] if x['name'] == 'An')
+        self.assertEqual((u['online'], u['tro_ly'], u['lien_lac']), (True, 1, 1763520000))
+        hop = {b: os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN) for b in ('An', 'Binh')}
+        moi = [d for d in hop.values() if not os.path.isdir(d)]
+        for d in hop.values():
+            os.makedirs(d, exist_ok=True)
         cu, srv.TT_FILE = srv.TT_FILE, os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
+        os.makedirs(os.path.dirname(srv.TT_FILE), exist_ok=True)
         try:
+            srv.TT.update(khoa='', luc=0)
+            srv.TT_RIENG.clear()
             self.assertTrue(srv.tt_ghi())
             self.assertFalse(srv.tt_ghi())                                        # không đổi gì thì không ghi lại
             with open(srv.TT_FILE, encoding='utf-8') as f:
-                self.assertEqual(json.load(f)['tasks'], [])
+                self.assertTrue(json.load(f)['cong_khai'])
+            for b, d in hop.items():
+                with open(os.path.join(d, 'ban-nay.json'), encoding='utf-8') as f:
+                    r = json.load(f)
+                self.assertEqual(r['ten'], b)                                     # mỗi bàn nhận đúng phần của mình
+                self.assertNotIn('Binh' if b == 'An' else 'Việc riêng của An', json.dumps(r, ensure_ascii=False))
         finally:
             srv.TT_FILE = cu
             srv.TT.update(khoa='', luc=0)
+            srv.TT_RIENG.clear()
+            for d in hop.values():
+                if os.path.exists(os.path.join(d, 'ban-nay.json')):
+                    os.remove(os.path.join(d, 'ban-nay.json'))
+            for d in moi:
+                shutil.rmtree(d, ignore_errors=True)
+
+    def test_khung_trong_cho_ban_viec_cu_dung_khung_van_phong_trong(self):
+        """Khung trống trong bản chung (cho Bàn Việc 58) phải đúng khung văn phòng trống của Bàn Việc: thiếu khoá nào thì trang bản cũ lỗi."""
+        v = giao_dien.van_phong_trong()
+        for k, x in srv.TT_CU.items():
+            self.assertEqual(v[k], x, k)
+        ban = dict(v['staff'][0], last=0)
+        self.assertEqual({k: ban[k] for k in srv.TT_CU_BAN}, srv.TT_CU_BAN)
+        self.assertEqual(set(v) - set(srv.TT_CU) - set(srv.TT_CONG_KHAI['']), {'started', '_tuoi'})   # started: trang không đọc; _tuoi: Bàn Việc tự tính
+
+    def test_ban_viec_dung_lai_khung_tu_ban_chung_toi_thieu(self):
+        s = {'v': 2, 'cong_khai': True, 'luc': 1, 'name': 'BLS', 'org': 'Cty', 'ver': 5, 'conf': {'nhac_viec': '17:00'}, '_tuoi': 10,
+             'phong': [{'ma': 'ketoan', 'ten': 'Kế Toán', 'mau': '#e3a008', 'noi': 'report'}],
+             'staff': [{'name': 'An', 'online': True, 'hoat_dong': True, 'tro_ly': 2, 'lien_lac': 100}, {'name': 'Lan', 'online': False, 'tro_ly': 'x'}]}
+        rieng = {'ten': 'Lan', 'files': 7, 'last': 12.5, 'devices': [{'name': 'LAN-PC', 'connected': False, 'lien_lac': 50}],
+                 'agents': [{'name': 'claude-1', 'active': False, 'viec': 'x'}]}
+        v = giao_dien.mo_cong_khai(s, rieng)
+        an, lan = v['staff']
+        self.assertEqual((an['an'], an['online'], len(an['agents']), an['devices'], an['files']), (True, True, 2, [], 0))   # bàn khác: chỉ kết nối và số trợ lý
+        self.assertEqual((lan['an'], lan['files'], lan['last'], lan['devices'][0]['name'], lan['agents'][0]['viec']), (False, 7, 12.5, 'LAN-PC', 'x'))
+        self.assertEqual((v['phong'][0]['st'], v['cong_khai'], v['conf'], v['_tuoi']), ('an', True, {'nhac_viec': '17:00'}, 10))
+        for k in ('brain', 'backup', 'kho', 'cookie', 'sync', 'models', 'toa' if 'toa' in v else 'skills'):
+            self.assertIn(k, v)                                                   # đủ khung cho trang vẽ, không có số liệu thật
+        self.assertEqual(v['kho']['files'], 0)
 
 
 class GopY(unittest.TestCase):
