@@ -441,6 +441,7 @@ Công ty cấp cho mỗi nhân sự một tài khoản Gmail thường. Một t�
 
 - **Máy chủ kéo.** Phòng Tài Liệu Drive đăng nhập một lần bằng tài khoản chủ (chỉ đọc), người điều hành chọn thư mục công ty. Trong giờ làm máy kéo lại mỗi vài phút, một chiều, không bao giờ xoá; bản bị sửa chuyển vào `Luu-tru\_Drive-cu\<ngày>`; Docs, Sheets, Slides thành .docx, .xlsx, .pptx.
 - **Của ai.** File trong `Luu-tru\_Drive\<thư mục công ty>\<thư mục con>\...` là của bàn trùng tên thư mục con (không kể dấu, hoa thường, dấu cách: `Thanh Duy` là bàn `Thanhduy`), hay của bàn ghi trong `cau-hinh.json` `drive_ban` = `{"<tên thư mục con>": "<bàn>"}`. Có chủ thì quyền như file trong thư mục của bàn đó (§18): chủ thấy, bàn khác không thấy nếu không được giao mục đó. Đổi `drive_ban` thì lượt quét sau đổi chủ, file không cần đổi.
+- **Thư mục chung trên Drive.** `cau-hinh.json` `drive_chung` = `["BaoCao_DaDuyet", ...]`: thư mục con chung của công ty (chia sẻ quyền Người xem cho mọi người, chỉ người điều hành sửa). Mọi bàn thấy và lấy thẳng file trong đó, trừ giấy tờ nhạy cảm.
 - **Xoá trên Drive.** Gmail thường: người tạo file vẫn xoá được file của mình. Mỗi lượt máy so mã Drive với lượt trước; thư mục con mất từ 5 file trong 24 giờ (bị xoá hay chuyển ra ngoài) thì Cần để ý báo mức vừa, kèm tên thư mục con. Bản đã kéo về vẫn còn. Lượt đầu và lượt cả thư mục biến mất (sai quyền, đổi tên gốc) không tính.
 - Giấy tờ nhạy cảm, file chạy được, file tạm theo đúng luật của mục lục (§10, §18).
 
