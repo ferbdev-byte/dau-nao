@@ -4,6 +4,7 @@
 Máy chủ giữ sổ. Bàn Việc đọc bản máy chủ gửi về (_hop-thu\\an-giang-tt.json), và mỗi lần người dùng lưu thì ghi một phiếu
 _hop-thu\\an-giang\\<mã>.json để máy chủ ghi vào sổ. Trong lúc chờ máy chủ, lần sửa của máy này hiện ngay trên trang (đè lên bản cũ của máy chủ).
 Phiếu máy chủ đã nhận (danh sách "da") thì Bàn Việc dọn. Chưa có file của máy chủ, hay máy chủ báo bàn này không được xem, thì trang ẩn.
+Máy chủ báo "sua": false (bàn chỉ được xem) thì trang chỉ xem và Bàn Việc không ghi phiếu (bản 56).
 """
 import json
 import os
@@ -31,10 +32,7 @@ def xem(thu_muc):
     """{'duoc': bool, 'tt': {mã xã: trạng thái}, 'ls': [...], 'pl': phân loại, 'dx': đề xuất, 'luc'}: bản của máy chủ, cộng các lần sửa máy chủ
     chưa nhận. Phân loại và đề xuất là của máy chủ (máy chủ xếp lại sau khi nhận phiếu). Dọn phiếu máy chủ đã nhận."""
     j = _doc(os.path.join(thu_muc, HOP_THU, TT))
-    if not j or j.get('duoc') is not True:
-        return {'duoc': False}
-    tt = {k: dict(v) for k, v in (j.get('tt') or {}).items() if isinstance(v, dict)}
-    da = {str(x) for x in j.get('da') or []}
+    da = {str(x) for x in (j or {}).get('da') or []}
     d = os.path.join(thu_muc, HOP_THU, PHIEU)
     cho = CHO.setdefault(thu_muc, {})
     for ma in list(cho):
@@ -49,11 +47,14 @@ def xem(thu_muc):
                     pass
     except OSError:
         pass
+    if not j or j.get('duoc') is not True:
+        return {'duoc': False}
+    tt = {k: dict(v) for k, v in (j.get('tt') or {}).items() if isinstance(v, dict)}
     for ma, p in sorted(cho.items(), key=lambda x: x[1]['luc']):
         e = tt.setdefault(p['xa'], {})
         if p['luc'] >= e.get('luc', 0):
             e.update(p['thay'], luc=int(p['luc']), ai='Máy này', cho=True)
-    return {'duoc': True, 'tt': tt, 'ls': [x for x in j.get('ls') or [] if isinstance(x, dict)][-30:], 'luc': j.get('luc', 0),
+    return {'duoc': True, 'sua': j.get('sua') is True, 'tt': tt, 'ls': [x for x in j.get('ls') or [] if isinstance(x, dict)][-30:], 'luc': j.get('luc', 0),
             'pl': j.get('pl') if isinstance(j.get('pl'), dict) else {}, 'dx': [x for x in j.get('dx') or [] if isinstance(x, dict)][:10]}
 
 

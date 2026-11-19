@@ -169,7 +169,18 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         an, binh = self.ban['An'], self.ban['Binh']
         self.assertEqual(ag_bv.xem(an), {'duoc': False})                              # máy chủ chưa gửi gì: trang ẩn
         mc.an_giang.ag_tick(1000)
-        self.assertTrue(ag_bv.xem(an)['duoc'])
+        self.assertEqual(ag_bv.xem(an), {'duoc': False})                              # chưa ai cho phép: không bàn nào thấy
+        self.assertEqual(srv.act({'do': 'ag_quyen', 'ban': 'An', 'muc': 'sua'}), {'msg': 'Bàn An giờ xem và sửa trang An Giang.'})
+        self.assertEqual(srv.act({'do': 'ag_quyen', 'ban': 'Binh', 'muc': 'xem'}), {'msg': 'Bàn Binh giờ chỉ xem trang An Giang.'})
+        self.assertIn('error', srv.act({'do': 'ag_quyen', 'ban': 'Binh', 'muc': 'admin'}))
+        self.assertIn('error', srv.act({'do': 'ag_quyen', 'ban': 'Khong-co', 'muc': 'xem'}))
+        mc.an_giang.ag_tick(1000)
+        self.assertEqual((ag_bv.xem(an)['duoc'], ag_bv.xem(an)['sua'], ag_bv.xem(binh)['duoc'], ag_bv.xem(binh)['sua']), (True, True, True, False))
+        viet(os.path.join(binh, '_hop-thu', 'an-giang', '20261119-090909-bbbb.json'), json.dumps({'v': 1, 'xa': 'xa-an-phu', 'thay': {'hop_dong': True}, 'luc': 1000}))
+        mc.an_giang.ag_tick(1050)
+        self.assertNotIn('xa-an-phu', mc.an_giang.ag_xem()['tt'])                     # bàn chỉ xem: phiếu bị bỏ, sổ không đổi
+        ag_bv.xem(binh)
+        self.assertEqual(os.listdir(os.path.join(binh, '_hop-thu', 'an-giang')), [])   # phiếu bị bỏ vẫn được dọn
         ma = ag_bv.sua(an, 'xa-an-phu', {'gui': True, 'dt': '0296 3841 234'}, now=1100)
         x = ag_bv.xem(an)['tt']['xa-an-phu']
         self.assertEqual((x['gui'], x['ai'], x['cho']), (True, 'Máy này', True))        # hiện ngay trên máy này, trong lúc chờ máy chủ
@@ -211,7 +222,7 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         self.assertEqual(mc.an_giang.ag_xem()['pl']['xa-vinh-hau']['nhom'], 'goi_lai')
         w = {x['ma']: x for x in mc.an_giang.ag_can_de_y(now)}
         self.assertIsNone(w['ag-goi-lai']['do'])                                           # chưa rõ bàn phụ trách: không có nút giao
-        self.assertIn('phân quyền', w['ag-goi-lai']['goi_y'])
+        self.assertIn('Bàn được dùng An Giang', w['ag-goi-lai']['goi_y'])
         self.assertIn('error', srv.act({'do': 'ag_giao', 'loai': 'goi-lai'}))
         mc.chia_se.tai_lieu.PHAN_QUYEN = lambda: {'An': ['An Giang'], 'Binh': ['Hợp đồng']}
         self.assertEqual(mc.an_giang.ag_ban_lam(), 'An')
@@ -285,6 +296,7 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         c.commit()
         c.close()
         mc.tai_lieu.TL_DB = db
+        mc.an_giang.AG['quyen'] = {'An': 'xem'}
         mc.an_giang.ag_hd_moi(5000)
         self.assertEqual(sorted(mc.an_giang.AG_HD['ds']), ['xa-phu-huu', 'xa-vinh-hau'])         # báo giá không tính, kho mật không tính
         x = mc.an_giang.ag_xem(5000)
