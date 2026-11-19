@@ -764,14 +764,16 @@ DOAN_TOI_DA = 300     # số tài liệu tối đa đưa đầu não xét khi t�
 
 
 def ung_vien(db, nguoi, n=DOAN_TOI_DA):
-    """Tài liệu bàn này được thấy, mới nhất trước, kèm tên và tóm tắt đầu não đã đặt: để đầu não đoán theo ý khi gõ chữ không khớp file nào."""
+    """Tài liệu bàn này được thấy, mới nhất trước, kèm tên và tóm tắt đầu não đã đặt: để đầu não đoán theo ý khi gõ chữ không khớp file nào.
+    Giấy tờ nhạy cảm (la_kin) không vào danh sách: tên file lương, căn cước, hồ sơ nhân sự cũng không đưa ra khỏi máy chủ. Chúng vẫn tìm được
+    theo tên và chữ trong file (tìm ngay trên máy chủ, không qua đầu não)."""
     c = mo(db)
     try:
         ra = []
         for r in c.execute('SELECT ' + COT + ', tl.tom FROM tl ORDER BY tl.mtime DESC'):
             d = _dong(r[:12])
             d['tom'] = r[12] or ''
-            if quyen(nguoi, d) != 'an':
+            if quyen(nguoi, d) != 'an' and not la_kin(d):
                 ra.append(d)
                 if len(ra) >= n:
                     break
