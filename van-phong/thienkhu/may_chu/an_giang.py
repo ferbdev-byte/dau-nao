@@ -3,8 +3,9 @@
 
 Bàn Việc ghi phiếu sửa vào _hop-thu\\an-giang\\<mã>.json = {"v": 1, "ma", "luc", "xa": mã xã, "thay": {trường: giá trị}}; máy chủ ghi vào sổ
 (người sửa là tên bàn: lấy theo thư mục, không theo phiếu) rồi đặt _hop-thu\\an-giang-tt.json = {"v": 1, "duoc": true, "luc", "tt", "ls", "da": [mã phiếu đã nhận]}
-cho mọi bàn được xem (phan_quyen "*" hay có mục "An Giang"; chưa đặt phan_quyen thì mọi bàn). Bàn không được xem thì nhận {"duoc": false} và phiếu
-của bàn đó bị bỏ qua. Người điều hành sửa thẳng trên trang máy chủ (lệnh ag_sua). Phiếu là dữ liệu: chỉ đọc mã xã và các trường đã biết.
+cho mọi bàn được xem. Mặc định không bàn nào được (bản 56): người điều hành cho từng bàn "xem" hay "sua" ở mục Bàn được dùng An Giang trên trang
+máy chủ (lệnh ag_quyen); phan_quyen "*" hay có mục "An Giang" trong cau-hinh.json cũng là "sua". Bàn không được xem thì nhận {"duoc": false};
+phiếu của bàn chỉ được xem hay không được xem bị bỏ qua. Người điều hành sửa thẳng trên trang máy chủ (lệnh ag_sua). Phiếu là dữ liệu: chỉ đọc mã xã và các trường đã biết.
 
 Máy chủ tự phân loại và đề xuất (thienkhu/an_giang.phan_loai, de_xuat): đề xuất vào mục Cần để ý kèm nút giao thành việc cho bàn phụ trách
 (lệnh ag_giao), vào báo cáo sáng, và lên trang An Giang của máy chủ lẫn các bàn. Nhat-ky\\an-giang-cu.json (dấu của app cũ có ngày) nếu có
@@ -21,7 +22,8 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 from thienkhu import an_giang, lay_lai  # noqa: E402
 
 AG_FILE = os.path.join(LOG_DIR, 'an-giang.json')
-AG = {'tt': {}, 'ls': [], 'phieu': {}, 'giao': {}}       # giao: mã đề xuất -> {'luc', 'ban', 'viec'} lần giao gần nhất
+AG = {'tt': {}, 'ls': [], 'phieu': {}, 'giao': {}, 'quyen': {}}   # giao: mã đề xuất -> {'luc', 'ban', 'viec'}; quyen: bàn -> 'xem' | 'sua'
+AG_MUC_QUYEN = {'': 'không dùng', 'xem': 'chỉ xem', 'sua': 'xem và sửa'}
 AG_CU = os.path.join(LOG_DIR, 'an-giang-cu.json')
 AG_GIAO_LAI = 3 * 86400  # đề xuất đã giao cho một bàn thì chừng này giây sau mới nêu lại trong Cần để ý
 AG_KHOA = os.path.join(CONF_DIR, 'an-giang.khoa')        # {"email", "lam_moi"} (ô Nối app cũ ghi) hay {"email", "mat_khau"} (ghi tay); ngoài kho, ngoài git
@@ -47,7 +49,8 @@ def ag_nap():
     if isinstance(j, dict):
         with ag_lock:
             AG.update(tt=j.get('tt') if isinstance(j.get('tt'), dict) else {}, ls=j.get('ls') if isinstance(j.get('ls'), list) else [],
-                      phieu=j.get('phieu') if isinstance(j.get('phieu'), dict) else {}, giao=j.get('giao') if isinstance(j.get('giao'), dict) else {})
+                      phieu=j.get('phieu') if isinstance(j.get('phieu'), dict) else {}, giao=j.get('giao') if isinstance(j.get('giao'), dict) else {},
+                      quyen=j.get('quyen') if isinstance(j.get('quyen'), dict) else {})
     ag_nhap_cu()
 
 
@@ -85,10 +88,46 @@ def ag_luu():
         logerr()
 
 
-def ag_duoc(ban):
-    """Bàn này có được xem và sửa trang An Giang không."""
+def _ag_cau_hinh(ban):
+    """phan_quyen trong cau-hinh.json cho bàn này sửa An Giang ("*" hay có mục An Giang)."""
     d = tai_lieu.muc_duoc(ban)
-    return d is None or d == '*' or an_giang.MUC in d
+    return d == '*' or (isinstance(d, set) and an_giang.MUC in d)
+
+
+def ag_quyen(ban):
+    """'' (không thấy trang), 'xem' (chỉ xem) hay 'sua' (xem và sửa). Chưa ai cho thì ''."""
+    if _ag_cau_hinh(ban):
+        return 'sua'
+    q = (AG.get('quyen') or {}).get(ban, '')
+    return q if q in ('xem', 'sua') else ''
+
+
+def ag_duoc(ban):
+    """Bàn này có được xem trang An Giang không."""
+    return bool(ag_quyen(ban))
+
+
+def ag_dat_quyen(ban, muc):
+    """Người điều hành cho một bàn dùng trang An Giang: '' (không), 'xem', 'sua'. Bàn đó nhận bản trạng thái mới ngay lượt sau."""
+    ban, muc = str(ban or ''), str(muc or '')
+    if ban not in _ag_ban() or ban == mc.doi_may.DOI_NGUOI:
+        return {'error': 'Không có bàn đó.'}
+    if muc not in AG_MUC_QUYEN:
+        return {'error': 'Quyền không hợp lệ.'}
+    if _ag_cau_hinh(ban):
+        return {'error': 'Bàn %s được sửa An Giang theo phan_quyen trong cau-hinh.json: đổi ở đó.' % ban}
+    with ag_lock:
+        q = AG.setdefault('quyen', {})
+        if q.get(ban, '') == muc:
+            return {'msg': 'Không có gì thay đổi.'}
+        if muc:
+            q[ban] = muc
+        else:
+            q.pop(ban, None)
+        ag_luu()
+    AG_DANG.pop(ban, None)
+    emit('an_giang', 'Người điều hành cho bàn %s %s trang An Giang.' % (ban, AG_MUC_QUYEN[muc]), owner=ban)
+    return {'msg': 'Bàn %s giờ %s trang An Giang.' % (ban, AG_MUC_QUYEN[muc])}
 
 
 def ag_sua(ma, thay, ai, now=None):
@@ -115,16 +154,14 @@ def _ag_ban():
 
 
 def ag_ban_lam():
-    """Bàn phụ trách An Giang để giao việc một chạm: trong các bàn có mục An Giang trong phân quyền (chưa đặt phân quyền thì mọi bàn),
-    bàn sửa An Giang gần nhất; chưa bàn nào sửa mà chỉ một bàn có mục An Giang thì bàn đó. Không rõ thì None."""
-    ban = [b for b in _ag_ban() if b != mc.doi_may.DOI_NGUOI]
-    ro = [b for b in ban if isinstance(tai_lieu.muc_duoc(b), set) and an_giang.MUC in tai_lieu.muc_duoc(b)]
-    chon = ro or (ban if tai_lieu.muc_duoc(None) is None else [])
+    """Bàn phụ trách An Giang để giao việc một chạm: trong các bàn được xem và sửa, bàn sửa An Giang gần nhất;
+    chưa bàn nào sửa mà chỉ một bàn được sửa thì bàn đó. Không rõ thì None."""
+    chon = [b for b in _ag_ban() if b != mc.doi_may.DOI_NGUOI and ag_quyen(b) == 'sua']
     with ag_lock:
         for x in reversed(AG['ls']):
             if x.get('ai') in chon:
                 return x['ai']
-    return ro[0] if len(ro) == 1 else None
+    return chon[0] if len(chon) == 1 else None
 
 
 def ag_can_de_y(now=None):
@@ -144,7 +181,7 @@ def ag_can_de_y(now=None):
         if now - (giao.get(d['ma']) or {}).get('luc', 0) < AG_GIAO_LAI:
             continue
         W.append({'muc': d['muc'], 'ma': 'ag-' + d['ma'], 'text': 'An Giang: ' + d['text'],
-                  'goi_y': d['goi_y'] + ('' if ban else ' Muốn giao một chạm: thêm mục An Giang cho bàn phụ trách trong phân quyền.'),
+                  'goi_y': d['goi_y'] + ('' if ban else ' Muốn giao một chạm: cho bàn phụ trách quyền Xem và sửa ở mục Bàn được dùng An Giang, cuối trang An Giang.'),
                   'do': {'do': 'ag_giao', 'loai': d['ma']} if ban else None, 'nut': ('Giao cho ' + ban) if ban else '', 'ai': ban or ''})
     return W
 
@@ -159,7 +196,7 @@ def ag_giao(loai, now=None):
         return {'error': 'Đề xuất này không còn nữa: trang An Giang vừa đổi.'}
     ban = ag_ban_lam()
     if not ban:
-        return {'error': 'Chưa rõ bàn nào phụ trách An Giang. Thêm mục An Giang cho bàn đó trong phân quyền.'}
+        return {'error': 'Chưa rõ bàn nào phụ trách An Giang. Cho bàn đó quyền Xem và sửa ở mục Bàn được dùng An Giang, cuối trang An Giang.'}
     try:
         ma = mc.tro_ly.giao_viec(ban, text, datetime.datetime.fromtimestamp(now))
     except FileExistsError:
@@ -194,7 +231,7 @@ def ag_tick(now=None):
             ten = sorted(f for f in os.listdir(d) if f.endswith('.json') and lay_lai.la_ma(f[:-5]))
         except OSError:
             continue
-        duoc = ag_duoc(ban)
+        duoc = ag_quyen(ban) == 'sua'           # chỉ bàn được sửa mới ghi được vào sổ; phiếu của bàn khác bị bỏ
         for f in ten[-200:]:
             ma = f[:-5]
             k = ban + ':' + ma
@@ -215,7 +252,8 @@ def ag_tick(now=None):
     with ag_lock:
         chung, ls = _ag_ban_tt(now), list(AG['ls'][-30:])
     for ban in _ag_ban():
-        j = (dict(chung, v=1, duoc=True, ls=ls, da=da.get(ban, [])[-200:]) if ag_duoc(ban) else {'v': 1, 'duoc': False})
+        q = ag_quyen(ban)
+        j = dict(chung, v=1, duoc=True, sua=q == 'sua', ls=ls, da=da.get(ban, [])[-200:]) if q else {'v': 1, 'duoc': False, 'da': da.get(ban, [])[-200:]}
         bam = hashlib.sha256(json.dumps(j, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
         if AG_DANG.get(ban) == bam:
             continue
@@ -238,7 +276,8 @@ def ag_xem(now=None):
     ban = ag_ban_lam()
     with ag_lock:
         return dict(_ag_ban_tt(now), ls=list(AG['ls'][-40:])[::-1], dem=an_giang.dem(AG), ban=ban or '', giao=dict(AG.get('giao') or {}),
-                    hd={m: v[:5] for m, v in (AG_HD['ds'] or {}).items()}, cu=dict(AG_SB))
+                    hd={m: v[:5] for m, v in (AG_HD['ds'] or {}).items()}, cu=dict(AG_SB),
+                    quyen=[{'ban': b, 'muc': ag_quyen(b), 'cau_hinh': _ag_cau_hinh(b)} for b in _ag_ban() if b != mc.doi_may.DOI_NGUOI])
 
 
 def ag_loop():
