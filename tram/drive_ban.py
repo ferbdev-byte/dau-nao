@@ -22,6 +22,10 @@ Chỉ kéo một chiều và không bao giờ xoá: file bị xoá trên Drive v
 Mỗi mười lăm phút kéo lại (rclone chỉ tải file mới hay vừa sửa). File lớn hơn 1 GB không kéo, chỉ kể tên để chép tay. Đo trước khi kéo:
 không đủ chỗ (phải chừa 5 GB) thì báo chứ không kéo nửa chừng làm đầy ổ. Mỗi mục được chia sẻ nằm trong thư mục riêng do máy chủ đặt tên, hai mục trùng tên không đè nhau.
 rclone lấy ở chỗ cài sẵn, hay bản máy chủ đặt trong Chung\\Claude\\cong-cu (đúng mã băm trong rclone.json mới dùng).
+
+Chỉ bàn được bật (bản 58). Nhân sự làm thẳng trên Drive công ty, máy chủ tự kéo, nên lối này chỉ còn cho việc bàn giao tài liệu người nghỉ việc.
+Máy chủ ghi _hop-thu\\drive-ban-giao.json {"duoc": true/false}; chưa có hay false thì khối Google Drive ẩn, không nối, không kéo, kể cả máy
+đã nối từ trước (lần đăng nhập để nguyên, không dùng). Máy chủ cũng trả lời rỗng cho phiếu của bàn chưa được bật.
 """
 import hashlib
 import json
@@ -41,6 +45,8 @@ XUAT, TOI_DA = 'docx,xlsx,pptx,svg', '1G'      # Docs, Sheets, Slides, Drawings 
 CON_TRONG = 5 * 2 ** 30
 _LINK = re.compile(r'https?://127\.0\.0\.1:\d+/auth\?state=[\w-]+')
 HOP_THU, XIN_CHUNG, TRA_CHUNG = '_hop-thu', 'drive-chung', 'drive-chung-tra'
+QUYEN = 'drive-ban-giao.json'          # máy chủ ghi: {"duoc": true} thì bàn này được dùng Google Drive (bàn giao tài liệu người nghỉ việc)
+CHUA_BAT = 'Người điều hành chưa bật Google Drive cho bàn này. Tài liệu công ty trên Drive máy chủ tự lấy, không cần nối gì ở đây.'
 _ID = re.compile(r'^[\w-]{10,120}$')
 _LINK_DRIVE = (re.compile(r'/folders/([A-Za-z0-9_\-]{10,100})'), re.compile(r'/d/(?!e/)([A-Za-z0-9_\-]{10,100})'), re.compile(r'[?&]id=([A-Za-z0-9_\-]{10,100})'))
 
@@ -159,10 +165,22 @@ class DriveBan:
         finally:
             han.cancel()
 
+    def duoc(self):
+        """Người điều hành đã bật Google Drive cho bàn này chưa (máy chủ ghi vào hộp thư). Chưa có câu trả lời thì coi như chưa."""
+        try:
+            with open(os.path.join(self.thu_muc, HOP_THU, QUYEN), encoding='utf-8-sig') as f:
+                j = json.load(f)
+        except (OSError, ValueError):
+            return False
+        return isinstance(j, dict) and j.get('duoc') is True
+
     def xem(self):
+        if not self.duoc():
+            return {'duoc': False}
         rc = bool(tim_rclone(self.chung))
         with self.khoa:
-            return dict({k: v for k, v in self.tt.items() if k not in ('chia_ids', 'chia_luc', 'sach')}, rclone=rc, link=self.link if self.tt['dang'] == 'noi' else '', thu_muc=THU_MUC)
+            return dict({k: v for k, v in self.tt.items() if k not in ('chia_ids', 'chia_luc', 'sach')}, rclone=rc, link=self.link if self.tt['dang'] == 'noi' else '', thu_muc=THU_MUC,
+                        duoc=True)
 
     def _nen(self, viec, lam):
         with self.khoa:
@@ -196,6 +214,8 @@ class DriveBan:
 
     def noi(self):
         """Mở trang đăng nhập Google trong trình duyệt của máy này; người dùng đăng nhập xong thì lấy Drive về ngay."""
+        if not self.duoc():
+            raise ValueError(CHUA_BAT)
         rc = tim_rclone(self.chung)
         if not rc:
             raise ValueError('Máy này chưa có công cụ lấy Drive. Chờ máy chủ đặt sẵn (vài phút) rồi bấm lại, hay báo người điều hành.')
@@ -216,8 +236,10 @@ class DriveBan:
         """Người dùng chọn lấy (hay thôi lấy) các mục do một tài khoản chia sẻ: tài khoản của người giao lại tài liệu (người nghỉ việc).
         Không cần biết trước email: Bàn Việc kể ra mọi tài khoản đã chia sẻ cho bàn này, người dùng bấm Lấy cạnh đúng người. Thôi lấy thì
         không kéo thêm; bản đã về máy chủ vẫn giữ."""
+        if not self.duoc():
+            raise ValueError(CHUA_BAT)
         chu = str(chu or '').strip().lower()[:200]
-        if '@' not in chu:
+        if '@' not in chu or chu.startswith('@'):
             raise ValueError('Không rõ tài khoản nào.')
         with self.khoa:
             ds = [x for x in self.tt.get('chon_chu') or [] if x != chu] + ([chu] if lay else [])
@@ -232,6 +254,8 @@ class DriveBan:
     def chon_link(self, url, lay=True):
         """Lấy đúng một thư mục (hay file) theo link người giao lại tài liệu đã gửi: chỉ mục mang mã đó và mọi thứ bên trong được kéo,
         không lấy gì khác trong Drive, kể cả mục khác cùng người đó chia sẻ. Thôi lấy thì không kéo thêm; bản đã về máy chủ vẫn giữ."""
+        if not self.duoc():
+            raise ValueError(CHUA_BAT)
         ma = ma_link(url) if lay else (str(url or '') if _ID.match(str(url or '')) else ma_link(url))
         if not ma:
             raise ValueError('Đây không phải link thư mục hay file Google Drive. Mở thư mục trên Drive, bấm Chia sẻ rồi Sao chép đường liên kết, và dán lại.')
@@ -247,6 +271,8 @@ class DriveBan:
         return ma
 
     def keo(self):
+        if not self.duoc():
+            raise ValueError(CHUA_BAT)
         rc = tim_rclone(self.chung)
         if not rc or not self.tt['noi']:
             raise ValueError('Chưa nối Google Drive.')
@@ -271,6 +297,8 @@ class DriveBan:
     def _keo(self, rc):
         with self.khoa:
             self.tt['dang'] = 'keo'
+        if not self.duoc():                     # người điều hành vừa tắt: không kéo gì nữa
+            raise ValueError(CHUA_BAT)
         if shutil.disk_usage(self.thu_muc).free < CON_TRONG:
             raise ValueError('Ổ đĩa máy này còn dưới 5 GB nên chưa lấy Drive về. Dọn bớt ổ rồi bấm Lấy về ngay.')
         goc, loi, lon = os.path.join(self.thu_muc, THU_MUC), [], []
@@ -434,7 +462,7 @@ class DriveBan:
         while True:
             time.sleep(60)
             try:
-                if self.tt['noi'] and not self.tt['dang'] and time.time() - self.tt['luc'] > NHIP:
+                if self.tt['noi'] and not self.tt['dang'] and time.time() - self.tt['luc'] > NHIP and self.duoc():
                     self.keo()
             except Exception:
                 pass

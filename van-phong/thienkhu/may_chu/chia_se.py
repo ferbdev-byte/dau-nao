@@ -15,6 +15,13 @@ Xem chung: mọi bàn từng báo một mục (tức là đã được chia sẻ
 của người chia sẻ đã đóng. Mỗi bàn nhận một danh mục (_hop-thu\\thu-muc-chung): tên, thư mục, cỡ, ngày của từng file; bấm Lấy về thì
 gửi phiếu xin (_hop-thu\\xin-chung), máy chủ chép file vào Tai-lieu-nhan của bàn đó (không đè). Chỉ bàn được chia sẻ mới lấy được; đường dẫn
 trong phiếu phải nằm trong bản của đúng mục đó.
+
+Chỉ bàn được bật (từ 19/11/2026). Nhân sự làm thẳng trên Drive công ty và máy chủ tự kéo (phòng Tài Liệu Drive), nên lối này chỉ còn cho việc
+bàn giao tài liệu của người nghỉ việc. Bàn nào có tên trong cau-hinh.json drive_ban_giao mới dùng được: máy chủ ghi _hop-thu\\drive-ban-giao.json
+{"duoc": true/false} cho mọi bàn (Bàn Việc ẩn khối Google Drive và thôi kéo khi false), và phiếu của bàn không được bật thì trả lời rỗng,
+không ghi gì vào sổ (Bàn Việc bản cũ cũng không kéo gì). Mục là của Drive công ty (mã thư mục đã chọn, thư mục con, file máy chủ đã kéo) thì
+không bao giờ lấy qua lối này: không có bản thứ hai, tài liệu đã rút không quay lại. Tên miền Gmail công cộng (@gmail.com) trong drive_chu
+bị bỏ qua vì sẽ khớp mọi tài khoản.
 Hợp đồng: docs/GIAO-THUC.md mục 17.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
@@ -61,16 +68,67 @@ def cs_luu():
         logerr()
 
 
+CS_MIEN_CONG = ('@gmail.com', '@googlemail.com')     # tên miền Gmail công cộng: "@gmail.com" trong drive_chu sẽ khớp mọi tài khoản
+
+
 def cs_cau_hinh():
     """Lấy gì từ Drive của các bàn: đọc lại cau-hinh.json mỗi lần (sửa là có hiệu lực, không phải chạy lại máy chủ).
-    drive_chu: email tài khoản được lấy (chuỗi ngăn bằng dấu phẩy, hay danh sách), "@ten-mien" là mọi tài khoản của tên miền đó.
-    drive_cua_toi: true là mọi bàn, hay danh sách tên bàn, được lấy cả Drive của tôi của chính bàn đó. Mặc định: không."""
+    drive_chu: email tài khoản được lấy (chuỗi ngăn bằng dấu phẩy, hay danh sách), "@ten-mien" là mọi tài khoản của tên miền đó (trừ tên miền
+    Gmail công cộng). drive_cua_toi: true là mọi bàn, hay danh sách tên bàn, được lấy cả Drive của tôi của chính bàn đó. Mặc định: không."""
     c = dict(load_conf(CONF_KHO), **load_conf())
     chu = c.get('drive_chu') or []
     chu = chu.split(',') if isinstance(chu, str) else chu if isinstance(chu, list) else []
     ct = c.get('drive_cua_toi')
-    return ({str(x).strip().lower() for x in chu if str(x).strip()},
+    return ({str(x).strip().lower() for x in chu if str(x).strip() and str(x).strip().lower() not in CS_MIEN_CONG},
             True if ct is True else {str(x).strip() for x in ct} if isinstance(ct, list) else set())
+
+
+def cs_ban_giao():
+    """Các bàn được dùng Google Drive trên Bàn Việc (bàn giao tài liệu người nghỉ việc): cau-hinh.json drive_ban_giao, danh sách tên bàn
+    (hay một tên). Mặc định không bàn nào. Đọc lại mỗi lần."""
+    v = dict(load_conf(CONF_KHO), **load_conf()).get('drive_ban_giao')
+    v = [v] if isinstance(v, str) else v if isinstance(v, list) else []
+    return {str(x).strip() for x in v if str(x).strip()}
+
+
+def cs_ma_cty():
+    """Mã Drive của mọi thứ phòng Tài Liệu Drive kéo về kho công ty (thư mục đã chọn, thư mục con, file): không lấy lại qua Bàn Việc."""
+    try:
+        ph = mc.tai_lieu.drive_phong()
+        return ph.ma_cong_ty() if ph else set()
+    except Exception:
+        logerr()
+        return set()
+
+
+CS_QUYEN = 'drive-ban-giao.json'      # _hop-thu\drive-ban-giao.json: {"v": 1, "duoc": true/false} cho Bàn Việc biết có hiện khối Google Drive không
+
+
+def cs_quyen_tick():
+    """Ghi cho mọi bàn biết có được dùng Google Drive trên Bàn Việc không. Chỉ ghi khi đổi, rồi đẩy hộp thư đi ngay."""
+    duoc = cs_ban_giao()
+    nv = os.path.join(KHO, 'Nhan-vien')
+    try:
+        cac_ban = sorted(d for d in os.listdir(nv) if os.path.isdir(os.path.join(nv, d, hop_thu.TEN)))
+    except OSError:
+        return
+    for ban in cac_ban:
+        p = os.path.join(nv, ban, hop_thu.TEN, CS_QUYEN)
+        moi = {'v': 1, 'duoc': ban in duoc}
+        try:
+            with open(p, encoding='utf-8-sig') as f:
+                if json.load(f) == moi:
+                    continue
+        except (OSError, ValueError):
+            pass
+        try:
+            with open(p + '.tam', 'w', encoding='utf-8') as f:
+                json.dump(moi, f)
+            os.replace(p + '.tam', p)
+        except OSError:
+            logerr()
+            continue
+        mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
 def drive_xong():
@@ -111,8 +169,13 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=(), chon_link=()):
     cua_toi: mọi thư mục trong Drive của tôi của bàn đó [{id, duong}]: bàn đó đã kéo cả Drive của mình, nên thư mục nào trong đó mà bàn khác
     được chia sẻ thì xem bản của bàn này, không kéo thêm. Người sở hữu được ưu tiên giữ bản."""
     cua, khac, moi_xem, bo_qua = [], [], [], []
+    bg = cs_ban_giao()
+    if bg is not True and ban not in bg:          # bàn chưa được bật: không kéo gì, không được xem gì, không ghi gì vào sổ
+        return {'cua_ban': [], 'ban_khac': [], 'thu_muc': {}, 'chu_duoc': [], 'chu_cty': [], 'cua_toi': False, 'bo_qua': [], 'duoc': False}
     cty, ct = cs_cau_hinh()
-    chon = {str(x).strip().lower()[:200] for x in list(chon)[:20] if '@' in str(x)}    # tài khoản người dùng bàn này tự chọn lấy (người giao lại tài liệu)
+    ma_cty = cs_ma_cty()
+    # tài khoản người dùng bàn này tự chọn lấy (người giao lại tài liệu): phải là một email, không nhận cả tên miền
+    chon = {str(x).strip().lower()[:200] for x in list(chon)[:20] if '@' in str(x) and not str(x).strip().startswith('@')}
     duoc = cty | chon
     link = cs_link() | {str(x) for x in list(chon_link)[:20] if _CS_ID.match(str(x))}   # có chọn theo link: chỉ lấy đúng các mã đó, không xét chủ sở hữu
     ct = (ct is True or ban in ct) and not link
@@ -124,7 +187,7 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=(), chon_link=()):
             if not isinstance(x, dict) or not _CS_ID.match(str(x.get('id', ''))):
                 continue
             ma, duong = str(x['id']), str(x.get('duong', ''))[:1000]
-            if not duong or any(p in ('', '.', '..') for p in duong.split('/')):
+            if not duong or any(p in ('', '.', '..') for p in duong.split('/')) or ma in ma_cty:
                 continue
             bao.add(ma)
             e = CS['muc'].get(ma)
@@ -140,7 +203,7 @@ def cs_chia(ban, ds, now, cua_toi=(), chon=(), sach=(), chon_link=()):
             if not isinstance(x, dict) or not _CS_ID.match(str(x.get('id', ''))):
                 continue
             ma, ten = str(x['id']), ' '.join(str(x.get('ten', '')).split())[:200]
-            if (ma not in link) if link else not _duoc_lay(x.get('chu'), duoc):   # ngoài link đã chọn, hay chủ sở hữu không phải tài khoản được giao lại: không lấy, không cho xem
+            if ma in ma_cty or ((ma not in link) if link else not _duoc_lay(x.get('chu'), duoc)):   # Drive công ty: máy chủ đã tự kéo   # ngoài link đã chọn, hay chủ sở hữu không phải tài khoản được giao lại: không lấy, không cho xem
                 bo_qua.append({'ten': ten, 'chu': str(x.get('chu') or '')[:200]})
                 continue
             e = CS['muc'].get(ma)
@@ -240,6 +303,7 @@ def cs_loop():
             cs_tick()
             cs_tick_lay()
             if lan % 12 == 0:
+                cs_quyen_tick()
                 cs_giu_ban()
                 cs_dang()
         except Exception:
