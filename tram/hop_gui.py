@@ -397,11 +397,11 @@ class HopGui:
                         self.so['da_gui'] = [y for y in self.so['da_gui'] if not (y[0] == r and (len(y) < 3 or y[2] in ('', k)))]
                         doi = True
                     continue
-                if x.get('tt') not in ('dang', 'cho'):
+                if x.get('tt') not in ('dang', 'cho') and not x.get('het_gio') or now - x.get('luc', now) > 7 * 86400:
                     if now - x.get('luc', now) > 7 * 86400:
                         del self.so['rut'][k]
                         doi = True
-                    continue
+                    continue                               # het_gio: báo chậm nhưng vẫn nghe câu trả lời (file lớn: máy chủ chỉ trả lời khi nhận xong)
                 src = os.path.join(self.dich, *r.split('/'))
                 p = os.path.join(self.thu_muc, HOP_THU, TRA_RUT, x['ma'] + '.json')
                 try:
@@ -410,12 +410,13 @@ class HopGui:
                     mt = None
                 if mt is None or mt == x.get('mt'):
                     if x['tt'] == 'dang' and mt is None and now - x.get('luc', now) > CHO_TRA_LOI:
-                        x.update(tt='loi', loi='Máy chủ chưa trả lời. Kiểm tra máy chủ còn chạy rồi bấm Rút lại lần nữa.')
+                        x.update(tt='loi', het_gio=True, loi='Máy chủ chưa xác nhận sau 10 phút. File lớn đang đồng bộ thì máy chủ trả lời khi nhận xong, '
+                                                            'Bàn Việc vẫn chờ và tự cất file khi có xác nhận. Máy chủ không chạy thì báo người điều hành.')
                         doi = True
                     elif x['tt'] == 'cho' and not os.path.isfile(src):
                         x.setdefault('mat_tu', now)
                         if now - x['mat_tu'] > CHO_TRA_LOI:
-                            x.update(tt='loi', loi='File không còn trong Gui-len trên máy này mà máy chủ chưa nhận bản nào. Báo người điều hành kiểm lại.')
+                            x.update(tt='loi', het_gio=True, loi='File không còn trong Gui-len trên máy này mà máy chủ chưa nhận bản nào. Báo người điều hành kiểm lại.')
                             doi = True
                     continue
                 try:
@@ -426,6 +427,7 @@ class HopGui:
                 x['mt'] = mt
                 if not isinstance(tra, dict):
                     continue
+                x.pop('het_gio', None)
                 if tra.get('tt') == 'cho':                 # máy chủ chưa có file: đã ghi lệnh thu hồi, file tới là cách ly
                     if x['tt'] != 'cho':
                         x['tt'] = 'cho'
