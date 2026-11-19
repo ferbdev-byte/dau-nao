@@ -19,6 +19,15 @@ def tl_phan_quyen():
 tai_lieu.PHAN_QUYEN = tl_phan_quyen
 tai_lieu.DRIVE_BAN = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_ban') or {}     # thư mục con trên Drive -> bàn, khi tên khác tên bàn
 tai_lieu.DRIVE_CHUNG = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chung') or []  # thư mục con chung của công ty: mọi bàn thấy
+
+
+def tl_drive_ghim():
+    """Bảng tên ghim theo mã thư mục Drive của phòng Tài Liệu Drive (None khi phòng chưa chạy): chủ của file Drive tính theo tên ghim."""
+    ph = next((x for x in mc.phong.PHONG if x.ma == 'drive'), None)
+    return ph.ghim() if ph else None
+
+
+tai_lieu.DRIVE_GHIM = tl_drive_ghim
 TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
 tl_lock = threading.Lock()
 TL_CHO = {}

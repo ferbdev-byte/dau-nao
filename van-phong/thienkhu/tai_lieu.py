@@ -49,9 +49,12 @@ _MA = re.compile(r'^[0-9a-z\-]{6,40}$')
 # Mỗi nhân sự làm trong một thư mục con của thư mục công ty trên Drive (công ty làm chủ, chia sẻ quyền sửa cho tài khoản Gmail của người đó):
 # file trong Luu-tru\_Drive\<thư mục đã chọn>\<thư mục con>\... là của bàn có tên trùng tên thư mục con (không kể dấu, hoa thường, dấu cách),
 # hay của bàn ghi trong drive_ban của cau-hinh.json ({"<tên thư mục con>": "<bàn>"}). Có chủ thì quyền như file trong thư mục của bàn đó.
+# Tên thư mục con tính theo mã thư mục trên Drive (phòng Tài Liệu Drive ghim tên lúc thấy lần đầu): người được quyền sửa đổi tên thư mục của mình
+# thành tên bàn khác thì file vẫn là của bàn cũ; hai thư mục trùng tên thì file trong đó không của bàn nào.
 DRIVE_GOC, DRIVE_SO, DRIVE_MA = '_Drive', '_so.json', '_ma.json'
 DRIVE_BAN = None    # DRIVE_BAN() -> {"<tên thư mục con trên Drive>": "<bàn>"}: máy chủ đặt, đọc drive_ban trong cau-hinh.json
 DRIVE_CHUNG = None  # DRIVE_CHUNG() -> ["<tên thư mục con>"]: thư mục chung của công ty trên Drive (ví dụ BaoCao_DaDuyet), mọi bàn thấy; đọc drive_chung
+DRIVE_GHIM = None   # DRIVE_GHIM() -> {"<thư mục ở kho>": {"<tên con gọn>": "<tên ghim>" hay None khi trùng tên}}: phòng Tài Liệu Drive giữ, theo mã thư mục
 KIN_DRIVE = ('Bảng lương', 'Chấm công', 'Hồ sơ nhân sự', 'Giấy tờ pháp lý')
 # "HĐ" đứng trơn: hợp đồng hay hoá đơn đều viết tắt vậy, nên là dấu yếu (thư mục chứa nói rõ hơn thì theo thư mục).
 # HĐ kèm loại (HĐMB, HĐ kinh tế...) là hợp đồng; HĐ kèm GTGT, điện tử, hay một số bắt đầu bằng 0 (số hoá đơn 0001234) là hoá đơn.
@@ -176,9 +179,12 @@ def mo(db):
 
 
 RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~)', re.I)
-# chương trình và kịch bản chạy được: không phải giấy tờ, dễ là mã độc ("Bao gia.pdf.exe"). Không vào sổ nên không ai tìm ra, không bàn nào được giao
-CHAY = re.compile(r'\.(exe|com|scr|pif|bat|cmd|ps1|psm1|psd1|vbs|vbe|js|jse|wsf|wsh|hta|msi|msp|mst|cpl|jar|reg|scf|inf|dll|sys|appref-ms|'
-                  r'application|gadget|msc|chm|iso|img|vhd|vhdx|xll|library-ms|settingcontent-ms)$', re.I)
+# chương trình và kịch bản chạy được: không phải giấy tờ, dễ là mã độc ("Bao gia.pdf.exe"). Không vào sổ nên không ai tìm ra, không bàn nào được giao.
+# Phòng Tài Liệu Drive dùng cùng danh sách này để không kéo chúng từ Drive về máy chủ.
+DUOI_CHAY = ('exe', 'com', 'scr', 'pif', 'bat', 'cmd', 'ps1', 'psm1', 'psd1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'hta', 'msi', 'msp', 'mst', 'cpl',
+             'jar', 'reg', 'scf', 'inf', 'dll', 'sys', 'appref-ms', 'application', 'gadget', 'msc', 'chm', 'iso', 'img', 'vhd', 'vhdx', 'xll',
+             'library-ms', 'settingcontent-ms')
+CHAY = re.compile(r'\.(%s)$' % '|'.join(re.escape(x) for x in DUOI_CHAY), re.I)
 _BAC_KHU = {'chung': 0, 'luu': 1, 'drive': 1, 'chia': 1, 'rieng': 2, 'mat': 3}   # chia: bản máy chủ giữ của mục Drive được chia sẻ (Luu-tru\\_Drive-chung)
 
 
@@ -247,6 +253,22 @@ def _gon_ten(s):
     return re.sub(r'[^0-9a-z]', '', chuan(s))
 
 
+def _ghim():
+    try:
+        g = DRIVE_GHIM() if DRIVE_GHIM else None
+    except Exception:
+        g = None
+    return g if isinstance(g, dict) else {}
+
+
+def _ten_ghim(ghim, thu):
+    """Tên thư mục con thu[1] (trong thư mục đã chọn thu[0]) theo mã của nó trên Drive: tên lúc máy chủ thấy lần đầu, dù sau đó bị đổi;
+    None khi hai thư mục đang trùng tên. Thư mục lượt liệt kê gần nhất không còn thấy (đã xoá trên Drive) thì theo tên trên ổ."""
+    bang = ghim.get(thu[0])
+    k = _gon_ten(thu[1])
+    return bang[k] if isinstance(bang, dict) and k in bang else thu[1]
+
+
 def drive_chung(duong):
     """File Drive nằm trong một thư mục con mà cau-hinh.json drive_chung ghi là chung của công ty."""
     try:
@@ -256,7 +278,10 @@ def drive_chung(duong):
     if not isinstance(ds, list) or not ds:
         return False
     thu, _ten = _phan_drive(duong)
-    return len(thu) >= 2 and _gon_ten(thu[1]) in {_gon_ten(x) for x in ds if isinstance(x, str)}
+    if len(thu) < 2:
+        return False
+    ten = _ten_ghim(_ghim(), thu)
+    return ten is not None and _gon_ten(ten) in {_gon_ten(x) for x in ds if isinstance(x, str)}
 
 
 def chu_drive(kho):
@@ -271,12 +296,16 @@ def chu_drive(kho):
     except Exception:
         tay = {}
     tay = {_gon_ten(k): v for k, v in (tay if isinstance(tay, dict) else {}).items() if isinstance(v, str) and v in ban}
+    ghim = _ghim()
 
     def chu(rel):
         thu, _ten = _phan_drive(rel)
         if len(thu) < 2:
             return ''
-        k = _gon_ten(thu[1])
+        ten = _ten_ghim(ghim, thu)
+        if ten is None:
+            return ''
+        k = _gon_ten(ten)
         return tay.get(k) or theo_ten.get(k, '')
     return chu
 
