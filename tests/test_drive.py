@@ -14,8 +14,8 @@ class TaiLieuGoogleDrive(unittest.TestCase):
 
     def setUp(self):
         self.goc, self.cu, self.xa = os.path.join(KHO, 'Luu-tru', '_Drive'), os.path.join(KHO, 'Luu-tru', '_Drive-cu'), os.path.join(TMP, 'drive-gia')
-        self.xa_cs, self.xa_tm = os.path.join(TMP, 'drive-gia-chia-se'), os.path.join(TMP, 'drive-gia-chung')
-        for d in (self.goc, self.cu, self.xa, self.xa_cs, self.xa_tm):
+        self.xa_cs, self.xa_tm, self.rut = os.path.join(TMP, 'drive-gia-chia-se'), os.path.join(TMP, 'drive-gia-chung'), os.path.join(KHO, 'Luu-tru', '_Drive-rut')
+        for d in (self.goc, self.cu, self.xa, self.xa_cs, self.xa_tm, self.rut):
             shutil.rmtree(d, ignore_errors=True)
             self.addCleanup(shutil.rmtree, d, True)
         self.lenh, self.co, self.ma, self.mo, self.ma_thu = [], [False], [0], [], {}
@@ -186,8 +186,9 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         doc = lambda *p: self.doc_tho(os.path.join(*p)).decode('utf-8')          # noqa: E731
         self.assertEqual(doc(dich, 'Hop dong', 'HD 01 Hoa Phat.docx'), 'bản hai, ai đó vừa sửa giá')
         self.assertEqual(doc(self.cu, '2026-11-17', 'Tai lieu cong ty', 'Hop dong', 'HD 01 Hoa Phat.docx'), 'bản một')   # bản cũ được giữ theo ngày
-        self.assertEqual(doc(dich, 'Bang gia.xlsx'), 'giá tháng 11')                                                 # file bị xoá trên Drive vẫn còn ở công ty
-        self.assertEqual((tt['tong'], tt['cu']), (2, 1))
+        self.assertEqual(doc(self.rut, '2026-11-17', 'Tai lieu cong ty', 'Bang gia.xlsx'), 'giá tháng 11')   # file bị xoá trên Drive vẫn còn ở công ty, trong kho đã rút
+        self.assertFalse(os.path.exists(os.path.join(dich, 'Bang gia.xlsx')))                                     # ... nên không còn ra khi tìm
+        self.assertEqual((tt['tong'], tt['cu']), (1, 1))
         self.assertIn('msg', ph.lam('mo', tt))
         self.assertEqual(self.mo, [self.goc])
         self.assertFalse(any('_Drive' in k for k in srv.walk()))                  # thư mục kéo về không thành hồ sơ của ai
@@ -201,14 +202,14 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertIn('không thấy thư mục đó trên Drive', ph.the(tt, mai + 180)['detail'])
         ph2 = self.phong(nhat_ky=nk)
         tt2 = ph2.kiem(None, mai + 200)
-        self.assertEqual((tt2['chon'], tt2['ma'], tt2['tong']), (True, 3, 2))
+        self.assertEqual((tt2['chon'], tt2['ma'], tt2['tong']), (True, 3, 1))
         self.ma[0] = 0
         tre = ph2.kiem(dict(tt2, tu=mai), mai + 3 * 86400 - 12 * 3600)            # ba ngày sau, 10 giờ sáng, mà lần kéo cuối vẫn là lần hỏng
         self.assertIn('msg', ph2.lam('ngat', tre))
         self.assertEqual(self.lenh[-1], ['rclone', 'config', 'delete', 'tailieu'])
         tt = ph2.kiem(tre, mai + 3 * 86400)
         self.assertEqual((tt['noi'], ph2.the(tt, mai + 3 * 86400)['pill']), (False, 'Chưa đăng nhập'))
-        self.assertTrue(os.path.exists(os.path.join(dich, 'Bang gia.xlsx')))     # ngắt đăng nhập không đụng tới file đã kéo về
+        self.assertTrue(os.path.exists(os.path.join(dich, 'Hop dong', 'HD 01 Hoa Phat.docx')))     # ngắt đăng nhập không đụng tới file đã kéo về
         self.co[0] = True
         ph2.lam('keo', ph2.kiem(tt, mai + 3 * 86400))
         ph2.kiem(tt, mai + 3 * 86400 + 60)
@@ -258,7 +259,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         w = [x for x in ph.can_de_y(tt, now + 180) if x['ma'].startswith('drive-mat')]
         self.assertEqual(len(w), 1)
         self.assertIn('“Bình” mất 6 file', w[0]['text'])                                      # một file của An: dưới ngưỡng, không báo
-        self.assertTrue(os.path.isfile(os.path.join(self.goc, 'Bao Long Scrap', 'Bình', 'Nhap', 'nhap 3.docx')))   # máy chủ vẫn giữ
+        self.assertTrue(os.path.isfile(os.path.join(self.rut, '2026-11-16', 'Bao Long Scrap', 'Bình', 'Nhap', 'nhap 3.docx')))   # máy chủ vẫn giữ, trong kho đã rút
         self.assertEqual(self.phong().mat_trong_ngay(now + 180)[('Bao Long Scrap', 'Bình')], 6)    # máy chủ bật lại vẫn nhớ
         self.assertEqual([x for x in ph.can_de_y(tt, now + 2 * 86400) if x['ma'].startswith('drive-mat')], [])
         lo = json.dumps([tt, ph.the(tt, now + 180)], ensure_ascii=False)
@@ -302,7 +303,8 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.doi_ten_xa(os.path.join(cty, 'An'), os.path.join(cty, 'Binh'))       # An đổi thư mục của mình thành tên bàn Bình, Bình đã có thư mục "Bình"
         tt, d = keo(now + 900)
         self.assertEqual((d('Cong ty/Binh/Bao gia An.xlsx')['chu'], d('Cong ty/Bình/Bao gia Binh.xlsx')['chu']), ('', ''))   # trùng tên: không của ai
-        self.assertEqual(d('Cong ty/An/Bao gia An.xlsx')['chu'], 'An')            # bản kéo về trước đó: vẫn của An
+        self.assertEqual(d('Cong ty/An/Bao gia An.xlsx'), {})                     # bản tên cũ: vào kho đã rút
+        self.assertTrue(os.path.isfile(os.path.join(self.rut, '2026-11-16', 'Cong ty', 'An', 'Bao gia An.xlsx')))
         self.assertEqual(tai_lieu.quyen('Binh', d('Cong ty/Binh/Bang luong An T10.xlsx')), 'an')
         w = {x['ma'].split('-')[1]: x for x in ph.can_de_y(tt, now + 930) if x['ma'].startswith(('drive-ten', 'drive-trung'))}
         self.assertEqual(sorted(w), ['ten', 'trung'])
@@ -327,6 +329,78 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual((tt['doi_ten'], [w for w in ph.can_de_y(tt, now + 2760) if w['ma'].startswith(('drive-ten', 'drive-trung'))]), (0, []))
         self.assertEqual(self.phong().ghim()['Cong ty']['khach'], 'Khach')         # máy chủ bật lại vẫn nhớ
         self.assertNotIn('Khach', json.dumps([tt, ph.the(tt, now + 2760)], ensure_ascii=False))    # thẻ đi cả về máy nhân viên: không tên thư mục
+
+    def test_kho_da_rut_file_khong_con_tren_drive_thi_khong_ai_tim_ra(self):
+        """Nhân sự làm trong thư mục riêng, người duyệt đưa bản sao vào thư mục đã duyệt. File bị xoá, đổi tên, chuyển đi trên Drive thì máy chủ cất
+        vào kho đã rút (không xoá) và không bàn nào tìm ra nữa. Một lượt mất quá nhiều file, hay Drive trả về thư mục rỗng, thì dừng chờ người điều hành."""
+        ph, now = self.phong(), self.T0
+        tt = self.dang_nhap(ph, now)
+        lv, dd = os.path.join(self.xa, 'Cong ty', '01_LamViec'), os.path.join(self.xa, 'Cong ty', '02_DaDuyet')
+        viet(os.path.join(lv, 'An', 'Bao gia Hoa Phat.xlsx'), 'giá 110 triệu, đang sửa')
+        viet(os.path.join(lv, 'An', 'Nhap.docx'), 'nháp')
+        viet(os.path.join(lv, 'Bình', 'Ghi chu.docx'), 'ghi chú của Bình')
+        viet(os.path.join(dd, 'BaoGia', 'Bao gia Hoa Phat.xlsx'), 'giá 100 triệu, đã duyệt')
+        for i in range(25):
+            viet(os.path.join(dd, 'HopDong', 'HD %02d.docx' % i), 'hợp đồng %d' % i)
+        cu = (tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_BAN, tai_lieu.DRIVE_CHUNG, tai_lieu.DRIVE_GHIM)
+        self.addCleanup(lambda: [setattr(tai_lieu, k, v) for k, v in zip(('PHAN_QUYEN', 'DRIVE_BAN', 'DRIVE_CHUNG', 'DRIVE_GHIM'), cu)])
+        tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_BAN = lambda: {'An': [], 'Binh': []}, None
+        tai_lieu.DRIVE_CHUNG, tai_lieu.DRIVE_GHIM = lambda: ['02_DaDuyet'], ph.ghim         # cả thư mục đã chọn là chung
+        db = os.path.join(tempfile.mkdtemp(dir=TMP), 'so.db')
+        nk = []
+
+        def keo(t):
+            self.cho(ph)
+            truoc = ph.kiem(None, t)
+            self.cho(ph)
+            ph.lam('keo', truoc)
+            ph.kiem(None, t)
+            self.cho(ph)
+            tai_lieu.quet(KHO, db)
+            moi = ph.kiem(None, t + 30)
+            nk.extend(ph.su_kien(truoc, moi, t + 30))
+            return moi, lambda p: tai_lieu.lay_duong(db, os.path.join('Luu-tru', '_Drive', *p.split('/')))
+
+        def rut(p):
+            return os.path.isfile(os.path.join(self.rut, '2026-11-16', *p.split('/')))
+
+        ph.lam('chon', tt, 'Cong ty/01_LamViec; Cong ty/02_DaDuyet')
+        tt, d = keo(now)
+        nhap, duyet = d('01_LamViec/An/Bao gia Hoa Phat.xlsx'), d('02_DaDuyet/BaoGia/Bao gia Hoa Phat.xlsx')
+        self.assertEqual((nhap['chu'], tai_lieu.quyen('An', nhap), tai_lieu.quyen('Binh', nhap)), ('An', 'thang', 'an'))     # bản làm việc: chỉ chủ thấy
+        self.assertEqual((tai_lieu.quyen('Binh', duyet), tai_lieu.quyen('Binh', d('02_DaDuyet/HopDong/HD 03.docx'))), ('thang', 'thang'))   # đã duyệt: cả công ty
+
+        os.rename(os.path.join(lv, 'An', 'Nhap.docx'), os.path.join(lv, 'An', 'Nhap ban 2.docx'))     # đổi tên: bản tên cũ rút
+        os.remove(os.path.join(dd, 'BaoGia', 'Bao gia Hoa Phat.xlsx'))                               # người duyệt xoá bản đã duyệt
+        tt, d = keo(now + 900)
+        self.assertEqual((d('01_LamViec/An/Nhap.docx'), d('02_DaDuyet/BaoGia/Bao gia Hoa Phat.xlsx')), (None, None))   # không còn trong mục lục
+        self.assertEqual(d('01_LamViec/An/Nhap ban 2.docx')['chu'], 'An')
+        self.assertTrue(rut('01_LamViec/An/Nhap.docx') and rut('02_DaDuyet/BaoGia/Bao gia Hoa Phat.xlsx'))   # vẫn giữ, không xoá
+        self.assertFalse(os.path.exists(os.path.join(self.goc, '02_DaDuyet', 'BaoGia', 'Bao gia Hoa Phat.xlsx')))
+        self.assertEqual(tai_lieu.tim(db, 'bao gia hoa phat')[0][0]['duong'].replace(os.sep, '/'), 'Luu-tru/_Drive/01_LamViec/An/Bao gia Hoa Phat.xlsx')
+        self.assertTrue(any('rút 2 file' in x for x in nk))
+
+        for i in range(22):                                                     # mất 22 trên 25 file cùng lúc: dừng, chưa rút gì
+            os.remove(os.path.join(dd, 'HopDong', 'HD %02d.docx' % i))
+        tt, d = keo(now + 1800)
+        self.assertEqual(d('02_DaDuyet/HopDong/HD 05.docx')['chu'], '')
+        self.assertEqual(tai_lieu.quyen('Binh', d('02_DaDuyet/HopDong/HD 05.docx')), 'thang')
+        w = [x for x in ph.can_de_y(tt, now + 1830) if x['ma'].startswith('drive-rut')]
+        self.assertEqual((len(w), w[0]['lenh'], tt['rut_cho']), (1, 'rut', 1))
+        self.assertIn('22 trên 25 file', w[0]['text'])
+        self.assertIn(('rut', 'Rút theo Drive'), ph.lenh(tt))
+        self.assertIn('Luu-tru\\_Drive-rut', ph.lam('rut', tt)['msg'])        # người điều hành xem Drive rồi bấm
+        tt, d = keo(now + 1860)
+        self.assertEqual((d('02_DaDuyet/HopDong/HD 05.docx'), d('02_DaDuyet/HopDong/HD 23.docx')['chu']), (None, ''))
+        self.assertTrue(rut('02_DaDuyet/HopDong/HD 05.docx'))
+        self.assertEqual((tt['rut_cho'], [x for x in ph.can_de_y(tt, now + 1890) if x['ma'].startswith('drive-rut')]), (0, []))
+
+        for f in os.listdir(os.path.join(lv, 'An')) + ['../Bình/Ghi chu.docx']:   # Drive trả về thư mục rỗng: không rút dù ít file
+            os.remove(os.path.join(lv, 'An', f))
+        tt, d = keo(now + 2700)
+        self.assertEqual((tt['rut_cho'], d('01_LamViec/An/Nhap ban 2.docx')['chu']), (1, 'An'))
+        self.assertEqual(self.phong()._doc_so()['rut_cho']['01_LamViec']['so'], 3)     # máy chủ bật lại vẫn nhớ
+        self.assertNotIn('01_LamViec', json.dumps([tt, ph.the(tt, now + 2730)], ensure_ascii=False))   # thẻ đi cả về máy nhân viên: không tên thư mục
 
     def test_so_cu_mot_thu_muc_van_doc_duoc(self):
         os.makedirs(self.goc, exist_ok=True)

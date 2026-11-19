@@ -3,8 +3,14 @@
 
 Vì sao. Google Docs, Sheets chỉ là đường link: không phải file trên máy nên không bỏ vào thư mục để đồng bộ được, và ai có quyền trên Drive
 cũng xoá hay sửa được. Phòng này kéo các thư mục Drive của công ty về Luu-tru\\_Drive trên máy chủ; Docs thành .docx, Sheets thành .xlsx,
-Slides thành .pptx. Chỉ kéo một chiều và không bao giờ xoá ở đây: file bị xoá trên Drive vẫn còn trong kho, file bị sửa thì bản cũ được chuyển
-vào Luu-tru\\_Drive-cu\\<ngày>\\<thư mục> trước khi bản mới vào.
+Slides thành .pptx. Chỉ kéo một chiều và không bao giờ xoá ở đây: file bị sửa thì bản cũ được chuyển vào Luu-tru\\_Drive-cu\\<ngày>\\<thư mục>
+trước khi bản mới vào (mỗi ngày giữ một bản cũ).
+
+Kho đã rút. Kho trên máy chủ theo đúng những gì đang có trên Drive: file bị xoá, đổi tên, chuyển ra khỏi thư mục đã chọn (ví dụ người duyệt xoá
+bản đã duyệt vì hết dùng) thì sau lượt kéo kế máy chuyển bản đã kéo về sang Luu-tru\\_Drive-rut\\<ngày>\\<thư mục>: vẫn giữ, nhưng không còn trong
+mục lục nên không bàn nào tìm ra. Chỉ rút khi lượt kéo và lượt liệt kê đều xong. Một lượt mà số file định rút từ RUT_TOI_THIEU trở lên và chiếm từ
+RUT_TI_LE số file máy đang giữ của thư mục đó (hay Drive trả về thư mục rỗng) thì không rút gì: có thể tài khoản mất quyền hay Drive trả sai.
+Người điều hành xem Drive rồi bấm Rút theo Drive nếu đúng là đã dọn.
 
 Chọn thư mục. Người điều hành gõ tên một hay vài thư mục, cách nhau bằng dấu chấm phẩy. Máy tự tìm mỗi tên ở ba chỗ, lần lượt: Drive của tôi,
 Được chia sẻ với tôi, Drive dùng chung (phần đầu đường dẫn là tên Drive dùng chung). Gõ đúng "Được chia sẻ với tôi" thì kéo mọi thứ đã được
@@ -57,6 +63,9 @@ MOI = 60                     # file vừa lấy riêng về trong ngần này gi
 LINK_GIU = 120               # kết quả một lần lấy theo link dùng lại được trong ngần này giây
 _MA_DRIVE = re.compile(r'^[A-Za-z0-9_\-]{10,100}$')
 _DAC_BIET = '<>:"|?*\\'
+RUT = '_Drive-rut'
+RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file ...
+RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
 
 
@@ -167,7 +176,8 @@ class TaiLieuDrive(Phong):
         self.kho, self.rclone, self.co_remote, self.remote, self.chay, self.chay_noi, self.chay_ra = kho, rclone, co_remote, remote, chay, chay_noi, chay_ra
         self.gio, self.lap, self.gio_lam, self.mo, self.nhat_ky, self.bao_loi = gio, int(lap or 0), gio_lam, mo, nhat_ky, bao_loi or (lambda: None)
         self.xong = xong          # xong(): đã chuyển trọn Drive lên máy chủ thì thôi kéo, link chỉ giao bản đã có
-        self.goc, self.cu = os.path.join(kho, 'Luu-tru', GOC), os.path.join(kho, 'Luu-tru', CU)
+        self.goc, self.cu, self.rut = os.path.join(kho, 'Luu-tru', GOC), os.path.join(kho, 'Luu-tru', CU), os.path.join(kho, 'Luu-tru', RUT)
+        self._rut_duoc = False      # người điều hành vừa bấm Rút theo Drive: lượt kéo kế rút cả khi nhiều
         self._so, self._dem, self._ngay, self._ban_ma, self._bang = None, None, '', None, None
         self._keo, self._noi_khoa, self._link_khoa, self._so_khoa = threading.Lock(), threading.Lock(), threading.Lock(), threading.RLock()
         self._noi = {'tt': '', 'loi': '', 'link': ''}       # tt: rỗng, 'dang-cho', 'loi'
@@ -195,8 +205,13 @@ class TaiLieuDrive(Phong):
                 if isinstance(bang, dict):
                     ghim[str(dich)] = {k: {'goc': v['goc'], 'ten': v['ten']} for k, v in bang.items() if _MA_DRIVE.match(str(k)) and isinstance(v, dict)
                                        and isinstance(v.get('goc'), str) and isinstance(v.get('ten'), str) and v['goc'] and v['ten']}
+            rc = j.get('rut_cho') if isinstance(j.get('rut_cho'), dict) else {}
+            rc = {str(k): {'so': v['so'], 'tong': v['tong'], 'luc': v['luc']} for k, v in rc.items() if isinstance(v, dict)
+                  and all(isinstance(v.get(x), (int, float)) for x in ('so', 'tong', 'luc'))}
+            rl = j.get('rut_lan') if isinstance(j.get('rut_lan'), dict) else {}
             self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}, 'mat': mat[-500:],
-                        'ghim': ghim}
+                        'ghim': ghim, 'rut_cho': rc, 'rut_lan': {'luc': rl.get('luc') if isinstance(rl.get('luc'), (int, float)) else 0,
+                                                                 'so': rl.get('so') if isinstance(rl.get('so'), int) else 0}}
         return self._so
 
     def _ghi_so(self):
@@ -251,6 +266,41 @@ class TaiLieuDrive(Phong):
             cu = self._doc_so()['ghim'].get(ng['dich'], {})
             self._so['ghim'][ng['dich']] ={i: {'goc': cu[i]['goc'] if i in cu else ten, 'ten': ten} for i, ten in moi.items()}
             self._bang = None
+
+    # ---------- kho đã rút: file không còn trên Drive thì ra khỏi mục lục, không xoá ----------
+    def _rut(self, ng, ds, now, duoc):
+        """Chuyển các file ở kho của một thư mục đã chọn mà lượt liệt kê `ds` ({mã: [thư mục ở kho, đường dẫn trên Drive]}) không còn thấy
+        sang Luu-tru\\_Drive-rut\\<ngày>\\<thư mục>. Trả về số file đã chuyển; None khi dừng vì quá nhiều (ghi vào rut_cho để báo)."""
+        goc, dich = os.path.join(self.goc, ng['dich']), ng['dich']
+        if not os.path.isdir(goc):
+            return 0
+        con = {'/'.join(_so_ten(p) for p in v[1].split('/')) for v in ds.values()}
+        bo, tong = [], 0
+        for d, _thu, tep in os.walk(goc):
+            for f in tep:
+                tong += 1
+                rel = os.path.relpath(os.path.join(d, f), goc)
+                if '/'.join(_so_ten(p) for p in rel.split(os.sep)) not in con:
+                    bo.append(rel)
+        nhieu = bool(bo) and (not ds or (len(bo) >= RUT_TOI_THIEU and len(bo) >= RUT_TI_LE * tong))
+        if nhieu and not duoc:
+            self._so['rut_cho'][dich] = {'so': len(bo), 'tong': tong, 'luc': int(now)}
+            return None
+        self._so['rut_cho'].pop(dich, None)
+        den_goc, n = os.path.join(self.rut, time.strftime('%Y-%m-%d', time.localtime(now)), dich), 0
+        for rel in bo:
+            den = os.path.join(den_goc, rel)
+            k, goc_ten, duoi = 1, *os.path.splitext(den)
+            while os.path.exists(den):
+                k += 1
+                den = '%s (%d)%s' % (goc_ten, k, duoi)
+            try:
+                os.makedirs(os.path.dirname(den), exist_ok=True)
+                os.replace(os.path.join(goc, rel), den)
+                n += 1
+            except OSError:
+                self.bao_loi()
+        return n
 
     def _nhan_ten(self):
         """Người điều hành nhận tên mới của các thư mục bị đổi tên: ghim lại theo tên đang có."""
@@ -420,7 +470,8 @@ class TaiLieuDrive(Phong):
                 os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)       # rclone không tự tạo thư mục của file nhật ký; thiếu là nó dừng ngay
             except OSError:
                 pass
-        ma_chung, ban = 0, self._doc_ma()
+        ma_chung, ban, duoc, rut = 0, self._doc_ma(), self._rut_duoc, 0
+        self._rut_duoc = False
         for ng in nguon:
             if self.chay_ra:
                 self._ghim_thu_muc(rc, ng)          # trước khi kéo: file vào kho thì thư mục con đã có tên ghim
@@ -437,6 +488,8 @@ class TaiLieuDrive(Phong):
                     self._so.setdefault('mat', []).extend({'luc': int(now), 'dich': ng['dich'], 'thu': t, 'so': n} for t, n in sorted(dem.items()))
                 ban = {k: v for k, v in ban.items() if v[0] != ng['dich']}
                 ban.update(ds)
+                if ma == 0:
+                    rut += self._rut(ng, ds, now, duoc) or 0
         giu = {ng['dich'] for ng in nguon}
         try:
             self._ghi_ma({k: v for k, v in ban.items() if v[0] in giu})
@@ -445,6 +498,9 @@ class TaiLieuDrive(Phong):
         with self._so_khoa:
             self._so['ghim'] = {k: v for k, v in self._so['ghim'].items() if k in giu}
             self._bang = None
+        self._so['rut_cho'] = {k: v for k, v in self._so['rut_cho'].items() if k in giu}
+        if rut:
+            self._so['rut_lan'] = {'luc': int(now), 'so': rut}
         self._so['lan'] = {'luc': int(now), 'ma': ma_chung, 'ngay': ngay}
         self._so['mat'] = [x for x in self._so.get('mat') or [] if now - x['luc'] < GIU_MAT][-500:]
         self._dem, self._xong_keo = None, time.time()
@@ -480,7 +536,8 @@ class TaiLieuDrive(Phong):
         lan = so['lan']
         return {'rclone': bool(rc), 'noi': co, 'cho_noi': self._noi['tt'] == 'dang-cho', 'loi_noi': self._noi['loi'][:160], 'chon': bool(so['nguon']),
                 'so_nguon': len(so['nguon']), 'dang': self._keo.locked(), 'lan': lan['luc'], 'ma': lan['ma'], 'tong': self._dem[0], 'cu': self._dem[1],
-                'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()),
+                'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()), 'rut_cho': len(so['rut_cho']),
+                'rut_luc': so['rut_lan']['luc'], 'rut_so': so['rut_lan']['so'],
                 'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0}      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
 
     # ---------- lấy theo link ----------
@@ -563,7 +620,8 @@ class TaiLieuDrive(Phong):
 
     def the(self, tt, now):
         gio = '%02d:%02d' % tuple(self.gio)
-        chung = (' Kéo một chiều, chỉ đọc Drive, không xoá gì ở kho: file bị xoá trên Drive vẫn còn, file bị sửa thì bản cũ nằm trong Luu-tru\\_Drive-cu. '
+        chung = (' Kéo một chiều, chỉ đọc Drive, không xoá gì ở kho: file bị sửa thì bản cũ nằm trong Luu-tru\\_Drive-cu; file bị xoá hay chuyển đi trên Drive '
+                 'thì máy cất vào Luu-tru\\_Drive-rut và không còn ra khi tìm. '
                  'File kéo về vào mục lục: các bàn gõ tên hay dán link là lấy được; file lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì chờ người điều hành duyệt.')
         if not tt.get('rclone'):
             return {'st': 'off', 'off': True, 'pill': 'Chưa cài', 'text': 'Máy chủ chưa có rclone', 'detail': 'Chưa cài rclone trên máy host nên chưa kéo được tài liệu từ Google Drive. Xem docs\\HUONG-DAN-SAO-LUU.md.'}
@@ -590,6 +648,12 @@ class TaiLieuDrive(Phong):
 
     def su_kien(self, truoc, tt, now):
         cu = truoc or {}
+        rut = ['Tài liệu Drive: rút %d file khỏi tìm kiếm vì không còn trên Drive (cất trong Luu-tru\\_Drive-rut, không xoá)' % tt['rut_so']] if (
+            truoc is not None and tt.get('rut_luc') and tt.get('rut_luc') != cu.get('rut_luc') and tt.get('rut_so')) else []
+        return rut + self._su_kien_keo(truoc, tt)
+
+    def _su_kien_keo(self, truoc, tt):
+        cu = truoc or {}
         if truoc is None or not tt.get('lan') or tt['lan'] == cu.get('lan'):
             return ['Tài liệu Drive: đã đăng nhập Google, phần đọc tài liệu'] if tt.get('noi') and truoc is not None and not cu.get('noi') else []
         if tt.get('ma') == 0 and cu.get('ma') == 0 and cu.get('tong') == tt.get('tong'):
@@ -610,7 +674,7 @@ class TaiLieuDrive(Phong):
             return []
         mat = [{'muc': VUA, 'ma': 'drive-mat-%s-%s' % (d, t), 'text': 'Trên Google Drive, thư mục %s mất %d file trong 24 giờ qua (bị xoá hay chuyển ra ngoài).'
                 % ('“%s”' % (t or d) if t else '“%s” (thư mục gốc)' % d, n),
-                'goi_y': 'Máy chủ vẫn giữ bản đã kéo về trong Luu-tru\\_Drive. Hỏi người làm trong thư mục đó; xoá nhầm thì lấy lại từ thùng rác Drive hay từ máy chủ.'}
+                'goi_y': 'Máy chủ vẫn giữ bản đã kéo về (đã rút thì trong Luu-tru\\_Drive-rut). Hỏi người làm trong thư mục đó; xoá nhầm thì lấy lại từ thùng rác Drive hay từ máy chủ.'}
                for (d, t), n in sorted(self.mat_trong_ngay(now).items()) if n >= NGUONG_MAT]
         mat += [{'muc': VUA, 'ma': 'drive-ten-%s' % i, 'text': 'Trên Google Drive, thư mục “%s” bị đổi tên thành “%s”. Máy chủ vẫn tính file trong đó theo tên cũ “%s”.'
                  % (goc, ten, goc), 'lenh': 'nhan-ten', 'nut': 'Nhận tên mới',
@@ -619,6 +683,12 @@ class TaiLieuDrive(Phong):
         mat += [{'muc': VUA, 'ma': 'drive-trung-%s' % _gon_ten(d + '-' + t)[-26:], 'text': 'Trên Google Drive có hai thư mục cùng tên “%s” trong “%s”. File trong đó chưa tính là của bàn nào.' % (t, d),
                  'goi_y': 'Đổi tên một trong hai thư mục trên Drive. Trong lúc chờ, các bàn không thấy file trong thư mục này.'}
                 for d, t in self.trung_ten()]
+        mat += [{'muc': VUA, 'ma': 'drive-rut-%s' % _gon_ten(d)[-28:], 'lenh': 'rut', 'nut': 'Rút theo Drive',
+                 'text': 'Lượt kéo lúc %s thấy %d trên %d file máy chủ đang giữ của “%s” không còn trên Google Drive. Nhiều bất thường nên máy chủ chưa rút file nào: các bàn vẫn tìm thấy chúng.'
+                 % (time.strftime('%H:%M %d/%m', time.localtime(x['luc'])), x['so'], x['tong'], d),
+                 'goi_y': 'Mở Drive xem có ai xoá hay chuyển hàng loạt, hay tài khoản máy chủ đăng nhập mất quyền xem thư mục. Đúng là đã dọn trên Drive thì bấm Rút theo Drive: '
+                          'máy chủ cất các file đó vào Luu-tru\\_Drive-rut, không xoá.'}
+                for d, x in sorted(self._doc_so()['rut_cho'].items())]
         if tt.get('lan') and tt.get('ma') != 0:
             return mat + [{'muc': VUA, 'ma': 'drive-hong', 'text': 'Lần kéo tài liệu từ Google Drive gần nhất không xong.',
                      'goi_y': 'Mã 3 là sai tên thư mục: chọn lại. Mã khác thường do mạng; bấm kéo lại, còn hỏng thì xem nhật ký rclone.', 'lenh': 'keo', 'nut': 'Kéo lại'}]
@@ -633,7 +703,7 @@ class TaiLieuDrive(Phong):
             return ([('noi', 'Đăng nhập Google để đọc tài liệu')] if self.chay_noi else []) + ([('mo-link', 'Mở lại trang đăng nhập')] if tt.get('cho_noi') and self.mo else [])
         chon = [('chon', 'Chọn thư mục Drive', 'Gõ tên thư mục trên Google Drive chứa tài liệu của công ty (nhiều thư mục thì cách nhau bằng dấu ;):')]
         return ([('keo', 'Kéo về ngay')] if tt.get('chon') and not tt.get('dang') else []) + ([('mo', 'Mở thư mục đã kéo về')] if tt.get('co_dich') and self.mo else []) + (
-            [('nhan-ten', 'Nhận tên mới của thư mục Drive')] if tt.get('doi_ten') else []) + chon + [('ngat', 'Ngắt phần đọc tài liệu')]
+            [('nhan-ten', 'Nhận tên mới của thư mục Drive')] if tt.get('doi_ten') else []) + ([('rut', 'Rút theo Drive')] if tt.get('rut_cho') else []) + chon + [('ngat', 'Ngắt phần đọc tài liệu')]
 
     def _dang_nhap(self, rc):
         loi = ''
@@ -699,6 +769,11 @@ class TaiLieuDrive(Phong):
                 return {'error': 'Chưa kéo được file nào về.'}
             self.mo(self.goc)
             return {'msg': 'Đã mở thư mục tài liệu kéo về trên màn hình máy host.'}
+        if lenh == 'rut':
+            if not self._doc_so()['rut_cho']:
+                return {'error': 'Không có thư mục nào đang chờ rút.'}
+            self._rut_duoc, self._xin_keo = True, True
+            return {'msg': 'Lượt kéo ngay sau đây sẽ cất các file không còn trên Drive vào Luu-tru\\_Drive-rut (không xoá), các bàn không tìm thấy chúng nữa.', 'hoi_ngay': True}
         if lenh == 'nhan-ten':
             n = self._nhan_ten()
             return {'msg': 'Đã nhận tên mới cho %d thư mục. File trong đó tính theo tên mới từ lượt quét mục lục kế.' % n} if n else {'error': 'Không còn thư mục nào bị đổi tên.'}
