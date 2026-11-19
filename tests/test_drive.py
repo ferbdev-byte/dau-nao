@@ -18,7 +18,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         for d in (self.goc, self.cu, self.xa, self.xa_cs, self.xa_tm):
             shutil.rmtree(d, ignore_errors=True)
             self.addCleanup(shutil.rmtree, d, True)
-        self.lenh, self.co, self.ma, self.mo = [], [False], [0], []
+        self.lenh, self.co, self.ma, self.mo, self.ma_thu = [], [False], [0], [], {}
 
     def goc_xa(self, lenh):
         """Thư mục giả làm chỗ trên Drive mà một lệnh rclone nhắm tới."""
@@ -27,6 +27,15 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         if '--drive-team-drive' in lenh:
             return os.path.join(self.xa_tm, lenh[lenh.index('--drive-team-drive') + 1])
         return self.xa
+
+    def ma_thu_muc(self, p):
+        """Mã Drive giả của một thư mục: giữ nguyên khi thư mục bị đổi tên (doi_ten_xa), như trên Drive thật."""
+        return self.ma_thu.setdefault(os.path.normcase(os.path.abspath(p)), 'dir' + hashlib.sha1(os.path.abspath(p).encode('utf-8')).hexdigest()[:24])
+
+    def doi_ten_xa(self, cu, moi):
+        ma = self.ma_thu_muc(cu)
+        os.rename(cu, moi)
+        self.ma_thu[os.path.normcase(os.path.abspath(moi))] = ma
 
     @staticmethod
     def ma_gia(rel):
@@ -60,6 +69,8 @@ class TaiLieuGoogleDrive(unittest.TestCase):
                 rel = os.path.relpath(os.path.join(d, f), nguon)
                 if chi is not None and self.ten_xa(rel.replace(os.sep, '/')) not in chi:
                     continue
+                if '--exclude' in lenh and tai_lieu.CHAY.search(f):       # rclone --exclude '*.{exe,...}' --ignore-case
+                    continue
                 ghi = os.path.join(*[phong_drive.ma_hoa_ten(self.ten_xa(p)) for p in rel.split(os.sep)])
                 moi, den = self.doc_tho(os.path.join(d, f)), os.path.join(dich, ghi)
                 if os.path.exists(den) and self.doc_tho(den) != moi:
@@ -80,9 +91,14 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         nguon = os.path.join(self.goc_xa(lenh), lenh[2].split(':', 1)[1])
         if not os.path.isdir(nguon):
             return 3, b''
+        if '--dirs-only' in lenh:                                               # thư mục con ngay dưới, kèm mã thư mục
+            return 0, json.dumps([{'Path': n, 'Name': n, 'Size': -1, 'IsDir': True, 'ID': self.ma_thu_muc(os.path.join(nguon, n))}
+                                  for n in sorted(os.listdir(nguon)) if os.path.isdir(os.path.join(nguon, n))], ensure_ascii=False).encode('utf-8')
         ds = []
         for d, _c, tep in os.walk(nguon):
             for f in tep:
+                if '--exclude' in lenh and tai_lieu.CHAY.search(f):
+                    continue
                 rel = self.ten_xa(os.path.relpath(os.path.join(d, f), nguon).replace(os.sep, '/'))
                 ds.append({'Path': rel, 'Name': self.ten_xa(f), 'Size': -1, 'IsDir': False, 'ID': self.ma_gia(os.path.relpath(os.path.join(d, f), self.goc_xa(lenh)))})
         return 0, json.dumps(ds, ensure_ascii=False).encode('utf-8')
@@ -144,13 +160,15 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         tt = ph.kiem(tt, now)                                                     # chọn xong là kéo ngay, không chờ tới đêm
         self.cho(ph)
         dich, cu_ngay = os.path.join(self.goc, 'Tai lieu cong ty'), os.path.join(self.cu, '2026-11-16', 'Tai lieu cong ty')
-        self.assertEqual(self.lenh, [['rclone', 'copy', 'tailieu:Tai lieu cong ty', dich, '--backup-dir', cu_ngay, '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts', '--transfers', '4'],
-                                     ['rclone', 'lsjson', 'tailieu:Tai lieu cong ty', '-R', '--files-only', '--no-mimetype', '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts']])
+        bo = ['--exclude', '*.{%s}' % ','.join(tai_lieu.DUOI_CHAY), '--ignore-case']          # file chạy được: không kéo, không liệt kê
+        self.assertEqual(self.lenh, [['rclone', 'lsjson', 'tailieu:Tai lieu cong ty', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'],   # mã thư mục con
+                                     ['rclone', 'copy', 'tailieu:Tai lieu cong ty', dich, '--backup-dir', cu_ngay, '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts', '--transfers', '4'] + bo,
+                                     ['rclone', 'lsjson', 'tailieu:Tai lieu cong ty', '-R', '--files-only', '--no-mimetype', '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts'] + bo])
         nk = os.path.join(TMP, 'nhat-ky-rclone', 'drive.log')                     # có đặt file nhật ký thì thư mục của nó được tạo trước, vì rclone không tự tạo
         self.assertEqual(self.phong(nhat_ky=nk).lenh_keo('rclone', 'A', '2026-11-16')[-4:], ['--log-file', nk, '--log-level', 'NOTICE'])
         tt = ph.kiem(tt, now + 60)
         self.cho(ph)
-        self.assertEqual((len(self.lenh), tt['ma'], tt['tong'], tt['cu'], ph.the(tt, now + 60)['pill'], [x[0] for x in ph.lenh(tt)]), (2, 0, 2, 0, 'Đã kéo', ['keo', 'mo', 'chon', 'ngat']))
+        self.assertEqual((len(self.lenh), tt['ma'], tt['tong'], tt['cu'], ph.the(tt, now + 60)['pill'], [x[0] for x in ph.lenh(tt)]), (3, 0, 2, 0, 'Đã kéo', ['keo', 'mo', 'chon', 'ngat']))
         self.lenh.clear()
         dem = now + 12 * 3600                                                     # 22 giờ: hôm nay đã kéo rồi, không kéo nữa
         ph.kiem(tt, dem)
@@ -245,6 +263,70 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual([x for x in ph.can_de_y(tt, now + 2 * 86400) if x['ma'].startswith('drive-mat')], [])
         lo = json.dumps([tt, ph.the(tt, now + 180)], ensure_ascii=False)
         self.assertNotIn('Bình', lo)                                                            # thẻ đi cả về máy nhân viên: không tên thư mục
+
+    def test_quyen_theo_ma_thu_muc_khong_theo_ten_va_khong_keo_file_chay(self):
+        """Người được quyền sửa đổi được tên thư mục của mình trên Drive: tên không phải bằng chứng. Máy ghim tên theo mã thư mục; đổi tên thì file
+        vẫn của bàn cũ và người điều hành được báo; hai thư mục trùng tên thì không của bàn nào. File chạy được không bao giờ về máy chủ."""
+        ph, now = self.phong(), self.T0
+        tt = self.dang_nhap(ph, now)
+        cty = os.path.join(self.xa, 'Cong ty')
+        viet(os.path.join(cty, 'An', 'Bao gia An.xlsx'), 'báo giá của An')
+        viet(os.path.join(cty, 'An', 'Bang luong An T10.xlsx'), 'lương An')
+        viet(os.path.join(cty, 'An', 'Bao gia.pdf.exe'), 'MZ')
+        viet(os.path.join(cty, 'An', 'cai dat.BAT'), '@echo off')
+        viet(os.path.join(cty, 'Bình', 'Bao gia Binh.xlsx'), 'báo giá của Bình')
+        viet(os.path.join(cty, 'BaoCao_DaDuyet', 'Bao cao T10.docx'), 'báo cáo')
+        cu = (tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_BAN, tai_lieu.DRIVE_CHUNG, tai_lieu.DRIVE_GHIM)
+        self.addCleanup(lambda: [setattr(tai_lieu, k, v) for k, v in zip(('PHAN_QUYEN', 'DRIVE_BAN', 'DRIVE_CHUNG', 'DRIVE_GHIM'), cu)])
+        tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_BAN = lambda: {'An': [], 'Binh': []}, None
+        tai_lieu.DRIVE_CHUNG, tai_lieu.DRIVE_GHIM = lambda: ['BaoCao_DaDuyet'], ph.ghim
+        db = os.path.join(tempfile.mkdtemp(dir=TMP), 'so.db')
+
+        def keo(t):
+            self.cho(ph)
+            tt = ph.kiem(None, t)                 # lượt kéo còn chờ (chọn thư mục xong là kéo) chạy cho xong trước
+            self.cho(ph)
+            ph.lam('keo', tt)
+            ph.kiem(None, t)
+            self.cho(ph)
+            tai_lieu.quet(KHO, db)
+            return ph.kiem(None, t + 30), lambda p: tai_lieu.lay_duong(db, os.path.join('Luu-tru', '_Drive', *p.split('/'))) or {}
+
+        ph.lam('chon', tt, 'Cong ty')
+        tt, d = keo(now)
+        self.assertTrue(any('--exclude' in l and '--ignore-case' in l for l in self.lenh if l[1] == 'copy'))
+        self.assertEqual([f for _d, _c, fs in os.walk(self.goc) for f in fs if f.lower().endswith(('.exe', '.bat'))], [])   # không nằm trên máy chủ
+        self.assertEqual((d('Cong ty/An/Bao gia An.xlsx')['chu'], d('Cong ty/Bình/Bao gia Binh.xlsx')['chu']), ('An', 'Binh'))
+        self.assertEqual((tt['doi_ten'], [w for w in ph.can_de_y(tt, now + 30) if w['ma'].startswith(('drive-ten', 'drive-trung'))]), (0, []))
+
+        self.doi_ten_xa(os.path.join(cty, 'An'), os.path.join(cty, 'Binh'))       # An đổi thư mục của mình thành tên bàn Bình, Bình đã có thư mục "Bình"
+        tt, d = keo(now + 900)
+        self.assertEqual((d('Cong ty/Binh/Bao gia An.xlsx')['chu'], d('Cong ty/Bình/Bao gia Binh.xlsx')['chu']), ('', ''))   # trùng tên: không của ai
+        self.assertEqual(d('Cong ty/An/Bao gia An.xlsx')['chu'], 'An')            # bản kéo về trước đó: vẫn của An
+        self.assertEqual(tai_lieu.quyen('Binh', d('Cong ty/Binh/Bang luong An T10.xlsx')), 'an')
+        w = {x['ma'].split('-')[1]: x for x in ph.can_de_y(tt, now + 930) if x['ma'].startswith(('drive-ten', 'drive-trung'))}
+        self.assertEqual(sorted(w), ['ten', 'trung'])
+        self.assertIn('“An” bị đổi tên thành “Binh”', w['ten']['text'])
+        self.assertEqual((w['ten']['lenh'], tt['doi_ten']), ('nhan-ten', 1))
+
+        self.doi_ten_xa(os.path.join(cty, 'Binh'), os.path.join(cty, 'BaoCao DaDuyet'))   # đổi tiếp thành tên thư mục chung: không thành chung
+        tt, d = keo(now + 1800)
+        self.assertEqual(tai_lieu.quyen('Binh', d('Cong ty/BaoCao DaDuyet/Bao gia An.xlsx')), 'an')
+        self.assertEqual(d('Cong ty/Bình/Bao gia Binh.xlsx')['chu'], 'Binh')
+
+        self.doi_ten_xa(os.path.join(cty, 'BaoCao DaDuyet'), os.path.join(cty, 'Khach'))
+        tt, d = keo(now + 2700)
+        self.assertEqual(d('Cong ty/Khach/Bao gia An.xlsx')['chu'], 'An')          # đổi tên bao nhiêu lần vẫn của An
+        self.assertEqual((tai_lieu.quyen('An', d('Cong ty/Khach/Bao gia An.xlsx')), tai_lieu.quyen('Binh', d('Cong ty/Khach/Bao gia An.xlsx')),
+                          tai_lieu.quyen('Binh', d('Cong ty/BaoCao_DaDuyet/Bao cao T10.docx'))), ('thang', 'an', 'thang'))
+        self.assertIn(('nhan-ten', 'Nhận tên mới của thư mục Drive'), ph.lenh(tt))
+        self.assertIn('Đã nhận tên mới cho 1 thư mục', ph.lam('nhan-ten', tt)['msg'])                   # người điều hành nhận tên mới
+        tai_lieu.quet(KHO, db)
+        self.assertEqual(d('Cong ty/Khach/Bao gia An.xlsx')['chu'], '')             # Khach không phải bàn nào
+        tt = ph.kiem(None, now + 2760)
+        self.assertEqual((tt['doi_ten'], [w for w in ph.can_de_y(tt, now + 2760) if w['ma'].startswith(('drive-ten', 'drive-trung'))]), (0, []))
+        self.assertEqual(self.phong().ghim()['Cong ty']['khach'], 'Khach')         # máy chủ bật lại vẫn nhớ
+        self.assertNotIn('Khach', json.dumps([tt, ph.the(tt, now + 2760)], ensure_ascii=False))    # thẻ đi cả về máy nhân viên: không tên thư mục
 
     def test_so_cu_mot_thu_muc_van_doc_duoc(self):
         os.makedirs(self.goc, exist_ok=True)

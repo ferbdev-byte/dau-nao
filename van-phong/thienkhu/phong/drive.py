@@ -24,6 +24,12 @@ Gmail thường thì người tạo file vẫn xoá được file của mình, n
 trong một ngày (bị xoá hay chuyển ra ngoài) thì báo người điều hành; bản đã kéo về vẫn còn trên máy chủ. File trong thư mục con trùng tên một bàn
 (hay ghi trong drive_ban của cau-hinh.json) là của bàn đó trong mục lục.
 
+Tên không phải bằng chứng. Người có quyền sửa một thư mục thì đổi được tên nó, nên trước mỗi lượt kéo máy liệt kê các thư mục con kèm mã Drive và
+ghim tên lúc thấy mỗi mã lần đầu. Thư mục bị đổi tên thì file trong đó vẫn tính theo tên đã ghim (vẫn của bàn cũ) và người điều hành được báo; chính
+họ đổi có chủ ý thì bấm Nhận tên mới. Hai thư mục cùng tên thì file trong đó không của bàn nào cho tới khi đổi tên một cái.
+
+File chạy được (.exe, .bat, .js, .msi... theo tai_lieu.DUOI_CHAY) không được kéo về: không nằm trên máy chủ, không ai lấy được.
+
 Mục lục. File kéo về vào sổ mục lục (thienkhu/tai_lieu.py, khu 'drive') và không đi qua đầu não: tên là tên file trên Drive, mục đoán từ tên.
 File lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì người điều hành duyệt mới đưa. Thẻ chỉ có số đếm, không tên file hay tên thư mục:
 thẻ đi cả về máy nhân viên.
@@ -36,7 +42,7 @@ import time
 import unicodedata
 
 from . import THAP, VUA, Phong
-from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, chuan
+from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, DUOI_CHAY, _gon_ten, chuan
 
 GOC, CU, SO, MA = DRIVE_GOC, '_Drive-cu', DRIVE_SO, DRIVE_MA
 HAN_DANG_NHAP = 300          # giây chờ người điều hành đăng nhập Google trong trình duyệt
@@ -51,6 +57,7 @@ MOI = 60                     # file vừa lấy riêng về trong ngần này gi
 LINK_GIU = 120               # kết quả một lần lấy theo link dùng lại được trong ngần này giây
 _MA_DRIVE = re.compile(r'^[A-Za-z0-9_\-]{10,100}$')
 _DAC_BIET = '<>:"|?*\\'
+BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
 
 
 def ten_thu_muc(chuoi):
@@ -161,8 +168,8 @@ class TaiLieuDrive(Phong):
         self.gio, self.lap, self.gio_lam, self.mo, self.nhat_ky, self.bao_loi = gio, int(lap or 0), gio_lam, mo, nhat_ky, bao_loi or (lambda: None)
         self.xong = xong          # xong(): đã chuyển trọn Drive lên máy chủ thì thôi kéo, link chỉ giao bản đã có
         self.goc, self.cu = os.path.join(kho, 'Luu-tru', GOC), os.path.join(kho, 'Luu-tru', CU)
-        self._so, self._dem, self._ngay, self._ban_ma = None, None, '', None
-        self._keo, self._noi_khoa, self._link_khoa = threading.Lock(), threading.Lock(), threading.Lock()
+        self._so, self._dem, self._ngay, self._ban_ma, self._bang = None, None, '', None, None
+        self._keo, self._noi_khoa, self._link_khoa, self._so_khoa = threading.Lock(), threading.Lock(), threading.Lock(), threading.RLock()
         self._noi = {'tt': '', 'loi': '', 'link': ''}       # tt: rỗng, 'dang-cho', 'loi'
         self._xin_keo, self._da_noi, self._xong_keo = False, False, 0.0
         self._link, self._moi = {}, {}                     # mã file -> {'luc', 'xong'} của một lần lấy theo link; mã file -> lúc vừa lấy riêng về
@@ -183,15 +190,81 @@ class TaiLieuDrive(Phong):
                 nguon = [{'ten': cu, 'duong': cu, 'noi': 'toi', 'dich': ten_dich(cu)}]
             mat = [x for x in (j.get('mat') if isinstance(j.get('mat'), list) else []) if isinstance(x, dict) and isinstance(x.get('so'), int)
                    and isinstance(x.get('luc'), (int, float)) and isinstance(x.get('thu'), str) and isinstance(x.get('dich'), str)]
-            self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}, 'mat': mat[-500:]}
+            ghim = {}
+            for dich, bang in (j.get('ghim') if isinstance(j.get('ghim'), dict) else {}).items():
+                if isinstance(bang, dict):
+                    ghim[str(dich)] = {k: {'goc': v['goc'], 'ten': v['ten']} for k, v in bang.items() if _MA_DRIVE.match(str(k)) and isinstance(v, dict)
+                                       and isinstance(v.get('goc'), str) and isinstance(v.get('ten'), str) and v['goc'] and v['ten']}
+            self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}, 'mat': mat[-500:],
+                        'ghim': ghim}
         return self._so
 
     def _ghi_so(self):
-        os.makedirs(self.goc, exist_ok=True)
-        p = os.path.join(self.goc, SO)
-        with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(dict(self._so, v=2), f, ensure_ascii=False)
-        os.replace(p + '.tmp', p)
+        with self._so_khoa:
+            os.makedirs(self.goc, exist_ok=True)
+            p = os.path.join(self.goc, SO)
+            with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+                json.dump(dict(self._so, v=2), f, ensure_ascii=False)
+            os.replace(p + '.tmp', p)
+
+    # ---------- ghim thư mục con theo mã Drive ----------
+    def ghim(self):
+        """{thư mục ở kho: {tên thư mục con đã gọn: tên ghim, hay None khi hai thư mục đang trùng tên}} theo lượt liệt kê gần nhất.
+        Mục lục (tai_lieu.DRIVE_GHIM) gọi cho mỗi file nên giữ sẵn, chỉ dựng lại khi bảng ghim đổi."""
+        b = self._bang
+        if b is None:
+            b = {}
+            with self._so_khoa:
+                for dich, bang in self._doc_so()['ghim'].items():
+                    m = {}
+                    for x in bang.values():
+                        k = _gon_ten(x['ten'])
+                        m[k] = None if k in m else x['goc']
+                    b[dich] = m
+            self._bang = b
+        return b
+
+    def doi_ten(self):
+        """Thư mục con đang mang tên khác tên đã ghim: [(thư mục ở kho, mã, tên ghim, tên hiện giờ)]."""
+        return [(dich, i, x['goc'], x['ten']) for dich, bang in sorted(self._doc_so()['ghim'].items()) for i, x in sorted(bang.items())
+                if _gon_ten(x['ten']) != _gon_ten(x['goc'])]
+
+    def trung_ten(self):
+        """Tên thư mục con đang có hai thư mục trở lên mang: [(thư mục ở kho, tên)]."""
+        ra = []
+        for dich, bang in sorted(self._doc_so()['ghim'].items()):
+            dem = {}
+            for x in bang.values():
+                dem.setdefault(_gon_ten(x['ten']), []).append(x['ten'])
+            ra += [(dich, v[0]) for _k, v in sorted(dem.items()) if len(v) > 1]
+        return ra
+
+    def _ghim_thu_muc(self, rc, ng):
+        """Liệt kê các thư mục con của một thư mục đã chọn kèm mã Drive; mã mới thì ghim tên đang có, mã cũ giữ tên đã ghim."""
+        ma, ra = self._chay_ra(self.lenh_thu_muc(rc, ng), 300)
+        j = self._json(ra) if ma == 0 else None
+        if not isinstance(j, list):
+            return
+        moi = {x['ID']: x['Name'] for x in j if isinstance(x, dict) and x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or ''))
+               and isinstance(x.get('Name'), str) and x['Name']}
+        with self._so_khoa:
+            cu = self._doc_so()['ghim'].get(ng['dich'], {})
+            self._so['ghim'][ng['dich']] ={i: {'goc': cu[i]['goc'] if i in cu else ten, 'ten': ten} for i, ten in moi.items()}
+            self._bang = None
+
+    def _nhan_ten(self):
+        """Người điều hành nhận tên mới của các thư mục bị đổi tên: ghim lại theo tên đang có."""
+        n = 0
+        with self._so_khoa:
+            for bang in self._doc_so()['ghim'].values():
+                for x in bang.values():
+                    if _gon_ten(x['ten']) != _gon_ten(x['goc']):
+                        x['goc'] = x['ten']
+                        n += 1
+            self._bang = None
+            if n:
+                self._ghi_so()
+        return n
 
     def _doc_ma(self):
         if self._ban_ma is None:
@@ -233,14 +306,19 @@ class TaiLieuDrive(Phong):
         """Lệnh rclone cho một lượt kéo một thư mục. `copy` không xoá gì ở đích; bản bị thay được chuyển vào thư mục của ngày hôm đó trước khi bản mới vào."""
         ng = self._nguon_cu(ng)
         return [rc, 'copy', self._o(ng), os.path.join(self.goc, ng['dich']), '--backup-dir', os.path.join(self.cu, ngay, ng['dich']),
-                '--drive-export-formats', XUAT, '--drive-skip-shortcuts', '--transfers', '4'] + self._co(ng) + self._nk()
+                '--drive-export-formats', XUAT, '--drive-skip-shortcuts', '--transfers', '4'] + BO_CHAY + self._co(ng) + self._nk()
 
     def lenh_liet_ke(self, rc, ng):
         """Danh sách mọi file của một thư mục, kèm mã Drive của từng file (mã nằm trong link)."""
-        return [rc, 'lsjson', self._o(ng), '-R', '--files-only', '--no-mimetype', '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + self._co(ng) + self._nk()
+        return [rc, 'lsjson', self._o(ng), '-R', '--files-only', '--no-mimetype', '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + BO_CHAY + self._co(ng) + self._nk()
+
+    def lenh_thu_muc(self, rc, ng):
+        """Các thư mục con ngay dưới một thư mục đã chọn, kèm mã Drive (mã không đổi khi thư mục bị đổi tên)."""
+        return [rc, 'lsjson', self._o(ng), '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'] + self._co(ng) + self._nk()
 
     def lenh_lay_mot(self, rc, ng, ds, ngay):
-        """Lấy riêng vài file của một thư mục (đường dẫn ghi trong file `ds`), không đi hết thư mục."""
+        """Lấy riêng vài file của một thư mục (đường dẫn ghi trong file `ds`), không đi hết thư mục. Chỉ lấy file có mã trong _ma.json,
+        mà lệnh liệt kê đã bỏ file chạy được, nên không cần lọc thêm ở đây."""
         return [rc, 'copy', self._o(ng), os.path.join(self.goc, ng['dich']), '--files-from-raw', ds, '--no-traverse', '--backup-dir', os.path.join(self.cu, ngay, ng['dich']),
                 '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + self._co(ng) + self._nk()
 
@@ -344,6 +422,8 @@ class TaiLieuDrive(Phong):
                 pass
         ma_chung, ban = 0, self._doc_ma()
         for ng in nguon:
+            if self.chay_ra:
+                self._ghim_thu_muc(rc, ng)          # trước khi kéo: file vào kho thì thư mục con đã có tên ghim
             ma = self._chay(self.lenh_keo(rc, ng, ngay), 3600)
             ma_chung = ma_chung or ma
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
@@ -362,6 +442,9 @@ class TaiLieuDrive(Phong):
             self._ghi_ma({k: v for k, v in ban.items() if v[0] in giu})
         except OSError:
             self.bao_loi()
+        with self._so_khoa:
+            self._so['ghim'] = {k: v for k, v in self._so['ghim'].items() if k in giu}
+            self._bang = None
         self._so['lan'] = {'luc': int(now), 'ma': ma_chung, 'ngay': ngay}
         self._so['mat'] = [x for x in self._so.get('mat') or [] if now - x['luc'] < GIU_MAT][-500:]
         self._dem, self._xong_keo = None, time.time()
@@ -397,7 +480,7 @@ class TaiLieuDrive(Phong):
         lan = so['lan']
         return {'rclone': bool(rc), 'noi': co, 'cho_noi': self._noi['tt'] == 'dang-cho', 'loi_noi': self._noi['loi'][:160], 'chon': bool(so['nguon']),
                 'so_nguon': len(so['nguon']), 'dang': self._keo.locked(), 'lan': lan['luc'], 'ma': lan['ma'], 'tong': self._dem[0], 'cu': self._dem[1],
-                'co_dich': self._dem[0] > 0, 'kiem': now,
+                'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()),
                 'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0}      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
 
     # ---------- lấy theo link ----------
@@ -529,6 +612,13 @@ class TaiLieuDrive(Phong):
                 % ('“%s”' % (t or d) if t else '“%s” (thư mục gốc)' % d, n),
                 'goi_y': 'Máy chủ vẫn giữ bản đã kéo về trong Luu-tru\\_Drive. Hỏi người làm trong thư mục đó; xoá nhầm thì lấy lại từ thùng rác Drive hay từ máy chủ.'}
                for (d, t), n in sorted(self.mat_trong_ngay(now).items()) if n >= NGUONG_MAT]
+        mat += [{'muc': VUA, 'ma': 'drive-ten-%s' % i, 'text': 'Trên Google Drive, thư mục “%s” bị đổi tên thành “%s”. Máy chủ vẫn tính file trong đó theo tên cũ “%s”.'
+                 % (goc, ten, goc), 'lenh': 'nhan-ten', 'nut': 'Nhận tên mới',
+                 'goi_y': 'Người điều hành đổi có chủ ý (ví dụ đặt cho trùng tên bàn) thì bấm Nhận tên mới. Không thì đổi lại tên cũ trên Drive và hỏi người làm trong thư mục đó.'}
+                for _d, i, goc, ten in self.doi_ten()]
+        mat += [{'muc': VUA, 'ma': 'drive-trung-%s' % _gon_ten(d + '-' + t)[-26:], 'text': 'Trên Google Drive có hai thư mục cùng tên “%s” trong “%s”. File trong đó chưa tính là của bàn nào.' % (t, d),
+                 'goi_y': 'Đổi tên một trong hai thư mục trên Drive. Trong lúc chờ, các bàn không thấy file trong thư mục này.'}
+                for d, t in self.trung_ten()]
         if tt.get('lan') and tt.get('ma') != 0:
             return mat + [{'muc': VUA, 'ma': 'drive-hong', 'text': 'Lần kéo tài liệu từ Google Drive gần nhất không xong.',
                      'goi_y': 'Mã 3 là sai tên thư mục: chọn lại. Mã khác thường do mạng; bấm kéo lại, còn hỏng thì xem nhật ký rclone.', 'lenh': 'keo', 'nut': 'Kéo lại'}]
@@ -542,8 +632,8 @@ class TaiLieuDrive(Phong):
         if not tt.get('noi'):
             return ([('noi', 'Đăng nhập Google để đọc tài liệu')] if self.chay_noi else []) + ([('mo-link', 'Mở lại trang đăng nhập')] if tt.get('cho_noi') and self.mo else [])
         chon = [('chon', 'Chọn thư mục Drive', 'Gõ tên thư mục trên Google Drive chứa tài liệu của công ty (nhiều thư mục thì cách nhau bằng dấu ;):')]
-        return ([('keo', 'Kéo về ngay')] if tt.get('chon') and not tt.get('dang') else []) + ([('mo', 'Mở thư mục đã kéo về')] if tt.get('co_dich') and self.mo else []) + chon + [
-            ('ngat', 'Ngắt phần đọc tài liệu')]
+        return ([('keo', 'Kéo về ngay')] if tt.get('chon') and not tt.get('dang') else []) + ([('mo', 'Mở thư mục đã kéo về')] if tt.get('co_dich') and self.mo else []) + (
+            [('nhan-ten', 'Nhận tên mới của thư mục Drive')] if tt.get('doi_ten') else []) + chon + [('ngat', 'Ngắt phần đọc tài liệu')]
 
     def _dang_nhap(self, rc):
         loi = ''
@@ -609,6 +699,9 @@ class TaiLieuDrive(Phong):
                 return {'error': 'Chưa kéo được file nào về.'}
             self.mo(self.goc)
             return {'msg': 'Đã mở thư mục tài liệu kéo về trên màn hình máy host.'}
+        if lenh == 'nhan-ten':
+            n = self._nhan_ten()
+            return {'msg': 'Đã nhận tên mới cho %d thư mục. File trong đó tính theo tên mới từ lượt quét mục lục kế.' % n} if n else {'error': 'Không còn thư mục nào bị đổi tên.'}
         if lenh == 'ngat':
             ma = self._chay([rc, 'config', 'delete', self.remote], 30)
             return {'msg': 'Đã gỡ lần đăng nhập đọc tài liệu khỏi máy host. File đã kéo về vẫn nguyên. Muốn thu hồi hẳn quyền thì vào tài khoản Google, mục ứng dụng có quyền truy cập, gỡ rclone.',
