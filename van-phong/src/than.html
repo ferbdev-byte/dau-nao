@@ -354,61 +354,90 @@
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2 class="vh">Bàn Việc trên máy này</h2>
           <ul class="may-tt" id="may-tt" aria-label="Tình trạng máy này"></ul>
+          <section class="khoi may-vd" id="vd" aria-labelledby="may-vd-t" hidden><header class="khoi-dau"><h3 id="may-vd-t">Máy này đang gặp chuyện</h3></header>
+            <div class="khoi-than"><ul class="ng-ds" id="vd-ds"></ul><p class="may-phu">Người điều hành đã được báo tự động; tên file của bạn không gửi đi.</p></div></section>
           <div class="chung-tay" id="chung-tay" hidden>
             <p>Bàn Việc chưa tìm thấy thư mục Chung của công ty trên máy này, nên chưa có việc của bàn, mẫu sổ và bản cập nhật. Nếu Syncthing trên máy này đã có thư mục Chung: mở Syncthing, bấm vào thư mục Chung, chép dòng Đường dẫn rồi dán vào đây.</p>
             <div><input type="text" id="chung-o" maxlength="400" spellcheck="false" placeholder="Ví dụ: C:\Users\Lan\Chung" aria-label="Đường dẫn thư mục Chung trên máy này"><button type="button" class="btn go" id="chung-nut">Dùng thư mục này</button></div>
           </div>
-          <div class="may-hai">
-            <section class="khoi" aria-labelledby="may-tl-t"><header class="khoi-dau"><h3 id="may-tl-t">Trợ lý của tôi</h3></header><ul class="tn" id="tram-tn"></ul></section>
-            <section class="khoi may-gy" aria-labelledby="may-gy-t"><header class="khoi-dau"><h3 id="may-gy-t">Góp ý cho người điều hành</h3></header>
-            <form class="gy" id="gy-f" novalidate>
-              <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
-              <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
-              <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
-            </form>
-              <ul class="qd" id="gy-ds"></ul>
-            </section>
+          <div class="may-luoi">
+            <div class="may-cot">
+              <section class="khoi" id="hg" aria-labelledby="may-hg-t" hidden><header class="khoi-dau"><h3 id="may-hg-t">Gửi lên máy chủ</h3><button type="button" class="btn" id="hg-mo">Mở thư mục</button></header>
+                <div class="khoi-than">
+                  <p class="may-phu">Bỏ file vào thư mục Gửi lên máy chủ (lối tắt trên Desktop), hay chuột phải vào file, chọn Gửi tới, Gửi lên máy chủ.</p>
+                  <p class="dr-tt" id="hg-tt" role="status"></p>
+                  <p class="dr-tt hg-giu" id="hg-giu" role="alert" hidden></p>
+                  <ul class="ng-ds" id="hg-ds"></ul>
+                  <div class="may-hang"><label class="may-bat"><input type="checkbox" id="hg-tu"> Tự gửi mỗi ngày lúc <span id="hg-gio">16:30</span></label><button type="button" class="btn go" id="hg-gui">Gửi ngay</button></div>
+                  <div class="may-da" id="hg-da-k" hidden><h4>Đã gửi gần đây</h4><p class="may-phu">Gửi nhầm thì bấm Rút lại: máy chủ bỏ bản của nó và mọi bản cũ, file của bạn cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ.</p>
+                    <ul class="ng-ds" id="hg-da"></ul></div>
+                  <details class="may-cach"><summary>Cách dùng</summary><ul>
+                    <li>Bàn Việc chỉ đưa lên máy chủ file trong thư mục làm việc. File để chỗ khác (Desktop, Tải về...) thì bỏ vào thư mục Gửi lên máy chủ.</li>
+                    <li>Chưa gửi thì chưa lên: bỏ nhầm thì lấy ra là xong. Gửi rồi thì file chuyển đi, danh sách nằm trong file “_Đã gửi lên máy chủ.txt” ở đó.</li>
+                    <li>File đang ở Zalo hay Tải về: chuột phải vào file, chọn Gửi tới (Send to), Gửi lên máy chủ. File được chép vào đó, bản gốc để nguyên.</li>
+                    <li>Gửi file trùng tên với file đã gửi thì không đè: file mới thêm (2) vào tên.</li>
+                    <li>Đừng bỏ file thẳng vào thư mục làm việc: ở đó file lên máy chủ ngay.</li></ul></details>
+                </div>
+              </section>
+              <section class="khoi" aria-labelledby="may-dr-t"><header class="khoi-dau"><h3 id="may-dr-t">Google Drive của tôi</h3></header>
+                <div class="khoi-than">
+                  <p class="may-phu">Lấy tài liệu người khác giao lại cho bạn qua Google Drive (ví dụ người nghỉ việc) về máy chủ công ty.</p>
+                  <p class="dr-tt" id="dr-tt" role="status"></p>
+                  <div id="dr-lk" hidden><label class="may-phu" for="dr-lk-in">Lấy đúng thư mục được giao lại: dán link thư mục trên Drive (chỉ thư mục đó và mọi thứ bên trong được lấy, không lấy gì khác)</label>
+                    <div class="may-hang"><input id="dr-lk-in" type="url" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"><button type="button" class="btn go" id="dr-lk-them">Lấy thư mục này</button></div>
+                    <ul class="ng-ds" id="dr-lk-ds" aria-label="Thư mục lấy theo link"></ul></div>
+                  <ul class="ng-ds" id="dr-ng" aria-label="Ai đã chia sẻ cho bạn"></ul>
+                  <div class="may-hang"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
+                  <details class="may-cach"><summary>Cách dùng</summary><ul>
+                    <li>Nối một lần, rồi bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn.</li>
+                    <li>Các thư mục người đó chia sẻ được chép thành file thật vào thư mục Google-Drive và lưu trên máy chủ công ty, kể cả khi người giao đã đóng tài khoản.</li>
+                    <li>Drive riêng của bạn và file người khác chia sẻ cho bạn thì không lấy.</li></ul></details>
+                </div>
+              </section>
+            </div>
+            <div class="may-cot">
+              <section class="khoi" aria-labelledby="may-tl-t"><header class="khoi-dau"><h3 id="may-tl-t">Trợ lý của tôi</h3></header><ul class="tn" id="tram-tn"></ul></section>
+              <section class="khoi may-log" aria-labelledby="may-log-t"><header class="khoi-dau"><h3 id="may-log-t">Vừa xảy ra trên máy này</h3></header><ol class="log" id="tram-log"></ol></section>
+              <section class="khoi may-gy" aria-labelledby="may-gy-t"><header class="khoi-dau"><h3 id="may-gy-t">Góp ý cho người điều hành</h3></header>
+                <form class="gy" id="gy-f" novalidate>
+                  <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
+                  <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
+                  <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
+                </form>
+                <ul class="qd" id="gy-ds"></ul>
+              </section>
+            </div>
           </div>
-          <section class="khoi may-drive" aria-labelledby="may-dr-t"><header class="khoi-dau"><h3 id="may-dr-t">Google Drive của tôi</h3></header>
-            <p class="fine">Nối một lần, rồi bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn (ví dụ người nghỉ việc): các thư mục người đó chia sẻ được chép thành file thật vào thư mục Google-Drive và lưu trên máy chủ công ty, kể cả khi người giao đã đóng tài khoản. Drive riêng của bạn và file người khác chia sẻ cho bạn thì không lấy.</p>
-            <p class="dr-tt" id="dr-tt" role="status"></p>
-            <div id="dr-lk" hidden><label class="fine" for="dr-lk-in">Lấy đúng thư mục được giao lại: dán link thư mục trên Drive (chỉ thư mục đó và mọi thứ bên trong được lấy, không lấy gì khác)</label>
-              <div class="nut2"><input id="dr-lk-in" type="url" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"><button type="button" class="btn go" id="dr-lk-them">Lấy thư mục này</button></div>
-              <ul class="ng-ds" id="dr-lk-ds" aria-label="Thư mục lấy theo link"></ul></div>
-            <ul class="ng-ds" id="dr-ng" aria-label="Ai đã chia sẻ cho bạn"></ul>
-            <div class="nut2"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
+          <section class="may-hoi" aria-labelledby="may-hoi-t"><h3 id="may-hoi-t">Gặp chuyện thì làm gì</h3>
+            <div class="hoi-luoi">
+              <section class="hoi-nhom" aria-label="Gửi file lên máy chủ"><h4>Gửi file lên máy chủ</h4>
+                <details><summary>Lỡ bỏ nhầm file vào Gửi lên máy chủ</summary><p>Chưa tới giờ gửi thì mở thư mục Gửi lên máy chủ và lấy file ra là xong, chưa có gì lên máy chủ.</p></details>
+                <details><summary>Đã gửi nhầm file lên máy chủ</summary><p>Ở mục Gửi lên máy chủ phía trên, phần Đã gửi gần đây, bấm Rút lại cạnh file đó. Máy chủ bỏ bản của nó và mọi bản cũ; file của bạn không mất, được cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ. Nếu đã có người lấy file đó về máy họ, báo người điều hành.</p></details>
+                <details><summary>Lỡ kéo cả thư mục ảnh hay rất nhiều file</summary><p>Lượt quá 200 file, quá 1 GB hay gần toàn ảnh thì Bàn Việc không tự gửi lúc 16:30 mà báo ở mục Gửi lên máy chủ. Mở thư mục, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.</p></details>
+                <details><summary>Sửa file rồi, muốn máy chủ có bản mới</summary><p>Bỏ file đã sửa vào Gửi lên máy chủ, giữ nguyên tên. Gửi đi thì máy chủ thay bản cũ bằng bản mới; bản cũ máy chủ vẫn giữ trong lịch sử.</p></details>
+                <details><summary>Máy tắt lúc 16:30</summary><p>Không sao: lần mở máy sau Bàn Việc tự gửi bù những file đang chờ.</p></details>
+                <details><summary>Không biết file đã gửi đi đâu</summary><p>Mở file “_Đã gửi lên máy chủ.txt” trong thư mục Gửi lên máy chủ: ghi từng file đã gửi và giờ gửi, mới nhất ở trên.</p></details>
+              </section>
+              <section class="hoi-nhom" aria-label="Tìm và lấy tài liệu"><h4>Tìm và lấy tài liệu</h4>
+                <details><summary>Tìm tài liệu mà không ra</summary><p>Tả khác đi: tên khách, số hợp đồng, địa chỉ, hay tả nội dung. File vừa gửi cần vài phút mới tìm được. Chắc chắn có mà vẫn không thấy thì hỏi người điều hành: có thể file thuộc mảng bạn chưa được giao.</p></details>
+                <details><summary>Tìm mà chờ lâu</summary><p>Gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút. Không cần bấm lại.</p></details>
+                <details><summary>Lấy file về, sửa xong, muốn mọi người có bản mới</summary><p>File lấy về nằm trong Tai-lieu-nhan trên máy bạn; sửa ở đó thì người khác chưa thấy. Bỏ bản đã sửa vào Gửi lên máy chủ để máy chủ có bản mới.</p></details>
+              </section>
+              <section class="hoi-nhom" aria-label="Xoá nhầm và giấy tờ riêng"><h4>Xoá nhầm và giấy tờ riêng</h4>
+                <details><summary>Xoá nhầm file trong thư mục làm việc</summary><p>Máy chủ còn giữ bản cũ. Bàn Việc báo ở mục File đã xoá trên thẻ này; bấm Lấy lại.</p></details>
+                <details><summary>Giấy tờ riêng tư (lương, căn cước, hồ sơ nhân sự)</summary><p>Không cần cho công việc thì đừng gửi. Đã gửi thì máy chủ không đưa nội dung cho AI đọc, và chỉ người được giao đúng mảng đó cùng người điều hành thấy.</p></details>
+              </section>
+              <section class="hoi-nhom" aria-label="Tài khoản và máy"><h4>Tài khoản và máy</h4>
+                <details><summary>Quên mật khẩu Bàn Việc hay bị khoá vì gõ sai</summary><p>Báo người điều hành cấp mật khẩu tạm, rồi đặt mật khẩu mới của riêng bạn.</p></details>
+                <details><summary>Mất máy, máy hỏng hay đổi máy mới</summary><p>Báo người điều hành ngay để khoá máy cũ. Giấy tờ đã gửi vẫn nằm trên máy chủ; máy mới cài Bàn Việc và nối lại là có.</p></details>
+                <details><summary>Máy chủ không trả lời</summary><p>Kiểm mạng của máy. File trong Gửi lên máy chủ vẫn nằm chờ, không mất; có mạng lại là gửi.</p></details>
+              </section>
+            </div>
           </section>
-          <section class="khoi may-vd" id="vd" aria-labelledby="may-vd-t" hidden><header class="khoi-dau"><h3 id="may-vd-t">Máy này đang gặp chuyện</h3></header>
-            <ul class="ng-ds" id="vd-ds"></ul><p class="fine">Người điều hành đã được báo tự động; tên file của bạn không gửi đi.</p></section>
-          <section class="khoi may-drive" id="hg" aria-labelledby="may-hg-t" hidden><header class="khoi-dau"><h3 id="may-hg-t">Gửi lên máy chủ</h3></header>
-            <p class="fine">Bàn Việc chỉ đưa lên máy chủ file trong thư mục làm việc. File để chỗ khác (Desktop, Tải về...) thì bỏ vào thư mục Gửi lên máy chủ (lối tắt trên Desktop). Chưa gửi thì chưa lên: bỏ nhầm thì lấy ra là xong. Gửi rồi thì file chuyển đi, xem danh sách trong file “_Đã gửi lên máy chủ.txt” ở đó. File đang ở Zalo hay Tải về thì bấm chuột phải vào file, chọn Gửi tới (Send to), Gửi lên máy chủ: file được chép vào đó, bản gốc để nguyên. Gửi file trùng tên với file đã gửi thì không đè: file mới thêm (2) vào tên. Đừng bỏ file thẳng vào thư mục làm việc: ở đó file lên máy chủ ngay.</p>
-            <p class="dr-tt" id="hg-tt" role="status"></p>
-            <p class="dr-tt hg-giu" id="hg-giu" role="alert" hidden></p>
-            <ul class="ng-ds" id="hg-ds"></ul>
-            <label class="fine"><input type="checkbox" id="hg-tu"> Tự gửi mỗi ngày lúc <span id="hg-gio">16:30</span></label>
-            <div class="nut2"><button type="button" class="btn go" id="hg-gui">Gửi ngay</button><button type="button" class="btn" id="hg-mo">Mở thư mục</button></div>
-            <div id="hg-da-k" hidden><p class="fine">Đã gửi gần đây. Gửi nhầm thì bấm Rút lại: máy chủ bỏ bản của nó và mọi bản cũ, file của bạn cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ.</p>
-              <ul class="ng-ds" id="hg-da"></ul></div>
-          </section>
-          <section class="khoi may-log" aria-labelledby="may-log-t"><header class="khoi-dau"><h3 id="may-log-t">Vừa xảy ra trên máy này</h3></header><ol class="log" id="tram-log"></ol></section>
-          <section class="khoi may-hoi" aria-labelledby="may-hoi-t"><header class="khoi-dau"><h3 id="may-hoi-t">Gặp chuyện thì làm gì</h3></header>
-            <details><summary>Lỡ bỏ nhầm file vào Gửi lên máy chủ</summary><p>Chưa tới giờ gửi thì mở thư mục Gửi lên máy chủ và lấy file ra là xong, chưa có gì lên máy chủ.</p></details>
-            <details><summary>Đã gửi nhầm file lên máy chủ</summary><p>Ở mục Gửi lên máy chủ phía trên, phần Đã gửi gần đây, bấm Rút lại cạnh file đó. Máy chủ bỏ bản của nó và mọi bản cũ; file của bạn không mất, được cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ. Nếu đã có người lấy file đó về máy họ, báo người điều hành.</p></details>
-            <details><summary>Lỡ kéo cả thư mục ảnh hay rất nhiều file</summary><p>Lượt quá 200 file, quá 1 GB hay gần toàn ảnh thì Bàn Việc không tự gửi lúc 16:30 mà báo ở mục Gửi lên máy chủ. Mở thư mục, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.</p></details>
-            <details><summary>Sửa file rồi, muốn máy chủ có bản mới</summary><p>Bỏ file đã sửa vào Gửi lên máy chủ, giữ nguyên tên. Gửi đi thì máy chủ thay bản cũ bằng bản mới; bản cũ máy chủ vẫn giữ trong lịch sử.</p></details>
-            <details><summary>Máy tắt lúc 16:30</summary><p>Không sao: lần mở máy sau Bàn Việc tự gửi bù những file đang chờ.</p></details>
-            <details><summary>Không biết file đã gửi đi đâu</summary><p>Mở file “_Đã gửi lên máy chủ.txt” trong thư mục Gửi lên máy chủ: ghi từng file đã gửi và giờ gửi, mới nhất ở trên.</p></details>
-            <details><summary>Tìm tài liệu mà không ra</summary><p>Tả khác đi: tên khách, số hợp đồng, địa chỉ, hay tả nội dung. File vừa gửi cần vài phút mới tìm được. Chắc chắn có mà vẫn không thấy thì hỏi người điều hành: có thể file thuộc mảng bạn chưa được giao.</p></details>
-            <details><summary>Tìm mà chờ lâu</summary><p>Gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút. Không cần bấm lại.</p></details>
-            <details><summary>Lấy file về, sửa xong, muốn mọi người có bản mới</summary><p>File lấy về nằm trong Tai-lieu-nhan trên máy bạn; sửa ở đó thì người khác chưa thấy. Bỏ bản đã sửa vào Gửi lên máy chủ để máy chủ có bản mới.</p></details>
-            <details><summary>Xoá nhầm file trong thư mục làm việc</summary><p>Máy chủ còn giữ bản cũ. Bàn Việc báo ở mục File đã xoá trên thẻ này; bấm Lấy lại.</p></details>
-            <details><summary>Giấy tờ riêng tư (lương, căn cước, hồ sơ nhân sự)</summary><p>Không cần cho công việc thì đừng gửi. Đã gửi thì máy chủ không đưa nội dung cho AI đọc, và chỉ người được giao đúng mảng đó cùng người điều hành thấy.</p></details>
-            <details><summary>Quên mật khẩu Bàn Việc hay bị khoá vì gõ sai</summary><p>Báo người điều hành cấp mật khẩu tạm, rồi đặt mật khẩu mới của riêng bạn.</p></details>
-            <details><summary>Mất máy, máy hỏng hay đổi máy mới</summary><p>Báo người điều hành ngay để khoá máy cũ. Giấy tờ đã gửi vẫn nằm trên máy chủ; máy mới cài Bàn Việc và nối lại là có.</p></details>
-            <details><summary>Máy chủ không trả lời</summary><p>Kiểm mạng của máy. File trong Gửi lên máy chủ vẫn nằm chờ, không mất; có mạng lại là gửi.</p></details>
-          </section>
-          <details class="ban-moi" id="tram-moi"><summary id="tram-moi-ten">Bàn Việc</summary><div id="tram-moi-ds"></div></details>
-          <div class="nut2 may-nut"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn nguy" id="tram-dung">Thoát Bàn Việc</button></div>
+          <footer class="may-chan">
+            <details class="ban-moi" id="tram-moi"><summary><span id="tram-moi-ten">Bàn Việc</span><span class="ban-moi-mo">Có gì mới</span></summary><div id="tram-moi-ds"></div></details>
+            <div class="may-nut"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn nguy" id="tram-dung">Thoát Bàn Việc</button></div>
+          </footer>
         </section>
       </div>
     </div>

@@ -108,13 +108,35 @@
 .may-tt .nd>span{font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
 .may-tt .duong{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 .may-tt .btn{flex:none;height:28px;font-size:12.5px;padding:0 12px}
-.may-hai{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:16px}
-.may-hai .tn{padding:14px 16px 16px;gap:14px}
+/* thẻ Máy này: hai cột (việc với file bên trái, trợ lý, nhật ký, góp ý bên phải), rồi Gặp chuyện thì làm gì theo nhóm, cuối là bản và nút */
+.may-luoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:16px}
+@media (max-width:1000px){.may-luoi{grid-template-columns:1fr}}
+.may-cot{display:flex;flex-direction:column;gap:16px;min-width:0}
+.may-cot>.khoi[hidden]{display:none}
+#may .khoi{background:var(--panel)}
+#may .khoi-dau .btn{height:28px;font-size:12.5px;padding:0 12px}
+.khoi-than{padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.khoi-than>*{margin:0}
+.khoi-than [hidden]{display:none}
+.may-phu{font-size:13px;line-height:1.5;color:var(--muted);max-width:72ch}
+.may-hang{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.may-bat{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;margin-right:auto;cursor:pointer}
+.may-bat input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.may-da h4{margin:4px 0 2px;font-size:13px;font-weight:600}
+.may-cach{font-size:13px;border-top:1px solid var(--hl);padding-top:8px}
+.may-cach summary{cursor:pointer;color:var(--muted);font-weight:500;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.may-cach summary::-webkit-details-marker{display:none}
+.may-cach summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
+.may-cach[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.may-cach summary:hover{color:var(--fg)}
+.may-cach summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.may-cach ul{margin:8px 0 0;padding-left:18px;color:var(--muted);line-height:1.55;display:flex;flex-direction:column;gap:4px;max-width:72ch}
+.may-cot .tn{padding:14px 16px 16px;gap:14px}
 .may-gy .gy{padding:14px 16px 0;margin:0}
-.may-gy .gy select,.may-gy .gy textarea{background:var(--panel);border-radius:8px}
+.may-gy .gy select,.may-gy .gy textarea{background:var(--panel2);border-radius:8px}
 .may-gy .qd{margin:14px 16px 16px}.may-gy .qd:empty{display:none}
-.may-log{margin-top:16px}
-.may-log .log{max-height:340px;overflow-y:auto;padding:8px 12px 10px 4px}
+.may-log .log{max-height:300px;overflow-y:auto;padding:8px 12px 10px 4px}
+.may-log .log li.none{display:block;padding:6px 12px;font-size:13.5px;color:var(--muted)}.may-log .log li.none::before{display:none}.may-log .log li.none:hover{background:none}
 #tram-log .dot{background:var(--accent)}#tram-log .dot.tl{background:var(--tia)}
 #tram-log b{font-weight:600}
 .chi-ba li+li{margin-top:0}
@@ -140,8 +162,35 @@
 .kt-qt .ten b{font-weight:600;font-size:16px}
 .kt-hd{border-radius:12px;background:var(--panel2)}
 .kt-trong{border-radius:12px}
-.ban-moi{margin-top:16px;border-radius:12px;border-color:var(--hl)}
-.may-nut{margin:16px 0 0}
+/* Gặp chuyện thì làm gì: mỗi nhóm một khối, mỗi câu mở ra tại chỗ */
+.may-hoi{margin-top:28px}
+.may-hoi>h3{margin:0 0 12px;font-size:15px;font-weight:600}
+.hoi-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
+.hoi-nhom{border:1px solid var(--hl);border-radius:12px;background:var(--panel);overflow:hidden}
+.hoi-nhom h4{margin:0;padding:12px 16px 8px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.hoi-nhom details{border-top:1px solid var(--hl)}
+.hoi-nhom summary{list-style:none;display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;font-size:14px;font-weight:500;line-height:1.4;transition:background .15s var(--ease)}
+.hoi-nhom summary::-webkit-details-marker{display:none}
+.hoi-nhom summary::after{content:"";flex:none;margin-left:auto;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
+.hoi-nhom details[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.hoi-nhom summary:hover{background:var(--hover)}
+.hoi-nhom summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.hoi-nhom details p{margin:0;padding:0 16px 14px;font-size:13.5px;line-height:1.6;color:var(--muted)}
+.hoi-nhom details[open] summary{color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.hoi-nhom summary::after,.may-cach summary::after{transition:none}}
+/* cuối thẻ: bản đang dùng (mở ra xem có gì mới) bên trái, nút bên phải */
+.may-chan{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin-top:24px;padding-top:16px;border-top:1px solid var(--hl)}
+.may-chan .ban-moi{flex:1 1 320px;margin:0;padding:0;border:0;background:none}
+.may-chan .ban-moi summary{list-style:none;display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:13.5px}
+.may-chan .ban-moi summary::-webkit-details-marker{display:none}
+.ban-moi-mo{font-weight:600;font-size:12.5px;color:var(--accent);display:inline-flex;align-items:center;gap:6px}
+.ban-moi-mo::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
+.may-chan .ban-moi[open] .ban-moi-mo::after{transform:rotate(-135deg) translateY(-1px)}
+.may-chan .ban-moi.trong .ban-moi-mo{display:none}
+.may-chan .ban-moi.trong summary{cursor:default}
+.may-chan #tram-moi-ds{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--hl);max-width:72ch}
+.may-chan #tram-moi-ds b:first-child{margin-top:0}
+.may-nut{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .btn.nguy{color:var(--danger)}
 .btn.nguy:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
 /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; chiều tối nhắc số file đã xoá trong ngày */
@@ -168,9 +217,7 @@
 .xoa-ban{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px}
 .xoa-ban p{flex:1 1 100%;margin:0 0 2px;font-size:12.5px;color:var(--muted)}
 /* Google Drive của người dùng */
-.may-drive{margin-top:16px}.may-drive>.fine{max-width:80ch;margin:0 0 8px;color:var(--muted)}
-.dr-tt{margin:0 0 10px;font-size:14px;line-height:1.5}.dr-tt .loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
-.may-drive [hidden]{display:none}
+.dr-tt{font-size:14px;line-height:1.5}.dr-tt:empty{display:none}.dr-tt .loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
 .ng-ds{margin:4px 0 0;padding:0;list-style:none;max-height:320px;overflow:auto}.ng-ds li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--hl)}
 .ng-ds .nd{flex:1;min-width:0;display:flex;flex-direction:column}.ng-ds .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.ng-ds .tm{font-size:12.5px;color:var(--muted)}.ng-ds .btn{flex:none}.dr-dang{flex:none;font-size:12.5px;font-weight:600;color:var(--ok,#1a7f4b)}
 /* thư mục được chia sẻ: máy chủ giữ bản, bàn nhìn rồi lấy */
@@ -200,6 +247,4 @@
 .ctm-ds .het{padding:8px 12px;font-size:13px;color:var(--muted)}
 #dr-lk-in{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--hl);border-radius:6px;font:inherit;background:transparent;color:inherit}
 .hg-giu{color:var(--wait)}
-.may-hoi details{border-top:1px solid var(--hl);padding:8px 0}.may-hoi details:first-of-type{border-top:0}
-.may-hoi summary{cursor:pointer;font-weight:500}.may-hoi details p{margin:6px 0 0;color:var(--muted);line-height:1.55}
-.may-vd{border-color:var(--wait)}.may-vd .tt{color:var(--wait)}
+.may-vd{margin-top:0;margin-bottom:16px;border-color:color-mix(in srgb,var(--wait) 55%,var(--hl))}.may-vd .tt{color:var(--wait)}.may-vd[hidden]{display:none}
