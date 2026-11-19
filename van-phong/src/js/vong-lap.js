@@ -42,7 +42,7 @@ function loop(now){
     if(r.fig){r.fig.visible=r.online;if(!r.online&&r.P.tip)r.P.tip.visible=false;if(r.online){if(r.star.flare>1.3&&r.P.wave<=0)r.P.wave=1.6;animP(r.P,RT,'type',rdt)}r.scr.color.setHex(r.online?r.e.col:PAL.dim)}r.tether.material.color.setHex(down_?0xe5484d:ink(r.e.col).getHex());r.tether.material.opacity=down_?.6:r.online?.4+r.star.flare*.3:.1}
   for(const m of MODELS){if(!m.star)continue;m.moons.forEach((o,i)=>{const a=RT*(o.userData.busy?2.6:.5)+i*2.1,rr=1.7+i*.2;o.position.set(Math.cos(a)*rr,1.3+Math.sin(a*1.3+i)*.35,.3+Math.sin(a)*rr*.8)});
     m.panel.material.opacity=selected===m.id?1:.92}
-  khoFill(live?24+LIVE.kho.files:40+Math.round(sim.filedTotal*.7));
+  khoFill(live?24+(LIVE.cong_khai?0:LIVE.kho.files):40+Math.round(sim.filedTotal*.7));   /* bàn nhân viên không biết số file trong kho */
   lineBoost=Math.max(0,lineBoost-rdt*.35);bdLine.material.opacity=.26+lineBoost*.45;pointer.material.opacity=.3+lineBoost*.4;
   for(let i=beams.length-1;i>=0;i--){const b=beams[i];b.t-=rdt*.9;b.l.material.opacity=Math.max(0,b.t)*.9;const p=b.l.geometry.attributes.position,A=posOf(b.a),B_=posOf(b.b);p.setXYZ(0,A.x,A.y,A.z);p.setXYZ(1,B_.x,B_.y,B_.z);p.needsUpdate=true;
     if(b.t<=0){scene.remove(b.l);b.l.geometry.dispose();beams.splice(i,1)}}

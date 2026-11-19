@@ -178,41 +178,93 @@ def may_loop():
         time.sleep(20)
 
 
-# ---------- Ban trang thai cho Tram: nhan vien thay van phong 3D tren may minh ----------
-# May chu chi nghe o 127.0.0.1, nen Tram khong goi thang duoc. Thay vao do may chu ghi mot ban trang thai da luoc vao
-# Chung\Claude (thu muc dong bo ve moi may). Ban nay khong co viec cua tung nguoi, ke hoach, dieu can de y, hay nhat ky.
+# ---------- Ban trang thai cho Tram: nhan vien thay van phong tren may minh ----------
+# May chu chi nghe o 127.0.0.1, nen Tram khong goi thang duoc. Thay vao do may chu ghi hai thu:
+# - ban chung Chung\Claude\trang-thai.json (dong bo ve moi may): ban 59 dung moi tu dau, chi chep tung truong trong danh sach duoc phep
+#   cong khai (TT_CONG_KHAI), khong lay ca ban trang thai roi giau bot. Moi ban chi biet: ai dang ket noi, ban nao dang hoat dong,
+#   bao nhieu tro ly dang lam viec, lan lien lac cuoi. Khong co so file, so viec, ten may, viec cua nguoi khac, An Giang, quyen, nhat ky.
+# - phan rieng cua tung ban Nhan-vien\<ban>\_hop-thu\ban-nay.json (chi may cua ban do nhan): ten ban tren may chu, thu muc cua ban, cac may
+#   cua ban (ten, dang noi, lan lien lac cuoi), tro ly va viec cua chinh ban do.
 TT_FILE = os.path.join(KHO, 'Chung', 'Claude', 'trang-thai.json')
 TT = {'khoa': '', 'luc': 0}
+TT_RIENG = {}       # ban -> (khoa, luc) cua lan ghi ban-nay.json gan nhat
+TT_CONG_KHAI = {'': ('v', 'cong_khai', 'luc', 'name', 'org', 'ver', 'conf', 'phong', 'staff'), 'conf': ('nhac_viec',),
+                'phong': ('ma', 'ten', 'mau', 'noi'), 'staff': ('name', 'online', 'hoat_dong', 'tro_ly', 'lien_lac')}
+TT_HOAT_DONG = 300  # Ban Viec bao may-nay.json moi phut: trong nam phut qua co bao thi ban do dang hoat dong
+# Khung trong cho Ban Viec 58 trong luc cac ban tu len 59: dung khung "van phong trong" cua Ban Viec 58 (tram/giao_dien.py van_phong_trong), toan hang so,
+# khong co du lieu that. Ban 58 thieu cac khoa nay thi loi trang. Ban Viec 59 bo qua chung. Ban 60 bo khung nay.
+TT_CU = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'hourly': [0] * 24, 'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0},
+         'brain': {'cli': False, 'active': False, 'busy': False, 'last': 0}, 'backup': {'installed': False, 'last': None},
+         'report': {'last': None, 'last_t': 0, 'today': False}, 'cookie': {'count': 0}, 'models': [],
+         'ao': {'installed': False, 'ok': False, 'project': '', 'projects': []}, 'skills': [], 'vai': [], 'guard': False}
+TT_CU_BAN = {'files': 0, 'bytes': 0, 'today': 0, 'last': 0, 'devices': [], 'agents': [], 'inbox': 0, 'doing': 0, 'done': 0, 'skills': []}
 
 
-def tt_cong_khai():
-    s = mc.web.snapshot(0)
-    for k in ('tasks', 'watch', 'ke_hoach', 'events', 'update'):
-        s[k] = [] if k != 'update' else {}
-    s['quan_ly'] = {'bat': mc.quan_ly.QL_BAT, 'lan_cuoi': 0, 'qd': []}
-    s['kinh_nghiem'] = {'bat': mc.tro_ly.KN_BAT, 'ds': []}      # gop y co the nhac toi giay to rieng cua tung nguoi
-    s['last_event'] = 0
-    for u in s.get('staff', []):
-        u.pop('tai_khoan', None)
-        for a in u.get('agents', []):
-            if a.get('viec'):
-                a['viec'] = 'Đang làm việc' if a.get('active') else 'Đang chờ việc'
-    s['backup'] = dict(s.get('backup') or {}, noi_loi='', noi_link='')   # link dang nhap chi mo duoc tren may chu, khong dua ve may nhan vien
-    return s
+def _tt_hoat_dong(ban, now):
+    try:
+        return now - os.path.getmtime(os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN, 'may-nay.json')) <= TT_HOAT_DONG
+    except OSError:
+        return False
+
+
+def tt_cong_khai(s=None, now=None):
+    """Ban trang thai chung cho moi ban, muc toi thieu: dung moi, chi cac truong trong TT_CONG_KHAI, cong khung trong hang so TT_CU cho Ban Viec 58."""
+    s = mc.web.snapshot(0) if s is None else s
+    now = time.time() if now is None else now
+    staff = []
+    for u in s.get('staff') or []:
+        dv = [d for d in u.get('devices') or [] if isinstance(d, dict)]
+        staff.append({**json.loads(json.dumps(TT_CU_BAN)), 'name': str(u.get('name') or '')[:80], 'online': any(bool(d.get('connected')) for d in dv), 'hoat_dong': _tt_hoat_dong(str(u.get('name') or ''), now),
+                      'tro_ly': sum(1 for a in u.get('agents') or [] if isinstance(a, dict) and a.get('active')),
+                      'lien_lac': int(max([d.get('lien_lac') or 0 for d in dv] or [0]))})
+    return {**json.loads(json.dumps(TT_CU)),
+            'v': 2, 'cong_khai': True, 'luc': int(now), 'name': str(s.get('name') or ''), 'org': str(s.get('org') or ''), 'ver': s.get('ver') or 0,
+            'conf': {'nhac_viec': str((s.get('conf') or {}).get('nhac_viec') or '')},
+            'phong': [{'ma': str(d.get('ma') or ''), 'ten': str(d.get('ten') or ''), 'mau': str(d.get('mau') or ''), 'noi': str(d.get('noi') or '')}
+                      for d in s.get('phong') or [] if isinstance(d, dict)],
+            'staff': staff}
+
+
+def tt_rieng(u, now):
+    """Phan rieng cua mot ban (ban-nay.json trong hop thu cua chinh ban do): khong co gi cua ban khac."""
+    return {'v': 1, 'ten': str(u.get('name') or ''), 'luc': int(now), 'files': u.get('files') or 0, 'bytes': u.get('bytes') or 0, 'today': u.get('today') or 0,
+            'last': u.get('last') or 0, 'inbox': u.get('inbox') or 0, 'doing': u.get('doing') or 0, 'done': u.get('done') or 0,
+            'devices': [{'name': str(d.get('name') or ''), 'connected': bool(d.get('connected')), 'lien_lac': int(d.get('lien_lac') or 0)}
+                        for d in u.get('devices') or [] if isinstance(d, dict)],
+            'agents': [a for a in u.get('agents') or [] if isinstance(a, dict)], 'skills': [k for k in u.get('skills') or [] if isinstance(k, dict)]}
+
+
+def _tt_viet(p, j):
+    with open(p + '.tam', 'w', encoding='utf-8') as f:
+        json.dump(j, f, ensure_ascii=False)
+    os.replace(p + '.tam', p)
 
 
 def tt_ghi():
-    s = tt_cong_khai()
-    khoa = json.dumps({k: v for k, v in s.items() if k not in ('now', 'muc_luc', 'hourly')}, sort_keys=True, ensure_ascii=False)
-    khoa = re.sub(r'"(last|luc|t|quet|updated|created|seen|free)": [0-9.e+]+', '', khoa)
+    snap = mc.web.snapshot(0)
     now = time.time()
+    s = tt_cong_khai(snap, now)
+    for u in snap.get('staff') or []:          # phan rieng: chi ghi vao hop thu da co cua ban do, doi gi thi ghi, khong thi hai phut mot lan
+        hop = os.path.join(KHO, 'Nhan-vien', str(u.get('name') or ''), hop_thu.TEN)
+        if not u.get('name') or not os.path.isdir(hop):
+            continue
+        r = tt_rieng(u, now)
+        k = re.sub(r'"(last|luc|lien_lac)": [0-9.e+]+', '', json.dumps(r, sort_keys=True, ensure_ascii=False))
+        cu = TT_RIENG.get(u['name'])
+        if cu and cu[0] == k and now - cu[1] < 120:
+            continue
+        try:
+            _tt_viet(os.path.join(hop, 'ban-nay.json'), r)
+            TT_RIENG[u['name']] = (k, now)
+        except OSError:
+            logerr()
+    khoa = json.dumps({k: v for k, v in s.items() if k != 'luc'}, sort_keys=True, ensure_ascii=False)
+    khoa = re.sub(r'"(lien_lac)": [0-9.e+]+', '', khoa)
     if khoa == TT['khoa'] and now - TT['luc'] < 120:   # khong doi gi thi hai phut moi ghi mot lan, de Tram biet may chu con song
         return False
     if not os.path.isdir(os.path.dirname(TT_FILE)):
         return False
-    with open(TT_FILE + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(s, f, ensure_ascii=False)
-    os.replace(TT_FILE + '.tam', TT_FILE)
+    _tt_viet(TT_FILE, s)
     TT.update(khoa=khoa, luc=now)
     return True
 

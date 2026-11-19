@@ -11,7 +11,47 @@
 .btn:disabled{cursor:default}
 .btn.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .ico{padding:6px 10px}
-.nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
+/* sơ đồ phẳng: máy không vẽ được 3D (hay card màn hình mất cảnh) thì văn phòng hiện thành mặt bằng nhìn thẳng từ trên xuống, xếp như cảnh 3D.
+   Mỗi khu là một mảng sàn (khu làm việc trải thảm vàng, AI Lab thảm tím như trong 3D). Mỗi phòng, mỗi bàn là một khối sàn nhuốm màu của nó,
+   mép trước tô đậm màu đó như phòng trong 3D, chấm đèn là trạng thái; phòng chưa chạy thì tắt đèn. Đang chọn thì viền vàng như vòng chọn trong 3D.
+   Sơ đồ công ty ở đáy và nút máy quay thôi hiện: các khối đã thay chúng */
+.view.khong-3d canvas#c,.view.khong-3d .cong,.view.khong-3d .hint,.view.khong-3d .dock,.view.khong-3d>.card{display:none}
+.phang{position:absolute;inset:0;z-index:1;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;padding:76px 16px 16px;display:flex;flex-direction:column;gap:12px}
+[data-tram] .phang{padding-top:16px}
+.phang-bao{margin:0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;line-height:1.5;color:var(--muted)}
+.phang-bao .btn{height:28px;font-size:12.5px}
+.phang-mat{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.khu2{min-width:0;margin:0;padding:12px;border-radius:14px;background:var(--panel);box-shadow:0 0 0 1px var(--hl)}
+.khu2.khu-lv{background:color-mix(in srgb,#e3a008 6%,var(--panel))}
+.khu2.khu-ai{background:color-mix(in srgb,#7a5af5 7%,var(--panel))}
+.khu2 h3{margin:0 2px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13.5px;font-weight:600;line-height:20px}
+.khu2 h3 small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.khu2 ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:8px}
+@container (min-width:560px){.khu2 li.lon{grid-column:span 2}}
+@container (min-width:900px){
+  .phang-mat.co-ai{grid-template-columns:minmax(0,1fr) minmax(200px,24%);grid-template-areas:"dh ai" "kho ai" "lv lv"}
+  .co-ai .khu-dh{grid-area:dh}.co-ai .khu-kho{grid-area:kho}.co-ai .khu-lv{grid-area:lv}.co-ai .khu-ai{grid-area:ai;align-self:start}
+  .co-ai .khu-ai ul{grid-template-columns:minmax(0,1fr)}}
+.o2{--c:var(--dot-off);display:flex;flex-direction:column;gap:3px;width:100%;height:100%;min-height:86px;box-sizing:border-box;padding:10px 12px 12px;border:0;border-radius:10px;
+  font:inherit;text-align:left;color:var(--fg);cursor:pointer;background:color-mix(in srgb,var(--c) 12%,var(--panel));box-shadow:inset 0 -3px 0 var(--c);
+  transition:background .175s var(--ease),box-shadow .175s var(--ease)}
+.o2:hover{background:color-mix(in srgb,var(--c) 19%,var(--panel))}
+.o2:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.o2[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--c),0 0 0 2px var(--mark)}
+.o2.off,.o2.an,.o2.kr,.o2.mat{--tat:color-mix(in srgb,var(--c) 30%,var(--panel2));background:var(--panel2);box-shadow:inset 0 -3px 0 var(--tat)}
+.o2.off:hover,.o2.an:hover,.o2.kr:hover,.o2.mat:hover{background:color-mix(in srgb,var(--c) 7%,var(--panel2))}
+.o2.off[aria-pressed="true"],.o2.an[aria-pressed="true"],.o2.kr[aria-pressed="true"],.o2.mat[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--tat),0 0 0 2px var(--mark)}
+.o2-dau{display:flex;align-items:center;gap:8px;min-width:0}
+.o2-ten{min-width:0;font-size:14px;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.o2-av{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:600;line-height:1;color:#fff;background:var(--c)}
+.o2.off .o2-av,.o2.kr .o2-av,.o2.mat .o2-av{opacity:.5}
+.o2-lv{flex:none;display:block;width:24px;height:24px}.o2-lv svg{display:block;width:100%;height:100%}
+.o2-tt{display:flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--muted)}
+.o2-tt i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--dot-off)}
+.o2.ready .o2-tt i{background:var(--dot-ok)}.o2.wait .o2-tt i{background:var(--dot-wait)}
+.o2.kr .o2-tt i{background:none;box-shadow:inset 0 0 0 1.5px var(--dot-wait)}.o2.mat .o2-tt i{background:var(--dot-bad)}   /* không rõ: chấm rỗng; mất kết nối: chấm đỏ */
+.o2-viec{font-size:12.5px;line-height:1.45;color:var(--muted);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (prefers-reduced-motion:reduce){.o2{transition:none}}
 
 /* số đo của công ty: bốn ô liền nhau ở góc trên. Mỗi ô là một hình nhỏ, nhãn và câu trả lời gọn; rê chuột hoặc đưa bàn phím tới thì mở lời giải thích */
 .mach{position:absolute;left:16px;top:16px;z-index:4;margin:0;display:flex;border-radius:15px;max-width:calc(100% - 32px)}
@@ -74,6 +114,8 @@
   .mach>div:nth-child(3)::before{display:none}.mach .s{display:none}
   .view>.card,[data-tram] .view>.card{position:static;width:auto;max-height:none;--bu:0}
   .cong,.hint{display:none}
+  .phang,[data-tram] .phang{position:static;padding:0;overflow:visible}
+  .view.khong-3d,#sodo .view.khong-3d{height:auto}   /* sơ đồ phẳng dài hơn khung 3D: khung cao theo nó, không đè lên thẻ ở dưới */
 }
 
 .console{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border:1px dashed var(--line);border-radius:var(--r-lg);padding:8px 14px}
@@ -96,7 +138,7 @@
 .real{display:flex;flex-direction:column;gap:var(--sp-1);border-top:1px solid var(--line);padding-top:12px}
 .pill{display:inline-flex;align-items:center;gap:6px;line-height:1.3;border-radius:999px;width:fit-content;white-space:nowrap}
 .pill::before{content:"";border-radius:50%;background:currentColor}
-.pill.ready{color:var(--ready);background:var(--ready-bg)} .pill.wait{color:var(--wait);background:var(--wait-bg)} .pill.off{color:var(--off);background:var(--off-bg)}
+.pill.ready{color:var(--ready);background:var(--ready-bg)} .pill.wait{color:var(--wait);background:var(--wait-bg)} .pill.off,.pill.an,.pill.kr{color:var(--off);background:var(--off-bg)} .pill.mat{color:var(--danger);background:var(--t-pink)}
 .lbl{color:var(--muted);margin:0 0 2px;line-height:1.3}
 .msgs{display:flex;flex-direction:column;gap:var(--sp-2);max-height:320px;scrollbar-width:thin;overflow-y:auto;font-size:14px;line-height:1.45;margin-bottom:10px}
 .msgs p{margin:0;padding:8px 12px;max-width:92%;overflow-wrap:anywhere}

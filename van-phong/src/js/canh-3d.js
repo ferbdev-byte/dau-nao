@@ -1,8 +1,16 @@
 /* ================= cảnh 3D: một tầng văn phòng sáng, nhìn chéo từ trên xuống ================= */
 const view=$('view'),canvas=$('c'),hint=$('hint');
-let renderer,RT=0,T=0;
+let renderer,RT=0,T=0,phang=false;   /* phang: sơ đồ phẳng đang thay cho cảnh 3D */
 /* máy không vẽ được 3D (không có WebGL): chỉ thôi vẽ cảnh, mọi phần khác của trang vẫn chạy. Trước đây dừng hẳn ở đây nên cả trang chết */
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){$('nogl').hidden=false;canvas.hidden=true;renderer={setPixelRatio(){},setSize(){},render(){},shadowMap:{}}}
+/* khung 3D không bao giờ để đen trơn: không vẽ được, hay card màn hình mất cảnh giữa chừng (máy vừa ngủ dậy, card bận), thì văn phòng hiện thành
+   sơ đồ phẳng (ve2d trong trang.js): đủ khu, đủ phòng ban và bàn, bấm vào xem như trong 3D. Mất cảnh thì có nút vẽ lại 3D */
+function khong3d(mat){phang=true;$('nogl').hidden=false;view.classList.add('khong-3d');$('nogl-lai').hidden=!mat;
+  $('nogl-chu').textContent=mat?'Sơ đồ 3D tạm mất hình (máy vừa ngủ dậy hay card màn hình đang bận), nên văn phòng hiện dạng phẳng.':'Máy này không vẽ được 3D, nên văn phòng hiện dạng phẳng. Bấm một phòng hay một bàn để xem.';
+  if(trangSan)ve2d()}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){khong3d(false);canvas.hidden=true;renderer={setPixelRatio(){},setSize(){},render(){},shadowMap:{}}}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();khong3d(true)});
+canvas.addEventListener('webglcontextrestored',()=>{phang=false;$('nogl').hidden=true;view.classList.remove('khong-3d')});
+$('nogl-lai').addEventListener('click',()=>location.reload());
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const DARK=document.documentElement.dataset.theme==='dark';
 /* bảng màu của cảnh đi theo nền trang */

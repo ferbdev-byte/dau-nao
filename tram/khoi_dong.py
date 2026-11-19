@@ -985,7 +985,7 @@ def chay_ca(c, nen=False, vua_cai=False):
             if os.name == 'nt' and getattr(sys, 'frozen', False):    # menu chuột phải Gửi tới > Gửi lên máy chủ
                 hg.menu_gui_toi(ngoai._thu_muc_windows(hop_gui.SENDTO), os.path.join(GOC, TEN_EXE))
             threading.Thread(target=hg.vong, daemon=True, kwargs={'ghi': lambda s: giao_dien.ghi('tram', s),
-                                                                   'day': lambda: st_quet_ngay(c['thu_muc'], (giao_dien.GUI_LEN,))}).start()
+                                                                   'day': lambda: st_quet_ngay(c['thu_muc'], (giao_dien.GUI_LEN, hop_gui.HOP_THU))}).start()
         except Exception as e:
             print('Không bật được thư mục Gửi lên máy chủ: %s' % e, flush=True)
     try:      # Google Drive của người dùng: tự đăng nhập trên máy này, Drive về thư mục làm việc rồi về máy chủ
@@ -1006,6 +1006,11 @@ def chay_ca(c, nen=False, vua_cai=False):
         while not claude or any(th.is_alive() for th in luong):
             time.sleep(1)
             dem += 1
+            if dem % 15 == 2:    # bản 59: máy này nối máy chủ không, hỏi thẳng Syncthing mười lăm giây một lần (trang không đoán theo tuổi bản chung)
+                try:
+                    giao_dien.S['noi'] = suc_khoe.noi_may_chu(st_may_nay, ma_may_chu())
+                except Exception:
+                    pass
             if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
                 try:
                     duong, tuoi, ly_do = giao_dien.xem_may_chu()

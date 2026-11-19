@@ -3,6 +3,7 @@
 let lastEv=0,pollFail=0,VER=0,connLost=false,updBusy=false;
 const dur=s=>s<3600?Math.max(1,Math.round(s/60))+' phút':s<172800?(s/3600).toFixed(1).replace('.',',')+' giờ':Math.round(s/86400)+' ngày';
 function calcLS(s){
+  if(s.cong_khai){calcLSChung(s);return}
   /* Đồng Bộ, Sao Lưu, Báo Cáo: máy chủ soạn sẵn thẻ như mọi phòng ban (khoá toa), trang chỉ bày ra; toà vẫn đứng đúng lô cũ */
   ['sync','backup','report'].forEach(m=>{LS[m]=LS[m]||{st:'wait',off:false,pill:'',text:'',detail:''}});
   (s.toa||[]).forEach(d=>{if(CO_SAN[d.ma])LS[d.ma]={st:d.st==='ready'||d.st==='wait'?d.st:'off',off:!!d.off,pill:String(d.pill||''),text:String(d.text||''),detail:String(d.detail||'')}});
@@ -37,6 +38,29 @@ function calcLS(s){
     LS[rm.id]={st:on.length?'ready':'wait',online:!!on.length,text:(on.length?'Máy '+on[0].name+' đang kết nối':d.length?'Máy '+d[0].name+' ngoại tuyến':'Chưa ghép máy')+', '+u.files+' file',
       detail:'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'. '+(d.length?'Máy đã ghép: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':' (ngoại tuyến)')).join(', ')+'.':'Chưa có máy nhân viên nào ghép vào thư mục này.')}});
 }
+/* bàn nhân viên, bản 59: bản chung chỉ cho biết ai đang kết nối, bàn nào đang hoạt động, bao nhiêu trợ lý đang làm việc. Thứ máy chủ không chia sẻ
+   thì ghi là không chia sẻ, không đoán. Bản chung cũ quá năm phút thì kết nối của bàn khác là Không rõ, không phải Mất kết nối;
+   bàn của máy này đi theo lần hỏi thẳng Syncthing trên máy này (t.noi) */
+function calcLSChung(s){
+  const an={st:'an',off:false,pill:'',text:'Không chia sẻ',detail:'Máy chủ không chia sẻ thông tin này với các bàn nhân viên.'};
+  ['sync','backup','report','brain','cloud','vault','kho'].concat(phongLoc(s.phong).map(d=>d.ma)).forEach(id=>{LS[id]=Object.assign({},an);ACT[id]=[]});
+  const t=s.tram||{},noi=t.noi||{},kr=t.tuoi==null||t.tuoi>300,cn=t.tuoi==null?' Chưa nhận được bản trạng thái nào của máy chủ.':' Bản trạng thái máy chủ cập nhật lúc '+tstr(Date.now()/1000-t.tuoi)+'.';
+  s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;rm.today=u.today||0;
+    const minh=u.name===t.ten,ag=(u.agents||[]).filter(a=>a.active).length,
+      st=minh&&noi.tt?(noi.tt==='noi'?'ready':'mat'):kr?'kr':u.online?'ready':'wait',
+      ll=minh&&noi.tt==='mat'?noi.lien_lac:u.lien_lac,lan=ll?' Liên lạc lần cuối '+ago(ll)+'.':'',
+      tt={ready:'Đang kết nối',wait:'Không kết nối',kr:'Không rõ',mat:'Mất kết nối'}[st];
+    if(!u.an){const d=u.devices||[];
+      LS[rm.id]={st,online:st==='ready',text:tt+', '+u.files+' file',
+        detail:(st==='mat'?'Máy này không nối được máy chủ.'+lan+' ':st==='kr'?'Chưa hỏi được Syncthing trên máy này, và bản trạng thái máy chủ đã cũ hơn năm phút. ':'')
+          +'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'.'
+          +(d.length?' Máy của bàn này: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':x.lien_lac?' (liên lạc lần cuối '+ago(x.lien_lac)+')':' (chưa kết nối)')).join(', ')+'.':'')+cn};
+      return}
+    LS[rm.id]={st,online:st==='ready',text:tt+(ag&&st==='ready'?', '+ag+' trợ lý đang làm việc':''),
+      detail:(st==='kr'?'Không rõ bàn này còn kết nối không: bản trạng thái máy chủ đã cũ hơn năm phút. Không rõ không có nghĩa là đã ngắt.'
+        :st==='ready'?'Đang kết nối với máy chủ.'+(ag?' '+ag+' trợ lý đang làm việc.':''):'Máy chủ không thấy máy nào của bàn này đang kết nối.'+lan)
+        +(st!=='kr'&&u.hoat_dong?' Bàn Việc đang mở.':'')+cn+' Máy chủ không chia sẻ file, việc và tên máy của bàn khác.'}});
+}
 const evRoom=e=>e.owner&&ownerOf[e.owner];
 const evWho=e=>e.kind==='model'?(MD['m-'+e.model]?'m-'+e.model:'brain'):e.kind==='update'?'brain':e.kind==='hub'?((evRoom(e)&&evRoom(e).id)||'kho'):e.kind==='report'||e.kind==='remind'?'report':e.kind==='backup'?'backup':e.kind==='cookie'?'vault':e.kind==='phong'?(E[e.phong]&&E[e.phong].dept?e.phong:'brain'):e.kind==='brain_on'?'brain':e.kind==='ask'?'me':e.kind.indexOf('device')===0?'sync':(evRoom(e)&&evRoom(e).id)||'kho';
 function handleEvent(e){
@@ -69,7 +93,7 @@ function applyLive(s,first){
     if(e.id===selected){if(ch||first)renderCard();else{const cr=$('card-real');if(cr&&cr.textContent!==l.detail)cr.textContent=l.detail}}});
   agents.forEach(a=>{if(LS[a.id])IDLE[a.id]=LS[a.id].text});
   ROOMS.forEach(r=>{const l=LS[r.id];setOnline(r,!!(l&&l.online),true)});
-  s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done,u.skills]);rm.agents=u.agents||[];rm.skills=u.skills||[];rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
+  s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done,u.skills]);rm.agents=u.agents||[];rm.skills=u.skills||[];rm.an=!!u.an;rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
   connLost=false;updStats();

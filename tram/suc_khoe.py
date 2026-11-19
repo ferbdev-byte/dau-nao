@@ -4,7 +4,9 @@ và kể mã vấn đề về máy chủ (may-nay.json) để người điều h
 
 Về máy chủ chỉ đi mã và số đếm, không đi tên file hay đường dẫn (tên file có thể là giấy tờ riêng).
 """
+import datetime
 import os
+import re
 import shutil
 import time
 import urllib.parse
@@ -126,6 +128,40 @@ def kiem(thu_muc, hg=None, st=None, ma_thu_muc=None, ma_may_chu=None, thay=True,
         else:
             nho.pop('cho_tu', None)
     return ra
+
+
+_GIO = re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)?$')
+
+
+def doc_gio(s):
+    """Giờ kiểu Syncthing (2026-11-19T10:31:22.123456789+07:00) ra giây; 0 khi không có hay là năm 1970 (chưa thấy bao giờ)."""
+    m = _GIO.match(str(s or ''))
+    if not m:
+        return 0
+    try:
+        t = datetime.datetime.fromisoformat(m.group(1) + ('+00:00' if m.group(2) in (None, 'Z') else m.group(2))).timestamp()
+    except ValueError:
+        return 0
+    return int(t) if t > 365 * 86400 else 0
+
+
+def noi_may_chu(st, ma_may_chu, now=None):
+    """Máy này đang nối với máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản trạng thái chung (bản 59).
+    {'tt': 'noi' | 'mat' | '' (không hỏi được: Syncthing tắt, chưa biết mã máy chủ), 'lien_lac': lần cuối thấy máy chủ, 'luc': lúc hỏi}."""
+    now = time.time() if now is None else now
+    if st is None or not ma_may_chu:
+        return {'tt': '', 'lien_lac': 0, 'luc': int(now)}
+    try:
+        c = ((st('/rest/system/connections') or {}).get('connections') or {}).get(ma_may_chu) or {}
+    except Exception:
+        return {'tt': '', 'lien_lac': 0, 'luc': int(now)}
+    if c.get('connected'):
+        return {'tt': 'noi', 'lien_lac': int(now), 'luc': int(now)}
+    try:
+        lan = doc_gio(((st('/rest/stats/device') or {}).get(ma_may_chu) or {}).get('lastSeen'))
+    except Exception:
+        lan = 0
+    return {'tt': 'mat', 'lien_lac': lan, 'luc': int(now)}
 
 
 def ma_gui(ds):
