@@ -17,6 +17,7 @@ def tl_phan_quyen():
 
 
 tai_lieu.PHAN_QUYEN = tl_phan_quyen
+tai_lieu.DRIVE_BAN = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_ban') or {}     # thư mục con trên Drive -> bàn, khi tên khác tên bàn
 TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
 tl_lock = threading.Lock()
 TL_CHO = {}
