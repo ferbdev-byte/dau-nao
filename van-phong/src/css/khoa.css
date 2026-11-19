@@ -9,7 +9,7 @@
 .khoa-hop input{height:42px}
 .khoa-hop .btn{align-self:stretch;height:40px;font-size:14.5px;margin-top:6px}
 @media (max-width:1180px){.ban-dau{grid-template-columns:minmax(0,1fr)}.ban-san{min-height:240px}}
-@media (max-width:900px){.ban-hai,.may-tt,.may-hai,.chi-ba{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.ban-hai,.may-hai,.chi-ba{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.ban-so{grid-template-columns:minmax(0,1fr)}.ban-dau{padding:14px}}
 @media (prefers-reduced-motion:no-preference){
   .ban-tt.ok i{animation:song 2.4s ease-out infinite}
@@ -20,9 +20,7 @@
   @keyframes oc-z{0%{opacity:0;transform:translate(0,5px)}35%{opacity:1}100%{opacity:0;transform:translate(5px,-7px)}}
   .cham3 u{animation:dang-go 1.2s ease-in-out infinite}.cham3 u:nth-child(2){animation-delay:.16s}.cham3 u:nth-child(3){animation-delay:.32s}
   #tha-ds li.dang::before{animation:quay .8s linear infinite}
-  .may-tt>li.ok .den::after{animation:den-nhip 2.4s ease-in-out infinite}
-  @keyframes den-nhip{50%{box-shadow:0 0 0 2px var(--panel),0 0 0 6px color-mix(in srgb,var(--c) 28%,transparent)}}
-  .may-tt>li.xau .den::after{animation:den-do 1.8s ease-out infinite}
+  .may-tinh.xau .mt-den{animation:den-do 1.8s ease-out infinite}
   .kt-tuan .cot{animation:cot-len .9s var(--ease) both}
   .kt-tuan li:nth-child(2) .cot{animation-delay:.04s}.kt-tuan li:nth-child(3) .cot{animation-delay:.08s}.kt-tuan li:nth-child(4) .cot{animation-delay:.12s}.kt-tuan li:nth-child(5) .cot{animation-delay:.16s}.kt-tuan li:nth-child(6) .cot{animation-delay:.2s}.kt-tuan li:nth-child(7) .cot{animation-delay:.24s}
   @keyframes cot-len{from{transform:scaleY(0)}}
