@@ -105,3 +105,23 @@
 .ag-q select{font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 8px}
 .ag-q b{font-weight:600;font-size:12.5px;color:var(--muted)}
 .ag-hop input:disabled+*,.ag-hop label:has(input:disabled){opacity:.7;cursor:default}
+/* nền OpenStreetMap và tên xã như app cũ */
+.ag-nen image{opacity:.95}
+.ag-bd.nen{background:#e9eef2}
+.ag-bd.nen path{fill-opacity:.55}
+.ag-bd.nen path.cho{fill-opacity:.12}
+.ag-bd.nen path.chon{fill-opacity:.7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ag-nen image{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}}
+:root[data-theme="dark"] .ag-nen image{filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.9)}
+.ag-osm{position:absolute;right:6px;bottom:4px;font-size:10px;color:var(--muted);background:var(--glass);border-radius:4px;padding:0 4px;display:none}
+.ag-bd.nen .ag-osm{display:block}
+.ag-osm a{color:inherit}
+.ag-nhan-lop{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ag-nhan{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:var(--panel);border-radius:7px;padding:4px 9px 5px;
+  box-shadow:0 1px 2px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.1);white-space:nowrap;line-height:1.2;border-left:3px solid var(--ag-cho-v)}
+.ag-nhan[hidden]{display:none}
+.ag-nhan b{font-size:12.5px;font-weight:700;color:var(--fg)}
+.ag-nhan small{font-size:10px;font-weight:600;color:var(--muted)}
+.ag-nhan.gui{border-left-color:var(--ag-gui-v)}.ag-nhan.chot{border-left-color:var(--ag-chot-v)}
+.ag-nhan.chon{outline:2px solid var(--fg);z-index:1}
+.ag-bd.gan .ag-rg text{display:none}
