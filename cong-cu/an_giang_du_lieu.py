@@ -5,7 +5,10 @@ từ dữ liệu của repo angiang-checker: file Excel 105 xã và angiang34.ge
     python cong-cu/an_giang_du_lieu.py <file excel> <file geojson> [file ra]
 
 Bản đồ chiếu phẳng sẵn (kinh độ nhân cos vĩ độ giữa), làm tròn số nguyên trên khung rộng RONG, rút gọn bằng Douglas-Peucker,
-để trang chỉ việc vẽ đường SVG. Khoảng cách tới Rạch Giá tính sẵn (đường chim bay, km).
+để trang chỉ việc vẽ đường SVG. Khoảng cách tới Rạch Giá tính sẵn (đường chim bay, km). Chỗ đặt tên xã trên bản đồ (nhan) là điểm
+nằm trong hình, xa biên nhất, để tên không rơi ra ngoài xã có hình cong.
+
+    python cong-cu/an_giang_du_lieu.py --them-nhan [file an-giang.json]     # chỉ thêm chỗ đặt tên vào file đã dựng
 """
 import json
 import math
@@ -70,6 +73,7 @@ def main(excel, geo, ra):
 
     def chieu(x, y):
         return ((x * k - x0) * tl, (y1 - y) * tl)
+    phep_chieu = {'k': k, 'x0': x0, 'y1': y1, 'tl': tl}      # để trang đổi ngược ra kinh độ, vĩ độ khi đặt nền bản đồ
     xa = []
     for r in dong:
         if not r or not r[1]:
@@ -94,13 +98,82 @@ def main(excel, geo, ra):
             x.update(d=''.join(duong), tam=[round(v) for v in chieu(cx, cy)], km=round(km(RACH_GIA, (cx, cy)), 1),
                      ma_xa=str(p.get('ma_xa') or ''), dtich=p.get('dtich_km2'), dan_so=p.get('dan_so'))
         xa.append(x)
-    j = {'v': 1, 'nguon': 'angiang-checker: 105 xã, phường, đặc khu (Excel) và angiang34.geojson', 'khung': [RONG, cao],
-         'rach_gia': [round(v) for v in chieu(*RACH_GIA)], 'xa': xa}
+    j = them_nhan({'v': 1, 'nguon': 'angiang-checker: 105 xã, phường, đặc khu (Excel) và angiang34.geojson', 'khung': [RONG, cao],
+                   'rach_gia': [round(v) for v in chieu(*RACH_GIA)], 'chieu': phep_chieu, 'xa': xa})
     with open(ra, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(j, f, ensure_ascii=False, separators=(',', ':'))
     print('%d xã, %d có bản đồ, %d byte' % (len(xa), sum(1 for x in xa if x.get('d')), os.path.getsize(ra)))
 
 
+def _vong(d):
+    """Các vòng đỉnh của một đường SVG chỉ có M, L, Z và số nguyên."""
+    ra = []
+    for phan in re.findall(r'M([^Z]*)Z', d or ''):
+        so = [int(v) for v in re.findall(r'-?\d+', phan)]
+        ra.append(list(zip(so[0::2], so[1::2])))
+    return [v for v in ra if len(v) >= 3]
+
+
+def _trong(p, vong):
+    x, y, ra = p[0], p[1], False
+    for v in vong:
+        for i in range(len(v)):
+            (x1, y1), (x2, y2) = v[i], v[i - 1]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                ra = not ra
+    return ra
+
+
+def _cach_bien(p, vong):
+    best = float('inf')
+    for v in vong:
+        for i in range(len(v)):
+            (x1, y1), (x2, y2) = v[i], v[i - 1]
+            dx, dy = x2 - x1, y2 - y1
+            t = max(0.0, min(1.0, ((p[0] - x1) * dx + (p[1] - y1) * dy) / (dx * dx + dy * dy))) if dx or dy else 0.0
+            best = min(best, math.hypot(p[0] - x1 - t * dx, p[1] - y1 - t * dy))
+    return best
+
+
+def diem_nhan(d):
+    """Chỗ đặt tên: điểm trong hình xa biên nhất (lưới thô rồi mịn dần quanh điểm tốt nhất), trong vòng lớn nhất."""
+    vong = _vong(d)
+    if not vong:
+        return None
+    lon = max(vong, key=lambda v: abs(sum(v[i - 1][0] * v[i][1] - v[i][0] * v[i - 1][1] for i in range(len(v)))))
+    xs, ys = [a for a, _ in lon], [b for _, b in lon]
+    buoc = max(max(xs) - min(xs), max(ys) - min(ys)) / 24 or 1
+    tot, tot_k = (sum(xs) / len(xs), sum(ys) / len(ys)), -1.0
+    tam = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    for _lan in range(4):
+        cx, cy = tam
+        for i in range(-12, 13):
+            for k in range(-12, 13):
+                p = (cx + i * buoc, cy + k * buoc)
+                if _trong(p, vong):
+                    c = _cach_bien(p, vong)
+                    if c > tot_k:
+                        tot, tot_k = p, c
+        tam, buoc = tot, buoc / 4
+    return [round(tot[0]), round(tot[1])]
+
+
+def them_nhan(j):
+    for x in j.get('xa') or []:
+        n = diem_nhan(x.get('d'))
+        if n:
+            x['nhan'] = n
+    return j
+
+
 if __name__ == '__main__':
     goc = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'van-phong', 'vendor', 'an-giang.json')
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else goc)
+    if sys.argv[1:2] == ['--them-nhan']:
+        p = sys.argv[2] if len(sys.argv) > 2 else goc
+        with open(p, encoding='utf-8') as f:
+            j = them_nhan(json.load(f))
+        with open(p, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(j, f, ensure_ascii=False, separators=(',', ':'))
+        print('%d xã có chỗ đặt tên, %d byte' % (sum(1 for x in j['xa'] if x.get('nhan')), os.path.getsize(p)))
+    else:
+        main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else goc)
