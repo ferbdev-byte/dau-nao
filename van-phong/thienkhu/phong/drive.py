@@ -209,9 +209,11 @@ class TaiLieuDrive(Phong):
             rc = {str(k): {'so': v['so'], 'tong': v['tong'], 'luc': v['luc']} for k, v in rc.items() if isinstance(v, dict)
                   and all(isinstance(v.get(x), (int, float)) for x in ('so', 'tong', 'luc'))}
             rl = j.get('rut_lan') if isinstance(j.get('rut_lan'), dict) else {}
+            gi = j.get('goc_id') if isinstance(j.get('goc_id'), dict) else {}
             self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}, 'mat': mat[-500:],
                         'ghim': ghim, 'rut_cho': rc, 'rut_lan': {'luc': rl.get('luc') if isinstance(rl.get('luc'), (int, float)) else 0,
-                                                                 'so': rl.get('so') if isinstance(rl.get('so'), int) else 0}}
+                                                                 'so': rl.get('so') if isinstance(rl.get('so'), int) else 0},
+                        'goc_id': {str(k): v for k, v in gi.items() if isinstance(v, str) and _MA_DRIVE.match(v)}}
         return self._so
 
     def _ghi_so(self):
@@ -253,6 +255,30 @@ class TaiLieuDrive(Phong):
                 dem.setdefault(_gon_ten(x['ten']), []).append(x['ten'])
             ra += [(dich, v[0]) for _k, v in sorted(dem.items()) if len(v) > 1]
         return ra
+
+    def ma_cong_ty(self):
+        """Mã Drive của mọi thứ phòng này kéo về kho công ty: thư mục đã chọn, thư mục con, file. Bàn Việc không được kéo lại những mục này
+        (chia_se.cs_chia): không có bản thứ hai, và tài liệu đã rút không quay lại qua lối khác."""
+        so = self._doc_so()
+        with self._so_khoa:
+            ra = set(so['goc_id'].values())
+            for bang in so['ghim'].values():
+                ra.update(bang)
+        return ra | set(self._doc_ma())
+
+    def _ma_goc(self, rc, ng):
+        """Mã Drive của chính thư mục đã chọn: liệt kê thư mục cha rồi tìm đúng tên. Thư mục ở gốc Drive dùng chung thì không có."""
+        if not ng.get('duong') or ng['noi'] == 'chung' and '/' not in ng['duong']:
+            return
+        cha, _, ten = ng['duong'].rpartition('/')
+        ma, ra = self._chay_ra(self.lenh_thu_muc(rc, dict(ng, duong=cha)), 300)
+        j = self._json(ra) if ma == 0 else None
+        if not isinstance(j, list):
+            return
+        ids = [x['ID'] for x in j if isinstance(x, dict) and x.get('IsDir') and x.get('Name') == ten and _MA_DRIVE.match(str(x.get('ID') or ''))]
+        if len(ids) == 1:
+            with self._so_khoa:
+                self._so['goc_id'][ng['dich']] = ids[0]
 
     def _ghim_thu_muc(self, rc, ng):
         """Liệt kê các thư mục con của một thư mục đã chọn kèm mã Drive; mã mới thì ghim tên đang có, mã cũ giữ tên đã ghim."""
@@ -475,6 +501,7 @@ class TaiLieuDrive(Phong):
         for ng in nguon:
             if self.chay_ra:
                 self._ghim_thu_muc(rc, ng)          # trước khi kéo: file vào kho thì thư mục con đã có tên ghim
+                self._ma_goc(rc, ng)
             ma = self._chay(self.lenh_keo(rc, ng, ngay), 3600)
             ma_chung = ma_chung or ma
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
@@ -499,6 +526,8 @@ class TaiLieuDrive(Phong):
             self._so['ghim'] = {k: v for k, v in self._so['ghim'].items() if k in giu}
             self._bang = None
         self._so['rut_cho'] = {k: v for k, v in self._so['rut_cho'].items() if k in giu}
+        with self._so_khoa:
+            self._so['goc_id'] = {k: v for k, v in self._so['goc_id'].items() if k in giu}
         if rut:
             self._so['rut_lan'] = {'luc': int(now), 'so': rut}
         self._so['lan'] = {'luc': int(now), 'ma': ma_chung, 'ngay': ngay}
