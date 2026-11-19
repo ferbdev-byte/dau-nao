@@ -4,7 +4,7 @@
 Bàn Việc ghi phiếu sửa vào _hop-thu\\an-giang\\<mã>.json = {"v": 1, "ma", "luc", "xa": mã xã, "thay": {trường: giá trị}}; máy chủ ghi vào sổ
 (người sửa là tên bàn: lấy theo thư mục, không theo phiếu) rồi đặt _hop-thu\\an-giang-tt.json = {"v": 1, "duoc": true, "luc", "tt", "ls", "da": [mã phiếu đã nhận]}
 cho mọi bàn được xem. Mặc định không bàn nào được (bản 56): người điều hành cho từng bàn "xem" hay "sua" ở mục Bàn được dùng An Giang trên trang
-máy chủ (lệnh ag_quyen); phan_quyen "*" hay có mục "An Giang" trong cau-hinh.json cũng là "sua". Bàn không được xem thì nhận {"duoc": false};
+máy chủ (lệnh ag_quyen); phan_quyen có ghi rõ mục "An Giang" trong cau-hinh.json cũng là "sua" ("*" chỉ là xem mọi giấy tờ, không tính). Bàn không được xem thì nhận {"duoc": false};
 phiếu của bàn chỉ được xem hay không được xem bị bỏ qua. Người điều hành sửa thẳng trên trang máy chủ (lệnh ag_sua). Phiếu là dữ liệu: chỉ đọc mã xã và các trường đã biết.
 
 Máy chủ tự phân loại và đề xuất (thienkhu/an_giang.phan_loai, de_xuat): đề xuất vào mục Cần để ý kèm nút giao thành việc cho bàn phụ trách
@@ -89,9 +89,9 @@ def ag_luu():
 
 
 def _ag_cau_hinh(ban):
-    """phan_quyen trong cau-hinh.json cho bàn này sửa An Giang ("*" hay có mục An Giang)."""
+    """phan_quyen trong cau-hinh.json ghi rõ mục An Giang cho bàn này. "*" (xem mọi giấy tờ) không cho sửa An Giang."""
     d = tai_lieu.muc_duoc(ban)
-    return d == '*' or (isinstance(d, set) and an_giang.MUC in d)
+    return isinstance(d, set) and an_giang.MUC in d
 
 
 def ag_quyen(ban):

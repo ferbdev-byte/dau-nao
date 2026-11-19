@@ -174,6 +174,10 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         self.assertEqual(srv.act({'do': 'ag_quyen', 'ban': 'Binh', 'muc': 'xem'}), {'msg': 'Bàn Binh giờ chỉ xem trang An Giang.'})
         self.assertIn('error', srv.act({'do': 'ag_quyen', 'ban': 'Binh', 'muc': 'admin'}))
         self.assertIn('error', srv.act({'do': 'ag_quyen', 'ban': 'Khong-co', 'muc': 'xem'}))
+        cu_pq = mc.chia_se.tai_lieu.PHAN_QUYEN
+        mc.chia_se.tai_lieu.PHAN_QUYEN = lambda: {'An': '*', 'Binh': '*'}
+        self.assertEqual((mc.an_giang.ag_quyen('An'), mc.an_giang.ag_quyen('Binh')), ('sua', 'xem'))   # "*" là xem mọi giấy tờ: không tự cho sửa An Giang
+        mc.chia_se.tai_lieu.PHAN_QUYEN = cu_pq
         mc.an_giang.ag_tick(1000)
         self.assertEqual((ag_bv.xem(an)['duoc'], ag_bv.xem(an)['sua'], ag_bv.xem(binh)['duoc'], ag_bv.xem(binh)['sua']), (True, True, True, False))
         viet(os.path.join(binh, '_hop-thu', 'an-giang', '20261119-090909-bbbb.json'), json.dumps({'v': 1, 'xa': 'xa-an-phu', 'thay': {'hop_dong': True}, 'luc': 1000}))
