@@ -2,6 +2,7 @@
 """Lấy lại file xoá nhầm: máy chủ báo đúng bàn đã xoá, Bàn Việc bấm Lấy lại, bản cũ Syncthing giữ trên máy chủ về đúng chỗ cũ.
 Xoá hàng loạt là báo động. Phiếu xin của bàn là dữ liệu: máy chủ chỉ chép lại file nó đã ghi là bàn đó mất, và không đè file nào."""
 from pathlib import Path
+import types
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
@@ -707,6 +708,9 @@ class DriveCuaNguoiDung(unittest.TestCase):
         dv = drive_ban.DriveBan(tm, '', chay=chay)
         dv.tep_tt = os.path.join(tm, 'drive.json')
         dv.cho_tra = 0
+        self.assertEqual(dv.xem(), {'duoc': False})                                    # chưa được bật: khối ẩn, không nối được
+        self.assertRaises(ValueError, dv.noi)
+        viet(os.path.join(tm, '_hop-thu', 'drive-ban-giao.json'), json.dumps({'v': 1, 'duoc': True}))   # người điều hành bật cho bàn này
         dv.noi()
         x = self.cho(dv)
         self.assertEqual((x['noi'], x['so'], x['loi']), (True, 0, ''))                   # chưa có câu trả lời của máy chủ: chưa lấy gì
@@ -755,6 +759,49 @@ class DriveCuaNguoiDung(unittest.TestCase):
         self.assertFalse(dv.xem()['noi'])
         self.assertTrue(os.path.isfile(os.path.join(tm, 'Google-Drive', 'Cua-toi', 'Hop dong A.docx')))   # ngắt rồi file vẫn giữ
 
+    def test_chua_bat_thi_an_va_khong_keo_ngam(self):
+        """Bản 58: nhân sự làm trên Drive công ty, máy chủ tự kéo. Bàn chưa được bật thì khối ẩn và luồng kéo cũ không chạy, kể cả máy đã nối từ trước."""
+        tm = tempfile.mkdtemp(dir=TMP)
+        lenh = []
+        rc = os.path.join(tm, 'rclone.exe')
+        viet(rc, 'rclone')
+        cu = drive_ban.tim_rclone
+        drive_ban.tim_rclone = lambda chung='': rc
+        self.addCleanup(setattr, drive_ban, 'tim_rclone', cu)
+        dv = drive_ban.DriveBan(tm, '', chay=lambda l, h, t=lambda s: None: lenh.append(l) or 0)
+        dv.tep_tt = os.path.join(tm, 'drive.json')
+        dv.tt.update(noi=True, luc=0)                                                     # đã nối từ bản trước
+        q = os.path.join(tm, '_hop-thu', 'drive-ban-giao.json')
+        for noi_dung in (None, {'v': 1, 'duoc': False}, {'v': 1, 'duoc': 'true'}, 'hỏng'):
+            if noi_dung is not None:
+                viet(q, noi_dung if isinstance(noi_dung, str) else json.dumps(noi_dung))
+            self.assertEqual(dv.xem(), {'duoc': False})
+            for lam in (dv.keo, dv.noi, lambda: dv.chon('a@cty.vn'), lambda: dv.chon_link('https://drive.google.com/drive/folders/1AbCdEfGhIjKlMn')):
+                with self.assertRaises(ValueError) as e:
+                    lam()
+                self.assertIn('chưa bật', str(e.exception))
+        luot = []
+
+        def ngu(s):                                                                       # vòng nền: chạy đúng một lượt
+            luot.append(s)
+            if len(luot) > 1:
+                raise StopIteration
+        cu_time = drive_ban.time
+        drive_ban.time = types.SimpleNamespace(sleep=ngu, time=time.time)
+        self.addCleanup(setattr, drive_ban, 'time', cu_time)
+        dem = []
+        dv.keo = lambda: dem.append(1)
+        with self.assertRaises(StopIteration):
+            dv.vong()
+        self.assertEqual((dem, lenh), ([], []))                                           # không kéo ngầm
+        viet(q, json.dumps({'v': 1, 'duoc': True}))                                        # bật rồi thì vòng nền kéo như cũ
+        luot.clear()
+        with self.assertRaises(StopIteration):
+            dv.vong()
+        self.assertEqual(dem, [1])
+        self.assertFalse(os.path.exists(os.path.join(tm, '_hop-thu', 'drive-chung')))     # không gửi phiếu
+        self.assertRaises(ValueError, dv.chon, '@gmail.com')                                 # chọn cả tên miền: không nhận
+
 
 class ChiaMucDriveChung(unittest.TestCase):
     """B và C cùng được người nghỉ việc chia sẻ: máy chủ chỉ cho một bàn kéo mỗi mục."""
@@ -765,9 +812,14 @@ class ChiaMucDriveChung(unittest.TestCase):
         mc.chia_se.CS.update(muc={}, phieu={}, chon={}, sach={}, xong={})
         mc.dong_bo.st_day = lambda *a, **k: None
         mc.chia_se.CS_DANG.clear()
-        cu_ch = mc.chia_se.cs_cau_hinh
+        cu_ch, cu_bg, cu_mc = mc.chia_se.cs_cau_hinh, mc.chia_se.cs_ban_giao, mc.chia_se.cs_ma_cty
         mc.chia_se.cs_cau_hinh = lambda: ({'a@cty.vn'}, True)       # lấy mục của A; Drive của tôi bật cho mọi bàn
+        mc.chia_se.cs_ban_giao = lambda: True                        # mọi bàn được dùng Google Drive trên Bàn Việc (bàn giao)
+        mc.chia_se.cs_ma_cty = lambda: set()
         self.addCleanup(setattr, mc.chia_se, 'cs_cau_hinh', cu_ch)
+        self.addCleanup(setattr, mc.chia_se, 'cs_ban_giao', cu_bg)
+        self.addCleanup(setattr, mc.chia_se, 'cs_ma_cty', cu_mc)
+        self.goc_cs = (cu_ch, cu_bg, cu_mc)
         for b in ('An', 'Binh'):
             for d in ('Google-Drive', 'Tai-lieu-nhan'):
                 p = os.path.join(KHO, 'Nhan-vien', b, d)
@@ -783,6 +835,47 @@ class ChiaMucDriveChung(unittest.TestCase):
             srv.CS_FILE, mc.dong_bo.st_day = cu[0], cu[2]
             mc.chia_se.CS.update(cu[1])
         self.addCleanup(tra_lai)
+
+    def test_chi_ban_duoc_bat_va_khong_lay_lai_drive_cong_ty(self):
+        """Lối Google Drive trên Bàn Việc chỉ cho bàn được bật (bàn giao tài liệu người nghỉ việc). Mục là của Drive công ty (máy chủ đã tự kéo)
+        thì không bao giờ lấy qua lối này, kể cả theo link hay theo tài khoản đã chọn. "@gmail.com" không khớp mọi người."""
+        now = time.time()
+        ds = [{'id': '1AbCdEfGhIjK', 'ten': 'Hồ sơ của A', 'muc': True, 'chu': 'a@cty.vn'}, {'id': '1CoNgTyDaDuYeT', 'ten': '02_BaoCao_DaDuyet', 'muc': True, 'chu': 'a@cty.vn'}]
+        mc.chia_se.cs_ban_giao = lambda: {'An'}
+        tra = srv.cs_chia('Binh', ds, now, [{'id': '1FoLdErBiNh1', 'duong': 'Rieng'}], ['a@cty.vn'], chon_link=['1AbCdEfGhIjK'])
+        self.assertEqual((tra['cua_ban'], tra['duoc'], mc.chia_se.CS['muc'], mc.chia_se.CS['chon']), ([], False, {}, {}))   # chưa bật: rỗng, sổ không ghi gì
+        mc.chia_se.cs_ma_cty = lambda: {'1CoNgTyDaDuYeT'}
+        tra = srv.cs_chia('An', ds, now)
+        self.assertEqual((tra['cua_ban'], [x['ten'] for x in tra['bo_qua']]), (['1AbCdEfGhIjK'], ['02_BaoCao_DaDuyet']))
+        self.assertEqual(srv.cs_chia('An', ds, now + 60, chon_link=['1CoNgTyDaDuYeT'])['cua_ban'], [])          # theo link cũng không
+        self.assertNotIn('1CoNgTyDaDuYeT', mc.chia_se.CS['muc'])
+        mc.chia_se.cs_cau_hinh = lambda: (set(), set())
+        self.assertEqual(srv.cs_chia('An', [{'id': '1BaNbEfGhIjK', 'ten': 'Ảnh', 'muc': True, 'chu': 'ban.be@gmail.com'}], now, (), ['@gmail.com'])['cua_ban'], [])
+        cau_hinh, ban_giao, nap = self.goc_cs
+        cu_nap = mc.chia_se.load_conf
+        self.addCleanup(setattr, mc.chia_se, 'load_conf', cu_nap)
+        mc.chia_se.load_conf = lambda p=None: {'drive_chu': 'A.Nghi@gmail.com, @gmail.com, @CTY.vn', 'drive_ban_giao': 'An'}
+        self.assertEqual((cau_hinh()[0], ban_giao()), ({'a.nghi@gmail.com', '@cty.vn'}, {'An'}))      # "@gmail.com" bị bỏ: sẽ khớp mọi tài khoản
+        mc.chia_se.load_conf = lambda p=None: {}
+        self.assertEqual(ban_giao(), set())                                               # mặc định: không bàn nào
+
+    def test_ghi_cho_moi_ban_biet_duoc_dung_khong(self):
+        mc.chia_se.cs_ban_giao = lambda: {'Binh'}
+        day = []
+        mc.dong_bo.st_day = lambda ban, *a, **k: day.append(ban)
+        for b in ('An', 'Binh'):
+            p = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-ban-giao.json')
+            self.addCleanup(lambda p=p: os.path.exists(p) and os.remove(p))
+        mc.chia_se.cs_quyen_tick()
+        doc = lambda b: json.loads(Path(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN, 'drive-ban-giao.json')).read_text(encoding='utf-8'))
+        self.assertEqual((doc('An'), doc('Binh')), ({'v': 1, 'duoc': False}, {'v': 1, 'duoc': True}))
+        self.assertIn('An', day)
+        day.clear()
+        mc.chia_se.cs_quyen_tick()
+        self.assertNotIn('An', day)                                                        # không đổi thì không ghi lại, không đẩy
+        mc.chia_se.cs_ban_giao = lambda: set()
+        mc.chia_se.cs_quyen_tick()
+        self.assertEqual((doc('Binh'), 'Binh' in day), ({'v': 1, 'duoc': False}, True))
 
     def test_moi_muc_mot_ban(self):
         now = time.time()

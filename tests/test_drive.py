@@ -162,13 +162,14 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         dich, cu_ngay = os.path.join(self.goc, 'Tai lieu cong ty'), os.path.join(self.cu, '2026-11-16', 'Tai lieu cong ty')
         bo = ['--exclude', '*.{%s}' % ','.join(tai_lieu.DUOI_CHAY), '--ignore-case']          # file chạy được: không kéo, không liệt kê
         self.assertEqual(self.lenh, [['rclone', 'lsjson', 'tailieu:Tai lieu cong ty', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'],   # mã thư mục con
+                                     ['rclone', 'lsjson', 'tailieu:', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'],   # mã chính thư mục đã chọn
                                      ['rclone', 'copy', 'tailieu:Tai lieu cong ty', dich, '--backup-dir', cu_ngay, '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts', '--transfers', '4'] + bo,
                                      ['rclone', 'lsjson', 'tailieu:Tai lieu cong ty', '-R', '--files-only', '--no-mimetype', '--drive-export-formats', 'docx,xlsx,pptx', '--drive-skip-shortcuts'] + bo])
         nk = os.path.join(TMP, 'nhat-ky-rclone', 'drive.log')                     # có đặt file nhật ký thì thư mục của nó được tạo trước, vì rclone không tự tạo
         self.assertEqual(self.phong(nhat_ky=nk).lenh_keo('rclone', 'A', '2026-11-16')[-4:], ['--log-file', nk, '--log-level', 'NOTICE'])
         tt = ph.kiem(tt, now + 60)
         self.cho(ph)
-        self.assertEqual((len(self.lenh), tt['ma'], tt['tong'], tt['cu'], ph.the(tt, now + 60)['pill'], [x[0] for x in ph.lenh(tt)]), (3, 0, 2, 0, 'Đã kéo', ['keo', 'mo', 'chon', 'ngat']))
+        self.assertEqual((len(self.lenh), tt['ma'], tt['tong'], tt['cu'], ph.the(tt, now + 60)['pill'], [x[0] for x in ph.lenh(tt)]), (4, 0, 2, 0, 'Đã kéo', ['keo', 'mo', 'chon', 'ngat']))
         self.lenh.clear()
         dem = now + 12 * 3600                                                     # 22 giờ: hôm nay đã kéo rồi, không kéo nữa
         ph.kiem(tt, dem)
@@ -369,6 +370,9 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         nhap, duyet = d('01_LamViec/An/Bao gia Hoa Phat.xlsx'), d('02_DaDuyet/BaoGia/Bao gia Hoa Phat.xlsx')
         self.assertEqual((nhap['chu'], tai_lieu.quyen('An', nhap), tai_lieu.quyen('Binh', nhap)), ('An', 'thang', 'an'))     # bản làm việc: chỉ chủ thấy
         self.assertEqual((tai_lieu.quyen('Binh', duyet), tai_lieu.quyen('Binh', d('02_DaDuyet/HopDong/HD 03.docx'))), ('thang', 'thang'))   # đã duyệt: cả công ty
+        ma = ph.ma_cong_ty()                    # mã của mọi thứ đã kéo về kho công ty: Bàn Việc không được kéo lại những mục này
+        self.assertTrue({self.ma_thu_muc(dd), self.ma_thu_muc(lv), self.ma_thu_muc(os.path.join(dd, 'BaoGia')), self.ma_thu_muc(os.path.join(lv, 'An')),
+                         self.ma_gia(os.path.join('Cong ty', '02_DaDuyet', 'BaoGia', 'Bao gia Hoa Phat.xlsx'))} <= ma)
 
         os.rename(os.path.join(lv, 'An', 'Nhap.docx'), os.path.join(lv, 'An', 'Nhap ban 2.docx'))     # đổi tên: bản tên cũ rút
         os.remove(os.path.join(dd, 'BaoGia', 'Bao gia Hoa Phat.xlsx'))                               # người duyệt xoá bản đã duyệt
