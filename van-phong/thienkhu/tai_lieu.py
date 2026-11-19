@@ -51,6 +51,7 @@ _MA = re.compile(r'^[0-9a-z\-]{6,40}$')
 # hay của bàn ghi trong drive_ban của cau-hinh.json ({"<tên thư mục con>": "<bàn>"}). Có chủ thì quyền như file trong thư mục của bàn đó.
 DRIVE_GOC, DRIVE_SO, DRIVE_MA = '_Drive', '_so.json', '_ma.json'
 DRIVE_BAN = None    # DRIVE_BAN() -> {"<tên thư mục con trên Drive>": "<bàn>"}: máy chủ đặt, đọc drive_ban trong cau-hinh.json
+DRIVE_CHUNG = None  # DRIVE_CHUNG() -> ["<tên thư mục con>"]: thư mục chung của công ty trên Drive (ví dụ BaoCao_DaDuyet), mọi bàn thấy; đọc drive_chung
 KIN_DRIVE = ('Bảng lương', 'Chấm công', 'Hồ sơ nhân sự', 'Giấy tờ pháp lý')
 # "HĐ" đứng trơn: hợp đồng hay hoá đơn đều viết tắt vậy, nên là dấu yếu (thư mục chứa nói rõ hơn thì theo thư mục).
 # HĐ kèm loại (HĐMB, HĐ kinh tế...) là hợp đồng; HĐ kèm GTGT, điện tử, hay một số bắt đầu bằng 0 (số hoá đơn 0001234) là hoá đơn.
@@ -244,6 +245,18 @@ def drive_thu_muc(kho):
 
 def _gon_ten(s):
     return re.sub(r'[^0-9a-z]', '', chuan(s))
+
+
+def drive_chung(duong):
+    """File Drive nằm trong một thư mục con mà cau-hinh.json drive_chung ghi là chung của công ty."""
+    try:
+        ds = DRIVE_CHUNG() if DRIVE_CHUNG else []
+    except Exception:
+        ds = []
+    if not isinstance(ds, list) or not ds:
+        return False
+    thu, _ten = _phan_drive(duong)
+    return len(thu) >= 2 and _gon_ten(thu[1]) in {_gon_ten(x) for x in ds if isinstance(x, str)}
 
 
 def chu_drive(kho):
@@ -695,6 +708,8 @@ def quyen(nguoi, d):
     if d['khu'] == 'mat':
         return 'an'
     if (d['chu'] and d['chu'] == nguoi) or d['khu'] == 'chung':
+        return 'thang'
+    if d['khu'] == 'drive' and not la_kin(d) and drive_chung(d['duong']):     # thư mục chung của công ty trên Drive (đã duyệt): mọi bàn thấy, trừ giấy tờ nhạy cảm
         return 'thang'
     loai = d.get('loai') or (drive_loai(d['duong']) if d['khu'] == 'drive' else '')
     if loai and loai in duoc:
