@@ -35,7 +35,10 @@ PHIEN_BAN = 59
 THAY_DOI = {
     59: ['Thẻ Máy này làm lại thành bảng tóm tắt: một dòng cho biết máy có ổn không, ba ô tóm tắt máy chủ, trợ lý, file chờ gửi. Có chuyện thì từng chuyện kèm cách xử lý nằm ngay đầu trang.',
          'Nút Gửi ngay chỉ nổi bật khi có file chờ gửi. Việc của trợ lý dài thì hiện hai dòng, bấm Xem cả việc để đọc đủ.',
-         'Máy không vẽ được 3D thì Sơ đồ văn phòng hiện dạng phẳng: đủ các khu, phòng ban và bàn, bấm vào xem như bản 3D.'],
+         'Máy không vẽ được 3D thì Sơ đồ văn phòng hiện dạng phẳng: đủ các khu, phòng ban và bàn, bấm vào xem như bản 3D.',
+         'Mỗi file gửi lên có biên nhận riêng của máy chủ. Mục Đã gửi gần đây ghi rõ: đang chờ máy chủ nhận, máy chủ đã nhận, đang rút lại, đã rút lại.',
+         'Rút lại chỉ thu hồi bản của đúng lần gửi đó, cất vào khu cách ly của máy chủ (không còn trong tìm kiếm), và chỉ xong khi máy chủ xác nhận. File đang đồng bộ dở cũng rút được.',
+         'Sơ đồ văn phòng chỉ cho biết bàn khác có đang kết nối không và bao nhiêu trợ lý đang làm việc. Bản trạng thái cũ quá năm phút thì ghi Không rõ; máy này mất kết nối thì ghi Mất kết nối.'],
     58: ['Khối Google Drive ở thẻ Máy này chỉ hiện ở bàn người điều hành bật, để nhận tài liệu người nghỉ việc giao lại. Tài liệu công ty trên Drive máy chủ tự lấy.'],
     57: ['Thẻ Máy này gọn lại: Gửi lên máy chủ và Google Drive một bên, trợ lý, nhật ký và góp ý một bên. Gặp chuyện thì làm gì chia theo nhóm, bấm câu nào mở câu đó.'],
     56: ['Thẻ An Giang chỉ hiện khi người điều hành cho phép. Bàn được chỉ xem thì thấy mà không sửa được gì.',

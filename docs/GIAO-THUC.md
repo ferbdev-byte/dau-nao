@@ -22,6 +22,11 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
     da-xoa\<mã>.json           File đã xoá mà máy chủ còn giữ bản cũ, do trung tâm ghi (mục 16)
     lay-lai\<mã>.json          Phiếu xin lấy lại file đã xoá, do Bàn Việc ghi (mục 16)
     lay-lai-tra\<mã>.json      Câu trả lời cho phiếu xin lấy lại, do trung tâm ghi (mục 16)
+    gui-len\<mã>.json          Phiếu gửi một file vào Gui-len (mã giao dịch, mã băm), do Bàn Việc ghi (mục 16, bản 59)
+    bien-nhan\<mã>.json        Biên nhận của máy chủ cho từng giao dịch gửi, do trung tâm ghi (mục 16, bản 59)
+    rut-lai\<mã>.json          Phiếu rút lại file gửi nhầm, do Bàn Việc ghi (mục 16)
+    rut-lai-tra\<mã>.json      Câu trả lời cho phiếu rút lại, do trung tâm ghi (mục 16)
+    ban-nay.json               Phần riêng của bàn này trong bản trạng thái (thư mục, máy, trợ lý của chính bàn), do trung tâm ghi (mục 14, bản 59)
     drive-chung\<mã>.json      Các mục Google Drive được chia sẻ cho người này, do Bàn Việc ghi (mục 17)
     drive-chung-tra\<mã>.json  Mục nào bàn này kéo về, mục nào bàn khác đã giữ, do trung tâm ghi (mục 17)
     thu-muc-chung\<mã>.json    Danh mục file của các mục được chia sẻ mà bàn này được xem, do trung tâm ghi (mục 17)
@@ -42,8 +47,10 @@ Mỗi Người có một hộp thư trong thư mục đã đồng bộ của mì
 | `drive-chung` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
 | `drive-chung-tra`, `thu-muc-chung`, `xin-chung-tra` | Chỉ trung tâm, và chỉ tạo file mới |
 | `xin-chung` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
+| `gui-len`, `rut-lai` | Chỉ Bàn Việc của Người đó, và chỉ tạo file mới |
+| `bien-nhan`, `rut-lai-tra`, `ban-nay.json` | Chỉ trung tâm |
 
-Trung tâm không bao giờ sửa, chuyển hay xoá file trong hộp thư.
+Trung tâm không bao giờ sửa, chuyển hay xoá file Bàn Việc hay Tác nhân ghi trong hộp thư. File của chính trung tâm thì trung tâm được ghi lại: câu trả lời rút lại đổi từ "chờ" sang "đã rút" khi file tới muộn, `ban-nay.json` ghi lại khi đổi.
 
 ## 2. Việc
 
@@ -371,6 +378,9 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 - **Cập nhật.** Đường chính vẫn là `Chung\Claude\tram`. Phiếu `phien-ban.json` giờ có thêm `phien_ban`. Bàn nào đang trực mà nhịp tim báo số bản nhỏ hơn bản phát hành, sau mười lăm phút kể từ lúc phát hành, thì trung tâm chép bản đó vào `cap-nhat` trong hộp thư của bàn. Đây là chỗ duy nhất trung tâm thay file của chính nó trong thư mục nhân viên: phiếu bị gỡ trước, file exe vào sau, phiếu ghi sau cùng.
 - Bàn Việc xét cả hai nơi mỗi năm phút. Bản trong `cap-nhat` chỉ được nhận khi số bản lớn hơn hẳn bản đang chạy; bản có số nhỏ hơn không bao giờ được nhận ở đâu cả, nên không có chuyện lùi bản hay đổi qua đổi lại. Cỡ file và mã băm phải khớp phiếu.
 - Trợ lý không ghi được vào `_hop-thu`, nên không thay được file trong `cap-nhat`.
+- **Bản trạng thái chung, mức tối thiểu (bản 59).** `Chung\Claude\trang-thai.json` về mọi máy, nên trung tâm dựng nó mới từ đầu, chỉ chép từng trường trong danh sách được phép (`TT_CONG_KHAI`, `van-phong/thienkhu/may_chu/ban.py`), không lấy cả bản trạng thái rồi giấu bớt: `{"v": 2, "cong_khai": true, "luc", "name", "org", "ver", "conf": {"nhac_viec"}, "phong": [{"ma", "ten", "mau", "noi"}], "staff": [{"name", "online", "hoat_dong", "tro_ly", "lien_lac"}]}`. `online`: máy chủ đang thấy một máy của bàn đó; `hoat_dong`: Bàn Việc của bàn đó báo `may-nay.json` trong năm phút qua; `tro_ly`: số trợ lý đang làm việc; `lien_lac`: lần cuối máy chủ thấy một máy của bàn đó. Không có số file, số việc, tên máy, việc của người khác, An Giang, quyền, nhật ký, cấu hình kho.
+- Phần riêng của từng bàn trung tâm ghi vào `_hop-thu\ban-nay.json` của chính bàn đó: `{"v": 1, "ten": "<tên bàn trên máy chủ>", "luc", "files", "bytes", "today", "last", "inbox", "doing", "done", "devices": [{"name", "connected", "lien_lac"}], "agents", "skills"}`. Bàn Việc lấy tên bàn của mình ở đây (bản chung không còn tên máy để dò), dựng lại khung trang từ bản chung, phần không chia sẻ thì trang ghi là không chia sẻ.
+- **Trạng thái trực tiếp (bản 59).** Bàn Việc hỏi thẳng Syncthing trên máy mình mười lăm giây một lần máy chủ có đang nối không (`/rest/system/connections`, lần cuối thấy ở `/rest/stats/device`): nối thì Đã kết nối, không nối thì Mất kết nối. Không hỏi được thì theo tuổi bản chung: quá năm phút là Không rõ, không phải Mất kết nối. Bàn khác: bản chung cũ quá năm phút thì Không rõ. Trang ghi lúc bản chung được cập nhật.
 - **Bản mới có gì.** Phiếu `phien-ban.json` có thêm `thay_doi`: `{"<số bản>": ["dòng cho người dùng đọc", ...]}` của vài bản gần nhất, lấy từ `THAY_DOI` trong `tram/tram.py`. Trung tâm chép nguyên khoá này khi đặt bản mới vào hộp thư. Bàn Việc coi nó là dữ liệu: chỉ lấy chữ, mỗi dòng tối đa 200 ký tự, tối đa mười dòng. Màn hình cập nhật bày những dòng của các bản mới hơn bản đang chạy; sau khi lên bản mới, trang nhắc một lần những gì mới từ bản người đó thấy lần trước.
 - **Có bản mới thì phải cập nhật mới dùng tiếp.** Bàn Việc xem mỗi phút. Thấy bản mới mà đang có cửa sổ mở thì trang che màn hình bằng một nút Cập nhật (cả ở màn hình đăng nhập), và máy chủ giao diện từ chối mọi thao tác khác với mã 409. Bấm một lần: Bàn Việc tự thay bản mới, chạy lại ngầm, trang tự tải lại; phiên đăng nhập được giữ qua lần thay (file `phien.tam` cạnh BanViec.exe chỉ chứa mã băm của mã phiên, đọc xong là xoá, quá ba phút không nhận). Không có cửa sổ nào mở và không trợ lý nào đang làm dở thì Bàn Việc tự thay luôn. Không thay được (thư mục không cho ghi) thì mở lại cho dùng tiếp và nửa giờ sau mời lại.
 - Bàn tự kể là chưa thấy thư mục Chung thì trung tâm đặt bản mới vào `cap-nhat` ngay, không chờ mười lăm phút.
@@ -411,11 +421,19 @@ Thư mục của mỗi bàn trên máy chủ giữ bản cũ 90 ngày (phòng Đ
 - Vừa xoá file (mười phút) thì đầu trang Giấy tờ hiện ngay nút Lấy lại.
 - **Xoá hàng loạt là báo động.** Một bàn mất từ 20 file trong mười phút thì trang điều hành có một điều cần để ý mức cao trong một ngày, tới khi các file của đợt đó có lại.
 
-### Rút lại file gửi nhầm (bản 48)
+### Gửi lên có biên nhận, rút lại theo mã giao dịch (bản 59; bản 48 rút theo đường dẫn)
 
-- Bàn Việc ghi `_hop-thu\rut-lai\<mã>.json`: `{"v":1,"ma","luc","ds":["<đường dẫn trong Gui-len>"]}`.
-- Máy chủ chỉ làm khi `may-nay.json` của bàn đó có `"chan_xoa": true` (xoá trên máy chủ không lan xuống máy nhân viên), và chỉ file trong `Gui-len` của chính bàn đó. Làm: bỏ bản trên máy chủ, mọi bản cũ trong `.stversions`, dòng trong sổ tìm kiếm, và dòng của file đó trong phiếu báo xoá. Trả `_hop-thu\rut-lai-tra\<mã>.json`: `{"tt":"da-rut"|"mot-phan"|"khong-duoc","ds":[{"duong","ban_cu"}],"loi"}`.
-- Có câu trả lời thì Bàn Việc chuyển file từ `Gui-len` về `<Gửi lên máy chủ>\_Đã rút lại` (không xoá, không tự gửi lại).
+Quy tắc ở `van-phong/thienkhu/giao_dich.py`, máy chủ ở `van-phong/thienkhu/may_chu/lay_lai.py`, Bàn Việc ở `tram/hop_gui.py`.
+
+- **Phiếu gửi.** Mỗi file Bàn Việc đưa vào `Gui-len` (Gửi ngay, tự gửi 16:30, thả file vào trang) là một giao dịch: `_hop-thu\gui-len\<mã>.json` `{"v":1,"ma":"<năm tháng ngày-giờ phút giây-8 ký tự>","duong":"<trong Gui-len, gạch xuôi>","sha256","size","luc"}`. File y hệt bản đã gửi cùng tên thì dùng lại giao dịch đó.
+- **Biên nhận.** Máy chủ thấy file ở đúng chỗ, đủ cỡ, đúng sha256 (hay một bản cũ trong `.stversions` đúng sha256, khi bàn đã sửa đè) thì ghi `_hop-thu\bien-nhan\<mã>.json` `{"v":1,"ma","tt":"nhan","luc"}`. Mười phút sau phiếu mà chỗ đó vẫn là nội dung khác thì `"tt":"khac"`. Chưa có biên nhận thì Bàn Việc ghi "đang chờ máy chủ nhận", không bao giờ ghi là máy chủ đã nhận.
+- **Phiếu rút lại** `rut-lai\<mã>.json`: `{"v":2,"ma","luc","ds":["<đường dẫn>"],"gd":"<mã giao dịch>","sha256","luc_gui","cu":[{"gd","sha256"}]}`. File đã sửa sau khi gửi thì Bàn Việc lập giao dịch mới cho nội dung đang có và kể các giao dịch cũ trong `cu`.
+- **Máy chủ thu hồi gì.** Chỉ trong thư mục của chính bàn đó, chỉ khi `may-nay.json` có `"chan_xoa": true`. Chuỗi của lần rút: giao dịch xin rút, giao dịch cũ hơn cùng chỗ chưa bị rút, các mã trong `cu`. Thu hồi: file ở chỗ đó khi nội dung là của chuỗi (hay là bản bàn sửa sau lúc xin rút); bản cũ trong `.stversions` của chỗ đó khi nội dung là của chuỗi hay cất sau lúc máy chủ ký biên nhận; bản trong `Luu-tru` mà sổ nguồn (bảng `nguon` của sổ tìm kiếm) ghi chép từ chỗ đó và nội dung là của chuỗi. Bản `Luu-tru` chép trước bản 59 chỉ thu hồi khi chắc chắn: cùng mã băm, mang tên rõ ràng của file đó, vào sổ sau file đó, và không có file nào khác giống hệt có trước nó. Mã băm không đứng một mình: file giống hệt của bàn khác ở chỗ khác, không bị đụng.
+- **Không xoá.** Mọi bản thu hồi dời vào khu cách ly ngoài kho, `C:\Kho-cach-ly\<bàn>\<mã giao dịch>\{gui-len,ban-cu,luu-tru}\...`, kèm `so.json` ghi từng bản từ đâu tới, lúc nào (`cach_ly` trong `cau-hinh.json` đổi được chỗ). Sổ tìm kiếm không quét chỗ đó, đầu não chỉ đọc trong kho nên không mở được, Syncthing không đưa đi. Dòng trong sổ tìm kiếm, mẫu xếp tay mồ côi, và dòng trong phiếu báo xoá được bỏ.
+- **Câu trả lời** `rut-lai-tra\<mã>.json`: `{"v":2,"ma","gd","tt":"da-rut"|"cho"|"khong-duoc","ds":[{"duong","gd","gui","ban_cu","luu"}],"loi","luc"}`. Chỉ `da-rut` khi máy chủ đã thấy và dời đúng nội dung của giao dịch xin rút. File chưa tới (đồng bộ dở) thì `cho`: lệnh thu hồi đã ghi, chỗ đó ra khỏi sổ tìm kiếm ngay, file tới là vào khu cách ly, và máy chủ ghi lại câu trả lời thành `da-rut`.
+- **Canh ba mươi ngày.** Nội dung của chuỗi tới lại chỗ đó (đồng bộ muộn) thì máy chủ cách ly ngay và báo người điều hành. Bàn Việc không đặt file mới vào tên vừa rút lại trong ba mươi ngày (thêm (2) vào tên).
+- Có câu trả lời `da-rut` thì Bàn Việc chuyển file từ `Gui-len` về `<Gửi lên máy chủ>\_Đã rút lại` (không xoá, không tự gửi lại). Bàn Việc dọn phiếu gửi và biên nhận sau ba mươi lăm ngày.
+- Bàn Việc trước bản 59 gửi `{"v":1,"ds":[...]}`: máy chủ coi nội dung đang ở chỗ đó là bản phải thu hồi, cùng quy tắc trên; máy chủ chưa có file thì trả `khong-duoc`, không báo xong.
 
 ## 17. Google Drive được chia sẻ cho nhiều bàn: mỗi mục một bàn kéo
 

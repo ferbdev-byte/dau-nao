@@ -55,6 +55,9 @@ DRIVE_GOC, DRIVE_SO, DRIVE_MA = '_Drive', '_so.json', '_ma.json'
 DRIVE_BAN = None    # DRIVE_BAN() -> {"<tên thư mục con trên Drive>": "<bàn>"}: máy chủ đặt, đọc drive_ban trong cau-hinh.json
 DRIVE_CHUNG = None  # DRIVE_CHUNG() -> ["<tên thư mục con>"]: thư mục chung của công ty trên Drive (ví dụ BaoCao_DaDuyet), mọi bàn thấy; đọc drive_chung
 DRIVE_GHIM = None   # DRIVE_GHIM() -> {"<thư mục ở kho>": {"<tên con gọn>": "<tên ghim>" hay None khi trùng tên}}: phòng Tài Liệu Drive giữ, theo mã thư mục
+# File đang bị rút lại (bản 59, thienkhu/giao_dich.py): đường dẫn tương đối trong kho, đã os.path.normcase. Máy chủ đặt mỗi lượt; sổ không quét,
+# không chép sang Luu-tru, nên file rút lại tới máy chủ muộn (đồng bộ dở) cũng không lúc nào ra trong tìm kiếm hay tới đầu não.
+THU_HOI = frozenset()
 KIN_DRIVE = ('Bảng lương', 'Chấm công', 'Hồ sơ nhân sự', 'Giấy tờ pháp lý')
 # "HĐ" đứng trơn: hợp đồng hay hoá đơn đều viết tắt vậy, nên là dấu yếu (thư mục chứa nói rõ hơn thì theo thư mục).
 # HĐ kèm loại (HĐMB, HĐ kinh tế...) là hợp đồng; HĐ kèm GTGT, điện tử, hay một số bắt đầu bằng 0 (số hoá đơn 0001234) là hoá đơn.
@@ -175,6 +178,9 @@ def mo(db):
     if 'sua' not in cot:
         c.execute('ALTER TABLE tl ADD COLUMN sua INTEGER DEFAULT 0')    # 1: người điều hành đã tự tay xếp
     c.execute('CREATE TABLE IF NOT EXISTS mau(id INTEGER PRIMARY KEY, bam TEXT, loai TEXT, nhan TEXT, ten TEXT, chu TEXT, tu TEXT, luc REAL)')
+    # nguồn của mỗi bản trong Luu-tru (bản 59): chép từ file nào của bàn nào, lúc nào, mã băm lúc chép. Rút lại chỉ thu hồi bản chép từ đúng lần gửi đó,
+    # không thu hồi bản của người khác dù nội dung giống hệt
+    c.execute('CREATE TABLE IF NOT EXISTS nguon(dich TEXT PRIMARY KEY, nguon TEXT, bam TEXT, luc REAL)')
     return c
 
 
@@ -331,6 +337,8 @@ def _liet_ke(kho):
                 if _bo_tep(f):
                     continue
                 duong = os.path.relpath(os.path.join(thu, f), kho)
+                if THU_HOI and os.path.normcase(duong) in THU_HOI:
+                    continue                  # đang rút lại: không vào sổ, dòng cũ (nếu có) bị bỏ ở cuối lượt quét
                 mat = khu == 'luu' and duong.lower().startswith((LUU_TRU + os.sep + MAT + os.sep).lower())
                 yield duong, 'mat' if mat else khu, chu
     chu = chu_drive(kho)
@@ -1145,6 +1153,8 @@ def xep(kho, db, bo_chu=(), now=None, n=10):
             break
         if chu in bo_chu or loai not in XEP_LOAI or NHAY.search(chuan(nhan + ' ' + ten)) or NHAP.search(nhan) or NHAP.search(ten):
             continue
+        if THU_HOI and os.path.normcase(duong) in THU_HOI:
+            continue   # đang rút lại
         nguon = os.path.join(kho, duong)
         if bam_file(nguon) != bam:
             continue   # file vừa đổi: đợi sổ quét lại
@@ -1167,12 +1177,99 @@ def xep(kho, db, bo_chu=(), now=None, n=10):
                 continue
             os.replace(dich + '.tam', dich)
             ra.append((os.path.relpath(dich, kho), chu))
+            ghi_nguon(db, os.path.relpath(dich, kho), duong, bam, now)
         except OSError:
             try:
                 os.remove(dich + '.tam')
             except OSError:
                 pass
     return ra
+
+
+def ghi_nguon(db, dich, nguon, bam, luc):
+    """Ghi bản trong Luu-tru (dich) được chép từ file nào (nguon, đường dẫn trong kho), mã băm và lúc chép."""
+    c = mo(db)
+    try:
+        c.execute('INSERT OR REPLACE INTO nguon(dich, nguon, bam, luc) VALUES(?,?,?,?)', (dich, nguon, bam or '', float(luc)))
+        c.commit()
+    finally:
+        c.close()
+
+
+def ban_chep(db, nguon):
+    """Các bản trong Luu-tru chép từ file nguon (đường dẫn trong kho): [(đường dẫn hiện giờ, mã băm lúc chép, lúc chép, khoá trong sổ nguồn)].
+    Bản bị dời tay sang chỗ khác mà sổ đã quét thấy (cùng mã băm, chưa ghi là của nguồn nào) thì tính theo chỗ mới."""
+    c = mo(db)
+    try:
+        ra = [list(r) + [r[0]] for r in c.execute('SELECT dich, bam, luc FROM nguon WHERE nguon=?', (nguon,))]
+        for r in ra:
+            if r[1] and not c.execute('SELECT 1 FROM tl WHERE duong=?', (r[0],)).fetchone():
+                moi = [x[0] for x in c.execute("SELECT duong FROM tl WHERE bam=? AND khu IN ('luu','mat')", (r[1],))
+                       if not c.execute('SELECT 1 FROM nguon WHERE dich=?', (x[0],)).fetchone()]
+                if moi:
+                    r[0] = moi[0]
+        return [tuple(r) for r in ra]
+    finally:
+        c.close()
+
+
+def bo_nguon(db, dich):
+    c = mo(db)
+    try:
+        c.execute('DELETE FROM nguon WHERE dich=?', (dich,))
+        c.commit()
+    finally:
+        c.close()
+
+
+def luu_cung_bam(db, bam):
+    """Bản trong Luu-tru có cùng mã băm mà không ghi nguồn (chép trước bản 59)."""
+    if not bam:
+        return []
+    c = mo(db)
+    try:
+        return [r[0] for r in c.execute("SELECT duong FROM tl WHERE bam=? AND khu IN ('luu','mat')", (bam,))
+                if not c.execute('SELECT 1 FROM nguon WHERE dich=?', (r[0],)).fetchone()]
+    finally:
+        c.close()
+
+
+def ban_chep_cu(db, nguon):
+    """Bản trong Luu-tru chép trước bản 59 (chưa có sổ nguồn) mà chắc chắn chép từ file nguon: cùng mã băm, tên bắt đầu bằng tên rõ ràng của
+    file đó (xep đặt tên như vậy), vào sổ sau file đó, và lúc chép không có file nào khác giống hệt đã nằm trong sổ. Chỉ mã băm thì không đủ:
+    hai người gửi hai file giống hệt nhau thì bản chép là của ai cũng được, để nguyên. Trả về [đường dẫn]."""
+    c = mo(db)
+    try:
+        r = c.execute('SELECT bam, nhan, them FROM tl WHERE duong=?', (nguon,)).fetchone()
+        if not r or not r[0] or not r[1] or not r[2]:
+            return []
+        bam, nhan, them = r
+        goc = _ten_sach(nhan).lower()
+        ra = []
+        for duong, them_b in c.execute("SELECT duong, them FROM tl WHERE bam=? AND khu IN ('luu','mat')", (bam,)).fetchall():
+            if c.execute('SELECT 1 FROM nguon WHERE dich=?', (duong,)).fetchone() or not them_b or them_b < them \
+                    or not os.path.basename(duong).lower().startswith(goc):
+                continue
+            if c.execute("SELECT 1 FROM tl WHERE bam=? AND khu='rieng' AND duong!=? AND them>0 AND them<=?", (bam, nguon, them_b)).fetchone():
+                continue
+            ra.append(duong)
+        return ra
+    finally:
+        c.close()
+
+
+def bo_mau_mo_coi(db, bams):
+    """Mẫu xếp tay (mau) giữ mấy chữ đầu của tài liệu: tài liệu đã rút lại mà trong sổ không còn file nào cùng nội dung thì bỏ mẫu đó."""
+    c = mo(db)
+    try:
+        n = 0
+        for b in bams:
+            if b and not c.execute('SELECT 1 FROM tl WHERE bam=?', (b,)).fetchone():
+                n += c.execute('DELETE FROM mau WHERE bam=?', (b,)).rowcount
+        c.commit()
+        return n
+    finally:
+        c.close()
 
 
 def thong_ke(db):
@@ -1241,7 +1338,9 @@ def sua(kho, db, rid, loai, ten, now_ts):
         c = mo(db)
         try:
             for i, rel in da_doi:
+                cu_duong = (c.execute('SELECT duong FROM tl WHERE id=?', (i,)).fetchone() or [''])[0]
                 c.execute('UPDATE tl SET duong=?, ten=?, thu_muc=?, khu=? WHERE id=?', (rel, os.path.basename(rel), os.path.dirname(rel), 'mat' if kin else 'luu', i))
+                c.execute('UPDATE nguon SET dich=? WHERE dich=?', (rel, cu_duong))      # bản dời chỗ vẫn nhớ chép từ đâu
                 c.execute('UPDATE tim SET ten=?, duong=? WHERE rowid=?', (chuan(os.path.splitext(os.path.basename(rel))[0]), chuan(os.path.dirname(rel).replace(os.sep, ' ')), i))
             c.commit()
         finally:

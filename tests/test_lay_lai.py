@@ -80,8 +80,11 @@ class LayLaiFileDaXoa(unittest.TestCase):
         for d in ('.stversions', 'Hop-dong', 'Loat', os.path.join(hop_thu.TEN, 'da-xoa'), os.path.join(hop_thu.TEN, 'lay-lai'), os.path.join(hop_thu.TEN, 'lay-lai-tra')):
             shutil.rmtree(os.path.join(self.nha, d), ignore_errors=True)
             self.addCleanup(shutil.rmtree, os.path.join(self.nha, d), True)
-        cu = (srv.LL_FILE, json.loads(json.dumps(mc.lay_lai.LL)), mc.dong_bo.st_day, srv.emit)
+        cu = (srv.LL_FILE, json.loads(json.dumps(mc.lay_lai.LL)), mc.dong_bo.st_day, srv.emit, srv.GD_FILE, srv.CACH_LY)
         srv.LL_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'lay-lai.json')
+        srv.GD_FILE, srv.CACH_LY = os.path.join(os.path.dirname(srv.LL_FILE), 'giao-dich.json'), os.path.join(os.path.dirname(srv.LL_FILE), 'cach-ly')
+        self.cach_ly = srv.CACH_LY
+        mc.lay_lai.GD['gd'], mc.lay_lai.GD['rut'] = {}, {}
         for k in mc.lay_lai.LL:
             mc.lay_lai.LL[k] = {}
         mc.lay_lai.LL_DEM.clear()
@@ -92,11 +95,13 @@ class LayLaiFileDaXoa(unittest.TestCase):
         ll_bv._DON[0] = time.time()          # Bàn Việc khỏi dọn phiếu giữa chừng
 
         def tra_lai():
-            srv.LL_FILE, mc.dong_bo.st_day, srv.emit = cu[0], cu[2], cu[3]
+            srv.LL_FILE, mc.dong_bo.st_day, srv.emit, srv.GD_FILE, srv.CACH_LY = cu[0], cu[2], cu[3], cu[4], cu[5]
             for k in mc.lay_lai.LL:
                 mc.lay_lai.LL[k] = cu[1][k]
             mc.lay_lai.LL_DEM.clear()
             mc.lay_lai.LL_CON.clear()
+            mc.lay_lai.GD['gd'], mc.lay_lai.GD['rut'] = {}, {}
+            tai_lieu.THU_HOI = frozenset()
         self.addCleanup(tra_lai)
 
     def viet(self, rel, noi_dung, mt):
@@ -108,15 +113,18 @@ class LayLaiFileDaXoa(unittest.TestCase):
         self.addCleanup(lambda: os.path.exists(p) and os.remove(p))
         return p
 
-    def test_rut_lai_bo_ban_may_chu_va_moi_ban_cu_chi_khi_da_chan_xoa(self):
+    def test_rut_lai_ban_viec_cu_cach_ly_dung_ban_chi_khi_da_chan_xoa(self):
+        """Phiếu của Bàn Việc trước bản 59 (chỉ có đường dẫn): bản đang nằm ở chỗ đó vào khu cách ly, bản cũ cùng nội dung theo nó, bản cũ nội dung khác
+        để nguyên. Không xoá gì. Máy chủ chưa có file thì không báo xong."""
         for d in ('Gui-len',):
             self.addCleanup(shutil.rmtree, os.path.join(self.nha, d), True)
         now = time.time()
         self.viet(os.path.join('Gui-len', 'Du an', 'CCCD.jpg'), 'anh', now - 100)
         self.viet(os.path.join('.stversions', 'Gui-len', 'Du an', 'CCCD~20261118-100000.jpg'), 'ban cu', now - 900)
+        self.viet(os.path.join('.stversions', 'Gui-len', 'Du an', 'CCCD~20261118-110000.jpg'), 'anh', now - 100)
         may = self.viet(os.path.join(hop_thu.TEN, 'may-nay.json'), json.dumps({'phien_ban': 39}), now)
         tra = srv.ll_rut('An', {'ds': ['Du an/CCCD.jpg']}, now)
-        self.assertEqual(tra['tt'], 'khong-duoc')                                   # máy chưa chặn xoá: không xoá gì (sẽ lan xuống máy nhân viên)
+        self.assertEqual(tra['tt'], 'khong-duoc')                                   # máy chưa chặn xoá: không dời gì (sẽ lan xuống máy nhân viên)
         self.assertTrue(os.path.isfile(os.path.join(self.nha, 'Gui-len', 'Du an', 'CCCD.jpg')))
         with open(may, 'w', encoding='utf-8') as f:
             json.dump({'phien_ban': 48, 'chan_xoa': True}, f)
@@ -124,7 +132,14 @@ class LayLaiFileDaXoa(unittest.TestCase):
         tra = srv.ll_rut('An', {'ds': ['Du an/CCCD.jpg']}, now)
         self.assertEqual((tra['tt'], tra['ds']), ('da-rut', [{'duong': 'Du an/CCCD.jpg', 'ban_cu': 1}]))
         self.assertFalse(os.path.exists(os.path.join(self.nha, 'Gui-len', 'Du an', 'CCCD.jpg')))
-        self.assertEqual(os.listdir(os.path.join(self.nha, '.stversions', 'Gui-len', 'Du an')), [])
+        self.assertEqual(os.listdir(os.path.join(self.nha, '.stversions', 'Gui-len', 'Du an')), ['CCCD~20261118-100000.jpg'])   # nội dung khác: không phải lần gửi đó
+        cl = [os.path.relpath(os.path.join(t, f), self.cach_ly).replace(os.sep, '/') for t, _d, fs in os.walk(self.cach_ly) for f in fs]
+        self.assertEqual(sorted(x.split('/', 2)[2] for x in cl if not x.endswith('so.json')),
+                         ['ban-cu/Gui-len/Du an/CCCD~20261118-110000.jpg', 'gui-len/Du an/CCCD.jpg'])     # không xoá: nằm trong khu cách ly
+        self.assertEqual(srv.ll_rut('An', {'ds': ['Du an/CCCD.jpg']}, now)['tt'], 'da-rut')       # bấm lại: vẫn là đã rút
+        tra = srv.ll_rut('An', {'ds': ['Du an/Chua toi.pdf']}, now)
+        self.assertEqual(tra['tt'], 'khong-duoc')                                   # máy chủ chưa có file: không báo xong
+        self.assertIn('chưa có file này', tra['loi'])
 
     def xoa_tren_may_nhan_vien(self, *rels):
         """Như Syncthing trên máy chủ nhận lần xoá từ máy nhân viên: dời file vào .stversions, tên thêm giờ cất, giữ giờ sửa."""
@@ -456,14 +471,18 @@ class GuiLenMayChu(unittest.TestCase):
         self.assertRaises(ValueError, self.hg.rut, '../ngoai.txt')
         ma = self.hg.rut('Du an/CCCD.jpg', now)
         with open(os.path.join(self.tm, '_hop-thu', 'rut-lai', ma + '.json'), encoding='utf-8') as f:
-            self.assertEqual(json.load(f)['ds'], ['Du an/CCCD.jpg'])
+            ph = json.load(f)
+        self.assertEqual((ph['v'], ph['ds'], ph['sha256']), (2, ['Du an/CCCD.jpg'], hashlib.sha256(b'anh').hexdigest()))   # mang mã giao dịch và mã băm
         self.assertFalse(self.hg.xong_rut(now))                                  # máy chủ chưa trả lời: chưa đụng file
         self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Du an', 'CCCD.jpg')))
         viet(os.path.join(self.tm, '_hop-thu', 'rut-lai-tra', ma + '.json'), json.dumps({'tt': 'da-rut', 'ds': [{'duong': 'Du an/CCCD.jpg'}]}))
         self.assertTrue(self.hg.xong_rut(now))
         self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'Du an', 'CCCD.jpg')))
         self.assertTrue(os.path.isfile(os.path.join(self.hop, hop_gui.RUT, 'Du an', 'CCCD.jpg')))   # file của người dùng còn, cất riêng
-        self.assertEqual((self.hg.xem(now)['so_cho'], self.hg.xem(now)['da_gui']), (0, []))         # không tự gửi lại
+        x = self.hg.xem(now)
+        self.assertEqual((x['so_cho'], [(y['ten'], y['tt']) for y in x['da_gui']]), (0, [('Du an/CCCD.jpg', 'da-rut')]))   # không tự gửi lại; còn hiện một ngày
+        self.hg.xong_rut(now + hop_gui.GIU_DA_RUT + 10)
+        self.assertEqual(self.hg.xem(now + hop_gui.GIU_DA_RUT + 10)['da_gui'], [])
 
     def test_gui_toi_chep_khong_doi_goc_de_nguyen(self):
         zalo = os.path.join(self.goc, 'Zalo Received Files')
@@ -509,6 +528,228 @@ class GuiLenMayChu(unittest.TestCase):
             self.assertEqual(f.read(), 'người dùng sửa')
 
 
+class RutLaiTheoGiaoDich(unittest.TestCase):
+    """Bản 59: mỗi file gửi lên là một giao dịch (mã riêng, mã băm). Máy chủ ký biên nhận khi nhận đủ, đúng mã băm; rút lại chỉ thu hồi bản của đúng
+    lần gửi đó (Gui-len, bản cũ, Luu-tru, sổ tìm kiếm), cất vào khu cách ly, và chỉ báo xong khi đã thấy đúng file. Syncthing giả: chép tay giữa
+    thư mục làm việc trên máy An và thư mục của An trên máy chủ."""
+
+    def setUp(self):
+        self.goc = tempfile.mkdtemp(dir=TMP)
+        self.addCleanup(shutil.rmtree, self.goc, True)
+        self.tm, self.hop = os.path.join(self.goc, 'lam-viec'), os.path.join(self.goc, 'hop')
+        os.makedirs(self.tm)
+        self.hg = hop_gui.HopGui(self.tm, os.path.join(self.goc, 'so', 'hop.json'), self.hop)
+        self.nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        self.binh = os.path.join(KHO, 'Nhan-vien', 'Binh')
+        for d in [os.path.join(self.nha, x) for x in ('Gui-len', '.stversions', os.path.join(hop_thu.TEN, 'gui-len'), os.path.join(hop_thu.TEN, 'bien-nhan'),
+                                                     os.path.join(hop_thu.TEN, 'rut-lai'), os.path.join(hop_thu.TEN, 'rut-lai-tra'))] \
+                + [os.path.join(self.binh, 'Gui-len'), os.path.join(KHO, tai_lieu.LUU_TRU)]:
+            shutil.rmtree(d, ignore_errors=True)
+            self.addCleanup(shutil.rmtree, d, True)
+        cu = (srv.GD_FILE, srv.CACH_LY, mc.dong_bo.st_day, srv.emit)
+        srv.GD_FILE, srv.CACH_LY = os.path.join(self.goc, 'giao-dich.json'), os.path.join(self.goc, 'cach-ly')
+        mc.lay_lai.GD['gd'], mc.lay_lai.GD['rut'] = {}, {}
+        mc.lay_lai.GD_XEM.clear()
+        self.ev = []
+        mc.dong_bo.st_day = lambda nguoi, con=(): None
+        srv.emit = lambda kind, text, **kw: self.ev.append(text)
+        viet(os.path.join(self.nha, hop_thu.TEN, 'may-nay.json'), json.dumps({'phien_ban': 59, 'chan_xoa': True}))
+
+        def tra_lai():
+            srv.GD_FILE, srv.CACH_LY, mc.dong_bo.st_day, srv.emit = cu
+            mc.lay_lai.GD['gd'], mc.lay_lai.GD['rut'] = {}, {}
+            mc.lay_lai.GD_XEM.clear()
+            tai_lieu.THU_HOI = frozenset()
+        self.addCleanup(tra_lai)
+
+    def len_may_chu(self, *rels):
+        """Syncthing đưa file từ máy An lên máy chủ, giữ giờ sửa."""
+        for r in rels:
+            b = os.path.join(self.nha, *r.split('/'))
+            os.makedirs(os.path.dirname(b), exist_ok=True)
+            shutil.copy2(os.path.join(self.tm, *r.split('/')), b)
+
+    def phieu_len(self):
+        for con in ('gui-len', 'rut-lai'):
+            d = os.path.join(self.tm, hop_thu.TEN, con)
+            self.len_may_chu(*['%s/%s/%s' % (hop_thu.TEN, con, f) for f in (os.listdir(d) if os.path.isdir(d) else [])])
+
+    def phieu_ve(self):
+        for con in ('bien-nhan', 'rut-lai-tra'):
+            d = os.path.join(self.nha, hop_thu.TEN, con)
+            for f in os.listdir(d) if os.path.isdir(d) else []:
+                b = os.path.join(self.tm, hop_thu.TEN, con, f)
+                os.makedirs(os.path.dirname(b), exist_ok=True)
+                shutil.copy2(os.path.join(d, f), b)
+
+    def may_chu(self):
+        mc.lay_lai.GD_LUC.update(phieu=0, nhan=0, canh=0)
+        srv.ll_tick(time.time())
+
+    def ban_viec(self):
+        self.hg.doc_bien_nhan()
+        self.hg.xong_rut()
+        self.hg._doc_luc = time.time()
+        return {x['ten']: x for x in self.hg.xem()['da_gui']}
+
+    def trong_cach_ly(self):
+        return sorted(os.path.relpath(os.path.join(t, f), srv.CACH_LY).replace(os.sep, '/').split('/', 2)[2]
+                      for t, _d, fs in os.walk(srv.CACH_LY) for f in fs if f != 'so.json')
+
+    def so_dong(self, db, duong):
+        c = tai_lieu.mo(db)
+        try:
+            return c.execute('SELECT COUNT(*) FROM tl WHERE duong=?', (duong,)).fetchone()[0]
+        finally:
+            c.close()
+
+    def vao_so(self, db, duong, noi_dung, chu, khu='rieng', nhan='', them=0):
+        c = tai_lieu.mo(db)
+        try:
+            cur = c.execute('INSERT OR REPLACE INTO tl(duong, ten, thu_muc, chu, khu, mtime, size, bam, them, nhan, gan) VALUES(?,?,?,?,?,?,?,?,?,?,1)',
+                            (duong, os.path.basename(duong), os.path.dirname(duong), chu, khu, time.time(), len(noi_dung),
+                             hashlib.sha1(noi_dung.encode()).hexdigest(), them or time.time(), nhan))
+            c.execute('INSERT INTO tim(rowid, ten, duong, chu, nhan) VALUES(?,?,?,?,?)', (cur.lastrowid, os.path.basename(duong), duong, noi_dung, nhan))
+            c.commit()
+        finally:
+            c.close()
+
+    def test_bien_nhan_roi_rut_lai_chi_ban_cua_lan_gui_do(self):
+        nd = 'hop dong mua ban so 7'
+        viet(os.path.join(self.hop, 'Hop dong.txt'), nd)
+        now = time.time() + 60
+        self.assertEqual(self.hg.gui(now), 1)
+        self.assertEqual(self.ban_viec()['Hop dong.txt']['tt'], 'cho-nhan')        # chưa có biên nhận thì không nói máy chủ đã nhận
+        self.phieu_len()
+        self.may_chu()
+        self.phieu_ve()
+        self.assertEqual(self.ban_viec()['Hop dong.txt']['tt'], 'cho-nhan')        # phiếu tới trước, file chưa tới: chưa ký
+        self.len_may_chu('Gui-len/Hop dong.txt')
+        self.may_chu()
+        self.phieu_ve()
+        self.assertEqual(self.ban_viec()['Hop dong.txt']['tt'], 'da-nhan')
+        # máy chủ đã chép bản này vào Luu-tru; Binh gửi đúng tài liệu đó (mã băm trùng), bản chép của Binh cũng trong Luu-tru
+        db = mc.tai_lieu.TL_DB
+        g_an, g_binh = os.path.join('Nhan-vien', 'An', 'Gui-len', 'Hop dong.txt'), os.path.join('Nhan-vien', 'Binh', 'Gui-len', 'HD Binh.txt')
+        l_an, l_binh = os.path.join(tai_lieu.LUU_TRU, 'Hop dong', 'Hop dong mua ban.txt'), os.path.join(tai_lieu.LUU_TRU, 'Hop dong', 'Hop dong mua ban (ban 2).txt')
+        for rel, chu in ((g_binh, 'Binh'), (l_an, ''), (l_binh, '')):
+            viet(os.path.join(KHO, rel), nd)
+        sha1 = hashlib.sha1(nd.encode()).hexdigest()
+        for rel, chu, khu in ((g_an, 'An', 'rieng'), (g_binh, 'Binh', 'rieng'), (l_an, '', 'luu'), (l_binh, '', 'luu')):
+            self.vao_so(db, rel, nd, chu, khu, 'Hop dong mua ban')
+        tai_lieu.ghi_nguon(db, l_an, g_an, sha1, time.time())
+        tai_lieu.ghi_nguon(db, l_binh, g_binh, sha1, time.time())
+        # Syncthing cất một bản cũ nội dung khác (trước lần gửi này) và một bản đúng nội dung đã gửi
+        bc = os.path.join(self.nha, '.stversions', 'Gui-len')
+        viet(os.path.join(bc, 'Hop dong~20200101-080000.txt'), 'ban nam 2020 cua nguoi khac')
+        viet(os.path.join(bc, 'Hop dong~20261119-080000.txt'), nd)
+        dem = lambda: sum(len(fs) for d in (os.path.join(self.nha, 'Gui-len'), os.path.join(self.nha, '.stversions'), os.path.join(self.binh, 'Gui-len'),
+                                              os.path.join(KHO, tai_lieu.LUU_TRU)) for _t, _d, fs in os.walk(d))   # noqa: E731
+        tong = dem()
+        ma = self.hg.rut('Hop dong.txt')
+        self.assertEqual(self.ban_viec()['Hop dong.txt']['tt'], 'dang-rut')
+        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Hop dong.txt')))   # chưa có xác nhận: chưa đụng file của An
+        self.phieu_len()
+        self.may_chu()
+        with open(os.path.join(self.nha, hop_thu.TEN, 'rut-lai-tra', ma + '.json'), encoding='utf-8') as f:
+            tra = json.load(f)
+        self.assertEqual((tra['tt'], tra['ds'][0]['gui'], tra['ds'][0]['ban_cu'], tra['ds'][0]['luu']), ('da-rut', 1, 1, 1))
+        gd = tra['gd']
+        self.assertEqual(self.trong_cach_ly(), ['ban-cu/Gui-len/Hop dong~20261119-080000.txt', 'gui-len/Hop dong.txt',
+                                                'luu-tru/' + l_an.replace(os.sep, '/')])
+        self.assertTrue(os.path.isfile(os.path.join(srv.CACH_LY, 'An', gd, 'so.json')))
+        self.assertEqual(tong, dem() + 3)                                                  # không xoá gì: ba bản dời ra khu cách ly
+        for rel in (g_binh, l_binh):                                                      # tài liệu giống hệt của Binh: để nguyên
+            self.assertTrue(os.path.isfile(os.path.join(KHO, rel)))
+            self.assertEqual(self.so_dong(db, rel), 1)
+        self.assertTrue(os.path.isfile(os.path.join(bc, 'Hop dong~20200101-080000.txt')))
+        self.assertEqual((self.so_dong(db, g_an), self.so_dong(db, l_an)), (0, 0))       # ra khỏi sổ tìm kiếm
+        self.assertNotIn(g_an, [x[0] for x in tai_lieu._liet_ke(KHO)])
+        self.phieu_ve()
+        x = self.ban_viec()['Hop dong.txt']
+        self.assertEqual(x['tt'], 'da-rut')
+        self.assertFalse(os.path.exists(os.path.join(self.tm, 'Gui-len', 'Hop dong.txt')))
+        self.assertTrue(os.path.isfile(os.path.join(self.hop, hop_gui.RUT, 'Hop dong.txt')))   # file của An còn nguyên, cất riêng
+        # gửi lại đúng tên trong ba mươi ngày: tên khác, không rơi vào chỗ máy chủ còn canh
+        viet(os.path.join(self.hop, 'Hop dong.txt'), 'hop dong da sua')
+        self.assertEqual(self.hg.gui(time.time() + 60), 1)
+        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Hop dong (2).txt')))
+
+    def test_rut_lai_khi_dong_bo_do_va_khong_xuat_hien_lai(self):
+        viet(os.path.join(self.hop, 'Bao gia.txt'), 'bao gia thep thang 11')
+        self.assertEqual(self.hg.gui(time.time() + 60), 1)
+        self.phieu_len()                       # phiếu gửi lên rồi, file thì chưa (đồng bộ dở)
+        self.may_chu()
+        ma = self.hg.rut('Bao gia.txt')
+        self.phieu_len()
+        self.may_chu()
+        self.phieu_ve()
+        with open(os.path.join(self.nha, hop_thu.TEN, 'rut-lai-tra', ma + '.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['tt'], 'cho')                                   # chưa thấy file: không báo xong
+        self.assertEqual(self.ban_viec()['Bao gia.txt']['tt'], 'cho-thu-hoi')
+        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Bao gia.txt')))
+        rel = os.path.join('Nhan-vien', 'An', 'Gui-len', 'Bao gia.txt')
+        self.len_may_chu('Gui-len/Bao gia.txt')                                          # file tới muộn
+        self.assertIn(os.path.normcase(rel), tai_lieu.THU_HOI)                           # chưa kịp dời: sổ tìm kiếm, Lưu trữ đã bỏ qua chỗ này
+        self.assertNotIn(rel, [x[0] for x in tai_lieu._liet_ke(KHO)])
+        self.may_chu()
+        self.assertFalse(os.path.exists(os.path.join(KHO, rel)))
+        self.assertEqual(self.trong_cach_ly(), ['gui-len/Bao gia.txt'])
+        self.phieu_ve()
+        self.assertEqual(self.ban_viec()['Bao gia.txt']['tt'], 'da-rut')                # máy chủ ghi lại câu trả lời khi xong
+        self.assertTrue(os.path.isfile(os.path.join(self.hop, hop_gui.RUT, 'Bao gia.txt')))
+        shutil.copy2(os.path.join(self.hop, hop_gui.RUT, 'Bao gia.txt'), os.path.join(KHO, rel))   # lần đồng bộ sau đưa bản cũ tới lại
+        self.assertNotIn(rel, [x[0] for x in tai_lieu._liet_ke(KHO)])
+        self.may_chu()
+        self.assertFalse(os.path.exists(os.path.join(KHO, rel)))                         # không xuất hiện lại
+        self.assertEqual(len(self.trong_cach_ly()), 2)                                   # cả hai bản đều giữ, không xoá
+        self.assertTrue(any('tới lại máy chủ' in e for e in self.ev))
+
+    def test_sua_sau_khi_gui_thi_rut_ca_ban_da_sua(self):
+        viet(os.path.join(self.hop, 'Bang ke.txt'), 'bang ke ban dau')
+        self.assertEqual(self.hg.gui(time.time() + 60), 1)
+        self.phieu_len()
+        self.len_may_chu('Gui-len/Bang ke.txt')
+        self.may_chu()
+        viet(os.path.join(self.tm, 'Gui-len', 'Bang ke.txt'), 'bang ke da sua tren may An')   # sửa sau khi gửi, bản sửa chưa lên máy chủ
+        ma = self.hg.rut('Bang ke.txt')
+        self.phieu_len()
+        self.may_chu()
+        with open(os.path.join(self.nha, hop_thu.TEN, 'rut-lai-tra', ma + '.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['tt'], 'cho')        # bản đầu đã thu hồi; bản sửa (nội dung bàn xin rút) chưa tới
+        self.assertEqual(self.trong_cach_ly(), ['gui-len/Bang ke.txt'])
+        self.len_may_chu('Gui-len/Bang ke.txt')
+        self.may_chu()
+        self.phieu_ve()
+        self.assertEqual(self.ban_viec()['Bang ke.txt']['tt'], 'da-rut')
+        self.assertEqual(len(self.trong_cach_ly()), 2)
+
+    def test_phieu_la_du_lieu(self):
+        """Phiếu rút lại sai dạng, ra ngoài Gui-len, hay không khớp lần gửi máy chủ đã ghi thì không làm gì."""
+        viet(os.path.join(self.nha, 'Gui-len', 'x.txt'), 'x')
+        now = time.time()
+        sai = [{'v': 2, 'ds': ['../Hop dong 01.docx'], 'gd': '20261119-100000-abcdef01', 'sha256': 'a' * 64, 'luc': now},
+               {'v': 2, 'ds': ['x.txt'], 'gd': '../../x', 'sha256': 'a' * 64, 'luc': now}, {'v': 2, 'ds': ['x.txt']}]
+        for j in sai:
+            self.assertEqual(srv.ll_rut('An', j, now)['tt'], 'khong-duoc')
+        mc.lay_lai.GD['gd']['An/20261119-100000-abcdef01'] = {'ma': '20261119-100000-abcdef01', 'ban': 'An', 'duong': 'y.txt', 'sha256': 'b' * 64,
+                                                               'size': 1, 'luc': now, 'thay': now, 'bn': '', 'nhan': 0, 'rut': ''}
+        tra = srv.ll_rut('An', {'v': 2, 'ds': ['x.txt'], 'gd': '20261119-100000-abcdef01', 'sha256': 'a' * 64, 'luc': now}, now)
+        self.assertEqual(tra['tt'], 'khong-duoc')
+        self.assertTrue(os.path.isfile(os.path.join(self.nha, 'Gui-len', 'x.txt')))
+        self.assertTrue(os.path.isfile(os.path.join(KHO, 'Nhan-vien', 'An', 'Hop dong 01.docx')))
+
+    def test_ban_chep_truoc_ban_59_chi_khi_chac_chan(self):
+        db = mc.tai_lieu.TL_DB
+        nd, t = 'bien ban nghiem thu', time.time() - 1000
+        g_an, l1 = os.path.join('Nhan-vien', 'An', 'Gui-len', 'BB.txt'), os.path.join(tai_lieu.LUU_TRU, 'Bien ban', 'Bien ban nghiem thu.txt')
+        self.vao_so(db, g_an, nd, 'An', 'rieng', 'Bien ban nghiem thu', them=t)
+        self.vao_so(db, l1, nd, '', 'luu', 'Bien ban nghiem thu', them=t + 100)
+        self.assertEqual(tai_lieu.ban_chep_cu(db, g_an), [l1])
+        self.vao_so(db, os.path.join('Nhan-vien', 'Binh', 'Gui-len', 'BB.txt'), nd, 'Binh', 'rieng', 'Bien ban nghiem thu', them=t + 50)
+        self.assertEqual(tai_lieu.ban_chep_cu(db, g_an), [])          # Binh có file giống hệt trước lúc chép: không rõ chép từ ai, để nguyên
+
+
 class MayNayGapChuyen(unittest.TestCase):
     """Bàn Việc tự kiểm máy này mỗi phút: nói lời thường kèm việc cần làm; về máy chủ chỉ đi mã và số đếm."""
 
@@ -550,6 +791,27 @@ class MayNayGapChuyenThem(unittest.TestCase):
         self.assertEqual(ds['trung-sua']['so'], 1)
         self.assertEqual(ds['bo-thang']['ten'], ['HD moi.docx'])
         self.assertEqual([x['ma'] for x in suc_khoe.ma_gui(list(ds.values()))], ['trung-sua'])   # nhắc bỏ thẳng chỉ trên máy này
+
+
+class KetNoiMayChu(unittest.TestCase):
+    """Bản 59: máy này nối máy chủ không thì hỏi thẳng Syncthing trên máy này; không hỏi được thì để trống (trang ghi Không rõ), không đoán Mất kết nối."""
+
+    def test_hoi_thang_syncthing(self):
+        import suc_khoe
+        noi = {'/rest/system/connections': {'connections': {'HOST': {'connected': True}}}}
+        self.assertEqual(suc_khoe.noi_may_chu(noi.__getitem__, 'HOST', 100), {'tt': 'noi', 'lien_lac': 100, 'luc': 100})
+        mat = {'/rest/system/connections': {'connections': {'HOST': {'connected': False}}},
+               '/rest/stats/device': {'HOST': {'lastSeen': '2026-11-19T10:31:22.123456789+07:00'}}}
+        r = suc_khoe.noi_may_chu(mat.__getitem__, 'HOST', 100)
+        self.assertEqual((r['tt'], r['lien_lac']), ('mat', int(datetime.datetime(2026, 11, 19, 3, 31, 22, tzinfo=datetime.timezone.utc).timestamp())))
+
+        def hong(p):
+            raise OSError('Syncthing tắt')
+        self.assertEqual(suc_khoe.noi_may_chu(hong, 'HOST', 100)['tt'], '')
+        self.assertEqual(suc_khoe.noi_may_chu(noi.__getitem__, '', 100)['tt'], '')
+        self.assertEqual((suc_khoe.doc_gio('1970-01-01T00:00:00Z'), suc_khoe.doc_gio('hong'), suc_khoe.doc_gio(None)), (0, 0, 0))
+        from thienkhu.phong import giao_lien
+        self.assertEqual(giao_lien.doc_gio('2026-11-19T03:31:22Z'), r['lien_lac'])
 
 
 class FileNgoaiThuMucLamViec(unittest.TestCase):

@@ -26,12 +26,12 @@
    Mỗi phần chỉ vẽ lại khi nội dung đổi. Bấm một dòng phòng ban hay một bàn thì mở trang đó với thẻ chi tiết của nó ở bên phải */
 var trangSan=false;
 let tqKey='',tqLogKey='',pbKey='',nvKey='',tqbKey='',tqbDau=true,tqLogCu=null;
-const stCua=e=>e&&(e.st==='ready'||e.st==='wait')?e.st:'off';
+const stCua=e=>e&&['ready','wait','an','kr','mat'].indexOf(e.st)>=0?e.st:'off';
 function hangPb(id){const e=E[id];if(!e)return'';const st=stCua(e);
   return'<li><button type="button" class="hang-nut" data-chon="'+esc(id)+'"'+(selected===id?' aria-current="true"':'')+'><span class="mau '+st+'" style="--c:'+hex(e.col)+'" aria-hidden="true"></span>'
     +'<span><span class="ten">'+esc(e.name)+'</span><span class="phu">'+esc(actOf(id))+'</span></span><span class="pill '+st+'">'+esc(e.stt||ST[st])+'</span></button></li>'}
 /* một bàn: chấm xanh khi máy đang kết nối; có trợ lý đang làm thì hình đại diện có vòng quay và ba chấm đang gõ */
-function hangNv(r){const on=!!r.online,ag=(r.agents||[]).filter(a=>a.active).length,ben=ag?ag+' trợ lý đang làm':on?(live?'Đang kết nối':'Trong ca'):(live?'Chưa kết nối':'Vắng');
+function hangNv(r){const on=!!r.online,ag=(r.agents||[]).filter(a=>a.active).length,l=LS[r.id]||{},ben=l.st==='kr'?'Không rõ':l.st==='mat'?'Mất kết nối':ag?ag+' trợ lý đang làm':on?(live?'Đang kết nối':'Trong ca'):(live?'Chưa kết nối':'Vắng');
   return'<li><button type="button" class="hang-nut" data-chon="'+esc(r.id)+'"'+(selected===r.id?' aria-current="true"':'')+'><span class="av'+(on?' on':' tat')+(ag?' lam':'')+'" style="--c:'+hex(r.e.col)+'" aria-hidden="true">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</span>'
     +'<span><span class="ten">'+esc(r.staff)+'</span><span class="phu">'+esc(actOf(r.id))+'</span></span><span class="ben">'+esc(ben)+(ag?'<i class="dang-go" aria-hidden="true"><i></i><i></i><i></i></i>':'')+'</span></button></li>'}
 const nhomPb=()=>[['Điều hành',['brain','report']],['Phòng ban',PHONG.map(d=>d.ma)],['Kho và hạ tầng',['sync','backup','kho','vault','cloud']],['AI Lab',MODELS.map(m=>m.id)]].map(g=>[g[0],g[1].filter(id=>E[id])]).filter(g=>g[1].length);
@@ -91,7 +91,8 @@ function veTrang(){
    Không có dữ liệu riêng: đọc đúng những gì văn phòng 3D đang dùng. Chỉ vẽ lại khi có gì đổi, vẽ lại vẫn giữ chỗ con trỏ bàn phím đang đứng */
 let k2d='';
 function o2d(id){const e=E[id];if(!e)return'';const r=R[id],m=MD[id];let st,tt,hinh='';
-  if(r){const ag=(r.agents||[]).filter(a=>a.active).length;st=r.online?'ready':'off';tt=ag?ag+' trợ lý đang làm':r.online?(live?'Đang kết nối':'Trong ca'):(live?'Chưa kết nối':'Vắng');
+  if(r){const ag=(r.agents||[]).filter(a=>a.active).length,l=LS[id]||{};st=l.st==='kr'||l.st==='mat'?l.st:r.online?'ready':'off';   /* kr: không rõ (bản chung cũ), mat: máy này mất kết nối */
+    tt=st==='kr'?'Không rõ':st==='mat'?'Mất kết nối':ag?ag+' trợ lý đang làm':r.online?(live?'Đang kết nối':'Trong ca'):(live?(LIVE&&LIVE.cong_khai?'Không kết nối':'Chưa kết nối'):'Vắng');
     hinh='<i class="o2-av" aria-hidden="true">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>'}
   else{st=stCua(e);tt=e.stt||ST[st];if(m&&LINH[m.hid])hinh='<i class="o2-lv" aria-hidden="true">'+LINH[m.hid]+'</i>'}
   const v=actOf(id),lap=v.toLowerCase().indexOf(String(tt).toLowerCase())===0;   /* việc đang làm chỉ nhắc lại trạng thái ("Đang chờ", "Vắng, bàn tắt đèn") thì thôi viết hai lần */
@@ -102,11 +103,13 @@ function ve2d(){
   const on=ids=>ids.filter(id=>R[id]?R[id].online:stCua(E[id])==='ready').length,
     khu=[['dh','Điều hành',['brain','report'].concat(PHONG.map(d=>d.ma)),'đang chạy'],['kho','Kho và hạ tầng',['vault','sync','kho','backup','cloud'],'đang chạy'],
       ['lv','Khu làm việc',ROOMS.map(r=>r.id),live?'đang kết nối':'trong ca'],['ai','AI Lab',MODELS.map(m=>m.id),'sẵn sàng']].map(k=>[k[0],k[1],k[2].filter(id=>E[id]),k[3]]).filter(k=>k[2].length),
-    k=JSON.stringify(khu.map(x=>x[2].map(id=>{const e=E[id],r=R[id];return[e.name,e.st,e.stt,actOf(id),r?[r.staff,r.online,(r.agents||[]).filter(a=>a.active).length]:0]})));
+    t=tramOn&&LIVE&&LIVE.tram&&LIVE.tram.tuoi!=null?Date.now()/1000-LIVE.tram.tuoi:0,   /* bàn nhân viên: lúc máy chủ ghi bản trạng thái */
+    phu=x=>x[2].every(id=>!R[id]&&stCua(E[id])==='an')?'không chia sẻ':x[0]==='lv'&&t?(x[2].some(id=>stCua(E[id])==='kr')?'không rõ':on(x[2])+'/'+x[2].length+' '+x[3])+', cập nhật lúc '+tstr(t):on(x[2])+'/'+x[2].length+' '+x[3],
+    k=JSON.stringify([Math.floor(t/60)].concat(khu.map(x=>x[2].map(id=>{const e=E[id],r=R[id];return[e.name,e.st,e.stt,actOf(id),r?[r.staff,r.online,(r.agents||[]).filter(a=>a.active).length]:0]}))));
   if(k!==k2d){k2d=k;
     const a=document.activeElement,dang=a&&el.contains(a)?a.dataset.so2d:null;
     el.classList.toggle('co-ai',khu.some(x=>x[0]==='ai'));
-    el.innerHTML=khu.map(x=>'<section class="khu2 khu-'+x[0]+'" aria-labelledby="k2-'+x[0]+'"><h3 id="k2-'+x[0]+'">'+esc(x[1])+' <small>'+on(x[2])+'/'+x[2].length+' '+x[3]+'</small></h3><ul>'+x[2].map(o2d).join('')+'</ul></section>').join('');
+    el.innerHTML=khu.map(x=>'<section class="khu2 khu-'+x[0]+'" aria-labelledby="k2-'+x[0]+'"><h3 id="k2-'+x[0]+'">'+esc(x[1])+' <small>'+esc(phu(x))+'</small></h3><ul>'+x[2].map(o2d).join('')+'</ul></section>').join('');
     if(dang){const b=el.querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(dang):dang)+'"]');if(b)b.focus({preventScroll:true})}}
   el.querySelectorAll('[data-so2d]').forEach(b=>{const p=String(b.dataset.so2d===selected);if(b.getAttribute('aria-pressed')!==p)b.setAttribute('aria-pressed',p)})}
 $('so2d').addEventListener('click',ev=>{const b=ev.target.closest('[data-so2d]');if(!b)return;const id=b.dataset.so2d;stopTour();
