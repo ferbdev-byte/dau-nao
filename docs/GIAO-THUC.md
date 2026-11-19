@@ -439,11 +439,25 @@ Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo D
 
 Công ty cấp cho mỗi nhân sự một tài khoản Gmail thường. Một tài khoản Gmail của công ty làm chủ thư mục công ty trên Drive (ví dụ `Bảo Long Scrap`); trong đó mỗi người một thư mục con, chia sẻ quyền Người chỉnh sửa cho đúng Gmail của người đó (tắt "Người chỉnh sửa có thể thay đổi quyền và chia sẻ"). Nhân sự tạo, sửa file trong thư mục của mình.
 
-- **Máy chủ kéo.** Phòng Tài Liệu Drive đăng nhập một lần bằng tài khoản chủ (chỉ đọc), người điều hành chọn thư mục công ty. Trong giờ làm máy kéo lại mỗi vài phút, một chiều, không bao giờ xoá; bản bị sửa chuyển vào `Luu-tru\_Drive-cu\<ngày>`; Docs, Sheets, Slides thành .docx, .xlsx, .pptx.
+Cách dựng khuyên dùng (có bước duyệt):
+
+```
+Công ty/
+  01_LamViec_NhanSu/        mỗi người một thư mục con, đặt đúng tên bàn (NhanvienA, Cuong...)
+                            người đó: Người chỉnh sửa; người duyệt của họ: Người xem hay Người nhận xét
+  02_BaoCao_DaDuyet/        mọi người: Người xem; người duyệt: Người chỉnh sửa (thư mục con mình phụ trách)
+    BaoGia/  HopDong/  BaoCao/ ...
+```
+
+- Duyệt: người duyệt bấm "Tạo bản sao" để đưa bản đã duyệt vào `02_BaoCao_DaDuyet`, không kéo file gốc vào (file gốc thuộc tài khoản người làm, người đó vẫn sửa, xoá được). Bản sao thuộc tài khoản người bấm, nên Gmail công ty bấm, hay người duyệt chuyển quyền sở hữu bản sao cho Gmail công ty. Sửa: người làm sửa bản của mình, người duyệt thay bản sao. Thôi dùng: người duyệt xoá bản sao.
+- Máy chủ: chọn hai thư mục `Công ty/01_LamViec_NhanSu; Công ty/02_BaoCao_DaDuyet` (chọn cả `Công ty` thì thư mục con đầu tiên là `01_LamViec_NhanSu`, không phải tên người, nên bản làm việc không có chủ). `cau-hinh.json` `drive_chung` = `["02_BaoCao_DaDuyet"]`.
+
+- **Máy chủ kéo.** Phòng Tài Liệu Drive đăng nhập một lần bằng tài khoản chủ (chỉ đọc), người điều hành chọn thư mục công ty. Trong giờ làm máy kéo lại mỗi vài phút, một chiều, không bao giờ xoá; bản bị sửa chuyển vào `Luu-tru\_Drive-cu\<ngày>` (mỗi ngày một bản cũ); Docs, Sheets, Slides thành .docx, .xlsx, .pptx.
 - **Của ai.** File trong `Luu-tru\_Drive\<thư mục công ty>\<thư mục con>\...` là của bàn trùng tên thư mục con (không kể dấu, hoa thường, dấu cách: `Nhân viên A` là bàn `NhanvienA`), hay của bàn ghi trong `cau-hinh.json` `drive_ban` = `{"<tên thư mục con>": "<bàn>"}`. Có chủ thì quyền như file trong thư mục của bàn đó (§18): chủ thấy, bàn khác không thấy nếu không được giao mục đó. Đổi `drive_ban` thì lượt quét sau đổi chủ, file không cần đổi.
 - **Tên theo mã thư mục** (từ 19/11/2026). Người chỉnh sửa đổi được tên thư mục của mình, nên tên không phải bằng chứng. Trước mỗi lượt kéo máy liệt kê thư mục con kèm mã Drive (`rclone lsjson --dirs-only`) và ghim tên lúc thấy mỗi mã lần đầu (`_so.json` khoá `ghim` = `{<thư mục ở kho>: {<mã>: {goc, ten}}}`). Chủ và `drive_chung` tính theo tên ghim (`goc`): thư mục bị đổi tên thì file trong đó vẫn của bàn cũ, đổi thành tên thư mục chung cũng không thành chung. Đổi tên thì Cần để ý báo mức vừa kèm nút Nhận tên mới (lệnh phòng `nhan-ten`: ghim lại theo tên đang có). Hai thư mục cùng tên (không kể dấu, hoa thường) thì file trong đó không của bàn nào và Cần để ý báo cho tới khi đổi tên một cái. Thư mục không còn trên Drive thì bản đã kéo về theo tên trên ổ.
-- **Thư mục chung trên Drive.** `cau-hinh.json` `drive_chung` = `["BaoCao_DaDuyet", ...]`: thư mục con chung của công ty (chia sẻ quyền Người xem cho mọi người, chỉ người điều hành sửa). Mọi bàn thấy và lấy thẳng file trong đó, trừ giấy tờ nhạy cảm.
-- **Xoá trên Drive.** Gmail thường: người tạo file vẫn xoá được file của mình. Mỗi lượt máy so mã Drive với lượt trước; thư mục con mất từ 5 file trong 24 giờ (bị xoá hay chuyển ra ngoài) thì Cần để ý báo mức vừa, kèm tên thư mục con. Bản đã kéo về vẫn còn. Lượt đầu và lượt cả thư mục biến mất (sai quyền, đổi tên gốc) không tính.
+- **Thư mục chung trên Drive.** `cau-hinh.json` `drive_chung` = `["02_BaoCao_DaDuyet", ...]`: tên một thư mục đã chọn (mọi thứ bên trong đều chung) hay một thư mục con ngay dưới thư mục đã chọn (theo tên ghim). Chia sẻ quyền Người xem cho mọi người, chỉ người duyệt sửa. Mọi bàn thấy và lấy thẳng file trong đó, trừ giấy tờ nhạy cảm.
+- **Xoá trên Drive.** Gmail thường: người tạo file vẫn xoá được file của mình. Mỗi lượt máy so mã Drive với lượt trước; thư mục con mất từ 5 file trong 24 giờ (bị xoá hay chuyển ra ngoài) thì Cần để ý báo mức vừa, kèm tên thư mục con. Lượt đầu và lượt cả thư mục biến mất (sai quyền, đổi tên gốc) không tính.
+- **Kho đã rút** (từ 19/11/2026). Kho máy chủ theo đúng những gì đang có trên Drive. Sau mỗi lượt kéo và liệt kê đều xong, file ở `Luu-tru\_Drive\<thư mục>` mà Drive không còn (bị xoá, đổi tên, chuyển ra ngoài, người duyệt xoá bản đã duyệt) được chuyển sang `Luu-tru\_Drive-rut\<ngày>\<thư mục>\...` (trùng tên thì thêm số): vẫn giữ, không vào mục lục, không bàn nào tìm ra, không thành hồ sơ. Một lượt định rút từ 20 file và từ 20% số file đang giữ của thư mục đó, hay Drive trả về thư mục rỗng, thì không rút gì: `_so.json` khoá `rut_cho`, Cần để ý báo mức vừa kèm nút Rút theo Drive (lệnh phòng `rut`: lượt kéo kế rút cả khi nhiều). Mỗi lần rút ghi một dòng nhật ký (chỉ số file). Lấy lại: chép file từ `_Drive-rut` lên Drive.
 - **File chạy được không về máy chủ.** Lệnh kéo và lệnh liệt kê có `--exclude "*.{exe,bat,js,msi,...}" --ignore-case` theo `tai_lieu.DUOI_CHAY` (cùng danh sách mục lục bỏ qua): file đó không nằm trên máy chủ, không có mã trong `_ma.json` nên dán link cũng không lấy.
 - Giấy tờ nhạy cảm, file tạm theo đúng luật của mục lục (§10, §18).
 

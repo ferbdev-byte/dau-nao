@@ -270,18 +270,22 @@ def _ten_ghim(ghim, thu):
 
 
 def drive_chung(duong):
-    """File Drive nằm trong một thư mục con mà cau-hinh.json drive_chung ghi là chung của công ty."""
+    """File Drive nằm trong một thư mục mà cau-hinh.json drive_chung ghi là chung của công ty: chính thư mục đã chọn (ví dụ 02_BaoCao_DaDuyet,
+    mọi thư mục con bên trong đều chung) hay một thư mục con ngay dưới thư mục đã chọn (theo tên ghim)."""
     try:
         ds = DRIVE_CHUNG() if DRIVE_CHUNG else []
     except Exception:
         ds = []
     if not isinstance(ds, list) or not ds:
         return False
+    chung = {_gon_ten(x) for x in ds if isinstance(x, str)}
     thu, _ten = _phan_drive(duong)
+    if thu and _gon_ten(thu[0]) in chung:
+        return True
     if len(thu) < 2:
         return False
     ten = _ten_ghim(_ghim(), thu)
-    return ten is not None and _gon_ten(ten) in {_gon_ten(x) for x in ds if isinstance(x, str)}
+    return ten is not None and _gon_ten(ten) in chung
 
 
 def chu_drive(kho):
