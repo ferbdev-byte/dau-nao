@@ -433,7 +433,16 @@ Bàn Việc nối Google Drive của người dùng (`tram/drive_ban.py`) kéo D
 - Kéo một chiều: người khác sửa hay thêm file trên Drive thì lượt kéo sau đưa bản mới về; sửa bản trong `Google-Drive` trên máy không đẩy ngược lên Drive.
 
 - **Chọn theo link** (bản 45): người dùng dán link thư mục (hay file) được giao lại; phiếu kèm `chon_link` (mã Drive). Mục theo link không nằm trong Được chia sẻ với tôi thì Bàn Việc hỏi Drive nó là thư mục hay file rồi thêm vào `ds`. `cau-hinh.json` `drive_link` (một link hay danh sách) là link công ty đặt sẵn. Có link (của công ty hay của bàn) thì máy chủ chỉ cho lấy đúng các mã đó, không xét chủ sở hữu, không lấy Drive của tôi; câu trả lời có `"theo_link": true`.
-- **Chuyển xong thì thôi lấy từ Drive** (bản 44): mỗi phiếu `drive-chung` kèm `sach`, mã các mục bàn đó kéo trọn (không lỗi) ở lượt trước. Mọi mục được giao lại (không tính Drive của tôi) đều đã có bàn báo trọn thì máy chủ chốt (`drive-chia-se.json`, khoá `xong`), báo người điều hành; từ đó câu trả lời có `"xong": true`, `cua_ban` rỗng, `cua_toi` false: không bàn nào kéo nữa, bản đã kéo vẫn giữ. Máy chủ cũng thôi kéo thư mục Drive của nó; dán link Drive chỉ giao bản đã có trên máy chủ. `cau-hinh.json` `drive_xong`: `true` chốt tay, `false` cứ lấy tiếp; không đặt thì máy tự chốt.
+- **Chuyển xong thì thôi lấy từ Drive** (bản 44): mỗi phiếu `drive-chung` kèm `sach`, mã các mục bàn đó kéo trọn (không lỗi) ở lượt trước. Mọi mục được giao lại (không tính Drive của tôi) đều đã có bàn báo trọn thì máy chủ chốt (`drive-chia-se.json`, khoá `xong`), báo người điều hành; từ đó câu trả lời có `"xong": true`, `cua_ban` rỗng, `cua_toi` false: không bàn nào kéo nữa, bản đã kéo vẫn giữ. Dán link Drive chỉ giao bản đã có trên máy chủ. Từ 19/11/2026 máy chủ vẫn kéo thư mục Drive của công ty (§17a) dù đã chốt: Drive công ty là chỗ nhân sự làm việc hằng ngày. `cau-hinh.json` `drive_xong`: `true` chốt tay, `false` cứ lấy tiếp; không đặt thì máy tự chốt.
+
+## 17a. Nhân sự làm trên Google Drive của công ty (từ 19/11/2026)
+
+Công ty cấp cho mỗi nhân sự một tài khoản Gmail thường. Một tài khoản Gmail của công ty làm chủ thư mục công ty trên Drive (ví dụ `Bảo Long Scrap`); trong đó mỗi người một thư mục con, chia sẻ quyền Người chỉnh sửa cho đúng Gmail của người đó (tắt "Người chỉnh sửa có thể thay đổi quyền và chia sẻ"). Nhân sự tạo, sửa file trong thư mục của mình.
+
+- **Máy chủ kéo.** Phòng Tài Liệu Drive đăng nhập một lần bằng tài khoản chủ (chỉ đọc), người điều hành chọn thư mục công ty. Trong giờ làm máy kéo lại mỗi vài phút, một chiều, không bao giờ xoá; bản bị sửa chuyển vào `Luu-tru\_Drive-cu\<ngày>`; Docs, Sheets, Slides thành .docx, .xlsx, .pptx.
+- **Của ai.** File trong `Luu-tru\_Drive\<thư mục công ty>\<thư mục con>\...` là của bàn trùng tên thư mục con (không kể dấu, hoa thường, dấu cách: `Nhân viên A` là bàn `NhanvienA`), hay của bàn ghi trong `cau-hinh.json` `drive_ban` = `{"<tên thư mục con>": "<bàn>"}`. Có chủ thì quyền như file trong thư mục của bàn đó (§18): chủ thấy, bàn khác không thấy nếu không được giao mục đó. Đổi `drive_ban` thì lượt quét sau đổi chủ, file không cần đổi.
+- **Xoá trên Drive.** Gmail thường: người tạo file vẫn xoá được file của mình. Mỗi lượt máy so mã Drive với lượt trước; thư mục con mất từ 5 file trong 24 giờ (bị xoá hay chuyển ra ngoài) thì Cần để ý báo mức vừa, kèm tên thư mục con. Bản đã kéo về vẫn còn. Lượt đầu và lượt cả thư mục biến mất (sai quyền, đổi tên gốc) không tính.
+- Giấy tờ nhạy cảm, file chạy được, file tạm theo đúng luật của mục lục (§10, §18).
 
 ## 18. Phân quyền giấy tờ theo mảng
 

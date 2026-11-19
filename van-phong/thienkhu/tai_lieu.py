@@ -46,7 +46,11 @@ _MA = re.compile(r'^[0-9a-z\-]{6,40}$')
 # Tài liệu kéo từ Google Drive của công ty (thienkhu/phong/drive.py) nằm trong Luu-tru\_Drive\<thư mục>, khu 'drive'. Không đi qua đầu não:
 # tên là tên file trên Drive, mục đoán từ tên. Thư mục Drive người điều hành chọn là kho chung của công ty nên file trong đó đưa thẳng,
 # trừ file mang dấu lương, chấm công, nhân sự, giấy tờ pháp lý, kế toán, hay nằm trong thư mục như vậy: những file đó chờ người điều hành duyệt.
+# Mỗi nhân sự làm trong một thư mục con của thư mục công ty trên Drive (công ty làm chủ, chia sẻ quyền sửa cho tài khoản Gmail của người đó):
+# file trong Luu-tru\_Drive\<thư mục đã chọn>\<thư mục con>\... là của bàn có tên trùng tên thư mục con (không kể dấu, hoa thường, dấu cách),
+# hay của bàn ghi trong drive_ban của cau-hinh.json ({"<tên thư mục con>": "<bàn>"}). Có chủ thì quyền như file trong thư mục của bàn đó.
 DRIVE_GOC, DRIVE_SO, DRIVE_MA = '_Drive', '_so.json', '_ma.json'
+DRIVE_BAN = None    # DRIVE_BAN() -> {"<tên thư mục con trên Drive>": "<bàn>"}: máy chủ đặt, đọc drive_ban trong cau-hinh.json
 KIN_DRIVE = ('Bảng lương', 'Chấm công', 'Hồ sơ nhân sự', 'Giấy tờ pháp lý')
 # "HĐ" đứng trơn: hợp đồng hay hoá đơn đều viết tắt vậy, nên là dấu yếu (thư mục chứa nói rõ hơn thì theo thư mục).
 # HĐ kèm loại (HĐMB, HĐ kinh tế...) là hợp đồng; HĐ kèm GTGT, điện tử, hay một số bắt đầu bằng 0 (số hoá đơn 0001234) là hoá đơn.
@@ -238,6 +242,32 @@ def drive_thu_muc(kho):
     return [d for d in ds if isinstance(d, str) and d and not d.startswith(('_', '.')) and not re.search(r'[\\/:*?"<>|]', d)]
 
 
+def _gon_ten(s):
+    return re.sub(r'[^0-9a-z]', '', chuan(s))
+
+
+def chu_drive(kho):
+    """Hàm (đường dẫn tương đối của một file trong Luu-tru\\_Drive) -> bàn chủ của file, hay '' khi file không nằm trong thư mục con của ai."""
+    try:
+        ban = [n for n in os.listdir(os.path.join(kho, 'Nhan-vien')) if os.path.isdir(os.path.join(kho, 'Nhan-vien', n))]
+    except OSError:
+        ban = []
+    theo_ten = {_gon_ten(n): n for n in ban}
+    try:
+        tay = DRIVE_BAN() if DRIVE_BAN else {}
+    except Exception:
+        tay = {}
+    tay = {_gon_ten(k): v for k, v in (tay if isinstance(tay, dict) else {}).items() if isinstance(v, str) and v in ban}
+
+    def chu(rel):
+        thu, _ten = _phan_drive(rel)
+        if len(thu) < 2:
+            return ''
+        k = _gon_ten(thu[1])
+        return tay.get(k) or theo_ten.get(k, '')
+    return chu
+
+
 def _liet_ke(kho):
     """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ)."""
     goc = [('Chung', 'chung', ''), (LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
@@ -257,12 +287,14 @@ def _liet_ke(kho):
                 duong = os.path.relpath(os.path.join(thu, f), kho)
                 mat = khu == 'luu' and duong.lower().startswith((LUU_TRU + os.sep + MAT + os.sep).lower())
                 yield duong, 'mat' if mat else khu, chu
+    chu = chu_drive(kho)
     for dich in drive_thu_muc(kho):      # Luu-tru\_Drive bị bỏ ở lượt trên (thư mục bắt đầu bằng dấu gạch dưới): đi riêng, thư mục trên Drive tên gì cũng được
         for thu, ds, fs in os.walk(os.path.join(kho, LUU_TRU, DRIVE_GOC, dich)):
             ds[:] = [d for d in ds if not d.startswith('.')]
             for f in fs:
                 if not _bo_tep(f):
-                    yield os.path.relpath(os.path.join(thu, f), kho), 'drive', ''
+                    rel = os.path.relpath(os.path.join(thu, f), kho)
+                    yield rel, 'drive', chu(rel)
 
 
 def _cum(t):
@@ -404,6 +436,7 @@ def quet(kho, db, han=None):
     hàng nghìn file, đọc một lượt sẽ giữ chân người đang chờ lấy tài liệu."""
     c = mo(db)
     cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
+    chu_cu = dict(c.execute("SELECT duong, chu FROM tl WHERE khu='drive'"))      # chủ của file Drive đổi theo drive_ban mà file không đổi: sửa chủ thôi
     now = datetime.datetime.now().timestamp()
     het = time.monotonic() + han if han is not None else None
     thay, con = 0, set()
@@ -427,6 +460,8 @@ def quet(kho, db, han=None):
             con.discard(rel)                  # file rỗng không phải tài liệu
             continue
         giu = bool(o) and abs(o[1] - st.st_mtime) < 1 and o[2] == st.st_size       # nội dung không đổi
+        if giu and khu == 'drive' and (chu_cu.get(rel) or '') != chu:
+            c.execute('UPDATE tl SET chu=? WHERE id=?', (chu, o[0]))
         if giu and not lai_het and not rel.lower().endswith(lai_duoi or ('\x00',)):
             continue
         if het is not None and not giu and time.monotonic() >= het:
@@ -449,7 +484,7 @@ def quet_mot(kho, db, rel):
     """Đọc ngay một file của kho vào sổ (hay đọc lại nếu nó vừa đổi), không chờ lượt quét: dùng khi một bàn dán link một file Drive vừa kéo về.
     Trả về dòng của file trong sổ, hoặc None khi file không được vào sổ (rỗng, tên giống mật khẩu) hay không còn."""
     rel = os.path.normpath(rel)
-    khu = next((k for r, k, _c in _liet_ke_mot(kho, rel)), None)
+    khu, chu = next(((k, ch) for r, k, ch in _liet_ke_mot(kho, rel)), (None, ''))
     if not khu:
         return None
     try:
@@ -463,7 +498,7 @@ def quet_mot(kho, db, rel):
         r = c.execute(_CU + ' WHERE duong=?', (rel,)).fetchone()
         o = (r[0], r[2], r[3], r[4], r[5], r[6]) if r else None
         if not o or abs(o[1] - st.st_mtime) >= 1 or o[2] != st.st_size:
-            _doc_vao(c, kho, rel, khu, '', st, o, datetime.datetime.now().timestamp())
+            _doc_vao(c, kho, rel, khu, chu, st, o, datetime.datetime.now().timestamp())
             c.commit()
     finally:
         c.close()
@@ -477,7 +512,7 @@ def _liet_ke_mot(kho, rel):
         return []
     if not os.path.normpath(rel).lower().startswith(os.path.join(LUU_TRU, DRIVE_GOC, thu[0]).lower() + os.sep):
         return []
-    return [(rel, 'drive', '')]
+    return [(rel, 'drive', chu_drive(kho)(rel))]
 
 
 def lay_duong(db, duong):
