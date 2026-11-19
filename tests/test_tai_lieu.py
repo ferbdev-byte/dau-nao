@@ -377,6 +377,15 @@ class TimTheoY(unittest.TestCase):
         self.assertEqual([d['id'] for d in tai_lieu.doc_doan('Em chọn: [%d, 99999, %d]' % (hd['id'], hd['id']), ds)], [hd['id']])
         self.assertEqual(tai_lieu.doc_doan('không biết', ds), [])
 
+    def test_ten_giay_to_nhay_cam_khong_dua_dau_nao(self):
+        viet(os.path.join(self.kho, 'Nhan-vien', 'Binh', 'Bang luong thang 10 Nguyen Van A.xlsx'), 'x')
+        viet(os.path.join(self.kho, 'Nhan-vien', 'Binh', 'CCCD Tran Thi B.jpg'), 'x')
+        tai_lieu.quet(self.kho, self.db)
+        ten = [d['ten'] for d in tai_lieu.ung_vien(self.db, 'Admin')]
+        self.assertIn('scan001.pdf.txt', ten)
+        self.assertFalse([t for t in ten if 'luong' in t.lower() or 'cccd' in t.lower()], ten)     # người điều hành thấy, nhưng tên vẫn không đưa đầu não
+        self.assertTrue(tai_lieu.tim(self.db, 'bang luong')[0])                                    # vẫn tìm được ngay trên máy chủ
+
 
 class KhongDuaGiayToNhayCamChoDauNao(unittest.TestCase):
     """Giấy tờ nhạy cảm không ra khỏi máy chủ: không đưa cho đầu não đặt tên; xếp mục theo tên hay tiêu đề, vẫn tìm được."""
