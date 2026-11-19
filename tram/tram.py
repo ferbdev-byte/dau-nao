@@ -29,10 +29,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 56
+PHIEN_BAN = 57
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    57: ['Thẻ Máy này gọn lại: Gửi lên máy chủ và Google Drive một bên, trợ lý, nhật ký và góp ý một bên. Gặp chuyện thì làm gì chia theo nhóm, bấm câu nào mở câu đó.'],
     56: ['Thẻ An Giang chỉ hiện khi người điều hành cho phép. Bàn được chỉ xem thì thấy mà không sửa được gì.',
          'Bản đồ An Giang có nền đường sá như app cũ, phóng gần thì hiện tên từng xã kèm việc nên làm.'],
     55: ['Thẻ xã có ô Liên hệ lần cuối (nút Hôm nay), Hẹn liên hệ lại và dấu Xã từ chối: máy chủ tính lại từ lần liên hệ, tới ngày hẹn thì nhắc.',
