@@ -191,6 +191,13 @@ TT_RIENG = {}       # ban -> (khoa, luc) cua lan ghi ban-nay.json gan nhat
 TT_CONG_KHAI = {'': ('v', 'cong_khai', 'luc', 'name', 'org', 'ver', 'conf', 'phong', 'staff'), 'conf': ('nhac_viec',),
                 'phong': ('ma', 'ten', 'mau', 'noi'), 'staff': ('name', 'online', 'hoat_dong', 'tro_ly', 'lien_lac')}
 TT_HOAT_DONG = 300  # Ban Viec bao may-nay.json moi phut: trong nam phut qua co bao thi ban do dang hoat dong
+# Khung trong cho Ban Viec 58 trong luc cac ban tu len 59: dung khung "van phong trong" cua Ban Viec 58 (tram/giao_dien.py van_phong_trong), toan hang so,
+# khong co du lieu that. Ban 58 thieu cac khoa nay thi loi trang. Ban Viec 59 bo qua chung. Ban 60 bo khung nay.
+TT_CU = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'hourly': [0] * 24, 'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0},
+         'brain': {'cli': False, 'active': False, 'busy': False, 'last': 0}, 'backup': {'installed': False, 'last': None},
+         'report': {'last': None, 'last_t': 0, 'today': False}, 'cookie': {'count': 0}, 'models': [],
+         'ao': {'installed': False, 'ok': False, 'project': '', 'projects': []}, 'skills': [], 'vai': [], 'guard': False}
+TT_CU_BAN = {'files': 0, 'bytes': 0, 'today': 0, 'last': 0, 'devices': [], 'agents': [], 'inbox': 0, 'doing': 0, 'done': 0, 'skills': []}
 
 
 def _tt_hoat_dong(ban, now):
@@ -201,16 +208,17 @@ def _tt_hoat_dong(ban, now):
 
 
 def tt_cong_khai(s=None, now=None):
-    """Ban trang thai chung cho moi ban, muc toi thieu: dung moi, chi cac truong trong TT_CONG_KHAI."""
+    """Ban trang thai chung cho moi ban, muc toi thieu: dung moi, chi cac truong trong TT_CONG_KHAI, cong khung trong hang so TT_CU cho Ban Viec 58."""
     s = mc.web.snapshot(0) if s is None else s
     now = time.time() if now is None else now
     staff = []
     for u in s.get('staff') or []:
         dv = [d for d in u.get('devices') or [] if isinstance(d, dict)]
-        staff.append({'name': str(u.get('name') or '')[:80], 'online': any(bool(d.get('connected')) for d in dv), 'hoat_dong': _tt_hoat_dong(str(u.get('name') or ''), now),
+        staff.append({**json.loads(json.dumps(TT_CU_BAN)), 'name': str(u.get('name') or '')[:80], 'online': any(bool(d.get('connected')) for d in dv), 'hoat_dong': _tt_hoat_dong(str(u.get('name') or ''), now),
                       'tro_ly': sum(1 for a in u.get('agents') or [] if isinstance(a, dict) and a.get('active')),
                       'lien_lac': int(max([d.get('lien_lac') or 0 for d in dv] or [0]))})
-    return {'v': 2, 'cong_khai': True, 'luc': int(now), 'name': str(s.get('name') or ''), 'org': str(s.get('org') or ''), 'ver': s.get('ver') or 0,
+    return {**json.loads(json.dumps(TT_CU)),
+            'v': 2, 'cong_khai': True, 'luc': int(now), 'name': str(s.get('name') or ''), 'org': str(s.get('org') or ''), 'ver': s.get('ver') or 0,
             'conf': {'nhac_viec': str((s.get('conf') or {}).get('nhac_viec') or '')},
             'phong': [{'ma': str(d.get('ma') or ''), 'ten': str(d.get('ten') or ''), 'mau': str(d.get('mau') or ''), 'noi': str(d.get('noi') or '')}
                       for d in s.get('phong') or [] if isinstance(d, dict)],

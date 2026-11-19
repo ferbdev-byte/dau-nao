@@ -379,13 +379,16 @@ class TrangThaiChoTram(unittest.TestCase):
         an['agents'] = [{'name': 'claude-1', 'active': True, 'viec': 'Đối chiếu công nợ khách Minh Long'}, {'name': 'claude-2', 'active': False, 'viec': ''}]
         s = srv.tt_cong_khai(snap)
         ds = srv.TT_CONG_KHAI
-        self.assertEqual(set(s) - set(ds['']), set())                            # không trường nào ngoài danh sách
+        for k, v in s.items():                     # ngoài danh sách chỉ có khung trống cho Bàn Việc 58, đúng hằng số, không mang dữ liệu
+            self.assertTrue(k in ds[''] or (k in srv.TT_CU and v == srv.TT_CU[k]), k)
         self.assertEqual(set(s['conf']) - set(ds['conf']), set())
-        for k in ('staff', 'phong'):
-            for x in s[k]:
-                self.assertEqual(set(x) - set(ds[k]), set())
+        for x in s['phong']:
+            self.assertEqual(set(x) - set(ds['phong']), set())
+        for x in s['staff']:
+            for k, v in x.items():
+                self.assertTrue(k in ds['staff'] or (k in srv.TT_CU_BAN and v == srv.TT_CU_BAN[k]), k)
         chu = json.dumps(s, ensure_ascii=False)
-        for x in ('Việc riêng của An', 'MAY-AN-RIENG', 'Minh Long', 'claude-1', 'an_giang', 'quyen', 'tai_khoan', 'files', 'devices', 'kho', KHO.replace('\\', '\\\\')):
+        for x in ('Việc riêng của An', 'MAY-AN-RIENG', 'Minh Long', 'claude-1', 'an_giang', 'quyen', 'tai_khoan', KHO.replace('\\', '\\\\')):
             self.assertNotIn(x, chu)
         u = next(x for x in s['staff'] if x['name'] == 'An')
         self.assertEqual((u['online'], u['tro_ly'], u['lien_lac']), (True, 1, 1763520000))
@@ -416,6 +419,15 @@ class TrangThaiChoTram(unittest.TestCase):
                     os.remove(os.path.join(d, 'ban-nay.json'))
             for d in moi:
                 shutil.rmtree(d, ignore_errors=True)
+
+    def test_khung_trong_cho_ban_viec_cu_dung_khung_van_phong_trong(self):
+        """Khung trống trong bản chung (cho Bàn Việc 58) phải đúng khung văn phòng trống của Bàn Việc: thiếu khoá nào thì trang bản cũ lỗi."""
+        v = giao_dien.van_phong_trong()
+        for k, x in srv.TT_CU.items():
+            self.assertEqual(v[k], x, k)
+        ban = dict(v['staff'][0], last=0)
+        self.assertEqual({k: ban[k] for k in srv.TT_CU_BAN}, srv.TT_CU_BAN)
+        self.assertEqual(set(v) - set(srv.TT_CU) - set(srv.TT_CONG_KHAI['']), {'started', '_tuoi'})   # started: trang không đọc; _tuoi: Bàn Việc tự tính
 
     def test_ban_viec_dung_lai_khung_tu_ban_chung_toi_thieu(self):
         s = {'v': 2, 'cong_khai': True, 'luc': 1, 'name': 'BLS', 'org': 'Cty', 'ver': 5, 'conf': {'nhac_viec': '17:00'}, '_tuoi': 10,
