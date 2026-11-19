@@ -205,14 +205,17 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             viet(os.path.join(self.xa, 'Bao Long Scrap', ai, ten), 'nội dung ' + ten)
         for i in range(6):
             viet(os.path.join(self.xa, 'Bao Long Scrap', 'Bình', 'Nhap', 'nhap %d.docx' % i), 'nháp %d' % i)
+        viet(os.path.join(self.xa, 'Bao Long Scrap', 'BaoCao_DaDuyet', 'Bao cao thang 10.docx'), 'báo cáo đã duyệt')
+        viet(os.path.join(self.xa, 'Bao Long Scrap', 'BaoCao_DaDuyet', 'Bang luong tong hop T10.xlsx'), 'lương')
         ph.lam('chon', tt, 'Bao Long Scrap')
         ph.kiem(tt, now)
         self.cho(ph)
         tt = ph.kiem(tt, now + 60)
         db = os.path.join(tempfile.mkdtemp(dir=TMP), 'so.db')
-        cu_pq, cu_db = tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_BAN
+        cu_pq, cu_db, cu_dc = tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_BAN, tai_lieu.DRIVE_CHUNG
         self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', cu_pq)
         self.addCleanup(setattr, tai_lieu, 'DRIVE_BAN', cu_db)
+        self.addCleanup(setattr, tai_lieu, 'DRIVE_CHUNG', cu_dc)
         tai_lieu.PHAN_QUYEN = lambda: {'An': [], 'Binh': []}
         tai_lieu.DRIVE_BAN = None
         tai_lieu.quet(KHO, db)
@@ -224,6 +227,9 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual(d['Ghi chu.docx']['chu'], 'An')
         self.assertEqual((tai_lieu.quyen('An', d['Bang luong T10.xlsx']), tai_lieu.quyen('Binh', d['Bang luong T10.xlsx']),
                           tai_lieu.quyen('Binh', d['Bao gia thep T11.xlsx'])), ('thang', 'an', 'an'))          # của ai người nấy thấy
+        self.assertEqual(tai_lieu.quyen('Binh', d['Bao cao thang 10.docx']), 'an')
+        tai_lieu.DRIVE_CHUNG = lambda: ['BaoCao_DaDuyet']                         # thư mục chung của công ty: mọi bàn thấy, trừ giấy tờ nhạy cảm
+        self.assertEqual((tai_lieu.quyen('Binh', d['Bao cao thang 10.docx']), tai_lieu.quyen('Binh', d['Bang luong tong hop T10.xlsx'])), ('thang', 'an'))
         self.assertEqual([w for w in ph.can_de_y(tt, now + 60) if w['ma'].startswith('drive-mat')], [])
         shutil.rmtree(os.path.join(self.xa, 'Bao Long Scrap', 'Bình', 'Nhap'))                 # Gmail thường: người tạo file vẫn xoá được
         os.remove(os.path.join(self.xa, 'Bao Long Scrap', 'An', 'Bao gia thep T11.xlsx'))
