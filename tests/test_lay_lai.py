@@ -484,6 +484,22 @@ class GuiLenMayChu(unittest.TestCase):
         self.hg.xong_rut(now + hop_gui.GIU_DA_RUT + 10)
         self.assertEqual(self.hg.xem(now + hop_gui.GIU_DA_RUT + 10)['da_gui'], [])
 
+    def test_may_chu_tra_loi_cham_van_cat_file_khi_co_xac_nhan(self):
+        """File lớn: máy chủ chỉ trả lời khi nhận xong (Syncthing không quét lúc đang nhận). Quá mười phút Bàn Việc báo chậm nhưng vẫn nghe câu trả lời."""
+        viet(os.path.join(self.hop, 'Ban ve.pdf'), 'ban ve lon')
+        now = time.time() + 60
+        self.assertEqual(self.hg.gui(now), 1)
+        ma = self.hg.rut('Ban ve.pdf', now)
+        self.assertTrue(self.hg.xong_rut(now + hop_gui.CHO_TRA_LOI + 5))
+        x = self.hg.xem(now + hop_gui.CHO_TRA_LOI + 5)['da_gui'][0]
+        self.assertEqual(x['tt'], 'loi')
+        self.assertIn('vẫn chờ', x['loi'])
+        self.assertTrue(os.path.isfile(os.path.join(self.tm, 'Gui-len', 'Ban ve.pdf')))           # chưa có xác nhận: chưa đụng file
+        viet(os.path.join(self.tm, '_hop-thu', 'rut-lai-tra', ma + '.json'), json.dumps({'v': 2, 'tt': 'da-rut', 'ds': [{'duong': 'Ban ve.pdf'}]}))
+        self.assertTrue(self.hg.xong_rut(now + hop_gui.CHO_TRA_LOI + 60))
+        self.assertEqual(self.hg.tt_tep('Ban ve.pdf'), 'da-rut')
+        self.assertTrue(os.path.isfile(os.path.join(self.hop, hop_gui.RUT, 'Ban ve.pdf')))
+
     def test_gui_toi_chep_khong_doi_goc_de_nguyen(self):
         zalo = os.path.join(self.goc, 'Zalo Received Files')
         viet(os.path.join(zalo, 'HDMB Minh Long.pdf'), 'bản ký')
