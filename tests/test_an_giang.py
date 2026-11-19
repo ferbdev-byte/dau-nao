@@ -4,6 +4,7 @@ import datetime
 import re
 import sqlite3
 import time
+import urllib.error
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 from thienkhu import an_giang as ag_mc  # noqa: E402  (quy tắc thuần của máy chủ)
@@ -138,7 +139,8 @@ class AnGiangMayChuVaBan(unittest.TestCase):
 
     def setUp(self):
         cu = (srv.AG_FILE, json.loads(json.dumps(mc.an_giang.AG)), mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA,
-              mc.an_giang._ag_goi, dict(mc.an_giang.AG_SB), dict(mc.an_giang.AG_HD), mc.tai_lieu.TL_DB)
+              mc.an_giang._ag_goi, dict(mc.an_giang.AG_SB), dict(mc.an_giang.AG_HD), mc.tai_lieu.TL_DB, mc.an_giang._ag_trang)
+        mc.an_giang._ag_trang = lambda url: 'window.__SUPABASE_CONFIG__ = {"url":"https://abc.supabase.co","anonKey":"cong-khai"};'   # không ra mạng
         d = tempfile.mkdtemp(dir=TMP)
         srv.AG_FILE, srv.AG_CU, srv.AG_KHOA = os.path.join(d, 'an-giang.json'), os.path.join(d, 'an-giang-cu.json'), os.path.join(d, 'an-giang.khoa')
         mc.an_giang.AG_HD.update(luc=0, ds=None)
@@ -157,7 +159,7 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         def tra_lai():
             srv.AG_FILE, mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA, mc.an_giang._ag_goi = cu[0], cu[2], cu[3], cu[4], cu[5], cu[6]
             mc.an_giang.AG_SB.clear(), mc.an_giang.AG_SB.update(cu[7]), mc.an_giang.AG_HD.update(cu[8]), mc.an_giang._AG_PHIEN.clear()
-            mc.tai_lieu.TL_DB = cu[9]
+            mc.tai_lieu.TL_DB, mc.an_giang._ag_trang = cu[9], cu[10]
             mc.an_giang.AG.update(cu[1])
             mc.an_giang.AG_DANG.clear()
             ag_bv.CHO.clear()
@@ -293,3 +295,40 @@ class AnGiangMayChuVaBan(unittest.TestCase):
             j = json.load(fh)
         self.assertNotIn('HĐ thu mua', json.dumps(j, ensure_ascii=False))                         # bàn chỉ thấy số file, không thấy tên
         self.assertEqual(j['pl']['xa-vinh-hau']['hd'], 1)
+
+    def test_noi_app_cu_mot_lan_khong_giu_mat_khau(self):
+        lam_moi, goi = ['r-1'], []
+
+        def gia(url, du_lieu=None, dau=None, cach=None, het=20):
+            goi.append(url.split('?')[-1] if '/auth/' in url else cach)
+            if 'grant_type=password' in url:
+                if du_lieu['password'] != 'dung':
+                    raise ValueError('đăng nhập không được: sai email hay mật khẩu trong an-giang.khoa.')
+                return {'access_token': 'tok-1', 'refresh_token': lam_moi[-1], 'expires_in': 3600, 'user': {'id': 'uid-1'}}
+            if 'grant_type=refresh_token' in url:
+                if du_lieu['refresh_token'] != lam_moi[-1]:
+                    raise urllib.error.HTTPError(url, 400, 'bad', {}, None)
+                lam_moi.append('r-%d' % (len(lam_moi) + 1))
+                return {'access_token': 'tok-%d' % len(lam_moi), 'refresh_token': lam_moi[-1], 'expires_in': 3600, 'user': {'id': 'uid-1'}}
+            return None if cach == 'POST' else []
+        mc.an_giang._ag_goi = gia
+        self.assertIn('sai email', srv.act({'do': 'ag_cu_noi', 'email': 'baolongscrap@gmail.com', 'mat_khau': 'sai'})['error'])
+        self.assertFalse(os.path.exists(srv.AG_KHOA))
+        self.assertEqual(mc.an_giang._AG_PHIEN['url'], 'https://abc.supabase.co')            # địa chỉ lấy từ trang cấu hình công khai của app cũ
+        r = srv.act({'do': 'ag_cu_noi', 'email': 'baolongscrap@gmail.com', 'mat_khau': 'dung'})
+        self.assertEqual(r, {'msg': 'Đã nối với app cũ. Hai bên tự khớp mỗi nửa phút.'})
+        with open(srv.AG_KHOA, encoding='utf-8') as fh:
+            k = fh.read()
+        self.assertNotIn('dung', k)                                                           # không giữ mật khẩu
+        self.assertEqual(json.loads(k), {'email': 'baolongscrap@gmail.com', 'lam_moi': 'r-1'})
+        self.assertTrue(mc.an_giang.AG_SB['bat'])
+        mc.an_giang._AG_PHIEN.pop('tok')                                                     # máy chủ bật lại: chỉ còn file khoá
+        mc.an_giang._AG_PHIEN.pop('lam_moi')
+        mc.an_giang.ag_cu_tick(time.time())
+        with open(srv.AG_KHOA, encoding='utf-8') as fh:
+            self.assertEqual(json.load(fh)['lam_moi'], 'r-2')                                 # mã gia hạn đổi mỗi lần dùng: ghi lại
+        self.assertEqual(mc.an_giang.AG_SB['loi'], '')
+        lam_moi.append('r-khac')                                                              # mã bị thu hồi bên Supabase
+        mc.an_giang._AG_PHIEN.pop('tok')
+        mc.an_giang.ag_cu_tick(time.time())
+        self.assertIn('nối lại', mc.an_giang.AG_SB['loi'])

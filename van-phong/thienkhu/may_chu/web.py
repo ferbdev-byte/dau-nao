@@ -112,6 +112,8 @@ def act(b):
         return {'msg': 'Đã lưu.' if doi else 'Không có gì thay đổi.'}
     if do == 'ag_giao':                 # người điều hành duyệt một đề xuất An Giang: thành việc cho bàn phụ trách
         return mc.an_giang.ag_giao(str(b.get('loai', '')))
+    if do == 'ag_cu_noi':               # người điều hành gõ tài khoản app cũ một lần: máy chủ chỉ giữ mã gia hạn
+        return mc.an_giang.ag_cu_noi(b.get('email'), b.get('mat_khau'))
     if do == 'doc_mo':
         try:
             d = tai_lieu.lay(mc.tai_lieu.TL_DB, int(b.get('id')))

@@ -39,6 +39,8 @@ function agDung(o){
     const gi=ev.target.closest('[data-ag-giao]');if(gi){agGiao(gi.dataset.agGiao,gi);return}
     if(ev.target.closest('[data-ag-hn]')&&AG.chon){agLuu(AG.chon,{lien_he:new Date().toLocaleDateString('sv-SE')});return}
     const mo=ev.target.closest('[data-ag-mo]');if(mo){agMo(+mo.dataset.agMo);return}
+    if(ev.target.closest('[data-ag-noi-mo]')){const h=o.querySelector('.ag-dau');if(!o.querySelector('[data-ag-noi]')){h.insertAdjacentHTML('afterend',agNoiO());o.querySelector('[data-ag-noi] input').focus()}return}
+    if(ev.target.closest('[data-ag-noi-dong]')){const f=o.querySelector('[data-ag-noi]');if(f)f.remove();return}
     const z=ev.target.closest('[data-ag-z]');if(z){const v=+z.dataset.agZ;if(!v)agNhin();else{const w=AG.vb[2]*(v>0?.6:1.6);agNhin(AG.vb[0]+AG.vb[2]/2,AG.vb[1]+AG.vb[3]/2,w)}return}
     if(ev.target.closest('[data-ag-csv]')){agCsv();return}
     if(ev.target.closest('[data-ag-dong]')){AG.chon='';agVe(true);return}
@@ -47,6 +49,7 @@ function agDung(o){
     const m=ev.target.closest('[data-ag-ma]');if(m&&!(AG.keo&&AG.keo.di)){AG.chon=AG.chon===m.dataset.agMa?'':m.dataset.agMa;agVe(true);if(AG.chon&&m.tagName!=='path'){const x=agXa(AG.chon);if(x&&x.tam)agNhin(x.tam[0],x.tam[1],Math.min(AG.vb[2],520))}}});
   o.addEventListener('change',ev=>{const f=ev.target.closest('[data-ag-f]');if(f&&f.type==='checkbox'&&AG.chon){const th={};th[f.dataset.agF]=f.checked;agLuu(AG.chon,th)}});
   o.querySelector('.ag-tim').addEventListener('submit',ev=>ev.preventDefault());
+  o.addEventListener('submit',ev=>{const f=ev.target.closest('[data-ag-noi]');if(f){ev.preventDefault();agNoi(f)}});
   o.querySelector('.ag-tim input').addEventListener('input',ev=>{AG.tim=ev.target.value;agVe(true)});
   /* kéo để dời, lăn chuột để phóng: đổi viewBox của bản đồ */
   svg.addEventListener('wheel',ev=>{ev.preventDefault();const r=svg.getBoundingClientRect(),v=AG.vb,px=v[0]+(ev.clientX-r.left)/r.width*v[2],py=v[1]+(ev.clientY-r.top)/r.height*v[3],s=ev.deltaY<0?.8:1.25,w=Math.max(120,Math.min(k[0]*1.2,v[2]*s)),h=w*v[3]/v[2];
@@ -70,7 +73,15 @@ async function agMo(id){let j;   /* mở file hợp đồng trên màn hình má
   try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'doc_mo',id})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
   toast(j.error||j.msg||'Đã mở.',!!j.error)}
 function agCu(d){const c=d&&d.cu;if(tramOn||!c)return'';
-  return c.bat?(c.loi?'<span class="loi">Không đồng bộ được với app cũ: '+esc(c.loi)+'</span>':'Đồng bộ với app cũ'+(c.luc?' '+esc(ago(c.luc)):'')):'Chưa nối app cũ: xem Cần để ý'}
+  return c.bat?(c.loi?'<span class="loi">Không đồng bộ được với app cũ: '+esc(c.loi)+'</span> <button type="button" class="lnk" data-ag-noi-mo>Nối lại</button>':'Đồng bộ với app cũ'+(c.luc?' '+esc(ago(c.luc)):''))
+    :'Chưa nối app cũ. <button type="button" class="lnk" data-ag-noi-mo>Nối app cũ</button>'}
+function agNoiO(){return'<form class="ag-noi" data-ag-noi><p>Gõ email và mật khẩu tài khoản đang dùng app An Giang cũ, một lần. Máy chủ đăng nhập rồi chỉ giữ mã gia hạn, không giữ mật khẩu.</p>'
+  +'<label class="ag-o"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>'
+  +'<label class="ag-o"><span>Mật khẩu</span><input name="mat_khau" type="password" autocomplete="current-password" required></label>'
+  +'<p class="ag-nut"><button type="submit" class="btn go">Nối</button><button type="button" class="btn" data-ag-noi-dong>Thôi</button></p></form>'}
+async function agNoi(f){const b=f.querySelector('[type=submit]'),e=f.elements.email.value.trim(),m=f.elements.mat_khau.value;b.disabled=true;let j;
+  try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_cu_noi',email:e,mat_khau:m})})).json()}catch(x){j={error:'Không gọi được máy chủ.'}}
+  f.elements.mat_khau.value='';b.disabled=false;toast(j.error||j.msg,!!j.error);if(!j.error)f.remove()}
 async function agGiao(loai,nut){if(nut)nut.disabled=true;let j;
   try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_giao',loai})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
   if(nut)nut.disabled=false;toast(j.error||j.msg||'Đã giao.',!!j.error)}
