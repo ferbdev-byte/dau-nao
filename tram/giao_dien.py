@@ -527,8 +527,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 ghi('tram', 'Tạo sổ tháng này từ mẫu của công ty: ' + os.path.basename(p))
             return self._json(200, {'ok': True, 'ten': os.path.basename(p), 'moi': moi, 'mo': _mo(p)})
         if self.path == '/api/an-giang/sua':      # sửa trạng thái một xã của trang An Giang: ghi phiếu cho máy chủ, trang hiện ngay
-            if not an_giang.xem(S['thu_muc']).get('duoc'):
-                return self._json(403, {'loi': 'Bàn này chưa được xem trang An Giang. Báo người điều hành.'})
+            if not an_giang.xem(S['thu_muc']).get('sua'):
+                return self._json(403, {'loi': 'Bàn này chưa được sửa trang An Giang. Nhờ người điều hành cho phép.'})
             try:
                 an_giang.sua(S['thu_muc'], b.get('ma'), b.get('thay'))
             except ValueError as e:

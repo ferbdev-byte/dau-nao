@@ -164,7 +164,7 @@ class GiaoDien(unittest.TestCase):
         for i, (ma, thay) in enumerate(AG_MAU):
             ag_mc.sua(so, ma, thay, 'Binh', time.time() - 3600 + i)
         ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'Binh', time.time() - 20 * 86400)
-        viet(os.path.join(nha, '_hop-thu', 'an-giang-tt.json'), json.dumps({'v': 1, 'duoc': True, 'tt': ag_mc.gon(so), 'ls': so['ls'], 'da': [], 'luc': int(time.time()),
+        viet(os.path.join(nha, '_hop-thu', 'an-giang-tt.json'), json.dumps({'v': 1, 'duoc': True, 'sua': True, 'tt': ag_mc.gon(so), 'ls': so['ls'], 'da': [], 'luc': int(time.time()),
                                                                            'pl': ag_mc.phan_loai(so, time.time()), 'dx': ag_mc.de_xuat(so, time.time())}, ensure_ascii=False))
         vp = giao_dien.van_phong_trong()
         vp.pop('_tuoi', None)
