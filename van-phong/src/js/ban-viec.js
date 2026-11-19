@@ -49,8 +49,20 @@ function veBanSo(){const t=LIVE.tram||{},el=$('ban-so');if(!el)return;const v=t.
   const k=JSON.stringify(o);if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=o.map(x=>'<div><dt>'+esc(x[0])+'</dt><dd class="v">'+esc(x[1])+'</dd><dd class="s">'+esc(x[2])+'</dd></div>').join('');
   if(banSoCu)o.forEach((x,i)=>{if(banSoCu[i]!==x[1]){const d=el.children[i].querySelector('.v');if(d)demDoi(d,banSoCu[i],x[1])}});banSoCu=o.map(x=>x[1])}
+/* máy chủ nhìn từ máy này (bản 59): hỏi thẳng Syncthing trên máy này trước (t.noi). Không hỏi được thì theo tuổi bản trạng thái chung: quá năm phút
+   là Không rõ, không phải Mất kết nối. Mất kết nối chỉ khi Syncthing trên máy này nói không nối được máy chủ */
+function mayChuTt(t){const n=t.noi||{},tu=t.tuoi,cn=tu==null?'':'cập nhật lúc '+tstr(Date.now()/1000-tu),
+    chung=['xau','Chưa thấy thư mục Chung của công ty.','Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing, hay tự chỉ chỗ ở dòng cuối khung này.'];
+  if(n.tt==='mat')return{st:'xau',chu:'Mất kết nối máy chủ',gia:'Mất kết nối',phu:n.lien_lac?'liên lạc lần cuối '+tramAgo(n.lien_lac):'',
+    viec:['xau','Mất kết nối với máy chủ.','Syncthing trên máy này không nối được máy chủ'+(n.lien_lac?' từ '+tstr(n.lien_lac):'')+'. Kiểm tra mạng và Syncthing. File vẫn nằm trên máy này, không mất.']};
+  if(n.tt==='noi')return tu==null?{st:'xau',chu:'Đã nối máy chủ, chưa có thư mục Chung',gia:'Đã kết nối',phu:'chưa có thư mục Chung',viec:chung}
+    :tu>600?{st:'vua',chu:'Máy chủ im lặng '+Math.round(tu/60)+' phút',gia:'Đã kết nối',phu:cn,viec:['vua','Máy chủ im lặng '+Math.round(tu/60)+' phút.','Máy này vẫn nối được máy chủ nhưng máy chủ chưa ghi trạng thái mới. Báo người điều hành xem máy chủ.']}
+    :{st:'ok',chu:'Đã nối máy chủ',gia:'Đã kết nối',phu:cn,viec:null};
+  if(tu==null)return{st:'xau',chu:'Chưa thấy máy chủ',gia:'Chưa kết nối',phu:'',viec:chung.slice(0,1).concat(['Chưa thấy máy chủ.',chung[2]])};
+  if(tu>300)return{st:'vua',chu:'Không rõ kết nối máy chủ',gia:'Không rõ',phu:cn,viec:['vua','Không rõ máy chủ còn kết nối không.','Bản trạng thái máy chủ '+cn+', đã quá năm phút, và chưa hỏi được Syncthing trên máy này. Kiểm tra Syncthing đang chạy và máy có mạng. File vẫn nằm trên máy này, không mất.']};
+  return{st:'ok',chu:'Đã nối máy chủ',gia:'Đã kết nối',phu:cn,viec:null}}
 function veBanDau(t){
-  {const yeu=t.tuoi==null?'xau':t.tuoi>600?'vua':'ok',chu=t.tuoi==null?'Chưa thấy máy chủ':t.tuoi>600?'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút':'Đã nối máy chủ',b=$('ban-tt');
+  {const m=mayChuTt(t),yeu=m.st,chu=m.chu,b=$('ban-tt');
     if(b.className!=='ban-tt '+yeu)b.className='ban-tt '+yeu;if(b.lastChild.textContent!==chu)b.lastChild.textContent=chu}
   {const x=tlTt(t),b=$('ban-tl'),k=JSON.stringify(x)+ktBan;if(b.dataset.k!==k){b.dataset.k=k;
     b.innerHTML=ocSvg(x.st)+'<span class="nd"><b>'+esc(x.ten)+(x.them>0?' <small>và '+x.them+' trợ lý nữa</small>':'')+'</b><span>'+esc(x.chu)+'</span></span>'+(x.st==='lam'?'<i class="cham3" aria-hidden="true"><u></u><u></u><u></u></i>':'')+'<span class="them">'+(ktBan?'Việc của bàn':'Xem việc')+'</span>';
@@ -59,9 +71,8 @@ function veBanDau(t){
 /* trang Máy này: đầu trang một dòng thấp, máy có ổn không. Có chuyện thì ngay dưới dòng đó là từng chuyện kèm cách xử lý, gọn một đoạn mỗi chuyện
    (chuyện máy tự kiểm ở #vd). Ba ô bên dưới chỉ tóm tắt máy chủ, trợ lý, file chờ gửi: ô đang có chuyện thì đổi màu, cách xử lý không nhắc lại ở ô */
 function veMayTt(t){const kt0=t.tro_ly===false,ds=t.tac_nhan||[],x=tlTt(t),vd=(t.van_de||[]).length,viec=[],hg=t.hop_gui,
-    may=t.tuoi==null?'xau':t.tuoi>600?'vua':'ok',tl=kt0?'tat':x.st==='ngu'?'xau':!ds.length?'tat':'ok',lam=ds.filter(a=>tlLam(t,a)).length;
-  if(may==='xau')viec.push(['xau','Chưa thấy máy chủ.','Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing, hay tự chỉ chỗ ở dòng cuối khung này.']);
-  else if(may==='vua')viec.push(['vua','Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút.','Kiểm tra Syncthing đang chạy và máy có mạng. File vẫn nằm trên máy này, không mất.']);
+    mc=mayChuTt(t),may=mc.st,tl=kt0?'tat':x.st==='ngu'?'xau':!ds.length?'tat':'ok',lam=ds.filter(a=>tlLam(t,a)).length;
+  if(mc.viec)viec.push(mc.viec);
   if(tl==='xau')viec.push(['xau','Các trợ lý đã dừng.','Bấm Thoát Bàn Việc ở cuối trang, rồi mở lại BanViec.exe.']);
   if(t.ban_moi)viec.push(['vua','Có bản Bàn Việc mới.','Bàn Việc tự cập nhật khi trợ lý rảnh, hay bấm cập nhật ngay.','<button type="button" class="btn go" id="tram-cn">Cập nhật ngay</button>']);
   const n=viec.length+vd,muc=viec.some(v=>v[0]==='xau')?'xau':n?'vua':'ok',
@@ -71,7 +82,7 @@ function veMayTt(t){const kt0=t.tro_ly===false,ds=t.tac_nhan||[],x=tlTt(t),vd=(t
   const k=$('may-tinh');if(k.className!=='may-tinh '+muc)k.className='may-tinh '+muc;
   const el=$('may-tt');if(el.dataset.k!==h){el.dataset.k=h;el.innerHTML=h}
   const o=(lop,ten,gia,phu)=>'<li class="'+lop+'"><span>'+ten+'</span><b>'+gia+'</b>'+(phu?'<small>'+phu+'</small>':'')+'</li>',
-    so=o(may,'Máy chủ',may==='xau'?'Chưa kết nối':may==='vua'?'Im lặng '+Math.round(t.tuoi/60)+' phút':'Đã kết nối',may==='ok'?'trả lời đều':'')
+    so=o(may,'Máy chủ',mc.gia,esc(mc.phu))
       +o(tl,'Trợ lý',kt0?'Chưa có':tl==='xau'?'Đã dừng':!ds.length?'Chưa mở':ds.length+' đang trực',kt0?'máy chưa cài Claude Code':tl==='ok'?(lam?lam+' đang làm việc':'đang chờ việc'):'')
       +o(hg&&hg.so_cho?'cho':'ok','Chờ gửi',hg?hg.so_cho+' file':'Không rõ',!hg?'':hg.so_cho?(hg.tu_gui?'tự gửi lúc '+esc(hg.gio):'chờ bạn bấm Gửi ngay'):(hg.luc?'lần gửi gần nhất '+tramAgo(hg.luc):'chưa gửi lần nào'));
   const s2=$('may-so');if(s2.dataset.k!==so){s2.dataset.k=so;s2.innerHTML=so}}
@@ -108,7 +119,7 @@ async function thaGui(files,them){
   thaTien=null;
   thaDang=thaDang.concat(hong.slice(0,50),hong.length>50?[{ten:'Và '+(hong.length-50)+' file khác',tt:'loi',loi:'cũng không gửi được.'}]:[]);
   const loi=thaDang.filter(x=>x.tt==='loi');
-  if(da.length){bayVeKho(da.slice(0,3),kt&&STAR.sosach?'sosach':'kho');toast((kt?'Đã bỏ '+da.length+' file vào sổ sách. Máy tự đưa về máy chủ.':'Đã gửi '+da.length+' file. File sẽ về máy chủ sau vài chục giây.')+(loi.length?' '+hong.length+' file không gửi được, xem lý do ở từng mục.':''))}
+  if(da.length){bayVeKho(da.slice(0,3),kt&&STAR.sosach?'sosach':'kho');toast((kt?'Đã bỏ '+da.length+' file vào sổ sách. Máy tự đưa về máy chủ.':'Đã gửi '+da.length+' file. Máy chủ nhận đủ thì cạnh file ghi “máy chủ đã nhận”.')+(loi.length?' '+hong.length+' file không gửi được, xem lý do ở từng mục.':''))}
   if(loi.length)cham('loi',loi.length>1||da.length?hong.length+' file, lý do ghi ở từng mục.':loi[0].loi);else if(da.length)cham('xong');else cham('ranh');
   tramKey='';renderTram();if(kt)ktTai()}
 /* thả cả thư mục: lấy mọi file bên trong, kể cả trong thư mục con. Phải lấy các mục ngay trong lúc thả; đọc bên trong thì làm sau được */
@@ -204,8 +215,8 @@ function ktVe(d){
     h+='<li class="'+(n?'co':'')+(i?'':' nay')+(!i&&ktNay!=null&&n>ktNay?' vua':'')+'" aria-label="'+(i?thu[x.getDay()]:'Hôm nay')+' ngày '+x.getDate()+': '+(n?n+' file':'chưa có file')+'"><i class="cot" style="--h:'+(n?Math.max(6,Math.round(n/lon*60)):3)+'px" aria-hidden="true"></i><span aria-hidden="true">'+(i?tat[x.getDay()]:'Hôm nay')+'</span><b aria-hidden="true">'+x.getDate()+'</b><small aria-hidden="true">'+(n?n+' file':'–')+'</small></li>'});
   ktNay=d.so_hom_nay;{const kk=h;if($('kt-tuan').dataset.k!==kk){$('kt-tuan').dataset.k=kk;$('kt-tuan').innerHTML=h}}$('kt-tong').textContent=tong?tong+' file':'chưa có file nào';
   ktSo={nay:d.so_hom_nay||0,tuan:tong,cho:nhCho};veBanSo();
-  const t=LIVE.tram||{},yeu=t.tuoi==null||t.tuoi>600,n=$('kt-noi');n.hidden=!yeu;
-  if(yeu)n.textContent=(t.tuoi==null?'Chưa thấy máy chủ: máy này chưa nhận được thư mục Chung của công ty.':'Máy chủ im lặng '+Math.round(t.tuoi/60)+' phút.')+' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.'+(t.tuoi==null?' Mở thẻ Máy này để chỉ chỗ thư mục Chung.':'')}
+  const t=LIVE.tram||{},m=mayChuTt(t),yeu=m.st!=='ok',n=$('kt-noi');n.hidden=!yeu;
+  if(yeu)n.textContent=m.viec[1]+' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.'+(t.tuoi==null?' Mở thẻ Máy này để chỉ chỗ thư mục Chung.':'')}
 async function ktTai(){if(!ktBan)return;ktLuc=Date.now();let j;try{j=await (await fetch('/api/ke-toan',{cache:'no-store'})).json()}catch(e){return}if(j&&j.hom_nay)ktVe(j)}
 /* loại tài khoản: kế toán thì cột việc đổi sang Sổ sách và Việc của bàn; văn phòng, cục nam châm, đường bay của file vẫn là của Bàn Việc */
 function ktDat(co){document.documentElement.toggleAttribute('data-kt',co);$('tv').hidden=co;$('kq').hidden=!co;
@@ -320,9 +331,13 @@ function veHopGui(t){   /* thư mục Gửi lên máy chủ: file chờ gửi, t
   $('hg-tu').checked=!!h.tu_gui;$('hg-gio').textContent=h.gio;$('hg-gui').disabled=!h.so_cho;$('hg-gui').dataset.giu=h.giu||'';
   {const c='btn '+(h.so_cho?'go':'em');if($('hg-gui').className!==c)$('hg-gui').className=c}   /* chỉ nổi bật khi có file chờ gửi */
   $('hg-giu').hidden=!h.giu||!h.so_cho;$('hg-giu').textContent=h.giu?'Không tự gửi lượt này vì '+h.giu+'. Mở thư mục xem lại, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.':'';
-  const da=h.da_gui||[],tt={dang:'Đang rút lại…',xong:'Đã rút lại'};$('hg-da-k').hidden=!da.length;$('hg-da-so').textContent=da.length?'('+da.length+')':'';
-  $('hg-da').innerHTML=da.map(x=>'<li><span class="nd"><span class="tt" title="'+esc(x.ten)+'">'+esc(x.ten)+'</span><span class="tm">'+esc(tramAgo(x.luc))+'</span>'+(x.loi?'<span class="tm hg-loi">Chưa rút lại được: '+esc(x.loi)+'</span>':'')+'</span>'+   /* rút lại hỏng: lời máy chủ hiện đỏ, nút Rút lại ở đó để thử lần nữa */
-    (x.rut==='dang'?'<small class="dr-dang">'+tt.dang+'</small>':'<button type="button" class="btn" data-hg-rut="'+esc(x.ten)+'">Rút lại</button>')+'</li>').join('')}
+  const da=h.da_gui||[];$('hg-da-k').hidden=!da.length;$('hg-da-so').textContent=da.length?'('+da.length+')':'';
+  /* bản 59: máy chủ ký biên nhận từng file; chưa có biên nhận thì không nói máy chủ đã nhận. Rút lại chỉ xong khi máy chủ xác nhận đã thu hồi */
+  const dong=x=>({'cho-nhan':'Gửi '+tramAgo(x.luc)+', đang chờ máy chủ nhận','da-nhan':'Gửi '+tramAgo(x.luc)+', máy chủ đã nhận',
+    'khac':'Gửi '+tramAgo(x.luc)+'. Máy chủ đang giữ một bản khác bản này','dang-rut':'Đang rút lại, chờ máy chủ xác nhận',
+    'cho-thu-hoi':'Đang rút lại: máy chủ chưa nhận xong file, file tới là máy chủ thu hồi ngay','da-rut':'Đã rút lại '+tramAgo(x.xong)+'. File của bạn ở thư mục _Đã rút lại'})[x.tt]||tramAgo(x.luc);
+  $('hg-da').innerHTML=da.map(x=>'<li><span class="nd"><span class="tt" title="'+esc(x.ten)+'">'+esc(x.ten)+'</span><span class="tm">'+esc(dong(x))+'</span>'+(x.loi?'<span class="tm hg-loi">Chưa rút lại được: '+esc(x.loi)+'</span>':'')+'</span>'+   /* rút lại hỏng: lời máy chủ hiện đỏ, nút Rút lại ở đó để thử lần nữa */
+    (x.tt==='dang-rut'||x.tt==='cho-thu-hoi'?'<small class="dr-dang">Đang rút lại…</small>':x.tt==='da-rut'?'<small class="dr-dang">Đã rút lại</small>':'<button type="button" class="btn" data-hg-rut="'+esc(x.ten)+'">Rút lại</button>')+'</li>').join('')}
 function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; từ giờ nhắc việc chiều, nhắc số file đã xoá hôm nay */
   const x=t.lay_lai||{ds:[],so:0,hom_nay:0,loat:[],vua:[]},gio=s=>{const d=new Date(s*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(d.toDateString()===new Date().toDateString()?'':' ngày '+d.getDate()+'/'+(d.getMonth()+1))},
     cho=v=>v.cho?'trong '+v.cho:'ở thư mục làm việc';
@@ -353,8 +368,8 @@ function renderTram(){
   cnXem();khoaXem();if(khoaDang)return;
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
-  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,t.tuoi==null,t.tuoi>600,t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.hop_gui,t.van_de,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
-  const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
+  const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,mayChuTt(t),t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.hop_gui,t.van_de,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;
+  const kt0=t.tro_ly===false,yeu=mayChuTt(t).st!=='ok'||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
   {const td=t.thay_doi||{},ks=Object.keys(td).map(Number).sort((a,b)=>b-a);$('tram-moi-ten').textContent='Bàn Việc bản '+t.phien_ban;$('tram-moi').classList.toggle('trong',!ks.length);   /* xem lại được bất cứ lúc nào từng bản đã thay đổi gì */
@@ -380,7 +395,7 @@ function renderTram(){
   truotPhieu($('nhan-ds'),()=>{$('nhan-ds').innerHTML=t.nhan.length?t.nhan.map(x=>{const l=x.muc?['khac','TM']:loaiTep(x.ten);return'<li data-pv="'+esc(x.ten)+'"><button type="button" class="pv tep" data-mo="'+esc(x.ten)+'" title="Mở '+esc(x.ten)+'"><i class="loai '+l[0]+'" aria-hidden="true">'+esc(l[1])+'</i><span class="nd"><span class="tt">'+esc(x.muc?x.ten:x.ten.replace(/\.[0-9a-z]+$/i,''))+'</span><span class="tm">'+(x.muc?'thư mục, lấy '+tramAgo(x.luc):'lấy '+tramAgo(x.luc)+', '+x.kb+' KB')+'</span></span></button></li>'}).join('')+'<li class="het"><button type="button" class="btn" data-mo="">Mở thư mục tài liệu đã lấy</button></li>'
     :'<li class="none">Kệ còn trống. Gõ tên giấy tờ vào ô ở trên; file lấy về sẽ nằm ở đây.</li>'},tveFirst);
   tveFirst=false;
-  $('tha-ds').innerHTML=(thaTien?'<li class="dang"><span>Đang gửi '+thaTien.xong+'/'+thaTien.tong+' file'+(thaTien.loi?' <small>'+thaTien.loi+' file không gửi được</small>':'')+'</span></li>':'')+thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+'</small></span></li>').join('');
+  $('tha-ds').innerHTML=(thaTien?'<li class="dang"><span>Đang gửi '+thaTien.xong+'/'+thaTien.tong+' file'+(thaTien.loi?' <small>'+thaTien.loi+' file không gửi được</small>':'')+'</span></li>':'')+thaDang.map(x=>'<li class="'+x.tt+'"><span>'+esc(x.ten)+' <small>'+(x.tt==='dang'?'đang gửi':esc(x.loi||''))+'</small></span></li>').join('')+(ktBan?[]:(t.gui||[])).map(x=>'<li><span>'+esc(x.ten)+' <small>đã gửi '+tramAgo(x.luc)+({'cho-nhan':', chờ máy chủ nhận','da-nhan':', máy chủ đã nhận','khac':', máy chủ giữ bản khác','dang-rut':', đang rút lại','cho-thu-hoi':', đang rút lại','da-rut':', đã rút lại','loi':', chưa rút lại được'}[x.tt]||'')+'</small></span></li>').join('');
   veXoa(t);veDrive(t);veVanDe(t);veHopGui(t);veChung(t);
   veTlog(t);
 }
@@ -422,8 +437,8 @@ if(tramOn){
     else if(b.id==='dr-noi'||b.id==='dr-keo'||(b.id==='dr-ngat'&&confirm('Ngắt Google Drive khỏi máy này? File đã lấy về vẫn giữ nguyên.'))){b.disabled=true;
       const j=await tramPost('/api/drive',{lam:b.id.slice(3)});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';
       toast(b.id==='dr-noi'?'Trình duyệt sẽ mở trang đăng nhập Google.':b.id==='dr-keo'?'Đang lấy Drive về.':'Đã ngắt Google Drive.')}
-    else if(b.dataset.hgRut!=null){if(!confirm('Rút lại “'+b.dataset.hgRut+'”? Máy chủ sẽ bỏ bản của nó và mọi bản cũ. File của bạn cất về thư mục _Đã rút lại.'))return;b.disabled=true;
-      const j=await tramPost('/api/hop-gui',{lam:'rut',ten:b.dataset.hgRut});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';toast('Đã gửi yêu cầu rút lại. Máy chủ làm xong trong 1 đến 2 phút.')}
+    else if(b.dataset.hgRut!=null){if(!confirm('Rút lại “'+b.dataset.hgRut+'”? Máy chủ thu hồi bản của lần gửi này: cất vào khu cách ly, không còn trong tìm kiếm. Máy chủ xác nhận xong thì file của bạn cất về thư mục _Đã rút lại.'))return;b.disabled=true;
+      const j=await tramPost('/api/hop-gui',{lam:'rut',ten:b.dataset.hgRut});b.disabled=false;if(j.loi){toast(j.loi,true);return}tramKey='';toast('Đã gửi yêu cầu rút lại. File của bạn chỉ cất đi khi máy chủ xác nhận đã thu hồi.')}
     else if(b.dataset.phu){const mo=b.getAttribute('aria-expanded')!=='true';   /* phần phụ của Máy này: bấm mở, bấm lại thu; mỗi lúc một phần */
       document.querySelectorAll('#may [data-phu]').forEach(x=>{const m=mo&&x===b;x.setAttribute('aria-expanded',String(m));$('phu-'+x.dataset.phu).hidden=!m})}
     else if(b.id==='hg-gui'&&b.dataset.giu&&!confirm('Lượt này có '+b.dataset.giu+'. Chắc là gửi hết lên máy chủ?'))return;

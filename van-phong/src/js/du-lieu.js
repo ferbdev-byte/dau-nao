@@ -18,7 +18,7 @@ const tstr=t=>{const d=new Date(t*1000);return p2(d.getHours())+':'+p2(d.getMinu
 const hsl=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return f(0)<<16|f(8)<<8|f(4)};
 
 /* ================= dữ liệu ================= */
-const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài'};
+const ST={ready:'Đang chạy',wait:'Chờ một bước',off:'Chưa cài',an:'Không chia sẻ',kr:'Không rõ',mat:'Mất kết nối'};   /* an, kr, mat: bàn nhân viên (bản 59) */
 /* phòng ban là mô-đun: bản trực tiếp nhận danh sách từ máy host (s.phong), bản mô phỏng dùng hai phòng mẫu.
    Trang không biết gì riêng về từng phòng: toà nhà, thẻ, nút bấm và dòng nhật ký đều dựng từ danh sách này */
 const CO_SAN={me:1,brain:1,sync:1,backup:1,report:1,vault:1,cloud:1,kho:1,sys:1};
@@ -84,7 +84,8 @@ function renderCard(){
     h+='<div><p class="lbl">Phiên làm việc</p>'+(m.sessions.length?'<ul class="sess">'+m.sessions.slice(0,5).map(x=>'<li><b>'+esc(short(x.name||x.id,44))+'</b><span>'+esc(sessText(x))+'</span></li>').join('')+'</ul>':'<p>Chưa có phiên nào.</p>')+'</div>';
     const pj=PJ();if(pj.length&&!pj.some(p=>p.id===m.proj))m.proj=(pj.find(p=>p.id===PJ0())||pj[0]).id;
     if(m.auth==='authorized'&&ready3d)h+='<form class="ask'+(pj.length>1?' quick':'')+'" id="task" novalidate>'+(pj.length>1?'<label class="vh" for="task-pj">Dự án</label><select id="task-pj">'+pj.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===m.proj?' selected':'')+'>Dự án: '+esc(p.name)+'</option>').join('')+'</select>':'')+'<input type="text" id="task-in" maxlength="2000" autocomplete="off" placeholder="Việc cần giao cho '+esc(e.name)+'" aria-label="Việc giao cho '+esc(e.name)+'"><button type="submit" class="btn" id="task-btn">Giao việc</button></form><p class="fine" id="task-note">'+esc(m.note||TASKNOTE)+'</p>'}
-  if(r&&ready3d){const ag=r.agents||[];
+  if(r&&ready3d&&r.an)h+='<div><p class="lbl">Bàn này</p><p class="fine">Máy chủ chỉ cho các bàn biết bàn này có đang kết nối không, Bàn Việc có đang mở không, và bao nhiêu trợ lý đang làm việc. File, việc và tên máy của bàn khác không chia sẻ.</p></div>';
+  else if(r&&ready3d){const ag=r.agents||[];
     h+='<div><p class="lbl">Claude của người này</p>'+(ag.length?'<ul class="sess">'+ag.slice(0,6).map(x=>'<li><b>'+esc(x.name)+(x.vai?' · vai '+esc(x.vai):'')+(x.nguon&&x.nguon!=='claude'?' · '+esc(x.nguon):'')+'</b>'+(x.ky_nang&&x.ky_nang.length?'<span>Kỹ năng: '+esc(x.ky_nang.join(', '))+'</span>':'')+'<span>'+esc((x.active?'Đang làm: ':'Lần cuối: ')+short(x.viec||'không ghi việc',70))+'</span></li>').join('')+'</ul>':'<p>Chưa có Claude nào báo về.</p>')+
       '<p class="fine">Việc: '+(r.inbox||0)+' chờ, '+(r.doing||0)+' đang làm, '+(r.done||0)+' đã xong</p></div>'+
       '<form class="ask" id="assign" novalidate><input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho '+esc(r.staff)+'" aria-label="Việc giao cho '+esc(r.staff)+'"><button type="submit" class="btn">Giao việc</button></form><p class="fine" id="assign-note">'+esc(r.note||ASSIGNNOTE)+'</p>';

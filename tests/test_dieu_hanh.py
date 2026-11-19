@@ -1328,7 +1328,7 @@ class KinhNghiem(unittest.TestCase):
         self.assertNotIn(kinh_nghiem.DAU, self.loi('Binh', srv.giao_viec('Binh', 'Soạn báo giá sắt vụn cho công ty Minh Long (%s)' % self.ten, now)))   # bàn khác không thấy
         self.assertNotIn(kinh_nghiem.DAU, self.loi('An', srv.giao_viec('An', 'Soạn báo giá sắt vụn cho công ty Tân Á (%s)' % self.ten, now, can='bao-gia')))  # vai khác không thấy
         self.assertNotIn(kinh_nghiem.DAU, self.loi('Binh', srv.giao_viec('Binh', sau.split('---', 2)[2].strip(), now + datetime.timedelta(seconds=7))))      # việc chuyển sang bàn khác: gỡ kinh nghiệm bàn cũ
-        self.assertEqual(srv.tt_cong_khai()['kinh_nghiem']['ds'], [])           # không đưa về máy nhân viên
+        self.assertNotIn('kinh_nghiem', srv.tt_cong_khai())                    # không đưa về máy nhân viên
         srv.KN['ds'] = None                                                      # máy chủ khởi động lại vẫn còn
         self.assertEqual(len(srv.kn_xem()['ds']), 1)
         self.assertIn('msg', post('/api/act', {'do': 'kn_xoa', 'id': x['id']})[1])

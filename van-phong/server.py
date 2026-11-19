@@ -39,6 +39,7 @@ if __name__ == '__main__':
     mc.ke_hoach.kh_nap()
     mc.tai_lieu.tl_nap()
     mc.lay_lai.ll_nap()
+    mc.lay_lai.gd_nap()
     mc.chia_se.cs_nap()
     mc.an_giang.ag_nap()
     mc.tro_ly.ai_nap()

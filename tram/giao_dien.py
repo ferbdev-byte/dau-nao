@@ -115,12 +115,56 @@ def van_phong_trong():
             'started': now, 'ver': 1, 'guard': False, 'name': 'Bảo Long Scrap', 'org': 'Công Ty Bảo Long Scrap', '_tuoi': None}
 
 
+def doc_ban_nay(thu_muc):
+    """Phần riêng máy chủ ghi cho bàn này (_hop-thu\\ban-nay.json, bản 59): tên bàn trên máy chủ, thư mục, các máy, trợ lý của chính bàn này."""
+    p = os.path.join(thu_muc, tram.HOP_THU, 'ban-nay.json')
+    try:
+        if os.path.getsize(p) > 500000:
+            return None
+        with open(p, encoding='utf-8') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return j if isinstance(j, dict) and isinstance(j.get('ten'), str) and j['ten'] else None
+
+
+def mo_cong_khai(s, rieng):
+    """Bản chung bản 59 (cong_khai) chỉ có vài trường được phép công khai. Dựng lại khung trang cần: chỗ máy chủ không chia sẻ thì để trống và
+    đánh dấu, trang ghi là không chia sẻ. Bàn của chính máy này lấy đủ phần riêng (ban-nay.json); bàn khác chỉ có kết nối, hoạt động, số trợ lý."""
+    v = van_phong_trong()
+    ten = rieng['ten'] if rieng else ''
+    staff = []
+    for u in s.get('staff') or []:
+        if not isinstance(u, dict) or not isinstance(u.get('name'), str) or not u['name']:
+            continue
+        n = u.get('tro_ly') if isinstance(u.get('tro_ly'), int) and not isinstance(u.get('tro_ly'), bool) else 0
+        x = {'name': u['name'], 'an': True, 'online': u.get('online') is True, 'hoat_dong': u.get('hoat_dong') is True,
+             'lien_lac': u['lien_lac'] if isinstance(u.get('lien_lac'), (int, float)) else 0, 'files': 0, 'bytes': 0, 'today': 0, 'last': 0, 'devices': [],
+             'agents': [{'name': '', 'active': True} for _ in range(max(0, min(n, 12)))], 'inbox': 0, 'doing': 0, 'done': 0, 'skills': []}
+        if u['name'] == ten:
+            for k in ('files', 'bytes', 'today', 'last', 'devices', 'agents', 'inbox', 'doing', 'done', 'skills'):
+                y = rieng.get(k)
+                if isinstance(y, list) if isinstance(x[k], list) else isinstance(y, (int, float)) and not isinstance(y, bool):
+                    x[k] = y
+            x['an'] = False
+        staff.append(x)
+    conf = s.get('conf') if isinstance(s.get('conf'), dict) else {}
+    v.update(cong_khai=True, staff=staff or v['staff'], name=str(s.get('name') or v['name']), org=str(s.get('org') or v['org']), ver=s.get('ver') or 0,
+             luc=s.get('luc') or 0, conf={'nhac_viec': str(conf.get('nhac_viec') or '')}, _tuoi=s.get('_tuoi'),
+             phong=[{'ma': str(d.get('ma') or ''), 'ten': str(d.get('ten') or ''), 'mau': str(d.get('mau') or ''), 'noi': str(d.get('noi') or ''), 'st': 'an'}
+                    for d in s.get('phong') or [] if isinstance(d, dict)])
+    return v
+
+
 def trang_thai_chung(tk=None, doi=False):
     """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'.
 
     tk: tài khoản của phiên đã vào hẳn. Không có thì chỉ trả về một văn phòng trống và lời báo đang khoá: không việc, không file, không nhật ký.
     doi: phiên đã gõ đúng mật khẩu tạm nhưng chưa đặt tên và mật khẩu mới; vẫn là đang khoá, trang bày ô đặt tên và mật khẩu."""
     s = may_chu() if tk else van_phong_trong()
+    rieng = doc_ban_nay(S['thu_muc']) if tk else None
+    if s.get('cong_khai'):
+        s = mo_cong_khai(s, rieng)
     for k in ('tasks', 'watch', 'ke_hoach', 'events'):
         s[k] = []
     s.update(last_event=0, now=time.time(), update={})
@@ -134,11 +178,15 @@ def trang_thai_chung(tk=None, doi=False):
              'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
              'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi))}
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
-    for u in s.get('staff') or []:
-        if may and any(str(d.get('name', '')).lower() == may for d in (u.get('devices') or []) if isinstance(d, dict)):
-            t['ten'] = str(u.get('name') or t['ten'])
-            break
+    if rieng:
+        t['ten'] = rieng['ten']                           # bản 59: máy chủ ghi thẳng vào hộp thư riêng, bản chung không còn tên máy
+    else:
+        for u in s.get('staff') or []:
+            if may and any(str(d.get('name', '')).lower() == may for d in (u.get('devices') or []) if isinstance(d, dict)):
+                t['ten'] = str(u.get('name') or t['ten'])
+                break
     t['tuoi'] = s.pop('_tuoi', None)
+    t['noi'] = dict(S.get('noi') or {})                   # máy này nối máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản chung
     try:
         t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), 'index.html')))
     except OSError:
@@ -211,6 +259,9 @@ def trang_thai():
     except OSError:
         pass
     gui.sort(key=lambda x: -x['luc'])
+    if S.get('hop_gui'):
+        for x in gui[:5]:                # bản 59: máy chủ đã ký biên nhận file này chưa (chưa thì không nói là máy chủ đã nhận)
+            x['tt'] = S['hop_gui'].tt_tep(x['ten'])
     song = sum(1 for th in S['luong'] if th.is_alive())
     try:
         ll = lay_lai.xem(S['thu_muc'], may=S['giu_tam'].xem() if S.get('giu_tam') else None)
@@ -318,10 +369,14 @@ class H(http.server.BaseHTTPRequestHandler):
             self._json(404, {'loi': 'Không có trang này.'})
 
     def _gui(self, con=GUI_LEN, loi_ghi='Gửi lên máy chủ: '):
+        hg = S.get('hop_gui') if con == GUI_LEN else None
         try:
             ten = luu_gui(S['thu_muc'], urllib.parse.unquote(self.headers.get('X-Ten', '')), self.rfile.read, int(self.headers.get('Content-Length') or 0), con,
-                          urllib.parse.unquote(self.headers.get('X-Duong', ''))[:600])
-            day_gom(con.split('/')[0].split('\\')[0])
+                          urllib.parse.unquote(self.headers.get('X-Duong', ''))[:600], cam=hg.cam if hg else None)
+            if hg:                       # bản 59: mỗi file một giao dịch, máy chủ ký biên nhận khi nhận đủ, đúng mã băm
+                p = os.path.join(S['thu_muc'], GUI_LEN, *ten.split('/'))
+                hg.dang_ky(ten, hop_gui.sha256_tep(p), os.path.getsize(p))
+            day_gom(con.split('/')[0].split('\\')[0], *((hop_gui.HOP_THU,) if hg else ()))
         except ValueError as e:
             return self._json(200, {'loi': str(e)})
         except OSError as e:
@@ -619,9 +674,10 @@ def _sach(phan):
     return phan[:100]
 
 
-def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong=''):
+def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
     """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu.
-    duong: thư mục con bên trong (thả cả thư mục thì giữ nguyên cây thư mục, hai file cùng tên ở hai thư mục không thành "(2)")."""
+    duong: thư mục con bên trong (thả cả thư mục thì giữ nguyên cây thư mục, hai file cùng tên ở hai thư mục không thành "(2)").
+    cam(tên tính từ con): tên vừa rút lại, máy chủ còn canh chỗ đó (bản 59): không dùng, thêm (2)."""
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
     ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
     if not ten:
@@ -652,7 +708,7 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong=''):
     goc, duoi = os.path.splitext(ten)
     with _TEN_KHOA:
         i = 1
-        while os.path.exists(os.path.join(d, ten)):
+        while os.path.exists(os.path.join(d, ten)) or (cam and cam('/'.join(phan + [ten]))):
             i += 1
             ten = '%s (%d)%s' % (goc, i, duoi)
         os.replace(tam, os.path.join(d, ten))
