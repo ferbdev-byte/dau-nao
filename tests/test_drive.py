@@ -197,6 +197,49 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.cho(ph2)
         self.assertEqual((os.path.isdir(os.path.dirname(nk)), self.lenh[-1][-4:-2]), (True, ['--log-file', nk]))
 
+    def test_nhan_su_lam_tren_drive_cong_ty_moi_nguoi_mot_thu_muc(self):
+        """Nhân sự dùng Gmail thường, làm trong thư mục con của thư mục công ty: file là của bàn trùng tên thư mục con; xoá nhiều file thì báo."""
+        ph, now = self.phong(lap=900), self.T0
+        tt = self.dang_nhap(ph, now)
+        for ai, ten in (('An', 'Bao gia thep T11.xlsx'), ('An', 'Bang luong T10.xlsx'), ('Bình', 'Bao gia nhom.xlsx'), ('Nguyen Van An', 'Ghi chu.docx')):
+            viet(os.path.join(self.xa, 'Bao Long Scrap', ai, ten), 'nội dung ' + ten)
+        for i in range(6):
+            viet(os.path.join(self.xa, 'Bao Long Scrap', 'Bình', 'Nhap', 'nhap %d.docx' % i), 'nháp %d' % i)
+        ph.lam('chon', tt, 'Bao Long Scrap')
+        ph.kiem(tt, now)
+        self.cho(ph)
+        tt = ph.kiem(tt, now + 60)
+        db = os.path.join(tempfile.mkdtemp(dir=TMP), 'so.db')
+        cu_pq, cu_db = tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_BAN
+        self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', cu_pq)
+        self.addCleanup(setattr, tai_lieu, 'DRIVE_BAN', cu_db)
+        tai_lieu.PHAN_QUYEN = lambda: {'An': [], 'Binh': []}
+        tai_lieu.DRIVE_BAN = None
+        tai_lieu.quet(KHO, db)
+        chu = {d['ten']: d['chu'] for d in tai_lieu.theo_loai(db, '', 50) if d['khu'] == 'drive'}
+        self.assertEqual((chu['Bao gia thep T11.xlsx'], chu['Bao gia nhom.xlsx'], chu['Ghi chu.docx']), ('An', 'Binh', ''))   # trùng tên bàn, không kể dấu
+        tai_lieu.DRIVE_BAN = lambda: {'Nguyen Van An': 'An', 'X': 'Khong-co-ban'}
+        tai_lieu.quet(KHO, db)                                                    # file không đổi mà drive_ban đổi: chủ đổi theo
+        d = {d['ten']: d for d in tai_lieu.theo_loai(db, '', 50) if d['khu'] == 'drive'}
+        self.assertEqual(d['Ghi chu.docx']['chu'], 'An')
+        self.assertEqual((tai_lieu.quyen('An', d['Bang luong T10.xlsx']), tai_lieu.quyen('Binh', d['Bang luong T10.xlsx']),
+                          tai_lieu.quyen('Binh', d['Bao gia thep T11.xlsx'])), ('thang', 'an', 'an'))          # của ai người nấy thấy
+        self.assertEqual([w for w in ph.can_de_y(tt, now + 60) if w['ma'].startswith('drive-mat')], [])
+        shutil.rmtree(os.path.join(self.xa, 'Bao Long Scrap', 'Bình', 'Nhap'))                 # Gmail thường: người tạo file vẫn xoá được
+        os.remove(os.path.join(self.xa, 'Bao Long Scrap', 'An', 'Bao gia thep T11.xlsx'))
+        ph.lam('keo', tt)
+        ph.kiem(tt, now + 120)
+        self.cho(ph)
+        tt = ph.kiem(tt, now + 180)
+        w = [x for x in ph.can_de_y(tt, now + 180) if x['ma'].startswith('drive-mat')]
+        self.assertEqual(len(w), 1)
+        self.assertIn('“Bình” mất 6 file', w[0]['text'])                                      # một file của An: dưới ngưỡng, không báo
+        self.assertTrue(os.path.isfile(os.path.join(self.goc, 'Bao Long Scrap', 'Bình', 'Nhap', 'nhap 3.docx')))   # máy chủ vẫn giữ
+        self.assertEqual(self.phong().mat_trong_ngay(now + 180)[('Bao Long Scrap', 'Bình')], 6)    # máy chủ bật lại vẫn nhớ
+        self.assertEqual([x for x in ph.can_de_y(tt, now + 2 * 86400) if x['ma'].startswith('drive-mat')], [])
+        lo = json.dumps([tt, ph.the(tt, now + 180)], ensure_ascii=False)
+        self.assertNotIn('Bình', lo)                                                            # thẻ đi cả về máy nhân viên: không tên thư mục
+
     def test_so_cu_mot_thu_muc_van_doc_duoc(self):
         os.makedirs(self.goc, exist_ok=True)
         with open(os.path.join(self.goc, '_so.json'), 'w', encoding='utf-8') as f:
