@@ -1197,13 +1197,35 @@ html.lenis,html.lenis body{height:auto}
 .may-tt .nd>span{font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
 .may-tt .duong{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 .may-tt .btn{flex:none;height:28px;font-size:12.5px;padding:0 12px}
-.may-hai{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:16px}
-.may-hai .tn{padding:14px 16px 16px;gap:14px}
+/* thẻ Máy này: hai cột (việc với file bên trái, trợ lý, nhật ký, góp ý bên phải), rồi Gặp chuyện thì làm gì theo nhóm, cuối là bản và nút */
+.may-luoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:16px}
+@media (max-width:1000px){.may-luoi{grid-template-columns:1fr}}
+.may-cot{display:flex;flex-direction:column;gap:16px;min-width:0}
+.may-cot>.khoi[hidden]{display:none}
+#may .khoi{background:var(--panel)}
+#may .khoi-dau .btn{height:28px;font-size:12.5px;padding:0 12px}
+.khoi-than{padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.khoi-than>*{margin:0}
+.khoi-than [hidden]{display:none}
+.may-phu{font-size:13px;line-height:1.5;color:var(--muted);max-width:72ch}
+.may-hang{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.may-bat{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;margin-right:auto;cursor:pointer}
+.may-bat input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.may-da h4{margin:4px 0 2px;font-size:13px;font-weight:600}
+.may-cach{font-size:13px;border-top:1px solid var(--hl);padding-top:8px}
+.may-cach summary{cursor:pointer;color:var(--muted);font-weight:500;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.may-cach summary::-webkit-details-marker{display:none}
+.may-cach summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
+.may-cach[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.may-cach summary:hover{color:var(--fg)}
+.may-cach summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.may-cach ul{margin:8px 0 0;padding-left:18px;color:var(--muted);line-height:1.55;display:flex;flex-direction:column;gap:4px;max-width:72ch}
+.may-cot .tn{padding:14px 16px 16px;gap:14px}
 .may-gy .gy{padding:14px 16px 0;margin:0}
-.may-gy .gy select,.may-gy .gy textarea{background:var(--panel);border-radius:8px}
+.may-gy .gy select,.may-gy .gy textarea{background:var(--panel2);border-radius:8px}
 .may-gy .qd{margin:14px 16px 16px}.may-gy .qd:empty{display:none}
-.may-log{margin-top:16px}
-.may-log .log{max-height:340px;overflow-y:auto;padding:8px 12px 10px 4px}
+.may-log .log{max-height:300px;overflow-y:auto;padding:8px 12px 10px 4px}
+.may-log .log li.none{display:block;padding:6px 12px;font-size:13.5px;color:var(--muted)}.may-log .log li.none::before{display:none}.may-log .log li.none:hover{background:none}
 #tram-log .dot{background:var(--accent)}#tram-log .dot.tl{background:var(--tia)}
 #tram-log b{font-weight:600}
 .chi-ba li+li{margin-top:0}
@@ -1229,8 +1251,35 @@ html.lenis,html.lenis body{height:auto}
 .kt-qt .ten b{font-weight:600;font-size:16px}
 .kt-hd{border-radius:12px;background:var(--panel2)}
 .kt-trong{border-radius:12px}
-.ban-moi{margin-top:16px;border-radius:12px;border-color:var(--hl)}
-.may-nut{margin:16px 0 0}
+/* Gặp chuyện thì làm gì: mỗi nhóm một khối, mỗi câu mở ra tại chỗ */
+.may-hoi{margin-top:28px}
+.may-hoi>h3{margin:0 0 12px;font-size:15px;font-weight:600}
+.hoi-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
+.hoi-nhom{border:1px solid var(--hl);border-radius:12px;background:var(--panel);overflow:hidden}
+.hoi-nhom h4{margin:0;padding:12px 16px 8px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.hoi-nhom details{border-top:1px solid var(--hl)}
+.hoi-nhom summary{list-style:none;display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;font-size:14px;font-weight:500;line-height:1.4;transition:background .15s var(--ease)}
+.hoi-nhom summary::-webkit-details-marker{display:none}
+.hoi-nhom summary::after{content:"";flex:none;margin-left:auto;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
+.hoi-nhom details[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.hoi-nhom summary:hover{background:var(--hover)}
+.hoi-nhom summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.hoi-nhom details p{margin:0;padding:0 16px 14px;font-size:13.5px;line-height:1.6;color:var(--muted)}
+.hoi-nhom details[open] summary{color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.hoi-nhom summary::after,.may-cach summary::after{transition:none}}
+/* cuối thẻ: bản đang dùng (mở ra xem có gì mới) bên trái, nút bên phải */
+.may-chan{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin-top:24px;padding-top:16px;border-top:1px solid var(--hl)}
+.may-chan .ban-moi{flex:1 1 320px;margin:0;padding:0;border:0;background:none}
+.may-chan .ban-moi summary{list-style:none;display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:13.5px}
+.may-chan .ban-moi summary::-webkit-details-marker{display:none}
+.ban-moi-mo{font-weight:600;font-size:12.5px;color:var(--accent);display:inline-flex;align-items:center;gap:6px}
+.ban-moi-mo::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
+.may-chan .ban-moi[open] .ban-moi-mo::after{transform:rotate(-135deg) translateY(-1px)}
+.may-chan .ban-moi.trong .ban-moi-mo{display:none}
+.may-chan .ban-moi.trong summary{cursor:default}
+.may-chan #tram-moi-ds{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--hl);max-width:72ch}
+.may-chan #tram-moi-ds b:first-child{margin-top:0}
+.may-nut{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .btn.nguy{color:var(--danger)}
 .btn.nguy:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
 /* file đã xoá mà máy chủ còn giữ bản cũ: lấy lại từng file, cả loạt hay tất cả; chiều tối nhắc số file đã xoá trong ngày */
@@ -1257,9 +1306,7 @@ html.lenis,html.lenis body{height:auto}
 .xoa-ban{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px}
 .xoa-ban p{flex:1 1 100%;margin:0 0 2px;font-size:12.5px;color:var(--muted)}
 /* Google Drive của người dùng */
-.may-drive{margin-top:16px}.may-drive>.fine{max-width:80ch;margin:0 0 8px;color:var(--muted)}
-.dr-tt{margin:0 0 10px;font-size:14px;line-height:1.5}.dr-tt .loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
-.may-drive [hidden]{display:none}
+.dr-tt{font-size:14px;line-height:1.5}.dr-tt:empty{display:none}.dr-tt .loi{color:var(--danger)}.dr-tt a{color:var(--accent)}
 .ng-ds{margin:4px 0 0;padding:0;list-style:none;max-height:320px;overflow:auto}.ng-ds li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--hl)}
 .ng-ds .nd{flex:1;min-width:0;display:flex;flex-direction:column}.ng-ds .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.ng-ds .tm{font-size:12.5px;color:var(--muted)}.ng-ds .btn{flex:none}.dr-dang{flex:none;font-size:12.5px;font-weight:600;color:var(--ok,#1a7f4b)}
 /* thư mục được chia sẻ: máy chủ giữ bản, bàn nhìn rồi lấy */
@@ -1289,9 +1336,7 @@ html.lenis,html.lenis body{height:auto}
 .ctm-ds .het{padding:8px 12px;font-size:13px;color:var(--muted)}
 #dr-lk-in{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--hl);border-radius:6px;font:inherit;background:transparent;color:inherit}
 .hg-giu{color:var(--wait)}
-.may-hoi details{border-top:1px solid var(--hl);padding:8px 0}.may-hoi details:first-of-type{border-top:0}
-.may-hoi summary{cursor:pointer;font-weight:500}.may-hoi details p{margin:6px 0 0;color:var(--muted);line-height:1.55}
-.may-vd{border-color:var(--wait)}.may-vd .tt{color:var(--wait)}
+.may-vd{margin-top:0;margin-bottom:16px;border-color:color-mix(in srgb,var(--wait) 55%,var(--hl))}.may-vd .tt{color:var(--wait)}.may-vd[hidden]{display:none}
 /* trang An Giang: nút lọc có số đếm, bản đồ 105 xã tô theo trạng thái (xám chưa gửi, xanh dương đã gửi email, xanh lá đã chốt hợp đồng),
    cột bên có thẻ của xã đang chọn và danh sách. Màu lấy từ biến của trang nên sáng tối đều đúng. */
 .ag{--ag-cho:var(--off-bg);--ag-cho-v:var(--line);--ag-gui:color-mix(in srgb,var(--accent) 42%,var(--panel));--ag-gui-v:var(--accent);--ag-chot:color-mix(in srgb,var(--ready) 55%,var(--panel));--ag-chot-v:var(--ready);
@@ -1810,61 +1855,90 @@ html.lenis,html.lenis body{height:auto}
         <section id="may" class="an" role="tabpanel" aria-labelledby="the-may">
           <h2 class="vh">Bàn Việc trên máy này</h2>
           <ul class="may-tt" id="may-tt" aria-label="Tình trạng máy này"></ul>
+          <section class="khoi may-vd" id="vd" aria-labelledby="may-vd-t" hidden><header class="khoi-dau"><h3 id="may-vd-t">Máy này đang gặp chuyện</h3></header>
+            <div class="khoi-than"><ul class="ng-ds" id="vd-ds"></ul><p class="may-phu">Người điều hành đã được báo tự động; tên file của bạn không gửi đi.</p></div></section>
           <div class="chung-tay" id="chung-tay" hidden>
             <p>Bàn Việc chưa tìm thấy thư mục Chung của công ty trên máy này, nên chưa có việc của bàn, mẫu sổ và bản cập nhật. Nếu Syncthing trên máy này đã có thư mục Chung: mở Syncthing, bấm vào thư mục Chung, chép dòng Đường dẫn rồi dán vào đây.</p>
             <div><input type="text" id="chung-o" maxlength="400" spellcheck="false" placeholder="Ví dụ: C:\Users\NhanvienD\Chung" aria-label="Đường dẫn thư mục Chung trên máy này"><button type="button" class="btn go" id="chung-nut">Dùng thư mục này</button></div>
           </div>
-          <div class="may-hai">
-            <section class="khoi" aria-labelledby="may-tl-t"><header class="khoi-dau"><h3 id="may-tl-t">Trợ lý của tôi</h3></header><ul class="tn" id="tram-tn"></ul></section>
-            <section class="khoi may-gy" aria-labelledby="may-gy-t"><header class="khoi-dau"><h3 id="may-gy-t">Góp ý cho người điều hành</h3></header>
-            <form class="gy" id="gy-f" novalidate>
-              <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
-              <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
-              <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
-            </form>
-              <ul class="qd" id="gy-ds"></ul>
-            </section>
+          <div class="may-luoi">
+            <div class="may-cot">
+              <section class="khoi" id="hg" aria-labelledby="may-hg-t" hidden><header class="khoi-dau"><h3 id="may-hg-t">Gửi lên máy chủ</h3><button type="button" class="btn" id="hg-mo">Mở thư mục</button></header>
+                <div class="khoi-than">
+                  <p class="may-phu">Bỏ file vào thư mục Gửi lên máy chủ (lối tắt trên Desktop), hay chuột phải vào file, chọn Gửi tới, Gửi lên máy chủ.</p>
+                  <p class="dr-tt" id="hg-tt" role="status"></p>
+                  <p class="dr-tt hg-giu" id="hg-giu" role="alert" hidden></p>
+                  <ul class="ng-ds" id="hg-ds"></ul>
+                  <div class="may-hang"><label class="may-bat"><input type="checkbox" id="hg-tu"> Tự gửi mỗi ngày lúc <span id="hg-gio">16:30</span></label><button type="button" class="btn go" id="hg-gui">Gửi ngay</button></div>
+                  <div class="may-da" id="hg-da-k" hidden><h4>Đã gửi gần đây</h4><p class="may-phu">Gửi nhầm thì bấm Rút lại: máy chủ bỏ bản của nó và mọi bản cũ, file của bạn cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ.</p>
+                    <ul class="ng-ds" id="hg-da"></ul></div>
+                  <details class="may-cach"><summary>Cách dùng</summary><ul>
+                    <li>Bàn Việc chỉ đưa lên máy chủ file trong thư mục làm việc. File để chỗ khác (Desktop, Tải về...) thì bỏ vào thư mục Gửi lên máy chủ.</li>
+                    <li>Chưa gửi thì chưa lên: bỏ nhầm thì lấy ra là xong. Gửi rồi thì file chuyển đi, danh sách nằm trong file “_Đã gửi lên máy chủ.txt” ở đó.</li>
+                    <li>File đang ở Zalo hay Tải về: chuột phải vào file, chọn Gửi tới (Send to), Gửi lên máy chủ. File được chép vào đó, bản gốc để nguyên.</li>
+                    <li>Gửi file trùng tên với file đã gửi thì không đè: file mới thêm (2) vào tên.</li>
+                    <li>Đừng bỏ file thẳng vào thư mục làm việc: ở đó file lên máy chủ ngay.</li></ul></details>
+                </div>
+              </section>
+              <section class="khoi" aria-labelledby="may-dr-t"><header class="khoi-dau"><h3 id="may-dr-t">Google Drive của tôi</h3></header>
+                <div class="khoi-than">
+                  <p class="may-phu">Lấy tài liệu người khác giao lại cho bạn qua Google Drive (ví dụ người nghỉ việc) về máy chủ công ty.</p>
+                  <p class="dr-tt" id="dr-tt" role="status"></p>
+                  <div id="dr-lk" hidden><label class="may-phu" for="dr-lk-in">Lấy đúng thư mục được giao lại: dán link thư mục trên Drive (chỉ thư mục đó và mọi thứ bên trong được lấy, không lấy gì khác)</label>
+                    <div class="may-hang"><input id="dr-lk-in" type="url" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"><button type="button" class="btn go" id="dr-lk-them">Lấy thư mục này</button></div>
+                    <ul class="ng-ds" id="dr-lk-ds" aria-label="Thư mục lấy theo link"></ul></div>
+                  <ul class="ng-ds" id="dr-ng" aria-label="Ai đã chia sẻ cho bạn"></ul>
+                  <div class="may-hang"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
+                  <details class="may-cach"><summary>Cách dùng</summary><ul>
+                    <li>Nối một lần, rồi bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn.</li>
+                    <li>Các thư mục người đó chia sẻ được chép thành file thật vào thư mục Google-Drive và lưu trên máy chủ công ty, kể cả khi người giao đã đóng tài khoản.</li>
+                    <li>Drive riêng của bạn và file người khác chia sẻ cho bạn thì không lấy.</li></ul></details>
+                </div>
+              </section>
+            </div>
+            <div class="may-cot">
+              <section class="khoi" aria-labelledby="may-tl-t"><header class="khoi-dau"><h3 id="may-tl-t">Trợ lý của tôi</h3></header><ul class="tn" id="tram-tn"></ul></section>
+              <section class="khoi may-log" aria-labelledby="may-log-t"><header class="khoi-dau"><h3 id="may-log-t">Vừa xảy ra trên máy này</h3></header><ol class="log" id="tram-log"></ol></section>
+              <section class="khoi may-gy" aria-labelledby="may-gy-t"><header class="khoi-dau"><h3 id="may-gy-t">Góp ý cho người điều hành</h3></header>
+                <form class="gy" id="gy-f" novalidate>
+                  <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
+                  <label class="vh" for="gy-nd">Nội dung góp ý</label><textarea id="gy-nd" rows="3" maxlength="800" placeholder="Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì. Người điều hành đọc và trả lời ngay tại đây."></textarea>
+                  <button type="submit" class="btn go" id="gy-nut">Gửi góp ý</button>
+                </form>
+                <ul class="qd" id="gy-ds"></ul>
+              </section>
+            </div>
           </div>
-          <section class="khoi may-drive" aria-labelledby="may-dr-t"><header class="khoi-dau"><h3 id="may-dr-t">Google Drive của tôi</h3></header>
-            <p class="fine">Nối một lần, rồi bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn (ví dụ người nghỉ việc): các thư mục người đó chia sẻ được chép thành file thật vào thư mục Google-Drive và lưu trên máy chủ công ty, kể cả khi người giao đã đóng tài khoản. Drive riêng của bạn và file người khác chia sẻ cho bạn thì không lấy.</p>
-            <p class="dr-tt" id="dr-tt" role="status"></p>
-            <div id="dr-lk" hidden><label class="fine" for="dr-lk-in">Lấy đúng thư mục được giao lại: dán link thư mục trên Drive (chỉ thư mục đó và mọi thứ bên trong được lấy, không lấy gì khác)</label>
-              <div class="nut2"><input id="dr-lk-in" type="url" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"><button type="button" class="btn go" id="dr-lk-them">Lấy thư mục này</button></div>
-              <ul class="ng-ds" id="dr-lk-ds" aria-label="Thư mục lấy theo link"></ul></div>
-            <ul class="ng-ds" id="dr-ng" aria-label="Ai đã chia sẻ cho bạn"></ul>
-            <div class="nut2"><button type="button" class="btn go" id="dr-noi">Nối Google Drive</button><button type="button" class="btn" id="dr-keo" hidden>Lấy về ngay</button><button type="button" class="btn" id="dr-ngat" hidden>Ngắt</button></div>
+          <section class="may-hoi" aria-labelledby="may-hoi-t"><h3 id="may-hoi-t">Gặp chuyện thì làm gì</h3>
+            <div class="hoi-luoi">
+              <section class="hoi-nhom" aria-label="Gửi file lên máy chủ"><h4>Gửi file lên máy chủ</h4>
+                <details><summary>Lỡ bỏ nhầm file vào Gửi lên máy chủ</summary><p>Chưa tới giờ gửi thì mở thư mục Gửi lên máy chủ và lấy file ra là xong, chưa có gì lên máy chủ.</p></details>
+                <details><summary>Đã gửi nhầm file lên máy chủ</summary><p>Ở mục Gửi lên máy chủ phía trên, phần Đã gửi gần đây, bấm Rút lại cạnh file đó. Máy chủ bỏ bản của nó và mọi bản cũ; file của bạn không mất, được cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ. Nếu đã có người lấy file đó về máy họ, báo người điều hành.</p></details>
+                <details><summary>Lỡ kéo cả thư mục ảnh hay rất nhiều file</summary><p>Lượt quá 200 file, quá 1 GB hay gần toàn ảnh thì Bàn Việc không tự gửi lúc 16:30 mà báo ở mục Gửi lên máy chủ. Mở thư mục, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.</p></details>
+                <details><summary>Sửa file rồi, muốn máy chủ có bản mới</summary><p>Bỏ file đã sửa vào Gửi lên máy chủ, giữ nguyên tên. Gửi đi thì máy chủ thay bản cũ bằng bản mới; bản cũ máy chủ vẫn giữ trong lịch sử.</p></details>
+                <details><summary>Máy tắt lúc 16:30</summary><p>Không sao: lần mở máy sau Bàn Việc tự gửi bù những file đang chờ.</p></details>
+                <details><summary>Không biết file đã gửi đi đâu</summary><p>Mở file “_Đã gửi lên máy chủ.txt” trong thư mục Gửi lên máy chủ: ghi từng file đã gửi và giờ gửi, mới nhất ở trên.</p></details>
+              </section>
+              <section class="hoi-nhom" aria-label="Tìm và lấy tài liệu"><h4>Tìm và lấy tài liệu</h4>
+                <details><summary>Tìm tài liệu mà không ra</summary><p>Tả khác đi: tên khách, số hợp đồng, địa chỉ, hay tả nội dung. File vừa gửi cần vài phút mới tìm được. Chắc chắn có mà vẫn không thấy thì hỏi người điều hành: có thể file thuộc mảng bạn chưa được giao.</p></details>
+                <details><summary>Tìm mà chờ lâu</summary><p>Gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút. Không cần bấm lại.</p></details>
+                <details><summary>Lấy file về, sửa xong, muốn mọi người có bản mới</summary><p>File lấy về nằm trong Tai-lieu-nhan trên máy bạn; sửa ở đó thì người khác chưa thấy. Bỏ bản đã sửa vào Gửi lên máy chủ để máy chủ có bản mới.</p></details>
+              </section>
+              <section class="hoi-nhom" aria-label="Xoá nhầm và giấy tờ riêng"><h4>Xoá nhầm và giấy tờ riêng</h4>
+                <details><summary>Xoá nhầm file trong thư mục làm việc</summary><p>Máy chủ còn giữ bản cũ. Bàn Việc báo ở mục File đã xoá trên thẻ này; bấm Lấy lại.</p></details>
+                <details><summary>Giấy tờ riêng tư (lương, căn cước, hồ sơ nhân sự)</summary><p>Không cần cho công việc thì đừng gửi. Đã gửi thì máy chủ không đưa nội dung cho AI đọc, và chỉ người được giao đúng mảng đó cùng người điều hành thấy.</p></details>
+              </section>
+              <section class="hoi-nhom" aria-label="Tài khoản và máy"><h4>Tài khoản và máy</h4>
+                <details><summary>Quên mật khẩu Bàn Việc hay bị khoá vì gõ sai</summary><p>Báo người điều hành cấp mật khẩu tạm, rồi đặt mật khẩu mới của riêng bạn.</p></details>
+                <details><summary>Mất máy, máy hỏng hay đổi máy mới</summary><p>Báo người điều hành ngay để khoá máy cũ. Giấy tờ đã gửi vẫn nằm trên máy chủ; máy mới cài Bàn Việc và nối lại là có.</p></details>
+                <details><summary>Máy chủ không trả lời</summary><p>Kiểm mạng của máy. File trong Gửi lên máy chủ vẫn nằm chờ, không mất; có mạng lại là gửi.</p></details>
+              </section>
+            </div>
           </section>
-          <section class="khoi may-vd" id="vd" aria-labelledby="may-vd-t" hidden><header class="khoi-dau"><h3 id="may-vd-t">Máy này đang gặp chuyện</h3></header>
-            <ul class="ng-ds" id="vd-ds"></ul><p class="fine">Người điều hành đã được báo tự động; tên file của bạn không gửi đi.</p></section>
-          <section class="khoi may-drive" id="hg" aria-labelledby="may-hg-t" hidden><header class="khoi-dau"><h3 id="may-hg-t">Gửi lên máy chủ</h3></header>
-            <p class="fine">Bàn Việc chỉ đưa lên máy chủ file trong thư mục làm việc. File để chỗ khác (Desktop, Tải về...) thì bỏ vào thư mục Gửi lên máy chủ (lối tắt trên Desktop). Chưa gửi thì chưa lên: bỏ nhầm thì lấy ra là xong. Gửi rồi thì file chuyển đi, xem danh sách trong file “_Đã gửi lên máy chủ.txt” ở đó. File đang ở Zalo hay Tải về thì bấm chuột phải vào file, chọn Gửi tới (Send to), Gửi lên máy chủ: file được chép vào đó, bản gốc để nguyên. Gửi file trùng tên với file đã gửi thì không đè: file mới thêm (2) vào tên. Đừng bỏ file thẳng vào thư mục làm việc: ở đó file lên máy chủ ngay.</p>
-            <p class="dr-tt" id="hg-tt" role="status"></p>
-            <p class="dr-tt hg-giu" id="hg-giu" role="alert" hidden></p>
-            <ul class="ng-ds" id="hg-ds"></ul>
-            <label class="fine"><input type="checkbox" id="hg-tu"> Tự gửi mỗi ngày lúc <span id="hg-gio">16:30</span></label>
-            <div class="nut2"><button type="button" class="btn go" id="hg-gui">Gửi ngay</button><button type="button" class="btn" id="hg-mo">Mở thư mục</button></div>
-            <div id="hg-da-k" hidden><p class="fine">Đã gửi gần đây. Gửi nhầm thì bấm Rút lại: máy chủ bỏ bản của nó và mọi bản cũ, file của bạn cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ.</p>
-              <ul class="ng-ds" id="hg-da"></ul></div>
-          </section>
-          <section class="khoi may-log" aria-labelledby="may-log-t"><header class="khoi-dau"><h3 id="may-log-t">Vừa xảy ra trên máy này</h3></header><ol class="log" id="tram-log"></ol></section>
-          <section class="khoi may-hoi" aria-labelledby="may-hoi-t"><header class="khoi-dau"><h3 id="may-hoi-t">Gặp chuyện thì làm gì</h3></header>
-            <details><summary>Lỡ bỏ nhầm file vào Gửi lên máy chủ</summary><p>Chưa tới giờ gửi thì mở thư mục Gửi lên máy chủ và lấy file ra là xong, chưa có gì lên máy chủ.</p></details>
-            <details><summary>Đã gửi nhầm file lên máy chủ</summary><p>Ở mục Gửi lên máy chủ phía trên, phần Đã gửi gần đây, bấm Rút lại cạnh file đó. Máy chủ bỏ bản của nó và mọi bản cũ; file của bạn không mất, được cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ. Nếu đã có người lấy file đó về máy họ, báo người điều hành.</p></details>
-            <details><summary>Lỡ kéo cả thư mục ảnh hay rất nhiều file</summary><p>Lượt quá 200 file, quá 1 GB hay gần toàn ảnh thì Bàn Việc không tự gửi lúc 16:30 mà báo ở mục Gửi lên máy chủ. Mở thư mục, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.</p></details>
-            <details><summary>Sửa file rồi, muốn máy chủ có bản mới</summary><p>Bỏ file đã sửa vào Gửi lên máy chủ, giữ nguyên tên. Gửi đi thì máy chủ thay bản cũ bằng bản mới; bản cũ máy chủ vẫn giữ trong lịch sử.</p></details>
-            <details><summary>Máy tắt lúc 16:30</summary><p>Không sao: lần mở máy sau Bàn Việc tự gửi bù những file đang chờ.</p></details>
-            <details><summary>Không biết file đã gửi đi đâu</summary><p>Mở file “_Đã gửi lên máy chủ.txt” trong thư mục Gửi lên máy chủ: ghi từng file đã gửi và giờ gửi, mới nhất ở trên.</p></details>
-            <details><summary>Tìm tài liệu mà không ra</summary><p>Tả khác đi: tên khách, số hợp đồng, địa chỉ, hay tả nội dung. File vừa gửi cần vài phút mới tìm được. Chắc chắn có mà vẫn không thấy thì hỏi người điều hành: có thể file thuộc mảng bạn chưa được giao.</p></details>
-            <details><summary>Tìm mà chờ lâu</summary><p>Gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút. Không cần bấm lại.</p></details>
-            <details><summary>Lấy file về, sửa xong, muốn mọi người có bản mới</summary><p>File lấy về nằm trong Tai-lieu-nhan trên máy bạn; sửa ở đó thì người khác chưa thấy. Bỏ bản đã sửa vào Gửi lên máy chủ để máy chủ có bản mới.</p></details>
-            <details><summary>Xoá nhầm file trong thư mục làm việc</summary><p>Máy chủ còn giữ bản cũ. Bàn Việc báo ở mục File đã xoá trên thẻ này; bấm Lấy lại.</p></details>
-            <details><summary>Giấy tờ riêng tư (lương, căn cước, hồ sơ nhân sự)</summary><p>Không cần cho công việc thì đừng gửi. Đã gửi thì máy chủ không đưa nội dung cho AI đọc, và chỉ người được giao đúng mảng đó cùng người điều hành thấy.</p></details>
-            <details><summary>Quên mật khẩu Bàn Việc hay bị khoá vì gõ sai</summary><p>Báo người điều hành cấp mật khẩu tạm, rồi đặt mật khẩu mới của riêng bạn.</p></details>
-            <details><summary>Mất máy, máy hỏng hay đổi máy mới</summary><p>Báo người điều hành ngay để khoá máy cũ. Giấy tờ đã gửi vẫn nằm trên máy chủ; máy mới cài Bàn Việc và nối lại là có.</p></details>
-            <details><summary>Máy chủ không trả lời</summary><p>Kiểm mạng của máy. File trong Gửi lên máy chủ vẫn nằm chờ, không mất; có mạng lại là gửi.</p></details>
-          </section>
-          <details class="ban-moi" id="tram-moi"><summary id="tram-moi-ten">Bàn Việc</summary><div id="tram-moi-ds"></div></details>
-          <div class="nut2 may-nut"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn nguy" id="tram-dung">Thoát Bàn Việc</button></div>
+          <footer class="may-chan">
+            <details class="ban-moi" id="tram-moi"><summary><span id="tram-moi-ten">Bàn Việc</span><span class="ban-moi-mo">Có gì mới</span></summary><div id="tram-moi-ds"></div></details>
+            <div class="may-nut"><button type="button" class="btn" id="tram-hd">Hướng dẫn</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn nguy" id="tram-dung">Thoát Bàn Việc</button></div>
+          </footer>
         </section>
       </div>
     </div>
@@ -3460,7 +3534,7 @@ function veMayTt(t){const kt0=t.tro_ly===false,ds=t.tac_nhan||[],x=tlTt(t),ic={m
 /* nhật ký của máy này: dòng mới trượt vào từ trên */
 let tlogCu=null;
 function veTlog(t){const ds=(t.nhat_ky||[]).slice(0,30),moi=new Set(),k=n=>n.luc+'|'+n.ai+'|'+n.loi;
-  $('tram-log').innerHTML=ds.map(n=>{const kk=k(n);moi.add(kk);return'<li'+(tlogCu&&!tlogCu.has(kk)?' class="moi"':'')+'><time>'+esc(n.luc)+'</time><span class="dot'+(n.ai!=='tram'?' tl':'')+'" aria-hidden="true"></span><span>'+(n.ai!=='tram'?'<b>'+esc(n.ai)+'</b> ':'')+esc(n.loi)+'</span></li>'}).join('')||'<li><time></time><span></span><span>Chưa có gì.</span></li>';
+  $('tram-log').innerHTML=ds.map(n=>{const kk=k(n);moi.add(kk);return'<li'+(tlogCu&&!tlogCu.has(kk)?' class="moi"':'')+'><time>'+esc(n.luc)+'</time><span class="dot'+(n.ai!=='tram'?' tl':'')+'" aria-hidden="true"></span><span>'+(n.ai!=='tram'?'<b>'+esc(n.ai)+'</b> ':'')+esc(n.loi)+'</span></li>'}).join('')||'<li class="none">Chưa có gì xảy ra trên máy này.</li>';
   tlogCu=moi}
 /* gửi file lên: Bàn Việc chép file vào thư mục Gui-len trong thư mục làm việc (tài khoản kế toán: vào Ke-toan, theo ngày), Syncthing đưa về máy chủ */
 const THA_MAX=20000,THA_LON=300*1048576,THA_SONG=4;let thaTien=null;   /* THA_SONG: số file gửi cùng lúc */
@@ -3730,7 +3804,7 @@ function renderTram(){
   const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
-  {const td=t.thay_doi||{},ks=Object.keys(td).map(Number).sort((a,b)=>b-a);$('tram-moi-ten').textContent='Bàn Việc bản '+t.phien_ban+(ks.length?' · bấm để xem có gì mới':'');   /* xem lại được bất cứ lúc nào từng bản đã thay đổi gì */
+  {const td=t.thay_doi||{},ks=Object.keys(td).map(Number).sort((a,b)=>b-a);$('tram-moi-ten').textContent='Bàn Việc bản '+t.phien_ban;$('tram-moi').classList.toggle('trong',!ks.length);   /* xem lại được bất cứ lúc nào từng bản đã thay đổi gì */
     $('tram-moi-ds').innerHTML=ks.map(b=>'<b>Bản '+b+(b===t.phien_ban?' (đang dùng)':'')+'</b><ul>'+(td[b]||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>').join('')}
   {const g=t.gop_y||{ds:[],loai:[]},sl=$('gy-loai');if(sl&&!sl.childElementCount)sl.innerHTML=g.loai.map(x=>'<option>'+esc(x)+'</option>').join('');   /* góp ý đã gửi và lời đáp của người điều hành */
     $('gy-ds').innerHTML=g.ds.map(x=>'<li class="'+(x.xem?'':'cho')+'"><b>'+esc(x.loai)+'</b>'+esc(x.nd)+'<small>'+tramAgo(x.luc)+(x.xem?', người điều hành đã xem':', chưa có ai xem')+'</small>'+(x.tra?'<i>Người điều hành trả lời: '+esc(x.tra)+'</i>':'')+'</li>').join('')}

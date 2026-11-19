@@ -68,7 +68,7 @@ function veMayTt(t){const kt0=t.tro_ly===false,ds=t.tac_nhan||[],x=tlTt(t),ic={m
 /* nhật ký của máy này: dòng mới trượt vào từ trên */
 let tlogCu=null;
 function veTlog(t){const ds=(t.nhat_ky||[]).slice(0,30),moi=new Set(),k=n=>n.luc+'|'+n.ai+'|'+n.loi;
-  $('tram-log').innerHTML=ds.map(n=>{const kk=k(n);moi.add(kk);return'<li'+(tlogCu&&!tlogCu.has(kk)?' class="moi"':'')+'><time>'+esc(n.luc)+'</time><span class="dot'+(n.ai!=='tram'?' tl':'')+'" aria-hidden="true"></span><span>'+(n.ai!=='tram'?'<b>'+esc(n.ai)+'</b> ':'')+esc(n.loi)+'</span></li>'}).join('')||'<li><time></time><span></span><span>Chưa có gì.</span></li>';
+  $('tram-log').innerHTML=ds.map(n=>{const kk=k(n);moi.add(kk);return'<li'+(tlogCu&&!tlogCu.has(kk)?' class="moi"':'')+'><time>'+esc(n.luc)+'</time><span class="dot'+(n.ai!=='tram'?' tl':'')+'" aria-hidden="true"></span><span>'+(n.ai!=='tram'?'<b>'+esc(n.ai)+'</b> ':'')+esc(n.loi)+'</span></li>'}).join('')||'<li class="none">Chưa có gì xảy ra trên máy này.</li>';
   tlogCu=moi}
 /* gửi file lên: Bàn Việc chép file vào thư mục Gui-len trong thư mục làm việc (tài khoản kế toán: vào Ke-toan, theo ngày), Syncthing đưa về máy chủ */
 const THA_MAX=20000,THA_LON=300*1048576,THA_SONG=4;let thaTien=null;   /* THA_SONG: số file gửi cùng lúc */
@@ -338,7 +338,7 @@ function renderTram(){
   const kt0=t.tro_ly===false,yeu=t.tuoi==null||t.tuoi>600||(!t.song&&!kt0);
   veMayTt(t);veBanDau(t);
   {const mb=$('may-bao'),c=yeu?'!':'';if(mb.textContent!==c)mb.textContent=c}
-  {const td=t.thay_doi||{},ks=Object.keys(td).map(Number).sort((a,b)=>b-a);$('tram-moi-ten').textContent='Bàn Việc bản '+t.phien_ban+(ks.length?' · bấm để xem có gì mới':'');   /* xem lại được bất cứ lúc nào từng bản đã thay đổi gì */
+  {const td=t.thay_doi||{},ks=Object.keys(td).map(Number).sort((a,b)=>b-a);$('tram-moi-ten').textContent='Bàn Việc bản '+t.phien_ban;$('tram-moi').classList.toggle('trong',!ks.length);   /* xem lại được bất cứ lúc nào từng bản đã thay đổi gì */
     $('tram-moi-ds').innerHTML=ks.map(b=>'<b>Bản '+b+(b===t.phien_ban?' (đang dùng)':'')+'</b><ul>'+(td[b]||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>').join('')}
   {const g=t.gop_y||{ds:[],loai:[]},sl=$('gy-loai');if(sl&&!sl.childElementCount)sl.innerHTML=g.loai.map(x=>'<option>'+esc(x)+'</option>').join('');   /* góp ý đã gửi và lời đáp của người điều hành */
     $('gy-ds').innerHTML=g.ds.map(x=>'<li class="'+(x.xem?'':'cho')+'"><b>'+esc(x.loai)+'</b>'+esc(x.nd)+'<small>'+tramAgo(x.luc)+(x.xem?', người điều hành đã xem':', chưa có ai xem')+'</small>'+(x.tra?'<i>Người điều hành trả lời: '+esc(x.tra)+'</i>':'')+'</li>').join('')}
