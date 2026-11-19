@@ -10,8 +10,9 @@ Máy chủ tự phân loại và đề xuất (thienkhu/an_giang.phan_loai, de_x
 (lệnh ag_giao), vào báo cáo sáng, và lên trang An Giang của máy chủ lẫn các bàn. Nhat-ky\\an-giang-cu.json (dấu của app cũ có ngày) nếu có
 thì được nhập một lần lúc máy chủ bật rồi đổi tên thành an-giang-cu.da-nhap.json.
 
-App cũ (angiang-checker) vẫn dùng song song: có %APPDATA%\\TrungTam\\an-giang.khoa (email, mật khẩu một tài khoản của app cũ, người điều hành
-tự ghi) thì mỗi AG_CU_NHIP giây máy chủ đăng nhập Supabase của app cũ, đọc bảng commune_states, ghi vào sổ trường nào bên đó mới hơn và đẩy lên
+App cũ (angiang-checker) vẫn dùng song song. Người điều hành gõ email, mật khẩu tài khoản đang dùng app cũ một lần ở ô Nối app cũ trên trang
+An Giang (lệnh ag_cu_noi): máy chủ đăng nhập rồi chỉ giữ mã gia hạn (refresh token) trong %APPDATA%\\TrungTam\\an-giang.khoa, không giữ mật khẩu.
+(Tự ghi file đó bằng tay với email, mat_khau cũng được.) Có khoá thì mỗi AG_CU_NHIP giây máy chủ đăng nhập Supabase của app cũ, đọc bảng commune_states, ghi vào sổ trường nào bên đó mới hơn và đẩy lên
 trường nào sổ mới hơn (thienkhu/an_giang.doi_chieu). Máy chủ không ghi, không in khoá và mã đăng nhập; mã chỉ nằm trong bộ nhớ.
 File hợp đồng của từng xã tìm trong mục lục tài liệu (muc-luc.db) mười phút một lần: chỉ máy chủ thấy tên file, các bàn chỉ thấy số file.
 """
@@ -23,11 +24,12 @@ AG_FILE = os.path.join(LOG_DIR, 'an-giang.json')
 AG = {'tt': {}, 'ls': [], 'phieu': {}, 'giao': {}}       # giao: mã đề xuất -> {'luc', 'ban', 'viec'} lần giao gần nhất
 AG_CU = os.path.join(LOG_DIR, 'an-giang-cu.json')
 AG_GIAO_LAI = 3 * 86400  # đề xuất đã giao cho một bàn thì chừng này giây sau mới nêu lại trong Cần để ý
-AG_KHOA = os.path.join(CONF_DIR, 'an-giang.khoa')        # {"email": ..., "mat_khau": ...} của một tài khoản app cũ, ngoài kho và ngoài git
+AG_KHOA = os.path.join(CONF_DIR, 'an-giang.khoa')        # {"email", "lam_moi"} (ô Nối app cũ ghi) hay {"email", "mat_khau"} (ghi tay); ngoài kho, ngoài git
 AG_CU_TRANG = 'https://angiang-checker.vercel.app/api/config'   # app cũ tự công khai địa chỉ Supabase và khoá công khai (anon) ở đây
 AG_CU_NHIP = 30
 AG_SB = {'bat': False, 'luc': 0, 'loi': '', 'loi_tu': 0, 'keo': 0, 'day': 0}   # trạng thái đồng bộ app cũ cho trang (không có khoá hay mã nào)
 _AG_PHIEN = {}           # địa chỉ, khoá công khai, mã đăng nhập của app cũ: chỉ trong bộ nhớ, không ghi ra đâu
+_ag_cu_lock = threading.Lock()   # một lần đồng bộ hay một lần nối tại một lúc: mã gia hạn dùng một lần, hai luồng dùng chung là mất
 AG_HD = {'luc': 0, 'ds': None}   # {mã xã: [{'id', 'ten'}]} file hợp đồng trong mục lục; None khi chưa có mục lục
 AG_HD_NHIP = 600
 AG_DANG = {}                 # bàn -> mã băm bản trạng thái đã gửi (chỉ trong bộ nhớ: máy chủ chạy lại thì gửi lại một lần)
@@ -134,11 +136,10 @@ def ag_can_de_y(now=None):
     ban, W = ag_ban_lam(), []
     if not AG_SB['bat']:
         W.append({'muc': 'thap', 'ma': 'ag-cu-chua-noi', 'text': 'An Giang chưa đồng bộ với app cũ: ai đánh dấu trên angiang-checker thì máy chủ không thấy, và ngược lại.',
-                  'goi_y': 'Tạo một tài khoản cho máy chủ trong Supabase của app cũ (Authentication, Add user), rồi dùng Notepad ghi file %s với nội dung '
-                           '{"email": "<email tài khoản đó>", "mat_khau": "<mật khẩu>"}. Máy chủ tự nối trong nửa phút.' % AG_KHOA, 'do': None, 'nut': '', 'ai': ''})
+                  'goi_y': 'Mở trang An Giang, ô Nối app cũ, gõ email và mật khẩu tài khoản đang dùng app cũ một lần. Máy chủ không giữ mật khẩu.', 'do': None, 'nut': '', 'ai': ''})
     elif AG_SB['loi'] and now - (AG_SB['loi_tu'] or now) > 600:
         W.append({'muc': 'vua', 'ma': 'ag-cu-loi', 'text': 'An Giang không đồng bộ được với app cũ: ' + AG_SB['loi'],
-                  'goi_y': 'Hai bên đang lệch nhau. Kiểm email, mật khẩu trong %s và mạng của máy host.' % AG_KHOA, 'do': None, 'nut': '', 'ai': ''})
+                  'goi_y': 'Hai bên đang lệch nhau. Nối lại ở ô Nối app cũ trên trang An Giang, hay kiểm mạng của máy host.', 'do': None, 'nut': '', 'ai': ''})
     for d in dx:
         if now - (giao.get(d['ma']) or {}).get('luc', 0) < AG_GIAO_LAI:
             continue
@@ -280,13 +281,32 @@ def _ag_goi(url, du_lieu=None, dau=None, cach=None, het=20):
     return json.loads(b.decode('utf-8')) if b.strip() else None
 
 
+def _ag_trang(url):
+    """Chữ của một trang (trang cấu hình công khai của app cũ)."""
+    req = urllib.request.Request(url, headers={'User-Agent': 'TrungTam-AnGiang'})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read(20000).decode('utf-8', 'replace')
+
+
 def _ag_khoa():
     try:
         with open(AG_KHOA, encoding='utf-8-sig') as f:
             j = json.load(f)
     except (OSError, ValueError):
         return None
-    return j if isinstance(j, dict) and isinstance(j.get('email'), str) and isinstance(j.get('mat_khau'), str) and j['email'] and j['mat_khau'] else None
+    if not isinstance(j, dict):
+        return None
+    if isinstance(j.get('lam_moi'), str) and j['lam_moi']:
+        return j
+    return j if isinstance(j.get('email'), str) and isinstance(j.get('mat_khau'), str) and j['email'] and j['mat_khau'] else None
+
+
+def _ag_ghi_khoa(email, lam_moi):
+    """Ghi khoá kiểu mã gia hạn (không có mật khẩu). Supabase đổi mã gia hạn mỗi lần dùng nên mỗi lần đổi lại ghi."""
+    os.makedirs(os.path.dirname(AG_KHOA), exist_ok=True)
+    with open(AG_KHOA + '.tam', 'w', encoding='utf-8') as f:
+        json.dump({'email': str(email)[:200], 'lam_moi': lam_moi}, f)
+    os.replace(AG_KHOA + '.tam', AG_KHOA)
 
 
 def _ag_phien(k, now):
@@ -296,9 +316,7 @@ def _ag_phien(k, now):
         if str(k.get('url', '')).startswith('https://') and k.get('anon'):
             P.update(url=k['url'].rstrip('/'), anon=k['anon'])
         else:
-            req = urllib.request.Request(AG_CU_TRANG, headers={'User-Agent': 'TrungTam-AnGiang'})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                t = r.read(20000).decode('utf-8', 'replace')
+            t = _ag_trang(AG_CU_TRANG)
             m = re.search(r'=\s*(\{.*\})\s*;?\s*$', t, re.S)
             c = json.loads(m.group(1)) if m else {}
             if not (str(c.get('url', '')).startswith('https://') and c.get('anonKey')):
@@ -307,11 +325,15 @@ def _ag_phien(k, now):
     if P.get('tok') and now < P.get('het', 0) - 120:
         return P
     j, dau = None, {'apikey': P['anon']}
-    if P.get('lam_moi'):
+    lam_moi = P.get('lam_moi') or (k.get('lam_moi') if not k.get('mat_khau') else '')
+    if lam_moi:
         try:
-            j = _ag_goi(P['url'] + '/auth/v1/token?grant_type=refresh_token', {'refresh_token': P['lam_moi']}, dau, 'POST')
+            j = _ag_goi(P['url'] + '/auth/v1/token?grant_type=refresh_token', {'refresh_token': lam_moi}, dau, 'POST')
         except (OSError, ValueError):
             j = None
+    if not j and not k.get('mat_khau'):
+        P.pop('lam_moi', None)
+        raise ValueError('mã đăng nhập đã hết hạn: nối lại ở ô Nối app cũ trên trang An Giang.')
     if not j:
         try:
             j = _ag_goi(P['url'] + '/auth/v1/token?grant_type=password', {'email': k['email'], 'password': k['mat_khau']}, dau, 'POST')
@@ -320,12 +342,51 @@ def _ag_phien(k, now):
                 raise ValueError('đăng nhập không được: sai email hay mật khẩu trong an-giang.khoa.')
             raise
     P.update(tok=j['access_token'], lam_moi=j.get('refresh_token'), het=now + float(j.get('expires_in') or 3600), uid=(j.get('user') or {}).get('id') or '')
+    if not k.get('mat_khau') and P['lam_moi'] and P['lam_moi'] != k.get('lam_moi'):
+        _ag_ghi_khoa(k.get('email', ''), P['lam_moi'])
     return P
+
+
+def ag_cu_noi(email, mat_khau, now=None):
+    """Ô Nối app cũ trên trang máy chủ: đăng nhập Supabase của app cũ một lần, giữ mã gia hạn, bỏ mật khẩu, rồi đồng bộ ngay."""
+    now = time.time() if now is None else now
+    email, mat_khau = str(email or '').strip()[:200], str(mat_khau or '')[:200]
+    if '@' not in email or not mat_khau:
+        return {'error': 'Gõ email và mật khẩu tài khoản đang dùng app cũ.'}
+    with _ag_cu_lock:
+        return _ag_cu_noi(email, mat_khau, now)
+
+
+def _ag_cu_noi(email, mat_khau, now):
+    for x in ('tok', 'lam_moi', 'het', 'uid'):          # giữ địa chỉ và khoá công khai đã biết
+        _AG_PHIEN.pop(x, None)
+    try:
+        P = _ag_phien({'email': email, 'mat_khau': mat_khau}, now)
+    except urllib.error.HTTPError as e:
+        return {'error': 'Supabase của app cũ trả lỗi %d.' % e.code}
+    except ValueError as e:
+        return {'error': 'Không nối được: ' + str(e)[:200]}
+    except (OSError, KeyError, TypeError):
+        return {'error': 'Không nối được Supabase của app cũ (mạng của máy host?).'}
+    if not P.get('lam_moi'):
+        return {'error': 'Supabase không trả mã gia hạn: chưa nối được.'}
+    try:
+        _ag_ghi_khoa(email, P['lam_moi'])
+    except OSError:
+        logerr()
+        return {'error': 'Máy host không ghi được file khoá.'}
+    _ag_cu_tick(now)
+    emit('an_giang', 'Đã nối An Giang với app cũ bằng tài khoản %s.' % email)
+    return {'msg': 'Đã nối với app cũ. Hai bên tự khớp mỗi nửa phút.' if not AG_SB['loi'] else 'Đã đăng nhập, nhưng lần đồng bộ đầu lỗi: ' + AG_SB['loi']}
 
 
 def ag_cu_tick(now=None):
     """Một lần đồng bộ với app cũ: đọc mọi dòng, ghi vào sổ bên mới hơn, đẩy lên các xã sổ mới hơn."""
-    now = time.time() if now is None else now
+    with _ag_cu_lock:
+        _ag_cu_tick(time.time() if now is None else now)
+
+
+def _ag_cu_tick(now):
     k = _ag_khoa()
     if not k:
         _AG_PHIEN.clear()
