@@ -486,7 +486,7 @@ function ve3d(){if(GIAM||!HK.rt.length){rd.setRenderTarget(null);rd.render(sc,ca
   HK.ghep.uniforms.t.value=R[0].texture;HK.ghep.uniforms.a.value=R[3].texture;HK.ghep.uniforms.b.value=R[5].texture;hkLuot(HK.ghep,null)}
 
 /* ---------- vòng lặp: lúc yên chỉ vẽ 30 khung/giây, có chuyển động thì 60; tab ẩn thì dừng hẳn ---------- */
-let daBao=false,truoc=performance.now(),tg=0,le=false,demK=0,demT=0,cham=0,dung=false;
+let truoc=performance.now(),tg=0,le=false,demK=0,demT=0,cham=0,dung=false;
 document.addEventListener('visibilitychange',()=>{dung=document.hidden;if(!dung){truoc=performance.now();requestAnimationFrame(lap)}});
 dk.addEventListener('change',()=>{can=true});
 function lap(bayGio){if(dung)return;requestAnimationFrame(lap);const thuc=(bayGio-truoc)/1000,dt=Math.min(.2,thuc);truoc=bayGio;tg+=dt;
@@ -502,12 +502,13 @@ function lap(bayGio){if(dung)return;requestAnimationFrame(lap);const thuc=(bayGi
   if(!GIAM){for(let i=0;i<BUI;i++){const g=buiG[i];buiP[i*3]=g[0]+Math.sin(tg*.05*g[4]+g[3])*1.6;buiP[i*3+1]=g[1]+Math.sin(tg*.08*g[4]+g[3]*2)*.5;buiP[i*3+2]=g[2]+Math.cos(tg*.04*g[4]+g[3])*1.4}buiGeo.attributes.position.needsUpdate=true;
     CAY.forEach(c=>{c[0].rotation.z=Math.sin(tg*.5+c[1])*.012;c[0].rotation.x=Math.cos(tg*.4+c[1])*.01});
     nang.position.x=-20+Math.sin(tg*.045)*1.6;nang.intensity=1.5+Math.sin(tg*.07)*.08}
-  if(dk.enabled)dk.update();ve3d();datNhan();can=false;if(!daBao){daBao=true;const c=CHA();if(c)c.sanSang()}}
+  if(dk.enabled)dk.update();ve3d();datNhan();can=false}
 
 /* ---------- mở màn: máy quay tiến vào trong khoảng hai giây rồi dừng ở toàn cảnh ---------- */
 co();datGiam(GIAM);cam.position.set(-19,58,86);dk.target.set(GOC.all[1][0],0,GOC.all[1][2]);cam.lookAt(dk.target);
 requestAnimationFrame(lap);requestAnimationFrame(()=>{$('man').style.opacity=0;if(GIAM){toi(GOC.all[0],GOC.all[1])}else{toi(GOC.all[0],GOC.all[1],2.4);rd.toneMappingExposure=.3;tw(2.6,t=>{rd.toneMappingExposure=.3+.7*eo(t)})}});   /* đèn sáng dần trong lúc máy quay tiến vào */
 window.__thu3d={BAN,PHONG,khu,toiBan,chayThu,datGiam,nhung,phong,get that(){return THAT},get tw(){return TW.length}};
+{const c=CHA();if(c)c.sanSang()}      /* cảnh đã dựng xong: báo trang chính ngay, không đợi khung hình đầu (tab chạy nền bị trình duyệt hoãn vẽ) */
 })();
 </script>
 </body></html>
