@@ -29,10 +29,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 60
+PHIEN_BAN = 61
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    61: ['Giao diện mới: tìm tài liệu trong kho công ty ngay trên trang, từ mục Thêm hay từ ô tìm ở đáy màn hình. Tài liệu đã lấy nằm cùng chỗ, bấm là mở.'],
     60: ['Bàn được người điều hành bật thì có giao diện mới: màn Hôm nay, hồ sơ có mã riêng do bạn mở, file của bạn trong ba ngăn và kệ đã duyệt. Giao diện cũ vẫn còn, mở từ mục Thêm.',
          'Bàn Việc không tự gộp file theo tên: file chỉ vào hồ sơ khi bạn gắn. Đổi trạng thái là kéo file sang ngăn khác trên Google Drive.',
          'Các bàn chưa được bật không đổi gì.'],

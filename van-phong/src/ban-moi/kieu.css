@@ -213,4 +213,8 @@ body.cl-mo.cl-rong #thanh .nut[data-gui] svg{display:none}
 .cay b{color:var(--xanh2);font-weight:600}.cay i{color:var(--muted);font-style:normal}
 .dong .nut{flex:none}
 .phu.rong{color:var(--muted);font-size:13.5px}
+#kho-f{display:flex;gap:10px;margin:18px 0 6px;max-width:760px}#kho-f .o-nhap{margin:0;flex:1}
+#kho-tt{min-height:24px;margin:10px 0;max-width:760px}#kho-tt.xau{color:#ffb4a8}#kho-tt.tot{color:var(--luc)}
+.kho-ds{max-width:900px}.kho-ds .dong{cursor:default}.kho-ds h2{font-size:17px;font-weight:600;margin:26px 0 6px;padding-bottom:9px;border-bottom:1.5px solid var(--vien2)}
+#kq .kho-dong{border-top:1px solid var(--vien);color:var(--xanh2)}
 
