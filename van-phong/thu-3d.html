@@ -425,11 +425,11 @@ function datNhan(){const W=cv.clientWidth,H=cv.clientHeight,xet=[],bd=bangDang||
   xet.sort((a,b)=>b.uu-a.uu);
   xet.forEach(o=>{let m=o.muon,x=0,y=0,w=0,h=0,ok=false;
     if(!TC){const s=coNhan(o,m);w=s[0];h=s[1];x=o.x;y=o.y;ok=true}      /* nơi khác: đặt đúng chỗ chiếu như trước, không dời không thu gọn */
-    else if(m===2&&o.lech!=null){const s=coNhan(o,2);w=s[0];h=s[1];x=Math.max(w/2+LE[3],Math.min(W-w/2-LE[1],o.x));y=Math.max(h/2+LE[0],Math.min(H-h/2-LE[2],o.y+o.lech));ok=true}      /* nhãn đang được rê tới: luôn hiện và đứng yên ở chỗ nó đang đứng, không nhảy khỏi con trỏ */
-    else for(;;){const s=coNhan(o,m);w=s[0];h=s[1];x=Math.max(w/2+LE[3],Math.min(W-w/2-LE[1],o.x));const y0=Math.max(h/2+LE[0],Math.min(H-h/2-LE[2],o.y)),b=h+5;
-      for(const d of [0,-b,b,-2*b]){y=y0+d;if(y<h/2+LE[0]||y>H-h/2-LE[2])continue;if(trong(x,y,w,h)){ok=true;o.lech=y-o.y;break}}
+    else if(m===2&&o.ly!=null){const s=coNhan(o,2);w=s[0];h=s[1];x=Math.max(w/2+LE[3],Math.min(W-w/2-LE[1],o.x+o.lx));y=Math.max(h/2+LE[0],Math.min(H-h/2-LE[2],o.y+o.ly));ok=true}      /* nhãn đang được rê tới: luôn hiện và đứng yên ở chỗ nó đang đứng, không nhảy khỏi con trỏ */
+    else for(;;){const s=coNhan(o,m);w=s[0];h=s[1];const x0=Math.max(w/2+LE[3],Math.min(W-w/2-LE[1],o.x)),y0=Math.max(h/2+LE[0],Math.min(H-h/2-LE[2],o.y)),b=h+5,c=w+5;
+      for(const d of m?[[0,0],[0,-b],[0,b],[0,-2*b]]:[[0,0],[0,-b],[0,b],[-c,0],[c,0],[-c,-b],[c,-b],[0,-2*b]]){x=x0+d[0];y=y0+d[1];if(y<h/2+LE[0]||y>H-h/2-LE[2]||x<w/2+LE[3]||x>W-w/2-LE[1])continue;if(trong(x,y,w,h)){ok=true;o.lx=x-o.x;o.ly=y-o.y;break}}      /* chấm gọn bị đè thì còn được nhích sang hai bên, để không bàn hay phòng nào mất dấu */
       if(ok||m!==1)break;m=0}
-    if(!ok&&m===2){ok=true;y=Math.max(h/2+LE[0],Math.min(H-h/2-LE[2],o.y));o.lech=y-o.y}
+    if(!ok&&m===2){ok=true;x=Math.max(w/2+LE[3],Math.min(W-w/2-LE[1],o.x));y=Math.max(h/2+LE[0],Math.min(H-h/2-LE[2],o.y));o.lx=x-o.x;o.ly=y-o.y}
     if(!ok){anNhan(o,true);return}
     lopNhan(o,m);anNhan(o,false);const tf='translate('+Math.round(x-w/2)+'px,'+Math.round(y-h/2)+'px)';if(tf!==o.tf){o.tf=tf;o.e.style.transform=tf}
     O_DAT.push([x-w/2-3,y-h/2-3,x+w/2+3,y+h/2+3])})}
