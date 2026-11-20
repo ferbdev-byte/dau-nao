@@ -6,7 +6,7 @@ Cập nhật lần cuối: 19/11/2026. Ghi mới lên trên.
 
 | Ngày | PR | Việc |
 |---|---|---|
-| 20/11/2026 | khung mới, chấm nhãn | Sân khấu trong khung mới: chấm gọn của bàn hay phòng ban bị nhãn khác đè thì nhích sang bên thay vì bị ẩn (ở màn 1366 px một bàn từng mất dấu ở góc toàn cảnh). |
+| 20/11/2026 | khung mới, chấm nhãn | Sân khấu trong khung mới: chấm gọn của bàn hay phòng ban bị nhãn khác đè thì tìm chỗ trống gần nhất quanh nó (tới hai bước mỗi chiều) thay vì bị ẩn (ở màn 1366 px một bàn từng mất dấu ở góc toàn cảnh). |
 | 20/11/2026 | khung mới, trạng thái | Thẻ "Trạng thái hệ thống" của khung mới: câu trạng thái dài thì xuống dòng thay vì bị cắt bằng dấu ba chấm (thấy khi kiểm trên dữ liệu thật của máy chủ). |
 | 20/11/2026 | khung mới, số Agent | Khối "Agent đang chạy tác vụ" đếm đúng nghĩa: mỗi việc đang làm một dòng, đầu khối ghi số trợ lý đang chạy tác vụ và số trợ lý đang bật (còn báo tín hiệu, có thể đang chờ việc). Trước đó trợ lý đang bật bị ghi là đang chạy tác vụ. Thẻ "AI-Assistant đang online" có chú giải cách đếm; cách tính các số không đổi. |
 | 20/11/2026 | khung mới 3/3 | Dải chỉ số của Tổng quan trong khung mới: bốn ô liền nhau, số to kèm đơn vị nhỏ, bỏ đường nhịp trang trí. Ô "AI-Assistant đang online" ghi thêm số trợ lý đang chạy tác vụ để không lẫn hai con số; cách tính các số không đổi. |
