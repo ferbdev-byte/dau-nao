@@ -104,7 +104,7 @@ class GiaoDien(unittest.TestCase):
             loi = [x for x in loi if 'Error creating WebGL context' not in x]        # three.js tự báo khi không tạo được cảnh: đúng điều đang thử
         self.assertEqual(loi, [], ten)
         self.assertEqual([t for t, chon, hien in kq['the'] if not (chon and hien)], [], '%s: thẻ bấm vào mà không mở bảng của nó' % ten)
-        self.assertEqual(kq['khong_3d'], not co_3d, ten)
+        self.assertTrue(kq['khong_3d'], ten)                    # từ 20/11/2026 sân khấu là ảnh trụ sở kèm nhãn sống, trang không dựng cảnh WebGL nữa
         anh = os.environ.get('ANH_GIAO_DIEN')
         if anh:
             os.makedirs(anh, exist_ok=True)

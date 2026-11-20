@@ -7,7 +7,11 @@ let renderer,RT=0,T=0,phang=false;   /* phang: sơ đồ phẳng đang thay cho 
 function khong3d(mat){phang=true;$('nogl').hidden=false;view.classList.add('khong-3d');$('nogl-lai').hidden=!mat;
   $('nogl-chu').textContent=mat?'Sơ đồ 3D tạm mất hình (máy vừa ngủ dậy hay card màn hình đang bận), nên văn phòng hiện dạng phẳng.':'Máy này không vẽ được 3D, nên văn phòng hiện dạng phẳng. Bấm một phòng hay một bàn để xem.';
   if(trangSan)ve2d()}
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){khong3d(false);canvas.hidden=true;renderer={setPixelRatio(){},setSize(){},render(){},shadowMap:{}}}
+/* Từ 20/11/2026 sân khấu là ảnh trụ sở trong bản thiết kế, nhãn sống của phòng ban và bàn đặt lên trên (ve2d trong trang.js). Trang không dựng cảnh WebGL nữa:
+   đi đúng lối "không có 3D" đã có sẵn, nên mọi chỗ khác của trang chạy như khi máy không vẽ được 3D. */
+const ANH=true;
+if(ANH){khong3d(false);canvas.hidden=true;view.classList.add('hq-anh');renderer={setPixelRatio(){},setSize(){},render(){},shadowMap:{}}}
+else try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){khong3d(false);canvas.hidden=true;renderer={setPixelRatio(){},setSize(){},render(){},shadowMap:{}}}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();khong3d(true)});
 canvas.addEventListener('webglcontextrestored',()=>{phang=false;$('nogl').hidden=true;view.classList.remove('khong-3d')});
 $('nogl-lai').addEventListener('click',()=>location.reload());

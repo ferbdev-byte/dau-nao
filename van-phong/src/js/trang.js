@@ -98,6 +98,38 @@ function o2d(id){const e=E[id];if(!e)return'';const r=R[id],m=MD[id];let st,tt,h
   const v=actOf(id),lap=v.toLowerCase().indexOf(String(tt).toLowerCase())===0;   /* việc đang làm chỉ nhắc lại trạng thái ("Đang chờ", "Vắng, bàn tắt đèn") thì thôi viết hai lần */
   return'<li'+(id==='brain'||id==='kho'?' class="lon"':'')+'><button type="button" class="o2 '+st+'" data-so2d="'+esc(id)+'" aria-pressed="'+(selected===id)+'" style="--c:'+hex(e.col)+'">'
     +'<span class="o2-dau">'+hinh+'<span class="o2-ten">'+esc(e.name)+'</span></span><span class="o2-tt"><i aria-hidden="true"></i>'+esc(tt)+'</span>'+(lap?'':'<span class="o2-viec">'+esc(v)+'</span>')+'</button></li>'}
+/* Sân khấu ảnh trụ sở: mỗi phòng ban, mỗi bàn một nhãn sống đặt đúng chỗ của nó trên ảnh (toạ độ là phần trăm của ảnh).
+   Phòng hay bàn không có chỗ riêng thì vào các chỗ dự phòng theo thứ tự; hết chỗ thì gom vào một nhãn "+n" mở trang danh sách. Bấm nhãn là chọn như bấm trong sơ đồ. */
+const HQ_CHO={ten:{'ke toan':[41.1,16.4],'ngan hang':[57.8,11.3],'tai lieu drive':[83.8,12.5],'bao cao':[49.8,26.9],'cloud':[88.5,26.7],'dong bo':[39.7,51.8],'kho ho so':[60.2,59.4]},
+  id:{kho:[60.2,59.4],sync:[39.7,51.8],cloud:[88.5,26.7],report:[49.8,26.9],backup:[85.5,40.5]},ten_id:{kho:'Kho hồ sơ'},
+  cty:[57.8,34.9],phong:[[28.4,25.9],[77.5,31],[79,45],[24,57],[48,46],[14,40]],ban:{cuong:[38.3,35.5],thanhduy:[83.7,55.6],admin:[39.5,71.4]},banThem:[[63,77],[81,73],[27,41],[52,89]],ai:[88,88]};
+const hqKd=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim(),hqZ={z:1,x:50,y:50};
+function hqTt(id){const e=E[id],r=R[id];if(!r){const st=stCua(e);return[st,e.stt||ST[st]]}
+  const ag=(r.agents||[]).filter(a=>a.active).length,l=LS[id]||{},st=l.st==='kr'||l.st==='mat'?l.st:r.online?'ready':'off';
+  return[st,st==='kr'?'Không rõ':st==='mat'?'Mất kết nối':ag?ag+' trợ lý đang làm':r.online?(live?'Đang kết nối':'Trong ca'):(live?(LIVE&&LIVE.cong_khai?'Không kết nối':'Chưa kết nối'):'Vắng')]}
+function hqNhan(id,cho,lop){const e=E[id],t=hqTt(id),r=R[id];
+  return'<button type="button" class="hq-nhan '+t[0]+(lop?' '+lop:'')+'" data-so2d="'+esc(id)+'" aria-pressed="'+(selected===id)+'" style="left:'+cho[0]+'%;top:'+cho[1]+'%" title="'+esc(e.name+': '+t[1])+'">'
+    +(r?'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2"/><path d="M3.8 17c.6-3.4 3-5 6.200-5s5.600 1.600 6.200 5"/></svg>':'<i aria-hidden="true"></i>')+'<span>'+esc(r?r.staff||e.name:HQ_CHO.ten_id[id]||e.name)+'</span></button>'}
+function veAnh(khu){
+  const phong=[],ban=[],ai=[];khu.forEach(x=>x[2].forEach(id=>(x[0]==='lv'?ban:x[0]==='ai'?ai:phong).push(id)));
+  const ra=[],du=[],conP=HQ_CHO.phong.slice(),conB=HQ_CHO.banThem.slice(),daP={},daB={};
+  phong.forEach(id=>{const k=hqKd(E[id].name),c=HQ_CHO.id[id]||HQ_CHO.ten[k],kk=c?c.join():'';if(id==='brain')ra.push(hqNhan(id,HQ_CHO.cty,'lon'));else if(c&&!daP[kk]){daP[kk]=1;ra.push(hqNhan(id,c))}else du.push(id)});
+  du.forEach(id=>{const c=conP.shift();if(c)ra.push(hqNhan(id,c))});let thua=Math.max(0,du.length-HQ_CHO.phong.length);
+  const duB=[];ban.forEach(id=>{const k=hqKd((R[id]||{}).staff||E[id].name);if(HQ_CHO.ban[k]&&!daB[k]){daB[k]=1;ra.push(hqNhan(id,HQ_CHO.ban[k],'ban'))}else duB.push(id)});
+  duB.forEach(id=>{const c=conB.shift();if(c)ra.push(hqNhan(id,c,'ban'))});const thuaB=Math.max(0,duB.length-HQ_CHO.banThem.length);
+  if(ai.length){const sn=ai.filter(id=>stCua(E[id])==='ready').length;ra.push('<button type="button" class="hq-nhan '+(sn?'ready':'off')+'" data-so2d="'+esc(ai[0])+'" style="left:'+HQ_CHO.ai[0]+'%;top:'+HQ_CHO.ai[1]+'%" title="AI Lab"><i aria-hidden="true"></i><span>AI Lab · '+sn+'/'+ai.length+' sẵn sàng</span></button>')}
+  if(thua)ra.push('<button type="button" class="hq-nhan them" data-mo-the="pb" style="left:50%;top:95%"><span>+'+thua+' phòng ban khác</span></button>');
+  if(thuaB)ra.push('<button type="button" class="hq-nhan them" data-mo-the="nv" style="left:68%;top:95%"><span>+'+thuaB+' bàn khác</span></button>');
+  return ra.join('')}
+function hqCo(){const v=$('view'),el=$('so2d');if(!ANH||!v||!el)return;const W=v.clientWidth,H=v.clientHeight,r=1073/608,w=Math.max(W,H*r);if(!W||!H)return;
+  el.style.width=w+'px';el.style.height=w/r+'px';el.style.transformOrigin=hqZ.x+'% '+hqZ.y+'%';el.style.transform='translate(-50%,-50%) scale('+hqZ.z+')'}
+if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));addEventListener('resize',hqCo);
+  const KHU={all:[1,50,50],dh:[1.55,52,24],kho:[1.55,72,48],lv:[1.5,52,66]};
+  $('zones').addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(!b||!KHU[b.dataset.z])return;const k=KHU[b.dataset.z];hqZ.z=k[0];hqZ.x=k[1];hqZ.y=k[2];hqCo();
+    $('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+  $('btn-in').addEventListener('click',()=>{hqZ.z=Math.min(2.6,hqZ.z+.3);hqCo()});$('btn-out').addEventListener('click',()=>{hqZ.z=Math.max(1,hqZ.z-.3);hqCo()});
+  $('btn-full').addEventListener('click',()=>{const v=$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
+  const mk=document.querySelector('.hieu .mk');if(mk)mk.dataset.c=String(SYS||'').trim().charAt(0).toUpperCase()}
 function ve2d(){
   if(!phang)return;const el=$('so2d');
   const on=ids=>ids.filter(id=>R[id]?R[id].online:stCua(E[id])==='ready').length,
@@ -109,7 +141,7 @@ function ve2d(){
   if(k!==k2d){k2d=k;
     const a=document.activeElement,dang=a&&el.contains(a)?a.dataset.so2d:null;
     el.classList.toggle('co-ai',khu.some(x=>x[0]==='ai'));
-    el.innerHTML=khu.map(x=>'<section class="khu2 khu-'+x[0]+'" aria-labelledby="k2-'+x[0]+'"><h3 id="k2-'+x[0]+'">'+esc(x[1])+' <small>'+esc(phu(x))+'</small></h3><ul>'+x[2].map(o2d).join('')+'</ul></section>').join('');
+    if(ANH){el.innerHTML=veAnh(khu);hqCo()}else el.innerHTML=khu.map(x=>'<section class="khu2 khu-'+x[0]+'" aria-labelledby="k2-'+x[0]+'"><h3 id="k2-'+x[0]+'">'+esc(x[1])+' <small>'+esc(phu(x))+'</small></h3><ul>'+x[2].map(o2d).join('')+'</ul></section>').join('');
     if(dang){const b=el.querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(dang):dang)+'"]');if(b)b.focus({preventScroll:true})}}
   el.querySelectorAll('[data-so2d]').forEach(b=>{const p=String(b.dataset.so2d===selected);if(b.getAttribute('aria-pressed')!==p)b.setAttribute('aria-pressed',p)})}
 $('so2d').addEventListener('click',ev=>{const b=ev.target.closest('[data-so2d]');if(!b)return;const id=b.dataset.so2d;stopTour();
