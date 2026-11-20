@@ -8,6 +8,21 @@ const HINH=['<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><g class="
 /* dải số đo dưới biển tên: hồ sơ ở đâu và an toàn không, ai đang chạy, máy chủ có ổn không */
 /* số đứng đầu một câu trả lời được viết to: "12 file trong kho" thành số 12 và phần còn lại */
 const numV=v=>{const m=/^(\d+(?:[\/,.]\d+)?)\s+(.+)$/.exec(v);return m?'<b>'+esc(m[1])+'</b><span>'+esc(m[2])+'</span>':'<span>'+esc(v)+'</span>'};
+/* Tổng quan kiểu trụ sở: bốn thẻ số liệu dưới văn phòng và thẻ Trạng thái hệ thống. Cùng số liệu với dải số đo (rd) và tình trạng từng toà (LS):
+   bản trực tiếp chỉ có số đo được thật, bản mô phỏng ghi rõ là mô phỏng. Không có con số nào tự đặt ra (không có "uptime %"). */
+let hqKey='';
+function veHq(rd){
+  const kp=$('tq-kpi'),tt=$('hq-tt');if(!kp||!tt)return;
+  const muc=rd.some(x=>x.c==='bad')?'bad':rd.some(x=>x.c==='warn')?'warn':'ok',
+    dong=['backup','sync','brain'].filter(id=>LS[id]&&LS[id].text).map(id=>{const e=LS[id],c=e.st==='ready'?'ok':e.st==='an'||e.st==='off'?'':e.st==='wait'?'warn':e.st==='kr'?'':'bad';
+      return'<li><span class="cham '+c+'" aria-hidden="true"></span><span>'+({backup:'Sao lưu và cloud',sync:'Đồng bộ dữ liệu',brain:'Đầu não AI'})[id]+'</span><b>'+esc(e.text)+'</b></li>'}).join(''),
+    may=rd[3]||{},h='<div class="hq-tt-dau '+muc+'"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="'+(muc==='ok'?'M8 12.5l2.8 2.8L16 9.5':'M12 7.5v5.5M12 16.5v.01')+'"/></svg></i><b>'+(!live?'Mô phỏng':muc==='ok'?'Ổn định':muc==='warn'?'Cần để ý':'Có việc cần xử lý')+'</b>'+
+      '<small>'+esc(!live?'số liệu là ví dụ':!LIVE.cong_khai&&!connLost?'chạy liên tục '+dur(LIVE.now-LIVE.started):may.g||'')+'</small></div><ul>'+dong+'</ul>',
+    k=rd.map((x,i)=>'<article class="kpi '+x.c+'">'+HINH[i]+'<div><h4>'+x.k+'</h4><p class="kpi-so">'+esc(x.g)+'</p><p class="kpi-phu">'+esc(x.s)+'</p>'+
+      (x.act?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</div></article>').join(''),
+    khoa=h+k;
+  if(khoa===hqKey)return;hqKey=khoa;kp.innerHTML=k;tt.innerHTML=h;
+  const t=$('hq-ten'),p=$('hq-phu');if(t){t.textContent=SYS+' HQ';p.textContent='Trung tâm vận hành của '+ORG}}
 function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
   const who={k:'Người và AI',g:on+'/'+ROOMS.length+(live?' kết nối':' trong ca'),v:on+'/'+ROOMS.length+(live?' nhân viên đang kết nối':' người trong ca'),s:(cl?cl+' trợ lý AI đang làm việc':'chưa trợ lý AI nào đang làm')+', '+mr+'/'+MODELS.length+' AI sẵn sàng',c:on?'ok':'warn'};
@@ -30,6 +45,7 @@ function updStats(){
   }
   rdNow=rd;
   {const sg=$('tq-song');if(sg&&live){const t=connLost?'Mất kết nối':'Trực tiếp';if(sg.textContent!==t){sg.textContent=t;sg.classList.toggle('mat',connLost)}}}
+  veHq(rd);
   const key=JSON.stringify(rd)+updBusy+sparkH;if(key===railKey)return;railKey=key;
   railEl.innerHTML=rd.map((x,i)=>'<div class="'+x.c+'" tabindex="0">'+HINH[i]+'<dt>'+x.k+'</dt><dd class="v">'+esc(x.g)+'</dd><dd class="s"><b>'+esc(x.v)+'</b>'+esc(x.s)+(i?'':sparkH)+(x.act?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</dd></div>').join('');
   /* số đo vừa đổi thì loé lên; số đứng đầu (12 file thành 13 file) thì đếm lên dần tới số mới */

@@ -98,3 +98,9 @@ Thứ gì dài thì gập lại để không chiếm chỗ: danh sách kỹ năn
 Nền sáng là mặc định, kể cả khi máy đặt nền tối; nút trên thanh tên đổi sang nền tối và trình duyệt nhớ lựa chọn. Cảnh 3D đổi bảng màu theo nền (`PAL` trong `src/js/canh-3d.js`).
 
 Màu, cỡ chữ, bo góc, khoảng cách là biến trong `src/css/nen.css`; thành phần mới dùng biến, không gõ số. Chuyển động có nghĩa: vòng màu loang trên sàn khi một phòng có việc, chấm màu chạy dọc cáp khi có dữ liệu, hồ sơ là chấm bay về kho. Lúc mở trang các khối trượt vào một lần; tắt khi máy đặt giảm chuyển động.
+
+## Nền tối kiểu trụ sở (từ 20/11/2026)
+
+- Trang máy chủ mặc định mở ở nền tối; Bàn Việc (cổng 8766) vẫn mặc định nền sáng. Người dùng bấm nút đổi nền thì trang nhớ lựa chọn đó.
+- Nền tối là đen ấm với viền mảnh và màu nhấn vàng đồng (`--brass`, `--accent` trong `src/css/nen.css`); cảnh 3D đổi theo ở `PAL` của `src/js/canh-3d.js`: sàn nâu tối, vách kính viền vàng, đèn ấm.
+- Trang Tổng quan (`src/css/hq.css`): tên công ty nổi ở góc trên văn phòng, cột phải có Đang diễn ra và Trạng thái hệ thống, dưới văn phòng là bốn thẻ số liệu. Bốn thẻ và thẻ trạng thái dùng đúng số liệu của dải số đo và tình trạng từng toà; không có con số tự đặt ra.
