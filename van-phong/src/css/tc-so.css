@@ -1,0 +1,26 @@
+/* ===== Khung mới của trang máy chủ, dải chỉ số dưới sân khấu: một bảng đo liền, bốn ô ngăn bằng vạch mảnh.
+   Chỉ có số đo được thật; không có biểu đồ nào khi máy chủ chưa giữ lịch sử của con số đó. ===== */
+@media (min-width:1100px){
+.tc .kpi{position:relative;display:block;height:auto;min-width:0;box-sizing:border-box;padding:15px 22px 12px 24px;border:0;border-radius:0;background:none;box-shadow:none}
+.tc .kpi+.kpi{border-left:1px solid var(--hl)}
+.tc .kpi>div{min-width:0}
+.tc .kpi svg.hinh{position:absolute;left:24px;top:16px;width:15px;height:15px;margin:0;stroke:var(--muted);stroke-width:4.6;filter:none;opacity:.85}
+.tc .kpi .hinh.tim path:first-child,.tc .kpi .hinh.tim path:last-child{fill:none;stroke:var(--muted)}
+.tc .kpi h4{padding-left:22px;font-size:12px;font-weight:500;line-height:1.35;letter-spacing:.01em;color:var(--muted);white-space:normal;overflow:visible}
+.tc .kpi-so{display:flex;align-items:baseline;gap:8px;height:auto;margin:9px 0 0;padding:0;font-size:31px;font-weight:500;line-height:1.1;letter-spacing:-.015em;white-space:nowrap;color:var(--fg);text-shadow:none}
+.tc .kpi-so .dv{font-size:13.5px;font-weight:400;letter-spacing:0;color:var(--muted)}
+.tc .kpi.ok .kpi-so,.tc .kpi.warn .kpi-so,.tc .kpi.bad .kpi-so{align-items:center;gap:0;padding:0;font-size:22px;font-weight:500;line-height:1.4;letter-spacing:-.005em;text-shadow:none}
+.tc .kpi.ok .kpi-so{color:var(--ready)}.tc .kpi.warn .kpi-so{color:var(--wait)}.tc .kpi.bad .kpi-so{color:var(--danger)}
+.tc .kpi-cham{flex:none;width:8px;height:8px;margin-right:10px;background:currentColor!important;box-shadow:none!important}
+.tc .kpi-nhip{display:none}                          /* đường nhịp chỉ là hình trang trí, không phải số đo */
+.tc .kpi-so em{margin-left:2px;height:auto;padding:0;border:0;border-radius:0;background:none;font:400 12.5px/1.4 var(--body);letter-spacing:0;color:var(--ready)}
+.tc .kpi-av{margin-left:auto;align-self:center;gap:0}
+.tc .kpi-av i{width:26px;height:26px;box-sizing:border-box;margin-left:-6px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel);font:500 11px/1 var(--body);font-style:normal;letter-spacing:0;color:var(--fg)}
+.tc .kpi-thanh{margin-left:auto;align-self:center;width:104px;height:6px;border-radius:3px;background:rgba(233,229,222,.1)}
+.tc .kpi-thanh i{border-radius:0;background:var(--accent)}
+.tc .kpi-so small{display:none}                      /* phần trăm đã thể hiện bằng thanh */
+.tc .kpi-phu{margin:7px 0 0;font-size:12px;font-weight:400;line-height:1.35;color:var(--muted);white-space:normal;overflow:visible;text-wrap:balance}
+.tc .kpi .lnk{position:absolute;right:16px;top:13px;margin:0;font-size:12px;font-weight:400;color:var(--accent);text-decoration-color:rgba(185,155,112,.5);text-underline-offset:3px}
+@media (max-width:1400px){.tc .kpi{padding:12px 14px 10px 16px}.tc .kpi svg.hinh{left:16px;top:13px}.tc .kpi-so{font-size:26px}.tc .kpi.ok .kpi-so,.tc .kpi.warn .kpi-so,.tc .kpi.bad .kpi-so{font-size:20px}.tc .kpi-thanh,.tc .kpi-av{display:none}}
+@media (max-height:820px){.tc .kpi-so{margin-top:6px;font-size:24px}.tc .kpi.ok .kpi-so,.tc .kpi.warn .kpi-so,.tc .kpi.bad .kpi-so{font-size:19px}.tc .kpi-phu{margin-top:5px}}
+}
