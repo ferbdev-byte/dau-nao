@@ -44,6 +44,7 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "ban-viec",          # bàn của nhân viên trên Bàn Việc
       "an-giang",          # trang An Giang: gửi email, chốt hợp đồng với 105 xã
       "trang")             # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
+OUT_BAN = SRC.parent / "ban-viec.html"      # trang Bàn Việc bản 60 (ban-moi/): một trang riêng, chỉ bàn được máy chủ bật mới thấy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
 
 
@@ -60,18 +61,32 @@ def build():
     return SHELL + page + "</body></html>\n"
 
 
+def build_ban():
+    """Trang Bàn Việc bản 60: ban-moi/kieu.css, than.html, canh.js (cảnh nền), ui.js. Thư viện three gọi theo tên như trang chính."""
+    dau = ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+           '<title>Bàn Việc</title>\n'
+           '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,500;1,600&display=swap">\n')
+    return (dau + "<style>\n" + read("ban-moi/kieu.css") + "</style></head><body>\n" + read("ban-moi/than.html")
+            + '<script src="three.min.js"></script>\n<script src="OrbitControls.js"></script>\n'
+            + "<script>\n" + read("ban-moi/canh.js") + "</script>\n<script>\n" + read("ban-moi/ui.js") + "</script>\n</body></html>\n")
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # bảng mã mặc định của Windows không in được tiếng Việt
     except Exception:
         pass
-    html = build()
+    trang = ((OUT, build()), (OUT_BAN, build_ban()))
     if "--check" in sys.argv:
-        old = OUT.read_text(encoding="utf-8").replace("\r\n", "\n") if OUT.exists() else ""
-        print("KHỚP" if old == html else "KHÁC: index.html không khớp với src, hãy chạy build.py")
-        sys.exit(0 if old == html else 1)
-    OUT.write_text(html, encoding="utf-8", newline="\n")
-    print("Đã dựng %s (%d ký tự)" % (OUT, len(html)))
+        khop = True
+        for ra, html in trang:
+            old = ra.read_text(encoding="utf-8").replace("\r\n", "\n") if ra.exists() else ""
+            print("KHỚP" if old == html else "KHÁC: %s không khớp với src, hãy chạy build.py" % ra.name)
+            khop = khop and old == html
+        sys.exit(0 if khop else 1)
+    for ra, html in trang:
+        ra.write_text(html, encoding="utf-8", newline="\n")
+        print("Đã dựng %s (%d ký tự)" % (ra, len(html)))
 
 
 if __name__ == "__main__":

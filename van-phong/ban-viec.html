@@ -1,0 +1,973 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bàn Việc</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,500;1,600&display=swap">
+<style>
+:root{--fg:#eef3fa;--muted:#a4b4c7;--xanh:#4cc3ff;--xanh2:#8adcff;--tim:#b18cff;--cam:#ffb547;--luc:#4be19a;--dau:#4be19a;--off:#8593a3;
+--kinh:rgba(13,21,36,.6);--kinh2:rgba(28,40,62,.62);--vien:rgba(150,195,255,.2);--vien2:rgba(150,195,255,.42);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#060a12;color:var(--fg);font:14.5px/1.5 "Be Vietnam Pro","Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--xanh2);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* nền: văn phòng 3D chỉ để tạo không gian, không bấm vào được */
+#nen{position:fixed;inset:-14px;z-index:0;filter:blur(3.5px) brightness(1.04) saturate(1.05);transition:filter .5s ease}
+#canh{width:100%;height:100%;display:block;pointer-events:none}
+#nen::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 26% at 78% 4%,rgba(255,170,90,.2),transparent 70%),radial-gradient(ellipse at 50% 46%,rgba(5,9,16,.06) 35%,rgba(5,9,16,.6) 100%),linear-gradient(rgba(5,9,16,.3),transparent 22%,transparent 60%,rgba(5,9,16,.78))}
+body.sau #nen{filter:blur(16px) brightness(.48)}
+.kinh{background:var(--kinh);border:1px solid var(--vien);border-radius:18px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 14px 44px rgba(0,0,0,.4)}
+body.nhe .kinh{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(13,21,36,.94)}
+/* thanh trên */
+#tren{position:fixed;left:0;right:0;top:0;height:76px;display:flex;align-items:center;gap:18px;padding:0 26px 0 40px;z-index:5}
+.ten{display:flex;align-items:center;gap:12px}.ten b{display:block;font-size:19px;font-weight:600;line-height:1.15}.ten small{color:var(--muted);font-size:13px}
+#tren .cty{display:flex;align-items:center;gap:10px;color:#d5deea;padding-left:20px;margin-left:26px;font-size:16px}
+#tren .phai{margin-left:auto;display:flex;align-items:center;gap:10px}
+.nut{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px;background:rgba(255,255,255,.1);white-space:nowrap;transition:transform .15s ease-out,background-color .15s}
+.nut:hover{background:rgba(255,255,255,.18)}.nut:active{transform:scale(.96)}
+.nut.chinh{background:var(--xanh);color:#04121f}.nut.chinh:hover{background:var(--xanh2)}
+.nut.nho{padding:6px 13px;font-size:13.5px}
+.nguoi{display:flex;align-items:center;gap:9px;font-weight:500;padding-left:6px}
+.nguoi i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2f8cff,#4cc3ff);display:grid;place-items:center;font-style:normal;font-weight:700;color:#04121f}
+.chuong{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}.chuong:hover{background:rgba(255,255,255,.1)}
+.chuong::after{content:"";position:absolute;right:8px;top:7px;width:8px;height:8px;border-radius:50%;background:#ff5d73}
+/* thanh bên */
+#ben{position:fixed;left:10px;top:86px;bottom:14px;width:228px;padding:14px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+#ben button{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:13px;font-size:16px;font-weight:500;text-align:left;color:#d2dceb;transition:background-color .15s,color .15s}
+#ben button:hover{background:rgba(255,255,255,.07);color:#fff}
+#ben button[aria-current]{background:linear-gradient(90deg,rgba(76,195,255,.32),rgba(76,195,255,.1));color:#fff;box-shadow:inset 3px 0 0 var(--xanh)}
+#ben .day{margin-top:auto;border-top:1px solid var(--vien);padding:14px 10px 2px;display:grid;gap:8px;font-size:14px}
+#ben .day small{color:var(--muted);font-size:12px;padding-left:19px}
+.cham{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--off);margin-right:10px}
+.cham.ok{background:var(--luc);box-shadow:0 0 10px var(--luc)}
+#them{position:fixed;left:246px;top:300px;width:270px;padding:8px;display:none;z-index:9}
+#them.mo{display:block}
+#them button,#them a{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;color:inherit;text-decoration:none}#them button:hover,#them a:hover{background:rgba(255,255,255,.08)}
+#them small{display:block;color:var(--muted);padding:8px 12px 2px}
+/* sân */
+#san{position:fixed;left:250px;right:14px;top:86px;bottom:0;z-index:3;pointer-events:none}
+#san>*{pointer-events:auto}
+.man{display:none}.man.mo{display:block}
+/* Hôm nay */
+.dau-de{position:absolute;left:28px;top:14px}
+.dau-de .lien{font-size:14px}
+button.vien-tin{cursor:pointer;color:#fff;border-color:rgba(76,195,255,.55)}button.vien-tin:hover{background:rgba(76,195,255,.22)}button.vien-tin svg{color:var(--xanh2)}
+.chao{font-size:21px;color:#dfe7f2}
+.cau-hoi{font-size:clamp(30px,2.9vw,40px);font-weight:600;letter-spacing:-.01em;line-height:1.2;margin:2px 0 16px}
+.vien-tin{display:inline-flex;align-items:center;gap:9px;padding:8px 16px;border-radius:99px;background:var(--kinh2);border:1px solid var(--vien);font-size:14px;margin-right:10px}
+.vien-tin svg{width:17px;height:17px}
+/* hồ sơ nổi trên bục: dựng bằng HTML để chữ nét, bấm được, không cần card đồ hoạ.
+   Không dùng backdrop-filter ở đây cho nhẹ máy: nền phía sau vốn đã mờ sẵn. */
+.holo{position:fixed;left:0;top:0;width:800px;height:380px;transform-origin:0 0}
+.holo .net{position:absolute;inset:0;width:800px;height:380px;overflow:visible;pointer-events:none}
+.quang{position:absolute;left:196px;top:206px;width:380px;height:104px;background:radial-gradient(closest-side,rgba(235,247,255,1),rgba(130,200,255,.62) 42%,rgba(70,150,255,0));animation:tho 4.6s ease-in-out infinite;pointer-events:none}
+@keyframes tho{50%{opacity:.7}}
+.bia-o{position:absolute;left:266px;top:2px;width:240px;height:250px;animation:noi 7s ease-in-out infinite}
+@keyframes noi{50%{transform:translateY(-6px)}}
+.bia{position:absolute;inset:0;display:block;text-align:left;transform:perspective(900px) rotateX(15deg) rotateZ(-2.5deg);transform-origin:50% 100%;transition:filter .2s}
+.bia:hover{filter:brightness(1.14)}
+.bia .mo{position:absolute;inset:0;clip-path:path("M22,0 H196 L240,44 V228 A22,22 0 0 1 218,250 H22 A22,22 0 0 1 0,228 V22 A22,22 0 0 1 22,0 Z");background:linear-gradient(168deg,rgba(214,231,249,.5),rgba(132,162,198,.34) 42%,rgba(58,86,124,.5))}
+.bia .vb{position:absolute;inset:0;width:240px;height:250px;overflow:visible;filter:drop-shadow(0 0 9px rgba(150,210,255,.55))}
+.bia .chu{position:absolute;left:40px;top:34px;right:22px;display:block;color:#fff;text-shadow:0 2px 10px rgba(0,10,30,.6)}
+.bia .chu svg{width:46px;height:46px;stroke-width:1.5;display:block;margin-bottom:24px}
+.bia .chu b{display:block;font-size:29px;font-style:italic;font-weight:600;line-height:1.22}
+.bia .chu i{display:block;margin-top:12px;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere;color:#eaf3ff}
+.the{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 14px;border-radius:16px;background:linear-gradient(160deg,rgba(44,56,74,.86),rgba(15,22,34,.86));border:1px solid rgba(215,232,255,.36);box-shadow:0 12px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .2s ease-out,border-color .2s}
+.the:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.75)}
+.the[aria-pressed="true"],.bia[aria-pressed="true"]{outline:2px solid var(--xanh2);outline-offset:4px}
+.the.moi{animation:vao .45s ease-out both}
+.the b{font-size:22px;font-weight:600;line-height:1.25}
+.the span{display:block;font-size:14.5px;color:#e3ebf5;line-height:1.35;white-space:nowrap}
+.the .huy{position:absolute;right:8px;top:-10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--luc);color:#04200f;box-shadow:0 0 12px rgba(75,225,154,.6)}
+.the .huy svg{width:16px;height:16px;stroke-width:2.6}
+.the.t0{left:44px;top:24px;width:180px;height:94px}
+.the.t1{left:0;top:157px;width:160px;height:82px}
+.the.lq{left:556px;top:3px;width:236px;height:74px;flex-direction:row;gap:12px;text-align:left}
+.the.lq>svg{width:30px;height:30px;color:var(--xanh2)}.the.lq b{font-size:14.5px;display:block}
+.the.pl{left:590px;top:119px;width:206px;height:116px;border:1.5px solid var(--m);box-shadow:0 0 26px var(--mq),0 12px 30px rgba(0,0,0,.42),inset 0 0 26px var(--mq2)}
+.the.pl .h1{display:flex;align-items:center;gap:10px}.the.pl .h1 svg{width:32px;height:32px;stroke-width:1.5}.the.pl b{font-size:24px}
+.the.pl span{font-size:15px;color:#fff}
+.the.pl.chu-dai b{font-size:18px}.the.pl.chu-dai .h1 svg{width:26px;height:26px}
+.the.pl .huy{background:var(--m);color:#1d1200;box-shadow:0 0 12px var(--mq);width:32px;height:32px;right:-6px;top:-12px}
+.the.pl.cho,.ga.cho{--m:#ffb547;--mq:rgba(255,181,71,.5);--mq2:rgba(255,181,71,.16)}
+.the.pl.lam,.ga.lam{--m:#5ab4ff;--mq:rgba(90,180,255,.5);--mq2:rgba(90,180,255,.14)}
+.the.pl.xong,.ga.xong{--m:#8adcff;--mq:rgba(138,220,255,.45);--mq2:rgba(138,220,255,.12)}
+.the.pl.duyet,.ga.duyet{--m:#4be19a;--mq:rgba(75,225,154,.5);--mq2:rgba(75,225,154,.14)}
+.the.pl.ngoai{--m:#ffb547;--mq:rgba(255,181,71,.5);--mq2:rgba(255,181,71,.16)}
+.the.pl.mat{--m:#8593a3;--mq:rgba(133,147,163,.3);--mq2:rgba(133,147,163,.1)}
+.the.pl.chu-dai b{font-size:15px;line-height:1.25;max-width:140px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-align:left}
+.the.lq b{font-size:13.5px;line-height:1.25;max-width:164px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ga{position:absolute;top:270px;width:124px;margin-left:-62px;display:flex;flex-direction:column;align-items:center;font-size:14.5px;line-height:1.3;text-shadow:0 1px 8px #000}
+.ga .vong{width:40px;height:40px;border-radius:50%;border:2px solid var(--m);color:var(--m);display:grid;place-items:center;background:rgba(9,15,25,.8);box-shadow:0 0 14px var(--mq);margin-bottom:5px;transition:transform .2s ease-out}
+.ga:hover .vong{transform:scale(1.1)}
+.ga b{font-weight:600;color:#fff}.ga small{font-size:13.5px;color:#d5deea}
+.ga::after{content:"";width:48px;height:2px;border-radius:2px;background:var(--m);margin-top:6px;box-shadow:0 0 8px var(--mq)}
+.ga.cho.co b,.ga.cho.co small{color:var(--cam)}
+.ga.khong .vong,.ga.khong::after{opacity:.55}
+.ga:disabled{cursor:default}.ga:disabled:hover .vong{transform:none}
+.ghi-buc{position:absolute;left:0;right:16px;top:290px;text-align:center;font-size:14.5px;color:#c9d6e6;text-shadow:0 1px 8px #000}
+.mui{position:absolute;top:281px;margin-left:-9px;color:#a9b8ca}.mui svg{width:18px;height:18px;display:block}
+.dai{position:absolute;left:28px;right:0;bottom:122px;display:flex;align-items:center;gap:8px;padding:12px}
+.dai .chinh2{display:flex;align-items:center;gap:16px;flex:1.7;min-width:0;padding:6px 14px;border-right:1px solid var(--vien)}
+.dai .bieu{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(76,195,255,.16);color:var(--xanh2);flex:none}
+.dai .nd{flex:1;min-width:0}.dai .nd b{display:block;font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dai .nd span{color:var(--muted);font-size:14.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dai .phu{display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:8px 12px;border-radius:13px;background:rgba(255,255,255,.04)}
+.dai .phu svg{color:#c9d6e6}
+.dai .phu .nd b{font-size:14px;font-weight:600}.dai .phu .nd span{font-size:12.5px}
+/* ô nhập: một ô, hai nút hành động tách bạch */
+#thanh{position:fixed;left:calc(250px + (100vw - 264px)/2);bottom:24px;transform:translateX(-50%);width:min(1020px,calc(100vw - 310px));z-index:6;transition:left .3s cubic-bezier(.2,0,0,1),width .3s cubic-bezier(.2,0,0,1)}
+#thanh .khung{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 24px;border-radius:99px;gap:12px}
+#thanh .khung>svg{color:#c9d6e6}
+#o{flex:1;min-width:0;background:none;border:0;outline:0;font-size:17px}#o::placeholder{color:#b9c6d6}
+#thanh .ngan{width:1px;height:30px;background:var(--vien)}
+#thanh .nut{padding:10px 20px;font-size:15.5px;background:rgba(255,255,255,.06)}
+#thanh .nut[data-gui="tim"]{border:1.5px solid var(--xanh);color:#fff;background:rgba(76,195,255,.16)}
+#thanh .nut[data-gui="tim"] svg{color:var(--xanh2)}
+#thanh .nut[data-gui="hoi"] svg{color:var(--xanh2)}
+#thanh .nut[data-gui="hoi"]:hover{background:rgba(76,195,255,.2)}
+#kq{position:absolute;left:10px;right:10px;bottom:calc(100% + 10px);padding:8px;display:none;max-height:340px;overflow:auto}
+#kq.mo{display:block}
+#kq button{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:10px 14px;border-radius:11px}
+#kq button:hover,#kq button.dau-tien{background:rgba(255,255,255,.08)}
+#kq .nd{flex:1;min-width:0}#kq small{display:block;color:var(--muted);font-size:13px}#kq p{padding:10px 14px;color:var(--muted)}
+/* trợ lý theo ngữ cảnh */
+#claude{position:fixed;right:12px;top:100px;width:412px;max-height:calc(100vh - 430px);min-height:300px;z-index:7;display:flex;flex-direction:column;border-color:var(--vien2);transition:width .3s cubic-bezier(.2,0,0,1),max-height .3s cubic-bezier(.2,0,0,1),opacity .2s,transform .3s cubic-bezier(.2,0,0,1)}
+#claude.an{opacity:0;transform:translateX(30px);pointer-events:none}
+#claude.rong{width:min(600px,44vw);max-height:calc(100vh - 124px);height:calc(100vh - 124px)}
+#claude header{display:flex;align-items:center;gap:14px;padding:18px 20px 16px;border-bottom:1px solid var(--vien)}
+#claude .sao{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(76,195,255,.16);color:var(--xanh2);flex:none}
+#claude .sao svg{width:28px;height:28px}
+#claude h2{font-size:21px;font-weight:600;line-height:1.2}#claude header small{color:var(--muted);font-size:13.5px}
+#claude header .het{margin-left:auto;display:flex;gap:4px}
+.tron{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}.tron:hover{background:rgba(255,255,255,.1)}
+#cl-ds{flex:1;overflow:auto;padding:16px 20px 6px;display:flex;flex-direction:column;gap:10px;min-height:0}
+#cl-ds h3{font-size:16.5px;font-weight:600;margin-bottom:2px}
+.goi{display:grid;gap:8px}
+.goi button{display:flex;align-items:center;gap:13px;text-align:left;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.055);font-size:15px;transition:background-color .15s}
+.goi button:hover{background:rgba(76,195,255,.16)}
+.goi button svg:last-child{margin-left:auto;width:16px;height:16px;color:var(--muted)}
+.hoi-toi{align-self:flex-end;background:rgba(76,195,255,.2);border-radius:14px 14px 4px 14px;padding:9px 14px;max-width:88%}
+.tra{border-left:2px solid var(--xanh);padding:2px 0 2px 14px}
+.tra .hang{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mo-phong{display:inline-block;font-size:12px;font-weight:600;color:#241800;background:var(--cam);border-radius:6px;padding:1px 8px;margin-bottom:6px}
+.so-sanh{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.5px}
+.so-sanh td,.so-sanh th{text-align:left;padding:7px 8px;border-top:1px solid var(--vien);vertical-align:top}
+.so-sanh th{font-weight:500;color:var(--muted);border-top:0}.so-sanh .them{color:var(--xanh2);font-weight:600}
+.nhap{background:rgba(255,255,255,.07);border-radius:11px;padding:11px 14px;white-space:pre-line;font-size:14px;margin-top:8px}
+#cl-f{margin:10px 18px 18px;display:flex;align-items:center;gap:8px;border:1.5px solid var(--vien2);border-radius:99px;padding:5px 6px 5px 18px;background:rgba(0,0,0,.22)}
+#cl-f:focus-within{border-color:var(--xanh)}
+#cl-o{flex:1;min-width:0;background:none;border:0;outline:0;font-size:15px}#cl-o::placeholder{color:var(--muted)}
+#cl-f button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--xanh2)}#cl-f button:hover{background:rgba(76,195,255,.18)}
+/* trạng thái: bốn thứ khác nhau */
+.tt{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px 3px 8px;border-radius:8px;white-space:nowrap}
+.tt svg{width:15px;height:15px}
+.tt.lam{border:1.5px dashed rgba(170,200,235,.55);color:#cfdcea}
+.tt.cho{background:rgba(255,181,71,.18);color:var(--cam)}
+.tt.xong{background:rgba(76,195,255,.18);color:var(--xanh2)}
+.tt.duyet{color:var(--dau);border:1.5px solid var(--dau);border-radius:99px}
+/* Không gian hồ sơ và danh sách: tấm kính lớn, cuộn bên trong */
+.tam{position:absolute;left:28px;right:0;top:6px;bottom:112px;overflow:auto;padding:26px 30px 30px;transition:right .3s cubic-bezier(.2,0,0,1)}
+body.cl-mo.cl-rong .tam{right:min(614px,calc(44vw + 14px))}
+.lien{color:var(--xanh2);font-weight:500}.lien:hover{text-decoration:underline}
+.muted{color:var(--muted)}
+.dau-ho{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 14px}
+.ma{font-weight:600;font-size:14px;letter-spacing:.04em;background:rgba(76,195,255,.18);color:var(--xanh2);border:1px solid rgba(76,195,255,.4);padding:5px 12px;border-radius:8px}
+.ten-hs{font-size:clamp(26px,2.6vw,36px);font-weight:600;letter-spacing:-.01em;line-height:1.15}
+/* màn một hồ sơ: bìa nổi ở giữa như Hôm nay, chi tiết ở tấm bên phải */
+.ct{position:absolute;right:0;top:14px;bottom:104px;width:412px;overflow:auto;padding:18px 20px 20px;border-color:var(--vien2)}
+body.cl-mo .ct{visibility:hidden}
+.ct h2{font-size:16.5px;font-weight:600;padding-bottom:9px;border-bottom:1.5px solid var(--vien2);margin:22px 0 4px}
+.ct>.chi-tiet>h2:first-child{margin-top:0}
+.dong{display:flex;width:100%;gap:10px;align-items:center;text-align:left;padding:9px 8px;border-bottom:1px solid var(--vien);border-radius:10px}
+.dong:hover{background:rgba(255,255,255,.07)}.dong[aria-pressed="true"]{background:rgba(76,195,255,.16)}
+.dong .nd{flex:1;min-width:0}.dong b{display:block;font-weight:600;font-size:14.5px}.dong small{display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.doi ol{list-style:none;padding:0}
+.doi li{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--vien);font-size:14px}
+.doi li b{font-weight:600;color:var(--muted)}
+.doi li.moi{animation:vao .4s ease-out both}
+@keyframes vao{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.chi-tiet .ten{font-weight:600;font-size:16.5px;overflow-wrap:anywhere;margin:12px 0 6px}
+.chi-tiet .hang{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.ghi{background:rgba(255,255,255,.06);border-radius:11px;padding:11px 14px;font-size:13.5px;color:#cbd6e4}
+.goi-gan{position:absolute;left:28px;right:426px;bottom:122px;display:flex;gap:12px;align-items:center;padding:12px 16px;border-style:dashed;border-color:var(--vien2);transition:right .3s cubic-bezier(.2,0,0,1)}
+body.cl-mo.cl-rong .goi-gan{right:min(614px,calc(44vw + 14px))}
+.goi-gan .nd{flex:1;min-width:0}
+.ds-hs{list-style:none;padding:0;margin-top:14px}
+.ds-hs li button{display:grid;grid-template-columns:100px 1fr auto auto;gap:18px;align-items:center;width:100%;text-align:left;padding:16px 10px;border-bottom:1px solid var(--vien);border-radius:10px}
+.ds-hs li button:hover{background:rgba(255,255,255,.06)}
+.ds-hs b{font-size:19px;font-weight:600}
+#bao{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#eef3fa;color:#0a0e14;border-radius:11px;padding:10px 16px;font-size:14px;font-weight:500;display:none;z-index:10;max-width:min(600px,90vw)}
+#bao.mo{display:block}
+#khong3d{display:none}
+body.cl-mo.cl-rong #thanh{left:calc(250px + (100vw - 264px - min(614px,44vw + 14px))/2);width:min(760px,calc(100vw - 300px - min(614px,44vw + 14px)))}
+body.cl-mo.cl-rong #thanh .nut[data-gui] svg{display:none}
+@media (max-width:1180px){#claude,.ct{width:360px}.goi-gan{right:374px}.dai .phu:nth-child(n+4){display:none}}
+@media (max-height:820px){.dai{bottom:104px}.dai .phu,.dai .chinh2{padding-top:2px;padding-bottom:2px}#claude{max-height:calc(100vh - 330px)}#m-nay .vien-tin{display:none}.goi-gan{bottom:104px}.ten-hs{font-size:26px}.cau-hoi{font-size:28px;margin-bottom:0}.chao{font-size:17px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#cl-ghi{margin:8px 20px 16px;font-size:12.5px;color:var(--muted)}
+.cham.mat{background:var(--cam);box-shadow:0 0 10px var(--cam)}
+.trong{position:absolute;left:28px;top:150px;max-width:560px;padding:26px 28px}
+.trong h2{font-size:22px;font-weight:600;margin-bottom:8px}.trong p{color:#d5deea;margin-bottom:16px}
+.o-nhap{display:block;width:100%;margin:6px 0 14px;padding:11px 14px;border-radius:11px;border:1.5px solid var(--vien2);background:rgba(0,0,0,.25);font-size:15.5px;outline:0}
+.o-nhap:focus{border-color:var(--xanh)}
+.chon-kieu{display:grid;gap:8px;margin:6px 0 16px}
+.chon-kieu label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.05);cursor:pointer}
+.chon-kieu small{display:block;color:var(--muted)}
+.cay{font-family:Consolas,"Cascadia Mono",monospace;font-size:14.5px;line-height:1.75;white-space:pre;background:rgba(0,0,0,.25);border-radius:12px;padding:16px 20px;margin:14px 0;overflow:auto}
+.cay b{color:var(--xanh2);font-weight:600}.cay i{color:var(--muted);font-style:normal}
+.dong .nut{flex:none}
+.phu.rong{color:var(--muted);font-size:13.5px}
+
+</style></head><body>
+<div id="nen"><canvas id="canh" aria-hidden="true"></canvas></div><div id="khong3d"></div>
+
+<header id="tren">
+  <div class="ten"><svg class="i" style="width:40px;height:40px;color:var(--xanh)" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M3 7l9 5 9-5"/></svg><div><b>Bàn Việc</b><small id="ban-ten"></small></div></div>
+  <span class="cty"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6M9 13h4"/></svg><span id="cty"></span></span>
+  <div class="phai">    <button class="chuong" id="chuong" aria-label="Việc cần xử lý" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/></svg></button>
+    <span class="nguoi"><i id="nguoi-chu"></i><span id="nguoi-ten"></span></span></div>
+</header>
+
+<nav id="ben" class="kinh" aria-label="Bàn Việc">
+  <button data-man="nay" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Hôm nay</button>
+  <button data-man="hs"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Hồ sơ</button>
+  <button id="nut-claude"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.500 10.500h.010M12 10.500h.010M15.500 10.500h.010"/></svg><span id="tl-nut">Trợ lý</span></button>
+  <button id="nut-them" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Thêm</button>
+  <div class="day"><span><span class="cham" id="cham-mc"></span><span id="tt-mc">Máy chủ: đang hỏi</span></span><span><span class="cham" id="cham-dr"></span><span id="tt-dr">Drive: chưa rõ</span></span><small id="tt-luc"></small></div>
+</nav>
+<div id="them" class="kinh" role="menu"><small>Những thứ dùng thưa hơn</small>
+  <button data-man="dau">Để file ở đâu</button>
+  <small>Mở ở giao diện cũ</small>
+  <a href="/cu">Gửi file lên máy chủ</a><a href="/cu">Tìm tài liệu trong kho công ty</a><a href="/cu">Tài liệu đã lấy, file đã xoá</a><a href="/cu">Máy này</a></div>
+
+<main id="san">
+  <section class="man mo" id="m-nay"></section>
+  <section class="man" id="m-hs"></section>
+  <section class="man" id="m-ho"></section>
+  <section class="man" id="m-dau"></section>
+</main>
+
+<aside id="claude" class="kinh" aria-label="Trợ lý theo ngữ cảnh">
+  <header><span class="sao"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.500 10.500h.010M12 10.500h.010M15.500 10.500h.010"/></svg></span><div><h2 id="tl-ten">Trợ lý</h2><small id="cl-nc"></small></div>
+    <span class="het"><button class="tron" id="cl-rong" aria-label="Mở rộng" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button class="tron" id="cl-dong" aria-label="Đóng trợ lý"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></header>
+  <div id="cl-ds" aria-live="polite"></div>
+  <p id="cl-ghi">Trợ lý trả lời từ dữ liệu của bàn này. Chưa hỏi tự do được.</p>
+</aside>
+
+<form id="thanh" autocomplete="off">
+  <div id="kq" class="kinh" role="listbox" aria-label="Kết quả tìm"></div>
+  <div class="khung kinh">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>
+    <input id="o" placeholder="Gõ tên tài liệu hoặc mã hồ sơ…" aria-label="Tìm tài liệu và hồ sơ của tôi">
+    <span class="ngan"></span>
+    <button class="nut" data-gui="tim" type="submit"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>Tìm kiếm</button></div>
+</form>
+
+<div id="bao" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="g-mat" cx="50%" cy="34%" r="62%"><stop offset="0" stop-color="#4a586c"/><stop offset=".5" stop-color="#232d3c"/><stop offset="1" stop-color="#111822"/></radialGradient>
+  <linearGradient id="g-than" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2331"/><stop offset="1" stop-color="#05080d"/></linearGradient>
+  <radialGradient id="g-bong"><stop offset=".55" stop-color="rgba(0,0,0,.5)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+  <linearGradient id="g-vien" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.95)"/><stop offset=".6" stop-color="rgba(205,228,250,.6)"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient>
+  <linearGradient id="g-sang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.2)"/><stop offset=".45" stop-color="rgba(255,255,255,0)"/><stop offset=".86" stop-color="rgba(160,215,255,0)"/><stop offset="1" stop-color="rgba(190,230,255,.5)"/></linearGradient>
+</defs></svg>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+'use strict';
+/* Cảnh văn phòng làm nền cho trang Bàn Việc (bản 60). Chỉ để trang trí: làm mờ, không bấm được, không mang số liệu nào.
+   Ba bàn trong cảnh là đồ bày, không phải bàn thật. Hồ sơ, bục và mọi con số do ui.js dựng bằng HTML từ dữ liệu thật. */
+const DATA = { ban: [{ toi: true, noi: true, bot: 1 }, { noi: true, bot: 1 }, { noi: false, bot: 0 }] };
+
+const $ = (s) => document.querySelector(s);
+const canvas = $('#canh');
+const GIAM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let R;
+try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { R = null; }
+if (!R) { canvas.hidden = true; $('#khong3d').style.display = 'grid'; }
+
+/* ---------- cảnh, máy quay ---------- */
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(36, 1, 0.3, 160);
+let ctl = null;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const VUNG = {
+  vp: { ten: 'Toàn cảnh', p: V3(-2.6, 3.3, 19.5), t: V3(0.6, 2.9, 0) },
+  nao: { ten: 'Trợ lý trung tâm', neo: V3(0, 1.75, 3.2), p: V3(0.5, 6.0, 13.5), t: V3(0, 3.3, 0), o: [0, 0, 4.2, 7] },
+  toi: { ten: 'Bàn của tôi', neo: V3(-8.8, 2.75, 4.2), p: V3(-5.2, 5.0, 12.2), t: V3(-8.7, 1.0, 4.2), o: [-8.8, 4.2, 2.6, 2.4] },
+  drive: { ten: 'Tài Liệu Drive', neo: V3(-11.2, 5.0, -9.8), p: V3(-4.6, 6.2, 2.6), t: V3(-11.2, 1.7, -9.8), o: [-11.2, -9.8, 4.6, 5] },
+  kho: { ten: 'Kho đã duyệt', neo: V3(11.2, 5.0, -9.8), p: V3(4.6, 6.2, 2.6), t: V3(11.2, 1.7, -9.8), o: [11.2, -9.8, 4.6, 5] },
+  host: { ten: 'Máy chủ', neo: V3(0, 5.0, -14.6), p: V3(5.4, 4.6, -4.6), t: V3(0, 1.7, -14.6), o: [0, -14.6, 4.2, 4] },
+  b1: { ten: '', neo: V3(8.8, 2.75, 4.2), p: V3(5.2, 5.0, 12.2), t: V3(8.7, 1.0, 4.2), o: [8.8, 4.2, 2.6, 2.4], ban: 1 },
+  b2: { ten: '', neo: V3(-4.4, 2.75, 10.4), p: V3(-0.6, 4.8, 17.6), t: V3(-4.4, 1.0, 10.2), o: [-4.4, 10.4, 2.6, 2.4], ban: 2 },
+};
+let chon = 'vp', bay = null, muc = 2, tuChon = true;
+
+if (R) (function dung() {
+  R.outputEncoding = THREE.sRGBEncoding;
+  R.toneMapping = THREE.ACESFilmicToneMapping;
+  R.toneMappingExposure = 0.86;
+  R.shadowMap.enabled = true;
+  R.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  /* ---------- hoạ tiết vẽ bằng canvas ---------- */
+  function cv(w, h, ve) { const c = document.createElement('canvas'); c.width = w; c.height = h; ve(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+  let hat = 7; const rnd = () => (hat = (hat * 16807) % 2147483647) / 2147483647;
+  const txSan = cv(1024, 1024, (g, w, h) => {            // sàn gỗ: ván so le, vân mảnh
+    g.fillStyle = '#4f3826'; g.fillRect(0, 0, w, h);
+    const cao = 64;
+    for (let y = 0, i = 0; y < h; y += cao, i++) {
+      let x = -((i * 173) % 320);
+      while (x < w) {
+        const dai = 260 + rnd() * 220, s = 0.86 + rnd() * 0.26;
+        g.fillStyle = 'rgb(' + [104 * s, 74 * s, 50 * s].map(Math.round) + ')'; g.fillRect(x + 1, y + 1, dai - 2, cao - 2);
+        g.globalAlpha = 0.07; g.strokeStyle = '#3a2716';
+        for (let k = 0; k < 9; k++) { const yy = y + 4 + rnd() * (cao - 8); g.beginPath(); g.moveTo(x + 2, yy); g.bezierCurveTo(x + dai * .3, yy + rnd() * 5 - 2.5, x + dai * .7, yy + rnd() * 5 - 2.5, x + dai - 2, yy); g.stroke(); }
+        g.globalAlpha = 1; x += dai;
+      }
+    }
+  });
+  txSan.wrapS = txSan.wrapT = THREE.RepeatWrapping; txSan.repeat.set(9, 8);
+  const txTroi = cv(2048, 512, (g, w, h) => {            // cửa kính nhìn ra thành phố lúc chạng vạng
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b1830'); gr.addColorStop(.55, '#1d4a78'); gr.addColorStop(.8, '#e08a55'); gr.addColorStop(1, '#f6c48a');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let lop = 0; lop < 3; lop++) {
+      let x = 0; const toi = ['#18304f', '#0f2038', '#081424'][lop];
+      while (x < w) {
+        const bw = 26 + rnd() * 60, bh = (90 + rnd() * 190) * (0.55 + lop * 0.25);
+        g.fillStyle = toi; g.fillRect(x, h - bh, bw, bh);
+        if (lop > 0) for (let yy = h - bh + 6; yy < h - 6; yy += 7) for (let xx = x + 4; xx < x + bw - 4; xx += 6) if (rnd() > 0.7) { g.fillStyle = rnd() > 0.45 ? '#ffd9a0' : '#9fd6ff'; g.globalAlpha = 0.35 + rnd() * 0.5; g.fillRect(xx, yy, 2, 3); g.globalAlpha = 1; }
+        x += bw + rnd() * 8;
+      }
+    }
+  });
+  const txQuang = cv(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const txTia = cv(8, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(255,255,255,.85)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  function txMan(sang, kieu) {                            // màn hình: lục giác trợ lý, vài dòng chữ giả
+    return cv(256, 160, (g, w, h) => {
+      const r = g.createLinearGradient(0, 0, w, h); r.addColorStop(0, sang ? '#0f3b66' : '#0b1c30'); r.addColorStop(1, sang ? '#08203a' : '#070f1a'); g.fillStyle = r; g.fillRect(0, 0, w, h);
+      if (!sang) return;
+      g.strokeStyle = '#7fe0ff'; g.lineWidth = 5; g.lineJoin = 'round';
+      if (kieu === 'thu-muc') { g.strokeRect(60, 50, 136, 80); g.beginPath(); g.moveTo(60, 50); g.lineTo(60, 34); g.lineTo(112, 34); g.lineTo(126, 50); g.stroke(); g.fillStyle = '#7fe0ff'; for (let i = 0; i < 3; i++) g.fillRect(78, 70 + i * 18, 100 - i * 22, 6); return; }
+      g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](128 + Math.cos(a) * 44, 80 + Math.sin(a) * 44); } g.closePath(); g.stroke();
+      g.fillStyle = '#7fe0ff'; g.fillRect(112, 70, 8, 8); g.fillRect(136, 70, 8, 8); g.fillRect(114, 92, 28, 5);
+    });
+  }
+  const txDen = cv(128, 256, () => {}); let ctxDen = txDen.image.getContext('2d');
+  function veDen() { ctxDen.fillStyle = '#05090f'; ctxDen.fillRect(0, 0, 128, 256); for (let y = 10; y < 248; y += 12) { ctxDen.fillStyle = '#0d141d'; ctxDen.fillRect(8, y - 3, 112, 9); for (let x = 12; x < 116; x += 6) { const k = Math.random(); if (k > 0.5) { ctxDen.fillStyle = k > 0.95 ? '#ffb347' : k > 0.74 ? '#3ddc84' : '#39c6ff'; ctxDen.fillRect(x, y, 2, 3); } } } txDen.needsUpdate = true; }
+  veDen();
+
+  /* ---------- môi trường phản chiếu (tự dựng, không tải file) ---------- */
+  (function () {
+    const p = new THREE.PMREMGenerator(R), s = new THREE.Scene();
+    s.add(new THREE.Mesh(new THREE.SphereGeometry(30, 16, 12), new THREE.MeshBasicMaterial({ color: 0x0b1320, side: THREE.BackSide })));
+    const tam = (c, x, y, z, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    tam(0xffe2bd, -14, 12, 8, 14, 9); tam(0x9fd2ff, 16, 9, -6, 12, 10); tam(0xffffff, 0, 22, 0, 16, 16); tam(0xff9a55, 0, 2, -24, 30, 6);
+    scene.environment = p.fromScene(s, 0.035).texture; p.dispose();
+  })();
+  scene.background = new THREE.Color(0x070b12);
+  scene.fog = new THREE.FogExp2(0x070b12, 0.0105);
+
+  /* ---------- vật liệu ---------- */
+  const SM = (o) => new THREE.MeshStandardMaterial(o);
+  const mat = {
+    san: SM({ map: txSan, roughness: 0.36, metalness: 0.08, envMapIntensity: 0.7 }),
+    da: SM({ color: 0x0c121b, roughness: 0.14, metalness: 0.5, envMapIntensity: 0.55 }),
+    soi: SM({ color: 0xb98a5c, roughness: 0.5, envMapIntensity: 0.35 }),
+    soiDam: SM({ color: 0x2a1b11, roughness: 0.6, envMapIntensity: 0.3 }),
+    trang: SM({ color: 0xdfe3e8, roughness: 0.4, envMapIntensity: 0.4 }),
+    den: SM({ color: 0x1b2028, roughness: 0.38, metalness: 0.7 }),
+    than: SM({ color: 0x2a313b, roughness: 0.75 }),
+    vai: SM({ color: 0x566170, roughness: 0.95 }),
+    vaiSang: SM({ color: 0x8794a3, roughness: 0.95 }),
+    tham: SM({ color: 0x060b11, roughness: 1, envMapIntensity: 0.15 }),
+    tuong: SM({ color: 0x0b0f16, roughness: 0.8, envMapIntensity: 0.3 }),
+    kinh: new THREE.MeshPhysicalMaterial({ color: 0xa9dbff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.1, envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false }),
+    ong: new THREE.MeshPhysicalMaterial({ color: 0x8fd4ff, roughness: 0.02, transparent: true, opacity: 0.055, envMapIntensity: 3, side: THREE.DoubleSide, depthWrite: false }),
+    la: SM({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide, envMapIntensity: 0.25 }),
+    chau: SM({ color: 0xcfcac1, roughness: 0.6, envMapIntensity: 0.4 }),
+    dat: SM({ color: 0x2b2118, roughness: 1 }),
+    sach: SM({ color: 0xffffff, roughness: 0.7 }),
+    ledAm: new THREE.MeshBasicMaterial({ color: 0xffb86b }),
+    ledXanh: new THREE.MeshBasicMaterial({ color: 0x58cdff }),
+    ledLuc: new THREE.MeshBasicMaterial({ color: 0x3ddc84 }),
+    ledXam: new THREE.MeshBasicMaterial({ color: 0x5c6877 }),
+    manSang: new THREE.MeshBasicMaterial({ map: txMan(true) }),
+    manToi: new THREE.MeshBasicMaterial({ map: txMan(false) }),
+    manTM: new THREE.MeshBasicMaterial({ map: txMan(true, 'thu-muc') }),
+    denMay: new THREE.MeshBasicMaterial({ map: txDen }),
+  };
+  const boKhiNhe = [];                 // thứ chỉ để trang trí: ẩn ở mức Thấp
+
+  /* ---------- hình cơ bản bo góc ---------- */
+  const khoHinh = {};
+  function bo(w, h, d, b, c) {
+    b = Math.min(b === undefined ? 0.02 : b, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002); const k = [w, h, d, b, c].join('/'); if (khoHinh[k]) return khoHinh[k];
+    const W = w - 2 * b, D = d - 2 * b; c = Math.max(0.002, Math.min(c === undefined ? b * 2.5 : c, W / 2, D / 2));
+    const s = new THREE.Shape(); s.moveTo(-W / 2 + c, -D / 2); s.lineTo(W / 2 - c, -D / 2); s.quadraticCurveTo(W / 2, -D / 2, W / 2, -D / 2 + c); s.lineTo(W / 2, D / 2 - c); s.quadraticCurveTo(W / 2, D / 2, W / 2 - c, D / 2);
+    s.lineTo(-W / 2 + c, D / 2); s.quadraticCurveTo(-W / 2, D / 2, -W / 2, D / 2 - c); s.lineTo(-W / 2, -D / 2 + c); s.quadraticCurveTo(-W / 2, -D / 2, -W / 2 + c, -D / 2);
+    const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.002, h - 2 * b), bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 5 });
+    g.translate(0, 0, -(h / 2 - b)); g.rotateX(-Math.PI / 2); return (khoHinh[k] = g);
+  }
+  function M(geo, m, x, y, z, cha, bong) { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); if (bong !== false) { o.castShadow = true; o.receiveShadow = true; } (cha || scene).add(o); return o; }
+  const B = (w, h, d, m, x, y, z, cha, b, c) => M(bo(w, h, d, b, c), m, x, y, z, cha);
+  const tru = (r1, r2, h, n) => new THREE.CylinderGeometry(r1, r2, h, n || 32);
+  function quang(x, y, z, mau, co, mo, cha) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: txQuang, color: mau, transparent: true, opacity: mo === undefined ? 0.6 : mo, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.set(x, y, z); s.scale.set(co, co, 1); (cha || scene).add(s); boKhiNhe.push(s); return s; }
+
+  /* ---------- ánh sáng ---------- */
+  scene.add(new THREE.HemisphereLight(0x8fb4e6, 0x1c140e, 0.3));
+  const mt = new THREE.DirectionalLight(0xffe6c4, 0.5); mt.position.set(-13, 22, 13); mt.castShadow = true;
+  mt.shadow.camera.left = -27; mt.shadow.camera.right = 27; mt.shadow.camera.top = 24; mt.shadow.camera.bottom = -24; mt.shadow.camera.far = 70; mt.shadow.bias = -0.0004; mt.shadow.normalBias = 0.04; mt.shadow.mapSize.set(2048, 2048); scene.add(mt);
+  const den = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 2); l.position.set(x, y, z); scene.add(l); return l; };
+  const denNao = den(0x4fc8ff, 2.6, 20, 0, 4.2, 0);
+  den(0xffc48a, 2.2, 11, -8.8, 3.0, 4.8); den(0xffc48a, 2.0, 11, 8.8, 3.0, 4.8); den(0xffb070, 1.9, 12, 7, 2.8, 11.2); den(0xffc48a, 1.3, 9, -4.4, 3.0, 11);
+  den(0xffe2bf, 1.7, 12, -11.2, 3.4, -8.6); den(0xffe9cf, 1.7, 12, 11.2, 3.4, -8.6); den(0x9fd8ff, 1.2, 10, 0, 3.4, -13.6);
+
+  /* ---------- nền, tường, cửa kính ---------- */
+  const san = M(new THREE.PlaneGeometry(64, 54), mat.san, 0, 0, -1); san.rotation.x = -Math.PI / 2; san.castShadow = false;
+  const daGiua = M(new THREE.CircleGeometry(7.1, 72), mat.da, 0, 0.012, 0); daGiua.rotation.x = -Math.PI / 2; daGiua.castShadow = false;
+  const vongSan = M(new THREE.RingGeometry(7.1, 7.22, 96), mat.ledXanh, 0, 0.016, 0, null, false); vongSan.rotation.x = -Math.PI / 2;
+  // tường sau: khung cửa kính lớn nhìn ra thành phố
+  M(new THREE.PlaneGeometry(52, 11), new THREE.MeshBasicMaterial({ map: txTroi, fog: false }), 0, 5.5, -19.6, null, false);
+  B(52, 0.9, 0.7, mat.tuong, 0, 0.45, -19.2); B(52, 0.5, 0.9, mat.tuong, 0, 10.9, -19.2);
+  for (let i = -6; i <= 6; i++) B(0.16, 10.4, 0.3, mat.den, i * 4.2, 5.6, -19.25);
+  B(52, 0.12, 0.25, mat.den, 0, 5.6, -19.25);
+  M(bo(51, 0.06, 0.12, 0.02), mat.ledAm, 0, 0.94, -18.86, null, false);
+  // tường hai bên: ốp nan gỗ tối, khe đèn ấm
+  [-1, 1].forEach((s) => {
+    B(0.6, 10.6, 44, mat.tuong, s * 25.4, 5.3, -1);
+    for (let i = 0; i < 9; i++) { B(0.18, 9, 0.5, mat.soiDam, s * 25, 4.9, -17 + i * 4.3); if (i % 2) M(bo(0.05, 8.2, 0.08, 0.01), mat.ledAm, s * 24.95, 4.9, -14.85 + i * 4.3, null, false); }
+  });
+
+  /* ---------- đầu não ở giữa ---------- */
+  const nao = new THREE.Group(); scene.add(nao);
+  M(tru(4.3, 4.5, 0.3, 72), mat.da, 0, 0.15, 0, nao); M(tru(3.6, 3.75, 0.3, 72), mat.da, 0, 0.45, 0, nao); M(tru(2.95, 3.05, 0.3, 72), mat.da, 0, 0.75, 0, nao);
+  [[4.42, 0.06], [3.7, 0.36], [3.0, 0.66]].forEach(([r, y], i) => { const v = M(new THREE.TorusGeometry(r, 0.035, 8, 96), mat.ledXanh, 0, y, 0, nao, false); v.rotation.x = Math.PI / 2; });
+  const ong = M(new THREE.CylinderGeometry(2.55, 2.55, 5.5, 64, 1, true), mat.ong, 0, 3.65, 0, nao, false); ong.renderOrder = 3;
+  const hao = M(new THREE.TorusGeometry(3.25, 0.045, 10, 120), mat.ledXanh, 0, 6.5, 0, nao, false); hao.rotation.x = Math.PI / 2;
+  const hao2 = M(new THREE.TorusGeometry(2.62, 0.03, 8, 96), mat.ledXanh, 0, 0.93, 0, nao, false); hao2.rotation.x = Math.PI / 2;
+  quang(0, 6.5, 0, 0x2f9fe8, 9, 0.22, nao); quang(0, 4.0, 0, 0x2f9fe8, 8.5, 0.3, nao);
+  // bộ não: mây điểm và lưới sợi phát sáng
+  function hinhNao(v) {
+    const n = v.clone().normalize(); let r = 1;
+    r *= 1 + 0.04 * Math.sin(n.x * 11 + n.y * 7) * Math.sin(n.y * 13 - n.z * 6) + 0.025 * Math.sin(n.z * 17 + n.x * 9);
+    r *= 1 + 0.16 * Math.exp(-(Math.pow(n.x - 0.15, 2) + Math.pow(n.y + 0.5, 2)) / 0.12) * Math.min(1, Math.abs(n.z) * 2.2) - 0.1 * Math.max(0, n.x) * Math.max(0, n.y);   // thuỳ thái dương phồng, trán thấp dần
+    if (n.y > -0.25) r *= 1 - 0.3 * Math.exp(-Math.pow(n.z / 0.1, 2));          // rãnh giữa hai bán cầu
+    const p = V3(n.x * 1.5 * r, n.y * 1.02 * r, n.z * 1.2 * r); if (p.y < -0.42) p.y = -0.42 + (p.y + 0.42) * 0.35; return p;
+  }
+  const naoNhom = new THREE.Group(); naoNhom.position.set(0, 4.05, 0); naoNhom.scale.setScalar(1.18); nao.add(naoNhom);
+  (function () {
+    const N = 3600, pos = new Float32Array(N * 3), mau = new Float32Array(N * 3), c = new THREE.Color();
+    for (let i = 0; i < N; i++) {
+      let p; if (i < N * 0.86) { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u); p = hinhNao(V3(s * Math.cos(a), u, s * Math.sin(a))); if (rnd() > 0.82) p.multiplyScalar(0.55 + rnd() * 0.4); }
+      else if (i < N * 0.95) { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u); p = V3(-1.0 + s * Math.cos(a) * 0.5, -0.62 + u * 0.3, s * Math.sin(a) * 0.62); }   // tiểu não
+      else { const k = rnd(); p = V3(-0.55 - k * 0.25, -0.5 - k * 0.9, (rnd() - 0.5) * 0.22); }                                                                           // thân não
+      pos.set([p.x, p.y, p.z], i * 3); c.setHSL(0.55 + rnd() * 0.04, 1, 0.45 + rnd() * 0.3); mau.set([c.r, c.g, c.b], i * 3);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(mau, 3));
+    naoNhom.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.1, map: txQuang, vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const ico = new THREE.IcosahedronGeometry(1, 3), a = ico.attributes.position;
+    for (let i = 0; i < a.count; i++) { const p = hinhNao(V3(a.getX(i), a.getY(i), a.getZ(i))); a.setXYZ(i, p.x, p.y, p.z); }
+    naoNhom.add(new THREE.LineSegments(new THREE.WireframeGeometry(ico), new THREE.LineBasicMaterial({ color: 0x2d9fe6, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const soi = [], n0 = V3(), tt = V3(), bb = V3();
+    for (let c2 = 0; c2 < 300; c2++) {
+      const u = rnd() * 1.75 - 0.75, al = rnd() * 6.283, sq = Math.sqrt(1 - u * u); n0.set(sq * Math.cos(al), u, sq * Math.sin(al));
+      tt.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(n0).normalize(); const pha = rnd() * 6, tan = 0.7 + rnd() * 0.9; let truoc2 = hinhNao(n0);
+      for (let b2 = 0; b2 < 16; b2++) {
+        bb.crossVectors(n0, tt).normalize(); n0.addScaledVector(tt, 0.05).addScaledVector(bb, 0.06 * Math.sin(b2 * tan + pha)).normalize(); tt.crossVectors(bb, n0).normalize();
+        if (Math.abs(n0.z) < 0.07 && n0.y > -0.2) break;                    // không vắt qua rãnh giữa hai bán cầu
+        const sau = hinhNao(n0); soi.push(truoc2.x, truoc2.y, truoc2.z, sau.x, sau.y, sau.z); truoc2 = sau;
+      }
+    }
+    const gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.Float32BufferAttribute(soi, 3));
+    naoNhom.add(new THREE.LineSegments(gs, new THREE.LineBasicMaterial({ color: 0x4fc3ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
+  })();
+  const tia = M(new THREE.CylinderGeometry(1.35, 0.25, 2.3, 40, 1, true), new THREE.MeshBasicMaterial({ map: txTia, color: 0x2f9fe8, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }), 0, 2.05, 0, nao, false);
+  const quet = [0, 1].map((i) => { const v = M(new THREE.TorusGeometry(2.5, 0.018, 6, 80), mat.ledXanh, 0, 2 + i * 2, 0, nao, false); v.rotation.x = Math.PI / 2; return v; });
+  const HAT = 150, hatPos = new Float32Array(HAT * 3), hatV = [];
+  for (let i = 0; i < HAT; i++) { const a = rnd() * 6.283, r = 0.4 + rnd() * 2; hatPos.set([Math.cos(a) * r, 1 + rnd() * 5.3, Math.sin(a) * r], i * 3); hatV.push(0.15 + rnd() * 0.5); }
+  const hatG = new THREE.BufferGeometry(); hatG.setAttribute('position', new THREE.BufferAttribute(hatPos, 3));
+  const hatO = new THREE.Points(hatG, new THREE.PointsMaterial({ size: 0.07, map: txQuang, color: 0x8fe0ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); nao.add(hatO); boKhiNhe.push(hatO);
+
+  /* ---------- cây: lá thật, gom thành một lưới ---------- */
+  const laGeo = new THREE.PlaneGeometry(0.34, 1, 2, 7); laGeo.translate(0, 0.5, 0);
+  (function () { const a = laGeo.attributes.position; for (let i = 0; i < a.count; i++) { const v = a.getY(i); a.setX(i, a.getX(i) * Math.pow(Math.sin(Math.PI * Math.min(0.97, v * 0.94 + 0.04)), 0.7)); a.setZ(i, 0.42 * v * v + Math.abs(a.getX(i)) * 0.25); } laGeo.computeVertexNormals(); })();
+  const laMt = [], laMau = [], chauGeo = new THREE.LatheGeometry([[0.001, 0], [0.2, 0], [0.27, 0.42], [0.3, 0.46], [0.26, 0.46], [0.001, 0.44]].map((p) => new THREE.Vector2(p[0], p[1])), 24);
+  const tam4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), mauLa = [0x1f6b38, 0x2c8447, 0x17552c, 0x3d9450, 0x124524];
+  function cay(x, z, co, cao, y0) {
+    co = co || 1; y0 = y0 || 0; const yc = y0 + 0.46 * co;
+    const ch = M(chauGeo, mat.chau, x, y0, z); ch.scale.setScalar(co); const dd = M(tru(0.25, 0.25, 0.02, 20), mat.dat, x, yc - 0.02 * co, z); dd.scale.setScalar(co);
+    let goc = yc; if (cao) { M(tru(0.035 * co, 0.05 * co, cao, 8), mat.soiDam, x, yc + cao / 2, z); goc = yc + cao; }
+    const n = cao ? 20 : 17;
+    for (let i = 0; i < n; i++) {
+      const yaw = i * 2.399 + rnd(), ng = cao ? 0.35 + rnd() * 1.1 : 0.2 + (i / n) * 0.95, s = co * (cao ? 1.0 + rnd() * 0.6 : 0.6 + rnd() * 0.55);
+      e4.set(ng, yaw, 0, 'YXZ'); q4.setFromEuler(e4); tam4.compose(V3(x, goc - (cao ? rnd() * 0.25 : 0), z), q4, V3(s, s, s)); laMt.push(tam4.clone());
+    }
+  }
+
+  /* ---------- bàn làm việc ---------- */
+  const botGeo = tru(0.17, 0.17, 0.09, 6), bots = [];
+  function ban(x, z, quay, d) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = quay; scene.add(g);
+    B(3.3, 0.07, 1.55, mat.soi, 0, 0.775, 0, g, 0.02, 0.09);                                  // mặt bàn sồi
+    B(0.07, 0.74, 1.42, mat.trang, -1.55, 0.37, 0, g); B(0.9, 0.62, 1.36, mat.trang, 1.1, 0.43, 0, g, 0.025);   // chân tấm, hộc tủ
+    B(0.9, 0.12, 1.3, mat.than, 1.1, 0.06, 0, g); [0.28, 0.58].forEach((y) => B(0.5, 0.018, 0.02, mat.den, 1.1, y, 0.69, g, 0.004));
+    B(3.0, 0.5, 0.04, mat.trang, 0, 0.5, -0.7, g);                                              // tấm chắn sau
+    // màn hình
+    M(tru(0.16, 0.19, 0.02, 24), mat.den, -0.25, 0.82, -0.42, g); M(tru(0.022, 0.022, 0.34, 10), mat.den, -0.25, 0.99, -0.44, g);
+    const mh = new THREE.Group(); mh.position.set(-0.25, 1.33, -0.4); mh.rotation.x = -0.07; g.add(mh);
+    B(1.3, 0.76, 0.04, mat.den, 0, 0, 0, mh, 0.012, 0.03);
+    M(new THREE.PlaneGeometry(1.22, 0.68), d.noi ? mat.manSang : mat.manToi, 0, 0, 0.022, mh, false);
+    if (d.noi) quang(-0.25, 1.33, -0.2, 0x4fc8ff, 2.2, 0.28, g);
+    B(0.72, 0.022, 0.25, mat.than, -0.3, 0.822, 0.22, g, 0.008); B(0.1, 0.03, 0.16, mat.than, 0.32, 0.826, 0.24, g, 0.012, 0.04);   // phím, chuột
+    M(tru(0.06, 0.05, 0.13, 16), mat.trang, 0.72, 0.875, 0.3, g);                               // cốc
+    [[0.9, -0.3, 0.3, 0x3e9efb], [0.9, -0.3, 0.335, 0xf2c00b], [0.9, -0.3, 0.37, 0x9aa5b1]].forEach((k, i) => B(0.46, 0.03, 0.34, SM({ color: k[3], roughness: 0.8 }), 0.95, 0.83 + i * 0.033, -0.32, g, 0.006));   // ba khay giấy: đang làm, chờ duyệt, đã xong
+    cay(0, 0, 0.42, 0, 0); const cc = scene.children.slice(-2); cc.forEach((o) => { scene.remove(o); o.position.set(-1.25, 0.81, -0.38); g.add(o); });
+    for (let i = laMt.length - 17; i < laMt.length; i++) { const p = V3(-1.25, 0.81 + 0.46 * 0.42, -0.38).applyAxisAngle(V3(0, 1, 0), quay).add(V3(x, 0, z)); const m = laMt[i]; m.setPosition(p); }
+    // ghế xoay
+    const gh = new THREE.Group(); gh.position.set(-0.2, 0, 1.25); gh.rotation.y = d.noi ? 0.15 : 0.7; g.add(gh);
+    B(0.62, 0.11, 0.6, mat.vai, 0, 0.5, 0, gh, 0.045, 0.12); const lung = B(0.6, 0.72, 0.09, mat.vai, 0, 0.98, 0.31, gh, 0.04, 0.14); lung.rotation.x = 0.13;
+    M(tru(0.03, 0.03, 0.34, 10), mat.den, 0, 0.3, 0, gh); for (let i = 0; i < 5; i++) { const c = B(0.36, 0.035, 0.05, mat.den, 0, 0.09, 0, gh, 0.012); c.rotation.y = i * 1.2566; c.translateX(0.17); M(new THREE.SphereGeometry(0.04, 10, 8), mat.than, Math.cos(-i * 1.2566) * 0.34, 0.04, Math.sin(-i * 1.2566) * 0.34, gh); }
+    [-0.33, 0.33].forEach((sx) => B(0.05, 0.03, 0.34, mat.den, sx, 0.7, 0.05, gh, 0.012));
+    // vòng trạng thái dưới sàn: đang kết nối hay không
+    const v = M(new THREE.RingGeometry(2.25, 2.33, 72), d.toi ? mat.ledXanh : d.noi ? mat.ledLuc : mat.ledXam, 0, 0.018, 0.25, g, false); v.rotation.x = -Math.PI / 2;
+    // trợ lý: lục giác nhỏ lơ lửng cạnh màn hình
+    for (let i = 0; i < d.bot; i++) { const b = new THREE.Group(); b.position.set(0.72 + i * 0.42, 1.42, -0.35); g.add(b); const th = M(botGeo, SM({ color: 0x10202f, roughness: 0.3, metalness: 0.6, emissive: 0x1b6fa8, emissiveIntensity: 0.9 }), 0, 0, 0, b); th.rotation.x = Math.PI / 2;
+      [-0.05, 0.05].forEach((ex) => M(new THREE.SphereGeometry(0.018, 8, 6), mat.ledXanh, ex, 0.02, 0.05, b, false)); M(bo(0.08, 0.012, 0.01, 0.003), mat.ledXanh, 0, -0.04, 0.05, b, false); quang(0, 0, 0.02, 0x4fc8ff, 0.8, 0.5, b); bots.push(b); }
+    return g;
+  }
+
+  /* ---------- phòng kính ---------- */
+  const sachMt = [], sachMau = [];
+  function ke(cha, x, z, rong, tang, mauSach, quay) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = quay || 0; cha.add(g);
+    B(rong, 0.1, 0.42, mat.than, 0, 0.05, 0, g); [-rong / 2 + 0.03, rong / 2 - 0.03].forEach((sx) => B(0.05, tang * 0.5 + 0.12, 0.42, mat.soi, sx, 0.1 + (tang * 0.5 + 0.12) / 2, 0, g, 0.01));
+    B(rong, 0.04, 0.4, mat.soi, 0, 0.12 + tang * 0.5 + 0.08, 0, g, 0.01);
+    cha.updateMatrixWorld(true); g.updateMatrixWorld(true);
+    for (let t = 0; t < tang; t++) {
+      const y = 0.12 + t * 0.5; B(rong - 0.08, 0.035, 0.4, mat.soi, 0, y, 0, g, 0.01);
+      let xx = -rong / 2 + 0.1; while (xx < rong / 2 - 0.16) {
+        if (rnd() > 0.9) { xx += 0.2; continue; }
+        const w = 0.05 + rnd() * 0.06, h = 0.28 + rnd() * 0.13, ng = rnd() > 0.93 ? 0.22 : 0;
+        e4.set(0, 0, ng); q4.setFromEuler(e4); tam4.compose(V3(xx + w / 2, y + 0.02 + h / 2, 0.02), q4, V3(w, h, 0.26)); sachMt.push(tam4.clone().premultiply(g.matrixWorld)); sachMau.push(mauSach[(rnd() * mauSach.length) | 0]); xx += w + 0.008 + (ng ? 0.08 : 0);
+      }
+    }
+  }
+  function phong(x, z, rong, sau, led) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const cao = 4.3;
+    B(rong, 0.06, sau, mat.tham, 0, 0.03, 0, g, 0.02, 0.2);
+    B(rong, cao, 0.18, mat.soiDam, 0, cao / 2, -sau / 2, g); for (let i = 0; i < 9; i++) B(0.1, cao - 0.5, 0.06, mat.den, -rong / 2 + 0.6 + i * (rong - 1.2) / 8, cao / 2, -sau / 2 + 0.13, g, 0.01);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => B(0.1, cao, 0.1, mat.den, a * rong / 2, cao / 2, b * sau / 2, g, 0.015));
+    B(rong + 0.1, 0.12, 0.12, mat.den, 0, cao, sau / 2, g, 0.015); [-1, 1].forEach((s) => B(0.12, 0.12, sau, mat.den, s * rong / 2, cao, 0, g, 0.015));
+    [-1, 1].forEach((s) => { M(new THREE.PlaneGeometry(sau - 0.1, cao - 0.1), mat.kinh, s * rong / 2, cao / 2, 0, g, false).rotation.y = Math.PI / 2; });
+    const cua = 2.4, tamRong = (rong - cua) / 2;                                               // mặt trước: hai tấm kính, giữa để ngỏ làm lối vào
+    [-1, 1].forEach((s) => { M(new THREE.PlaneGeometry(tamRong - 0.1, cao - 0.1), mat.kinh, s * (cua / 2 + tamRong / 2), cao / 2, sau / 2, g, false); B(0.07, cao, 0.07, mat.den, s * cua / 2, cao / 2, sau / 2, g, 0.012); });
+    M(bo(rong - 0.3, 0.04, 0.05, 0.01), led, 0, cao - 0.12, sau / 2 - 0.02, g, false); M(bo(rong - 0.4, 0.04, 0.05, 0.01), mat.ledAm, 0, 0.1, -sau / 2 + 0.16, g, false);
+    [-rong / 4, 0, rong / 4].forEach((dx) => { M(tru(0.006, 0.006, 1.5, 6), mat.den, dx, cao - 0.2, -0.4, g, false); M(new THREE.SphereGeometry(0.13, 16, 12), mat.ledAm, dx, cao - 1.0, -0.4, g, false); quang(dx, cao - 1.0, -0.4, 0xffb86b, 1.5, 0.5, g); });
+    return g;
+  }
+
+  // Tài Liệu Drive: kệ bìa hồ sơ ba màu (đang làm, chờ duyệt, đã xong), màn hình cây thư mục, bàn tra cứu
+  const pDrive = phong(-11.2, -9.8, 9.4, 7.2, mat.ledXanh);
+  ke(pDrive, -2.6, -3.1, 3.4, 5, [0x3e9efb, 0x2f7fd0, 0x64b5ff, 0xdfe6ee]); ke(pDrive, 2.6, -3.1, 3.4, 5, [0xf2c00b, 0xd9a400, 0xffd75a, 0xdfe6ee]);
+  ke(pDrive, -4.3, -0.2, 3.6, 4, [0x9aa5b1, 0x7c8794, 0xc3cbd4], Math.PI / 2);
+  B(1.9, 1.15, 0.07, mat.den, 0, 2.6, -3.42, pDrive, 0.015, 0.04); M(new THREE.PlaneGeometry(1.8, 1.05), mat.manTM, 0, 2.6, -3.38, pDrive, false); quang(0, 2.6, -3.2, 0x4fc8ff, 3.4, 0.3, pDrive);
+  B(2.2, 0.06, 1.0, mat.soi, 1.6, 0.9, 0.7, pDrive, 0.02, 0.1); [-0.9, 0.9].forEach((s) => B(0.06, 0.86, 0.9, mat.trang, 1.6 + s, 0.45, 0.7, pDrive));
+  M(tru(0.14, 0.16, 0.02, 20), mat.den, 1.6, 0.94, 0.55, pDrive); M(tru(0.02, 0.02, 0.26, 8), mat.den, 1.6, 1.07, 0.53, pDrive); B(1.0, 0.6, 0.04, mat.den, 1.6, 1.42, 0.55, pDrive, 0.012, 0.03); M(new THREE.PlaneGeometry(0.93, 0.53), mat.manTM, 1.6, 1.42, 0.573, pDrive, false);
+  cay(-15.1, -7.2, 0.9, 1.2); cay(15.1, -7.2, 0.9, 1.2);
+  // Kho đã duyệt: năm kệ cho năm nhóm, đèn xanh lục
+  const pKho = phong(11.2, -9.8, 9.4, 7.2, mat.ledLuc);
+  const mauDuyet = [0x2fa866, 0x3ddc84, 0x1f7d4c, 0xe8efe9, 0xcfd8d2];
+  ke(pKho, -2.6, -3.1, 3.4, 5, mauDuyet); ke(pKho, 2.6, -3.1, 3.4, 5, mauDuyet); ke(pKho, 4.3, -0.2, 3.6, 5, mauDuyet, -Math.PI / 2);
+  ke(pKho, -1.5, 0.4, 2.6, 3, mauDuyet); ke(pKho, 1.5, 0.4, 2.6, 3, mauDuyet);
+  // Máy chủ: ba tủ máy, đèn nháy
+  const pHost = phong(0, -14.6, 8.2, 5.6, mat.ledXanh);
+  [-2.2, 0, 2.2].forEach((sx) => { B(1.5, 2.9, 1.1, mat.den, sx, 1.5, -1.6, pHost, 0.03); M(new THREE.PlaneGeometry(1.28, 2.6), mat.denMay, sx, 1.52, -1.04, pHost, false); });
+  quang(0, 1.6, -0.6, 0x4fc8ff, 5.5, 0.22, pHost);
+
+  /* ---------- bàn của từng người ---------- */
+  ban(-8.8, 4.2, 0.5, DATA.ban[0]); ban(8.8, 4.2, -0.5, DATA.ban[1]); ban(-4.4, 10.4, 0.18, DATA.ban[2]);
+
+  /* ---------- góc ngồi chờ ---------- */
+  (function () {
+    const g = new THREE.Group(); g.position.set(7, 0, 11.2); g.rotation.y = -0.35; scene.add(g);
+    const th = M(new THREE.CircleGeometry(3.3, 48), mat.tham, 0, 0.014, 0, g); th.rotation.x = -Math.PI / 2; th.castShadow = false;
+    function sofa(x, z, q, dai) { const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = q; g.add(s); B(dai, 0.3, 0.95, mat.vai, 0, 0.25, 0, s, 0.07, 0.14); B(dai, 0.62, 0.24, mat.vai, 0, 0.56, -0.38, s, 0.08, 0.1);
+      [-1, 1].forEach((k) => B(0.22, 0.5, 0.95, mat.vai, k * (dai / 2 - 0.11), 0.42, 0, s, 0.08, 0.1)); const n = Math.round(dai / 0.85); for (let i = 0; i < n; i++) B((dai - 0.5) / n - 0.03, 0.16, 0.66, mat.vaiSang, -dai / 2 + 0.25 + (i + 0.5) * (dai - 0.5) / n, 0.47, 0.08, s, 0.06, 0.12);
+      [-1, 1].forEach((k) => [-1, 1].forEach((j) => M(tru(0.03, 0.02, 0.1, 8), mat.den, k * (dai / 2 - 0.15), 0.05, j * 0.36, s))); }
+    sofa(0, -1.75, 0, 2.6); sofa(-2.1, 0.2, Math.PI / 2, 1.9);
+    M(tru(0.72, 0.72, 0.05, 40), mat.trang, 0.2, 0.42, 0.25, g); M(tru(0.05, 0.3, 0.4, 20), mat.den, 0.2, 0.2, 0.25, g);
+    B(0.34, 0.03, 0.24, SM({ color: 0x31465e, roughness: 0.7 }), 0.05, 0.46, 0.2, g, 0.006); M(tru(0.06, 0.05, 0.11, 14), mat.trang, 0.5, 0.5, 0.4, g);
+    quang(0.2, 0.9, 0.25, 0xffb070, 5, 0.16, g);
+  })();
+
+  /* ---------- bồn cây quanh bục, cây góc phòng ---------- */
+  for (let i = 0; i < 0; i++) {
+    const a0 = i * Math.PI / 2 + 0.42, da = Math.PI / 2 - 0.84, s = new THREE.Shape(); s.absarc(0, 0, 5.75, a0, a0 + da, false); s.absarc(0, 0, 5.05, a0 + da, a0, true);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.46, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 24 }); g.rotateX(-Math.PI / 2);
+    M(g, mat.trang, 0, 0.04, 0);
+    const s2 = new THREE.Shape(); s2.absarc(0, 0, 5.83, a0, a0 + da, false); s2.absarc(0, 0, 5.78, a0 + da, a0, true); const g2 = new THREE.ShapeGeometry(s2, 24); g2.rotateX(-Math.PI / 2); M(g2, mat.ledAm, 0, 0.03, 0, null, false);
+    for (let k = 0; k < 5; k++) { const a = -(a0 + 0.1 + (da - 0.2) * k / 4); cay(Math.cos(a) * 5.4, Math.sin(a) * 5.4, 0.72 + rnd() * 0.3, k % 2 ? 0 : 0.5 + rnd() * 0.5, 0.1); }
+  }
+  [[-17, -5, 1.2, 1.9], [17, -5, 1.2, 1.9], [-6.2, -13, 1.1, 1.6], [6.2, -13, 1.1, 1.6], [-14.5, 8, 1.15, 1.5], [14.5, 9.5, 1.1, 1.7], [-18.5, 2.5, 1, 0], [18.5, 2, 1, 0], [-7.6, 12.5, 0.9, 1.1], [2.2, 14.2, 0.85, 0], [-20, -11, 1.25, 2.1], [20, -11, 1.25, 2.1], [11, 14.5, 1, 1.3]]
+    .forEach((c) => cay(c[0], c[1], c[2], c[3]));
+  // huy hiệu công ty trên sàn, trước bục
+  const txHuy = cv(512, 512, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = '#58cdff'; g.lineWidth = 7; g.beginPath(); g.arc(256, 256, 236, 0, 6.3); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(256, 256, 214, 0, 6.3); g.stroke();
+    });
+  const huy = M(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: txHuy, transparent: true, opacity: 0.85, depthWrite: false }), 0, 0.02, 9.2, null, false); huy.rotation.x = -Math.PI / 2; huy.material.blending = THREE.AdditiveBlending;
+
+  // gom lá và sách vào lưới dùng chung (một lần vẽ cho hàng nghìn vật)
+  const laO = new THREE.InstancedMesh(laGeo, mat.la, laMt.length); const cm = new THREE.Color();
+  laMt.forEach((m, i) => { laO.setMatrixAt(i, m); laO.setColorAt(i, cm.setHex(mauLa[(i * 7 + (i >> 3)) % 5]).multiplyScalar(0.75 + ((i * 37) % 10) / 28)); }); laO.castShadow = true; laO.receiveShadow = true; scene.add(laO);
+  const sachO = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat.sach, sachMt.length);
+  sachMt.forEach((m, i) => { sachO.setMatrixAt(i, m); sachO.setColorAt(i, cm.setHex(sachMau[i])); }); sachO.castShadow = true; sachO.receiveShadow = true; scene.add(sachO);
+
+  /* bộ não và bục giữa phòng của bản trước không dùng nữa: giữa màn là bìa hồ sơ dựng bằng HTML */
+  let ve3d = null;
+  nao.visible = false;
+
+  /* ---------- vùng bấm được, vòng chọn ---------- */
+  const vungO = [], tia2 = new THREE.Raycaster(), chuot = new THREE.Vector2();
+  Object.keys(VUNG).forEach((k) => { const o = VUNG[k].o; if (!o) return; const m = new THREE.Mesh(new THREE.BoxGeometry(o[2] * 2, o[3], o[2] * 2), new THREE.MeshBasicMaterial()); m.position.set(o[0], o[3] / 2, o[1]); m.visible = false; m.userData.k = k; scene.add(m); vungO.push(m); });
+  const vongChon = M(new THREE.RingGeometry(0.975, 1, 96), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.03, 0, null, false); vongChon.rotation.x = -Math.PI / 2;
+
+  /* ---------- điều khiển máy quay ---------- */
+  ctl = new THREE.OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = 0.07; ctl.rotateSpeed = 0.55; ctl.zoomSpeed = 0.8; ctl.panSpeed = 0.6;
+  ctl.minDistance = 6; ctl.maxDistance = 40; ctl.minPolarAngle = 0.35; ctl.maxPolarAngle = 1.47; ctl.screenSpacePanning = false;
+  cam.position.set(-3, 8.5, 27); ctl.target.copy(VUNG.vp.t); ctl.enableRotate = ctl.enableZoom = ctl.enablePan = false;
+  ['pointerdown', 'wheel'].forEach((e) => canvas.addEventListener(e, () => { if (bay) { bay = null; ctl.enabled = true; } }, { passive: true }));
+  let keo = null;
+  canvas.addEventListener('pointerdown', (e) => { keo = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', (e) => { if (keo && Math.hypot(e.clientX - keo[0], e.clientY - keo[1]) < 6) { const k = trung(e); if (k) window.chonVung(k); } keo = null; });
+  canvas.addEventListener('pointermove', (e) => { if (e.buttons) return; const k = trung(e); canvas.style.cursor = k ? 'pointer' : 'grab'; window.sangNhan(k); });
+  canvas.addEventListener('pointerleave', () => window.sangNhan(null));
+  function trung(e) { const r = canvas.getBoundingClientRect(); chuot.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); tia2.setFromCamera(chuot, cam); const h = tia2.intersectObjects(vungO, false); return h.length ? h[0].object.userData.k : null; }
+
+  /* ---------- mức đồ hoạ ---------- */
+  window.datMuc = function (m) {
+    muc = m; R.setPixelRatio([0.45, 0.6, 0.75][m]);            // nền làm mờ nên vẽ thưa điểm cho nhẹ máy
+    const bong = m > 0; if (R.shadowMap.enabled !== bong) { R.shadowMap.enabled = bong; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+    mt.castShadow = bong; const co = m === 2 ? 2048 : 1024; if (mt.shadow.mapSize.x !== co) { mt.shadow.mapSize.set(co, co); if (mt.shadow.map) { mt.shadow.map.dispose(); mt.shadow.map = null; } }
+    boKhiNhe.forEach((o) => { o.visible = m > 0; }); document.body.classList.toggle('nhe', m === 0); co2();
+  };
+  const hop = canvas.parentElement;
+  function co2() { const w = hop.clientWidth, h = hop.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1.25 ? 46 : 38; const lk = window.lechKhung ? window.lechKhung() : 0, ld = window.lechDoc ? window.lechDoc() : 0; if (lk || ld) cam.setViewOffset(w, h, lk, ld, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+  window.co3d = co2; if (window.ResizeObserver) new ResizeObserver(co2).observe(hop); else addEventListener('resize', co2);
+
+  /* ---------- vòng vẽ ---------- */
+  const tam3 = V3(), em = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  let lx = 0, ly = 0, truoc = performance.now(), dem = 0, tong = 0, lanDen = 0, le = false, moDau = true;
+  window.bayToi = function (k, ngay) { const v = VUNG[k]; if (GIAM || ngay) { cam.position.copy(v.p); ctl.target.copy(v.t); bay = null; return; } bay = { t0: performance.now(), d: moDau ? 1900 : 1200, p0: cam.position.clone(), q0: ctl.target.clone(), p1: v.p, q1: v.t }; ctl.enabled = false; };
+  function ve(now) {
+    requestAnimationFrame(ve); if (document.hidden || window.tamDung3d) { truoc = now; return; }
+    if (muc === 0) { le = !le; if (le) return; }
+    const dt = Math.min(0.1, (now - truoc) / 1000), t = now / 1000; truoc = now;
+    if (bay) { const k = Math.min(1, (now - bay.t0) / bay.d), e = em(k); cam.position.lerpVectors(bay.p0, bay.p1, e); cam.position.y += Math.sin(Math.PI * e) * 1.1 * (moDau ? 0 : 1); ctl.target.lerpVectors(bay.q0, bay.q1, e); if (k >= 1) { bay = null; ctl.enabled = true; moDau = false; } }
+    const lc = window.lech3d || { x: 0, y: 0 }; lx += (lc.x - lx) * 0.05; ly += (lc.y - ly) * 0.05; if (!bay) cam.position.set(VUNG.vp.p.x + lx * 1.1, VUNG.vp.p.y - ly * 0.45, VUNG.vp.p.z); cam.lookAt(ctl.target);
+    if (!GIAM) {
+      naoNhom.rotation.y = t * 0.22; naoNhom.position.y = 4.05 + Math.sin(t * 0.9) * 0.07; const nh = 1 + Math.sin(t * 2.1) * 0.012; naoNhom.scale.setScalar(1.18 * nh);
+      denNao.intensity = 2.3 + Math.sin(t * 2.1) * 0.35; tia.rotation.y = -t * 0.4; tia.material.opacity = 0.2 + Math.sin(t * 3) * 0.04;
+      quet.forEach((v, i) => { const p = ((t * 0.22 + i * 0.5) % 1); v.position.y = 1.1 + p * 5.2; v.material.opacity = 1; v.scale.setScalar(1 - Math.abs(p - 0.5) * 0.12); });
+      if (muc > 0) { const a = hatG.attributes.position; for (let i = 0; i < HAT; i++) { let y = a.getY(i) + hatV[i] * dt; if (y > 6.3) y = 1; a.setY(i, y); } a.needsUpdate = true; }
+      bots.forEach((b, i) => { b.position.y = 1.42 + Math.sin(t * 1.7 + i * 2) * 0.05; b.rotation.y = Math.sin(t * 0.8 + i) * 0.35; });
+      if (now - lanDen > 600) { lanDen = now; veDen(); }
+    }
+    const vc = VUNG[chon]; if (vc && vc.o) { const p = (t * 0.6) % 1; vongChon.position.set(vc.o[0], 0.03, vc.o[1]); vongChon.scale.setScalar(vc.o[2] * (1.0 + p * 0.12)); vongChon.material.opacity = GIAM ? 0.5 : 0.75 * (1 - p); } else vongChon.material.opacity = 0;
+    if (ve3d) ve3d(t); R.render(scene, cam); if (window.datNhan) window.datNhan(cam, tam3);
+    // tự giảm đồ hoạ khi máy chậm: đo mỗi 2,5 giây
+    dem++; tong += dt; if (tong > 2.5) { const fps = dem / tong * (muc === 0 ? 2 : 1); dem = 0; tong = 0; if (tuChon && !bay && fps < 27 && muc > 0) { window.datMuc(muc - 1); if (window.baoMuc) window.baoMuc(true); } }
+  }
+  window.datMuc(2); requestAnimationFrame(ve);
+})();
+
+</script>
+<script>
+(function () {
+'use strict';
+/* Trang Bàn Việc bản 60. Mọi thứ trên trang lấy từ /api/state của Bàn Việc trên máy này (khoá tram): sổ hồ sơ của bàn, file của bàn trong ba ngăn
+   và kệ đã duyệt do máy chủ gửi. Trang không sửa gì trên Drive; đổi trạng thái là kéo file sang ngăn khác trên Drive.
+   Trợ lý ở đây chỉ trả lời bằng phép tính trên dữ liệu đó, không gọi AI và không đọc nội dung file. */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const kd = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+const svg = (d, lop) => '<svg class="i' + (lop ? ' ' + lop : '') + '" viewBox="0 0 24 24">' + d + '</svg>';
+const BUT = '<path d="M4 20h4l10-10-4-4L4 16zM13 7l4 4"/>', DONG_HO = '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>', TICH = '<path d="M5 12l5 5 9-10"/>',
+  DAU = '<circle cx="12" cy="12" r="8"/><path d="M8.500 12.500l2.500 2.500 4.500-5"/>', CANH = '<path d="M12 4l9 16H3zM12 10v5M12 17.500v.010"/>',
+  TAI = '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4"/>', KHIEN = '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>',
+  THU = '<path d="M3 7V5h7l2 2h9v12H3z"/>', HOI = '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.500 10.500h.010M12 10.500h.010M15.500 10.500h.010"/>';
+const TRAM = { lam: ['Đang làm', '1_DangLam', BUT], cho: ['Chờ duyệt', '2_ChoDuyet', DONG_HO], xong: ['Đã xong', '3_DaXong', TICH] };
+const MAU = { cho: '#ffb547', lam: '#5ab4ff', xong: '#8adcff', duyet: '#4be19a', ngoai: '#ffb547', mat: '#8593a3' };
+const NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng luật', ngan: 'Nằm ngoài ba ngăn' };
+
+let S = {}, T = {}, H = { ho: [], le: [], ke: [], nhac: [], co_drive: false };
+let man = 'nay', ho = '', chon = null, khoaVe = '', nhap = { ten: '', kieu: 'duyet' }, clNc = '';
+const gio = () => Date.now() / 1000;
+const ngay = (t) => { if (!t) return ''; const d = new Date(t * 1000), h = new Date(); return d.toDateString() === h.toDateString() ? 'hôm nay' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+const soNgay = (t) => (t ? Math.floor((gio() - t) / 86400) : 0);
+const gioPhut = (t) => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const tenGon = (ten) => String(ten).replace(/\.[0-9a-z]{1,6}$/i, '');
+const hs = (ma) => H.ho.find((h) => h.ma === ma);
+const tt = (k) => (TRAM[k] ? '<span class="tt ' + k + '">' + svg(TRAM[k][2]) + TRAM[k][0] + '</span>' : '<span class="tt cho">' + svg(CANH) + (k === 'mat' ? 'Không còn trên Drive' : 'Ngoài ba ngăn') + '</span>');
+const ttDuyet = '<span class="tt duyet">Đã duyệt</span>';
+let hen = 0; function bao(s) { const b = $('#bao'); b.textContent = s; b.classList.add('mo'); clearTimeout(hen); hen = setTimeout(() => b.classList.remove('mo'), 4200); }
+
+/* ---------- nối với Bàn Việc ---------- */
+async function gui(than) {
+  let j; try { j = await (await fetch('/api/ho-so', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than) })).json(); }
+  catch (e) { bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'); return null; }
+  if (j.loi) { bao(j.loi); if (j.khoa || j.cap_nhat) location.replace(j.cap_nhat ? '/cu' : '/'); return null; }
+  await tai(); return j;
+}
+async function tai() {
+  let s; try { s = await (await fetch('/api/state', { cache: 'no-store' })).json(); } catch (e) { $('#tt-mc').textContent = 'Bàn Việc trên máy này không trả lời'; $('#cham-mc').className = 'cham mat'; return; }
+  const t = s.tram || {};
+  if ((t.khoa && t.khoa.can) || t.giao_dien !== 'moi') return location.replace('/');      // chưa đăng nhập hay chưa được bật: trang cũ lo
+  if (t.ban_moi) return location.replace('/cu');                                         // có bản mới: màn cập nhật nằm ở trang cũ
+  S = s; T = t; H = t.ho_so || H;
+  const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, new Date().toDateString()]);
+  if (k === khoaVe) return; khoaVe = k;
+  if (man === 'ho' && !hs(ho)) man = 'hs';
+  ve();
+}
+function veKhung() {
+  const ten = T.nguoi_dung || T.ten || '', cty = S.name || '', n = (T.noi || {}).tt;
+  document.title = 'Bàn Việc' + (cty ? ' · ' + cty : ''); $('#cty').textContent = cty; $('#ban-ten').textContent = 'Bàn ' + (T.ten || '') + ' · bản ' + (T.phien_ban || '');
+  $('#nguoi-ten').textContent = ten; $('#nguoi-chu').textContent = (ten[0] || '?').toUpperCase();
+  const tl = 'Trợ lý' + (cty ? ' ' + cty.split(/\s+/).slice(0, 2).join(' ') : ''); $('#tl-ten').textContent = tl; $('#tl-nut').textContent = tl;
+  $('#cham-mc').className = 'cham' + (n === 'noi' ? ' ok' : n === 'mat' ? ' mat' : ''); $('#tt-mc').textContent = 'Máy chủ: ' + (n === 'noi' ? 'đang nối' : n === 'mat' ? 'mất kết nối' : 'không rõ');
+  $('#cham-dr').className = 'cham' + (H.co_drive ? ' ok' : ''); $('#tt-dr').textContent = H.co_drive ? 'Drive: máy chủ đã gửi' : 'Drive: chưa có dữ liệu';
+  $('#tt-luc').textContent = T.may_chu_luc ? 'Máy chủ ghi lúc ' + gioPhut(T.may_chu_luc) + ' ' + ngay(T.may_chu_luc) : '';
+  const c = $('#chuong'); c.hidden = !H.nhac.length; c.setAttribute('aria-label', H.nhac.length + ' việc cần xử lý');
+}
+
+/* ---------- chuyển màn ---------- */
+function mo(m, id) {
+  man = m; if (id) { ho = id; chon = null; }
+  document.querySelectorAll('.man').forEach((s) => s.classList.toggle('mo', s.id === 'm-' + m));
+  document.querySelectorAll('#ben [data-man]').forEach((b) => (b.dataset.man === m || (m === 'ho' && b.dataset.man === 'hs')) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const sau = m === 'hs' || m === 'dau'; document.body.classList.toggle('sau', sau);
+  clearTimeout(henDung); window.tamDung3d = false; if (sau) henDung = setTimeout(() => { window.tamDung3d = true; }, 900);   // nền mờ hẳn rồi thì dừng vẽ cho nhẹ máy
+  if (m === 'nay') moTroLy(true, false); else if (!document.body.classList.contains('cl-rong')) moTroLy(false);
+  ve(); nguCanh(true);
+}
+let henDung = 0;
+function ve() { veKhung(); veNay(); veDs(); if (man === 'ho') veHo(); if (man === 'dau') veDau(); nguCanh(true); }
+
+/* ---------- trạng thái một file ---------- */
+function ttTep(t) {                                           // [lớp màu, câu ghi, biểu tượng]
+  if (t.o === 'cho') { const n = soNgay(t.tu); return ['cho', 'chờ duyệt' + (n > 0 ? ' ' + n + ' ngày' : ''), DONG_HO]; }
+  if (t.o === 'lam') return ['lam', 'đang làm', BUT];
+  if (t.o === 'xong') return ['xong', 'đã xong', TICH];
+  return t.o === 'mat' ? ['mat', 'không còn trên Drive', CANH] : ['ngoai', 'nằm ngoài ba ngăn', CANH];
+}
+const tepChinh = (h) => h.tep.find((t) => t.o === 'cho') || h.tep.find((t) => t.o === 'lam') || h.tep[0];
+function cauChinh(h) {
+  const t = tepChinh(h); if (!t) return h.duyet.length ? h.duyet.length + ' bản đã duyệt, chưa gắn file nào của bạn' : 'Chưa gắn file nào';
+  return tenGon(t.ten) + ' ' + ttTep(t)[1];
+}
+
+/* ---------- bìa nổi dùng chung cho Hôm nay và màn của từng hồ sơ ----------
+   Thẻ bên trái là bản trong kệ đã duyệt mà người dùng đã gắn: chỉ ghi ngày, không ghi "hiệu lực".
+   Hồ sơ việc thường không có thẻ bên trái và không có dãy trạng thái. */
+function veHolo(h, trong) {                                   // trong = đang ở màn của hồ sơ này: bấm thẻ là chọn, không chuyển màn
+  const coDuyet = h.kieu === 'duyet', dsD = coDuyet ? h.duyet.slice(0, 2) : [], t0 = tepChinh(h), khac = h.tep.filter((t) => t !== t0), s0 = t0 ? ttTep(t0) : null;
+  const la = (loai, x) => !!chon && chon.loai === loai && chon.id === x.ma;
+  const bam = (loai, x) => (trong ? 'data-' + loai + '="' + x.ma + '" aria-pressed="' + la(loai, x) + '"' : 'data-ho="' + h.ma + '" data-chon-' + loai + '="' + x.ma + '"');
+  const tieu = trong && chon ? (chon.loai === 'duyet' ? h.duyet : h.tep).find((x) => x.ma === chon.id) || t0 : t0;
+  const dem = (x) => h.tep.filter((t) => t.o === x).length, X = [190, 330, 470, 610];
+  const ga = [['lam', TRAM.lam[0], BUT, dem('lam')], ['cho', TRAM.cho[0], DONG_HO, dem('cho')], ['xong', TRAM.xong[0], TICH, dem('xong')], ['duyet', 'Đã duyệt', KHIEN, h.duyet.length]];
+  const toi = (k) => { const x = k === 'duyet' ? h.duyet[0] : h.tep.find((t) => t.o === k); return x ? bam(k === 'duyet' ? 'duyet' : 'tep', x).replace(/ aria-pressed="\w+"/, '') : (trong ? 'disabled' : 'data-ho="' + h.ma + '"'); };
+  const day = (a) => '<path d="' + a + '" fill="none" stroke="rgba(235,244,255,.8)" stroke-width="1.2"/>', cham = (x, y, r, m) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (m || '#fff') + '"/>';
+  let r0 = '';
+  if (!trong) r0 = '<button class="the lq" data-ho="' + h.ma + '">' + svg(THU) + '<span><b>Tài liệu trong hồ sơ</b>(' + h.tep.length + ' file của tôi)</span></button>';
+  else if (khac.length > 1) r0 = '<button class="the lq" ' + bam('tep', khac[0]) + '>' + svg(THU) + '<span><b>' + khac.length + ' file khác của tôi</b>(xem danh sách bên phải)</span></button>';
+  else if (khac.length) r0 = '<button class="the lq" ' + bam('tep', khac[0]) + '>' + svg(TAI) + '<span><b>' + esc(tenGon(khac[0].ten)) + '</b>(' + ttTep(khac[0])[1] + ')</span></button>';
+  return '<div class="holo">' +
+    '<svg class="net" viewBox="0 0 800 380" aria-hidden="true"><ellipse cx="392" cy="336" rx="420" ry="50" fill="url(#g-bong)"/><path d="M34,296 V324 A358,46 0 0 0 750,324 V296 Z" fill="url(#g-than)"/><path d="M34,324 A358,46 0 0 0 750,324" fill="none" stroke="rgba(160,190,225,.16)"/>' +
+    '<ellipse cx="392" cy="296" rx="358" ry="46" fill="url(#g-mat)" stroke="rgba(205,225,248,.3)" stroke-width="1.2"/><ellipse cx="392" cy="294" rx="250" ry="30" fill="none" stroke="rgba(150,205,255,.16)"/></svg>' +
+    '<span class="quang"></span>' +
+    '<span class="bia-o"><button class="bia" ' + (trong ? (t0 ? 'data-tep="' + t0.ma + '"' : 'disabled') : 'data-ho="' + h.ma + '"') + ' aria-label="Hồ sơ ' + h.ma + ', ' + esc(h.ten) + '"><span class="mo"></span>' +
+    '<svg class="vb" viewBox="0 0 240 250" aria-hidden="true"><path d="M22,0 H196 L240,44 V228 A22,22 0 0 1 218,250 H22 A22,22 0 0 1 0,228 V22 A22,22 0 0 1 22,0 Z" fill="url(#g-sang)" stroke="url(#g-vien)" stroke-width="1.8"/><path d="M196,0 L240,44 H208 A12,12 0 0 1 196,32 Z" fill="rgba(236,245,255,.6)" stroke="rgba(255,255,255,.9)" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
+    '<span class="chu">' + svg(TAI) + '<b>' + esc(h.ten) + '</b><i>' + esc(tieu ? tieu.ten : h.ma) + '</i></span></button></span>' +
+    dsD.map((x, i) => '<button class="the t' + i + '" ' + bam('duyet', x) + '><b>' + esc(ngay(x.tu) === 'hôm nay' ? 'Hôm nay' : ngay(x.tu)) + '</b><span>' + (i ? 'Bản duyệt trước' : 'Bản duyệt gần nhất') + '</span><i class="huy">' + svg(TICH) + '</i></button>').join('') + r0 +
+    (t0 ? '<button class="the pl chu-dai ' + s0[0] + '" ' + bam('tep', t0) + '><span class="h1">' + svg(TAI) + '<b>' + esc(tenGon(t0.ten)) + '</b></span><span>(' + s0[1] + ')</span><i class="huy">' + svg(s0[2]) + '</i></button>'
+      : '<span class="the pl chu-dai mat"><span>Chưa gắn file nào của bạn</span></span>') +
+    '<svg class="net" viewBox="0 0 800 380" aria-hidden="true">' + (dsD[0] ? day('M224,71 C252,71 252,104 286,106') + cham(224, 71, 4) : '') + (dsD[1] ? day('M160,197 C204,192 214,152 272,152') + cham(160, 197, 4) : '') +
+    (r0 ? day('M498,84 C530,84 526,42 556,42') + cham(556, 42, 3.5) : '') + day('M504,150 C546,150 552,176 590,176') + cham(590, 176, 4.5, MAU[s0 ? s0[0] : 'mat']) + '</svg>' +
+    (coDuyet ? ga.map((g, i) => '<button class="ga ' + g[0] + (g[3] ? ' co' : ' khong') + '" style="left:' + X[i] + 'px" ' + toi(g[0]) + '><span class="vong">' + svg(g[2]) + '</span><b>' + g[1] + '</b><small>(' + g[3] + ')</small></button>' +
+      (i < 3 ? '<span class="mui" style="left:' + (X[i] + 70) + 'px">' + svg('<path d="M6 7l5 5-5 5M13 7l5 5-5 5"/>') + '</span>' : '')).join('') : '<span class="ghi-buc">Việc thường, không có quy trình duyệt</span>') + '</div>';
+}
+/* đặt bìa nổi vào khoảng trống giữa thanh bên, tấm bên phải, tiêu đề và dải dưới; co theo cỡ cửa sổ */
+function datHolo() {
+  const goc = $('#m-' + man); if (!goc) return; const el = goc.querySelector('.holo'), dd = goc.querySelector('.dau-de'); if (!el || !dd) return;
+  const cl = $('#claude'), ct = goc.querySelector('.ct'), dai = goc.querySelector('.dai,.goi-gan'), trai = 278;
+  const phai = !cl.classList.contains('an') ? (cl.classList.contains('rong') ? innerWidth - Math.min(614, innerWidth * 0.44 + 14) - 12 : innerWidth - cl.offsetWidth - 22) : ct ? innerWidth - ct.offsetWidth - 26 : innerWidth - 20;
+  const tren = dd.getBoundingClientRect().bottom + 4, duoi = (dai || $('#thanh .khung')).getBoundingClientRect().top - (dai ? 8 : 16), s = Math.max(0.5, Math.min((phai - trai) / 800, (duoi - tren) / 380, 1.08));
+  el.style.transform = 'translate(' + Math.round((trai + phai) / 2 - 400 * s) + 'px,' + Math.round(Math.max(tren, (tren + duoi) / 2 - 190 * s)) + 'px) scale(' + s.toFixed(3) + ')';
+}
+addEventListener('resize', datHolo);
+
+/* ---------- 1. Hôm nay ---------- */
+function tenTheoMa(ma) { for (const h of H.ho) for (const t of h.tep) if (t.ma === ma) return t.ten; const x = H.le.find((t) => t.ma === ma); return x ? x.ten : ''; }
+function veNay() {
+  const h = H.ho[0], ten = T.nguoi_dung || T.ten || '', d = new Date(), thu = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][d.getDay()];
+  const phu = [];
+  H.nhac.slice(0, 2).forEach((n) => phu.push([TAI, tenTheoMa(n.ma) || 'Một file trên Drive', NHAC[n.loai] || '', 'Sửa', 'data-lenh="mo-drive" data-tep="' + esc(n.ma) + '" title="' + esc(n.cau || '') + '"']));
+  const tn = (T.tac_nhan || [])[0]; if (tn) phu.push(['<path d="M5 20V10M10 20V4M15 20v-8M20 20V8"/>', 'Trợ lý ' + tn.ten, tn.viec || 'Đang chờ việc', 'Xem', 'data-cu="1"']);
+  if (H.ke[0]) phu.push([DAU, H.ke[0].ten, 'Vào kệ đã duyệt ' + ngay(H.ke[0].tu), 'Lấy về', 'data-lenh="lay" data-tep="' + esc(H.ke[0].ma) + '"']);
+  $('#m-nay').innerHTML = '<div class="dau-de"><p class="chao">Chào ' + esc(ten) + ',</p><h1 class="cau-hoi">' + (h ? 'Tiếp tục công việc của bạn?' : 'Hôm nay bạn làm gì?') + '</h1>' +
+    '<span class="vien-tin">' + svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>') + thu + ', ' + d.toLocaleDateString('vi-VN') + '</span><span class="vien-tin">' + svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>') + (H.nhac.length ? H.nhac.length + ' việc cần xử lý' : 'Không có gì cần xử lý') + '</span></div>' +
+    (h ? veHolo(h, false) : '<div class="trong kinh"><h2>' + (H.co_drive ? 'Chưa có hồ sơ nào' : 'Máy chủ chưa gửi dữ liệu Drive cho bàn này') + '</h2><p>' +
+      (!H.co_drive ? '' : H.le.length ? 'Bạn có ' + H.le.length + ' file trên Drive chưa vào hồ sơ nào. Mở một hồ sơ rồi gắn file vào: Bàn Việc không tự gộp file theo tên.' : 'Máy chủ chưa thấy file nào trong thư mục của bạn trên Drive công ty. Xem mục Để file ở đâu, rồi mở hồ sơ khi đã có file.')
+      + (H.co_drive ? ''
+        : 'Phần này hiện lên sau lượt lấy Drive kế tiếp của máy chủ (15 phút một lần trong giờ làm). Nếu để lâu vẫn vậy, báo người điều hành.') + '</p>' +
+      '<button class="nut chinh" data-man="hs">Mở hồ sơ mới</button> <button class="nut" data-man="dau">Để file ở đâu</button></div>') +
+    '<div class="dai kinh"><div class="chinh2"><span class="bieu">' + svg(THU) + '</span><span class="nd"><b>' + esc(h ? h.ten : 'Chưa có hồ sơ') + '</b><span>' + esc(h ? cauChinh(h) : 'Mở hồ sơ đầu tiên để bắt đầu') + '</span></span>' +
+    (h ? '<button class="nut chinh" data-ho="' + h.ma + '">Làm tiếp' + svg('<path d="M5 12h14M13 6l6 6-6 6"/>') + '</button>' : '<button class="nut chinh" data-man="hs">Mở hồ sơ mới</button>') + '</div>' +
+    (phu.length ? phu.slice(0, 3).map((x) => '<div class="phu">' + svg(x[0]) + '<span class="nd"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></span><button class="nut nho" ' + x[4] + '>' + x[3] + '</button></div>').join('') : '<div class="phu rong">Không có lời nhắc nào từ máy chủ.</div>') + '</div>';
+  datHolo();
+}
+
+/* ---------- danh sách hồ sơ và mở hồ sơ mới ---------- */
+function veDs() {
+  if (document.activeElement && document.activeElement.id === 'hs-ten') return;          // đang gõ tên hồ sơ mới thì không vẽ lại
+  $('#m-hs').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">Hồ sơ của tôi</h1><p class="muted" style="margin-top:8px;max-width:46em">Mỗi hồ sơ có mã riêng và do bạn mở. Bàn Việc không tự gộp file theo tên đối tác: file chỉ vào hồ sơ khi bạn gắn.</p>' +
+    (H.ho.length ? '<ul class="ds-hs">' + H.ho.map((h) => '<li><button data-ho="' + h.ma + '"><span class="ma" style="text-align:center">' + h.ma + '</span><b>' + esc(h.ten) + '</b><span class="muted">' + (h.kieu === 'duyet' ? 'Tài liệu có duyệt' : 'Việc thường') + '</span><span class="muted">' + h.tep.length + ' file' + (h.kieu === 'duyet' ? ', ' + h.duyet.length + ' bản đã duyệt' : '') + '</span></button></li>').join('') + '</ul>' : '<p style="margin-top:20px">Chưa có hồ sơ nào.</p>') +
+    '<form id="hs-moi" class="bang" style="max-width:560px" autocomplete="off"><h2 style="font-size:18px;font-weight:600">Mở hồ sơ mới</h2><label for="hs-ten" class="muted" style="display:block;margin-top:12px">Tên hồ sơ</label><input class="o-nhap" id="hs-ten" maxlength="120" placeholder="Ví dụ: Hợp đồng khách A" value="' + esc(nhap.ten) + '">' +
+    '<div class="chon-kieu">' + [['duyet', 'Tài liệu có duyệt', 'File đi qua ba ngăn Đang làm, Chờ duyệt, Đã xong; bản đã duyệt nằm ở kệ riêng.'], ['viec', 'Việc thường', 'Chỉ có file và việc cần làm, không có quy trình duyệt.']].map((k) => '<label><input type="radio" name="kieu" value="' + k[0] + '"' + (nhap.kieu === k[0] ? ' checked' : '') + '><span><b>' + k[1] + '</b><small>' + k[2] + '</small></span></label>').join('') + '</div>' +
+    '<button class="nut chinh" type="submit">Mở hồ sơ</button></form></div>';
+}
+function veDau() {
+  $('#m-dau').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">Để file ở đâu</h1><p class="muted" style="margin-top:8px;max-width:48em">Bạn làm việc trên Google Drive của công ty. Máy chủ lấy về 15 phút một lần và chỉ đọc: nó không di chuyển, đổi tên hay xoá file của bạn.</p>' +
+    '<div class="cay"><b>01_LamViec_NhanSu</b> / <b>' + esc(T.ten || 'tên bàn của bạn') + '</b>\n   1_DangLam    <i>đang soạn, còn sửa</i>\n   2_ChoDuyet   <i>đã xong phần mình, chờ người duyệt xem</i>\n   3_DaXong     <i>việc của bạn đã xong. Chưa phải đã duyệt</i>\n\n<b>02_BaoCao_DaDuyet</b>   <i>kệ đã duyệt, cả công ty cùng xem</i>\n   HopDong   BaoGia   HoaDon   BaoCao   Khac</div>' +
+    '<h2 style="font-size:17px;font-weight:600;margin-top:20px">Ba điều cần nhớ</h2><ol style="margin:8px 0 0 20px;line-height:1.9;max-width:50em"><li>Đổi trạng thái là kéo file sang ngăn khác trên Drive. Bàn Việc tự cập nhật sau lượt lấy kế tiếp.</li>' +
+    '<li>Tên file theo luật <b>Loai_DoiTac_Ngay</b>, ví dụ <code>HD_KhachA_2026-11-20.docx</code>. Thêm phần ở giữa cũng được: <code>HD_KhachA_PL01_2026-11-20.docx</code>.</li>' +
+    '<li>Chỉ file trong <b>02_BaoCao_DaDuyet</b> mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.</li></ol></div>';
+}
+
+/* ---------- 2. màn của một hồ sơ ---------- */
+function veHo() {
+  const h = hs(ho); if (!h) return; const cu = $('#m-ho .ct'), cuon = cu ? cu.scrollTop : 0, moGan = cu && cu.querySelector('details') ? cu.querySelector('details').open : false;
+  if (!chon || !(chon.loai === 'duyet' ? h.duyet : h.tep).some((x) => x.ma === chon.id)) { const t = tepChinh(h); chon = t ? { loai: 'tep', id: t.ma } : h.duyet[0] ? { loai: 'duyet', id: h.duyet[0].ma } : null; }
+  const con = H.le.concat(h.kieu === 'duyet' ? H.ke.map((x) => Object.assign({ o: 'ke' }, x)) : []);
+  const g = h.goi;
+  $('#m-ho').innerHTML = '<div class="dau-de"><p><button class="lien" data-man="nay">Hôm nay</button> <span class="muted">/</span> <button class="lien" data-man="hs">Hồ sơ</button></p>' +
+    '<div class="dau-ho"><span class="ma">' + h.ma + '</span><h1 class="ten-hs">' + esc(h.ten) + '</h1></div>' +
+    '<span class="vien-tin">' + (h.kieu === 'duyet' ? 'Tài liệu có duyệt' : 'Việc thường') + '</span><button class="vien-tin" data-hoi="vuong">' + svg(HOI) + 'Hồ sơ này đang vướng ở đâu?</button></div>' +
+    veHolo(h, true) +
+    '<aside class="ct kinh" aria-label="Chi tiết hồ sơ"><div class="chi-tiet">' + chiTiet(h) + '</div>' +
+    '<h2>Tất cả trong hồ sơ</h2>' + (h.tep.length + h.duyet.length ? '' : '<p class="muted" style="padding:10px 0">Hồ sơ chưa có file nào. Gắn file ở mục ngay dưới.</p>') +
+    h.tep.map((t) => '<button class="dong" data-tep="' + t.ma + '" aria-pressed="' + (chon && chon.loai === 'tep' && chon.id === t.ma) + '"><span class="nd"><b>' + esc(tenGon(t.ten)) + '</b><small>' + esc(t.ten) + '</small></span>' + tt(t.o) + '</button>').join('') +
+    h.duyet.map((d) => '<button class="dong" data-duyet="' + d.ma + '" aria-pressed="' + (chon && chon.loai === 'duyet' && chon.id === d.ma) + '"><span class="nd"><b>Bản trong kệ từ ' + ngay(d.tu) + '</b><small>' + esc(d.ten) + '</small></span>' + ttDuyet + '</button>').join('') +
+    '<details' + (moGan ? ' open' : '') + ' style="margin-top:18px"><summary style="cursor:pointer;font-weight:600;font-size:16px">Gắn thêm file (' + con.length + ' file chưa vào hồ sơ nào)</summary>' +
+    (con.length ? con.slice(0, 60).map((t) => '<div class="dong"><span class="nd"><b>' + esc(tenGon(t.ten)) + '</b><small>' + (t.o === 'ke' ? 'Kệ đã duyệt' + (t.nhom ? ', ' + esc(t.nhom) : '') : TRAM[t.o] ? 'Ngăn ' + TRAM[t.o][1] : 'Ngoài ba ngăn') + ', từ ' + ngay(t.tu) + '</small></span><button class="nut nho" data-lenh="gan" data-tep="' + esc(t.ma) + '">Gắn</button></div>').join('') : '<p class="muted" style="padding:10px 0">Không còn file nào chưa gắn.</p>') + '</details>' +
+    '<div class="doi"><h2>Dòng đời hồ sơ</h2><ol>' + h.doi.map((d) => '<li><b>' + ngay(d[0]) + '</b><span>' + esc(d[1]) + '</span></li>').join('') + '</ol></div></aside>' +
+    (g ? '<div class="goi-gan kinh"><span class="nd"><b>' + esc(g.ten) + '</b> ' + (g.o === 'ke' ? 'trong kệ đã duyệt' : TRAM[g.o] ? 'trong ngăn ' + TRAM[g.o][1] : 'trên Drive của bạn') + ' có tên gần giống.<br><span class="muted">Bàn Việc chỉ gợi ý, không tự gắn. File này có thuộc hồ sơ ' + h.ma + ' không?</span></span><button class="nut nho" data-lenh="gan" data-tep="' + esc(g.ma) + '">Gắn vào hồ sơ</button><button class="nut nho" data-lenh="bo-goi" data-tep="' + esc(g.ma) + '">Không phải</button></div>' : '');
+  $('#m-ho .ct').scrollTop = cuon; datHolo();
+}
+function chiTiet(h) {
+  if (!chon) return '<h2>Hồ sơ trống</h2><p class="ghi">Gắn file của bạn, hay một bản trong kệ đã duyệt, ở mục “Gắn thêm file” bên dưới.</p>';
+  if (chon.loai === 'duyet') { const d = h.duyet.find((x) => x.ma === chon.id);
+    return '<h2>Bản đã duyệt</h2><p class="ten">' + esc(d.ten) + '</p><p>' + ttDuyet + ' <span class="muted">có trong kệ đã duyệt' + (d.nhom ? ' (' + esc(d.nhom) + ')' : '') + ' từ ' + ngay(d.tu) + '</span></p><div class="hang"><button class="nut chinh" data-lenh="lay" data-tep="' + esc(d.ma) + '">Lấy về máy</button><button class="nut" data-lenh="mo-drive" data-tep="' + esc(d.ma) + '">Mở trên Drive</button><button class="nut" data-lenh="go" data-tep="' + esc(d.ma) + '">Gỡ khỏi hồ sơ</button></div>' +
+      '<p class="ghi">Bàn Việc chỉ ghi nhận ngày bản này vào kệ. Nó không kết luận bản nào đang có hiệu lực; cần chắc thì hỏi người duyệt.</p>'; }
+  const t = h.tep.find((x) => x.ma === chon.id), n = soNgay(t.tu);
+  return '<h2>File của tôi</h2><p class="ten">' + esc(t.ten) + '</p><p>' + tt(t.o) + ' <span class="muted">' + (TRAM[t.o] ? 'trong ngăn ' + TRAM[t.o][1] + ' từ ' + ngay(t.tu) + (t.o === 'cho' && n > 0 ? ', đã ' + n + ' ngày' : '') : t.o === 'mat' ? 'lượt lấy Drive gần nhất không thấy file này' : 'kéo vào một trong ba ngăn trên Drive') + '</span></p>' +
+    '<div class="hang">' + (t.o === 'mat' ? '' : '<button class="nut chinh" data-lenh="mo-drive" data-tep="' + esc(t.ma) + '">Mở trên Drive</button>') + (t.o === 'cho' ? '<button class="nut" data-hoi="nhac">Soạn tin nhắc người duyệt</button>' : '') + '<button class="nut" data-lenh="go" data-tep="' + esc(t.ma) + '">Gỡ khỏi hồ sơ</button></div>' +
+    '<p class="ghi">Muốn đổi trạng thái thì kéo file sang ngăn khác trên Drive. Máy chủ chỉ đọc Drive, và Bàn Việc tự cập nhật sau lượt lấy kế tiếp (15 phút một lần).' + (t.o === 'xong' && h.kieu === 'duyet' ? ' Đã xong là việc của bạn đã xong, chưa phải đã duyệt.' : '') + '</p>';
+}
+
+/* ---------- 3. trợ lý theo ngữ cảnh: chỉ tính trên dữ liệu của bàn ---------- */
+const hsNc = () => (man === 'ho' ? hs(ho) : H.ho[0]);
+function tenNc() { const h = hsNc(); return man === 'hs' || man === 'dau' || !h ? 'Đang xem: các hồ sơ của bạn' : 'Đang xem: ' + h.ma + ' ' + h.ten; }
+const moiTep = () => H.ho.reduce((a, h) => a.concat(h.tep.map((t) => Object.assign({ hs: h.ma }, t))), []).concat(H.le);
+const GOI = {
+  ho: [['vuong', 'Hồ sơ này đang vướng ở đâu?', CANH], ['hl', 'Bản nào đang có hiệu lực?', '<path d="M12 4v16M5 8h14M5 8l-2.500 6a3 3 0 005 0zM19 8l-2.500 6a3 3 0 005 0zM8 20h8"/>'], ['nhac', 'Soạn tin nhắc người duyệt', HOI], ['tom', 'Tóm tắt hồ sơ này', TAI]],
+  viec: [['vuong', 'Hồ sơ này đang vướng ở đâu?', CANH], ['tom', 'Tóm tắt hồ sơ này', TAI]],
+  ds: [['truoc', 'Hôm nay tôi nên làm gì trước?', TICH], ['lau', 'File nào chờ duyệt lâu nhất?', DONG_HO]],
+};
+const nutHs = (ma) => '<div class="hang"><button class="nut nho chinh" data-ho="' + ma + '">Mở ' + ma + '</button></div>';
+const TRA = {
+  truoc: () => { const n = H.nhac[0]; if (n) return esc(n.cau || NHAC[n.loai] || '') + '<div class="hang"><button class="nut nho chinh" data-lenh="mo-drive" data-tep="' + esc(n.ma) + '">Mở file trên Drive</button></div>';
+    const c = moiTep().filter((t) => t.o === 'cho').sort((a, b) => a.tu - b.tu)[0]; return c ? 'Không có lời nhắc nào từ máy chủ. File chờ duyệt lâu nhất là <b>' + esc(c.ten) + '</b>, từ ' + ngay(c.tu) + '.' + (c.hs ? nutHs(c.hs) : '') : 'Không có lời nhắc nào và không có file nào đang chờ duyệt.'; },
+  lau: () => { const c = moiTep().filter((t) => t.o === 'cho').sort((a, b) => a.tu - b.tu)[0]; return c ? '<b>' + esc(c.ten) + '</b>, vào ngăn 2_ChoDuyet ' + ngay(c.tu) + (soNgay(c.tu) > 0 ? ', đã ' + soNgay(c.tu) + ' ngày' : '') + '.' + (c.hs ? nutHs(c.hs) : ' File này chưa vào hồ sơ nào.') : 'Bạn không có file nào trong ngăn 2_ChoDuyet.'; },
+  vuong: () => { const h = hsNc(); if (!h) return 'Bạn chưa có hồ sơ nào.'; const c = h.tep.filter((t) => t.o === 'cho').sort((a, b) => a.tu - b.tu)[0], l = h.tep.filter((t) => t.o === 'lam'), x = h.tep.filter((t) => t.o === '' || t.o === 'mat');
+    if (x.length) return '<b>' + esc(x[0].ten) + '</b> ' + (x[0].o === 'mat' ? 'không còn thấy trên Drive.' : 'đang nằm ngoài ba ngăn. Kéo nó vào 1_DangLam, 2_ChoDuyet hay 3_DaXong.');
+    if (c) return '<b>' + esc(c.ten) + '</b> ở ngăn 2_ChoDuyet từ ' + ngay(c.tu) + (soNgay(c.tu) > 0 ? ', đã ' + soNgay(c.tu) + ' ngày' : '') + '. Bước kế là chờ, hoặc nhắc người duyệt.<div class="hang"><button class="nut nho chinh" data-hoi="nhac">Soạn tin nhắc người duyệt</button></div>';
+    if (l.length) return l.length + ' file còn ở ngăn 1_DangLam, chưa đưa sang Chờ duyệt: ' + l.slice(0, 3).map((t) => esc(t.ten)).join(', ') + '.';
+    if (!h.tep.length) return 'Hồ sơ chưa có file nào của bạn. Gắn file ở mục “Gắn thêm file”.';
+    return h.kieu === 'duyet' ? (h.duyet.length ? 'Các file của bạn đều đã xong, và hồ sơ đã gắn ' + h.duyet.length + ' bản trong kệ đã duyệt.' : 'Các file của bạn đều đã xong, nhưng hồ sơ chưa gắn bản nào trong kệ đã duyệt.') : 'Các file của hồ sơ đều đã xong.'; },
+  nhac: () => { const h = hsNc(), c = h && h.tep.filter((t) => t.o === 'cho').sort((a, b) => a.tu - b.tu)[0]; if (!c) return 'Hồ sơ này không có file nào đang ở ngăn 2_ChoDuyet.';
+    return 'Tin nhắn soạn sẵn, bạn tự gửi qua Zalo hoặc email:<div class="nhap" id="tin-nhac">Anh/chị xem giúp em ' + esc(tenGon(c.ten)) + ' của hồ sơ ' + esc(h.ten) + ' (' + h.ma + '). File ' + esc(c.ten) + ' em để trong ngăn 2_ChoDuyet từ ngày ' + ngay(c.tu) + '. Em cảm ơn.</div><div class="hang"><button class="nut nho chinh" id="chep">Chép tin nhắn</button></div>'; },
+  hl: () => { const h = hsNc(), d = h && h.duyet[0]; return 'Tôi không kết luận được bản nào đang có hiệu lực: Bàn Việc chỉ ghi nhận ngày một bản vào kệ đã duyệt.' + (d ? ' Trong hồ sơ này, bản vào kệ gần nhất là <b>' + esc(d.ten) + '</b> (' + ngay(d.tu) + ').' : ' Hồ sơ này chưa gắn bản nào trong kệ đã duyệt.') + ' Cần chắc thì hỏi người duyệt.'; },
+  tom: () => { const h = hsNc(); if (!h) return 'Bạn chưa có hồ sơ nào.'; return 'Hồ sơ ' + h.ma + ' “' + esc(h.ten) + '”: ' + h.tep.length + ' file của bạn' + (h.kieu === 'duyet' ? ', ' + h.duyet.length + ' bản trong kệ đã duyệt' : ', không có quy trình duyệt') + '.' + (h.doi[0] ? ' Sự kiện mới nhất (' + ngay(h.doi[0][0]) + '): ' + esc(h.doi[0][1]) : ''); },
+};
+function nguCanh(giu) {
+  const nc = tenNc(); $('#cl-nc').textContent = nc; if (giu && nc === clNc) return; clNc = nc;
+  const h = hsNc(), k = (man === 'ho' || man === 'nay') && h ? (h.kieu === 'duyet' ? 'ho' : 'viec') : 'ds';
+  $('#cl-ds').innerHTML = '<h3>Gợi ý cho bạn</h3><div class="goi">' + GOI[k].concat(k === 'ds' ? [] : GOI.ds).map((g) => '<button data-hoi="' + g[0] + '">' + svg(g[2]) + g[1] + svg('<path d="M9 6l6 6-6 6"/>') + '</button>').join('') + '</div>';
+}
+function moTroLy(b, rong) {
+  $('#claude').classList.toggle('an', !b); document.body.classList.toggle('cl-mo', b);
+  if (rong !== undefined || !b) { const r = b && !!rong; $('#claude').classList.toggle('rong', r); document.body.classList.toggle('cl-rong', r); $('#cl-rong').setAttribute('aria-pressed', r); }
+  if (b) nguCanh(true);
+  datHolo(); setTimeout(datHolo, 330);
+}
+function hoi(ma) {
+  moTroLy(true, true); const ds = $('#cl-ds'), cau = (GOI.ho.concat(GOI.ds).find((g) => g[0] === ma) || [0, ''])[1];
+  ds.insertAdjacentHTML('beforeend', '<div class="hoi-toi">' + esc(cau) + '</div><div class="tra">' + (TRA[ma] ? TRA[ma]() : '') + '</div>'); ds.scrollTop = ds.scrollHeight;
+}
+
+/* ---------- tìm trong hồ sơ và file của tôi ---------- */
+function tim() {
+  const q = kd($('#o').value).split(/\s+/).filter(Boolean), kq = $('#kq'); if (!q.length) { kq.classList.remove('mo'); return; }
+  const ds = [], khop = (s) => q.every((x) => kd(s).includes(x));
+  H.ho.forEach((h) => { if (khop(h.ma + ' ' + h.ten)) ds.push('<button type="button" role="option" data-ho="' + h.ma + '"><span class="nd"><b>' + h.ma + '</b> ' + esc(h.ten) + '<small>Hồ sơ</small></span></button>');
+    h.duyet.forEach((d) => { if (khop(d.ten + ' ' + h.ten)) ds.push('<button type="button" role="option" data-ho="' + h.ma + '" data-chon-duyet="' + d.ma + '"><span class="nd">' + esc(d.ten) + '<small>' + h.ma + ', kệ đã duyệt từ ' + ngay(d.tu) + '</small></span>' + ttDuyet + '</button>'); });
+    h.tep.forEach((t) => { if (khop(t.ten + ' ' + h.ten)) ds.push('<button type="button" role="option" data-ho="' + h.ma + '" data-chon-tep="' + t.ma + '"><span class="nd">' + esc(t.ten) + '<small>' + h.ma + '</small></span>' + tt(t.o) + '</button>'); }); });
+  H.le.forEach((t) => { if (khop(t.ten)) ds.push('<button type="button" role="option" data-lenh="mo-drive" data-tep="' + esc(t.ma) + '"><span class="nd">' + esc(t.ten) + '<small>Chưa vào hồ sơ nào. Bấm để mở trên Drive</small></span>' + tt(t.o) + '</button>'); });
+  H.ke.forEach((t) => { if (khop(t.ten)) ds.push('<button type="button" role="option" data-lenh="lay" data-tep="' + esc(t.ma) + '"><span class="nd">' + esc(t.ten) + '<small>Kệ đã duyệt, từ ' + ngay(t.tu) + '. Bấm để lấy về máy</small></span>' + ttDuyet + '</button>'); });
+  kq.innerHTML = ds.length ? ds.slice(0, 8).join('') : '<p>Không thấy trong hồ sơ, file của bạn và kệ đã duyệt. Tìm trong cả kho công ty thì dùng <a class="lien" href="/cu">giao diện cũ</a>.</p>';
+  const dau = kq.querySelector('button'); if (dau) dau.classList.add('dau-tien'); kq.classList.add('mo');
+}
+$('#o').addEventListener('input', tim);
+$('#thanh').addEventListener('submit', (e) => { e.preventDefault(); if (!$('#o').value.trim()) return $('#o').focus(); tim(); const b = $('#kq button'); if (b) b.click(); });
+
+/* ---------- bấm ---------- */
+async function lenh(b) {
+  const l = b.dataset.lenh, tep = b.dataset.tep;
+  if (l === 'mo-drive') { const j = await gui({ lenh: l, tep }); if (j) bao('Đã mở file trong trình duyệt.'); return; }
+  if (l === 'lay') { b.disabled = true; const j = await gui({ lenh: l, tep }); if (!j) { b.disabled = false; return; } bao('Đã xin máy chủ. File sẽ về thư mục Tài liệu nhận của bạn.');
+    for (let i = 0; i < 14; i++) { await new Promise((r) => setTimeout(r, 2500)); let t = {}; try { t = await (await fetch('/api/tra?ma=' + encodeURIComponent(j.ma), { cache: 'no-store' })).json(); } catch (e) { /* thử lại ở vòng sau */ } if (t.chinh) { bao(t.chinh); break; } } return; }
+  if (l === 'gan' || l === 'go' || l === 'bo-goi') { const j = await gui({ lenh: l, hs: ho, tep }); if (j) bao(l === 'gan' ? 'Đã gắn vào hồ sơ ' + ho + '.' : l === 'go' ? 'Đã gỡ khỏi hồ sơ. File trên Drive không đổi gì.' : 'Sẽ không gợi ý file này cho hồ sơ ' + ho + ' nữa.'); }
+}
+document.addEventListener('click', (e) => {
+  const q = (s) => e.target.closest(s); let b;
+  if (!q('#them') && !q('#nut-them')) $('#them').classList.remove('mo');
+  if (!q('#thanh')) $('#kq').classList.remove('mo');
+  if ((b = q('[data-lenh]'))) { $('#kq').classList.remove('mo'); return lenh(b); }
+  if (q('[data-cu]')) return location.assign('/cu');
+  if ((b = q('[data-hoi]'))) return hoi(b.dataset.hoi);
+  if ((b = q('[data-ho]'))) { mo('ho', b.dataset.ho); if (b.dataset.chonTep) chon = { loai: 'tep', id: b.dataset.chonTep }; if (b.dataset.chonDuyet) chon = { loai: 'duyet', id: b.dataset.chonDuyet }; veHo(); $('#kq').classList.remove('mo'); $('#o').value = ''; return; }
+  if ((b = q('[data-man]'))) { $('#them').classList.remove('mo'); return mo(b.dataset.man); }
+  if ((b = q('[data-tep]'))) { chon = { loai: 'tep', id: b.dataset.tep }; return veHo(); }
+  if ((b = q('[data-duyet]'))) { chon = { loai: 'duyet', id: b.dataset.duyet }; return veHo(); }
+  if (q('#chuong')) return hoi('truoc');
+  if (q('#nut-claude')) return moTroLy(true, !$('#claude').classList.contains('rong') || $('#claude').classList.contains('an'));
+  if (q('#cl-rong')) return moTroLy(true, !$('#claude').classList.contains('rong'));
+  if (q('#cl-dong')) return moTroLy(false);
+  if (q('#nut-them')) { const m = $('#them').classList.toggle('mo'); return $('#nut-them').setAttribute('aria-expanded', m); }
+  if (q('#chep')) { const s = $('#tin-nhac').textContent; (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => bao('Đã chép tin nhắn.'), () => bao('Không chép được. Bôi đen tin nhắn rồi chép tay.')); }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'hs-ten') nhap.ten = e.target.value; if (e.target.name === 'kieu') nhap.kieu = e.target.value; });
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'hs-moi') return; e.preventDefault(); if (document.activeElement) document.activeElement.blur();
+  const j = await gui({ lenh: 'mo', ten: nhap.ten, kieu: nhap.kieu }); if (!j) return; nhap = { ten: '', kieu: 'duyet' }; bao('Đã mở hồ sơ ' + j.ma + '. Gắn file vào ở mục “Gắn thêm file”.'); mo('ho', j.ma);
+});
+addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('#kq').classList.contains('mo')) $('#kq').classList.remove('mo'); else if ($('#claude').classList.contains('rong')) moTroLy(man === 'nay', false); });
+addEventListener('pointermove', (e) => { window.lech3d = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; });
+window.lechKhung = () => 0; window.lechDoc = () => 0; window.chonVung = window.sangNhan = function () {}; window.baoMuc = function () {};
+try { sessionStorage.removeItem('gd-moi'); } catch (e) { /* không có sessionStorage thì thôi */ }
+moTroLy(true, false); if (window.bayToi) window.bayToi('vp', true);
+tai(); setInterval(tai, 5000);
+})();
+</script>
+</body></html>

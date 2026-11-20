@@ -482,6 +482,22 @@ Công ty/
 - **File chạy được không về máy chủ.** Lệnh kéo và lệnh liệt kê có `--exclude "*.{exe,bat,js,msi,...}" --ignore-case` theo `tai_lieu.DUOI_CHAY` (cùng danh sách mục lục bỏ qua): file đó không nằm trên máy chủ, không có mã trong `_ma.json` nên dán link cũng không lấy.
 - Giấy tờ nhạy cảm, file tạm theo đúng luật của mục lục (§10, §18).
 
+## 17b. Ba ngăn, kệ đã duyệt và hồ sơ của từng bàn (bản 60, từ 20/11/2026)
+
+Thêm vào mục 17a, không đổi gì đã có. Máy chủ vẫn chỉ đọc Drive: không di chuyển, đổi tên hay xoá file của nhân sự.
+
+**Máy chủ gửi cho từng bàn.** `ban-nay.json` trong hộp thư của bàn có thêm hai khoá; Bàn Việc 59 bỏ qua chúng.
+
+- `drive`: `{"tep": [...], "nhac": [...], "ke": [...]}`, tính từ bảng mã của lượt kéo gần nhất (`_ma.json`) và sổ mốc `Luu-tru\_Drive\_nhac.json`.
+  - `tep`: file của chính bàn đó trong `01_LamViec_NhanSu/<bàn>`: `{"ma": mã Drive, "ten", "ngan": "lam" | "cho" | "xong" | "" (nằm ngoài ba ngăn), "duong", "tu"}`. `tu` là lúc máy chủ thấy file ở chỗ đó lần đầu, tính theo mã nên đổi tên không mất mốc; kéo sang ngăn khác thì tính lại.
+  - `nhac`: lời nhắc cho bàn đó: `{"ma", "loai": "ngan" | "ten" | "cho", "cau"}` (nằm ngoài ba ngăn; tên chưa theo luật `Loai_DoiTac_Ngay`, cho thêm phần ở giữa; ở `2_ChoDuyet` quá 3 ngày).
+  - `ke`: file trong `02_BaoCao_DaDuyet` mà `drive_chung` ghi là chung: `{"ma", "ten", "nhom", "tu"}`. Máy chủ chỉ ghi ngày, không suy ra bản nào đang có hiệu lực.
+  - Mỗi danh sách nhiều nhất 300 mục, mới nhất trước. Không có file của bàn khác.
+- `giao_dien`: `"moi"` khi tên bàn nằm trong `giao_dien_moi` của `cau-hinh.json`. Chỉ bàn có cờ này (và không phải bàn kế toán) mới được Bàn Việc 60 đưa trang mới; người dùng không tự bật được. Giao diện cũ luôn có ở `/cu`.
+
+**Bàn ghi sổ hồ sơ.** `_hop-thu\ho-so.json` do Bàn Việc 60 ghi: `{"v": 1, "ke": số đã cấp, "ho": {"HS-0001": {"ten", "kieu": "duyet" | "viec", "mo", "tep": [{"ma", "ten", "o"}], "bo": [mã không gợi ý nữa], "doi": [[lúc, lời]]}}}`.
+Mã hồ sơ cấp theo từng bàn. File chỉ vào hồ sơ khi người dùng gắn, và chỉ gắn được mã máy chủ đã kể trong `drive`; Bàn Việc chỉ gợi ý file có tên gần giống, không tự gắn. Bản đã duyệt là một mục của `ke` người dùng gắn vào hồ sơ. Máy chủ chưa đọc file này.
+
 ## 18. Phân quyền giấy tờ theo mảng
 
 - `cau-hinh.json` của máy chủ: `"phan_quyen": {"<tên bàn>": "*" | ["<mục>", ...]}`, đọc lại mỗi phiếu xin. Mục là tên trong `tai_lieu.LOAI` (`Hợp đồng`, `Hoá đơn`...) hay tên nhóm `Chứng từ` (Hoá đơn, Phiếu thu chi, Phiếu cân, Công nợ).
