@@ -2,7 +2,7 @@
    Cùng một ngôn ngữ với trang máy chủ: công ty bên trái, cột việc bên phải. Cột có ba thẻ: giấy tờ (gửi lên, lấy về, kệ giấy đã lấy),
    việc được giao (đường việc ba ga), và máy này (tình trạng, trợ lý, nhật ký). Gửi một file thì tấm phiếu bay từ ô thả về kho hồ sơ
    trong văn phòng; lấy được một file thì tấm phiếu bay từ kho về kệ. Cục nam châm ngồi ở ô thả đổi nét mặt theo việc đang làm. */
-[data-tram] .palbtn,[data-tram] #mode-link,[data-tram] .console,[data-tram] .card .thao,[data-tram] .card form,[data-tram] .card .up,[data-tram] .card .up+.fine,[data-tram] .mach{display:none}
+[data-tram] .palbtn,[data-tram] #mode-link,[data-tram] #dn-link,[data-tram] .console,[data-tram] .card .thao,[data-tram] .card form,[data-tram] .card .up,[data-tram] .card .up+.fine,[data-tram] .mach{display:none}
 .viec .the #tv-so{background:var(--accent);color:var(--on-accent)}
 .chao{margin:2px 0 18px}
 .chao h2{margin:0;font-family:var(--display);}

@@ -100,9 +100,9 @@
 .tk-anh svg{width:24px;height:24px;fill:currentColor}
 .tk-mui{width:12px;height:12px;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tk-bang{position:absolute;right:0;top:calc(100% + 10px);z-index:40;min-width:216px;padding:6px;display:flex;flex-direction:column;gap:2px;border-radius:10px;background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.3)}
-.tk-bang #btn-nen,.tk-bang #mode-link{display:flex;align-items:center;gap:10px;width:auto;height:36px;padding:0 10px;border:0;border-radius:7px;background:none;font:inherit;font-size:13.5px;color:var(--fg);text-decoration:none;cursor:pointer;white-space:nowrap}
+.tk-bang #btn-nen,.tk-bang #mode-link,.tk-bang #dn-link{display:flex;align-items:center;gap:10px;width:auto;height:36px;padding:0 10px;border:0;border-radius:7px;background:none;font:inherit;font-size:13.5px;color:var(--fg);text-decoration:none;cursor:pointer;white-space:nowrap}
 .tk-bang #mode-link[hidden]{display:none}
-.tk-bang #btn-nen:hover,.tk-bang #mode-link:hover{background:var(--hover)}
+.tk-bang #btn-nen:hover,.tk-bang #mode-link:hover,.tk-bang #dn-link:hover{background:var(--hover)}
 .tk-bang #btn-nen svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tk-bang #btn-nen::after{content:attr(title)}
 [data-tram] #btn-tk{display:none}

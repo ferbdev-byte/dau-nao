@@ -773,7 +773,7 @@ html.lenis,html.lenis body{height:auto}
    Cùng một ngôn ngữ với trang máy chủ: công ty bên trái, cột việc bên phải. Cột có ba thẻ: giấy tờ (gửi lên, lấy về, kệ giấy đã lấy),
    việc được giao (đường việc ba ga), và máy này (tình trạng, trợ lý, nhật ký). Gửi một file thì tấm phiếu bay từ ô thả về kho hồ sơ
    trong văn phòng; lấy được một file thì tấm phiếu bay từ kho về kệ. Cục nam châm ngồi ở ô thả đổi nét mặt theo việc đang làm. */
-[data-tram] .palbtn,[data-tram] #mode-link,[data-tram] .console,[data-tram] .card .thao,[data-tram] .card form,[data-tram] .card .up,[data-tram] .card .up+.fine,[data-tram] .mach{display:none}
+[data-tram] .palbtn,[data-tram] #mode-link,[data-tram] #dn-link,[data-tram] .console,[data-tram] .card .thao,[data-tram] .card form,[data-tram] .card .up,[data-tram] .card .up+.fine,[data-tram] .mach{display:none}
 .viec .the #tv-so{background:var(--accent);color:var(--on-accent)}
 .chao{margin:2px 0 18px}
 .chao h2{margin:0;font-family:var(--display);}
@@ -1715,9 +1715,9 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 .tk-anh svg{width:24px;height:24px;fill:currentColor}
 .tk-mui{width:12px;height:12px;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tk-bang{position:absolute;right:0;top:calc(100% + 10px);z-index:40;min-width:216px;padding:6px;display:flex;flex-direction:column;gap:2px;border-radius:10px;background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.3)}
-.tk-bang #btn-nen,.tk-bang #mode-link{display:flex;align-items:center;gap:10px;width:auto;height:36px;padding:0 10px;border:0;border-radius:7px;background:none;font:inherit;font-size:13.5px;color:var(--fg);text-decoration:none;cursor:pointer;white-space:nowrap}
+.tk-bang #btn-nen,.tk-bang #mode-link,.tk-bang #dn-link{display:flex;align-items:center;gap:10px;width:auto;height:36px;padding:0 10px;border:0;border-radius:7px;background:none;font:inherit;font-size:13.5px;color:var(--fg);text-decoration:none;cursor:pointer;white-space:nowrap}
 .tk-bang #mode-link[hidden]{display:none}
-.tk-bang #btn-nen:hover,.tk-bang #mode-link:hover{background:var(--hover)}
+.tk-bang #btn-nen:hover,.tk-bang #mode-link:hover,.tk-bang #dn-link:hover{background:var(--hover)}
 .tk-bang #btn-nen svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tk-bang #btn-nen::after{content:attr(title)}
 [data-tram] #btn-tk{display:none}
@@ -2209,7 +2209,7 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
       <button type="button" class="attn" id="attn" hidden></button>
       <p class="now"><span id="date">Thứ Năm 12/11</span><b id="clock">07:20</b></p>
       <details class="tk" id="tk"><summary aria-label="Tuỳ chọn" title="Tuỳ chọn"><i class="tk-anh" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="7.500" r="3.400"/><path d="M3.300 18.500c.600-4.200 3.200-6 6.700-6s6.100 1.800 6.700 6z"/></svg></i><svg class="tk-mui" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 4.500L6 8l3.500-3.500"/></svg></summary>
-        <div class="tk-bang"><button type="button" class="btn ico" id="btn-nen" aria-label="Đổi nền"></button><a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a></div></details>
+        <div class="tk-bang"><button type="button" class="btn ico" id="btn-nen" aria-label="Đổi nền"></button><a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a><a href="/dang-nhap" id="dn-link" hidden>Mật khẩu và đăng xuất</a></div></details>
     </div>
   </header>
 
@@ -4189,6 +4189,7 @@ if(live){
   $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối Syncthing. Mỗi gói dữ liệu bay về kho hồ sơ diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Phòng Báo Cáo tự lập báo cáo mỗi sáng 7h35.';
   askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';
   applyLive(LIVE,true);setTimeout(poll,2000);
+  if(!LIVE.tram)$('dn-link').hidden=false;      /* mật khẩu trang điều hành chỉ có trên máy host, không có trên Bàn Việc */
 }
 if(LOCAL){const ml=$('mode-link');ml.hidden=false;if(!live){ml.textContent='Về bản trực tiếp';ml.href='#'}
   ml.addEventListener('click',e=>{e.preventDefault();location.hash=live?'mo-phong':'';location.reload()})}
@@ -5186,6 +5187,8 @@ if(window.Lenis&&!matchMedia('(prefers-reduced-motion:reduce)').matches){try{
     const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+1)return true}return false}})}catch(e){}}
 requestAnimationFrame(loop);
 }
+/* trang điều hành đã có mật khẩu mà phiên hết hạn hay đã đăng xuất: lệnh bị trả 401 kèm X-Can-Dang-Nhap, trang chuyển sang đăng nhập */
+{const f0=window.fetch.bind(window);window.fetch=(...a)=>f0(...a).then(r=>{if(r.status===401&&r.headers.get('X-Can-Dang-Nhap')==='1')location.href='/dang-nhap';return r})}
 (async()=>{
   const local=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);let s=null;
   if(local&&location.hash!=='#mo-phong'){try{const r=await fetch('/api/state?since=0',{cache:'no-store'});if(r.ok)s=await r.json()}catch(e){}}
