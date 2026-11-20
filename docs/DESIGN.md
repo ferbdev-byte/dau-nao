@@ -129,3 +129,16 @@ Trang `van-phong/thu-3d.html`, máy chủ phục vụ ở `/thu-3d`. Mở thẳn
 - Không nối được máy chủ (mở bằng file) thì trang là bản mô phỏng: bàn tên A, B, C, nhãn "Mô phỏng". Nút "Chạy thử (mô phỏng)" luôn ghi rõ là mô phỏng, kể cả khi trang đang đọc việc thật; chỉ lúc chạy thử máy quay mới tự dẫn đường.
 - Giảm hiệu ứng: bỏ bụi, bóng đổ động, hậu kỳ, bay máy quay và vệt sáng; trạng thái vẫn đổi đúng. Tự bật khi `prefers-reduced-motion` hoặc khi máy chạy dưới 24 khung hình mỗi giây vài giây liền. Lúc yên trang vẽ 30 khung hình mỗi giây, tab ẩn thì dừng vẽ, mật độ điểm ảnh tối đa 1.5.
 - Không tạo được WebGL hoặc mất ngữ cảnh WebGL thì hiện ảnh tĩnh của trụ sở kèm một dòng báo.
+
+## Khung mới của trang máy chủ (từ 20/11/2026)
+
+Trang máy chủ ở nền tối khoác lớp `tc` trên `<html>` (bản mô phỏng thêm `tc-mp`). Mọi luật của khung nằm trong ba file `css/tc-khung.css`, `css/tc-cot.css`, `css/tc-so.css`, đều viết dưới `.tc`, nên Bàn Việc, nền sáng và lớp `hq` cũ không đổi gì.
+
+- Bộ màu cố định: nền `#17191C`, mặt `#292C30`, mặt nổi `#34373C`, nhấn `#B99B70`, chữ `#E9E5DE` và `#A8A7A3`, tốt `#739A85`, cảnh báo `#C5A16C`, lỗi `#C96D72`. Chữ giao diện là Be Vietnam Pro; riêng tên công ty ở thanh bên dùng Cormorant Garamond. Ngoài phần khung (thanh bên, đầu trang, Tổng quan), chữ báo lỗi và báo tốt dùng sắc sáng hơn của chính hai màu đó (`#D9898D`, `#86AD98`) để đủ tương phản 4.5:1 trên mặt `#292C30`.
+- Khi nào khoác: `TC = trang máy chủ và nền tối và localStorage bls-khung khác "cu"`. Mở trang với `?khung=cu` thì về lớp `hq` như trước (đường quay lui, trình duyệt nhớ), `?khung=moi` dùng lại khung mới. Lần đầu có khung mới, trang bỏ lựa chọn nền đã lưu để nền than chì là mặc định; sau đó nút Đổi nền vẫn dùng như trước, nền sáng là giao diện sáng cũ.
+- Thanh bên: nút `#btn-gon` thu gọn còn 68 px (chuột, bàn phím, chạm), nhớ trong `bls-gon`. Thu gọn thì tên mục hiện cạnh biểu tượng khi rê chuột hoặc khi bàn phím đi tới. Màn từ 1100 đến 1180 px tự thu gọn; mở ra thì thanh bên nổi trên nội dung, bấm lớp che `#tc-che` hoặc Esc để đóng. Chân thanh bên có bảng `#may-dl`: đã chạy, đồng bộ, cần để ý (cùng số liệu với thẻ Trạng thái hệ thống).
+- Tổng quan là một lưới vừa khít màn hình: sân khấu ở trên, dải bốn chỉ số ở dưới, cột phải chạy suốt chiều cao. Cột phải có ba khối: "Agent đang chạy tác vụ" (`#tq-ag`), "Hoạt động trực tiếp" (dòng thời gian, nút theo loại nguồn lấy từ `data-l` của từng dòng nhật ký), "Trạng thái hệ thống".
+- Hai con số dễ lẫn được ghi riêng: "đang chạy tác vụ" là số trợ lý có `active`; "AI-Assistant đang online" là số trợ lý ở các bàn đang kết nối trên tổng số trợ lý. Cách tính không đổi so với trước.
+- Sân khấu 3D nhúng với `?nhung=1&vo=tc`: nền và lớp giao diện của sân khấu (nhãn, công tắc, bảng thông tin) theo bộ màu của khung; cảnh three.js giữ nguyên. Ở chế độ này nhãn có ba dạng: tên khu vực chính luôn hiện đủ; bàn và phòng ban là chấm biểu tượng, hiện đủ tên khi rê chuột, khi bàn phím đi tới, khi được chọn, khi bàn đang làm việc hoặc khi máy quay ở đúng khu. Nhãn tự tránh nhau và không bị mép khung cắt. Trang chính gọi thêm `__thu3d.roNhan(id, bật)` và `toiBan()` từ khối Agent đang chạy tác vụ.
+- Không có WebGL thì sân khấu ảnh dùng như cũ bên trong lưới mới.
+

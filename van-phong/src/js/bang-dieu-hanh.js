@@ -36,11 +36,16 @@ function veHq(rd){
       +the('',H2,'Tổng số tệp',esc((kho.files||0)+' tệp')+(kho.today?'<em>+'+kho.today+' hôm nay</em>':''),(live?'Dung lượng: '+fmtB(kho.bytes||0)+' • ':'Mô phỏng • ')+'Đồng bộ: '+on.length+'/'+ROOMS.length+' kết nối')
       +the('',H3,'AI-Assistant đang online',esc(tlOn+' / '+tl.length)+'<span class="kpi-av">'+on.slice(0,4).map(r=>'<i title="'+esc(r.staff)+'">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>').join('')+'</span>',on.length?on.map(r=>r.staff).join(', ')+' đang trực tuyến.':'Chưa bàn nào kết nối.')
       +the('',H4,'Công việc đang hoạt động',esc((dl+cho)+' việc')+(dl+cho?'<span class="kpi-thanh"><i style="width:'+pt+'%"></i></span><small>'+pt+'%</small>':''),dl+' đang làm • '+cho+' chờ xử lý')}
+  if(TC){const dl=$('may-dl');let W=[];try{W=opsW||[]}catch(e){}       /* khung mới: tình trạng máy chủ ở chân thanh bên, cùng số liệu với thẻ Trạng thái hệ thống */
+    if(dl){const on=ROOMS.filter(r=>r.online).length,nw=W.filter(w=>w.muc==='cao'||w.muc==='vua').length,m='<dt'+(chay?'':' class="tat"')+'>'+(chay?'Đã chạy':'Máy chủ')+'</dt><dd>'+(chay?esc(dur(LIVE.now-LIVE.started)):!live?'Bản mô phỏng':esc(may.g||'Chưa rõ'))+'</dd>'+
+        '<dt class="'+(on===ROOMS.length?'':on?'warn':'tat')+'">Đồng bộ</dt><dd>'+on+'/'+ROOMS.length+' máy</dd>'+
+        '<dt class="'+(W.some(w=>w.muc==='cao')?'bad':nw?'warn':'')+'">Cần để ý</dt><dd><button type="button" data-mo-the="ops">'+(nw?nw+' việc':'Không có')+'</button></dd>';
+      if(dl.dataset.k!==m){dl.dataset.k=m;dl.innerHTML=m}}}
   const khoa=h+k;
   if(khoa===hqKey)return;hqKey=khoa;kp.innerHTML=k;tt.innerHTML=h;
-  const t=$('hq-ten'),p=$('hq-phu'),ph=$('tieu-phu');if(t){t.textContent=SYS+' HQ';p.textContent='Trung tâm vận hành AI-Agent của '+ORG}if(ph)ph.textContent='Trung tâm điều hành AI-Agent • '+ORG;
+  const t=$('hq-ten'),p=$('hq-phu'),ph=$('tieu-phu');if(t){t.textContent=SYS+' HQ';p.textContent='Trung tâm vận hành AI-Agent của '+ORG}if(ph)ph.textContent=TC?'Trung tâm điều hành AI Agent':'Trung tâm điều hành AI-Agent • '+ORG;
   if(!tramOn){const o=$('org'),m=/^(Công Ty)\s+(.+)$/i.exec(ORG),d=$('desk-ten'),md=document.querySelector('.nav-chan .mode');   /* thương hiệu hai dòng và dòng tình hình ở chân thanh bên, như bản thiết kế */
-    if(o&&m&&!o.querySelector('br'))o.innerHTML=esc(m[1])+'<br>'+esc(m[2]);if(d&&d.textContent!=='AI Agent Company')d.textContent='AI Agent Company';
+    if(TC){if(o&&m&&o.textContent!==m[2]){o.textContent=m[2];o.title=ORG}}else if(o&&m&&!o.querySelector('br'))o.innerHTML=esc(m[1])+'<br>'+esc(m[2]);if(d&&d.textContent!=='AI Agent Company')d.textContent='AI Agent Company';
     if(md){let e=$('hq-on');if(!e){e=document.createElement('small');e.id='hq-on';md.insertBefore(e,md.children[1]||null)}const c=muc==='ok'?'Hệ thống ổn định':muc==='warn'?'Có việc cần để ý':'Có việc cần xử lý';if(e.textContent!==c)e.textContent=c}}}
 function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
