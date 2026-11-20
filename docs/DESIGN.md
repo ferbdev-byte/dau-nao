@@ -110,3 +110,15 @@ Màu, cỡ chữ, bo góc, khoảng cách là biến trong `src/css/nen.css`; th
 - Nút tuỳ chọn hình người ở đầu trang (`#tk`) giữ nút đổi nền và đường sang bản mô phỏng; nút ở chân thanh bên (`#btn-tk`) mở mục Cần để ý.
 - Phông chữ trang máy chủ là Nunito (nạp cùng đường với Be Vietnam Pro; không có mạng thì dùng Segoe UI).
 - Không bịa số: thẻ Trạng thái hệ thống ghi "Chạy liên tục" kèm thời gian máy chủ đã chạy thay cho phần trăm uptime của bản thiết kế; ba dòng thành phần lấy đúng tình trạng sao lưu, đồng bộ và toà Điều hành.
+
+## Bản thử sân khấu 3D (từ 20/11/2026)
+
+Trang `van-phong/thu-3d.html`, máy chủ phục vụ ở `/thu-3d`. Đây là bản thử để chứng minh trải nghiệm trước khi thay sân khấu ảnh của trang chính; trang chính không dẫn sang đây và không đổi gì.
+
+- Một file viết tay, không qua `build.py`. Chỉ dùng `three.min.js` và `OrbitControls.js` trong `vendor`. Quầng sáng quanh đèn và tối bốn góc là vài lượt vẽ tự viết ngay trong trang.
+- Ba khu dựng thật: Điều phối trung tâm (bàn tròn dưới vòng đèn), Agent Workspace (mỗi bàn một Agent: đèn bàn và màn hình là cách bàn báo trạng thái), Tài liệu Drive (kệ hồ sơ, bảng tình hình, cổng nhận). Không có nhân vật.
+- Máy quay chỉ có các góc cố định (toàn cảnh, ba khu, từng bàn) và bay mượt giữa chúng; không tự xoay. Người dùng kéo để nhìn quanh trong giới hạn.
+- Chuyển động nền chỉ gồm bụi trong nắng, vòng đèn thở nhẹ, cây lay rất nhẹ, nắng xê dịch chậm. Mọi chuyển động về công việc gắn với `/api/state`: việc mới thì Điều phối sáng và một vệt sáng chạy theo nẹp đồng tới bàn; việc đang làm thì đèn bàn và màn hình bật; việc xong thì vệt sáng quay về; phòng Tài liệu Drive bận thì tài liệu đi từ cổng vào kệ. Hệ thống rảnh thì văn phòng yên.
+- Không nối được máy chủ (mở bằng file) thì trang là bản mô phỏng: bàn tên A, B, C, nhãn "Mô phỏng". Nút "Chạy thử (mô phỏng)" luôn ghi rõ là mô phỏng, kể cả khi trang đang đọc việc thật; chỉ lúc chạy thử máy quay mới tự dẫn đường.
+- Giảm hiệu ứng: bỏ bụi, bóng đổ động, hậu kỳ, bay máy quay và vệt sáng; trạng thái vẫn đổi đúng. Tự bật khi `prefers-reduced-motion` hoặc khi máy chạy dưới 24 khung hình mỗi giây vài giây liền. Lúc yên trang vẽ 30 khung hình mỗi giây, tab ẩn thì dừng vẽ, mật độ điểm ảnh tối đa 1.5.
+- Không tạo được WebGL hoặc mất ngữ cảnh WebGL thì hiện ảnh tĩnh của trụ sở kèm một dòng báo.
