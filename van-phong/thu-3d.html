@@ -404,7 +404,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')khu('all')});
 /* ---------- giảm hiệu ứng: không bụi, không bóng đổ động, không bay máy quay, không vệt sáng; trạng thái vẫn đổi đúng ---------- */
 function datGiam(g,tu){GIAM=g;$('giam').setAttribute('aria-pressed',String(g));bui.visible=!g;rd.setPixelRatio(g?1:Math.min(devicePixelRatio||1,1.5));nang.shadow.autoUpdate=!g;nang.shadow.needsUpdate=true;rd.setClearColor(0x131110,1);co();can=true;if(tu)bao('Máy chạy chậm nên trang đã tự giảm hiệu ứng',6)}
 $('giam').addEventListener('click',()=>{TU_GIAM=false;datGiam(!GIAM)});
-function co(){const w=cv.clientWidth,h=cv.clientHeight;rd.setSize(w,h,false);try{hkTao()}catch(e){HK.rt=[]}cam.aspect=w/h;cam.fov=w/h<1.25?40:28;cam.updateProjectionMatrix();can=true}
+function co(){const w=cv.clientWidth,h=cv.clientHeight;rd.setSize(w,h,false);try{hkTao()}catch(e){HK.rt=[]}cam.aspect=w/h;cam.fov=w/h>=1.78?28:Math.min(52,2*Math.atan(Math.tan(14*Math.PI/180)*1.78/(w/h))*180/Math.PI);cam.updateProjectionMatrix();     /* màn hẹp thì mở góc nhìn để toà nhà vẫn nằm trọn bề ngang */can=true}
 addEventListener('resize',co);
 
 /* ---------- hậu kỳ: quầng sáng quanh đèn và tối nhẹ bốn góc. Vài lượt vẽ nhỏ tự viết, không cần thư viện; chế độ giảm hiệu ứng thì bỏ qua ---------- */
@@ -428,7 +428,7 @@ let can=true,truoc=performance.now(),tg=0,le=false,demK=0,demT=0,cham=0,dung=fal
 document.addEventListener('visibilitychange',()=>{dung=document.hidden;if(!dung){truoc=performance.now();requestAnimationFrame(lap)}});
 dk.addEventListener('change',()=>{can=true});
 function lap(bayGio){if(dung)return;requestAnimationFrame(lap);const thuc=(bayGio-truoc)/1000,dt=Math.min(.2,thuc);truoc=bayGio;tg+=dt;
-  demK++;demT+=thuc;if(demT>=1){const k=Math.round(demK/demT);$('khung').textContent=k+' khung/giây';if(TU_GIAM&&!GIAM&&tg>6){cham=k<24?cham+1:0;if(cham>=4)datGiam(true,true)}demK=0;demT=0}
+  demK++;demT+=thuc;if(demT>=1){const k=Math.round(demK/demT);$('khung').textContent=k+' khung/giây';if(TU_GIAM&&!GIAM&&tg>6){cham=k<24&&document.hasFocus()?cham+1:0;if(cham>=4)datGiam(true,true)}     /* cửa sổ không được nhìn tới thì trình duyệt tự hãm nhịp vẽ: đó không phải máy chậm */demK=0;demT=0}
   for(let i=TW.length-1;i>=0;i--){const o=TW[i];o.t+=dt;if(o.t<0)continue;const k=Math.min(1,o.t/o.d);o.fn(k);if(k>=1){TW.splice(i,1);o.xong&&o.xong()}}
   const nhanh=TW.length>0||dk.enabled===false;le=!le;if(GIAM&&!can&&!nhanh)return;if(!nhanh&&!can&&le)return;
   /* đèn tiến về giá trị đích */
