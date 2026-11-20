@@ -13,28 +13,35 @@ const numV=v=>{const m=/^(\d+(?:[\/,.]\d+)?)\s+(.+)$/.exec(v);return m?'<b>'+esc
 let hqKey='';
 function veHq(rd){
   const kp=$('tq-kpi'),tt=$('hq-tt');if(!kp||!tt)return;
-  const muc=rd.some(x=>x.c==='bad')?'bad':rd.some(x=>x.c==='warn')?'warn':'ok',
-    dong=['backup','sync','brain'].filter(id=>LS[id]&&LS[id].text).map(id=>{const e=LS[id],c=e.st==='ready'?'ok':e.st==='an'||e.st==='off'?'':e.st==='wait'?'warn':e.st==='kr'?'':'bad';
-      return'<li><span class="cham '+c+'" aria-hidden="true"></span><span>'+({backup:'Sao lưu và cloud',sync:'Đồng bộ dữ liệu',brain:'Đầu não AI'})[id]+'</span><b>'+esc(e.text)+'</b></li>'}).join(''),
-    may=rd[3]||{},h='<div class="hq-tt-dau '+muc+'"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="'+(muc==='ok'?'M8 12.5l2.8 2.8L16 9.5':'M12 7.5v5.5M12 16.5v.01')+'"/></svg></i><b>'+(!live?'Mô phỏng':muc==='ok'?'Ổn định':muc==='warn'?'Cần để ý':'Cần xử lý')+'</b>'+
-      '<small>'+esc(!live?'số liệu là ví dụ':!LIVE.cong_khai&&!connLost?'chạy liên tục '+dur(LIVE.now-LIVE.started):may.g||'')+'</small></div><ul>'+dong+'</ul>',
-    VIEC='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><rect class="to" x="7" y="9" width="34" height="32" rx="7"/><path d="M16 25l6 6 11-13"/></svg>',
+  const muc=rd.some(x=>x.c==='bad')?'bad':rd.some(x=>x.c==='warn')?'warn':'ok',chu={ok:'Rất tốt',warn:'Cần để ý',bad:'Cần xử lý'},
+    TICH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/></svg>',CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.010"/></svg>',
+    dong=['backup','sync','brain'].filter(id=>LS[id]&&LS[id].text).map(id=>{const e=LS[id],c=e.st==='ready'?'ok':e.st==='an'||e.st==='off'||e.st==='kr'?'':e.st==='wait'?'warn':'bad';
+      return'<li class="'+c+'">'+(c==='ok'?TICH:CAM)+'<span>'+({backup:'Hạ tầng & Cloud',sync:'Đồng bộ dữ liệu',brain:'Các AI-Agent'})[id]+'</span><b>'+esc(e.text)+'</b></li>'}).join(''),
+    may=rd[3]||{},chay=live&&!LIVE.cong_khai&&!connLost,
+    h='<div class="hq-tt-dau '+muc+'"><i aria-hidden="true">'+(muc==='ok'?TICH:CAM)+'</i><b>'+(muc==='ok'?'Ổn định':chu[muc])+'</b>'+
+      '<small>'+(chay?'Chạy liên tục<br><b>'+esc(dur(LIVE.now-LIVE.started))+'</b>':!live?'Bản<br><b>mô phỏng</b>':esc(may.g||''))+'</small></div><ul>'+dong+'</ul>',
+    H1='<svg class="hinh tim" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 41S7 31 7 18.500A9.500 9.500 0 0124 13a9.500 9.500 0 0117 5.500C41 31 24 41 24 41z"/><path d="M12 24h6l3-6 5 11 3-5h7"/></svg>',
+    H2='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15v-4h13l4 5h19v22H6z"/><path d="M6 21h36"/></svg>',
+    H3='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="6.500"/><path d="M6 39c1-8 6-11.500 12-11.500S29 31 30 39"/><circle cx="34" cy="19" r="5"/><path d="M33 28c5 .500 8.500 4 9.500 10"/></svg>',
+    H4='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="32" rx="7"/><path d="M16 25l6 6 11-13"/></svg>',
     the=(c,hinh,ten,so,phu,them)=>'<article class="kpi '+c+'">'+hinh+'<div><h4>'+ten+'</h4><p class="kpi-so">'+so+'</p><p class="kpi-phu">'+esc(phu)+'</p>'+(them||'')+'</div></article>';
   let k;
-  if(live&&!LIVE.cong_khai){   /* bản trực tiếp trên máy chủ: bốn thẻ như bản thiết kế, toàn số đo được thật */
+  if(live&&LIVE.cong_khai)k=rd.map((x,i)=>the(x.c,[H2,H2,H3,H1][i],x.k,esc(x.g),x.s)).join('');     /* bàn nhân viên: máy chủ không chia sẻ số liệu */
+  else{   /* bốn thẻ như bản thiết kế. Bản trực tiếp: toàn số đo được thật; bản mô phỏng: số của mô phỏng, ghi rõ */
     let T=[],W=[];try{T=opsT||[];W=opsW||[]}catch(e){}
-    const kho=LIVE.kho||{},on=ROOMS.filter(r=>r.online),tl=ROOMS.reduce((a,r)=>a.concat(r.agents||[]),[]),lam=tl.filter(a=>a.active).length,
-      dl=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state!=='dang-lam'&&t.state!=='xong').length,u=LIVE.update||{};
-    k=the(muc,HINH[3],'Sức khỏe hệ thống','<i class="kpi-cham" aria-hidden="true"></i>'+(muc==='ok'?'Rất tốt':muc==='warn'?'Cần để ý':'Có việc cần xử lý'),W.length?W.length+' việc ở mục Cần để ý.':'Mọi thành phần đang hoạt động ổn định.',
-        '<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':u.ok&&u.behind?'Cập nhật ngay, có '+u.behind+' thay đổi mới':'Kiểm tra cập nhật')+'</button>')
-      +the('ok',HINH[0],'Tổng số tệp',esc((kho.files||0)+' tệp')+(kho.today?'<em>+'+kho.today+' hôm nay</em>':''),'Dung lượng: '+fmtB(kho.bytes||0)+' · Đồng bộ: '+on.length+'/'+ROOMS.length+' bàn kết nối')
-      +the(lam?'ok':'',HINH[2],'Trợ lý AI đang làm việc',esc(lam+' / '+tl.length),on.length?on.map(r=>r.staff).join(', ')+' đang kết nối.':'Chưa bàn nào kết nối.')
-      +the('ok',VIEC,'Công việc đang hoạt động',esc((dl+cho)+' việc'),dl+' đang làm · '+cho+' chờ xử lý');
-  }else k=rd.map((x,i)=>the(x.c,HINH[i],x.k,esc(x.g),x.s,x.act?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')).join('');
-  const
-    khoa=h+k;
+    const kho=live?LIVE.kho||{}:{files:sim.filedTotal,today:sim.filedToday},on=ROOMS.filter(r=>r.online),tl=ROOMS.reduce((a,r)=>a.concat(r.agents||[]),[]),tlOn=on.reduce((a,r)=>a+(r.agents||[]).length,0),
+      dl=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state!=='dang-lam'&&t.state!=='xong').length,u=live?LIVE.update||{}:{},pt=dl+cho?Math.round(dl/(dl+cho)*100):0;
+    k=the(muc,H1,'Sức khỏe hệ thống','<i class="kpi-cham" aria-hidden="true"></i>'+chu[muc]+'<svg class="kpi-nhip" viewBox="0 0 126 32" aria-hidden="true"><path d="M0 20h22c7 0 8-9 14-9s7 11 13 11 4-4 8-4c7 0 7-14 15-14s8 13 15 13c5 0 5-5 10-5s5 5 10 5h19"/></svg>',
+        W.length?W.length+' việc ở mục Cần để ý.':'Mọi thành phần đang hoạt động ổn định.',live&&u.ok&&u.behind?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':'Cập nhật ngay, có '+u.behind+' thay đổi mới')+'</button>':'')
+      +the('',H2,'Tổng số tệp',esc((kho.files||0)+' tệp')+(kho.today?'<em>+'+kho.today+' hôm nay</em>':''),(live?'Dung lượng: '+fmtB(kho.bytes||0)+' • ':'Mô phỏng • ')+'Đồng bộ: '+on.length+'/'+ROOMS.length+' kết nối')
+      +the('',H3,'AI-Assistant đang online',esc(tlOn+' / '+tl.length)+'<span class="kpi-av">'+on.slice(0,4).map(r=>'<i title="'+esc(r.staff)+'">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>').join('')+'</span>',on.length?on.map(r=>r.staff).join(', ')+' đang trực tuyến.':'Chưa bàn nào kết nối.')
+      +the('',H4,'Công việc đang hoạt động',esc((dl+cho)+' việc')+(dl+cho?'<span class="kpi-thanh"><i style="width:'+pt+'%"></i></span><small>'+pt+'%</small>':''),dl+' đang làm • '+cho+' chờ xử lý')}
+  const khoa=h+k;
   if(khoa===hqKey)return;hqKey=khoa;kp.innerHTML=k;tt.innerHTML=h;
-  const t=$('hq-ten'),p=$('hq-phu'),ph=$('tieu-phu');if(t){t.textContent=SYS+' HQ';p.textContent='Trung tâm vận hành của '+ORG}if(ph)ph.textContent='Trung tâm điều hành · '+ORG}
+  const t=$('hq-ten'),p=$('hq-phu'),ph=$('tieu-phu');if(t){t.textContent=SYS+' HQ';p.textContent='Trung tâm vận hành AI-Agent của '+ORG}if(ph)ph.textContent='Trung tâm điều hành AI-Agent • '+ORG;
+  if(!tramOn){const o=$('org'),m=/^(Công Ty)\s+(.+)$/i.exec(ORG),d=$('desk-ten'),md=document.querySelector('.nav-chan .mode');   /* thương hiệu hai dòng và dòng tình hình ở chân thanh bên, như bản thiết kế */
+    if(o&&m&&!o.querySelector('br'))o.innerHTML=esc(m[1])+'<br>'+esc(m[2]);if(d&&d.textContent!=='AI Agent Company')d.textContent='AI Agent Company';
+    if(md){let e=$('hq-on');if(!e){e=document.createElement('small');e.id='hq-on';md.insertBefore(e,md.children[1]||null)}const c=muc==='ok'?'Hệ thống ổn định':muc==='warn'?'Có việc cần để ý':'Có việc cần xử lý';if(e.textContent!==c)e.textContent=c}}}
 function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
   const who={k:'Người và AI',g:on+'/'+ROOMS.length+(live?' kết nối':' trong ca'),v:on+'/'+ROOMS.length+(live?' nhân viên đang kết nối':' người trong ca'),s:(cl?cl+' trợ lý AI đang làm việc':'chưa trợ lý AI nào đang làm')+', '+mr+'/'+MODELS.length+' AI sẵn sàng',c:on?'ok':'warn'};

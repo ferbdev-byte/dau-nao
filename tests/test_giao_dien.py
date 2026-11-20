@@ -33,7 +33,8 @@ addEventListener('load',function(){setTimeout(function(){
   if(i<nut.length){var b=nut[i++];b.click();setTimeout(function(){var p=document.getElementById(b.dataset.the);
    da.push([b.dataset.the,b.getAttribute('aria-selected')==='true',!!p&&!p.hidden&&!p.classList.contains('an')]);buoc()},400);return}
   var an=function(id){var e=document.getElementById(id);return !e||e.hidden};
-  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
+  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),hq:document.documentElement.classList.contains('hq'),kpi:document.querySelectorAll('#tq-kpi .kpi').length,nhan:document.querySelectorAll('#so2d .hq-nhan').length,
+   tuy_chon:!!document.querySelector('#tk #btn-nen')&&!!document.querySelector('#tk #mode-link'),nut_chan:!!document.querySelector('.nav-chan #btn-tk'),tt:document.querySelectorAll('#hq-tt li').length,xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
 
 
 def tim_trinh_duyet():
@@ -132,10 +133,16 @@ class GiaoDien(unittest.TestCase):
         kq = self.mo(self.dieu_hanh(), 'dieu-hanh')
         self.assertEqual((kq['tram'], kq['song']), (False, 'Trực tiếp'))
         self.assertGreaterEqual(len(kq['the']), 8)
+        # trang máy chủ theo bản thiết kế Agent Company HQ: lớp hq, bốn thẻ số liệu, nhãn sống trên ảnh, nút tuỳ chọn giữ đổi nền và đường sang mô phỏng
+        self.assertTrue(kq['hq'] and kq['tuy_chon'] and kq['nut_chan'], kq)
+        self.assertEqual(kq['kpi'], 4)
+        self.assertGreaterEqual(kq['nhan'], 1)
 
     def test_trang_dieu_hanh_mo_phong(self):
         kq = self.mo(self.dieu_hanh() + '#mo-phong', 'dieu-hanh-mo-phong')
         self.assertEqual((kq['tram'], kq['song']), (False, 'Mô phỏng'))
+        self.assertTrue(kq['hq'])
+        self.assertEqual(kq['kpi'], 4)                             # bản mô phỏng cũng bốn thẻ, số của mô phỏng
 
     def test_trang_dieu_hanh_co_van_phong_3d(self):
         self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
@@ -192,6 +199,8 @@ class GiaoDien(unittest.TestCase):
         kq = self.mo(self.ban_viec([]), 'ban-viec-van-phong')
         the = [t[0] for t in kq['the']]
         self.assertEqual((kq['tram'], kq['khoa']), (True, False))
+        self.assertFalse(kq['hq'])                                 # áo trụ sở chỉ dành cho trang máy chủ, Bàn Việc cũ giữ bố cục của nó
+        self.assertTrue(kq['tuy_chon'])                            # nút đổi nền nằm trong nút tuỳ chọn ở đầu trang
         self.assertTrue({'giay', 'tv', 'may', 'sodo'} <= set(the) and 'kq' not in the, the)        # bàn văn phòng không có đường tới việc của bàn kế toán
         self.assertGreaterEqual(kq['xoa'], 1)                                                     # mục File đã xoá bày file vừa xoá, có nút Lấy lại
 
