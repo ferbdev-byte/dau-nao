@@ -100,36 +100,49 @@ function o2d(id){const e=E[id];if(!e)return'';const r=R[id],m=MD[id];let st,tt,h
     +'<span class="o2-dau">'+hinh+'<span class="o2-ten">'+esc(e.name)+'</span></span><span class="o2-tt"><i aria-hidden="true"></i>'+esc(tt)+'</span>'+(lap?'':'<span class="o2-viec">'+esc(v)+'</span>')+'</button></li>'}
 /* Sân khấu ảnh trụ sở: mỗi phòng ban, mỗi bàn một nhãn sống đặt đúng chỗ của nó trên ảnh (toạ độ là phần trăm của ảnh).
    Phòng hay bàn không có chỗ riêng thì vào các chỗ dự phòng theo thứ tự; hết chỗ thì gom vào một nhãn "+n" mở trang danh sách. Bấm nhãn là chọn như bấm trong sơ đồ. */
-const HQ_CHO={ten:{'ke toan':[41.1,16.4],'ngan hang':[57.8,11.3],'tai lieu drive':[83.8,12.5],'bao cao':[49.8,26.9],'cloud':[88.5,26.7],'dong bo':[39.7,51.8],'kho ho so':[60.2,59.4]},
-  id:{kho:[60.2,59.4],sync:[39.7,51.8],cloud:[88.5,26.7],report:[49.8,26.9],backup:[85.5,40.5]},ten_id:{kho:'Kho hồ sơ'},
-  cty:[57.8,34.9],phong:[[28.4,25.9],[77.5,31],[79,45],[24,57],[48,46],[14,40]],ban:{cuong:[38.3,35.5],nhanviena:[83.7,55.6],admin:[39.5,71.4]},banThem:[[63,77],[81,73],[27,41],[52,89]],ai:[88,88]};
+/* số thứ ba là cỡ chữ của nhãn: nhãn ở gần người xem thì to hơn, như trong ảnh */
+const HQ_CHO={ten:{'ke toan':[41.1,16.4,.97],'ngan hang':[57.8,11.3,.97],'tai lieu drive':[83.8,12.5,1.06],'bao cao':[49.8,26.9,1.03],'cloud':[88.5,26.7,1.1],'dong bo':[39.7,51.8,1.17],'kho ho so':[60.2,59.4,1.2]},
+  id:{kho:[60.2,59.4,1.2],sync:[39.7,51.8,1.17],cloud:[88.5,26.7,1.1],report:[49.8,26.9,1.03],backup:[85.5,40.5,1.06]},ten_id:{kho:'Kho hồ sơ'},
+  cty:[57.8,34.9],phong:[[28.4,25.9,.97],[77.5,31,1.03],[79,45,1.1],[24,57,1.14],[48,46,1.1],[14,40,1.06]],ban:{cuong:[38.3,35.2,1],nhanviena:[83.6,55.4,1.07],admin:[39.4,71.2,1.1]},banThem:[[63,77,1.1],[81,73,1.1],[27,41,1],[52,89,1.14]],ai:[88,88]};
+const HQ_HINH={'ngan hang':'<path d="M3 8l7-4 7 4M4.500 8.500v6M8 8.500v6M12 8.500v6M15.500 8.500v6M3 16.500h14"/>','ke toan':'<rect x="4.500" y="2.500" width="11" height="15" rx="2"/><path d="M7.500 6h5M7.500 10h.010M10 10h.010M12.500 10h.010M7.500 13.500h.010M10 13.500h.010M12.500 13.500h.010"/>',
+  'tai lieu drive':'<path d="M7.500 3h5l5.500 9.500-2.500 4.500h-11L2 12.500zM7.500 3l5.500 9.500M2 12.500h11"/>',report:'<path d="M4 16V9M8 16V4M12 16v-6M16 16V7"/>',cloud:'<path d="M6 15.500a4 4 0 01-.500-8 5.500 5.500 0 0110.500 1.500 3.300 3.300 0 01-.500 6.500z"/>',
+  sync:'<path d="M16 8a6 6 0 00-10.500-2.500L4 7M4 12a6 6 0 0010.500 2.500L16 13M4 3.500V7h3.500M16 16.500V13h-3.500"/>',kho:'<path d="M2.500 6V4.500h5.500l1.500 2h8v9.500h-15z"/>',brain:'<path d="M3.500 17V8l6.500-4 6.500 4v9M3 17h14M7 17v-5h6v5M7 9.500h.010M10 9.500h.010M13 9.500h.010"/>',
+  backup:'<path d="M10 3v9M6.500 8.500L10 12l3.500-3.500M4 15.500h12"/>',vault:'<path d="M10 2.500l6 2.500v4.500c0 4-2.600 6.500-6 8-3.400-1.500-6-4-6-8V5z"/>','':'<rect x="3.500" y="3.500" width="13" height="13" rx="3"/><path d="M7 10.500l2.200 2.200L13.500 8"/>'};
 const hqKd=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim(),hqZ={z:1,x:50,y:50};
 function hqTt(id){const e=E[id],r=R[id];if(!r){const st=stCua(e);return[st,e.stt||ST[st]]}
   const ag=(r.agents||[]).filter(a=>a.active).length,l=LS[id]||{},st=l.st==='kr'||l.st==='mat'?l.st:r.online?'ready':'off';
   return[st,st==='kr'?'Không rõ':st==='mat'?'Mất kết nối':ag?ag+' trợ lý đang làm':r.online?(live?'Đang kết nối':'Trong ca'):(live?(LIVE&&LIVE.cong_khai?'Không kết nối':'Chưa kết nối'):'Vắng')]}
 function hqNhan(id,cho,lop){const e=E[id],t=hqTt(id),r=R[id];
-  return'<button type="button" class="hq-nhan '+t[0]+(lop?' '+lop:'')+'" data-so2d="'+esc(id)+'" aria-pressed="'+(selected===id)+'" style="left:'+cho[0]+'%;top:'+cho[1]+'%" title="'+esc(e.name+': '+t[1])+'">'
-    +(r?'<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2"/><path d="M3.8 17c.6-3.4 3-5 6.200-5s5.600 1.600 6.200 5"/></svg>':'<i aria-hidden="true"></i>')+'<span>'+esc(r?r.staff||e.name:HQ_CHO.ten_id[id]||e.name)+'</span></button>'}
+  return'<button type="button" class="hq-nhan '+t[0]+(lop?' '+lop:'')+'" data-so2d="'+esc(id)+'" aria-pressed="'+(selected===id)+'" style="left:'+cho[0]+'%;top:'+cho[1]+'%'+(cho[2]?';--s:'+cho[2]:'')+'" title="'+esc(e.name+': '+t[1])+'">'
+    +'<svg viewBox="0 0 20 20" aria-hidden="true">'+(r?'<circle cx="10" cy="6.500" r="3.300"/><path d="M3.500 17c.600-3.600 3.100-5.300 6.500-5.300s5.900 1.700 6.500 5.300z"/>':HQ_HINH[id]||HQ_HINH[hqKd(e.name)]||HQ_HINH[''])+'</svg>'+'<span>'+esc(r?r.staff||e.name:HQ_CHO.ten_id[id]||e.name)+'</span></button>'}
 function veAnh(khu){
   const phong=[],ban=[],ai=[];khu.forEach(x=>x[2].forEach(id=>(x[0]==='lv'?ban:x[0]==='ai'?ai:phong).push(id)));
   const ra=[],du=[],conP=HQ_CHO.phong.slice(),conB=HQ_CHO.banThem.slice(),daP={},daB={};
   phong.forEach(id=>{const k=hqKd(E[id].name),c=HQ_CHO.id[id]||HQ_CHO.ten[k],kk=c?c.join():'';if(id==='brain')ra.push(hqNhan(id,HQ_CHO.cty,'lon'));else if(c&&!daP[kk]){daP[kk]=1;ra.push(hqNhan(id,c))}else du.push(id)});
   du.forEach(id=>{const c=conP.shift();if(c)ra.push(hqNhan(id,c))});let thua=Math.max(0,du.length-HQ_CHO.phong.length);
   const duB=[];ban.forEach(id=>{const k=hqKd((R[id]||{}).staff||E[id].name);if(HQ_CHO.ban[k]&&!daB[k]){daB[k]=1;ra.push(hqNhan(id,HQ_CHO.ban[k],'ban'))}else duB.push(id)});
-  duB.forEach(id=>{const c=conB.shift();if(c)ra.push(hqNhan(id,c,'ban'))});const thuaB=Math.max(0,duB.length-HQ_CHO.banThem.length);
+  const choB=Object.keys(HQ_CHO.ban).filter(k=>!daB[k]).map(k=>HQ_CHO.ban[k]).concat(conB),nCho=choB.length;   /* bàn không có chỗ riêng thì ngồi vào chỗ có tên còn trống trước (ảnh vốn có bàn ở đó), rồi mới tới chỗ dự phòng */
+  duB.forEach(id=>{const c=choB.shift();if(c)ra.push(hqNhan(id,c,'ban'))});const thuaB=Math.max(0,duB.length-nCho);
   if(ai.length){const sn=ai.filter(id=>stCua(E[id])==='ready').length;ra.push('<button type="button" class="hq-nhan '+(sn?'ready':'off')+'" data-so2d="'+esc(ai[0])+'" style="left:'+HQ_CHO.ai[0]+'%;top:'+HQ_CHO.ai[1]+'%" title="AI Lab"><i aria-hidden="true"></i><span>AI Lab · '+sn+'/'+ai.length+' sẵn sàng</span></button>')}
   if(thua)ra.push('<button type="button" class="hq-nhan them" data-mo-the="pb" style="left:50%;top:95%"><span>+'+thua+' phòng ban khác</span></button>');
   if(thuaB)ra.push('<button type="button" class="hq-nhan them" data-mo-the="nv" style="left:68%;top:95%"><span>+'+thuaB+' bàn khác</span></button>');
   return ra.join('')}
-function hqCo(){const v=$('view'),el=$('so2d');if(!ANH||!v||!el)return;const W=v.clientWidth,H=v.clientHeight,r=1073/608,w=Math.max(W,H*r);if(!W||!H)return;
+function hqCo(){const v=$('view'),el=$('so2d');if(!ANH||!v||!el)return;const W=v.clientWidth,H=v.clientHeight,r=1073/608,gon=HQ&&innerWidth>=1100&&!document.fullscreenElement&&!!v.closest('.tq-san'),   /* Tổng quan của máy chủ: ảnh nằm gọn trong khung, chừa đáy cho thanh chọn khu, như bản thiết kế */
+    w=gon?Math.min(W-21,(H-68)*r):Math.max(W,H*r);if(!W||!H)return;
+  v.classList.toggle('hq-gan',hqZ.z>1);el.style.setProperty('--k',Math.max(.74,Math.min(1.3,w/1073)).toFixed(3));   /* nhãn to nhỏ theo ảnh, để màn hẹp nhãn không đè lên nhau */
   el.style.width=w+'px';el.style.height=w/r+'px';el.style.transformOrigin=hqZ.x+'% '+hqZ.y+'%';el.style.transform='translate(-50%,-50%) scale('+hqZ.z+')'}
-if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));addEventListener('resize',hqCo);
+var HQ=ANH&&!tramOn;if(HQ){document.documentElement.classList.add('hq');if(!live)document.documentElement.classList.add('hq-mp')}
+document.addEventListener('click',ev=>{const d=$('tk');if(d&&d.open&&!d.contains(ev.target))d.open=false});
+$('btn-tk').addEventListener('click',()=>{if(window.moThe)moThe('ops')});
+if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));addEventListener('resize',hqCo);document.addEventListener('fullscreenchange',hqCo);
   const KHU={all:[1,50,50],dh:[1.55,52,24],kho:[1.55,72,48],lv:[1.5,52,66]};
   $('zones').addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(!b||!KHU[b.dataset.z])return;const k=KHU[b.dataset.z];hqZ.z=k[0];hqZ.x=k[1];hqZ.y=k[2];hqCo();
     $('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
   $('btn-in').addEventListener('click',()=>{hqZ.z=Math.min(2.6,hqZ.z+.3);hqCo()});$('btn-out').addEventListener('click',()=>{hqZ.z=Math.max(1,hqZ.z-.3);hqCo()});
   $('btn-full').addEventListener('click',()=>{const v=$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
-  const mk=document.querySelector('.hieu .mk');if(mk)mk.dataset.c=String(SYS||'').trim().charAt(0).toUpperCase()}
+  const mk=document.querySelector('.hieu .mk');if(mk)mk.dataset.c=String(SYS||'').trim().charAt(0).toUpperCase();
+  const KH={all:'<path d="M2.500 8l1.500-4.500h12L17.500 8M4 8.500v8h12v-8M2.500 8h15M8 16.500v-4.500h4v4.500"/>',dh:'<path d="M2.500 10h3.500l2-5 3.500 10 2-5h4"/>',kho:'<path d="M10 3l7 3.500-7 3.500-7-3.500zM3 10l7 3.500 7-3.500M3 13.500L10 17l7-3.500"/>',lv:'<circle cx="7.500" cy="7" r="2.800"/><path d="M2.500 16c.400-3 2.300-4.500 5-4.500s4.600 1.500 5 4.500"/><circle cx="14" cy="7.500" r="2.200"/><path d="M13.500 11.500c2.200.200 3.600 1.600 4 4.500"/>'};
+  $('zones').querySelectorAll('[data-z]').forEach(b=>{if(KH[b.dataset.z])b.insertAdjacentHTML('afterbegin','<svg class="hq-kh" viewBox="0 0 20 20" aria-hidden="true">'+KH[b.dataset.z]+'</svg>')})}
 function ve2d(){
   if(!phang)return;const el=$('so2d');
   const on=ids=>ids.filter(id=>R[id]?R[id].online:stCua(E[id])==='ready').length,
@@ -149,7 +162,7 @@ $('so2d').addEventListener('click',ev=>{const b=ev.target.closest('[data-so2d]')
 /* đổi trang: tên trang lên đầu trang. Văn phòng 3D đi theo trang có chỗ cho nó (Tổng quan hay Sơ đồ).
    Ở Tổng quan thẻ của thứ đang chọn nổi trên văn phòng, thu gọn; ở các trang có ô chi tiết thì thẻ nằm trong ô đó */
 window.doiTrang=(b,p)=>{
-  const t=(b.querySelector('.nhan')||b).textContent.trim(),h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
+  const t0=(b.querySelector('.nhan')||b).textContent.trim(),t=b.dataset.the==='tq'&&!tramOn?t0+' – Agent Company HQ':t0,h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
   const so=p&&p.querySelector('[data-san]'),san=$('san');if(so&&san.parentNode!==so)so.appendChild(san);
   if(so)$('nogl').inert=so.classList.contains('ban-san');   /* Bàn Việc, trang Giấy tờ: văn phòng chỉ là ô xem trước, bấm Xem cả văn phòng mới mở */
   if(p&&p.id==='tq'){if(card.parentNode!==view){view.appendChild(card);card.classList.remove('insp');cardMo(false)}}
