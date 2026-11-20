@@ -159,12 +159,26 @@ function khungMoi(){const g=document.documentElement,nut=$('btn-gon'),hep=matchM
 var HQ3D={f:null,ok:false,ds:[],t:0};
 function hq3dCua(){try{return HQ3D.ok&&HQ3D.f&&HQ3D.f.contentWindow.__thu3d||null}catch(e){return null}}
 function hq3dDay(){const w=hq3dCua();if(w)try{w.nhung({ds:HQ3D.ds,snap:live&&LIVE&&!LIVE.cong_khai?LIVE:null,mp:!live})}catch(e){}}
-function hq3dBo(){clearTimeout(HQ3D.t);if(HQ3D.f)HQ3D.f.remove();HQ3D.f=null;HQ3D.ok=false;const c=document.querySelector('.tq-san');if(c)c.classList.remove('co-3d')}
-function hq3dMo(){const c=document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
-window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);document.querySelector('.tq-san').classList.add('co-3d');hq3dDay()},hong(){hq3dBo()},
+function hq3dBo(){clearTimeout(HQ3D.t);if(HQ3D.f)HQ3D.f.remove();HQ3D.f=null;HQ3D.ok=false;document.querySelectorAll('.tq-san,.o-san').forEach(c=>c.classList.remove('co-3d'))}
+/* Một sân khấu cho cả Tổng quan và Sơ đồ văn phòng: chỉ có một khung 3D. Đổi trang thì chuyển chính khung đó sang ô sân khấu của trang kia bằng moveBefore
+   (trình duyệt giữ nguyên trang bên trong khung: không tải lại, không dựng cảnh mới), báo sân khấu đổi ngữ cảnh; sang trang khác thì báo sân khấu thôi vẽ, dữ liệu vẫn gửi đều.
+   Trình duyệt chưa có moveBefore thì khung ở yên Tổng quan, Sơ đồ dùng sân khấu ảnh như trước. */
+const HQ3D_DOI=typeof Element.prototype.moveBefore==='function';
+function hq3dNoi(p){return p&&(p.id==='tq'||p.id==='sodo')?p.querySelector('[data-san]'):null}
+function hq3dTheo(p){if(p)HQ3D.p=p;p=HQ3D.p;const f=HQ3D.f;if(!f)return;const c=hq3dNoi(p),cu=f.parentNode;
+  if(c&&c!==cu&&HQ3D_DOI){if(HQ3D.ok)c.classList.add('co-3d');try{c.moveBefore(f,c.firstChild);if(cu)cu.classList.remove('co-3d')}catch(e){c.classList.remove('co-3d')}}
+  const w=hq3dCua(),hien=!!c&&c===f.parentNode,ngu=hien?p.id:'';if(!w||!w.nguCanh)return;
+  try{if(hien){const doi=ngu!==HQ3D.ngu;HQ3D.ngu=ngu;w.ngung(false);w.nguCanh(ngu);hq3dGiu();hq3dDay();if(doi&&ngu==='sodo')w.chonId(String(selected),false)}else{HQ3D.ngu='';w.ngung(true)}}catch(e){}}
+function hq3dGiu(){const w=hq3dCua(),f=HQ3D.f;if(!w||!w.giuNgoai||!f)return;const o=f.getBoundingClientRect(),ra=[];      /* dải số đo nổi ở góc trên của trang Sơ đồ: báo sân khấu để nhãn không chui xuống dưới */
+  if(HQ3D.ngu==='sodo'){const e=$('rail'),r=e&&e.getBoundingClientRect();if(r&&r.width&&r.height)ra.push([r.left-o.left-6,r.top-o.top-6,r.right-o.left+6,r.bottom-o.top+6])}try{w.giuNgoai(ra)}catch(e){}}
+window.hq3dChon=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id))}catch(e){}}};      /* trang chọn một mục ở Sơ đồ (từ thẻ, từ danh sách): sân khấu bay tới mục đó */
+function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
+window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);HQ3D.f.parentNode.classList.add('co-3d');hq3dDay();hq3dTheo()},hong(){hq3dBo()},
+  chon(id){if(HQ3D.ngu!=='sodo'||!E[id])return;stopTour();select(String(id));pbKey=nvKey='';veTrang()},      /* Sơ đồ văn phòng: bấm một bàn hay phòng trên sân khấu thì thẻ chi tiết của trang mở mục đó, như bấm nhãn trên ảnh */
   mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},
+  khuDoi(kv){const m={all:'all',dh:'dh',kho:'kho',ws:'lv'}[kv]||'';$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.z===m)))},      /* máy quay của sân khấu sang khu nào thì thanh chọn khu sáng nút đó */
   ve(){$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.z==='all')))}};
-if(HQ){hq3dMo();addEventListener('resize',hq3dMo);setInterval(hq3dDay,3000)}       /* cửa sổ mở hẹp rồi mới kéo rộng thì lúc đó mới dựng khung */
+if(HQ){hq3dMo();addEventListener('resize',()=>{hq3dMo();hq3dGiu()});setInterval(hq3dDay,3000)}       /* cửa sổ mở hẹp rồi mới kéo rộng thì lúc đó mới dựng khung */
 document.addEventListener('click',ev=>{const d=$('tk');if(d&&d.open&&!d.contains(ev.target))d.open=false});
 $('btn-tk').addEventListener('click',()=>{if(window.moThe)moThe('ops')});
 if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));addEventListener('resize',hqCo);document.addEventListener('fullscreenchange',hqCo);
@@ -172,7 +186,7 @@ if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));add
   $('zones').addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(!b||!KHU[b.dataset.z])return;const k=KHU[b.dataset.z];hqZ.z=k[0];hqZ.x=k[1];hqZ.y=k[2];hqCo();{const w=hq3dCua();if(w)w.khu({all:'all',dh:'dh',kho:'kho',lv:'ws'}[b.dataset.z])}
     $('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
   $('btn-in').addEventListener('click',()=>{const w=hq3dCua();if(w){w.phong(1);return}hqZ.z=Math.min(2.6,hqZ.z+.3);hqCo()});$('btn-out').addEventListener('click',()=>{const w=hq3dCua();if(w){w.phong(-1);return}hqZ.z=Math.max(1,hqZ.z-.3);hqCo()});
-  $('btn-full').addEventListener('click',()=>{const v=hq3dCua()?document.querySelector('.tq-san'):$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
+  $('btn-full').addEventListener('click',()=>{const v=hq3dCua()&&HQ3D.f.parentNode.classList.contains('co-3d')?HQ3D.f.parentNode:$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
   const mk=document.querySelector('.hieu .mk');if(mk)mk.dataset.c=String(SYS||'').trim().charAt(0).toUpperCase();
   const KH={all:'<path d="M2.500 8l1.500-4.500h12L17.500 8M4 8.500v8h12v-8M2.500 8h15M8 16.500v-4.500h4v4.500"/>',dh:'<path d="M2.500 10h3.500l2-5 3.500 10 2-5h4"/>',kho:'<path d="M10 3l7 3.500-7 3.500-7-3.500zM3 10l7 3.500 7-3.500M3 13.500L10 17l7-3.500"/>',lv:'<circle cx="7.500" cy="7" r="2.800"/><path d="M2.500 16c.400-3 2.300-4.500 5-4.500s4.600 1.500 5 4.500"/><circle cx="14" cy="7.500" r="2.200"/><path d="M13.500 11.500c2.200.200 3.600 1.600 4 4.500"/>'};
   $('zones').querySelectorAll('[data-z]').forEach(b=>{if(KH[b.dataset.z])b.insertAdjacentHTML('afterbegin','<svg class="hq-kh" viewBox="0 0 20 20" aria-hidden="true">'+KH[b.dataset.z]+'</svg>')})}
@@ -197,6 +211,8 @@ $('so2d').addEventListener('click',ev=>{const b=ev.target.closest('[data-so2d]')
 window.doiTrang=(b,p)=>{
   const t0=(b.querySelector('.nhan')||b).textContent.trim(),t=b.dataset.the==='tq'&&!tramOn&&!TC?t0+' – Agent Company HQ':t0,h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
   const so=p&&p.querySelector('[data-san]'),san=$('san');if(so&&san.parentNode!==so)so.appendChild(san);
+  {const cu=HQ3D.p;if(p)p.classList.toggle('lien',!!(HQ3D_DOI&&HQ3D.ok&&cu&&cu!==p&&hq3dNoi(cu)&&hq3dNoi(p)))}      /* Tổng quan sang Sơ đồ hay ngược lại: cùng một sân khấu nên trang hiện ngay, không mờ dần */
+  hq3dTheo(p);
   if(so)$('nogl').inert=so.classList.contains('ban-san');   /* Bàn Việc, trang Giấy tờ: văn phòng chỉ là ô xem trước, bấm Xem cả văn phòng mới mở */
   if(p&&p.id==='tq'){if(card.parentNode!==view){view.appendChild(card);card.classList.remove('insp');cardMo(false)}}
   else{const o=p&&p.querySelector('[data-insp]');if(o&&card.parentNode!==o){o.appendChild(card);card.classList.add('insp')}}

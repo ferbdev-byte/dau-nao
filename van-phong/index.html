@@ -1906,10 +1906,14 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 /* sân khấu 3D nhúng ở Tổng quan của máy chủ: khung nằm trên sân khấu ảnh, dưới tên công ty, thanh chọn khu và nút phóng to thu nhỏ */
 #san-3d{position:absolute;left:0;top:0;width:100%;height:var(--h-san);border:0;z-index:1;background:none;opacity:0;pointer-events:none;transition:opacity .7s ease;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 93%,transparent);mask-composite:intersect}
-.tq-san.co-3d #san-3d{opacity:1;pointer-events:auto}
-.tq-san.co-3d .view.hq-anh .phang{visibility:hidden}
-.tq-san.co-3d .view.hq-anh{pointer-events:none}.tq-san.co-3d .view.hq-anh .dock,.tq-san.co-3d .view.hq-anh .cong{pointer-events:auto}
-.tq-san:fullscreen{background:#2b2826}.tq-san:fullscreen #san-3d{height:100vh;-webkit-mask-image:none;mask-image:none}.tq-san:fullscreen .view{height:100vh!important}
+.tq-san.co-3d #san-3d,.o-san.co-3d #san-3d{opacity:1;pointer-events:auto}
+.tq-san.co-3d .view.hq-anh .phang,.o-san.co-3d .view.hq-anh .phang{visibility:hidden}
+.tq-san.co-3d .view.hq-anh,.o-san.co-3d .view.hq-anh{pointer-events:none}.tq-san.co-3d .view.hq-anh .dock,.tq-san.co-3d .view.hq-anh .cong,.o-san.co-3d .view.hq-anh .dock,.o-san.co-3d .view.hq-anh .cong{pointer-events:auto}
+/* Sơ đồ văn phòng dùng chung đúng khung 3D đó (trang chính chuyển khung sang mà không tải lại): khung nằm trùng ô sân khấu của trang, dải bốn số đo và các nút nổi lên trên */
+#sodo .o-san{position:relative;--h-san:clamp(440px,68vh,780px)}      /* đúng chiều cao ô sân khấu của trang Sơ đồ */
+.o-san.co-3d #san-3d{border-radius:12px;-webkit-mask-image:none;mask-image:none}.o-san.co-3d .view.hq-anh{background:none}.o-san.co-3d .view.hq-anh .mach,.o-san.co-3d .view.hq-anh .hint{z-index:4}
+.o-san.co-3d .view.hq-anh::after{inset:auto 0 0 0;height:54px;background:linear-gradient(180deg,rgba(12,11,10,0),rgba(12,11,10,.7))}
+.tq-san:fullscreen,.o-san:fullscreen{background:#2b2826}.tq-san:fullscreen #san-3d,.o-san:fullscreen #san-3d{height:100vh;border-radius:0;-webkit-mask-image:none;mask-image:none}.tq-san:fullscreen .view,.o-san:fullscreen .view{height:100vh!important}
 @media (max-width:1099px){#san-3d{display:none}}
 /* màn rộng vừa (1100 đến 1500): cùng bố cục, thu ô tìm, thanh chọn khu và bốn thẻ cho vừa chỗ */
 @media (min-width:1100px) and (max-width:1500px){
@@ -1932,6 +1936,8 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 .hq .kpi-phu{font-size:12px}
 }
 @media (max-width:1099px){.tq-san .hq-ten span{display:none}.tq-san .hq-ten b{font-size:20px}}
+/* Tổng quan và Sơ đồ văn phòng dùng chung một sân khấu: đổi qua lại giữa hai trang thì không chạy hiệu ứng vào trang, sân khấu liền một mạch */
+.bang>section.mo.lien{animation:none}
 /* ===== Khung mới của trang máy chủ (từ 20/11/2026), lớp tc trên <html>: nền than chì, thanh bên thu gọn được, đầu trang mảnh, Tổng quan chia lưới
    (sân khấu là chính, cột phải gắn mép phải, dải chỉ số liền dưới sân khấu). Chỉ trang máy chủ đang ở nền tối mới mang lớp tc: Bàn Việc, nền sáng và
    lớp hq cũ (localStorage bls-khung = cu) không đổi gì. Bộ màu cố định của khung: nền #17191C, mặt #292C30, mặt nổi #34373C, nhấn #B99B70,
@@ -2045,16 +2051,25 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 .tc .tq-san .hq-ten{display:none}                    /* tên công ty đã có ở thanh bên */
 .tc #san-3d{height:100%;-webkit-mask-image:none;mask-image:none}
 .tc .tq-san:fullscreen{background:var(--bg)}
-.tc .tq-san .view.hq-anh .dock{left:26px;right:auto;bottom:16px;transform:none;width:auto;height:auto;max-width:calc(100% - 190px);box-sizing:border-box;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow-x:auto;scrollbar-width:none}
-.tc .tq-san .view.hq-anh .dock .ten{height:32px;padding:0 14px;gap:0;border-radius:5px;font:400 13px/1 var(--body);color:var(--muted);background:none;box-shadow:none;transition:background .18s,color .18s}
-.tc .tq-san .view.hq-anh .dock .ten:hover{background:none;color:var(--fg)}
-.tc .tq-san .view.hq-anh .dock .ten[aria-pressed="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
-.tc .tq-san .view.hq-anh .dock .hq-kh{display:none}
-.tc .tq-san .view.hq-anh .cong{right:20px;bottom:16px;gap:0;padding:0;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
-.tc .tq-san .view.hq-anh .cong button{width:36px;height:36px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);transition:background .18s,color .18s}
-.tc .tq-san .view.hq-anh .cong button:hover{background:var(--panel2);color:var(--fg)}
-.tc .tq-san .view.hq-anh .cong #btn-out{order:1}.tc .tq-san .view.hq-anh .cong #btn-in{order:2;border-left:1px solid var(--hl)}.tc .tq-san .view.hq-anh .cong #btn-full{order:3;border-left:1px solid var(--hl)}
-@media (pointer:coarse){.tc .tq-san .view.hq-anh .dock .ten{height:40px}.tc .tq-san .view.hq-anh .cong button{width:44px;height:44px}}
+/* Sơ đồ văn phòng trong khung mới: cùng khung 3D, cùng kiểu nút với Tổng quan; ô sân khấu vẫn là một thẻ bo góc cạnh thẻ chi tiết */
+.tc .o-san:fullscreen{background:var(--bg)}.tc #san-3d:fullscreen{height:100%}
+.tc #sodo .o-san{--h-san:max(460px,calc(100vh - var(--top-h) - 34px))}.tc #sodo .view.hq-anh{height:var(--h-san)}      /* ô sân khấu cao gần hết màn hình: trang này là để thao tác trên sân khấu */
+.tc .o-san.co-3d #san-3d{height:var(--h-san)}
+.tc .o-san.co-3d .view.hq-anh::after{background:linear-gradient(180deg,rgba(23,25,28,0),var(--bg))}
+.tc #sodo .view.hq-anh{border-color:var(--hl)}
+/* hai trang cao vừa khít màn hình: hiệu ứng vào trang chỉ mờ dần, không trượt 8px, kẻo trang dài hơn màn hình trong 0,34 giây, thanh cuộn chớp lên và sân khấu bị co giãn */
+.tc #tq.mo,.tc #sodo.mo{animation-name:tc-hien}.tc #tq.mo.lien,.tc #sodo.mo.lien{animation:none}
+@keyframes tc-hien{from{opacity:0}}
+.tc .view.hq-anh .dock{left:26px;right:auto;bottom:16px;transform:none;width:auto;height:auto;max-width:calc(100% - 190px);box-sizing:border-box;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow-x:auto;scrollbar-width:none}
+.tc .view.hq-anh .dock .ten{height:32px;padding:0 14px;gap:0;border-radius:5px;font:400 13px/1 var(--body);color:var(--muted);background:none;box-shadow:none;transition:background .18s,color .18s}
+.tc .view.hq-anh .dock .ten:hover{background:none;color:var(--fg)}
+.tc .view.hq-anh .dock .ten[aria-pressed="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
+.tc .view.hq-anh .dock .hq-kh{display:none}
+.tc .view.hq-anh .cong{right:20px;bottom:16px;gap:0;padding:0;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tc .view.hq-anh .cong button{width:36px;height:36px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);transition:background .18s,color .18s}
+.tc .view.hq-anh .cong button:hover{background:var(--panel2);color:var(--fg)}
+.tc .view.hq-anh .cong #btn-out{order:1}.tc .view.hq-anh .cong #btn-in{order:2;border-left:1px solid var(--hl)}.tc .view.hq-anh .cong #btn-full{order:3;border-left:1px solid var(--hl)}
+@media (pointer:coarse){.tc .view.hq-anh .dock .ten{height:40px}.tc .view.hq-anh .cong button{width:44px;height:44px}}
 .tc .tq-cot{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:0;height:auto;min-height:0;margin:0;border-left:1px solid var(--hl);background:#1c1e22}
 .tc .tq-kpi{grid-column:1;grid-row:2;margin:0;gap:0;min-height:0;border-top:1px solid var(--hl);background:linear-gradient(180deg,#1d2023,#191b1e)}
 .tc .tq-dong,.tc .tq-luoi,.tc:not(.tc-mp) #tq .about{display:none}            /* các danh sách này đã có trang riêng ở thanh bên */
@@ -2819,7 +2834,7 @@ ENT.forEach(addRoster);
 /* thẻ ra lệnh có hai việc: giao việc cho một người, hoặc hỏi Toà Điều hành */
 /* đưa mắt tới đúng chỗ trên bàn lệnh: câu trả lời, các việc lớn, hoặc tờ phiếu để viết */
 function setCmd(m){if(window.moThe)moThe('viec');if(m==='giao')datKieu('giao');const el=m==='kh'&&!$('lon').hidden?$('lon'):m==='hoi'&&!$('dap').hidden?$('dap'):$('lenh');el.scrollIntoView({behavior:'smooth',block:'nearest'});if(el.id==='lenh')$('lenh-in').focus({preventScroll:true})}
-function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();cardMo(true);
+function select(id,focus){if(selected===id&&!focus)return;selected=id;if(window.hq3dChon)hq3dChon(id);if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();cardMo(true);
   /* thẻ nằm trên văn phòng ở đầu trang: chọn từ danh sách bên dưới thì cuộn lên cho thấy thẻ */
   if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
 /* dòng nhật ký viết cho người đọc: bỏ phần kỹ thuật, và chuyện lặp lại liền nhau thì gộp thành một dòng có số lần */
@@ -5090,12 +5105,26 @@ function khungMoi(){const g=document.documentElement,nut=$('btn-gon'),hep=matchM
 var HQ3D={f:null,ok:false,ds:[],t:0};
 function hq3dCua(){try{return HQ3D.ok&&HQ3D.f&&HQ3D.f.contentWindow.__thu3d||null}catch(e){return null}}
 function hq3dDay(){const w=hq3dCua();if(w)try{w.nhung({ds:HQ3D.ds,snap:live&&LIVE&&!LIVE.cong_khai?LIVE:null,mp:!live})}catch(e){}}
-function hq3dBo(){clearTimeout(HQ3D.t);if(HQ3D.f)HQ3D.f.remove();HQ3D.f=null;HQ3D.ok=false;const c=document.querySelector('.tq-san');if(c)c.classList.remove('co-3d')}
-function hq3dMo(){const c=document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
-window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);document.querySelector('.tq-san').classList.add('co-3d');hq3dDay()},hong(){hq3dBo()},
+function hq3dBo(){clearTimeout(HQ3D.t);if(HQ3D.f)HQ3D.f.remove();HQ3D.f=null;HQ3D.ok=false;document.querySelectorAll('.tq-san,.o-san').forEach(c=>c.classList.remove('co-3d'))}
+/* Một sân khấu cho cả Tổng quan và Sơ đồ văn phòng: chỉ có một khung 3D. Đổi trang thì chuyển chính khung đó sang ô sân khấu của trang kia bằng moveBefore
+   (trình duyệt giữ nguyên trang bên trong khung: không tải lại, không dựng cảnh mới), báo sân khấu đổi ngữ cảnh; sang trang khác thì báo sân khấu thôi vẽ, dữ liệu vẫn gửi đều.
+   Trình duyệt chưa có moveBefore thì khung ở yên Tổng quan, Sơ đồ dùng sân khấu ảnh như trước. */
+const HQ3D_DOI=typeof Element.prototype.moveBefore==='function';
+function hq3dNoi(p){return p&&(p.id==='tq'||p.id==='sodo')?p.querySelector('[data-san]'):null}
+function hq3dTheo(p){if(p)HQ3D.p=p;p=HQ3D.p;const f=HQ3D.f;if(!f)return;const c=hq3dNoi(p),cu=f.parentNode;
+  if(c&&c!==cu&&HQ3D_DOI){if(HQ3D.ok)c.classList.add('co-3d');try{c.moveBefore(f,c.firstChild);if(cu)cu.classList.remove('co-3d')}catch(e){c.classList.remove('co-3d')}}
+  const w=hq3dCua(),hien=!!c&&c===f.parentNode,ngu=hien?p.id:'';if(!w||!w.nguCanh)return;
+  try{if(hien){const doi=ngu!==HQ3D.ngu;HQ3D.ngu=ngu;w.ngung(false);w.nguCanh(ngu);hq3dGiu();hq3dDay();if(doi&&ngu==='sodo')w.chonId(String(selected),false)}else{HQ3D.ngu='';w.ngung(true)}}catch(e){}}
+function hq3dGiu(){const w=hq3dCua(),f=HQ3D.f;if(!w||!w.giuNgoai||!f)return;const o=f.getBoundingClientRect(),ra=[];      /* dải số đo nổi ở góc trên của trang Sơ đồ: báo sân khấu để nhãn không chui xuống dưới */
+  if(HQ3D.ngu==='sodo'){const e=$('rail'),r=e&&e.getBoundingClientRect();if(r&&r.width&&r.height)ra.push([r.left-o.left-6,r.top-o.top-6,r.right-o.left+6,r.bottom-o.top+6])}try{w.giuNgoai(ra)}catch(e){}}
+window.hq3dChon=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id))}catch(e){}}};      /* trang chọn một mục ở Sơ đồ (từ thẻ, từ danh sách): sân khấu bay tới mục đó */
+function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
+window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);HQ3D.f.parentNode.classList.add('co-3d');hq3dDay();hq3dTheo()},hong(){hq3dBo()},
+  chon(id){if(HQ3D.ngu!=='sodo'||!E[id])return;stopTour();select(String(id));pbKey=nvKey='';veTrang()},      /* Sơ đồ văn phòng: bấm một bàn hay phòng trên sân khấu thì thẻ chi tiết của trang mở mục đó, như bấm nhãn trên ảnh */
   mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},
+  khuDoi(kv){const m={all:'all',dh:'dh',kho:'kho',ws:'lv'}[kv]||'';$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.z===m)))},      /* máy quay của sân khấu sang khu nào thì thanh chọn khu sáng nút đó */
   ve(){$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.z==='all')))}};
-if(HQ){hq3dMo();addEventListener('resize',hq3dMo);setInterval(hq3dDay,3000)}       /* cửa sổ mở hẹp rồi mới kéo rộng thì lúc đó mới dựng khung */
+if(HQ){hq3dMo();addEventListener('resize',()=>{hq3dMo();hq3dGiu()});setInterval(hq3dDay,3000)}       /* cửa sổ mở hẹp rồi mới kéo rộng thì lúc đó mới dựng khung */
 document.addEventListener('click',ev=>{const d=$('tk');if(d&&d.open&&!d.contains(ev.target))d.open=false});
 $('btn-tk').addEventListener('click',()=>{if(window.moThe)moThe('ops')});
 if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));addEventListener('resize',hqCo);document.addEventListener('fullscreenchange',hqCo);
@@ -5103,7 +5132,7 @@ if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));add
   $('zones').addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(!b||!KHU[b.dataset.z])return;const k=KHU[b.dataset.z];hqZ.z=k[0];hqZ.x=k[1];hqZ.y=k[2];hqCo();{const w=hq3dCua();if(w)w.khu({all:'all',dh:'dh',kho:'kho',lv:'ws'}[b.dataset.z])}
     $('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
   $('btn-in').addEventListener('click',()=>{const w=hq3dCua();if(w){w.phong(1);return}hqZ.z=Math.min(2.6,hqZ.z+.3);hqCo()});$('btn-out').addEventListener('click',()=>{const w=hq3dCua();if(w){w.phong(-1);return}hqZ.z=Math.max(1,hqZ.z-.3);hqCo()});
-  $('btn-full').addEventListener('click',()=>{const v=hq3dCua()?document.querySelector('.tq-san'):$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
+  $('btn-full').addEventListener('click',()=>{const v=hq3dCua()&&HQ3D.f.parentNode.classList.contains('co-3d')?HQ3D.f.parentNode:$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
   const mk=document.querySelector('.hieu .mk');if(mk)mk.dataset.c=String(SYS||'').trim().charAt(0).toUpperCase();
   const KH={all:'<path d="M2.500 8l1.500-4.500h12L17.500 8M4 8.500v8h12v-8M2.500 8h15M8 16.500v-4.500h4v4.500"/>',dh:'<path d="M2.500 10h3.500l2-5 3.500 10 2-5h4"/>',kho:'<path d="M10 3l7 3.500-7 3.500-7-3.500zM3 10l7 3.500 7-3.500M3 13.500L10 17l7-3.500"/>',lv:'<circle cx="7.500" cy="7" r="2.800"/><path d="M2.500 16c.400-3 2.300-4.500 5-4.500s4.600 1.500 5 4.500"/><circle cx="14" cy="7.500" r="2.200"/><path d="M13.500 11.500c2.200.200 3.600 1.600 4 4.500"/>'};
   $('zones').querySelectorAll('[data-z]').forEach(b=>{if(KH[b.dataset.z])b.insertAdjacentHTML('afterbegin','<svg class="hq-kh" viewBox="0 0 20 20" aria-hidden="true">'+KH[b.dataset.z]+'</svg>')})}
@@ -5128,6 +5157,8 @@ $('so2d').addEventListener('click',ev=>{const b=ev.target.closest('[data-so2d]')
 window.doiTrang=(b,p)=>{
   const t0=(b.querySelector('.nhan')||b).textContent.trim(),t=b.dataset.the==='tq'&&!tramOn&&!TC?t0+' – Agent Company HQ':t0,h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
   const so=p&&p.querySelector('[data-san]'),san=$('san');if(so&&san.parentNode!==so)so.appendChild(san);
+  {const cu=HQ3D.p;if(p)p.classList.toggle('lien',!!(HQ3D_DOI&&HQ3D.ok&&cu&&cu!==p&&hq3dNoi(cu)&&hq3dNoi(p)))}      /* Tổng quan sang Sơ đồ hay ngược lại: cùng một sân khấu nên trang hiện ngay, không mờ dần */
+  hq3dTheo(p);
   if(so)$('nogl').inert=so.classList.contains('ban-san');   /* Bàn Việc, trang Giấy tờ: văn phòng chỉ là ô xem trước, bấm Xem cả văn phòng mới mở */
   if(p&&p.id==='tq'){if(card.parentNode!==view){view.appendChild(card);card.classList.remove('insp');cardMo(false)}}
   else{const o=p&&p.querySelector('[data-insp]');if(o&&card.parentNode!==o){o.appendChild(card);card.classList.add('insp')}}
