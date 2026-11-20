@@ -7,9 +7,8 @@
     <div class="nav-chan">
       <div class="mode">
         <span class="tag" id="mode-tag">Mô phỏng</span>
-        <a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a>
       </div>
-      <button type="button" class="btn ico" id="btn-nen" aria-label="Đổi nền"></button>
+      <button type="button" class="btn ico" id="btn-tk" data-mo-the="ops" aria-label="Xem việc cần để ý" title="Xem việc cần để ý"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 15v-4M10 15V6M14.500 15V9"/></svg></button>
     </div>
   </aside>
   <div class="khung">
@@ -19,6 +18,8 @@
     <div class="phai">
       <button type="button" class="attn" id="attn" hidden></button>
       <p class="now"><span id="date">Thứ Năm 12/11</span><b id="clock">07:20</b></p>
+      <details class="tk" id="tk"><summary aria-label="Tuỳ chọn" title="Tuỳ chọn"><i class="tk-anh" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="7.500" r="3.400"/><path d="M3.300 18.500c.600-4.200 3.200-6 6.700-6s6.100 1.800 6.700 6z"/></svg></i><svg class="tk-mui" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.500 4.500L6 8l3.500-3.500"/></svg></summary>
+        <div class="tk-bang"><button type="button" class="btn ico" id="btn-nen" aria-label="Đổi nền"></button><a href="#mo-phong" id="mode-link" hidden>Xem bản mô phỏng</a></div></details>
     </div>
   </header>
 
@@ -26,9 +27,9 @@
     <div class="viec" id="desk">
       <div class="bang" id="ben">
         <div class="the" role="tablist" aria-label="Chọn trang" aria-orientation="vertical">
-          <button type="button" role="tab" id="the-tq" data-the="tq" aria-controls="tq" aria-selected="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 3.5h5v6h-5zM11.5 3.5h5v3.5h-5zM11.5 10h5v6.5h-5zM3.5 12.5h5v4h-5z"/></svg><span class="nhan">Tổng quan</span></button>
+          <button type="button" role="tab" id="the-tq" data-the="tq" aria-controls="tq" aria-selected="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.500l7-6 7 6M5 8.500v8h10v-8M8.500 16.500V12h3v4.500"/></svg><span class="nhan">Tổng quan</span></button>
           <span class="nhom-ten" aria-hidden="true">Công việc</span>
-          <button type="button" role="tab" id="the-viec" data-the="viec" aria-controls="viec" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h3l8.5-8.5-3-3L4 13z"/><path d="M11 6l3 3"/></svg><span class="nhan">Giao việc</span></button>
+          <button type="button" role="tab" id="the-viec" data-the="viec" aria-controls="viec" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.500" y="3.500" width="13" height="13" rx="2.500"/><path d="M6.800 10.200l2.300 2.300 4.200-4.600"/></svg><span class="nhan">Giao việc</span></button>
           <button type="button" role="tab" id="the-ops" data-the="ops" aria-controls="ops" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l7 12.5H3z"/><path d="M10 8.5v3.2M10 13.9v.1"/></svg><span class="nhan">Cần để ý</span><b id="the-n"></b></button>
           <button type="button" role="tab" id="the-khotl" data-the="khotl" aria-controls="khotl" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6.5a2 2 0 0 1 2-2h3l1.6 1.8h4.4a2 2 0 0 1 2 2v6.2a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/></svg><span class="nhan">Tài liệu</span></button>
           <button type="button" role="tab" id="the-ag" data-the="ag" aria-controls="ag" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17s5-4.6 5-8.6a5 5 0 0 0-10 0C5 12.4 10 17 10 17z"/><circle cx="10" cy="8.4" r="1.8"/></svg><span class="nhan">An Giang</span></button>
