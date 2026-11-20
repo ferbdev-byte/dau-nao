@@ -10,13 +10,26 @@ const HINH=['<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><g class="
 const numV=v=>{const m=/^(\d+(?:[\/,.]\d+)?)\s+(.+)$/.exec(v);return m?'<b>'+esc(m[1])+'</b><span>'+esc(m[2])+'</span>':'<span>'+esc(v)+'</span>'};
 /* Tổng quan kiểu trụ sở: bốn thẻ số liệu dưới văn phòng và thẻ Trạng thái hệ thống. Cùng số liệu với dải số đo (rd) và tình trạng từng toà (LS):
    bản trực tiếp chỉ có số đo được thật, bản mô phỏng ghi rõ là mô phỏng. Không có con số nào tự đặt ra (không có "uptime %"). */
-let hqKey='';
+let hqKey='',agKey='';
+/* khung mới, khối "Agent đang chạy tác vụ": mỗi bàn có trợ lý đang chạy một dòng (tên bàn, trợ lý, việc, đã chạy bao lâu), rồi tới bàn đang chờ việc và bàn chưa kết nối.
+   Cùng nguồn với mọi chỗ khác của trang: trợ lý đang chạy là trợ lý có active, việc là việc đang làm của bàn đó. Không có con số nào tự đặt ra. */
+function veAg(T){const ds=$('tq-ag-ds');if(!ds)return;const lam=[],cho=[],tat=[];let cl=0,tlOn=0;
+  ROOMS.forEach(r=>{const a=(r.agents||[]).filter(x=>x.active);cl+=a.length;if(r.online)tlOn+=(r.agents||[]).length;
+    if(a.length)lam.push([r,a,T.find(t=>t.staff===r.staff&&t.state==='dang-lam')]);else if(r.online)cho.push(r);else tat.push(r)});
+  const lau=t=>{const p=Math.max(0,Math.round((Date.now()/1000-t)/60));return p<1?'vừa nhận':p<60?p+' phút':Math.floor(p/60)+' giờ '+(p%60)+' phút'},
+    hang=lam.map(x=>{const r=x[0],a=x[1],v=x[2],viec=v?v.title:(a.find(y=>y.viec)||{}).viec||'Trợ lý đang chạy';
+      return'<li><button type="button" data-ban="'+esc(r.id)+'" title="Xem bàn '+esc(r.staff)+' trên sân khấu"><i class="av" aria-hidden="true">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i><span class="ten">'+esc(r.staff)+'<small>'+esc(a.length>1?a.length+' trợ lý':a[0].name||'')+'</small></span>'+
+        '<time>'+(v&&live&&v.updated?lau(v.updated):'')+'</time><span class="viec">'+esc(viec)+'</span></button></li>'}).join('')||'<li><p class="trong">Chưa có Agent nào đang chạy tác vụ.</p></li>',
+    nghi=[cho.length?'Chờ việc: '+cho.map(r=>'<button type="button" data-ban="'+esc(r.id)+'">'+esc(r.staff)+'</button>').join(', '):'',tat.length?(live?'Chưa kết nối: ':'Vắng: ')+tat.map(r=>'<span>'+esc(r.staff)+'</span>').join(', '):''].filter(Boolean).join('. '),
+    dem='<b>'+cl+'</b> đang chạy tác vụ, <b>'+tlOn+'</b> AI-Assistant online',k=hang+nghi+dem;
+  if(k===agKey)return;agKey=k;ds.innerHTML=hang;$('tq-ag-nghi').innerHTML=nghi?nghi+'.':'';$('tq-ag-dem').innerHTML=dem}
 function veHq(rd){
   const kp=$('tq-kpi'),tt=$('hq-tt');if(!kp||!tt)return;
+  if(TC){let T=[];try{T=opsT||[]}catch(e){}veAg(T)}
   const muc=rd.some(x=>x.c==='bad')?'bad':rd.some(x=>x.c==='warn')?'warn':'ok',chu={ok:'Rất tốt',warn:'Cần để ý',bad:'Cần xử lý'},
     TICH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/></svg>',CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.010"/></svg>',
     dong=['backup','sync','brain'].filter(id=>LS[id]&&LS[id].text).map(id=>{const e=LS[id],c=e.st==='ready'?'ok':e.st==='an'||e.st==='off'||e.st==='kr'?'':e.st==='wait'?'warn':'bad';
-      return'<li class="'+c+'">'+(c==='ok'?TICH:CAM)+'<span>'+({backup:'Hạ tầng & Cloud',sync:'Đồng bộ dữ liệu',brain:'Các AI-Agent'})[id]+'</span><b>'+esc(e.text)+'</b></li>'}).join(''),
+      return'<li class="'+c+'">'+(c==='ok'?TICH:CAM)+'<span>'+({backup:'Hạ tầng & Cloud',sync:'Đồng bộ dữ liệu',brain:'Các AI-Agent'})[id]+'</span><b title="'+esc(e.text)+'">'+esc(e.text)+'</b></li>'}).join(''),
     may=rd[3]||{},chay=live&&!LIVE.cong_khai&&!connLost,
     h='<div class="hq-tt-dau '+muc+'"><i aria-hidden="true">'+(muc==='ok'?TICH:CAM)+'</i><b>'+(muc==='ok'?'Ổn định':chu[muc])+'</b>'+
       '<small>'+(chay?'Chạy liên tục<br><b>'+esc(dur(LIVE.now-LIVE.started))+'</b>':!live?'Bản<br><b>mô phỏng</b>':esc(may.g||''))+'</small></div><ul>'+dong+'</ul>',

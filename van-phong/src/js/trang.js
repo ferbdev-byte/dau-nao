@@ -147,7 +147,12 @@ function khungMoi(){const g=document.documentElement,nut=$('btn-gon'),hep=matchM
   nut.addEventListener('click',()=>{const gon=!g.classList.contains('tc-gon');if(!hep.matches){tu=gon?'1':'0';try{localStorage.setItem('bls-gon',tu)}catch(e){}}dat(gon)});
   $('tc-che').addEventListener('click',()=>dat(true));
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&hep.matches&&!g.classList.contains('tc-gon')){dat(true);nut.focus()}});
-  const ps=$('pal-open').querySelector('span');if(ps)ps.textContent='Tìm chức năng, bàn, phòng ban hoặc ra lệnh';
+  const ps=$('pal-open').querySelector('span');if(ps)ps.textContent='Tìm chức năng, bàn, phòng ban hoặc ra lệnh';$('tq-log-t').textContent='Hoạt động trực tiếp';
+  /* khối Agent đang chạy tác vụ: bấm một bàn thì sân khấu bay tới bàn đó (không có sân khấu 3D thì mở trang của bàn); rê chuột hoặc bàn phím đi tới thì nhãn của bàn trên sân khấu hiện rõ */
+  {const o=$('tq-ag'),ban=ev=>{const b=ev.target.closest('[data-ban]');return b?b.dataset.ban:null},ro=(ev,co)=>{const id=ban(ev),w=hq3dCua();if(id&&w&&w.roNhan)try{w.roNhan(id,co)}catch(e){}};
+    o.addEventListener('click',ev=>{const id=ban(ev);if(!id)return;const w=hq3dCua(),b=w&&w.BAN.find(x=>x.hien&&x.id===id);
+      if(b){w.toiBan(b);$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed','false'))}else window.__hq3d.mo(id)});
+    o.addEventListener('pointerover',ev=>ro(ev,true));o.addEventListener('pointerout',ev=>ro(ev,false));o.addEventListener('focusin',ev=>ro(ev,true));o.addEventListener('focusout',ev=>ro(ev,false))}
   try{hqKey=''}catch(e){}}
 /* Sân khấu 3D của Tổng quan (trang máy chủ, màn rộng): trang /thu-3d nhúng trong một khung, nằm trên sân khấu ảnh. Khung dựng được cảnh thì báo về và sân khấu ảnh ẩn đi;
    không dựng được (máy không có WebGL, quá 12 giây không báo) thì bỏ khung, sân khấu ảnh dùng như cũ. Danh sách phòng ban, bàn và trạng thái do trang này đưa sang. */
