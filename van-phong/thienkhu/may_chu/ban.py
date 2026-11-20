@@ -234,6 +234,53 @@ def tt_rieng(u, now):
             'agents': [a for a in u.get('agents') or [] if isinstance(a, dict)], 'skills': [k for k in u.get('skills') or [] if isinstance(k, dict)]}
 
 
+# ---------- Ban 60: ba ngan va ke da duyet cua tung ban, gui qua ban-nay.json ----------
+# May chu chi doc: bang ma Drive cua luot keo gan nhat (_ma.json do phong Tai Lieu Drive ghi) va so moc thoi gian cua rieng phan nay (_nhac.json).
+# Khong di chuyen, doi ten hay xoa file nao. Tinh lai khi co luot keo moi, va moi gio mot lan (loi nhac "cho duyet qua 3 ngay" doi theo thoi gian).
+NGAN = {'mt': None, 'luc': 0, 'ban': {}, 'ke': []}
+
+
+def ngan_xem(now):
+    """({ban: {'tep', 'nhac'}}, ke da duyet) theo luot keo Drive gan nhat. Chua keo lan nao thi rong."""
+    from thienkhu import drive_nhac
+    goc = os.path.join(KHO, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC)
+    try:
+        mt = os.path.getmtime(os.path.join(goc, '_ma.json'))
+    except OSError:
+        NGAN.update(mt=None, luc=now, ban={}, ke=[])
+        return NGAN['ban'], NGAN['ke']
+    if mt == NGAN['mt'] and now - NGAN['luc'] < 3600:
+        return NGAN['ban'], NGAN['ke']
+    try:
+        with open(os.path.join(goc, '_ma.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        ma = {k: v for k, v in ((j.get('ma') if isinstance(j, dict) else None) or {}).items()
+              if isinstance(k, str) and isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v)}
+    except (OSError, ValueError):
+        return NGAN['ban'], NGAN['ke']               # dang ghi do hay hong: giu ket qua lan truoc, lan sau doc lai
+    try:
+        with open(os.path.join(goc, '_nhac.json'), encoding='utf-8') as f:
+            cu = json.load(f)
+        cu = cu if isinstance(cu, dict) else {}
+    except (OSError, ValueError):
+        cu = {}
+    so, vd = drive_nhac.quet(ma, cu, int(now))
+    if so != cu:
+        try:
+            _tt_viet(os.path.join(goc, '_nhac.json'), so)
+        except OSError:
+            logerr()
+    ban, ke = drive_nhac.cua_ban(ma, so, vd, tai_lieu.chu_drive(KHO), tai_lieu.drive_chung, int(now))
+    NGAN.update(mt=mt, luc=now, ban=ban, ke=ke)
+    return ban, ke
+
+
+def giao_dien_moi():
+    """Cac ban duoc dung giao dien moi cua Ban Viec 60: cau-hinh.json giao_dien_moi, danh sach ten ban. Ban khong co ten van dung giao dien cu."""
+    v = dict(load_conf(CONF_KHO), **load_conf()).get('giao_dien_moi')
+    return {x for x in v if isinstance(x, str)} if isinstance(v, list) else set()
+
+
 def _tt_viet(p, j):
     with open(p + '.tam', 'w', encoding='utf-8') as f:
         json.dump(j, f, ensure_ascii=False)
@@ -244,11 +291,20 @@ def tt_ghi():
     snap = mc.web.snapshot(0)
     now = time.time()
     s = tt_cong_khai(snap, now)
+    try:
+        ngan, ke = ngan_xem(now)
+        gd = giao_dien_moi()
+    except Exception:
+        logerr()
+        ngan, ke, gd = {}, [], set()
     for u in snap.get('staff') or []:          # phan rieng: chi ghi vao hop thu da co cua ban do, doi gi thi ghi, khong thi hai phut mot lan
         hop = os.path.join(KHO, 'Nhan-vien', str(u.get('name') or ''), hop_thu.TEN)
         if not u.get('name') or not os.path.isdir(hop):
             continue
         r = tt_rieng(u, now)
+        r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
+        if u['name'] in gd:
+            r['giao_dien'] = 'moi'
         k = re.sub(r'"(last|luc|lien_lac)": [0-9.e+]+', '', json.dumps(r, sort_keys=True, ensure_ascii=False))
         cu = TT_RIENG.get(u['name'])
         if cu and cu[0] == k and now - cu[1] < 120:

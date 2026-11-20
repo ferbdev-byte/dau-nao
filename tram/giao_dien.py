@@ -28,6 +28,7 @@ import webbrowser
 import an_giang
 import ke_toan
 import gop_y
+import ho_so
 import hop_gui
 import khoa
 import lay_lai
@@ -48,7 +49,8 @@ S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.ti
 TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
        '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
        '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
-       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # thư viện nằm trong thư mục vendor cạnh index.html
+       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),
+       '/cu': ('index.html', 'text/html; charset=utf-8'), '/moi': ('ban-viec.html', 'text/html; charset=utf-8')}   # thư viện nằm trong thư mục vendor cạnh index.html
 
 
 def thu_muc_web():
@@ -126,6 +128,17 @@ def doc_ban_nay(thu_muc):
     except (OSError, ValueError):
         return None
     return j if isinstance(j, dict) and isinstance(j.get('ten'), str) and j['ten'] else None
+
+
+def giao_dien_moi():
+    """Máy chủ có bật giao diện mới (bản 60) cho bàn này không: cờ giao_dien trong ban-nay.json. Người dùng không tự bật được."""
+    return (doc_ban_nay(S['thu_muc']) or {}).get('giao_dien') == 'moi'
+
+
+def drive_cua_ban():
+    """Phần Drive máy chủ ghi cho bàn này (bản 60): file của bàn trong ba ngăn, lời nhắc, kệ đã duyệt. None khi máy chủ chưa ghi."""
+    d = (doc_ban_nay(S['thu_muc']) or {}).get('drive')
+    return d if isinstance(d, dict) else None
 
 
 def mo_cong_khai(s, rieng):
@@ -275,6 +288,8 @@ def trang_thai():
             'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
+            'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(), time.time()), 'giao_dien': 'moi' if giao_dien_moi() else '',
+            'may_chu_luc': int((doc_ban_nay(S['thu_muc']) or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
 
@@ -324,6 +339,10 @@ class H(http.server.BaseHTTPRequestHandler):
         duong = self.path.split('?', 1)[0]
         if duong in TEP:
             ten, kieu = TEP[duong]
+            if duong in ('/', '/index.html', '/moi'):          # bản 60: bàn được máy chủ bật giao diện mới thì trang chính là trang mới; bàn khác không mở được nó
+                tk = self._tk()                            # chưa đăng nhập: trang cũ lo màn hình khoá. Bàn kế toán giữ màn hình sổ sách của trang cũ
+                moi = tk and 'ke-toan' not in (tk.get('quyen') or []) and giao_dien_moi() and os.path.isfile(os.path.join(thu_muc_web(), 'ban-viec.html'))
+                ten = TEP['/moi' if moi else '/'][0]
             try:
                 with open(os.path.join(thu_muc_web(), ten), 'rb') as f:
                     b = f.read()
@@ -459,6 +478,39 @@ class H(http.server.BaseHTTPRequestHandler):
             except (OSError, ValueError) as e:
                 return self._json(200, {'loi': 'Không ghi được phiếu xin: %s' % e})
             return self._json(200, {'ma': ma})
+        if self.path == '/api/ho-so':            # bản 60: mở hồ sơ, gắn và gỡ file, thôi gợi ý, mở file trên Drive, xin bản đã duyệt về máy
+            lenh, hs, tep, now = b.get('lenh'), str(b.get('hs') or '')[:12], str(b.get('tep') or '')[:100], time.time()
+            try:
+                if lenh == 'mo':
+                    ma = ho_so.mo(S['thu_muc'], b.get('ten'), b.get('kieu'), now)
+                    ghi('tram', 'Mở hồ sơ %s' % ma)
+                    day_ngay(tram.HOP_THU)
+                    return self._json(200, {'ok': True, 'ma': ma})
+                if lenh == 'gan':
+                    ho_so.gan(S['thu_muc'], hs, tep, drive_cua_ban(), now)
+                elif lenh == 'go':
+                    ho_so.go(S['thu_muc'], hs, tep, now)
+                elif lenh == 'bo-goi':
+                    ho_so.bo_goi(S['thu_muc'], hs, tep)
+                elif lenh in ('mo-drive', 'lay'):
+                    if tep not in ho_so._bang(drive_cua_ban()):        # chỉ file máy chủ đã kể cho bàn này; trang không đưa được địa chỉ tự do
+                        return self._json(200, {'loi': 'Không thấy file này trong lượt lấy Drive gần nhất.'})
+                    link = 'https://drive.google.com/file/d/%s/view' % tep
+                    if lenh == 'mo-drive':
+                        webbrowser.open(link)
+                        return self._json(200, {'ok': True})
+                    ma = tram.xin_tai_lieu(S['thu_muc'], hoi=link)
+                    ghi('tram', 'Xin một bản đã duyệt về máy')
+                    day_ngay(tram.HOP_THU)
+                    return self._json(200, {'ok': True, 'ma': ma})
+                else:
+                    return self._json(200, {'loi': 'Lệnh không hợp lệ.'})
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không ghi được sổ hồ sơ: %s' % e})
+            day_ngay(tram.HOP_THU)
+            return self._json(200, {'ok': True})
         if self.path == '/api/gop-y':            # góp ý cho người điều hành: một file nhỏ trong hộp thư, tự đồng bộ về máy chủ
             try:
                 ma = gop_y.gui(S['thu_muc'], b.get('loai'), b.get('noi_dung'), khoa.tinh_trang(S['thu_muc']).get('ten') or S.get('ten') or '', os.environ.get('COMPUTERNAME', ''))

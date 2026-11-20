@@ -1,0 +1,52 @@
+<div id="nen"><canvas id="canh" aria-hidden="true"></canvas></div><div id="khong3d"></div>
+
+<header id="tren">
+  <div class="ten"><svg class="i" style="width:40px;height:40px;color:var(--xanh)" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M3 7l9 5 9-5"/></svg><div><b>Bàn Việc</b><small id="ban-ten"></small></div></div>
+  <span class="cty"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6M9 13h4"/></svg><span id="cty"></span></span>
+  <div class="phai">    <button class="chuong" id="chuong" aria-label="Việc cần xử lý" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/></svg></button>
+    <span class="nguoi"><i id="nguoi-chu"></i><span id="nguoi-ten"></span></span></div>
+</header>
+
+<nav id="ben" class="kinh" aria-label="Bàn Việc">
+  <button data-man="nay" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Hôm nay</button>
+  <button data-man="hs"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Hồ sơ</button>
+  <button id="nut-claude"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.500 10.500h.010M12 10.500h.010M15.500 10.500h.010"/></svg><span id="tl-nut">Trợ lý</span></button>
+  <button id="nut-them" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Thêm</button>
+  <div class="day"><span><span class="cham" id="cham-mc"></span><span id="tt-mc">Máy chủ: đang hỏi</span></span><span><span class="cham" id="cham-dr"></span><span id="tt-dr">Drive: chưa rõ</span></span><small id="tt-luc"></small></div>
+</nav>
+<div id="them" class="kinh" role="menu"><small>Những thứ dùng thưa hơn</small>
+  <button data-man="dau">Để file ở đâu</button>
+  <small>Mở ở giao diện cũ</small>
+  <a href="/cu">Gửi file lên máy chủ</a><a href="/cu">Tìm tài liệu trong kho công ty</a><a href="/cu">Tài liệu đã lấy, file đã xoá</a><a href="/cu">Máy này</a></div>
+
+<main id="san">
+  <section class="man mo" id="m-nay"></section>
+  <section class="man" id="m-hs"></section>
+  <section class="man" id="m-ho"></section>
+  <section class="man" id="m-dau"></section>
+</main>
+
+<aside id="claude" class="kinh" aria-label="Trợ lý theo ngữ cảnh">
+  <header><span class="sao"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.500 10.500h.010M12 10.500h.010M15.500 10.500h.010"/></svg></span><div><h2 id="tl-ten">Trợ lý</h2><small id="cl-nc"></small></div>
+    <span class="het"><button class="tron" id="cl-rong" aria-label="Mở rộng" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button class="tron" id="cl-dong" aria-label="Đóng trợ lý"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></header>
+  <div id="cl-ds" aria-live="polite"></div>
+  <p id="cl-ghi">Trợ lý trả lời từ dữ liệu của bàn này. Chưa hỏi tự do được.</p>
+</aside>
+
+<form id="thanh" autocomplete="off">
+  <div id="kq" class="kinh" role="listbox" aria-label="Kết quả tìm"></div>
+  <div class="khung kinh">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>
+    <input id="o" placeholder="Gõ tên tài liệu hoặc mã hồ sơ…" aria-label="Tìm tài liệu và hồ sơ của tôi">
+    <span class="ngan"></span>
+    <button class="nut" data-gui="tim" type="submit"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>Tìm kiếm</button></div>
+</form>
+
+<div id="bao" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="g-mat" cx="50%" cy="34%" r="62%"><stop offset="0" stop-color="#4a586c"/><stop offset=".5" stop-color="#232d3c"/><stop offset="1" stop-color="#111822"/></radialGradient>
+  <linearGradient id="g-than" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2331"/><stop offset="1" stop-color="#05080d"/></linearGradient>
+  <radialGradient id="g-bong"><stop offset=".55" stop-color="rgba(0,0,0,.5)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>
+  <linearGradient id="g-vien" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.95)"/><stop offset=".6" stop-color="rgba(205,228,250,.6)"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient>
+  <linearGradient id="g-sang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.2)"/><stop offset=".45" stop-color="rgba(255,255,255,0)"/><stop offset=".86" stop-color="rgba(160,215,255,0)"/><stop offset="1" stop-color="rgba(190,230,255,.5)"/></linearGradient>
+</defs></svg>

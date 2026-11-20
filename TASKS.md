@@ -57,6 +57,9 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Phân công một người không phải kế toán kiểm két định kỳ và bất chợt (nút "Ghi kiểm két" ở toà Ngân Hàng). — Ai: chủ
 - [x] Kéo tài liệu Google Docs của công ty về kho mỗi đêm thành file Word, Excel thật. — Ai: Claude
 - [x] Tài liệu Drive vào mục lục: bàn gõ tên hay dán link Google Docs là lấy được; giờ làm kéo lại mỗi 15 phút; nhiều thư mục, tự tìm ở ba chỗ trên Drive. — Ai: Claude
+- [x] Bàn Việc 60, đợt 1: ba ngăn và kệ đã duyệt theo từng bàn, hồ sơ có mã riêng, trang mới cho bàn được bật (`giao_dien_moi`). — Ai: Claude
+- [ ] Bàn Việc 60, đợt 2: đưa Gửi lên máy chủ, Tìm trong kho công ty, File đã xoá, Máy này sang trang mới (hiện mở ở giao diện cũ `/cu`); hỏi trợ lý tự do. — Ai: Claude, chờ chủ dùng thử đợt 1
+- [ ] Bàn Việc 60: máy chủ tạo sẵn thư mục ba ngăn trên Drive khi cấp bàn; đầu não ưu tiên bản trong kệ đã duyệt. — Ai: Claude, chờ quyết
 - [ ] Người điều hành đăng nhập Google (chỉ đọc) và chọn các thư mục Drive của công ty ở toà Tài Liệu Drive; tài liệu đang nằm ở Drive riêng của nhân viên thì chuyển vào thư mục chung, hoặc chia sẻ thư mục đó cho tài khoản đã đăng nhập. — Ai: chủ
 - [x] Bàn Việc: chữ gợi ý ô Lấy tài liệu nói rõ dán link được; lời nhắc khi thả file `.gdoc` đổi thành "dán link". Đi cùng bản Bàn Việc kế. — Ai: Claude (bản 24, #108)
 - [ ] Người điều hành và kế toán sửa tờ hướng dẫn `Chung\Claude\ky-nang\so-quy\SKILL.md` cho đúng cách làm thật; có file Excel sổ quỹ đang dùng thì đặt vào đó với tên `mau-so-quy.xlsx`. — Ai: chủ
