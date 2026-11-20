@@ -363,9 +363,14 @@ function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấ
   $('xoa-nhac').dataset.vua='';
   const hien=toi&&x.hom_nay>an;$('xoa-nhac').hidden=!hien;
   if(hien)$('xoa-nhac-chu').textContent='Hôm nay bạn đã xoá '+x.hom_nay+' file. Xoá nhầm file nào thì lấy lại trước khi nghỉ.'}
+function gdMoi(t){   /* bản 60: bàn được máy chủ bật giao diện mới. Vừa đăng nhập xong ở địa chỉ gốc thì tải lại một lần để vào trang mới; ở /cu thì bày đường về */
+  if(t.giao_dien!=='moi'||!t.khoa||t.khoa.can||t.ban_moi)return;
+  if(location.pathname!=='/cu'){try{if(sessionStorage.getItem('gd-moi'))return;sessionStorage.setItem('gd-moi','1')}catch(e){return}location.reload();return}
+  if(!$('ve-moi')){const a=document.createElement('a');a.id='ve-moi';a.href='/';a.textContent='Về giao diện mới';a.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;padding:10px 18px;border-radius:99px;background:#1f6feb;color:#fff;font-weight:600;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(a)}}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
   cnXem();khoaXem();if(khoaDang)return;
+  gdMoi(LIVE.tram);
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
   const t=LIVE.tram,k=JSON.stringify([t.tac_nhan,t.viec,t.nhan,t.gui,thaDang,t.nhat_ky[0],t.song,mayChuTt(t),t.ban_moi,t.gop_y,t.lay_lai,t.drive,t.hop_gui,t.van_de,t.chung,t.phien_ban,Math.floor(Date.now()/60000)]);if(k===tramKey)return;tramKey=k;

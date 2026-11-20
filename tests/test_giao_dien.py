@@ -195,6 +195,38 @@ class GiaoDien(unittest.TestCase):
         self.assertTrue({'giay', 'tv', 'may', 'sodo'} <= set(the) and 'kq' not in the, the)        # bàn văn phòng không có đường tới việc của bàn kế toán
         self.assertGreaterEqual(kq['xoa'], 1)                                                     # mục File đã xoá bày file vừa xoá, có nút Lấy lại
 
+    def test_ban_viec_ban_60_trang_moi_cho_ban_duoc_bat(self):
+        """Bàn được máy chủ bật giao diện mới: trang riêng ban-viec.html, dựng từ sổ hồ sơ và phần drive trong ban-nay.json. Máy không có 3D vẫn dùng được."""
+        import ho_so
+        url = self.ban_viec([])
+        nha, now = giao_dien.S['thu_muc'], int(time.time())
+        drive = {'tep': [{'ma': 'A' * 14, 'ten': 'HD_KhachA_PL01_2026-11-16.docx', 'ngan': 'cho', 'duong': '2_ChoDuyet/HD_KhachA_PL01_2026-11-16.docx', 'tu': now - 4 * 86400}],
+                 'nhac': [{'ma': 'A' * 14, 'loai': 'cho', 'cau': 'HD_KhachA_PL01_2026-11-16.docx chờ duyệt đã 4 ngày.'}],
+                 'ke': [{'ma': 'E' * 14, 'ten': 'HD_KhachA_2026-11-06.docx', 'nhom': 'HopDong', 'tu': now - 14 * 86400}]}
+        viet(os.path.join(nha, '_hop-thu', 'ban-nay.json'), json.dumps({'v': 1, 'ten': 'NhanvienD', 'luc': now, 'drive': drive, 'giao_dien': 'moi'}))
+        ma = ho_so.mo(nha, 'Hợp đồng khách A', 'duyet', now - 86400)
+        for m in ('A', 'E'):
+            ho_so.gan(nha, ma, m * 14, drive, now - 3600)
+        with open(os.path.join(HERE, 'ban-viec.html'), encoding='utf-8') as f:
+            goc = f.read()
+        trang = os.path.join(self.tam, 'ban-viec-thu.html')
+        with open(trang, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(goc.replace('<head>', '<head>' + CHEN, 1))
+        cu = giao_dien.TEP['/moi']
+        giao_dien.TEP['/moi'] = (trang, 'text/html; charset=utf-8')
+        self.addCleanup(giao_dien.TEP.__setitem__, '/moi', cu)
+        ra, loi_tr = self.chay(url, ['--disable-3d-apis', '--window-size=1366,768', '--dump-dom'], 9000)
+        if b'<html' not in ra[:2000].lower():
+            self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
+        dom = ra.decode('utf-8', 'replace')
+        m = re.search(r'<pre id="__ket-qua">(.*?)</pre>', dom, re.S)
+        self.assertTrue(m, 'trang mới không chạy tới cuối đoạn kiểm tra')
+        loi = [x for x in json.loads(_html.unescape(m.group(1)))['loi'] if not (x.startswith('TAI: ') and not x[5:].startswith(url.rstrip('/'))) and 'Error creating WebGL context' not in x]
+        self.assertEqual(loi, [])
+        for can in ('id="m-ho"', 'class="holo"', 'Hợp đồng khách A', 'HD_KhachA_PL01_2026-11-16.docx', 'Bản duyệt gần nhất', '1 việc cần xử lý', 'Trợ lý'):
+            self.assertIn(can, dom)
+        self.assertNotIn('hiệu lực)', dom)                                                        # thẻ bản đã duyệt chỉ ghi ngày
+
     def test_ban_viec_tai_khoan_ke_toan(self):
         kq = self.mo(self.ban_viec(['ke-toan']), 'ban-viec-ke-toan')
         the = [t[0] for t in kq['the']]

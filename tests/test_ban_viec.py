@@ -1186,3 +1186,103 @@ class BanViecTuLo(unittest.TestCase):
         self.assertIsNone(kd.ban_moi('', nha))                                    # file về dở hay bị đổi: sai cỡ, sai mã băm thì không chạy
         kd.sys = types.SimpleNamespace(frozen=False, executable=toi)
         self.assertIsNone(kd.ban_moi(os.path.dirname(nguon), nha))                # chạy từ mã nguồn thì không tự thay mình
+
+
+class HoSoBanSauMuoi(unittest.TestCase):
+    """Bản 60: hồ sơ có mã riêng do người dùng mở; file chỉ vào hồ sơ khi người dùng gắn; trạng thái lấy từ phần drive máy chủ gửi.
+    Bàn Việc chỉ gợi ý file có tên gần giống, và không bao giờ kết luận bản nào đang có hiệu lực."""
+    T0 = 1763600000
+    DRIVE = {'tep': [{'ma': 'A' * 14, 'ten': 'HD_KhachA_PL01_2026-11-16.docx', 'ngan': 'cho', 'duong': '2_ChoDuyet/HD_KhachA_PL01_2026-11-16.docx', 'tu': T0 - 4 * 86400},
+                     {'ma': 'C' * 14, 'ten': 'KhachA_ghi-chu_2026-11-18.docx', 'ngan': 'lam', 'duong': '1_DangLam/KhachA_ghi-chu_2026-11-18.docx', 'tu': T0 - 86400},
+                     {'ma': 'D' * 14, 'ten': 'Scan001.pdf', 'ngan': '', 'duong': 'Scan001.pdf', 'tu': T0}],
+             'nhac': [{'ma': 'D' * 14, 'loai': 'ngan', 'cau': 'Scan001.pdf nằm ngoài 3 ngăn.'}],
+             'ke': [{'ma': 'E' * 14, 'ten': 'HD_KhachA_2026-11-06.docx', 'nhom': 'HopDong', 'tu': T0 - 14 * 86400}]}
+
+    def setUp(self):
+        import ho_so
+        self.hs, self.nha = ho_so, tempfile.mkdtemp(dir=TMP)
+
+    def test_mo_gan_go_va_khong_tu_gop_theo_ten(self):
+        hs, nha, T0 = self.hs, self.nha, self.T0
+        self.assertEqual(hs.xem(nha, None, T0), {'ho': [], 'le': [], 'ke': [], 'nhac': [], 'co_drive': False})          # máy chủ chưa gửi gì: trống, không bịa
+        for sai in (('', 'duyet'), ('Hợp đồng', 'khac')):
+            self.assertRaises(ValueError, hs.mo, nha, sai[0], sai[1], T0)
+        a = hs.mo(nha, '  Hợp đồng   khách A ', 'duyet', T0)
+        b = hs.mo(nha, 'Đối chiếu công nợ', 'viec', T0 + 1)
+        self.assertEqual((a, b), ('HS-0001', 'HS-0002'))
+        x = hs.xem(nha, self.DRIVE, T0)
+        self.assertEqual([(h['ma'], h['ten'], h['tep'], h['duyet'], h['goi']) for h in x['ho']], [(b, 'Đối chiếu công nợ', [], [], None), (a, 'Hợp đồng khách A', [], [], None)])
+        self.assertEqual((len(x['le']), len(x['ke']), len(x['nhac'])), (3, 1, 1))                                       # tên có "KhachA" cũng không tự vào hồ sơ
+        hs.gan(nha, a, 'A' * 14, self.DRIVE, T0 + 2)
+        self.assertRaises(ValueError, hs.gan, nha, b, 'A' * 14, self.DRIVE, T0)                                         # một file chỉ nằm trong một hồ sơ
+        self.assertRaises(ValueError, hs.gan, nha, a, 'Z' * 14, self.DRIVE, T0)                                         # mã máy chủ không kể thì không gắn được
+        self.assertRaises(ValueError, hs.gan, nha, b, 'E' * 14, self.DRIVE, T0)                                         # việc thường không có bản đã duyệt
+        h = next(h for h in hs.xem(nha, self.DRIVE, T0 + 3)['ho'] if h['ma'] == a)
+        self.assertEqual([(t['ten'], t['o'], t['tu']) for t in h['tep']], [('HD_KhachA_PL01_2026-11-16.docx', 'cho', T0 - 4 * 86400)])
+        self.assertEqual(h['goi'], {'ma': 'C' * 14, 'ten': 'KhachA_ghi-chu_2026-11-18.docx', 'o': 'lam'})               # chỉ gợi ý, chưa gắn
+        hs.bo_goi(nha, a, 'C' * 14)                                                                                     # Không phải: gợi ý kế là bản trong kệ
+        h = next(h for h in hs.xem(nha, self.DRIVE, T0 + 3)['ho'] if h['ma'] == a)
+        self.assertEqual((h['goi'] or {}).get('ma'), 'E' * 14)
+        hs.gan(nha, a, 'E' * 14, self.DRIVE, T0 + 4)
+        h = next(h for h in hs.xem(nha, self.DRIVE, T0 + 5)['ho'] if h['ma'] == a)
+        self.assertEqual(([d['ten'] for d in h['duyet']], h['goi']), (['HD_KhachA_2026-11-06.docx'], None))
+        self.assertNotIn('hiệu lực', json.dumps(h, ensure_ascii=False))
+        sau = json.loads(json.dumps(self.DRIVE))
+        sau['tep'][0].update(ngan='xong', tu=T0 + 100)                                                                  # người dùng kéo file sang 3_DaXong trên Drive
+        h = next(h for h in hs.xem(nha, sau, T0 + 200)['ho'] if h['ma'] == a)
+        self.assertEqual((h['tep'][0]['o'], h['doi'][0]), ('xong', [T0 + 100, 'HD_KhachA_PL01_2026-11-16.docx sang ngăn 3_DaXong.']))
+        self.assertEqual(len(next(h for h in hs.xem(nha, sau, T0 + 300)['ho'] if h['ma'] == a)['doi']), len(h['doi']))    # xem lại không ghi trùng
+        sau['tep'] = sau['tep'][1:]
+        self.assertEqual(next(h for h in hs.xem(nha, sau, T0 + 400)['ho'] if h['ma'] == a)['tep'][0]['o'], 'mat')         # không còn trên Drive: vẫn giữ trong hồ sơ, ghi rõ
+        hs.go(nha, a, 'A' * 14, T0 + 500)
+        self.assertEqual(next(h for h in hs.xem(nha, self.DRIVE, T0 + 600)['ho'] if h['ma'] == a)['tep'], [])
+        viet(os.path.join(nha, hs.HOP_THU, hs.TEN_SO), '{hong')                                                           # sổ hỏng: coi như trống, không sập
+        self.assertEqual(hs.xem(nha, self.DRIVE, T0)['ho'], [])
+
+    def test_cong_api_va_chi_ban_duoc_bat_moi_thay_trang_moi(self):
+        nha, T0 = self.nha, self.T0
+        cu = (dict(giao_dien.S), giao_dien.H._tk, giao_dien.webbrowser.open)
+        da_mo = []
+        giao_dien.S.update(thu_muc=nha, chung='', tac_nhan=[], luong=[], ten='An', ban_moi=False)
+        giao_dien.H._tk = lambda self: {'quyen': []}
+        giao_dien.webbrowser.open = lambda u: da_mo.append(u)
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close(), giao_dien.S.clear(), giao_dien.S.update(cu[0]), setattr(giao_dien.H, '_tk', cu[1]), setattr(giao_dien.webbrowser, 'open', cu[2])))
+        goc = 'http://127.0.0.1:%d' % sv.server_address[1]
+
+        def lay(duong):
+            with urllib.request.urlopen(goc + duong, timeout=10) as r:
+                return r.read().decode('utf-8')
+
+        def gui(than):
+            req = urllib.request.Request(goc + '/api/ho-so', data=json.dumps(than).encode('utf-8'), headers={'Content-Type': 'application/json', 'X-Tram': '1'}, method='POST')
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read().decode('utf-8'))
+
+        def ban_nay(**them):
+            viet(os.path.join(nha, tram.HOP_THU, 'ban-nay.json'), json.dumps(dict({'v': 1, 'ten': 'An', 'luc': T0, 'drive': self.DRIVE}, **them)))
+
+        moi, cu_trang = 'id="m-ho"', 'id="xin-kq"'
+        ban_nay()
+        self.assertTrue(cu_trang in lay('/') and moi not in lay('/'))                                                    # chưa được bật: trang cũ
+        ban_nay(giao_dien='moi')
+        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # được bật: trang mới, trang cũ ở /cu
+        giao_dien.H._tk = lambda self: {'quyen': ['ke-toan']}
+        self.assertNotIn(moi, lay('/'))                                                                                  # bàn kế toán giữ màn hình sổ sách
+        giao_dien.H._tk = lambda self: None
+        self.assertNotIn(moi, lay('/'))                                                                                  # chưa đăng nhập: trang cũ lo màn hình khoá
+        giao_dien.H._tk = lambda self: {'quyen': []}
+        t = json.loads(lay('/api/state'))['tram']
+        self.assertEqual((t['giao_dien'], t['may_chu_luc'], t['ho_so']['ho'], len(t['ho_so']['le'])), ('moi', T0, [], 3))
+        ma = gui({'lenh': 'mo', 'ten': 'Hợp đồng khách A', 'kieu': 'duyet'})['ma']
+        self.assertEqual(gui({'lenh': 'gan', 'hs': ma, 'tep': 'A' * 14}), {'ok': True})
+        self.assertIn('lượt lấy Drive', gui({'lenh': 'gan', 'hs': ma, 'tep': 'Z' * 14})['loi'])
+        self.assertIn('lượt lấy Drive', gui({'lenh': 'mo-drive', 'tep': 'https://vi-du.invalid/x'})['loi'])              # trang không đưa được địa chỉ tự do
+        self.assertEqual((gui({'lenh': 'mo-drive', 'tep': 'A' * 14}), da_mo), ({'ok': True}, ['https://drive.google.com/file/d/%s/view' % ('A' * 14)]))
+        j = gui({'lenh': 'lay', 'tep': 'E' * 14})
+        with open(os.path.join(nha, tram.HOP_THU, tram.XIN, j['ma'] + '.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f), {'hoi': 'https://drive.google.com/file/d/%s/view' % ('E' * 14)})              # xin bản đã duyệt qua đường xin tài liệu sẵn có
+        self.assertIn('không hợp lệ', gui({'lenh': 'xoa-het'})['loi'])
+        h = json.loads(lay('/api/state'))['tram']['ho_so']['ho'][0]
+        self.assertEqual((h['ma'], [x['ten'] for x in h['tep']]), (ma, ['HD_KhachA_PL01_2026-11-16.docx']))
