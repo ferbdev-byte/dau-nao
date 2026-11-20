@@ -117,6 +117,9 @@ function hqNhan(id,cho,lop){const e=E[id],t=hqTt(id),r=R[id];
     +'<svg viewBox="0 0 20 20" aria-hidden="true">'+(r?'<circle cx="10" cy="6.500" r="3.300"/><path d="M3.500 17c.600-3.600 3.100-5.300 6.500-5.300s5.900 1.700 6.500 5.300z"/>':HQ_HINH[id]||HQ_HINH[hqKd(e.name)]||HQ_HINH[''])+'</svg>'+'<span>'+esc(r?r.staff||e.name:HQ_CHO.ten_id[id]||e.name)+'</span></button>'}
 function veAnh(khu){
   const phong=[],ban=[],ai=[];khu.forEach(x=>x[2].forEach(id=>(x[0]==='lv'?ban:x[0]==='ai'?ai:phong).push(id)));
+  if(HQ){const muc=(id,loai,nhom)=>{const t=hqTt(id),r=R[id];return{id:String(id),ten:r?r.staff||E[id].name:HQ_CHO.ten_id[id]||E[id].name,loai,nhom,st:t[0],chu:t[1]}},ds=[];   /* sân khấu 3D dùng đúng danh sách và trạng thái của các nhãn này */
+    khu.forEach(x=>x[2].forEach(id=>{if(x[0]==='ai')return;ds.push(muc(id,id==='brain'?'cty':x[0]==='lv'?'ban':'phong',x[0]))}));
+    if(ai.length){const sn=ai.filter(id=>stCua(E[id])==='ready').length;ds.push({id:String(ai[0]),ten:'AI Lab',loai:'phong',nhom:'kho',st:sn?'ready':'off',chu:sn+'/'+ai.length+' sẵn sàng'})}HQ3D.ds=ds;hq3dDay()}
   const ra=[],du=[],conP=HQ_CHO.phong.slice(),conB=HQ_CHO.banThem.slice(),daP={},daB={};
   phong.forEach(id=>{const k=hqKd(E[id].name),c=HQ_CHO.id[id]||HQ_CHO.ten[k],kk=c?c.join():'';if(id==='brain')ra.push(hqNhan(id,HQ_CHO.cty,'lon'));else if(c&&!daP[kk]){daP[kk]=1;ra.push(hqNhan(id,c))}else du.push(id)});
   du.forEach(id=>{const c=conP.shift();if(c)ra.push(hqNhan(id,c))});let thua=Math.max(0,du.length-HQ_CHO.phong.length);
@@ -132,14 +135,25 @@ function hqCo(){const v=$('view'),el=$('so2d');if(!ANH||!v||!el)return;const W=v
   v.classList.toggle('hq-gan',hqZ.z>1);el.style.setProperty('--k',Math.max(.74,Math.min(1.3,w/1073)).toFixed(3));   /* nhãn to nhỏ theo ảnh, để màn hẹp nhãn không đè lên nhau */
   el.style.width=w+'px';el.style.height=w/r+'px';el.style.transformOrigin=hqZ.x+'% '+hqZ.y+'%';el.style.transform='translate(-50%,-50%) scale('+hqZ.z+')'}
 var HQ=ANH&&!tramOn;if(HQ){document.documentElement.classList.add('hq');if(!live)document.documentElement.classList.add('hq-mp')}
+/* Sân khấu 3D của Tổng quan (trang máy chủ, màn rộng): trang /thu-3d nhúng trong một khung, nằm trên sân khấu ảnh. Khung dựng được cảnh thì báo về và sân khấu ảnh ẩn đi;
+   không dựng được (máy không có WebGL, quá 12 giây không báo) thì bỏ khung, sân khấu ảnh dùng như cũ. Danh sách phòng ban, bàn và trạng thái do trang này đưa sang. */
+var HQ3D={f:null,ok:false,ds:[],t:0};
+function hq3dCua(){try{return HQ3D.ok&&HQ3D.f&&HQ3D.f.contentWindow.__thu3d||null}catch(e){return null}}
+function hq3dDay(){const w=hq3dCua();if(w)try{w.nhung({ds:HQ3D.ds,snap:live&&LIVE&&!LIVE.cong_khai?LIVE:null,mp:!live})}catch(e){}}
+function hq3dBo(){clearTimeout(HQ3D.t);if(HQ3D.f)HQ3D.f.remove();HQ3D.f=null;HQ3D.ok=false;const c=document.querySelector('.tq-san');if(c)c.classList.remove('co-3d')}
+function hq3dMo(){const c=document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1';c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
+window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);document.querySelector('.tq-san').classList.add('co-3d');hq3dDay()},hong(){hq3dBo()},
+  mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},
+  ve(){$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.z==='all')))}};
+if(HQ){hq3dMo();setInterval(hq3dDay,3000)}
 document.addEventListener('click',ev=>{const d=$('tk');if(d&&d.open&&!d.contains(ev.target))d.open=false});
 $('btn-tk').addEventListener('click',()=>{if(window.moThe)moThe('ops')});
 if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));addEventListener('resize',hqCo);document.addEventListener('fullscreenchange',hqCo);
   const KHU={all:[1,50,50],dh:[1.55,52,24],kho:[1.55,72,48],lv:[1.5,52,66]};
-  $('zones').addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(!b||!KHU[b.dataset.z])return;const k=KHU[b.dataset.z];hqZ.z=k[0];hqZ.x=k[1];hqZ.y=k[2];hqCo();
+  $('zones').addEventListener('click',ev=>{const b=ev.target.closest('[data-z]');if(!b||!KHU[b.dataset.z])return;const k=KHU[b.dataset.z];hqZ.z=k[0];hqZ.x=k[1];hqZ.y=k[2];hqCo();{const w=hq3dCua();if(w)w.khu({all:'all',dh:'dh',kho:'kho',lv:'ws'}[b.dataset.z])}
     $('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
-  $('btn-in').addEventListener('click',()=>{hqZ.z=Math.min(2.6,hqZ.z+.3);hqCo()});$('btn-out').addEventListener('click',()=>{hqZ.z=Math.max(1,hqZ.z-.3);hqCo()});
-  $('btn-full').addEventListener('click',()=>{const v=$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
+  $('btn-in').addEventListener('click',()=>{const w=hq3dCua();if(w){w.phong(1);return}hqZ.z=Math.min(2.6,hqZ.z+.3);hqCo()});$('btn-out').addEventListener('click',()=>{const w=hq3dCua();if(w){w.phong(-1);return}hqZ.z=Math.max(1,hqZ.z-.3);hqCo()});
+  $('btn-full').addEventListener('click',()=>{const v=hq3dCua()?document.querySelector('.tq-san'):$('view');if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})});
   const mk=document.querySelector('.hieu .mk');if(mk)mk.dataset.c=String(SYS||'').trim().charAt(0).toUpperCase();
   const KH={all:'<path d="M2.500 8l1.500-4.500h12L17.500 8M4 8.500v8h12v-8M2.500 8h15M8 16.500v-4.500h4v4.500"/>',dh:'<path d="M2.500 10h3.500l2-5 3.500 10 2-5h4"/>',kho:'<path d="M10 3l7 3.500-7 3.500-7-3.500zM3 10l7 3.500 7-3.500M3 13.500L10 17l7-3.500"/>',lv:'<circle cx="7.500" cy="7" r="2.800"/><path d="M2.500 16c.400-3 2.300-4.500 5-4.500s4.600 1.500 5 4.500"/><circle cx="14" cy="7.500" r="2.200"/><path d="M13.500 11.500c2.200.200 3.600 1.600 4 4.500"/>'};
   $('zones').querySelectorAll('[data-z]').forEach(b=>{if(KH[b.dataset.z])b.insertAdjacentHTML('afterbegin','<svg class="hq-kh" viewBox="0 0 20 20" aria-hidden="true">'+KH[b.dataset.z]+'</svg>')})}
