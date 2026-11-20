@@ -648,3 +648,98 @@ class XinTheoLinkDrive(unittest.TestCase):
         srv.TL_LINK[ma] -= srv.LINK_CHO + 1                                       # Drive trả chậm quá thời gian Bàn Việc còn chờ
         srv.tl_tick()
         self.assertIn('trả file về chậm', tram.doc_tra(nha, ma)['loi'])
+
+
+class BaNganVaKeDaDuyet(unittest.TestCase):
+    """Bản 60: mỗi bàn nhận qua ban-nay.json file của chính mình trong ba ngăn, lời nhắc, và kệ đã duyệt dùng chung.
+    Máy chủ chỉ đọc bảng mã của lượt kéo; mốc thời gian là lúc nó thấy file ở chỗ đó lần đầu."""
+
+    def setUp(self):
+        from thienkhu import tai_lieu as tl
+        self.tl, self.goc = tl, os.path.join(KHO, 'Luu-tru', '_Drive')
+        os.makedirs(self.goc, exist_ok=True)
+        self.giu = {}
+        for t in ('_ma.json', '_nhac.json'):
+            p = os.path.join(self.goc, t)
+            if os.path.isfile(p):
+                with open(p, 'rb') as f:
+                    self.giu[t] = f.read()
+        self.chung_cu, tl.DRIVE_CHUNG = tl.DRIVE_CHUNG, lambda: ['02_BaoCao_DaDuyet']
+        self.ma = {'A' * 12: ['01_LamViec_NhanSu', 'An/2_ChoDuyet/HD_TanA_PL01_2026-11-16.docx'], 'B' * 12: ['01_LamViec_NhanSu', 'An/Scan001.pdf'],
+                   'C' * 12: ['01_LamViec_NhanSu', 'Binh/1_DangLam/Viec rieng cua Binh.docx'], 'D' * 12: ['02_BaoCao_DaDuyet', 'HopDong/HD_TanA_2026-11-06.docx'],
+                   'E' * 12: ['Thu muc khac', 'HopDong/Khong phai ke.docx']}
+        self.viet(self.ma)
+        srv.NGAN.update(mt=None, luc=0, ban={}, ke=[])
+
+    def viet(self, ma):
+        with open(os.path.join(self.goc, '_ma.json'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ma': ma}, f)
+
+    def tearDown(self):
+        self.tl.DRIVE_CHUNG = self.chung_cu
+        for t in ('_ma.json', '_nhac.json'):
+            p = os.path.join(self.goc, t)
+            if t in self.giu:
+                with open(p, 'wb') as f:
+                    f.write(self.giu[t])
+            elif os.path.isfile(p):
+                os.remove(p)
+        srv.NGAN.update(mt=None, luc=0, ban={}, ke=[])
+
+    def test_moi_ban_chi_nhan_file_cua_minh_va_ke_chung(self):
+        t0 = 1763600000
+        ban, ke = srv.ngan_xem(t0)
+        self.assertEqual({(x['ten'], x['ngan']) for x in ban['An']['tep']}, {('HD_TanA_PL01_2026-11-16.docx', 'cho'), ('Scan001.pdf', '')})
+        self.assertEqual([(x['ten'], x['ngan']) for x in ban['Binh']['tep']], [('Viec rieng cua Binh.docx', 'lam')])
+        self.assertEqual([(x['ten'], x['nhom'], x['tu']) for x in ke], [('HD_TanA_2026-11-06.docx', 'HopDong', t0)])       # thư mục khác không phải kệ
+        self.assertEqual([x['loai'] for x in ban['An']['nhac']], ['ngan'])                                                # Scan001.pdf nằm ngoài ba ngăn
+        self.assertEqual(ban['Binh']['nhac'], [])
+        srv.NGAN.update(mt=None)
+        ban, ke = srv.ngan_xem(t0 + 4 * 86400)                                                                             # bốn ngày sau vẫn ở Chờ duyệt
+        self.assertEqual(sorted(x['loai'] for x in ban['An']['nhac']), ['cho', 'ngan'])
+        self.assertIn('4 ngày', next(x['cau'] for x in ban['An']['nhac'] if x['loai'] == 'cho'))
+        self.assertEqual(next(x['tu'] for x in ban['An']['tep'] if x['ngan'] == 'cho'), t0)                                 # mốc là lần đầu thấy, không trôi
+        ma = dict(self.ma)
+        ma['A' * 12] = ['01_LamViec_NhanSu', 'An/3_DaXong/HD_TanA_PL01_2026-11-16.docx']                                   # người dùng kéo sang ngăn khác trên Drive
+        self.viet(ma)
+        srv.NGAN.update(mt=None)
+        ban, ke = srv.ngan_xem(t0 + 5 * 86400)
+        x = next(x for x in ban['An']['tep'] if x['ma'] == 'A' * 12)
+        self.assertEqual((x['ngan'], x['tu']), ('xong', t0 + 5 * 86400))
+        self.assertEqual([x['loai'] for x in ban['An']['nhac']], ['ngan'])
+        from thienkhu import drive_nhac
+        self.assertTrue(drive_nhac.TEN.match('HD_KhachA_2026-11-20.docx') and drive_nhac.TEN.match('HD_TanA_PL01_2026-11-16.docx'))
+        self.assertFalse(drive_nhac.TEN.match('Scan001.pdf') or drive_nhac.TEN.match('bao gia.xlsx') or drive_nhac.TEN.match('HD_2026-11-20.docx'))
+        with open(os.path.join(self.goc, '_ma.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['ma'], ma)                                                                       # máy chủ không sửa bảng mã
+
+    def test_ban_nay_json_co_phan_drive_va_co_giao_dien_moi(self):
+        hop = {b: os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN) for b in ('An', 'Binh')}
+        for d in hop.values():
+            os.makedirs(d, exist_ok=True)
+        cu, srv.TT_FILE = srv.TT_FILE, os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
+        cau_hinh = os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json')
+        giu = open(cau_hinh, 'rb').read() if os.path.isfile(cau_hinh) else None
+        with open(cau_hinh, 'w', encoding='utf-8') as f:
+            json.dump(dict(json.loads(giu.decode('utf-8-sig')) if giu else {}, giao_dien_moi=['An']), f)
+        try:
+            srv.TT.update(khoa='', luc=0)
+            srv.TT_RIENG.clear()
+            srv.tt_ghi()
+            r = {}
+            for b, d in hop.items():
+                with open(os.path.join(d, 'ban-nay.json'), encoding='utf-8') as f:
+                    r[b] = json.load(f)
+            self.assertEqual(r['An'].get('giao_dien'), 'moi')
+            self.assertNotIn('giao_dien', r['Binh'])                                                                       # bàn chưa được bật vẫn dùng giao diện cũ
+            self.assertEqual({x['ten'] for x in r['An']['drive']['tep']}, {'HD_TanA_PL01_2026-11-16.docx', 'Scan001.pdf'})
+            self.assertEqual([x['ten'] for x in r['Binh']['drive']['ke']], ['HD_TanA_2026-11-06.docx'])                     # kệ đã duyệt ai cũng thấy
+            self.assertNotIn('Viec rieng cua Binh', json.dumps(r['An'], ensure_ascii=False))                                # không lộ file của bàn khác
+        finally:
+            srv.TT_FILE = cu
+            srv.TT_RIENG.clear()
+            if giu is None:
+                os.remove(cau_hinh)
+            else:
+                with open(cau_hinh, 'wb') as f:
+                    f.write(giu)
