@@ -4808,7 +4808,7 @@ function hq3dMo(){const c=document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||
 window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);document.querySelector('.tq-san').classList.add('co-3d');hq3dDay()},hong(){hq3dBo()},
   mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},
   ve(){$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.z==='all')))}};
-if(HQ){hq3dMo();setInterval(hq3dDay,3000)}
+if(HQ){hq3dMo();addEventListener('resize',hq3dMo);setInterval(hq3dDay,3000)}       /* cửa sổ mở hẹp rồi mới kéo rộng thì lúc đó mới dựng khung */
 document.addEventListener('click',ev=>{const d=$('tk');if(d&&d.open&&!d.contains(ev.target))d.open=false});
 $('btn-tk').addEventListener('click',()=>{if(window.moThe)moThe('ops')});
 if(ANH){if(window.ResizeObserver)new ResizeObserver(hqCo).observe($('view'));addEventListener('resize',hqCo);document.addEventListener('fullscreenchange',hqCo);

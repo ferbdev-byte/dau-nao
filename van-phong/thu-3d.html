@@ -466,7 +466,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')khu('all')});
 /* ---------- giảm hiệu ứng: không bụi, không bóng đổ động, không bay máy quay, không vệt sáng; trạng thái vẫn đổi đúng ---------- */
 function datGiam(g,tu){GIAM=g;$('giam').setAttribute('aria-pressed',String(g));bui.visible=!g;rd.setPixelRatio(g?1:Math.min(devicePixelRatio||1,1.5));nang.shadow.autoUpdate=!g;nang.shadow.needsUpdate=true;co();can=true;if(tu)bao('Máy chạy chậm nên trang đã tự giảm hiệu ứng',6)}
 $('giam').addEventListener('click',()=>{TU_GIAM=false;datGiam(!GIAM)});
-function co(){const w=cv.clientWidth,h=cv.clientHeight;rd.setSize(w,h,false);try{hkTao()}catch(e){HK.rt=[]}cam.aspect=w/h;cam.fov=w/h>=1.78?28:Math.min(52,2*Math.atan(Math.tan(14*Math.PI/180)*1.78/(w/h))*180/Math.PI);cam.updateProjectionMatrix();     /* màn hẹp thì mở góc nhìn để toà nhà vẫn nằm trọn bề ngang */can=true}
+function co(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);try{hkTao()}catch(e){HK.rt=[]}cam.aspect=w/h;cam.fov=w/h>=1.78?28:Math.min(52,2*Math.atan(Math.tan(14*Math.PI/180)*1.78/(w/h))*180/Math.PI);cam.updateProjectionMatrix();     /* màn hẹp thì mở góc nhìn để toà nhà vẫn nằm trọn bề ngang */can=true}
 addEventListener('resize',co);
 
 /* ---------- hậu kỳ: quầng sáng quanh đèn và tối nhẹ bốn góc. Vài lượt vẽ nhỏ tự viết, không cần thư viện; chế độ giảm hiệu ứng thì bỏ qua ---------- */
