@@ -34,7 +34,7 @@ addEventListener('load',function(){setTimeout(function(){
    da.push([b.dataset.the,b.getAttribute('aria-selected')==='true',!!p&&!p.hidden&&!p.classList.contains('an')]);buoc()},400);return}
   var an=function(id){var e=document.getElementById(id);return !e||e.hidden};
   xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),hq:document.documentElement.classList.contains('hq'),kpi:document.querySelectorAll('#tq-kpi .kpi').length,nhan:document.querySelectorAll('#so2d .hq-nhan').length,
-   tuy_chon:!!document.querySelector('#tk #btn-nen')&&!!document.querySelector('#tk #mode-link'),nut_chan:!!document.querySelector('.nav-chan #btn-tk'),tt:document.querySelectorAll('#hq-tt li').length,xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
+   tuy_chon:!!document.querySelector('#tk #btn-nen')&&!!document.querySelector('#tk #mode-link'),nut_chan:!!document.querySelector('.nav-chan #btn-tk'),tt:document.querySelectorAll('#hq-tt li').length,san3d:!!document.getElementById('san-3d'),co3d:!!document.querySelector('.tq-san.co-3d'),xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
 
 
 def tim_trinh_duyet():
@@ -137,6 +137,7 @@ class GiaoDien(unittest.TestCase):
         self.assertTrue(kq['hq'] and kq['tuy_chon'] and kq['nut_chan'], kq)
         self.assertEqual(kq['kpi'], 4)
         self.assertGreaterEqual(kq['nhan'], 1)
+        self.assertFalse(kq['san3d'] or kq['co3d'], kq)             # máy không có WebGL: khung 3D tự gỡ, sân khấu ảnh và các nhãn dùng như cũ
 
     def test_trang_dieu_hanh_mo_phong(self):
         kq = self.mo(self.dieu_hanh() + '#mo-phong', 'dieu-hanh-mo-phong')
@@ -145,13 +146,13 @@ class GiaoDien(unittest.TestCase):
         self.assertEqual(kq['kpi'], 4)                             # bản mô phỏng cũng bốn thẻ, số của mô phỏng
 
     def test_ban_thu_3d(self):
-        """Bản thử sân khấu 3D ở /thu-3d: không lỗi JavaScript; máy không có WebGL thì hiện ảnh tĩnh; có WebGL thì ba bàn mang tên bàn thật lấy từ /api/state."""
+        """Bản thử sân khấu 3D ở /thu-3d: không lỗi JavaScript; máy không có WebGL thì hiện ảnh tĩnh; có WebGL thì bàn và phòng ban lấy từ /api/state."""
         with open(os.path.join(HERE, 'thu-3d.html'), encoding='utf-8') as f:
             goc = f.read()
         chen = ("<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push(e.message)});"
                 "addEventListener('load',function(){setTimeout(function(){var p=document.createElement('pre'),t=window.__thu3d;p.id='__ket-qua';"
                 "p.textContent=JSON.stringify({loi:loi,tinh:document.documentElement.classList.contains('khong-3d'),that:!!(t&&t.that),"
-                "ban:t?t.BAN.map(function(b){return b.ten}):[],nguon:document.getElementById('nguon').textContent});document.body.appendChild(p)},3500)})})();</script>")
+                "ban:t?t.BAN.filter(function(b){return b.hien}).map(function(b){return b.ten}):[],phong:t?t.PHONG.filter(function(x){return x&&x.hien}).length:0,nguon:document.getElementById('nguon').textContent});document.body.appendChild(p)},3500)})})();</script>")
         tep = os.path.join(self.tam, 'thu-3d.html')
         with open(tep, 'w', encoding='utf-8', newline='\n') as f:
             f.write(goc.replace('<head>', '<head>' + chen, 1))
@@ -173,10 +174,13 @@ class GiaoDien(unittest.TestCase):
         if not kq['tinh']:                                          # máy có WebGL: trang đọc việc thật, không còn là mô phỏng
             self.assertTrue(kq['that'], kq)
             self.assertEqual(kq['nguon'], 'Trực tiếp')
-            self.assertEqual(len(kq['ban']), 3)
+            self.assertTrue(1 <= len(kq['ban']) <= 6, kq)           # bàn nào có trên máy chủ mới hiện, tối đa sáu chỗ
+            self.assertNotIn('Bàn A', kq['ban'])                    # tên bàn là tên thật, không còn tên mẫu của bản mô phỏng
+            self.assertGreaterEqual(kq['phong'], 1)                 # phòng ban của máy chủ có ô trên sân khấu
 
     def test_trang_dieu_hanh_co_van_phong_3d(self):
-        self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
+        kq = self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
+        self.assertEqual(kq['san3d'], kq['co3d'], kq)               # có WebGL thì khung 3D báo sẵn sàng; không thì khung đã gỡ, không treo lơ lửng
 
     # ---------- Bàn Việc trên máy nhân viên ----------
     def ban_viec(self, quyen):
