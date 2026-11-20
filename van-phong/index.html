@@ -2075,6 +2075,73 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 @media (max-height:820px) and (pointer:coarse){.tc .viec .the button,.tc .gon-nut{height:40px}}
 }
 @media (prefers-reduced-motion:reduce){.tc .khung,.tc .nav-ben,.tc .viec .the,.tc .gon-nut svg{transition:none}}
+/* ===== Khung mới của trang máy chủ, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống.
+   Một mặt phẳng liền gắn vào mép phải, ba khối ngăn nhau bằng vạch mảnh. Khối giữa cuộn được, hai khối kia cao theo nội dung. ===== */
+@media (min-width:1100px){
+.tc .tq-cot .khoi{flex:none;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+.tc .tq-cot .khoi-dau{align-items:baseline;gap:10px;padding:15px var(--le) 9px;border-bottom:0}
+.tc .tq-cot .khoi-dau h3{font-size:14px;font-weight:600;line-height:1.45;letter-spacing:-.003em;white-space:nowrap}
+
+/* Agent đang chạy tác vụ: nhìn một lần là biết bàn nào đang chạy việc gì; bấm vào thì sân khấu bay tới bàn đó */
+.tc .tq-cot .tq-ag{display:block;padding-bottom:10px;border-bottom:1px solid var(--hl)}
+.tc .tq-ag .khoi-dau{flex-wrap:wrap;row-gap:1px}
+.tc .ag-dem{flex:0 0 100%;font-size:12px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}.tc .ag-dem b{font-weight:500;color:var(--fg)}
+.tc .tq-ag ul{list-style:none;margin:0;padding:0 calc(var(--le) - 8px);max-height:212px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--panel2) transparent}
+.tc .tq-ag li button{display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:10px;align-items:center;width:100%;box-sizing:border-box;padding:6px 8px 7px;border:0;border-radius:7px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .18s}
+.tc .tq-ag li button:hover,.tc .tq-ag li button:focus-visible{background:var(--hover)}
+.tc .tq-ag .av{grid-row:1/3;align-self:start;margin-top:1px;position:relative;width:26px;height:26px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(115,154,133,.75);background:var(--panel);font:500 11.5px/1 var(--body);font-style:normal;color:var(--fg)}
+.tc .tq-ag .av::after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:var(--dot-ok);box-shadow:0 0 0 2px #1c1e22}
+.tc .tq-ag .ten{min-width:0;font-size:13px;font-weight:500;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc .tq-ag .ten small{margin-left:7px;font-size:11.5px;font-weight:400;color:var(--muted)}
+.tc .tq-ag time{font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tc .tq-ag .viec{grid-column:2/4;margin-top:1px;font-size:12.5px;line-height:1.38;color:var(--muted);overflow-wrap:anywhere}
+.tc .tq-ag .trong{margin:0;padding:0 8px 2px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.tc .ag-nghi{margin:4px var(--le) 0;font-size:12px;line-height:1.5;color:var(--muted)}.tc .ag-nghi:empty{display:none}
+.tc .ag-nghi span{white-space:nowrap}
+.tc .ag-nghi button{padding:0;border:0;background:none;font:inherit;color:var(--fg);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+
+/* Hoạt động trực tiếp: dòng thời gian, nút tròn theo loại nguồn, chuyện mới trượt vào từ trên */
+.tc .tq-cot .tq-song{flex:1;min-height:0;height:auto;display:flex;flex-direction:column}
+.tc .tq-song .khoi-dau{justify-content:flex-start;flex-wrap:wrap;row-gap:2px}
+.tc .tq-song .song:not(.mp):not(.mat){font-size:0;gap:0}            /* đang trực tiếp thì chỉ cần chấm xanh cạnh tên khối; mô phỏng hay mất kết nối mới ghi chữ */
+.tc .tq-song .song{font-size:11.5px;font-weight:400;gap:6px;color:var(--muted)}.tc .tq-song .song::before{width:6px;height:6px}
+.tc .tq-song .lnk-nk{display:inline;margin-left:auto;white-space:nowrap;padding:0;border:0;background:none;font:inherit;font-size:12px;font-weight:400;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);transition:color .18s}
+.tc .tq-song .lnk-nk:hover{color:var(--fg)}
+.tc .tq-song .khoi-chan{display:none}                /* lối sang Nhật ký đã lên đầu khối */
+.tc .tq-song .log{padding:0 var(--le) 12px;font-size:13px;font-weight:400;line-height:1.38;scrollbar-width:thin;scrollbar-color:var(--panel2) transparent;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)}
+.tc .tq-song .log li{grid-template-columns:36px 13px minmax(0,1fr);gap:0 8px;align-items:start;padding:7px 0 8px;border-radius:0}
+.tc .tq-song .log li:hover{background:none}
+.tc .tq-song .log li::before{display:block;left:50px;width:1px;background:var(--hl)}
+.tc .tq-song .log li:first-child::before{top:14px}.tc .tq-song .log li:last-child::before{bottom:auto;height:14px}
+.tc .tq-song .log time{font-size:11.5px;font-weight:400;text-align:left;padding:1px 0 0;color:var(--muted)}
+.tc .tq-song .log .dot{justify-self:center;width:9px;height:9px;box-sizing:border-box;margin:5px 0 0;border-radius:50%;border:1.5px solid var(--muted);background:#1c1e22!important;box-shadow:none!important;-webkit-mask:none;mask:none}
+.tc .tq-song .log li[data-l="agent"] .dot{border-color:var(--accent)}
+.tc .tq-song .log li[data-l="drive"] .dot{border-radius:2px}
+.tc .tq-song .log li[data-l="ban"] .dot{width:7px;height:7px;margin-top:6px;border:0;background:var(--muted)!important}
+.tc .tq-song .log li[data-l="canh"] .dot{transform:rotate(45deg);border-radius:1px;border-color:var(--dot-wait);background:var(--dot-wait)!important}
+.tc .tq-song .log li span:last-child,.tc .tq-song .log li:first-child span:last-child{font-weight:400;color:var(--fg)}
+.tc .tq-song .log em{margin-left:4px;padding:0 6px;border:1px solid var(--line);background:none;font-size:11px;font-weight:500;color:var(--accent)}
+.tc .tq-song .log li.moi::after{display:none}
+
+/* Trạng thái hệ thống: mức chung ở đầu khối, mỗi thành phần một dòng có chấm trạng thái */
+.tc .tq-cot .hq-tt{position:relative;border-top:1px solid var(--hl);padding-bottom:10px;background:none}
+.tc .hq-tt .khoi-dau{justify-content:flex-start;padding:15px var(--le) 9px}.tc .hq-tt .khoi-dau::before{display:none}
+.tc .hq-tt-dau{display:block;padding:0}
+.tc .hq-tt-dau i{display:none}
+.tc .hq-tt-dau>b{position:absolute;right:var(--le);top:16px;font-size:12.5px;font-weight:500;line-height:1.45}
+.tc .hq-tt-dau.ok>b{color:var(--ready)}
+.tc .hq-tt-dau small{display:flex;align-items:center;justify-content:space-between;gap:12px;height:30px;max-width:none;margin:0 var(--le);padding:0 15px 0 0;border:0;font-size:12.5px;line-height:1.3;text-align:left;color:var(--muted)}
+.tc .hq-tt-dau small br{display:none}
+.tc .hq-tt-dau small b{display:inline;font-size:12.5px;font-weight:400;color:var(--fg);font-variant-numeric:tabular-nums}
+.tc .hq-tt ul{padding:0 var(--le)}
+.tc .hq-tt li{height:30px;box-sizing:border-box;padding:0;gap:9px;border-top:1px solid var(--hl);font-size:12.5px}
+.tc .hq-tt li svg{display:none}
+.tc .hq-tt li span{font-size:12.5px;font-weight:400;color:var(--muted)}
+.tc .hq-tt li b,.tc .hq-tt li.ok b,.tc .hq-tt li.warn b,.tc .hq-tt li.bad b{flex:1;min-width:0;max-width:none;margin-left:0;font-size:12.5px;font-weight:400;color:var(--fg);font-variant-numeric:tabular-nums}
+.tc .hq-tt li::after{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--dot-off)}
+.tc .hq-tt li.ok::after{background:var(--dot-ok)}.tc .hq-tt li.warn::after{background:var(--dot-wait)}.tc .hq-tt li.bad::after{background:var(--dot-bad)}
+@media (max-height:820px){.tc .tq-cot .khoi-dau,.tc .hq-tt .khoi-dau{padding:12px var(--le) 7px}.tc .hq-tt-dau>b{top:13px}.tc .hq-tt li,.tc .hq-tt-dau small{height:28px}.tc .tq-cot .tq-ag{padding-bottom:7px}.tc .tq-ag li button{padding-top:5px;padding-bottom:5px}}
+}
 </style>
 
 <div class="app">
@@ -2128,7 +2195,7 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
         <section id="tq" role="tabpanel" aria-labelledby="the-tq">
           <div class="tq-dau">
             <div class="tq-san" data-san><div class="hq-ten" aria-hidden="true"><b id="hq-ten"></b><span id="hq-phu"></span></div></div>
-            <div class="tq-cot"><section class="khoi tq-song" aria-labelledby="tq-log-t"><header class="khoi-dau"><h3 id="tq-log-t">Đang diễn ra</h3><span class="song" id="tq-song">Trực tiếp</span></header><ol class="log" id="tq-log"></ol><footer class="khoi-chan"><button type="button" class="lnk" data-mo-the="nk">Xem toàn bộ nhật ký</button></footer></section><section class="khoi hq-tt" aria-labelledby="hq-tt-t"><header class="khoi-dau"><h3 id="hq-tt-t">Trạng thái hệ thống</h3></header><div id="hq-tt"></div></section></div>
+            <div class="tq-cot"><section class="khoi tq-ag" id="tq-ag" aria-labelledby="tq-ag-t"><header class="khoi-dau"><h3 id="tq-ag-t">Agent đang chạy tác vụ</h3><span class="ag-dem" id="tq-ag-dem"></span></header><ul id="tq-ag-ds"></ul><p class="ag-nghi" id="tq-ag-nghi"></p></section><section class="khoi tq-song" aria-labelledby="tq-log-t"><header class="khoi-dau"><h3 id="tq-log-t">Đang diễn ra</h3><span class="song" id="tq-song">Trực tiếp</span><button type="button" class="lnk-nk" data-mo-the="nk">Mở nhật ký</button></header><ol class="log" id="tq-log"></ol><footer class="khoi-chan"><button type="button" class="lnk" data-mo-the="nk">Xem toàn bộ nhật ký</button></footer></section><section class="khoi hq-tt" aria-labelledby="hq-tt-t"><header class="khoi-dau"><h3 id="hq-tt-t">Trạng thái hệ thống</h3></header><div id="hq-tt"></div></section></div>
           </div>
           <div class="tq-kpi" id="tq-kpi" aria-label="Số liệu chính"></div>
           <section class="khoi tq-dong" aria-labelledby="tq-viec-t"><header class="khoi-dau"><h3 id="tq-viec-t">Dòng việc</h3><small class="dong-dem" id="tq-viec-dem"></small><button type="button" class="lnk" data-mo-the="viec">Giao việc</button></header>
@@ -2740,6 +2807,7 @@ function log(who,text,time){
   text=logText(String(text));const e=E[who],top=logEl.firstChild;
   if(top&&top.dataset.t===text){const n=(+top.dataset.n||1)+1;top.dataset.n=n;top.querySelector('time').textContent=time||hhmm();top.querySelector('em').textContent='×'+n;return}
   const li=document.createElement('li');li.dataset.t=text;li.dataset.n=1;
+  try{li.dataset.l=/mất kết nối|lỗi|thất bại|quá hạn/i.test(text)?'canh':/drive/i.test(text)?'drive':who==='brain'||/claude|trợ lý|agent/i.test(text)?'agent':R[who]?'ban':'he'}catch(e){}      /* loại nguồn của dòng: khung mới của trang máy chủ vẽ nút dòng thời gian theo loại này */
   li.innerHTML='<time>'+(time||hhmm())+'</time><span class="dot" style="background:'+(e?hex(e.col):'#8a8f86')+'"></span><span>'+esc(text)+' <em></em></span>';
   logEl.insertBefore(li,logEl.firstChild);
   while(logEl.children.length>60)logEl.removeChild(logEl.lastChild);
@@ -3589,13 +3657,26 @@ const HINH=['<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><g class="
 const numV=v=>{const m=/^(\d+(?:[\/,.]\d+)?)\s+(.+)$/.exec(v);return m?'<b>'+esc(m[1])+'</b><span>'+esc(m[2])+'</span>':'<span>'+esc(v)+'</span>'};
 /* Tổng quan kiểu trụ sở: bốn thẻ số liệu dưới văn phòng và thẻ Trạng thái hệ thống. Cùng số liệu với dải số đo (rd) và tình trạng từng toà (LS):
    bản trực tiếp chỉ có số đo được thật, bản mô phỏng ghi rõ là mô phỏng. Không có con số nào tự đặt ra (không có "uptime %"). */
-let hqKey='';
+let hqKey='',agKey='';
+/* khung mới, khối "Agent đang chạy tác vụ": mỗi bàn có trợ lý đang chạy một dòng (tên bàn, trợ lý, việc, đã chạy bao lâu), rồi tới bàn đang chờ việc và bàn chưa kết nối.
+   Cùng nguồn với mọi chỗ khác của trang: trợ lý đang chạy là trợ lý có active, việc là việc đang làm của bàn đó. Không có con số nào tự đặt ra. */
+function veAg(T){const ds=$('tq-ag-ds');if(!ds)return;const lam=[],cho=[],tat=[];let cl=0,tlOn=0;
+  ROOMS.forEach(r=>{const a=(r.agents||[]).filter(x=>x.active);cl+=a.length;if(r.online)tlOn+=(r.agents||[]).length;
+    if(a.length)lam.push([r,a,T.find(t=>t.staff===r.staff&&t.state==='dang-lam')]);else if(r.online)cho.push(r);else tat.push(r)});
+  const lau=t=>{const p=Math.max(0,Math.round((Date.now()/1000-t)/60));return p<1?'vừa nhận':p<60?p+' phút':Math.floor(p/60)+' giờ '+(p%60)+' phút'},
+    hang=lam.map(x=>{const r=x[0],a=x[1],v=x[2],viec=v?v.title:(a.find(y=>y.viec)||{}).viec||'Trợ lý đang chạy';
+      return'<li><button type="button" data-ban="'+esc(r.id)+'" title="Xem bàn '+esc(r.staff)+' trên sân khấu"><i class="av" aria-hidden="true">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i><span class="ten">'+esc(r.staff)+'<small>'+esc(a.length>1?a.length+' trợ lý':a[0].name||'')+'</small></span>'+
+        '<time>'+(v&&live&&v.updated?lau(v.updated):'')+'</time><span class="viec">'+esc(viec)+'</span></button></li>'}).join('')||'<li><p class="trong">Chưa có Agent nào đang chạy tác vụ.</p></li>',
+    nghi=[cho.length?'Chờ việc: '+cho.map(r=>'<button type="button" data-ban="'+esc(r.id)+'">'+esc(r.staff)+'</button>').join(', '):'',tat.length?(live?'Chưa kết nối: ':'Vắng: ')+tat.map(r=>'<span>'+esc(r.staff)+'</span>').join(', '):''].filter(Boolean).join('. '),
+    dem='<b>'+cl+'</b> đang chạy tác vụ, <b>'+tlOn+'</b> AI-Assistant online',k=hang+nghi+dem;
+  if(k===agKey)return;agKey=k;ds.innerHTML=hang;$('tq-ag-nghi').innerHTML=nghi?nghi+'.':'';$('tq-ag-dem').innerHTML=dem}
 function veHq(rd){
   const kp=$('tq-kpi'),tt=$('hq-tt');if(!kp||!tt)return;
+  if(TC){let T=[];try{T=opsT||[]}catch(e){}veAg(T)}
   const muc=rd.some(x=>x.c==='bad')?'bad':rd.some(x=>x.c==='warn')?'warn':'ok',chu={ok:'Rất tốt',warn:'Cần để ý',bad:'Cần xử lý'},
     TICH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/></svg>',CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.010"/></svg>',
     dong=['backup','sync','brain'].filter(id=>LS[id]&&LS[id].text).map(id=>{const e=LS[id],c=e.st==='ready'?'ok':e.st==='an'||e.st==='off'||e.st==='kr'?'':e.st==='wait'?'warn':'bad';
-      return'<li class="'+c+'">'+(c==='ok'?TICH:CAM)+'<span>'+({backup:'Hạ tầng & Cloud',sync:'Đồng bộ dữ liệu',brain:'Các AI-Agent'})[id]+'</span><b>'+esc(e.text)+'</b></li>'}).join(''),
+      return'<li class="'+c+'">'+(c==='ok'?TICH:CAM)+'<span>'+({backup:'Hạ tầng & Cloud',sync:'Đồng bộ dữ liệu',brain:'Các AI-Agent'})[id]+'</span><b title="'+esc(e.text)+'">'+esc(e.text)+'</b></li>'}).join(''),
     may=rd[3]||{},chay=live&&!LIVE.cong_khai&&!connLost,
     h='<div class="hq-tt-dau '+muc+'"><i aria-hidden="true">'+(muc==='ok'?TICH:CAM)+'</i><b>'+(muc==='ok'?'Ổn định':chu[muc])+'</b>'+
       '<small>'+(chay?'Chạy liên tục<br><b>'+esc(dur(LIVE.now-LIVE.started))+'</b>':!live?'Bản<br><b>mô phỏng</b>':esc(may.g||''))+'</small></div><ul>'+dong+'</ul>',
@@ -4963,7 +5044,12 @@ function khungMoi(){const g=document.documentElement,nut=$('btn-gon'),hep=matchM
   nut.addEventListener('click',()=>{const gon=!g.classList.contains('tc-gon');if(!hep.matches){tu=gon?'1':'0';try{localStorage.setItem('bls-gon',tu)}catch(e){}}dat(gon)});
   $('tc-che').addEventListener('click',()=>dat(true));
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&hep.matches&&!g.classList.contains('tc-gon')){dat(true);nut.focus()}});
-  const ps=$('pal-open').querySelector('span');if(ps)ps.textContent='Tìm chức năng, bàn, phòng ban hoặc ra lệnh';
+  const ps=$('pal-open').querySelector('span');if(ps)ps.textContent='Tìm chức năng, bàn, phòng ban hoặc ra lệnh';$('tq-log-t').textContent='Hoạt động trực tiếp';
+  /* khối Agent đang chạy tác vụ: bấm một bàn thì sân khấu bay tới bàn đó (không có sân khấu 3D thì mở trang của bàn); rê chuột hoặc bàn phím đi tới thì nhãn của bàn trên sân khấu hiện rõ */
+  {const o=$('tq-ag'),ban=ev=>{const b=ev.target.closest('[data-ban]');return b?b.dataset.ban:null},ro=(ev,co)=>{const id=ban(ev),w=hq3dCua();if(id&&w&&w.roNhan)try{w.roNhan(id,co)}catch(e){}};
+    o.addEventListener('click',ev=>{const id=ban(ev);if(!id)return;const w=hq3dCua(),b=w&&w.BAN.find(x=>x.hien&&x.id===id);
+      if(b){w.toiBan(b);$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed','false'))}else window.__hq3d.mo(id)});
+    o.addEventListener('pointerover',ev=>ro(ev,true));o.addEventListener('pointerout',ev=>ro(ev,false));o.addEventListener('focusin',ev=>ro(ev,true));o.addEventListener('focusout',ev=>ro(ev,false))}
   try{hqKey=''}catch(e){}}
 /* Sân khấu 3D của Tổng quan (trang máy chủ, màn rộng): trang /thu-3d nhúng trong một khung, nằm trên sân khấu ảnh. Khung dựng được cảnh thì báo về và sân khấu ảnh ẩn đi;
    không dựng được (máy không có WebGL, quá 12 giây không báo) thì bỏ khung, sân khấu ảnh dùng như cũ. Danh sách phòng ban, bàn và trạng thái do trang này đưa sang. */
