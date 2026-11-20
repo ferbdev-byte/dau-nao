@@ -55,6 +55,8 @@ def read(name):
 
 def build():
     css = "".join(read("css/%s.css" % t) for t in CSS)
+    anh = "".join((SRC / "anh" / "tru-so.b64").read_text(encoding="ascii").split())     # ảnh trụ sở (JPEG) làm sân khấu, giữ trong kho mã dạng base64 để không hỏng khi chép giữa các máy; nhúng thẳng vào trang
+    css = css.replace("url(ANH_TRU_SO)", "url(data:image/jpeg;base64,%s)" % anh)
     js = "".join(read("js/%s.js" % t) for t in JS)
     page = ((read("dau.html") + "<style>\n" + css + "</style>\n\n" + read("than.html")).rstrip("\n") + "\n"
             + "".join('<script src="%s"></script>\n' % t for t in THU_VIEN)
