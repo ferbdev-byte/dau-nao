@@ -5,6 +5,8 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 ## Đang chờ chủ (máy không làm thay được)
 
 - [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`docs/HUONG-DAN-SAO-LUU.md`). — Ai: chủ
+- [ ] Đặt mật khẩu trang điều hành: trên máy host bấm hình người ở góc trên bên phải, chọn **Mật khẩu và đăng xuất** (hay mở http://127.0.0.1:8765/dang-nhap). Giữ mật khẩu Windows và khoá màn hình riêng cho máy host. — Ai: chủ
+- [ ] Nối Telegram để cảnh báo tới được khi không ngồi trước máy host: `docs/SO-TAY-SU-CO.md` mục Thông báo qua Telegram, xong bấm **Gửi thử thông báo** ở thẻ Báo Cáo. — Ai: chủ
 - [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`docs/KET-NOI-KE-TOAN.md`). — Ai: chủ
 - [ ] Chọn bàn làm kế toán: ở mục Tài khoản Bàn Việc chọn loại Kế toán cho bàn đó rồi cấp mật khẩu tạm; người đó làm số liệu như thường, cuối ngày bỏ file vào màn hình Bàn Việc hoặc lưu thẳng vào thư mục `Ke-toan`. — Ai: chủ

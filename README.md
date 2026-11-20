@@ -43,6 +43,7 @@ Tên thư mục `_DAU-NAO`, tên repo `dau-nao` và các biến `DAUNAO_*` giữ
 - Phòng Báo Cáo tự lập `Bao-cao-YYYY-MM-DD.md` mỗi sáng sau 7h35, chỉ dựa trên tên, kích thước và thời gian sửa của file.
 - `van-phong/canh-gac.pyw` là lính canh: 30 giây kiểm tra một lần, máy chủ chết hoặc treo thì khởi động lại. Chạy bằng `pythonw van-phong\canh-gac.pyw`.
 - `/api/ask` vẫn chỉ có quyền đọc. Máy chủ vẫn chỉ nghe trên 127.0.0.1.
+- Trang điều hành có mật khẩu do người điều hành đặt ở `/dang-nhap` (menu hình người, mục Mật khẩu và đăng xuất). Đặt rồi thì trang và mọi lệnh đổi trạng thái cần đăng nhập; `/api/state` và `/api/ping` vẫn mở để đọc. Quên mật khẩu: `docs/SO-TAY-SU-CO.md`.
 
 ## Khuôn viên công ty
 

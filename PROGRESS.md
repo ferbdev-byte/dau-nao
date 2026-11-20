@@ -1,11 +1,12 @@
 # PROGRESS: đã xong, còn lỗi, bước tiếp theo
 
-Cập nhật lần cuối: 20/11/2026. Ghi mới lên trên.
+Cập nhật lần cuối: 21/11/2026. Ghi mới lên trên.
 
 ## Đã xong
 
 | Ngày | PR | Việc |
 |---|---|---|
+| 21/11/2026 | mật khẩu trang | Trang điều hành có mật khẩu (giai đoạn khắc phục sau kiểm toán 21/11, việc thứ hai: kiểm soát truy cập). Người điều hành đặt ở `/dang-nhap` (menu hình người, mục Mật khẩu và đăng xuất). Đặt rồi thì `/`, `/index.html`, `/thu-3d` chuyển sang đăng nhập khi chưa có phiên; `/api/act`, `/api/ask`, `/api/skill` trả 401 kèm `X-Can-Dang-Nhap` và trang tự sang đăng nhập; `/api/state`, `/api/ping`, thư viện vẽ vẫn mở để đọc. Phiên tự ký HMAC 12 giờ (giữ được qua khởi động lại), cookie HttpOnly, SameSite=Strict; sai 5 lần liền thì khoá 1 phút, gấp đôi tới 15 phút, Telegram báo một lần; đổi mật khẩu thì mọi phiên cũ hết hiệu lực; file mật khẩu hỏng thì đóng chứ không mở. Cửa MCP của MausBot gửi khoá máy `may.khoa`, khoá chỉ mở lệnh `plan`. Chưa đặt thì trang mở như trước và Cần để ý báo mức nặng. Mọi trả lời thêm `X-Frame-Options: SAMEORIGIN`. |
 | 20/11/2026 | một sân khấu | Tổng quan và Sơ đồ văn phòng dùng chung một sân khấu three.js (một khung, một cảnh, một vòng lặp): đổi trang thì khung được dời sang trang kia, không tải lại; mỗi trang một ngữ cảnh (Tổng quan toàn cảnh để theo dõi trợ lý, Sơ đồ để chọn phòng, chọn bàn, điều khiển máy quay và mở thẻ chi tiết sẵn có). Trang không có sân khấu thì sân khấu nghỉ vẽ, dữ liệu vẫn cập nhật. Không có WebGL hoặc trình duyệt chưa có `moveBefore` thì Sơ đồ dùng sân khấu ảnh như trước. Hình thức mô hình 3D không đổi. |
 | 20/11/2026 | khung mới, chấm nhãn | Sân khấu trong khung mới: chấm gọn của bàn hay phòng ban bị nhãn khác đè thì tìm chỗ trống gần nhất quanh nó (tới hai bước mỗi chiều) thay vì bị ẩn (ở màn 1366 px một bàn từng mất dấu ở góc toàn cảnh). |
 | 20/11/2026 | khung mới, trạng thái | Thẻ "Trạng thái hệ thống" của khung mới: câu trạng thái dài thì xuống dòng thay vì bị cắt bằng dấu ba chấm (thấy khi kiểm trên dữ liệu thật của máy chủ). |
@@ -59,6 +60,8 @@ Các dòng cũ hơn: `docs/tien-do/2026-11.md`.
 ## Còn lỗi hoặc còn thiếu
 
 - **Chưa có bản sao lưu nào.** Đã cài rclone, chưa có nơi nhận. Đây là rủi ro lớn nhất.
+- **Cảnh báo chưa ra khỏi máy host.** Chưa có `thong-bao.json` nên Telegram im; máy host tắt hẳn hay mất mạng thì không có gì báo (chưa có kênh canh từ bên ngoài).
+- **Bản trạng thái `/api/state` vẫn đọc được không cần đăng nhập** (cho lính canh và kỹ năng kiểm tra trên máy host): ai ngồi trước máy host mà biết địa chỉ thì đọc được. Lớp ngoài cùng là mật khẩu Windows của máy host.
 - **Kế toán mới canh sống chết**; đếm việc chờ cần khoá đọc.
 - Danh sách đầy đủ: mục 15 "Điểm yếu đã biết" của `docs/KIEN-TRUC.md`.
 
