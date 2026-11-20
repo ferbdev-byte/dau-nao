@@ -564,8 +564,8 @@ let veLuc=0,tich=0,soVe=0;
 function lap(bayGio){if(dung)return;requestAnimationFrame(lap);const thuc=(bayGio-truoc)/1000,dt=Math.min(.2,thuc);truoc=bayGio;tg+=dt;
   demK++;demT+=thuc;if(demT>=1){const k=Math.round(demK/demT);$('khung').textContent=k+' khung/giây';if(TU_GIAM&&!GIAM&&tg>6){cham=k<24&&document.hasFocus()?cham+1:0;if(cham>=4)datGiam(true,true)}     /* cửa sổ không được nhìn tới thì trình duyệt tự hãm nhịp vẽ: đó không phải máy chậm */demK=0;demT=0}
   for(let i=TW.length-1;i>=0;i--){const o=TW[i];o.t+=dt;if(o.t<0)continue;const k=Math.min(1,o.t/o.d);o.fn(k);if(k>=1){TW.splice(i,1);o.xong&&o.xong()}}
-  const nhanh=TW.length>0||dk.enabled===false;tich+=dt;if(GIAM&&!can&&!nhanh)return;
-  if(bayGio-veLuc<(nhanh||can?15.5:32.5))return;veLuc=bayGio;const dv=Math.min(.2,tich);tich=0;      /* giữ nhịp vẽ theo đồng hồ: khoảng 60 khung mỗi giây khi máy quay đang bay, 30 khi đứng yên, kể cả trên màn hình 120 hay 240 Hz */
+  const nhanh=TW.length>0||dk.enabled===false;tich+=dt;le=!le;if(GIAM&&!can&&!nhanh)return;if(!nhanh&&!can&&le)return;      /* đứng yên: bỏ một nhịp vẽ một nhịp, như trước */
+  if(bayGio-veLuc<(nhanh||can?15.5:32.5))return;veLuc=bayGio;const dv=Math.min(.2,tich);tich=0;      /* thêm trần theo đồng hồ: không quá khoảng 60 khung mỗi giây khi máy quay đang bay, 30 khi đứng yên, kể cả trên màn hình 120 hay 240 Hz */
   /* đèn tiến về giá trị đích */
   const a=GIAM?1:1-Math.exp(-dv*3.2),tho=GIAM?0:Math.sin(tg*.9)*.05;vongVat.emissiveIntensity+=(DICH.vong*(1+tho)-vongVat.emissiveIntensity)*a;denDP.intensity=.25+vongVat.emissiveIntensity*.2;vongQ.material.opacity=.05+vongVat.emissiveIntensity*.05;
   congVat.emissiveIntensity+=(DICH.cong-congVat.emissiveIntensity)*a;congQ.material.opacity=.05+congVat.emissiveIntensity*.12;
