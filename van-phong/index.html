@@ -2,14 +2,15 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ffc24a'/><stop offset='1' stop-color='%23f2790b'/></linearGradient></defs><rect width='28' height='28' rx='8' fill='url(%23g)'/><path d='M6.8 7.5V20.5M6.8 7.5h3.3a3 3 0 0 1 0 6H6.8M6.8 13.5h3.8a3.5 3.5 0 0 1 0 7H6.8M18.6 7.5V20.5h4.6' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
-<script>/* nền sáng là mặc định; chỉ tối khi người dùng tự chọn. Lớp cho-mo giấu trang tới khi chuỗi mở màn chạy; quá ba giây thì trang tự hiện */
-try{document.documentElement.dataset.theme=localStorage.getItem('bls-nen')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}
+<script>/* trang máy chủ mặc định nền tối, Bàn Việc (cổng 8766) mặc định nền sáng; người dùng tự chọn thì theo lựa chọn đó. Lớp cho-mo giấu trang tới khi chuỗi mở màn chạy; quá ba giây thì trang tự hiện */
+(function(){var mac=location.port==='8766'?'light':'dark',n=null;try{n=localStorage.getItem('bls-nen')}catch(e){}document.documentElement.dataset.theme=n==='dark'||n==='light'?n:mac})()
 if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){document.documentElement.classList.add('cho-mo');setTimeout(function(){document.documentElement.classList.remove('cho-mo')},3000)}</script>
 <style>
 /* Văn phòng nhìn từ trên xuống. Cả công ty là một tầng văn phòng sáng: mỗi phòng ban một phòng kính, mỗi người một bàn.
    Cảnh 3D là phần chính của trang; mọi thứ khác là thẻ trắng bo góc xếp bên dưới. Trạng thái là chấm màu và nhãn tròn, không phải khung viền.
    Thứ tự: thanh tên, văn phòng (kèm thẻ của thứ đang chọn), rồi bàn lệnh: tờ phiếu để viết lệnh và đường việc ở bên trái, tình hình và nhật ký ở cột bên. */
-/* Màu, chữ, bo góc theo Astryx, hệ thiết kế mã nguồn mở của Meta (giấy phép MIT): nền xám nhạt, mặt trắng, viền mảnh,
+/* Nền tối (mặc định của trang máy chủ từ 20/11/2026) là đen ấm với viền và màu nhấn vàng đồng, kiểu sảnh trụ sở; nền sáng giữ như cũ.
+   Màu, chữ, bo góc theo Astryx, hệ thiết kế mã nguồn mở của Meta (giấy phép MIT): nền xám nhạt, mặt trắng, viền mảnh,
    chữ gần đen, một màu nhấn xanh dương; nút chính là viên thuốc đen (nền tối thì trắng). Chữ Be Vietnam Pro vì đủ dấu tiếng Việt. */
 :root{
   --bg:#f1f4f7; --panel:#ffffff; --panel2:#f3f6f8; --line:#ccd3db; --fg:#0a1317; --muted:#4e606f;
@@ -26,21 +27,21 @@ if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){
   --dot-ok:#24bb5e; --dot-wait:#e2a400; --dot-bad:#e3193b; --dot-off:#8494a3;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#111112; --panel:#1f1f22; --panel2:#28292c; --line:#494d53; --fg:#dfe2e5; --muted:#aaafb5;
-  --accent:#3e9efb; --on-accent:#0a1317; --mark:#f2c00b; --brass:#f2c00b; --danger:#f5394f;
-  --t-pink:#3a1d22; --t-yellow:#352c12; --t-blue:#132a45; --t-green:#15301f;
-  --ready:#4cc26f; --wait:#f2c00b; --off:#aaafb5; --ready-bg:#16321f; --wait-bg:#3a3012; --off-bg:#2b2c30;
-  --glass:#1f1f22ee; --shadow:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);
-  --inv:#ffffff; --on-inv:#0a1317; --neutral:rgba(223,226,229,.14); --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.12);
-  --dot-ok:#26a756; --dot-wait:#f2c00b; --dot-bad:#f5394f; --dot-off:#8c939b; color-scheme:dark } }
+  --bg:#0c0b0a; --panel:#17150f; --panel2:#211d15; --line:#4b4130; --fg:#f2ede3; --muted:#b5aa95;
+  --accent:#e2b76e; --on-accent:#1b1304; --mark:#ecc05a; --brass:#e2b76e; --danger:#f2594f;
+  --t-pink:#3a1d1c; --t-yellow:#352b12; --t-blue:#2b2413; --t-green:#17301f;
+  --ready:#5fcf86; --wait:#ecc05a; --off:#b5aa95; --ready-bg:#16321f; --wait-bg:#3a2f12; --off-bg:#2a261d;
+  --glass:#17150fee; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);
+  --inv:#e7c07c; --on-inv:#1b1304; --neutral:rgba(240,220,180,.13); --hover:rgba(255,236,200,.06); --press:rgba(255,236,200,.13);
+  --dot-ok:#34b869; --dot-wait:#ecc05a; --dot-bad:#f2594f; --dot-off:#8d8676; color-scheme:dark } }
 :root[data-theme="dark"]{
-  --bg:#111112; --panel:#1f1f22; --panel2:#28292c; --line:#494d53; --fg:#dfe2e5; --muted:#aaafb5;
-  --accent:#3e9efb; --on-accent:#0a1317; --mark:#f2c00b; --brass:#f2c00b; --danger:#f5394f;
-  --t-pink:#3a1d22; --t-yellow:#352c12; --t-blue:#132a45; --t-green:#15301f;
-  --ready:#4cc26f; --wait:#f2c00b; --off:#aaafb5; --ready-bg:#16321f; --wait-bg:#3a3012; --off-bg:#2b2c30;
-  --glass:#1f1f22ee; --shadow:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);
-  --inv:#ffffff; --on-inv:#0a1317; --neutral:rgba(223,226,229,.14); --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.12);
-  --dot-ok:#26a756; --dot-wait:#f2c00b; --dot-bad:#f5394f; --dot-off:#8c939b; color-scheme:dark }
+  --bg:#0c0b0a; --panel:#17150f; --panel2:#211d15; --line:#4b4130; --fg:#f2ede3; --muted:#b5aa95;
+  --accent:#e2b76e; --on-accent:#1b1304; --mark:#ecc05a; --brass:#e2b76e; --danger:#f2594f;
+  --t-pink:#3a1d1c; --t-yellow:#352b12; --t-blue:#2b2413; --t-green:#17301f;
+  --ready:#5fcf86; --wait:#ecc05a; --off:#b5aa95; --ready-bg:#16321f; --wait-bg:#3a2f12; --off-bg:#2a261d;
+  --glass:#17150fee; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);
+  --inv:#e7c07c; --on-inv:#1b1304; --neutral:rgba(240,220,180,.13); --hover:rgba(255,236,200,.06); --press:rgba(255,236,200,.13);
+  --dot-ok:#34b869; --dot-wait:#ecc05a; --dot-bad:#f2594f; --dot-off:#8d8676; color-scheme:dark }
 
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:var(--t-md);line-height:1.5}
@@ -48,8 +49,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:var(
 /* nhịp chuyển động ngắn của Astryx (175 ms), mặt phụ, viền mảnh, kính mờ nổi trên văn phòng 3D */
 :root{--ease:cubic-bezier(.24,1,.4,1);--bat:cubic-bezier(.34,1.56,.64,1);--top-h:57px;--nav-w:244px;
   --s2:#f3f6f8;--hl:rgba(5,54,89,.1);--tx2:#4e606f;--kinh:#ffffffe6;--kinh-vien:rgba(5,54,89,.1);--noi:0 1px 2px rgba(0,0,0,.1),0 2px 12px rgba(0,0,0,.1);--lua:#e9af08;--tren-lua:#1c1400;--tia:#eb6e00}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--s2:#28292c;--hl:rgba(242,244,246,.1);--tx2:#aaafb5;--kinh:#1f1f22e6;--kinh-vien:rgba(242,244,246,.1);--noi:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);--lua:#f2c00b;--tia:#fb8c00} }
-:root[data-theme="dark"]{--s2:#28292c;--hl:rgba(242,244,246,.1);--tx2:#aaafb5;--kinh:#1f1f22e6;--kinh-vien:rgba(242,244,246,.1);--noi:0 1px 2px rgba(0,0,0,.2),0 2px 12px rgba(0,0,0,.3);--lua:#f2c00b;--tia:#fb8c00}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--s2:#211d15;--hl:rgba(226,183,110,.2);--tx2:#b5aa95;--kinh:#17150fe6;--kinh-vien:rgba(226,183,110,.26);--noi:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);--lua:#ecc05a;--tia:#f0a03c} }
+:root[data-theme="dark"]{--s2:#211d15;--hl:rgba(226,183,110,.2);--tx2:#b5aa95;--kinh:#17150fe6;--kinh-vien:rgba(226,183,110,.26);--noi:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);--lua:#ecc05a;--tia:#f0a03c}
 
 /* khung trang: thanh bên trái nằm trên nền xám, nội dung nằm trong một mặt trắng bo góc. Đầu trang có tên trang, ô tìm và ra lệnh,
    việc cần để ý và đồng hồ. Danh sách trang là chính hàng thẻ chọn bảng của cột việc, đặt cố định vào thanh bên */
@@ -1610,6 +1611,54 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
   .ban-so .v.doi{animation:so-doi 1.4s var(--ease)}
   .ban-cot>.dap:not([hidden]){animation:bang-mo .4s var(--ease)}
 }
+/* Tổng quan kiểu trụ sở (từ 20/11/2026): tên công ty nổi trên văn phòng, thẻ Trạng thái hệ thống dưới Đang diễn ra, bốn thẻ số liệu dưới văn phòng.
+   Phần bố cục dùng cho cả hai nền; phần "áo" vàng đồng chỉ khoác lên nền tối. Màu lấy từ biến trong nen.css. */
+.tq-san{position:relative}
+.tq-san .mach{display:none}                 /* số liệu của dải số đo đã nằm ở bốn thẻ bên dưới */
+.hq-ten{position:absolute;left:26px;top:20px;z-index:3;pointer-events:none;max-width:min(60%,520px)}
+.hq-ten b{display:block;font:500 clamp(22px,2.1vw,30px)/1.2 Georgia,"Times New Roman",serif;letter-spacing:.01em;color:var(--brass)}
+.hq-ten span{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
+.hq-ten::after{content:"";display:block;width:44px;height:2px;margin-top:12px;border-radius:2px;background:var(--brass)}
+.tq-san .view>.card{top:112px;max-height:calc(100% - 112px - 118px)}
+.tq-cot{display:flex;flex-direction:column;gap:16px;height:var(--h-san);min-width:0}
+.tq-cot .tq-song{height:auto;flex:1;min-height:0}
+.hq-tt{flex:none}
+.hq-tt-dau{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.hq-tt-dau i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ready);background:var(--ready-bg)}
+.hq-tt-dau svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hq-tt-dau.warn i{color:var(--wait);background:var(--wait-bg)}.hq-tt-dau.bad i{color:var(--danger);background:var(--t-pink)}
+.hq-tt-dau b{font-size:16.5px;font-weight:600;line-height:1.3}.hq-tt-dau.ok b{color:var(--ready)}.hq-tt-dau.warn b{color:var(--wait)}.hq-tt-dau.bad b{color:var(--danger)}
+.hq-tt-dau small{margin-left:auto;text-align:right;color:var(--muted);font-size:12px;max-width:45%}
+.hq-tt ul{list-style:none;margin:0;padding:0 0 6px}
+.hq-tt li{display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid var(--hl);font-size:13.5px}
+.hq-tt li b{margin-left:auto;font-weight:500;font-size:12.5px;color:var(--muted);text-align:right;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hq-tt .cham{flex:none;width:9px;height:9px;border-radius:50%;background:var(--dot-off)}
+.hq-tt .cham.ok{background:var(--dot-ok)}.hq-tt .cham.warn{background:var(--dot-wait)}.hq-tt .cham.bad{background:var(--dot-bad)}
+.tq-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
+.kpi{display:flex;gap:14px;align-items:flex-start;min-width:0;padding:16px 18px;background:var(--panel);border:1px solid var(--hl);border-radius:12px}
+.kpi svg.hinh{flex:none;width:38px;height:38px;fill:none;stroke:var(--brass);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.kpi .hinh .mu{fill:var(--brass);stroke:none}.kpi .hinh .xa{fill:var(--dot-ok);stroke:none}
+.kpi>div{min-width:0}
+.kpi h4{margin:0;font-size:13px;font-weight:500;color:var(--muted)}
+.kpi-so{margin:2px 0 4px;font-size:22px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
+.kpi.warn .kpi-so{color:var(--wait)}.kpi.bad .kpi-so{color:var(--danger)}
+.kpi-phu{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.kpi .lnk{margin-top:6px;padding:0;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+@media (max-width:1180px){.tq-cot{height:auto}.tq-cot .tq-song{max-height:400px}.tq-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.tq-kpi{grid-template-columns:minmax(0,1fr)}.hq-ten{left:16px;top:14px}}
+
+/* ---------- áo vàng đồng của nền tối: mặt kính ấm, viền vàng mảnh, mục đang chọn ánh vàng ---------- */
+:root[data-theme="dark"] body{background:radial-gradient(1100px 560px at 72% -8%,rgba(226,183,110,.11),transparent 62%),radial-gradient(900px 520px at -6% 104%,rgba(226,183,110,.07),transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-theme="dark"] .nav-ben{background:linear-gradient(180deg,rgba(255,236,200,.035),rgba(255,236,200,0) 40%),#100e0b;border-right:1px solid var(--hl)}
+:root[data-theme="dark"] .khoi,:root[data-theme="dark"] .kpi{background:linear-gradient(180deg,rgba(255,238,205,.05),rgba(255,238,205,.012)),var(--panel);border-color:var(--hl);box-shadow:inset 0 1px 0 rgba(255,236,200,.07),0 12px 32px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .view{border-color:rgba(226,183,110,.3);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 18px 48px rgba(0,0,0,.45)}
+:root[data-theme="dark"] .view::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 50% 44%,transparent 58%,rgba(8,7,5,.5) 100%),radial-gradient(ellipse 50% 34% at 50% 46%,rgba(255,196,110,.07),transparent 70%)}
+:root[data-theme="dark"] #ben [data-the][aria-selected="true"]{background:linear-gradient(90deg,rgba(226,183,110,.3),rgba(226,183,110,.08));color:#fff3dc;box-shadow:inset 0 0 0 1px rgba(226,183,110,.45),0 6px 18px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .dock{border-color:rgba(226,183,110,.32);box-shadow:inset 0 1px 0 rgba(255,236,200,.08),0 14px 36px rgba(0,0,0,.5)}
+:root[data-theme="dark"] .dock .ten[aria-pressed="true"]{color:var(--brass)}
+:root[data-theme="dark"] .palbtn,:root[data-theme="dark"] .attn{border-color:var(--hl)}
+:root[data-theme="dark"] .top{border-bottom-color:var(--hl)}
+:root[data-theme="dark"] .mk{box-shadow:0 0 0 1px rgba(226,183,110,.5),0 6px 16px rgba(226,150,60,.25)}
 </style>
 
 <div class="app">
@@ -1658,9 +1707,10 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
         </div>
         <section id="tq" role="tabpanel" aria-labelledby="the-tq">
           <div class="tq-dau">
-            <div class="tq-san" data-san></div>
-            <section class="khoi tq-song" aria-labelledby="tq-log-t"><header class="khoi-dau"><h3 id="tq-log-t">Đang diễn ra</h3><span class="song" id="tq-song">Trực tiếp</span></header><ol class="log" id="tq-log"></ol><footer class="khoi-chan"><button type="button" class="lnk" data-mo-the="nk">Xem toàn bộ nhật ký</button></footer></section>
+            <div class="tq-san" data-san><div class="hq-ten" aria-hidden="true"><b id="hq-ten"></b><span id="hq-phu"></span></div></div>
+            <div class="tq-cot"><section class="khoi tq-song" aria-labelledby="tq-log-t"><header class="khoi-dau"><h3 id="tq-log-t">Đang diễn ra</h3><span class="song" id="tq-song">Trực tiếp</span></header><ol class="log" id="tq-log"></ol><footer class="khoi-chan"><button type="button" class="lnk" data-mo-the="nk">Xem toàn bộ nhật ký</button></footer></section><section class="khoi hq-tt" aria-labelledby="hq-tt-t"><header class="khoi-dau"><h3 id="hq-tt-t">Trạng thái hệ thống</h3></header><div id="hq-tt"></div></section></div>
           </div>
+          <div class="tq-kpi" id="tq-kpi" aria-label="Số liệu chính"></div>
           <section class="khoi tq-dong" aria-labelledby="tq-viec-t"><header class="khoi-dau"><h3 id="tq-viec-t">Dòng việc</h3><small class="dong-dem" id="tq-viec-dem"></small><button type="button" class="lnk" data-mo-the="viec">Giao việc</button></header>
             <div class="bc" id="tq-bc"><i class="bc-ray" aria-hidden="true"></i><section class="bc-ga" data-col="cho"><header><span class="nut" id="tqb-n-cho">0</span><h4>Chờ nhận</h4></header><ul class="ds" id="tqb-cho"></ul></section><section class="bc-ga" data-col="lam"><header><span class="nut" id="tqb-n-lam">0</span><h4>Đang làm</h4></header><ul class="ds" id="tqb-lam"></ul></section><section class="bc-ga" data-col="xong"><header><span class="nut" id="tqb-n-xong">0</span><h4>Đã xong</h4></header><ul class="ds" id="tqb-xong"></ul></section></div>
           </section>
@@ -2345,7 +2395,7 @@ $('nogl-lai').addEventListener('click',()=>location.reload());
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const DARK=document.documentElement.dataset.theme==='dark';
 /* bảng màu của cảnh đi theo nền trang */
-const PAL=DARK?{bg:0x0d131b,slab:0x1b2531,edge:0x2b3848,base:0x334256,wall:0x5a93f2,wallOp:.2,cable:0x5a93f2,wood:0xb98a55,white:0x415066,dim:0x2a3544,chip:'rgba(22,30,41,.96)',chipLine:'rgba(150,164,183,.45)',ink:'#e6ebf2',sub:'#96a4b7',bub:'rgba(230,235,242,.97)',bubInk:'#0f1b2d'}
+const PAL=DARK?{bg:0x0c0b0a,slab:0x2c251a,edge:0x7a5f36,base:0x4a3d2a,wall:0xe2b76e,wallOp:.18,cable:0xe2b76e,wood:0xc4915a,white:0x5a5142,dim:0x2e281d,chip:'rgba(22,19,13,.95)',chipLine:'rgba(226,183,110,.55)',ink:'#f2ede3',sub:'#b5aa95',bub:'rgba(242,237,227,.97)',bubInk:'#1b1304'}
   :{bg:0xeef1f6,slab:0xffffff,edge:0xcdd6e2,base:0xdfe5ee,wall:0x2f6fe4,wallOp:.2,cable:0x2f6fe4,wood:0xdcaa6c,white:0xf4f6fa,dim:0xb7c0cd,chip:'rgba(255,255,255,.97)',chipLine:'rgba(15,27,45,.18)',ink:'#0f1b2d',sub:'#586981',bub:'rgba(15,27,45,.94)',bubInk:'#ffffff'};
 const STC={ready:0x1fa463,wait:0xe3a008,off:0x9aa6b1};
 const scene=new THREE.Scene();scene.background=new THREE.Color(PAL.bg);
@@ -2369,8 +2419,8 @@ function cvTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.he
 const DOT=cvTex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.62,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
 /* ánh sáng: trời sáng đều từ trên, một mặt trời chiếu xiên đổ bóng mềm xuống sàn. Bóng chỉ tính lại vài lần mỗi giây */
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-scene.add(new THREE.HemisphereLight(0xffffff,DARK?0x1b2531:0xdfe6f0,DARK?.5:.56));scene.add(new THREE.AmbientLight(0xffffff,DARK?.14:.17));
-const sun=new THREE.DirectionalLight(0xffffff,DARK?.6:.52);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;sun.shadow.radius=3;scene.add(sun);scene.add(sun.target);
+scene.add(new THREE.HemisphereLight(DARK?0xffe6bf:0xffffff,DARK?0x2a2318:0xdfe6f0,DARK?.62:.56));scene.add(new THREE.AmbientLight(DARK?0xffe9c9:0xffffff,DARK?.2:.17));
+const sun=new THREE.DirectionalLight(DARK?0xffd9a3:0xffffff,DARK?.78:.52);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;sun.shadow.radius=3;scene.add(sun);scene.add(sun.target);
 
 /* ===== thư viện hình: người có khớp tay chân, đồ gỗ bo góc, cây nhiều tán =====
    Mọi thứ dựng bằng mã, không tải file mô hình từ ngoài, nên trang chạy được cả khi máy host không có mạng */
@@ -3112,6 +3162,21 @@ const HINH=['<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><g class="
 /* dải số đo dưới biển tên: hồ sơ ở đâu và an toàn không, ai đang chạy, máy chủ có ổn không */
 /* số đứng đầu một câu trả lời được viết to: "12 file trong kho" thành số 12 và phần còn lại */
 const numV=v=>{const m=/^(\d+(?:[\/,.]\d+)?)\s+(.+)$/.exec(v);return m?'<b>'+esc(m[1])+'</b><span>'+esc(m[2])+'</span>':'<span>'+esc(v)+'</span>'};
+/* Tổng quan kiểu trụ sở: bốn thẻ số liệu dưới văn phòng và thẻ Trạng thái hệ thống. Cùng số liệu với dải số đo (rd) và tình trạng từng toà (LS):
+   bản trực tiếp chỉ có số đo được thật, bản mô phỏng ghi rõ là mô phỏng. Không có con số nào tự đặt ra (không có "uptime %"). */
+let hqKey='';
+function veHq(rd){
+  const kp=$('tq-kpi'),tt=$('hq-tt');if(!kp||!tt)return;
+  const muc=rd.some(x=>x.c==='bad')?'bad':rd.some(x=>x.c==='warn')?'warn':'ok',
+    dong=['backup','sync','brain'].filter(id=>LS[id]&&LS[id].text).map(id=>{const e=LS[id],c=e.st==='ready'?'ok':e.st==='an'||e.st==='off'?'':e.st==='wait'?'warn':e.st==='kr'?'':'bad';
+      return'<li><span class="cham '+c+'" aria-hidden="true"></span><span>'+({backup:'Sao lưu và cloud',sync:'Đồng bộ dữ liệu',brain:'Đầu não AI'})[id]+'</span><b>'+esc(e.text)+'</b></li>'}).join(''),
+    may=rd[3]||{},h='<div class="hq-tt-dau '+muc+'"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="'+(muc==='ok'?'M8 12.5l2.8 2.8L16 9.5':'M12 7.5v5.5M12 16.5v.01')+'"/></svg></i><b>'+(!live?'Mô phỏng':muc==='ok'?'Ổn định':muc==='warn'?'Cần để ý':'Có việc cần xử lý')+'</b>'+
+      '<small>'+esc(!live?'số liệu là ví dụ':!LIVE.cong_khai&&!connLost?'chạy liên tục '+dur(LIVE.now-LIVE.started):may.g||'')+'</small></div><ul>'+dong+'</ul>',
+    k=rd.map((x,i)=>'<article class="kpi '+x.c+'">'+HINH[i]+'<div><h4>'+x.k+'</h4><p class="kpi-so">'+esc(x.g)+'</p><p class="kpi-phu">'+esc(x.s)+'</p>'+
+      (x.act?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</div></article>').join(''),
+    khoa=h+k;
+  if(khoa===hqKey)return;hqKey=khoa;kp.innerHTML=k;tt.innerHTML=h;
+  const t=$('hq-ten'),p=$('hq-phu');if(t){t.textContent=SYS+' HQ';p.textContent='Trung tâm vận hành của '+ORG}}
 function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
   const who={k:'Người và AI',g:on+'/'+ROOMS.length+(live?' kết nối':' trong ca'),v:on+'/'+ROOMS.length+(live?' nhân viên đang kết nối':' người trong ca'),s:(cl?cl+' trợ lý AI đang làm việc':'chưa trợ lý AI nào đang làm')+', '+mr+'/'+MODELS.length+' AI sẵn sàng',c:on?'ok':'warn'};
@@ -3134,6 +3199,7 @@ function updStats(){
   }
   rdNow=rd;
   {const sg=$('tq-song');if(sg&&live){const t=connLost?'Mất kết nối':'Trực tiếp';if(sg.textContent!==t){sg.textContent=t;sg.classList.toggle('mat',connLost)}}}
+  veHq(rd);
   const key=JSON.stringify(rd)+updBusy+sparkH;if(key===railKey)return;railKey=key;
   railEl.innerHTML=rd.map((x,i)=>'<div class="'+x.c+'" tabindex="0">'+HINH[i]+'<dt>'+x.k+'</dt><dd class="v">'+esc(x.g)+'</dd><dd class="s"><b>'+esc(x.v)+'</b>'+esc(x.s)+(i?'':sparkH)+(x.act?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':x.act)+'</button>':'')+'</dd></div>').join('');
   /* số đo vừa đổi thì loé lên; số đứng đầu (12 file thành 13 file) thì đếm lên dần tới số mới */
