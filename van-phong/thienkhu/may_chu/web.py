@@ -199,6 +199,10 @@ def act(b):
         return {'msg': 'Đã gửi một tin thử qua Telegram.'} if notify('Tin thử từ trang điều hành.') else {'error': 'Telegram không nhận tin. Kiểm tra token và chat id.'}
     if do == 'backup':
         return mc.sao_luu.backup_run()
+    if do == 'backup_thu':          # thử khôi phục: chép hai tệp từ bản sao lưu về Cho-xoa, so mã băm (chỉ khi người điều hành bấm)
+        return mc.sao_luu.THU_KHO.thu_khoi_phuc(str(b.get('dich', '')) or None)
+    if do == 'backup_tu_dong':      # bật, tắt sao lưu tự động hằng đêm; chỉ bật được khi đã thử khôi phục đạt
+        return mc.sao_luu.THU_KHO.dat_tu_dong(b.get('bat') is True)
     if do == 'cloud_noi':
         return mc.sao_luu.THU_KHO.noi_drive()
     if do == 'cloud_ngat':
@@ -392,7 +396,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)

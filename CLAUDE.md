@@ -113,6 +113,13 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 - Mật khẩu trang điều hành: máy chủ ghi `trang.khoa` (muối và mã băm, không có mật khẩu) và `may.khoa` (khoá máy cho cửa MCP) vào `%APPDATA%\TrungTam` khi anh Cường đặt mật khẩu trên trang. Không đọc, không in, không tạo, không sửa, không xoá hai file này; quên mật khẩu thì anh Cường tự xoá `trang.khoa` (docs/SO-TAY-SU-CO.md). Đã có mật khẩu thì Claude không có phiên đăng nhập: kiểm tra máy chủ bằng `/api/state` và `/api/ping` (vẫn mở để đọc); việc cần bấm trên trang thì nhờ anh Cường bấm, không tìm đường vòng (đọc khoá máy, sửa hay xoá file mật khẩu).
 - Đừng ghi cấu hình vào `%APPDATA%` từ một phiên chạy qua ứng dụng Claude trên máy host: ứng dụng đó được đóng gói kiểu MSIX nên file rơi vào vùng riêng của nó (`%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming`), máy chủ chạy bình thường không thấy.
 
+## Sao lưu
+
+- Máy chủ chạy sao lưu (toà Sao Lưu, `thienkhu/phong/thu_kho.py`): lịch 22h, sổ từng lượt, thử khôi phục. Không tạo lịch sao lưu riêng (Task Scheduler, script): hai lượt chép cùng lúc lên một đích là hỏng.
+- Claude không chạy rclone với remote sao lưu (`saoluu`, `saoluu-ma`) từ phiên trên máy host. Ứng dụng Claude đóng gói kiểu MSIX nên rclone chạy trong đó đọc một `rclone.conf` khác (vùng riêng của ứng dụng), không phải bản máy chủ dùng. Thử khôi phục bằng nút **Thử khôi phục** trên trang; khôi phục thật do anh Cường làm theo `docs/HUONG-DAN-SAO-LUU.md`.
+- `%APPDATA%\TrungTam\google-oauth.json` (ứng dụng Google riêng của công ty) do anh Cường tải về và đặt: không đọc, không in, không tạo, không sửa.
+- Không lệnh xoá nào lên đích sao lưu (`delete`, `purge`, `sync`, `move`, `dedupe`, `cleanup`). Đổi phạm vi chép (`BK_LOC`, `BK_LOC_CLOUD`) là đổi dữ liệu được đưa lên mạng: phải được anh Cường duyệt.
+
 ## MausBot: đội bot của chủ trên máy host
 
 - MausBot (OpenMausBot) là ứng dụng chủ tự cài trên máy host, có đội bot riêng. Nó nói chuyện với máy chủ chỉ qua `cong-cu/mcp-may-chu.py` (MCP theo stdio, gọi 127.0.0.1): xem tình hình, giao việc lớn qua quản lý, xem kế hoạch. Khi trang điều hành có mật khẩu, cửa gửi kèm khoá máy `may.khoa`; máy chủ chỉ cho khoá đó mở lệnh `plan`. Không nới quyền khoá máy sang lệnh khác.
