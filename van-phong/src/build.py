@@ -33,7 +33,8 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "ban-viec-ban",     # Bàn Việc: bàn của nhân viên
        "an-giang",         # trang An Giang: bản đồ và danh sách 105 xã, máy chủ lẫn Bàn Việc
        "khoa",             # màn khoá và màn cập nhật
-       "hq")               # Tổng quan kiểu trụ sở và lớp áo vàng đồng của nền tối
+       "hq",               # Tổng quan kiểu trụ sở và lớp áo vàng đồng của nền tối
+       "tc-khung")         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
       "mo-phong",          # mô phỏng một ngày và các mệnh lệnh
