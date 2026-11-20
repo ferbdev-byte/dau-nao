@@ -144,6 +144,37 @@ class GiaoDien(unittest.TestCase):
         self.assertTrue(kq['hq'])
         self.assertEqual(kq['kpi'], 4)                             # bản mô phỏng cũng bốn thẻ, số của mô phỏng
 
+    def test_ban_thu_3d(self):
+        """Bản thử sân khấu 3D ở /thu-3d: không lỗi JavaScript; máy không có WebGL thì hiện ảnh tĩnh; có WebGL thì ba bàn mang tên bàn thật lấy từ /api/state."""
+        with open(os.path.join(HERE, 'thu-3d.html'), encoding='utf-8') as f:
+            goc = f.read()
+        chen = ("<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push(e.message)});"
+                "addEventListener('load',function(){setTimeout(function(){var p=document.createElement('pre'),t=window.__thu3d;p.id='__ket-qua';"
+                "p.textContent=JSON.stringify({loi:loi,tinh:document.documentElement.classList.contains('khong-3d'),that:!!(t&&t.that),"
+                "ban:t?t.BAN.map(function(b){return b.ten}):[],nguon:document.getElementById('nguon').textContent});document.body.appendChild(p)},3500)})})();</script>")
+        tep = os.path.join(self.tam, 'thu-3d.html')
+        with open(tep, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(goc.replace('<head>', '<head>' + chen, 1))
+        srv.STATIC['/thu-3d-kiem'] = (tep, 'text/html; charset=utf-8')
+        self.addCleanup(srv.STATIC.pop, '/thu-3d-kiem', None)
+
+        def chay(them):
+            ra, loi_tr = self.chay(BASE + '/thu-3d-kiem?tu-giam=0', them + ['--window-size=1280,800', '--dump-dom'], 9000)
+            if b'<html' not in ra[:2000].lower():
+                self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
+            m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
+            self.assertTrue(m, 'trang thử không chạy tới cuối đoạn kiểm tra')
+            return json.loads(_html.unescape(m.group(1).decode('utf-8')))
+        kq = chay(['--disable-3d-apis'])
+        self.assertEqual(kq['loi'], [])
+        self.assertTrue(kq['tinh'])                                 # không có WebGL: ảnh tĩnh, không dựng cảnh
+        kq = chay([])
+        self.assertEqual([x for x in kq['loi'] if 'WebGL' not in x], [])
+        if not kq['tinh']:                                          # máy có WebGL: trang đọc việc thật, không còn là mô phỏng
+            self.assertTrue(kq['that'], kq)
+            self.assertEqual(kq['nguon'], 'Trực tiếp')
+            self.assertEqual(len(kq['ban']), 3)
+
     def test_trang_dieu_hanh_co_van_phong_3d(self):
         self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
 

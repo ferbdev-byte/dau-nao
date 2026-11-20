@@ -135,6 +135,17 @@ class Http(unittest.TestCase):
         with open(os.path.join(HERE, 'src', 'dau.html'), encoding='utf-8') as f:  # tên mặc định trong mã và tiêu đề tĩnh của trang phải khớp
             self.assertIn('<title>%s</title>' % srv.TEN_CONG_TY_MD, f.read())
 
+    def test_ban_thu_3d_la_trang_dung_rieng(self):
+        # bản thử sân khấu 3D có địa chỉ riêng, không thay trang chính; chỉ dùng thư viện có sẵn và chỉ đọc /api/state
+        r = urllib.request.urlopen(BASE + '/thu-3d', timeout=10)
+        self.assertEqual(r.status, 200)
+        t = r.read().decode('utf-8')
+        self.assertIn('<script src="three.min.js"></script>', t)
+        self.assertIn("fetch('/api/state?since='", t)
+        self.assertNotIn('/api/act', t)                           # trang thử không gửi lệnh nào lên máy chủ
+        self.assertIn('Chạy thử (mô phỏng)', t)                   # phần chạy thử ghi rõ là mô phỏng
+        self.assertNotIn('thu-3d', urllib.request.urlopen(BASE + '/', timeout=10).read().decode('utf-8'))   # trang chính không đổi, không dẫn sang bản thử
+
     def test_khong_phuc_vu_file_ngoai_danh_sach(self):
         for p in ('/server.py', '/../server.py', '/src/js/du-lieu.js', '/vendor/three.min.js', '/canh-gac.pyw'):
             with self.assertRaises(urllib.error.HTTPError) as c:
