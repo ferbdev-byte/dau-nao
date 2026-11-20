@@ -216,6 +216,10 @@ body.cl-mo.cl-rong #thanh .nut[data-gui] svg{display:none}
 .cay b{color:var(--xanh2);font-weight:600}.cay i{color:var(--muted);font-style:normal}
 .dong .nut{flex:none}
 .phu.rong{color:var(--muted);font-size:13.5px}
+#kho-f{display:flex;gap:10px;margin:18px 0 6px;max-width:760px}#kho-f .o-nhap{margin:0;flex:1}
+#kho-tt{min-height:24px;margin:10px 0;max-width:760px}#kho-tt.xau{color:#ffb4a8}#kho-tt.tot{color:var(--luc)}
+.kho-ds{max-width:900px}.kho-ds .dong{cursor:default}.kho-ds h2{font-size:17px;font-weight:600;margin:26px 0 6px;padding-bottom:9px;border-bottom:1.5px solid var(--vien2)}
+#kq .kho-dong{border-top:1px solid var(--vien);color:var(--xanh2)}
 
 </style></head><body>
 <div id="nen"><canvas id="canh" aria-hidden="true"></canvas></div><div id="khong3d"></div>
@@ -236,14 +240,16 @@ body.cl-mo.cl-rong #thanh .nut[data-gui] svg{display:none}
 </nav>
 <div id="them" class="kinh" role="menu"><small>Những thứ dùng thưa hơn</small>
   <button data-man="dau">Để file ở đâu</button>
+  <button data-man="kho">Tìm tài liệu trong kho công ty</button>
   <small>Mở ở giao diện cũ</small>
-  <a href="/cu">Gửi file lên máy chủ</a><a href="/cu">Tìm tài liệu trong kho công ty</a><a href="/cu">Tài liệu đã lấy, file đã xoá</a><a href="/cu">Máy này</a></div>
+  <a href="/cu">Gửi file lên máy chủ</a><a href="/cu">File đã xoá</a><a href="/cu">Máy này</a></div>
 
 <main id="san">
   <section class="man mo" id="m-nay"></section>
   <section class="man" id="m-hs"></section>
   <section class="man" id="m-ho"></section>
   <section class="man" id="m-dau"></section>
+  <section class="man" id="m-kho"></section>
 </main>
 
 <aside id="claude" class="kinh" aria-label="Trợ lý theo ngữ cảnh">
@@ -723,7 +729,7 @@ async function tai() {
   if ((t.khoa && t.khoa.can) || t.giao_dien !== 'moi') return location.replace('/');      // chưa đăng nhập hay chưa được bật: trang cũ lo
   if (t.ban_moi) return location.replace('/cu');                                         // có bản mới: màn cập nhật nằm ở trang cũ
   S = s; T = t; H = t.ho_so || H;
-  const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, new Date().toDateString()]);
+  const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, t.nhan, new Date().toDateString()]);
   if (k === khoaVe) return; khoaVe = k;
   if (man === 'ho' && !hs(ho)) man = 'hs';
   ve();
@@ -744,13 +750,13 @@ function mo(m, id) {
   man = m; if (id) { ho = id; chon = null; }
   document.querySelectorAll('.man').forEach((s) => s.classList.toggle('mo', s.id === 'm-' + m));
   document.querySelectorAll('#ben [data-man]').forEach((b) => (b.dataset.man === m || (m === 'ho' && b.dataset.man === 'hs')) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  const sau = m === 'hs' || m === 'dau'; document.body.classList.toggle('sau', sau);
+  const sau = m === 'hs' || m === 'dau' || m === 'kho'; document.body.classList.toggle('sau', sau);
   clearTimeout(henDung); window.tamDung3d = false; if (sau) henDung = setTimeout(() => { window.tamDung3d = true; }, 900);   // nền mờ hẳn rồi thì dừng vẽ cho nhẹ máy
   if (m === 'nay') moTroLy(true, false); else if (!document.body.classList.contains('cl-rong')) moTroLy(false);
   ve(); nguCanh(true);
 }
 let henDung = 0;
-function ve() { veKhung(); veNay(); veDs(); if (man === 'ho') veHo(); if (man === 'dau') veDau(); nguCanh(true); }
+function ve() { veKhung(); veNay(); veDs(); if (man === 'ho') veHo(); if (man === 'dau') veDau(); if (man === 'kho') veKho(); nguCanh(true); }
 
 /* ---------- trạng thái một file ---------- */
 function ttTep(t) {                                           // [lớp màu, câu ghi, biểu tượng]
@@ -844,6 +850,38 @@ function veDau() {
     '<li>Chỉ file trong <b>02_BaoCao_DaDuyet</b> mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.</li></ol></div>';
 }
 
+/* ---------- tìm trong kho công ty: cùng đường xin tài liệu của giao diện cũ (/api/xin, /api/tra, /api/mo) ----------
+   Máy chủ tìm theo quyền của bàn, trả về một file, một danh sách để chọn, hay lời từ chối. File lấy về nằm trong thư mục Tài liệu nhận. */
+let kho = { q: '', ma: '', het: 0, lop: '', loi: '', ds: [] }, henKho = 0;
+const post = async (u, b) => { try { return await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(b) })).json(); } catch (e) { return { loi: 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.' }; } };
+async function khoGui(b) {
+  kho.ds = []; kho.lop = ''; kho.loi = 'Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây; gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút.'; kho.ma = 'dang'; veKho();
+  const j = await post('/api/xin', b); if (j.loi || !j.ma) { kho.ma = ''; kho.lop = 'xau'; kho.loi = j.loi || 'Không gửi được phiếu xin.'; return veKho(); }
+  kho.ma = j.ma; kho.het = Date.now() + 180000; clearInterval(henKho); henKho = setInterval(khoXem, 2000);
+}
+async function khoXem() {
+  if (!kho.ma || kho.ma === 'dang') return; let j = {}; try { j = await (await fetch('/api/tra?ma=' + encodeURIComponent(kho.ma), { cache: 'no-store' })).json(); } catch (e) { /* vòng sau thử lại */ }
+  if (!j.tt) { if (Date.now() > kho.het) { kho.ma = ''; clearInterval(henKho); kho.lop = 'xau'; kho.loi = 'Máy chủ chưa trả lời. Phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi máy này nối lại với máy chủ.'; veKho(); } return; }
+  kho.ma = ''; clearInterval(henKho); kho.ds = [];
+  if (j.tt === 'da-giao') { const ten = String(j.file || '').split('/').pop(); kho.lop = 'tot'; kho.loi = 'Đã lấy về: ' + ten; kho.vua = ten; khoaVe = ''; tai(); }
+  else if (j.tt === 'chon') { kho.ds = (j.ds || []).filter((x) => x && typeof x === 'object'); kho.lop = ''; kho.loi = j.loi || 'Có ' + kho.ds.length + ' tài liệu khớp. Bấm Lấy ở tài liệu bạn cần.'; }
+  else { kho.lop = j.tt === 'cho-duyet' ? '' : 'xau'; kho.loi = j.loi || 'Máy chủ chưa trả lời được.'; }
+  veKho();
+}
+function veKho() {
+  if (!$('#kho-f')) $('#m-kho').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">Tìm trong kho công ty</h1><p class="muted" style="margin-top:8px;max-width:48em">Máy chủ tìm trong những tài liệu bàn của bạn được xem. Gõ tên khách, số hợp đồng, tên file, hoặc dán link Google Drive.</p>' +
+    '<form id="kho-f" autocomplete="off"><input class="o-nhap" id="kho-o" maxlength="300" placeholder="Ví dụ: hợp đồng khách A tháng 11" aria-label="Tài liệu cần tìm trong kho công ty"><button class="nut chinh" type="submit" id="kho-nut">Tìm</button></form>' +
+    '<p id="kho-tt" role="status"></p><div class="kho-ds" id="kho-ds"></div><div class="kho-ds" id="kho-nhan"></div></div>';
+  const o = $('#kho-o'); if (document.activeElement !== o) o.value = kho.q; $('#kho-nut').disabled = !!kho.ma;
+  const tt = $('#kho-tt'); tt.className = kho.lop; tt.textContent = kho.loi;
+  if (kho.vua && !kho.ds.length) tt.insertAdjacentHTML('beforeend', ' <button type="button" class="nut nho" data-mo-tep="' + esc(kho.vua) + '">Mở file</button>');
+  $('#kho-ds').innerHTML = kho.ds.map((x) => '<div class="dong"><span class="nd"><b>' + esc(x.ten) + '</b><small>' + (x.loai ? esc(x.loai) + ', ' : '') + esc(x.thu_muc || '') + (x.ngay ? ', ' + esc(x.ngay) : '') + (x.kb ? ', ' + Number(x.kb) + ' KB' : '') + (x.quyen === 'duyet' ? ', cần người điều hành duyệt' : '') + '</small></span><button class="nut nho chinh" type="button" data-kho-chon="' + Number(x.id) + '"' + (kho.ma ? ' disabled' : '') + '>Lấy</button></div>').join('');
+  const nhan = T.nhan || [];
+  $('#kho-nhan').innerHTML = '<h2>Tài liệu đã lấy (' + (T.so_nhan || nhan.length) + ')</h2>' + (nhan.length ? nhan.map((x) => '<div class="dong"><span class="nd"><b>' + esc(x.ten) + '</b><small>' + (x.muc ? 'Thư mục' : Number(x.kb) + ' KB') + ', ' + ngay(x.luc) + ' ' + gioPhut(x.luc) + '</small></span><button class="nut nho" type="button" data-mo-tep="' + esc(x.ten) + '">Mở</button></div>').join('') : '<p class="muted" style="padding:10px 0">Chưa lấy tài liệu nào về máy này.</p>') +
+    '<p style="margin-top:14px"><button class="nut nho" type="button" data-mo-tep="">Mở thư mục Tài liệu nhận</button></p>';
+}
+function timKho(q) { kho.q = q; kho.vua = ''; mo('kho'); $('#kho-o').value = q; if (q.length >= 2) khoGui({ hoi: q }); else $('#kho-o').focus(); }
+
 /* ---------- 2. màn của một hồ sơ ---------- */
 function veHo() {
   const h = hs(ho); if (!h) return; const cu = $('#m-ho .ct'), cuon = cu ? cu.scrollTop : 0, moGan = cu && cu.querySelector('details') ? cu.querySelector('details').open : false;
@@ -877,7 +915,7 @@ function chiTiet(h) {
 
 /* ---------- 3. trợ lý theo ngữ cảnh: chỉ tính trên dữ liệu của bàn ---------- */
 const hsNc = () => (man === 'ho' ? hs(ho) : H.ho[0]);
-function tenNc() { const h = hsNc(); return man === 'hs' || man === 'dau' || !h ? 'Đang xem: các hồ sơ của bạn' : 'Đang xem: ' + h.ma + ' ' + h.ten; }
+function tenNc() { const h = hsNc(); return man === 'hs' || man === 'dau' || man === 'kho' || !h ? 'Đang xem: các hồ sơ của bạn' : 'Đang xem: ' + h.ma + ' ' + h.ten; }
 const moiTep = () => H.ho.reduce((a, h) => a.concat(h.tep.map((t) => Object.assign({ hs: h.ma }, t))), []).concat(H.le);
 const GOI = {
   ho: [['vuong', 'Hồ sơ này đang vướng ở đâu?', CANH], ['hl', 'Bản nào đang có hiệu lực?', '<path d="M12 4v16M5 8h14M5 8l-2.500 6a3 3 0 005 0zM19 8l-2.500 6a3 3 0 005 0zM8 20h8"/>'], ['nhac', 'Soạn tin nhắc người duyệt', HOI], ['tom', 'Tóm tắt hồ sơ này', TAI]],
@@ -925,7 +963,7 @@ function tim() {
     h.tep.forEach((t) => { if (khop(t.ten + ' ' + h.ten)) ds.push('<button type="button" role="option" data-ho="' + h.ma + '" data-chon-tep="' + t.ma + '"><span class="nd">' + esc(t.ten) + '<small>' + h.ma + '</small></span>' + tt(t.o) + '</button>'); }); });
   H.le.forEach((t) => { if (khop(t.ten)) ds.push('<button type="button" role="option" data-lenh="mo-drive" data-tep="' + esc(t.ma) + '"><span class="nd">' + esc(t.ten) + '<small>Chưa vào hồ sơ nào. Bấm để mở trên Drive</small></span>' + tt(t.o) + '</button>'); });
   H.ke.forEach((t) => { if (khop(t.ten)) ds.push('<button type="button" role="option" data-lenh="lay" data-tep="' + esc(t.ma) + '"><span class="nd">' + esc(t.ten) + '<small>Kệ đã duyệt, từ ' + ngay(t.tu) + '. Bấm để lấy về máy</small></span>' + ttDuyet + '</button>'); });
-  kq.innerHTML = ds.length ? ds.slice(0, 8).join('') : '<p>Không thấy trong hồ sơ, file của bạn và kệ đã duyệt. Tìm trong cả kho công ty thì dùng <a class="lien" href="/cu">giao diện cũ</a>.</p>';
+  kq.innerHTML = (ds.length ? ds.slice(0, 7).join('') : '<p>Không thấy trong hồ sơ, file của bạn và kệ đã duyệt.</p>') + '<button type="button" role="option" class="kho-dong" data-tim-kho="1"><span class="nd">Tìm “' + esc($('#o').value.trim()) + '” trong kho công ty<small>Máy chủ tìm trong những tài liệu bàn của bạn được xem</small></span></button>';
   const dau = kq.querySelector('button'); if (dau) dau.classList.add('dau-tien'); kq.classList.add('mo');
 }
 $('#o').addEventListener('input', tim);
@@ -944,6 +982,9 @@ document.addEventListener('click', (e) => {
   if (!q('#them') && !q('#nut-them')) $('#them').classList.remove('mo');
   if (!q('#thanh')) $('#kq').classList.remove('mo');
   if ((b = q('[data-lenh]'))) { $('#kq').classList.remove('mo'); return lenh(b); }
+  if (q('[data-tim-kho]')) { const v = $('#o').value.trim(); $('#kq').classList.remove('mo'); $('#o').value = ''; return timKho(v); }
+  if ((b = q('[data-kho-chon]'))) return khoGui({ chon: Number(b.dataset.khoChon) });
+  if ((b = q('[data-mo-tep]'))) return post('/api/mo', b.dataset.moTep ? { ten: b.dataset.moTep } : {}).then((j) => { if (j.loi) bao(j.loi); });
   if (q('[data-cu]')) return location.assign('/cu');
   if ((b = q('[data-hoi]'))) return hoi(b.dataset.hoi);
   if ((b = q('[data-ho]'))) { mo('ho', b.dataset.ho); if (b.dataset.chonTep) chon = { loai: 'tep', id: b.dataset.chonTep }; if (b.dataset.chonDuyet) chon = { loai: 'duyet', id: b.dataset.chonDuyet }; veHo(); $('#kq').classList.remove('mo'); $('#o').value = ''; return; }
@@ -957,8 +998,9 @@ document.addEventListener('click', (e) => {
   if (q('#nut-them')) { const m = $('#them').classList.toggle('mo'); return $('#nut-them').setAttribute('aria-expanded', m); }
   if (q('#chep')) { const s = $('#tin-nhac').textContent; (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => bao('Đã chép tin nhắn.'), () => bao('Không chép được. Bôi đen tin nhắn rồi chép tay.')); }
 });
-document.addEventListener('input', (e) => { if (e.target.id === 'hs-ten') nhap.ten = e.target.value; if (e.target.name === 'kieu') nhap.kieu = e.target.value; });
+document.addEventListener('input', (e) => { if (e.target.id === 'kho-o') kho.q = e.target.value; if (e.target.id === 'hs-ten') nhap.ten = e.target.value; if (e.target.name === 'kieu') nhap.kieu = e.target.value; });
 document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'kho-f') { e.preventDefault(); const v = $('#kho-o').value.trim(); kho.q = v; kho.vua = ''; if (v.length < 2) { kho.lop = 'xau'; kho.loi = 'Viết tên khách, số hợp đồng hoặc tên file cần lấy.'; return veKho(); } return khoGui({ hoi: v }); }
   if (e.target.id !== 'hs-moi') return; e.preventDefault(); if (document.activeElement) document.activeElement.blur();
   const j = await gui({ lenh: 'mo', ten: nhap.ten, kieu: nhap.kieu }); if (!j) return; nhap = { ten: '', kieu: 'duyet' }; bao('Đã mở hồ sơ ' + j.ma + '. Gắn file vào ở mục “Gắn thêm file”.'); mo('ho', j.ma);
 });
