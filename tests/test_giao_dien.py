@@ -187,7 +187,7 @@ class GiaoDien(unittest.TestCase):
             self.assertNotIn('Bàn A', kq['ban'])                    # tên bàn là tên thật, không còn tên mẫu của bản mô phỏng
             self.assertGreaterEqual(kq['phong'], 1)                 # phòng ban của máy chủ có ô trên sân khấu
             self.assertEqual((kq['tc'], kq['gon']), (False, 0))     # trang đứng riêng: nhãn hiện đủ như trước, không có dạng gọn
-        kq = chay([], '?nhung=1&vo=tc&tu-giam=0')                   # nhúng trong khung mới của trang máy chủ: lớp tc, bàn và phòng ban ở dạng gọn
+        kq = chay([], '?nhung=1&vo=tc&giam=1')                      # nhúng trong khung mới của trang máy chủ: lớp tc, bàn và phòng ban ở dạng gọn. Chạy ở chế độ giảm hiệu ứng (chỉ vẽ khi có thay đổi) để máy CI không có card đồ hoạ kịp chạy xong
         self.assertEqual([x for x in kq['loi'] if 'WebGL' not in x], [])
         self.assertTrue(kq['tc'], kq)
         if not kq['tinh']:
