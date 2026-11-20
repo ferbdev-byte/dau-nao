@@ -71,12 +71,13 @@ ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.x
 NOTIFY_CFG = os.path.join(CONF_DIR, 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
 REMOTE = str(conf('remote_sao_luu', 'THIENKHU_REMOTE', 'saoluu'))
 EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup')
-BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*Cookie*', '*password*', '*Password*', '*passwd*',
-           '*mat-khau*', '*matkhau*', '*mat_khau*', '*mật khẩu*', '*Mật khẩu*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx')
 RCLONE_LOG = r'C:\rclone\backup.log'
 # Tai lieu Google Docs cua cong ty keo ve kho moi dem (thienkhu/phong/drive.py). Lan dang nhap rieng, chi doc, cat duoi mot ten remote khac voi remote sao luu.
 REMOTE_TL = str(conf('remote_tai_lieu', 'THIENKHU_REMOTE_TL', 'tailieu'))
 REMOTE_TL = REMOTE_TL if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TL) and REMOTE_TL != REMOTE else 'tailieu'
+# Mã hoá bản sao lưu cloud (rclone crypt): tên một remote crypt người điều hành tự tạo, bọc remote sao lưu. Rỗng là không mã hoá.
+REMOTE_MA = str(conf('remote_sao_luu_ma', 'THIENKHU_REMOTE_MA', ''))
+REMOTE_MA = REMOTE_MA if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_MA) and REMOTE_MA not in (REMOTE, REMOTE_TL) else ''
 DRIVE_AT = hhmm('gio_keo_drive', '21:30')
 try:
     DRIVE_LAP = max(0, min(720, int(conf('drive_lap_phut', 'THIENKHU_DRIVE_LAP', 15)))) * 60     # trong gio lam keo lai moi chung nay phut; 0 thi chi keo moi dem
@@ -120,6 +121,12 @@ SENS = ('cookie', 'password', 'passwd', 'mat khau', 'mat-khau', 'matkhau', 'mat_
 SENS_GLOBS = ('*cookie*', '*Cookie*', '*COOKIE*', '*password*', '*Password*', '*passwd*', '*token*', '*Token*', '*secret*',
               '*Secret*', '*credential*', '*session*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx', '*mat-khau*',
               '*matkhau*', '*mat_khau*', '*mat khau*', '*mật khẩu*', '*Mật khẩu*', '*2fa*')
+# Sao lưu chép gì (bộ lọc rclone theo thứ tự: luật đầu tiên khớp thì dùng, không khớp luật nào thì chép; không phân biệt hoa thường).
+# Bỏ: thư mục riêng của Syncthing, tệp tạm, tệp tên giống bí mật (cùng danh sách trang đang cảnh báo); trong _DAU-NAO chỉ chép dữ liệu chạy
+# (Nhat-ky, Bao-cao, tệp ở gốc như cau-hinh.json): mã đã nằm trên GitHub, app (OCR, bản dựng) và Cho-xoa không phải hồ sơ.
+BK_LOC = ('.stversions/**', '.stfolder/**', '*.partial', '~$*') + SENS_GLOBS + ('+ /_DAU-NAO/Nhat-ky/**', '+ /_DAU-NAO/Bao-cao/**', '+ /_DAU-NAO/*', '- /_DAU-NAO/**')
+# Riêng cloud bỏ thêm, trước mọi luật khác: kho mật và mã băm mật khẩu Bàn Việc không lên mạng (ổ ngoài vẫn giữ).
+BK_LOC_CLOUD = ('/Luu-tru/Mat/**', '_hop-thu/tai-khoan/**')
 # Claude tra loi cau hoi chi duoc doc trong kho, va khong duoc doc file co ten giong bi mat
 # Khong cap Grep: Grep doc duoc noi dung file ngoai kho
 ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE

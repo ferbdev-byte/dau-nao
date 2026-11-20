@@ -23,7 +23,7 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 1. Xoá nhầm trong ba mươi ngày qua: người đó tự lấy lại trong Bàn Việc, trang Giấy tờ, mục File đã xoá, bấm Lấy lại. File về đúng chỗ cũ.
 2. Ghi đè nhầm, hay file không có trong mục đó: kho giữ bản cũ 90 ngày trong `C:\Kho\Nhan-vien\<Tên>\.stversions`: phòng Đồng Bộ tự bật cho mọi thư mục nhân viên. Tìm file ở đó, tên có kèm ngày giờ.
 3. Chép bản cũ ra chỗ khác cho nhân viên xem trước. Không ghi đè thẳng vào thư mục của họ.
-4. Quá 90 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
+4. Quá 90 ngày thì lấy từ bản sao lưu: `HUONG-DAN-SAO-LUU.md`, mục Bản cũ và khôi phục theo ngày. Người điều hành tự làm, khôi phục ra `Cho-xoa` trước.
 
 ## Một nhân viên sắp nghỉ, tài liệu nằm trên Google Drive riêng
 
@@ -41,7 +41,7 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 1. Ngắt ngay máy đó: trong Syncthing trên máy host, bấm vào thiết bị, chọn Pause.
 2. Không xoá gì trong kho. File bị mã hoá đã về kho thì bản sạch vẫn nằm trong `.stversions`.
-3. Kiểm tra bản sao lưu gần nhất còn sạch không trước khi lượt sao lưu 22h chạy. Nếu chưa chắc, tạm dừng máy chủ để nó không sao lưu đè.
+3. Bấm **Tắt sao lưu tự động** ở toà Sao Lưu cho tới khi xử lý xong. Sao lưu không ghi đè mất bản sạch (bản bị thay chuyển vào `Kho-cu/<ngày-giờ>`), nhưng tắt thì bản sao lưu không lẫn thêm tệp hỏng.
 4. Chỉ ghép lại máy đó sau khi đã cài lại sạch.
 
 ## Nhân viên nghỉ việc hoặc đổi máy
@@ -104,6 +104,25 @@ bấm hình người ở góc trên bên phải trang điều hành, chọn "M�
 2. Mở lại http://127.0.0.1:8765/dang-nhap và đặt mật khẩu mới. Không cần khởi động lại máy chủ.
 
 Trang báo "Không đọc được file mật khẩu" (file hỏng) thì cũng làm hai bước này. Ai làm được bước 1 là người đã vào được tài khoản Windows của máy host, nên giữ mật khẩu Windows riêng cho người điều hành.
+
+## Sao lưu báo hỏng, quá hạn hay thử khôi phục không đạt
+
+Toà Sao Lưu và mục Cần để ý ghi lý do riêng cho từng nơi nhận. Nhật ký chi tiết: `C:\rclone\backup.log`.
+
+| Báo | Làm gì |
+|---|---|
+| Mất mạng hoặc không tới được Google | Kiểm tra mạng của máy host, rồi bấm **Sao lưu lại**. |
+| Google Drive của tài khoản sao lưu đã đầy | Xem dung lượng ở drive.google.com của tài khoản sao lưu. Mua thêm dung lượng; không xoá tay thư mục `Kho` hay `Kho-cu`. |
+| Google Drive không còn cho phép | Đăng nhập hết hạn hay ứng dụng bị gỡ quyền: toà Cloud → **Ngắt Google Drive** (bấm hai lần) → **Đăng nhập Google Drive** lại bằng đúng tài khoản sao lưu. Ứng dụng Google riêng còn ở Testing thì đưa lên In production. |
+| Google tạm giới hạn số lần gọi | Thường tự hết; lượt sau chạy lại. |
+| Không thấy ổ ngoài / ổ ngoài đã đầy | Cắm lại ổ nhãn `SAOLUU`, hay thay ổ lớn hơn. |
+| Bị ngắt khi máy chủ khởi động lại | Không biết lượt đó xong chưa: bấm **Sao lưu ngay**. |
+| Quá 6 giờ chưa chép xong | Xem `backup.log` tệp nào chậm; thường là mạng yếu hay tệp rất lớn. |
+| Đã hơn một ngày chưa sao lưu | Máy host tắt lúc 22h hay lượt gần nhất hỏng: bấm **Sao lưu ngay**. |
+| Thử khôi phục không đạt | Mở thư mục `Cho-xoa\thu-khoi-phuc\<ngày-giờ>` xem tệp nào lệch hay không về được. Chưa tìm ra lý do thì giữ sao lưu tự động tắt, bấm **Sao lưu ngay** rồi thử lại. |
+| Đã bật mã hoá nhưng chưa có remote mã hoá | Tạo remote `saoluu-ma` theo `HUONG-DAN-SAO-LUU.md`, mục Mã hoá; hoặc bỏ khoá `remote_sao_luu_ma` khỏi `cau-hinh.json`. |
+
+Không xoá bản sao lưu để "chép lại cho sạch", không chạy `rclone dedupe`, `delete`, `purge`, `sync` lên thư mục sao lưu: bản cũ là thứ để khôi phục.
 
 ## Kiểm thử sau khi sửa mã
 

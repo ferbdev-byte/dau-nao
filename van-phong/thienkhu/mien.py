@@ -230,6 +230,31 @@ CAO, VUA, THAP = 'cao', 'vua', 'thap'
 _THU_TU = {CAO: 0, VUA: 1, THAP: 2}
 
 
+def _sao_luu_can_de_y(sao_luu, them):
+    """Điều cần để ý của sao lưu, riêng từng nơi nhận (Google Drive, ổ ngoài): một nơi đạt không che nơi kia hỏng.
+    Thứ tự: lần gần nhất hỏng, chưa có bản nào, chưa thử khôi phục, quá hạn; cuối cùng là sao lưu tự động còn tắt."""
+    dich = sao_luu.get('dich') or {}
+    for k in ('cloud', 'ngoai'):
+        d = dich.get(k)
+        if not d:
+            continue
+        ten, duoi = d.get('nhan', k) + ((' ' + sao_luu['ext']) if k == 'ngoai' and sao_luu.get('ext') else ''), '' if k == 'cloud' else '-ngoai'
+        if d.get('hong_gan_nhat'):
+            them(CAO, 'sao-luu-hong' + duoi, 'Lần sao lưu gần nhất lên %s hỏng: %s.' % (ten, d.get('chu_loi', '')),
+                 'Sửa nguyên nhân rồi bấm Sao lưu lại. Nhật ký: C:\\rclone\\backup.log.', {'do': 'backup'}, 'Sao lưu lại')
+        elif not d.get('ok'):
+            them(VUA, 'chua-co-ban-sao' + duoi, 'Đã nối %s nhưng chưa có bản sao lưu nào.' % ten, 'Bấm Sao lưu ngay, xong thì thử khôi phục.',
+                 {'do': 'backup'}, 'Sao lưu ngay')
+        elif not d.get('thu_dat'):
+            them(VUA, 'chua-thu-khoi-phuc' + duoi, 'Chưa thử khôi phục được từ %s nên chưa tính là có bản sao lưu.' % ten,
+                 'Bấm Thử khôi phục: máy chép hai tệp từ bản sao lưu về Cho-xoa và so mã băm SHA-256.', {'do': 'backup_thu', 'dich': k}, 'Thử khôi phục')
+        elif d.get('lich') and d.get('qua_han'):
+            them(VUA, 'sao-luu-cu' + duoi, 'Đã hơn một ngày chưa sao lưu được lên %s.' % ten, '', {'do': 'backup'}, 'Sao lưu ngay')
+    if any(d.get('thu_dat') for d in dich.values()) and not sao_luu.get('tu_dong'):
+        them(VUA, 'sao-luu-tu-dong-tat', 'Sao lưu tự động hằng đêm đang tắt.', 'Đã thử khôi phục đạt: bấm Bật sao lưu tự động.',
+             {'do': 'backup_tu_dong', 'bat': True}, 'Bật sao lưu tự động')
+
+
 def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_phong=(), khong_gui=()):
     """Từ ảnh chụp trạng thái, rút ra danh sách điều cần để ý, nặng trước nhẹ sau.
 
@@ -256,12 +281,18 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
         them(CAO, 'o-day', 'Ổ chứa kho chỉ còn trống dưới 10%.', 'Dọn ổ hoặc chuyển kho sang ổ lớn hơn (xem docs\\SO-TAY-SU-CO.md).')
     if not sao_luu['installed']:
         them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.', 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: docs\\HUONG-DAN-SAO-LUU.md.')
+    elif sao_luu.get('ma_hoa_thieu'):
+        them(CAO, 'sao-luu-ma-hoa', 'Đã bật mã hoá bản sao lưu nhưng chưa có remote mã hoá, nên chưa chép gì lên Google Drive.',
+             'Tạo remote mã hoá theo docs\\HUONG-DAN-SAO-LUU.md (mục Mã hoá), hoặc bỏ remote_sao_luu_ma trong cau-hinh.json.')
     elif not sao_luu['cloud'] and not sao_luu['ext']:
         them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
-             'Đăng nhập Google Drive ở toà Cloud, hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. Chi tiết: docs\\HUONG-DAN-SAO-LUU.md.',
-             {'do': 'cloud_noi'}, 'Đăng nhập Google Drive')
-    elif not sao_luu['last'] or now - sao_luu['last'] > 26 * 3600:
-        them(VUA, 'sao-luu-cu', 'Đã hơn một ngày chưa sao lưu hồ sơ.', '', {'do': 'backup'}, 'Sao lưu ngay')
+             'Đăng nhập Google Drive ở toà Cloud bằng tài khoản Google riêng cho sao lưu, hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. '
+             'Chi tiết: docs\\HUONG-DAN-SAO-LUU.md.', {'do': 'cloud_noi'}, 'Đăng nhập Google Drive')
+    elif sao_luu.get('dich') is None:     # trạng thái kiểu cũ: chỉ biết lần sao lưu gần nhất
+        if not sao_luu['last'] or now - sao_luu['last'] > 26 * 3600:
+            them(VUA, 'sao-luu-cu', 'Đã hơn một ngày chưa sao lưu hồ sơ.', '', {'do': 'backup'}, 'Sao lưu ngay')
+    else:
+        _sao_luu_can_de_y(sao_luu, them)
     if not linh_canh:
         them(VUA, 'linh-canh', 'Lính canh không chạy: nếu máy chủ tắt thì sẽ không tự bật lại.',
              'Chạy pythonw van-phong\\canh-gac.pyw, và tạo lối tắt trong Startup để nó tự chạy.')

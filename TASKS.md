@@ -4,7 +4,10 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Đang chờ chủ (máy không làm thay được)
 
-- [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`docs/HUONG-DAN-SAO-LUU.md`). — Ai: chủ
+- [ ] Sao lưu lên Google Drive (`docs/HUONG-DAN-SAO-LUU.md`): tạo tài khoản Google riêng cho sao lưu; tạo ứng dụng Google riêng (Desktop app, In production), lưu tệp tải về thành `%APPDATA%\TrungTam\google-oauth.json`; duyệt phạm vi chép; quyết có mã hoá không. Bản sửa sao lưu lên máy rồi mới: toà Cloud → **Đăng nhập Google Drive** → **Sao lưu ngay** → **Thử khôi phục** → **Bật sao lưu tự động**. — Ai: chủ
+- [ ] Thu hồi lần đăng nhập rclone lạc trong ứng dụng Claude trên máy host: xem tài khoản Google nào đã cho "rclone" quyền ở myaccount.google.com/permissions và gỡ nếu không dùng; xoá `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\rclone\rclone.conf`. — Ai: chủ
+- [ ] Xem và áp bản vá lời dặn trợ lý sao lưu (agent `thu-kho`, skill `sao-luu-kho`: bỏ lịch Task Scheduler riêng và lệnh rclone chạy từ phiên Claude, theo cách máy chủ chạy sao lưu): `git apply Cho-xoa\sua-claude-sao-luu.patch` trên nhánh mới. Máy không được ghi vào `.claude`. — Ai: chủ
+- [ ] (Sau) Cắm ổ ngoài nhãn `SAOLUU` làm bản thứ hai, thử khôi phục từ ổ đó, cất ổ khác chỗ máy host. — Ai: chủ
 - [ ] Đặt mật khẩu trang điều hành: trên máy host bấm hình người ở góc trên bên phải, chọn **Mật khẩu và đăng xuất** (hay mở http://127.0.0.1:8765/dang-nhap). Giữ mật khẩu Windows và khoá màn hình riêng cho máy host. — Ai: chủ
 - [ ] Nối Telegram để cảnh báo tới được khi không ngồi trước máy host: `docs/SO-TAY-SU-CO.md` mục Thông báo qua Telegram, xong bấm **Gửi thử thông báo** ở thẻ Báo Cáo. — Ai: chủ
 - [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
