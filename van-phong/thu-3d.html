@@ -464,7 +464,7 @@ function taiLieu(so,xongMot,xong){if(GIAM){for(let i=0;i<so;i++)xongMot&&xongMot
 let bangDang=null,THAT=false,SNAP=null;
 function moBang(x){bangDang=x;veBang();can=true}
 /* trang chứa chọn một mục (từ thẻ, danh sách của nó): sân khấu đánh dấu theo, bay=false thì không dời máy quay. Không báo ngược lại trang chứa */
-function chonId(id,bay){if(NGU!=='sodo'||!id)return;id=String(id);if(id===maGui)return;const b=BAN.find(x=>x.hien&&x.id===id),p=b?null:PHONG.find(x=>x&&x.hien&&x.id===id),kv=id===CTY.id?'dp':id===DR.id?'dr':'';
+function chonId(id,bay,lai){if(NGU!=='sodo'||!id)return;id=String(id);if(id===maGui&&!lai)return;const b=BAN.find(x=>x.hien&&x.id===id),p=b?null:PHONG.find(x=>x&&x.hien&&x.id===id),kv=id===CTY.id?'dp':id===DR.id?'dr':'';
   if(!b&&!p&&!kv)return;maGui=id;if(bay===false){bangDang=b?{ban:b}:p?{phong:p}:{kv};can=true}else if(b)toiBan(b);else if(p)toiPhong(p);else khu(kv)}
 function veBang(){const e=$('bang');if(!bangDang){e.classList.remove('mo');maGui='';return}const b=bangDang.ban,kv=bangDang.kv;let dau,phu,dl='',nk=[];
   const dong=(t,d,l)=>'<dt>'+esc(t)+'</dt><dd'+(l?' class="'+l+'"':'')+'>'+esc(d)+'</dd>';

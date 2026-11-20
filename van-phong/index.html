@@ -3473,7 +3473,7 @@ const ZONE={all:()=>{const s=span();return fitView(s.x0,s.x1,s.z0,s.z1)},dh:()=>
 const homeView=()=>ZONE.all();
 function entPos(id,v){const s=STAR[id];return s?v.copy(s.g.position):v.copy(HOME.tgt)}
 const tmp=V(0,0,0);
-function flyTo(id){if(!STAR[id])return;setZone('');entPos(id,tmp);tmp.y=1;const d=id==='kho'?72:R[id]?46:MD[id]?56:id==='brain'?62:54;camFly={pos:tmp.clone().add(DIR.clone().multiplyScalar(d)),tgt:tmp.clone()}}
+function flyTo(id){if(window.hq3dBay)hq3dBay(id);if(!STAR[id])return;setZone('');entPos(id,tmp);tmp.y=1;const d=id==='kho'?72:R[id]?46:MD[id]?56:id==='brain'?62:54;camFly={pos:tmp.clone().add(DIR.clone().multiplyScalar(d)),tgt:tmp.clone()}}
 const zoneBtns=Array.prototype.slice.call($('zones').querySelectorAll('[data-z]'));
 let zoneNow='all';
 function setZone(z){zoneNow=z;zoneBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===z)))}
@@ -5118,6 +5118,7 @@ function hq3dTheo(p){if(p)HQ3D.p=p;p=HQ3D.p;const f=HQ3D.f;if(!f)return;const c=
 function hq3dGiu(){const w=hq3dCua(),f=HQ3D.f;if(!w||!w.giuNgoai||!f)return;const o=f.getBoundingClientRect(),ra=[];      /* dải số đo nổi ở góc trên của trang Sơ đồ: báo sân khấu để nhãn không chui xuống dưới */
   if(HQ3D.ngu==='sodo'){const e=$('rail'),r=e&&e.getBoundingClientRect();if(r&&r.width&&r.height)ra.push([r.left-o.left-6,r.top-o.top-6,r.right-o.left+6,r.bottom-o.top+6])}try{w.giuNgoai(ra)}catch(e){}}
 window.hq3dChon=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id))}catch(e){}}};      /* trang chọn một mục ở Sơ đồ (từ thẻ, từ danh sách): sân khấu bay tới mục đó */
+window.hq3dBay=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id),true,true)}catch(e){}}};      /* thao tác "Hướng camera tới bàn này", "Theo dõi" của thẻ chi tiết: máy quay của sân khấu bay lại tới mục đó dù nó đang được chọn sẵn */
 function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
 window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);HQ3D.f.parentNode.classList.add('co-3d');hq3dDay();hq3dTheo()},hong(){hq3dBo()},
   chon(id){if(HQ3D.ngu!=='sodo'||!E[id])return;stopTour();select(String(id));pbKey=nvKey='';veTrang()},      /* Sơ đồ văn phòng: bấm một bàn hay phòng trên sân khấu thì thẻ chi tiết của trang mở mục đó, như bấm nhãn trên ảnh */
