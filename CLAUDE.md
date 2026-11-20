@@ -110,11 +110,12 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 - Cấu hình không bí mật (giờ, tên công ty, địa chỉ hệ thống kế toán): `C:\Kho\_DAU-NAO\cau-hinh.json`, ngoài git. Sửa xong thì khởi động lại máy chủ.
 - Bí mật (khoá đọc kế toán, token thông báo): chỉ trong `%APPDATA%\TrungTam`, do anh Cường tự tạo. Không đặt bí mật vào file trong kho.
+- Mật khẩu trang điều hành: máy chủ ghi `trang.khoa` (muối và mã băm, không có mật khẩu) và `may.khoa` (khoá máy cho cửa MCP) vào `%APPDATA%\TrungTam` khi anh Cường đặt mật khẩu trên trang. Không đọc, không in, không tạo, không sửa, không xoá hai file này; quên mật khẩu thì anh Cường tự xoá `trang.khoa` (docs/SO-TAY-SU-CO.md). Đã có mật khẩu thì Claude không có phiên đăng nhập: kiểm tra máy chủ bằng `/api/state` và `/api/ping` (vẫn mở để đọc); việc cần bấm trên trang thì nhờ anh Cường bấm, không tìm đường vòng (đọc khoá máy, sửa hay xoá file mật khẩu).
 - Đừng ghi cấu hình vào `%APPDATA%` từ một phiên chạy qua ứng dụng Claude trên máy host: ứng dụng đó được đóng gói kiểu MSIX nên file rơi vào vùng riêng của nó (`%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming`), máy chủ chạy bình thường không thấy.
 
 ## MausBot: đội bot của chủ trên máy host
 
-- MausBot (OpenMausBot) là ứng dụng chủ tự cài trên máy host, có đội bot riêng. Nó nói chuyện với máy chủ chỉ qua `cong-cu/mcp-may-chu.py` (MCP theo stdio, gọi 127.0.0.1): xem tình hình, giao việc lớn qua quản lý, xem kế hoạch.
+- MausBot (OpenMausBot) là ứng dụng chủ tự cài trên máy host, có đội bot riêng. Nó nói chuyện với máy chủ chỉ qua `cong-cu/mcp-may-chu.py` (MCP theo stdio, gọi 127.0.0.1): xem tình hình, giao việc lớn qua quản lý, xem kế hoạch. Khi trang điều hành có mật khẩu, cửa gửi kèm khoá máy `may.khoa`; máy chủ chỉ cho khoá đó mở lệnh `plan`. Không nới quyền khoá máy sang lệnh khác.
 - Không thêm vào cửa đó công cụ giao thẳng cho bàn, duyệt máy mới, cấp mật khẩu Bàn Việc, đọc nội dung giấy tờ, đọc kinh nghiệm của bàn, hay sửa điều lệ. Việc MausBot giao đi qua đầu não và quản lý như việc người điều hành giao.
 - Không mở các file có khoá trong `%USERPROFILE%\.openmausbot` (`providers`, `hook-tokens`, `credentials.bin`, `browser-engine-key`, `cloud-account.bin`, `config.json`). Không đổi cài đặt của MausBot (bật tự duyệt, thêm MCP) thay chủ.
 

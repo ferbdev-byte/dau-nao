@@ -240,6 +240,8 @@ if(window.Lenis&&!matchMedia('(prefers-reduced-motion:reduce)').matches){try{
     const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+1)return true}return false}})}catch(e){}}
 requestAnimationFrame(loop);
 }
+/* trang điều hành đã có mật khẩu mà phiên hết hạn hay đã đăng xuất: lệnh bị trả 401 kèm X-Can-Dang-Nhap, trang chuyển sang đăng nhập */
+{const f0=window.fetch.bind(window);window.fetch=(...a)=>f0(...a).then(r=>{if(r.status===401&&r.headers.get('X-Can-Dang-Nhap')==='1')location.href='/dang-nhap';return r})}
 (async()=>{
   const local=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);let s=null;
   if(local&&location.hash!=='#mo-phong'){try{const r=await fetch('/api/state?since=0',{cache:'no-store'});if(r.ok)s=await r.json()}catch(e){}}

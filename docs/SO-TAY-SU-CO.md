@@ -87,6 +87,24 @@ Báo cáo ghi cảnh báo khi ổ còn dưới 10%. Khi có ổ mới: chép kho
 
 File này nằm ngoài kho nên không bị đồng bộ, không bị sao lưu, và khung chat hỏi kho không đọc được.
 
+## Mật khẩu trang điều hành
+
+Chưa đặt thì ai ngồi trước máy host cũng duyệt, giao việc và đổi cài đặt được (Cần để ý báo mức nặng). Đặt một lần trên máy host:
+bấm hình người ở góc trên bên phải trang điều hành, chọn "Mật khẩu và đăng xuất" (hay mở thẳng http://127.0.0.1:8765/dang-nhap), gõ mật khẩu ít nhất 8 ký tự.
+
+- Từ đó mở trang và mọi nút làm thay đổi (duyệt, giao việc, cài đặt, hỏi kho) cần đăng nhập. Phiên dùng tối đa 12 giờ. Rời máy host thì đăng xuất ở cùng chỗ đó.
+- Vẫn mở không cần đăng nhập: `/api/state` (chỉ đọc, cho lính canh, ứng dụng mở trang và kỹ năng kiểm tra sức khoẻ trên máy host) và `/api/ping`. Ai ngồi trước máy host mà biết địa chỉ thì vẫn đọc được bản trạng thái này; lớp bảo vệ ngoài cùng vẫn là mật khẩu Windows và khoá màn hình của máy host.
+- MausBot giao việc lớn bằng khoá máy `may.khoa` máy chủ tự sinh lúc đặt mật khẩu; khoá đó chỉ mở lệnh giao việc lớn. Mất file thì đăng nhập trang một lần, máy chủ sinh lại.
+- Gõ sai 5 lần liền: khoá đăng nhập 1 phút, sai tiếp thì gấp đôi tới 15 phút, và Telegram báo một lần. Chờ hết giờ; nếu chắc chỉ là mình gõ nhầm thì khởi động lại máy chủ cũng xoá giờ khoá.
+- Đổi mật khẩu ở cùng chỗ đó (cần mật khẩu hiện tại); đổi xong mọi phiên đang mở ở nơi khác hết hiệu lực.
+
+## Quên mật khẩu trang điều hành
+
+1. Trên máy host, Win+R, gõ `%APPDATA%\TrungTam`, xoá đúng file `trang.khoa`. Không đụng file khác trong thư mục đó.
+2. Mở lại http://127.0.0.1:8765/dang-nhap và đặt mật khẩu mới. Không cần khởi động lại máy chủ.
+
+Trang báo "Không đọc được file mật khẩu" (file hỏng) thì cũng làm hai bước này. Ai làm được bước 1 là người đã vào được tài khoản Windows của máy host, nên giữ mật khẩu Windows riêng cho người điều hành.
+
 ## Kiểm thử sau khi sửa mã
 
 ```

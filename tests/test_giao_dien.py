@@ -209,6 +209,51 @@ class GiaoDien(unittest.TestCase):
             self.assertEqual(kq['chay'], [False, True], kq)             # bật lại: đúng một nhịp vẽ được hẹn
             self.assertNotEqual(kq['mq'], kq['mq2'], kq)                # hai ngữ cảnh, hai góc máy quay toàn cảnh
 
+    def test_trang_dang_nhap_may_host(self):
+        """Trang đăng nhập của trang điều hành: hiện đúng bước theo tình trạng mật khẩu, không lỗi JavaScript,
+        bắt lỗi gõ lại ngay trên trang (không gửi gì đi), đếm ngược và khoá nút khi máy chủ đang khoá đăng nhập."""
+        with open(os.path.join(HERE, 'dang-nhap.html'), encoding='utf-8') as f:
+            goc = f.read()
+        chen = ("<script>(function(){var loi=[];"
+                "addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message);else if(e.target&&(e.target.src||e.target.href))loi.push('TAI: '+(e.target.src||e.target.href))},true);"
+                "addEventListener('unhandledrejection',function(e){loi.push('PROMISE: '+(e.reason&&e.reason.message||e.reason))});"
+                "addEventListener('load',function(){setTimeout(function(){var $=function(i){return document.getElementById(i)},"
+                "r={tieu:$('tieu').textContent,dat:!$('f-dat').hidden,vao:!$('f-vao').hidden,da:!$('da').hidden,khoa:$('vao-nut').disabled,org:$('org').textContent};"
+                "if(r.dat){$('dat-mk').value='abcdefgh1';$('dat-mk2').value='abcdefgh2';$('f-dat').requestSubmit()}"
+                "r.bao=$('loi').hidden?'':$('loi').textContent;r.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(r);document.body.appendChild(p)},1500)})})();</script>")
+        tep = os.path.join(self.tam, 'dang-nhap.html')
+        with open(tep, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(goc.replace('<head>', '<head>' + chen, 1))
+        srv.STATIC['/dang-nhap-kiem'] = (tep, 'text/html; charset=utf-8')
+        self.addCleanup(srv.STATIC.pop, '/dang-nhap-kiem', None)
+
+        def don():
+            for p in (mc.dang_nhap.TRANG_KHOA, mc.dang_nhap.MAY_KHOA):
+                if os.path.exists(p):
+                    os.remove(p)
+            mc.dang_nhap.DN.update(sai=0, den=0.0, huy={})
+        don()
+        self.addCleanup(don)
+
+        def xem():
+            ra, loi_tr = self.chay(BASE + '/dang-nhap-kiem', ['--window-size=1280,800', '--dump-dom'], 5000)
+            if b'<html' not in ra[:2000].lower():
+                self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
+            m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
+            self.assertTrue(m, 'trang đăng nhập không chạy tới cuối đoạn kiểm tra')
+            kq = json.loads(_html.unescape(m.group(1).decode('utf-8')))
+            self.assertEqual([x for x in kq['loi'] if not (x.startswith('TAI: ') and not x[5:].startswith(BASE))], [])   # phông chữ từ mạng ngoài bị chặn
+            return kq
+        kq = xem()
+        self.assertEqual((kq['tieu'], kq['dat'], kq['vao'], kq['da'], kq['org']), ('Đặt mật khẩu cho trang điều hành', True, False, False, srv.TEN_CONG_TY))
+        self.assertEqual(kq['bao'], 'Hai lần gõ mật khẩu mới không giống nhau.')
+        self.assertFalse(os.path.exists(mc.dang_nhap.TRANG_KHOA))              # gõ lại sai thì trang không gửi gì đi
+        self.assertEqual(post('/api/dat-mat-khau', {'moi': 'mat khau thu 1', 'nhap_lai': 'mat khau thu 1'})[0], 200)
+        mc.dang_nhap.DN['den'] = time.time() + 120
+        kq = xem()
+        self.assertEqual((kq['tieu'], kq['dat'], kq['vao'], kq['da'], kq['khoa']), ('Đăng nhập trang điều hành', False, True, False, True))
+        self.assertRegex(kq['bao'], r'^Sai mật khẩu quá nhiều lần\. Thử lại sau \d+ giây\.$')
+
     def test_trang_dieu_hanh_co_van_phong_3d(self):
         kq = self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
         self.assertEqual(kq['san3d'], kq['co3d'], kq)               # có WebGL thì khung 3D báo sẵn sàng; không thì khung đã gỡ, không treo lơ lửng
