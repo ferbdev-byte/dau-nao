@@ -155,6 +155,7 @@ function log(who,text,time){
   text=logText(String(text));const e=E[who],top=logEl.firstChild;
   if(top&&top.dataset.t===text){const n=(+top.dataset.n||1)+1;top.dataset.n=n;top.querySelector('time').textContent=time||hhmm();top.querySelector('em').textContent='×'+n;return}
   const li=document.createElement('li');li.dataset.t=text;li.dataset.n=1;
+  try{li.dataset.l=/mất kết nối|lỗi|thất bại|quá hạn/i.test(text)?'canh':/drive/i.test(text)?'drive':who==='brain'||/claude|trợ lý|agent/i.test(text)?'agent':R[who]?'ban':'he'}catch(e){}      /* loại nguồn của dòng: khung mới của trang máy chủ vẽ nút dòng thời gian theo loại này */
   li.innerHTML='<time>'+(time||hhmm())+'</time><span class="dot" style="background:'+(e?hex(e.col):'#8a8f86')+'"></span><span>'+esc(text)+' <em></em></span>';
   logEl.insertBefore(li,logEl.firstChild);
   while(logEl.children.length>60)logEl.removeChild(logEl.lastChild);
