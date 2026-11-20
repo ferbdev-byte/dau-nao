@@ -141,7 +141,7 @@ ENT.forEach(addRoster);
 /* thẻ ra lệnh có hai việc: giao việc cho một người, hoặc hỏi Toà Điều hành */
 /* đưa mắt tới đúng chỗ trên bàn lệnh: câu trả lời, các việc lớn, hoặc tờ phiếu để viết */
 function setCmd(m){if(window.moThe)moThe('viec');if(m==='giao')datKieu('giao');const el=m==='kh'&&!$('lon').hidden?$('lon'):m==='hoi'&&!$('dap').hidden?$('dap'):$('lenh');el.scrollIntoView({behavior:'smooth',block:'nearest'});if(el.id==='lenh')$('lenh-in').focus({preventScroll:true})}
-function select(id,focus){if(selected===id&&!focus)return;selected=id;if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();cardMo(true);
+function select(id,focus){if(selected===id&&!focus)return;selected=id;if(window.hq3dChon)hq3dChon(id);if(followId&&followId!==id)followId=null;if(focus&&ready3d)flyTo(id);renderCard();cardMo(true);
   /* thẻ nằm trên văn phòng ở đầu trang: chọn từ danh sách bên dưới thì cuộn lên cho thấy thẻ */
   if(focus){const r=card.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)card.scrollIntoView({behavior:'smooth',block:'center'})}}
 /* dòng nhật ký viết cho người đọc: bỏ phần kỹ thuật, và chuyện lặp lại liền nhau thì gộp thành một dòng có số lần */

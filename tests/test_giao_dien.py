@@ -26,15 +26,18 @@ var ce=console.error;console.error=function(){loi.push('CONSOLE: '+[].map.call(a
 function xong(kq){var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)}
 var chup=(location.search.match(/[?&]chup=([\w-]+)/)||[])[1];
 addEventListener('load',function(){setTimeout(function(){
- var tram=document.documentElement.dataset.tram==='1',ben=document.getElementById(tram?'cb':'ben'),da=[],i=0,
+ var tram=document.documentElement.dataset.tram==='1',ben=document.getElementById(tram?'cb':'ben'),da=[],sk=[],dau=0,i=0,
+  san=function(){var f=document.getElementById('san-3d'),w=null;try{w=f&&f.contentWindow&&f.contentWindow.__thu3d||null}catch(e){}return{f:f,w:w,cua:f&&f.contentWindow}},
   nut=ben?[].slice.call(ben.querySelectorAll('[role=tablist] [data-the]')).filter(function(b){return !b.hidden}):[];
  if(chup){nut.forEach(function(b){if(b.dataset.the===chup)b.click()});return}     /* chụp ảnh: chỉ mở đúng một thẻ */
  (function buoc(){
   if(i<nut.length){var b=nut[i++];b.click();setTimeout(function(){var p=document.getElementById(b.dataset.the);
-   da.push([b.dataset.the,b.getAttribute('aria-selected')==='true',!!p&&!p.hidden&&!p.classList.contains('an')]);buoc()},400);return}
+   da.push([b.dataset.the,b.getAttribute('aria-selected')==='true',!!p&&!p.hidden&&!p.classList.contains('an')]);
+   var s=san(),c=s.f&&s.f.parentNode;if(s.cua&&!dau){dau=1;try{s.cua.__dau=1}catch(e){}}      /* sân khấu 3D dùng chung: sau mỗi thẻ nó đang nằm ở trang nào, ngữ cảnh gì, có đang tạm dừng không */
+   sk.push([b.dataset.the,c?(c.classList.contains('o-san')?'sodo':c.classList.contains('tq-san')?'tq':'?'):'',s.w&&s.w.nguCanh?s.w.ngu:null,s.w&&s.w.nguCanh?s.w.dangNgung:null]);buoc()},400);return}
   var an=function(id){var e=document.getElementById(id);return !e||e.hidden};
   xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),hq:document.documentElement.classList.contains('hq'),tc:document.documentElement.classList.contains('tc'),gon:document.documentElement.classList.contains('tc-gon'),nut_gon:!!document.querySelector('#nav-ben #btn-gon')&&!!document.getElementById('tc-che'),may:document.querySelectorAll('#may-dl dt').length,ag:(document.getElementById('tq-ag-dem')||{}).textContent||'',ag_hang:document.querySelectorAll('#tq-ag-ds li').length,dv:document.querySelectorAll('#tq-kpi .kpi-so .dv').length,kpi3:(document.querySelectorAll('#tq-kpi .kpi-phu')[2]||{}).textContent||'',nk_loai:[].map.call(document.querySelectorAll('#tq-log li'),function(e){return e.dataset.l||''}).filter(function(x){return !x}).length,nk_moi:(document.getElementById('tq-log-t')||{}).textContent||'',tieu:(document.getElementById('tieu-de')||{}).textContent||'',san3d_src:(document.getElementById('san-3d')||{}).src||'',kpi:document.querySelectorAll('#tq-kpi .kpi').length,nhan:document.querySelectorAll('#so2d .hq-nhan').length,
-   tuy_chon:!!document.querySelector('#tk #btn-nen')&&!!document.querySelector('#tk #mode-link'),nut_chan:!!document.querySelector('.nav-chan #btn-tk'),tt:document.querySelectorAll('#hq-tt li').length,san3d:!!document.getElementById('san-3d'),co3d:!!document.querySelector('.tq-san.co-3d'),xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
+   tuy_chon:!!document.querySelector('#tk #btn-nen')&&!!document.querySelector('#tk #mode-link'),nut_chan:!!document.querySelector('.nav-chan #btn-tk'),tt:document.querySelectorAll('#hq-tt li').length,san3d:!!document.getElementById('san-3d'),co3d:!!document.querySelector('.tq-san.co-3d,.o-san.co-3d'),sk:sk,sk_khung:document.querySelectorAll('#san-3d').length,sk_cung:(function(){var s=san();try{return !!(s.cua&&s.cua.__dau===1)}catch(e){return false}})(),sk_doi:typeof Element.prototype.moveBefore==='function',lien:document.querySelectorAll('section.lien').length,xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
 
 
 def tim_trinh_duyet():
@@ -165,8 +168,11 @@ class GiaoDien(unittest.TestCase):
             goc = f.read()
         chen = ("<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push(e.message)});"
                 "addEventListener('load',function(){setTimeout(function(){var p=document.createElement('pre'),t=window.__thu3d;p.id='__ket-qua';"
-                "p.textContent=JSON.stringify({loi:loi,tinh:document.documentElement.classList.contains('khong-3d'),that:!!(t&&t.that),tc:document.documentElement.classList.contains('tc'),gon:document.querySelectorAll('.nh.gon').length,"
-                "ban:t?t.BAN.filter(function(b){return b.hien}).map(function(b){return b.ten}):[],phong:t?t.PHONG.filter(function(x){return x&&x.hien}).length:0,nguon:document.getElementById('nguon').textContent});document.body.appendChild(p)},3500)})})();</script>")
+                "var r={loi:loi,tinh:document.documentElement.classList.contains('khong-3d'),that:!!(t&&t.that),tc:document.documentElement.classList.contains('tc'),gon:document.querySelectorAll('.nh.gon').length,"
+                "ban:t?t.BAN.filter(function(b){return b.hien}).map(function(b){return b.ten}):[],phong:t?t.PHONG.filter(function(x){return x&&x.hien}).length:0,nguon:document.getElementById('nguon').textContent},ghi=function(){p.textContent=JSON.stringify(r);document.body.appendChild(p)};"
+                "if(!t||!t.nguCanh||!/[?&]nhung=1/.test(location.search)){ghi();return}"
+                "t.nguCanh('sodo');r.ngu=t.ngu;r.lop_sodo=document.documentElement.classList.contains('sodo');r.mq=t.mq;t.ngung(true);var a=t.soLap,v=t.soVe;"
+                "setTimeout(function(){r.dung=[t.soLap-a,t.soVe-v,t.dangNgung];r.nghi=t.choNhip;t.ngung(false);r.chay=[t.dangNgung,t.choNhip];t.nguCanh('tq');r.ngu2=t.ngu;r.mq2=t.mq;ghi()},400)},3500)})})();</script>")
         tep = os.path.join(self.tam, 'thu-3d.html')
         with open(tep, 'w', encoding='utf-8', newline='\n') as f:
             f.write(goc.replace('<head>', '<head>' + chen, 1))
@@ -197,10 +203,29 @@ class GiaoDien(unittest.TestCase):
         self.assertTrue(kq['tc'], kq)
         if not kq['tinh']:
             self.assertGreaterEqual(kq['gon'], 1, kq)
+            # hai ngữ cảnh trên cùng một cảnh: Sơ đồ văn phòng đổi góc máy quay, không dựng cảnh mới; trang không hiện sân khấu thì vòng lặp nghỉ hẳn, bật lại thì chạy tiếp
+            self.assertEqual((kq['ngu'], kq['lop_sodo'], kq['ngu2']), ('sodo', True, 'tq'), kq)
+            self.assertEqual(kq['dung'], [0, 0, True], kq)             # trong lúc tạm dừng: vòng lặp không chạy lượt nào, không vẽ khung hình nào
+            self.assertEqual(kq['chay'], [False, True], kq)             # bật lại: đúng một nhịp vẽ được hẹn
+            self.assertNotEqual(kq['mq'], kq['mq2'], kq)                # hai ngữ cảnh, hai góc máy quay toàn cảnh
 
     def test_trang_dieu_hanh_co_van_phong_3d(self):
         kq = self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
         self.assertEqual(kq['san3d'], kq['co3d'], kq)               # có WebGL thì khung 3D báo sẵn sàng; không thì khung đã gỡ, không treo lơ lửng
+        if not kq['san3d']:
+            return
+        # Tổng quan và Sơ đồ văn phòng dùng chung một khung 3D: đổi trang thì khung được dời sang trang kia chứ không tạo khung mới, không tải lại
+        self.assertEqual((kq['sk_khung'], kq['sk_cung']), (1, True), kq['sk'])
+        noi = {the: o for the, o, _, _ in kq['sk']}
+        self.assertEqual(noi['tq'], 'tq', kq['sk'])
+        self.assertEqual(noi['sodo'], 'sodo' if kq['sk_doi'] else 'tq', kq['sk'])       # trình duyệt chưa có moveBefore: khung ở yên Tổng quan, Sơ đồ dùng sân khấu ảnh
+        for the, o, ngu, ngung in kq['sk']:
+            if ngu is None:
+                continue                                            # sân khấu chưa dựng xong lúc bấm thẻ này
+            if the == 'tq' or (the == 'sodo' and kq['sk_doi']):
+                self.assertEqual((ngu, ngung), (the, False), kq['sk'])      # đúng ngữ cảnh của trang, đang vẽ
+            else:
+                self.assertTrue(ngung, kq['sk'])                    # trang không có sân khấu: tạm dừng vẽ
 
     # ---------- Bàn Việc trên máy nhân viên ----------
     def ban_viec(self, quyen):

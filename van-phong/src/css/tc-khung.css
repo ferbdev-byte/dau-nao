@@ -111,16 +111,25 @@
 .tc .tq-san .hq-ten{display:none}                    /* tên công ty đã có ở thanh bên */
 .tc #san-3d{height:100%;-webkit-mask-image:none;mask-image:none}
 .tc .tq-san:fullscreen{background:var(--bg)}
-.tc .tq-san .view.hq-anh .dock{left:26px;right:auto;bottom:16px;transform:none;width:auto;height:auto;max-width:calc(100% - 190px);box-sizing:border-box;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow-x:auto;scrollbar-width:none}
-.tc .tq-san .view.hq-anh .dock .ten{height:32px;padding:0 14px;gap:0;border-radius:5px;font:400 13px/1 var(--body);color:var(--muted);background:none;box-shadow:none;transition:background .18s,color .18s}
-.tc .tq-san .view.hq-anh .dock .ten:hover{background:none;color:var(--fg)}
-.tc .tq-san .view.hq-anh .dock .ten[aria-pressed="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
-.tc .tq-san .view.hq-anh .dock .hq-kh{display:none}
-.tc .tq-san .view.hq-anh .cong{right:20px;bottom:16px;gap:0;padding:0;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
-.tc .tq-san .view.hq-anh .cong button{width:36px;height:36px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);transition:background .18s,color .18s}
-.tc .tq-san .view.hq-anh .cong button:hover{background:var(--panel2);color:var(--fg)}
-.tc .tq-san .view.hq-anh .cong #btn-out{order:1}.tc .tq-san .view.hq-anh .cong #btn-in{order:2;border-left:1px solid var(--hl)}.tc .tq-san .view.hq-anh .cong #btn-full{order:3;border-left:1px solid var(--hl)}
-@media (pointer:coarse){.tc .tq-san .view.hq-anh .dock .ten{height:40px}.tc .tq-san .view.hq-anh .cong button{width:44px;height:44px}}
+/* Sơ đồ văn phòng trong khung mới: cùng khung 3D, cùng kiểu nút với Tổng quan; ô sân khấu vẫn là một thẻ bo góc cạnh thẻ chi tiết */
+.tc .o-san:fullscreen{background:var(--bg)}.tc #san-3d:fullscreen{height:100%}
+.tc #sodo .o-san{--h-san:max(460px,calc(100vh - var(--top-h) - 34px))}.tc #sodo .view.hq-anh{height:var(--h-san)}      /* ô sân khấu cao gần hết màn hình: trang này là để thao tác trên sân khấu */
+.tc .o-san.co-3d #san-3d{height:var(--h-san)}
+.tc .o-san.co-3d .view.hq-anh::after{background:linear-gradient(180deg,rgba(23,25,28,0),var(--bg))}
+.tc #sodo .view.hq-anh{border-color:var(--hl)}
+/* hai trang cao vừa khít màn hình: hiệu ứng vào trang chỉ mờ dần, không trượt 8px, kẻo trang dài hơn màn hình trong 0,34 giây, thanh cuộn chớp lên và sân khấu bị co giãn */
+.tc #tq.mo,.tc #sodo.mo{animation-name:tc-hien}.tc #tq.mo.lien,.tc #sodo.mo.lien{animation:none}
+@keyframes tc-hien{from{opacity:0}}
+.tc .view.hq-anh .dock{left:26px;right:auto;bottom:16px;transform:none;width:auto;height:auto;max-width:calc(100% - 190px);box-sizing:border-box;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow-x:auto;scrollbar-width:none}
+.tc .view.hq-anh .dock .ten{height:32px;padding:0 14px;gap:0;border-radius:5px;font:400 13px/1 var(--body);color:var(--muted);background:none;box-shadow:none;transition:background .18s,color .18s}
+.tc .view.hq-anh .dock .ten:hover{background:none;color:var(--fg)}
+.tc .view.hq-anh .dock .ten[aria-pressed="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
+.tc .view.hq-anh .dock .hq-kh{display:none}
+.tc .view.hq-anh .cong{right:20px;bottom:16px;gap:0;padding:0;border:1px solid var(--line);border-radius:8px;background:rgba(23,25,28,.82);box-shadow:none;overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tc .view.hq-anh .cong button{width:36px;height:36px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);transition:background .18s,color .18s}
+.tc .view.hq-anh .cong button:hover{background:var(--panel2);color:var(--fg)}
+.tc .view.hq-anh .cong #btn-out{order:1}.tc .view.hq-anh .cong #btn-in{order:2;border-left:1px solid var(--hl)}.tc .view.hq-anh .cong #btn-full{order:3;border-left:1px solid var(--hl)}
+@media (pointer:coarse){.tc .view.hq-anh .dock .ten{height:40px}.tc .view.hq-anh .cong button{width:44px;height:44px}}
 .tc .tq-cot{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:0;height:auto;min-height:0;margin:0;border-left:1px solid var(--hl);background:#1c1e22}
 .tc .tq-kpi{grid-column:1;grid-row:2;margin:0;gap:0;min-height:0;border-top:1px solid var(--hl);background:linear-gradient(180deg,#1d2023,#191b1e)}
 .tc .tq-dong,.tc .tq-luoi,.tc:not(.tc-mp) #tq .about{display:none}            /* các danh sách này đã có trang riêng ở thanh bên */
