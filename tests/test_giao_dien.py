@@ -224,7 +224,8 @@ class GiaoDien(unittest.TestCase):
         loi = [x for x in json.loads(_html.unescape(m.group(1)))['loi'] if not (x.startswith('TAI: ') and not x[5:].startswith(url.rstrip('/'))) and 'Error creating WebGL context' not in x]
         self.assertEqual(loi, [])
         self.assertNotRegex(dom, r'<a href="/cu">Tìm tài liệu')                                 # tìm trong kho công ty nằm ngay trên trang mới, không sang giao diện cũ
-        for can in ('id="m-kho"', '<button data-man="kho">Tìm tài liệu trong kho công ty</button>', 'id="m-ho"', 'class="holo"', 'Hợp đồng khách A', 'HD_KhachA_PL01_2026-11-16.docx', 'Bản duyệt gần nhất', '1 việc cần xử lý', 'Trợ lý'):
+        self.assertNotIn('href="/cu"', re.search(r'<div id="them".*?</div>', dom, re.S).group(0))   # mục Thêm không còn đường nào về giao diện cũ
+        for can in ('<button data-man="gui">Gửi file lên máy chủ</button>', '<button data-man="xoa">File đã xoá</button>', '<button data-man="may">Máy này</button>', 'id="m-kho"', '<button data-man="kho">Tìm tài liệu trong kho công ty</button>', 'id="m-ho"', 'class="holo"', 'Hợp đồng khách A', 'HD_KhachA_PL01_2026-11-16.docx', 'Bản duyệt gần nhất', '1 việc cần xử lý', 'Trợ lý'):
             self.assertIn(can, dom)
         self.assertNotIn('hiệu lực)', dom)                                                        # thẻ bản đã duyệt chỉ ghi ngày
 
