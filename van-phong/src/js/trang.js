@@ -134,14 +134,28 @@ function hqCo(){const v=$('view'),el=$('so2d');if(!ANH||!v||!el)return;const W=v
     w=gon?Math.min(W-21,(H-68)*r):Math.max(W,H*r);if(!W||!H)return;
   v.classList.toggle('hq-gan',hqZ.z>1);el.style.setProperty('--k',Math.max(.74,Math.min(1.3,w/1073)).toFixed(3));   /* nhãn to nhỏ theo ảnh, để màn hẹp nhãn không đè lên nhau */
   el.style.width=w+'px';el.style.height=w/r+'px';el.style.transformOrigin=hqZ.x+'% '+hqZ.y+'%';el.style.transform='translate(-50%,-50%) scale('+hqZ.z+')'}
-var HQ=ANH&&!tramOn;if(HQ){document.documentElement.classList.add('hq');if(!live)document.documentElement.classList.add('hq-mp')}
+/* Khung của trang máy chủ: khung mới (lớp tc, nền than chì) khi trang ở nền tối; nền sáng, hoặc localStorage bls-khung = cu (mở trang với ?khung=cu), thì dùng lớp hq như trước */
+var HQ=ANH&&!tramOn,TC=false;if(HQ){let cu=false;try{cu=localStorage.getItem('bls-khung')==='cu'}catch(e){}TC=DARK&&!cu;
+  document.documentElement.classList.add(TC?'tc':'hq');if(!live)document.documentElement.classList.add(TC?'tc-mp':'hq-mp');if(TC)khungMoi()}
+/* thanh bên thu gọn của khung mới: nút bấm được bằng chuột, bàn phím và chạm; trình duyệt nhớ lựa chọn. Màn hẹp thì tự thu gọn, mở ra là nổi trên nội dung */
+function khungMoi(){const g=document.documentElement,nut=$('btn-gon'),hep=matchMedia('(max-width:1180px)'),muc=[...document.querySelectorAll('#ben .the [data-the]')];let tu=null;try{tu=localStorage.getItem('bls-gon')}catch(e){}
+  muc.forEach(b=>{const n=b.querySelector('.nhan');if(n)b.dataset.ten=n.textContent});
+  const dat=gon=>{g.classList.toggle('tc-gon',gon);const c=gon?'Mở rộng thanh bên':'Thu gọn thanh bên';nut.setAttribute('aria-expanded',String(!gon));nut.title=c;nut.lastElementChild.textContent=c;
+      muc.forEach(b=>{if(gon&&b.dataset.ten)b.setAttribute('aria-label',b.dataset.ten);else b.removeAttribute('aria-label')})},
+    theo=()=>{g.classList.toggle('tc-hep',hep.matches);dat(hep.matches?true:tu==='1')};
+  if(hep.addEventListener)hep.addEventListener('change',theo);theo();
+  nut.addEventListener('click',()=>{const gon=!g.classList.contains('tc-gon');if(!hep.matches){tu=gon?'1':'0';try{localStorage.setItem('bls-gon',tu)}catch(e){}}dat(gon)});
+  $('tc-che').addEventListener('click',()=>dat(true));
+  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&hep.matches&&!g.classList.contains('tc-gon')){dat(true);nut.focus()}});
+  const ps=$('pal-open').querySelector('span');if(ps)ps.textContent='Tìm chức năng, bàn, phòng ban hoặc ra lệnh';
+  try{hqKey=''}catch(e){}}
 /* Sân khấu 3D của Tổng quan (trang máy chủ, màn rộng): trang /thu-3d nhúng trong một khung, nằm trên sân khấu ảnh. Khung dựng được cảnh thì báo về và sân khấu ảnh ẩn đi;
    không dựng được (máy không có WebGL, quá 12 giây không báo) thì bỏ khung, sân khấu ảnh dùng như cũ. Danh sách phòng ban, bàn và trạng thái do trang này đưa sang. */
 var HQ3D={f:null,ok:false,ds:[],t:0};
 function hq3dCua(){try{return HQ3D.ok&&HQ3D.f&&HQ3D.f.contentWindow.__thu3d||null}catch(e){return null}}
 function hq3dDay(){const w=hq3dCua();if(w)try{w.nhung({ds:HQ3D.ds,snap:live&&LIVE&&!LIVE.cong_khai?LIVE:null,mp:!live})}catch(e){}}
 function hq3dBo(){clearTimeout(HQ3D.t);if(HQ3D.f)HQ3D.f.remove();HQ3D.f=null;HQ3D.ok=false;const c=document.querySelector('.tq-san');if(c)c.classList.remove('co-3d')}
-function hq3dMo(){const c=document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1';c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
+function hq3dMo(){const c=document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
 window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);document.querySelector('.tq-san').classList.add('co-3d');hq3dDay()},hong(){hq3dBo()},
   mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},
   ve(){$('zones').querySelectorAll('[data-z]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.z==='all')))}};
@@ -176,7 +190,7 @@ $('so2d').addEventListener('click',ev=>{const b=ev.target.closest('[data-so2d]')
 /* đổi trang: tên trang lên đầu trang. Văn phòng 3D đi theo trang có chỗ cho nó (Tổng quan hay Sơ đồ).
    Ở Tổng quan thẻ của thứ đang chọn nổi trên văn phòng, thu gọn; ở các trang có ô chi tiết thì thẻ nằm trong ô đó */
 window.doiTrang=(b,p)=>{
-  const t0=(b.querySelector('.nhan')||b).textContent.trim(),t=b.dataset.the==='tq'&&!tramOn?t0+' – Agent Company HQ':t0,h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
+  const t0=(b.querySelector('.nhan')||b).textContent.trim(),t=b.dataset.the==='tq'&&!tramOn&&!TC?t0+' – Agent Company HQ':t0,h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
   const so=p&&p.querySelector('[data-san]'),san=$('san');if(so&&san.parentNode!==so)so.appendChild(san);
   if(so)$('nogl').inert=so.classList.contains('ban-san');   /* Bàn Việc, trang Giấy tờ: văn phòng chỉ là ô xem trước, bấm Xem cả văn phòng mới mở */
   if(p&&p.id==='tq'){if(card.parentNode!==view){view.appendChild(card);card.classList.remove('insp');cardMo(false)}}

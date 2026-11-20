@@ -33,7 +33,7 @@ addEventListener('load',function(){setTimeout(function(){
   if(i<nut.length){var b=nut[i++];b.click();setTimeout(function(){var p=document.getElementById(b.dataset.the);
    da.push([b.dataset.the,b.getAttribute('aria-selected')==='true',!!p&&!p.hidden&&!p.classList.contains('an')]);buoc()},400);return}
   var an=function(id){var e=document.getElementById(id);return !e||e.hidden};
-  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),hq:document.documentElement.classList.contains('hq'),kpi:document.querySelectorAll('#tq-kpi .kpi').length,nhan:document.querySelectorAll('#so2d .hq-nhan').length,
+  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),hq:document.documentElement.classList.contains('hq'),tc:document.documentElement.classList.contains('tc'),gon:document.documentElement.classList.contains('tc-gon'),nut_gon:!!document.querySelector('#nav-ben #btn-gon')&&!!document.getElementById('tc-che'),may:document.querySelectorAll('#may-dl dt').length,tieu:(document.getElementById('tieu-de')||{}).textContent||'',san3d_src:(document.getElementById('san-3d')||{}).src||'',kpi:document.querySelectorAll('#tq-kpi .kpi').length,nhan:document.querySelectorAll('#so2d .hq-nhan').length,
    tuy_chon:!!document.querySelector('#tk #btn-nen')&&!!document.querySelector('#tk #mode-link'),nut_chan:!!document.querySelector('.nav-chan #btn-tk'),tt:document.querySelectorAll('#hq-tt li').length,san3d:!!document.getElementById('san-3d'),co3d:!!document.querySelector('.tq-san.co-3d'),xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
 
 
@@ -133,16 +133,25 @@ class GiaoDien(unittest.TestCase):
         kq = self.mo(self.dieu_hanh(), 'dieu-hanh')
         self.assertEqual((kq['tram'], kq['song']), (False, 'Trực tiếp'))
         self.assertGreaterEqual(len(kq['the']), 8)
-        # trang máy chủ theo bản thiết kế Agent Company HQ: lớp hq, bốn thẻ số liệu, nhãn sống trên ảnh, nút tuỳ chọn giữ đổi nền và đường sang mô phỏng
-        self.assertTrue(kq['hq'] and kq['tuy_chon'] and kq['nut_chan'], kq)
+        # trang máy chủ khoác khung mới (lớp tc, nền than chì) thay cho lớp hq: bốn thẻ số liệu, nhãn sống trên ảnh, nút tuỳ chọn giữ đổi nền và đường sang mô phỏng
+        self.assertTrue(kq['tc'] and not kq['hq'] and kq['tuy_chon'] and kq['nut_chan'], kq)
+        self.assertTrue(kq['nut_gon'], kq)                         # nút thu gọn thanh bên và lớp che của thanh bên nổi
+        self.assertFalse(kq['gon'], kq)                            # cửa sổ thử rộng 1280 (trên 1180): thanh bên mở sẵn, chưa ai bấm thu gọn
+        self.assertEqual(kq['may'], 3)                             # bảng tình trạng máy chủ ở chân thanh bên: đã chạy, đồng bộ, cần để ý
         self.assertEqual(kq['kpi'], 4)
         self.assertGreaterEqual(kq['nhan'], 1)
         self.assertFalse(kq['san3d'] or kq['co3d'], kq)             # máy không có WebGL: khung 3D tự gỡ, sân khấu ảnh và các nhãn dùng như cũ
 
+    def test_trang_dieu_hanh_khung_cu(self):
+        """Đường quay lui: mở trang với ?khung=cu thì trang máy chủ dùng lại lớp hq như trước khi có khung mới, không còn lớp tc."""
+        kq = self.mo(self.dieu_hanh() + '?khung=cu', 'dieu-hanh-khung-cu')
+        self.assertTrue(kq['hq'] and not kq['tc'] and not kq['gon'], kq)
+        self.assertEqual(kq['kpi'], 4)
+
     def test_trang_dieu_hanh_mo_phong(self):
         kq = self.mo(self.dieu_hanh() + '#mo-phong', 'dieu-hanh-mo-phong')
         self.assertEqual((kq['tram'], kq['song']), (False, 'Mô phỏng'))
-        self.assertTrue(kq['hq'])
+        self.assertTrue(kq['tc'] and not kq['hq'], kq)
         self.assertEqual(kq['kpi'], 4)                             # bản mô phỏng cũng bốn thẻ, số của mô phỏng
 
     def test_ban_thu_3d(self):
@@ -151,7 +160,7 @@ class GiaoDien(unittest.TestCase):
             goc = f.read()
         chen = ("<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push(e.message)});"
                 "addEventListener('load',function(){setTimeout(function(){var p=document.createElement('pre'),t=window.__thu3d;p.id='__ket-qua';"
-                "p.textContent=JSON.stringify({loi:loi,tinh:document.documentElement.classList.contains('khong-3d'),that:!!(t&&t.that),"
+                "p.textContent=JSON.stringify({loi:loi,tinh:document.documentElement.classList.contains('khong-3d'),that:!!(t&&t.that),tc:document.documentElement.classList.contains('tc'),gon:document.querySelectorAll('.nh.gon').length,"
                 "ban:t?t.BAN.filter(function(b){return b.hien}).map(function(b){return b.ten}):[],phong:t?t.PHONG.filter(function(x){return x&&x.hien}).length:0,nguon:document.getElementById('nguon').textContent});document.body.appendChild(p)},3500)})})();</script>")
         tep = os.path.join(self.tam, 'thu-3d.html')
         with open(tep, 'w', encoding='utf-8', newline='\n') as f:
@@ -159,8 +168,8 @@ class GiaoDien(unittest.TestCase):
         srv.STATIC['/thu-3d-kiem'] = (tep, 'text/html; charset=utf-8')
         self.addCleanup(srv.STATIC.pop, '/thu-3d-kiem', None)
 
-        def chay(them):
-            ra, loi_tr = self.chay(BASE + '/thu-3d-kiem?tu-giam=0', them + ['--window-size=1280,800', '--dump-dom'], 9000)
+        def chay(them, tham='?tu-giam=0'):
+            ra, loi_tr = self.chay(BASE + '/thu-3d-kiem' + tham, them + ['--window-size=1280,800', '--dump-dom'], 9000)
             if b'<html' not in ra[:2000].lower():
                 self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
             m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
@@ -177,6 +186,12 @@ class GiaoDien(unittest.TestCase):
             self.assertTrue(1 <= len(kq['ban']) <= 6, kq)           # bàn nào có trên máy chủ mới hiện, tối đa sáu chỗ
             self.assertNotIn('Bàn A', kq['ban'])                    # tên bàn là tên thật, không còn tên mẫu của bản mô phỏng
             self.assertGreaterEqual(kq['phong'], 1)                 # phòng ban của máy chủ có ô trên sân khấu
+            self.assertEqual((kq['tc'], kq['gon']), (False, 0))     # trang đứng riêng: nhãn hiện đủ như trước, không có dạng gọn
+        kq = chay([], '?nhung=1&vo=tc&tu-giam=0')                   # nhúng trong khung mới của trang máy chủ: lớp tc, bàn và phòng ban ở dạng gọn
+        self.assertEqual([x for x in kq['loi'] if 'WebGL' not in x], [])
+        self.assertTrue(kq['tc'], kq)
+        if not kq['tinh']:
+            self.assertGreaterEqual(kq['gon'], 1, kq)
 
     def test_trang_dieu_hanh_co_van_phong_3d(self):
         kq = self.mo(self.dieu_hanh(), 'dieu-hanh-3d', co_3d=True)
