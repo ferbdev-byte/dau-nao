@@ -371,7 +371,8 @@ $('chay').addEventListener('click',chayThu);
 let since=0,biet=null,hong=0;
 function apDung(s){const lanDau=!biet;SNAP=s;if(lanDau){biet={};THAT=true;$('nguon').textContent='Trực tiếp';$('nguon').className='the that';$('thu-p').textContent='Trang đang đọc việc thật từ máy chủ. Nút dưới chạy một chuỗi mô phỏng để xem văn phòng phản ứng ra sao.';
     $('ten-hq').textContent=(s.name||'')+' HQ';veBien(s.name||'');document.title=(s.name||'Trụ sở')+' 3D, bản thử'}
-  const st=s.staff||[];BAN.forEach((b,i)=>{const u=st[i];if(!u){if(lanDau){b.ten='Chưa có bàn';b.mat=0;b.nh.e.lastChild.textContent=b.ten;veManHinh(b)}return}
+  const doiMay=(s.doi_may||{}).nguoi,st=(s.staff||[]).filter(u=>u.name!==doiMay);     /* bàn của đội máy chủ không phải bàn nhân viên: nhường chỗ cho bàn có người */
+  BAN.forEach((b,i)=>{const u=st[i];if(!u){if(lanDau){b.ten='Chưa có bàn';b.mat=0;b.nh.e.lastChild.textContent=b.ten;veManHinh(b)}return}
     if(b.ten!==u.name){b.ten=u.name;b.nh.e.lastChild.textContent=u.name}b.dem=(u.inbox||0)+' chờ, '+(u.doing||0)+' đang làm, '+(u.done||0)+' xong';
     const lam=(u.agents||[]).some(a=>a&&a.active),v=(s.tasks||[]).filter(t=>t.staff===u.name),dl=v.find(t=>t.state==='dang-lam'),xg=v.filter(t=>t.state==='xong')[0];
     b.kq=xg?(xg.ket_qua?String(xg.ket_qua).slice(0,160):xg.title):'';if(dangThu)return;b.tien=-1;
