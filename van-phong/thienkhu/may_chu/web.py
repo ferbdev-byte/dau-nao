@@ -9,7 +9,8 @@ ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
           '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
           '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
-          '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # thư viện nằm trong van-phong/vendor
+          '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),
+          '/thu-3d': ('thu-3d.html', 'text/html; charset=utf-8')}                # bản thử sân khấu 3D, trang đứng riêng, chỉ đọc /api/state   # thư viện nằm trong van-phong/vendor
 
 
 def act(b):
