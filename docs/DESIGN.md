@@ -113,7 +113,14 @@ Màu, cỡ chữ, bo góc, khoảng cách là biến trong `src/css/nen.css`; th
 
 ## Bản thử sân khấu 3D (từ 20/11/2026)
 
-Trang `van-phong/thu-3d.html`, máy chủ phục vụ ở `/thu-3d`. Đây là bản thử để chứng minh trải nghiệm trước khi thay sân khấu ảnh của trang chính; trang chính không dẫn sang đây và không đổi gì.
+Trang `van-phong/thu-3d.html`, máy chủ phục vụ ở `/thu-3d`. Mở thẳng thì là trang đứng riêng (có nút chạy thử mô phỏng). Từ đợt "sân khấu 3D", Tổng quan của trang máy chủ (màn từ 1100 px) nhúng trang này trong khung `#san-3d` với `?nhung=1`.
+
+- Khung nằm trong `.tq-san`, trên sân khấu ảnh và dưới tên công ty, thanh chọn khu, nút phóng to thu nhỏ của trang chính. Khung vẽ xong khung hình đầu thì gọi `parent.__hq3d.sanSang()`, trang chính thêm lớp `co-3d` và ẩn sân khấu ảnh. Không tạo được WebGL thì khung gọi `hong()`; quá 12 giây không báo thì trang chính tự gỡ khung. Hai trường hợp đó sân khấu ảnh dùng như cũ.
+- Dữ liệu đi một chiều từ trang chính sang khung: `veAnh` gom danh sách công ty, phòng ban, hạ tầng, bàn kèm trạng thái (đúng nguồn của các nhãn trên ảnh) và gọi `__thu3d.nhung({ds, snap, mp})`; `snap` là bản `/api/state` mới nhất. Khung nhúng không tự hỏi máy chủ.
+- Thanh chọn khu của trang chính gọi `__thu3d.khu()`: Toàn cảnh, Điều hành (Điều phối và dãy phòng ban), Kho và hạ tầng, Khu làm việc. Nút phóng to, thu nhỏ gọi `__thu3d.phong()`. Toàn màn hình áp cho cả `.tq-san`.
+- Mỗi phòng ban là một ô kính có bàn và màn hình, mỗi mục hạ tầng là một ô có tủ máy; dải đèn trên vách là trạng thái thật (sẵn sàng sáng ấm, đang chạy sáng hơn và thở nhẹ, chưa cài gần tắt, lỗi có chấm đỏ nhỏ). Có 12 chỗ ô và 6 chỗ bàn; thừa thì ghi "+n mục khác".
+- Bấm một ô hay một bàn: máy quay tới gần, mở bảng thông tin trong khung; nút "Mở trang chi tiết" gọi `parent.__hq3d.mo(id)`, tức là bấm đúng nhãn cũ của mục đó.
+- Trang Sơ đồ văn phòng, màn hẹp và Bàn Việc không nhúng khung.
 
 - Một file viết tay, không qua `build.py`. Chỉ dùng `three.min.js` và `OrbitControls.js` trong `vendor`. Quầng sáng quanh đèn và tối bốn góc là vài lượt vẽ tự viết ngay trong trang.
 - Ba khu dựng thật: Điều phối trung tâm (bàn tròn dưới vòng đèn), Agent Workspace (mỗi bàn một Agent: đèn bàn và màn hình là cách bàn báo trạng thái), Tài liệu Drive (kệ hồ sơ, bảng tình hình, cổng nhận). Không có nhân vật.
