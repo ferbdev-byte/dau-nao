@@ -14,7 +14,7 @@
   </aside>
   <div class="khung">
   <header class="top">
-    <h2 class="tieu" id="tieu-de" aria-live="polite">Tổng quan</h2>
+    <div class="tieu-hop"><h2 class="tieu" id="tieu-de" aria-live="polite">Tổng quan</h2><p class="tieu-phu" id="tieu-phu"></p></div>
     <button type="button" class="palbtn" id="pal-open" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><span>Tìm và ra lệnh</span><kbd>Ctrl K</kbd></button>
     <div class="phai">
       <button type="button" class="attn" id="attn" hidden></button>
@@ -181,6 +181,7 @@
       <dl class="mach" id="rail" aria-label="Tình hình công ty" aria-live="polite"></dl>
       <div class="hint" id="hint"></div>
       <div class="cong" role="group" aria-label="Máy quay">
+        <button type="button" id="btn-full"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.500 7.500v-4h4M16.500 7.500v-4h-4M3.500 12.500v4h4M16.500 12.500v4h-4"/></svg><span>Toàn màn hình</span></button>
         <button type="button" id="btn-tour" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16c0-4 2-6 6-6s6-2 6-6"/><circle cx="4" cy="16" r="1.6"/><path d="M13.5 4H16v2.5"/></svg><span>Tham quan</span></button>
         <button type="button" id="btn-spin" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M14.5 2.5v3h-3"/></svg><span>Tự xoay</span></button>
         <hr>

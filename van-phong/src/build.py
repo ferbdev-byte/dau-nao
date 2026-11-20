@@ -10,6 +10,7 @@
     python van-phong/src/build.py           dựng lại index.html
     python van-phong/src/build.py --check   chỉ so với index.html hiện có, không ghi
 """
+import base64
 import pathlib
 import sys
 
@@ -55,6 +56,8 @@ def read(name):
 
 def build():
     css = "".join(read("css/%s.css" % t) for t in CSS)
+    anh = base64.b64encode((SRC / "anh" / "tru-so.jpg").read_bytes()).decode("ascii")      # ảnh trụ sở làm sân khấu: nhúng thẳng vào trang, không cần mạng
+    css = css.replace("url(ANH_TRU_SO)", "url(data:image/jpeg;base64,%s)" % anh)
     js = "".join(read("js/%s.js" % t) for t in JS)
     page = ((read("dau.html") + "<style>\n" + css + "</style>\n\n" + read("than.html")).rstrip("\n") + "\n"
             + "".join('<script src="%s"></script>\n' % t for t in THU_VIEN)
