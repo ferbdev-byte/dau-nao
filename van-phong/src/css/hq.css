@@ -291,10 +291,14 @@
 /* sân khấu 3D nhúng ở Tổng quan của máy chủ: khung nằm trên sân khấu ảnh, dưới tên công ty, thanh chọn khu và nút phóng to thu nhỏ */
 #san-3d{position:absolute;left:0;top:0;width:100%;height:var(--h-san);border:0;z-index:1;background:none;opacity:0;pointer-events:none;transition:opacity .7s ease;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 93%,transparent);mask-composite:intersect}
-.tq-san.co-3d #san-3d{opacity:1;pointer-events:auto}
-.tq-san.co-3d .view.hq-anh .phang{visibility:hidden}
-.tq-san.co-3d .view.hq-anh{pointer-events:none}.tq-san.co-3d .view.hq-anh .dock,.tq-san.co-3d .view.hq-anh .cong{pointer-events:auto}
-.tq-san:fullscreen{background:#2b2826}.tq-san:fullscreen #san-3d{height:100vh;-webkit-mask-image:none;mask-image:none}.tq-san:fullscreen .view{height:100vh!important}
+.tq-san.co-3d #san-3d,.o-san.co-3d #san-3d{opacity:1;pointer-events:auto}
+.tq-san.co-3d .view.hq-anh .phang,.o-san.co-3d .view.hq-anh .phang{visibility:hidden}
+.tq-san.co-3d .view.hq-anh,.o-san.co-3d .view.hq-anh{pointer-events:none}.tq-san.co-3d .view.hq-anh .dock,.tq-san.co-3d .view.hq-anh .cong,.o-san.co-3d .view.hq-anh .dock,.o-san.co-3d .view.hq-anh .cong{pointer-events:auto}
+/* Sơ đồ văn phòng dùng chung đúng khung 3D đó (trang chính chuyển khung sang mà không tải lại): khung nằm trùng ô sân khấu của trang, dải bốn số đo và các nút nổi lên trên */
+#sodo .o-san{position:relative;--h-san:clamp(440px,68vh,780px)}      /* đúng chiều cao ô sân khấu của trang Sơ đồ */
+.o-san.co-3d #san-3d{border-radius:12px;-webkit-mask-image:none;mask-image:none}.o-san.co-3d .view.hq-anh{background:none}.o-san.co-3d .view.hq-anh .mach,.o-san.co-3d .view.hq-anh .hint{z-index:4}
+.o-san.co-3d .view.hq-anh::after{inset:auto 0 0 0;height:54px;background:linear-gradient(180deg,rgba(12,11,10,0),rgba(12,11,10,.7))}
+.tq-san:fullscreen,.o-san:fullscreen{background:#2b2826}.tq-san:fullscreen #san-3d,.o-san:fullscreen #san-3d{height:100vh;border-radius:0;-webkit-mask-image:none;mask-image:none}.tq-san:fullscreen .view,.o-san:fullscreen .view{height:100vh!important}
 @media (max-width:1099px){#san-3d{display:none}}
 /* màn rộng vừa (1100 đến 1500): cùng bố cục, thu ô tìm, thanh chọn khu và bốn thẻ cho vừa chỗ */
 @media (min-width:1100px) and (max-width:1500px){
@@ -317,3 +321,5 @@
 .hq .kpi-phu{font-size:12px}
 }
 @media (max-width:1099px){.tq-san .hq-ten span{display:none}.tq-san .hq-ten b{font-size:20px}}
+/* Tổng quan và Sơ đồ văn phòng dùng chung một sân khấu: đổi qua lại giữa hai trang thì không chạy hiệu ứng vào trang, sân khấu liền một mạch */
+.bang>section.mo.lien{animation:none}

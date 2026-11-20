@@ -339,7 +339,7 @@ function datPhong(ds){const con=CHO_PHONG.map((c,i)=>i),dung={};      /* hạ t�
     const ph=PHONG[i];hienPhong(ph,true);if(ph.id!==x.id||ph.ten!==x.ten||ph.st!==x.st||ph.chu!==x.chu){ph.id=x.id;ph.ten=x.ten;ph.st=x.st;ph.chu=x.chu;datTen(ph.nh,x.ten,x.chu||'');ph.nh.e.dataset.tt=x.st||'off';ph.dich=SANG_TT[x.st]||.3;ph.den.visible=x.st==='bad'||x.st==='mat';vePhong(ph);if(bangDang&&bangDang.phong===ph)veBang()}});
   PHONG.forEach((ph,i)=>{if(ph&&!dung[i])hienPhong(ph,false)});const thua=ds.length-Object.keys(dung).length;
   if(thua>0&&!nhThua)nhThua=nhan('phu','',new T.Vector3(15.8,1.2,15.4));if(nhThua){nhThua.an=thua<=0;nhThua.e.style.display=thua>0?'':'none';nhThua.e.textContent='+'+thua+' mục khác chưa có chỗ trên sân khấu';nhThua.ws=[]}can=true}
-function toiPhong(ph){kvHien='phong';$('dock').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));toi([ph.vi.x-3.4,5.4,ph.vi.z+7.6],[ph.vi.x,1.25,ph.vi.z-.4]);moBang({phong:ph})}
+function toiPhong(ph){kvHien='phong';baoKhu();$('dock').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));toi([ph.vi.x-3.4,5.4,ph.vi.z+7.6],[ph.vi.x,1.25,ph.vi.z-.4]);moBang({phong:ph})}
 
 /* ---------- đường tín hiệu: nẹp đồng lát trong sàn, khi có việc thật thì một vệt sáng chạy dọc theo nẹp ---------- */
 const NUT={dp:new T.Vector3(DP.x,0,DP.z+5.9),hl:new T.Vector3(-6.2,0,5.2),dr:new T.Vector3(10.9,0,2.3),hl2:new T.Vector3(5.6,0,4.2)};
@@ -380,6 +380,10 @@ doiMau(sc);
 const GOC={all:[[-11.5,37,54],[1.2,0,1.8]],dp:[[-6.6,9.2,11.2],[0,1.3,-3]],ws:[[-25,11.5,24.5],[-14,1,5.8]],dr:[[4.5,10.5,15.5],[14.6,1.5,-4.6]],dh:[[-5,17,16],[0,1,-7.4]],kho:[[7,17,30],[15.4,1,3.4]]};
 if(NHUNG)GOC.all=[[-9.8,31.5,46],[.8,0,1.6]];      /* nhúng trong Tổng quan: toà nhà lấp gần đầy khung */
 if(TC)GOC.all=[[-9.1,33.7,49.1],[2.2,0,1.6]];        /* khung mới: lùi máy quay một chút và nhích sang phải để dãy hạ tầng không sát mép khung */
+/* Một cảnh, hai ngữ cảnh do trang chứa chọn (nguCanh): 'tq' là Tổng quan, góc toàn cảnh để quan sát, bấm vào thì mở bảng của sân khấu;
+   'sodo' là Sơ đồ văn phòng, ưu tiên tương tác: góc nhìn cao hơn cho dễ bấm, nhãn hiện đủ tên, bấm vào thì báo trang chứa mở thẻ chi tiết của nó.
+   Đổi ngữ cảnh chỉ đổi máy quay và lớp giao diện; cảnh, hình khối, vật liệu, dữ liệu giữ nguyên. */
+let NGU='tq',NGUNG=false,maGui='';const GOC_TQ=GOC.all,GOC_SD=[[-8.6,46,48.6],[2,0,2]];
 const dk=new T.OrbitControls(cam,cv);dk.enablePan=false;dk.enableDamping=true;dk.dampingFactor=.08;dk.minDistance=9;dk.maxDistance=88;dk.minPolarAngle=.35;dk.maxPolarAngle=1.25;dk.rotateSpeed=.45;dk.zoomSpeed=.7;
 const TW=[];const eo=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function tw(giay,fn,xong,tre){const o={t:-(tre||0),d:Math.max(.001,giay),fn,xong};TW.push(o);return o}
@@ -387,9 +391,11 @@ let bay=null,kvHien='all';
 function toi(vi,dich,giay){if(bay){bay.huy=true}const p0=cam.position.clone(),d0=dk.target.clone(),p1=new T.Vector3(...vi),d1=new T.Vector3(...dich),kc=p0.distanceTo(p1);
   if(GIAM){cam.position.copy(p1);dk.target.copy(d1);dk.update();can=true;return}
   dk.enabled=false;const o=tw(giay||Math.min(2.2,Math.max(1.1,kc/22)),t=>{if(o.huy)return;const k=eo(t);cam.position.lerpVectors(p0,p1,k);cam.position.y+=Math.sin(Math.PI*k)*Math.min(3,kc*.06);dk.target.lerpVectors(d0,d1,k);cam.lookAt(dk.target)},()=>{if(!o.huy){dk.enabled=true;dk.update();bay=null}});bay=o}
-function khu(kv){kvHien=kv;$('dock').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kv===kv)));const g=GOC[kv]||GOC.all;toi(g[0],g[1]);moBang(kv==='dp'||kv==='ws'||kv==='dr'?{kv}:null)}
+function nguCanh(n){n=n==='sodo'?'sodo':'tq';if(n===NGU)return;NGU=n;document.documentElement.classList.toggle('sodo',n==='sodo');GOC.all=n==='sodo'?GOC_SD:GOC_TQ;maGui='';khu('all');can=true}
+function baoKhu(){const c=CHA();if(c&&c.khuDoi)try{c.khuDoi(kvHien)}catch(e){}}      /* báo trang chứa máy quay đang ở khu nào, để thanh chọn khu của nó sáng đúng nút */
+function khu(kv){kvHien=kv;baoKhu();$('dock').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kv===kv)));const g=GOC[kv]||GOC.all;toi(g[0],g[1]);moBang(kv==='dp'||kv==='ws'||kv==='dr'?{kv}:null)}
 function phong(d){const v=cam.position.clone().sub(dk.target),l=v.length(),m=Math.max(dk.minDistance,Math.min(dk.maxDistance,l*(d>0?.78:1.28)));v.multiplyScalar(m/l).add(dk.target);toi([v.x,v.y,v.z],[dk.target.x,dk.target.y,dk.target.z],.45)}
-function toiBan(b){kvHien='ban';$('dock').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));toi([b.vi.x-4.6,5.6,b.vi.z+8.2],[b.vi.x,1.25,b.vi.z]);moBang({ban:b})}
+function toiBan(b){kvHien='ban';baoKhu();$('dock').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));toi([b.vi.x-4.6,5.6,b.vi.z+8.2],[b.vi.x,1.25,b.vi.z]);moBang({ban:b})}
 
 /* ---------- nhãn: tên khu và tên Agent, bám theo vị trí trong cảnh ---------- */
 const NH=[],H_NG='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="3.3"/><path d="M3.5 17c.6-3.6 3.1-5.3 6.5-5.3s5.9 1.7 6.5 5.3z"/></svg>';
@@ -411,7 +417,8 @@ function hienBan(b,co){if(b.hien===co)return;b.hien=co;b.g.visible=co;b.nh.an=!c
 BAN.forEach((b,i)=>{if(i>2){b.hien=true;hienBan(b,false)}});
 function roNhan(id,co){const x=BAN.find(b=>b.hien&&b.id===id)||PHONG.find(p=>p&&p.hien&&p.id===id);if(x){x.nh.ro=co?x.nh.ro|8:x.nh.ro&~8;can=true}}      /* trang chứa rê vào một dòng của nó thì nhãn tương ứng hiện rõ */
 const v3=new T.Vector3(),O_DAT=[],O_GIU=[],LE=TC?[8,8,58,8]:[8,8,8,8];      /* lề trên, phải, dưới, trái; bản nhúng chừa dải dưới cho thanh chọn khu vực của trang chứa */
-function giuCho(){O_GIU.length=0;['.goc','.ten','.thu','.dock'].forEach(q=>{const e=document.querySelector(q),r=e&&e.getBoundingClientRect();if(r&&r.width&&getComputedStyle(e).display!=='none')O_GIU.push([r.left-4,r.top-4,r.right+4,r.bottom+4])})}
+let GIU_NGOAI=[];function giuNgoai(a){GIU_NGOAI=Array.isArray(a)?a:[];giuCho();can=true}      /* trang chứa báo những ô nó đặt nổi trên sân khấu (dải số đo của trang Sơ đồ): nhãn tránh các ô đó */
+function giuCho(){O_GIU.length=0;GIU_NGOAI.forEach(r=>O_GIU.push(r));['.goc','.ten','.thu','.dock'].forEach(q=>{const e=document.querySelector(q),r=e&&e.getBoundingClientRect();if(r&&r.width&&getComputedStyle(e).display!=='none')O_GIU.push([r.left-4,r.top-4,r.right+4,r.bottom+4])})}
 const O_DAY=[[0,0],[0,-1],[0,1],[0,-2]],O_GON=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)O_GON.push([i,j]);O_GON.sort((p,q)=>p[0]*p[0]+p[1]*p[1]-q[0]*q[0]-q[1]*q[1]||p[1]-q[1]);      /* các chỗ thử, tính theo bước (rộng nhãn, cao nhãn): nhãn đủ tên chỉ nhích lên xuống, chấm gọn thử cả vùng quanh nó từ gần ra xa */
 function lopNhan(o,m){if(o.m===m)return;o.m=m;o.e.classList.toggle('gon',m===0);o.e.classList.toggle('ro',m===2)}
 function coNhan(o,m){if(!o.ws[m]){lopNhan(o,m);o.ws[m]=[o.e.offsetWidth||1,o.e.offsetHeight||1]}return o.ws[m]}
@@ -422,7 +429,7 @@ function anNhan(o,an){if(o.hi===!an)return;o.hi=!an;o.e.classList.toggle('an',an
 function datNhan(){const W=cv.clientWidth,H=cv.clientHeight,xet=[],bd=bangDang||{};O_DAT.length=0;
   NH.forEach(o=>{if(o.an)return;v3.copy(o.vi).project(cam);if((o.khi&&!o.khi())||v3.z>1||Math.abs(v3.x)>1.02||Math.abs(v3.y)>1.02){anNhan(o,true);return}
     o.x=(v3.x+1)/2*W;o.y=(1-v3.y)/2*H;const chon=!!(o.chu&&(bd.ban===o.chu||bd.phong===o.chu)||o.kv&&bd.kv===o.kv);if(chon!==o.dc){o.dc=chon;o.e.classList.toggle('chon',chon)}
-    o.muon=o.ro?2:(!TC||o.cap>=3||!o.cap||chon||(o.chu&&o.chu.tt==='lam')||o.nhom===kvHien)?1:0;o.uu=(o.ro?1000:0)+(chon?500:0)+o.cap*100+(o.muon?10:0);xet.push(o)});
+    o.muon=o.ro?2:(!TC||NGU==='sodo'||o.cap>=3||!o.cap||chon||(o.chu&&o.chu.tt==='lam')||o.nhom===kvHien)?1:0;o.uu=(o.ro?1000:0)+(chon?500:0)+o.cap*100+(o.muon?10:0);xet.push(o)});
   xet.sort((a,b)=>b.uu-a.uu);
   xet.forEach(o=>{let m=o.muon,x=0,y=0,w=0,h=0,ok=false;
     if(!TC){const s=coNhan(o,m);w=s[0];h=s[1];x=o.x;y=o.y;ok=true}      /* nơi khác: đặt đúng chỗ chiếu như trước, không dời không thu gọn */
@@ -456,7 +463,10 @@ function taiLieu(so,xongMot,xong){if(GIAM){for(let i=0;i<so;i++)xongMot&&xongMot
 /* ---------- bảng thông tin bên phải ---------- */
 let bangDang=null,THAT=false,SNAP=null;
 function moBang(x){bangDang=x;veBang();can=true}
-function veBang(){const e=$('bang');if(!bangDang){e.classList.remove('mo');return}const b=bangDang.ban,kv=bangDang.kv;let dau,phu,dl='',nk=[];
+/* trang chứa chọn một mục (từ thẻ, danh sách của nó): sân khấu đánh dấu theo, bay=false thì không dời máy quay. Không báo ngược lại trang chứa */
+function chonId(id,bay,lai){if(NGU!=='sodo'||!id)return;id=String(id);if(id===maGui&&!lai)return;const b=BAN.find(x=>x.hien&&x.id===id),p=b?null:PHONG.find(x=>x&&x.hien&&x.id===id),kv=id===CTY.id?'dp':id===DR.id?'dr':'';
+  if(!b&&!p&&!kv)return;maGui=id;if(bay===false){bangDang=b?{ban:b}:p?{phong:p}:{kv};can=true}else if(b)toiBan(b);else if(p)toiPhong(p);else khu(kv)}
+function veBang(){const e=$('bang');if(!bangDang){e.classList.remove('mo');maGui='';return}const b=bangDang.ban,kv=bangDang.kv;let dau,phu,dl='',nk=[];
   const dong=(t,d,l)=>'<dt>'+esc(t)+'</dt><dd'+(l?' class="'+l+'"':'')+'>'+esc(d)+'</dd>';
   const ph=bangDang.phong;let ma='';
   if(ph){dau=ph.ten;phu=ph.may?'Kho và hạ tầng':'Phòng ban';ma=ph.id;dl=dong('Trạng thái',ph.chu||'Chưa rõ',ph.st==='ready'||ph.st==='busy'?'ok':'cho')}
@@ -464,6 +474,7 @@ function veBang(){const e=$('bang');if(!bangDang){e.classList.remove('mo');retur
   else if(kv==='dp'){ma=CTY.id;dau=CTY.ten||'Điều phối trung tâm';phu='Nhận việc, chọn Agent, nhận kết quả';dl=dong('Trạng thái',DPTT.tt,DPTT.lam?'ok':'cho')+dong('Việc đang mở',DPTT.mo)+dong('Vừa xong',DPTT.xong);nk=NK_DP}
   else if(kv==='dr'){ma=DR.id||'';dau=DR.ten||'Tài liệu Drive';phu='Kệ hồ sơ và cổng nhận tài liệu';dl=dong('Trạng thái',DR.tt,DR.chay?'ok':'cho')+dong('Trong kho',DR.so||'Chưa có số')+(DR.phu?dong('Ghi chú',DR.phu):'');nk=NK_DR}
   else{dau='Agent Workspace';phu='Mỗi bàn là một Agent';dl=BAN.filter(x=>x.hien).map(x=>dong(x.ten,x.tt==='lam'?'Đang làm: '+(x.viec||''):x.tt==='xong'?'Vừa xong':'Chờ việc',x.tt==='cho'?'cho':'ok')).join('');nk=[]}
+  if(NGU==='sodo'){e.classList.remove('mo');if(ma&&ma!==maGui){maGui=ma;const c=CHA();if(c&&c.chon)c.chon(ma)}return}      /* Sơ đồ văn phòng: thẻ chi tiết là của trang chứa, đủ thao tác và quyền như trước */
   e.innerHTML='<header><div><h3>'+esc(dau)+'</h3><small>'+esc(phu)+'</small></div><button type="button" class="dong" aria-label="Đóng bảng">×</button></header><dl>'+dl+'</dl>'+
     (nk.length?'<dl><dt>Nhật ký</dt></dl><ol>'+nk.map(n=>'<li><time>'+esc(n[0])+'</time><span>'+esc(n[1])+'</span></li>').join('')+'</ol>':'')+
     (ma&&CHA()?'<button type="button" class="mo-trang">Mở trang chi tiết</button>':'')+'<p class="nguon'+(THAT&&!dangThu?' that':'')+'">'+(THAT&&!dangThu?'Số liệu thật từ máy chủ':'Số liệu mô phỏng, không phải việc thật')+'</p>';
@@ -506,7 +517,7 @@ function apDung(s){const lanDau=!biet;SNAP=s;if(lanDau){biet={};THAT=true;$('ngu
     b.kq=xg?(xg.ket_qua?String(xg.ket_qua).slice(0,160):xg.title):'';if(dangThu)return;b.tien=-1;
     if((lam||dl)&&b.tt!=='lam')banDoi(b,'lam',dl?dl.title:'Trợ lý đang chạy');else if(!(lam||dl)&&b.tt==='lam')banDoi(b,'cho','')});
   /* việc: việc mới thì Điều phối nhận rồi giao; chuyển sang đang làm thì bàn sáng; xong thì kết quả về Điều phối */
-  (s.tasks||[]).forEach(t=>{const cu=biet[t.id],b=BAN.find(x=>x.hien&&x.ten===t.staff);biet[t.id]=t.state;if(lanDau||dangThu||cu===t.state||!b)return;
+  (s.tasks||[]).forEach(t=>{const cu=biet[t.id],b=BAN.find(x=>x.hien&&x.ten===t.staff);biet[t.id]=t.state;if(lanDau||dangThu||NGUNG||cu===t.state||!b)return;
     if(!cu&&t.state!=='xong'){BUOC.nhan(t.title);BUOC.giao(b,t.title)}else if(t.state==='xong'){b.viec=t.title;BUOC.xong(b,t.ket_qua?String(t.ket_qua).slice(0,160):t.title)}});
   if(!dangThu){const mo=(s.tasks||[]).filter(t=>t.state!=='xong'),br=s.brain||{};DPTT.lam=!!br.busy;DPTT.tt=br.busy?'Đang xử lý':br.cli?'Chờ lệnh':'Chưa cài Claude trên máy chủ';DPTT.mo=mo.length?mo.length+' việc':'Không có';const x=(s.tasks||[]).find(t=>t.state==='xong');DPTT.xong=x?x.title+' ('+x.staff+')':'Chưa có';if(!bay&&!TW.length)DICH.vong=br.busy?2.6:1.7;
     const pd=(s.phong||[]).concat(s.toa||[]).find(p=>/drive/i.test(p.ten||'')),k=s.kho||{};DR.so=(k.files||0)+' tệp';DR.tt=pd?(pd.text||pd.pill||'Chưa rõ'):'Chưa có phòng Tài liệu Drive';DR.phu=k.today?'+'+k.today+' hôm nay':'';const chay=pd?pd.st==='busy':DR.st==='busy';
@@ -538,7 +549,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')khu('all')});
 /* ---------- giảm hiệu ứng: không bụi, không bóng đổ động, không bay máy quay, không vệt sáng; trạng thái vẫn đổi đúng ---------- */
 function datGiam(g,tu){GIAM=g;$('giam').setAttribute('aria-pressed',String(g));bui.visible=!g;rd.setPixelRatio(g?1:Math.min(devicePixelRatio||1,1.5));nang.shadow.autoUpdate=!g;nang.shadow.needsUpdate=true;co();can=true;if(tu)bao('Máy chạy chậm nên trang đã tự giảm hiệu ứng',6)}
 $('giam').addEventListener('click',()=>{TU_GIAM=false;datGiam(!GIAM)});
-function co(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);try{hkTao()}catch(e){HK.rt=[]}cam.aspect=w/h;cam.fov=w/h>=1.78?28:Math.min(52,2*Math.atan(Math.tan(14*Math.PI/180)*1.78/(w/h))*180/Math.PI);cam.updateProjectionMatrix();     /* màn hẹp thì mở góc nhìn để toà nhà vẫn nằm trọn bề ngang */giuCho();can=true}
+function co(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);try{hkTao()}catch(e){HK.rt=[]}cam.aspect=w/h;cam.fov=w/h>=1.78?28:Math.min(52,2*Math.atan(Math.tan(14*Math.PI/180)*1.78/(w/h))*180/Math.PI);cam.updateProjectionMatrix();     /* màn hẹp thì mở góc nhìn để toà nhà vẫn nằm trọn bề ngang */giuCho();can=true;try{if(soVe&&!dung&&!NGUNG){if(dk.enabled)dk.update();ve3d();datNhan()}}catch(e){}}      /* đổi cỡ làm khung vẽ bị xoá: vẽ lại ngay, không đợi nhịp sau */
 addEventListener('resize',co);
 
 /* ---------- hậu kỳ: quầng sáng quanh đèn và tối nhẹ bốn góc. Vài lượt vẽ nhỏ tự viết, không cần thư viện; chế độ giảm hiệu ứng thì bỏ qua ---------- */
@@ -559,10 +570,13 @@ function ve3d(){if(GIAM||!HK.rt.length){rd.setRenderTarget(null);rd.render(sc,ca
 
 /* ---------- vòng lặp: lúc yên chỉ vẽ 30 khung/giây, có chuyển động thì 60; tab ẩn thì dừng hẳn ---------- */
 let truoc=performance.now(),tg=0,le=false,demK=0,demT=0,cham=0,dung=false;
-document.addEventListener('visibilitychange',()=>{dung=document.hidden;if(!dung){truoc=performance.now();requestAnimationFrame(lap)}});
+let nhipCho=0,soLap=0;
+function chay(){if(!nhipCho&&!dung&&!NGUNG){truoc=performance.now();nhipCho=requestAnimationFrame(lap)}}      /* nhipCho khác 0 nghĩa là đã có một nhịp đang chờ: không xin thêm, nên không bao giờ có hai vòng lặp */
+function ngung(b){b=!!b;if(b===NGUNG)return;NGUNG=b;if(!b){can=true;chay()}}      /* trang chứa báo sân khấu đang không hiện: thôi vẽ; dữ liệu vẫn tới qua nhung() và hiện lại là vẽ đúng trạng thái mới */
+document.addEventListener('visibilitychange',()=>{dung=document.hidden;chay()});
 dk.addEventListener('change',()=>{can=true});
 let veLuc=0,tich=0,soVe=0;
-function lap(bayGio){if(dung)return;requestAnimationFrame(lap);const thuc=(bayGio-truoc)/1000,dt=Math.min(.2,thuc);truoc=bayGio;tg+=dt;
+function lap(bayGio){nhipCho=0;if(dung||NGUNG)return;nhipCho=requestAnimationFrame(lap);soLap++;const thuc=(bayGio-truoc)/1000,dt=Math.min(.2,thuc);truoc=bayGio;tg+=dt;
   demK++;demT+=thuc;if(demT>=1){const k=Math.round(demK/demT);$('khung').textContent=k+' khung/giây';if(TU_GIAM&&!GIAM&&tg>6){cham=k<24&&document.hasFocus()?cham+1:0;if(cham>=4)datGiam(true,true)}     /* cửa sổ không được nhìn tới thì trình duyệt tự hãm nhịp vẽ: đó không phải máy chậm */demK=0;demT=0}
   for(let i=TW.length-1;i>=0;i--){const o=TW[i];o.t+=dt;if(o.t<0)continue;const k=Math.min(1,o.t/o.d);o.fn(k);if(k>=1){TW.splice(i,1);o.xong&&o.xong()}}
   const nhanh=TW.length>0||dk.enabled===false;tich+=dt;le=!le;if(GIAM&&!can&&!nhanh)return;if(!nhanh&&!can&&le)return;      /* đứng yên: bỏ một nhịp vẽ một nhịp, như trước */
@@ -580,8 +594,9 @@ function lap(bayGio){if(dung)return;requestAnimationFrame(lap);const thuc=(bayGi
 
 /* ---------- mở màn: máy quay tiến vào trong khoảng hai giây rồi dừng ở toàn cảnh ---------- */
 co();datGiam(GIAM);cam.position.set(-19,58,86);dk.target.set(GOC.all[1][0],0,GOC.all[1][2]);cam.lookAt(dk.target);
-requestAnimationFrame(lap);requestAnimationFrame(()=>{$('man').style.opacity=0;if(GIAM){toi(GOC.all[0],GOC.all[1])}else{toi(GOC.all[0],GOC.all[1],2.4);rd.toneMappingExposure=.3;tw(2.6,t=>{rd.toneMappingExposure=.3+.7*eo(t)})}});   /* đèn sáng dần trong lúc máy quay tiến vào */
-window.__thu3d={BAN,PHONG,khu,toiBan,chayThu,datGiam,nhung,phong,roNhan,get that(){return THAT},get tw(){return TW.length},get soVe(){return soVe}};
+chay();requestAnimationFrame(()=>{$('man').style.opacity=0;if(GIAM){toi(GOC.all[0],GOC.all[1])}else{toi(GOC.all[0],GOC.all[1],2.4);rd.toneMappingExposure=.3;tw(2.6,t=>{rd.toneMappingExposure=.3+.7*eo(t)})}});   /* đèn sáng dần trong lúc máy quay tiến vào */
+window.__thu3d={BAN,PHONG,khu,toiBan,chayThu,datGiam,nhung,phong,roNhan,nguCanh,ngung,chonId,giuNgoai,get that(){return THAT},get tw(){return TW.length},get soVe(){return soVe},get soLap(){return soLap},get mq(){return[cam.position,dk.target].map(v=>[v.x,v.y,v.z].map(n=>+n.toFixed(2)))},get ngu(){return NGU},get dangNgung(){return NGUNG},get choNhip(){return !!nhipCho},
+  get nho(){const m=rd.info.memory;return{hinh:m.geometries,anh:m.textures,ct:rd.info.programs?rd.info.programs.length:0}}};      /* số hình khối, ảnh vật liệu, chương trình đổ bóng đang giữ: kiểm thử dùng để soát rò rỉ */
 {const c=CHA();if(c)c.sanSang()}      /* cảnh đã dựng xong: báo trang chính ngay, không đợi khung hình đầu (tab chạy nền bị trình duyệt hoãn vẽ) */
 })();
 </script>

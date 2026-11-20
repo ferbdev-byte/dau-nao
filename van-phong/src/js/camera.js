@@ -15,7 +15,7 @@ const ZONE={all:()=>{const s=span();return fitView(s.x0,s.x1,s.z0,s.z1)},dh:()=>
 const homeView=()=>ZONE.all();
 function entPos(id,v){const s=STAR[id];return s?v.copy(s.g.position):v.copy(HOME.tgt)}
 const tmp=V(0,0,0);
-function flyTo(id){if(!STAR[id])return;setZone('');entPos(id,tmp);tmp.y=1;const d=id==='kho'?72:R[id]?46:MD[id]?56:id==='brain'?62:54;camFly={pos:tmp.clone().add(DIR.clone().multiplyScalar(d)),tgt:tmp.clone()}}
+function flyTo(id){if(window.hq3dBay)hq3dBay(id);if(!STAR[id])return;setZone('');entPos(id,tmp);tmp.y=1;const d=id==='kho'?72:R[id]?46:MD[id]?56:id==='brain'?62:54;camFly={pos:tmp.clone().add(DIR.clone().multiplyScalar(d)),tgt:tmp.clone()}}
 const zoneBtns=Array.prototype.slice.call($('zones').querySelectorAll('[data-z]'));
 let zoneNow='all';
 function setZone(z){zoneNow=z;zoneBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.z===z)))}
