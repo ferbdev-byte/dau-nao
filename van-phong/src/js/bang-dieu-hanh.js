@@ -11,18 +11,21 @@ const numV=v=>{const m=/^(\d+(?:[\/,.]\d+)?)\s+(.+)$/.exec(v);return m?'<b>'+esc
 /* Tổng quan kiểu trụ sở: bốn thẻ số liệu dưới văn phòng và thẻ Trạng thái hệ thống. Cùng số liệu với dải số đo (rd) và tình trạng từng toà (LS):
    bản trực tiếp chỉ có số đo được thật, bản mô phỏng ghi rõ là mô phỏng. Không có con số nào tự đặt ra (không có "uptime %"). */
 let hqKey='',agKey='';
-/* khung mới, khối "Agent đang chạy tác vụ": mỗi bàn có trợ lý đang chạy một dòng (tên bàn, trợ lý, việc, đã chạy bao lâu), rồi tới bàn đang chờ việc và bàn chưa kết nối.
-   Cùng nguồn với mọi chỗ khác của trang: trợ lý đang chạy là trợ lý có active, việc là việc đang làm của bàn đó. Không có con số nào tự đặt ra. */
-function veAg(T){const ds=$('tq-ag-ds');if(!ds)return;const lam=[],cho=[],tat=[];let cl=0,tlOn=0;
-  ROOMS.forEach(r=>{const a=(r.agents||[]).filter(x=>x.active);cl+=a.length;if(r.online)tlOn+=(r.agents||[]).length;
-    if(a.length)lam.push([r,a,T.find(t=>t.staff===r.staff&&t.state==='dang-lam')]);else if(r.online)cho.push(r);else tat.push(r)});
+/* khung mới, khối "Agent đang chạy tác vụ". Ba con số khác nhau, không gộp:
+     đang chạy tác vụ = trợ lý đang có việc ở trạng thái đang làm (mỗi việc đang làm một dòng: bàn, trợ lý, việc, đã chạy bao lâu);
+     đang bật         = trợ lý còn báo tín hiệu (active), có thể đang chờ việc;
+     đang online      = con số của thẻ "AI-Assistant đang online" (trợ lý ở các bàn có máy đang kết nối), tính như trước, không nhắc lại ở đây.
+   Dưới các dòng là bàn có trợ lý đang bật mà chưa có tác vụ, bàn chưa bật trợ lý, bàn chưa kết nối. Không có con số nào tự đặt ra. */
+function veAg(T){const ds=$('tq-ag-ds');if(!ds)return;const dl=T.filter(t=>t.state==='dang-lam'),coViec={},bat=[],chua=[],tat=[];let cl=0;dl.forEach(t=>{coViec[t.staff]=1});
+  ROOMS.forEach(r=>{const a=(r.agents||[]).filter(x=>x.active).length;cl+=a;if(coViec[r.staff])return;if(a)bat.push([r,a]);else if(r.online)chua.push([r,0]);else tat.push(r)});
   const lau=t=>{const p=Math.max(0,Math.round((Date.now()/1000-t)/60));return p<1?'vừa nhận':p<60?p+' phút':Math.floor(p/60)+' giờ '+(p%60)+' phút'},
-    hang=lam.map(x=>{const r=x[0],a=x[1],v=x[2],viec=v?v.title:(a.find(y=>y.viec)||{}).viec||'Trợ lý đang chạy';
-      return'<li><button type="button" data-ban="'+esc(r.id)+'" title="Xem bàn '+esc(r.staff)+' trên sân khấu"><i class="av" aria-hidden="true">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i><span class="ten">'+esc(r.staff)+'<small>'+esc(a.length>1?a.length+' trợ lý':a[0].name||'')+'</small></span>'+
-        '<time>'+(v&&live&&v.updated?lau(v.updated):'')+'</time><span class="viec">'+esc(viec)+'</span></button></li>'}).join('')||'<li><p class="trong">Chưa có Agent nào đang chạy tác vụ.</p></li>',
-    nghi=[cho.length?'Chờ việc: '+cho.map(r=>'<button type="button" data-ban="'+esc(r.id)+'">'+esc(r.staff)+'</button>').join(', '):'',tat.length?(live?'Chưa kết nối: ':'Vắng: ')+tat.map(r=>'<span>'+esc(r.staff)+'</span>').join(', '):''].filter(Boolean).join('. '),
-    dem='<b>'+cl+'</b> đang chạy tác vụ, <b>'+tlOn+'</b> AI-Assistant online',k=hang+nghi+dem;
-  if(k===agKey)return;agKey=k;ds.innerHTML=hang;$('tq-ag-nghi').innerHTML=nghi?nghi+'.':'';$('tq-ag-dem').innerHTML=dem}
+    chay=new Set(dl.map(t=>t.staff+'/'+(t.agent||''))).size,nut=x=>'<button type="button" data-ban="'+esc(x[0].id)+'">'+esc(x[0].staff)+(x[1]>1?' ('+x[1]+')':'')+'</button>',
+    hang=dl.map(t=>{const r=ROOMS.find(x=>x.staff===t.staff)||{};
+      return'<li><button type="button" data-ban="'+esc(r.id||'')+'" title="Xem bàn '+esc(t.staff)+' trên sân khấu"><i class="av" aria-hidden="true">'+esc(String(t.staff||'?').charAt(0).toUpperCase())+'</i><span class="ten">'+esc(t.staff)+(t.agent?'<small>'+esc(t.agent)+'</small>':'')+'</span>'+
+        '<time>'+(live&&t.updated?lau(t.updated):'')+'</time><span class="viec">'+esc(t.title)+'</span></button></li>'}).join('')||'<li><p class="trong">Chưa có tác vụ nào đang chạy.</p></li>',
+    nghi=[bat.length?'Trợ lý đang bật, chờ việc: '+bat.map(nut).join(', '):'',chua.length?'Chưa bật trợ lý: '+chua.map(nut).join(', '):'',tat.length?(live?'Chưa kết nối: ':'Vắng: ')+tat.map(r=>'<span>'+esc(r.staff)+'</span>').join(', '):''].filter(Boolean).join('. '),
+    dem='<b>'+chay+'</b> đang chạy tác vụ, <b>'+cl+'</b> trợ lý đang bật',k=hang+nghi+dem;
+  if(k===agKey)return;agKey=k;ds.innerHTML=hang;$('tq-ag-nghi').innerHTML=nghi?nghi+'.':'';const d=$('tq-ag-dem');d.innerHTML=dem;d.title='Đang chạy tác vụ: trợ lý có việc ở trạng thái đang làm. Đang bật: trợ lý còn báo tín hiệu, có thể đang chờ việc.'}
 function veHq(rd){
   const kp=$('tq-kpi'),tt=$('hq-tt');if(!kp||!tt)return;
   if(TC){let T=[];try{T=opsT||[]}catch(e){}veAg(T)}
@@ -44,12 +47,12 @@ function veHq(rd){
     let T=[],W=[];try{T=opsT||[];W=opsW||[]}catch(e){}
     const kho=live?LIVE.kho||{}:{files:sim.filedTotal,today:sim.filedToday},on=ROOMS.filter(r=>r.online),tl=ROOMS.reduce((a,r)=>a.concat(r.agents||[]),[]),tlOn=on.reduce((a,r)=>a+(r.agents||[]).length,0),
       dl=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state!=='dang-lam'&&t.state!=='xong').length,u=live?LIVE.update||{}:{},pt=dl+cho?Math.round(dl/(dl+cho)*100):0,
-      cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),so=(n,dv)=>'<span>'+esc(n)+'</span><span class="dv">'+esc(dv)+'</span>';
+      chay=new Set(T.filter(t=>t.state==='dang-lam').map(t=>t.staff+'/'+(t.agent||''))).size,so=(n,dv)=>'<span>'+esc(n)+'</span><span class="dv">'+esc(dv)+'</span>';
     k=the(muc,H1,'Sức khỏe hệ thống','<i class="kpi-cham" aria-hidden="true"></i>'+chu[muc]+'<svg class="kpi-nhip" viewBox="0 0 126 32" aria-hidden="true"><path d="M0 20h22c7 0 8-9 14-9s7 11 13 11 4-4 8-4c7 0 7-14 15-14s8 13 15 13c5 0 5-5 10-5s5 5 10 5h19"/></svg>',
         W.length?W.length+' việc ở mục Cần để ý.':'Mọi thành phần đang hoạt động ổn định.',live&&u.ok&&u.behind?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':'Cập nhật ngay, có '+u.behind+' thay đổi mới')+'</button>':'')
       +(TC?   /* khung mới: số to kèm đơn vị nhỏ. Cùng những con số của bản cũ; thẻ AI-Assistant ghi thêm bao nhiêu trợ lý đang chạy tác vụ để không lẫn với số đang online */
         the('',H2,'Tổng số tệp',so((kho.files||0).toLocaleString('vi-VN'),'tệp')+(kho.today?'<em>+'+kho.today+' hôm nay</em>':''),(live?'Kho '+fmtB(kho.bytes||0)+', ':'Mô phỏng, ')+'đồng bộ '+on.length+'/'+ROOMS.length+' máy')
-        +the('',H3,'AI-Assistant đang online',so(tlOn,'/ '+tl.length+' trợ lý')+'<span class="kpi-av">'+on.slice(0,4).map(r=>'<i title="'+esc(r.staff)+'">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>').join('')+'</span>',(cl?cl+' đang chạy tác vụ':'Chưa trợ lý nào chạy tác vụ')+', '+on.length+'/'+ROOMS.length+' bàn kết nối')
+        +the('',H3,'<span title="Số trợ lý ở các bàn có máy đang kết nối, trên tổng số trợ lý">AI-Assistant đang online</span>',so(tlOn,'/ '+tl.length+' trợ lý')+'<span class="kpi-av">'+on.slice(0,4).map(r=>'<i title="'+esc(r.staff)+'">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>').join('')+'</span>',(chay?chay+' đang chạy tác vụ':'Chưa trợ lý nào chạy tác vụ')+', '+on.length+'/'+ROOMS.length+' bàn kết nối')
         +the('',H4,'Công việc đang hoạt động',so(dl+cho,'việc mở')+(dl+cho?'<span class="kpi-thanh" title="'+pt+'% đang làm"><i style="width:'+pt+'%"></i></span>':''),dl+' đang làm, '+cho+' chờ xử lý')
        :the('',H2,'Tổng số tệp',esc((kho.files||0)+' tệp')+(kho.today?'<em>+'+kho.today+' hôm nay</em>':''),(live?'Dung lượng: '+fmtB(kho.bytes||0)+' • ':'Mô phỏng • ')+'Đồng bộ: '+on.length+'/'+ROOMS.length+' kết nối')
         +the('',H3,'AI-Assistant đang online',esc(tlOn+' / '+tl.length)+'<span class="kpi-av">'+on.slice(0,4).map(r=>'<i title="'+esc(r.staff)+'">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>').join('')+'</span>',on.length?on.map(r=>r.staff).join(', ')+' đang trực tuyến.':'Chưa bàn nào kết nối.')

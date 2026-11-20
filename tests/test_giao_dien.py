@@ -138,7 +138,7 @@ class GiaoDien(unittest.TestCase):
         self.assertTrue(kq['nut_gon'], kq)                         # nút thu gọn thanh bên và lớp che của thanh bên nổi
         self.assertFalse(kq['gon'], kq)                            # cửa sổ thử rộng 1280 (trên 1180): thanh bên mở sẵn, chưa ai bấm thu gọn
         self.assertEqual(kq['may'], 3)                             # bảng tình trạng máy chủ ở chân thanh bên: đã chạy, đồng bộ, cần để ý
-        self.assertRegex(kq['ag'], r'^\d+ đang chạy tác vụ, \d+ AI-Assistant online$')     # khối Agent đang chạy tác vụ ghi riêng hai con số: đang chạy tác vụ và đang online
+        self.assertRegex(kq['ag'], r'^\d+ đang chạy tác vụ, \d+ trợ lý đang bật$')     # khối Agent đang chạy tác vụ: trợ lý có việc đang làm, tách khỏi trợ lý đang bật; số đang online nằm ở thẻ AI-Assistant
         self.assertGreaterEqual(kq['ag_hang'], 1)
         self.assertEqual(kq['dv'], 3)                              # dải chỉ số: ba ô có số to kèm đơn vị nhỏ
         self.assertIn('chạy tác vụ', kq['kpi3'])                   # ô AI-Assistant đang online ghi riêng số trợ lý đang chạy tác vụ
