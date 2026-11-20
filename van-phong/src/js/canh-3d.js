@@ -14,7 +14,7 @@ $('nogl-lai').addEventListener('click',()=>location.reload());
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const DARK=document.documentElement.dataset.theme==='dark';
 /* bảng màu của cảnh đi theo nền trang */
-const PAL=DARK?{bg:0x0d131b,slab:0x1b2531,edge:0x2b3848,base:0x334256,wall:0x5a93f2,wallOp:.2,cable:0x5a93f2,wood:0xb98a55,white:0x415066,dim:0x2a3544,chip:'rgba(22,30,41,.96)',chipLine:'rgba(150,164,183,.45)',ink:'#e6ebf2',sub:'#96a4b7',bub:'rgba(230,235,242,.97)',bubInk:'#0f1b2d'}
+const PAL=DARK?{bg:0x0c0b0a,slab:0x2c251a,edge:0x7a5f36,base:0x4a3d2a,wall:0xe2b76e,wallOp:.18,cable:0xe2b76e,wood:0xc4915a,white:0x5a5142,dim:0x2e281d,chip:'rgba(22,19,13,.95)',chipLine:'rgba(226,183,110,.55)',ink:'#f2ede3',sub:'#b5aa95',bub:'rgba(242,237,227,.97)',bubInk:'#1b1304'}
   :{bg:0xeef1f6,slab:0xffffff,edge:0xcdd6e2,base:0xdfe5ee,wall:0x2f6fe4,wallOp:.2,cable:0x2f6fe4,wood:0xdcaa6c,white:0xf4f6fa,dim:0xb7c0cd,chip:'rgba(255,255,255,.97)',chipLine:'rgba(15,27,45,.18)',ink:'#0f1b2d',sub:'#586981',bub:'rgba(15,27,45,.94)',bubInk:'#ffffff'};
 const STC={ready:0x1fa463,wait:0xe3a008,off:0x9aa6b1};
 const scene=new THREE.Scene();scene.background=new THREE.Color(PAL.bg);
@@ -38,8 +38,8 @@ function cvTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.he
 const DOT=cvTex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.62,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
 /* ánh sáng: trời sáng đều từ trên, một mặt trời chiếu xiên đổ bóng mềm xuống sàn. Bóng chỉ tính lại vài lần mỗi giây */
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-scene.add(new THREE.HemisphereLight(0xffffff,DARK?0x1b2531:0xdfe6f0,DARK?.5:.56));scene.add(new THREE.AmbientLight(0xffffff,DARK?.14:.17));
-const sun=new THREE.DirectionalLight(0xffffff,DARK?.6:.52);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;sun.shadow.radius=3;scene.add(sun);scene.add(sun.target);
+scene.add(new THREE.HemisphereLight(DARK?0xffe6bf:0xffffff,DARK?0x2a2318:0xdfe6f0,DARK?.62:.56));scene.add(new THREE.AmbientLight(DARK?0xffe9c9:0xffffff,DARK?.2:.17));
+const sun=new THREE.DirectionalLight(DARK?0xffd9a3:0xffffff,DARK?.78:.52);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;sun.shadow.radius=3;scene.add(sun);scene.add(sun.target);
 
 /* ===== thư viện hình: người có khớp tay chân, đồ gỗ bo góc, cây nhiều tán =====
    Mọi thứ dựng bằng mã, không tải file mô hình từ ngoài, nên trang chạy được cả khi máy host không có mạng */
