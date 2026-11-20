@@ -169,7 +169,7 @@ class GiaoDien(unittest.TestCase):
         self.addCleanup(srv.STATIC.pop, '/thu-3d-kiem', None)
 
         def chay(them, tham='?tu-giam=0'):
-            ra, loi_tr = self.chay(BASE + '/thu-3d-kiem' + tham, them + ['--window-size=1280,800', '--dump-dom'], 9000)
+            ra, loi_tr = self.chay(BASE + '/thu-3d-kiem' + tham, them + ['--window-size=1280,800', '--dump-dom'], 7000)      # đoạn kiểm tra ghi kết quả sau 3,5 giây; máy CI vẽ bằng phần mềm nên không để dư nhiều
             if b'<html' not in ra[:2000].lower():
                 self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
             m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
