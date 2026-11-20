@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập trang điều hành</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ffc24a'/><stop offset='1' stop-color='%23f2790b'/></linearGradient></defs><rect width='28' height='28' rx='8' fill='url(%23g)'/><path d='M6.8 7.5V20.5M6.8 7.5h3.3a3 3 0 0 1 0 6H6.8M6.8 13.5h3.8a3.5 3.5 0 0 1 0 7H6.8M18.6 7.5V20.5h4.6' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<script>/* cùng nền với trang điều hành: lựa chọn Đổi nền đã lưu, không có thì nền tối như trang máy chủ */
+(function(){var n=null;try{n=localStorage.getItem('bls-nen')}catch(e){}document.documentElement.dataset.theme=n==='light'?'light':'dark'})()</script>
+<style>
+/* Trang đăng nhập của trang điều hành trên máy host (may_chu/dang_nhap.py). Cùng hình với màn khoá của Bàn Việc (src/css/khoa.css):
+   tên công ty ở đầu, ổ khoá trong ô màu, chữ Be Vietnam Pro, nút chính là viên thuốc đen (nền tối thì vàng đồng). Màu lấy từ src/css/nen.css. */
+:root{--bg:#f1f4f7;--panel:#fff;--line:#ccd3db;--fg:#0a1317;--muted:#4e606f;--accent:#0064e0;--danger:#d31130;--ready:#0d8626;
+  --inv:#0a1317;--on-inv:#fff;--neutral:rgba(5,54,89,.1);--press:rgba(5,54,89,.14);--hl:rgba(5,54,89,.1);
+  --body:"Be Vietnam Pro","Segoe UI",system-ui,sans-serif}
+:root[data-theme="dark"]{--bg:#0c0b0a;--panel:#17150f;--line:#4b4130;--fg:#f2ede3;--muted:#b5aa95;--accent:#e2b76e;--danger:#f2594f;--ready:#5fcf86;
+  --inv:#e7c07c;--on-inv:#1b1304;--neutral:rgba(240,220,180,.13);--press:rgba(255,236,200,.13);--hl:rgba(226,183,110,.2);color-scheme:dark}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5}
+.khoa-man{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:grid;place-items:safe center;padding:20px 16px;
+  background:radial-gradient(70% 55% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),
+    radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--fg) 8%,transparent) 1px,transparent 1.5px) 0 0/22px 22px,var(--bg)}
+.khoa-hop{box-sizing:border-box;width:min(400px,100%);display:flex;flex-direction:column;gap:12px;padding:26px 28px 28px;border-radius:16px;
+  background:var(--panel);border:1px solid var(--hl);box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 50px -18px rgba(15,23,42,.3)}
+.khoa-hieu{display:flex;align-items:center;gap:9px;margin:0 0 8px;font-size:13px;font-weight:600}
+.mk{flex:none;width:22px;height:22px;border-radius:7px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M6.8 7.5V20.5M6.8 7.5h3.3a3 3 0 0 1 0 6H6.8M6.8 13.5h3.8a3.5 3.5 0 0 1 0 7H6.8M18.6 7.5V20.5h4.6' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/100% no-repeat,linear-gradient(140deg,#ffc24a,#f2790b)}
+.o-khoa{width:52px;height:52px;padding:12px;box-sizing:border-box;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--panel));
+  fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.o-khoa circle{fill:var(--accent);stroke:none}
+h1{margin:6px 0 0;font-size:22px;font-weight:600;line-height:1.2}
+.khoa-hop p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
+form{display:flex;flex-direction:column;gap:12px}
+input{box-sizing:border-box;height:42px;min-width:0;font:inherit;font-size:16px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+input:focus-visible,.btn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{box-sizing:border-box;height:40px;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:14.5px;font-weight:500;line-height:1;
+  color:var(--fg);background:var(--neutral);border:0;border-radius:999px;padding:0 14px;text-decoration:none;cursor:pointer;transition:background .175s,opacity .175s}
+.btn:hover{background:var(--press)}
+.btn.go{background:var(--inv);color:var(--on-inv);margin-top:6px}
+.btn.go:hover{opacity:.86}
+.btn:disabled{opacity:.55;cursor:default}
+.khoa-hop .err{color:var(--danger)}
+.khoa-hop .tin{color:var(--ready)}
+.khoa-hop .chu{font-size:12.5px}
+#da{display:flex;flex-direction:column;gap:12px}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+summary{cursor:pointer;font-weight:500;font-size:14.5px;border-radius:6px}
+details form{margin-top:12px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<main class="khoa-man">
+  <div class="khoa-hop">
+    <p class="khoa-hieu"><i class="mk" aria-hidden="true"></i><span id="org">Trang điều hành</span></p>
+    <svg class="o-khoa" viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><rect x="9" y="21" width="30" height="20" rx="5"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="31" r="2.6"/></svg>
+    <h1 id="tieu">Đang hỏi máy host</h1>
+    <p id="dan"></p>
+
+    <form id="f-dat" hidden novalidate>
+      <label class="vh" for="dat-mk">Mật khẩu mới</label>
+      <input id="dat-mk" type="password" autocomplete="new-password" maxlength="200" placeholder="Mật khẩu mới, ít nhất 8 ký tự">
+      <label class="vh" for="dat-mk2">Gõ lại mật khẩu mới</label>
+      <input id="dat-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới">
+      <button type="submit" class="btn go" id="dat-nut">Đặt mật khẩu</button>
+    </form>
+
+    <form id="f-vao" hidden novalidate>
+      <label class="vh" for="vao-mk">Mật khẩu</label>
+      <input id="vao-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu">
+      <button type="submit" class="btn go" id="vao-nut">Đăng nhập</button>
+    </form>
+
+    <div id="da" hidden>
+      <form id="f-ra">
+        <a class="btn go" href="/">Về trang điều hành</a>
+        <button type="submit" class="btn" id="ra-nut">Đăng xuất</button>
+      </form>
+      <details id="doi">
+        <summary>Đổi mật khẩu</summary>
+        <form id="f-doi" novalidate>
+          <label class="vh" for="doi-cu">Mật khẩu hiện tại</label>
+          <input id="doi-cu" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu hiện tại">
+          <label class="vh" for="doi-mk">Mật khẩu mới</label>
+          <input id="doi-mk" type="password" autocomplete="new-password" maxlength="200" placeholder="Mật khẩu mới, ít nhất 8 ký tự">
+          <label class="vh" for="doi-mk2">Gõ lại mật khẩu mới</label>
+          <input id="doi-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới">
+          <button type="submit" class="btn go" id="doi-nut">Đổi mật khẩu</button>
+        </form>
+      </details>
+    </div>
+
+    <p class="err" id="loi" role="alert" hidden></p>
+    <p class="tin" id="tin" role="status" hidden></p>
+    <p class="chu" id="quen" hidden>Quên mật khẩu: người điều hành xem docs\SO-TAY-SU-CO.md trên máy host, mục Quên mật khẩu trang điều hành.</p>
+  </div>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+let ban=false,demT=0;
+
+function bao(loi,tin){$('loi').textContent=loi||'';$('loi').hidden=!loi;$('tin').textContent=tin||'';$('tin').hidden=!tin}
+
+/* gửi một lệnh đăng nhập như trang điều hành gửi lệnh: JSON, kèm header X-DauNao (máy chủ từ chối yêu cầu thiếu header này) */
+function gui(duong,than,nut){
+  if(ban)return Promise.resolve(null);
+  ban=true;const b=$(nut),chu=b.textContent;b.disabled=true;b.textContent='Đang kiểm tra';bao();
+  return fetch(duong,{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(than),cache:'no-store'})
+    .then(r=>r.json().catch(()=>({error:'Máy host từ chối yêu cầu này.'})).then(j=>Object.assign(j,{ma:r.status})))
+    .catch(()=>({error:'Không nối được máy chủ trên máy host.',ma:0}))
+    .then(j=>{ban=false;b.textContent=chu;b.disabled=demT>0&&nut==='vao-nut';return j});
+}
+
+/* sai quá nhiều lần: máy chủ khoá đăng nhập một lúc, trang đếm ngược rồi mở lại ô */
+function dem(giay){
+  clearInterval(demT);let con=Math.max(1,giay|0);
+  const ve=()=>{bao('Sai mật khẩu quá nhiều lần. Thử lại sau '+con+' giây.');$('vao-nut').disabled=true};
+  ve();demT=setInterval(()=>{con--;if(con>0)return ve();clearInterval(demT);demT=0;$('vao-nut').disabled=false;bao();$('vao-mk').focus()},1000);
+}
+
+function ve(tt,tin){
+  ['f-dat','f-vao','da','quen'].forEach(id=>{$(id).hidden=true});
+  const dat=(t,d)=>{$('tieu').textContent=t;$('dan').textContent=d};
+  bao('',tin);
+  if(!tt)return dat('Không nối được máy chủ','Máy chủ trên máy host chưa trả lời. Mở lại trang này sau ít phút.');
+  if(tt.hong)return dat('Không đọc được file mật khẩu','File mật khẩu của trang điều hành trên máy host bị hỏng nên chưa ai đăng nhập được. Người điều hành xem docs\\SO-TAY-SU-CO.md, mục Quên mật khẩu trang điều hành, để đặt lại.');
+  if(!tt.co_mat_khau){
+    dat('Đặt mật khẩu cho trang điều hành','Lúc này ai ngồi trước máy host cũng duyệt, giao việc và đổi cài đặt được. Có mật khẩu rồi thì phải đăng nhập mới làm được những việc đó.');
+    $('f-dat').hidden=false;$('dat-mk').focus();return;
+  }
+  if(tt.da_vao){
+    dat('Bạn đang đăng nhập','Phiên dùng được tối đa mười hai giờ. Rời máy host thì bấm Đăng xuất.');
+    $('da').hidden=false;return;
+  }
+  dat('Đăng nhập trang điều hành','Gõ mật khẩu của người điều hành để vào.');
+  $('f-vao').hidden=$('quen').hidden=false;$('vao-mk').focus();
+  if(tt.cho>0)dem(tt.cho);
+}
+
+function xem(tin){
+  fetch('/api/dang-nhap',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(tt=>ve(tt,tin));
+}
+
+$('f-dat').addEventListener('submit',e=>{
+  e.preventDefault();const m=$('dat-mk').value,l=$('dat-mk2').value;
+  if(m!==l)return bao('Hai lần gõ mật khẩu mới không giống nhau.');
+  gui('/api/dat-mat-khau',{moi:m,nhap_lai:l},'dat-nut').then(j=>{if(!j)return;if(j.ma===200)location.href='/';else bao(j.error)});
+});
+$('f-vao').addEventListener('submit',e=>{
+  e.preventDefault();if(demT)return;
+  gui('/api/dang-nhap',{mat_khau:$('vao-mk').value},'vao-nut').then(j=>{
+    if(!j)return;if(j.ma===200)return void(location.href='/');
+    $('vao-mk').value='';$('vao-mk').focus();
+    if(j.ma===429&&j.cho)return dem(j.cho);
+    if(j.ma===409)return xem();
+    bao(j.error);
+  });
+});
+$('f-doi').addEventListener('submit',e=>{
+  e.preventDefault();const m=$('doi-mk').value,l=$('doi-mk2').value;
+  if(m!==l)return bao('Hai lần gõ mật khẩu mới không giống nhau.');
+  gui('/api/dat-mat-khau',{cu:$('doi-cu').value,moi:m,nhap_lai:l},'doi-nut').then(j=>{
+    if(!j)return;if(j.ma!==200)return bao(j.error);
+    ['doi-cu','doi-mk','doi-mk2'].forEach(id=>{$(id).value=''});$('doi').open=false;
+    bao('',j.msg+' Các phiên đăng nhập khác đã hết hiệu lực.');
+  });
+});
+$('f-ra').addEventListener('submit',e=>{
+  e.preventDefault();gui('/api/dang-xuat',{},'ra-nut').then(j=>{if(j)xem(j.ma===200?'Đã đăng xuất.':'')});
+});
+
+fetch('/api/ping',{cache:'no-store'}).then(r=>r.json()).then(p=>{if(p&&p.org)$('org').textContent=String(p.org).slice(0,60)}).catch(()=>{});
+xem();
+})();
+</script>
+</body>
+</html>

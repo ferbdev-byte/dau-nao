@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 """Trang và /api: lệnh từ trang (act), bản trạng thái (snapshot), bộ xử lý HTTP chỉ nghe 127.0.0.1.
+
+Khi người điều hành đã đặt mật khẩu (may_chu/dang_nhap.py), trang điều hành và lệnh đổi trạng thái cần phiên đăng nhập;
+/api/state, /api/ping, thư viện vẽ và trang đăng nhập vẫn mở.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
@@ -10,7 +13,8 @@ STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('inde
           '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
           '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
           '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),
-          '/thu-3d': ('thu-3d.html', 'text/html; charset=utf-8')}                # bản thử sân khấu 3D, trang đứng riêng, chỉ đọc /api/state   # thư viện nằm trong van-phong/vendor
+          '/thu-3d': ('thu-3d.html', 'text/html; charset=utf-8'),                # bản thử sân khấu 3D, trang đứng riêng, chỉ đọc /api/state   # thư viện nằm trong van-phong/vendor
+          '/dang-nhap': ('dang-nhap.html', 'text/html; charset=utf-8')}          # đặt mật khẩu, đăng nhập, đổi mật khẩu, đăng xuất (may_chu/dang_nhap.py)
 
 
 def act(b):
@@ -262,6 +266,7 @@ def snapshot(since):
                     'so_tay': mc.quan_ly.SO_TAY if os.path.isfile(mc.quan_ly.SO_TAY) else '', 'tien_le': len(quan_ly.doc_tien_le(mc.quan_ly.TIEN_LE)),
                     'cho_chu': mc.quan_ly.QL['cho_chu'], 'qd': list(mc.quan_ly.QL['qd'])[-12:][::-1], 'hom_nay': [sum(c[0] for c in mc.quan_ly.ql_thong_ke()['ngay'].values()), sum(c[1] for c in mc.quan_ly.ql_thong_ke()['ngay'].values())]}
     try:
+        s['watch'] += mc.dang_nhap.can_de_y()
         s['watch'] += mc.ban.may_can_de_y()
         s['watch'] += mc.quan_ly.ql_can_de_y()
         s['watch'] += mc.quan_ly.bt_can_de_y()
@@ -309,17 +314,20 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _send(self, code, body, ctype):
+    def _send(self, code, body, ctype, them=()):
         self.send_response(code)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'SAMEORIGIN')     # trang lạ không lồng được trang điều hành vào khung để lừa bấm nút
+        for k, v in them:
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, code, obj):
-        self._send(code, json.dumps(obj, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
+    def _json(self, code, obj, them=()):
+        self._send(code, json.dumps(obj, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8', them)
 
     def do_GET(self):
         if self.headers.get('Host', '') not in ALLOWED_HOSTS:
@@ -327,6 +335,10 @@ class H(http.server.BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if u.path == '/api/ping':
             return self._json(200, {'ok': 1, 'app': 'thien-khu', 'org': TEN_CONG_TY})
+        if u.path == '/api/dang-nhap':
+            return self._json(200, mc.dang_nhap.tinh_trang(self.headers.get('Cookie', '')))
+        if u.path in mc.dang_nhap.TRANG_CAN_PHIEN and not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
+            return self._send(303, b'', 'text/plain', [('Location', '/dang-nhap')])
         if u.path == '/api/state':
             try:
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])
@@ -351,7 +363,7 @@ class H(http.server.BaseHTTPRequestHandler):
             raw = self.rfile.read(n)
         except Exception:
             raw = b''
-        if not ok or self.path not in ('/api/ask', '/api/act', '/api/skill'):
+        if not ok or self.path not in mc.dang_nhap.LENH_CAN_PHIEN + mc.dang_nhap.DUONG_DN:
             return self._send(403, b'forbidden', 'text/plain')
         try:
             body = json.loads(raw.decode('utf-8'))
@@ -359,6 +371,15 @@ class H(http.server.BaseHTTPRequestHandler):
                 body = {}
         except Exception:
             body = {}
+        if self.path in mc.dang_nhap.DUONG_DN:
+            try:
+                code, res, ck = mc.dang_nhap.xu_ly(self.path, body, self.headers.get('Cookie', ''))
+            except Exception:
+                logerr()
+                code, res, ck = 500, {'error': 'Máy host gặp lỗi khi đăng nhập.'}, None
+            return self._json(code, res, [('Set-Cookie', ck)] if ck else ())
+        if not mc.dang_nhap.duoc_lenh(self.path, self.headers.get('Cookie', ''), self.headers.get('X-Khoa-May', ''), body):
+            return self._json(401, {'error': 'Trang điều hành đã có mật khẩu: đăng nhập lại để làm việc này.'}, [('X-Can-Dang-Nhap', '1')])
         if self.path == '/api/skill':
             try:
                 res = mc.tro_ly.tai_ky_nang(body)

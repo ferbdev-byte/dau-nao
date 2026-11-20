@@ -2,7 +2,9 @@
 """Cửa MCP của máy chủ cho MausBot (và trợ lý khác chạy ngay trên máy host): xem tình hình, giao việc lớn qua quản lý, xem kế hoạch.
 
 Chạy theo stdio. Thêm vào MausBot ở Plugins → MCP servers → Add server: lệnh là python.exe, đối số là đường dẫn file này.
-Chỉ gọi máy chủ ở 127.0.0.1 (cổng DAUNAO_PORT, mặc định 8765), không mở cổng nào, không cần khoá hay mật khẩu.
+Chỉ gọi máy chủ ở 127.0.0.1 (cổng DAUNAO_PORT, mặc định 8765), không mở cổng nào.
+Khi người điều hành đã đặt mật khẩu cho trang điều hành, lệnh giao việc lớn gửi kèm khoá máy: máy chủ tự sinh khoá đó vào
+%APPDATA%\\TrungTam\\may.khoa lúc đặt mật khẩu, cửa đọc file mỗi lần gửi và không bao giờ in khoá ra. Khoá chỉ mở được lệnh plan.
 
 Khuôn khổ: việc lớn đi qua đầu não lập kế hoạch rồi quản lý duyệt theo C:\\Kho\\DIEU-LE.md, như việc người điều hành giao.
 Cửa này không giao thẳng cho bàn nào, không duyệt máy mới, không cấp mật khẩu Bàn Việc, không đọc nội dung giấy tờ,
@@ -16,6 +18,10 @@ import urllib.error
 import urllib.request
 
 PORT = int(os.environ.get('DAUNAO_PORT') or 8765)
+_APPDATA = os.environ.get('APPDATA', os.path.expanduser('~'))
+CONF_DIR = os.path.join(_APPDATA, 'TrungTam')          # cùng chỗ máy chủ giữ cấu hình (thienkhu/may_chu/nen.py)
+if not os.path.isdir(CONF_DIR) and os.path.isdir(os.path.join(_APPDATA, 'ThienKhu')):
+    CONF_DIR = os.path.join(_APPDATA, 'ThienKhu')
 GOC = 'http://127.0.0.1:%d' % PORT
 PHIEN_BAN = ('2025-06-18', '2025-03-26', '2024-11-05')
 _MO = urllib.request.build_opener(urllib.request.ProxyHandler({}))     # 127.0.0.1 không đi qua proxy nào
@@ -47,6 +53,16 @@ CONG_CU = [
 ]
 
 
+def khoa_may():
+    """Khoá máy của trang điều hành, hoặc chuỗi rỗng khi trang chưa có mật khẩu."""
+    try:
+        with open(os.path.join(CONF_DIR, 'may.khoa'), encoding='utf-8-sig') as f:
+            k = json.load(f).get('khoa')
+    except (OSError, ValueError, AttributeError):
+        return ''
+    return k if isinstance(k, str) else ''
+
+
 def goi(duong, body=None):
     """Gọi máy chủ ở 127.0.0.1 như trang điều hành gọi."""
     h = {'Accept': 'application/json'}
@@ -54,6 +70,9 @@ def goi(duong, body=None):
     if body is not None:
         data = json.dumps(body, ensure_ascii=False).encode('utf-8')
         h.update({'Content-Type': 'application/json', 'X-DauNao': '1', 'Origin': GOC})
+        k = khoa_may()
+        if k:
+            h['X-Khoa-May'] = k
     with _MO.open(urllib.request.Request(GOC + duong, data=data, headers=h, method='POST' if data is not None else 'GET'), timeout=30) as r:
         return json.loads(r.read().decode('utf-8'))
 
@@ -141,6 +160,10 @@ def dung_cong_cu(ten, a):
         return {'content': [{'type': 'text', 'text': 'Không có công cụ %s.' % ten}], 'isError': True}
     try:
         chu, loi = LAM[ten](a if isinstance(a, dict) else {})
+    except urllib.error.HTTPError as e:
+        chu, loi = ('Trang điều hành đã có mật khẩu mà cửa này chưa có khoá máy hợp lệ. Người điều hành đăng nhập trang điều hành '
+                    'trên máy host một lần để máy chủ sinh lại khoá máy, rồi giao lại.' if e.code == 401 else
+                    'Máy chủ từ chối yêu cầu (mã %d).' % e.code), True
     except (urllib.error.URLError, OSError, ValueError):
         chu, loi = 'Máy chủ không trả lời ở %s. Máy chủ Bảo Long Scrap có đang chạy trên máy host không?' % GOC, True
     return {'content': [{'type': 'text', 'text': chu}], 'isError': loi}

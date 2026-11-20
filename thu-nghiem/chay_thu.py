@@ -4,6 +4,7 @@
 Tạo hai nhân viên thử (Thu-1, Thu-2) và một kho tài liệu mẫu ngay trên máy chủ, chạy Bàn Việc thật với Claude thật cho hai người đó,
 giao việc qua đúng cổng trang điều hành dùng, rồi chấm từng bước. Xong thì dọn: mọi thứ đã tạo được chuyển vào _DAU-NAO\\Cho-xoa.
 Thêm --giu để giữ lại mà xem. Chỉ dùng thư viện chuẩn. Máy chủ phải đang chạy.
+Trang điều hành đã có mật khẩu thì lần gọi đầu bị từ chối, công cụ hỏi mật khẩu (không hiện lên màn hình) rồi đăng nhập như trang.
 """
 import datetime
 import json
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 KHO = os.environ.get('DAUNAO_KHO', r'C:\Kho')
@@ -21,13 +23,38 @@ TRAM = os.path.join(GOC, 'tram', 'tram.py')
 NGUOI = ('Thu-1', 'Thu-2')
 MAU = os.path.join(KHO, 'Luu-tru', 'Thu-mau')
 KQ = []
+PHIEN = {'cookie': ''}     # phiên đăng nhập trang điều hành, khi máy chủ đã có mật khẩu
 
 
 def goi(duong, than=None):
-    req = urllib.request.Request('http://127.0.0.1:%d%s' % (CONG, duong), data=json.dumps(than).encode() if than is not None else None,
+    for lan in (1, 2):
+        h = {'Content-Type': 'application/json', 'X-DauNao': '1'}
+        if PHIEN['cookie']:
+            h['Cookie'] = PHIEN['cookie']
+        req = urllib.request.Request('http://127.0.0.1:%d%s' % (CONG, duong), data=json.dumps(than).encode() if than is not None else None, headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            if e.code != 401 or e.headers.get('X-Can-Dang-Nhap') != '1' or lan == 2:
+                raise
+        dang_nhap()
+
+
+def dang_nhap():
+    import getpass
+    mk = getpass.getpass('Trang điều hành đã có mật khẩu. Gõ mật khẩu của người điều hành: ')
+    req = urllib.request.Request('http://127.0.0.1:%d/api/dang-nhap' % CONG, data=json.dumps({'mat_khau': mk}).encode(),
                                  headers={'Content-Type': 'application/json', 'X-DauNao': '1'})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode('utf-8'))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            PHIEN['cookie'] = (r.headers.get('Set-Cookie') or '').split(';', 1)[0]
+    except urllib.error.HTTPError as e:
+        try:
+            loi = json.loads(e.read().decode('utf-8')).get('error')
+        except (ValueError, AttributeError):
+            loi = None
+        sys.exit('Không đăng nhập được: %s' % (loi or e.code))
 
 
 def cho(dieu_kien, giay, nhip=5):
