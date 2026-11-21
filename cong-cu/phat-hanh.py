@@ -130,12 +130,18 @@ def main():
     if tram.PHIEN_BAN <= dang:
         print('Bản trong mã chưa lớn hơn bản đang phát hành: tăng PHIEN_BAN và ghi THAY_DOI trong tram/tram.py trước.')
         return 1
+    if not os.path.isfile(os.path.join(REPO, 'app', 'may-chu.txt')) and not os.path.isfile(os.path.join(REPO, 'app', 'BanViec-Bao-Long-Scrap.zip')):
+        print('Chưa có app\\may-chu.txt (mã thiết bị Syncthing của máy chủ, đi trong gói cài cho máy mới). Mở Syncthing của máy chủ, '
+              'Actions > Show ID, chép mã đó vào app\\may-chu.txt rồi chạy lại. Chưa phát hành gì.')
+        return 1
     exe = dung()
     if not exe:
         print('Dựng BanViec.exe không được. Chạy python tram/dong_goi.py để xem lỗi.')
         return 1
     print('đã dựng', exe, bam(exe)[:12])
-    if not o.khong_thu:
+    if not dang and not o.khong_thu:
+        print('Kho này chưa có bản Bàn Việc nào đang phát hành (máy chủ mới hay vừa dựng lại): không có bản cũ để thử cập nhật, bỏ bước thử.')
+    elif not o.khong_thu:
         import thu_cap_nhat
         dat, tong = thu_cap_nhat.thu(exe, o.kho)
         if dat != tong:

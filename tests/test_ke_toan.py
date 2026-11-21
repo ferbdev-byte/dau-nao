@@ -279,24 +279,30 @@ class KeToan(unittest.TestCase):
         from thienkhu.phong.thu_kho import ThuKho
         goi, bao, dich = [], [], [(None, False, None)]
         tk = ThuKho('C:\\Kho', dich=lambda: dich[0], nhat_ky=os.path.join(TMP, 'rclone-thu', 'backup.log'), remote='saoluu', bo_qua=('*cookie*',),
-                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append((loai, chu)), nhan=lambda chu: None, bao_loi=lambda: None)
+                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append((loai, chu)), nhan=lambda chu: None, bao_loi=lambda: None,
+                    remote_ma='saoluu-ma', ds_remote=lambda: {'saoluu': 'drive', 'saoluu-ma': 'crypt'})
         self.assertIn('Chưa cài rclone', tk.sao_luu()['error'])
         dich[0] = ('rclone.exe', False, None)
         self.assertIn('Chưa có nơi nhận', tk.sao_luu()['error'])
-        self.assertEqual(tk.kiem(None, 100.0), {'installed': True, 'last': None, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': ''})
+        t = tk.kiem(None, 100.0)
+        self.assertEqual({k: t[k] for k in ('installed', 'last', 'cloud', 'ext', 'running', 'noi', 'tu_dong', 'tiep', 'dich', 'thu')},
+                         {'installed': True, 'last': None, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'tu_dong': False, 'tiep': None, 'dich': {}, 'thu': None})
         dich[0] = ('rclone.exe', True, ('E:\\', 'SAOLUU'))
         self.assertFalse(tk.kiem(None, 120.0)['cloud'])                                 # dò nơi nhận mỗi phút một lần
         self.assertEqual(tk.kiem(None, 200.0)['ext'], 'SAOLUU')
-        self.assertIn('cloud và ổ ngoài SAOLUU', tk.sao_luu(auto=True)['msg'])
+        self.assertIn('error', tk.sao_luu(auto=True))                                   # lịch đêm chưa bật, chưa thử khôi phục: không tự chép
+        self.assertIn('Google Drive và ổ ngoài SAOLUU', tk.sao_luu()['msg'])
         for _ in range(100):
             if bao:
                 break
             time.sleep(0.02)
-        self.assertEqual([x[:4] for x in goi], [['rclone.exe', 'copy', 'C:\\Kho', 'saoluu:Kho'], ['rclone.exe', 'copy', 'C:\\Kho', 'E:\\SaoLuu\\Kho']])
+        self.assertEqual([x[:4] for x in goi], [['rclone.exe', 'copy', 'C:\\Kho', 'saoluu-ma:Kho'], ['rclone.exe', 'copy', 'C:\\Kho', 'E:\\SaoLuu\\Kho']])
         self.assertIn('--backup-dir', goi[0])                                           # bản cũ của file bị ghi đè được giữ lại
-        self.assertIn('*cookie*', goi[0])
+        with open(goi[0][goi[0].index('--filter-from') + 1], encoding='utf-8') as f:
+            self.assertIn('- *cookie*', f.read().splitlines())
         self.assertEqual(bao[0][0], 'backup')
-        self.assertIn('tự động 22h: cloud xong, ổ ngoài SAOLUU xong', bao[0][1])
+        self.assertIn('Phòng Sao Lưu chép kho: Google Drive xong (', bao[0][1])
+        self.assertIn('; ổ ngoài xong (', bao[0][1])
         self.assertFalse(tk.khoa.locked())
 
     def test_thu_kho_noi_google_drive_qua_trinh_duyet_tren_may_chu(self):
@@ -316,7 +322,8 @@ class KeToan(unittest.TestCase):
                 dich[0] = ('rclone.exe', True, None)          # rclone đã ghi remote vào cấu hình của nó
             return ket['ma']
         tk = ThuKho('C:\\Kho', dich=lambda: dich[0], nhat_ky=os.path.join(TMP, 'rclone-thu', 'backup.log'), remote='saoluu', bo_qua=(),
-                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append(chu), nhan=lambda chu: None, bao_loi=lambda: None, chay_noi=chay_noi)
+                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append(chu), nhan=lambda chu: None, bao_loi=lambda: None, chay_noi=chay_noi,
+                    remote_ma='saoluu-ma', oauth=lambda: ('dung', ('123-abc.apps.googleusercontent.com', 'GOCSPX-thu12345')))
 
         def cho_xong():
             for _ in range(150):
@@ -331,8 +338,9 @@ class KeToan(unittest.TestCase):
         self.assertIn('Đang chờ đăng nhập', tk.noi_drive()['error'])                    # mỗi lúc một lượt đăng nhập
         ket['cho'].set()
         tt = cho_xong()
-        self.assertEqual((tt['noi'], tt['cloud'], tt['noi_link']), ('xong', True, ''))
-        self.assertEqual(goi[0], ['rclone.exe', 'config', 'create', 'saoluu', 'drive', 'scope=drive.file'])   # chỉ xin quyền với file do chính rclone đưa lên
+        self.assertEqual((tt['noi'], tt['goc'], tt['cloud'], tt['noi_link']), ('xong', True, False, ''))      # đã nối, chưa có khoá mã hoá: chưa chép gì lên
+        self.assertEqual(goi[0], ['rclone.exe', 'config', 'create', 'saoluu', 'drive', 'scope=drive.file',      # chỉ xin quyền với file do chính rclone đưa lên,
+                                  'client_id=123-abc.apps.googleusercontent.com', 'client_secret=GOCSPX-thu12345'])   # bằng ứng dụng Google của công ty
         self.assertEqual(goi[1], ['rclone.exe', 'lsd', 'saoluu:'])                       # hỏi Drive một lần cho chắc là vào được
         self.assertIn('đã nối Google Drive', bao[-1])
         self.assertIn('đã nối rồi', tk.noi_drive()['msg'])
@@ -1027,12 +1035,13 @@ class ToaCoSan(unittest.TestCase):
         from thienkhu.phong.thu_ky import ThuKy
         L = lambda *a: datetime.datetime(*a).timestamp()       # noqa: E731
         tk = ThuKho('C:\\Kho', dich=lambda: (None, False, None), nhat_ky='x', remote='r', bo_qua=(), chay=None, bao=None, nhan=None, bao_loi=None, gio=(22, 0))
-        co = {'cloud': True, 'ext': None}
+        co = {'cloud': True, 'ext': None, 'dich': {'cloud': {'lich': True}}}         # nơi nhận đã thử khôi phục đạt và người điều hành đã bật tự động
+        self.assertEqual(tk.hen(dict(co, dich={'cloud': {'lich': False}}), L(2026, 11, 16, 22, 1)), [])
         self.assertEqual(tk.hen(co, L(2026, 11, 17, 21, 59)), [])
         self.assertEqual(tk.hen(co, L(2026, 11, 17, 22, 1)), ['sao-luu-tu-dong'])
         self.assertEqual(tk.hen(co, L(2026, 11, 17, 22, 3)), [])                                # mỗi ngày một lần
-        self.assertEqual(tk.hen({'cloud': False, 'ext': None}, L(2026, 11, 18, 22, 0)), [])    # chưa có nơi nhận thì thôi
-        self.assertIn('Máy chủ tự sao lưu lúc 22h.', tk.the({'installed': True, 'last': None, 'cloud': True}, L(2026, 11, 17, 9, 0))['detail'])
+        self.assertEqual(tk.hen({'cloud': False, 'ext': None, 'dich': {}}, L(2026, 11, 18, 22, 0)), [])    # chưa có nơi nhận thì thôi
+        self.assertIn('Sao lưu tự động lúc 22h đang tắt', tk.the({'installed': True, 'last': None, 'cloud': True}, L(2026, 11, 17, 9, 0))['detail'])
         da = []
         ky = ThuKy('x', 'C:\\Kho', 'Cty', human=None, nhay_cam=None, sact=None, gio=(7, 35), gio_nhac=(17, 0),
                    lap=lambda auto: da.append(('lap', auto)) or 'Bao-cao-2026-11-17.md', nhac=lambda: da.append('nhac'), san_sang=lambda: True)

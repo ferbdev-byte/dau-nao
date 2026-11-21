@@ -65,6 +65,8 @@ def update_apply(auto=False):
             return {'error': 'Mã trên máy host đang có sửa đổi chưa lưu vào git nên không tự cập nhật.'}
         if not u['behind']:
             return {'msg': 'Phần mềm đang ở bản mới nhất (%s).' % u['head']}
+        if mc.sao_luu.THU_KHO.ban():       # khởi động lại giữa lượt chép thì lượt đó dở dang: chờ xong rồi cập nhật
+            return {'error': 'Phòng Sao Lưu đang chép hay đang thử khôi phục; cập nhật sau khi xong lượt này.'}
         old = git('rev-parse', 'HEAD')[1]
         if git('merge', '--ff-only', 'origin/main')[0] != 0:
             return {'error': 'Không kéo được bản mới (không tiến thẳng được từ bản hiện tại).'}

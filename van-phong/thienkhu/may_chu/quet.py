@@ -73,7 +73,7 @@ def diff(prev, cur):
         verb = {'file_add': 'file mới', 'file_mod': 'vừa sửa', 'file_del': 'đã xóa'}[kind]
         tail = '' if kind == 'file_del' else ' (' + human(size) + ')'
         emit(kind, '%s: %s “%s”%s' % (where, verb, name, tail), owner=owner, name=name)
-        if kind == 'file_add' and sensitive(name):
+        if kind == 'file_add' and sensitive_path(rel.split(os.sep)):
             emit('cookie', 'File tên nghi chứa cookie, mật khẩu hoặc token vừa vào kho giấy tờ: ' + rel + '. Nên chuyển sang kho mật khẩu riêng', name=name)
 
 
@@ -100,7 +100,7 @@ def stats(cur):
         if mt >= mid:
             today += 1
             hourly[datetime.datetime.fromtimestamp(mt).hour] += 1
-        if sensitive(parts[-1]):
+        if sensitive_path(parts):     # cả tên thư mục: "Mật khẩu\\gmail.txt" cũng tính
             cookie += 1
         if parts[0].lower() == 'nhan-vien' and len(parts) >= 3 and parts[1] in per:
             u = per[parts[1]]
