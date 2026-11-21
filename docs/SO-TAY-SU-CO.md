@@ -23,7 +23,7 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 1. Xoá nhầm trong ba mươi ngày qua: người đó tự lấy lại trong Bàn Việc, trang Giấy tờ, mục File đã xoá, bấm Lấy lại. File về đúng chỗ cũ.
 2. Ghi đè nhầm, hay file không có trong mục đó: kho giữ bản cũ 90 ngày trong `C:\Kho\Nhan-vien\<Tên>\.stversions`: phòng Đồng Bộ tự bật cho mọi thư mục nhân viên. Tìm file ở đó, tên có kèm ngày giờ.
 3. Chép bản cũ ra chỗ khác cho nhân viên xem trước. Không ghi đè thẳng vào thư mục của họ.
-4. Quá 90 ngày thì lấy từ bản sao lưu, xem `HUONG-DAN-SAO-LUU.md`, mục Thử khôi phục.
+4. Quá 90 ngày thì lấy từ bản sao lưu: `HUONG-DAN-SAO-LUU.md`, mục Bản cũ và khôi phục theo ngày. Người điều hành tự làm, khôi phục ra `Cho-xoa` trước.
 
 ## Một nhân viên sắp nghỉ, tài liệu nằm trên Google Drive riêng
 
@@ -41,7 +41,7 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 1. Ngắt ngay máy đó: trong Syncthing trên máy host, bấm vào thiết bị, chọn Pause.
 2. Không xoá gì trong kho. File bị mã hoá đã về kho thì bản sạch vẫn nằm trong `.stversions`.
-3. Kiểm tra bản sao lưu gần nhất còn sạch không trước khi lượt sao lưu 22h chạy. Nếu chưa chắc, tạm dừng máy chủ để nó không sao lưu đè.
+3. Bấm **Tắt sao lưu tự động** ở toà Sao Lưu cho tới khi xử lý xong. Sao lưu không ghi đè mất bản sạch (bản bị thay chuyển vào `Kho-cu/<ngày-giờ>`), nhưng tắt thì bản sao lưu không lẫn thêm tệp hỏng.
 4. Chỉ ghép lại máy đó sau khi đã cài lại sạch.
 
 ## Nhân viên nghỉ việc hoặc đổi máy
@@ -104,6 +104,52 @@ bấm hình người ở góc trên bên phải trang điều hành, chọn "M�
 2. Mở lại http://127.0.0.1:8765/dang-nhap và đặt mật khẩu mới. Không cần khởi động lại máy chủ.
 
 Trang báo "Không đọc được file mật khẩu" (file hỏng) thì cũng làm hai bước này. Ai làm được bước 1 là người đã vào được tài khoản Windows của máy host, nên giữ mật khẩu Windows riêng cho người điều hành.
+
+## Sao lưu báo hỏng, quá hạn hay thử khôi phục không đạt
+
+Toà Sao Lưu và mục Cần để ý ghi lý do riêng cho từng nơi nhận. Nhật ký chi tiết: `C:\rclone\backup.log`.
+
+| Báo | Làm gì |
+|---|---|
+| Mất mạng hoặc không tới được Google | Kiểm tra mạng của máy host, rồi bấm **Sao lưu lại**. |
+| Google Drive của tài khoản sao lưu đã đầy | Xem dung lượng ở drive.google.com của tài khoản sao lưu. Mua thêm dung lượng; không xoá tay thư mục `Kho` hay `Kho-cu`. |
+| Google Drive không còn cho phép | Đăng nhập hết hạn hay ứng dụng bị gỡ quyền: toà Cloud → **Ngắt Google Drive** (bấm hai lần) → **Đăng nhập Google Drive** lại bằng đúng tài khoản sao lưu. Ứng dụng Google riêng còn ở Testing thì đưa lên In production. |
+| Google tạm giới hạn số lần gọi | Thường tự hết; lượt sau chạy lại. |
+| Không thấy ổ ngoài / ổ ngoài đã đầy | Cắm lại ổ nhãn `SAOLUU`, hay thay ổ lớn hơn. |
+| Bị ngắt khi máy chủ khởi động lại | Không biết lượt đó xong chưa: bấm **Sao lưu ngay**. |
+| Quá 6 giờ chưa chép xong | Xem `backup.log` tệp nào chậm; thường là mạng yếu hay tệp rất lớn. |
+| Đã hơn một ngày chưa sao lưu | Máy host tắt lúc 22h hay lượt gần nhất hỏng: bấm **Sao lưu ngay**. |
+| Thử khôi phục không đạt | Mở thư mục `Cho-xoa\thu-khoi-phuc\<ngày-giờ>` xem tệp nào lệch hay không về được. Chưa tìm ra lý do thì giữ sao lưu tự động tắt, bấm **Sao lưu ngay** rồi thử lại. |
+| Đã nối Google Drive nhưng chưa có khoá mã hoá | Drive chỉ nhận dữ liệu đã mã hoá. Trong cửa sổ cmd thường trên máy host: `cd /d C:\Kho\_DAU-NAO` rồi `python cong-cu\khoa-sao-luu.py tao` (`HUONG-DAN-SAO-LUU.md`, mục Mã hoá). Máy host vừa dựng lại thì dùng `nhap` với khoá cũ, không dùng `tao`. |
+| Remote mã hoá không phải loại crypt | Ai đó tạo nhầm `saoluu-ma`. Xem `rclone listremotes --long` trong cmd thường; báo người phụ trách kỹ thuật. Máy chủ không chép gì lên Drive cho tới khi sửa xong. |
+| Mất quyền quanh ngày thứ 7 sau khi nối | Ứng dụng Google còn ở chế độ Testing: Google Auth Platform → Audience → **Publish app**, rồi **Ngắt Google Drive** và đăng nhập lại. |
+| Thử khôi phục không đạt: kiểm toàn bộ có tệp lệch hay thiếu | Đừng bật sao lưu tự động. Bấm **Sao lưu ngay** rồi thử lại; vẫn lệch thì xem `backup.log` (dòng ERROR của lệnh cryptcheck hay check) và báo người phụ trách kỹ thuật. |
+| Thử khôi phục không đạt: số tệp mã hoá và số tệp giải mã được không khớp | Trong `BaoLong-MaHoa` trên Drive có tệp không giải mã được bằng khoá hiện tại, hoặc remote `saoluu-ma` không bọc đúng `saoluu:BaoLong-MaHoa`. Không xoá gì; báo người phụ trách kỹ thuật. |
+| Nối lại Drive xong, sao lưu tự động không chép lên Drive | Đúng như thiết kế: nối lại thì phải thử lại. Bấm **Thử khôi phục**; đạt thì đêm đó chép tiếp. |
+| `khoa-sao-luu.py tao` báo Drive đã có bản sao lưu mã hoá | Đang dựng lại máy host: chạy `nhap` và gõ khoá đã cất. Mất khoá thì xem `HUONG-DAN-SAO-LUU.md`, mục Mất khoá và Đổi khoá; không xoá thư mục cũ trên Drive. |
+| `khoa-sao-luu.py kiem --khoi-phuc` báo thư mục nằm trong kho hay thư mục Syncthing | Khôi phục ra một thư mục trống ngoài kho (ví dụ `D:\KhoiPhuc`), rồi chép từ đó theo `PHUC-HOI-HOST.md`. |
+
+Không xoá bản sao lưu để "chép lại cho sạch", không chạy `rclone dedupe`, `delete`, `purge`, `sync` lên thư mục sao lưu: bản cũ là thứ để khôi phục.
+
+## Bản rõ (không mã hoá) trên Google Drive
+
+Máy chủ bản này chỉ chép lên Drive qua remote mã hoá, nên thư mục `Kho` hay `Kho-cu` ở gốc Drive sao lưu là do một bản cũ hay do người chạy rclone bằng tay. Đó là hồ sơ công ty để đọc được trên mạng:
+
+1. Không chép thêm gì bằng tay. Báo người phụ trách kỹ thuật.
+2. Kiểm bản mã hoá vẫn đủ: **Thử khôi phục** phải đạt.
+3. Người điều hành tự xoá thư mục bản rõ trên trang drive.google.com của tài khoản sao lưu (Claude và máy chủ không xoá), rồi dọn cả Thùng rác của Drive.
+
+## Cấu hình rclone lạc chỗ
+
+Mục Cần để ý "Có chỗ giữ cấu hình rclone không phải của máy chủ" kê đường dẫn tệp `rclone.conf` nằm sai chỗ (vùng ảo hoá của ứng dụng Claude, cạnh `rclone.exe`, thư mục nhà) hay tên remote lạ trong cấu hình của máy chủ. Những chỗ đó có thể còn giữ mã truy cập Google mà không ai trông. Máy chủ chỉ biết chúng có, không đọc, không xoá.
+
+1. Vào [myaccount.google.com/permissions](https://myaccount.google.com/permissions) của tài khoản Google đã từng dùng với rclone, gỡ mục **rclone** (không gỡ ứng dụng Google riêng của công ty). Gỡ ở Google trước thì mã trong tệp hết dùng được, kể cả khi đã bị chép đi.
+2. Người điều hành tự xoá tệp đó (remote lạ: `rclone config delete <tên>` trong cửa sổ cmd thường).
+3. Mục "Máy chủ đang chạy trong vùng ảo hoá" (mức nặng): máy chủ bị mở từ trong ứng dụng Claude. Tắt máy chủ, mở lại bằng lính canh từ Explorer (hoặc khởi động lại máy host). Không đăng nhập Google Drive khi mục này còn.
+
+## Máy host hỏng hay mất
+
+Làm theo `docs/PHUC-HOI-HOST.md`: mã từ GitHub, dữ liệu từ bản sao lưu (cần tài khoản Google sao lưu, `google-oauth.json` và khoá sao lưu đã cất), bí mật từ trình quản lý mật khẩu. Đừng chép bản sao lưu đè lên `Chung` hay thư mục của bàn còn máy rồi mới mở Syncthing: để trống, máy nhân viên tự đưa về (bước 5-6).
 
 ## Kiểm thử sau khi sửa mã
 

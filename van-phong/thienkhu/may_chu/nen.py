@@ -71,12 +71,16 @@ ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.x
 NOTIFY_CFG = os.path.join(CONF_DIR, 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
 REMOTE = str(conf('remote_sao_luu', 'THIENKHU_REMOTE', 'saoluu'))
 EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup')
-BK_EXCL = ('.stversions/**', '.stfolder/**', '_DAU-NAO/.git/**', '*cookie*', '*Cookie*', '*password*', '*Password*', '*passwd*',
-           '*mat-khau*', '*matkhau*', '*mat_khau*', '*mật khẩu*', '*Mật khẩu*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx')
-RCLONE_LOG = r'C:\rclone\backup.log'
+RCLONE_LOG = str(conf('nhat_ky_rclone', 'THIENKHU_RCLONE_LOG', r'C:\rclone\backup.log'))   # đổi được để diễn tập một máy chủ thứ hai trên cùng máy
 # Tai lieu Google Docs cua cong ty keo ve kho moi dem (thienkhu/phong/drive.py). Lan dang nhap rieng, chi doc, cat duoi mot ten remote khac voi remote sao luu.
 REMOTE_TL = str(conf('remote_tai_lieu', 'THIENKHU_REMOTE_TL', 'tailieu'))
 REMOTE_TL = REMOTE_TL if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TL) and REMOTE_TL != REMOTE else 'tailieu'
+# Mã hoá bản sao lưu cloud (rclone crypt) là BẮT BUỘC: mọi thứ lên Google Drive đi qua remote crypt này, bọc "<REMOTE>:BaoLong-MaHoa".
+# Người điều hành tạo nó bằng cong-cu/khoa-sao-luu.py (khoá sinh ngẫu nhiên, chỉ hiện trên màn hình của người điều hành). Không có cách tắt:
+# đặt rỗng hay sai dạng thì dùng tên mặc định, và chưa có remote crypt mang tên đó thì không có gì được chép lên cloud.
+REMOTE_MA = str(conf('remote_sao_luu_ma', 'THIENKHU_REMOTE_MA', 'saoluu-ma'))
+REMOTE_MA = REMOTE_MA if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_MA) and REMOTE_MA not in (REMOTE, REMOTE_TL) else 'saoluu-ma'
+THU_MUC_MA = 'BaoLong-MaHoa'     # thư mục trên Drive (của remote sao lưu) chứa dữ liệu đã mã hoá
 DRIVE_AT = hhmm('gio_keo_drive', '21:30')
 try:
     DRIVE_LAP = max(0, min(720, int(conf('drive_lap_phut', 'THIENKHU_DRIVE_LAP', 15)))) * 60     # trong gio lam keo lai moi chung nay phut; 0 thi chi keo moi dem
@@ -115,11 +119,36 @@ VAI_CHUNG = os.path.join(KHO, 'Chung', 'Claude', 'vai')   # vai cua tac nhan, co
 LOG_DIR = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')  # nhat ky ben: moi su kien mot dong, nam trong kho de duoc sao luu
 HUB = hop_thu.TEN  # hop thu giua trung tam va Claude cua tung nguoi: viec-moi, dang-lam, viec-xong, trang-thai
 KHO_RULE = '//' + KHO[0].lower() + KHO[2:].replace('\\', '/').rstrip('/')
+# Tên giống bí mật: so sau khi bỏ dấu và về chữ thường (sensitive), nên "Mật Khẩu", "MAT-KHAU", "mật_khẩu" là một. Một danh sách dùng chung
+# cho cảnh báo trên trang, bộ lọc sao lưu và hàng rào đọc của Claude.
 SENS = ('cookie', 'password', 'passwd', 'mat khau', 'mat-khau', 'matkhau', 'mat_khau', 'token', 'secret', 'credential',
-        'session', '.env', 'id_rsa', '.pem', '.pfx', '.kdbx', '2fa', 'private key', 'private-key')
-SENS_GLOBS = ('*cookie*', '*Cookie*', '*COOKIE*', '*password*', '*Password*', '*passwd*', '*token*', '*Token*', '*secret*',
-              '*Secret*', '*credential*', '*session*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx', '*mat-khau*',
-              '*matkhau*', '*mat_khau*', '*mat khau*', '*mật khẩu*', '*Mật khẩu*', '*2fa*')
+        'session', '.env', 'id_rsa', '.pem', '.pfx', '.kdbx', '2fa', 'private key', 'private-key', 'private_key', 'privatekey',
+        'api key', 'api-key', 'api_key', 'apikey', 'rclone.conf', 'id_ed25519', 'id_ecdsa', 'id_dsa', 'google-oauth', 'netrc')
+SENS_DUOI = ('.khoa', '.key', '.p12', '.ppk', '.keystore', '.jks')      # đuôi của tệp khoá
+# Thư mục hệ thống giữ mã băm mật khẩu Bàn Việc (_hop-thu\tai-khoan do máy chủ cấp, _hop-thu\mat-khau do Bàn Việc ghi): không phải tệp lạ
+# tên giống bí mật nên không cảnh báo; sao lưu có luật riêng cho chúng (cloud không chép, ổ ngoài chép).
+SENS_HE_THONG = (('_hop-thu', 'tai-khoan'), ('_hop-thu', 'mat-khau'))
+_SENS_VIET = ('mật khẩu', 'mật-khẩu', 'mật_khẩu', 'mậtkhẩu')
+
+
+def _hoa_thuong(k):
+    return {k, k.lower(), k.upper(), k.capitalize(), k.title()}
+
+
+# Dạng glob của cùng danh sách, cho nơi chỉ so được theo mẫu: hàng rào đọc của Claude (phân biệt hoa thường nên kê đủ dạng) và luật rclone
+# (rclone chạy --ignore-case). Glob không bỏ dấu được và chỉ xét tên tệp, nên sao lưu còn tự quét kho bằng sensitive_path trước mỗi lượt.
+SENS_GLOBS = tuple(sorted({'*%s*' % b for k in SENS + _SENS_VIET for b in _hoa_thuong(k)} | {'*' + b for d in SENS_DUOI for b in _hoa_thuong(d)}))
+# Sao lưu chép gì (bộ lọc rclone theo thứ tự: luật đầu tiên khớp thì dùng, không khớp luật nào thì chép; không phân biệt hoa thường).
+# Bỏ: thư mục riêng của Syncthing và của Claude Code (trừ .claude\settings.json: hàng rào quyền của Claude trong kho, không ở đâu khác), tệp tạm; thứ dựng lại được bằng cong-cu/phat-hanh.py (Bàn Việc, rclone cho các bàn, bản
+# cập nhật trong hộp thư từng bàn); tệp mục lục đang mở (chép bản chụp muc-luc-anh.db thay vào); tệp tên giống bí mật; trong _DAU-NAO chỉ chép
+# dữ liệu chạy (Nhat-ky, Bao-cao, tệp ở gốc như cau-hinh.json): mã đã nằm trên GitHub, app (OCR, bản dựng) và Cho-xoa không phải hồ sơ.
+# Phân loại đầy đủ và lý do: docs/PHUC-HOI-HOST.md.
+BK_TAI_TAO = ('/Chung/Claude/tram/**', '/Chung/Claude/cong-cu/**', '_hop-thu/cap-nhat/**')
+BK_LOC = ('.stversions/**', '.stfolder/**', '+ /.claude/settings.json', '+ /Nhan-vien/*/.claude/settings.json', '.claude/**', '*.partial', '~$*') + BK_TAI_TAO + ('/_DAU-NAO/Nhat-ky/muc-luc.db*',) + SENS_GLOBS \
+    + ('+ /_DAU-NAO/Nhat-ky/**', '+ /_DAU-NAO/Bao-cao/**', '+ /_DAU-NAO/*', '- /_DAU-NAO/**')
+# Riêng cloud bỏ thêm, trước mọi luật khác: kho mật và mã băm mật khẩu Bàn Việc (cả bản máy chủ cấp lẫn bản người dùng tự đặt) không lên mạng.
+# Ổ ngoài vẫn giữ.
+BK_LOC_CLOUD = ('/Luu-tru/Mat/**', '_hop-thu/tai-khoan/**', '_hop-thu/mat-khau/**')
 # Claude tra loi cau hoi chi duoc doc trong kho, va khong duoc doc file co ten giong bi mat
 # Khong cap Grep: Grep doc duoc noi dung file ngoai kho
 ASK_ALLOW = 'Read(%s/**),Glob' % KHO_RULE
@@ -139,9 +168,19 @@ ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
 
 
 def sensitive(name):
+    """Một tên (tệp hay thư mục) có giống tên chứa bí mật không: không phân biệt hoa thường, bỏ dấu tiếng Việt."""
     n = unicodedata.normalize('NFD', name.lower())
     n = ''.join(c for c in n if unicodedata.category(c) != 'Mn').replace('đ', 'd')
-    return any(k in n for k in SENS)
+    return any(k in n for k in SENS) or n.endswith(SENS_DUOI)
+
+
+def sensitive_path(parts):
+    """Một đường dẫn trong kho (danh sách các phần) có phần nào tên giống bí mật không: cả tên thư mục, vì "Mật khẩu\\gmail.txt" cũng là bí mật.
+    Thư mục hệ thống của Bàn Việc (SENS_HE_THONG) thì không tính: chúng có luật sao lưu riêng."""
+    thap = [str(p).lower() for p in parts]
+    if any((thap[i], thap[i + 1]) in SENS_HE_THONG for i in range(len(thap) - 1)):
+        return False
+    return any(sensitive(str(p)) for p in parts)
 
 
 lock = threading.Lock()
