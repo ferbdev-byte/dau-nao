@@ -45,16 +45,17 @@ NGHIEP_VU = ('Nhan-vien/An/Hop dong 01.docx', 'Nhan-vien/An/Ke-toan/so-quy-11.xl
              'Chung/Claude/CLAUDE.md', 'Chung/Claude/tram.py', 'Luu-tru/_Drive/Cong ty/HĐ mua bán phế liệu.docx', 'Luu-tru/_Ke-toan/An/so.xlsx',
              'DIEU-LE.md', 'SO-TAY.md', '_MausBot/CLAUDE.md', '_DAU-NAO/Nhat-ky/su-kien-2026-11.jsonl', '_DAU-NAO/Nhat-ky/ke-hoach/kh1.json',
              '_DAU-NAO/Nhat-ky/quyet-dinh.jsonl', '_DAU-NAO/Nhat-ky/an-giang.json', '_DAU-NAO/Bao-cao/Bao-cao-2026-11-20.md', '_DAU-NAO/cau-hinh.json',
-             '_DAU-NAO/doi-hinh.md')
+             '_DAU-NAO/doi-hinh.md', '.claude/settings.json', 'Nhan-vien/An/.claude/settings.json')     # settings.json: hàng rào quyền của Claude trong kho
 CHI_O_NGOAI = ('Luu-tru/Mat/hop-dong-rieng.pdf', 'Nhan-vien/An/_hop-thu/tai-khoan/0001.json', 'Nhan-vien/An/_hop-thu/mat-khau/0001.json')
 TAI_TAO = ('Chung/Claude/tram/Tram.exe', 'Chung/Claude/tram/phien-ban.json', 'Chung/Claude/cong-cu/rclone.exe', 'Chung/Claude/cong-cu/rclone.json',
            'Nhan-vien/An/_hop-thu/cap-nhat/Tram.exe', '_DAU-NAO/van-phong/server.py', '_DAU-NAO/app/ocr-vi/x.py', '_DAU-NAO/.git/HEAD',
-           '_DAU-NAO/Nhat-ky/muc-luc.db', '.claude/settings.json', 'Nhan-vien/An/.claude/settings.local.json')
+           '_DAU-NAO/Nhat-ky/muc-luc.db', 'Nhan-vien/An/.claude/settings.local.json', 'Nhan-vien/An/.claude/skills/bao-gia/SKILL.md',
+           '.claude/skills/so-quy/SKILL.md')
 BI_MAT = ('Nhan-vien/An/Mật Khẩu/gmail.txt', 'Nhan-vien/An/MẬT-KHẨU ngân hàng.txt', 'Nhan-vien/An/mat_khau.txt', 'Nhan-vien/An/TOKEN.TXT',
           'Nhan-vien/An/Cookies.json', 'Nhan-vien/An/sepay.KHOA', 'Nhan-vien/An/Private Key.pem', 'Chung/rclone.conf', 'Chung/id_ed25519',
           'Luu-tru/_Drive/x/API-KEY.txt', '_DAU-NAO/Nhat-ky/cookie-cu.json', 'Nhan-vien/An/google-oauth.json')
 TAM = ('Nhan-vien/An/~$Hop dong 01.docx', 'Nhan-vien/An/x.partial', 'Nhan-vien/An/.stversions/a~20261120.docx', 'Chung/.stfolder/dau',
-       '_DAU-NAO/Cho-xoa/a.txt')
+       '_DAU-NAO/Cho-xoa/a.txt', '_DAU-NAO/Cho-xoa/wt/.claude/settings.json')
 HE_THONG = ('_DAU-NAO/Nhat-ky/kiem-sao-luu.txt', '_DAU-NAO/Nhat-ky/kiem-sao-luu.sha256', '_DAU-NAO/Nhat-ky/muc-luc-anh.db',
             '_DAU-NAO/Nhat-ky/sao-luu.json')      # phòng tự ghi mỗi lượt: có trong bản sao lưu
 
@@ -224,6 +225,9 @@ class SaoLuuThat(unittest.TestCase):
         tk = self.tao()
         tk.sao_luu()
         self.assertIn('Google Drive xong', self.cho(1))
+        time.sleep(1.2)
+        tk.sao_luu()                                         # lượt hai: sổ trong bản sao lưu chỉ biết lượt một (sổ nằm trong chính bản sao lưu)
+        self.assertIn('Google Drive xong', self.cho(2))
         # mất máy host: dựng lại kho trên máy mới chỉ từ bản sao lưu và khoá
         moi = os.path.join(self.goc, 'May-moi', 'Kho')
         p = self.kiem_khoa(KHOA, '--khoi-phuc', moi)
@@ -231,7 +235,8 @@ class SaoLuuThat(unittest.TestCase):
         self.assertIn('ĐẠT: đã khôi phục', p.stdout.decode('utf-8'))
         goc_ds, moi_ds = self.ds(self.kho), self.ds(moi)
         for rel, h in moi_ds.items():
-            self.assertEqual(goc_ds.get(rel), h, rel)                                     # từng tệp khôi phục đúng mã băm SHA-256 của bản gốc
+            if rel != HE_THONG[-1]:                                                       # sổ sao lưu ghi lượt hai sau khi đã chép: bản trong sao lưu cũ hơn
+                self.assertEqual(goc_ds.get(rel), h, rel)                                 # từng tệp khôi phục đúng mã băm SHA-256 của bản gốc
         for rel in NGHIEP_VU + HE_THONG[:3]:
             self.assertIn(rel, moi_ds)
         for rel in BI_MAT + TAI_TAO + TAM + CHI_O_NGOAI:
@@ -262,9 +267,42 @@ class SaoLuuThat(unittest.TestCase):
         p = nhap(KHOA)
         self.assertEqual(p.returncode, 0, p.stdout.decode('utf-8', 'replace'))
         self.assertEqual(self.ds_remote().get('saoluu-ma'), 'crypt')
-        tk.thu_khoi_phuc()
-        self.cho(2)
-        self.assertTrue(tk.so['thu'][-1]['dat'], tk.so['thu'][-1])                        # máy mới mở đúng bản sao lưu cũ bằng khoá đã cất
+        # máy chủ của máy mới: phòng Sao Lưu đọc sổ khôi phục từ bản sao lưu (chậm một lượt so với Drive)
+        self.kho, n = moi, len(self.st['bao'])
+        tk2 = self.tao()
+        self.assertEqual(len(tk2.so['lan']), 1)
+        tk2.thu_khoi_phuc()
+        self.cho(n + 1)
+        thu = tk2.so['thu'][-1]
+        self.assertTrue(thu['dat'], thu)                                                  # máy mới mở đúng bản sao lưu cũ bằng khoá đã cất
+        self.assertIn('lượt sau lượt sổ ghi', thu['tep'][0]['ghi'])                       # tệp kiểm tra của lượt hai: so với mã băm đi cùng nó
+        viet(os.path.join(self.drive, 'BaoLong-MaHoa', 'la.bin'), 'x')                    # đích có tệp lạ: không còn đạt
+        tk2.thu_khoi_phuc()
+        self.cho(n + 2)
+        self.assertFalse(tk2.so['thu'][-1]['dat'])
+
+    def test_tao_khong_de_len_ban_dang_co_khoi_phuc_khong_vao_kho(self):
+        self.tao().sao_luu()
+        self.assertIn('Google Drive xong', self.cho(1))
+        # máy host dựng lại, đã nối lại Drive, lỡ chạy tao thay vì nhap: Drive đã có bản mã hoá nên không sinh khoá mới, không tạo gì
+        self.viet_conf(False)
+        env = dict(os.environ, PYTHONIOENCODING='utf-8', APPDATA=os.path.join(self.goc, 'appdata'), LOCALAPPDATA=os.path.join(self.goc, 'localappdata'))
+        p = subprocess.run([sys.executable, '-I', CONG_CU, 'tao', '--config', self.conf, '--khoa-stdin'], input=b'', stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, env=env, timeout=120)
+        ra = p.stdout.decode('utf-8', 'replace')
+        self.assertNotEqual(p.returncode, 0, ra)
+        self.assertIn('KHÔNG tạo gì: Drive đã có bản sao lưu mã hoá', ra)
+        self.assertIsNone(re.search(r'\b[0-9A-Z]{4}(?:-[0-9A-Z]{4}){7}\b', ra))                 # không sinh, không in khoá nào
+        self.assertNotIn('saoluu-ma', self.ds_remote())
+        # khôi phục chỉ ra thư mục ngoài kho: trong thư mục Syncthing hay trong kho đang chạy thì từ chối trước khi hỏi khoá
+        os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'An', '.stfolder'))
+        for dich in (os.path.join(self.kho, 'Nhan-vien', 'An', 'khoi-phuc'), os.path.join(self.kho, 'Luu-tru', 'khoi-phuc')):
+            p = self.kiem_khoa(KHOA, '--khoi-phuc', dich)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn('Khôi phục ra một thư mục ngoài kho', p.stdout.decode('utf-8', 'replace'))
+            self.assertFalse(os.path.exists(dich))
+        p = self.kiem_khoa(KHOA, '--khoi-phuc', os.path.join(self.goc, 'KhoiPhuc'))
+        self.assertEqual(p.returncode, 0, p.stdout.decode('utf-8', 'replace'))
 
     def test_tao_khoa_bang_cong_cu(self):
         self.viet_conf(False)

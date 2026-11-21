@@ -71,7 +71,7 @@ ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.x
 NOTIFY_CFG = os.path.join(CONF_DIR, 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
 REMOTE = str(conf('remote_sao_luu', 'THIENKHU_REMOTE', 'saoluu'))
 EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup')
-RCLONE_LOG = r'C:\rclone\backup.log'
+RCLONE_LOG = str(conf('nhat_ky_rclone', 'THIENKHU_RCLONE_LOG', r'C:\rclone\backup.log'))   # đổi được để diễn tập một máy chủ thứ hai trên cùng máy
 # Tai lieu Google Docs cua cong ty keo ve kho moi dem (thienkhu/phong/drive.py). Lan dang nhap rieng, chi doc, cat duoi mot ten remote khac voi remote sao luu.
 REMOTE_TL = str(conf('remote_tai_lieu', 'THIENKHU_REMOTE_TL', 'tailieu'))
 REMOTE_TL = REMOTE_TL if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TL) and REMOTE_TL != REMOTE else 'tailieu'
@@ -139,12 +139,12 @@ def _hoa_thuong(k):
 # (rclone chạy --ignore-case). Glob không bỏ dấu được và chỉ xét tên tệp, nên sao lưu còn tự quét kho bằng sensitive_path trước mỗi lượt.
 SENS_GLOBS = tuple(sorted({'*%s*' % b for k in SENS + _SENS_VIET for b in _hoa_thuong(k)} | {'*' + b for d in SENS_DUOI for b in _hoa_thuong(d)}))
 # Sao lưu chép gì (bộ lọc rclone theo thứ tự: luật đầu tiên khớp thì dùng, không khớp luật nào thì chép; không phân biệt hoa thường).
-# Bỏ: thư mục riêng của Syncthing và của Claude Code, tệp tạm; thứ dựng lại được bằng cong-cu/phat-hanh.py (Bàn Việc, rclone cho các bàn, bản
+# Bỏ: thư mục riêng của Syncthing và của Claude Code (trừ .claude\settings.json: hàng rào quyền của Claude trong kho, không ở đâu khác), tệp tạm; thứ dựng lại được bằng cong-cu/phat-hanh.py (Bàn Việc, rclone cho các bàn, bản
 # cập nhật trong hộp thư từng bàn); tệp mục lục đang mở (chép bản chụp muc-luc-anh.db thay vào); tệp tên giống bí mật; trong _DAU-NAO chỉ chép
 # dữ liệu chạy (Nhat-ky, Bao-cao, tệp ở gốc như cau-hinh.json): mã đã nằm trên GitHub, app (OCR, bản dựng) và Cho-xoa không phải hồ sơ.
 # Phân loại đầy đủ và lý do: docs/PHUC-HOI-HOST.md.
 BK_TAI_TAO = ('/Chung/Claude/tram/**', '/Chung/Claude/cong-cu/**', '_hop-thu/cap-nhat/**')
-BK_LOC = ('.stversions/**', '.stfolder/**', '.claude/**', '*.partial', '~$*') + BK_TAI_TAO + ('/_DAU-NAO/Nhat-ky/muc-luc.db*',) + SENS_GLOBS \
+BK_LOC = ('.stversions/**', '.stfolder/**', '+ /.claude/settings.json', '+ /Nhan-vien/*/.claude/settings.json', '.claude/**', '*.partial', '~$*') + BK_TAI_TAO + ('/_DAU-NAO/Nhat-ky/muc-luc.db*',) + SENS_GLOBS \
     + ('+ /_DAU-NAO/Nhat-ky/**', '+ /_DAU-NAO/Bao-cao/**', '+ /_DAU-NAO/*', '- /_DAU-NAO/**')
 # Riêng cloud bỏ thêm, trước mọi luật khác: kho mật và mã băm mật khẩu Bàn Việc (cả bản máy chủ cấp lẫn bản người dùng tự đặt) không lên mạng.
 # Ổ ngoài vẫn giữ.
