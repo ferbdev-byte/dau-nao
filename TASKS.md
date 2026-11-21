@@ -4,10 +4,16 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Đang chờ chủ (máy không làm thay được)
 
-- [ ] Cho kho một nơi sao lưu: trên trang bấm toà Cloud rồi **Đăng nhập Google Drive**, hoặc cắm một ổ cứng ngoài đặt tên `SAOLUU` (`docs/HUONG-DAN-SAO-LUU.md`). — Ai: chủ
+- [ ] Sao lưu lên Google Drive, trước khi gộp bản sửa (`docs/HUONG-DAN-SAO-LUU.md`, mục Chuẩn bị): tạo tài khoản Google riêng cho sao lưu (xác minh hai bước, in mã dự phòng); tạo ứng dụng Google riêng (Desktop app, Publish app), tải JSON ngay lúc tạo, lưu thành `%APPDATA%\TrungTam\google-oauth.json` và cất một bản trong trình quản lý mật khẩu; chuẩn bị chỗ cất khoá (trình quản lý mật khẩu và giấy cất két). — Ai: chủ
+- [ ] Sau khi bản sửa lên máy: toà Cloud thấy ứng dụng riêng → **Đăng nhập Google Drive** → cmd thường: `python cong-cu\khoa-sao-luu.py tao`, chép khoá hai chỗ → **Sao lưu ngay** → **Thử khôi phục** → `khoa-sao-luu.py kiem` từ một máy khác với khoá gõ từ giấy → **Bật sao lưu tự động**. — Ai: chủ
+- [ ] Giữ riêng bí mật để dựng lại máy host (`docs/PHUC-HOI-HOST.md`, mục C): khoá sao lưu, tài khoản Google sao lưu, `google-oauth.json`, `trang.khoa`, danh tính Syncthing (`cert.pem`, `key.pem`, `config.xml`), các khoá trong `%APPDATA%\TrungTam`. — Ai: chủ
+- [ ] (Nên) Ổ ngoài `SAOLUU` cắm cho lượt 22h rồi rút ra cất: bản duy nhất máy host bị chiếm không xoá được (token Drive trên máy host xoá được bản trên Drive). — Ai: chủ
+- [ ] Thu hồi lần đăng nhập rclone lạc trong ứng dụng Claude trên máy host: gỡ mục "rclone" ở myaccount.google.com/permissions của tài khoản đã dùng (không gỡ ứng dụng Google riêng của công ty); rồi tự xoá `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\rclone\rclone.conf`. Sau bản sửa, mục Cần để ý "cấu hình rclone lạc chỗ" tắt khi xong. — Ai: chủ
+- [ ] Xem và áp bản vá lời dặn trợ lý sao lưu (agent `thu-kho`, skill `sao-luu-kho`: bỏ lịch Task Scheduler riêng, không chạy rclone hay công cụ khoá từ phiên Claude, thứ tự dựng lại máy host): `git apply C:\Users\Admin\dien-tap-sao-luu\sua-claude-sao-luu.patch` trên nhánh mới (bản trong `Cho-xoa` đã cũ). Máy không được ghi vào `.claude`. — Ai: chủ
+- [ ] (Sau) Cắm ổ ngoài nhãn `SAOLUU` làm bản thứ hai, thử khôi phục từ ổ đó, cất ổ khác chỗ máy host. — Ai: chủ
 - [ ] Đặt mật khẩu trang điều hành: trên máy host bấm hình người ở góc trên bên phải, chọn **Mật khẩu và đăng xuất** (hay mở http://127.0.0.1:8765/dang-nhap). Giữ mật khẩu Windows và khoá màn hình riêng cho máy host. — Ai: chủ
 - [ ] Nối Telegram để cảnh báo tới được khi không ngồi trước máy host: `docs/SO-TAY-SU-CO.md` mục Thông báo qua Telegram, xong bấm **Gửi thử thông báo** ở thẻ Báo Cáo. — Ai: chủ
-- [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). — Ai: chủ
+- [x] Kéo `app\build\Bat-trung-tam.cmd` vào thư mục Startup (`Win + R`, gõ `shell:startup`). Bản gốc nay ở `cong-cu\Bat-trung-tam.cmd` (dùng khi dựng lại máy). — Ai: chủ
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`docs/KET-NOI-KE-TOAN.md`). — Ai: chủ
 - [ ] Chọn bàn làm kế toán: ở mục Tài khoản Bàn Việc chọn loại Kế toán cho bàn đó rồi cấp mật khẩu tạm; người đó làm số liệu như thường, cuối ngày bỏ file vào màn hình Bàn Việc hoặc lưu thẳng vào thư mục `Ke-toan`. — Ai: chủ
 - [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
