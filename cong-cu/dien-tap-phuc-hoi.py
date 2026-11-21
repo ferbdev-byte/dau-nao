@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -68,6 +69,17 @@ def viet(p, chu, luc=None):
         f.write(chu)
     if luc:
         os.utime(p, (luc, luc))
+
+
+def xoa_cay(p):
+    """Xoá một cây thư mục do diễn tập tạo, kể cả tệp chỉ đọc (gói của git trên Windows)."""
+    def sua(fn, duong, _loi):
+        os.chmod(duong, stat.S_IWRITE)
+        fn(duong)
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(p, onexc=sua)
+    else:
+        shutil.rmtree(p, onerror=sua)
 
 
 def cong_trong():
@@ -455,8 +467,8 @@ def kich_ban_syncthing(exe, goc, thu_tu, tram_khoa):
         # máy chủ mất: tắt, xoá cơ sở dữ liệu và thư mục; danh tính (cert.pem, key.pem, config.xml) lấy lại từ trình quản lý mật khẩu
         H.tat()
         giu = {f: open(os.path.join(H.home, f), 'rb').read() for f in ('cert.pem', 'key.pem', 'config.xml')}
-        shutil.rmtree(H.home)
-        shutil.rmtree(os.path.join(goc, 'H-Kho'))
+        xoa_cay(H.home)
+        xoa_cay(os.path.join(goc, 'H-Kho'))
         os.makedirs(H.home)
         for f, b in giu.items():
             with open(os.path.join(H.home, f), 'wb') as g:
@@ -575,7 +587,7 @@ def main(argv=None):
     moc = {p: os.path.getmtime(os.path.join(A.kho, *p.split('/'))) for p in truoc}
 
     # ============ MẤT MÁY CŨ ============
-    shutil.rmtree(A.goc)
+    xoa_cay(A.goc)
     buoc('Máy cũ mất hết: chỉ còn Drive, ổ ngoài, trình quản lý mật khẩu, git', not os.path.exists(A.goc), sorted(os.listdir(R)))
 
     # ============ MÁY MỚI (chỉ có Drive) ============
@@ -674,8 +686,8 @@ def main(argv=None):
     if a.bo_phat_hanh or os.name != 'nt':
         buoc('Dựng lại Bàn Việc (phat-hanh.py): bỏ qua ở đây', True, 'cần Windows và PyInstaller' if os.name != 'nt' else '--bo-phat-hanh')
     else:
-        e = B.env()
-        e['LOCALAPPDATA'] = B.local                   # rclone ở chỗ winget cài của máy mới (đã đặt sẵn); PyInstaller ghi bộ nhớ đệm vào đây
+        e = B.env()                                   # %LOCALAPPDATA% của máy mới: rclone ở chỗ winget cài (đã đặt sẵn), bộ nhớ đệm PyInstaller
+        e['APPDATA'] = os.environ.get('APPDATA', e['APPDATA'])   # PyInstaller cài kiểu --user nằm theo %APPDATA% của người dùng: chỉ đọc
         p = subprocess.run([sys.executable, os.path.join(B.repo, 'cong-cu', 'phat-hanh.py'), '--kho', B.kho], capture_output=True, env=e, timeout=1800)
         buoc('phat-hanh.py trên máy mới chưa có app\\may-chu.txt: dừng trước khi dựng, chưa phát hành gì', p.returncode == 1
              and not os.path.exists(os.path.join(B.kho, 'Chung', 'Claude', 'tram', 'Tram.exe')), p.stdout.decode('utf-8', 'replace')[-200:])

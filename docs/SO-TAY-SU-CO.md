@@ -125,6 +125,9 @@ Toà Sao Lưu và mục Cần để ý ghi lý do riêng cho từng nơi nhận.
 | Mất quyền quanh ngày thứ 7 sau khi nối | Ứng dụng Google còn ở chế độ Testing: Google Auth Platform → Audience → **Publish app**, rồi **Ngắt Google Drive** và đăng nhập lại. |
 | Thử khôi phục không đạt: kiểm toàn bộ có tệp lệch hay thiếu | Đừng bật sao lưu tự động. Bấm **Sao lưu ngay** rồi thử lại; vẫn lệch thì xem `backup.log` (dòng ERROR của lệnh cryptcheck hay check) và báo người phụ trách kỹ thuật. |
 | Thử khôi phục không đạt: số tệp mã hoá và số tệp giải mã được không khớp | Trong `BaoLong-MaHoa` trên Drive có tệp không giải mã được bằng khoá hiện tại, hoặc remote `saoluu-ma` không bọc đúng `saoluu:BaoLong-MaHoa`. Không xoá gì; báo người phụ trách kỹ thuật. |
+| Nối lại Drive xong, sao lưu tự động không chép lên Drive | Đúng như thiết kế: nối lại thì phải thử lại. Bấm **Thử khôi phục**; đạt thì đêm đó chép tiếp. |
+| `khoa-sao-luu.py tao` báo Drive đã có bản sao lưu mã hoá | Đang dựng lại máy host: chạy `nhap` và gõ khoá đã cất. Mất khoá thì xem `HUONG-DAN-SAO-LUU.md`, mục Mất khoá và Đổi khoá; không xoá thư mục cũ trên Drive. |
+| `khoa-sao-luu.py kiem --khoi-phuc` báo thư mục nằm trong kho hay thư mục Syncthing | Khôi phục ra một thư mục trống ngoài kho (ví dụ `D:\KhoiPhuc`), rồi chép từ đó theo `PHUC-HOI-HOST.md`. |
 
 Không xoá bản sao lưu để "chép lại cho sạch", không chạy `rclone dedupe`, `delete`, `purge`, `sync` lên thư mục sao lưu: bản cũ là thứ để khôi phục.
 
@@ -146,7 +149,7 @@ Mục Cần để ý "Có chỗ giữ cấu hình rclone không phải của má
 
 ## Máy host hỏng hay mất
 
-Làm theo `docs/PHUC-HOI-HOST.md`: mã từ GitHub, dữ liệu từ bản sao lưu (cần tài khoản Google sao lưu, `google-oauth.json` và khoá sao lưu đã cất), bí mật từ trình quản lý mật khẩu.
+Làm theo `docs/PHUC-HOI-HOST.md`: mã từ GitHub, dữ liệu từ bản sao lưu (cần tài khoản Google sao lưu, `google-oauth.json` và khoá sao lưu đã cất), bí mật từ trình quản lý mật khẩu. Đừng chép bản sao lưu đè lên `Chung` hay thư mục của bàn còn máy rồi mới mở Syncthing: để trống, máy nhân viên tự đưa về (bước 5-6).
 
 ## Kiểm thử sau khi sửa mã
 
