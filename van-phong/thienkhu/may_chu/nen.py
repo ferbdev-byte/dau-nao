@@ -171,8 +171,60 @@ ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
 # Hàng rào do máy chủ đặt khi gọi Claude, không dựa vào lời dặn trong câu hỏi: hai lớp. (1) Thư mục làm việc là _DAU-NAO và --restricted: công cụ
 # đọc chỉ dùng được bên trong thư mục làm việc. (2) Luật cấm của Claude CLI cho mọi mục khác ở gốc kho, file chờ xoá, sổ mục lục, tệp tên giống bí mật.
 HT_THU_MUC = '_DAU-NAO'
-HT_TEP_GOC = ()                                                # --restricted không cho đọc ngoài thư mục làm việc: DIEU-LE.md, SO-TAY.md ở gốc kho cũng không
+HT_TEP_GOC = ()                                                # --restricted không cho Claude đọc ngoài thư mục làm việc: không cấp thêm tệp nào ở gốc kho
 HT_CAM = ('Cho-xoa', 'Cho-xoa/**', 'Nhat-ky/muc-luc*')        # trong _DAU-NAO
+# Hai tài liệu hệ thống ở gốc kho mà Hỏi hệ thống được tham chiếu: máy chủ tự đọc ĐÚNG hai tệp này (sau khi kiểm) rồi đưa nội dung vào lời hỏi.
+# Claude không được thêm quyền đọc nào, nên không có đường dẫn nào (tương đối, đổi hoa thường, lối tắt, liên kết) mở rộng được phạm vi.
+HT_THAM_CHIEU = ('DIEU-LE.md', 'SO-TAY.md')
+HT_THAM_CHIEU_TOI_DA = 64 * 1024
+_BI_MAT_ND = re.compile(r'(?:mật\s*khẩu|mat\s*khau|password|passwd|token|api[\s_-]?key|secret|client_secret|cookie)\s*[:=]\s*(?:(?=\S*\d)\S{4,}|\S{12,})'
+                        r'|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?<![A-Za-z0-9])[A-Za-z0-9+/_\-]{40,}(?![A-Za-z0-9])', re.I)
+
+
+def tham_chieu_he_thong(kho=None):
+    """[(tên, chữ hay None, lý do)] cho từng tài liệu trong HT_THAM_CHIEU. Chỉ đưa chữ khi tệp an toàn: tệp thường (không phải lối tắt, liên kết, điểm
+    nối), chỉ một liên kết cứng, nằm đúng ở gốc kho với đúng tên, không quá HT_THAM_CHIEU_TOI_DA, là chữ UTF-8, không có dạng bí mật (khoá: giá trị,
+    khoá riêng, chuỗi mã dài). Không an toàn thì không đưa chữ, kèm lý do."""
+    import stat
+    kho = kho or KHO
+    try:
+        goc = os.path.realpath(kho)
+        co = {x.lower(): x for x in os.listdir(kho)}
+    except OSError:
+        return [(t, None, 'không đọc được gốc kho') for t in HT_THAM_CHIEU]
+    ra = []
+    for ten in HT_THAM_CHIEU:
+        p = os.path.join(kho, ten)
+        try:
+            st = os.lstat(p)
+        except OSError:
+            ra.append((ten, None, 'không có tệp'))
+            continue
+        if co.get(ten.lower()) != ten:
+            ly = 'tên khác hoa thường'
+        elif not stat.S_ISREG(st.st_mode) or getattr(st, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400):
+            ly = 'không phải tệp thường (lối tắt, liên kết hay điểm nối)'
+        elif st.st_nlink != 1:
+            ly = 'tệp có liên kết cứng thứ hai'
+        elif os.path.normcase(os.path.dirname(os.path.realpath(p))) != os.path.normcase(goc):
+            ly = 'không nằm ở gốc kho'
+        elif st.st_size > HT_THAM_CHIEU_TOI_DA:
+            ly = 'lớn quá %d KB' % (HT_THAM_CHIEU_TOI_DA // 1024)
+        else:
+            try:
+                with open(p, 'rb') as f:
+                    chu = f.read(HT_THAM_CHIEU_TOI_DA + 1).decode('utf-8')
+            except (OSError, UnicodeDecodeError):
+                chu, ly = None, 'không đọc được như chữ UTF-8'
+            else:
+                ly = 'có dạng bí mật' if _BI_MAT_ND.search(chu) else ''
+                if not ly:
+                    ra.append((ten, chu.lstrip('\ufeff').replace('\r\n', '\n'), ''))
+                    continue
+        ra.append((ten, None, ly))
+    return ra
+
+
 _TEN_LA = re.compile(r'[,()]')                                 # tên có dấu phẩy, dấu ngoặc làm vỡ luật quyền của Claude CLI
 
 
