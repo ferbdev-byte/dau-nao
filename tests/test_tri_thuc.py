@@ -237,6 +237,36 @@ class TriThuc(_QuyenSach):
             self.assertIn('bị chuyển ra khỏi ngăn đã duyệt', tri_thuc.chu_bang_chung(muc))
             tai_lieu.quet(self.kho, self.db)
 
+    def test_ban_da_duyet_sua_ngay_trong_ngan_da_duyet(self):
+        sua = [x.replace('1.131.000.000', '1.140.000.000') for x in dt.BAN_1] + ['Điều khoản bổ sung theo đề nghị của khách ngày 20/11/2026']
+        dt.viet_docx(os.path.join(self.kho, DUYET), sua, dt.luc('2026-11-20 10:00'))   # đối tác đổi điều khoản sau khi duyệt: người duyệt sửa ngay bản đã duyệt
+        luot(self.kho, '2026-11-20 21:30', {FID: LAM3, FLUONG: LUONG}, {FDUYET: DUYET})
+        for lan in ('sổ mục lục chưa quét lại', 'đã quét lại'):
+            muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long đã duyệt là bao nhiêu?')
+            self.assertEqual([(m['ma'], m['fid'], '%d/%d' % (m['n'], m['tong']), m['trang_thai'], m['duyet'], m['tung_duyet'], m['khop'],
+                               (m['rut'] or ('', ''))[1], m['cua'], m['hien_tai']) for m in muc],
+                             [('N1', FID, '1/3', 'cho-duyet', ['N4'], [], '', '', '', False), ('N2', FID, '2/3', 'cho-duyet', [], [], '', '', 'N1', False),
+                              ('N3', FID, '3/3', 'da-xong', [], [], '', '', 'N2', True), ('N4', FDUYET, '1/2', 'da-duyet', [], [], 'N1', '', '', False),
+                              ('N5', FDUYET, '2/2', 'sua-sau-duyet', [], [], '', '', 'N4', True)], lan)    # sửa trong ngăn đã duyệt không phải duyệt mới
+            self.assertEqual((muc[3]['duyet_luc'], muc[3]['bi_sua'], muc[4]['duyet_luc']),
+                             (int(dt.luc('2026-11-12 21:30')), (int(dt.luc('2026-11-20 21:30')), 2), None))
+            self.assertIn(('+', 'Tổng giá trị dự kiến: 1.140.000.000 đ'), muc[4]['khac'])
+            chu = tri_thuc.chu_bang_chung(muc)
+            for x in ('Trạng thái hiện tại: Đã bị sửa sau khi duyệt, chưa được xác nhận duyệt lại (KHÔNG phải bản đã duyệt)',
+                      'bản đã duyệt gần nhất của file này: [N4]', 'Được đặt vào ngăn đã duyệt lúc 12/11/2026 21:30',
+                      'lúc 20/11/2026 21:30 file này bị sửa ngay trong ngăn đã duyệt (phiên bản 2/2, [N5]) mà chưa có xác nhận duyệt lại',
+                      'Bản đã duyệt trùng nội dung phiên bản này nhưng sau đó bị sửa ngay trong ngăn đã duyệt', '1.140.000.000'):
+                self.assertIn(x, chu)
+            self.assertIn('bị sửa trong ngăn đã duyệt lúc 20/11/2026 21:30, chưa được duyệt lại', tri_thuc.nguon(muc, ['N4'])[0])
+            tai_lieu.quet(self.kho, self.db)
+        ra = os.path.join(G, '01_LamViec_NhanSu', 'An', '1_DangLam', 'BG tra lai.docx')
+        chuyen(self.kho, DUYET, ra)                                                    # sau đó người duyệt kéo file ra khỏi ngăn đã duyệt
+        luot(self.kho, '2026-11-21 21:30', {FID: LAM3, FLUONG: LUONG, FDUYET: ra}, {})
+        tai_lieu.quet(self.kho, self.db)
+        b = [m for m in tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long') if m['fid'] == FDUYET]
+        self.assertEqual([(m['n'], m['trang_thai'], m['rut']) for m in b],
+                         [(1, 'da-rut', (int(dt.luc('2026-11-21 21:30')), 'chuyen')), (2, 'dang-lam', None)])
+
     def test_doi_ten_chuyen_thu_muc_va_tai_lieu_moi_truoc_va_sau_khi_quet_lai(self):
         moi = os.path.join(G, '01_LamViec_NhanSu', 'An', '2_ChoDuyet', 'Bao gia Minh Long ban chot.docx')
         chuyen(self.kho, LAM3, moi)                                                    # đổi tên và kéo về Chờ duyệt, nội dung không đổi
