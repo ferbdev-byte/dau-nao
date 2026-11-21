@@ -171,6 +171,9 @@ class TriThuc(_QuyenSach):
         self.assertNotIn(('-', '2. Đồng cáp: 215.000 đ/kg, khối lượng dự kiến 2.000 kg'), khac)                          # dòng không đổi
         self.assertEqual(tri_thuc.cau_tim('Báo giá Minh Long: bản nào đã được duyệt, bản nào chưa?'), 'bao gia minh long')
         self.assertEqual(tri_thuc.cau_tim('Báo giá mới nhất cho Minh Long là bao nhiêu?'), 'bao gia cho minh long')
+        self.assertEqual(tri_thuc.cau_tim('Báo giá An Phát hiện là bao nhiêu, khác gì bản trước?'), 'bao gia an phat')   # "hiện", "trước" không phải từ để tìm
+        self.assertEqual(tri_thuc.cau_tim('So sánh báo giá Minh Long gần đây'), 'bao gia minh long')
+        self.assertEqual(tri_thuc.cau_tim('Hợp đồng An Phát còn thiếu thông tin gì?'), 'hop dong an phat')
 
     def test_bang_chung_moi_cau_hoi(self):
         for _k, cau, _s in dt.CAU:
@@ -266,6 +269,28 @@ class TriThuc(_QuyenSach):
         b = [m for m in tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long') if m['fid'] == FDUYET]
         self.assertEqual([(m['n'], m['trang_thai'], m['rut']) for m in b],
                          [(1, 'da-rut', (int(dt.luc('2026-11-21 21:30')), 'chuyen')), (2, 'dang-lam', None)])
+
+    def test_tai_lieu_dong_bo_tu_ban_viec_khong_phai_drive(self):
+        p = os.path.join(self.kho, 'Nhan-vien', 'An', 'Gui-len', 'BG_AnPhat_2026-11-21.docx')      # An gửi lên qua Bàn Việc, Syncthing đưa về Host
+        dt.viet_docx(p, ['BÁO GIÁ THU MUA PHẾ LIỆU', 'Kính gửi: Công ty TNHH Thép Mẫu An Phát', 'Tổng giá trị dự kiến: 354.000.000 đ'], dt.luc('2026-11-21 14:05'))
+        tai_lieu.quet(self.kho, self.db)
+        muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá An Phát là bao nhiêu?')
+        m = next(m for m in muc if m['ten'] == 'BG_AnPhat_2026-11-21.docx')
+        self.assertEqual((m['fid'], m['trang_thai'], m['drive'], m['duyet']), ('', 'ngoai-drive', 'Máy bàn An: Gui-len', []))
+        chu, ng = tri_thuc.chu_bang_chung([m]), tri_thuc.nguon([m], [m['ma']])[0]
+        for x in ('Nguồn: bản đồng bộ từ máy của bàn An qua Bàn Việc, không phải Google Drive', 'không giữ các bản trước',
+                  'Bản đang có, sửa lúc 21/11/2026 14:05', 'Trạng thái: Không có trạng thái duyệt'):
+            self.assertIn(x, chu)
+        self.assertIn('không phải file Google Drive', ng)
+        self.assertIn('Không có trạng thái duyệt', ng)
+        for x in (chu, ng):
+            self.assertNotIn('sửa trên Drive', x)                                    # không bao giờ ghi nguồn là Drive
+            self.assertNotIn('Đã duyệt', x)
+        dt.viet_docx(p, ['BÁO GIÁ THU MUA PHẾ LIỆU', 'Kính gửi: Công ty TNHH Thép Mẫu An Phát', 'Tổng giá trị dự kiến: 360.000.000 đ'], dt.luc('2026-11-21 16:40'))
+        muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá An Phát là bao nhiêu?')     # An sửa, sổ mục lục chưa quét lại: vẫn đọc bản đang có
+        self.assertIn('Tổng giá trị dự kiến: 360.000.000 đ', next(m for m in muc if m['ten'] == 'BG_AnPhat_2026-11-21.docx')['dong'])
+        self.binh()
+        self.assertFalse(any('AnPhat' in m['ten'] for m in tri_thuc.bang_chung(self.kho, self.db, 'Báo giá An Phát là bao nhiêu?', nguoi='Binh')))
 
     def test_doi_ten_chuyen_thu_muc_va_tai_lieu_moi_truoc_va_sau_khi_quet_lai(self):
         moi = os.path.join(G, '01_LamViec_NhanSu', 'An', '2_ChoDuyet', 'Bao gia Minh Long ban chot.docx')

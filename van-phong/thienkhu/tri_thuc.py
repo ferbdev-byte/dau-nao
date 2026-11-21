@@ -34,14 +34,16 @@ TOI_DA_HO_SO = 4              # số tài liệu trong một lần hỏi
 TOI_DA_BAN = 6                # số phiên bản gần nhất của một tài liệu đưa cho đầu não
 TEN_TT = {'dang-lam': 'Đang làm', 'cho-duyet': 'Chờ duyệt', 'da-xong': 'Đã xong (chưa phải đã duyệt)', 'da-duyet': 'Đã duyệt',
           'ngoai-ngan': 'Nằm ngoài ba ngăn', '': 'Không thuộc ngăn nào trên Drive', 'da-rut': 'Đã bị rút khỏi ngăn đã duyệt (không còn là bản đã duyệt)',
-          'sua-sau-duyet': 'Đã bị sửa sau khi duyệt, chưa được xác nhận duyệt lại (KHÔNG phải bản đã duyệt)'}
+          'sua-sau-duyet': 'Đã bị sửa sau khi duyệt, chưa được xác nhận duyệt lại (KHÔNG phải bản đã duyệt)',
+          'ngoai-drive': 'Không có trạng thái duyệt (không phải tài liệu trong các ngăn Google Drive)'}
 LY_DO_RUT = {'chuyen': 'bị chuyển ra khỏi ngăn đã duyệt', 'xoa': 'không còn trên Drive (bị xoá hay chuyển ra khỏi các thư mục đã chọn)'}
 _SO = re.compile(r'\d[\d.,]*\s*(?:đ\b|đồng|vnđ|vnd|/kg|kg\b|tấn|%)|tổng|thành tiền|đơn giá', re.I)
 _TRANG_THAI = re.compile(r'duyệt|đang làm|đã xong|mới nhất|hiệu lực', re.I)
 _PHU_DINH = re.compile(r'\b(?:không|chưa)\b', re.I)      # câu nói tài liệu không ghi, hay chưa phải đã duyệt: không khẳng định trạng thái nào
 _CAU = re.compile(r'(?<=[.!?])\s+|\n+')
 # cụm hỏi (đã bỏ dấu) không phải tên tài liệu: bỏ trước khi tìm trong sổ
-CUM_HOI = ('bao nhieu', 'moi nhat', 'gan nhat', 'thay doi', 'noi dung', 'duoc duyet', 'da duyet', 'thoi diem', 'phien ban', 'o dau', 'la gi',
+CUM_HOI = ('bao nhieu', 'hien la', 'hien nay', 'hien gio', 'ban truoc', 'lan truoc', 'truoc day', 'so sanh', 'tong hop', 'gan day', 'con thieu', 'thong tin',
+           'moi nhat', 'gan nhat', 'thay doi', 'noi dung', 'duoc duyet', 'da duyet', 'thoi diem', 'phien ban', 'o dau', 'la gi',
            'nhu the nao', 'bang chung', 'nguon thong tin', 'nguon', 'ban cu', 'ban moi', 'ban nao', 'khac gi', 'so voi', 'hien tai', 'truoc do', 'cu',
            'nao', 'nhung', 'la', 'gi', 'co', 'khong', 'cua', 've', 'tai lieu', 'tung', 'chua', 'duyet', 'duoc', 'da', 'ban', 'va', 'giua', 'hieu luc')
 
@@ -258,13 +260,36 @@ def _ten(o, v, d):
     return o['drive'].split('/')[-1] if o['drive'] else (v.get('ten') or d['ten'])
 
 
+def _ngoai_drive(d):
+    """Tài liệu không đến từ Google Drive của công ty (không có sổ phiên bản, không có trạng thái duyệt): (nó từ đâu tới Host, nơi viết cho người đọc).
+    File Drive thì ('', '')."""
+    k, chu = d.get('khu'), d.get('chu') or ''
+    if k == 'drive':
+        return '', ''
+    phan = os.path.normpath(d['duong']).split(os.sep)
+    if k == 'rieng' and len(phan) > 2:
+        con = '/'.join(phan[2:-1])
+        if phan[2].lower() == 'google-drive':
+            return ('bản Google Drive cá nhân của bàn %s, Bàn Việc kéo về máy rồi đồng bộ lên Host, không phải Drive công ty' % chu,
+                    'Máy bàn %s: %s' % (chu, con))
+        return 'bản đồng bộ từ máy của bàn %s qua Bàn Việc, không phải Google Drive' % chu, 'Máy bàn %s: %s' % (chu, con or '(thư mục làm việc)')
+    if k == 'chung':
+        return 'thư mục Chung trên Host, không phải Google Drive', 'Host: ' + d['thu_muc']
+    if k == 'chia':
+        return 'mục Drive được chia sẻ cho bàn, bản Host giữ, không có sổ phiên bản', tai_lieu.thu_muc_xem(d)
+    return 'lưu trữ trên Host, không phải Google Drive', 'Host: ' + d['thu_muc']
+
+
 def _muc(kho, i, d, v, truoc, nguoi):
     dong = doc_dong(os.path.join(kho, v['tep']))
     o = v['o'][-1]
     tt = o['tt']
     if tt == 'da-duyet':                      # còn nằm ở ngăn đã duyệt: đã bị rút (bị xoá, bị kéo ra), là bản đã duyệt, hay chỉ là bản sửa sau khi duyệt
         tt = 'da-rut' if v.get('rut') else 'da-duyet' if v.get('duyet_luc') is not None else 'sua-sau-duyet'
-    return {'ma': 'N%d' % i, 'ten': _ten(o, v, d), 'fid': v['fid'], 'n': v['n'], 'tong': v['tong'], 'duong': v['tep'], 'drive': _xem(o, d),
+    ngoai, noi = _ngoai_drive(d) if not v['fid'] else ('', '')
+    if ngoai:                                 # đồng bộ từ máy nhân sự qua Bàn Việc, thư mục Chung...: không bao giờ có trạng thái duyệt
+        tt = 'ngoai-drive'
+    return {'ma': 'N%d' % i, 'ten': _ten(o, v, d), 'fid': v['fid'], 'n': v['n'], 'tong': v['tong'], 'duong': v['tep'], 'drive': noi or _xem(o, d), 'ngoai': ngoai,
             'trang_thai': tt, 'lich': [(x['tu'], x['tt'], _xem(x, d), _ten(x, v, d)) for x in v['o']], 'luc': v['luc'], 'thay': v['thay'], 'sha': v['sha'],
             'hien_tai': v['hien_tai'], 'mat': v.get('mat') or 0, 'rut': v.get('rut'), 'duyet_luc': v.get('duyet_luc'), 'bi_sua': v.get('bi_sua'),
             'khop': '', 'kieu_khop': '', 'duyet': [], 'tung_duyet': [],
@@ -363,6 +388,16 @@ def chu_bang_chung(muc):
     """Bằng chứng viết thành chữ cho đầu não."""
     ra, theo_ma = [], {m['ma']: m for m in muc}
     for m in muc:
+        if m.get('ngoai'):                    # không đến từ Google Drive: không File ID, không sổ phiên bản, không trạng thái duyệt
+            dau = ['[%s] %s' % (m['ma'], m['ten']),
+                   'Nguồn: %s. Không có File ID, Host chỉ giữ bản đang có của file này, không giữ các bản trước' % m['ngoai'],
+                   'Bản đang có, sửa lúc %s (giờ sửa của file)' % _ngay(m['luc']),
+                   'Nơi: %s' % m['drive'],
+                   'Trạng thái: %s' % TEN_TT['ngoai-drive']]
+            dau.append('SHA-256: %s' % m['sha'])
+            dau.append('Nội dung:\n' + '\n'.join(m['dong'])[:TOI_DA_CHU])
+            ra.append('\n'.join(dau))
+            continue
         dau = ['[%s] %s' % (m['ma'], m['ten']),
                'Mã File ID trên Drive: %s' % (m['fid'] or 'không có (file chưa vào sổ phiên bản)'),
                'Phiên bản: %d/%d (%s), sửa trên Drive lúc %s%s' % (m['n'], m['tong'], 'bản đang có' if m['hien_tai'] else 'bản cũ', _ngay(m['luc']),
@@ -425,6 +460,9 @@ def loi_hoi(hoi, muc):
         'Bản ghi "đã bị rút" hay "Đã bị rút khỏi ngăn đã duyệt" KHÔNG còn là bản đã duyệt; tài liệu ghi "không còn trên Drive" không phải bản đang dùng. '
         'Bản ghi "Đã bị sửa sau khi duyệt" KHÔNG phải bản đã duyệt dù nằm trong ngăn đã duyệt: hỏi bản đã duyệt thì nêu bản đã duyệt gần nhất kèm mã, '
         'và nói rõ file đã bị sửa sau đó, bản sửa chưa được xác nhận duyệt lại. '
+        'Tài liệu có dòng "Nguồn: ... không phải Google Drive" (như bản đồng bộ từ máy nhân sự qua Bàn Việc) không có trạng thái duyệt: '
+        'không bao giờ nói nó đã duyệt, chờ duyệt hay đã xong, chỉ nói nguồn của nó; Host không giữ các bản trước của nó, nên khi được hỏi so với bản trước '
+        'thì nói rõ không có bản trước để so, không đoán bản trước. '
         'Không tự kết luận bản nào đang có hiệu lực: được hỏi thì nói tài liệu không ghi, chỉ nêu bản mới nhất và bản đã duyệt (nếu còn) kèm mã.',
         '4. Khi so hai phiên bản, nêu từng dòng đổi: giá trị cũ, giá trị mới, kèm mã của cả hai phiên bản.',
         '5. Nêu nguồn bằng tên tài liệu, số phiên bản (ví dụ phiên bản 2/3), thời điểm và mã bằng chứng; không cần chép mã File ID hay SHA-256 '
@@ -475,7 +513,10 @@ def nguon(muc, dan):
     ra = []
     for x in dan:
         m = theo_ma.get(x)
-        if m:
+        if m and m.get('ngoai'):
+            ra.append('[%s] %s, bản đang có, không phải file Google Drive (%s), sửa lúc %s, %s, %s' % (
+                m['ma'], m['ten'], m['ngoai'], _ngay(m['luc']), m['drive'], TEN_TT['ngoai-drive']))
+        elif m:
             ra.append('[%s] %s, phiên bản %d/%d%s, File ID %s, sửa trên Drive %s, %s, %s%s%s%s' % (
                 m['ma'], m['ten'], m['n'], m['tong'], '' if m['hien_tai'] else ' (bản cũ)', m['fid'] or 'không có', _ngay(m['luc']), m['drive'],
                 TEN_TT.get(m['trang_thai'], m['trang_thai']), (', trùng nội dung [%s]' % m['khop']) if m['khop'] else '',
@@ -503,7 +544,7 @@ def hoi(kho, db, cau, nghi, nguoi=None, muc=None):
     keo = lan_keo(kho)
     if any(m.get('nguoi') != nguoi for m in muc):
         return {'tra_loi': '', 'loi': 'Bằng chứng không dựng cho đúng người hỏi nên không gửi cho đầu não.', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': [], 'keo': keo}
-    gon = [dict({x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'trang_thai', 'sha', 'hien_tai', 'khop', 'duyet', 'tung_duyet')},
+    gon = [dict({x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'ngoai', 'trang_thai', 'sha', 'hien_tai', 'khop', 'duyet', 'tung_duyet')},
                 luc=_ngay(m['luc']), thay=_ngay(m['thay']), mat=_ngay(m['mat']), rut=_ngay(m['rut'][0]) if m['rut'] else '') for m in muc]
     if not muc:
         return {'tra_loi': 'Không tìm thấy tài liệu nào bạn được đọc khớp với câu hỏi.', 'loi': '', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': [], 'keo': keo}
