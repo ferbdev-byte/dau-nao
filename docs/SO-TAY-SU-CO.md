@@ -120,9 +120,33 @@ Toà Sao Lưu và mục Cần để ý ghi lý do riêng cho từng nơi nhận.
 | Quá 6 giờ chưa chép xong | Xem `backup.log` tệp nào chậm; thường là mạng yếu hay tệp rất lớn. |
 | Đã hơn một ngày chưa sao lưu | Máy host tắt lúc 22h hay lượt gần nhất hỏng: bấm **Sao lưu ngay**. |
 | Thử khôi phục không đạt | Mở thư mục `Cho-xoa\thu-khoi-phuc\<ngày-giờ>` xem tệp nào lệch hay không về được. Chưa tìm ra lý do thì giữ sao lưu tự động tắt, bấm **Sao lưu ngay** rồi thử lại. |
-| Đã bật mã hoá nhưng chưa có remote mã hoá | Tạo remote `saoluu-ma` theo `HUONG-DAN-SAO-LUU.md`, mục Mã hoá; hoặc bỏ khoá `remote_sao_luu_ma` khỏi `cau-hinh.json`. |
+| Đã nối Google Drive nhưng chưa có khoá mã hoá | Drive chỉ nhận dữ liệu đã mã hoá. Trong cửa sổ cmd thường trên máy host: `cd /d C:\Kho\_DAU-NAO` rồi `python cong-cu\khoa-sao-luu.py tao` (`HUONG-DAN-SAO-LUU.md`, mục Mã hoá). Máy host vừa dựng lại thì dùng `nhap` với khoá cũ, không dùng `tao`. |
+| Remote mã hoá không phải loại crypt | Ai đó tạo nhầm `saoluu-ma`. Xem `rclone listremotes --long` trong cmd thường; báo người phụ trách kỹ thuật. Máy chủ không chép gì lên Drive cho tới khi sửa xong. |
+| Mất quyền quanh ngày thứ 7 sau khi nối | Ứng dụng Google còn ở chế độ Testing: Google Auth Platform → Audience → **Publish app**, rồi **Ngắt Google Drive** và đăng nhập lại. |
+| Thử khôi phục không đạt: kiểm toàn bộ có tệp lệch hay thiếu | Đừng bật sao lưu tự động. Bấm **Sao lưu ngay** rồi thử lại; vẫn lệch thì xem `backup.log` (dòng ERROR của lệnh cryptcheck hay check) và báo người phụ trách kỹ thuật. |
+| Thử khôi phục không đạt: số tệp mã hoá và số tệp giải mã được không khớp | Trong `BaoLong-MaHoa` trên Drive có tệp không giải mã được bằng khoá hiện tại, hoặc remote `saoluu-ma` không bọc đúng `saoluu:BaoLong-MaHoa`. Không xoá gì; báo người phụ trách kỹ thuật. |
 
 Không xoá bản sao lưu để "chép lại cho sạch", không chạy `rclone dedupe`, `delete`, `purge`, `sync` lên thư mục sao lưu: bản cũ là thứ để khôi phục.
+
+## Bản rõ (không mã hoá) trên Google Drive
+
+Máy chủ bản này chỉ chép lên Drive qua remote mã hoá, nên thư mục `Kho` hay `Kho-cu` ở gốc Drive sao lưu là do một bản cũ hay do người chạy rclone bằng tay. Đó là hồ sơ công ty để đọc được trên mạng:
+
+1. Không chép thêm gì bằng tay. Báo người phụ trách kỹ thuật.
+2. Kiểm bản mã hoá vẫn đủ: **Thử khôi phục** phải đạt.
+3. Người điều hành tự xoá thư mục bản rõ trên trang drive.google.com của tài khoản sao lưu (Claude và máy chủ không xoá), rồi dọn cả Thùng rác của Drive.
+
+## Cấu hình rclone lạc chỗ
+
+Mục Cần để ý "Có chỗ giữ cấu hình rclone không phải của máy chủ" kê đường dẫn tệp `rclone.conf` nằm sai chỗ (vùng ảo hoá của ứng dụng Claude, cạnh `rclone.exe`, thư mục nhà) hay tên remote lạ trong cấu hình của máy chủ. Những chỗ đó có thể còn giữ mã truy cập Google mà không ai trông. Máy chủ chỉ biết chúng có, không đọc, không xoá.
+
+1. Vào [myaccount.google.com/permissions](https://myaccount.google.com/permissions) của tài khoản Google đã từng dùng với rclone, gỡ mục **rclone** (không gỡ ứng dụng Google riêng của công ty). Gỡ ở Google trước thì mã trong tệp hết dùng được, kể cả khi đã bị chép đi.
+2. Người điều hành tự xoá tệp đó (remote lạ: `rclone config delete <tên>` trong cửa sổ cmd thường).
+3. Mục "Máy chủ đang chạy trong vùng ảo hoá" (mức nặng): máy chủ bị mở từ trong ứng dụng Claude. Tắt máy chủ, mở lại bằng lính canh từ Explorer (hoặc khởi động lại máy host). Không đăng nhập Google Drive khi mục này còn.
+
+## Máy host hỏng hay mất
+
+Làm theo `docs/PHUC-HOI-HOST.md`: mã từ GitHub, dữ liệu từ bản sao lưu (cần tài khoản Google sao lưu, `google-oauth.json` và khoá sao lưu đã cất), bí mật từ trình quản lý mật khẩu.
 
 ## Kiểm thử sau khi sửa mã
 

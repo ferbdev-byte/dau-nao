@@ -279,7 +279,8 @@ class KeToan(unittest.TestCase):
         from thienkhu.phong.thu_kho import ThuKho
         goi, bao, dich = [], [], [(None, False, None)]
         tk = ThuKho('C:\\Kho', dich=lambda: dich[0], nhat_ky=os.path.join(TMP, 'rclone-thu', 'backup.log'), remote='saoluu', bo_qua=('*cookie*',),
-                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append((loai, chu)), nhan=lambda chu: None, bao_loi=lambda: None)
+                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append((loai, chu)), nhan=lambda chu: None, bao_loi=lambda: None,
+                    remote_ma='saoluu-ma', ds_remote=lambda: {'saoluu': 'drive', 'saoluu-ma': 'crypt'})
         self.assertIn('Chưa cài rclone', tk.sao_luu()['error'])
         dich[0] = ('rclone.exe', False, None)
         self.assertIn('Chưa có nơi nhận', tk.sao_luu()['error'])
@@ -295,9 +296,10 @@ class KeToan(unittest.TestCase):
             if bao:
                 break
             time.sleep(0.02)
-        self.assertEqual([x[:4] for x in goi], [['rclone.exe', 'copy', 'C:\\Kho', 'saoluu:Kho'], ['rclone.exe', 'copy', 'C:\\Kho', 'E:\\SaoLuu\\Kho']])
+        self.assertEqual([x[:4] for x in goi], [['rclone.exe', 'copy', 'C:\\Kho', 'saoluu-ma:Kho'], ['rclone.exe', 'copy', 'C:\\Kho', 'E:\\SaoLuu\\Kho']])
         self.assertIn('--backup-dir', goi[0])                                           # bản cũ của file bị ghi đè được giữ lại
-        self.assertIn('- *cookie*', goi[0])
+        with open(goi[0][goi[0].index('--filter-from') + 1], encoding='utf-8') as f:
+            self.assertIn('- *cookie*', f.read().splitlines())
         self.assertEqual(bao[0][0], 'backup')
         self.assertIn('Phòng Sao Lưu chép kho: Google Drive xong (', bao[0][1])
         self.assertIn('; ổ ngoài xong (', bao[0][1])
@@ -320,7 +322,8 @@ class KeToan(unittest.TestCase):
                 dich[0] = ('rclone.exe', True, None)          # rclone đã ghi remote vào cấu hình của nó
             return ket['ma']
         tk = ThuKho('C:\\Kho', dich=lambda: dich[0], nhat_ky=os.path.join(TMP, 'rclone-thu', 'backup.log'), remote='saoluu', bo_qua=(),
-                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append(chu), nhan=lambda chu: None, bao_loi=lambda: None, chay_noi=chay_noi)
+                    chay=lambda lenh, het_gio: goi.append(lenh) or 0, bao=lambda loai, chu: bao.append(chu), nhan=lambda chu: None, bao_loi=lambda: None, chay_noi=chay_noi,
+                    remote_ma='saoluu-ma', oauth=lambda: ('dung', ('123-abc.apps.googleusercontent.com', 'GOCSPX-thu12345')))
 
         def cho_xong():
             for _ in range(150):
@@ -335,8 +338,9 @@ class KeToan(unittest.TestCase):
         self.assertIn('Đang chờ đăng nhập', tk.noi_drive()['error'])                    # mỗi lúc một lượt đăng nhập
         ket['cho'].set()
         tt = cho_xong()
-        self.assertEqual((tt['noi'], tt['cloud'], tt['noi_link']), ('xong', True, ''))
-        self.assertEqual(goi[0], ['rclone.exe', 'config', 'create', 'saoluu', 'drive', 'scope=drive.file'])   # chỉ xin quyền với file do chính rclone đưa lên
+        self.assertEqual((tt['noi'], tt['goc'], tt['cloud'], tt['noi_link']), ('xong', True, False, ''))      # đã nối, chưa có khoá mã hoá: chưa chép gì lên
+        self.assertEqual(goi[0], ['rclone.exe', 'config', 'create', 'saoluu', 'drive', 'scope=drive.file',      # chỉ xin quyền với file do chính rclone đưa lên,
+                                  'client_id=123-abc.apps.googleusercontent.com', 'client_secret=GOCSPX-thu12345'])   # bằng ứng dụng Google của công ty
         self.assertEqual(goi[1], ['rclone.exe', 'lsd', 'saoluu:'])                       # hỏi Drive một lần cho chắc là vào được
         self.assertIn('đã nối Google Drive', bao[-1])
         self.assertIn('đã nối rồi', tk.noi_drive()['msg'])

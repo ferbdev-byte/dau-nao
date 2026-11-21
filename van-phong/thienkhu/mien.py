@@ -247,7 +247,7 @@ def _sao_luu_can_de_y(sao_luu, them):
                  {'do': 'backup'}, 'Sao lưu ngay')
         elif not d.get('thu_dat'):
             them(VUA, 'chua-thu-khoi-phuc' + duoi, 'Chưa thử khôi phục được từ %s nên chưa tính là có bản sao lưu.' % ten,
-                 'Bấm Thử khôi phục: máy chép hai tệp từ bản sao lưu về Cho-xoa và so mã băm SHA-256.', {'do': 'backup_thu', 'dich': k}, 'Thử khôi phục')
+                 'Bấm Thử khôi phục: máy chép hai tệp từ bản sao lưu về Cho-xoa, so mã băm SHA-256, rồi kiểm toàn bộ bản sao lưu với kho.', {'do': 'backup_thu', 'dich': k}, 'Thử khôi phục')
         elif d.get('lich') and d.get('qua_han'):
             them(VUA, 'sao-luu-cu' + duoi, 'Đã hơn một ngày chưa sao lưu được lên %s.' % ten, '', {'do': 'backup'}, 'Sao lưu ngay')
     if any(d.get('thu_dat') for d in dich.values()) and not sao_luu.get('tu_dong'):
@@ -279,20 +279,47 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
         them(CAO, 'dong-bo-dung', 'Syncthing không chạy nên không máy nào đồng bộ được.', 'Mở Syncthing trên máy host.')
     if o_dia and o_dia[0] < o_dia[1] * 0.1:
         them(CAO, 'o-day', 'Ổ chứa kho chỉ còn trống dưới 10%.', 'Dọn ổ hoặc chuyển kho sang ổ lớn hơn (xem docs\\SO-TAY-SU-CO.md).')
+    khoa = ('Trên máy host mở cửa sổ cmd thường (không mở trong ứng dụng Claude), vào C:\\Kho\\_DAU-NAO và chạy: python cong-cu\\khoa-sao-luu.py tao. '
+            'Chép khoá ra giấy và vào trình quản lý mật khẩu, rồi bấm Sao lưu ngay. Chi tiết: docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá.')
     if not sao_luu['installed']:
         them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.', 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: docs\\HUONG-DAN-SAO-LUU.md.')
-    elif sao_luu.get('ma_hoa_thieu'):
-        them(CAO, 'sao-luu-ma-hoa', 'Đã bật mã hoá bản sao lưu nhưng chưa có remote mã hoá, nên chưa chép gì lên Google Drive.',
-             'Tạo remote mã hoá theo docs\\HUONG-DAN-SAO-LUU.md (mục Mã hoá), hoặc bỏ remote_sao_luu_ma trong cau-hinh.json.')
     elif not sao_luu['cloud'] and not sao_luu['ext']:
-        them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
-             'Đăng nhập Google Drive ở toà Cloud bằng tài khoản Google riêng cho sao lưu, hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. '
-             'Chi tiết: docs\\HUONG-DAN-SAO-LUU.md.', {'do': 'cloud_noi'}, 'Đăng nhập Google Drive')
+        if sao_luu.get('goc') and sao_luu.get('ma_tt') == 'thieu':
+            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả: đã nối Google Drive nhưng chưa có khoá mã hoá, nên chưa chép gì lên.', khoa)
+        elif sao_luu.get('goc'):
+            pass     # remote mã hoá sai loại: mục riêng ở dưới
+        elif sao_luu.get('ung_dung', 'dung') == 'dung':
+            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
+                 'Đăng nhập Google Drive ở toà Cloud bằng tài khoản Google riêng cho sao lưu, rồi tạo khoá mã hoá; hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. '
+                 'Chi tiết: docs\\HUONG-DAN-SAO-LUU.md.', {'do': 'cloud_noi'}, 'Đăng nhập Google Drive')
+        else:
+            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
+                 'Tạo ứng dụng Google riêng của công ty và lưu tệp JSON thành %APPDATA%\\TrungTam\\google-oauth.json (docs\\HUONG-DAN-SAO-LUU.md, mục Chuẩn bị), '
+                 'rồi đăng nhập Google Drive ở toà Cloud; hoặc cắm một ổ cứng ngoài đặt tên SAOLUU.')
     elif sao_luu.get('dich') is None:     # trạng thái kiểu cũ: chỉ biết lần sao lưu gần nhất
         if not sao_luu['last'] or now - sao_luu['last'] > 26 * 3600:
             them(VUA, 'sao-luu-cu', 'Đã hơn một ngày chưa sao lưu hồ sơ.', '', {'do': 'backup'}, 'Sao lưu ngay')
     else:
         _sao_luu_can_de_y(sao_luu, them)
+    if sao_luu.get('ma_tt') == 'sai-loai':
+        them(CAO, 'sao-luu-ma-hoa', 'Remote mã hoá của sao lưu không phải loại crypt, nên máy chủ không chép gì lên Google Drive.',
+             'Remote đó do người khác tạo hoặc tạo nhầm. Kiểm trong cửa sổ cmd thường bằng rclone listremotes --long; tạo đúng bằng '
+             'python cong-cu\\khoa-sao-luu.py tao (docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá).')
+    elif sao_luu.get('ma_tt') == 'thieu' and sao_luu['ext']:
+        them(VUA, 'sao-luu-chua-khoa', 'Đã nối Google Drive nhưng chưa có khoá mã hoá, nên chỉ ổ ngoài có bản sao lưu.', khoa)
+    if sao_luu.get('ban_ro'):
+        them(CAO, 'sao-luu-ban-ro', 'Gốc Google Drive sao lưu có thư mục chép KHÔNG mã hoá: %s.' % ', '.join(sao_luu['ban_ro']),
+             'Không phải do máy chủ bản này (mọi thứ máy chủ chép lên đều mã hoá). Xem docs\\SO-TAY-SU-CO.md, mục Bản rõ trên Drive.')
+    lac = sao_luu.get('lac') or []
+    if any(x.get('loai') == 'ao-hoa' for x in lac):
+        them(CAO, 'may-chu-ao-hoa', 'Máy chủ đang chạy trong vùng ảo hoá của một ứng dụng đóng gói (như ứng dụng Claude): đăng nhập Google sẽ bị cất lạc chỗ.',
+             'Tắt máy chủ rồi mở lại bằng lính canh từ Explorer (hoặc khởi động lại máy host). Không mở máy chủ từ cửa sổ lệnh của ứng dụng Claude.')
+    khac = [x for x in lac if x.get('loai') != 'ao-hoa']
+    if khac:
+        them(VUA, 'rclone-lac', 'Có %d chỗ giữ cấu hình rclone không phải của máy chủ, có thể còn mã truy cập Google: %s.'
+             % (len(khac), '; '.join(('remote %s (%s)' % (x.get('duong'), x.get('kieu', ''))) if x.get('loai') == 'remote-la' else str(x.get('duong')) for x in khac[:4])),
+             'Máy chủ không đọc, không xoá chúng. Người điều hành: thu hồi quyền ứng dụng "rclone" ở myaccount.google.com/permissions của tài khoản đã dùng, '
+             'rồi tự xoá tệp (remote lạ: rclone config delete <tên> trong cửa sổ cmd thường). docs\\SO-TAY-SU-CO.md, mục Cấu hình rclone lạc chỗ.')
     if not linh_canh:
         them(VUA, 'linh-canh', 'Lính canh không chạy: nếu máy chủ tắt thì sẽ không tự bật lại.',
              'Chạy pythonw van-phong\\canh-gac.pyw, và tạo lối tắt trong Startup để nó tự chạy.')

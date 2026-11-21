@@ -19,7 +19,7 @@ Gốc repo chỉ có bốn file: `README.md`, file này, `TASKS.md`, `PROGRESS.m
   - `HUONG-DAN-DAU-NAO.md`: quy tắc vận hành kho. Đọc trước khi làm bất cứ việc gì đụng tới `C:\Kho`.
   - `GIAO-THUC.md`: đặc tả hộp thư. Giao thức chỉ được thêm, không đổi nghĩa cái đã có.
   - `HUONG-DAN-NHAN-VIEN.md` (cài Bàn Việc) và `DUNG-HANG-NGAY.md` (dùng hằng ngày, đi kèm gói tải về của Bàn Việc): viết cho nhân viên.
-  - `HUONG-DAN-SAO-LUU.md`, `SO-TAY-SU-CO.md`: sao lưu và thử khôi phục; xử lý sự cố.
+  - `HUONG-DAN-SAO-LUU.md`, `PHUC-HOI-HOST.md`, `SO-TAY-SU-CO.md`: sao lưu và thử khôi phục; dựng lại máy host từ bản sao lưu; xử lý sự cố.
   - `KET-NOI-KE-TOAN.md`, `KET-NOI-NGAN-HANG.md`: hợp đồng với hệ thống kế toán và với ngân hàng (SePay).
   - `tien-do/`: các dòng cũ của `PROGRESS.md`, mỗi tháng một file.
 - `van-phong/`: trang điều hành chạy trực tiếp trên máy host.
@@ -118,7 +118,10 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 - Máy chủ chạy sao lưu (toà Sao Lưu, `thienkhu/phong/thu_kho.py`): lịch 22h, sổ từng lượt, thử khôi phục. Không tạo lịch sao lưu riêng (Task Scheduler, script): hai lượt chép cùng lúc lên một đích là hỏng.
 - Claude không chạy rclone với remote sao lưu (`saoluu`, `saoluu-ma`) từ phiên trên máy host. Ứng dụng Claude đóng gói kiểu MSIX nên rclone chạy trong đó đọc một `rclone.conf` khác (vùng riêng của ứng dụng), không phải bản máy chủ dùng. Thử khôi phục bằng nút **Thử khôi phục** trên trang; khôi phục thật do anh Cường làm theo `docs/HUONG-DAN-SAO-LUU.md`.
 - `%APPDATA%\TrungTam\google-oauth.json` (ứng dụng Google riêng của công ty) do anh Cường tải về và đặt: không đọc, không in, không tạo, không sửa.
-- Không lệnh xoá nào lên đích sao lưu (`delete`, `purge`, `sync`, `move`, `dedupe`, `cleanup`). Đổi phạm vi chép (`BK_LOC`, `BK_LOC_CLOUD`) là đổi dữ liệu được đưa lên mạng: phải được anh Cường duyệt.
+- Google Drive chỉ nhận dữ liệu đã mã hoá (remote crypt `saoluu-ma`). Không thêm đường nào chép bản rõ lên cloud, không thêm cấu hình tắt mã hoá.
+- Khoá sao lưu: Claude không bao giờ chạy `cong-cu/khoa-sao-luu.py tao`, `nhap` hay `kiem` với khoá thật, không xin khoá, không nhận khoá qua chat. Anh Cường tự chạy trong cửa sổ cmd do mình mở. Kiểm thử chỉ dùng khoá mẫu với cấu hình rclone tạm (`--config`, `--goc`).
+- Tệp `rclone.conf` lạc chỗ (vùng ảo hoá của ứng dụng Claude, cạnh `rclone.exe`...): không đọc, không chép, không xoá. Máy chủ chỉ nêu đường dẫn; anh Cường thu hồi quyền ở Google rồi tự xoá.
+- Không lệnh xoá nào lên đích sao lưu (`delete`, `purge`, `sync`, `move`, `dedupe`, `cleanup`). Đổi phạm vi chép (`BK_LOC`, `BK_TAI_TAO`, `BK_LOC_CLOUD`, `SENS`) là đổi dữ liệu được đưa lên mạng: phải được anh Cường duyệt, và cập nhật bảng phân loại trong `docs/PHUC-HOI-HOST.md` cùng `tests/test_sao_luu_that.py`.
 
 ## MausBot: đội bot của chủ trên máy host
 
