@@ -442,8 +442,9 @@ def loi_hoi(hoi, muc):
         'và nói rõ file đã bị sửa sau đó, bản sửa chưa được xác nhận duyệt lại. '
         'Không tự kết luận bản nào đang có hiệu lực: được hỏi thì nói tài liệu không ghi, chỉ nêu bản mới nhất và bản đã duyệt (nếu còn) kèm mã.',
         '4. Khi so hai phiên bản, nêu từng dòng đổi: giá trị cũ, giá trị mới, kèm mã của cả hai phiên bản.',
-        '5. Nêu nguồn bằng tên tài liệu, số phiên bản (ví dụ phiên bản 2/3), thời điểm và mã bằng chứng; không cần chép mã File ID hay SHA-256 '
-        'trừ khi được hỏi (máy tự ghi nguồn đầy đủ bên dưới câu trả lời).',
+        '5. KHÔNG tự viết thông tin nguồn: tên file, File ID, SHA-256, nơi lưu, lượt kéo, lúc máy chủ nhận, thời điểm cập nhật dữ liệu, danh sách nguồn. '
+        'Máy tự ghi phần Nguồn (tên, phiên bản, File ID, giờ sửa, nơi, trạng thái) và thời điểm dữ liệu dưới câu trả lời. Gọi tài liệu, phiên bản bằng mã, '
+        'ví dụ "phiên bản 2/3 [N2]". Giờ sửa của một phiên bản chỉ nêu khi câu hỏi hỏi tới, và câu đó phải có mã.',
         '6. Trả lời tiếng Việt, ngắn, chữ thường không markdown (không #, không **, không bảng), không chép lại cả tài liệu.',
         '', '=== BẰNG CHỨNG ===', chu_bang_chung(muc), '=== HẾT BẰNG CHỨNG ===', '', 'Câu hỏi: ' + ' '.join(str(hoi).split())[:500]])
 
@@ -460,15 +461,22 @@ def _nen(m):
                     + [_ngay(x[0]) + ' ' + x[3] for x in m['lich']])
 
 
+_TU_VIET = re.compile(r'lượt kéo|dữ liệu (?:trên |của )?(?:google )?drive|máy chủ (?:đã )?(?:nhận|kéo|cập nhật)|sha-?256|file id', re.I)
+
+
 def kiem(tra_loi, muc):
     """Kiểm một câu trả lời với bằng chứng, từng câu một: câu có con số, ngày hay trạng thái mà không có mã dẫn (thieu_dan); mã dẫn không có thật
-    (ma_la); con số không có trong bằng chứng nào (so_khong_co); con số có ở bằng chứng khác nhưng không có trong bằng chứng câu đó dẫn (so_sai_nguon)."""
+    (ma_la); con số không có trong bằng chứng nào (so_khong_co); con số có ở bằng chứng khác nhưng không có trong bằng chứng câu đó dẫn (so_sai_nguon);
+    câu tự viết thông tin nguồn, việc của máy (nguon_tu_viet): tên file, File ID, SHA-256 của bằng chứng, lượt kéo, lúc máy chủ nhận, dữ liệu Drive."""
     theo_ma = {m['ma']: m for m in muc}
     t = tra_loi or ''
     dan = re.findall(r'\[(N\d+)\]', t)
     tat_ca = _so(' '.join(_nen(m) for m in muc))
-    khong_co, sai, thieu = set(), set(), []
+    dau_nguon = {x.lower() for m in muc for x in (m['fid'], m['sha'][:12], m['ten'], *(x[3] for x in m['lich'])) if x and len(x) >= 6}
+    khong_co, sai, thieu, tu_viet = set(), set(), [], []
     for cau in _CAU.split(t):
+        if _TU_VIET.search(cau) or any(x in cau.lower() for x in dau_nguon):
+            tu_viet.append(' '.join(cau.split())[:120])
         co_ma = re.findall(r'\[(N\d+)\]', cau)
         so = _so(re.sub(r'\[N\d+\]|SHA-?256', ' ', cau, flags=re.I))
         if not co_ma and (so or (_TRANG_THAI.search(cau) and not _PHU_DINH.search(cau) and len(cau.split()) >= 5)):
@@ -480,8 +488,29 @@ def kiem(tra_loi, muc):
             elif co_ma and x not in co:
                 sai.add(x)
     la = sorted({x for x in dan if x not in theo_ma})
-    return {'hop_le': bool(dan) and not la and not khong_co and not sai and not thieu, 'dan': sorted(set(dan), key=lambda x: int(x[1:])),
-            'ma_la': la, 'so_khong_co': sorted(khong_co), 'so_sai_nguon': sorted(sai), 'thieu_dan': thieu}
+    return {'hop_le': bool(dan) and not la and not khong_co and not sai and not thieu and not tu_viet, 'dan': sorted(set(dan), key=lambda x: int(x[1:])),
+            'ma_la': la, 'so_khong_co': sorted(khong_co), 'so_sai_nguon': sorted(sai), 'thieu_dan': thieu, 'nguon_tu_viet': tu_viet}
+
+
+def chu_sua(tra_loi, k):
+    """Lời báo cho đầu não vì sao lần trả lời trước không đạt bước kiểm, để viết lại một lần. Chỉ chỉ ra chỗ sai; bước kiểm không đổi."""
+    ly = []
+    if k['thieu_dan']:
+        ly.append('Câu có con số, ngày hay trạng thái mà không có mã: ' + ' | '.join('"%s"' % x for x in k['thieu_dan']))
+    if k['nguon_tu_viet']:
+        ly.append('Câu tự viết thông tin nguồn (tên file, File ID, SHA-256, lượt kéo, lúc máy chủ nhận, dữ liệu Drive), việc này của máy: '
+                  + ' | '.join('"%s"' % x for x in k['nguon_tu_viet']))
+    if k['so_khong_co']:
+        ly.append('Con số không có trong bằng chứng nào: ' + ', '.join(k['so_khong_co']))
+    if k['so_sai_nguon']:
+        ly.append('Con số không có trong bằng chứng được dẫn ở chính câu đó: ' + ', '.join(k['so_sai_nguon']))
+    if k['ma_la']:
+        ly.append('Mã không có trong bằng chứng: ' + ', '.join(k['ma_la']))
+    if not k['dan']:
+        ly.append('Không dẫn mã bằng chứng nào.')
+    return '\n'.join(['', '=== LẦN TRẢ LỜI TRƯỚC KHÔNG ĐẠT BƯỚC KIỂM CỦA MÁY ===', 'Bản trả lời trước:', (tra_loi or '')[:3000], 'Lỗi:']
+                     + ['- ' + x for x in ly] + ['Viết lại TOÀN BỘ câu trả lời theo đúng luật ở trên. Câu nào không dẫn được mã thì bỏ câu đó. '
+                                                 'Không viết thông tin nguồn.'])
 
 
 def nguon(muc, dan):
@@ -774,18 +803,39 @@ def liet_ke(kho, db, hoi, nguoi=None, now=None):
 def hoi(kho, db, cau, nghi, nguoi=None, muc=None):
     """Trả lời một câu hỏi. nghi(lời) -> (câu trả lời, lỗi): đầu não không công cụ (tro_ly.dau_nao_nghi(..., doc_kho=False)).
     muc: bằng chứng đã dựng sẵn cho đúng người hỏi này (không có thì dựng); bằng chứng dựng cho người khác thì không gọi đầu não.
-    Không có bằng chứng thì không gọi đầu não. Trả về {'tra_loi', 'loi', 'bang_chung': [mục gọn], 'kiem', 'nguon': [dòng nguồn máy ghi cho các mã
-    đã dẫn], 'keo': (lúc, mã thoát) của lượt kéo Drive gần nhất, 'du_lieu': dòng "dữ liệu Drive tính tới lúc nào" (chu_du_lieu)}."""
+    Không có bằng chứng thì không gọi đầu não. Lần trả lời đầu không đạt bước kiểm thì đầu não viết lại đúng một lần, kèm lời báo chỗ sai (chu_sua);
+    bước kiểm không đổi. Trả về {'tra_loi' (lần trả lời cuối), 'loi', 'bang_chung': [mục gọn], 'kiem' (của lần cuối), 'xac_minh': True chỉ khi lần
+    cuối đạt bước kiểm (chưa đạt thì không được trình bày như kết quả đã xác minh), 'lan': số lần gọi đầu não, 'nguon': [dòng nguồn máy ghi cho các
+    mã đã dẫn], 'keo': (lúc, mã thoát) của lượt kéo Drive gần nhất, 'du_lieu': dòng "dữ liệu Drive tính tới lúc nào" (chu_du_lieu)}."""
     muc = bang_chung(kho, db, cau, nguoi) if muc is None else muc
     keo, du = lan_keo(kho), chu_du_lieu(kho)
     if any(m.get('nguoi') != nguoi for m in muc):
         return {'tra_loi': '', 'loi': 'Bằng chứng không dựng cho đúng người hỏi nên không gửi cho đầu não.', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': [],
-                'keo': keo, 'du_lieu': du}
+                'keo': keo, 'du_lieu': du, 'xac_minh': False, 'lan': 0}
     gon = [dict({x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'trang_thai', 'sha', 'hien_tai', 'khop', 'duyet', 'tung_duyet')},
                 luc=_ngay(m['luc']), thay=_ngay(m['thay']), mat=_ngay(m['mat']), rut=_ngay(m['rut'][0]) if m['rut'] else '') for m in muc]
     if not muc:
-        return {'tra_loi': CHUA_DU, 'loi': '', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': [], 'keo': keo, 'du_lieu': du}
-    tra_loi, loi = nghi(loi_hoi(cau, muc))
-    tra_loi = (tra_loi or '').strip()
+        return {'tra_loi': CHUA_DU, 'loi': '', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': [], 'keo': keo, 'du_lieu': du, 'xac_minh': False, 'lan': 0}
+    loi_dau = loi_hoi(cau, muc)
+    tra_loi, loi = nghi(loi_dau)
+    tra_loi, lan = (tra_loi or '').strip(), 1
     k = kiem(tra_loi, muc)
-    return {'tra_loi': tra_loi, 'loi': loi, 'bang_chung': gon, 'kiem': k, 'nguon': nguon(muc, k['dan']), 'keo': keo, 'du_lieu': du}
+    if tra_loi and not k['hop_le']:           # viết lại đúng một lần, biết rõ chỗ sai; vẫn không đạt thì không xác minh
+        tra2, loi2 = nghi(loi_dau + '\n' + chu_sua(tra_loi, k))
+        tra2, lan = (tra2 or '').strip(), 2
+        if tra2:
+            tra_loi, loi, k = tra2, loi2, kiem(tra2, muc)
+    return {'tra_loi': tra_loi, 'loi': loi, 'bang_chung': gon, 'kiem': k, 'xac_minh': bool(tra_loi) and k['hop_le'], 'lan': lan,
+            'nguon': nguon(muc, k['dan']), 'keo': keo, 'du_lieu': du}
+
+
+def chu_tu_choi(r, muc):
+    """Lời máy đưa ra khi câu trả lời không đạt bước kiểm sau khi đã viết lại: không có chữ nào của đầu não, chỉ lý do và các tài liệu đã xét (máy ghi)."""
+    k = r['kiem']
+    ly = [x for x, co in (('câu thiếu mã bằng chứng', k['thieu_dan']), ('tự viết thông tin nguồn', k['nguon_tu_viet']),
+                          ('con số không có trong tài liệu', k['so_khong_co']), ('con số dẫn sai phiên bản', k['so_sai_nguon']),
+                          ('mã bằng chứng không có thật', k['ma_la']), ('không dẫn bằng chứng nào', not k['dan'])) if co]
+    xet = nguon(muc, [m['ma'] for m in muc])
+    return '\n'.join(['Chưa trả lời được bằng câu đã kiểm chứng: câu trả lời của Claude không đạt bước kiểm của máy sau %d lần (%s), nên máy KHÔNG đưa nội '
+                      'dung đó ra. Anh chị hỏi cụ thể hơn, hoặc mở trực tiếp các tài liệu máy đã xét:' % (r['lan'], '; '.join(ly) or 'không rõ')]
+                     + xet[:12] + (['... và %d phiên bản khác' % (len(xet) - 12)] if len(xet) > 12 else []))
