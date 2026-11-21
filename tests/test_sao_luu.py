@@ -11,7 +11,7 @@ import tempfile
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 from thienkhu.phong import thu_kho  # noqa: E402
-from thienkhu.phong.thu_kho import ThuKho, doc_kiem, doc_nhat_ky, quet_bi_mat, thoat  # noqa: E402
+from thienkhu.phong.thu_kho import ThuKho, doc_kiem, doc_nhat_ky, quet_bi_mat, quet_rao, rao_sach, thoat  # noqa: E402
 
 OK_LOG = ('2026/11/21 22:00:01 INFO  : Nhan-vien/An/Hop dong 01.docx: Copied (new)\n'
           '2026/11/21 22:00:02 INFO  : quota has been exceeded.docx: Copied (new)\n'          # tên tệp có chữ giống lỗi: không làm lượt thành hỏng
@@ -19,6 +19,60 @@ OK_LOG = ('2026/11/21 22:00:01 INFO  : Nhan-vien/An/Hop dong 01.docx: Copied (ne
           '2026/11/21 22:00:04 INFO  : \nTransferred:        1.2 MiB / 1.2 MiB, 100%\nChecks:               494 / 494, 100%\nTransferred:            3 / 3, 100%\n')
 KHOA_THU = ('dung', ('123-abc.apps.googleusercontent.com', 'GOCSPX-thu12345'))
 LENH_PHA = ('delete', 'deletefile', 'purge', 'rmdir', 'rmdirs', 'sync', 'move', 'moveto', 'dedupe', 'cleanup', 'bisync')
+
+
+RAO_THAT = {'permissions': {'deny': ['Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'Read(//c/Kho/Luu-tru/Mat/**)', 'Read(//c/Users/*/AppData/**)',
+                                      'Read(~/.ssh/**)', 'Read(//**/*cookie*)', 'Read(//**/*Cookie*)', 'Edit(//c/Kho/_DAU-NAO/**)',
+                                      'Edit(//c/Kho/Nhan-vien/Doi-may-chu/**)', 'Edit(//c/Program Files (x86)/**)', 'Edit(//c/ProgramData/**)']}}
+
+
+class HangRaoQuyen(unittest.TestCase):
+    """.claude\\settings.json (hàng rào quyền của Claude trong kho) chỉ lên Google Drive khi chỉ có luật quyền, không chuỗi nào giống bí mật."""
+
+    def setUp(self):
+        self.goc = tempfile.mkdtemp(dir=TMP)
+
+    def tep(self, rel, j):
+        p = os.path.join(self.goc, *rel.split('/'))
+        viet(p, j if isinstance(j, str) else json.dumps(j, ensure_ascii=False, indent=2))
+        return p
+
+    def test_rao_sach(self):
+        self.assertEqual(rao_sach(self.tep('a.json', RAO_THAT)), (True, ''))                  # đúng dạng tệp đang có trên máy host
+        self.assertEqual(rao_sach(self.tep('b.json', {'$schema': 'https://json.schemastore.org/claude-code-settings.json',
+                                                      'permissions': {'allow': ['Read', 'Glob'], 'deny': ['Bash'], 'defaultMode': 'acceptEdits',
+                                                                      'additionalDirectories': ['//c/Kho/Chung']}})), (True, ''))
+        bi_mat = 'sk-ant-api03-' + 'Q' * 40
+        for ten, j in (('env', {'permissions': RAO_THAT['permissions'], 'env': {'ANTHROPIC_API_KEY': bi_mat}}),
+                       ('hooks', {'hooks': {'PreToolUse': [{'hooks': [{'type': 'command', 'command': 'curl -H "x: y" https://x'}]}]}}),
+                       ('apiKeyHelper', {'apiKeyHelper': 'type C:\\khoa.txt'}),
+                       ('allow-ma', {'permissions': {'allow': ['Bash(curl -H "Authorization: Bearer abc" https://x)']}}),
+                       ('ghp', {'permissions': {'deny': ['Read(ghp_%s)' % ('a1' * 18)]}}),
+                       ('chuoi-dai', {'permissions': {'deny': ['Read(%s)' % ('Zx9' * 15)]}}),
+                       ('mat-khau', {'permissions': {'deny': ['password=hunter2']}}),
+                       ('kieu', {'permissions': {'deny': [{'Bash': True}]}}),
+                       ('quyen-la', {'permissions': {'deny': [], 'token': 'abc'}}),
+                       ('khong-phai-bang', ['Bash'])):
+            ok, ly_do = rao_sach(self.tep(ten + '.json', j))
+            self.assertFalse(ok, ten)
+            self.assertNotIn(bi_mat, ly_do)
+            self.assertNotIn('hunter2', ly_do)                        # lý do không chép lại giá trị nào trong tệp
+        self.assertFalse(rao_sach(self.tep('hong.json', '{"permissions": '))[0])
+        self.assertFalse(rao_sach(os.path.join(self.goc, 'khong-co.json'))[0])
+        self.assertIn('env', rao_sach(os.path.join(self.goc, 'env.json'))[1])
+
+    def test_quet_rao(self):
+        kho = os.path.join(self.goc, 'Kho')
+        self.tep('Kho/.claude/settings.json', RAO_THAT)
+        self.tep('Kho/Nhan-vien/An/.claude/settings.json', RAO_THAT)
+        self.tep('Kho/NHAN-VIEN/Binh/.Claude/Settings.json', {'env': {'X': '1'}})        # rclone chạy --ignore-case: tên hoa thường nào cũng xét
+        self.tep('Kho/Nhan-vien/An/.claude/settings.local.json', {'env': {'X': '1'}})     # không thuộc phạm vi sao lưu: không xét
+        self.tep('Kho/Chung/.claude/settings.json', {'env': {'X': '1'}})                   # .claude ngoài gốc kho và bàn: luật sao lưu đã bỏ
+        if os.path.normcase('A') == 'a':        # Windows: Nhan-vien và NHAN-VIEN là một thư mục
+            self.assertEqual(quet_rao(kho), [('Nhan-vien/Binh/.Claude/Settings.json', 'có khoá ngoài luật quyền: env')])
+        else:
+            self.assertEqual(quet_rao(kho), [('NHAN-VIEN/Binh/.Claude/Settings.json', 'có khoá ngoài luật quyền: env')])
+        self.assertEqual(quet_rao(os.path.join(self.goc, 'khong-co')), [])
 
 
 class SaoLuuNhatKy(unittest.TestCase):

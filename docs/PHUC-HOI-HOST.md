@@ -30,7 +30,7 @@ Mất là mất thật, không dựng lại được, nên phải nằm trong b�
 | `_DAU-NAO\Nhat-ky` | 24 | 4,9 MB | Nhật ký sự kiện, quyết định, kế hoạch, lịch, sổ sao lưu, bản chụp sổ mục lục `muc-luc-anh.db` |
 | `_DAU-NAO\Bao-cao` | 26 | 123 KB | Báo cáo hằng ngày |
 | `_DAU-NAO\` tệp ở gốc (`cau-hinh.json`, `doi-hinh.md`, cùng vài tệp của git) | 9 | 74 KB | Cấu hình không bí mật (9 khoá: Drive, địa chỉ kế toán, phân quyền, tự quyết, xếp tài liệu; không khoá nào là bí mật), đội hình |
-| `.claude\settings.json` ở gốc kho và trong bàn (2 tệp) | 2 | 1 KB | Hàng rào quyền của Claude khi mở trong kho (cấm Bash, PowerShell, mạng, đọc `Luu-tru\Mat`, sửa `_DAU-NAO`, `Chung`, `Luu-tru`...). Không ở đâu khác: không có trong git, không bàn nào tự dựng lại |
+| `.claude\settings.json` ở gốc kho và trong bàn (2 tệp) | 2 | 1 KB | Hàng rào quyền của Claude khi mở trong kho (cấm Bash, PowerShell, mạng, đọc `Luu-tru\Mat`, sửa `_DAU-NAO`, `Chung`, `Luu-tru`...). Không ở đâu khác: không có trong git, không bàn nào tự dựng lại. Thư mục bàn đồng bộ hai chiều nên máy nhân viên ghi được vào tệp này: trước mỗi lượt, tệp nào có gì ngoài luật quyền (`env`, `hooks`, `apiKeyHelper`...) hay chuỗi giống mã truy cập, mật khẩu thì không lên Drive, và người điều hành được báo. Soát ngày 21/11/2026 trên máy host, chỉ đọc: tệp ở gốc kho chỉ có `permissions` (`defaultMode`, 3 luật cho phép, 12 luật cấm), tệp của bàn Cuong chỉ có 20 luật cấm; không chuỗi nào giống mã truy cập hay mật khẩu |
 | **Chỉ trên ổ ngoài:** `Luu-tru\Mat` (đang trống), `_hop-thu\tai-khoan` và `_hop-thu\mat-khau` của các bàn | 8 | 2 KB | Kho mật; mã băm mật khẩu Bàn Việc |
 
 Sổ mục lục (`muc-luc.db`) giữ cả những thứ không dựng lại được: mục người điều hành tự xếp, mẫu xếp mục, nguồn của từng bản trong `Luu-tru`. Tệp đang mở thì chép dở có thể hỏng, nên trước mỗi lượt máy chủ chụp nó thành `muc-luc-anh.db` (SQLite backup API, kiểm `integrity_check`), sao lưu chép bản chụp; khôi phục xong, lần đầu máy chủ mở sổ thì tự dựng lại `muc-luc.db` từ bản chụp.
@@ -95,7 +95,14 @@ Làm theo thứ tự. Thứ tự này đã diễn tập (mục cuối): đảo b
 5. **Chép vào `C:\Kho` phần chỉ máy chủ giữ**: mọi thứ trong `D:\KhoiPhuc` **trừ** `Chung` và thư mục của những bàn còn máy (`Nhan-vien\<bàn>`). Tức là `_DAU-NAO\Nhat-ky`, `_DAU-NAO\Bao-cao`, các tệp ở gốc `_DAU-NAO`, `Luu-tru`, `DIEU-LE.md`, `SO-TAY.md`, `_MausBot`, `.claude\settings.json`, `Nhan-vien\Doi-may-chu`. Rồi trả các tệp của git về đúng bản trên GitHub: `git -C C:\Kho\_DAU-NAO checkout -- .` (tệp chạy như `cau-hinh.json`, `Nhat-ky`, `Bao-cao` không bị đụng).
 6. **Syncthing đưa thư mục chung và thư mục bàn về từ máy nhân viên.** Tạo thư mục trống `C:\Kho\Chung` và `C:\Kho\Nhan-vien\<bàn>` cho từng bàn còn máy, rồi mở Syncthing. Giữ được danh tính thì các máy tự nối lại; không thì ghép lại từng máy (skill `ghep-may-nhan-vien`). Chờ mọi thư mục "Up to Date". Tài khoản và mật khẩu Bàn Việc (`_hop-thu\tai-khoan`, `_hop-thu\mat-khau`) về cùng.
    **Không chép bản sao lưu đè lên thư mục đang đồng bộ với một máy nhân viên còn chạy.** Diễn tập với Syncthing 2.1.7: chép trước rồi mới mở Syncthing thì máy nhân viên nhận lại tệp người đó đã xoá (thành tệp `.sync-conflict`), và tệp máy chủ ghi sau lượt sao lưu (việc giao trong hộp thư) bị trả về bản cũ ngay trên máy nhân viên. Để thư mục trống thì máy nhân viên không đổi gì.
-7. **Bàn nào máy cũng mất**: chép thư mục của bàn đó từ `D:\KhoiPhuc` (hay ổ ngoài) vào `C:\Kho\Nhan-vien\<bàn>`; không máy nào còn `Chung` thì chép `Chung` từ bản sao lưu.
+7. **Bàn nào máy cũng mất** (hay không máy nào còn `Chung`): tài liệu của bàn đó chỉ còn trong bản sao lưu. Nó vào thư mục đồng bộ sau khi người điều hành đối chiếu, không trước:
+   1. Đối chiếu, chỉ đọc: `python C:\Kho\_DAU-NAO\cong-cu\doi-chieu-khoi-phuc.py D:\KhoiPhuc`. Lệnh in bảng theo bàn (số tệp, cỡ, ngày sửa gần nhất; chưa có trong kho, trùng, khác, chỉ kho có) và ghi bảng từng tệp kèm SHA-256 hai bên ra `D:\KhoiPhuc-doi-chieu-<lúc>.csv` (mở bằng Excel). Nó không chép, không sửa gì, và không ghi bảng vào kho, vào `D:\KhoiPhuc` hay vào thư mục Syncthing nào.
+   2. Xem bảng, quyết bàn nào đưa vào. Bản sao lưu chỉ có tài liệu tới lượt cuối: thứ bàn đó tạo hay sửa sau lượt cuối mất cùng máy.
+   3. Thư mục `C:\Kho\Nhan-vien\<bàn>` đang chia sẻ trong Syncthing thì bấm **Pause** thư mục đó trước khi chép.
+   4. Chép thư mục bàn đó (hay `Chung`) từ `D:\KhoiPhuc` vào đúng chỗ trong `C:\Kho`, rồi chạy lại lệnh đối chiếu: mọi tệp của bàn đó phải "trùng".
+   5. Rồi mới **Resume**, hay ghép máy mới cho bàn đó (skill `ghep-may-nhan-vien`): Syncthing đưa bản đã đối chiếu ra máy mới.
+
+   Giữ `D:\KhoiPhuc` và tệp bảng tới khi mọi bàn đã nhận và kiểm xong.
 8. **Mở máy chủ.** Chép `C:\Kho\_DAU-NAO\cong-cu\Bat-trung-tam.cmd` vào thư mục Startup (Win+R, `shell:startup`) rồi chạy nó. Mở `http://127.0.0.1:8765`, đăng nhập bằng mật khẩu trang cũ (từ `trang.khoa`); không có `trang.khoa` thì đặt mật khẩu mới ngay. Sổ mục lục tự dựng từ bản chụp.
 9. **Sao lưu lại.** Toà Cloud → **Đăng nhập Google Drive** bằng tài khoản sao lưu → trong cmd thường `python C:\Kho\_DAU-NAO\cong-cu\khoa-sao-luu.py nhap`, gõ khoá cũ (lỡ chạy `tao` thì lệnh từ chối: Drive đã có bản mã hoá) → **Thử khôi phục** (sổ khôi phục chậm một lượt so với Drive; thử khôi phục nhận tệp kiểm tra của lượt sau khi nó khớp mã băm đi cùng) → đạt thì sao lưu tự động chạy lại (nối lại Drive thì lần thử đạt cũ không còn tính). Chỉ báo "chưa có lượt sao lưu đạt nào" thì bấm **Sao lưu ngay** trước.
 10. **Dựng lại thứ tái tạo được.** Ghi mã thiết bị Syncthing của máy chủ (Syncthing → Actions → Show ID) vào `C:\Kho\_DAU-NAO\app\may-chu.txt`, rồi `python C:\Kho\_DAU-NAO\cong-cu\phat-hanh.py`: dựng Bàn Việc, đặt vào `Chung\Claude\tram`, đặt rclone cho các bàn, làm gói cài. Kho chưa có bản nào phát hành thì lệnh tự bỏ bước thử cập nhật; thiếu `may-chu.txt` thì dừng trước khi dựng.
@@ -104,7 +111,7 @@ Làm theo thứ tự. Thứ tự này đã diễn tập (mục cuối): đảo b
 
 ## Đã chứng minh thế nào
 
-**Diễn tập mất toàn bộ máy host**, `python cong-cu\dien-tap-phuc-hoi.py` (dữ liệu mẫu, một thư mục riêng, máy chủ thứ hai ở cổng riêng, Syncthing riêng; không đụng kho thật, máy chủ, Syncthing hay cấu hình rclone đang chạy, không gọi Google). Chạy ngày 21/11/2026 trên chính máy host (Windows, rclone 1.76.0, Syncthing 2.1.7, PyInstaller 6.22.3), mã lấy từ GitHub: **38/38 bước đạt**, 115 giây.
+**Diễn tập mất toàn bộ máy host**, `python cong-cu\dien-tap-phuc-hoi.py` (dữ liệu mẫu, một thư mục riêng, máy chủ thứ hai ở cổng riêng, Syncthing riêng; không đụng kho thật, máy chủ, Syncthing hay cấu hình rclone đang chạy, không gọi Google). Chạy ngày 21/11/2026 trên chính máy host (Windows, rclone 1.76.0, Syncthing 2.1.7, PyInstaller 6.22.3), mã lấy từ GitHub: **38/38 bước đạt**, 115 giây. Chạy lại sau đợt sửa thứ ba (đối chiếu bản khôi phục, chốt hàng rào quyền) trên một máy Windows khác máy host (rclone 1.76.0, Syncthing 2.1.7; máy không có PyInstaller nên bỏ bước dựng Bàn Việc bằng `--bo-phat-hanh`): **37/37 bước đạt**, 72 giây.
 
 - Máy cũ: máy chủ thật đặt mật khẩu trang, cấp tài khoản Bàn Việc; một bàn đặt mật khẩu riêng; người điều hành tự xếp hai tài liệu (một trong kho mật); khoá tạo bằng `tao`; sao lưu lên "Drive" (một thư mục, mã hoá) và "ổ ngoài", thử khôi phục cả hai đạt, sửa một tệp rồi chép lượt hai. Trên Drive không tên và không nội dung nào đọc được.
 - Mất máy cũ: chỉ còn Drive, ổ ngoài, trình quản lý mật khẩu (khoá, `google-oauth.json`, `trang.khoa`) và GitHub.
@@ -114,13 +121,21 @@ Làm theo thứ tự. Thứ tự này đã diễn tập (mục cuối): đảo b
 
 Diễn tập tìm ra và đã sửa: thử khôi phục trên máy dựng lại luôn không đạt (sổ khôi phục chậm một lượt); `phat-hanh.py` trên máy mới hỏng giữa chừng; bản chụp sổ tài liệu mang chữ của kho mật và tệp tên bí mật lên Drive; `tao` có thể tạo khoá thứ hai trên thư mục đã có bản cũ; thứ tự dựng lại cũ đụng máy nhân viên.
 
-Kiểm thử tự động (`tests/test_sao_luu_that.py`, rclone thật, trên Linux và máy host) giữ các điều trên: phạm vi chép, mã hoá, bản cũ, máy khác chỉ có khoá, dựng lại từ sổ khôi phục, `tao` không đè, khôi phục không vào kho.
+**Diễn tập mất cùng lúc máy host và máy nhân sự**, `tests/test_sao_luu_that.py` (`test_dien_tap_mat_ca_host_va_may_nhan_su`; rclone thật, dữ liệu mẫu, thư mục tạm, không Google). Chạy ngày 21/11/2026 trên một máy Windows khác máy host và trên máy host (rclone 1.76.0):
+
+- Máy cũ sao lưu bằng mã thật lên "Drive" (một thư mục, mã hoá). Máy nhân sự của bàn giữ bản đồng bộ của thư mục bàn. Sau lượt cuối, máy nhân sự tạo thêm một tài liệu.
+- Mất cả hai: xoá kho và bản đồng bộ trên máy nhân sự. Chỉ còn Drive và khoá.
+- Máy mới, chưa ghép máy nhân sự nào: khôi phục thẳng vào thư mục đồng bộ của bàn, vào một thư mục con của nó hay vào kho đều bị từ chối, không ghi gì. Khôi phục ra thư mục cách ly: **15/15 tài liệu** của bàn và của `Chung` đúng SHA-256 của bản trước khi mất, không cần máy nhân sự nào. Tài liệu tạo sau lượt cuối không có.
+- Thư mục đồng bộ của bàn không nhận gì cho tới khi người điều hành chép. Đối chiếu không đổi tệp nào ở hai bên, không ghi bảng vào kho, bản khôi phục hay thư mục đồng bộ, không ghi đè bảng cũ; bảng nêu đủ 9 tệp của bàn với SHA-256, và báo thư mục bàn là thư mục Syncthing. Chép xong đối chiếu lại: 9/9 tệp trùng; sửa một tệp thì bảng báo khác, kho sửa sau; tệp chỉ kho có thì bảng báo chỉ kho có.
+
+Kiểm thử tự động (`tests/test_sao_luu_that.py`, rclone thật, trên Linux và máy host) giữ các điều trên: phạm vi chép, mã hoá, bản cũ, máy khác chỉ có khoá, dựng lại từ sổ khôi phục, `tao` không đè, khôi phục không vào kho, mất cả máy host lẫn máy nhân sự (trên), hàng rào quyền (của bàn hay ở gốc kho) có cấu hình không được phép thì không lên Drive. Máy chạy CI không có rclone nên bỏ qua tệp này: các kiểm thử rclone thật chỉ chạy trên máy Windows.
 
 Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive: lượt đầu, Thử khôi phục (kiểm toàn bộ bằng cryptcheck), và `khoa-sao-luu.py kiem` từ một máy khác.
 
 ## Khoảng trống còn lại
 
 - Cho tới khi có ổ ngoài, `Luu-tru\Mat` (hiện trống) chỉ nằm trên máy host; mất máy host là mất kho mật. Mật khẩu Bàn Việc thì về lại từ máy nhân viên.
+- Máy host và máy một bàn cùng mất: tài liệu bàn đó tạo hay sửa sau lượt sao lưu cuối (tối đa khoảng một ngày) mất theo. Mật khẩu Bàn Việc của bàn đó cấp lại (bước 11) nếu không có ổ ngoài.
 - Kỹ năng người dùng tự đặt thẳng vào `.claude\skills` (ngoài `_ky-nang`) không được chép; hiện không có tệp nào như vậy. Chỗ đúng của kỹ năng là `_ky-nang`.
 - Lịch sử bản cũ của Syncthing (`.stversions`) không được chép.
 - Cấu hình ghi đè trong `%APPDATA%\TrungTam\cau-hinh.json` (nếu có) không được chép.
@@ -129,7 +144,7 @@ Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive:
 
 ## Diễn tập
 
-- Sau mỗi lần sửa phần sao lưu hay phục hồi, và mỗi quý: `python cong-cu\dien-tap-phuc-hoi.py` (khoảng 2 phút, dữ liệu mẫu, thư mục tạm riêng; xem kết quả trong `ket-qua.json`).
+- Sau mỗi lần sửa phần sao lưu hay phục hồi, và mỗi quý: `python cong-cu\dien-tap-phuc-hoi.py` (khoảng 2 phút, dữ liệu mẫu, thư mục tạm riêng; xem kết quả trong `ket-qua.json`) và `python van-phong\test_server.py test_sao_luu_that` (khoảng 30 giây, có diễn tập mất cả máy host lẫn máy nhân sự).
 - Mỗi tháng: bấm **Thử khôi phục** trên trang.
 - Mỗi quý, và ngay sau lượt sao lưu đầu: `khoa-sao-luu.py kiem` từ một máy khác với khoá gõ từ giấy.
 - Mỗi năm: dựng thử một máy host phụ theo các bước trên, tới bước 8, trên một máy không nối Syncthing với các bàn.
