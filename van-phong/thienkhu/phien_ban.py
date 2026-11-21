@@ -30,6 +30,7 @@ from . import drive_nhac, tai_lieu
 GOC_BAN = '_Drive-ban'
 SO = 'so.json'
 TOI_DA_DONG = 400
+MAT_TOI_THIEU, MAT_TI_LE = 20, 0.2       # như RUT_TOI_THIEU, RUT_TI_LE của phòng Tài Liệu Drive
 _MA = re.compile(r'^[A-Za-z0-9_\-]{10,100}$')
 _NGAN_TT = {'1_DangLam': 'dang-lam', '2_ChoDuyet': 'cho-duyet', '3_DaXong': 'da-xong'}
 _khoa = threading.Lock()
@@ -117,9 +118,11 @@ def _chep(kho, p, sha):
     return os.path.relpath(den, kho)
 
 
-def ghi(kho, ds, now, dich=None):
+def ghi(kho, ds, now, dich=None, ep=False):
     """Ghi một lượt thấy. ds: {File ID: (đường dẫn trong kho hay None khi file chưa về, "<thư mục ở kho>/<đường dẫn trên Drive>")}.
-    dich: ds là trọn danh sách của thư mục đã chọn này, nên File ID nào lần trước ở đó mà nay không có thì ghi là mất (không xoá gì).
+    dich: ds là trọn danh sách của thư mục đã chọn này, nên File ID nào lần trước ở đó mà nay không có thì ghi là mất (không xoá gì); trừ khi Drive
+    trả về rỗng, hay số file mất từ MAT_TOI_THIEU trở lên và chiếm từ MAT_TI_LE số file (có thể tài khoản mất quyền): khi đó chỉ ghi là mất khi ep
+    (người điều hành đã bấm Rút theo Drive), cùng một luật với việc rút file của phòng Tài Liệu Drive.
     Trả về (số phiên bản mới, số lần đổi chỗ)."""
     with _khoa:
         p_so = os.path.join(goc(kho), SO)
@@ -162,8 +165,10 @@ def ghi(kho, ds, now, dich=None):
                 cuoi['o'].append(cho)
                 doi += 1
         if dich:
-            for ma, t in so['tep'].items():
-                if ma not in ds and not t.get('mat') and t['ban'] and t['ban'][-1]['o'][-1]['drive'].split('/')[0] == dich:
+            vang = [t for ma, t in so['tep'].items() if ma not in ds and not t.get('mat') and t['ban'] and t['ban'][-1]['o'][-1]['drive'].split('/')[0] == dich]
+            nhieu = bool(vang) and (not ds or (len(vang) >= MAT_TOI_THIEU and len(vang) >= MAT_TI_LE * (len(vang) + len(ds))))
+            if ep or not nhieu:              # Drive trả về rỗng hay mất nhiều bất thường: chưa ghi là mất, như phòng Tài Liệu Drive chưa rút file nào
+                for t in vang:
                     t['mat'], doi = int(now), doi + 1
         if moi or doi or not os.path.isfile(p_so):
             _ghi_so(kho, so)
@@ -177,6 +182,17 @@ def theo_kho(so):
         if t.get('ban') and not t.get('mat'):
             ra[os.path.normcase(t['ban'][-1]['o'][-1]['kho'])] = ma
     return ra
+
+
+def moi_cho(so):
+    """{đường dẫn trong kho (normcase): File ID} của mọi chỗ file từng nằm, chỗ thấy sau ghi đè chỗ thấy trước. Sổ mục lục quét lại mỗi phút nên có lúc
+    còn dòng của chỗ cũ (file vừa đổi tên, chuyển thư mục, bị rút): nhờ bảng này dòng đó vẫn về đúng File ID, và lịch sử trong sổ phiên bản cho biết
+    bản nào mới nhất."""
+    ra = []
+    for ma, t in so['tep'].items():
+        for v in t.get('ban') or []:
+            ra += [(o['tu'], os.path.normcase(o['kho']), ma) for o in v['o']]
+    return {k: ma for _tu, k, ma in sorted(ra)}
 
 
 def ban_dung(kho, v):

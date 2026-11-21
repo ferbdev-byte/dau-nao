@@ -17,6 +17,8 @@ Câu chuyện mẫu (báo giá cho Công ty TNHH Cơ khí Minh Long, file BG_Min
   12/11 08:45 người duyệt chép bản 1 sang 02_BaoCao_DaDuyet (bản chép khác byte, cùng chữ, như Google Docs "Tạo bản sao"); máy chủ kéo 21:30.
   18/11 09:30 An sửa giá nhôm (bản 2); máy chủ kéo 12:00. 18/11 15:10 An sửa giá sắt, hiệu lực, vận chuyển (bản 3); máy chủ kéo 21:30.
   19/11 10:00 An kéo file sang 3_DaXong và đổi tên thành BG_MinhLong_BG-2026-118.docx; máy chủ kéo 21:30.
+  20/11 người duyệt rút bản đã duyệt khỏi 02_BaoCao_DaDuyet (xoá trên Drive), ngăn đó có một báo cáo khác; An soạn hợp đồng mới
+  HD_MinhLong_2026-11-20.docx; máy chủ kéo 21:30. Bằng chứng xét trước và sau khi sổ mục lục quét lại.
 Thư mục An còn một bảng lương (giấy tờ nhạy cảm). Hỏi với tư cách người điều hành, rồi với tư cách bàn Binh (chỉ được xem mục Hợp đồng và
 thư mục chung đã duyệt). In ĐẠT/KHÔNG ĐẠT từng bước, ghi ket-qua.json và ket-qua.md vào thư mục diễn tập. Mã thoát 0 khi mọi bước đạt.
 """
@@ -68,6 +70,14 @@ CAU = [('moi', 'Báo giá mới nhất cho Minh Long là bao nhiêu?', ['1164000
        ('hieu-luc', 'Bản báo giá Minh Long nào đang có hiệu lực?', []),
        ('nguon', 'Báo giá Minh Long: nguồn thông tin và thời điểm của từng phiên bản ở đâu?', [])]
 CAU_BINH = 'Báo giá Minh Long đã duyệt là bao nhiêu?'
+BC = ('02_BaoCao_DaDuyet', 'BaoCao', 'Bao cao san luong T10.docx')
+BAO_CAO = ['BÁO CÁO SẢN LƯỢNG THÁNG 10/2026', 'Sản lượng thu mua: 412 tấn', 'Người lập: phòng kinh doanh']
+HD = ('01_LamViec_NhanSu', 'An', '1_DangLam', 'HD_MinhLong_2026-11-20.docx')
+HOP_DONG = ['HỢP ĐỒNG MUA BÁN PHẾ LIỆU', 'Số: HĐ-2026-031', 'Bên bán: ' + KHACH, 'Bên mua: Công ty Bảo Long Scrap', 'Ngày lập: 20/11/2026 (bản nháp)',
+            'Giá trị hợp đồng tạm tính: 1.160.000.000 đ', 'Thời hạn giao hàng: trước ngày 15/12/2026']
+CAU_B = [('rut', 'Báo giá Minh Long hiện có bản nào đã duyệt không?', []),
+         ('moi-sau-rut', 'Báo giá mới nhất cho Minh Long là bao nhiêu?', ['1164000000']),
+         ('hop-dong', 'Hợp đồng mua bán phế liệu với Minh Long có giá trị bao nhiêu?', ['1160000000'])]
 
 
 def buoc(ten, dat, chi_tiet=''):
@@ -199,7 +209,9 @@ def main():
         p = subprocess.run(lenh, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN)
         return p.returncode, ma_drive.gan(lenh, p.stdout) if p.returncode == 0 else p.stdout
 
-    tl = TaiLieuDrive(kho, rclone=lambda: rc, co_remote=lambda: True, remote='tailieu', chay=chay, chay_ra=chay_ra, nhat_ky=os.path.join(R, 'rclone.log'))
+    da_bao = []
+    tl = TaiLieuDrive(kho, rclone=lambda: rc, co_remote=lambda: True, remote='tailieu', chay=chay, chay_ra=chay_ra, nhat_ky=os.path.join(R, 'rclone.log'),
+                      sau_keo=lambda: da_bao.append(1))
     nguon = [{'ten': 'Cong ty/' + x, 'duong': 'Cong ty/' + x, 'noi': 'toi', 'dich': x} for x in ('01_LamViec_NhanSu', '02_BaoCao_DaDuyet')]
     tl._doc_so()['nguon'] = nguon
 
@@ -274,7 +286,9 @@ def main():
     tai_lieu.PHAN_QUYEN = tai_lieu.DRIVE_CHUNG = None
 
     ket = []
-    if a.khong_ai or not claude:
+    ai = not a.khong_ai and bool(claude)
+    nghi = httpd = goc = None
+    if not ai:
         buoc('Đầu não: bỏ qua', True, '--khong-ai' if a.khong_ai else 'không thấy Claude CLI')
     else:
         def nghi(loi):
@@ -303,7 +317,8 @@ def main():
             chu = j.get('answer') or j.get('error') or ''
             phan = chu.split('\n\nNguồn (máy ghi theo mã bằng chứng):\n')
             so = so_trong(phan[0].split('\n\nMáy kiểm chưa đạt')[0])
-            ok = ma == 200 and kiem.get('hop_le') and all(x in so for x in mong) and len(phan) == 2 and fid in phan[1] and 'Máy kiểm chưa đạt' not in chu
+            ok = (ma == 200 and kiem.get('hop_le') and all(x in so for x in mong) and len(phan) == 2 and fid in phan[1] and 'Máy kiểm chưa đạt' not in chu
+                  and 'Tài liệu Drive tính tới lượt kéo lúc 21:30 19/11/2026.' in chu)
             if k == 'duyet':
                 ok = ok and {'N1', 'N4'} <= set(kiem.get('dan', []))
             if k in ('nguon', 'trong-ngay'):
@@ -313,8 +328,87 @@ def main():
             buoc('Hỏi Claude trên trang: ' + cau, ok, 'dẫn %s; kiểm %s; %.0f giây' % (kiem.get('dan'), {x: v for x, v in kiem.items() if v and x not in ('hop_le', 'dan')},
                                                                                      time.time() - t0))
             ket.append({'ai': 'người điều hành (POST /api/ask)', 'cau': cau, 'tra_loi': chu, 'kiem': kiem, 'nguon': phan[1].split('\n') if len(phan) == 2 else []})
-        httpd.shutdown()
         _ = by
+
+    # Giai đoạn B (20/11): người duyệt rút bản đã duyệt khỏi ngăn đã duyệt, An soạn một hợp đồng mới, phòng kế toán đưa một báo cáo đã duyệt khác lên
+    viet_docx(dr(*BC), BAO_CAO, luc('2026-11-20 07:30'))
+    os.remove(dr('02_BaoCao_DaDuyet', 'BaoGia', TEN))
+    viet_docx(dr(*HD), HOP_DONG, luc('2026-11-20 10:15'))
+    tl._keo_het(rc, nguon, luc('2026-11-20 21:30'))
+    so = phien_ban.doc(kho)
+    fduyet, fhd = ma_drive.tep['Cong ty/02_BaoCao_DaDuyet/BaoGia/' + TEN], ma_drive.tep['/'.join(('Cong ty',) + HD)]
+    td, th = so['tep'].get(fduyet) or {'ban': []}, so['tep'].get(fhd) or {'ban': []}
+    buoc('Sổ phiên bản: bản đã duyệt bị rút ghi là không còn trên Drive lúc 20/11 21:30, phiên bản cũ vẫn giữ nguyên; hợp đồng mới có phiên bản 1 ở Đang làm',
+         td.get('mat') == int(luc('2026-11-20 21:30')) and len(td['ban']) == 1 and phien_ban.ban_dung(kho, td['ban'][0]) and len(so['tep'][fid]['ban']) == 3
+         and [[o['tt'] for o in v['o']] for v in th['ban']] == [['dang-lam']] and tri_thuc.doc_dong(os.path.join(kho, th['ban'][0]['tep'])) == HOP_DONG,
+         'mất lúc %s; hợp đồng %d phiên bản' % (td.get('mat'), len(th['ban'])))
+    rut = glob.glob(os.path.join(kho, 'Luu-tru', '_Drive-rut', '*', '02_BaoCao_DaDuyet', 'BaoGia', TEN))
+    buoc('Kho: bản đã duyệt bị rút được chuyển sang Luu-tru\\_Drive-rut (không xoá), không còn trong ngăn đã duyệt của kho',
+         len(rut) == 1 and tri_thuc.doc_dong(rut[0]) == BAN_1 and not os.path.exists(os.path.join(kho, td['ban'][0]['o'][-1]['kho'])) if td['ban'] else False, rut)
+    buoc('Sau mỗi lượt kéo, phòng Tài Liệu Drive báo sổ mục lục quét lại ngay (7 lượt kéo, 7 lần báo)', len(da_bao) == 7, len(da_bao))
+    buoc('Lượt kéo gần nhất ghi đúng lúc và xong (câu trả lời ghi tài liệu tính tới lúc nào)', tri_thuc.lan_keo(kho) == (luc('2026-11-20 21:30'), 0), tri_thuc.lan_keo(kho))
+
+    def rut_dung(ms):
+        md, mb = [m for m in ms if m['fid'] == fduyet], [m for m in ms if m['fid'] == fid]
+        return (len(md) == 1 and md[0]['trang_thai'] == 'da-rut' and (md[0]['rut'] or ('', ''))[1] == 'xoa' and md[0]['mat'] == int(luc('2026-11-20 21:30'))
+                and [m['trang_thai'] for m in mb] == ['cho-duyet', 'cho-duyet', 'da-xong'] and mb[0]['tung_duyet'] == [md[0]['ma']]
+                and not any(m['duyet'] or m['trang_thai'] == 'da-duyet' for m in ms) and 'KHÔNG còn là bản đã duyệt' in tri_thuc.chu_bang_chung(ms))
+
+    def tom(ms):
+        return [(m['ma'], m['fid'][:9], m['trang_thai'], m['duyet'], m['tung_duyet'], (m['rut'] or ('', ''))[1]) for m in ms]
+    CAU_RUT, CAU_HD = CAU_B[0][1], CAU_B[2][1]
+    m_truoc = tri_thuc.bang_chung(kho, db, CAU_RUT)
+    buoc('Trước khi sổ mục lục quét lại: bản đã duyệt bị rút hiện là "đã bị rút", không còn bản nào được tính là đã duyệt', rut_dung(m_truoc), tom(m_truoc))
+    _them, _gach, tong = tai_lieu.quet(kho, db)
+    buoc('Sổ mục lục quét lại: bỏ bản đã rút, thêm hợp đồng mới và báo cáo mới', tong == 4, '%d tài liệu' % tong)
+    m_sau = tri_thuc.bang_chung(kho, db, CAU_RUT)
+    buoc('Sau khi quét lại: vẫn đúng như trên (lịch sử phiên bản không mất, không dùng bản cũ như bản đã duyệt)', rut_dung(m_sau), tom(m_sau))
+    mh = [m for m in tri_thuc.bang_chung(kho, db, CAU_HD) if m['fid'] == fhd]
+    buoc('Tài liệu mới vào bằng chứng: hợp đồng phiên bản 1/1, Đang làm, không phải bản đã duyệt',
+         [(m['n'], m['tong'], m['trang_thai'], m['duyet']) for m in mh] == [(1, 1, 'dang-lam', [])], [(m['ma'], m['n'], m['tong'], m['trang_thai']) for m in mh])
+    quyen_cu = (tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_CHUNG)
+    tai_lieu.PHAN_QUYEN = lambda: {'Binh': ['Hợp đồng']}
+    tai_lieu.DRIVE_CHUNG = lambda: ['02_BaoCao_DaDuyet']
+    mb2 = tri_thuc.bang_chung(kho, db, CAU_BINH, nguoi='Binh')
+    loi_b2 = tri_thuc.loi_hoi(CAU_BINH, mb2) if mb2 else ''
+    buoc('Quyền sau khi rút: bàn Binh không thấy bản nào là đã duyệt, không thấy phiên bản báo giá nào của An, không thấy bảng lương '
+         '(hợp đồng thì thấy: bàn Binh được giao mục Hợp đồng)',
+         not any(m['trang_thai'] == 'da-duyet' or m['fid'] == fid for m in mb2) and '1.164.000.000' not in loi_b2 and 'thực lĩnh' not in loi_b2,
+         [(m['ma'], m['fid'][:9], m['trang_thai'], m['drive']) for m in mb2])
+    tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_CHUNG = quyen_cu
+
+    if ai:
+        for k, cau, mong in CAU_B:
+            t0 = time.time()
+            ma, j = hoi_trang(goc, cau)
+            kiem = (j.get('tri_thuc') or {}).get('kiem') or {}
+            bc = {m['fid']: m['ma'] for m in (j.get('tri_thuc') or {}).get('bang_chung') or []}
+            chu = j.get('answer') or j.get('error') or ''
+            phan = chu.split('\n\nNguồn (máy ghi theo mã bằng chứng):\n')
+            than = phan[0].split('\n\nMáy kiểm chưa đạt')[0]
+            ok = (ma == 200 and kiem.get('hop_le') and all(x in so_trong(than) for x in mong) and len(phan) == 2 and 'Máy kiểm chưa đạt' not in chu
+                  and 'Tài liệu Drive tính tới lượt kéo lúc 21:30 20/11/2026.' in chu)
+            if k == 'rut':
+                ok = ok and bc.get(fduyet) in kiem.get('dan', []) and 'rút' in than.lower()
+            if k == 'hop-dong':
+                ok = ok and fhd in phan[1] and bc.get(fhd) in kiem.get('dan', [])
+            buoc('Hỏi Claude trên trang sau khi rút và có tài liệu mới: ' + cau, ok,
+                 'dẫn %s; kiểm %s; %.0f giây' % (kiem.get('dan'), {x: v for x, v in kiem.items() if v and x not in ('hop_le', 'dan')}, time.time() - t0))
+            ket.append({'ai': 'người điều hành (POST /api/ask), giai đoạn B', 'cau': cau, 'tra_loi': chu, 'kiem': kiem,
+                        'nguon': phan[1].split('\n') if len(phan) == 2 else []})
+        tai_lieu.PHAN_QUYEN = lambda: {'Binh': ['Hợp đồng']}
+        tai_lieu.DRIVE_CHUNG = lambda: ['02_BaoCao_DaDuyet']
+        try:
+            r = tri_thuc.hoi(kho, db, CAU_BINH, nghi, nguoi='Binh')
+        finally:
+            tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_CHUNG = quyen_cu
+        so_b = so_trong(r['tra_loi'])
+        ok = not so_b & {'1164000000', '1155000000'} and (not r['bang_chung'] or r['kiem']['hop_le'])
+        if any(m['fid'] == fduyet for m in mb2):
+            ok = ok and bool(r['tra_loi']) and 'rút' in r['tra_loi'].lower()
+        buoc('Hỏi (bàn Binh) sau khi rút: ' + CAU_BINH, ok, 'dẫn %s; %s' % (r['kiem'].get('dan') if r['kiem'] else None, (r['tra_loi'] or r['loi'] or '')[:160]))
+        ket.append({'ai': 'bàn Binh (gọi thẳng tri_thuc.hoi), giai đoạn B', 'cau': CAU_BINH, 'tra_loi': r['tra_loi'] or r['loi'], 'kiem': r['kiem'], 'nguon': r['nguon']})
+        httpd.shutdown()
     dat = sum(1 for x in KQ if x['dat'])
     with open(os.path.join(R, 'ket-qua.json'), 'w', encoding='utf-8') as f:
         json.dump({'buoc': KQ, 'hoi': ket, 'bang_chung': [{x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'trang_thai', 'khop', 'kieu_khop', 'duyet', 'sha')}

@@ -128,6 +128,9 @@ def hoi_tri_thuc(q):
             chu += '\n\nMáy kiểm chưa đạt (' + '; '.join(canh) + '): đối chiếu tài liệu trước khi dùng.'
         if r['nguon']:
             chu += '\n\nNguồn (máy ghi theo mã bằng chứng):\n' + '\n'.join(r['nguon'])
+        luc, ma = r.get('keo') or (0, None)
+        chu += ('\nTài liệu Drive tính tới lượt kéo lúc %s%s.' % (time.strftime('%H:%M %d/%m/%Y', time.localtime(luc)), '' if ma == 0 else ' (lượt đó không xong)')
+                if luc else '\nChưa có lượt kéo Google Drive nào: chỉ có tài liệu đang có trên máy chủ.')
         return {'answer': chu, 'tri_thuc': {'bang_chung': r['bang_chung'], 'kiem': k}}
     except Exception:
         logerr()
