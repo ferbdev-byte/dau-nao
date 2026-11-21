@@ -11,6 +11,7 @@ hình rclone của máy. Kiểm:
 - diễn tập phục hồi Host: kho dựng lại từ bản sao lưu đọc được như kho gốc (hộp thư một bàn, sổ mục lục kể cả việc người điều hành tự xếp);
 - không lệnh nào xoá gì hay chạm bản rõ trên Drive; kho nguồn không đổi.
 Không có rclone thì bỏ qua (máy chạy CI không cài). Chạy riêng: python van-phong/test_server.py test_sao_luu_that"""
+import csv
 import glob
 import hashlib
 import re
@@ -35,6 +36,7 @@ RC = tim_rclone()
 KHOA = '7K2Q-M9XH-4TRE-W8NB-C3PD-J6VA-0FGY-5SZE'           # khoá mẫu của kiểm thử, đúng dạng khoa-sao-luu.py sinh ra
 KHOA_SAI = '7K2Q-M9XH-4TRE-W8NB-C3PD-J6VA-0FGY-5SZF'
 CONG_CU = os.path.join(GOC, 'cong-cu', 'khoa-sao-luu.py')
+DOI_CHIEU = os.path.join(GOC, 'cong-cu', 'doi-chieu-khoi-phuc.py')
 DAU = 'MAU-NOI-DUNG-'                                       # mọi tệp mẫu có chuỗi này: bản mã hoá không được chứa nó
 
 # Phân loại của docs/PHUC-HOI-HOST.md, mỗi loại vài tệp đúng chỗ như trên máy host
@@ -77,7 +79,11 @@ class SaoLuuThat(unittest.TestCase):
         self.viet_conf(True)
         self.st = {'bao': [], 'nhan': []}
         for i, p in enumerate(NGHIEP_VU + CHI_O_NGOAI + TAI_TAO + BI_MAT + TAM):
-            viet(os.path.join(self.kho, *p.split('/')), '%s%d %s\nnội dung mẫu, không nhạy cảm\n' % (DAU, i, p))
+            if p.endswith('.claude/settings.json'):                          # hàng rào quyền đúng dạng: chỉ luật quyền
+                chu = json.dumps({'permissions': {'deny': ['Bash', 'Read(//c/Kho/Luu-tru/Mat/**)', 'Edit(%s%d)' % (DAU, i)]}})
+            else:
+                chu = '%s%d %s\nnội dung mẫu, không nhạy cảm\n' % (DAU, i, p)
+            viet(os.path.join(self.kho, *p.split('/')), chu)
         db = os.path.join(self.kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db')
         os.remove(db)
         c = tai_lieu.mo(db)
@@ -225,7 +231,7 @@ class SaoLuuThat(unittest.TestCase):
         tk = self.tao()
         tk.sao_luu()
         self.assertIn('Google Drive xong', self.cho(1))
-        time.sleep(1.2)
+        time.sleep(2.2)        # tệp kiểm tra ghi giờ tròn tới giây: lượt hai phải ghi nó sau lúc lượt một bắt đầu hơn một giây (_mau_lan_sau)
         tk.sao_luu()                                         # lượt hai: sổ trong bản sao lưu chỉ biết lượt một (sổ nằm trong chính bản sao lưu)
         self.assertIn('Google Drive xong', self.cho(2))
         # mất máy host: dựng lại kho trên máy mới chỉ từ bản sao lưu và khoá
@@ -345,6 +351,146 @@ class SaoLuuThat(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', CONG_CU, 'tao'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn('chỉ chạy trong một cửa sổ cmd do người điều hành tự mở', p.stdout.decode('utf-8'))   # không chạy qua trợ lý hay đường ống
+
+    def doi_chieu(self, *them):
+        return subprocess.run([sys.executable, '-I', DOI_CHIEU] + list(them), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              env=dict(os.environ, PYTHONIOENCODING='utf-8'), timeout=300)
+
+    def bang(self, duong):
+        with open(duong, encoding='utf-8-sig', newline='') as f:
+            return list(csv.DictReader(f))
+
+    def test_dien_tap_mat_ca_host_va_may_nhan_su(self):
+        """Máy host và máy nhân sự của bàn An mất cùng lúc: chỉ còn bản mã hoá trên Drive và khoá trên giấy. Tài liệu đã sao lưu của bàn An và
+        của Chung về đủ, đúng SHA-256, trên một máy khác, không cần máy nhân sự nào. Bản khôi phục nằm cách ly: khôi phục thẳng vào thư mục
+        đồng bộ hay vào kho bị từ chối; người điều hành đối chiếu (chỉ đọc) rồi mới tự đưa bàn đã duyệt vào thư mục đồng bộ."""
+        an = os.path.join(self.kho, 'Nhan-vien', 'An')
+        may_nv = os.path.join(self.goc, 'May-nhan-su-An', 'ThienKhu')      # máy nhân sự: bản đồng bộ hai chiều của Nhan-vien\An
+        shutil.copytree(an, may_nv)
+        os.makedirs(os.path.join(may_nv, '.stfolder'))
+        tk = self.tao()
+        tk.sao_luu()
+        self.assertIn('Google Drive xong', self.cho(1))
+        tai_lieu = {rel: h for rel, h in self.ds(self.kho).items() if rel in NGHIEP_VU and rel.split('/')[0] in ('Nhan-vien', 'Chung')}
+        self.assertEqual(len(tai_lieu), 15)                                 # 9 tệp của bàn An (kể cả hàng rào quyền), 6 tệp của Chung
+        sau = 'Bao gia sau luot cuoi.docx'                                  # tạo trên máy nhân sự sau lượt sao lưu cuối, đồng bộ về host
+        for g in (may_nv, an):
+            viet(os.path.join(g, sau), DAU + ' tạo sau lượt sao lưu cuối\n')
+        # mất cả hai máy: không còn bản rõ nào của kho hay của thư mục bàn An
+        shutil.rmtree(self.kho)
+        shutil.rmtree(os.path.dirname(may_nv))
+        self.assertFalse(os.path.exists(self.kho) or os.path.exists(may_nv))
+        # máy host mới: kho mới, thư mục bàn An đã khai lại trong Syncthing (chỉ có .stfolder), chưa ghép máy nhân sự mới
+        moi = os.path.join(self.goc, 'May-moi', 'Kho')
+        an_moi = os.path.join(moi, 'Nhan-vien', 'An')
+        os.makedirs(os.path.join(an_moi, '.stfolder'))
+        os.makedirs(os.path.join(moi, '_DAU-NAO'))
+        p = self.kiem_khoa(KHOA, '--khoi-phuc', an_moi)                     # thẳng vào thư mục đồng bộ: từ chối
+        self.assertNotEqual(p.returncode, 0)
+        for dich in (os.path.join(an_moi, 'KhoiPhuc'), os.path.join(moi, 'Chung'), os.path.join(moi, 'KhoiPhuc')):
+            p = self.kiem_khoa(KHOA, '--khoi-phuc', dich)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn('Khôi phục ra một thư mục ngoài kho', p.stdout.decode('utf-8', 'replace'))
+            self.assertFalse(os.path.exists(dich))
+        self.assertEqual(os.listdir(an_moi), ['.stfolder'])
+        # khôi phục cách ly, chỉ từ Drive và khoá
+        cach_ly = os.path.join(self.goc, 'May-moi', 'KhoiPhuc')
+        p = self.kiem_khoa(KHOA, '--khoi-phuc', cach_ly)
+        ra = p.stdout.decode('utf-8', 'replace')
+        self.assertEqual(p.returncode, 0, ra)
+        self.assertIn('ĐẠT: đã khôi phục', ra)
+        ve = self.ds(cach_ly)
+        for rel, h in tai_lieu.items():
+            self.assertEqual(ve.get(rel), h, rel)                           # đủ, đúng SHA-256 của bản trước khi mất
+        self.assertNotIn('Nhan-vien/An/' + sau, ve)                         # tạo sau lượt cuối: mất cùng hai máy
+        self.assertFalse([r for r, ds, _fs in os.walk(cach_ly) if '.stfolder' in ds])     # bản khôi phục không phải thư mục đồng bộ nào
+        self.assertEqual(os.listdir(an_moi), ['.stfolder'])                 # thư mục đồng bộ của bàn An chưa nhận gì
+        # đối chiếu: chỉ đọc hai bên, bảng ghi ra ngoài kho và ngoài bản khôi phục
+        truoc = (self.ds(cach_ly), self.ds(moi))
+        b1 = os.path.join(self.goc, 'May-moi', 'doi-chieu-1.csv')
+        p = self.doi_chieu(cach_ly, '--kho', moi, '--ra', b1)
+        ra = p.stdout.decode('utf-8', 'replace')
+        self.assertEqual(p.returncode, 0, ra)
+        self.assertEqual((self.ds(cach_ly), self.ds(moi)), truoc)
+        self.assertRegex(ra, r'Nhan-vien/An +9 .*thư mục Syncthing: chép vào là ra máy nhân viên')
+        dong = [d for d in self.bang(b1) if d['khu'] == 'Nhan-vien/An']
+        self.assertEqual({d['trang_thai'] for d in dong}, {'chua-co'})
+        self.assertEqual({d['tep']: d['sha256_khoi_phuc'] for d in dong}, {k: v for k, v in tai_lieu.items() if k.startswith('Nhan-vien/An/')})
+        for xau in (os.path.join(moi, 'bang.csv'), os.path.join(cach_ly, 'bang.csv'), os.path.join(an_moi, 'bang.csv'), b1):
+            p = self.doi_chieu(cach_ly, '--kho', moi, '--ra', xau)
+            self.assertNotEqual(p.returncode, 0, xau)                       # không ghi vào kho, bản khôi phục, thư mục đồng bộ; không ghi đè
+        self.assertEqual((self.ds(cach_ly), self.ds(moi)), truoc)
+        self.assertNotEqual(self.doi_chieu(an_moi, '--kho', moi).returncode, 0)          # bản khôi phục nằm trong kho thì không nhận
+        # người điều hành duyệt bàn An: tự chép vào thư mục đồng bộ của bàn, đối chiếu lại thì mọi tệp trùng
+        shutil.copytree(os.path.join(cach_ly, 'Nhan-vien', 'An'), an_moi, dirs_exist_ok=True)
+        b2 = os.path.join(self.goc, 'May-moi', 'doi-chieu-2.csv')
+        self.assertEqual(self.doi_chieu(cach_ly, '--kho', moi, '--ra', b2).returncode, 0)
+        dong = [d for d in self.bang(b2) if d['khu'] == 'Nhan-vien/An']
+        self.assertEqual(len(dong), 9)
+        self.assertEqual({d['trang_thai'] for d in dong}, {'trung'})
+        hd = os.path.join(an_moi, 'Hop dong 01.docx')                       # sửa sau khi đưa vào: bảng báo khác, kho sửa sau
+        viet(hd, DAU + ' sửa trên máy mới\n')
+        os.utime(hd, (time.time() + 5, time.time() + 5))
+        viet(os.path.join(an_moi, 'Moi tren may moi.docx'), DAU + ' chỉ có trong kho\n')       # kho có, bản khôi phục không
+        p = self.doi_chieu(cach_ly, '--kho', moi)                           # không nêu --ra: bảng mới cạnh thư mục khôi phục
+        self.assertEqual(p.returncode, 0, p.stdout.decode('utf-8', 'replace'))
+        b3 = glob.glob(cach_ly + '-doi-chieu-*.csv')
+        self.assertEqual(len(b3), 1)
+        ds3 = {d['tep']: d for d in self.bang(b3[0])}
+        self.assertEqual((ds3['Nhan-vien/An/Hop dong 01.docx']['trang_thai'], ds3['Nhan-vien/An/Hop dong 01.docx']['ghi_chu']), ('khac', 'kho sửa sau'))
+        self.assertEqual(ds3['Nhan-vien/An/Moi tren may moi.docx']['trang_thai'], 'chi-trong-kho')
+        self.assertFalse([t for t in ds3 if '.stfolder' in t])               # thư mục riêng của Syncthing không phải tài liệu
+
+    def test_hang_rao_co_bi_mat_khong_len_drive(self):
+        """Máy nhân viên ghi một mã truy cập vào hàng rào quyền của bàn (thư mục đồng bộ hai chiều): tệp đó không lên Drive, người điều hành
+        được báo, phần còn lại vẫn chép và thử khôi phục vẫn đạt; hàng rào sạch ở gốc kho vẫn lên Drive."""
+        ma = 'sk-ant-api03-' + 'Mau9' * 12
+        rao = os.path.join(self.kho, 'Nhan-vien', 'An', '.claude', 'settings.json')
+        viet(rao, json.dumps({'permissions': {'deny': ['Bash']}, 'env': {'ANTHROPIC_API_KEY': ma}}))
+        cu = time.time() - 3600
+        os.utime(rao, (cu, cu))
+        tk = self.tao()
+        tk.sao_luu()
+        chu = self.cho(1)
+        self.assertIn('Google Drive xong', chu)
+        self.assertIn('Nhan-vien/An/.claude/settings.json: có khoá ngoài luật quyền: env', chu)
+        self.assertTrue(any('settings.json không lên Google Drive' in x for x in self.st['nhan']), self.st['nhan'])
+        self.assertNotIn(ma, json.dumps(self.st, ensure_ascii=False) + json.dumps(tk.so, ensure_ascii=False))
+        self.assertEqual(tk.so['lan'][-1]['rao_giu'], ['Nhan-vien/An/.claude/settings.json'])
+        tk.thu_khoi_phuc()
+        self.cho(2)
+        self.assertTrue(tk.so['thu'][-1]['dat'], tk.so['thu'][-1])
+        kp = os.path.join(self.goc, 'KhoiPhuc')
+        p = self.kiem_khoa(KHOA, '--khoi-phuc', kp)
+        self.assertEqual(p.returncode, 0, p.stdout.decode('utf-8', 'replace'))
+        ve = self.ds(kp)
+        self.assertNotIn('Nhan-vien/An/.claude/settings.json', ve)
+        self.assertEqual(ve['.claude/settings.json'], bam(os.path.join(self.kho, '.claude', 'settings.json')))
+        self.assertEqual(ve['Nhan-vien/An/Hop dong 01.docx'], bam(os.path.join(self.kho, 'Nhan-vien', 'An', 'Hop dong 01.docx')))
+
+    def test_hang_rao_goc_kho_khong_hop_le_khong_len_drive(self):
+        """Hàng rào quyền ở gốc kho (C:\\Kho\\.claude\\settings.json) có cấu hình không được phép: tệp đó không lên Drive, giá trị không vào
+        sổ hay tin báo, tệp gốc không đổi, phần còn lại vẫn lên Drive."""
+        rao = os.path.join(self.kho, '.claude', 'settings.json')
+        viet(rao, json.dumps({'permissions': {'deny': ['Bash']}, 'apiKeyHelper': 'type C:\\GiaTriMau-khong-duoc-lo.txt'}))
+        cu = time.time() - 3600
+        os.utime(rao, (cu, cu))
+        truoc = bam(rao)
+        tk = self.tao()
+        tk.sao_luu()
+        chu = self.cho(1)
+        self.assertIn('Google Drive xong', chu)
+        self.assertIn('.claude/settings.json: có khoá ngoài luật quyền: apiKeyHelper', chu)
+        self.assertNotIn('GiaTriMau-khong-duoc-lo', json.dumps(self.st, ensure_ascii=False) + json.dumps(tk.so, ensure_ascii=False))
+        self.assertEqual(tk.so['lan'][-1]['rao_giu'], ['.claude/settings.json'])
+        self.assertEqual(bam(rao), truoc)                                                  # tệp gốc không đổi
+        env = dict(self.env, RCLONE_CONFIG_MAYKHAC_TYPE='crypt', RCLONE_CONFIG_MAYKHAC_REMOTE=os.path.join(self.drive, 'BaoLong-MaHoa'),
+                   RCLONE_CONFIG_MAYKHAC_PASSWORD=self.che(KHOA), RCLONE_CONFIG=os.path.join(self.goc, 'khong-co.conf'))
+        tren_drive = set(subprocess.run([RC, 'lsf', '-R', '--files-only', 'maykhac:Kho'], env=env, stdout=subprocess.PIPE, check=True)
+                         .stdout.decode('utf-8').splitlines())
+        self.assertNotIn('.claude/settings.json', tren_drive)
+        self.assertIn('Nhan-vien/An/.claude/settings.json', tren_drive)                    # hàng rào sạch của bàn vẫn lên
+        self.assertIn('DIEU-LE.md', tren_drive)
 
     @unittest.skipUnless(os.name == 'nt', 'đường dẫn ổ ngoài là đường dẫn Windows')
     def test_o_ngoai_giu_ca_kho_mat_va_ma_bam_mat_khau(self):

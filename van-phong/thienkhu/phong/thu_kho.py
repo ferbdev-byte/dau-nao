@@ -149,6 +149,71 @@ def quet_bi_mat(kho, nhay_cam, he_thong=(), bo_thu_muc=('.stversions', '.stfolde
     return [('/'.join(p), la_tm) for p, la_tm, e in _di(kho, vao) if p[-1].lower() not in bo and not he(p) and nhay_cam(p[-1])]
 
 
+# Hàng rào quyền của Claude (.claude\settings.json ở gốc kho và trong từng bàn) được chép vì không ở đâu khác. Thư mục bàn đồng bộ hai chiều
+# nên máy nhân viên ghi được vào tệp đó: trước mỗi lượt, tệp nào có gì ngoài luật quyền (env, hooks, apiKeyHelper...) hay có chuỗi giống mã
+# truy cập, mật khẩu thì không lên Google Drive, và người điều hành được báo. Ổ ngoài vẫn nhận như mọi tệp khác.
+RAO_KHOA = frozenset(('permissions', '$schema'))
+RAO_QUYEN = {'allow': list, 'deny': list, 'ask': list, 'additionalDirectories': list, 'defaultMode': str, 'disableBypassPermissionsMode': str}
+_GIONG_MA = re.compile(r'sk-ant-|\bsk-[a-z0-9]{16}|\bgh[pousr]_|github_pat_|glpat-|\bxox[abprs]-|\bakia[0-9a-z]{12}|\baiza[0-9a-z_\-]{16}|\bya29\.'
+                       r'|-----begin|\beyj[a-z0-9_\-]{8,}\.|bearer\s|authorization\s*:|(?:password|passwd|token|secret|api[_-]?key)\s*[=:]\s*\S'
+                       r'|[a-z0-9+_\-]{40,}', re.I)
+
+
+def rao_sach(duong, gioi_han=64 << 10):
+    """Một tệp .claude\\settings.json chỉ có luật quyền và không chuỗi nào giống mã truy cập hay mật khẩu: (True, ''). Không thì (False, lý do);
+    lý do chỉ nêu tên khoá, không chép lại giá trị nào trong tệp."""
+    try:
+        if os.path.getsize(duong) > gioi_han:
+            return False, 'tệp lớn bất thường'
+        with open(duong, encoding='utf-8-sig') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return False, 'không đọc được như JSON'
+    if not isinstance(j, dict):
+        return False, 'không phải bảng cài đặt'
+    la = sorted(str(k) for k in j if k not in RAO_KHOA)
+    if la:
+        return False, 'có khoá ngoài luật quyền: ' + ', '.join(la)[:120]
+    q = j.get('permissions', {})
+    if not isinstance(q, dict):
+        return False, 'permissions không đúng dạng'
+    la = sorted(str(k) for k in q if k not in RAO_QUYEN)
+    if la:
+        return False, 'permissions có khoá lạ: ' + ', '.join(la)[:120]
+    chu = [j['$schema']] if '$schema' in j else []
+    for k, kieu in RAO_QUYEN.items():
+        if k in q:
+            v = q[k]
+            if not (isinstance(v, list) and all(isinstance(x, str) for x in v) if kieu is list else isinstance(v, str)):
+                return False, 'permissions.%s không đúng dạng' % k
+            chu += v if kieu is list else [v]
+    if any(not isinstance(x, str) or _GIONG_MA.search(x) for x in chu):
+        return False, 'có chuỗi giống mã truy cập hay mật khẩu'
+    return True, ''
+
+
+def _con(thu_muc, ten):
+    """Các mục trong thu_muc tên ten, không phân biệt hoa thường (rclone chạy --ignore-case)."""
+    try:
+        return [os.path.join(thu_muc, x) for x in sorted(os.listdir(thu_muc)) if x.lower() == ten]
+    except OSError:
+        return []
+
+
+def quet_rao(kho):
+    """Hàng rào quyền trong phạm vi sao lưu (gốc kho và Nhan-vien\\<bàn>) không sạch: [(đường dẫn a/b/c, lý do)]."""
+    noi = [kho] + [os.path.join(nv, b) for nv in _con(kho, 'nhan-vien') if os.path.isdir(nv) for b in sorted(os.listdir(nv))
+                   if os.path.isdir(os.path.join(nv, b))]
+    ra = []
+    for d in noi:
+        for p in (f for c in _con(d, '.claude') for f in _con(c, 'settings.json')):
+            if os.path.isfile(p):
+                ok, ly_do = rao_sach(p)
+                if not ok:
+                    ra.append((os.path.relpath(p, kho).replace(os.sep, '/'), ly_do))
+    return ra
+
+
 def tep_sua_tu(kho, moc, bo_thu_muc=('.stversions', '.stfolder')):
     """Các tệp trong phạm vi sao lưu sửa (hay tạo) từ lúc moc trở đi, dạng a/b/c: kiểm toàn bộ bỏ qua chúng, vì bản trên đích có thể là bản trước."""
     bo = {x.lower() for x in bo_thu_muc}
@@ -731,6 +796,11 @@ class ThuKho(Phong):
             return []
         return ['- /' + thoat(p) + ('/**' if la_tm else '') for p, la_tm in quet_bi_mat(self.kho, self.nhay_cam, self.he_thong)]
 
+    def _luat_rao(self):
+        """Hàng rào quyền không sạch, quét ngay lúc này: ([(đường dẫn, lý do)], luật bỏ chúng khỏi Google Drive)."""
+        ds = quet_rao(self.kho)
+        return ds, ['- /' + thoat(p) for p, _ in ds]
+
     def _viet_loc(self, key, ds):
         """Ghi luật lọc của một nơi nhận ra tệp cạnh nhật ký rclone (chỉ có đường dẫn và mẫu, không có bí mật). Trả về đường dẫn tệp."""
         p = os.path.join(os.path.dirname(self.nhat_ky), 'sao-luu-%s.loc' % key)
@@ -796,7 +866,7 @@ class ThuKho(Phong):
         return {'msg': 'Phòng Sao Lưu bắt đầu chép kho ra ' + ' và '.join(NHAN[v[0]] + ((' ' + ext[1]) if v[0] == 'ngoai' else '') for v in viec) + '.'}
 
     def _chay_luot(self, rc, viec, auto):
-        res, hong = [], []
+        res, hong, canh = [], [], []
         try:
             os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)       # rclone không tự tạo thư mục nhật ký
             truoc = ''
@@ -808,12 +878,13 @@ class ThuKho(Phong):
                     truoc = 'chưa chụp được sổ mục lục, xem server.log'
             mau = self._ghi_mau()
             giu = self._luat_bi_mat()
+            rao, luat_rao = self._luat_rao()
             ngay = datetime.datetime.now().strftime('%Y-%m-%d-%H%M%S')   # tới giây: hai lượt cùng phút không ghi đè bản cũ của nhau trong Kho-cu
             for key, dst, cu, loc in viec:
                 bat_dau, tu = time.time(), self._co_nhat_ky()
                 ma, loai = None, ''
                 try:
-                    tep_loc = self._viet_loc(key, giu + loc)
+                    tep_loc = self._viet_loc(key, giu + (luat_rao if key == 'cloud' else []) + loc)
                     lenh = [rc, 'copy', self.kho, dst, '--backup-dir', cu + ngay, '--log-file', self.nhat_ky, '--log-level', 'INFO', '--transfers', '4',
                             '--ignore-case', '--filter-from', tep_loc]
                     ma = self.chay_chep(lenh, self.HAN_CHEP, self._ghi_dau(key, bat_dau, auto))   # chỉ chép một chiều; bản cũ của file bị ghi đè vào Kho-cu
@@ -827,7 +898,7 @@ class ThuKho(Phong):
                 so = doc_nhat_ky(self._doc_nhat_ky(tu))
                 lan = {'dich': key, 'bat_dau': bat_dau, 'ket_thuc': time.time(), 'ma': ma, 'dat': ma == 0, 'loai': '' if ma == 0 else (loai or so['loai']),
                        'chep': so['chep'], 'kiem': so['kiem'], 'loi': so['loi'], 'tu_dong': bool(auto), 'mau_sha': mau, 'cu': cu + ngay,
-                       'giu_lai': len(giu), 'truoc': truoc}
+                       'giu_lai': len(giu), 'truoc': truoc, 'rao_giu': [p for p, _ in rao] if key == 'cloud' else []}
                 self._them('lan', lan, self.GIU_LAN)
                 ten = NHAN[key]
                 if lan['dat']:
@@ -838,6 +909,10 @@ class ThuKho(Phong):
                     res.append(hong[-1])
             if giu:
                 res.append('%d tệp hay thư mục tên giống bí mật không được chép' % len(giu))
+            if rao and any(v[0] == 'cloud' for v in viec):
+                canh.append('%d tệp .claude\\settings.json không lên Google Drive vì có gì ngoài luật quyền (%s); xem và gỡ phần đó khỏi tệp'
+                            % (len(rao), '; '.join('%s: %s' % x for x in rao)))
+                res.append(canh[-1])
         except Exception:
             self.bao_loi()
             hong.append('gặp lỗi, xem server.log')
@@ -847,6 +922,8 @@ class ThuKho(Phong):
         self.bao('backup', 'Phòng Sao Lưu chép kho' + (' tự động %s' % gio_chu(self.gio) if auto else '') + ': ' + '; '.join(res))
         if hong:
             self.nhan('Sao lưu có lỗi: ' + '; '.join(hong))
+        if canh:
+            self.nhan('Sao lưu: ' + '; '.join(canh))
 
     # ---------- thử khôi phục ----------
     def thu_khoi_phuc(self, key=None):
@@ -936,7 +1013,7 @@ class ThuKho(Phong):
         sổ mục lục ghi ngay trước lượt).
         Drive (mã hoá): cryptcheck, so mã băm của bản mã hoá mà không cần tải về. Ổ ngoài: check, so mã băm hai bên."""
         sau = ['- /' + thoat(p) for p in tep_sua_tu(self.kho, lan['bat_dau'])]       # tệp sửa từ lúc lượt đó bắt đầu: bản trên đích có thể là bản trước
-        tep_loc = self._viet_loc(key + '-kiem', sau + self._luat_bi_mat() + (self.loc_cloud if key == 'cloud' else self.loc))
+        tep_loc = self._viet_loc(key + '-kiem', sau + self._luat_bi_mat() + (self._luat_rao()[1] + self.loc_cloud if key == 'cloud' else self.loc))
         lenh = [rc, 'cryptcheck' if key == 'cloud' else 'check', self.kho, self._goc(key, ext) + 'Kho', '--one-way',
                 '--ignore-case', '--filter-from', tep_loc, '--log-file', self.nhat_ky, '--log-level', 'INFO']
         tu = self._co_nhat_ky()
