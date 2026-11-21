@@ -263,7 +263,7 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO):
         khoa = ma or os.path.normcase(d['duong'])
         if khoa not in [x[0] for x in ho]:
             ho.append((khoa, d, ma))
-    muc, da, ban_duyet, so_ho_so = [], set(), {}, 0
+    muc, da, ban_duyet, so_ho_so, kem = [], set(), {}, 0, []
     for khoa, d, ma in ho:
         if so_ho_so >= n or khoa in da or k.la_duyet(d, ma):
             continue                          # bản đã duyệt không chép từ file làm việc nào người hỏi đọc được: xét ở lượt sau
@@ -300,6 +300,20 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO):
                         ban_duyet[kd] = b['ma']
                         m[nhom].append(b['ma'])
                         da.add(ma2 or os.path.normcase(w['tep']))
+                        if ma2 and ma2 not in [x[0] for x in kem]:
+                            kem.append((ma2, r2, d))
+    for ma2, r2, d in kem:                    # bản đã duyệt vào bằng chứng vì trùng một phiên bản: thêm các phiên bản khác của chính nó
+        truoc = None                          # (người duyệt sửa ngay bản trong ngăn đã duyệt, như đối tác đổi điều khoản sau khi duyệt)
+        for w in k.ban(r2 or d, ma2):
+            kd = (ma2, w['n'])
+            if kd in ban_duyet:
+                truoc = muc[int(ban_duyet[kd][1:]) - 1]
+                continue
+            if not duoc_ban(nguoi, r2, w, k.chu):
+                continue
+            truoc = _muc(kho, len(muc) + 1, r2 or d, w, truoc, nguoi)
+            muc.append(truoc)
+            ban_duyet[kd] = truoc['ma']
     for khoa, d, ma in ho:                    # bản đã duyệt không trùng phiên bản nào ở trên: một tài liệu riêng
         if so_ho_so >= n or khoa in da or not k.la_duyet(d, ma):
             continue

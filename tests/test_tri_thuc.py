@@ -237,6 +237,23 @@ class TriThuc(_QuyenSach):
             self.assertIn('bị chuyển ra khỏi ngăn đã duyệt', tri_thuc.chu_bang_chung(muc))
             tai_lieu.quet(self.kho, self.db)
 
+    def test_ban_da_duyet_sua_ngay_trong_ngan_da_duyet(self):
+        sua = [x.replace('1.131.000.000', '1.140.000.000') for x in dt.BAN_1] + ['Điều khoản bổ sung theo đề nghị của khách ngày 20/11/2026']
+        dt.viet_docx(os.path.join(self.kho, DUYET), sua, dt.luc('2026-11-20 10:00'))   # đối tác đổi điều khoản sau khi duyệt: người duyệt sửa ngay bản đã duyệt
+        luot(self.kho, '2026-11-20 21:30', {FID: LAM3, FLUONG: LUONG}, {FDUYET: DUYET})
+        for lan in ('sổ mục lục chưa quét lại', 'đã quét lại'):
+            muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long đã duyệt là bao nhiêu?')
+            self.assertEqual([(m['ma'], m['fid'], '%d/%d' % (m['n'], m['tong']), m['trang_thai'], m['duyet'], m['tung_duyet'], m['khop'],
+                               (m['rut'] or ('', ''))[1], m['cua'], m['hien_tai']) for m in muc],
+                             [('N1', FID, '1/3', 'cho-duyet', [], ['N4'], '', '', '', False), ('N2', FID, '2/3', 'cho-duyet', [], [], '', '', 'N1', False),
+                              ('N3', FID, '3/3', 'da-xong', [], [], '', '', 'N2', True), ('N4', FDUYET, '1/2', 'da-rut', [], [], 'N1', 'thay', '', False),
+                              ('N5', FDUYET, '2/2', 'da-duyet', [], [], '', '', 'N4', True)], lan)       # bản duyệt mới nhất vẫn vào bằng chứng
+            self.assertIn(('+', 'Tổng giá trị dự kiến: 1.140.000.000 đ'), muc[4]['khac'])
+            chu = tri_thuc.chu_bang_chung(muc)
+            for x in ('bị thay bằng nội dung khác ngay trong ngăn đã duyệt', 'KHÔNG còn là bản đã duyệt', '1.140.000.000'):
+                self.assertIn(x, chu)
+            tai_lieu.quet(self.kho, self.db)
+
     def test_doi_ten_chuyen_thu_muc_va_tai_lieu_moi_truoc_va_sau_khi_quet_lai(self):
         moi = os.path.join(G, '01_LamViec_NhanSu', 'An', '2_ChoDuyet', 'Bao gia Minh Long ban chot.docx')
         chuyen(self.kho, LAM3, moi)                                                    # đổi tên và kéo về Chờ duyệt, nội dung không đổi
