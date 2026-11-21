@@ -1,20 +1,35 @@
 # -*- coding: utf-8 -*-
-"""Phòng Sao Lưu: chép kho ra cloud và ổ ngoài bằng rclone, thử khôi phục, giữ sổ từng lượt.
+"""Phòng Sao Lưu: chép kho ra Google Drive (luôn mã hoá) và ổ ngoài bằng rclone, thử khôi phục, giữ sổ từng lượt.
 
 Đây là một toà có sẵn trên trang (mã `backup`): trang vẽ nó ở lô cố định, nên phòng này không nằm trong `server.PHONG`.
 Vòng lặp chung của phòng ban chạy nó; sao lưu đêm là lịch hẹn giờ của chính phòng (`hen`), mỗi ngày một lần trong năm phút đầu của giờ đã đặt.
 Sao lưu chỉ chép một chiều từ kho ra (`rclone copy`); bản cũ của file bị ghi đè được giữ trong `Kho-cu/<ngày-giờ>`.
-Phòng không bao giờ xoá gì: không ở kho, không ở đích, kể cả khi gặp lỗi.
+Phòng không bao giờ xoá gì: không ở kho, không ở đích, kể cả khi gặp lỗi. Lệnh rclone phòng dùng: copy, copyto, check, cryptcheck, lsf,
+listremotes, và config create/delete cho đúng mục cấu hình đăng nhập của nó (không đụng dữ liệu nào).
+
+Google Drive chỉ nhận dữ liệu đã mã hoá: mọi lệnh chép, khôi phục và kiểm với cloud đi qua remote crypt (`remote_ma`), bọc thư mục
+`<remote>:BaoLong-MaHoa`. Chưa có remote đó, hay có mà không phải loại crypt, thì cloud coi như chưa dùng được: không có đường nào chép bản rõ.
+Khoá do người điều hành tự tạo bằng cong-cu/khoa-sao-luu.py và cất ngoài máy host; phòng không bao giờ thấy khoá.
+
+Phạm vi chép: luật cố định (`bo_qua`, thêm `bo_qua_cloud` cho cloud), cộng một lượt quét kho ngay trước mỗi lượt chép: tệp hay thư mục nào
+tên giống bí mật (`nhay_cam`, không phân biệt hoa thường, bỏ dấu, xét cả tên thư mục) thì bỏ theo đúng đường dẫn. Luật ghi ra một tệp lọc
+cạnh nhật ký rclone, và lệnh kiểm toàn bộ dùng lại đúng tệp đó.
 
 Mỗi nơi nhận (Google Drive `cloud`, ổ ngoài `ngoai`) có sổ riêng: lượt nào bắt đầu, kết thúc lúc nào, chép bao nhiêu file, đạt hay hỏng
 và hỏng vì sao (mất mạng, hết chỗ, mất quyền, mất nơi nhận...). Đạt là rclone trả mã 0, không gì khác. Một nơi đạt không làm nơi kia đạt.
 Sổ nằm trong `_DAU-NAO\\Nhat-ky\\sao-luu.json`, không có bí mật.
 
-Sao lưu tự động hằng đêm chỉ chạy khi người điều hành đã bật, và chỉ cho nơi nhận đã thử khôi phục đạt (`thu_khoi_phuc`):
-chép tệp kiểm tra (phòng tự ghi trước mỗi lượt) và điều lệ từ bản sao lưu về `Cho-xoa\\thu-khoi-phuc\\<lúc>`, so mã băm SHA-256, đọc thử.
+Thử khôi phục (`thu_khoi_phuc`): chép tệp kiểm tra (phòng tự ghi trước mỗi lượt) và điều lệ từ bản sao lưu về
+`Cho-xoa\\thu-khoi-phuc\\<lúc>`, so mã băm SHA-256, đọc thử; rồi kiểm toàn bộ phạm vi đã chép (cryptcheck với Drive, check với ổ ngoài):
+mọi tệp chưa sửa từ lúc sao lưu phải có ở đích và khớp nội dung. Với Drive còn kiểm: gốc Drive không có thư mục bản rõ (Kho, Kho-cu), và số
+tệp trong thư mục mã hoá bằng số tệp giải mã được. Sao lưu tự động hằng đêm chỉ chạy khi người điều hành đã bật, và chỉ cho nơi nhận đã
+thử khôi phục đạt.
 
-Nối cloud: phòng chỉ bảo rclone mở trang đăng nhập của Google trong trình duyệt trên máy chủ. Người điều hành tự đăng nhập ở đó.
-Phòng không bao giờ thấy mật khẩu hay mã truy cập: rclone tự cất mã trong file cấu hình của nó, ngoài kho, và phòng không đọc file đó.
+Nối cloud: chỉ bằng ứng dụng Google riêng của công ty (google-oauth.json, loại Desktop app): ứng dụng chung của rclone đang bị Google ngừng,
+và quyền drive.file gắn với ứng dụng đã tạo ra tệp. Phòng chỉ bảo rclone mở trang đăng nhập của Google trong trình duyệt trên máy chủ.
+Người điều hành tự đăng nhập ở đó. Phòng không bao giờ thấy mật khẩu hay mã truy cập: rclone tự cất mã trong file cấu hình của nó, ngoài kho,
+và phòng không đọc file đó. Mỗi ngày phòng hỏi Drive một lần (liệt kê gốc) để biết kết nối còn sống: ứng dụng để ở chế độ Testing thì
+quyền tự hết sau 7 ngày, và lần hỏi đó báo ra trước khi tới lượt sao lưu.
 """
 import datetime
 import hashlib
@@ -48,14 +63,104 @@ CHU_LOI = {
     'het-gio': {'cloud': 'Quá 6 giờ chưa chép xong nên máy chủ dừng lượt này', 'ngoai': 'Quá 6 giờ chưa chép xong nên máy chủ dừng lượt này'},
     'ngat': {'cloud': 'Lượt này bị ngắt giữa chừng khi máy chủ khởi động lại', 'ngoai': 'Lượt này bị ngắt giữa chừng khi máy chủ khởi động lại'},
 }
+# Ứng dụng Google ở chế độ Testing: quyền tự hết sau 7 ngày. Mất quyền quanh mốc đó thì nói thẳng cách sửa.
+GOI_Y_TESTING = (' Mất quyền quanh ngày thứ 7 sau khi nối thường là vì ứng dụng Google còn ở chế độ Testing: vào Google Auth Platform, '
+                 'mục Audience, bấm Publish app, rồi ngắt và đăng nhập lại.')
+CHU_UNG_DUNG = {
+    'dung': 'Đã thấy ứng dụng Google riêng của công ty (google-oauth.json), lần nối sẽ dùng ứng dụng này.',
+    'thieu': 'Chưa có tệp ứng dụng Google riêng của công ty (%APPDATA%\\TrungTam\\google-oauth.json), nên chưa nối được.',
+    'sai-loai': 'Tệp google-oauth.json không phải của loại ứng dụng Desktop app: tạo client loại Desktop app rồi tải lại JSON.',
+    'hong': 'Tệp google-oauth.json đọc không được hoặc thiếu client_id, client_secret: tải lại JSON từ Google Auth Platform.',
+}
+CHU_LAC = {
+    'ao-hoa': 'máy chủ đang đọc tệp cấu hình rclone trong vùng ảo hoá của một ứng dụng đóng gói (như ứng dụng Claude)',
+    'msix': 'tệp cấu hình rclone nằm trong vùng ảo hoá của một ứng dụng đóng gói (như ứng dụng Claude)',
+    'canh-rclone': 'tệp cấu hình rclone nằm cạnh rclone.exe',
+    'nha': 'tệp cấu hình rclone nằm trong thư mục nhà',
+    'remote-la': 'cấu hình rclone của máy chủ có một remote không phải của máy chủ',
+}
 _CHEP = re.compile(r': Copied \((?:new|replaced existing)\)')
 _KIEM = re.compile(r'Checks:\s+(\d+)\s*/\s*(\d+)')
 _LOI_SO = re.compile(r'Errors:\s+(\d+)')
+_KHOP = re.compile(r'(\d+) matching files')
+_LECH = re.compile(r'(\d+) differences found')
+_THIEU = re.compile(r'(\d+) files missing')
+_KHONG_KIEM = re.compile(r'(\d+) hashes could not be checked')
+LENH_DUOC = frozenset(('copy', 'copyto', 'check', 'cryptcheck', 'lsf', 'lsd', 'listremotes', 'config'))   # mọi lệnh rclone phòng được chạy
 
 
 def luat(ds):
     """Bộ lọc rclone theo thứ tự, luật đầu tiên khớp thì dùng: '+ mẫu' là chép, '- mẫu' là bỏ; mẫu không có dấu thì là bỏ."""
     return [x if x[:2] in ('+ ', '- ') else '- ' + x for x in (str(y) for y in ds) if x.strip()]
+
+
+def thoat(duong):
+    """Đường dẫn thật thành mẫu rclone khớp đúng nó: thoát các ký tự đặc biệt của mẫu (\\ * ? [ ] { })."""
+    return re.sub(r'([\\*?\[\]{}])', r'\\\1', duong)
+
+
+def _di(kho, vao):
+    """Đi khắp phạm vi sao lưu của kho, sinh (các phần đường dẫn, là thư mục, mục scandir). Trong _DAU-NAO chỉ đi Nhat-ky, Bao-cao và tệp ở gốc
+    (phần còn lại không chép). vao(phần, mục) → False thì không đi vào thư mục đó. Không đọc nội dung tệp nào, không theo lối tắt."""
+    def con(thu_muc):
+        try:
+            return sorted(os.scandir(thu_muc), key=lambda e: e.name)
+        except OSError:
+            return []
+
+    def di(thu_muc, phan):
+        for e in con(thu_muc):
+            try:
+                la_tm = e.is_dir(follow_symlinks=False)
+            except OSError:
+                continue
+            p = phan + [e.name]
+            if la_tm and not phan and e.name.lower() == '_dau-nao':
+                for e2 in con(e.path):
+                    try:
+                        la_tm2 = e2.is_dir(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if la_tm2 and e2.name.lower() in ('nhat-ky', 'bao-cao'):
+                        yield p + [e2.name], True, e2
+                        if vao(p + [e2.name], e2):
+                            yield from di(e2.path, p + [e2.name])
+                    elif not la_tm2:
+                        yield p + [e2.name], False, e2
+                continue
+            yield p, la_tm, e
+            if la_tm and vao(p, e):
+                yield from di(e.path, p)
+    if os.path.isdir(kho):
+        yield from di(kho, [])
+
+
+def quet_bi_mat(kho, nhay_cam, he_thong=(), bo_thu_muc=('.stversions', '.stfolder', '.claude')):
+    """Những gì trong phạm vi sao lưu có tên giống bí mật: [(đường dẫn kiểu a/b/c, là thư mục)]. Thư mục giống bí mật thì lấy cả thư mục,
+    không đi vào trong. Thư mục hệ thống (he_thong: các cặp cha/con như _hop-thu/tai-khoan) có luật riêng nên bỏ qua."""
+    bo = {x.lower() for x in bo_thu_muc}
+    ht = {(a.lower(), b.lower()) for a, b in he_thong}
+
+    def he(p):
+        return len(p) > 1 and (p[-2].lower(), p[-1].lower()) in ht
+
+    def vao(p, e):
+        return p[-1].lower() not in bo and not he(p) and not nhay_cam(p[-1])
+    return [('/'.join(p), la_tm) for p, la_tm, e in _di(kho, vao) if p[-1].lower() not in bo and not he(p) and nhay_cam(p[-1])]
+
+
+def tep_sua_tu(kho, moc, bo_thu_muc=('.stversions', '.stfolder', '.claude')):
+    """Các tệp trong phạm vi sao lưu sửa (hay tạo) từ lúc moc trở đi, dạng a/b/c: kiểm toàn bộ bỏ qua chúng, vì bản trên đích có thể là bản trước."""
+    bo = {x.lower() for x in bo_thu_muc}
+    ra = []
+    for p, la_tm, e in _di(kho, lambda p, e: p[-1].lower() not in bo):
+        if not la_tm:
+            try:
+                if e.stat(follow_symlinks=False).st_mtime >= moc:
+                    ra.append('/'.join(p))
+            except OSError:
+                continue
+    return ra
 
 
 def doc_nhat_ky(chu):
@@ -69,6 +174,14 @@ def doc_nhat_ky(chu):
             loai = ten
             break
     return {'chep': len(_CHEP.findall(chu)), 'kiem': int(kiem[-1][1]) if kiem else None, 'loi': int(loi[-1]) if loi else None, 'loai': loai}
+
+
+def doc_kiem(chu):
+    """Đoạn nhật ký của một lệnh check/cryptcheck thành số đo: số tệp khớp, lệch, thiếu ở đích, không kiểm được mã băm."""
+    def so(m):
+        x = m.findall(chu)
+        return int(x[-1]) if x else 0
+    return {'khop': so(_KHOP), 'lech': so(_LECH), 'thieu': so(_THIEU), 'khong_kiem': so(_KHONG_KIEM), 'loai': doc_nhat_ky(chu)['loai']}
 
 
 def chu_loi(lan):
@@ -114,49 +227,71 @@ def hoa(s):
     return s[:1].upper() + s[1:]
 
 
+def _tt_ung_dung(kq):
+    """Kết quả oauth() thành (tình trạng, (client_id, client_secret) hay None). Nhận cả dạng cũ: cặp mã hoặc None."""
+    if isinstance(kq, tuple) and len(kq) == 2 and kq[0] in CHU_UNG_DUNG:
+        return kq[0], (kq[1] if kq[0] == 'dung' else None)
+    if isinstance(kq, tuple) and len(kq) == 2 and all(isinstance(x, str) for x in kq):
+        return 'dung', kq
+    return 'thieu', None
+
+
 class ThuKho(Phong):
     ma, ten, mau, nhip, co_san = 'backup', 'Sao Lưu', '#e3a008', 3, True
-    vai_tro = 'Phòng Sao Lưu: chép kho ra cloud và ổ ngoài'
+    vai_tro = 'Phòng Sao Lưu: chép kho ra Google Drive (mã hoá) và ổ ngoài'
     HAN_DANG_NHAP = 300      # giây chờ người điều hành đăng nhập Google trong trình duyệt
     HAN_CHEP = 6 * 3600      # một lượt chép quá sáu giờ thì dừng
+    HAN_KIEM = 3600          # lệnh kiểm toàn bộ khi thử khôi phục
     QUA_HAN = 26 * 3600      # lịch hằng đêm: quá 26 giờ chưa có lượt đạt là quá hạn
+    KIEM_NOI = 24 * 3600     # hỏi Drive một lần mỗi ngày để biết kết nối còn sống
     GIU_LAN, GIU_THU = 60, 20
     # tệp thử khôi phục, theo đường dẫn trong kho: tệp kiểm tra phòng tự ghi trước mỗi lượt (so với mã băm lúc sao lưu), và điều lệ (không nhạy cảm)
     MAU = ('_DAU-NAO/Nhat-ky/kiem-sao-luu.txt', 'DIEU-LE.md')
+    MAU_BAM = '_DAU-NAO/Nhat-ky/kiem-sao-luu.sha256'      # mã băm của tệp kiểm tra, đi cùng nó: máy khác chỉ có khoá vẫn tự so được
 
     def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None, gio=(22, 0), so=None, bo_qua_cloud=(),
-                 chay_chep=None, con_song=None, noi_thu=None, remote_ma='', co_remote=None, oauth=None, ten_cong_ty=''):
+                 chay_chep=None, con_song=None, noi_thu=None, remote_ma='', co_remote=None, oauth=None, ten_cong_ty='',
+                 ds_remote=None, chay_ra=None, nhay_cam=None, he_thong=(), truoc=None, lac=None, remote_khac=(), thu_muc_ma='BaoLong-MaHoa'):
         self.kho, self.dich, self.nhat_ky, self.remote = kho, dich, nhat_ky, remote
         self.loc, self.loc_cloud = luat(bo_qua), luat(bo_qua_cloud) + luat(bo_qua)    # nơi nhận cloud bỏ thêm những gì không được lên mạng
         self.chay, self.bao, self.nhan, self.bao_loi = chay, bao, nhan, bao_loi
-        # dich() → (đường dẫn rclone hoặc None, có remote cloud không, (gốc ổ ngoài, nhãn) hoặc None)
+        # dich() → (đường dẫn rclone hoặc None, đã nối remote cloud gốc chưa, (gốc ổ ngoài, nhãn) hoặc None)
         # chay(lệnh, hết giờ) → mã thoát; bao(loại, chữ) ghi nhật ký; nhan(chữ) báo người điều hành; bao_loi() ghi lỗi
         # chay_chep(lệnh, hết giờ, khi_chay) → mã thoát, gọi khi_chay(pid) ngay khi rclone chạy; ném TimeoutExpired khi quá giờ
+        # chay_ra(lệnh, hết giờ) → (mã thoát, chữ rclone in ra): liệt kê để kiểm, không lệnh nào in mã truy cập
         self.chay_chep = chay_chep or (lambda lenh, het_gio, khi_chay=None: self.chay(lenh, het_gio))
+        self.chay_ra = chay_ra                              # không có thì không hỏi Drive hằng ngày (máy chủ luôn có)
         self.con_song = con_song or (lambda pid: False)     # con_song(pid): rclone của lượt trước (trước khi máy chủ khởi động lại) còn chạy không
         self.khoa = threading.Lock()            # mỗi lúc chỉ một lượt sao lưu hay thử khôi phục
         # chay_noi(lệnh, hết giờ, thay_link) → mã thoát; ném TimeoutExpired khi quá giờ. thay_link(đường link) được gọi khi rclone in ra link đăng nhập
-        self.chay_noi, self.khoa_noi = chay_noi, threading.Lock()
+        self.chay_noi, self.khoa_noi, self._khoa_kiem_noi = chay_noi, threading.Lock(), threading.Lock()
         self._noi = {'tt': '', 'loi': '', 'link': ''}   # tt: rỗng, 'dang-cho', 'xong' hoặc 'loi'
-        self._dich, self._dich_luc, self._ma_ok = (None, False, None), 0, True
-        self._ung_dung = False                          # đã có tệp ứng dụng Google riêng của công ty (chỉ biết có hay không, không giữ bí mật)
+        self._dich, self._dich_luc, self._remotes = (None, False, None), 0, {}
+        self._ung_dung, self._lac = 'thieu', []
         self.gio, self._tu_dong = tuple(gio), None     # giờ sao lưu tự động mỗi đêm; ngày đã tới lượt tự động gần nhất
         self.so_tep = so                                # sổ sao lưu (JSON); None thì chỉ giữ trong bộ nhớ
         self.tep_chay = os.path.join(os.path.dirname(nhat_ky), 'sao-luu.dang-chay') if nhat_ky else ''   # dấu lượt đang chạy: {pid, dich, bat_dau}
         self.noi_thu = noi_thu or os.path.join(kho, '_DAU-NAO', 'Cho-xoa', 'thu-khoi-phuc')
         self.remote_ma, self.co_remote, self.oauth, self.ten_cong_ty = remote_ma, co_remote, oauth, ten_cong_ty
+        # ds_remote() → {tên remote: loại} trong cấu hình rclone (chỉ tên và loại). nhay_cam(tên) → tên giống bí mật; he_thong: cặp thư mục có luật riêng
+        # truoc() → chữ: việc làm ngay trước mỗi lượt chép (chụp sổ mục lục). lac() → [{'duong', 'loai'}]: tệp cấu hình rclone nằm sai chỗ
+        self.ds_remote, self.nhay_cam, self.he_thong, self.truoc, self.lac = ds_remote, nhay_cam, tuple(he_thong), truoc, lac
+        self.remote_khac, self.thu_muc_ma = tuple(remote_khac), thu_muc_ma
         self._so_khoa, self._dau_khoa, self._ngoai = threading.Lock(), threading.Lock(), False
         self.so = self._doc_so()
 
     # ---------- sổ ----------
     def _doc_so(self):
-        so = {'v': 1, 'tu_dong': False, 'lan': [], 'thu': [], 'noi_voi': ''}
+        so = {'v': 1, 'tu_dong': False, 'lan': [], 'thu': [], 'noi_voi': '', 'noi_luc': 0.0, 'truy_cap_ok': 0.0, 'noi_kiem': {}}
         if self.so_tep:
             try:
                 with open(self.so_tep, encoding='utf-8') as f:
                     d = json.load(f)
                 if isinstance(d, dict):
-                    so.update({k: d[k] for k in so if k in d and isinstance(d[k], type(so[k]))})
+                    for k in so:
+                        kieu = (int, float) if isinstance(so[k], float) else type(so[k])
+                        if k in d and isinstance(d[k], kieu) and not (kieu is not bool and isinstance(d[k], bool)):
+                            so[k] = d[k]
             except (OSError, ValueError):
                 pass
         return so
@@ -175,6 +310,8 @@ class ThuKho(Phong):
     def _them(self, khoa, ban_ghi, giu):
         with self._so_khoa:
             self.so[khoa] = (self.so[khoa] + [ban_ghi])[-giu:]
+            if ban_ghi.get('dich') == 'cloud' and ban_ghi.get('dat'):
+                self.so['truy_cap_ok'] = ban_ghi.get('ket_thuc') or ban_ghi.get('luc') or time.time()
             self._ghi_so()
 
     def _gan_nhat(self, ds, key, dat=None):
@@ -235,60 +372,138 @@ class ThuKho(Phong):
         """Đang chép hay đang thử khôi phục (máy chủ cập nhật thì chờ)."""
         return self.khoa.locked() or self.ngoai_dang_chay()
 
+    # ---------- remote, ứng dụng Google, cấu hình lạc chỗ ----------
+    def _doc_remote(self):
+        if self.ds_remote:
+            try:
+                return dict(self.ds_remote() or {})
+            except Exception:
+                self.bao_loi()
+                return {}
+        if self.co_remote:          # dạng cũ: chỉ biết có hay không
+            return {t: ('crypt' if t == self.remote_ma else 'drive') for t in (self.remote, self.remote_ma) if t and self.co_remote(t)}
+        return {}
+
+    def _ma_tt(self, goc):
+        """Tình trạng remote mã hoá khi đã nối Drive: 'ok', 'thieu' (chưa có), 'sai-loai' (có mà không phải crypt)."""
+        if not goc:
+            return ''
+        loai = self._remotes.get(self.remote_ma, '') if self.remote_ma else ''
+        return 'ok' if loai == 'crypt' else ('sai-loai' if loai else 'thieu')
+
+    def _cloud_dung(self, goc):
+        """Cloud dùng được để chép: đã nối Drive và có remote crypt. Không có đường nào chép bản rõ lên cloud."""
+        return bool(goc) and self._ma_tt(True) == 'ok'
+
+    def _oauth_tt(self):
+        if not self.oauth:
+            return 'thieu', None
+        try:
+            return _tt_ung_dung(self.oauth())
+        except Exception:
+            self.bao_loi()
+            return 'hong', None
+
+    def _tim_lac(self):
+        ds = []
+        if self.lac:
+            try:
+                ds = [dict(x) for x in (self.lac() or []) if isinstance(x, dict) and x.get('loai') in CHU_LAC]
+            except Exception:
+                self.bao_loi()
+        cua_minh = {self.remote, self.remote_ma} | set(self.remote_khac)
+        ds += [{'duong': t, 'loai': 'remote-la', 'kieu': k} for t, k in sorted(self._remotes.items()) if t not in cua_minh]
+        return ds
+
     # ---------- trạng thái và thẻ ----------
     def dau(self):
-        return {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': '',
-                'tu_dong': False, 'tiep': None, 'dich': {}, 'thu': None, 'ma_hoa': bool(self.remote_ma), 'ma_hoa_thieu': False, 'noi_voi': '', 'ung_dung': False}
-
-    def _cloud_dung(self, cloud):
-        """Remote cloud dùng được để chép: đã nối, và nếu đã bật mã hoá thì remote mã hoá cũng phải có."""
-        if not cloud:
-            return False
-        if self.remote_ma and self.co_remote:
-            self._ma_ok = bool(self.co_remote(self.remote_ma))
-        return self._ma_ok
+        return {'installed': False, 'last': None, 'goc': False, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': '',
+                'tu_dong': False, 'tiep': None, 'dich': {}, 'thu': None, 'ma_hoa': True, 'ma_tt': '', 'ma_hoa_thieu': False, 'noi_voi': '',
+                'ung_dung': 'thieu', 'noi_luc': None, 'truy_cap_ok': None, 'noi_kiem': None, 'ban_ro': [], 'lac': []}
 
     def kiem(self, truoc, now):
-        if now - self._dich_luc > 60:           # dò rclone và ổ ngoài mỗi phút một lần là đủ
+        if now - self._dich_luc > 60:           # dò rclone, remote và ổ ngoài mỗi phút một lần là đủ
             self._dich_luc, self._dich = now, self.dich()
-            self._cloud_dung(bool(self._dich[1]))
+            self._remotes = self._doc_remote() if self._dich[0] else {}
             self._ngoai = self.ngoai_dang_chay()
-            self._ung_dung = bool(self.oauth and self.oauth())
+            self._ung_dung = self._oauth_tt()[0]
+            self._lac = self._tim_lac()
         tg = self._dich
-        cloud = bool(tg[1]) and self._ma_ok
+        goc = bool(tg[1])
+        ma_tt = self._ma_tt(goc)
+        cloud = goc and ma_tt == 'ok'
         co = {k: v for k, v in (('cloud', cloud), ('ngoai', bool(tg[2]))) if v}
         dich = {k: self._tom_tat(k, now) for k in co}
         oks = [d['ok'] for d in dich.values() if d['ok']]
         thu = self.so['thu'][-1] if self.so['thu'] else None
         lich = [k for k in dich if dich[k]['lich']]
         tiep = gio_ke(self.gio, now, self._tu_dong == datetime.datetime.fromtimestamp(now).date()) if lich else None
-        return {'installed': bool(tg[0]), 'last': max(oks) if oks else None, 'cloud': cloud, 'ext': tg[2][1] if tg[2] else None,
+        nk = self.so.get('noi_kiem') or {}
+        if goc and tg[0] and self.chay_ra and not self.khoa.locked() and now - float(nk.get('luc') or 0) >= self.KIEM_NOI \
+                and self._khoa_kiem_noi.acquire(blocking=False):
+            threading.Thread(target=self._kiem_noi, args=(tg[0],), daemon=True).start()
+        return {'installed': bool(tg[0]), 'last': max(oks) if oks else None, 'goc': goc, 'cloud': cloud, 'ext': tg[2][1] if tg[2] else None,
                 'running': self.khoa.locked() or self._ngoai,
                 'noi': self._noi['tt'], 'noi_loi': self._noi['loi'], 'noi_link': self._noi['link'],
                 'tu_dong': bool(self.so['tu_dong']), 'tiep': tiep, 'dich': dich,
                 'thu': {'luc': thu['luc'], 'dich': thu['dich'], 'dat': bool(thu['dat']), 'chu': self._chu_thu(thu)} if thu else None,
-                'ma_hoa': bool(self.remote_ma), 'ma_hoa_thieu': bool(tg[1]) and not self._ma_ok, 'noi_voi': self.so.get('noi_voi', ''),
-                'ung_dung': self._ung_dung}
+                'ma_hoa': True, 'ma_tt': ma_tt, 'ma_hoa_thieu': goc and ma_tt != 'ok', 'noi_voi': self.so.get('noi_voi', ''),
+                'ung_dung': self._ung_dung, 'noi_luc': self.so.get('noi_luc') or None, 'truy_cap_ok': self.so.get('truy_cap_ok') or None,
+                'noi_kiem': {k: nk.get(k) for k in ('luc', 'dat', 'loai')} if nk else None, 'ban_ro': list(nk.get('ban_ro') or []) if goc else [],
+                'lac': self._lac}
 
     def _tom_tat(self, key, now):
         ok, hong = self._gan_nhat('lan', key, True), self._gan_nhat('lan', key, False)
         moi = self._gan_nhat('lan', key)
+        loi = chu_loi(hong) if hong else ''
+        nl = float(self.so.get('noi_luc') or 0)
+        if key == 'cloud' and hong and hong.get('loai') == 'quyen' and nl and 6 * 86400 <= hong['ket_thuc'] - nl <= 9 * 86400:
+            loi += GOI_Y_TESTING
         return {'nhan': NHAN[key], 'ok': ok['ket_thuc'] if ok else None, 'chep': ok.get('chep', 0) if ok else 0, 'kiem': ok.get('kiem') if ok else None,
-                'loi': hong['ket_thuc'] if hong else None, 'chu_loi': chu_loi(hong) if hong else '', 'hong_gan_nhat': bool(moi and not moi.get('dat')),
+                'loi': hong['ket_thuc'] if hong else None, 'chu_loi': loi, 'hong_gan_nhat': bool(moi and not moi.get('dat')),
                 'thu_dat': self.thu_dat(key), 'lich': bool(self.so['tu_dong']) and self.thu_dat(key),
-                'qua_han': bool(ok) and now - ok['ket_thuc'] > self.QUA_HAN}
+                'qua_han': bool(ok) and now - ok['ket_thuc'] > self.QUA_HAN, 'giu_lai': (moi or {}).get('giu_lai', 0)}
 
     def _chu_thu(self, t):
         khop = sum(1 for x in t.get('tep', []) if x.get('khop'))
-        return ('đạt' if t.get('dat') else 'không đạt') + ' (%d/%d tệp khớp mã băm SHA-256)' % (khop, len(t.get('tep', [])))
+        chu = ('đạt' if t.get('dat') else 'không đạt') + ' (%d/%d tệp khớp mã băm SHA-256' % (khop, len(t.get('tep', [])))
+        tb = t.get('toan_bo')
+        if tb:
+            chu += '; kiểm toàn bộ: %d tệp khớp' % tb.get('khop', 0) + ''.join(
+                ', %d %s' % (tb[k], ten) for k, ten in (('lech', 'tệp lệch'), ('thieu', 'tệp thiếu')) if tb.get(k))
+        chu += ')'
+        if t.get('ly_do'):
+            chu += ': ' + '; '.join(t['ly_do'])
+        return chu
+
+    def _chu_ket_noi(self, tt, now):
+        """Một câu về độ bền của kết nối Drive: nối từ bao giờ, lần gần nhất vào được Drive, đã qua mốc 7 ngày của chế độ Testing chưa."""
+        nl, ok = tt.get('noi_luc'), tt.get('truy_cap_ok')
+        if not nl:
+            return ''
+        chu = 'Nối Google Drive từ %s' % gio_ngay(nl)
+        if ok:
+            chu += ', vào được Drive lần gần nhất %s' % gio_ngay(ok)
+            if ok - nl >= 7.25 * 86400:          # quyền của chế độ Testing hết đúng 7 ngày sau khi cấp
+                chu += ' (đã qua mốc 7 ngày: ứng dụng Google không ở chế độ Testing)'
+            else:
+                chu += ' (chưa qua mốc 7 ngày của chế độ Testing)'
+        nk = tt.get('noi_kiem') or {}
+        if nk.get('luc') and not nk.get('dat'):
+            chu += '; lần hỏi Drive hằng ngày lúc %s không đạt: %s' % (gio_ngay(nk['luc']), chu_loi({'dich': 'cloud', 'loai': nk.get('loai'), 'ma': '?'}))
+        return chu + '.'
 
     def the(self, tt, now):
         if not tt.get('installed'):
             return {'st': 'off', 'off': True, 'text': 'Chưa cài rclone',
                     'detail': 'Chưa cài rclone nên kho chưa được sao lưu. Xem docs\\HUONG-DAN-SAO-LUU.md.'}
         dich = tt.get('dich') or {}
-        if tt.get('ma_hoa_thieu'):
-            st, chu = 'wait', 'Đã bật mã hoá nhưng chưa có remote mã hoá'
+        if tt.get('ban_ro'):
+            st, chu = 'wait', 'Có thư mục bản rõ (không mã hoá) trên Google Drive'
+        elif tt.get('ma_tt') == 'sai-loai':
+            st, chu = 'wait', 'Remote %s không phải loại mã hoá, chưa chép gì lên Drive' % self.remote_ma
+        elif tt.get('ma_tt') == 'thieu' and not dich:
+            st, chu = 'wait', 'Đã nối Google Drive, chưa tạo khoá mã hoá'
         elif not dich:
             st, chu = 'wait', 'Đã cài rclone, chưa có nơi nhận bản sao lưu'
         elif any(d['hong_gan_nhat'] for d in dich.values()):
@@ -312,18 +527,29 @@ class ThuKho(Phong):
             if not d:
                 if k == 'ngoai':
                     chua = 'chưa cắm ổ nhãn SAOLUU'
-                elif tt.get('ma_hoa_thieu'):
-                    chua = 'đã nối nhưng chưa có remote mã hoá nên chưa chép gì lên'
+                elif tt.get('ma_tt') == 'thieu':
+                    chua = ('đã nối nhưng chưa có khoá mã hoá (remote %s) nên chưa chép gì lên: người điều hành chạy cong-cu\\khoa-sao-luu.py tao '
+                            'trong cửa sổ cmd thường trên máy host' % self.remote_ma)
+                elif tt.get('ma_tt') == 'sai-loai':
+                    chua = 'đã nối nhưng remote %s không phải loại crypt nên không chép gì lên' % self.remote_ma
                 else:
-                    chua = 'chưa nối; ' + ('đã thấy ứng dụng Google riêng của công ty (google-oauth.json), lần nối sẽ dùng ứng dụng này' if tt.get('ung_dung')
-                                          else 'chưa thấy tệp google-oauth.json nên lần nối sẽ dùng ứng dụng chung của rclone, sắp bị ngừng')
+                    x = CHU_UNG_DUNG.get(tt.get('ung_dung'), CHU_UNG_DUNG['thieu'])
+                    chua = 'chưa nối; ' + x[:1].lower() + x[1:-1]
                 ct.append('%s: %s.' % (hoa(NHAN[k]), chua))
                 continue
-            ten = NHAN[k] + (' (mã hoá)' if k == 'cloud' and tt.get('ma_hoa') else '') + ((' ' + tt['ext']) if k == 'ngoai' and tt.get('ext') else '')
-            ct.append('%s: %s%s%s.' % (hoa(ten),
-                                        ('đạt gần nhất %s, chép %d tệp' % (gio_ngay(d['ok']), d['chep'])) if d['ok'] else 'chưa có lượt đạt',
-                                        ('; hỏng gần nhất %s: %s' % (gio_ngay(d['loi']), d['chu_loi'])) if d['loi'] else '',
-                                        '' if d['thu_dat'] else '; chưa thử khôi phục'))
+            ten = NHAN[k] + (' (mã hoá)' if k == 'cloud' else '') + ((' ' + tt['ext']) if k == 'ngoai' and tt.get('ext') else '')
+            ct.append('%s: %s%s%s%s.' % (hoa(ten),
+                                          ('đạt gần nhất %s, chép %d tệp' % (gio_ngay(d['ok']), d['chep'])) if d['ok'] else 'chưa có lượt đạt',
+                                          ('; hỏng gần nhất %s: %s' % (gio_ngay(d['loi']), d['chu_loi'])) if d['loi'] else '',
+                                          '' if d['thu_dat'] else '; chưa thử khôi phục',
+                                          ('; %d tệp hay thư mục tên giống bí mật không được chép' % d['giu_lai']) if d.get('giu_lai') else ''))
+        if tt.get('cloud') or tt.get('goc'):
+            kn = self._chu_ket_noi(tt, now)
+            if kn:
+                ct.append(kn)
+        if tt.get('ban_ro'):
+            ct.append('Gốc Google Drive có thư mục %s chép không mã hoá (không phải do bản này của máy chủ): xem docs\\SO-TAY-SU-CO.md.'
+                      % ', '.join(tt['ban_ro']))
         thu = tt.get('thu')
         if thu:
             ct.append('Thử khôi phục gần nhất %s từ %s: %s.' % (gio_ngay(thu['luc']), NHAN.get(thu['dich'], ''), thu['chu']))
@@ -334,8 +560,10 @@ class ThuKho(Phong):
         else:
             ct.append('Sao lưu tự động lúc %s đang tắt: %s.' % (gio_chu(self.gio), 'bấm Bật sao lưu tự động' if any(d['thu_dat'] for d in dich.values())
                                                                 else 'bật được sau khi thử khôi phục đạt'))
-        if tt.get('cloud') and tt.get('noi_voi') == 'chung':
+        if tt.get('goc') and tt.get('noi_voi') == 'chung':
             ct.append('Google Drive đang nối qua ứng dụng chung của rclone, sắp bị ngừng: nên nối lại bằng ứng dụng Google riêng của công ty.')
+        for x in tt.get('lac') or []:
+            ct.append('Để ý: %s (%s).' % (CHU_LAC.get(x.get('loai'), 'cấu hình rclone lạc chỗ'), x.get('duong', '')))
         ct.append('Bản cũ của file bị sửa nằm trong Kho-cu. Không bao giờ xoá gì. Nhật ký: C:\\rclone\\backup.log.')
         return {'st': st, 'off': False, 'text': chu, 'detail': ' '.join(ct)}
 
@@ -355,32 +583,38 @@ class ThuKho(Phong):
             ds.append(('tat-tu-dong', 'Tắt sao lưu tự động'))
         elif any(d.get('thu_dat') for d in (tt.get('dich') or {}).values()):
             ds.append(('bat-tu-dong', 'Bật sao lưu tự động'))
-        return ds + ([('ngat-drive', 'Ngắt Google Drive')] if tt.get('cloud') else [('noi-drive', 'Đăng nhập Google Drive')])
+        if tt.get('goc') or tt.get('cloud'):
+            return ds + [('ngat-drive', 'Ngắt Google Drive')]
+        return ds + ([('noi-drive', 'Đăng nhập Google Drive')] if tt.get('ung_dung') == 'dung' else [])
 
     def lam(self, lenh, tt, gia_tri=''):
         lam = {'sao-luu': self.sao_luu, 'noi-drive': self.noi_drive, 'ngat-drive': self.ngat_drive, 'sao-luu-tu-dong': lambda: self.sao_luu(True),
                'thu-khoi-phuc': self.thu_khoi_phuc, 'bat-tu-dong': lambda: self.dat_tu_dong(True), 'tat-tu-dong': lambda: self.dat_tu_dong(False)}.get(lenh)
         return lam() if lam else Phong.lam(self, lenh, tt)
 
-    # ---------- nối và ngắt Google Drive ----------
+    # ---------- nối, ngắt và hỏi thăm Google Drive ----------
     def noi_drive(self):
-        """Nối Google Drive làm nơi nhận bản sao lưu. rclone mở trang đăng nhập của Google trong trình duyệt trên máy chủ.
+        """Nối Google Drive làm nơi nhận bản sao lưu, chỉ bằng ứng dụng Google riêng của công ty. rclone mở trang đăng nhập của Google
+        trong trình duyệt trên máy chủ.
 
         Phạm vi xin là drive.file: rclone thấy và sửa được mọi file do chính ứng dụng (client OAuth) đó tạo trong tài khoản, không thấy
-        phần còn lại của Drive. Quyền không gói trong một thư mục; vì vậy sao lưu nên dùng một tài khoản Google riêng chỉ để sao lưu.
-        Có tệp ứng dụng Google riêng của công ty (oauth()) thì nối bằng ứng dụng đó: ứng dụng chung của rclone đang bị Google ngừng."""
-        rc, cloud, _ext = self.dich()
+        phần còn lại của Drive. Quyền không gói trong một thư mục; vì vậy sao lưu dùng một tài khoản Google riêng chỉ để sao lưu.
+        Không nối bằng ứng dụng chung của rclone: Google đang ngừng nó, và các bản đã chép gắn với ứng dụng đã chép chúng."""
+        rc, goc, _ext = self.dich()
         if not rc:
             return {'error': 'Chưa cài rclone trên máy host.'}
-        if cloud:
+        if goc:
             return {'msg': 'Google Drive đã nối rồi. Muốn đổi tài khoản thì ngắt trước rồi đăng nhập lại.'}
+        tt, ung_dung = self._oauth_tt()
+        if tt != 'dung':
+            return {'error': CHU_UNG_DUNG[tt] + ' Cách làm: docs\\HUONG-DAN-SAO-LUU.md, mục Chuẩn bị.'}
+        if any(x.get('loai') == 'ao-hoa' for x in self._tim_lac()):
+            return {'error': 'Máy chủ đang chạy trong vùng ảo hoá của một ứng dụng đóng gói, nên lần đăng nhập sẽ bị cất lạc chỗ. '
+                             'Tắt máy chủ rồi mở lại bằng lính canh từ Explorer (hoặc khởi động lại máy host), rồi đăng nhập.'}
         if not self.chay_noi or not self.khoa_noi.acquire(blocking=False):
             return {'error': 'Đang chờ đăng nhập Google trong trình duyệt trên máy host. Đăng nhập cho xong, hoặc chờ %d phút rồi bấm lại.' % (self.HAN_DANG_NHAP // 60)}
         self._noi = {'tt': 'dang-cho', 'loi': '', 'link': ''}
-        ung_dung = self.oauth() if self.oauth else None
-        lenh = [rc, 'config', 'create', self.remote, 'drive', 'scope=drive.file']
-        if ung_dung:
-            lenh += ['client_id=' + ung_dung[0], 'client_secret=' + ung_dung[1]]
+        lenh = [rc, 'config', 'create', self.remote, 'drive', 'scope=drive.file', 'client_id=' + ung_dung[0], 'client_secret=' + ung_dung[1]]
 
         def thay_link(u):
             self._noi = dict(self._noi, link=str(u)[:200])
@@ -406,23 +640,23 @@ class ThuKho(Phong):
                     pass
             else:
                 with self._so_khoa:
-                    self.so['noi_voi'] = 'rieng' if ung_dung else 'chung'
+                    self.so.update(noi_voi='rieng', noi_luc=time.time(), truy_cap_ok=time.time(), noi_kiem={})
                     self._ghi_so()
             self._dich_luc = 0
             self._noi = {'tt': 'loi' if loi else 'xong', 'loi': loi, 'link': ''}
             self.khoa_noi.release()
             self.bao('backup', ('Nối Google Drive chưa xong: ' + loi) if loi else
-                     'Phòng Sao Lưu đã nối Google Drive (%s). Chưa sao lưu gì: bấm Sao lưu ngay rồi thử khôi phục' %
-                     ('ứng dụng Google riêng của công ty' if ung_dung else 'ứng dụng chung của rclone'))
+                     'Phòng Sao Lưu đã nối Google Drive bằng ứng dụng Google riêng của công ty. Chưa chép gì: tạo khoá mã hoá bằng '
+                     'cong-cu\\khoa-sao-luu.py tao, rồi bấm Sao lưu ngay và Thử khôi phục')
 
         threading.Thread(target=work, daemon=True).start()
         return {'msg': 'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Chọn đúng tài khoản Google dành riêng cho sao lưu, '
                        'rồi bấm cho phép; xong thì trang này tự báo.'}
 
     def ngat_drive(self):
-        """Gỡ Google Drive khỏi rclone trên máy chủ. Không xoá gì trên Drive."""
-        rc, cloud, _ext = self.dich()
-        if not rc or not cloud:
+        """Gỡ lần đăng nhập Google Drive khỏi rclone trên máy chủ. Không xoá gì trên Drive; remote mã hoá (khoá) vẫn giữ để nối lại là dùng tiếp."""
+        rc, goc, _ext = self.dich()
+        if not rc or not goc:
             return {'error': 'Chưa nối Google Drive nào.'}
         if self.ban():
             return {'error': 'Phòng Sao Lưu đang chép hay đang thử khôi phục, chờ xong lượt này rồi ngắt.'}
@@ -434,20 +668,52 @@ class ThuKho(Phong):
         self._dich_luc, self._noi = 0, {'tt': '', 'loi': '', 'link': ''}
         if ma != 0:
             return {'error': 'Không ngắt được Google Drive, xem server.log.'}
+        with self._so_khoa:
+            self.so.update(noi_luc=0.0, noi_kiem={})
+            self._ghi_so()
         self.bao('backup', 'Người điều hành ngắt Google Drive khỏi máy chủ. Các bản sao lưu đã có trên Drive vẫn nằm đó')
         return {'msg': 'Đã ngắt Google Drive. Các bản sao lưu đã có trên Drive vẫn nằm đó; máy chủ không còn vào được. '
                        'Muốn thu hồi hẳn quyền thì gỡ ứng dụng trong phần bảo mật của tài khoản Google.'}
 
+    def _kiem_noi(self, rc):
+        """Hỏi Drive một lần (liệt kê gốc, chỉ thư mục do máy chủ tạo): kết nối còn sống không, và gốc Drive có thư mục bản rõ không."""
+        try:
+            tu = self._co_nhat_ky()
+            ma, ra = self._ra([rc, 'lsf', self.remote + ':', '--max-depth', '1', '--dirs-only', '--log-file', self.nhat_ky, '--log-level', 'NOTICE'], 300)
+            ten = [x.strip().rstrip('/') for x in (ra or b'').decode('utf-8', 'replace').splitlines() if x.strip()]
+            ban_ro = [x for x in ten if x.lower() in ('kho', 'kho-cu')] if ma == 0 else []
+            ghi = {'luc': time.time(), 'dat': ma == 0, 'loai': '' if ma == 0 else doc_nhat_ky(self._doc_nhat_ky(tu))['loai'], 'ban_ro': ban_ro}
+            with self._so_khoa:
+                self.so['noi_kiem'] = ghi
+                if ma == 0:
+                    self.so['truy_cap_ok'] = ghi['luc']
+                self._ghi_so()
+            if ma != 0:
+                chu = 'Hỏi Google Drive hằng ngày không đạt: ' + chu_loi({'dich': 'cloud', 'loai': ghi['loai'], 'ma': ma})
+                nl = float(self.so.get('noi_luc') or 0)
+                if ghi['loai'] == 'quyen' and nl and 6 * 86400 <= ghi['luc'] - nl <= 9 * 86400:
+                    chu += GOI_Y_TESTING
+                self.bao('backup', chu)
+                self.nhan(chu)
+            if ban_ro:
+                chu = 'Gốc Google Drive sao lưu có thư mục chép không mã hoá: %s. Xem docs\\SO-TAY-SU-CO.md' % ', '.join(ban_ro)
+                self.bao('backup', chu)
+                self.nhan(chu)
+        except Exception:
+            self.bao_loi()
+        finally:
+            self._khoa_kiem_noi.release()
+
     # ---------- sao lưu ----------
     def _goc(self, key, ext):
-        """Gốc bản sao lưu ở một nơi nhận, dạng rclone hiểu."""
+        """Gốc bản sao lưu ở một nơi nhận, dạng rclone hiểu. Cloud luôn là remote mã hoá."""
         if key == 'cloud':
-            return (self.remote_ma or self.remote) + ':'
+            return self.remote_ma + ':'
         return ext[0] + 'SaoLuu\\'
 
     def _viec(self, cloud, ext):
         ra = []
-        if cloud:
+        if cloud and self.remote_ma:
             g = self._goc('cloud', ext)
             ra.append(('cloud', g + 'Kho', g + 'Kho-cu/', self.loc_cloud))
         if ext:
@@ -455,8 +721,23 @@ class ThuKho(Phong):
             ra.append(('ngoai', g + 'Kho', g + 'Kho-cu\\', self.loc))
         return ra
 
+    def _luat_bi_mat(self):
+        """Luật bỏ theo đúng đường dẫn cho những gì trong kho tên giống bí mật, quét ngay lúc này."""
+        if not self.nhay_cam:
+            return []
+        return ['- /' + thoat(p) + ('/**' if la_tm else '') for p, la_tm in quet_bi_mat(self.kho, self.nhay_cam, self.he_thong)]
+
+    def _viet_loc(self, key, ds):
+        """Ghi luật lọc của một nơi nhận ra tệp cạnh nhật ký rclone (chỉ có đường dẫn và mẫu, không có bí mật). Trả về đường dẫn tệp."""
+        p = os.path.join(os.path.dirname(self.nhat_ky), 'sao-luu-%s.loc' % key)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
+            f.write('\n'.join(ds) + '\n')
+        os.replace(p + '.tam', p)
+        return p
+
     def _ghi_mau(self):
-        """Ghi tệp kiểm tra trước mỗi lượt (không có gì riêng tư): thử khôi phục so tệp này với mã băm lúc sao lưu."""
+        """Ghi tệp kiểm tra trước mỗi lượt (không có gì riêng tư) và mã băm của nó: thử khôi phục so tệp này với mã băm lúc sao lưu."""
         p = os.path.join(self.kho, *self.MAU[0].split('/'))
         if not os.path.isdir(self.kho):
             return None
@@ -465,7 +746,10 @@ class ThuKho(Phong):
             with open(p, 'w', encoding='utf-8') as f:
                 f.write('Tệp kiểm tra sao lưu%s. Ghi lúc %s. Mã kiểm tra: %s.\n'
                         % ((' của ' + self.ten_cong_ty) if self.ten_cong_ty else '', datetime.datetime.now().strftime('%H:%M:%S %d/%m/%Y'), os.urandom(8).hex()))
-            return bam(p)
+            h = bam(p)
+            with open(os.path.join(self.kho, *self.MAU_BAM.split('/')), 'w', encoding='utf-8', newline='\n') as f:
+                f.write('%s  %s\n' % (h, self.MAU[0].rsplit('/', 1)[-1]))
+            return h
         except OSError:
             self.bao_loi()
             return None
@@ -485,12 +769,16 @@ class ThuKho(Phong):
             return ''
 
     def sao_luu(self, auto=False):
-        rc, cloud, ext = self.dich()
-        cloud = self._cloud_dung(cloud)
+        rc, goc, ext = self.dich()
+        self._remotes = self._doc_remote() if rc else {}
+        cloud = self._cloud_dung(goc)
         if not rc:
             return {'error': 'Chưa cài rclone trên máy host.'}
         if not cloud and not ext:
-            return {'error': 'Chưa có nơi nhận bản sao lưu: rclone chưa có remote tên "%s" và chưa cắm ổ ngoài có nhãn SAOLUU. Xem docs\\HUONG-DAN-SAO-LUU.md.' % self.remote}
+            if goc:
+                return {'error': 'Đã nối Google Drive nhưng chưa có khoá mã hoá (remote %s loại crypt), nên không chép gì lên Drive. '
+                                 'Tạo khoá: cong-cu\\khoa-sao-luu.py tao (docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá).' % self.remote_ma}
+            return {'error': 'Chưa có nơi nhận bản sao lưu: chưa nối Google Drive và chưa cắm ổ ngoài có nhãn SAOLUU. Xem docs\\HUONG-DAN-SAO-LUU.md.'}
         viec = self._viec(cloud, ext)
         if auto:        # lịch hằng đêm chỉ chép ra nơi nhận đã thử khôi phục đạt, và chỉ khi người điều hành đã bật
             viec = [v for v in viec if self.so['tu_dong'] and self.thu_dat(v[0])]
@@ -507,14 +795,23 @@ class ThuKho(Phong):
         res, hong = [], []
         try:
             os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)       # rclone không tự tạo thư mục nhật ký
+            truoc = ''
+            if self.truoc:
+                try:
+                    truoc = str(self.truoc() or '')[:200]
+                except Exception:
+                    self.bao_loi()
+                    truoc = 'chưa chụp được sổ mục lục, xem server.log'
             mau = self._ghi_mau()
+            giu = self._luat_bi_mat()
             ngay = datetime.datetime.now().strftime('%Y-%m-%d-%H%M')
             for key, dst, cu, loc in viec:
                 bat_dau, tu = time.time(), self._co_nhat_ky()
                 ma, loai = None, ''
-                lenh = [rc, 'copy', self.kho, dst, '--backup-dir', cu + ngay, '--log-file', self.nhat_ky, '--log-level', 'INFO', '--transfers', '4',
-                        '--ignore-case'] + [x for r in loc for x in ('--filter', r)]
                 try:
+                    tep_loc = self._viet_loc(key, giu + loc)
+                    lenh = [rc, 'copy', self.kho, dst, '--backup-dir', cu + ngay, '--log-file', self.nhat_ky, '--log-level', 'INFO', '--transfers', '4',
+                            '--ignore-case', '--filter-from', tep_loc]
                     ma = self.chay_chep(lenh, self.HAN_CHEP, self._ghi_dau(key, bat_dau, auto))   # chỉ chép một chiều; bản cũ của file bị ghi đè vào Kho-cu
                 except Exception as e:
                     if type(e).__name__ == 'TimeoutExpired':
@@ -525,7 +822,8 @@ class ThuKho(Phong):
                     self._xoa_dau()
                 so = doc_nhat_ky(self._doc_nhat_ky(tu))
                 lan = {'dich': key, 'bat_dau': bat_dau, 'ket_thuc': time.time(), 'ma': ma, 'dat': ma == 0, 'loai': '' if ma == 0 else (loai or so['loai']),
-                       'chep': so['chep'], 'kiem': so['kiem'], 'loi': so['loi'], 'tu_dong': bool(auto), 'mau_sha': mau, 'cu': cu + ngay}
+                       'chep': so['chep'], 'kiem': so['kiem'], 'loi': so['loi'], 'tu_dong': bool(auto), 'mau_sha': mau, 'cu': cu + ngay,
+                       'giu_lai': len(giu), 'truoc': truoc}
                 self._them('lan', lan, self.GIU_LAN)
                 ten = NHAN[key]
                 if lan['dat']:
@@ -534,6 +832,8 @@ class ThuKho(Phong):
                 else:
                     hong.append('%s LỖI: %s' % (ten, chu_loi(lan)))
                     res.append(hong[-1])
+            if giu:
+                res.append('%d tệp hay thư mục tên giống bí mật không được chép' % len(giu))
         except Exception:
             self.bao_loi()
             hong.append('gặp lỗi, xem server.log')
@@ -546,9 +846,11 @@ class ThuKho(Phong):
 
     # ---------- thử khôi phục ----------
     def thu_khoi_phuc(self, key=None):
-        """Chép tệp kiểm tra và điều lệ từ bản sao lưu về một thư mục mới trong Cho-xoa, so mã băm SHA-256 và đọc thử. Không ghi đè gì."""
-        rc, cloud, ext = self.dich()
-        cloud = self._cloud_dung(cloud)
+        """Chép tệp kiểm tra và điều lệ từ bản sao lưu về một thư mục mới trong Cho-xoa, so mã băm SHA-256 và đọc thử; rồi kiểm toàn bộ
+        phạm vi đã chép. Không ghi đè gì, không chép gì lên đích."""
+        rc, goc, ext = self.dich()
+        self._remotes = self._doc_remote() if rc else {}
+        cloud = self._cloud_dung(goc)
         if not rc:
             return {'error': 'Chưa cài rclone trên máy host.'}
         co = {'cloud': cloud, 'ngoai': bool(ext)}
@@ -565,7 +867,7 @@ class ThuKho(Phong):
         if not self.khoa.acquire(blocking=False):
             return {'error': 'Phòng Sao Lưu đang chép dở hay đang thử khôi phục, chờ xong lượt này đã.'}
         threading.Thread(target=self._thu, args=(rc, key, ext, lan), daemon=True).start()
-        return {'msg': 'Đang thử khôi phục %d tệp từ %s về %s.' % (len(self.MAU), NHAN[key], self.noi_thu)}
+        return {'msg': 'Đang thử khôi phục %d tệp từ %s về %s, rồi kiểm toàn bộ bản sao lưu.' % (len(self.MAU), NHAN[key], self.noi_thu)}
 
     def _thu(self, rc, key, ext, lan):
         try:
@@ -573,8 +875,61 @@ class ThuKho(Phong):
         finally:
             self.khoa.release()
 
+    def _thu_tep(self, rc, key, ext, lan, noi):
+        tep = []
+        goc = self._goc(key, ext) + 'Kho'
+        for i, rel in enumerate(self.MAU):
+            ve = os.path.join(noi, rel.rsplit('/', 1)[-1])
+            nguon = goc + ('/' + rel if key == 'cloud' else '\\' + rel.replace('/', '\\'))
+            t = {'ten': rel, 've': False, 'sha_ve': '', 'sha_goc': '', 'khop': None, 'doc_duoc': False, 'ghi': ''}
+            try:
+                ma = self.chay_chep([rc, 'copyto', nguon, ve, '--log-file', self.nhat_ky, '--log-level', 'INFO'], 600, None)
+            except Exception as e:
+                ma = None
+                if type(e).__name__ != 'TimeoutExpired':
+                    self.bao_loi()
+            t['ve'] = ma == 0 and os.path.isfile(ve)
+            if t['ve']:
+                t['sha_ve'], t['doc_duoc'] = bam(ve), doc_duoc(ve)
+                goc_tep = os.path.join(self.kho, *rel.split('/'))
+                if i == 0:
+                    t['sha_goc'] = lan.get('mau_sha') or ''      # mã băm của tệp kiểm tra lúc sao lưu
+                elif os.path.isfile(goc_tep) and os.path.getmtime(goc_tep) <= lan['bat_dau']:
+                    t['sha_goc'] = bam(goc_tep)                  # tệp gốc chưa sửa từ lúc sao lưu
+                else:
+                    t['ghi'] = 'tệp gốc đã sửa sau lượt sao lưu, không so được'
+                t['khop'] = (t['sha_goc'] == t['sha_ve']) if t['sha_goc'] else None
+            else:
+                t['ghi'] = 'không chép về được'
+            tep.append(t)
+        return tep
+
+    def _kiem_toan_bo(self, rc, key, ext, lan):
+        """Kiểm mọi tệp trong phạm vi đã chép, chưa sửa từ lúc lượt đó bắt đầu: phải có ở đích và khớp nội dung (kể cả tệp kiểm tra và bản chụp
+        sổ mục lục ghi ngay trước lượt).
+        Drive (mã hoá): cryptcheck, so mã băm của bản mã hoá mà không cần tải về. Ổ ngoài: check, so mã băm hai bên."""
+        sau = ['- /' + thoat(p) for p in tep_sua_tu(self.kho, lan['bat_dau'])]       # tệp sửa từ lúc lượt đó bắt đầu: bản trên đích có thể là bản trước
+        tep_loc = self._viet_loc(key + '-kiem', sau + self._luat_bi_mat() + (self.loc_cloud if key == 'cloud' else self.loc))
+        lenh = [rc, 'cryptcheck' if key == 'cloud' else 'check', self.kho, self._goc(key, ext) + 'Kho', '--one-way',
+                '--ignore-case', '--filter-from', tep_loc, '--log-file', self.nhat_ky, '--log-level', 'INFO']
+        tu = self._co_nhat_ky()
+        try:
+            ma = self.chay_chep(lenh, self.HAN_KIEM, None)
+        except Exception as e:
+            ma = None
+            if type(e).__name__ != 'TimeoutExpired':
+                self.bao_loi()
+        return dict(doc_kiem(self._doc_nhat_ky(tu)), ma=ma)
+
+    def _ra(self, lenh, het_gio):
+        return self.chay_ra(lenh, het_gio) if self.chay_ra else (self.chay(lenh, het_gio), b'')
+
+    def _dem(self, rc, duong):
+        ma, ra = self._ra([rc, 'lsf', '-R', '--files-only', '--fast-list', duong], self.HAN_KIEM)
+        return len([x for x in (ra or b'').decode('utf-8', 'replace').splitlines() if x.strip()]) if ma == 0 else None
+
     def _thu_lam(self, rc, key, ext, lan):
-        luc, tep, noi = time.time(), [], ''
+        luc, tep, noi, ly_do, tb, ban_ro, dem = time.time(), [], '', [], None, [], None
         try:
             os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)
             ten = os.path.join(self.noi_thu, datetime.datetime.fromtimestamp(luc).strftime('%Y-%m-%d-%H%M%S') + '-' + key)
@@ -585,35 +940,36 @@ class ThuKho(Phong):
                     break
                 except FileExistsError:
                     continue
-            goc = self._goc(key, ext) + 'Kho'
-            for i, rel in enumerate(self.MAU):
-                ve = os.path.join(noi, rel.rsplit('/', 1)[-1])
-                nguon = goc + ('/' + rel if key == 'cloud' else '\\' + rel.replace('/', '\\'))
-                t = {'ten': rel, 've': False, 'sha_ve': '', 'sha_goc': '', 'khop': None, 'doc_duoc': False, 'ghi': ''}
-                try:
-                    ma = self.chay_chep([rc, 'copyto', nguon, ve, '--log-file', self.nhat_ky, '--log-level', 'INFO'], 600, None)
-                except Exception as e:
-                    ma = None
-                    if type(e).__name__ != 'TimeoutExpired':
-                        self.bao_loi()
-                t['ve'] = ma == 0 and os.path.isfile(ve)
-                if t['ve']:
-                    t['sha_ve'], t['doc_duoc'] = bam(ve), doc_duoc(ve)
-                    goc_tep = os.path.join(self.kho, *rel.split('/'))
-                    if i == 0:
-                        t['sha_goc'] = lan.get('mau_sha') or ''      # mã băm của tệp kiểm tra lúc sao lưu
-                    elif os.path.isfile(goc_tep) and os.path.getmtime(goc_tep) <= lan['bat_dau']:
-                        t['sha_goc'] = bam(goc_tep)                  # tệp gốc chưa sửa từ lúc sao lưu
-                    else:
-                        t['ghi'] = 'tệp gốc đã sửa sau lượt sao lưu, không so được'
-                    t['khop'] = (t['sha_goc'] == t['sha_ve']) if t['sha_goc'] else None
-                else:
-                    t['ghi'] = 'không chép về được'
-                tep.append(t)
+            tep = self._thu_tep(rc, key, ext, lan, noi)
+            tb = self._kiem_toan_bo(rc, key, ext, lan)
+            if tb['ma'] != 0 or tb['lech'] or tb['thieu']:
+                ly_do.append('kiểm toàn bộ không đạt (%d lệch, %d thiếu%s)' % (tb['lech'], tb['thieu'], (', ' + chu_loi({'dich': key, 'loai': tb['loai'], 'ma': tb['ma']}))
+                                                                            if tb['loai'] or tb['ma'] not in (0, 1) else ''))
+            elif not tb['khop']:
+                ly_do.append('kiểm toàn bộ không thấy tệp nào để so')
+            if key == 'cloud':
+                ma, ra = self._ra([rc, 'lsf', self.remote + ':', '--max-depth', '1', '--dirs-only'], 300)
+                ten_goc = [x.strip().rstrip('/') for x in (ra or b'').decode('utf-8', 'replace').splitlines() if x.strip()]
+                ban_ro = [x for x in ten_goc if x.lower() in ('kho', 'kho-cu')]
+                if ma != 0:
+                    ly_do.append('không liệt kê được gốc Google Drive')
+                elif ban_ro:
+                    ly_do.append('gốc Google Drive có thư mục bản rõ: ' + ', '.join(ban_ro))
+                dem = [self._dem(rc, self.remote + ':' + self.thu_muc_ma), self._dem(rc, self.remote_ma + ':')]
+                if None in dem or not dem[0] or dem[0] != dem[1]:
+                    ly_do.append('số tệp trong %s:%s và số tệp giải mã được không khớp (%s / %s): remote %s phải bọc đúng %s:%s'
+                                 % (self.remote, self.thu_muc_ma, dem[0], dem[1], self.remote_ma, self.remote, self.thu_muc_ma))
+                with self._so_khoa:
+                    if ma == 0:
+                        self.so['noi_kiem'] = {'luc': time.time(), 'dat': True, 'loai': '', 'ban_ro': ban_ro}
+                    self._ghi_so()
         except Exception:
             self.bao_loi()
-        dat = bool(tep) and all(t['ve'] and t['doc_duoc'] and t['khop'] is not False for t in tep) and any(t['khop'] for t in tep)
-        thu = {'luc': luc, 'dich': key, 'dat': dat, 'noi': noi, 'tu_lan': lan['bat_dau'], 'tep': tep}
+            ly_do.append('gặp lỗi, xem server.log')
+        mau_dat = bool(tep) and all(t['ve'] and t['doc_duoc'] and t['khop'] is not False for t in tep) and any(t['khop'] for t in tep)
+        dat = mau_dat and not ly_do
+        thu = {'luc': luc, 'dich': key, 'dat': dat, 'noi': noi, 'tu_lan': lan['bat_dau'], 'tep': tep, 'toan_bo': tb, 'ban_ro': ban_ro, 'dem': dem,
+               'ly_do': ly_do}
         self._them('thu', thu, self.GIU_THU)
         chu = 'Thử khôi phục từ %s (bản %s) %s; tệp về nằm ở %s' % (NHAN[key], gio_ngay(lan['ket_thuc']), self._chu_thu(thu), noi)
         self.bao('backup', chu)
@@ -635,7 +991,7 @@ class ThuKho(Phong):
         if not tt.get('installed'):
             return 'Sao lưu: chưa cài rclone, kho chưa được sao lưu'
         if not dich:
-            return 'Sao lưu: chưa có nơi nhận'
+            return 'Sao lưu: chưa có nơi nhận' + ('; đã nối Google Drive nhưng chưa có khoá mã hoá' if tt.get('ma_tt') == 'thieu' else '')
         return 'Sao lưu: ' + '; '.join('%s %s' % (d['nhan'], ('đạt ' + gio_ngay(d['ok'])) if d['ok'] else 'chưa có lượt đạt')
                                        + ((', hỏng ' + gio_ngay(d['loi']) + ': ' + d['chu_loi']) if d['hong_gan_nhat'] else '') for d in dich.values()) \
             + ('' if tt.get('tu_dong') else '; sao lưu tự động đang tắt')

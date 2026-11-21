@@ -164,8 +164,45 @@ def doc_chu(p):
     return ''
 
 
+def anh_cua(db):
+    """Bản chụp của sổ mục lục, nằm cạnh nó: muc-luc.db → muc-luc-anh.db. Sao lưu chép bản chụp, không chép tệp đang mở."""
+    return db[:-3] + '-anh.db' if db.endswith('.db') else db + '-anh'
+
+
+def chup(db):
+    """Chụp sổ mục lục thành một bản nhất quán (SQLite backup API, kể cả khi đang có lượt ghi), ghi đè bản chụp cũ một cách nguyên tử.
+    Trả về số dòng tài liệu trong bản chụp, hoặc None khi chưa có sổ."""
+    if not os.path.isfile(db):
+        return None
+    anh = anh_cua(db)
+    tam = anh + '.tam'
+    try:
+        os.remove(tam)
+    except OSError:
+        pass
+    nguon = sqlite3.connect(db, timeout=20)
+    try:
+        dich = sqlite3.connect(tam)
+        try:
+            nguon.backup(dich)
+            ok = dich.execute('PRAGMA integrity_check').fetchone()[0]
+            n = dich.execute('SELECT COUNT(*) FROM tl').fetchone()[0] if dich.execute("SELECT 1 FROM sqlite_master WHERE name = 'tl'").fetchone() else 0
+        finally:
+            dich.close()
+    finally:
+        nguon.close()
+    if ok != 'ok':
+        os.remove(tam)
+        raise sqlite3.DatabaseError('bản chụp sổ mục lục không nguyên vẹn: ' + str(ok)[:80])
+    os.replace(tam, anh)
+    return n
+
+
 def mo(db):
     os.makedirs(os.path.dirname(db), exist_ok=True)
+    anh = anh_cua(db)
+    if not os.path.exists(db) and os.path.isfile(anh):     # vừa khôi phục kho từ bản sao lưu: sổ đang mở không được chép, dựng lại từ bản chụp
+        shutil.copyfile(anh, db)
     c = sqlite3.connect(db, timeout=20)
     c.execute('CREATE TABLE IF NOT EXISTS tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
               "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
