@@ -235,6 +235,10 @@ class SaoLuu(unittest.TestCase):
             return 0
         self.st['dich'] = ('rclone.exe', False, None)
         tk = self.tao(chay_noi=chay_noi, oauth=lambda: ('123-abc.apps.googleusercontent.com', 'GOCSPX-thu12345'))
+        t = self.tt()
+        self.assertTrue(t['ung_dung'])                                                    # trước khi nối, trang đã cho biết có ứng dụng riêng hay chưa
+        self.assertIn('đã thấy ứng dụng Google riêng của công ty', tk.the(t, time.time())['detail'])
+        self.assertNotIn('GOCSPX', json.dumps(t, ensure_ascii=False))                      # trạng thái chỉ biết có hay không, không mang bí mật
         self.assertIn('tài khoản Google dành riêng cho sao lưu', tk.noi_drive()['msg'])
         for _ in range(150):
             if tk._noi['tt'] == 'xong':
@@ -247,6 +251,9 @@ class SaoLuu(unittest.TestCase):
         self.assertNotIn('GOCSPX', ' '.join(self.st['bao']))                              # bí mật của ứng dụng không vào nhật ký
         self.st['dich'] = ('rclone.exe', False, None)
         tk2 = self.tao(chay_noi=chay_noi, so=os.path.join(self.goc, 'khac.json'))
+        t = self.tt()
+        self.assertFalse(t['ung_dung'])
+        self.assertIn('chưa thấy tệp google-oauth.json', tk2.the(t, time.time())['detail'])
         tk2.noi_drive()
         for _ in range(150):
             if tk2._noi['tt'] == 'xong':
@@ -260,6 +267,7 @@ class SaoLuu(unittest.TestCase):
         tk = self.tao(remote_ma='saoluu-ma', co_remote=lambda ten: co[0] and ten == 'saoluu-ma')
         t = self.tt()
         self.assertEqual((t['cloud'], t['ma_hoa'], t['ma_hoa_thieu']), (False, True, True))
+        self.assertIn('Google Drive: đã nối nhưng chưa có remote mã hoá', tk.the(t, time.time())['detail'])
         self.assertIn('Chưa có nơi nhận', tk.sao_luu()['error'])                          # chưa có remote mã hoá thì không chép bản rõ lên cloud
         self.assertEqual([w['ma'] for w in mien.can_de_y(dict(trang_goc(), backup=t), time.time(), lambda x: 0, True, None)], ['sao-luu-ma-hoa'])
         co[0] = True

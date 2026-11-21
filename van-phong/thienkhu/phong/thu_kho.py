@@ -139,6 +139,7 @@ class ThuKho(Phong):
         self.chay_noi, self.khoa_noi = chay_noi, threading.Lock()
         self._noi = {'tt': '', 'loi': '', 'link': ''}   # tt: rỗng, 'dang-cho', 'xong' hoặc 'loi'
         self._dich, self._dich_luc, self._ma_ok = (None, False, None), 0, True
+        self._ung_dung = False                          # đã có tệp ứng dụng Google riêng của công ty (chỉ biết có hay không, không giữ bí mật)
         self.gio, self._tu_dong = tuple(gio), None     # giờ sao lưu tự động mỗi đêm; ngày đã tới lượt tự động gần nhất
         self.so_tep = so                                # sổ sao lưu (JSON); None thì chỉ giữ trong bộ nhớ
         self.tep_chay = os.path.join(os.path.dirname(nhat_ky), 'sao-luu.dang-chay') if nhat_ky else ''   # dấu lượt đang chạy: {pid, dich, bat_dau}
@@ -237,7 +238,7 @@ class ThuKho(Phong):
     # ---------- trạng thái và thẻ ----------
     def dau(self):
         return {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': '',
-                'tu_dong': False, 'tiep': None, 'dich': {}, 'thu': None, 'ma_hoa': bool(self.remote_ma), 'ma_hoa_thieu': False, 'noi_voi': ''}
+                'tu_dong': False, 'tiep': None, 'dich': {}, 'thu': None, 'ma_hoa': bool(self.remote_ma), 'ma_hoa_thieu': False, 'noi_voi': '', 'ung_dung': False}
 
     def _cloud_dung(self, cloud):
         """Remote cloud dùng được để chép: đã nối, và nếu đã bật mã hoá thì remote mã hoá cũng phải có."""
@@ -252,6 +253,7 @@ class ThuKho(Phong):
             self._dich_luc, self._dich = now, self.dich()
             self._cloud_dung(bool(self._dich[1]))
             self._ngoai = self.ngoai_dang_chay()
+            self._ung_dung = bool(self.oauth and self.oauth())
         tg = self._dich
         cloud = bool(tg[1]) and self._ma_ok
         co = {k: v for k, v in (('cloud', cloud), ('ngoai', bool(tg[2]))) if v}
@@ -265,7 +267,8 @@ class ThuKho(Phong):
                 'noi': self._noi['tt'], 'noi_loi': self._noi['loi'], 'noi_link': self._noi['link'],
                 'tu_dong': bool(self.so['tu_dong']), 'tiep': tiep, 'dich': dich,
                 'thu': {'luc': thu['luc'], 'dich': thu['dich'], 'dat': bool(thu['dat']), 'chu': self._chu_thu(thu)} if thu else None,
-                'ma_hoa': bool(self.remote_ma), 'ma_hoa_thieu': bool(tg[1]) and not self._ma_ok, 'noi_voi': self.so.get('noi_voi', '')}
+                'ma_hoa': bool(self.remote_ma), 'ma_hoa_thieu': bool(tg[1]) and not self._ma_ok, 'noi_voi': self.so.get('noi_voi', ''),
+                'ung_dung': self._ung_dung}
 
     def _tom_tat(self, key, now):
         ok, hong = self._gan_nhat('lan', key, True), self._gan_nhat('lan', key, False)
@@ -307,7 +310,14 @@ class ThuKho(Phong):
         for k in ('cloud', 'ngoai'):
             d = dich.get(k)
             if not d:
-                ct.append('%s: %s.' % (hoa(NHAN[k]), 'chưa nối' if k == 'cloud' else 'chưa cắm ổ nhãn SAOLUU'))
+                if k == 'ngoai':
+                    chua = 'chưa cắm ổ nhãn SAOLUU'
+                elif tt.get('ma_hoa_thieu'):
+                    chua = 'đã nối nhưng chưa có remote mã hoá nên chưa chép gì lên'
+                else:
+                    chua = 'chưa nối; ' + ('đã thấy ứng dụng Google riêng của công ty (google-oauth.json), lần nối sẽ dùng ứng dụng này' if tt.get('ung_dung')
+                                          else 'chưa thấy tệp google-oauth.json nên lần nối sẽ dùng ứng dụng chung của rclone, sắp bị ngừng')
+                ct.append('%s: %s.' % (hoa(NHAN[k]), chua))
                 continue
             ten = NHAN[k] + (' (mã hoá)' if k == 'cloud' and tt.get('ma_hoa') else '') + ((' ' + tt['ext']) if k == 'ngoai' and tt.get('ext') else '')
             ct.append('%s: %s%s%s.' % (hoa(ten),
