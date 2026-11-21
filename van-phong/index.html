@@ -2262,7 +2262,8 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
               <div class="kieu" id="lenh-kieu" role="radiogroup" aria-label="Gửi việc này theo cách nào">
                 <label><input type="radio" name="kieu" value="kh" checked>Qua quản lý</label>
                 <label><input type="radio" name="kieu" value="giao">Giao một người</label>
-                <label><input type="radio" name="kieu" value="hoi" id="ask-btn">Chỉ hỏi</label>
+                <label><input type="radio" name="kieu" value="hoi" id="ask-btn">Hỏi hệ thống</label>
+                <label><input type="radio" name="kieu" value="tl">Hỏi tài liệu Drive</label>
                 <i class="con" aria-hidden="true"></i>
               </div>
               <p class="giai" id="lenh-giai">Quản lý chia việc, chọn người, duyệt theo điều lệ và soát kết quả. Việc ngoài điều lệ mới chuyển lên người điều hành.</p>
@@ -3382,7 +3383,7 @@ $('sk-dir').addEventListener('change',e=>upSkill(e.target.files));$('sk-files').
 /* ngắt Google Drive phải bấm hai lần trong sáu giây: một lần bấm nhầm không làm mất chỗ sao lưu */
 let cloudKhoa='',ngatLuc=0;
 function ngatDrive(){if(Date.now()-ngatLuc<6000){ngatLuc=0;hostAct({do:'cloud_ngat'},'cloud')}else{ngatLuc=Date.now();toast('Bấm Ngắt Google Drive lần nữa để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.')}}
-function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
+function liveReport(){if(asking)return;flare('report',1);askBrain('Đọc báo cáo mới nhất trong Bao-cao: tóm tắt các file mới hoặc được sửa trong 24 giờ qua, theo từng người, tối đa 5 dòng. Chưa có báo cáo thì nói rõ.','he-thong')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
     report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],vault:[come('vault')],
@@ -3390,7 +3391,7 @@ if(live){for(const k in ACT)delete ACT[k];
   PHONG.forEach(d=>{ACT[d.ma]=lenhPhong(d)})}
 roomActs=r=>{
   const a=[['Hướng camera tới bàn này',()=>flyTo(r.id)]];
-  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Toà Điều hành về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
+  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Toà Điều hành về người này',()=>askBrain('Đọc báo cáo mới nhất trong Bao-cao: '+r.staff+' có những file mới hay vừa sửa nào, tối đa 5 dòng. Báo cáo không nhắc tới thì nói rõ.','he-thong')]);
   else{a.unshift(['Gửi một hồ sơ từ đây',()=>spawnDoc(r)]);a.push([r.online?'Cho nghỉ':'Gọi vào làm',()=>{r.manual=true;setOnline(r,!r.online);renderCard()}])}
   return a;
 };
@@ -3549,13 +3550,14 @@ function localAnswer(q){
   if(/gui/.test(s)&&/ho so/.test(s))return doAction('send_docs',{count:(s.match(/\d+/)||[3])[0]})+'.';
   return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
 }
-async function askBrain(q){
+async function askBrain(q,cheDo){
   if(asking)return;
-  asking=true;askBtn.disabled=true;addMsg('u',q);const out=addMsg('b',live?'Đang tra cứu trong C:\\Kho…':'Đang nghĩ…');
+  cheDo=cheDo==='tai-lieu'?'tai-lieu':'he-thong';     /* hai chế độ tách ở máy chủ: hệ thống không đọc tài liệu, tài liệu chỉ qua kho tri thức */
+  asking=true;askBtn.disabled=true;addMsg('u',q);const out=addMsg('b',live?(cheDo==='tai-lieu'?'Đang tra tài liệu Drive…':'Đang xem tình trạng hệ thống…'):'Đang nghĩ…');
   flare('brain',1.5);setAct('brain',live?'Tra cứu trong kho cho người điều hành':'Nghe người điều hành dặn',8);if(live)beam('brain','kho');
   let ans;
   if(live){
-    try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({q})});const j=await r.json();ans=j.answer||j.error||'Claude trên máy host không trả lời.'}
+    try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({q,che_do:cheDo})});const j=await r.json();ans=j.answer||j.error||'Claude trên máy host không trả lời.'}
     catch(e){ans='Không gọi được Claude trên máy host. Kiểm tra máy chủ còn chạy không.'}
   }else if(sampleFn&&!sampleOff){
     try{
@@ -3918,7 +3920,7 @@ function diemTren(id){   /* chỗ của một phòng hay một bàn trên màn h
   entPos(id,tmpB);tmpB.y=2.4;tmpB.project(cam);if(tmpB.z>1)return null;
   const x=r.left+(tmpB.x+1)/2*r.width,y=r.top+(1-tmpB.y)/2*r.height;return x<r.left+8||x>r.right-8||y<r.top+8||y>r.bottom-8?null:{x,y}}
 /* nút ga đầu của đường việc trên trang Giao việc: việc qua quản lý thì ga kế hoạch, còn lại ga Chờ nhận. Chỉ hỏi thì không bay */
-function diemGa(){if(lenhKieu==='hoi')return null;const n=lenhKieu==='kh'&&!$('lon').hidden?$('lon').querySelector('.nut'):$('n-cho');if(!n||!n.offsetParent)return null;
+function diemGa(){if(lenhKieu==='hoi'||lenhKieu==='tl')return null;const n=lenhKieu==='kh'&&!$('lon').hidden?$('lon').querySelector('.nut'):$('n-cho');if(!n||!n.offsetParent)return null;
   const r=n.getBoundingClientRect();return r.bottom<0||r.top>innerHeight?null:{n,d:{x:r.left+r.width/2,y:r.top+r.height/2}}}
 function tiaLua(x,y){
   for(let i=0;i<14;i++){const e=document.createElement('i');e.className='tia';document.body.appendChild(e);
@@ -3946,7 +3948,8 @@ function bayPhieu(chu,id){
 /* ba cách gửi một việc: để quản lý chia, giao thẳng một người, hoặc chỉ hỏi. Chọn cách nào thì lời giải thích và chữ trên nút đổi theo */
 const KIEU={kh:['Giao cho quản lý','Quản lý chia việc, chọn người, duyệt theo điều lệ và soát kết quả. Việc ngoài điều lệ mới chuyển lên người điều hành.'],
   giao:['Giao việc','Một người làm trọn việc này. Chọn người, và chọn vai nếu chỉ trợ lý giữ vai đó được nhận.'],
-  hoi:['Gửi câu hỏi','Toà Điều hành trả lời ngay bên dưới, không giao cho ai.']};
+  hoi:['Hỏi hệ thống','Hỏi về máy chủ, đồng bộ, sao lưu, tiến độ, báo cáo. Toà Điều hành trả lời ngay bên dưới, không đọc tài liệu công việc.'],
+  tl:['Hỏi tài liệu Drive','Trả lời từ tài liệu Google Drive máy chủ đã kéo về, có nguồn từng câu. Không có bằng chứng thì báo chưa đủ dữ liệu.']};
 let lenhKieu='kh';
 function tenNut(){const r=R[quickWho.value];$('lenh-nut').textContent=lenhKieu==='giao'&&r?'Giao cho '+r.staff:KIEU[lenhKieu][0]}
 function datKieu(k){if(!KIEU[k])return;lenhKieu=k;const r=$('lenh-kieu').querySelector('input[value="'+k+'"]');if(r&&!r.checked)r.checked=true;
@@ -3971,7 +3974,7 @@ async function guiLenh(kieu){
     if(!t)return lenhLoi('Viết câu hỏi trước khi gửi.');
     if(t.length>300)return lenhLoi('Câu hỏi dài tối đa 300 ký tự.');
     if(asking)return lenhLoi('Toà Điều hành đang trả lời câu trước, chờ một chút.');
-    lenhXong('brain');askBrain(t)}
+    lenhXong('brain');askBrain(t,kieu==='tl'?'tai-lieu':'he-thong')}
 }
 $('lenh').addEventListener('submit',ev=>{ev.preventDefault();guiLenh(lenhKieu)});
 lenhIn.addEventListener('input',()=>{lenhErr.hidden=true;lenhIn.style.height='auto';lenhIn.style.height=Math.min(lenhIn.scrollHeight,260)+'px'});

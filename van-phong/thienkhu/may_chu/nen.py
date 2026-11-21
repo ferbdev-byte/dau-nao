@@ -165,6 +165,37 @@ if not re.fullmatch(r'[a-z0-9][a-z0-9.\-]{2,63}', AI_MODEL):
     AI_MODEL = AI_MODEL_MAC_DINH
 ASK_MODEL = ('--model', AI_MODEL)
 ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
+# Hỏi hệ thống (/api/ask, che_do 'he-thong'): Claude chỉ đọc được vùng hệ thống của Host (_DAU-NAO: nhật ký, báo cáo, tài liệu và mã hệ thống);
+# KHÔNG đọc được tài liệu công việc: thư mục nhân sự, Chung, Luu-tru (cả bản kéo từ Drive và sổ phiên bản), mọi mục khác ở gốc kho, file chờ xoá,
+# sổ mục lục (giữ chữ của mọi tài liệu). Tài liệu chỉ hỏi qua kho tri thức (che_do 'tai-lieu'), có kiểm quyền và dẫn nguồn.
+# Hàng rào do máy chủ đặt khi gọi Claude, không dựa vào lời dặn trong câu hỏi: hai lớp. (1) Thư mục làm việc là _DAU-NAO và --restricted: công cụ
+# đọc chỉ dùng được bên trong thư mục làm việc. (2) Luật cấm của Claude CLI cho mọi mục khác ở gốc kho, file chờ xoá, sổ mục lục, tệp tên giống bí mật.
+HT_THU_MUC = '_DAU-NAO'
+HT_TEP_GOC = ()                                                # --restricted không cho đọc ngoài thư mục làm việc: DIEU-LE.md, SO-TAY.md ở gốc kho cũng không
+HT_CAM = ('Cho-xoa', 'Cho-xoa/**', 'Nhat-ky/muc-luc*')        # trong _DAU-NAO
+_TEN_LA = re.compile(r'[,()]')                                 # tên có dấu phẩy, dấu ngoặc làm vỡ luật quyền của Claude CLI
+
+
+def rao_he_thong(kho=None):
+    """Hàng rào cho Hỏi hệ thống: (thư mục làm việc, allowedTools, disallowedTools), hay None khi không dựng được hàng rào kín (gốc kho có mục tên
+    lạ không viết thành luật cấm được): khi đó không gọi Claude. Danh sách cấm dựng lúc hỏi, nên thư mục mới tạo ở gốc kho cũng bị cấm ngay."""
+    kho = kho or KHO
+    luat = '//' + kho[0].lower() + kho[2:].replace('\\', '/').rstrip('/')
+    try:
+        goc = sorted(os.listdir(kho))
+    except OSError:
+        return None
+    cam = []
+    for x in goc:
+        if x == HT_THU_MUC or x in HT_TEP_GOC:
+            continue
+        if _TEN_LA.search(x):
+            return None
+        cam += ['Read(%s/%s)' % (luat, x), 'Read(%s/%s/**)' % (luat, x)]
+    cam += ['Read(%s/%s/%s)' % (luat, HT_THU_MUC, x) for x in HT_CAM]
+    cam += ['Read(%s/**/%s)' % (luat, g) for g in SENS_GLOBS]          # như ASK_DENY: tệp tên giống bí mật
+    cho = ['Read(%s/%s/**)' % (luat, HT_THU_MUC)] + ['Read(%s/%s)' % (luat, x) for x in HT_TEP_GOC] + ['Glob']
+    return os.path.join(kho, HT_THU_MUC), ','.join(cho), ','.join(cam)
 
 
 def sensitive(name):
