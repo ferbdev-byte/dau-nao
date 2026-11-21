@@ -4,7 +4,8 @@
 Vì sao. Google Docs, Sheets chỉ là đường link: không phải file trên máy nên không bỏ vào thư mục để đồng bộ được, và ai có quyền trên Drive
 cũng xoá hay sửa được. Phòng này kéo các thư mục Drive của công ty về Luu-tru\\_Drive trên máy chủ; Docs thành .docx, Sheets thành .xlsx,
 Slides thành .pptx. Chỉ kéo một chiều và không bao giờ xoá ở đây: file bị sửa thì bản cũ được chuyển vào Luu-tru\\_Drive-cu\\<ngày>\\<thư mục>
-trước khi bản mới vào (mỗi ngày giữ một bản cũ).
+trước khi bản mới vào (mỗi ngày giữ một bản cũ). Sau mỗi lượt liệt kê, sổ phiên bản theo File ID (thienkhu/phien_ban.py) chép riêng mỗi nội dung
+mới vào Luu-tru\\_Drive-ban và ghi ngăn của từng phiên bản: sửa nhiều lần một ngày, đổi chỗ, đổi tên vẫn chung một lịch sử (kho tri thức đọc sổ này).
 
 Kho đã rút. Kho trên máy chủ theo đúng những gì đang có trên Drive: file bị xoá, đổi tên, chuyển ra khỏi thư mục đã chọn (ví dụ người duyệt xoá
 bản đã duyệt vì hết dùng) thì sau lượt kéo kế máy chuyển bản đã kéo về sang Luu-tru\\_Drive-rut\\<ngày>\\<thư mục>: vẫn giữ, nhưng không còn trong
@@ -48,6 +49,7 @@ import time
 import unicodedata
 
 from . import THAP, VUA, Phong
+from .. import phien_ban
 from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, DUOI_CHAY, _gon_ten, chuan
 
 GOC, CU, SO, MA = DRIVE_GOC, '_Drive-cu', DRIVE_SO, DRIVE_MA
@@ -515,6 +517,7 @@ class TaiLieuDrive(Phong):
                     self._so.setdefault('mat', []).extend({'luc': int(now), 'dich': ng['dich'], 'thu': t, 'so': n} for t, n in sorted(dem.items()))
                 ban = {k: v for k, v in ban.items() if v[0] != ng['dich']}
                 ban.update(ds)
+                self._ghi_ban(ng, ds, now, tron=True)
                 if ma == 0:
                     rut += self._rut(ng, ds, now, duoc) or 0
         giu = {ng['dich'] for ng in nguon}
@@ -536,6 +539,19 @@ class TaiLieuDrive(Phong):
         try:
             self._ghi_so()
         except OSError:
+            self.bao_loi()
+
+    def _ghi_ban(self, ng, ds, now, tron):
+        """Sổ phiên bản theo File ID (thienkhu/phien_ban.py) cho các file một lượt vừa thấy: ds {mã: [thư mục ở kho, đường dẫn trên Drive]}.
+        tron: ds là trọn thư mục đã chọn. Hỏng thì báo lỗi, lượt kéo vẫn xong như cũ."""
+        try:
+            goc = os.path.join(self.goc, ng['dich'])
+            vao = {}
+            for ma, (dich, duong) in ds.items():
+                p = tim_tep(goc, duong)
+                vao[ma] = (os.path.relpath(p, self.kho) if p else None, dich + '/' + duong)
+            phien_ban.ghi(self.kho, vao, now, dich=ng['dich'] if tron else None)
+        except Exception:
             self.bao_loi()
 
     def _lam_keo(self, rc, nguon, now):
@@ -612,6 +628,7 @@ class TaiLieuDrive(Phong):
                 ng = next((n for n in so['nguon'] if x and n['dich'] == x[0]), None)
                 if rel and ng:
                     self._lay_mot(rc, ng, x[1], now)
+                    self._ghi_ban(ng, {ma: x}, now, tron=False)
                     self._moi[ma] = time.time()
                 elif self._xong_keo < bat_dau and so['nguon']:      # chưa có mã này: kéo lại mọi thư mục (có lượt kéo vừa xong sau lúc dán link thì thôi)
                     self._keo_het(rc, list(so['nguon']), now)
