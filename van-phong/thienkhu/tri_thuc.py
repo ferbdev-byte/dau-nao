@@ -5,7 +5,11 @@ Không huấn luyện gì, không đổi trọng số mô hình nào. Chỉ mụ
 mã File ID của Drive (thienkhu/phien_ban.py, phòng Tài Liệu Drive ghi sau mỗi lượt kéo): mỗi phiên bản có SHA-256, giờ sửa trên Drive, lúc máy chủ
 nhận, bản chép riêng, và các ngăn nó từng nằm. Trạng thái theo ngăn: 01_LamViec_NhanSu\\<bàn>\\1_DangLam | 2_ChoDuyet | 3_DaXong (Đã xong chưa
 phải đã duyệt), và 02_BaoCao_DaDuyet (chỉ ở đây mới là đã duyệt). Bản trong ngăn đã duyệt trùng nội dung (cùng SHA-256, hay cùng chữ bên trong)
-với một phiên bản của file làm việc thì ghi rõ là trùng phiên bản đó. Máy không tự suy ra bản nào đang có hiệu lực.
+với một phiên bản của file làm việc thì ghi rõ là trùng phiên bản đó. Bản đã duyệt bị rút (xoá, kéo ra khỏi ngăn, bị thay nội dung) thì ghi rõ lúc rút
+và không còn tính là đã duyệt; file không còn trên Drive thì không còn là bản đang dùng. Máy không tự suy ra bản nào đang có hiệu lực.
+
+Sổ mục lục quét lại mỗi phút (và ngay sau mỗi lượt kéo Drive), nên chỉ dùng để tìm: dòng sổ của chỗ cũ (file vừa đổi tên, chuyển, bị rút) vẫn về
+đúng File ID, và bản mới nhất, chỗ, trạng thái luôn lấy từ sổ phiên bản. Bằng chứng chỉ đúng tới lượt kéo Drive gần nhất (lan_keo).
 
 Một câu hỏi đi như sau: tìm tài liệu trong sổ mục lục → chỉ giữ tài liệu người hỏi được đọc ở chỗ hiện tại, và trong đó chỉ giữ phiên bản từng nằm
 ở một chỗ người hỏi được đọc (tai_lieu.quyen) → bằng chứng đánh số [N1], [N2]... (File ID, phiên bản n/tổng, thời điểm, ngăn, SHA-256, chữ,
@@ -15,6 +19,7 @@ Tài liệu hay phiên bản người hỏi không được đọc không bao gi
 """
 import datetime
 import difflib
+import json
 import os
 import re
 
@@ -26,7 +31,9 @@ TOI_DA_KHAC = 40              # số dòng khác nhau giữa hai phiên bản
 TOI_DA_HO_SO = 4              # số tài liệu trong một lần hỏi
 TOI_DA_BAN = 6                # số phiên bản gần nhất của một tài liệu đưa cho đầu não
 TEN_TT = {'dang-lam': 'Đang làm', 'cho-duyet': 'Chờ duyệt', 'da-xong': 'Đã xong (chưa phải đã duyệt)', 'da-duyet': 'Đã duyệt',
-          'ngoai-ngan': 'Nằm ngoài ba ngăn', '': 'Không thuộc ngăn nào trên Drive'}
+          'ngoai-ngan': 'Nằm ngoài ba ngăn', '': 'Không thuộc ngăn nào trên Drive', 'da-rut': 'Đã bị rút khỏi ngăn đã duyệt (không còn là bản đã duyệt)'}
+LY_DO_RUT = {'chuyen': 'bị chuyển ra khỏi ngăn đã duyệt', 'thay': 'bị thay bằng nội dung khác ngay trong ngăn đã duyệt',
+             'xoa': 'không còn trên Drive (bị xoá hay chuyển ra khỏi các thư mục đã chọn)'}
 _SO = re.compile(r'\d[\d.,]*\s*(?:đ\b|đồng|vnđ|vnd|/kg|kg\b|tấn|%)|tổng|thành tiền|đơn giá', re.I)
 _TRANG_THAI = re.compile(r'duyệt|đang làm|đã xong|mới nhất|hiệu lực', re.I)
 _PHU_DINH = re.compile(r'\b(?:không|chưa)\b', re.I)      # câu nói tài liệu không ghi, hay chưa phải đã duyệt: không khẳng định trạng thái nào
@@ -101,19 +108,42 @@ def _drive_cua(rel):
     return '/'.join(phan[2:]) if len(phan) > 2 and phan[0].lower() == tai_lieu.LUU_TRU.lower() and phan[1] == tai_lieu.DRIVE_GOC else ''
 
 
+def _rut(t, bs, i):
+    """Phiên bản thứ i của một file (bs: mọi phiên bản, cũ trước) từng nằm ở ngăn đã duyệt mà nay không còn là bản đã duyệt: (lúc, lý do);
+    chưa từng nằm ở ngăn đã duyệt, hay vẫn đang là bản đã duyệt: None. Lý do: 'chuyen' (bị kéo ra khỏi ngăn đã duyệt), 'thay' (bị thay bằng
+    nội dung khác), 'xoa' (không còn trên Drive: bị xoá hay chuyển ra khỏi các thư mục đã chọn)."""
+    o = bs[i]['o']
+    k = max((j for j, x in enumerate(o) if x['tt'] == 'da-duyet'), default=None)
+    if k is None:
+        return None
+    if k < len(o) - 1:
+        return o[k + 1]['tu'], 'chuyen'
+    if i < len(bs) - 1:
+        return bs[i + 1]['thay'], 'thay'
+    if t.get('mat'):
+        return t['mat'], 'xoa'
+    return None
+
+
 def _ban_so(so, ma):
     """Các phiên bản của một File ID trong sổ phiên bản, cũ trước."""
     t = so['tep'][ma]
     bs = t['ban']
-    return [dict(v, fid=ma, tong=len(bs), hien_tai=(i == len(bs) - 1 and not t.get('mat'))) for i, v in enumerate(bs)]
+    return [dict(v, fid=ma, tong=len(bs), hien_tai=(i == len(bs) - 1 and not t.get('mat')), mat=t.get('mat') or 0, rut=_rut(t, bs, i))
+            for i, v in enumerate(bs)]
 
 
 def _ban_mot(kho, d):
-    """File chưa có trong sổ phiên bản (không phải file Drive, hay chưa có lượt kéo nào ghi): chỉ bản đang có, không có File ID."""
+    """File chưa có trong sổ phiên bản (không phải file Drive, hay chưa có lượt kéo nào ghi): chỉ bản đang có, không có File ID.
+    File không còn ở đó (sổ mục lục chưa kịp quét lại) thì không có phiên bản nào."""
     p = os.path.join(kho, d['duong'])
+    try:
+        luc, sha = os.path.getmtime(p), sha256(p)
+    except OSError:
+        return []
     dr = _drive_cua(d['duong']) if d['khu'] == 'drive' else ''
-    return [{'fid': '', 'n': 1, 'tong': 1, 'sha': sha256(p), 'sha_chu': pb.sha_chu(p), 'luc': os.path.getmtime(p), 'thay': 0, 'tep': d['duong'],
-             'ten': d['ten'], 'o': [{'tu': 0, 'drive': dr, 'kho': d['duong'], 'tt': trang_thai(dr) if dr else ''}], 'hien_tai': True}]
+    return [{'fid': '', 'n': 1, 'tong': 1, 'sha': sha, 'sha_chu': pb.sha_chu(p), 'luc': luc, 'thay': 0, 'tep': d['duong'], 'ten': d['ten'],
+             'o': [{'tu': 0, 'drive': dr, 'kho': d['duong'], 'tt': trang_thai(dr) if dr else ''}], 'hien_tai': True, 'mat': 0, 'rut': None}]
 
 
 def _khoa_nd(v):
@@ -129,32 +159,54 @@ def _xem(o, d):
 
 
 class _Kho:
-    """Những gì một lần hỏi cần: sổ phiên bản, sổ mục lục Drive, chỉ mục nội dung các bản từng nằm trong ngăn đã duyệt."""
+    """Những gì một lần hỏi cần: sổ phiên bản, sổ mục lục Drive, chỉ mục nội dung các bản đã duyệt (đang còn, và đã bị rút)."""
 
     def __init__(self, kho, db):
         self.kho, self.so = kho, pb.doc(kho)
-        self.idx = pb.theo_kho(self.so)
+        self.idx, self.cu = pb.theo_kho(self.so), pb.moi_cho(self.so)
         self.dong = _dong_drive(db)
         self.theo_duong = {os.path.normcase(d['duong']): d for d in self.dong}
         self.chu = tai_lieu.chu_drive(kho)
-        self.duyet = {}            # khoá nội dung -> [(File ID hay '', phiên bản, dòng sổ)]
-        for ma, t in self.so['tep'].items():
+        self.duyet, self.da_rut = {}, {}    # khoá nội dung -> [(File ID hay '', phiên bản, dòng sổ)]: bản đang là bản đã duyệt / bản đã duyệt đã bị rút
+        for ma in self.so['tep']:
             for v in _ban_so(self.so, ma):
                 if any(o['tt'] == 'da-duyet' for o in v['o']):
                     for k in _khoa_nd(v):
-                        self.duyet.setdefault(k, []).append((ma, v, self.dong_cua(ma)))
+                        (self.da_rut if v['rut'] else self.duyet).setdefault(k, []).append((ma, v, self.dong_cua(ma)))
         for d in self.dong:
-            if os.path.normcase(d['duong']) not in self.idx and trang_thai(d['duong']) == 'da-duyet' and os.path.isfile(os.path.join(kho, d['duong'])):
-                v = _ban_mot(kho, d)[0]
-                for k in _khoa_nd(v):
-                    self.duyet.setdefault(k, []).append(('', v, d))
+            if not self.ma_cua(d) and trang_thai(d['duong']) == 'da-duyet':
+                for v in _ban_mot(kho, d):
+                    for k in _khoa_nd(v):
+                        self.duyet.setdefault(k, []).append(('', v, d))
 
     def dong_cua(self, ma):
         t = self.so['tep'][ma]
         return self.theo_duong.get(os.path.normcase(t['ban'][-1]['o'][-1]['kho'])) if t['ban'] and not t.get('mat') else None
 
     def ma_cua(self, d):
-        return self.idx.get(os.path.normcase(d['duong']), '') if d['khu'] == 'drive' else ''
+        """File ID của một dòng sổ: theo chỗ hiện tại, rồi theo mọi chỗ file từng nằm (dòng sổ của chỗ cũ khi sổ chưa kịp quét lại)."""
+        if d['khu'] != 'drive':
+            return ''
+        k = os.path.normcase(d['duong'])
+        return self.idx.get(k) or self.cu.get(k, '')
+
+    def dong_hien(self, d, ma):
+        """Dòng sổ ở chỗ hiện tại của file: dòng sổ mới nếu đã quét; chưa quét thì dựng theo chỗ hiện tại (giữ mục và cách xếp tay của dòng cũ);
+        file đã không còn trên Drive thì giữ dòng cũ."""
+        if not ma:
+            return d
+        t = self.so['tep'][ma]
+        if t.get('mat') or not t['ban']:
+            return d
+        rel = t['ban'][-1]['o'][-1]['kho']
+        return self.dong_cua(ma) or dict(_gia(rel, d, self.chu), khu='drive')
+
+    def la_duyet(self, d, ma):
+        """Tài liệu này là bản trong ngăn đã duyệt (đang còn hay đã bị rút) chứ không phải file làm việc: theo chỗ gần nhất trong sổ phiên bản."""
+        if ma:
+            bs = self.so['tep'][ma]['ban']
+            return bool(bs) and bs[-1]['o'][-1]['tt'] == 'da-duyet'
+        return d['khu'] == 'drive' and trang_thai(d['duong']) == 'da-duyet'
 
     def ban(self, d, ma):
         """Các phiên bản của một tài liệu, tối đa TOI_DA_BAN bản gần nhất; bản chép hỏng hay mất (SHA-256 lệch sổ) thì bỏ."""
@@ -169,8 +221,8 @@ class _Kho:
             if ma == ma_b or t.get('mat'):
                 continue
             if any(k in khoa for v in t['ban'] if any(o['tt'] != 'da-duyet' for o in v['o']) for k in _khoa_nd(v)):
-                row = self.dong_cua(ma)
-                if row and trang_thai(row['duong']) != 'da-duyet' and duoc_doc(nguoi, row):
+                row = self.dong_hien({'duong': '', 'khu': 'drive', 'loai': '', 'sua': 0}, ma)
+                if row and row.get('duong') and not self.la_duyet(row, ma) and duoc_doc(nguoi, row):
                     return row, ma
         return None
 
@@ -180,36 +232,40 @@ def _ten(o, v, d):
     return o['drive'].split('/')[-1] if o['drive'] else (v.get('ten') or d['ten'])
 
 
-def _muc(kho, i, d, v, truoc):
+def _muc(kho, i, d, v, truoc, nguoi):
     dong = doc_dong(os.path.join(kho, v['tep']))
     o = v['o'][-1]
+    tt = 'da-rut' if v.get('rut') and o['tt'] == 'da-duyet' else o['tt']       # còn nằm ở ngăn đã duyệt mà đã bị thay hay bị xoá: không còn là bản đã duyệt
     return {'ma': 'N%d' % i, 'ten': _ten(o, v, d), 'fid': v['fid'], 'n': v['n'], 'tong': v['tong'], 'duong': v['tep'], 'drive': _xem(o, d),
-            'trang_thai': o['tt'], 'lich': [(x['tu'], x['tt'], _xem(x, d), _ten(x, v, d)) for x in v['o']], 'luc': v['luc'], 'thay': v['thay'], 'sha': v['sha'],
-            'hien_tai': v['hien_tai'], 'khop': '', 'kieu_khop': '', 'duyet': [], 'dong': dong, 'so': dong_so(dong),
-            'khac': khac_nhau(truoc['dong'], dong) if truoc else [], 'cua': truoc['ma'] if truoc else ''}
+            'trang_thai': tt, 'lich': [(x['tu'], x['tt'], _xem(x, d), _ten(x, v, d)) for x in v['o']], 'luc': v['luc'], 'thay': v['thay'], 'sha': v['sha'],
+            'hien_tai': v['hien_tai'], 'mat': v.get('mat') or 0, 'rut': v.get('rut'), 'khop': '', 'kieu_khop': '', 'duyet': [], 'tung_duyet': [],
+            'dong': dong, 'so': dong_so(dong), 'khac': khac_nhau(truoc['dong'], dong) if truoc else [], 'cua': truoc['ma'] if truoc else '', 'nguoi': nguoi}
 
 
 def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO):
     """Bằng chứng cho một câu hỏi: danh sách mục, mỗi mục một phiên bản (của file làm việc hay của bản đã duyệt), đánh số N1, N2...
     Mỗi mục: ma, ten, fid (File ID trên Drive), n/tong (phiên bản thứ mấy trên tổng số), duong (bản chép trong kho), drive (nơi trên Drive),
-    trang_thai (ngăn ở chỗ gần nhất của phiên bản), lich [(lúc, trạng thái, nơi, tên file)], luc (giờ sửa trên Drive), thay (lúc máy chủ nhận), sha, hien_tai,
-    khop/kieu_khop (bản đã duyệt: trùng phiên bản nào, theo SHA-256 hay theo chữ), duyet (mã các bản đã duyệt trùng phiên bản này),
-    dong (chữ), so (dòng có số), khac/cua (chỗ khác với phiên bản liền trước và mã của nó)."""
+    trang_thai (ngăn ở chỗ gần nhất của phiên bản; 'da-rut' khi bản đã duyệt đã bị rút), lich [(lúc, trạng thái, nơi, tên file)], luc (giờ sửa trên
+    Drive), thay (lúc máy chủ nhận), sha, hien_tai, mat (lúc file không còn trên Drive), rut ((lúc, lý do) khi phiên bản từng là bản đã duyệt mà nay không
+    còn), khop/kieu_khop (bản đã duyệt: trùng phiên bản nào, theo SHA-256 hay theo chữ), duyet (mã các bản đã duyệt đang còn trùng phiên bản này),
+    tung_duyet (mã các bản đã duyệt đã bị rút trùng phiên bản này), dong (chữ), so (dòng có số), khac/cua (chỗ khác với phiên bản liền trước),
+    nguoi (người hỏi mà bằng chứng này dựng cho). Sổ mục lục chỉ để tìm; phiên bản, chỗ, trạng thái lấy từ sổ phiên bản."""
     k = _Kho(kho, db)
     ds, _chac = tai_lieu.tim(db, cau_tim(hoi) or hoi, n=8)
     ho = []                                   # (khoá, dòng sổ, File ID) của từng tài liệu; bản đã duyệt tìm ra thì đổi sang file làm việc của nó
     for d in ds:
+        ma = k.ma_cua(d)
+        d = k.dong_hien(d, ma)
         if not duoc_doc(nguoi, d):
             continue
-        ma = k.ma_cua(d)
-        if d['khu'] == 'drive' and trang_thai(d['duong']) == 'da-duyet':
+        if k.la_duyet(d, ma):
             d, ma = k.file_lam(d, ma, nguoi) or (d, ma)
         khoa = ma or os.path.normcase(d['duong'])
         if khoa not in [x[0] for x in ho]:
             ho.append((khoa, d, ma))
     muc, da, ban_duyet, so_ho_so = [], set(), {}, 0
     for khoa, d, ma in ho:
-        if so_ho_so >= n or khoa in da or (d['khu'] == 'drive' and trang_thai(d['duong']) == 'da-duyet'):
+        if so_ho_so >= n or khoa in da or k.la_duyet(d, ma):
             continue                          # bản đã duyệt không chép từ file làm việc nào người hỏi đọc được: xét ở lượt sau
         bs = [v for v in k.ban(d, ma) if duoc_ban(nguoi, d, v, k.chu)]
         if not bs:
@@ -218,32 +274,34 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO):
         da.add(khoa)
         truoc, cac = None, []
         for v in bs:
-            m = _muc(kho, len(muc) + 1, d, v, truoc)
+            m = _muc(kho, len(muc) + 1, d, v, truoc, nguoi)
             muc.append(m)
             cac.append((v, m))
+            ban_duyet.setdefault((ma or v['tep'], v['n']), m['ma'])     # phiên bản đã có mục: tài liệu khác trùng nội dung thì dẫn sang mục này, không chép lại
             truoc = m
         for v, m in cac:
-            if m['trang_thai'] == 'da-duyet':
-                continue
             for kn in _khoa_nd(v):
-                for ma2, w, r2 in k.duyet.get(kn, []):
-                    if (ma2, w['n'], w['sha']) == (ma, v['n'], v['sha']):
-                        continue
-                    kd = (ma2 or w['tep'], w['n'])
-                    if kd in ban_duyet:
-                        if ban_duyet[kd] not in m['duyet']:
-                            m['duyet'].append(ban_duyet[kd])
-                        continue
-                    if (ma2 and not pb.ban_dung(kho, w)) or not duoc_ban(nguoi, r2, w, k.chu):
-                        continue
-                    b = _muc(kho, len(muc) + 1, r2 or d, w, None)
-                    b['khop'], b['kieu_khop'], b['trang_thai'] = m['ma'], kn[0], 'da-duyet'
-                    muc.append(b)
-                    ban_duyet[kd] = b['ma']
-                    m['duyet'].append(b['ma'])
-                    da.add(ma2 or os.path.normcase(w['tep']))
+                for nhom, ds2 in (('duyet', k.duyet.get(kn, [])), ('tung_duyet', k.da_rut.get(kn, []))):
+                    for ma2, w, r2 in ds2:
+                        if (ma2, w['n'], w['sha']) == (ma, v['n'], v['sha']):
+                            continue          # chính phiên bản này từng nằm ở ngăn đã duyệt: lịch của nó đã ghi
+                        kd = (ma2 or w['tep'], w['n'])
+                        if kd in ban_duyet:
+                            if ban_duyet[kd] not in m[nhom]:
+                                m[nhom].append(ban_duyet[kd])
+                            continue
+                        if (ma2 and not pb.ban_dung(kho, w)) or not duoc_ban(nguoi, r2, w, k.chu):
+                            continue
+                        b = _muc(kho, len(muc) + 1, r2 or d, w, None, nguoi)
+                        b['khop'], b['kieu_khop'] = m['ma'], kn[0]
+                        if nhom == 'duyet':
+                            b['trang_thai'] = 'da-duyet'
+                        muc.append(b)
+                        ban_duyet[kd] = b['ma']
+                        m[nhom].append(b['ma'])
+                        da.add(ma2 or os.path.normcase(w['tep']))
     for khoa, d, ma in ho:                    # bản đã duyệt không trùng phiên bản nào ở trên: một tài liệu riêng
-        if so_ho_so >= n or khoa in da or d['khu'] != 'drive' or trang_thai(d['duong']) != 'da-duyet':
+        if so_ho_so >= n or khoa in da or not k.la_duyet(d, ma):
             continue
         bs = [v for v in k.ban(d, ma) if duoc_ban(nguoi, d, v, k.chu)]
         if not bs:
@@ -252,7 +310,7 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO):
         da.add(khoa)
         truoc = None
         for v in bs:
-            truoc = _muc(kho, len(muc) + 1, d, v, truoc)
+            truoc = _muc(kho, len(muc) + 1, d, v, truoc, nguoi)
             muc.append(truoc)
     return muc
 
@@ -267,13 +325,25 @@ def chu_bang_chung(muc):
                                                                 ('; máy chủ nhận lúc %s' % _ngay(m['thay'])) if m['thay'] else ''),
                'Nơi: %s' % m['drive'],
                ('Trạng thái hiện tại: %s' if m['hien_tai'] else 'Trạng thái lúc còn là bản mới nhất: %s') % TEN_TT.get(m['trang_thai'], m['trang_thai'])]
+        if m['mat']:
+            dau.append('Tài liệu này không còn trên Drive từ %s (bị xoá hay chuyển ra khỏi các thư mục đã chọn): chỉ còn bản máy chủ giữ, '
+                       'không phải bản đang dùng.' % _ngay(m['mat']))
         if len(m['lich']) > 1:
             dau.append('Các ngăn phiên bản này đã nằm: ' + '; '.join('%s (%s%s) từ %s' % (TEN_TT.get(t, t), noi, (', tên ' + ten) if ten != m['ten'] else '', _ngay(tu))
                                                                     for tu, t, noi, ten in m['lich']))
-        if m['khop']:
-            dau.append('Bản trong ngăn đã duyệt, nội dung trùng hệt phiên bản [%s] (%s)' % (m['khop'], 'cùng SHA-256' if m['kieu_khop'] == 'sha' else 'cùng chữ bên trong'))
-        elif m['trang_thai'] != 'da-duyet':
-            dau.append('Bản đã duyệt trùng nội dung phiên bản này: ' + (', '.join('[%s]' % x for x in m['duyet']) or 'không thấy bản nào'))
+        rut = ('đã bị rút lúc %s: %s. KHÔNG còn là bản đã duyệt' % (_ngay(m['rut'][0]), LY_DO_RUT.get(m['rut'][1], m['rut'][1]))) if m['rut'] else ''
+        kieu = 'cùng SHA-256' if m['kieu_khop'] == 'sha' else 'cùng chữ bên trong'
+        if m['khop'] and not m['rut']:
+            dau.append('Bản trong ngăn đã duyệt, nội dung trùng hệt phiên bản [%s] (%s)' % (m['khop'], kieu))
+        elif m['khop']:
+            dau.append('Từng là bản đã duyệt, nội dung trùng hệt phiên bản [%s] (%s); %s' % (m['khop'], kieu, rut))
+        else:
+            if rut:
+                dau.append('Phiên bản này từng nằm ở ngăn đã duyệt; ' + rut)
+            if m['trang_thai'] not in ('da-duyet', 'da-rut'):
+                dau.append('Bản đã duyệt (đang còn) trùng nội dung phiên bản này: ' + (', '.join('[%s]' % x for x in m['duyet']) or 'không thấy bản nào'))
+            if m['tung_duyet']:
+                dau.append('Từng có bản đã duyệt trùng nội dung phiên bản này nhưng đã bị rút: ' + ', '.join('[%s]' % x for x in m['tung_duyet']))
         dau.append('SHA-256: %s' % m['sha'])
         dau.append('Nội dung:\n' + '\n'.join(m['dong'])[:TOI_DA_CHU])
         if m['khac']:
@@ -291,9 +361,10 @@ def loi_hoi(hoi, muc):
         'câu mở đầu, câu tóm tắt, câu kết cũng vậy. Chỉ câu nói tài liệu không ghi điều gì mới không cần mã. Con số nào thì dẫn đúng phiên bản ghi con số đó.',
         '2. Bằng chứng không có thì nói rõ: "Không có trong tài liệu". Không suy ra con số hay điều khoản không ghi trong bằng chứng, '
         'không tự tính ra con số mới (không cộng, nhân, chia): chỉ trích đúng con số tài liệu ghi.',
-        '3. "Mới nhất" là phiên bản có giờ sửa trên Drive muộn nhất. Trạng thái là ngăn ghi trong bằng chứng. "Đã duyệt" chỉ khi bằng chứng ghi '
-        'Trạng thái: Đã duyệt, hoặc ghi một bản đã duyệt trùng nội dung kèm mã; Đang làm, Chờ duyệt, Đã xong đều KHÔNG phải đã duyệt. '
-        'Không tự kết luận bản nào đang có hiệu lực: được hỏi thì nói tài liệu không ghi, chỉ nêu bản mới nhất và bản đã duyệt kèm mã.',
+        '3. "Mới nhất" là phiên bản có giờ sửa trên Drive muộn nhất trong số tài liệu còn trên Drive. Trạng thái là ngăn ghi trong bằng chứng. "Đã duyệt" chỉ khi '
+        'bằng chứng ghi Trạng thái: Đã duyệt, hoặc ghi một bản đã duyệt đang còn trùng nội dung kèm mã; Đang làm, Chờ duyệt, Đã xong đều KHÔNG phải đã duyệt. '
+        'Bản ghi "đã bị rút" hay "Đã bị rút khỏi ngăn đã duyệt" KHÔNG còn là bản đã duyệt; tài liệu ghi "không còn trên Drive" không phải bản đang dùng. '
+        'Không tự kết luận bản nào đang có hiệu lực: được hỏi thì nói tài liệu không ghi, chỉ nêu bản mới nhất và bản đã duyệt (nếu còn) kèm mã.',
         '4. Khi so hai phiên bản, nêu từng dòng đổi: giá trị cũ, giá trị mới, kèm mã của cả hai phiên bản.',
         '5. Nêu nguồn bằng tên tài liệu, số phiên bản (ví dụ phiên bản 2/3), thời điểm và mã bằng chứng; không cần chép mã File ID hay SHA-256 '
         'trừ khi được hỏi (máy tự ghi nguồn đầy đủ bên dưới câu trả lời).',
@@ -308,7 +379,8 @@ def _so(s):
 
 def _nen(m):
     """Mọi chữ và số của một mục bằng chứng mà câu trả lời được phép nhắc lại."""
-    return ' '.join(['\n'.join(m['dong']), m['ten'], m['fid'], m['sha'], _ngay(m['luc']), _ngay(m['thay'])] + [_ngay(x[0]) + ' ' + x[3] for x in m['lich']])
+    return ' '.join(['\n'.join(m['dong']), m['ten'], m['fid'], m['sha'], _ngay(m['luc']), _ngay(m['thay']), _ngay(m['mat']),
+                     _ngay(m['rut'][0]) if m['rut'] else ''] + [_ngay(x[0]) + ' ' + x[3] for x in m['lich']])
 
 
 def kiem(tra_loi, muc):
@@ -342,22 +414,37 @@ def nguon(muc, dan):
     for x in dan:
         m = theo_ma.get(x)
         if m:
-            ra.append('[%s] %s, phiên bản %d/%d%s, File ID %s, sửa trên Drive %s, %s, %s%s' % (
+            ra.append('[%s] %s, phiên bản %d/%d%s, File ID %s, sửa trên Drive %s, %s, %s%s%s%s' % (
                 m['ma'], m['ten'], m['n'], m['tong'], '' if m['hien_tai'] else ' (bản cũ)', m['fid'] or 'không có', _ngay(m['luc']), m['drive'],
-                TEN_TT.get(m['trang_thai'], m['trang_thai']), (', trùng nội dung [%s]' % m['khop']) if m['khop'] else ''))
+                TEN_TT.get(m['trang_thai'], m['trang_thai']), (', trùng nội dung [%s]' % m['khop']) if m['khop'] else '',
+                (', rút lúc %s' % _ngay(m['rut'][0])) if m['rut'] else '', (', không còn trên Drive từ %s' % _ngay(m['mat'])) if m['mat'] else ''))
     return ra
+
+
+def lan_keo(kho):
+    """Lượt kéo Drive gần nhất của phòng Tài Liệu Drive: (lúc, mã thoát), hay (0, None) khi chưa kéo lần nào. Bằng chứng chỉ đúng tới lúc đó."""
+    try:
+        with open(os.path.join(kho, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO), encoding='utf-8') as f:
+            lan = json.load(f).get('lan') or {}
+        return float(lan.get('luc') or 0), lan.get('ma')
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 0, None
 
 
 def hoi(kho, db, cau, nghi, nguoi=None, muc=None):
     """Trả lời một câu hỏi. nghi(lời) -> (câu trả lời, lỗi): đầu não không công cụ (tro_ly.dau_nao_nghi(..., doc_kho=False)).
-    muc: bằng chứng đã dựng sẵn cho đúng người hỏi này (không có thì dựng). Không có bằng chứng thì không gọi đầu não.
-    Trả về {'tra_loi', 'loi', 'bang_chung': [mục gọn], 'kiem', 'nguon': [dòng nguồn máy ghi cho các mã đã dẫn]}."""
+    muc: bằng chứng đã dựng sẵn cho đúng người hỏi này (không có thì dựng); bằng chứng dựng cho người khác thì không gọi đầu não.
+    Không có bằng chứng thì không gọi đầu não. Trả về {'tra_loi', 'loi', 'bang_chung': [mục gọn], 'kiem', 'nguon': [dòng nguồn máy ghi cho các mã
+    đã dẫn], 'keo': (lúc, mã thoát) của lượt kéo Drive gần nhất}."""
     muc = bang_chung(kho, db, cau, nguoi) if muc is None else muc
-    gon = [dict({x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'trang_thai', 'sha', 'hien_tai', 'khop', 'duyet')},
-                luc=_ngay(m['luc']), thay=_ngay(m['thay'])) for m in muc]
+    keo = lan_keo(kho)
+    if any(m.get('nguoi') != nguoi for m in muc):
+        return {'tra_loi': '', 'loi': 'Bằng chứng không dựng cho đúng người hỏi nên không gửi cho đầu não.', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': [], 'keo': keo}
+    gon = [dict({x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'trang_thai', 'sha', 'hien_tai', 'khop', 'duyet', 'tung_duyet')},
+                luc=_ngay(m['luc']), thay=_ngay(m['thay']), mat=_ngay(m['mat']), rut=_ngay(m['rut'][0]) if m['rut'] else '') for m in muc]
     if not muc:
-        return {'tra_loi': 'Không tìm thấy tài liệu nào bạn được đọc khớp với câu hỏi.', 'loi': '', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': []}
+        return {'tra_loi': 'Không tìm thấy tài liệu nào bạn được đọc khớp với câu hỏi.', 'loi': '', 'bang_chung': [], 'kiem': kiem('', []), 'nguon': [], 'keo': keo}
     tra_loi, loi = nghi(loi_hoi(cau, muc))
     tra_loi = (tra_loi or '').strip()
     k = kiem(tra_loi, muc)
-    return {'tra_loi': tra_loi, 'loi': loi, 'bang_chung': gon, 'kiem': k, 'nguon': nguon(muc, k['dan'])}
+    return {'tra_loi': tra_loi, 'loi': loi, 'bang_chung': gon, 'kiem': k, 'nguon': nguon(muc, k['dan']), 'keo': keo}

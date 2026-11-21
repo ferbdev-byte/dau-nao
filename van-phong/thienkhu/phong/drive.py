@@ -180,7 +180,9 @@ class TaiLieuDrive(Phong):
                'file bị xoá hay sửa trên Drive thì công ty vẫn còn bản')
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
-                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu=''):
+                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None):
+        # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
+        self.sau_keo = sau_keo
         # oauth(): (tình trạng, (client_id, client_secret) hay None) của ứng dụng Google riêng cho phần đọc tài liệu: 'dung', 'thieu', 'sai-loai', 'hong',
         # 'trung' (trùng ứng dụng sao lưu). Chỉ 'dung' mới đăng nhập được. thu_muc_sao_luu: tên thư mục bản sao lưu mã hoá ở gốc Drive của tài khoản sao lưu.
         self.oauth, self.thu_muc_sao_luu = oauth, thu_muc_sao_luu
@@ -530,7 +532,7 @@ class TaiLieuDrive(Phong):
                     self._so.setdefault('mat', []).extend({'luc': int(now), 'dich': ng['dich'], 'thu': t, 'so': n} for t, n in sorted(dem.items()))
                 ban = {k: v for k, v in ban.items() if v[0] != ng['dich']}
                 ban.update(ds)
-                self._ghi_ban(ng, ds, now, tron=True)
+                self._ghi_ban(ng, ds, now, tron=True, ep=duoc and ma == 0)
                 if ma == 0:
                     rut += self._rut(ng, ds, now, duoc) or 0
         giu = {ng['dich'] for ng in nguon}
@@ -553,17 +555,25 @@ class TaiLieuDrive(Phong):
             self._ghi_so()
         except OSError:
             self.bao_loi()
+        self._bao_sau_keo()
 
-    def _ghi_ban(self, ng, ds, now, tron):
+    def _bao_sau_keo(self):
+        try:
+            if self.sau_keo:
+                self.sau_keo()
+        except Exception:
+            self.bao_loi()
+
+    def _ghi_ban(self, ng, ds, now, tron, ep=False):
         """Sổ phiên bản theo File ID (thienkhu/phien_ban.py) cho các file một lượt vừa thấy: ds {mã: [thư mục ở kho, đường dẫn trên Drive]}.
-        tron: ds là trọn thư mục đã chọn. Hỏng thì báo lỗi, lượt kéo vẫn xong như cũ."""
+        tron: ds là trọn thư mục đã chọn; ep: người điều hành đã bấm Rút theo Drive. Hỏng thì báo lỗi, lượt kéo vẫn xong như cũ."""
         try:
             goc = os.path.join(self.goc, ng['dich'])
             vao = {}
             for ma, (dich, duong) in ds.items():
                 p = tim_tep(goc, duong)
                 vao[ma] = (os.path.relpath(p, self.kho) if p else None, dich + '/' + duong)
-            phien_ban.ghi(self.kho, vao, now, dich=ng['dich'] if tron else None)
+            phien_ban.ghi(self.kho, vao, now, dich=ng['dich'] if tron else None, ep=ep)
         except Exception:
             self.bao_loi()
 
@@ -643,6 +653,7 @@ class TaiLieuDrive(Phong):
                 if rel and ng:
                     self._lay_mot(rc, ng, x[1], now)
                     self._ghi_ban(ng, {ma: x}, now, tron=False)
+                    self._bao_sau_keo()
                     self._moi[ma] = time.time()
                 elif self._xong_keo < bat_dau and so['nguon']:      # chưa có mã này: kéo lại mọi thư mục (có lượt kéo vừa xong sau lúc dán link thì thôi)
                     self._keo_het(rc, list(so['nguon']), now)

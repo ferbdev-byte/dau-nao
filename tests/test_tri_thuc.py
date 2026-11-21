@@ -109,6 +109,8 @@ class SoPhienBan(_QuyenSach):
         phien_ban.ghi(self.kho, {FID: (LAM3, drive(LAM3))}, dt.luc('2026-11-22 21:30'), dich='01_LamViec_NhanSu')
         self.assertEqual(phien_ban.doc(self.kho)['tep'][FID]['mat'], 0)
         self.assertEqual(phien_ban.ghi(self.kho, {'../ra-ngoai': (LAM3, 'x/y')}, 0), (0, 0))             # mã lạ: bỏ qua
+        self.assertEqual(phien_ban.ghi(self.kho, {}, dt.luc('2026-11-23 21:30'), dich='01_LamViec_NhanSu'), (0, 0))   # Drive trả về rỗng: không ghi là mất
+        self.assertEqual(phien_ban.ghi(self.kho, {}, dt.luc('2026-11-23 21:30'), dich='01_LamViec_NhanSu', ep=True), (0, 1))   # người điều hành bấm Rút theo Drive (FLUONG đã mất từ 22/11)
 
     def test_so_hong_thi_khong_ghi_de(self):
         p = os.path.join(phien_ban.goc(self.kho), phien_ban.SO)
@@ -128,8 +130,9 @@ class SoPhienBan(_QuyenSach):
 
         def chay_ra(lenh, _h):
             return 0, json.dumps(ds if '--files-only' in lenh else []).encode('utf-8')
+        goi = []
         ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', co_remote=lambda: True, chay=lambda _l, _h: 0, chay_ra=chay_ra,
-                                      bao_loi=lambda: loi.append(1))
+                                      bao_loi=lambda: loi.append(1), sau_keo=lambda: goi.append(1))
         ng = {'ten': 'Cong ty', 'duong': 'Cong ty', 'noi': 'toi', 'dich': 'Cong ty'}
         ph._doc_so()['nguon'] = [ng]
         ph._keo_het('rclone', [ng], dt.luc('2026-11-10 17:00'))
@@ -143,7 +146,9 @@ class SoPhienBan(_QuyenSach):
         finally:
             phien_ban.ghi = cu
         self.assertEqual(loi, [1])
+        self.assertEqual(goi, [1, 1])                                                   # mỗi lượt kéo xong đều báo sổ mục lục quét lại ngay
         self.assertEqual(ph._doc_so()['lan']['luc'], int(dt.luc('2026-11-11 17:00')))
+        self.assertEqual(tri_thuc.lan_keo(kho), (int(dt.luc('2026-11-11 17:00')), 0))
         self.assertEqual(ph._doc_ma(), {'F1234567890abc': ['Cong ty', '01_LamViec_NhanSu/An/2_ChoDuyet/bg.docx']})
 
 
@@ -182,11 +187,82 @@ class TriThuc(_QuyenSach):
                   'Phiên bản: 3/3 (bản đang có)', 'Trạng thái hiện tại: Đã xong (chưa phải đã duyệt)', 'Trạng thái lúc còn là bản mới nhất: Chờ duyệt',
                   'Các ngăn phiên bản này đã nằm: Đang làm (Drive: 01_LamViec_NhanSu/An/1_DangLam) từ 10/11/2026 17:00; Chờ duyệt',
                   'Chờ duyệt (Drive: 01_LamViec_NhanSu/An/2_ChoDuyet, tên %s) từ 18/11/2026 21:30; Đã xong (chưa phải đã duyệt) (Drive: 01_LamViec_NhanSu/An/3_DaXong) từ' % dt.TEN,
-                  'Bản trong ngăn đã duyệt, nội dung trùng hệt phiên bản [N1] (cùng chữ bên trong)', 'Bản đã duyệt trùng nội dung phiên bản này: [N4]',
-                  'Bản đã duyệt trùng nội dung phiên bản này: không thấy bản nào', 'Nơi: Drive: 01_LamViec_NhanSu/An/3_DaXong',
+                  'Bản trong ngăn đã duyệt, nội dung trùng hệt phiên bản [N1] (cùng chữ bên trong)', 'Bản đã duyệt (đang còn) trùng nội dung phiên bản này: [N4]',
+                  'Bản đã duyệt (đang còn) trùng nội dung phiên bản này: không thấy bản nào', 'Nơi: Drive: 01_LamViec_NhanSu/An/3_DaXong',
                   'Khác với phiên bản liền trước [N2]'):
             self.assertIn(x, chu)
         self.assertNotIn('thực lĩnh', chu)
+
+    def ra_rut(self, rel, ngay):
+        """Như phòng Tài Liệu Drive làm khi file không còn trên Drive: chuyển bản trong kho sang Luu-tru\\_Drive-rut (không xoá)."""
+        den = os.path.join(self.kho, 'Luu-tru', '_Drive-rut', ngay, *rel.split(os.sep)[2:])
+        os.makedirs(os.path.dirname(den), exist_ok=True)
+        os.replace(os.path.join(self.kho, rel), den)
+
+    def test_ban_da_duyet_bi_rut_khong_con_tinh_la_da_duyet(self):
+        bc, fbc = os.path.join(G, '02_BaoCao_DaDuyet', 'BaoCao', 'Bao cao thang 10.docx'), 'Fbaocao' + '0' * 20
+        dt.viet_docx(os.path.join(self.kho, bc), ['BÁO CÁO THÁNG 10/2026', 'Sản lượng thu mua: 412 tấn'], dt.luc('2026-11-05 08:00'))
+        luot(self.kho, '2026-11-20 08:00', {FID: LAM3, FLUONG: LUONG}, {FDUYET: DUYET, fbc: bc})
+        self.ra_rut(DUYET, '2026-11-20')                                              # người duyệt xoá bản đã duyệt trên Drive
+        self.assertEqual(phien_ban.ghi(self.kho, {}, dt.luc('2026-11-20 21:00'), dich='02_BaoCao_DaDuyet'), (0, 0))   # Drive trả về rỗng: chưa ghi là mất
+        luot(self.kho, '2026-11-20 21:30', {FID: LAM3, FLUONG: LUONG}, {fbc: bc})
+        for lan in ('sổ mục lục chưa quét lại', 'đã quét lại'):
+            muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long đã duyệt chưa?')
+            self.assertEqual([(m['ma'], m['fid'], m['trang_thai'], m['duyet'], m['tung_duyet'], m['khop'], (m['rut'] or ('', ''))[1]) for m in muc],
+                             [('N1', FID, 'cho-duyet', [], ['N4'], '', ''), ('N2', FID, 'cho-duyet', [], [], '', ''), ('N3', FID, 'da-xong', [], [], '', ''),
+                              ('N4', FDUYET, 'da-rut', [], [], 'N1', 'xoa')], lan)
+            self.assertEqual((muc[3]['mat'], muc[3]['hien_tai']), (int(dt.luc('2026-11-20 21:30')), False))
+            chu = tri_thuc.chu_bang_chung(muc)
+            for x in ('Từng là bản đã duyệt, nội dung trùng hệt phiên bản [N1]', 'đã bị rút lúc 20/11/2026 21:30', 'KHÔNG còn là bản đã duyệt',
+                      'không còn trên Drive từ 20/11/2026 21:30', 'Trạng thái lúc còn là bản mới nhất: Đã bị rút khỏi ngăn đã duyệt',
+                      'Từng có bản đã duyệt trùng nội dung phiên bản này nhưng đã bị rút: [N4]'):
+                self.assertIn(x, chu, lan)
+            self.assertNotIn('Trạng thái hiện tại: Đã duyệt', chu)
+            self.assertIn('đã bị rút', tri_thuc.loi_hoi('x', muc))
+            tai_lieu.quet(self.kho, self.db)
+        self.binh()
+        self.assertEqual(tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long đã duyệt là bao nhiêu?', nguoi='Binh'), [])   # bản rút rồi: bàn không thấy nữa
+
+    def test_ban_da_duyet_bi_keo_ra_khoi_ngan(self):
+        ra = os.path.join(G, '01_LamViec_NhanSu', 'An', '1_DangLam', dt.TEN)
+        chuyen(self.kho, DUYET, ra)                                                    # kéo bản đã duyệt về ngăn đang làm của An
+        luot(self.kho, '2026-11-20 21:30', {FID: LAM3, FLUONG: LUONG, FDUYET: ra}, {})
+        for _lan in (1, 2):                                                            # trước và sau khi sổ mục lục quét lại
+            muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long')
+            b = [m for m in muc if m['fid'] == FDUYET]
+            n1 = next(m for m in muc if (m['fid'], m['n']) == (FID, 1))
+            self.assertEqual([(x['trang_thai'], x['rut'], x['hien_tai']) for x in b], [('dang-lam', (int(dt.luc('2026-11-20 21:30')), 'chuyen'), True)])
+            self.assertEqual((n1['duyet'], n1['tung_duyet']), ([], [b[0]['ma']]))      # không còn bản đã duyệt nào; bản từng duyệt ghi là đã rút
+            self.assertFalse(any(m['trang_thai'] == 'da-duyet' for m in muc))
+            self.assertIn('bị chuyển ra khỏi ngăn đã duyệt', tri_thuc.chu_bang_chung(muc))
+            tai_lieu.quet(self.kho, self.db)
+
+    def test_doi_ten_chuyen_thu_muc_va_tai_lieu_moi_truoc_va_sau_khi_quet_lai(self):
+        moi = os.path.join(G, '01_LamViec_NhanSu', 'An', '2_ChoDuyet', 'Bao gia Minh Long ban chot.docx')
+        chuyen(self.kho, LAM3, moi)                                                    # đổi tên và kéo về Chờ duyệt, nội dung không đổi
+        hd, fhd = os.path.join(G, '01_LamViec_NhanSu', 'An', '1_DangLam', 'HD_MinhLong_2026-11-20.docx'), 'Fhopdong' + '0' * 20
+        dt.viet_docx(os.path.join(self.kho, hd), ['HỢP ĐỒNG MUA BÁN PHẾ LIỆU', 'Bên mua: Bảo Long Scrap', 'Bên bán: ' + dt.KHACH,
+                                                  'Giá trị hợp đồng: 1.164.000.000 đ'], dt.luc('2026-11-20 10:00'))
+        luot(self.kho, '2026-11-20 21:30', {FID: moi, FLUONG: LUONG, fhd: hd}, {FDUYET: DUYET})
+        muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long')                 # sổ mục lục còn dòng của tên cũ
+        self.assertEqual([(m['fid'], m['n'], m['hien_tai']) for m in muc if m['fid'] == FID], [(FID, 1, False), (FID, 2, False), (FID, 3, True)])
+        n3 = next(m for m in muc if m['fid'] == FID and m['n'] == 3)
+        self.assertEqual((n3['ten'], n3['trang_thai'], n3['drive']), ('Bao gia Minh Long ban chot.docx', 'cho-duyet', 'Drive: 01_LamViec_NhanSu/An/2_ChoDuyet'))
+        self.assertFalse(any(m['fid'] == fhd for m in tri_thuc.bang_chung(self.kho, self.db, 'hợp đồng mua bán phế liệu Minh Long')))   # chưa quét: chưa tìm ra
+        tai_lieu.quet(self.kho, self.db)
+        sau = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long')
+        self.assertEqual([(m['fid'], m['n'], m['ten'], m['trang_thai']) for m in sau if m['fid'] == FID], [(m['fid'], m['n'], m['ten'], m['trang_thai']) for m in muc if m['fid'] == FID])
+        hdm = tri_thuc.bang_chung(self.kho, self.db, 'hợp đồng mua bán phế liệu Minh Long')
+        self.assertIn((fhd, 1, 1, 'dang-lam', True), [(m['fid'], m['n'], m['tong'], m['trang_thai'], m['hien_tai']) for m in hdm])   # quét xong: tài liệu mới tìm ra ngay
+        self.assertIn('Giá trị hợp đồng: 1.164.000.000 đ', tri_thuc.loi_hoi('x', hdm))
+
+    def test_bang_chung_dung_cho_nguoi_khac_thi_khong_goi_dau_nao(self):
+        muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long')                 # dựng cho người điều hành
+        loi = []
+        self.binh()
+        r = tri_thuc.hoi(self.kho, self.db, 'Báo giá Minh Long', lambda x: (loi.append(x), ('', ''))[1], nguoi='Binh', muc=muc)
+        self.assertEqual((loi, r['bang_chung'], r['tra_loi']), ([], [], ''))
+        self.assertIn('không dựng cho đúng người hỏi', r['loi'])
 
     def test_ban_chep_hong_khong_thanh_bang_chung(self):
         v2 = phien_ban.doc(self.kho)['tep'][FID]['ban'][1]
