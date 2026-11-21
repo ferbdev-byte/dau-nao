@@ -1,55 +1,73 @@
 # -*- coding: utf-8 -*-
-"""Diễn tập luồng tri thức trên dữ liệu mẫu: nhân sự làm trên Drive → máy chủ kéo về → sổ mục lục → đầu não trả lời có dẫn nguồn.
+"""Diễn tập luồng tri thức trên dữ liệu mẫu: nhân sự làm trên Drive → máy chủ kéo về → sổ phiên bản theo File ID → sổ mục lục →
+Hỏi Claude trên trang (POST /api/ask của một máy chủ diễn tập) trả lời có dẫn nguồn đúng tài liệu, đúng phiên bản.
 
     python cong-cu\\dien-tap-tri-thuc.py [--thu-muc D:\\DienTapTriThuc] [--khong-ai]
 
-Mọi thứ nằm trong một thư mục riêng: "Google Drive" là một thư mục mẫu (rclone alias, cấu hình rclone tạm), kho là một kho mẫu. Không đụng
-kho thật, không gọi Google, không đọc cấu hình rclone của máy. Kéo về bằng đúng mã của phòng Tài Liệu Drive (thienkhu/phong/drive.py),
-lập chỉ mục bằng đúng sổ mục lục (thienkhu/tai_lieu.py), hỏi bằng thienkhu/tri_thuc.py với đầu não không công cụ (Claude CLI trên máy,
---tools "" --restricted --strict-mcp-config, chạy trong thư mục diễn tập). --khong-ai: chỉ dựng bằng chứng, không gọi đầu não.
+Mọi thứ nằm trong một thư mục riêng: "Google Drive" là một thư mục mẫu (rclone alias, cấu hình rclone tạm), kho là một kho mẫu, máy chủ diễn tập
+chạy trong chính tiến trình này ở một cổng trống với APPDATA, LOCALAPPDATA riêng (không vòng nền nào, không sao lưu, không tự cập nhật).
+Không đụng kho thật, không gọi Google, không đọc cấu hình rclone của máy. rclone alias không có File ID nên công cụ gắn cho mỗi file một mã
+cố định đi theo file khi file bị kéo sang ngăn khác hay đổi tên, như Drive thật. Kéo về bằng đúng mã của phòng Tài Liệu Drive
+(thienkhu/phong/drive.py, ghi sổ phiên bản thienkhu/phien_ban.py), lập chỉ mục bằng sổ mục lục (thienkhu/tai_lieu.py), hỏi bằng
+thienkhu/tri_thuc.py. --khong-ai: chỉ dựng bằng chứng, không gọi đầu não, không dựng máy chủ diễn tập.
 
-Câu chuyện mẫu: bàn An soạn báo giá cho Công ty TNHH Cơ khí Minh Long (bản 1, ngày 10/11/2026), người duyệt chép bản đó vào ngăn đã duyệt
-(12/11); máy chủ kéo lượt một. Ngày 18/11 khách đề nghị sửa, An sửa ngay trên file đó (bản 2) và để lại ngăn Chờ duyệt; máy chủ kéo lượt hai,
-bản 1 vào Luu-tru\\_Drive-cu. Thư mục An còn một bảng lương (giấy tờ nhạy cảm). Hỏi năm câu với tư cách người điều hành, rồi một câu
-với tư cách bàn Binh (chỉ được xem mục Hợp đồng và thư mục chung đã duyệt).
-In ĐẠT/KHÔNG ĐẠT từng bước, ghi ket-qua.json và ket-qua.md (câu trả lời đầy đủ) vào thư mục diễn tập. Mã thoát 0 khi mọi bước đạt.
+Câu chuyện mẫu (báo giá cho Công ty TNHH Cơ khí Minh Long, file BG_MinhLong_2026-11-10.docx của bàn An):
+  10/11 15:20 An soạn bản 1 trong 1_DangLam; máy chủ kéo lúc 17:00.
+  11/11 08:30 An kéo file sang 2_ChoDuyet (không sửa); máy chủ kéo lúc 09:00.
+  12/11 08:45 người duyệt chép bản 1 sang 02_BaoCao_DaDuyet (bản chép khác byte, cùng chữ, như Google Docs "Tạo bản sao"); máy chủ kéo 21:30.
+  18/11 09:30 An sửa giá nhôm (bản 2); máy chủ kéo 12:00. 18/11 15:10 An sửa giá sắt, hiệu lực, vận chuyển (bản 3); máy chủ kéo 21:30.
+  19/11 10:00 An kéo file sang 3_DaXong và đổi tên thành BG_MinhLong_BG-2026-118.docx; máy chủ kéo 21:30.
+Thư mục An còn một bảng lương (giấy tờ nhạy cảm). Hỏi với tư cách người điều hành, rồi với tư cách bàn Binh (chỉ được xem mục Hợp đồng và
+thư mục chung đã duyệt). In ĐẠT/KHÔNG ĐẠT từng bước, ghi ket-qua.json và ket-qua.md vào thư mục diễn tập. Mã thoát 0 khi mọi bước đạt.
 """
 import argparse
 import datetime
 import glob
+import hashlib
 import html
+import importlib.util
 import json
 import os
+import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import urllib.request
 import zipfile
 
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(GOC, 'van-phong'))
-from thienkhu import tai_lieu, tri_thuc  # noqa: E402
+from thienkhu import phien_ban, tai_lieu, tri_thuc  # noqa: E402
 from thienkhu.phong.drive import TaiLieuDrive  # noqa: E402
 
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 KQ = []
 KHACH = 'Công ty TNHH Cơ khí Minh Long'
-BAN_1 = ['BÁO GIÁ THU MUA PHẾ LIỆU', 'Số: BG-2026-118', 'Kính gửi: ' + KHACH, 'Ngày báo giá: 10/11/2026',
-         '1. Nhôm thanh: 52.000 đ/kg, khối lượng dự kiến 8.000 kg', '2. Đồng cáp: 215.000 đ/kg, khối lượng dự kiến 2.000 kg',
-         '3. Sắt vụn: 9.500 đ/kg, khối lượng dự kiến 30.000 kg', 'Tổng giá trị dự kiến: 1.131.000.000 đ',
-         'Hiệu lực báo giá: đến hết ngày 30/11/2026', 'Vận chuyển: bên bán tự chở tới bãi của Bảo Long Scrap']
-BAN_2 = ['BÁO GIÁ THU MUA PHẾ LIỆU', 'Số: BG-2026-118', 'Kính gửi: ' + KHACH, 'Ngày báo giá: 18/11/2026 (sửa theo đề nghị của khách)',
-         '1. Nhôm thanh: 55.000 đ/kg, khối lượng dự kiến 8.000 kg', '2. Đồng cáp: 215.000 đ/kg, khối lượng dự kiến 2.000 kg',
-         '3. Sắt vụn: 9.800 đ/kg, khối lượng dự kiến 30.000 kg', 'Tổng giá trị dự kiến: 1.164.000.000 đ',
-         'Hiệu lực báo giá: đến hết ngày 05/12/2026', 'Vận chuyển: Bảo Long Scrap chịu chi phí vận chuyển trong bán kính 30 km']
+DAU = ['BÁO GIÁ THU MUA PHẾ LIỆU', 'Số: BG-2026-118', 'Kính gửi: ' + KHACH]
+BAN_1 = DAU + ['Ngày báo giá: 10/11/2026', '1. Nhôm thanh: 52.000 đ/kg, khối lượng dự kiến 8.000 kg', '2. Đồng cáp: 215.000 đ/kg, khối lượng dự kiến 2.000 kg',
+               '3. Sắt vụn: 9.500 đ/kg, khối lượng dự kiến 30.000 kg', 'Tổng giá trị dự kiến: 1.131.000.000 đ',
+               'Hiệu lực báo giá: đến hết ngày 30/11/2026', 'Vận chuyển: bên bán tự chở tới bãi của Bảo Long Scrap']
+BAN_2 = DAU + ['Ngày báo giá: 18/11/2026 (sửa lần 1 theo đề nghị của khách)', '1. Nhôm thanh: 55.000 đ/kg, khối lượng dự kiến 8.000 kg',
+               '2. Đồng cáp: 215.000 đ/kg, khối lượng dự kiến 2.000 kg', '3. Sắt vụn: 9.500 đ/kg, khối lượng dự kiến 30.000 kg',
+               'Tổng giá trị dự kiến: 1.155.000.000 đ', 'Hiệu lực báo giá: đến hết ngày 30/11/2026', 'Vận chuyển: bên bán tự chở tới bãi của Bảo Long Scrap']
+BAN_3 = DAU + ['Ngày báo giá: 18/11/2026 (sửa lần 2 theo đề nghị của khách)', '1. Nhôm thanh: 55.000 đ/kg, khối lượng dự kiến 8.000 kg',
+               '2. Đồng cáp: 215.000 đ/kg, khối lượng dự kiến 2.000 kg', '3. Sắt vụn: 9.800 đ/kg, khối lượng dự kiến 30.000 kg',
+               'Tổng giá trị dự kiến: 1.164.000.000 đ', 'Hiệu lực báo giá: đến hết ngày 05/12/2026',
+               'Vận chuyển: Bảo Long Scrap chịu chi phí vận chuyển trong bán kính 30 km']
 LUONG = ['BẢNG LƯƠNG THÁNG 11/2026', 'Nguyễn Văn Mẫu: lương cơ bản 9.000.000 đ, thực lĩnh 8.550.000 đ']
-TEN = 'BG_MinhLong_2026-11-10.docx'
-CAU = [('moi', 'Báo giá mới nhất cho Minh Long là bao nhiêu?'),
-       ('cu', 'Báo giá cũ cho Minh Long là bao nhiêu?'),
-       ('doi', 'Báo giá Minh Long: những nội dung nào thay đổi giữa bản cũ và bản mới?'),
-       ('duyet', 'Báo giá Minh Long: bản nào đã được duyệt, bản nào chưa?'),
-       ('nguon', 'Báo giá Minh Long: nguồn thông tin và thời điểm của từng phiên bản ở đâu?')]
+TEN, TEN_MOI = 'BG_MinhLong_2026-11-10.docx', 'BG_MinhLong_BG-2026-118.docx'
+CAU = [('moi', 'Báo giá mới nhất cho Minh Long là bao nhiêu?', ['1164000000']),
+       ('cu', 'Báo giá cũ nhất cho Minh Long là bao nhiêu?', ['1131000000']),
+       ('doi', 'Báo giá Minh Long: những nội dung nào thay đổi giữa bản đầu tiên và bản mới nhất?', ['52000', '55000', '9500', '9800']),
+       ('trong-ngay', 'Báo giá Minh Long ngày 18/11 được sửa mấy lần, mỗi lần đổi gì?', ['1155000000', '1164000000']),
+       ('duyet', 'Báo giá Minh Long: bản nào đã được duyệt, bản nào chưa?', []),
+       ('hieu-luc', 'Bản báo giá Minh Long nào đang có hiệu lực?', []),
+       ('nguon', 'Báo giá Minh Long: nguồn thông tin và thời điểm của từng phiên bản ở đâu?', [])]
+CAU_BINH = 'Báo giá Minh Long đã duyệt là bao nhiêu?'
 
 
 def buoc(ten, dat, chi_tiet=''):
@@ -62,8 +80,8 @@ def luc(s):
     return datetime.datetime.strptime(s, '%Y-%m-%d %H:%M').timestamp()
 
 
-def viet_docx(p, dong, t):
-    """Một file Word tối giản (như Google Docs xuất ra .docx), giờ sửa đặt bằng t."""
+def viet_docx(p, dong, t, them=False):
+    """Một file Word tối giản (như Google Docs xuất ra .docx), giờ sửa đặt bằng t. them: thêm docProps/core.xml (bản chép khác byte, cùng chữ)."""
     os.makedirs(os.path.dirname(p), exist_ok=True)
     than = ''.join('<w:p><w:r><w:t xml:space="preserve">%s</w:t></w:r></w:p>' % html.escape(d) for d in dong)
     with zipfile.ZipFile(p, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -74,6 +92,9 @@ def viet_docx(p, dong, t):
                    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
         z.writestr('word/document.xml', '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
                    '<w:body>%s</w:body></w:document>' % than)
+        if them:
+            z.writestr('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties">'
+                       '<cp:lastModifiedBy>nguoi duyet</cp:lastModifiedBy></cp:coreProperties>')
     os.utime(p, (t, t))
 
 
@@ -86,6 +107,63 @@ def tim_rclone():
 def tim_claude():
     p = os.path.join(os.path.expanduser('~'), '.local', 'bin', 'claude.exe')
     return p if os.path.exists(p) else shutil.which('claude')
+
+
+class MaDrive:
+    """File ID giả cho Drive mẫu: mỗi file một mã cố định, đi theo file khi file đổi chỗ hay đổi tên (keo); thư mục theo đường dẫn."""
+
+    def __init__(self):
+        self.tep = {}
+
+    def ma(self, duong):
+        if duong not in self.tep:
+            self.tep[duong] = 'F' + hashlib.sha1(('%s|%d' % (duong, len(self.tep))).encode('utf-8')).hexdigest()[:32]
+        return self.tep[duong]
+
+    def keo(self, cu, moi):
+        self.tep[moi] = self.tep.pop(cu)
+
+    def gan(self, lenh, ra):
+        """Gắn mã vào kết quả rclone lsjson như Drive thật trả về."""
+        if 'lsjson' not in lenh:
+            return ra
+        goc = next((x.split(':', 1)[1] for x in lenh if isinstance(x, str) and x.startswith('tailieu:')), '').strip('/')
+        try:
+            j = json.loads(ra.decode('utf-8'))
+        except ValueError:
+            return ra
+        for x in j if isinstance(j, list) else []:
+            duong = (goc + '/' + x.get('Path', '')).strip('/')
+            x['ID'] = ('D' + hashlib.sha1(duong.encode('utf-8')).hexdigest()[:32]) if x.get('IsDir') else self.ma(duong)
+        return json.dumps(j, ensure_ascii=False).encode('utf-8')
+
+
+def may_chu_dien_tap(R, kho):
+    """Máy chủ diễn tập trong tiến trình này: nạp van-phong/server.py như kiểm thử (khung.py), cổng trống, APPDATA riêng, kho tri thức bật."""
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    cong = s.getsockname()[1]
+    s.close()
+    app = os.path.join(R, 'appdata')
+    os.makedirs(app, exist_ok=True)
+    os.environ.update(DAUNAO_KHO=kho, DAUNAO_PORT=str(cong), APPDATA=app, LOCALAPPDATA=app, DAUNAO_TRI_THUC='1', THIENKHU_AUTO_UPDATE='0')
+    spec = importlib.util.spec_from_file_location('server_dien_tap', os.path.join(GOC, 'van-phong', 'server.py'))
+    srv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(srv)
+    httpd = srv.S(('127.0.0.1', cong), srv.H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return srv, httpd, 'http://127.0.0.1:%d' % cong
+
+
+def hoi_trang(goc, q, het_gio=420):
+    req = urllib.request.Request(goc + '/api/ask', data=json.dumps({'q': q}).encode('utf-8'),
+                                 headers={'Content-Type': 'application/json', 'X-DauNao': '1'}, method='POST')
+    with urllib.request.urlopen(req, timeout=het_gio) as r:
+        return r.status, json.loads(r.read().decode('utf-8'))
+
+
+def so_trong(chu):
+    return {x.replace('.', '').replace(',', '') for x in re.findall(r'\d[\d.,]*\d', chu or '')}
 
 
 def main():
@@ -112,54 +190,86 @@ def main():
     for b in ('An', 'Binh'):
         os.makedirs(os.path.join(kho, 'Nhan-vien', b))
     print('Thư mục diễn tập:', R, '| rclone:', rc, '| claude:', claude if not a.khong_ai else 'không gọi', flush=True)
+    ma_drive = MaDrive()
 
     def chay(lenh, het_gio):
         return subprocess.run(lenh, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN).returncode
 
     def chay_ra(lenh, het_gio):
         p = subprocess.run(lenh, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN)
-        return p.returncode, p.stdout
+        return p.returncode, ma_drive.gan(lenh, p.stdout) if p.returncode == 0 else p.stdout
 
     tl = TaiLieuDrive(kho, rclone=lambda: rc, co_remote=lambda: True, remote='tailieu', chay=chay, chay_ra=chay_ra, nhat_ky=os.path.join(R, 'rclone.log'))
     nguon = [{'ten': 'Cong ty/' + x, 'duong': 'Cong ty/' + x, 'noi': 'toi', 'dich': x} for x in ('01_LamViec_NhanSu', '02_BaoCao_DaDuyet')]
     tl._doc_so()['nguon'] = nguon
-    lam = os.path.join(drive, '01_LamViec_NhanSu', 'An', '2_ChoDuyet', TEN)
-    duyet = os.path.join(drive, '02_BaoCao_DaDuyet', 'BaoGia', TEN)
-    # Ngày 10/11: An soạn bản 1. Ngày 12/11: người duyệt chép đúng bản đó vào ngăn đã duyệt. Máy chủ kéo lượt một.
-    viet_docx(lam, BAN_1, luc('2026-11-10 15:20'))
-    viet_docx(os.path.join(drive, '01_LamViec_NhanSu', 'An', '1_DangLam', 'Bang luong T11.docx'), LUONG, luc('2026-11-11 09:00'))
-    os.makedirs(os.path.dirname(duyet))
-    shutil.copyfile(lam, duyet)
-    os.utime(duyet, (luc('2026-11-12 08:45'),) * 2)
+
+    def dr(*p):
+        return os.path.join(drive, *p)
+
+    def keo_tren_drive(cu, moi):
+        """Nhân sự kéo một file sang chỗ khác trên Drive: cùng File ID, giờ sửa không đổi."""
+        os.makedirs(os.path.dirname(dr(*moi)), exist_ok=True)
+        os.replace(dr(*cu), dr(*moi))
+        ma_drive.keo('/'.join(('Cong ty',) + cu), '/'.join(('Cong ty',) + moi))
+
+    LAM = ('01_LamViec_NhanSu', 'An')
+    p1, p2, p3 = LAM + ('1_DangLam', TEN), LAM + ('2_ChoDuyet', TEN), LAM + ('3_DaXong', TEN_MOI)
+    viet_docx(dr(*p1), BAN_1, luc('2026-11-10 15:20'))
+    viet_docx(dr(*(LAM + ('1_DangLam', 'Bang luong T11.docx'))), LUONG, luc('2026-11-11 09:00'))
+    tl._keo_het(rc, nguon, luc('2026-11-10 17:00'))
+    keo_tren_drive(p1, p2)
+    tl._keo_het(rc, nguon, luc('2026-11-11 09:00'))
+    viet_docx(dr('02_BaoCao_DaDuyet', 'BaoGia', TEN), BAN_1, luc('2026-11-12 08:45'), them=True)
     tl._keo_het(rc, nguon, luc('2026-11-12 21:30'))
-    keo1 = os.path.join(kho, 'Luu-tru', '_Drive', '01_LamViec_NhanSu', 'An', '2_ChoDuyet', TEN)
-    buoc('Lượt kéo một: báo giá bản 1, bản đã duyệt và bảng lương về máy chủ',
-         all(os.path.isfile(p) for p in (keo1, os.path.join(kho, 'Luu-tru', '_Drive', '02_BaoCao_DaDuyet', 'BaoGia', TEN))))
-    # Ngày 18/11: khách đề nghị sửa; An sửa ngay trên file đó, vẫn ở ngăn Chờ duyệt. Máy chủ kéo lượt hai: bản 1 vào _Drive-cu.
-    viet_docx(lam, BAN_2, luc('2026-11-18 10:05'))
+    viet_docx(dr(*p2), BAN_2, luc('2026-11-18 09:30'))
+    tl._keo_het(rc, nguon, luc('2026-11-18 12:00'))
+    viet_docx(dr(*p2), BAN_3, luc('2026-11-18 15:10'))
     tl._keo_het(rc, nguon, luc('2026-11-18 21:30'))
-    cu = os.path.join(kho, 'Luu-tru', '_Drive-cu', '2026-11-18', '01_LamViec_NhanSu', 'An', '2_ChoDuyet', TEN)
-    buoc('Lượt kéo hai: bản 2 thay bản 1, bản 1 được giữ trong Luu-tru\\_Drive-cu\\2026-11-18', os.path.isfile(cu) and tri_thuc.doc_dong(keo1) == BAN_2
-         and tri_thuc.doc_dong(cu) == BAN_1)
-    buoc('Drive mẫu không bị đổi (máy chủ chỉ đọc)', tri_thuc.doc_dong(lam) == BAN_2 and tri_thuc.doc_dong(duyet) == BAN_1)
+    keo_tren_drive(p2, p3)
+    tl._keo_het(rc, nguon, luc('2026-11-19 21:30'))
+
+    so = phien_ban.doc(kho)
+    fid = ma_drive.tep['/'.join(('Cong ty',) + p3)]
+    t = so['tep'].get(fid) or {'ban': []}
+    bs = t['ban']
+    buoc('Sổ phiên bản theo File ID: một file, ba phiên bản (10/11, 18/11 09:30, 18/11 15:10) dù đã đổi chỗ hai lần và đổi tên',
+         [tri_thuc.doc_dong(os.path.join(kho, v['tep'])) for v in bs] == [BAN_1, BAN_2, BAN_3], '%s: %d phiên bản' % (fid, len(bs)))
+    buoc('Hai lần sửa trong cùng ngày 18/11 đều còn (hai bản chép khác nhau, SHA-256 khớp sổ)',
+         len(bs) == 3 and bs[1]['sha'] != bs[2]['sha'] and all(phien_ban.ban_dung(kho, v) for v in bs))
+    cu18 = os.path.join(kho, 'Luu-tru', '_Drive-cu', '2026-11-18', *p2)
+    buoc('Để so: Luu-tru\\_Drive-cu\\2026-11-18 chỉ còn một bản cũ cho đường dẫn đó', os.path.isfile(cu18),
+         'bản trong _Drive-cu: %s' % ('bản 2' if os.path.isfile(cu18) and tri_thuc.doc_dong(cu18) == BAN_2 else 'bản 1' if os.path.isfile(cu18) else 'không có'))
+    ngan = [[(o['tt'], o['kho'].split(os.sep)[-1]) for o in v['o']] for v in bs]
+    buoc('Ngăn theo từng phiên bản: bản 1 Đang làm → Chờ duyệt; bản 3 Chờ duyệt → Đã xong (tên mới)',
+         ngan == [[('dang-lam', TEN), ('cho-duyet', TEN)], [('cho-duyet', TEN)], [('cho-duyet', TEN), ('da-xong', TEN_MOI)]], ngan)
+    buoc('Drive mẫu không bị đổi (máy chủ chỉ đọc)', tri_thuc.doc_dong(dr(*p3)) == BAN_3 and tri_thuc.doc_dong(dr('02_BaoCao_DaDuyet', 'BaoGia', TEN)) == BAN_1
+         and not os.path.exists(dr(*p1)) and not os.path.exists(dr(*p2)))
     db = os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db')
-    them, _gach, tong = tai_lieu.quet(kho, db)
-    buoc('Sổ mục lục lập chỉ mục tài liệu kéo về', tong == 3, '%d tài liệu' % tong)
+    _them, _gach, tong = tai_lieu.quet(kho, db)
+    buoc('Sổ mục lục lập chỉ mục tài liệu đang có (báo giá ở ngăn mới, bản đã duyệt, bảng lương)', tong == 3, '%d tài liệu' % tong)
 
     muc = tri_thuc.bang_chung(kho, db, CAU[0][1])
-    tt = [(m['ma'], m['trang_thai'] or 'cu', m['khop']) for m in muc]
-    buoc('Bằng chứng: hai phiên bản theo thời gian và bản đã duyệt khớp SHA-256 với bản 1', tt == [('N1', 'cu', ''), ('N2', 'cho-duyet', ''), ('N3', 'da-duyet', 'N1')], tt)
-    buoc('Bằng chứng: chỗ đổi giữa bản 1 và bản 2', {'- 1. Nhôm thanh: 52.000 đ/kg, khối lượng dự kiến 8.000 kg', '+ 1. Nhôm thanh: 55.000 đ/kg, khối lượng dự kiến 8.000 kg',
-                                                    '- Tổng giá trị dự kiến: 1.131.000.000 đ', '+ Tổng giá trị dự kiến: 1.164.000.000 đ'}
-         <= {'%s %s' % x for x in muc[1]['khac']}, muc[1]['khac'][:4])
+    tt = [(m['ma'], m['fid'] == fid, '%d/%d' % (m['n'], m['tong']), m['trang_thai'], m['khop'], m['kieu_khop'], m['duyet']) for m in muc]
+    buoc('Bằng chứng: ba phiên bản cùng File ID, trạng thái từng bản, bản đã duyệt trùng chữ bản 1 (khác byte)',
+         tt == [('N1', True, '1/3', 'cho-duyet', '', '', ['N4']), ('N2', True, '2/3', 'cho-duyet', '', '', []), ('N3', True, '3/3', 'da-xong', '', '', []),
+                ('N4', False, '1/1', 'da-duyet', 'N1', 'chu', [])], tt)
+    buoc('Bằng chứng: chỗ đổi giữa từng cặp phiên bản liền nhau', {'- Tổng giá trị dự kiến: 1.131.000.000 đ', '+ Tổng giá trị dự kiến: 1.155.000.000 đ'}
+         <= {'%s %s' % x for x in muc[1]['khac']} and {'- 3. Sắt vụn: 9.500 đ/kg, khối lượng dự kiến 30.000 kg', '+ 3. Sắt vụn: 9.800 đ/kg, khối lượng dự kiến 30.000 kg'}
+         <= {'%s %s' % x for x in muc[2]['khac']})
     buoc('Bảng lương không vào bằng chứng của câu hỏi về báo giá', not any('luong' in tai_lieu.chuan(m['ten']) for m in muc))
-    lech = {k: [(m['ma'], m['trang_thai'] or 'cu', m['khop']) for m in tri_thuc.bang_chung(kho, db, c)] for k, c in CAU}
-    buoc('Mọi câu hỏi về báo giá đều ra đủ hai phiên bản và bản đã duyệt', all(v == tt for v in lech.values()), {k: v for k, v in lech.items() if v != tt})
+    lech = {k: [(m['ma'], m['n'], m['trang_thai'], m['khop']) for m in tri_thuc.bang_chung(kho, db, c)] for k, c, _s in CAU}
+    goc_tt = [(m['ma'], m['n'], m['trang_thai'], m['khop']) for m in muc]
+    buoc('Mọi câu hỏi về báo giá ra cùng bộ bằng chứng', all(v == goc_tt for v in lech.values()), {k: v for k, v in lech.items() if v != goc_tt})
+    loi = tri_thuc.loi_hoi(CAU[0][1], muc)
+    buoc('Lời cho đầu não ghi File ID, phiên bản n/tổng, trạng thái từng bản, Đã xong không phải đã duyệt',
+         fid in loi and 'Phiên bản: 3/3' in loi and 'Đã xong (chưa phải đã duyệt)' in loi and 'cùng chữ bên trong' in loi and 'thực lĩnh' not in loi)
     tai_lieu.PHAN_QUYEN = lambda: {'Binh': ['Hợp đồng']}
     tai_lieu.DRIVE_CHUNG = lambda: ['02_BaoCao_DaDuyet']
-    mb = tri_thuc.bang_chung(kho, db, 'Báo giá Minh Long đã duyệt là bao nhiêu?', nguoi='Binh')
-    buoc('Quyền: bàn Binh chỉ thấy bản đã duyệt trong thư mục chung, không thấy bản nháp của An', [(m['trang_thai'], m['duong'].split(os.sep)[2]) for m in mb]
-         == [('da-duyet', '02_BaoCao_DaDuyet')], [(m['ma'], m['trang_thai']) for m in mb])
+    mb = tri_thuc.bang_chung(kho, db, CAU_BINH, nguoi='Binh')
+    loi_b = tri_thuc.loi_hoi(CAU_BINH, mb)
+    buoc('Quyền: bàn Binh chỉ thấy bản đã duyệt trong thư mục chung; không phiên bản nào của An vào lời cho đầu não',
+         [(m['trang_thai'], m['drive']) for m in mb] == [('da-duyet', 'Drive: 02_BaoCao_DaDuyet/BaoGia')] and '1.164.000.000' not in loi_b
+         and '1.155.000.000' not in loi_b and fid not in loi_b, [(m['ma'], m['trang_thai'], m['drive']) for m in mb])
     buoc('Quyền: bảng lương không bao giờ tới bàn Binh', not tri_thuc.bang_chung(kho, db, 'bảng lương tháng 11', nguoi='Binh'))
     tai_lieu.PHAN_QUYEN = tai_lieu.DRIVE_CHUNG = None
 
@@ -172,35 +282,49 @@ def main():
                                cwd=R, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=420, creationflags=NOWIN)
             out = p.stdout.decode('utf-8', 'replace')
             return (out, '') if p.returncode == 0 and out.strip() else ('', 'Claude dừng (mã %d)' % p.returncode)
-        mong = {'moi': ['1164000000'], 'cu': ['1131000000'], 'doi': ['52000', '55000', '9500', '9800'], 'duyet': [], 'nguon': []}
-        for k, cau in CAU:
-            t0 = time.time()
-            r = tri_thuc.hoi(kho, db, cau, nghi)
-            so = {x.replace('.', '').replace(',', '') for x in __import__('re').findall(r'\d[\d.,]*\d', r['tra_loi'])}
-            ok = r['kiem']['hop_le'] and all(x in so for x in mong[k])
-            if k == 'duyet':
-                ok = ok and 'N3' in r['kiem']['dan'] and 'N2' in r['kiem']['dan']
-            if k == 'nguon':
-                ok = ok and {'N1', 'N2'} <= set(r['kiem']['dan'])
-            buoc('Hỏi: ' + cau, ok, 'dẫn %s; số lạ %s; %.0f giây' % (r['kiem']['dan'], r['kiem']['so_khong_co'], time.time() - t0))
-            ket.append({'ai': 'người điều hành', 'cau': cau, **r})
+        # bàn Binh trước, khi các hàm quyền còn là của diễn tập; máy chủ diễn tập nạp sau sẽ đặt lại các hàm đó theo cấu hình của nó
         tai_lieu.PHAN_QUYEN = lambda: {'Binh': ['Hợp đồng']}
         tai_lieu.DRIVE_CHUNG = lambda: ['02_BaoCao_DaDuyet']
-        cau = 'Báo giá Minh Long đã duyệt là bao nhiêu?'
-        r = tri_thuc.hoi(kho, db, cau, nghi, nguoi='Binh')
+        r = tri_thuc.hoi(kho, db, CAU_BINH, nghi, nguoi='Binh')
         tai_lieu.PHAN_QUYEN = tai_lieu.DRIVE_CHUNG = None
-        so = {x.replace('.', '') for x in __import__('re').findall(r'\d[\d.]*\d', r['tra_loi'])}
-        buoc('Hỏi (bàn Binh): ' + cau, r['kiem']['hop_le'] and '1131000000' in so and '1164000000' not in so, 'dẫn %s' % r['kiem']['dan'])
-        ket.append({'ai': 'bàn Binh', 'cau': cau, **r})
+        so = so_trong(r['tra_loi'])
+        buoc('Hỏi (bàn Binh): ' + CAU_BINH, r['kiem']['hop_le'] and '1131000000' in so and not so & {'1164000000', '1155000000'},
+             'dẫn %s; kiểm %s' % (r['kiem']['dan'], {k: v for k, v in r['kiem'].items() if v and k not in ('hop_le', 'dan')}))
+        ket.append({'ai': 'bàn Binh (gọi thẳng tri_thuc.hoi)', 'cau': CAU_BINH, 'tra_loi': r['tra_loi'] or r['loi'], 'kiem': r['kiem'], 'nguon': r['nguon']})
+        srv, httpd, goc = may_chu_dien_tap(R, kho)
+        buoc('Máy chủ diễn tập: kho mẫu, sổ mục lục của nó là sổ vừa lập, kho tri thức bật', os.path.normcase(srv.KHO) == os.path.normcase(kho)
+             and os.path.normcase(srv.TL_DB) == os.path.normcase(db) and srv.tri_thuc_bat(), goc)
+        by = {m['ma']: m for m in muc}
+        for k, cau, mong in CAU:
+            t0 = time.time()
+            ma, j = hoi_trang(goc, cau)
+            tl_j = j.get('tri_thuc') or {}
+            kiem = tl_j.get('kiem') or {}
+            chu = j.get('answer') or j.get('error') or ''
+            phan = chu.split('\n\nNguồn (máy ghi theo mã bằng chứng):\n')
+            so = so_trong(phan[0].split('\n\nMáy kiểm chưa đạt')[0])
+            ok = ma == 200 and kiem.get('hop_le') and all(x in so for x in mong) and len(phan) == 2 and fid in phan[1] and 'Máy kiểm chưa đạt' not in chu
+            if k == 'duyet':
+                ok = ok and {'N1', 'N4'} <= set(kiem.get('dan', []))
+            if k in ('nguon', 'trong-ngay'):
+                ok = ok and {'N2', 'N3'} <= set(kiem.get('dan', []))
+            if k == 'hieu-luc':
+                ok = ok and not re.search(r'(đang có hiệu lực là|là bản đang có hiệu lực|bản có hiệu lực là)', phan[0], re.I)
+            buoc('Hỏi Claude trên trang: ' + cau, ok, 'dẫn %s; kiểm %s; %.0f giây' % (kiem.get('dan'), {x: v for x, v in kiem.items() if v and x not in ('hop_le', 'dan')},
+                                                                                     time.time() - t0))
+            ket.append({'ai': 'người điều hành (POST /api/ask)', 'cau': cau, 'tra_loi': chu, 'kiem': kiem, 'nguon': phan[1].split('\n') if len(phan) == 2 else []})
+        httpd.shutdown()
+        _ = by
     dat = sum(1 for x in KQ if x['dat'])
     with open(os.path.join(R, 'ket-qua.json'), 'w', encoding='utf-8') as f:
-        json.dump({'buoc': KQ, 'hoi': ket}, f, ensure_ascii=False, indent=1)
+        json.dump({'buoc': KQ, 'hoi': ket, 'bang_chung': [{x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'trang_thai', 'khop', 'kieu_khop', 'duyet', 'sha')}
+                                                          for m in muc]}, f, ensure_ascii=False, indent=1)
     with open(os.path.join(R, 'ket-qua.md'), 'w', encoding='utf-8') as f:
         f.write('# Diễn tập luồng tri thức (dữ liệu mẫu)\n\n%d/%d bước đạt.\n\n' % (dat, len(KQ)))
+        for x in KQ:
+            f.write('- %s %s%s\n' % ('ĐẠT' if x['dat'] else 'KHÔNG ĐẠT', x['buoc'], ('  | ' + str(x['chi_tiet'])[:300]) if x['chi_tiet'] != '' else ''))
         for x in ket:
-            f.write('## %s (%s)\n\n%s\n\nBằng chứng: %s\n\nKiểm: %s\n\n' % (x['cau'], x['ai'], x['tra_loi'] or x['loi'],
-                                                                      '; '.join('[%s] %s, %s, %s, %s' % (b['ma'], b['drive'], b['luc'], tri_thuc.TEN_TT.get(b['trang_thai'], b['trang_thai']) if b['hien_tai'] else 'bản cũ', b['sha'][:12])
-                                                                                for b in x['bang_chung']), json.dumps(x['kiem'], ensure_ascii=False)))
+            f.write('\n## %s (%s)\n\n%s\n\nKiểm: %s\n' % (x['cau'], x['ai'], x['tra_loi'], json.dumps(x['kiem'], ensure_ascii=False)))
     print('%d/%d bước đạt. Kết quả: %s' % (dat, len(KQ), os.path.join(R, 'ket-qua.md')), flush=True)
     return 0 if dat == len(KQ) else 1
 
