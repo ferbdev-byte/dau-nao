@@ -17,7 +17,7 @@ function calcLS(s){
      Mỗi nơi nhận có sổ riêng (k.dich): lần đạt, lần hỏng và vì sao, đã thử khôi phục chưa; sao lưu tự động chỉ chạy sau khi thử khôi phục đạt */
   {const dn=k.noi==='dang-cho';
     LS.cloud={st:k.cloud?(dc&&dc.ok&&dc.thu_dat&&!dc.hong_gan_nhat?'ready':'wait'):dn?'wait':'off',
-      pill:k.cloud?(dc&&dc.hong_gan_nhat?'Lỗi':dc&&dc.ok?'':'Đã nối'):dn?'Chờ đăng nhập':k.installed?'Chưa đăng nhập':'',
+      pill:k.cloud?(dc&&dc.hong_gan_nhat?'Lỗi':dc&&dc.ok?'':'Đã nối'):dn?'Chờ đăng nhập':k.ma_hoa_thieu?'Thiếu mã hoá':k.installed?'Chưa đăng nhập':'',
       text:k.cloud?(dc&&dc.hong_gan_nhat?'Lần sao lưu gần nhất hỏng: '+dc.chu_loi:dc&&dc.ok?'Bản sao lưu đạt gần nhất '+ago(dc.ok):'Đã nối Google Drive, chưa có bản sao lưu nào')
         :dn?'Đang chờ đăng nhập Google trên máy host':k.ma_hoa_thieu?'Đã bật mã hoá, chưa có remote mã hoá':k.installed?'Chưa đăng nhập Google Drive':'Chưa cài rclone',
       detail:k.cloud?['Google Drive đã nối'+(k.ma_hoa?', bản sao lưu được mã hoá':'')+'. Quyền drive.file: máy chủ chỉ thấy và sửa được tệp do chính nó tạo trên tài khoản này.',
@@ -26,15 +26,18 @@ function calcLS(s){
           dc&&dc.lich&&k.tiep?'Lần tự động kế tiếp '+hm(k.tiep)+'.':'Sao lưu tự động lúc '+gioSL+' '+(k.tu_dong?'chờ thử khôi phục đạt.':dc&&dc.thu_dat?'đang tắt: bấm Bật sao lưu tự động.':'đang tắt; bật được sau khi thử khôi phục đạt.'),
           k.noi_voi==='chung'?'Đang nối qua ứng dụng chung của rclone, sắp bị Google ngừng: nên ngắt rồi nối lại bằng ứng dụng Google riêng của công ty.':''].filter(Boolean).join(' ')
         :dn?'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Chọn tài khoản Google dành riêng cho sao lưu rồi bấm cho phép. Quá 5 phút chưa xong thì máy chủ dừng chờ, bấm đăng nhập lại là được.'
-        :k.installed?'Bấm Đăng nhập Google Drive: trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập bằng tài khoản Google dành riêng cho sao lưu. Máy chủ không thấy mật khẩu, và chỉ thấy những tệp do chính nó đưa lên. Nối xong chưa sao lưu gì: bấm Sao lưu ngay, rồi Thử khôi phục.'+(k.noi_loi?' Lần thử gần nhất: '+k.noi_loi:'')
+        :k.ma_hoa_thieu?'Google Drive đã nối, nhưng cau-hinh.json đặt remote_sao_luu_ma mà rclone chưa có remote mã hoá đó, nên chưa chép gì lên Drive. Tạo remote mã hoá theo docs\\HUONG-DAN-SAO-LUU.md (mục Mã hoá), hoặc bỏ remote_sao_luu_ma rồi khởi động lại máy chủ.'
+        :k.installed?'Bấm Đăng nhập Google Drive: trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập bằng tài khoản Google dành riêng cho sao lưu. Máy chủ không thấy mật khẩu, và chỉ thấy những tệp do chính nó đưa lên. Nối xong chưa sao lưu gì: bấm Sao lưu ngay, rồi Thử khôi phục.'
+          +(k.ung_dung?' Đã thấy ứng dụng Google riêng của công ty (google-oauth.json): lần nối sẽ dùng ứng dụng này.':' Chưa thấy tệp google-oauth.json: lần nối sẽ dùng ứng dụng chung của rclone, sắp bị Google ngừng. Nên đặt tệp đó trước khi nối (docs\\HUONG-DAN-SAO-LUU.md).')
+          +(k.noi_loi?' Lần thử gần nhất: '+k.noi_loi:'')
         :LS.backup.detail};
     const coOk=Object.values(dsl).some(d=>d.ok),coThu=Object.values(dsl).some(d=>d.thu_dat),
       tuDong=k.tu_dong?[['Tắt sao lưu tự động',()=>hostAct({do:'backup_tu_dong',bat:false},'backup')]]:coThu?[['Bật sao lưu tự động',()=>hostAct({do:'backup_tu_dong',bat:true},'backup')]]:[];
-    const kh=[k.installed,k.cloud,k.noi,k.noi_link,k.tu_dong,coOk,coThu,!!(dc&&dc.ok)].join('|');
+    const kh=[k.installed,k.cloud,k.noi,k.noi_link,k.tu_dong,coOk,coThu,!!(dc&&dc.ok),k.ma_hoa_thieu].join('|');
     if(kh!==cloudKhoa){cloudKhoa=kh;const link=k.noi_link;
       ACT.cloud=k.cloud?[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')]].concat(dc&&dc.ok?[['Thử khôi phục',()=>hostAct({do:'backup_thu',dich:'cloud'},'backup')]]:[],tuDong,[['Ngắt Google Drive',ngatDrive]])
         :dn?(link?[['Mở lại trang đăng nhập',()=>window.open(link,'_blank','noopener')]]:[])
-        :k.installed?[['Đăng nhập Google Drive',()=>hostAct({do:'cloud_noi'},'cloud')]]:[];
+        :k.installed&&!k.ma_hoa_thieu?[['Đăng nhập Google Drive',()=>hostAct({do:'cloud_noi'},'cloud')]]:[];
       ACT.backup=[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')]].concat(coOk?[['Thử khôi phục',()=>hostAct({do:'backup_thu'},'backup')]]:[],tuDong,[come('backup')]);
       if(selected==='cloud'||selected==='backup')renderCard()}}
   /* phòng ban mô-đun: máy chủ đã soạn sẵn thẻ và danh sách lệnh, trang chỉ việc bày ra */

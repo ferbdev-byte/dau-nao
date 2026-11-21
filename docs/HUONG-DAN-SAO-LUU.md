@@ -24,12 +24,13 @@ Bí mật của máy (`%APPDATA%\TrungTam`, `rclone.conf`) nằm ngoài kho nên
 ## Chuẩn bị (người điều hành làm một lần, trước khi nối)
 
 1. **Tài khoản Google riêng cho sao lưu**, công ty giữ: mật khẩu mạnh, bật xác minh hai bước, email và số điện thoại khôi phục là của công ty. Không dùng tài khoản đang chứa tài liệu làm việc.
-2. **Ứng dụng Google riêng của công ty** (nên làm). Ứng dụng chung mà rclone dùng sẵn đang bị Google ngừng trong năm 2026 ([rclone.org/drive](https://rclone.org/drive/)). Quyền của bản sao lưu gắn với ứng dụng đã tạo ra nó: đổi ứng dụng về sau thì máy không thấy các bản đã có nữa, phải chép lại từ đầu. Vì vậy chọn ứng dụng trước lần nối đầu tiên.
+2. **Ứng dụng Google riêng của công ty** (nên làm). Ứng dụng chung mà rclone dùng sẵn đang bị Google ngừng trong năm 2026, báo trước 90 ngày ([rclone.org/drive](https://rclone.org/drive/), [thông báo của rclone](https://forum.rclone.org/t/google-drive-and-google-photos-users-action-required/54005/)). Quyền của bản sao lưu gắn với ứng dụng đã tạo ra nó: đổi ứng dụng về sau thì máy không thấy các bản đã có nữa, phải chép lại từ đầu. Vì vậy chọn ứng dụng trước lần nối đầu tiên.
    1. Vào [console.cloud.google.com](https://console.cloud.google.com) bằng tài khoản sao lưu, tạo một project (ví dụ `bao-long-sao-luu`).
    2. Bật **Google Drive API** cho project đó.
-   3. Ở **OAuth consent screen**: loại External, điền tên ứng dụng, rồi **Publish app** (In production). Để ở Testing thì quyền tự hết sau 7 ngày và sao lưu sẽ hỏng mỗi tuần. `drive.file` là quyền không nhạy cảm nên không phải chờ Google duyệt.
-   4. Ở **Credentials**: Create credentials → OAuth client ID → loại **Desktop app** → tải tệp JSON về.
-   5. Lưu tệp đó thành `%APPDATA%\TrungTam\google-oauth.json` trên máy host (Win+R, gõ `%APPDATA%\TrungTam`). Máy chủ chỉ đưa nó cho rclone lúc nối; Claude không đọc tệp này.
+   3. Mở **Google Auth Platform** (mục APIs & Services → OAuth consent screen cũng dẫn tới đó), bấm **Get started**: tên ứng dụng (ví dụ `Bao Long sao luu`), email hỗ trợ, đối tượng **External**, email liên hệ, rồi Create. Sang mục **Audience** bấm **Publish app** (trạng thái In production). Để ở Testing thì quyền tự hết sau 7 ngày và sao lưu sẽ hỏng mỗi tuần. `drive.file` là quyền không nhạy cảm nên không phải chờ Google duyệt.
+   4. Mục **Clients** → **Create client** → loại **Desktop app** → Create. **Tải JSON ngay trong hộp thoại vừa hiện**: Google chỉ cho xem và tải mã bí mật của client một lần, lúc tạo. Lỡ đóng thì mở client đó, thêm mã bí mật mới (Add secret) rồi tải lại.
+   5. Lưu tệp đó thành `%APPDATA%\TrungTam\google-oauth.json` trên máy host (Win+R, gõ `%APPDATA%\TrungTam`). Windows đang ẩn đuôi tệp thì chỉ gõ `google-oauth`, kẻo thành `google-oauth.json.json`. Máy chủ chỉ đưa nó cho rclone lúc nối; Claude không đọc tệp này.
+   6. Mở toà **Cloud** trên trang điều hành: thẻ phải ghi "Đã thấy ứng dụng Google riêng của công ty (google-oauth.json)" (máy chủ dò lại mỗi phút). Còn ghi "Chưa thấy" thì xem lại tên và chỗ để tệp, chưa nối vội.
 
 ## Nối Google Drive
 
