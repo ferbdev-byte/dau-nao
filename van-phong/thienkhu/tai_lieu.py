@@ -717,14 +717,16 @@ def _tu_hiem(c, tk):
     return [q.strip('"*') if ' ' not in q else q for q in ra]
 
 
-def tim(db, hoi, n=SO_KET_QUA):
+def tim(db, hoi, n=SO_KET_QUA, khu=None):
     """Tài liệu khớp nhất với câu hỏi. Mọi từ đều phải có; không ra gì thì nới thành có từ nào hay từ đó.
+    khu: chỉ tìm trong một khu (kho tri thức chỉ tìm tài liệu kéo từ Google Drive: 'drive').
 
     Trả về (danh sách, chắc): chắc là True khi mọi từ đều khớp và chỉ ra đúng một tài liệu."""
     du = tu_khoa(hoi)
     if not du:
         return [], False
     gon = [t for t in du if t not in DUNG_MEM] or du
+    loc, them = (' AND tl.khu = ?', (khu,)) if khu else ('', ())
     c = mo(db)
     try:
         hiem = _tu_hiem(c, gon)
@@ -733,7 +735,7 @@ def tim(db, hoi, n=SO_KET_QUA):
                 continue
             q = noi.join(t if t.startswith('"') else '"%s"*' % t for t in tk)
             rs = c.execute('SELECT ' + COT + ' FROM tim JOIN tl ON tl.id = tim.rowid '
-                           'WHERE tim MATCH ? ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0) LIMIT ?', (q, n)).fetchall()
+                           'WHERE tim MATCH ?' + loc + ' ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0) LIMIT ?', (q,) + them + (n,)).fetchall()
             if rs and not chat and len(tk) >= 3:
                 # nới thành "có từ nào hay từ đó" thì dễ vơ cả tài liệu chỉ dính một chữ thường gặp: giữ những tài liệu có từ một nửa số từ trở lên
                 can = (len(tk) + 1) // 2
@@ -756,7 +758,8 @@ def tim(db, hoi, n=SO_KET_QUA):
         khuc = ' '.join(str(hoi).split()).lower()
         if len(khuc) >= 3:
             mau = '%' + khuc.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
-            rs = c.execute('SELECT ' + COT + " FROM tl WHERE lower(ten) LIKE ? ESCAPE '\\' OR lower(nhan) LIKE ? ESCAPE '\\' ORDER BY mtime DESC LIMIT ?", (mau, mau, n)).fetchall()
+            rs = c.execute('SELECT ' + COT + " FROM tl WHERE (lower(ten) LIKE ? ESCAPE '\\' OR lower(nhan) LIKE ? ESCAPE '\\')" + loc + ' ORDER BY mtime DESC LIMIT ?',
+                           (mau, mau) + them + (n,)).fetchall()
             if rs:
                 ds = bo_trung([_dong(r) for r in rs])
                 return ds, len(ds) == 1

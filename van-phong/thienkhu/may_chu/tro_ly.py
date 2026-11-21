@@ -93,15 +93,25 @@ def tri_thuc_bat():
 
 
 def hoi_tri_thuc(q):
-    """Câu hỏi khớp tài liệu trong sổ mục lục: đầu não không công cụ trả lời chỉ từ bằng chứng (phiên bản theo File ID, ngăn, nội dung),
-    máy kiểm từng câu và ghi nguồn theo mã đã dẫn. None khi không khớp tài liệu nào (hỏi như cũ). Người hỏi là người điều hành."""
+    """Hỏi khi bật kho tri thức. Người hỏi là người điều hành. Không bao giờ trả None và không bao giờ quay về lối hỏi cũ (Claude tự đọc kho):
+    câu hỏi tổng hợp nhiều tài liệu → danh sách máy lập thẳng từ sổ phiên bản Drive (tri_thuc.liet_ke); câu hỏi về tài liệu cụ thể → đầu não không
+    công cụ trả lời chỉ từ bằng chứng (phiên bản theo File ID, ngăn, nội dung), máy kiểm từng câu và ghi nguồn theo mã đã dẫn; không có bằng chứng →
+    "chưa đủ dữ liệu". Mọi câu trả lời ghi dữ liệu Drive tính tới lượt kéo thành công nào."""
     try:
-        muc = tri_thuc.bang_chung(KHO, mc.tai_lieu.TL_DB, q)
+        du = tri_thuc.chu_du_lieu(KHO)
+        lk = tri_thuc.liet_ke(KHO, mc.tai_lieu.TL_DB, q)
+        if lk is not None:
+            emit('ask', 'Người điều hành hỏi kho tri thức (danh sách): “' + q[:80] + '”')
+            return {'answer': lk['chu'], 'tri_thuc': {'liet_ke': lk['dong'], 'loc': lk['loc'], 'tong': lk['tong']}}
+        ket = {}
+        muc = tri_thuc.bang_chung(KHO, mc.tai_lieu.TL_DB, q, ket=ket)
     except Exception:
         logerr()
-        return None
+        return {'error': 'Không chạy được kho tri thức trên máy host.'}
     if not muc:
-        return None
+        return {'answer': tri_thuc.CHUA_DU + '\n' + du, 'tri_thuc': {'bang_chung': [], 'kiem': None}}
+    if not os.path.exists(CLAUDE):
+        return {'error': 'Chưa tìm thấy Claude CLI trên máy host.'}
     if not asking.acquire(blocking=False):
         return {'error': 'Em đang trả lời một câu khác, chờ chút rồi hỏi lại.'}
     try:
@@ -128,9 +138,10 @@ def hoi_tri_thuc(q):
             chu += '\n\nMáy kiểm chưa đạt (' + '; '.join(canh) + '): đối chiếu tài liệu trước khi dùng.'
         if r['nguon']:
             chu += '\n\nNguồn (máy ghi theo mã bằng chứng):\n' + '\n'.join(r['nguon'])
-        luc, ma = r.get('keo') or (0, None)
-        chu += ('\nTài liệu Drive tính tới lượt kéo lúc %s%s.' % (time.strftime('%H:%M %d/%m/%Y', time.localtime(luc)), '' if ma == 0 else ' (lượt đó không xong)')
-                if luc else '\nChưa có lượt kéo Google Drive nào: chỉ có tài liệu đang có trên máy chủ.')
+        if ket.get('con') or ket.get('het'):
+            chu += ('\nCâu hỏi còn khớp %s tài liệu khác chưa được xét (mỗi câu chỉ xét %d tài liệu): hỏi cụ thể hơn, hoặc hỏi dạng danh sách để máy xét hết.'
+                    % (('%d' % ket['con']) if ket.get('con') and not ket.get('het') else 'thêm', tri_thuc.TOI_DA_HO_SO))
+        chu += '\n' + r.get('du_lieu', du)
         return {'answer': chu, 'tri_thuc': {'bang_chung': r['bang_chung'], 'kiem': k}}
     except Exception:
         logerr()
@@ -142,12 +153,10 @@ def hoi_tri_thuc(q):
 
 
 def ask(q):
+    if tri_thuc_bat():
+        return hoi_tri_thuc(q)        # bật kho tri thức: thiếu bằng chứng thì trả lời chưa đủ dữ liệu, không quay về lối hỏi cũ
     if not os.path.exists(CLAUDE):
         return {'error': 'Chưa tìm thấy Claude CLI trên máy host.'}
-    if tri_thuc_bat():
-        r = hoi_tri_thuc(q)
-        if r is not None:
-            return r
     if not ai_xin():
         return {'error': 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai hỏi lại, hoặc nâng tran_goi_ai trong cau-hinh.json.' % AI_TRAN}
     if not asking.acquire(blocking=False):
