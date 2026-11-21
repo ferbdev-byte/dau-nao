@@ -11,21 +11,48 @@ function calcLS(s){
   LS.brain={st:b.cli?'ready':'off',off:false,busy:b.busy,active:b.active,
     text:b.busy?'Đang trả lời người điều hành bằng Claude trên máy host':b.active?'Đang chạy một phiên Claude trong C:\\Kho':'Chờ lệnh',
     detail:b.cli?'Claude CLI đã cài trên máy host.'+(b.last?' Phiên gần nhất trong C:\\Kho: '+ago(b.last)+'.':' Chưa có phiên nào trong C:\\Kho.'):'Chưa tìm thấy Claude CLI trên máy host.'};
-  const k=s.backup;
-  /* toà Cloud là chỗ đăng nhập Google Drive: bấm nút thì trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập ở đó */
-  {const dn=k.noi==='dang-cho';
-    LS.cloud={st:k.cloud?(k.last?'ready':'wait'):dn?'wait':'off',pill:k.cloud?(k.last?'':'Đã nối'):dn?'Chờ đăng nhập':k.installed?'Chưa đăng nhập':'',
-      text:k.cloud?(k.last?'Nhận bản sao lưu gần nhất '+ago(k.last):'Đã nối Google Drive, chưa có bản sao lưu nào'):dn?'Đang chờ đăng nhập Google trên máy host':k.installed?'Chưa đăng nhập Google Drive':'Chưa cài rclone',
-      detail:k.cloud?'Google Drive đã nối. Máy chủ sao lưu kho lên đó lúc 22h mỗi ngày, và chỉ thấy những file do chính nó đưa lên.'
-        :dn?'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập rồi bấm cho phép. Quá 5 phút chưa xong thì máy chủ dừng chờ, bấm đăng nhập lại là được.'
-        :k.installed?'Bấm Đăng nhập Google Drive: trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập ở đó. Xong thì máy chủ sao lưu kho lên Drive lúc 22h mỗi ngày. Máy chủ không thấy mật khẩu, và chỉ thấy những file do chính nó đưa lên.'+(k.noi_loi?' Lần thử gần nhất: '+k.noi_loi:'')
+  const k=s.backup,dsl=k.dich||{},dc=dsl.cloud,gioSL=(s.conf&&s.conf.sao_luu)||'22:00',
+    hm=t=>{const d=new Date(t*1000);return p2(d.getHours())+':'+p2(d.getMinutes())+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)};
+  /* toà Cloud là chỗ đăng nhập Google Drive: bấm nút thì trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập ở đó.
+     Chỉ nối bằng ứng dụng Google riêng của công ty (google-oauth.json); nối xong còn phải tạo khoá mã hoá (k.ma_tt): Drive chỉ nhận dữ liệu đã mã hoá.
+     Mỗi nơi nhận có sổ riêng (k.dich): lần đạt, lần hỏng và vì sao, đã thử khôi phục chưa; sao lưu tự động chỉ chạy sau khi thử khôi phục đạt */
+  {const dn=k.noi==='dang-cho',goc=!!(k.goc||k.cloud),thieuKhoa=goc&&!k.cloud,banRo=k.ban_ro||[],
+    ud={dung:'Đã thấy ứng dụng Google riêng của công ty (google-oauth.json): lần nối sẽ dùng ứng dụng này.',
+      thieu:'Chưa có tệp ứng dụng Google riêng của công ty (%APPDATA%\\TrungTam\\google-oauth.json), nên chưa nối được: làm theo docs\\HUONG-DAN-SAO-LUU.md, mục Chuẩn bị.',
+      'sai-loai':'Tệp google-oauth.json không phải của loại ứng dụng Desktop app: tạo client loại Desktop app rồi tải lại JSON.',
+      hong:'Tệp google-oauth.json đọc không được hoặc thiếu client_id, client_secret: tải lại JSON từ Google Auth Platform.'}[k.ung_dung]||'',
+    kn=k.noi_luc?'Nối từ '+hm(k.noi_luc)+(k.truy_cap_ok?', vào được Drive lần gần nhất '+hm(k.truy_cap_ok)+(k.truy_cap_ok-k.noi_luc>=7.25*86400?
+      ' (đã qua mốc 7 ngày: ứng dụng Google không ở chế độ Testing)':' (chưa qua mốc 7 ngày của chế độ Testing)'):'')+'.'
+      +(k.noi_kiem&&k.noi_kiem.luc&&!k.noi_kiem.dat?' Lần hỏi Drive hằng ngày lúc '+hm(k.noi_kiem.luc)+' không đạt.':''):'',
+    khoa='Trên máy host mở cửa sổ cmd thường (không mở trong ứng dụng Claude), vào C:\\Kho\\_DAU-NAO và chạy: python cong-cu\\khoa-sao-luu.py tao. Máy sinh một khoá ngẫu nhiên và chỉ hiện trên màn hình đó: chép ra giấy cất két và vào trình quản lý mật khẩu, gõ lại để xác nhận. Mất khoá là mất mọi bản sao lưu trên Drive. Chi tiết: docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá.';
+    LS.cloud={st:k.cloud?(dc&&dc.ok&&dc.thu_dat&&!dc.hong_gan_nhat&&!banRo.length?'ready':'wait'):goc||dn?'wait':'off',
+      pill:k.cloud?(banRo.length?'Bản rõ':dc&&dc.hong_gan_nhat?'Lỗi':dc&&dc.ok?'':'Đã nối'):thieuKhoa?(k.ma_tt==='sai-loai'?'Sai loại':'Chưa có khoá'):dn?'Chờ đăng nhập':k.installed?'Chưa đăng nhập':'',
+      text:k.cloud?(banRo.length?'Gốc Drive có thư mục chép không mã hoá':dc&&dc.hong_gan_nhat?'Lần sao lưu gần nhất hỏng: '+dc.chu_loi:dc&&dc.ok?'Bản sao lưu đạt gần nhất '+ago(dc.ok):'Đã nối Google Drive, chưa có bản sao lưu nào')
+        :thieuKhoa?(k.ma_tt==='sai-loai'?'Remote mã hoá không phải loại crypt, chưa chép gì lên Drive':'Đã nối Google Drive, chưa tạo khoá mã hoá')
+        :dn?'Đang chờ đăng nhập Google trên máy host':k.installed?'Chưa đăng nhập Google Drive':'Chưa cài rclone',
+      detail:k.cloud?['Google Drive đã nối, mọi thứ chép lên đều được mã hoá trước. Quyền drive.file: máy chủ chỉ thấy và sửa được tệp do chính nó tạo trên tài khoản này.',
+          dc&&dc.ok?'Đạt gần nhất '+hm(dc.ok)+', chép '+dc.chep+' tệp.':'',dc&&dc.loi?'Hỏng gần nhất '+hm(dc.loi)+': '+dc.chu_loi+'.':'',
+          dc&&dc.giu_lai?dc.giu_lai+' tệp hay thư mục tên giống bí mật không được chép.':'',
+          k.thu&&k.thu.dich==='cloud'?'Thử khôi phục gần nhất '+hm(k.thu.luc)+': '+k.thu.chu+'.':dc&&dc.ok?'Chưa thử khôi phục.':'',
+          dc&&dc.lich&&k.tiep?'Lần tự động kế tiếp '+hm(k.tiep)+'.':'Sao lưu tự động lúc '+gioSL+' '+(k.tu_dong?'chờ thử khôi phục đạt.':dc&&dc.thu_dat?'đang tắt: bấm Bật sao lưu tự động.':'đang tắt; bật được sau khi thử khôi phục đạt.'),
+          kn,banRo.length?'Gốc Google Drive có thư mục chép KHÔNG mã hoá: '+banRo.join(', ')+'. Không phải do máy chủ bản này; xem docs\\SO-TAY-SU-CO.md.':'',
+          k.noi_voi==='chung'?'Đang nối qua ứng dụng chung của rclone, sắp bị Google ngừng: nên ngắt rồi nối lại bằng ứng dụng Google riêng của công ty.':''].filter(Boolean).join(' ')
+        :thieuKhoa?(k.ma_tt==='sai-loai'?'Đã nối Google Drive, nhưng remote mã hoá trong rclone không phải loại crypt, nên máy chủ không chép gì lên Drive. Tạo đúng bằng python cong-cu\\khoa-sao-luu.py tao (docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá).'
+          :'Đã nối Google Drive. Drive chỉ nhận dữ liệu đã mã hoá, nên chưa chép gì cho tới khi có khoá. '+khoa)+(kn?' '+kn:'')
+        :dn?'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Chọn tài khoản Google dành riêng cho sao lưu rồi bấm cho phép. Quá 5 phút chưa xong thì máy chủ dừng chờ, bấm đăng nhập lại là được.'
+        :k.installed?'Bấm Đăng nhập Google Drive: trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập bằng tài khoản Google dành riêng cho sao lưu. Máy chủ không thấy mật khẩu, và chỉ thấy những tệp do chính nó đưa lên. Nối xong chưa sao lưu gì: tạo khoá mã hoá, bấm Sao lưu ngay, rồi Thử khôi phục. '
+          +ud+(k.noi_loi?' Lần thử gần nhất: '+k.noi_loi:'')
         :LS.backup.detail};
-    const kh=[k.installed,k.cloud,k.noi,k.noi_link].join('|');
+    const coOk=Object.values(dsl).some(d=>d.ok),coThu=Object.values(dsl).some(d=>d.thu_dat),
+      tuDong=k.tu_dong?[['Tắt sao lưu tự động',()=>hostAct({do:'backup_tu_dong',bat:false},'backup')]]:coThu?[['Bật sao lưu tự động',()=>hostAct({do:'backup_tu_dong',bat:true},'backup')]]:[];
+    const kh=[k.installed,k.cloud,goc,k.noi,k.noi_link,k.tu_dong,coOk,coThu,!!(dc&&dc.ok),k.ma_tt,k.ung_dung].join('|');
     if(kh!==cloudKhoa){cloudKhoa=kh;const link=k.noi_link;
-      ACT.cloud=k.cloud?[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],['Ngắt Google Drive',ngatDrive]]
+      ACT.cloud=k.cloud?[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')]].concat(dc&&dc.ok?[['Thử khôi phục',()=>hostAct({do:'backup_thu',dich:'cloud'},'backup')]]:[],tuDong,[['Ngắt Google Drive',ngatDrive]])
+        :goc?[['Ngắt Google Drive',ngatDrive]]
         :dn?(link?[['Mở lại trang đăng nhập',()=>window.open(link,'_blank','noopener')]]:[])
-        :k.installed?[['Đăng nhập Google Drive',()=>hostAct({do:'cloud_noi'},'cloud')]]:[];
-      if(selected==='cloud')renderCard()}}
+        :k.installed&&k.ung_dung==='dung'?[['Đăng nhập Google Drive',()=>hostAct({do:'cloud_noi'},'cloud')]]:[];
+      ACT.backup=[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')]].concat(coOk?[['Thử khôi phục',()=>hostAct({do:'backup_thu'},'backup')]]:[],tuDong,[come('backup')]);
+      if(selected==='cloud'||selected==='backup')renderCard()}}
   /* phòng ban mô-đun: máy chủ đã soạn sẵn thẻ và danh sách lệnh, trang chỉ việc bày ra */
   phongLoc(s.phong).forEach(d=>{if(!E[d.ma]||!E[d.ma].dept)return;
     LS[d.ma]={st:d.st==='ready'||d.st==='wait'?d.st:'off',off:!!d.off,pill:String(d.pill||''),text:String(d.text||''),detail:String(d.detail||'')};ACT[d.ma]=lenhPhong(d)});
