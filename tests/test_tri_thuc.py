@@ -414,8 +414,8 @@ class TriThuc(_QuyenSach):
 
 
 class HoiClaudeTrenTrang(_QuyenSach):
-    """POST /api/ask của máy chủ thử: bật tri_thuc_hoi thì câu hỏi khớp tài liệu đi qua kho tri thức (đầu não không công cụ, nguồn do máy ghi);
-    tắt (mặc định), hay câu hỏi không khớp tài liệu nào, thì hỏi như cũ."""
+    """POST /api/ask của máy chủ thử, hai chế độ tách ở máy chủ. Hỏi tài liệu Drive (che_do 'tai-lieu'): kho tri thức (đầu não không công cụ,
+    nguồn do máy ghi), không có bằng chứng thì chưa đủ dữ liệu, kho tri thức tắt thì báo tắt. Hỏi hệ thống (mặc định): Claude chỉ đọc _DAU-NAO."""
 
     def setUp(self):
         super().setUp()
@@ -429,7 +429,8 @@ class HoiClaudeTrenTrang(_QuyenSach):
 
         class Ok:
             stdout, stderr, returncode = 'Trả lời kiểu cũ.'.encode('utf-8'), b'', 0
-        sp.run = lambda lenh, **k: (self.cu_cli.append(lenh), Ok())[1]
+        self.cu_k = []
+        sp.run = lambda lenh, **k: (self.cu_cli.append(lenh), self.cu_k.append(k), Ok())[2]
 
     def tearDown(self):
         srv.KHO, srv.TL_DB, srv.CLAUDE, srv.AI_FILE, srv.dau_nao_nghi, ai, self.sp.run, bat = self.cu
@@ -444,7 +445,7 @@ class HoiClaudeTrenTrang(_QuyenSach):
     def test_bat_thi_tra_loi_tu_bang_chung_kem_nguon(self):
         os.environ['DAUNAO_TRI_THUC'] = '1'
         self.tra = 'Báo giá mới nhất là phiên bản 3/3 sửa lúc 18/11/2026 15:10, tổng 1.164.000.000 đ, ngăn Đã xong, chưa phải đã duyệt [N3].'
-        ma, j = post('/api/ask', {'q': 'Báo giá mới nhất cho Minh Long là bao nhiêu?'})
+        ma, j = post('/api/ask', {'q': 'Báo giá mới nhất cho Minh Long là bao nhiêu?', 'che_do': 'tai-lieu'})
         self.assertEqual(ma, 200)
         self.assertTrue(j['answer'].startswith(self.tra), j)
         self.assertIn('\n\nNguồn (máy ghi theo mã bằng chứng):\n[N3] %s, phiên bản 3/3, File ID %s' % (dt.TEN_MOI, FID), j['answer'])
@@ -459,31 +460,60 @@ class HoiClaudeTrenTrang(_QuyenSach):
     def test_may_kiem_chua_dat_thi_bao_ngay_trong_cau_tra_loi(self):
         os.environ['DAUNAO_TRI_THUC'] = '1'
         self.tra = 'Tổng giá trị là 1.200.000.000 đ [N3].'
-        _ma, j = post('/api/ask', {'q': 'Báo giá mới nhất cho Minh Long là bao nhiêu?'})
+        _ma, j = post('/api/ask', {'q': 'Báo giá mới nhất cho Minh Long là bao nhiêu?', 'che_do': 'tai-lieu'})
         self.assertIn('Máy kiểm chưa đạt (con số không có trong tài liệu: 1200000000): đối chiếu tài liệu trước khi dùng.', j['answer'])
 
-    def test_tat_thi_hoi_nhu_cu_bat_thi_khong_bao_gio_quay_ve_loi_cu(self):
-        _ma, j = post('/api/ask', {'q': 'Báo giá mới nhất cho Minh Long là bao nhiêu?'})      # mặc định tắt
-        self.assertEqual((j, self.loi), ({'answer': 'Trả lời kiểu cũ.'}, []))
-        self.assertIn('--allowedTools', self.cu_cli[0])
+    def test_hai_che_do_tach_o_may_chu(self):
+        luat = '//' + self.kho[0].lower() + self.kho[2:].replace('\\', '/')             # luật quyền của Claude CLI cho kho của bài này
+        for bat in ('0', '1'):                                                                # bật hay tắt kho tri thức, Hỏi hệ thống vẫn như nhau
+            os.environ['DAUNAO_TRI_THUC'] = bat
+            for than in ({'q': 'Máy chủ hôm nay thế nào?'}, {'q': 'Máy chủ hôm nay thế nào?', 'che_do': 'he-thong'}):
+                _ma, j = post('/api/ask', than)
+                self.assertEqual(j, {'answer': 'Trả lời kiểu cũ.'}, (bat, than))
+            for lenh, k in zip(self.cu_cli, self.cu_k):
+                cho, cam = lenh[lenh.index('--allowedTools') + 1], lenh[lenh.index('--disallowedTools') + 1]
+                self.assertEqual(k['cwd'], os.path.join(self.kho, '_DAU-NAO'))                # thư mục làm việc là _DAU-NAO, --restricted: không đọc ra ngoài
+                self.assertIn('--restricted', lenh)
+                self.assertEqual(cho, 'Read(%s/_DAU-NAO/**),Glob' % luat)
+                self.assertNotIn('Read(%s/**)' % luat, cho)
+                for x in ('Luu-tru', 'Nhan-vien'):                                            # tài liệu Drive, thư mục nhân sự: cấm
+                    self.assertIn('Read(%s/%s/**)' % (luat, x), cam)
+                for x in ('_DAU-NAO/Cho-xoa/**', '_DAU-NAO/Nhat-ky/muc-luc*', '**/*cookie*'):
+                    self.assertIn('Read(%s/%s)' % (luat, x), cam)
+                self.assertNotIn(FID, k['input'].decode('utf-8'))
+            self.assertEqual(self.loi, [])                                                    # Hỏi hệ thống không bao giờ đi kho tri thức
+            self.cu_cli.clear()
+            self.cu_k.clear()
+        os.environ['DAUNAO_TRI_THUC'] = '0'
+        _ma, j = post('/api/ask', {'q': 'Báo giá Minh Long là bao nhiêu?', 'che_do': 'tai-lieu'})
+        self.assertIn('Kho tri thức đang tắt', j['error'])
+        self.assertEqual((self.cu_cli, self.loi), ([], []))                                  # tắt: không đi lối hỏi hệ thống để tự tìm file
+        ma, _j = post('/api/ask', {'q': 'x', 'che_do': 'doc-kho'})                          # chế độ lạ: từ chối, không đoán
+        self.assertEqual((ma, self.cu_cli), (400, []))
+        os.makedirs(os.path.join(self.kho, 'Tai lieu (cu)'))                                 # tên viết thành luật cấm không được: không gọi Claude
+        _ma, j = post('/api/ask', {'q': 'Máy chủ hôm nay thế nào?'})
+        self.assertIn('Chưa dựng được hàng rào đọc', j['error'])
+        self.assertEqual(self.cu_cli, [])
+
+    def test_hoi_tai_lieu_khong_bao_gio_quay_ve_loi_cu(self):
         os.environ['DAUNAO_TRI_THUC'] = '1'
         for q in ('zqxw vbnk plmr', 'Bao nhiêu?'):                                            # không khớp tài liệu nào; không nêu tài liệu nào
-            _ma, j = post('/api/ask', {'q': q})
+            _ma, j = post('/api/ask', {'q': q, 'che_do': 'tai-lieu'})
             self.assertTrue(j['answer'].startswith(tri_thuc.CHUA_DU), j)
             self.assertIn(tri_thuc.GIOI_HAN_KEO, j['answer'])
-        self.assertEqual((len(self.cu_cli), self.loi), (1, []))                              # không gọi Claude, không đi lối hỏi cũ (Claude tự đọc kho)
+        self.assertEqual((self.cu_cli, self.loi), ([], []))                                  # không gọi Claude, không đi lối Hỏi hệ thống (Claude tự đọc kho)
         cu = tri_thuc.bang_chung
         tri_thuc.bang_chung = lambda *a, **k: 1 / 0
         try:
-            _ma, j = post('/api/ask', {'q': 'Báo giá Minh Long'})                              # kho tri thức hỏng: báo lỗi, cũng không đi lối cũ
+            _ma, j = post('/api/ask', {'q': 'Báo giá Minh Long', 'che_do': 'tai-lieu'})      # kho tri thức hỏng: báo lỗi, cũng không đi lối khác
         finally:
             tri_thuc.bang_chung = cu
         self.assertIn('error', j)
-        self.assertEqual(len(self.cu_cli), 1)
+        self.assertEqual(self.cu_cli, [])
 
     def test_cau_tong_hop_tra_danh_sach_khong_qua_claude(self):
         os.environ['DAUNAO_TRI_THUC'] = '1'
-        _ma, j = post('/api/ask', {'q': 'Báo giá nào đã được duyệt?'})
+        _ma, j = post('/api/ask', {'q': 'Báo giá nào đã được duyệt?', 'che_do': 'tai-lieu'})
         self.assertTrue(j['answer'].startswith('Danh sách do máy lập thẳng từ sổ phiên bản Google Drive'), j)
         self.assertEqual([x['fid'] for x in j['tri_thuc']['liet_ke']], [FDUYET])
         self.assertIn(tri_thuc.GIOI_HAN_KEO, j['answer'])
@@ -503,7 +533,7 @@ class HoiClaudeTrenTrang(_QuyenSach):
         luot(self.kho, '2026-11-19 21:30', lam, {FDUYET: DUYET})
         tai_lieu.quet(self.kho, self.db)
         self.tra = 'Bản mới nhất là phiên bản 3/3, tổng 1.164.000.000 đ [N3].'
-        _ma, j = post('/api/ask', {'q': 'Báo giá Minh Long là bao nhiêu?'})
+        _ma, j = post('/api/ask', {'q': 'Báo giá Minh Long là bao nhiêu?', 'che_do': 'tai-lieu'})
         self.assertIn('chưa được xét (mỗi câu chỉ xét 4 tài liệu): hỏi cụ thể hơn, hoặc hỏi dạng danh sách để máy xét hết.', j['answer'])
         self.assertIn('Dữ liệu Drive tính tới lượt kéo thành công lúc 19/11/2026 21:30. Lượt kéo sau đó lúc 20/11/2026 21:30 không xong', j['answer'])
         self.assertNotIn('tính tới lượt kéo lúc 21:30 20/11/2026', j['answer'])              # lượt kéo hỏng không được tính là đã cập nhật

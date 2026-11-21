@@ -166,7 +166,7 @@ def may_chu_dien_tap(R, kho):
 
 
 def hoi_trang(goc, q, het_gio=420):
-    req = urllib.request.Request(goc + '/api/ask', data=json.dumps({'q': q}).encode('utf-8'),
+    req = urllib.request.Request(goc + '/api/ask', data=json.dumps({'q': q, 'che_do': 'tai-lieu'}).encode('utf-8'),     # Hỏi tài liệu Drive
                                  headers={'Content-Type': 'application/json', 'X-DauNao': '1'}, method='POST')
     with urllib.request.urlopen(req, timeout=het_gio) as r:
         return r.status, json.loads(r.read().decode('utf-8'))
@@ -318,7 +318,7 @@ def main():
             phan = chu.split('\n\nNguồn (máy ghi theo mã bằng chứng):\n')
             so = so_trong(phan[0].split('\n\nMáy kiểm chưa đạt')[0])
             ok = (ma == 200 and kiem.get('hop_le') and all(x in so for x in mong) and len(phan) == 2 and fid in phan[1] and 'Máy kiểm chưa đạt' not in chu
-                  and 'Tài liệu Drive tính tới lượt kéo lúc 21:30 19/11/2026.' in chu)
+                  and 'Dữ liệu Drive tính tới lượt kéo thành công lúc 19/11/2026 21:30.' in chu)
             if k == 'duyet':
                 ok = ok and {'N1', 'N4'} <= set(kiem.get('dan', []))
             if k in ('nguon', 'trong-ngay'):
@@ -387,7 +387,7 @@ def main():
             phan = chu.split('\n\nNguồn (máy ghi theo mã bằng chứng):\n')
             than = phan[0].split('\n\nMáy kiểm chưa đạt')[0]
             ok = (ma == 200 and kiem.get('hop_le') and all(x in so_trong(than) for x in mong) and len(phan) == 2 and 'Máy kiểm chưa đạt' not in chu
-                  and 'Tài liệu Drive tính tới lượt kéo lúc 21:30 20/11/2026.' in chu)
+                  and 'Dữ liệu Drive tính tới lượt kéo thành công lúc 20/11/2026 21:30.' in chu)
             if k == 'rut':
                 ok = ok and bc.get(fduyet) in kiem.get('dan', []) and 'rút' in than.lower()
             if k == 'hop-dong':

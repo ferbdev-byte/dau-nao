@@ -115,7 +115,7 @@ $('sk-dir').addEventListener('change',e=>upSkill(e.target.files));$('sk-files').
 /* ngắt Google Drive phải bấm hai lần trong sáu giây: một lần bấm nhầm không làm mất chỗ sao lưu */
 let cloudKhoa='',ngatLuc=0;
 function ngatDrive(){if(Date.now()-ngatLuc<6000){ngatLuc=0;hostAct({do:'cloud_ngat'},'cloud')}else{ngatLuc=Date.now();toast('Bấm Ngắt Google Drive lần nữa để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.')}}
-function liveReport(){if(asking)return;flare('report',1);askBrain('Tóm tắt các file mới hoặc được sửa trong 24 giờ qua trong kho, theo từng người, tối đa 5 dòng. Nếu không có file nào thì nói rõ.')}
+function liveReport(){if(asking)return;flare('report',1);askBrain('Đọc báo cáo mới nhất trong Bao-cao: tóm tắt các file mới hoặc được sửa trong 24 giờ qua, theo từng người, tối đa 5 dòng. Chưa có báo cáo thì nói rõ.','he-thong')}
 if(live){for(const k in ACT)delete ACT[k];
   Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
     report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],vault:[come('vault')],
@@ -123,7 +123,7 @@ if(live){for(const k in ACT)delete ACT[k];
   PHONG.forEach(d=>{ACT[d.ma]=lenhPhong(d)})}
 roomActs=r=>{
   const a=[['Hướng camera tới bàn này',()=>flyTo(r.id)]];
-  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Toà Điều hành về người này',()=>askBrain('Liệt kê các file mới nhất trong thư mục Nhan-vien\\'+r.staff+', tối đa 5 dòng, kèm thời gian sửa.')]);
+  if(live)a.push(['Mở thư mục này trên máy host',()=>hostAct({do:'open',target:'staff:'+r.staff},r.id)],['Hỏi Toà Điều hành về người này',()=>askBrain('Đọc báo cáo mới nhất trong Bao-cao: '+r.staff+' có những file mới hay vừa sửa nào, tối đa 5 dòng. Báo cáo không nhắc tới thì nói rõ.','he-thong')]);
   else{a.unshift(['Gửi một hồ sơ từ đây',()=>spawnDoc(r)]);a.push([r.online?'Cho nghỉ':'Gọi vào làm',()=>{r.manual=true;setOnline(r,!r.online);renderCard()}])}
   return a;
 };

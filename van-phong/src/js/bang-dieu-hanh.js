@@ -203,7 +203,7 @@ function diemTren(id){   /* chỗ của một phòng hay một bàn trên màn h
   entPos(id,tmpB);tmpB.y=2.4;tmpB.project(cam);if(tmpB.z>1)return null;
   const x=r.left+(tmpB.x+1)/2*r.width,y=r.top+(1-tmpB.y)/2*r.height;return x<r.left+8||x>r.right-8||y<r.top+8||y>r.bottom-8?null:{x,y}}
 /* nút ga đầu của đường việc trên trang Giao việc: việc qua quản lý thì ga kế hoạch, còn lại ga Chờ nhận. Chỉ hỏi thì không bay */
-function diemGa(){if(lenhKieu==='hoi')return null;const n=lenhKieu==='kh'&&!$('lon').hidden?$('lon').querySelector('.nut'):$('n-cho');if(!n||!n.offsetParent)return null;
+function diemGa(){if(lenhKieu==='hoi'||lenhKieu==='tl')return null;const n=lenhKieu==='kh'&&!$('lon').hidden?$('lon').querySelector('.nut'):$('n-cho');if(!n||!n.offsetParent)return null;
   const r=n.getBoundingClientRect();return r.bottom<0||r.top>innerHeight?null:{n,d:{x:r.left+r.width/2,y:r.top+r.height/2}}}
 function tiaLua(x,y){
   for(let i=0;i<14;i++){const e=document.createElement('i');e.className='tia';document.body.appendChild(e);
@@ -231,7 +231,8 @@ function bayPhieu(chu,id){
 /* ba cách gửi một việc: để quản lý chia, giao thẳng một người, hoặc chỉ hỏi. Chọn cách nào thì lời giải thích và chữ trên nút đổi theo */
 const KIEU={kh:['Giao cho quản lý','Quản lý chia việc, chọn người, duyệt theo điều lệ và soát kết quả. Việc ngoài điều lệ mới chuyển lên người điều hành.'],
   giao:['Giao việc','Một người làm trọn việc này. Chọn người, và chọn vai nếu chỉ trợ lý giữ vai đó được nhận.'],
-  hoi:['Gửi câu hỏi','Toà Điều hành trả lời ngay bên dưới, không giao cho ai.']};
+  hoi:['Hỏi hệ thống','Hỏi về máy chủ, đồng bộ, sao lưu, tiến độ, báo cáo. Toà Điều hành trả lời ngay bên dưới, không đọc tài liệu công việc.'],
+  tl:['Hỏi tài liệu Drive','Trả lời từ tài liệu Google Drive máy chủ đã kéo về, có nguồn từng câu. Không có bằng chứng thì báo chưa đủ dữ liệu.']};
 let lenhKieu='kh';
 function tenNut(){const r=R[quickWho.value];$('lenh-nut').textContent=lenhKieu==='giao'&&r?'Giao cho '+r.staff:KIEU[lenhKieu][0]}
 function datKieu(k){if(!KIEU[k])return;lenhKieu=k;const r=$('lenh-kieu').querySelector('input[value="'+k+'"]');if(r&&!r.checked)r.checked=true;
@@ -256,7 +257,7 @@ async function guiLenh(kieu){
     if(!t)return lenhLoi('Viết câu hỏi trước khi gửi.');
     if(t.length>300)return lenhLoi('Câu hỏi dài tối đa 300 ký tự.');
     if(asking)return lenhLoi('Toà Điều hành đang trả lời câu trước, chờ một chút.');
-    lenhXong('brain');askBrain(t)}
+    lenhXong('brain');askBrain(t,kieu==='tl'?'tai-lieu':'he-thong')}
 }
 $('lenh').addEventListener('submit',ev=>{ev.preventDefault();guiLenh(lenhKieu)});
 lenhIn.addEventListener('input',()=>{lenhErr.hidden=true;lenhIn.style.height='auto';lenhIn.style.height=Math.min(lenhIn.scrollHeight,260)+'px'});
