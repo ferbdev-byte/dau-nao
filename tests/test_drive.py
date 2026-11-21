@@ -11,6 +11,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
 
     T0 = time.mktime((2026, 11, 16, 10, 0, 0, 0, 0, -1))
     DRIVE_CHUNG = '0AbCdEfGhIjK12345'
+    UNG_DUNG = ('456-tailieu.apps.googleusercontent.com', 'GOCSPX-tl123456')        # ứng dụng Google riêng cho phần đọc tài liệu (giả)
 
     def setUp(self):
         self.goc, self.cu, self.xa = os.path.join(KHO, 'Luu-tru', '_Drive'), os.path.join(KHO, 'Luu-tru', '_Drive-cu'), os.path.join(TMP, 'drive-gia')
@@ -18,6 +19,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         for d in (self.goc, self.cu, self.xa, self.xa_cs, self.xa_tm, self.rut):
             shutil.rmtree(d, ignore_errors=True)
             self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(self.xa)                                                      # gốc "Drive của tôi" của tài khoản đọc tài liệu
         self.lenh, self.co, self.ma, self.mo, self.ma_thu = [], [False], [0], [], {}
 
     def goc_xa(self, lenh):
@@ -114,6 +116,8 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             thay_link('http://127.0.0.1:53682/auth?state=abc')
             self.co[0] = True
             return 0
+        k.setdefault('oauth', lambda: ('dung', self.UNG_DUNG))
+        k.setdefault('thu_muc_sao_luu', 'BaoLong-MaHoa')
         return phong_drive.TaiLieuDrive(KHO, rclone=lambda: 'rclone', co_remote=lambda: self.co[0], remote='tailieu', chay=self.rclone_gia, chay_noi=noi,
                                         chay_ra=k.pop('chay_ra', self.rclone_ra), gio=(21, 30), mo=self.mo.append, **k)
 
@@ -133,6 +137,26 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             time.sleep(0.01)
         return ph.kiem(tt, now)
 
+    def test_chi_dang_nhap_bang_ung_dung_rieng_va_khong_nhan_tai_khoan_sao_luu(self):
+        now = self.T0
+        for ud in ('thieu', 'sai-loai', 'hong', 'trung'):                            # chưa có ứng dụng riêng dùng được: không có nút, bấm cũng không chạy rclone
+            ph = self.phong(oauth=lambda ud=ud: (ud, None))
+            tt = ph.kiem(None, now)
+            the = ph.the(tt, now)
+            self.assertEqual((tt['ung_dung'], [x[0] for x in ph.lenh(tt)], the['text']), (ud, [], 'Chưa có ứng dụng Google riêng để đọc tài liệu'), ud)
+            self.assertIn(phong_drive.CHU_UNG_DUNG[ud], the['detail'])
+            self.assertEqual(ph.lam('noi', tt), {'error': phong_drive.CHU_UNG_DUNG[ud]})
+        self.assertEqual(self.lenh, [])
+        self.assertEqual(self.phong(oauth=None)._oauth_tt(), ('thieu', None))
+        self.assertEqual(self.phong(oauth=lambda: 1 / 0)._oauth_tt(), ('hong', None))
+        self.assertNotIn(self.UNG_DUNG[1], json.dumps([tt, ph.the(tt, now)]))               # mã bí mật không lên thẻ
+        os.makedirs(os.path.join(self.xa, 'BaoLong-MaHoa'))                          # gốc Drive có thư mục bản sao lưu mã hoá: đây là tài khoản sao lưu
+        ph = self.phong()
+        tt = self.dang_nhap(ph, now)
+        self.assertEqual(self.lenh[-1], ['rclone', 'config', 'delete', 'tailieu'])     # bỏ đúng mục đăng nhập vừa tạo của phòng này
+        self.assertEqual((tt['noi'], [x[0] for x in ph.lenh(tt)]), (False, ['noi']))
+        self.assertIn('là tài khoản sao lưu', ph.the(tt, now)['detail'])
+
     def test_dang_nhap_rieng_chi_doc_chon_thu_muc_roi_moi_dem_keo_mot_lan(self):
         ph, now = self.phong(), self.T0
         tt = ph.kiem(None, now)
@@ -142,7 +166,9 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             if not ph._noi_khoa.locked():
                 break
             time.sleep(0.01)
-        self.assertEqual(self.lenh[:2], [['rclone', 'config', 'create', 'tailieu', 'drive', 'scope=drive.readonly'], ['rclone', 'lsd', 'tailieu:']])   # lần đăng nhập riêng, chỉ xin quyền đọc
+        self.assertEqual(self.lenh[:2], [['rclone', 'config', 'create', 'tailieu', 'drive', 'scope=drive.readonly', 'client_id=' + self.UNG_DUNG[0],
+                                          'client_secret=' + self.UNG_DUNG[1]],                                     # lần đăng nhập riêng, chỉ đọc, ứng dụng riêng
+                                         ['rclone', 'lsjson', 'tailieu:', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts']])   # đọc được, không phải tài khoản sao lưu
         tt = ph.kiem(tt, now)
         self.assertEqual((ph.the(tt, now)['pill'], [x[0] for x in ph.lenh(tt)]), ('Chưa chọn thư mục', ['chon', 'ngat']))
         self.assertIn('dấu ;', [x for x in ph.lenh(tt) if x[0] == 'chon'][0][2])

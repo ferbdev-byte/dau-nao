@@ -115,15 +115,16 @@ def truoc_chep():
 
 
 GOOGLE_OAUTH = os.path.join(CONF_DIR, 'google-oauth.json')   # ứng dụng Google riêng của công ty (loại Desktop app), người điều hành tải từ Google Cloud; ngoài kho, ngoài git
+GOOGLE_OAUTH_TL = os.path.join(CONF_DIR, 'google-oauth-tai-lieu.json')   # ứng dụng Google riêng cho phần ĐỌC tài liệu (phòng Tài Liệu Drive): project khác, tài khoản khác
 SL_SO = os.path.join(LOG_DIR, 'sao-luu.json')                 # sổ từng lượt sao lưu và thử khôi phục: không có bí mật, nằm trong kho để được sao lưu cùng
 
 
-def google_oauth_tt():
-    """Tình trạng tệp ứng dụng Google riêng của công ty, và (client_id, client_secret) khi dùng được:
+def google_oauth_tt(p=None):
+    """Tình trạng tệp ứng dụng Google riêng của công ty (mặc định tệp của phần sao lưu), và (client_id, client_secret) khi dùng được:
     ('dung', cặp mã), ('thieu', None) chưa có tệp, ('sai-loai', None) tệp của loại khác Desktop app (Web application, tài khoản dịch vụ),
     ('hong', None) đọc không được hay thiếu trường. Cặp mã chỉ đưa cho rclone lúc nối; không ghi vào nhật ký, không lên trang."""
     try:
-        with open(GOOGLE_OAUTH, encoding='utf-8-sig') as f:
+        with open(p or GOOGLE_OAUTH, encoding='utf-8-sig') as f:
             j = json.load(f)
     except FileNotFoundError:
         return 'thieu', None
@@ -143,6 +144,14 @@ def google_oauth_tt():
 def google_oauth():
     """(client_id, client_secret) của ứng dụng Google riêng khi tệp dùng được, không thì None."""
     return google_oauth_tt()[1]
+
+
+def google_oauth_tl_tt():
+    """Tình trạng ứng dụng Google riêng cho phần đọc tài liệu, như google_oauth_tt; thêm ('trung', None) khi tệp này mang cùng client_id với ứng dụng
+    sao lưu: hai phần phải là hai ứng dụng khác nhau (ứng dụng sao lưu chỉ có quyền drive.file, tài khoản sao lưu không dùng để đọc tài liệu)."""
+    tt, cap = google_oauth_tt(GOOGLE_OAUTH_TL)
+    sl = google_oauth_tt()[1]
+    return ('trung', None) if cap and sl and cap[0] == sl[0] else (tt, cap)
 
 
 def _con_song(pid):
