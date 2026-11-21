@@ -23,8 +23,11 @@ Link của file nằm ngoài các thư mục đã chọn thì không lấy, kể
 những gì công ty đã để trong thư mục chung.
 
 Quyền. Phần sao lưu của phòng Sao Lưu đăng nhập Google với quyền hẹp nhất (chỉ thấy file do chính nó tạo), nên không đọc được tài liệu của công ty.
-Phòng này dùng một lần đăng nhập riêng, chỉ đọc (scope drive.readonly), cất dưới một tên remote khác. Người điều hành tự đăng nhập trong trình
-duyệt trên máy chủ; phòng không thấy mật khẩu hay mã truy cập (rclone tự cất trong file cấu hình của nó, ngoài kho) và không đọc file đó.
+Phòng này dùng một lần đăng nhập riêng, chỉ đọc (scope drive.readonly), cất dưới một tên remote khác, và chỉ bằng ứng dụng Google riêng của công ty
+cho phần đọc tài liệu (%APPDATA%\\TrungTam\\google-oauth-tai-lieu.json, loại Desktop app, project khác với ứng dụng sao lưu; cùng client_id với
+ứng dụng sao lưu thì không nhận). Không dùng ứng dụng chung của rclone. Tài khoản vừa đăng nhập mà có thư mục bản sao lưu mã hoá ở gốc Drive là
+tài khoản sao lưu: phòng bỏ lần đăng nhập đó. Người điều hành tự đăng nhập trong trình duyệt trên máy chủ; phòng không thấy mật khẩu hay mã truy cập
+(rclone tự cất trong file cấu hình của nó, ngoài kho) và không đọc file đó. Hướng dẫn: docs/HUONG-DAN-DRIVE-TAI-LIEU.md.
 
 Nhân sự làm trên Drive. Mỗi người một thư mục con trong thư mục công ty (công ty làm chủ, chia sẻ quyền sửa cho Gmail của người đó). Tài khoản
 Gmail thường thì người tạo file vẫn xoá được file của mình, nên mỗi lượt máy so mã Drive với lượt trước: thư mục con nào mất từ NGUONG_MAT file
@@ -66,6 +69,13 @@ LINK_GIU = 120               # kết quả một lần lấy theo link dùng l�
 _MA_DRIVE = re.compile(r'^[A-Za-z0-9_\-]{10,100}$')
 _DAC_BIET = '<>:"|?*\\'
 RUT = '_Drive-rut'
+UNG_DUNG = 'google-oauth-tai-lieu.json'
+CHU_UNG_DUNG = {     # lời trên thẻ theo tình trạng ứng dụng Google riêng cho phần đọc tài liệu (không bao giờ có mã hay tên tài khoản)
+    'dung': 'Đã thấy ứng dụng Google riêng cho phần đọc tài liệu (%s).' % UNG_DUNG,
+    'thieu': 'Chưa có ứng dụng Google riêng cho phần đọc tài liệu (%%APPDATA%%\\TrungTam\\%s), nên chưa đăng nhập được. Xem docs\\HUONG-DAN-DRIVE-TAI-LIEU.md.' % UNG_DUNG,
+    'sai-loai': 'Tệp %s không phải loại Desktop app: tạo client loại Desktop app rồi tải lại JSON.' % UNG_DUNG,
+    'hong': 'Tệp %s đọc không được hoặc thiếu client_id, client_secret: tải lại JSON từ Google Auth Platform.' % UNG_DUNG,
+    'trung': 'Tệp %s đang là ứng dụng của phần sao lưu. Phần đọc tài liệu phải dùng một ứng dụng riêng, ở project khác.' % UNG_DUNG}
 RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file ...
 RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
@@ -170,7 +180,10 @@ class TaiLieuDrive(Phong):
                'file bị xoá hay sửa trên Drive thì công ty vẫn còn bản')
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
-                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False):
+                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu=''):
+        # oauth(): (tình trạng, (client_id, client_secret) hay None) của ứng dụng Google riêng cho phần đọc tài liệu: 'dung', 'thieu', 'sai-loai', 'hong',
+        # 'trung' (trùng ứng dụng sao lưu). Chỉ 'dung' mới đăng nhập được. thu_muc_sao_luu: tên thư mục bản sao lưu mã hoá ở gốc Drive của tài khoản sao lưu.
+        self.oauth, self.thu_muc_sao_luu = oauth, thu_muc_sao_luu
         # rclone(): đường dẫn rclone hoặc None; co_remote(): đã đăng nhập phần đọc tài liệu chưa; chay(lệnh, hết giờ) → mã thoát;
         # chay_ra(lệnh, hết giờ) → (mã thoát, chữ rclone in ra): đọc danh sách file kèm mã Drive, danh sách Drive dùng chung;
         # chay_noi(lệnh, hết giờ, thay_link) → mã thoát, gọi thay_link(đường link) khi rclone in link đăng nhập; mo(đường dẫn hoặc link): mở trên màn hình máy chủ
@@ -579,7 +592,8 @@ class TaiLieuDrive(Phong):
             self._dem = (sum(dem_tep(d) for d in dich if os.path.isdir(d)), dem_tep(hom_nay) if os.path.isdir(hom_nay) else 0)
             self._ngay = nay
         lan = so['lan']
-        return {'rclone': bool(rc), 'noi': co, 'cho_noi': self._noi['tt'] == 'dang-cho', 'loi_noi': self._noi['loi'][:160], 'chon': bool(so['nguon']),
+        return {'rclone': bool(rc), 'noi': co, 'ung_dung': self._oauth_tt()[0], 'cho_noi': self._noi['tt'] == 'dang-cho', 'loi_noi': self._noi['loi'][:200],
+                'chon': bool(so['nguon']),
                 'so_nguon': len(so['nguon']), 'dang': self._keo.locked(), 'lan': lan['luc'], 'ma': lan['ma'], 'tong': self._dem[0], 'cu': self._dem[1],
                 'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()), 'rut_cho': len(so['rut_cho']),
                 'rut_luc': so['rut_lan']['luc'], 'rut_so': so['rut_lan']['so'],
@@ -672,11 +686,14 @@ class TaiLieuDrive(Phong):
         if not tt.get('rclone'):
             return {'st': 'off', 'off': True, 'pill': 'Chưa cài', 'text': 'Máy chủ chưa có rclone', 'detail': 'Chưa cài rclone trên máy host nên chưa kéo được tài liệu từ Google Drive. Xem docs\\HUONG-DAN-SAO-LUU.md.'}
         if not tt.get('noi'):
-            cho = tt.get('cho_noi')
+            cho, ud = tt.get('cho_noi'), tt.get('ung_dung') or 'thieu'
+            if ud != 'dung' and not cho:
+                return {'st': 'wait', 'off': False, 'pill': 'Chưa đăng nhập', 'text': 'Chưa có ứng dụng Google riêng để đọc tài liệu',
+                        'detail': ((tt.get('loi_noi') + ' ') if tt.get('loi_noi') else '') + CHU_UNG_DUNG.get(ud, CHU_UNG_DUNG['thieu']) + chung}
             return {'st': 'wait', 'off': False, 'pill': 'Chờ đăng nhập' if cho else 'Chưa đăng nhập', 'text': 'Đang chờ đăng nhập Google trong trình duyệt trên máy host' if cho else 'Chưa đăng nhập Google để đọc tài liệu',
-                    'detail': ((tt.get('loi_noi') + ' ') if tt.get('loi_noi') else '') + 'Phần sao lưu chỉ thấy file do chính nó tạo, nên đọc tài liệu của công ty cần một lần đăng nhập riêng, '
-                              'chỉ đọc. Bấm nút đăng nhập, trình duyệt trên máy host mở trang của Google; người điều hành tự đăng nhập bằng tài khoản Google thấy được tài liệu của công ty. '
-                              'Máy chủ không thấy mật khẩu.' + chung}
+                    'detail': ((tt.get('loi_noi') + ' ') if tt.get('loi_noi') else '') + CHU_UNG_DUNG['dung'] + ' Phần sao lưu chỉ thấy file do chính nó tạo, nên đọc tài liệu '
+                              'của công ty cần một lần đăng nhập riêng, chỉ đọc. Bấm nút đăng nhập, trình duyệt trên máy host mở trang của Google; người điều hành tự đăng nhập bằng '
+                              'tài khoản đọc tài liệu của công ty (không dùng tài khoản sao lưu). Máy chủ không thấy mật khẩu.' + chung}
         if not tt.get('chon'):
             return {'st': 'wait', 'off': False, 'pill': 'Chưa chọn thư mục', 'text': 'Chưa chọn thư mục Drive của công ty',
                     'detail': 'Đã đăng nhập Google. Bấm "Chọn thư mục Drive" rồi gõ tên thư mục chứa tài liệu của công ty; nhiều thư mục thì cách nhau bằng dấu chấm phẩy. '
@@ -746,18 +763,40 @@ class TaiLieuDrive(Phong):
         if not tt.get('rclone'):
             return []
         if not tt.get('noi'):
-            return ([('noi', 'Đăng nhập Google để đọc tài liệu')] if self.chay_noi else []) + ([('mo-link', 'Mở lại trang đăng nhập')] if tt.get('cho_noi') and self.mo else [])
+            return ([('noi', 'Đăng nhập Google để đọc tài liệu')] if self.chay_noi and tt.get('ung_dung') == 'dung' else []) + (
+                [('mo-link', 'Mở lại trang đăng nhập')] if tt.get('cho_noi') and self.mo else [])
         chon = [('chon', 'Chọn thư mục Drive', 'Gõ tên thư mục trên Google Drive chứa tài liệu của công ty (nhiều thư mục thì cách nhau bằng dấu ;):')]
         return ([('keo', 'Kéo về ngay')] if tt.get('chon') and not tt.get('dang') else []) + ([('mo', 'Mở thư mục đã kéo về')] if tt.get('co_dich') and self.mo else []) + (
             [('nhan-ten', 'Nhận tên mới của thư mục Drive')] if tt.get('doi_ten') else []) + ([('rut', 'Rút theo Drive')] if tt.get('rut_cho') else []) + chon + [('ngat', 'Ngắt phần đọc tài liệu')]
 
-    def _dang_nhap(self, rc):
+    def _oauth_tt(self):
+        """(tình trạng, (client_id, client_secret) hay None) của ứng dụng Google riêng cho phần đọc tài liệu; không có hàm oauth thì như chưa có tệp."""
+        try:
+            kq = self.oauth() if self.oauth else None
+        except Exception:
+            self.bao_loi()
+            return 'hong', None
+        if isinstance(kq, tuple) and len(kq) == 2 and kq[0] in CHU_UNG_DUNG:
+            return (kq[0], kq[1]) if kq[0] != 'dung' or (isinstance(kq[1], tuple) and len(kq[1]) == 2) else ('hong', None)
+        return 'thieu', None
+
+    def _dang_nhap(self, rc, ung_dung):
         loi = ''
         try:
-            ma = self.chay_noi([rc, 'config', 'create', self.remote, 'drive', 'scope=drive.readonly'], HAN_DANG_NHAP, lambda u: self._noi.update(link=str(u)[:200]))
+            ma = self.chay_noi([rc, 'config', 'create', self.remote, 'drive', 'scope=drive.readonly', 'client_id=' + ung_dung[0], 'client_secret=' + ung_dung[1]],
+                               HAN_DANG_NHAP, lambda u: self._noi.update(link=str(u)[:200]))
             if ma != 0:
                 loi = 'rclone không nối được Google Drive (mã %d).' % ma
-            elif self.chay([rc, 'lsd', self.remote + ':'], 60) != 0:        # hỏi Drive một lần: mã truy cập dùng được thật
+            elif self.chay_ra:                  # hỏi Drive một lần: mã truy cập dùng được thật, và đây không phải tài khoản sao lưu
+                ma, ra = self._chay_ra(self.lenh_thu_muc(rc, {'duong': '', 'noi': 'toi'}), 60)
+                j = self._json(ra) if ma == 0 else None
+                if not isinstance(j, list):
+                    loi = 'Đăng nhập xong nhưng chưa đọc được Google Drive. Thử đăng nhập lại.'
+                elif self.thu_muc_sao_luu and any(isinstance(x, dict) and x.get('IsDir') and x.get('Name') == self.thu_muc_sao_luu for x in j):
+                    self.chay([rc, 'config', 'delete', self.remote], 60)       # chỉ bỏ mục đăng nhập vừa tạo của phòng này
+                    loi = ('Tài khoản vừa đăng nhập là tài khoản sao lưu (gốc Drive có thư mục %s). Phần đọc tài liệu không dùng tài khoản sao lưu nên máy đã bỏ '
+                           'lần đăng nhập này. Đăng nhập lại bằng tài khoản đọc tài liệu của công ty.' % self.thu_muc_sao_luu)
+            elif self.chay([rc, 'lsd', self.remote + ':'], 60) != 0:
                 loi = 'Đăng nhập xong nhưng chưa đọc được Google Drive. Thử đăng nhập lại.'
         except Exception as e:
             if type(e).__name__ == 'TimeoutExpired':
@@ -774,11 +813,15 @@ class TaiLieuDrive(Phong):
         if not rc:
             return {'error': 'Máy chủ chưa có rclone.'}
         if lenh == 'noi' and self.chay_noi:
+            ud, cap = self._oauth_tt()
+            if ud != 'dung':
+                return {'error': CHU_UNG_DUNG.get(ud, CHU_UNG_DUNG['thieu'])}
             if not self._noi_khoa.acquire(blocking=False):
                 return {'error': 'Đang chờ đăng nhập Google trong trình duyệt trên máy host. Đăng nhập cho xong, hoặc chờ %d phút rồi bấm lại.' % (HAN_DANG_NHAP // 60)}
             self._noi = {'tt': 'dang-cho', 'loi': '', 'link': ''}
-            threading.Thread(target=self._dang_nhap, args=(rc,), daemon=True).start()
-            return {'msg': 'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập bằng tài khoản Google thấy được tài liệu của công ty; phần này chỉ xin quyền đọc.', 'hoi_ngay': True}
+            threading.Thread(target=self._dang_nhap, args=(rc, cap), daemon=True).start()
+            return {'msg': 'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Đăng nhập bằng tài khoản đọc tài liệu của công ty (không dùng tài khoản sao lưu); '
+                           'phần này chỉ xin quyền đọc.', 'hoi_ngay': True}
         if lenh == 'mo-link' and self.mo:
             if not self._noi.get('link'):
                 return {'error': 'Chưa có trang đăng nhập nào đang chờ. Bấm đăng nhập lại.'}
