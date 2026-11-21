@@ -4,6 +4,7 @@ tải kỹ năng chung; vòng nhịp của đầu não.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+from thienkhu import tri_thuc  # noqa: E402  (kho tri thức: hỏi tài liệu Drive theo phiên bản, có dẫn nguồn)
 
 
 def brain_loop():
@@ -86,9 +87,67 @@ def ai_xem():
         return {'so': AI['so'] if nay else 0, 'tran': AI_TRAN, 'ten': AI['ten'] if nay else 0, 'tran_ten': TL_TRAN}
 
 
+def tri_thuc_bat():
+    """Hỏi Claude dùng kho tri thức: cau-hinh.json tri_thuc_hoi = "1" hay biến DAUNAO_TRI_THUC=1. Mặc định tắt: hỏi như cũ."""
+    return str(conf('tri_thuc_hoi', 'DAUNAO_TRI_THUC', '0')).strip() == '1'
+
+
+def hoi_tri_thuc(q):
+    """Câu hỏi khớp tài liệu trong sổ mục lục: đầu não không công cụ trả lời chỉ từ bằng chứng (phiên bản theo File ID, ngăn, nội dung),
+    máy kiểm từng câu và ghi nguồn theo mã đã dẫn. None khi không khớp tài liệu nào (hỏi như cũ). Người hỏi là người điều hành."""
+    try:
+        muc = tri_thuc.bang_chung(KHO, mc.tai_lieu.TL_DB, q)
+    except Exception:
+        logerr()
+        return None
+    if not muc:
+        return None
+    if not asking.acquire(blocking=False):
+        return {'error': 'Em đang trả lời một câu khác, chờ chút rồi hỏi lại.'}
+    try:
+        with lock:
+            snap['brain']['busy'] = True
+        emit('ask', 'Người điều hành hỏi kho tri thức: “' + q[:80] + '”')
+        r = tri_thuc.hoi(KHO, mc.tai_lieu.TL_DB, q, lambda loi: dau_nao_nghi(loi, doc_kho=False, het_gio=240), muc=muc)
+        if not r['tra_loi']:
+            return {'error': r['loi'] or 'Claude trên máy host không trả lời được câu này.'}
+        k = r['kiem']
+        canh = []
+        if k['thieu_dan']:
+            canh.append('%d câu có số liệu hay trạng thái mà không dẫn bằng chứng' % len(k['thieu_dan']))
+        if k['so_khong_co']:
+            canh.append('con số không có trong tài liệu: ' + ', '.join(k['so_khong_co'][:5]))
+        if k['so_sai_nguon']:
+            canh.append('con số dẫn sai phiên bản: ' + ', '.join(k['so_sai_nguon'][:5]))
+        if k['ma_la']:
+            canh.append('mã bằng chứng không có thật: ' + ', '.join(k['ma_la']))
+        if not k['dan']:
+            canh.append('câu trả lời không dẫn bằng chứng nào')
+        chu = r['tra_loi'][:2000]
+        if canh:
+            chu += '\n\nMáy kiểm chưa đạt (' + '; '.join(canh) + '): đối chiếu tài liệu trước khi dùng.'
+        if r['nguon']:
+            chu += '\n\nNguồn (máy ghi theo mã bằng chứng):\n' + '\n'.join(r['nguon'])
+        luc, ma = r.get('keo') or (0, None)
+        chu += ('\nTài liệu Drive tính tới lượt kéo lúc %s%s.' % (time.strftime('%H:%M %d/%m/%Y', time.localtime(luc)), '' if ma == 0 else ' (lượt đó không xong)')
+                if luc else '\nChưa có lượt kéo Google Drive nào: chỉ có tài liệu đang có trên máy chủ.')
+        return {'answer': chu, 'tri_thuc': {'bang_chung': r['bang_chung'], 'kiem': k}}
+    except Exception:
+        logerr()
+        return {'error': 'Không chạy được kho tri thức trên máy host.'}
+    finally:
+        with lock:
+            snap['brain']['busy'] = False
+        asking.release()
+
+
 def ask(q):
     if not os.path.exists(CLAUDE):
         return {'error': 'Chưa tìm thấy Claude CLI trên máy host.'}
+    if tri_thuc_bat():
+        r = hoi_tri_thuc(q)
+        if r is not None:
+            return r
     if not ai_xin():
         return {'error': 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai hỏi lại, hoặc nâng tran_goi_ai trong cau-hinh.json.' % AI_TRAN}
     if not asking.acquire(blocking=False):
