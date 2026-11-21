@@ -561,6 +561,24 @@ class SaoLuuMayChu(unittest.TestCase):
         viet(p, 'không phải json')
         self.assertEqual(srv.google_oauth_tt(), ('hong', None))
 
+    def test_ung_dung_doc_tai_lieu_tach_khoi_ung_dung_sao_luu(self):
+        p, ptl = srv.GOOGLE_OAUTH, srv.GOOGLE_OAUTH_TL
+        self.assertNotEqual(os.path.normcase(p), os.path.normcase(ptl))
+        for x in (p, ptl):
+            self.addCleanup(lambda x=x: os.path.exists(x) and os.remove(x))
+        self.assertEqual(srv.google_oauth_tl_tt(), ('thieu', None))
+        viet(p, json.dumps({'installed': {'client_id': '123-abc.apps.googleusercontent.com', 'client_secret': 'GOCSPX-thu12345'}}))
+        self.assertEqual(srv.google_oauth_tl_tt(), ('thieu', None))                       # có ứng dụng sao lưu không có nghĩa là có ứng dụng đọc tài liệu
+        viet(ptl, json.dumps({'installed': {'client_id': '123-abc.apps.googleusercontent.com', 'client_secret': 'GOCSPX-thu12345'}}))
+        self.assertEqual(srv.google_oauth_tl_tt(), ('trung', None))                       # chép tệp sao lưu sang: không nhận
+        viet(ptl, json.dumps({'installed': {'client_id': '456-tailieu.apps.googleusercontent.com', 'client_secret': 'GOCSPX-tl123456'}}))
+        self.assertEqual(srv.google_oauth_tl_tt(), ('dung', ('456-tailieu.apps.googleusercontent.com', 'GOCSPX-tl123456')))
+        self.assertEqual(srv.google_oauth_tt(), KHOA_THU)                                 # phần sao lưu vẫn đọc đúng tệp của nó
+        viet(ptl, json.dumps({'web': {'client_id': '456-tailieu.apps.googleusercontent.com', 'client_secret': 'GOCSPX-tl123456'}}))
+        self.assertEqual(srv.google_oauth_tl_tt(), ('sai-loai', None))
+        ph = next(x for x in mc.phong.PHONG if x.ma == 'drive')
+        self.assertEqual((ph.thu_muc_sao_luu, ph._oauth_tt()), (srv.THU_MUC_MA, ('sai-loai', None)))   # phòng Tài Liệu Drive của máy chủ đọc đúng tệp này
+
     def test_tim_cau_hinh_rclone_lac_cho_khong_doc_noi_dung(self):
         la = os.environ['LOCALAPPDATA']
         ao = os.path.join(la, 'Packages', 'Claude_thu', 'LocalCache', 'Roaming', 'rclone', 'rclone.conf')

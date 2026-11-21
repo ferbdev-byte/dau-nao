@@ -15,7 +15,8 @@ PHONG = phong.hop_le([
     TaiLieuDrive(KHO, rclone=lambda: mc.sao_luu.find_rclone(), co_remote=lambda: mc.sao_luu.rclone_co(REMOTE_TL), remote=REMOTE_TL, chay=lambda lenh, het_gio: mc.sao_luu._chay_rclone(lenh, het_gio),
                  chay_noi=lambda lenh, het_gio, thay_link: mc.sao_luu._chay_noi(lenh, het_gio, thay_link), chay_ra=lambda lenh, het_gio: mc.sao_luu._chay_rclone_ra(lenh, het_gio),
                  gio=DRIVE_AT, lap=DRIVE_LAP, gio_lam=DRIVE_GIO_LAM, mo=lambda p: mc.so_sach.mo_thu_muc(p),
-                 nhat_ky=os.path.join(os.path.dirname(RCLONE_LOG), 'drive.log'), bao_loi=lambda: logerr()),     # Drive công ty là chỗ làm việc hằng ngày: không thôi kéo khi drive_xong
+                 nhat_ky=os.path.join(os.path.dirname(RCLONE_LOG), 'drive.log'), bao_loi=lambda: logerr(),     # Drive công ty là chỗ làm việc hằng ngày: không thôi kéo khi drive_xong
+                 oauth=lambda: mc.sao_luu.google_oauth_tl_tt(), thu_muc_sao_luu=THU_MUC_MA),     # ứng dụng Google riêng cho phần đọc tài liệu; không nhận tài khoản sao lưu
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")

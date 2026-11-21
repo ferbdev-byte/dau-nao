@@ -1,0 +1,33 @@
+# Nối Google Drive tài liệu (chỉ đọc)
+
+Toà **Tài Liệu Drive** (`van-phong/thienkhu/phong/drive.py`) kéo tài liệu nhân sự làm trên Google Drive về máy chủ, một chiều, chỉ đọc. Kho tri thức đọc từ đó. Phần này tách hẳn khỏi sao lưu:
+
+| | Sao lưu | Đọc tài liệu |
+|---|---|---|
+| Tài khoản Google | Tài khoản sao lưu riêng | Tài khoản đọc tài liệu riêng (không phải tài khoản sao lưu, không phải tài khoản của một nhân sự) |
+| Project Google Cloud | `bao-long-sao-luu` | Project khác, ví dụ `bao-long-tai-lieu` |
+| Tệp ứng dụng trên host | `%APPDATA%\TrungTam\google-oauth.json` | `%APPDATA%\TrungTam\google-oauth-tai-lieu.json` |
+| Quyền | `drive.file` (chỉ tệp nó tạo) | `drive.readonly` (đọc mọi thứ tài khoản đó thấy) |
+
+Máy chủ không đăng nhập phần đọc tài liệu khi chưa có tệp ứng dụng riêng, khi tệp đó trùng ứng dụng sao lưu, hay khi tài khoản vừa đăng nhập có thư mục `BaoLong-MaHoa` ở gốc Drive (là tài khoản sao lưu): lần đăng nhập đó bị bỏ ngay. Không dùng ứng dụng chung của rclone.
+
+## Xác minh của Google
+
+`drive.readonly` là quyền hạn chế. Ứng dụng chưa được Google xác minh vẫn dùng được khi ít hơn 100 người dùng: lúc đăng nhập Google hiện màn hình "ứng dụng chưa được xác minh", người đăng nhập bấm Nâng cao rồi đi tiếp. Ở đây chỉ một tài khoản đăng nhập trên máy host, nên không cần nộp xác minh. Nếu tài khoản đọc tài liệu thuộc Google Workspace của công ty thì chọn đối tượng **Internal**: không có màn hình cảnh báo, không giới hạn số người. Không để ở chế độ Testing: quyền tự hết sau 7 ngày.
+
+## Các bước (người điều hành làm)
+
+1. **Tài khoản đọc tài liệu.** Tạo một tài khoản Google riêng (mật khẩu mạnh, bật xác minh hai bước, email và số điện thoại khôi phục của công ty). Chủ thư mục chia sẻ cho tài khoản này quyền **Người xem** đúng các thư mục được phép dùng (ví dụ `01_LamViec_NhanSu`, `02_BaoCao_DaDuyet`), không chia sẻ gì khác. Không bật "người xem không được tải xuống" trên các thư mục đó: máy chủ cần xuất Docs, Sheets thành tệp.
+2. **Project.** Vào [console.cloud.google.com](https://console.cloud.google.com) bằng tài khoản đọc tài liệu, tạo project `bao-long-tai-lieu`, bật **Google Drive API**.
+3. **Google Auth Platform → Get started**: tên `Bao Long doc tai lieu`, email hỗ trợ, đối tượng **External** (hay **Internal** nếu là Workspace), email liên hệ, Create.
+4. **Data Access → Add or remove scopes**: thêm `https://www.googleapis.com/auth/drive.readonly`, Save.
+5. **Audience → Publish app** (In production). Không nộp xác minh.
+6. **Clients → Create client → Desktop app** → Create → **tải JSON ngay** (mã bí mật chỉ hiện một lần). Lưu thành `%APPDATA%\TrungTam\google-oauth-tai-lieu.json` trên máy host; cất thêm một bản trong trình quản lý mật khẩu.
+7. Toà **Tài Liệu Drive** phải ghi "Đã thấy ứng dụng Google riêng cho phần đọc tài liệu" và có nút **Đăng nhập Google để đọc tài liệu**. Bấm, chọn **tài khoản đọc tài liệu**, qua màn hình cảnh báo (Nâng cao → đi tiếp), cho phép quyền xem tệp Google Drive.
+8. **Chọn thư mục Drive**: gõ tên các thư mục được phép, cách nhau bằng dấu chấm phẩy (máy tự tìm trong Được chia sẻ với tôi).
+
+Không đăng nhập từ cửa sổ dòng lệnh mở trong ứng dụng Claude: rclone ở đó ghi vào một `rclone.conf` khác máy chủ không thấy.
+
+## Kết nối cũ
+
+Ngày 21/11/2026 cấu hình rclone thật của máy chủ chưa có mục `saoluu` hay `tailieu`. Cấu hình lạc trong vùng ảo hoá của ứng dụng Claude (`...\Packages\Claude_...\LocalCache\Roaming\rclone\rclone.conf`) có ba mục `saoluu`, `tailieu`, `taothumuc` (loại drive, chỉ xem tên và loại); máy chủ không dùng chúng. Bàn Việc trên máy nhân sự (`tram/drive_ban.py`) vẫn đăng nhập Drive của từng người bằng ứng dụng chung của rclone. Vì vậy chưa thu hồi ứng dụng "rclone" ở trang quyền của tài khoản Google nào: làm vậy cắt luôn Bàn Việc của người đó. Chỉ dọn cấu hình lạc sau khi sao lưu và phần đọc tài liệu đã chạy bằng ứng dụng riêng, theo `docs/SO-TAY-SU-CO.md` mục Cấu hình rclone lạc chỗ.
