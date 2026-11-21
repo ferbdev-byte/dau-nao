@@ -182,6 +182,7 @@ class SaoLuu(unittest.TestCase):
         self.assertEqual(cloud[:4], ['rclone.exe', 'copy', self.kho, 'saoluu-ma:Kho'])     # Google Drive chỉ qua remote mã hoá
         self.assertEqual(ngoai[:4], ['rclone.exe', 'copy', self.kho, 'E:\\SaoLuu\\Kho'])
         self.assertEqual(cloud[cloud.index('--backup-dir') + 1][:16], 'saoluu-ma:Kho-cu')    # bản cũ của tệp bị ghi đè giữ trong Kho-cu, cũng mã hoá
+        self.assertRegex(cloud[cloud.index('--backup-dir') + 1], r'^saoluu-ma:Kho-cu/\d{4}-\d\d-\d\d-\d{6}$')   # tới giây: hai lượt cùng phút không ghi đè bản cũ
         self.assertIn('--ignore-case', cloud)
         lc, ln = self.loc_cua(cloud), self.loc_cua(ngoai)
         self.assertEqual(lc[:4], ['- /Nhan-vien/An/Mật Khẩu/**', '- /Luu-tru/Mat/**', '- _hop-thu/tai-khoan/**', '- _hop-thu/mat-khau/**'])
@@ -259,6 +260,23 @@ class SaoLuu(unittest.TestCase):
             self.assertNotIn(g[1], LENH_PHA)
             self.assertIn(g[1], thu_kho.LENH_DUOC)
             self.assertFalse(any(str(x).startswith('saoluu:Kho') for x in g), g)        # không lệnh nào chạm bản rõ trên Drive
+
+    def test_noi_lai_drive_thi_phai_thu_lai_moi_tu_dong(self):
+        tk = self.tao()
+        L = lambda gio, phut: datetime.datetime(2026, 11, 21, gio, phut).timestamp()          # noqa: E731
+        tk.sao_luu()
+        self.cho()
+        tk.thu_khoi_phuc()
+        self.cho(2)
+        self.assertIn('Đã bật', tk.dat_tu_dong(True)['msg'])
+        self.assertTrue(tk.thu_dat('cloud') and self.tt(L(9, 0))['dich']['cloud']['lich'])
+        tk.so['noi_luc'] = time.time() + 5                     # nối lại Drive (máy host dựng lại có sổ khôi phục từ bản sao lưu, hay đổi tài khoản)
+        self.assertFalse(tk.thu_dat('cloud'))
+        t = self.tt(L(9, 0))
+        self.assertFalse(t['dich']['cloud']['lich'])
+        self.assertEqual(tk.hen(t, L(22, 1)), [])                                      # lần thử đạt cũ không còn tính: lịch đêm chưa chép
+        tk.so['thu'][-1]['luc'] = tk.so['noi_luc'] + 1           # thử lại sau lần nối và đạt
+        self.assertTrue(tk.thu_dat('cloud') and self.tt(L(9, 0))['dich']['cloud']['lich'])
 
     def test_thu_khoi_phuc_khong_dat(self):
         tk = self.tao()
@@ -517,6 +535,76 @@ class SaoLuuMayChu(unittest.TestCase):
         self.assertEqual(c.execute('SELECT loai, sua FROM tl WHERE duong = ?', ('a/b.docx',)).fetchone(), ('Hợp đồng', 1))   # việc người điều hành tự xếp vẫn còn
         c.close()
         self.assertIsNone(tai_lieu.chup(os.path.join(goc, 'chua-co.db')))
+
+    def test_ban_chup_khong_mang_chu_cua_kho_mat_hay_tep_ten_bi_mat(self):
+        goc = tempfile.mkdtemp(dir=TMP)
+        kho = os.path.join(goc, 'Kho')
+        viet(os.path.join(kho, 'Luu-tru', 'Mat', 'Hop dong rieng.txt'), 'Hop dong rieng CHUOIKHOMAT771 gia von\n')
+        viet(os.path.join(kho, 'Nhan-vien', 'An', 'Mật khẩu ngân hàng.txt'), 'tai khoan VCB CHUOIMATKHAU552\n')
+        viet(os.path.join(kho, 'Nhan-vien', 'An', 'Bao gia thep.txt'), 'Bao gia thep CHUOITHUONG330\n')
+        db = os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db')
+        tai_lieu.quet(kho, db)
+        c = tai_lieu.mo(db)
+        mat = c.execute("SELECT id FROM tl WHERE khu='mat'").fetchone()[0]
+        c.close()
+        self.assertTrue(tai_lieu.sua(kho, db, mat, 'Bảng lương', 'Bảng lương tháng mười', time.time())['kin'])   # tự xếp: vẫn trong kho mật, máy giữ vài chữ đầu làm mẫu
+        self.assertEqual(tai_lieu.chup(db, bo=srv.khong_vao_anh), 1)
+        with open(tai_lieu.anh_cua(db), 'rb') as f:
+            tho = f.read().lower()
+        for chuoi in (b'chuoikhomat771', b'chuoimatkhau552', 'Mật khẩu'.encode('utf-8').lower(), b'mat khau', b'hop dong rieng',
+                      'tháng mười'.encode('utf-8'), b'thang muoi'):
+            self.assertNotIn(chuoi, tho)                                                  # không còn chữ, tên hay mẫu của tệp sao lưu không chép
+        self.assertIn(b'chuoithuong330', tho)
+        c = sqlite3.connect(db)                                                           # sổ đang dùng không đổi
+        self.assertEqual(c.execute('SELECT COUNT(*) FROM tl').fetchone()[0], 3)
+        c.close()
+        os.remove(db)                                                                     # dựng lại từ bản chụp: tìm được tệp thường
+        c = tai_lieu.mo(db)
+        self.assertEqual(c.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+        self.assertEqual([r[0] for r in c.execute("SELECT duong FROM tl")], [os.path.join('Nhan-vien', 'An', 'Bao gia thep.txt')])
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM tim WHERE tim MATCH 'chuoithuong330'").fetchone()[0], 1)
+        c.close()
+        self.assertTrue(srv.khong_vao_anh('Luu-tru/Mat/a.pdf') and srv.khong_vao_anh('x.pdf', 'mat') and srv.khong_vao_anh('Nhan-vien\\An\\Mật Khẩu\\a.txt'))
+        self.assertFalse(srv.khong_vao_anh('Luu-tru/Matxa/a.pdf') or srv.khong_vao_anh('Nhan-vien/An/Hop dong.docx'))
+
+    def test_phat_hanh_tren_may_chu_vua_dung_lai(self):
+        import contextlib
+        import types
+        spec = importlib.util.spec_from_file_location('phat_hanh_thu', os.path.join(GOC, 'cong-cu', 'phat-hanh.py'))
+        ph = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ph)
+        goc = tempfile.mkdtemp(dir=TMP)
+        kho, ph.REPO = os.path.join(goc, 'Kho'), os.path.join(goc, 'repo')
+        os.makedirs(os.path.join(ph.REPO, 'app'))
+        viet(os.path.join(goc, 'BanViec.exe'), 'exe thử')
+        goi = []
+        ph.dung = lambda: goi.append('dung') or os.path.join(goc, 'BanViec.exe')
+        ph.phat = lambda exe, k, dat: goi.append('phat')
+        ph.goi_tai_ve = lambda exe: goi.append('goi')
+        tcn = types.ModuleType('thu_cap_nhat')
+        tcn.thu = lambda exe, k: goi.append('thu') or (0, 1)
+        cu, argv = sys.modules.get('thu_cap_nhat'), sys.argv
+        sys.modules['thu_cap_nhat'], sys.argv = tcn, ['phat-hanh.py', '--kho', kho]
+        try:
+            ra = io.StringIO()
+            with contextlib.redirect_stdout(ra):
+                self.assertEqual(ph.main(), 1)                                            # chưa có app/may-chu.txt: dừng trước khi dựng, chưa phát hành gì
+                self.assertEqual(goi, [])
+                viet(os.path.join(ph.REPO, 'app', 'may-chu.txt'), 'AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE-FFFFFFF-GGGGGGG-HHHHHHH')
+                self.assertEqual(ph.main(), 0)                                            # kho chưa có bản nào đang phát hành: không có gì để thử cập nhật
+                self.assertEqual(goi, ['dung', 'phat', 'goi'])
+                viet(os.path.join(kho, 'Chung', 'Claude', 'tram', 'phien-ban.json'), json.dumps({'phien_ban': 1}))
+                goi.clear()
+                self.assertEqual(ph.main(), 1)                                            # có bản đang phát hành: vẫn thử cập nhật, chưa đạt thì không phát hành
+                self.assertEqual(goi, ['dung', 'thu'])
+            self.assertIn('Chưa có app\\may-chu.txt', ra.getvalue())
+            self.assertIn('bỏ bước thử', ra.getvalue())
+        finally:
+            sys.argv = argv
+            if cu:
+                sys.modules['thu_cap_nhat'] = cu
+            else:
+                sys.modules.pop('thu_cap_nhat', None)
 
     def test_lenh_tu_trang(self):
         self.assertIn('Chưa cài rclone', post('/api/act', {'do': 'backup_thu'})[1]['error'])        # máy chủ thử không có rclone

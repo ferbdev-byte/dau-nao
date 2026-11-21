@@ -5,7 +5,8 @@
         Trên máy host, SAU khi đã nối Google Drive ở toà Cloud. Người điều hành tự chạy trong cửa sổ cmd thường
         (không chạy trong ứng dụng Claude, không nhờ ai chạy hộ). Máy sinh một khoá ngẫu nhiên, hiện ra một lần để chép ra giấy và vào
         trình quản lý mật khẩu, bắt gõ lại để chắc đã chép đúng, rồi tạo remote mã hoá saoluu-ma (loại crypt, bọc saoluu:BaoLong-MaHoa)
-        trong cấu hình rclone của máy chủ. Khoá không được ghi vào tệp nào khác, không vào nhật ký nào.
+        trong cấu hình rclone của máy chủ. Khoá không được ghi vào tệp nào khác, không vào nhật ký nào. Drive đã có bản sao lưu mã hoá
+        thì không tạo (máy dựng lại dùng nhap): khoá mới viết vào cùng thư mục sẽ lẫn với bản của khoá cũ.
 
     python cong-cu\\khoa-sao-luu.py nhap
         Trên máy host DỰNG LẠI (máy cũ hỏng), sau khi đã nối lại Google Drive ở toà Cloud bằng đúng tài khoản sao lưu: gõ khoá đã cất,
@@ -14,8 +15,8 @@
     python cong-cu\\khoa-sao-luu.py kiem --ung-dung D:\\google-oauth.json [--khoi-phuc D:\\KhoiPhuc]
         Trên bất kỳ máy nào có Python và rclone (máy host mới, máy khác). Không dùng cấu hình rclone sẵn có của máy: tạo một cấu hình tạm,
         đăng nhập Google bằng tài khoản sao lưu (ứng dụng Google của công ty: tệp google-oauth.json đã cất riêng), hỏi khoá (gõ từ giấy),
-        giải mã tệp kiểm tra và so SHA-256 với mã băm đi cùng nó. --khoi-phuc: chép toàn bộ bản mới nhất về một thư mục trống rồi so từng tệp
-        với bản trên Drive. Xong thì xoá cấu hình tạm (lần đăng nhập của lần kiểm này).
+        giải mã tệp kiểm tra và so SHA-256 với mã băm đi cùng nó. --khoi-phuc: chép toàn bộ bản mới nhất về một thư mục trống ngoài kho
+        (không trong thư mục Syncthing nào) rồi so từng tệp với bản trên Drive. Xong thì xoá cấu hình tạm (lần đăng nhập của lần kiểm này).
 
 Khoá: 32 ký tự lấy ngẫu nhiên (160 bit) trong bảng chữ không dễ nhầm (không có I, L, O, U), chia nhóm 4 bằng dấu gạch. Gõ lại thì chữ thường,
 thiếu gạch, gõ O thay 0 hay I, L thay 1 đều được. Mật khẩu của remote crypt là đúng chuỗi in ra (chữ hoa, có gạch); không dùng muối riêng
@@ -155,8 +156,23 @@ def tao_remote(a, rc, env, khoa):
         raise SystemExit('rclone không tạo được remote mã hoá: ' + loi.strip()[-300:])
 
 
+def da_co_ban_ma(a, rc, env):
+    """Thư mục mã hoá trên Drive đã có gì chưa. Có rồi mà tạo khoá mới thì bản mới và bản cũ (khoá cũ) lẫn trong một thư mục."""
+    ma, ra, loi = chay(rc, ['lsf', '%s:%s' % (a.remote, THU_MUC_MA), '--max-depth', '1'], env, ra=True, timeout=300)
+    if ma == 0:
+        return bool(ra.strip())
+    if ma == 3 or 'directory not found' in loi.lower():           # chưa có thư mục: Drive chưa có bản nào
+        return False
+    raise SystemExit('KHÔNG tạo gì: chưa xem được thư mục %s:%s trên Drive. rclone báo: %s'
+                     % (a.remote, THU_MUC_MA, (loi.strip().splitlines() or [''])[-1][:200]))
+
+
 def tao(a, rc):
     env = chuan_bi(a, rc, 'tao')
+    if da_co_ban_ma(a, rc, env):
+        raise SystemExit('KHÔNG tạo gì: Drive đã có bản sao lưu mã hoá trong %s:%s, mở được bằng khoá cũ. Máy host dựng lại thì chạy '
+                         '"python cong-cu\\khoa-sao-luu.py nhap" và gõ khoá đã cất. Muốn đổi khoá: docs\\HUONG-DAN-SAO-LUU.md, mục Đổi khoá.'
+                         % (a.remote, THU_MUC_MA))
     khoa = sinh_khoa()
     noi()
     noi('=' * 72)
@@ -205,6 +221,20 @@ def nhap(a, rc):
 
 
 # ---------------------------------------------------------------- kiểm và khôi phục
+def trong_kho(dich):
+    """Thư mục đích (hay một thư mục cha của nó) là thư mục Syncthing hay một kho đang chạy (có _DAU-NAO) thì trả về mô tả, không thì ''."""
+    d = os.path.abspath(dich)
+    while True:
+        if os.path.isdir(os.path.join(d, '.stfolder')):
+            return 'thư mục đồng bộ Syncthing ' + d
+        if os.path.isdir(os.path.join(d, '_DAU-NAO')) and os.path.normcase(d) != os.path.normcase(os.path.abspath(dich)):
+            return 'kho ' + d
+        cha = os.path.dirname(d)
+        if cha == d:
+            return ''
+        d = cha
+
+
 def doc_ung_dung(p):
     try:
         with open(p, encoding='utf-8-sig') as f:
@@ -219,6 +249,12 @@ def doc_ung_dung(p):
 
 
 def kiem(a, rc):
+    dich = os.path.abspath(a.khoi_phuc) if a.khoi_phuc else None
+    if dich and os.path.exists(dich) and os.listdir(dich):
+        raise SystemExit('Thư mục %s không trống: khôi phục chỉ ra thư mục trống, không bao giờ ghi đè.' % dich)
+    if dich and trong_kho(dich):
+        raise SystemExit('Thư mục %s nằm trong %s. Khôi phục ra một thư mục ngoài kho (ví dụ D:\\KhoiPhuc): chép vào thư mục đồng bộ thì '
+                         'Syncthing đưa toàn bộ bản sao lưu về máy nhân viên, chép vào kho thì sổ tài liệu nhận cả.' % (dich, trong_kho(dich)))
     tam = tempfile.mkdtemp(prefix='kiem-khoa-')
     try:
         conf = os.path.join(tam, 'rclone.conf')
@@ -264,9 +300,6 @@ def kiem(a, rc):
             return 3
         noi('ĐẠT: khoá đúng, giải mã được, mã băm SHA-256 khớp.')
         if a.khoi_phuc:
-            dich = os.path.abspath(a.khoi_phuc)
-            if os.path.exists(dich) and os.listdir(dich):
-                raise SystemExit('Thư mục %s không trống: khôi phục chỉ ra thư mục trống, không bao giờ ghi đè.' % dich)
             noi('Đang chép toàn bộ bản mới nhất về %s ...' % dich)
             ma, _, loi = chay(rc, ['copy', 'khoiphuc:Kho', dich], env, timeout=6 * 3600)
             if ma != 0:

@@ -149,7 +149,7 @@ def quet_bi_mat(kho, nhay_cam, he_thong=(), bo_thu_muc=('.stversions', '.stfolde
     return [('/'.join(p), la_tm) for p, la_tm, e in _di(kho, vao) if p[-1].lower() not in bo and not he(p) and nhay_cam(p[-1])]
 
 
-def tep_sua_tu(kho, moc, bo_thu_muc=('.stversions', '.stfolder', '.claude')):
+def tep_sua_tu(kho, moc, bo_thu_muc=('.stversions', '.stfolder')):
     """Các tệp trong phạm vi sao lưu sửa (hay tạo) từ lúc moc trở đi, dạng a/b/c: kiểm toàn bộ bỏ qua chúng, vì bản trên đích có thể là bản trước."""
     bo = {x.lower() for x in bo_thu_muc}
     ra = []
@@ -321,8 +321,12 @@ class ThuKho(Phong):
         return None
 
     def thu_dat(self, key):
-        """Lần thử khôi phục gần nhất từ nơi nhận này đạt chưa. Chưa đạt thì nơi đó chưa vào lịch tự động."""
+        """Lần thử khôi phục gần nhất từ nơi nhận này đạt chưa. Chưa đạt thì nơi đó chưa vào lịch tự động.
+        Với Drive, lần đạt phải sau lần nối gần nhất: nối lại (máy host dựng lại có sổ khôi phục từ bản sao lưu, hay đổi tài khoản) thì
+        thử lại rồi mới tự động chép tiếp."""
         t = self._gan_nhat('thu', key)
+        if key == 'cloud' and t and (t.get('luc') or 0) < (self.so.get('noi_luc') or 0):
+            return False
         return bool(t and t.get('dat'))
 
     # ---------- lượt đang chạy, kể cả lượt có từ trước khi máy chủ khởi động lại ----------
@@ -804,7 +808,7 @@ class ThuKho(Phong):
                     truoc = 'chưa chụp được sổ mục lục, xem server.log'
             mau = self._ghi_mau()
             giu = self._luat_bi_mat()
-            ngay = datetime.datetime.now().strftime('%Y-%m-%d-%H%M')
+            ngay = datetime.datetime.now().strftime('%Y-%m-%d-%H%M%S')   # tới giây: hai lượt cùng phút không ghi đè bản cũ của nhau trong Kho-cu
             for key, dst, cu, loc in viec:
                 bat_dau, tu = time.time(), self._co_nhat_ky()
                 ma, loai = None, ''
@@ -894,6 +898,9 @@ class ThuKho(Phong):
                 goc_tep = os.path.join(self.kho, *rel.split('/'))
                 if i == 0:
                     t['sha_goc'] = lan.get('mau_sha') or ''      # mã băm của tệp kiểm tra lúc sao lưu
+                    moi = self._mau_lan_sau(rc, goc, key, noi, ve, lan) if t['sha_goc'] and t['sha_goc'] != t['sha_ve'] else None
+                    if moi:
+                        t['sha_goc'], t['ghi'] = moi, 'tệp kiểm tra của một lượt sau lượt sổ ghi (sổ vừa khôi phục từ bản sao lưu): so với mã băm đi cùng nó'
                 elif os.path.isfile(goc_tep) and os.path.getmtime(goc_tep) <= lan['bat_dau']:
                     t['sha_goc'] = bam(goc_tep)                  # tệp gốc chưa sửa từ lúc sao lưu
                 else:
@@ -903,6 +910,26 @@ class ThuKho(Phong):
                 t['ghi'] = 'không chép về được'
             tep.append(t)
         return tep
+
+    def _mau_lan_sau(self, rc, goc, key, noi, ve, lan):
+        """Tệp kiểm tra ở đích khác mã băm sổ ghi cho lượt gần nhất. Sổ nằm trong chính bản sao lưu nên luôn chậm một lượt: máy host dựng lại
+        từ bản sao lưu có sổ không biết lượt cuối. Nhận là đạt khi tệp ở đích ghi SAU lúc lượt đó bắt đầu và khớp mã băm đi cùng nó (tải về
+        cùng đích). Trả về mã băm đó, hay None (tệp cũ hơn, hỏng, hay không tải được mã băm)."""
+        m = re.search(r'Ghi lúc (\d\d:\d\d:\d\d \d\d/\d\d/\d{4})', open(ve, encoding='utf-8', errors='replace').read())
+        try:
+            luc = datetime.datetime.strptime(m.group(1), '%H:%M:%S %d/%m/%Y').timestamp() if m else 0
+        except ValueError:
+            luc = 0
+        if luc <= (lan.get('bat_dau') or 0) + 1:
+            return None
+        p = os.path.join(noi, self.MAU_BAM.rsplit('/', 1)[-1])
+        try:
+            ma = self.chay_chep([rc, 'copyto', goc + ('/' + self.MAU_BAM if key == 'cloud' else '\\' + self.MAU_BAM.replace('/', '\\')), p,
+                                 '--log-file', self.nhat_ky, '--log-level', 'INFO'], 600, None)
+            h = open(p, encoding='utf-8').read().split()[0].lower() if ma == 0 and os.path.isfile(p) else ''
+        except Exception:
+            return None
+        return h if h and h == bam(ve) else None
 
     def _kiem_toan_bo(self, rc, key, ext, lan):
         """Kiểm mọi tệp trong phạm vi đã chép, chưa sửa từ lúc lượt đó bắt đầu: phải có ở đích và khớp nội dung (kể cả tệp kiểm tra và bản chụp

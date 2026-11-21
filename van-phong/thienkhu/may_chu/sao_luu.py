@@ -100,9 +100,17 @@ def cau_hinh_lac(rc=None):
     return ds
 
 
+def khong_vao_anh(duong, khu=''):
+    """Tài liệu không được nằm trong bản chụp sổ mục lục: kho mật (cloud không nhận tệp đó) và tên giống bí mật (sao lưu không chép tệp đó).
+    Sổ giữ cả chữ đọc được trong tệp, nên để sót một dòng là đưa nội dung tệp đi theo bản chụp, kể cả lên cloud."""
+    p = [x for x in re.split(r'[\\/]+', str(duong or '')) if x]
+    return khu == 'mat' or (len(p) > 1 and p[0].lower() == 'luu-tru' and p[1].lower() == 'mat') or sensitive_path(p)
+
+
 def truoc_chep():
-    """Việc làm ngay trước mỗi lượt chép: chụp sổ mục lục (SQLite) thành một bản nhất quán để sao lưu chép bản chụp, không chép tệp đang mở."""
-    n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'))
+    """Việc làm ngay trước mỗi lượt chép: chụp sổ mục lục (SQLite) thành một bản nhất quán để sao lưu chép bản chụp, không chép tệp đang mở.
+    Bản chụp không có tài liệu nào của kho mật hay tên giống bí mật (khong_vao_anh)."""
+    n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)
     return 'chưa có sổ mục lục' if n is None else 'đã chụp sổ mục lục (%d tài liệu)' % n
 
 
