@@ -68,15 +68,15 @@ Bí mật của máy (`%APPDATA%\TrungTam`, `rclone.conf`, khoá của Syncthing
 3. Gõ lại khoá từ tờ giấy (gõ không hiện; chữ thường, thiếu gạch đều được). Khớp thì máy tạo remote `saoluu-ma` (crypt, bọc `saoluu:BaoLong-MaHoa`) trong cấu hình rclone của máy chủ; ba lần không khớp thì không tạo gì. Bấm Enter để xoá màn hình.
 4. Thẻ Cloud ghi "Đã nối Google Drive, chưa có bản sao lưu nào": bấm **Sao lưu ngay**.
 
-Lệnh `tao` chỉ chạy trong cửa sổ do người điều hành tự mở (không chạy qua trợ lý hay đường ống, để khoá chỉ hiện trên màn hình đó), không chạy trong vùng ảo hoá của ứng dụng đóng gói, và không bao giờ tạo đè khi đã có `saoluu-ma`.
+Lệnh `tao` chỉ chạy trong cửa sổ do người điều hành tự mở (không chạy qua trợ lý hay đường ống, để khoá chỉ hiện trên màn hình đó), không chạy trong vùng ảo hoá của ứng dụng đóng gói, không bao giờ tạo đè khi đã có `saoluu-ma`, và không tạo khi thư mục `BaoLong-MaHoa` trên Drive đã có bản sao lưu (khoá mới viết vào đó sẽ lẫn với bản của khoá cũ).
 
 **Kiểm khoá đã cất, từ một máy khác** (ngay sau lượt sao lưu đầu, và mỗi quý): cài Python và rclone trên máy đó, chép `cong-cu\khoa-sao-luu.py` và tệp `google-oauth.json` đã cất sang, rồi:
 ```
 python khoa-sao-luu.py kiem --ung-dung google-oauth.json
 ```
-Trình duyệt mở trang Google: chọn tài khoản sao lưu. Gõ khoá **từ tờ giấy**. Máy dùng một cấu hình rclone tạm (không đụng cấu hình sẵn có của máy đó), giải mã tệp kiểm tra và so SHA-256 với mã băm đi cùng nó; ra "ĐẠT: khoá đúng" là khoá đã cất dùng được. Xong thì cấu hình tạm bị xoá. Thêm `--khoi-phuc D:\KhoiPhuc` (thư mục trống) để chép toàn bộ bản mới nhất về và so từng tệp với bản trên Drive.
+Trình duyệt mở trang Google: chọn tài khoản sao lưu. Gõ khoá **từ tờ giấy**. Máy dùng một cấu hình rclone tạm (không đụng cấu hình sẵn có của máy đó), giải mã tệp kiểm tra và so SHA-256 với mã băm đi cùng nó; ra "ĐẠT: khoá đúng" là khoá đã cất dùng được. Xong thì cấu hình tạm bị xoá. Thêm `--khoi-phuc D:\KhoiPhuc` (thư mục trống, ngoài kho) để chép toàn bộ bản mới nhất về và so từng tệp với bản trên Drive. Lệnh từ chối thư mục nằm trong kho hay trong thư mục Syncthing: khôi phục vào đó thì Syncthing đưa cả bản sao lưu về máy nhân viên.
 
-**Máy host dựng lại** (máy cũ hỏng): sau khi nối lại Google Drive bằng đúng tài khoản sao lưu, chạy `python cong-cu\khoa-sao-luu.py nhap` và gõ khoá đã cất: máy thử giải mã bản đang có trên Drive, mở được thì mới tạo lại `saoluu-ma` với đúng khoá đó. **Không dùng `tao`** lúc này: `tao` sinh khoá mới, mà các bản trên Drive chỉ mở được bằng khoá cũ.
+**Máy host dựng lại** (máy cũ hỏng): sau khi nối lại Google Drive bằng đúng tài khoản sao lưu, chạy `python cong-cu\khoa-sao-luu.py nhap` và gõ khoá đã cất: máy thử giải mã bản đang có trên Drive, mở được thì mới tạo lại `saoluu-ma` với đúng khoá đó. **Không dùng `tao`** lúc này (lệnh cũng tự từ chối vì Drive đã có bản mã hoá). Sổ sao lưu khôi phục từ bản sao lưu luôn chậm một lượt so với Drive (sổ nằm trong chính bản sao lưu): **Thử khôi phục** nhận tệp kiểm tra của lượt sau khi nó ghi sau lượt sổ biết và khớp mã băm đi cùng nó. Toàn bộ các bước: `docs/PHUC-HOI-HOST.md`.
 
 **Đổi khoá**: không có lệnh tự đổi. Muốn đổi (ví dụ nghi lộ khoá): dùng một thư mục mã hoá mới với khoá mới, chép lại từ đầu (vài MB), thử khôi phục đạt, rồi người điều hành tự xoá thư mục cũ trên Drive. Làm cùng người phụ trách kỹ thuật.
 
@@ -93,7 +93,7 @@ Trình duyệt mở trang Google: chọn tài khoản sao lưu. Gõ khoá **từ
    Không ghi đè gì, không đụng tệp gốc. Kết quả vào sổ và nhật ký; không đạt thì có tin báo kèm lý do.
 3. Đạt thì bấm **Bật sao lưu tự động**. Từ đó máy chủ chép lúc 22h mỗi đêm (giờ đổi trong `cau-hinh.json`, khoá `gio_sao_luu`), chỉ ra những nơi nhận đã thử khôi phục đạt.
 
-Thử khôi phục lại mỗi tháng một lần, và sau mỗi lần đổi tài khoản, nhập lại khoá hay thêm ổ ngoài.
+Thử khôi phục lại mỗi tháng một lần, và sau mỗi lần đổi tài khoản, nhập lại khoá hay thêm ổ ngoài. Nối lại Google Drive (Ngắt rồi Đăng nhập lại, hay máy host dựng lại) thì lần thử đạt trước đó không còn tính: sao lưu tự động lên Drive chờ một lần **Thử khôi phục** đạt mới chạy tiếp.
 
 ## Cách sao lưu chạy
 

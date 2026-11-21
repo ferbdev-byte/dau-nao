@@ -122,6 +122,8 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 - Khoá sao lưu: Claude không bao giờ chạy `cong-cu/khoa-sao-luu.py tao`, `nhap` hay `kiem` với khoá thật, không xin khoá, không nhận khoá qua chat. Anh Cường tự chạy trong cửa sổ cmd do mình mở. Kiểm thử chỉ dùng khoá mẫu với cấu hình rclone tạm (`--config`, `--goc`).
 - Tệp `rclone.conf` lạc chỗ (vùng ảo hoá của ứng dụng Claude, cạnh `rclone.exe`...): không đọc, không chép, không xoá. Máy chủ chỉ nêu đường dẫn; anh Cường thu hồi quyền ở Google rồi tự xoá.
 - Không lệnh xoá nào lên đích sao lưu (`delete`, `purge`, `sync`, `move`, `dedupe`, `cleanup`). Đổi phạm vi chép (`BK_LOC`, `BK_TAI_TAO`, `BK_LOC_CLOUD`, `SENS`) là đổi dữ liệu được đưa lên mạng: phải được anh Cường duyệt, và cập nhật bảng phân loại trong `docs/PHUC-HOI-HOST.md` cùng `tests/test_sao_luu_that.py`.
+- Bản chụp sổ mục lục đi theo bản sao lưu: tài liệu nào sao lưu không chép (kho mật, tên giống bí mật) thì chữ của nó cũng không được nằm trong bản chụp (`sao_luu.khong_vao_anh`, `tai_lieu.chup`).
+- Sửa phần sao lưu hay phục hồi thì chạy thêm `python cong-cu/dien-tap-phuc-hoi.py` (dữ liệu mẫu, thư mục riêng) và cập nhật mục Đã chứng minh của `docs/PHUC-HOI-HOST.md`. Không chạy nó trỏ vào kho thật.
 
 ## MausBot: đội bot của chủ trên máy host
 
