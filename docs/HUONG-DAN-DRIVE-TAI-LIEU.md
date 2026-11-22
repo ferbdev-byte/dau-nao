@@ -46,7 +46,10 @@ Lớp thứ hai là `drive_chi_ban` trên máy host: trong `01_LamViec_NhanSu` m
 sổ phiên bản hay mục lục, dán link cũng không lấy được. `02_BaoCao_DaDuyet` vẫn kéo trọn. Tên bàn có ký tự đặc biệt của luật lọc (`* ? [ ] { } / \`)
 thì máy không kéo gì từ `01_LamViec_NhanSu` và thẻ báo cấu hình hỏng. Bỏ khoá này (hay để `[]`) là kéo mọi bàn như cũ.
 
-Nghiệm thu: `python cong-cu\nghiem-thu-drive.py` (chỉ đọc kho, không gọi Google; kịch bản báo giá mẫu 100 → 120 triệu ở đầu tệp).
+Nghiệm thu: `python cong-cu\nghiem-thu-drive.py` (chỉ đọc kho, không gọi Google; kịch bản báo giá mẫu 100 → 120 triệu ở đầu tệp), báo riêng hai nhóm.
+Nhóm A là lịch sử phiên bản của cùng một file (một File ID). Nhóm B là quan hệ giữa bản gốc và bản sao đã duyệt trong `02_BaoCao_DaDuyet`: hai File ID
+khác nhau, máy không biết bản sao được sao từ đâu, chỉ nối khi nội dung trùng hệt. Giai đoạn 1 chỉ thư mục bàn: nhóm B là CHƯA TỚI, và 02 đã chọn hay
+đã kéo là ngoài phạm vi. Giai đoạn 2, sau khi người điều hành duyệt phạm vi 02 và chọn thêm 02: chạy với `--co-02`.
 `--mo-phong` chạy cùng các bước trên dữ liệu mô phỏng; `--claude` hỏi thêm Claude không công cụ, không cần bật `tri_thuc_hoi`.
 
 ## Dừng ngay
