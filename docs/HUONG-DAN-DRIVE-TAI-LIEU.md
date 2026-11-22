@@ -17,16 +17,48 @@ Máy chủ không đăng nhập phần đọc tài liệu khi chưa có tệp �
 
 ## Các bước (người điều hành làm)
 
-1. **Tài khoản đọc tài liệu.** Tạo một tài khoản Google riêng (mật khẩu mạnh, bật xác minh hai bước, email và số điện thoại khôi phục của công ty). Chủ thư mục chia sẻ cho tài khoản này quyền **Người xem** đúng các thư mục được phép dùng (ví dụ `01_LamViec_NhanSu`, `02_BaoCao_DaDuyet`), không chia sẻ gì khác. Không bật "người xem không được tải xuống" trên các thư mục đó: máy chủ cần xuất Docs, Sheets thành tệp.
+1. **Tài khoản đọc tài liệu.** Tạo một tài khoản Google riêng (mật khẩu mạnh, bật xác minh hai bước, email và số điện thoại khôi phục của công ty). Chủ thư mục chia sẻ cho tài khoản này quyền **Người xem** đúng các thư mục được phép dùng, không chia sẻ gì khác. Thí điểm: chỉ `01_LamViec_NhanSu/Cuong` (chia sẻ riêng thư mục bàn, không chia sẻ `01_LamViec_NhanSu`) và `02_BaoCao_DaDuyet`. Không bật "người xem không được tải xuống" trên các thư mục đó: máy chủ cần xuất Docs, Sheets thành tệp.
 2. **Project.** Vào [console.cloud.google.com](https://console.cloud.google.com) bằng tài khoản đọc tài liệu, tạo project `bao-long-tai-lieu`, bật **Google Drive API**.
 3. **Google Auth Platform → Get started**: tên `Bao Long doc tai lieu`, email hỗ trợ, đối tượng **External** (hay **Internal** nếu là Workspace), email liên hệ, Create.
 4. **Data Access → Add or remove scopes**: thêm `https://www.googleapis.com/auth/drive.readonly`, Save.
 5. **Audience → Publish app** (In production). Không nộp xác minh.
 6. **Clients → Create client → Desktop app** → Create → **tải JSON ngay** (mã bí mật chỉ hiện một lần). Lưu thành `%APPDATA%\TrungTam\google-oauth-tai-lieu.json` trên máy host; cất thêm một bản trong trình quản lý mật khẩu.
 7. Toà **Tài Liệu Drive** phải ghi "Đã thấy ứng dụng Google riêng cho phần đọc tài liệu" và có nút **Đăng nhập Google để đọc tài liệu**. Bấm, chọn **tài khoản đọc tài liệu**, qua màn hình cảnh báo (Nâng cao → đi tiếp), cho phép quyền xem tệp Google Drive.
-8. **Chọn thư mục Drive**: gõ tên các thư mục được phép, cách nhau bằng dấu chấm phẩy (máy tự tìm trong Được chia sẻ với tôi).
+8. **Chọn thư mục Drive**: gõ tên các thư mục được phép, cách nhau bằng dấu chấm phẩy (máy tự tìm trong Được chia sẻ với tôi). Thí điểm: `01_LamViec_NhanSu/Cuong; 02_BaoCao_DaDuyet`.
 
-Không đăng nhập từ cửa sổ dòng lệnh mở trong ứng dụng Claude: rclone ở đó ghi vào một `rclone.conf` khác máy chủ không thấy.
+Không đăng nhập từ cửa sổ dòng lệnh mở trong ứng dụng Claude: rclone ở đó ghi vào một `rclone.conf` khác máy chủ không thấy. Tệp JSON ở bước 6 cũng lưu
+bằng File Explorer hay trình duyệt trên máy host, không lưu từ cửa sổ dòng lệnh đó.
+
+## Thí điểm một bàn
+
+Đặt trong `C:\Kho\_DAU-NAO\cau-hinh.json` **trước khi đăng nhập** (lượt kéo đầu chạy ngay khi chọn thư mục):
+
+```json
+"drive_chi_ban": ["Cuong"]
+```
+
+Lớp chặn thứ nhất là quyền Google: tài khoản đọc chỉ được chia sẻ riêng thư mục `01_LamViec_NhanSu/Cuong`. Chọn `01_LamViec_NhanSu/Cuong` thì máy tìm
+**mã** của đúng thư mục đó (trong thư mục cha nếu xem được, không thì trong Được chia sẻ với tôi), kéo theo mã và đặt file ở
+`Luu-tru\_Drive\01_LamViec_NhanSu\Cuong` như khuôn, nên ngăn Đang làm, Chờ duyệt, Đã xong và bàn chủ vẫn đúng. Không thấy thư mục, thấy hai thư mục
+cùng tên, hay bàn không thuộc `drive_chi_ban` thì máy báo lỗi và không chọn gì; mất quyền về sau thì lượt kéo hỏng, thẻ báo, máy không tìm chỗ khác.
+
+Lớp thứ hai là `drive_chi_ban` trên máy host: trong `01_LamViec_NhanSu` máy chỉ kéo và chỉ liệt kê thư mục bàn `Cuong` (luật lọc của rclone). File của bàn khác không về máy chủ, không vào sổ mã,
+sổ phiên bản hay mục lục, dán link cũng không lấy được. `02_BaoCao_DaDuyet` vẫn kéo trọn. Tên bàn có ký tự đặc biệt của luật lọc (`* ? [ ] { } / \`)
+thì máy không kéo gì từ `01_LamViec_NhanSu` và thẻ báo cấu hình hỏng. Bỏ khoá này (hay để `[]`) là kéo mọi bàn như cũ.
+
+Nghiệm thu: `python cong-cu\nghiem-thu-drive.py` (chỉ đọc kho, không gọi Google; kịch bản báo giá mẫu 100 → 120 triệu ở đầu tệp).
+`--mo-phong` chạy cùng các bước trên dữ liệu mô phỏng; `--claude` hỏi thêm Claude không công cụ, không cần bật `tri_thuc_hoi`.
+
+## Dừng ngay
+
+Không cách nào dưới đây đụng tới tài liệu trên Drive; file đã kéo về vẫn nằm trên máy host.
+
+1. Toà **Tài Liệu Drive** → **Ngắt phần đọc tài liệu**: xoá lần đăng nhập đọc tài liệu khỏi máy host, máy thôi kéo ngay.
+2. Thu hồi hẳn: đăng nhập tài khoản đọc tài liệu → myaccount.google.com → Bảo mật → Ứng dụng và dịch vụ của bên thứ ba → `Bao Long doc tai lieu` → Xoá quyền truy cập.
+   Hay chủ thư mục bỏ chia sẻ hai thư mục cho tài khoản đọc tài liệu.
+
+Máy host chỉ chạy các lệnh rclone đọc (`copy` từ Drive về máy, `lsjson`, `lsf`, `lsd`, `backend drives`) với quyền `drive.readonly`: Google không cho
+lần đăng nhập này sửa, chuyển hay xoá gì trên Drive.
 
 ## Kết nối cũ
 
