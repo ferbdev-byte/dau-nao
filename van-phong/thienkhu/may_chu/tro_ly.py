@@ -5,6 +5,7 @@ tải kỹ năng chung; vòng nhịp của đầu não.
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
 from thienkhu import tri_thuc  # noqa: E402  (kho tri thức: hỏi tài liệu Drive theo phiên bản, có dẫn nguồn)
+from thienkhu import phan_tich  # noqa: E402  (phân tích nhiều tài liệu Drive trên kho tri thức: máy lập, Claude nhận xét qua bước kiểm)
 
 
 def brain_loop():
@@ -110,11 +111,20 @@ def tri_thuc_bat():
 
 def hoi_tri_thuc(q):
     """Hỏi khi bật kho tri thức. Người hỏi là người điều hành. Không bao giờ trả None và không bao giờ quay về lối hỏi cũ (Claude tự đọc kho):
-    câu hỏi tổng hợp nhiều tài liệu → danh sách máy lập thẳng từ sổ phiên bản Drive (tri_thuc.liet_ke); câu hỏi về tài liệu cụ thể → đầu não không
+    câu phân tích nhiều tài liệu (hợp đồng còn thiếu thông tin, so sánh báo giá, thay đổi giá, vấn đề cần chú ý) → kết quả máy lập có bằng chứng
+    từng kết luận, Claude chỉ viết nhận xét và phải đạt bước kiểm (hoi_phan_tich); câu hỏi tổng hợp nhiều tài liệu → danh sách máy lập thẳng từ
+    sổ phiên bản Drive (tri_thuc.liet_ke); câu hỏi về tài liệu cụ thể → đầu não không
     công cụ trả lời chỉ từ bằng chứng (phiên bản theo File ID, ngăn, nội dung), máy kiểm từng câu và ghi nguồn theo mã đã dẫn; không có bằng chứng →
     "chưa đủ dữ liệu". Mọi câu trả lời ghi dữ liệu Drive tính tới lượt kéo thành công nào."""
     try:
         du = tri_thuc.chu_du_lieu(KHO)
+        pt = phan_tich.phan_tich(KHO, mc.tai_lieu.TL_DB, q)
+    except Exception:
+        logerr()
+        return {'error': 'Không chạy được kho tri thức trên máy host.'}
+    if pt is not None:
+        return hoi_phan_tich(q, pt)
+    try:
         lk = tri_thuc.liet_ke(KHO, mc.tai_lieu.TL_DB, q)
         if lk is not None:
             emit('ask', 'Người điều hành hỏi kho tri thức (danh sách): “' + q[:80] + '”')
@@ -157,6 +167,37 @@ def hoi_tri_thuc(q):
         with lock:
             snap['brain']['busy'] = False
         asking.release()
+
+
+def hoi_phan_tich(q, pt):
+    """Câu phân tích nhiều tài liệu: kết quả máy lập (pt, từ phan_tich.phan_tich, đã xét quyền trước khi đọc) luôn trả về; Claude (đầu não không
+    công cụ) viết thêm nhận xét từ bằng chứng và kết quả đó, chỉ đưa ra khi đạt bước kiểm của máy. Claude bận, chưa có, hay hỏng thì chỉ kết quả máy."""
+    emit('ask', 'Người điều hành hỏi phân tích nhiều tài liệu Drive: “' + q[:80] + '”')
+    nx = None
+    if pt['muc']:
+        if not os.path.exists(CLAUDE):
+            nx = {'tra_loi': '', 'loi': 'chưa tìm thấy Claude CLI trên máy host', 'xac_minh': False, 'lan': 0, 'kiem': None}
+        elif not asking.acquire(blocking=False):
+            nx = {'tra_loi': '', 'loi': 'em đang trả lời một câu khác', 'xac_minh': False, 'lan': 0, 'kiem': None}
+        else:
+            try:
+                with lock:
+                    snap['brain']['busy'] = True
+                nx = phan_tich.nhan_xet(q, pt, lambda loi: dau_nao_nghi(loi, doc_kho=False, het_gio=240))
+            except Exception:
+                logerr()
+                nx = {'tra_loi': '', 'loi': 'không gọi được Claude', 'xac_minh': False, 'lan': 0, 'kiem': None}
+            finally:
+                with lock:
+                    snap['brain']['busy'] = False
+                asking.release()
+    if nx and nx['lan'] and not nx['xac_minh']:
+        emit('ask', 'Phân tích nhiều tài liệu: máy không đưa nhận xét của Claude ra vì không đạt kiểm chứng (%d lần)' % nx['lan'])
+    gon = [dict({x: m[x] for x in ('ma', 'ten', 'fid', 'n', 'tong', 'drive', 'trang_thai', 'hien_tai')}, luc=tri_thuc._ngay(m['luc'])) for m in pt['muc']]
+    return {'answer': phan_tich.tra_loi(q, pt, nx),
+            'tri_thuc': {'phan_tich': {'kieu': pt['kieu'], 'day_du': pt['day_du'], 'ly_do': pt['ly_do'], 'van_de': len(pt['van_de']), 'dot': pt['dot'],
+                                       'xet': pt['xet'], 'pham_vi': pt['pham_vi']},
+                         'bang_chung': gon, 'kiem': nx['kiem'] if nx else None, 'xac_minh': bool(nx and nx['xac_minh']), 'lan': nx['lan'] if nx else 0}}
 
 
 CHE_DO = ('he-thong', 'tai-lieu')
