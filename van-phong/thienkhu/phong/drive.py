@@ -40,6 +40,10 @@ họ đổi có chủ ý thì bấm Nhận tên mới. Hai thư mục cùng tên
 
 File chạy được (.exe, .bat, .js, .msi... theo tai_lieu.DUOI_CHAY) không được kéo về: không nằm trên máy chủ, không ai lấy được.
 
+Thí điểm theo bàn. cau-hinh.json có drive_chi_ban (ví dụ ["Cuong"]) thì trong thư mục làm việc của nhân sự (01_LamViec_NhanSu) máy chỉ kéo, chỉ liệt kê
+các thư mục bàn đó (luật lọc của rclone): file của bàn khác không bao giờ được tải về, không vào sổ mã, sổ phiên bản hay mục lục, link của chúng không
+lấy được. Thư mục đã duyệt (02_BaoCao_DaDuyet) vẫn kéo trọn. Tên bàn không viết thành luật lọc an toàn được thì không kéo gì từ thư mục làm việc.
+
 Mục lục. File kéo về vào sổ mục lục (thienkhu/tai_lieu.py, khu 'drive') và không đi qua đầu não: tên là tên file trên Drive, mục đoán từ tên.
 File lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì người điều hành duyệt mới đưa. Thẻ chỉ có số đếm, không tên file hay tên thư mục:
 thẻ đi cả về máy nhân viên.
@@ -52,7 +56,7 @@ import time
 import unicodedata
 
 from . import THAP, VUA, Phong
-from .. import phien_ban
+from .. import drive_nhac, phien_ban
 from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, DUOI_CHAY, _gon_ten, chuan
 
 GOC, CU, SO, MA = DRIVE_GOC, '_Drive-cu', DRIVE_SO, DRIVE_MA
@@ -79,6 +83,7 @@ CHU_UNG_DUNG = {     # lời trên thẻ theo tình trạng ứng dụng Google 
 RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file ...
 RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
+_TEN_BAN = re.compile(r'[^\\/*?\[\]{}:"<>|!#\x00-\x1f]{1,80}')    # tên thư mục bàn viết thành luật lọc rclone được (không ký tự đặc biệt của luật lọc)
 
 
 def ten_thu_muc(chuoi):
@@ -180,7 +185,10 @@ class TaiLieuDrive(Phong):
                'file bị xoá hay sửa trên Drive thì công ty vẫn còn bản')
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
-                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None):
+                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,
+                 chi_ban=lambda: ()):
+        # chi_ban(): các thư mục bàn được kéo trong 01_LamViec_NhanSu (thí điểm; rỗng: mọi bàn), đọc lại từ cau-hinh.json mỗi lượt
+        self.chi_ban = chi_ban
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
         # oauth(): (tình trạng, (client_id, client_secret) hay None) của ứng dụng Google riêng cho phần đọc tài liệu: 'dung', 'thieu', 'sai-loai', 'hong',
@@ -391,6 +399,28 @@ class TaiLieuDrive(Phong):
     def _o(self, ng):
         return '%s:%s' % (self.remote, ng['duong'])
 
+    def ds_chi_ban(self):
+        """Các thư mục bàn được kéo trong thư mục làm việc (drive_chi_ban): [] khi không giới hạn; None khi cấu hình hỏng (không kéo gì)."""
+        try:
+            v = self.chi_ban() or []
+        except Exception:
+            self.bao_loi()
+            return None
+        v = [v] if isinstance(v, str) else v
+        if not isinstance(v, (list, tuple)):
+            return None
+        ds = [unicodedata.normalize('NFC', str(x)) for x in v]
+        return ds if all(_TEN_BAN.fullmatch(x) and x.strip(' .') == x for x in ds) else None
+
+    def _loc(self, ng):
+        """Luật lọc rclone cho một thư mục đã chọn: chỉ thư mục làm việc của nhân sự (01_LamViec_NhanSu) bị giới hạn theo drive_chi_ban."""
+        if drive_nhac._gon(ten_dich(ng.get('duong') or ng.get('dich') or '')) != drive_nhac._gon(drive_nhac.LAM):
+            return []
+        ds = self.ds_chi_ban()
+        if ds == []:
+            return []
+        return [a for x in (ds or []) for a in ('--filter', '+ /%s/**' % x)] + ['--filter', '- **']
+
     @staticmethod
     def _nguon_cu(ng):
         """Bản trước gọi lệnh kéo bằng tên một thư mục trong Drive của tôi: vẫn nhận."""
@@ -400,15 +430,15 @@ class TaiLieuDrive(Phong):
         """Lệnh rclone cho một lượt kéo một thư mục. `copy` không xoá gì ở đích; bản bị thay được chuyển vào thư mục của ngày hôm đó trước khi bản mới vào."""
         ng = self._nguon_cu(ng)
         return [rc, 'copy', self._o(ng), os.path.join(self.goc, ng['dich']), '--backup-dir', os.path.join(self.cu, ngay, ng['dich']),
-                '--drive-export-formats', XUAT, '--drive-skip-shortcuts', '--transfers', '4'] + BO_CHAY + self._co(ng) + self._nk()
+                '--drive-export-formats', XUAT, '--drive-skip-shortcuts', '--transfers', '4'] + BO_CHAY + self._loc(ng) + self._co(ng) + self._nk()
 
     def lenh_liet_ke(self, rc, ng):
         """Danh sách mọi file của một thư mục, kèm mã Drive của từng file (mã nằm trong link)."""
-        return [rc, 'lsjson', self._o(ng), '-R', '--files-only', '--no-mimetype', '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + BO_CHAY + self._co(ng) + self._nk()
+        return [rc, 'lsjson', self._o(ng), '-R', '--files-only', '--no-mimetype', '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + BO_CHAY + self._loc(ng) + self._co(ng) + self._nk()
 
     def lenh_thu_muc(self, rc, ng):
         """Các thư mục con ngay dưới một thư mục đã chọn, kèm mã Drive (mã không đổi khi thư mục bị đổi tên)."""
-        return [rc, 'lsjson', self._o(ng), '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'] + self._co(ng) + self._nk()
+        return [rc, 'lsjson', self._o(ng), '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'] + self._loc(ng) + self._co(ng) + self._nk()
 
     def lenh_lay_mot(self, rc, ng, ds, ngay):
         """Lấy riêng vài file của một thư mục (đường dẫn ghi trong file `ds`), không đi hết thư mục. Chỉ lấy file có mã trong _ma.json,
@@ -615,7 +645,8 @@ class TaiLieuDrive(Phong):
                 'so_nguon': len(so['nguon']), 'dang': self._keo.locked(), 'lan': lan['luc'], 'ma': lan['ma'], 'xong': so['xong'], 'tong': self._dem[0], 'cu': self._dem[1],
                 'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()), 'rut_cho': len(so['rut_cho']),
                 'rut_luc': so['rut_lan']['luc'], 'rut_so': so['rut_lan']['so'],
-                'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0}      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
+                'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0,      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
+                'chi_ban': self.ds_chi_ban()}
 
     # ---------- lấy theo link ----------
     def tim_ma(self, ma):
@@ -702,6 +733,10 @@ class TaiLieuDrive(Phong):
         chung = (' Kéo một chiều, chỉ đọc Drive, không xoá gì ở kho: file bị sửa thì bản cũ nằm trong Luu-tru\\_Drive-cu; file bị xoá hay chuyển đi trên Drive '
                  'thì máy cất vào Luu-tru\\_Drive-rut và không còn ra khi tìm. '
                  'File kéo về vào mục lục: các bàn gõ tên hay dán link là lấy được; file lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì chờ người điều hành duyệt.')
+        if tt.get('chi_ban') is None and 'chi_ban' in tt:
+            chung += ' drive_chi_ban trong cau-hinh.json không dùng được: không kéo gì từ 01_LamViec_NhanSu cho tới khi sửa.'
+        elif tt.get('chi_ban'):
+            chung += ' Thí điểm: trong 01_LamViec_NhanSu chỉ kéo thư mục bàn %s (drive_chi_ban); file của bàn khác không về máy chủ.' % ', '.join(tt['chi_ban'])
         if not tt.get('rclone'):
             return {'st': 'off', 'off': True, 'pill': 'Chưa cài', 'text': 'Máy chủ chưa có rclone', 'detail': 'Chưa cài rclone trên máy host nên chưa kéo được tài liệu từ Google Drive. Xem docs\\HUONG-DAN-SAO-LUU.md.'}
         if not tt.get('noi'):

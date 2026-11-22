@@ -40,6 +40,14 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.ma_thu[os.path.normcase(os.path.abspath(moi))] = ma
 
     @staticmethod
+    def qua_loc(lenh, rel):
+        """Luật --filter '+ /X/**' ... '- **' của rclone: chỉ file, thư mục con có phần đầu đường dẫn là một X mới qua; không có luật thì mọi thứ qua."""
+        if '--filter' not in lenh:
+            return True
+        cho = [lenh[i + 1][3:-3] for i, x in enumerate(lenh[:-1]) if x == '--filter' and lenh[i + 1].startswith('+ /')]
+        return rel.replace(os.sep, '/').split('/')[0] in cho
+
+    @staticmethod
     def ma_gia(rel):
         return 'id' + hashlib.sha1(rel.replace(os.sep, '/').encode('utf-8')).hexdigest()[:24]
 
@@ -71,6 +79,8 @@ class TaiLieuGoogleDrive(unittest.TestCase):
                 rel = os.path.relpath(os.path.join(d, f), nguon)
                 if chi is not None and self.ten_xa(rel.replace(os.sep, '/')) not in chi:
                     continue
+                if not self.qua_loc(lenh, rel):
+                    continue
                 if '--exclude' in lenh and tai_lieu.CHAY.search(f):       # rclone --exclude '*.{exe,...}' --ignore-case
                     continue
                 ghi = os.path.join(*[phong_drive.ma_hoa_ten(self.ten_xa(p)) for p in rel.split(os.sep)])
@@ -95,11 +105,13 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             return 3, b''
         if '--dirs-only' in lenh:                                               # thư mục con ngay dưới, kèm mã thư mục
             return 0, json.dumps([{'Path': n, 'Name': n, 'Size': -1, 'IsDir': True, 'ID': self.ma_thu_muc(os.path.join(nguon, n))}
-                                  for n in sorted(os.listdir(nguon)) if os.path.isdir(os.path.join(nguon, n))], ensure_ascii=False).encode('utf-8')
+                                  for n in sorted(os.listdir(nguon)) if os.path.isdir(os.path.join(nguon, n)) and self.qua_loc(lenh, n)], ensure_ascii=False).encode('utf-8')
         ds = []
         for d, _c, tep in os.walk(nguon):
             for f in tep:
                 if '--exclude' in lenh and tai_lieu.CHAY.search(f):
+                    continue
+                if not self.qua_loc(lenh, os.path.relpath(os.path.join(d, f), nguon)):
                     continue
                 rel = self.ten_xa(os.path.relpath(os.path.join(d, f), nguon).replace(os.sep, '/'))
                 ds.append({'Path': rel, 'Name': self.ten_xa(f), 'Size': -1, 'IsDir': False, 'ID': self.ma_gia(os.path.relpath(os.path.join(d, f), self.goc_xa(lenh)))})
@@ -156,6 +168,58 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual(self.lenh[-1], ['rclone', 'config', 'delete', 'tailieu'])     # bỏ đúng mục đăng nhập vừa tạo của phòng này
         self.assertEqual((tt['noi'], [x[0] for x in ph.lenh(tt)]), (False, ['noi']))
         self.assertIn('là tài khoản sao lưu', ph.the(tt, now)['detail'])
+
+    def test_thi_diem_chi_keo_thu_muc_ban_duoc_chon(self):
+        """drive_chi_ban = ["Cuong"]: trong 01_LamViec_NhanSu chỉ thư mục bàn Cuong về máy chủ; bàn khác không tải, không vào sổ mã, sổ phiên bản,
+        không lấy được theo link; thư mục đã duyệt kéo trọn; ngăn của từng phiên bản vẫn đúng. Tên bàn hỏng thì không kéo gì từ thư mục làm việc."""
+        from thienkhu import phien_ban
+        chi = [['Cuong']]
+        ph, now = self.phong(chi_ban=lambda: chi[0]), self.T0
+        tt = self.dang_nhap(ph, now)
+        lam, duyet = os.path.join(self.xa, 'Cong ty', '01_LamViec_NhanSu'), os.path.join(self.xa, 'Cong ty', '02_BaoCao_DaDuyet')
+        viet(os.path.join(lam, 'Cuong', '1_DangLam', 'BG mau nghiem thu.docx'), 'bao gia 100 trieu')
+        viet(os.path.join(lam, 'Cuong', '2_ChoDuyet', 'HD mau.docx'), 'hop dong')
+        viet(os.path.join(lam, 'NhanvienA', '1_DangLam', 'Ngoai pham vi.docx'), 'khong duoc keo')
+        viet(os.path.join(lam, 'Ghi chu chung.docx'), 'khong thuoc ban nao')
+        viet(os.path.join(duyet, 'BaoGia', 'BG da duyet.docx'), 'ban da duyet')
+        luu = os.path.join(KHO, 'Luu-tru', '_Drive-ban')
+        shutil.rmtree(luu, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, luu, True)
+        self.assertIn('msg', ph.lam('chon', tt, 'Cong ty/01_LamViec_NhanSu; Cong ty/02_BaoCao_DaDuyet'))
+        self.cho(ph)
+        tt = ph.kiem(None, now)
+        self.cho(ph)
+        tt = ph.kiem(None, now + 30)
+        keo = [l for l in self.lenh if l[1] in ('copy', 'lsjson')]
+        for l in keo:                                                                   # luật lọc chỉ ở thư mục làm việc, ở mọi lệnh kéo và liệt kê
+            if l[2].endswith('01_LamViec_NhanSu'):
+                self.assertEqual(l[l.index('--filter'):l.index('--filter') + 4], ['--filter', '+ /Cuong/**', '--filter', '- **'], l)
+            else:
+                self.assertNotIn('--filter', l)
+        co = sorted(os.path.relpath(os.path.join(d, f), self.goc).replace(os.sep, '/') for d, _c, fs in os.walk(self.goc) for f in fs if not f.startswith('_'))
+        self.assertEqual(co, ['01_LamViec_NhanSu/Cuong/1_DangLam/BG mau nghiem thu.docx', '01_LamViec_NhanSu/Cuong/2_ChoDuyet/HD mau.docx',
+                              '02_BaoCao_DaDuyet/BaoGia/BG da duyet.docx'])
+        tat_ca = json.dumps([ph._doc_ma(), ph._doc_so(), phien_ban.doc(KHO)], ensure_ascii=False)
+        for x in ('NhanvienA', 'Ngoai pham vi', 'Ghi chu chung'):                         # không tải, không ghi tên, không ghi mã
+            self.assertNotIn(x, tat_ca)
+        self.assertEqual([f for d, _c, fs in os.walk(KHO) for f in fs if 'Ngoai pham vi' in f], [])
+        tt_ban = sorted((v['o'][-1]['drive'], v['o'][-1]['tt']) for t in phien_ban.doc(KHO)['tep'].values() for v in t['ban'])
+        self.assertEqual(tt_ban, [('01_LamViec_NhanSu/Cuong/1_DangLam/BG mau nghiem thu.docx', 'dang-lam'), ('01_LamViec_NhanSu/Cuong/2_ChoDuyet/HD mau.docx', 'cho-duyet'),
+                                  ('02_BaoCao_DaDuyet/BaoGia/BG da duyet.docx', 'da-duyet')])
+        ngoai = self.ma_gia(os.path.relpath(os.path.join(lam, 'NhanvienA', '1_DangLam', 'Ngoai pham vi.docx'), self.xa))
+        self.assertEqual(ph.theo_link(ngoai, now + 60), ('cho', None))                 # link file ngoài phạm vi: máy kéo lại theo luật lọc ...
+        self.cho(ph)
+        self.assertEqual(ph.theo_link(ngoai, now + 60), ('khong', None))               # ... vẫn không thấy mã đó: không lấy
+        self.assertEqual([f for d, _c, fs in os.walk(KHO) for f in fs if 'Ngoai pham vi' in f], [])
+        self.assertIn('chỉ kéo thư mục bàn Cuong (drive_chi_ban)', ph.the(tt, now + 30)['detail'])
+        for hong in (['*'], ['../NhanvienA'], ['Cuong', 'a/b'], 'Cuong{,NhanvienA}', 7):         # tên không viết thành luật lọc an toàn được: không kéo gì
+            chi[0] = hong
+            self.assertEqual(ph._loc({'duong': 'Cong ty/01_LamViec_NhanSu', 'dich': '01_LamViec_NhanSu', 'noi': 'toi'}), ['--filter', '- **'], hong)
+        self.assertIn('drive_chi_ban trong cau-hinh.json không dùng được', ph.the(ph.kiem(None, now + 90), now + 90)['detail'])
+        chi[0] = 'Cuong'
+        self.assertEqual(ph.ds_chi_ban(), ['Cuong'])
+        chi[0] = []
+        self.assertEqual(ph._loc({'duong': 'Cong ty/01_LamViec_NhanSu', 'dich': '01_LamViec_NhanSu', 'noi': 'toi'}), [])   # không đặt: như cũ, mọi bàn
 
     def test_dang_nhap_rieng_chi_doc_chon_thu_muc_roi_moi_dem_keo_mot_lan(self):
         ph, now = self.phong(), self.T0
