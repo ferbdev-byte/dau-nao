@@ -5,6 +5,7 @@ phiếu mở cổng, vòng lặp nền, máy mới xin nối, đổi máy chủ,
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_may_chu)."""
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 import subprocess  # noqa: E402  (chạy cửa MCP như MausBot chạy)
+import types  # noqa: E402
 
 
 class TenNhayCam(unittest.TestCase):
@@ -340,6 +341,85 @@ class CapNhat(unittest.TestCase):
         self.assertIn('msg', srv.update_apply())
         self.assertFalse(any(c[0] in ('merge', 'reset') for c in calls))
         self.assertEqual(srv.snapshot(0)['update']['head'], 'abc1234')
+
+    def kiem_gia(self, ma_thoat=(0, 0, 0), qua_gio=None, ra=b''):
+        """Ba lệnh kiểm giả của phần cập nhật: mã thoát cho trước, lệnh thứ qua_gio thì quá giờ; lệnh kiểm thử ghi `ra` vào đầu ra nó nhận.
+        Bản mới qua kiểm thì không thoát tiến trình kiểm thử. Xoá sổ kiểm của bài trước."""
+        that, goi = mc.cap_nhat.subprocess, []
+
+        def run(cmd, **k):
+            i = len(goi)
+            goi.append((cmd, k))
+            if i == 2 and k.get('stdout') is not that.DEVNULL:
+                k['stdout'].write(ra)
+                k['stdout'].flush()
+            if qua_gio == i:
+                raise that.TimeoutExpired(cmd, 180)
+            return that.CompletedProcess(cmd, ma_thoat[i])
+        mc.cap_nhat.subprocess = types.SimpleNamespace(run=run, DEVNULL=that.DEVNULL, TimeoutExpired=that.TimeoutExpired)
+        hen, mc.cap_nhat.threading = mc.cap_nhat.threading, types.SimpleNamespace(Timer=lambda *a, **k: types.SimpleNamespace(start=lambda: None))
+        self.addCleanup(lambda: (setattr(mc.cap_nhat, 'subprocess', that), setattr(mc.cap_nhat, 'threading', hen)))
+        self.log, self.hong = (os.path.join(srv.LOG_DIR, t) for t in (mc.cap_nhat.KIEM_LOG, mc.cap_nhat.KIEM_HONG))
+
+        def xoa():                                  # nhật ký thử chỉ có sổ sự kiện (NhatKyVaCauHinh đếm tệp trong đó)
+            for p in (self.log, self.hong):
+                if os.path.exists(p):
+                    os.remove(p)
+        xoa()
+        self.addCleanup(xoa)
+        return goi
+
+    def su_cap_nhat(self):
+        return [e['text'] for e in srv.events if e['kind'] == 'update'][-1]
+
+    def test_kiem_hong_thi_ghi_buoc_bai_hong_vao_nhat_ky_va_quay_ve(self):
+        calls = self.gia(behind='1')
+        self.kiem_gia(ma_thoat=(0, 0, 1), ra=b'..F\n=====\nFAIL: test_a (test_x.Lop.test_a)\n-----\nAssertionError: token=abc123def456 sai\n\nFAILED (failures=1)\n')
+        kq = srv.update_apply()
+        self.assertIn('bước kiểm thử, mã thoát 1', kq['error'])
+        self.assertIn(('reset', '--hard', 'abc1234'), calls)                    # vẫn quay về bản cũ như trước
+        self.assertIn('Bài hỏng: test_x.Lop.test_a', self.su_cap_nhat())
+        self.assertIn('bước kiểm thử, mã thoát 1', self.su_cap_nhat())
+        with open(self.hong, encoding='utf-8') as f:
+            hong = f.read()
+        self.assertIn('FAIL: test_a (test_x.Lop.test_a)', hong)
+        self.assertIn('===== kiểm thử: test_server.py', hong)
+        self.assertNotIn('abc123def456', hong)                                  # dạng bí mật bị che trước khi ghi
+
+    def test_buoc_dau_hong_thi_dung_o_do(self):
+        calls = self.gia(behind='1')
+        goi = self.kiem_gia(ma_thoat=(1, 0, 0))
+        self.assertIn('bước biên dịch, mã thoát 1', srv.update_apply()['error'])
+        self.assertEqual(len(goi), 1)
+        self.assertIn(('reset', '--hard', 'abc1234'), calls)
+
+    def test_qua_gio_thi_ghi_ly_do(self):
+        calls = self.gia(behind='1')
+        self.kiem_gia(qua_gio=2, ra=b'....')
+        self.assertIn('bước kiểm thử quá 180 giây', srv.update_apply()['error'])
+        self.assertIn(('reset', '--hard', 'abc1234'), calls)
+        self.assertTrue(os.path.exists(self.hong))
+
+    def test_kiem_dat_thi_cap_nhat_nhu_cu(self):
+        calls = self.gia(behind='1')
+        goi = self.kiem_gia(ra=b'....\nOK\n')
+        self.assertIn('msg', srv.update_apply())
+        self.assertFalse(any(c[0] == 'reset' for c in calls))
+        self.assertEqual([os.path.basename(c[-1]) for c, _k in goi], ['canh-gac.pyw', '--check', 'test_server.py'])   # cùng ba lệnh
+        self.assertEqual({(k['timeout'], k['env']['THIENKHU_AUTO_UPDATE'], k['env']['KIEM_GIAO_DIEN']) for _c, k in goi}, {(180, '0', '0')})
+        self.assertIn('cập nhật từ', self.su_cap_nhat())
+        self.assertFalse(os.path.exists(self.hong))
+        with open(self.log, encoding='utf-8') as f:
+            self.assertIn('OK', f.read())
+
+    def test_khong_mo_duoc_so_kiem_thi_kiem_nhu_truoc(self):
+        calls = self.gia(behind='1')
+        goi = self.kiem_gia(ma_thoat=(0, 0, 1))
+        cu, mc.cap_nhat._so_kiem = mc.cap_nhat._so_kiem, lambda *a: None
+        self.addCleanup(setattr, mc.cap_nhat, '_so_kiem', cu)
+        self.assertIn('bước kiểm thử, mã thoát 1', srv.update_apply()['error'])
+        self.assertTrue(all(k['stdout'] is subprocess.DEVNULL for _c, k in goi))
+        self.assertIn(('reset', '--hard', 'abc1234'), calls)
 
 
 class MayMoiXinNoi(unittest.TestCase):
