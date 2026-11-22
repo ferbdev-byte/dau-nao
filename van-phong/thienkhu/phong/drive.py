@@ -44,6 +44,11 @@ Thí điểm theo bàn. cau-hinh.json có drive_chi_ban (ví dụ ["Cuong"]) th�
 các thư mục bàn đó (luật lọc của rclone): file của bàn khác không bao giờ được tải về, không vào sổ mã, sổ phiên bản hay mục lục, link của chúng không
 lấy được. Thư mục đã duyệt (02_BaoCao_DaDuyet) vẫn kéo trọn. Tên bàn không viết thành luật lọc an toàn được thì không kéo gì từ thư mục làm việc.
 
+Thư mục bàn theo mã. Chọn "01_LamViec_NhanSu/<bàn>" thì máy tìm MÃ của đúng thư mục bàn đó: trong thư mục cha nếu tài khoản thấy được, không thì trong
+Được chia sẻ với tôi (tài khoản đọc chỉ được chia sẻ riêng thư mục bàn, không thấy thư mục cha hay bàn khác). Không thấy, hay thấy từ hai thư mục
+cùng tên, thì báo lỗi và không chọn gì. Từ đó máy kéo theo mã (--drive-root-folder-id), đặt file ở Luu-tru\\_Drive\\01_LamViec_NhanSu\\<bàn> như khuôn
+nên ngăn của từng phiên bản, bàn chủ trong mục lục vẫn đúng. Mất quyền thì lượt kéo hỏng và thẻ báo; máy không bao giờ tự kéo rộng hơn thư mục đó.
+
 Mục lục. File kéo về vào sổ mục lục (thienkhu/tai_lieu.py, khu 'drive') và không đi qua đầu não: tên là tên file trên Drive, mục đoán từ tên.
 File lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì người điều hành duyệt mới đưa. Thẻ chỉ có số đếm, không tên file hay tên thư mục:
 thẻ đi cả về máy nhân viên.
@@ -66,7 +71,7 @@ TOI_DA_NGUON = 8
 NGUONG_MAT = 5               # một thư mục con mất từ chừng này file trên Drive trong 24 giờ thì báo
 GIU_MAT = 7 * 86400          # giữ dấu các lần mất file trong sổ chừng này giây
 XUAT = 'docx,xlsx,pptx'
-NOI_TEN = {'toi': 'Drive của tôi', 'chia-se': 'Được chia sẻ với tôi', 'chung': 'Drive dùng chung'}
+NOI_TEN = {'toi': 'Drive của tôi', 'chia-se': 'Được chia sẻ với tôi', 'chung': 'Drive dùng chung', 'ma': 'thư mục bàn theo mã Drive'}
 CHIA_SE = ('duoc chia se voi toi', 'chia se voi toi', 'shared with me')     # gõ đúng tên này: kéo mọi thứ đã được chia sẻ cho tài khoản
 MOI = 60                     # file vừa lấy riêng về trong ngần này giây thì dán link lần nữa không lấy lại
 LINK_GIU = 120               # kết quả một lần lấy theo link dùng lại được trong ngần này giây
@@ -165,6 +170,11 @@ def _nguon_hop_le(x):
     """Một nguồn đọc từ sổ, đã kiểm; None khi hỏng."""
     if not isinstance(x, dict) or x.get('noi') not in NOI_TEN:
         return None
+    if x['noi'] == 'ma':                    # thư mục bàn theo mã: luôn nằm trong khuôn 01_LamViec_NhanSu\<bàn> ở kho
+        fid, con = str(x.get('folder_id') or ''), str(x.get('con') or '')
+        if not _MA_DRIVE.match(fid) or not con or ten_dich(con) != con or con.startswith(('_', '.')) or x.get('dich') != drive_nhac.LAM or x.get('duong'):
+            return None
+        return {'ten': ten_thu_muc(x.get('ten')) or drive_nhac.LAM + '/' + con, 'duong': '', 'noi': 'ma', 'dich': drive_nhac.LAM, 'con': con, 'folder_id': fid}
     duong = ten_thu_muc(x.get('duong')) if x.get('duong') else ''
     if (x.get('duong') and not duong) or (not duong and x['noi'] == 'toi'):     # cả Drive của tôi thì không kéo: phải chọn một thư mục
         return None
@@ -294,6 +304,10 @@ class TaiLieuDrive(Phong):
 
     def _ma_goc(self, rc, ng):
         """Mã Drive của chính thư mục đã chọn: liệt kê thư mục cha rồi tìm đúng tên. Thư mục ở gốc Drive dùng chung thì không có."""
+        if ng['noi'] == 'ma':
+            with self._so_khoa:
+                self._so['goc_id'][self._pv(ng)] = ng['folder_id']
+            return
         if not ng.get('duong') or ng['noi'] == 'chung' and '/' not in ng['duong']:
             return
         cha, _, ten = ng['duong'].rpartition('/')
@@ -307,7 +321,14 @@ class TaiLieuDrive(Phong):
                 self._so['goc_id'][ng['dich']] = ids[0]
 
     def _ghim_thu_muc(self, rc, ng):
-        """Liệt kê các thư mục con của một thư mục đã chọn kèm mã Drive; mã mới thì ghim tên đang có, mã cũ giữ tên đã ghim."""
+        """Liệt kê các thư mục con của một thư mục đã chọn kèm mã Drive; mã mới thì ghim tên đang có, mã cũ giữ tên đã ghim.
+        Thư mục bàn theo mã: ghim chính nó (mã đã biết, tên bàn), không liệt kê gì."""
+        if ng['noi'] == 'ma':
+            with self._so_khoa:
+                bang = self._doc_so()['ghim'].setdefault(ng['dich'], {})
+                bang[ng['folder_id']] = {'goc': (bang.get(ng['folder_id']) or {}).get('goc') or ng['con'], 'ten': ng['con']}
+                self._bang = None
+            return
         ma, ra = self._chay_ra(self.lenh_thu_muc(rc, ng), 300)
         j = self._json(ra) if ma == 0 else None
         if not isinstance(j, list):
@@ -323,10 +344,10 @@ class TaiLieuDrive(Phong):
     def _rut(self, ng, ds, now, duoc):
         """Chuyển các file ở kho của một thư mục đã chọn mà lượt liệt kê `ds` ({mã: [thư mục ở kho, đường dẫn trên Drive]}) không còn thấy
         sang Luu-tru\\_Drive-rut\\<ngày>\\<thư mục>. Trả về số file đã chuyển; None khi dừng vì quá nhiều (ghi vào rut_cho để báo)."""
-        goc, dich = os.path.join(self.goc, ng['dich']), ng['dich']
+        goc, dich, pre = self._kho_ng(ng), self._pv(ng), (ng['con'] + '/') if ng.get('con') else ''
         if not os.path.isdir(goc):
             return 0
-        con = {'/'.join(_so_ten(p) for p in v[1].split('/')) for v in ds.values()}
+        con = {'/'.join(_so_ten(p) for p in v[1][len(pre):].split('/')) for v in ds.values() if v[1].startswith(pre)}
         bo, tong = [], 0
         for d, _thu, tep in os.walk(goc):
             for f in tep:
@@ -339,7 +360,7 @@ class TaiLieuDrive(Phong):
             self._so['rut_cho'][dich] = {'so': len(bo), 'tong': tong, 'luc': int(now)}
             return None
         self._so['rut_cho'].pop(dich, None)
-        den_goc, n = os.path.join(self.rut, time.strftime('%Y-%m-%d', time.localtime(now)), dich), 0
+        den_goc, n = self._kho_ng(ng, os.path.join(self.rut, time.strftime('%Y-%m-%d', time.localtime(now)))), 0
         for rel in bo:
             den = os.path.join(den_goc, rel)
             k, goc_ten, duoi = 1, *os.path.splitext(den)
@@ -394,10 +415,25 @@ class TaiLieuDrive(Phong):
 
     @staticmethod
     def _co(ng):
-        return {'chia-se': ['--drive-shared-with-me'], 'chung': ['--drive-team-drive', ng.get('drive_id', '')]}.get(ng['noi'], [])
+        return {'chia-se': ['--drive-shared-with-me'], 'chung': ['--drive-team-drive', ng.get('drive_id', '')],
+                'ma': ['--drive-root-folder-id', ng.get('folder_id', '')]}.get(ng['noi'], [])
 
     def _o(self, ng):
         return '%s:%s' % (self.remote, ng['duong'])
+
+    @staticmethod
+    def _pv(ng):
+        """Phạm vi của một nguồn trong kho: "<thư mục ở kho>", hay "<thư mục ở kho>/<bàn>" với thư mục bàn theo mã."""
+        return ng['dich'] + ('/' + ng['con'] if ng.get('con') else '')
+
+    def _kho_ng(self, ng, goc=None):
+        """Chỗ trên ổ của một nguồn: <goc>\\<thư mục ở kho>, thêm \\<bàn> với thư mục bàn theo mã."""
+        return os.path.join(goc or self.goc, *self._pv(ng).split('/'))
+
+    @staticmethod
+    def _trong(ng, v):
+        """Một mục của sổ mã ([thư mục ở kho, đường dẫn]) thuộc nguồn này."""
+        return v[0] == ng['dich'] and (not ng.get('con') or v[1].split('/')[0] == ng['con'])
 
     def ds_chi_ban(self):
         """Các thư mục bàn được kéo trong thư mục làm việc (drive_chi_ban): [] khi không giới hạn; None khi cấu hình hỏng (không kéo gì)."""
@@ -413,7 +449,11 @@ class TaiLieuDrive(Phong):
         return ds if all(_TEN_BAN.fullmatch(x) and x.strip(' .') == x for x in ds) else None
 
     def _loc(self, ng):
-        """Luật lọc rclone cho một thư mục đã chọn: chỉ thư mục làm việc của nhân sự (01_LamViec_NhanSu) bị giới hạn theo drive_chi_ban."""
+        """Luật lọc rclone cho một thư mục đã chọn: chỉ thư mục làm việc của nhân sự (01_LamViec_NhanSu) bị giới hạn theo drive_chi_ban.
+        Thư mục bàn theo mã: bàn không thuộc drive_chi_ban (hay cấu hình hỏng) thì không kéo gì."""
+        if ng.get('con'):
+            ds = self.ds_chi_ban()
+            return [] if ds == [] or (ds and ng['con'] in ds) else ['--filter', '- **']
         if drive_nhac._gon(ten_dich(ng.get('duong') or ng.get('dich') or '')) != drive_nhac._gon(drive_nhac.LAM):
             return []
         ds = self.ds_chi_ban()
@@ -429,7 +469,7 @@ class TaiLieuDrive(Phong):
     def lenh_keo(self, rc, ng, ngay):
         """Lệnh rclone cho một lượt kéo một thư mục. `copy` không xoá gì ở đích; bản bị thay được chuyển vào thư mục của ngày hôm đó trước khi bản mới vào."""
         ng = self._nguon_cu(ng)
-        return [rc, 'copy', self._o(ng), os.path.join(self.goc, ng['dich']), '--backup-dir', os.path.join(self.cu, ngay, ng['dich']),
+        return [rc, 'copy', self._o(ng), self._kho_ng(ng), '--backup-dir', self._kho_ng(ng, os.path.join(self.cu, ngay)),
                 '--drive-export-formats', XUAT, '--drive-skip-shortcuts', '--transfers', '4'] + BO_CHAY + self._loc(ng) + self._co(ng) + self._nk()
 
     def lenh_liet_ke(self, rc, ng):
@@ -443,7 +483,7 @@ class TaiLieuDrive(Phong):
     def lenh_lay_mot(self, rc, ng, ds, ngay):
         """Lấy riêng vài file của một thư mục (đường dẫn ghi trong file `ds`), không đi hết thư mục. Chỉ lấy file có mã trong _ma.json,
         mà lệnh liệt kê đã bỏ file chạy được, nên không cần lọc thêm ở đây."""
-        return [rc, 'copy', self._o(ng), os.path.join(self.goc, ng['dich']), '--files-from-raw', ds, '--no-traverse', '--backup-dir', os.path.join(self.cu, ngay, ng['dich']),
+        return [rc, 'copy', self._o(ng), self._kho_ng(ng), '--files-from-raw', ds, '--no-traverse', '--backup-dir', self._kho_ng(ng, os.path.join(self.cu, ngay)),
                 '--drive-export-formats', XUAT, '--drive-skip-shortcuts'] + self._co(ng) + self._nk()
 
     def lenh_tim(self, rc, ng):
@@ -499,6 +539,42 @@ class TaiLieuDrive(Phong):
                     return ng
         return None
 
+    @staticmethod
+    def la_ban(ten):
+        """Tên gõ vào là một thư mục bàn: "<...>/01_LamViec_NhanSu/<bàn>"."""
+        p = ten.split('/')
+        return len(p) >= 2 and drive_nhac._gon(p[-2]) == drive_nhac._gon(drive_nhac.LAM)
+
+    def _tim_ban(self, rc, ten):
+        """Mã Drive của đúng thư mục bàn "<...>/01_LamViec_NhanSu/<bàn>": trong thư mục cha nếu tài khoản thấy được, không thì trong Được chia sẻ với
+        tôi (tài khoản chỉ được chia sẻ riêng thư mục bàn). Danh sách chỉ hỏi đúng tên bàn (luật lọc), không ghi tên thư mục nào khác.
+        Trả về (nguồn, None) hay (None, lời báo): không thấy, trùng tên, ngoài drive_chi_ban thì không chọn gì, không tự mở rộng."""
+        cha, _, ban = ten.rpartition('/')
+        ban = unicodedata.normalize('NFC', ban)
+        if not _TEN_BAN.fullmatch(ban) or ban.strip(' .') != ban or ban.startswith(('_', '.')):
+            return None, 'Tên thư mục bàn “%s” không dùng được.' % ban
+        chi = self.ds_chi_ban()
+        if chi is None:
+            return None, 'drive_chi_ban trong cau-hinh.json không dùng được: sửa trước khi chọn thư mục bàn.'
+        if chi and ban not in chi:
+            return None, 'Thư mục bàn “%s” không thuộc phạm vi thí điểm (drive_chi_ban: %s).' % (ban, ', '.join(chi))
+        loc = ['--filter', '+ /%s/**' % ban, '--filter', '- **']
+        hoi = [[rc, 'lsjson', '%s:%s' % (self.remote, cha), '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'] + loc + them + self._nk()
+               for them in ([], ['--drive-shared-with-me'])]
+        hoi.append([rc, 'lsjson', self.remote + ':', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--drive-shared-with-me'] + loc + self._nk())
+        for lenh in hoi:
+            ma, ra = self._chay_ra(lenh, 120)
+            j = self._json(ra) if ma == 0 else None
+            ids = sorted({x['ID'] for x in j if isinstance(x, dict) and x.get('IsDir') and unicodedata.normalize('NFC', str(x.get('Name') or '')) == ban
+                          and _MA_DRIVE.match(str(x.get('ID') or ''))}) if isinstance(j, list) else []
+            if len(ids) > 1:
+                return None, ('Thấy %d thư mục tên “%s” mà tài khoản đọc tài liệu xem được. Chỉ chia sẻ đúng một thư mục bàn cho tài khoản này, '
+                              'hay đổi tên thư mục kia.' % (len(ids), ban))
+            if ids:
+                return {'ten': drive_nhac.LAM + '/' + ban, 'duong': '', 'noi': 'ma', 'dich': drive_nhac.LAM, 'con': ban, 'folder_id': ids[0]}, None
+        return None, ('Không thấy thư mục bàn “%s” mà tài khoản đọc tài liệu xem được. Chủ thư mục chia sẻ quyền Người xem thư mục '
+                      '01_LamViec_NhanSu/%s cho tài khoản này rồi chọn lại.' % (ban, ban))
+
     def _dat_cho(self, nguon):
         """Thư mục ở kho cho từng nguồn: nguồn đã chọn từ trước giữ chỗ cũ, nguồn mới lấy tên không trùng với thư mục nào đang có."""
         cu = self._doc_so()['nguon']
@@ -508,6 +584,8 @@ class TaiLieuDrive(Phong):
             co = set()
         dung = set()
         for ng in nguon:
+            if ng.get('con'):                    # thư mục bàn theo mã: chỗ cố định 01_LamViec_NhanSu\<bàn>
+                continue
             c = next((x for x in cu if (x['noi'], x['duong'], x.get('drive_id')) == (ng['noi'], ng['duong'], ng.get('drive_id'))), None)
             if c and c['dich'].lower() not in dung:
                 ng['dich'] = c['dich']
@@ -533,7 +611,8 @@ class TaiLieuDrive(Phong):
         j = self._json(ra) if ma == 0 else None
         if not isinstance(j, list):
             return None
-        return {x['ID']: [ng['dich'], x['Path']] for x in j if isinstance(x, dict) and not x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or ''))
+        pre = (ng['con'] + '/') if ng.get('con') else ''
+        return {x['ID']: [ng['dich'], pre + x['Path']] for x in j if isinstance(x, dict) and not x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or ''))
                 and isinstance(x.get('Path'), str) and x['Path']}
 
     def _keo_het(self, rc, nguon, now):
@@ -556,29 +635,32 @@ class TaiLieuDrive(Phong):
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
             tron = tron and ma == 0 and ds is not None
             if ds is not None:
-                truoc = [v[1] for k, v in ban.items() if v[0] == ng['dich'] and k not in ds]     # lượt trước có, giờ không còn trên Drive
+                truoc = [v[1] for k, v in ban.items() if self._trong(ng, v) and k not in ds]     # lượt trước có, giờ không còn trên Drive
                 if truoc and len(truoc) < len(ds) + len(truoc):           # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
                     dem = {}
                     for p in truoc:
                         t = p.split('/')[0] if '/' in p else ''
                         dem[t] = dem.get(t, 0) + 1
                     self._so.setdefault('mat', []).extend({'luc': int(now), 'dich': ng['dich'], 'thu': t, 'so': n} for t, n in sorted(dem.items()))
-                ban = {k: v for k, v in ban.items() if v[0] != ng['dich']}
+                ban = {k: v for k, v in ban.items() if not self._trong(ng, v)}
                 ban.update(ds)
                 tron = self._ghi_ban(ng, ds, now, tron=True, ep=duoc and ma == 0) and tron
                 if ma == 0:
                     rut += self._rut(ng, ds, now, duoc) or 0
-        giu = {ng['dich'] for ng in nguon}
+        giu, giu_pv = {ng['dich'] for ng in nguon}, {self._pv(ng) for ng in nguon}
         try:
-            self._ghi_ma({k: v for k, v in ban.items() if v[0] in giu})
+            self._ghi_ma({k: v for k, v in ban.items() if v[0] in giu and (v[0] + '/' + v[1].split('/')[0] in giu_pv or v[0] in giu_pv)})
         except OSError:
             self.bao_loi()
         with self._so_khoa:
             self._so['ghim'] = {k: v for k, v in self._so['ghim'].items() if k in giu}
+            for d in {ng['dich'] for ng in nguon if ng.get('con')} - {ng['dich'] for ng in nguon if not ng.get('con')}:      # chỉ thư mục bàn theo mã: chỉ ghim chúng
+                ma_ban = {ng['folder_id'] for ng in nguon if ng.get('con') and ng['dich'] == d}
+                self._so['ghim'][d] = {k: v for k, v in self._so['ghim'].get(d, {}).items() if k in ma_ban}
             self._bang = None
-        self._so['rut_cho'] = {k: v for k, v in self._so['rut_cho'].items() if k in giu}
+        self._so['rut_cho'] = {k: v for k, v in self._so['rut_cho'].items() if k in giu_pv}
         with self._so_khoa:
-            self._so['goc_id'] = {k: v for k, v in self._so['goc_id'].items() if k in giu}
+            self._so['goc_id'] = {k: v for k, v in self._so['goc_id'].items() if k in giu_pv}
         if rut:
             self._so['rut_lan'] = {'luc': int(now), 'so': rut}
         self._so['lan'] = {'luc': int(now), 'ma': ma_chung, 'ngay': ngay}
@@ -609,7 +691,7 @@ class TaiLieuDrive(Phong):
             for ma, (dich, duong) in ds.items():
                 p = tim_tep(goc, duong)
                 vao[ma] = (os.path.relpath(p, self.kho) if p else None, dich + '/' + duong)
-            phien_ban.ghi(self.kho, vao, now, dich=ng['dich'] if tron else None, ep=ep)
+            phien_ban.ghi(self.kho, vao, now, dich=self._pv(ng) if tron else None, ep=ep)
             return True
         except Exception:
             self.bao_loi()
@@ -635,7 +717,7 @@ class TaiLieuDrive(Phong):
             self._xin_keo = False
             threading.Thread(target=self._lam_keo, args=(rc, list(so['nguon']), now), daemon=True).start()
         if self._dem is None or self._ngay != nay:
-            dich = [os.path.join(self.goc, ng['dich']) for ng in so['nguon']]
+            dich = sorted({self._kho_ng(ng) for ng in so['nguon']})
             hom_nay = os.path.join(self.cu, nay)
             self._dem = (sum(dem_tep(d) for d in dich if os.path.isdir(d)), dem_tep(hom_nay) if os.path.isdir(hom_nay) else 0)
             self._ngay = nay
@@ -688,7 +770,7 @@ class TaiLieuDrive(Phong):
             with self._keo:
                 so = self._doc_so()
                 x = self._doc_ma().get(ma)
-                ng = next((n for n in so['nguon'] if x and n['dich'] == x[0]), None)
+                ng = next((n for n in so['nguon'] if x and self._trong(n, x)), None)
                 if rel and ng:
                     self._lay_mot(rc, ng, x[1], now)
                     self._ghi_ban(ng, {ma: x}, now, tron=False)
@@ -709,8 +791,9 @@ class TaiLieuDrive(Phong):
         ds = os.path.join(tam, 'mot-%d.txt' % threading.get_ident())
         try:
             os.makedirs(tam, exist_ok=True)
+            pre = (ng['con'] + '/') if ng.get('con') else ''
             with open(ds, 'w', encoding='utf-8', newline='\n') as f:
-                f.write(duong + '\n')
+                f.write((duong[len(pre):] if duong.startswith(pre) else duong) + '\n')
             return self._chay(self.lenh_lay_mot(rc, ng, ds, ngay), 300)
         except OSError:
             self.bao_loi()
@@ -894,8 +977,17 @@ class TaiLieuDrive(Phong):
                 return {'error': 'Máy chủ chưa chạy được rclone.'}
             drives, nguon, khong = [], [], []
             for ten in ds:
+                if self.la_ban(ten):
+                    ng, loi = self._tim_ban(rc, ten)
+                    if loi:
+                        return {'error': loi}
+                    nguon.append(ng)
+                    continue
                 ng = self._tim_nguon(rc, ten, drives)
                 (nguon if ng else khong).append(ng or ten)
+            if any(ng.get('con') for ng in nguon) and any(not ng.get('con') and drive_nhac._gon(ten_dich(ng['duong'] or ng['ten'])) == drive_nhac._gon(drive_nhac.LAM)
+                                                       for ng in nguon if isinstance(ng, dict)):
+                return {'error': 'Chọn cả thư mục 01_LamViec_NhanSu hay từng thư mục bàn, không chọn cả hai cùng lúc.'}
             if khong:
                 return {'error': 'Không thấy %s trên Drive (đã tìm trong Drive của tôi, Được chia sẻ với tôi và Drive dùng chung). Gõ đúng tên, có dấu; thư mục con thì gõ cả đường dẫn, '
                                  'ví dụ: Cong ty/Hop dong. Thư mục người khác chia sẻ thì tài khoản đã đăng nhập phải được chia sẻ trước.' % ', '.join('thư mục “%s”' % x for x in khong)}
@@ -913,7 +1005,7 @@ class TaiLieuDrive(Phong):
             self._xin_keo = True
             return {'msg': 'Bắt đầu kéo tài liệu từ Drive về. Lần đầu có thể lâu; kết quả hiện trên thẻ.', 'hoi_ngay': True}
         if lenh == 'mo' and self.mo:
-            if not any(os.path.isdir(os.path.join(self.goc, ng['dich'])) for ng in self._doc_so()['nguon']):
+            if not any(os.path.isdir(self._kho_ng(ng)) for ng in self._doc_so()['nguon']):
                 return {'error': 'Chưa kéo được file nào về.'}
             self.mo(self.goc)
             return {'msg': 'Đã mở thư mục tài liệu kéo về trên màn hình máy host.'}
