@@ -406,7 +406,10 @@ class H(http.server.BaseHTTPRequestHandler):
         q = str(body.get('q', '')).strip()[:500]
         if not q:
             return self._json(400, {'error': 'Thiếu câu hỏi.'})
-        self._json(200, mc.tro_ly.ask(q))
+        che_do = str(body.get('che_do') or 'he-thong')          # không ghi: Hỏi hệ thống, như trang cũ
+        if che_do not in mc.tro_ly.CHE_DO:
+            return self._json(400, {'error': 'Chế độ hỏi không hợp lệ.'})
+        self._json(200, mc.tro_ly.ask(q, che_do))
 
 
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer):

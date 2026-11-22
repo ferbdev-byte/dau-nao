@@ -91,13 +91,14 @@ function localAnswer(q){
   if(/gui/.test(s)&&/ho so/.test(s))return doAction('send_docs',{count:(s.match(/\d+/)||[3])[0]})+'.';
   return 'Hôm nay kho nhận '+sim.filedToday+' hồ sơ, còn '+pending()+' hồ sơ chưa vào kho, đã sao lưu '+sim.backed+'/'+sim.filedTotal+'. Công ty có '+ROOMS.length+' nhân viên, '+ROOMS.filter(r=>r.online).length+' người đang trong ca. Có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.';
 }
-async function askBrain(q){
+async function askBrain(q,cheDo){
   if(asking)return;
-  asking=true;askBtn.disabled=true;addMsg('u',q);const out=addMsg('b',live?'Đang tra cứu trong C:\\Kho…':'Đang nghĩ…');
+  cheDo=cheDo==='tai-lieu'?'tai-lieu':'he-thong';     /* hai chế độ tách ở máy chủ: hệ thống không đọc tài liệu, tài liệu chỉ qua kho tri thức */
+  asking=true;askBtn.disabled=true;addMsg('u',q);const out=addMsg('b',live?(cheDo==='tai-lieu'?'Đang tra tài liệu Drive…':'Đang xem tình trạng hệ thống…'):'Đang nghĩ…');
   flare('brain',1.5);setAct('brain',live?'Tra cứu trong kho cho người điều hành':'Nghe người điều hành dặn',8);if(live)beam('brain','kho');
   let ans;
   if(live){
-    try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({q})});const j=await r.json();ans=j.answer||j.error||'Claude trên máy host không trả lời.'}
+    try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({q,che_do:cheDo})});const j=await r.json();ans=j.answer||j.error||'Claude trên máy host không trả lời.'}
     catch(e){ans='Không gọi được Claude trên máy host. Kiểm tra máy chủ còn chạy không.'}
   }else if(sampleFn&&!sampleOff){
     try{

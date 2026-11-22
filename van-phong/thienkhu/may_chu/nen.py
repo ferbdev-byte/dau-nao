@@ -165,6 +165,121 @@ if not re.fullmatch(r'[a-z0-9][a-z0-9.\-]{2,63}', AI_MODEL):
     AI_MODEL = AI_MODEL_MAC_DINH
 ASK_MODEL = ('--model', AI_MODEL)
 ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
+# Hỏi hệ thống (/api/ask, che_do 'he-thong'): Claude chỉ đọc được vùng hệ thống của Host (_DAU-NAO: nhật ký, báo cáo, tài liệu và mã hệ thống);
+# KHÔNG đọc được tài liệu công việc: thư mục nhân sự, Chung, Luu-tru (cả bản kéo từ Drive và sổ phiên bản), mọi mục khác ở gốc kho, file chờ xoá,
+# sổ mục lục (giữ chữ của mọi tài liệu). Tài liệu chỉ hỏi qua kho tri thức (che_do 'tai-lieu'), có kiểm quyền và dẫn nguồn.
+# Hàng rào do máy chủ đặt khi gọi Claude, không dựa vào lời dặn trong câu hỏi: hai lớp. (1) Thư mục làm việc là _DAU-NAO và --restricted: công cụ
+# đọc chỉ dùng được bên trong thư mục làm việc. (2) Luật cấm của Claude CLI cho mọi mục khác ở gốc kho, file chờ xoá, sổ mục lục, tệp tên giống bí mật.
+HT_THU_MUC = '_DAU-NAO'
+HT_TEP_GOC = ()                                                # --restricted không cho Claude đọc ngoài thư mục làm việc: không cấp thêm tệp nào ở gốc kho
+HT_CAM = ('Cho-xoa', 'Cho-xoa/**', '**/Cho-xoa', '**/Cho-xoa/**', 'Nhat-ky/muc-luc*')        # trong _DAU-NAO; Cho-xoa ở mọi tầng
+# Hỏi hệ thống chỉ có công cụ Read, không có Glob: Glob liệt kê cả tên tệp trong thư mục bị cấm đọc (luật cấm của Claude CLI không lọc kết quả
+# liệt kê trong thư mục làm việc). Tệp nào đọc được thì máy chủ tự liệt kê (danh_muc_he_thong), không bao giờ có Cho-xoa hay sổ mục lục.
+HT_RAO = ('--tools', 'Read', '--restricted', '--strict-mcp-config')
+HT_DANH_MUC = (('', 20), ('Bao-cao', 30), ('Nhat-ky', 60), ('Nhat-ky/ke-hoach', 20), ('Nhat-ky/nhan-xet', 20), ('docs', 60))   # (thư mục, số tệp mới nhất)
+# Hai tài liệu hệ thống ở gốc kho mà Hỏi hệ thống được tham chiếu: máy chủ tự đọc ĐÚNG hai tệp này (sau khi kiểm) rồi đưa nội dung vào lời hỏi.
+# Claude không được thêm quyền đọc nào, nên không có đường dẫn nào (tương đối, đổi hoa thường, lối tắt, liên kết) mở rộng được phạm vi.
+HT_THAM_CHIEU = ('DIEU-LE.md', 'SO-TAY.md')
+HT_THAM_CHIEU_TOI_DA = 64 * 1024
+_BI_MAT_ND = re.compile(r'(?:mật\s*khẩu|mat\s*khau|password|passwd|token|api[\s_-]?key|secret|client_secret|cookie)\s*[:=]\s*(?:(?=\S*\d)\S{4,}|\S{12,})'
+                        r'|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?<![A-Za-z0-9])[A-Za-z0-9+/_\-]{40,}(?![A-Za-z0-9])', re.I)
+
+
+def tham_chieu_he_thong(kho=None):
+    """[(tên, chữ hay None, lý do)] cho từng tài liệu trong HT_THAM_CHIEU. Chỉ đưa chữ khi tệp an toàn: tệp thường (không phải lối tắt, liên kết, điểm
+    nối), chỉ một liên kết cứng, nằm đúng ở gốc kho với đúng tên, không quá HT_THAM_CHIEU_TOI_DA, là chữ UTF-8, không có dạng bí mật (khoá: giá trị,
+    khoá riêng, chuỗi mã dài). Không an toàn thì không đưa chữ, kèm lý do."""
+    import stat
+    kho = kho or KHO
+    try:
+        goc = os.path.realpath(kho)
+        co = {x.lower(): x for x in os.listdir(kho)}
+    except OSError:
+        return [(t, None, 'không đọc được gốc kho') for t in HT_THAM_CHIEU]
+    ra = []
+    for ten in HT_THAM_CHIEU:
+        p = os.path.join(kho, ten)
+        try:
+            st = os.lstat(p)
+        except OSError:
+            ra.append((ten, None, 'không có tệp'))
+            continue
+        if co.get(ten.lower()) != ten:
+            ly = 'tên khác hoa thường'
+        elif not stat.S_ISREG(st.st_mode) or getattr(st, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400):
+            ly = 'không phải tệp thường (lối tắt, liên kết hay điểm nối)'
+        elif st.st_nlink != 1:
+            ly = 'tệp có liên kết cứng thứ hai'
+        elif os.path.normcase(os.path.dirname(os.path.realpath(p))) != os.path.normcase(goc):
+            ly = 'không nằm ở gốc kho'
+        elif st.st_size > HT_THAM_CHIEU_TOI_DA:
+            ly = 'lớn quá %d KB' % (HT_THAM_CHIEU_TOI_DA // 1024)
+        else:
+            try:
+                with open(p, 'rb') as f:
+                    chu = f.read(HT_THAM_CHIEU_TOI_DA + 1).decode('utf-8')
+            except (OSError, UnicodeDecodeError):
+                chu, ly = None, 'không đọc được như chữ UTF-8'
+            else:
+                ly = 'có dạng bí mật' if _BI_MAT_ND.search(chu) else ''
+                if not ly:
+                    ra.append((ten, chu.lstrip('\ufeff').replace('\r\n', '\n'), ''))
+                    continue
+        ra.append((ten, None, ly))
+    return ra
+
+
+_TEN_LA = re.compile(r'[,()]')                                 # tên có dấu phẩy, dấu ngoặc làm vỡ luật quyền của Claude CLI
+
+
+def rao_he_thong(kho=None):
+    """Hàng rào cho Hỏi hệ thống: (thư mục làm việc, allowedTools, disallowedTools), hay None khi không dựng được hàng rào kín (gốc kho có mục tên
+    lạ không viết thành luật cấm được): khi đó không gọi Claude. Danh sách cấm dựng lúc hỏi, nên thư mục mới tạo ở gốc kho cũng bị cấm ngay."""
+    kho = kho or KHO
+    luat = '//' + kho[0].lower() + kho[2:].replace('\\', '/').rstrip('/')
+    try:
+        goc = sorted(os.listdir(kho))
+    except OSError:
+        return None
+    cam = []
+    for x in goc:
+        if x == HT_THU_MUC or x in HT_TEP_GOC:
+            continue
+        if _TEN_LA.search(x):
+            return None
+        cam += ['Read(%s/%s)' % (luat, x), 'Read(%s/%s/**)' % (luat, x)]
+    cam += ['Read(%s/%s/%s)' % (luat, HT_THU_MUC, x) for x in HT_CAM]
+    cam += ['Read(%s/**/%s)' % (luat, g) for g in SENS_GLOBS]          # như ASK_DENY: tệp tên giống bí mật
+    cho = ['Read(%s/%s/**)' % (luat, HT_THU_MUC)] + ['Read(%s/%s)' % (luat, x) for x in HT_TEP_GOC]
+    return os.path.join(kho, HT_THU_MUC), ','.join(cho), ','.join(cam)
+
+
+def danh_muc_he_thong(kho=None):
+    """Các tệp Hỏi hệ thống được đọc, máy chủ tự liệt kê vì Claude không có công cụ liệt kê: [(đường dẫn tính từ _DAU-NAO, lúc sửa, cỡ)], mới nhất
+    trước trong từng thư mục của HT_DANH_MUC (gốc _DAU-NAO thì chỉ tệp .md). Chỉ tệp thường, không lối tắt; không bao giờ có tệp trong Cho-xoa,
+    sổ mục lục, tệp tên giống bí mật."""
+    goc = os.path.join(kho or KHO, HT_THU_MUC)
+    ra = []
+    for thu, toi_da in HT_DANH_MUC:
+        d = os.path.join(goc, *[x for x in thu.split('/') if x])
+        try:
+            ten = os.listdir(d)
+        except OSError:
+            continue
+        tep = []
+        for x in ten:
+            p = os.path.join(d, x)
+            if (not os.path.isfile(p) or os.path.islink(p) or x.lower().startswith('muc-luc') or 'cho-xoa' in x.lower() or sensitive(x)
+                    or (not thu and not x.lower().endswith('.md'))):
+                continue
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            tep.append((st.st_mtime, st.st_size, '\\'.join([y for y in thu.split('/') if y] + [x])))
+        tep.sort(reverse=True)
+        ra += [(rel, luc, co) for luc, co, rel in tep[:toi_da]]
+    return ra
 
 
 def sensitive(name):

@@ -166,7 +166,7 @@ def may_chu_dien_tap(R, kho):
 
 
 def hoi_trang(goc, q, het_gio=420):
-    req = urllib.request.Request(goc + '/api/ask', data=json.dumps({'q': q}).encode('utf-8'),
+    req = urllib.request.Request(goc + '/api/ask', data=json.dumps({'q': q, 'che_do': 'tai-lieu'}).encode('utf-8'),     # Hỏi tài liệu Drive
                                  headers={'Content-Type': 'application/json', 'X-DauNao': '1'}, method='POST')
     with urllib.request.urlopen(req, timeout=het_gio) as r:
         return r.status, json.loads(r.read().decode('utf-8'))
@@ -302,8 +302,8 @@ def main():
         r = tri_thuc.hoi(kho, db, CAU_BINH, nghi, nguoi='Binh')
         tai_lieu.PHAN_QUYEN = tai_lieu.DRIVE_CHUNG = None
         so = so_trong(r['tra_loi'])
-        buoc('Hỏi (bàn Binh): ' + CAU_BINH, r['kiem']['hop_le'] and '1131000000' in so and not so & {'1164000000', '1155000000'},
-             'dẫn %s; kiểm %s' % (r['kiem']['dan'], {k: v for k, v in r['kiem'].items() if v and k not in ('hop_le', 'dan')}))
+        buoc('Hỏi (bàn Binh): ' + CAU_BINH, r['xac_minh'] and '1131000000' in so and not so & {'1164000000', '1155000000'},
+             'dẫn %s; kiểm %s; %d lần' % (r['kiem']['dan'], {k: v for k, v in r['kiem'].items() if v and k not in ('hop_le', 'dan')}, r['lan']))
         ket.append({'ai': 'bàn Binh (gọi thẳng tri_thuc.hoi)', 'cau': CAU_BINH, 'tra_loi': r['tra_loi'] or r['loi'], 'kiem': r['kiem'], 'nguon': r['nguon']})
         srv, httpd, goc = may_chu_dien_tap(R, kho)
         buoc('Máy chủ diễn tập: kho mẫu, sổ mục lục của nó là sổ vừa lập, kho tri thức bật', os.path.normcase(srv.KHO) == os.path.normcase(kho)
@@ -317,8 +317,8 @@ def main():
             chu = j.get('answer') or j.get('error') or ''
             phan = chu.split('\n\nNguồn (máy ghi theo mã bằng chứng):\n')
             so = so_trong(phan[0].split('\n\nMáy kiểm chưa đạt')[0])
-            ok = (ma == 200 and kiem.get('hop_le') and all(x in so for x in mong) and len(phan) == 2 and fid in phan[1] and 'Máy kiểm chưa đạt' not in chu
-                  and 'Tài liệu Drive tính tới lượt kéo lúc 21:30 19/11/2026.' in chu)
+            ok = (ma == 200 and tl_j.get('xac_minh') is True and kiem.get('hop_le') and all(x in so for x in mong) and len(phan) == 2 and fid in phan[1]
+                  and 'Dữ liệu Drive tính tới lượt kéo thành công lúc 19/11/2026 21:30.' in chu)
             if k == 'duyet':
                 ok = ok and {'N1', 'N4'} <= set(kiem.get('dan', []))
             if k in ('nguon', 'trong-ngay'):
@@ -386,8 +386,8 @@ def main():
             chu = j.get('answer') or j.get('error') or ''
             phan = chu.split('\n\nNguồn (máy ghi theo mã bằng chứng):\n')
             than = phan[0].split('\n\nMáy kiểm chưa đạt')[0]
-            ok = (ma == 200 and kiem.get('hop_le') and all(x in so_trong(than) for x in mong) and len(phan) == 2 and 'Máy kiểm chưa đạt' not in chu
-                  and 'Tài liệu Drive tính tới lượt kéo lúc 21:30 20/11/2026.' in chu)
+            ok = (ma == 200 and (j.get('tri_thuc') or {}).get('xac_minh') is True and kiem.get('hop_le') and all(x in so_trong(than) for x in mong) and len(phan) == 2
+                  and 'Dữ liệu Drive tính tới lượt kéo thành công lúc 20/11/2026 21:30.' in chu)
             if k == 'rut':
                 ok = ok and bc.get(fduyet) in kiem.get('dan', []) and 'rút' in than.lower()
             if k == 'hop-dong':
@@ -403,10 +403,10 @@ def main():
         finally:
             tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_CHUNG = quyen_cu
         so_b = so_trong(r['tra_loi'])
-        ok = not so_b & {'1164000000', '1155000000'} and (not r['bang_chung'] or r['kiem']['hop_le'])
+        ok = not so_b & {'1164000000', '1155000000'} and (not r['bang_chung'] or r['xac_minh'])
         if any(m['fid'] == fduyet for m in mb2):
             ok = ok and bool(r['tra_loi']) and 'rút' in r['tra_loi'].lower()
-        buoc('Hỏi (bàn Binh) sau khi rút: ' + CAU_BINH, ok, 'dẫn %s; %s' % (r['kiem'].get('dan') if r['kiem'] else None, (r['tra_loi'] or r['loi'] or '')[:160]))
+        buoc('Hỏi (bàn Binh) sau khi rút: ' + CAU_BINH, ok, 'dẫn %s; %d lần; %s' % (r['kiem'].get('dan') if r['kiem'] else None, r['lan'], (r['tra_loi'] or r['loi'] or '')[:160]))
         ket.append({'ai': 'bàn Binh (gọi thẳng tri_thuc.hoi), giai đoạn B', 'cau': CAU_BINH, 'tra_loi': r['tra_loi'] or r['loi'], 'kiem': r['kiem'], 'nguon': r['nguon']})
         httpd.shutdown()
     dat = sum(1 for x in KQ if x['dat'])
