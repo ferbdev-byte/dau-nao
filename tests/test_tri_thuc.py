@@ -517,9 +517,31 @@ class HoiClaudeTrenTrang(_QuyenSach):
         self.assertNotIn('MA-KHAC-9090', loi)
         luat = '//' + self.kho[0].lower() + self.kho[2:].replace('\\', '/')
         cho, cam = lenh[lenh.index('--allowedTools') + 1], lenh[lenh.index('--disallowedTools') + 1]
-        self.assertEqual(cho, 'Read(%s/_DAU-NAO/**),Glob' % luat)                             # quyền đọc của Claude không thêm gì
+        self.assertEqual(cho, 'Read(%s/_DAU-NAO/**)' % luat)                             # quyền đọc của Claude không thêm gì
         for x in ('DIEU-LE.md', 'SO-TAY.md', 'GHI-CHU.md'):
             self.assertIn('Read(%s/%s)' % (luat, x), cam)
+
+    def test_hoi_he_thong_khong_lo_ten_tep_trong_cho_xoa(self):
+        # lỗi cũ: Hỏi hệ thống có Glob, mà luật cấm đọc không lọc kết quả liệt kê trong thư mục làm việc, nên thấy tên tệp trong _DAU-NAO\Cho-xoa
+        d = os.path.join(self.kho, '_DAU-NAO')
+        for rel, chu in (('Cho-xoa/hop-dong-cu-An.docx', 'x'), ('Nhat-ky/Cho-xoa/bien-ban-cu.txt', 'x'), ('Bao-cao/Bao-cao-2026-11-21.md', '# Báo cáo'),
+                         ('Nhat-ky/su-kien-2026-11.jsonl', '{}'), ('Nhat-ky/muc-luc.db', 'x'), ('Nhat-ky/cookie-cu.txt', 'x'), ('docs/HUONG-DAN-DAU-NAO.md', '#'),
+                         ('PROGRESS.md', '#'), ('cau-hinh.json', '{}')):
+            viet(os.path.join(d, *rel.split('/')), chu)
+        _ma, j = post('/api/ask', {'q': 'Báo cáo hôm nay nói gì?'})
+        self.assertEqual(j, {'answer': 'Trả lời kiểu cũ.'})
+        lenh, k = self.cu_cli[0], self.cu_k[0]
+        self.assertEqual(lenh[lenh.index('--tools') + 1], 'Read')                          # không có công cụ liệt kê
+        self.assertFalse(any('Glob' in x or 'Grep' in x for x in lenh), lenh)
+        luat = '//' + self.kho[0].lower() + self.kho[2:].replace('\\', '/')
+        cam = lenh[lenh.index('--disallowedTools') + 1]
+        for x in ('_DAU-NAO/Cho-xoa', '_DAU-NAO/Cho-xoa/**', '_DAU-NAO/**/Cho-xoa', '_DAU-NAO/**/Cho-xoa/**', '_DAU-NAO/Nhat-ky/muc-luc*'):
+            self.assertIn('Read(%s/%s)' % (luat, x), cam)                                     # đọc theo tên cũng bị chặn, ở mọi tầng
+        loi = k['input'].decode('utf-8')
+        for x in ('Bao-cao\\Bao-cao-2026-11-21.md', 'Nhat-ky\\su-kien-2026-11.jsonl', 'docs\\HUONG-DAN-DAU-NAO.md', 'PROGRESS.md'):
+            self.assertIn(x, loi)                                                             # báo cáo, nhật ký, tài liệu hệ thống: vẫn đọc được
+        for x in ('hop-dong-cu-An', 'bien-ban-cu', 'muc-luc', 'cookie-cu', 'cau-hinh.json'):
+            self.assertNotIn(x, loi)                                                          # máy chủ không bao giờ liệt kê
 
     def test_hai_che_do_tach_o_may_chu(self):
         luat = '//' + self.kho[0].lower() + self.kho[2:].replace('\\', '/')             # luật quyền của Claude CLI cho kho của bài này
@@ -530,9 +552,10 @@ class HoiClaudeTrenTrang(_QuyenSach):
                 self.assertEqual(j, {'answer': 'Trả lời kiểu cũ.'}, (bat, than))
             for lenh, k in zip(self.cu_cli, self.cu_k):
                 cho, cam = lenh[lenh.index('--allowedTools') + 1], lenh[lenh.index('--disallowedTools') + 1]
+                self.assertEqual(lenh[lenh.index('--tools') + 1], 'Read')
                 self.assertEqual(k['cwd'], os.path.join(self.kho, '_DAU-NAO'))                # thư mục làm việc là _DAU-NAO, --restricted: không đọc ra ngoài
                 self.assertIn('--restricted', lenh)
-                self.assertEqual(cho, 'Read(%s/_DAU-NAO/**),Glob' % luat)
+                self.assertEqual(cho, 'Read(%s/_DAU-NAO/**)' % luat)
                 self.assertNotIn('Read(%s/**)' % luat, cho)
                 for x in ('Luu-tru', 'Nhan-vien'):                                            # tài liệu Drive, thư mục nhân sự: cấm
                     self.assertIn('Read(%s/%s/**)' % (luat, x), cam)
