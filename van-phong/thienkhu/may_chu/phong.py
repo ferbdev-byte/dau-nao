@@ -18,7 +18,8 @@ PHONG = phong.hop_le([
                  nhat_ky=os.path.join(os.path.dirname(RCLONE_LOG), 'drive.log'), bao_loi=lambda: logerr(),     # Drive công ty là chỗ làm việc hằng ngày: không thôi kéo khi drive_xong
                  oauth=lambda: mc.sao_luu.google_oauth_tl_tt(), thu_muc_sao_luu=THU_MUC_MA,     # ứng dụng Google riêng cho phần đọc tài liệu; không nhận tài khoản sao lưu
                  sau_keo=lambda: mc.tai_lieu.TL.update(quet=0),       # kéo xong thì sổ mục lục quét lại ngay (vòng tl_loop), kho tri thức không tìm theo sổ cũ
-                 chi_ban=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chi_ban') or []),     # thí điểm: chỉ kéo các thư mục bàn này
+                 chi_ban=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chi_ban') or [],      # thí điểm: chỉ kéo các thư mục bàn này
+                 bang_nhan_su=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_bang_nhan_su')),     # thư mục bàn theo bảng điều khiển nhân sự
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
