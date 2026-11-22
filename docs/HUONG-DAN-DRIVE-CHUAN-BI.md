@@ -1,91 +1,113 @@
 # Chuẩn bị thư mục Drive cho nhân sự
 
-Nhân sự chỉ đăng nhập Google Drive for desktop, rồi làm việc trong thư mục bàn của mình như thường ngày. Mọi việc còn lại do hệ thống đảm nhận:
+Người điều hành chỉ ghi tên bàn và Gmail của nhân sự vào bảng điều khiển. Phần còn lại hệ thống tự làm.
 
 | Ai | Làm gì | Khi nào |
 |---|---|---|
-| Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, cấp quyền Người chỉnh sửa cho Gmail của nhân sự trên đúng thư mục bàn đó | Khi có nhân sự mới, người điều hành bấm chạy |
-| Người cài máy | Cài Drive for desktop, đăng nhập, thêm lối tắt thư mục bàn | Một lần, lúc cài máy |
-| Nhân sự | Tạo, sửa, lưu, kéo tệp giữa ba ngăn | Hằng ngày, không thêm bước nào |
-| Máy chủ | Tự kéo bản mới về và giữ các phiên bản, chỉ đọc | 15 phút một lần trong giờ làm, và lúc 21:30 |
+| Người điều hành | Ghi một dòng: tên bàn, Gmail | Khi có nhân sự mới |
+| Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn, ghi kết quả vào bảng | Tự chạy 10 phút một lần |
+| Nhân sự | Thêm lối tắt từ email Google gửi, đăng nhập Drive for desktop | Một lần, lúc bắt đầu |
+| Máy chủ | Đọc bảng, tự kéo các bàn đã sẵn sàng, chỉ đọc | Theo lịch kéo Drive |
 
-## Hai phần quyền tách nhau
+## Bảng điều khiển
 
-- **Máy chủ** đọc Drive bằng ứng dụng `Bao Long doc tai lieu` với quyền `drive.readonly` (`docs/HUONG-DAN-DRIVE-TAI-LIEU.md`). Phần này không đổi và không thêm quyền ghi.
-- **Script** tạo thư mục và cấp quyền bằng quyền Drive của Google Apps Script ngay trong tài khoản mẹ, và chỉ chạy khi người điều hành bấm. Trên máy chủ không có mã hay token nào của script. Muốn thu hồi: đăng nhập tài khoản mẹ → myaccount.google.com → Bảo mật → Ứng dụng và dịch vụ của bên thứ ba → tên dự án script → Xoá quyền truy cập.
+Google Sheet `Bảo Long - Thư mục nhân sự (quản trị)` trong Drive của `baolongscrap@gmail.com`
+(mã `11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug`). Bảng chỉ để riêng tài khoản mẹ: bảng bị chia sẻ cho người khác hay bằng
+đường liên kết thì script không làm gì.
+
+Trang **Nhân sự**:
+
+| Cột | Ai ghi | Ý nghĩa |
+|---|---|---|
+| Bàn | Người điều hành | Tên thư mục bàn trong `01_LamViec_NhanSu` |
+| Gmail nhân sự | Người điều hành | Gmail được cấp quyền Người chỉnh sửa trên thư mục bàn. Để trống thì chỉ tạo thư mục |
+| Mã thư mục bàn | Script | Tự điền khi tạo bàn mới. Bàn có sẵn thì script đối chiếu mã |
+| Trạng thái, Lúc kiểm | Script | Kết quả lượt chạy gần nhất |
+| Dấu (máy dùng) | Script | Cột ẩn, không sửa |
+
+Trang **Cài đặt**: `Tự động thực hiện` (dấu kiểm, mặc định tắt) và `Chờ trước khi làm (phút)` (mặc định 10).
+
+| Trạng thái | Nghĩa |
+|---|---|
+| `CHỜ (tự động đang tắt). Khi bật sẽ: …` | Chỉ chạy thử, chưa ghi gì lên Drive |
+| `ĐÃ NHẬN. Khoảng N phút nữa, nếu dòng này không đổi, sẽ: …` | Dòng mới hay vừa sửa. Sửa lại dòng trong lúc chờ thì đếm lại từ đầu; đây là lúc sửa Gmail gõ nhầm |
+| `ĐÃ LÀM: …` | Vừa ghi lên Drive |
+| `ĐỦ: …` | Đủ thư mục và quyền, không còn việc |
+| `LỖI: …` | Dòng này dừng, không ghi gì; các dòng khác vẫn chạy |
+| `CHỜ: …`, `LỖI CHUNG: …` | Cả bảng dừng (bảng bị chia sẻ, chạy sai tài khoản, mất thư mục `01_LamViec_NhanSu`...) |
 
 ## Script làm gì
 
-- **Có làm:** tạo `01_LamViec_NhanSu/<bàn>/1_DangLam`, `2_ChoDuyet`, `3_DaXong` khi còn thiếu. Cấp quyền Người chỉnh sửa cho Gmail của bàn trên thư mục bàn; người đang là Người xem hay Người nhận xét thì được nâng lên. Sau khi cấp quyền, Google tự gửi email báo cho nhân sự.
-- **Không làm:** xoá, đổi tên, chuyển chỗ; gỡ hay hạ quyền của ai; đổi chia sẻ bằng đường liên kết; đụng tới tệp; đụng tới `02_BaoCao_DaDuyet`.
-- **Dừng trước khi ghi bất cứ gì** khi gặp một trong các trường hợp sau:
-  - chạy bằng tài khoản không phải tài khoản mẹ;
-  - mã thư mục `01_LamViec_NhanSu` hay mã thư mục bàn không khớp với cấu hình;
-  - có hai thư mục cùng tên, hay tên gần giống (ví dụ `Cường` nằm cạnh `Cuong`);
-  - thư mục không thuộc tài khoản mẹ;
-  - thư mục đang chia sẻ bằng đường liên kết;
-  - Gmail của nhân sự đã có quyền trên `01_LamViec_NhanSu` hay trên thư mục của bàn khác.
+- **Có làm:** tạo `01_LamViec_NhanSu/<bàn>`, `1_DangLam`, `2_ChoDuyet`, `3_DaXong` khi còn thiếu. Cấp quyền Người chỉnh sửa cho Gmail của bàn trên
+  thư mục bàn; người đang là Người xem hay Người nhận xét được nâng lên. Google gửi thư mời cho nhân sự (kèm hướng dẫn thêm lối tắt khi dịch vụ
+  Drive API nâng cao đã bật trong dự án).
+- **Không làm:** xoá, đổi tên, chuyển chỗ; gỡ hay hạ quyền của ai (bỏ Gmail khỏi bảng không thu hồi quyền); đổi chia sẻ bằng đường liên kết;
+  đụng tới tệp; đụng tới `02_BaoCao_DaDuyet`.
+- **Dừng dòng trước khi ghi** khi:
+  - Gmail sai dạng, trùng tài khoản mẹ, hay trùng với dòng khác;
+  - tên bàn trùng dòng khác, có ký tự cấm, hay gần giống một thư mục có sẵn (ví dụ `Cường` cạnh `Cuong`); có tệp hay lối tắt trùng tên bàn;
+  - mã thư mục bàn trong bảng không khớp, hay thư mục bàn đã đổi tên hoặc vào Thùng rác (script không tạo thư mục thay);
+  - thư mục không thuộc tài khoản mẹ, hay đang chia sẻ bằng đường liên kết;
+  - Gmail đã có quyền trên `01_LamViec_NhanSu`, thư mục cha, hay thư mục bàn khác;
+  - ngăn trùng tên hay tên gần giống.
 
-  Gặp lỗi thì sửa tay trên Drive, rồi chạy thử lại.
+Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (41 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
+`tests/test_drive_chuan_bi.py` gọi bộ kiểm này. Drive giả từ chối mọi hàm nằm ngoài danh sách được dùng.
 
-Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` chạy script trên một Drive giả lập, không gọi Google; `tests/test_drive_chuan_bi.py` gọi bộ kiểm này. Drive giả từ chối mọi hàm nằm ngoài danh sách được dùng.
+## Hai phần quyền tách nhau
 
-## Cài script (một lần)
+- **Máy chủ** đọc Drive bằng rclone với quyền `drive.readonly` (`docs/HUONG-DAN-DRIVE-TAI-LIEU.md`). Không đổi, không thêm quyền ghi.
+- **Script** dùng quyền Drive và Sheets của Google Apps Script trong tài khoản mẹ, chạy bằng trình kích hoạt thời gian của Google. Trên máy chủ
+  không có mã hay token nào của script. Thu hồi: tài khoản mẹ → myaccount.google.com → Bảo mật → kết nối với ứng dụng bên thứ ba →
+  `Bảo Long - Thư mục nhân sự` → xoá quyền truy cập.
 
-1. Mở trình duyệt đã đăng nhập `baolongscrap@gmail.com` → script.google.com → **Dự án mới**. Đặt tên `Bao Long chuan bi thu muc`.
-2. Xoá đoạn mẫu trong `Code.gs`, dán toàn bộ nội dung `cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`, rồi Lưu.
-3. Điền Gmail của nhân sự vào trường `email` của bàn. Giữ nguyên `duocChayThat: false`.
+## Cài đặt (một lần)
 
-## Chạy thử
+Dự án Apps Script `Bảo Long - Thư mục nhân sự` (mã `1BjGBfMXr5bMPGVaEt8ZHLT0rXAWUWdY45eK_K_zoftE5Sstde_X_Utow`) trong tài khoản mẹ đã chứa
+script. Google bắt buộc chủ tài khoản xác nhận hai việc:
 
-1. Chọn hàm `chayThu` ở thanh trên cùng → **Chạy**.
-2. Lần chạy đầu, Google hỏi quyền: chọn baolongscrap → màn hình "Google chưa xác minh ứng dụng này" → **Nâng cao** → đi tiếp tới tên dự án → **Cho phép**. Màn hình này hiện vì đây là script riêng của tài khoản mẹ, chưa nộp cho Google xác minh.
-3. Đọc **Nhật ký thực thi**. Với thí điểm Cuong theo hiện trạng hôm nay, kết quả phải là:
+1. Cho phép quyền script một lần: màn hình "Google chưa xác minh ứng dụng này" → Nâng cao → Đi tới dự án → Cho phép. Màn hình này hiện vì
+   script là của riêng tài khoản mẹ, không nộp cho Google xác minh.
+2. Tuỳ chọn: thêm dịch vụ Drive API nâng cao (đồng ý điều khoản API của Google) để thư mời kèm hướng dẫn thêm lối tắt. Không thêm thì Google
+   vẫn gửi thư mời mặc định.
 
+Sau đó chạy hàm `caiDat` một lần: tạo trang Nhân sự (dòng Cuong có sẵn mã thư mục), trang Cài đặt (tự động tắt), một trình kích hoạt 10 phút,
+rồi chạy thử. Chạy lại `caiDat` không tạo trùng và giữ cài đặt đã đổi.
+
+Đánh dấu `Tự động thực hiện` là quyết định của người điều hành: từ lúc đó script ghi lên Drive theo bảng. Ô không phải dấu kiểm (chữ "TRUE",
+số 1...) vẫn tính là tắt.
+
+## Nhân sự (một lần)
+
+1. Mở email Google "đã chia sẻ thư mục" → Mở → chuột phải vào thư mục bàn → Sắp xếp → Thêm lối tắt → Drive của tôi → Thêm. Với Gmail
+   thường, Drive for desktop không hiện mục "Được chia sẻ với tôi", nên bước này bắt buộc và chỉ chủ Gmail làm được.
+2. Cài Google Drive for desktop, đăng nhập Gmail đó (nhân sự tự gõ mật khẩu). Giữ chế độ Truyền trực tuyến tệp. Thư mục bàn nằm ở ổ Google
+   Drive (thường là `G:`) → Drive của tôi → tên bàn.
+3. Không đổi tên, không xoá lối tắt. Xoá lối tắt thì thư mục biến khỏi máy nhân sự nhưng vẫn còn nguyên trên Drive.
+
+Hằng ngày nhân sự làm việc như thường trong ba ngăn. Luồng này không cần Bàn Việc, Syncthing hay Trạm.
+
+## Máy chủ đọc theo bảng
+
+Khi cấu hình máy chủ có:
+
+```json
+"drive_bang_nhan_su": {
+  "bang": "11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug",
+  "ten": "Bảo Long - Thư mục nhân sự (quản trị)",
+  "thu_muc": "1k9vmBLHkM8eysq-iXjdNdu6DFB35DyNA"
+}
 ```
-  có sẵn: Cuong (1EZ9E02pLtedUCTijMMcPHqbVEjQexSlH)
-  sẽ tạo: Cuong/1_DangLam
-  sẽ tạo: Cuong/2_ChoDuyet
-  sẽ tạo: Cuong/3_DaXong
-  sẽ cấp: Người chỉnh sửa cho <Gmail của Cuong> trên Cuong (Google gửi email báo cho người này)
-KẾT QUẢ: ĐẠT. Chạy thật sẽ làm 4 việc ở trên. Chưa thay đổi gì trên Drive.
-```
 
-Nếu có dòng `LỖI` thì dừng lại, sửa trên Drive, rồi chạy thử lại.
-
-## Chạy thật (chỉ sau khi người điều hành đã duyệt kết quả chạy thử)
-
-1. Đổi `duocChayThat: false` thành `true`, rồi Lưu.
-2. Chọn hàm `chayThat` → **Chạy**. Nhật ký ghi từng việc đã làm và dòng "Kiểm lại: đủ thư mục và quyền".
-3. Đổi lại `duocChayThat: false`, rồi Lưu.
-4. Chạy `chayThu` thêm một lần: kết quả phải là "Đã đủ, không có việc gì phải làm".
-
-Chạy lại bao nhiêu lần cũng không tạo trùng. Nếu hỏng giữa chừng, phần đã làm vẫn giữ nguyên; sửa nguyên nhân rồi chạy lại.
-
-## Cài máy nhân sự (một lần, người cài máy làm cùng nhân sự)
-
-1. Tải Google Drive for desktop tại google.com/drive/download và cài đặt.
-2. Đăng nhập bằng Gmail của nhân sự. Nhân sự tự gõ mật khẩu.
-3. **Thêm lối tắt.** Với Gmail thường, bước này là bắt buộc, vì Drive for desktop không hiện mục "Được chia sẻ với tôi". Trên trình duyệt đăng nhập cùng Gmail đó, mở email "đã chia sẻ thư mục" (hoặc vào drive.google.com → **Được chia sẻ với tôi**) → chuột phải vào thư mục bàn → **Sắp xếp** → **Thêm lối tắt** → **Drive của tôi** → **Thêm**.
-4. Giữ chế độ mặc định **Truyền trực tuyến tệp** (Stream files). Mở File Explorer → ổ Google Drive (thường là `G:`) → **Drive của tôi** → thư mục bàn: phải thấy ba ngăn. Nên ghim thư mục bàn vào Truy cập nhanh (Quick access) cho tiện.
-5. Không đổi tên, không xoá lối tắt. Lối tắt chỉ là đường dẫn: đổi tên lối tắt không đổi thư mục thật; xoá lối tắt thì thư mục biến khỏi máy nhân sự nhưng vẫn còn nguyên trên Drive.
-
-Luồng này không cần cài Bàn Việc, Syncthing hay Trạm.
-
-## Hằng ngày
-
-Nhân sự làm việc như mọi ngày trong thư mục bàn: tạo, sửa, lưu, kéo tệp sang `2_ChoDuyet` hay `3_DaXong`. Không phải tải gì lên máy chủ, không phải làm thêm thao tác nào cho AI. Máy chủ tự kéo dữ liệu theo lịch.
-
-## Thêm bàn sau này
-
-1. Thêm một dòng vào `ban`. Để trống `thuMuc` nếu bàn chưa có thư mục; script sẽ tạo.
-2. Chạy thử, chờ duyệt, rồi chạy thật.
-3. Cài máy cho nhân sự như phần trên.
-
-Máy chủ chỉ đọc bàn mới sau khi tên bàn được thêm vào `drive_chi_ban`. Đây là việc riêng, cần được duyệt.
+máy chủ đọc bảng bằng quyền chỉ đọc (10 phút một lần, hay khi bấm kéo), lấy các dòng có trạng thái `ĐỦ` hay `ĐÃ LÀM`, đối chiếu mã thư mục
+bàn với thư mục thật trong `01_LamViec_NhanSu`, rồi kéo đúng các thư mục đó theo mã. Máy chủ không lưu Gmail. `drive_chi_ban` vẫn là trần:
+có danh sách thì chỉ kéo bàn nằm trong danh sách (thí điểm `["Cuong"]`); bỏ trần thì bàn mới tự được kéo khi script báo đủ. Đọc bảng hỏng thì
+giữ nguyên danh sách đang kéo và báo trên thẻ Drive.
 
 ## Lưu ý khi dùng Gmail thường
 
-- Tệp nhân sự tạo trong thư mục bàn thuộc sở hữu Gmail của nhân sự và tính vào dung lượng của họ, không phải của tài khoản mẹ. Nếu nhân sự xoá tệp, tệp vào Thùng rác của họ; máy chủ vẫn giữ bản đã kéo về.
-- Muốn thôi cấp quyền cho một nhân sự thì làm tay trên Drive (Chia sẻ → bỏ người đó). Script không gỡ quyền.
-- Muốn bỏ bước thêm lối tắt và để công ty sở hữu mọi tệp thì cần Google Workspace (Shared drive). Hiện chưa làm.
+- Tệp nhân sự tạo trong thư mục bàn thuộc sở hữu Gmail của nhân sự và tính vào dung lượng của họ. Nhân sự xoá tệp thì tệp vào Thùng rác của họ;
+  máy chủ vẫn giữ bản đã kéo về.
+- Thôi cấp quyền cho một nhân sự thì làm tay trên Drive (Chia sẻ → bỏ người đó). Bỏ Gmail khỏi bảng không gỡ quyền; dòng sẽ báo
+  "còn chia sẻ cho …".
+- Muốn bỏ bước thêm lối tắt và để công ty sở hữu mọi tệp thì cần Google Workspace (Drive dùng chung). Hiện chưa làm.

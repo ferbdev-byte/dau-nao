@@ -49,10 +49,19 @@ Thư mục bàn theo mã. Chọn "01_LamViec_NhanSu/<bàn>" thì máy tìm MÃ c
 cùng tên, thì báo lỗi và không chọn gì. Từ đó máy kéo theo mã (--drive-root-folder-id), đặt file ở Luu-tru\\_Drive\\01_LamViec_NhanSu\\<bàn> như khuôn
 nên ngăn của từng phiên bản, bàn chủ trong mục lục vẫn đúng. Mất quyền thì lượt kéo hỏng và thẻ báo; máy không bao giờ tự kéo rộng hơn thư mục đó.
 
+Theo bảng điều khiển nhân sự. cau-hinh.json có drive_bang_nhan_su ({"bang": mã Google Sheet, "ten": tên Sheet, "thu_muc": mã 01_LamViec_NhanSu}) thì
+trước mỗi lượt kéo máy đọc bảng đó (chỉ đọc, cùng lần đăng nhập drive.readonly; Sheet nằm ở gốc Drive của tôi, đúng tên và đúng mã) và tự đặt các thư
+mục bàn theo mã: chỉ dòng có trạng thái ĐỦ hay ĐÃ LÀM (script cong-cu/drive-chuan-bi đã tạo đủ thư mục và cấp quyền), và chỉ khi mã ghi trong bảng
+đúng là thư mục con trực tiếp, duy nhất mang tên bàn đó trong 01_LamViec_NhanSu. drive_chi_ban (nếu có) là trần: bàn ngoài trần không kéo. Bảng không
+đọc được thì giữ nguyên các thư mục đang kéo và báo; chưa đọc được lần nào, hay bảng không còn bàn nào, thì không kéo gì từ 01_LamViec_NhanSu. Máy không
+đọc hay giữ Gmail trong bảng.
+
 Mục lục. File kéo về vào sổ mục lục (thienkhu/tai_lieu.py, khu 'drive') và không đi qua đầu não: tên là tên file trên Drive, mục đoán từ tên.
 File lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì người điều hành duyệt mới đưa. Thẻ chỉ có số đếm, không tên file hay tên thư mục:
 thẻ đi cả về máy nhân viên.
 """
+import csv
+import io
 import json
 import os
 import re
@@ -89,6 +98,10 @@ RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file
 RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
 _TEN_BAN = re.compile(r'[^\\/*?\[\]{}:"<>|!#\x00-\x1f]{1,80}')    # tên thư mục bàn viết thành luật lọc rclone được (không ký tự đặc biệt của luật lọc)
+TOI_DA_BAN = 64              # thư mục bàn theo mã giữ trong sổ (lấy theo bảng điều khiển nhân sự); các nguồn khác vẫn tối đa TOI_DA_NGUON
+BANG_COT = ('Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái')     # bốn cột đầu của bảng điều khiển nhân sự (cong-cu/drive-chuan-bi)
+BANG_XONG = ('ĐỦ', 'ĐÃ LÀM')  # trạng thái script trong tài khoản mẹ ghi khi thư mục bàn đã đủ: chỉ những dòng này được kéo
+BANG_NHIP = 600              # khi chưa có nguồn nào: đọc lại bảng điều khiển nhiều nhất mỗi chừng này giây
 
 
 def ten_thu_muc(chuoi):
@@ -196,9 +209,13 @@ class TaiLieuDrive(Phong):
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
                  gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,
-                 chi_ban=lambda: ()):
+                 chi_ban=lambda: (), bang_nhan_su=lambda: None):
         # chi_ban(): các thư mục bàn được kéo trong 01_LamViec_NhanSu (thí điểm; rỗng: mọi bàn), đọc lại từ cau-hinh.json mỗi lượt
         self.chi_ban = chi_ban
+        # bang_nhan_su(): drive_bang_nhan_su trong cau-hinh.json ({'bang', 'ten', 'thu_muc'}) hay None: thư mục bàn lấy theo bảng điều khiển nhân sự
+        self.bang_nhan_su = bang_nhan_su
+        self._bang_ds, self._bang_thu = None, 0.0           # các bàn của lần đọc bảng thành công gần nhất (trước trần drive_chi_ban); lúc thử đọc gần nhất
+        self._bang_tt = {'luc': 0, 'ban': [], 'ngoai': 0, 'loi': ''}
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
         # oauth(): (tình trạng, (client_id, client_secret) hay None) của ứng dụng Google riêng cho phần đọc tài liệu: 'dung', 'thieu', 'sai-loai', 'hong',
@@ -229,7 +246,11 @@ class TaiLieuDrive(Phong):
                 j = {}
             j = j if isinstance(j, dict) else {}
             lan = j.get('lan') if isinstance(j.get('lan'), dict) else {}
-            nguon = [ng for ng in (_nguon_hop_le(x) for x in (j.get('nguon') if isinstance(j.get('nguon'), list) else [])) if ng][:TOI_DA_NGUON]
+            nguon, dem = [], {True: 0, False: 0}
+            for ng in (_nguon_hop_le(x) for x in (j.get('nguon') if isinstance(j.get('nguon'), list) else [])):
+                if ng and dem[ng['noi'] == 'ma'] < (TOI_DA_BAN if ng['noi'] == 'ma' else TOI_DA_NGUON):
+                    dem[ng['noi'] == 'ma'] += 1
+                    nguon.append(ng)
             cu = ten_thu_muc(j.get('thu_muc'))
             if not nguon and cu:        # sổ của bản trước: một thư mục trong Drive của tôi
                 nguon = [{'ten': cu, 'duong': cu, 'noi': 'toi', 'dich': ten_dich(cu)}]
@@ -435,8 +456,8 @@ class TaiLieuDrive(Phong):
         """Một mục của sổ mã ([thư mục ở kho, đường dẫn]) thuộc nguồn này."""
         return v[0] == ng['dich'] and (not ng.get('con') or v[1].split('/')[0] == ng['con'])
 
-    def ds_chi_ban(self):
-        """Các thư mục bàn được kéo trong thư mục làm việc (drive_chi_ban): [] khi không giới hạn; None khi cấu hình hỏng (không kéo gì)."""
+    def _chi_ban_cau_hinh(self):
+        """drive_chi_ban trong cau-hinh.json: [] khi không giới hạn; None khi hỏng."""
         try:
             v = self.chi_ban() or []
         except Exception:
@@ -447,6 +468,113 @@ class TaiLieuDrive(Phong):
             return None
         ds = [unicodedata.normalize('NFC', str(x)) for x in v]
         return ds if all(_TEN_BAN.fullmatch(x) and x.strip(' .') == x for x in ds) else None
+
+    def ds_chi_ban(self):
+        """Các thư mục bàn được kéo trong thư mục làm việc: [] khi không giới hạn; None khi không kéo bàn nào (cấu hình hỏng, hay theo bảng điều
+        khiển nhân sự mà bảng chưa đọc được lần nào hoặc không còn bàn nào). Theo bảng: các bàn của bảng, trong trần drive_chi_ban nếu có."""
+        tran, cf = self._chi_ban_cau_hinh(), self.cau_hinh_bang()
+        if cf is None:
+            return tran
+        if cf is False or tran is None or self._bang_ds is None:
+            return None
+        return [b for b in self._bang_ds if not tran or b in tran] or None
+
+    def cau_hinh_bang(self):
+        """drive_bang_nhan_su: {'bang', 'ten', 'thu_muc'}; None khi không bật; False khi hỏng (không kéo bàn nào)."""
+        try:
+            v = self.bang_nhan_su()
+        except Exception:
+            self.bao_loi()
+            return False
+        if not v:
+            return None
+        if not isinstance(v, dict):
+            return False
+        b, t, m = str(v.get('bang') or ''), unicodedata.normalize('NFC', str(v.get('ten') or '')), str(v.get('thu_muc') or '')
+        if not (_MA_DRIVE.match(b) and _MA_DRIVE.match(m) and _TEN_BAN.fullmatch(t) and t.strip(' .') == t):
+            return False
+        return {'bang': b, 'ten': t, 'thu_muc': m}
+
+    def lenh_bang(self, rc, cf):
+        """Ba lệnh chỉ đọc cho bảng điều khiển nhân sự: tìm Sheet ở gốc Drive của tôi (đúng tên, để so mã), đọc trang đầu thành CSV,
+        liệt kê thư mục con ngay dưới 01_LamViec_NhanSu theo mã (để so mã thư mục bàn)."""
+        ten = cf['ten'] + '.csv'
+        loc = ['--filter', '+ /' + ten, '--filter', '- **']
+        return ([rc, 'lsjson', self.remote + ':', '--files-only', '--max-depth', '1', '--no-mimetype', '--drive-export-formats', 'csv', '--drive-skip-shortcuts']
+                + loc + self._nk(),
+                [rc, 'cat', '%s:%s' % (self.remote, ten), '--drive-export-formats', 'csv'] + self._nk(),
+                [rc, 'lsjson', self.remote + ':', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--drive-root-folder-id', cf['thu_muc']]
+                + self._nk())
+
+    def _doc_bang(self, rc, cf):
+        """Đọc bảng điều khiển nhân sự: ([(bàn, mã thư mục)], None), hay (None, lý do). Chỉ nhận dòng có trạng thái ĐỦ hay ĐÃ LÀM, tên bàn dùng
+        được, và mã đúng là thư mục con trực tiếp, duy nhất mang tên đó trong 01_LamViec_NhanSu. Không giữ Gmail."""
+        tim, doc, con = self.lenh_bang(rc, cf)
+        ma, ra = self._chay_ra(tim, 120)
+        j = self._json(ra) if ma == 0 else None
+        if not isinstance(j, list):
+            return None, 'không liệt kê được gốc Drive (mã %s)' % ma
+        ids = [x.get('ID') for x in j if isinstance(x, dict) and not x.get('IsDir') and unicodedata.normalize('NFC', str(x.get('Name') or '')) == cf['ten'] + '.csv']
+        if ids != [cf['bang']]:
+            return None, 'không thấy đúng bảng điều khiển ở gốc Drive (tên hay mã không khớp)'
+        ma, ra = self._chay_ra(doc, 120)
+        if ma != 0:
+            return None, 'không đọc được bảng (mã %s)' % ma
+        dong = list(csv.reader(io.StringIO((ra or b'').decode('utf-8-sig', 'replace') if isinstance(ra, (bytes, bytearray)) else str(ra or ''))))
+        if not dong or tuple(unicodedata.normalize('NFC', c.strip()) for c in dong[0][:len(BANG_COT)]) != BANG_COT:
+            return None, 'bảng không đúng mẫu (tiêu đề cột)'
+        ma, ra = self._chay_ra(con, 120)
+        j = self._json(ra) if ma == 0 else None
+        if not isinstance(j, list):
+            return None, 'không liệt kê được 01_LamViec_NhanSu theo mã (mã %s)' % ma
+        theo_ten = {}
+        for x in j:
+            if isinstance(x, dict) and x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or '')):
+                theo_ten.setdefault(unicodedata.normalize('NFC', str(x.get('Name') or '')), []).append(x['ID'])
+        chon = {}
+        for r in dong[1:]:
+            r = (r + [''] * len(BANG_COT))[:len(BANG_COT)]
+            ban, fid, tt = unicodedata.normalize('NFC', r[0].strip()), r[2].strip(), unicodedata.normalize('NFC', r[3].strip())
+            if not ban and not fid:
+                continue
+            if not tt.startswith(BANG_XONG) or not _TEN_BAN.fullmatch(ban) or ban.strip(' .') != ban or ban.startswith(('_', '.')) or not _MA_DRIVE.match(fid):
+                continue
+            if theo_ten.get(ban) != [fid]:
+                continue
+            chon[ban] = None if ban in chon and chon[ban] != fid else fid       # một bàn hai mã khác nhau: không nhận
+        return sorted((b, m) for b, m in chon.items() if m), None
+
+    @staticmethod
+    def _khoa_ng(ng):
+        return ng['noi'], ng['duong'], ng.get('drive_id'), ng.get('con'), ng.get('folder_id')
+
+    def _dong_bo_bang(self, rc, cf, now):
+        """Đặt các thư mục bàn theo mã đúng như bảng điều khiển nhân sự (trong trần drive_chi_ban); các nguồn khác giữ nguyên.
+        Bảng không đọc được: giữ nguyên, ghi lý do. Gọi khi đang giữ khoá kéo."""
+        self._bang_thu = now
+        ds, loi = self._doc_bang(rc, cf)
+        if ds is None:
+            self._bang_tt = dict(self._bang_tt, loi=loi)
+            return
+        tran = self._chi_ban_cau_hinh()
+        duoc = [(b, m) for b, m in ds if tran is not None and (not tran or b in tran)][:TOI_DA_BAN]
+        moi = [{'ten': drive_nhac.LAM + '/' + b, 'duong': '', 'noi': 'ma', 'dich': drive_nhac.LAM, 'con': b, 'folder_id': m} for b, m in duoc]
+        with self._so_khoa:
+            so = self._doc_so()
+            giu = [ng for ng in so['nguon'] if ng['noi'] != 'ma']
+            if any(drive_nhac._gon(ten_dich(ng['duong'] or ng['ten'])) == drive_nhac._gon(drive_nhac.LAM) for ng in giu):
+                self._bang_tt = dict(self._bang_tt, loi='đang chọn cả thư mục 01_LamViec_NhanSu; bỏ chọn thư mục đó thì máy mới kéo thư mục bàn theo bảng')
+                return
+            kq = giu + moi
+            if [self._khoa_ng(x) for x in so['nguon']] != [self._khoa_ng(x) for x in kq]:
+                so['nguon'] = kq
+                self._dem = None
+                try:
+                    self._ghi_so()
+                except OSError:
+                    self.bao_loi()
+        self._bang_ds = [b for b, _ in ds]
+        self._bang_tt = {'luc': int(now), 'ban': [b for b, _ in duoc], 'ngoai': len(ds) - len(duoc), 'loi': ''}
 
     def _loc(self, ng):
         """Luật lọc rclone cho một thư mục đã chọn: chỉ thư mục làm việc của nhân sự (01_LamViec_NhanSu) bị giới hạn theo drive_chi_ban.
@@ -704,7 +832,12 @@ class TaiLieuDrive(Phong):
 
     def _lam_keo(self, rc, nguon, now):
         try:
-            self._keo_het(rc, nguon, now)
+            cf = self.cau_hinh_bang()
+            if cf:                                  # thư mục bàn theo bảng điều khiển nhân sự: đọc bảng trước, kéo theo danh sách mới
+                self._dong_bo_bang(rc, cf, now)
+                nguon = list(self._doc_so()['nguon'])
+            if nguon:
+                self._keo_het(rc, nguon, now)
         except Exception:
             self.bao_loi()
         finally:
@@ -718,7 +851,9 @@ class TaiLieuDrive(Phong):
         nay, hm = time.strftime('%Y-%m-%d', lt), (lt.tm_hour, lt.tm_min)
         den_gio = hm >= tuple(self.gio) and so['lan']['ngay'] != nay
         trong_gio = bool(self.lap) and tuple(self.gio_lam[0]) <= hm < tuple(self.gio_lam[1]) and now - (so['lan']['luc'] or 0) >= self.lap
-        if co and so['nguon'] and (self._xin_keo or den_gio or trong_gio) and self.chay and not self.xong() and self._keo.acquire(blocking=False):
+        cf = self.cau_hinh_bang()
+        can = bool(so['nguon']) or (bool(cf) and (self._xin_keo or now - self._bang_thu >= BANG_NHIP))     # chưa có nguồn: vẫn đọc bảng, thưa
+        if co and can and (self._xin_keo or den_gio or trong_gio) and self.chay and not self.xong() and self._keo.acquire(blocking=False):
             self._xin_keo = False
             threading.Thread(target=self._lam_keo, args=(rc, list(so['nguon']), now), daemon=True).start()
         if self._dem is None or self._ngay != nay:
@@ -733,7 +868,8 @@ class TaiLieuDrive(Phong):
                 'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()), 'rut_cho': len(so['rut_cho']),
                 'rut_luc': so['rut_lan']['luc'], 'rut_so': so['rut_lan']['so'],
                 'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0,      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
-                'chi_ban': self.ds_chi_ban()}
+                'chi_ban': self.ds_chi_ban(),
+                'bang': (dict(self._bang_tt, ban=list(self._bang_tt['ban'])) if cf else ('hong' if cf is False else None))}
 
     # ---------- lấy theo link ----------
     def tim_ma(self, ma):
@@ -821,7 +957,21 @@ class TaiLieuDrive(Phong):
         chung = (' Kéo một chiều, chỉ đọc Drive, không xoá gì ở kho: file bị sửa thì bản cũ nằm trong Luu-tru\\_Drive-cu; file bị xoá hay chuyển đi trên Drive '
                  'thì máy cất vào Luu-tru\\_Drive-rut và không còn ra khi tìm. '
                  'File kéo về vào mục lục: các bàn gõ tên hay dán link là lấy được; file lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý thì chờ người điều hành duyệt.')
-        if tt.get('chi_ban') is None and 'chi_ban' in tt:
+        bang = tt.get('bang')
+        if bang == 'hong':
+            chung += ' drive_bang_nhan_su trong cau-hinh.json không dùng được: không kéo thư mục bàn nào cho tới khi sửa.'
+        elif isinstance(bang, dict):
+            if not bang.get('luc'):
+                chung += ' Thư mục bàn lấy theo bảng điều khiển nhân sự: chưa đọc được bảng%s, nên chưa kéo thư mục bàn nào.' % (
+                    (' (%s)' % bang['loi']) if bang.get('loi') else '')
+            else:
+                chung += ' Thư mục bàn lấy theo bảng điều khiển nhân sự: đang kéo %s.' % (
+                    ('%d bàn (%s)' % (len(bang['ban']), ', '.join(bang['ban']))) if bang.get('ban') else 'không bàn nào')
+                if bang.get('ngoai'):
+                    chung += ' %d bàn khác trong bảng chưa kéo vì ngoài drive_chi_ban.' % bang['ngoai']
+                if bang.get('loi'):
+                    chung += ' Lần đọc bảng gần nhất không được (%s): giữ nguyên danh sách đang kéo.' % bang['loi']
+        elif tt.get('chi_ban') is None and 'chi_ban' in tt:
             chung += ' drive_chi_ban trong cau-hinh.json không dùng được: không kéo gì từ 01_LamViec_NhanSu cho tới khi sửa.'
         elif tt.get('chi_ban'):
             chung += ' Thí điểm: trong 01_LamViec_NhanSu chỉ kéo thư mục bàn %s (drive_chi_ban); file của bàn khác không về máy chủ.' % ', '.join(tt['chi_ban'])
@@ -899,6 +1049,12 @@ class TaiLieuDrive(Phong):
                  'goi_y': 'Mở Drive xem có ai xoá hay chuyển hàng loạt, hay tài khoản máy chủ đăng nhập mất quyền xem thư mục. Đúng là đã dọn trên Drive thì bấm Rút theo Drive: '
                           'máy chủ cất các file đó vào Luu-tru\\_Drive-rut, không xoá.'}
                 for d, x in sorted(self._doc_so()['rut_cho'].items())]
+        bang = tt.get('bang')
+        if bang == 'hong' or (isinstance(bang, dict) and bang.get('loi')):
+            mat.append({'muc': VUA, 'ma': 'drive-bang', 'text': 'Không đọc được bảng điều khiển nhân sự%s.' % (
+                (': ' + bang['loi']) if isinstance(bang, dict) else ' (drive_bang_nhan_su trong cau-hinh.json không dùng được)'),
+                'goi_y': 'Máy chủ giữ nguyên các thư mục bàn đang kéo%s. Kiểm Sheet "Bảo Long - Thư mục nhân sự (quản trị)" còn ở gốc Drive của tài khoản mẹ, '
+                         'đúng tên, tiêu đề cột không bị sửa.' % ('' if isinstance(bang, dict) and bang.get('luc') else ' (chưa có thư mục bàn nào)')})
         if tt.get('lan') and tt.get('ma') != 0:
             return mat + [{'muc': VUA, 'ma': 'drive-hong', 'text': 'Lần kéo tài liệu từ Google Drive gần nhất không xong.',
                      'goi_y': 'Mã 3 là sai tên thư mục: chọn lại. Mã khác thường do mạng; bấm kéo lại, còn hỏng thì xem nhật ký rclone.', 'lenh': 'keo', 'nut': 'Kéo lại'}]
@@ -1005,7 +1161,7 @@ class TaiLieuDrive(Phong):
             return {'msg': 'Đã chọn %s. Máy bắt đầu kéo về ngay; lần đầu có thể lâu. %s' % ('; '.join('“%s” (%s)' % (ng['ten'], NOI_TEN[ng['noi']]) for ng in nguon), self._nhip()),
                     'hoi_ngay': True}
         if lenh == 'keo':
-            if not (tt.get('noi') and tt.get('chon')):
+            if not (tt.get('noi') and (tt.get('chon') or isinstance(tt.get('bang'), dict))):
                 return {'error': 'Cần đăng nhập Google và chọn thư mục Drive trước.'}
             self._xin_keo = True
             return {'msg': 'Bắt đầu kéo tài liệu từ Drive về. Lần đầu có thể lâu; kết quả hiện trên thẻ.', 'hoi_ngay': True}
