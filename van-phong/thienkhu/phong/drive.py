@@ -228,6 +228,7 @@ class TaiLieuDrive(Phong):
             rl = j.get('rut_lan') if isinstance(j.get('rut_lan'), dict) else {}
             gi = j.get('goc_id') if isinstance(j.get('goc_id'), dict) else {}
             self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}, 'mat': mat[-500:],
+                        'xong': j['xong'] if isinstance(j.get('xong'), (int, float)) else 0,      # lượt kéo thành công trọn gần nhất (xem _keo_het)
                         'ghim': ghim, 'rut_cho': rc, 'rut_lan': {'luc': rl.get('luc') if isinstance(rl.get('luc'), (int, float)) else 0,
                                                                  'so': rl.get('so') if isinstance(rl.get('so'), int) else 0},
                         'goc_id': {str(k): v for k, v in gi.items() if isinstance(v, str) and _MA_DRIVE.match(v)}}
@@ -515,6 +516,7 @@ class TaiLieuDrive(Phong):
                 pass
         ma_chung, ban, duoc, rut = 0, self._doc_ma(), self._rut_duoc, 0
         self._rut_duoc = False
+        tron = bool(nguon)          # lượt thành công trọn: mọi thư mục kéo xong, liệt kê được, và sổ phiên bản ghi được (kho tri thức tính tới lúc này)
         for ng in nguon:
             if self.chay_ra:
                 self._ghim_thu_muc(rc, ng)          # trước khi kéo: file vào kho thì thư mục con đã có tên ghim
@@ -522,6 +524,7 @@ class TaiLieuDrive(Phong):
             ma = self._chay(self.lenh_keo(rc, ng, ngay), 3600)
             ma_chung = ma_chung or ma
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
+            tron = tron and ma == 0 and ds is not None
             if ds is not None:
                 truoc = [v[1] for k, v in ban.items() if v[0] == ng['dich'] and k not in ds]     # lượt trước có, giờ không còn trên Drive
                 if truoc and len(truoc) < len(ds) + len(truoc):           # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
@@ -532,7 +535,7 @@ class TaiLieuDrive(Phong):
                     self._so.setdefault('mat', []).extend({'luc': int(now), 'dich': ng['dich'], 'thu': t, 'so': n} for t, n in sorted(dem.items()))
                 ban = {k: v for k, v in ban.items() if v[0] != ng['dich']}
                 ban.update(ds)
-                self._ghi_ban(ng, ds, now, tron=True, ep=duoc and ma == 0)
+                tron = self._ghi_ban(ng, ds, now, tron=True, ep=duoc and ma == 0) and tron
                 if ma == 0:
                     rut += self._rut(ng, ds, now, duoc) or 0
         giu = {ng['dich'] for ng in nguon}
@@ -549,6 +552,8 @@ class TaiLieuDrive(Phong):
         if rut:
             self._so['rut_lan'] = {'luc': int(now), 'so': rut}
         self._so['lan'] = {'luc': int(now), 'ma': ma_chung, 'ngay': ngay}
+        if tron:
+            self._so['xong'] = int(now)
         self._so['mat'] = [x for x in self._so.get('mat') or [] if now - x['luc'] < GIU_MAT][-500:]
         self._dem, self._xong_keo = None, time.time()
         try:
@@ -566,7 +571,8 @@ class TaiLieuDrive(Phong):
 
     def _ghi_ban(self, ng, ds, now, tron, ep=False):
         """Sổ phiên bản theo File ID (thienkhu/phien_ban.py) cho các file một lượt vừa thấy: ds {mã: [thư mục ở kho, đường dẫn trên Drive]}.
-        tron: ds là trọn thư mục đã chọn; ep: người điều hành đã bấm Rút theo Drive. Hỏng thì báo lỗi, lượt kéo vẫn xong như cũ."""
+        tron: ds là trọn thư mục đã chọn; ep: người điều hành đã bấm Rút theo Drive. Hỏng thì báo lỗi, lượt kéo vẫn xong như cũ.
+        Trả về True khi sổ đã ghi được."""
         try:
             goc = os.path.join(self.goc, ng['dich'])
             vao = {}
@@ -574,8 +580,10 @@ class TaiLieuDrive(Phong):
                 p = tim_tep(goc, duong)
                 vao[ma] = (os.path.relpath(p, self.kho) if p else None, dich + '/' + duong)
             phien_ban.ghi(self.kho, vao, now, dich=ng['dich'] if tron else None, ep=ep)
+            return True
         except Exception:
             self.bao_loi()
+            return False
 
     def _lam_keo(self, rc, nguon, now):
         try:
@@ -604,7 +612,7 @@ class TaiLieuDrive(Phong):
         lan = so['lan']
         return {'rclone': bool(rc), 'noi': co, 'ung_dung': self._oauth_tt()[0], 'cho_noi': self._noi['tt'] == 'dang-cho', 'loi_noi': self._noi['loi'][:200],
                 'chon': bool(so['nguon']),
-                'so_nguon': len(so['nguon']), 'dang': self._keo.locked(), 'lan': lan['luc'], 'ma': lan['ma'], 'tong': self._dem[0], 'cu': self._dem[1],
+                'so_nguon': len(so['nguon']), 'dang': self._keo.locked(), 'lan': lan['luc'], 'ma': lan['ma'], 'xong': so['xong'], 'tong': self._dem[0], 'cu': self._dem[1],
                 'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()), 'rut_cho': len(so['rut_cho']),
                 'rut_luc': so['rut_lan']['luc'], 'rut_so': so['rut_lan']['so'],
                 'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0}      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
@@ -718,6 +726,11 @@ class TaiLieuDrive(Phong):
         if tt.get('ma') != 0:
             vi = {3: 'không thấy thư mục đó trên Drive; chọn lại thư mục cho đúng tên', -2: 'quá một giờ chưa xong; lượt sau kéo tiếp phần còn lại'}.get(tt.get('ma'), 'rclone báo mã %s' % tt.get('ma'))
             return {'st': 'off', 'off': False, 'pill': 'Kéo hỏng', 'text': 'Lần kéo lúc %s không xong' % luc, 'detail': 'Lần kéo gần nhất không xong: %s. %s' % (vi, dem) + chung}
+        if tt.get('xong') is not None and tt['xong'] < tt['lan']:      # file về đủ nhưng chưa liệt kê được hay chưa ghi được sổ phiên bản
+            tinh = ('lượt kéo thành công lúc %s' % time.strftime('%H:%M ngày %d/%m', time.localtime(tt['xong']))) if tt['xong'] else 'chưa có lượt kéo thành công nào'
+            return {'st': 'wait', 'off': False, 'pill': 'Chưa ghi sổ', 'text': 'Đã kéo file về lúc %s nhưng chưa ghi được sổ phiên bản' % luc,
+                    'detail': 'Lượt kéo lúc %s chưa liệt kê được danh sách file trên Drive hay chưa ghi được sổ phiên bản, nên kho tri thức vẫn tính tới %s. %s %s'
+                              % (luc, tinh, dem, self._nhip()) + chung}
         return {'st': 'ready', 'off': False, 'pill': 'Đã kéo', 'text': 'Đã kéo tài liệu về lúc %s' % luc, 'detail': dem + ' ' + self._nhip() + chung}
 
     def su_kien(self, truoc, tt, now):
