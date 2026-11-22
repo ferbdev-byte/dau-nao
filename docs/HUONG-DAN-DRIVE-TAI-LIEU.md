@@ -41,6 +41,8 @@ Lớp chặn thứ nhất là quyền Google: tài khoản đọc chỉ được
 **mã** của đúng thư mục đó (trong thư mục cha nếu xem được, không thì trong Được chia sẻ với tôi), kéo theo mã và đặt file ở
 `Luu-tru\_Drive\01_LamViec_NhanSu\Cuong` như khuôn, nên ngăn Đang làm, Chờ duyệt, Đã xong và bàn chủ vẫn đúng. Không thấy thư mục, thấy hai thư mục
 cùng tên, hay bàn không thuộc `drive_chi_ban` thì máy báo lỗi và không chọn gì; mất quyền về sau thì lượt kéo hỏng, thẻ báo, máy không tìm chỗ khác.
+Đăng nhập bằng tài khoản chủ thư mục thì gõ đủ đường dẫn từ Drive của tôi (ví dụ `Công ty/01_LamViec_NhanSu/Cuong`): thấy thư mục cha ở đó thì máy
+chỉ tìm thư mục bàn trong đó, không thấy thì báo lỗi, không tìm thư mục cùng tên ở Được chia sẻ với tôi.
 
 Lớp thứ hai là `drive_chi_ban` trên máy host: trong `01_LamViec_NhanSu` máy chỉ kéo và chỉ liệt kê thư mục bàn `Cuong` (luật lọc của rclone). File của bàn khác không về máy chủ, không vào sổ mã,
 sổ phiên bản hay mục lục, dán link cũng không lấy được. `02_BaoCao_DaDuyet` vẫn kéo trọn. Tên bàn có ký tự đặc biệt của luật lọc (`* ? [ ] { } / \`)

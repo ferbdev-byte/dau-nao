@@ -548,6 +548,8 @@ class TaiLieuDrive(Phong):
     def _tim_ban(self, rc, ten):
         """Mã Drive của đúng thư mục bàn "<...>/01_LamViec_NhanSu/<bàn>": trong thư mục cha nếu tài khoản thấy được, không thì trong Được chia sẻ với
         tôi (tài khoản chỉ được chia sẻ riêng thư mục bàn). Danh sách chỉ hỏi đúng tên bàn (luật lọc), không ghi tên thư mục nào khác.
+        Thư mục cha có trong Drive của tôi (tài khoản chủ, gõ đủ đường dẫn) mà không thấy đúng một thư mục bàn trong đó thì báo lỗi, không tìm
+        thư mục cùng tên ở Được chia sẻ với tôi.
         Trả về (nguồn, None) hay (None, lời báo): không thấy, trùng tên, ngoài drive_chi_ban thì không chọn gì, không tự mở rộng."""
         cha, _, ban = ten.rpartition('/')
         ban = unicodedata.normalize('NFC', ban)
@@ -562,7 +564,7 @@ class TaiLieuDrive(Phong):
         hoi = [[rc, 'lsjson', '%s:%s' % (self.remote, cha), '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts'] + loc + them + self._nk()
                for them in ([], ['--drive-shared-with-me'])]
         hoi.append([rc, 'lsjson', self.remote + ':', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--drive-shared-with-me'] + loc + self._nk())
-        for lenh in hoi:
+        for i, lenh in enumerate(hoi):
             ma, ra = self._chay_ra(lenh, 120)
             j = self._json(ra) if ma == 0 else None
             ids = sorted({x['ID'] for x in j if isinstance(x, dict) and x.get('IsDir') and unicodedata.normalize('NFC', str(x.get('Name') or '')) == ban
@@ -572,6 +574,9 @@ class TaiLieuDrive(Phong):
                               'hay đổi tên thư mục kia.' % (len(ids), ban))
             if ids:
                 return {'ten': drive_nhac.LAM + '/' + ban, 'duong': '', 'noi': 'ma', 'dich': drive_nhac.LAM, 'con': ban, 'folder_id': ids[0]}, None
+            if i == 0 and isinstance(j, list):         # thư mục cha có trong Drive của tôi: chỉ tìm trong đó
+                return None, ('Không thấy thư mục bàn “%s” trong “%s” (Drive của tôi). Kiểm lại tên trên Drive rồi chọn lại; máy không tìm thư mục '
+                              'cùng tên ở Được chia sẻ với tôi.' % (ban, cha))
         return None, ('Không thấy thư mục bàn “%s” mà tài khoản đọc tài liệu xem được. Chủ thư mục chia sẻ quyền Người xem thư mục '
                       '01_LamViec_NhanSu/%s cho tài khoản này rồi chọn lại.' % (ban, ban))
 

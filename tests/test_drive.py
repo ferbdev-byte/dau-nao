@@ -276,6 +276,28 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertTrue(os.path.isfile(bg))                                             # bản đã kéo về vẫn còn, sổ không ghi là mất
         self.assertEqual(phien_ban.doc(KHO)['tep'][fid].get('mat'), 0)
 
+    def test_tai_khoan_chu_go_du_duong_dan_khong_tim_thu_muc_cung_ten_cho_khac(self):
+        """Tài khoản chủ thấy cả đường dẫn trong Drive của tôi. Gõ đủ "Cong ty/01_LamViec_NhanSu/Cuong": máy lấy mã đúng thư mục trong thư mục cha
+        đó, dù Được chia sẻ với tôi có một thư mục khác cũng tên Cuong. Thư mục cha có mà không thấy thư mục bàn (bị đổi tên, gõ sai) thì báo lỗi,
+        không tìm thư mục cùng tên ở Được chia sẻ với tôi, lựa chọn đang có giữ nguyên."""
+        ph, now = self.phong(chi_ban=lambda: ['Cuong']), self.T0
+        tt = self.dang_nhap(ph, now)
+        cha = os.path.join(self.xa, 'Cong ty', '01_LamViec_NhanSu')
+        viet(os.path.join(cha, 'Cuong', '1_DangLam', 'BG mau.docx'), 'bao gia')
+        viet(os.path.join(cha, 'NhanvienA', '1_DangLam', 'Rieng.docx'), 'rieng')
+        viet(os.path.join(self.xa_cs, 'Cuong', 'Khac cung ten.docx'), 'thu muc khac cung ten')
+        r = ph.lam('chon', tt, 'Cong ty/01_LamViec_NhanSu/Cuong')
+        self.assertIn('msg', r, r)
+        ma_cuong = self.ma_thu_muc(os.path.join(cha, 'Cuong'))
+        self.assertEqual(ph._doc_so()['nguon'][0]['folder_id'], ma_cuong)
+        self.assertNotEqual(ma_cuong, self.ma_thu_muc(os.path.join(self.xa_cs, 'Cuong')))
+        self.doi_ten_xa(os.path.join(cha, 'Cuong'), os.path.join(cha, 'Cuong cu'))       # thư mục bàn bị đổi tên trên Drive, thư mục cha vẫn có
+        n = len(self.lenh)
+        r = ph.lam('chon', tt, 'Cong ty/01_LamViec_NhanSu/Cuong')
+        self.assertIn('Không thấy thư mục bàn “Cuong” trong “Cong ty/01_LamViec_NhanSu” (Drive của tôi)', r.get('error', ''), r)
+        self.assertFalse(any('--drive-shared-with-me' in l for l in self.lenh[n:]))      # không đi tìm ở Được chia sẻ với tôi
+        self.assertEqual(ph._doc_so()['nguon'][0]['folder_id'], ma_cuong)               # lỗi thì không đổi lựa chọn
+
     def test_thi_diem_chi_keo_thu_muc_ban_duoc_chon(self):
         """drive_chi_ban = ["Cuong"]: trong 01_LamViec_NhanSu chỉ thư mục bàn Cuong về máy chủ; bàn khác không tải, không vào sổ mã, sổ phiên bản,
         không lấy được theo link; thư mục đã duyệt kéo trọn; ngăn của từng phiên bản vẫn đúng. Tên bàn hỏng thì không kéo gì từ thư mục làm việc."""
