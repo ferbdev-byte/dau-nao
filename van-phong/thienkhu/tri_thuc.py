@@ -657,6 +657,63 @@ def _tu_khi(bs, tt):
     return lich[i][0] if lich else 0
 
 
+def ho_so_doc(k, nguoi):
+    """Mọi tài liệu trong sổ phiên bản mà người hỏi được đọc, xét quyền TRƯỚC khi đọc chữ nào: [(File ID, dòng sổ ở chỗ hiện tại, các phiên bản
+    người hỏi được đọc, trạng thái hiện tại (_tt_hien), mọi phiên bản)]. Tài liệu không được đọc ở chỗ hiện tại, hay không có phiên bản nào người hỏi
+    được đọc, thì không có trong danh sách. Dùng chung cho câu hỏi tổng hợp (liet_ke) và phân tích nhiều tài liệu (thienkhu/phan_tich.py)."""
+    ra = []
+    for ma, tep in k.so['tep'].items():
+        if not tep.get('ban'):
+            continue
+        vs = _ban_so(k.so, ma)
+        o = vs[-1]['o'][-1]
+        row = (k.dong_cua(ma) or k.theo_duong.get(os.path.normcase(o['kho']))) or _gia(o['kho'], {}, k.chu)
+        if not duoc_doc(nguoi, row):
+            continue
+        doc = [v for v in vs if duoc_ban(nguoi, row, v, k.chu)]
+        if doc:
+            ra.append((ma, row, doc, _tt_hien(tep, vs), vs))
+    return ra
+
+
+def su_kien(hs, tu):
+    """Các thay đổi máy chủ thấy từ lúc tu trên các tài liệu hs (ho_so_doc), mới trước: [(lúc, File ID, dòng sổ, phiên bản, chỗ, việc, phiên bản liền
+    trước người hỏi đọc được hay None)]. Chỉ phiên bản người hỏi được đọc: chuyển ngăn, đổi tên hay đổi chỗ, được đặt vào hay bị kéo ra khỏi ngăn đã duyệt,
+    nội dung mới (kể cả bị sửa ngay trong ngăn đã duyệt), không còn trên Drive."""
+    ev = []
+    for ma, row, doc, tt, vs in hs:
+        co = {(v['n'], v['sha']) for v in doc}
+        truoc = None
+        for v in vs:
+            for j, o in enumerate(v['o']):
+                p = v['o'][j - 1] if j else (truoc['o'][-1] if truoc else None)
+                if (v['n'], v['sha']) in co and o['tu'] >= tu and p and (p['drive'], p['tt']) != (o['drive'], o['tt']):
+                    if o['tt'] == 'da-duyet' and p['tt'] != 'da-duyet':
+                        viec = 'được đặt vào ngăn đã duyệt'
+                    elif p['tt'] == 'da-duyet' and o['tt'] != 'da-duyet':
+                        viec = 'bị kéo ra khỏi ngăn đã duyệt (không còn là bản đã duyệt)'
+                    elif p['tt'] != o['tt']:
+                        viec = 'chuyển ngăn: %s → %s' % (TEN_TT_LK.get(p['tt'], p['tt']).split(' (')[0], TEN_TT_LK.get(o['tt'], o['tt']).split(' (')[0])
+                    else:
+                        viec = 'đổi tên hay đổi chỗ: %s → %s' % (p['drive'].split('/')[-1], o['drive'].split('/')[-1])
+                    ev.append((o['tu'], ma, row, v, o, viec, None))
+            if (v['n'], v['sha']) in co and v['thay'] >= tu:
+                if v['n'] == 1:
+                    viec = ('được đặt vào ngăn đã duyệt (máy chủ thấy lần đầu)' if v['o'][0]['tt'] == 'da-duyet' else
+                            'máy chủ thấy lần đầu (phiên bản 1), ngăn %s' % TEN_TT_LK.get(v['o'][0]['tt'], v['o'][0]['tt']).split(' (')[0])
+                elif v['o'][0]['tt'] == 'da-duyet' and v['duyet_luc'] is None:
+                    viec = 'nội dung mới, phiên bản %d/%d: bị sửa ngay trong ngăn đã duyệt, chưa được xác nhận duyệt lại' % (v['n'], v['tong'])
+                else:
+                    viec = 'nội dung mới, phiên bản %d/%d' % (v['n'], v['tong'])
+                ev.append((v['thay'], ma, row, v, v['o'][0], viec, truoc if truoc and (truoc['n'], truoc['sha']) in co else None))
+            truoc = v
+        if tt == 'mat' and vs[-1]['mat'] >= tu:
+            ev.append((vs[-1]['mat'], ma, row, doc[-1], doc[-1]['o'][-1], 'không còn trên Drive (bị xoá hay chuyển ra khỏi các thư mục đã chọn)'
+                       + ('; bản đã duyệt bị rút, không còn là bản đã duyệt' if any(v['rut'] and v['rut'][1] == 'xoa' for v in vs) else ''), None))
+    ev.sort(key=lambda x: -x[0])
+    return ev
+
+
 def liet_ke(kho, db, hoi, nguoi=None, now=None):
     """Câu hỏi tổng hợp nhiều tài liệu, trả lời thẳng từ sổ phiên bản (truy vấn có cấu trúc, không qua đầu não): lọc theo trạng thái hiện tại
     (Đang làm, Chờ duyệt, Đã xong, Đã duyệt, Đã bị rút, Sửa sau khi duyệt), theo khoảng thời gian (các thay đổi máy chủ thấy trong khoảng đó),
@@ -692,18 +749,8 @@ def liet_ke(kho, db, hoi, nguoi=None, now=None):
     k = _Kho(kho, db)
     noi_dung_drive = _chu_drive(db) if (loai or chu_loc) else {}
     hs = []                                   # (File ID, dòng sổ, các phiên bản người hỏi đọc được, trạng thái hiện tại, mọi phiên bản)
-    for ma, tep in k.so['tep'].items():
-        if not tep.get('ban'):
-            continue
-        vs = _ban_so(k.so, ma)
+    for ma, row, doc, tt, vs in ho_so_doc(k, nguoi):
         o = vs[-1]['o'][-1]
-        row = (k.dong_cua(ma) or k.theo_duong.get(os.path.normcase(o['kho']))) or _gia(o['kho'], {}, k.chu)
-        if not duoc_doc(nguoi, row):
-            continue
-        doc = [v for v in vs if duoc_ban(nguoi, row, v, k.chu)]
-        if not doc:
-            continue
-        tt = _tt_hien(tep, vs)
         chu = noi_dung_drive.get(row.get('id'), '') or ''
         if loai and not (_loai_cua(row, o, chu) & set(loai)):
             continue
@@ -753,37 +800,7 @@ def liet_ke(kho, db, hoi, nguoi=None, now=None):
         dau += ' Tổng %d tài liệu%s%s.' % (tong, (' (trong đó %d tài liệu nằm trong ngăn đã duyệt nhưng đã bị sửa sau khi duyệt, KHÔNG phải bản đã duyệt)' % sua) if sua else '',
                                           (', hiện %d tài liệu mới nhất' % TOI_DA_DONG_LK) if tong > TOI_DA_DONG_LK else '')
     else:                                     # danh sách các thay đổi máy chủ thấy trong khoảng thời gian
-        ev = []
-        for ma, row, doc, tt, vs in hs:
-            co = {(v['n'], v['sha']) for v in doc}
-            truoc = None
-            for v in vs:
-                for j, o in enumerate(v['o']):
-                    p = v['o'][j - 1] if j else (truoc['o'][-1] if truoc else None)
-                    if (v['n'], v['sha']) in co and o['tu'] >= tu and p and (p['drive'], p['tt']) != (o['drive'], o['tt']):
-                        if o['tt'] == 'da-duyet' and p['tt'] != 'da-duyet':
-                            viec = 'được đặt vào ngăn đã duyệt'
-                        elif p['tt'] == 'da-duyet' and o['tt'] != 'da-duyet':
-                            viec = 'bị kéo ra khỏi ngăn đã duyệt (không còn là bản đã duyệt)'
-                        elif p['tt'] != o['tt']:
-                            viec = 'chuyển ngăn: %s → %s' % (TEN_TT_LK.get(p['tt'], p['tt']).split(' (')[0], TEN_TT_LK.get(o['tt'], o['tt']).split(' (')[0])
-                        else:
-                            viec = 'đổi tên hay đổi chỗ: %s → %s' % (p['drive'].split('/')[-1], o['drive'].split('/')[-1])
-                        ev.append((o['tu'], ma, row, v, o, viec, None))
-                if (v['n'], v['sha']) in co and v['thay'] >= tu:
-                    if v['n'] == 1:
-                        viec = ('được đặt vào ngăn đã duyệt (máy chủ thấy lần đầu)' if v['o'][0]['tt'] == 'da-duyet' else
-                                'máy chủ thấy lần đầu (phiên bản 1), ngăn %s' % TEN_TT_LK.get(v['o'][0]['tt'], v['o'][0]['tt']).split(' (')[0])
-                    elif v['o'][0]['tt'] == 'da-duyet' and v['duyet_luc'] is None:
-                        viec = 'nội dung mới, phiên bản %d/%d: bị sửa ngay trong ngăn đã duyệt, chưa được xác nhận duyệt lại' % (v['n'], v['tong'])
-                    else:
-                        viec = 'nội dung mới, phiên bản %d/%d' % (v['n'], v['tong'])
-                    ev.append((v['thay'], ma, row, v, v['o'][0], viec, truoc if truoc and (truoc['n'], truoc['sha']) in co else None))
-                truoc = v
-            if tt == 'mat' and vs[-1]['mat'] >= tu:
-                ev.append((vs[-1]['mat'], ma, row, doc[-1], doc[-1]['o'][-1], 'không còn trên Drive (bị xoá hay chuyển ra khỏi các thư mục đã chọn)'
-                           + ('; bản đã duyệt bị rút, không còn là bản đã duyệt' if any(v['rut'] and v['rut'][1] == 'xoa' for v in vs) else ''), None))
-        ev.sort(key=lambda x: -x[0])
+        ev = su_kien(hs, tu)
         for i, (luc, ma, row, v, o, viec, truoc) in enumerate(ev[:TOI_DA_DONG_LK]):
             x = {'ma': 'L%d' % (i + 1), 'ten': _ten(o, v, row), 'fid': ma, 'n': v['n'], 'tong': v['tong'], 'luc': _ngay(luc), 'noi': _xem(o, row),
                  'viec': viec, 'doi': []}
