@@ -298,6 +298,105 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertFalse(any('--drive-shared-with-me' in l for l in self.lenh[n:]))      # không đi tìm ở Được chia sẻ với tôi
         self.assertEqual(ph._doc_so()['nguon'][0]['folder_id'], ma_cuong)               # lỗi thì không đổi lựa chọn
 
+    def test_thu_muc_ban_theo_bang_dieu_khien_nhan_su(self):
+        """drive_bang_nhan_su: trước mỗi lượt kéo máy đọc bảng điều khiển nhân sự (Sheet ở gốc Drive của tôi, đúng tên, đúng mã), tự đặt thư mục bàn
+        theo mã: chỉ dòng ĐỦ / ĐÃ LÀM, chỉ khi mã đúng là thư mục con duy nhất mang tên bàn trong 01_LamViec_NhanSu; drive_chi_ban là trần. Chưa đọc
+        được bảng thì không kéo bàn nào; bảng hỏng sau đó thì giữ nguyên và báo; bảng hết bàn thì thôi kéo. Gmail trong bảng không đi đâu cả."""
+        import csv
+        import io
+        from thienkhu import phien_ban
+        ten, ma_bang = 'Bảo Long - Thư mục nhân sự (quản trị)', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug'
+        cha = os.path.join(self.xa, 'Cong ty', '01_LamViec_NhanSu')
+        viet(os.path.join(cha, 'Cuong', '1_DangLam', 'BG mau.docx'), 'bao gia')
+        viet(os.path.join(cha, 'NhanvienA', '1_DangLam', 'Rieng NhanvienA.docx'), 'rieng')
+        viet(os.path.join(cha, 'An', '1_DangLam', 'Cua An.docx'), 'an')
+        ma01, ma_cuong, ma_td, ma_an = (self.ma_thu_muc(p) for p in (cha, os.path.join(cha, 'Cuong'), os.path.join(cha, 'NhanvienA'), os.path.join(cha, 'An')))
+        luu = os.path.join(KHO, 'Luu-tru', '_Drive-ban')
+        shutil.rmtree(luu, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, luu, True)
+        cot = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)']
+        bang, ma_tim = [None], [ma_bang]
+
+        def ra(lenh, het_gio):
+            if lenh[1] == 'cat':
+                self.lenh.append(lenh)
+                if lenh[2] != 'tailieu:' + ten + '.csv' or bang[0] is None:
+                    return 3, b''
+                s = io.StringIO()
+                csv.writer(s).writerows(bang[0])
+                return 0, s.getvalue().encode('utf-8')
+            if lenh[1] == 'lsjson' and '--files-only' in lenh and '--max-depth' in lenh:
+                self.lenh.append(lenh)
+                return 0, json.dumps([{'Path': ten + '.csv', 'Name': ten + '.csv', 'Size': -1, 'IsDir': False, 'ID': ma_tim[0]}], ensure_ascii=False).encode('utf-8')
+            return self.rclone_ra(lenh, het_gio)
+
+        def dong(ban, email, ma, tt):
+            return [ban, email, ma, tt, '22/11/2026 18:00', '{"fp":"x","luc":1}']
+        bang[0] = [cot, dong('Cuong', 'cuong.thu@gmail.com', ma_cuong, 'ĐỦ: Cuong (%s); Cuong/1_DangLam.' % ma_cuong),
+                   dong('NhanvienA', '', ma_td, 'CHỜ (tự động đang tắt). Khi bật sẽ: tạo NhanvienA/2_ChoDuyet.'),
+                   dong('An', 'an@gmail.com', 'dirgiamao' + '0' * 16, 'ĐÃ LÀM: đã tạo An (dirgiamao).'),          # mã không phải thư mục An thật
+                   dong('Khac', 'khac@gmail.com', ma_an, 'ĐỦ: Khac.')]                                                # mã của thư mục mang tên khác
+        chi, cf = [[]], [{'bang': ma_bang, 'ten': ten, 'thu_muc': ma01}]
+        ph, now = self.phong(chi_ban=lambda: chi[0], bang_nhan_su=lambda: cf[0], chay_ra=ra), self.T0
+        tt = self.dang_nhap(ph, now)
+        self.assertIsNone(ph.ds_chi_ban())                                              # chưa đọc bảng: chưa kéo bàn nào
+        self.assertIn('chưa đọc được bảng', ph.the(tt, now)['detail'])
+
+        def keo(t):
+            ph.lam('keo', ph.kiem(None, t))
+            ph.kiem(None, t)
+            self.cho(ph)
+            return ph.kiem(None, t + 30)
+        tt = keo(now)
+        nguon = lambda: [(ng['noi'], ng['dich'], ng.get('con'), ng.get('folder_id')) for ng in ph._doc_so()['nguon']]
+        self.assertEqual(nguon(), [('ma', '01_LamViec_NhanSu', 'Cuong', ma_cuong)])
+        self.assertEqual(ph.ds_chi_ban(), ['Cuong'])
+        co = lambda: sorted(os.path.relpath(os.path.join(d, f), self.goc).replace(os.sep, '/') for d, _c, fs in os.walk(self.goc) for f in fs if not f.startswith('_'))
+        self.assertEqual(co(), ['01_LamViec_NhanSu/Cuong/1_DangLam/BG mau.docx'])
+        doc = [l for l in self.lenh if l[1] == 'cat']
+        self.assertEqual(doc[0][:5], ['rclone', 'cat', 'tailieu:' + ten + '.csv', '--drive-export-formats', 'csv'])
+        for l in self.lenh:                                                             # chỉ lệnh đọc
+            self.assertIn(l[1], ('lsjson', 'cat', 'copy', 'config', 'lsf', 'backend'), l)
+            if l[1] == 'copy':
+                self.assertNotIn(':', l[3][2:] if os.name == 'nt' else l[3])           # chép về ổ máy chủ, không chép lên Drive
+        self.assertIn('đang kéo 1 bàn (Cuong)', ph.the(tt, now + 30)['detail'])
+        tat_ca = json.dumps([ph._doc_ma(), ph._doc_so(), phien_ban.doc(KHO), tt, ph.the(tt, now + 30), ph.can_de_y(tt, now + 30)], ensure_ascii=False)
+        for x in ('@gmail.com', 'Rieng NhanvienA', 'Cua An', 'dirgiamao'):
+            self.assertNotIn(x, tat_ca)
+
+        bang[0][2] = dong('NhanvienA', 'td@gmail.com', ma_td, 'ĐÃ LÀM: đã cấp quyền.')         # NhanvienA xong, nhưng trần drive_chi_ban chỉ có Cuong
+        chi[0] = ['Cuong']
+        tt = keo(now + 1000)
+        self.assertEqual(nguon(), [('ma', '01_LamViec_NhanSu', 'Cuong', ma_cuong)])
+        self.assertIn('1 bàn khác trong bảng chưa kéo vì ngoài drive_chi_ban', ph.the(tt, now + 1030)['detail'])
+        chi[0] = []                                                                     # bỏ trần: kéo đủ các bàn của bảng
+        tt = keo(now + 2000)
+        self.assertEqual(nguon(), [('ma', '01_LamViec_NhanSu', 'Cuong', ma_cuong), ('ma', '01_LamViec_NhanSu', 'NhanvienA', ma_td)])
+        self.assertEqual(co(), ['01_LamViec_NhanSu/Cuong/1_DangLam/BG mau.docx', '01_LamViec_NhanSu/NhanvienA/1_DangLam/Rieng NhanvienA.docx'])
+
+        truoc = nguon()
+        for hong, ld in ((lambda: bang.__setitem__(0, None), 'không đọc được bảng'),
+                         (lambda: ma_tim.__setitem__(0, 'saibang' + '0' * 20), 'không thấy đúng bảng'),
+                         (lambda: bang.__setitem__(0, [['Cột khác']]), 'bảng không đúng mẫu')):
+            luu_bang, luu_ma = bang[0], ma_tim[0]
+            hong()
+            tt = keo(now + 3000)
+            self.assertEqual(nguon(), truoc, ld)                                        # bảng hỏng: giữ nguyên các bàn đang kéo
+            self.assertIn(ld, tt['bang']['loi'])
+            self.assertIn('giữ nguyên danh sách đang kéo', ph.the(tt, now + 3030)['detail'])
+            self.assertIn('drive-bang', [x['ma'] for x in ph.can_de_y(tt, now + 3030)])
+            bang[0], ma_tim[0] = luu_bang, luu_ma
+        bang[0] = [cot, dong('Cuong', 'cuong.thu@gmail.com', ma_cuong, 'LỖI: Phạm vi.')]   # bảng không còn bàn nào xong: thôi kéo thư mục bàn
+        n = len(self.lenh)
+        tt = keo(now + 4000)
+        self.assertEqual(nguon(), [])
+        self.assertIsNone(ph.ds_chi_ban())
+        self.assertFalse(any(l[1] == 'copy' for l in self.lenh[n:]))
+        self.assertTrue(os.path.isfile(os.path.join(self.goc, '01_LamViec_NhanSu', 'Cuong', '1_DangLam', 'BG mau.docx')))    # bản đã kéo về vẫn còn
+        cf[0] = {'bang': ma_bang, 'ten': 'a/b', 'thu_muc': ma01}                        # cấu hình hỏng: không kéo bàn nào
+        self.assertIsNone(ph.ds_chi_ban())
+        self.assertIn('drive_bang_nhan_su trong cau-hinh.json không dùng được', ph.the(ph.kiem(None, now + 5000), now + 5000)['detail'])
+
     def test_thi_diem_chi_keo_thu_muc_ban_duoc_chon(self):
         """drive_chi_ban = ["Cuong"]: trong 01_LamViec_NhanSu chỉ thư mục bàn Cuong về máy chủ; bàn khác không tải, không vào sổ mã, sổ phiên bản,
         không lấy được theo link; thư mục đã duyệt kéo trọn; ngăn của từng phiên bản vẫn đúng. Tên bàn hỏng thì không kéo gì từ thư mục làm việc."""
