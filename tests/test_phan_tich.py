@@ -156,10 +156,35 @@ class PhanTich(_Drive):
             self.assertNotIn(x, kq['chu'], x)
             self.assertNotIn(x, loi, x)
         self.assertEqual({h['fid'] for h in kq['hop_dong']}, {F['hdML'], F['hdHB'], F['hdAP']})   # mục Hợp đồng: được đọc
+        duoc = {F[x] for x in ('hdML', 'hdHB', 'hdAP', 'bgHB', 'bgMLduyet', 'bc10')}                # sáu tài liệu bàn Binh được đọc
+        self.assertEqual((kq['pham_vi'], kq['xet']), (6, 6))                                       # phạm vi, số đã xét: tính sau phân quyền
+        self.assertIn('Kết quả: ĐẦY ĐỦ trong phạm vi bạn được đọc: đã xét 6/6 tài liệu.', kq['chu'])
+        self.assertIn('4 thay đổi ở 4 tài liệu', kq['chu'])
+        self.assertLessEqual({m['fid'] for m in kq['muc']}, duoc)                                 # bằng chứng, nguồn: chỉ tài liệu được đọc
+        self.assertEqual(len(kq['nguon']), len(kq['muc']))
         n = next(s for s in kq['so_sanh'] if s['hang'] == 'Nhôm thanh')
         self.assertEqual([x[1] for x in n['dong']], ['60.000', '52.000'])                          # báo giá của chính mình và bản đã duyệt
         self.assertTrue(kq['day_du'])
         self.kiem_bang_chung(kq)
+
+    def test_vuot_gioi_han_dot_thi_chua_day_du_khong_sot(self):
+        cu = phan_tich.TOI_DA_DOT
+        phan_tich.TOI_DA_DOT = 2
+        try:
+            d1, d2 = self.pt('Hợp đồng nào còn thiếu thông tin?'), self.pt('Hợp đồng nào còn thiếu thông tin? đợt 2')
+            vd = self.pt('Những vấn đề nào cần quản lý chú ý?')
+        finally:
+            phan_tich.TOI_DA_DOT = cu
+        self.assertEqual((d1['day_du'], d1['pham_vi'], d1['xet'], d1['dot']), (False, 3, 2, (1, 2)))
+        self.assertTrue(d1['chu'].split('\n')[2].startswith('Kết quả: CHƯA ĐẦY ĐỦ (đây là đợt 1/2: còn 1 tài liệu ở các đợt sau, hỏi lại kèm "đợt 2")'))
+        self.assertIn('Đã đọc được 2/3 tài liệu trong phạm vi', d1['chu'])
+        self.assertEqual((d2['day_du'], d2['xet'], d2['dot']), (False, 1, (2, 2)))                # đợt sau một mình cũng không phải đầy đủ
+        self.assertNotIn('ĐẦY ĐỦ trong phạm vi', d1['chu'] + d2['chu'])
+        fid = [h['fid'] for h in d1['hop_dong'] + d2['hop_dong']]
+        self.assertEqual(sorted(fid), sorted([F['hdML'], F['hdHB'], F['hdAP']]))                  # hai đợt: đủ ba hợp đồng, không sót, không trùng
+        self.assertEqual((vd['day_du'], vd['pham_vi'], vd['xet']), (False, 9, 2))
+        tron = self.pt('Hợp đồng nào còn thiếu thông tin?')
+        self.assertEqual((tron['day_du'], tron['pham_vi'], tron['xet']), (True, 3, 3))
 
     def test_chua_day_du(self):
         rel = dp.lam('An', '1_DangLam', 'HD_ThanhCong_ban_scan.docx')                             # bản scan: không có lớp chữ
@@ -234,6 +259,38 @@ class NhanXetClaude(_Drive):
         for tra in ('Theo file %s thì cần xem lại [%s].' % (dp.os.path.basename(dp.HD_ML), ma_hd), 'Hợp đồng còn thiếu 3 mục.'):
             nx = phan_tich.nhan_xet('x', kq, lambda x: (tra, ''))
             self.assertFalse(nx['xac_minh'], tra)                                                 # tự viết tên file; câu có số không có mã
+
+
+class ChiNeuDiemCanKiemTra(_Drive):
+    def test_khong_ket_luan_sai_pham_khong_tu_lam(self):
+        kq = self.pt('Những vấn đề nào cần quản lý chú ý?')
+        ma = {m['fid']: m['ma'] for m in kq['muc'] if m['hien_tai']}
+        hd, bg = ma[F['hdAP']], ma[F['bgAP']]
+        self.assertIn('điểm cần quản lý kiểm tra, có bằng chứng; máy không kết luận sai phạm, không tự làm việc gì', kq['chu'])
+        self.assertIn('không kết luận ai sai phạm, vi phạm, gian lận hay cố ý', phan_tich.loi_nhan_xet('x', kq))
+        tot = 'Hợp đồng [%s] ghi hàng hoá theo báo giá BG-2026-121, mà báo giá [%s] vẫn ở trạng thái Chờ duyệt: cần kiểm tra.' % (hd, bg)
+        self.assertTrue(phan_tich.nhan_xet('x', kq, lambda x: (tot, ''))['xac_minh'])
+        for sai in ('Hợp đồng [%s] có dấu hiệu sai phạm vì dựa trên báo giá [%s] chưa duyệt.' % (hd, bg),
+                    'Em đã gửi yêu cầu bổ sung thanh toán cho hợp đồng [%s].' % hd):
+            loi = []
+            nx = phan_tich.nhan_xet('x', kq, lambda x: (loi.append(x), (sai, ''))[1])
+            self.assertEqual((nx['xac_minh'], nx['lan']), (False, 2), sai)
+            self.assertIn('Câu tự kết luận sai phạm hay nói tự làm việc gì', loi[1])
+            self.assertNotIn(sai, phan_tich.tra_loi('x', kq, nx))
+
+    def test_khong_doi_gi_trong_kho(self):
+        def anh():
+            ra = {}
+            for goc, _ds, fs in os.walk(os.path.join(self.kho, 'Luu-tru')):
+                for f in fs:
+                    p = os.path.join(goc, f)
+                    ra[p] = (os.path.getmtime(p), phien_ban.sha256(p))
+            return ra
+        truoc = anh()
+        for c in ('Những vấn đề nào cần quản lý chú ý?', 'So sánh các báo giá đang có', 'Tổng hợp thay đổi giá 30 ngày qua'):
+            kq = self.pt(c)
+            phan_tich.nhan_xet(c, kq, lambda x: ('Cần kiểm tra [N1].', ''))
+        self.assertEqual(anh(), truoc)                                                             # Drive bản kéo về, sổ phiên bản, bản chép: không đổi
 
 
 class HoiTrenTrang(_Drive):
