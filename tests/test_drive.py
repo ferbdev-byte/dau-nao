@@ -23,7 +23,10 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.lenh, self.co, self.ma, self.mo, self.ma_thu = [], [False], [0], [], {}
 
     def goc_xa(self, lenh):
-        """Thư mục giả làm chỗ trên Drive mà một lệnh rclone nhắm tới."""
+        """Thư mục giả làm chỗ trên Drive mà một lệnh rclone nhắm tới. --drive-root-folder-id: đúng thư mục mang mã đó (mất quyền thì không có)."""
+        if '--drive-root-folder-id' in lenh:
+            ma = lenh[lenh.index('--drive-root-folder-id') + 1]
+            return next((p for p, i in self.ma_thu.items() if i == ma), os.path.join(TMP, 'khong-co-thu-muc-nay'))
         if '--drive-shared-with-me' in lenh:
             return self.xa_cs
         if '--drive-team-drive' in lenh:
@@ -38,6 +41,14 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         ma = self.ma_thu_muc(cu)
         os.rename(cu, moi)
         self.ma_thu[os.path.normcase(os.path.abspath(moi))] = ma
+
+    @staticmethod
+    def qua_loc(lenh, rel):
+        """Luật --filter '+ /X/**' ... '- **' của rclone: chỉ file, thư mục con có phần đầu đường dẫn là một X mới qua; không có luật thì mọi thứ qua."""
+        if '--filter' not in lenh:
+            return True
+        cho = [lenh[i + 1][3:-3] for i, x in enumerate(lenh[:-1]) if x == '--filter' and lenh[i + 1].startswith('+ /')]
+        return rel.replace(os.sep, '/').split('/')[0] in cho
 
     @staticmethod
     def ma_gia(rel):
@@ -71,6 +82,8 @@ class TaiLieuGoogleDrive(unittest.TestCase):
                 rel = os.path.relpath(os.path.join(d, f), nguon)
                 if chi is not None and self.ten_xa(rel.replace(os.sep, '/')) not in chi:
                     continue
+                if not self.qua_loc(lenh, rel):
+                    continue
                 if '--exclude' in lenh and tai_lieu.CHAY.search(f):       # rclone --exclude '*.{exe,...}' --ignore-case
                     continue
                 ghi = os.path.join(*[phong_drive.ma_hoa_ten(self.ten_xa(p)) for p in rel.split(os.sep)])
@@ -95,11 +108,13 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             return 3, b''
         if '--dirs-only' in lenh:                                               # thư mục con ngay dưới, kèm mã thư mục
             return 0, json.dumps([{'Path': n, 'Name': n, 'Size': -1, 'IsDir': True, 'ID': self.ma_thu_muc(os.path.join(nguon, n))}
-                                  for n in sorted(os.listdir(nguon)) if os.path.isdir(os.path.join(nguon, n))], ensure_ascii=False).encode('utf-8')
+                                  for n in sorted(os.listdir(nguon)) if os.path.isdir(os.path.join(nguon, n)) and self.qua_loc(lenh, n)], ensure_ascii=False).encode('utf-8')
         ds = []
         for d, _c, tep in os.walk(nguon):
             for f in tep:
                 if '--exclude' in lenh and tai_lieu.CHAY.search(f):
+                    continue
+                if not self.qua_loc(lenh, os.path.relpath(os.path.join(d, f), nguon)):
                     continue
                 rel = self.ten_xa(os.path.relpath(os.path.join(d, f), nguon).replace(os.sep, '/'))
                 ds.append({'Path': rel, 'Name': self.ten_xa(f), 'Size': -1, 'IsDir': False, 'ID': self.ma_gia(os.path.relpath(os.path.join(d, f), self.goc_xa(lenh)))})
@@ -156,6 +171,162 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual(self.lenh[-1], ['rclone', 'config', 'delete', 'tailieu'])     # bỏ đúng mục đăng nhập vừa tạo của phòng này
         self.assertEqual((tt['noi'], [x[0] for x in ph.lenh(tt)]), (False, ['noi']))
         self.assertIn('là tài khoản sao lưu', ph.the(tt, now)['detail'])
+
+    def test_thu_muc_ban_chi_duoc_chia_se_rieng_keo_theo_ma(self):
+        """Tài khoản đọc tài liệu chỉ được chia sẻ riêng thư mục 01_LamViec_NhanSu/Cuong và 02_BaoCao_DaDuyet, không thấy thư mục cha hay bàn khác.
+        Chọn "01_LamViec_NhanSu/Cuong": máy tìm mã thư mục trong Được chia sẻ với tôi, kéo theo mã, đặt file đúng khuôn nên ngăn của từng phiên bản
+        và bàn chủ vẫn đúng. Không thấy, trùng tên, ngoài drive_chi_ban thì báo lỗi, không chọn gì; mất quyền thì lượt kéo hỏng, không kéo rộng hơn."""
+        from thienkhu import phien_ban
+        chi = [['Cuong']]
+        ph, now = self.phong(chi_ban=lambda: chi[0]), self.T0
+        tt = self.dang_nhap(ph, now)
+        cuong, duyet = os.path.join(self.xa_cs, 'Cuong'), os.path.join(self.xa_cs, '02_BaoCao_DaDuyet')
+        viet(os.path.join(cuong, '1_DangLam', 'BG mau.docx'), 'bao gia 100 trieu')
+        viet(os.path.join(cuong, '2_ChoDuyet', 'HD mau.docx'), 'hop dong')
+        viet(os.path.join(cuong, '3_DaXong', 'BC mau.docx'), 'bao cao')
+        viet(os.path.join(duyet, 'BaoGia', 'BG da duyet.docx'), 'ban da duyet')
+        chu = os.path.join(TMP, 'drive-chu-thu-muc')                                    # Drive của chủ: bàn Thanhduy, tài khoản đọc không thấy
+        viet(os.path.join(chu, 'Cong ty', '01_LamViec_NhanSu', 'Thanhduy', '1_DangLam', 'Rieng Thanhduy.docx'), 'rieng')
+        self.addCleanup(shutil.rmtree, chu, True)
+        luu = os.path.join(KHO, 'Luu-tru', '_Drive-ban')
+        shutil.rmtree(luu, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, luu, True)
+        nv = os.path.join(KHO, 'Nhan-vien', 'Cuong')
+        if not os.path.isdir(nv):
+            os.makedirs(nv)
+            self.addCleanup(shutil.rmtree, nv, True)
+        r = ph.lam('chon', tt, '01_LamViec_NhanSu/Cuong; 02_BaoCao_DaDuyet')
+        self.assertIn('msg', r, r)
+        ma_cuong = self.ma_thu_muc(cuong)
+        self.assertEqual([(ng['noi'], ng['dich'], ng.get('con'), ng.get('folder_id')) for ng in ph._doc_so()['nguon']],
+                         [('ma', '01_LamViec_NhanSu', 'Cuong', ma_cuong), ('chia-se', '02_BaoCao_DaDuyet', None, None)])
+        self.cho(ph)
+        tt = ph.kiem(None, now)
+        self.cho(ph)
+        tt = ph.kiem(None, now + 30)
+        self.assertEqual((tt['ma'], tt['xong'] > 0), (0, True))
+        theo_ma = [l for l in self.lenh if l[1] in ('copy', 'lsjson') and '--drive-root-folder-id' in l]
+        self.assertTrue(theo_ma)
+        for l in theo_ma:                                                                # kéo theo mã, ở gốc của chính thư mục bàn
+            self.assertEqual((l[2], l[l.index('--drive-root-folder-id') + 1]), ('tailieu:', ma_cuong))
+            self.assertNotIn('--drive-shared-with-me', l)
+        self.assertFalse(any('Thanhduy' in ' '.join(l) or chu in ' '.join(l) for l in self.lenh))
+        co = sorted(os.path.relpath(os.path.join(d, f), self.goc).replace(os.sep, '/') for d, _c, fs in os.walk(self.goc) for f in fs if not f.startswith('_'))
+        self.assertEqual(co, ['01_LamViec_NhanSu/Cuong/1_DangLam/BG mau.docx', '01_LamViec_NhanSu/Cuong/2_ChoDuyet/HD mau.docx',
+                              '01_LamViec_NhanSu/Cuong/3_DaXong/BC mau.docx', '02_BaoCao_DaDuyet/BaoGia/BG da duyet.docx'])
+        so = phien_ban.doc(KHO)['tep']
+        self.assertEqual(sorted((t['ban'][-1]['o'][-1]['drive'], t['ban'][-1]['o'][-1]['tt']) for t in so.values()),
+                         [('01_LamViec_NhanSu/Cuong/1_DangLam/BG mau.docx', 'dang-lam'), ('01_LamViec_NhanSu/Cuong/2_ChoDuyet/HD mau.docx', 'cho-duyet'),
+                          ('01_LamViec_NhanSu/Cuong/3_DaXong/BC mau.docx', 'da-xong'), ('02_BaoCao_DaDuyet/BaoGia/BG da duyet.docx', 'da-duyet')])
+        self.assertEqual(ph.ghim()['01_LamViec_NhanSu'], {'cuong': 'Cuong'})
+        cu_g = tai_lieu.DRIVE_GHIM
+        tai_lieu.DRIVE_GHIM = ph.ghim
+        try:
+            self.assertEqual(tai_lieu.chu_drive(KHO)(os.path.join('Luu-tru', '_Drive', '01_LamViec_NhanSu', 'Cuong', '1_DangLam', 'BG mau.docx')), 'Cuong')
+        finally:
+            tai_lieu.DRIVE_GHIM = cu_g
+        bg = os.path.join(self.goc, '01_LamViec_NhanSu', 'Cuong', '1_DangLam', 'BG mau.docx')
+        viet(os.path.join(cuong, '1_DangLam', 'BG mau.docx'), 'bao gia 120 trieu')          # Cuong sửa: phiên bản mới, bản cũ còn
+        ph.lam('keo', tt)
+        ph.kiem(None, now + 900)
+        self.cho(ph)
+        fid = next(m for m, t in phien_ban.doc(KHO)['tep'].items() if t['ban'][-1]['ten'] == 'BG mau.docx')
+        vs = phien_ban.doc(KHO)['tep'][fid]['ban']
+        self.assertEqual([phien_ban.ban_dung(KHO, v) for v in vs], [True, True])
+        with open(bg, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'bao gia 120 trieu')
+        viet(os.path.join(cuong, '1_DangLam', 'BG mau.docx'), 'bao gia 130 trieu')          # dán link: lấy riêng file đó, theo mã thư mục bàn
+        ph._xong_keo = 0
+        self.assertEqual(ph.theo_link(fid, now + 960), ('cho', None))
+        self.cho(ph)
+        mot = [l for l in self.lenh if '--files-from-raw' in l][-1]
+        self.assertEqual((mot[2], mot[3], mot[mot.index('--drive-root-folder-id') + 1]), ('tailieu:', os.path.dirname(os.path.dirname(bg)), ma_cuong))
+        with open(bg, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'bao gia 130 trieu')
+        nguon_cu = list(ph._doc_so()['nguon'])
+        for cau, ld in (('01_LamViec_NhanSu/Thanhduy', 'không thuộc phạm vi thí điểm'), ('Cong ty/01_LamViec_NhanSu/An', 'không thuộc phạm vi thí điểm')):
+            self.assertIn(ld, ph.lam('chon', tt, cau)['error'])
+        chi[0] = []
+        self.assertIn('Không thấy thư mục bàn “Thanhduy”', ph.lam('chon', tt, '01_LamViec_NhanSu/Thanhduy')['error'])    # không được chia sẻ: không thấy
+        ra_goc = self.rclone_ra
+
+        def hai_cuong(lenh, het_gio):                                                   # hai thư mục cùng tên Cuong xem được: không đoán
+            ma, ra = ra_goc(lenh, het_gio)
+            j = json.loads(ra.decode('utf-8')) if ma == 0 and '--dirs-only' in lenh else None
+            if isinstance(j, list) and any(x['Name'] == 'Cuong' for x in j):
+                j.append({'Path': 'Cuong', 'Name': 'Cuong', 'Size': -1, 'IsDir': True, 'ID': 'dirkhac' + '0' * 20})
+                return 0, json.dumps(j).encode('utf-8')
+            return ma, ra
+        ph.chay_ra = hai_cuong
+        self.assertIn('Thấy 2 thư mục tên “Cuong”', ph.lam('chon', tt, '01_LamViec_NhanSu/Cuong')['error'])
+        ph.chay_ra = ra_goc
+        self.assertEqual(ph._doc_so()['nguon'], nguon_cu)                               # lỗi thì không đổi lựa chọn nào
+        chi[0] = ['Cuong']
+        shutil.rmtree(cuong)                                                            # mất quyền thư mục bàn: lượt kéo hỏng, không kéo rộng hơn
+        n = len(self.lenh)
+        ph.lam('keo', tt)
+        ph.kiem(None, now + 1800)
+        self.cho(ph)
+        tt = ph.kiem(None, now + 1830)
+        self.assertNotEqual(tt['ma'], 0)
+        self.assertEqual(ph.the(tt, now + 1830)['pill'], 'Kéo hỏng')
+        moi = self.lenh[n:]
+        self.assertFalse(any('+ /Cuong/**' in l for l in moi))                         # không đi tìm lại thư mục bàn ở chỗ khác
+        self.assertTrue(all('--drive-root-folder-id' in l for l in moi if l[1] in ('copy', 'lsjson') and '01_LamViec_NhanSu' in l[3:4] + [l[2]]))
+        self.assertTrue(os.path.isfile(bg))                                             # bản đã kéo về vẫn còn, sổ không ghi là mất
+        self.assertEqual(phien_ban.doc(KHO)['tep'][fid].get('mat'), 0)
+
+    def test_thi_diem_chi_keo_thu_muc_ban_duoc_chon(self):
+        """drive_chi_ban = ["Cuong"]: trong 01_LamViec_NhanSu chỉ thư mục bàn Cuong về máy chủ; bàn khác không tải, không vào sổ mã, sổ phiên bản,
+        không lấy được theo link; thư mục đã duyệt kéo trọn; ngăn của từng phiên bản vẫn đúng. Tên bàn hỏng thì không kéo gì từ thư mục làm việc."""
+        from thienkhu import phien_ban
+        chi = [['Cuong']]
+        ph, now = self.phong(chi_ban=lambda: chi[0]), self.T0
+        tt = self.dang_nhap(ph, now)
+        lam, duyet = os.path.join(self.xa, 'Cong ty', '01_LamViec_NhanSu'), os.path.join(self.xa, 'Cong ty', '02_BaoCao_DaDuyet')
+        viet(os.path.join(lam, 'Cuong', '1_DangLam', 'BG mau nghiem thu.docx'), 'bao gia 100 trieu')
+        viet(os.path.join(lam, 'Cuong', '2_ChoDuyet', 'HD mau.docx'), 'hop dong')
+        viet(os.path.join(lam, 'Thanhduy', '1_DangLam', 'Ngoai pham vi.docx'), 'khong duoc keo')
+        viet(os.path.join(lam, 'Ghi chu chung.docx'), 'khong thuoc ban nao')
+        viet(os.path.join(duyet, 'BaoGia', 'BG da duyet.docx'), 'ban da duyet')
+        luu = os.path.join(KHO, 'Luu-tru', '_Drive-ban')
+        shutil.rmtree(luu, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, luu, True)
+        self.assertIn('msg', ph.lam('chon', tt, 'Cong ty/01_LamViec_NhanSu; Cong ty/02_BaoCao_DaDuyet'))
+        self.cho(ph)
+        tt = ph.kiem(None, now)
+        self.cho(ph)
+        tt = ph.kiem(None, now + 30)
+        keo = [l for l in self.lenh if l[1] in ('copy', 'lsjson')]
+        for l in keo:                                                                   # luật lọc chỉ ở thư mục làm việc, ở mọi lệnh kéo và liệt kê
+            if l[2].endswith('01_LamViec_NhanSu'):
+                self.assertEqual(l[l.index('--filter'):l.index('--filter') + 4], ['--filter', '+ /Cuong/**', '--filter', '- **'], l)
+            else:
+                self.assertNotIn('--filter', l)
+        co = sorted(os.path.relpath(os.path.join(d, f), self.goc).replace(os.sep, '/') for d, _c, fs in os.walk(self.goc) for f in fs if not f.startswith('_'))
+        self.assertEqual(co, ['01_LamViec_NhanSu/Cuong/1_DangLam/BG mau nghiem thu.docx', '01_LamViec_NhanSu/Cuong/2_ChoDuyet/HD mau.docx',
+                              '02_BaoCao_DaDuyet/BaoGia/BG da duyet.docx'])
+        tat_ca = json.dumps([ph._doc_ma(), ph._doc_so(), phien_ban.doc(KHO)], ensure_ascii=False)
+        for x in ('Thanhduy', 'Ngoai pham vi', 'Ghi chu chung'):                         # không tải, không ghi tên, không ghi mã
+            self.assertNotIn(x, tat_ca)
+        self.assertEqual([f for d, _c, fs in os.walk(KHO) for f in fs if 'Ngoai pham vi' in f], [])
+        tt_ban = sorted((v['o'][-1]['drive'], v['o'][-1]['tt']) for t in phien_ban.doc(KHO)['tep'].values() for v in t['ban'])
+        self.assertEqual(tt_ban, [('01_LamViec_NhanSu/Cuong/1_DangLam/BG mau nghiem thu.docx', 'dang-lam'), ('01_LamViec_NhanSu/Cuong/2_ChoDuyet/HD mau.docx', 'cho-duyet'),
+                                  ('02_BaoCao_DaDuyet/BaoGia/BG da duyet.docx', 'da-duyet')])
+        ngoai = self.ma_gia(os.path.relpath(os.path.join(lam, 'Thanhduy', '1_DangLam', 'Ngoai pham vi.docx'), self.xa))
+        self.assertEqual(ph.theo_link(ngoai, now + 60), ('cho', None))                 # link file ngoài phạm vi: máy kéo lại theo luật lọc ...
+        self.cho(ph)
+        self.assertEqual(ph.theo_link(ngoai, now + 60), ('khong', None))               # ... vẫn không thấy mã đó: không lấy
+        self.assertEqual([f for d, _c, fs in os.walk(KHO) for f in fs if 'Ngoai pham vi' in f], [])
+        self.assertIn('chỉ kéo thư mục bàn Cuong (drive_chi_ban)', ph.the(tt, now + 30)['detail'])
+        for hong in (['*'], ['../Thanhduy'], ['Cuong', 'a/b'], 'Cuong{,Thanhduy}', 7):         # tên không viết thành luật lọc an toàn được: không kéo gì
+            chi[0] = hong
+            self.assertEqual(ph._loc({'duong': 'Cong ty/01_LamViec_NhanSu', 'dich': '01_LamViec_NhanSu', 'noi': 'toi'}), ['--filter', '- **'], hong)
+        self.assertIn('drive_chi_ban trong cau-hinh.json không dùng được', ph.the(ph.kiem(None, now + 90), now + 90)['detail'])
+        chi[0] = 'Cuong'
+        self.assertEqual(ph.ds_chi_ban(), ['Cuong'])
+        chi[0] = []
+        self.assertEqual(ph._loc({'duong': 'Cong ty/01_LamViec_NhanSu', 'dich': '01_LamViec_NhanSu', 'noi': 'toi'}), [])   # không đặt: như cũ, mọi bàn
 
     def test_dang_nhap_rieng_chi_doc_chon_thu_muc_roi_moi_dem_keo_mot_lan(self):
         ph, now = self.phong(), self.T0

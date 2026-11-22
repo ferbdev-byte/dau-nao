@@ -120,7 +120,8 @@ def _chep(kho, p, sha):
 
 def ghi(kho, ds, now, dich=None, ep=False):
     """Ghi một lượt thấy. ds: {File ID: (đường dẫn trong kho hay None khi file chưa về, "<thư mục ở kho>/<đường dẫn trên Drive>")}.
-    dich: ds là trọn danh sách của thư mục đã chọn này, nên File ID nào lần trước ở đó mà nay không có thì ghi là mất (không xoá gì); trừ khi Drive
+    dich: ds là trọn danh sách của thư mục đã chọn này ("<thư mục ở kho>", hay "<thư mục ở kho>/<bàn>" với thư mục bàn kéo theo mã), nên File ID nào
+    lần trước ở đó mà nay không có thì ghi là mất (không xoá gì); trừ khi Drive
     trả về rỗng, hay số file mất từ MAT_TOI_THIEU trở lên và chiếm từ MAT_TI_LE số file (có thể tài khoản mất quyền): khi đó chỉ ghi là mất khi ep
     (người điều hành đã bấm Rút theo Drive), cùng một luật với việc rút file của phòng Tài Liệu Drive.
     Trả về (số phiên bản mới, số lần đổi chỗ)."""
@@ -165,7 +166,8 @@ def ghi(kho, ds, now, dich=None, ep=False):
                 cuoi['o'].append(cho)
                 doi += 1
         if dich:
-            vang = [t for ma, t in so['tep'].items() if ma not in ds and not t.get('mat') and t['ban'] and t['ban'][-1]['o'][-1]['drive'].split('/')[0] == dich]
+            pv = dich.split('/')
+            vang = [t for ma, t in so['tep'].items() if ma not in ds and not t.get('mat') and t['ban'] and t['ban'][-1]['o'][-1]['drive'].split('/')[:len(pv)] == pv]
             nhieu = bool(vang) and (not ds or (len(vang) >= MAT_TOI_THIEU and len(vang) >= MAT_TI_LE * (len(vang) + len(ds))))
             if ep or not nhieu:              # Drive trả về rỗng hay mất nhiều bất thường: chưa ghi là mất, như phòng Tài Liệu Drive chưa rút file nào
                 for t in vang:
