@@ -172,7 +172,11 @@ ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
 # đọc chỉ dùng được bên trong thư mục làm việc. (2) Luật cấm của Claude CLI cho mọi mục khác ở gốc kho, file chờ xoá, sổ mục lục, tệp tên giống bí mật.
 HT_THU_MUC = '_DAU-NAO'
 HT_TEP_GOC = ()                                                # --restricted không cho Claude đọc ngoài thư mục làm việc: không cấp thêm tệp nào ở gốc kho
-HT_CAM = ('Cho-xoa', 'Cho-xoa/**', 'Nhat-ky/muc-luc*')        # trong _DAU-NAO
+HT_CAM = ('Cho-xoa', 'Cho-xoa/**', '**/Cho-xoa', '**/Cho-xoa/**', 'Nhat-ky/muc-luc*')        # trong _DAU-NAO; Cho-xoa ở mọi tầng
+# Hỏi hệ thống chỉ có công cụ Read, không có Glob: Glob liệt kê cả tên tệp trong thư mục bị cấm đọc (luật cấm của Claude CLI không lọc kết quả
+# liệt kê trong thư mục làm việc). Tệp nào đọc được thì máy chủ tự liệt kê (danh_muc_he_thong), không bao giờ có Cho-xoa hay sổ mục lục.
+HT_RAO = ('--tools', 'Read', '--restricted', '--strict-mcp-config')
+HT_DANH_MUC = (('', 20), ('Bao-cao', 30), ('Nhat-ky', 60), ('Nhat-ky/ke-hoach', 20), ('Nhat-ky/nhan-xet', 20), ('docs', 60))   # (thư mục, số tệp mới nhất)
 # Hai tài liệu hệ thống ở gốc kho mà Hỏi hệ thống được tham chiếu: máy chủ tự đọc ĐÚNG hai tệp này (sau khi kiểm) rồi đưa nội dung vào lời hỏi.
 # Claude không được thêm quyền đọc nào, nên không có đường dẫn nào (tương đối, đổi hoa thường, lối tắt, liên kết) mở rộng được phạm vi.
 HT_THAM_CHIEU = ('DIEU-LE.md', 'SO-TAY.md')
@@ -246,8 +250,36 @@ def rao_he_thong(kho=None):
         cam += ['Read(%s/%s)' % (luat, x), 'Read(%s/%s/**)' % (luat, x)]
     cam += ['Read(%s/%s/%s)' % (luat, HT_THU_MUC, x) for x in HT_CAM]
     cam += ['Read(%s/**/%s)' % (luat, g) for g in SENS_GLOBS]          # như ASK_DENY: tệp tên giống bí mật
-    cho = ['Read(%s/%s/**)' % (luat, HT_THU_MUC)] + ['Read(%s/%s)' % (luat, x) for x in HT_TEP_GOC] + ['Glob']
+    cho = ['Read(%s/%s/**)' % (luat, HT_THU_MUC)] + ['Read(%s/%s)' % (luat, x) for x in HT_TEP_GOC]
     return os.path.join(kho, HT_THU_MUC), ','.join(cho), ','.join(cam)
+
+
+def danh_muc_he_thong(kho=None):
+    """Các tệp Hỏi hệ thống được đọc, máy chủ tự liệt kê vì Claude không có công cụ liệt kê: [(đường dẫn tính từ _DAU-NAO, lúc sửa, cỡ)], mới nhất
+    trước trong từng thư mục của HT_DANH_MUC (gốc _DAU-NAO thì chỉ tệp .md). Chỉ tệp thường, không lối tắt; không bao giờ có tệp trong Cho-xoa,
+    sổ mục lục, tệp tên giống bí mật."""
+    goc = os.path.join(kho or KHO, HT_THU_MUC)
+    ra = []
+    for thu, toi_da in HT_DANH_MUC:
+        d = os.path.join(goc, *[x for x in thu.split('/') if x])
+        try:
+            ten = os.listdir(d)
+        except OSError:
+            continue
+        tep = []
+        for x in ten:
+            p = os.path.join(d, x)
+            if (not os.path.isfile(p) or os.path.islink(p) or x.lower().startswith('muc-luc') or 'cho-xoa' in x.lower() or sensitive(x)
+                    or (not thu and not x.lower().endswith('.md'))):
+                continue
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            tep.append((st.st_mtime, st.st_size, '\\'.join([y for y in thu.split('/') if y] + [x])))
+        tep.sort(reverse=True)
+        ra += [(rel, luc, co) for luc, co, rel in tep[:toi_da]]
+    return ra
 
 
 def sensitive(name):
