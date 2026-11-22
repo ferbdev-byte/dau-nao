@@ -533,7 +533,7 @@ def phan_tich(kho, db, hoi, nguoi=None, now=None, kieu=None):
         dau.append('Không có tài liệu nào trong phạm vi này mà bạn được đọc.')
     phan = []
     if 'van_de' in kieu:
-        phan.append(['VẤN ĐỀ CẦN CHÚ Ý (%d)' % len(van_de)] + (['%d. [%s] %s' % (i + 1, 'Cao' if x['muc'] == 'cao' else 'Vừa', x['chu'])
+        phan.append(['VẤN ĐỀ CẦN CHÚ Ý (%d): điểm cần quản lý kiểm tra, có bằng chứng; máy không kết luận sai phạm, không tự làm việc gì' % len(van_de)] + (['%d. [%s] %s' % (i + 1, 'Cao' if x['muc'] == 'cao' else 'Vừa', x['chu'])
                                                                 for i, x in enumerate(van_de)] or ['Không thấy vấn đề nào theo các luật của máy.']))
     if 'hop_dong' in kieu or 'van_de' in kieu:
         p = ['HỢP ĐỒNG: KIỂM %d MỤC BẮT BUỘC (%d hợp đồng)' % (len(HD_CAN), len(hop_dong))]
@@ -637,26 +637,49 @@ def loi_nhan_xet(hoi, kq):
         'ví dụ "báo giá [N3]", "hợp đồng [N5]". Máy tự ghi nguồn.',
         '5. Kết quả máy lập ghi CHƯA ĐẦY ĐỦ thì câu đầu nói nhận xét chỉ dựa trên phần đã xét. Kết quả máy lập theo luật cố định đã ghi trong đó (ví dụ so '
         'sánh báo giá tính mỗi số báo giá một lần): không bác bỏ, không sửa kết quả đó; chỉ nêu thêm điều máy chưa nêu.',
-        '6. Trả lời tiếng Việt, chữ thường không markdown (không #, không **, không bảng, không gạch đầu dòng).',
+        '6. Mỗi điều nêu ra là điểm cần quản lý kiểm tra, kèm mã: không kết luận ai sai phạm, vi phạm, gian lận hay cố ý; không nói đã làm hay sẽ tự '
+        'làm việc gì (duyệt, gửi, sửa, xoá, liên hệ). Máy và Claude chỉ đọc tài liệu.',
+        '7. Trả lời tiếng Việt, chữ thường không markdown (không #, không **, không bảng, không gạch đầu dòng).',
         '', '=== BẰNG CHỨNG ===', chu_bang_chung(kq['muc']), '=== HẾT BẰNG CHỨNG ===', '',
         '=== KẾT QUẢ MÁY LẬP (máy đã kiểm, dẫn mã như bằng chứng) ===', kq['tom'], '=== HẾT KẾT QUẢ ===', '',
         'Câu hỏi của người quản lý: ' + ' '.join(str(hoi).split())[:500]])
 
 
+# câu tự kết luận sai phạm, hay nói đã làm, sẽ tự làm một việc: nhận xét chỉ được nêu điểm cần kiểm tra
+_KET_LUAN = re.compile(r'\b(?:sai phạm|vi phạm|gian lận|cố ý|cố tình|lừa đảo|trái phép|phạm luật|thủ phạm)\b'
+                       r'|\b(?:em|tôi|máy|claude|hệ thống) (?:đã|sẽ) (?:tự )?(?:duyệt|gửi|sửa|xoá|xóa|chuyển|liên hệ|ký|báo|yêu cầu)', re.I)
+
+
+def kiem_nhan_xet(tra, muc):
+    """Bước kiểm của tri_thuc.kiem, thêm 'ket_luan': các câu tự kết luận sai phạm hay nói tự làm việc gì (không đạt)."""
+    k = tri.kiem(tra, muc)
+    kl = [' '.join(c.split())[:120] for c in tri._CAU.split(tra or '') if _KET_LUAN.search(c)]
+    return dict(k, ket_luan=kl, hop_le=k['hop_le'] and not kl)
+
+
+def _sua(tra, k):
+    s = tri.chu_sua(tra, k)
+    if k.get('ket_luan'):
+        s += ('\nCâu tự kết luận sai phạm hay nói tự làm việc gì (chỉ được nêu điểm cần kiểm tra, kèm mã): '
+              + ' | '.join('"%s"' % x for x in k['ket_luan']))
+    return s
+
+
 def nhan_xet(hoi, kq, nghi):
     """Claude viết nhận xét từ bằng chứng và kết quả máy lập; nghi(lời) -> (câu trả lời, lỗi) là đầu não không công cụ. Máy kiểm từng câu (tri_thuc.kiem);
-    không đạt thì viết lại đúng một lần kèm lời báo chỗ sai; vẫn không đạt thì xac_minh False và không được đưa chữ nào ra. None khi không có bằng chứng."""
+    và câu tự kết luận sai phạm hay nói tự làm việc gì (kiem_nhan_xet); không đạt thì viết lại đúng một lần kèm lời báo chỗ sai; vẫn không đạt thì
+    xac_minh False và không được đưa chữ nào ra. None khi không có bằng chứng."""
     if not kq or not kq['muc']:
         return None
     loi = loi_nhan_xet(hoi, kq)
     tra, l = nghi(loi)
     tra, lan = (tra or '').strip(), 1
-    k = tri.kiem(tra, kq['muc'])
+    k = kiem_nhan_xet(tra, kq['muc'])
     if tra and not k['hop_le']:
-        tra2, l2 = nghi(loi + '\n' + tri.chu_sua(tra, k))
+        tra2, l2 = nghi(loi + '\n' + _sua(tra, k))
         tra2, lan = (tra2 or '').strip(), 2
         if tra2:
-            tra, l, k = tra2, l2, tri.kiem(tra2, kq['muc'])
+            tra, l, k = tra2, l2, kiem_nhan_xet(tra2, kq['muc'])
     return {'tra_loi': tra, 'loi': l, 'kiem': k, 'xac_minh': bool(tra) and k['hop_le'], 'lan': lan}
 
 
