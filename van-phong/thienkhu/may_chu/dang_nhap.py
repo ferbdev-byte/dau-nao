@@ -14,7 +14,7 @@ from thienkhu import khoa_trang  # noqa: E402
 TRANG_KHOA = os.path.join(CONF_DIR, 'trang.khoa')   # {"v","kieu","vong","muoi","bam","bi_mat","luc"}: không có mật khẩu; ngoài kho, ngoài git
 MAY_KHOA = os.path.join(CONF_DIR, 'may.khoa')       # {"v","khoa"}: khoá máy cho cửa MCP trên máy host; ngoài kho, ngoài git
 TRANG_CAN_PHIEN = ('/', '/index.html', '/thu-3d')   # trang điều hành; thư viện vẽ và trang đăng nhập thì mở
-LENH_CAN_PHIEN = ('/api/act', '/api/ask', '/api/skill')
+LENH_CAN_PHIEN = ('/api/act', '/api/ask', '/api/skill', '/api/tai-lieu')
 DUONG_DN = ('/api/dang-nhap', '/api/dat-mat-khau', '/api/dang-xuat')
 DN = {'sai': 0, 'den': 0.0, 'huy': {}}               # sai liền mấy lần, khoá đăng nhập tới lúc nào, phiên đã đăng xuất (mã ngẫu nhiên → lúc bỏ khỏi sổ)
 _so = threading.Lock()                               # giữ DN
@@ -79,6 +79,21 @@ def duoc_lenh(duong, cookie, khoa_gui, body, now=None):
     if _phien(cookie, b, time.time() if now is None else now):
         return True
     return duong == '/api/act' and str(body.get('do', '')) == 'plan' and khoa_trang.dung_khoa_may(khoa_may(), khoa_gui)
+
+
+def duoc_quan_tri(cookie, now=None):
+    """AI khai thác tài liệu (Hỏi tài liệu Drive, /api/tai-lieu) chỉ dành cho quản trị viên đã đăng nhập, xét ở máy chủ: trang điều hành phải có
+    mật khẩu (file đọc được) và yêu cầu phải mang phiên còn hạn. Khác duoc_lenh: chưa đặt mật khẩu thì KHÔNG mở, khoá máy của cửa MCP không mở,
+    và không có gì trong thân yêu cầu chọn được người hỏi hay quyền. Trả về (được, lời báo)."""
+    b, hong = doc_ban()
+    if hong:
+        return False, 'Không đọc được file mật khẩu của trang điều hành nên AI tài liệu đang đóng. Xem docs\\SO-TAY-SU-CO.md, mục Quên mật khẩu trang điều hành.'
+    if b is None:
+        return False, ('AI tài liệu chỉ dành cho quản trị viên đã đăng nhập. Trang điều hành chưa có mật khẩu: đặt mật khẩu (Tuỳ chọn, Mật khẩu và '
+                       'đăng xuất) rồi đăng nhập.')
+    if not _phien(cookie, b, time.time() if now is None else now):
+        return False, 'Phiên quản trị đã hết hạn hay đã đăng xuất: đăng nhập lại để dùng AI tài liệu.'
+    return True, ''
 
 
 def tinh_trang(cookie, now=None):
