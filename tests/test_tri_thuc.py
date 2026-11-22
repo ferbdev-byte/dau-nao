@@ -772,8 +772,11 @@ class ThamChieuHeThong(unittest.TestCase):
             f.write(b'\xff\xfe\x00 khong phai utf-8')
         self.assertEqual(self.tc()['SO-TAY.md'], (None, 'không đọc được như chữ UTF-8'))
         os.remove(os.path.join(self.kho, 'SO-TAY.md'))
-        viet(os.path.join(self.kho, 'so-tay.md'), '# Sổ tay\n')                              # khác hoa thường: không phải đúng tệp
-        self.assertEqual(self.tc()['SO-TAY.md'], (None, 'tên khác hoa thường'))
+        viet(os.path.join(self.kho, 'so-tay.md'), '# Sổ tay\nMA-SO-TAY-HOA-THUONG\n')     # khác hoa thường: không phải đúng tệp
+        chu, ly = self.tc()['SO-TAY.md']
+        self.assertIsNone(chu)
+        self.assertIn(ly, ('tên khác hoa thường', 'không có tệp'))                       # Windows: cùng tệp, khác hoa thường; Linux: không có tệp tên đó
+        self.assertNotIn('MA-SO-TAY-HOA-THUONG', srv.loi_he_thong('Sổ tay ghi gì?', self.kho))   # nội dung không vào lời hỏi Claude
         os.remove(os.path.join(self.kho, 'so-tay.md'))
         os.makedirs(os.path.join(self.kho, 'SO-TAY.md'))                                      # thư mục mang tên tệp
         self.assertEqual(self.tc()['SO-TAY.md'][0], None)
