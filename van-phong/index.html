@@ -1582,6 +1582,51 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 .ag-nhan.gui{border-left-color:var(--ag-gui-v)}.ag-nhan.chot{border-left-color:var(--ag-chot-v)}
 .ag-nhan.chon{outline:2px solid var(--fg);z-index:1}
 .ag-bd.gan .ag-rg text{display:none}
+/* trang AI tài liệu: hỏi, phân tích nhanh, danh mục tài liệu Drive, kết quả kèm nguồn và bằng chứng, lịch sử và đối chiếu phiên bản */
+#aitl{display:flex;flex-direction:column;gap:14px}
+#aitl[hidden]{display:none}
+.ai-tt{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.ai-tt.ai-xau{color:var(--danger)}
+.ai-hoi,.ai-kq,.ai-hop{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.ai-hoi label{font-weight:600;font-size:13.5px}
+.ai-hoi textarea,#ai-loc{font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--fg)}
+.ai-hoi textarea{resize:vertical;min-height:56px}
+.ai-nut,.ai-nhanh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ai-kq h3,.ai-hop h3{margin:0;font-size:15px;overflow-wrap:anywhere}
+.ai-kq h4,.ai-dc h4{margin:4px 0 0;font-size:13px}
+.ai-the{align-self:flex-start;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--off-bg);color:var(--off)}
+.ai-the.ai-dat{background:var(--ready-bg);color:var(--ready)}
+.ai-the.ai-khong{background:var(--t-pink);color:var(--danger)}
+.ai-the.ai-may{background:var(--t-blue);color:var(--accent)}
+.ai-tl{margin:0;white-space:pre-wrap;font:inherit;font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+.ai-nguon{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ai-nguon li{font-size:12.5px;line-height:1.45;padding:6px 8px;border-left:3px solid var(--line);background:var(--panel2);border-radius:0 var(--r-xs) var(--r-xs) 0;overflow-wrap:anywhere}
+.ai-nguon li.ai-dan{border-left-color:var(--accent)}
+.ai-nguon b{font-weight:600}
+.ai-lk{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:6px}
+.ai-lk .btn,.ai-ds .btn{font-size:12px;padding:2px 9px}
+.ai-kq details summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.ai-kq details pre{max-height:380px;overflow:auto;white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--panel2);padding:8px 10px;border-radius:var(--r-sm);margin:6px 0 0}
+.ai-chia{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1100px){.ai-chia{grid-template-columns:minmax(0,1fr)}}
+.ai-hop header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ai-hop header small{color:var(--muted);font-size:12px}
+.ai-ds,.ai-ls-ds{list-style:none;margin:0;padding:0;max-height:440px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}
+.ai-ds li{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.ai-ds label{flex:1;display:flex;gap:8px;min-width:0;cursor:pointer}
+.ai-ds input{margin-top:3px;flex:none}
+.ai-ten{display:block;font-weight:600;overflow-wrap:anywhere}
+.ai-ds small,.ai-ls-ds small{display:block;color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.ai-ds li.none,.ai-ls-ds li.none{color:var(--muted);border:0;background:none}
+.ai-ls-ds li{font-size:13px;padding:7px 9px;background:var(--panel2);border-radius:var(--r-sm)}
+.ai-chon{display:flex;gap:14px;font-size:12px;margin-top:4px}
+.ai-chon label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.ai-dc{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.ai-dong{list-style:none;margin:0;padding:4px 0;font-family:ui-monospace,Consolas,monospace;font-size:12px;max-height:400px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+.ai-dong li{position:static;padding:1px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-dong li.ai-tru{background:var(--t-pink)}
+.ai-dong li.ai-cong{background:var(--t-green)}
+.ai-dong li.ai-cach{color:var(--muted);text-align:center}
 /* màn khoá và màn cập nhật: tên công ty ở đầu, hình biểu tượng trong ô màu, nút rộng hết thẻ */
 .khoa-man{background:radial-gradient(70% 55% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--fg) 8%,transparent) 1px,transparent 1.5px) 0 0/22px 22px,var(--bg)}
 .khoa-hop{width:min(400px,100%);gap:12px;padding:26px 28px 28px;border-radius:16px;border-color:var(--hl);box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 50px -18px rgba(15,23,42,.3)}
@@ -2222,6 +2267,7 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
           <button type="button" role="tab" id="the-viec" data-the="viec" aria-controls="viec" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.500" y="3.500" width="13" height="13" rx="2.500"/><path d="M6.800 10.200l2.300 2.300 4.200-4.600"/></svg><span class="nhan">Giao việc</span></button>
           <button type="button" role="tab" id="the-ops" data-the="ops" aria-controls="ops" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l7 12.5H3z"/><path d="M10 8.5v3.2M10 13.9v.1"/></svg><span class="nhan">Cần để ý</span><b id="the-n"></b></button>
           <button type="button" role="tab" id="the-khotl" data-the="khotl" aria-controls="khotl" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6.5a2 2 0 0 1 2-2h3l1.6 1.8h4.4a2 2 0 0 1 2 2v6.2a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/></svg><span class="nhan">Tài liệu</span></button>
+          <button type="button" role="tab" id="the-aitl" data-the="aitl" aria-controls="aitl" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.5h6.5l3 3v4"/><path d="M5 3.5v13h5"/><path d="M11.5 3.5v3h3"/><circle cx="14" cy="14" r="2.6"/><path d="M16 16l1.8 1.8"/></svg><span class="nhan">AI tài liệu</span></button>
           <button type="button" role="tab" id="the-ag" data-the="ag" aria-controls="ag" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17s5-4.6 5-8.6a5 5 0 0 0-10 0C5 12.4 10 17 10 17z"/><circle cx="10" cy="8.4" r="1.8"/></svg><span class="nhan">An Giang</span></button>
           <span class="nhom-ten" aria-hidden="true">Công ty</span>
           <button type="button" role="tab" id="the-pb" data-the="pb" aria-controls="pb" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5h13M5 16.5V5.5l5-2 5 2v11"/><path d="M8 8h1M11 8h1M8 11h1M11 11h1M9 16.5v-2.5h2v2.5"/></svg><span class="nhan">Phòng ban</span></button>
@@ -2354,6 +2400,38 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
           <form id="tl-f" class="tlf" role="search"><label class="vh" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" maxlength="200" placeholder="Tên khách, số hợp đồng, địa chỉ"><button type="submit" class="btn">Tìm</button></form>
           <div class="tlm" id="tl-muc" role="group" aria-label="Xem theo loại"></div>
           <ul class="qd" id="tl-ds" aria-live="polite"></ul>
+        </section>
+        <section id="aitl" class="an" role="tabpanel" aria-labelledby="the-aitl" hidden>
+          <p class="ai-tt" id="ai-tt" role="status">Chỉ quản trị viên đã đăng nhập mới dùng được; máy chủ xét quyền ở mỗi lần hỏi.</p>
+          <form class="ai-hoi" id="ai-f" novalidate>
+            <label for="ai-q">Hỏi về tài liệu Google Drive được phép đọc</label>
+            <textarea id="ai-q" rows="2" maxlength="500" placeholder="Ví dụ: Báo giá mới nhất cho Minh Long là bao nhiêu, đã duyệt chưa? Câu này cũng dùng khi so sánh các tài liệu đã chọn ở dưới."></textarea>
+            <div class="ai-nut">
+              <button type="submit" class="btn go" id="ai-hoi">Hỏi</button>
+              <span class="ai-nhanh" role="group" aria-label="Phân tích nhiều tài liệu">
+                <button type="button" class="btn" data-kieu="hop_dong">Hợp đồng còn thiếu thông tin</button>
+                <button type="button" class="btn" data-kieu="bao_gia">So sánh các báo giá</button>
+                <button type="button" class="btn" data-kieu="thay_doi">Thay đổi giá, số liệu</button>
+                <button type="button" class="btn" data-kieu="van_de">Bất thường, mâu thuẫn</button>
+              </span>
+            </div>
+          </form>
+          <section class="ai-kq" id="ai-kq" aria-live="polite" hidden></section>
+          <div class="ai-chia">
+            <section class="ai-hop" aria-labelledby="ai-ds-t">
+              <header><h3 id="ai-ds-t">Tài liệu Drive</h3><small id="ai-dem"></small></header>
+              <label class="vh" for="ai-loc">Lọc tài liệu</label><input id="ai-loc" type="search" maxlength="120" placeholder="Lọc theo tên, nơi, trạng thái">
+              <ul class="ai-ds" id="ai-ds"></ul>
+              <button type="button" class="btn go" id="ai-ss" disabled>So sánh tài liệu đã chọn</button>
+            </section>
+            <section class="ai-hop" id="ai-ls" aria-labelledby="ai-ls-t" hidden>
+              <header><h3 id="ai-ls-t">Lịch sử phiên bản</h3></header>
+              <p class="ai-tt" id="ai-ls-p"></p>
+              <ol class="ai-ls-ds" id="ai-ls-ds"></ol>
+              <button type="button" class="btn go" id="ai-dc" disabled>Đối chiếu hai phiên bản đã chọn</button>
+              <div class="ai-dc" id="ai-dc-kq" aria-live="polite"></div>
+            </section>
+          </div>
         </section>
         <section id="ag" class="an" role="tabpanel" aria-labelledby="the-ag" hidden></section>
         <section id="nk" class="an" role="tabpanel" aria-labelledby="the-nk">
@@ -3989,6 +4067,7 @@ function updOps(){
   renderQl();renderKn();renderTk();
   renderLich();
   renderTl();
+  renderAiTl();
   renderTram();
   renderAg();
 }
@@ -4975,6 +5054,136 @@ function renderAg(){
   if(!AG.nen){if(!AG.dang){AG.dang=true;fetch('/an-giang.json').then(r=>r.json()).then(j=>{AG.nen=j;AG.dang=false;renderAg()}).catch(()=>{AG.dang=false})}return}
   if(AG.dung!==o.id)agDung(o);agVe(false)}
 try{renderAg()}catch(e){}   /* bản trạng thái đầu có thể về trước khi tới đoạn mã này */
+
+/* ================= AI tài liệu: hỏi tài liệu Drive, so sánh, phát hiện thiếu và bất thường, lịch sử và đối chiếu phiên bản, kiểm nguồn =================
+   Máy chủ xét quyền ở mỗi lần gọi /api/tai-lieu: chỉ quản trị viên có phiên (dang_nhap.duoc_quan_tri). Trang không giữ quyền nào, chỉ bày đúng
+   kết quả máy chủ gửi; mọi chữ từ tài liệu đi qua textContent. */
+var aiDs=[],aiChon=[],aiToiDa=4,aiDang=false,aiMo=false,aiLs=null,aiSan;   /* aiSan: đã gắn xong các nút (cuối tệp) */
+const AI_TT={'dang-lam':'Đang làm','cho-duyet':'Chờ duyệt','da-xong':'Đã xong (chưa phải đã duyệt)','da-duyet':'Đã duyệt','da-rut':'Đã bị rút khỏi ngăn đã duyệt',
+  'sua-sau-duyet':'Sửa sau khi duyệt, chưa duyệt lại','ngoai-ngan':'Nằm ngoài ba ngăn','mat':'Không còn trên Drive','':'Không thuộc ngăn nào'};
+function aiPost(b){return fetch('/api/tai-lieu',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(b)})
+  .then(r=>r.json()).catch(()=>({error:'Không gọi được máy chủ.'}))}
+function aiEl(tag,cls,chu){const e=document.createElement(tag);if(cls)e.className=cls;if(chu!=null)e.textContent=chu;return e}
+function aiNut(chu,data,giaTri){const b=aiEl('button','btn',chu);b.type='button';b.dataset[data]=giaTri;return b}
+function aiDrive(fid){const a=aiEl('a','',' Mở trên Drive');a.href='https://drive.google.com/open?id='+encodeURIComponent(fid);a.target='_blank';a.rel='noopener noreferrer';return a}
+function renderAiTl(){
+  const el=$('aitl');if(!el||!aiSan)return;const an=!live||!!tramOn;if(el.hidden!==an)el.hidden=an;
+  if(!an&&!aiMo&&!el.classList.contains('an')){aiMo=true;aiNap()}       /* mở thẻ lần đầu: hỏi máy chủ trạng thái và danh mục */
+}
+function aiKhoa(chu){const t=$('ai-tt');t.textContent=chu;t.classList.add('ai-xau');
+  ['ai-hoi','ai-ss','ai-dc'].forEach(id=>{$(id).disabled=true});$('aitl').querySelectorAll('[data-kieu]').forEach(b=>{b.disabled=true})}
+function aiBan(dang){$('ai-hoi').disabled=dang;$('aitl').querySelectorAll('[data-kieu]').forEach(b=>{b.disabled=dang});aiNutSs()}
+async function aiNap(){
+  const t=$('ai-tt');t.classList.remove('ai-xau');t.textContent='Đang hỏi máy chủ…';
+  const j=await aiPost({viec:'trang_thai'});
+  if(j.error){aiKhoa(j.error);return}          /* không có quyền: báo, không hỏi lại mỗi nhịp; tải lại trang sau khi đăng nhập */
+  aiToiDa=j.toi_da_chon||4;const ai=j.ai||{};
+  if(!j.tri_thuc){aiKhoa('Kho tri thức đang tắt (tri_thuc_hoi trong cau-hinh.json) nên chưa hỏi, so sánh hay xem lịch sử tài liệu được. '+(j.du_lieu||''));return}
+  t.textContent='Đã đăng nhập quản trị. '+(j.claude?'':'Chưa thấy Claude CLI trên máy host: chỉ có kết quả máy lập. ')+'Hôm nay đã gọi AI '+(ai.so||0)
+    +(ai.tran?'/'+ai.tran:'')+' lần. '+(j.du_lieu||'');
+  aiBan(false);aiDanhMuc();
+}
+async function aiDanhMuc(){
+  const ds=$('ai-ds');ds.replaceChildren(aiEl('li','none','Đang đọc sổ phiên bản Drive…'));
+  const j=await aiPost({viec:'danh_muc'});
+  if(j.error){ds.replaceChildren(aiEl('li','none',j.error));return}
+  aiDs=j.ds||[];aiChon=aiChon.filter(f=>aiDs.some(x=>x.fid===f));
+  $('ai-dem').textContent=(j.tong||0)+' tài liệu'+(j.tong>aiDs.length?', hiện '+aiDs.length+' tài liệu có hoạt động gần nhất':'');aiVeDs();
+}
+function aiVeDs(){
+  const ds=$('ai-ds'),loc=norm($('ai-loc').value||''),ra=[];
+  for(const x of aiDs){
+    if(loc&&norm([x.ten,x.noi,x.chu_tt,x.loai].join(' ')).indexOf(loc)<0)continue;
+    const li=aiEl('li'),lb=aiEl('label'),o=aiEl('input'),c=aiEl('span');
+    o.type='checkbox';o.dataset.chon=x.fid;o.checked=aiChon.indexOf(x.fid)>=0;o.setAttribute('aria-label','Chọn '+x.ten+' để so sánh');
+    c.append(aiEl('span','ai-ten',x.ten),aiEl('small','',x.chu_tt+' · phiên bản '+x.n+'/'+x.tong+' · sửa '+x.luc+' · '+x.noi+(x.loai?' · '+x.loai:'')));
+    lb.append(o,c);li.append(lb,aiNut('Lịch sử','ls',x.fid));ra.push(li);
+  }
+  if(!ra.length)ra.push(aiEl('li','none',aiDs.length?'Không có tài liệu nào khớp bộ lọc.':'Chưa có tài liệu Drive nào trong sổ phiên bản. Khi máy chủ kéo được tài liệu thật, danh sách hiện ở đây.'));
+  ds.replaceChildren(...ra);aiNutSs();
+}
+function aiNutSs(){const b=$('ai-ss'),n=aiChon.length;b.disabled=aiDang||n<2;b.textContent=n>=2?'So sánh '+n+' tài liệu đã chọn':'Chọn 2 tới '+aiToiDa+' tài liệu để so sánh'}
+async function aiHoi(b,tieu){
+  if(aiDang)return;aiDang=true;aiBan(true);
+  const kq=$('ai-kq');kq.hidden=false;kq.replaceChildren(aiEl('h3','',tieu),aiEl('p','ai-tt','Đang xét tài liệu và kiểm câu trả lời… Có thể mất vài phút.'));
+  kq.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const j=await aiPost(b);aiDang=false;aiBan(false);aiVeKq(j,tieu);
+}
+function aiVeKq(j,tieu){
+  const kq=$('ai-kq'),t=j.tri_thuc||{},ra=[aiEl('h3','',tieu)];
+  if(j.error){ra.push(aiEl('p','ai-tt ai-xau',j.error));kq.replaceChildren(...ra);return}
+  let the=['','Chưa đủ dữ liệu: không có tài liệu nào khớp'];
+  if(t.phan_tich)the=t.xac_minh?['ai-dat','Kết quả máy lập, nhận xét của Claude đã qua bước kiểm']:['ai-may','Kết quả máy lập từ tài liệu (không có nhận xét Claude đạt bước kiểm)'];
+  else if(t.liet_ke)the=['ai-may','Danh sách máy lập thẳng từ sổ phiên bản, không qua Claude'];
+  else if(t.xac_minh===true)the=['ai-dat','Đã kiểm chứng: mỗi câu có mã bằng chứng, con số đúng phiên bản được dẫn'];
+  else if(t.xac_minh===false&&t.lan)the=['ai-khong','Không đạt bước kiểm: máy không đưa câu trả lời của Claude ra'];
+  ra.push(aiEl('span','ai-the '+the[0],the[1]),aiEl('pre','ai-tl',j.answer||''));
+  const dan=(t.kiem&&t.kiem.dan)||[],bc=t.bang_chung||[],lk=t.liet_ke||[];
+  if(bc.length||lk.length){
+    ra.push(aiEl('h4','','Nguồn máy ghi'+(dan.length?' (viền màu: mã câu trả lời đã dẫn)':'')));
+    const ul=aiEl('ul','ai-nguon');
+    for(const m of bc){const li=aiEl('li',dan.indexOf(m.ma)>=0?'ai-dan':'');
+      li.append(aiEl('b','','['+m.ma+'] '+m.ten),document.createTextNode(' · phiên bản '+m.n+'/'+m.tong+(m.hien_tai===false?' (bản cũ)':'')+' · sửa '+(m.luc||'')+' · '+(m.drive||'')
+        +' · '+(AI_TT[m.trang_thai]||m.trang_thai||'')+(m.khop?' · trùng nội dung ['+m.khop+']':'')+(m.rut?' · bị rút '+m.rut:'')+(m.mat?' · không còn trên Drive từ '+m.mat:'')
+        +' · File ID '+(m.fid||'không có')));
+      if(m.fid){const s=aiEl('span','ai-lk');s.append(aiNut('Lịch sử','ls',m.fid),aiDrive(m.fid));li.append(s)}ul.append(li)}
+    for(const x of lk){const li=aiEl('li');li.append(aiEl('b','','['+x.ma+'] '+x.ten),document.createTextNode(' · '+(x.chu_tt||x.viec||'')+' · phiên bản '+x.n+'/'+x.tong
+      +' · '+x.luc+' · '+x.noi+' · File ID '+x.fid));const s=aiEl('span','ai-lk');s.append(aiNut('Lịch sử','ls',x.fid),aiDrive(x.fid));li.append(s);ul.append(li)}
+    ra.push(ul);
+  }
+  if(t.kiem){const k=t.kiem,loi=[];if(k.thieu_dan&&k.thieu_dan.length)loi.push(k.thieu_dan.length+' câu thiếu mã');if(k.so_khong_co&&k.so_khong_co.length)loi.push('số không có trong tài liệu: '+k.so_khong_co.join(', '));
+    if(k.so_sai_nguon&&k.so_sai_nguon.length)loi.push('số dẫn sai phiên bản: '+k.so_sai_nguon.join(', '));if(k.ma_la&&k.ma_la.length)loi.push('mã không có thật: '+k.ma_la.join(', '));
+    if(k.nguon_tu_viet&&k.nguon_tu_viet.length)loi.push(k.nguon_tu_viet.length+' câu tự viết thông tin nguồn');
+    ra.push(aiEl('p','ai-tt','Bước kiểm của máy'+(t.lan?' ('+t.lan+' lần gọi Claude)':'')+': '+(loi.length?loi.join('; '):'đạt')+(dan.length?'. Mã đã dẫn: '+dan.join(', '):'')+'.'))}
+  if(t.chu_bang_chung){const d=aiEl('details');d.append(aiEl('summary','','Bằng chứng máy đưa cho Claude (đúng chữ, để kiểm nguồn)'),aiEl('pre','',t.chu_bang_chung));ra.push(d)}
+  kq.replaceChildren(...ra);
+}
+async function aiLichSu(fid){
+  const p=$('ai-ls'),ds=$('ai-ls-ds');p.hidden=false;aiLs=null;$('ai-dc').disabled=true;$('ai-dc-kq').replaceChildren();
+  ds.replaceChildren(aiEl('li','none','Đang đọc sổ phiên bản…'));p.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const j=await aiPost({viec:'lich_su',fid});
+  if(j.error){$('ai-ls-t').textContent='Lịch sử phiên bản';$('ai-ls-p').textContent='';ds.replaceChildren(aiEl('li','none',j.error));return}
+  aiLs=j;$('ai-ls-t').textContent=j.ten;$('ai-ls-p').replaceChildren(document.createTextNode(j.chu_tt+' · '+j.noi+' · File ID '+j.fid+(j.mat?' · không còn trên Drive từ '+j.mat:'')+'. '),aiDrive(j.fid));
+  const ra=j.ban.map((v,i)=>{const li=aiEl('li');
+    li.append(aiEl('b','','Phiên bản '+v.n+'/'+v.tong+(v.hien_tai?' (đang có)':'')),aiEl('small','','Sửa trên Drive '+v.luc+' · máy chủ nhận '+v.thay+' · '+v.chu_tt+' · SHA-256 '+v.sha+'…'
+      +(v.duyet_luc?' · vào ngăn đã duyệt '+v.duyet_luc:'')+(v.rut?' · bị rút '+v.rut:'')+(v.bi_sua?' · bị sửa trong ngăn đã duyệt '+v.bi_sua:'')+(v.con_ban?'':' · bản chép trên máy chủ hỏng hay mất')),
+      aiEl('small','',v.lich.map(o=>o.chu_tt+' ('+o.noi+(o.ten!==v.ten?', tên '+o.ten:'')+') từ '+o.luc).join(' → ')));
+    const c=aiEl('span','ai-chon');
+    for(const [ten,nhan,mac] of [['ai-a','So từ',i===1],['ai-b','Tới',i===0]]){const l=aiEl('label'),r=aiEl('input');r.type='radio';r.name=ten;r.value=v.n;r.checked=mac;r.disabled=!v.con_ban;l.append(r,document.createTextNode(' '+nhan));c.append(l)}
+    li.append(c);return li});
+  ds.replaceChildren(...(ra.length?ra:[aiEl('li','none','Tài liệu này chưa có phiên bản nào bạn được đọc.')]));$('ai-dc').disabled=j.ban.length<2;
+}
+async function aiDoiChieu(){
+  if(!aiLs)return;const a=$('aitl').querySelector('input[name="ai-a"]:checked'),b=$('aitl').querySelector('input[name="ai-b"]:checked'),o=$('ai-dc-kq');
+  if(!a||!b||a.value===b.value){o.replaceChildren(aiEl('p','ai-tt ai-xau','Chọn hai phiên bản khác nhau: một ở cột So từ, một ở cột Tới.'));return}
+  $('ai-dc').disabled=true;o.replaceChildren(aiEl('p','ai-tt','Đang đối chiếu…'));
+  const j=await aiPost({viec:'doi_chieu',fid:aiLs.fid,a:+a.value,b:+b.value});$('ai-dc').disabled=false;
+  if(j.error){o.replaceChildren(aiEl('p','ai-tt ai-xau',j.error));return}
+  const ra=[aiEl('b','','Phiên bản '+j.cu.n+'/'+j.cu.tong+' (sửa '+j.cu.luc+', '+j.cu.chu_tt+') → phiên bản '+j.moi.n+'/'+j.moi.tong+' (sửa '+j.moi.luc+', '+j.moi.chu_tt+')')];
+  if(j.cung_sha)ra.push(aiEl('p','ai-tt','Hai phiên bản giống hệt nhau (cùng SHA-256).'));
+  else if(j.giong_chu)ra.push(aiEl('p','ai-tt','Chữ bên trong giống hệt nhau; chỉ khác định dạng hay phần không phải chữ.'));
+  const sl=j.so_lieu||{},dong=[];
+  for(const x of sl.doi||[])dong.push(x.nhan+': '+x.cu+' → '+x.moi+(x.don_vi?' '+x.don_vi:'')+(x.pt?' ('+x.pt+')':''));
+  for(const x of sl.them||[])dong.push(x.nhan+': thêm '+x.so+(x.don_vi?' '+x.don_vi:''));
+  for(const x of sl.bo||[])dong.push(x.nhan+': bỏ '+x.so+(x.don_vi?' '+x.don_vi:''));
+  if(dong.length){ra.push(aiEl('h4','','Con số có nhãn đã đổi (máy so, % do máy tính)'));const ul=aiEl('ul','ai-nguon');dong.forEach(d=>ul.append(aiEl('li','',d)));ra.push(ul)}
+  if((j.dong||[]).length){ra.push(aiEl('h4','','Các dòng khác nhau (− bản cũ, + bản mới)'));const ol=aiEl('ol','ai-dong');
+    for(const [k,d] of j.dong)ol.append(aiEl('li',k==='-'?'ai-tru':k==='+'?'ai-cong':k==='@'?'ai-cach':'',k==='@'?'…':(k==='-'?'− ':k==='+'?'+ ':'  ')+d));ra.push(ol);
+    if(j.het)ra.push(aiEl('p','ai-tt','Còn dòng khác nữa: chỉ hiện '+j.dong.length+' dòng đầu.'))}
+  ra.push(aiEl('p','ai-tt',j.du_lieu||''));o.replaceChildren(...ra);
+}
+if($('aitl')){
+  $('ai-f').addEventListener('submit',ev=>{ev.preventDefault();const q=$('ai-q').value.trim();if(!q){$('ai-q').focus();return}aiHoi({viec:'hoi',q},'Hỏi: '+q)});
+  $('ai-q').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();$('ai-f').requestSubmit()}});
+  $('ai-loc').addEventListener('input',aiVeDs);
+  $('ai-ss').addEventListener('click',()=>{const q=$('ai-q').value.trim(),n=aiChon.length;if(n<2)return;aiHoi({viec:'so_sanh',fid:aiChon.slice(),q},'So sánh '+n+' tài liệu'+(q?': '+q:''))});
+  $('ai-dc').addEventListener('click',aiDoiChieu);
+  $('aitl').addEventListener('change',ev=>{const o=ev.target.closest('[data-chon]');if(!o)return;const f=o.dataset.chon;
+    if(o.checked){if(aiChon.length>=aiToiDa){o.checked=false;toast('Mỗi lần so sánh tối đa '+aiToiDa+' tài liệu.',true);return}aiChon.push(f)}else aiChon=aiChon.filter(x=>x!==f);aiNutSs()});
+  $('aitl').addEventListener('click',ev=>{const k=ev.target.closest('[data-kieu]');if(k){const q=$('ai-q').value.trim();aiHoi({viec:'phan_tich',kieu:k.dataset.kieu,q},k.textContent+(q?': '+q:''));return}
+    const l=ev.target.closest('[data-ls]');if(l)aiLichSu(l.dataset.ls)});
+  aiSan=true;
+}
 /* ================= chuyển động của giao diện =================
    Mở trang: thanh trên hạ xuống, máy quay lướt vào văn phòng, các tấm kính và cột giao việc vào chỗ lần lượt, đường việc tự vẽ từ trên xuống.
    Thiếu GSAP hoặc người dùng tắt chuyển động thì trang hiện ngay, không thiếu gì. */

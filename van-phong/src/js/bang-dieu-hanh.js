@@ -272,6 +272,7 @@ function updOps(){
   renderQl();renderKn();renderTk();
   renderLich();
   renderTl();
+  renderAiTl();
   renderTram();
   renderAg();
 }

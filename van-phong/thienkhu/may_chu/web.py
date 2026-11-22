@@ -384,6 +384,17 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(code, res, [('Set-Cookie', ck)] if ck else ())
         if not mc.dang_nhap.duoc_lenh(self.path, self.headers.get('Cookie', ''), self.headers.get('X-Khoa-May', ''), body):
             return self._json(401, {'error': 'Trang điều hành đã có mật khẩu: đăng nhập lại để làm việc này.'}, [('X-Can-Dang-Nhap', '1')])
+        if self.path == '/api/tai-lieu' or (self.path == '/api/ask' and str(body.get('che_do') or '') == 'tai-lieu'):
+            duoc, ly_do = mc.dang_nhap.duoc_quan_tri(self.headers.get('Cookie', ''))    # AI tài liệu: chỉ quản trị viên có phiên, xét ở đây
+            if not duoc:
+                return self._json(403, {'error': ly_do, 'can_quan_tri': True})
+        if self.path == '/api/tai-lieu':
+            try:
+                res = mc.tro_ly.tai_lieu_api(body)
+            except Exception:
+                logerr()
+                res = {'error': 'Máy host gặp lỗi khi khai thác tài liệu.'}
+            return self._json(200, res)
         if self.path == '/api/skill':
             try:
                 res = mc.tro_ly.tai_ky_nang(body)
