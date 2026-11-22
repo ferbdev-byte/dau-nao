@@ -55,7 +55,7 @@ def kiem(kho, nghi=None, chi_ban=None):
     ngoai = sorted({o['drive'].split('/')[0] + '/' + (o['drive'].split('/')[1] if '/' in o['drive'] else '') for t in so.values() for v in t['ban'] for o in v['o']
                     if not (o['drive'].startswith('02_BaoCao_DaDuyet/') or (o['drive'].startswith('01_LamViec_NhanSu/') and (
                         not chi_ban or o['drive'].split('/')[1] in chi_ban)))})
-    buoc('Sổ phiên bản chỉ có tài liệu trong phạm vi thí điểm (bàn %s, 02_BaoCao_DaDuyet)' % (', '.join(chi_ban) or 'mọi bàn'),
+    buoc('Sổ phiên bản chỉ có tài liệu trong phạm vi thí điểm (%s, 02_BaoCao_DaDuyet)' % (('bàn ' + ', '.join(chi_ban)) if chi_ban else 'mọi bàn: chưa đặt drive_chi_ban'),
          'dat' if not ngoai else 'khong', ('ngoài phạm vi: %s' % ngoai) if ngoai else '%d tài liệu' % len(so))
     ten = _ten_gon(TEN)
     lam = [(ma, t) for ma, t in so.items() if t['ban'] and ten in _ten_gon(t['ban'][-1]['ten'] or '') and t['ban'][-1]['o'][-1]['drive'].startswith('01_LamViec_NhanSu/')]
