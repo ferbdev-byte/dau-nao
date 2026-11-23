@@ -27,6 +27,8 @@ def pdf_trang(p, n):
 
 
 class DocMotPhan(unittest.TestCase):
+    MAU = None      # (gốc, kho, sổ mục lục) Drive mô phỏng dựng một lần; mỗi kiểm thử chép ra một kho riêng (dựng lại mỗi lần chậm)
+
     def setUp(self):
         try:
             import pypdf  # noqa: F401
@@ -34,7 +36,13 @@ class DocMotPhan(unittest.TestCase):
             self.skipTest('máy không có pypdf')
         self.cu_q = (tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_CHUNG, tai_lieu.CHUNG, tai_lieu.DRIVE_BAN, tai_lieu.DRIVE_GHIM)
         tai_lieu.PHAN_QUYEN = tai_lieu.DRIVE_CHUNG = tai_lieu.CHUNG = tai_lieu.DRIVE_BAN = tai_lieu.DRIVE_GHIM = None
-        self.kho, self.db = dp.dung(tempfile.mkdtemp(dir=TMP))
+        if DocMotPhan.MAU is None:
+            goc = tempfile.mkdtemp(dir=TMP)
+            DocMotPhan.MAU = (goc,) + tuple(dp.dung(goc))
+        goc, kho, db = DocMotPhan.MAU
+        rieng = tempfile.mkdtemp(dir=TMP)
+        shutil.copytree(goc, rieng, dirs_exist_ok=True)
+        self.kho, self.db = os.path.join(rieng, os.path.relpath(kho, goc)), os.path.join(rieng, os.path.relpath(db, goc))
         cu = ocr.doc_kem
         self.addCleanup(lambda: setattr(ocr, 'doc_kem', cu))
         self.da = 99                                          # OCR giả đọc được mọi trang được xin; 3: như quá giờ phải đọc lại 3 trang đầu

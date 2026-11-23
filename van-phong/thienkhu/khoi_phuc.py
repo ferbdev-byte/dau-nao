@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 
 from . import khai_thac, phien_ban as pb, tri_thuc as tri
@@ -32,13 +33,45 @@ def ten_an_toan(ten, duoi=''):
     return goc + d
 
 
-# Đặt lại toàn bộ quyền của thư mục bằng icacls (không cần quyền quản trị): bỏ mọi mục đang có (/reset), bỏ kế thừa từ ổ đĩa, rồi chỉ cấp đúng ba
-# mục; in ra SID người chạy và SID của các mục còn lại để đối chiếu.
-_KHOA_PS = (
-    "$p=$env:THU_MUC; $u=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; "
-    "icacls.exe $p /reset /q | Out-Null; "
-    "icacls.exe $p /inheritance:r /grant:r ('*'+$u+':(OI)(CI)F') '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' /q | Out-Null; "
-    "'TOI ' + $u; (Get-Acl -LiteralPath $p).Access | ForEach-Object { 'CO ' + $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value }")
+_HE, _QUAN_TRI = 'S-1-5-18', 'S-1-5-32-544'          # SYSTEM, nhóm Administrators
+_TEN_SDDL = {'SY': _HE, 'BA': _QUAN_TRI}
+
+
+def _chay(lenh):
+    return subprocess.run(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60,
+                          creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+
+
+def sid_toi():
+    """SID của tài khoản đang chạy máy chủ (whoami), '' khi không đọc được."""
+    m = re.search(rb'"(S-1-5-[0-9-]+)"', _chay(['whoami', '/user', '/fo', 'csv', '/nh']).stdout)
+    return m.group(1).decode('ascii') if m else ''
+
+
+def _dat_quyen(p, sid):
+    """Đặt lại toàn bộ quyền bằng icacls (không cần quyền quản trị): bỏ mọi mục đang có, bỏ kế thừa từ ổ đĩa, chỉ cấp đúng ba mục."""
+    _chay(['icacls', p, '/reset', '/q'])
+    _chay(['icacls', p, '/inheritance:r', '/grant:r', '*%s:(OI)(CI)F' % sid, '*%s:(OI)(CI)F' % _HE, '*%s:(OI)(CI)F' % _QUAN_TRI, '/q'])
+
+
+def doc_quyen(p):
+    """(đã bỏ kế thừa chưa, {SID của mọi mục quyền}) đọc lại bằng icacls /save (SDDL, không phụ thuộc ngôn ngữ của Windows)."""
+    d = tempfile.mkdtemp(prefix='quyen-')
+    try:
+        _chay(['icacls', p, '/save', os.path.join(d, 'acl'), '/q'])
+        with open(os.path.join(d, 'acl'), 'rb') as f:
+            s = f.read().decode('utf-16-le', 'replace').lstrip('﻿')
+    except OSError:
+        return False, set()
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    m = re.search(r'D:([A-Z]*)((?:\([^)]*\))*)', s)
+    if not m:
+        return False, set()
+    muc = [x.split(';') for x in re.findall(r'\(([^)]*)\)', m.group(2))]
+    if any(len(x) < 6 or x[0] != 'A' for x in muc):     # mục lạ hay mục cấm: không coi là đúng
+        return False, {'?'}
+    return 'P' in m.group(1), {_TEN_SDDL.get(x[5], x[5]) for x in muc}
 
 
 def bao_ve(thu_muc):
@@ -49,15 +82,14 @@ def bao_ve(thu_muc):
         os.chmod(thu_muc, 0o700)
         return (os.stat(thu_muc).st_mode & 0o077) == 0
     try:
-        r = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', _KHOA_PS], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                           stderr=subprocess.DEVNULL, timeout=60, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
-                           env=dict(os.environ, THU_MUC=os.path.abspath(thu_muc)))
+        p, toi = os.path.abspath(thu_muc), sid_toi()
+        if not toi:
+            return False
+        _dat_quyen(p, toi)
+        bo_ke_thua, co = doc_quyen(p)
     except (OSError, subprocess.SubprocessError):
         return False
-    dong = r.stdout.decode('ascii', 'replace').split()
-    toi = dong[dong.index('TOI') + 1] if 'TOI' in dong and dong.index('TOI') + 1 < len(dong) else ''
-    co = {dong[i + 1] for i, x in enumerate(dong[:-1]) if x == 'CO'}
-    return r.returncode == 0 and toi.startswith('S-1-5-') and co == {toi, 'S-1-5-18', 'S-1-5-32-544'}
+    return bo_ke_thua and co == {toi, _HE, _QUAN_TRI}
 
 
 def lay_ban(kho, db, fid, n, dich, now=None, nguoi=None):

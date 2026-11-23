@@ -24,14 +24,23 @@ def anh_kho(kho):
 
 
 class _KhoiPhuc(unittest.TestCase):
+    MAU = None      # (gốc, kho, sổ mục lục) dựng một lần cho cả file; mỗi kiểm thử chép ra một kho riêng (dựng lại mỗi lần chậm)
+
     def setUp(self):
         self.cu_q = (tai_lieu.PHAN_QUYEN, tai_lieu.DRIVE_CHUNG, tai_lieu.CHUNG, tai_lieu.DRIVE_BAN, tai_lieu.DRIVE_GHIM)
         tai_lieu.PHAN_QUYEN = tai_lieu.DRIVE_CHUNG = tai_lieu.CHUNG = tai_lieu.DRIVE_BAN = tai_lieu.DRIVE_GHIM = None
-        self.kho, self.db = dp.dung(tempfile.mkdtemp(dir=TMP))
-        them_tai_lieu(self.kho, self.db)                                                # hợp đồng HD_ThepViet: phiên bản 1
-        moi = [d.replace('52.000', '55.000') for d in THEM['hdX'][1]]
-        them_tai_lieu(self.kho, self.db, '2026-11-22 09:00', doi={'hdX': moi})          # phiên bản 2: sửa giá
-        them_tai_lieu(self.kho, self.db, '2026-11-22 10:00', bo=('hdX',))               # rồi bị xoá khỏi Drive
+        if _KhoiPhuc.MAU is None:
+            goc = tempfile.mkdtemp(dir=TMP)
+            kho, db = dp.dung(goc)
+            them_tai_lieu(kho, db)                                                      # hợp đồng HD_ThepViet: phiên bản 1
+            moi = [d.replace('52.000', '55.000') for d in THEM['hdX'][1]]
+            them_tai_lieu(kho, db, '2026-11-22 09:00', doi={'hdX': moi})                # phiên bản 2: sửa giá
+            them_tai_lieu(kho, db, '2026-11-22 10:00', bo=('hdX',))                     # rồi bị xoá khỏi Drive
+            _KhoiPhuc.MAU = (goc, kho, db)
+        goc, kho, db = _KhoiPhuc.MAU
+        rieng = tempfile.mkdtemp(dir=TMP)
+        shutil.copytree(goc, rieng, dirs_exist_ok=True)
+        self.kho, self.db = os.path.join(rieng, os.path.relpath(kho, goc)), os.path.join(rieng, os.path.relpath(db, goc))
         self.ban = phien_ban.doc(self.kho)['tep'][G['hdX']]
         self.dich = tempfile.mkdtemp(dir=TMP)
 
@@ -145,9 +154,9 @@ class KhoiPhucTrang(_KhoiPhuc):
     @unittest.skipUnless(os.name == 'nt', 'quyền NTFS chỉ có trên Windows')
     def test_khoa_quyen_khong_thanh_thi_khong_chep_ra(self):
         """icacls không đặt được quyền (bỏ qua lặng lẽ) thì đọc lại thấy thư mục vẫn kế thừa quyền ổ đĩa: không chép tài liệu ra đó."""
-        cu = khoi_phuc._KHOA_PS
-        self.addCleanup(setattr, khoi_phuc, '_KHOA_PS', cu)
-        khoi_phuc._KHOA_PS = ';'.join(x for x in cu.split(';') if 'icacls' not in x)
+        cu = khoi_phuc._dat_quyen
+        self.addCleanup(setattr, khoi_phuc, '_dat_quyen', cu)
+        khoi_phuc._dat_quyen = lambda p, sid: None
         dich = os.path.join(self.kho, 'Luu-tru', '_Khoi-phuc-thu')
         r = khoi_phuc.lay_ban(self.kho, self.db, G['hdX'], 1, dich)
         self.assertIn('Không khoá được quyền truy cập', r.get('loi', ''))
