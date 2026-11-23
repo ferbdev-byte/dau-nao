@@ -209,5 +209,5 @@ class QuyetDinhTrang(_QuyetDinh):
         with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
             t = f.read()
         for y in ('id="dh-qd"', 'id="dh-qd-ds"', "viec:'qd_phan_tich'", "viec:'qd_ds'", 'Phân tích sâu (AI)', 'không phải quyết định đã phê duyệt',
-                  'Nhận định của AI (suy luận, chưa xác minh)', 'Thông tin còn thiếu'):
+                  'Nhận định của AI: suy luận, chưa xác minh', 'Thông tin còn thiếu', 'KHÔNG có nghĩa nội dung AI diễn giải đã được xác minh'):
             self.assertIn(y, t)
