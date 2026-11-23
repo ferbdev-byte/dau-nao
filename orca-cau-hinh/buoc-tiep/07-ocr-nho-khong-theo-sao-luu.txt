@@ -1,0 +1,58 @@
+BƯỚC 7. Chữ OCR của tài liệu mà sao lưu không chép thì không được đi theo bản sao lưu
+
+Người giao: người lập kế hoạch (Claude Fable 5.2), 23/11/2026 17:10. Mã việc trong sổ: B7.
+Nguồn việc: PROJECT_CONTEXT.md mục 6, việc 5 (PDF scan) và việc 6 (sao lưu, kiểm tra khôi phục); mục 8 ý 10 (ưu tiên bảo mật, sao lưu). Trong sổ bước là mục P3, đang ghi CHƯA XÁC MINH.
+Đây là sửa một chỗ hở của việc đã lập trình, không phải tính năng mới.
+
+== 1. Vì sao có bước này (đã đọc mã trên origin/main 792ab5e; CHƯA ai chạy thử) ==
+
+- van-phong/thienkhu/may_chu/tai_lieu.py:13 đặt thư mục nhớ chữ OCR là <kho>\Luu-tru\_Drive-ban\ocr-nho.
+- van-phong/thienkhu/ocr.py:150-163 (_nho_ghi) ghi chữ đọc được của MỌI tệp được OCR vào <thư mục nhớ>\<2 ký tự>\<sha256>-<số trang>-<bộ đọc>.json. Hàm doc_kem (dòng 98-121) không xét tệp nằm ở đâu.
+- van-phong/thienkhu/tai_lieu.py:209, 216, 221: sổ mục lục gọi OCR cho PDF scan và ảnh. docs/PHUC-HOI-HOST.md:38 ghi rõ sổ đọc cả tài liệu trong Luu-tru\Mat và tệp tên giống bí mật.
+- Bộ lọc sao lưu ở van-phong/thienkhu/may_chu/nen.py:146-151 (BK_TAI_TAO, BK_LOC, BK_LOC_CLOUD) không có luật nào bỏ Luu-tru/_Drive-ban/ocr-nho. Tên tệp nhớ là mã băm nên luật "tên giống bí mật" (SENS_GLOBS) không bắt được.
+- Quy tắc đã có: bản chụp sổ mục lục bị gỡ hết chữ của tài liệu mà sao lưu không chép (may_chu/sao_luu.py:103-114, khong_vao_anh; CLAUDE.md mục Sao lưu; docs/PHUC-HOI-HOST.md:38 "không chữ nào của chúng đi theo bản chụp lên Drive").
+- Suy ra: một bản scan hay ảnh nằm trong kho mật, hay có tên giống bí mật, được OCR thì chữ của nó nằm trong ocr-nho và đi theo sao lưu (lên Drive, ra ổ ngoài). Đây là SUY LUẬN từ đọc mã, chưa phải sự thật đã xác minh.
+- docs/PHUC-HOI-HOST.md (bảng phân loại) và tests/test_sao_luu_that.py chưa nhắc tới ocr-nho.
+
+== 2. Mục tiêu ==
+
+1. Chứng minh có hay không, bằng kiểm thử trên dữ liệu mẫu. Dùng OCR giả theo mẫu có sẵn ở tests/test_tai_lieu.py:319-342 (thợ giả, không nạp mô hình). Nếu chỗ hở có thật thì bài kiểm phải HỎNG trên origin/main.
+2. Nếu có thật: sửa để chữ OCR của tài liệu mà một nơi nhận không được chép thì không nằm trong tệp nào nơi nhận đó chép. Tối thiểu ngang mức khong_vao_anh đang áp cho bản chụp sổ mục lục (kho mật; tên giống bí mật). Lưu ý hai nơi nhận khác nhau: cloud không nhận kho mật, ổ ngoài có nhận; tệp tên giống bí mật thì không nơi nào nhận. Spec phải nói rõ cho từng nơi.
+3. Spec phải xử lý cả tệp nhớ đã ghi TRƯỚC bản sửa (nếu trên máy chủ đã có): sau bản sửa chúng không được tiếp tục đi theo sao lưu.
+4. Nếu kiểm thử cho thấy chỗ hở KHÔNG có thật: không sửa mã sản phẩm; giữ bài kiểm chứng minh điều đó và cập nhật sổ.
+
+== 3. Giới hạn ==
+
+- KHÔNG đổi BK_LOC, BK_TAI_TAO, BK_LOC_CLOUD, SENS (đổi phạm vi chép phải được anh Cường duyệt). Tìm cách sửa không đụng các hằng này. Nếu cách đúng duy nhất là đổi chúng: dừng ở bài kiểm hỏng và báo cáo, ghi CHỜ ANH DUYỆT, không sửa.
+- Không chạy rclone với remote saoluu, saoluu-ma. Không đụng kho thật, máy Host, Drive thật, Apps Script. Không cài gì vào Python của máy.
+- Không đổi cách OCR đọc, số trang đọc, nhãn "Chỉ đọc một phần".
+- Không sửa cong-cu/drive-chuan-bi/* (đang chờ anh chọn bản Thu hồi). Không sửa phần thử khôi phục trong thu_kho.py (nhánh de-xuat/toan-ven-tich-hop 96d723e chưa vào main).
+- Dựng trên origin/main mới nhất sau khi git fetch. Nhánh de-xuat/toan-ven-tich-hop cũng sửa PROGRESS.md, TASKS.md, docs/KIEN-TRUC.md: giữ phần sửa ba tệp này gọn; không tự ghép hai nhánh.
+- Câu hỏi nào cần anh Cường quyết thì ghi vào mục "Chờ anh quyết" của SO-BUOC.md, không tự trả lời thay.
+- Không mở PR, không gộp, không push. Không thêm tính năng, không mở vòng rà soát ngoài phạm vi này.
+
+== 4. Phạm vi tệp (dự kiến; spec và plan chốt) ==
+
+van-phong/thienkhu/ocr.py; van-phong/thienkhu/tai_lieu.py; van-phong/thienkhu/may_chu/tai_lieu.py; van-phong/thienkhu/may_chu/sao_luu.py (chỉ khi cần móc vào bước trước mỗi lượt chép); tests/ (bài mới; thêm mẫu vào tests/test_sao_luu_that.py nếu hợp); docs/KIEN-TRUC.md; docs/PHUC-HOI-HOST.md (bảng phân loại); PROGRESS.md; TASKS.md.
+Đổi chỗ này là đổi dữ liệu đưa lên mạng: rà theo docs/ky-nang-dev/security-review/SKILL.md trước khi báo xong.
+
+== 5. Việc phụ, có giới hạn: chạy thật bộ kiểm PDF scan ==
+
+Máy này không có pypdf nên 6 bài của tests/test_doc_mot_phan.py bị bỏ qua (dòng 36); chưa thấy nơi nào kiểm được là chúng đã chạy.
+- Worker được dựng MỘT môi trường Python riêng (venv) nằm NGOÀI repo, trong thư mục tạm của nó, cài đúng pypdf==7.1.0 (bản máy Host đang chạy theo docs/PHUC-HOI-HOST.md:85). Rồi dùng Python của venv chạy: test_doc_mot_phan, test_tai_lieu, test_khoi_phuc.
+- Ghi số bài chạy, đạt, hỏng, bỏ qua kèm đầu ra. Bài nào hỏng thì CHỈ GHI NHẬN, không sửa trong bước này (trừ khi đúng là chỗ hở của mục 2).
+- Lệnh cài bị chặn hay không dựng được venv: không tìm đường khác; ghi CHƯA XÁC MINH kèm lý do.
+
+== 6. Bằng chứng cần có để bước được tính ĐỦ ==
+
+1. Spec-kit theo đúng bảng trong CLAUDE.local.md: specs/<NNN-ten>/spec.md, plan.md, tasks.md trong bản clone chính, do worker Opus 5.5 tạo bằng đúng skill; clarify, checklist, analyze do Fable 5.2 chạy, không còn CRITICAL; tasks.md đánh dấu hết; converge (Fable 5.2) báo Converged. Ghi mã task và mã phiên của từng lượt để kiểm được model.
+2. Bài kiểm mới: lệnh và đầu ra cho thấy HỎNG trên origin/main, ĐẠT trên commit cuối. (Trường hợp mục 2.4: đạt trên origin/main và nói rõ vì sao chỗ hở không có.)
+3. python van-phong/src/build.py --check khớp; python van-phong/test_server.py mã thoát 0, kèm số bài chạy, đạt, bỏ qua và lý do bỏ qua.
+4. Review Fable 5.2 ĐẠT thật (worker_done) trên ĐÚNG commit cuối, 0 mục CHẶN. Chép báo cáo review vào C:\Users\CUONG\Orca-BaoLong\bang-chung\2026-11-23-ocr-sao-luu\.
+5. Commit cục bộ trên nhánh de-xuat/<ten-ngan>, tác giả dùng địa chỉ noreply. Chưa push, chưa PR.
+6. Kết quả việc phụ ở mục 5, hoặc CHƯA XÁC MINH kèm lý do.
+7. Phần nào chỉ chạy trên dữ liệu mẫu thì ghi rõ; trạng thái trên máy Host ghi CHƯA XÁC MINH.
+
+== 7. Khi xong ==
+
+Làm mục VÒNG TỰ ĐỘNG của CLAUDE.local.md: ghi dòng 7 vào bảng "Đã làm" của C:\Users\CUONG\Orca-BaoLong\SO-BUOC.md (thêm dòng "Đã nhận kết quả | mã việc: B7 | ..." vào Nhật ký vòng), gom mục NÊN SỬA và CHƯA XÁC MINH vào "Chờ anh quyết", mở người lập kế hoạch, báo anh Cường theo QUY TẮC 8, rồi DỪNG.

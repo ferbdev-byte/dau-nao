@@ -1,0 +1,62 @@
+T010 nhóm B (B7): commit đầu của nhánh B7 chỉ chứa kiểm thử
+Lúc ghi: 2026-11-23 19:09:11 +0700
+Worktree: /c/Users/CUONG/orca/workspaces/dau-nao/ocr-nho-sao-luu
+Nhánh: de-xuat/ocr-nho-sao-luu
+Mã commit T010 (commit kiểm thử): e68baa233847320b89f0cf3a8a89e5b15a293a07
+
+ĐỔI NỀN (ghi theo yêu cầu của điều phối):
+- Kế hoạch ban đầu: nhánh dựng trên origin/main = 792ab5e (tasks.md T001).
+- Lúc nhóm B bắt đầu (23/11/2026), git fetch origin cho origin/main = da37f48 (Merge PR #214, nhánh de-xuat/toan-ven-tich-hop).
+- Nhóm B dừng và hỏi; điều phối trả lời: đổi nền sang da37f48 (git reset --hard origin/main trên worktree chưa có gì), mọi chỗ tasks.md/plan ghi 792ab5e làm NỀN hiểu là da37f48;
+  mốc cấm trong thu_kho.py tính theo tên hàm (chỉ được sửa _chay_luot; không sửa thu_khoi_phuc, _kiem_toan_bo, _thu_lam hay hàm khác).
+- Điều phối đã đo: PR #214 không chạm ocr.py, tai_lieu.py, may_chu/*, nen.py, test_sao_luu_that.py, test_tai_lieu.py, PHUC-HOI-HOST.md;
+  thân _chay_luot giống hệt, chỉ dời từ dòng 936-995 (792ab5e) sang 999-1059 (da37f48).
+- Nhánh nhóm A (de-xuat/ocr-nho-sao-luu-a, 4f1b8b2) dựng trên 792ab5e, chỉ thêm hai tệp mới; gộp vào nhánh B7 bằng merge --no-ff.
+
+git rev-parse --short origin/main: da37f48
+git merge-base --is-ancestor da37f48 HEAD: có
+
+git log --oneline da37f48..HEAD:
+e68baa2 Kiểm thử B7: chứng minh chữ OCR nhớ có theo sao lưu không, và nghiệm thu viết trước (chỉ kiểm thử, chưa sửa mã sản phẩm)
+1d189df Gộp nhánh nhóm A (bộ so luật lọc rclone) vào nhánh B7
+4f1b8b2 Kiểm thử: bộ so luật lọc rclone, biết tệp nào được chép mà không cần rclone
+
+git log --format='%h %an <%ae> | %cn <%ce>' da37f48..HEAD:
+e68baa2 Võ Ngọc Cường <130651676+ferbdev-byte@users.noreply.github.com> | Võ Ngọc Cường <130651676+ferbdev-byte@users.noreply.github.com>
+1d189df Võ Ngọc Cường <130651676+ferbdev-byte@users.noreply.github.com> | Võ Ngọc Cường <130651676+ferbdev-byte@users.noreply.github.com>
+4f1b8b2 Võ Ngọc Cường <130651676+ferbdev-byte@users.noreply.github.com> | Võ Ngọc Cường <130651676+ferbdev-byte@users.noreply.github.com>
+
+git diff --stat da37f48 (phải chỉ có ba tệp kiểm thử):
+ tests/loc_rclone.py       | 153 +++++++++
+ tests/test_loc_rclone.py  | 166 +++++++++
+ tests/test_ocr_sao_luu.py | 833 ++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 1152 insertions(+)
+
+git diff --stat 792ab5e -- tests/loc_rclone.py tests/test_loc_rclone.py tests/test_ocr_sao_luu.py:
+ tests/loc_rclone.py       | 153 +++++++++
+ tests/test_loc_rclone.py  | 166 +++++++++
+ tests/test_ocr_sao_luu.py | 833 ++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 1152 insertions(+)
+
+git status --short (rỗng là sạch): []
+
+Thông điệp commit T010:
+Kiểm thử B7: chứng minh chữ OCR nhớ có theo sao lưu không, và nghiệm thu viết trước (chỉ kiểm thử, chưa sửa mã sản phẩm)
+
+Commit đầu của B7 chỉ chứa kiểm thử, để cổng chạy trên đúng mã đang có (nền da37f48)
+cộng bài mới, chưa có dòng mã sản phẩm nào đổi.
+
+tests/test_ocr_sao_luu.py có hai lớp, dùng chung phần dựng DungB7 (thợ OCR giả trả chữ
+đánh dấu suy ra từ nội dung, ảnh mẫu trong kho tạm chung, sổ mục lục thật, lượt chép
+giả của phòng Sao Lưu thật với đúng luật chép và đúng bước trước lượt chép của máy chủ,
+bộ so tests/loc_rclone.py thay rclone; dọn kho tạm chung về như cũ):
+- ChungMinhChoHo: cổng US1, chỉ dùng hàm đã có. Bài đối chứng (ảnh thường) và bốn bài
+  "không mang chữ" cho ảnh kho mật, ảnh tên giống bí mật, ở cloud và ổ ngoài.
+- NghiemThuOcrSaoLuu: nghiệm thu US2, US3, FR-010, FR-011, CHK027, CHK028, CHK031,
+  CHK034, tệp lạ và bản chép của sổ phiên bản Drive. Không tính vào cổng; tên chỉ có
+  sau bản sửa chỉ dùng trong thân bài nên tệp nhập được trên bản chưa sửa.
+
+Không chạy rclone, không đụng kho thật.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+

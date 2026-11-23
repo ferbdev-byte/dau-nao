@@ -1,0 +1,616 @@
+﻿Nhom D (B7) - dau ra kiem thu truoc va sau khi sua ma. Worktree C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d, nhanh de-xuat/ocr-nho-sao-luu-d, Python Python 3.13.14.
+
+====================================================================================================
+1. T040 truoc khi sua (nen da37f48, chi co tests/test_sao_luu_ocr.py lop SaoLuuOcrPhanLoai): python van-phong/test_server.py test_sao_luu_ocr
+====================================================================================================
+python : EEEEEEEE
++ ... tch {} } }; python van-phong/test_server.py test_sao_luu_ocr *>&1 | T ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+======================================================================
+ERROR: test_ban_chep_cua_so_phien_ban (test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_ban_chep_cua_so_phien_ban)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 153, in 
+test_ban_chep_cua_so_phien_ban
+    self.assertFalse(chep(sa))                             # có trong sổ, mọi chỗ trong kho được chép: chữ đi theo sao 
+lưu
+                     ~~~~^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 152, in chep
+    return mc.sao_luu.kin_ocr(p.upper() if hoa else p)
+           ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'kin_ocr'
+
+======================================================================
+ERROR: test_khac_hoa_thuong_voi_kho_van_la_trong_kho 
+(test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_khac_hoa_thuong_voi_kho_van_la_trong_kho)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 113, in 
+test_khac_hoa_thuong_voi_kho_van_la_trong_kho
+    self.assertTrue(mc.sao_luu.kin_ocr(os.path.join(hoa, 'LUU-TRU', 'MAT', 'A.PNG')))              # kho mật chỉ có 
+nghĩa ở trong kho
+                    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'kin_ocr'
+
+======================================================================
+ERROR: test_khac_o_dia_la_ngoai_kho (test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_khac_o_dia_la_ngoai_kho)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 128, in 
+test_khac_o_dia_la_ngoai_kho
+    self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(khac, 'Chung', 'a.png')))
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'kin_ocr'
+
+======================================================================
+ERROR: test_khong_tinh_duoc_duong_dan_trong_kho_thi_kin 
+(test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_khong_tinh_duoc_duong_dan_trong_kho_thi_kin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 135, in 
+test_khong_tinh_duoc_duong_dan_trong_kho_thi_kin
+    self.assertFalse(mc.sao_luu.kin_ocr(p))
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'kin_ocr'
+
+======================================================================
+ERROR: test_may_chu_dat_hai_cua_cho_ocr (test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_may_chu_dat_hai_cua_cho_ocr)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 176, in 
+test_may_chu_dat_hai_cua_cho_ocr
+    self.assertEqual(ocr.NHO_KIN, srv.TL_DB + '-ocr')                           # ngăn kín: một tệp cạnh sổ mục lục, 
+khớp luật bỏ muc-luc.db*
+                     ^^^^^^^^^^^
+AttributeError: module 'thienkhu.ocr' has no attribute 'NHO_KIN'
+
+======================================================================
+ERROR: test_ngoai_kho_chi_xet_ten (test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_ngoai_kho_chi_xet_ten)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 120, in 
+test_ngoai_kho_chi_xet_ten
+    self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(ngoai, 'Luu-tru', 'Mat', 'a.png')))    # không phải kho mật của 
+kho
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'kin_ocr'
+
+======================================================================
+ERROR: test_so_phien_ban_doc_loi_thi_kin (test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_so_phien_ban_doc_loi_thi_kin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 169, in 
+test_so_phien_ban_doc_loi_thi_kin
+    self.assertFalse(mc.sao_luu.kin_ocr(p))
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'kin_ocr'
+
+======================================================================
+ERROR: test_trong_kho_theo_luat_khong_vao_anh 
+(test_sao_luu_ocr.SaoLuuOcrPhanLoai.test_trong_kho_theo_luat_khong_vao_anh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 97, in 
+test_trong_kho_theo_luat_khong_vao_anh
+    self.assertFalse(self.kin('Chung', 'Ke-toan', 'Phieu can 7.png'))
+                     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 93, in kin
+    return mc.sao_luu.kin_ocr(os.path.join(KHO, *phan))
+           ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'kin_ocr'
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.005s
+
+FAILED (errors=8)
+
+====================================================================================================
+2. T040 sau T015, T016 (commit 1e186ea): python van-phong/test_server.py test_sao_luu_ocr
+====================================================================================================
+python : ........
++ ... tch {} } }; python van-phong/test_server.py test_sao_luu_ocr *>&1 | T ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+----------------------------------------------------------------------
+Ran 8 tests in 0.010s
+
+OK
+
+====================================================================================================
+3. T041 truoc khi sua T021, T022 (tren 1e186ea + bai T041): python van-phong/test_server.py SaoLuuOcrTruocChep
+====================================================================================================
+python : EEEEFFEEFFFFFFFFEF
++ ... truoc.txt'; python van-phong/test_server.py SaoLuuOcrTruocChep *>&1 | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+======================================================================
+ERROR: test_giu_chung (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_giu_chung)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 354, in 
+test_giu_chung
+    g = mc.sao_luu.giu_chung
+        ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'giu_chung'
+
+======================================================================
+ERROR: test_ocr_lop_bam_lai_chi_khi_tep_doi (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_ocr_lop_bam_lai_chi_khi_tep_doi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 338, in 
+test_ocr_lop_bam_lai_chi_khi_tep_doi
+    mc.sao_luu.ocr_lop()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'ocr_lop'
+
+======================================================================
+ERROR: test_ocr_lop_mo_so_chi_doc (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_ocr_lop_mo_so_chi_doc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 310, in 
+test_ocr_lop_mo_so_chi_doc
+    self.assertEqual(mc.sao_luu.ocr_lop(), {hashlib.sha256(b'b7d chi doc').hexdigest(): [True]})
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'ocr_lop'
+
+======================================================================
+ERROR: test_ocr_lop_tu_so_muc_luc_va_so_phien_ban 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_ocr_lop_tu_so_muc_luc_va_so_phien_ban)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 293, in 
+test_ocr_lop_tu_so_muc_luc_va_so_phien_ban
+    lop = mc.sao_luu.ocr_lop()
+          ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'ocr_lop'
+
+======================================================================
+ERROR: test_truoc_chep_doi_tep_la_sang_cho_xoa 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_doi_tep_la_sang_cho_xoa)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 420, in 
+test_truoc_chep_doi_tep_la_sang_cho_xoa
+    chu, bo = mc.sao_luu.truoc_chep()
+    ^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_truoc_chep_khong_bao_gio_nem_loi 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_khong_bao_gio_nem_loi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 525, in 
+test_truoc_chep_khong_bao_gio_nem_loi
+    self.assertEqual(mc.sao_luu.truoc_chep(), ('đã xếp chữ nhớ OCR (giữ 0, chuyển 0 sang chỗ không chép); '
+                     ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\van-phong\thienkhu\may_chu\sao_luu.py", line 158, in 
+truoc_chep
+    n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 34, in _hong
+    raise RuntimeError('giả: hỏng')
+RuntimeError: giả: hỏng
+
+======================================================================
+ERROR: test_truoc_chep_tep_ly_do_khong_ghi_de 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_tep_ly_do_khong_ghi_de)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 462, in 
+test_truoc_chep_tep_ly_do_khong_ghi_de
+    chu, bo = mc.sao_luu.truoc_chep()
+    ^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+FAIL: test_truoc_chep_chua_co_so_thi_bo_ca_thu_muc_nho 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_chua_co_so_thi_bo_ca_thu_muc_nho)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 389, in 
+test_truoc_chep_chua_co_so_thi_bo_ca_thu_muc_nho
+    self.assertEqual(mc.sao_luu.truoc_chep(), (LOI_CHUA_SO + '; chưa có sổ mục lục', [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'chưa có sổ mục lục' != ('Chưa có sổ mục lục nên chưa xếp được ch[222 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_doi_do_dang_van_ghi_ly_do 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_doi_do_dang_van_ghi_ly_do)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 443, in 
+test_truoc_chep_doi_do_dang_van_ghi_ly_do
+    self.assertEqual(mc.sao_luu.truoc_chep(), (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))   # thất bại thì đóng
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_khong_co_gi_de_xep (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_khong_co_gi_de_xep)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 376, in 
+test_truoc_chep_khong_co_gi_de_xep
+    self.assertEqual(mc.sao_luu.truoc_chep(), (CHUP_0, []))                    # thư mục nhớ chưa có hay trống: không 
+có lời về chữ nhớ
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('đã chụp sổ mục lục (0 tài liệu)', [])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr_lop ném lỗi]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 503, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [co_muc ném lỗi]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 503, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr.xep ném lỗi]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 503, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr.xep trả về sai dạng]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 503, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr.xep thiếu số]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 503, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ghi nhật ký sự kiện hỏng]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 503, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ghi tệp lý do hỏng]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 503, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_xep_xong_khong_co_tep_la 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_xep_xong_khong_co_tep_la)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 402, in 
+test_truoc_chep_xep_xong_khong_co_tep_la
+    self.assertEqual(mc.sao_luu.truoc_chep(), ('đã xếp chữ nhớ OCR (giữ 2, chuyển 3 sang chỗ không chép); ' + CHUP_0, 
+[]))
+    
+~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('đã xếp chữ nhớ OCR (giữ 2, chuyển 3 san[51 chars], [])
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.656s
+
+FAILED (failures=11, errors=7)
+
+====================================================================================================
+4. Sau T021, T022 (commit 211a295): python van-phong/test_server.py test_sao_luu_ocr
+====================================================================================================
+python : ....................
++ ... 1-sau.txt'; python van-phong/test_server.py test_sao_luu_ocr *>&1 | O ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+----------------------------------------------------------------------
+Ran 20 tests in 1.018s
+
+OK
+
+====================================================================================================
+5. Bai cu (commit 211a295): python van-phong/test_server.py test_sao_luu test_tai_lieu test_khoi_phuc
+====================================================================================================
+python : .........C:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: 
+subprocess 17680 is still running
++ ... y-3bo.txt'; python van-phong/test_server.py test_sao_luu test_tai_lie ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...s...C:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 
+36140 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+C:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 27972 is 
+still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.....C:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 36664 
+is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..................................C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\van-phong\thienkhu\phong\thu
+_kho.py:1128: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\Users\\CUONG\\AppData\\Local\\Temp\\thienkhu-
+test-c_zd_m1_\\tmpd6zqcceo\\Cho-xoa\\thu-khoi-phuc\\2026-11-23-192809-cloud\\kiem-sao-luu.txt' mode='r' 
+encoding='utf-8'>
+  m = re.search(r'Ghi lúc (\d\d:\d\d:\d\d \d\d/\d\d/\d{4})', open(ve, encoding='utf-8', errors='replace').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+......................
+----------------------------------------------------------------------
+Ran 77 tests in 9.597s
+
+OK (skipped=1)
+bỏ qua test_tai_lieu.KhoTaiLieuSach.test_co_markitdown_thi_tim_duoc_so_trong_o_excel: máy này chưa cài markitdown
+
+====================================================================================================
+6. Bai T041 ban cuoi (tests cua 211a295) chay tren sao_luu.py cua 1e186ea (chua co T021, T022), roi git restore: python van-phong/test_server.py SaoLuuOcrTruocChep
+====================================================================================================
+python : EEEEFFEEFFFFFFFFEF
++ ... iff --stat; python van-phong/test_server.py SaoLuuOcrTruocChep *>&1 | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+======================================================================
+ERROR: test_giu_chung (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_giu_chung)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 363, in 
+test_giu_chung
+    g = mc.sao_luu.giu_chung
+        ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'giu_chung'
+
+======================================================================
+ERROR: test_ocr_lop_bam_lai_chi_khi_tep_doi (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_ocr_lop_bam_lai_chi_khi_tep_doi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 338, in 
+test_ocr_lop_bam_lai_chi_khi_tep_doi
+    mc.sao_luu.ocr_lop()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'ocr_lop'
+
+======================================================================
+ERROR: test_ocr_lop_mo_so_chi_doc (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_ocr_lop_mo_so_chi_doc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 310, in 
+test_ocr_lop_mo_so_chi_doc
+    self.assertEqual(mc.sao_luu.ocr_lop(), {hashlib.sha256(b'b7d chi doc').hexdigest(): [True]})
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'ocr_lop'
+
+======================================================================
+ERROR: test_ocr_lop_tu_so_muc_luc_va_so_phien_ban 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_ocr_lop_tu_so_muc_luc_va_so_phien_ban)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 293, in 
+test_ocr_lop_tu_so_muc_luc_va_so_phien_ban
+    lop = mc.sao_luu.ocr_lop()
+          ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'thienkhu.may_chu.sao_luu' has no attribute 'ocr_lop'
+
+======================================================================
+ERROR: test_truoc_chep_doi_tep_la_sang_cho_xoa 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_doi_tep_la_sang_cho_xoa)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 429, in 
+test_truoc_chep_doi_tep_la_sang_cho_xoa
+    chu, bo = mc.sao_luu.truoc_chep()
+    ^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+ERROR: test_truoc_chep_khong_bao_gio_nem_loi 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_khong_bao_gio_nem_loi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 536, in 
+test_truoc_chep_khong_bao_gio_nem_loi
+    self.assertEqual(mc.sao_luu.truoc_chep(), ('đã xếp chữ nhớ OCR (giữ 0, chuyển 0 sang chỗ không chép); '
+                     ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\van-phong\thienkhu\may_chu\sao_luu.py", line 158, in 
+truoc_chep
+    n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 34, in _hong
+    raise RuntimeError('giả: hỏng')
+RuntimeError: giả: hỏng
+
+======================================================================
+ERROR: test_truoc_chep_tep_ly_do_khong_ghi_de 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_tep_ly_do_khong_ghi_de)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 471, in 
+test_truoc_chep_tep_ly_do_khong_ghi_de
+    chu, bo = mc.sao_luu.truoc_chep()
+    ^^^^^^^
+ValueError: too many values to unpack (expected 2)
+
+======================================================================
+FAIL: test_truoc_chep_chua_co_so_thi_bo_ca_thu_muc_nho 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_chua_co_so_thi_bo_ca_thu_muc_nho)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 398, in 
+test_truoc_chep_chua_co_so_thi_bo_ca_thu_muc_nho
+    self.assertEqual(mc.sao_luu.truoc_chep(), (LOI_CHUA_SO + '; chưa có sổ mục lục', [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'chưa có sổ mục lục' != ('Chưa có sổ mục lục nên chưa xếp được ch[222 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_doi_do_dang_van_ghi_ly_do 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_doi_do_dang_van_ghi_ly_do)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 452, in 
+test_truoc_chep_doi_do_dang_van_ghi_ly_do
+    self.assertEqual(mc.sao_luu.truoc_chep(), (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))   # thất bại thì đóng
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_khong_co_gi_de_xep (test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_khong_co_gi_de_xep)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 385, in 
+test_truoc_chep_khong_co_gi_de_xep
+    self.assertEqual(mc.sao_luu.truoc_chep(), (CHUP_0, []))                    # thư mục nhớ chưa có hay trống: không 
+có lời về chữ nhớ
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('đã chụp sổ mục lục (0 tài liệu)', [])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr_lop ném lỗi]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 512, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [co_muc ném lỗi]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 512, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr.xep ném lỗi]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 512, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr.xep trả về sai dạng]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 512, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ocr.xep thiếu số]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 512, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ghi nhật ký sự kiện hỏng]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 512, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_moi_loi_thi_that_bai_thi_dong 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_moi_loi_thi_that_bai_thi_dong) [ghi tệp lý do hỏng]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 512, in 
+test_truoc_chep_moi_loi_thi_that_bai_thi_dong
+    self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('Chưa xếp được chữ nhớ OCR (xem server.l[248 chars]ho'])
+
+======================================================================
+FAIL: test_truoc_chep_xep_xong_khong_co_tep_la 
+(test_sao_luu_ocr.SaoLuuOcrTruocChep.test_truoc_chep_xep_xong_khong_co_tep_la)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu-d\tests\test_sao_luu_ocr.py", line 411, in 
+test_truoc_chep_xep_xong_khong_co_tep_la
+    self.assertEqual(mc.sao_luu.truoc_chep(), ('đã xếp chữ nhớ OCR (giữ 2, chuyển 3 sang chỗ không chép); ' + CHUP_0, 
+[]))
+    
+~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (0 tài liệu)' != ('đã xếp chữ nhớ OCR (giữ 2, chuyển 3 san[51 chars], [])
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.011s
+
+FAILED (failures=11, errors=7)
+
+====================================================================================================
+7. Ca bo kiem thu (commit 211a295): python van-phong/test_server.py  (ma thoat 0)
+====================================================================================================
+Ran 550 tests in 107.066s
+OK (skipped=17)
+bỏ qua test_doc_mot_phan.DocMotPhan.test_bo_doc_bao_dung_phan_da_doc: máy không có pypdf
+bỏ qua test_doc_mot_phan.DocMotPhan.test_doc_du_thi_van_ket_luan_thieu_nhu_cu: máy không có pypdf
+bỏ qua test_doc_mot_phan.DocMotPhan.test_hop_dong_doc_mot_phan_khong_bi_ket_luan_thieu: máy không có pypdf
+bỏ qua test_doc_mot_phan.DocMotPhan.test_loc_tai_lieu_khong_con_tren_drive: máy không có pypdf
+bỏ qua test_doc_mot_phan.DocMotPhan.test_nhan_tren_trang_va_trong_bang_chung_dua_claude: máy không có pypdf
+bỏ qua test_doc_mot_phan.DocMotPhan.test_ocr_qua_gio_doc_lai_3_trang_cung_la_doc_mot_phan: máy không có pypdf
+bỏ qua test_tai_lieu.KhoTaiLieuSach.test_co_markitdown_thi_tim_duoc_so_trong_o_excel: máy này chưa cài markitdown
+bỏ qua test_sao_luu_that.SaoLuuThat.test_dien_tap_mat_ca_host_va_may_nhan_su: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_dien_tap_phuc_hoi_host: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_hang_rao_co_bi_mat_khong_len_drive: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_hang_rao_goc_kho_khong_hop_le_khong_len_drive: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_ma_hoa_khoi_phuc_ban_cu_va_may_khac: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_o_ngoai_giu_ca_kho_mat_va_ma_bam_mat_khau: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_pham_vi_chep_va_bi_mat: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_tao_khoa_bang_cong_cu: máy này không có rclone
+bỏ qua test_sao_luu_that.SaoLuuThat.test_tao_khong_de_len_ban_dang_co_khoi_phuc_khong_vao_kho: máy này không có rclone
+bỏ qua test_tri_thuc.TriThuc.test_dien_tap_chay_tron: máy này không có rclone

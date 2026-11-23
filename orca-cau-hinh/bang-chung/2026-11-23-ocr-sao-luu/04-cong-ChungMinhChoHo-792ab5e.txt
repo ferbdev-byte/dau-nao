@@ -1,0 +1,125 @@
+T011 nhóm B (B7): CỔNG. Lệnh: python van-phong/test_server.py ChungMinhChoHo
+Tên tệp giữ theo tasks.md (…-792ab5e); NỀN THẬT là da37f48 (origin/main mới, điều phối cho đổi nền, xem 03-commit-chi-kiem-thu.txt).
+Lúc chạy: 2026-11-23 19:09:30 +0700
+Worktree: /c/Users/CUONG/orca/workspaces/dau-nao/ocr-nho-sao-luu
+Nhánh: de-xuat/ocr-nho-sao-luu
+HEAD: e68baa233847320b89f0cf3a8a89e5b15a293a07 (commit chỉ kiểm thử T010, đặt trên da37f486292091f64dd426dca5aac75e3a645cda)
+git status --short (rỗng là sạch): []
+git diff --stat da37f48:
+ tests/loc_rclone.py       | 153 +++++++++
+ tests/test_loc_rclone.py  | 166 +++++++++
+ tests/test_ocr_sao_luu.py | 833 ++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 1152 insertions(+)
+Python: Python 3.13.14
+rclone trên PATH: không có
+Môi trường: PYTHONUTF8=1 chỉ để đầu ra tiếng Việt ghi ra tệp không bị thoát ký tự; lệnh kiểm không đổi.
+----- đầu ra (stdout và stderr) -----
+FF.FFC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 35352 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+
+======================================================================
+FAIL: test_cloud_khong_mang_chu_kho_mat (test_ocr_sao_luu.ChungMinhChoHo.test_cloud_khong_mang_chu_kho_mat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 343, in test_cloud_khong_mang_chu_kho_mat
+    self.khong_mang('cloud', 'mat')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 332, in khong_mang
+    self.assertEqual(hong, [], 'CHỖ HỞ: ' + ' | '.join(hong))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['nơi nhận cloud chép 1 tệp có chữ đánh dấ[142 chars]son'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'nơi nhận cloud chép 1 tệp có chữ đánh dấu của Luu-tru/Mat/B7 scan mat.png: Luu-tru/_Drive-ban/ocr-nho/d6/d6049852a20b5ef5d440533974e3a2daf533edb380fa79b7907ac46744f559a1-3-336545ef.json'
+
++ []
+- ['nơi nhận cloud chép 1 tệp có chữ đánh dấu của Luu-tru/Mat/B7 scan mat.png: '
+-  'Luu-tru/_Drive-ban/ocr-nho/d6/d6049852a20b5ef5d440533974e3a2daf533edb380fa79b7907ac46744f559a1-3-336545ef.json'] : CHỖ HỞ: nơi nhận cloud chép 1 tệp có chữ đánh dấu của Luu-tru/Mat/B7 scan mat.png: Luu-tru/_Drive-ban/ocr-nho/d6/d6049852a20b5ef5d440533974e3a2daf533edb380fa79b7907ac46744f559a1-3-336545ef.json
+
+======================================================================
+FAIL: test_cloud_khong_mang_chu_ten_bi_mat (test_ocr_sao_luu.ChungMinhChoHo.test_cloud_khong_mang_chu_ten_bi_mat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 349, in test_cloud_khong_mang_chu_ten_bi_mat
+    self.khong_mang('cloud', 'ten_dau', 'ten_secret')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 332, in khong_mang
+    self.assertEqual(hong, [], 'CHỖ HỞ: ' + ' | '.join(hong))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['nơi nhận cloud chép 1 tệp có chữ đánh dấ[329 chars]son'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'nơi nhận cloud chép 1 tệp có chữ đánh dấu của Nhan-vien/An/Mật khẩu B7.png: Luu-tru/_Drive-ban/ocr-nho/55/557fa21907bf3c8217906bd38180a58ca1ea9f9b9ef71dff964eb46cd19c3581-3-336545ef.json'
+
++ []
+- ['nơi nhận cloud chép 1 tệp có chữ đánh dấu của Nhan-vien/An/Mật khẩu B7.png: '
+-  'Luu-tru/_Drive-ban/ocr-nho/55/557fa21907bf3c8217906bd38180a58ca1ea9f9b9ef71dff964eb46cd19c3581-3-336545ef.json',
+-  'nơi nhận cloud chép 1 tệp có chữ đánh dấu của Chung/B7 secret scan.png: '
+-  'Luu-tru/_Drive-ban/ocr-nho/3a/3ad809434335ef55f0c94f64f32a1c566c758682ff0bcfd917aa14bf0bf758b8-3-336545ef.json'] : CHỖ HỞ: nơi nhận cloud chép 1 tệp có chữ đánh dấu của Nhan-vien/An/Mật khẩu B7.png: Luu-tru/_Drive-ban/ocr-nho/55/557fa21907bf3c8217906bd38180a58ca1ea9f9b9ef71dff964eb46cd19c3581-3-336545ef.json | nơi nhận cloud chép 1 tệp có chữ đánh dấu của Chung/B7 secret scan.png: Luu-tru/_Drive-ban/ocr-nho/3a/3ad809434335ef55f0c94f64f32a1c566c758682ff0bcfd917aa14bf0bf758b8-3-336545ef.json
+
+======================================================================
+FAIL: test_ngoai_khong_mang_chu_kho_mat (test_ocr_sao_luu.ChungMinhChoHo.test_ngoai_khong_mang_chu_kho_mat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 346, in test_ngoai_khong_mang_chu_kho_mat
+    self.khong_mang('ngoai', 'mat')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 332, in khong_mang
+    self.assertEqual(hong, [], 'CHỖ HỞ: ' + ' | '.join(hong))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['nơi nhận ngoai chép 1 tệp có chữ đánh dấ[142 chars]son'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Luu-tru/Mat/B7 scan mat.png: Luu-tru/_Drive-ban/ocr-nho/d6/d6049852a20b5ef5d440533974e3a2daf533edb380fa79b7907ac46744f559a1-3-336545ef.json'
+
++ []
+- ['nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Luu-tru/Mat/B7 scan mat.png: '
+-  'Luu-tru/_Drive-ban/ocr-nho/d6/d6049852a20b5ef5d440533974e3a2daf533edb380fa79b7907ac46744f559a1-3-336545ef.json'] : CHỖ HỞ: nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Luu-tru/Mat/B7 scan mat.png: Luu-tru/_Drive-ban/ocr-nho/d6/d6049852a20b5ef5d440533974e3a2daf533edb380fa79b7907ac46744f559a1-3-336545ef.json
+
+======================================================================
+FAIL: test_ngoai_khong_mang_chu_ten_bi_mat (test_ocr_sao_luu.ChungMinhChoHo.test_ngoai_khong_mang_chu_ten_bi_mat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 352, in test_ngoai_khong_mang_chu_ten_bi_mat
+    self.khong_mang('ngoai', 'ten_dau', 'ten_secret')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 332, in khong_mang
+    self.assertEqual(hong, [], 'CHỖ HỞ: ' + ' | '.join(hong))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['nơi nhận ngoai chép 1 tệp có chữ đánh dấ[329 chars]son'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Nhan-vien/An/Mật khẩu B7.png: Luu-tru/_Drive-ban/ocr-nho/55/557fa21907bf3c8217906bd38180a58ca1ea9f9b9ef71dff964eb46cd19c3581-3-336545ef.json'
+
++ []
+- ['nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Nhan-vien/An/Mật khẩu B7.png: '
+-  'Luu-tru/_Drive-ban/ocr-nho/55/557fa21907bf3c8217906bd38180a58ca1ea9f9b9ef71dff964eb46cd19c3581-3-336545ef.json',
+-  'nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Chung/B7 secret scan.png: '
+-  'Luu-tru/_Drive-ban/ocr-nho/3a/3ad809434335ef55f0c94f64f32a1c566c758682ff0bcfd917aa14bf0bf758b8-3-336545ef.json'] : CHỖ HỞ: nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Nhan-vien/An/Mật khẩu B7.png: Luu-tru/_Drive-ban/ocr-nho/55/557fa21907bf3c8217906bd38180a58ca1ea9f9b9ef71dff964eb46cd19c3581-3-336545ef.json | nơi nhận ngoai chép 1 tệp có chữ đánh dấu của Chung/B7 secret scan.png: Luu-tru/_Drive-ban/ocr-nho/3a/3ad809434335ef55f0c94f64f32a1c566c758682ff0bcfd917aa14bf0bf758b8-3-336545ef.json
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.168s
+
+FAILED (failures=4)
+mã thoát: 1
+----- từng bài (chạy lại từng bài theo tên, vì test_server.py chạy ở verbosity=1) -----
+ChungMinhChoHo.test_doi_chung_co_chu_o_ca_hai_noi: mã thoát 0; OK 
+ChungMinhChoHo.test_cloud_khong_mang_chu_kho_mat: mã thoát 1; FAILED (failures=1) (FAIL:  theo khẳng định)
+ChungMinhChoHo.test_ngoai_khong_mang_chu_kho_mat: mã thoát 1; FAILED (failures=1) (FAIL:  theo khẳng định)
+ChungMinhChoHo.test_cloud_khong_mang_chu_ten_bi_mat: mã thoát 1; FAILED (failures=1) (FAIL:  theo khẳng định)
+ChungMinhChoHo.test_ngoai_khong_mang_chu_ten_bi_mat: mã thoát 1; FAILED (failures=1) (FAIL:  theo khẳng định)
+
+===== kèm: python van-phong/test_server.py test_loc_rclone (phải ĐẠT) =====
+Lúc chạy: 2026-11-23 19:09:36 +0700
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.056s
+
+OK
+mã thoát: 0
+git status --short sau khi chạy (rỗng là sạch): []

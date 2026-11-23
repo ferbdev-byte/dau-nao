@@ -1,0 +1,292 @@
+T011 nhóm B (B7): python van-phong/test_server.py NghiemThuOcrSaoLuu  — CHỈ LƯU, KHÔNG TÍNH VÀO CỔNG
+Trên bản chưa sửa, lớp này hỏng hay lỗi là đương nhiên (chưa có ocr.NHO_KIN, ocr.xep, mc.sao_luu.ocr_lop, truoc_chep chưa trả (chữ, bỏ)...).
+Đây là đầu ra 'HỎNG TRƯỚC KHI SỬA' của các bài nghiệm thu US2, US3, FR-010, FR-011, CHK027, CHK028, CHK031, CHK034, tệp lạ, T039.
+Lúc chạy: 2026-11-23 19:09:46 +0700
+Worktree: /c/Users/CUONG/orca/workspaces/dau-nao/ocr-nho-sao-luu
+Nhánh: de-xuat/ocr-nho-sao-luu
+HEAD: e68baa233847320b89f0cf3a8a89e5b15a293a07 (commit chỉ kiểm thử T010, nền da37f48)
+git status --short (rỗng là sạch): []
+Python: Python 3.13.14
+Môi trường: PYTHONUTF8=1 chỉ để đầu ra tiếng Việt ghi ra tệp không bị thoát ký tự.
+----- đầu ra (stdout và stderr) -----
+EFC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 2860 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+EFC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 32652 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+EC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 12080 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 544 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FEC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 27748 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+EC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 35792 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+EC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 21460 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 28352 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 30508 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 29720 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 34732 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 24148 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 28032 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FC:\Users\CUONG\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1140: ResourceWarning: subprocess 10092 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FF
+======================================================================
+ERROR: test_chk027_ngan_kin_hong_thi_doi_ten_khong_xoa (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_chk027_ngan_kin_hong_thi_doi_ten_khong_xoa)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 600, in test_chk027_ngan_kin_hong_thi_doi_ten_khong_xoa
+    kin = ocr.NHO_KIN
+          ^^^^^^^^^^^
+AttributeError: module 'thienkhu.ocr' has no attribute 'NHO_KIN'
+
+======================================================================
+ERROR: test_chk034_chi_tao_ngan_kin_khi_can (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_chk034_chi_tao_ngan_kin_khi_can)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 587, in test_chk034_chi_tao_ngan_kin_khi_can
+    kin = ocr.NHO_KIN
+          ^^^^^^^^^^^
+AttributeError: module 'thienkhu.ocr' has no attribute 'NHO_KIN'
+
+======================================================================
+ERROR: test_fr010_ngan_kin_khong_rong_hon_cho_hom_nay (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_fr010_ngan_kin_khong_rong_hon_cho_hom_nay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 513, in test_fr010_ngan_kin_khong_rong_hon_cho_hom_nay
+    kin = ocr.NHO_KIN
+          ^^^^^^^^^^^
+AttributeError: module 'thienkhu.ocr' has no attribute 'NHO_KIN'
+
+======================================================================
+ERROR: test_t039_a_ban_chep_co_mot_cho_ten_bi_mat_thi_chu_o_ngan_kin (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_t039_a_ban_chep_co_mot_cho_ten_bi_mat_thi_chu_o_ngan_kin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 815, in test_t039_a_ban_chep_co_mot_cho_ten_bi_mat_thi_chu_o_ngan_kin
+    self.assertEqual(self.kin_doc(k), (d, 3))
+                     ~~~~~~~~~~~~^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 392, in kin_doc
+    p = ocr.NHO_KIN
+        ^^^^^^^^^^^
+AttributeError: module 'thienkhu.ocr' has no attribute 'NHO_KIN'
+
+======================================================================
+ERROR: test_t039_b_ban_chep_moi_cho_duoc_chep_thi_chu_o_ngan_chung (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_t039_b_ban_chep_moi_cho_duoc_chep_thi_chu_o_ngan_chung)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 821, in test_t039_b_ban_chep_moi_cho_duoc_chep_thi_chu_o_ngan_chung
+    self.assertIsNone(self.kin_doc(k))
+                      ~~~~~~~~~~~~^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 392, in kin_doc
+    p = ocr.NHO_KIN
+        ^^^^^^^^^^^
+AttributeError: module 'thienkhu.ocr' has no attribute 'NHO_KIN'
+
+======================================================================
+ERROR: test_t039_c_ban_chep_khong_co_trong_so_thi_chu_o_ngan_kin (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_t039_c_ban_chep_khong_co_trong_so_thi_chu_o_ngan_kin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 825, in test_t039_c_ban_chep_khong_co_trong_so_thi_chu_o_ngan_kin
+    self.assertEqual(self.kin_doc(k), (d, 3))
+                     ~~~~~~~~~~~~^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 392, in kin_doc
+    p = ocr.NHO_KIN
+        ^^^^^^^^^^^
+AttributeError: module 'thienkhu.ocr' has no attribute 'NHO_KIN'
+
+======================================================================
+FAIL: test_chk031_truoc_chep_khong_bao_gio_nem_loi (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_chk031_truoc_chep_khong_bao_gio_nem_loi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 578, in test_chk031_truoc_chep_khong_bao_gio_nem_loi
+    kiem('ocr_lop ném lỗi')
+    ~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 573, in kiem
+    self.assertIsInstance(kq, tuple, ca)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (2 tài liệu)' is not an instance of <class 'tuple'> : ocr_lop ném lỗi
+
+======================================================================
+FAIL: test_chua_co_so_thi_bo_ca_thu_muc_nho_den_khi_co_so (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_chua_co_so_thi_bo_ca_thu_muc_nho_den_khi_co_so)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 775, in test_chua_co_so_thi_bo_ca_thu_muc_nho_den_khi_co_so
+    self.assertIsInstance(kq, tuple)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: 'chưa có sổ mục lục' is not an instance of <class 'tuple'>
+
+======================================================================
+FAIL: test_fr011_xep_hong_thi_luot_bo_ca_thu_muc_nho_va_bao (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_fr011_xep_hong_thi_luot_bo_ca_thu_muc_nho_va_bao)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 550, in test_fr011_xep_hong_thi_luot_bo_ca_thu_muc_nho_va_bao
+    self.assertIsInstance(kq, tuple)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (3 tài liệu)' is not an instance of <class 'tuple'>
+
+======================================================================
+FAIL: test_nho_trong_hay_chua_co_thi_khong_lam_gi (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_nho_trong_hay_chua_co_thi_khong_lam_gi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 750, in test_nho_trong_hay_chua_co_thi_khong_lam_gi
+    self.assertIsInstance(kq, tuple, ca)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+AssertionError: 'chưa có sổ mục lục' is not an instance of <class 'tuple'> : chưa có thư mục nhớ
+
+======================================================================
+FAIL: test_t039_d_luot_chep_dung_o_ca_hai_noi (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_t039_d_luot_chep_dung_o_ca_hai_noi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 832, in test_t039_d_luot_chep_dung_o_ca_hai_noi
+    self.khong_mang(st, {'bản chép có chỗ tên bí mật': ca['a'][:2], 'bản chép không có trong sổ': ca['c'][:2]})
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 406, in khong_mang
+    self.assertEqual(hong, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: Lists differ: ["bản chép có chỗ tên bí mật: nơi nhận clo[617 chars]n']"] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+"bản chép có chỗ tên bí mật: nơi nhận cloud chép ['Luu-tru/_Drive-ban/ocr-nho/d8/d8f8d0562559f4f95b8d349f756fd4a0521c9a29abc191d5ef34573f7d7497a2-3-d1103da3.json']"
+
+Diff is 705 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_tep_la_doi_khong_duoc_thi_that_bai_thi_dong (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_tep_la_doi_khong_duoc_thi_that_bai_thi_dong)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 716, in test_tep_la_doi_khong_duoc_thi_that_bai_thi_dong
+    self.assertIsInstance(kq, tuple)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (2 tài liệu)' is not an instance of <class 'tuple'>
+
+======================================================================
+FAIL: test_tep_la_doi_sang_cho_xoa_khong_xoa (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_tep_la_doi_sang_cho_xoa_khong_xoa)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 677, in test_tep_la_doi_sang_cho_xoa_khong_xoa
+    self.assertIsInstance(kq, tuple)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: 'đã chụp sổ mục lục (2 tài liệu)' is not an instance of <class 'tuple'>
+
+======================================================================
+FAIL: test_us2_1_2_doc_sau_ban_sua_kho_mat_va_ten_bi_mat_khong_theo_sao_luu (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_us2_1_2_doc_sau_ban_sua_kho_mat_va_ten_bi_mat_khong_theo_sao_luu)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 448, in test_us2_1_2_doc_sau_ban_sua_kho_mat_va_ten_bi_mat_khong_theo_sao_luu
+    self.khong_mang(st, kin)
+    ~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 406, in khong_mang
+    self.assertEqual(hong, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: Lists differ: ["kho mật: nơi nhận cloud chép ['Luu-tru/_[2147 chars]n']"] != []
+
+First list contains 14 additional elements.
+First extra element 0:
+"kho mật: nơi nhận cloud chép ['Luu-tru/_Drive-ban/ocr-nho/90/900de70f41a86285517e5fe703236b461c9f146af0795128ea47e0f20833fa76-3-5587a884.json']"
+
+Diff is 2325 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_us2_3_4_doc_lai_sau_khoi_dong_lai_khong_ocr_lai (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_us2_3_4_doc_lai_sau_khoi_dong_lai_khong_ocr_lai)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 460, in test_us2_3_4_doc_lai_sau_khoi_dong_lai_khong_ocr_lai
+    self.assertIsNone(self.chung_doc(kk))
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'B7OCR AF38A4FE974D17C66182D633 TAM OHK 4-2SU 7B' is not None
+
+======================================================================
+FAIL: test_us2_5_cung_noi_dung_o_hai_cho_ap_muc_chat_hon_ca_hai_thu_tu (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_us2_5_cung_noi_dung_o_hai_cho_ap_muc_chat_hon_ca_hai_thu_tu)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 476, in test_us2_5_cung_noi_dung_o_hai_cho_ap_muc_chat_hon_ca_hai_thu_tu
+    self.assertIsNone(self.chung_doc(kx))                               # mức chặt hơn thắng: chữ rời ngăn chung ngay lúc đọc
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'B7OCR 1395492A733D0A4C1A1E5DB4 X 5-2SU 7B' is not None
+
+======================================================================
+FAIL: test_us2_6_doi_cho_doi_ten_roi_quet_lai (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_us2_6_doi_cho_doi_ten_roi_quet_lai)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 508, in test_us2_6_doi_cho_doi_ten_roi_quet_lai
+    self.khong_mang(st, {'đổi vào kho mật': (p1, d1), 'đổi tên có dấu': (p2, d2), 'đổi tên không dấu': (p3, d3)})
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 406, in khong_mang
+    self.assertEqual(hong, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: Lists differ: ["đổi vào kho mật: nơi nhận cloud chép ['L[885 chars]n']"] != []
+
+First list contains 6 additional elements.
+First extra element 0:
+"đổi vào kho mật: nơi nhận cloud chép ['Luu-tru/_Drive-ban/ocr-nho/cc/cc693b03b8cdaead864c7f5de7269108692cb507137af6a7a6b969b20c957743-3-3c7fed08.json']"
+
+Diff is 991 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_us3_1_3_tep_nho_cu_duoc_xep_o_luot_dau (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_us3_1_3_tep_nho_cu_duoc_xep_o_luot_dau)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 644, in test_us3_1_3_tep_nho_cu_duoc_xep_o_luot_dau
+    self.khong_mang(st, {'kho mật': (pm, dm), 'tên bí mật': (pb, db), 'không rõ nguồn': (None, dl)})
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 406, in khong_mang
+    self.assertEqual(hong, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: Lists differ: ["kho mật: nơi nhận cloud chép ['Luu-tru/_[855 chars]n']"] != []
+
+First list contains 6 additional elements.
+First extra element 0:
+"kho mật: nơi nhận cloud chép ['Luu-tru/_Drive-ban/ocr-nho/d9/d95e3e5e879e08c4626b24ae08931de83d8fe1988417ee251ce04cff20aaf3e4-3-f76b728c.json']"
+
+Diff is 961 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_us3_4_chi_co_lenh_copy_len_noi_nhan (test_ocr_sao_luu.NghiemThuOcrSaoLuu.test_us3_4_chi_co_lenh_copy_len_noi_nhan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 660, in test_us3_4_chi_co_lenh_copy_len_noi_nhan
+    self.khong_mang(st, {'kho mật': (pm, dm)})
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\CUONG\orca\workspaces\dau-nao\ocr-nho-sao-luu\tests\test_ocr_sao_luu.py", line 406, in khong_mang
+    self.assertEqual(hong, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: Lists differ: ["kho mật: nơi nhận cloud chép ['Luu-tru/_[247 chars]n']"] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+"kho mật: nơi nhận cloud chép ['Luu-tru/_Drive-ban/ocr-nho/e1/e125baa9ac27fe9816000e54e45b5df58d1eba225c7f3e235b495d168a948e4e-3-0c35d094.json']"
+
++ []
+- ['kho mật: nơi nhận cloud chép '
+-  "['Luu-tru/_Drive-ban/ocr-nho/e1/e125baa9ac27fe9816000e54e45b5df58d1eba225c7f3e235b495d168a948e4e-3-0c35d094.json']",
+-  'kho mật: nơi nhận ngoai chép '
+-  "['Luu-tru/_Drive-ban/ocr-nho/e1/e125baa9ac27fe9816000e54e45b5df58d1eba225c7f3e235b495d168a948e4e-3-0c35d094.json']"]
+
+----------------------------------------------------------------------
+Ran 19 tests in 1.988s
+
+FAILED (failures=13, errors=6)
+mã thoát: 1
+git status --short sau khi chạy (rỗng là sạch): []

@@ -1,0 +1,29 @@
+T005 nhóm A (B7): python van-phong/test_server.py test_loc_rclone
+Lúc chạy: 2026-11-23 18:44:44 +0700
+Worktree: C:/Users/CUONG/orca/workspaces/dau-nao/ocr-nho-sao-luu-a
+Nhánh: de-xuat/ocr-nho-sao-luu-a
+HEAD: 4f1b8b25128b2868f82e2e7161609c1a0d2c5da1 (đặt trên 792ab5ef1707d8721609683e7f5b9e89efef0818)
+git status --short (rỗng là sạch): []
+git diff --stat 792ab5e:
+ tests/loc_rclone.py      | 153 +++++++++++++++++++++++++++++++++++++++++++
+ tests/test_loc_rclone.py | 166 +++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 319 insertions(+)
+Python: Python 3.13.14
+rclone trên PATH: không có
+----- đầu ra (stdout và stderr) -----
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.054s
+
+OK
+mã thoát: 0
+----- liệt kê từng bài (cùng lệnh, -v qua unittest không có trong test_server.py nên chạy lại từng bài theo tên) -----
+LocRclone.test_1_luat_dau_tien_khop_thi_quyet: OK
+LocRclone.test_2_neo_o_goc_va_khop_duoi: OK
+LocRclone.test_3_ky_tu_dai_dien: OK
+LocRclone.test_3_thoat_ten_co_ky_tu_dac_biet: OK
+LocRclone.test_4_khong_phan_biet_hoa_thuong_co_dau: OK
+LocRclone.test_5_luat_thu_muc_nem_loi: OK
+LocRclone.test_doc_tep_loc_cua_viet_loc: OK
+LocRclone.test_khong_theo_loi_tat: OK
+LocRclone.test_doi_chieu_bang_phan_loai: OK
