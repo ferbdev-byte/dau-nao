@@ -1010,9 +1010,10 @@ class ThuKho(Phong):
                             try:
                                 if isinstance(p, str):
                                     p = p.replace('\\', '/')        # đường dẫn Windows: rclone chỉ so đường dẫn viết bằng /
-                                # ký tự xuống dòng sẽ thành một luật lọc mới; rclone cắt khoảng trắng hai đầu dòng nên luật sẽ khác thứ được nêu
-                                if (not isinstance(p, str) or not p or p != p.strip() or ':' in p or p[0] == '/' or '..' in p.split('/')
-                                        or any(c < ' ' for c in p)):
+                                # ký tự xuống dòng sẽ thành một luật lọc mới; rclone cắt khoảng trắng hai đầu dòng nên luật sẽ khác thứ được nêu;
+                                # rclone không chuẩn hoá mẫu nên đoạn rỗng (a//b, / cuối) hay đoạn '.' làm luật không khớp gì
+                                if (not isinstance(p, str) or not p or p != p.strip() or ':' in p or p[0] == '/'
+                                        or any(d in ('', '.', '..') for d in p.split('/')) or any(c < ' ' for c in p)):
                                     raise ValueError('bước trước lượt chép đưa ra một đường dẫn không hợp lệ; bỏ qua đường dẫn đó')
                                 bo.append(p)
                             except ValueError:
