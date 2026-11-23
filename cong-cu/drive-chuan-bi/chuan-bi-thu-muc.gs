@@ -19,6 +19,8 @@
  *   1. gỡ quyền của Gmail đó trên đúng thư mục bàn của dòng;
  *   2. chép các tệp trong thư mục bàn do Gmail đó sở hữu vào 01_LamViec_NhanSu/_LuuTru_NghiViec/<bàn> - <Gmail>: bản chép thuộc tài khoản mẹ,
  *      nhân sự không thấy. Tệp gốc giữ nguyên chỗ và chủ. Chép không hết trong một lượt thì lượt sau chép tiếp, không chép trùng.
+ *      Mỗi bản chép được so nội dung với tệp gốc (dauNoiDung_): khớp thì "đã xác minh"; loại script không đọc được nội dung, tệp quá lớn
+ *      hay đọc lỗi thì "chưa xác minh", không bao giờ tính là đã chép đủ; lệch thì là chép thiếu.
  * Không xoá, không đổi tên, không chuyển chỗ, không gỡ hay hạ quyền ngoài dòng Thu hồi đã xác nhận, không đổi chia sẻ bằng đường liên kết,
  * không sửa tệp, không đụng 02_BaoCao_DaDuyet. Thấy bất thường thì không ghi gì và báo LỖI ở dòng đó.
  * Bảng điều khiển phải là của riêng tài khoản mẹ (không chia sẻ cho ai); nếu không, script không tự làm gì.
@@ -52,6 +54,10 @@ var CAU_HINH = {
   luuTru: '_LuuTru_NghiViec',
   // Giây tối đa của một lượt chạy dành cho việc chép khi thu hồi (Google dừng một lượt ở 6 phút); còn thì lượt sau chép tiếp.
   giayChep: 240,
+  // Kiểm nội dung bản chép: tệp thường so SHA-256 các byte (tệp lớn hơn số byte này thì chưa xác minh); Google Trang tính so công thức và
+  // giá trị mọi ô (bảng nhiều hơn số ô này thì chưa xác minh).
+  toiDaBam: 50 * 1024 * 1024,
+  toiDaO: 200000,
   // Dòng có sẵn khi cài đặt. Thí điểm: chỉ bàn Cuong; mã dưới đây là thư mục máy chủ đang đọc.
   banDau: [{ ten: 'Cuong', thuMuc: '1EZ9E02pLtedUCTijMMcPHqbVEjQexSlH' }]
 };
@@ -68,6 +74,9 @@ var QUYEN_DU_ = ['OWNER', 'ORGANIZER', 'FILE_ORGANIZER', 'EDIT'];
 var QUYEN_THAP_ = ['VIEW', 'COMMENT'];
 var TEN_QUYEN_ = { EDIT: 'Người chỉnh sửa', VIEW: 'Người xem', COMMENT: 'Người nhận xét' };
 var LOI_TAT_ = 'application/vnd.google-apps.shortcut';
+var BANG_TINH_ = 'application/vnd.google-apps.spreadsheet';
+var LOAI_GOOGLE_ = { 'application/vnd.google-apps.document': 'Google Tài liệu', 'application/vnd.google-apps.presentation': 'Google Trang trình bày',
+  'application/vnd.google-apps.drawing': 'Google Bản vẽ', 'application/vnd.google-apps.form': 'Google Biểu mẫu' };
 var KY_TU_CAM_ = /[*?\[\]{}\/\\]/;
 var DANG_EMAIL_ = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var MO_TA_ = /^Bản lưu của tệp ([A-Za-z0-9_-]{10,200}) /;
@@ -220,7 +229,7 @@ function chayThuHoi_(cfg, th, dsNs, cd, loiBang, luc, het, keHoach) {
       s = chuXongTh_(d, []);
       dau.xong = true;
     } else {
-      var truoc = d.daGo ? 'ĐÃ THU HỒI QUYỀN, CHƯA CHÉP ĐỦ (' + d.daDu + '/' + d.tongTep + ' tệp có bản chép đúng cỡ). ' : '';
+      var truoc = d.daGo ? 'ĐÃ THU HỒI QUYỀN, CHƯA CHÉP ĐỦ (' + d.daDu + '/' + d.tongTep + ' tệp có bản chép đã xác minh nội dung). ' : '';
       if (!cd.tuDong) {
         s = truoc + 'CHỜ (tự động đang tắt). Khi bật sẽ: ' + d.seLam.join('; ') + '.';
         keHoach.push(cfg.trangThuHoi + ' dòng ' + r.hang + ' (' + r.ten + ', ' + thuong_(r.email) + '): ' + d.seLam.join('; '));
@@ -243,7 +252,7 @@ function chayThuHoi_(cfg, th, dsNs, cd, loiBang, luc, het, keHoach) {
             s = 'ĐANG CHÉP, CHƯA ĐỦ: ' + d2.daLam.join('; ') + '. Còn ' + d2.conLai + ' tệp chưa chép, lượt sau chép tiếp.';
           } else if (d2.thieu.length) {
             s = 'ĐÃ THU HỒI QUYỀN, CHÉP THIẾU: ' + d2.daLam.join('; ') + '. Chưa có bản chép đúng của ' + d2.thieu.length + ' tệp: ' +
-              d2.thieu.slice(0, 5).join('; ') + (d2.thieu.length > 5 ? '…' : '') + '. Lượt sau thử lại.';
+              d2.thieu.slice(0, 5).join('; ') + (d2.thieu.length > 5 ? '…' : '') + '. Lượt sau chép lại tệp chép lỗi; bản chép lệch nội dung cần người xem.';
           } else if (d2.kiemLai) {
             s = chuXongTh_(d2.sau, d2.daLam);
             dau.xong = true;
@@ -258,8 +267,16 @@ function chayThuHoi_(cfg, th, dsNs, cd, loiBang, luc, het, keHoach) {
   });
 }
 
+/** Chỉ báo "đã chép đủ" khi mọi tệp có bản chép đã xác minh nội dung; còn tệp chưa xác minh thì nói rõ, không báo an toàn. */
 function chuXongTh_(x, daLam) {
-  return (x.tongTep ? 'ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ: ' : 'ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ') + daLam.concat(x.coSan).join('; ') + '. Có thể xoá dòng này.';
+  var s = daLam.concat(x.coSan).join('; ');
+  if (!x.tongTep) return 'ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ' + s + '. Có thể xoá dòng này.';
+  if (x.chuaXM.length) {
+    return 'ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG ' + x.chuaXM.length + ' TỆP: ' + s + '. Chưa xác minh: ' +
+      x.chuaXM.slice(0, 5).join('; ') + (x.chuaXM.length > 5 ? '…' : '') +
+      '. Chưa khẳng định các bản chép này đúng nội dung: mở so với tệp gốc trước khi xoá dòng.';
+  }
+  return 'ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: ' + s + '. Có thể xoá dòng này.';
 }
 
 function choDuyet_(cfg) {
@@ -318,7 +335,7 @@ function moiKetQua_(ds) {
   var kq = { loi: [], dong: {} };
   ds.forEach(function (b) {
     kq.dong[b.hang] = { loi: [], canhBao: [], coSan: [], seLam: [], viec: 0, daLam: [], maMoi: '', kiemLai: false, conLai: 0,
-      thieu: [], tongTep: 0, daDu: 0, daGo: false, sau: null, p: null };
+      thieu: [], chuaXM: [], tongTep: 0, daDu: 0, daGo: false, sau: null, p: null };
   });
   return kq;
 }
@@ -572,7 +589,7 @@ function thuHoi_(cfg, ds, dsNs, lam, het) {
           (kq2.loi.length + d2.loi.length) + ' lỗi; lượt sau xem lại.');
       } else {
         d.kiemLai = true;
-        d.sau = { coSan: d2.coSan, tongTep: d2.tongTep };
+        d.sau = { coSan: d2.coSan, tongTep: d2.tongTep, chuaXM: d2.chuaXM };
       }
     }
   }
@@ -616,17 +633,25 @@ function kiemThuHoi_(cfg, r, root, conRoot, luu, tk, d) {
     trongBan[t.id] = true;
     var co = daChep[t.id] || [];
     if (!co.length) return true;
-    if (co.some(function (x) { return x.ban === t.co; })) return false;
-    var hong = co.filter(function (x) { return x.goc === t.co; })[0];
-    if (hong) {                          // đã chép đúng tệp này mà bản chép lệch cỡ: báo thiếu, không chép lại mỗi lượt
-      d.thieu.push('"' + t.ten + '" (bản chép ' + hong.ban + ' byte, tệp gốc ' + t.co + ' byte)');
+    // bản chép của đúng phiên bản tệp gốc đang có: cùng giờ sửa (bản chép cũ không ghi giờ sửa thì cùng cỡ)
+    var hop = co.filter(function (x) { return x.sua >= 0 ? x.sua === t.sua : x.goc === t.co; });
+    if (!hop.length) {
+      lech.push('"' + t.ten + '"');
+      return true;                       // tệp gốc đã sửa sau lần chép trước: chép thêm bản mới, giữ bản cũ
+    }
+    var tot = hop.filter(function (x) { return x.nd.indexOf('đã xác minh ') === 0; })[0];
+    if (tot) { d.daDu++; return false; }
+    var cxm = hop.filter(function (x) { return x.nd.indexOf('lệch') !== 0; })[0];
+    if (cxm) {                           // có bản chép nhưng script chưa so được nội dung: không tính là đủ
+      var ly = /^chưa xác minh \((.*)\)$/.exec(cxm.nd);
+      d.chuaXM.push('"' + t.ten + '" (' + (ly ? ly[1] : cxm.nd === 'đang kiểm' ? 'chưa kiểm xong bản chép' : 'bản chép cũ, chỉ ghi cỡ') + ')');
       return false;
     }
-    lech.push('"' + t.ten + '"');
-    return true;                         // tệp gốc đổi cỡ sau lần chép trước (đã sửa tiếp): chép thêm bản mới, giữ bản cũ
+    // chỉ có bản chép lệch nội dung: báo thiếu, không chép lại mỗi lượt
+    d.thieu.push('"' + t.ten + '" (bản chép khác nội dung tệp gốc)');
+    return false;
   });
   d.tongTep = p.tep.length;
-  d.daDu = p.tep.length - p.canChep.length - d.thieu.length;
   var moCoi = Object.keys(daChep).filter(function (id) { return !trongBan[id]; }).length;
 
   if (p.go) d.seLam.push('gỡ quyền ' + TEN_QUYEN_[p.go] + ' của ' + email + ' trên ' + ten);
@@ -636,12 +661,13 @@ function kiemThuHoi_(cfg, r, root, conRoot, luu, tk, d) {
       ' (bản chép thuộc ' + tk + ')');
   }
   if (p.tep.length) {
-    d.coSan.push(d.daDu + '/' + p.tep.length + ' tệp ' + email + ' còn sở hữu trong ' + ten + ' lúc kiểm đã có bản chép đúng cỡ trong ' + cfg.luuTru + '/' + p.tenLuu);
+    d.coSan.push(d.daDu + '/' + p.tep.length + ' tệp ' + email + ' còn sở hữu trong ' + ten + ' lúc kiểm có bản chép đã xác minh nội dung trong ' +
+      cfg.luuTru + '/' + p.tenLuu + (d.chuaXM.length ? ', ' + d.chuaXM.length + ' tệp có bản chép chưa xác minh nội dung' : ''));
   } else {
     d.coSan.push(email + ' không sở hữu tệp nào còn trong ' + ten + ' lúc kiểm');
   }
   if (moCoi) d.coSan.push('còn ' + moCoi + ' bản chép của tệp nay không còn trong bàn (bị xoá hay chuyển sau khi chép)');
-  if (lech.length) d.canhBao.push(lech.length + ' tệp đổi cỡ sau lần chép trước (' + lech.slice(0, 5).join(', ') + '): chép thêm bản mới, giữ bản cũ.');
+  if (lech.length) d.canhBao.push(lech.length + ' tệp gốc đã sửa sau lần chép trước (' + lech.slice(0, 5).join(', ') + '): chép thêm bản mới, giữ bản cũ.');
   if (p.tep.length) {
     d.canhBao.push('Tệp gốc vẫn thuộc ' + email + ': Gmail thường không chuyển chủ hộ được, họ vẫn mở, sửa hay xoá được tệp gốc; công ty chỉ có bản chép.');
   }
@@ -658,7 +684,7 @@ function tepCua_(f, email, duong, ra, dem) {
   while (it.hasNext()) {
     var t = it.next();
     if (t.getMimeType() === LOI_TAT_) continue;
-    ra.push({ tep: t, id: t.getId(), ten: t.getName(), co: t.getSize(), duong: duong });
+    ra.push({ tep: t, id: t.getId(), ten: t.getName(), co: t.getSize(), sua: t.getLastUpdated().getTime(), duong: duong });
   }
   con_(f).forEach(function (c) {
     if (chu_(c) === email) dem.thuMuc++;
@@ -666,17 +692,58 @@ function tepCua_(f, email, duong, ra, dem) {
   });
 }
 
-/** Chỉ đọc. {mã tệp gốc: [{goc: cỡ tệp gốc lúc chép, ban: cỡ bản chép}]} của các bản lưu (mã ghi trong mô tả bản chép) trong cây thư mục g. */
+/** Chỉ đọc. {mã tệp gốc: [{goc: cỡ tệp gốc lúc chép, sua: giờ sửa tệp gốc lúc chép (-1: bản chép cũ không ghi), nd: kết quả so nội dung,
+ *  ban: cỡ bản chép}]} của các bản lưu (mã ghi trong mô tả bản chép) trong cây thư mục g. */
 function daChep_(g, ra) {
   var it = g.getFiles();
   while (it.hasNext()) {
     var t = it.next();
     if (t.isTrashed()) continue;
-    var m = MO_TA_.exec(String(t.getDescription() || ''));
-    var cg = /cỡ gốc (\d+) byte/.exec(String(t.getDescription() || ''));
-    if (m) (ra[m[1]] = ra[m[1]] || []).push({ goc: cg ? Number(cg[1]) : -1, ban: t.getSize() });
+    var mo = String(t.getDescription() || '');
+    var m = MO_TA_.exec(mo), cg = /cỡ gốc (\d+) byte/.exec(mo), su = /; sửa lúc (\d+);/.exec(mo), nd = /; nội dung: ([^;]*);/.exec(mo);
+    if (m) (ra[m[1]] = ra[m[1]] || []).push({ goc: cg ? Number(cg[1]) : -1, sua: su ? Number(su[1]) : -1, nd: nd ? nd[1] : '', ban: t.getSize() });
   }
   con_(g).forEach(function (c) { daChep_(c, ra); });
+}
+
+/** Chỉ đọc. Dấu nội dung để so tệp gốc với bản chép: SHA-256 các byte (tệp thường, tối đa cfg.toiDaBam byte), hay SHA-256 công thức (ô có
+ *  công thức) và giá trị (ô còn lại) mọi ô của mọi trang (Google Trang tính). Loại script không đọc được nội dung để so (Google Tài liệu,
+ *  Trang trình bày, Bản vẽ...: script chỉ có quyền Drive và Bảng tính), tệp quá lớn hay đọc lỗi: dau rỗng kèm lý do. */
+function dauNoiDung_(f, cfg) {
+  try {
+    var mime = String(f.getMimeType());
+    if (mime === BANG_TINH_) {
+      var ds = SpreadsheetApp.openById(f.getId()).getSheets(), phan = [], o = 0;
+      for (var i = 0; i < ds.length; i++) {
+        var v = ds[i].getDataRange();
+        o += v.getNumRows() * v.getNumColumns();
+        if (o > cfg.toiDaO) return { dau: '', ly: 'Google Trang tính hơn ' + cfg.toiDaO + ' ô' };
+        var gt = v.getValues(), ct = v.getFormulas();
+        phan.push([ds[i].getName(), gt.map(function (h, r) { return h.map(function (x, c) { return ct[r][c] ? ['=', ct[r][c]] : x; }); })]);
+      }
+      return { dau: 'bang:' + bam_(JSON.stringify(phan)), ly: '' };
+    }
+    if (mime.indexOf('application/vnd.google-apps.') === 0) {
+      return { dau: '', ly: (LOAI_GOOGLE_[mime] || 'tệp Google') + ', script không đọc được nội dung để so' };
+    }
+    if (f.getSize() > cfg.toiDaBam) return { dau: '', ly: 'tệp lớn hơn ' + Math.round(cfg.toiDaBam / 1048576) + ' MB' };
+    return { dau: 'sha256:' + bam_(f.getBlob().getBytes()), ly: '' };
+  } catch (e) {
+    return { dau: '', ly: 'không đọc được nội dung: ' + String((e && e.message) || e).replace(/[;()]/g, ',') };
+  }
+}
+
+function bam_(x) {
+  var b = typeof x === 'string' ? Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, x, Utilities.Charset.UTF_8)
+    : Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, x);
+  var s = '';
+  for (var i = 0; i < b.length; i++) s += ('0' + ((b[i] + 256) % 256).toString(16)).slice(-2);
+  return s;
+}
+
+/** Mô tả của bản chép: mã và cỡ, giờ sửa tệp gốc lúc chép, kết quả so nội dung (không có dấu ;). */
+function moTaBan_(t, email, ngay, nd) {
+  return 'Bản lưu của tệp ' + t.id + ' (cỡ gốc ' + t.co + ' byte; sửa lúc ' + t.sua + '; nội dung: ' + nd + '; chủ cũ ' + email + '; chép ngày ' + ngay + ').';
 }
 
 /** Gỡ quyền trước (ngăn hỏng thêm), rồi chép tệp của họ đến khi hết giờ của lượt. */
@@ -689,21 +756,26 @@ function lamThuHoi_(cfg, root, p, d, het) {
   var luu = p.luu || root.createFolder(cfg.luuTru);
   var dich = p.luuBan || luu.createFolder(p.tenLuu);
   var ngay = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
-  var bo = {}, chep = 0;
+  var bo = {}, chep = 0, chuaXM = 0;
   for (var i = 0; i < p.canChep.length; i++) {
     if (new Date().getTime() >= het) { d.conLai = p.canChep.length - i; break; }
     var t = p.canChep[i];
     try {
+      var g = dauNoiDung_(t.tep, cfg);                 // đọc tệp gốc trước khi chép
       var ban = t.tep.makeCopy(t.ten, thuMucCon_(dich, t.duong, bo));
-      ban.setDescription('Bản lưu của tệp ' + t.id + ' (cỡ gốc ' + t.co + ' byte, chủ cũ ' + p.email + ', chép ngày ' + ngay + ').');
-      var co = ban.getSize();
-      if (co === t.co) chep++;
-      else d.thieu.push('"' + t.ten + '" (bản chép ' + co + ' byte, tệp gốc ' + t.co + ' byte)');
+      ban.setDescription(moTaBan_(t, p.email, ngay, 'đang kiểm'));   // ghi mã tệp gốc ngay: lượt bị ngắt cũng không chép trùng
+      var b = g.dau ? dauNoiDung_(ban, cfg) : { dau: '', ly: g.ly };
+      var nd = !g.dau || !b.dau ? 'chưa xác minh (' + (g.ly || b.ly) + ')' : g.dau === b.dau ? 'đã xác minh ' + g.dau : 'lệch tệp gốc';
+      ban.setDescription(moTaBan_(t, p.email, ngay, nd));
+      if (g.dau && b.dau && g.dau === b.dau) chep++;
+      else if (g.dau && b.dau) d.thieu.push('"' + t.ten + '" (bản chép khác nội dung tệp gốc)');
+      else { chuaXM++; d.chuaXM.push('"' + t.ten + '" (' + (g.ly || b.ly) + ')'); }
     } catch (e) {
       d.thieu.push('"' + t.ten + '" (' + ((e && e.message) || e) + ')');
     }
   }
-  d.daLam.push('đã chép ' + chep + '/' + p.canChep.length + ' tệp do ' + p.email + ' sở hữu vào ' + root.getName() + '/' + cfg.luuTru + '/' + p.tenLuu);
+  d.daLam.push('đã chép ' + (chep + chuaXM) + '/' + p.canChep.length + ' tệp do ' + p.email + ' sở hữu vào ' + root.getName() + '/' + cfg.luuTru + '/' +
+    p.tenLuu + ' (' + chep + ' tệp đã xác minh nội dung' + (chuaXM ? ', ' + chuaXM + ' tệp chưa xác minh' : '') + ')');
 }
 
 /** Chỉ gọi từ dòng Thu hồi đã xác nhận, trên đúng thư mục bàn của dòng đó. */

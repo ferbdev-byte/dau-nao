@@ -51,9 +51,10 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
 | `ĐÃ LÀM: …` | Vừa ghi lên Drive |
 | `ĐỦ: …` | Đủ thư mục và quyền, không còn việc |
 | `ĐANG CHÉP, CHƯA ĐỦ: …` | (Thu hồi) Đã gỡ quyền, chép chưa hết tệp trong một lượt; còn n tệp, lượt sau chép tiếp |
-| `ĐÃ THU HỒI QUYỀN, CHÉP THIẾU: …` | (Thu hồi) Đã gỡ quyền, nhưng có tệp chép lỗi hay bản chép khác cỡ tệp gốc (ví dụ Google Biểu mẫu không chép được); dòng nêu tên từng tệp. Lượt sau thử lại |
-| `ĐÃ THU HỒI QUYỀN, CHƯA CHÉP ĐỦ (x/y tệp có bản chép đúng cỡ). …` | (Thu hồi) Đứng trước một trạng thái chờ khác: quyền đã gỡ ở lượt trước, phần chép chưa đủ |
-| `ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ: …` | (Thu hồi) Gmail không còn quyền trên bàn, mọi tệp họ còn sở hữu trong bàn lúc kiểm đã có bản chép đúng cỡ. Có thể xoá dòng |
+| `ĐÃ THU HỒI QUYỀN, CHÉP THIẾU: …` | (Thu hồi) Đã gỡ quyền, nhưng có tệp chép lỗi (ví dụ Google Biểu mẫu không chép được) hay bản chép khác nội dung tệp gốc; dòng nêu tên từng tệp. Tệp chép lỗi thì lượt sau chép lại; bản chép lệch nội dung cần người xem |
+| `ĐÃ THU HỒI QUYỀN, CHƯA CHÉP ĐỦ (x/y tệp có bản chép đã xác minh nội dung). …` | (Thu hồi) Đứng trước một trạng thái chờ khác: quyền đã gỡ ở lượt trước, phần chép chưa đủ |
+| `ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: …` | (Thu hồi) Gmail không còn quyền trên bàn, mọi tệp họ còn sở hữu trong bàn lúc kiểm có bản chép đã so khớp nội dung với tệp gốc. Có thể xoá dòng |
+| `ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG n TỆP: …` | (Thu hồi) Mọi tệp đã có bản chép, nhưng n tệp script không so được nội dung (dòng nêu tên và lý do). Không phải "đã chép đủ": mở so các tệp đó với tệp gốc trước khi xoá dòng |
 | `ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: …` | (Thu hồi) Gmail không còn quyền, và không sở hữu tệp nào còn trong bàn lúc kiểm. Có thể xoá dòng |
 | `ĐÃ LÀM, CHƯA KIỂM LẠI ĐƯỢC: …` | (Thu hồi) Đã làm nhưng lần đọc lại ngay sau đó hỏng; lượt sau kiểm lại |
 | `LỖI: …` | Dòng này dừng, không ghi gì; các dòng khác vẫn chạy |
@@ -70,9 +71,19 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
   hướng dẫn thêm lối tắt khi dịch vụ Drive API nâng cao đã bật trong dự án).
 - **Thu hồi (trang Thu hồi):** chỉ khi Gmail đã gõ lại đúng, không còn ở trang Nhân sự, và dòng không đổi trong thời gian chờ. Script gỡ quyền
   của Gmail đó trên đúng thư mục bàn của dòng, rồi chép các tệp trong bàn do Gmail đó sở hữu (không tính lối tắt, tệp trong Thùng rác) vào
-  `01_LamViec_NhanSu/_LuuTru_NghiViec/<bàn> - <Gmail>`, giữ đường dẫn ngăn. Bản chép thuộc tài khoản mẹ; mô tả của bản chép ghi mã tệp gốc và
-  cỡ tệp gốc nên chạy lại không chép trùng, và tệp gốc sửa sau khi chép thì được chép lại. Mỗi tệp chỉ tính là đã chép khi bản chép cùng cỡ với
-  tệp gốc. Tệp gốc giữ nguyên chỗ và chủ. Gmail còn quyền ở bàn khác thì chỉ báo; Gmail có quyền trên `01_LamViec_NhanSu`
+  `01_LamViec_NhanSu/_LuuTru_NghiViec/<bàn> - <Gmail>`, giữ đường dẫn ngăn. Bản chép thuộc tài khoản mẹ; mô tả của bản chép ghi mã tệp gốc, giờ
+  sửa tệp gốc và kết quả so nội dung, nên chạy lại không chép trùng, và tệp gốc sửa sau khi chép thì được chép thêm bản mới. Tệp gốc giữ nguyên
+  chỗ và chủ. Cùng cỡ không đủ để tính là đã chép; mỗi bản chép được so nội dung với tệp gốc theo loại tệp:
+
+  | Loại tệp | Cách so | Kết quả |
+  |---|---|---|
+  | Tệp thường (Word, Excel, PDF, ảnh...) đến 50 MB | SHA-256 toàn bộ byte của tệp gốc và bản chép | khớp: đã xác minh; lệch: chép thiếu |
+  | Google Trang tính đến 200.000 ô | SHA-256 tên trang, công thức (ô có công thức) và giá trị (ô còn lại) mọi ô | khớp: đã xác minh; lệch: chép thiếu |
+  | Google Tài liệu, Trang trình bày, Bản vẽ và loại Google khác | Không so được: script chỉ có quyền Drive và Bảng tính, không có quyền đọc nội dung các loại này | chưa xác minh |
+  | Tệp thường trên 50 MB, Trang tính trên 200.000 ô, đọc lỗi | Không so | chưa xác minh |
+
+  Tệp "chưa xác minh" không bao giờ được tính vào "đã chép đủ". Muốn so được Google Tài liệu và Trang trình bày thì script cần thêm quyền đọc
+  các loại đó (người điều hành duyệt lại quyền khi triển khai); hiện chưa thêm. Gmail còn quyền ở bàn khác thì chỉ báo; Gmail có quyền trên `01_LamViec_NhanSu`
   thì dừng (gỡ tay). Không đặt tên bàn là `_LuuTru_NghiViec`.
 - **Không làm:** xoá, đổi tên, chuyển chỗ; gỡ hay hạ quyền ngoài dòng Thu hồi đã xác nhận (bỏ Gmail khỏi trang Nhân sự không thu hồi quyền);
   đổi chia sẻ bằng đường liên kết; sửa tệp; đụng tới `02_BaoCao_DaDuyet`.
@@ -84,7 +95,7 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
   - Gmail đã có quyền trên `01_LamViec_NhanSu`, thư mục cha, hay thư mục bàn khác;
   - ngăn trùng tên hay tên gần giống.
 
-Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (52 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
+Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (53 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
 `tests/test_drive_chuan_bi.py` gọi bộ kiểm này. Drive giả từ chối mọi hàm nằm ngoài danh sách được dùng.
 
 ## Hai phần quyền tách nhau
