@@ -164,6 +164,17 @@ class _NganTam:
     def hong(self):
         return glob.glob(glob.escape(self.kin) + '-hong-*')
 
+    # Nội dung lạ của một tệp nhớ đúng tên (contracts/ocr-nho.md mục xep, NS-2): không đọc ra được một mục ghi được vào ngăn kín.
+    NOI_DUNG_LA = {'số trang vô cực': '{"chu": "X", "da": 1e999}',
+                   'số trang quá lớn cho SQLite': '{"chu": "X", "da": 99999999999999999999999999}',
+                   'chữ có nửa cặp thay thế': '{"chu": "A\\ud800B", "da": 3}',
+                   'số trang NaN': '{"chu": "X", "da": NaN}',
+                   'JSON là danh sách': '[1, 2]',
+                   'tệp rỗng': '',
+                   'số trang là chữ': '{"chu": "X", "da": "ba"}',
+                   'thiếu chu': '{"da": 3}',
+                   'thiếu da': '{"chu": "X"}'}
+
 
 class OcrHaiNgan(_NganTam, unittest.TestCase):
     """Đọc OCR với hai ngăn nhớ: chữ của tài liệu kín chỉ nằm ở bộ nhớ và ngăn kín, không bao giờ ở ngăn chung."""
@@ -431,20 +442,34 @@ class OcrHaiNgan(_NganTam, unittest.TestCase):
         self.assertEqual(ocr.doc_kem(p), ('', 3))                             # chữ rỗng cũng được nhớ: không OCR lại
         self.assertEqual(self.lan(), 1)
 
-    def test_tai_lieu_kin_co_tep_chung_khong_ghi_kin_duoc_thi_nhu_ban_goc_khong_nem_loi(self):
-        ocr = self.ocr                                                        # review vòng 1, NS-2: tệp chung đúng tên mà nội dung lạ
-        ca = (('{"chu": "SO TRANG LON", "da": 99999999999999999999999999}', ('SO TRANG LON', 99999999999999999999999999)),
-              ('{"chu": "A\\ud800B", "da": 3}', ('A\ud800B', 3)))
-        for i, (nd, mong) in enumerate(ca):
-            p = self.anh('kin-tep-chung-la-%d.png' % i, 'tep chung la %d' % i)
-            k = self.khoa(p)
-            viet(os.path.join(self.nho, k[:2], k + '.json'), nd)
-            self.assertEqual(ocr.doc_kem(p), mong, nd)                       # như bản gốc: dùng chữ đã nhớ, không ném lỗi, không OCR lại
-            self.assertIsNone(self.kin_doc(k), nd)                           # không ghi kín được: tệp chung để nguyên cho bước xếp
-            self.assertIn(k[:2] + '/' + k + '.json', self.chung(), nd)
-        self.assertEqual(self.lan(), 0)
-        self.assertEqual(ocr.xep(lambda k: False)['xoa_hong'], 2)             # bước xếp coi là tệp hỏng và gỡ khỏi ngăn chung
-        self.assertEqual(self.chung(), {})
+    def test_tep_chung_dung_ten_noi_dung_la_thi_doc_kem_coi_nhu_chua_nho(self):
+        ocr = self.ocr                                                        # T043: contracts/ocr-nho.md mục xep (NS-2), lúc đọc coi như chưa nhớ
+        da_doc = []
+        for i, (ca, nd) in enumerate(self.NOI_DUNG_LA.items()):
+            for loai in ('thuong', 'kin'):
+                noi = 'noi dung la %d %s' % (i, loai)
+                p = self.anh('%s-tep-chung-la-%d.png' % (loai, i), noi)
+                k = self.khoa(p)
+                viet(os.path.join(self.nho, k[:2], k + '.json'), nd)
+                truoc = self.lan()
+                try:
+                    kq = ocr.doc_kem(p)
+                except Exception as e:
+                    self.fail('%s, %s: doc_kem ném %s: %s' % (ca, loai, type(e).__name__, e))
+                self.assertEqual(kq, (self.dau(noi), 3), (ca, loai))         # coi như chưa nhớ: hỏi thợ, trả chữ thợ đọc, không trả chữ trong tệp lạ
+                self.assertEqual(self.lan(), truoc + 1, (ca, loai))
+                tep = self.chung().get(k[:2] + '/' + k + '.json')
+                if loai == 'thuong':
+                    self.assertEqual(json.loads(tep.decode('utf-8')), {'chu': self.dau(noi), 'da': 3}, ca)   # tài liệu thường: nhớ lại ở ngăn chung
+                else:
+                    self.assertIsNone(tep, ca)                                # tài liệu kín: chữ ở ngăn kín, tệp chung lạ được gỡ
+                    self.assertEqual(self.kin_doc(k), (self.dau(noi), 3), ca)
+                    self.khong_o_chung(self.dau(noi))
+                da_doc.append((p, self.dau(noi)))
+        ocr._nho.clear()                                                      # như khởi động lại: chữ vừa nhớ dùng được, không OCR lại
+        truoc = self.lan()
+        self.assertEqual([ocr.doc_kem(p) for p, _ in da_doc], [(chu, 3) for _, chu in da_doc])
+        self.assertEqual(self.lan(), truoc)
 
     def test_ghi_ngan_kin_loi_luc_doc_thi_chi_o_bo_nho(self):
         ocr = self.ocr
@@ -768,14 +793,6 @@ class OcrXepNganChung(_NganTam, unittest.TestCase):
         self.assertEqual(os.listdir(os.path.dirname(self.kin)), [])
 
     # --- tệp nhớ đúng tên mà nội dung không đúng dạng (review vòng 1, NS-2) ---
-
-    NOI_DUNG_LA = {'số trang vô cực': '{"chu": "X", "da": 1e999}',
-                   'số trang quá lớn cho SQLite': '{"chu": "X", "da": 99999999999999999999999999}',
-                   'chữ có nửa cặp thay thế': '{"chu": "A\\ud800B", "da": 3}',
-                   'số trang NaN': '{"chu": "X", "da": NaN}',
-                   'JSON là danh sách': '[1, 2]',
-                   'tệp rỗng': '',
-                   'số trang là chữ': '{"chu": "X", "da": "ba"}'}
 
     def test_xep_tep_nho_noi_dung_khong_dung_dang_la_tep_hong(self):
         ocr = self.ocr
