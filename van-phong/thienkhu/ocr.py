@@ -201,14 +201,27 @@ def _nho_ghi(k, x, dia=True, kin=False):
             pass
 
 
-def _chung_doc(k):
-    """(chữ, số trang) của khoá k ở ngăn chung, hay None (chưa có, hay tệp không đọc ra được)."""
+def _nho_hop_le(b):
+    """(chữ, số trang) từ nội dung một tệp nhớ, hay None khi nội dung lạ, tức không đọc ra được một mục ghi được vào ngăn kín: JSON hỏng hay sai
+    dạng (không phải đối tượng, thiếu chu hay da, tệp rỗng), số trang không phải số nguyên vừa SQLite (vô cực, NaN, quá lớn, chuỗi chữ), chữ không
+    mã hoá được UTF-8 (contracts/ocr-nho.md mục xep, NS-2). Đường đọc và bước xếp dùng chung một nghĩa "đọc được" này."""
     try:
-        with open(os.path.join(NHO, k[:2], k + '.json'), encoding='utf-8') as f:
-            j = json.load(f)
-        return (str(j['chu']), int(j['da']))
-    except (OSError, ValueError, KeyError, TypeError):
+        j = json.loads(b.decode('utf-8'))
+        x = (str(j['chu']), int(j['da']))
+        x[0].encode('utf-8')
+    except (ValueError, KeyError, TypeError, ArithmeticError):
         return None
+    return x if -(1 << 63) <= x[1] < (1 << 63) else None
+
+
+def _chung_doc(k):
+    """(chữ, số trang) của khoá k ở ngăn chung, hay None: chưa có, không mở được, hay nội dung lạ (coi như chưa nhớ, không ném lỗi)."""
+    try:
+        with open(os.path.join(NHO, k[:2], k + '.json'), 'rb') as f:
+            b = f.read()
+    except OSError:
+        return None
+    return _nho_hop_le(b)
 
 
 def _chung_xoa(k):
@@ -361,18 +374,11 @@ def _liet_ke():
 
 
 def _tep_nho_doc(p):
-    """(chữ, số trang) trong một tệp nhớ; None khi tệp hỏng, tức không đọc ra được một mục ghi được vào ngăn kín: JSON hỏng hay sai dạng, số
-    trang không phải số nguyên vừa SQLite (vô cực, NaN, quá lớn), chữ không mã hoá được UTF-8. Tệp mang đúng mẫu tên nên vẫn là tệp nhớ, không
-    phải tệp lạ (data-model.md 2a). Không mở được tệp thì ném OSError (không coi là hỏng, không xoá)."""
+    """(chữ, số trang) trong một tệp nhớ; None khi tệp hỏng (nội dung lạ, xem _nho_hop_le). Tệp mang đúng mẫu tên nên vẫn là tệp nhớ, không phải
+    tệp lạ (data-model.md 2a). Không mở được tệp thì ném OSError (không coi là hỏng, không xoá)."""
     with open(p, 'rb') as f:
         b = f.read()
-    try:
-        j = json.loads(b.decode('utf-8'))
-        x = (str(j['chu']), int(j['da']))
-        x[0].encode('utf-8')
-    except (ValueError, KeyError, TypeError, ArithmeticError):
-        return None
-    return x if -(1 << 63) <= x[1] < (1 << 63) else None
+    return _nho_hop_le(b)
 
 
 def co_muc():
