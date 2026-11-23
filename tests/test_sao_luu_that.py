@@ -45,13 +45,15 @@ NGHIEP_VU = ('Nhan-vien/An/Hop dong 01.docx', 'Nhan-vien/An/Ke-toan/so-quy-11.xl
              'Nhan-vien/An/_hop-thu/trang-thai/claude-1.json', 'Nhan-vien/An/_ky-nang/bao-gia/SKILL.md', 'Nhan-vien/An/Hop dong [02] {b}.docx',
              'Chung/Kien-thuc/quy-trinh.md', 'Chung/Claude/vai/thu-ky/VAI.md', 'Chung/Claude/ky-nang/so-quy/SKILL.md', 'Chung/Claude/trang-thai.json',
              'Chung/Claude/CLAUDE.md', 'Chung/Claude/tram.py', 'Luu-tru/_Drive/Cong ty/HĐ mua bán phế liệu.docx', 'Luu-tru/_Ke-toan/An/so.xlsx',
+             'Luu-tru/_Drive-ban/ocr-nho/ab/' + 'ab' + '0' * 62 + '-3-0a1b2c3d.json',       # chữ nhớ OCR của tài liệu thường: được chép
              'DIEU-LE.md', 'SO-TAY.md', '_MausBot/CLAUDE.md', '_DAU-NAO/Nhat-ky/su-kien-2026-11.jsonl', '_DAU-NAO/Nhat-ky/ke-hoach/kh1.json',
              '_DAU-NAO/Nhat-ky/quyet-dinh.jsonl', '_DAU-NAO/Nhat-ky/an-giang.json', '_DAU-NAO/Bao-cao/Bao-cao-2026-11-20.md', '_DAU-NAO/cau-hinh.json',
              '_DAU-NAO/doi-hinh.md', '.claude/settings.json', 'Nhan-vien/An/.claude/settings.json')     # settings.json: hàng rào quyền của Claude trong kho
 CHI_O_NGOAI = ('Luu-tru/Mat/hop-dong-rieng.pdf', 'Nhan-vien/An/_hop-thu/tai-khoan/0001.json', 'Nhan-vien/An/_hop-thu/mat-khau/0001.json')
 TAI_TAO = ('Chung/Claude/tram/Tram.exe', 'Chung/Claude/tram/phien-ban.json', 'Chung/Claude/cong-cu/rclone.exe', 'Chung/Claude/cong-cu/rclone.json',
            'Nhan-vien/An/_hop-thu/cap-nhat/Tram.exe', '_DAU-NAO/van-phong/server.py', '_DAU-NAO/app/ocr-vi/x.py', '_DAU-NAO/.git/HEAD',
-           '_DAU-NAO/Nhat-ky/muc-luc.db', 'Nhan-vien/An/.claude/settings.local.json', 'Nhan-vien/An/.claude/skills/bao-gia/SKILL.md',
+           '_DAU-NAO/Nhat-ky/muc-luc.db', '_DAU-NAO/Nhat-ky/muc-luc.db-ocr', '_DAU-NAO/Nhat-ky/muc-luc.db-ocr-hong-20261123-000000',  # ngăn kín chữ OCR
+           'Nhan-vien/An/.claude/settings.local.json', 'Nhan-vien/An/.claude/skills/bao-gia/SKILL.md',
            '.claude/skills/so-quy/SKILL.md')
 BI_MAT = ('Nhan-vien/An/Mật Khẩu/gmail.txt', 'Nhan-vien/An/MẬT-KHẨU ngân hàng.txt', 'Nhan-vien/An/mat_khau.txt', 'Nhan-vien/An/TOKEN.TXT',
           'Nhan-vien/An/Cookies.json', 'Nhan-vien/An/sepay.KHOA', 'Nhan-vien/An/Private Key.pem', 'Chung/rclone.conf', 'Chung/id_ed25519',
