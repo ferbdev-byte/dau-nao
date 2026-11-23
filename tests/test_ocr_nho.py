@@ -347,6 +347,21 @@ class OcrHaiNgan(_NganTam, unittest.TestCase):
         self.assertEqual(ocr.doc_kem(p), ('', 3))                             # chữ rỗng cũng được nhớ: không OCR lại
         self.assertEqual(self.lan(), 1)
 
+    def test_tai_lieu_kin_co_tep_chung_khong_ghi_kin_duoc_thi_nhu_ban_goc_khong_nem_loi(self):
+        ocr = self.ocr                                                        # review vòng 1, NS-2: tệp chung đúng tên mà nội dung lạ
+        ca = (('{"chu": "SO TRANG LON", "da": 99999999999999999999999999}', ('SO TRANG LON', 99999999999999999999999999)),
+              ('{"chu": "A\\ud800B", "da": 3}', ('A\ud800B', 3)))
+        for i, (nd, mong) in enumerate(ca):
+            p = self.anh('kin-tep-chung-la-%d.png' % i, 'tep chung la %d' % i)
+            k = self.khoa(p)
+            viet(os.path.join(self.nho, k[:2], k + '.json'), nd)
+            self.assertEqual(ocr.doc_kem(p), mong, nd)                       # như bản gốc: dùng chữ đã nhớ, không ném lỗi, không OCR lại
+            self.assertIsNone(self.kin_doc(k), nd)                           # không ghi kín được: tệp chung để nguyên cho bước xếp
+            self.assertIn(k[:2] + '/' + k + '.json', self.chung(), nd)
+        self.assertEqual(self.lan(), 0)
+        self.assertEqual(ocr.xep(lambda k: False)['xoa_hong'], 2)             # bước xếp coi là tệp hỏng và gỡ khỏi ngăn chung
+        self.assertEqual(self.chung(), {})
+
     def test_ghi_ngan_kin_loi_luc_doc_thi_chi_o_bo_nho(self):
         ocr = self.ocr
         chan = os.path.join(self.d, 'khong-phai-thu-muc')
@@ -645,3 +660,95 @@ class OcrXepNganChung(_NganTam, unittest.TestCase):
         self.assertEqual(goi, [])
         self.assertFalse(os.path.exists(noi))
         self.assertEqual(os.listdir(os.path.dirname(self.kin)), [])
+
+    # --- tệp nhớ đúng tên mà nội dung không đúng dạng (review vòng 1, NS-2) ---
+
+    NOI_DUNG_LA = {'số trang vô cực': '{"chu": "X", "da": 1e999}',
+                   'số trang quá lớn cho SQLite': '{"chu": "X", "da": 99999999999999999999999999}',
+                   'chữ có nửa cặp thay thế': '{"chu": "A\\ud800B", "da": 3}',
+                   'số trang NaN': '{"chu": "X", "da": NaN}',
+                   'JSON là danh sách': '[1, 2]',
+                   'tệp rỗng': '',
+                   'số trang là chữ': '{"chu": "X", "da": "ba"}'}
+
+    def test_xep_tep_nho_noi_dung_khong_dung_dang_la_tep_hong(self):
+        ocr = self.ocr
+        for ca, nd in self.NOI_DUNG_LA.items():
+            k = self.khoa_moi()
+            self.dat(k[:2] + '/' + k + '.json', nd)
+        truoc = self.chung()
+        self.assertEqual(ocr.xep(lambda k: True), dict(self.RONG, giu=len(truoc)))   # được giữ: để nguyên
+        self.assertEqual(self.chung(), truoc)
+        kq = ocr.xep(lambda k: False)                 # tên đúng mẫu nên là tệp nhớ; không đọc ra được mục ghi kín được thì là tệp hỏng: xoá, không ném lỗi
+        self.assertEqual(kq, dict(self.RONG, xoa_hong=len(truoc)))
+        self.assertEqual(self.chung(), {})
+        self.assertEqual(os.listdir(os.path.dirname(self.kin)), [])
+
+    # --- không theo lối tắt (review vòng 1, NS-3) ---
+
+    def ngoai_kho(self, ten, dau):
+        """Một thư mục ngoài NHO chứa một tệp mang đúng mẫu tên tệp nhớ. Trả về (thư mục, {tên tệp: nội dung})."""
+        g = os.path.join(self.d, ten)
+        k = self.khoa_moi(dau)
+        nd = json.dumps({'chu': 'CHU NGOAI QUA LOI TAT ' + ten.upper(), 'da': 3}).encode('utf-8')
+        os.makedirs(g)
+        with open(os.path.join(g, k + '.json'), 'wb') as f:
+            f.write(nd)
+        return g, {k + '.json': nd}
+
+    def kiem_loi_tat(self, lien_ket, ngoai, la_mong):
+        """lien_ket: {mục tính từ NHO: hàm kiểm mục đó vẫn là lối tắt}; ngoai: [(thư mục ngoài, nội dung)]. xep không đi theo lối tắt nào."""
+        ocr = self.ocr
+        kt = self.khoa_moi('ef')
+        self.dat_chung(kt, 'TEP NHO THAT PHAI CHUYEN')
+        mo = self.theo_doi_mo()
+        self.assertTrue(ocr.co_muc())
+        kq = ocr.xep(lambda k: False)
+        self.assertEqual(sorted(kq.pop('la')), sorted(la_mong))           # lối tắt là tệp lạ, một mục, không đi vào trong
+        self.assertEqual(kq, {'giu': 0, 'chuyen': 1, 'xoa_hong': 0, 'da_doi': 0})
+        for g, nd in ngoai:
+            self.assertEqual(self.tep_trong(g), nd)                          # tệp ngoài NHO không bị chuyển, xoá hay đổi
+            for ten in nd:
+                self.assertIsNone(self.kin_doc(ten[:-len('.json')]))
+        self.assertEqual(self.kin_doc(kt), ('TEP NHO THAT PHAI CHUYEN', 3))
+        cam = [os.path.normcase(os.path.abspath(g)) for g, _ in ngoai] + [os.path.normcase(os.path.join(self.nho, *r.split('/'))) for r in lien_ket]
+        self.assertEqual([p for p in mo if any(p == c or p.startswith(c + os.sep) for c in cam)], [])   # không mở tệp nào qua lối tắt
+        noi = os.path.join(self.d, 'Cho-xoa', 'ocr-nho-la-loi-tat')
+        kq = ocr.xep(lambda k: False, noi)
+        self.assertEqual(kq['da_doi'], len(la_mong))
+        for rel, con_la_loi_tat in lien_ket.items():
+            self.assertFalse(os.path.lexists(os.path.join(self.nho, *rel.split('/'))), rel)
+            self.assertTrue(con_la_loi_tat(os.path.join(noi, *rel.split('/'))), rel)   # dời chính lối tắt, không dời thứ nó trỏ tới
+        for g, nd in ngoai:
+            self.assertEqual(self.tep_trong(g), nd)
+
+    def test_xep_khong_theo_junction(self):
+        if os.name != 'nt':
+            self.skipTest('junction chỉ có trên Windows')
+        try:
+            import _winapi
+            tao = _winapi.CreateJunction
+        except (ImportError, AttributeError):
+            self.skipTest('bản Python này không tạo được junction (_winapi.CreateJunction)')
+        g1, nd1 = self.ngoai_kho('ngoai-junction-goc', 'ab')
+        g2, nd2 = self.ngoai_kho('ngoai-junction-con', 'cd')
+        os.makedirs(os.path.join(self.nho, 'cd'))
+        try:
+            tao(g1, os.path.join(self.nho, 'ab'))                            # junction mang tên 2 ký tự ở gốc NHO, trỏ ra ngoài
+            tao(g2, os.path.join(self.nho, 'cd', 'lien-ket'))                # junction nằm trong một thư mục 2 ký tự thật
+        except OSError as e:
+            self.skipTest('máy này không tạo được junction: %s' % e)
+        la_junction = getattr(os.path, 'isjunction', None) or (lambda p: os.path.isdir(p) and os.path.realpath(p) != os.path.abspath(p))
+        self.kiem_loi_tat({'ab': la_junction, 'cd/lien-ket': la_junction}, [(g1, nd1), (g2, nd2)], ['ab', 'cd/lien-ket'])
+
+    def test_xep_khong_theo_symlink(self):
+        g1, nd1 = self.ngoai_kho('ngoai-symlink-goc', 'ab')
+        g2, nd2 = self.ngoai_kho('ngoai-symlink-tep', 'cd')
+        k2 = next(iter(nd2))
+        os.makedirs(os.path.join(self.nho, 'cd'))
+        try:
+            os.symlink(g1, os.path.join(self.nho, 'ab'), target_is_directory=True)   # symlink thư mục mang tên 2 ký tự
+            os.symlink(os.path.join(g2, k2), os.path.join(self.nho, 'cd', k2))       # symlink tệp mang đúng mẫu tên tệp nhớ
+        except (OSError, NotImplementedError) as e:
+            self.skipTest('máy này không cho tạo symlink (Windows cần quyền quản trị hay Developer Mode): %s' % e)
+        self.kiem_loi_tat({'ab': os.path.islink, 'cd/' + k2: os.path.islink}, [(g1, nd1), (g2, nd2)], ['ab', 'cd/' + k2])
