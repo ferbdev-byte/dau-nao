@@ -444,6 +444,7 @@ class HoiClaudeTrenTrang(_QuyenSach):
 
     def setUp(self):
         super().setUp()
+        dang_nhap_quan_tri(self)                  # Hỏi tài liệu Drive chỉ dành cho quản trị viên có phiên (xét ở máy chủ, test_khai_thac)
         import subprocess as sp
         self.sp = sp
         self.cu = (srv.KHO, srv.TL_DB, srv.CLAUDE, srv.AI_FILE, srv.dau_nao_nghi, dict(srv.AI), sp.run, os.environ.get('DAUNAO_TRI_THUC'))

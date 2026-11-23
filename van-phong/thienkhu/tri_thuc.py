@@ -305,11 +305,23 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None):
         khoa = ma or os.path.normcase(d['duong'])
         if khoa not in [x[0] for x in ho]:
             ho.append((khoa, d, ma))
+    muc, da = bang_chung_ho(kho, k, ho, nguoi, n)
+    if ket is not None:                       # tài liệu khớp mà không xét vì đã đủ n tài liệu: báo cho người hỏi, không lặng lẽ bỏ
+        ket['con'] = sum(1 for khoa, d, ma in ho if khoa not in da and any(duoc_ban(nguoi, d, v, k.chu) for v in k.ban(d, ma)))
+        ket['het'] = len(ds) >= 8
+    return muc
+
+
+def bang_chung_ho(kho, k, ho, nguoi=None, n=TOI_DA_HO_SO, so_ban=None):
+    """Dựng mục bằng chứng cho các tài liệu đã chọn ho [(khoá, dòng sổ, File ID)] (k: _Kho của lần hỏi), như bang_chung: các phiên bản người hỏi
+    được đọc, bản đã duyệt trùng nội dung, các phiên bản khác của bản đã duyệt đó. Dùng chung cho câu hỏi (bang_chung) và cho tài liệu người điều
+    hành chọn để so sánh (thienkhu/khai_thac.py). so_ban: chỉ lấy chừng ấy phiên bản gần nhất của mỗi tài liệu (None: như câu hỏi, TOI_DA_BAN).
+    Trả về (muc, tập khoá tài liệu đã xét)."""
     muc, da, ban_duyet, so_ho_so, kem = [], set(), {}, 0, []
     for khoa, d, ma in ho:
         if so_ho_so >= n or khoa in da or k.la_duyet(d, ma):
             continue                          # bản đã duyệt không chép từ file làm việc nào người hỏi đọc được: xét ở lượt sau
-        bs = [v for v in k.ban(d, ma) if duoc_ban(nguoi, d, v, k.chu)]
+        bs = [v for v in k.ban(d, ma) if duoc_ban(nguoi, d, v, k.chu)][-(so_ban or TOI_DA_BAN):]
         if not bs:
             continue
         so_ho_so += 1
@@ -359,7 +371,7 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None):
     for khoa, d, ma in ho:                    # bản đã duyệt không trùng phiên bản nào ở trên: một tài liệu riêng
         if so_ho_so >= n or khoa in da or not k.la_duyet(d, ma):
             continue
-        bs = [v for v in k.ban(d, ma) if duoc_ban(nguoi, d, v, k.chu)]
+        bs = [v for v in k.ban(d, ma) if duoc_ban(nguoi, d, v, k.chu)][-(so_ban or TOI_DA_BAN):]
         if not bs:
             continue
         so_ho_so += 1
@@ -368,10 +380,7 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None):
         for v in bs:
             truoc = _muc(kho, len(muc) + 1, d, v, truoc, nguoi)
             muc.append(truoc)
-    if ket is not None:                       # tài liệu khớp mà không xét vì đã đủ n tài liệu: báo cho người hỏi, không lặng lẽ bỏ
-        ket['con'] = sum(1 for khoa, d, ma in ho if khoa not in da and any(duoc_ban(nguoi, d, v, k.chu) for v in k.ban(d, ma)))
-        ket['het'] = len(ds) >= 8
-    return muc
+    return muc, da
 
 
 def chu_bang_chung(muc):
