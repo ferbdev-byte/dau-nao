@@ -4,7 +4,7 @@ specs/001-ocr-nho-sao-luu/contracts/truoc-chep.md mục 1.
 - truoc() trả chuỗi: như cũ, chữ vào trường truoc của mỗi lượt, cắt 200 ký tự.
 - truoc() trả (chuỗi, [đường dẫn tính từ gốc kho]): mỗi đường dẫn thêm hai luật bỏ vào bộ lọc của mọi nơi nhận, trước luật phạm vi;
   người điều hành nhận lời có số mục và chuỗi đầy đủ; đường dẫn không hợp lệ (kể cả có khoảng trắng ở đầu hay cuối) bị bỏ qua và ghi lỗi;
-  dấu \\ được đổi thành / trước khi kiểm (review vòng 1, NS-1, NS-2).
+  dấu \\ được đổi thành / trước khi kiểm (review vòng 1, NS-1, NS-2); đoạn rỗng hay đoạn '.' là không hợp lệ (review vòng 2, NS-4).
 - truoc() ném lỗi: như cũ. Lượt vẫn đạt hay hỏng theo mã thoát của rclone.
 truoc() ở đây là bản giả trả đúng kiểu của hợp đồng; truoc_chep() của máy chủ kiểm ở tệp khác.
 rclone được giả lập: không chạy rclone thật, không gọi mạng. Chạy riêng: python van-phong/test_server.py test_sao_luu_truoc"""
@@ -171,6 +171,17 @@ class TruocLuotChep(unittest.TestCase):
             self.assertEqual(sorted(self.dau_loc(tk, key)), sorted(['- /' + NHO_REL, '- /' + NHO_REL + '/**', mau, mau + '/**']), key)
         self.assertEqual(len(self.st['loi']), len(sai))                          # sau khi đổi vẫn kiểm '..', ':', dấu đầu
         self.assertEqual(self.st['nhan'], ['Sao lưu: ' + LOI_BAO % (2, 'chữ trước lượt')])
+
+    def test_doan_rong_hay_doan_cham_bi_bo_qua(self):
+        # rclone so mẫu theo từng ký tự, không chuẩn hoá: '- /./a', '- /a//b' không khớp gì, thứ được nêu vẫn bị chép (review vòng 2, NS-4)
+        sai = ['./' + NHO_REL, '.\\Luu-tru\\_Drive-ban\\ocr-nho', 'Luu-tru/./_Drive-ban/ocr-nho', 'Luu-tru//_Drive-ban/ocr-nho',
+               'Luu-tru\\\\_Drive-ban\\ocr-nho', '.', 'a/.', NHO_REL + '/', 'Luu-tru\\_Drive-ban\\ocr-nho\\']
+        hop_le = [NHO_REL, 'Nhan-vien/An/.claude', 'a.b/...']                 # tên bắt đầu hay chỉ gồm dấu chấm (không phải '.', '..') vẫn nhận
+        tk = self.luot(lambda: ('chữ trước lượt', sai + hop_le))
+        for key in NOI:
+            self.assertEqual(sorted(self.dau_loc(tk, key)), sorted(x for p in hop_le for x in ('- /' + p, '- /' + p + '/**')), key)
+        self.assertEqual(len(self.st['loi']), len(sai))
+        self.assertEqual(self.st['nhan'], ['Sao lưu: ' + LOI_BAO % (len(hop_le), 'chữ trước lượt')])   # phần tử bị bỏ qua không tính
 
     def test_duong_dan_duoc_thoat_ky_tu_dac_biet_cua_mau(self):
         tk = self.luot(lambda: ('chữ trước lượt', ['Chung/x [1] {a}*?.json']))
