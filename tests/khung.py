@@ -79,6 +79,7 @@ tai_khoan.VONG = 100000   # kiểm thử băm ít vòng cho nhanh; bản thật 
 srv.AO = os.path.join(TMP, 'khong-co-ao.exe')  # không bao giờ gọi Agent Orchestrator thật
 srv.KN_BAT = False     # sổ kinh nghiệm tắt trong các kiểm thử khác, để lời giao việc của chúng không đổi; lớp KinhNghiem tự bật
 srv.BEAT = os.path.join(TMP, 'canh-gac.beat')
+srv.TIN_HIEU_SONG = os.path.join(TMP, 'tin-hieu-song.json')   # tình trạng tín hiệu sống thử nằm trong thư mục tạm, không đọc tệp thật trong van-phong
 srv.backup_targets = lambda: (None, False, None)  # không bao giờ chạy sao lưu thật trong lúc kiểm thử
 mc.sao_luu.THU_KHO.nhat_ky = os.path.join(TMP, 'rclone', 'backup.log')            # nhật ký và dấu lượt đang chạy của kiểm thử nằm trong thư mục tạm,
 mc.sao_luu.THU_KHO.tep_chay = os.path.join(TMP, 'rclone', 'sao-luu.dang-chay')     # không đụng tới lượt sao lưu thật đang chạy trên máy host
