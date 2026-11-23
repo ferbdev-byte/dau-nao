@@ -553,8 +553,8 @@ class SaoLuu(unittest.TestCase):
         self.assertEqual(thu['sua_sau'], 1)
         self.assertNotIn('sua_sau', thu['toan_bo'])
         self.assertTrue(thu['dat'] and tk.thu_dat('cloud'))                                  # vẫn đạt như cũ
-        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh, 1 tệp sửa sau lúc lượt '
-                      'sao lưu bắt đầu nên chưa so mã băm (lượt sau chép bản mới))', chu)
+        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh, tối đa 1 tệp sửa sau lúc '
+                      'lượt sao lưu bắt đầu nên chưa so mã băm (đếm cả tệp bộ lọc vốn không chép))', chu)
         self.assertNotIn('Hop dong', chu)                                                   # không tên tệp
         cu = {k: v for k, v in thu.items() if k != 'sua_sau'}                               # sổ cũ chưa có khoá: đọc vẫn chạy, không nêu
         self.assertNotIn('sửa sau lúc lượt', tk._chu_thu(cu))
@@ -592,6 +592,50 @@ class SaoLuu(unittest.TestCase):
         bc = tk.bao_cao(self.tt())
         self.assertTrue(bc.endswith('; sao lưu tự động đang tắt'), bc)
         self.assertNotIn('lịch đêm', bc)                                                    # tự động tắt: câu cuối đã nói
+
+    def test_bao_cao_sang_qua_phong_bao_cao_khong_mat_trang_thai_thu_khoi_phuc(self):
+        """Báo cáo ngày cắt mỗi dòng ở 300 ký tự (thu_ky.soan). Trường hợp xấu nhất: Google Drive chưa xác minh và lượt gần nhất hỏng vì mất quyền
+        (kèm gợi ý chế độ Testing), ổ ngoài chưa xác minh, sao lưu tự động đang bật. Sau khi cắt, trạng thái thử khôi phục của cả hai nơi vẫn còn;
+        lý do hỏng dài thì có thể bị cắt. Thẻ trên trang lấy cùng chữ đó từ trạng thái (khoá thu_chu)."""
+        from thienkhu.phong.thu_ky import ThuKy
+        tk = self.tao()
+        self.st['dich'] = ('rclone.exe', True, ('E:\\', 'SAOLUU'))
+
+        def thu(key, kiem):
+            self.st['kiem'] = kiem
+            n = len(self.st['bao'])
+            tk.thu_khoi_phuc(key)
+            self.cho(n + 1)
+        tk.sao_luu()
+        self.cho()
+        thu('cloud', '')
+        tk.dat_tu_dong(True)
+        thu('cloud', self.KIEM_CHI_CO)
+        thu('ngoai', self.KIEM_CHI_CO)
+        tk.so['noi_luc'] = time.time() - 7 * 86400                                          # mất quyền quanh ngày thứ 7: thêm gợi ý Testing
+        self.st['ma']['cloud'] = 1
+        self.st['log']['cloud'] = '2026/11/23 22:00:05 CRITICAL: Failed to create file system for "saoluu-ma:Kho": oauth2: cannot fetch token\n'
+        n = len(self.st['bao'])
+        tk.sao_luu()
+        self.cho(n + 1)
+        t = self.tt()
+        self.assertTrue(t['tu_dong'] and t['dich']['cloud']['hong_gan_nhat'])
+        self.assertEqual([t['dich'][k]['thu_chu'] for k in ('cloud', 'ngoai')], ['thử khôi phục chưa xác minh'] * 2)
+        dong = tk.bao_cao(t)
+        self.assertGreater(len(dong), 300)                                                    # đúng là dòng dài, sẽ bị cắt
+        self.assertIn('Testing', dong)
+        ky = ThuKy(self.goc, self.kho, 'Công ty thử', human=lambda n: str(n), nhay_cam=lambda n: False, sact={})
+        s = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': [], 'started': time.time(), 'models': []}
+        bc = ky.soan(datetime.datetime.now(), False, s, [], {'he_thong': [dong], 'phong': []})
+        sl = [x for x in bc.splitlines() if x.startswith('- Sao lưu:')]
+        self.assertEqual(len(sl), 1)
+        self.assertLessEqual(len(sl[0]), 302)
+        for noi in ('Google Drive', 'ổ ngoài'):
+            self.assertIn('%s chép xong ' % noi, sl[0])
+            self.assertRegex(sl[0], noi + r' chép xong [^;]*, thử khôi phục chưa xác minh, chưa tính là có bản sao lưu, lịch đêm không chép ra đây')
+        self.assertEqual(sl[0].count('chưa xác minh'), 2)
+        self.assertNotIn('Google Drive đạt', sl[0])
+        self.assertIn('; Google Drive hỏng ', sl[0])                                         # lý do hỏng đứng sau cùng
 
     def test_luot_con_chay_tu_truoc_khi_khoi_dong_lai(self):
         song = [True]

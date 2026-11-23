@@ -270,6 +270,15 @@ def ly_do_chua_xac_minh(n):
 XU_LY_CHUA_XAC_MINH = 'cách xử lý: docs\\SO-TAY-SU-CO.md, mục Sao lưu báo hỏng, quá hạn hay thử khôi phục không đạt'
 
 
+THU_CHU = {'chua-xac-minh': 'thử khôi phục chưa xác minh', 'khong-dat': 'thử khôi phục không đạt',
+           'dat': 'chưa thử khôi phục lại sau lần nối lại'}
+
+
+def chu_thu_noi(thu_dat, thu_kq):
+    """Trạng thái thử khôi phục của một nơi nhận chưa thử khôi phục đạt, cho dòng báo cáo sáng và thẻ trên trang. '' khi đã đạt."""
+    return '' if thu_dat else THU_CHU.get(thu_kq, 'chưa thử khôi phục')
+
+
 def ket_qua_thu(thu):
     """Kết quả một lần thử khôi phục: 'dat', 'chua-xac-minh' hay 'khong-dat'. Chỉ 'dat' khi sổ ghi đạt và mọi tệp trong phạm vi kiểm toàn bộ
     đã so mã băm. Bản ghi cũ (trước khi có khoá ket_qua) ghi đạt mà còn tệp chỉ so được cỡ thì là chưa xác minh, không tính là đạt."""
@@ -566,10 +575,11 @@ class ThuKho(Phong):
         nl = float(self.so.get('noi_luc') or 0)
         if key == 'cloud' and hong and hong.get('loai') == 'quyen' and nl and 6 * 86400 <= hong['ket_thuc'] - nl <= 9 * 86400:
             loi += GOI_Y_TESTING
-        thu = self._gan_nhat('thu', key)
+        thu, thu_dat = self._gan_nhat('thu', key), self.thu_dat(key)
+        thu_kq = ket_qua_thu(thu) if thu else ''
         return {'nhan': NHAN[key], 'ok': ok['ket_thuc'] if ok else None, 'chep': ok.get('chep', 0) if ok else 0, 'kiem': ok.get('kiem') if ok else None,
                 'loi': hong['ket_thuc'] if hong else None, 'chu_loi': loi, 'hong_gan_nhat': bool(moi and not moi.get('dat')),
-                'thu_dat': self.thu_dat(key), 'thu_kq': ket_qua_thu(thu) if thu else '', 'lich': bool(self.so['tu_dong']) and self.thu_dat(key),
+                'thu_dat': thu_dat, 'thu_kq': thu_kq, 'thu_chu': chu_thu_noi(thu_dat, thu_kq), 'lich': bool(self.so['tu_dong']) and thu_dat,
                 'qua_han': bool(ok) and now - ok['ket_thuc'] > self.QUA_HAN, 'giu_lai': (moi or {}).get('giu_lai', 0)}
 
     def _chu_thu(self, t):
@@ -589,7 +599,7 @@ class ThuKho(Phong):
                 ', %d %s' % (tb[k], ten) for k, ten in (('lech', 'tệp lệch'), ('thieu', 'tệp thiếu')) if tb.get(k))
         sau = t.get('sua_sau')
         if isinstance(sau, int) and sau > 0:          # ngoài phép so, không tính vào điều kiện đạt: nói ra, không giấu
-            chu += ', %d tệp sửa sau lúc lượt sao lưu bắt đầu nên chưa so mã băm (lượt sau chép bản mới)' % sau
+            chu += ', tối đa %d tệp sửa sau lúc lượt sao lưu bắt đầu nên chưa so mã băm (đếm cả tệp bộ lọc vốn không chép)' % sau
         chu += ')'
         ly_do = list(t.get('ly_do') or [])
         if kk and ly_do_chua_xac_minh(kk) not in ly_do:      # bản ghi cũ: sổ ghi đạt mà còn tệp chỉ so được cỡ
@@ -1239,8 +1249,11 @@ class ThuKho(Phong):
             return 'Sao lưu: chưa cài rclone, kho chưa được sao lưu'
         if not dich:
             return 'Sao lưu: chưa có nơi nhận' + ('; đã nối Google Drive nhưng chưa có khoá mã hoá' if tt.get('ma_tt') == 'thieu' else '')
-        return 'Sao lưu: ' + '; '.join(self._bao_cao_noi(d, tt.get('tu_dong')) for d in dich.values()) \
-            + ('' if tt.get('tu_dong') else '; sao lưu tự động đang tắt')
+        # Báo cáo ngày cắt mỗi dòng ở 300 ký tự (phòng Báo Cáo): trạng thái của mọi nơi nhận đứng trước, lý do hỏng (có thể dài) đứng cuối cùng.
+        ds = list(dich.values())
+        return 'Sao lưu: ' + '; '.join(self._bao_cao_noi(d, tt.get('tu_dong')) for d in ds) \
+            + ('' if tt.get('tu_dong') else '; sao lưu tự động đang tắt') \
+            + ''.join('; %s hỏng %s: %s' % (d['nhan'], gio_ngay(d['loi']), d['chu_loi']) for d in ds if d.get('hong_gan_nhat'))
 
     @staticmethod
     def _bao_cao_noi(d, tu_dong):
@@ -1249,11 +1262,7 @@ class ThuKho(Phong):
         if d.get('thu_dat') or not d.get('ok'):
             chu = '%s %s' % (d['nhan'], ('đạt ' + gio_ngay(d['ok'])) if d.get('ok') else 'chưa có lượt đạt')
         else:
-            thu = {'chua-xac-minh': 'thử khôi phục chưa xác minh', 'khong-dat': 'thử khôi phục không đạt',
-                   'dat': 'chưa thử khôi phục lại sau lần nối lại'}.get(d.get('thu_kq'), 'chưa thử khôi phục')
-            chu = '%s chép xong %s, %s, chưa tính là có bản sao lưu' % (d['nhan'], gio_ngay(d['ok']), thu)
-        if d.get('hong_gan_nhat'):
-            chu += ', hỏng ' + gio_ngay(d['loi']) + ': ' + d['chu_loi']
+            chu = '%s chép xong %s, %s, chưa tính là có bản sao lưu' % (d['nhan'], gio_ngay(d['ok']), chu_thu_noi(False, d.get('thu_kq')))
         if tu_dong and not d.get('lich'):
             chu += ', lịch đêm không chép ra đây'
         return chu
