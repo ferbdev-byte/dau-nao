@@ -3959,6 +3959,14 @@ function veHq(rd){
   if(!tramOn){const o=$('org'),m=/^(Công Ty)\s+(.+)$/i.exec(ORG),d=$('desk-ten'),md=document.querySelector('.nav-chan .mode');   /* thương hiệu hai dòng và dòng tình hình ở chân thanh bên, như bản thiết kế */
     if(TC){if(o&&m&&o.textContent!==m[2]){o.textContent=m[2];o.title=ORG}}else if(o&&m&&!o.querySelector('br'))o.innerHTML=esc(m[1])+'<br>'+esc(m[2]);if(d&&d.textContent!=='AI Agent Company')d.textContent='AI Agent Company';
     if(md){let e=$('hq-on');if(!e){e=document.createElement('small');e.id='hq-on';md.insertBefore(e,md.children[1]||null)}const c=muc==='ok'?'Hệ thống ổn định':muc==='warn'?'Có việc cần để ý':'Có việc cần xử lý';if(e.textContent!==c)e.textContent=c}}}
+/* tín hiệu sống trên thẻ Máy chủ (chỉ bản trực tiếp không công khai, còn kết nối): một câu theo tt, rồi câu lần gửi gần nhất.
+   Máy chủ chỉ trả tình trạng và lời thường (ly_do, loi), không bao giờ trả địa chỉ; không có LIVE.tin_hieu_song thì thẻ như cũ. */
+function tshThe(m){const t=LIVE.tin_hieu_song;if(!t||typeof t!=='object'||Array.isArray(t))return m;
+  const B={bat:'Tín hiệu sống: bật.',tat:t.ly_do?'Tín hiệu sống: tắt ('+t.ly_do+').':'Tín hiệu sống: tắt.','chua-chay':'Tín hiệu sống: chưa chạy, cần chạy lại lính canh.',
+      'gui-loi':'Tín hiệu sống: bật, chưa gửi được lần nào.','chua-biet':'Tín hiệu sống: chưa biết.'},l=t.lan_cuoi;
+  if(!Object.prototype.hasOwnProperty.call(B,t.tt))return m;const dau=B[t.tt];
+  const lan=l&&typeof l==='object'&&typeof l.luc==='number'?'Lần gửi gần nhất'+(l.loai==='hong'?' (báo hỏng)':'')+' '+ago(l.luc)+': '+(l.duoc?'được.':l.loi?'lỗi, '+l.loi+'.':'lỗi.'):t.tt==='bat'?'Chưa gửi lần nào.':'';
+  m.s+=dau+(lan?' '+lan:'');if((t.tt==='chua-chay'||t.tt==='gui-loi')&&m.c==='ok')m.c='warn';return m}
 function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
   const who={k:'Người và AI',g:on+'/'+ROOMS.length+(live?' kết nối':' trong ca'),v:on+'/'+ROOMS.length+(live?' nhân viên đang kết nối':' người trong ca'),s:(cl?cl+' trợ lý AI đang làm việc':'chưa trợ lý AI nào đang làm')+', '+mr+'/'+MODELS.length+' AI sẵn sàng',c:on?'ok':'warn'};
@@ -3971,8 +3979,8 @@ function updStats(){
       {k:'Sao lưu',g:b.running?'Đang chạy':b.last?ago(b.last):'Chưa có',v:b.running?'Đang sao lưu':b.last?'Gần nhất '+ago(b.last):'Chưa sao lưu lần nào',s:'ổ đĩa còn trống '+fmtB(k.free),c:b.running?'ok':!b.last?'bad':LS.backup&&LS.backup.st==='ready'?'ok':'warn'},
       who,
       connLost?{k:'Máy chủ',g:'Mất kết nối',v:'Mất kết nối',s:'đang thử nối lại',c:'bad'}:
-      {k:'Máy chủ',g:LIVE.guard?'Bình thường':'Thiếu lính canh',v:LIVE.guard?'Hoạt động bình thường':'Đang chạy, chưa có lính canh',s:'chạy liên tục '+dur(LIVE.now-LIVE.started)+'. ',c:LIVE.guard?'ok':'warn',
-       act:u.ok&&u.behind?'Cập nhật ngay, có '+u.behind+' thay đổi mới':'Kiểm tra cập nhật'}];
+      tshThe({k:'Máy chủ',g:LIVE.guard?'Bình thường':'Thiếu lính canh',v:LIVE.guard?'Hoạt động bình thường':'Đang chạy, chưa có lính canh',s:'chạy liên tục '+dur(LIVE.now-LIVE.started)+'. ',c:LIVE.guard?'ok':'warn',
+       act:u.ok&&u.behind?'Cập nhật ngay, có '+u.behind+' thay đổi mới':'Kiểm tra cập nhật'})];
   }else{const no=sim.filedTotal-sim.backed,p=pending();
     rd=[{k:'Hồ sơ',g:sim.filedTotal+' hồ sơ',v:sim.filedTotal+' hồ sơ trong kho',s:'hôm nay thêm '+sim.filedToday+(p?', '+p+' đang bay về':''),c:'ok'},
       {k:'Sao lưu',g:sim.backed+'/'+sim.filedTotal,v:sim.backed+'/'+sim.filedTotal+' đã lên cloud',s:'lần gần nhất lúc '+sim.lastBackup,c:no>=6?'warn':'ok'},

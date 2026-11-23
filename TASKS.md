@@ -27,6 +27,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
   - `agents/kiem-duyet.md` nói "sáu quy tắc bắt buộc trong `CLAUDE.md`"; `RULES.md` đã gộp vào nên nay là mười ba.
 - [ ] (Không bắt buộc) Cho CI lưu ảnh từng thẻ giao diện mỗi PR: trong `.github/workflows/kiem-thu.yml`, bước `Kiem thu` thêm `ANH_GIAO_DIEN: anh` vào `env`; ngay sau bước đó thêm bước `- uses: actions/upload-artifact@v4` với `if: always()` và `with:` gồm `name: anh-giao-dien`, `path: anh`. Máy không tự sửa được file workflow. — Ai: chủ
 - [ ] B7: xong phần mã trên nhánh `de-xuat/ocr-nho-sao-luu` (chữ OCR đã nhớ của tài liệu sao lưu không chép thì không đi theo bản sao lưu); triển khai lên Host và chạy với rclone thật CHƯA XÁC MINH: trên máy có rclone chạy `python van-phong\test_server.py test_sao_luu_that` và `python cong-cu\dien-tap-phuc-hoi.py`, rồi ghi vào mục Đã chứng minh của `docs/PHUC-HOI-HOST.md`. — Ai: chủ (đặt rclone, triển khai), Claude (chạy kiểm)
+- [ ] Tín hiệu sống (B8, nhánh `de-xuat/tin-hieu-song`, chưa gộp; CHƯA XÁC MINH trên máy host): sau khi bản này lên máy host, tự đặt khoá `tin_hieu_song_url` (địa chỉ ping lấy trên dịch vụ canh ngoài) bằng Notepad trong `%APPDATA%\TrungTam\cau-hinh.json`, không đặt trong `C:\Kho\_DAU-NAO\cau-hinh.json`; rồi chạy lại lính canh một lần (từ Explorer hoặc đăng xuất rồi đăng nhập lại Windows, không từ cửa sổ của ứng dụng Claude). Làm theo `docs/HUONG-DAN-TIN-HIEU-SONG.md`; xong thì thẻ "Máy chủ" hiện "Tín hiệu sống: bật." và trang dịch vụ ngoài thấy lần gửi. — Ai: chủ
 
 ## Tiếp theo (máy làm được)
 

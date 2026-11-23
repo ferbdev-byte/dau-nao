@@ -8,6 +8,8 @@ __pycache__/
 *.pyc
 van-phong/canh-gac.log*
 van-phong/canh-gac.beat
+# tình trạng tín hiệu sống do lính canh ghi (kể cả tệp tạm), không chứa địa chỉ
+van-phong/tin-hieu-song.json*
 ThienKhu.exe
 app/build/
 Nhat-ky/
