@@ -222,7 +222,8 @@ def _chung_xoa(k):
 
 def _ve_kin(k, x, co_kin=False):
     """Bảo đảm chữ của khoá k nằm ở ngăn kín (co_kin: vừa thấy ở đó), rồi mới gỡ nó khỏi ngăn chung. Không ghi kín được (chưa có NHO_KIN, đang
-    khoá, đĩa hỏng) thì chữ chỉ ở bộ nhớ, tệp chung (nếu có) để nguyên cho bước xếp trước lượt chép làm lại."""
+    khoá, đĩa hỏng, hay chữ lấy từ một tệp chung có nội dung lạ mà SQLite không nhận) thì chữ chỉ ở bộ nhớ, tệp chung (nếu có) để nguyên cho bước
+    xếp trước lượt chép làm lại (bước xếp coi tệp đó là tệp hỏng)."""
     if not (NHO and NHO_KIN):
         return
     with _khoa_dia:
@@ -230,7 +231,7 @@ def _ve_kin(k, x, co_kin=False):
             if not co_kin and _kin_doc(k) is None:
                 _kin_ghi(k, x)
             _chung_xoa(k)
-        except (OSError, ValueError, sqlite3.Error):
+        except (OSError, ValueError, ArithmeticError, sqlite3.Error):
             pass
 
 
@@ -352,14 +353,18 @@ def _liet_ke():
 
 
 def _tep_nho_doc(p):
-    """(chữ, số trang) trong một tệp nhớ; None khi nội dung hỏng. Không mở được tệp thì ném OSError (không coi là hỏng, không xoá)."""
+    """(chữ, số trang) trong một tệp nhớ; None khi tệp hỏng, tức không đọc ra được một mục ghi được vào ngăn kín: JSON hỏng hay sai dạng, số
+    trang không phải số nguyên vừa SQLite (vô cực, NaN, quá lớn), chữ không mã hoá được UTF-8. Tệp mang đúng mẫu tên nên vẫn là tệp nhớ, không
+    phải tệp lạ (data-model.md 2a). Không mở được tệp thì ném OSError (không coi là hỏng, không xoá)."""
     with open(p, 'rb') as f:
         b = f.read()
     try:
         j = json.loads(b.decode('utf-8'))
-        return (str(j['chu']), int(j['da']))
-    except (ValueError, KeyError, TypeError):
+        x = (str(j['chu']), int(j['da']))
+        x[0].encode('utf-8')
+    except (ValueError, KeyError, TypeError, ArithmeticError):
         return None
+    return x if -(1 << 63) <= x[1] < (1 << 63) else None
 
 
 def co_muc():
