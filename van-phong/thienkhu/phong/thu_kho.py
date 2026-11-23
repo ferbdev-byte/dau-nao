@@ -1000,13 +1000,32 @@ class ThuKho(Phong):
         res, hong, canh = [], [], []
         try:
             os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)       # rclone không tự tạo thư mục nhật ký
-            truoc = ''
+            truoc, bo = '', []
             if self.truoc:
                 try:
-                    truoc = str(self.truoc() or '')[:200]
+                    kq = self.truoc()
+                    if isinstance(kq, tuple):       # (chữ, [đường dẫn tính từ gốc kho, viết bằng /]): lượt này không chép những gì đó
+                        kq, ds = kq
+                        for p in ds or ():
+                            try:
+                                if isinstance(p, str):
+                                    p = p.replace('\\', '/')        # đường dẫn Windows: rclone chỉ so đường dẫn viết bằng /
+                                # ký tự xuống dòng sẽ thành một luật lọc mới; rclone cắt khoảng trắng hai đầu dòng nên luật sẽ khác thứ được nêu
+                                if (not isinstance(p, str) or not p or p != p.strip() or ':' in p or p[0] == '/' or '..' in p.split('/')
+                                        or any(c < ' ' for c in p)):
+                                    raise ValueError('bước trước lượt chép đưa ra một đường dẫn không hợp lệ; bỏ qua đường dẫn đó')
+                                bo.append(p)
+                            except ValueError:
+                                self.bao_loi()
+                    truoc = str(kq or '')
                 except Exception:
                     self.bao_loi()
                     truoc = 'chưa chụp được sổ mục lục, xem server.log'
+            if bo:      # báo ngay, để lỗi về sau trong lượt không làm mất lời này; lời chỉ có số mục và chữ của bước trước lượt chép
+                canh.append('Lượt này không chép %d mục theo bước trước lượt chép: %s' % (len(bo), truoc))
+                res.append(canh[-1])
+            truoc = truoc[:200]
+            luat_bo = [x for p in bo for x in ('- /' + thoat(p), '- /' + thoat(p) + '/**')]   # tệp hay thư mục đều khớp
             mau = self._ghi_mau()
             giu = self._luat_bi_mat()
             rao, luat_rao = self._luat_rao()
@@ -1015,7 +1034,7 @@ class ThuKho(Phong):
                 bat_dau, tu = time.time(), self._co_nhat_ky()
                 ma, loai = None, ''
                 try:
-                    tep_loc = self._viet_loc(key, giu + (luat_rao if key == 'cloud' else []) + loc)
+                    tep_loc = self._viet_loc(key, giu + luat_bo + (luat_rao if key == 'cloud' else []) + loc)
                     lenh = [rc, 'copy', self.kho, dst, '--backup-dir', cu + ngay, '--log-file', self.nhat_ky, '--log-level', 'INFO', '--transfers', '4',
                             '--ignore-case', '--filter-from', tep_loc]
                     ma = self.chay_chep(lenh, self.HAN_CHEP, self._ghi_dau(key, bat_dau, auto))   # chỉ chép một chiều; bản cũ của file bị ghi đè vào Kho-cu
