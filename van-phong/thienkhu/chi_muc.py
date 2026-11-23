@@ -22,10 +22,10 @@ import re
 import threading
 import time
 
-from . import phien_ban as pb, tai_lieu, tri_thuc as tri
+from . import phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
 
 TEP = 'chi-muc.json'
-LUAT = 1                      # đổi luật rút thì tăng: mọi phiên bản được đọc lại một lần
+LUAT = 2                      # đổi luật rút thì tăng: mọi phiên bản được đọc lại một lần
 TOI_DA_GIAY = 8               # mỗi lượt cập nhật đọc tối đa chừng ấy giây, phần còn lại để lượt sau
 DONG_DAU = 6                  # số dòng đầu xét làm tiêu đề
 DONG_SO = 15                  # số dòng đầu tìm số hiệu của chính tài liệu ("Số: ...")
@@ -65,7 +65,8 @@ def _p(kho):
 
 
 def doc(kho):
-    """Chỉ mục đã lưu: {'v', 'ban': {khoá nội dung (_khoa_ban): {'luat', 'loai', 'the'}}}; chưa có hay hỏng thì rỗng (lượt sau đọc lại)."""
+    """Chỉ mục đã lưu: {'v', 'ban': {khoá nội dung (_khoa_ban): bản ghi của rut()}, 'hong': {SHA-256: 1} (bản chép hỏng hay mất)}; chưa có hay hỏng
+    thì rỗng (lượt sau đọc lại)."""
     try:
         with open(_p(kho), encoding='utf-8') as f:
             j = json.load(f)
@@ -141,7 +142,9 @@ def _loai_noi_dung(dong):
 
 
 def rut(dong):
-    """Những gì máy rút được từ chữ của một phiên bản: loại theo tiêu đề, và các thực thể, mỗi thực thể kèm số dòng và chữ của dòng."""
+    """Những gì máy rút được từ chữ của một phiên bản, để các phần sau không phải đọc lại chữ: loại theo tiêu đề, các thực thể (mỗi thực thể kèm số
+    dòng và chữ của dòng), số dòng ('so_dong', 0: không đọc được chữ), các mục bắt buộc của hợp đồng ('hd': phan_tich.kiem_hop_dong), các con số có
+    nhãn ('sl': phan_tich.so_lieu), hạn hiệu lực ('hieu_luc'), và chữ của mọi dòng được dẫn ('dong': {chỉ số dòng: chữ})."""
     the = []
     for i, d in enumerate(dong):
         if len(the) >= TOI_DA_THE:
@@ -170,7 +173,12 @@ def rut(dong):
                 continue
             the.append({'kieu': 'du_an', 'gia_tri': '%s %s' % (m.group(1), g), 'khoa': khoa, 'loi': khoa, 'vai': m.group(1).lower(), 'dong': i + 1,
                         'chu': d[:200]})
-    return {'luat': LUAT, 'loai': _loai_noi_dung(dong), 'the': the[:TOI_DA_THE]}
+    loai, hd, sl = _loai_noi_dung(dong), phan_tich.kiem_hop_dong(dong), phan_tich.so_lieu(dong)
+    hl = phan_tich.doc_bao_gia(dong)['hieu_luc']
+    dan = ({i for _tt, i in hd.values() if i is not None} | {x[0] for x in sl.values()} | ({hl[0]} if hl else set()) | ({loai['dong'] - 1} if loai else set())
+           | {t['dong'] - 1 for t in the[:TOI_DA_THE]})
+    return {'luat': LUAT, 'loai': loai, 'the': the[:TOI_DA_THE], 'so_dong': len(dong), 'hd': {k: list(x) for k, x in hd.items()},
+            'sl': {k: list(x) for k, x in sl.items()}, 'hieu_luc': list(hl) if hl else None, 'dong': {str(i): dong[i][:200] for i in sorted(dan)}}
 
 
 def cap_nhat(kho, han=TOI_DA_GIAY, cho=False):
@@ -185,13 +193,17 @@ def cap_nhat(kho, han=TOI_DA_GIAY, cho=False):
         for t in so['tep'].values():
             for v in t.get('ban') or []:
                 x = bd.get(_khoa_ban(v))
-                if x and x.get('luat') == LUAT:
+                if (x and x.get('luat') == LUAT) or v['sha'] in c.get('hong', {}):
                     continue
                 if time.time() > het:
                     con += 1
                     continue
                 if pb.ban_dung(kho, v):
                     bd[_khoa_ban(v)] = rut(pb.doc_dong(os.path.join(kho, v['tep'])))
+                    c.get('hong', {}).pop(v['sha'], None)
+                    moi += 1
+                elif v['sha'] not in c.setdefault('hong', {}):
+                    c['hong'][v['sha']] = 1
                     moi += 1
         if moi:
             _ghi(kho, c)

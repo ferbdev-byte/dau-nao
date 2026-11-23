@@ -33,6 +33,7 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "ban-viec-ban",     # Bàn Việc: bàn của nhân viên
        "an-giang",         # trang An Giang: bản đồ và danh sách 105 xã, máy chủ lẫn Bàn Việc
        "ai-tai-lieu",      # trang AI tài liệu: hỏi, so sánh, kết quả kèm nguồn, lịch sử và đối chiếu phiên bản
+       "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: tổng quan, vấn đề, biến động, báo cáo chi tiết
        "khoa",             # màn khoá và màn cập nhật
        "hq",               # Tổng quan kiểu trụ sở và lớp áo vàng đồng của nền tối
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
@@ -49,6 +50,7 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "ban-viec",          # bàn của nhân viên trên Bàn Việc
       "an-giang",          # trang An Giang: gửi email, chốt hợp đồng với 105 xã
       "ai-tai-lieu",       # trang AI tài liệu: chỉ quản trị viên có phiên (máy chủ xét), hỏi, so sánh, lịch sử và đối chiếu phiên bản
+      "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: máy chủ tự lập sau mỗi lượt đồng bộ, chỉ quản trị viên có phiên, nhận xét AI khi bấm
       "trang")             # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
 OUT_BAN = SRC.parent / "ban-viec.html"      # trang Bàn Việc bản 60 (ban-moi/): một trang riêng, chỉ bàn được máy chủ bật mới thấy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
