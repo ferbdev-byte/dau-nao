@@ -45,7 +45,7 @@ function dhVe(){
     if(!(ds||[]).length)ul.append(aiEl('li','none','Không có'));k.append(ul);luoi.append(k)}
   const ghi=aiEl('p','ai-tt','“Đã xong” là ngăn tài liệu, không phải đã duyệt. Máy chỉ ghi đã duyệt khi sổ phiên bản có bằng chứng: phiên bản được đặt vào ngăn đã duyệt, hay trùng nội dung một bản như vậy.');
   $('dh-tq').replaceChildren(so,luoi,ghi);
-  dhVeVd();dhVeBd();dhVeCt();
+  dhVeVd();dhVeBd();dhVeCt();dhQdNapDs();
 }
 function dhNguon(ds){
   const ul=aiEl('ul','ai-nguon'),theo=new Map();
@@ -67,7 +67,8 @@ function dhVeVd(){
     dau.append(dhChip(x.chu_nang,DH_NANG[x.nang]),dhChip(x.chu_muc,x.muc==='xac_minh'?'dh-tot':'dh-vang'),dhChip(x.moi?'Mới':'Đã báo từ '+x.tu,x.moi?'dh-moi':''),dhChip(x.ten_kieu));
     for(const g of x.nhom||[])dau.append(dhChip(g,'dh-nhom'));
     const ct=aiEl('details');ct.append(aiEl('summary','','Nguồn và bằng chứng ('+(x.nguon||[]).length+')'),dhNguon(x.nguon));
-    li.append(dau,aiEl('p','dh-chu',x.chu),ct);ra.push(li)}
+    const nut=aiEl('div','dh-nut');nut.append(dhQdNut(x));
+    li.append(dau,aiEl('p','dh-chu',x.chu),ct,nut);ra.push(li)}
   if(!ra.length)ra.push(aiEl('li','none',vd.length?'Không có vấn đề nào khớp bộ lọc.':'Không thấy vấn đề nào theo các luật của máy.'));
   $('dh-vd').replaceChildren(...ra);$('dh-vd-dem').textContent=vd.length+' vấn đề';
 }
