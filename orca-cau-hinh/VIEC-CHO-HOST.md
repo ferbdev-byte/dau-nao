@@ -13,3 +13,13 @@ Luật cho phiên trên Host: tuân thủ QUY-TAC-BAT-BUOC.md và PROJECT_CONTEX
 | H5 | Sao lưu: liệt kê đích sao lưu đang có (ổ ngoài, remote rclone), tình trạng khoá; KHÔNG bật, KHÔNG tạo khoá. Ghi đúng những gì anh Cường cần chọn hoặc làm. | CHỜ |
 
 Sau mỗi PR Orca gộp vào `main`, Orca thêm một dòng "Hn: xác nhận Host chạy <commit>".
+
+## H6 — Tín hiệu sống qua healthchecks.io (thay cho token Telegram)
+
+Đã dựng sẵn (23/11 20:35): check "Host Bao Long Scrap" trên healthchecks.io, chu kỳ 5 phút, ân hạn 15 phút, nối Telegram (HealthchecksBot → user Thmasdev) và email. Host KHÔNG cần token bot nào; không cần `telegram.khoa`.
+
+- Link ping: `https://hc-ping.com/69d22c8e-0487-49c7-aba2-250c0c49dcb2` (báo lỗi: thêm `/fail`).
+- Việc trên Host: ghi link này vào khóa cấu hình tín hiệu sống (khóa rỗng = tắt) khi PR tín hiệu sống của Orca đã vào `main`; kiểm tay một lần `curl.exe -fsS -m 10 <link>` và ghi kết quả. Check sẽ chuyển "up" ở lần ping đầu; trước đó không cảnh báo.
+- Việc của Orca (ưu tiên 5): `canh-gac.pyw` ping link mỗi 5 phút chỉ khi `/api/ping` OK; ping `/fail` khi `/api/ping` hỏng; khóa cấu hình rỗng = tắt; có kiểm thử.
+
+| H6 | Ghi link ping vào cấu hình sau khi PR tín hiệu sống vào `main`, kiểm curl một lần, xác nhận check "up" | CHỜ |
