@@ -3782,11 +3782,12 @@ function calcLS(s){
     khoa='Trên máy host mở cửa sổ cmd thường (không mở trong ứng dụng Claude), vào C:\\Kho\\_DAU-NAO và chạy: python cong-cu\\khoa-sao-luu.py tao. Máy sinh một khoá ngẫu nhiên và chỉ hiện trên màn hình đó: chép ra giấy cất két và vào trình quản lý mật khẩu, gõ lại để xác nhận. Mất khoá là mất mọi bản sao lưu trên Drive. Chi tiết: docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá.';
     LS.cloud={st:k.cloud?(dc&&dc.ok&&dc.thu_dat&&!dc.hong_gan_nhat&&!banRo.length?'ready':'wait'):goc||dn?'wait':'off',
       pill:k.cloud?(banRo.length?'Bản rõ':dc&&dc.hong_gan_nhat?'Lỗi':dc&&dc.ok?'':'Đã nối'):thieuKhoa?(k.ma_tt==='sai-loai'?'Sai loại':'Chưa có khoá'):dn?'Chờ đăng nhập':k.installed?'Chưa đăng nhập':'',
-      text:k.cloud?(banRo.length?'Gốc Drive có thư mục chép không mã hoá':dc&&dc.hong_gan_nhat?'Lần sao lưu gần nhất hỏng: '+dc.chu_loi:dc&&dc.ok?'Bản sao lưu đạt gần nhất '+ago(dc.ok):'Đã nối Google Drive, chưa có bản sao lưu nào')
+      text:k.cloud?(banRo.length?'Gốc Drive có thư mục chép không mã hoá':dc&&dc.hong_gan_nhat?'Lần sao lưu gần nhất hỏng: '+dc.chu_loi:dc&&dc.ok?(dc.thu_dat?'Bản sao lưu đạt gần nhất '+ago(dc.ok):'Đã chép gần nhất '+ago(dc.ok)+', '+(dc.thu_chu||'chưa thử khôi phục')):'Đã nối Google Drive, chưa có bản sao lưu nào')
         :thieuKhoa?(k.ma_tt==='sai-loai'?'Remote mã hoá không phải loại crypt, chưa chép gì lên Drive':'Đã nối Google Drive, chưa tạo khoá mã hoá')
         :dn?'Đang chờ đăng nhập Google trên máy host':k.installed?'Chưa đăng nhập Google Drive':'Chưa cài rclone',
       detail:k.cloud?['Google Drive đã nối, mọi thứ chép lên đều được mã hoá trước. Quyền drive.file: máy chủ chỉ thấy và sửa được tệp do chính nó tạo trên tài khoản này.',
-          dc&&dc.ok?'Đạt gần nhất '+hm(dc.ok)+', chép '+dc.chep+' tệp.':'',dc&&dc.loi?'Hỏng gần nhất '+hm(dc.loi)+': '+dc.chu_loi+'.':'',
+          /* nơi chưa thử khôi phục đạt: lượt chép xong không được đọc là có bản sao lưu (dc.thu_chu do máy chủ soạn, như dòng báo cáo sáng) */
+          dc&&dc.ok?(dc.thu_dat?'Đạt gần nhất '+hm(dc.ok)+', chép '+dc.chep+' tệp.':'Chép xong gần nhất '+hm(dc.ok)+', chép '+dc.chep+' tệp; '+(dc.thu_chu||'chưa thử khôi phục')+', chưa tính là có bản sao lưu.'):'',dc&&dc.loi?'Hỏng gần nhất '+hm(dc.loi)+': '+dc.chu_loi+'.':'',
           dc&&dc.giu_lai?dc.giu_lai+' tệp hay thư mục tên giống bí mật không được chép.':'',
           k.thu&&k.thu.dich==='cloud'?'Thử khôi phục gần nhất '+hm(k.thu.luc)+': '+k.thu.chu+'.':dc&&dc.ok?'Chưa thử khôi phục.':'',
           dc&&dc.lich&&k.tiep?'Lần tự động kế tiếp '+hm(k.tiep)+'.':'Sao lưu tự động lúc '+gioSL+' '+(k.tu_dong?'chờ thử khôi phục đạt.':dc&&dc.thu_dat?'đang tắt: bấm Bật sao lưu tự động.':'đang tắt; bật được sau khi thử khôi phục đạt.'),
