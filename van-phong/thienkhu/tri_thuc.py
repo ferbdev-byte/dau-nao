@@ -277,7 +277,7 @@ def _muc(kho, i, d, v, truoc, nguoi):
             'dong': dong, 'so': dong_so(dong), 'khac': khac_nhau(truoc['dong'], dong) if truoc else [], 'cua': truoc['ma'] if truoc else '', 'nguoi': nguoi}
 
 
-def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None):
+def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None, uu_tien=()):
     """Bằng chứng cho một câu hỏi: danh sách mục, mỗi mục một phiên bản (của file làm việc hay của bản đã duyệt), đánh số N1, N2...
     Mỗi mục: ma, ten, fid (File ID trên Drive), n/tong (phiên bản thứ mấy trên tổng số), duong (bản chép trong kho), drive (nơi trên Drive),
     trang_thai (ngăn ở chỗ gần nhất của phiên bản; 'da-rut' khi bản đã duyệt đã bị rút; 'sua-sau-duyet' khi phiên bản chỉ có do file bị sửa ngay trong
@@ -288,13 +288,22 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None):
     nguoi (người hỏi mà bằng chứng này dựng cho). Sổ mục lục chỉ để tìm; phiên bản, chỗ, trạng thái lấy từ sổ phiên bản.
     Chỉ tìm tài liệu kéo từ Google Drive (khu 'drive'): file đồng bộ từ máy nhân sự, thư mục Chung, lưu trữ trên Host không vào kho tri thức.
     Câu hỏi không còn từ nào để tìm (chỉ toàn cụm hỏi) thì không có bằng chứng. ket (dict, tuỳ chọn): máy ghi 'con' = số tài liệu khớp mà
-    người hỏi được đọc nhưng không xét vì quá n tài liệu, 'het' = True khi lời tìm có thể còn tài liệu khớp nữa."""
+    người hỏi được đọc nhưng không xét vì quá n tài liệu, 'het' = True khi lời tìm có thể còn tài liệu khớp nữa.
+    uu_tien: File ID các tài liệu xét trước những tài liệu lời tìm thấy (chỉ mục tri thức: tài liệu câu hỏi nêu đích danh số hiệu, khách hàng,
+    dự án, và tài liệu nối với chúng bằng số hiệu; thienkhu/chi_muc.py), vẫn xét quyền như mọi tài liệu."""
     k = _Kho(kho, db)
     tu = cau_tim(hoi)
-    if not tu:
+    if not tu and not uu_tien:
         return []
-    ds, _chac = tai_lieu.tim(db, tu, n=8, khu='drive')
+    ds = tai_lieu.tim(db, tu, n=8, khu='drive')[0] if tu else []
     ho = []                                   # (khoá, dòng sổ, File ID) của từng tài liệu; bản đã duyệt tìm ra thì đổi sang file làm việc của nó
+    for ma in uu_tien:
+        t = k.so['tep'].get(ma)
+        if not t or t.get('mat') or not t.get('ban') or ma in [x[0] for x in ho]:
+            continue
+        d = k.dong_hien({'duong': '', 'khu': 'drive', 'loai': '', 'sua': 0}, ma)
+        if d and d.get('duong') and duoc_doc(nguoi, d):
+            ho.append((ma, d, ma))
     for d in ds:
         ma = k.ma_cua(d)
         d = k.dong_hien(d, ma)
@@ -427,6 +436,11 @@ def chu_bang_chung(muc):
                                + ', '.join('[%s]' % x for x in bi_sua))
             if m['tung_duyet']:
                 dau.append('Từng có bản đã duyệt trùng nội dung phiên bản này nhưng đã bị rút: ' + ', '.join('[%s]' % x for x in m['tung_duyet']))
+        if m.get('loai_may'):
+            dau.append('Loại tài liệu: %s' % m['loai_may'])
+        if m.get('lien'):
+            dau.append('Liên hệ với tài liệu khác trong bằng chứng (máy lập từ chữ trong tài liệu, ghi rõ mức xác minh):\n'
+                       + '\n'.join('- ' + x for x in m['lien']))
         dau.append('SHA-256: %s' % m['sha'])
         dau.append('Nội dung:\n' + '\n'.join(m['dong'])[:TOI_DA_CHU])
         if m['khac']:
@@ -455,6 +469,9 @@ def loi_hoi(hoi, muc):
         'Máy tự ghi phần Nguồn (tên, phiên bản, File ID, giờ sửa, nơi, trạng thái) và thời điểm dữ liệu dưới câu trả lời. Gọi tài liệu, phiên bản bằng mã, '
         'ví dụ "phiên bản 2/3 [N2]". Giờ sửa của một phiên bản chỉ nêu khi câu hỏi hỏi tới, và câu đó phải có mã.',
         '6. Trả lời tiếng Việt, ngắn, chữ thường không markdown (không #, không **, không bảng), không chép lại cả tài liệu.',
+        '7. Loại tài liệu và liên hệ giữa các tài liệu: chỉ theo dòng "Loại tài liệu" và mục "Liên hệ" của bằng chứng, nói đúng mức máy ghi: "máy xác '
+        'minh" là thấy nguyên văn trong tài liệu, "máy suy luận, CHƯA xác minh" thì phải nói là suy luận chưa xác minh. Không tự nối hai tài liệu khi '
+        'bằng chứng không ghi liên hệ (cùng tên gần giống, cùng loại hàng, cùng thời gian không phải bằng chứng); thiếu thì nói chưa đủ dữ liệu để xác định.',
         '', '=== BẰNG CHỨNG ===', chu_bang_chung(muc), '=== HẾT BẰNG CHỨNG ===', '', 'Câu hỏi: ' + ' '.join(str(hoi).split())[:500]])
 
 

@@ -10,6 +10,7 @@ một cái tên rõ ràng, một mục (hợp đồng, báo giá...) và các t�
 """
 import datetime
 import hashlib
+import html
 import json
 import os
 import re
@@ -114,6 +115,43 @@ DUOI_MID = ('.xlsx', '.xls', '.docx', '.pptx', '.msg')     # loại file đọc 
 _MID = []
 
 
+def _xlsx_chu(z):
+    """Chữ của file Excel khi máy không có markitdown: mỗi hàng một dòng, các ô cách nhau bằng " | ", giữ cả chữ lẫn số (sharedStrings chỉ có chữ)."""
+    try:
+        ss = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<si>(.*?)</si>', z.read('xl/sharedStrings.xml').decode('utf-8', 'replace'), re.S)]
+    except KeyError:
+        ss = []
+    ra, dai = [], 0
+    tang = sorted((n for n in z.namelist() if re.match(r'xl/worksheets/sheet\d+\.xml$', n)), key=lambda n: int(re.findall(r'\d+', n)[-1]))
+    for n in tang[:30]:
+        for hang in re.findall(r'<row\b[^>]*>(.*?)</row>', z.read(n).decode('utf-8', 'replace'), re.S):
+            o = []
+            for thuoc, _x, ben in re.findall(r'<c\b([^>]*?)(/>|>(.*?)</c>)', hang, re.S):
+                v = re.search(r'<v>(.*?)</v>', ben or '', re.S)
+                kieu = re.search(r'\bt="([^"]*)"', thuoc)
+                kieu = kieu.group(1) if kieu else ''
+                if kieu == 'inlineStr':
+                    gt = ''.join(re.findall(r'<t[^>]*>(.*?)</t>', ben or '', re.S))
+                elif not v:
+                    continue
+                elif kieu == 's':
+                    i = int(v.group(1)) if v.group(1).strip().isdigit() else -1
+                    gt = ss[i] if 0 <= i < len(ss) else ''
+                elif kieu == 'b':
+                    gt = 'TRUE' if v.group(1).strip() == '1' else 'FALSE'
+                else:
+                    gt = v.group(1)
+                gt = ' '.join(html.unescape(gt).split())
+                if gt:
+                    o.append(gt)
+            if o:
+                ra.append(' | '.join(o))
+                dai += len(ra[-1]) + 1
+                if dai > TOI_DA_CHU:
+                    return '\n'.join(ra)[:TOI_DA_CHU]
+    return '\n'.join(ra or ss)[:TOI_DA_CHU]          # không đọc được trang tính nào: như trước, chỉ chữ trong sharedStrings
+
+
 def _mid():
     """Bộ đọc markitdown (của Microsoft), hoặc None nếu máy chưa cài. Chỉ đọc file trong kho, không bật plugin, không gọi mạng."""
     if not _MID:
@@ -144,6 +182,8 @@ def doc_chu(p):
                 pass
         if duoi in ('.docx', '.xlsx', '.pptx'):
             with zipfile.ZipFile(p) as z:
+                if duoi == '.xlsx':
+                    return _xlsx_chu(z)
                 ten = [n for n in z.namelist() if n == 'word/document.xml' or n == 'xl/sharedStrings.xml'
                        or re.match(r'ppt/slides/slide\d+\.xml$', n)]
                 return ' '.join(_xml(z, n) for n in ten[:60])[:TOI_DA_CHU]
