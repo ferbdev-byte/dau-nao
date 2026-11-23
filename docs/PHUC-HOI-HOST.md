@@ -26,6 +26,7 @@ Mất là mất thật, không dựng lại được, nên phải nằm trong b�
 | `Nhan-vien\<bàn>\_hop-thu` (trừ `cap-nhat`, `tai-khoan`, `mat-khau`) | 89 | 460 KB | Hộp thư giữa trung tâm và bàn: việc, trạng thái, kỹ năng gửi lên, quy trình, máy này |
 | `Chung` (hướng dẫn, `Kien-thuc`, `Claude\ky-nang`, `Claude\vai`, `Claude\CLAUDE.md`, `Claude\trang-thai.json`, `Claude\tram.py`) | 26 | 395 KB | Tài liệu và kỹ năng chung của công ty |
 | `Luu-tru` (`_Drive`, `_Ke-toan`...) | 3 | 1 KB | Bản công ty giữ của tài liệu Drive và sổ sách |
+| `Luu-tru\_Drive-ban\ocr-nho` | chưa đo | chưa đo | Chữ OCR đã nhớ của tài liệu thường (ảnh, PDF scan), để mỗi bản scan chỉ OCR một lần, kể cả sau khi máy chủ khởi động lại. Chép ra cả Drive lẫn ổ ngoài như trước. Trước mỗi lượt, máy chủ xếp lại thư mục: chữ của tài liệu kho mật, tên giống bí mật, hay không gắn được với tài liệu nào mà sổ mục lục và sổ phiên bản Drive biết thì chuyển sang ngăn kín (mục B); tệp lạ (không do máy chủ ghi) dời sang `_DAU-NAO\Cho-xoa\ocr-nho-la-<lúc>` kèm tệp lý do `LY-DO.txt`, không chép, không xoá. Lượt nào chưa xếp được (kể cả khi chưa có sổ mục lục) thì lượt đó không chép thư mục này và người điều hành được báo. Để cả thư mục sang mục B (không chép, OCR lại khi dựng lại) là **CHỜ ANH CƯỜNG QUYẾT**; trong lúc chờ giữ như trên. Số tệp và cỡ trên máy host: CHƯA XÁC MINH |
 | `DIEU-LE.md`, `SO-TAY.md`, `_MausBot` | 3 | 6 KB | Điều lệ, sổ tay, lời dặn đội bot |
 | `_DAU-NAO\Nhat-ky` | 24 | 4,9 MB | Nhật ký sự kiện, quyết định, kế hoạch, lịch, sổ sao lưu, bản chụp sổ mục lục `muc-luc-anh.db` |
 | `_DAU-NAO\Bao-cao` | 26 | 123 KB | Báo cáo hằng ngày |
@@ -35,7 +36,7 @@ Mất là mất thật, không dựng lại được, nên phải nằm trong b�
 
 Sổ mục lục (`muc-luc.db`) giữ cả những thứ không dựng lại được: mục người điều hành tự xếp, mẫu xếp mục, nguồn của từng bản trong `Luu-tru`. Tệp đang mở thì chép dở có thể hỏng, nên trước mỗi lượt máy chủ chụp nó thành `muc-luc-anh.db` (SQLite backup API, kiểm `integrity_check`), sao lưu chép bản chụp; khôi phục xong, lần đầu máy chủ mở sổ thì tự dựng lại `muc-luc.db` từ bản chụp.
 
-Sổ giữ cả chữ đọc được trong từng tài liệu (để tìm), kể cả tài liệu trong `Luu-tru\Mat` và tệp tên kiểu "Mật khẩu ngân hàng.txt" (bộ đọc của sổ chỉ bỏ tên không dấu). Vì vậy bản chụp bị gỡ mọi dấu vết của hai loại đó (dòng, chữ trong chỉ mục tìm kiếm, mẫu xếp giữ vài chữ đầu, nguồn), chỉ mục được dựng lại và tệp được VACUUM: không chữ nào của chúng đi theo bản chụp lên Drive. Dựng lại từ ổ ngoài thì máy chủ đọc lại kho mật vào sổ; mục người điều hành tự xếp cho tài liệu kho mật thì không còn. Trên kho thật hôm nay sổ có 2 tài liệu, không dòng nào thuộc hai loại trên.
+Sổ giữ cả chữ đọc được trong từng tài liệu (để tìm), kể cả tài liệu trong `Luu-tru\Mat` và tệp tên kiểu "Mật khẩu ngân hàng.txt" (bộ đọc của sổ chỉ bỏ tên không dấu). Vì vậy bản chụp bị gỡ mọi dấu vết của hai loại đó (dòng, chữ trong chỉ mục tìm kiếm, mẫu xếp giữ vài chữ đầu, nguồn), chỉ mục được dựng lại và tệp được VACUUM: không chữ nào của chúng đi theo bản chụp lên Drive. Dựng lại từ ổ ngoài thì máy chủ đọc lại kho mật vào sổ; mục người điều hành tự xếp cho tài liệu kho mật thì không còn. Trên kho thật hôm nay sổ có 2 tài liệu, không dòng nào thuộc hai loại trên. Chữ OCR đã nhớ của hai loại đó cũng không đi theo bản sao lưu (ngăn kín, mục B), nên dựng lại máy chủ từ bản sao lưu thì chữ nhớ ấy không còn: khi sổ đọc tới các tài liệu đó, máy tự OCR lại, chừng 15 giây một trang.
 
 ### B. Dựng lại được: không chép
 
@@ -49,6 +50,7 @@ Sổ giữ cả chữ đọc được trong từng tài liệu (để tìm), k�
 | `Nhan-vien\<bàn>\_hop-thu\cap-nhat` | 6 | 36 MB | Gói cập nhật đang chờ (bàn Cuong: bản 62; Admin, NhanvienA: bản cũ hơn). Máy chủ tự đặt lại cho bàn nào còn chạy bản cũ |
 | Thư mục `.claude` (trừ `settings.json`) ở gốc kho và trong các bàn | 690 | 3,6 MB | Đã so từng tệp: 458 tệp trùng mã băm với kỹ năng trong `_ky-nang`, `Chung` (có trong bản sao lưu), Bàn Việc tự chép lại; 206 tệp trùng tệp trong git; 26 tệp là sổ `.tram-da-chep.json` Bàn Việc tự ghi lại. Không còn tệp nào không có nguồn |
 | `muc-luc.db` đang mở | 1 | 80 KB | Tự dựng từ bản chụp `muc-luc-anh.db` |
+| Ngăn kín chữ nhớ OCR `_DAU-NAO\Nhat-ky\muc-luc.db-ocr` (và `muc-luc.db-ocr-hong-<lúc>`: tệp ngăn kín hỏng được đổi tên, không xoá): chữ OCR của tài liệu kho mật, tên giống bí mật, hay không gắn được với tài liệu nào | chưa đo | chưa đo | OCR lại: máy tự đọc lại khi sổ đọc tới tài liệu, chừng 15 giây một trang. Không nơi nào chép (cùng luật bỏ `muc-luc.db*`). Tệp chỉ có khi đã có chữ như vậy cần nhớ |
 
 ### D. Tạm: không chép
 
@@ -131,6 +133,8 @@ Diễn tập tìm ra và đã sửa: thử khôi phục trên máy dựng lại 
 
 Kiểm thử tự động (`tests/test_sao_luu_that.py`, rclone thật, trên Linux và máy host) giữ các điều trên: phạm vi chép, mã hoá, bản cũ, máy khác chỉ có khoá, dựng lại từ sổ khôi phục, `tao` không đè, khôi phục không vào kho, mất cả máy host lẫn máy nhân sự (trên), hàng rào quyền (của bàn hay ở gốc kho) có cấu hình không được phép thì không lên Drive. Máy chạy CI không có rclone nên bỏ qua tệp này: các kiểm thử rclone thật chỉ chạy trên máy Windows.
 
+**Chữ OCR đã nhớ không đi theo bản sao lưu khi tài liệu không được chép** (23/11/2026, dữ liệu mẫu, lệnh chép giả, không rclone): bộ so luật lọc (`tests/loc_rclone.py`) cho thấy chữ của tài liệu kho mật và tên giống bí mật không nằm trong tệp nào Drive hay ổ ngoài nhận, chữ của tài liệu thường vẫn có ở cả hai nơi (`tests/test_ocr_sao_luu.py`). Trước bản sửa, chữ của cả hai loại đều nằm trong thư mục chữ nhớ được chép. Mẫu cho bảng trên đã vào `tests/test_sao_luu_that.py` (tệp nhớ của tài liệu thường được chép; `muc-luc.db-ocr` và tệp `-hong-` không chép). Chạy `test_sao_luu_that` và diễn tập `dien-tap-phuc-hoi.py` có ngăn kín: **CHƯA XÁC MINH**, máy phát triển không có rclone; phải chạy trên máy có rclone trước khi gộp.
+
 Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive: lượt đầu, Thử khôi phục (kiểm toàn bộ bằng cryptcheck), và `khoa-sao-luu.py kiem` từ một máy khác.
 
 ## Khoảng trống còn lại
@@ -139,6 +143,7 @@ Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive:
 - Máy host và máy một bàn cùng mất: tài liệu bàn đó tạo hay sửa sau lượt sao lưu cuối (tối đa khoảng một ngày) mất theo. Mật khẩu Bàn Việc của bàn đó cấp lại (bước 11) nếu không có ổ ngoài.
 - Kỹ năng người dùng tự đặt thẳng vào `.claude\skills` (ngoài `_ky-nang`) không được chép; hiện không có tệp nào như vậy. Chỗ đúng của kỹ năng là `_ky-nang`.
 - Lịch sử bản cũ của Syncthing (`.stversions`) không được chép.
+- Tệp chữ nhớ OCR đã lên Drive hay ổ ngoài trước bản sửa (nếu có) vẫn nằm ở đó: sao lưu chỉ chép một chiều, không xoá ở đích. Dọn hay không là **CHỜ ANH CƯỜNG QUYẾT**.
 - Cấu hình ghi đè trong `%APPDATA%\TrungTam\cau-hinh.json` (nếu có) không được chép.
 - Bộ đọc chữ tiếng Việt dựng lại cần mạng (PyPI, download.pytorch.org) và các bản ở bước 1 còn được phát hành.
 - Diễn tập dùng Drive giả (một thư mục) và chưa mở Syncthing thật của các bàn; phần đăng nhập Google và Syncthing trên máy nhân viên thật chỉ kiểm được khi làm thật.

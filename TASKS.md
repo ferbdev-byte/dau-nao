@@ -26,6 +26,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
   - Tài liệu đã vào `docs/`: `HUONG-DAN-DAU-NAO.md` (`agents/giao-lien.md`, `agents/ket-sat.md`, `skills/ghep-may-nhan-vien`, `skills/go-may-nhan-vien`, `skills/thien-khu-dieu-phoi`), `SO-TAY-SU-CO.md` (`skills/go-may-nhan-vien`, `skills/xu-ly-su-co`), `HUONG-DAN-SAO-LUU.md` (`skills/xu-ly-su-co`).
   - `agents/kiem-duyet.md` nói "sáu quy tắc bắt buộc trong `CLAUDE.md`"; `RULES.md` đã gộp vào nên nay là mười ba.
 - [ ] (Không bắt buộc) Cho CI lưu ảnh từng thẻ giao diện mỗi PR: trong `.github/workflows/kiem-thu.yml`, bước `Kiem thu` thêm `ANH_GIAO_DIEN: anh` vào `env`; ngay sau bước đó thêm bước `- uses: actions/upload-artifact@v4` với `if: always()` và `with:` gồm `name: anh-giao-dien`, `path: anh`. Máy không tự sửa được file workflow. — Ai: chủ
+- [ ] B7: xong phần mã trên nhánh `de-xuat/ocr-nho-sao-luu` (chữ OCR đã nhớ của tài liệu sao lưu không chép thì không đi theo bản sao lưu); triển khai lên Host và chạy với rclone thật CHƯA XÁC MINH: trên máy có rclone chạy `python van-phong\test_server.py test_sao_luu_that` và `python cong-cu\dien-tap-phuc-hoi.py`, rồi ghi vào mục Đã chứng minh của `docs/PHUC-HOI-HOST.md`. — Ai: chủ (đặt rclone, triển khai), Claude (chạy kiểm)
 
 ## Tiếp theo (máy làm được)
 
