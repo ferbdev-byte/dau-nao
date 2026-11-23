@@ -11,8 +11,10 @@ Tên chỉ có sau bản sửa (mc.sao_luu.kin_ocr, ocr_lop, giu_chung, ocr.NHO_
 được trên bản chưa sửa (bộ chạy nhập mọi tệp test_*.py trước khi chọn lớp). Mọi thứ bài tạo trong kho tạm chung được dọn khi xong bài.
 """
 import builtins
+import errno
 import itertools
 import sqlite3
+import traceback
 
 from khung import *  # noqa: F401,F403
 
@@ -34,6 +36,22 @@ NK_DO_DANG = ('Phòng Sao Lưu: dời dở dang tệp lạ khỏi thư mục ch�
 
 def _hong(*a, **k):
     raise RuntimeError('giả: hỏng')
+
+
+class _TepDocHong:
+    """Tệp mở được mà đọc thì lỗi (thay cho tệp thật trong bài giả lỗi đọc)."""
+
+    def __init__(self, loi):
+        self.loi = loi
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self, *a):
+        raise self.loi
 
 
 def _rel(duong):
@@ -583,3 +601,104 @@ class SaoLuuOcrTruocChep(_Thay, unittest.TestCase):
                 self.dat_tam('logerr', _hong)                                       # logerr cũng hỏng
                 self.dat_tam('emit', _hong)
                 self.assertEqual(mc.sao_luu.truoc_chep(), (LOI_XEP + '; chưa chụp được sổ mục lục, xem server.log', [OCR_NHO_REL]))
+
+    # ---------- Nhật ký không mang đường dẫn tài liệu (rà an ninh T036, N-AN-1) ----------
+    def nhat_ky_that(self):
+        """Thay logerr bằng bản ghi lại đúng những gì logerr() thật đưa vào nhật ký (thienkhu/vong.py ghi_loi): traceback.format_exc() vào
+        server.log, và 'loại: lời' giữ trong LOI rồi 160 ký tự đầu lên mục Cần để ý. Trả danh sách chuỗi đã ghi."""
+        ghi = []
+
+        def logerr_gia():
+            loai, gt, _tb = sys.exc_info()
+            ghi.append(traceback.format_exc())
+            ghi.append(('%s: %s' % (loai.__name__, gt)) if loai else 'lỗi không rõ')
+        self.dat_tam('logerr', logerr_gia)
+        return ghi
+
+    def khong_mang_ten(self, chuoi, tep):
+        """Không chuỗi nào có tên tệp, tên thư mục tài liệu hay đường dẫn kho, kể cả dạng repr của lời OSError ('\\' thành '\\\\')."""
+        cam = {KHO, os.path.join('Luu-tru', 'Mat'), 'Mật khẩu'}
+        for p in tep:
+            cam |= {p, os.path.basename(p), os.path.dirname(p), os.path.basename(os.path.dirname(p))}
+        cam |= {x.replace('\\', '\\\\') for x in cam}
+        for s in chuoi:
+            for x in cam:
+                self.assertNotIn(x, s)
+            self.assertNotIn('None -> None', s)                                    # bỏ đường dẫn cho sạch, không để lại chỗ trống
+            self.assertFalse(s.rstrip().endswith(': None'), s)
+
+    def test_loi_doc_tai_lieu_kin_khong_dua_duong_dan_vao_nhat_ky(self):
+        n = self.ten
+        mat_rel, bm_rel = 'Luu-tru/Mat/%s/Hop dong mat B7D.png' % n, 'Nhan-vien/An/%s/Mật khẩu B7D.pdf' % n
+        mat, bm = self.tao(mat_rel, b'b7d an ninh kho mat'), self.tao(bm_rel, b'b7d an ninh ten bi mat')
+        self.so_mau({'v': 1, 'tep': {}})
+        goc_open, hong = builtins.open, {}
+
+        def mo(p, *a, **kw):
+            """open() như thật, trừ tệp đang giả hỏng: mở thì ném đúng lỗi open() của Python (có đường dẫn đầy đủ), hay mở được mà đọc lỗi."""
+            loi = hong.get(os.path.normcase(os.path.abspath(p))) if isinstance(p, str) else None
+            if loi and loi[0] == 'mo':
+                raise loi[1]
+            f = goc_open(p, *a, **kw)
+            if loi:
+                f.close()
+                return _TepDocHong(loi[1])
+            return f
+        self.thay(builtins, 'open', mo)
+        for ca, p, cach, loi in (('mở tài liệu kho mật bị từ chối', mat, 'mo', PermissionError(errno.EACCES, 'Permission denied', mat)),
+                                 ('đọc tài liệu tên giống bí mật lỗi', bm, 'doc', OSError(errno.EIO, 'Input/output error', bm)),
+                                 ('lỗi khác loại mà lời có đường dẫn', bm, 'doc', ValueError('không đọc được ' + bm))):
+            with self.subTest(ca):
+                db = self.dung()
+                self.ghi_so(db, [(_rel(mat_rel), 'mat'), (_rel(bm_rel), 'rieng')])
+                ghi = self.nhat_ky_that()
+                hong.clear()
+                hong[os.path.normcase(os.path.abspath(p))] = (cach, loi)
+                with self.assertRaises(OSError) as cm:
+                    mc.sao_luu.ocr_lop()                                            # vẫn ném lỗi (thất bại thì đóng), nhưng không mang đường dẫn
+                self.assertIsNone(cm.exception.filename)
+                self.assertTrue(cm.exception.__suppress_context__)                  # lỗi gốc có đường dẫn không đi kèm khi in
+                if isinstance(loi, OSError):
+                    self.assertEqual(cm.exception.errno, loi.errno)                 # giữ loại lỗi và errno để còn biết vì sao
+                kq = mc.sao_luu.truoc_chep()
+                self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))     # lượt này bỏ cả thư mục chữ nhớ
+                self.assertTrue(ghi)                                                # lỗi vẫn được ghi, chỉ không có tên
+                self.assertIn(('%s: [Errno %d] ' % (type(loi).__name__, loi.errno) if isinstance(loi, OSError) else 'OSError: ')
+                              + 'không băm được một tài liệu trong sổ mục lục' + ('' if isinstance(loi, OSError) else ' (ValueError)'), ghi)
+                self.khong_mang_ten([str(cm.exception), kq[0]] + ghi + [c for _l, c in self.goi['emit']] + self.goi['notify'], [mat, bm])
+                hong.clear()
+
+    def test_loi_tu_phan_khac_khong_dua_duong_dan_vao_nhat_ky(self):
+        mat = os.path.join(KHO, 'Luu-tru', 'Mat', self.ten, 'Hop dong mat B7D.png')        # chỉ là chữ trong lời lỗi giả, không cần tệp
+        bm = os.path.join(KHO, 'Nhan-vien', 'An', self.ten, 'Mật khẩu B7D.pdf')
+        self.thay(mc.sao_luu, 'ocr_lop', lambda: {})
+
+        def xep_hong(g, noi_la):
+            raise PermissionError(errno.EACCES, 'Permission denied', mat)
+
+        def xep_noi(g, noi_la):
+            try:
+                raise FileNotFoundError(errno.ENOENT, 'No such file or directory', bm)
+            except OSError:
+                raise RuntimeError('giả: lỗi sau khi xử lý lỗi trước')              # lỗi trước (có đường dẫn) nằm trong chuỗi lỗi
+
+        def chup_hong(*a, **kw):
+            raise OSError(errno.EACCES, 'Permission denied', mat, None, bm)          # đủ hai đường dẫn như lỗi os.replace
+
+        for ca, xep, chup, mong in (('ocr.xep ném lỗi có đường dẫn', xep_hong, None, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL])),
+                                    ('lỗi nối sau lỗi có đường dẫn', xep_noi, None, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL])),
+                                    ('chụp sổ ném lỗi có đường dẫn', None, chup_hong,
+                                     ('đã xếp chữ nhớ OCR (giữ 0, chuyển 0 sang chỗ không chép); chưa chụp được sổ mục lục, xem server.log', []))):
+            with self.subTest(ca):
+                self.dung(xep=xep)
+                ghi = self.nhat_ky_that()
+                if chup:
+                    self.thay(tai_lieu, 'chup', chup)
+                kq = mc.sao_luu.truoc_chep()
+                self.assertEqual(kq, mong)
+                self.assertTrue(ghi)
+                if xep is xep_hong:
+                    self.assertIn('PermissionError: [Errno 13] Permission denied', ghi)   # còn loại lỗi và errno, không còn đường dẫn
+                if xep is xep_noi:
+                    self.assertIn('FileNotFoundError: [Errno 2] No such file or directory\n', ghi[0])   # lỗi trước trong chuỗi cũng sạch
+                self.khong_mang_ten([kq[0]] + ghi + [c for _l, c in self.goi['emit']] + self.goi['notify'], [mat, bm])

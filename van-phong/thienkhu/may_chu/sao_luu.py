@@ -157,6 +157,14 @@ def kin_ocr(duong):
 _BAM = {}     # {đường dẫn tài liệu (normcase): (giờ sửa, cỡ, SHA-256)}: ocr_lop băm lại chỉ khi tệp đổi. Chỉ trong bộ nhớ, không ghi ra đĩa
 
 
+def _loi_khong_ten(e, chu):
+    """Lỗi thay cho e mà không mang đường dẫn hay tên tệp nào, để ném lại bằng `from None`: lời của OSError do open() ném có đường dẫn đầy
+    đủ của tệp, mà ở đây tệp có thể là tài liệu kho mật hay tên giống bí mật. Chỉ giữ loại lỗi và errno."""
+    if isinstance(e, OSError):
+        return OSError(e.errno, chu) if e.errno is not None else type(e)(chu)     # OSError(errno, …) tự chọn lớp con (PermissionError…)
+    return OSError('%s (%s)' % (chu, type(e).__name__))
+
+
 def ocr_lop():
     """Bảng nối nội dung với tài liệu cho bước xếp chữ nhớ OCR: {SHA-256 của nội dung: [được chép? của từng tài liệu đã biết có nội dung đó]}.
     - Sổ mục lục, mở chỉ đọc (không tạo sổ): PDF và ảnh OCR đọc được (không quá ocr.TOI_DA_ANH) còn trên đĩa; được chép = not khong_vao_anh.
@@ -182,8 +190,12 @@ def ocr_lop():
         k = os.path.normcase(os.path.abspath(p))
         cu = _BAM.get(k)
         # Tệp còn đó mà đọc không được thì ném lỗi (lượt này thất bại thì đóng, lượt sau thử lại), không coi là không rõ nguồn: chuyển sang
-        # ngăn kín là một chiều, chữ nhớ của tài liệu thường sẽ mất khỏi bản sao lưu.
-        sha = cu[2] if cu and cu[:2] == (st.st_mtime, st.st_size) else phien_ban.sha256(p)
+        # ngăn kín là một chiều, chữ nhớ của tài liệu thường sẽ mất khỏi bản sao lưu. Lỗi ném lại không mang đường dẫn: tài liệu đang băm có
+        # thể là tài liệu kín, và lỗi này đi vào server.log.
+        try:
+            sha = cu[2] if cu and cu[:2] == (st.st_mtime, st.st_size) else phien_ban.sha256(p)
+        except Exception as e:
+            raise _loi_khong_ten(e, 'không băm được một tài liệu trong sổ mục lục') from None
         bam[k] = (st.st_mtime, st.st_size, sha)
         lop.setdefault(sha, []).append(not khong_vao_anh(duong, khu or ''))
     _BAM.clear()
@@ -209,9 +221,27 @@ LY_DO_LA = 'Tệp lạ trong thư mục chữ nhớ OCR (Luu-tru\\_Drive-ban\\oc
 LY_DO_DO_DANG = ' Lượt dời này gặp lỗi giữa chừng (xem server.log): các tệp còn lại vẫn ở thư mục chữ nhớ OCR, lượt sau máy chủ dời tiếp.'
 
 
+def _bo_duong_dan(e):
+    """Bỏ đường dẫn tệp khỏi lỗi đang xử lý và mọi lỗi nối theo nó (__cause__, __context__) trước khi ghi nhật ký: lời của OSError in kèm
+    filename, filename2, mà lỗi ở bước trước lượt chép (băm, xếp chữ nhớ, chụp sổ) có thể nói về tài liệu kín hay tệp lạ. Còn lại loại lỗi,
+    errno và chỗ lỗi trong mã."""
+    xem, con = set(), [e]
+    while con:
+        x = con.pop()
+        if x is None or id(x) in xem:
+            continue
+        xem.add(id(x))
+        if isinstance(x, OSError):
+            for ten in ('filename', 'filename2'):
+                if getattr(x, ten) is not None:
+                    delattr(x, ten)                            # xoá hẳn: gán None thì lời lỗi vẫn in ": None -> None"
+        con += [x.__cause__, x.__context__]
+
+
 def _ghi_loi():
-    """logerr() mà không bao giờ ném lỗi: bước trước lượt chép không được hỏng vì nhật ký hỏng."""
+    """logerr() mà không bao giờ ném lỗi (bước trước lượt chép không được hỏng vì nhật ký hỏng) và không mang đường dẫn tệp nào."""
     try:
+        _bo_duong_dan(sys.exc_info()[1])
         logerr()
     except Exception:
         pass
