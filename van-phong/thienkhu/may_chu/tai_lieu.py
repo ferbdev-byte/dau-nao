@@ -11,6 +11,8 @@ TL_DB = os.path.join(LOG_DIR, 'muc-luc.db')
 from thienkhu import ocr as _ocr  # noqa: E402
 # Chữ OCR nhớ trên đĩa theo nội dung tệp (thienkhu/ocr.py): bản scan chỉ OCR một lần dù nằm ở kho, ở sổ phiên bản hay được hỏi lại nhiều lần.
 _ocr.NHO = os.path.join(KHO, tai_lieu.LUU_TRU, '_Drive-ban', 'ocr-nho')
+_ocr.NHO_KIN = TL_DB + '-ocr'                  # chữ OCR của tài liệu sao lưu không chép (kho mật, tên giống bí mật): khớp luật bỏ muc-luc.db*, không nơi nào chép
+_ocr.KIN = lambda p: mc.sao_luu.kin_ocr(p)     # tệp nào thuộc loại đó: cùng luật với bản chụp sổ mục lục (may_chu/sao_luu.py)
 
 
 def tl_phan_quyen():
