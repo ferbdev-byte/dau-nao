@@ -11,12 +11,14 @@ Tên chỉ có sau bản sửa (mc.sao_luu.kin_ocr, ocr_lop, giu_chung, ocr.NHO_
 được trên bản chưa sửa (bộ chạy nhập mọi tệp test_*.py trước khi chọn lớp). Mọi thứ bài tạo trong kho tạm chung được dọn khi xong bài.
 """
 import builtins
-import secrets
+import itertools
 import sqlite3
 
 from khung import *  # noqa: F401,F403
 
 _THIEU = object()
+_SO_BAI = itertools.count(1)       # số thứ tự bài trong lần chạy: tên thư mục riêng của bài chỉ có chữ số (xem SaoLuuOcrTruocChep.setUp)
+LA_WINDOWS = os.name == 'nt'
 OCR_NHO_REL = 'Luu-tru/_Drive-ban/ocr-nho'
 CHUP_0 = 'đã chụp sổ mục lục (0 tài liệu)'
 LOI_CHUA_SO = ('Chưa có sổ mục lục nên chưa xếp được chữ nhớ OCR; lượt này không chép thư mục chữ nhớ OCR. Máy chủ tự xếp ở lượt sau khi sổ đã có. '
@@ -34,10 +36,16 @@ def _hong(*a, **k):
     raise RuntimeError('giả: hỏng')
 
 
+def _rel(duong):
+    """Đường dẫn trong kho viết bằng '/' đổi sang dấu phân cách của hệ đang chạy, đúng như máy chủ ghi vào sổ mục lục và sổ phiên bản
+    (os.path.relpath ở thienkhu/tai_lieu.py và thienkhu/phong/drive.py): '\\' trên Windows, '/' trên Linux."""
+    return os.path.join(*duong.split('/'))
+
+
 def _ban(sha, *kho):
-    """Một phiên bản trong sổ phiên bản Drive (định dạng ở thienkhu/phien_ban.py), có một chỗ trong kho cho mỗi đường dẫn kho."""
-    return {'n': 1, 'sha': sha, 'sha_chu': '', 'luc': 0, 'thay': 0, 'tep': 'Luu-tru\\_Drive-ban\\%s\\%s.png' % (sha[:2], sha), 'ten': 'a.png',
-            'o': [{'tu': 1, 'drive': 'Drive-mau/a.png', 'kho': k, 'tt': ''} for k in kho]}
+    """Một phiên bản trong sổ phiên bản Drive (định dạng ở thienkhu/phien_ban.py), có một chỗ trong kho cho mỗi đường dẫn kho (viết bằng '/')."""
+    return {'n': 1, 'sha': sha, 'sha_chu': '', 'luc': 0, 'thay': 0, 'tep': _rel('Luu-tru/_Drive-ban/%s/%s.png' % (sha[:2], sha)), 'ten': 'a.png',
+            'o': [{'tu': 1, 'drive': 'Drive-mau/a.png', 'kho': _rel(k), 'tt': ''} for k in kho]}
 
 
 class _Thay:
@@ -125,23 +133,41 @@ class SaoLuuOcrPhanLoai(_Thay, unittest.TestCase):
         self.assertIs(self.kin('Luu-tru', 'Mat', 'a.png'), True)                   # đúng kiểu bool, không phải giá trị "giống đúng"
         self.assertIs(self.kin('Chung', 'a.png'), False)
 
+    def test_duong_dan_chua_chuan_hoa_van_ve_dung_cho(self):
+        self.assertTrue(self.kin('Chung', '..', 'Luu-tru', 'Mat', 'a.png'))       # '..' về đúng chỗ
+        self.assertTrue(self.kin('Chung', '.', '..', 'Luu-tru', 'Mat', 'a.png'))
+        self.assertTrue(mc.sao_luu.kin_ocr(KHO + os.sep + os.sep + os.path.join('Luu-tru', 'Mat', 'a.png')))   # hai dấu phân cách liền
+        self.assertFalse(self.kin('Luu-tru', 'Mat', '..', 'Chung', 'a.png'))      # ra khỏi kho mật thì thường
+        self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(KHO, '..', 'Kho-khac-b7', 'Luu-tru', 'Mat', 'a.png')))   # '..' ra ngoài kho: chỉ xét tên
+
+    @unittest.skipUnless(LA_WINDOWS, 'chỉ Windows không phân biệt hoa thường trong đường dẫn; trên Linux xem test_khac_hoa_thuong_tren_linux_la_cho_khac')
     def test_khac_hoa_thuong_voi_kho_van_la_trong_kho(self):
         hoa, thuong = KHO.upper(), KHO.lower()
         self.assertNotEqual(hoa, KHO)
         self.assertTrue(mc.sao_luu.kin_ocr(os.path.join(hoa, 'LUU-TRU', 'MAT', 'A.PNG')))              # kho mật chỉ có nghĩa ở trong kho
         self.assertTrue(mc.sao_luu.kin_ocr(os.path.join(thuong, 'luu-tru', 'mat', 'a.png')))
         self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(hoa, 'CHUNG', 'A.PNG')))
-        self.assertTrue(mc.sao_luu.kin_ocr(os.path.join(KHO, 'Chung', '..', 'Luu-tru', 'Mat', 'a.png')))   # '..' về đúng chỗ
+
+    @unittest.skipIf(LA_WINDOWS, 'trên Windows đường dẫn khác hoa thường là cùng một chỗ: xem test_khac_hoa_thuong_voi_kho_van_la_trong_kho')
+    def test_khac_hoa_thuong_tren_linux_la_cho_khac(self):
+        hoa = KHO.upper()                                                           # Linux phân biệt hoa thường (normcase không đổi gì)
+        self.assertNotEqual(hoa, KHO)
+        self.assertFalse(mc.sao_luu.khong_vao_anh(hoa))
+        self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(hoa, 'LUU-TRU', 'MAT', 'A.PNG')))   # chỗ khác, ngoài kho: chỉ xét tên
+        self.assertTrue(mc.sao_luu.kin_ocr(os.path.join(hoa, 'CHUNG', 'MẬT KHẨU B7.PNG')))
+        self.assertTrue(self.kin('Luu-tru', 'Mat', 'a.png'))                       # đúng chữ của kho thì vẫn là trong kho
 
     def test_ngoai_kho_chi_xet_ten(self):
-        ngoai = os.path.join(TMP, 'ngoai-kho-b7')
+        ngoai = os.path.join(os.path.splitdrive(KHO)[0] + os.sep, 'ngoai-kho-b7')   # cùng ổ, ngoài kho; tên cố định, không lấy từ thư mục tạm
         self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(ngoai, 'Luu-tru', 'Mat', 'a.png')))    # không phải kho mật của kho
         self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(ngoai, 'a.png')))
         self.assertTrue(mc.sao_luu.kin_ocr(os.path.join(ngoai, 'Mật khẩu B7.png')))
         self.assertTrue(mc.sao_luu.kin_ocr(os.path.join(ngoai, 'mat khau', 'a.png')))
 
+    @unittest.skipUnless(LA_WINDOWS, 'chỉ Windows có chữ ổ đĩa; trên Linux tệp ngoài kho đã có test_ngoai_kho_chi_xet_ten')
     def test_khac_o_dia_la_ngoai_kho(self):
         self.assertEqual(KHO[1], ':')
+        self.assertFalse(mc.sao_luu.khong_vao_anh(KHO), 'đường dẫn kho tạm tình cờ có phần giống tên bí mật')
         khac = ('Q' if KHO[0].upper() != 'Q' else 'R') + KHO[1:]                   # cùng đường dẫn, khác chữ ổ đĩa
         self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(khac, 'Chung', 'a.png')))
         self.assertFalse(mc.sao_luu.kin_ocr(os.path.join(khac, 'Luu-tru', 'Mat', 'a.png')))   # ngoài kho: chỉ xét tên
@@ -157,17 +183,19 @@ class SaoLuuOcrPhanLoai(_Thay, unittest.TestCase):
     def test_ban_chep_cua_so_phien_ban(self):
         sa, sb, sc, sd, se, sf = [hashlib.sha256(('b7 ban chep %d' % i).encode()).hexdigest() for i in range(6)]
         self.so_mau({'v': 1, 'tep': {
-            'FileIdB7Thuong001': {'mat': 0, 'kt': None, 'ban': [_ban(sa, 'Luu-tru\\_Drive\\Ke-toan\\Phieu can.png', 'Luu-tru\\_Drive\\Chung\\Phieu.png')]},
-            'FileIdB7BiMat0002': {'mat': 0, 'kt': None, 'ban': [_ban(sb, 'Luu-tru\\_Drive\\x\\Phieu.png', 'Luu-tru\\_Drive\\x\\Mật khẩu B7.png')]},
-            'FileIdB7HaiTep003': {'mat': 0, 'kt': None, 'ban': [_ban(sc, 'Luu-tru\\_Drive\\Chung\\c.png')]},
-            'FileIdB7HaiTep004': {'mat': 0, 'kt': None, 'ban': [_ban(sa, 'Luu-tru\\_Drive\\Chung\\a2.png'), _ban(sc, 'Luu-tru\\Mat\\c.png')]},
-            'FileIdB7SoHong005': {'mat': 0, 'kt': None, 'ban': [_ban(se, 'Luu-tru\\_Drive\\Chung\\e.png'),
-                                                                dict(_ban(sf, 'Luu-tru\\_Drive\\Chung\\f.png'), o=[{'tu': 1}])]},
+            'FileIdB7Thuong001': {'mat': 0, 'kt': None, 'ban': [_ban(sa, 'Luu-tru/_Drive/Ke-toan/Phieu can.png', 'Luu-tru/_Drive/Chung/Phieu.png')]},
+            'FileIdB7BiMat0002': {'mat': 0, 'kt': None, 'ban': [_ban(sb, 'Luu-tru/_Drive/x/Phieu.png', 'Luu-tru/_Drive/x/Mật khẩu B7.png')]},
+            'FileIdB7HaiTep003': {'mat': 0, 'kt': None, 'ban': [_ban(sc, 'Luu-tru/_Drive/Chung/c.png')]},
+            'FileIdB7HaiTep004': {'mat': 0, 'kt': None, 'ban': [_ban(sa, 'Luu-tru/_Drive/Chung/a2.png'), _ban(sc, 'Luu-tru/Mat/c.png')]},
+            'FileIdB7SoHong005': {'mat': 0, 'kt': None, 'ban': [_ban(se, 'Luu-tru/_Drive/Chung/e.png'),
+                                                                dict(_ban(sf, 'Luu-tru/_Drive/Chung/f.png'), o=[{'tu': 1}])]},
         }})
 
         def chep(sha, duoi='.png', hoa=False):
-            p = os.path.join(KHO, 'Luu-tru', '_Drive-ban', sha[:2], sha + duoi)
-            return mc.sao_luu.kin_ocr(p.upper() if hoa else p)
+            # hoa: viết HOA phần trong kho (tên thư mục, mã băm, đuôi). Mẫu tên bản chép so không phân biệt hoa thường trên mọi hệ; gốc kho giữ
+            # nguyên vì Linux phân biệt hoa thường ở đường dẫn (khác hoa thường với kho đã có bài riêng)
+            rel = os.path.join('Luu-tru', '_Drive-ban', sha[:2], sha + duoi)
+            return mc.sao_luu.kin_ocr(os.path.join(KHO, rel.upper() if hoa else rel))
         self.assertFalse(chep(sa))                             # có trong sổ, mọi chỗ trong kho được chép: chữ đi theo sao lưu
         self.assertFalse(chep(sa, '.pdf'))
         self.assertFalse(chep(sa, ''))
@@ -182,7 +210,7 @@ class SaoLuuOcrPhanLoai(_Thay, unittest.TestCase):
     def test_so_phien_ban_doc_loi_thi_kin(self):
         from thienkhu import phien_ban
         sa = hashlib.sha256(b'b7 so loi').hexdigest()
-        self.so_mau({'v': 1, 'tep': {'FileIdB7SoLoi0001': {'mat': 0, 'kt': None, 'ban': [_ban(sa, 'Chung\\a.png')]}}})
+        self.so_mau({'v': 1, 'tep': {'FileIdB7SoLoi0001': {'mat': 0, 'kt': None, 'ban': [_ban(sa, 'Chung/a.png')]}}})
         p = os.path.join(KHO, 'Luu-tru', '_Drive-ban', sa[:2], sa + '.png')
         self.assertFalse(mc.sao_luu.kin_ocr(p))
         self.thay(phien_ban, 'doc', _hong)
@@ -204,7 +232,12 @@ class SaoLuuOcrTruocChep(_Thay, unittest.TestCase):
     ocr.NHO, ocr.co_muc, ocr.xep là bản giả đúng chữ ký của thienkhu/ocr.py; sổ mục lục là sổ tạm (LOG_DIR tạm của bài)."""
 
     def setUp(self):
-        self.ten = 'B7D-' + secrets.token_hex(4)          # thư mục riêng của bài trong kho tạm chung: mã băm không lẫn với bài khác
+        # Thư mục riêng của bài trong kho tạm chung (đường dẫn khác bài khác nên bảng nhớ mã băm không lẫn). Tên tất định và chỉ có chữ số sau
+        # 'B7D-': không bao giờ chứa từ nào của SENS (như '2fa' mà tên ngẫu nhiên hệ 16 có thể chứa), để tài liệu thường của bài không thành tên
+        # giống bí mật.
+        self.ten = 'B7D-%04d' % next(_SO_BAI)
+        self.assertFalse(mc.sao_luu.sensitive(self.ten), self.ten)
+        self.assertFalse(mc.sao_luu.khong_vao_anh(os.path.join('Chung', self.ten, 'a.png')), self.ten)
 
     def so_tam(self):
         """LOG_DIR tạm cho bài; trả đường dẫn sổ mục lục trong đó (chưa tạo)."""
@@ -283,13 +316,13 @@ class SaoLuuOcrTruocChep(_Thay, unittest.TestCase):
         for rel, (_khu, nd) in tai.items():
             self.tao(rel, nd)
         sha = {rel: hashlib.sha256(nd).hexdigest() for rel, (_khu, nd) in tai.items()}
-        self.ghi_so(db, [(rel.replace('/', '\\'), khu) for rel, (khu, _nd) in tai.items()] + [('Chung\\%s\\da xoa.png' % n, 'chung')])
+        self.ghi_so(db, [(_rel(rel), khu) for rel, (khu, _nd) in tai.items()] + [(_rel('Chung/%s/da xoa.png' % n), 'chung')])
         phieu = 'Chung/%s/Phieu can.png' % n
         sx, sy = hashlib.sha256(b'b7d drive thuong').hexdigest(), hashlib.sha256(b'b7d drive bi mat').hexdigest()
         self.so_mau({'v': 1, 'tep': {
-            'FileIdB7dThuong01': {'mat': 0, 'kt': None, 'ban': [_ban(sx, 'Luu-tru\\_Drive\\Ke-toan\\a.png')]},
-            'FileIdB7dBiMat002': {'mat': 0, 'kt': None, 'ban': [_ban(sy, 'Luu-tru\\_Drive\\x\\a.png', 'Luu-tru\\_Drive\\x\\Mật khẩu B7.png')]},
-            'FileIdB7dKhoMat03': {'mat': 0, 'kt': None, 'ban': [_ban(sha[phieu], 'Luu-tru\\Mat\\b.png')]}}})
+            'FileIdB7dThuong01': {'mat': 0, 'kt': None, 'ban': [_ban(sx, 'Luu-tru/_Drive/Ke-toan/a.png')]},
+            'FileIdB7dBiMat002': {'mat': 0, 'kt': None, 'ban': [_ban(sy, 'Luu-tru/_Drive/x/a.png', 'Luu-tru/_Drive/x/Mật khẩu B7.png')]},
+            'FileIdB7dKhoMat03': {'mat': 0, 'kt': None, 'ban': [_ban(sha[phieu], 'Luu-tru/Mat/b.png')]}}})
         lop = mc.sao_luu.ocr_lop()
         self.assertEqual({k: sorted(v) for k, v in lop.items()}, {
             sha[phieu]: [False, True],                                             # sổ mục lục: chỗ thường; sổ phiên bản: kho mật
@@ -304,7 +337,7 @@ class SaoLuuOcrTruocChep(_Thay, unittest.TestCase):
         db = self.so_tam()
         self.so_mau({'v': 1, 'tep': {}})
         self.tao('Chung/%s/a.png' % self.ten, b'b7d chi doc')
-        self.ghi_so(db, [('Chung\\%s\\a.png' % self.ten, 'chung')])
+        self.ghi_so(db, [(_rel('Chung/%s/a.png' % self.ten), 'chung')])
         with open(db, 'rb') as f:
             truoc = f.read()
         self.assertEqual(mc.sao_luu.ocr_lop(), {hashlib.sha256(b'b7d chi doc').hexdigest(): [True]})
@@ -328,7 +361,7 @@ class SaoLuuOcrTruocChep(_Thay, unittest.TestCase):
         self.so_mau({'v': 1, 'tep': {}})
         a = self.tao('Chung/%s/a.png' % self.ten, b'b7d noi dung a')
         b = self.tao('Chung/%s/b.pdf' % self.ten, b'b7d noi dung b')
-        self.ghi_so(db, [('Chung\\%s\\a.png' % self.ten, 'chung'), ('Chung\\%s\\b.pdf' % self.ten, 'chung')])
+        self.ghi_so(db, [(_rel('Chung/%s/a.png' % self.ten), 'chung'), (_rel('Chung/%s/b.pdf' % self.ten), 'chung')])
         goc, dem = hashlib.sha256, []
 
         def bam(*x, **kw):
