@@ -9,6 +9,7 @@ from thienkhu import phan_tich  # noqa: E402  (phân tích nhiều tài liệu D
 from thienkhu import khai_thac  # noqa: E402  (trang AI tài liệu: danh mục, lịch sử phiên bản, đối chiếu, tài liệu chọn để so sánh)
 from thienkhu import chi_muc  # noqa: E402  (chỉ mục tri thức: loại tài liệu, số hiệu, khách hàng, dự án, quan hệ giữa tài liệu, có mức xác minh)
 from thienkhu import dieu_hanh  # noqa: E402  (báo cáo điều hành: máy tự lập sau mỗi lượt đồng bộ, có nguồn; nhận xét Claude chỉ khi bấm, có lưu)
+from thienkhu import quyet_dinh  # noqa: E402  (hỗ trợ ra quyết định: phân tích sâu một vấn đề khi bấm, phương án tham khảo, lưu theo dữ liệu)
 
 
 def brain_loop():
@@ -116,6 +117,10 @@ TAT = ('Kho tri thức đang tắt (tri_thuc_hoi trong cau-hinh.json) nên chưa
        'tiến độ, báo cáo thì chọn Hỏi hệ thống.')
 TOI_DA_CHU_BC = 60000     # số ký tự bằng chứng gửi lại trang cho quản trị viên kiểm (đúng chữ máy đưa cho Claude)
 BO = (TEN_CONG_TY,)       # tên công ty mình: không bao giờ là dấu hiệu nối hai tài liệu (bên mua trong mọi hợp đồng)
+try:
+    QD_TRAN = max(0, int(conf('tran_phan_tich_qd', 'DAUNAO_TRAN_QD', quyet_dinh.TRAN_NGAY)))   # lần gọi Claude mỗi ngày cho phân tích quyết định
+except (TypeError, ValueError):
+    QD_TRAN = quyet_dinh.TRAN_NGAY
 
 
 def hoi_tri_thuc(q, kieu=None):
@@ -279,7 +284,8 @@ def hoi_he_thong(q):
 
 
 # ---------- Trang AI tài liệu (POST /api/tai-lieu): chỉ quản trị viên, web.py đã xét phiên quản trị (dang_nhap.duoc_quan_tri) ----------
-TL_VIEC = ('trang_thai', 'danh_muc', 'lich_su', 'doi_chieu', 'lien_quan', 'chi_muc', 'dieu_hanh', 'nhan_xet_dh', 'hoi', 'phan_tich', 'so_sanh')
+TL_VIEC = ('trang_thai', 'danh_muc', 'lich_su', 'doi_chieu', 'lien_quan', 'chi_muc', 'dieu_hanh', 'nhan_xet_dh', 'qd_phan_tich', 'qd_ds', 'qd_xem',
+           'hoi', 'phan_tich', 'so_sanh')
 KIEU_NUT = {'hop_dong': 'Hợp đồng nào còn thiếu thông tin?', 'bao_gia': 'So sánh các báo giá', 'thay_doi': 'Tổng hợp thay đổi giá 7 ngày qua',
             'van_de': 'Rà soát các vấn đề cần chú ý'}
 
@@ -316,12 +322,22 @@ def tai_lieu_api(b):
         try:
             r = dieu_hanh.xem(KHO, db, BO)
             r['nhan_xet'] = dieu_hanh.nhan_xet_luu(KHO, r['dau'])
+            r['qd'], r['qd_tran'] = quyet_dinh.moi_nhat(KHO), {'goi': quyet_dinh.da_goi(KHO), 'tran': QD_TRAN}
         except Exception:
             logerr()
             return {'error': 'Không lập được báo cáo điều hành trên máy host.'}
         return r
     if viec == 'nhan_xet_dh':
         return nhan_xet_dieu_hanh()
+    if viec == 'qd_phan_tich':
+        return phan_tich_quyet_dinh(b.get('khoa'), b.get('ep') is True)
+    if viec in ('qd_ds', 'qd_xem'):
+        try:
+            r = quyet_dinh.danh_sach(KHO, db, BO, QD_TRAN) if viec == 'qd_ds' else quyet_dinh.xem(KHO, db, b.get('id'), BO)
+        except Exception:
+            logerr()
+            return {'error': 'Không đọc được các bản phân tích trên máy host.'}
+        return {'error': r['loi']} if 'loi' in r else r
     q = ' '.join(str(b.get('q') or '').split())[:500]
     if viec == 'hoi':
         return hoi_tri_thuc(q) if q else {'error': 'Thiếu câu hỏi.'}
@@ -365,6 +381,39 @@ def nhan_xet_dieu_hanh():
     except Exception:
         logerr()
         return {'error': 'Không viết được nhận xét báo cáo điều hành trên máy host.'}
+    finally:
+        with lock:
+            snap['brain']['busy'] = False
+        asking.release()
+
+
+def phan_tich_quyet_dinh(khoa, ep=False):
+    """Phân tích hỗ trợ quyết định cho một vấn đề của báo cáo điều hành, chỉ khi quản trị viên bấm: đầu não không công cụ, máy kiểm cấu trúc, mã và con
+    số (quyet_dinh.kiem). Dữ liệu chưa đổi thì trả bản đã lưu, không gọi Claude; ep True: phân tích lại, vẫn tính trần QD_TRAN mỗi ngày. Bản phân
+    tích chỉ để tham khảo: không duyệt, không gửi, không giao việc, không sửa gì."""
+    db = mc.tai_lieu.TL_DB
+    try:
+        t = quyet_dinh.tim(KHO, db, khoa, BO)
+    except Exception:
+        logerr()
+        return {'error': 'Không đọc được báo cáo điều hành trên máy host.'}
+    if 'loi' in t:
+        return {'error': t['loi']}
+    if t['luu'] and not ep:
+        return dict(t['luu'], luu=True, trang='hien_hanh', chu_trang=quyet_dinh.TEN_TRANG['hien_hanh'])
+    if not os.path.exists(CLAUDE):
+        return {'error': 'Chưa tìm thấy Claude CLI trên máy host: chưa phân tích được. Báo cáo máy lập vẫn dùng được.'}
+    if not asking.acquire(blocking=False):
+        return {'error': 'Em đang trả lời một câu khác, chờ chút rồi bấm lại.'}
+    try:
+        with lock:
+            snap['brain']['busy'] = True
+        emit('ask', 'Người điều hành xin phân tích hỗ trợ quyết định: “' + t['x']['chu'][:80] + '”')
+        r = quyet_dinh.phan_tich_vd(KHO, db, khoa, lambda loi: dau_nao_nghi(loi, doc_kho=False, het_gio=300), BO, ep, QD_TRAN)
+        return {'error': r['loi']} if 'loi' in r else r
+    except Exception:
+        logerr()
+        return {'error': 'Không phân tích được vấn đề này trên máy host.'}
     finally:
         with lock:
             snap['brain']['busy'] = False

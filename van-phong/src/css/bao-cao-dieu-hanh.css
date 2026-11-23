@@ -53,3 +53,18 @@
 .dh-nhom-o .ai-nguon{margin-top:6px}
 .dh-chu-bc{max-height:420px;overflow:auto;white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--panel2);padding:8px 10px;border-radius:var(--r-sm);margin:6px 0 0}
 #dh-nx .ai-tl{margin:0}
+/* phân tích hỗ trợ quyết định (trong Báo cáo điều hành) */
+.dh-qd{border-color:var(--accent)}
+.dh-qd-luoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.dh-qd-luoi{grid-template-columns:minmax(0,1fr)}}
+.dh-qd-muc{display:flex;flex-direction:column;gap:5px;padding:8px 10px;background:var(--panel2);border-radius:var(--r-sm)}
+.dh-qd-muc ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.dh-qd-muc li.none{list-style:none;margin-left:-18px;color:var(--muted)}
+.dh-qd-muc .dh-chip{align-self:flex-start}
+.dh-pa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.dh-pa{grid-template-columns:minmax(0,1fr)}}
+.dh-pa-o{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.dh-pa-o h4{margin:0;font-size:13.5px;overflow-wrap:anywhere}
+.dh-pa-o .dh-qd-muc{padding:4px 0;background:none}
+.dh-qd .ai-nguon details{margin-top:4px}
+.dh-qd .ai-nguon details summary{font-size:12px}
