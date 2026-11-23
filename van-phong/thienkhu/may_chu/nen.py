@@ -106,6 +106,57 @@ NH_TU = str(conf('ngan_hang_tu', None, ''))   # 'YYYY-MM-DD': ep ngay bat dau gh
 WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
+# Tình trạng tín hiệu sống do lính canh ghi (specs/002-tin-hieu-song/contracts/tep-trang-thai.md). Không có địa chỉ; máy chủ chỉ đọc, lọc như dữ liệu.
+TIN_HIEU_SONG = os.path.join(HERE, 'tin-hieu-song.json')
+_TSH_LY_DO = ('chua-dat', 'sai-cho', 'khong-hop-le')
+_TSH_LOI = ('tu-choi', 'qua-gio', 'ten-mien', 'ma-tra-ve', 'chua-xong', 'khac')
+
+
+def _so_nguyen(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def doc_tin_hieu_song():
+    """Tệp tình trạng tín hiệu sống: None khi không có tệp, False khi có mà không đọc được (lỗi đọc, quá 4 KB, không phải JSON object,
+    phien_ban khác 1), không thì dict chỉ gồm các khoá của hợp đồng, giá trị lạ thay bằng giá trị an toàn. Đọc tên TIN_HIEU_SONG lúc gọi."""
+    p = TIN_HIEU_SONG
+    try:
+        with open(p, 'rb') as f:
+            raw = f.read(4097)
+    except FileNotFoundError:
+        return None
+    except Exception:
+        return False
+    try:
+        if len(raw) > 4096:
+            return False
+        d = json.loads(raw.decode('utf-8-sig'))
+    except Exception:
+        return False
+    if not isinstance(d, dict) or _so_nguyen(d.get('phien_ban')) != 1:
+        return False
+    lc = d.get('lan_cuoi')
+    if isinstance(lc, dict):
+        ma = _so_nguyen(lc.get('ma'))
+        loi = lc.get('loi')
+        lc = {'luc': _so_nguyen(lc.get('luc')),
+              'loai': lc.get('loai') if lc.get('loai') in ('song', 'hong') else 'song',
+              'ket_qua': lc.get('ket_qua') if lc.get('ket_qua') in ('duoc', 'loi') else 'loi',
+              'loi': None if loi is None else (loi if loi in _TSH_LOI else 'khac'),
+              'ma': ma if ma is not None and 100 <= ma <= 599 else None}
+    else:
+        lc = None
+    return {'phien_ban': 1, 'bat': d.get('bat') if isinstance(d.get('bat'), bool) else False,
+            'ly_do': d.get('ly_do') if d.get('ly_do') in _TSH_LY_DO else None,
+            'bat_dau': _so_nguyen(d.get('bat_dau')), 'bat_tu': _so_nguyen(d.get('bat_tu')), 'cap_nhat': _so_nguyen(d.get('cap_nhat')),
+            'lan_cuoi': lc, 'lan_duoc': _so_nguyen(d.get('lan_duoc'))}
+
+
+def tin_hieu_song_dat():
+    """True khi tệp cau-hinh.json riêng (trong CONF_DIR) có tin_hieu_song_url là chuỗi khác rỗng. Đọc tệp mỗi lần gọi, chỉ trả có hay không:
+    máy chủ không giữ, không trả, không ghi địa chỉ."""
+    v = load_conf().get('tin_hieu_song_url')
+    return isinstance(v, str) and bool(v.strip())
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy', '_Ke-toan', '_Drive', '_Drive-cu', '_Drive-rut', '_Drive-ban', '_Khoi-phuc'}   # _so-quy: thu muc cua ban thu so thu chi da bo; _Ke-toan: kho so sach cua cong ty trong Luu-tru (phong/so_sach.py), khong thanh ho so
 SO_SACH = 'Ke-toan'   # trong thu muc cua tung nguoi: so sach ke toan bo vao cuoi ngay. Khong phai ho so chung: khong lap muc luc, khong dua cho ban khac (thienkhu/phong/so_sach.py) | set(hop_thu.TEN_CU)

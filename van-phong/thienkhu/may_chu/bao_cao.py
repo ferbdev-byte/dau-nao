@@ -97,6 +97,10 @@ def attention(s):
     d = datetime.datetime.now()
     now, tt = time.time(), mc.phong.phong_xem()
     them = [w for ph in mc.phong.PHONG for w in phong.dieu_can_de_y(ph, tt.get(ph.ma) or ph.dau(), now, mc.phong.phong_bao_loi(ph.ma))]
+    try:     # tín hiệu sống: hỏng thì không có mục này, các mục khác còn nguyên
+        them = them + mien.tin_hieu_song_can_de_y(mien.tin_hieu_song(doc_tin_hieu_song(), now, tin_hieu_song_dat(), guard))
+    except Exception:
+        logerr()
     return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them, khong_gui=(mc.doi_may.DOI_NGUOI,))
 
 

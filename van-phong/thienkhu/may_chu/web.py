@@ -302,6 +302,11 @@ def snapshot(since):
     except OSError:
         s.setdefault('ver', 0)
         s['guard'] = False
+    try:     # tín hiệu sống: chỉ tình trạng, không bao giờ có địa chỉ; hỏng thì null, trang vẫn chạy
+        s['tin_hieu_song'] = mien.tin_hieu_song(doc_tin_hieu_song(), s['now'], tin_hieu_song_dat(), s['guard'])
+    except Exception:
+        logerr()
+        s['tin_hieu_song'] = None
     tt = mc.phong.phong_xem()
     s['phong'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.PHONG]
     s['toa'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.co_san()]   # thẻ của ba toà có sẵn
