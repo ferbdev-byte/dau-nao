@@ -467,7 +467,8 @@ class SaoLuu(unittest.TestCase):
             self.assertFalse(thu['dat'], chu)
             self.assertEqual((thu['ket_qua'], thu['chua_xac_minh']), ('chua-xac-minh', 3))
             self.assertIn('chưa xác minh (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 1 tệp khớp mã băm, 3 tệp chưa xác minh)', chu)
-            self.assertIn('3 tệp chỉ so được cỡ, chưa xác minh nội dung bằng mã băm', chu)
+            self.assertIn('3 tệp chỉ so được cỡ, chưa xác minh nội dung bằng mã băm; cách xử lý: docs\\SO-TAY-SU-CO.md, mục Sao lưu báo hỏng, '
+                          'quá hạn hay thử khôi phục không đạt', chu)
             self.assertNotIn('đạt', chu.replace('không đạt', ''))                            # không bao giờ nói đạt khi còn tệp chưa xác minh
             self.assertNotIn('an toàn', chu)
             self.assertFalse(tk.thu_dat(key))
@@ -534,6 +535,63 @@ class SaoLuu(unittest.TestCase):
         self.assertEqual((thu['ket_qua'], thu['chua_xac_minh']), ('dat', 0))
         self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh)', chu)
         self.assertEqual(self.tt()['thu']['ket_qua'], 'dat')
+
+    def test_tep_sua_sau_luot_sao_luu_duoc_neu_ro_khong_doi_dieu_kien_dat(self):
+        """Tệp sửa sau lúc lượt sao lưu bắt đầu bị bỏ khỏi kiểm toàn bộ (bản trên đích là bản trước). Số tệp đó vào sổ (khoá sua_sau) và vào chữ,
+        để "0 tệp chưa xác minh" không nói quá; điều kiện đạt không đổi vì sửa tệp sau lượt sao lưu là bình thường."""
+        tk = self.tao()
+        tk.sao_luu()
+        self.cho()
+        p = os.path.join(self.kho, 'Nhan-vien', 'An', 'Hop dong 01.docx')
+        viet(p, 'y' * 60)
+        sau = time.time() + 60
+        os.utime(p, (sau, sau))
+        tk.thu_khoi_phuc()
+        chu = self.cho(2)
+        thu = tk.so['thu'][-1]
+        self.assertIn('- /Nhan-vien/An/Hop dong 01.docx', self.loc_cua([g for g in self.st['goi'] if g[1] == 'cryptcheck'][-1]))
+        self.assertEqual(thu['sua_sau'], 1)
+        self.assertNotIn('sua_sau', thu['toan_bo'])
+        self.assertTrue(thu['dat'] and tk.thu_dat('cloud'))                                  # vẫn đạt như cũ
+        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh, 1 tệp sửa sau lúc lượt '
+                      'sao lưu bắt đầu nên chưa so mã băm (lượt sau chép bản mới))', chu)
+        self.assertNotIn('Hop dong', chu)                                                   # không tên tệp
+        cu = {k: v for k, v in thu.items() if k != 'sua_sau'}                               # sổ cũ chưa có khoá: đọc vẫn chạy, không nêu
+        self.assertNotIn('sửa sau lúc lượt', tk._chu_thu(cu))
+
+    def test_bao_cao_sang_noi_ro_thu_khoi_phuc_chua_dat(self):
+        """Dòng báo cáo sáng: nơi nhận đã thử khôi phục đạt giữ chữ cũ; nơi chưa thì nói chép xong, trạng thái thử khôi phục (chưa xác minh,
+        không đạt, chưa thử), chưa tính là có bản sao lưu, và lịch đêm không chép ra đó."""
+        tk = self.tao()
+        self.st['dich'] = ('rclone.exe', True, ('E:\\', 'SAOLUU'))
+        G = thu_kho.gio_ngay
+
+        def thu(kiem):
+            self.st['kiem'] = kiem
+            n = len(self.st['bao'])
+            tk.thu_khoi_phuc('cloud')
+            self.cho(n + 1)
+            return tk.bao_cao(self.tt())
+        tk.sao_luu()
+        self.cho()
+        oc, on = (tk._gan_nhat('lan', k, True)['ket_thuc'] for k in ('cloud', 'ngoai'))
+        self.assertEqual(tk.bao_cao(self.tt()), 'Sao lưu: Google Drive chép xong %s, chưa thử khôi phục, chưa tính là có bản sao lưu; ổ ngoài chép '
+                                                'xong %s, chưa thử khôi phục, chưa tính là có bản sao lưu; sao lưu tự động đang tắt' % (G(oc), G(on)))
+        thu('')
+        tk.dat_tu_dong(True)
+        bc = tk.bao_cao(self.tt())
+        self.assertEqual(bc, 'Sao lưu: Google Drive đạt %s; ổ ngoài chép xong %s, chưa thử khôi phục, chưa tính là có bản sao lưu, lịch đêm '
+                             'không chép ra đây' % (G(oc), G(on)))                            # đã thử đạt: chữ cũ
+        bc = thu(self.KIEM_CHI_CO)
+        self.assertIn('Google Drive chép xong %s, thử khôi phục chưa xác minh, chưa tính là có bản sao lưu, lịch đêm không chép ra đây' % G(oc), bc)
+        self.assertNotIn('Google Drive đạt', bc)
+        bc = thu('NOTICE: x: 1 differences found\nNOTICE: x: 3 matching files\n')
+        self.assertIn('Google Drive chép xong %s, thử khôi phục không đạt, chưa tính là có bản sao lưu, lịch đêm không chép ra đây' % G(oc), bc)
+        self.assertNotIn('an toàn', bc)
+        tk.dat_tu_dong(False)
+        bc = tk.bao_cao(self.tt())
+        self.assertTrue(bc.endswith('; sao lưu tự động đang tắt'), bc)
+        self.assertNotIn('lịch đêm', bc)                                                    # tự động tắt: câu cuối đã nói
 
     def test_luot_con_chay_tu_truoc_khi_khoi_dong_lai(self):
         song = [True]
