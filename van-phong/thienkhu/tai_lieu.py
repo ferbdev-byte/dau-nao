@@ -191,11 +191,11 @@ def doc_chu(p):
             try:
                 import pypdf
             except ImportError:
-                return ocr.doc(p)[:TOI_DA_CHU]
+                return ocr.doc(p, ocr.TRANG_PDF)[:TOI_DA_CHU]
             r = pypdf.PdfReader(p)
             chu = ' '.join((tr.extract_text() or '') for tr in r.pages[:80])[:TOI_DA_CHU]
-            if len(chu.strip()) < 40:          # PDF không có lớp chữ: là bản scan, đọc bằng OCR
-                chu = ocr.doc(p) or chu
+            if len(chu.strip()) < 40:          # PDF không có lớp chữ: là bản scan, đọc bằng OCR (TRANG_PDF trang đầu)
+                chu = ocr.doc(p, ocr.TRANG_PDF) or chu
             return chu
         if duoi in ocr.DUOI_ANH:
             return ocr.doc(p)[:TOI_DA_CHU]
@@ -599,13 +599,14 @@ def quet(kho, db, han=None):
     het = time.monotonic() + han if han is not None else None
     thay, con = 0, set()
     # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
-    # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown, 8 OCR, 32 OCR đọc đúng dấu tiếng Việt). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
+    # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown, 8 OCR, 32 OCR đọc đúng dấu tiếng Việt, 64 OCR đọc TRANG_PDF trang của PDF scan
+    # thay vì 3). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
     ban = c.execute('PRAGMA user_version').fetchone()[0]
     da = ban - 16 if ban >= 16 else {0: 0, 1: 1}.get(ban, 3)
-    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0) | (8 if ocr.co() else 0) | (32 if ocr.co() and ocr.tieng_viet() else 0)
+    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0) | (8 if ocr.co() else 0) | (32 if ocr.co() and ocr.tieng_viet() else 0) | (64 if ocr.co() else 0)
     lai_het = not da & 1
     lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ()) + (
-        ocr.DUOI_ANH + ('.pdf',) if (can & 8 and not da & 8) or (can & 32 and not da & 32) else ())
+        ocr.DUOI_ANH + ('.pdf',) if (can & 8 and not da & 8) or (can & 32 and not da & 32) else ()) + (('.pdf',) if can & 64 and not da & 64 else ())
     for rel, khu, chu in _liet_ke(kho):
         p = os.path.join(kho, rel)
         try:
