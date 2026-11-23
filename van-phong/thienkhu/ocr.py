@@ -7,12 +7,15 @@ Chữ đã đọc được nhớ theo SHA-256 nội dung tệp, số trang và b
 Trên đĩa có hai ngăn: ngăn chung (thư mục NHO, đi theo bản sao lưu) cho chữ của tài liệu được chép, và ngăn kín (tệp SQLite NHO_KIN, không nơi nào
 chép) cho chữ của tài liệu không được chép (máy chủ quyết qua KIN). Chữ của tài liệu kín không bao giờ được ghi vào ngăn chung."""
 import collections
+import errno
 import hashlib
 import importlib.util
 import json
 import os
 import queue
+import re
 import sqlite3
+import stat
 import subprocess
 import sys
 import threading
@@ -305,6 +308,120 @@ def _kin_hong():
     for duoi in ('', '-journal'):
         if os.path.lexists(NHO_KIN + duoi):
             os.rename(NHO_KIN + duoi, ten + duoi)
+
+
+# --- Xếp ngăn chung trước mỗi lượt chép. Tệp nhớ là <2 ký tự>\<khoá>.json hay .json.tam do máy chủ ghi; mọi thứ khác trong NHO là tệp lạ. ---
+_MAU_TEP_NHO = re.compile(r'[0-9a-f]{64}-[0-9]+-[0-9a-f]{8}\.json(?:\.tam)?')
+_MAU_THU_MUC = re.compile(r'[0-9a-fA-F]{2}')
+
+
+def _loi_tat(e):
+    """Mục là lối tắt (symlink, junction hay reparse point khác): không đi theo, không coi là tệp nhớ."""
+    try:
+        if e.is_symlink() or getattr(e, 'is_junction', lambda: False)():
+            return True
+        return bool(getattr(e.stat(follow_symlinks=False), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    except OSError:
+        return True
+
+
+def _thu_muc_nho(e):
+    """Thư mục 2 ký tự thập lục phân (so không phân biệt hoa thường, như Windows) thật, không phải lối tắt."""
+    return bool(_MAU_THU_MUC.fullmatch(e.name)) and not _loi_tat(e) and e.is_dir(follow_symlinks=False)
+
+
+def _liet_ke():
+    """Các mục của ngăn chung: ([(khoá, đường dẫn, là tệp ghi dở .tam)] của tệp nhớ, [(đường dẫn tính từ NHO viết bằng '/', đường dẫn)] của tệp
+    lạ). Không đọc nội dung tệp nào, không theo lối tắt; thư mục lạ là một mục, không đi vào trong."""
+    nho, la = [], []
+    with os.scandir(NHO) as it:
+        goc = sorted(it, key=lambda e: e.name)
+    for e in goc:
+        if not _thu_muc_nho(e):
+            la.append((e.name, e.path))
+            continue
+        with os.scandir(e.path) as it:
+            con = sorted(it, key=lambda f: f.name)
+        for f in con:
+            if (_MAU_TEP_NHO.fullmatch(f.name) and f.name[:2] == e.name.lower() and not _loi_tat(f)
+                    and f.is_file(follow_symlinks=False)):
+                nho.append((f.name[:f.name.index('.json')], f.path, f.name.endswith('.tam')))
+            else:
+                la.append((e.name + '/' + f.name, f.path))
+    return nho, la
+
+
+def _tep_nho_doc(p):
+    """(chữ, số trang) trong một tệp nhớ; None khi nội dung hỏng. Không mở được tệp thì ném OSError (không coi là hỏng, không xoá)."""
+    with open(p, 'rb') as f:
+        b = f.read()
+    try:
+        j = json.loads(b.decode('utf-8'))
+        return (str(j['chu']), int(j['da']))
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def co_muc():
+    """Ngăn chung có ít nhất một mục để xếp: tệp nhớ hay tệp lạ (thư mục 2 ký tự rỗng không phải mục). Không đọc nội dung tệp nào. Không xem
+    được thư mục thì trả True, để bước xếp chạy và tự đi đường thất bại thì đóng."""
+    if not NHO:
+        return False
+    with _khoa_dia:
+        try:
+            if not os.path.lexists(NHO):
+                return False
+            with os.scandir(NHO) as it:
+                for e in it:
+                    if not _thu_muc_nho(e):
+                        return True
+                    with os.scandir(e.path) as con:
+                        if next(con, None) is not None:
+                            return True
+            return False
+        except OSError:
+            return True
+
+
+def xep(giu_chung, noi_la=None):
+    """Xếp lại ngăn chung trước một lượt chép (contracts/ocr-nho.md). giu_chung(khoá) sai thì tệp nhớ đọc được được ghi vào ngăn kín rồi mới xoá ở
+    chung; tệp hỏng hay ghi dở (.tam) thì xoá. Tệp lạ không bị đọc, chuyển hay xoá: có noi_la thì dời nguyên vẹn sang noi_la\\<đường dẫn trong NHO>
+    (noi_la chỉ được tạo khi có tệp lạ), không ghi đè ở đích, lỗi giữa chừng thì không dời ngược.
+    Trả về {'giu', 'chuyen', 'xoa_hong', 'la', 'da_doi'}. Ném OSError hay sqlite3.Error khi không ghi được ngăn kín, không xoá được tệp phải bỏ,
+    NHO_KIN là None mà có tệp phải chuyển, hay không dời được một tệp lạ; khi đó tệp chung chưa ghi kín được thì không bị xoá.
+    Không ghi nhật ký, và lỗi ném ra không mang tên tệp lạ: hàm chỉ biết khoá, không biết tài liệu nào."""
+    kq = {'giu': 0, 'chuyen': 0, 'xoa_hong': 0, 'la': [], 'da_doi': 0}
+    if not NHO:
+        return kq
+    with _khoa_dia:
+        if not os.path.lexists(NHO):
+            return kq
+        nho, la = _liet_ke()
+        kq['la'] = [r for r, _ in la]
+        for k, p, tam in nho:
+            if giu_chung(k):
+                kq['giu'] += 1
+                continue
+            x = None if tam else _tep_nho_doc(p)
+            if x is None:
+                os.remove(p)
+                kq['xoa_hong'] += 1
+                continue
+            _kin_ghi(k, x)                  # không ghi kín được thì ném lỗi ở đây, tệp chung còn nguyên
+            os.remove(p)
+            kq['chuyen'] += 1
+        if noi_la:
+            for r, p in la:
+                dich = os.path.join(noi_la, *r.split('/'))
+                if os.path.lexists(dich):   # os.replace trên Windows ghi đè tệp không báo: kiểm trước
+                    raise FileExistsError(errno.EEXIST, 'chỗ dời tệp lạ đã có tệp cùng tên; không ghi đè')
+                try:
+                    os.makedirs(os.path.dirname(dich), exist_ok=True)
+                    os.replace(p, dich)
+                except OSError as e:
+                    raise OSError(e.errno, 'không dời được một tệp lạ khỏi thư mục nhớ chữ OCR') from None
+                kq['da_doi'] += 1
+    return kq
 
 
 def _doc(duong, trang):
