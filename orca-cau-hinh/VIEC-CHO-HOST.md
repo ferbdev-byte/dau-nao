@@ -19,10 +19,13 @@ Sau mỗi PR Orca gộp vào `main`, Orca thêm một dòng "Hn: xác nhận Hos
 Đã dựng sẵn (23/11 20:35): check "Host Bao Long Scrap" trên healthchecks.io, chu kỳ 5 phút, ân hạn 15 phút, nối Telegram (HealthchecksBot → user Thmasdev) và email. Host KHÔNG cần token bot nào; không cần `telegram.khoa`.
 
 - Link ping: ĐÃ ĐỔI 24/11 06:25, link cũ đã xoá trên healthchecks.io. Link mới KHÔNG ghi vào git: anh Cường giữ (máy Cuong: `C:\Users\CUONG\Orca-BaoLong\link-ping.txt`) và tự dán vào cấu hình Host theo hướng dẫn của B8.
-- Việc trên Host: ghi link này vào khóa cấu hình tín hiệu sống (khóa rỗng = tắt) khi PR tín hiệu sống của Orca đã vào `main`; kiểm tay một lần `curl.exe -fsS -m 10 <link>` và ghi kết quả. Check sẽ chuyển "up" ở lần ping đầu; trước đó không cảnh báo.
-- Việc của Orca (ưu tiên 5): `canh-gac.pyw` ping link mỗi 5 phút chỉ khi `/api/ping` OK; ping `/fail` khi `/api/ping` hỏng; khóa cấu hình rỗng = tắt; có kiểm thử.
+- Việc trên Host (viết lại 24/11, theo quyết định F1 hướng a của người lập kế hoạch và dòng sổ 24/11 06:16; thay cho bản 23/11 20:35). Phiên trên Host KHÔNG ghi địa chỉ ping vào đâu: không vào `%APPDATA%\TrungTam` (quy tắc 6 của CLAUDE.md), không vào `C:\Kho\_DAU-NAO\cau-hinh.json` (lính canh coi là khoá đặt sai chỗ và không gửi). Không chạy `curl` tới địa chỉ ping. Không mở nội dung `%APPDATA%\TrungTam\cau-hinh.json`. Không tự chạy lại lính canh từ cửa sổ lệnh của phiên.
+  - H6a. Sau khi PR tín hiệu sống (B8, nhánh `de-xuat/tin-hieu-song`) vào `main` và Host đã chạy commit đó: đọc `GET http://127.0.0.1:8765/api/state`, ghi `tin_hieu_song.tt` và `ly_do`. Mong đợi `tat`, lý do "chưa đặt địa chỉ". Chỉ đọc.
+  - H6b. Việc của anh Cường, một lần, trên Host: làm theo `docs/HUONG-DAN-TIN-HIEU-SONG.md` bước 2 đến 5. Lấy địa chỉ ping trên trang dịch vụ canh ngoài, tự dán bằng Notepad vào `%APPDATA%\TrungTam\cau-hinh.json`, rồi đăng xuất và đăng nhập lại Windows để lính canh chạy bản mới. Phiên trên Host không làm thay.
+  - H6c. Sau H6b: đọc lại `/api/state`. Xong khi `tin_hieu_song.tt` = `bat` và `lan_cuoi.duoc` = `true`; ghi hai giá trị đó và giờ đọc. `tt` = `chua-chay` nghĩa là lính canh còn là bản cũ. Check trên dịch vụ ngoài đã "up" chưa: phiên Host không vào trang đăng nhập của dịch vụ, ghi CHƯA XÁC MINH cho tới khi anh Cường hay Claude chat xem.
+- Việc của Orca (ưu tiên 5, bước B8): `canh-gac.pyw` ping địa chỉ mỗi 5 phút chỉ khi `/api/ping` OK; gửi `/fail` khi máy chủ hỏng liên tục từ 5 phút, không phải mỗi lần `/api/ping` hỏng; khoá cấu hình rỗng = tắt; có kiểm thử.
 
-| H6 | Ghi link ping vào cấu hình sau khi PR tín hiệu sống vào `main`, kiểm curl một lần, xác nhận check "up" | CHỜ |
+| H6 | H6a đọc `/api/state` sau khi B8 vào `main` (mong đợi `tat`, "chưa đặt địa chỉ"); H6b anh Cường tự dán địa chỉ vào `%APPDATA%\TrungTam\cau-hinh.json` rồi đăng nhập lại Windows; H6c đọc lại `/api/state`, xong khi `bat` và lần gửi gần nhất được | CHỜ (H6a chờ PR B8 gộp) |
 
 ## H7 — Sau PR #215 (B7: chữ OCR đã nhớ không đi theo bản sao lưu), `main` = `85684f7`
 
