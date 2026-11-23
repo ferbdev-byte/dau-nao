@@ -3,13 +3,19 @@
 
 Máy không có PaddleOCR thì co() trả False và sổ chạy như cũ. Thợ treo hoặc chết thì bị dừng, lần gọi sau mở thợ mới.
 Chữ đã đọc được nhớ theo SHA-256 nội dung tệp, số trang và bộ đọc (trong bộ nhớ, và trên đĩa khi máy chủ đặt NHO): cùng một bản scan nằm ở kho,
-ở bản chép của sổ phiên bản, hay được hỏi lại nhiều lần thì chỉ OCR một lần."""
+ở bản chép của sổ phiên bản, hay được hỏi lại nhiều lần thì chỉ OCR một lần.
+Trên đĩa có hai ngăn: ngăn chung (thư mục NHO, đi theo bản sao lưu) cho chữ của tài liệu được chép, và ngăn kín (tệp SQLite NHO_KIN, không nơi nào
+chép) cho chữ của tài liệu không được chép (máy chủ quyết qua KIN). Chữ của tài liệu kín không bao giờ được ghi vào ngăn chung."""
 import collections
+import errno
 import hashlib
 import importlib.util
 import json
 import os
 import queue
+import re
+import sqlite3
+import stat
 import subprocess
 import sys
 import threading
@@ -22,8 +28,14 @@ GIO_DOC = 120          # giây cho mỗi file sau đó
 TRANG_PDF = 10         # số trang đầu đọc với PDF scan: hợp đồng, biên bản scan thường dài hơn 3 trang
 GIO_TRANG = 20         # giây thêm cho mỗi trang quá 3 trang (đo trên máy host 23/11/2026: EasyOCR CPU chừng 15 giây một trang A4 dày chữ)
 NHO = None             # thư mục nhớ chữ OCR trên đĩa (máy chủ đặt, nằm trong Luu-tru\_Drive-ban nên sổ mục lục không quét); None: chỉ nhớ trong bộ nhớ
+NHO_KIN = None         # tệp SQLite của ngăn kín (máy chủ đặt cạnh sổ mục lục trong _DAU-NAO\Nhat-ky, không nơi nào chép); None: chữ kín chỉ nhớ trong bộ nhớ
+KIN = None             # hàm (đường dẫn) -> bool do máy chủ đặt: True là chữ đọc từ tệp này không được đi theo bản sao lưu; None: mọi tệp là thường
+CHO_KIN = 5            # giây chờ khi ngăn kín đang bị một tiến trình khác khoá
 NHO_RAM = 200          # số kết quả nhớ trong bộ nhớ
 _nho = collections.OrderedDict()
+_khoa_dia = threading.RLock()   # mọi việc trên hai ngăn đĩa đi qua khoá này; khác _khoa của thợ để không phải chờ một lần OCR lâu
+_BANG_KIN = 'CREATE TABLE IF NOT EXISTS nho(khoa TEXT PRIMARY KEY, chu TEXT NOT NULL, da INTEGER NOT NULL)'
+_DAU_SQLITE = b'SQLite format 3\x00'
 GIO_RANH = 300         # thợ không có việc chừng này giây thì tự nghỉ, trả lại bộ nhớ (mô hình chiếm gần 500 MB)
 THO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ocr_tho.py')
 # Môi trường Python riêng cho EasyOCR tiếng Việt (app\ocr-vi, ngoài git). Có nó thì dùng nó; không thì dùng PaddleOCR cài trong Python chính.
@@ -109,7 +121,8 @@ def doc_kem(duong, trang=3):
         k = _khoa_nho(duong, trang)
     except OSError:
         return '', 0
-    x = _nho_doc(k)
+    kin = _la_kin(duong)
+    x = _nho_doc(k, kin)
     if x is not None:
         return x
     chu, da = _doc(duong, trang), trang
@@ -117,8 +130,18 @@ def doc_kem(duong, trang=3):
         chu, da = _doc(duong, 3), 3
     if chu is None:                         # thợ không chạy được: không nhớ, lần sau đọc lại
         return '', 0
-    _nho_ghi(k, (chu, da))                  # thợ có trả lời (kể cả rỗng): nhớ
+    _nho_ghi(k, (chu, da), kin=kin)         # thợ có trả lời (kể cả rỗng): nhớ, ở ngăn hợp với loại tài liệu
     return chu, da
+
+
+def _la_kin(duong):
+    """Chữ đọc từ tệp này có phải giữ ngoài bản sao lưu không (máy chủ quyết qua KIN; KIN ném lỗi thì coi là có). Không dùng đĩa thì không cần hỏi."""
+    if not NHO or KIN is None:
+        return False
+    try:
+        return bool(KIN(duong))
+    except Exception:
+        return True
 
 
 def _khoa_nho(duong, trang):
@@ -130,30 +153,45 @@ def _khoa_nho(duong, trang):
     return '%s-%d-%s' % (h.hexdigest(), trang, may)
 
 
-def _nho_doc(k):
-    """(chữ, số trang đã đọc) đã nhớ, hay None."""
+def _nho_doc(k, kin=False):
+    """(chữ, số trang đã đọc) đã nhớ, hay None. Tìm ở bộ nhớ, rồi ngăn kín, rồi ngăn chung. Tài liệu kín (kin): chữ tìm thấy được đưa về ngăn kín
+    và gỡ khỏi ngăn chung; tài liệu thường thấy chữ ở ngăn kín thì dùng, không ghi gì."""
     if k in _nho:
         _nho.move_to_end(k)
-        return _nho[k]
-    if NHO:
-        try:
-            with open(os.path.join(NHO, k[:2], k + '.json'), encoding='utf-8') as f:
-                j = json.load(f)
-            x = (str(j['chu']), int(j['da']))
-        except (OSError, ValueError, KeyError, TypeError):
-            return None
-        _nho_ghi(k, x, dia=False)
+        x = _nho[k]
+        if kin:
+            _ve_kin(k, x)
         return x
-    return None
+    if not NHO:
+        return None
+    with _khoa_dia:
+        x = _kin_doc(k)
+        if x is not None:
+            if kin:
+                _ve_kin(k, x, co_kin=True)
+        else:
+            x = _chung_doc(k)
+            if x is not None and kin:
+                _ve_kin(k, x)
+    if x is not None:
+        _nho_ghi(k, x, dia=False)
+    return x
 
 
-def _nho_ghi(k, x, dia=True):
+def _nho_ghi(k, x, dia=True, kin=False):
     _nho[k] = x
     _nho.move_to_end(k)
     while len(_nho) > NHO_RAM:
         _nho.popitem(last=False)
-    if dia and NHO:
+    if not (dia and NHO):
+        return
+    if kin:                                 # chữ của tài liệu kín: chỉ ngăn kín, không bao giờ ngăn chung, kể cả tạm
+        _ve_kin(k, x)
+        return
+    with _khoa_dia:
         try:
+            if _kin_doc(k) is not None:     # cùng nội dung đã ở ngăn kín (một tài liệu kín): không đưa ra ngăn chung
+                return
             p = os.path.join(NHO, k[:2], k + '.json')
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p + '.tam', 'w', encoding='utf-8') as f:
@@ -161,6 +199,234 @@ def _nho_ghi(k, x, dia=True):
             os.replace(p + '.tam', p)
         except OSError:
             pass
+
+
+def _chung_doc(k):
+    """(chữ, số trang) của khoá k ở ngăn chung, hay None (chưa có, hay tệp không đọc ra được)."""
+    try:
+        with open(os.path.join(NHO, k[:2], k + '.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        return (str(j['chu']), int(j['da']))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _chung_xoa(k):
+    """Xoá các tệp của khoá k ở ngăn chung (cả tệp ghi dở). Không xoá được thì ném OSError."""
+    for p in (os.path.join(NHO, k[:2], k + '.json'), os.path.join(NHO, k[:2], k + '.json.tam')):
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+
+
+def _ve_kin(k, x, co_kin=False):
+    """Bảo đảm chữ của khoá k nằm ở ngăn kín (co_kin: vừa thấy ở đó), rồi mới gỡ nó khỏi ngăn chung. Không ghi kín được (chưa có NHO_KIN, đang
+    khoá, đĩa hỏng, hay chữ lấy từ một tệp chung có nội dung lạ mà SQLite không nhận) thì chữ chỉ ở bộ nhớ, tệp chung (nếu có) để nguyên cho bước
+    xếp trước lượt chép làm lại (bước xếp coi tệp đó là tệp hỏng)."""
+    if not (NHO and NHO_KIN):
+        return
+    with _khoa_dia:
+        try:
+            if not co_kin and _kin_doc(k) is None:
+                _kin_ghi(k, x)
+            _chung_xoa(k)
+        except (OSError, ValueError, ArithmeticError, sqlite3.Error):
+            pass
+
+
+def _dang_khoa(e):
+    s = str(e).lower()
+    return isinstance(e, sqlite3.OperationalError) and ('locked' in s or 'busy' in s)
+
+
+def _kin_mo():
+    """Kết nối tới tệp ngăn kín đang có. Đầu tệp không phải SQLite thì ném DatabaseError trước khi SQLite kịp đụng tệp -journal đi kèm."""
+    with open(NHO_KIN, 'rb') as f:
+        dau = f.read(len(_DAU_SQLITE))
+    if dau and dau != _DAU_SQLITE:
+        raise sqlite3.DatabaseError('file is not a database')
+    return sqlite3.connect(NHO_KIN, timeout=CHO_KIN)
+
+
+def _kin_doc(k):
+    """(chữ, số trang) của khoá k ở ngăn kín, hay None: chưa có, chưa có tệp (không tạo tệp), đang bị khoá, hay tệp hỏng (tệp hỏng được đổi tên)."""
+    if not (NHO and NHO_KIN):
+        return None
+    with _khoa_dia:
+        try:
+            if not os.path.isfile(NHO_KIN):
+                return None
+            c = _kin_mo()
+            try:
+                r = c.execute('SELECT chu, da FROM nho WHERE khoa = ?', (k,)).fetchone()
+            finally:
+                c.close()
+            return (str(r[0]), int(r[1])) if r else None
+        except sqlite3.DatabaseError as e:
+            if not _dang_khoa(e) and 'no such table' not in str(e).lower():
+                try:
+                    _kin_hong()
+                except OSError:
+                    pass
+            return None
+        except (OSError, ValueError, TypeError):
+            return None
+
+
+def _kin_ghi(k, x):
+    """Ghi chữ của khoá k vào ngăn kín, tạo tệp khi chưa có. Tệp hỏng thì đổi tên rồi ghi vào tệp mới. Không ghi được thì ném OSError hay sqlite3.Error."""
+    if not (NHO and NHO_KIN):
+        raise OSError('chưa có ngăn kín')
+    with _khoa_dia:
+        for lan in range(2):
+            try:
+                if os.path.dirname(NHO_KIN):
+                    os.makedirs(os.path.dirname(NHO_KIN), exist_ok=True)
+                if not os.path.isfile(NHO_KIN) and os.path.lexists(NHO_KIN + '-journal'):
+                    _kin_hong()             # tệp nhật ký lạc không có sổ: SQLite sẽ xoá nó khi tạo sổ mới, nên đổi tên trước
+                c = _kin_mo() if os.path.isfile(NHO_KIN) else sqlite3.connect(NHO_KIN, timeout=CHO_KIN)
+                try:
+                    with c:
+                        c.execute(_BANG_KIN)
+                        c.execute('INSERT OR REPLACE INTO nho(khoa, chu, da) VALUES (?, ?, ?)', (k, str(x[0]), int(x[1])))
+                finally:
+                    c.close()
+                return
+            except sqlite3.DatabaseError as e:
+                if lan or _dang_khoa(e) or not os.path.isfile(NHO_KIN):
+                    raise
+                _kin_hong()
+
+
+def _kin_hong():
+    """Đổi tên tệp ngăn kín hỏng (và tệp -journal đi kèm) thành <NHO_KIN>-hong-<NămThángNgày-GiờPhútGiây>. Không xoá, không đè tệp hỏng trước."""
+    goc = NHO_KIN + '-hong-' + time.strftime('%Y%m%d-%H%M%S')
+    ten, i = goc, 1
+    while os.path.lexists(ten) or os.path.lexists(ten + '-journal'):
+        i += 1
+        ten = '%s-%d' % (goc, i)
+    for duoi in ('', '-journal'):
+        if os.path.lexists(NHO_KIN + duoi):
+            os.rename(NHO_KIN + duoi, ten + duoi)
+
+
+# --- Xếp ngăn chung trước mỗi lượt chép. Tệp nhớ là <2 ký tự>\<khoá>.json hay .json.tam do máy chủ ghi; mọi thứ khác trong NHO là tệp lạ. ---
+_MAU_TEP_NHO = re.compile(r'[0-9a-f]{64}-[0-9]+-[0-9a-f]{8}\.json(?:\.tam)?')
+_MAU_THU_MUC = re.compile(r'[0-9a-fA-F]{2}')
+
+
+def _loi_tat(e):
+    """Mục là lối tắt (symlink, junction hay reparse point khác): không đi theo, không coi là tệp nhớ."""
+    try:
+        if e.is_symlink() or getattr(e, 'is_junction', lambda: False)():
+            return True
+        return bool(getattr(e.stat(follow_symlinks=False), 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    except OSError:
+        return True
+
+
+def _thu_muc_nho(e):
+    """Thư mục 2 ký tự thập lục phân (so không phân biệt hoa thường, như Windows) thật, không phải lối tắt."""
+    return bool(_MAU_THU_MUC.fullmatch(e.name)) and not _loi_tat(e) and e.is_dir(follow_symlinks=False)
+
+
+def _liet_ke():
+    """Các mục của ngăn chung: ([(khoá, đường dẫn, là tệp ghi dở .tam)] của tệp nhớ, [(đường dẫn tính từ NHO viết bằng '/', đường dẫn)] của tệp
+    lạ). Không đọc nội dung tệp nào, không theo lối tắt; thư mục lạ là một mục, không đi vào trong."""
+    nho, la = [], []
+    with os.scandir(NHO) as it:
+        goc = sorted(it, key=lambda e: e.name)
+    for e in goc:
+        if not _thu_muc_nho(e):
+            la.append((e.name, e.path))
+            continue
+        with os.scandir(e.path) as it:
+            con = sorted(it, key=lambda f: f.name)
+        for f in con:
+            if (_MAU_TEP_NHO.fullmatch(f.name) and f.name[:2] == e.name.lower() and not _loi_tat(f)
+                    and f.is_file(follow_symlinks=False)):
+                nho.append((f.name[:f.name.index('.json')], f.path, f.name.endswith('.tam')))
+            else:
+                la.append((e.name + '/' + f.name, f.path))
+    return nho, la
+
+
+def _tep_nho_doc(p):
+    """(chữ, số trang) trong một tệp nhớ; None khi tệp hỏng, tức không đọc ra được một mục ghi được vào ngăn kín: JSON hỏng hay sai dạng, số
+    trang không phải số nguyên vừa SQLite (vô cực, NaN, quá lớn), chữ không mã hoá được UTF-8. Tệp mang đúng mẫu tên nên vẫn là tệp nhớ, không
+    phải tệp lạ (data-model.md 2a). Không mở được tệp thì ném OSError (không coi là hỏng, không xoá)."""
+    with open(p, 'rb') as f:
+        b = f.read()
+    try:
+        j = json.loads(b.decode('utf-8'))
+        x = (str(j['chu']), int(j['da']))
+        x[0].encode('utf-8')
+    except (ValueError, KeyError, TypeError, ArithmeticError):
+        return None
+    return x if -(1 << 63) <= x[1] < (1 << 63) else None
+
+
+def co_muc():
+    """Ngăn chung có ít nhất một mục để xếp: tệp nhớ hay tệp lạ (thư mục 2 ký tự rỗng không phải mục). Không đọc nội dung tệp nào. Không xem
+    được thư mục thì trả True, để bước xếp chạy và tự đi đường thất bại thì đóng."""
+    if not NHO:
+        return False
+    with _khoa_dia:
+        try:
+            if not os.path.lexists(NHO):
+                return False
+            with os.scandir(NHO) as it:
+                for e in it:
+                    if not _thu_muc_nho(e):
+                        return True
+                    with os.scandir(e.path) as con:
+                        if next(con, None) is not None:
+                            return True
+            return False
+        except OSError:
+            return True
+
+
+def xep(giu_chung, noi_la=None):
+    """Xếp lại ngăn chung trước một lượt chép (contracts/ocr-nho.md). giu_chung(khoá) sai thì tệp nhớ đọc được được ghi vào ngăn kín rồi mới xoá ở
+    chung; tệp hỏng hay ghi dở (.tam) thì xoá. Tệp lạ không bị đọc, chuyển hay xoá: có noi_la thì dời nguyên vẹn sang noi_la\\<đường dẫn trong NHO>
+    (noi_la chỉ được tạo khi có tệp lạ), không ghi đè ở đích, lỗi giữa chừng thì không dời ngược.
+    Trả về {'giu', 'chuyen', 'xoa_hong', 'la', 'da_doi'}. Ném OSError hay sqlite3.Error khi không ghi được ngăn kín, không xoá được tệp phải bỏ,
+    NHO_KIN là None mà có tệp phải chuyển, hay không dời được một tệp lạ; khi đó tệp chung chưa ghi kín được thì không bị xoá.
+    Không ghi nhật ký, và lỗi ném ra không mang tên tệp lạ: hàm chỉ biết khoá, không biết tài liệu nào."""
+    kq = {'giu': 0, 'chuyen': 0, 'xoa_hong': 0, 'la': [], 'da_doi': 0}
+    if not NHO:
+        return kq
+    with _khoa_dia:
+        if not os.path.lexists(NHO):
+            return kq
+        nho, la = _liet_ke()
+        kq['la'] = [r for r, _ in la]
+        for k, p, tam in nho:
+            if giu_chung(k):
+                kq['giu'] += 1
+                continue
+            x = None if tam else _tep_nho_doc(p)
+            if x is None:
+                os.remove(p)
+                kq['xoa_hong'] += 1
+                continue
+            _kin_ghi(k, x)                  # không ghi kín được thì ném lỗi ở đây, tệp chung còn nguyên
+            os.remove(p)
+            kq['chuyen'] += 1
+        if noi_la:
+            for r, p in la:
+                dich = os.path.join(noi_la, *r.split('/'))
+                if os.path.lexists(dich):   # os.replace trên Windows ghi đè tệp không báo: kiểm trước
+                    raise FileExistsError(errno.EEXIST, 'chỗ dời tệp lạ đã có tệp cùng tên; không ghi đè')
+                try:
+                    os.makedirs(os.path.dirname(dich), exist_ok=True)
+                    os.replace(p, dich)
+                except OSError as e:
+                    raise OSError(e.errno, 'không dời được một tệp lạ khỏi thư mục nhớ chữ OCR') from None
+                kq['da_doi'] += 1
+    return kq
 
 
 def _doc(duong, trang):
