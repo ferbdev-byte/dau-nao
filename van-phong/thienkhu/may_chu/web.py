@@ -26,6 +26,9 @@ def act(b):
         elif t == 'bao-cao':
             p = BAOCAO
             os.makedirs(p, exist_ok=True)
+        elif t == 'khoi-phuc':                # bản đã lấy ra từ Lịch sử phiên bản (trang AI tài liệu)
+            p = mc.tro_ly.KHOI_PHUC
+            os.makedirs(p, exist_ok=True)
         elif t.startswith('staff:'):
             with lock:
                 names = [u['name'] for u in snap['staff_base']]

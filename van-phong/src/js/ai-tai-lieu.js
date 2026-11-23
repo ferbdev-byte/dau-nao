@@ -94,8 +94,15 @@ async function aiLichSu(fid){
       aiEl('small','',v.lich.map(o=>o.chu_tt+' ('+o.noi+(o.ten!==v.ten?', tên '+o.ten:'')+') từ '+o.luc).join(' → ')));
     const c=aiEl('span','ai-chon');
     for(const [ten,nhan,mac] of [['ai-a','So từ',i===1],['ai-b','Tới',i===0]]){const l=aiEl('label'),r=aiEl('input');r.type='radio';r.name=ten;r.value=v.n;r.checked=mac;r.disabled=!v.con_ban;l.append(r,document.createTextNode(' '+nhan));c.append(l)}
+    if(v.con_ban){const lb=aiNut('Lấy bản này ra','lay',v.n);lb.title='Chép đúng phiên bản này ra thư mục trên máy host để tự đưa lại lên Drive (máy chủ không ghi gì lên Drive)';c.append(lb)}
     li.append(c);return li});
   ds.replaceChildren(...(ra.length?ra:[aiEl('li','none','Tài liệu này chưa có phiên bản nào bạn được đọc.')]));$('ai-dc').disabled=j.ban.length<2;
+}
+async function aiLayBan(n,b){       /* khôi phục: máy chủ chép phiên bản đã giữ ra thư mục ngoài kho; người điều hành tự kéo lên Drive */
+  if(!aiLs)return;const o=$('ai-dc-kq');b.disabled=true;o.replaceChildren(aiEl('p','ai-tt','Đang lấy phiên bản '+n+' ra…'));
+  const j=await aiPost({viec:'lay_ban',fid:aiLs.fid,n});b.disabled=false;
+  if(j.error){o.replaceChildren(aiEl('p','ai-tt ai-xau',j.error));return}
+  o.replaceChildren(aiEl('p','ai-tt',j.msg),aiNut('Mở thư mục trên máy host','mokp','1'));
 }
 async function aiDoiChieu(){
   if(!aiLs)return;const a=$('aitl').querySelector('input[name="ai-a"]:checked'),b=$('aitl').querySelector('input[name="ai-b"]:checked'),o=$('ai-dc-kq');
@@ -125,6 +132,8 @@ if($('aitl')){
   $('aitl').addEventListener('change',ev=>{const o=ev.target.closest('[data-chon]');if(!o)return;const f=o.dataset.chon;
     if(o.checked){if(aiChon.length>=aiToiDa){o.checked=false;toast('Mỗi lần so sánh tối đa '+aiToiDa+' tài liệu.',true);return}aiChon.push(f)}else aiChon=aiChon.filter(x=>x!==f);aiNutSs()});
   $('aitl').addEventListener('click',ev=>{const k=ev.target.closest('[data-kieu]');if(k){const q=$('ai-q').value.trim();aiHoi({viec:'phan_tich',kieu:k.dataset.kieu,q},k.textContent+(q?': '+q:''));return}
+    const lb=ev.target.closest('[data-lay]');if(lb){aiLayBan(+lb.dataset.lay,lb);return}
+    if(ev.target.closest('[data-mokp]')){hostAct({do:'open',target:'khoi-phuc'},'kho');return}
     const l=ev.target.closest('[data-ls]');if(l)aiLichSu(l.dataset.ls)});
   aiSan=true;
 }

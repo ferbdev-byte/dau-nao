@@ -8,6 +8,9 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 # Trung tam ghi them hai thu vao thu muc nhan vien: cau tra loi trong _hop-thu\tra, va ban chep tai lieu trong Tai-lieu-nhan.
 # Tai lieu chung va cua chinh nguoi xin thi dua thang; cua nguoi khac thi cho chu duyet tren trang. Moi lan lay deu vao so cai.
 TL_DB = os.path.join(LOG_DIR, 'muc-luc.db')
+from thienkhu import ocr as _ocr  # noqa: E402
+# Chữ OCR nhớ trên đĩa theo nội dung tệp (thienkhu/ocr.py): bản scan chỉ OCR một lần dù nằm ở kho, ở sổ phiên bản hay được hỏi lại nhiều lần.
+_ocr.NHO = os.path.join(KHO, tai_lieu.LUU_TRU, '_Drive-ban', 'ocr-nho')
 
 
 def tl_phan_quyen():
