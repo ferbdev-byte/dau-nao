@@ -8,6 +8,8 @@ chạy để rclone không lấy nhầm một rclone.conf nằm cạnh rclone.ex
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
 from thienkhu import ocr, phien_ban  # noqa: E402  (chữ OCR đã nhớ và sổ phiên bản Drive: phân loại chữ nhớ trước lượt chép)
+import pathlib  # noqa: E402
+import sqlite3  # noqa: E402
 
 
 RCLONE_CONF = os.path.join(os.environ.get('APPDATA', HOME), 'rclone', 'rclone.conf')
@@ -152,11 +154,154 @@ def kin_ocr(duong):
         return True
 
 
+_BAM = {}     # {đường dẫn tài liệu (normcase): (giờ sửa, cỡ, SHA-256)}: ocr_lop băm lại chỉ khi tệp đổi. Chỉ trong bộ nhớ, không ghi ra đĩa
+
+
+def ocr_lop():
+    """Bảng nối nội dung với tài liệu cho bước xếp chữ nhớ OCR: {SHA-256 của nội dung: [được chép? của từng tài liệu đã biết có nội dung đó]}.
+    - Sổ mục lục, mở chỉ đọc (không tạo sổ): PDF và ảnh OCR đọc được (không quá ocr.TOI_DA_ANH) còn trên đĩa; được chép = not khong_vao_anh.
+    - Sổ phiên bản Drive: mỗi chỗ trong kho của mỗi phiên bản cho một giá trị.
+    Sổ mục lục đọc không được thì ném lỗi: bước trước lượt chép đi đường thất bại thì đóng. Không ghi gì ra đĩa."""
+    c = sqlite3.connect(pathlib.Path(os.path.abspath(os.path.join(LOG_DIR, 'muc-luc.db'))).as_uri() + '?mode=ro', uri=True, timeout=20)
+    try:
+        dong = c.execute('SELECT duong, khu FROM tl').fetchall()
+    finally:
+        c.close()
+    duoi, bam, lop = ('.pdf',) + tuple(ocr.DUOI_ANH), {}, {}
+    for duong, khu in dong:
+        duong = str(duong or '')
+        if not duong.lower().endswith(duoi):
+            continue
+        p = os.path.join(KHO, duong)
+        try:
+            st = os.stat(p)
+        except OSError:                                        # tệp không còn trên đĩa
+            continue
+        if not os.path.isfile(p) or st.st_size > ocr.TOI_DA_ANH:   # OCR không đọc tệp quá cỡ: không bao giờ có chữ nhớ
+            continue
+        k = os.path.normcase(os.path.abspath(p))
+        cu = _BAM.get(k)
+        # Tệp còn đó mà đọc không được thì ném lỗi (lượt này thất bại thì đóng, lượt sau thử lại), không coi là không rõ nguồn: chuyển sang
+        # ngăn kín là một chiều, chữ nhớ của tài liệu thường sẽ mất khỏi bản sao lưu.
+        sha = cu[2] if cu and cu[:2] == (st.st_mtime, st.st_size) else phien_ban.sha256(p)
+        bam[k] = (st.st_mtime, st.st_size, sha)
+        lop.setdefault(sha, []).append(not khong_vao_anh(duong, khu or ''))
+    _BAM.clear()
+    _BAM.update(bam)
+    for sha, ok in _cho_trong_so(phien_ban.doc(KHO)):
+        lop.setdefault(sha, []).append(ok)
+    return lop
+
+
+def giu_chung(lop, khoa):
+    """Chữ nhớ có khoá này được ở lại thư mục chữ nhớ (được chép) không: chỉ khi biết ít nhất một tài liệu có nội dung đó và mọi tài liệu có
+    nội dung đó đều được chép (khoá chữ nhớ bắt đầu bằng SHA-256 của nội dung, thienkhu/ocr.py)."""
+    v = lop.get(str(khoa)[:64])
+    return bool(v) and all(v)
+
+
+OCR_NHO_REL = 'Luu-tru/_Drive-ban/ocr-nho'      # thư mục chữ nhớ OCR (ocr.NHO, may_chu/tai_lieu.py) tính từ gốc kho: lượt nào xếp không xong thì bỏ cả nó
+LOI_CHUA_SO = ('Chưa có sổ mục lục nên chưa xếp được chữ nhớ OCR; lượt này không chép thư mục chữ nhớ OCR. Máy chủ tự xếp ở lượt sau khi sổ đã có. '
+               'Chưa nên bấm Thử khôi phục cho tới khi có một lượt sao lưu không còn lời báo này.')
+LOI_XEP = ('Chưa xếp được chữ nhớ OCR (xem server.log) nên lượt này không chép thư mục chữ nhớ OCR; các hồ sơ khác vẫn chép. Máy chủ tự thử lại ở '
+           'lượt sau. Chưa nên bấm Thử khôi phục cho tới khi có một lượt sao lưu không còn lời báo này.')
+LY_DO_LA = 'Tệp lạ trong thư mục chữ nhớ OCR (Luu-tru\\_Drive-ban\\ocr-nho), không do máy chủ ghi. Dời ra để không đi theo bản sao lưu; không xoá.'
+LY_DO_DO_DANG = ' Lượt dời này gặp lỗi giữa chừng (xem server.log): các tệp còn lại vẫn ở thư mục chữ nhớ OCR, lượt sau máy chủ dời tiếp.'
+
+
+def _ghi_loi():
+    """logerr() mà không bao giờ ném lỗi: bước trước lượt chép không được hỏng vì nhật ký hỏng."""
+    try:
+        logerr()
+    except Exception:
+        pass
+
+
+def _ghi_ly_do(noi_la, do_dang):
+    """Tệp lý do trong thư mục tệp lạ vừa dời: LY-DO.txt, hay LY-DO-2.txt, LY-DO-3.txt... khi tên đó đã có (một tệp lạ cũng có thể mang tên ấy).
+    Chỉ tạo tệp mới, không bao giờ ghi đè hay sửa tệp nào trong đó."""
+    chu = LY_DO_LA + (LY_DO_DO_DANG if do_dang else '')
+    for i in range(1, 1000):
+        p = os.path.join(noi_la, 'LY-DO.txt' if i == 1 else 'LY-DO-%d.txt' % i)
+        if os.path.lexists(p):
+            continue
+        try:
+            with open(p, 'x', encoding='utf-8') as f:
+                f.write(chu + '\n')
+            return
+        except FileExistsError:
+            continue
+    raise FileExistsError('không còn tên trống cho tệp lý do')
+
+
+def _bao_doi(noi_la, da_doi, do_dang):
+    """Một dòng nhật ký sự kiện khi có thư mục tệp lạ: số tệp và tên thư mục (chỉ có mốc giờ), không tên tệp lạ nào. Không phải cảnh báo."""
+    ten = os.path.basename(noi_la)
+    if do_dang:
+        emit('backup', 'Phòng Sao Lưu: dời dở dang tệp lạ khỏi thư mục chữ nhớ OCR sang _DAU-NAO\\Cho-xoa\\%s rồi gặp lỗi (không xoá, xem tệp lý do '
+                       'trong đó và server.log)' % ten)
+    else:
+        emit('backup', 'Phòng Sao Lưu: đã dời %d tệp lạ khỏi thư mục chữ nhớ OCR sang _DAU-NAO\\Cho-xoa\\%s (không xoá, xem tệp lý do trong đó)'
+             % (da_doi, ten))
+
+
+def _xep_chu_nho():
+    """Phần xếp chữ nhớ OCR của bước trước lượt chép: (lời, bỏ). Không ném lỗi: mọi lỗi cho ra lời thất bại thì đóng và bỏ cả thư mục chữ nhớ
+    ở lượt này. Lời không có tên tài liệu hay tên tệp lạ nào; bỏ chỉ có thể rỗng hay đúng [OCR_NHO_REL]."""
+    noi_la, xep_loi, so, da = None, False, None, {'ly_do': False, 'nhat_ky': False}
+    try:
+        if ocr.NHO is None or not ocr.co_muc():                # máy chưa từng nhớ chữ OCR nào trên đĩa: không có gì để xếp
+            return '', []
+        if not os.path.isfile(os.path.join(LOG_DIR, 'muc-luc.db')):
+            return LOI_CHUA_SO, [OCR_NHO_REL]                  # thiếu sổ thì chưa biết chữ nào của tài liệu nào: không chuyển gì
+        lop = ocr_lop()
+        noi_la = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ocr-nho-la-' + time.strftime('%Y%m%d-%H%M%S'))
+        xep_loi = True
+        kq = ocr.xep(lambda k: giu_chung(lop, k), noi_la)
+        xep_loi = False
+        so = [int(kq[k]) for k in ('giu', 'chuyen', 'xoa_hong', 'da_doi')]
+        if os.path.isdir(noi_la):                              # có tệp lạ đã dời: ghi lý do, một dòng nhật ký
+            _ghi_ly_do(noi_la, False)
+            da['ly_do'] = True
+            _bao_doi(noi_la, so[3], False)
+            da['nhat_ky'] = True
+        chu = 'đã xếp chữ nhớ OCR (giữ %d, chuyển %d sang chỗ không chép)' % (so[0], so[1])
+        if so[3]:
+            chu += '; đã dời %d tệp lạ sang Cho-xoa (không xoá)' % so[3]
+        if so[2]:
+            chu += '; xoá %d tệp nhớ hỏng' % so[2]
+        return chu, []
+    except Exception:
+        do_dang = xep_loi or so is None
+        try:
+            if noi_la and os.path.isdir(noi_la):               # đã dời một phần (hay xong) rồi mới lỗi: vẫn ghi lý do và nhật ký, không dời ngược
+                if not da['ly_do']:
+                    try:
+                        _ghi_ly_do(noi_la, do_dang)
+                    except Exception:
+                        _ghi_loi()
+                if not da['nhat_ky']:
+                    _bao_doi(noi_la, so[3] if so else 0, do_dang)
+        except Exception:
+            _ghi_loi()
+        _ghi_loi()
+        return LOI_XEP, [OCR_NHO_REL]
+
+
 def truoc_chep():
-    """Việc làm ngay trước mỗi lượt chép: chụp sổ mục lục (SQLite) thành một bản nhất quán để sao lưu chép bản chụp, không chép tệp đang mở.
-    Bản chụp không có tài liệu nào của kho mật hay tên giống bí mật (khong_vao_anh)."""
-    n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)
-    return 'chưa có sổ mục lục' if n is None else 'đã chụp sổ mục lục (%d tài liệu)' % n
+    """Việc làm ngay trước mỗi lượt chép, trả (chữ, bỏ) cho phòng Sao Lưu; không bao giờ ném lỗi.
+    1. Xếp chữ nhớ OCR: chữ của tài liệu sao lưu không chép (khong_vao_anh) chuyển sang ngăn kín, tệp lạ trong thư mục chữ nhớ dời sang
+       _DAU-NAO\\Cho-xoa\\ocr-nho-la-<lúc> kèm tệp lý do (không xoá). Chưa xếp được thì bỏ = [OCR_NHO_REL]: lượt này không chép thư mục chữ nhớ.
+    2. Chụp sổ mục lục (SQLite) thành một bản nhất quán để sao lưu chép bản chụp, không chép tệp đang mở. Bản chụp không có tài liệu nào của
+       kho mật hay tên giống bí mật (khong_vao_anh)."""
+    chu, bo = _xep_chu_nho()
+    try:
+        n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)
+        chup = 'chưa có sổ mục lục' if n is None else 'đã chụp sổ mục lục (%d tài liệu)' % n
+    except Exception:
+        _ghi_loi()
+        chup = 'chưa chụp được sổ mục lục, xem server.log'
+    return '; '.join(x for x in (chu, chup) if x), list(bo)
 
 
 GOOGLE_OAUTH = os.path.join(CONF_DIR, 'google-oauth.json')   # ứng dụng Google riêng của công ty (loại Desktop app), người điều hành tải từ Google Cloud; ngoài kho, ngoài git
