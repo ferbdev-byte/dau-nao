@@ -8,6 +8,7 @@ from thienkhu import tri_thuc  # noqa: E402  (kho tri thức: hỏi tài liệu 
 from thienkhu import phan_tich  # noqa: E402  (phân tích nhiều tài liệu Drive trên kho tri thức: máy lập, Claude nhận xét qua bước kiểm)
 from thienkhu import khai_thac  # noqa: E402  (trang AI tài liệu: danh mục, lịch sử phiên bản, đối chiếu, tài liệu chọn để so sánh)
 from thienkhu import chi_muc  # noqa: E402  (chỉ mục tri thức: loại tài liệu, số hiệu, khách hàng, dự án, quan hệ giữa tài liệu, có mức xác minh)
+from thienkhu import dieu_hanh  # noqa: E402  (báo cáo điều hành: máy tự lập sau mỗi lượt đồng bộ, có nguồn; nhận xét Claude chỉ khi bấm, có lưu)
 
 
 def brain_loop():
@@ -278,7 +279,7 @@ def hoi_he_thong(q):
 
 
 # ---------- Trang AI tài liệu (POST /api/tai-lieu): chỉ quản trị viên, web.py đã xét phiên quản trị (dang_nhap.duoc_quan_tri) ----------
-TL_VIEC = ('trang_thai', 'danh_muc', 'lich_su', 'doi_chieu', 'lien_quan', 'chi_muc', 'hoi', 'phan_tich', 'so_sanh')
+TL_VIEC = ('trang_thai', 'danh_muc', 'lich_su', 'doi_chieu', 'lien_quan', 'chi_muc', 'dieu_hanh', 'nhan_xet_dh', 'hoi', 'phan_tich', 'so_sanh')
 KIEU_NUT = {'hop_dong': 'Hợp đồng nào còn thiếu thông tin?', 'bao_gia': 'So sánh các báo giá', 'thay_doi': 'Tổng hợp thay đổi giá 7 ngày qua',
             'van_de': 'Rà soát các vấn đề cần chú ý'}
 
@@ -311,6 +312,16 @@ def tai_lieu_api(b):
             logerr()
             return {'error': 'Không đọc được kho tri thức trên máy host.'}
         return {'error': r['loi']} if 'loi' in r else r
+    if viec == 'dieu_hanh':
+        try:
+            r = dieu_hanh.xem(KHO, db, BO)
+            r['nhan_xet'] = dieu_hanh.nhan_xet_luu(KHO, r['dau'])
+        except Exception:
+            logerr()
+            return {'error': 'Không lập được báo cáo điều hành trên máy host.'}
+        return r
+    if viec == 'nhan_xet_dh':
+        return nhan_xet_dieu_hanh()
     q = ' '.join(str(b.get('q') or '').split())[:500]
     if viec == 'hoi':
         return hoi_tri_thuc(q) if q else {'error': 'Thiếu câu hỏi.'}
@@ -328,6 +339,36 @@ def tai_lieu_api(b):
     if loi:
         return {'error': loi}
     return tra_loi_bang_chung(q or khai_thac.SO_SANH, muc, du, ghi='so sánh %d tài liệu Drive đã chọn: “%%s”' % len(set(b.get('fid'))))
+
+
+def nhan_xet_dieu_hanh():
+    """Nhận xét của Claude cho báo cáo điều hành, chỉ khi quản trị viên bấm: đầu não không công cụ, máy kiểm từng câu (phan_tich.nhan_xet). Dữ liệu
+    chưa đổi thì trả nhận xét đã lưu, không gọi Claude lần nữa."""
+    db = mc.tai_lieu.TL_DB
+    try:
+        cu = dieu_hanh.nhan_xet_luu(KHO, dieu_hanh.dau_vet(KHO, db, bo=BO))
+    except Exception:
+        logerr()
+        return {'error': 'Không đọc được báo cáo điều hành trên máy host.'}
+    if cu:
+        return dict(cu, luu=True)
+    if not os.path.exists(CLAUDE):
+        return {'error': 'Chưa tìm thấy Claude CLI trên máy host: báo cáo máy lập vẫn dùng được, chưa có nhận xét của AI.'}
+    if not asking.acquire(blocking=False):
+        return {'error': 'Em đang trả lời một câu khác, chờ chút rồi bấm lại.'}
+    try:
+        with lock:
+            snap['brain']['busy'] = True
+        emit('ask', 'Người điều hành xin nhận xét báo cáo điều hành')
+        r = dieu_hanh.nhan_xet(KHO, db, lambda loi: dau_nao_nghi(loi, doc_kho=False, het_gio=240), BO)
+        return {'error': r['loi']} if 'loi' in r else dict(r, luu=False)
+    except Exception:
+        logerr()
+        return {'error': 'Không viết được nhận xét báo cáo điều hành trên máy host.'}
+    finally:
+        with lock:
+            snap['brain']['busy'] = False
+        asking.release()
 
 
 # ---------- Kinh nghiem: moi ban nho nhung lan ket qua bi tra lai, lan sau trung tam dan lai truoc khi giao ----------
