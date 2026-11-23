@@ -1682,6 +1682,21 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 .dh-nhom-o .ai-nguon{margin-top:6px}
 .dh-chu-bc{max-height:420px;overflow:auto;white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--panel2);padding:8px 10px;border-radius:var(--r-sm);margin:6px 0 0}
 #dh-nx .ai-tl{margin:0}
+/* phân tích hỗ trợ quyết định (trong Báo cáo điều hành) */
+.dh-qd{border-color:var(--accent)}
+.dh-qd-luoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.dh-qd-luoi{grid-template-columns:minmax(0,1fr)}}
+.dh-qd-muc{display:flex;flex-direction:column;gap:5px;padding:8px 10px;background:var(--panel2);border-radius:var(--r-sm)}
+.dh-qd-muc ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.dh-qd-muc li.none{list-style:none;margin-left:-18px;color:var(--muted)}
+.dh-qd-muc .dh-chip{align-self:flex-start}
+.dh-pa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.dh-pa{grid-template-columns:minmax(0,1fr)}}
+.dh-pa-o{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.dh-pa-o h4{margin:0;font-size:13.5px;overflow-wrap:anywhere}
+.dh-pa-o .dh-qd-muc{padding:4px 0;background:none}
+.dh-qd .ai-nguon details{margin-top:4px}
+.dh-qd .ai-nguon details summary{font-size:12px}
 /* màn khoá và màn cập nhật: tên công ty ở đầu, hình biểu tượng trong ô màu, nút rộng hết thẻ */
 .khoa-man{background:radial-gradient(70% 55% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--fg) 8%,transparent) 1px,transparent 1.5px) 0 0/22px 22px,var(--bg)}
 .khoa-hop{width:min(400px,100%);gap:12px;padding:26px 28px 28px;border-radius:16px;border-color:var(--hl);box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 50px -18px rgba(15,23,42,.3)}
@@ -2496,6 +2511,7 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
           </header>
           <div class="dh-moc" id="dh-moc" aria-label="Thời điểm dữ liệu"></div>
           <section class="dh-khoi" id="dh-nx" aria-live="polite" hidden></section>
+          <section class="dh-khoi dh-qd" id="dh-qd" aria-live="polite" hidden></section>
           <section class="dh-khoi" aria-labelledby="dh-tq-t"><header><h3 id="dh-tq-t">Tổng quan</h3></header><div id="dh-tq"></div></section>
           <section class="dh-khoi" aria-labelledby="dh-vd-t">
             <header><h3 id="dh-vd-t">Vấn đề cần chú ý</h3><small id="dh-vd-dem"></small>
@@ -2504,6 +2520,10 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
           </section>
           <section class="dh-khoi" aria-labelledby="dh-bd-t"><header><h3 id="dh-bd-t">Biến động</h3></header><div id="dh-bd"></div></section>
           <section class="dh-khoi" aria-labelledby="dh-ct-t"><header><h3 id="dh-ct-t">Báo cáo chi tiết</h3></header><div id="dh-ct"></div></section>
+          <section class="dh-khoi" aria-labelledby="dh-qd-t"><header><h3 id="dh-qd-t">Phân tích hỗ trợ quyết định đã lưu</h3><small id="dh-qd-dem"></small></header>
+            <p class="ai-tt">Bản tham khảo của AI, không phải quyết định đã phê duyệt. Mỗi bản gắn với đúng dữ liệu lúc phân tích; tài liệu đổi thì bản đó ghi đã cũ.</p>
+            <ol class="dh-vd" id="dh-qd-ds"></ol>
+          </section>
         </section>
         <section id="ag" class="an" role="tabpanel" aria-labelledby="the-ag" hidden></section>
         <section id="nk" class="an" role="tabpanel" aria-labelledby="the-nk">
@@ -5304,7 +5324,7 @@ function dhVe(){
     if(!(ds||[]).length)ul.append(aiEl('li','none','Không có'));k.append(ul);luoi.append(k)}
   const ghi=aiEl('p','ai-tt','“Đã xong” là ngăn tài liệu, không phải đã duyệt. Máy chỉ ghi đã duyệt khi sổ phiên bản có bằng chứng: phiên bản được đặt vào ngăn đã duyệt, hay trùng nội dung một bản như vậy.');
   $('dh-tq').replaceChildren(so,luoi,ghi);
-  dhVeVd();dhVeBd();dhVeCt();
+  dhVeVd();dhVeBd();dhVeCt();dhQdNapDs();
 }
 function dhNguon(ds){
   const ul=aiEl('ul','ai-nguon'),theo=new Map();
@@ -5326,7 +5346,8 @@ function dhVeVd(){
     dau.append(dhChip(x.chu_nang,DH_NANG[x.nang]),dhChip(x.chu_muc,x.muc==='xac_minh'?'dh-tot':'dh-vang'),dhChip(x.moi?'Mới':'Đã báo từ '+x.tu,x.moi?'dh-moi':''),dhChip(x.ten_kieu));
     for(const g of x.nhom||[])dau.append(dhChip(g,'dh-nhom'));
     const ct=aiEl('details');ct.append(aiEl('summary','','Nguồn và bằng chứng ('+(x.nguon||[]).length+')'),dhNguon(x.nguon));
-    li.append(dau,aiEl('p','dh-chu',x.chu),ct);ra.push(li)}
+    const nut=aiEl('div','dh-nut');nut.append(dhQdNut(x));
+    li.append(dau,aiEl('p','dh-chu',x.chu),ct,nut);ra.push(li)}
   if(!ra.length)ra.push(aiEl('li','none',vd.length?'Không có vấn đề nào khớp bộ lọc.':'Không thấy vấn đề nào theo các luật của máy.'));
   $('dh-vd').replaceChildren(...ra);$('dh-vd-dem').textContent=vd.length+' vấn đề';
 }
@@ -5378,6 +5399,71 @@ if($('bcdh')){
     const l=ev.target.closest('[data-dh-loc]');if(l){dhLoc=l.dataset.dhLoc;if(dhR&&!dhR.trong)dhVeVd();return}
     const h=ev.target.closest('[data-dh-ls]');if(h&&$('the-aitl')){$('the-aitl').click();aiLichSu(h.dataset.dhLs)}});
   dhSan=true;
+}
+
+/* ================= Hỗ trợ ra quyết định, trong thẻ Báo cáo điều hành: phân tích sâu một vấn đề khi quản trị viên bấm =================
+   Máy chủ (thienkhu/quyet_dinh.py) gọi Claude, kiểm cấu trúc, mã và con số, lưu theo dữ liệu; bấm lại khi dữ liệu chưa đổi thì trả bản đã lưu. Bản
+   phân tích chỉ để tham khảo, không phải quyết định đã phê duyệt; trang không có nút làm việc nào trong các phương án. */
+var dhQdDang=false,dhQdHien=null;
+const DH_QD_PHAN=[['du_kien','Dữ kiện có dẫn bằng chứng (máy đã kiểm mã và con số)','dh-tot'],['nguyen_nhan','Nguyên nhân có bằng chứng','dh-tot'],
+  ['nhan_dinh','Nhận định của AI (suy luận, chưa xác minh)','dh-vang'],['anh_huong','Ảnh hưởng có thể xảy ra (nhận định của AI)','dh-vang']];
+const DH_QD_PA=[['uu_diem','Ưu điểm'],['han_che','Hạn chế'],['rui_ro','Rủi ro'],['dieu_kien','Điều kiện áp dụng']];
+function dhQdNut(x){const c=(dhR&&dhR.qd||{})[x.khoa];return aiNut(c?'Xem phân tích AI đã lưu ('+c.luc+')':'Phân tích sâu (AI)',c?'dhQdXem':'dhQd',c?c.id:x.khoa)}
+function dhQdDs(ten,ds,cls){const k=aiEl('div','dh-qd-muc');k.append(dhChip(ten,cls));const ul=aiEl('ul');for(const c of ds||[])ul.append(aiEl('li','',c));
+  if(!(ds||[]).length)ul.append(aiEl('li','none','Không có'));k.append(ul);return k}
+function dhQdVe(j){
+  const o=$('dh-qd');o.hidden=false;const ra=[aiEl('h3','','Phân tích hỗ trợ quyết định')];
+  if(j.dang){ra.push(aiEl('p','ai-tt','Claude đang phân tích vấn đề từ bằng chứng, máy kiểm từng câu… Có thể mất vài phút.'));o.replaceChildren(...ra);return}
+  if(j.error){ra.push(aiEl('p','ai-tt ai-xau',j.error));o.replaceChildren(...ra);return}
+  dhQdHien=j;const vd=j.van_de||{},the=aiEl('div','dh-the');
+  the.append(dhChip(vd.chu_nang||'',DH_NANG[vd.nang]),dhChip(vd.chu_muc||'',vd.muc==='xac_minh'?'dh-tot':'dh-vang'),dhChip(vd.ten_kieu||''),
+    dhChip(j.chu_trang||'',j.trang==='hien_hanh'?'dh-tot':'dh-vang'),dhChip(j.luu?'Bản đã lưu lúc '+j.luc:'Vừa phân tích lúc '+j.luc,'dh-moi'));
+  ra.push(aiEl('span','ai-the ai-may',j.tham_khao||'Bản phân tích tham khảo, không phải quyết định đã phê duyệt.'),aiEl('p','dh-chu','Vấn đề: '+(vd.chu||'')),the);
+  const k=j.ket;
+  if(!j.xac_minh||!k){ra.push(aiEl('span','ai-the ai-khong','Không đạt bước kiểm của máy sau '+(j.lan||0)+' lần gọi: máy không đưa chữ nào của Claude ra.'));
+    if((j.loi_kiem||[]).length){const d=aiEl('details');d.append(aiEl('summary','','Loại lỗi máy thấy'));const ul=aiEl('ul','ai-nguon');j.loi_kiem.forEach(x=>ul.append(aiEl('li','',x)));d.append(ul);ra.push(d)}}
+  else{
+    if(!k.du_co_so)ra.push(aiEl('span','ai-the ai-khong','Không đủ cơ sở để đề xuất phương án: xem thông tin còn thiếu bên dưới. Máy không tự đặt số liệu, chi phí hay kết luận.'));
+    const luoi=aiEl('div','dh-qd-luoi');for(const [khoa,ten,cls] of DH_QD_PHAN)luoi.append(dhQdDs(ten,k[khoa],cls));ra.push(luoi);
+    if((k.phuong_an||[]).length){const pa=aiEl('div','dh-pa');
+      k.phuong_an.forEach((p,i)=>{const c=aiEl('div','dh-pa-o');c.append(aiEl('h4','','Phương án '+(i+1)+': '+p.ten),aiEl('p','dh-chu',p.mo_ta||''));
+        for(const [khoa,ten] of DH_QD_PA)c.append(dhQdDs(ten,p[khoa],khoa==='rui_ro'?'dh-cao':''));pa.append(c)});
+      ra.push(aiEl('h4','','Phương án xử lý để người điều hành cân nhắc (máy không làm việc nào trong đây)'),pa)}
+    ra.push(dhQdDs('Thông tin còn thiếu',k.thieu,'dh-vang'))}
+  const bc=j.bang_chung||[];
+  if(bc.length){const d=aiEl('details');d.open=!!j.xac_minh;d.append(aiEl('summary','','Bằng chứng: tài liệu, File ID, phiên bản, nội dung ('+bc.length+')'));const ul=aiEl('ul','ai-nguon');
+    for(const m of bc){const li=aiEl('li',m.dan?'ai-dan':'');li.append(aiEl('b','','['+m.ma+'] '+m.ten),document.createTextNode(' · phiên bản '+m.n+'/'+m.tong+' · sửa trên Drive '+m.luc+' · '+m.chu_tt+' · '+m.noi+' · File ID '+(m.fid||'không có')));
+      if(m.fid){const lk=aiEl('span','ai-lk');lk.append(aiDrive(m.fid),aiNut('Lịch sử phiên bản','dhLs',m.fid));li.append(lk)}
+      const dd=aiEl('details');dd.append(aiEl('summary','',(m.toan_van?'Toàn văn máy đưa Claude':'Các dòng máy đưa Claude')+' ('+m.dong.length+' dòng)'));
+      for(const x of m.dong)dd.append(aiEl('q','dh-dong',x));li.append(dd);ul.append(li)}
+    d.append(ul);ra.push(d)}
+  const cuoi=aiEl('div','dh-nut');
+  if(j.trang!=='khong_con'){const b=aiNut('Phân tích lại (gọi Claude)','dhQdLai',j.khoa);b.title='Tính vào trần lần gọi mỗi ngày';cuoi.append(b)}
+  ra.push(cuoi,aiEl('p','ai-tt',(j.du_lieu||'')+' '+dhQdTran()));
+  o.replaceChildren(...ra);
+}
+function dhQdTran(){const t=dhR&&dhR.qd_tran;return t?'Hôm nay đã gọi Claude '+t.goi+(t.tran?'/'+t.tran:'')+' lần cho phân tích quyết định.':''}
+async function dhQd(b,cuon){
+  if(dhQdDang)return;dhQdDang=true;dhQdVe({dang:true});if(cuon)$('dh-qd').scrollIntoView({behavior:'smooth',block:'start'});
+  const j=await aiPost(b);dhQdDang=false;
+  if(!j.error&&j.id&&dhR){dhR.qd=dhR.qd||{};dhR.qd[j.khoa]={id:j.id,luc:j.luc,xac_minh:j.xac_minh};if(!j.luu&&dhR.qd_tran)dhR.qd_tran.goi+=(j.lan||0);dhVeVd();dhQdNapDs()}
+  dhQdVe(j);if(cuon)$('dh-qd').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function dhQdNapDs(){
+  const o=$('dh-qd-ds');if(!o)return;const j=await aiPost({viec:'qd_ds'});
+  if(j.error){o.replaceChildren(aiEl('li','none',j.error));return}
+  $('dh-qd-dem').textContent=(j.ds||[]).length+' bản · hôm nay gọi Claude '+j.goi+(j.tran?'/'+j.tran:'')+' lần';
+  const ra=(j.ds||[]).map(x=>{const li=aiEl('li'),t=aiEl('div','dh-the');
+    t.append(aiEl('time','',x.luc),dhChip(x.xac_minh?(x.du_co_so?x.so_pa+' phương án':'Không đủ cơ sở'):'Không đạt bước kiểm',x.xac_minh?'dh-tot':'dh-xau'),
+      dhChip(x.chu_trang,x.trang==='hien_hanh'?'':'dh-vang'),dhChip((x.van_de||{}).ten_kieu||''));
+    li.append(t,aiEl('p','dh-chu',(x.van_de||{}).chu||''),aiNut('Xem','dhQdXem',x.id));return li});
+  o.replaceChildren(...(ra.length?ra:[aiEl('li','none','Chưa có bản phân tích nào. Bấm "Phân tích sâu (AI)" ở một vấn đề để bắt đầu.')]));
+}
+if($('bcdh')){
+  $('bcdh').addEventListener('click',ev=>{
+    const a=ev.target.closest('[data-dh-qd]');if(a){dhQd({viec:'qd_phan_tich',khoa:a.dataset.dhQd},true);return}
+    const l=ev.target.closest('[data-dh-qd-lai]');if(l){dhQd({viec:'qd_phan_tich',khoa:l.dataset.dhQdLai,ep:true},false);return}
+    const x=ev.target.closest('[data-dh-qd-xem]');if(x)dhQd({viec:'qd_xem',id:x.dataset.dhQdXem},true)});
 }
 /* ================= chuyển động của giao diện =================
    Mở trang: thanh trên hạ xuống, máy quay lướt vào văn phòng, các tấm kính và cột giao việc vào chỗ lần lượt, đường việc tự vẽ từ trên xuống.
