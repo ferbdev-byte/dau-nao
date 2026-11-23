@@ -21,7 +21,8 @@ Sổ nằm trong `_DAU-NAO\\Nhat-ky\\sao-luu.json`, không có bí mật.
 
 Thử khôi phục (`thu_khoi_phuc`): chép tệp kiểm tra (phòng tự ghi trước mỗi lượt) và điều lệ từ bản sao lưu về
 `Cho-xoa\\thu-khoi-phuc\\<lúc>`, so mã băm SHA-256, đọc thử; rồi kiểm toàn bộ phạm vi đã chép (cryptcheck với Drive, check với ổ ngoài):
-mọi tệp chưa sửa từ lúc sao lưu phải có ở đích và khớp nội dung. Với Drive còn kiểm: gốc Drive không có thư mục bản rõ (Kho, Kho-cu), và số
+mọi tệp chưa sửa từ lúc sao lưu phải có ở đích và khớp mã băm. rclone đếm tệp không so được mã băm (chỉ so được cỡ) vào số "matching files"
+và vẫn trả mã 0; phòng trừ chúng ra và coi lần thử là chưa xác minh, không đạt (ket_qua_thu). Với Drive còn kiểm: gốc Drive không có thư mục bản rõ (Kho, Kho-cu), và số
 tệp trong thư mục mã hoá bằng số tệp giải mã được. Sao lưu tự động hằng đêm chỉ chạy khi người điều hành đã bật, và chỉ cho nơi nhận đã
 thử khôi phục đạt.
 
@@ -85,6 +86,8 @@ _LOI_SO = re.compile(r'Errors:\s+(\d+)')
 _KHOP = re.compile(r'(\d+) matching files')
 _LECH = re.compile(r'(\d+) differences found')
 _THIEU = re.compile(r'(\d+) files missing')
+# rclone (fs/operations/check.go, dùng chung cho check và cryptcheck): tệp cùng cỡ mà không so được mã băm vẫn được cộng vào "matching files",
+# rồi đếm riêng ở "hashes could not be checked"; mã thoát chỉ khác 0 khi có tệp lệch hay thiếu. Số tệp đã so mã băm = khớp - không kiểm được.
 _KHONG_KIEM = re.compile(r'(\d+) hashes could not be checked')
 LENH_DUOC = frozenset(('copy', 'copyto', 'check', 'cryptcheck', 'lsf', 'lsd', 'listremotes', 'config'))   # mọi lệnh rclone phòng được chạy
 
@@ -249,6 +252,45 @@ def doc_kiem(chu):
     return {'khop': so(_KHOP), 'lech': so(_LECH), 'thieu': so(_THIEU), 'khong_kiem': so(_KHONG_KIEM), 'loai': doc_nhat_ky(chu)['loai']}
 
 
+KET_QUA_THU = {'dat': 'đạt', 'chua-xac-minh': 'chưa xác minh', 'khong-dat': 'không đạt'}
+
+
+def chua_xac_minh(thu):
+    """Số tệp trong phạm vi kiểm toàn bộ của một lần thử khôi phục mà rclone chỉ so được cỡ, chưa so mã băm."""
+    try:
+        return max(int(((thu or {}).get('toan_bo') or {}).get('khong_kiem') or 0), 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
+def ly_do_chua_xac_minh(n):
+    return '%d tệp chỉ so được cỡ, chưa xác minh nội dung bằng mã băm' % n
+
+
+XU_LY_CHUA_XAC_MINH = 'cách xử lý: docs\\SO-TAY-SU-CO.md, mục Sao lưu báo hỏng, quá hạn hay thử khôi phục không đạt'
+
+
+THU_CHU = {'chua-xac-minh': 'thử khôi phục chưa xác minh', 'khong-dat': 'thử khôi phục không đạt',
+           'dat': 'chưa thử khôi phục lại sau lần nối lại'}
+
+
+def chu_thu_noi(thu_dat, thu_kq):
+    """Trạng thái thử khôi phục của một nơi nhận chưa thử khôi phục đạt, cho dòng báo cáo sáng và thẻ trên trang. '' khi đã đạt."""
+    return '' if thu_dat else THU_CHU.get(thu_kq, 'chưa thử khôi phục')
+
+
+def ket_qua_thu(thu):
+    """Kết quả một lần thử khôi phục: 'dat', 'chua-xac-minh' hay 'khong-dat'. Chỉ 'dat' khi sổ ghi đạt và mọi tệp trong phạm vi kiểm toàn bộ
+    đã so mã băm. Bản ghi cũ (trước khi có khoá ket_qua) ghi đạt mà còn tệp chỉ so được cỡ thì là chưa xác minh, không tính là đạt."""
+    if not thu:
+        return 'khong-dat'
+    if thu.get('dat') and not chua_xac_minh(thu):
+        return 'dat'
+    if thu.get('dat') or thu.get('ket_qua') == 'chua-xac-minh':
+        return 'chua-xac-minh'
+    return 'khong-dat'
+
+
 def chu_loi(lan):
     """Một câu nói vì sao lượt đó hỏng, cho trang và tin nhắn."""
     d = 'cloud' if lan.get('dich') == 'cloud' else 'ngoai'
@@ -396,7 +438,7 @@ class ThuKho(Phong):
         t = self._gan_nhat('thu', key)
         if key == 'cloud' and t and (t.get('luc') or 0) < (self.so.get('noi_luc') or 0):
             return False
-        return bool(t and t.get('dat'))
+        return ket_qua_thu(t) == 'dat'        # còn tệp chỉ so được cỡ (chưa xác minh) thì không tính là đạt, kể cả bản ghi cũ
 
     # ---------- lượt đang chạy, kể cả lượt có từ trước khi máy chủ khởi động lại ----------
     def _ghi_dau(self, key, bat_dau, auto):
@@ -519,7 +561,8 @@ class ThuKho(Phong):
                 'running': self.khoa.locked() or self._ngoai,
                 'noi': self._noi['tt'], 'noi_loi': self._noi['loi'], 'noi_link': self._noi['link'],
                 'tu_dong': bool(self.so['tu_dong']), 'tiep': tiep, 'dich': dich,
-                'thu': {'luc': thu['luc'], 'dich': thu['dich'], 'dat': bool(thu['dat']), 'chu': self._chu_thu(thu)} if thu else None,
+                'thu': {'luc': thu['luc'], 'dich': thu['dich'], 'dat': ket_qua_thu(thu) == 'dat', 'ket_qua': ket_qua_thu(thu),
+                        'chu': self._chu_thu(thu)} if thu else None,
                 'ma_hoa': True, 'ma_tt': ma_tt, 'ma_hoa_thieu': goc and ma_tt != 'ok', 'noi_voi': self.so.get('noi_voi', ''),
                 'ung_dung': self._ung_dung, 'noi_luc': self.so.get('noi_luc') or None, 'truy_cap_ok': self.so.get('truy_cap_ok') or None,
                 'noi_kiem': {k: nk.get(k) for k in ('luc', 'dat', 'loai')} if nk else None, 'ban_ro': list(nk.get('ban_ro') or []) if goc else [],
@@ -532,21 +575,39 @@ class ThuKho(Phong):
         nl = float(self.so.get('noi_luc') or 0)
         if key == 'cloud' and hong and hong.get('loai') == 'quyen' and nl and 6 * 86400 <= hong['ket_thuc'] - nl <= 9 * 86400:
             loi += GOI_Y_TESTING
+        thu, thu_dat = self._gan_nhat('thu', key), self.thu_dat(key)
+        thu_kq = ket_qua_thu(thu) if thu else ''
         return {'nhan': NHAN[key], 'ok': ok['ket_thuc'] if ok else None, 'chep': ok.get('chep', 0) if ok else 0, 'kiem': ok.get('kiem') if ok else None,
                 'loi': hong['ket_thuc'] if hong else None, 'chu_loi': loi, 'hong_gan_nhat': bool(moi and not moi.get('dat')),
-                'thu_dat': self.thu_dat(key), 'lich': bool(self.so['tu_dong']) and self.thu_dat(key),
+                'thu_dat': thu_dat, 'thu_kq': thu_kq, 'thu_chu': chu_thu_noi(thu_dat, thu_kq), 'lich': bool(self.so['tu_dong']) and thu_dat,
                 'qua_han': bool(ok) and now - ok['ket_thuc'] > self.QUA_HAN, 'giu_lai': (moi or {}).get('giu_lai', 0)}
 
     def _chu_thu(self, t):
-        khop = sum(1 for x in t.get('tep', []) if x.get('khop'))
-        chu = ('đạt' if t.get('dat') else 'không đạt') + ' (%d/%d tệp khớp mã băm SHA-256' % (khop, len(t.get('tep', [])))
+        """Kết quả một lần thử khôi phục bằng lời: số tệp đã so mã băm và số tệp chưa so được; không bao giờ nói đạt khi còn tệp chưa xác minh.
+        Chỉ có số đếm và lý do do phòng tự viết, không có tên tệp."""
+        tep = t.get('tep', [])
+        khop = sum(1 for x in tep if x.get('khop'))
+        chua_so = [x for x in tep if x.get('ve') and x.get('khop') is None]
+        chu = KET_QUA_THU[ket_qua_thu(t)] + ' (%d/%d tệp mẫu khớp mã băm SHA-256' % (khop, len(tep))
+        if chua_so:
+            vi = sorted({x.get('ghi') or 'không có mã băm gốc để so' for x in chua_so})
+            chu += ', %d tệp mẫu chưa so mã băm: %s' % (len(chua_so), '; '.join(vi))
         tb = t.get('toan_bo')
+        kk = chua_xac_minh(t)
         if tb:
-            chu += '; kiểm toàn bộ: %d tệp khớp' % tb.get('khop', 0) + ''.join(
+            chu += '; kiểm toàn bộ: %d tệp khớp mã băm, %d tệp chưa xác minh' % (max(int(tb.get('khop') or 0) - kk, 0), kk) + ''.join(
                 ', %d %s' % (tb[k], ten) for k, ten in (('lech', 'tệp lệch'), ('thieu', 'tệp thiếu')) if tb.get(k))
+        sau = t.get('sua_sau')
+        if isinstance(sau, int) and sau > 0:          # ngoài phép so, không tính vào điều kiện đạt: nói ra, không giấu
+            chu += ', tối đa %d tệp sửa sau lúc lượt sao lưu bắt đầu nên chưa so mã băm (đếm cả tệp bộ lọc vốn không chép)' % sau
         chu += ')'
-        if t.get('ly_do'):
-            chu += ': ' + '; '.join(t['ly_do'])
+        ly_do = list(t.get('ly_do') or [])
+        if kk and ly_do_chua_xac_minh(kk) not in ly_do:      # bản ghi cũ: sổ ghi đạt mà còn tệp chỉ so được cỡ
+            ly_do.append(ly_do_chua_xac_minh(kk))
+        if kk:
+            ly_do.append(XU_LY_CHUA_XAC_MINH)
+        if ly_do:
+            chu += ': ' + '; '.join(ly_do)
         return chu
 
     def _chu_ket_noi(self, tt, now):
@@ -585,7 +646,8 @@ class ThuKho(Phong):
         elif not tt.get('last'):
             st, chu = 'wait', 'Đã có nơi nhận, chưa có bản sao lưu nào'
         elif not any(d['thu_dat'] for d in dich.values()):
-            st, chu = 'wait', 'Có bản sao lưu, chưa thử khôi phục'
+            st, chu = 'wait', ('Có bản sao lưu, thử khôi phục chưa xác minh được nội dung' if any(d.get('thu_kq') == 'chua-xac-minh' for d in dich.values())
+                               else 'Có bản sao lưu, chưa thử khôi phục')
         elif not tt.get('tu_dong'):
             st, chu = 'wait', 'Thử khôi phục đạt, sao lưu tự động chưa bật'
         elif any(d['qua_han'] for d in dich.values() if d['lich']):
@@ -616,7 +678,8 @@ class ThuKho(Phong):
             ct.append('%s: %s%s%s%s.' % (hoa(ten),
                                           ('đạt gần nhất %s, chép %d tệp' % (gio_ngay(d['ok']), d['chep'])) if d['ok'] else 'chưa có lượt đạt',
                                           ('; hỏng gần nhất %s: %s' % (gio_ngay(d['loi']), d['chu_loi'])) if d['loi'] else '',
-                                          '' if d['thu_dat'] else '; chưa thử khôi phục',
+                                          (('; thử khôi phục gần nhất chưa xác minh được nội dung' if d.get('thu_kq') == 'chua-xac-minh' else
+                                           '; chưa thử khôi phục') if not d['thu_dat'] else ''),
                                           ('; %d tệp hay thư mục tên giống bí mật không được chép' % d['giu_lai']) if d.get('giu_lai') else ''))
         if tt.get('cloud') or tt.get('goc'):
             kn = self._chu_ket_noi(tt, now)
@@ -1050,6 +1113,8 @@ class ThuKho(Phong):
                     t['sha_goc'] = bam(goc_tep)                  # tệp gốc chưa sửa từ lúc sao lưu
                 else:
                     t['ghi'] = 'tệp gốc đã sửa sau lượt sao lưu, không so được'
+                if i == 0 and not t['sha_goc']:
+                    t['ghi'] = 'sổ không có mã băm của tệp kiểm tra lúc sao lưu, không so được'
                 t['khop'] = (t['sha_goc'] == t['sha_ve']) if t['sha_goc'] else None
             else:
                 t['ghi'] = 'không chép về được'
@@ -1091,7 +1156,7 @@ class ThuKho(Phong):
             ma = None
             if type(e).__name__ != 'TimeoutExpired':
                 self.bao_loi()
-        return dict(doc_kiem(self._doc_nhat_ky(tu)), ma=ma)
+        return dict(doc_kiem(self._doc_nhat_ky(tu)), ma=ma, sua_sau=len(sau))
 
     def _ra(self, lenh, het_gio):
         return self.chay_ra(lenh, het_gio) if self.chay_ra else (self.chay(lenh, het_gio), b'')
@@ -1101,7 +1166,7 @@ class ThuKho(Phong):
         return len([x for x in (ra or b'').decode('utf-8', 'replace').splitlines() if x.strip()]) if ma == 0 else None
 
     def _thu_lam(self, rc, key, ext, lan):
-        luc, tep, noi, ly_do, tb, ban_ro, dem = time.time(), [], '', [], None, [], None
+        luc, tep, noi, ly_do, tb, ban_ro, dem, sua_sau = time.time(), [], '', [], None, [], None, None
         try:
             os.makedirs(os.path.dirname(self.nhat_ky), exist_ok=True)
             ten = os.path.join(self.noi_thu, datetime.datetime.fromtimestamp(luc).strftime('%Y-%m-%d-%H%M%S') + '-' + key)
@@ -1114,11 +1179,14 @@ class ThuKho(Phong):
                     continue
             tep = self._thu_tep(rc, key, ext, lan, noi)
             tb = self._kiem_toan_bo(rc, key, ext, lan)
+            sua_sau = tb.pop('sua_sau', None)      # số tệp trong kho sửa sau lúc lượt đó bắt đầu, bị bỏ khỏi phép so (tối đa: có thể gồm tệp bộ lọc vốn bỏ)
             if tb['ma'] != 0 or tb['lech'] or tb['thieu']:
                 ly_do.append('kiểm toàn bộ không đạt (%d lệch, %d thiếu%s)' % (tb['lech'], tb['thieu'], (', ' + chu_loi({'dich': key, 'loai': tb['loai'], 'ma': tb['ma']}))
                                                                             if tb['loai'] or tb['ma'] not in (0, 1) else ''))
             elif not tb['khop']:
                 ly_do.append('kiểm toàn bộ không thấy tệp nào để so')
+            if tb.get('khong_kiem'):         # rclone chỉ so được cỡ (đã tính vào số khớp, vẫn trả mã 0): chưa xác minh, không đạt
+                ly_do.append(ly_do_chua_xac_minh(tb['khong_kiem']))
             if key == 'cloud':
                 ma, ra = self._ra([rc, 'lsf', self.remote + ':', '--max-depth', '1', '--dirs-only'], 300)
                 ten_goc = [x.strip().rstrip('/') for x in (ra or b'').decode('utf-8', 'replace').splitlines() if x.strip()]
@@ -1138,10 +1206,14 @@ class ThuKho(Phong):
         except Exception:
             self.bao_loi()
             ly_do.append('gặp lỗi, xem server.log')
+        # Tệp mẫu: tệp nào cũng phải về, đọc được, không lệch mã băm, và ít nhất một tệp khớp mã băm. Tệp mẫu không có mã băm gốc (khop None:
+        # tệp gốc đã sửa sau lượt sao lưu) nằm ngoài phạm vi so, như kiểm toàn bộ bỏ tệp sửa sau lượt đó; chữ nói rõ tệp đó chưa so mã băm.
         mau_dat = bool(tep) and all(t['ve'] and t['doc_duoc'] and t['khop'] is not False for t in tep) and any(t['khop'] for t in tep)
         dat = mau_dat and not ly_do
+        kk = chua_xac_minh({'toan_bo': tb})
+        ket_qua = 'dat' if dat else ('chua-xac-minh' if mau_dat and kk and ly_do == [ly_do_chua_xac_minh(kk)] else 'khong-dat')
         thu = {'luc': luc, 'dich': key, 'dat': dat, 'noi': noi, 'tu_lan': lan['bat_dau'], 'tep': tep, 'toan_bo': tb, 'ban_ro': ban_ro, 'dem': dem,
-               'ly_do': ly_do}
+               'ly_do': ly_do, 'ket_qua': ket_qua, 'chua_xac_minh': kk, 'sua_sau': sua_sau}
         self._them('thu', thu, self.GIU_THU)
         chu = 'Thử khôi phục từ %s (bản %s) %s; tệp về nằm ở %s' % (NHAN[key], gio_ngay(lan['ket_thuc']), self._chu_thu(thu), noi)
         self.bao('backup', chu)
@@ -1177,6 +1249,20 @@ class ThuKho(Phong):
             return 'Sao lưu: chưa cài rclone, kho chưa được sao lưu'
         if not dich:
             return 'Sao lưu: chưa có nơi nhận' + ('; đã nối Google Drive nhưng chưa có khoá mã hoá' if tt.get('ma_tt') == 'thieu' else '')
-        return 'Sao lưu: ' + '; '.join('%s %s' % (d['nhan'], ('đạt ' + gio_ngay(d['ok'])) if d['ok'] else 'chưa có lượt đạt')
-                                       + ((', hỏng ' + gio_ngay(d['loi']) + ': ' + d['chu_loi']) if d['hong_gan_nhat'] else '') for d in dich.values()) \
-            + ('' if tt.get('tu_dong') else '; sao lưu tự động đang tắt')
+        # Báo cáo ngày cắt mỗi dòng ở 300 ký tự (phòng Báo Cáo): trạng thái của mọi nơi nhận đứng trước, lý do hỏng (có thể dài) đứng cuối cùng.
+        ds = list(dich.values())
+        return 'Sao lưu: ' + '; '.join(self._bao_cao_noi(d, tt.get('tu_dong')) for d in ds) \
+            + ('' if tt.get('tu_dong') else '; sao lưu tự động đang tắt') \
+            + ''.join('; %s hỏng %s: %s' % (d['nhan'], gio_ngay(d['loi']), d['chu_loi']) for d in ds if d.get('hong_gan_nhat'))
+
+    @staticmethod
+    def _bao_cao_noi(d, tu_dong):
+        """Một nơi nhận trong dòng báo cáo sáng. Nơi đã thử khôi phục đạt giữ chữ cũ; nơi chưa thì "đạt" của lượt chép không được đọc là có bản
+        sao lưu: nói chép xong, trạng thái thử khôi phục (chưa xác minh, không đạt, chưa thử), và lịch đêm có chép ra đó không."""
+        if d.get('thu_dat') or not d.get('ok'):
+            chu = '%s %s' % (d['nhan'], ('đạt ' + gio_ngay(d['ok'])) if d.get('ok') else 'chưa có lượt đạt')
+        else:
+            chu = '%s chép xong %s, %s, chưa tính là có bản sao lưu' % (d['nhan'], gio_ngay(d['ok']), chu_thu_noi(False, d.get('thu_kq')))
+        if tu_dong and not d.get('lich'):
+            chu += ', lịch đêm không chép ra đây'
+        return chu
