@@ -25,7 +25,16 @@ NHAN_KHOA_KHO = False   # False: khoa chi co trong CONF_KHO thi tat, ly do 'sai-
 TSH_CHU_KY = 300        # giay giua hai lan gui
 TSH_HONG = 300          # may chu hong lien tuc tu chung nay giay moi gui /fail
 TSH_HAN = 10            # han moi lan gui
-urlopen = urllib.request.urlopen   # loi goi ra mang duy nhat cua tin hieu song (kiem thu thay duoc)
+
+
+class _KhongChuyenHuong(urllib.request.HTTPRedirectHandler):
+    """Khong di theo chuyen huong: 3xx thanh HTTPError, gui() ghi 'ma-tra-ve' kem ma."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+urlopen = urllib.request.build_opener(_KhongChuyenHuong).open   # loi goi ra mang duy nhat cua tin hieu song (kiem thu thay duoc)
 
 
 def thu_muc_rieng():
@@ -59,13 +68,15 @@ def khoa_trong_kho():
 
 
 def hop_le(url):
-    """https co ten may, hoac http toi 127.0.0.1/localhost; khong co phan hoi (?) hay phan neo (#)."""
+    """https co ten may, hoac http toi 127.0.0.1/localhost; khong co phan hoi (?) hay phan neo (#),
+    khong co dau gach nguoc, khong co phan tai khoan (@) o phan may, cong (neu co) phai la so."""
     try:
-        if not isinstance(url, str) or '?' in url or '#' in url:
+        if not isinstance(url, str) or '?' in url or '#' in url or '\\' in url:
             return False
         p = urllib.parse.urlsplit(url.strip())
-        if p.query or p.fragment:
+        if p.query or p.fragment or '@' in p.netloc:
             return False
+        p.port   # cong khong phai so thi nem ValueError
         if p.scheme == 'https':
             return bool(p.hostname)
         return p.scheme == 'http' and p.hostname in ('127.0.0.1', 'localhost')
@@ -140,7 +151,8 @@ def _ket_qua(luc, loai, kq, loi, ma):
 
 
 def gui(dich, loai, luc):
-    """Than luong gui: mot GET khong than, han TSH_HAN giay, doc toi da 1 KB. Ma 2xx la 'duoc'."""
+    """Than luong gui: mot GET khong than, han TSH_HAN giay, doc toi da 1 KB. Ma 2xx la 'duoc'.
+    Khong di theo chuyen huong (3xx la ma-tra-ve)."""
     try:
         kq, loi, ma = 'loi', 'khac', None
         try:

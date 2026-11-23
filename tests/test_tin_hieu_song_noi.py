@@ -7,6 +7,7 @@ Lính canh nạp như một mô-đun tên khác __main__ (khối __main__, khoá
 Chạy riêng: python van-phong/test_server.py test_tin_hieu_song_noi"""
 import copy
 import importlib.machinery
+import importlib.util
 
 from khung import *  # noqa: F401,F403
 
