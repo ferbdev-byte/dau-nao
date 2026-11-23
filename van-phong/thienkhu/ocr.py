@@ -235,9 +235,15 @@ def _ve_kin(k, x, co_kin=False):
             pass
 
 
-def _dang_khoa(e):
+def _hong_that(e):
+    """Lỗi cho thấy chính tệp ngăn kín hỏng: đầu tệp không phải SQLite (_kin_mo), hay SQLite báo SQLITE_CORRUPT (11), SQLITE_NOTADB (26); lỗi không
+    mang mã thì xét lời báo. Mọi lỗi khác (đang khoá, bận, chỉ đọc, đầy đĩa, lỗi đọc ghi, không mở được, quyền) không phải: không đổi tên tệp, xử
+    lý như đang khoá (research R3: máy chủ không tự chuyển gì để cho qua)."""
+    ma = getattr(e, 'sqlite_errorcode', None)
+    if isinstance(ma, int):
+        return (ma & 0xff) in (11, 26)
     s = str(e).lower()
-    return isinstance(e, sqlite3.OperationalError) and ('locked' in s or 'busy' in s)
+    return 'not a database' in s or 'malformed' in s
 
 
 def _kin_mo():
@@ -250,7 +256,8 @@ def _kin_mo():
 
 
 def _kin_doc(k):
-    """(chữ, số trang) của khoá k ở ngăn kín, hay None: chưa có, chưa có tệp (không tạo tệp), đang bị khoá, hay tệp hỏng (tệp hỏng được đổi tên)."""
+    """(chữ, số trang) của khoá k ở ngăn kín, hay None: chưa có, chưa có tệp (không tạo tệp), đang bị khoá hay lỗi khác (coi như chưa nhớ, không
+    đổi tên), hay tệp hỏng thật (tệp hỏng được đổi tên)."""
     if not (NHO and NHO_KIN):
         return None
     with _khoa_dia:
@@ -264,7 +271,7 @@ def _kin_doc(k):
                 c.close()
             return (str(r[0]), int(r[1])) if r else None
         except sqlite3.DatabaseError as e:
-            if not _dang_khoa(e) and 'no such table' not in str(e).lower():
+            if _hong_that(e):
                 try:
                     _kin_hong()
                 except OSError:
@@ -275,7 +282,8 @@ def _kin_doc(k):
 
 
 def _kin_ghi(k, x):
-    """Ghi chữ của khoá k vào ngăn kín, tạo tệp khi chưa có. Tệp hỏng thì đổi tên rồi ghi vào tệp mới. Không ghi được thì ném OSError hay sqlite3.Error."""
+    """Ghi chữ của khoá k vào ngăn kín, tạo tệp khi chưa có. Tệp hỏng thật thì đổi tên rồi ghi vào tệp mới. Không ghi được (kể cả đang khoá, chỉ
+    đọc, đầy đĩa: không đổi tên) thì ném OSError hay sqlite3.Error."""
     if not (NHO and NHO_KIN):
         raise OSError('chưa có ngăn kín')
     with _khoa_dia:
@@ -294,7 +302,7 @@ def _kin_ghi(k, x):
                     c.close()
                 return
             except sqlite3.DatabaseError as e:
-                if lan or _dang_khoa(e) or not os.path.isfile(NHO_KIN):
+                if lan or not _hong_that(e) or not os.path.isfile(NHO_KIN):
                     raise
                 _kin_hong()
 
