@@ -1,0 +1,23 @@
+#!/bin/sh
+# Ban clone tren may Cuong: chi cho push nhanh de-xuat/* (anh Cuong chot 23/11/2026 17:36).
+# Chan main, chan xoa nhanh, chan force (non-fast-forward), chan commit co email ca nhan, chan sua .github/.
+zero=0000000000000000000000000000000000000000
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/de-xuat/*) ;;
+    *) echo "CHAN: chi duoc push nhanh de-xuat/*, khong duoc push $remote_ref" >&2; exit 1 ;;
+  esac
+  if [ "$local_sha" = "$zero" ]; then echo "CHAN: khong duoc xoa nhanh tren GitHub" >&2; exit 1; fi
+  if [ "$remote_sha" != "$zero" ]; then
+    if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then echo "CHAN: force push" >&2; exit 1; fi
+  fi
+  base=$(git merge-base origin/main "$local_sha" 2>/dev/null)
+  [ -z "$base" ] && { echo "CHAN: khong tim duoc diem chung voi origin/main" >&2; exit 1; }
+  if git log --format='%ae%n%ce' "$base..$local_sha" | grep -v '@users\.noreply\.github\.com$' | grep -q .; then
+    echo "CHAN: co commit dung email khong phai noreply" >&2; exit 1
+  fi
+  if git diff --name-only "$base" "$local_sha" | grep -q '^\.github/'; then
+    echo "CHAN: diff dung .github/" >&2; exit 1
+  fi
+done
+exit 0
