@@ -29,8 +29,8 @@ THEM = {   # tài liệu giả lập thêm vào thư mục Drive thứ ba
 }
 
 
-def them_tai_lieu(kho, db, luc='2026-11-22 08:00', doi=None):
-    """Ghi các tài liệu THEM (doi: {khoá: dòng mới}) như một lượt kéo thư mục 03_DuAn, rồi quét sổ mục lục."""
+def them_tai_lieu(kho, db, luc='2026-11-22 08:00', doi=None, khac_byte=False):
+    """Ghi các tài liệu THEM (doi: {khoá: dòng mới}) như một lượt kéo thư mục 03_DuAn, rồi quét sổ mục lục. khac_byte: file khác byte, cùng chữ."""
     so_p = os.path.join(kho, dp.G, '_so.json')
     with open(so_p, encoding='utf-8') as f:
         so = json.load(f)
@@ -42,7 +42,7 @@ def them_tai_lieu(kho, db, luc='2026-11-22 08:00', doi=None):
     for x, (ten, dong) in THEM.items():
         rel = os.path.join(dp.G, DA, ten)
         if doi is None or x in doi:
-            dp.dt.viet_docx(os.path.join(kho, rel), (doi or {}).get(x) or dong, dp.dt.luc(luc))
+            dp.dt.viet_docx(os.path.join(kho, rel), (doi or {}).get(x) or dong, dp.dt.luc(luc), them=khac_byte)
         ds[G[x]] = (rel, DA + '/' + ten)
     phien_ban.ghi(kho, ds, dp.dt.luc(luc), dich=DA)
     tai_lieu.quet(kho, db)
@@ -126,7 +126,7 @@ class ChiMucRut(_ChiMuc):
         self.assertTrue(os.path.isfile(p))
         self.assertEqual(self.moi, {'moi': len(chi_muc.doc(self.kho)['ban']), 'con': 0})
         self.assertEqual(chi_muc.cap_nhat(self.kho, han=60), {'moi': 0, 'con': 0})              # đã đọc hết: lượt sau không đọc lại gì
-        them_tai_lieu(self.kho, self.db, '2026-11-23 08:00', doi={'da2': THEM['da2'][1]})        # lưu lại, chữ không đổi: phiên bản mới, không đọc lại
+        them_tai_lieu(self.kho, self.db, '2026-11-23 08:00', doi={'da2': THEM['da2'][1]}, khac_byte=True)   # lưu lại, chữ không đổi: phiên bản mới, không đọc lại
         self.assertEqual(phien_ban.doc(self.kho)['tep'][G['da2']]['ban'][-1]['n'], 2)
         self.assertEqual(chi_muc.cap_nhat(self.kho, han=60)['moi'], 0)
         them_tai_lieu(self.kho, self.db, '2026-11-23 09:00', doi={'da3': ['BÁO GIÁ SỬA CHỮA', 'Dự án: Nhà xưởng Long An giai đoạn 3']})
