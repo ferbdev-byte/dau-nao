@@ -7,6 +7,7 @@ chạy để rclone không lấy nhầm một rclone.conf nằm cạnh rclone.ex
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+from thienkhu import ocr, phien_ban  # noqa: E402  (chữ OCR đã nhớ và sổ phiên bản Drive: phân loại chữ nhớ trước lượt chép)
 
 
 RCLONE_CONF = os.path.join(os.environ.get('APPDATA', HOME), 'rclone', 'rclone.conf')
@@ -105,6 +106,50 @@ def khong_vao_anh(duong, khu=''):
     Sổ giữ cả chữ đọc được trong tệp, nên để sót một dòng là đưa nội dung tệp đi theo bản chụp, kể cả lên cloud."""
     p = [x for x in re.split(r'[\\/]+', str(duong or '')) if x]
     return khu == 'mat' or (len(p) > 1 and p[0].lower() == 'luu-tru' and p[1].lower() == 'mat') or sensitive_path(p)
+
+
+_BAN_CHEP = re.compile(r'([0-9a-f]{64})(\.[a-z0-9]{1,9})?')     # tên bản chép của sổ phiên bản Drive: <SHA-256><đuôi> (thienkhu/phien_ban.py)
+
+
+def _cho_trong_so(so):
+    """(SHA-256, được chép?) cho mỗi chỗ trong kho của mỗi phiên bản trong sổ phiên bản Drive. Chỗ ghi hỏng (không có đường dẫn trong kho) tính
+    là không được chép: không chắc thì không để chữ đi theo sao lưu."""
+    for t in so['tep'].values():
+        for v in (t.get('ban') if isinstance(t, dict) else None) or []:
+            sha = str(v.get('sha') or '').lower() if isinstance(v, dict) else ''
+            if not sha:
+                continue
+            o = v.get('o')
+            for x in (o if isinstance(o, list) else [None]):
+                k = x.get('kho') if isinstance(x, dict) else None
+                yield sha, isinstance(k, str) and bool(k) and not khong_vao_anh(k)
+
+
+def kin_ocr(duong):
+    """Chữ OCR đọc từ tệp này thuộc loại sao lưu không chép không (thienkhu/ocr.py giữ chữ đó ở ngăn kín). Cùng luật với bản chụp sổ mục lục:
+    - tệp trong kho: khong_vao_anh(đường dẫn trong kho);
+    - bản chép của sổ phiên bản Drive (Luu-tru\\_Drive-ban\\<2 ký tự>\\<SHA-256><đuôi>): thường chỉ khi sổ có nội dung đó và mọi chỗ trong kho
+      từng có nội dung đó đều được chép;
+    - tệp ngoài kho (khác ổ đĩa cũng là ngoài): chỉ xét tên.
+    So với gốc kho không phân biệt hoa thường. Không chắc (lỗi, không tính được đường dẫn trong kho): kín."""
+    try:
+        p, goc = os.path.abspath(str(duong)), os.path.abspath(KHO)
+        try:
+            trong = os.path.commonpath([os.path.normcase(p), os.path.normcase(goc)]) == os.path.normcase(goc)
+        except ValueError:                                     # khác ổ đĩa
+            trong = False
+        if not trong:
+            return bool(khong_vao_anh(p))
+        rel = os.path.relpath(p, goc)
+        thap = [x.lower() for x in re.split(r'[\\/]+', rel) if x]
+        m = len(thap) == 4 and thap[:2] == [tai_lieu.LUU_TRU.lower(), phien_ban.GOC_BAN.lower()] and re.fullmatch(r'[0-9a-f]{2}', thap[2]) \
+            and _BAN_CHEP.fullmatch(thap[3])
+        if not m:
+            return bool(khong_vao_anh(rel, ''))
+        ds = [ok for sha, ok in _cho_trong_so(phien_ban.doc(KHO)) if sha == m.group(1)]
+        return not ds or not all(ds)
+    except Exception:
+        return True
 
 
 def truoc_chep():
