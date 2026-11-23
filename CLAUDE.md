@@ -20,6 +20,7 @@ Gốc repo chỉ có bốn file: `README.md`, file này, `TASKS.md`, `PROGRESS.m
   - `GIAO-THUC.md`: đặc tả hộp thư. Giao thức chỉ được thêm, không đổi nghĩa cái đã có.
   - `HUONG-DAN-NHAN-VIEN.md` (cài Bàn Việc) và `DUNG-HANG-NGAY.md` (dùng hằng ngày, đi kèm gói tải về của Bàn Việc): viết cho nhân viên.
   - `HUONG-DAN-SAO-LUU.md`, `PHUC-HOI-HOST.md`, `SO-TAY-SU-CO.md`: sao lưu và thử khôi phục; dựng lại máy host từ bản sao lưu; xử lý sự cố.
+  - `HUONG-DAN-TIN-HIEU-SONG.md`: tín hiệu sống của máy host (dịch vụ canh ngoài báo khi cả máy host im lặng): đặt khoá bằng Notepad, chạy lại lính canh, đọc thẻ "Máy chủ". Viết cho chủ máy.
   - `KET-NOI-KE-TOAN.md`, `KET-NOI-NGAN-HANG.md`: hợp đồng với hệ thống kế toán và với ngân hàng (SePay).
   - `tien-do/`: các dòng cũ của `PROGRESS.md`, mỗi tháng một file.
 - `van-phong/`: trang điều hành chạy trực tiếp trên máy host.
