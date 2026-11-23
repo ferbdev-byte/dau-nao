@@ -3,7 +3,8 @@
 specs/001-ocr-nho-sao-luu/contracts/truoc-chep.md mục 1.
 - truoc() trả chuỗi: như cũ, chữ vào trường truoc của mỗi lượt, cắt 200 ký tự.
 - truoc() trả (chuỗi, [đường dẫn tính từ gốc kho]): mỗi đường dẫn thêm hai luật bỏ vào bộ lọc của mọi nơi nhận, trước luật phạm vi;
-  người điều hành nhận lời có số mục và chuỗi đầy đủ; đường dẫn không hợp lệ bị bỏ qua và ghi lỗi.
+  người điều hành nhận lời có số mục và chuỗi đầy đủ; đường dẫn không hợp lệ (kể cả có khoảng trắng ở đầu hay cuối) bị bỏ qua và ghi lỗi;
+  dấu \\ được đổi thành / trước khi kiểm (review vòng 1, NS-1, NS-2).
 - truoc() ném lỗi: như cũ. Lượt vẫn đạt hay hỏng theo mã thoát của rclone.
 truoc() ở đây là bản giả trả đúng kiểu của hợp đồng; truoc_chep() của máy chủ kiểm ở tệp khác.
 rclone được giả lập: không chạy rclone thật, không gọi mạng. Chạy riêng: python van-phong/test_server.py test_sao_luu_truoc"""
@@ -151,6 +152,25 @@ class TruocLuotChep(unittest.TestCase):
             self.assertFalse([x for x in self.st['loc'][key] if x.startswith('+ ') and x not in (tk.loc_cloud if key == 'cloud' else tk.loc)], key)
         self.assertEqual(len(self.st['loi']), len(sai))
         self.assertEqual(self.st['nhan'], ['Sao lưu: ' + LOI_BAO % (1, 'chữ trước lượt')])
+
+    def test_duong_dan_co_khoang_trang_o_dau_hay_cuoi_bi_bo_qua(self):
+        # rclone cắt khoảng trắng hai đầu mỗi dòng của tệp lọc: '- / ' thành '- /' (bỏ mọi thứ), '- /a/ ' thành '- /a/' (bỏ cả thư mục a)
+        sai = [' ', '   ', '\xa0', 'a/b ', 'a/ ', ' a/b', 'a/b\xa0', '\u3000a/b']
+        tk = self.luot(lambda: ('chữ trước lượt', sai + [NHO_REL]))
+        for key in NOI:
+            self.assertEqual(sorted(self.dau_loc(tk, key)), ['- /' + NHO_REL, '- /' + NHO_REL + '/**'], key)
+        self.assertEqual(len(self.st['loi']), len(sai))
+        self.assertEqual(self.st['nhan'], ['Sao lưu: ' + LOI_BAO % (1, 'chữ trước lượt')])
+
+    def test_gach_cheo_nguoc_doi_thanh_gach_cheo_roi_moi_kiem(self):
+        # đường dẫn Windows (os.path.join, relpath): rclone chỉ so đường dẫn viết bằng /, luật có \\ không khớp gì
+        sai = ['x\\..\\y', '\\\\may\\chia-se\\x', 'C:\\Kho\\x', 'a\\b ']
+        tk = self.luot(lambda: ('chữ trước lượt', sai + ['Luu-tru\\_Drive-ban\\ocr-nho', 'Chung\\x [1].png']))
+        mau = '- /Chung/x \\[1\\].png'
+        for key in NOI:
+            self.assertEqual(sorted(self.dau_loc(tk, key)), sorted(['- /' + NHO_REL, '- /' + NHO_REL + '/**', mau, mau + '/**']), key)
+        self.assertEqual(len(self.st['loi']), len(sai))                          # sau khi đổi vẫn kiểm '..', ':', dấu đầu
+        self.assertEqual(self.st['nhan'], ['Sao lưu: ' + LOI_BAO % (2, 'chữ trước lượt')])
 
     def test_duong_dan_duoc_thoat_ky_tu_dac_biet_cua_mau(self):
         tk = self.luot(lambda: ('chữ trước lượt', ['Chung/x [1] {a}*?.json']))
