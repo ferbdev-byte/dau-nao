@@ -91,8 +91,30 @@ CA_CHOT_THAT = srv.ca_chot
 srv.ca_chot = lambda now=None: None      # kiểm thử chạy giờ nào cũng như nhau: mặc định không ở trong ca chốt ngày (sau 19 giờ máy làm tám file một lượt)
 
 
+PHIEN = {}     # Cookie phiên quản trị post() gửi kèm khi kiểm thử đã đăng nhập (dang_nhap_quan_tri)
+
+
+def dang_nhap_quan_tri(tc, mk='Thép vụn 2026 quản trị'):
+    """Đặt mật khẩu trang điều hành và đăng nhập cho kiểm thử tc: các post() sau mang phiên quản trị (AI tài liệu chỉ dành cho quản trị viên có
+    phiên). Dọn file mật khẩu, khoá máy và phiên khi kiểm thử xong, để kiểm thử khác vẫn chạy với trang mở. Trả về cookie phiên."""
+    code, res, ck = mc.dang_nhap.dat_mat_khau({'moi': mk, 'nhap_lai': mk})
+    assert code == 200, res
+    PHIEN['Cookie'] = ck.split(';', 1)[0]
+
+    def don_phien():
+        PHIEN.clear()
+        for p in (mc.dang_nhap.TRANG_KHOA, mc.dang_nhap.MAY_KHOA):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        mc.dang_nhap.DN.update(sai=0, den=0.0, huy={})
+    tc.addCleanup(don_phien)
+    return PHIEN['Cookie']
+
+
 def post(path, body, headers=None):
-    h = {'Content-Type': 'application/json', 'X-DauNao': '1'} if headers is None else headers
+    h = dict({'Content-Type': 'application/json', 'X-DauNao': '1'}, **PHIEN) if headers is None else headers
     req = urllib.request.Request(BASE + path, data=json.dumps(body).encode('utf-8'), headers=h, method='POST')
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
