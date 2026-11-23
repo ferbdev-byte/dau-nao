@@ -40,3 +40,13 @@ Giới hạn như H1–H5: chỉ đọc và chạy trên dữ liệu mẫu trong
 | H7c | Chỉ đếm, không mở nội dung: `C:\Kho\Luu-tru\_Drive-ban\ocr-nho` có chưa, bao nhiêu tệp, tổng cỡ. Thư mục `C:\Kho\_DAU-NAO` có nằm trong thư mục nào Syncthing đang chia sẻ không (ngăn kín chữ OCR `_DAU-NAO\Nhat-ky\muc-luc.db-ocr` dựa vào việc `_DAU-NAO` không bị chia sẻ). | CHỜ |
 
 Chưa kiểm được cho tới khi anh Cường bật sao lưu (không làm ở H7): lượt xếp chữ nhớ đầu tiên chuyển bao nhiêu tệp sang ngăn kín, lượt sao lưu và lần thử khôi phục đầu tiên sau cập nhật.
+
+## H8 — Sau PR #216 (B8: tín hiệu sống), `main` = `d6720bd`
+
+Giao 24/11 07:00, điều phối B8 (Opus 5.5) của Orca trên máy Cuong. PR #216 gộp 06:58 (CI tự gộp; CI chạy trên `8400f16`: 671 bài OK, 21 bỏ qua, Ubuntu). B8 không đổi phần sao lưu nên không cần chạy lại H2. Giới hạn như H1–H7: chỉ đọc; không sửa `C:\Kho\_DAU-NAO`, không mở nội dung tệp nào trong kho hay trong `%APPDATA%\TrungTam`, không ghi địa chỉ ping vào đâu.
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| H8a | Xác nhận Host chạy `d6720bd`: `git -C C:\Kho\_DAU-NAO log --oneline -1`, giờ máy chủ khởi động lại sau cập nhật, `/api/ping` trả lời. | CHỜ |
+| H8b | Bước kiểm thử của lượt tự cập nhật lên `d6720bd` (`cap_nhat.py` chạy `test_server.py` với hạn 180 giây): đọc nhật ký máy chủ, ghi mất bao lâu, đạt hay quá hạn, có quay về bản cũ không. Bộ kiểm thử nay có 671 bài (máy Cuong 98 giây, CI 113 giây). Chỉ đọc nhật ký, không chạy lại bộ kiểm thử trong `C:\Kho\_DAU-NAO`. | CHỜ |
+| H8c | Làm H6a (mục H6 ở trên) ngay sau H8a: đọc `/api/state`, ghi `tin_hieu_song.tt` và `ly_do`. H6b là việc của anh Cường (dán địa chỉ, chạy lại lính canh một lần); H6c sau H6b. | CHỜ |
