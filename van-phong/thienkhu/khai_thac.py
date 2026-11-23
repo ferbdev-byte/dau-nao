@@ -10,7 +10,7 @@ import difflib
 import os
 import re
 
-from . import phan_tich, phien_ban as pb, tri_thuc as tri
+from . import chi_muc, phan_tich, phien_ban as pb, tri_thuc as tri
 
 MA_DRIVE = re.compile(r'^[A-Za-z0-9_-]{10,200}$')
 TOI_DA_DANH_MUC = 500                 # số tài liệu hiện trong danh mục (tổng số luôn ghi đủ)
@@ -43,12 +43,14 @@ def _tim(k, nguoi, fid):
 def danh_muc(kho, db, nguoi=None):
     """Mọi tài liệu Drive người hỏi được đọc, hoạt động gần nhất trước: tên, nơi, loại, trạng thái hiện tại, phiên bản mới nhất đọc được."""
     k = tri._Kho(kho, db)
+    bd = chi_muc.doc(kho)['ban']
     ra = []
     for ma, (row, doc, tt, vs) in _ho(k, nguoi).items():
         v, o = doc[-1], doc[-1]['o'][-1]
         ra.append((phan_tich._hoat_dong(vs), {'fid': ma, 'ten': tri._ten(o, v, row), 'noi': tri._xem(o, row), 'loai': row.get('loai') or '',
                                               'trang_thai': tt, 'chu_tt': tri.TEN_TT_LK.get(tt, tt).split(' (')[0], 'n': v['n'], 'tong': v['tong'],
-                                              'luc': tri._ngay(v['luc'])}))
+                                              'luc': tri._ngay(v['luc']), 'mat': tri._ngay(vs[-1].get('mat')) if tt == 'mat' else '',
+                                              'mot_phan': (bd.get(chi_muc._khoa_ban(v)) or {}).get('mot_phan') or ''}))
     ra.sort(key=lambda x: -x[0])
     return {'tong': len(ra), 'ds': [x for _l, x in ra[:TOI_DA_DANH_MUC]], 'du_lieu': tri.chu_du_lieu(kho)}
 
@@ -61,6 +63,7 @@ def lich_su(kho, db, fid, nguoi=None):
     if not h:
         return {'loi': loi}
     row, doc, tt, vs = h
+    bd = chi_muc.doc(kho)['ban']
     ban = []
     for v in doc:
         t = _tt_ban(v)
@@ -70,7 +73,8 @@ def lich_su(kho, db, fid, nguoi=None):
                              for x in v['o']],
                     'duyet_luc': tri._ngay(v.get('duyet_luc')),
                     'rut': ('%s, %s' % (tri._ngay(v['rut'][0]), tri.LY_DO_RUT.get(v['rut'][1], v['rut'][1]))) if v.get('rut') else '',
-                    'bi_sua': tri._ngay(v['bi_sua'][0]) if v.get('bi_sua') else '', 'con_ban': pb.ban_dung(kho, v)})
+                    'bi_sua': tri._ngay(v['bi_sua'][0]) if v.get('bi_sua') else '', 'con_ban': pb.ban_dung(kho, v),
+                    'mot_phan': (bd.get(chi_muc._khoa_ban(v)) or {}).get('mot_phan') or ''})
     o = vs[-1]['o'][-1]
     return {'fid': fid, 'ten': tri._ten(o, vs[-1], row), 'noi': tri._xem(o, row), 'trang_thai': tt, 'chu_tt': tri.TEN_TT_LK.get(tt, tt),
             'mat': tri._ngay(vs[-1].get('mat')), 'ban': ban[::-1], 'du_lieu': tri.chu_du_lieu(kho)}

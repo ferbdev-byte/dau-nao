@@ -64,6 +64,12 @@ def trang_thai(duong):
 
 def doc_dong(p):
     """Các dòng chữ của một tài liệu, giữ xuống dòng để so hai phiên bản: Word theo từng đoạn; loại khác theo bộ đọc của sổ mục lục."""
+    return doc_dong_kem(p)[0]
+
+
+def doc_dong_kem(p):
+    """(các dòng chữ, '' hay câu "Chỉ đọc một phần: ..."): tài liệu dài hơn TOI_DA_DONG dòng, PDF dài hơn số trang được đọc, chữ quá dài
+    (tai_lieu.doc_chu_kem). Ai dùng các dòng này để kết luận "thiếu" thì phải xét câu đó trước."""
     if p.lower().endswith('.docx'):
         try:
             with zipfile.ZipFile(p) as z:
@@ -71,10 +77,14 @@ def doc_dong(p):
             dong = [html.unescape(''.join(re.findall(r'<w:t(?:\s[^>]*)?>([^<]*)</w:t>', d))).strip() for d in re.findall(r'<w:p[\s>].*?</w:p>', x, re.S)]
             dong = [d for d in dong if d]
             if dong:
-                return dong[:TOI_DA_DONG]
+                return dong[:TOI_DA_DONG], ('Chỉ đọc một phần: %d/%d đoạn đầu' % (TOI_DA_DONG, len(dong)) if len(dong) > TOI_DA_DONG else '')
         except (OSError, KeyError, zipfile.BadZipFile):
             pass
-    return [d.strip() for d in tai_lieu.doc_chu(p).splitlines() if d.strip()][:TOI_DA_DONG]
+    chu, mp = tai_lieu.doc_chu_kem(p)
+    dong = [d.strip() for d in chu.splitlines() if d.strip()]
+    if len(dong) > TOI_DA_DONG and not mp:
+        mp = 'Chỉ đọc một phần: %d/%d dòng đầu' % (TOI_DA_DONG, len(dong))
+    return dong[:TOI_DA_DONG], mp
 
 
 def sha_chu(p):

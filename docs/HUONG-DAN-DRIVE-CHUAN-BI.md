@@ -5,7 +5,8 @@ Người điều hành chỉ ghi tên bàn và Gmail của nhân sự vào bản
 | Ai | Làm gì | Khi nào |
 |---|---|---|
 | Người điều hành | Ghi một dòng: tên bàn, Gmail | Khi có nhân sự mới |
-| Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn, ghi kết quả vào bảng | Tự chạy 10 phút một lần |
+| Người điều hành | Xoá Gmail ở trang Nhân sự, ghi một dòng ở trang Thu hồi: tên bàn, Gmail, gõ lại Gmail | Khi nhân sự nghỉ việc |
+| Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, tắt chia sẻ lại, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn; thu hồi theo trang Thu hồi; ghi kết quả vào bảng | Tự chạy 10 phút một lần |
 | Nhân sự | Thêm lối tắt từ email Google gửi, đăng nhập Drive for desktop | Một lần, lúc bắt đầu |
 | Máy chủ | Đọc bảng, tự kéo các bàn đã sẵn sàng, chỉ đọc | Theo lịch kéo Drive |
 
@@ -25,24 +26,67 @@ Trang **Nhân sự**:
 | Trạng thái, Lúc kiểm | Script | Kết quả lượt chạy gần nhất |
 | Dấu (máy dùng) | Script | Cột ẩn, không sửa |
 
-Trang **Cài đặt**: `Tự động thực hiện` (dấu kiểm, mặc định tắt) và `Chờ trước khi làm (phút)` (mặc định 10).
+Trang **Thu hồi** (khi nhân sự nghỉ việc):
+
+| Cột | Ai ghi | Ý nghĩa |
+|---|---|---|
+| Bàn | Người điều hành | Đúng tên thư mục bàn người đó làm |
+| Gmail thu hồi | Người điều hành | Gmail cần gỡ quyền |
+| Gõ lại Gmail để xác nhận | Người điều hành | Gõ lại đúng Gmail đó. Sai hay để trống thì script không làm gì |
+| Trạng thái, Lúc kiểm, Dấu (máy dùng) | Script | Như trang Nhân sự |
+
+Trang **Cài đặt**: `Tự động thực hiện` (dấu kiểm, mặc định tắt), `Chờ trước khi làm (phút)` (mặc định 10), và `Duyệt phiên bản script`
+(ô B3). Các ô này dùng chung cho trang Nhân sự và trang Thu hồi.
+
+**Duyệt phiên bản (B3).** Mỗi bản script mang một số phiên bản (hiện là 4). Ô B3 chưa ghi đúng số đó thì script **không ghi gì lên Drive**,
+kể cả khi `Tự động thực hiện` đang bật: mọi dòng chỉ chạy thử, ô C3 ghi đúng từng việc bản này sẽ làm trên Drive. Người điều hành đọc C3, đồng ý
+thì gõ số phiên bản vào B3. Triển khai bản mới (số mới) thì B3 cũ không còn khớp: script lại dừng ghi cho tới khi được duyệt. Nhờ vậy vừa
+triển khai xong, khi tự động đang bật, bản mới không tự đổi quyền Drive.
 
 | Trạng thái | Nghĩa |
 |---|---|
+| `CHỜ DUYỆT PHIÊN BẢN 4 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: …` | Bản script này chưa được duyệt, chỉ chạy thử |
 | `CHỜ (tự động đang tắt). Khi bật sẽ: …` | Chỉ chạy thử, chưa ghi gì lên Drive |
 | `ĐÃ NHẬN. Khoảng N phút nữa, nếu dòng này không đổi, sẽ: …` | Dòng mới hay vừa sửa. Sửa lại dòng trong lúc chờ thì đếm lại từ đầu; đây là lúc sửa Gmail gõ nhầm |
 | `ĐÃ LÀM: …` | Vừa ghi lên Drive |
 | `ĐỦ: …` | Đủ thư mục và quyền, không còn việc |
+| `ĐANG CHÉP, CHƯA ĐỦ: …` | (Thu hồi) Đã gỡ quyền, chép chưa hết tệp trong một lượt; còn n tệp, lượt sau chép tiếp |
+| `ĐÃ THU HỒI QUYỀN, CHÉP THIẾU: …` | (Thu hồi) Đã gỡ quyền, nhưng có tệp chép lỗi (ví dụ Google Biểu mẫu không chép được) hay bản chép khác nội dung tệp gốc; dòng nêu tên từng tệp. Tệp chép lỗi thì lượt sau chép lại; bản chép lệch nội dung cần người xem |
+| `ĐÃ THU HỒI QUYỀN, CHƯA CHÉP ĐỦ (x/y tệp có bản chép đã xác minh nội dung). …` | (Thu hồi) Đứng trước một trạng thái chờ khác: quyền đã gỡ ở lượt trước, phần chép chưa đủ |
+| `ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: …` | (Thu hồi) Gmail không còn quyền trên bàn, mọi tệp họ còn sở hữu trong bàn lúc kiểm có bản chép đã so khớp nội dung với tệp gốc. Có thể xoá dòng |
+| `ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG n TỆP: …` | (Thu hồi) Mọi tệp đã có bản chép, nhưng n tệp script không so được nội dung (dòng nêu tên và lý do). Không phải "đã chép đủ": mở so các tệp đó với tệp gốc trước khi xoá dòng |
+| `ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: …` | (Thu hồi) Gmail không còn quyền, và không sở hữu tệp nào còn trong bàn lúc kiểm. Có thể xoá dòng |
+| `ĐÃ LÀM, CHƯA KIỂM LẠI ĐƯỢC: …` | (Thu hồi) Đã làm nhưng lần đọc lại ngay sau đó hỏng; lượt sau kiểm lại |
 | `LỖI: …` | Dòng này dừng, không ghi gì; các dòng khác vẫn chạy |
 | `CHỜ: …`, `LỖI CHUNG: …` | Cả bảng dừng (bảng bị chia sẻ, chạy sai tài khoản, mất thư mục `01_LamViec_NhanSu`...) |
 
+"Đã chép đủ" chỉ nói về tệp còn trong bàn lúc script kiểm. Mọi dòng Thu hồi luôn kèm hai câu: tệp gốc vẫn thuộc Gmail đó (họ vẫn mở, sửa hay xoá
+được tệp gốc; công ty chỉ có bản chép), và tệp đã bị xoá hay chuyển khỏi bàn trước đó thì script không thấy (xem mục Lưu ý).
+
 ## Script làm gì
 
-- **Có làm:** tạo `01_LamViec_NhanSu/<bàn>`, `1_DangLam`, `2_ChoDuyet`, `3_DaXong` khi còn thiếu. Cấp quyền Người chỉnh sửa cho Gmail của bàn trên
-  thư mục bàn; người đang là Người xem hay Người nhận xét được nâng lên. Google gửi thư mời cho nhân sự (kèm hướng dẫn thêm lối tắt khi dịch vụ
-  Drive API nâng cao đã bật trong dự án).
-- **Không làm:** xoá, đổi tên, chuyển chỗ; gỡ hay hạ quyền của ai (bỏ Gmail khỏi bảng không thu hồi quyền); đổi chia sẻ bằng đường liên kết;
-  đụng tới tệp; đụng tới `02_BaoCao_DaDuyet`.
+- **Có làm:** tạo `01_LamViec_NhanSu/<bàn>`, `1_DangLam`, `2_ChoDuyet`, `3_DaXong` khi còn thiếu. Tắt "người chỉnh sửa được chia sẻ lại" trên
+  thư mục bàn và ba ngăn (thư mục mới tạo thì tắt ngay, trước khi cấp quyền), để nhân sự không tự thêm người ngoài vào bàn. Cấp quyền Người
+  chỉnh sửa cho Gmail của bàn trên thư mục bàn; người đang là Người xem hay Người nhận xét được nâng lên. Google gửi thư mời cho nhân sự (kèm
+  hướng dẫn thêm lối tắt khi dịch vụ Drive API nâng cao đã bật trong dự án).
+- **Thu hồi (trang Thu hồi):** chỉ khi Gmail đã gõ lại đúng, không còn ở trang Nhân sự, và dòng không đổi trong thời gian chờ. Script gỡ quyền
+  của Gmail đó trên đúng thư mục bàn của dòng, rồi chép các tệp trong bàn do Gmail đó sở hữu (không tính lối tắt, tệp trong Thùng rác) vào
+  `01_LamViec_NhanSu/_LuuTru_NghiViec/<bàn> - <Gmail>`, giữ đường dẫn ngăn. Bản chép thuộc tài khoản mẹ; mô tả của bản chép ghi mã tệp gốc, giờ
+  sửa tệp gốc và kết quả so nội dung, nên chạy lại không chép trùng, và tệp gốc sửa sau khi chép thì được chép thêm bản mới. Tệp gốc giữ nguyên
+  chỗ và chủ. Cùng cỡ không đủ để tính là đã chép; mỗi bản chép được so nội dung với tệp gốc theo loại tệp:
+
+  | Loại tệp | Cách so | Kết quả |
+  |---|---|---|
+  | Tệp thường (Word, Excel, PDF, ảnh...) đến 50 MB | SHA-256 toàn bộ byte của tệp gốc và bản chép | khớp: đã xác minh; lệch: chép thiếu |
+  | Google Trang tính đến 200.000 ô | SHA-256 tên trang, công thức (ô có công thức) và giá trị (ô còn lại) mọi ô | khớp: đã xác minh; lệch: chép thiếu |
+  | Google Tài liệu, Trang trình bày, Bản vẽ và loại Google khác | Không so được: script chỉ có quyền Drive và Bảng tính, không có quyền đọc nội dung các loại này | chưa xác minh |
+  | Tệp thường trên 50 MB, Trang tính trên 200.000 ô, đọc lỗi | Không so | chưa xác minh |
+
+  Tệp "chưa xác minh" không bao giờ được tính vào "đã chép đủ". Muốn so được Google Tài liệu và Trang trình bày thì script cần thêm quyền đọc
+  các loại đó (người điều hành duyệt lại quyền khi triển khai); hiện chưa thêm. Gmail còn quyền ở bàn khác thì chỉ báo; Gmail có quyền trên `01_LamViec_NhanSu`
+  thì dừng (gỡ tay). Không đặt tên bàn là `_LuuTru_NghiViec`.
+- **Không làm:** xoá, đổi tên, chuyển chỗ; gỡ hay hạ quyền ngoài dòng Thu hồi đã xác nhận (bỏ Gmail khỏi trang Nhân sự không thu hồi quyền);
+  đổi chia sẻ bằng đường liên kết; sửa tệp; đụng tới `02_BaoCao_DaDuyet`.
 - **Dừng dòng trước khi ghi** khi:
   - Gmail sai dạng, trùng tài khoản mẹ, hay trùng với dòng khác;
   - tên bàn trùng dòng khác, có ký tự cấm, hay gần giống một thư mục có sẵn (ví dụ `Cường` cạnh `Cuong`); có tệp hay lối tắt trùng tên bàn;
@@ -51,7 +95,7 @@ Trang **Cài đặt**: `Tự động thực hiện` (dấu kiểm, mặc định
   - Gmail đã có quyền trên `01_LamViec_NhanSu`, thư mục cha, hay thư mục bàn khác;
   - ngăn trùng tên hay tên gần giống.
 
-Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (41 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
+Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (53 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
 `tests/test_drive_chuan_bi.py` gọi bộ kiểm này. Drive giả từ chối mọi hàm nằm ngoài danh sách được dùng.
 
 ## Hai phần quyền tách nhau
@@ -71,11 +115,12 @@ script. Google bắt buộc chủ tài khoản xác nhận hai việc:
 2. Tuỳ chọn: thêm dịch vụ Drive API nâng cao (đồng ý điều khoản API của Google) để thư mời kèm hướng dẫn thêm lối tắt. Không thêm thì Google
    vẫn gửi thư mời mặc định.
 
-Sau đó chạy hàm `caiDat` một lần: tạo trang Nhân sự (dòng Cuong có sẵn mã thư mục), trang Cài đặt (tự động tắt), một trình kích hoạt 10 phút,
-rồi chạy thử. Chạy lại `caiDat` không tạo trùng và giữ cài đặt đã đổi.
+Sau đó chạy hàm `caiDat` một lần: tạo trang Nhân sự (dòng Cuong có sẵn mã thư mục), trang Cài đặt (tự động tắt), trang Thu hồi, một trình
+kích hoạt 10 phút, rồi chạy thử. Bản script cũ đã cài thì trang Thu hồi tự có ở lượt chạy kế tiếp. Chạy lại `caiDat` không tạo trùng và giữ cài đặt đã đổi.
 
 Đánh dấu `Tự động thực hiện` là quyết định của người điều hành: từ lúc đó script ghi lên Drive theo bảng. Ô không phải dấu kiểm (chữ "TRUE",
-số 1...) vẫn tính là tắt.
+số 1...) vẫn tính là tắt. Ghi số phiên bản vào B3 cũng là quyết định của người điều hành, cho từng bản script: chỉ khi cả hai đều có, script
+mới ghi lên Drive. Bản cũ đã cài thì dòng `Duyệt phiên bản script` tự thêm vào trang Cài đặt ở lượt chạy đầu của bản mới, ô B3 để trống.
 
 ## Nhân sự (một lần)
 
@@ -107,7 +152,12 @@ giữ nguyên danh sách đang kéo và báo trên thẻ Drive.
 ## Lưu ý khi dùng Gmail thường
 
 - Tệp nhân sự tạo trong thư mục bàn thuộc sở hữu Gmail của nhân sự và tính vào dung lượng của họ. Nhân sự xoá tệp thì tệp vào Thùng rác của họ;
-  máy chủ vẫn giữ bản đã kéo về.
-- Thôi cấp quyền cho một nhân sự thì làm tay trên Drive (Chia sẻ → bỏ người đó). Bỏ Gmail khỏi bảng không gỡ quyền; dòng sẽ báo
-  "còn chia sẻ cho …".
+  máy chủ vẫn giữ bản đã kéo về (mọi phiên bản, lấy ra được ở trang AI tài liệu → Lịch sử → Lấy bản này ra).
+- Với Gmail thường, công ty không tự chuyển chủ tệp được: sau khi thu hồi, người nghỉ vẫn mở, sửa hay xoá được tệp gốc của họ. Vì vậy trang
+  Thu hồi chép tệp của họ thành bản thuộc công ty. Đây là cách giảm thiệt hại, không giải quyết hẳn chuyện sở hữu. Muốn tệp gốc cũng về công ty
+  thì nhờ chính họ chuyển quyền sở hữu cho `baolongscrap@gmail.com` trước khi nghỉ.
+- Tệp người nghỉ đã xoá hay chuyển khỏi bàn **trước** khi thu hồi thì script không còn thấy để chép. Xem trên máy chủ: trang AI tài liệu,
+  đánh dấu "Chỉ tài liệu không còn trên Drive", gõ tên bàn. Danh sách ghi ngày máy chủ thấy tệp mất khỏi Drive; tệp nào máy chủ đã kịp kéo
+  về thì lấy ra được (Lịch sử → Lấy bản này ra). Tệp tạo rồi xoá giữa hai lượt kéo thì máy chủ cũng không có.
+- Thôi cấp quyền cho một nhân sự thì dùng trang Thu hồi. Bỏ Gmail khỏi trang Nhân sự không gỡ quyền; dòng sẽ báo "còn chia sẻ cho …".
 - Muốn bỏ bước thêm lối tắt và để công ty sở hữu mọi tệp thì cần Google Workspace (Drive dùng chung). Hiện chưa làm.
