@@ -26,6 +26,9 @@ def act(b):
         elif t == 'bao-cao':
             p = BAOCAO
             os.makedirs(p, exist_ok=True)
+        elif t == 'khoi-phuc':                # bản đã lấy ra từ Lịch sử phiên bản (trang AI tài liệu)
+            p = mc.tro_ly.KHOI_PHUC
+            os.makedirs(p, exist_ok=True)
         elif t.startswith('staff:'):
             with lock:
                 names = [u['name'] for u in snap['staff_base']]
@@ -36,8 +39,7 @@ def act(b):
             return {'error': 'Không mở được chỗ đó.'}
         if not os.path.isdir(p):
             return {'error': 'Thư mục không còn trên máy host.'}
-        os.startfile(p)
-        return {'msg': 'Đã mở ' + p + ' trên màn hình máy host.'}
+        return mo_tren_host(p)
     if do == 'report':
         ten = mc.bao_cao.make_report()
         mc.phong.hoi_ngay('report')          # thẻ Báo Cáo thấy bản mới ngay, không chờ tới lượt hỏi thăm kế
@@ -129,8 +131,7 @@ def act(b):
         p = os.path.join(KHO, d['duong']) if d else ''
         if not d or not os.path.isfile(p):
             return {'error': 'Tài liệu này không còn trong kho.'}
-        os.startfile(os.path.dirname(p) if b.get('thu_muc') else p)
-        return {'msg': 'Đã mở %s%s trên màn hình máy chủ.' % ('thư mục chứa ' if b.get('thu_muc') else '', d['ten'])}
+        return mo_tren_host(os.path.dirname(p) if b.get('thu_muc') else p, ('thư mục chứa ' if b.get('thu_muc') else '') + d['ten'])
     if do == 'ql_undo':
         return mc.quan_ly.ql_hoan_tac(b)
     if do == 'dl_them':

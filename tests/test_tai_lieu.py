@@ -296,7 +296,80 @@ class KhoTaiLieuSach(unittest.TestCase):
                 ocr.dung()
         p.wait(10)
         self.assertIsNone(ocr._tt['p'])
+        ocr._nho.clear()
+        ocr.NHO, nho = None, ocr.NHO                                          # không lấy chữ đã nhớ: phải hỏi thợ thật
+        self.addCleanup(lambda: setattr(ocr, 'NHO', nho))
         self.assertEqual(ocr.doc(os.path.join(self.kho, 'a.png')), 'chu doc duoc')   # có việc lại thì thợ mới được mở
+        self.assertIsNotNone(ocr._tt['p'])
+
+    def test_pdf_scan_doc_nhieu_trang_qua_gio_thi_doc_lai_3_trang_dau(self):
+        from thienkhu import ocr
+        tho = os.path.join(self.kho, 'tho_cham.py')       # thợ giả: nhiều trang thì chậm quá giờ, 3 trang thì trả lời ngay
+        viet(tho, 'import sys, json, time\nfor d in sys.stdin:\n    y = json.loads(d)\n    if y["trang"] > 3: time.sleep(30)\n'
+                  '    print(json.dumps({"chu": "doc %d trang" % y["trang"]}), flush=True)\n')
+        cu = (ocr.co, ocr.THO, ocr.GIO_DOC, ocr.GIO_NAP, ocr.GIO_TRANG)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'THO', cu[1]), setattr(ocr, 'GIO_DOC', cu[2]), setattr(ocr, 'GIO_NAP', cu[3]),
+                                 setattr(ocr, 'GIO_TRANG', cu[4]), ocr.dung()))
+        ocr.co, ocr.THO, ocr.GIO_DOC, ocr.GIO_NAP, ocr.GIO_TRANG = (lambda: True), tho, 3, 3, 0
+        viet(os.path.join(self.kho, 'scan.pdf'), 'x')
+        self.assertEqual(ocr.doc(os.path.join(self.kho, 'scan.pdf'), ocr.TRANG_PDF), 'doc 3 trang')
+        self.assertEqual(ocr.doc(os.path.join(self.kho, 'scan.pdf')), 'doc 3 trang')
+        self.assertGreaterEqual(cu[4] * (ocr.TRANG_PDF - 3) + cu[2], 15 * ocr.TRANG_PDF)   # giờ cho PDF dài đủ cho tốc độ đã đo trên máy host
+
+    def test_chu_ocr_nho_theo_noi_dung_chi_doc_mot_lan(self):
+        from thienkhu import ocr
+        dem = os.path.join(self.kho, 'dem-ocr.txt')
+        tho = os.path.join(self.kho, 'tho_dem.py')
+        viet(tho, 'import sys, json\nfor d in sys.stdin:\n    open(%r, "a").write("x")\n    print(json.dumps({"chu": "PHIEU CAN 7"}), flush=True)\n' % dem)
+        cu = (ocr.co, ocr.THO, ocr.NHO)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'THO', cu[1]), setattr(ocr, 'NHO', cu[2]), ocr._nho.clear(), ocr.dung()))
+        ocr.co, ocr.THO, ocr.NHO = (lambda: True), tho, tempfile.mkdtemp(dir=TMP)
+
+        def lan():
+            with open(dem) as f:
+                return len(f.read())
+        a, b = os.path.join(self.kho, 'a.png'), os.path.join(self.kho, 'Chung', 'b.png')
+        viet(a, 'cung noi dung')
+        viet(b, 'cung noi dung')
+        self.assertEqual([ocr.doc(a), ocr.doc(b), ocr.doc(a)], ['PHIEU CAN 7'] * 3)
+        self.assertEqual(lan(), 1)                                            # cùng nội dung ở hai chỗ, hỏi ba lần: OCR một lần
+        ocr._nho.clear()
+        self.assertEqual(ocr.doc(b), 'PHIEU CAN 7')                           # máy chủ khởi động lại: lấy từ đĩa
+        self.assertEqual(lan(), 1)
+        self.assertEqual(ocr.doc(a, ocr.TRANG_PDF), 'PHIEU CAN 7')            # số trang khác: đọc lại
+        viet(a, 'noi dung khac')
+        ocr.doc(a)
+        self.assertEqual(lan(), 3)
+
+    def test_pdf_khong_co_lop_chu_duoc_ocr_nhieu_trang_va_so_cu_doc_lai(self):
+        from thienkhu import ocr
+        cu = (ocr.co, ocr.doc, ocr.doc_kem)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'doc', cu[1]), setattr(ocr, 'doc_kem', cu[2])))
+        goi = []
+        ocr.co = lambda: True
+        ocr.doc_kem = lambda p, trang=3: (goi.append((os.path.basename(p), trang)) or ('HỢP ĐỒNG scan số HD-0909 trang cuối điều khoản thanh toán', trang))
+        ocr.doc = lambda p, trang=3: ocr.doc_kem(p, trang)[0]       # sổ đọc PDF qua doc_kem (biết số trang đã đọc), ảnh qua doc
+        p = os.path.join(self.kho, 'Chung', 'HD scan.pdf')
+        try:                                                                  # PDF thật, một trang trắng: không có lớp chữ như bản scan
+            import pypdf
+            w = pypdf.PdfWriter()
+            w.add_blank_page(200, 200)
+            with open(p, 'wb') as f:
+                w.write(f)
+        except ImportError:                                                   # máy không có pypdf: sổ đưa thẳng PDF cho OCR
+            viet(p, '%PDF-1.4')
+        tai_lieu.quet(self.kho, self.db)
+        self.assertIn(('HD scan.pdf', ocr.TRANG_PDF), goi)
+        self.assertEqual(tai_lieu.tim(self.db, 'HD-0909')[0][0]['ten'], 'HD scan.pdf')
+        c = tai_lieu.mo(self.db)
+        self.assertTrue(c.execute('PRAGMA user_version').fetchone()[0] & 64)
+        c.execute('PRAGMA user_version = %d' % (c.execute('PRAGMA user_version').fetchone()[0] & ~64))   # sổ đọc theo cách cũ (3 trang)
+        c.commit()
+        c.close()
+        del goi[:]
+        self.assertGreaterEqual(tai_lieu.quet(self.kho, self.db)[0], 1)       # đọc lại các PDF một lần; chỉ bản scan cần OCR
+        self.assertEqual(goi, [('HD scan.pdf', ocr.TRANG_PDF)])
+        self.assertEqual(tai_lieu.quet(self.kho, self.db)[0], 0)
 
     def test_doc_lai_mot_luot_khi_so_len_ban_moi_va_giu_ten_da_dat(self):
         tai_lieu.quet(self.kho, self.db)

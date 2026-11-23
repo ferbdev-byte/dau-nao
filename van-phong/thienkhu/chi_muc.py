@@ -25,7 +25,7 @@ import time
 from . import phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
 
 TEP = 'chi-muc.json'
-LUAT = 2                      # đổi luật rút thì tăng: mọi phiên bản được đọc lại một lần
+LUAT = 3                      # đổi luật rút thì tăng: mọi phiên bản được đọc lại một lần (3: ghi 'mot_phan' khi chỉ đọc một phần)
 TOI_DA_GIAY = 8               # mỗi lượt cập nhật đọc tối đa chừng ấy giây, phần còn lại để lượt sau
 DONG_DAU = 6                  # số dòng đầu xét làm tiêu đề
 DONG_SO = 15                  # số dòng đầu tìm số hiệu của chính tài liệu ("Số: ...")
@@ -141,8 +141,8 @@ def _loai_noi_dung(dong):
     return None
 
 
-def rut(dong):
-    """Những gì máy rút được từ chữ của một phiên bản, để các phần sau không phải đọc lại chữ: loại theo tiêu đề, các thực thể (mỗi thực thể kèm số
+def rut(dong, mot_phan=''):
+    """Những gì máy rút được từ chữ của một phiên bản (mot_phan: câu "Chỉ đọc một phần: ..." của bộ đọc, phien_ban.doc_dong_kem), để các phần sau không phải đọc lại chữ: loại theo tiêu đề, các thực thể (mỗi thực thể kèm số
     dòng và chữ của dòng), số dòng ('so_dong', 0: không đọc được chữ), các mục bắt buộc của hợp đồng ('hd': phan_tich.kiem_hop_dong), các con số có
     nhãn ('sl': phan_tich.so_lieu), hạn hiệu lực ('hieu_luc'), và chữ của mọi dòng được dẫn ('dong': {chỉ số dòng: chữ})."""
     the = []
@@ -177,7 +177,7 @@ def rut(dong):
     hl = phan_tich.doc_bao_gia(dong)['hieu_luc']
     dan = ({i for _tt, i in hd.values() if i is not None} | {x[0] for x in sl.values()} | ({hl[0]} if hl else set()) | ({loai['dong'] - 1} if loai else set())
            | {t['dong'] - 1 for t in the[:TOI_DA_THE]})
-    return {'luat': LUAT, 'loai': loai, 'the': the[:TOI_DA_THE], 'so_dong': len(dong), 'hd': {k: list(x) for k, x in hd.items()},
+    return {'luat': LUAT, 'loai': loai, 'the': the[:TOI_DA_THE], 'so_dong': len(dong), 'mot_phan': mot_phan, 'hd': {k: list(x) for k, x in hd.items()},
             'sl': {k: list(x) for k, x in sl.items()}, 'hieu_luc': list(hl) if hl else None, 'dong': {str(i): dong[i][:200] for i in sorted(dan)}}
 
 
@@ -199,7 +199,7 @@ def cap_nhat(kho, han=TOI_DA_GIAY, cho=False):
                     con += 1
                     continue
                 if pb.ban_dung(kho, v):
-                    bd[_khoa_ban(v)] = rut(pb.doc_dong(os.path.join(kho, v['tep'])))
+                    bd[_khoa_ban(v)] = rut(*pb.doc_dong_kem(os.path.join(kho, v['tep'])))
                     c.get('hong', {}).pop(v['sha'], None)
                     moi += 1
                 elif v['sha'] not in c.setdefault('hong', {}):
@@ -256,7 +256,7 @@ def _rut_ban(kho, bd, v):
     x = bd.get(_khoa_ban(v))
     if x and x.get('luat') == LUAT:
         return x
-    return rut(pb.doc_dong(os.path.join(kho, v['tep']))) if pb.ban_dung(kho, v) else None
+    return rut(*pb.doc_dong_kem(os.path.join(kho, v['tep']))) if pb.ban_dung(kho, v) else None
 
 
 def tai_lieu_doc(kho, db, nguoi=None, bo=()):

@@ -31,7 +31,7 @@ import os
 import re
 
 from . import drive_nhac, phien_ban as pb, tai_lieu
-from .phien_ban import doc_dong, sha256, trang_thai  # noqa: F401  (dùng ở kiểm thử và công cụ diễn tập qua tri_thuc)
+from .phien_ban import doc_dong, doc_dong_kem, sha256, trang_thai  # noqa: F401  (dùng ở kiểm thử và công cụ diễn tập qua tri_thuc)
 
 TOI_DA_CHU = 3500             # số ký tự chữ của một phiên bản đưa cho đầu não
 TOI_DA_KHAC = 40              # số dòng khác nhau giữa hai phiên bản
@@ -265,7 +265,7 @@ def _ten(o, v, d):
 
 
 def _muc(kho, i, d, v, truoc, nguoi):
-    dong = doc_dong(os.path.join(kho, v['tep']))
+    dong, mp = doc_dong_kem(os.path.join(kho, v['tep']))
     o = v['o'][-1]
     tt = o['tt']
     if tt == 'da-duyet':                      # còn nằm ở ngăn đã duyệt: đã bị rút (bị xoá, bị kéo ra), là bản đã duyệt, hay chỉ là bản sửa sau khi duyệt
@@ -274,7 +274,8 @@ def _muc(kho, i, d, v, truoc, nguoi):
             'trang_thai': tt, 'lich': [(x['tu'], x['tt'], _xem(x, d), _ten(x, v, d)) for x in v['o']], 'luc': v['luc'], 'thay': v['thay'], 'sha': v['sha'],
             'hien_tai': v['hien_tai'], 'mat': v.get('mat') or 0, 'rut': v.get('rut'), 'duyet_luc': v.get('duyet_luc'), 'bi_sua': v.get('bi_sua'),
             'khop': '', 'kieu_khop': '', 'duyet': [], 'tung_duyet': [],
-            'dong': dong, 'so': dong_so(dong), 'khac': khac_nhau(truoc['dong'], dong) if truoc else [], 'cua': truoc['ma'] if truoc else '', 'nguoi': nguoi}
+            'dong': dong, 'so': dong_so(dong), 'khac': khac_nhau(truoc['dong'], dong) if truoc else [], 'cua': truoc['ma'] if truoc else '', 'nguoi': nguoi,
+            'mot_phan': mp}
 
 
 def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None, uu_tien=()):
@@ -402,6 +403,8 @@ def chu_bang_chung(muc):
                                                                 ('; máy chủ nhận lúc %s' % _ngay(m['thay'])) if m['thay'] else ''),
                'Nơi: %s' % m['drive'],
                ('Trạng thái hiện tại: %s' if m['hien_tai'] else 'Trạng thái lúc còn là bản mới nhất: %s') % TEN_TT.get(m['trang_thai'], m['trang_thai'])]
+        if m.get('mot_phan'):
+            dau.append('%s. Máy chủ chưa đọc phần còn lại: không kết luận tài liệu này thiếu thông tin dựa trên phần chưa đọc.' % m['mot_phan'])
         if m['mat']:
             dau.append('Tài liệu này không còn trên Drive từ %s (bị xoá hay chuyển ra khỏi các thư mục đã chọn): chỉ còn bản máy chủ giữ, '
                        'không phải bản đang dùng.' % _ngay(m['mat']))

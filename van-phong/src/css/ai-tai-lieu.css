@@ -3,6 +3,8 @@
 #aitl[hidden]{display:none}
 .ai-tt{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .ai-tt.ai-xau{color:var(--danger)}
+.ai-mp{color:var(--danger);font-weight:600}
+.ai-loc-mat{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
 .ai-hoi,.ai-kq,.ai-hop{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;display:flex;flex-direction:column;gap:9px}
 .ai-hoi label{font-weight:600;font-size:13.5px}
 .ai-hoi textarea,#ai-loc{font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--fg)}

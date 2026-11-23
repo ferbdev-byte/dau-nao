@@ -7,7 +7,7 @@ Bốn điều không đổi:
 - Chỉ chép một chiều từ kho ra (`rclone copy`). Không bao giờ ghi vào `C:\Kho`, không bao giờ xoá gì ở đích, kể cả khi lỗi. Tệp bị sửa thì bản cũ chuyển vào `Kho-cu/<ngày-giờ>` ở đích.
 - **Google Drive chỉ nhận dữ liệu đã mã hoá.** Mọi lệnh chép, thử khôi phục và kiểm với Drive đi qua remote mã hoá `saoluu-ma` (rclone crypt). Chưa có remote đó, hay có mà không phải loại crypt, thì máy chủ không chép gì lên Drive. Không có cấu hình nào tắt được điều này.
 - Mỗi nơi nhận có sổ riêng. Lượt chỉ tính là đạt khi rclone trả mã 0. Google Drive đạt không làm ổ ngoài đạt, và ngược lại.
-- Sao lưu tự động hằng đêm chỉ chạy sau khi người điều hành đã **thử khôi phục** đạt và bấm **Bật sao lưu tự động**. Bản sao lưu chưa thử khôi phục thì chưa tính là có.
+- Sao lưu tự động hằng đêm chỉ chạy cho nơi nhận đã **thử khôi phục** đạt. Bản sao lưu chưa thử khôi phục thì chưa tính là có. Với Google Drive, khi người điều hành đã chọn nơi nhận (đăng nhập tài khoản sao lưu) và tạo khoá, phòng tự chép lượt đầu, tự thử khôi phục, và chỉ khi thử đạt mới tự bật sao lưu tự động (mục Lượt đầu). Ổ ngoài (không mã hoá) thì người điều hành tự thử và tự bật.
 
 ## Chép những gì
 
@@ -18,7 +18,7 @@ Luật lọc ở `BK_LOC`, `BK_TAI_TAO` và `BK_LOC_CLOUD` (`van-phong/thienkhu/
 | Chép | Không chép |
 |---|---|
 | Thư mục các bàn trong `Nhan-vien`: tệp làm việc, `_ky-nang`, hộp thư `_hop-thu` (việc, trạng thái, kỹ năng gửi lên, quy trình) | Dựng lại được: mã trong `_DAU-NAO` (nằm trên GitHub), `_DAU-NAO\app` (OCR, bản dựng), bản Bàn Việc và rclone phát cho các bàn (`Chung\Claude\tram`, `Chung\Claude\cong-cu`, `_hop-thu\cap-nhat`): `cong-cu\phat-hanh.py` dựng lại |
-| `Chung` (hướng dẫn, kiến thức, kỹ năng và vai chung), `Luu-tru`, `DIEU-LE.md`, `SO-TAY.md`, `_MausBot` | Cấu hình công cụ có thể giữ khoá hay phiên làm việc: mọi thư mục `.claude` |
+| `Chung` (hướng dẫn, kiến thức, kỹ năng và vai chung), `Luu-tru` (kể cả `Luu-tru\_Khoi-phuc`: bản đã lấy ra từ Lịch sử phiên bản, thư mục chỉ tài khoản chạy máy chủ và quản trị máy mở được; lên Drive thì mã hoá như mọi thứ khác), `DIEU-LE.md`, `SO-TAY.md`, `_MausBot` | Cấu hình công cụ có thể giữ khoá hay phiên làm việc: mọi thư mục `.claude` |
 | Trong `_DAU-NAO`: `Nhat-ky` (sự kiện, quyết định, kế hoạch, sổ sao lưu...), `Bao-cao`, các tệp ở gốc (`cau-hinh.json`, `doi-hinh.md`...) | Sổ mục lục đang mở `Nhat-ky\muc-luc.db`: chép bản chụp nhất quán `muc-luc-anh.db` thay vào (máy chủ chụp ngay trước mỗi lượt, và tự dựng lại sổ từ bản chụp khi khôi phục) |
 | | Tạm: `Cho-xoa`, thư mục riêng của Syncthing (`.stversions`, `.stfolder`), tệp tạm (`~$*`, `*.partial`) |
 | | Tệp hay thư mục tên giống bí mật (cookie, mật khẩu, token, khoá riêng, `*.khoa`, `rclone.conf`...) |
@@ -59,14 +59,14 @@ Bí mật của máy (`%APPDATA%\TrungTam`, `rclone.conf`, khoá của Syncthing
 
 **Tạo khoá** (một lần, sau khi nối Google Drive):
 
-1. Trên máy host mở cửa sổ cmd thường (Win+R, gõ `cmd`; không mở trong ứng dụng Claude), rồi:
+1. Trên máy host bấm đúp `C:\Kho\_DAU-NAO\cong-cu\Tao-khoa-sao-luu.cmd` (mở cửa sổ riêng; không chạy từ trong ứng dụng Claude). Cách tay: mở cửa sổ cmd thường (Win+R, gõ `cmd`), rồi:
    ```
    cd /d C:\Kho\_DAU-NAO
    python cong-cu\khoa-sao-luu.py tao
    ```
 2. Máy in ra một khoá 32 ký tự dạng `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX` (bảng chữ không có I, L, O, U nên khó đọc nhầm). **Chép ra hai chỗ ngoài máy host**: một tờ giấy cất két (ghi kèm tài khoản Google sao lưu, ngày tạo), và trình quản lý mật khẩu. Không chụp ảnh, không gửi qua chat hay email, không lưu trong kho.
 3. Gõ lại khoá từ tờ giấy (gõ không hiện; chữ thường, thiếu gạch đều được). Khớp thì máy tạo remote `saoluu-ma` (crypt, bọc `saoluu:BaoLong-MaHoa`) trong cấu hình rclone của máy chủ; ba lần không khớp thì không tạo gì. Bấm Enter để xoá màn hình.
-4. Thẻ Cloud ghi "Đã nối Google Drive, chưa có bản sao lưu nào": bấm **Sao lưu ngay**.
+4. Không cần bấm gì thêm: trong vòng một phút phòng tự chép lượt đầu, rồi tự thử khôi phục (mục dưới).
 
 Lệnh `tao` chỉ chạy trong cửa sổ do người điều hành tự mở (không chạy qua trợ lý hay đường ống, để khoá chỉ hiện trên màn hình đó), không chạy trong vùng ảo hoá của ứng dụng đóng gói, không bao giờ tạo đè khi đã có `saoluu-ma`, và không tạo khi thư mục `BaoLong-MaHoa` trên Drive đã có bản sao lưu (khoá mới viết vào đó sẽ lẫn với bản của khoá cũ).
 
@@ -84,6 +84,14 @@ Trình duyệt mở trang Google: chọn tài khoản sao lưu. Gõ khoá **từ
 
 ## Lượt đầu, thử khôi phục, bật tự động
 
+Với Google Drive, phòng tự làm ba bước dưới khi Drive đã nối và đã có khoá mã hoá (`saoluu-ma` loại crypt), không cần ai bấm:
+
+- chép lượt đầu (chỉ lên Drive, không ra ổ ngoài); xong mới
+- thử khôi phục từ Drive; **chỉ khi đạt** mới
+- bật sao lưu tự động hằng đêm, và gửi tin báo người điều hành.
+
+Bước nào không đạt thì thử lại sau một giờ, tối đa ba lần; quá ba lần thì dừng, thẻ ghi bước nào dừng và nút cần bấm sau khi xem lỗi. Thử khôi phục không đạt thì không bao giờ tự bật. Người điều hành đã bấm **Tắt sao lưu tự động** thì phòng không tự bật lại. Có thư mục bản rõ trên Drive thì phòng không tự làm gì. Các nút dưới đây vẫn dùng được bất cứ lúc nào; ổ ngoài thì luôn làm bằng tay.
+
 1. Toà **Cloud** (hay toà **Sao Lưu**) → **Sao lưu ngay**. Thẻ ghi giờ bắt đầu, kết thúc, số tệp đã chép, hoặc lý do hỏng.
 2. **Thử khôi phục**. Máy chủ:
    - chép hai tệp từ bản sao lưu về một thư mục mới `C:\Kho\_DAU-NAO\Cho-xoa\thu-khoi-phuc\<ngày-giờ>-cloud`: `kiem-sao-luu.txt` (tệp kiểm tra phòng tự ghi trước mỗi lượt, so SHA-256 với mã băm lúc sao lưu) và `DIEU-LE.md` (so SHA-256 với tệp gốc; tệp gốc đã sửa sau lượt sao lưu thì ghi là không so được). Cả hai phải đọc được.
@@ -91,7 +99,7 @@ Trình duyệt mở trang Google: chọn tài khoản sao lưu. Gõ khoá **từ
    - với Drive còn kiểm: gốc Drive không có thư mục bản rõ (`Kho`, `Kho-cu`), và số tệp trong `BaoLong-MaHoa` bằng số tệp giải mã được (không có tệp lạ, không có tệp nào không giải mã được).
 
    Không ghi đè gì, không đụng tệp gốc. Kết quả vào sổ và nhật ký; không đạt thì có tin báo kèm lý do.
-3. Đạt thì bấm **Bật sao lưu tự động**. Từ đó máy chủ chép lúc 22h mỗi đêm (giờ đổi trong `cau-hinh.json`, khoá `gio_sao_luu`), chỉ ra những nơi nhận đã thử khôi phục đạt.
+3. Đạt thì bấm **Bật sao lưu tự động** (Google Drive: phòng đã tự bật). Từ đó máy chủ chép lúc 22h mỗi đêm (giờ đổi trong `cau-hinh.json`, khoá `gio_sao_luu`), chỉ ra những nơi nhận đã thử khôi phục đạt.
 
 Thử khôi phục lại mỗi tháng một lần, và sau mỗi lần đổi tài khoản, nhập lại khoá hay thêm ổ ngoài. Nối lại Google Drive (Ngắt rồi Đăng nhập lại, hay máy host dựng lại) thì lần thử đạt trước đó không còn tính: sao lưu tự động lên Drive chờ một lần **Thử khôi phục** đạt mới chạy tiếp.
 

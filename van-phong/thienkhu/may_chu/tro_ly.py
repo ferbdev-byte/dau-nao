@@ -9,6 +9,7 @@ from thienkhu import phan_tich  # noqa: E402  (phân tích nhiều tài liệu D
 from thienkhu import khai_thac  # noqa: E402  (trang AI tài liệu: danh mục, lịch sử phiên bản, đối chiếu, tài liệu chọn để so sánh)
 from thienkhu import chi_muc  # noqa: E402  (chỉ mục tri thức: loại tài liệu, số hiệu, khách hàng, dự án, quan hệ giữa tài liệu, có mức xác minh)
 from thienkhu import dieu_hanh  # noqa: E402  (báo cáo điều hành: máy tự lập sau mỗi lượt đồng bộ, có nguồn; nhận xét Claude chỉ khi bấm, có lưu)
+from thienkhu import khoi_phuc  # noqa: E402  (lấy một phiên bản tài liệu Drive máy chủ đã giữ ra ngoài kho để người điều hành đưa lại lên Drive)
 from thienkhu import quyet_dinh  # noqa: E402  (hỗ trợ ra quyết định: phân tích sâu một vấn đề khi bấm, phương án tham khảo, lưu theo dữ liệu)
 
 
@@ -121,6 +122,9 @@ try:
     QD_TRAN = max(0, int(conf('tran_phan_tich_qd', 'DAUNAO_TRAN_QD', quyet_dinh.TRAN_NGAY)))   # lần gọi Claude mỗi ngày cho phân tích quyết định
 except (TypeError, ValueError):
     QD_TRAN = quyet_dinh.TRAN_NGAY
+# Nơi đặt bản lấy ra từ sổ phiên bản (Lịch sử → Lấy bản này ra): Luu-tru\_Khoi-phuc trong kho, nên đi cùng sao lưu mã hoá (Google Drive, ổ ngoài) và
+# lần thử khôi phục; thư mục bắt đầu bằng "_" nên sổ mục lục không quét; Drive không thấy; chỉ tài khoản chạy máy chủ và quản trị máy mở được.
+KHOI_PHUC = os.path.normpath(str(conf('khoi_phuc', 'DAUNAO_KHOI_PHUC', '') or os.path.join(KHO, tai_lieu.LUU_TRU, '_Khoi-phuc')))
 
 
 def hoi_tri_thuc(q, kieu=None):
@@ -285,7 +289,7 @@ def hoi_he_thong(q):
 
 # ---------- Trang AI tài liệu (POST /api/tai-lieu): chỉ quản trị viên, web.py đã xét phiên quản trị (dang_nhap.duoc_quan_tri) ----------
 TL_VIEC = ('trang_thai', 'danh_muc', 'lich_su', 'doi_chieu', 'lien_quan', 'chi_muc', 'dieu_hanh', 'nhan_xet_dh', 'qd_phan_tich', 'qd_ds', 'qd_xem',
-           'hoi', 'phan_tich', 'so_sanh')
+           'hoi', 'phan_tich', 'so_sanh', 'lay_ban')
 KIEU_NUT = {'hop_dong': 'Hợp đồng nào còn thiếu thông tin?', 'bao_gia': 'So sánh các báo giá', 'thay_doi': 'Tổng hợp thay đổi giá 7 ngày qua',
             'van_de': 'Rà soát các vấn đề cần chú ý'}
 
@@ -293,7 +297,8 @@ KIEU_NUT = {'hop_dong': 'Hợp đồng nào còn thiếu thông tin?', 'bao_gia'
 def tai_lieu_api(b):
     """Một việc của trang AI tài liệu. Người hỏi luôn là người điều hành (nguoi None), do máy chủ đặt: thân yêu cầu không chọn được người hỏi hay
     quyền. Mọi việc trừ trang_thai cần kho tri thức bật (tri_thuc_hoi); hỏi, phân tích, so sánh đi đúng lối Hỏi tài liệu Drive (bước kiểm, nguồn do
-    máy ghi, trần gọi AI). Danh mục, lịch sử, đối chiếu chỉ đọc kho, không gọi Claude. Chỉ đọc: không đổi gì trên Drive hay trong kho."""
+    máy ghi, trần gọi AI). Danh mục, lịch sử, đối chiếu chỉ đọc kho, không gọi Claude. Chỉ đọc: không đổi gì trên Drive hay trong kho.
+    Riêng lay_ban chép một phiên bản ra KHOI_PHUC (ngoài kho) để người điều hành tự đưa lại lên Drive."""
     viec = str(b.get('viec') or '')
     if viec not in TL_VIEC:
         return {'error': 'Không có việc đó.'}
@@ -318,6 +323,13 @@ def tai_lieu_api(b):
             logerr()
             return {'error': 'Không đọc được kho tri thức trên máy host.'}
         return {'error': r['loi']} if 'loi' in r else r
+    if viec == 'lay_ban':
+        try:
+            r = khoi_phuc.lay_ban(KHO, db, b.get('fid'), b.get('n'), KHOI_PHUC)
+        except Exception:
+            logerr()
+            return {'error': 'Không lấy được bản này ra trên máy host.'}
+        return {'error': r['loi']} if 'loi' in r else {'msg': r['msg'], 'ten': r['ten'], 'thu_muc': r['thu_muc']}
     if viec == 'dieu_hanh':
         try:
             r = dieu_hanh.xem(KHO, db, BO)
