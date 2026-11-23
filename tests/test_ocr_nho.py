@@ -9,6 +9,7 @@ Chạy riêng: python van-phong/test_server.py test_ocr_nho"""
 import glob
 import importlib.util
 import sqlite3
+import stat
 import traceback
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
@@ -119,6 +120,50 @@ class _NganTam:
         """Tệp nhớ ở ngăn chung, đúng cách ghi của bản gốc."""
         viet(os.path.join(self.nho, k[:2], k + '.json'), json.dumps({'chu': chu, 'da': da}, ensure_ascii=False))
 
+    def sqlite_loi_ghi(self, loi, ma):
+        """Cho mọi lệnh INSERT của ocr.py vào ngăn kín ném sqlite3.OperationalError(loi) mang mã ma (None: không mã), như SQLite thật báo đầy đĩa,
+        lỗi ghi đĩa... Trả về hàm gỡ."""
+        ocr = self.ocr
+
+        class KetNoi(sqlite3.Connection):
+            def execute(self, sql, *a):
+                if sql.lstrip().upper().startswith('INSERT'):
+                    e = sqlite3.OperationalError(loi)
+                    if ma is not None:
+                        e.sqlite_errorcode = ma
+                    raise e
+                return super().execute(sql, *a)
+
+        class Sqlite:
+            def __getattr__(self, ten):
+                return getattr(sqlite3, ten)
+
+            @staticmethod
+            def connect(*a, **k):
+                return sqlite3.connect(*a, factory=KetNoi, **k)
+        ocr.sqlite3 = Sqlite()
+        self.addCleanup(setattr, ocr, 'sqlite3', sqlite3)
+        return lambda: setattr(ocr, 'sqlite3', sqlite3)
+
+    def loi_khac(self):
+        """Các lỗi của ngăn kín không phải tệp hỏng (review vòng 1, NS-1): [(tên ca, hàm dựng lỗi, trả về hàm gỡ)]."""
+        def tra_quyen():
+            if os.path.exists(self.kin):
+                os.chmod(self.kin, stat.S_IREAD | stat.S_IWRITE)
+
+        def chi_doc():
+            os.chmod(self.kin, stat.S_IREAD)
+            self.addCleanup(tra_quyen)
+            return tra_quyen
+        return [('tệp chỉ đọc (SQLITE_READONLY thật)', chi_doc),
+                ('đầy đĩa (SQLITE_FULL)', lambda: self.sqlite_loi_ghi('database or disk is full', 13)),
+                ('lỗi ghi đĩa (SQLITE_IOERR_WRITE)', lambda: self.sqlite_loi_ghi('disk I/O error', 778)),
+                ('không mở được (SQLITE_CANTOPEN)', lambda: self.sqlite_loi_ghi('unable to open database file', 14)),
+                ('lỗi không có mã', lambda: self.sqlite_loi_ghi('disk I/O error', None))]
+
+    def hong(self):
+        return glob.glob(glob.escape(self.kin) + '-hong-*')
+
 
 class OcrHaiNgan(_NganTam, unittest.TestCase):
     """Đọc OCR với hai ngăn nhớ: chữ của tài liệu kín chỉ nằm ở bộ nhớ và ngăn kín, không bao giờ ở ngăn chung."""
@@ -210,6 +255,45 @@ class OcrHaiNgan(_NganTam, unittest.TestCase):
         self.assertIn(b'tep journal rac b7', noi_dung)
         self.assertFalse(os.path.exists(self.kin + '-journal'))
         self.assertEqual(self.kin_doc(self.khoa(p2)), (self.dau('kin hong hai'), 3))
+        self.assertEqual(self.chung(), {})
+
+    def test_ngan_kin_loi_khong_phai_hong_thi_khong_doi_ten_va_chu_kin_khong_ra_ngan_chung(self):
+        ocr = self.ocr                                                        # review vòng 1, NS-1 (research R3)
+        p0 = self.anh('kin-da-co.png', 'kin da co')
+        k0 = self.khoa(p0)
+        self.dat_kin(k0, 'CHU KIN DA CO', 3)
+        with open(self.kin, 'rb') as f:
+            goc = f.read()
+        for i, (ca, dung) in enumerate(self.loi_khac()):
+            p = self.anh('kin-loi-khac-%d.png' % i, 'loi khac %d' % i)
+            chu = self.dau('loi khac %d' % i)
+            go = dung()
+            try:
+                self.assertEqual(ocr.doc_kem(p), (chu, 3), ca)               # không ghi kín được: vẫn trả chữ, chỉ giữ ở bộ nhớ
+            finally:
+                go()
+            self.assertEqual(self.hong(), [], ca)                            # không phải tệp hỏng: không đổi tên
+            self.khong_o_chung(chu)                                          # chữ của tài liệu kín tuyệt đối không ra ngăn chung
+            self.assertEqual(self.chung(), {}, ca)
+            self.assertIsNone(self.kin_doc(self.khoa(p)), ca)
+            self.assertEqual(self.kin_doc(k0), ('CHU KIN DA CO', 3), ca)    # chữ kín đã nhớ vẫn dùng được
+            with open(self.kin, 'rb') as f:
+                self.assertEqual(f.read(), goc, ca)
+        self.assertEqual(ocr.doc_kem(p0), ('CHU KIN DA CO', 3))
+        self.assertEqual(self.lan(), len(self.loi_khac()))
+
+    def test_dau_tep_dung_ma_than_hong_thi_van_la_tep_hong(self):
+        ocr = self.ocr                                                        # SQLite tự báo SQLITE_NOTADB: vẫn đổi tên như tệp hỏng
+        rac = b'SQLite format 3\x00' + b'\xff' * 300
+        with open(self.kin, 'wb') as f:
+            f.write(rac)
+        p = self.anh('kin-than-hong.png', 'than hong')
+        self.assertEqual(ocr.doc(p), self.dau('than hong'))
+        hong = self.hong()
+        self.assertEqual(len(hong), 1)
+        with open(hong[0], 'rb') as f:
+            self.assertEqual(f.read(), rac)
+        self.assertEqual(self.kin_doc(self.khoa(p)), (self.dau('than hong'), 3))
         self.assertEqual(self.chung(), {})
 
     def test_kin_nem_loi_thi_coi_la_kin(self):
@@ -619,6 +703,28 @@ class OcrXepNganChung(_NganTam, unittest.TestCase):
             self.assertEqual(f.read(), rac)                                  # tệp hỏng còn nguyên, không xoá
         self.assertEqual(self.kin_doc(k), ('PHAI CHUYEN', 3))
         self.assertEqual(self.chung(), {})
+
+    def test_xep_ngan_kin_loi_khong_phai_hong_thi_nem_loi_khong_doi_ten(self):
+        ocr = self.ocr                                                        # review vòng 1, NS-1: đi đường thất bại thì đóng, không đổi tên
+        k0 = self.khoa_moi()
+        self.dat_kin(k0, 'CHU KIN DA CO', 3)
+        for ca, dung in self.loi_khac():
+            k = self.khoa_moi()
+            self.dat_chung(k, 'PHAI CHUYEN')
+            truoc = self.chung()
+            go = dung()
+            try:
+                with self.assertRaises(sqlite3.Error, msg=ca):
+                    ocr.xep(lambda k: False)
+            finally:
+                go()
+            self.assertEqual(self.hong(), [], ca)
+            self.assertEqual(self.chung(), truoc, ca)                        # chưa ghi kín được thì không xoá
+            self.assertIsNone(self.kin_doc(k), ca)
+            self.assertEqual(self.kin_doc(k0), ('CHU KIN DA CO', 3), ca)
+            self.assertEqual(ocr.xep(lambda k: False), dict(self.RONG, chuyen=1), ca)   # hết lỗi: lượt sau chuyển được
+            self.assertEqual(self.kin_doc(k), ('PHAI CHUYEN', 3), ca)
+            self.assertEqual(self.chung(), {}, ca)
 
     def test_xep_khong_xoa_duoc_tep_phai_bo_thi_nem_loi(self):
         ocr = self.ocr
