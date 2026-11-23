@@ -279,6 +279,8 @@ def tl_loop():
             if time.time() - TL['quet'] > 60:
                 tl_quet(20)                  # lan dau keo ca Drive cong ty ve co the co hang nghin file: moi luot doc toi da hai muoi giay, phieu xin khong phai cho
                 TL.update(tai_lieu.thong_ke(TL_DB))
+                if mc.tro_ly.tri_thuc_bat():     # chi muc tri thuc: phien ban Drive moi hay doi cua luot keo vua roi, moi luot toi da vai giay
+                    mc.tro_ly.chi_muc.cap_nhat(KHO)
             tl_tick()
         except Exception:
             logerr()

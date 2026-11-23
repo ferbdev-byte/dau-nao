@@ -7,6 +7,7 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 from thienkhu import tri_thuc  # noqa: E402  (kho tri thức: hỏi tài liệu Drive theo phiên bản, có dẫn nguồn)
 from thienkhu import phan_tich  # noqa: E402  (phân tích nhiều tài liệu Drive trên kho tri thức: máy lập, Claude nhận xét qua bước kiểm)
 from thienkhu import khai_thac  # noqa: E402  (trang AI tài liệu: danh mục, lịch sử phiên bản, đối chiếu, tài liệu chọn để so sánh)
+from thienkhu import chi_muc  # noqa: E402  (chỉ mục tri thức: loại tài liệu, số hiệu, khách hàng, dự án, quan hệ giữa tài liệu, có mức xác minh)
 
 
 def brain_loop():
@@ -113,13 +114,15 @@ def tri_thuc_bat():
 TAT = ('Kho tri thức đang tắt (tri_thuc_hoi trong cau-hinh.json) nên chưa hỏi tài liệu Drive được. Câu hỏi về máy chủ, đồng bộ, '
        'tiến độ, báo cáo thì chọn Hỏi hệ thống.')
 TOI_DA_CHU_BC = 60000     # số ký tự bằng chứng gửi lại trang cho quản trị viên kiểm (đúng chữ máy đưa cho Claude)
+BO = (TEN_CONG_TY,)       # tên công ty mình: không bao giờ là dấu hiệu nối hai tài liệu (bên mua trong mọi hợp đồng)
 
 
 def hoi_tri_thuc(q, kieu=None):
     """Hỏi khi bật kho tri thức. Người hỏi là người điều hành. Không bao giờ trả None và không bao giờ quay về lối hỏi cũ (Claude tự đọc kho):
     câu phân tích nhiều tài liệu (hợp đồng còn thiếu thông tin, so sánh báo giá, thay đổi giá, vấn đề cần chú ý) → kết quả máy lập có bằng chứng
     từng kết luận, Claude chỉ viết nhận xét và phải đạt bước kiểm (hoi_phan_tich); câu hỏi tổng hợp nhiều tài liệu → danh sách máy lập thẳng từ
-    sổ phiên bản Drive (tri_thuc.liet_ke); câu hỏi về tài liệu cụ thể → đầu não không
+    sổ phiên bản Drive (tri_thuc.liet_ke), câu hỏi tài liệu nào liên quan tới một số hiệu, khách hàng, dự án → danh sách máy lập từ chỉ mục tri thức
+    (chi_muc.tim); câu hỏi về tài liệu cụ thể (tài liệu nêu đích danh và tài liệu nối với chúng bằng số hiệu được xét trước) → đầu não không
     công cụ trả lời chỉ từ bằng chứng (phiên bản theo File ID, ngăn, nội dung), máy kiểm từng câu và ghi nguồn theo mã đã dẫn; không có bằng chứng →
     "chưa đủ dữ liệu". Mọi câu trả lời ghi dữ liệu Drive tính tới lượt kéo thành công nào. kieu: các kiểu phân tích (phan_tich.KIEU) người điều
     hành bấm chọn trên trang AI tài liệu; None thì máy đoán từ câu hỏi."""
@@ -132,12 +135,16 @@ def hoi_tri_thuc(q, kieu=None):
     if pt is not None:
         return hoi_phan_tich(q, pt)
     try:
+        lq = chi_muc.tim(KHO, mc.tai_lieu.TL_DB, q, bo=BO)
+        if lq is not None:
+            emit('ask', 'Người điều hành hỏi kho tri thức (tài liệu liên quan): “' + q[:80] + '”')
+            return {'answer': lq['chu'], 'tri_thuc': {'liet_ke': lq['dong'], 'loc': lq['loc'], 'tong': lq['tong']}}
         lk = tri_thuc.liet_ke(KHO, mc.tai_lieu.TL_DB, q)
         if lk is not None:
             emit('ask', 'Người điều hành hỏi kho tri thức (danh sách): “' + q[:80] + '”')
             return {'answer': lk['chu'], 'tri_thuc': {'liet_ke': lk['dong'], 'loc': lk['loc'], 'tong': lk['tong']}}
         ket = {}
-        muc = tri_thuc.bang_chung(KHO, mc.tai_lieu.TL_DB, q, ket=ket)
+        muc = tri_thuc.bang_chung(KHO, mc.tai_lieu.TL_DB, q, ket=ket, uu_tien=chi_muc.ho_lien(KHO, mc.tai_lieu.TL_DB, q, bo=BO))
     except Exception:
         logerr()
         return {'error': 'Không chạy được kho tri thức trên máy host.'}
@@ -150,6 +157,10 @@ def tra_loi_bang_chung(q, muc, du, ket=None, ghi='hỏi kho tri thức: “%s”
     dữ liệu, không gọi Claude. Kèm đúng chữ bằng chứng máy đưa cho Claude (chu_bang_chung) để quản trị viên kiểm nguồn."""
     if not muc:
         return {'answer': tri_thuc.CHUA_DU + '\n' + du, 'tri_thuc': {'bang_chung': [], 'kiem': None}}
+    try:
+        chi_muc.gan_bang_chung(KHO, muc, BO)     # loại tài liệu và liên hệ giữa các tài liệu trong bằng chứng, kèm mức xác minh
+    except Exception:
+        logerr()
     ket, bc = ket or {}, tri_thuc.chu_bang_chung(muc)[:TOI_DA_CHU_BC]
     if not os.path.exists(CLAUDE):
         return {'error': 'Chưa tìm thấy Claude CLI trên máy host.'}
@@ -267,7 +278,7 @@ def hoi_he_thong(q):
 
 
 # ---------- Trang AI tài liệu (POST /api/tai-lieu): chỉ quản trị viên, web.py đã xét phiên quản trị (dang_nhap.duoc_quan_tri) ----------
-TL_VIEC = ('trang_thai', 'danh_muc', 'lich_su', 'doi_chieu', 'hoi', 'phan_tich', 'so_sanh')
+TL_VIEC = ('trang_thai', 'danh_muc', 'lich_su', 'doi_chieu', 'lien_quan', 'chi_muc', 'hoi', 'phan_tich', 'so_sanh')
 KIEU_NUT = {'hop_dong': 'Hợp đồng nào còn thiếu thông tin?', 'bao_gia': 'So sánh các báo giá', 'thay_doi': 'Tổng hợp thay đổi giá 7 ngày qua',
             'van_de': 'Rà soát các vấn đề cần chú ý'}
 
@@ -286,10 +297,16 @@ def tai_lieu_api(b):
     if not bat:
         return {'error': TAT}
     db = mc.tai_lieu.TL_DB
-    if viec in ('danh_muc', 'lich_su', 'doi_chieu'):
+    if viec in ('danh_muc', 'lich_su', 'doi_chieu', 'lien_quan', 'chi_muc'):
         try:
             r = (khai_thac.danh_muc(KHO, db) if viec == 'danh_muc' else khai_thac.lich_su(KHO, db, b.get('fid')) if viec == 'lich_su'
+                 else chi_muc.lien_quan(KHO, db, b.get('fid'), bo=BO) if viec == 'lien_quan' else chi_muc.thong_ke(KHO, db, BO) if viec == 'chi_muc'
                  else khai_thac.doi_chieu(KHO, db, b.get('fid'), b.get('a'), b.get('b')))
+            if viec == 'danh_muc':            # loại tài liệu máy nhận biết (theo tiêu đề trong chữ: xác minh; theo tên: suy luận) thay cho mục theo tên
+                lo = {d['fid']: d['loai'] for d in chi_muc.tai_lieu_doc(KHO, db, bo=BO)}
+                for x in r['ds']:
+                    if x['fid'] in lo:
+                        x.update(loai=chi_muc.chu_loai_gon(lo[x['fid']]), nhom=lo[x['fid']]['nhom'], loai_muc=lo[x['fid']]['muc'])
         except Exception:
             logerr()
             return {'error': 'Không đọc được kho tri thức trên máy host.'}
