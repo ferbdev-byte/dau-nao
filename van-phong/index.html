@@ -5405,8 +5405,9 @@ if($('bcdh')){
    Máy chủ (thienkhu/quyet_dinh.py) gọi Claude, kiểm cấu trúc, mã và con số, lưu theo dữ liệu; bấm lại khi dữ liệu chưa đổi thì trả bản đã lưu. Bản
    phân tích chỉ để tham khảo, không phải quyết định đã phê duyệt; trang không có nút làm việc nào trong các phương án. */
 var dhQdDang=false,dhQdHien=null;
-const DH_QD_PHAN=[['du_kien','Dữ kiện có dẫn bằng chứng (máy đã kiểm mã và con số)','dh-tot'],['nguyen_nhan','Nguyên nhân có bằng chứng','dh-tot'],
-  ['nhan_dinh','Nhận định của AI (suy luận, chưa xác minh)','dh-vang'],['anh_huong','Ảnh hưởng có thể xảy ra (nhận định của AI)','dh-vang']];
+const DH_QD_PHAN=[['du_kien','Dữ kiện có chứng cứ: AI nêu, có dẫn mã; máy chỉ kiểm mã và con số, đối chiếu dòng bằng chứng bên dưới','dh-moi'],
+  ['nguyen_nhan','Nguyên nhân AI nêu, có dẫn chứng cứ: máy chỉ kiểm mã và con số, chưa xác minh quan hệ nhân quả','dh-moi'],
+  ['nhan_dinh','Nhận định của AI: suy luận, chưa xác minh','dh-vang'],['anh_huong','Ảnh hưởng có thể xảy ra: suy luận của AI, chưa xác minh','dh-vang']];
 const DH_QD_PA=[['uu_diem','Ưu điểm'],['han_che','Hạn chế'],['rui_ro','Rủi ro'],['dieu_kien','Điều kiện áp dụng']];
 function dhQdNut(x){const c=(dhR&&dhR.qd||{})[x.khoa];return aiNut(c?'Xem phân tích AI đã lưu ('+c.luc+')':'Phân tích sâu (AI)',c?'dhQdXem':'dhQd',c?c.id:x.khoa)}
 function dhQdDs(ten,ds,cls){const k=aiEl('div','dh-qd-muc');k.append(dhChip(ten,cls));const ul=aiEl('ul');for(const c of ds||[])ul.append(aiEl('li','',c));
@@ -5424,11 +5425,13 @@ function dhQdVe(j){
     if((j.loi_kiem||[]).length){const d=aiEl('details');d.append(aiEl('summary','','Loại lỗi máy thấy'));const ul=aiEl('ul','ai-nguon');j.loi_kiem.forEach(x=>ul.append(aiEl('li','',x)));d.append(ul);ra.push(d)}}
   else{
     if(!k.du_co_so)ra.push(aiEl('span','ai-the ai-khong','Không đủ cơ sở để đề xuất phương án: xem thông tin còn thiếu bên dưới. Máy không tự đặt số liệu, chi phí hay kết luận.'));
+    ra.push(aiEl('p','ai-tt','Máy chỉ kiểm mã bằng chứng có thật và mọi con số có trong đúng phiên bản được dẫn; điều đó KHÔNG có nghĩa nội dung AI diễn giải đã được xác minh. '
+      +'Phần có chứng cứ (xanh dương) cần đối chiếu dòng bằng chứng; phần suy luận (vàng) chưa được xác minh.'));
     const luoi=aiEl('div','dh-qd-luoi');for(const [khoa,ten,cls] of DH_QD_PHAN)luoi.append(dhQdDs(ten,k[khoa],cls));ra.push(luoi);
     if((k.phuong_an||[]).length){const pa=aiEl('div','dh-pa');
       k.phuong_an.forEach((p,i)=>{const c=aiEl('div','dh-pa-o');c.append(aiEl('h4','','Phương án '+(i+1)+': '+p.ten),aiEl('p','dh-chu',p.mo_ta||''));
         for(const [khoa,ten] of DH_QD_PA)c.append(dhQdDs(ten,p[khoa],khoa==='rui_ro'?'dh-cao':''));pa.append(c)});
-      ra.push(aiEl('h4','','Phương án xử lý để người điều hành cân nhắc (máy không làm việc nào trong đây)'),pa)}
+      ra.push(aiEl('h4','','Phương án tham khảo do AI đề xuất, chưa xác minh: người điều hành cân nhắc và tự quyết định (máy không làm việc nào trong đây)'),pa)}
     ra.push(dhQdDs('Thông tin còn thiếu',k.thieu,'dh-vang'))}
   const bc=j.bang_chung||[];
   if(bc.length){const d=aiEl('details');d.open=!!j.xac_minh;d.append(aiEl('summary','','Bằng chứng: tài liệu, File ID, phiên bản, nội dung ('+bc.length+')'));const ul=aiEl('ul','ai-nguon');
