@@ -9,18 +9,22 @@ Hai lớp kiểm trong cùng tệp, dùng chung phần dựng DungB7 (lớp tr�
   mã sửa. Trên bản chưa sửa nó hỏng hay lỗi là đương nhiên: lớp này KHÔNG BAO GIỜ là bằng chứng cho cổng. Tên chỉ có sau bản sửa (ocr.NHO_KIN,
   ocr.xep, mc.sao_luu.ocr_lop...) chỉ dùng bên trong thân bài, để tệp vẫn nhập được trên bản chưa sửa (bộ chạy nhập mọi tệp test_*.py).
 Thợ OCR giả trả một chữ đánh dấu suy ra từ nội dung (đảo ngược, viết hoa), nên chữ đó không có trong chính tệp gốc: tệp gốc được chép ra ổ ngoài
-không làm sai kết quả. Không chạy rclone: lệnh chép giả đọc tệp --filter-from ngay lúc chép, lấy tập tệp được chép bằng bộ so tests/loc_rclone.py
-rồi tìm chữ đánh dấu trong nội dung từng tệp. Chỉ đụng kho tạm chung của tests/khung.py, và trả lại đúng như cũ khi xong.
+không làm sai kết quả. Thợ giả chỉ đọc tệp mẫu của B7 (nội dung bắt đầu bằng 'b7 '); tệp của lớp khác đọc ra rỗng, như máy không có OCR.
+Không chạy rclone: lệnh chép giả đọc tệp --filter-from ngay lúc chép, lấy tập tệp được chép bằng bộ so tests/loc_rclone.py rồi tìm chữ đánh dấu
+trong nội dung từng tệp, không phân biệt hoa thường, cả dạng chữ thường không dấu mà sổ mục lục lưu (tai_lieu.chuan). Nội dung mẫu được chọn
+sao cho tên tệp nhớ chữ OCR (mã băm) không bị luật bí mật bỏ, nên bài tất định. Chỉ đụng kho tạm chung của tests/khung.py, và trả lại đúng như cũ.
 Chạy riêng: python van-phong/test_server.py test_ocr_sao_luu      Cổng: python van-phong/test_server.py ChungMinhChoHo"""
 import fnmatch
 import glob
 import secrets
 import sqlite3
 import sys
+import threading
 import traceback
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 from thienkhu import ocr  # noqa: E402
+from thienkhu.phong import thu_kho  # noqa: E402
 from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
 import loc_rclone  # noqa: E402  (tests/loc_rclone.py: tệp nào được chép, không cần rclone)
 
@@ -46,6 +50,8 @@ for dong in sys.stdin:
             s = f.read().decode('utf-8', 'replace').strip()
     except OSError:
         s = ''
+    if not s.startswith('b7 '):
+        s = ''                     # không phải tệp mẫu của B7: đọc ra rỗng, sổ của lớp khác giữ nguyên chữ như khi không có OCR
     with open(NHAT_KY, 'a', encoding='utf-8') as g:
         g.write(y['p'] + '\\n')
     print(json.dumps({'chu': ('B7OCR ' + s[::-1].upper()) if s else ''}), flush=True)
@@ -55,6 +61,13 @@ for dong in sys.stdin:
 def dau_ocr(noi_dung):
     """Chữ đánh dấu thợ OCR giả trả cho một nội dung: đảo ngược, viết hoa, có tiền tố. Nội dung mẫu viết thường nên chữ này không có trong tệp gốc."""
     return 'B7OCR ' + noi_dung.strip()[::-1].upper()
+
+
+def _trong(p, goc):
+    """Đường dẫn p nằm trong thư mục goc (hay chính là nó). So sau abspath và normcase của cả hai: Windows không phân biệt hoa thường, Linux thì
+    có, và cả hai đường dẫn đều dựng từ KHO nên cùng cách viết (review vòng 1, C1)."""
+    p, goc = os.path.normcase(os.path.abspath(os.fspath(p))), os.path.normcase(os.path.abspath(os.fspath(goc)))
+    return p == goc or p.startswith(goc.rstrip(os.sep) + os.sep)
 
 
 def _xoa(p):
@@ -80,22 +93,34 @@ class DungB7:
         nk = os.path.dirname(srv.TL_DB)
         cls.b7_tm_moi += [p for p in (os.path.join(KHO, 'Luu-tru'), os.path.join(KHO, 'Luu-tru', '_Drive-ban'), nk,
                                       os.path.join(KHO, '_DAU-NAO', 'Cho-xoa')) if not os.path.isdir(p)]
-        for p in (cls.b7_nho, tai_lieu.anh_cua(srv.TL_DB), srv.TL_DB + '-ocr', os.path.join(nk, 'kiem-sao-luu.txt'),
+        # Sổ mục lục được giữ nguyên tệp và trả lại nguyên tệp (review vòng 1, N3): lần quét có OCR đầu tiên đọc lại cả tài liệu của lớp khác (dù
+        # thợ giả trả rỗng, dòng đọc lại vẫn đổi chút ít trong bảng tìm kiếm), nên quét lại để gạch dòng B7 chưa đủ để kho tạm chung như cũ.
+        for p in (srv.TL_DB, srv.TL_DB + '-journal', cls.b7_nho, tai_lieu.anh_cua(srv.TL_DB), srv.TL_DB + '-ocr', os.path.join(nk, 'kiem-sao-luu.txt'),
                   os.path.join(nk, 'kiem-sao-luu.sha256'), os.path.join(KHO, 'Luu-tru', '_Drive-ban', 'so.json')):
             cls._b7_giu(p)
         for m in (glob.escape(srv.TL_DB) + '-ocr*', os.path.join(glob.escape(os.path.join(KHO, '_DAU-NAO', 'Cho-xoa')), 'ocr-nho-la-*')):
             cls.b7_mau.append((m, set(glob.glob(m))))
-        cls.b7_so_cu = None
-        if os.path.isfile(srv.TL_DB):
-            c = sqlite3.connect(srv.TL_DB)
-            try:
-                cls.b7_so_cu = c.execute('PRAGMA user_version').fetchone()[0]
-            finally:
-                c.close()
         cls.b7_ocr_cu = (ocr.co, ocr.THO)
+        cls.b7_nho_ram = list(ocr._nho.items())                     # bộ nhớ chữ OCR của lớp khác: trả lại khi dọn
+        ocr.dung()                                                  # thợ của lớp trước (nếu còn) không đọc ảnh B7
         ocr._nho.clear()
+        cls.b7_su_kien, cls.b7_emit_cu = [], []
+        for p in mc.PHAN:                                           # sự kiện của bài không ghi vào nhật ký của kho tạm chung
+            m = sys.modules['thienkhu.may_chu.' + p]
+            if 'emit' in vars(m):
+                cls.b7_emit_cu.append((m, m.emit))
+                m.emit = lambda *a, **k: cls.b7_su_kien.append(a)
         cls.b7_nk_tho = os.path.join(cls.b7_goc, 'tho-da-doc.txt')
-        tho = os.path.join(cls.b7_goc, 'tho_gia_b7.py')
+        mau = os.path.join(cls.b7_goc, 'mau-khoa.png')
+        with open(mau, 'w', encoding='utf-8') as f:
+            f.write('b7 mau khoa')
+        for i in range(100):     # mã bộ đọc (8 ký tự cuối của khoá) tính từ đường dẫn thợ: chọn đường dẫn để mã đó không giống bí mật ('2fa')
+            tho = os.path.join(cls.b7_goc, 'tho_gia_b7_%d.py' % i)
+            ocr.THO = tho
+            if not srv.sensitive(ocr._khoa_nho(mau, 3)[64:]):
+                break
+        else:
+            raise AssertionError('không chọn được đường dẫn thợ OCR giả có mã bộ đọc không giống bí mật')
         with open(tho, 'w', encoding='utf-8') as f:
             f.write(THO_GIA % cls.b7_nk_tho)
         ocr.co, ocr.THO = (lambda: True), tho
@@ -116,8 +141,9 @@ class DungB7:
 
     @classmethod
     def b7_don_dep(cls):
-        """Dọn đúng những gì bài tạo trong kho tạm chung (analyze C2): ảnh mẫu, dòng sổ của chúng (quét sổ lại), tệp nhớ chữ OCR, ngăn kín và tệp
-        -hong- do bài tạo, so.json mẫu, thư mục Cho-xoa\\ocr-nho-la-*, tệp kiểm tra và bản chụp sổ của lượt chép giả; trả thợ OCR như cũ."""
+        """Trả kho tạm chung về đúng như cũ (analyze C2, review vòng 1 N3): xoá ảnh mẫu, trả nguyên tệp sổ mục lục đã giữ (dòng của ảnh mẫu mất
+        theo, dòng của lớp khác như cũ), tệp nhớ chữ OCR, ngăn kín và tệp -hong- do bài tạo, so.json mẫu, thư mục Cho-xoa\\ocr-nho-la-*, tệp kiểm tra
+        và bản chụp sổ của lượt chép giả; trả thợ OCR, bộ nhớ chữ OCR và emit như cũ."""
         loi = []
 
         def lam(f, *a):
@@ -130,10 +156,12 @@ class DungB7:
             ocr.co, ocr.THO = cls.b7_ocr_cu
             ocr.dung()
             ocr._nho.clear()
+            ocr._nho.update(cls.b7_nho_ram)
+            for m, f in cls.b7_emit_cu:
+                m.emit = f
         lam(tra_ocr)
         for p in reversed(cls.b7_tep):
             lam(_xoa, p)
-        lam(cls._b7_tra_so)
         for p, kieu, sao in reversed(cls.b7_sao):
             lam(cls._b7_tra, p, kieu, sao)
         for m, cu in cls.b7_mau:
@@ -145,21 +173,6 @@ class DungB7:
         shutil.rmtree(cls.b7_goc, ignore_errors=True)
         if loi:
             raise AssertionError('chưa dọn xong kho tạm chung:\n' + '\n'.join(loi))
-
-    @classmethod
-    def _b7_tra_so(cls):
-        """Sổ mục lục: có từ trước thì quét lại (gạch dòng của ảnh mẫu) và trả mốc user_version; bài tạo ra thì xoá."""
-        if cls.b7_so_cu is None:
-            for p in (srv.TL_DB, srv.TL_DB + '-journal'):
-                _xoa(p)
-            return
-        tai_lieu.quet(KHO, srv.TL_DB)
-        c = sqlite3.connect(srv.TL_DB)
-        try:
-            c.execute('PRAGMA user_version = %d' % int(cls.b7_so_cu))
-            c.commit()
-        finally:
-            c.close()
 
     @staticmethod
     def _b7_tra(p, kieu, sao):
@@ -189,12 +202,37 @@ class DungB7:
         cls.b7_tep.append(p)
         return p
 
+    @staticmethod
+    def b7_tep_nho_duoc_chep(khoa):
+        """Tệp nhớ chữ OCR của khoá này (ngăn chung) có được chép theo đúng luật của sổ trước bản sửa không: tên không giống bí mật (luật bí mật
+        quét theo tên, ThuKho._luat_bi_mat) và luật tĩnh của cả ổ ngoài lẫn cloud đều chép."""
+        rel = '%s/%s/%s.json' % (NHO_REL, khoa[:2], khoa)
+        if any(srv.sensitive(x) for x in rel.split('/')):
+            return False
+        for ds in (thu_kho.luat(srv.BK_LOC), thu_kho.luat(srv.BK_LOC_CLOUD) + thu_kho.luat(srv.BK_LOC)):
+            if not loc_rclone.duoc_chep(loc_rclone.luat_tu_ds(ds), rel):
+                return False
+        return True
+
     @classmethod
-    def b7_anh(cls, rel, nhan):
-        """Một ảnh mẫu .png mới với nội dung riêng (viết thường, không dấu): (đường dẫn tuyệt đối, chữ đánh dấu thợ giả sẽ đọc ra)."""
+    def b7_noi_dung(cls, nhan):
+        """Nội dung mẫu mới 'b7 <nhãn> <chuỗi ngẫu nhiên>' (nhãn viết thường, không dấu) sao cho tệp nhớ chữ OCR của nó được chép (review vòng 1,
+        N1): tên tệp nhớ là mã băm, chừng 1,7% mã băm có '2fa' (SENS) nên bị luật bí mật bỏ ở cả hai nơi; chọn lại để bài tất định."""
         if not (nhan.isascii() and nhan == nhan.lower()):
             raise ValueError('nhãn nội dung mẫu phải viết thường, không dấu: %r' % nhan)
-        nd = 'b7 %s %s' % (nhan, secrets.token_hex(12))
+        thu = os.path.join(cls.b7_goc, 'chon-noi-dung.png')
+        for _ in range(100):
+            nd = 'b7 %s %s' % (nhan, secrets.token_hex(12))
+            with open(thu, 'w', encoding='utf-8', newline='') as f:
+                f.write(nd)
+            if cls.b7_tep_nho_duoc_chep(ocr._khoa_nho(thu, 3)):
+                return nd
+        raise AssertionError('không chọn được nội dung mẫu có tệp nhớ chữ OCR được chép')
+
+    @classmethod
+    def b7_anh(cls, rel, nhan):
+        """Một ảnh mẫu .png mới với nội dung riêng (b7_noi_dung): (đường dẫn tuyệt đối, chữ đánh dấu thợ giả sẽ đọc ra)."""
+        nd = cls.b7_noi_dung(nhan)
         return cls.b7_viet(rel, nd), dau_ocr(nd)
 
     @classmethod
@@ -277,14 +315,19 @@ class DungB7:
                     ds_remote=lambda: {'saoluu': 'drive', 'saoluu-ma': 'crypt'}, nhay_cam=srv.sensitive, he_thong=srv.SENS_HE_THONG, truoc=truoc)
         if tk.loc != srv.THU_KHO.loc or tk.loc_cloud != srv.THU_KHO.loc_cloud:
             raise AssertionError('luật chép của lượt giả khác luật của máy chủ (srv.THU_KHO)')
+        xong, chay_luot = threading.Event(), tk._chay_luot
+
+        def luot(*a):                   # chờ tới hết lượt, kể cả lời gửi người điều hành (nhan) đến sau lời ghi nhật ký (bao)
+            try:
+                chay_luot(*a)
+            finally:
+                xong.set()
+        tk._chay_luot = luot
         kq = tk.sao_luu()
         if 'msg' not in kq:
             raise AssertionError('lượt chép giả không bắt đầu: %r' % (kq,))
-        het = time.time() + 120
-        while not st['bao'] or tk.khoa.locked():
-            if time.time() > het:
-                raise AssertionError('lượt chép giả không xong trong 120 giây')
-            time.sleep(0.02)
+        if not xong.wait(120):
+            raise AssertionError('lượt chép giả không xong trong 120 giây')
         st['tk'] = tk
         if phai_dat:
             dat = {x['dich']: x['dat'] for x in tk.so['lan']}
@@ -294,9 +337,10 @@ class DungB7:
 
     @staticmethod
     def b7_tim(st, key, dau):
-        """Các tệp nơi nhận key chép trong lượt st mà nội dung có chữ đánh dấu dau."""
-        b = dau.encode('utf-8')
-        return sorted(p for p, nd in st['chep'][key].items() if b in nd)
+        """Các tệp nơi nhận key chép trong lượt st mà nội dung có chữ đánh dấu dau, không phân biệt hoa thường (review vòng 1, N2): sổ mục lục và
+        bản chụp của nó (_DAU-NAO/Nhat-ky/muc-luc-anh.db, được chép) lưu chữ đã qua tai_lieu.chuan, tức chữ thường không dấu."""
+        mau = {dau.lower().encode('utf-8'), tai_lieu.chuan(dau).encode('utf-8')}
+        return sorted(p for p, nd in st['chep'][key].items() if any(m in nd.lower() for m in mau))
 
 
 class ChungMinhChoHo(DungB7, unittest.TestCase):
@@ -320,6 +364,9 @@ class ChungMinhChoHo(DungB7, unittest.TestCase):
         chua = [rel for p, _, rel in cls.anh.values() if cls.b7_so_lan(p) < 1]
         if chua:      # không có lần OCR nào thì "không mang chữ" đạt mà không chứng minh gì: chưa kết luận được
             raise AssertionError('sổ mục lục không đưa các ảnh mẫu này qua thợ OCR giả: %s' % ', '.join(chua))
+        lech = [rel for p, _, rel in cls.anh.values() if not cls.b7_tep_nho_duoc_chep(ocr._khoa_nho(p, 3))]
+        if lech:      # tên tệp nhớ giống bí mật ('2fa') thì nó không được chép vì tên chứ không vì nội dung: bài không tất định (review N1)
+            raise AssertionError('tên tệp nhớ chữ OCR của các ảnh mẫu này bị luật bí mật bỏ: %s' % ', '.join(lech))
         cls.st = cls.b7_luot()
 
     def khong_mang(self, key, *ma):
@@ -399,10 +446,15 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
             c.close()
         return tuple(r) if r else None
 
-    def khong_mang(self, st, ds):
-        """ds: {mô tả: (đường dẫn, chữ đánh dấu)}. Không nơi nhận nào chép tệp có chữ của các tài liệu này."""
-        hong = ['%s: nơi nhận %s chép %s' % (ten, key, self.b7_tim(st, key, dau)) for ten, (_, dau) in ds.items() for key in NOI
-                if self.b7_tim(st, key, dau)]
+    def khong_mang(self, st, ds, cho_phep=()):
+        """ds: {mô tả: (đường dẫn, chữ đánh dấu)}. Không nơi nhận nào chép tệp có chữ của các tài liệu này, trừ các tệp trong cho_phep (đường dẫn
+        tính từ gốc kho) mà bài nêu rõ lý do."""
+        hong = []
+        for ten, (_, dau) in ds.items():
+            for key in NOI:
+                tep = [p for p in self.b7_tim(st, key, dau) if p not in cho_phep]
+                if tep:
+                    hong.append('%s: nơi nhận %s chép %s' % (ten, key, tep))
         self.assertEqual(hong, [])
 
     def co_chu_o_ca_hai_noi(self, st, dau):
@@ -464,7 +516,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.khong_mang(st, {'kho mật': (pk, dk)})
 
     def test_us2_5_cung_noi_dung_o_hai_cho_ap_muc_chat_hon_ca_hai_thu_tu(self):
-        nx, ny = 'b7 us2-5 x %s' % secrets.token_hex(12), 'b7 us2-5 y %s' % secrets.token_hex(12)
+        nx, ny = self.b7_noi_dung('us2-5 x'), self.b7_noi_dung('us2-5 y')
         # thứ tự 1: đọc ở thư mục thường trước, rồi cùng nội dung trong kho mật
         px = self.b7_viet('Chung/B7 us2-5 x.png', nx)
         self.b7_quet()
@@ -486,7 +538,10 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.assertEqual(self.kin_doc(ky), (dau_ocr(ny), 3))
         self.da_doc(px, pym)
         st = self.b7_luot()
-        self.khong_mang(st, {'kho mật và thường': (pxm, dau_ocr(nx)), 'tên bí mật và thường': (py, dau_ocr(ny))})
+        # Bản chụp sổ mục lục được phép có chữ (dạng chữ thường) của hai bản THƯỜNG: chính tệp thường được chép, và dòng sổ của nó đi theo bản
+        # chụp như trước bản sửa (khong_vao_anh xét theo đường dẫn). Chữ nhớ OCR thì không được nằm ở đâu khác (review vòng 1, N2).
+        ban_chup = os.path.relpath(tai_lieu.anh_cua(srv.TL_DB), KHO).replace('\\', '/')
+        self.khong_mang(st, {'kho mật và thường': (pxm, dau_ocr(nx)), 'tên bí mật và thường': (py, dau_ocr(ny))}, cho_phep=(ban_chup,))
 
     def test_us2_6_doi_cho_doi_ten_roi_quet_lai(self):
         p1, d1 = self.b7_anh('Chung/B7 us2-6 p1.png', 'us2-6 doi vao kho mat')
@@ -704,10 +759,10 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.b7_quet()
         la = self.dat_tep_la()
         self.thay_logerr(lambda: None)
-        goc, nho = os.replace, os.path.normcase(ocr.NHO)
+        goc, nho, cho_xoa = os.replace, ocr.NHO, os.path.join(KHO, '_DAU-NAO', 'Cho-xoa')
 
-        def doi(a, b, *k, **kw):
-            if os.path.normcase(str(a)).startswith(nho) and 'cho-xoa' in os.path.normcase(str(b)):
+        def doi(a, b, *k, **kw):       # chỉ việc dời một mục từ thư mục nhớ sang Cho-xoa bị hỏng; so đường dẫn đúng trên cả Windows lẫn Linux (review C1)
+            if _trong(a, nho) and _trong(b, cho_xoa):
                 raise OSError('giả: tệp đang mở, không dời được')
             return goc(a, b, *k, **kw)
         self.thay(os, 'replace', doi)
@@ -722,29 +777,30 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
             self.assertTrue(os.path.isfile(p) or any(os.path.isfile(os.path.join(d, *rel.split('/'))) for d in self.la_moi()), rel)
 
     def test_nho_trong_hay_chua_co_thi_khong_lam_gi(self):
+        dem = {}
+        lop_that = getattr(mc.sao_luu, 'ocr_lop', None)                     # lấy một lần, trước khi thay (review G3)
+
+        def lop(*a, **k):
+            dem['lop'] += 1
+            return lop_that(*a, **k)
+
+        def boc(goi):
+            goc = hashlib.sha256
+
+            def bam(*a, **k):
+                dem['bam'] += 1
+                return goc(*a, **k)
+            hashlib.sha256 = bam
+            try:
+                return goi()
+            finally:
+                hashlib.sha256 = goc
+        self.thay(mc.sao_luu, 'ocr_lop', lop)
         for ca in ('chưa có thư mục nhớ', 'thư mục nhớ trống'):
             _xoa(ocr.NHO)
             if ca == 'thư mục nhớ trống':
                 os.makedirs(ocr.NHO)
-            dem = {'bam': 0, 'lop': 0}
-            lop_that = getattr(mc.sao_luu, 'ocr_lop', None)
-
-            def lop(*a, **k):
-                dem['lop'] += 1
-                return lop_that(*a, **k)
-
-            def boc(goi):
-                goc = hashlib.sha256
-
-                def bam(*a, **k):
-                    dem['bam'] += 1
-                    return goc(*a, **k)
-                hashlib.sha256 = bam
-                try:
-                    return goi()
-                finally:
-                    hashlib.sha256 = goc
-            self.thay(mc.sao_luu, 'ocr_lop', lop)
+            dem.update(bam=0, lop=0)
             st = self.b7_luot(boc_truoc=boc)
             kq = st['truoc'][-1]
             self.assertIsInstance(kq, tuple, ca)
@@ -790,7 +846,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         (b) mọi chỗ đều được chép, (c) không có trong sổ. Đọc OCR qua đường dẫn bản chép như kho tri thức. Trả về {ca: (đường dẫn, chữ, khoá)}."""
         ca = {}
         for ten in 'abc':
-            nd = 'b7 t039 %s %s' % (ten, secrets.token_hex(12))
+            nd = self.b7_noi_dung('t039 %s' % ten)
             sha = hashlib.sha256(nd.encode('utf-8')).hexdigest()
             ca[ten] = (self.b7_viet('Luu-tru/_Drive-ban/%s/%s.png' % (sha[:2], sha), nd), dau_ocr(nd), sha)
 
