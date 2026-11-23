@@ -122,8 +122,9 @@ try:
     QD_TRAN = max(0, int(conf('tran_phan_tich_qd', 'DAUNAO_TRAN_QD', quyet_dinh.TRAN_NGAY)))   # lần gọi Claude mỗi ngày cho phân tích quyết định
 except (TypeError, ValueError):
     QD_TRAN = quyet_dinh.TRAN_NGAY
-# Nơi đặt bản lấy ra từ sổ phiên bản (Lịch sử → Lấy bản này ra): ngoài kho, nên sổ mục lục không quét, sao lưu không chép, Drive không thấy.
-KHOI_PHUC = os.path.normpath(str(conf('khoi_phuc', 'DAUNAO_KHOI_PHUC', '') or os.path.normpath(KHO) + '-khoi-phuc'))
+# Nơi đặt bản lấy ra từ sổ phiên bản (Lịch sử → Lấy bản này ra): Luu-tru\_Khoi-phuc trong kho, nên đi cùng sao lưu mã hoá (Google Drive, ổ ngoài) và
+# lần thử khôi phục; thư mục bắt đầu bằng "_" nên sổ mục lục không quét; Drive không thấy; chỉ tài khoản chạy máy chủ và quản trị máy mở được.
+KHOI_PHUC = os.path.normpath(str(conf('khoi_phuc', 'DAUNAO_KHOI_PHUC', '') or os.path.join(KHO, tai_lieu.LUU_TRU, '_Khoi-phuc')))
 
 
 def hoi_tri_thuc(q, kieu=None):

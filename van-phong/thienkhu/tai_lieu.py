@@ -165,43 +165,63 @@ def _mid():
 
 def doc_chu(p):
     """Chữ bên trong một tài liệu, đọc bằng thư viện có sẵn. Loại không đọc được thì trả rỗng: vẫn tìm được theo tên."""
+    return doc_chu_kem(p)[0]
+
+
+TRANG_PDF_CHU = 80             # số trang đầu đọc lớp chữ của một PDF
+
+
+def mot_phan_chu(chu):
+    return ('Chỉ đọc một phần: %s ký tự đầu' % format(TOI_DA_CHU, ',').replace(',', '.')) if len(chu) > TOI_DA_CHU else ''
+
+
+def doc_chu_kem(p):
+    """(chữ, '' hay câu "Chỉ đọc một phần: ..." khi máy chủ chưa đọc hết tài liệu: PDF dài hơn số trang được đọc (bản scan đọc ocr.TRANG_PDF
+    trang đầu, có lớp chữ thì TRANG_PDF_CHU), hay chữ dài hơn TOI_DA_CHU). Phần chưa đọc có thể chứa thông tin: không kết luận thiếu từ đó."""
     duoi = os.path.splitext(p)[1].lower()
     try:
         if os.path.getsize(p) > TOI_DA_FILE:
-            return ''
+            return '', ''
         if duoi in ('.txt', '.md', '.csv', '.json', '.html', '.htm'):
             with open(p, encoding='utf-8-sig', errors='replace') as f:
-                return f.read(TOI_DA_CHU)
+                chu = f.read(TOI_DA_CHU + 1)
+            return chu[:TOI_DA_CHU], mot_phan_chu(chu)
         if duoi in DUOI_MID and _mid():
             # markitdown đọc được cả số trong ô Excel, bảng trong Word, file Excel đời cũ và thư Outlook; hỏng thì rơi về cách đọc cũ
             try:
-                chu = (_mid().convert(p).text_content or '')[:TOI_DA_CHU]
-                if chu.strip():
-                    return chu
+                chu = _mid().convert(p).text_content or ''
+                if chu[:TOI_DA_CHU].strip():
+                    return chu[:TOI_DA_CHU], mot_phan_chu(chu)
             except Exception:
                 pass
         if duoi in ('.docx', '.xlsx', '.pptx'):
             with zipfile.ZipFile(p) as z:
                 if duoi == '.xlsx':
-                    return _xlsx_chu(z)
+                    return _xlsx_chu(z), ''
                 ten = [n for n in z.namelist() if n == 'word/document.xml' or n == 'xl/sharedStrings.xml'
                        or re.match(r'ppt/slides/slide\d+\.xml$', n)]
-                return ' '.join(_xml(z, n) for n in ten[:60])[:TOI_DA_CHU]
+                chu = ' '.join(_xml(z, n) for n in ten[:60])
+                return chu[:TOI_DA_CHU], mot_phan_chu(chu) or ('Chỉ đọc một phần: 60 trang chiếu đầu' if len(ten) > 60 else '')
         if duoi == '.pdf':
             try:
                 import pypdf
             except ImportError:
-                return ocr.doc(p, ocr.TRANG_PDF)[:TOI_DA_CHU]
+                chu, da = ocr.doc_kem(p, ocr.TRANG_PDF)
+                return chu[:TOI_DA_CHU], ('Chỉ đọc một phần: %d trang đầu (bản scan, máy chủ không đếm được số trang)' % da if chu and da < ocr.TRANG_PDF
+                                          else mot_phan_chu(chu))
             r = pypdf.PdfReader(p)
-            chu = ' '.join((tr.extract_text() or '') for tr in r.pages[:80])[:TOI_DA_CHU]
+            n = len(r.pages)
+            chu = ' '.join((tr.extract_text() or '') for tr in r.pages[:TRANG_PDF_CHU])
             if len(chu.strip()) < 40:          # PDF không có lớp chữ: là bản scan, đọc bằng OCR (TRANG_PDF trang đầu)
-                chu = ocr.doc(p, ocr.TRANG_PDF) or chu
-            return chu
+                o, da = ocr.doc_kem(p, ocr.TRANG_PDF)
+                if o:
+                    return o[:TOI_DA_CHU], ('Chỉ đọc một phần: %d/%d trang (bản scan)' % (da, n) if n > da else mot_phan_chu(o))
+            return chu[:TOI_DA_CHU], ('Chỉ đọc một phần: %d/%d trang' % (TRANG_PDF_CHU, n) if n > TRANG_PDF_CHU else mot_phan_chu(chu))
         if duoi in ocr.DUOI_ANH:
-            return ocr.doc(p)[:TOI_DA_CHU]
+            return ocr.doc(p)[:TOI_DA_CHU], ''
     except Exception:
-        return ''
-    return ''
+        return '', ''
+    return '', ''
 
 
 def anh_cua(db):

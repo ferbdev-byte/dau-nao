@@ -41,7 +41,8 @@ KIEU = ('hop_dong', 'bao_gia', 'thay_doi', 'van_de')
 TEN_KIEU = {'hop_dong': 'hợp đồng còn thiếu thông tin', 'bao_gia': 'so sánh báo giá', 'thay_doi': 'thay đổi trong khoảng thời gian',
             'van_de': 'vấn đề cần chú ý'}
 LY_DO = {'ngoai_dot': 'quá %d tài liệu một đợt' % TOI_DA_DOT, 'khong_co_chu': 'không đọc được chữ (bản scan chưa có lớp chữ, hay định dạng chưa đọc được)',
-         'chu_bi_cat': 'chữ dài quá %d dòng, máy chỉ đọc phần đầu' % pb.TOI_DA_DONG, 'ban_hong': 'bản chép trên máy chủ hỏng hay mất (SHA-256 lệch sổ)'}
+         'chu_bi_cat': 'chữ dài quá %d dòng, máy chỉ đọc phần đầu' % pb.TOI_DA_DONG, 'ban_hong': 'bản chép trên máy chủ hỏng hay mất (SHA-256 lệch sổ)',
+         'doc_mot_phan': 'chỉ đọc một phần (PDF dài hơn số trang máy chủ đọc, hay chữ quá dài), chưa kết luận thiếu hay đủ'}
 
 _NHAN = re.compile(r'^\s*(?:\d{1,2}\s*[.)]\s*)?([^:：]{1,80}?)\s*[:：]\s*(.*)$')
 _TRONG = re.compile(r'^[\s.…_\-–—x×*/?]*$|\.{3,}|…|_{3,}|\(\s*(?:chưa|để trống|trống|bỏ trống)|\bchưa (?:điền|ghi|có|ký|xác định|thống nhất|rõ|chốt)'
@@ -204,7 +205,7 @@ class _BangChung:
     dòng chữ đã dẫn và các dòng có số của phiên bản đó: chỉ những dòng này được đưa cho Claude."""
 
     def __init__(self, kho, nguoi):
-        self.kho, self.nguoi, self.muc, self.theo, self.chu, self.duoc = kho, nguoi, [], {}, {}, set()
+        self.kho, self.nguoi, self.muc, self.theo, self.chu, self.duoc, self.mp = kho, nguoi, [], {}, {}, set(), {}
 
     def cho_doc(self, v):
         """Phiên bản này được đọc chữ: tài liệu thuộc LOAI_PT và người hỏi được đọc phiên bản này (gọi sau ho_so_doc / duoc_ban)."""
@@ -215,8 +216,12 @@ class _BangChung:
         k = (v['fid'], v['n'], v['sha'])
         assert k in self.duoc, 'đọc chữ một phiên bản chưa được cho phép'
         if k not in self.chu:
-            self.chu[k] = pb.doc_dong(os.path.join(self.kho, v['tep'])) if pb.ban_dung(self.kho, v) else None
+            self.chu[k], self.mp[k] = pb.doc_dong_kem(os.path.join(self.kho, v['tep'])) if pb.ban_dung(self.kho, v) else (None, '')
         return self.chu[k]
+
+    def mot_phan(self, v):
+        """'' hay câu "Chỉ đọc một phần: ..." của phiên bản đã doc()."""
+        return self.mp.get((v['fid'], v['n'], v['sha']), '')
 
     def ma(self, row, v):
         k = (v['fid'], v['n'], v['sha'])
@@ -230,7 +235,7 @@ class _BangChung:
              'drive': tri._xem(o, row), 'trang_thai': tt, 'lich': [(x['tu'], x['tt'], tri._xem(x, row), tri._ten(x, v, row)) for x in v['o']],
              'luc': v['luc'], 'thay': v['thay'], 'sha': v['sha'], 'hien_tai': v['hien_tai'], 'mat': v.get('mat') or 0, 'rut': v.get('rut'),
              'duyet_luc': v.get('duyet_luc'), 'bi_sua': v.get('bi_sua'), 'khop': '', 'kieu_khop': '', 'duyet': [], 'tung_duyet': [],
-             'dong': [], 'nguoi': self.nguoi, '_v': v}
+             'dong': [], 'nguoi': self.nguoi, '_v': v, 'mot_phan': self.mot_phan(v)}
         self.muc.append(m)
         self.theo[k] = m['ma']
         return m['ma']
@@ -356,9 +361,10 @@ def phan_tich(kho, db, hoi, nguoi=None, now=None, kieu=None):
             chua.append((ten, bc.ma(row, v), 'ban_hong' if dong is None else 'khong_co_chu'))
             khong_doc += 1
             continue
-        cat = len(dong) >= pb.TOI_DA_DONG
+        mp = bc.mot_phan(v)
+        cat = len(dong) >= pb.TOI_DA_DONG or bool(mp)
         if cat:
-            chua.append((ten, bc.ma(row, v), 'chu_bi_cat'))
+            chua.append((ten, bc.ma(row, v), 'doc_mot_phan' if mp else 'chu_bi_cat'))
         hien = tt != 'mat'
         if hien and 'Hợp đồng' in ls and ('hop_dong' in kieu):
             kq = kiem_hop_dong(dong)
@@ -366,7 +372,7 @@ def phan_tich(kho, db, hoi, nguoi=None, now=None, kieu=None):
             trong = [(x[1], bc.dan(row, v, kq[x[0]][1])[1]) for x in HD_CAN if kq[x[0]][0] == 'trong']
             khong = [x[1] for x in HD_CAN if kq[x[0]][0] == 'khong_thay']
             ma_v = bc.ma(row, v)
-            hop_dong.append({'ten': ten, 'ma': ma_v, 'fid': ma, 'trang_thai': tt, 'co': co, 'trong': trong, 'khong_thay': khong, 'cat': cat})
+            hop_dong.append({'ten': ten, 'ma': ma_v, 'fid': ma, 'trang_thai': tt, 'co': co, 'trong': trong, 'khong_thay': khong, 'cat': cat, 'mot_phan': mp})
             if (trong or khong) and not cat:
                 ghi_vd('cao', 'Hợp đồng %s [%s] (%s) còn thiếu %d/%d mục: %s.' % (
                     ten, ma_v, _ten_tt(tt), len(trong) + len(khong), len(HD_CAN),
@@ -512,7 +518,7 @@ def phan_tich(kho, db, hoi, nguoi=None, now=None, kieu=None):
     if sau or truoc_dot:
         ly.append('đây là đợt %d/%d: %s' % (dot, so_dot, ('còn %d tài liệu ở các đợt sau, hỏi lại kèm "đợt %d"' % (sau, dot + 1)) if sau
                                             else 'các đợt trước đã xét %d tài liệu' % truoc_dot))
-    for ly_do in ('khong_co_chu', 'chu_bi_cat', 'ban_hong'):
+    for ly_do in ('khong_co_chu', 'chu_bi_cat', 'doc_mot_phan', 'ban_hong'):
         n = sum(1 for x in chua if x[2] == ly_do)
         if n:
             ly.append('%d tài liệu %s' % (n, LY_DO[ly_do]))
@@ -544,7 +550,8 @@ def phan_tich(kho, db, hoi, nguoi=None, now=None, kieu=None):
         for h in hop_dong:
             thieu = ['%s còn để trống (%s)' % (n, d) for n, d in h['trong']] + ['không thấy %s' % n for n in h['khong_thay']]
             if h['cat']:
-                p.append('- %s [%s] (%s): chữ dài quá, máy chỉ đọc phần đầu nên chưa kết luận thiếu hay đủ.' % (h['ten'], h['ma'], _ten_tt(h['trang_thai'])))
+                p.append('- %s [%s] (%s): %s nên chưa kết luận thiếu hay đủ.' % (h['ten'], h['ma'], _ten_tt(h['trang_thai']),
+                                                                             h['mot_phan'] or 'chữ dài quá, máy chỉ đọc phần đầu'))
             elif thieu:
                 p.append('- %s [%s] (%s): thiếu %d/%d mục: %s. Có: %s.' % (h['ten'], h['ma'], _ten_tt(h['trang_thai']), len(thieu), len(HD_CAN), '; '.join(thieu),
                                                                      ', '.join(n for n, _d in h['co']) or 'không mục nào'))
@@ -618,8 +625,9 @@ def chu_bang_chung(muc):
     for m in muc:
         ra.append('\n'.join(['[%s] %s' % (m['ma'], m['ten']),
                              'Phiên bản: %d/%d (%s), sửa trên Drive lúc %s' % (m['n'], m['tong'], 'bản đang có' if m['hien_tai'] else 'bản cũ', _ngay(m['luc'])),
-                             ('Trạng thái hiện tại: %s' if m['hien_tai'] else 'Trạng thái lúc còn là bản mới nhất: %s') % tri.TEN_TT.get(m['trang_thai'], m['trang_thai']),
-                             'Chữ: toàn văn' if m.get('toan_van') else 'Chữ: chỉ các dòng máy trích, KHÔNG phải toàn văn' if m['dong'] else
+                             ('Trạng thái hiện tại: %s' if m['hien_tai'] else 'Trạng thái lúc còn là bản mới nhất: %s') % tri.TEN_TT.get(m['trang_thai'], m['trang_thai'])]
+                            + (['%s. Không kết luận tài liệu này thiếu thông tin dựa trên phần chưa đọc.' % m['mot_phan']] if m.get('mot_phan') else [])
+                            + ['Chữ: toàn văn' if m.get('toan_van') else 'Chữ: chỉ các dòng máy trích, KHÔNG phải toàn văn' if m['dong'] else
                              'Chữ: máy không đưa (chỉ có tên và ngăn)'] + ['- ' + d for d in m['dong']]))
     return '\n\n'.join(ra)
 

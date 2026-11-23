@@ -37,7 +37,7 @@ NANG = {'cao': 0, 'vua': 1, 'thap': 2}
 TEN_NANG = {'cao': 'Cao', 'vua': 'Vừa', 'thap': 'Thấp'}
 TEN_MUC = {'xac_minh': 'Máy xác minh', 'nghi_van': 'Nghi vấn, cần kiểm tra'}
 TEN_KIEU = {'hd_thieu': 'Hợp đồng thiếu thông tin', 'so_lieu_doi': 'Giá, số liệu đổi qua các phiên bản', 'khac_ban_duyet': 'Bản mới nhất khác bản đã duyệt',
-            'mau_thuan': 'Tài liệu liên quan mâu thuẫn', 'bat_thuong': 'Hồ sơ bất thường'}
+            'mau_thuan': 'Tài liệu liên quan mâu thuẫn', 'bat_thuong': 'Hồ sơ bất thường', 'doc_mot_phan': 'Chỉ đọc một phần, chưa kết luận'}
 TEN_DUYET = {'da_duyet': 'Đã duyệt: bản đang có nằm ở ngăn đã duyệt', 'trung_ban_duyet': 'Trùng nội dung một bản đã duyệt',
              'khac_ban_duyet': 'Có bản đã duyệt, nhưng bản mới nhất đã khác', 'sua_sau_duyet': 'Sửa sau khi duyệt, chưa duyệt lại',
              'chua_co': 'Chưa có bằng chứng duyệt'}
@@ -45,7 +45,8 @@ TEN_BD = {'moi': 'Tài liệu mới', 'noi_dung': 'Nội dung thay đổi', 'chu
           'rut': 'Rút khỏi ngăn đã duyệt', 'mat': 'Không còn trong nguồn'}
 MOC = (('24h', 1, 'Trong 24 giờ'), ('7d', 7, 'Trong 7 ngày'), ('30d', 30, 'Trong 30 ngày'), ('cu', None, 'Cũ hơn 30 ngày'))
 CHUA_XET = {'chua_chi_muc': 'chưa vào chỉ mục (vòng chỉ mục đang đọc dần)', 'khong_co_chu': 'không đọc được chữ', 'ban_hong': 'bản chép trên máy chủ hỏng hay mất',
-            'chu_bi_cat': 'chữ dài quá %d dòng, máy chỉ đọc phần đầu' % pb.TOI_DA_DONG}
+            'chu_bi_cat': 'chữ dài quá %d dòng, máy chỉ đọc phần đầu' % pb.TOI_DA_DONG,
+            'doc_mot_phan': 'chỉ đọc một phần (PDF dài hơn số trang máy chủ đọc, hay chữ quá dài): chưa kết luận thiếu hay đủ'}
 CAU_NX = ('Viết nhận xét điều hành: điều quan trọng nhất quản trị viên cần chú ý trong các vấn đề và thay đổi máy đã lập, và vì sao; ưu tiên vấn đề '
           'máy xác minh, nói rõ điều nào chỉ là nghi vấn.')
 _khoa, _khoa_nx = threading.Lock(), threading.Lock()
@@ -161,9 +162,10 @@ def lap(kho, db, now=None, bo=(), thay=None, dau=None):
         ds.append(d)
         if tt != 'mat':
             ly = ('ban_hong' if v['sha'] in hong else 'chua_chi_muc') if not rec else 'khong_co_chu' if not rec['so_dong'] else (
-                'chu_bi_cat' if rec['so_dong'] >= pb.TOI_DA_DONG else '')
+                'doc_mot_phan' if rec.get('mot_phan') else 'chu_bi_cat' if rec['so_dong'] >= pb.TOI_DA_DONG else '')
             if ly:
-                chua.append({'fid': ma, 'ten': d['ten'], 'n': v['n'], 'tong': v['tong'], 'ly_do': ly, 'chu_ly_do': CHUA_XET[ly]})
+                chua.append({'fid': ma, 'ten': d['ten'], 'n': v['n'], 'tong': v['tong'], 'ly_do': ly,
+                             'chu_ly_do': rec['mot_phan'] + ', chưa kết luận thiếu hay đủ' if ly == 'doc_mot_phan' else CHUA_XET[ly]})
     hien = [d for d in ds if d['tt'] != 'mat']
     theo = {d['fid']: d for d in ds}
 
@@ -174,7 +176,13 @@ def lap(kho, db, now=None, bo=(), thay=None, dau=None):
     # ---------- hợp đồng thiếu thông tin (các mục bắt buộc của phan_tich.HD_CAN, rút sẵn trong chỉ mục) ----------
     for d in hien:
         rec = d['rec']
-        if d['loai']['loai'] != 'Hợp đồng' or not rec or not rec['so_dong'] or rec['so_dong'] >= pb.TOI_DA_DONG:
+        if d['loai']['loai'] != 'Hợp đồng' or not rec or not rec['so_dong']:
+            continue
+        mp = rec.get('mot_phan') or ('Chỉ đọc một phần: %d dòng đầu' % pb.TOI_DA_DONG if rec['so_dong'] >= pb.TOI_DA_DONG else '')
+        if mp:                                  # phần chưa đọc có thể chứa các mục đó: không kết luận thiếu, nói rõ là chỉ đọc một phần
+            them('doc_mot_phan', 'xac_minh', 'thap',
+                 'Hợp đồng “%s” (%s): %s. Máy chưa kết luận hợp đồng thiếu hay đủ thông tin; phần chưa đọc cần người xem.' % (d['ten'], _chu_tt(d['tt']), mp),
+                 [_nguon(d, d['v'])], '%s:%s:mot-phan' % (d['fid'], chi_muc._khoa_ban(d['v'])), d['v']['thay'])
             continue
         hd = rec['hd']
         trong = [(ten, hd[kh][1]) for kh, ten, _s, _c in phan_tich.HD_CAN if (hd.get(kh) or ['khong_thay'])[0] == 'trong']

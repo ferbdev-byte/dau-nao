@@ -21,8 +21,9 @@ const HAM_THU_MUC = new Set(['getId', 'getName', 'isTrashed', 'getOwner', 'getFo
   'getAccess', 'addEditor', 'getSharingAccess', 'getEditors', 'getViewers', 'isShareableByEditors', 'setShareableByEditors',
   'searchFiles', 'getFiles', 'removeEditor', 'removeViewer']);
 const HAM_TEP = new Set(['getId', 'getName', 'isTrashed', 'getOwner', 'getSharingAccess', 'getEditors', 'getViewers',
-  'getMimeType', 'getDescription', 'makeCopy', 'setDescription']);
+  'getMimeType', 'getDescription', 'makeCopy', 'setDescription', 'getSize']);
 const LOI_TAT = 'application/vnd.google-apps.shortcut';
+const BIEU_MAU = 'application/vnd.google-apps.form';      // Drive giả không chép được loại này (như vài loại tệp Google thật)
 const HAM_DRIVE = new Set(['getFolderById', 'getFileById']);
 
 const CAM = [];
@@ -47,7 +48,7 @@ class DriveGia {
     const id = o.id || ('gia-' + (++this.so) + '-' + '0'.repeat(10));
     // chiaSe: người chỉnh sửa được chia sẻ lại (mặc định của Google là có).
     this.muc.set(id, { id, loai, ten, cha, rac: !!o.rac, chu: o.chu || ME, quyen: Object.assign({}, o.quyen || {}), link: o.link || 'PRIVATE',
-      chiaSe: o.chiaSe === undefined ? true : o.chiaSe, mime: o.mime || 'application/octet-stream', moTa: o.moTa || '' });
+      chiaSe: o.chiaSe === undefined ? true : o.chiaSe, mime: o.mime || 'application/octet-stream', moTa: o.moTa || '', co: o.co || 0 });
     return id;
   }
   thuMuc(ten, cha, o) { return this.them('thu', ten, cha, o); }
@@ -73,6 +74,7 @@ class DriveGia {
       getSharingAccess: () => m.link,
       getEditors: () => Object.keys(m.quyen).filter(e => m.quyen[e] === 'EDIT').map(nguoi),
       getViewers: () => Object.keys(m.quyen).filter(e => m.quyen[e] === 'VIEW' || m.quyen[e] === 'COMMENT').map(nguoi),
+      getSize: () => m.co,
     };
   }
   boc(m) {
@@ -84,7 +86,8 @@ class DriveGia {
         makeCopy: (ten, dich) => {
           const den = d.muc.get(dich.getId());
           assert.ok(den && den.loai === 'thu', 'chép vào chỗ không phải thư mục');
-          const id = d.tep(ten, den.id, { mime: m.mime });
+          if (m.mime === BIEU_MAU) throw new Error('This file type cannot be copied');
+          const id = d.tep(ten, den.id, { mime: m.mime, co: d.chepLech ? m.co + 1 : m.co });
           d.ghi.push(['chep', m.id, den.id]); d.banChep.add(id);
           if (d.keoGio) d.keoGio();
           return d.boc(d.muc.get(id));
@@ -264,7 +267,7 @@ function caiXong(d, o) {
   m.t = m.bang.getSheetByName('Nhân sự'); m.cd = m.bang.getSheetByName('Cài đặt');
   return m;
 }
-function batTuDong(m, phut) { m.cd.dat(1, 2, true); if (phut !== undefined) m.cd.dat(2, 2, phut); }
+function batTuDong(m, phut) { m.cd.dat(1, 2, true); m.cd.dat(3, 2, 4); if (phut !== undefined) m.cd.dat(2, 2, phut); }
 function sau(m, phut) { m.gio.bay += phut * 60000; m.ctx.chayDinhKy(); return m.t.lay(2, 4); }
 
 const BAI = [];
@@ -476,6 +479,9 @@ bai('caiDat: trang Nhân sự + dòng Cuong có mã, trang Cài đặt (tự đ�
   assert.ok(t.lay(2, 4).includes('Chưa có Gmail'));
   assert.strictEqual(Object.prototype.toString.call(t.lay(2, 5)), '[object Date]');
   assert.deepStrictEqual([cd.lay(1, 1), cd.lay(1, 2), cd.lay(2, 1), cd.lay(2, 2)], ['Tự động thực hiện', false, 'Chờ trước khi làm (phút)', 10]);
+  assert.deepStrictEqual([cd.lay(3, 1), cd.lay(3, 2)], ['Duyệt phiên bản script', '']);
+  assert.ok(cd.lay(3, 3).startsWith('Phiên bản 4 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 4 vào ô B3 để duyệt. Khi duyệt và bật Tự động thực hiện, ' +
+    'script sẽ: Nhân sự dòng 2 (Cuong): tạo Cuong/1_DangLam;'), cd.lay(3, 3));
   assert.deepStrictEqual(cd.kiemO, [[1, 2, 1]]);
   assert.deepStrictEqual(bang.kichHoat, [{ ham: 'chayDinhKy', phut: 10 }]);
   assert.strictEqual(khoa.nha, 1);
@@ -492,7 +498,7 @@ bai('caiDat chạy lại: không thêm dòng, trang, trình kích hoạt; giữ 
   assert.strictEqual(m.bang.kichHoat.length, 1);
   assert.strictEqual(m.bang.trang.length, 3);
   assert.strictEqual(m.bang.getSheetByName('Thu hồi').getLastRow(), 1);
-  assert.deepStrictEqual([m.cd.lay(1, 2), m.cd.lay(2, 2)], [true, 5]);
+  assert.deepStrictEqual([m.cd.lay(1, 2), m.cd.lay(2, 2), m.cd.lay(3, 2)], [true, 5, 4]);
 });
 
 bai('caiDat bằng tài khoản khác: dừng, không dựng gì', () => {
@@ -752,7 +758,7 @@ bai('Thu hồi thiếu hay gõ lại sai xác nhận, Gmail còn ở trang Nhân
     batTuDong(m, 0);
     dongTh(m, ...r);
     sau(m, 0); sau(m, 30);
-    assert.ok(ttTh(m).startsWith('LỖI: ') && ttTh(m).includes(mau) && ttTh(m).includes('Chưa thu hồi gì.'), r + ': ' + ttTh(m));
+    assert.ok(ttTh(m).startsWith('LỖI: ') && ttTh(m).includes(mau) && ttTh(m).includes('Lượt này không ghi gì lên Drive.'), r + ': ' + ttTh(m));
     assert.deepStrictEqual(d.ghi, [], r);
     assert.strictEqual(d.anh(), truoc, r);
   }
@@ -782,7 +788,8 @@ bai('Gmail có quyền trên 01 (thấy mọi bàn): LỖI, không gỡ ở thư
   assert.strictEqual(d.anh(), truoc);
 });
 
-bai('Thu hồi đủ điều kiện: chờ 10 phút, gỡ đúng quyền trên Cuong, chép 2 tệp của họ vào bản lưu công ty; tệp gốc giữ nguyên; lượt sau XONG, thôi đọc Drive', () => {
+bai('Thu hồi đủ điều kiện: chờ 10 phút, gỡ đúng quyền trên Cuong, chép 2 tệp của họ vào bản lưu công ty, kiểm cỡ; tệp gốc giữ nguyên; ' +
+  'báo ĐÃ CHÉP ĐỦ kèm giới hạn (tệp đã xoá trước, chủ tệp gốc), thôi đọc Drive', () => {
   const d = giongNghi();
   const m = thuHoiXong(d);
   batTuDong(m, 10);
@@ -793,8 +800,12 @@ bai('Thu hồi đủ điều kiện: chờ 10 phút, gỡ đúng quyền trên C
   sau(m, 9);
   assert.deepStrictEqual(d.ghi, []);
   sau(m, 1);
-  assert.ok(ttTh(m).startsWith('ĐÃ LÀM: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong; đã chép 2/2 tệp do ' + NGHI + ' sở hữu vào 01_LamViec_NhanSu/' +
-    LUU + '/Cuong - ' + NGHI + '.'), ttTh(m));
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong; đã chép 2/2 tệp do ' + NGHI +
+    ' sở hữu vào 01_LamViec_NhanSu/' + LUU + '/Cuong - ' + NGHI + '; ' + NGHI + ' không còn quyền trên Cuong; 2/2 tệp ' + NGHI +
+    ' còn sở hữu trong Cuong lúc kiểm đã có bản chép đúng cỡ'), ttTh(m));
+  for (const y of ['Có thể xoá dòng này.', 'Script chỉ thấy tệp còn trong bàn lúc kiểm', 'Chỉ tài liệu không còn trên Drive', 'Tệp gốc vẫn thuộc ' + NGHI,
+    'công ty chỉ có bản chép']) assert.ok(ttTh(m).includes(y), y + ': ' + ttTh(m));
+  assert.ok(!/bảo toàn|đã giữ đủ|toàn bộ dữ liệu/.test(ttTh(m)), ttTh(m));
   assert.strictEqual(d.ghi[0].join(':'), 'go:' + ID_CUONG + ':' + NGHI);
   assert.deepStrictEqual(d.ghi.map(g => g[0]).filter(k => k !== 'tao'), ['go', 'chep', 'mota', 'chep', 'mota']);
   assert.ok(d.ghi.filter(g => g[0] === 'go').every(g => g[1] === ID_CUONG), 'chỉ gỡ trên Cuong');
@@ -809,19 +820,16 @@ bai('Thu hồi đủ điều kiện: chờ 10 phút, gỡ đúng quyền trên C
   assert.strictEqual(l.chu, ME);
   assert.strictEqual(d.quyenCua(l, NGHI), 'NONE');
   assert.strictEqual(d.quyenCua(l, CUONG), 'NONE');
-  const n = d.ghi.length;
-  assert.ok(sau(m, 10) && ttTh(m).startsWith('XONG: ' + NGHI + ' không còn quyền trên Cuong; đã có bản lưu của 2 tệp do ' + NGHI + ' sở hữu'), ttTh(m));
-  assert.ok(ttTh(m).includes('Có thể xoá dòng này.'), ttTh(m));
-  const tim = d.tim;
+  const n = d.ghi.length, tim = d.tim, tt = ttTh(m);
   sau(m, 10); sau(m, 10);
   assert.strictEqual(d.ghi.length, n);
-  assert.strictEqual(d.tim, tim, 'dòng đã xong không đọc lại Drive');
-  assert.ok(ttTh(m).startsWith('XONG'), ttTh(m));
+  assert.strictEqual(d.tim, tim, 'dòng đã chép đủ không đọc lại Drive');
+  assert.strictEqual(ttTh(m), tt);
   assert.ok(m.t.lay(2, 4).startsWith('ĐỦ'), m.t.lay(2, 4));
   assert.ok(!m.t.lay(2, 4).includes('còn chia sẻ cho ' + NGHI), m.t.lay(2, 4));
 });
 
-bai('Hết giờ của lượt giữa lúc chép: ĐANG LÀM, lượt sau chép tiếp, không chép trùng', () => {
+bai('Hết giờ của lượt giữa lúc chép: ĐANG CHÉP, CHƯA ĐỦ; lượt sau chép tiếp, không chép trùng; đủ rồi mới báo ĐÃ CHÉP ĐỦ', () => {
   const d = giongNghi();
   const m = thuHoiXong(d);
   m.ctx.CAU_HINH.giayChep = 150;
@@ -829,13 +837,12 @@ bai('Hết giờ của lượt giữa lúc chép: ĐANG LÀM, lượt sau chép 
   batTuDong(m, 0);
   dongTh(m, 'Cuong', NGHI, NGHI);
   sau(m, 0);
-  assert.ok(ttTh(m).startsWith('ĐANG LÀM: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong; đã chép 1/2 tệp'), ttTh(m));
-  assert.ok(ttTh(m).includes('Còn 1 tệp, lượt sau chép tiếp.'), ttTh(m));
+  assert.ok(ttTh(m).startsWith('ĐANG CHÉP, CHƯA ĐỦ: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong; đã chép 1/2 tệp'), ttTh(m));
+  assert.ok(ttTh(m).includes('Còn 1 tệp chưa chép, lượt sau chép tiếp.') && !ttTh(m).includes('ĐÃ CHÉP ĐỦ'), ttTh(m));
   assert.strictEqual(banLuu(d).length, 1);
   sau(m, 10);
-  assert.ok(ttTh(m).startsWith('ĐÃ LÀM: đã chép 1/1 tệp'), ttTh(m));
-  sau(m, 10);
-  assert.ok(ttTh(m).startsWith('XONG'), ttTh(m));
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ: đã chép 1/1 tệp'), ttTh(m));
+  assert.ok(ttTh(m).includes('2/2 tệp ' + NGHI + ' còn sở hữu trong Cuong lúc kiểm đã có bản chép đúng cỡ'), ttTh(m));
   assert.deepStrictEqual(banLuu(d).map(x => x[2]), ['Bản lưu của tệp tep-bg-khacha-01', 'Bản lưu của tệp tep-hd-khachb-01']);
   assert.strictEqual(d.ghi.filter(g => g[0] === 'go').length, 1);
 });
@@ -846,28 +853,102 @@ bai('Người xem: gỡ bằng removeViewer; quyền trên bàn khác chỉ đư
   batTuDong(m, 0);
   dongTh(m, 'Cuong', NGHI, NGHI);
   sau(m, 0);
-  assert.ok(ttTh(m).startsWith('ĐÃ LÀM: đã gỡ quyền Người xem của ' + NGHI + ' trên Cuong.'), ttTh(m));
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người xem của ' + NGHI + ' trên Cuong; ' + NGHI +
+    ' không còn quyền trên Cuong; ' + NGHI + ' không sở hữu tệp nào còn trong Cuong lúc kiểm. Có thể xoá dòng này.'), ttTh(m));
   assert.ok(ttTh(m).includes(NGHI + ' còn quyền trên thư mục "NhanvienA"; dòng này chỉ thu hồi bàn Cuong.'), ttTh(m));
   assert.strictEqual(d.quyenCua(d.muc.get(ID_CUONG), NGHI), 'NONE');
   assert.strictEqual(d.muc.get('id-nhanviena').quyen[NGHI], 'EDIT');
   assert.deepStrictEqual(d.conTen(ID_01, LUU), []);
   assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'go'), [['go', ID_CUONG, NGHI]]);
+  const tt = ttTh(m);
   sau(m, 10);
-  assert.ok(ttTh(m).startsWith('XONG: ' + NGHI + ' không còn quyền trên Cuong; ' + NGHI + ' không sở hữu tệp nào trong Cuong.'), ttTh(m));
+  assert.strictEqual(ttTh(m), tt);
 });
 
-bai('Gmail đã không còn quyền và không có tệp: XONG ngay, trang Thu hồi không ghi gì', () => {
+bai('Gmail đã không còn quyền và không có tệp: báo ngay, trang Thu hồi không ghi gì', () => {
   const d = giongThat(), truoc = d.anh();
   const m = thuHoiXong(d);
   batTuDong(m, 0);
   dongTh(m, 'Cuong', NGHI, NGHI);
   sau(m, 0);
-  assert.ok(ttTh(m).startsWith('XONG'), ttTh(m));
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ' + NGHI + ' không còn quyền trên Cuong'), ttTh(m));
   // trang Nhân sự vẫn làm phần của nó trên Cuong (tạo ngăn, tắt chia sẻ lại); trang Thu hồi không gỡ, không chép, không tạo bản lưu
   assert.deepStrictEqual(d.ghi.filter(g => g[0] !== 'tao' && g[0] !== 'khoa'), []);
   assert.ok(d.ghi.every(g => g[1] === ID_CUONG || d.muc.get(g[1]).cha === ID_CUONG), JSON.stringify(d.ghi));
   assert.deepStrictEqual(d.conTen(ID_01, LUU), []);
   assert.ok(truoc);
+});
+
+bai('Có tệp không chép được hay bản chép lệch cỡ: ĐÃ THU HỒI QUYỀN, CHÉP THIẾU, nêu tên và lý do; không bao giờ báo đã chép đủ; lượt sau thử lại', () => {
+  for (const kieu of ['bieu-mau', 'lech']) {
+    const d = giongNghi(x => {
+      const ng = x.conTen(ID_CUONG, '1_DangLam')[0].id;
+      x.tep('Khao sat', ng, { id: 'tep-bieumau-0001', chu: NGHI, mime: kieu === 'bieu-mau' ? BIEU_MAU : 'application/pdf', co: 900 });
+    });
+    if (kieu === 'lech') d.chepLech = true;
+    const m = thuHoiXong(d);
+    batTuDong(m, 0);
+    dongTh(m, 'Cuong', NGHI, NGHI);
+    sau(m, 0);
+    const t = ttTh(m);
+    assert.ok(t.startsWith('ĐÃ THU HỒI QUYỀN, CHÉP THIẾU: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong; đã chép ' +
+      (kieu === 'lech' ? '0/3' : '2/3') + ' tệp'), kieu + ': ' + t);
+    assert.ok(t.includes(kieu === 'lech' ? '(bản chép 901 byte, tệp gốc 900 byte)' : '"Khao sat" (This file type cannot be copied)'), kieu + ': ' + t);
+    assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('Có thể xoá dòng này'), t);
+    assert.strictEqual(d.quyenCua(d.muc.get(ID_CUONG), NGHI), 'NONE');
+    const tim = d.tim;
+    sau(m, 10);                                                         // chưa đủ: lượt sau đọc lại Drive và thử lại
+    assert.ok(d.tim > tim, kieu);
+    assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI QUYỀN, CHÉP THIẾU'), kieu + ': ' + ttTh(m));
+    if (kieu === 'lech') assert.strictEqual(banLuu(d).length, 3, 'bản chép lệch cỡ mà tệp gốc chưa đổi: không chép lại mỗi lượt');
+    if (kieu === 'bieu-mau') {
+      d.muc.get('tep-bieumau-0001').mime = 'application/pdf';            // loại đó chép được rồi: lượt sau chép nốt, mới báo đủ
+      sau(m, 10);
+      assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ: đã chép 1/1 tệp'), ttTh(m));
+      assert.ok(ttTh(m).includes('3/3 tệp ' + NGHI), ttTh(m));
+    }
+  }
+});
+
+bai('Phiên bản mới chưa duyệt: tự động bật vẫn không ghi gì lên Drive (Nhân sự lẫn Thu hồi); trạng thái và Cài đặt!C3 nêu đúng việc sẽ làm', () => {
+  const d = giongNghi(), truoc = d.anh();
+  const m = thuHoiXong(d);
+  m.cd.dat(1, 2, true); m.cd.dat(2, 2, 0);                              // bật tự động, không chờ, nhưng không duyệt
+  m.t.dat(3, 1, 'BanMoi'); m.t.dat(3, 2, 'moi@gmail.com');
+  dongTh(m, 'Cuong', NGHI, NGHI);
+  for (const x of ['', 3, '3', 'có', true, '04', 4.5]) {
+    m.cd.dat(3, 2, x);
+    sau(m, 30);
+    assert.deepStrictEqual(d.ghi, [], String(x));
+    assert.ok(m.t.lay(3, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 4 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: tạo thư mục BanMoi'),
+      m.t.lay(3, 4));
+    assert.ok(ttTh(m).startsWith('CHỜ DUYỆT PHIÊN BẢN 4') && ttTh(m).includes('gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m));
+    const c3 = m.cd.lay(3, 3);
+    assert.ok(c3.startsWith('Phiên bản 4 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 4 vào ô B3 để duyệt. Khi duyệt, script sẽ: '), c3);
+    for (const y of ['Nhân sự dòng 3 (BanMoi): tạo thư mục BanMoi', 'cấp quyền Người chỉnh sửa cho moi@gmail.com',
+      'Thu hồi dòng 2 (Cuong, ' + NGHI + '): gỡ quyền Người chỉnh sửa', 'chép 2 tệp']) assert.ok(c3.includes(y), y + ': ' + c3);
+  }
+  assert.strictEqual(d.anh(), truoc);
+  m.cd.dat(3, 2, ' 4 ');                                                 // gõ đúng số phiên bản: lượt kế làm
+  sau(m, 10);
+  assert.ok(m.t.lay(3, 4).startsWith('ĐÃ LÀM: đã tạo BanMoi'), m.t.lay(3, 4));
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ'), ttTh(m));
+  assert.ok(m.cd.lay(3, 3).startsWith('Đã duyệt phiên bản 4.'), m.cd.lay(3, 3));
+});
+
+bai('Nâng từ bản cũ (Cài đặt chỉ có hai dòng, tự động đang bật): lượt đầu của bản mới thêm dòng duyệt, ô B3 để trống, không ghi gì lên Drive', () => {
+  const d = giongNghi(), truoc = d.anh();
+  const bang = new BangGia();
+  const m = moi(d, { bang });
+  const t = bang.trang[0];
+  t.setName('Nhân sự'); t.getRange(1, 1, 1, 6).setValues([COT]); t.getRange(2, 1, 1, 3).setValues([['BanMoi', 'moi@gmail.com', '']]);
+  const cd = bang.insertSheet('Cài đặt');
+  cd.getRange(1, 1, 2, 3).setValues([['Tự động thực hiện', true, 'cũ'], ['Chờ trước khi làm (phút)', 0, 'cũ']]);
+  m.ctx.chayDinhKy(); m.gio.bay += 3600000; m.ctx.chayDinhKy();
+  assert.deepStrictEqual([cd.lay(3, 1), cd.lay(3, 2)], ['Duyệt phiên bản script', '']);
+  assert.ok(t.lay(2, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 4'), t.lay(2, 4));
+  assert.deepStrictEqual(d.ghi, []);
+  assert.strictEqual(d.anh(), truoc);
 });
 
 bai('Tên bàn trùng thư mục lưu trữ: trang Nhân sự báo LỖI, không tạo', () => {
@@ -892,7 +973,9 @@ bai('Mã script: ghi Drive chỉ bằng createFolder, setShareableByEditors(fals
   assert.strictEqual(dem(ma, 'goQuyen_('), 2);
   assert.strictEqual(dem(ham('lamThuHoi_'), 'goQuyen_('), 1);
   for (const c of ['.makeCopy(', '.setDescription(']) { assert.strictEqual(dem(ma, c), 1, c); assert.strictEqual(dem(ham('lamThuHoi_'), c), 1, c); }
-  assert.ok(/var ban = t\.tep\.makeCopy\([^;]*\);\s*ban\.setDescription\(/.test(ham('lamThuHoi_')), 'mô tả chỉ ghi lên bản vừa chép');
+  assert.ok(/var ban = t\.tep\.makeCopy\([^;]*\);\s*ban\.setDescription\([^;]*\);\s*var co = ban\.getSize\(\);/.test(ham('lamThuHoi_')),
+    'mô tả chỉ ghi lên bản vừa chép, rồi kiểm cỡ bản đó');
+  assert.ok(/phienBan: 4,/.test(ma) && /kq\.duyet = /.test(ham('docCaiDat_')), 'có chốt duyệt phiên bản');
   assert.strictEqual(dem(ma, 'lamThuHoi_('), 2);
   assert.deepStrictEqual([...new Set(ma.match(/setShareableByEditors\([^)]*\)/g))], ['setShareableByEditors(false)']);
   assert.deepStrictEqual(ma.match(/\.searchFiles\([^)]*\)/g), [`.searchFiles("'" + email + "' in owners and trashed = false")`]);

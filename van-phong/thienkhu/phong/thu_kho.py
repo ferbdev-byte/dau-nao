@@ -309,6 +309,7 @@ class ThuKho(Phong):
     HAN_KIEM = 3600          # lệnh kiểm toàn bộ khi thử khôi phục
     QUA_HAN = 26 * 3600      # lịch hằng đêm: quá 26 giờ chưa có lượt đạt là quá hạn
     KIEM_NOI = 24 * 3600     # hỏi Drive một lần mỗi ngày để biết kết nối còn sống
+    CHUAN_BI_LAN, CHUAN_BI_CACH = 3, 3600      # tự chuẩn bị: mỗi bước thử tối đa 3 lần, cách nhau một giờ
     GIU_LAN, GIU_THU = 60, 20
     # tệp thử khôi phục, theo đường dẫn trong kho: tệp kiểm tra phòng tự ghi trước mỗi lượt (so với mã băm lúc sao lưu), và điều lệ (không nhạy cảm)
     MAU = ('_DAU-NAO/Nhat-ky/kiem-sao-luu.txt', 'DIEU-LE.md')
@@ -316,7 +317,8 @@ class ThuKho(Phong):
 
     def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None, gio=(22, 0), so=None, bo_qua_cloud=(),
                  chay_chep=None, con_song=None, noi_thu=None, remote_ma='', co_remote=None, oauth=None, ten_cong_ty='',
-                 ds_remote=None, chay_ra=None, nhay_cam=None, he_thong=(), truoc=None, lac=None, remote_khac=(), thu_muc_ma='BaoLong-MaHoa'):
+                 ds_remote=None, chay_ra=None, nhay_cam=None, he_thong=(), truoc=None, lac=None, remote_khac=(), thu_muc_ma='BaoLong-MaHoa',
+                 tu_chuan_bi=False):
         self.kho, self.dich, self.nhat_ky, self.remote = kho, dich, nhat_ky, remote
         self.loc, self.loc_cloud = luat(bo_qua), luat(bo_qua_cloud) + luat(bo_qua)    # nơi nhận cloud bỏ thêm những gì không được lên mạng
         self.chay, self.bao, self.nhan, self.bao_loi = chay, bao, nhan, bao_loi
@@ -342,12 +344,14 @@ class ThuKho(Phong):
         # truoc() → chữ: việc làm ngay trước mỗi lượt chép (chụp sổ mục lục). lac() → [{'duong', 'loai'}]: tệp cấu hình rclone nằm sai chỗ
         self.ds_remote, self.nhay_cam, self.he_thong, self.truoc, self.lac = ds_remote, nhay_cam, tuple(he_thong), truoc, lac
         self.remote_khac, self.thu_muc_ma = tuple(remote_khac), thu_muc_ma
+        self.tu_chuan_bi = tu_chuan_bi     # tự chuẩn bị Google Drive: lượt đầu, thử khôi phục, bật tự động (buoc_chuan_bi)
         self._so_khoa, self._dau_khoa, self._ngoai = threading.Lock(), threading.Lock(), False
         self.so = self._doc_so()
 
     # ---------- sổ ----------
     def _doc_so(self):
-        so = {'v': 1, 'tu_dong': False, 'lan': [], 'thu': [], 'noi_voi': '', 'noi_luc': 0.0, 'truy_cap_ok': 0.0, 'noi_kiem': {}}
+        so = {'v': 1, 'tu_dong': False, 'lan': [], 'thu': [], 'noi_voi': '', 'noi_luc': 0.0, 'truy_cap_ok': 0.0, 'noi_kiem': {},
+              'tat_tay': False, 'chuan_bi': {}}    # tat_tay: người điều hành đã tự tắt sao lưu tự động; chuan_bi: bước tự chuẩn bị, số lần, lúc
         if self.so_tep:
             try:
                 with open(self.so_tep, encoding='utf-8') as f:
@@ -597,8 +601,10 @@ class ThuKho(Phong):
                 if k == 'ngoai':
                     chua = 'chưa cắm ổ nhãn SAOLUU'
                 elif tt.get('ma_tt') == 'thieu':
-                    chua = ('đã nối nhưng chưa có khoá mã hoá (remote %s) nên chưa chép gì lên: người điều hành chạy cong-cu\\khoa-sao-luu.py tao '
-                            'trong cửa sổ cmd thường trên máy host' % self.remote_ma)
+                    chua = ('đã nối nhưng chưa có khoá mã hoá (remote %s) nên chưa chép gì lên: người điều hành bấm đúp '
+                            'cong-cu\\Tao-khoa-sao-luu.cmd trên máy host (hay chạy cong-cu\\khoa-sao-luu.py tao trong cửa sổ cmd thường)%s'
+                            % (self.remote_ma, '; có khoá rồi thì phòng tự chép lượt đầu, thử khôi phục, và chỉ bật sao lưu tự động khi thử '
+                                               'khôi phục đạt' if self.tu_chuan_bi else ''))
                 elif tt.get('ma_tt') == 'sai-loai':
                     chua = 'đã nối nhưng remote %s không phải loại crypt nên không chép gì lên' % self.remote_ma
                 else:
@@ -627,8 +633,8 @@ class ThuKho(Phong):
         elif tt.get('tu_dong'):
             ct.append('Sao lưu tự động đang bật, nhưng chưa nơi nhận nào đang nối đã thử khôi phục đạt.')
         else:
-            ct.append('Sao lưu tự động lúc %s đang tắt: %s.' % (gio_chu(self.gio), 'bấm Bật sao lưu tự động' if any(d['thu_dat'] for d in dich.values())
-                                                                else 'bật được sau khi thử khôi phục đạt'))
+            ct.append('Sao lưu tự động lúc %s đang tắt: %s.' % (gio_chu(self.gio), self._chu_chuan_bi(tt) or (
+                'bấm Bật sao lưu tự động' if any(d['thu_dat'] for d in dich.values()) else 'bật được sau khi thử khôi phục đạt')))
         if tt.get('goc') and tt.get('noi_voi') == 'chung':
             ct.append('Google Drive đang nối qua ứng dụng chung của rclone, sắp bị ngừng: nên nối lại bằng ứng dụng Google riêng của công ty.')
         for x in tt.get('lac') or []:
@@ -636,13 +642,64 @@ class ThuKho(Phong):
         ct.append('Bản cũ của file bị sửa nằm trong Kho-cu. Không bao giờ xoá gì. Nhật ký: C:\\rclone\\backup.log.')
         return {'st': st, 'off': False, 'text': chu, 'detail': ' '.join(ct)}
 
+    def _chu_chuan_bi(self, tt):
+        """Một câu về việc tự chuẩn bị Google Drive cho thẻ, khi sao lưu tự động còn tắt. '' khi không có gì để nói."""
+        if self.so.get('tat_tay') and any(d.get('thu_dat') for d in (tt.get('dich') or {}).values()):
+            return 'người điều hành đã tắt, phòng không tự bật lại; bấm Bật sao lưu tự động khi muốn'
+        b = self.buoc_chuan_bi(tt)
+        if b not in ('sao-luu', 'thu-khoi-phuc'):
+            return ''
+        viec = 'chép lượt đầu lên Google Drive' if b == 'sao-luu' else 'thử khôi phục từ Google Drive'
+        cb = self.so.get('chuan_bi') or {}
+        if cb.get('buoc') == b and cb.get('lan', 0) >= self.CHUAN_BI_LAN:
+            return 'phòng đã tự %s %d lần không đạt nên dừng, chờ người điều hành xem lỗi rồi bấm %s' % (
+                viec, cb['lan'], 'Sao lưu ngay' if b == 'sao-luu' else 'Thử khôi phục')
+        return 'phòng đang tự chuẩn bị (%s), chỉ bật sao lưu tự động khi thử khôi phục từ Google Drive đạt' % viec
+
+    def buoc_chuan_bi(self, tt):
+        """Bước tự chuẩn bị kế tiếp cho Google Drive: 'sao-luu' (lượt đầu), 'thu-khoi-phuc', 'bat-tu-dong', hay '' khi không còn gì để tự làm.
+        Chỉ khi nơi nhận đã được người điều hành chọn và khoá đã tạo: Drive đã nối (tài khoản do người điều hành đăng nhập) và có remote mã hoá.
+        Sao lưu tự động chỉ bật sau lần thử khôi phục từ Drive đạt; người điều hành đã tự tắt thì không tự bật lại. Không tự làm gì với ổ ngoài
+        (bản trên ổ ngoài không mã hoá: người điều hành tự quyết). Sao lưu tự động đang bật mà Drive chưa thử khôi phục đạt (vừa nối lại Drive)
+        thì lịch đêm chưa chép lên Drive: phòng cũng tự thử khôi phục cho Drive vào lại lịch."""
+        d = (tt.get('dich') or {}).get('cloud')
+        if not self.tu_chuan_bi or not tt.get('cloud') or not d or tt.get('running') or tt.get('ban_ro') or self.so.get('tat_tay'):
+            return ''
+        if d.get('thu_dat'):
+            return '' if self.so['tu_dong'] else 'bat-tu-dong'
+        return 'thu-khoi-phuc' if d.get('ok') else 'sao-luu'
+
+    def _chuan_bi(self, tt, now):
+        """Lệnh tự chuẩn bị đến lượt. Mỗi bước thử tối đa CHUAN_BI_LAN lần, cách nhau CHUAN_BI_CACH giây; quá số lần thì dừng chờ người điều hành.
+        Drive thử khôi phục đạt thì đếm lại từ đầu cho lần chuẩn bị sau (nối lại Drive)."""
+        if ((tt.get('dich') or {}).get('cloud') or {}).get('thu_dat') and self.so.get('chuan_bi'):
+            with self._so_khoa:
+                self.so['chuan_bi'] = {}
+                self._ghi_so()
+        b = self.buoc_chuan_bi(tt)
+        if b == 'bat-tu-dong':
+            return ['chuan-bi-bat-tu-dong']
+        if not b:
+            return []
+        cb = dict(self.so.get('chuan_bi') or {})
+        if cb.get('buoc') != b:
+            cb = {'buoc': b, 'lan': 0, 'luc': 0}
+        if cb.get('lan', 0) >= self.CHUAN_BI_LAN or now - float(cb.get('luc') or 0) < self.CHUAN_BI_CACH:
+            return []
+        with self._so_khoa:
+            self.so['chuan_bi'] = {'buoc': b, 'lan': cb.get('lan', 0) + 1, 'luc': now}
+            self._ghi_so()
+        return ['chuan-bi-' + b]
+
     def hen(self, tt, now):
-        """Sao lưu tự động: một lần mỗi ngày, trong năm phút đầu của giờ đã đặt, khi người điều hành đã bật và có nơi nhận đã thử khôi phục đạt."""
+        """Tự chuẩn bị Google Drive (buoc_chuan_bi), và sao lưu tự động: một lần mỗi ngày, trong năm phút đầu của giờ đã đặt, khi sao lưu tự
+        động đang bật và có nơi nhận đã thử khôi phục đạt."""
+        ds = self._chuan_bi(tt, now)
         d = datetime.datetime.fromtimestamp(now)
         if not self.gio <= (d.hour, d.minute) < (self.gio[0], self.gio[1] + 5) or self._tu_dong == d.date():
-            return []
+            return ds
         self._tu_dong = d.date()
-        return ['sao-luu-tu-dong'] if any(x.get('lich') for x in (tt.get('dich') or {}).values()) else []
+        return ds + (['sao-luu-tu-dong'] if any(x.get('lich') for x in (tt.get('dich') or {}).values()) else [])
 
     def lenh(self, tt):
         ds = [('sao-luu', 'Sao lưu ngay')]
@@ -658,8 +715,16 @@ class ThuKho(Phong):
 
     def lam(self, lenh, tt, gia_tri=''):
         lam = {'sao-luu': self.sao_luu, 'noi-drive': self.noi_drive, 'ngat-drive': self.ngat_drive, 'sao-luu-tu-dong': lambda: self.sao_luu(True),
-               'thu-khoi-phuc': self.thu_khoi_phuc, 'bat-tu-dong': lambda: self.dat_tu_dong(True), 'tat-tu-dong': lambda: self.dat_tu_dong(False)}.get(lenh)
+               'thu-khoi-phuc': self.thu_khoi_phuc, 'bat-tu-dong': lambda: self.dat_tu_dong(True), 'tat-tu-dong': lambda: self.dat_tu_dong(False),
+               'chuan-bi-sao-luu': lambda: self._tu_lam('chép lượt đầu', self.sao_luu(chi='cloud')),
+               'chuan-bi-thu-khoi-phuc': lambda: self._tu_lam('thử khôi phục', self.thu_khoi_phuc('cloud')),
+               'chuan-bi-bat-tu-dong': lambda: self.dat_tu_dong(True, may=True)}.get(lenh)
         return lam() if lam else Phong.lam(self, lenh, tt)
+
+    def _tu_lam(self, viec, kq):
+        self.bao('backup', 'Phòng Sao Lưu tự chuẩn bị Google Drive, %s (lần %d/%d): %s' % (
+            viec, (self.so.get('chuan_bi') or {}).get('lan', 0), self.CHUAN_BI_LAN, kq.get('msg') or kq.get('error') or ''))
+        return kq
 
     # ---------- nối, ngắt và hỏi thăm Google Drive ----------
     def noi_drive(self):
@@ -842,7 +907,8 @@ class ThuKho(Phong):
         except OSError:
             return ''
 
-    def sao_luu(self, auto=False):
+    def sao_luu(self, auto=False, chi=None):
+        """chi: chỉ chép ra một nơi nhận (tự chuẩn bị chỉ chép lên Google Drive, không ra ổ ngoài)."""
         rc, goc, ext = self.dich()
         self._remotes = self._doc_remote() if rc else {}
         cloud = self._cloud_dung(goc)
@@ -853,7 +919,9 @@ class ThuKho(Phong):
                 return {'error': 'Đã nối Google Drive nhưng chưa có khoá mã hoá (remote %s loại crypt), nên không chép gì lên Drive. '
                                  'Tạo khoá: cong-cu\\khoa-sao-luu.py tao (docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá).' % self.remote_ma}
             return {'error': 'Chưa có nơi nhận bản sao lưu: chưa nối Google Drive và chưa cắm ổ ngoài có nhãn SAOLUU. Xem docs\\HUONG-DAN-SAO-LUU.md.'}
-        viec = self._viec(cloud, ext)
+        viec = [v for v in self._viec(cloud, ext) if not chi or v[0] == chi]
+        if not viec:
+            return {'error': 'Chưa dùng được %s để chép.' % NHAN.get(chi, chi)}
         if auto:        # lịch hằng đêm chỉ chép ra nơi nhận đã thử khôi phục đạt, và chỉ khi người điều hành đã bật
             viec = [v for v in viec if self.so['tu_dong'] and self.thu_dat(v[0])]
             if not viec:
@@ -1080,13 +1148,26 @@ class ThuKho(Phong):
         if not dat:
             self.nhan(chu)
 
-    def dat_tu_dong(self, bat):
-        """Bật hay tắt sao lưu tự động hằng đêm. Chỉ bật được khi đã có lần thử khôi phục đạt."""
+    def dat_tu_dong(self, bat, may=False):
+        """Bật hay tắt sao lưu tự động hằng đêm. Chỉ bật được khi đã có lần thử khôi phục đạt. may: phòng tự bật khi tự chuẩn bị xong
+        (thử khôi phục từ Google Drive đạt); người điều hành tự tắt thì phòng không tự bật lại."""
         if bat and not any(self.thu_dat(k) for k in NHAN):
             return {'error': 'Chưa có lần thử khôi phục nào đạt. Sao lưu ngay, thử khôi phục cho đạt rồi mới bật sao lưu tự động.'}
+        if may and (not bat or self.so.get('tat_tay')):
+            return {'error': 'Người điều hành đã tắt sao lưu tự động: phòng không tự bật lại.'}
+        if may and not self.thu_dat('cloud'):
+            return {'error': 'Chưa thử khôi phục từ Google Drive đạt: phòng không tự bật sao lưu tự động.'}
         with self._so_khoa:
             self.so['tu_dong'] = bool(bat)
+            if not may:
+                self.so['tat_tay'] = not bat
             self._ghi_so()
+        if may:
+            chu = ('Phòng Sao Lưu đã tự bật sao lưu tự động lúc %s hằng đêm: thử khôi phục từ Google Drive đạt. Tắt được ở toà Sao Lưu.'
+                   % gio_chu(self.gio))
+            self.bao('backup', chu)
+            self.nhan(chu)
+            return {'msg': chu}
         self.bao('backup', 'Người điều hành %s sao lưu tự động lúc %s' % ('bật' if bat else 'tắt', gio_chu(self.gio)))
         return {'msg': ('Đã bật sao lưu tự động lúc %s hằng đêm cho nơi nhận đã thử khôi phục đạt.' if bat else 'Đã tắt sao lưu tự động lúc %s.') % gio_chu(self.gio)}
 

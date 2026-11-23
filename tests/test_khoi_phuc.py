@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Lấy lại một phiên bản tài liệu Drive máy chủ đã giữ (thienkhu/khoi_phuc.py; trang AI tài liệu → Lịch sử → Lấy bản này ra): bản cũ và tài liệu
-đã mất khỏi Drive vẫn lấy ra được, đúng SHA-256 sổ phiên bản, ra thư mục mới ngoài kho, không ghi đè, không đổi kho hay sổ; bản chép hỏng thì
-không đưa ra; chỉ quản trị viên. Drive mô phỏng như test_bao_cao_dh; không gọi Claude, mạng hay Google.
+đã mất khỏi Drive vẫn lấy ra được, đúng SHA-256 sổ phiên bản, ra thư mục mới trong Luu-tru\\_Khoi-phuc (đi cùng sao lưu, sổ mục lục không quét),
+chỉ tài khoản chạy máy chủ và quản trị máy mở được, không ghi đè, không đổi kho hay sổ; bản chép hỏng thì không đưa ra; chỉ quản trị viên. Drive mô phỏng như test_bao_cao_dh; không gọi Claude, mạng hay Google.
 Chạy riêng: python van-phong/test_server.py test_khoi_phuc"""
+import re
+import subprocess
 import tempfile
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
@@ -111,6 +113,42 @@ class KhoiPhucTrang(_KhoiPhuc):
             t = f.read()
         for y in ("viec:'lay_ban'", "'Lấy bản này ra'", "target:'khoi-phuc'", 'máy chủ không ghi gì lên Drive'):
             self.assertIn(y, t)
-        kho, mac = self.cu[0], self.cu[2]                       # chỗ mặc định: cạnh kho, không nằm trong kho
-        self.assertEqual(mac, os.path.normpath(kho) + '-khoi-phuc')
-        self.assertFalse(os.path.normcase(mac).startswith(os.path.normcase(os.path.join(kho, ''))))
+        kho, mac = self.cu[0], self.cu[2]                       # chỗ mặc định: trong kho, vùng Luu-tru đi cùng sao lưu mã hoá
+        self.assertEqual(mac, os.path.join(kho, 'Luu-tru', '_Khoi-phuc'))
+        self.assertIn('_Khoi-phuc', srv.SKIP_DIRS)
+
+    def test_thu_muc_khoi_phuc_duoc_khoa_va_di_cung_sao_luu(self):
+        dich = os.path.join(self.kho, 'Luu-tru', '_Khoi-phuc')
+        r = khoi_phuc.lay_ban(self.kho, self.db, G['hdX'], 1, dich)
+        self.assertNotIn('loi', r, r)
+        if os.name == 'nt':                                      # chỉ còn SYSTEM, Administrators và đúng tài khoản đang chạy
+            ra = subprocess.run(['icacls', dich], stdout=subprocess.PIPE).stdout.decode('utf-8', 'replace')
+            for cam in ('\\Users:', 'Authenticated Users', 'Everyone'):
+                self.assertNotIn(cam, ra)
+            self.assertIn(os.environ['USERNAME'] + ':(OI)(CI)(F)', ra)
+            self.assertNotIn('(I)', ra.split('\n')[0])                 # không kế thừa quyền của ổ đĩa
+        else:
+            self.assertEqual(os.stat(dich).st_mode & 0o077, 0)
+        tai_lieu.quet(self.kho, self.db)                          # sổ mục lục không đưa bản lấy ra vào tìm kiếm
+        c = tai_lieu.mo(self.db)
+        self.assertEqual([d for (d,) in c.execute('SELECT duong FROM tl') if '_Khoi-phuc' in d], [])
+        c.close()
+
+        def loai(p, mau):                                         # luật lọc kiểu rclone: ** mọi tầng, * trong một tầng, / đầu là gốc kho
+            mau = mau.split(' ', 1)[1] if mau.startswith(('+ ', '- ')) else mau
+            rx = re.escape(mau).replace(r'\*\*', '.*').replace(r'\*', '[^/]*')
+            return re.search(('^' if mau.startswith('/') else '(^|/)') + rx.lstrip('/') + '$', p.lstrip('/')) is not None
+        p = '/Luu-tru/_Khoi-phuc/2026-11-23_101500 Fabc v1/HD_ThepViet.docx'
+        for mau in srv.BK_LOC + srv.BK_LOC_CLOUD:
+            self.assertFalse(not mau.startswith('+ ') and loai(p, mau), mau)   # không luật sao lưu nào bỏ thư mục này
+
+    @unittest.skipUnless(os.name == 'nt', 'quyền NTFS chỉ có trên Windows')
+    def test_khoa_quyen_khong_thanh_thi_khong_chep_ra(self):
+        """icacls không đặt được quyền (bỏ qua lặng lẽ) thì đọc lại thấy thư mục vẫn kế thừa quyền ổ đĩa: không chép tài liệu ra đó."""
+        cu = khoi_phuc._KHOA_PS
+        self.addCleanup(setattr, khoi_phuc, '_KHOA_PS', cu)
+        khoi_phuc._KHOA_PS = ';'.join(x for x in cu.split(';') if 'icacls' not in x)
+        dich = os.path.join(self.kho, 'Luu-tru', '_Khoi-phuc-thu')
+        r = khoi_phuc.lay_ban(self.kho, self.db, G['hdX'], 1, dich)
+        self.assertIn('Không khoá được quyền truy cập', r.get('loi', ''))
+        self.assertEqual(os.listdir(dich), [])
