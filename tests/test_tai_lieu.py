@@ -343,11 +343,12 @@ class KhoTaiLieuSach(unittest.TestCase):
 
     def test_pdf_khong_co_lop_chu_duoc_ocr_nhieu_trang_va_so_cu_doc_lai(self):
         from thienkhu import ocr
-        cu = (ocr.co, ocr.doc)
-        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'doc', cu[1])))
+        cu = (ocr.co, ocr.doc, ocr.doc_kem)
+        self.addCleanup(lambda: (setattr(ocr, 'co', cu[0]), setattr(ocr, 'doc', cu[1]), setattr(ocr, 'doc_kem', cu[2])))
         goi = []
         ocr.co = lambda: True
-        ocr.doc = lambda p, trang=3: (goi.append((os.path.basename(p), trang)) or 'HỢP ĐỒNG scan số HD-0909 trang cuối điều khoản thanh toán')
+        ocr.doc_kem = lambda p, trang=3: (goi.append((os.path.basename(p), trang)) or ('HỢP ĐỒNG scan số HD-0909 trang cuối điều khoản thanh toán', trang))
+        ocr.doc = lambda p, trang=3: ocr.doc_kem(p, trang)[0]       # sổ đọc PDF qua doc_kem (biết số trang đã đọc), ảnh qua doc
         p = os.path.join(self.kho, 'Chung', 'HD scan.pdf')
         try:                                                                  # PDF thật, một trang trắng: không có lớp chữ như bản scan
             import pypdf

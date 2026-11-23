@@ -4,11 +4,13 @@ hay bị chuyển đi (trang AI tài liệu → Lịch sử → Lấy bản này
 
 Dựng trên phần đã có, không làm lại: sổ phiên bản theo File ID (thienkhu/phien_ban.py; tài liệu đã mất khỏi Drive vẫn còn trong sổ) và cách tìm
 tài liệu, xét quyền của trang AI tài liệu (khai_thac._tim). Chỉ lấy phiên bản có bản chép còn nguyên (SHA-256 khớp sổ). Mỗi lần lấy chép ra một
-thư mục mới trong dich (ngoài kho: sổ mục lục không quét, sao lưu không chép), đặt lại tên tài liệu. Không ghi đè gì, không sửa sổ phiên bản hay
-bản chép, không gọi Drive: máy chủ vẫn chỉ đọc Drive, người điều hành tự kéo tệp lên lại."""
+thư mục mới trong dich (máy chủ đặt ở Luu-tru\\_Khoi-phuc: sao lưu mã hoá chép cùng kho, sổ mục lục không quét), đặt lại tên tài liệu.
+Thư mục dich chỉ tài khoản đang chạy máy chủ, SYSTEM và nhóm Administrators mở được (bao_ve); không khoá được thì không chép ra.
+Không ghi đè gì, không sửa sổ phiên bản hay bản chép, không gọi Drive: máy chủ vẫn chỉ đọc Drive, người điều hành tự kéo tệp lên lại."""
 import os
 import re
 import shutil
+import subprocess
 import time
 
 from . import khai_thac, phien_ban as pb, tri_thuc as tri
@@ -30,6 +32,34 @@ def ten_an_toan(ten, duoi=''):
     return goc + d
 
 
+# Đặt lại toàn bộ quyền của thư mục bằng icacls (không cần quyền quản trị): bỏ mọi mục đang có (/reset), bỏ kế thừa từ ổ đĩa, rồi chỉ cấp đúng ba
+# mục; in ra SID người chạy và SID của các mục còn lại để đối chiếu.
+_KHOA_PS = (
+    "$p=$env:THU_MUC; $u=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; "
+    "icacls.exe $p /reset /q | Out-Null; "
+    "icacls.exe $p /inheritance:r /grant:r ('*'+$u+':(OI)(CI)F') '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' /q | Out-Null; "
+    "'TOI ' + $u; (Get-Acl -LiteralPath $p).Access | ForEach-Object { 'CO ' + $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value }")
+
+
+def bao_ve(thu_muc):
+    """Chỉ tài khoản đang chạy máy chủ, SYSTEM và Administrators mở được thu_muc và mọi thứ bên trong: đặt lại toàn bộ quyền, bỏ kế thừa từ ổ đĩa
+    (trên ổ C, mọi tài khoản trên máy được đọc), không giữ mục cũ nào. Trả về True khi đã đặt và đọc lại thấy đúng ba mục đó."""
+    os.makedirs(thu_muc, exist_ok=True)
+    if os.name != 'nt':
+        os.chmod(thu_muc, 0o700)
+        return (os.stat(thu_muc).st_mode & 0o077) == 0
+    try:
+        r = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', _KHOA_PS], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, timeout=60, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+                           env=dict(os.environ, THU_MUC=os.path.abspath(thu_muc)))
+    except (OSError, subprocess.SubprocessError):
+        return False
+    dong = r.stdout.decode('ascii', 'replace').split()
+    toi = dong[dong.index('TOI') + 1] if 'TOI' in dong and dong.index('TOI') + 1 < len(dong) else ''
+    co = {dong[i + 1] for i, x in enumerate(dong[:-1]) if x == 'CO'}
+    return r.returncode == 0 and toi.startswith('S-1-5-') and co == {toi, 'S-1-5-18', 'S-1-5-32-544'}
+
+
 def lay_ban(kho, db, fid, n, dich, now=None, nguoi=None):
     """Chép phiên bản n của tài liệu fid ra dich\\<ngày giờ> <10 ký tự đầu File ID> v<n>\\<tên tài liệu>.
     Trả về {'duong', 'thu_muc', 'ten', 'msg'}, hay {'loi'} khi không có, không được đọc, hay bản chép trên máy chủ hỏng."""
@@ -48,6 +78,8 @@ def lay_ban(kho, db, fid, n, dich, now=None, nguoi=None):
     if not pb.ban_dung(kho, v):
         return {'loi': 'Bản chép phiên bản %d/%d trên máy chủ hỏng hay mất (lệch SHA-256 sổ phiên bản) nên không lấy ra được.' % (v['n'], v['tong'])}
     ten = ten_an_toan(tri._ten(v['o'][-1], v, row), os.path.splitext(v['tep'])[1])
+    if not bao_ve(dich):
+        return {'loi': 'Không khoá được quyền truy cập thư mục %s (chỉ tài khoản chạy máy chủ và quản trị máy được mở) nên không chép tài liệu ra.' % dich}
     now = time.time() if now is None else now
     goc = os.path.join(dich, '%s %s v%d' % (time.strftime('%Y-%m-%d_%H%M%S', time.localtime(now)), fid[:10], v['n']))
     thu, i = goc, 1

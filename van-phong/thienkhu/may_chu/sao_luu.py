@@ -230,7 +230,8 @@ THU_KHO = ThuKho(KHO, dich=lambda: backup_targets(), nhat_ky=RCLONE_LOG, remote=
                  noi_thu=os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'thu-khoi-phuc'), remote_ma=REMOTE_MA, ds_remote=lambda: ds_remote(),
                  oauth=lambda: google_oauth_tt(), ten_cong_ty=TEN_CONG_TY, chay_ra=lambda lenh, het_gio: _chay_rclone_ra(lenh, het_gio),
                  nhay_cam=lambda ten: sensitive(ten), he_thong=SENS_HE_THONG, truoc=lambda: truoc_chep(), lac=lambda: cau_hinh_lac(),
-                 remote_khac=(REMOTE_TL,), thu_muc_ma=THU_MUC_MA)
+                 remote_khac=(REMOTE_TL,), thu_muc_ma=THU_MUC_MA,
+                 tu_chuan_bi=True)       # Drive đã nối và có khoá thì tự chép lượt đầu, thử khôi phục, đạt mới bật tự động (không đụng ổ ngoài)
 backing = THU_KHO.khoa
 
 

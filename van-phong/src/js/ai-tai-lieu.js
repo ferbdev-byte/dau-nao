@@ -35,15 +35,17 @@ async function aiDanhMuc(){
   $('ai-dem').textContent=(j.tong||0)+' tài liệu'+(j.tong>aiDs.length?', hiện '+aiDs.length+' tài liệu có hoạt động gần nhất':'');aiVeDs();
 }
 function aiVeDs(){
-  const ds=$('ai-ds'),loc=norm($('ai-loc').value||''),ra=[];
+  const ds=$('ai-ds'),loc=norm($('ai-loc').value||''),chiMat=!!($('ai-mat')&&$('ai-mat').checked),ra=[];
   for(const x of aiDs){
+    if(chiMat&&x.trang_thai!=='mat')continue;
     if(loc&&norm([x.ten,x.noi,x.chu_tt,x.loai].join(' ')).indexOf(loc)<0)continue;
     const li=aiEl('li'),lb=aiEl('label'),o=aiEl('input'),c=aiEl('span');
     o.type='checkbox';o.dataset.chon=x.fid;o.checked=aiChon.indexOf(x.fid)>=0;o.setAttribute('aria-label','Chọn '+x.ten+' để so sánh');
-    c.append(aiEl('span','ai-ten',x.ten),aiEl('small','',x.chu_tt+' · phiên bản '+x.n+'/'+x.tong+' · sửa '+x.luc+' · '+x.noi+(x.loai?' · '+x.loai:'')));
+    c.append(aiEl('span','ai-ten',x.ten),aiEl('small','',x.chu_tt+(x.mat?' từ '+x.mat:'')+' · phiên bản '+x.n+'/'+x.tong+' · sửa '+x.luc+' · '+x.noi+(x.loai?' · '+x.loai:'')));
+    if(x.mot_phan)c.append(aiEl('small','ai-mp',x.mot_phan+': chưa kết luận thiếu thông tin từ phần chưa đọc'));
     lb.append(o,c);li.append(lb,aiNut('Lịch sử','ls',x.fid));ra.push(li);
   }
-  if(!ra.length)ra.push(aiEl('li','none',aiDs.length?'Không có tài liệu nào khớp bộ lọc.':'Chưa có tài liệu Drive nào trong sổ phiên bản. Khi máy chủ kéo được tài liệu thật, danh sách hiện ở đây.'));
+  if(!ra.length)ra.push(aiEl('li','none',aiDs.length?(chiMat?'Không có tài liệu nào khớp bộ lọc trong số tài liệu không còn trên Drive.':'Không có tài liệu nào khớp bộ lọc.'):'Chưa có tài liệu Drive nào trong sổ phiên bản. Khi máy chủ kéo được tài liệu thật, danh sách hiện ở đây.'));
   ds.replaceChildren(...ra);aiNutSs();
 }
 function aiNutSs(){const b=$('ai-ss'),n=aiChon.length;b.disabled=aiDang||n<2;b.textContent=n>=2?'So sánh '+n+' tài liệu đã chọn':'Chọn 2 tới '+aiToiDa+' tài liệu để so sánh'}
@@ -70,6 +72,7 @@ function aiVeKq(j,tieu){
       li.append(aiEl('b','','['+m.ma+'] '+m.ten),document.createTextNode(' · phiên bản '+m.n+'/'+m.tong+(m.hien_tai===false?' (bản cũ)':'')+' · sửa '+(m.luc||'')+' · '+(m.drive||'')
         +' · '+(AI_TT[m.trang_thai]||m.trang_thai||'')+(m.khop?' · trùng nội dung ['+m.khop+']':'')+(m.rut?' · bị rút '+m.rut:'')+(m.mat?' · không còn trên Drive từ '+m.mat:'')
         +' · File ID '+(m.fid||'không có')));
+      if(m.mot_phan)li.append(aiEl('small','ai-mp',' '+m.mot_phan));
       if(m.fid){const s=aiEl('span','ai-lk');s.append(aiNut('Lịch sử','ls',m.fid),aiDrive(m.fid));li.append(s)}ul.append(li)}
     for(const x of lk){const li=aiEl('li');li.append(aiEl('b','','['+x.ma+'] '+x.ten),document.createTextNode(' · '+(x.chu_tt||x.viec||'')+' · phiên bản '+x.n+'/'+x.tong
       +' · '+x.luc+' · '+x.noi+' · File ID '+x.fid));const s=aiEl('span','ai-lk');s.append(aiNut('Lịch sử','ls',x.fid),aiDrive(x.fid));li.append(s);ul.append(li)}
@@ -91,6 +94,7 @@ async function aiLichSu(fid){
   const ra=j.ban.map((v,i)=>{const li=aiEl('li');
     li.append(aiEl('b','','Phiên bản '+v.n+'/'+v.tong+(v.hien_tai?' (đang có)':'')),aiEl('small','','Sửa trên Drive '+v.luc+' · máy chủ nhận '+v.thay+' · '+v.chu_tt+' · SHA-256 '+v.sha+'…'
       +(v.duyet_luc?' · vào ngăn đã duyệt '+v.duyet_luc:'')+(v.rut?' · bị rút '+v.rut:'')+(v.bi_sua?' · bị sửa trong ngăn đã duyệt '+v.bi_sua:'')+(v.con_ban?'':' · bản chép trên máy chủ hỏng hay mất')),
+      v.mot_phan?aiEl('small','ai-mp',v.mot_phan):'',
       aiEl('small','',v.lich.map(o=>o.chu_tt+' ('+o.noi+(o.ten!==v.ten?', tên '+o.ten:'')+') từ '+o.luc).join(' → ')));
     const c=aiEl('span','ai-chon');
     for(const [ten,nhan,mac] of [['ai-a','So từ',i===1],['ai-b','Tới',i===0]]){const l=aiEl('label'),r=aiEl('input');r.type='radio';r.name=ten;r.value=v.n;r.checked=mac;r.disabled=!v.con_ban;l.append(r,document.createTextNode(' '+nhan));c.append(l)}
@@ -127,6 +131,7 @@ if($('aitl')){
   $('ai-f').addEventListener('submit',ev=>{ev.preventDefault();const q=$('ai-q').value.trim();if(!q){$('ai-q').focus();return}aiHoi({viec:'hoi',q},'Hỏi: '+q)});
   $('ai-q').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();$('ai-f').requestSubmit()}});
   $('ai-loc').addEventListener('input',aiVeDs);
+  if($('ai-mat'))$('ai-mat').addEventListener('change',aiVeDs);
   $('ai-ss').addEventListener('click',()=>{const q=$('ai-q').value.trim(),n=aiChon.length;if(n<2)return;aiHoi({viec:'so_sanh',fid:aiChon.slice(),q},'So sánh '+n+' tài liệu'+(q?': '+q:''))});
   $('ai-dc').addEventListener('click',aiDoiChieu);
   $('aitl').addEventListener('change',ev=>{const o=ev.target.closest('[data-chon]');if(!o)return;const f=o.dataset.chon;

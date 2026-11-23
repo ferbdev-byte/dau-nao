@@ -315,6 +315,80 @@ class SaoLuu(unittest.TestCase):
             self.assertIn(g[1], thu_kho.LENH_DUOC)
             self.assertFalse(any(str(x).startswith('saoluu:Kho') for x in g), g)        # không lệnh nào chạm bản rõ trên Drive
 
+    def test_tu_chuan_bi_drive_chep_thu_khoi_phuc_dat_moi_bat_tu_dong(self):
+        """Người điều hành đã chọn nơi nhận (nối Drive) và tạo khoá thì phòng tự chép lượt đầu, tự thử khôi phục, và chỉ bật sao lưu tự động khi
+        thử khôi phục đạt. Mỗi bước thử tối đa 3 lần, cách một giờ. Không tự làm gì với ổ ngoài. Người điều hành tắt thì không tự bật lại."""
+        tk = self.tao(tu_chuan_bi=True)
+        L = lambda gio, phut: datetime.datetime(2026, 11, 21, gio, phut).timestamp()          # noqa: E731
+
+        def lam(lenh, them):
+            n = len(self.st['bao']) + them
+            kq = tk.lam(lenh, self.tt())
+            self.cho(n)
+            return kq
+        self.st['dich'] = ('rclone.exe', False, ('E:\\', 'SAOLUU'))                     # chỉ có ổ ngoài (không mã hoá): không tự làm gì
+        self.assertEqual(tk.hen(self.tt(L(8, 0)), L(8, 0)), [])
+        self.st['dich'] = ('rclone.exe', True, ('E:\\', 'SAOLUU'))
+        self.st['remote'] = {'saoluu': 'drive'}                                          # đã nối Drive, chưa có khoá: chưa đủ để tự làm
+        self.assertEqual(tk.hen(self.tt(L(8, 0)), L(8, 0)), [])
+        self.st['remote'] = {'saoluu': 'drive', 'saoluu-ma': 'crypt'}
+        self.assertEqual(tk.hen(self.tt(L(9, 0)), L(9, 0)), ['chuan-bi-sao-luu'])
+        self.assertEqual(tk.hen(self.tt(L(9, 30)), L(9, 30)), [])                       # cách một giờ mới thử lại
+        self.st['ma']['cloud'] = 1
+        self.st['log']['cloud'] = '2026/11/21 09:00:05 ERROR : a.docx: Failed to copy: dial tcp: lookup www.googleapis.com: no such host\n'
+        self.assertIn('Google Drive.', lam('chuan-bi-sao-luu', 2)['msg'])
+        self.assertEqual([g[3] for g in self.st['goi'] if g[1] == 'copy'], ['saoluu-ma:Kho'])   # tự chuẩn bị chỉ chép lên Drive, không ra ổ ngoài
+        self.assertTrue(any('tự chuẩn bị Google Drive, chép lượt đầu (lần 1/3)' in b for b in self.st['bao']))
+        self.assertEqual(tk.hen(self.tt(L(10, 1)), L(10, 1)), ['chuan-bi-sao-luu'])
+        self.assertEqual(tk.hen(self.tt(L(11, 2)), L(11, 2)), ['chuan-bi-sao-luu'])
+        self.assertEqual(tk.hen(self.tt(L(12, 3)), L(12, 3)), [])                       # ba lần không đạt thì dừng, chờ người điều hành
+        self.assertIn('đã tự chép lượt đầu lên Google Drive 3 lần không đạt nên dừng', tk.the(self.tt(L(12, 3)), L(12, 3))['detail'])
+        self.assertFalse(tk.so['tu_dong'])
+        self.st['ma']['cloud'] = 0
+        self.st['log']['cloud'] = OK_LOG
+        n = len(self.st['bao']) + 1
+        tk.sao_luu()                                                                    # người điều hành chép tay: đạt thì sang bước kế, đếm lại từ đầu
+        self.cho(n)
+        self.assertEqual(tk.hen(self.tt(L(12, 4)), L(12, 4)), ['chuan-bi-thu-khoi-phuc'])
+        self.st['kiem'] = 'NOTICE: x: 2 differences found\nNOTICE: x: 2 matching files\n'
+        lam('chuan-bi-thu-khoi-phuc', 2)
+        self.assertFalse(tk.thu_dat('cloud'))
+        self.assertEqual(tk.hen(self.tt(L(12, 30)), L(12, 30)), [])                     # thử không đạt: không bật tự động
+        self.assertIn('error', tk.dat_tu_dong(True, may=True))
+        tk.so['thu'].append({'luc': time.time(), 'dich': 'ngoai', 'dat': True})          # ổ ngoài thử đạt không thay được Drive
+        self.assertIn('error', tk.dat_tu_dong(True, may=True))
+        tk.so['thu'].pop()
+        self.assertFalse(tk.so['tu_dong'])
+        self.assertEqual(tk.hen(self.tt(L(13, 5)), L(13, 5)), ['chuan-bi-thu-khoi-phuc'])
+        self.st['kiem'] = ''
+        lam('chuan-bi-thu-khoi-phuc', 2)
+        self.assertTrue(tk.thu_dat('cloud'))
+        self.assertEqual(tk.hen(self.tt(L(13, 6)), L(13, 6)), ['chuan-bi-bat-tu-dong'])
+        self.assertIn('đã tự bật sao lưu tự động lúc 22h', tk.lam('chuan-bi-bat-tu-dong', self.tt())['msg'])
+        self.assertTrue(tk.so['tu_dong'])
+        self.assertIn('đã tự bật sao lưu tự động', self.st['nhan'][-1])                   # người điều hành được báo
+        self.assertEqual(tk.hen(self.tt(L(13, 7)), L(13, 7)), [])
+        self.assertEqual(tk.so['chuan_bi'], {})                                          # xong thì đếm lại từ đầu cho lần sau
+        tk.so['noi_luc'] = time.time()                                                   # nối lại Drive: lịch đêm chờ Drive thử khôi phục lại
+        time.sleep(0.05)
+        t = self.tt(L(13, 8))
+        self.assertFalse(t['dich']['cloud']['lich'])
+        self.assertEqual(tk.hen(t, L(13, 8)), ['chuan-bi-thu-khoi-phuc'])
+        lam('chuan-bi-thu-khoi-phuc', 2)
+        self.assertTrue(tk.thu_dat('cloud') and self.tt(L(13, 9))['dich']['cloud']['lich'])
+        self.assertEqual(tk.hen(self.tt(L(13, 9)), L(13, 9)), [])
+        self.assertEqual(tk.hen(self.tt(L(22, 1)), L(22, 1)), ['sao-luu-tu-dong'])
+        self.assertFalse(tk.thu_dat('ngoai'))                                           # ổ ngoài vẫn chờ người điều hành tự thử
+        tk.dat_tu_dong(False)                                                            # người điều hành tắt: không tự bật lại
+        self.assertEqual(tk.hen(self.tt(L(23, 0)), L(23, 0)), [])
+        self.assertIn('error', tk.dat_tu_dong(True, may=True))
+        self.assertFalse(tk.so['tu_dong'])
+        self.assertIn('người điều hành đã tắt, phòng không tự bật lại', tk.the(self.tt(L(23, 0)), L(23, 0))['detail'])
+        self.assertTrue(self.tao(tu_chuan_bi=True).so['tat_tay'])                        # máy chủ khởi động lại: vẫn nhớ
+        for g in self.st['goi'] + self.st['ra']:
+            self.assertIn(g[1], thu_kho.LENH_DUOC)
+            self.assertFalse(any(str(x).startswith('saoluu:Kho') for x in g), g)        # không lệnh nào chạm bản rõ trên Drive
+
     def test_noi_lai_drive_thi_phai_thu_lai_moi_tu_dong(self):
         tk = self.tao()
         L = lambda gio, phut: datetime.datetime(2026, 11, 21, gio, phut).timestamp()          # noqa: E731

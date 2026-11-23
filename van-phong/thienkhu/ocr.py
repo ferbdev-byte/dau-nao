@@ -91,28 +91,34 @@ def dung():
 
 
 def doc(duong, trang=3):
-    """Chữ đọc được trong một ảnh hoặc trong trang số trang đầu của PDF scan; rỗng nếu không đọc được. Đọc nhiều trang mà quá giờ thì đọc lại
-    3 trang đầu như trước, để một PDF dài hay một trang khó không làm mất cả phần đầu."""
+    """Chữ đọc được trong một ảnh hoặc trong trang số trang đầu của PDF scan; rỗng nếu không đọc được."""
+    return doc_kem(duong, trang)[0]
+
+
+def doc_kem(duong, trang=3):
+    """(chữ, số trang đầu thật sự đã đọc). Đọc nhiều trang mà quá giờ thì đọc lại 3 trang đầu, để một PDF dài hay một trang khó không làm mất cả
+    phần đầu; khi đó số trang đã đọc là 3, để sổ báo đúng là chỉ đọc một phần. Không đọc được: ('', 0)."""
     if not co():
-        return ''
+        return '', 0
     try:
         if os.path.getsize(duong) > TOI_DA_ANH:
-            return ''
+            return '', 0
     except OSError:
-        return ''
+        return '', 0
     try:
         k = _khoa_nho(duong, trang)
     except OSError:
-        return ''
-    chu = _nho_doc(k)
-    if chu is not None:
-        return chu
-    chu = _doc(duong, trang)
+        return '', 0
+    x = _nho_doc(k)
+    if x is not None:
+        return x
+    chu, da = _doc(duong, trang), trang
     if chu is None and trang > 3:
-        chu = _doc(duong, 3)
-    if chu is not None:                     # thợ có trả lời (kể cả rỗng): nhớ; thợ không chạy được thì lần sau đọc lại
-        _nho_ghi(k, chu)
-    return chu or ''
+        chu, da = _doc(duong, 3), 3
+    if chu is None:                         # thợ không chạy được: không nhớ, lần sau đọc lại
+        return '', 0
+    _nho_ghi(k, (chu, da))                  # thợ có trả lời (kể cả rỗng): nhớ
+    return chu, da
 
 
 def _khoa_nho(duong, trang):
@@ -125,31 +131,33 @@ def _khoa_nho(duong, trang):
 
 
 def _nho_doc(k):
+    """(chữ, số trang đã đọc) đã nhớ, hay None."""
     if k in _nho:
         _nho.move_to_end(k)
         return _nho[k]
     if NHO:
         try:
-            with open(os.path.join(NHO, k[:2], k + '.txt'), encoding='utf-8') as f:
-                chu = f.read()
-        except OSError:
+            with open(os.path.join(NHO, k[:2], k + '.json'), encoding='utf-8') as f:
+                j = json.load(f)
+            x = (str(j['chu']), int(j['da']))
+        except (OSError, ValueError, KeyError, TypeError):
             return None
-        _nho_ghi(k, chu, dia=False)
-        return chu
+        _nho_ghi(k, x, dia=False)
+        return x
     return None
 
 
-def _nho_ghi(k, chu, dia=True):
-    _nho[k] = chu
+def _nho_ghi(k, x, dia=True):
+    _nho[k] = x
     _nho.move_to_end(k)
     while len(_nho) > NHO_RAM:
         _nho.popitem(last=False)
     if dia and NHO:
         try:
-            p = os.path.join(NHO, k[:2], k + '.txt')
+            p = os.path.join(NHO, k[:2], k + '.json')
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p + '.tam', 'w', encoding='utf-8') as f:
-                f.write(chu)
+                json.dump({'chu': x[0], 'da': x[1]}, f, ensure_ascii=False)
             os.replace(p + '.tam', p)
         except OSError:
             pass

@@ -107,7 +107,7 @@ WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy', '_Ke-toan', '_Drive', '_Drive-cu', '_Drive-rut', '_Drive-ban'}   # _so-quy: thu muc cua ban thu so thu chi da bo; _Ke-toan: kho so sach cua cong ty trong Luu-tru (phong/so_sach.py), khong thanh ho so
+SKIP_DIRS = {'.stversions', '.stfolder', '.claude', '.git', '__pycache__', 'Nhat-ky', hop_thu.TEN, ky_nang.TEN, '_so-quy', '_Ke-toan', '_Drive', '_Drive-cu', '_Drive-rut', '_Drive-ban', '_Khoi-phuc'}   # _so-quy: thu muc cua ban thu so thu chi da bo; _Ke-toan: kho so sach cua cong ty trong Luu-tru (phong/so_sach.py), khong thanh ho so
 SO_SACH = 'Ke-toan'   # trong thu muc cua tung nguoi: so sach ke toan bo vao cuoi ngay. Khong phai ho so chung: khong lap muc luc, khong dua cho ban khac (thienkhu/phong/so_sach.py) | set(hop_thu.TEN_CU)
 # Tay May: cong cu dieu khien ung dung tren may host (agent-desktop). May chu chi xem da cai chua va lan dung gan nhat, khong bao gio chay no.
 # Hai noi co the cai: thu muc rieng trong .local (noi moi chuong trinh deu thay) va thu muc npm toan may.
@@ -318,6 +318,26 @@ def logerr():
         vong.ghi_loi(os.path.join(HERE, 'server.log'))
     except Exception:
         pass
+
+
+def phien_nen():
+    """True khi máy chủ chạy trong phiên nền của Windows (session 0): tác vụ tự khởi động cùng Windows (cong-cu/tu-khoi-dong.py), kể cả khi
+    chưa ai đăng nhập. Cửa sổ mở ra từ phiên đó không hiện lên màn hình nào."""
+    if os.name != 'nt':
+        return False
+    try:
+        s = ctypes.c_ulong()
+        return bool(ctypes.windll.kernel32.ProcessIdToSessionId(os.getpid(), ctypes.byref(s))) and s.value == 0
+    except (AttributeError, OSError):
+        return False
+
+
+def mo_tren_host(p, ten=None):
+    """Mở thư mục hay tệp trên màn hình máy host. Máy chủ chạy nền thì không có màn hình để mở: báo đường dẫn để mở bằng File Explorer."""
+    if phien_nen():
+        return {'msg': 'Máy chủ đang chạy nền (tự khởi động cùng Windows) nên không mở cửa sổ được. Mở bằng File Explorer trên máy host: ' + p}
+    os.startfile(p)
+    return {'msg': 'Đã mở ' + (ten or p) + ' trên màn hình máy host.'}
 
 
 def emit(kind, text, **kw):
