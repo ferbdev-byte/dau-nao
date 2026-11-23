@@ -186,7 +186,11 @@ def doc_bao_gia(dong):
 def khac_so_lieu(cu, moi):
     """Các con số có nhãn đã đổi giữa hai phiên bản: [(nhãn, dòng cũ, dòng mới, chữ số cũ, chữ số mới, đơn vị, % đổi do máy tính hay '')], và các
     nhãn có số chỉ ở một bên: thêm [(nhãn, dòng mới, chữ số, đơn vị)], bỏ [(nhãn, dòng cũ, chữ số, đơn vị)]."""
-    a, b = so_lieu(cu), so_lieu(moi)
+    return khac_sl(so_lieu(cu), so_lieu(moi))
+
+
+def khac_sl(a, b):
+    """Như khac_so_lieu, trên hai kết quả so_lieu đã có (chỉ mục tri thức lưu sẵn cho từng nội dung, không phải đọc lại chữ)."""
     doi = [(b[k][1], a[k][0], b[k][0], a[k][3], b[k][3], b[k][4], _pt(a[k][2], b[k][2]) if a[k][4] == b[k][4] else '')
            for k in b if k in a and (a[k][2], a[k][4]) != (b[k][2], b[k][4])]
     them = [(b[k][1], b[k][0], b[k][3], b[k][4]) for k in b if k not in a]

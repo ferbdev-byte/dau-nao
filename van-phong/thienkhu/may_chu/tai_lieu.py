@@ -281,6 +281,7 @@ def tl_loop():
                 TL.update(tai_lieu.thong_ke(TL_DB))
                 if mc.tro_ly.tri_thuc_bat():     # chi muc tri thuc: phien ban Drive moi hay doi cua luot keo vua roi, moi luot toi da vai giay
                     mc.tro_ly.chi_muc.cap_nhat(KHO)
+                    mc.tro_ly.dieu_hanh.cap_nhat(KHO, TL_DB, mc.tro_ly.BO)   # bao cao dieu hanh: chi lap lai khi du lieu doi
             tl_tick()
         except Exception:
             logerr()
