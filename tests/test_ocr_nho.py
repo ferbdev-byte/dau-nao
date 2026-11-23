@@ -3,17 +3,19 @@
 
 Đúng hợp đồng contracts/ocr-nho.md của B7. Thợ OCR giả trả chữ suy ra từ nội dung tệp (đảo ngược rồi viết hoa), nên chữ đánh dấu không có trong
 chính tệp gốc. Thư mục nhớ và tệp ngăn kín nằm trong thư mục tạm riêng của từng bài; KIN giả coi tệp có tên bắt đầu bằng "kin-" là kín.
+Lớp OcrHaiNgan: đọc và nhớ (T013). Lớp OcrXepNganChung: bước xếp ngăn chung trước lượt chép, co_muc() và xep(giu_chung, noi_la) (T019).
 Tên chỉ có sau bản sửa (ocr.NHO_KIN, ocr.KIN, ocr.xep, ocr.co_muc...) chỉ dùng bên trong bài, để bộ chạy vẫn nhập được tệp này trên bản chưa sửa.
 Chạy riêng: python van-phong/test_server.py test_ocr_nho"""
 import glob
 import importlib.util
 import sqlite3
+import traceback
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
 
-class OcrHaiNgan(unittest.TestCase):
-    """Đọc OCR với hai ngăn nhớ: chữ của tài liệu kín chỉ nằm ở bộ nhớ và ngăn kín, không bao giờ ở ngăn chung."""
+class _NganTam:
+    """Phần dựng chung (không phải lớp kiểm thử): thợ OCR giả, ngăn chung và ngăn kín trong thư mục tạm riêng của từng bài; trả ocr như cũ khi xong."""
 
     def setUp(self):
         from thienkhu import ocr
@@ -73,15 +75,20 @@ class OcrHaiNgan(unittest.TestCase):
     def khoa(self, p, trang=3):
         return self.ocr._khoa_nho(p, trang)
 
-    def chung(self):
-        """{đường dẫn tính từ NHO, viết bằng '/': nội dung} của mọi tệp trong ngăn chung."""
+    @staticmethod
+    def tep_trong(goc):
+        """{đường dẫn tính từ goc, viết bằng '/': nội dung} của mọi tệp dưới goc."""
         kq = {}
-        for g, _, ds in os.walk(self.nho):
+        for g, _, ds in os.walk(goc):
             for t in ds:
                 p = os.path.join(g, t)
                 with open(p, 'rb') as f:
-                    kq[os.path.relpath(p, self.nho).replace(os.sep, '/')] = f.read()
+                    kq[os.path.relpath(p, goc).replace(os.sep, '/')] = f.read()
         return kq
+
+    def chung(self):
+        """{đường dẫn tính từ NHO, viết bằng '/': nội dung} của mọi tệp trong ngăn chung."""
+        return self.tep_trong(self.nho)
 
     def khong_o_chung(self, chu):
         co = [r for r, b in self.chung().items() if chu.encode('utf-8') in b]
@@ -112,7 +119,9 @@ class OcrHaiNgan(unittest.TestCase):
         """Tệp nhớ ở ngăn chung, đúng cách ghi của bản gốc."""
         viet(os.path.join(self.nho, k[:2], k + '.json'), json.dumps({'chu': chu, 'da': da}, ensure_ascii=False))
 
-    # --- bài ---
+
+class OcrHaiNgan(_NganTam, unittest.TestCase):
+    """Đọc OCR với hai ngăn nhớ: chữ của tài liệu kín chỉ nằm ở bộ nhớ và ngăn kín, không bao giờ ở ngăn chung."""
 
     def test_mac_dinh_none_va_kin_none_thi_nhu_ban_goc(self):
         ocr = self.ocr
@@ -352,3 +361,287 @@ class OcrHaiNgan(unittest.TestCase):
         self.assertEqual(self.chung(), {})
         with open(chan) as f:
             self.assertEqual(f.read(), 'x')
+
+
+class OcrXepNganChung(_NganTam, unittest.TestCase):
+    """Bước xếp ngăn chung trước lượt chép: co_muc() và xep(giu_chung, noi_la=None) của contracts/ocr-nho.md, bất biến 2 và tệp lạ (CHK006, F1, C5, C6)."""
+
+    RONG = {'giu': 0, 'chuyen': 0, 'xoa_hong': 0, 'la': [], 'da_doi': 0}
+
+    @staticmethod
+    def khoa_moi(dau=''):
+        """Một khoá đúng mẫu <SHA-256>-<số trang>-<8 ký tự>, bắt đầu bằng dau nếu có."""
+        return (dau + os.urandom(32).hex())[:64] + '-3-0a1b2c3d'
+
+    def dat(self, rel, noi_dung):
+        p = os.path.join(self.nho, *rel.split('/'))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'wb') as f:
+            f.write(noi_dung if isinstance(noi_dung, bytes) else noi_dung.encode('utf-8'))
+        return p
+
+    def dat_tep_la(self):
+        """Đủ các kiểu tệp lạ của data-model.md mục 2a. Trả về {mục lạ tính từ NHO: {tệp tính từ NHO: nội dung}}; thư mục lạ là một mục."""
+        ka, kb = self.khoa_moi('ab'), self.khoa_moi('12')
+        tep = {'ghi-chu.txt': 'ghi chú ở gốc thư mục nhớ',
+               'thu-muc-la/con/x.json': '{"chu": "chữ trong thư mục lạ"}',
+               'g1/y.json': '{"chu": "thư mục 2 ký tự không phải thập lục phân"}',
+               'abc/z.json': '{"chu": "thư mục 3 ký tự"}',
+               'ab/ten-khac.txt': 'tên khác mẫu',
+               'ab/' + ka.upper() + '.json': '{"chu": "khoá viết hoa", "da": 3}',
+               'ab/' + ka + '.json.bak': '{"chu": "đuôi khác", "da": 3}',
+               'ab/zz/w.json': '{"chu": "thư mục con trong thư mục 2 ký tự"}',
+               'ef/' + kb + '.json': '{"chu": "khoá không khớp thư mục", "da": 3}'}
+        la = {}
+        for rel, nd in tep.items():
+            self.dat(rel, nd)
+            phan = rel.split('/')
+            muc = phan[0] if len(phan) == 1 or phan[0] in ('thu-muc-la', 'g1', 'abc') else '/'.join(phan[:2])
+            la.setdefault(muc, {})[rel] = nd.encode('utf-8')
+        return la
+
+    def theo_doi_mo(self):
+        """Ghi lại mọi tệp ocr.py mở (che hàm open của mô-đun trong bài này)."""
+        ocr, mo = self.ocr, []
+
+        def mo_tep(p, *a, **k):
+            mo.append(os.path.normcase(os.path.abspath(p)))
+            return open(p, *a, **k)
+        ocr.open = mo_tep
+        self.addCleanup(lambda: vars(ocr).pop('open', None))
+        return mo
+
+    def test_co_muc_khi_co_tep_nho_hay_tep_la(self):
+        ocr = self.ocr
+        mo = self.theo_doi_mo()
+        ocr.NHO = None
+        self.assertFalse(ocr.co_muc())
+        ocr.NHO = self.nho
+        self.assertFalse(ocr.co_muc())                                       # chưa có thư mục nhớ
+        os.makedirs(os.path.join(self.nho, 'ab'))
+        self.assertFalse(ocr.co_muc())                                       # chỉ có thư mục 2 ký tự rỗng: không có mục nào để xếp
+        for rel in ('ghi-chu.txt', 'ab/ten-khac.txt'):
+            p = self.dat(rel, 'tệp lạ')
+            self.assertTrue(ocr.co_muc(), rel)
+            os.remove(p)
+            self.assertFalse(ocr.co_muc(), rel)
+        self.dat('thu-muc-la/con/x.json', 'tệp lạ')
+        self.assertTrue(ocr.co_muc())
+        shutil.rmtree(os.path.join(self.nho, 'thu-muc-la'))
+        self.assertFalse(ocr.co_muc())
+        os.makedirs(os.path.join(self.nho, 'thu-muc-la-rong'))
+        self.assertTrue(ocr.co_muc())                                        # thư mục lạ, kể cả rỗng, là một mục
+        os.rmdir(os.path.join(self.nho, 'thu-muc-la-rong'))
+        self.assertFalse(ocr.co_muc())
+        self.dat_chung(self.khoa_moi(), 'MOT TEP NHO')
+        self.assertTrue(ocr.co_muc())
+        self.assertEqual(mo, [])                                             # không đọc nội dung tệp nào
+
+    def test_xep_giu_chuyen_sang_kin_va_xoa_tep_hong(self):
+        ocr = self.ocr
+        p = self.anh('thuong-da-nho-cu.png', 'tep nho cu')                   # một tài liệu thật để đọc lại sau khi xếp (SHA-256 bắt đầu bằng "ce")
+        kc1 = self.khoa(p)
+        kg, kg2, kc2, kt, kh = [self.khoa_moi('0%d' % i) for i in range(5)]   # tiền tố cố định: không khoá nào khác rơi vào thư mục CD
+        kcd = self.khoa_moi('cd')
+        self.dat_chung(kg, 'GIU O CHUNG')
+        self.dat(kg2[:2] + '/' + kg2 + '.json.tam', '{"chu": "GIU GHI DO"')
+        self.dat_chung(kc1, 'CHUYEN MOT', 3)
+        self.dat_chung(kc2, 'CHUYEN HAI', ocr.TRANG_PDF)
+        self.dat(kt[:2] + '/' + kt + '.json.tam', json.dumps({'chu': 'GHI DO', 'da': 3}))   # .tam là ghi dở: xoá, kể cả khi đọc ra được
+        self.dat(kh[:2] + '/' + kh + '.json', '{"chu": "JSON HONG')
+        self.dat('CD/' + kcd + '.json', json.dumps({'chu': 'THU MUC CHU HOA', 'da': 3}))  # tên thư mục so không phân biệt hoa thường
+        goi = []
+
+        def giu(k):
+            goi.append(k)
+            return k in (kg, kg2)
+        kq = ocr.xep(giu)
+        self.assertEqual(kq, {'giu': 2, 'chuyen': 3, 'xoa_hong': 2, 'la': [], 'da_doi': 0})
+        self.assertEqual(sorted(goi), sorted([kg, kg2, kc1, kc2, kt, kh, kcd]))   # giu_chung nhận đúng khoá
+        self.assertEqual(sorted(self.chung()), sorted([kg[:2] + '/' + kg + '.json', kg2[:2] + '/' + kg2 + '.json.tam']))   # bất biến 2
+        self.assertEqual([self.kin_doc(k) for k in (kc1, kc2, kcd)], [('CHUYEN MOT', 3), ('CHUYEN HAI', ocr.TRANG_PDF), ('THU MUC CHU HOA', 3)])
+        self.assertEqual([self.kin_doc(k) for k in (kg, kg2, kt, kh)], [None] * 4)
+        self.assertEqual(ocr.doc_kem(p), ('CHUYEN MOT', 3))                  # chữ đã chuyển vẫn dùng được, không OCR lại, không ra lại ngăn chung
+        self.assertEqual(self.lan(), 0)
+        self.assertEqual(len(self.chung()), 2)
+
+    def test_xep_khong_noi_la_thi_tep_la_de_nguyen_khong_doc(self):
+        ocr = self.ocr
+        la = self.dat_tep_la()
+        kg = self.khoa_moi()
+        self.dat_chung(kg, 'GIU')
+        truoc = self.chung()
+        mo = self.theo_doi_mo()
+        kq = ocr.xep(lambda k: True)
+        self.assertEqual(sorted(kq.pop('la')), sorted(la))
+        self.assertEqual(kq, {'giu': 1, 'chuyen': 0, 'xoa_hong': 0, 'da_doi': 0})
+        self.assertEqual(self.chung(), truoc)                                # không đọc, không chuyển, không xoá, không dời
+        self.assertEqual(mo, [])
+        self.assertEqual(os.listdir(os.path.dirname(self.kin)), [])         # không có gì để chuyển: không tạo ngăn kín
+
+    def test_xep_doi_tep_la_sang_noi_la_dung_noi_dung(self):
+        ocr = self.ocr
+        la = self.dat_tep_la()
+        kg, kc = self.khoa_moi(), self.khoa_moi()
+        self.dat_chung(kg, 'GIU')
+        self.dat_chung(kc, 'CHUYEN')
+        mo = self.theo_doi_mo()
+        noi = os.path.join(self.d, 'Cho-xoa', 'ocr-nho-la-20261123-000000')
+        kq = ocr.xep(lambda k: k == kg, noi)
+        self.assertEqual(sorted(kq.pop('la')), sorted(la))
+        self.assertEqual(kq, {'giu': 1, 'chuyen': 1, 'xoa_hong': 0, 'da_doi': len(la)})
+        self.assertEqual(list(self.chung()), [kg[:2] + '/' + kg + '.json'])  # NHO không còn tệp lạ
+        self.assertEqual([t for t in os.listdir(self.nho) if len(t) != 2 or t == 'g1'], [])
+        mong = {}
+        for tep in la.values():
+            mong.update(tep)
+        self.assertEqual(self.tep_trong(noi), mong)                          # đúng chỗ, đúng nội dung, xep không ghi tệp nào khác vào noi_la
+        la_tuyet_doi = {os.path.normcase(os.path.join(self.nho, *r.split('/'))) for r in mong}
+        self.assertEqual([p for p in mo if p in la_tuyet_doi], [])          # không đọc nội dung tệp lạ
+        noi2 = os.path.join(self.d, 'Cho-xoa', 'ocr-nho-la-20261123-000001')
+        self.assertEqual(ocr.xep(lambda k: True, noi2), dict(self.RONG, giu=1))
+        self.assertFalse(os.path.exists(noi2))                               # không có tệp lạ: không tạo noi_la
+
+    def test_xep_khong_ghi_de_o_dich(self):
+        ocr = self.ocr
+        self.dat('ab/ten-khac.txt', 'LA O NHO')
+        self.dat('thu-muc-la/x.txt', 'THU MUC LA O NHO')
+        noi = os.path.join(self.d, 'Cho-xoa', 'ocr-nho-la-trung')
+        for rel, nd in (('ab/ten-khac.txt', 'DA CO O DICH'), ('thu-muc-la/khac.txt', 'THU MUC DA CO O DICH')):
+            viet(os.path.join(noi, *rel.split('/')), nd)
+        truoc_noi, truoc_nho = self.tep_trong(noi), self.chung()
+        with self.assertRaises(FileExistsError):
+            ocr.xep(lambda k: True, noi)
+        self.assertEqual(self.tep_trong(noi), truoc_noi)                     # tệp ở đích giữ nguyên
+        self.assertEqual(self.chung(), truoc_nho)                            # tệp lạ chưa dời vẫn ở NHO
+
+    def test_xep_doi_do_dang_thi_khong_doi_nguoc_va_loi_khong_mang_ten(self):
+        ocr = self.ocr
+        self.dat('la-mot-b7.txt', 'MOT')
+        self.dat('la-hai-b7.txt', 'HAI')
+        noi = os.path.join(self.d, 'Cho-xoa', 'ocr-nho-la-do-dang')
+        goc, dem = os.replace, [0]
+
+        def doi(a, b, *k, **kw):
+            if 'ocr-nho-la-do-dang' in str(b):
+                dem[0] += 1
+                if dem[0] == 2:
+                    raise PermissionError(13, 'giả: tệp đang mở', str(a), None, str(b))
+            return goc(a, b, *k, **kw)
+        os.replace = doi
+        self.addCleanup(setattr, os, 'replace', goc)
+        with self.assertRaises(OSError) as loi:
+            ocr.xep(lambda k: True, noi)
+        os.replace = goc
+        vet = ''.join(traceback.format_exception(loi.exception))              # đúng phần logerr() sẽ ghi vào server.log
+        self.assertNotIn('la-mot-b7', vet)
+        self.assertNotIn('la-hai-b7', vet)
+        o_noi, o_nho = self.tep_trong(noi), self.chung()
+        self.assertEqual((len(o_noi), len(o_nho)), (1, 1))                   # tệp đã dời ở lại noi_la, tệp chưa dời ở lại NHO
+        o_noi.update(o_nho)
+        self.assertEqual(o_noi, {'la-mot-b7.txt': b'MOT', 'la-hai-b7.txt': b'HAI'})
+
+    def test_xep_nho_kin_none_ma_co_tep_phai_chuyen_thi_nem_loi(self):
+        ocr = self.ocr
+        ocr.NHO_KIN = None
+        self.dat_chung(self.khoa_moi(), 'PHAI CHUYEN')
+        truoc = self.chung()
+        with self.assertRaises(OSError):
+            ocr.xep(lambda k: False)
+        self.assertEqual(self.chung(), truoc)                                # chưa ghi kín được thì không xoá
+
+    def test_xep_khong_ghi_duoc_ngan_kin_thi_nem_loi_khong_xoa(self):
+        ocr = self.ocr
+        k = self.khoa_moi()
+        self.dat_chung(k, 'PHAI CHUYEN')
+        truoc = self.chung()
+        chan = os.path.join(self.d, 'khong-phai-thu-muc')
+        viet(chan, 'x')
+        ocr.NHO_KIN = os.path.join(chan, 'muc-luc.db-ocr')                    # thư mục cha là một tệp
+        with self.assertRaises((OSError, sqlite3.Error)):
+            ocr.xep(lambda k: False)
+        self.assertEqual(self.chung(), truoc)
+        ocr.NHO_KIN, ocr.CHO_KIN = self.kin, 0.2
+        self.dat_kin(self.khoa_moi(), 'MOT MUC KHAC')
+        c = sqlite3.connect(self.kin, timeout=0, isolation_level=None)       # ngăn kín đang bị tiến trình khác khoá: lúc ghi thì ném lỗi
+        self.addCleanup(c.close)
+        c.execute('BEGIN EXCLUSIVE')
+        try:
+            with self.assertRaises(sqlite3.Error):
+                ocr.xep(lambda k: False)
+        finally:
+            c.execute('ROLLBACK')
+        self.assertEqual(self.chung(), truoc)
+        self.assertEqual(glob.glob(glob.escape(self.kin) + '-hong-*'), [])   # đang khoá không phải hỏng
+        self.assertEqual(ocr.xep(lambda k: False), dict(self.RONG, chuyen=1))   # hết khoá: lượt sau làm được
+        self.assertEqual(self.kin_doc(k), ('PHAI CHUYEN', 3))
+        self.assertEqual(self.chung(), {})
+
+    def test_xep_ngan_kin_hong_thi_doi_ten_roi_ghi_doi_ten_khong_duoc_thi_nem_loi(self):
+        ocr = self.ocr
+        k = self.khoa_moi()
+        self.dat_chung(k, 'PHAI CHUYEN')
+        truoc = self.chung()
+        rac = b'ngan kin hong khi xep ' + os.urandom(16).hex().encode()
+        with open(self.kin, 'wb') as f:
+            f.write(rac)
+        goc = os.rename
+
+        def khong_doi(*a, **kw):
+            raise PermissionError(13, 'giả: không đổi tên được')
+        os.rename = khong_doi
+        self.addCleanup(setattr, os, 'rename', goc)
+        with self.assertRaises(OSError):
+            ocr.xep(lambda k: False)
+        os.rename = goc
+        self.assertEqual(self.chung(), truoc)
+        with open(self.kin, 'rb') as f:
+            self.assertEqual(f.read(), rac)
+        self.assertEqual(ocr.xep(lambda k: False), dict(self.RONG, chuyen=1))
+        hong = glob.glob(glob.escape(self.kin) + '-hong-*')
+        self.assertEqual(len(hong), 1)
+        with open(hong[0], 'rb') as f:
+            self.assertEqual(f.read(), rac)                                  # tệp hỏng còn nguyên, không xoá
+        self.assertEqual(self.kin_doc(k), ('PHAI CHUYEN', 3))
+        self.assertEqual(self.chung(), {})
+
+    def test_xep_khong_xoa_duoc_tep_phai_bo_thi_nem_loi(self):
+        ocr = self.ocr
+        for ca in ('chuyen', 'hong'):
+            k = self.khoa_moi()
+            if ca == 'chuyen':
+                self.dat_chung(k, 'PHAI CHUYEN')
+            else:
+                self.dat(k[:2] + '/' + k + '.json', '{"chu": "HONG')
+            truoc = self.chung()
+            goc = os.remove
+
+            def khong_xoa(*a, **kw):
+                raise PermissionError(13, 'giả: không xoá được')
+            os.remove = khong_xoa
+            try:
+                with self.assertRaises(OSError, msg=ca):
+                    ocr.xep(lambda k: False)
+            finally:
+                os.remove = goc
+            self.assertEqual(self.chung(), truoc, ca)
+            self.assertEqual(ocr.xep(lambda k: False), dict(self.RONG, **{'chuyen' if ca == 'chuyen' else 'xoa_hong': 1}), ca)
+            self.assertEqual(self.chung(), {}, ca)
+
+    def test_xep_nho_none_hay_chua_co_hay_trong_thi_tra_so_0(self):
+        ocr = self.ocr
+        goi = []
+        noi = os.path.join(self.d, 'Cho-xoa', 'ocr-nho-la-khong-co')
+
+        def giu(k):
+            goi.append(k)
+            return False
+        ocr.NHO = None
+        self.assertEqual(ocr.xep(giu, noi), self.RONG)
+        ocr.NHO = self.nho
+        self.assertEqual(ocr.xep(giu, noi), self.RONG)                       # chưa có thư mục nhớ
+        os.makedirs(os.path.join(self.nho, 'ab'))
+        self.assertEqual(ocr.xep(giu, noi), self.RONG)                       # thư mục nhớ chỉ có thư mục 2 ký tự rỗng
+        self.assertEqual(goi, [])
+        self.assertFalse(os.path.exists(noi))
+        self.assertEqual(os.listdir(os.path.dirname(self.kin)), [])
