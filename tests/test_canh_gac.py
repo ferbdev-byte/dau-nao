@@ -22,11 +22,15 @@ KHOA_LAN_CUOI = {'luc', 'loai', 'ket_qua', 'loi', 'ma'}
 
 
 def _may_gia(tc, xu_ly):
-    """Một máy HTTP giả trên 127.0.0.1 cổng 0; xu_ly(handler) trả (mã, thân). Trả cổng. Tự đóng khi bài xong."""
+    """Một máy HTTP giả trên 127.0.0.1 cổng 0; xu_ly(handler) trả (mã, thân) hay (mã, thân, dict tiêu đề thêm). Trả cổng. Tự đóng khi bài xong."""
     class H(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            ma, than = xu_ly(self)
+            kq = xu_ly(self)
+            ma, than = kq[0], kq[1]
+            them = kq[2] if len(kq) > 2 else {}
             self.send_response(ma)
+            for k, v in them.items():
+                self.send_header(k, v)
             self.send_header('Content-Type', 'application/json')
             self.send_header('Content-Length', str(len(than)))
             self.end_headers()
@@ -202,6 +206,29 @@ class CanhGacTinHieuSong(_NenCanhGac):
         self.nhip(t0 + 460)
         self.assertEqual(self.duong_nhan, ['/ma-bi-mat-123'])
 
+    def test_chuyen_huong_khong_di_theo_la_ma_tra_ve(self):
+        """NS1: đích trả 302 thì lính canh không đi theo; lần gửi là lỗi ma-tra-ve mã 302, nơi được chuyển tới không nhận gì."""
+        nhan_b = []
+
+        def dich_b(h):
+            nhan_b.append(h.path)
+            return 200, b'OK'
+        cong_b = _may_gia(self, dich_b)
+        nhan_a = []
+
+        def dich_a(h):
+            nhan_a.append(h.path)
+            return 302, b'', {'Location': 'http://127.0.0.1:%d/noi-khac' % cong_b}
+        cong_a = _may_gia(self, dich_a)
+        self.dat_khoa('http://127.0.0.1:%d/ma-bi-mat-123' % cong_a)
+        self.nhip(time.time())
+        tt = self.trang_thai()
+        lc = tt['lan_cuoi']
+        self.assertEqual((lc['ket_qua'], lc['loi'], lc['ma']), ('loi', 'ma-tra-ve', 302))
+        self.assertIsNone(tt['lan_duoc'])
+        self.assertEqual(nhan_a, ['/ma-bi-mat-123'])
+        self.assertEqual(nhan_b, [])
+
     def test_tep_trang_thai_dung_hop_dong(self):
         t0 = time.time()
         cg.bat_dau_tin_hieu_song(t0)
@@ -291,7 +318,8 @@ class CanhGacTinHieuSong(_NenCanhGac):
 
     def test_dia_chi_khong_hop_le_thi_tat(self):
         for u in ('http://vi-du.invalid/x', 'ftp://vi-du.invalid/x', 'file:///C:/x', 'https://vi-du.invalid/x?a=1',
-                  'https://vi-du.invalid/x#b', 'https:///x'):
+                  'https://vi-du.invalid/x#b', 'https:///x', 'https://user:pw@vi-du.invalid/ma', 'https://user@vi-du.invalid/ma',
+                  'http://vi-du.invalid\\@127.0.0.1/ma', 'https://vi-du.invalid:abc/ma'):
             with self.subTest(dia_chi=u):
                 self.dat('TSH', copy.deepcopy(TSH_GOC))
                 self.dat_khoa(u)
