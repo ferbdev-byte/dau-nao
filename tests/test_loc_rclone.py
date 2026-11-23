@@ -57,10 +57,26 @@ class LocRclone(unittest.TestCase):
         self.assertEqual(self.chep(_luat('- *.partial'), 'x.partial', 'n/a/x.partial', 'n/a.partial/x'), [False, False, True])
         self.assertEqual(self.chep(_luat('- /a?c'), 'abc', 'a/c', 'abbc', 'ac'), [False, True, True, True])
         self.assertEqual(self.chep(_luat('- /x[0-9].txt'), 'x5.txt', 'xa.txt', 'x55.txt'), [False, True, True])
-        self.assertEqual(self.chep(_luat('- /x[^0-9].txt'), 'x5.txt', 'xa.txt'), [True, False])
+        self.assertEqual(self.chep(_luat('- /x[a\\-c].txt'), 'x-.txt', 'xb.txt', 'xa.txt'), [False, True, False])   # '\-' trong lớp: đúng dấu '-'
         self.assertEqual(self.chep(_luat('- /{Chung,Luu-tru}/**'), 'Chung/x', 'Luu-tru/y/z', 'Nhan-vien/z', 'ChungLuu-tru/x'),
                          [False, False, True, True])
         self.assertEqual(self.chep(_luat('- /a\\*b', '- /c\\?d'), 'a*b', 'aXb', 'c?d', 'cXd'), [False, True, False, True])
+
+    def test_3_mau_rclone_hieu_khac_thi_nem_loi(self):
+        """Review vòng 1 (N4): rclone 1.76.0 coi '[!...]', '[^...]' là lớp phủ định không khớp '/', và chép '\\' trước chữ cái hay chữ số thẳng vào
+        biểu thức chính quy ('\\d' là một chữ số). Bộ so chưa làm đúng như vậy nên ném lỗi, không âm thầm kết luận khác rclone."""
+        for mau in ('- /x[!0-9].txt', '- /x[^0-9].txt', '- x[!a]'):
+            with self.assertRaisesRegex(ValueError, loc_rclone.LOI_PHU_DINH):
+                loc_rclone.luat_tu_ds([mau])
+        for mau in ('- /a\\d', '- /a\\5', '- *\\w*', '- /x[\\d].txt'):
+            with self.assertRaisesRegex(ValueError, 'không hỗ trợ "\\\\" trước chữ cái hay chữ số'):
+                loc_rclone.luat_tu_ds([mau])
+        with self.assertRaisesRegex(ValueError, loc_rclone.LOI_PHU_DINH):
+            loc_rclone.duoc_chep([('-', '/x[^0-9].txt')], 'x/.txt')
+        self.assertEqual(self.chep(_luat('- /x[0-9!^].txt'), 'x!.txt', 'x^.txt', 'x5.txt', 'xa.txt'), [False, False, False, True])  # ! ^ không đứng đầu: ký tự thường
+        # bộ luật thật của dự án không có mẫu nào như vậy: dịch được hết, kể cả luật bí mật dựng bằng thoat() trên tên có ký tự đặc biệt
+        ds = thu_kho.luat(srv.BK_LOC_CLOUD) + thu_kho.luat(srv.BK_LOC) + ['- /' + thu_kho.thoat('Chung/[!x] {^y} a\\b*?.txt')]
+        self.assertEqual(len(loc_rclone.luat_tu_ds(ds)), len(ds))
 
     def test_3_thoat_ten_co_ky_tu_dac_biet(self):
         """thu_kho.thoat() trên tên có [ ] { } * ?: luật '- /<thoát>' bỏ đúng tệp đó; mẫu không thoát thì hiểu thành glob, khớp tệp khác."""

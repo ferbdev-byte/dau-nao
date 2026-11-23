@@ -6,7 +6,10 @@ Mã kiểm thử, không phải mã sản phẩm: máy chủ vẫn để rclone 
 1. luật xét theo thứ tự, luật đầu tiên khớp thì quyết ('+' chép, '-' bỏ); không luật nào khớp thì chép;
 2. mẫu bắt đầu bằng '/' khớp từ gốc kho tới hết đường dẫn; không có '/' đầu thì khớp một đuôi bắt đầu ngay sau một '/' hay từ đầu;
 3. '**' khớp mọi chuỗi kể cả '/'; '*' khớp chuỗi không có '/'; '?' khớp một ký tự không phải '/'; '[...]' là lớp ký tự; '{a,b}' là
-   một trong các lựa chọn; '\\x' là đúng ký tự x (khớp cách thu_kho.thoat() thoát \\ * ? [ ] { });
+   một trong các lựa chọn; '\\x' là đúng ký tự x (khớp cách thu_kho.thoat() thoát \\ * ? [ ] { }).
+   Chưa hỗ trợ, ném ValueError thay vì kết luận khác rclone (review vòng 1, N4): lớp ký tự phủ định '[!...]', '[^...]' (rclone coi là phủ
+   định và không khớp '/'), và '\\' đứng trước chữ cái hay chữ số (rclone chép thẳng vào biểu thức chính quy, ví dụ '\\d' là một chữ số).
+   Bộ luật của dự án không dùng các mẫu này: mọi tên đi qua thoat(), chỉ thoát \\ * ? [ ] { };
 4. không phân biệt hoa thường, kể cả chữ có dấu;
 5. mẫu kết thúc bằng '/' (luật thư mục) thì ném ValueError('không hỗ trợ luật thư mục'): dự án không dùng loại luật này, ném lỗi để kiểm
    thử không âm thầm kết luận sai.
@@ -18,6 +21,17 @@ import os
 import re
 
 LOI_THU_MUC = 'không hỗ trợ luật thư mục'
+LOI_PHU_DINH = 'không hỗ trợ lớp ký tự phủ định'
+LOI_THOAT_CHU = 'không hỗ trợ "\\" trước chữ cái hay chữ số'
+
+
+def _thoat(mau, k):
+    """Ký tự đứng sau '\\' ở vị trí k: chỉ nhận ký tự không phải chữ cái hay chữ số ASCII (rclone hiểu '\\d', '\\w'... theo biểu thức chính quy)."""
+    if k >= len(mau):
+        raise ValueError('mẫu kết thúc bằng "\\": %r' % mau)
+    if mau[k].isascii() and mau[k].isalnum():
+        raise ValueError('%s: %r' % (LOI_THOAT_CHU, mau))
+    return re.escape(mau[k])
 
 
 def luat_tu_ds(ds):
@@ -58,9 +72,7 @@ def _bien(mau):
     while i < n:
         c = mau[i]
         if c == '\\':
-            if i + 1 >= n:
-                raise ValueError('mẫu kết thúc bằng "\\": %r' % mau)
-            rx.append(re.escape(mau[i + 1]))
+            rx.append(_thoat(mau, i + 1))
             i += 2
             continue
         if c == '*':
@@ -76,21 +88,20 @@ def _bien(mau):
             rx.append('[^/]')
         elif c == '[':
             j, lop = i + 1, []
-            if j < n and mau[j] == '^':
-                lop.append('^')
-                j += 1
+            if j < n and mau[j] in '!^':
+                raise ValueError('%s "[%s...]": %r' % (LOI_PHU_DINH, mau[j], mau))
             while j < n and mau[j] != ']':
                 if mau[j] == '\\':
                     if j + 1 >= n:
                         raise ValueError('lớp ký tự sai: %r' % mau)
-                    lop.append(re.escape(mau[j + 1]))
+                    lop.append(_thoat(mau, j + 1))
                     j += 2
                     continue
                 if mau[j] == '[':
                     raise ValueError('không hỗ trợ "[" lồng trong lớp ký tự: %r' % mau)
                 lop.append(mau[j] if mau[j] == '-' else re.escape(mau[j]))
                 j += 1
-            if j >= n or not [x for x in lop if x != '^']:
+            if j >= n or not lop:
                 raise ValueError('lớp ký tự sai: %r' % mau)
             rx.append('[' + ''.join(lop) + ']')
             i = j
