@@ -96,6 +96,11 @@ class SaoLuuNhatKy(unittest.TestCase):
                 'NOTICE: Local file system at /x: 2 errors while checking\nNOTICE: Local file system at /x: 5 matching files\n')
         self.assertEqual(doc_kiem(kiem), {'khop': 5, 'lech': 2, 'thieu': 1, 'khong_kiem': 0, 'loai': ''})
         self.assertEqual(doc_kiem("NOTICE: Encrypted drive 'ma:Kho': 0 differences found\n")['khop'], 0)     # không tệp nào đủ cũ để so
+        # rclone (fs/operations/check.go): tệp chỉ so được cỡ vẫn nằm trong "matching files", đếm riêng ở "hashes could not be checked"
+        kiem = ("2026/11/23 10:00:00 NOTICE: Encrypted drive 'saoluu-ma:Kho': 0 differences found\n"
+                "2026/11/23 10:00:00 NOTICE: Encrypted drive 'saoluu-ma:Kho': 3 hashes could not be checked\n"
+                "2026/11/23 10:00:00 NOTICE: Encrypted drive 'saoluu-ma:Kho': 4 matching files\n")
+        self.assertEqual(doc_kiem(kiem), {'khop': 4, 'lech': 0, 'thieu': 0, 'khong_kiem': 3, 'loai': ''})
 
     def test_bo_loc_pham_vi_sao_luu(self):
         loc = list(srv.BK_LOC)
@@ -275,7 +280,7 @@ class SaoLuu(unittest.TestCase):
         self.assertIn('Chưa có lần thử khôi phục nào đạt', tk.dat_tu_dong(True)['error'])
         self.assertIn('error', tk.sao_luu(auto=True))
         self.assertIn('Đang thử khôi phục 2 tệp từ Google Drive', tk.thu_khoi_phuc()['msg'])
-        self.assertIn('đạt (2/2 tệp khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp)', self.cho(2))
+        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh)', self.cho(2))
         thu = tk.so['thu'][-1]
         self.assertTrue(thu['dat'])
         self.assertTrue(thu['noi'].startswith(os.path.join(self.goc, 'Cho-xoa', 'thu-khoi-phuc')))
@@ -422,7 +427,7 @@ class SaoLuu(unittest.TestCase):
         sau = time.time() + 60
         os.utime(os.path.join(self.kho, 'DIEU-LE.md'), (sau, sau))
         tk.thu_khoi_phuc()
-        self.assertIn('đạt (1/2 tệp khớp', self.cho(4))
+        self.assertIn('đạt (1/2 tệp mẫu khớp mã băm SHA-256, 1 tệp mẫu chưa so mã băm: tệp gốc đã sửa sau lượt sao lưu, không so được;', self.cho(4))
         t = tk.so['thu'][-1]['tep']
         self.assertEqual((t[0]['khop'], t[1]['khop'], t[1]['ghi']), (True, None, 'tệp gốc đã sửa sau lượt sao lưu, không so được'))
         self.assertNotEqual(tk.so['thu'][-1]['noi'], tk.so['thu'][-2]['noi'])           # mỗi lần một thư mục mới, không ghi đè
@@ -441,6 +446,94 @@ class SaoLuu(unittest.TestCase):
         self.assertIn('Kho', self.tt()['ban_ro'])                                         # bản rõ trên Drive: lên trang, có mục cần để ý
         W = {w['ma']: w for w in mien.can_de_y(dict(trang_goc(), backup=self.tt()), time.time(), lambda x: 0, True, None)}
         self.assertEqual(W['sao-luu-ban-ro']['muc'], mien.CAO)
+
+    KIEM_CHI_CO = 'NOTICE: x: 0 differences found\nNOTICE: x: 3 hashes could not be checked\nNOTICE: x: 4 matching files\n'
+
+    def test_thu_khoi_phuc_chi_so_duoc_co_la_chua_xac_minh(self):
+        """rclone check/cryptcheck trả mã 0 và tính tệp không so được mã băm (chỉ so cỡ) vào số khớp. Lần thử đó chưa xác minh: không đạt,
+        chữ nói rõ số tệp chưa xác minh, không tự bật sao lưu tự động, người điều hành được báo."""
+        tk = self.tao(tu_chuan_bi=True)
+        self.st['dich'] = ('rclone.exe', True, ('E:\\', 'SAOLUU'))
+        tk.sao_luu()
+        self.cho()
+        self.st['kiem'] = self.KIEM_CHI_CO
+        for key, n in (('cloud', 2), ('ngoai', 3)):
+            tk.thu_khoi_phuc(key)
+            chu = self.cho(n)
+            lenh = [g for g in self.st['goi'] if g[1] in ('check', 'cryptcheck')][-1]
+            self.assertEqual(lenh[1], 'cryptcheck' if key == 'cloud' else 'check')
+            thu = tk.so['thu'][-1]
+            self.assertEqual(thu['toan_bo']['ma'], 0)                                      # rclone trả mã 0
+            self.assertFalse(thu['dat'], chu)
+            self.assertEqual((thu['ket_qua'], thu['chua_xac_minh']), ('chua-xac-minh', 3))
+            self.assertIn('chưa xác minh (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 1 tệp khớp mã băm, 3 tệp chưa xác minh)', chu)
+            self.assertIn('3 tệp chỉ so được cỡ, chưa xác minh nội dung bằng mã băm', chu)
+            self.assertNotIn('đạt', chu.replace('không đạt', ''))                            # không bao giờ nói đạt khi còn tệp chưa xác minh
+            self.assertNotIn('an toàn', chu)
+            self.assertFalse(tk.thu_dat(key))
+            self.assertIn('chưa xác minh', self.st['nhan'][-1])                              # báo người điều hành
+        self.assertEqual(len(self.st['nhan']), 2)
+        self.assertIn('Chưa có lần thử khôi phục nào đạt', tk.dat_tu_dong(True)['error'])
+        self.assertIn('error', tk.dat_tu_dong(True, may=True))
+        self.assertFalse(tk.so['tu_dong'])
+        t = self.tt()
+        self.assertEqual((t['thu']['dat'], t['thu']['ket_qua']), (False, 'chua-xac-minh'))
+        self.assertFalse(t['dich']['cloud']['thu_dat'] or t['dich']['cloud']['lich'])
+        self.assertEqual(t['dich']['cloud']['thu_kq'], 'chua-xac-minh')
+        hen = tk.hen(t, time.time())
+        self.assertNotIn('chuan-bi-bat-tu-dong', hen)                                       # tự chuẩn bị không bật tự động
+        self.assertNotIn('sao-luu-tu-dong', hen)
+        the = tk.the(t, time.time())
+        self.assertEqual((the['st'], the['text']), ('wait', 'Có bản sao lưu, thử khôi phục chưa xác minh được nội dung'))
+        self.assertIn('thử khôi phục gần nhất chưa xác minh được nội dung', the['detail'])
+        self.assertNotIn('Thử khôi phục đạt', the['detail'])
+        W = {w['ma']: w for w in mien.can_de_y(dict(trang_goc(), backup=t), time.time(), lambda x: 0, True, None)}
+        self.assertIn('chua-thu-khoi-phuc', W)                                               # mục Cần để ý
+        self.assertNotIn('sao-luu-tu-dong-tat', W)                                           # không gợi ý bật tự động
+        for g in self.st['goi'] + self.st['ra']:
+            self.assertIn(g[1], thu_kho.LENH_DUOC)
+            self.assertNotIn(g[1], LENH_PHA)
+
+    def test_so_cu_ghi_dat_ma_con_tep_chi_so_co_thi_khong_tinh_la_dat(self):
+        """Sổ ghi từ bản cũ của máy chủ (chưa có khoá ket_qua): đạt mà kiểm toàn bộ còn tệp chỉ so được cỡ thì là chưa xác minh."""
+        tk = self.tao()
+        tk.sao_luu()
+        self.cho()
+        tk.thu_khoi_phuc()
+        self.cho(2)
+        cu = {k: v for k, v in tk.so['thu'][-1].items() if k not in ('ket_qua', 'chua_xac_minh')}
+        cu['toan_bo'] = dict(cu['toan_bo'], khong_kiem=2)
+        tk.so['thu'][-1] = cu
+        tk._ghi_so()
+        tk2 = self.tao()                                                                    # máy chủ khởi động lại, đọc sổ cũ
+        self.assertTrue(tk2.so['thu'][-1]['dat'])
+        self.assertFalse(tk2.thu_dat('cloud'))
+        self.assertEqual(thu_kho.ket_qua_thu(tk2.so['thu'][-1]), 'chua-xac-minh')
+        chu = tk2._chu_thu(tk2.so['thu'][-1])
+        self.assertIn('chưa xác minh (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 2 tệp khớp mã băm, 2 tệp chưa xác minh)', chu)
+        self.assertIn('2 tệp chỉ so được cỡ', chu)
+        self.assertNotIn('đạt', chu.replace('không đạt', ''))
+        self.assertEqual(thu_kho.ket_qua_thu({'dat': True, 'toan_bo': None}), 'dat')         # sổ cũ không có kiểm toàn bộ: như trước
+        self.assertEqual(thu_kho.ket_qua_thu({'dat': False}), 'khong-dat')
+
+    def test_moi_tep_deu_so_ma_bam_thi_van_dat(self):
+        """khong_kiem == 0: thử khôi phục đạt như cũ, tự chuẩn bị bật được sao lưu tự động; chữ vẫn nói rõ 0 tệp chưa xác minh."""
+        tk = self.tao(tu_chuan_bi=True)
+        tk.sao_luu()
+        self.cho()
+        self.st['kiem'] = 'NOTICE: x: 0 differences found\nNOTICE: x: 4 matching files\n'
+        tk.thu_khoi_phuc()
+        chu = self.cho(2)
+        thu = tk.so['thu'][-1]
+        self.assertTrue(thu['dat'])
+        self.assertTrue(tk.thu_dat('cloud'))
+        self.assertEqual(self.st['nhan'], [])
+        self.assertEqual(tk.hen(self.tt(), time.time()), ['chuan-bi-bat-tu-dong'])
+        self.assertIn('đã tự bật', tk.lam('chuan-bi-bat-tu-dong', self.tt())['msg'])
+        self.assertTrue(tk.so['tu_dong'])
+        self.assertEqual((thu['ket_qua'], thu['chua_xac_minh']), ('dat', 0))
+        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh)', chu)
+        self.assertEqual(self.tt()['thu']['ket_qua'], 'dat')
 
     def test_luot_con_chay_tu_truoc_khi_khoi_dong_lai(self):
         song = [True]
