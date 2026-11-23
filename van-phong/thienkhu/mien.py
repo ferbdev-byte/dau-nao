@@ -367,3 +367,89 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
     W.extend(cua_phong)   # điều cần để ý do các phòng ban tự nêu (thienkhu/phong)
     W.sort(key=lambda w: _THU_TU[w['muc']])
     return W
+
+
+# ---------- tín hiệu sống của máy host (specs/002-tin-hieu-song/contracts/api-state.md) ----------
+TSH_LY_DO = {
+    'linh-canh': 'lính canh không chạy',
+    'chua-doc-duoc': 'chưa đọc được tình trạng lính canh ghi',
+    'chua-dat': 'chưa đặt địa chỉ',
+    'sai-cho': 'khoá đặt sai chỗ (trong tệp cấu hình của kho)',
+    'khong-hop-le': 'địa chỉ không hợp lệ',
+    'ban-cu': 'lính canh đang chạy là bản cũ, chưa gửi tín hiệu sống',
+    'chua-gui-duoc': 'đã bật hơn 10 phút mà chưa gửi được lần nào',
+}
+TSH_LOI = {'tu-choi': 'không kết nối được', 'qua-gio': 'quá 10 giây không trả lời', 'ten-mien': 'không tìm được địa chỉ máy',
+           'chua-xong': 'lần gửi trước chưa xong', 'khac': 'lỗi khác'}
+TSH_CHUA_GUI = 600     # bật quá chừng này giây mà chưa lần nào gửi được thì báo
+_TSH_HD = ' Xem docs\\HUONG-DAN-TIN-HIEU-SONG.md.'
+
+
+def _so(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def _tsh_lan(lc):
+    """Lần gửi gần nhất của tệp thành dạng cho trang: {luc, loai, duoc, loi}; loi là lời thường từ bảng cố định, không lấy chuỗi nào của tệp."""
+    if not isinstance(lc, dict):
+        return None
+    duoc = lc.get('ket_qua') == 'duoc'
+    loi = None
+    if not duoc:
+        ma = _so(lc.get('ma'))
+        if lc.get('loi') == 'ma-tra-ve' and ma is not None and 100 <= ma <= 599:
+            loi = 'dịch vụ trả mã %d' % ma
+        else:
+            loi = TSH_LOI.get(lc.get('loi'), TSH_LOI['khac']) if isinstance(lc.get('loi'), str) else TSH_LOI['khac']
+    return {'luc': _so(lc.get('luc')), 'loai': 'hong' if lc.get('loai') == 'hong' else 'song', 'duoc': duoc, 'loi': loi}
+
+
+def tin_hieu_song(tep, now, khoa_dat, linh_canh):
+    """Tình trạng tín hiệu sống cho trang. tep: None (không có tệp), False (không đọc được) hoặc dict đã lọc; khoa_dat: tệp cấu hình riêng có
+    khoá; linh_canh: lính canh đang chạy. Bảng quyết định bảy dòng, xét từ trên xuống. Trả {tt, ly_do, lan_cuoi, lan_duoc}."""
+    co = isinstance(tep, dict)
+    lan_cuoi = _tsh_lan(tep.get('lan_cuoi')) if co else None
+    lan_duoc = _so(tep.get('lan_duoc')) if co else None
+
+    def ra(tt, ma):
+        return {'tt': tt, 'ly_do': TSH_LY_DO[ma] if ma else None, 'lan_cuoi': lan_cuoi, 'lan_duoc': lan_duoc}
+    if not linh_canh:
+        return ra('tat', 'linh-canh')
+    if tep is False or (tep is not None and not co):
+        return ra('chua-biet', 'chua-doc-duoc')
+    if tep is None:
+        return ra('chua-chay', 'ban-cu') if khoa_dat else ra('tat', 'chua-dat')
+    if tep.get('bat') is not True:
+        ly_do = tep.get('ly_do')
+        return ra('tat', ly_do if ly_do in ('chua-dat', 'sai-cho', 'khong-hop-le') else 'chua-dat')
+    bat_tu = _so(tep.get('bat_tu'))
+    if lan_duoc is None and bat_tu is not None and now - bat_tu > TSH_CHUA_GUI:
+        return ra('gui-loi', 'chua-gui-duoc')
+    return ra('bat', None)
+
+
+def tin_hieu_song_can_de_y(tsh):
+    """Mục Cần để ý cho bốn ca cần chủ làm gì đó (chưa chạy, gửi lỗi, khoá sai chỗ, địa chỉ không hợp lệ); còn lại []. Câu cố định, không có địa chỉ."""
+    if not isinstance(tsh, dict):
+        return []
+    tt, ly_do = tsh.get('tt'), tsh.get('ly_do')
+    if tt == 'chua-chay':
+        text = 'Đã đặt địa chỉ tín hiệu sống nhưng lính canh đang chạy là bản cũ: nếu máy host tắt sẽ không ai được báo.'
+        goi_y = ('Chạy lại lính canh: tắt tiến trình pythonw đang chạy canh-gac.pyw rồi mở lại van-phong\\canh-gac.pyw từ Explorer '
+                 '(không mở từ cửa sổ của ứng dụng Claude), hoặc đăng xuất rồi đăng nhập lại Windows.' + _TSH_HD)
+    elif tt == 'gui-loi':
+        lc = tsh.get('lan_cuoi')
+        loi = lc.get('loi') if isinstance(lc, dict) and isinstance(lc.get('loi'), str) else None
+        text = 'Tín hiệu sống đã bật hơn 10 phút mà chưa gửi được lần nào: dịch vụ canh ngoài sẽ báo nhầm là máy host im lặng.'
+        goi_y = (('Lỗi lần cuối: %s. ' % loi) if loi else '') + \
+            'Kiểm địa chỉ đã dán (đúng địa chỉ ping lấy trên dịch vụ ngoài) và mạng của máy host.' + _TSH_HD
+    elif tt == 'tat' and ly_do == TSH_LY_DO['sai-cho']:
+        text = 'Địa chỉ tín hiệu sống đang nằm trong tệp cấu hình của kho nên chưa được dùng.'
+        goi_y = ('Chuyển khoá tin_hieu_song_url sang %APPDATA%\\TrungTam\\cau-hinh.json (tự mở bằng Notepad) và xoá khỏi '
+                 'C:\\Kho\\_DAU-NAO\\cau-hinh.json: tệp của kho đi theo bản sao lưu.' + _TSH_HD)
+    elif tt == 'tat' and ly_do == TSH_LY_DO['khong-hop-le']:
+        text = 'Địa chỉ tín hiệu sống không hợp lệ nên chưa gửi gì.'
+        goi_y = 'Địa chỉ phải bắt đầu bằng https:// và không có dấu ? hay #. Chép lại đúng địa chỉ ping từ dịch vụ ngoài.' + _TSH_HD
+    else:
+        return []
+    return [{'muc': VUA, 'ma': 'tin-hieu-song', 'text': text, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
