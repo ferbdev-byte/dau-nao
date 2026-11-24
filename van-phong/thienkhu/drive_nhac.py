@@ -142,7 +142,10 @@ def thu_muc_ban(so, ban, drive_ban, tran):
     ban: các bàn trong Nhan-vien. drive_ban: drive_ban của cau-hinh.json ({tên thư mục con trên Drive: bàn}).
     tran: trần drive_chi_ban hiện hành đã đọc theo luật của phòng Drive: [] không giới hạn, None hỏng (không bàn nào).
     Ghép thư mục con -> bàn như mục lục (drive_ban, rồi tên gọn không dấu). Một bàn ghép được hai thư mục hay hai mã, một mã ghép vào hai bàn,
-    hay một thư mục ghép vào hai bàn: không ghi cho bàn nào trong đó. Trường sai luật thì không ghi. Không bao giờ có Gmail hay trường nào khác của sổ."""
+    hay một thư mục ghép vào hai bàn: không ghi cho bàn nào trong đó. Trường sai luật thì không ghi. Không bao giờ có Gmail hay trường nào khác của sổ.
+    Nguồn nào phòng Drive bỏ khi đọc sổ thì ở đây cũng bỏ: dùng chính luật của nó (phong/drive.py _nguon_hop_le; _doc_so chỉ giữ TOI_DA_BAN nguồn
+    theo mã đầu), không viết luật thứ hai."""
+    from .phong.drive import TOI_DA_BAN, _nguon_hop_le      # nạp lúc gọi: phong/drive.py nạp mô-đun này
     from .tai_lieu import _gon_ten
     if tran is None or not isinstance(so, dict) or not isinstance(so.get('nguon'), list):
         return {}
@@ -152,11 +155,15 @@ def thu_muc_ban(so, ban, drive_ban, tran):
         theo_ten.setdefault(_gon_ten(b), set()).add(b)
     tay = {_gon_ten(k): v for k, v in (drive_ban.items() if isinstance(drive_ban, dict) else ()) if isinstance(k, str) and isinstance(v, str) and v in ban}
     tran = {unicodedata.normalize('NFC', str(x)) for x in tran}
-    gap, cua_ma = {}, {}
-    for ng in so['nguon']:
-        if not isinstance(ng, dict) or ng.get('noi') != 'ma' or ng.get('dich') != LAM or not isinstance(ng.get('con'), str):
+    gap, cua_ma, dem = {}, {}, 0
+    for x in so['nguon']:
+        ng = _nguon_hop_le(x)
+        if not ng or ng['noi'] != 'ma':
             continue
-        ma, con = ng.get('folder_id'), unicodedata.normalize('NFC', ng['con'])
+        if dem >= TOI_DA_BAN:
+            break
+        dem += 1
+        ma, con = ng['folder_id'], unicodedata.normalize('NFC', ng['con'])
         if not ma_hop_le(ma) or (tran and con not in tran):
             continue
         k = _gon_ten(con)

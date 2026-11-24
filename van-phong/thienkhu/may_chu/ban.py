@@ -281,19 +281,30 @@ def giao_dien_moi():
     return {x for x in v if isinstance(x, str)} if isinstance(v, list) else set()
 
 
+TMD = {'so': None}      # so cua phong Drive o lan doc duoc gan nhat (thu_muc_drive)
+
+
 def thu_muc_drive():
     """Ban 63: {ban: {'ma', 'ten'}} thu muc ban tren Drive cua tung ban, gui rieng cho dung ban do (khoa thu_muc_drive cua ban-nay.json).
     Chi doc so cua phong Drive (Luu-tru\\_Drive\\_so.json), khong doc Drive them, khong co Gmail. Tran drive_chi_ban doc dung luat cua phong Drive
-    (_chi_ban_cau_hinh). Chua co so thi rong; so hong thi rong va ghi loi."""
+    (_chi_ban_cau_hinh). Chua co so thi rong; so khong mo duoc (phong Drive dang thay so bang os.replace) thi dung lan doc duoc gan nhat, nhu
+    ngan_xem; so mo duoc ma khong phai JSON thi rong va ghi loi."""
     from thienkhu import drive_nhac
     p = os.path.join(KHO, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO)
     if not os.path.isfile(p):
+        TMD['so'] = None
         return {}
     try:
         with open(p, encoding='utf-8') as f:     # so nho (cac nguon, ten ghim), doc lai moi luot ghi
-            so = json.load(f)
-    except (OSError, ValueError):
+            TMD['so'] = json.load(f)
+    except OSError:
+        pass                                     # dang bi thay: giu lan doc truoc, luot sau doc lai
+    except ValueError:
         logerr()
+        TMD['so'] = None
+        return {}
+    so = TMD['so']
+    if so is None:
         return {}
     tl = next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
     tran = tl._chi_ban_cau_hinh() if tl else None
