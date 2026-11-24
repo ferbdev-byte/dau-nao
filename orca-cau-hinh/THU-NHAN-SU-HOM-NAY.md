@@ -12,10 +12,11 @@
 1. Trang **Nhân sự**: thêm dòng tên bàn (không dấu, ví dụ `NhanvienA`) + Gmail người đó.
 2. Chờ ≤ 10 phút → trạng thái thành `ĐỦ` / `ĐÃ LÀM`; trên Drive có `01_LamViec_NhanSu/<tên>/1_DangLam, 2_ChoDuyet, 3_DaXong`; người đó nhận email "đã chia sẻ thư mục".
 
-## C. Máy nhân sự (nhân sự tự làm, ~10 phút)
-1. Mở email chia sẻ → Mở → chuột phải thư mục bàn → Sắp xếp → **Thêm lối tắt** → Drive của tôi.
-2. Cài **Google Drive for desktop**, đăng nhập Gmail của họ (họ tự gõ mật khẩu), giữ chế độ "Truyền trực tuyến".
-3. Vào `G:\Drive của tôi\<tên>\1_DangLam`, bỏ 2–3 tệp công việc.
+## C. Máy nhân sự (nhân sự CHỈ tải Trạm và đăng nhập — cần B11 đã gộp và Trạm mới đã phát hành)
+1. Tải Trạm (Bàn Việc) về, đăng nhập bằng tài khoản Host cấp (đổi tên + mật khẩu lần đầu như hiện nay).
+2. Trạm tự cài Google Drive for desktop, mở đăng nhập Google MỘT lần (nhân sự tự gõ mật khẩu Gmail của họ — Google bắt buộc), tự thêm lối tắt thư mục bàn, báo "Sẵn sàng làm việc".
+3. Nhân sự làm việc như thường trong thư mục bàn (bỏ 2–3 tệp vào `1_DangLam` để thử).
+(Nếu B11 chưa xong thì tạm làm tay theo docs/HUONG-DAN-DRIVE-CHUAN-BI.md mục "Nhân sự".)
 
 ## D. Cho Host đọc thư mục của họ (Claude trên Host làm theo H10, anh chỉ cần bảo nó)
 - Thêm tên bàn vào `drive_chi_ban` (ví dụ `["Cuong", "NhanvienA"]`) trong cấu hình Host — đây là quyết định của anh, Claude trên Host chỉ làm khi anh bảo.
