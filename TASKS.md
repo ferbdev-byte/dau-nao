@@ -91,3 +91,4 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Trang hướng dẫn dùng hằng ngày cho nhân viên: `DUNG-HANG-NGAY.md`. — Ai: Claude
 - [x] Tự phát hành Bàn Việc (B13): máy host tự dựng và đặt bản Bàn Việc mới sau lượt tự cập nhật đã kiểm đạt, khoá tắt `tu_phat_hanh_ban_viec`; nhánh `de-xuat/tu-phat-hanh`, chưa gộp, CHƯA XÁC MINH trên máy host. — Ai: Claude
 - [x] Một khoá thay hai (B13): bàn có trong `drive_chi_ban` tự có giao diện mới, không phải sửa thêm `giao_dien_moi`; nhánh `de-xuat/tu-phat-hanh`, chưa gộp, CHƯA XÁC MINH trên máy host. — Ai: Claude
+- [x] Đưa spec-kit vào repo (B15): `.specify/` (kèm hiến pháp), 9 skill `speckit-*`, 10 `LICENSE.txt`, bài `tests/test_spec_kit.py`; nhánh `de-xuat/spec-kit-vao-repo`, chưa gộp. Sau khi gộp và bản clone làm việc kéo `main` về: so mã băm tệp spec-kit ở đó với `main` rồi mới bỏ hai dòng `.specify/`, `.claude/skills/speckit-*/` trong `.git/info/exclude`. — Ai: Claude
