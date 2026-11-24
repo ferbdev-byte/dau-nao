@@ -33,7 +33,7 @@ LOI_TAT = 'Thư mục của tôi.lnk'      # lối tắt Windows (.lnk) qua IShe
 NGAN = ('1_DangLam', '2_ChoDuyet', '3_DaXong')
 MY_DRIVE = ('My Drive', 'Drive của tôi')
 LOI_TAT_ID = '.shortcut-targets-by-id'
-LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc')
+LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc', 'tao-gmail')
 
 TAI_HAN, TAI_TOI_DA = 600, 600 * 1024 * 1024     # tải bộ cài: 10 phút, 600 MB
 KY_HAN = 60                                      # kiểm chữ ký: 60 giây
@@ -50,7 +50,8 @@ _MA = re.compile(r'^[A-Za-z0-9_-]{10,100}$')
 _CAM = set('\\/:*?"<>|')
 _RIENG = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
 DANG = ('kiem', 'dang-tai', 'dang-kiem-ky', 'cho-uac', 'dang-cai')    # chỉ có thật khi một lượt đang chạy
-_LAM_GI = {'thu-lai': 'bấm Thử lại', 'mo-google-drive': 'mở Google Drive', 'mo-trang-ban': 'mở trang thư mục bàn', 'mo-thu-muc': 'mở thư mục của tôi'}
+_LAM_GI = {'thu-lai': 'bấm Thử lại', 'mo-google-drive': 'mở Google Drive', 'mo-trang-ban': 'mở trang thư mục bàn', 'mo-thu-muc': 'mở thư mục của tôi',
+          'tao-gmail': 'mở trang tạo Gmail'}
 
 
 class LoiTai(Exception):
@@ -97,6 +98,58 @@ def doc_ban_nay(thu_muc):
     except (OSError, ValueError):
         return None
     return j if isinstance(j, dict) else None
+
+
+# ---------------------------------------------------------------- Gmail chuẩn của bàn (spec 018, research R8, data-model mục 1, 2, 5)
+
+TIEN_TO_GMAIL = 'bls.'     # ngoại lệ có chủ ý của luật "không viết cứng tên công ty vào mã": tiền tố Gmail công ty chốt ở spec 018 QĐ-14
+URL_TAO_GMAIL = 'https://accounts.google.com/signup'     # viết cứng: chỉ mở trang tạo Gmail của Google, không đăng nhập, không nhận địa chỉ từ trang
+CHO_CHIA_SE = (' Nếu Google Drive trên máy đã dùng đúng %s thì thư mục có thể chưa được chia sẻ, đang chờ quản trị (thường dưới một giờ, '
+               'lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
+
+
+def gmail_chuan(h):
+    """'bls.' + họ tên viết thường, bỏ dấu, chỉ a-z 0-9 + '@gmail.com' khi phần tên dài 3-26; ngược lại ''."""
+    if not isinstance(h, str):
+        return ''
+    import ngoai
+    t = ngoai.khong_dau(h).replace(' ', '')
+    return TIEN_TO_GMAIL + t + '@gmail.com' if 3 <= len(t) <= 26 else ''
+
+
+def gmail_rut_gon(e):
+    """Dạng để so hai Gmail: viết thường, bỏ khoảng trắng hai đầu, với gmail.com bỏ mọi dấu chấm trước '@'."""
+    if not isinstance(e, str):
+        return ''
+    e = e.strip().lower()
+    ten, a, mien = e.rpartition('@')
+    return ten.replace('.', '') + a + mien if a and mien == 'gmail.com' else e
+
+
+def doc_tai_khoan_google(ban_nay):
+    """Khoá tai_khoan_google của ban-nay.json: {'ho_ten', 'gmail'} khi họ tên đúng luật; gmail là bản tự tính (có dấu chấm) chỉ khi khớp
+    Gmail máy chủ gửi theo dạng rút gọn, ngược lại ''. None khi không có hay họ tên sai luật."""
+    tg = ban_nay.get('tai_khoan_google') if isinstance(ban_nay, dict) else None
+    h = tg.get('ho_ten') if isinstance(tg, dict) else None
+    if not isinstance(h, str):
+        return None
+    h = unicodedata.normalize('NFC', h).strip()
+    if not 1 <= len(h) <= 120 or any(unicodedata.category(c) == 'Cc' for c in h):
+        return None
+    g = gmail_chuan(h)
+    return {'ho_ten': h, 'gmail': g if g and gmail_rut_gon(g) == gmail_rut_gon(tg.get('gmail')) else ''}
+
+
+def _co_gmail(cau, gmail, buoc):
+    """Lời bước buoc nêu đúng Gmail của bàn (contracts/ban-viec-gmail.md mục 4); chưa có Gmail thì giữ lời cũ."""
+    if not gmail:
+        return cau
+    if buoc == 'cho-dang-nhap':
+        return 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập %s.' % gmail
+    if buoc in ('cho-loi-tat', 'chua-thay'):
+        cau = cau.replace('Gmail công ty cấp', gmail)
+        return cau + CHO_CHIA_SE % gmail if buoc == 'chua-thay' else cau
+    return cau
 
 
 # ---------------------------------------------------------------- tải và kiểm chữ ký (research R1, R2)
@@ -569,7 +622,7 @@ def _trong():
 
 
 class LoDrive:
-    """Luồng tự lo Drive của một bàn. kiem() chỉ đọc; co_the_bat_dau(tk) tự bắt đầu một lượt chạy khi đủ điều kiện; lenh(ten, tk) bốn lệnh
+    """Luồng tự lo Drive của một bàn. kiem() chỉ đọc; co_the_bat_dau(tk) tự bắt đầu một lượt chạy khi đủ điều kiện; lenh(ten, tk) năm lệnh
     của trang; trang_thai(tk) dựng khoá lo_drive của /api/state; van_de() cho lượt tự kiểm mỗi phút; nhip() gọi mỗi giây từ vòng nền.
 
     may: đối tượng máy (MayWindows trên Windows; None trên nền khác là luồng không chạy). phien(): tài khoản của một phiên hợp lệ hay None
@@ -937,12 +990,18 @@ class LoDrive:
     # ---- lệnh của trang (contracts mục 4)
 
     def lenh(self, ten, tk):
-        """Một trong bốn lệnh cố định. Không nhận đường dẫn, địa chỉ hay mã từ trang. {'ok': True} hay {'loi': lời cố định}."""
+        """Một trong năm lệnh cố định. Không nhận đường dẫn, địa chỉ hay mã từ trang. {'ok': True} hay {'loi': lời cố định}."""
         if not isinstance(ten, str) or ten not in LENH:
             return {'loi': 'Lệnh không hợp lệ.'}
         td = self.du(tk)
         if not td:
             return {'loi': 'Bàn này chưa được chuẩn bị máy làm việc.'}
+        if ten == 'tao-gmail':                           # chỉ mở trang tạo Gmail của Google: không điền gì, không kiểm nhanh
+            try:
+                self.may.mo_web(URL_TAO_GMAIL)
+            except Exception:
+                return {'loi': 'Không mở được. Bấm lại sau ít phút.'}
+            return {'ok': True}
         if ten == 'thu-lai':
             if self.dang_chay:
                 return {'loi': 'Bàn Việc đang chuẩn bị máy, chờ một chút.'}
@@ -1016,6 +1075,8 @@ class LoDrive:
         if td['ma'] != self.tt['ma'] and not dang:      # mã vừa đổi, chưa kiểm lại: kết quả cũ không còn là của thư mục này
             buoc = 'thieu-cai'
         ten = td['ten']
+        tg = doc_tai_khoan_google(doc_ban_nay(self.thu_muc))      # chỉ trong bộ nhớ: không vào lo-drive.json, nhật ký hay hộp thư
+        gm = tg['gmail'] if tg else ''
         xong1 = ('xong', CAU['da-dang-nhap'])
         chua = ('chua', '')
         nut = nut_phu = None
@@ -1027,11 +1088,11 @@ class LoDrive:
         elif buoc == 'thieu-cai':
             d1, d2, d3, thu_lai = ('loi', CAU['thieu-cai']), chua, chua, True
         elif buoc in ('chua-chay', 'cho-dang-nhap'):
-            d1, d2, d3, nut, thu_lai = ('cho', CAU[buoc]), chua, chua, dict(NUT_DRIVE), not dang
+            d1, d2, d3, nut, thu_lai = ('cho', _co_gmail(CAU[buoc], gm, buoc)), chua, chua, dict(NUT_DRIVE), not dang
         elif buoc == 'cho-loi-tat':
-            d1, d2, d3, nut = xong1, ('cho', CAU['cho-loi-tat']), ('dang', CAU['cho-hien']), dict(NUT_BAN)
+            d1, d2, d3, nut = xong1, ('cho', _co_gmail(CAU['cho-loi-tat'], gm, buoc)), ('dang', CAU['cho-hien']), dict(NUT_BAN)
         elif buoc == 'chua-thay':
-            d1, d2, d3 = xong1, ('loi', CAU['chua-thay'] % ten), ('loi', CAU['chua-thay-3'])
+            d1, d2, d3 = xong1, ('loi', _co_gmail(CAU['chua-thay'], gm, buoc) % ten), ('loi', CAU['chua-thay-3'])
             nut, nut_phu, thu_lai = dict(NUT_BAN), dict(NUT_DRIVE), True
         elif buoc == 'chua-du-ngan':
             d1, d2, d3, thu_lai = xong1, ('xong', ''), ('loi', CAU['ngan-ma'] if self.thieu == 'ma' else CAU['ngan-ten'] % ten), True
@@ -1042,7 +1103,8 @@ class LoDrive:
         return {'tt': TT[buoc], 'buoc': buoc, 'dang_chay': bool(dang),
                 'dong': [{'ten': D[i], 'tt': d[0], 'cau': d[1]} for i, d in enumerate((d1, d2, d3))],
                 'nut': nut, 'nut_phu': nut_phu, 'thu_lai': bool(thu_lai), 'ten_ban': ten,
-                'noi_lam': (self.ban or {}).get('lam', '') if san else '', 'theo': (self.ban or {}).get('theo', '') if san else ''}
+                'noi_lam': (self.ban or {}).get('lam', '') if san else '', 'theo': (self.ban or {}).get('theo', '') if san else '',
+                'ho_ten': tg['ho_ten'] if tg else '', 'gmail': gm, 'gmail_loi': bool(tg) and not gm, 'thieu_ho_ten': not tg}
 
     def van_de(self):
         """Mã vấn đề cho lượt tự kiểm mỗi phút: [{'ma', 'text', 'lam', 'so', 'ten'}]; về máy chủ chỉ đi mã và số đếm (suc_khoe.ma_gui)."""

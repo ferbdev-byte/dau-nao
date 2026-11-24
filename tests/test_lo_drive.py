@@ -233,6 +233,11 @@ class LoDriveNap(_NenLoDrive):
     def test_khong_rclone_khong_dang_nhap_google_khong_ma_truy_cap(self):
         with open(TEP_LO_DRIVE, encoding='utf-8') as f:
             ma = f.read().lower()
+        # ngoại lệ duy nhất: URL cố định mở trang tạo Gmail (contracts/ban-viec-gmail.md mục 3, spec 018), không đăng nhập, không OAuth
+        gan = "url_tao_gmail = 'https://accounts.google.com/signup'"
+        self.assertEqual(ma.count(gan), 1)
+        ma = ma.replace(gan, '', 1)
+        self.assertEqual(lo_drive.URL_TAO_GMAIL, 'https://accounts.google.com/signup')
         for cam in ('rclone', 'oauth', 'accounts.google', 'access_token', 'refresh_token', 'client_secret', 'googleapis'):
             self.assertNotIn(cam, ma)
         self.assertEqual(lo_drive.URL_CAI, 'https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe')
@@ -752,7 +757,8 @@ class LoDriveTrang(_NenLoDrive):
         self.goi('/api/state')
         self.assertEqual(len(self.so), 1)
         lo = self.goi('/api/state')[1]['tram']['lo_drive']
-        self.assertEqual(set(lo), {'tt', 'buoc', 'dang_chay', 'dong', 'nut', 'nut_phu', 'thu_lai', 'ten_ban', 'noi_lam', 'theo'})
+        self.assertEqual(set(lo), {'tt', 'buoc', 'dang_chay', 'dong', 'nut', 'nut_phu', 'thu_lai', 'ten_ban', 'noi_lam', 'theo',
+                                   'ho_ten', 'gmail', 'gmail_loi', 'thieu_ho_ten'})
         self.assertEqual((lo['buoc'], lo['ten_ban']), ('cho-dang-nhap', 'Cuong'))
         self.ban_nay({'ma': MA2, 'ten': 'Cuong'})
         self.goi('/api/state')
@@ -1172,3 +1178,161 @@ class LoDriveChuaThayGmailKhac(_NenLoDrive):
         self.assertEqual((t['dong'][1]['tt'], t['dong'][1]['cau']), ('loi', self.LOI))
         self.assertNotIn(MA, t['dong'][1]['cau'])
         self.assertNotIn(self.o, t['dong'][1]['cau'])
+
+
+MAU_GMAIL = os.path.join(GOC, 'tests', 'mau-gmail-chuan.json')
+MAU_BAN_NAY = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu', 'ban-nay.json')
+HO_TEN = 'Nguyễn Văn Mẫu'
+GMAIL = 'bls.nguyenvanmau@gmail.com'
+
+
+class LoDriveGmailChuan(_NenLoDrive):
+    """B16 (spec 018): Bàn Việc đọc tai_khoan_google của ban-nay.json, chỉ dùng Gmail khớp phép tính lại từ họ tên (research R8,
+    data-model mục 1, 2, 4, 5); lệnh tao-gmail mở đúng một URL cố định; lời các bước nêu đúng Gmail (contracts/ban-viec-gmail.md mục 3, 4)."""
+
+    CHO_DANG_NHAP = 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập ' + GMAIL + '.'
+    CHO_LOI_TAT = ('Bấm Mở trang thư mục bàn, đăng nhập ' + GMAIL + ' nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
+                   'Drive của tôi → Thêm. Báo không có quyền thì đổi sang ' + GMAIL + '.')
+    NOI = (' Nếu Google Drive trên máy đã dùng đúng ' + GMAIL + ' thì thư mục có thể chưa được chia sẻ, đang chờ quản trị (thường dưới một giờ, '
+           'lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
+    CHUA_THAY = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; Google Drive trên máy '
+                 'có đang dùng ' + GMAIL + ' không (đang dùng Gmail khác thì thêm ' + GMAIL + ' làm tài khoản thứ hai, không cần đăng xuất).' + NOI)
+
+    def ban_gmail(self, tg='mac-dinh'):
+        j = {'v': 1, 'ten': 'Cuong', 'giao_dien': 'moi', 'luc': 1, 'thu_muc_drive': {'ma': MA, 'ten': 'Cuong'}}
+        if tg == 'mac-dinh':
+            tg = {'ho_ten': HO_TEN, 'gmail': GMAIL}
+        if tg is not None:
+            j['tai_khoan_google'] = tg
+        viet(os.path.join(self.nha, '_hop-thu', 'ban-nay.json'), json.dumps(j, ensure_ascii=False))
+
+    def gmail4(self, tk=TK):
+        t = self.ld.trang_thai(tk)
+        return (t['ho_ten'], t['gmail'], t['gmail_loi'], t['thieu_ho_ten'])
+
+    def cau(self, buoc):
+        """Lời của bước buoc trên thẻ Chuẩn bị máy làm việc (đặt tiến độ thẳng, không chạy lượt)."""
+        self.ld.tt.update(buoc=buoc, ma=MA)
+        t = self.tt()
+        self.assertEqual(t['buoc'], buoc)
+        return {'cho-dang-nhap': t['dong'][0]['cau'], 'chua-chay': t['dong'][0]['cau'], 'cho-loi-tat': t['dong'][1]['cau'],
+                'chua-thay': t['dong'][1]['cau']}[buoc]
+
+    # ---- T006: quy tắc, đọc khoá, trạng thái, lệnh, không lưu
+
+    def test_gmail_chuan_va_rut_gon_dung_bo_mau_chung(self):
+        with open(MAU_GMAIL, encoding='utf-8') as f:
+            mau = json.load(f)
+        for m in mau['gmail']:
+            self.assertEqual(lo_drive.gmail_chuan(m['ho_ten']), m['gmail'], m.get('vi_sao'))
+        for m in mau['so_sanh']:
+            self.assertEqual(lo_drive.gmail_rut_gon(m['a']) == lo_drive.gmail_rut_gon(m['b']), m['bang'], m)
+        for sai in (None, 5, 1.5, True, ['Nguyễn Văn Mẫu'], {'ho_ten': 'x'}, b'Nguyen Van Mau'):
+            self.assertEqual(lo_drive.gmail_chuan(sai), '', repr(sai))
+            self.assertEqual(lo_drive.gmail_rut_gon(sai), '', repr(sai))
+
+    def test_doc_tai_khoan_google(self):
+        doc = lo_drive.doc_tai_khoan_google
+        with open(MAU_BAN_NAY, encoding='utf-8') as f:
+            self.assertEqual(doc(json.load(f)), {'ho_ten': 'Trần Thị Mẫu', 'gmail': 'bls.tranthimau@gmail.com'})
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'BLSnguyenvanmau@gmail.com'}}),
+                         {'ho_ten': HO_TEN, 'gmail': GMAIL})                                    # khớp theo dạng rút gọn, trả bản tự tính có dấu chấm
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Nhân viên A ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
+        for khac in ('bls.nguyenvanmau2@gmail.com', 'nguyenvanmau@gmail.com', 'bls.nguyenvanmau@congty.vn', 'bls.vongoccuong@gmail.com',
+                     '', None, 5, ['x']):
+            self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': khac}}), {'ho_ten': HO_TEN, 'gmail': ''}, repr(khac))
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN}}), {'ho_ten': HO_TEN, 'gmail': ''})
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': 'Ab', 'gmail': ''}}), {'ho_ten': 'Ab', 'gmail': ''})     # đúng luật, không tính được Gmail
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': 'x' * 120, 'gmail': ''}})['gmail'], '')
+        for sai in ('', '   ', 'a\x01b', 'NhanvienD\nAnh', 'NhanvienD\x7f', 'x' * 121, None, 5, ['NhanvienD']):
+            self.assertIsNone(doc({'tai_khoan_google': {'ho_ten': sai, 'gmail': GMAIL}}), repr(sai))
+        for sai in (None, [], 'x', {}, {'gmail': GMAIL}):
+            self.assertIsNone(doc({'tai_khoan_google': sai}), repr(sai))
+        self.assertIsNone(doc({}))
+        self.assertIsNone(doc(None))
+
+    def test_trang_thai_co_bon_khoa_moi(self):
+        self.ban_gmail()
+        self.assertEqual(self.gmail4(), (HO_TEN, GMAIL, False, False))
+        self.assertEqual(self.gmail4({'quyen': [], 'luc': 1, 'ten': 'Nhân viên A Kho'}), (HO_TEN, GMAIL, False, False))   # tên tự đặt không đổi Gmail
+        self.ban_gmail({'ho_ten': HO_TEN, 'gmail': 'bls.khac@gmail.com'})
+        self.assertEqual(self.gmail4(), (HO_TEN, '', True, False))
+        self.ban_gmail({'ho_ten': 'Ab', 'gmail': ''})
+        self.assertEqual(self.gmail4(), ('Ab', '', True, False))
+        self.ban_gmail(None)
+        self.assertEqual(self.gmail4(), ('', '', False, True))
+        self.ban_gmail({'ho_ten': 'a\x01b', 'gmail': GMAIL})
+        self.assertEqual(self.gmail4(), ('', '', False, True))
+
+    def test_lenh_tao_gmail_mo_dung_url_co_dinh(self):
+        self.ban_gmail()
+        self.assertIn('tao-gmail', lo_drive.LENH)
+        self.assertEqual(lo_drive.URL_TAO_GMAIL, 'https://accounts.google.com/signup')
+        self.assertEqual(self.ld.lenh('tao-gmail', TK), {'ok': True})
+        self.assertEqual([g for g in self.may.goi if g[0] in ('mo_web', 'mo_thu_muc', 'mo_drive')], [('mo_web', 'https://accounts.google.com/signup')])
+        self.assertEqual(self.ld.nhanh_den, 0)                                                   # không kiểm nhanh
+        for la in ('tao-gmail ', 'TAO-GMAIL', 'tao_gmail', 'tao-gmail-khac', 'mo-gmail', None, ['tao-gmail']):
+            self.assertEqual(self.ld.lenh(la, TK), {'loi': 'Lệnh không hợp lệ.'}, repr(la))
+        self.assertEqual(self.ld.lenh('tao-gmail', None), {'loi': 'Bàn này chưa được chuẩn bị máy làm việc.'})
+        self.assertEqual(len([g for g in self.may.goi if g[0] == 'mo_web']), 1)                  # đúng một lần, không mở trang bàn
+
+        def hong(url):
+            raise OSError('khong mo duoc')
+        self.may.mo_web = hong
+        self.assertEqual(self.ld.lenh('tao-gmail', TK), {'loi': 'Không mở được. Bấm lại sau ít phút.'})
+        g = lo_drive.LoDrive.ghi_lenh('tao-gmail')
+        self.assertEqual(g, 'Chuẩn bị máy làm việc: mở trang tạo Gmail')
+        for cam in ('@', HO_TEN, 'nguyenvanmau'):
+            self.assertNotIn(cam, g)
+
+    def test_khong_luu_gmail_hay_ho_ten(self):
+        """L9: họ tên và Gmail chỉ ở trong bộ nhớ, không vào lo-drive.json hay tệp nào khác trong hộp thư."""
+        self.ban_gmail()
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        self.ld.co_the_bat_dau(TK)
+        self.tt()
+        self.ld.lenh('tao-gmail', TK)
+        self.ld.lenh('mo-trang-ban', TK)
+        self.tt()
+        self.assertTrue(os.path.isfile(self.ld.tep))
+        tep = [self.ld.tep] + [os.path.join(r, f) for d in (self.banviec, os.path.join(self.nha, '_hop-thu'))
+                               for r, _, fs in os.walk(d) for f in fs]
+        for p in tep:
+            if os.path.basename(p) == 'ban-nay.json':                                            # đầu vào máy chủ gửi, không phải Bàn Việc ghi
+                continue
+            with open(p, encoding='utf-8', errors='replace') as f:
+                s = f.read()
+            for cam in ('@gmail', HO_TEN, 'nguyenvanmau'):
+                self.assertNotIn(cam, s, p)
+
+    # ---- T007: lời các bước
+
+    def test_loi_cac_buoc_neu_dung_gmail(self):
+        self.ban_gmail()
+        self.assertEqual(self.cau('cho-dang-nhap'), self.CHO_DANG_NHAP)
+        self.assertEqual(self.cau('cho-loi-tat'), self.CHO_LOI_TAT)
+        self.assertEqual(self.cau('chua-thay'), self.CHUA_THAY)
+        self.assertEqual(self.cau('chua-chay'), lo_drive.CAU['chua-chay'])                     # bước khác không đổi
+        self.assertFalse(set(self.NOI) & set(':;'))                                             # trang tách câu theo ":" và ";" (ui.js): phần nối đứng sau
+
+    def test_khong_co_gmail_giu_loi_cu(self):
+        for tg in (None, {'ho_ten': HO_TEN, 'gmail': 'bls.khac@gmail.com'}, {'ho_ten': 'Ab', 'gmail': ''}):
+            self.ban_gmail(tg)
+            self.assertEqual(self.cau('cho-dang-nhap'), lo_drive.CAU['cho-dang-nhap'], tg)
+            self.assertEqual(self.cau('cho-loi-tat'), lo_drive.CAU['cho-loi-tat'], tg)
+            self.assertEqual(self.cau('chua-thay'), lo_drive.CAU['chua-thay'] % 'Cuong', tg)
+
+    def test_co_gmail_khong_ra_san_sang_khi_chua_co_thu_muc(self):
+        self.ban_gmail()
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        buoc = []
+        self.dong.hook = lambda t: buoc.append(self.ld.tt['buoc'])
+        self.ld.co_the_bat_dau(TK)
+        self.assertNotIn('san-sang', buoc)
+        t = self.tt()
+        self.assertEqual((t['buoc'], t['dong'][1]['cau']), ('chua-thay', self.CHUA_THAY))
+        self.ban_theo_ten()                                                                      # quản trị đã chia sẻ, thư mục hiện ra
+        self.dong.t += lo_drive.DINH_KY + 1
+        self.ld.nhip()
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
