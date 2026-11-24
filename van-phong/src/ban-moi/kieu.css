@@ -255,3 +255,12 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 .lo-dr li.xong .ld-dau,.lo-dr.gon .ld-dau{color:var(--luc)}.lo-dr li.dang .ld-dau{color:var(--xanh2)}.lo-dr li.loi .ld-dau,.lo-dr li.cho .ld-dau{color:var(--cam)}
 .lo-dr .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .lo-dr.gon{display:flex;align-items:center;gap:12px;padding:10px 14px}.lo-dr.gon b{flex:1}
+.tk-g{margin-top:16px;max-width:600px;padding:14px 18px;font-size:14px;overflow-wrap:anywhere}
+.tk-g h2{font-size:17px;font-weight:600;margin-bottom:4px}
+.tk-g p{margin-top:6px}
+.tk-g .tk-mail{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tk-g .tk-mail b,.tk-g.gon b{font-family:Consolas,"Cascadia Mono",monospace;font-size:16px;font-weight:600;color:var(--xanh2)}
+.tk-g .tk-nhac{color:var(--cam)}
+.tk-g .tk-hd{margin:8px 0 0 20px;padding:0;line-height:1.7}
+.tk-g .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.tk-g.gon{display:flex;align-items:center;gap:12px;padding:10px 14px}.tk-g.gon span{flex:1;min-width:0}

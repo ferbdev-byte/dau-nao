@@ -489,7 +489,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 ghi('tram', 'Đặt tên và mật khẩu mới cho Bàn Việc')
                 _lo_drive_bat(self._tk())
             return self._json(200, {'loi': loi} if loi else {'ok': True})
-        if self.path == '/api/lo-drive':         # bản 63: bốn lệnh cố định của thẻ Chuẩn bị máy làm việc; trường khác bỏ qua
+        if self.path == '/api/lo-drive':         # bản 63: các lệnh cố định của thẻ Chuẩn bị máy làm việc (lo_drive.LENH, có tao-gmail); trường khác bỏ qua
             ld, lenh = S.get('lo_drive'), b.get('lenh')
             if not ld:
                 return self._json(200, {'loi': 'Bàn này chưa được chuẩn bị máy làm việc.'})
