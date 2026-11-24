@@ -396,9 +396,38 @@ class CapNhat(unittest.TestCase):
     def test_qua_gio_thi_ghi_ly_do(self):
         calls = self.gia(behind='1')
         self.kiem_gia(qua_gio=2, ra=b'....')
-        self.assertIn('bước kiểm thử quá 180 giây', srv.update_apply()['error'])
+        self.assertIn('bước kiểm thử quá 600 giây', srv.update_apply()['error'])
         self.assertIn(('reset', '--hard', 'abc1234'), calls)
         self.assertTrue(os.path.exists(self.hong))
+
+    def test_buoc_dau_qua_gio_thi_ghi_han_cua_buoc_do(self):
+        self.gia(behind='1')
+        self.kiem_gia(qua_gio=0)
+        self.assertIn('bước biên dịch quá 180 giây', srv.update_apply()['error'])
+
+    def test_han_kiem_thu_doi_duoc_va_khong_duoi_han_buoc(self):
+        cu = os.environ.pop('THIENKHU_KIEM_THU_TOI_DA', None)
+        self.addCleanup(lambda: os.environ.__setitem__('THIENKHU_KIEM_THU_TOI_DA', cu) if cu is not None else os.environ.pop('THIENKHU_KIEM_THU_TOI_DA', None))
+        self.assertEqual(mc.cap_nhat.han_kiem_thu(), 600)
+        for dat_vao, ra in (('900', 900), ('60', 180), ('0', 600), ('-5', 600), ('abc', 600), (' 1200 ', 1200)):
+            os.environ['THIENKHU_KIEM_THU_TOI_DA'] = dat_vao
+            self.assertEqual(mc.cap_nhat.han_kiem_thu(), ra, dat_vao)
+        os.environ['THIENKHU_KIEM_THU_TOI_DA'] = '900'
+        self.gia(behind='1')
+        goi = self.kiem_gia(ra=b'OK\n')
+        self.assertIn('msg', srv.update_apply())
+        self.assertEqual([k['timeout'] for _c, k in goi], [180, 180, 900])
+
+    def test_luot_cap_nhat_bo_bai_rclone_that_ma_ci_va_chay_rieng_thi_khong(self):
+        self.assertTrue(trong_luot_cap_nhat({'THIENKHU_AUTO_UPDATE': '0', 'KIEM_GIAO_DIEN': '0'}))    # môi trường cap_nhat.py đặt (bản cũ lẫn bản mới)
+        self.assertFalse(trong_luot_cap_nhat({'THIENKHU_AUTO_UPDATE': '0'}))                          # CI
+        self.assertFalse(trong_luot_cap_nhat({}))                                                     # chạy riêng trên máy host
+        self.assertFalse(trong_luot_cap_nhat({'KIEM_GIAO_DIEN': '0'}))
+        calls = self.gia(behind='1')
+        goi = self.kiem_gia(ra=b'OK\n')
+        srv.update_apply()
+        self.assertTrue(all(trong_luot_cap_nhat(k['env']) for _c, k in goi))
+        self.assertFalse(any(c[0] == 'reset' for c in calls))
 
     def test_kiem_dat_thi_cap_nhat_nhu_cu(self):
         calls = self.gia(behind='1')
@@ -406,7 +435,8 @@ class CapNhat(unittest.TestCase):
         self.assertIn('msg', srv.update_apply())
         self.assertFalse(any(c[0] == 'reset' for c in calls))
         self.assertEqual([os.path.basename(c[-1]) for c, _k in goi], ['canh-gac.pyw', '--check', 'test_server.py'])   # cùng ba lệnh
-        self.assertEqual({(k['timeout'], k['env']['THIENKHU_AUTO_UPDATE'], k['env']['KIEM_GIAO_DIEN']) for _c, k in goi}, {(180, '0', '0')})
+        self.assertEqual([(k['timeout'], k['env']['THIENKHU_AUTO_UPDATE'], k['env']['KIEM_GIAO_DIEN']) for _c, k in goi],
+                         [(180, '0', '0'), (180, '0', '0'), (600, '0', '0')])            # bước kiểm thử có hạn riêng
         self.assertIn('cập nhật từ', self.su_cap_nhat())
         self.assertFalse(os.path.exists(self.hong))
         with open(self.log, encoding='utf-8') as f:

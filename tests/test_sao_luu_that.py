@@ -70,6 +70,7 @@ def bam(p):
 
 
 @unittest.skipUnless(RC, 'máy này không có rclone')
+@unittest.skipIf(trong_luot_cap_nhat(), LY_DO_CAP_NHAT)
 class SaoLuuThat(unittest.TestCase):
     def setUp(self):
         self.goc = tempfile.mkdtemp(dir=TMP)
