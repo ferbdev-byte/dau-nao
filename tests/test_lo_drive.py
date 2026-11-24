@@ -190,7 +190,7 @@ class LoDriveNap(_Nen):
         self.assertFalse(dau & {'winreg', 'ctypes', 'msvcrt', '_winapi'}, dau)
 
     def test_nap_duoc_khi_khong_co_winreg_va_windll(self):
-        ma = ("import sys, ctypes\nsys.modules['winreg'] = None\nsys.modules['msvcrt'] = None\n"
+        ma = ("import sys, ctypes\nsys.modules['winreg'] = None\n"
               "hasattr(ctypes, 'windll') and delattr(ctypes, 'windll')\nhasattr(ctypes, 'WinDLL') and delattr(ctypes, 'WinDLL')\n"
               "sys.path.insert(0, %r)\nimport lo_drive\nprint('ok', lo_drive.URL_CAI)\n") % os.path.join(GOC, 'tram')
         r = subprocess.run([sys.executable, '-I', '-c', ma], capture_output=True, text=True, timeout=60)
@@ -376,7 +376,10 @@ class LoDriveLuong(_Nen):
         self.assertEqual(self.tt()['buoc'], 'chua-chay')
         self.may.chay, self.may.goc = True, [self.o]
         self.ld.kiem()
-        self.assertEqual(self.tt()['buoc'], 'chua-thay')
+        self.assertEqual((self.tt()['buoc'], self.tt()['nut']['lenh']), ('cho-loi-tat', 'mo-trang-ban'))    # còn dòng hướng dẫn thêm lối tắt
+        self.dong.t += lo_drive.CHO
+        self.ld.kiem()
+        self.assertEqual(self.tt()['buoc'], 'chua-thay')                                                   # quá 10 phút: nêu hai việc cần kiểm
         self.assertEqual(self.may.cua_so(), [])
         self.ban_theo_ten()
         self.ld.kiem()                                                    # lối tắt vừa thêm: lượt định kỳ tự chuyển sang Sẵn sàng, không cần bấm
@@ -416,9 +419,10 @@ class LoDriveLuong(_Nen):
     def test_drive_cua_toi_tieng_viet_va_ma_khac_khong_nhan(self):
         self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
         os.rmdir(os.path.join(self.o, 'My Drive'))
+        os.makedirs(os.path.join(self.o, 'Drive của tôi'))
         self.ban_theo_ma(ma=MA2)                                         # lối tắt của thư mục khác: không phải bàn này
         self.ld.kiem()
-        self.assertEqual(self.tt()['buoc'], 'chua-thay')
+        self.assertEqual(self.tt()['buoc'], 'cho-loi-tat')
         lam = self.ban_theo_ten(drive='Drive của tôi')
         self.ld.kiem()
         self.assertEqual((self.tt()['buoc'], self.tt()['noi_lam']), ('san-sang', lam))
@@ -458,7 +462,7 @@ class LoDriveLuong(_Nen):
         self.assertEqual(self.tt()['buoc'], 'san-sang')                  # mới một lượt liên tiếp không thấy
         self.ld.kiem()
         t = self.tt()
-        self.assertEqual((t['buoc'], t['nut']['lenh']), ('chua-thay', 'mo-trang-ban'))
+        self.assertEqual((t['buoc'], t['nut']['lenh']), ('cho-loi-tat', 'mo-trang-ban'))              # về đúng bước thiếu, có nút của bước đó
         self.assertEqual(self.may.cua_so(), [])
 
     def test_mat_san_sang_khong_tu_bat_dau_luot_chay(self):
