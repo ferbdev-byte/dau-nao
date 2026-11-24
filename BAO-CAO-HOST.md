@@ -337,3 +337,13 @@ Chờ anh Cường nói tên bàn thử. Phiên Host chưa đổi `drive_chi_ban
 - Đã xoá bản dựng thử ở clone. `C:\Kho\Chung` không đổi.
 
 Phát hành thật vẫn cần anh Cường chạy trên Host: `cd C:\Kho\_DAU-NAO` rồi `python cong-cu/phat-hanh.py --dat-ngay Cuong`. Phiên Host bị chặn lệnh này. Bước thử trong lệnh sẽ lặp đúng phép thử trên.
+
+## 24/11 13:17 — H12-phát-hành: ĐÃ PHÁT HÀNH Bàn Việc 63 (ĐÃ XÁC MINH)
+
+- Lần anh Cường chạy đầu (13:02) hỏng ở bước dựng. Nguyên nhân (ĐÃ XÁC MINH bằng tác vụ Windows ngoài gói MSIX): Python tài khoản Admin không có PyInstaller; bản cài `--user` trước đó làm từ trong gói MSIX của Claude desktop nên nằm ở thư mục ảo. Phiên Host đã cài PyInstaller 6.22.3 cho tài khoản thật. PR #223 (đã gộp): `phat-hanh.py` báo rõ khi thiếu PyInstaller và in lỗi của bước dựng.
+- Anh Cường chạy lại `python cong-cu/phat-hanh.py --dat-ngay Cuong` trên Host:
+  - `Chung\Claude\tram\phien-ban.json`: `phien_ban` 63, lúc 13:12:42, sha256 `ccb9fd72dd90…`, khớp `Tram.exe` (12.413.789 byte).
+  - Gói tải về `app\BanViec-Bao-Long-Scrap.zip` đã làm lại lúc 13:12:42. `Chung\Claude\cong-cu\rclone.json` đã ghi lại.
+  - Sự kiện máy chủ 13:12:49 ghi đủ ba tệp mới trong `Chung\Claude`. Syncthing: mọi thư mục `idle`, không còn chờ tệp.
+- Bàn đã lên 63 lúc 13:16: Admin (bàn trên Host) báo bản 63 lúc 13:11. Cuong vẫn báo bản 62, lần cuối 13:06, trước lúc phát hành; chờ máy Cuong tự lên (thuộc H12-thử).
+- Thử cập nhật trong lệnh phát hành: anh Cường giữ màn hình. Lệnh chỉ phát hành khi thử đạt, và lần chạy trước trên clone đạt 8/8.
