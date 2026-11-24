@@ -55,6 +55,10 @@ class TayGia:
     def dong(self):
         self.may.goi.append(('dong',))
 
+    def duong(self):
+        self.may.goi.append(('duong',))
+        return self.may.duong_tay_cam or os.path.abspath(self.p)
+
 
 class MayGia:
     """Máy giả: ghi lại mọi lời gọi vào goi; các trường đặt được để dựng từng ca máy."""
@@ -62,10 +66,13 @@ class MayGia:
     def __init__(self, dt):
         self.goi, self.cai, self.chay, self.goc, self.dt = [], '', False, [], dt
         self.loi_tai, self.ky_dat, self.ma_cai, self.bo_cai_chay, self.drive_tu_chay = None, True, 0, 0, True
-        self.ld, self.luc_uac, self.tai_xong = None, None, None
+        self.ld, self.luc_uac, self.tai_xong, self.duong_tay_cam = None, None, None, None
+        self.t_tai = self.t_uac = self.p_ky = self.p_uac = None
+        self.dong_ho = None
 
     def tai(self, url, dich, het_gio, toi_da):
         self.goi.append(('tai', url))
+        self.t_tai = self.dong_ho.gio() if self.dong_ho else None
         if self.loi_tai:
             raise lo_drive.LoiTai(self.loi_tai)
         with open(dich, 'wb') as f:
@@ -79,10 +86,13 @@ class MayGia:
 
     def ky(self, p):
         self.goi.append(('ky',))
+        self.p_ky = p
         return self.ky_dat
 
     def chay_quyen(self, p, tham_so, het_gio, khi_chay=None):
         self.goi.append(('chay_quyen', tuple(tham_so)))
+        self.p_uac = p
+        self.t_uac = self.dong_ho.gio() if self.dong_ho else None
         self.luc_uac = self.ld.trang_thai(TK) if self.ld else None
         if self.ma_cai == 0:
             if khi_chay:
@@ -106,6 +116,7 @@ class MayGia:
         return self.cai
 
     def goc_o(self):
+        self.goi.append(('goc_o',))
         return list(self.goc)
 
     def mo_web(self, url):
@@ -121,12 +132,24 @@ class MayGia:
     def desktop(self):
         return self.dt
 
+    def viet_loi_tat(self, p, dich):
+        self.goi.append(('viet_loi_tat', dich))
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(dich)
+
+    def doc_loi_tat(self, p):
+        """Đích của lối tắt; None khi chưa có tệp. Tệp không đọc được thì nêu lỗi (kiểm bước lối tắt không chặn bước chính)."""
+        if not os.path.exists(p):
+            return None
+        with open(p, encoding='utf-8') as f:
+            return f.read()
+
     def cua_so(self):
         """Những lời gọi làm hiện cửa sổ hay hộp trên màn hình người dùng."""
         return [g for g in self.goi if g[0] in ('tai', 'chay_quyen', 'mo_web', 'mo_thu_muc', 'mo_drive')]
 
 
-class _Nen(unittest.TestCase):
+class _NenLoDrive(unittest.TestCase):
     """Khung chung: thư mục làm việc giả có ban-nay.json, chỗ tiến độ riêng, ổ Drive giả, Desktop giả, máy giả, đồng hồ giả."""
 
     def setUp(self):
@@ -141,15 +164,19 @@ class _Nen(unittest.TestCase):
         for d in (self.nha, self.banviec, self.dt, os.path.join(self.o, 'My Drive')):
             os.makedirs(d)
         self.ban_nay()
+        self.tai_khoan = {'quyen': []}
         self.dong = Dong()
         self.may = MayGia(self.dt)
+        self.may.dong_ho = self.dong
         self.phien = [TK]
         self.ld = self.tao()
 
     def tao(self, **k):
         k.setdefault('may', self.may)
+        tk = k.pop('tai_khoan', lambda: self.tai_khoan)
         ld = lo_drive.LoDrive(self.nha, goc=self.banviec, gio=self.dong.gio, ngu=self.dong.ngu, nen=lambda f: f(),
                               phien=lambda: self.phien[0], han_goc=k.pop('han_goc', 2), **k)
+        ld.tai_khoan = tk                                                  # tài khoản của bàn trên máy này (bàn kế toán?): khoi_dong đưa khoa.doc
         if isinstance(k['may'], MayGia):
             k['may'].ld = ld
         return ld
@@ -176,11 +203,12 @@ class _Nen(unittest.TestCase):
         return self.ld.trang_thai(TK)
 
 
-class LoDriveNap(_Nen):
+class LoDriveNap(_NenLoDrive):
     """Mô-đun nạp được trên mọi nền: không nhập winreg hay ctypes.windll ở đầu tệp (CI chạy Ubuntu)."""
 
     def test_chi_nhap_mo_dun_da_nen_o_dau_tep(self):
-        cay = ast.parse(open(TEP_LO_DRIVE, encoding='utf-8').read())
+        with open(TEP_LO_DRIVE, encoding='utf-8') as f:
+            cay = ast.parse(f.read())
         dau = set()
         for n in cay.body:
             if isinstance(n, ast.Import):
@@ -203,20 +231,21 @@ class LoDriveNap(_Nen):
         self.assertFalse(ld.co_the_bat_dau(TK))
 
     def test_khong_rclone_khong_dang_nhap_google_khong_ma_truy_cap(self):
-        ma = open(TEP_LO_DRIVE, encoding='utf-8').read().lower()
+        with open(TEP_LO_DRIVE, encoding='utf-8') as f:
+            ma = f.read().lower()
         for cam in ('rclone', 'oauth', 'accounts.google', 'access_token', 'refresh_token', 'client_secret', 'googleapis'):
             self.assertNotIn(cam, ma)
         self.assertEqual(lo_drive.URL_CAI, 'https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe')
 
 
-class LoDriveLuat(_Nen):
+class LoDriveLuat(_NenLoDrive):
     """Khoá thu_muc_drive của ban-nay.json là dữ liệu: sai luật là coi như không có (data-model mục 1)."""
 
     def test_luat_ma_va_ten(self):
         doc = lo_drive.doc_thu_muc_drive
         self.assertEqual(doc({'thu_muc_drive': {'ma': MA, 'ten': 'Cuong'}}), {'ma': MA, 'ten': 'Cuong'})
         self.assertEqual(doc({'thu_muc_drive': {'ma': MA, 'ten': 'Nguye\u0302\u0303n'}})['ten'], 'Nguyễn')          # NFC
-        for sai in ('short', 'a' * 101, '1AbCdEfGhIjK/lmnOP', '1AbCdEfGhIjK lmnOP', '../../x/yyyyyyyy', 12345678901, None):
+        for sai in (MA + '\n', MA + '\r\n', '\n' + MA, 'short', 'a' * 101, '1AbCdEfGhIjK/lmnOP', '1AbCdEfGhIjK lmnOP', '../../x/yyyyyyyy', 12345678901, None):
             self.assertIsNone(doc({'thu_muc_drive': {'ma': sai, 'ten': 'Cuong'}}), sai)
         for sai in ('', 'x' * 81, '.', '..', 'Cuong.', 'Cuong ', ' Cuong', 'a/b', 'a\\b', 'a:b', 'a*b', 'a?b', 'a"b', 'a<b', 'a>b', 'a|b', 'a\x01b', 'a\x7fb',
                     'CON', 'con', 'PRN', 'AUX', 'NUL', 'COM1', 'COM9', 'LPT1', 'lpt9', 'CON.txt', 'nul.tar.gz', None, 5):
@@ -242,9 +271,13 @@ class LoDriveLuat(_Nen):
         dg = lo_drive.danh_gia_ky
         self.assertTrue(dg('{"s":"Valid","n":"CN=Google LLC, O=Google LLC, L=Mountain View, S=California, C=US"}'))
         self.assertTrue(dg('\r\n{"s":"Valid","n":"CN=Google LLC, O=Google LLC, C=US"}\r\n'))
+        self.assertTrue(dg(json.dumps({'s': 'Valid', 'n': 'CN=Google LLC, O="Google LLC", L="Mountain View, CA", C=US'})))
         for sai in ('{"s":"NotSigned","n":"CN=Google LLC, O=Google LLC"}', '{"s":"HashMismatch","n":"O=Google LLC"}',
                     '{"s":"Valid","n":"CN=Google LLC, O=Google LLC Fake"}', '{"s":"Valid","n":"CN=X, OU=O=Google LLC"}', '{"s":"Valid","n":"CN=Evil, O=Evil"}',
-                    '{"s":"Valid"}', 'khong phai json', '', '[1]', '{"s":"Valid","n":5}'):
+                    '{"s":"Valid"}', 'khong phai json', '', '[1]', '{"s":"Valid","n":5}',
+                    json.dumps({'s': 'Valid', 'n': 'CN="Evil, O=Google LLC, x", O=Evil Corp, C=US'}),       # E2 của review: dấu phẩy trong ngoặc kép
+                    json.dumps({'s': 'Valid', 'n': 'CN=Google LLC, O=Google LLC, O=Evil Corp, C=US'}),        # hai tổ chức: không nhận
+                    json.dumps({'s': 'Valid', 'n': 'CN="Google LLC", O="Google LLC'})):                       # ngoặc kép không đóng
             self.assertFalse(dg(sai), sai)
 
     def test_tai_chi_https_ke_ca_chuyen_huong(self):
@@ -260,7 +293,7 @@ class LoDriveLuat(_Nen):
         self.assertFalse(os.path.exists(os.path.join(self.goc, 'x.tai')))
 
 
-class LoDriveLuong(_Nen):
+class LoDriveLuong(_NenLoDrive):
     """Bốn ca máy, các lỗi cài, thứ tự giữ tệp, nhận thư mục bàn, kiểm định kỳ, mất Sẵn sàng (contracts/tram-api-lo-drive.md, data-model mục 3)."""
 
     def test_ca_1_chua_cai_tai_giu_tep_ky_chay_bang_dung_thu_tu(self):
@@ -595,13 +628,15 @@ class LoDriveLuong(_Nen):
         self.assertEqual(self.ld.tt['ma'], MA2)
 
 
-class LoDriveLoiTat(_Nen):
-    """Lối tắt Desktop "Thư mục của tôi.url" (research R12): tạo khi chưa có, sửa chỉ bản Trạm ghi, khác thì để nguyên, không bao giờ xoá."""
+class LoDriveLoiTat(_NenLoDrive):
+    """Lối tắt Desktop "Thư mục của tôi" (research R12, sửa vòng 1 NS5: tệp .lnk qua Windows): tạo khi chưa có, sửa chỉ bản Trạm ghi,
+    khác thì để nguyên, không bao giờ xoá."""
 
     def setUp(self):
         super().setUp()
         self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
-        self.p = os.path.join(self.dt, 'Thư mục của tôi.url')
+        self.assertEqual(lo_drive.LOI_TAT, 'Thư mục của tôi.lnk')
+        self.p = os.path.join(self.dt, lo_drive.LOI_TAT)
         self.gui = os.path.join(self.dt, 'Gửi lên máy chủ.url')
         viet(self.gui, '[InternetShortcut]\nURL=file:///C:/BanViec/Gui-len\n')
 
@@ -612,15 +647,15 @@ class LoDriveLoiTat(_Nen):
     def test_tao_sua_de_nguyen_khong_xoa(self):
         lam = self.ban_theo_ten()
         self.ld.co_the_bat_dau(TK)
-        self.assertEqual(self.doc(), '[InternetShortcut]\nURL=file:///%s\n' % lam.replace('\\', '/'))
+        self.assertEqual(self.doc(), lam)
         self.assertEqual(self.ld.tt['loi_tat'], lam)
         lam2 = self.ban_theo_ma()                                          # đường dẫn đổi (nay nhận theo mã): bản Trạm ghi thì sửa
         self.ld.kiem()
-        self.assertEqual(self.doc(), '[InternetShortcut]\nURL=file:///%s\n' % lam2.replace('\\', '/'))
-        viet(self.p, '[InternetShortcut]\nURL=file:///D:/cua-toi\n')        # người dùng tự sửa: để nguyên
+        self.assertEqual(self.doc(), lam2)
+        viet(self.p, 'D:\\cua-toi')                                         # người dùng tự sửa: để nguyên
         shutil.rmtree(os.path.join(self.o, '.shortcut-targets-by-id'))
         self.ld.kiem()
-        self.assertEqual(self.doc(), '[InternetShortcut]\nURL=file:///D:/cua-toi\n')
+        self.assertEqual(self.doc(), 'D:\\cua-toi')
         shutil.rmtree(os.path.join(self.o, 'My Drive', 'Cuong'))           # mất Sẵn sàng: không xoá lối tắt
         self.dong.t += 400
         self.ld.kiem()
@@ -658,7 +693,7 @@ class LoDriveSucKhoe(unittest.TestCase):
         self.assertEqual(tram.THAY_DOI[63], ['Bàn Việc tự cài Google Drive, mở trang thư mục bàn để bạn thêm lối tắt, và báo khi máy sẵn sàng làm việc.'])
 
 
-class LoDriveTrang(_Nen):
+class LoDriveTrang(_NenLoDrive):
     """Trạm phục vụ lo_drive trong /api/state và POST /api/lo-drive; bốn đường tự bắt đầu (contracts/tram-api-lo-drive.md mục 1, 4, 5)."""
 
     def setUp(self):
@@ -789,6 +824,11 @@ class LoDriveTrang(_Nen):
         vd = khoi_dong.gop_van_de([{'ma': 'o-day', 'text': 'a', 'lam': 'b', 'so': 1, 'ten': []}])
         self.assertEqual([v['ma'] for v in vd], ['o-day', 'drive-can-quan-tri'])
         self.assertEqual(suc_khoe_bv().ma_gui(vd), [{'ma': 'o-day', 'so': 1}, {'ma': 'drive-can-quan-tri', 'so': 1}])
+        cu_doc = khoa.doc                                                     # sửa vòng 1 NS6: bàn kế toán (theo tài khoản trên máy) không kể mã nào
+        khoa.doc = lambda thu_muc: {'luc': 1, 'quyen': ['ke-toan']}
+        self.addCleanup(setattr, khoa, 'doc', cu_doc)
+        self.assertEqual([v['ma'] for v in khoi_dong.gop_van_de([])], [])
+        khoa.doc = cu_doc
         giao_dien.S['lo_drive'] = None
         self.assertEqual([v['ma'] for v in khoi_dong.gop_van_de([])], [])
 
@@ -893,3 +933,221 @@ class LoDriveWindows(unittest.TestCase):
         finally:
             h.dong()
         print('LoDriveWindows: đã kiểm giữ tay cầm + chữ ký + chạy trên tệp %s' % ten, file=sys.stderr)
+
+
+class LoDriveSuaVong1(_NenLoDrive):
+    """Sửa vòng 1 của review W2 (review-w2-vong-1.md): C1 tệp chạy nâng quyền phải đúng tệp đang giữ; NS1 dòng dặn UAC kịp hiện;
+    NS2 tên bộ cài; NS3 thư mục bàn có sẵn thì không cài; NS4 lỗi lối tắt không chặn; NS5 lối tắt qua máy; NS6 chỉ làm khi đủ FR-001."""
+
+    def tam(self):
+        return os.path.join(os.path.realpath(self.banviec), 'tam')
+
+    def cung(self, a, b):
+        return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+    def test_c1_banviec_hay_tam_la_diem_noi_thi_khong_tai_khong_chay(self):
+        for noi in (self.banviec, self.tam()):
+            self.may.goi = []
+            that = lo_drive.la_diem_noi
+            lo_drive.la_diem_noi = lambda p, noi=noi: self.cung(p, noi)
+            try:
+                self.assertTrue(self.ld.lenh('thu-lai', TK)['ok'])
+            finally:
+                lo_drive.la_diem_noi = that
+            self.assertEqual([g for g in self.may.goi if g[0] in ('tai', 'khoa_tep', 'ky', 'chay_quyen')], [], noi)
+            self.assertEqual((self.tt()['buoc'], self.ld.tt['loi']), ('loi-cai', 'bo-cai-hong'))
+            self.assertEqual([v['ma'] for v in self.ld.van_de()], ['drive-bo-cai-hong'])
+
+    def test_c1_duong_cuoi_cua_tay_cam_khac_thi_khong_ky_khong_chay(self):
+        self.may.duong_tay_cam = os.path.join(self.goc, 'cho-khac', 'GoogleDriveSetup.exe')
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual([g[0] for g in self.may.goi if g[0] in ('khoa_tep', 'duong', 'ky', 'chay_quyen', 'dong')], ['khoa_tep', 'duong', 'dong'])
+        self.assertEqual((self.tt()['buoc'], self.ld.tt['loi']), ('loi-cai', 'bo-cai-hong'))
+        self.assertEqual(os.listdir(self.tam()), [])
+
+    def test_c1_ky_va_chay_dung_duong_da_xac_nhan(self):
+        self.may.duong_tay_cam = '\\\\?\\' + os.path.join(self.tam(), 'GoogleDriveSetup.exe')     # dạng GetFinalPathNameByHandleW trả về
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual(self.may.p_ky, os.path.join(self.tam(), 'GoogleDriveSetup.exe'))
+        self.assertEqual(self.may.p_uac, self.may.p_ky)
+        self.assertEqual(self.ld.tt['loi'], '')
+
+    def test_la_diem_noi(self):
+        d = os.path.join(self.goc, 'that')
+        os.makedirs(d)
+        self.assertFalse(lo_drive.la_diem_noi(d))
+        self.assertFalse(lo_drive.la_diem_noi(os.path.join(self.goc, 'chua-co')))
+        noi = os.path.join(self.goc, 'noi')
+        try:
+            os.symlink(d, noi, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest('máy này không cho tạo symlink (Windows: bài junction ở LoDriveWindowsSua)')
+        self.assertTrue(lo_drive.la_diem_noi(noi))
+
+    def test_ns1_giu_cho_uac_toi_khi_trang_da_lay(self):
+        self.ld.co_the_bat_dau(TK)                                            # trang không hỏi: chờ đủ hạn rồi mới hiện hộp UAC
+        self.assertGreaterEqual(self.may.t_uac - self.may.t_tai, lo_drive.CHO_UAC)
+        self.assertEqual(lo_drive.CHO_UAC, 10)
+        for tk, du in ((None, True), (TK, False)):                            # trang chưa đăng nhập hỏi thì không tính
+            self.may = MayGia(self.dt)
+            self.may.dong_ho = self.dong
+            ld = self.ld = self.tao()
+            self.dong.hook = lambda t, tk=tk, ld=ld: ld.trang_thai(tk) if ld.tt['buoc'] == 'cho-uac' else None
+            ld.lenh('thu-lai', TK)
+            self.dong.hook = None
+            self.assertEqual(self.may.t_uac - self.may.t_tai >= lo_drive.CHO_UAC, du, tk)
+            self.assertEqual(self.may.luc_uac['buoc'], 'cho-uac')
+
+    def test_ns2_bo_cai_mang_ten_tasklist_hoi(self):
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual(os.path.basename(self.may.p_uac), 'GoogleDriveSetup.exe')
+        self.assertIn(('dang_chay', os.path.basename(self.may.p_uac)), self.may.goi)
+        self.assertTrue(self.cung(os.path.dirname(self.may.p_uac), self.tam()))
+
+    def test_ns3_thu_muc_ban_co_san_thi_khong_cai(self):
+        self.may.goc = [self.o]                                               # không tìm thấy GoogleDriveFS.exe nhưng thư mục bàn đã có
+        for dung in (lambda: self.ban_theo_ten(), lambda: self.ban_theo_ma()):
+            shutil.rmtree(os.path.join(self.o, 'My Drive'))
+            os.makedirs(os.path.join(self.o, 'My Drive'))
+            shutil.rmtree(os.path.join(self.o, '.shortcut-targets-by-id'), True)
+            lam = dung()
+            self.may.goi = []
+            self.ld.lenh('thu-lai', TK)
+            self.assertEqual((self.tt()['buoc'], self.tt()['noi_lam']), ('san-sang', lam))
+            self.assertEqual(self.may.cua_so(), [])
+
+    def test_ns4_loi_tat_hong_khong_chan_san_sang(self):
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        p = os.path.join(self.dt, lo_drive.LOI_TAT)
+        with open(p, 'wb') as f:
+            f.write(b'\xe0')                                                  # tệp trùng tên, không đọc được
+        self.ban_theo_ten()
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
+        self.ld.tt['buoc'] = 'cho-loi-tat'
+        self.ld.kiem()
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
+        with open(p, 'rb') as f:
+            self.assertEqual(f.read(), b'\xe0')                               # không đè tệp không phải của Bàn Việc
+        self.may.viet_loi_tat = lambda p, d: (_ for _ in ()).throw(OSError('không ghi được'))
+        self.ld.tt['buoc'] = 'cho-loi-tat'
+        os.remove(p)
+        self.ld.kiem()
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
+
+    def test_ns5_loi_tat_ghi_qua_may_dung_duong_co_dau(self):
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        self.ban_nay({'ma': MA, 'ten': 'Nguyễn'})
+        os.rmdir(os.path.join(self.o, 'My Drive'))
+        lam = self.ban_theo_ten(ten='Nguyễn', drive='Drive của tôi')
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual([g for g in self.may.goi if g[0] == 'viet_loi_tat'], [('viet_loi_tat', lam)])
+        self.assertTrue(lo_drive.LOI_TAT.endswith('.lnk'))
+
+    def test_ns6_khong_du_fr001_thi_khong_do_o_khong_loi_tat_khong_ma(self):
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        self.ban_theo_ten()
+        p = os.path.join(self.dt, lo_drive.LOI_TAT)
+        for ca in ('giao-dien-cu', 'ke-toan', 'khoa-sai'):
+            self.ban_nay(giao_dien='' if ca == 'giao-dien-cu' else 'moi', thu_muc={'ma': 'ngan', 'ten': 'Cuong'} if ca == 'khoa-sai' else None)
+            self.tai_khoan = {'quyen': ['ke-toan']} if ca == 'ke-toan' else {'quyen': []}
+            self.may.goi = []
+            ld = self.tao()
+            ld.tt.update(buoc='loi-cai', loi='can-quan-tri', luc_co_o=1)
+            ld.nhip(lambda: None)                                             # lượt nền khi chưa có phiên
+            ld.kiem()
+            self.assertEqual(self.may.goi, [], ca)                            # không dò ổ, không gì cả
+            self.assertFalse(os.path.exists(p), ca)
+            self.assertFalse(os.path.exists(os.path.join(self.banviec, 'lo-drive.json')), ca)
+            self.assertEqual(ld.van_de(), [], ca)
+        self.ban_nay()                                                        # đủ FR-001: lượt nền chưa có phiên vẫn kiểm (hợp đồng mục 5)
+        self.tai_khoan = {'quyen': []}
+        ld = self.tao()
+        ld.nhip(lambda: None)
+        self.assertIn(('goc_o',), self.may.goi)
+        self.assertEqual(ld.trang_thai(TK)['buoc'], 'san-sang')
+        self.assertTrue(os.path.exists(p))
+
+    def test_ns7_dong_nguoi_dung_tu_lam_la_cho(self):
+        """Bảng hợp đồng mục 2: "!" ở bốn dòng người dùng phải tự làm; Trạm trả tt 'cho' (trang vẽ thành "!")."""
+        for buoc, i in (('cho-uac', 0), ('chua-chay', 0), ('cho-dang-nhap', 0), ('cho-loi-tat', 1)):
+            self.ld.tt.update(buoc=buoc, ma=MA)
+            self.ld.dang_chay = buoc == 'cho-uac'
+            self.assertEqual(self.tt()['dong'][i]['tt'], 'cho', buoc)
+        self.ld.dang_chay = False
+
+
+def _junction(noi, dich):
+    """Điểm nối thư mục (junction) như thí nghiệm E3 của review: mklink /J không cần quyền quản trị."""
+    r = subprocess.run(['cmd', '/c', 'mklink', '/J', noi, dich], capture_output=True, timeout=30)
+    if r.returncode or not os.path.isdir(noi):
+        raise unittest.SkipTest('CHƯA XÁC MINH: không tạo được junction trên máy này')
+
+
+class MayNoi(MayGia):
+    """Máy giả nhưng giữ tệp bằng tay cầm thật của Windows (TayCam), để kiểm đường dẫn cuối của tay cầm."""
+
+    def khoa_tep(self, p):
+        self.goi.append(('khoa_tep',))
+        return lo_drive.MayWindows().khoa_tep(p)
+
+
+@unittest.skipUnless(os.name == 'nt', 'chỉ chạy trên Windows thật')
+class LoDriveWindowsSua(_NenLoDrive):
+    """Sửa vòng 1 trên Windows thật: junction ở tam (C1, như E3), lối tắt .lnk với đường dẫn có dấu đọc lại qua Windows (NS5)."""
+
+    def setUp(self):
+        super().setUp()
+        self.may = MayNoi(self.dt)
+        self.may.dong_ho = self.dong
+        self.ld = self.tao()
+        self.a = os.path.join(self.goc, 'A')
+        os.makedirs(self.a)
+
+    def test_c1_tam_la_junction_thi_khong_tai_khong_chay(self):
+        _junction(os.path.join(self.banviec, 'tam'), self.a)
+        self.addCleanup(os.rmdir, os.path.join(self.banviec, 'tam'))
+        viet(os.path.join(self.a, 'cua-ke-khac.txt'), 'x')
+        self.assertTrue(lo_drive.la_diem_noi(os.path.join(self.banviec, 'tam')))
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual([g for g in self.may.goi if g[0] in ('tai', 'khoa_tep', 'ky', 'chay_quyen')], [])
+        self.assertEqual(self.ld.tt['loi'], 'bo-cai-hong')
+        self.assertEqual(os.listdir(self.a), ['cua-ke-khac.txt'])               # không dọn thư mục đích của điểm nối
+
+    def test_c1_junction_lot_qua_lan_kiem_thi_duong_cuoi_cua_tay_cam_bat_duoc(self):
+        _junction(os.path.join(self.banviec, 'tam'), self.a)
+        self.addCleanup(os.rmdir, os.path.join(self.banviec, 'tam'))
+        that = lo_drive.la_diem_noi
+        lo_drive.la_diem_noi = lambda p: False                                # giả kẻ tạo điểm nối ngay sau lần kiểm
+        self.addCleanup(setattr, lo_drive, 'la_diem_noi', that)
+        self.ld.co_the_bat_dau(TK)
+        self.assertIn(('khoa_tep',), self.may.goi)
+        self.assertEqual([g for g in self.may.goi if g[0] in ('ky', 'chay_quyen')], [])
+        self.assertEqual(self.ld.tt['loi'], 'bo-cai-hong')
+
+    def test_c1_tay_cam_cho_duong_cuoi_dung(self):
+        p = os.path.join(self.a, 'tep.exe')
+        viet(p, 'x')
+        h = lo_drive.MayWindows().khoa_tep(p)
+        try:
+            self.assertEqual(os.path.normcase(lo_drive.bo_tien_to(h.duong())), os.path.normcase(os.path.realpath(p)))
+        finally:
+            h.dong()
+
+    def test_ns5_lnk_duong_co_dau_doc_lai_qua_windows(self):
+        dich = os.path.join(self.goc, 'G', 'Drive của tôi', 'Nguyễn', '1_DangLam')
+        os.makedirs(dich)
+        p = os.path.join(self.dt, lo_drive.LOI_TAT)
+        mw = lo_drive.MayWindows()
+        self.assertIsNone(mw.doc_loi_tat(p))
+        mw.viet_loi_tat(p, dich)
+        self.assertEqual(mw.doc_loi_tat(p), dich)
+        r = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-NonInteractive', '-Command',
+                            '[Console]::OutputEncoding=[Text.Encoding]::UTF8; (New-Object -ComObject WScript.Shell).CreateShortcut($env:BV_TEP).TargetPath'],
+                           env=dict(os.environ, BV_TEP=p), capture_output=True, timeout=60)
+        dau = r.stdout.decode('utf-8', 'replace').strip()
+        self.assertEqual(dau, dich)                                           # Windows đọc ra đúng đường dẫn có dấu
+        self.assertTrue(os.path.isdir(dau))
+        with open(p, 'wb') as f:
+            f.write(b'\xe0 khong phai lnk')
+        self.assertEqual(mw.doc_loi_tat(p), '')                               # tệp không đọc được: không nêu lỗi, không phải của Bàn Việc
