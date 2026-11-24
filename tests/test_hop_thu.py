@@ -346,8 +346,9 @@ class HaiBenCungHieu(unittest.TestCase):
         srv.tt_ghi()
         ghi = self.doc_json(bn_p)
         self.assertEqual(ghi['thu_muc_drive'], {'ma': ma, 'ten': 'An'})                            # cùng dạng khoá của mẫu: chỉ mã và tên
-        self.assertEqual(set(ghi) - {'giao_dien'}, set(mau))                                       # đủ khoá của mẫu, không thêm khoá lạ
+        # tai_khoan_google là khoá tuỳ chọn: chỉ có khi bảng nhân sự có Họ và tên (data-model mục 5)
+        self.assertEqual(set(ghi) - {'giao_dien', 'tai_khoan_google'}, set(mau) - {'tai_khoan_google'})   # đủ khoá của mẫu, không thêm khoá lạ
         kieu = lambda x: 'so' if isinstance(x, (int, float)) and not isinstance(x, bool) else type(x).__name__   # noqa: E731  (giờ có thể là số thực)
-        for k in mau:
+        for k in set(mau) & set(ghi):
             self.assertEqual(kieu(ghi[k]), kieu(mau[k]), k)
         self.assertEqual(lo_drive.doc_thu_muc_drive(lo_drive.doc_ban_nay(os.path.dirname(hop))), {'ma': ma, 'ten': 'An'})   # Trạm đọc đúng tệp máy chủ ghi
