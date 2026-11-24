@@ -174,15 +174,17 @@ Những cú bấm Google và Windows không cho làm thay, thẻ nhắc từng c
 Bước thêm lối tắt còn do nhân sự bấm vì Trạm chưa có ứng dụng Google riêng để tự thêm (CHỜ ANH: cần một OAuth client của công ty; luồng này
 không xin quyền Google nào). Số cú bấm thật trên máy nhân sự: CHƯA XÁC MINH, tới ca thử trên máy thật.
 
-Trước khi nhân sự mở Trạm, người điều hành làm trên máy chủ (thiếu một điều kiện thì thẻ không hiện, Trạm không làm gì):
+Trước khi nhân sự mở Trạm phải có đủ ba điều kiện (thiếu một điều kiện thì thẻ không hiện, Trạm không làm gì). Trạm nhận mã thư mục bàn qua
+hộp thư `_hop-thu` trong thư mục làm việc đồng bộ với máy chủ, nên:
 
+- Máy nhân sự đã ghép đồng bộ với máy chủ, thư mục làm việc đã về máy (theo `docs/HUONG-DAN-NHAN-VIEN.md`).
 - Bàn nằm trong trần `drive_chi_ban` và có dòng `ĐỦ` trên trang Nhân sự, để máy chủ gửi mã thư mục bàn cho đúng bàn đó.
 - Tên bàn nằm trong `giao_dien_moi` của `cau-hinh.json`, vì thẻ chỉ có ở giao diện có màn Hôm nay.
 
 Không đổi tên, không xoá lối tắt. Xoá lối tắt thì thư mục biến khỏi máy nhân sự nhưng vẫn còn nguyên trên Drive.
 
-Hằng ngày nhân sự làm việc như thường trong ba ngăn của thư mục bàn trên ổ Google Drive. Tài liệu hằng ngày không đi qua Trạm: Google Drive
-for desktop đưa thẳng lên Drive, máy chủ đọc từ Drive. Trạm chỉ chuẩn bị máy một lần và nhắc khi máy mất thư mục bàn; không cần Syncthing.
+Hằng ngày nhân sự làm việc như thường trong ba ngăn của thư mục bàn trên ổ Google Drive. Tài liệu hằng ngày không đi qua Trạm hay Syncthing:
+Google Drive for desktop đưa thẳng lên Drive, máy chủ đọc từ Drive. Trạm chỉ chuẩn bị máy một lần và nhắc khi máy mất thư mục bàn.
 
 ### Lối dự phòng (không dùng Trạm)
 
