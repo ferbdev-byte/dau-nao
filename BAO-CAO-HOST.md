@@ -410,3 +410,16 @@ Mỗi lần duyệt hay trả lại ghi vào sổ sự kiện: ai, lúc nào, t�
 1. Ai là người duyệt (tên, Gmail)?
 2. Một người duyệt mọi bàn, hay mỗi bộ phận một người?
 3. Người duyệt có được sửa thẳng tệp trước khi duyệt không? Đề xuất là không: trả lại để nhân viên sửa, để lịch sử rõ ai sửa gì.
+
+### Anh Cường trả lời (24/11 14:47)
+1. Người duyệt: **NhanvienA** (bàn `NhanvienA` đã có). Gmail anh Cường cấp sau.
+2. NhanvienA duyệt **tất cả các bàn**.
+3. Người duyệt **được sửa thẳng** tệp trước khi duyệt (là sếp).
+
+Điều chỉnh đề xuất theo trả lời:
+- Quyền: script cấp cho người duyệt quyền **Người chỉnh sửa** trên mọi thư mục bàn (không chỉ Người xem), và Người chỉnh sửa trên `02_BaoCao_DaDuyet`. Thu hồi gỡ được.
+- Màn duyệt thêm nút **Sửa**: mở tệp trên Drive của người duyệt (Word, Excel trên web hoặc qua ổ G:). Sửa xong thì máy chủ có phiên bản mới.
+- Lịch sử phải ghi rõ **ai sửa** từng phiên bản (nhân viên hay người duyệt). Việc cho Orca: kiểm rclone `lsjson --metadata` của Drive có trả người sửa cuối (last modifying user) với quyền `drive.readonly` không. Nếu không, Bàn Việc người duyệt tự ghi "người duyệt đã sửa lúc …, SHA-256 …" vào máy chủ khi bấm Sửa, rồi Lưu.
+- **Duyệt** luôn chép bản mới nhất sau khi sửa (so SHA-256 bản đang xem). Phần "Đã sửa gì" cho người duyệt thấy cả phần mình vừa sửa trước khi bấm Duyệt.
+- Nhân viên được báo "sếp đã sửa và duyệt" kèm danh sách thay đổi, để biết bản chính thức khác bản mình nộp ở đâu.
+- NhanvienA là bàn duy nhất có thẻ Chờ duyệt. Đặt bằng cột Duyệt trong bảng Nhân sự, không cứng trong mã.
