@@ -1143,10 +1143,11 @@ class LoDriveWindowsSua(_NenLoDrive):
         mw.viet_loi_tat(p, dich)
         self.assertEqual(mw.doc_loi_tat(p), dich)
         r = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-NonInteractive', '-Command',
-                            '[Console]::OutputEncoding=[Text.Encoding]::UTF8; (New-Object -ComObject WScript.Shell).CreateShortcut($env:BV_TEP).TargetPath'],
+                            '[Console]::OutputEncoding=[Text.Encoding]::UTF8; $f=Get-Item -LiteralPath $env:BV_TEP; '      # Explorer (Shell.Application) đọc lối tắt;
+                            '(New-Object -ComObject Shell.Application).NameSpace($f.DirectoryName).ParseName($f.Name).GetLink.Path'],   # WScript.Shell chỉ đọc chữ ANSI
                            env=dict(os.environ, BV_TEP=p), capture_output=True, timeout=60)
         dau = r.stdout.decode('utf-8', 'replace').strip()
-        self.assertEqual(dau, dich)                                           # Windows đọc ra đúng đường dẫn có dấu
+        self.assertEqual(dau, dich, r.stderr.decode('utf-8', 'replace'))      # Explorer đọc ra đúng đường dẫn có dấu
         self.assertTrue(os.path.isdir(dau))
         with open(p, 'wb') as f:
             f.write(b'\xe0 khong phai lnk')
