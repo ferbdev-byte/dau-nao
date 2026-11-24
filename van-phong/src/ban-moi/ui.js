@@ -180,7 +180,7 @@ function veNay() {
   const phu = [], the = veLoDrive();                            // thẻ nằm ngay dưới phần chào; chưa có hồ sơ thì thay thẻ trống
   H.nhac.slice(0, 2).forEach((n) => phu.push([TAI, tenTheoMa(n.ma) || 'Một file trên Drive', NHAC[n.loai] || '', 'Sửa', 'data-lenh="mo-drive" data-tep="' + esc(n.ma) + '" data-nhac="1" title="' + esc(n.cau || '') + '"']));
   const tl = T.tac_nhan || [], tn = tl[0];                       // một trợ lý thì không bày tên kỹ thuật; nút đưa sang giao diện cũ nên báo trước ở dòng phụ
-  if (tn) phu.push(['<path d="M5 20V10M10 20V4M15 20v-8M20 20V8"/>', tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten, (tn.viec || 'Đang chờ việc') + ' · mở ở giao diện cũ', 'Xem việc', 'data-cu="1"']);
+  if (tn) phu.push(['<path d="M5 20V10M10 20V4M15 20v-8M20 20V8"/>', tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten, (tn.viec || 'Đang chờ việc') + ' · mở ở giao diện cũ', 'Xem việc', 'data-cu="1"', 'tl']);   // tl: tên ô được xuống hai dòng
   if (H.ke[0]) phu.push([DAU, H.ke[0].ten, 'Vào kệ đã duyệt ' + ngay(H.ke[0].tu), 'Lấy về', 'data-lenh="lay" data-tep="' + esc(H.ke[0].ma) + '"']);
   $('#m-nay').innerHTML = '<div class="dau-de"><p class="chao">Chào ' + esc(ten) + ',</p><h1 class="cau-hoi">' + (h ? 'Tiếp tục công việc của bạn?' : 'Hôm nay bạn làm gì?') + '</h1>' +
     '<span class="vien-tin">' + svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>') + thu + ', ' + d.toLocaleDateString('vi-VN') + '</span><span class="vien-tin">' + svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>') + (H.nhac.length ? H.nhac.length + ' việc cần xử lý' : 'Không có gì cần xử lý') + '</span>' + the + '</div>' +
@@ -191,7 +191,7 @@ function veNay() {
       '<button class="nut chinh" data-man="hs">Mở hồ sơ mới</button> <button class="nut" data-man="dau">Để file ở đâu</button></div>') +
     '<div class="dai kinh"><div class="chinh2"><span class="bieu">' + svg(THU) + '</span><span class="nd"><b>' + esc(h ? h.ten : 'Chưa có hồ sơ') + '</b><span>' + esc(h ? cauChinh(h) : 'Mở hồ sơ đầu tiên để bắt đầu') + '</span></span>' +
     (h ? '<button class="nut chinh" data-ho="' + h.ma + '">Làm tiếp' + svg('<path d="M5 12h14M13 6l6 6-6 6"/>') + '</button>' : '<button class="nut chinh" data-man="hs">Mở hồ sơ mới</button>') + '</div>' +
-    (phu.length ? phu.slice(0, 3).map((x) => '<div class="phu" title="' + esc(x[1] + (x[2] ? ' · ' + x[2] : '')) + '">' + svg(x[0]) + '<span class="nd"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></span><button class="nut nho" ' + x[4] + '>' + x[3] + '</button></div>').join('') : '<div class="phu rong">Không có lời nhắc nào từ máy chủ.</div>') + '</div>';
+    (phu.length ? phu.slice(0, 3).map((x) => '<div class="phu' + (x[5] ? ' ' + x[5] : '') + '" title="' + esc(x[1] + (x[2] ? ' · ' + x[2] : '')) + '">' + svg(x[0]) + '<span class="nd"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></span><button class="nut nho" ' + x[4] + '>' + x[3] + '</button></div>').join('') : '<div class="phu rong">Không có lời nhắc nào từ máy chủ.</div>') + '</div>';
   datHolo();
 }
 
