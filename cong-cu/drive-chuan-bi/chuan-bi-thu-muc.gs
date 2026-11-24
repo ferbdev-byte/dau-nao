@@ -1,7 +1,7 @@
 /**
  * Chuẩn bị thư mục Drive cho nhân sự Bảo Long Scrap, tự động theo danh sách; thu hồi quyền khi nhân sự nghỉ việc, có xác nhận.
  *
- * Dự án Apps Script riêng trong tài khoản mẹ baolongscrap@gmail.com. Đầu vào duy nhất là Google Sheet
+ * Dự án Apps Script riêng trong tài khoản mẹ baolongsrap@gmail.com. Đầu vào duy nhất là Google Sheet
  * "Bảo Long - Thư mục nhân sự (quản trị)" ở gốc Drive của tài khoản đó (CAU_HINH.bang):
  *   trang "Nhân sự": mỗi dòng một bàn, Bàn | Gmail nhân sự | Mã thư mục bàn | Trạng thái | Lúc kiểm | Dấu (máy dùng);
  *   trang "Thu hồi": mỗi dòng một lần thu hồi, Bàn | Gmail thu hồi | Gõ lại Gmail để xác nhận | Trạng thái | Lúc kiểm | Dấu (máy dùng);
@@ -39,7 +39,7 @@ var CAU_HINH = {
   // Phiên bản script. Tăng số này ở mỗi bản có cách ghi lên Drive mới: bản mới chỉ ghi khi người điều hành đã gõ đúng số này ở Cài đặt!B3.
   phienBan: 5,
   // Tài khoản mẹ. Chạy bằng tài khoản khác thì script dừng, không đọc Drive.
-  taiKhoan: 'baolongscrap@gmail.com',
+  taiKhoan: 'baolongsrap@gmail.com',
   // Thư mục Công ty/01_LamViec_NhanSu. Mã và tên phải khớp nhau, không thì dừng.
   thuMucNhanSu: { id: '1k9vmBLHkM8eysq-iXjdNdu6DFB35DyNA', ten: '01_LamViec_NhanSu' },
   // Các ngăn trong mỗi thư mục bàn, đúng khuôn máy chủ dùng (van-phong/thienkhu/drive_nhac.py).

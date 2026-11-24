@@ -12,7 +12,7 @@ Người điều hành chỉ ghi tên bàn và Gmail của nhân sự vào bản
 
 ## Bảng điều khiển
 
-Google Sheet `Bảo Long - Thư mục nhân sự (quản trị)` trong Drive của `baolongscrap@gmail.com`
+Google Sheet `Bảo Long - Thư mục nhân sự (quản trị)` trong Drive của `baolongsrap@gmail.com`
 (mã `11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug`). Bảng chỉ để riêng tài khoản mẹ: bảng bị chia sẻ cho người khác hay bằng
 đường liên kết thì script không làm gì.
 
@@ -218,7 +218,7 @@ giữ nguyên danh sách đang kéo và báo trên thẻ Drive.
   máy chủ vẫn giữ bản đã kéo về (mọi phiên bản, lấy ra được ở trang AI tài liệu → Lịch sử → Lấy bản này ra).
 - Với Gmail thường, công ty không tự chuyển chủ tệp được: sau khi thu hồi, người nghỉ vẫn mở, sửa hay xoá được tệp gốc của họ. Vì vậy trang
   Thu hồi chép tệp của họ thành bản thuộc công ty. Đây là cách giảm thiệt hại, không giải quyết hẳn chuyện sở hữu. Muốn tệp gốc cũng về công ty
-  thì nhờ chính họ chuyển quyền sở hữu cho `baolongscrap@gmail.com` trước khi nghỉ.
+  thì nhờ chính họ chuyển quyền sở hữu cho `baolongsrap@gmail.com` trước khi nghỉ.
 - Tệp người nghỉ đã xoá hay chuyển khỏi bàn **trước** khi thu hồi thì script không còn thấy để chép. Xem trên máy chủ: trang AI tài liệu,
   đánh dấu "Chỉ tài liệu không còn trên Drive", gõ tên bàn. Danh sách ghi ngày máy chủ thấy tệp mất khỏi Drive; tệp nào máy chủ đã kịp kéo
   về thì lấy ra được (Lịch sử → Lấy bản này ra). Tệp tạo rồi xoá giữa hai lượt kéo thì máy chủ cũng không có.
