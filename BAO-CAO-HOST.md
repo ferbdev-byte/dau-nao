@@ -328,3 +328,12 @@ Chờ anh Cường nói tên bàn thử. Phiên Host chưa đổi `drive_chi_ban
 - Lệnh `python cong-cu/phat-hanh.py` (không cờ) bị hệ thống chặn, coi là thao tác phát hành lên production. Không chạy, không thử lại.
 - Chưa có tệp nào được dựng hay chép. Bàn Việc vẫn bản đang phát hành.
 - Cần anh Cường tự chạy trên Host: `cd C:\Kho\_DAU-NAO` rồi `python cong-cu/phat-hanh.py --dat-ngay Cuong`.
+
+## 24/11 13:02 — H12-phát-hành: chạy thử trước trên bản clone, KHÔNG phát hành — ĐẠT (ĐÃ XÁC MINH)
+
+Ở `C:\Orca\kiem-cap-nhat` (`main` `0d74d70`), không ở `C:\Kho\_DAU-NAO`:
+- `tram/dong_goi.py` dựng `BanViec.exe` trong 15 giây, mã 0. `TRAM_CHUNG` trỏ chỗ không có nên không đặt gì vào Chung.
+- `cong-cu/thu_cap_nhat.py` chạy trong thư mục tạm, cổng 8766: bản đang phát hành 62 (`Chung\Claude\tram\phien-ban.json`) lên bản mới 63 (`d15d4833e95d`). KẾT QUẢ 8/8 đạt: báo có bản mới sau 22 giây, màn hình kể bản mới có gì, bản mới chạy lên sau 7 giây, bấm Đã hiểu thì thôi báo. Đã dọn thư mục thử, cổng 8766 đã đóng.
+- Đã xoá bản dựng thử ở clone. `C:\Kho\Chung` không đổi.
+
+Phát hành thật vẫn cần anh Cường chạy trên Host: `cd C:\Kho\_DAU-NAO` rồi `python cong-cu/phat-hanh.py --dat-ngay Cuong`. Phiên Host bị chặn lệnh này. Bước thử trong lệnh sẽ lặp đúng phép thử trên.
