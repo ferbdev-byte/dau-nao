@@ -52,11 +52,23 @@ async function tai() {
   S = s; T = t; H = t.ho_so || H;
   const d = ld(), dt = d ? String(d.tt || '') : '';
   if (dt === 'san-sang' && ldTruoc && ldTruoc !== 'san-sang') ldGon = true; else if (dt !== 'san-sang') ldGon = false;
-  ldTruoc = dt;
+  ldTruoc = dt; veMoi();
   const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, t.nhan, new Date().toDateString(), d, ldGon]);
   if (k === khoaVe) { if (MAN_DONG[man]) MAN_DONG[man](); return; } khoaVe = k;
   if (man === 'ho' && !hs(ho)) man = 'hs';
   ve();
+}
+/* Bàn Việc vừa lên bản: các dòng THAY_DOI của mọi bản người dùng chưa được báo, như trang cũ (src/js/ban-viec.js cnXem). Hộp nằm trong thanh trái,
+   không phủ trang, không lấy tiêu điểm; Đã hiểu báo Bàn Việc nhớ (/api/da-hieu). Bàn Việc gửi cả bản lớn hơn bản đang chạy: không bày. */
+let daHieu = 0;
+const thayDoi = () => (T.thay_doi && typeof T.thay_doi === 'object' && !Array.isArray(T.thay_doi) ? T.thay_doi : null);
+const banCo = (td, f) => Object.keys(td).map(Number).filter((b) => Number.isFinite(b) && f(b) && Array.isArray(td[b])).sort((a, b) => b - a);
+function veMoi() {
+  const m = $('#moi-ban'), td = thayDoi(), pb = Number(T.phien_ban) || 0; if (!m) return;
+  const cu = daHieu >= pb ? daHieu : (T.ban_da_xem || pb);
+  const vua = td && pb && !T.ban_moi ? banCo(td, (b) => b > cu && b <= pb).reduce((a, b) => a.concat(td[b]), []).slice(0, 10) : [];
+  if (vua.length) dat('#moi-ban', '<h2 id="moi-ten">Bàn Việc vừa lên bản ' + esc(pb) + '</h2><ul>' + vua.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul><button class="nut nho chinh" type="button" data-moi="1">Đã hiểu</button>');
+  m.hidden = !vua.length;
 }
 function veKhung() {
   const ten = T.nguoi_dung || T.ten || '', cty = S.name || '', n = (T.noi || {}).tt;
@@ -64,9 +76,10 @@ function veKhung() {
   $('#nguoi-ten').textContent = ten; $('#nguoi-chu').textContent = (ten[0] || '?').toUpperCase();
   const tl = 'Trợ lý' + (cty ? ' ' + cty.split(/\s+/).slice(0, 2).join(' ') : ''); $('#tl-ten').textContent = tl; $('#tl-nut').textContent = tl;
   $('#cham-mc').className = 'cham' + (n === 'noi' ? ' ok' : n === 'mat' ? ' mat' : ''); $('#tt-mc').textContent = 'Máy chủ: ' + (n === 'noi' ? 'đang nối' : n === 'mat' ? 'mất kết nối' : 'không rõ');
-  const d = ld(), dt = d && LD_TT[d.tt];                         // Bàn Việc đang lo Drive cho máy này thì chữ Drive theo cùng trạng thái với thẻ
+  const d = ld(), dt = d && (d.buoc === 'chua-du-ngan' ? 'Drive: thư mục bàn chưa đủ ngăn' : LD_TT[d.tt]);   // Bàn Việc đang lo Drive cho máy này thì chữ Drive theo cùng trạng thái với thẻ
   $('#cham-dr').className = 'cham' + (dt ? (d.tt === 'san-sang' ? ' ok' : d.tt === 'dang' ? '' : ' mat') : H.co_drive ? ' ok' : '');
   $('#tt-dr').textContent = dt || (H.co_drive ? 'Drive: máy chủ đã gửi' : 'Drive: chưa có dữ liệu');
+  $('#dr-nut').innerHTML = d && d.tt === 'san-sang' ? nutLd({ lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'nho') : '';   // Sẵn sàng: nút mở thư mục luôn ở chân thanh trái
   $('#tt-luc').textContent = T.may_chu_luc ? 'Máy chủ ghi lúc ' + gioPhut(T.may_chu_luc) + ' ' + ngay(T.may_chu_luc) : '';
   const c = $('#chuong'); c.hidden = !H.nhac.length; c.setAttribute('aria-label', H.nhac.length + ' việc cần xử lý');
 }
@@ -147,15 +160,27 @@ function veLoDrive() {
   if (d.tt === 'san-sang') return ldGon ? '<div class="lo-dr gon kinh" role="status"><span class="ld-dau" aria-hidden="true">' + svg(TICH) + '</span><b>Sẵn sàng làm việc</b>' + nutLd(d.nut && d.nut.lenh === 'mo-thu-muc' ? d.nut : { lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'chinh nho') + '</div>' : '';
   const dong = Array.isArray(d.dong) ? d.dong.slice(0, 3) : [], nut = nutLd(d.nut, 'chinh') + nutLd(d.nut_phu) + (d.thu_lai ? nutLd({ lenh: 'thu-lai', nhan: 'Thử lại' }) : '');
   return '<section class="lo-dr kinh" aria-labelledby="ld-ten"' + (d.dang_chay ? ' aria-busy="true"' : '') + '><h2 id="ld-ten">Chuẩn bị máy làm việc</h2><ol>' +
-    dong.map((x) => { const k = x && LD_DAU[x.tt] ? x.tt : 'chua'; return '<li class="' + k + '"><span class="ld-dau" role="img" aria-label="' + LD_DOC[k] + '">' + svg(LD_DAU[k]) + '</span><span class="nd"><b>' + esc(x && x.ten) + '</b>' + (x && x.cau ? '<span>' + esc(x.cau) + '</span>' : '') + '</span></li>'; }).join('') +
+    dong.map((x) => { const k = x && LD_DAU[x.tt] ? x.tt : 'chua'; return '<li class="' + k + '"><span class="ld-dau" role="img" aria-label="' + LD_DOC[k] + '">' + svg(LD_DAU[k]) + '</span><span class="nd"><b>' + esc(x && x.ten) + '</b>' + (x && x.cau ? cauLd(x.cau) : '') + '</span></li>'; }).join('') +
     '</ol>' + (nut ? '<p class="hang">' + nut + '</p>' : '') + '</section>';
+}
+/* lời của một dòng: câu nào có danh sách sau dấu hai chấm (các ý cách nhau bằng ";") thì vẽ mỗi ý một gạch đầu dòng; chữ giữ nguyên, chỉ đổi cách vẽ */
+function cauLd(s) {
+  s = String(s);
+  for (let i = 0; i < s.length;) {
+    let j = s.indexOf('. ', i); j = j < 0 ? s.length : j + 1;   // một câu: từ i tới hết dấu chấm
+    const c = s.slice(i, j), k = c.indexOf(':');
+    if (k >= 0 && c.indexOf(';', k) > k) return '<span>' + esc(s.slice(0, i + k + 1)) + '</span><ul class="ld-y">' + c.slice(k + 1).split(';').map((y) => y.trim()).filter(Boolean).map((y) => '<li>' + esc(y) + '</li>').join('') + '</ul>' + esc(s.slice(j).trim());
+    i = j + 1;
+  }
+  return '<span>' + esc(s) + '</span>';
 }
 function tenTheoMa(ma) { for (const h of H.ho) for (const t of h.tep) if (t.ma === ma) return t.ten; const x = H.le.find((t) => t.ma === ma); return x ? x.ten : ''; }
 function veNay() {
   const h = H.ho[0], ten = T.nguoi_dung || T.ten || '', d = new Date(), thu = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][d.getDay()];
   const phu = [], the = veLoDrive();                            // thẻ nằm ngay dưới phần chào; chưa có hồ sơ thì thay thẻ trống
-  H.nhac.slice(0, 2).forEach((n) => phu.push([TAI, tenTheoMa(n.ma) || 'Một file trên Drive', NHAC[n.loai] || '', 'Sửa', 'data-lenh="mo-drive" data-tep="' + esc(n.ma) + '" title="' + esc(n.cau || '') + '"']));
-  const tn = (T.tac_nhan || [])[0]; if (tn) phu.push(['<path d="M5 20V10M10 20V4M15 20v-8M20 20V8"/>', 'Trợ lý ' + tn.ten, tn.viec || 'Đang chờ việc', 'Xem', 'data-cu="1"']);
+  H.nhac.slice(0, 2).forEach((n) => phu.push([TAI, tenTheoMa(n.ma) || 'Một file trên Drive', NHAC[n.loai] || '', 'Sửa', 'data-lenh="mo-drive" data-tep="' + esc(n.ma) + '" data-nhac="1" title="' + esc(n.cau || '') + '"']));
+  const tl = T.tac_nhan || [], tn = tl[0];                       // một trợ lý thì không bày tên kỹ thuật; nút đưa sang giao diện cũ nên báo trước ở dòng phụ
+  if (tn) phu.push(['<path d="M5 20V10M10 20V4M15 20v-8M20 20V8"/>', tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten, (tn.viec || 'Đang chờ việc') + ' · mở ở giao diện cũ', 'Xem việc', 'data-cu="1"']);
   if (H.ke[0]) phu.push([DAU, H.ke[0].ten, 'Vào kệ đã duyệt ' + ngay(H.ke[0].tu), 'Lấy về', 'data-lenh="lay" data-tep="' + esc(H.ke[0].ma) + '"']);
   $('#m-nay').innerHTML = '<div class="dau-de"><p class="chao">Chào ' + esc(ten) + ',</p><h1 class="cau-hoi">' + (h ? 'Tiếp tục công việc của bạn?' : 'Hôm nay bạn làm gì?') + '</h1>' +
     '<span class="vien-tin">' + svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>') + thu + ', ' + d.toLocaleDateString('vi-VN') + '</span><span class="vien-tin">' + svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>') + (H.nhac.length ? H.nhac.length + ' việc cần xử lý' : 'Không có gì cần xử lý') + '</span>' + the + '</div>' +
@@ -166,7 +191,7 @@ function veNay() {
       '<button class="nut chinh" data-man="hs">Mở hồ sơ mới</button> <button class="nut" data-man="dau">Để file ở đâu</button></div>') +
     '<div class="dai kinh"><div class="chinh2"><span class="bieu">' + svg(THU) + '</span><span class="nd"><b>' + esc(h ? h.ten : 'Chưa có hồ sơ') + '</b><span>' + esc(h ? cauChinh(h) : 'Mở hồ sơ đầu tiên để bắt đầu') + '</span></span>' +
     (h ? '<button class="nut chinh" data-ho="' + h.ma + '">Làm tiếp' + svg('<path d="M5 12h14M13 6l6 6-6 6"/>') + '</button>' : '<button class="nut chinh" data-man="hs">Mở hồ sơ mới</button>') + '</div>' +
-    (phu.length ? phu.slice(0, 3).map((x) => '<div class="phu">' + svg(x[0]) + '<span class="nd"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></span><button class="nut nho" ' + x[4] + '>' + x[3] + '</button></div>').join('') : '<div class="phu rong">Không có lời nhắc nào từ máy chủ.</div>') + '</div>';
+    (phu.length ? phu.slice(0, 3).map((x) => '<div class="phu" title="' + esc(x[1] + (x[2] ? ' · ' + x[2] : '')) + '">' + svg(x[0]) + '<span class="nd"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></span><button class="nut nho" ' + x[4] + '>' + x[3] + '</button></div>').join('') : '<div class="phu rong">Không có lời nhắc nào từ máy chủ.</div>') + '</div>';
   datHolo();
 }
 
@@ -266,8 +291,8 @@ function veGui() {
   const h = T.hop_gui, tt = { 'cho-nhan': 'đang chờ máy chủ nhận', 'da-nhan': 'máy chủ đã nhận', khac: 'máy chủ đang giữ một bản khác bản này', 'dang-rut': 'đang rút lại, chờ máy chủ xác nhận', 'cho-thu-hoi': 'đang rút lại: file tới là máy chủ thu hồi ngay' };
   dat('#gui-tien', (thaTien ? '<p role="status" style="margin-top:14px">Đang gửi ' + thaTien.xong + '/' + thaTien.tong + ' file…</p>' : '') +
     (thaLoi.length ? '<h2>Không gửi được (' + thaLoi.length + ')</h2>' + thaLoi.map((x) => dong(esc(x.ten), '<span style="color:#ffb4a8">' + esc(x.loi) + '</span>')).join('') : ''));
-  dat('#gui-hop', !h ? '' : '<h2>Thư mục Gửi lên máy chủ</h2><p style="padding:8px 0"><b>' + (h.so_cho ? h.so_cho + ' file đang chờ gửi' : 'Không có file nào đang chờ gửi') + '.</b> <span class="muted">' +
-    esc((h.so_cho ? (h.tu_gui ? 'Tự gửi lúc ' + h.gio + ' (máy tắt lúc đó thì gửi khi mở lại). ' : 'Bấm Gửi ngay khi muốn gửi. ') : '') + (h.luc ? 'Lần gửi gần nhất: ' + h.so + ' file, ' + truoc(h.luc) + '.' : 'Chưa gửi lần nào.')) + '</span></p>' +
+  dat('#gui-hop', !h ? '' : '<h2>Thư mục Gửi lên máy chủ</h2><p style="padding:8px 0"><b>Thư mục Gửi lên máy chủ: ' + (h.so_cho ? h.so_cho + ' file chờ gửi' : 'không có file nào chờ gửi') + '.</b> <span class="muted">' +
+    esc((h.so_cho ? (h.tu_gui ? 'Tự gửi lúc ' + h.gio + ' (máy tắt lúc đó thì gửi khi mở lại). ' : 'Bấm Gửi ngay khi muốn gửi. ') : '') + (h.luc ? 'Lần gửi gần nhất: ' + h.so + ' file, ' + truoc(h.luc) + '.' : 'Bàn Việc chưa tự gửi lần nào.')) + '</span></p>' +
     (h.giu && h.so_cho ? '<p class="ghi">Không tự gửi lượt này vì ' + esc(h.giu) + '. Mở thư mục xem lại, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.</p>' : '') +
     (h.cho || []).map((x) => dong(esc(x.ten), Number(x.kb) + ' KB, chờ gửi')).join('') +
     '<p class="hang" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px"><button class="nut' + (h.so_cho ? ' chinh' : '') + '" type="button" data-hg="gui" data-giu="' + esc(h.giu || '') + '"' + (h.so_cho ? '' : ' disabled') + '>Gửi ngay</button><button class="nut" type="button" data-hg="mo">Mở thư mục</button>' +
@@ -277,8 +302,11 @@ function veGui() {
     x.xem ? '' : x.tt === 'dang-rut' || x.tt === 'cho-thu-hoi' ? '<small class="muted">Đang rút lại…</small>' : x.tt === 'da-rut' ? '<small class="muted">Đã rút lại</small>' : '<button class="nut nho" type="button" data-hg-rut="' + esc(x.ten) + '">Rút lại</button>')).join('') : '<p class="muted" style="padding:10px 0">Chưa gửi file nào từ máy này.</p>'));
 }
 function veXoa() {
-  if (!$('#xoa-ds')) $('#m-xoa').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">File đã xoá</h1><p class="muted" style="margin-top:8px;max-width:48em">File bạn xoá trong thư mục làm việc mà máy chủ còn giữ bản. Lấy lại thì máy chủ chép file về đúng chỗ cũ.</p><div class="kho-ds" id="xoa-ds"></div></div>';
-  const x = T.lay_lai || { ds: [], so: 0, loat: [], vua: [] }, cho = (v) => (v.cho ? 'trong ' + v.cho : 'ở thư mục làm việc');
+  if (!$('#xoa-ds')) $('#m-xoa').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">File đã xoá</h1><div id="xoa-dau"></div><div class="kho-ds" id="xoa-ds"></div></div>';
+  const nl = noiLam();                                            // Sẵn sàng: nơi làm việc là Google Drive, thư mục máy chủ biết là thư mục đồng bộ
+  dat('#xoa-dau', '<p class="muted" style="margin-top:8px;max-width:48em">File bạn xoá trong ' + (nl ? 'thư mục đồng bộ với máy chủ' : 'thư mục làm việc') + ' mà máy chủ còn giữ bản. Lấy lại thì máy chủ chép file về đúng chỗ cũ.</p>' +
+    (nl ? '<p class="ghi" style="margin-top:10px;max-width:48em">File xoá trên Google Drive: mở Thùng rác của Google Drive, hay báo người điều hành (máy chủ giữ bản đã lấy về).</p>' : ''));
+  const x = T.lay_lai || { ds: [], so: 0, loat: [], vua: [] }, cho = (v) => (v.cho ? 'trong ' + v.cho : nl ? 'ở thư mục đồng bộ' : 'ở thư mục làm việc');
   dat('#xoa-ds', (x.loat || []).map((g) => '<p class="ghi" style="margin-top:14px"><b>Lúc ' + gioPhut(g.tu) + ' ' + ngay(g.tu) + ', bàn này mất ' + Number(g.so) + ' file một lúc.</b> Không cố ý xoá thì lấy lại cả loạt một lần. ' + (g.dang ? '<small>Đang lấy lại…</small>' : '<button class="nut nho chinh" type="button" data-ll-loat="' + esc(g.bao[0]) + '">Lấy lại cả loạt</button>') + '</p>').join('') +
     ((x.vua || []).length ? '<h2>Vừa lấy lại</h2>' + x.vua.map((v) => dong(esc(v.ten), 'Đã về ' + esc(cho(v)))).join('') : '') +
     '<h2>Còn lấy lại được (' + Number(x.so || 0) + ')</h2>' + (x.ds.length ? x.ds.map((v) => { const k = v.bao + '|' + v.duong, ban = v.ban || [], mo1 = xoaMo === k && ban.length > 1;
@@ -299,18 +327,18 @@ function mayChuTt() {                                           // như giao di�
   return { st: 'ok', gia: 'Đã kết nối', phu: cn };
 }
 function veMay() {
-  if (!$('#may-tt')) $('#m-may').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">Máy này</h1><div id="may-tt"></div><div class="kho-ds" id="may-tl"></div><div class="kho-ds" id="may-dr"></div>' +
+  if (!$('#may-tt')) $('#m-may').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">Máy này</h1><div id="may-tt"></div><div class="kho-ds" id="may-tl"></div><div class="kho-ds" id="may-dr"></div><div class="kho-ds" id="may-moi"></div>' +
     '<div class="kho-ds"><h2>Góp ý cho người điều hành</h2><form id="gy-f" autocomplete="off"><select class="o-nhap" id="gy-loai" aria-label="Loại góp ý" style="max-width:320px"></select><textarea class="o-nhap" id="gy-nd" rows="3" maxlength="800" placeholder="Viết điều bạn gặp hay muốn có" aria-label="Nội dung góp ý"></textarea><button class="nut" type="submit">Gửi góp ý</button></form><div id="gy-ds"></div></div>' +
     '<div class="kho-ds" id="may-cuoi"></div></div>';
   const mc = mayChuTt(), ds = T.tac_nhan || [], kt0 = T.tro_ly === false, ngu = !kt0 && !T.song, hg = T.hop_gui, viec = [];
-  if (mc.viec) viec.push(mc.viec); if (ngu) viec.push(['Các trợ lý đã dừng.', 'Bấm Thoát Bàn Việc ở cuối trang, rồi mở lại BanViec.exe.']);
+  if (mc.viec) viec.push(mc.viec); if (ngu) viec.push(['Các trợ lý đã dừng.', 'Bấm Thoát Bàn Việc ở cuối trang, rồi mở lại Bàn Việc như lúc bật máy.']);
   (T.van_de || []).forEach((x) => viec.push([String(x.text || '').replace(/[.!?…]*$/, '') + (x.so > 1 ? ' (' + x.so + ')' : '') + '.', String(x.lam || '') + ((x.ten || []).length ? ' File: ' + x.ten.join(', ') : '')]));
   const o = (lop, ten, gia, phu) => '<div class="o-so ' + lop + '"><span>' + ten + '</span><b>' + esc(gia) + '</b><small>' + esc(phu || '') + '</small></div>';
   dat('#may-tt', '<p class="may-dau ' + (viec.length ? 'vua' : 'ok') + '"><span class="cham' + (viec.length ? ' mat' : ' ok') + '"></span><b>' + (viec.length ? 'Cần bạn xem ' + viec.length + ' việc' : 'Hoạt động tốt') + '</b><span class="muted">Bàn ' + esc(T.ten || '') + ', bản ' + esc(T.phien_ban || '') + '</span></p>' +
     viec.map((v) => '<p class="ghi" style="margin-top:8px"><b>' + esc(v[0]) + '</b> ' + esc(v[1]) + '</p>').join('') +
     '<div class="ba-o">' + o(mc.st, 'Máy chủ', mc.gia, mc.phu) + o(kt0 ? 'tat' : ngu ? 'xau' : 'ok', 'Trợ lý', kt0 ? 'Chưa có' : ngu ? 'Đã dừng' : !ds.length ? 'Chưa mở' : ds.length + ' đang trực', kt0 ? 'máy chưa cài Claude Code' : '') +
     o(hg && hg.so_cho ? 'vua' : 'ok', 'Chờ gửi', hg ? hg.so_cho + ' file' : 'Không rõ', !hg ? '' : hg.so_cho ? (hg.tu_gui ? 'tự gửi lúc ' + hg.gio : 'chờ bạn bấm Gửi ngay') : hg.luc ? 'lần gửi gần nhất ' + truoc(hg.luc) : 'chưa gửi lần nào') + '</div>');
-  dat('#may-tl', ds.length ? '<h2>Trợ lý trên máy này</h2>' + ds.map((a) => dong(esc(a.ten) + (a.vai ? ' <span class="muted" style="font-weight:400">vai ' + esc(a.vai) + '</span>' : ''), esc(a.viec || 'Đang chờ việc'))).join('') : '');
+  dat('#may-tl', ds.length ? '<h2>Trợ lý trên máy này</h2>' + ds.map((a) => dong(esc(a.ten) + (a.vai ? ' <span class="muted" style="font-weight:400">vai ' + esc(a.vai) + '</span>' : ''), ngu ? 'Đã dừng' : esc(a.viec || 'Đang chờ việc'))).join('') : '');
   const d = T.drive;
   if (!d || !d.duoc) dat('#may-dr', ''); else {
     const dang = d.dang === 'noi' ? 'Đang chờ bạn đăng nhập Google trong trình duyệt vừa mở. Chọn đúng tài khoản rồi bấm Cho phép.' : d.dang === 'keo' ? 'Đang lấy Drive về…' : '';
@@ -323,6 +351,8 @@ function veMay() {
       (d.noi && !d.xong && !d.dang ? '<form id="dr-lk-f" autocomplete="off" style="display:flex;gap:10px;max-width:760px;margin-top:12px"><input class="o-nhap" id="dr-lk-o" style="margin:0;flex:1" placeholder="Dán link một thư mục Drive để chỉ lấy đúng thư mục đó" aria-label="Link thư mục Drive"><button class="nut" type="submit">Lấy thư mục này</button></form>' : '') +
       '<p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">' + (d.noi || d.dang ? '' : '<button class="nut chinh" type="button" data-dr="noi">Nối Google Drive</button>') + (d.noi && !d.dang ? '<button class="nut" type="button" data-dr="keo">Lấy về ngay</button><button class="nut" type="button" data-dr="ngat">Ngắt Google Drive</button>' : '') + '</p>');
   }
+  const td = thayDoi(), bs = td ? banCo(td, (b) => b <= (Number(T.phien_ban) || 0)) : [];       // dat chỉ ghi khi chữ đổi: mục đang mở vẫn mở
+  dat('#may-moi', bs.length ? '<details><summary>Có gì mới</summary>' + bs.map((b) => '<h3>Bản ' + b + '</h3><ul>' + td[b].map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>').join('') + '</details>' : '');
   const g = T.gop_y || { ds: [], loai: [] }, sl = $('#gy-loai'); if (!sl.childElementCount) sl.innerHTML = (g.loai || []).map((x) => '<option>' + esc(x) + '</option>').join('');
   dat('#gy-ds', (g.ds || []).slice(0, 5).map((x) => dong(esc(x.loai || 'Góp ý') + ' <span class="muted" style="font-weight:400">' + truoc(x.luc) + (x.xem ? ', người điều hành đã xem' : '') + '</span>', esc(x.nd || '') + (x.tra ? '<br><b>Người điều hành đáp:</b> ' + esc(x.tra) : ''))).join(''));
   const nl = noiLam();                                            // Sẵn sàng: thư mục đồng bộ chỉ còn là chỗ nhận tệp từ máy chủ, không giới thiệu là nơi làm việc
@@ -348,7 +378,7 @@ async function bamThem(q) {                                    // các nút củ
   if ((b = q('[data-may]'))) { const k = b.dataset.may;
     if (k === 'mo') { const j = await post('/api/mo', { noi: 'lam' }); if (j.loi) bao(j.loi); return true; }
     if (k === 'dang-xuat') { await post('/api/dang-xuat', {}); location.replace('/'); return true; }
-    if (k === 'dung' && confirm('Thoát Bàn Việc? Máy này sẽ thôi chạy nền: thôi giữ tạm file, trợ lý thôi nhận việc, cho tới khi mở lại BanViec.exe.')) { await post('/api/dung', {}); bao('Bàn Việc đã thoát. Mở lại BanViec.exe khi cần.'); }
+    if (k === 'dung' && confirm('Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file và trợ lý thôi nhận việc cho tới khi mở lại Bàn Việc. Google Drive trên máy và file đã lưu vẫn đồng bộ như thường.')) { await post('/api/dung', {}); bao('Bàn Việc đã thoát. Mở lại Bàn Việc khi cần, như lúc bật máy.'); }
     return true; }
   return false;
 }
@@ -366,8 +396,10 @@ document.addEventListener('drop', async (e) => {
 });
 
 /* ---------- 2. màn của một hồ sơ ---------- */
+let hoVe = '';                                                  // hồ sơ vẽ lần trước: lần đầu vẽ một hồ sơ thì mục Gắn thêm file mở sẵn khi hồ sơ chưa có file
 function veHo() {
-  const h = hs(ho); if (!h) return; const cu = $('#m-ho .ct'), cuon = cu ? cu.scrollTop : 0, moGan = cu && cu.querySelector('details') ? cu.querySelector('details').open : false;
+  const h = hs(ho); if (!h) return; const cu = $('#m-ho .ct'), cuon = cu ? cu.scrollTop : 0, dt = cu && cu.querySelector('details');
+  const moGan = hoVe === h.ma && dt ? dt.open : !(h.tep.length + h.duyet.length); hoVe = h.ma;
   if (!chon || !(chon.loai === 'duyet' ? h.duyet : h.tep).some((x) => x.ma === chon.id)) { const t = tepChinh(h); chon = t ? { loai: 'tep', id: t.ma } : h.duyet[0] ? { loai: 'duyet', id: h.duyet[0].ma } : null; }
   const con = H.le.concat(h.kieu === 'duyet' ? H.ke.map((x) => Object.assign({ o: 'ke' }, x)) : []);
   const g = h.goi;
@@ -407,6 +439,8 @@ const GOI = {
 };
 const nutHs = (ma) => '<div class="hang"><button class="nut nho chinh" data-ho="' + ma + '">Mở ' + ma + '</button></div>';
 const TRA = {
+  chuong: () => (H.nhac.length ? H.nhac.slice(0, 10).map((n) => '<p><b>' + esc(tenTheoMa(n.ma) || 'Một file trên Drive') + '</b> <span class="muted">' + esc(NHAC[n.loai] || '') + '</span><br>' + esc(n.cau || NHAC[n.loai] || '') +
+    '</p><div class="hang"><button class="nut nho chinh" data-lenh="mo-drive" data-tep="' + esc(n.ma) + '">Mở file trên Drive</button></div>').join('') + (H.nhac.length > 10 ? '<p class="muted">Còn ' + (H.nhac.length - 10) + ' lời nhắc nữa</p>' : '') : 'Không có việc nào cần xử lý.'),
   truoc: () => { const n = H.nhac[0]; if (n) return esc(n.cau || NHAC[n.loai] || '') + '<div class="hang"><button class="nut nho chinh" data-lenh="mo-drive" data-tep="' + esc(n.ma) + '">Mở file trên Drive</button></div>';
     const c = moiTep().filter((t) => t.o === 'cho').sort((a, b) => a.tu - b.tu)[0]; return c ? 'Không có lời nhắc nào từ máy chủ. File chờ duyệt lâu nhất là <b>' + esc(c.ten) + '</b>, từ ' + ngay(c.tu) + '.' + (c.hs ? nutHs(c.hs) : '') : 'Không có lời nhắc nào và không có file nào đang chờ duyệt.'; },
   lau: () => { const c = moiTep().filter((t) => t.o === 'cho').sort((a, b) => a.tu - b.tu)[0]; return c ? '<b>' + esc(c.ten) + '</b>, vào ngăn 2_ChoDuyet ' + ngay(c.tu) + (soNgay(c.tu) > 0 ? ', đã ' + soNgay(c.tu) + ' ngày' : '') + '.' + (c.hs ? nutHs(c.hs) : ' File này chưa vào hồ sơ nào.') : 'Bạn không có file nào trong ngăn 2_ChoDuyet.'; },
@@ -433,8 +467,12 @@ function moTroLy(b, rong) {
   datHolo(); setTimeout(datHolo, 330);
 }
 function hoi(ma) {
-  moTroLy(true, true); const ds = $('#cl-ds'), cau = (GOI.ho.concat(GOI.ds).find((g) => g[0] === ma) || [0, ''])[1];
-  ds.insertAdjacentHTML('beforeend', '<div class="hoi-toi">' + esc(cau) + '</div><div class="tra">' + (TRA[ma] ? TRA[ma]() : '') + '</div>'); ds.scrollTop = ds.scrollHeight;
+  moTroLy(true, true); const ds = $('#cl-ds'), cau = ma === 'chuong' ? 'Những việc cần xử lý' : (GOI.ho.concat(GOI.ds).find((g) => g[0] === ma) || [0, ''])[1];
+  const khoi = '<div class="hoi-toi">' + esc(cau) + '</div><div class="tra">' + (TRA[ma] ? TRA[ma]() : '') + '</div>';
+  if (ma === 'chuong') {                                         // bấm chuông lần nữa: thay danh sách cũ bằng danh sách mới, không xếp chồng
+    ds.innerHTML = ds.innerHTML.replace(/<!--chuong-->[\s\S]*?<!--\/chuong-->/g, ''); ds.insertAdjacentHTML('beforeend', '<!--chuong-->' + khoi + '<!--/chuong-->');
+  } else ds.insertAdjacentHTML('beforeend', khoi);
+  ds.scrollTop = ds.scrollHeight;
 }
 
 /* ---------- tìm trong hồ sơ và file của tôi ---------- */
@@ -460,7 +498,9 @@ async function loDrive(b) {                                     // nút của th
 }
 async function lenh(b) {
   const l = b.dataset.lenh, tep = b.dataset.tep;
-  if (l === 'mo-drive') { const j = await gui({ lenh: l, tep }); if (j) bao('Đã mở file trong trình duyệt.'); return; }
+  if (l === 'mo-drive') { const j = await gui({ lenh: l, tep }); if (!j) return;
+    const n = b.dataset.nhac ? H.nhac.find((x) => x.ma === tep) : null;   // nút Sửa của một lời nhắc: nhắc lại cần sửa gì
+    bao(n && (n.cau || NHAC[n.loai]) ? n.cau || NHAC[n.loai] : 'Đã mở file trong trình duyệt.'); return; }
   if (l === 'lay') { b.disabled = true; const j = await gui({ lenh: l, tep }); if (!j) { b.disabled = false; return; } bao('Đã xin máy chủ. File sẽ về thư mục Tài liệu nhận của bạn.');
     for (let i = 0; i < 14; i++) { await new Promise((r) => setTimeout(r, 2500)); let t = {}; try { t = await (await fetch('/api/tra?ma=' + encodeURIComponent(j.ma), { cache: 'no-store' })).json(); } catch (e) { /* thử lại ở vòng sau */ } if (t.chinh) { bao(t.chinh); break; } } return; }
   if (l === 'gan' || l === 'go' || l === 'bo-goi') { const j = await gui({ lenh: l, hs: ho, tep }); if (j) bao(l === 'gan' ? 'Đã gắn vào hồ sơ ' + ho + '.' : l === 'go' ? 'Đã gỡ khỏi hồ sơ. File trên Drive không đổi gì.' : 'Sẽ không gợi ý file này cho hồ sơ ' + ho + ' nữa.'); }
@@ -471,6 +511,7 @@ document.addEventListener('click', (e) => {
   if (!q('#thanh')) $('#kq').classList.remove('mo');
   if (q('[data-hg],[data-hg-rut],[data-ll],[data-ll-ban],[data-ll-loat],[data-ll-tat],[data-dr],[data-dr-chu],[data-dr-link],[data-may]')) return bamThem(q);
   if ((b = q('[data-ld]'))) return loDrive(b);
+  if (q('[data-moi]')) { daHieu = T.phien_ban; $('#moi-ban').hidden = true; return post('/api/da-hieu', {}); }   // Đã hiểu: không nhắc lại bản này
   if ((b = q('[data-lenh]'))) { $('#kq').classList.remove('mo'); return lenh(b); }
   if (q('[data-tim-kho]')) { const v = $('#o').value.trim(); $('#kq').classList.remove('mo'); $('#o').value = ''; return timKho(v); }
   if ((b = q('[data-kho-chon]'))) return khoGui({ chon: Number(b.dataset.khoChon) });
@@ -481,7 +522,7 @@ document.addEventListener('click', (e) => {
   if ((b = q('[data-man]'))) { $('#them').classList.remove('mo'); return mo(b.dataset.man); }
   if ((b = q('[data-tep]'))) { chon = { loai: 'tep', id: b.dataset.tep }; return veHo(); }
   if ((b = q('[data-duyet]'))) { chon = { loai: 'duyet', id: b.dataset.duyet }; return veHo(); }
-  if (q('#chuong')) return hoi('truoc');
+  if (q('#chuong')) return hoi('chuong');
   if (q('#nut-claude')) return moTroLy(true, !$('#claude').classList.contains('rong') || $('#claude').classList.contains('an'));
   if (q('#cl-rong')) return moTroLy(true, !$('#claude').classList.contains('rong'));
   if (q('#cl-dong')) return moTroLy(false);
