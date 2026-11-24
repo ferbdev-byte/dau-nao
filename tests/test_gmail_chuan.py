@@ -144,6 +144,104 @@ class GmailChuanMayChu(unittest.TestCase):
         self.assertEqual(ph._bang_ds, ['Cuong'])
 
 
+class GmailChuanMayChuBan5(unittest.TestCase):
+    """Bản 5 (PR-2): đọc bảng sớm sau khởi động (QĐ-26, N1, research R18) và luật họ tên chặn Cf, Zl, Zp (QĐ-27, S2, research R20)."""
+    G = GmailChuanMayChu
+
+    def phong(self, bang):
+        """Phòng Drive vừa khởi động (_bang_ds is None): có cấu hình bảng, đã nối Drive, kéo mỗi 15 phút trong giờ làm.
+        self.ra: lệnh chỉ đọc (lsjson, cat); self.chay: lệnh kéo tệp (phải rỗng)."""
+        G, kho = self.G, tempfile.mkdtemp(dir=TMP)
+        self.ra, self.chay = [], []
+
+        def ra(lenh, het_gio):
+            self.ra.append(lenh)
+            if lenh[1] == 'cat':
+                if bang[0] is None:
+                    return 3, b''
+                s = io.StringIO()
+                csv.writer(s).writerows(bang[0])
+                return 0, s.getvalue().encode('utf-8')
+            if lenh[1] == 'lsjson' and '--files-only' in lenh:
+                return 0, json.dumps([{'Name': G.TEN + '.csv', 'IsDir': False, 'ID': G.MA_BANG}], ensure_ascii=False).encode('utf-8')
+            if lenh[1] == 'lsjson' and '--dirs-only' in lenh:
+                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': G.MA_CUONG}]).encode('utf-8')
+            return 3, b''
+        cf = {'bang': G.MA_BANG, 'ten': G.TEN, 'thu_muc': G.MA01}
+        ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', co_remote=lambda: True, chay=lambda l, h: self.chay.append(l) or 0,
+                                      chay_ra=ra, lap=900, bang_nhan_su=lambda: dict(cf))
+        return ph, kho
+
+    def bang(self):
+        G = self.G
+        return [[G.COT + ['Họ và tên'], G.dong(G, 'Cuong', G.MA_CUONG, 'ĐỦ: Cuong.', HO_TEN)]]
+
+    @staticmethod
+    def luc(h, m):
+        return time.mktime((2026, 11, 24, h, m, 0, 0, 0, -1))
+
+    def cho_xong(self, ph):
+        het = time.time() + 5
+        while ph._keo.locked() and time.time() < het:
+            time.sleep(0.01)
+        self.assertFalse(ph._keo.locked())
+
+    def kiem_giua_hai_luot(self, ph, now, lan_truoc):
+        so = ph._doc_so()
+        so['lan']['luc'], so['lan']['ngay'] = lan_truoc, '2026-11-24'           # lượt kéo trước vừa xong: chưa tới lượt kéo
+        kq = ph.kiem({}, now)                                                     # khoá kéo được lấy ngay trong kiem, trước khi luồng đọc chạy
+        self.cho_xong(ph)
+        return kq
+
+    def test_doc_bang_ngay_sau_khoi_dong_khong_keo_tep(self):
+        for h, m, truoc in ((10, 0, self.luc(9, 55)), (22, 0, self.luc(21, 30))):
+            ph, kho = self.phong(self.bang())
+            self.assertIsNone(ph._bang_ds)
+            kq = self.kiem_giua_hai_luot(ph, self.luc(h, m), truoc)
+            self.assertEqual(ph.ho_ten_ban(), {'Cuong': HO_TEN}, (h, m))
+            self.assertEqual(ph._bang_ds, ['Cuong'])
+            self.assertEqual(self.chay, [], (h, m))                                  # không lệnh kéo tệp nào
+            for l in self.ra:
+                self.assertIn(l[1], ('lsjson', 'cat'), l)
+            chu = json.dumps(kq, ensure_ascii=False, default=str)                    # họ tên không vào trạng thái hay tệp nào
+            for d, _c, fs in os.walk(kho):
+                for f in fs:
+                    chu += (doc_byte(os.path.join(d, f)) or b'').decode('utf-8', 'replace')
+            self.assertNotIn(HO_TEN, chu)
+
+    def test_doc_hong_thu_lai_moi_phut(self):
+        bang = [None]
+        ph, _k = self.phong(bang)
+        t0, truoc = self.luc(10, 0), self.luc(9, 55)
+        self.kiem_giua_hai_luot(ph, t0, truoc)
+        self.assertEqual(sum(l[1] == 'cat' for l in self.ra), 1)                       # đã thử đọc, hỏng
+        self.assertIsNone(ph._bang_ds)
+        bang[0] = self.bang()[0]
+        self.kiem_giua_hai_luot(ph, t0 + 59, truoc)
+        self.assertEqual(sum(l[1] == 'cat' for l in self.ra), 1)                       # chưa đủ 60 giây: không thử lại
+        self.kiem_giua_hai_luot(ph, t0 + 60, truoc)
+        self.assertEqual(sum(l[1] == 'cat' for l in self.ra), 2)
+        self.assertEqual(ph.ho_ten_ban(), {'Cuong': HO_TEN})
+        self.kiem_giua_hai_luot(ph, t0 + 200, truoc)                                   # đã đọc được: thôi đọc sớm
+        self.assertEqual(sum(l[1] == 'cat' for l in self.ra), 2)
+        self.assertEqual(self.chay, [])
+
+    def test_khong_doc_som_khi_chua_noi_hay_khong_co_bang(self):
+        ph, _k = self.phong(self.bang())
+        ph.co_remote = lambda: False
+        self.kiem_giua_hai_luot(ph, self.luc(10, 0), self.luc(9, 55))
+        ph.co_remote, ph.bang_nhan_su = (lambda: True), (lambda: None)
+        self.kiem_giua_hai_luot(ph, self.luc(10, 5), self.luc(9, 55))
+        self.assertEqual(self.ra, [])
+        self.assertEqual(self.chay, [])
+
+    def test_ho_ten_chan_cf_zl_zp(self):
+        for c in ('‮', '​', ' ', ' ', '­', '﻿'):
+            self.assertIsNone(drive_nhac.ho_ten_hop_le('Võ Ngọc' + c + 'Cường'), repr(c))
+        for x in ('Võ Ngọc Cường', 'Phạm Gia Khiêm', "O'Neil Anne-Marie", 'Lê Thị Ánh'):
+            self.assertEqual(drive_nhac.ho_ten_hop_le(x), x)
+
+
 class GmailChuanBanNay(unittest.TestCase):
     """Máy chủ ghi tai_khoan_google vào ban-nay.json của đúng bàn (contracts/may-chu-gmail.md mục 3), /api/state có staff[i].gmail
     (data-model.md mục 6), và họ tên, Gmail không ra chỗ nào khác."""

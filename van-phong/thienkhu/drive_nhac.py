@@ -187,11 +187,12 @@ TIEN_TO_GMAIL = 'bls.'
 
 
 def ho_ten_hop_le(h):
-    """Họ và tên đọc từ bảng (dữ liệu ngoài): chuỗi; NFC, bỏ khoảng trắng hai đầu; 1-120 ký tự; không ký tự điều khiển. Sai luật thì None."""
+    """Họ và tên đọc từ bảng (dữ liệu ngoài): chuỗi; NFC, bỏ khoảng trắng hai đầu; 1-120 ký tự; không ký tự điều khiển, định dạng (đảo chiều,
+    độ rộng 0) hay ngắt dòng, đoạn (Cc, Cf, Zl, Zp). Sai luật thì None."""
     if not isinstance(h, str):
         return None
     h = unicodedata.normalize('NFC', h).strip()
-    if not 1 <= len(h) <= 120 or any(unicodedata.category(c) == 'Cc' for c in h):
+    if not 1 <= len(h) <= 120 or any(unicodedata.category(c) in ('Cc', 'Cf', 'Zl', 'Zp') for c in h):
         return None
     return h
 
