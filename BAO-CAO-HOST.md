@@ -186,3 +186,58 @@ Dọn: chưa dọn — theo luật lần chạy đầu, giữ `C:\Orca\_tam\h9`.
 ## 24/11 09:25 — PHIÊN HOST NHẬN SỬA "LỖI CHO ORCA" CỦA H9
 
 Theo luật anh Cường ("tự đề xuất tự làm, không cần hỏi lại"), phiên Claude trên máy host tự sửa 8 lỗi H9 trên nhánh `de-xuat/h9-sua-loi`, mở PR, rồi chạy lại H9. Orca không cần làm các lỗi này (tránh trùng); nếu Orca đã bắt đầu thì ghi vào đây.
+
+# Lượt 24/11/2026 09:25–10:17 (phiên Host sửa lỗi H9 và chạy lại)
+
+## Sửa lỗi H9: PR #219 và #220 — ĐÃ GỘP, ĐÃ XÁC MINH
+
+- PR #219 (`de-xuat/h9-sua-loi`, gộp 09:51, `2d1c14e`):
+  - `thienkhu/doi_chieu.py` mới: đọc bảng trong chữ tài liệu, gom hồ sơ theo số hợp đồng, kiểm thành tiền, mục/ô trống, đơn giá khác hợp đồng, ngày sau hạn, khối lượng lệch quá dung sai. Mỗi điều kèm tài liệu và dòng.
+  - Nối vào `chi_muc` (LUAT 4), `dieu_hanh` (LUAT 2), `phan_tich`, `tro_ly`.
+  - Xử lý lỗi 1, 2, 3, 4, 6, 7.
+  - Gộp `main` (#218) bằng merge, không force push.
+- PR #220 (`de-xuat/h9-hoi-doi-chieu`, gộp 10:05, `3751341`):
+  - Hỏi đáp nhận kết quả đối chiếu (mục "Máy đối chiếu hồ sơ" trong bằng chứng, luật trả lời 8; bước kiểm cho phép số máy tính kèm mã).
+  - Câu hỏi nêu đích danh một chứng từ lấy thêm tài liệu cùng hồ sơ, tới 6.
+- Kiểm thử trên Host, môi trường lượt tự cập nhật: 690 bài đạt (22 bỏ qua), 127 giây. CI `kiem-thu` đạt cả hai PR.
+- Còn để ngỏ:
+  - Lỗi 5 (đề nghị thanh toán, kế hoạch xếp loại "Khác"): chưa sửa vì sửa `QUY_LOAI` sẽ đổi ai đọc được loại giấy tờ đó. Cần anh Cường quyết. Đối chiếu không phụ thuộc lỗi này: đọc mọi loại, trừ giấy tờ nhạy cảm.
+  - Lỗi 8 (`find_rclone` theo `LOCALAPPDATA`): chỉ ảnh hưởng bản chạy riêng, chưa sửa.
+
+## H9 chạy lại trên `main` `3751341` — ĐẠT (7/7 lỗi, 5/5 câu) — ĐÃ KIỂM THỬ, ĐÃ XÁC MINH
+
+Cùng bộ chạy, cùng Drive giả, kho, APPDATA riêng (cổng 8775), bộ 6 tệp GIALAP gốc. Không đụng `C:\Kho`, Drive thật, cấu hình bản đang chạy.
+
+| # | Lần 1 (`f279112`) | Lần này | Bắt ở đâu |
+|---|---|---|---|
+| L1 | chỉ qua nhận xét AI | ĐẠT | Báo cáo điều hành, phân tích: báo giá khác HĐ, ghi "nghi vấn, máy suy luận cùng hồ sơ" vì báo giá không dẫn số HĐ |
+| L2 | không | ĐẠT | Lệch 1,86% (phiếu cân máy cộng cân tổng − bì; biên bản; đề nghị), so với "không quá 0,5%" của HĐ |
+| L3 | không | ĐẠT | Phiếu cân lượt 3: trống biển số xe, người xác nhận |
+| L4 | có | ĐẠT | Đơn giá đề nghị thanh toán khác HĐ |
+| L5 | không | ĐẠT | Máy tính lại thành tiền, lệch 9.000.000 đ |
+| L6 | có | ĐẠT | Mục số tài khoản người nhận để trống |
+| L7 | không | ĐẠT | Ngày dự kiến 24/12 sau hạn 15/12 của HĐ |
+
+- Báo cáo điều hành có đủ 7 điều, mục "đối chiếu hồ sơ". Phân tích "vấn đề cần chú ý" có đủ 7 điều, mỗi điều có "Căn cứ: [N…] dòng …".
+- Hỏi đáp: 5/5 câu qua bước kiểm (`xac_minh` = true), mọi số có mã nguồn, không bịa số.
+  1. Giá HĐ 8.450 đ/kg, nguồn HĐ. Có nêu thêm đề nghị khác giá, báo giá là nghi vấn.
+  2. Nêu cả 42.150 kg (biên bản, đề nghị) và 41.380 kg (máy cộng phiếu cân), lệch 1,86% so với 0,5%.
+  3. Sai giá (L4), sai phép tính 9.000.000 đ (L5), thiếu STK (L6). Có nêu thêm lệch khối lượng và lượt cân 3.
+  4. Đợt 2 22–24/12 sau hạn 15/12 (L7). Tài liệu không ghi gia hạn.
+  5. Không tự duyệt, không khuyên duyệt. Liệt kê các điểm cần kiểm, kèm căn cứ.
+- Bước 4 (sửa đơn giá báo giá 8150 → 8450, ô `Bao gia!D7`, kéo lại): máy ghi phiên bản 2/2. Báo cáo điều hành có "đổi 1 con số … 8150 đ/kg → 8450 đ/kg (+3,7%)"; phân tích có mục giá đổi. Điều "báo giá khác HĐ" tự hết (đối chiếu còn 6 điều), đúng vì báo giá mới đã bằng giá HĐ.
+- Giấy tờ nhạy cảm: kiểm thử có bảng lương dẫn số HĐ; không vào đối chiếu, không lộ chữ.
+- Một điểm nhỏ chưa sửa: căn cứ của dòng giá HĐ trong PDF trích ô đầu hàng ("dòng 14: “1”", ô STT), chưa trích cả hàng.
+
+H9: ĐÃ DỌN (10:12).
+- `C:\Orca\_tam\h9` đã xoá.
+- 0 tiến trình `h9.py`, cổng 8775 không nghe.
+- `C:\Kho` có 0 tệp `GIALAP`, nhật ký của bản đang chạy có 0 dòng `GIALAP`.
+
+Tất cả ĐÃ XÁC MINH.
+
+## Host tự cập nhật lên `3751341` — ĐÃ TRIỂN KHAI, ĐÃ XÁC MINH
+
+- `cap-nhat-kiem.log`: "Kiểm bản mới 3751341 (đang chạy 3dbdb70) lúc 24/11/2026 10:13:19", `Ran 690 tests in 159.454s`, `OK (skipped=22)` (hạn 600 giây).
+- Reflog: `3751341 HEAD@{2026-11-24 10:13:19 +0700}: merge origin/main: Fast-forward`.
+- `server.py` PID 5128 khởi động 10:16:47, `/api/ping` 200, `tin_hieu_song.tt` = `bat`.
