@@ -352,3 +352,9 @@ class HaiBenCungHieu(unittest.TestCase):
         for k in set(mau) & set(ghi):
             self.assertEqual(kieu(ghi[k]), kieu(mau[k]), k)
         self.assertEqual(lo_drive.doc_thu_muc_drive(lo_drive.doc_ban_nay(os.path.dirname(hop))), {'ma': ma, 'ten': 'An'})   # Trạm đọc đúng tệp máy chủ ghi
+
+    def test_tai_khoan_google_trong_mau_dung_gmail_chuan(self):
+        """Spec 018 (data-model mục 5): Gmail trong mẫu tai_khoan_google là Gmail chuẩn máy chủ tính từ họ tên của mẫu."""
+        from thienkhu import drive_nhac
+        tk = json.loads(self.mau('ban-nay.json'))['tai_khoan_google']
+        self.assertEqual(tk['gmail'], drive_nhac.gmail_chuan(tk['ho_ten']))

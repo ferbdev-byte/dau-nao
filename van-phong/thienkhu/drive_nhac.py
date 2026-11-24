@@ -180,6 +180,40 @@ def thu_muc_ban(so, ban, drive_ban, tran):
     return kq
 
 
+# ---------- Spec 018: Gmail chuẩn của bàn, tính từ họ và tên trên bảng nhân sự (khoá tai_khoan_google của ban-nay.json) ----------
+# Ngoại lệ có chủ ý của luật "mã mới không chứa tên công ty" (spec QĐ-14): tiền tố là quy ước Gmail công ty đã chốt, phải khớp từng chữ
+# với Bàn Việc (tram/lo_drive.py) và Apps Script (chuan-bi-thu-muc.gs); ba bên không dùng chung mã nên mỗi bên giữ một hằng.
+TIEN_TO_GMAIL = 'bls.'
+
+
+def ho_ten_hop_le(h):
+    """Họ và tên đọc từ bảng (dữ liệu ngoài): chuỗi; NFC, bỏ khoảng trắng hai đầu; 1-120 ký tự; không ký tự điều khiển. Sai luật thì None."""
+    if not isinstance(h, str):
+        return None
+    h = unicodedata.normalize('NFC', h).strip()
+    if not 1 <= len(h) <= 120 or any(unicodedata.category(c) == 'Cc' for c in h):
+        return None
+    return h
+
+
+def gmail_chuan(ho_ten):
+    """bls.<họ và tên viết thường, bỏ dấu, đ -> d, chỉ a-z 0-9>@gmail.com; '' khi phần tên ngoài 3-26 ký tự hay không phải chuỗi."""
+    from .tai_lieu import _gon_ten          # nạp lúc gọi, như thu_muc_ban
+    if not isinstance(ho_ten, str):
+        return ''
+    g = _gon_ten(ho_ten)
+    return TIEN_TO_GMAIL + g + '@gmail.com' if 3 <= len(g) <= 26 else ''
+
+
+def gmail_rut_gon(email):
+    """Dạng so sánh của một địa chỉ: viết thường, bỏ khoảng trắng hai đầu; Gmail thì bỏ mọi dấu chấm trước @ (Gmail không phân biệt chấm)."""
+    if not isinstance(email, str):
+        return ''
+    e = email.strip().lower()
+    ten, a, mien = e.rpartition('@')
+    return ten.replace('.', '') + '@' + mien if a and mien == 'gmail.com' else e
+
+
 def giao_dien_moi_cho(cau_hinh, tran, ke_toan):
     """Các bàn được máy chủ ghi giao_dien "moi" vào ban-nay.json: tập tên bàn NFC (specs 015, data-model mục 4).
 
