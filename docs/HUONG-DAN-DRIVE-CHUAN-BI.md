@@ -6,7 +6,7 @@ Người điều hành chỉ ghi tên bàn và Gmail của nhân sự vào bản
 |---|---|---|
 | Người điều hành | Ghi một dòng: tên bàn, Gmail, họ và tên | Khi có nhân sự mới |
 | Người điều hành | Xoá Gmail ở trang Nhân sự, ghi một dòng ở trang Thu hồi: tên bàn, Gmail, gõ lại Gmail | Khi nhân sự nghỉ việc |
-| Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, tắt chia sẻ lại, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn; thu hồi theo trang Thu hồi; ghi kết quả vào bảng | Tự chạy 10 phút một lần |
+| Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, tắt chia sẻ lại, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn; từ bản 6 tự điền Gmail theo họ và tên và ghi mã thư mục bàn có sẵn; thu hồi theo trang Thu hồi; ghi kết quả vào bảng | Tự chạy 10 phút một lần |
 | Nhân sự | Thêm lối tắt từ email Google gửi, đăng nhập Drive for desktop | Một lần, lúc bắt đầu |
 | Máy chủ | Đọc bảng, tự kéo các bàn đã sẵn sàng, chỉ đọc | Theo lịch kéo Drive |
 
@@ -22,10 +22,10 @@ Trang **Nhân sự**:
 |---|---|---|
 | Bàn | Người điều hành | Tên thư mục bàn trong `01_LamViec_NhanSu` |
 | Gmail nhân sự | Người điều hành | Gmail được cấp quyền Người chỉnh sửa trên thư mục bàn. Để trống thì chỉ tạo thư mục |
-| Mã thư mục bàn | Script | Tự điền khi tạo bàn mới. Bàn có sẵn thì script đối chiếu mã |
+| Mã thư mục bàn | Script | Tự điền khi tạo bàn mới. Bàn có sẵn thì script đối chiếu mã; từ bản 6, ô trống mà thư mục bàn đã có thì script ghi mã |
 | Trạng thái, Lúc kiểm | Script | Kết quả lượt chạy gần nhất |
 | Dấu (máy dùng) | Script | Cột ẩn, không sửa |
-| Họ và tên (cột G) | Người điều hành | Họ và tên thật của nhân sự. Máy chủ tính ra Gmail chuẩn của bàn và gửi cho Bàn Việc của đúng bàn đó |
+| Họ và tên (cột G) | Người điều hành | Họ và tên thật của nhân sự. Máy chủ tính ra Gmail chuẩn của bàn và gửi cho Bàn Việc của đúng bàn đó; script bản 6 dùng để tự điền cột B (mục "Script bản 6" dưới đây) |
 
 **Họ và tên và Gmail chuẩn (từ Bàn Việc 65).** Mỗi bàn dùng một Gmail dạng `bls.<họ và tên>@gmail.com`: họ và tên viết liền,
 không dấu, chữ thường, `đ` thành `d`. Ví dụ Võ Ngọc Cường dùng `bls.vongoccuong@gmail.com`. Cách làm với bảng đang chạy script bản 5:
@@ -34,6 +34,9 @@ không dấu, chữ thường, `đ` thành `d`. Ví dụ Võ Ngọc Cường dù
 2. Mỗi dòng bàn, gõ họ và tên của nhân sự vào cột G.
 3. Chỉ gõ Gmail chuẩn đó vào cột B (Gmail nhân sự) **sau khi nhân sự báo đã tạo xong Gmail** (Bàn Việc chỉ cho họ cách tạo). Thư mục bàn
    chỉ chia sẻ cho đúng Gmail ghi ở cột này.
+
+Bảng chạy script bản 6 thì bước 1 script tự làm (khi cả cột G trống) và bước 3 script tự điền Gmail chuẩn sau thời gian chờ (mục
+"Script bản 6" dưới đây). Hai đoạn ngay dưới nói về bảng bản 5.
 
 Sau khi gõ Gmail vào cột B, script bản 5 có việc cấp quyền cho dòng đó nên trạng thái rời `ĐỦ`: thành `ĐÃ NHẬN` (chờ khoảng 10 phút
 rồi cấp, tổng cộng khoảng 10-20 phút khi tự động đang bật), `CHỜ (tự động đang tắt)` hay `CHỜ DUYỆT PHIÊN BẢN` (tới khi bật tự động và
@@ -48,6 +51,14 @@ ghi mã (PR-2) và chờ người điều hành mở trần cho bàn đó (đổ
 Máy chủ đọc cột theo tiêu đề `Họ và tên`, mỗi lần đọc bảng. Chưa có cột hay ô trống thì Bàn Việc báo "Quản trị chưa nhập họ và tên cho bàn
 này", trang điều hành báo ở mục Tài khoản Bàn Việc. Họ và tên quá ngắn để ra Gmail (dưới ba chữ cái sau khi bỏ dấu) hay quá dài thì cả hai
 báo chưa tạo được Gmail chuẩn. Họ và tên chỉ đi tới đúng bàn đó; không nằm trong sổ, nhật ký hay trạng thái chung của máy chủ.
+Máy chủ đọc bảng ngay ở lượt kiểm đầu sau khi khởi động (không chờ giờ kéo Drive; hỏng thì thử lại mỗi phút), nên sau khi máy chủ khởi động
+lại, hai trang không báo nhầm "chưa có họ và tên" trong lúc chờ lượt kéo.
+
+Cột B có Gmail khác dạng `bls.<họ và tên>@gmail.com` (người điều hành gõ tay) thì Bàn Việc **vẫn hiện Gmail chuẩn theo họ và tên**, vì máy
+chủ không chuyển Gmail gõ tay. Người điều hành tự báo nhân sự Gmail thật của bàn.
+
+Câu "thường dưới một giờ; lâu hơn thì báo người điều hành" trên Bàn Việc chỉ đúng khi bảng chạy script bản 6 tự điền Gmail. Với bản 5, thời
+gian tuỳ lúc người điều hành gõ Gmail vào cột B.
 
 Trang **Thu hồi** (khi nhân sự nghỉ việc):
 
@@ -61,7 +72,7 @@ Trang **Thu hồi** (khi nhân sự nghỉ việc):
 Trang **Cài đặt**: `Tự động thực hiện` (dấu kiểm, mặc định tắt), `Chờ trước khi làm (phút)` (mặc định 10), và `Duyệt phiên bản script`
 (ô B3). Các ô này dùng chung cho trang Nhân sự và trang Thu hồi.
 
-**Duyệt phiên bản (B3).** Mỗi bản script mang một số phiên bản (hiện là 5). Ô B3 chưa ghi đúng số đó thì script **không ghi gì lên Drive**,
+**Duyệt phiên bản (B3).** Mỗi bản script mang một số phiên bản (bản trong repo là 6; tài khoản mẹ chạy bản 5 cho tới khi bản 6 được dán lên). Ô B3 chưa ghi đúng số đó thì script **không ghi gì lên Drive**,
 kể cả khi `Tự động thực hiện` đang bật: mọi dòng chỉ chạy thử, ô C3 ghi đúng từng việc bản này sẽ làm trên Drive. Người điều hành đọc C3, đồng ý
 thì gõ số phiên bản vào B3. Triển khai bản mới (số mới) thì B3 cũ không còn khớp: script lại dừng ghi cho tới khi được duyệt. Nhờ vậy vừa
 triển khai xong, khi tự động đang bật, bản mới không tự đổi quyền Drive.
@@ -150,8 +161,70 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
   - Gmail đã có quyền trên `01_LamViec_NhanSu`, thư mục cha, hay thư mục bàn khác;
   - ngăn trùng tên hay tên gần giống.
 
-Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (56 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
+Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (72 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
 `tests/test_drive_chuan_bi.py` gọi bộ kiểm này. Drive giả từ chối mọi hàm nằm ngoài danh sách được dùng.
+
+## Script bản 6: Gmail theo họ và tên
+
+Bản 6 chỉ chạy sau khi được dán lên dự án Apps Script của tài khoản mẹ và người điều hành gõ `6` vào ô **Cài đặt!B3**. Việc này do Claude
+chat làm sau khi PR gộp, không phải máy chủ hay Orca. Trước khi gõ 6, ô C3 ghi đúng từng việc bản 6 sẽ làm (kể cả việc tự điền lẫn việc cấp
+quyền sau đó). Muốn bàn nào dùng Gmail khác dạng chuẩn thì gõ tay Gmail đó vào cột B **trước** khi gõ 6.
+
+**Cột G.** Bản 6 tự ghi tiêu đề `Họ và tên` vào ô G1 khi sáu tiêu đề đầu đúng mẫu và **cả cột G đang trống** (lúc chạy `caiDat`, hay ở lượt
+có tự động bật và B3 = 6). Không chuyển hay xoá dữ liệu. G1 có chữ khác (ví dụ "Ghi chú"), hay G1 trống mà cột G bên dưới có chữ: script
+**không tự điền Gmail cho dòng nào**, coi mọi dòng như thiếu họ và tên, và ghi Lưu ý cùng dòng C3: `cột G không phải Họ và tên; …`. Sửa bằng
+cách đổi G1 thành đúng `Họ và tên` hay để trống cả cột G.
+
+**Quy tắc Gmail.** Gmail chuẩn = `bls.` + họ và tên viết liền, không dấu, chữ thường, `đ` thành `d`, chỉ giữ a-z và 0-9, + `@gmail.com`
+(chỉ khi phần tên dài 3-26 chữ). Khi so Gmail, script bỏ mọi dấu chấm trước `@gmail.com` và không phân biệt hoa thường: `BLS.VoNgocCuong@gmail.com`
+và `blsvongoccuong@gmail.com` là cùng Gmail chuẩn của Võ Ngọc Cường. Ô Gmail đã có chữ thì không bao giờ bị đổi.
+
+**Tự điền và hai thời gian chờ.** Dòng có họ và tên ra được Gmail chuẩn, ô Gmail trống:
+
+1. Dòng phải đứng yên đủ `Chờ trước khi làm` (mặc định 10 phút) thì script mới điền Gmail chuẩn vào cột B. Trạng thái ghi "Gmail tự điền theo
+   họ và tên". Lượt điền không cấp quyền.
+2. Điền xong thì dòng đã đổi, nên script chờ thêm một thời gian chờ nữa rồi mới cấp quyền Người chỉnh sửa. Trong lúc đó xoá ô Gmail là huỷ.
+
+Tổng cộng thường 20-40 phút khi tự động đang bật. Họ và tên đổi sau khi đã tự điền mà ô vẫn là Gmail cũ: script không cấp, Lưu ý "họ và tên
+đã đổi sau khi tự điền; xoá ô Gmail để điền lại".
+
+**Ghi mã.** Dòng có thư mục bàn đúng tên đã có sẵn mà ô mã trống (ví dụ NhanvienA) được script ghi mã thư mục, qua cùng cổng (tự động bật, B3 = 6,
+dòng đứng yên), kể cả khi thiếu họ và tên.
+
+**Thiếu họ và tên.** Ô Họ và tên và ô Gmail đều trống: không tạo thư mục, không tạo ngăn, không chia sẻ (ghi mã và tắt chia sẻ lại vẫn làm).
+Cấu trúc bàn đã đủ thì trạng thái vẫn `ĐỦ`/`ĐÃ LÀM` kèm đoạn Gmail "Thiếu họ và tên"; chưa đủ thì trạng thái `CHỜ HỌ VÀ TÊN: …`. Ô Gmail đã
+gõ tay mà thiếu họ và tên thì làm như bản 5, kèm Lưu ý. Họ và tên không ra được Gmail chuẩn (quá ngắn, quá dài): Lưu ý "họ và tên không tạo
+được Gmail chuẩn; gõ Gmail tay".
+
+**Trùng họ và tên.** Hai dòng ra cùng Gmail chuẩn: chỉ dòng trên được tự điền; dòng dưới Lưu ý "trùng họ tên với dòng N, nhập Gmail tay".
+Gmail chuẩn trùng một Gmail đã gõ ở dòng khác: cũng không tự điền.
+
+**CHỜ GMAIL và hạn 72 giờ.** Google không cho cấp quyền cho một Gmail đúng dạng chuẩn (thường vì nhân sự chưa tạo Gmail đó): đoạn Gmail ghi
+`CHỜ GMAIL: …` kèm lời Google, lượt sau thử lại. Quá 72 giờ tính từ lần CHỜ GMAIL đầu thì thành `LỖI GMAIL: …` và script thôi tự thử tới khi
+dòng đổi.
+
+**Trạng thái của dòng đã đủ cấu trúc.** Dòng có thư mục bàn đủ ba ngăn, đúng mã, không còn việc tắt chia sẻ thì trạng thái **luôn bắt đầu bằng
+`ĐỦ` hay `ĐÃ LÀM`**. Mọi việc về Gmail (thiếu họ và tên, tự điền, chờ cấp, CHỜ GMAIL, `LỖI GMAIL`, Lưu ý vàng) chỉ nằm trong đoạn `Gmail: …`
+phía sau. Vì vậy `LỖI GMAIL`, kể cả khi Google từ chối một Gmail khác dạng chuẩn, **không làm máy chủ thôi kéo** bàn đã đủ. Lỗi về thư mục
+(cấu trúc) vẫn đưa `LỖI` lên đầu như bản 5.
+
+**Lưu ý vàng.** Ô Gmail khác dạng chuẩn: Lưu ý "Gmail không theo dạng bls.<họ và tên>@gmail.com"; script vẫn cấp quyền như bản 5.
+
+**Thu hồi ở bản 6.** Script không tự điền lại, không cấp lại khi:
+
+- Gmail chuẩn có ở bất kỳ dòng nào của trang Thu hồi; hoặc
+- cột Dấu ghi script đã từng cấp quyền cho dòng đó mà nay ô Gmail trống (xoá sau khi cấp được coi là thu hồi).
+
+Từ bản 6, mỗi lần cấp thành công script ghi "đã cấp cho <Gmail>" vào Dấu. **Giới hạn:** dòng được cấp quyền bằng bản 5 không có dấu này,
+nên chỉ trang Thu hồi che. Dòng bản 5 đã cấp, rồi dòng Thu hồi bị xoá, rồi ô Gmail để trống thì bản 6 có thể tự điền và cấp lại; muốn chắc thì
+giữ dòng Thu hồi. Kiểm Gmail thu hồi còn ở trang Nhân sự và kiểm trùng so theo dạng bỏ dấu chấm, nhưng Google có coi hai dạng là một khi gỡ
+quyền không thì CHƯA XÁC MINH: ở trang Thu hồi, **gõ Gmail thu hồi đúng y như ô ở trang Nhân sự**.
+
+**Rủi ro chiếm tên.** Gmail chuẩn đoán trước được. Nếu người ngoài đăng ký trước `bls.<họ và tên>@gmail.com`, bản 6 tự điền rồi tự cấp quyền
+Người chỉnh sửa trên thư mục bàn đó cho họ. Rủi ro này tăng ở bản 6 so với bản 5 (bản 5 chỉ cấp cho Gmail người điều hành gõ). Cách giảm:
+quyền chỉ trên đúng thư mục bàn; hai thời gian chờ; trạng thái ghi rõ "Gmail tự điền theo họ và tên"; CHỜ GMAIL có hạn 72 giờ. Người điều
+hành nên hỏi nhân sự đã tự tạo Gmail đó chưa trước khi bật tự động cho dòng mới; Google báo tên đã có người dùng thì gõ Gmail khác vào cột B
+và tự báo nhân sự.
 
 ## Hai phần quyền tách nhau
 
