@@ -95,3 +95,16 @@ Theo `VIEC-CHO-HOST.md` bản `4cedb01`. H3: BỎ theo quyết định anh Cư�
 ## H8c (= H6a). `/api/state` — CHƯA LÀM ĐƯỢC (chờ H8a)
 
 - `GET /api/state` 07:06: không có khoá `tin_hieu_song` (đúng vì Host chưa chạy `d6720bd`). Đọc lại sau khi Host lên `d6720bd`.
+
+## H8a/H8b cập nhật 07:33 — lượt tự cập nhật lên `d6720bd` HỎNG vì quá 180 giây (ĐÃ XÁC MINH)
+
+- Sổ sự kiện, loại `update` (id 28448): "Bản mới d6720bd không qua được kiểm tra (bước kiểm thử quá 180 giây) nên đã quay về bản cũ 85684f7. Chi tiết: Nhat-ky\cap-nhat-kiem-hong.log".
+- `cap-nhat-kiem-hong.log`: "Kiểm bản mới d6720bd (đang chạy 85684f7) lúc 24/11/2026 07:28:20"; `py_compile` qua, `build.py --check` KHỚP; `test_server.py` bị cắt giữa chừng lúc ~07:31:20 (không có dòng `Ran`, không có `FAILED`/`ERROR` trong phần đã chạy) → hỏng vì hạn giờ, không phải vì bài hỏng.
+- Host vẫn chạy `85684f7`. Vòng cập nhật sẽ thử lại mỗi ~30 phút; với 671 bài trên Host gần như lần nào cũng quá 180 giây (lượt `85684f7` cần 6 lần, lượt qua mất 173 giây cho 634 bài).
+- Việc cho Orca (phía mã, phiên Host không sửa): sửa hạn bước kiểm thử của `van-phong/thienkhu/may_chu/cap_nhat.py:130` (`timeout=180`) hoặc rút ngắn bước kiểm thử của lượt cập nhật, qua PR. Cho tới khi đó Host không lên được `d6720bd` và các bản sau.
+
+## H6b — đã làm theo lệnh anh Cường trong chat 24/11 07:22 ("tự làm")
+
+- Bước 1 ĐÃ LÀM 07:23: tạo `%APPDATA%\TrungTam\cau-hinh.json` (trước đó chưa có) với đúng một khoá `tin_hieu_song_url` (địa chỉ anh đưa trong chat; không ghi vào git, sổ hay nhật ký; kiểm lại bằng đọc JSON: 1 khoá, host `hc-ping.com`). `C:\Kho\_DAU-NAO\cau-hinh.json` không chứa khoá này.
+- Bước 2 (chạy lại lính canh bản mới) CHƯA LÀM: lính canh bản mới chỉ có trong `d6720bd`, Host chưa lên được (mục trên). Làm ngay khi Host chạy `d6720bd`.
+- H6c: CHƯA (chờ bước 2).
