@@ -6,6 +6,7 @@ Anh Cường đã CHUYỂN ORCA SANG MÁY HOST (DESKTOP-3VAI2EQ). Từ 24/11 16:
 2. Người lập kế hoạch trên máy Cuong KHÔNG giao bước mới nào nữa (bước mới do Orca trên Host giao).
 3. Người lập kế hoạch hoặc điều phối trên máy Cuong đọc thấy mục này thì TẮT tác vụ tự đánh thức trên máy Cuong (anh Cường bảo "tự làm"): `schtasks /change /tn "Orca tu danh thuc" /disable`, rồi ghi một dòng vào `C:\Users\CUONG\Orca-BaoLong\SO-BUOC.md`.
 4. Bước nào ở mục 1 không có PR hay nhánh mới trước 25/11 08:00 thì Orca trên Host làm lại.
+5. (24/11 18:46, anh Cường: "không thể chờ Fable 5.2") Fable hết lượt thì mọi việc kiểm, duyệt, lập kế hoạch chạy bằng **Claude Opus 5.5 effort max**, phiên mới độc lập với người viết; báo cáo kiểm ghi "Model kiểm: claude-opus-5-5 max (thay Fable hết lượt)"; kiểm như vậy vẫn tính ĐỦ để mở PR. Áp ngay cho B10, B12, B14 trên máy Cuong.
 
 
 Phiên Claude vận hành trên Host, 23/11/2026 19:37–19:50. Làm theo `orca-cau-hinh/VIEC-CHO-HOST.md` (nhánh `de-xuat/orca-cau-hinh` `0859603`).
