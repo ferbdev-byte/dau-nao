@@ -10,6 +10,7 @@ Mốc thời gian không lấy từ tên hay giờ sửa của file (Drive khôn
 mã file ở một chỗ. Theo mã nên đổi tên file không mất mốc; kéo file ra khỏi ngăn rồi vào lại thì tính lại từ đầu.
 """
 import re
+import unicodedata
 
 LAM, DUYET = '01_LamViec_NhanSu', '02_BaoCao_DaDuyet'
 NGAN = ('1_DangLam', '2_ChoDuyet', '3_DaXong')
@@ -107,3 +108,66 @@ def cua_ban(ma, so, vd, chu, chung, now):
         x['tep'] = sorted(x['tep'], key=lambda t: (-t['tu'], t['ten']))[:TOI_DA]
         x['nhac'] = x['nhac'][:TOI_DA]
     return ban, sorted(ke, key=lambda t: (-t['tu'], t['ten']))[:TOI_DA]
+
+
+# ---------- Bản 63: mã thư mục bàn gửi cho đúng bàn (khoá thu_muc_drive của ban-nay.json) ----------
+# Trạm tìm thư mục bàn trên ổ Google Drive của máy nhân sự theo mã này. Luật trường giống hệt bên Trạm đọc (docs/GIAO-THUC.md mục 17c).
+MA_DRIVE = re.compile(r'[A-Za-z0-9_\-]{10,100}')
+_KY_CAM = set('\\/:*?"<>|')
+_DANH_RIENG = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
+
+
+def ma_hop_le(m):
+    """Mã thư mục Drive: 10-100 ký tự chữ, số, _ hay -."""
+    return isinstance(m, str) and bool(MA_DRIVE.fullmatch(m))
+
+
+def ten_hop_le(t):
+    """Tên thư mục bàn: NFC; 1-80 ký tự; không ký tự điều khiển, không \\ / : * ? " < > |; không phải . hay ..; không bắt đầu hay kết thúc
+    bằng dấu cách, không kết thúc bằng dấu chấm; không phải tên dành riêng của Windows (CON, PRN, AUX, NUL, COM1-COM9, LPT1-LPT9, kể cả khi có đuôi)."""
+    if not isinstance(t, str) or not 1 <= len(t) <= 80 or unicodedata.normalize('NFC', t) != t:
+        return False
+    if any(c in _KY_CAM or unicodedata.category(c) == 'Cc' for c in t):
+        return False
+    if t in ('.', '..') or t[0] == ' ' or t[-1] in ' .':
+        return False
+    return t.split('.')[0].rstrip(' ').upper() not in _DANH_RIENG
+
+
+def thu_muc_ban(so, ban, drive_ban, tran):
+    """Mã và tên thư mục bàn trên Drive của từng bàn, để gửi riêng cho bàn đó: {bàn: {'ma', 'ten'}}.
+
+    so: sổ Luu-tru\\_Drive\\_so.json của phòng Drive đã đọc; chỉ dùng nguồn thư mục bàn theo mã (noi='ma', trong 01_LamViec_NhanSu): đó là bàn
+    có dòng ĐỦ/ĐÃ LÀM trong bảng điều khiển nhân sự (hay người điều hành chọn theo mã) và nằm trong trần lúc phòng Drive ghi sổ.
+    ban: các bàn trong Nhan-vien. drive_ban: drive_ban của cau-hinh.json ({tên thư mục con trên Drive: bàn}).
+    tran: trần drive_chi_ban hiện hành đã đọc theo luật của phòng Drive: [] không giới hạn, None hỏng (không bàn nào).
+    Ghép thư mục con -> bàn như mục lục (drive_ban, rồi tên gọn không dấu). Một bàn ghép được hai thư mục hay hai mã, một mã ghép vào hai bàn,
+    hay một thư mục ghép vào hai bàn: không ghi cho bàn nào trong đó. Trường sai luật thì không ghi. Không bao giờ có Gmail hay trường nào khác của sổ."""
+    from .tai_lieu import _gon_ten
+    if tran is None or not isinstance(so, dict) or not isinstance(so.get('nguon'), list):
+        return {}
+    ban = [b for b in (ban if isinstance(ban, (list, tuple, set)) else []) if isinstance(b, str) and b]
+    theo_ten = {}
+    for b in ban:
+        theo_ten.setdefault(_gon_ten(b), set()).add(b)
+    tay = {_gon_ten(k): v for k, v in (drive_ban.items() if isinstance(drive_ban, dict) else ()) if isinstance(k, str) and isinstance(v, str) and v in ban}
+    tran = {unicodedata.normalize('NFC', str(x)) for x in tran}
+    gap, cua_ma = {}, {}
+    for ng in so['nguon']:
+        if not isinstance(ng, dict) or ng.get('noi') != 'ma' or ng.get('dich') != LAM or not isinstance(ng.get('con'), str):
+            continue
+        ma, con = ng.get('folder_id'), unicodedata.normalize('NFC', ng['con'])
+        if not ma_hop_le(ma) or (tran and con not in tran):
+            continue
+        k = _gon_ten(con)
+        b = tay.get(k) or (next(iter(theo_ten[k])) if len(theo_ten.get(k, ())) == 1 else '')
+        if b:
+            gap.setdefault(b, set()).add((ma, con))
+            cua_ma.setdefault(ma, set()).add(b)
+    kq = {}
+    for b, x in sorted(gap.items()):
+        if len(x) == 1:
+            ma, ten = next(iter(x))
+            if len(cua_ma[ma]) == 1 and ten_hop_le(ten):
+                kq[b] = {'ma': ma, 'ten': ten}
+    return kq
