@@ -152,3 +152,16 @@ Máy Cuong đã xoá `C:\Orca-tam\b10` sau lượt này (giữ rclone ở `C:\Or
 H9-lại đạt 7/7 và 5/5 trên `3751341` (báo cáo Host `d3166a7`), máy Cuong lượt 2 cũng đạt. Host làm bước dọn của mục 'H9 — dọn sau giả lập': tắt bản riêng, XOÁ hẳn `C:\Orca\_tam\h9`, kiểm không còn tiến trình bản riêng, kiểm `C:\Kho` và bản đang chạy không có gì `GIALAP`; ghi 'H9: ĐÃ DỌN' kèm bằng chứng. Thư mục `orca-cau-hinh/gia-lap/` đã xoá khỏi nhánh này.
 
 | H9-dọn | Xoá `C:\Orca\_tam\h9` và kiểm sạch GIALAP | CHỜ |
+
+## H12 — Sau PR #221 (B11: Trạm tự lo Drive, Bàn Việc 63), `main` = `ac03018`
+
+Giao 24/11 12:15 (đồng hồ máy), điều phối B11 của Orca trên máy Cuong. PR #221 gộp 12:11:43 (CI tự gộp; CI Ubuntu trên `50aa56a`: 800 bài OK, 28 bỏ qua). B11 đổi mã máy chủ (`van-phong/thienkhu/drive_nhac.py`, `may_chu/ban.py`, `mien.py`: khoá `thu_muc_drive` trong `ban-nay.json`, bốn mã vấn đề `drive-*`), Bàn Việc (`tram/`, `PHIEN_BAN` 63, `tram/lo_drive.py` mới), trang Bàn Việc (`van-phong/ban-viec.html`) và tài liệu. Không đụng sao lưu nên không cần chạy lại H2. Không đổi quyền Drive, máy chủ vẫn `drive.readonly`.
+
+Giới hạn như H1–H11: phiên trên Host chỉ đọc, trừ đúng lệnh phát hành ở dòng H12-phát-hành. Không sửa `cau-hinh.json`, không đọc nội dung hồ sơ, không chép mã thư mục Drive vào báo cáo.
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| H12 | Xác nhận Host chạy `ac03018`: `git -C C:\Kho\_DAU-NAO log --oneline -1`, giờ máy chủ khởi động lại sau cập nhật, `/api/ping` trả lời; `Nhat-ky\cap-nhat-kiem.log` lượt cập nhật có quay về bản cũ không. Mở `C:\Kho\Nhan-vien\Cuong\_hop-thu\ban-nay.json`: chỉ báo CÓ hay KHÔNG có khoá `thu_muc_drive` (và `ten` của nó), không chép `ma` vào báo cáo; có khoá chỉ khi bàn Cuong đang trong `drive_chi_ban` và có dòng ĐỦ/ĐÃ LÀM. | CHỜ |
+| H12-phát-hành | Sau H12 đạt: `python cong-cu/phat-hanh.py --dat-ngay Cuong` (Bàn Việc 63, cách dùng ở `cong-cu/README.md`). Ghi vào `BAO-CAO-HOST.md`: kết quả thử cập nhật từ bản đang phát hành, số bản trong thư mục Chung, gói tải về đã làm lại. Hỏng thì không phát hành, ghi nguyên lỗi. | CHỜ |
+| H12-anh | (anh Cường tự làm trên Host, phiên Claude không làm) Trước khi nhân sự mở Bàn Việc 63: bàn thử nằm trong `drive_chi_ban` VÀ `giao_dien_moi` của `cau-hinh.json`, rồi khởi động lại máy chủ. Thiếu một điều kiện thì thẻ "Chuẩn bị máy làm việc" không hiện. | CHỜ ANH |
+| H12-thử | Ca thử thật trên máy Cuong (Bàn Việc 62 tự lên 63; Drive for desktop chưa cài), anh Cường bấm, phiên Claude chỉ ghi lại: thẻ có tự chạy sau khi lên 63 không; bộ cài tải đúng link, chữ ký Google LLC; dòng dặn UAC hiện trước hộp UAC không; bộ cài thoát rồi bao lâu mới có `GoogleDriveFS.exe`; đăng nhập Drive for desktop (mật khẩu Google gõ mấy lần); trang thư mục bàn mở đúng; tên "Drive của tôi"/"My Drive" trên ổ; số cú bấm thật; Sẵn sàng; lối tắt Desktop "Thư mục của tôi" mở đúng `1_DangLam`. Ghi theo mục "Quan sát ở ca thử thật" của `an-ninh-ket-qua.md` B11. | CHỜ ANH |
