@@ -547,7 +547,8 @@ CAU = {
                     'Drive của tôi → Thêm. Báo không có quyền thì đổi sang Gmail công ty cấp.'),
     'cho-hien': 'Chờ thư mục hiện trên máy.',
     'chua-thay': ('Chưa thấy thư mục bàn %s trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; '
-                  'Google Drive trên máy có đang dùng Gmail công ty cấp không.'),
+                  'Google Drive trên máy có đang dùng Gmail công ty cấp không (đang dùng Gmail khác thì thêm Gmail công ty cấp làm tài khoản thứ hai, '
+                  'không cần đăng xuất).'),
     'chua-thay-3': 'Chưa thấy.',
     'ngan-ma': 'Thấy thư mục bàn nhưng chưa có ngăn 1_DangLam. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
     'ngan-ten': 'Thấy thư mục %s nhưng chưa đủ ba ngăn 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',

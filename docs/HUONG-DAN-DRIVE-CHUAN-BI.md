@@ -178,7 +178,7 @@ Trước khi nhân sự mở Trạm phải có đủ ba điều kiện (thiếu 
 hộp thư `_hop-thu` trong thư mục làm việc đồng bộ với máy chủ, nên:
 
 - Máy nhân sự đã ghép đồng bộ với máy chủ, thư mục làm việc đã về máy (theo `docs/HUONG-DAN-NHAN-VIEN.md`).
-- Bàn nằm trong trần `drive_chi_ban` và có dòng `ĐỦ` trên trang Nhân sự, để máy chủ gửi mã thư mục bàn cho đúng bàn đó.
+- Bàn nằm trong trần `drive_chi_ban` và có dòng `ĐỦ` hay `ĐÃ LÀM` trên trang Nhân sự, để máy chủ gửi mã thư mục bàn cho đúng bàn đó.
 - Tên bàn nằm trong `giao_dien_moi` của `cau-hinh.json`, vì thẻ chỉ có ở giao diện có màn Hôm nay.
 
 Không đổi tên, không xoá lối tắt. Xoá lối tắt thì thư mục biến khỏi máy nhân sự nhưng vẫn còn nguyên trên Drive.

@@ -322,6 +322,11 @@ class TrangLoDriveHuongDan(unittest.TestCase):
         self.assertRegex(m, r'(?m)^- Máy nhân sự đã ghép đồng bộ với máy chủ.*thư mục làm việc đã về máy')
         self.assertIn('docs/HUONG-DAN-NHAN-VIEN.md', m)
 
+    def test_dieu_kien_dong_du_hay_da_lam(self):
+        """Converge T018: máy chủ kéo dòng ĐỦ hay ĐÃ LÀM (van-phong/thienkhu/phong/drive.py BANG_XONG), nên điều kiện thứ hai nêu cả hai."""
+        m = self.muc()
+        self.assertRegex(m, r'(?m)^- Bàn nằm trong trần `drive_chi_ban` và có dòng `ĐỦ` hay `ĐÃ LÀM` trên trang Nhân sự')
+
 
 if __name__ == '__main__':
     unittest.main()

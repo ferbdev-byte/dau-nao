@@ -1152,3 +1152,23 @@ class LoDriveWindowsSua(_NenLoDrive):
         with open(p, 'wb') as f:
             f.write(b'\xe0 khong phai lnk')
         self.assertEqual(mw.doc_loi_tat(p), '')                               # tệp không đọc được: không nêu lỗi, không phải của Bàn Việc
+
+
+class LoDriveChuaThayGmailKhac(_NenLoDrive):
+    """Converge T016 (spec Edge Cases "đang đăng nhập một Gmail khác", FR-015): hàng chua-thay nêu đủ hai việc cần kiểm, chỉ cách thêm
+    Gmail công ty cấp làm tài khoản thứ hai, không khẳng định sai tài khoản, không đường dẫn hay mã (contracts/tram-api-lo-drive.md mục 2)."""
+
+    LOI = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; Google Drive trên máy '
+           'có đang dùng Gmail công ty cấp không (đang dùng Gmail khác thì thêm Gmail công ty cấp làm tài khoản thứ hai, không cần đăng xuất).')
+
+    def test_loi_chua_thay_chi_cach_them_tai_khoan_thu_hai(self):
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        self.ld.kiem()
+        self.assertEqual(self.tt()['buoc'], 'cho-loi-tat')
+        self.dong.t += lo_drive.CHO
+        self.ld.kiem()
+        t = self.tt()
+        self.assertEqual(t['buoc'], 'chua-thay')
+        self.assertEqual((t['dong'][1]['tt'], t['dong'][1]['cau']), ('loi', self.LOI))
+        self.assertNotIn(MA, t['dong'][1]['cau'])
+        self.assertNotIn(self.o, t['dong'][1]['cau'])
