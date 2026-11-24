@@ -16,15 +16,15 @@ class NhatKyThu(unittest.TestCase):
 
     def test_loi_gia_vao_nhat_ky_thu(self):
         chuoi = uuid.uuid4().hex
-        for k in [k for k in mc.vong.LOI if k[2] and _cung(k[2], __file__)]:
-            mc.vong.LOI.pop(k, None)      # lỗi cùng chỗ đã ghi trong giờ này thì bị gộp, không ra dòng mới
+        for k in [k for k in mc.nen.vong.LOI if k[2] and _cung(k[2], __file__)]:
+            mc.nen.vong.LOI.pop(k, None)      # lỗi cùng chỗ đã ghi trong giờ này thì bị gộp, không ra dòng mới
         try:
             raise RuntimeError(chuoi)
         except RuntimeError:
             mc.nen.logerr()
         if os.path.exists(THAT):
             with open(THAT, encoding='utf-8', errors='replace') as f:
-                self.assertNotIn(chuoi, f.read(), 'lỗi giả của bộ kiểm đã vào van-phong/server.log')
+                self.assertFalse(chuoi in f.read(), 'lỗi giả của bộ kiểm đã vào van-phong/server.log')   # không in nội dung tệp thật
         log = getattr(mc.nen, 'LOG', None)
         self.assertIsNotNone(log, 'máy chủ chưa có mc.nen.LOG')
         self.assertFalse(_cung(log, THAT))
