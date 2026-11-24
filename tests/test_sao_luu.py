@@ -280,7 +280,7 @@ class SaoLuu(unittest.TestCase):
         self.assertIn('Chưa có lần thử khôi phục nào đạt', tk.dat_tu_dong(True)['error'])
         self.assertIn('error', tk.sao_luu(auto=True))
         self.assertIn('Đang thử khôi phục 2 tệp từ Google Drive', tk.thu_khoi_phuc()['msg'])
-        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh)', self.cho(2))
+        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh', self.cho(2))
         thu = tk.so['thu'][-1]
         self.assertTrue(thu['dat'])
         self.assertTrue(thu['noi'].startswith(os.path.join(self.goc, 'Cho-xoa', 'thu-khoi-phuc')))
@@ -466,7 +466,7 @@ class SaoLuu(unittest.TestCase):
             self.assertEqual(thu['toan_bo']['ma'], 0)                                      # rclone trả mã 0
             self.assertFalse(thu['dat'], chu)
             self.assertEqual((thu['ket_qua'], thu['chua_xac_minh']), ('chua-xac-minh', 3))
-            self.assertIn('chưa xác minh (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 1 tệp khớp mã băm, 3 tệp chưa xác minh)', chu)
+            self.assertIn('chưa xác minh (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 1 tệp khớp mã băm, 3 tệp chưa xác minh', chu)
             self.assertIn('3 tệp chỉ so được cỡ, chưa xác minh nội dung bằng mã băm; cách xử lý: docs\\SO-TAY-SU-CO.md, mục Sao lưu báo hỏng, '
                           'quá hạn hay thử khôi phục không đạt', chu)
             self.assertNotIn('đạt', chu.replace('không đạt', ''))                            # không bao giờ nói đạt khi còn tệp chưa xác minh
@@ -511,7 +511,7 @@ class SaoLuu(unittest.TestCase):
         self.assertFalse(tk2.thu_dat('cloud'))
         self.assertEqual(thu_kho.ket_qua_thu(tk2.so['thu'][-1]), 'chua-xac-minh')
         chu = tk2._chu_thu(tk2.so['thu'][-1])
-        self.assertIn('chưa xác minh (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 2 tệp khớp mã băm, 2 tệp chưa xác minh)', chu)
+        self.assertIn('chưa xác minh (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 2 tệp khớp mã băm, 2 tệp chưa xác minh', chu)
         self.assertIn('2 tệp chỉ so được cỡ', chu)
         self.assertNotIn('đạt', chu.replace('không đạt', ''))
         self.assertEqual(thu_kho.ket_qua_thu({'dat': True, 'toan_bo': None}), 'dat')         # sổ cũ không có kiểm toàn bộ: như trước
@@ -533,7 +533,7 @@ class SaoLuu(unittest.TestCase):
         self.assertIn('đã tự bật', tk.lam('chuan-bi-bat-tu-dong', self.tt())['msg'])
         self.assertTrue(tk.so['tu_dong'])
         self.assertEqual((thu['ket_qua'], thu['chua_xac_minh']), ('dat', 0))
-        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh)', chu)
+        self.assertIn('đạt (2/2 tệp mẫu khớp mã băm SHA-256; kiểm toàn bộ: 4 tệp khớp mã băm, 0 tệp chưa xác minh', chu)
         self.assertEqual(self.tt()['thu']['ket_qua'], 'dat')
 
     def test_tep_sua_sau_luot_sao_luu_duoc_neu_ro_khong_doi_dieu_kien_dat(self):

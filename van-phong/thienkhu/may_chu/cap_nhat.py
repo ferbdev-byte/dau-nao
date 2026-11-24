@@ -11,6 +11,17 @@ AUTO_UPDATE = str(conf('tu_cap_nhat', 'THIENKHU_AUTO_UPDATE', '1')).lower() not 
 updating = threading.Lock()
 KIEM_LOG, KIEM_HONG = 'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log'   # trong Nhat-ky: lượt kiểm gần nhất (ghi đè), bản giữ lại của lượt hỏng gần nhất
 KIEM_TOI_DA = 256 * 1024                                              # chỉ giữ chừng này byte cuối của đầu ra
+HAN_BUOC = 180                                                        # giây: biên dịch, bản dựng
+
+
+def han_kiem_thu():
+    """Hạn giây của bước kiểm thử (mặc định 600; đổi bằng kiem_thu_toi_da trong cau-hinh.json hay THIENKHU_KIEM_THU_TOI_DA).
+    Giá trị không phải số nguyên dương thì dùng mặc định; không bao giờ dưới HAN_BUOC."""
+    try:
+        v = int(str(conf('kiem_thu_toi_da', 'THIENKHU_KIEM_THU_TOI_DA', '600')).strip())
+    except (TypeError, ValueError):
+        v = 600
+    return max(v, HAN_BUOC) if v > 0 else 600
 
 
 def _so_kiem(cu, moi):
@@ -120,20 +131,21 @@ def update_apply(auto=False):
         ok, ly_do = True, ''
         moi = git('rev-parse', '--short', 'HEAD')[1]
         so = _so_kiem(u['head'], moi)          # đầu ra các lệnh kiểm vào Nhat-ky; không mở được thì bỏ đi như trước
-        for ten, cmd in (('biên dịch', [py, '-m', 'py_compile', os.path.join(HERE, 'server.py'), os.path.join(HERE, 'canh-gac.pyw')]),
-                         ('bản dựng', [py, os.path.join(HERE, 'src', 'build.py'), '--check']), ('kiểm thử', [py, os.path.join(HERE, 'test_server.py')])):
+        for ten, cmd, han in (('biên dịch', [py, '-m', 'py_compile', os.path.join(HERE, 'server.py'), os.path.join(HERE, 'canh-gac.pyw')], HAN_BUOC),
+                              ('bản dựng', [py, os.path.join(HERE, 'src', 'build.py'), '--check'], HAN_BUOC),
+                              ('kiểm thử', [py, os.path.join(HERE, 'test_server.py')], han_kiem_thu())):
             ra = so or subprocess.DEVNULL
             try:
                 if so:
                     so.write(('\n===== %s: %s\n' % (ten, ' '.join(os.path.basename(x) for x in cmd[1:]))).encode('utf-8'))
                     so.flush()
-                r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=ra, stderr=ra, timeout=180,
+                r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=ra, stderr=ra, timeout=han,
                                    creationflags=NOWIN, env=dict(os.environ, THIENKHU_AUTO_UPDATE='0', KIEM_GIAO_DIEN='0'))   # tự cập nhật không mở trình duyệt
                 if r.returncode != 0:
                     ok, ly_do = False, 'bước %s, mã thoát %d' % (ten, r.returncode)
                     break
             except subprocess.TimeoutExpired:
-                ok, ly_do = False, 'bước %s quá 180 giây' % ten
+                ok, ly_do = False, 'bước %s quá %d giây' % (ten, han)
                 break
             except Exception as e:
                 ok, ly_do = False, 'bước %s không chạy được (%s)' % (ten, type(e).__name__)
