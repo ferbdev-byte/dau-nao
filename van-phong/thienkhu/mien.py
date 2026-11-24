@@ -460,3 +460,135 @@ def tin_hieu_song_can_de_y(tsh):
     else:
         return []
     return [{'muc': VUA, 'ma': 'tin-hieu-song', 'text': text, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
+
+
+# ---------- máy chủ tự phát hành Bàn Việc (specs/015-tu-phat-hanh: contracts/phat-hanh-tu-dong.md, data-model.md mục 2) ----------
+_PHIEN_BAN = re.compile(r'PHIEN_BAN\s*=\s*(\d+)\s*(#.*)?')
+TPH_HONG_DA_CHAY = ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac')   # tính lượt, tối đa 3 cho một (commit, bản)
+TPH_PHAT = ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech', 'nguon-lech')      # kết quả của lần phát hành: ghi cả luot lẫn phat
+TPH_LAN_TOI_DA = 3
+_TPH_TEN = re.compile(r'^[\w.]+$')
+_TPH_SO = ' Chi tiết trong Nhat-ky\\tu-phat-hanh.log trên máy chủ.'
+_TPH_CHAY_TAY = 'python cong-cu/phat-hanh.py'
+# kq của luot -> (lý do nói sau "chưa tự phát hành được", gợi ý). Mọi mục ở đây mức VUA.
+_TPH_LUOT = {
+    'ma-hong': ('không đọc được số bản PHIEN_BAN trong tram/tram.py',
+                'Mã trên máy chủ thiếu dòng PHIEN_BAN = <số> trong tram/tram.py hay dòng đó sai dạng. Sửa trong mã (qua PR) rồi máy chủ tự xét lại.'),
+    'chua-co-ban': ('kho chưa có bản Bàn Việc nào đang phát hành',
+                    'Máy chủ không tự phát hành bản đầu tiên. Chạy tay một lần trên máy chủ, trong thư mục mã: ' + _TPH_CHAY_TAY + '. Từ bản sau máy chủ tự làm.'),
+    'phieu-hong': ('phiếu phien-ban.json ở Chung\\Claude\\tram hỏng hay không khớp cỡ Tram.exe',
+                   'Máy chủ không đọc được bản đang phát hành nên không làm gì. Xem tệp phien-ban.json cạnh Tram.exe; muốn phát hành lại từ đầu thì gỡ phiếu đó rồi chạy tay '
+                   + _TPH_CHAY_TAY + ' trên máy chủ.'),
+    'kiem-hong': ('mã trên máy chủ không qua các bước kiểm',
+                  'Không phát hành bản chưa qua kiểm. Đầu ra các bước kiểm: Nhat-ky\\cap-nhat-kiem-hong.log trên máy chủ. Sửa lỗi trong mã (qua PR); máy chủ thử lại ở lượt sau.'),
+    'thieu-may-chu': ('chưa có mã thiết bị Syncthing của máy chủ cho gói tải về',
+                      'Mở Syncthing của máy chủ, Actions > Show ID, chép mã đó vào app\\may-chu.txt trong thư mục mã. Máy chủ thử lại ở lượt sau.'),
+    'dung-hong': ('dựng BanViec.exe hỏng',
+                  'Thường do Python chạy máy chủ chưa có PyInstaller: cài cho đúng Python đó bằng <python> -m pip install --user pyinstaller.' + _TPH_SO),
+    'thu-chua-dat': ('bước thử cập nhật chưa đạt',
+                     'Nếu có một Bàn Việc đang chạy trên chính máy chủ (cổng 8766-8768) thì bước thử không chạy được: tắt Bàn Việc đó, máy chủ thử lại ở lượt sau.' + _TPH_SO),
+    'dat-hong': ('chưa đặt được bản mới vào Chung\\Claude\\tram',
+                 'Bản đang phát hành còn nguyên, máy nhân sự vẫn chạy bản đó. Máy chủ thử lại ở lượt sau.' + _TPH_SO),
+    'qua-gio': ('bước phát hành chạy quá giờ nên máy chủ đã dừng nó',
+                'Bản đang phát hành còn nguyên. Máy chủ thử lại ở lượt sau.' + _TPH_SO),
+    'loi-khac': ('bước phát hành dừng vì một lỗi khác',
+                 'Phiếu phát hành vẫn ghi bản cũ nên máy nhân sự vẫn chạy bản đó. Máy chủ thử lại ở lượt sau.' + _TPH_SO),
+}
+
+
+def phien_ban_trong_ma(chu):
+    """Số bản Bàn Việc ghi trong chữ của tram/tram.py: dòng đầu tiên khớp ^PHIEN_BAN\\s*=\\s*(\\d+)\\s*(#.*)?$. Số nguyên dương, hay None."""
+    if not isinstance(chu, str):
+        return None
+    for dong in chu.splitlines():
+        m = _PHIEN_BAN.fullmatch(dong)
+        if m:
+            so = int(m.group(1))
+            return so if so > 0 else None
+    return None
+
+
+def xet_tu_phat_hanh(ma, dang):
+    """Trước khi chạy gì: ma là bản trong mã (None khi không đọc được), dang là bản đang phát hành (0 khi chưa có phiếu, None khi phiếu hỏng)."""
+    if ma is None:
+        return 'ma-hong'
+    if dang is None:
+        return 'phieu-hong'
+    if dang == 0:
+        return 'chua-co-ban'
+    if ma <= dang:
+        return 'khong-can'
+    return 'di-tiep'
+
+
+def ket_qua_phat_hanh(ma_thoat, qua_gio, ma, phieu_sau, bam_khop, nguon_khop=True):
+    """Mã kết quả sau khi tiến trình con phat-hanh.py --tu-dong dừng (bảng 13 dòng của contracts/phat-hanh-tu-dong.md, dòng đầu khớp thắng).
+    phieu_sau: None khi phiếu vắng, -1 khi phiếu hỏng, còn lại là số bản của phiếu. bam_khop: chỉ True khi máy chủ tự băm Tram.exe và trùng phiếu.
+    nguon_khop: HEAD và cây làm việc sau khi tiến trình con dừng vẫn đúng commit đã kiểm; sai thì bản đã đặt không xác minh được nguồn:
+    nguon-lech thay cho da-phat-hanh và goi-hong (review cuối vòng 1, C2)."""
+    if not qua_gio and ma_thoat == 10:
+        return 'khong-can'
+    if phieu_sau == ma and bam_khop is True:
+        if not nguon_khop:
+            return 'nguon-lech'
+        return 'da-phat-hanh' if ma_thoat == 0 and not qua_gio else 'goi-hong'
+    if phieu_sau == ma or phieu_sau == -1:
+        return 'bam-lech'
+    if phieu_sau is None:
+        return 'phat-do'
+    if qua_gio:
+        return 'qua-gio'
+    return {11: 'chua-co-ban', 12: 'thieu-may-chu', 13: 'dung-hong', 14: 'thu-chua-dat', 17: 'dat-hong'}.get(ma_thoat, 'loi-khac')
+
+
+def _tph_dau(d):
+    """'bản 64 (commit a1b2c3d)' từ một khoá luot hay phat; giá trị lạ thì bỏ."""
+    ma, c = d.get('ma'), d.get('commit')
+    ban = ('bản %d' % ma) if isinstance(ma, int) and not isinstance(ma, bool) and ma > 0 else 'bản mới'
+    c = c if isinstance(c, str) and re.fullmatch(r'[0-9a-f]{7,12}', c) else ''
+    return ban + ((' (commit %s)' % c) if c else '')
+
+
+def tu_phat_hanh_can_de_y(tt):
+    """Mục Cần để ý của việc tự phát hành, cùng hình dạng can_de_y. tt là snap['tu_phat_hanh'] = {'luot': {...}, 'phat': {...}}.
+    Kết quả nhóm phát hành (phat-do, bam-lech, goi-hong) chỉ dựng từ 'phat', nên còn qua các lượt sau tới khi 'phat' đổi;
+    các kết quả hỏng khác dựng từ 'luot', lượt sau khác thì mất. Sai dạng thì []."""
+    if not isinstance(tt, dict):
+        return []
+    W = []
+
+    def them(muc, kq, text, goi_y):
+        W.append({'muc': muc, 'ma': 'tu-phat-hanh-' + kq, 'text': text, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''})
+
+    luot, phat = tt.get('luot'), tt.get('phat')
+    if isinstance(luot, dict) and luot.get('kq') in _TPH_LUOT:
+        kq = luot['kq']
+        ly_do, goi_y = _TPH_LUOT[kq]
+        if kq == 'kiem-hong':
+            buoc = luot.get('buoc') if isinstance(luot.get('buoc'), str) else ''
+            bai = [b for b in (luot.get('bai') if isinstance(luot.get('bai'), list) else []) if isinstance(b, str) and len(b) <= 120 and _TPH_TEN.match(b)][:10]
+            ly_do += (' (%s)' % buoc[:80] if buoc else '') + ('; bài hỏng: %s' % ', '.join(bai) if bai else '')
+        lan = luot.get('lan')
+        if kq in TPH_HONG_DA_CHAY and isinstance(lan, int) and lan >= TPH_LAN_TOI_DA:
+            goi_y += ' Đã thử %d lượt cho bản này: máy chủ thôi thử tới khi có commit mới.' % TPH_LAN_TOI_DA
+        them(VUA, kq, 'Bàn Việc %s chưa tự phát hành được: %s.' % (_tph_dau(luot), ly_do), goi_y)
+    if isinstance(phat, dict):
+        kq, dau = phat.get('kq'), _tph_dau(phat)
+        if kq == 'phat-do':
+            them(CAO, kq, 'Bàn Việc %s phát hành dở: phiếu phát hành đã gỡ mà bản mới chưa đặt xong, máy nhân sự chưa nhận được bản nào.' % dau,
+                 'Máy chủ không tự làm lại. Xem Nhat-ky\\tu-phat-hanh.log trên máy chủ, sửa nguyên nhân, rồi chạy tay ' + _TPH_CHAY_TAY +
+                 ' trên máy chủ (lúc này chưa có bản đang phát hành nên lệnh bỏ bước thử).')
+        elif kq == 'bam-lech':
+            them(CAO, kq, 'Bàn Việc %s: lệch mã băm, chưa xác minh. Tram.exe ở Chung\\Claude\\tram không trùng mã băm ghi trong phiếu phát hành.' % dau,
+                 'Máy nhân sự tự so mã băm nên sẽ không chạy tệp này. Cách sửa: trên máy chủ gỡ tệp phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay '
+                 + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang phát hành nên lệnh phát hành lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
+        elif kq == 'nguon-lech':
+            them(CAO, kq, 'Bàn Việc %s đã đặt vào Chung\\Claude\\tram nhưng chưa xác minh nguồn: mã trên máy chủ đổi (commit khác hay sửa tay) '
+                          'trong lúc dựng, nên không chắc bản đã đặt dựng từ đúng commit đã kiểm.' % dau,
+                 'Máy nhân sự sẽ nhận bản này vì mã băm khớp phiếu. Nếu không chắc bản đó đúng: đưa mã trên máy chủ về đúng main sạch, gỡ tệp '
+                 'phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang phát hành nên lệnh phát hành '
+                 'lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
+        elif kq == 'goi-hong':
+            them(THAP, kq, 'Đã phát hành Bàn Việc %s cho các máy đang dùng, nhưng gói tải về chưa làm lại được.' % dau,
+                 'Gói cũ còn dùng được: máy mới cài từ gói cũ rồi tự lên bản mới. Gói sẽ được làm lại ở lần phát hành kế.' + _TPH_SO)
+    return W

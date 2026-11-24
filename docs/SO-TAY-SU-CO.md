@@ -148,6 +148,32 @@ Mục Cần để ý "Có chỗ giữ cấu hình rclone không phải của má
 2. Người điều hành tự xoá tệp đó (remote lạ: `rclone config delete <tên>` trong cửa sổ cmd thường).
 3. Mục "Máy chủ đang chạy trong vùng ảo hoá" (mức nặng): máy chủ bị mở từ trong ứng dụng Claude. Tắt máy chủ, mở lại bằng lính canh từ Explorer (hoặc khởi động lại máy host). Không đăng nhập Google Drive khi mục này còn.
 
+## Tự phát hành Bàn Việc
+
+Sau mỗi lượt tự cập nhật, khi bản Bàn Việc trong mã (`PHIEN_BAN` trong `tram/tram.py`) lớn hơn bản đang phát hành, máy chủ tự dựng, thử một lần cập nhật, đặt bản mới vào `Chung\Claude\tram` và làm lại gói tải về. Nó chỉ làm cho commit đã qua đủ ba bước kiểm trên chính máy host (chưa có dấu kiểm thì tự kiểm lại) và trùng `origin/main` (commit tạo tại chỗ trên máy host không bao giờ được phát hành). Mã trên đĩa đổi (commit khác, sửa tay) trong lúc kiểm hay ngay trước khi dựng thì máy chủ bỏ lượt đó, không ghi dấu kiểm, không phát hành, và ghi một dòng nhật ký. Nó chỉ báo "đã tự phát hành" khi tự băm lại `Tram.exe` đã đặt và thấy trùng phiếu `phien-ban.json`. Một commit và một bản chỉ được thử tối đa 3 lượt; quá thì máy chủ thôi thử tới khi có commit mới.
+
+Đầu ra của lượt gần nhất (đã che dạng bí mật) nằm ở `C:\Kho\_DAU-NAO\Nhat-ky\tu-phat-hanh.log`; lượt hỏng gần nhất giữ thêm ở `tu-phat-hanh-hong.log`. Trạng thái ở `Nhat-ky\tu-phat-hanh.json` (lượt gần nhất và lần phát hành gần nhất). Đọc sổ trước khi làm gì.
+
+Các lời trên trang, mục Cần để ý:
+
+- **"Bàn Việc bản N chưa tự phát hành được: ..."** (mức vừa). Bản đang phát hành còn nguyên, máy nhân sự vẫn chạy bản đó. Lý do nằm ngay trong câu:
+  - *kho chưa có bản Bàn Việc nào đang phát hành*: máy chủ không tự phát hành bản đầu tiên. Chạy tay một lần trên máy chủ, trong thư mục mã: `python cong-cu/phat-hanh.py`.
+  - *mã trên máy chủ không qua các bước kiểm*: câu nêu bước và bài hỏng; xem `Nhat-ky\cap-nhat-kiem-hong.log`. Sửa lỗi trong mã qua PR.
+  - *chưa có mã thiết bị Syncthing của máy chủ*: mở Syncthing của máy chủ, Actions > Show ID, chép mã đó vào `app\may-chu.txt` trong thư mục mã.
+  - *dựng BanViec.exe hỏng*: thường do Python chạy máy chủ chưa có PyInstaller. Cài cho đúng Python đó: `<python> -m pip install --user pyinstaller`.
+  - *bước thử cập nhật chưa đạt*: nếu có một Bàn Việc đang chạy trên chính máy chủ (cổng 8766-8768) thì bước thử không chạy được; tắt Bàn Việc đó.
+  - *chưa đặt được bản mới*, *chạy quá giờ*, *lỗi khác*: xem sổ; máy chủ tự thử lại ở lượt sau.
+- **"Bàn Việc bản N phát hành dở"** (mức nặng). Phiếu cũ đã gỡ mà bản mới chưa đặt xong: máy nhân sự chưa nhận bản nào, máy chủ không tự làm lại. Xem sổ, sửa nguyên nhân, rồi chạy tay `python cong-cu/phat-hanh.py` trên máy chủ (lúc này chưa có bản đang phát hành nên lệnh bỏ bước thử).
+- **"Bàn Việc bản N: lệch mã băm, chưa xác minh"** (mức nặng). `Tram.exe` ở `Chung\Claude\tram` không trùng mã băm trong phiếu. Máy nhân sự tự so mã băm nên sẽ không chạy tệp đó. Chạy tay ngay sẽ dừng ở "bản trong mã chưa lớn hơn bản đang phát hành", nên làm theo thứ tự: gỡ (xoá) tệp `phien-ban.json` trong `C:\Kho\Chung\Claude\tram`, rồi chạy tay `python cong-cu/phat-hanh.py` trên máy chủ (khi đó chưa có bản đang phát hành nên lệnh phát hành lại mà không qua bước thử). Hoặc để nguyên và chờ bản kế. Khi phiếu và tệp khớp mã băm trở lại, mục này tự mất.
+- **"Bàn Việc bản N đã đặt ... nhưng chưa xác minh nguồn"** (mức nặng). Mã trên máy chủ đổi (commit khác hay sửa tay) trong lúc bước phát hành đang dựng, nên không chắc bản đã đặt dựng từ đúng commit đã kiểm. Máy nhân sự sẽ nhận bản này vì mã băm khớp phiếu. Xem ai vừa sửa mã trên máy chủ. Nếu không chắc bản đó đúng: đưa mã về đúng `main` sạch, gỡ tệp `phien-ban.json` trong `C:\Kho\Chung\Claude\tram`, rồi chạy tay `python cong-cu/phat-hanh.py` (lệnh phát hành lại mà không qua bước thử); hoặc chờ bản kế. Mục này còn tới lần phát hành sau.
+- **"Đã phát hành Bàn Việc bản N ... nhưng gói tải về chưa làm lại được"** (mức nhẹ). Các máy đang dùng vẫn nhận bản mới. Gói tải về cũ (tệp zip trong `app\`) còn nguyên và còn dùng được: máy mới cài từ gói cũ rồi tự lên bản mới. Gói được làm lại ở lần phát hành kế; không cần làm gì thêm.
+
+**Tắt tự phát hành.** Thêm `"tu_phat_hanh_ban_viec": "0"` vào `C:\Kho\_DAU-NAO\cau-hinh.json`. Máy chủ đọc lại khoá này mỗi lượt, không cần khởi động lại. Tệp `cau-hinh.json` (trong kho hay trong `%APPDATA%\TrungTam`) viết sai dạng JSON, ví dụ thừa một dấu phẩy, thì máy chủ cũng coi là tắt và ghi "đang tắt: cau-hinh.json ... viết sai": sửa tệp cho đúng thì lượt sau tự bật lại. Bỏ khoá (hay đặt `"1"`) là bật lại; tắt rồi bật trên cùng commit thì lượt sau vẫn phát hành. Tắt tự cập nhật (`tu_cap_nhat`, đọc lúc máy chủ khởi động) cũng tắt luôn việc này.
+
+**Khi nào chạy tay `python cong-cu/phat-hanh.py`.** Bản đầu tiên của một kho, sau "phát hành dở", sau "lệch mã băm" (đã gỡ phiếu như trên), hay khi đã tắt tự phát hành. Đường tay vẫn thử cập nhật như trước, trừ khi kho chưa có bản đang phát hành.
+
+**Bàn Việc thử mồ côi.** Lượt bị dừng vì quá giờ (900 giây) có thể để lại một `BanViec.exe` thử chạy từ `Cho-xoa\thu-cap-nhat`, giữ cổng 8766. Khi đó bước thử của lượt sau không chạy được. Lượt sau tự dọn nó trước khi thử (chỉ tắt `BanViec.exe` chạy từ thư mục thử, hai lần cách 3 giây); dọn hỏng thì vẫn thử. Còn báo "bước thử cập nhật chưa đạt" thì mở Task Manager trên máy chủ, tắt `BanViec.exe` đang chạy.
+
 ## Máy host hỏng hay mất
 
 Làm theo `docs/PHUC-HOI-HOST.md`: mã từ GitHub, dữ liệu từ bản sao lưu (cần tài khoản Google sao lưu, `google-oauth.json` và khoá sao lưu đã cất), bí mật từ trình quản lý mật khẩu. Đừng chép bản sao lưu đè lên `Chung` hay thư mục của bàn còn máy rồi mới mở Syncthing: để trống, máy nhân viên tự đưa về (bước 5-6).

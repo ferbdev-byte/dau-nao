@@ -275,10 +275,24 @@ def ngan_xem(now):
     return ban, ke
 
 
+def _tran_drive():
+    """Tran drive_chi_ban hien hanh, doc dung luat cua phong Drive (_chi_ban_cau_hinh): [] khong gioi han, None hong hay chua co phong Drive."""
+    tl = next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
+    return tl._chi_ban_cau_hinh() if tl else None
+
+
 def giao_dien_moi():
-    """Cac ban duoc dung giao dien moi cua Ban Viec 60: cau-hinh.json giao_dien_moi, danh sach ten ban. Ban khong co ten van dung giao dien cu."""
+    """Cac ban duoc dung giao dien moi cua Ban Viec 60 (ten NFC): giao_dien_moi cua cau-hinh.json (danh sach ten la bat, nhu cu; hay doi tuong
+    {ban: true | false}), cong cac ban co ten ro trong tran drive_chi_ban, tru ban ke toan va ban ghi ro tat (drive_nhac.giao_dien_moi_cho).
+    Khong biet duoc ban ke toan thi khong bat ban nao nho tran. Ban khong co co van dung giao dien cu."""
+    from thienkhu import drive_nhac
     v = dict(load_conf(CONF_KHO), **load_conf()).get('giao_dien_moi')
-    return {x for x in v if isinstance(x, str)} if isinstance(v, list) else set()
+    try:
+        kt = set(mc.so_sach.ban_ke_toan())
+    except Exception:
+        logerr()
+        kt = None
+    return drive_nhac.giao_dien_moi_cho(v, _tran_drive(), kt)
 
 
 TMD = {'so': None}      # so cua phong Drive o lan doc duoc gan nhat (thu_muc_drive)
@@ -306,8 +320,7 @@ def thu_muc_drive():
     so = TMD['so']
     if so is None:
         return {}
-    tl = next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
-    tran = tl._chi_ban_cau_hinh() if tl else None
+    tran = _tran_drive()
     try:
         ban = [n for n in os.listdir(os.path.join(KHO, 'Nhan-vien')) if os.path.isdir(os.path.join(KHO, 'Nhan-vien', n))]
     except OSError:
@@ -346,7 +359,7 @@ def tt_ghi():
             continue
         r = tt_rieng(u, now)
         r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
-        if u['name'] in gd:
+        if unicodedata.normalize('NFC', u['name']) in gd:
             r['giao_dien'] = 'moi'
         if u['name'] in tmd:
             r['thu_muc_drive'] = dict(tmd[u['name']])      # ban 63: chi ma va ten thu muc cua chinh ban nay, khong co thi khong co khoa
