@@ -178,3 +178,25 @@ def thu_muc_ban(so, ban, drive_ban, tran):
             if len(cua_ma[ma]) == 1 and ten_hop_le(ten):
                 kq[b] = {'ma': ma, 'ten': ten}
     return kq
+
+
+def giao_dien_moi_cho(cau_hinh, tran, ke_toan):
+    """Các bàn được máy chủ ghi giao_dien "moi" vào ban-nay.json: tập tên bàn NFC (specs 015, data-model mục 4).
+
+    cau_hinh: giao_dien_moi của cau-hinh.json. Danh sách: mỗi chuỗi trong đó là bật (nghĩa cũ, kể cả bàn kế toán, bàn ngoài trần).
+    Đối tượng {"<bàn>": true | false}: true là bật, false là ghi rõ tắt, giá trị khác bỏ qua. Dạng khác: không bật bàn nào.
+    tran: trần drive_chi_ban đã đọc theo luật của phòng Drive (_chi_ban_cau_hinh): danh sách khác rỗng thì mỗi bàn trong đó cũng bật,
+    trừ bàn ghi rõ tắt và bàn kế toán; [] (không giới hạn) hay None (hỏng) thì không bật thêm bàn nào.
+    ke_toan: tên các bàn kế toán; None khi không biết được, lúc đó không bật bàn nào nhờ trần. Mọi phép so theo NFC."""
+    def n(x):
+        return unicodedata.normalize('NFC', x)
+    bat, tat = set(), set()
+    if isinstance(cau_hinh, list):
+        bat = {n(x) for x in cau_hinh if isinstance(x, str) and x}
+    elif isinstance(cau_hinh, dict):
+        bat = {n(k) for k, v in cau_hinh.items() if isinstance(k, str) and k and v is True}
+        tat = {n(k) for k, v in cau_hinh.items() if isinstance(k, str) and k and v is False}
+    if isinstance(tran, (list, tuple)) and tran and ke_toan is not None:
+        kt = {n(t) for t in ke_toan if isinstance(t, str)}
+        bat |= {n(t) for t in tran if isinstance(t, str) and t} - tat - kt
+    return bat
