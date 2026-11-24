@@ -224,7 +224,9 @@ def tep_sua_tu(kho, moc, bo_thu_muc=('.stversions', '.stfolder')):
     for p, la_tm, e in _di(kho, lambda p, e: p[-1].lower() not in bo):
         if not la_tm:
             try:
-                if e.stat(follow_symlinks=False).st_mtime >= moc:
+                # chặt (>): trên Windows tệp kiểm tra ghi ngay trước lượt có thể mang đúng giờ moc (cùng một tích đồng hồ) mà vẫn là bản đã chép;
+                # tệp sửa trong đúng tích đó thì vẫn được kiểm (lệch thì báo không đạt, không báo đạt nhầm)
+                if e.stat(follow_symlinks=False).st_mtime > moc:
                     ra.append('/'.join(p))
             except OSError:
                 continue
