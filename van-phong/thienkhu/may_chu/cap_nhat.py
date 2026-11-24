@@ -37,8 +37,8 @@ def _so_kiem(cu, moi):
         return None
 
 
-def _xong_so_kiem(so, ok):
-    """Đóng sổ kiểm: che các dạng bí mật (nen._BI_MAT_ND), chỉ giữ KIEM_TOI_DA byte cuối; lượt hỏng thì chép thêm thành KIEM_HONG.
+def _xong_so_kiem(so, ok, hong=KIEM_HONG):
+    """Đóng sổ kiểm: che các dạng bí mật (nen._BI_MAT_ND), chỉ giữ KIEM_TOI_DA byte cuối; lượt hỏng thì chép thêm thành `hong` (trong Nhat-ky).
     Trả về tên các bài kiểm hỏng đọc được trong đầu ra (tối đa 10). Lỗi ở đây không đổi kết quả kiểm."""
     if not so:
         return []
@@ -58,11 +58,72 @@ def _xong_so_kiem(so, ok):
         with open(p, 'w', encoding='utf-8', newline='') as f:
             f.write(chu)
         if not ok:
-            shutil.copyfile(p, os.path.join(LOG_DIR, KIEM_HONG))
+            shutil.copyfile(p, os.path.join(LOG_DIR, hong))
         return bai[:10]
     except Exception:
         logerr()
         return []
+
+
+def chay_buoc_kiem(cu, moi):
+    """Ba bước kiểm của mã đang có trên đĩa (biên dịch, bản dựng, cả bộ kiểm thử), dùng chung cho lượt tự cập nhật và lượt tự phát hành.
+    Cùng lệnh, cùng hạn, cùng môi trường tắt tự cập nhật (bộ kiểm thử chạy trong đó không tự cập nhật, không tự phát hành),
+    cùng sổ Nhat-ky\\cap-nhat-kiem.log đã che bí mật. Trả về (đạt, lý do, tên bài hỏng)."""
+    py = os.path.join(os.path.dirname(sys.executable), 'python.exe')
+    py = py if os.path.exists(py) else sys.executable
+    ok, ly_do = True, ''
+    so = _so_kiem(cu, moi)          # đầu ra các lệnh kiểm vào Nhat-ky; không mở được thì bỏ đi như trước
+    for ten, cmd, han in (('biên dịch', [py, '-m', 'py_compile', os.path.join(HERE, 'server.py'), os.path.join(HERE, 'canh-gac.pyw')], HAN_BUOC),
+                          ('bản dựng', [py, os.path.join(HERE, 'src', 'build.py'), '--check'], HAN_BUOC),
+                          ('kiểm thử', [py, os.path.join(HERE, 'test_server.py')], han_kiem_thu())):
+        ra = so or subprocess.DEVNULL
+        try:
+            if so:
+                so.write(('\n===== %s: %s\n' % (ten, ' '.join(os.path.basename(x) for x in cmd[1:]))).encode('utf-8'))
+                so.flush()
+            r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=ra, stderr=ra, timeout=han,
+                               creationflags=NOWIN, env=dict(os.environ, THIENKHU_AUTO_UPDATE='0', KIEM_GIAO_DIEN='0'))   # tự cập nhật không mở trình duyệt
+            if r.returncode != 0:
+                ok, ly_do = False, 'bước %s, mã thoát %d' % (ten, r.returncode)
+                break
+        except subprocess.TimeoutExpired:
+            ok, ly_do = False, 'bước %s quá %d giây' % (ten, han)
+            break
+        except Exception as e:
+            ok, ly_do = False, 'bước %s không chạy được (%s)' % (ten, type(e).__name__)
+            break
+    return ok, ly_do, _xong_so_kiem(so, ok)
+
+
+DAU_KIEM = 'cap-nhat-dat.json'     # trong Nhat-ky: commit đầy đủ vừa qua đủ ba bước kiểm trên máy này (data-model mục 1)
+_SHA = re.compile(r'[0-9a-f]{40}')
+
+
+def ghi_dau_kiem(commit):
+    """Ghi dấu kiểm đạt cho commit (sha đầy đủ 40 ký tự hex thường; khác thì không ghi gì). Ghi tệp tạm rồi đổi tên; lỗi ghi không đổi kết quả."""
+    if not isinstance(commit, str) or not _SHA.fullmatch(commit):
+        return False
+    p = os.path.join(LOG_DIR, DAU_KIEM)
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(p + '.tam', 'w', encoding='utf-8') as f:
+            json.dump({'commit': commit, 'luc': time.time()}, f)
+        os.replace(p + '.tam', p)
+        return True
+    except OSError:
+        logerr()
+        return False
+
+
+def doc_dau_kiem():
+    """Commit đầy đủ của dấu kiểm đạt, hay None khi tệp vắng, hỏng hay sai dạng."""
+    try:
+        with open(os.path.join(LOG_DIR, DAU_KIEM), encoding='utf-8') as f:
+            d = json.load(f)
+        c = d.get('commit') if isinstance(d, dict) else None
+        return c if isinstance(c, str) and _SHA.fullmatch(c) else None
+    except (OSError, ValueError):
+        return None
 
 
 def git(*args, timeout=90):
@@ -126,31 +187,8 @@ def update_apply(auto=False):
         old = git('rev-parse', 'HEAD')[1]
         if git('merge', '--ff-only', 'origin/main')[0] != 0:
             return {'error': 'Không kéo được bản mới (không tiến thẳng được từ bản hiện tại).'}
-        py = os.path.join(os.path.dirname(sys.executable), 'python.exe')
-        py = py if os.path.exists(py) else sys.executable
-        ok, ly_do = True, ''
         moi = git('rev-parse', '--short', 'HEAD')[1]
-        so = _so_kiem(u['head'], moi)          # đầu ra các lệnh kiểm vào Nhat-ky; không mở được thì bỏ đi như trước
-        for ten, cmd, han in (('biên dịch', [py, '-m', 'py_compile', os.path.join(HERE, 'server.py'), os.path.join(HERE, 'canh-gac.pyw')], HAN_BUOC),
-                              ('bản dựng', [py, os.path.join(HERE, 'src', 'build.py'), '--check'], HAN_BUOC),
-                              ('kiểm thử', [py, os.path.join(HERE, 'test_server.py')], han_kiem_thu())):
-            ra = so or subprocess.DEVNULL
-            try:
-                if so:
-                    so.write(('\n===== %s: %s\n' % (ten, ' '.join(os.path.basename(x) for x in cmd[1:]))).encode('utf-8'))
-                    so.flush()
-                r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=ra, stderr=ra, timeout=han,
-                                   creationflags=NOWIN, env=dict(os.environ, THIENKHU_AUTO_UPDATE='0', KIEM_GIAO_DIEN='0'))   # tự cập nhật không mở trình duyệt
-                if r.returncode != 0:
-                    ok, ly_do = False, 'bước %s, mã thoát %d' % (ten, r.returncode)
-                    break
-            except subprocess.TimeoutExpired:
-                ok, ly_do = False, 'bước %s quá %d giây' % (ten, han)
-                break
-            except Exception as e:
-                ok, ly_do = False, 'bước %s không chạy được (%s)' % (ten, type(e).__name__)
-                break
-        bai = _xong_so_kiem(so, ok)
+        ok, ly_do, bai = chay_buoc_kiem(u['head'], moi)
         if not ok:
             git('reset', '--hard', old)
             update_check(fetch=False)
@@ -158,6 +196,7 @@ def update_apply(auto=False):
                 moi, ly_do, u['head'], (' Bài hỏng: %s.' % ', '.join(bai)) if bai else '', KIEM_HONG))
             notify('Bản mới trên main không qua được kiểm tra nên đã quay về bản cũ.')
             return {'error': 'Bản mới không qua được kiểm tra (%s). Đã quay về bản cũ. Chi tiết trong Nhat-ky\\%s.' % (ly_do, KIEM_HONG)}
+        ghi_dau_kiem(git('rev-parse', 'HEAD')[1])   # dấu kiểm đạt gắn đúng commit này: máy chủ khởi động bằng nó thì được tự phát hành Bàn Việc
         new = git('rev-parse', '--short', 'HEAD')[1]
         emit('update', 'Phần mềm cập nhật từ %s lên %s, máy chủ sẽ khởi động lại' % (u['head'], new))
         notify('Đã cập nhật từ %s lên %s%s. Máy chủ đang khởi động lại.' % (u['head'], new, ' (tự động)' if auto else ''))
@@ -167,13 +206,27 @@ def update_apply(auto=False):
         updating.release()
 
 
+def update_tick():
+    """Một lượt của vòng cập nhật: có bản mới trên main thì kéo, kiểm, khởi động lại; không có thì xét tự phát hành Bàn Việc
+    (mc.phat_hanh, lỗi ở đó không làm hỏng lượt cập nhật)."""
+    u = ve_main(update_check())
+    if AUTO_UPDATE and u['ok'] and u['behind'] and u['branch'] == 'main' and not u['dirty']:
+        update_apply(auto=True)
+        return
+    ph = getattr(mc, 'phat_hanh', None)
+    if ph is None:
+        return
+    try:
+        ph.tu_phat_hanh(u)
+    except Exception:
+        logerr()
+
+
 def update_loop():
     time.sleep(45)
     while True:
         try:
-            u = ve_main(update_check())
-            if AUTO_UPDATE and u['ok'] and u['behind'] and u['branch'] == 'main' and not u['dirty']:
-                update_apply(auto=True)
+            update_tick()
         except Exception:
             logerr()
         time.sleep(1800)
