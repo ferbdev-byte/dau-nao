@@ -50,3 +50,19 @@ Giao 24/11 07:00, điều phối B8 (Opus 5.5) của Orca trên máy Cuong. PR #
 | H8a | Xác nhận Host chạy `d6720bd`: `git -C C:\Kho\_DAU-NAO log --oneline -1`, giờ máy chủ khởi động lại sau cập nhật, `/api/ping` trả lời. | CHỜ |
 | H8b | Bước kiểm thử của lượt tự cập nhật lên `d6720bd` (`cap_nhat.py` chạy `test_server.py` với hạn 180 giây): đọc nhật ký máy chủ, ghi mất bao lâu, đạt hay quá hạn, có quay về bản cũ không. Bộ kiểm thử nay có 671 bài (máy Cuong 98 giây, CI 113 giây). Chỉ đọc nhật ký, không chạy lại bộ kiểm thử trong `C:\Kho\_DAU-NAO`. | CHỜ |
 | H8c | Làm H6a (mục H6 ở trên) ngay sau H8a: đọc `/api/state`, ghi `tin_hieu_song.tt` và `ly_do`. H6b là việc của anh Cường (dán địa chỉ, chạy lại lính canh một lần); H6c sau H6b. | CHỜ |
+
+## H9 — UU TIÊN 1: chạy thử toàn luồng với tài liệu thật (anh Cường chốt 24/11/2026 07:47)
+
+Anh Cường tự bỏ vài tài liệu thật của công ty (hợp đồng, báo giá, bảng tính…) vào `Công ty/01_LamViec_NhanSu/Cuong/1_DangLam` bằng Google Drive for desktop. Host kiểm toàn luồng Drive → Host → kho tri thức → báo cáo → hỏi đáp, KHÔNG đổi cấu hình hay quyền.
+
+1. Chờ thấy tệp mới trên Drive (chỉ liệt kê tên, cỡ, ngày bằng rclone `lsl` với remote chỉ đọc hiện có). Chưa có thì ghi "CHƯA CÓ TÀI LIỆU" và dừng.
+2. Kéo Drive: bấm nút kéo ở mục Drive trên trang điều hành (đăng nhập quản trị) hoặc chờ lượt tự kéo 21:30. Ghi giờ kéo, số tệp kéo về, lỗi nếu có.
+3. Kiểm từng tệp (chỉ ghi tên tệp, loại, File ID, số phiên bản; KHÔNG chép nội dung tài liệu vào báo cáo hay git):
+   - Có trong kho `C:\Kho` kèm lịch sử phiên bản.
+   - Bộ xử lý tri thức đọc được (loại, mã hồ sơ/khách hàng/công trình nhận ra), có trong chỉ mục, tìm kiếm ra.
+   - Báo cáo điều hành kế tiếp có nhắc tài liệu mới.
+   - Hỏi đáp tài liệu: hỏi một câu về mỗi tệp, câu trả lời có dẫn đúng nguồn (tên tệp, File ID, phiên bản). Chỉ ghi ĐẠT/KHÔNG ĐẠT và nguồn được dẫn, không ghi câu trả lời.
+   - Sửa nhẹ một tệp trên Drive KHÔNG được làm (Host chỉ đọc); nếu anh Cường tự sửa thì kiểm phiên bản mới được ghi.
+4. Mọi chỗ hỏng: ghi tệp:dòng hay nhật ký, đánh "LỖI CHO ORCA" để Orca sửa qua PR. Không sửa code trên Host.
+
+| H9 | Chạy thử toàn luồng với tài liệu thật trong `Cuong/1_DangLam` | CHỜ TÀI LIỆU |
