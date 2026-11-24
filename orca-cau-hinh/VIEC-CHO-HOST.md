@@ -66,3 +66,17 @@ Anh Cường tự bỏ vài tài liệu thật của công ty (hợp đồng, b�
 4. Mọi chỗ hỏng: ghi tệp:dòng hay nhật ký, đánh "LỖI CHO ORCA" để Orca sửa qua PR. Không sửa code trên Host.
 
 | H9 | Chạy thử toàn luồng với tài liệu thật trong `Cuong/1_DangLam` | CHỜ TÀI LIỆU |
+
+## H9 (SỬA 24/11 08:12, THAY bản H9 ở trên) — GIẢ LẬP toàn luồng TRÊN MÁY HOST
+
+Anh Cường: chưa có tài liệu thật, cần giả lập tình huống trên Host. KHÔNG đụng Drive thật, KHÔNG đụng `C:\Kho`, KHÔNG đổi cấu hình của bản đang chạy.
+
+Đầu vào (nhánh này): `orca-cau-hinh/gia-lap/tai-lieu/` — 6 tệp `GIALAP ...` (PDF, xlsx, docx; một vụ mua phế liệu giả với 7 lỗi cài sẵn). Đáp án: `orca-cau-hinh/gia-lap/DAP-AN-GIA-LAP.md` — CHỈ dùng để chấm, không đưa cho hệ thống.
+
+1. Dựng một bản chạy RIÊNG trên Host, cô lập như H2: bản clone `C:\Orca\dau-nao` ở `main` mới nhất, kho tạm `C:\Orca\_tam\h9\Kho`, cổng khác 8765 (ví dụ 8775), `RCLONE_CONFIG` tạm. "Drive giả": một remote rclone kiểu local (hoặc alias) trỏ tới `C:\Orca\_tam\h9\Drive`, dựng đúng cây `Công ty/01_LamViec_NhanSu/Cuong/1_DangLam`, chép 6 tệp vào đó. Nếu mã không cho thay nguồn Drive bằng remote local mà không sửa code: ghi "LỖI CHO ORCA: cần cửa giả lập Drive" kèm tệp:dòng, rồi dừng.
+2. Cho bản riêng kéo "Drive giả" (nút kéo ở mục Drive, hoặc lệnh tương đương), rồi chạy bộ xử lý tri thức, báo cáo điều hành.
+3. Chấm theo đáp án: từng tệp vào kho kèm phiên bản; nhận ra khách hàng/mã HĐ/công trình và liên kết 6 tệp thành một hồ sơ; báo cáo/cảnh báo bắt được bao nhiêu trong 7 lỗi L1–L7 (ghi từng lỗi BẮT ĐƯỢC / KHÔNG); 5 câu hỏi thử: trả lời đúng hay sai, có dẫn đúng nguồn không, có bịa số không. Gọi AI có giới hạn sẵn của hệ thống; không chạy vượt hạn mức.
+4. Thử phiên bản: sửa tệp báo giá trong "Drive giả" (đổi giá sắt thành 8.450), kéo lại, kiểm có phiên bản mới và cảnh báo L1 hết/đổi.
+5. Ghi kết quả vào `BAO-CAO-HOST.md` (nhánh `de-xuat/host-bao-cao`) mục H9: bảng L1–L7, bảng 5 câu hỏi, thời gian chạy, số lần gọi AI. Mọi chỗ hỏng: "LỖI CHO ORCA" kèm tệp:dòng/nhật ký. Không sửa code trên Host. Xong thì tắt bản riêng, giữ `C:\Orca\_tam\h9` để xem lại.
+
+| H9 | Giả lập toàn luồng trên Host với `gia-lap/` (bản chạy riêng, Drive giả, chấm theo đáp án) | CHỜ |
