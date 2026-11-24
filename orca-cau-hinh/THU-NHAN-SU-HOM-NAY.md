@@ -3,7 +3,7 @@
 Điều kiện bắt đầu: Claude báo "B9 đã gộp" và "giả lập đạt". Từng bước, làm theo thứ tự. Chi tiết gốc: `docs/HUONG-DAN-DRIVE-CHUAN-BI.md`.
 
 ## A. Apps Script trên tài khoản mẹ (anh, ~10 phút)
-1. Đăng nhập `baolongsrap@gmail.com`, mở dự án Apps Script **"Bảo Long - Thư mục nhân sự"**.
+1. Đăng nhập `baolongscrap@gmail.com`, mở dự án Apps Script **"Bảo Long - Thư mục nhân sự"**.
 2. Mở `chuan-bi-thu-muc.gs` bản mới trên GitHub (`main`, `cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) → chép toàn bộ → dán đè vào script → Lưu.
 3. Chạy hàm `caiDat` một lần. Nếu Google hỏi quyền: "Nâng cao" → "Đi tới dự án" → "Cho phép".
 4. Trang **Cài đặt**: ô B3 ghi đúng số phiên bản script mới (Claude sẽ báo số, dự kiến `5`), và đánh dấu **Tự động thực hiện**. Thiếu một trong hai thì script không ghi lên Drive.

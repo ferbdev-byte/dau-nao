@@ -39,7 +39,7 @@ Không được xem việc chưa có tài liệu thật là lý do để ngừng
 
 Tài khoản mẹ bắt buộc:
 
-`baolongsrap@gmail.com`
+`baolongscrap@gmail.com`
 
 Tài khoản này quản lý dữ liệu và thư mục công ty.
 
