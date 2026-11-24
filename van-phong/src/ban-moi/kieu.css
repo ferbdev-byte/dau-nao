@@ -260,6 +260,7 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 .tk-g p{margin-top:6px}
 .tk-g .tk-mail{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tk-g .tk-mail b,.tk-g.gon b{font-family:Consolas,"Cascadia Mono",monospace;font-size:16px;font-weight:600;color:var(--xanh2)}
+.tk-g .tk-mail b{font-size:21px}
 .tk-g .tk-nhac{color:var(--cam)}
 .tk-g .tk-hd{margin:8px 0 0 20px;padding:0;line-height:1.7}
 .tk-g .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}

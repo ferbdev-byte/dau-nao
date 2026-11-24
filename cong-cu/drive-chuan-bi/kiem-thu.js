@@ -16,6 +16,13 @@ const CUONG = 'cuong.thu@gmail.com';
 const NGAN = ['1_DangLam', '2_ChoDuyet', '3_DaXong'];
 const ID_BANG = '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug';
 const COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)'];
+const COT7 = COT.concat(['Họ và tên']);
+// Bản 6: bộ mẫu Gmail chuẩn dùng chung với máy chủ và Bàn Việc; họ tên mẫu của hai bàn.
+const MAU = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'tests', 'mau-gmail-chuan.json'), 'utf8'));
+const HT_CUONG = 'Võ Ngọc Cường', X_CUONG = 'bls.vongoccuong@gmail.com';
+const HT_DUY = 'Nguyễn Thanh Duy', X_DUY = 'bls.nguyenthanhduy@gmail.com';
+// Bản ghi trạng thái cho bài nối hai đầu ở tests/test_drive_chuan_bi.py (biến môi trường KIEM_THU_XUAT_TRANG_THAI).
+const XUAT = [];
 
 const HAM_THU_MUC = new Set(['getId', 'getName', 'isTrashed', 'getOwner', 'getFolders', 'getFilesByName', 'createFolder',
   'getAccess', 'addEditor', 'getSharingAccess', 'getEditors', 'getViewers', 'isShareableByEditors', 'setShareableByEditors',
@@ -47,7 +54,7 @@ function lap(ds) { let i = 0; return { hasNext: () => i < ds.length, next: () =>
 function nguoi(e) { return { getEmail: () => e }; }
 
 class DriveGia {
-  constructor() { this.muc = new Map(); this.so = 0; this.ghi = []; this.khongCoTaiKhoan = new Set(); this.banChep = new Set(); this.tim = 0; this.keoGio = null; }
+  constructor() { this.muc = new Map(); this.so = 0; this.ghi = []; this.khongCoTaiKhoan = new Set(); this.banChep = new Set(); this.tim = 0; this.keoGio = null; this.thuCap = 0; }
   them(loai, ten, cha, o = {}) {
     const id = o.id || ('gia-' + (++this.so) + '-' + '0'.repeat(10));
     // chiaSe: người chỉnh sửa được chia sẻ lại (mặc định của Google là có).
@@ -126,8 +133,13 @@ class DriveGia {
       getFolders: () => lap(d.con(m.id, 'thu').map(x => d.boc(x))),
       getFilesByName: (t) => lap(d.con(m.id, 'tep').filter(x => x.ten === t).map(x => d.boc(x))),
       createFolder: (t) => { d.ghi.push(['tao', m.id, t]); return d.boc(d.muc.get(d.thuMuc(t, m.id))); },
-      getAccess: (e) => d.quyenCua(m, e),
+      // hongQuyen: Gmail mà Google ném lỗi khi đọc quyền (ca 28, 29); tập rỗng hay không có thì như cũ
+      getAccess: (e) => {
+        if (d.hongQuyen && d.hongQuyen.has(String(e).toLowerCase())) throw new Error('Drive giả: không đọc được quyền của ' + e);
+        return d.quyenCua(m, e);
+      },
       addEditor: (e) => {
+        d.thuCap++;
         if (d.khongCoTaiKhoan.has(e)) throw new Error('Invalid argument: ' + e);
         d.ghi.push(['quyen', m.id, e]); m.quyen[e.toLowerCase()] = 'EDIT'; return p;
       },
@@ -182,6 +194,22 @@ function giongThat(sua) {
   return d;
 }
 
+// Như giongThat, nhưng Cuong và Thanhduy đã đủ cấu trúc (ba ngăn, đã tắt chia sẻ lại).
+function giongV6(sua) {
+  return giongThat(d => {
+    for (const id of [ID_CUONG, 'id-thanhduy']) { d.muc.get(id).chiaSe = false; for (const n of NGAN) d.thuMuc(n, id, { chiaSe: false }); }
+    if (sua) sua(d);
+  });
+}
+
+// Cấu trúc bàn đủ theo Drive giả (độc lập với script): đúng một thư mục tên bàn, mã khớp ô mã, của tài khoản mẹ, không chia sẻ bằng link,
+// đã tắt chia sẻ lại, đủ ba ngăn (ngăn của tài khoản mẹ đã tắt chia sẻ lại).
+function duCT(d, ban, ma) {
+  const f = d.conTen(ID_01, ban);
+  if (f.length !== 1 || f[0].id !== ma || f[0].chu !== ME || f[0].link !== 'PRIVATE' || f[0].chiaSe) return false;
+  return NGAN.every(n => { const c = d.conTen(f[0].id, n); return c.length === 1 && (c[0].chu !== ME || !c[0].chiaSe); });
+}
+
 
 // ---------- Google Sheet giả ----------
 class BangGia {
@@ -192,7 +220,16 @@ class BangGia {
   insertSheet(t) { const x = new TrangGia(this, t); this.trang.push(x); return x; }
 }
 class TrangGia {
-  constructor(bang, ten) { this.bang = bang; this.ten = ten; this.o = new Map(); this.kiemO = []; this.dauDong = 0; this.an = []; }
+  // cot: số cột của trang (Sheets thật mặc định 26; trang bị cắt có thể ít hơn); vùng vượt số cột thì ném lỗi như Sheets thật.
+  constructor(bang, ten) { this.bang = bang; this.ten = ten; this.o = new Map(); this.kiemO = []; this.dauDong = 0; this.an = []; this.cot = 26; this.themCot = []; }
+  getMaxColumns() { return this.cot; }
+  insertColumnsAfter(sau, n) {
+    assert.ok(sau >= 1 && sau <= this.cot && n >= 1, 'insertColumnsAfter(' + sau + ', ' + n + ') sai');
+    const o = new Map();
+    for (const [k, v] of this.o) { const [r, c] = k.split(',').map(Number); o.set(r + ',' + (c > sau ? c + n : c), v); }
+    this.o = o; this.cot += n; this.themCot.push([sau, n]);
+    return this;
+  }
   getName() { return this.ten; }
   setName(t) { this.ten = t; return this; }
   getParent() { return this.bang; }
@@ -201,7 +238,10 @@ class TrangGia {
   lay(r, c) { const v = this.o.get(r + ',' + c); return v === undefined ? '' : v; }
   dat(r, c, v) { this.o.set(r + ',' + c, v); }
   getLastRow() { let n = 0; for (const [k, v] of this.o) if (v !== '') n = Math.max(n, +k.split(',')[0]); return n; }
-  getRange(r, c, nr = 1, nc = 1) { return new VungGia(this, r, c, nr, nc); }
+  getRange(r, c, nr = 1, nc = 1) {
+    if (r < 1 || c < 1 || nr < 1 || nc < 1 || c + nc - 1 > this.cot) throw new Error('Exception: The coordinates of the range are outside the dimensions of the sheet.');
+    return new VungGia(this, r, c, nr, nc);
+  }
   dong(r) { return [1, 2, 3, 4, 5, 6].map(c => this.lay(r, c)); }
 }
 class VungGia {
@@ -232,6 +272,7 @@ function driveNangCao(d) {
     create: (res, id, opt) => {
       assert.deepStrictEqual(Object.keys(res).sort(), ['emailAddress', 'role', 'type']);
       assert.strictEqual(res.role, 'writer'); assert.strictEqual(res.type, 'user');
+      d.thuCap++;
       if (d.khongCoTaiKhoan.has(res.emailAddress)) throw new Error('Invalid argument: ' + res.emailAddress);
       const m = d.muc.get(id);
       assert.ok(m && m.loai === 'thu', 'cấp quyền trên mục không phải thư mục');
@@ -314,7 +355,7 @@ function caiXong(d, o) {
   m.t = m.bang.getSheetByName('Nhân sự'); m.cd = m.bang.getSheetByName('Cài đặt');
   return m;
 }
-function batTuDong(m, phut) { m.cd.dat(1, 2, true); m.cd.dat(3, 2, 5); if (phut !== undefined) m.cd.dat(2, 2, phut); }
+function batTuDong(m, phut) { m.cd.dat(1, 2, true); m.cd.dat(3, 2, 6); if (phut !== undefined) m.cd.dat(2, 2, phut); }
 function sau(m, phut) { m.gio.bay += phut * 60000; m.ctx.chayDinhKy(); return m.t.lay(2, 4); }
 
 const BAI = [];
@@ -368,12 +409,19 @@ bai('Làm dòng Cuong: tạo đúng 3 ngăn trong thư mục Cuong cũ (giữ m�
   for (const id of [ID_01, 'id-thanhduy', 'id-02', 'cty']) assert.strictEqual(d.quyenCua(d.muc.get(id), CUONG), 'NONE', id);
 });
 
-bai('Làm dòng Cuong chưa có Gmail: chỉ tạo 3 ngăn, không cấp quyền cho ai', () => {
+bai('Làm dòng Cuong chưa có Gmail: chỉ tạo 3 ngăn, không cấp quyền cho ai (bản 6: có họ tên thì báo điền Gmail chuẩn vào bảng, ' +
+  'chưa cấp; không họ tên thì không tạo ngăn)', () => {
   const d = giongThat();
-  const kq = loi(d, [cuong({ email: '' })], { lam: 2 });
+  const kq = loi(d, [cuong({ email: '', hoTen: HT_CUONG })], { lam: 2 });
   assert.deepStrictEqual(kq.dong[2].loi, []);
   assert.deepStrictEqual(ghiTen(d), KHOA_CUONG);
-  assert.ok(kq.dong[2].canhBao.some(s => s.includes('Chưa có Gmail')));
+  assert.strictEqual(kq.dong[2].ghiO.email, X_CUONG);
+  assert.ok(kq.dong[2].kiemLai, JSON.stringify(kq.dong[2].canhBao));
+  const d2 = giongThat();
+  const kq2 = loi(d2, [cuong({ email: '' })], { lam: 2 });
+  assert.deepStrictEqual(kq2.dong[2].loi, []);
+  assert.deepStrictEqual(ghiTen(d2), ['khoa:Cuong']);
+  assert.ok(kq2.dong[2].choHoTen);
 });
 
 bai('Làm lại lần hai: không tạo trùng, không cấp lại', () => {
@@ -518,17 +566,18 @@ bai('caiDat: trang Nhân sự + dòng Cuong có mã, trang Cài đặt (tự đ�
   assert.deepStrictEqual(th.dong(1), ['Bàn', 'Gmail thu hồi', 'Gõ lại Gmail để xác nhận', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)']);
   assert.deepStrictEqual([th.dauDong, th.an, th.getLastRow()], [1, [6], 1]);
   assert.strictEqual(t.dauDong, 1);
-  assert.deepStrictEqual(t.dong(1), COT);
+  assert.deepStrictEqual(t.dong(1).concat([t.lay(1, 7)]), COT7);
   assert.deepStrictEqual(t.an, [6]);
   assert.deepStrictEqual(t.dong(2).slice(0, 3), ['Cuong', '', ID_CUONG]);
-  assert.ok(t.lay(2, 4).startsWith('CHỜ (tự động đang tắt). Khi bật sẽ: tạo Cuong/1_DangLam; tạo Cuong/2_ChoDuyet; tạo Cuong/3_DaXong; ' +
-    'tắt quyền chia sẻ lại của người chỉnh sửa trên Cuong.'), t.lay(2, 4));
-  assert.ok(t.lay(2, 4).includes('Chưa có Gmail'));
+  // bản 6: dòng Cuong chưa có họ và tên, ô Gmail trống: không tạo ngăn, không chia sẻ; chỉ tắt chia sẻ lại (QĐ-17)
+  assert.ok(t.lay(2, 4).startsWith('CHỜ HỌ VÀ TÊN: thiếu họ và tên; nhập cột Họ và tên (hoặc gõ Gmail tay) để script tạo thư mục và chia sẻ. ' +
+    'CHỜ (tự động đang tắt). Khi bật sẽ: tắt quyền chia sẻ lại của người chỉnh sửa trên Cuong.'), t.lay(2, 4));
+  assert.ok(!t.lay(2, 4).includes('tạo Cuong/'), t.lay(2, 4));
   assert.strictEqual(Object.prototype.toString.call(t.lay(2, 5)), '[object Date]');
   assert.deepStrictEqual([cd.lay(1, 1), cd.lay(1, 2), cd.lay(2, 1), cd.lay(2, 2)], ['Tự động thực hiện', false, 'Chờ trước khi làm (phút)', 10]);
   assert.deepStrictEqual([cd.lay(3, 1), cd.lay(3, 2)], ['Duyệt phiên bản script', '']);
-  assert.ok(cd.lay(3, 3).startsWith('Phiên bản 5 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 5 vào ô B3 để duyệt. Khi duyệt và bật Tự động thực hiện, ' +
-    'script sẽ: Nhân sự dòng 2 (Cuong): tạo Cuong/1_DangLam;'), cd.lay(3, 3));
+  assert.ok(cd.lay(3, 3).startsWith('Phiên bản 6 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 6 vào ô B3 để duyệt. Khi duyệt và bật Tự động thực hiện, ' +
+    'script sẽ: Nhân sự dòng 2 (Cuong): tắt quyền chia sẻ lại của người chỉnh sửa trên Cuong'), cd.lay(3, 3));
   assert.deepStrictEqual(cd.kiemO, [[1, 2, 1]]);
   assert.deepStrictEqual(bang.kichHoat, [{ ham: 'chayDinhKy', phut: 10 }]);
   assert.strictEqual(khoa.nha, 1);
@@ -545,7 +594,8 @@ bai('caiDat chạy lại: không thêm dòng, trang, trình kích hoạt; giữ 
   assert.strictEqual(m.bang.kichHoat.length, 1);
   assert.strictEqual(m.bang.trang.length, 3);
   assert.strictEqual(m.bang.getSheetByName('Thu hồi').getLastRow(), 1);
-  assert.deepStrictEqual([m.cd.lay(1, 2), m.cd.lay(2, 2), m.cd.lay(3, 2)], [true, 5, 5]);
+  assert.deepStrictEqual([m.cd.lay(1, 2), m.cd.lay(2, 2), m.cd.lay(3, 2)], [true, 5, 6]);
+  assert.strictEqual(m.t.lay(1, 7), 'Họ và tên');
 });
 
 bai('caiDat bằng tài khoản khác: dừng, không dựng gì', () => {
@@ -588,31 +638,39 @@ bai('Ô tự động không phải dấu kiểm (chữ "TRUE", "có", 1): vẫn 
   }
 });
 
-bai('Tự động BẬT, dòng Cuong chưa Gmail: chờ đủ 10 phút rồi tạo 3 ngăn, không cấp quyền; lượt sau báo ĐỦ', () => {
+bai('Tự động BẬT, dòng Cuong chưa Gmail (có họ và tên): chờ đủ 10 phút rồi tạo 3 ngăn và tự điền Gmail, không cấp cùng lượt; ' +
+  'thêm 10 phút mới cấp; lượt sau báo ĐỦ', () => {
   const d = giongThat();
   const m = caiXong(d);
   batTuDong(m);
+  m.t.dat(2, 7, HT_CUONG);
   assert.ok(sau(m, 0).startsWith('ĐÃ NHẬN. Khoảng 10 phút nữa'), m.t.lay(2, 4));
   assert.ok(sau(m, 9).startsWith('ĐÃ NHẬN. Khoảng 1 phút nữa'), m.t.lay(2, 4));
   assert.deepStrictEqual(d.ghi, []);
   assert.ok(sau(m, 1).startsWith('ĐÃ LÀM: đã tạo Cuong/1_DangLam'), m.t.lay(2, 4));
   assert.ok(m.t.lay(2, 4).includes('đã tắt chia sẻ lại của người chỉnh sửa trên Cuong'), m.t.lay(2, 4));
+  assert.ok(m.t.lay(2, 4).includes('đã điền ' + X_CUONG), m.t.lay(2, 4));
   assert.deepStrictEqual(ghiTen(d), KHOA_CUONG);
-  assert.ok(sau(m, 10).startsWith('ĐỦ: Cuong (' + ID_CUONG + '); Cuong/1_DangLam; Cuong/2_ChoDuyet; Cuong/3_DaXong.'), m.t.lay(2, 4));
-  assert.strictEqual(d.ghi.length, 7);
+  assert.strictEqual(m.t.lay(2, 2), X_CUONG);
+  assert.ok(sau(m, 10).startsWith('ĐÃ LÀM: đã cấp quyền Người chỉnh sửa cho ' + X_CUONG + ' trên Cuong.'), m.t.lay(2, 4));
+  assert.ok(sau(m, 10).startsWith('ĐỦ: Cuong (' + ID_CUONG + '); Cuong/1_DangLam; Cuong/2_ChoDuyet; Cuong/3_DaXong'), m.t.lay(2, 4));
+  assert.deepStrictEqual(ghiTen(d), KHOA_CUONG.concat(['quyen:' + ID_CUONG + ':' + X_CUONG]));
   assert.strictEqual(m.t.lay(2, 3), ID_CUONG);
 });
 
-bai('Đưa Gmail vào danh sách: chờ 10 phút rồi cấp quyền; thư báo của Google kèm hướng dẫn thêm lối tắt', () => {
-  const d = giongThat();
+bai('Đưa Gmail vào danh sách (bàn đã đủ cấu trúc): vẫn ĐỦ trong lúc chờ 10 phút rồi cấp quyền; thư báo của Google kèm hướng dẫn thêm lối tắt', () => {
+  const d = giongV6();
   const m = caiXong(d);
   batTuDong(m, 10);
   sau(m, 0); sau(m, 10);
+  assert.deepStrictEqual(d.ghi, []);
   m.t.dat(2, 2, CUONG);
-  assert.ok(sau(m, 0).startsWith('ĐÃ NHẬN. Khoảng 10 phút nữa, nếu dòng này không đổi, sẽ: cấp quyền Người chỉnh sửa cho ' + CUONG), m.t.lay(2, 4));
-  assert.strictEqual(d.ghi.length, 7);
+  // bản 6 (QĐ-8): cấu trúc đủ thì trạng thái vẫn bắt đầu bằng ĐỦ, việc Gmail nằm trong đoạn Gmail
+  assert.ok(sau(m, 0).startsWith('ĐỦ: Cuong (' + ID_CUONG + ')'), m.t.lay(2, 4));
+  assert.ok(m.t.lay(2, 4).includes(' Gmail: khoảng 10 phút nữa, nếu dòng này không đổi, sẽ cấp quyền Người chỉnh sửa cho ' + CUONG + ' trên Cuong'), m.t.lay(2, 4));
+  assert.deepStrictEqual(d.ghi, []);
   assert.ok(sau(m, 10).startsWith('ĐÃ LÀM: đã cấp quyền Người chỉnh sửa cho ' + CUONG + ' trên Cuong.'), m.t.lay(2, 4));
-  assert.deepStrictEqual(d.ghi.slice(7), [['quyen', ID_CUONG, CUONG]]);
+  assert.deepStrictEqual(d.ghi, [['quyen', ID_CUONG, CUONG]]);
   assert.strictEqual(d.thu.length, 1);
   assert.strictEqual(d.thu[0].opt.sendNotificationEmail, true);
   assert.ok(/Thêm lối tắt/.test(d.thu[0].opt.emailMessage) && /Google Drive for desktop/.test(d.thu[0].opt.emailMessage) && /"Cuong"/.test(d.thu[0].opt.emailMessage));
@@ -725,6 +783,7 @@ bai('Dấu máy dùng hỏng hay bị sửa tay: coi như dòng mới, chờ l�
   const d = giongThat();
   const m = caiXong(d);
   batTuDong(m, 10);
+  m.t.dat(2, 2, CUONG);                                                 // bản 6: dòng có Gmail nên không vướng "CHỜ HỌ VÀ TÊN"
   m.t.dat(2, 6, '{không phải json');
   assert.ok(sau(m, 0).startsWith('ĐÃ NHẬN. Khoảng 10 phút nữa'), m.t.lay(2, 4));
   assert.deepStrictEqual(d.ghi, []);
@@ -735,6 +794,7 @@ bai('Số phút chờ sai (chữ, âm, quá 1 ngày): dùng 10 phút', () => {
     const d = giongThat();
     const m = caiXong(d);
     batTuDong(m, x);
+    m.t.dat(2, 2, CUONG);                                               // bản 6: dòng có Gmail nên không vướng "CHỜ HỌ VÀ TÊN"
     assert.ok(sau(m, 0).startsWith('ĐÃ NHẬN. Khoảng 10 phút nữa'), x + ': ' + m.t.lay(2, 4));
   }
 });
@@ -855,7 +915,7 @@ bai('Thu hồi đủ điều kiện: chờ 10 phút, gỡ đúng quyền trên C
     assert.ok(ban.moTa.includes('; nội dung: đã xác minh sha256:' + sha(d.muc.get(id).noiDung) + ';'), ban.moTa);
     assert.ok(ban.moTa.includes('; sửa lúc ' + d.muc.get(id).sua + ';'), ban.moTa);
   }
-  for (const y of ['Có thể xoá dòng này.', 'Script chỉ thấy tệp còn trong bàn lúc kiểm', 'Chỉ tài liệu không còn trên Drive', 'Tệp gốc vẫn thuộc ' + NGHI,
+  for (const y of [GIU_DONG_TH, 'Script chỉ thấy tệp còn trong bàn lúc kiểm', 'Chỉ tài liệu không còn trên Drive', 'Tệp gốc vẫn thuộc ' + NGHI,
     'công ty chỉ có bản chép']) assert.ok(ttTh(m).includes(y), y + ': ' + ttTh(m));
   assert.ok(!/bảo toàn|đã giữ đủ|toàn bộ dữ liệu/.test(ttTh(m)), ttTh(m));
   assert.strictEqual(d.ghi[0].join(':'), 'go:' + ID_CUONG + ':' + NGHI);
@@ -906,7 +966,7 @@ bai('Người xem: gỡ bằng removeViewer; quyền trên bàn khác chỉ đư
   dongTh(m, 'Cuong', NGHI, NGHI);
   sau(m, 0);
   assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người xem của ' + NGHI + ' trên Cuong; ' + NGHI +
-    ' không còn quyền trên Cuong; ' + NGHI + ' không sở hữu tệp nào còn trong Cuong lúc kiểm. Có thể xoá dòng này.'), ttTh(m));
+    ' không còn quyền trên Cuong; ' + NGHI + ' không sở hữu tệp nào còn trong Cuong lúc kiểm. ' + GIU_DONG_TH), ttTh(m));
   assert.ok(ttTh(m).includes(NGHI + ' còn quyền trên thư mục "Thanhduy"; dòng này chỉ thu hồi bàn Cuong.'), ttTh(m));
   assert.strictEqual(d.quyenCua(d.muc.get(ID_CUONG), NGHI), 'NONE');
   assert.strictEqual(d.muc.get('id-thanhduy').quyen[NGHI], 'EDIT');
@@ -987,7 +1047,8 @@ bai('Kiểm nội dung theo loại tệp: tệp thường so SHA-256, Google Tra
   assert.ok(t.includes('(3 tệp đã xác minh nội dung, 2 tệp chưa xác minh)'), t);
   assert.ok(t.includes('3/5 tệp ' + NGHI + ' còn sở hữu trong Cuong lúc kiểm có bản chép đã xác minh nội dung'), t);
   assert.ok(t.includes('"Bien ban" (Google Tài liệu, script không đọc được nội dung để so)') && t.includes('"Video kho.mp4" (tệp lớn hơn 50 MB)'), t);
-  assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('Có thể xoá dòng này') && t.includes('mở so với tệp gốc trước khi xoá dòng'), t);
+  assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('Có thể xoá dòng này') &&
+    t.includes('mở so với tệp gốc trước khi coi là đã chép đủ. ' + GIU_DONG_TH), t);
   const ban = (id) => [...d.muc.values()].find(x => x.moTa.startsWith('Bản lưu của tệp ' + id + ' '));
   assert.ok(ban('tep-banggia-0001').moTa.includes('; nội dung: đã xác minh bang:'), ban('tep-banggia-0001').moTa);
   assert.ok(ban('tep-bienban-0001').moTa.includes('; nội dung: chưa xác minh (Google Tài liệu'), ban('tep-bienban-0001').moTa);
@@ -1030,24 +1091,24 @@ bai('Phiên bản mới chưa duyệt: tự động bật vẫn không ghi gì l
   m.cd.dat(1, 2, true); m.cd.dat(2, 2, 0);                              // bật tự động, không chờ, nhưng không duyệt
   m.t.dat(3, 1, 'BanMoi'); m.t.dat(3, 2, 'moi@gmail.com');
   dongTh(m, 'Cuong', NGHI, NGHI);
-  for (const x of ['', 3, '3', 'có', true, 4, '4', '05', 5.5]) {
+  for (const x of ['', 3, '3', 'có', true, 5, '5', '06', 6.5]) {
     m.cd.dat(3, 2, x);
     sau(m, 30);
     assert.deepStrictEqual(d.ghi, [], String(x));
-    assert.ok(m.t.lay(3, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 5 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: tạo thư mục BanMoi'),
+    assert.ok(m.t.lay(3, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 6 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: tạo thư mục BanMoi'),
       m.t.lay(3, 4));
-    assert.ok(ttTh(m).startsWith('CHỜ DUYỆT PHIÊN BẢN 5') && ttTh(m).includes('gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m));
+    assert.ok(ttTh(m).startsWith('CHỜ DUYỆT PHIÊN BẢN 6') && ttTh(m).includes('gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m));
     const c3 = m.cd.lay(3, 3);
-    assert.ok(c3.startsWith('Phiên bản 5 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 5 vào ô B3 để duyệt. Khi duyệt, script sẽ: '), c3);
+    assert.ok(c3.startsWith('Phiên bản 6 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 6 vào ô B3 để duyệt. Khi duyệt, script sẽ: '), c3);
     for (const y of ['Nhân sự dòng 3 (BanMoi): tạo thư mục BanMoi', 'cấp quyền Người chỉnh sửa cho moi@gmail.com',
       'Thu hồi dòng 2 (Cuong, ' + NGHI + '): gỡ quyền Người chỉnh sửa', 'chép 2 tệp']) assert.ok(c3.includes(y), y + ': ' + c3);
   }
   assert.strictEqual(d.anh(), truoc);
-  m.cd.dat(3, 2, ' 5 ');                                                 // gõ đúng số phiên bản: lượt kế làm
+  m.cd.dat(3, 2, ' 6 ');                                                 // gõ đúng số phiên bản: lượt kế làm
   sau(m, 10);
   assert.ok(m.t.lay(3, 4).startsWith('ĐÃ LÀM: đã tạo BanMoi'), m.t.lay(3, 4));
   assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ'), ttTh(m));
-  assert.ok(m.cd.lay(3, 3).startsWith('Đã duyệt phiên bản 5.'), m.cd.lay(3, 3));
+  assert.ok(m.cd.lay(3, 3).startsWith('Đã duyệt phiên bản 6.'), m.cd.lay(3, 3));
 });
 
 bai('Nâng từ bản cũ (Cài đặt chỉ có hai dòng, tự động đang bật): lượt đầu của bản mới thêm dòng duyệt, ô B3 để trống, không ghi gì lên Drive', () => {
@@ -1060,7 +1121,8 @@ bai('Nâng từ bản cũ (Cài đặt chỉ có hai dòng, tự động đang b
   cd.getRange(1, 1, 2, 3).setValues([['Tự động thực hiện', true, 'cũ'], ['Chờ trước khi làm (phút)', 0, 'cũ']]);
   m.ctx.chayDinhKy(); m.gio.bay += 3600000; m.ctx.chayDinhKy();
   assert.deepStrictEqual([cd.lay(3, 1), cd.lay(3, 2)], ['Duyệt phiên bản script', '']);
-  assert.ok(t.lay(2, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 5'), t.lay(2, 4));
+  assert.ok(t.lay(2, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 6'), t.lay(2, 4));
+  assert.strictEqual(t.lay(1, 7), '', 'chưa duyệt bản 6: không ghi tiêu đề G1');
   assert.deepStrictEqual(d.ghi, []);
   assert.strictEqual(d.anh(), truoc);
 });
@@ -1219,6 +1281,834 @@ bai('C1: tệp gốc có bản chép mang dấu thì mọi mô tả không dấu
   assert.ok(ttTh(m4).includes('còn 1 bản chép của tệp nay không còn trong bàn'), '(iv): ' + ttTh(m4));
 });
 
+// ---------- bản 6: Gmail chuẩn bls.<họ và tên>@gmail.com (spec 018, contracts/apps-script-v6.md) ----------
+function caiV6(sua, o) { const d = giongV6(sua); const m = caiXong(d, o); m.d = d; return m; }
+function bat6(m, phut) { m.cd.dat(1, 2, true); m.cd.dat(2, 2, phut || 0); m.cd.dat(3, 2, 6); }
+function dongNs(m, h, ban, email, ma, hoTen) { m.t.dat(h, 1, ban); m.t.dat(h, 2, email); m.t.dat(h, 3, ma); m.t.dat(h, 7, hoTen); }
+function tt(m, h) { return m.t.lay(h, 4); }
+function dauNs(m, h) { return JSON.parse(m.t.lay(h, 6)); }
+function chay(m, phut) { m.gio.bay += phut * 60000; m.ctx.chayDinhKy(); }
+// Bảng như bản 5 đang chạy (sáu tiêu đề, chưa chạy caiDat bản 6): dong = các dòng [bàn, Gmail, mã, , , , họ tên]; cai = [tự động, phút chờ, B3].
+function bang6(d, dong, cai) {
+  const bang = new BangGia();
+  const t = bang.trang[0];
+  t.setName('Nhân sự'); t.getRange(1, 1, 1, 6).setValues([COT]);
+  dong.forEach((r, i) => r.forEach((v, j) => { if (v !== '') t.dat(i + 2, j + 1, v); }));
+  const cd = bang.insertSheet('Cài đặt');
+  cd.getRange(1, 1, 3, 3).setValues([['Tự động thực hiện', cai[0], ''], ['Chờ trước khi làm (phút)', cai[1], ''], ['Duyệt phiên bản script', cai[2], '']]);
+  const m = moi(d, { bang });
+  Object.assign(m, { t, cd, d });
+  return m;
+}
+function xuat(ca, m) {
+  for (let h = 2; h <= m.t.getLastRow(); h++) {
+    const ban = m.t.lay(h, 1);
+    if (ban) XUAT.push({ ca, ban, maThuMuc: m.t.lay(h, 3), trangThai: m.t.lay(h, 4), duCauTruc: duCT(m.d, ban, m.t.lay(h, 3)) });
+  }
+}
+const dienKh = (x, ban) => 'điền ' + x + ' (Gmail tự điền theo họ và tên), sau đó cấp quyền Người chỉnh sửa cho ' + x + ' trên ' + ban;
+const CHO_HT = 'CHỜ HỌ VÀ TÊN: thiếu họ và tên; nhập cột Họ và tên (hoặc gõ Gmail tay) để script tạo thư mục và chia sẻ.';
+// Câu giữ dòng Thu hồi từ bản 6 (contracts/apps-script-v6.md mục 8), thay câu "Có thể xoá dòng này." của bản 5.
+const GIU_DONG_TH = 'Giữ dòng này: từ bản 6 script dựa vào dòng Thu hồi để không tự điền lại Gmail này cho người mới trùng họ và tên.';
+const COT_G_KHAC = 'cột G không phải Họ và tên; script không tự điền Gmail cho dòng nào. Đổi tiêu đề G1 thành "Họ và tên" hay để trống cả cột G';
+
+bai('Bản 6: gmailChuan_, gmailRutGon_ đúng bộ mẫu chung tests/mau-gmail-chuan.json; hằng tiền tố và hạn CHỜ GMAIL', () => {
+  const { ctx } = moi(giongThat());
+  assert.strictEqual(typeof ctx.gmailChuan_, 'function', 'chưa có gmailChuan_');
+  assert.ok(MAU.gmail.length >= 24 && MAU.so_sanh.length >= 8);
+  for (const x of MAU.gmail) assert.strictEqual(ctx.gmailChuan_(x.ho_ten), x.gmail, x.vi_sao + ': ' + JSON.stringify(x.ho_ten));
+  for (const x of MAU.so_sanh) assert.strictEqual(ctx.gmailRutGon_(x.a) === ctx.gmailRutGon_(x.b), x.bang, x.a + ' / ' + x.b);
+  assert.strictEqual(ctx.TIEN_TO_GMAIL_, 'bls.');
+  assert.strictEqual(ctx.HAN_CHO_GMAIL_GIO_, 72);
+  assert.strictEqual(ctx.CAU_HINH.phienBan, 6);
+});
+
+bai('Bản 6: cột Dấu đọc được dấu bản 5, bỏ trường sai kiểu, cắt lời Google ở 300 ký tự, giữ dấu xong của trang Thu hồi', () => {
+  const { ctx } = moi(giongThat());
+  const doc = (x) => JSON.parse(JSON.stringify(ctx.docDau_(JSON.stringify(x))));
+  assert.deepStrictEqual(doc({ fp: 'a', luc: 1 }), { fp: 'a', luc: 1 });
+  assert.deepStrictEqual(doc({ fp: 'a', luc: 1, cap: 'sai', dien: { gmail: 1, hoTen: 'x' }, cho: 'x', loiCuoi: 'y'.repeat(400), la: 1, xong: true }),
+    { fp: 'a', luc: 1, loiCuoi: 'y'.repeat(300), xong: true });
+  assert.deepStrictEqual(doc({ fp: 'a', luc: 1, cap: ['a@gmail.com'], dien: { gmail: X_DUY, hoTen: HT_DUY }, cho: 5 }),
+    { fp: 'a', luc: 1, cap: ['a@gmail.com'], dien: { gmail: X_DUY, hoTen: HT_DUY }, cho: 5 });
+  assert.strictEqual(ctx.docDau_(JSON.stringify({ fp: 'a', luc: 1, cap: ['a', 2] })).cap, undefined);
+});
+
+bai('Bản 6 ca 0: caiDat thêm G1 "Họ và tên" khi sáu tiêu đề cũ đúng và cả cột G trống, không đổi dữ liệu; lượt định kỳ chỉ thêm khi bật và B3 = 6 ' +
+  '(không cần dòng đứng yên); tắt hay chưa duyệt thì không thêm, C3 kể việc thêm', () => {
+  const m = bang6(giongV6(), [['Cuong', '', ID_CUONG]], [false, 10, '']);
+  m.ctx.caiDat();
+  assert.deepStrictEqual(m.t.dong(1).concat([m.t.lay(1, 7)]), COT7);
+  assert.deepStrictEqual(m.t.dong(2).slice(0, 3), ['Cuong', '', ID_CUONG]);
+  XUAT.push({ tieuDe: m.t.dong(1).concat([m.t.lay(1, 7)]) });
+  const m2 = caiV6();                                                   // bảng mới tinh
+  assert.deepStrictEqual(m2.t.dong(1).concat([m2.t.lay(1, 7)]), COT7);
+  XUAT.push({ tieuDe: m2.t.dong(1).concat([m2.t.lay(1, 7)]) });
+  for (const cai of [[false, 0, 6], [true, 0, 5], [true, 0, '']]) {
+    const m3 = bang6(giongV6(), [['Cuong', '', ID_CUONG]], cai);
+    m3.ctx.chayDinhKy();
+    assert.strictEqual(m3.t.lay(1, 7), '', JSON.stringify(cai));
+    if (cai[2] !== 6) assert.ok(m3.cd.lay(3, 3).includes('Nhân sự: thêm tiêu đề "Họ và tên" vào ô G1'), m3.cd.lay(3, 3));
+    assert.deepStrictEqual(m3.d.ghi, []);
+  }
+  const m4 = bang6(giongV6(), [['Cuong', '', ID_CUONG]], [true, 10, 6]);
+  m4.ctx.chayDinhKy();
+  assert.strictEqual(m4.t.lay(1, 7), 'Họ và tên');
+  assert.deepStrictEqual(m4.t.dong(1), COT);
+  XUAT.push({ tieuDe: m4.t.dong(1).concat([m4.t.lay(1, 7)]) });
+});
+
+bai('Bản 6: trang Nhân sự chỉ có 6 cột (không có cột G) mà tự động tắt hay chưa duyệt bản 6: lượt chạy không hỏng, không thêm cột, không ghi G1; ' +
+  'mọi dòng coi như thiếu họ tên (không tạo ngăn, không chia sẻ); C3 kể việc thêm tiêu đề', () => {
+  for (const cai of [[false, 0, 6], [true, 0, 5], [true, 0, '']]) {
+    const d = giongThat();                                              // Cuong, Thanhduy chưa có ngăn
+    const m = bang6(d, [['Cuong', '', ID_CUONG], ['Thanhduy', '', 'id-thanhduy']], cai);
+    m.t.cot = 6;
+    chay(m, 0); chay(m, 30);
+    assert.strictEqual(m.t.getMaxColumns(), 6, JSON.stringify(cai));
+    assert.deepStrictEqual(m.t.themCot, []);
+    assert.deepStrictEqual(m.t.dong(1), COT);
+    for (const h of [2, 3]) assert.ok(tt(m, h).startsWith(CHO_HT), JSON.stringify(cai) + ': ' + tt(m, h));
+    assert.deepStrictEqual(d.ghi, []);
+    if (cai[2] !== 6) assert.ok(m.cd.lay(3, 3).includes('Nhân sự: thêm tiêu đề "Họ và tên" vào ô G1'), m.cd.lay(3, 3));
+  }
+  const d = giongThat();                                                // tự động bật, đã duyệt, nhưng bảng chia sẻ cho người khác: cũng không thêm cột
+  d.muc.get(ID_BANG).quyen['nguoila@gmail.com'] = 'EDIT';
+  const m = bang6(d, [['Cuong', '', ID_CUONG]], [true, 0, 6]);
+  m.t.cot = 6;
+  chay(m, 0);
+  assert.strictEqual(m.t.getMaxColumns(), 6);
+  assert.deepStrictEqual(d.ghi, []);
+});
+
+bai('Bản 6: trang Nhân sự chỉ có 6 cột, lượt đã duyệt (tự động bật, B3 = 6): thêm đúng một cột sau cột F rồi ghi G1, không đổi dữ liệu sáu cột; ' +
+  'caiDat cũng vậy; lượt sau đọc được họ tên', () => {
+  const m = bang6(giongV6(), [['Cuong', '', ID_CUONG], ['Thanhduy', '', 'id-thanhduy']], [true, 10, 6]);
+  m.t.cot = 6;
+  chay(m, 0);
+  assert.deepStrictEqual(m.t.themCot, [[6, 1]]);
+  assert.strictEqual(m.t.getMaxColumns(), 7);
+  assert.deepStrictEqual(m.t.dong(1).concat([m.t.lay(1, 7)]), COT7);
+  assert.deepStrictEqual(m.t.dong(2).slice(0, 3), ['Cuong', '', ID_CUONG]);
+  assert.deepStrictEqual(m.t.dong(3).slice(0, 3), ['Thanhduy', '', 'id-thanhduy']);
+  assert.deepStrictEqual(m.d.ghi, []);
+  m.t.dat(3, 7, HT_DUY);
+  chay(m, 0);
+  assert.ok(tt(m, 3).includes(dienKh(X_DUY, 'Thanhduy')), tt(m, 3));
+  XUAT.push({ tieuDe: m.t.dong(1).concat([m.t.lay(1, 7)]) });
+
+  const m2 = bang6(giongV6(), [['Cuong', '', ID_CUONG]], [false, 10, '']);
+  m2.t.cot = 6;
+  m2.ctx.caiDat();
+  assert.deepStrictEqual(m2.t.themCot, [[6, 1]]);
+  assert.deepStrictEqual(m2.t.dong(1).concat([m2.t.lay(1, 7)]), COT7);
+  assert.deepStrictEqual(m2.t.dong(2).slice(0, 3), ['Cuong', '', ID_CUONG]);
+});
+
+bai('Bản 6 ca 0a: G1 là chữ khác hay G1 trống mà cột G có chữ: không ghi G1 (cả caiDat), không tự điền dòng nào, mọi dòng coi như thiếu ' +
+  'họ tên; Lưu ý và C3 nói cột G không phải Họ và tên', () => {
+  for (const g1 of ['Ghi chú', '']) {
+    const m = bang6(giongV6(), [['Cuong', '', ID_CUONG, '', '', '', HT_CUONG], ['Thanhduy', '', 'id-thanhduy', '', '', '', HT_DUY]], [true, 0, 6]);
+    if (g1) m.t.dat(1, 7, g1);
+    m.ctx.caiDat();
+    chay(m, 10); chay(m, 10);
+    assert.strictEqual(m.t.lay(1, 7), g1);
+    assert.deepStrictEqual([m.t.lay(2, 2), m.t.lay(3, 2)], ['', ''], 'không tự điền');
+    for (const h of [2, 3]) {
+      assert.ok(tt(m, h).startsWith('ĐỦ: ') && tt(m, h).includes('Gmail: Thiếu họ và tên') && tt(m, h).includes(COT_G_KHAC), g1 + ': ' + tt(m, h));
+    }
+    assert.ok(m.cd.lay(3, 3).includes(COT_G_KHAC), m.cd.lay(3, 3));
+    assert.deepStrictEqual(m.d.ghi, []);
+  }
+});
+
+bai('Bản 6 ca 1-3, 5-8: Thanhduy (họ tên, thư mục đủ ngăn, ô mã và ô Gmail trống): lượt đầu chưa ghi gì, kế hoạch kể ghi mã, điền và cấp; ' +
+  'đứng yên đủ thì ghi mã và điền, không cấp cùng lượt; thêm một thời gian chờ thì cấp; Cuong thiếu họ tên vẫn ĐỦ', () => {
+  const m = caiV6(), d = m.d;
+  bat6(m, 10);
+  dongNs(m, 3, 'Thanhduy', '', '', HT_DUY);
+  chay(m, 0);
+  assert.deepStrictEqual(d.ghi, []);
+  assert.deepStrictEqual([m.t.lay(3, 2), m.t.lay(3, 3)], ['', '']);
+  assert.ok(tt(m, 3).startsWith('ĐÃ NHẬN. Khoảng 10 phút nữa, nếu dòng này không đổi, sẽ: ghi mã id-thanhduy vào bảng; ' + dienKh(X_DUY, 'Thanhduy') + '.'), tt(m, 3));
+  xuat('ca2-luot-dau', m);
+  chay(m, 10);
+  assert.deepStrictEqual([m.t.lay(3, 2), m.t.lay(3, 3)], [X_DUY, 'id-thanhduy']);
+  assert.deepStrictEqual(d.ghi, [], 'không cấp quyền cùng lượt điền');
+  assert.ok(tt(m, 3).startsWith('ĐÃ LÀM: đã ghi mã id-thanhduy vào bảng; đã điền ' + X_DUY), tt(m, 3));
+  assert.ok(tt(m, 3).includes(' Gmail: đã điền ' + X_DUY + ' (Gmail tự điền theo họ và tên); khoảng 10 phút nữa, nếu dòng này không đổi, sẽ cấp quyền ' +
+    'Người chỉnh sửa cho ' + X_DUY + ' trên Thanhduy.'), tt(m, 3));
+  assert.deepStrictEqual(dauNs(m, 3).dien, { gmail: X_DUY, hoTen: HT_DUY });
+  xuat('ca3-da-dien', m);
+  chay(m, 5);
+  assert.deepStrictEqual(d.ghi, []);
+  assert.ok(tt(m, 3).startsWith('ĐỦ: Thanhduy (id-thanhduy)') &&
+    tt(m, 3).includes(' Gmail: khoảng 5 phút nữa, nếu dòng này không đổi, sẽ cấp quyền Người chỉnh sửa cho ' + X_DUY + ' trên Thanhduy'), tt(m, 3));
+  xuat('ca7-cho-cap', m);
+  chay(m, 5);
+  assert.deepStrictEqual(d.ghi, [['quyen', 'id-thanhduy', X_DUY]]);
+  assert.ok(tt(m, 3).startsWith('ĐÃ LÀM: đã cấp quyền Người chỉnh sửa cho ' + X_DUY + ' trên Thanhduy.') &&
+    tt(m, 3).includes(' Gmail: ' + X_DUY + ' đã có quyền Người chỉnh sửa trên Thanhduy.') && !tt(m, 3).includes('không theo dạng'), tt(m, 3));
+  // bản 7 (QĐ-31, R3): cap lưu Gmail dạng ô B, không còn dạng rút gọn; chỉ nhận đúng một dạng nên chặt như cũ
+  assert.deepStrictEqual(dauNs(m, 3).cap, [X_DUY]);
+  xuat('ca8-da-cap', m);
+  chay(m, 10);
+  assert.ok(tt(m, 3).startsWith('ĐỦ: Thanhduy (id-thanhduy)'), tt(m, 3));
+  assert.strictEqual(d.ghi.length, 1);
+  assert.ok(tt(m, 2).startsWith('ĐỦ: Cuong (' + ID_CUONG + ')') && tt(m, 2).includes(' Gmail: Thiếu họ và tên; nhập cột Họ và tên để script tự điền Gmail.'), tt(m, 2));
+  xuat('ca3-thieu-ho-ten', m);
+});
+
+bai('Bản 6 ca 4 và B1: tự động tắt hay chưa duyệt bản 6 thì không ghi ô Gmail, ô mã hay Drive; Trạng thái, Lúc kiểm, Dấu vẫn ghi mỗi lượt; ' +
+  'trạng thái và C3 kể cả việc điền lẫn việc cấp', () => {
+  for (const cai of [[false, 0, 6], [true, 0, 5], [true, 0, '']]) {
+    const m = bang6(giongV6(), [['Cuong', '', ID_CUONG, '', '', '', HT_CUONG], ['Thanhduy', '', '', '', '', '', HT_DUY]], cai);
+    m.t.dat(1, 7, 'Họ và tên');
+    const dau = [];
+    for (let i = 0; i < 3; i++) { chay(m, 30); dau.push(m.t.lay(3, 5)); }
+    assert.deepStrictEqual(m.d.ghi, [], JSON.stringify(cai));
+    assert.deepStrictEqual([m.t.lay(2, 2), m.t.lay(3, 2), m.t.lay(3, 3)], ['', '', ''], JSON.stringify(cai));
+    for (const h of [2, 3]) {
+      assert.strictEqual(Object.prototype.toString.call(m.t.lay(h, 5)), '[object Date]');
+      assert.strictEqual(typeof dauNs(m, h).fp, 'string');
+    }
+    assert.strictEqual(new Set(dau.map(x => x.getTime())).size, 3, 'Lúc kiểm ghi mỗi lượt');
+    assert.ok(tt(m, 3).startsWith(cai[0] ? 'CHỜ DUYỆT PHIÊN BẢN 6' : 'CHỜ (tự động đang tắt)') && tt(m, 3).includes('ghi mã id-thanhduy vào bảng; ' + dienKh(X_DUY, 'Thanhduy')), tt(m, 3));
+    assert.ok(tt(m, 2).startsWith('ĐỦ: Cuong (' + ID_CUONG + ')') && tt(m, 2).includes(' Gmail: ') && tt(m, 2).includes(dienKh(X_CUONG, 'Cuong')), tt(m, 2));
+    if (cai[2] !== 6) {
+      const c3 = m.cd.lay(3, 3);
+      assert.ok(c3.startsWith('Phiên bản 6 chưa được duyệt') && c3.includes(dienKh(X_DUY, 'Thanhduy')) && c3.includes(dienKh(X_CUONG, 'Cuong')), c3);
+    }
+    xuat('ca4-tat-chua-duyet', m);
+  }
+});
+
+bai('Bản 6 ca 2: thiếu họ và tên, ô Gmail trống, chưa đủ cấu trúc: CHỜ HỌ VÀ TÊN; không tạo thư mục hay ngăn, không chia sẻ; vẫn ghi mã ' +
+  'và tắt chia sẻ lại', () => {
+  const d = giongThat();                                                // Cuong, Thanhduy: chưa có ngăn, chưa tắt chia sẻ lại
+  const m = caiXong(d); m.d = d;
+  bat6(m, 0);
+  dongNs(m, 3, 'Thanhduy', '', '', '');
+  dongNs(m, 4, 'BanMoi', '', '', '');
+  chay(m, 0); chay(m, 10);
+  assert.ok(tt(m, 4).startsWith(CHO_HT), tt(m, 4));
+  assert.deepStrictEqual(d.conTen(ID_01, 'BanMoi'), []);
+  assert.ok(tt(m, 3).startsWith(CHO_HT), tt(m, 3));
+  assert.strictEqual(m.t.lay(3, 3), 'id-thanhduy', 'vẫn ghi mã');
+  assert.deepStrictEqual(ghiTen(d).sort(), ['khoa:Cuong', 'khoa:Thanhduy']);
+  for (const id of [ID_CUONG, 'id-thanhduy']) for (const n of NGAN) assert.deepStrictEqual(d.conTen(id, n), [], n);
+  xuat('ca2-cho-ho-ten', m);
+});
+
+bai('Bản 6 ca 4, 11: thiếu họ tên mà Gmail gõ tay thì làm như bản 5 kèm lưu ý; Gmail khác dạng: ô không đổi, lưu ý, vẫn cấp', () => {
+  const m = caiV6();
+  bat6(m, 0);
+  m.t.dat(2, 2, CUONG);
+  dongNs(m, 3, 'Thanhduy', 'nguyenvana@gmail.com', 'id-thanhduy', HT_DUY);
+  chay(m, 0);
+  assert.ok(tt(m, 2).startsWith('ĐÃ LÀM: đã cấp quyền Người chỉnh sửa cho ' + CUONG + ' trên Cuong.') && tt(m, 2).includes('Lưu ý: ') &&
+    tt(m, 2).includes('Thiếu họ và tên'), tt(m, 2));
+  assert.strictEqual(m.t.lay(3, 2), 'nguyenvana@gmail.com');
+  assert.ok(tt(m, 3).startsWith('ĐÃ LÀM: đã cấp quyền Người chỉnh sửa cho nguyenvana@gmail.com trên Thanhduy.') &&
+    tt(m, 3).includes('Gmail không theo dạng bls.<họ và tên>@gmail.com'), tt(m, 3));
+  assert.deepStrictEqual(ghiTen(m.d).sort(), ['quyen:' + ID_CUONG + ':' + CUONG, 'quyen:id-thanhduy:nguyenvana@gmail.com'].sort());
+  xuat('ca11-khac-dang', m);
+});
+
+bai('Bản 6 ca 9, 10, 11a: Google từ chối Gmail chuẩn (kể cả viết hoa, khác dấu chấm): ĐỦ kèm CHỜ GMAIL, mốc lần đầu, lượt sau thử lại; quá 72 giờ ' +
+  'thành LỖI GMAIL, thôi thử; dòng đổi thì xoá mốc', () => {
+  for (const o of [X_DUY, 'BLSNguyenThanhDuy@gmail.com', 'b.l.s.nguyenthanhduy@gmail.com']) {
+    const m = caiV6(), d = m.d, e = o.toLowerCase();
+    bat6(m, 0);
+    dongNs(m, 3, 'Thanhduy', o, 'id-thanhduy', HT_DUY);
+    d.khongCoTaiKhoan.add(e);
+    chay(m, 0);
+    const t1 = tt(m, 3), luc1 = m.gio.bay;
+    assert.ok(t1.startsWith('ĐỦ: Thanhduy (id-thanhduy)'), o + ': ' + t1);
+    assert.ok(t1.includes(' Gmail: CHỜ GMAIL: Google chưa cho cấp quyền cho ' + e + ' (thường do Gmail này chưa được tạo). Lời Google: Invalid argument: ' + e), t1);
+    assert.ok(!t1.includes('không theo dạng'), t1);
+    assert.strictEqual(m.t.lay(3, 2), o, 'ô giữ nguyên');
+    assert.strictEqual(dauNs(m, 3).cho, luc1);
+    assert.strictEqual(dauNs(m, 3).loiCuoi, 'Invalid argument: ' + e);
+    xuat('ca9-cho-gmail', m);
+    const n = d.thuCap;
+    chay(m, 60);
+    assert.strictEqual(d.thuCap, n + 1, 'lượt sau thử lại');
+    assert.strictEqual(dauNs(m, 3).cho, luc1, 'giữ mốc lần đầu');
+    chay(m, 72 * 60 - 60);                                              // đúng 72 giờ: vẫn thử
+    assert.strictEqual(d.thuCap, n + 2);
+    chay(m, 1);                                                         // quá 72 giờ
+    assert.strictEqual(d.thuCap, n + 2, 'quá hạn thì thôi thử');
+    const t2 = tt(m, 3);
+    assert.ok(t2.startsWith('ĐỦ: Thanhduy (id-thanhduy)') && t2.includes(' Gmail: LỖI GMAIL: quá 72 giờ Google vẫn chưa cho cấp quyền cho ' + e +
+      '; script thôi tự thử cho tới khi dòng này đổi. Lời Google lần cuối: Invalid argument: ' + e), t2);
+    xuat('ca10-loi-gmail-han', m);
+    d.khongCoTaiKhoan.clear();
+    chay(m, 60);
+    assert.strictEqual(d.thuCap, n + 2, 'không thử tới khi dòng đổi');
+    assert.deepStrictEqual(d.ghi, []);
+    m.t.dat(3, 2, '');                                                  // dòng đổi: xoá ô (chưa từng cấp) thì được điền lại, mốc bị xoá
+    chay(m, 0);
+    assert.strictEqual(m.t.lay(3, 2), X_DUY);
+    assert.strictEqual(dauNs(m, 3).cho, undefined);
+    chay(m, 0);
+    assert.deepStrictEqual(d.ghi, [['quyen', 'id-thanhduy', X_DUY]]);
+  }
+});
+
+bai('Bản 6 ca 11 sửa (F1): Gmail khác dạng bị Google từ chối: dòng đủ cấu trúc vẫn ĐỦ kèm "Gmail: LỖI GMAIL: Google không cho cấp quyền"; ' +
+  'dòng chưa đủ cấu trúc LỖI như bản 5', () => {
+  const m = caiV6();
+  bat6(m, 0);
+  dongNs(m, 3, 'Thanhduy', 'nguyenvana@gmail.com', 'id-thanhduy', HT_DUY);
+  m.d.khongCoTaiKhoan.add('nguyenvana@gmail.com');
+  chay(m, 0);
+  const t = tt(m, 3);
+  assert.ok(t.startsWith('ĐỦ: Thanhduy (id-thanhduy)'), t);
+  assert.ok(t.includes(' Gmail: LỖI GMAIL: Google không cho cấp quyền cho nguyenvana@gmail.com. Lời Google: Invalid argument: nguyenvana@gmail.com'), t);
+  assert.ok(t.includes('Gmail không theo dạng bls.<họ và tên>@gmail.com'), t);
+  assert.strictEqual(m.t.lay(3, 2), 'nguyenvana@gmail.com');
+  xuat('ca11-khac-dang-bi-tu-choi', m);
+  const d2 = giongThat();
+  const m2 = caiXong(d2);
+  bat6(m2, 0);
+  dongNs(m2, 3, 'Thanhduy', 'nguyenvana@gmail.com', 'id-thanhduy', HT_DUY);
+  d2.khongCoTaiKhoan.add('nguyenvana@gmail.com');
+  chay(m2, 0);
+  assert.ok(tt(m2, 3).startsWith('LỖI: Dừng giữa chừng: Invalid argument: nguyenvana@gmail.com'), tt(m2, 3));
+});
+
+bai('Bản 6 ca 12, 13, 17: không tự điền Gmail đang ở trang Thu hồi hay đã từng cấp rồi bị xoá (kể cả thời gian chờ 0), không cấp lại, không gỡ; ' +
+  'Gmail tự điền chưa từng cấp mà bị xoá thì được điền lại; trang Thu hồi đọc không được thì không tự điền', () => {
+  const m = caiV6();
+  bat6(m, 0);
+  dongTh(Object.assign(m, { th: m.bang.getSheetByName('Thu hồi') }), 'Thanhduy', 'blsnguyenthanhduy@gmail.com', '');
+  dongNs(m, 3, 'Thanhduy', '', 'id-thanhduy', HT_DUY);
+  chay(m, 0); chay(m, 10);
+  assert.strictEqual(m.t.lay(3, 2), '');
+  assert.ok(tt(m, 3).startsWith('ĐỦ: ') && tt(m, 3).includes(' Gmail: không tự điền: ' + X_DUY + ' đang ở trang Thu hồi; gõ Gmail tay nếu muốn cấp lại'), tt(m, 3));
+  assert.deepStrictEqual(m.d.ghi, []);
+
+  const m2 = caiV6();
+  bat6(m2, 0);
+  m2.bang.getSheetByName('Thu hồi').dat(1, 1, 'Cột khác');
+  dongNs(m2, 3, 'Thanhduy', '', 'id-thanhduy', HT_DUY);
+  chay(m2, 0); chay(m2, 10);
+  assert.strictEqual(m2.t.lay(3, 2), '', 'trang Thu hồi không đọc được: không tự điền');
+
+  const m3 = caiV6();
+  bat6(m3, 0);
+  dongNs(m3, 3, 'Thanhduy', '', 'id-thanhduy', HT_DUY);
+  chay(m3, 0);
+  assert.strictEqual(m3.t.lay(3, 2), X_DUY);
+  m3.t.dat(3, 2, ''); chay(m3, 0);                                    // ca 17: chưa từng cấp thì điền lại
+  assert.strictEqual(m3.t.lay(3, 2), X_DUY);
+  chay(m3, 0);
+  assert.deepStrictEqual(m3.d.ghi, [['quyen', 'id-thanhduy', X_DUY]]);
+  m3.t.dat(3, 2, '');                                                   // ca 13: xoá sau khi cấp = thu hồi
+  chay(m3, 0); chay(m3, 10);
+  assert.strictEqual(m3.t.lay(3, 2), '');
+  assert.ok(tt(m3, 3).startsWith('ĐỦ: ') && tt(m3, 3).includes(' Gmail: không tự điền: dòng này đã từng cấp quyền cho ' + X_DUY +
+    ' rồi bị xoá Gmail (coi như thu hồi); gõ Gmail tay nếu muốn cấp lại'), tt(m3, 3));
+  assert.strictEqual(m3.d.ghi.length, 1, 'không gỡ, không cấp lại');
+  // bản 7 (QĐ-31, R3): cap lưu Gmail dạng ô B, không còn dạng rút gọn; chỉ nhận đúng một dạng nên chặt như cũ
+  assert.deepStrictEqual(dauNs(m3, 3).cap, [X_DUY]);
+});
+
+bai('Bản 6 ca 14, 15: trùng họ tên thì chỉ dòng trên được tự điền; Gmail chuẩn trùng Gmail gõ tay ở dòng khác thì không điền; họ tên không ' +
+  'tạo được Gmail chuẩn thì lưu ý; các dòng đó vẫn được tạo bàn như dòng thiếu Gmail của bản 5', () => {
+  const m = caiV6();
+  bat6(m, 0);
+  dongNs(m, 3, 'BanA', '', '', 'Nguyễn Văn An');
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  dongNs(m, 5, 'BanC', '', '', 'Ab');
+  chay(m, 0);
+  assert.strictEqual(m.t.lay(3, 2), 'bls.nguyenvanan@gmail.com');
+  assert.strictEqual(m.t.lay(4, 2), '');
+  assert.ok(tt(m, 4).includes('trùng họ tên với dòng 3, nhập Gmail tay'), tt(m, 4));
+  assert.strictEqual(m.t.lay(5, 2), '');
+  assert.ok(tt(m, 5).includes('họ và tên không tạo được Gmail chuẩn; gõ Gmail tay'), tt(m, 5));
+  for (const b of ['BanA', 'BanB', 'BanC']) assert.strictEqual(m.d.conTen(ID_01, b).length, 1, b);
+  assert.deepStrictEqual(m.d.ghi.filter(g => g[0] === 'quyen'), []);
+
+  const m2 = caiV6();
+  bat6(m2, 0);
+  dongNs(m2, 3, 'BanA', '', '', 'Nguyễn Văn An');
+  dongNs(m2, 4, 'BanB', 'blsnguyenvanan@gmail.com', '', '');
+  chay(m2, 0);
+  assert.strictEqual(m2.t.lay(3, 2), '');
+  assert.ok(tt(m2, 3).includes('trùng họ tên với dòng 4, nhập Gmail tay'), tt(m2, 3));
+
+  // review PR-2 P1: dòng trên cùng họ tên đã gõ tay Gmail khác, hay Gmail sai dạng: dòng dưới vẫn không tự điền, không được cấp quyền
+  for (const go of ['an.khac@gmail.com', 'an.khac@']) {
+    const m3 = caiV6();
+    bat6(m3, 0);
+    dongNs(m3, 3, 'BanA', go, '', 'Nguyễn Văn An');
+    dongNs(m3, 4, 'BanB', '', '', 'Nguyen Van An');
+    chay(m3, 0); chay(m3, 10);
+    assert.strictEqual(m3.t.lay(4, 2), '', go);
+    assert.ok(tt(m3, 4).includes('trùng họ tên với dòng 3, nhập Gmail tay'), go + ': ' + tt(m3, 4));
+    const banB = m3.d.conTen(ID_01, 'BanB').map(x => x.id);
+    assert.deepStrictEqual(m3.d.ghi.filter(g => g[0] === 'quyen' && (banB.includes(g[1]) || g[2] === 'bls.nguyenvanan@gmail.com')), [], go);
+  }
+});
+
+bai('Bản 6 ca 16, 18: họ tên đổi sau khi tự điền thì không cấp, báo xoá ô để điền lại; xoá ô thì điền theo họ tên mới; lỗi cấu trúc vẫn LỖI', () => {
+  const m = caiV6();
+  bat6(m, 0);
+  dongNs(m, 3, 'Thanhduy', '', 'id-thanhduy', HT_DUY);
+  chay(m, 0);
+  assert.strictEqual(m.t.lay(3, 2), X_DUY);
+  m.t.dat(3, 7, 'Nguyễn Thanh Duy Hai');
+  chay(m, 0); chay(m, 10);
+  assert.strictEqual(m.t.lay(3, 2), X_DUY);
+  assert.deepStrictEqual(m.d.ghi, []);
+  assert.ok(tt(m, 3).startsWith('ĐỦ: ') && tt(m, 3).includes(' Gmail: họ và tên đã đổi sau khi tự điền; xoá ô Gmail để điền lại'), tt(m, 3));
+  m.t.dat(3, 2, '');
+  chay(m, 0);
+  assert.strictEqual(m.t.lay(3, 2), 'bls.nguyenthanhduyhai@gmail.com');
+
+  const m2 = caiV6(d => d.thuMuc('Thanhduy', ID_01));
+  bat6(m2, 0);
+  dongNs(m2, 3, 'Thanhduy', '', '', HT_DUY);
+  chay(m2, 0);
+  assert.ok(tt(m2, 3).startsWith('LỖI: Có 2 thư mục "Thanhduy"'), tt(m2, 3));
+  assert.strictEqual(m2.t.lay(3, 2), '');
+  assert.deepStrictEqual(m2.d.ghi, []);
+});
+
+bai('Bản 6 ca 19, 20 (F2): Thu hồi, kiểm trùng và người khác trên thư mục bàn so Gmail theo dạng rút gọn', () => {
+  const d = giongNghi(x => { x.muc.get(ID_CUONG).quyen[X_CUONG] = 'EDIT'; });
+  const m = thuHoiXong(d);
+  batTuDong(m, 0);
+  m.t.dat(2, 2, X_CUONG);
+  dongTh(m, 'Cuong', 'blsvongoccuong@gmail.com', 'blsvongoccuong@gmail.com');
+  sau(m, 0); sau(m, 30);
+  assert.ok(ttTh(m).startsWith('LỖI: ') && ttTh(m).includes('vẫn có ở trang Nhân sự (dòng 2)'), ttTh(m));
+  assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'go'), []);
+  assert.strictEqual(d.muc.get(ID_CUONG).quyen[X_CUONG], 'EDIT');
+
+  dungKhongGhi(giongThat(), [{ hang: 2, ten: 'BanA', email: 'bls.an@gmail.com', thuMuc: '' }, { hang: 3, ten: 'BanB', email: 'blsan@gmail.com', thuMuc: '' }],
+    {}, 'Gmail trùng với dòng 3');
+
+  const m2 = caiV6(x => { x.muc.get('id-thanhduy').quyen['blsnguyenthanhduy@gmail.com'] = 'EDIT'; });
+  bat6(m2, 0);
+  dongNs(m2, 3, 'Thanhduy', X_DUY, 'id-thanhduy', HT_DUY);
+  chay(m2, 0);
+  assert.ok(!tt(m2, 3).includes('còn chia sẻ cho'), tt(m2, 3));
+});
+
+bai('Bản 6 ca 21 (P2): Thu hồi xong, không tệp hay đã chép đủ: trạng thái bảo giữ dòng Thu hồi, không còn "Có thể xoá dòng này" ở đâu trong script', () => {
+  const d = giongNghi();                                                // có tệp: chép đủ và xác minh
+  const m = thuHoiXong(d);
+  batTuDong(m, 0);
+  dongTh(m, 'Cuong', NGHI, NGHI);
+  sau(m, 0);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: ') && ttTh(m).includes('. ' + GIU_DONG_TH), ttTh(m));
+  assert.ok(!ttTh(m).includes('Có thể xoá dòng này'), ttTh(m));
+  const d2 = giongThat(x => { x.muc.get(ID_CUONG).quyen[NGHI] = 'VIEW'; });   // không có tệp của họ
+  const m2 = thuHoiXong(d2);
+  batTuDong(m2, 0);
+  dongTh(m2, 'Cuong', NGHI, NGHI);
+  sau(m2, 0);
+  assert.ok(ttTh(m2).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ') && ttTh(m2).includes('. ' + GIU_DONG_TH), ttTh(m2));
+  assert.ok(!ttTh(m2).includes('Có thể xoá dòng này'), ttTh(m2));
+  assert.ok(!MA.includes('Có thể xoá dòng này'), 'script vẫn còn chuỗi "Có thể xoá dòng này"');
+  // T020: trạng thái cuối khi có tệp script không so được nội dung (Google Tài liệu) cũng bảo giữ dòng
+  const d3 = giongNghi(x => { x.tep('Bien ban', x.conTen(ID_CUONG, '1_DangLam')[0].id, { id: 'tep-bienban-0001', chu: NGHI, mime: TAI_LIEU }); });
+  const m3 = thuHoiXong(d3);
+  batTuDong(m3, 0);
+  dongTh(m3, 'Cuong', NGHI, NGHI);
+  sau(m3, 0);
+  assert.ok(ttTh(m3).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG 1 TỆP: ') &&
+    ttTh(m3).includes('trước khi coi là đã chép đủ. ' + GIU_DONG_TH), ttTh(m3));
+  assert.ok(JSON.parse(m3.th.lay(2, 6)).xong, 'trạng thái cuối');
+  assert.ok(!MA.includes('xoá dòng'), 'script vẫn còn chuỗi "xoá dòng"');
+});
+
+bai('Bản 6 ca 22 (P2, A2): người đã nghỉ được cấp rồi thu hồi (dòng Thu hồi còn, dòng Nhân sự cũ đã xoá); người mới trùng họ tên ở bàn khác, ' +
+  'chờ 0: không tự điền, không cấp, báo Gmail đang ở trang Thu hồi', () => {
+  const X_AN = 'bls.nguyenvanan@gmail.com';
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'BanA', '', '', 'Nguyễn Văn An');
+  chay(m, 0); chay(m, 0);                                               // điền rồi cấp
+  const banA = d.conTen(ID_01, 'BanA')[0].id;
+  assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'quyen'), [['quyen', banA, X_AN]]);
+  for (let c = 1; c <= 7; c++) m.t.dat(3, c, '');                       // nghỉ việc: xoá dòng Nhân sự cũ, ghi dòng Thu hồi
+  dongTh(m, 'BanA', X_AN, X_AN);
+  chay(m, 0);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + X_AN + ' trên BanA') && ttTh(m).includes(GIU_DONG_TH), ttTh(m));
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  chay(m, 0); chay(m, 10);
+  assert.strictEqual(m.t.lay(4, 2), '');
+  const banB = d.conTen(ID_01, 'BanB').map(x => x.id);
+  assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'quyen' && (banB.includes(g[1]) || g[1] !== banA)), []);
+  assert.strictEqual(d.ghi.filter(g => g[0] === 'quyen').length, 1, 'không cấp lại');
+  assert.ok(tt(m, 4).includes('không tự điền: ' + X_AN + ' đang ở trang Thu hồi; gõ Gmail tay nếu muốn cấp lại'), tt(m, 4));
+});
+
+// ---------- bản 7: Gmail chuẩn của người giữ Gmail đã thu hồi (spec 018 bản 7, contracts/apps-script-v6.md mục 9) ----------
+const X_AN = 'bls.nguyenvanan@gmail.com', TAY_AN = 'an.canhan@gmail.com', HT_AN = 'Nguyễn Văn An';
+const NHAN_SO = 'Sổ người giữ Gmail (máy dùng, đừng sửa)';
+function capCho(d) { return d.ghi.filter(g => g[0] === 'quyen').map(g => g[2]); }
+
+bai('Bản 7 ca 23 (REV3-1, US3 13a): Gmail gõ tay có quyền từ trước (bản 5 hay chia sẻ tay); nghỉ việc đúng hướng dẫn (xoá ô Gmail, ghi và giữ dòng ' +
+  'Thu hồi cho Gmail đó), giữ họ tên: không tự điền, không cấp Gmail chuẩn của người đã nghỉ (chờ 0 và 10)', () => {
+  for (const cho of [0, 10]) {
+    const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+    m.th = m.bang.getSheetByName('Thu hồi');
+    bat6(m, cho);
+    dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, HT_AN);
+    for (let i = 0; i < 3; i++) chay(m, cho);
+    m.t.dat(2, 2, '');
+    dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+    for (let i = 0; i < 6; i++) chay(m, cho);
+    assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + TAY_AN + ' trên Cuong'), 'chờ ' + cho + ': ' + ttTh(m));
+    assert.strictEqual(m.t.lay(2, 2), '', 'chờ ' + cho);
+    assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], 'chờ ' + cho);
+    assert.ok(tt(m, 2).startsWith('ĐỦ: ') && tt(m, 2).includes(' Gmail: không tự điền'), 'chờ ' + cho + ': ' + tt(m, 2));
+    xuat('ca23-rev3-1-cho' + cho, m);
+  }
+});
+
+bai('Bản 7 ca 24 (REV3-7, US3 13b): người nghỉ ở BanA dùng Gmail gõ tay do bản 6 cấp; nghỉ việc chỉ xoá dòng Nhân sự, ghi và giữ dòng Thu hồi cho ' +
+  'Gmail đó (không có dòng Thu hồi cho Gmail chuẩn); người mới "Nguyen Van An" ở BanB: không tự điền, không cấp, báo người giữ', () => {
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'BanA', TAY_AN, '', HT_AN);
+  chay(m, 0); chay(m, 0);
+  assert.deepStrictEqual(capCho(d), [TAY_AN]);
+  for (let c = 1; c <= 7; c++) m.t.dat(3, c, '');                       // nghỉ việc: chỉ xoá dòng Nhân sự cũ
+  dongTh(m, 'BanA', TAY_AN, TAY_AN);
+  chay(m, 0);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + TAY_AN + ' trên BanA'), ttTh(m));
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(4, 2), '');
+  assert.deepStrictEqual(capCho(d), [TAY_AN], 'không lệnh cấp nào cho ' + X_AN);
+  assert.ok(tt(m, 4).startsWith('ĐỦ: BanB') && tt(m, 4).includes(' Gmail: không tự điền: ' + X_AN + ' là Gmail chuẩn của người giữ ' + TAY_AN +
+    ' đang ở trang Thu hồi; gõ Gmail tay nếu muốn cấp'), tt(m, 4));
+  xuat('ca24-rev3-7', m);
+});
+
+bai('Bản 7 ca 25 (QĐ-10 b, FR-017e): Gmail ô B đã có quyền Người chỉnh sửa hay Chủ sở hữu trên thư mục bàn từ trước: một lượt tự động tắt, hay B3 = 5, ' +
+  'là Dấu có cap đúng dạng ô B; Drive không có lệnh ghi nào', () => {
+  for (const q of ['EDIT', 'OWNER']) {
+    for (const cai of [[false, 0, 6], [true, 0, 5]]) {
+      const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = q; }), d = m.d;
+      m.cd.dat(1, 2, cai[0]); m.cd.dat(2, 2, cai[1]); m.cd.dat(3, 2, cai[2]);
+      dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, HT_AN);
+      chay(m, 0);
+      assert.deepStrictEqual(dauNs(m, 2).cap, [TAY_AN], q + ' ' + JSON.stringify(cai));
+      assert.deepStrictEqual(d.ghi, [], q + ' ' + JSON.stringify(cai));
+    }
+  }
+});
+
+bai('Bản 7 ca 26 (QĐ-29, FR-017g, US3 13c): dòng Nhân sự có Gmail bị xoá trước lượt đầu bản 6, chỉ còn dòng Thu hồi cho Gmail đó: chưa rõ người giữ ' +
+  'nên không dòng nào được tự điền; dòng Gmail gõ tay vẫn được cấp; dòng Thu hồi và C3 nói chưa rõ người giữ', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  dongNs(m, 3, 'BanA', '', '', 'Nguyen Van An');
+  dongNs(m, 4, 'BanB', '', '', 'Trần Thị Bích');
+  dongNs(m, 5, 'Thanhduy', 'go.tay@gmail.com', 'id-thanhduy', 'Lê Văn Tay');
+  chay(m, 0);
+  const sTh = ttTh(m);
+  chay(m, 10); chay(m, 10);
+  for (const h of [3, 4]) {
+    assert.strictEqual(m.t.lay(h, 2), '', 'dòng ' + h);
+    assert.ok(tt(m, h).includes(' Gmail: không tự điền: trang Thu hồi dòng 2 có ' + TAY_AN + ' chưa rõ họ và tên người giữ; gõ Gmail tay'), tt(m, h));
+  }
+  assert.deepStrictEqual(capCho(d), ['go.tay@gmail.com']);
+  assert.ok(sTh.startsWith('ĐÃ THU HỒI') && sTh.includes('Lưu ý: ') &&
+    sTh.includes('chưa rõ họ và tên người giữ Gmail này: script không tự điền Gmail cho dòng nào'), sTh);
+  assert.ok(m.cd.lay(3, 3).includes('Trang Thu hồi có dòng 2 chưa rõ họ và tên người giữ Gmail: script không tự điền Gmail cho dòng nào; gõ Gmail tay.'),
+    m.cd.lay(3, 3));
+});
+
+bai('Bản 7 ca 27 (QĐ-28, QĐ-29, analyze-gl1 F1): ô A5:B5 trang Cài đặt có chữ khác: không bị ghi đè; sổ không dùng được nên mọi dòng Thu hồi chưa rõ ' +
+  'người giữ, kể cả dòng có người giữ ở trang Nhân sự hiện tại; không dòng nào được tự điền; C3 nói sổ sai mẫu', () => {
+  const E1 = 'binh.cu@gmail.com';
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  m.cd.dat(5, 1, 'Ghi chú của anh'); m.cd.dat(5, 2, 'đừng đụng');
+  bat6(m, 0);
+  dongTh(m, 'Thanhduy', E1, E1);
+  dongNs(m, 3, 'Thanhduy', '', 'id-thanhduy', 'Lê Văn Bình');           // dòng dùng lại: họ tên mới, Dấu còn cap của Gmail cũ E1
+  m.t.dat(3, 6, JSON.stringify({ fp: 'cu', luc: 0, cap: [E1] }));
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.deepStrictEqual([m.cd.lay(5, 1), m.cd.lay(5, 2)], ['Ghi chú của anh', 'đừng đụng']);
+  assert.deepStrictEqual([m.t.lay(3, 2), m.t.lay(4, 2)], ['', '']);
+  assert.deepStrictEqual(capCho(d), []);
+  assert.ok(tt(m, 4).includes(' Gmail: không tự điền: trang Thu hồi dòng 2 có ' + E1 + ' chưa rõ họ và tên người giữ; gõ Gmail tay'), tt(m, 4));
+  assert.ok(m.cd.lay(3, 3).includes('Ô A5:B5 trang Cài đặt có chữ khác; sổ người giữ Gmail không dùng được.'), m.cd.lay(3, 3));
+});
+
+bai('Bản 7 ca 31 (QĐ-28, QĐ-29; analyze-gl1 E1, C1): Gmail tự điền đang chờ cấp (chờ 10); người giữ Gmail vừa thu hồi có cùng Gmail chuẩn, hay trang ' +
+  'Thu hồi có dòng chưa rõ, hay trang Thu hồi không đọc được: không cấp quyền cho Gmail tự điền đó', () => {
+  for (const kieu of ['nguoi-giu', 'chua-ro', 'doi-tieu-de']) {
+    const m = caiV6(), d = m.d;
+    m.th = m.bang.getSheetByName('Thu hồi');
+    bat6(m, 10);
+    dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');                     // dòng trên: được tự điền (QĐ-18)
+    dongNs(m, 4, 'BanA', TAY_AN, '', HT_AN);
+    chay(m, 0); chay(m, 10);
+    assert.strictEqual(m.t.lay(3, 2), X_AN, kieu);
+    assert.deepStrictEqual(capCho(d), [TAY_AN], kieu);
+    if (kieu === 'nguoi-giu') {
+      for (let c = 1; c <= 7; c++) m.t.dat(4, c, '');
+      dongTh(m, 'BanA', TAY_AN, TAY_AN);
+    } else if (kieu === 'chua-ro') {
+      dongTh(m, 'Cuong', 'la.ai@gmail.com', 'la.ai@gmail.com');
+    } else {
+      m.th.dat(1, 1, 'Cột khác');
+    }
+    for (let i = 0; i < 4; i++) chay(m, 10);
+    assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], kieu);
+    const lyDo = kieu === 'nguoi-giu' ? 'của người giữ ' + TAY_AN + ' đang ở trang Thu hồi' :
+      kieu === 'chua-ro' ? 'trang Thu hồi dòng 2 có la.ai@gmail.com chưa rõ họ và tên người giữ' : 'không đọc được trang Thu hồi';
+    assert.ok(tt(m, 3).includes(' Gmail: không cấp quyền: ' + X_AN + ' là Gmail tự điền mà ') && tt(m, 3).includes(lyDo) &&
+      tt(m, 3).includes('gõ Gmail khác vào cột B nếu muốn cấp'), kieu + ': ' + tt(m, 3));
+  }
+});
+
+bai('Bản 7 (QĐ-28, analyze-gl1 E2): dòng đổi họ tên thì sổ giữ cả hai cặp người giữ; thu hồi Gmail đó thì Gmail chuẩn của cả hai họ tên đều không ' +
+  'được tự điền ở dòng khác', () => {
+  const E = 'nv.cu@gmail.com', XA = 'bls.levananh@gmail.com', XB = 'bls.tranvanbao@gmail.com';
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'Thanhduy', E, 'id-thanhduy', 'Lê Văn Anh');
+  chay(m, 0);
+  m.t.dat(3, 7, 'Trần Văn Bảo');
+  chay(m, 0);
+  assert.deepStrictEqual(JSON.parse(m.cd.lay(5, 2)).so['nvcu@gmail.com'].slice().sort(), ['blslevananh@gmail.com', 'blstranvanbao@gmail.com']);
+  for (let c = 1; c <= 7; c++) m.t.dat(3, c, '');
+  dongTh(m, 'Thanhduy', E, E);
+  dongNs(m, 4, 'BanA', '', '', 'Lê Văn Anh');
+  dongNs(m, 5, 'BanB', '', '', 'Trần Văn Bảo');
+  for (let i = 0; i < 3; i++) chay(m, 0);
+  for (const [h, x] of [[4, XA], [5, XB]]) {
+    assert.strictEqual(m.t.lay(h, 2), '', x);
+    assert.ok(tt(m, h).includes(' Gmail: không tự điền: ' + x + ' là Gmail chuẩn của người giữ ' + E + ' đang ở trang Thu hồi'), tt(m, h));
+  }
+  assert.deepStrictEqual(capCho(d), [E]);
+});
+
+bai('Bản 7 (QĐ-28, data-model 8a): sau một lượt có dòng người giữ (kể cả khi tự động tắt), A5 là nhãn cố định, B5 là JSON {v:1, so} theo Gmail ' +
+  'rút gọn; dòng 4 trống; Drive không có lệnh ghi', () => {
+  const m = caiV6();
+  dongNs(m, 3, 'Thanhduy', TAY_AN, 'id-thanhduy', HT_AN);
+  chay(m, 0);
+  assert.strictEqual(m.cd.lay(5, 1), NHAN_SO);
+  assert.deepStrictEqual(JSON.parse(m.cd.lay(5, 2)), { v: 1, so: { 'ancanhan@gmail.com': ['blsnguyenvanan@gmail.com'] } });
+  assert.deepStrictEqual([m.cd.lay(4, 1), m.cd.lay(4, 2), m.cd.lay(4, 3)], ['', '', '']);
+  const b5 = m.cd.lay(5, 2);
+  chay(m, 10);
+  assert.strictEqual(m.cd.lay(5, 2), b5, 'không đổi thì giữ nguyên');
+  assert.deepStrictEqual(m.d.ghi, []);
+});
+
+bai('Bản 7 ca 28 (QĐ-30, R5, US3 13e): Google lỗi khi đọc quyền của Gmail ở một dòng Nhân sự: chỉ dòng đó báo LỖI GMAIL (vẫn ĐỦ), không cấp; dòng ' +
+  'khác vẫn được tự điền rồi cấp, trang Thu hồi vẫn thu hồi, Lúc kiểm mọi dòng đổi', () => {
+  const HONG = 'loi.quyen@gmail.com';
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[NGHI] = 'EDIT'; x.hongQuyen = new Set([HONG]); }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  // người giữ của NGHI có sẵn trong sổ (không từ cột B), để dòng Thu hồi không bị chiều đóng
+  m.cd.dat(5, 1, NHAN_SO); m.cd.dat(5, 2, JSON.stringify({ v: 1, so: { 'nghiviec@gmail.com': ['blsnguoicu@gmail.com'] } }));
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', '', ID_CUONG, HT_CUONG);
+  dongNs(m, 3, 'Thanhduy', HONG, 'id-thanhduy', 'Lê Văn Lỗi');
+  dongTh(m, 'Cuong', NGHI, NGHI);
+  chay(m, 0);
+  for (const h of [2, 3]) assert.strictEqual(m.t.lay(h, 5).getTime(), m.gio.bay, 'Lúc kiểm dòng ' + h);
+  assert.strictEqual(m.th.lay(2, 5).getTime(), m.gio.bay, 'Lúc kiểm dòng Thu hồi');
+  assert.strictEqual(m.t.lay(2, 2), X_CUONG);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m));
+  chay(m, 0);
+  for (const h of [2, 3]) assert.strictEqual(m.t.lay(h, 5).getTime(), m.gio.bay, 'Lúc kiểm dòng ' + h);
+  assert.ok(tt(m, 3).startsWith('ĐỦ: Thanhduy (id-thanhduy)') &&
+    tt(m, 3).includes(' Gmail: LỖI GMAIL: không đọc được quyền của ' + HONG + ' trên Drive. Lời Google: '), tt(m, 3));
+  assert.deepStrictEqual(capCho(d), [X_CUONG]);
+});
+
+bai('Bản 7 ca 29 (QĐ-30, R5): Google lỗi khi đọc quyền của Gmail ở một dòng Thu hồi: chỉ dòng đó LỖI, dòng Thu hồi khác vẫn thu hồi', () => {
+  const HONG = 'loi.quyen@gmail.com';
+  const d = giongThat(x => { x.muc.get(ID_CUONG).quyen[NGHI] = 'EDIT'; x.muc.get('id-thanhduy').quyen[HONG] = 'EDIT'; x.hongQuyen = new Set([HONG]); });
+  const m = thuHoiXong(d);
+  batTuDong(m, 0);
+  dongTh(m, 'Thanhduy', HONG, HONG, 2);
+  dongTh(m, 'Cuong', NGHI, NGHI, 3);
+  sau(m, 0);
+  assert.ok(ttTh(m, 2).startsWith('LỖI: Không đọc được Drive cho dòng này: '), ttTh(m, 2));
+  assert.ok(ttTh(m, 3).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m, 3));
+  assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'go'), [['go', ID_CUONG, NGHI]]);
+  assert.strictEqual(d.muc.get('id-thanhduy').quyen[HONG], 'EDIT');
+});
+
+bai('Bản 7 ca 30 (QĐ-31, R3): Dấu cap lưu Gmail dạng ô B; xoá ô Gmail thì câu "đã từng cấp" in đúng Gmail đã cấp; Dấu cũ cap dạng rút gọn vẫn chặn', () => {
+  const m = caiV6(), d = m.d;
+  bat6(m, 0);
+  dongNs(m, 3, 'Thanhduy', TAY_AN, 'id-thanhduy', HT_AN);
+  chay(m, 0);
+  assert.deepStrictEqual(capCho(d), [TAY_AN]);
+  assert.deepStrictEqual(dauNs(m, 3).cap, [TAY_AN]);
+  m.t.dat(3, 2, '');                                                    // không có dòng Thu hồi: câu là khong-dien-da-cap
+  chay(m, 0); chay(m, 10);
+  assert.strictEqual(m.t.lay(3, 2), '');
+  assert.ok(tt(m, 3).includes(' Gmail: không tự điền: dòng này đã từng cấp quyền cho ' + TAY_AN +
+    ' rồi bị xoá Gmail (coi như thu hồi); gõ Gmail tay nếu muốn cấp lại'), tt(m, 3));
+  assert.ok(!tt(m, 3).includes('ancanhan@gmail.com'), tt(m, 3));
+  assert.deepStrictEqual(capCho(d), [TAY_AN]);
+
+  const m2 = caiV6();                                                   // Dấu cũ (bản 6 trước R3): cap dạng rút gọn
+  bat6(m2, 0);
+  dongNs(m2, 3, 'Thanhduy', '', 'id-thanhduy', HT_AN);
+  m2.t.dat(3, 6, JSON.stringify({ fp: 'cu', luc: 0, cap: ['ancanhan@gmail.com'] }));
+  chay(m2, 0); chay(m2, 10);
+  assert.strictEqual(m2.t.lay(3, 2), '');
+  assert.ok(tt(m2, 3).includes(' Gmail: không tự điền: dòng này đã từng cấp quyền cho ancanhan@gmail.com'), tt(m2, 3));
+  assert.deepStrictEqual(capCho(m2.d), []);
+});
+
+// ---------- bản 7 sửa theo review-pr2-gl1-v1 (P1 = S1', N1): "rõ người giữ" chỉ khi đã thấy Gmail ở cột B cùng họ tên ----------
+const C3_CHUA_RO = 'chưa rõ họ và tên người giữ Gmail: script không tự điền Gmail cho dòng nào';
+
+bai('Bản 7 ADV-04 (review-pr2-gl1-v1 P1): dòng chưa có họ tên lúc Gmail gõ tay ở cột B; nghỉ việc đúng hướng dẫn; dùng lại dòng cho người mới ' +
+  '(họ tên khác): chiều đóng KHÔNG tự hết, sổ ghi "?" cho Gmail đã thu hồi, người mới trùng họ tên người cũ không được điền, không được cấp', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');                          // người điều hành chưa nhập họ tên
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 2, '');                                                    // nghỉ việc: xoá ô Gmail, ghi và giữ dòng Thu hồi
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'sau nghỉ: ' + m.cd.lay(3, 3));
+  m.t.dat(2, 7, 'Lê Văn Bình');                                         // bàn Cuong giao cho người mới
+  chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'sau khi dùng lại dòng: ' + m.cd.lay(3, 3));
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'cuối: ' + m.cd.lay(3, 3));
+  // review-pr2-gl1-v2: luật chặt QĐ-28 ghi "?" cho Gmail thấy ở cột B của dòng chưa có họ tên, thay vì bỏ trống Gmail đó trong sổ
+  let soE = [];
+  try { soE = JSON.parse(m.cd.lay(5, 2)).so['ancanhan@gmail.com'] || []; } catch (e) { soE = []; }   // B5 trống hay không có E: rỗng
+  assert.ok(soE.includes('?'), 'sổ: ' + m.cd.lay(5, 2));
+  assert.strictEqual(m.t.lay(3, 2), '');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
+  xuat('adv04-dung-lai', m);
+});
+
+bai('Bản 7 ADV-04b (review-pr2-gl1-v1 P1): như ADV-04 nhưng nhập lại họ tên NGƯỜI CŨ vào dòng cũ sau khi xoá ô Gmail: chiều đóng, ' +
+  'không điền, không cấp Gmail chuẩn người cũ', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 2, '');
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  m.t.dat(2, 7, HT_AN);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), m.cd.lay(3, 3));
+  assert.deepStrictEqual([m.t.lay(2, 2), m.t.lay(3, 2)], ['', '']);
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
+  xuat('adv04b-ho-ten-cu', m);
+});
+
+bai('Bản 7 ADV-06b (review-pr2-gl1-v1 N1): sổ có cặp của dòng người nghỉ đã dùng lại; chỉ xoá B5 (A5 còn nhãn); người mới trùng họ tên ' +
+  'người cũ: không điền, không cấp Gmail chuẩn người cũ', () => {
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'BanA', TAY_AN, '', HT_AN);
+  chay(m, 0); chay(m, 0);
+  m.t.dat(3, 2, '');
+  dongTh(m, 'BanA', TAY_AN, TAY_AN);
+  m.t.dat(3, 7, 'Lê Văn Bình');                                         // dùng lại dòng BanA cho người mới
+  chay(m, 0);
+  m.cd.dat(5, 2, '');                                                   // chỉ xoá ô dữ liệu của sổ
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(4, 2), '');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'C3: ' + m.cd.lay(3, 3));
+  xuat('adv06b-xoa-b5', m);
+});
+
+// ---------- bản 7 sửa theo review-pr2-gl1-v2 (P1 = S1''): Gmail từng thấy ở cột B của dòng chưa có họ tên thì sổ có "?" và chiều đóng ----------
+bai('Bản 7 R2-01 (review-pr2-gl1-v2 P1): dòng chưa có họ tên khi bản 6 thấy Gmail ở cột B; nhập họ tên NGƯỜI MỚI khi ô Gmail còn Gmail người cũ, ' +
+  'một lượt, rồi nghỉ việc đúng hướng dẫn: chiều đóng, sổ có "?", người mới trùng họ tên người cũ không được điền, không được cấp', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');                          // người điều hành chưa nhập họ tên
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 7, 'Lê Văn Bình');                                         // bàn giao: nhập họ tên người mới trước, Gmail người cũ còn ở cột B
+  chay(m, 0);
+  m.t.dat(2, 2, '');                                                    // rồi nghỉ việc: xoá ô Gmail, ghi và giữ dòng Thu hồi
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(3, 2), '', 'LỖ: tự điền Gmail chuẩn của người đã nghỉ cho bàn người mới');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], 'LỖ: cấp Gmail chuẩn của người đã nghỉ cho bàn người mới');
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'cuối: ' + m.cd.lay(3, 3));
+  let soE = [];
+  try { soE = JSON.parse(m.cd.lay(5, 2)).so['ancanhan@gmail.com'] || []; } catch (e) { soE = []; }
+  assert.ok(soE.includes('?'), 'sổ: ' + m.cd.lay(5, 2));
+  xuat('r2-01-ban-giao', m);
+});
+
+bai('Bản 7 R2-01b (review-pr2-gl1-v2 P1): như R2-01 nhưng lượt bàn giao chạy khi tự động TẮT; bật tự động sau: chiều đóng, không điền, không cấp', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  m.cd.dat(1, 2, false); m.cd.dat(2, 2, 0); m.cd.dat(3, 2, 6);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');
+  chay(m, 0);
+  m.t.dat(2, 7, 'Lê Văn Bình');
+  chay(m, 0);
+  m.t.dat(2, 2, '');
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  m.cd.dat(1, 2, true);
+  chay(m, 0);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(3, 2), '', 'LỖ (tự động tắt lúc bàn giao)');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], 'LỖ (tự động tắt lúc bàn giao)');
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'cuối: ' + m.cd.lay(3, 3));
+  xuat('r2-01b-tu-dong-tat', m);
+});
+
+bai('Bản 7 R2-01e (GIỚI HẠN đã ghi trong tài liệu, không phải hành vi mong muốn): họ tên người kế nhiệm đã ở dòng TRƯỚC lượt đầu bản 6, ' +
+  'Gmail người cũ còn ở cột B; nghỉ việc đúng hướng dẫn: sổ coi người kế nhiệm là người giữ, không chiều đóng, người mới trùng họ tên người cũ được tự điền', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; });
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, 'Lê Văn Bình');               // lượt đầu bản 6 đã thấy Gmail An cùng họ tên Bình
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 2, '');
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  let soE = [];
+  try { soE = JSON.parse(m.cd.lay(5, 2)).so['ancanhan@gmail.com'] || []; } catch (e) { soE = []; }
+  assert.deepStrictEqual(soE, ['blslevanbinh@gmail.com'], 'sổ: ' + m.cd.lay(5, 2));
+  assert.ok(!m.cd.lay(3, 3).includes(C3_CHUA_RO), 'C3: ' + m.cd.lay(3, 3));
+  assert.strictEqual(m.t.lay(3, 2), X_AN);
+  xuat('r2-01e-gioi-han', m);
+});
+
 // ---------- tĩnh ----------
 bai('Không bài nào gọi hàm Drive ngoài danh sách được phép (xoá, đổi tên, chuyển, đổi chủ, đổi chia sẻ, tạo ở gốc Drive, ghi lên tệp gốc)', () => {
   assert.deepStrictEqual(CAM, []);
@@ -1243,7 +2133,7 @@ bai('Mã script: ghi Drive chỉ bằng createFolder, setShareableByEditors(fals
     'cả hai lần ghi mô tả mang mã của chính bản vừa chép');
   assert.strictEqual(dem(ham('lamThuHoi_'), 'ban.setDescription('), 2, 'mô tả chỉ ghi lên bản vừa chép');
   assert.ok(/if \(g\.dau && b\.dau && g\.dau === b\.dau\) chep\+\+;/.test(ham('lamThuHoi_')), 'chỉ đếm là đã chép khi nội dung khớp');
-  assert.ok(/phienBan: 5,/.test(ma) && /kq\.duyet = /.test(ham('docCaiDat_')), 'có chốt duyệt phiên bản');
+  assert.ok(/phienBan: 6,/.test(ma) && /kq\.duyet = /.test(ham('docCaiDat_')), 'có chốt duyệt phiên bản');
   assert.strictEqual(dem(ma, 'lamThuHoi_('), 2);
   assert.deepStrictEqual([...new Set(ma.match(/setShareableByEditors\([^)]*\)/g))], ['setShareableByEditors(false)']);
   assert.deepStrictEqual(ma.match(/\.searchFiles\([^)]*\)/g), [`.searchFiles("'" + email + "' in owners and trashed = false")`]);
@@ -1262,5 +2152,6 @@ let hong = 0;
 for (const [ten, fn] of BAI) {
   try { fn(); console.log('đạt  ' + ten); } catch (e) { hong++; console.log('HỎNG ' + ten + '\n     ' + (e && e.stack || e)); }
 }
+if (process.env.KIEM_THU_XUAT_TRANG_THAI) fs.writeFileSync(process.env.KIEM_THU_XUAT_TRANG_THAI, JSON.stringify(XUAT, null, 1), 'utf8');
 console.log(hong ? `KHÔNG ĐẠT: ${hong}/${BAI.length} bài hỏng` : `ĐẠT: ${BAI.length}/${BAI.length} bài`);
 process.exit(hong ? 1 : 0);

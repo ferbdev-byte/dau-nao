@@ -134,7 +134,7 @@ def doc_tai_khoan_google(ban_nay):
     if not isinstance(h, str):
         return None
     h = unicodedata.normalize('NFC', h).strip()
-    if not 1 <= len(h) <= 120 or any(unicodedata.category(c) == 'Cc' for c in h):
+    if not 1 <= len(h) <= 120 or any(unicodedata.category(c) in ('Cc', 'Cf', 'Zl', 'Zp') for c in h):   # Cf, Zl, Zp: ký tự ẩn, đảo chiều, xuống dòng
         return None
     g = gmail_chuan(h)
     return {'ho_ten': h, 'gmail': g if g and gmail_rut_gon(g) == gmail_rut_gon(tg.get('gmail')) else ''}
