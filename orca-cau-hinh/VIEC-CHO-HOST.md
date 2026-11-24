@@ -146,3 +146,9 @@ Việc cho Host:
 | H9-lại | Chạy lại đúng các bước 1–5 của H9 trên `3751341` (bản riêng, Drive giả, chấm theo đáp án) và ghi bảng L1–L7, 5 câu, thử phiên bản vào `BAO-CAO-HOST.md`. Đạt thì làm bước dọn ở mục "H9 — dọn sau giả lập" ngay trên Host (xoá `C:\Orca\_tam\h9`, kiểm không còn tiến trình, kiểm `C:\Kho` và bản đang chạy không có gì `GIALAP`) rồi ghi "H9: ĐÃ DỌN" kèm bằng chứng. Nếu Host đã chạy lại trên đúng `3751341` thì chỉ cần ghi kết quả đó. | CHỜ |
 
 Máy Cuong đã xoá `C:\Orca-tam\b10` sau lượt này (giữ rclone ở `C:\Orca-tam\rclone`). Thư mục `orca-cau-hinh/gia-lap/` trên nhánh này: người lập kế hoạch giao xoá theo `CLAUDE.local.md`.
+
+## H9: XONG, DỌN (24/11 10:42)
+
+H9-lại đạt 7/7 và 5/5 trên `3751341` (báo cáo Host `d3166a7`), máy Cuong lượt 2 cũng đạt. Host làm bước dọn của mục 'H9 — dọn sau giả lập': tắt bản riêng, XOÁ hẳn `C:\Orca\_tam\h9`, kiểm không còn tiến trình bản riêng, kiểm `C:\Kho` và bản đang chạy không có gì `GIALAP`; ghi 'H9: ĐÃ DỌN' kèm bằng chứng. Thư mục `orca-cau-hinh/gia-lap/` đã xoá khỏi nhánh này.
+
+| H9-dọn | Xoá `C:\Orca\_tam\h9` và kiểm sạch GIALAP | CHỜ |
