@@ -435,3 +435,26 @@ Phiên Host đã làm:
 - Vai người duyệt gắn với **bàn Trạm** (`NhanvienA`, đăng nhập bằng tài khoản Host cấp), không gắn với Gmail. Đăng nhập Bàn Việc là nhận vai ngay.
 - Gmail chỉ để cấp quyền Drive. Khi NhanvienA đăng nhập Drive for desktop, Bàn Việc đọc Gmail đang dùng (đã có trong `lo_drive`) và gửi về máy chủ. Trang điều hành hiện "Bàn NhanvienA đăng nhập Gmail X, ghi vào bảng Nhân sự?" để người điều hành xác nhận một lần.
 - Không tự cấp quyền theo Gmail máy nhân viên tự báo: ai cũng có thể đăng nhập một Gmail bất kỳ, nên cấp quyền Drive phải có người điều hành xác nhận.
+
+# Lượt 24/11/2026 15:12 (tự kiểm; H14, H15 trong VIEC-CHO-HOST `e8b41ac`)
+
+## H14 — ĐÃ XONG trước khi giao (13:53), ĐÃ XÁC MINH
+- Phiên Host gỡ lối tắt lặp vòng lúc 13:53 bằng tài khoản mẹ đã đăng nhập sẵn trong Chrome trên Host, theo lệnh anh Cường ("tự làm").
+- Trong `Cuong/1_DangLam` chỉ có đúng 1 mục, Drive ghi "Cuong - Lối tắt đến tệp". Chọn "Chuyển vào thùng rác" trong nhóm "Tùy chọn về lối tắt". Sau đó `1_DangLam` trống; `Cuong` vẫn đủ `1_DangLam`, `2_ChoDuyet`, `3_DaXong`.
+- **SAI TÊN TÀI KHOẢN Ở NHÁNH ORCA:** commit `e8b41ac` đổi `PROJECT_CONTEXT.md` và `THU-NHAN-SU-HOM-NAY.md` sang `baolongsrap@gmail.com`. Anh Cường xác nhận lúc 13:51 tài khoản mẹ đúng là **`baolongscrap@gmail.com`**, như trong mã (`chuan-bi-thu-muc.gs` `taiKhoan`). Tin 13:50 "baolongsrap" là gõ nhầm; PR #224 đổi theo tin đó đã đóng, không gộp. Orca cần trả lại tên đúng.
+
+## H15 — Host chạy `d03c9db` — ĐÃ TRIỂN KHAI, ĐÃ XÁC MINH
+- Reflog `d03c9db HEAD@{14:35:24}`. Kiểm 14:35:24: `Ran 831 tests in 199.906s`, `OK (skipped=24)`. Không quay về (`cap-nhat-kiem-hong.log` vẫn 12:20).
+- `server.py` PID 20420 khởi động 14:39:53, `/api/ping` 200.
+
+## H15-phát-hành — CHƯA (phiên Host bị chặn lệnh phát hành)
+- `Chung\Claude\tram\phien-ban.json`: `phien_ban` 63; `tram/tram.py` `PHIEN_BAN = 64`.
+- Cần anh Cường chạy trên Host: `python cong-cu/phat-hanh.py --dat-ngay Cuong`. PyInstaller đã có cho tài khoản Admin; PR #223 in lỗi rõ nếu hỏng.
+
+## Tự kiểm khác
+- Bảng Nhân sự dòng `NhanvienA` (thêm 14:52):
+  - Script ghi "ĐÃ LÀM: đã tạo NhanvienA/1_DangLam … 2_ChoDuyet …".
+  - Cột "Mã thư mục bàn" của NhanvienA còn trống, nên máy chủ chưa nhận dòng này (`_doc_bang` cần mã đúng). Chờ lượt script sau ghi "ĐỦ" kèm mã.
+  - Gmail NhanvienA chưa có.
+- `drive_chi_ban` và `giao_dien_moi` đã có `Cuong`, `NhanvienA`. `drive_chi_ban` do anh Cường sửa, vì hệ thống chặn phiên Host.
+- Ca thử Cuong: lượt kéo 15:05:01, `thunghiem.docx` vẫn ở `1_DangLam` (chưa chuyển sang Chờ duyệt).
