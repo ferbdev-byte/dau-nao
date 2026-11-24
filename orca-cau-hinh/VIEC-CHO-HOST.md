@@ -85,3 +85,11 @@ Anh Cường: chưa có tài liệu thật, cần giả lập tình huống trê
 - Lần chạy H9 đầu: GIỮ `C:\Orca\_tam\h9` để Orca sửa lỗi theo báo cáo.
 - Mỗi PR sửa "LỖI CHO ORCA" gộp xong → Orca thêm dòng "H9-lại: chạy lại giả lập trên <commit>". Host chạy lại đúng các bước 1–5 trên `main` mới, chấm lại.
 - Khi H9-lại đạt (≥ 6/7 lỗi bắt được, 5 câu hỏi dẫn đúng nguồn, không bịa số) HOẶC Orca ghi "H9: XONG, DỌN": Host tắt bản riêng, XOÁ hẳn `C:\Orca\_tam\h9` (kho tạm, Drive giả, cấu hình rclone tạm, nhật ký), kiểm không còn tiến trình nào của bản riêng, kiểm `C:\Kho` và bản đang chạy không có gì `GIALAP`. Ghi "H9: ĐÃ DỌN" kèm bằng chứng vào báo cáo.
+
+## H10 — Thử với nhân sự thật HÔM NAY (chỉ khi anh Cường bảo bắt đầu)
+
+Danh sách đầy đủ: `orca-cau-hinh/THU-NHAN-SU-HOM-NAY.md`. Phần của Host là mục D và E.
+- D: khi anh Cường nói tên bàn thử (ví dụ `NhanvienA`), thêm vào `drive_chi_ban` trong cấu hình đang chạy (đây là lệnh trực tiếp của anh — được phép đổi riêng khoá này, giữ nguyên các khoá khác), khởi động lại máy chủ nếu cần, bấm kéo Drive.
+- E: kiểm tệp của bàn mới vào kho kèm phiên bản, AI đọc được, báo cáo có nhắc; kiểm bàn ngoài `drive_chi_ban` không bị kéo. Ghi kết quả mục H10 trong BAO-CAO-HOST.md. Không chép nội dung tài liệu.
+
+| H10 | Thử nhân sự thật (D, E) khi anh Cường bảo | CHỜ ANH |
