@@ -195,7 +195,8 @@ function chayDinhKy() {
         if (cu.dien) b.dauObj.dien = cu.dien;
       }
     });
-    // chỉ đọc trang Thu hồi để không tự điền Gmail đang thu hồi hay Gmail chuẩn của người giữ Gmail đó (QĐ-28, QĐ-29)
+    // chỉ đọc trang Thu hồi để không tự điền Gmail đang thu hồi hay Gmail chuẩn của người giữ Gmail đó (QĐ-28, QĐ-29);
+    // Gmail từng ở cột B của dòng chưa có họ tên ra Gmail chuẩn (sổ có "?") là chưa rõ người giữ
     var so = docSo_(cdTrang), ngu = ngu_(th, so, nguoiGiu_(ds), nguoiGiu_(ds, true));
     var luuC3 = luuY.slice();
     if (so.hong) luuC3.push(so.day ? 'Sổ người giữ Gmail đầy; không ghi thêm.' : 'Ô A5:B5 trang ' + cfg.trangCaiDat + ' có chữ khác; sổ người giữ Gmail không dùng được.');
@@ -272,7 +273,8 @@ function chayDinhKy() {
     if (cdTrang) {
       ghiDuyet_(cfg, cdTrang, cd, keHoach, luuC3);
       // sổ ghi sau C3 để lỗi ghi sổ không làm mất trang Thu hồi và C3; gộp thêm cặp từ Dấu cuối lượt (cap mới)
-      // chỉ cặp cột B, và cặp suy từ Dấu cho Gmail đã có trong sổ hay ở cột B: Dấu của dòng dùng lại không làm Gmail mới "rõ" (QĐ-28)
+      // chỉ cặp cột B (kể cả "?" của dòng chưa có họ tên), và cặp suy từ Dấu cho Gmail đã có trong sổ hay ở cột B: Dấu của dòng dùng lại
+      // không làm Gmail mới "rõ" (QĐ-28)
       if (!so.hong) {
         var thayB = nguoiGiu_(ds, true), tat = nguoiGiu_(ds), them = Object.create(null);
         gopSo_(them, thayB);
@@ -1150,12 +1152,16 @@ function gopSo_(dich, them) {
 
 /** Thuần. Cặp người giữ từ trang Nhân sự: dòng có họ tên tạo được Gmail chuẩn X giữ Gmail ô B (đúng dạng), mọi Gmail trong Dấu cap và
  *  Gmail đã tự điền. Một Gmail nhiều X (dòng đổi họ tên, dòng dùng lại): giữ hết; các cặp này chỉ để CHẶN.
- *  chiCotB: chỉ cặp Gmail ô B với họ tên hiện tại (Dấu có thể là của người trước khi dòng được dùng lại), để quyết "rõ người giữ". */
+ *  chiCotB: chỉ cặp Gmail ô B với họ tên hiện tại (Dấu có thể là của người trước khi dòng được dùng lại), để quyết "rõ người giữ";
+ *  Gmail ô B của dòng chưa có họ tên tạo được Gmail chuẩn thì thêm "?" (không biết người giữ; Gmail có "?" không bao giờ "rõ", QĐ-28). */
 function nguoiGiu_(ds, chiCotB) {
   var so = Object.create(null);
   ds.forEach(function (b) {
     var x = gmailRutGon_(gmailChuan_(b.hoTen)), dau = b.dauObj || docDau_(b.dau) || {};
-    if (!x) return;
+    if (!x) {
+      if (chiCotB && DANG_EMAIL_.test(thuong_(b.email))) { var k0 = gmailRutGon_(b.email), l0 = so[k0] || (so[k0] = []); if (l0.indexOf('?') < 0) l0.push('?'); }
+      return;
+    }
     var es = (chiCotB ? [] : dau.cap || []).concat(DANG_EMAIL_.test(thuong_(b.email)) ? [b.email] : [], !chiCotB && dau.dien ? [dau.dien.gmail] : []);
     es.forEach(function (e) {
       var k = gmailRutGon_(e), l = k ? so[k] || (so[k] = []) : null;
@@ -1167,7 +1173,7 @@ function nguoiGiu_(ds, chiCotB) {
 
 /** Chỉ đọc trang Thu hồi. thuHoi: Gmail rút gọn ở trang đó (null: tiêu đề khác, không đọc được); chan: {X: Gmail ở trang Thu hồi mà người giữ
  *  có Gmail chuẩn X} (từ mọi cặp cap ∪ sổ); chuaRo: [{hang, email}] dòng Thu hồi có Gmail đúng dạng mà chưa rõ người giữ: chỉ "rõ" khi sổ hay
- *  cặp cột B (thayB) của lượt này có Gmail đó (sổ hỏng hay đầy: mọi dòng như vậy; QĐ-29). */
+ *  cặp cột B (thayB) của lượt này có Gmail đó và không có "?" (sổ hỏng hay đầy: mọi dòng như vậy; QĐ-28, QĐ-29). */
 function ngu_(th, so, cap, thayB) {
   var ngu = { thuHoi: null, chan: Object.create(null), chuaRo: [] }, giu = Object.create(null), ro = Object.create(null);
   gopSo_(giu, cap);
@@ -1183,7 +1189,8 @@ function ngu_(th, so, cap, thayB) {
   ds.forEach(function (r) {
     var e = thuong_(r.email), xs = giu[gmailRutGon_(e)] || [];
     if (!DANG_EMAIL_.test(e)) return;                  // Gmail trống hay sai dạng: dòng đó đã LỖI
-    if (so.hong || !(ro[gmailRutGon_(e)] || []).length) ngu.chuaRo.push({ hang: r.hang, email: e });
+    var rr = ro[gmailRutGon_(e)] || [];
+    if (so.hong || !rr.length || rr.indexOf('?') >= 0) ngu.chuaRo.push({ hang: r.hang, email: e });
     xs.forEach(function (x) { if (!ngu.chan[x]) ngu.chan[x] = e; });
   });
   return ngu;
