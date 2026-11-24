@@ -543,6 +543,7 @@ Thêm vào mục 17c, không đổi gì đã có. Mỗi bàn dùng một Gmail c
   - `gmail` = Gmail chuẩn tính từ `ho_ten`: `bls.` + họ tên viết thường, bỏ dấu (`đ`, `Đ` thành `d`), chỉ giữ `a-z` và `0-9`, + `@gmail.com`; phần sau `bls.` dài 3–26 ký tự, không thì `gmail` là `""`. Mẫu chung cho mọi bên: `tests/mau-gmail-chuan.json`.
 - **Bàn Việc** tự tính lại Gmail từ `ho_ten` và chỉ dùng khi khớp `gmail` máy chủ gửi, so theo dạng rút gọn (viết thường, bỏ khoảng trắng hai đầu, với `gmail.com` bỏ mọi dấu chấm trước `@`). Không khớp hay không tính được thì báo "chưa tạo được Gmail chuẩn", không dùng Gmail nào. Họ tên và Gmail chỉ để hiện chữ và nút mở trang tạo Gmail cố định của Google; không ghép vào dòng lệnh, không ghi vào `lo-drive.json` hay tệp nào trong hộp thư.
 - Chỉ họ tên và Gmail của chính bàn đó. Không có trong tệp trạng thái chung, sổ phòng Drive, nhật ký máy chủ, hay `ban-nay.json` của bàn khác. Máy chủ vẫn chỉ đọc Drive.
+- Mục này không đổi nghĩa mục 17c: khoá `thu_muc_drive` vẫn không bao giờ có Gmail; Gmail chỉ nằm trong khoá mới `tai_khoan_google` (giao thức chỉ thêm).
 - Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
 
 ## 18. Phân quyền giấy tờ theo mảng
