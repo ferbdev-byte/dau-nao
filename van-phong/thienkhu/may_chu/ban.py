@@ -281,6 +281,44 @@ def giao_dien_moi():
     return {x for x in v if isinstance(x, str)} if isinstance(v, list) else set()
 
 
+TMD = {'so': None}      # so cua phong Drive o lan doc duoc gan nhat (thu_muc_drive)
+
+
+def thu_muc_drive():
+    """Ban 63: {ban: {'ma', 'ten'}} thu muc ban tren Drive cua tung ban, gui rieng cho dung ban do (khoa thu_muc_drive cua ban-nay.json).
+    Chi doc so cua phong Drive (Luu-tru\\_Drive\\_so.json), khong doc Drive them, khong co Gmail. Tran drive_chi_ban doc dung luat cua phong Drive
+    (_chi_ban_cau_hinh). Chua co so thi rong; so khong mo duoc (phong Drive dang thay so bang os.replace) thi dung lan doc duoc gan nhat, nhu
+    ngan_xem; so mo duoc ma khong phai JSON thi rong va ghi loi."""
+    from thienkhu import drive_nhac
+    p = os.path.join(KHO, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO)
+    if not os.path.isfile(p):
+        TMD['so'] = None
+        return {}
+    try:
+        with open(p, encoding='utf-8') as f:     # so nho (cac nguon, ten ghim), doc lai moi luot ghi
+            TMD['so'] = json.load(f)
+    except OSError:
+        pass                                     # dang bi thay: giu lan doc truoc, luot sau doc lai
+    except ValueError:
+        logerr()
+        TMD['so'] = None
+        return {}
+    so = TMD['so']
+    if so is None:
+        return {}
+    tl = next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
+    tran = tl._chi_ban_cau_hinh() if tl else None
+    try:
+        ban = [n for n in os.listdir(os.path.join(KHO, 'Nhan-vien')) if os.path.isdir(os.path.join(KHO, 'Nhan-vien', n))]
+    except OSError:
+        ban = []
+    try:
+        tay = tai_lieu.DRIVE_BAN() if tai_lieu.DRIVE_BAN else {}
+    except Exception:
+        tay = {}
+    return drive_nhac.thu_muc_ban(so, ban, tay, tran)
+
+
 def _tt_viet(p, j):
     with open(p + '.tam', 'w', encoding='utf-8') as f:
         json.dump(j, f, ensure_ascii=False)
@@ -297,6 +335,11 @@ def tt_ghi():
     except Exception:
         logerr()
         ngan, ke, gd = {}, [], set()
+    try:
+        tmd = thu_muc_drive()
+    except Exception:
+        logerr()
+        tmd = {}
     for u in snap.get('staff') or []:          # phan rieng: chi ghi vao hop thu da co cua ban do, doi gi thi ghi, khong thi hai phut mot lan
         hop = os.path.join(KHO, 'Nhan-vien', str(u.get('name') or ''), hop_thu.TEN)
         if not u.get('name') or not os.path.isdir(hop):
@@ -305,6 +348,8 @@ def tt_ghi():
         r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
         if u['name'] in gd:
             r['giao_dien'] = 'moi'
+        if u['name'] in tmd:
+            r['thu_muc_drive'] = dict(tmd[u['name']])      # ban 63: chi ma va ten thu muc cua chinh ban nay, khong co thi khong co khoa
         k = re.sub(r'"(last|luc|lien_lac)": [0-9.e+]+', '', json.dumps(r, sort_keys=True, ensure_ascii=False))
         cu = TT_RIENG.get(u['name'])
         if cu and cu[0] == k and now - cu[1] < 120:
