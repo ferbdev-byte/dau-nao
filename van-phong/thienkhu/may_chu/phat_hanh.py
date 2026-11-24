@@ -80,12 +80,43 @@ def _luu():
 nap()
 
 
-def tu_phat_hanh_bat():
-    """Bật khi tự cập nhật bật và khoá tu_phat_hanh_ban_viec (đọc lại mỗi lượt) không phải "0", 0, false. Mặc định bật."""
+CAU_HINH_TOI_DA = 256 * 1024
+_CAU_HINH = ((lambda: CONF_KHO, 'cau-hinh.json trong kho'), (lambda: os.path.join(CONF_DIR, 'cau-hinh.json'), 'cau-hinh.json trong %APPDATA%\\TrungTam'))
+
+
+def _doc_cau_hinh(p):
+    """Một tệp cấu hình: {} khi vắng; None khi có mà không đọc được thành đối tượng JSON (viết sai, quá cỡ, không mở được).
+    Không dùng load_conf ở đây: load_conf coi tệp hỏng như không có, khoá tắt của chủ sẽ mất tác dụng (review cuối vòng 1, N1)."""
+    if not os.path.exists(p):
+        return {}
+    try:
+        with open(p, 'rb') as f:
+            b = f.read(CAU_HINH_TOI_DA + 1)
+        c = json.loads(b.decode('utf-8-sig')) if len(b) <= CAU_HINH_TOI_DA else None
+        return c if isinstance(c, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def ly_do_tat():
+    """Lý do tự phát hành đang tắt ở lượt này ('' khi bật). Khoá tu_phat_hanh_ban_viec đọc lại mỗi lượt; "0", 0, false là tắt, mặc định bật.
+    Tệp cấu hình có mà viết sai thì coi là tắt: chủ có thể đã ghi khoá tắt vào đó."""
     if not mc.cap_nhat.AUTO_UPDATE:
-        return False
-    v = dict(load_conf(CONF_KHO), **load_conf()).get('tu_phat_hanh_ban_viec', True)
-    return str(v).strip().lower() not in ('0', 'false')
+        return 'tự cập nhật đang tắt'
+    gop = {}
+    for duong, ten in _CAU_HINH:
+        c = _doc_cau_hinh(duong())
+        if c is None:
+            return '%s viết sai, không đọc được; sửa tệp rồi máy chủ tự xét lại' % ten
+        gop.update(c)
+    if str(gop.get('tu_phat_hanh_ban_viec', True)).strip().lower() in ('0', 'false'):
+        return 'khoá tu_phat_hanh_ban_viec tắt'
+    return ''
+
+
+def tu_phat_hanh_bat():
+    """Bật khi tự cập nhật bật, các tệp cấu hình đọc được, và khoá tu_phat_hanh_ban_viec không phải "0", 0, false."""
+    return not ly_do_tat()
 
 
 def _ban_trong_ma():
@@ -122,7 +153,7 @@ def _chu(d):
     if kq == 'da-phat-hanh':
         return 'Máy chủ đã tự phát hành %s%s: Tram.exe đã đặt trùng mã băm trong phiếu, máy nhân sự tự lên bản này.' % (ban, c)
     if kq == 'tat':
-        return 'Tự phát hành Bàn Việc đang tắt (khoá tu_phat_hanh_ban_viec hay tự cập nhật đang tắt).'
+        return 'Tự phát hành Bàn Việc đang tắt: %s.' % (d.get('buoc') or 'khoá tu_phat_hanh_ban_viec hay tự cập nhật đang tắt')
     if kq == 'da-khop':
         return '%s ở chỗ phát hành đã khớp mã băm với phiếu trở lại.' % ban
     W = mien.tu_phat_hanh_can_de_y({'luot': d, 'phat': d})
@@ -133,7 +164,7 @@ def _ket_thuc(kq, commit, ma, dang, lan=0, buoc='', bai=()):
     """Ghi kết quả lượt (và lần phát hành nếu thuộc nhóm phát hành), lưu tệp, báo khi (commit, bản, kết quả) đổi (U1)."""
     d = _sach({'commit': commit, 'ma': ma, 'dang': dang, 'kq': kq, 'lan': lan, 'luc': time.time(), 'buoc': buoc, 'bai': list(bai)})
     cu = TPH['luot']
-    doi = (cu.get('commit'), cu.get('ma'), cu.get('kq')) != (d['commit'], d['ma'], d['kq'])
+    doi = (cu.get('commit'), cu.get('ma'), cu.get('kq')) != (d['commit'], d['ma'], d['kq']) or (kq == 'tat' and cu.get('buoc') != d['buoc'])
     TPH['luot'] = d
     if kq in mien.TPH_PHAT:
         TPH['phat'] = dict(d)
@@ -194,18 +225,45 @@ def _chay_phat_hanh():
     return ma_thoat, qua_gio
 
 
+def _bao_mot_lan(khoa, chu):
+    """Lời nhật ký cho một lý do bỏ lượt: mỗi khoá chỉ báo một lần mỗi lần máy chủ chạy."""
+    if khoa not in _HEAD_DA_BAO:
+        _HEAD_DA_BAO.add(khoa)
+        emit('update', chu)
+
+
+def _nguon_lech():
+    """'' khi HEAD trên đĩa vẫn là BOOT_HEAD và cây làm việc sạch (không tính tệp chưa theo dõi); không thì lời ngắn nói lệch gì."""
+    try:
+        c, head = mc.cap_nhat.git('rev-parse', 'HEAD')
+        if c != 0 or head != BOOT_HEAD:
+            return 'đổi sang commit khác'
+        c, ban = mc.cap_nhat.git('status', '--porcelain', '--untracked-files=no')
+        if c != 0 or ban:
+            return 'có sửa đổi chưa lưu vào git'
+        return ''
+    except Exception:
+        logerr()
+        return 'không đọc được trạng thái git'
+
+
 def tu_phat_hanh(u):
     """Một lượt xét tự phát hành Bàn Việc, gọi từ mc.cap_nhat.update_tick khi không có bản mới trên main. u: kết quả update_check.
     Lượt bị bỏ (git chưa sạch, sao lưu đang chạy, khoá bận, đủ lượt) thì không ghi gì, không báo."""
-    if not tu_phat_hanh_bat():
-        return _ket_thuc('tat', (BOOT_HEAD or '')[:7], None, None)
+    tat = ly_do_tat()
+    if tat:
+        return _ket_thuc('tat', (BOOT_HEAD or '')[:7], None, None, buoc=tat)
     if not (u.get('ok') and u.get('branch') == 'main' and not u.get('dirty') and not u.get('behind')) or not BOOT_HEAD:
         return None
     c, head = mc.cap_nhat.git('rev-parse', 'HEAD')
     if c != 0 or head != BOOT_HEAD:
-        if c == 0 and head and head not in _HEAD_DA_BAO:
-            _HEAD_DA_BAO.add(head)
-            emit('update', 'Mã trên đĩa đã đổi sau khi máy chủ khởi động; chờ khởi động lại mới tự phát hành Bàn Việc.')
+        if c == 0 and head:
+            _bao_mot_lan(head, 'Mã trên đĩa đã đổi sau khi máy chủ khởi động; chờ khởi động lại mới tự phát hành Bàn Việc.')
+        return None
+    c, goc = mc.cap_nhat.git('rev-parse', 'origin/main')
+    if c != 0 or goc != BOOT_HEAD:     # N3: commit chỉ có trên máy host (chưa qua PR, CI) không bao giờ tới máy nhân sự
+        _bao_mot_lan('goc:' + BOOT_HEAD, 'Commit máy chủ đang chạy không trùng origin/main (có commit tạo tại chỗ trên máy host): '
+                     'không tự phát hành Bàn Việc từ mã chưa qua PR.')
         return None
     commit = BOOT_HEAD[:7]
     _xet_da_khop()                      # N1: trước bước 3, không phụ thuộc kết quả của nó
@@ -225,19 +283,27 @@ def tu_phat_hanh(u):
     if not mc.cap_nhat.updating.acquire(blocking=False):
         return None
     try:
-        if mc.cap_nhat.doc_dau_kiem() != BOOT_HEAD:
+        co_dau = mc.cap_nhat.doc_dau_kiem() == BOOT_HEAD
+        if not co_dau:
             # ca mồi: commit đang chạy chưa có dấu kiểm đạt (lượt cập nhật của bản cũ, tự về main, git pull tay): chạy lại đúng ba bước kiểm.
             # Hỏng thì không phát hành và không kéo lùi mã; đạt thì ghi dấu rồi đi tiếp.
             ok, ly_do, bai = mc.cap_nhat.chay_buoc_kiem(commit, commit)
             if not ok:
                 return _ket_thuc('kiem-hong', commit, ma, dang, lan, ly_do, bai)
+        lech = _nguon_lech()            # C2: mã trên đĩa đổi trong lúc kiểm hay lúc chờ thì bỏ lượt: không ghi dấu, không gọi tiến trình con
+        if lech:
+            _bao_mot_lan('nguon:%s:%s' % (BOOT_HEAD, lech), 'Mã trên máy chủ %s trong lúc chuẩn bị tự phát hành Bàn Việc: bỏ lượt này, '
+                         'chưa ghi dấu kiểm, chưa phát hành.' % lech)
+            return None
+        if not co_dau:
             mc.cap_nhat.ghi_dau_kiem(BOOT_HEAD)
         ma_thoat, qua_gio = _chay_phat_hanh()
+        nguon_khop = not _nguon_lech()  # xét lại sau khi tiến trình con dừng: lệch thì bản đã đặt chưa xác minh được nguồn
     finally:
         mc.cap_nhat.updating.release()
     co, ph = _phieu()
     phieu_sau = (ph['phien_ban'] if ph else -1) if co else None
     bam_khop = _bam_khop(ph) if ph and phieu_sau == ma else None
-    kq = mien.ket_qua_phat_hanh(ma_thoat, qua_gio, ma, phieu_sau, bam_khop)
+    kq = mien.ket_qua_phat_hanh(ma_thoat, qua_gio, ma, phieu_sau, bam_khop, nguon_khop)
     buoc = ('quá %d giây' % HAN_PHAT_HANH) if qua_gio else ('bước phát hành, mã thoát %s' % ma_thoat if ma_thoat else '')
     return _ket_thuc(kq, commit, ma, dang, lan if kq in mien.TPH_HONG_DA_CHAY else 0, buoc)
