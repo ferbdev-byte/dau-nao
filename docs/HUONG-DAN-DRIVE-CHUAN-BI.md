@@ -179,7 +179,8 @@ hộp thư `_hop-thu` trong thư mục làm việc đồng bộ với máy chủ
 
 - Máy nhân sự đã ghép đồng bộ với máy chủ, thư mục làm việc đã về máy (theo `docs/HUONG-DAN-NHAN-VIEN.md`).
 - Bàn nằm trong trần `drive_chi_ban` và có dòng `ĐỦ` hay `ĐÃ LÀM` trên trang Nhân sự, để máy chủ gửi mã thư mục bàn cho đúng bàn đó.
-- Tên bàn nằm trong `giao_dien_moi` của `cau-hinh.json`, vì thẻ chỉ có ở giao diện có màn Hôm nay.
+- Bàn có giao diện có màn Hôm nay, vì thẻ chỉ có ở giao diện đó: bàn đã nằm trong `drive_chi_ban` là đủ; muốn giữ giao diện cũ thì ghi
+  `giao_dien_moi` dạng đối tượng với `false`, ví dụ `"giao_dien_moi": {"NhanvienD": false}`. Bàn kế toán không tự bật nhờ `drive_chi_ban`.
 
 Không đổi tên, không xoá lối tắt. Xoá lối tắt thì thư mục biến khỏi máy nhân sự nhưng vẫn còn nguyên trên Drive.
 
