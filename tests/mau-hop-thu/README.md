@@ -18,5 +18,6 @@ Máy chủ (`van-phong/thienkhu`) và Bàn Việc (`tram`) không dùng chung m�
 | `ngan-hang/<tháng>/*.json`, `giai-trinh/<tháng>/*.json` | Trung tâm đặt khoản, Bàn Việc ghi lời giải trình | Bên kia |
 | `cap-nhat/phien-ban.json` | Trung tâm (`hop_thu.dat_ban_moi`) | Bàn Việc |
 | `da-xoa/*.json`, `lay-lai/*.json`, `lay-lai-tra/*.json` | Trung tâm báo file đã xoá, Bàn Việc xin lấy lại, trung tâm trả lời | Bên kia |
+| `ban-nay.json` | Trung tâm (`may_chu/ban.py` `tt_ghi`): phần riêng của bàn Lan, có `drive` và `thu_muc_drive` (mã và tên thư mục bàn trên Drive, mục 17c) | Bàn Việc (bản 63 đọc `thu_muc_drive` để tự tìm thư mục bàn trên ổ Google Drive) |
 
 Mật khẩu trong `tai-khoan` và `mat-khau` là mật khẩu mẫu chỉ dùng trong kiểm thử. File `cap-nhat/Tram.exe` không nằm ở đây: kiểm thử tự viết nó từ một hằng số mà mã băm trong `phien-ban.json` khớp.
