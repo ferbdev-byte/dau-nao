@@ -87,9 +87,9 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
 | `ĐANG CHÉP, CHƯA ĐỦ: …` | (Thu hồi) Đã gỡ quyền, chép chưa hết tệp trong một lượt; còn n tệp, lượt sau chép tiếp |
 | `ĐÃ THU HỒI QUYỀN, CHÉP THIẾU: …` | (Thu hồi) Đã gỡ quyền, nhưng có tệp chép lỗi (ví dụ Google Biểu mẫu không chép được) hay bản chép khác nội dung tệp gốc; dòng nêu tên từng tệp. Tệp chép lỗi thì lượt sau chép lại; bản chép lệch nội dung cần người xem |
 | `ĐÃ THU HỒI QUYỀN, CHƯA CHÉP ĐỦ (x/y tệp có bản chép đã xác minh nội dung). …` | (Thu hồi) Đứng trước một trạng thái chờ khác: quyền đã gỡ ở lượt trước, phần chép chưa đủ |
-| `ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: …` | (Thu hồi) Gmail không còn quyền trên bàn, mọi tệp họ còn sở hữu trong bàn lúc kiểm có bản chép đã so khớp nội dung với tệp gốc. Có thể xoá dòng |
-| `ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG n TỆP: …` | (Thu hồi) Mọi tệp đã có bản chép, nhưng n tệp script không so được nội dung, hay mô tả của bản chép không do script ghi cho chính nó (dòng nêu tên và lý do). Không phải "đã chép đủ": mở so các tệp đó với tệp gốc trước khi xoá dòng. Lý do là mô tả không do script ghi thì chưa chắc có bản chép đúng của tệp đó: mở thư mục lưu xem có bản chép đúng không trước khi xoá dòng |
-| `ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: …` | (Thu hồi) Gmail không còn quyền, và không sở hữu tệp nào còn trong bàn lúc kiểm. Có thể xoá dòng |
+| `ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: …` | (Thu hồi) Gmail không còn quyền trên bàn, mọi tệp họ còn sở hữu trong bàn lúc kiểm có bản chép đã so khớp nội dung với tệp gốc. Từ bản 6: giữ dòng, không xoá (trạng thái ghi "Giữ dòng này", xem mục Script bản 6) |
+| `ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG n TỆP: …` | (Thu hồi) Mọi tệp đã có bản chép, nhưng n tệp script không so được nội dung, hay mô tả của bản chép không do script ghi cho chính nó (dòng nêu tên và lý do). Không phải "đã chép đủ": mở so các tệp đó với tệp gốc trước khi coi là đã chép đủ. Lý do là mô tả không do script ghi thì chưa chắc có bản chép đúng của tệp đó: mở thư mục lưu xem có bản chép đúng không. Từ bản 6 vẫn giữ dòng, không xoá |
+| `ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: …` | (Thu hồi) Gmail không còn quyền, và không sở hữu tệp nào còn trong bàn lúc kiểm. Từ bản 6: giữ dòng, không xoá (trạng thái ghi "Giữ dòng này", xem mục Script bản 6) |
 | `ĐÃ LÀM, CHƯA KIỂM LẠI ĐƯỢC: …` | (Thu hồi) Đã làm nhưng lần đọc lại ngay sau đó hỏng; lượt sau kiểm lại |
 | `LỖI: …` | Dòng này dừng, không ghi gì; các dòng khác vẫn chạy |
 | `CHỜ: …`, `LỖI CHUNG: …` | Cả bảng dừng (bảng bị chia sẻ, chạy sai tài khoản, mất thư mục `01_LamViec_NhanSu`...) |
@@ -145,7 +145,7 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
 
   Giới hạn còn lại: một tệp trong thư mục lưu mang mô tả không mang dấu nhận là bản lưu của một tệp gốc khác còn trong bàn thì tệp gốc đó ra
   chưa xác minh và không được chép, dù chưa có bản chép đúng nào của nó; script không xem tên, cỡ, loại hay nội dung của tệp đó ở lượt sau.
-  Vì vậy dòng chưa xác minh với lý do trên nghĩa là chưa chắc có bản chép đúng: mở thư mục lưu xem trước khi xoá dòng. Mô tả mang dấu đúng
+  Vì vậy dòng chưa xác minh với lý do trên nghĩa là chưa chắc có bản chép đúng: mở thư mục lưu xem trước khi coi là đã chép đủ. Mô tả mang dấu đúng
   mà tài khoản mẹ sửa tay thì script vẫn tin.
 
   CHƯA XÁC MINH trên Drive thật (mọi kết quả trên là của bộ kiểm trên Drive giả): việc chép có mang mô tả của tệp gốc sang bản chép hay không;
@@ -183,7 +183,7 @@ và `blsvongoccuong@gmail.com` là cùng Gmail chuẩn của Võ Ngọc Cường
 
 1. Dòng phải đứng yên đủ `Chờ trước khi làm` (mặc định 10 phút) thì script mới điền Gmail chuẩn vào cột B. Trạng thái ghi "Gmail tự điền theo
    họ và tên". Lượt điền không cấp quyền.
-2. Điền xong thì dòng đã đổi, nên script chờ thêm một thời gian chờ nữa rồi mới cấp quyền Người chỉnh sửa. Trong lúc đó xoá ô Gmail là huỷ.
+2. Điền xong thì dòng đã đổi, nên script chờ thêm một thời gian chờ nữa rồi mới cấp quyền Người chỉnh sửa. Xoá ô Gmail chỉ hoãn: script điền lại sau thời gian chờ. Muốn huỷ hẳn thì xoá ô Họ và tên của dòng đó hoặc gõ Gmail khác vào cột B.
 
 Tổng cộng thường 20-40 phút khi tự động đang bật. Họ và tên đổi sau khi đã tự điền mà ô vẫn là Gmail cũ: script không cấp, Lưu ý "họ và tên
 đã đổi sau khi tự điền; xoá ô Gmail để điền lại".
@@ -215,16 +215,22 @@ phía sau. Vì vậy `LỖI GMAIL`, kể cả khi Google từ chối một Gmail
 - Gmail chuẩn có ở bất kỳ dòng nào của trang Thu hồi; hoặc
 - cột Dấu ghi script đã từng cấp quyền cho dòng đó mà nay ô Gmail trống (xoá sau khi cấp được coi là thu hồi).
 
+**Giữ mọi dòng Thu hồi, không xoá.** Từ bản 6 script dựa vào dòng Thu hồi để không tự điền lại Gmail của người đã nghỉ, nên trạng thái Thu
+hồi xong ghi "Giữ dòng này: từ bản 6 script dựa vào dòng Thu hồi để không tự điền lại Gmail này cho người mới trùng họ và tên." Người mới có
+họ và tên ra đúng Gmail chuẩn của người đã nghỉ (ví dụ cùng tên Nguyễn Văn An) thì script không tự điền cho dòng mới; người điều hành gõ
+Gmail tay vào cột B cho người mới.
+
 Từ bản 6, mỗi lần cấp thành công script ghi "đã cấp cho <Gmail>" vào Dấu. **Giới hạn:** dòng được cấp quyền bằng bản 5 không có dấu này,
-nên chỉ trang Thu hồi che. Dòng bản 5 đã cấp, rồi dòng Thu hồi bị xoá, rồi ô Gmail để trống thì bản 6 có thể tự điền và cấp lại; muốn chắc thì
+nên chỉ trang Thu hồi che. Dòng bản 5 đã cấp, rồi dòng Thu hồi bị xoá, rồi ô Gmail để trống thì bản 6 có thể tự điền và cấp lại; vì vậy
 giữ dòng Thu hồi. Kiểm Gmail thu hồi còn ở trang Nhân sự và kiểm trùng so theo dạng bỏ dấu chấm, nhưng Google có coi hai dạng là một khi gỡ
 quyền không thì CHƯA XÁC MINH: ở trang Thu hồi, **gõ Gmail thu hồi đúng y như ô ở trang Nhân sự**.
 
 **Rủi ro chiếm tên.** Gmail chuẩn đoán trước được. Nếu người ngoài đăng ký trước `bls.<họ và tên>@gmail.com`, bản 6 tự điền rồi tự cấp quyền
 Người chỉnh sửa trên thư mục bàn đó cho họ. Rủi ro này tăng ở bản 6 so với bản 5 (bản 5 chỉ cấp cho Gmail người điều hành gõ). Cách giảm:
 quyền chỉ trên đúng thư mục bàn; hai thời gian chờ; trạng thái ghi rõ "Gmail tự điền theo họ và tên"; CHỜ GMAIL có hạn 72 giờ. Người điều
-hành nên hỏi nhân sự đã tự tạo Gmail đó chưa trước khi bật tự động cho dòng mới; Google báo tên đã có người dùng thì gõ Gmail khác vào cột B
-và tự báo nhân sự.
+hành chỉ nhập họ và tên cho dòng mới khi nhân sự sẵn sàng tạo Gmail ngay. Google báo tên đã có người dùng (Gmail chuẩn bị người ngoài giữ)
+thì gõ Gmail khác vào cột B và tự báo nhân sự; nếu trạng thái đã ghi Gmail chuẩn đó có quyền, sau khi gõ Gmail khác vào cột B thì ghi Gmail
+chuẩn đó vào trang Thu hồi để gỡ quyền, và giữ dòng Thu hồi.
 
 ## Hai phần quyền tách nhau
 
