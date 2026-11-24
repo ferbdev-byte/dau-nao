@@ -338,7 +338,7 @@ function chuXongTh_(x, daLam) {
   if (x.chuaXM.length) {
     return 'ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG ' + x.chuaXM.length + ' TỆP: ' + s + '. Chưa xác minh: ' +
       x.chuaXM.slice(0, 5).join('; ') + (x.chuaXM.length > 5 ? '…' : '') +
-      '. Chưa khẳng định các bản chép này đúng nội dung: mở so với tệp gốc trước khi xoá dòng.';
+      '. Chưa khẳng định các bản chép này đúng nội dung: mở so với tệp gốc trước khi coi là đã chép đủ. ' + GIU_DONG_TH_;
   }
   return 'ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: ' + s + '. ' + GIU_DONG_TH_;
 }

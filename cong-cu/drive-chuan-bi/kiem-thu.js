@@ -1043,7 +1043,8 @@ bai('Kiểm nội dung theo loại tệp: tệp thường so SHA-256, Google Tra
   assert.ok(t.includes('(3 tệp đã xác minh nội dung, 2 tệp chưa xác minh)'), t);
   assert.ok(t.includes('3/5 tệp ' + NGHI + ' còn sở hữu trong Cuong lúc kiểm có bản chép đã xác minh nội dung'), t);
   assert.ok(t.includes('"Bien ban" (Google Tài liệu, script không đọc được nội dung để so)') && t.includes('"Video kho.mp4" (tệp lớn hơn 50 MB)'), t);
-  assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('Có thể xoá dòng này') && t.includes('mở so với tệp gốc trước khi xoá dòng'), t);
+  assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('Có thể xoá dòng này') &&
+    t.includes('mở so với tệp gốc trước khi coi là đã chép đủ. ' + GIU_DONG_TH), t);
   const ban = (id) => [...d.muc.values()].find(x => x.moTa.startsWith('Bản lưu của tệp ' + id + ' '));
   assert.ok(ban('tep-banggia-0001').moTa.includes('; nội dung: đã xác minh bang:'), ban('tep-banggia-0001').moTa);
   assert.ok(ban('tep-bienban-0001').moTa.includes('; nội dung: chưa xác minh (Google Tài liệu'), ban('tep-bienban-0001').moTa);
@@ -1707,6 +1708,16 @@ bai('Bản 6 ca 21 (P2): Thu hồi xong, không tệp hay đã chép đủ: tr�
   assert.ok(ttTh(m2).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ') && ttTh(m2).includes('. ' + GIU_DONG_TH), ttTh(m2));
   assert.ok(!ttTh(m2).includes('Có thể xoá dòng này'), ttTh(m2));
   assert.ok(!MA.includes('Có thể xoá dòng này'), 'script vẫn còn chuỗi "Có thể xoá dòng này"');
+  // T020: trạng thái cuối khi có tệp script không so được nội dung (Google Tài liệu) cũng bảo giữ dòng
+  const d3 = giongNghi(x => { x.tep('Bien ban', x.conTen(ID_CUONG, '1_DangLam')[0].id, { id: 'tep-bienban-0001', chu: NGHI, mime: TAI_LIEU }); });
+  const m3 = thuHoiXong(d3);
+  batTuDong(m3, 0);
+  dongTh(m3, 'Cuong', NGHI, NGHI);
+  sau(m3, 0);
+  assert.ok(ttTh(m3).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG 1 TỆP: ') &&
+    ttTh(m3).includes('trước khi coi là đã chép đủ. ' + GIU_DONG_TH), ttTh(m3));
+  assert.ok(JSON.parse(m3.th.lay(2, 6)).xong, 'trạng thái cuối');
+  assert.ok(!MA.includes('xoá dòng'), 'script vẫn còn chuỗi "xoá dòng"');
 });
 
 bai('Bản 6 ca 22 (P2, A2): người đã nghỉ được cấp rồi thu hồi (dòng Thu hồi còn, dòng Nhân sự cũ đã xoá); người mới trùng họ tên ở bàn khác, ' +
