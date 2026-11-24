@@ -236,10 +236,7 @@ function chayDinhKy() {
             dau.luc = bay;
             delete dau.cho; delete dau.loiCuoi;
           }
-          if (d2.capOk) {
-            dau.cap = (dau.cap || []).filter(function (e) { return e !== d2.capOk; }).concat([d2.capOk]);
-            delete dau.cho; delete dau.loiCuoi;
-          }
+          if (d2.capOk) { delete dau.cho; delete dau.loiCuoi; }
           if (d2.choGmail) { dau.cho = dau.cho || bay; dau.loiCuoi = d2.choGmail; }
           s = (d2.choHoTen ? CHO_HO_TEN_ + ' ' : '') + (d2.daLam.length ? 'ĐÃ LÀM: ' + d2.daLam.join('; ') + '.' : du_(d2));
           gm = d2.dienXong ? 'đã điền ' + d2.dienXong + ' (Gmail tự điền theo họ và tên); ' + (cd.phutCho > 0 ? 'khoảng ' + cd.phutCho + ' phút nữa' : 'lượt sau') +
@@ -253,6 +250,10 @@ function chayDinhKy() {
         if (/^(ĐỦ|ĐÃ LÀM):/.test(s)) s += ' Gmail: ' + cau_(gm);
         else d.canhBao.push(gm);
       }
+      // Gmail đã cấp (lượt làm) hay đã thấy có quyền (mọi lượt): ghi dạng ô B, phần tử cũ cùng dạng rút gọn bị thay (QĐ-31)
+      [d.capThay, d.capOk].forEach(function (e) {
+        if (e) dau.cap = (dau.cap || []).filter(function (c) { return gmailRutGon_(c) !== gmailRutGon_(e); }).concat([e]);
+      });
       var lu = d.canhBao.concat(luuY);
       if (lu.length) s += ' Lưu ý: ' + lu.join(' | ');
       sh.getRange(b.hang, C_TT_, 1, 3).setValues([[s, luc, JSON.stringify(dau)]]);
@@ -417,7 +418,7 @@ function moiKetQua_(ds) {
     kq.dong[b.hang] = { loi: [], canhBao: [], coSan: [], seLam: [], viec: 0, daLam: [], maMoi: '', kiemLai: false, conLai: 0,
       thieu: [], chuaXM: [], tongTep: 0, daDu: 0, daGo: false, sau: null, p: null,
       // bản 6: loiGmail (lỗi Gmail), viecCT (số việc cấu trúc đứng đầu seLam), gmSeg (đoạn Gmail), ghiO (ô mã, ô Gmail cần ghi)
-      loiGmail: [], viecCT: 0, gmSeg: '', duCauTruc: false, choHoTen: false, ghiO: { ma: '', email: '' }, dienXong: '', capOk: '', choGmail: '', loiCap: '' };
+      loiGmail: [], viecCT: 0, gmSeg: '', duCauTruc: false, choHoTen: false, ghiO: { ma: '', email: '' }, dienXong: '', capOk: '', capThay: '', choGmail: '', loiCap: '' };
   });
   return kq;
 }
@@ -461,8 +462,9 @@ function kiem_(cfg, ds, kq, ngu) {
         } else if (thuHoi.indexOf(k) >= 0) {
           d.gmSeg = 'không tự điền: ' + x + ' đang ở trang ' + cfg.trangThuHoi + '; gõ Gmail tay nếu muốn cấp lại';
         } else if (dau.cap && dau.cap.length) {
+          // in Gmail như đã lưu: dạng ô B từ bản 7, Dấu cũ dạng rút gọn in như cũ (R3)
           d.gmSeg = 'không tự điền: dòng này đã từng cấp quyền cho ' +
-            (dau.dien && dau.cap.indexOf(gmailRutGon_(dau.dien.gmail)) >= 0 ? dau.dien.gmail : dau.cap.join(', ')) +
+            (dau.dien && dau.cap.some(function (e) { return gmailRutGon_(e) === gmailRutGon_(dau.dien.gmail); }) ? dau.dien.gmail : dau.cap.join(', ')) +
             ' rồi bị xoá Gmail (coi như thu hồi); gõ Gmail tay nếu muốn cấp lại';
         } else if (xTren[k] || daGo[k]) {
           d.canhBao.push('trùng họ tên với dòng ' + (xTren[k] || daGo[k]) + ', nhập Gmail tay');
@@ -615,6 +617,7 @@ function kiemBan_(b, root, conRoot, ngan, tk, d, g) {
         if (email) {
           d.coSan.push(email + ' có quyền ' + q);
           d.gmSeg = d.gmSeg || email + ' đã có quyền Người chỉnh sửa trên ' + ten;
+          d.capThay = email;                           // đã có quyền (bản 5, chia sẻ tay): Dấu ghi cap như khi script cấp (QĐ-10 b)
         }
       } else d.loiGmail.push(xet + ' có quyền lạ "' + q + '". Script không đổi.');
     }
@@ -686,7 +689,7 @@ function lamBan_(root, p, d) {
       throw e;
     }
     d.daLam.push(p.quyen === 'them' ? 'đã cấp quyền Người chỉnh sửa cho ' + p.email + ' trên ' + p.ten : 'đã nâng ' + p.email + ' lên Người chỉnh sửa trên ' + p.ten);
-    d.capOk = gmailRutGon_(p.email);
+    d.capOk = thuong_(p.email);                        // dạng ô B (QĐ-31); so sánh luôn rút gọn
   }
 }
 
@@ -1056,7 +1059,7 @@ function docCaiDat_(cfg, ss) {
 function dauVet_(b) { return [nfc_(b.ten).trim(), gmailRutGon_(b.email), String(b.thuMuc || '').trim(), nfc_(b.hoTen).trim()].join('|'); }
 function dauVetTh_(r) { return ['thu-hoi', nfc_(r.ten).trim(), thuong_(r.email), thuong_(r.xacNhan)].join('|'); }
 
-/** Dấu (máy dùng): {fp, luc} của bản 5, bản 6 thêm cap (Gmail rút gọn đã cấp), dien ({gmail, hoTen} đã tự điền), cho (mốc CHỜ GMAIL đầu),
+/** Dấu (máy dùng): {fp, luc} của bản 5, bản 6 thêm cap (Gmail đã cấp hay đã thấy có quyền: dạng ô B từ bản 7, Dấu cũ dạng rút gọn), dien ({gmail, hoTen} đã tự điền), cho (mốc CHỜ GMAIL đầu),
  *  loiCuoi (lời Google lần cuối); trang Thu hồi có xong. Trường sai kiểu bị bỏ, không làm hỏng cả dấu. */
 function docDau_(s) {
   var x;
