@@ -426,6 +426,7 @@ class TriThuc(_QuyenSach):
         self.assertEqual((r['xac_minh'], r['lan']), (True, 1))                                # đạt ngay: không gọi thêm
 
     @unittest.skipUnless(dt.tim_rclone(), 'máy này không có rclone')
+    @unittest.skipIf(trong_luot_cap_nhat(), LY_DO_CAP_NHAT)
     def test_dien_tap_chay_tron(self):
         """Nhân sự làm trên Drive mẫu → phòng Tài Liệu Drive kéo về sáu lượt bằng rclone thật → sổ phiên bản → sổ mục lục → bằng chứng; không gọi đầu não."""
         r = os.path.join(tempfile.mkdtemp(dir=TMP), 'dt')

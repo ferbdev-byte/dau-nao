@@ -27,6 +27,17 @@ _server = importlib.util.module_from_spec(spec); spec.loader.exec_module(_server
 from thienkhu import may_chu as mc  # noqa: E402  (các phần của máy chủ)
 
 
+def trong_luot_cap_nhat(env=None):
+    """Đúng khi bộ kiểm thử đang chạy làm bước kiểm của lượt máy host tự cập nhật: cap_nhat.py (bản nào cũng vậy, kể cả bản cũ đang chạy
+    kiểm bản mới) đặt cả THIENKHU_AUTO_UPDATE=0 lẫn KIEM_GIAO_DIEN=0; CI chỉ đặt THIENKHU_AUTO_UPDATE. Trong lượt đó các bài rclone thật bỏ qua
+    để bước kiểm vừa hạn của bản đang chạy; chúng vẫn chạy khi gọi riêng: python van-phong/test_server.py test_sao_luu_that."""
+    e = os.environ if env is None else env
+    return e.get('THIENKHU_AUTO_UPDATE') == '0' and e.get('KIEM_GIAO_DIEN') == '0'
+
+
+LY_DO_CAP_NHAT = 'lượt tự cập nhật trên máy host: bài rclone thật chạy riêng (test_sao_luu_that)'
+
+
 def dat(ten, gia_tri):
     """Thay một tên của máy chủ trong lúc kiểm thử, ở mọi phần đang giữ tên đó: phần đặt ra nó, và các phần chép tên của nen lúc nạp."""
     co = [m for m in (sys.modules['thienkhu.may_chu.' + p] for p in mc.PHAN) if ten in vars(m)]
