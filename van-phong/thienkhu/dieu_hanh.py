@@ -22,11 +22,11 @@ import os
 import threading
 import time
 
-from . import chi_muc, khai_thac, phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
+from . import chi_muc, doi_chieu, khai_thac, phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
 
 TEP = 'bao-cao-dieu-hanh.json'
 TEP_NX = 'nhan-xet-dieu-hanh.json'
-LUAT = 1                      # đổi cách lập thì tăng: bản đã lưu không dùng lại
+LUAT = 2                      # đổi cách lập thì tăng: bản đã lưu không dùng lại (2: đối chiếu hồ sơ)
 CUA_SO = 30                   # ngày: số liệu đổi giữa các phiên bản, bản đã duyệt bị rút, xét trong chừng ấy ngày
 GAN = 7                       # ngày: biến động
 TOI_DA_BIEN_DONG = 150        # số thay đổi ghi tên (tổng số luôn đủ)
@@ -37,7 +37,8 @@ NANG = {'cao': 0, 'vua': 1, 'thap': 2}
 TEN_NANG = {'cao': 'Cao', 'vua': 'Vừa', 'thap': 'Thấp'}
 TEN_MUC = {'xac_minh': 'Máy xác minh', 'nghi_van': 'Nghi vấn, cần kiểm tra'}
 TEN_KIEU = {'hd_thieu': 'Hợp đồng thiếu thông tin', 'so_lieu_doi': 'Giá, số liệu đổi qua các phiên bản', 'khac_ban_duyet': 'Bản mới nhất khác bản đã duyệt',
-            'mau_thuan': 'Tài liệu liên quan mâu thuẫn', 'bat_thuong': 'Hồ sơ bất thường', 'doc_mot_phan': 'Chỉ đọc một phần, chưa kết luận'}
+            'mau_thuan': 'Tài liệu liên quan mâu thuẫn', 'bat_thuong': 'Hồ sơ bất thường', 'doc_mot_phan': 'Chỉ đọc một phần, chưa kết luận',
+            'doi_chieu': 'Đối chiếu hồ sơ: giá, khối lượng, phép tính, mục trống, thời hạn'}
 TEN_DUYET = {'da_duyet': 'Đã duyệt: bản đang có nằm ở ngăn đã duyệt', 'trung_ban_duyet': 'Trùng nội dung một bản đã duyệt',
              'khac_ban_duyet': 'Có bản đã duyệt, nhưng bản mới nhất đã khác', 'sua_sau_duyet': 'Sửa sau khi duyệt, chưa duyệt lại',
              'chua_co': 'Chưa có bằng chứng duyệt'}
@@ -322,6 +323,16 @@ def lap(kho, db, now=None, bo=(), thay=None, dau=None):
             them('bat_thuong', 'nghi_van', 'thap', '“%s”: tên file hay thư mục cho thấy là %s, nhưng tiêu đề trong chữ ghi %s. Cần người kiểm xếp đúng loại.' % (
                 d['ten'], d['ten_loai'].lower(), d['loai']['loai'].lower()), [_nguon(d, v, d['loai']['dong'] - 1)],
                 'ten_khac:%s:%s' % (d['fid'], chi_muc._khoa_ban(v)), v['thay'])
+
+    # ---------- đối chiếu hồ sơ: tài liệu cùng hợp đồng so với nhau (thienkhu/doi_chieu.py, dữ kiện rút sẵn trong chỉ mục) ----------
+    # giấy tờ nhạy cảm (tai_lieu.KIN_DRIVE) không vào đối chiếu
+    ds_dc = [{'fid': d['fid'], 'ten': d['ten'], 'loai': d['loai']['loai'], 'dc': d['rec']['dc'], '_d': d} for d in hien
+             if d['rec'] and d['rec'].get('dc') and d['ten_loai'] not in tai_lieu.KIN_DRIVE and d['loai']['loai'] not in tai_lieu.KIN_DRIVE]
+    for x in doi_chieu.kiem(ds_dc):
+        dd = [(y['_d'], i) for y, i in x['nguon']]
+        them('doi_chieu', x['muc'], x['nang'], x['chu'] + ('' if x['muc'] == 'xac_minh' else ' Máy suy luận cùng hồ sơ, cần người kiểm.'),
+             [_nguon(d, d['v'], i) for d, i in dd], '%s:%s' % (x['khoa'], ':'.join(chi_muc._khoa_ban(d['v']) for d, _i in dd)),
+             max(d['v']['thay'] for d, _i in dd))
 
     # ---------- chống lặp cảnh báo, ưu tiên ----------
     gap = {}
