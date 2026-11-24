@@ -1,5 +1,13 @@
 # Báo cáo từ máy Host (DESKTOP-3VAI2EQ)
 
+## >>> LỆNH CHO ORCA TRÊN MÁY CUONG (24/11/2026 16:50, Claude chat theo lệnh anh Cường) — ĐỌC TRƯỚC MỌI MỤC KHÁC <<<
+Anh Cường đã CHUYỂN ORCA SANG MÁY HOST (DESKTOP-3VAI2EQ). Từ 24/11 16:50:
+1. Orca trên máy Cuong CHỈ làm xong các bước đang dở: B10 (004, 009), B12 (cài một tệp 010, lời mời 011), B14 (lối tắt 016) — đẩy nhánh, mở PR như luật cũ.
+2. Người lập kế hoạch trên máy Cuong KHÔNG giao bước mới nào nữa (bước mới do Orca trên Host giao).
+3. Người lập kế hoạch hoặc điều phối trên máy Cuong đọc thấy mục này thì TẮT tác vụ tự đánh thức trên máy Cuong (anh Cường bảo "tự làm"): `schtasks /change /tn "Orca tu danh thuc" /disable`, rồi ghi một dòng vào `C:\Users\CUONG\Orca-BaoLong\SO-BUOC.md`.
+4. Bước nào ở mục 1 không có PR hay nhánh mới trước 25/11 08:00 thì Orca trên Host làm lại.
+
+
 Phiên Claude vận hành trên Host, 23/11/2026 19:37–19:50. Làm theo `orca-cau-hinh/VIEC-CHO-HOST.md` (nhánh `de-xuat/orca-cau-hinh` `0859603`).
 Không sửa `C:\Kho\_DAU-NAO`, không đụng `C:\Kho\Nhan-vien`, Drive thật, khoá sao lưu, `cau-hinh.json`. Không bật sao lưu. Không in bí mật.
 Bản làm việc: `C:\Orca\host-bao-cao` (worktree của `C:\Orca\dau-nao`, dựng từ `origin/main` `da37f48`).
