@@ -99,6 +99,7 @@ const KHU = ['#m-nay', '#m-dau', '#m-hs', '#m-ho', '#may-cuoi', '#cl-ds', '#dr-n
   for (const b of kich.buoc) {
     if (b.lam === 'tai') { cur = b.state; await tick(); await doi(); }
     else if (b.lam === 'bam') await bam(b.sel, b.ds, b.detail);
+    else if (b.lam === 'details') { const d = { open: b.open }; $(b.sel).querySelector = (q) => (q === 'details' ? d : null); }
     else if (b.lam === 'chup') { const c = { dr: $('#tt-dr').textContent, cham: $('#cham-dr').className, bao: $('#bao').textContent, so_goi: goi.length };
       for (const k of KHU) { c[k.slice(1)] = $(k).innerHTML; c[k.slice(1) + ':an'] = !!$(k).hidden; } chup[b.ten] = c; }
   }
@@ -219,6 +220,11 @@ class TrangMoiDeHieuHomNay(_ChayTrangMoi):
         m = self.chay(trang_thai(tac_nhan=[{'ten': 'claude-1', 'viec': 'a'}, {'ten': 'claude-2', 'viec': 'b'}]), chup('a'))['chup']['a']['m-nay']
         self.assertIn('Trợ lý claude-1', m)
 
+    def test_o_tro_ly_co_lop_rieng(self):
+        m = self.chay(trang_thai(tac_nhan=[{'ten': 'claude-1', 'viec': 'Soạn báo giá'}], nhac=NHAC3, le=LE3), chup('a'))['chup']['a']['m-nay']
+        self.assertEqual(len(re.findall(r'<div class="phu tl"', m)), 1)
+        self.assertEqual(len(re.findall(r'<div class="phu"', m)), 2)
+
     def test_o_phu_co_title_da_thoat(self):
         nhac = [{'ma': 'f9', 'loai': 'ten', 'cau': 'Đổi tên.'}]
         m = self.chay(trang_thai(nhac=nhac, le=[tep('f9', 'bao "gia".xlsx', '')]), chup('a'))['chup']['a']['m-nay']
@@ -234,6 +240,37 @@ class TrangMoiDeHieuKieu(unittest.TestCase):
         for c in ('-webkit-line-clamp:2', 'font-size:12px', 'white-space:normal'):
             self.assertIn(c, m.group(1))
         self.assertNotIn('nowrap', m.group(1))
+
+    def luat(self, chon):
+        m = re.search(r'(?:^|[}\n])' + re.escape(chon) + r'\{([^}]*)\}', css_trang())
+        self.assertTrue(m, 'không thấy luật ' + chon)
+        return m.group(1)
+
+    def test_hop_moi_nut_da_hieu_luon_thay(self):
+        """Review vòng 1 C1: danh sách cuộn riêng, tiêu đề và nút Đã hiểu đứng yên; hộp không có trần cao cứng, dùng hết phần trống của thanh trái."""
+        hop = self.luat('#moi-ban')
+        for c in ('display:flex', 'flex-direction:column', 'flex:0 1 auto', 'min-height:0', 'overflow:hidden'):
+            self.assertIn(c, hop)
+        self.assertNotIn('max-height', hop)
+        ds = self.luat('#moi-ban ul')
+        for c in ('flex:1 1 auto', 'min-height:0', 'overflow:auto'):
+            self.assertIn(c, ds)
+        for chon in ('#moi-ban h2', '#ben #moi-ban .nut'):
+            self.assertIn('flex:none', self.luat(chon), chon)
+
+    def test_hop_moi_an_that_khi_hidden(self):
+        """Review vòng 1 N2: luật [hidden] phải còn, vì #moi-ban đặt display riêng."""
+        self.assertEqual(self.luat('#moi-ban[hidden]'), 'display:none')
+
+    def test_nut_mo_thu_muc_sang_len_khi_re_chuot(self):
+        """Review vòng 1 N1: #ben button:hover không được làm nút ở chân thanh tối đi."""
+        self.assertIn('background:rgba(255,255,255,.18)', self.luat('#ben .day .nut:hover'))
+
+    def test_ten_o_tro_ly_xuong_dong(self):
+        """Review vòng 1 N3: tên ô trợ lý ("Trợ lý của bàn") không bị cắt còn "Trợ lý c...": cho xuống tối đa hai dòng."""
+        b = self.luat('.dai .phu.tl .nd b')
+        for c in ('white-space:normal', '-webkit-line-clamp:2', 'display:-webkit-box'):
+            self.assertIn(c, b)
 
 
 TD = {'64': ['Dòng a: chuông liệt kê đủ việc.'], '63': ['Dòng b: Drive tự cài <x>.'], '62': ['Dòng c của bản cũ.']}
@@ -259,6 +296,7 @@ class TrangMoiDeHieuBanMoi(_ChayTrangMoi):
         self.assertLess(h.index('Dòng a'), h.index('Dòng b'))
         self.assertNotIn('Dòng c', h)
         self.assertIn('Dòng b: Drive tự cài &lt;x&gt;.', h)
+        self.assertRegex(h, r'</ul><button [^>]*data-moi="1"')                          # nút ngoài vùng cuộn của danh sách
         self.assertNotIn('<x>', h)
         self.assertFalse([g for g in kq['goi'] if g[0] == 'focus'], kq['goi'])
         self.assertEqual(self.goi_toi(kq, '/api/da-hieu'), ['{}'])
@@ -360,6 +398,16 @@ class TrangMoiDeHieuHoSo(_ChayTrangMoi):
         m = self.chay(trang_thai(ho=ho1), bam('[data-ho]', ho='HS-001'), chup('a'))['chup']['a']['m-ho']
         self.assertIn('<details', m)
         self.assertNotIn('<details open', m)
+
+    def test_giu_trang_thai_nguoi_dung_tu_mo_gap(self):
+        """Review vòng 1 N2: sau lần vẽ đầu, mục Gắn thêm file giữ đúng trạng thái người dùng vừa mở hay gập khi trang vẽ lại."""
+        ho1 = [dict(HO[0], tep=[tep('t1', 'HD_KhachA_2026-11-20.docx', 'lam')])]
+        doi = lambda ho: trang_thai(ho=ho, le=[tep('x9', 'moi.txt', '')])                # trạng thái mới về: có thêm file lẻ, trang vẽ lại
+        kq = self.chay(trang_thai(ho=HO), bam('[data-ho]', ho='HS-001'), {'lam': 'details', 'sel': '#m-ho .ct', 'open': False}, tai(doi(HO)), chup('a'))['chup']
+        self.assertIn('<details', kq['a']['m-ho'])
+        self.assertNotIn('<details open', kq['a']['m-ho'])                               # hồ sơ trống, người dùng đã gập: giữ gập
+        kq = self.chay(trang_thai(ho=ho1), bam('[data-ho]', ho='HS-001'), {'lam': 'details', 'sel': '#m-ho .ct', 'open': True}, tai(doi(ho1)), chup('a'))['chup']
+        self.assertIn('<details open', kq['a']['m-ho'])                                  # hồ sơ có file, người dùng đã mở: giữ mở
 
 
 def cau_drive():
