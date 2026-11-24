@@ -5,7 +5,7 @@ Người điều hành chỉ ghi tên bàn và Gmail của nhân sự vào bản
 | Ai | Làm gì | Khi nào |
 |---|---|---|
 | Người điều hành | Ghi một dòng: tên bàn, Gmail, họ và tên | Khi có nhân sự mới |
-| Người điều hành | Xoá Gmail ở trang Nhân sự (hay xoá cả dòng), ghi một dòng ở trang Thu hồi: tên bàn, Gmail đã cấp, gõ lại Gmail; giữ dòng Thu hồi, không xoá. Script bản 6 tự chặn Gmail chuẩn của người nghỉ cho mọi dòng khi đã từng thấy Gmail của người đó ở cột B cùng họ và tên của họ; không thì bảng thôi tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6") | Khi nhân sự nghỉ việc |
+| Người điều hành | Xoá Gmail ở trang Nhân sự (hay xoá cả dòng), ghi một dòng ở trang Thu hồi: tên bàn, Gmail đã cấp, gõ lại Gmail; giữ dòng Thu hồi, không xoá. Script bản 6 tự chặn, cho mọi dòng, Gmail chuẩn theo họ và tên đang ở dòng lúc script thấy Gmail người nghỉ ở cột B, nếu mọi lần script thấy Gmail đó ở cột B, dòng đều có họ và tên ra được Gmail chuẩn; từng thấy Gmail đó ở dòng chưa có họ và tên như vậy, hay chưa từng thấy, thì bảng thôi tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6") | Khi nhân sự nghỉ việc |
 | Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, tắt chia sẻ lại, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn; từ bản 6 tự điền Gmail theo họ và tên và ghi mã thư mục bàn có sẵn; thu hồi theo trang Thu hồi; ghi kết quả vào bảng | Tự chạy 10 phút một lần |
 | Nhân sự | Thêm lối tắt từ email Google gửi, đăng nhập Drive for desktop | Một lần, lúc bắt đầu |
 | Máy chủ | Đọc bảng, tự kéo các bàn đã sẵn sàng, chỉ đọc | Theo lịch kéo Drive |
@@ -34,6 +34,11 @@ không dấu, chữ thường, `đ` thành `d`. Ví dụ Võ Ngọc Cường dù
 2. Mỗi dòng bàn, gõ họ và tên của nhân sự vào cột G.
 3. Chỉ gõ Gmail chuẩn đó vào cột B (Gmail nhân sự) **sau khi nhân sự báo đã tạo xong Gmail** (Bàn Việc chỉ cho họ cách tạo). Thư mục bàn
    chỉ chia sẻ cho đúng Gmail ghi ở cột này.
+
+Làm xong bước 1 và 2 cho mọi dòng trước khi dán bản 6. Lượt bản 6 nào thấy một Gmail ở cột B của dòng chưa có họ và tên ra được Gmail chuẩn
+(kể cả khi G1 chưa đúng tiêu đề `Họ và tên`, hay các lượt đầu bản 6 khi chưa nhập họ và tên) thì script ghi nhớ điều đó mãi: khi người dùng
+Gmail đó nghỉ việc, dòng Thu hồi của Gmail đó là "chưa rõ người giữ" và bảng thôi tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6"). Như
+vậy an toàn, nhưng bảng phải chuyển sang gõ Gmail tay.
 
 Bảng chạy script bản 6 thì bước 1 script tự làm (khi cả cột G trống) và bước 3 script tự điền Gmail chuẩn sau thời gian chờ (mục
 "Script bản 6" dưới đây). Hai đoạn ngay dưới nói về bảng bản 5.
@@ -170,8 +175,11 @@ Bản 6 chỉ chạy sau khi được dán lên dự án Apps Script của tài 
 chat làm sau khi PR gộp, không phải máy chủ hay Orca. Trước khi gõ 6, ô C3 ghi đúng từng việc bản 6 sẽ làm (kể cả việc tự điền lẫn việc cấp
 quyền sau đó). Muốn bàn nào dùng Gmail khác dạng chuẩn thì gõ tay Gmail đó vào cột B **trước** khi gõ 6. Gmail nào đã có quyền Người
 chỉnh sửa trên thư mục bàn (do bản 5 cấp hay chia sẻ tay) thì ngay lượt đầu bản 6 chạy, kể cả khi chưa gõ 6 hay tự động đang tắt, script ghi
-"đã cấp cho <Gmail>" vào cột Dấu (đúng dạng như ô Gmail) mà không đổi gì trên Drive. Khi người đó nghỉ việc, script chặn được Gmail chuẩn
-của họ nếu đã từng thấy Gmail đó ở cột B cùng họ và tên của họ. Không thì dòng Thu hồi của Gmail đó là "chưa rõ người giữ" và bảng thôi tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6").
+"đã cấp cho <Gmail>" vào cột Dấu (đúng dạng như ô Gmail) mà không đổi gì trên Drive, khi dòng không có lỗi ở lượt đó (dòng lỗi về thư mục,
+hay lỗi Gmail khác như Gmail trùng dòng khác, Gmail có quyền ở bàn khác, thì lượt đó Dấu chưa ghi "đã cấp"). Khi người đó nghỉ việc, script
+chặn được Gmail chuẩn theo họ và tên ở dòng nếu mọi lần script thấy Gmail đó ở cột B, dòng đều có họ và tên ra được Gmail chuẩn. Từng thấy
+Gmail đó ở cột B của dòng chưa có họ và tên như vậy, hay chưa từng thấy, thì dòng Thu hồi của Gmail đó là "chưa rõ người giữ" và bảng thôi
+tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6").
 
 Trước khi gõ 6, xem thêm hai điều ở trang tính:
 
@@ -238,28 +246,44 @@ theo thứ tự):
 Gmail đã tự điền đang chờ cấp mà gặp điều 1, 3 hay 5 thì script không cấp, đoạn Gmail ghi `không cấp quyền: <X> là Gmail tự điền mà …; gõ
 Gmail khác vào cột B nếu muốn cấp`.
 
-Script chỉ coi là **rõ người giữ** một Gmail khi đã từng thấy Gmail đó ở ô Gmail (cột B) của một dòng có họ và tên ra được Gmail chuẩn, ở
-lượt này hay ghi trong sổ người giữ. Gmail chỉ còn trong cột Dấu (đã cấp, đã điền) ghép với họ và tên hiện tại của dòng thì chỉ làm script chặn
-thêm Gmail chuẩn đó, không bao giờ làm Gmail thành "rõ", vì dòng có thể đã dùng lại cho người khác. Ví dụ
-Nguyễn Văn An dùng `an.canhan@gmail.com` ở bàn Cuong. Khi An nghỉ, người điều hành xoá ô Gmail (hay xoá cả dòng) và ghi dòng Thu hồi cho
-`an.canhan@gmail.com`. Từ đó script không tự điền, không tự cấp `bls.nguyenvanan@gmail.com`, cả ở bàn cũ lẫn cho người mới cùng tên ở bàn khác.
+Script chỉ coi là **rõ người giữ** một Gmail khi đã thấy Gmail đó ở ô Gmail (cột B) của một dòng có họ và tên ra được Gmail chuẩn, VÀ mọi
+lần script thấy Gmail đó ở cột B (ở lượt này hay ghi trong sổ người giữ), dòng đều có họ và tên như vậy. Chỉ một lần thấy Gmail đó ở cột B
+của dòng chưa có họ và tên ra được Gmail chuẩn (ô trống, họ và tên không ra được Gmail chuẩn, hay G1 không phải `Họ và tên`) là Gmail đó
+không bao giờ rõ nữa, dù sau đó dòng có họ và tên nào: họ và tên nhập sau có thể là của người kế nhiệm. Gmail chỉ còn trong cột Dấu (đã cấp,
+đã điền) ghép với họ và tên hiện tại của dòng thì chỉ làm script chặn thêm Gmail chuẩn đó, không bao giờ làm Gmail thành "rõ", vì dòng có thể
+đã dùng lại cho người khác. Ví dụ Nguyễn Văn An dùng `an.canhan@gmail.com` ở bàn Cuong, và dòng đã có họ và tên Nguyễn Văn An từ lượt đầu bản
+6 thấy Gmail đó ở cột B. Khi An nghỉ, người điều hành xoá ô Gmail (hay xoá cả dòng) và ghi dòng Thu hồi cho `an.canhan@gmail.com`. Từ đó
+script không tự điền, không tự cấp `bls.nguyenvanan@gmail.com`, cả ở bàn cũ lẫn cho người mới cùng tên ở bàn khác. Nếu dòng chưa có họ và tên
+khi script thấy `an.canhan@gmail.com` ở cột B thì dòng Thu hồi đó là chưa rõ người giữ: bảng đi chiều đóng thay vì chặn đúng Gmail chuẩn.
+
+**Giới hạn.** Script coi họ và tên đang ở dòng lúc nó thấy Gmail ở cột B là họ và tên người giữ Gmail đó. Nếu mọi lần script thấy Gmail ở cột
+B, dòng đều mang họ và tên của người khác, script không biết và cũng không đi chiều đóng. Ca điển hình: dòng Cuong đã có họ và tên Lê Văn Bình
+(người kế nhiệm) từ trước lượt đầu bản 6, trong khi ô Gmail vẫn là `an.canhan@gmail.com` của An. Script ghi người giữ `an.canhan@gmail.com`
+là Lê Văn Bình, nên khi An nghỉ, `bls.nguyenvanan@gmail.com` không bị chặn: người mới tên Nguyễn Văn An ở bàn khác vẫn được tự điền và cấp
+Gmail đó. Hai ca hiếm cùng gốc (script chỉ nhớ những gì đã ghi được vào sổ người giữ): mọi lượt thấy Gmail ở dòng chưa có họ và tên đều không
+ghi được sổ (C3 báo "Không ghi được sổ người giữ…"), rồi họ và tên người kế nhiệm được nhập khi Gmail còn ở cột B; hay sổ bị sửa hay xoá tay
+khi Gmail còn ở cột B với họ và tên người kế nhiệm. Đây là lời nói thật về giới hạn, không phải bước làm thêm.
 
 **Sổ người giữ (trang Cài đặt, ô A5:B5).** Để vẫn biết người giữ sau khi dòng Nhân sự bị xoá, mỗi lượt script ghi các cặp "Gmail → Gmail chuẩn
-của người giữ" vào ô B5 trang Cài đặt; ô A5 ghi `Sổ người giữ Gmail (máy dùng, đừng sửa)`. Sổ chỉ thêm, không tự xoá cặp nào, và được ghi
-mỗi lượt kể cả khi tự động tắt hay chưa gõ 6, vì sổ chỉ làm script chặn nhiều hơn, không đổi Drive hay ô Gmail. **Không sửa, không xoá hai
-ô này.**
+của người giữ" vào ô B5 trang Cài đặt; ô A5 ghi `Sổ người giữ Gmail (máy dùng, đừng sửa)`. Cạnh một Gmail, sổ có thể có dấu `"?"`: script
+đã từng thấy Gmail đó ở cột B của dòng chưa có họ và tên ra được Gmail chuẩn, nên Gmail đó không bao giờ rõ người giữ. Sổ chỉ thêm, không tự
+xoá cặp hay dấu `"?"` nào, và được ghi mỗi lượt kể cả khi tự động tắt hay chưa gõ 6, vì sổ chỉ làm script chặn nhiều hơn, không đổi Drive hay
+ô Gmail. **Không sửa, không xoá hai ô này.**
 
 - A5:B5 có chữ khác mẫu: script không ghi đè, coi sổ không dùng được và đi chiều đóng. Sổ đầy cũng vậy.
 - Xoá ô B5 hay xoá trắng cả hai ô: script không phân biệt được với sổ mới, nên ghi lại từ cột B của trang Nhân sự hiện tại. Gmail không còn ở
   cột B của dòng nào thì mất cặp, nên dòng Thu hồi của Gmail đó thành chưa rõ người giữ và bảng đi chiều đóng (kể cả khi dòng cũ đã dùng lại
-  cho người khác).
+  cho người khác). Gmail còn ở cột B lúc xoá thì mất cả dấu `"?"` cũ: script ghi lại theo họ và tên đang ở dòng lúc đó (nếu đó là họ và tên
+  người kế nhiệm thì là ca giới hạn ở đoạn **Giới hạn** trên).
 
-**Chiều đóng.** Một dòng Thu hồi là "chưa rõ người giữ" khi script chưa từng thấy Gmail của nó ở cột B của một dòng có họ và tên ra được Gmail
-chuẩn (không có trong sổ, không có ở lượt này). Ví dụ:
+**Chiều đóng.** Một dòng Thu hồi là "chưa rõ người giữ" khi Gmail của nó không rõ người giữ: script chưa từng thấy Gmail đó ở cột B của một
+dòng có họ và tên ra được Gmail chuẩn (không có trong sổ, không có ở lượt này), hay đã từng thấy Gmail đó ở cột B của dòng chưa có họ và tên
+như vậy (sổ có `"?"` cho Gmail đó). Ví dụ:
 
 - dòng Nhân sự của Gmail đó bị xoá trước lượt đầu bản 6 thấy dòng đó có họ và tên;
-- dòng chưa từng có họ và tên trong lúc Gmail đó ở cột B, kể cả khi sau đó dòng được dùng lại và nhập họ và tên người mới: chiều đóng **không
-  tự hết**;
+- có lượt script thấy Gmail đó ở cột B khi dòng chưa có họ và tên ra được Gmail chuẩn (ô trống, họ và tên quá ngắn hay quá dài, G1 chưa đúng
+  tiêu đề `Họ và tên`), kể cả khi sau đó nhập họ và tên (người kế nhiệm khi Gmail còn ở cột B, người mới khi dòng được dùng lại, hay đúng người
+  dùng Gmail đó): chiều đóng **không tự hết**;
 - người điều hành nhập lại họ và tên người cũ vào dòng cũ sau khi đã xoá ô Gmail: cũng là chiều đóng;
 - Gmail chia sẻ tay cho người chưa từng có dòng Nhân sự.
 
