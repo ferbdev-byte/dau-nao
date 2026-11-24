@@ -156,12 +156,13 @@ def hoi_tri_thuc(q, kieu=None):
             return {'answer': lk['chu'], 'tri_thuc': {'liet_ke': lk['dong'], 'loc': lk['loc'], 'tong': lk['tong']}}
         ket, db = {}, mc.tai_lieu.TL_DB
         uu, n = chi_muc.ho_lien(KHO, db, q, bo=BO), tri_thuc.TOI_DA_HO_SO
-        if not uu:                            # câu hỏi không nêu đích danh tài liệu nào: tài liệu lời tìm thấy, rồi các tài liệu nối với chúng bằng số
-            tim = list(dict.fromkeys(m['fid'] for m in tri_thuc.bang_chung(KHO, db, q) if m.get('fid')))     # hiệu (cùng hồ sơ), tới TOI_DA_HO_SO_LIEN
-            noi = chi_muc.noi_so_hieu(KHO, db, tim, bo=BO, n=TOI_DA_HO_SO_LIEN)
-            if noi:
-                uu = (tim + [f for f in noi if f not in tim])[:TOI_DA_HO_SO_LIEN]
-                n = max(n, len(uu))
+        # tài liệu câu hỏi nêu đích danh, hay (không nêu) tài liệu lời tìm thấy, rồi các tài liệu nối với chúng bằng số hiệu (cùng hồ sơ), tới
+        # TOI_DA_HO_SO_LIEN: để máy đối chiếu được cả hồ sơ (chi_muc.gan_bang_chung) khi hỏi về một chứng từ
+        tim = uu or list(dict.fromkeys(m['fid'] for m in tri_thuc.bang_chung(KHO, db, q) if m.get('fid')))
+        noi = chi_muc.noi_so_hieu(KHO, db, tim, bo=BO, n=TOI_DA_HO_SO_LIEN)
+        if noi:
+            uu = (tim + [f for f in noi if f not in tim])[:TOI_DA_HO_SO_LIEN]
+            n = max(n, len(uu))
         muc = tri_thuc.bang_chung(KHO, db, q, ket=ket, uu_tien=uu, n=n)
     except Exception:
         logerr()

@@ -510,16 +510,22 @@ def gan_bang_chung(kho, muc, bo=()):
     liệu nào."""
     if not muc:
         return muc
-    bd, so, minh, cuoi = doc(kho)['ban'], pb.doc(kho), _minh(bo), {}
+    bd, so, minh, cuoi, dc_ds = doc(kho)['ban'], pb.doc(kho), _minh(bo), {}, {}
     for m in muc:
         v = next((w for w in (so['tep'].get(m['fid']) or {}).get('ban') or [] if w['n'] == m['n']), None) if m.get('fid') else None
         x = bd.get(_khoa_ban(v)) if v else None
         if not x or x.get('luat') != LUAT:
             x = rut(m.get('dong') or [])
         rel = v['o'][-1]['kho'] if v else m['duong']
-        m['loai_may'] = chu_loai(phan_loai(tai_lieu.drive_loai(rel, '\n'.join(m.get('dong') or [])), x['loai']))
-        if m.get('fid'):
+        ten_loai = tai_lieu.drive_loai(rel, '\n'.join(m.get('dong') or []))
+        pl = phan_loai(ten_loai, x['loai'])
+        m['loai_may'] = chu_loai(pl)
+        if m.get('fid') and (m['fid'] not in cuoi or m['n'] > cuoi[m['fid']][0]['n']):
             cuoi[m['fid']] = (m, [t for t in x['the'] if not _cua_minh(t, minh)])
+            if x.get('dc') and ten_loai not in tai_lieu.KIN_DRIVE and pl['loai'] not in tai_lieu.KIN_DRIVE:
+                dc_ds[m['fid']] = {'fid': m['fid'], 'ten': m['ten'], 'loai': pl['loai'], 'dc': x['dc'], '_m': m}
+            else:
+                dc_ds.pop(m['fid'], None)
     lien = {}
     for r in quan_he([{'fid': f, 'the': t} for f, (_m, t) in cuoi.items()], qua_pho=10 ** 6):
         c = chu_quan_he(r, lambda f: '[%s]' % cuoi[f][0]['ma'])
@@ -528,4 +534,16 @@ def gan_bang_chung(kho, muc, bo=()):
     for f, (m, _t) in cuoi.items():
         if f in lien:
             m['lien'] = lien[f]
+    # đối chiếu hồ sơ (thienkhu/doi_chieu.py) giữa các tài liệu trong bằng chứng, phiên bản mới nhất có trong bằng chứng; giấy tờ nhạy cảm không vào.
+    # Mỗi điều gắn vào mọi tài liệu nguồn của nó (m['doi_chieu']), tên tài liệu thay bằng mã bằng chứng: câu trả lời dẫn tài liệu nào trong số đó
+    # cũng nhắc lại được con số máy tính (tri_thuc.kiem).
+    for x in doi_chieu.kiem(list(dc_ds.values())):
+        ms = [d['_m'] for d, _i in x['nguon']]
+        chu = x['chu']
+        for d in sorted(dc_ds.values(), key=lambda d: -len(d['ten'])):
+            chu = chu.replace('“%s”' % d['ten'], '[%s]' % d['_m']['ma'])
+        dong = '; '.join('[%s] dòng %d' % (mm['ma'], i + 1) for mm, (_d, i) in zip(ms, x['nguon']))
+        dong = '%s (%s; căn cứ: %s)' % (chu, 'máy xác minh' if x['muc'] == 'xac_minh' else 'máy suy luận, CHƯA xác minh', dong)
+        for mm in {id(y): y for y in ms}.values():
+            mm.setdefault('doi_chieu', []).append(dong)
     return muc
