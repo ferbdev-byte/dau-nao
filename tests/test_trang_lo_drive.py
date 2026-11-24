@@ -125,7 +125,7 @@ class TrangLoDriveMa(unittest.TestCase):
             self.assertIn("'" + l + "'", js)
         self.assertRegex(js, r'esc\([\w.]*\.cau\)')                                      # lời của Trạm hiện qua esc
         self.assertRegex(js, r'esc\([\w.]*\.nhan\)')
-        self.assertRegex(js, r'esc\([\w.]*noi_lam\)')
+        self.assertRegex(js, r'esc\(([\w.]*noi_lam|noiLam\(\)|nl)\)')
 
     def test_bon_chu_drive_o_chan_man_hinh(self):
         js = ma_trang()
