@@ -444,6 +444,9 @@ def chu_bang_chung(muc):
         if m.get('lien'):
             dau.append('Liên hệ với tài liệu khác trong bằng chứng (máy lập từ chữ trong tài liệu, ghi rõ mức xác minh):\n'
                        + '\n'.join('- ' + x for x in m['lien']))
+        if m.get('doi_chieu'):
+            dau.append('Máy đối chiếu hồ sơ (máy đọc bảng, tính và so giữa các tài liệu trong bằng chứng; ghi rõ mức xác minh):\n'
+                       + '\n'.join('- ' + x for x in m['doi_chieu']))
         dau.append('SHA-256: %s' % m['sha'])
         dau.append('Nội dung:\n' + '\n'.join(m['dong'])[:TOI_DA_CHU])
         if m['khac']:
@@ -475,6 +478,9 @@ def loi_hoi(hoi, muc):
         '7. Loại tài liệu và liên hệ giữa các tài liệu: chỉ theo dòng "Loại tài liệu" và mục "Liên hệ" của bằng chứng, nói đúng mức máy ghi: "máy xác '
         'minh" là thấy nguyên văn trong tài liệu, "máy suy luận, CHƯA xác minh" thì phải nói là suy luận chưa xác minh. Không tự nối hai tài liệu khi '
         'bằng chứng không ghi liên hệ (cùng tên gần giống, cùng loại hàng, cùng thời gian không phải bằng chứng); thiếu thì nói chưa đủ dữ liệu để xác định.',
+        '8. Mục "Máy đối chiếu hồ sơ" là số máy đã tính và so (không phải bạn tự tính): được nhắc lại con số ở đó, kèm mã tài liệu ghi điều đó, và nói rõ '
+        'là máy tính hay máy đối chiếu; "máy suy luận, CHƯA xác minh" thì nói là nghi vấn cần người kiểm. Câu hỏi về một tài liệu mà mục này có điều về '
+        'tài liệu đó thì phải nêu điều đó. Không kết luận sai phạm, không tự duyệt hay đề nghị thay người duyệt.',
         '', '=== BẰNG CHỨNG ===', chu_bang_chung(muc), '=== HẾT BẰNG CHỨNG ===', '', 'Câu hỏi: ' + ' '.join(str(hoi).split())[:500]])
 
 
@@ -485,7 +491,7 @@ def _so(s):
 
 def _nen(m):
     """Mọi chữ và số của một mục bằng chứng mà câu trả lời được phép nhắc lại."""
-    return ' '.join(['\n'.join(m['dong']), m['ten'], m['fid'], m['sha'], _ngay(m['luc']), _ngay(m['thay']), _ngay(m['mat']),
+    return ' '.join(['\n'.join(m['dong']), '\n'.join(m.get('doi_chieu') or []), m['ten'], m['fid'], m['sha'], _ngay(m['luc']), _ngay(m['thay']), _ngay(m['mat']),
                      _ngay(m['rut'][0]) if m['rut'] else '', _ngay(m.get('duyet_luc')), _ngay(m['bi_sua'][0]) if m.get('bi_sua') else '']
                     + [_ngay(x[0]) + ' ' + x[3] for x in m['lich']])
 
