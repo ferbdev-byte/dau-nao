@@ -13,6 +13,14 @@ LAM = '01_LamViec_NhanSu'
 MA_AN, MA_BINH, MA_LAN = '1AnAnAnAnAnAnAnAn', '1BinhBinhBinhBinh', '1LanAnhLanAnhLanA'
 
 
+def doc_byte(p):
+    """Nội dung một tệp, None khi chưa có."""
+    if not os.path.isfile(p):
+        return None
+    with open(p, 'rb') as f:
+        return f.read()
+
+
 def nguon(con, ma, **them):
     """Một nguồn thư mục bàn theo mã như phòng Drive ghi vào sổ (_dong_bo_bang)."""
     return dict({'ten': LAM + '/' + con, 'duong': '', 'noi': 'ma', 'dich': LAM, 'con': con, 'folder_id': ma}, **them)
@@ -107,13 +115,13 @@ class ThuMucDriveBanNay(unittest.TestCase):
         self.goc = os.path.join(KHO, 'Luu-tru', '_Drive')
         os.makedirs(self.goc, exist_ok=True)
         self.so_p = os.path.join(self.goc, '_so.json')
-        giu_so = open(self.so_p, 'rb').read() if os.path.isfile(self.so_p) else None
+        giu_so = doc_byte(self.so_p)
         self.addCleanup(self.tra_tep, self.so_p, giu_so)
         self.hop = {b: os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN) for b in ('An', 'Binh')}
         for d in self.hop.values():
             os.makedirs(d, exist_ok=True)
         self.cau_hinh = os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json')
-        self.giu = open(self.cau_hinh, 'rb').read() if os.path.isfile(self.cau_hinh) else None
+        self.giu = doc_byte(self.cau_hinh)
         self.addCleanup(self.tra_tep, self.cau_hinh, self.giu)
         cu = srv.TT_FILE
         srv.TT_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
@@ -207,9 +215,9 @@ class ThuMucDriveBanNay(unittest.TestCase):
 
     def test_may_chu_khong_sua_so(self):
         self.cau(drive_chi_ban=['An'])
-        truoc = open(self.so_p, 'rb').read()
+        truoc = doc_byte(self.so_p)
         self.ghi()
-        self.assertEqual(open(self.so_p, 'rb').read(), truoc)
+        self.assertEqual(doc_byte(self.so_p), truoc)
 
 
 class ThuMucDriveVanDe(unittest.TestCase):
