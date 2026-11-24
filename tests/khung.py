@@ -7,6 +7,11 @@ X ở mọi phần đang có nó (dat). Muốn chạm thẳng một phần thì 
 Chạy mọi kiểm thử: python van-phong/test_server.py. Kho tạm và máy chủ tạm được dọn khi chạy xong.
 """
 import ast, atexit, datetime, hashlib, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile  # noqa: F401,E401
+import webbrowser  # noqa: E402
+# kiểm thử không bao giờ được bật cửa sổ thật (Explorer, trình duyệt) trên máy đang chạy bộ kiểm: máy host chạy nó mỗi lần tự cập nhật
+if hasattr(os, 'startfile'):
+    os.startfile = lambda *a, **k: None
+webbrowser.open = webbrowser.open_new = webbrowser.open_new_tab = lambda *a, **k: True
 
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # gốc repo
 HERE = os.path.join(GOC, 'van-phong')                               # mã của máy chủ
