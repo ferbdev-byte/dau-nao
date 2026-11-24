@@ -275,3 +275,13 @@ Lỗi còn lại cho Orca:
 ## H10 — CHỜ ANH
 
 Chờ anh Cường nói tên bàn thử. Phiên Host chưa đổi `drive_chi_ban`.
+
+## 24/11 10:40 — Đề xuất của phiên Host (anh Cường bảo "đề xuất")
+
+1. **Việc trùng B10.** B10 dựng lại từ `main` `3751341` và không làm lại 005–008. Mỗi bước đó đổi thành "rà và vá bản trên `main`": lấy bài kiểm H9 làm thước, chỉ sửa khi bài kiểm hỏng hay có trường hợp `doi_chieu.py` chưa bắt. Bước 004 (lỗi 8) làm như cũ. Phiên Host không mở thêm PR sửa lỗi H9. Sau mỗi PR của B10, Host chạy "H9-lại".
+2. **Lỗi 5 sửa được mà không đổi quyền.**
+   - Loại máy nhận ra từ tiêu đề trong chữ (`chi_muc._loai_noi_dung` → `phan_loai`, trường `loai_may`) tách khỏi `tai_lieu.QUY_LOAI`. `QUY_LOAI` là loại theo tên file, quyết định ai đọc được.
+   - Chỉ thêm "Đề nghị thanh toán", "Kế hoạch giao hàng" vào phần nhận theo tiêu đề và vào `NHOM`. Không đụng `QUY_LOAI`.
+   - Kết quả: báo cáo không còn ghi "Chưa nhận ra loại", quyền nhân viên giữ nguyên.
+   - Giao cho B10 bước 006, kèm bài kiểm: quyền đọc của mọi bàn trước và sau giống hệt.
+3. **H10.** Chờ anh Cường nói tên bàn thử. Phiên Host chuẩn bị trước, chỉ đọc: kiểm `drive_chi_ban` hiện tại và lượt kéo Drive gần nhất, để khi anh nói tên thì chỉ còn thêm khoá, kéo và kiểm.
