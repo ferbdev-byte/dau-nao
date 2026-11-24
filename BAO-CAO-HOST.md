@@ -423,3 +423,15 @@ Mỗi lần duyệt hay trả lại ghi vào sổ sự kiện: ai, lúc nào, t�
 - **Duyệt** luôn chép bản mới nhất sau khi sửa (so SHA-256 bản đang xem). Phần "Đã sửa gì" cho người duyệt thấy cả phần mình vừa sửa trước khi bấm Duyệt.
 - Nhân viên được báo "sếp đã sửa và duyệt" kèm danh sách thay đổi, để biết bản chính thức khác bản mình nộp ở đâu.
 - NhanvienA là bàn duy nhất có thẻ Chờ duyệt. Đặt bằng cột Duyệt trong bảng Nhân sự, không cứng trong mã.
+
+### 24/11 14:55 — Setup trước cho NhanvienA (ý anh Cường: "setup trước, khi user đó login gmail thì tự nhận diện")
+
+Phiên Host đã làm:
+- Bảng Nhân sự: thêm dòng `NhanvienA` (ô A3, Gmail để trống như dòng Cuong). Làm qua Chrome đã đăng nhập sẵn tài khoản mẹ, không gõ mật khẩu.
+- `C:\Kho\_DAU-NAO\cau-hinh.json`: thêm `NhanvienA` vào `giao_dien_moi` (Bàn Việc 63 hiện thẻ Chuẩn bị máy làm việc cho bàn này). JSON đọc lại đúng.
+- `drive_chi_ban` thêm `NhanvienA`: BỊ HỆ THỐNG CHẶN, chưa đổi. Anh Cường tự thêm khi muốn Host kéo thư mục bàn NhanvienA.
+
+Đề xuất "tự nhận diện" cho Orca, thêm vào tính năng duyệt:
+- Vai người duyệt gắn với **bàn Trạm** (`NhanvienA`, đăng nhập bằng tài khoản Host cấp), không gắn với Gmail. Đăng nhập Bàn Việc là nhận vai ngay.
+- Gmail chỉ để cấp quyền Drive. Khi NhanvienA đăng nhập Drive for desktop, Bàn Việc đọc Gmail đang dùng (đã có trong `lo_drive`) và gửi về máy chủ. Trang điều hành hiện "Bàn NhanvienA đăng nhập Gmail X, ghi vào bảng Nhân sự?" để người điều hành xác nhận một lần.
+- Không tự cấp quyền theo Gmail máy nhân viên tự báo: ai cũng có thể đăng nhập một Gmail bất kỳ, nên cấp quyền Drive phải có người điều hành xác nhận.
