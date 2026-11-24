@@ -176,22 +176,30 @@ def kiem_gia(tc, ma_thoat=(0, 0, 0), ra=b''):
     return goi
 
 
-def git_gia(tc, head=SHA, behind='1', branch='main', dirty=''):
-    """git giả cho mc.cap_nhat: rev-parse HEAD trả sha đầy đủ `head`, --short trả 7 ký tự đầu. Trả danh sách lệnh đã gọi."""
+def git_gia(tc, head=SHA, behind='1', branch='main', dirty='', origin=None):
+    """git giả cho mc.cap_nhat: rev-parse HEAD trả sha đầy đủ `head`, --short trả 7 ký tự đầu, rev-parse origin/main trả `origin`
+    (mặc định bằng head). Trạng thái nằm ở tc.git_tt, bài đổi được giữa lượt (HEAD đổi, cây bẩn); 'doi_sau': n thì sau n lần đọc HEAD
+    trả tc.git_tt['head_sau']. Trả danh sách lệnh đã gọi."""
     calls = []
+    o = tc.git_tt = {'head': head, 'dirty': dirty, 'origin': head if origin is None else origin, 'doc_head': 0}
 
     def git(*a, timeout=90):
         calls.append(a)
         if a[:2] == ('rev-parse', '--abbrev-ref'):
             return 0, branch
         if a == ('rev-parse', 'HEAD'):
-            return 0, head
+            o['doc_head'] += 1
+            if 'doi_sau' in o and o['doc_head'] > o['doi_sau']:
+                o['head'] = o['head_sau']
+            return 0, o['head']
+        if a == ('rev-parse', 'origin/main'):
+            return 0, o['origin']
         if a[:2] == ('rev-parse', '--short'):
-            return 0, (head or '')[:7]
+            return 0, (o['head'] or '')[:7]
         if a[0] == 'rev-list':
             return 0, behind
         if a[0] == 'status':
-            return 0, dirty
+            return 0, o['dirty']
         if a[0] == 'merge-base':
             return 1, ''
         return 0, ''
@@ -635,6 +643,7 @@ class _Vong:
         self.addCleanup(tra)
         self.cau_hinh(None)
         ph.nap()
+        ph._HEAD_DA_BAO.clear()                                                 # lời "bỏ lượt" chỉ báo một lần mỗi lần máy chủ chạy: mỗi bài như máy chủ mới
         self.ev0 = mc.nen._ev
         self.u = {'ok': True, 'branch': 'main', 'head': SHA[:7], 'behind': 0, 'dirty': False, 'merged': False}
 
@@ -984,3 +993,141 @@ class TuPhatHanhMoi(_Vong, unittest.TestCase):
         self.assertTrue(all(trong_luot_cap_nhat(k['env']) for _c, k in goi))   # FR-013: bộ kiểm thử trong đó không tự phát hành
         self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA)
         self.assertEqual(self.tt()['phat']['kq'], 'da-phat-hanh')
+
+
+class TuPhatHanhNguonQuyTac(unittest.TestCase):
+    """Review cuối vòng 1, C2: mã trên đĩa lệch trong lúc tiến trình phát hành chạy thì không bao giờ là da-phat-hanh (quy tắc thuần)."""
+
+    def test_nguon_lech_thi_khong_bao_da_phat_hanh(self):
+        k = mien.ket_qua_phat_hanh
+        self.assertEqual(k(0, False, 64, 64, True, False), 'nguon-lech')
+        self.assertEqual(k(16, False, 64, 64, True, False), 'nguon-lech')
+        self.assertEqual(k(0, False, 64, 64, True, True), 'da-phat-hanh')
+        self.assertEqual(k(0, False, 64, 64, True), 'da-phat-hanh')                    # mặc định: nguồn khớp
+        self.assertEqual(k(13, False, 64, 63, None, False), 'dung-hong')              # chưa đặt gì: kết quả hỏng như cũ
+        self.assertEqual(k(0, False, 64, 64, False, False), 'bam-lech')
+        self.assertEqual(k(15, False, 64, None, None, False), 'phat-do')
+        self.assertIn('nguon-lech', mien.TPH_PHAT)
+
+    def test_muc_nguon_lech_muc_nang_chua_xac_minh_nguon(self):
+        d = {'commit': 'a1b2c3d', 'ma': 64, 'dang': 63, 'kq': 'nguon-lech', 'lan': 0, 'luc': 1.0, 'buoc': '', 'bai': []}
+        W = mien.tu_phat_hanh_can_de_y({'luot': d, 'phat': d})
+        self.assertEqual([w['muc'] for w in W], [mien.CAO])                            # chỉ dựng từ phat: một mục
+        self.assertIn('chưa xác minh nguồn', W[0]['text'])
+        self.assertIn('64', W[0]['text'])
+        self.assertNotIn('đã phát hành', W[0]['text'].lower())
+        self.assertIn('phien-ban.json', W[0]['goi_y'])
+        self.assertEqual(mien.tu_phat_hanh_can_de_y({'luot': d, 'phat': {}}), [])
+
+
+class TuPhatHanhNguonVong(_Vong, unittest.TestCase):
+    """Review cuối vòng 1: C2 (xét lại HEAD và cây sạch trước khi ghi dấu, trước và sau tiến trình con), N1 (cau-hinh.json viết sai
+    thì tắt), N2 (lệch mã băm còn qua lượt sau), N3 (commit không nằm trên origin/main không được phát hành)."""
+
+    def khong_dau(self, doi):
+        os.remove(os.path.join(srv.LOG_DIR, 'cap-nhat-dat.json'))
+
+        def kiem(c, m):
+            self.kiem.append((c, m))
+            doi()                                                               # mã trên đĩa đổi trong lúc đang kiểm
+            return (True, '', [])
+        mc.cap_nhat.chay_buoc_kiem = kiem
+
+    def bo_luot_khong_ghi_gi(self):
+        self.assertEqual(self.goi, [])                                          # không gọi tiến trình con
+        self.assertIsNone(mc.cap_nhat.doc_dau_kiem())                           # không ghi dấu
+        self.assertEqual(self.tt(), {'luot': {}, 'phat': {}})
+        self.assertFalse(os.path.exists(os.path.join(srv.LOG_DIR, 'tu-phat-hanh.json')))
+
+    def test_head_doi_trong_luc_kiem_thi_bo_luot_khong_ghi_dau(self):
+        self.khong_dau(lambda: self.git_tt.update(head=SHA2))
+        self.luot()
+        self.luot()                                                             # lượt sau: HEAD đã khác lúc khởi động, bỏ ngay từ đầu
+        self.assertEqual(len(self.kiem), 1)
+        self.bo_luot_khong_ghi_gi()
+        self.assertEqual(len([t for t in self.su() if 'bỏ lượt này' in t]), 1)  # mỗi lý do báo một lần
+        self.assertEqual(len([t for t in self.su() if 'chờ khởi động lại' in t]), 1)
+
+    def test_cay_ban_sau_khi_kiem_thi_bo_luot_khong_ghi_dau(self):
+        self.khong_dau(lambda: self.git_tt.update(dirty=' M van-phong/server.py'))
+        self.luot()
+        self.assertEqual(len(self.kiem), 1)
+        self.bo_luot_khong_ghi_gi()
+        self.assertEqual(len(self.su()), 1)
+
+    def test_da_co_dau_head_doi_ngay_truoc_tien_trinh_con_thi_bo_luot(self):
+        self.git_tt.update(doi_sau=1, head_sau=SHA2)                           # lần đọc HEAD đầu lượt còn đúng, lần sau đã khác
+        self.luot()
+        self.assertEqual(self.goi, [])
+        self.assertEqual(self.kiem, [])
+        self.assertEqual(self.tt(), {'luot': {}, 'phat': {}})
+        self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA)                       # dấu cũ của BOOT_HEAD giữ nguyên
+
+    def test_da_co_dau_cay_ban_ngay_truoc_tien_trinh_con_thi_bo_luot(self):
+        mc.sao_luu.THU_KHO.ban = lambda: self.git_tt.update(dirty=' M tram/tram.py') or False   # sửa tay rơi đúng sau bước xét đầu lượt
+        self.addCleanup(lambda: mc.sao_luu.THU_KHO.__dict__.pop('ban', None))
+        self.luot()
+        self.assertEqual(self.goi, [])
+        self.assertEqual(self.tt(), {'luot': {}, 'phat': {}})
+        self.assertEqual(len(self.su()), 1)
+
+    def test_head_doi_hay_cay_ban_trong_luc_tien_trinh_con_chay_thi_chua_xac_minh_nguon(self):
+        for i, doi in enumerate(({'head': SHA2}, {'dirty': ' M tram/tram.py'})):
+            git_gia(self, head=SHA, behind='0')
+            viet(self.tram_py, 'PHIEN_BAN = %d\n' % (64 + i))
+            self.dat_phieu(63 + i)
+            self.hanh = lambda doi=doi, ban=64 + i: (self.dat_phieu(ban), self.git_tt.update(doi))
+            self.luot()
+            tt = self.tt()
+            self.assertEqual((tt['luot']['kq'], tt['phat']['kq']), ('nguon-lech', 'nguon-lech'), doi)
+            w = self.de_y()['tu-phat-hanh-nguon-lech']
+            self.assertEqual(w['muc'], mien.CAO)
+            self.assertIn('chưa xác minh nguồn', w['text'])
+        self.assertEqual(len(self.goi), 2)
+        self.assertFalse(any('đã tự phát hành' in t.lower() for t in self.su()), self.su())
+        self.assertEqual(len(self.tin), 2)                                      # mỗi lần lệch một tin báo
+        self.luot()                                                             # lượt sau: bản trong mã bằng bản đã đặt, mục vẫn còn
+        self.assertEqual(self.tt()['luot']['kq'], 'khong-can')
+        self.assertIn('tu-phat-hanh-nguon-lech', self.de_y())
+
+    def test_cau_hinh_viet_sai_thi_tat_va_noi_ly_do(self):
+        viet(srv.CONF_KHO, '{"tu_phat_hanh_ban_viec": "0",}')                  # thừa một dấu phẩy: chủ tưởng đã tắt
+        self.luot()
+        l = self.tt()['luot']
+        self.assertEqual(l['kq'], 'tat')
+        self.assertEqual(self.goi, [])
+        self.assertTrue(any('đang tắt' in t and 'viết sai' in t for t in self.su()), self.su())
+        self.assertIn('viết sai', l['buoc'])
+        self.assertNotIn(KHO, l['buoc'])                                        # không đường dẫn tuyệt đối lên /api/state
+        viet(srv.CONF_KHO, '[1, 2]')                                            # JSON đọc được mà không phải đối tượng: cũng tắt
+        self.luot()
+        self.assertEqual(self.tt()['luot']['kq'], 'tat')
+        viet(srv.CONF_KHO, '{}')                                                # sửa lại cho đúng thì bật như cũ
+        self.luot()
+        self.assertEqual(self.tt()['luot']['kq'], 'da-phat-hanh')
+
+    def test_bam_lech_con_qua_cac_luot_sau(self):
+        def hanh():
+            self.dat_phieu(64)
+            with open(os.path.join(self.d, 'Tram.exe'), 'r+b') as f:             # cùng cỡ, lệch băm
+                c = f.read(1)
+                f.seek(0)
+                f.write(bytes([c[0] ^ 1]))
+        self.hanh = hanh
+        self.luot()
+        self.assertEqual(self.tt()['phat']['kq'], 'bam-lech')
+        for _ in range(2):
+            self.luot()
+            tt = self.tt()
+            self.assertEqual((tt['luot']['kq'], tt['phat']['kq']), ('khong-can', 'bam-lech'))
+            self.assertEqual(self.de_y()['tu-phat-hanh-bam-lech']['muc'], mien.CAO)
+        self.assertEqual(len(self.goi), 1)
+
+    def test_commit_khong_nam_tren_origin_main_thi_khong_phat_hanh(self):
+        git_gia(self, head=SHA, behind='0', origin=SHA2)                       # commit tạo tại chỗ trên main của máy host
+        self.luot()
+        os.remove(os.path.join(srv.LOG_DIR, 'cap-nhat-dat.json'))              # cả ca mồi cũng không kiểm, không phát hành
+        self.luot()
+        self.assertEqual((self.goi, self.kiem), ([], []))
+        self.assertEqual(self.tt(), {'luot': {}, 'phat': {}})
+        self.assertEqual(len([t for t in self.su() if 'origin/main' in t]), 1)
