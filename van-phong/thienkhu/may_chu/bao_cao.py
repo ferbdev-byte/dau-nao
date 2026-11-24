@@ -101,6 +101,10 @@ def attention(s):
         them = them + mien.tin_hieu_song_can_de_y(mien.tin_hieu_song(doc_tin_hieu_song(), now, tin_hieu_song_dat(), guard))
     except Exception:
         logerr()
+    try:     # tự phát hành Bàn Việc (mc.phat_hanh): hỏng thì không có mục này, các mục khác còn nguyên
+        them = them + mien.tu_phat_hanh_can_de_y(s.get('tu_phat_hanh'))
+    except Exception:
+        logerr()
     return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them, khong_gui=(mc.doi_may.DOI_NGUOI,))
 
 
