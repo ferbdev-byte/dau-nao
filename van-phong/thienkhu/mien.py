@@ -465,7 +465,7 @@ def tin_hieu_song_can_de_y(tsh):
 # ---------- máy chủ tự phát hành Bàn Việc (specs/015-tu-phat-hanh: contracts/phat-hanh-tu-dong.md, data-model.md mục 2) ----------
 _PHIEN_BAN = re.compile(r'PHIEN_BAN\s*=\s*(\d+)\s*(#.*)?')
 TPH_HONG_DA_CHAY = ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac')   # tính lượt, tối đa 3 cho một (commit, bản)
-TPH_PHAT = ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech')                    # kết quả của lần phát hành: ghi cả luot lẫn phat
+TPH_PHAT = ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech', 'nguon-lech')      # kết quả của lần phát hành: ghi cả luot lẫn phat
 TPH_LAN_TOI_DA = 3
 _TPH_TEN = re.compile(r'^[\w.]+$')
 _TPH_SO = ' Chi tiết trong Nhat-ky\\tu-phat-hanh.log trên máy chủ.'
@@ -521,12 +521,16 @@ def xet_tu_phat_hanh(ma, dang):
     return 'di-tiep'
 
 
-def ket_qua_phat_hanh(ma_thoat, qua_gio, ma, phieu_sau, bam_khop):
+def ket_qua_phat_hanh(ma_thoat, qua_gio, ma, phieu_sau, bam_khop, nguon_khop=True):
     """Mã kết quả sau khi tiến trình con phat-hanh.py --tu-dong dừng (bảng 13 dòng của contracts/phat-hanh-tu-dong.md, dòng đầu khớp thắng).
-    phieu_sau: None khi phiếu vắng, -1 khi phiếu hỏng, còn lại là số bản của phiếu. bam_khop: chỉ True khi máy chủ tự băm Tram.exe và trùng phiếu."""
+    phieu_sau: None khi phiếu vắng, -1 khi phiếu hỏng, còn lại là số bản của phiếu. bam_khop: chỉ True khi máy chủ tự băm Tram.exe và trùng phiếu.
+    nguon_khop: HEAD và cây làm việc sau khi tiến trình con dừng vẫn đúng commit đã kiểm; sai thì bản đã đặt không xác minh được nguồn:
+    nguon-lech thay cho da-phat-hanh và goi-hong (review cuối vòng 1, C2)."""
     if not qua_gio and ma_thoat == 10:
         return 'khong-can'
     if phieu_sau == ma and bam_khop is True:
+        if not nguon_khop:
+            return 'nguon-lech'
         return 'da-phat-hanh' if ma_thoat == 0 and not qua_gio else 'goi-hong'
     if phieu_sau == ma or phieu_sau == -1:
         return 'bam-lech'
@@ -578,6 +582,12 @@ def tu_phat_hanh_can_de_y(tt):
             them(CAO, kq, 'Bàn Việc %s: lệch mã băm, chưa xác minh. Tram.exe ở Chung\\Claude\\tram không trùng mã băm ghi trong phiếu phát hành.' % dau,
                  'Máy nhân sự tự so mã băm nên sẽ không chạy tệp này. Cách sửa: trên máy chủ gỡ tệp phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay '
                  + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang phát hành nên lệnh phát hành lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
+        elif kq == 'nguon-lech':
+            them(CAO, kq, 'Bàn Việc %s đã đặt vào Chung\\Claude\\tram nhưng chưa xác minh nguồn: mã trên máy chủ đổi (commit khác hay sửa tay) '
+                          'trong lúc dựng, nên không chắc bản đã đặt dựng từ đúng commit đã kiểm.' % dau,
+                 'Máy nhân sự sẽ nhận bản này vì mã băm khớp phiếu. Nếu không chắc bản đó đúng: đưa mã trên máy chủ về đúng main sạch, gỡ tệp '
+                 'phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang phát hành nên lệnh phát hành '
+                 'lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
         elif kq == 'goi-hong':
             them(THAP, kq, 'Đã phát hành Bàn Việc %s cho các máy đang dùng, nhưng gói tải về chưa làm lại được.' % dau,
                  'Gói cũ còn dùng được: máy mới cài từ gói cũ rồi tự lên bản mới. Gói sẽ được làm lại ở lần phát hành kế.' + _TPH_SO)
