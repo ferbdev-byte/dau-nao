@@ -182,3 +182,7 @@ Dọn: chưa dọn — theo luật lần chạy đầu, giữ `C:\Orca\_tam\h9`.
 
 - Ảnh chụp trang healthchecks.io anh Cường gửi trong chat lúc 09:23: check "Host Bao Long Scrap" dấu xanh (up), Period 5 minutes, Grace 15 minutes, Last Ping "2 minutes ago", Integrations: email và Telegram. Khớp `/api/state` của Host (`tt` = `bat`, lần gửi gần nhất được).
 - H6 XONG: Host ngừng hay mất mạng quá 15 phút thì dịch vụ ngoài báo Telegram và email cho anh Cường.
+
+## 24/11 09:25 — PHIÊN HOST NHẬN SỬA "LỖI CHO ORCA" CỦA H9
+
+Theo luật anh Cường ("tự đề xuất tự làm, không cần hỏi lại"), phiên Claude trên máy host tự sửa 8 lỗi H9 trên nhánh `de-xuat/h9-sua-loi`, mở PR, rồi chạy lại H9. Orca không cần làm các lỗi này (tránh trùng); nếu Orca đã bắt đầu thì ghi vào đây.
