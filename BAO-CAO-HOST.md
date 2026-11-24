@@ -108,3 +108,11 @@ Theo `VIEC-CHO-HOST.md` bản `4cedb01`. H3: BỎ theo quyết định anh Cư�
 - Bước 1 ĐÃ LÀM 07:23: tạo `%APPDATA%\TrungTam\cau-hinh.json` (trước đó chưa có) với đúng một khoá `tin_hieu_song_url` (địa chỉ anh đưa trong chat; không ghi vào git, sổ hay nhật ký; kiểm lại bằng đọc JSON: 1 khoá, host `hc-ping.com`). `C:\Kho\_DAU-NAO\cau-hinh.json` không chứa khoá này.
 - Bước 2 (chạy lại lính canh bản mới) CHƯA LÀM: lính canh bản mới chỉ có trong `d6720bd`, Host chưa lên được (mục trên). Làm ngay khi Host chạy `d6720bd`.
 - H6c: CHƯA (chờ bước 2).
+
+## 24/11 08:06 — Sửa hạn bước kiểm thử: PR #217 ĐÃ GỘP (phiên Host tự làm theo lệnh anh Cường 07:40 "tự đề xuất tự làm")
+
+- PR #217 (`de-xuat/kiem-thu-cap-nhat`), CI `kiem-thu` SUCCESS, tự gộp 24/11 08:02:13 → `main` = `f279112`.
+- Sửa: `cap_nhat.py` hạn kiểm thử 600 giây (biên dịch, bản dựng giữ 180); trong lượt tự cập nhật (`THIENKHU_AUTO_UPDATE=0` + `KIEM_GIAO_DIEN=0`) bỏ bài rclone thật (`SaoLuuThat`, `TriThuc.test_dien_tap_chay_tron`) để bản đang chạy (hạn cũ 180) kiểm kịp; 4 chỗ so chữ thử khôi phục chập chờn trong `tests/test_sao_luu.py`.
+- Đo trên máy host, môi trường lượt cập nhật: trước 174,2 giây; sau `Ran 674 tests in 117.906s`, `OK (skipped=22)`, cả lệnh 120,3 giây. Chạy riêng không đặt biến: 10 bài rclone thật đạt.
+- Lượt 08:01:26 vẫn kiểm `d6720bd` (bắt đầu trước khi gộp) → quá 180 giây, quay về `85684f7` (sự kiện id 28450). Lượt kế (~08:35) sẽ kéo `f279112`: CHƯA XÁC MINH.
+- Từ nay sau mỗi PR đụng sao lưu, phiên Host chạy lại H2 (`test_sao_luu_that`, `dien-tap-phuc-hoi.py`) vì lượt tự cập nhật không còn chạy bài rclone thật.
