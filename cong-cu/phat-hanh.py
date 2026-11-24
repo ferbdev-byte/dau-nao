@@ -37,11 +37,21 @@ def bam(p):
 
 def dung():
     """Dựng BanViec.exe. TRAM_CHUNG trỏ vào chỗ không có, để dong_goi.py không tự đặt bản chưa thử vào thư mục Chung."""
+    try:
+        import PyInstaller  # noqa: F401
+    except ImportError:
+        # gặp 24/11 trên máy host: PyInstaller cài --user từ trong gói MSIX của Claude desktop nằm ở thư mục ảo của gói, PowerShell thường không thấy
+        print('Python này (%s) chưa có PyInstaller. Cài: "%s" -m pip install --user pyinstaller' % (sys.executable, sys.executable))
+        return None
     env = dict(os.environ, TRAM_CHUNG=os.path.join(REPO, 'app', 'build', 'khong-dat'), PYTHONIOENCODING='utf-8')
-    ma = subprocess.call([sys.executable, os.path.join(REPO, 'tram', 'dong_goi.py')], cwd=REPO, env=env,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    p = subprocess.run([sys.executable, os.path.join(REPO, 'tram', 'dong_goi.py')], cwd=REPO, env=env,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     exe = os.path.join(REPO, 'app', 'build', 'BanViec.exe')
-    return exe if ma == 0 and os.path.isfile(exe) else None
+    if p.returncode == 0 and os.path.isfile(exe):
+        return exe
+    dong = p.stdout.decode('utf-8', 'replace').splitlines()
+    print('\n'.join(['Dựng BanViec.exe hỏng (mã %s), các dòng cuối của bước dựng:' % p.returncode] + dong[-15:]))
+    return None
 
 
 def phat(exe, kho, dat_ngay):
@@ -136,7 +146,7 @@ def main():
         return 1
     exe = dung()
     if not exe:
-        print('Dựng BanViec.exe không được. Chạy python tram/dong_goi.py để xem lỗi.')
+        print('Dựng BanViec.exe không được (lỗi ở trên), không phát hành.')
         return 1
     print('đã dựng', exe, bam(exe)[:12])
     if not dang and not o.khong_thu:
