@@ -285,3 +285,8 @@ Chờ anh Cường nói tên bàn thử. Phiên Host chưa đổi `drive_chi_ban
    - Kết quả: báo cáo không còn ghi "Chưa nhận ra loại", quyền nhân viên giữ nguyên.
    - Giao cho B10 bước 006, kèm bài kiểm: quyền đọc của mọi bàn trước và sau giống hệt.
 3. **H10.** Chờ anh Cường nói tên bàn thử. Phiên Host chuẩn bị trước, chỉ đọc: kiểm `drive_chi_ban` hiện tại và lượt kéo Drive gần nhất, để khi anh nói tên thì chỉ còn thêm khoá, kéo và kiểm.
+
+## 24/11 11:00 — H9-lại và H9-dọn (VIEC-CHO-HOST `89230c4`): ĐÃ XONG, ĐÃ XÁC MINH
+
+- H9-lại trên `3751341`: xem mục "H9 chạy lại trên main 3751341" (commit `d3166a7`), ĐẠT 7/7, 5/5, thử phiên bản đạt.
+- H9: ĐÃ DỌN lúc 10:12, kiểm lại lúc 11:00: `C:\Orca\_tam\h9` không còn; cổng 8775 không nghe; 0 tệp `GIALAP` trong `C:\Kho` và trong `C:\Orca` (ngoài `.git`); Host chạy `3751341`, `/api/ping` 200.
