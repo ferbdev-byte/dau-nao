@@ -54,19 +54,64 @@ def dung():
     return None
 
 
+class ChuaGoPhieu(Exception):
+    """phat() dừng trước khi gỡ phiếu cũ (chép tạm hỏng, hay bản chép tạm lệch mã băm): bản đang phát hành còn nguyên."""
+
+
+def _xoa(p):
+    try:
+        os.remove(p)
+    except OSError:
+        pass
+
+
 def phat(exe, kho, dat_ngay):
+    """Đặt bản vừa thử vào Chung\\Claude\\tram, dùng cho cả đường tay lẫn đường tự động:
+    chép tạm và so mã băm trước khi gỡ phiếu cũ; đặt bằng đổi tên (không được thì chép đè); so mã băm bản đã đặt rồi mới ghi phiếu."""
     import tram
     from thienkhu import hop_thu
     d = os.path.join(kho, 'Chung', 'Claude', 'tram')
-    os.makedirs(d, exist_ok=True)
+    phieu, dich = os.path.join(d, 'phien-ban.json'), os.path.join(d, 'Tram.exe')   # tên cũ: máy cài từ trước khi đổi tên tìm đúng tên Tram.exe
+    tam = os.path.join(REPO, 'app', 'build', 'Tram.exe.tam')   # trên máy chủ repo nằm trong kho: cùng ổ với chỗ phát hành
     try:
-        os.remove(os.path.join(d, 'phien-ban.json'))   # gỡ phiếu cũ trước, để không máy nào nhận nhầm một file exe mới về dở
-    except OSError:
+        goc = bam(exe)
+        os.makedirs(d, exist_ok=True)
+        os.makedirs(os.path.dirname(tam), exist_ok=True)
+        shutil.copyfile(exe, tam)
+        if bam(tam) != goc:
+            raise ChuaGoPhieu('bản chép tạm lệch mã băm với bản vừa dựng')
+    except ChuaGoPhieu:
+        _xoa(tam)
+        raise
+    except OSError as e:
+        _xoa(tam)
+        raise ChuaGoPhieu('chép tạm không được (%s)' % type(e).__name__) from e
+    try:
+        os.remove(phieu)   # gỡ phiếu cũ trước khi đụng Tram.exe, để không máy nào nhận nhầm một file exe mới về dở
+    except FileNotFoundError:
         pass
-    shutil.copyfile(exe, os.path.join(d, 'Tram.exe'))   # tên cũ: máy cài từ trước khi đổi tên tìm đúng tên này
-    with open(os.path.join(d, 'phien-ban.json'), 'w', encoding='utf-8') as f:
-        json.dump({'sha256': bam(exe), 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}, f, ensure_ascii=False)
-    print('phát hành: bản', tram.PHIEN_BAN, bam(exe)[:12])
+    except OSError as e:
+        _xoa(tam)
+        raise ChuaGoPhieu('không gỡ được phiếu cũ (%s)' % type(e).__name__) from e
+    try:
+        os.replace(tam, dich)
+    except OSError:                     # tệp đích đang bị mở (đồng bộ, diệt virus) hay khác ổ: chép đè, thử 3 lần cách 2 giây
+        for lan in range(3):
+            try:
+                shutil.copyfile(tam, dich)
+                break
+            except OSError:
+                if lan == 2:
+                    _xoa(tam)
+                    raise
+                time.sleep(2)
+        _xoa(tam)
+    if bam(dich) != goc:
+        raise RuntimeError('Tram.exe đã đặt lệch mã băm với bản vừa dựng: không ghi phiếu')
+    with open(phieu + '.tam', 'w', encoding='utf-8') as f:
+        json.dump({'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}, f, ensure_ascii=False)
+    os.replace(phieu + '.tam', phieu)
+    print('phát hành: bản', tram.PHIEN_BAN, goc[:12])
     dat_rclone(kho)
     ph = hop_thu.ban_phat_hanh(d)
     for ban in dat_ngay:
@@ -111,15 +156,20 @@ def goi_tai_ve(exe):
     tep = {GOC_ZIP + 'HUONG-DAN.txt': hd.encode('utf-8'), GOC_ZIP + 'may-chu.txt': mc, GOC_ZIP + 'BanViec.exe': open(exe, 'rb').read(),
            GOC_ZIP + 'DUNG-HANG-NGAY.txt': open(os.path.join(REPO, 'docs', 'DUNG-HANG-NGAY.md'), 'rb').read(),
            GOC_ZIP + TEN_PDF: open(os.path.join(REPO, 'tram', 'goi', TEN_PDF), 'rb').read()}
-    with zipfile.ZipFile(z + '.tam', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+    tam = z + '.tam'
+    with zipfile.ZipFile(tam, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for n in sorted(tep):
             zf.writestr(n, tep[n])
-    os.replace(z + '.tam', z)
-    with zipfile.ZipFile(z) as zf:
-        hong = zf.testzip()
-        trong = hashlib.sha256(zf.read(GOC_ZIP + 'BanViec.exe')).hexdigest()
+    try:                                # kiểm gói tạm trước khi thay: gói hỏng thì gói cũ còn nguyên, máy mới vẫn cài được
+        with zipfile.ZipFile(tam) as zf:
+            hong = zf.testzip()
+            trong = hashlib.sha256(zf.read(GOC_ZIP + 'BanViec.exe')).hexdigest()
+    except (OSError, zipfile.BadZipFile, KeyError) as e:
+        hong, trong = 'không đọc lại được gói (%s)' % type(e).__name__, ''
     if hong or trong != bam(exe):
+        _xoa(tam)
         raise SystemExit('Gói zip hỏng: %s' % (hong or 'file exe trong gói khác file vừa thử'))
+    os.replace(tam, z)
     print('gói tải về:', os.path.getsize(z), 'byte |', sorted(n[len(GOC_ZIP):] for n in tep), '| mã', bam(z)[:12])
     return z, bam(z)
 
@@ -129,7 +179,13 @@ def main():
     a.add_argument('--kho', default=r'C:\Kho')
     a.add_argument('--dat-ngay', action='append', default=[], help='tên bàn nhận bản mới vào hộp thư ngay (lặp lại được)')
     a.add_argument('--khong-thu', action='store_true', help='bỏ bước thử cập nhật (chỉ khi biết rõ vì sao)')
+    a.add_argument('--tu-dong', action='store_true', help='chỉ máy chủ dùng, khi tự phát hành sau lượt tự cập nhật: không bao giờ bỏ bước thử, '
+                   'không đặt vào hộp thư bàn nào, mỗi chỗ dừng một mã thoát riêng (specs/015-tu-phat-hanh/contracts/phat-hanh-tu-dong.md)')
     o = a.parse_args()
+    td = o.tu_dong
+    if td and (o.dat_ngay or o.khong_thu):
+        print('--tu-dong không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
+        return 2
     import tram
     try:
         with open(os.path.join(o.kho, 'Chung', 'Claude', 'tram', 'phien-ban.json'), encoding='utf-8') as f:
@@ -139,26 +195,53 @@ def main():
     print('bản trong mã', tram.PHIEN_BAN, '| bản đang phát hành', dang)
     if tram.PHIEN_BAN <= dang:
         print('Bản trong mã chưa lớn hơn bản đang phát hành: tăng PHIEN_BAN và ghi THAY_DOI trong tram/tram.py trước.')
-        return 1
+        return 10 if td else 1
+    if td and not dang:
+        print('Kho này chưa có bản Bàn Việc nào đang phát hành: máy chủ không tự phát hành bản đầu tiên (không có bản cũ để thử cập nhật). '
+              'Chạy tay một lần: python cong-cu/phat-hanh.py')
+        return 11
     if not os.path.isfile(os.path.join(REPO, 'app', 'may-chu.txt')) and not os.path.isfile(os.path.join(REPO, 'app', 'BanViec-Bao-Long-Scrap.zip')):
         print('Chưa có app\\may-chu.txt (mã thiết bị Syncthing của máy chủ, đi trong gói cài cho máy mới). Mở Syncthing của máy chủ, '
               'Actions > Show ID, chép mã đó vào app\\may-chu.txt rồi chạy lại. Chưa phát hành gì.')
-        return 1
+        return 12 if td else 1
     exe = dung()
     if not exe:
         print('Dựng BanViec.exe không được (lỗi ở trên), không phát hành.')
-        return 1
+        return 13 if td else 1
     print('đã dựng', exe, bam(exe)[:12])
     if not dang and not o.khong_thu:
         print('Kho này chưa có bản Bàn Việc nào đang phát hành (máy chủ mới hay vừa dựng lại): không có bản cũ để thử cập nhật, bỏ bước thử.')
     elif not o.khong_thu:
         import thu_cap_nhat
+        if td:                          # dọn Bàn Việc thử mồ côi của một lượt trước bị dừng giữa chừng (chỉ BanViec.exe chạy từ thư mục thử)
+            g = os.path.join(REPO, 'Cho-xoa', 'thu-cap-nhat')
+            try:
+                thu_cap_nhat._diet(g)
+                time.sleep(3)           # bản thử có thể tự mở lại: dọn hai lần như thu()
+                thu_cap_nhat._diet(g)
+            except Exception as e:
+                print('Dọn bản thử cũ không được (%s), vẫn thử.' % type(e).__name__)
         dat, tong = thu_cap_nhat.thu(exe, o.kho)
         if dat != tong:
             print('Thử cập nhật chưa đạt (%d/%d): không phát hành.' % (dat, tong))
-            return 1
-    phat(exe, o.kho, o.dat_ngay)
-    goi_tai_ve(exe)
+            return 14 if td else 1
+    if not td:
+        phat(exe, o.kho, o.dat_ngay)
+        goi_tai_ve(exe)
+        return 0
+    try:
+        phat(exe, o.kho, [])            # đường tự động không bao giờ đặt vào hộp thư bàn nào
+    except ChuaGoPhieu as e:
+        print('Chưa đặt được bản mới (%s): bản đang phát hành còn nguyên.' % e)
+        return 17
+    except Exception as e:
+        print('Đặt bản mới hỏng sau khi gỡ phiếu cũ (%s: %s): phát hành dở.' % (type(e).__name__, e))
+        return 15
+    try:
+        goi_tai_ve(exe)
+    except (Exception, SystemExit) as e:
+        print('Đã phát hành nhưng gói tải về chưa làm lại được (%s: %s): gói cũ còn nguyên.' % (type(e).__name__, e))
+        return 16
     return 0
 
 
