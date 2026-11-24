@@ -1977,6 +1977,70 @@ bai('Bản 7 ca 30 (QĐ-31, R3): Dấu cap lưu Gmail dạng ô B; xoá ô Gmail
   assert.deepStrictEqual(capCho(m2.d), []);
 });
 
+// ---------- bản 7 sửa theo review-pr2-gl1-v1 (P1 = S1', N1): "rõ người giữ" chỉ khi đã thấy Gmail ở cột B cùng họ tên ----------
+const C3_CHUA_RO = 'chưa rõ họ và tên người giữ Gmail: script không tự điền Gmail cho dòng nào';
+
+bai('Bản 7 ADV-04 (review-pr2-gl1-v1 P1): dòng chưa có họ tên lúc Gmail gõ tay ở cột B; nghỉ việc đúng hướng dẫn; dùng lại dòng cho người mới ' +
+  '(họ tên khác): chiều đóng KHÔNG tự hết, sổ không ghi Gmail đã thu hồi, người mới trùng họ tên người cũ không được điền, không được cấp', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');                          // người điều hành chưa nhập họ tên
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 2, '');                                                    // nghỉ việc: xoá ô Gmail, ghi và giữ dòng Thu hồi
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'sau nghỉ: ' + m.cd.lay(3, 3));
+  m.t.dat(2, 7, 'Lê Văn Bình');                                         // bàn Cuong giao cho người mới
+  chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'sau khi dùng lại dòng: ' + m.cd.lay(3, 3));
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'cuối: ' + m.cd.lay(3, 3));
+  assert.ok(!String(m.cd.lay(5, 2)).includes('ancanhan@gmail.com'), 'sổ: ' + m.cd.lay(5, 2));
+  assert.strictEqual(m.t.lay(3, 2), '');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
+  xuat('adv04-dung-lai', m);
+});
+
+bai('Bản 7 ADV-04b (review-pr2-gl1-v1 P1): như ADV-04 nhưng nhập lại họ tên NGƯỜI CŨ vào dòng cũ sau khi xoá ô Gmail: chiều đóng, ' +
+  'không điền, không cấp Gmail chuẩn người cũ', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 2, '');
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  m.t.dat(2, 7, HT_AN);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), m.cd.lay(3, 3));
+  assert.deepStrictEqual([m.t.lay(2, 2), m.t.lay(3, 2)], ['', '']);
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
+  xuat('adv04b-ho-ten-cu', m);
+});
+
+bai('Bản 7 ADV-06b (review-pr2-gl1-v1 N1): sổ có cặp của dòng người nghỉ đã dùng lại; chỉ xoá B5 (A5 còn nhãn); người mới trùng họ tên ' +
+  'người cũ: không điền, không cấp Gmail chuẩn người cũ', () => {
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'BanA', TAY_AN, '', HT_AN);
+  chay(m, 0); chay(m, 0);
+  m.t.dat(3, 2, '');
+  dongTh(m, 'BanA', TAY_AN, TAY_AN);
+  m.t.dat(3, 7, 'Lê Văn Bình');                                         // dùng lại dòng BanA cho người mới
+  chay(m, 0);
+  m.cd.dat(5, 2, '');                                                   // chỉ xoá ô dữ liệu của sổ
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(4, 2), '');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
+  xuat('adv06b-xoa-b5', m);
+});
+
 // ---------- tĩnh ----------
 bai('Không bài nào gọi hàm Drive ngoài danh sách được phép (xoá, đổi tên, chuyển, đổi chủ, đổi chia sẻ, tạo ở gốc Drive, ghi lên tệp gốc)', () => {
   assert.deepStrictEqual(CAM, []);
