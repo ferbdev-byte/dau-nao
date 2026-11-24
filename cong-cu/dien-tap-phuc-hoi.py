@@ -515,8 +515,16 @@ def main(argv=None):
     ap.add_argument('--bo-phat-hanh', action='store_true')
     ap.add_argument('--bo-syncthing', action='store_true')
     a = ap.parse_args(argv)
-    nhanh = a.nhanh or subprocess.run(['git', '-C', DAY, 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True).stdout.decode().strip()
-    R = os.path.abspath(a.thu_muc or tempfile.mkdtemp(prefix='dien-tap-phuc-hoi-'))
+    nhanh = a.nhanh
+    if not nhanh:
+        try:
+            nhanh = subprocess.run(['git', '-C', DAY, 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True).stdout.decode().strip()
+        except OSError:
+            nhanh = ''
+        if nhanh in ('', 'HEAD'):    # git clone --branch không nhận mã commit: dừng trước khi tạo thư mục nào
+            raise SystemExit('Repo %s đang ở HEAD rời (không ở nhánh nào) nên không biết lấy mã của nhánh nào. Chạy lại với '
+                             '--nhanh <tên nhánh>, ví dụ --nhanh main: git clone --branch không nhận mã commit.' % DAY)
+    R =os.path.abspath(a.thu_muc or tempfile.mkdtemp(prefix='dien-tap-phuc-hoi-'))
     if trong_kho(R):
         raise SystemExit('Thư mục diễn tập %s nằm trong một kho hay thư mục Syncthing (%s): chọn chỗ khác.' % (R, trong_kho(R)))
     os.makedirs(R, exist_ok=True)
