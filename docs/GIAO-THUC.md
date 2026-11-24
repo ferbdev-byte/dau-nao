@@ -527,6 +527,24 @@ Thêm vào mục 17a và 17b, không đổi gì đã có. Bàn Việc 63 tự c�
 - **Bàn Việc.** Coi khoá là dữ liệu: `ten` chỉ dùng để so tên thư mục ngay dưới "Drive của tôi" và hiện chữ, không ghép vào dòng lệnh. Khoá mất (bàn ra khỏi trần, sổ đổi) thì Bàn Việc ngừng luồng, ẩn thẻ, không xoá gì trên máy.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
 
+## 17d. Họ tên và Gmail chuẩn của bàn (bản 65, từ 24/11/2026)
+
+Thêm vào mục 17c, không đổi gì đã có. Mỗi bàn dùng một Gmail chuẩn dạng `bls.<họ và tên>@gmail.com`, vì thư mục bàn trên Drive chỉ chia sẻ cho đúng Gmail đó. `ban-nay.json` của bàn có thêm một khoá; Bàn Việc 64 trở về trước bỏ qua khoá lạ.
+
+```json
+{"v": 1, "ten": "NhanvienD", "...": "...các khoá cũ...",
+ "thu_muc_drive": {"ma": "1NhanvienDThuMucBanMau01", "ten": "NhanvienD"},
+ "tai_khoan_google": {"ho_ten": "Trần Thị Mẫu", "gmail": "bls.tranthimau@gmail.com"}}
+```
+
+- **Khi nào có.** Bàn có `thu_muc_drive` (mục 17c) VÀ máy chủ có họ tên hợp lệ cho thư mục bàn đó từ lần đọc bảng điều khiển nhân sự gần nhất (cột có tiêu đề "Họ và tên", tìm theo tiêu đề). Bảng không có cột đó, hay ô trống: không có khoá (không ghi `null`).
+- **Luật trường** (máy chủ khi ghi, Bàn Việc kiểm lại khi đọc):
+  - `ho_ten`: chuỗi; NFC, bỏ khoảng trắng hai đầu; 1–120 ký tự; không ký tự điều khiển.
+  - `gmail` = Gmail chuẩn tính từ `ho_ten`: `bls.` + họ tên viết thường, bỏ dấu (`đ`, `Đ` thành `d`), chỉ giữ `a-z` và `0-9`, + `@gmail.com`; phần sau `bls.` dài 3–26 ký tự, không thì `gmail` là `""`. Mẫu chung cho mọi bên: `tests/mau-gmail-chuan.json`.
+- **Bàn Việc** tự tính lại Gmail từ `ho_ten` và chỉ dùng khi khớp `gmail` máy chủ gửi, so theo dạng rút gọn (viết thường, bỏ khoảng trắng hai đầu, với `gmail.com` bỏ mọi dấu chấm trước `@`). Không khớp hay không tính được thì báo "chưa tạo được Gmail chuẩn", không dùng Gmail nào. Họ tên và Gmail chỉ để hiện chữ và nút mở trang tạo Gmail cố định của Google; không ghép vào dòng lệnh, không ghi vào `lo-drive.json` hay tệp nào trong hộp thư.
+- Chỉ họ tên và Gmail của chính bàn đó. Không có trong tệp trạng thái chung, sổ phòng Drive, nhật ký máy chủ, hay `ban-nay.json` của bàn khác. Máy chủ vẫn chỉ đọc Drive.
+- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
+
 ## 18. Phân quyền giấy tờ theo mảng
 
 - `cau-hinh.json` của máy chủ: `"phan_quyen": {"<tên bàn>": "*" | ["<mục>", ...]}`, đọc lại mỗi phiếu xin. Mục là tên trong `tai_lieu.LOAI` (`Hợp đồng`, `Hoá đơn`...) hay tên nhóm `Chứng từ` (Hoá đơn, Phiếu thu chi, Phiếu cân, Công nợ).

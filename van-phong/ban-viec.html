@@ -258,6 +258,15 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 .lo-dr li.xong .ld-dau,.lo-dr.gon .ld-dau{color:var(--luc)}.lo-dr li.dang .ld-dau{color:var(--xanh2)}.lo-dr li.loi .ld-dau,.lo-dr li.cho .ld-dau{color:var(--cam)}
 .lo-dr .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .lo-dr.gon{display:flex;align-items:center;gap:12px;padding:10px 14px}.lo-dr.gon b{flex:1}
+.tk-g{margin-top:16px;max-width:600px;padding:14px 18px;font-size:14px;overflow-wrap:anywhere}
+.tk-g h2{font-size:17px;font-weight:600;margin-bottom:4px}
+.tk-g p{margin-top:6px}
+.tk-g .tk-mail{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tk-g .tk-mail b,.tk-g.gon b{font-family:Consolas,"Cascadia Mono",monospace;font-size:16px;font-weight:600;color:var(--xanh2)}
+.tk-g .tk-nhac{color:var(--cam)}
+.tk-g .tk-hd{margin:8px 0 0 20px;padding:0;line-height:1.7}
+.tk-g .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.tk-g.gon{display:flex;align-items:center;gap:12px;padding:10px 14px}.tk-g.gon span{flex:1;min-width:0}
 </style></head><body>
 <div id="nen"><canvas id="canh" aria-hidden="true"></canvas></div><div id="khong3d"></div>
 
@@ -746,12 +755,13 @@ const TRAM = { lam: ['Đang làm', '1_DangLam', BUT], cho: ['Chờ duyệt', '2_
 const MAU = { cho: '#ffb547', lam: '#5ab4ff', xong: '#8adcff', duyet: '#4be19a', ngoai: '#ffb547', mat: '#8593a3' };
 const NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng luật', ngan: 'Nằm ngoài ba ngăn' };
 /* Bàn Việc tự lo Google Drive cho máy này: khoá lo_drive của /api/state (null khi luồng không chạy). Lời trên thẻ lấy nguyên từ Bàn Việc (cau, nhan);
-   trang chỉ chọn cách vẽ và chỉ gửi một trong bốn lệnh, không gửi đường dẫn hay mã nào. */
-const LD_LENH = ['thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc'];
+   trang chỉ chọn cách vẽ và chỉ gửi một trong năm lệnh, không gửi đường dẫn hay mã nào. */
+const LD_LENH = ['thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc', 'tao-gmail'];
 const LD_TT = { chua: 'Drive: chưa chuẩn bị', dang: 'Drive: đang chuẩn bị', 'chua-thay': 'Drive: chưa thấy thư mục bàn', 'san-sang': 'Drive: sẵn sàng' };
 const LD_DOC = { xong: 'Đã xong', dang: 'Đang làm', cho: 'Cần làm', loi: 'Cần làm', chua: 'Chưa tới' };   // chữ cho trình đọc màn hình; 'cho' là việc người dùng phải tự làm, vẽ "!" như 'loi' (hợp đồng mục 2)
 const LD_DAU = { xong: TICH, dang: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', cho: '<path d="M12 6v8M12 18v.010"/>', loi: '<path d="M12 6v8M12 18v.010"/>', chua: '<circle cx="12" cy="12" r="4"/>' };
 let ldTruoc = '', ldGon = false;      // tt thấy ở lần hỏi trước; ldGon: vừa thấy chuyển sang Sẵn sàng trong lần mở trang này, giữ một dòng tới khi rời Hôm nay
+let tkGon = false, tkTao = false;     // thẻ Gmail của bàn trong lần mở trang này: đã thu gọn; đã mở trang tạo Gmail (hiện ba dòng hướng dẫn)
 const ld = () => (T.lo_drive && typeof T.lo_drive === 'object' && LD_TT.hasOwnProperty(T.lo_drive.tt) ? T.lo_drive : null);   // tt lạ hay thiếu: coi như không có luồng, trang như bản cũ
 const noiLam = () => { const d = ld(); return d && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };
 const nutLd = (n, lop) => (n && LD_LENH.includes(n.lenh) ? '<button class="nut' + (lop ? ' ' + lop : '') + '" type="button" data-ld="' + n.lenh + '">' + esc(n.nhan) + '</button>' : '');
@@ -879,7 +889,7 @@ function datHolo() {
   const cl = $('#claude'), ct = goc.querySelector('.ct'), dai = goc.querySelector('.dai,.goi-gan'), trai = 278;
   const phai = !cl.classList.contains('an') ? (cl.classList.contains('rong') ? innerWidth - Math.min(614, innerWidth * 0.44 + 14) - 12 : innerWidth - cl.offsetWidth - 22) : ct ? innerWidth - ct.offsetWidth - 26 : innerWidth - 20;
   const tren = dd.getBoundingClientRect().bottom + 4, duoi = (dai || $('#thanh .khung')).getBoundingClientRect().top - (dai ? 8 : 16), s = Math.max(0.5, Math.min((phai - trai) / 800, (duoi - tren) / 380, 1.08));
-  el.style.visibility = dd.querySelector('.lo-dr') && duoi - tren < 380 * 0.5 ? 'hidden' : '';   // thẻ Chuẩn bị máy làm việc chiếm chỗ: không đủ chỗ thì tạm ẩn bìa nổi, dải Tiếp tục công việc giữ nguyên
+  el.style.visibility = dd.querySelector('.lo-dr,.tk-g') && duoi - tren < 380 * 0.5 ? 'hidden' : '';   // thẻ Chuẩn bị máy làm việc chiếm chỗ: không đủ chỗ thì tạm ẩn bìa nổi, dải Tiếp tục công việc giữ nguyên
   el.style.transform = 'translate(' + Math.round((trai + phai) / 2 - 400 * s) + 'px,' + Math.round(Math.max(tren, (tren + duoi) / 2 - 190 * s)) + 'px) scale(' + s.toFixed(3) + ')';
 }
 addEventListener('resize', datHolo);
@@ -890,9 +900,31 @@ function veLoDrive() {
   const d = ld(); if (!d) return '';
   if (d.tt === 'san-sang') return ldGon ? '<div class="lo-dr gon kinh" role="status"><span class="ld-dau" aria-hidden="true">' + svg(TICH) + '</span><b>Sẵn sàng làm việc</b>' + nutLd(d.nut && d.nut.lenh === 'mo-thu-muc' ? d.nut : { lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'chinh nho') + '</div>' : '';
   const dong = Array.isArray(d.dong) ? d.dong.slice(0, 3) : [], nut = nutLd(d.nut, 'chinh') + nutLd(d.nut_phu) + (d.thu_lai ? nutLd({ lenh: 'thu-lai', nhan: 'Thử lại' }) : '');
-  return '<section class="lo-dr kinh" aria-labelledby="ld-ten"' + (d.dang_chay ? ' aria-busy="true"' : '') + '><h2 id="ld-ten">Chuẩn bị máy làm việc</h2><ol>' +
+  return veTk(d) + '<section class="lo-dr kinh" aria-labelledby="ld-ten"' + (d.dang_chay ? ' aria-busy="true"' : '') + '><h2 id="ld-ten">Chuẩn bị máy làm việc</h2><ol>' +
     dong.map((x) => { const k = x && LD_DAU[x.tt] ? x.tt : 'chua'; return '<li class="' + k + '"><span class="ld-dau" role="img" aria-label="' + LD_DOC[k] + '">' + svg(LD_DAU[k]) + '</span><span class="nd"><b>' + esc(x && x.ten) + '</b>' + (x && x.cau ? cauLd(x.cau) : '') + '</span></li>'; }).join('') +
     '</ol>' + (nut ? '<p class="hang">' + nut + '</p>' : '') + '</section>';
+}
+/* thẻ "Tài khoản Google của bàn" (contracts/ban-viec-gmail.md mục 4-5), ngay trên thẻ Chuẩn bị máy làm việc. Gmail lấy nguyên từ Bàn Việc (d.gmail, đã tính
+   theo họ tên trên bảng nhân sự); tên người dùng tự đặt không dùng để tính gì. Bàn Việc bản cũ không có bốn khoá thì không vẽ. */
+function veTk(d) {
+  const mot = (s) => '<section class="tk-g kinh" aria-labelledby="tk-ten"><h2 id="tk-ten">Tài khoản Google của bàn</h2><p>' + s + '</p></section>';
+  if (d.thieu_ho_ten) return mot('Quản trị chưa nhập họ và tên cho bàn này.');
+  if (d.gmail_loi) return mot('Họ và tên trên bảng nhân sự chưa tạo được Gmail chuẩn. Báo người điều hành.');
+  const x = typeof d.gmail === 'string' ? d.gmail : ''; if (!x) return '';
+  const gm = '<b id="tk-gm">' + esc(x) + '</b>', chep = '<button class="nut nho" type="button" data-tk="chep">Chép</button>';
+  if (tkGon) return '<div class="tk-g gon kinh"><span>Gmail của bàn: ' + gm + '</span>' + chep + '</div>';
+  return '<section class="tk-g kinh" aria-labelledby="tk-ten"><h2 id="tk-ten">Tài khoản Google của bàn</h2><p>Tên trên bảng nhân sự: ' + esc(d.ho_ten) + '</p>' +
+    '<p class="tk-mail">' + gm + chep + '</p><p class="tk-nhac">Gmail này phải ĐÚNG Y HỆT tên trên, vì thư mục làm việc trên Google Drive của công ty chỉ chia sẻ cho đúng Gmail này. Dùng Gmail khác sẽ không thấy thư mục.</p>' +
+    (tkTao ? '<ol class="tk-hd"><li>Trên trang Google vừa mở, gõ đúng tên người dùng ' + esc(x.split('@')[0]) + ' (có dấu chấm sau bls).</li><li>Đặt mật khẩu của bạn. Bàn Việc không hỏi và không giữ mật khẩu này.</li>' +
+      '<li>Tạo xong thì quay lại đây bấm Tôi đã tạo xong.</li></ol>' : '') +
+    '<p class="hang"><button class="nut chinh" type="button" data-tk="gon">' + (tkTao ? 'Tôi đã tạo xong' : 'Tôi đã có Gmail này') + '</button>' + nutLd({ lenh: 'tao-gmail', nhan: 'Tạo Gmail này' }) + '</p></section>';
+}
+/* Chép Gmail; trình duyệt không cho chép thì chọn sẵn chữ để người dùng tự bấm Ctrl C */
+function tkBam(b) {
+  if (b.dataset.tk === 'gon') { tkGon = true; return veNay(); }        // "Tôi đã có Gmail này" / "Tôi đã tạo xong": không gửi lệnh nào
+  const x = (ld() || {}).gmail; if (!x) return;
+  const chon = () => { try { getSelection().selectAllChildren($('#tk-gm')); } catch (e) { /* không chọn được thì chỉ báo */ } bao('Không chép được. Gmail đã được chọn sẵn, bấm Ctrl C để chép.'); };
+  try { navigator.clipboard.writeText(String(x)).then(() => bao('Đã chép Gmail.'), chon); } catch (e) { chon(); }
 }
 /* lời của một dòng: câu nào có danh sách sau dấu hai chấm (các ý cách nhau bằng ";") thì vẽ mỗi ý một gạch đầu dòng; chữ giữ nguyên, chỉ đổi cách vẽ */
 function cauLd(s) {
@@ -1225,6 +1257,7 @@ $('#thanh').addEventListener('submit', (e) => { e.preventDefault(); if (!$('#o')
 async function loDrive(b) {                                     // nút của thẻ Chuẩn bị máy làm việc: chỉ gửi tên lệnh, Bàn Việc tự biết mở gì
   const l = b.dataset.ld; if (!LD_LENH.includes(l)) return;
   b.disabled = true; const j = await post('/api/lo-drive', { lenh: l }); b.disabled = false;
+  if (l === 'tao-gmail' && !j.loi) tkTao = true;               // trang Google đã mở: hiện ba dòng hướng dẫn và nút Tôi đã tạo xong
   if (j.loi) bao(j.loi); khoaVe = ''; await tai();
 }
 async function lenh(b) {
@@ -1242,6 +1275,7 @@ document.addEventListener('click', (e) => {
   if (!q('#thanh')) $('#kq').classList.remove('mo');
   if (q('[data-hg],[data-hg-rut],[data-ll],[data-ll-ban],[data-ll-loat],[data-ll-tat],[data-dr],[data-dr-chu],[data-dr-link],[data-may]')) return bamThem(q);
   if ((b = q('[data-ld]'))) return loDrive(b);
+  if ((b = q('[data-tk]'))) return tkBam(b);
   if (q('[data-moi]')) { daHieu = T.phien_ban; $('#moi-ban').hidden = true; return post('/api/da-hieu', {}); }   // Đã hiểu: không nhắc lại bản này
   if ((b = q('[data-lenh]'))) { $('#kq').classList.remove('mo'); return lenh(b); }
   if (q('[data-tim-kho]')) { const v = $('#o').value.trim(); $('#kq').classList.remove('mo'); $('#o').value = ''; return timKho(v); }
