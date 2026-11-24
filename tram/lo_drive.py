@@ -1,0 +1,1055 @@
+# -*- coding: utf-8 -*-
+"""Bàn Việc tự lo Google Drive cho nhân sự (bản 63): tự cài Google Drive for desktop chính thức, chờ nhân sự đăng nhập một lần, mở trang
+thư mục bàn để nhân sự tự thêm lối tắt, chờ thư mục bàn hiện trên ổ, rồi báo "Sẵn sàng làm việc".
+
+Bàn Việc không xin quyền Google nào, không giữ mã truy cập nào, không đọc dữ liệu riêng của Drive for desktop: chỉ nhìn dấu hiệu bên ngoài
+(thư mục cài, tiến trình, ổ đĩa, tên thư mục). Lời trên trang theo đúng bảng chung ở specs/005-tram-lo-drive/contracts/tram-api-lo-drive.md.
+
+Mọi chỗ đụng máy đi qua một đối tượng "máy" (MayWindows trên Windows; kiểm thử truyền máy giả), nên mô-đun nạp được trên mọi nền:
+winreg và ctypes chỉ được nhập bên trong MayWindows. Không ghi tệp nào vào thư mục làm việc hay hộp thư: tiến độ nằm ở
+%LOCALAPPDATA%\\BanViec\\lo-drive.json, bộ cài tạm ở %LOCALAPPDATA%\\BanViec\\tam\\ (dọn đầu mỗi lượt tải, xoá sau khi dùng).
+"""
+import hashlib
+import json
+import os
+import re
+import secrets
+import ssl
+import subprocess
+import tempfile
+import threading
+import time
+import unicodedata
+import urllib.request
+import webbrowser
+
+import suc_khoe
+
+URL_CAI = 'https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe'   # viết cứng: không nhận địa chỉ từ trang hay hộp thư
+URL_BAN = 'https://drive.google.com/drive/folders/'
+BO_CAI, DRIVE_EXE = 'GoogleDriveSetup.exe', 'GoogleDriveFS.exe'
+HOP_THU = '_hop-thu'
+LOI_TAT = 'Thư mục của tôi.lnk'      # lối tắt Windows (.lnk) qua IShellLinkW: đường dẫn có dấu vẫn đúng (.url đọc theo bảng mã ANSI, sai chữ có dấu)
+NGAN = ('1_DangLam', '2_ChoDuyet', '3_DaXong')
+MY_DRIVE = ('My Drive', 'Drive của tôi')
+LOI_TAT_ID = '.shortcut-targets-by-id'
+LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc')
+
+TAI_HAN, TAI_TOI_DA = 600, 600 * 1024 * 1024     # tải bộ cài: 10 phút, 600 MB
+KY_HAN = 60                                      # kiểm chữ ký: 60 giây
+CAI_HAN = 900                                    # chờ bộ cài thoát: 15 phút
+CHO, NHIP = 600, 10                              # trong một lượt chạy: chờ gốc Drive và thư mục bàn 10 phút, kiểm 10 giây một lần
+NHANH = 600                                      # sau khi bấm Mở trang thư mục bàn hay Mở Google Drive: kiểm nhanh trong 10 phút
+DINH_KY = 300                                    # lượt kiểm định kỳ (chỉ đọc): 5 phút
+KHOI_DONG = 180                                  # máy đã Sẵn sàng: 3 phút đầu sau khi Bàn Việc mở không báo mất (ổ chưa kịp gắn)
+CHUA_THAY_BAN = 86400                            # có gốc Drive mà quá một ngày chưa thấy thư mục bàn: kể về máy chủ
+HAN_GOC = 2                                      # mỗi gốc ổ dò tối đa 2 giây (ổ treo không làm treo lượt kiểm)
+CHO_UAC = 10                                     # giữ dòng dặn về hộp UAC tới khi trang đã lấy được nó (tối đa 10 giây) rồi mới hiện hộp UAC
+
+_MA = re.compile(r'^[A-Za-z0-9_-]{10,100}$')
+_CAM = set('\\/:*?"<>|')
+_RIENG = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
+DANG = ('kiem', 'dang-tai', 'dang-kiem-ky', 'cho-uac', 'dang-cai')    # chỉ có thật khi một lượt đang chạy
+_LAM_GI = {'thu-lai': 'bấm Thử lại', 'mo-google-drive': 'mở Google Drive', 'mo-trang-ban': 'mở trang thư mục bàn', 'mo-thu-muc': 'mở thư mục của tôi'}
+
+
+class LoiTai(Exception):
+    """Tải bộ cài không xong: mạng, chuyển hướng không phải HTTPS, quá cỡ, quá giờ."""
+
+
+# ---------------------------------------------------------------- luật của khoá thu_muc_drive (data-model mục 1)
+
+def ten_hop_le(t):
+    """Tên thư mục bàn đã chuẩn NFC nếu đúng luật, hoặc None."""
+    if not isinstance(t, str):
+        return None
+    t = unicodedata.normalize('NFC', t)
+    if not 1 <= len(t) <= 80 or t in ('.', '..'):
+        return None
+    if any(c in _CAM or unicodedata.category(c) == 'Cc' for c in t):
+        return None
+    if t[0] == ' ' or t[-1] in ' .':
+        return None
+    if t.split('.', 1)[0].rstrip(' ').upper() in _RIENG:
+        return None
+    return t
+
+
+def doc_thu_muc_drive(ban_nay):
+    """Khoá thu_muc_drive của ban-nay.json: {'ma', 'ten'} khi cả hai trường đúng luật, hoặc None (sai một trường là coi như không có)."""
+    td = ban_nay.get('thu_muc_drive') if isinstance(ban_nay, dict) else None
+    if not isinstance(td, dict):
+        return None
+    ma, ten = td.get('ma'), ten_hop_le(td.get('ten'))
+    if not isinstance(ma, str) or not _MA.fullmatch(ma) or not ten:
+        return None
+    return {'ma': ma, 'ten': ten}
+
+
+def doc_ban_nay(thu_muc):
+    """Phần riêng máy chủ ghi cho bàn này (_hop-thu\\ban-nay.json), hoặc None."""
+    p = os.path.join(thu_muc, HOP_THU, 'ban-nay.json')
+    try:
+        if os.path.getsize(p) > 500000:
+            return None
+        with open(p, encoding='utf-8') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return j if isinstance(j, dict) else None
+
+
+# ---------------------------------------------------------------- tải và kiểm chữ ký (research R1, R2)
+
+class ChiHttps(urllib.request.HTTPRedirectHandler):
+    """Chỉ theo chuyển hướng sang https://, tối đa 5 lần; sang http:// hay giao thức khác là tải hỏng."""
+    max_redirections = 5
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not str(newurl).startswith('https://'):
+            raise LoiTai('chuyển hướng không an toàn')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def tai_https(url, dich, het_gio=TAI_HAN, toi_da=TAI_TOI_DA):
+    """Tải url (chỉ https, kiểm chứng chỉ và tên máy) vào tệp dich. Hỏng thì xoá phần đã tải và nêu LoiTai."""
+    if not str(url).startswith('https://'):
+        raise LoiTai('địa chỉ không phải https')
+    han = time.monotonic() + het_gio
+    mo = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl.create_default_context()), ChiHttps())
+    try:
+        with mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=60) as r, open(dich, 'wb') as f:
+            if not str(r.geturl()).startswith('https://'):
+                raise LoiTai('chuyển hướng không an toàn')
+            n = 0
+            while True:
+                b = r.read(1 << 20)
+                if not b:
+                    break
+                n += len(b)
+                if n > toi_da:
+                    raise LoiTai('bộ cài quá cỡ')
+                if time.monotonic() > han:
+                    raise LoiTai('tải quá giờ')
+                f.write(b)
+        if not n:
+            raise LoiTai('tệp tải về trống')
+    except LoiTai:
+        _xoa(dich)
+        raise
+    except Exception as e:
+        _xoa(dich)
+        raise LoiTai(type(e).__name__)
+
+
+def tach_ten(dn):
+    """Các thành phần (khoá, giá trị) của một tên phân biệt X.500 như .NET in ra (CN=..., O="a, b", C=US): dấu phẩy trong ngoặc kép
+    không tách, "" trong ngoặc kép là một dấu ngoặc kép, \\ thoát một ký tự. None khi ngoặc kép không đóng."""
+    ra, cur, q, i = [], [], False, 0
+    while i < len(dn):
+        c = dn[i]
+        if q:
+            if c == '"' and dn[i + 1:i + 2] == '"':
+                cur.append('"')
+                i += 1
+            elif c == '"':
+                q = False
+            else:
+                cur.append(c)
+        elif c == '"':
+            q = True
+        elif c == '\\' and i + 1 < len(dn):
+            cur.append(dn[i + 1])
+            i += 1
+        elif c == ',':
+            ra.append(''.join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    if q:
+        return None
+    ra.append(''.join(cur))
+    return [(k.strip().upper(), v.strip()) for k, _, v in (x.partition('=') for x in ra)]
+
+
+def danh_gia_ky(ra):
+    """Kết quả kiểm chữ ký (JSON {"s": Status, "n": Subject}) đạt khi Status là Valid và tổ chức (O) của người ký là đúng một
+    giá trị Google LLC. Subject tách có xét ngoặc kép: tên chung chứa chuỗi ", O=Google LLC," không lừa được (review vòng 1 NS9)."""
+    try:
+        j = json.loads(str(ra).strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return False
+    if not isinstance(j, dict) or j.get('s') != 'Valid' or not isinstance(j.get('n'), str):
+        return False
+    tp = tach_ten(j['n'])
+    return tp is not None and [v for k, v in tp if k == 'O'] == ['Google LLC']
+
+
+def _xoa(p):
+    try:
+        os.remove(p)
+    except OSError:
+        pass
+
+
+def la_diem_noi(p):
+    """p là điểm nối (junction, symlink, mọi reparse point) hay không xem được: đường dẫn qua nó có thể bị đổi đích bất cứ lúc nào.
+    Chưa có thì không phải."""
+    try:
+        st = os.lstat(p)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return os.path.islink(p) or bool(getattr(st, 'st_file_attributes', 0) & 0x400)     # FILE_ATTRIBUTE_REPARSE_POINT
+
+
+def bo_tien_to(p):
+    """Bỏ tiền tố \\\\?\\ (và \\\\?\\UNC\\) mà GetFinalPathNameByHandleW trả về."""
+    p = str(p or '')
+    if p.startswith('\\\\?\\UNC\\'):
+        return '\\\\' + p[8:]
+    return p[4:] if p.startswith('\\\\?\\') else p
+
+
+def cung_duong(a, b):
+    return bool(a) and bool(b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _co_han(ham, han):
+    """Chạy ham() trong luồng phụ, chờ tối đa han giây: (True, kết quả) hay (False, None) khi quá hạn hoặc lỗi."""
+    kq = []
+
+    def chay():
+        try:
+            kq.append(ham())
+        except Exception:
+            pass
+    th = threading.Thread(target=chay, daemon=True)
+    th.start()
+    th.join(han)
+    return (True, kq[0]) if kq else (False, None)
+
+
+_la_thu_muc = os.path.isdir        # kiểm thử thay được để giả ổ treo
+
+
+def _tim_trong_goc(goc, ma, ten):
+    """Một gốc ứng viên: (có phải gốc Drive, thư mục bàn tìm được hay None, 'ma'/'ten' khi thấy mà chưa đủ ngăn).
+    Chỉ xem tên thư mục, không mở tệp nào. Mã và tên đã kiểm luật: ghép chỉ một mức dưới gốc."""
+    md = [os.path.join(goc, x) for x in MY_DRIVE if _la_thu_muc(os.path.join(goc, x))]
+    if not md:
+        return False, None, ''
+    thieu = ''
+    d = os.path.join(goc, LOI_TAT_ID, ma)
+    if _la_thu_muc(d):
+        try:
+            con = sorted(os.listdir(d))
+        except OSError:
+            con = []
+        for x in con:
+            duong = os.path.join(d, x)
+            if _la_thu_muc(os.path.join(duong, NGAN[0])):
+                return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ma'}, ''
+        if any(_la_thu_muc(os.path.join(d, x)) for x in con):
+            thieu = 'ma'
+    for m in md:
+        duong = os.path.join(m, ten)
+        if _la_thu_muc(duong):
+            if all(_la_thu_muc(os.path.join(duong, n)) for n in NGAN):
+                return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ten'}, ''
+            thieu = thieu or 'ten'
+    return True, None, thieu
+
+
+# ---------------------------------------------------------------- máy Windows thật (research R0–R5)
+
+def thu_muc_he_thong():
+    """Thư mục hệ thống của Windows lấy bằng GetSystemDirectoryW (không tin biến môi trường)."""
+    import ctypes
+    b = ctypes.create_unicode_buffer(520)
+    n = ctypes.WinDLL('kernel32').GetSystemDirectoryW(b, 520)
+    if not n or n >= 520:
+        raise OSError('không lấy được thư mục hệ thống')
+    return b.value
+
+
+def duong_he_thong(ten):
+    """Đường dẫn tuyệt đối của powershell.exe hay tasklist.exe trong thư mục hệ thống: Windows không tìm tệp trùng tên ở chỗ khác trước."""
+    return os.path.join(thu_muc_he_thong(), *{'powershell': ('WindowsPowerShell', 'v1.0', 'powershell.exe'), 'tasklist': ('tasklist.exe',)}[ten])
+
+
+LENH_KY = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; $s=Get-AuthenticodeSignature -LiteralPath $env:BV_TEP; "
+           "@{s=[string]$s.Status; n=[string]$s.SignerCertificate.Subject} | ConvertTo-Json -Compress")
+
+
+class TayCam:
+    """Tay cầm CreateFileW chỉ quyền đọc, chỉ chia sẻ đọc: trong lúc giữ, chương trình khác không ghi, xoá, đổi tên hay thay được tệp."""
+
+    def __init__(self, p):
+        import ctypes
+        from ctypes import wintypes
+        self._c, self._w = ctypes, wintypes
+        k = self._k = ctypes.WinDLL('kernel32', use_last_error=True)
+        k.CreateFileW.restype = wintypes.HANDLE
+        k.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+        k.ReadFile.argtypes = (wintypes.HANDLE, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID)
+        k.SetFilePointerEx.argtypes = (wintypes.HANDLE, ctypes.c_longlong, wintypes.LPVOID, wintypes.DWORD)
+        k.CloseHandle.argtypes = (wintypes.HANDLE,)
+        h = k.CreateFileW(p, 0x80000000, 0x1, None, 3, 0x80, None)      # GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL
+        if not h or h == wintypes.HANDLE(-1).value:
+            raise OSError(ctypes.get_last_error(), 'không giữ được tệp')
+        self.h = h
+
+    def bam(self):
+        """SHA-256 của tệp, đọc qua chính tay cầm này."""
+        c, w, k = self._c, self._w, self._k
+        if not k.SetFilePointerEx(self.h, 0, None, 0):
+            raise OSError(c.get_last_error(), 'không đọc được tệp')
+        s, b, n = hashlib.sha256(), c.create_string_buffer(1 << 20), w.DWORD(0)
+        while True:
+            if not k.ReadFile(self.h, b, len(b), c.byref(n), None):
+                raise OSError(c.get_last_error(), 'không đọc được tệp')
+            if not n.value:
+                return s.hexdigest()
+            s.update(b.raw[:n.value])
+
+    def duong(self):
+        """Đường dẫn cuối của chính tệp tay cầm này đang giữ (GetFinalPathNameByHandleW): điểm nối đổi đích sau lúc mở cũng không đổi được nó."""
+        c, w, k = self._c, self._w, self._k
+        k.GetFinalPathNameByHandleW.argtypes = (w.HANDLE, w.LPWSTR, w.DWORD, w.DWORD)
+        n = 1024
+        while True:
+            b = c.create_unicode_buffer(n)
+            r = k.GetFinalPathNameByHandleW(self.h, b, n, 0)        # FILE_NAME_NORMALIZED, VOLUME_NAME_DOS
+            if not r:
+                raise OSError(c.get_last_error(), 'không lấy được đường dẫn của tệp')
+            if r < n:
+                return b.value
+            n = r + 1
+
+    def dong(self):
+        if self.h:
+            self._k.CloseHandle(self.h)
+            self.h = None
+
+
+class MayWindows:
+    """Các việc đụng máy Windows thật. Không cần quyền quản trị để nhận biết; chỉ bộ cài chạy qua hộp UAC của chính người dùng."""
+    _AN = 0x08000000                     # CREATE_NO_WINDOW
+
+    def tai(self, url, dich, het_gio, toi_da):
+        tai_https(url, dich, het_gio, toi_da)
+
+    def khoa_tep(self, p):
+        return TayCam(p)
+
+    def chu_ky(self, p):
+        """(Status, Subject) theo Get-AuthenticodeSignature. Lệnh cố định; đường dẫn đi qua biến môi trường BV_TEP, không ghép vào lệnh."""
+        r = subprocess.run([duong_he_thong('powershell'), '-NoProfile', '-NonInteractive', '-Command', LENH_KY], env=dict(os.environ, BV_TEP=p),
+                           capture_output=True, timeout=KY_HAN, creationflags=self._AN)
+        if r.returncode:
+            return '', ''
+        try:
+            j = json.loads(r.stdout.decode('utf-8', 'replace').strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return '', ''
+        return (str(j.get('s') or ''), str(j.get('n') or '')) if isinstance(j, dict) else ('', '')
+
+    def ky(self, p):
+        try:
+            s, n = self.chu_ky(p)
+        except Exception:
+            return False
+        return danh_gia_ky(json.dumps({'s': s, 'n': n}))
+
+    def chay_quyen(self, p, tham_so, het_gio, khi_chay=None):
+        """Chạy p với quyền quản trị qua hộp UAC (ShellExecuteExW, runas) rồi chờ nó thoát. Mã thoát; 1223 khi người dùng bấm Không; None khi quá giờ."""
+        import ctypes
+        from ctypes import wintypes
+
+        class SEI(ctypes.Structure):
+            _fields_ = [('cbSize', wintypes.DWORD), ('fMask', ctypes.c_ulong), ('hwnd', wintypes.HWND), ('lpVerb', wintypes.LPCWSTR),
+                        ('lpFile', wintypes.LPCWSTR), ('lpParameters', wintypes.LPCWSTR), ('lpDirectory', wintypes.LPCWSTR), ('nShow', ctypes.c_int),
+                        ('hInstApp', wintypes.HINSTANCE), ('lpIDList', wintypes.LPVOID), ('lpClass', wintypes.LPCWSTR), ('hkeyClass', wintypes.HKEY),
+                        ('dwHotKey', wintypes.DWORD), ('hIconOrMonitor', wintypes.HANDLE), ('hProcess', wintypes.HANDLE)]
+        s32 = ctypes.WinDLL('shell32', use_last_error=True)
+        k = ctypes.WinDLL('kernel32', use_last_error=True)
+        k.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        k.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        k.CloseHandle.argtypes = (wintypes.HANDLE,)
+        e = SEI(cbSize=ctypes.sizeof(SEI), fMask=0x40 | 0x100, lpVerb='runas', lpFile=p, lpParameters=' '.join(tham_so), nShow=1)  # NOCLOSEPROCESS, NOASYNC
+        if not s32.ShellExecuteExW(ctypes.byref(e)):
+            return ctypes.get_last_error() or 1223
+        if not e.hProcess:
+            return 0
+        try:
+            if khi_chay:
+                khi_chay()
+            if k.WaitForSingleObject(e.hProcess, int(het_gio * 1000)) != 0:
+                return None
+            ma = wintypes.DWORD(0)
+            k.GetExitCodeProcess(e.hProcess, ctypes.byref(ma))
+            return int(ma.value)
+        finally:
+            k.CloseHandle(e.hProcess)
+
+    def dang_chay(self, ten):
+        try:
+            r = subprocess.run([duong_he_thong('tasklist'), '/FI', 'IMAGENAME eq %s' % ten, '/FO', 'CSV', '/NH'], capture_output=True, timeout=15,
+                               creationflags=self._AN)
+        except Exception:
+            return False
+        return ('"%s"' % ten.lower()) in r.stdout.decode('mbcs', 'replace').lower()
+
+    def ban_cai(self):
+        """GoogleDriveFS.exe trong %ProgramFiles%\\Google\\Drive File Stream\\<bản lớn nhất>\\, hoặc ''."""
+        goc = os.path.join(os.environ.get('ProgramW6432') or os.environ.get('ProgramFiles') or r'C:\Program Files', 'Google', 'Drive File Stream')
+        try:
+            ds = [x for x in os.listdir(goc) if os.path.isfile(os.path.join(goc, x, DRIVE_EXE))]
+        except OSError:
+            return ''
+
+        def so(x):
+            return tuple(int(p) if p.isdigit() else -1 for p in re.split(r'[.\-]', x))
+        return os.path.join(goc, max(ds, key=so), DRIVE_EXE) if ds else ''
+
+    def goc_o(self):
+        """Gốc ứng viên: chữ cái ổ (bỏ ổ rời, CD; ổ mạng chỉ khi nhãn là Google Drive), DefaultMountPoint ở ba khoá registry, thư mục người dùng."""
+        import ctypes
+        k = ctypes.WinDLL('kernel32')
+        ra = []
+        mat = k.GetLogicalDrives()
+        for i in range(26):
+            if not mat >> i & 1:
+                continue
+            o = '%s:\\' % chr(65 + i)
+            loai = k.GetDriveTypeW(o)
+            if loai in (2, 5):
+                continue
+            if loai == 4:
+                xong, nhan = _co_han(lambda o=o: self._nhan_o(o), HAN_GOC)
+                if not xong or nhan != 'Google Drive':
+                    continue
+            ra.append(o)
+        for p in self._mount():
+            if p not in ra:
+                ra.append(p)
+        h = os.environ.get('USERPROFILE')
+        if h and h not in ra:
+            ra.append(h)
+        return ra
+
+    @staticmethod
+    def _nhan_o(o):
+        import ctypes
+        b = ctypes.create_unicode_buffer(261)
+        return b.value if ctypes.WinDLL('kernel32').GetVolumeInformationW(o, b, 261, None, None, None, None, 0) else ''
+
+    @staticmethod
+    def _mount():
+        import winreg
+        ra = []
+        for goc, k in ((winreg.HKEY_CURRENT_USER, r'Software\Google\DriveFS'), (winreg.HKEY_LOCAL_MACHINE, r'Software\Google\DriveFS'),
+                       (winreg.HKEY_LOCAL_MACHINE, r'Software\Policies\Google\DriveFS')):
+            try:
+                with winreg.OpenKey(goc, k) as h:
+                    v = str(winreg.QueryValueEx(h, 'DefaultMountPoint')[0] or '').strip()
+            except OSError:
+                continue
+            if re.match(r'^[A-Za-z]:?\\?$', v):
+                v = v[0].upper() + ':\\'
+            if v and os.path.isabs(v):
+                ra.append(v)
+        return ra
+
+    def mo_web(self, url):
+        webbrowser.open(url)
+
+    def mo_thu_muc(self, p):
+        os.startfile(p)
+
+    def mo_drive(self, p):
+        subprocess.Popen([p], close_fds=True, creationflags=0x00000008)   # DETACHED_PROCESS: Drive for desktop chạy tiếp khi Bàn Việc tắt
+
+    def desktop(self):
+        import ngoai
+        return ngoai._thu_muc_windows(ngoai.NGUON[0][1])
+
+    def viet_loi_tat(self, p, dich):
+        """Lối tắt Windows p mở thư mục dich: dùng lại hàm viết lối tắt của hop_gui (IShellLinkW, chữ Unicode)."""
+        import hop_gui
+        hop_gui.lnk(p, dich)
+
+    def doc_loi_tat(self, p):
+        """Đích của lối tắt p qua IShellLinkW; None khi chưa có tệp; '' khi tệp không đọc được như một lối tắt."""
+        if not os.path.lexists(p):
+            return None
+        import ctypes
+        from ctypes import wintypes
+        try:
+            ole = ctypes.OleDLL('ole32')
+
+            class GUID(ctypes.Structure):
+                _fields_ = [('a', ctypes.c_ulong), ('b', ctypes.c_ushort), ('c', ctypes.c_ushort), ('d', ctypes.c_ubyte * 8)]
+
+            def guid(x):
+                g = GUID()
+                ole.CLSIDFromString(ctypes.c_wchar_p(x), ctypes.byref(g))
+                return g
+
+            def goi(obj, i, *args, kieu=()):
+                vt = ctypes.cast(ctypes.cast(obj, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+                return ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *kieu)(vt[i])(obj, *args)
+            try:
+                ole.CoInitialize(None)
+                mo = True
+            except OSError:
+                mo = False
+            sl, pf = ctypes.c_void_p(), ctypes.c_void_p()
+            try:
+                ole.CoCreateInstance(ctypes.byref(guid('{00021401-0000-0000-C000-000000000046}')), None, 1,
+                                     ctypes.byref(guid('{000214F9-0000-0000-C000-000000000046}')), ctypes.byref(sl))     # ShellLink, IShellLinkW
+                goi(sl, 0, ctypes.byref(guid('{0000010b-0000-0000-C000-000000000046}')), ctypes.byref(pf), kieu=(ctypes.c_void_p, ctypes.c_void_p))
+                goi(pf, 5, p, 0, kieu=(ctypes.c_wchar_p, wintypes.DWORD))                    # IPersistFile::Load, STGM_READ
+                b, fd = ctypes.create_unicode_buffer(1024), ctypes.create_string_buffer(1024)
+                goi(sl, 3, b, 1024, fd, 0x4, kieu=(ctypes.c_wchar_p, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD))   # GetPath, SLGP_RAWPATH
+                return b.value
+            finally:
+                for x in (pf, sl):
+                    if x.value:
+                        goi(x, 2)
+                if mo:
+                    ole.CoUninitialize()
+        except Exception:
+            return ''
+
+
+# ---------------------------------------------------------------- lời trên trang: bảng chung (contracts/tram-api-lo-drive.md mục 2)
+
+D = ('Google Drive trên máy', 'Thư mục bàn trong Drive của tôi', 'Thư mục bàn trên máy')
+CAU = {
+    'kiem': 'Đang kiểm máy này.',
+    'dang-tai': 'Đang tải bộ cài Google Drive của Google.',
+    'dang-kiem-ky': 'Đang kiểm bộ cài đúng của Google.',
+    'cho-uac': 'Windows hỏi quyền cài Google Drive: xem dòng Nhà phát hành đã xác minh là Google LLC rồi bấm Có.',
+    'dang-cai': 'Đang cài Google Drive. Việc này mất vài phút.',
+    'can-quan-tri': 'Chưa cài được Google Drive: máy cần người có quyền quản trị bấm Có ở hộp của Windows.',
+    'tai-hong': 'Chưa tải được bộ cài Google Drive. Kiểm mạng rồi bấm Thử lại.',
+    'bo-cai-hong': 'Bộ cài tải về không đúng của Google hay cài bị lỗi, Bàn Việc đã bỏ nó. Bấm Thử lại; vẫn vậy thì báo người điều hành.',
+    'het-gio': 'Cài Google Drive quá lâu chưa xong. Bấm Thử lại.',
+    'thieu-cai': 'Chưa cài xong Google Drive trên máy này. Bấm Thử lại để Bàn Việc cài tiếp.',
+    'chua-chay': 'Google Drive trên máy chưa chạy. Bấm Mở Google Drive.',
+    'cho-dang-nhap': 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập Gmail công ty cấp cho bạn.',
+    'da-dang-nhap': 'Google Drive đã đăng nhập.',
+    'cho-loi-tat': ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
+                    'Drive của tôi → Thêm. Báo không có quyền thì đổi sang Gmail công ty cấp.'),
+    'cho-hien': 'Chờ thư mục hiện trên máy.',
+    'chua-thay': ('Chưa thấy thư mục bàn %s trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; '
+                  'Google Drive trên máy có đang dùng Gmail công ty cấp không.'),
+    'chua-thay-3': 'Chưa thấy.',
+    'ngan-ma': 'Thấy thư mục bàn nhưng chưa có ngăn 1_DangLam. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
+    'ngan-ten': 'Thấy thư mục %s nhưng chưa đủ ba ngăn 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
+    'san-sang': 'Sẵn sàng làm việc.',
+    'theo-ten': ' Nếu đây không phải thư mục công ty chia sẻ cho bạn, báo người điều hành.',
+}
+TT = {'kiem': 'dang', 'dang-tai': 'dang', 'dang-kiem-ky': 'dang', 'cho-uac': 'dang', 'dang-cai': 'dang', 'chua-chay': 'dang', 'cho-dang-nhap': 'dang',
+      'cho-loi-tat': 'dang', 'loi-cai': 'chua', 'thieu-cai': 'chua', 'chua-thay': 'chua-thay', 'chua-du-ngan': 'chua-thay', 'san-sang': 'san-sang'}
+NUT_DRIVE = {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}
+NUT_BAN = {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}
+NUT_LAM = {'lenh': 'mo-thu-muc', 'nhan': 'Mở thư mục của tôi'}
+VAN_DE = {'can-quan-tri': 'drive-can-quan-tri', 'tai-hong': 'drive-tai-hong', 'bo-cai-hong': 'drive-bo-cai-hong'}
+TRUONG = ('v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc')
+
+
+def _trong():
+    return {'v': 1, 'ma': '', 'buoc': '', 'loi': '', 'luc_cai': 0, 'luc_san_sang': 0, 'luc_co_o': 0, 'loi_tat': '', 'luc': 0}
+
+
+class LoDrive:
+    """Luồng tự lo Drive của một bàn. kiem() chỉ đọc; co_the_bat_dau(tk) tự bắt đầu một lượt chạy khi đủ điều kiện; lenh(ten, tk) bốn lệnh
+    của trang; trang_thai(tk) dựng khoá lo_drive của /api/state; van_de() cho lượt tự kiểm mỗi phút; nhip() gọi mỗi giây từ vòng nền.
+
+    may: đối tượng máy (MayWindows trên Windows; None trên nền khác là luồng không chạy). phien(): tài khoản của một phiên hợp lệ hay None
+    (mất phiên giữa lượt thì không vào bước mới). gio, ngu: đồng hồ và hàm chờ (kiểm thử tiêm vào). nen(f): chạy lượt ở nền."""
+
+    def __init__(self, thu_muc, may='mac-dinh', goc=None, gio=time.time, ngu=time.sleep, nen=None, phien=None, han_goc=HAN_GOC, ghi=None,
+                 tai_khoan=None):
+        self.thu_muc = thu_muc
+        self.may = (MayWindows() if os.name == 'nt' else None) if may == 'mac-dinh' else may
+        self.goc = goc or os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'BanViec')
+        self.tep = os.path.join(self.goc, 'lo-drive.json')
+        self.gio, self.ngu, self.han_goc = gio, ngu, han_goc
+        self.nen = nen or (lambda f: threading.Thread(target=f, daemon=True).start())
+        self.phien = phien or (lambda: None)
+        self.ghi = ghi or (lambda s: None)
+        self.tai_khoan = tai_khoan or (lambda: None)     # tài khoản của bàn trên máy này (khoa.doc): bàn kế toán thì luồng không chạy
+        self._khoa = threading.Lock()
+        self._dem_lay = 0                 # số lần trang đã lấy trạng thái (cho dòng dặn UAC kịp hiện)
+        self.dang_chay = False
+        self.da_tu_chay = set()
+        self.mo_luc = self.gio()
+        self.nhanh_den = 0
+        self.mat_lien = 0
+        self.ban = None                   # {goc, duong, lam, theo}: thư mục bàn trên máy, chỉ trong bộ nhớ
+        self.thieu = ''                   # 'ma' / 'ten': thấy thư mục mà chưa đủ ngăn
+        self._kiem_toi = 0
+        self._bat_toi = 0
+        self.tt = self._doc()
+
+    # ---- tiến độ trên máy
+
+    def _doc(self):
+        tt = _trong()
+        try:
+            with open(self.tep, encoding='utf-8') as f:
+                j = json.load(f)
+            if isinstance(j, dict):
+                for k in TRUONG[1:]:
+                    if isinstance(j.get(k), type(tt[k])) and not isinstance(j.get(k), bool):
+                        tt[k] = j[k]
+        except (OSError, ValueError):
+            pass
+        return tt
+
+    def _luu(self):
+        self.tt['luc'] = int(self.gio())
+        try:
+            os.makedirs(self.goc, exist_ok=True)
+            with open(self.tep + '.tam', 'w', encoding='utf-8') as f:
+                json.dump({k: self.tt[k] for k in TRUONG}, f, ensure_ascii=False)
+            os.replace(self.tep + '.tam', self.tep)
+        except OSError:
+            pass
+
+    def _dat(self, buoc):
+        self.tt['buoc'] = buoc
+        self._luu()
+
+    # ---- điều kiện (FR-001)
+
+    def thu_muc_ban(self):
+        return doc_thu_muc_drive(doc_ban_nay(self.thu_muc))
+
+    def du_ban(self):
+        """Phần của FR-001 không cần phiên: có máy, giao diện mới, khoá thu_muc_drive đúng luật, không phải bàn kế toán. Không đủ thì
+        luồng không làm gì cả: không dò ổ, không đặt lối tắt, không kể mã (review vòng 1 NS6)."""
+        if self.may is None:
+            return None
+        bn = doc_ban_nay(self.thu_muc)
+        if not bn or bn.get('giao_dien') != 'moi':
+            return None
+        try:
+            tk = self.tai_khoan()
+        except Exception:
+            tk = None
+        if isinstance(tk, dict) and 'ke-toan' in (tk.get('quyen') or []):
+            return None
+        return doc_thu_muc_drive(bn)
+
+    def du(self, tk):
+        """Đủ FR-001: phiên hợp lệ không phải bàn kế toán, và du_ban()."""
+        if not isinstance(tk, dict) or 'ke-toan' in (tk.get('quyen') or []):
+            return None
+        return self.du_ban()
+
+    def _con_phien(self):
+        try:
+            return bool(self.du(self.phien()))
+        except Exception:
+            return False
+
+    # ---- nhận biết thực tế trên máy (chỉ đọc)
+
+    def _nhan_biet(self, td):
+        m = self.may
+        nb = {'cai': m.ban_cai() or '', 'chay': False, 'goc': False, 'ban': None, 'thieu': ''}
+        nb['chay'] = bool(nb['cai']) and bool(m.dang_chay(DRIVE_EXE))
+        for g in m.goc_o() or []:
+            xong, kq = _co_han(lambda g=g: _tim_trong_goc(g, td['ma'], td['ten']), self.han_goc)
+            if not xong:
+                continue
+            la_goc, ban, thieu = kq
+            nb['goc'] = nb['goc'] or la_goc
+            if ban and (ban['theo'] == 'ma' or not nb['ban']):
+                nb['ban'] = ban
+                if ban['theo'] == 'ma':
+                    break
+            if thieu and not nb['thieu']:
+                nb['thieu'] = thieu
+        if nb['ban']:                                    # theo mã luôn trước theo tên: dò hết các gốc rồi mới nhận theo tên
+            nb['thieu'] = ''
+        return nb
+
+    def _tinh(self, nb, trong_luot):
+        """Bước còn thiếu từ kết quả nhận biết (data-model mục 3)."""
+        if nb['ban']:
+            return 'san-sang'
+        if nb['thieu']:
+            return 'chua-du-ngan'
+        if nb['goc']:     # ngoài lượt chạy: còn hướng dẫn thêm lối tắt; quá 10 phút từ lúc thấy gốc Drive (hay lượt đã hết giờ) thì nêu việc cần kiểm
+            if trong_luot:
+                return 'cho-loi-tat'
+            lau = self.tt['luc_co_o'] and self.gio() - self.tt['luc_co_o'] >= CHO
+            return 'chua-thay' if self.tt['buoc'] == 'chua-thay' or lau else 'cho-loi-tat'
+        if not nb['cai']:
+            return 'loi-cai' if self.tt['loi'] and not trong_luot else 'thieu-cai'
+        return 'chua-chay' if not nb['chay'] else 'cho-dang-nhap'
+
+    def _ap(self, nb, buoc):
+        """Ghi kết quả một lần nhận biết: thư mục bàn, mốc thời gian, lối tắt Desktop khi Sẵn sàng."""
+        now = self.gio()
+        self.ban = nb['ban'] if buoc == 'san-sang' else None
+        self.thieu = nb['thieu']
+        if nb['cai']:
+            self.tt['loi'] = ''
+        if nb['ban']:
+            self.tt['luc_co_o'] = 0
+        elif nb['goc'] and not self.tt['luc_co_o']:
+            self.tt['luc_co_o'] = int(now)
+        if buoc == 'san-sang' and not self.tt['luc_san_sang']:
+            self.tt['luc_san_sang'] = int(now)
+        self._dat(buoc)
+        if buoc == 'san-sang':           # bước phụ: lỗi của lối tắt không bao giờ chặn trạng thái
+            try:
+                self.loi_tat()
+            except Exception:
+                pass
+            self._luu()
+
+    def _doi_ma(self, td):
+        if td['ma'] != self.tt['ma']:
+            keep = self.tt['loi_tat']
+            self.tt = dict(_trong(), ma=td['ma'], luc_cai=self.tt['luc_cai'], loi_tat=keep)
+            self.mat_lien = 0
+
+    def kiem(self):
+        """Lượt kiểm chỉ đọc (mở Bàn Việc, định kỳ, kiểm nhanh): không cài, không mở cửa sổ nào; cập nhật trạng thái và mã vấn đề."""
+        td = self.du_ban()
+        if not td or self.dang_chay:
+            return
+        with self._khoa:
+            if self.dang_chay:
+                return
+            self._doi_ma(td)
+            nb = self._nhan_biet(td)
+            moi = self._tinh(nb, False)
+            if self.tt['buoc'] == 'san-sang' and moi != 'san-sang':
+                if self.gio() - self.mo_luc < KHOI_DONG:            # ổ chưa kịp gắn sau khi bật máy: chưa tính
+                    return
+                self.mat_lien += 1
+                if self.mat_lien < 2:
+                    return
+            self.mat_lien = 0
+            self._ap(nb, moi)
+
+    # ---- lượt chạy
+
+    def co_the_bat_dau(self, tk, luon=False):
+        """Tự bắt đầu một lượt chạy (nền) khi đủ FR-001, chưa Sẵn sàng, không có lượt đang chạy, mã này chưa tự bắt đầu trong lần chạy
+        Bàn Việc này, và máy chưa từng Sẵn sàng với mã này (đã từng thì chỉ người dùng bấm mới làm). luon: Thử lại, bỏ qua hai điều sau."""
+        td = self.du(tk)
+        if not td:
+            return False
+        if not self._khoa.acquire(timeout=10 if luon else 0.5):    # lượt kiểm đang dò ổ: không giữ câu trả lời của trang lâu, lần hỏi sau xét lại
+            return False
+        try:
+            if self.dang_chay:
+                return False
+            cung = td['ma'] == self.tt['ma']
+            if not luon:
+                if td['ma'] in self.da_tu_chay or (cung and (self.tt['buoc'] == 'san-sang' or self.tt['luc_san_sang'])):
+                    return False
+                self.da_tu_chay.add(td['ma'])
+            self.dang_chay = True
+        finally:
+            self._khoa.release()
+        try:
+            self.nen(self._luot)
+        except Exception:
+            self.dang_chay = False
+            return False
+        return True
+
+    def _luot(self):
+        try:
+            self._chay()
+        except Exception as e:
+            self.ghi('Chuẩn bị máy làm việc dừng giữa chừng. Bấm Thử lại.')
+        finally:
+            if self.tt['buoc'] in DANG:
+                self.tt['buoc'] = 'thieu-cai'
+            self.dang_chay = False
+            self._luu()
+
+    def _chay(self):
+        td = self.du_ban()
+        if not td:
+            return
+        self._doi_ma(td)
+        self.tt['loi'] = ''
+        self._dat('kiem')
+        nb = self._nhan_biet(td)
+        if not nb['cai'] and not nb['ban']:              # thư mục bàn đã có trên ổ thì không cài gì (User Story 2 kịch bản 2)
+            if not self._con_phien() or not self._cai():
+                return
+            nb = self._nhan_biet(td)
+        if nb['cai'] and not nb['chay'] and not nb['ban']:
+            if not self._con_phien():
+                return
+            self.may.mo_drive(nb['cai'])
+        bat = self.gio()
+        while True:
+            buoc = self._tinh(nb, True)
+            self._ap(nb, buoc)
+            if buoc in ('san-sang', 'thieu-cai'):        # thieu-cai: bộ cài báo xong mà chưa thấy Drive for desktop; Thử lại sẽ cài lại
+                return
+            if self.gio() - bat >= CHO:
+                if buoc == 'cho-loi-tat':
+                    self._dat('chua-thay')
+                return
+            if not self._con_phien():
+                return
+            self.ngu(NHIP)
+            nb = self._nhan_biet(td)
+
+    def _cai(self):
+        """Cài Drive for desktop (research R1–R3). True khi xong; False khi dừng (lỗi ghi trong tt['loi'], hay mất phiên)."""
+        m = self.may
+        if m.dang_chay(BO_CAI):                         # bộ cài lần trước còn chạy: không chạy lần hai, chờ nó thoát
+            self._dat('dang-cai')
+            bat = self.gio()
+            while m.dang_chay(BO_CAI):
+                if self.gio() - bat >= CAI_HAN:
+                    return self._loi('het-gio')
+                self.ngu(NHIP)
+            if m.ban_cai():
+                return True
+            if not self._con_phien():
+                return False
+        # C1 (review vòng 1): BanViec hay tam là điểm nối (junction, symlink) thì đường dẫn có thể bị đổi đích sau lúc kiểm: không tải, không chạy
+        if la_diem_noi(self.goc) or la_diem_noi(os.path.join(self.goc, 'tam')):
+            return self._loi('bo-cai-hong')
+        try:
+            os.makedirs(self.goc, exist_ok=True)
+            tam = os.path.join(os.path.realpath(self.goc), 'tam')
+        except OSError:
+            return self._loi('bo-cai-hong')
+        self._don(tam)
+        if la_diem_noi(tam) or not os.path.isdir(tam):
+            return self._loi('bo-cai-hong')
+        self._dat('dang-tai')
+        p = os.path.join(tam, BO_CAI)                 # đúng tên tasklist hỏi: lần sau thấy bộ cài này còn chạy thì không chạy lần hai (NS2)
+        tai = os.path.join(tam, secrets.token_hex(8) + '.tai')
+        try:
+            m.tai(URL_CAI, tai, TAI_HAN, TAI_TOI_DA)
+            os.replace(tai, p)
+        except (LoiTai, OSError):
+            self._don(tam)
+            return self._loi('tai-hong')
+        h = None
+        try:
+            if not self._con_phien():
+                return False
+            # Giữ tệp bằng tay cầm chỉ chia sẻ đọc từ trước lúc băm tới khi bộ cài thoát: chương trình khác không ghi, xoá, đổi tên được tệp, cũng
+            # không đổi tên được tam hay BanViec. Đường dẫn cuối của chính tay cầm phải là đường mong đợi (tam không bị thay bằng điểm nối giữa
+            # lúc kiểm và lúc mở); ký và chạy đều theo đường đã xác nhận đó. Giới hạn còn lại ghi ở bằng chứng sửa vòng 1 (C1).
+            h = m.khoa_tep(p)
+            xac = bo_tien_to(h.duong())
+            if not cung_duong(xac, p):
+                return self._loi('bo-cai-hong')
+            bam = h.bam()
+            self._dat('dang-kiem-ky')
+            if not m.ky(xac):
+                return self._loi('bo-cai-hong')
+            if not self._con_phien():
+                return False
+            self._dat('cho-uac')
+            self._cho_trang_lay()
+            ma = m.chay_quyen(xac, ['--silent'], CAI_HAN, khi_chay=lambda: self._dat('dang-cai'))
+            if ma == 1223:
+                return self._loi('can-quan-tri')
+            if ma is None:
+                return self._loi('het-gio')
+            if ma != 0 or h.bam() != bam:
+                return self._loi('bo-cai-hong')
+            self.tt['luc_cai'] = int(self.gio())
+            self.ghi('Đã cài Google Drive trên máy này')
+            return True
+        finally:
+            if h is not None:
+                h.dong()
+            self._don(tam)
+
+    def _cho_trang_lay(self):
+        """Giữ cho-uac tới khi trang đã lấy trạng thái ít nhất một lần sau lúc đặt (hộp UAC che cả màn hình, nên dòng dặn phải hiện trước),
+        tối đa CHO_UAC giây."""
+        dem, bat = self._dem_lay, self.gio()
+        while self._dem_lay == dem and self.gio() - bat < CHO_UAC:
+            self.ngu(0.5)
+
+    def _loi(self, loi):
+        self.tt['loi'] = loi
+        self._dat('loi-cai')
+        return False
+
+    @staticmethod
+    def _don(tam):
+        """Xoá tệp trong tam. tam là điểm nối thì không đụng gì (không dọn thư mục đích của nó)."""
+        try:
+            if la_diem_noi(tam):
+                return
+            os.makedirs(tam, exist_ok=True)
+            for f in os.listdir(tam):
+                _xoa(os.path.join(tam, f))
+        except OSError:
+            pass
+
+    # ---- lối tắt Desktop (research R12)
+
+    def loi_tat(self):
+        """Lối tắt "Thư mục của tôi" trên Desktop mở thẳng 1_DangLam (ghi và đọc qua máy: .lnk của Windows). Chưa có thì tạo; có mà trỏ
+        đúng chỗ Bàn Việc ghi lần trước thì sửa; khác (hay không đọc được) thì để nguyên. Không bao giờ xoá. Lối tắt "Gửi lên máy chủ" không đụng."""
+        if not self.ban:
+            return
+        try:
+            dt = self.may.desktop()
+        except Exception:
+            dt = None
+        if not dt or not os.path.isdir(dt):
+            return
+        p, lam = os.path.join(dt, LOI_TAT), self.ban['lam']
+        try:
+            co = self.may.doc_loi_tat(p)
+        except Exception:                # tệp trùng tên mà không đọc được: không phải của Bàn Việc, để nguyên
+            return
+        if co and cung_duong(co, lam):
+            self.tt['loi_tat'] = lam
+        elif co is None or (co and self.tt['loi_tat'] and cung_duong(co, self.tt['loi_tat'])):
+            try:
+                self.may.viet_loi_tat(p, lam)
+                self.tt['loi_tat'] = lam
+            except Exception:
+                pass
+
+    # ---- lệnh của trang (contracts mục 4)
+
+    def lenh(self, ten, tk):
+        """Một trong bốn lệnh cố định. Không nhận đường dẫn, địa chỉ hay mã từ trang. {'ok': True} hay {'loi': lời cố định}."""
+        if not isinstance(ten, str) or ten not in LENH:
+            return {'loi': 'Lệnh không hợp lệ.'}
+        td = self.du(tk)
+        if not td:
+            return {'loi': 'Bàn này chưa được chuẩn bị máy làm việc.'}
+        if ten == 'thu-lai':
+            if self.dang_chay:
+                return {'loi': 'Bàn Việc đang chuẩn bị máy, chờ một chút.'}
+            return {'ok': True} if self.co_the_bat_dau(tk, luon=True) else {'loi': 'Bàn Việc đang chuẩn bị máy, chờ một chút.'}
+        if ten == 'mo-thu-muc':
+            if self.tt['buoc'] != 'san-sang' or not self.ban:
+                return {'loi': 'Chưa thấy thư mục của bạn trên máy này.'}
+            try:
+                self.may.mo_thu_muc(self.ban['lam'])
+            except Exception:
+                return {'loi': 'Không mở được thư mục của bạn.'}
+            return {'ok': True}
+        try:
+            if ten == 'mo-google-drive':
+                cai = self.may.ban_cai()
+                if not cai:
+                    return {'loi': 'Máy này chưa cài Google Drive. Bấm Thử lại.'}
+                self.may.mo_drive(cai)
+            else:
+                if not _MA.fullmatch(td['ma']):
+                    return {'loi': 'Bàn này chưa được chuẩn bị máy làm việc.'}
+                self.may.mo_web(URL_BAN + td['ma'])
+        except Exception:
+            return {'loi': 'Không mở được. Bấm lại sau ít phút.'}
+        now = self.gio()
+        self.nhanh_den = now + NHANH
+        self._kiem_toi = min(self._kiem_toi, now + NHIP)
+        return {'ok': True}
+
+    @staticmethod
+    def ghi_lenh(ten):
+        """Một dòng nhật ký cho lệnh vừa làm: không đường dẫn, không mã."""
+        return 'Chuẩn bị máy làm việc: ' + _LAM_GI.get(ten, 'lệnh')
+
+    # ---- vòng nền
+
+    def nhip(self, lay_tk=None):
+        """Gọi mỗi giây: lượt kiểm chỉ đọc 5 phút một lần (10 giây một lần trong lúc kiểm nhanh); 5 phút một lần xét tự bắt đầu khi có phiên."""
+        now = self.gio()
+        if now >= self._kiem_toi:
+            self.kiem()
+            now = self.gio()
+            self._kiem_toi = now + (NHIP if now < self.nhanh_den else DINH_KY)
+        if lay_tk is not None and now >= self._bat_toi:
+            self._bat_toi = now + DINH_KY
+            tk = lay_tk() if callable(lay_tk) else lay_tk
+            if tk:
+                self.co_the_bat_dau(tk)
+
+    def vong(self, lay_tk=None):
+        while True:
+            try:
+                self.nhip(lay_tk)
+            except Exception:
+                pass
+            time.sleep(1)
+
+    # ---- trạng thái cho trang và mã vấn đề
+
+    def trang_thai(self, tk):
+        """Khoá lo_drive của /api/state, đúng bảng chung; None khi luồng không chạy được (FR-001)."""
+        td = self.du(tk)
+        if not td:
+            return None
+        self._dem_lay += 1
+        buoc, loi, dang = self.tt['buoc'] or ('kiem' if self.dang_chay else 'thieu-cai'), self.tt['loi'], self.dang_chay
+        if buoc in DANG and not dang:
+            buoc = 'thieu-cai'
+        if buoc == 'loi-cai' and not loi:
+            buoc = 'thieu-cai'
+        if td['ma'] != self.tt['ma'] and not dang:      # mã vừa đổi, chưa kiểm lại: kết quả cũ không còn là của thư mục này
+            buoc = 'thieu-cai'
+        ten = td['ten']
+        xong1 = ('xong', CAU['da-dang-nhap'])
+        chua = ('chua', '')
+        nut = nut_phu = None
+        thu_lai = False
+        if buoc in DANG:
+            d1, d2, d3 = (('cho' if buoc == 'cho-uac' else 'dang'), CAU[buoc]), chua, chua
+        elif buoc == 'loi-cai':
+            d1, d2, d3, thu_lai = ('loi', CAU[loi] if loi in CAU else CAU['thieu-cai']), chua, chua, True
+        elif buoc == 'thieu-cai':
+            d1, d2, d3, thu_lai = ('loi', CAU['thieu-cai']), chua, chua, True
+        elif buoc in ('chua-chay', 'cho-dang-nhap'):
+            d1, d2, d3, nut, thu_lai = ('cho', CAU[buoc]), chua, chua, dict(NUT_DRIVE), not dang
+        elif buoc == 'cho-loi-tat':
+            d1, d2, d3, nut = xong1, ('cho', CAU['cho-loi-tat']), ('dang', CAU['cho-hien']), dict(NUT_BAN)
+        elif buoc == 'chua-thay':
+            d1, d2, d3 = xong1, ('loi', CAU['chua-thay'] % ten), ('loi', CAU['chua-thay-3'])
+            nut, nut_phu, thu_lai = dict(NUT_BAN), dict(NUT_DRIVE), True
+        elif buoc == 'chua-du-ngan':
+            d1, d2, d3, thu_lai = xong1, ('xong', ''), ('loi', CAU['ngan-ma'] if self.thieu == 'ma' else CAU['ngan-ten'] % ten), True
+        else:                                            # san-sang
+            theo = (self.ban or {}).get('theo', '')
+            d1, d2, d3, nut = xong1, ('xong', ''), ('xong', CAU['san-sang'] + (CAU['theo-ten'] if theo == 'ten' else '')), dict(NUT_LAM)
+        san = buoc == 'san-sang'
+        return {'tt': TT[buoc], 'buoc': buoc, 'dang_chay': bool(dang),
+                'dong': [{'ten': D[i], 'tt': d[0], 'cau': d[1]} for i, d in enumerate((d1, d2, d3))],
+                'nut': nut, 'nut_phu': nut_phu, 'thu_lai': bool(thu_lai), 'ten_ban': ten,
+                'noi_lam': (self.ban or {}).get('lam', '') if san else '', 'theo': (self.ban or {}).get('theo', '') if san else ''}
+
+    def van_de(self):
+        """Mã vấn đề cho lượt tự kiểm mỗi phút: [{'ma', 'text', 'lam', 'so', 'ten'}]; về máy chủ chỉ đi mã và số đếm (suc_khoe.ma_gui)."""
+        if not self.du_ban():
+            return []
+        ra = []
+        if self.tt['buoc'] == 'loi-cai' and self.tt['loi'] in VAN_DE:
+            ra.append(VAN_DE[self.tt['loi']])
+        if self.tt['buoc'] != 'san-sang' and self.tt['luc_co_o'] and self.gio() - self.tt['luc_co_o'] >= CHUA_THAY_BAN:
+            ra.append('drive-chua-thay-ban')
+        return [{'ma': m, 'text': suc_khoe.LOI[m][0], 'lam': suc_khoe.LOI[m][1], 'so': 1, 'ten': []} for m in ra if m in suc_khoe.LOI]
