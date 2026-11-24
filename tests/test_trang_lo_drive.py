@@ -147,6 +147,28 @@ class TrangLoDriveMa(unittest.TestCase):
         self.assertIn('Lưu thẳng file vào thư mục đồng bộ với máy chủ, máy tự đưa về máy chủ.', js)  # Sẵn sàng: chỉ đổi tên gọi (analyze F6)
 
 
+def co_chu(css, chon):
+    """Cỡ chữ (px) mà luật cuối cùng có bộ chọn `chon` đặt; None khi không luật nào đặt."""
+    co = None
+    for sel, than in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
+        m = re.search(r'font-size:\s*(\d+)px', than)
+        if m and chon in [s.strip() for s in sel.split(',')]:
+            co = int(m.group(1))
+    return co
+
+
+class TrangGmailCoChu(unittest.TestCase):
+    """B16 PR-2 N2 (QĐ-25, research R19, contracts/ban-viec-gmail.md mục 6): Gmail trên thẻ "Tài khoản Google của bạn" chữ lớn 20-22px;
+    dạng thu gọn giữ 16px. Kiểm cả src lẫn trang đã dựng."""
+
+    def test_gmail_chu_lon_thu_gon_giu_16(self):
+        src = doc(os.path.join(GOC, 'van-phong', 'src', 'ban-moi', 'kieu.css'))
+        dung = re.search(r'<style>\n(.*?)</style>', doc(TRANG), re.S).group(1)
+        for ten, css in (('src', src), ('ban-viec.html', dung)):
+            self.assertTrue(20 <= (co_chu(css, '.tk-g .tk-mail b') or 0) <= 22, ten)
+            self.assertEqual(co_chu(css, '.tk-g.gon b'), 16, ten)
+
+
 @unittest.skipUnless(NODE, 'máy không có Node')
 class TrangLoDriveChay(unittest.TestCase):
     """Chạy mã trang với DOM và fetch giả theo từng kịch bản."""
