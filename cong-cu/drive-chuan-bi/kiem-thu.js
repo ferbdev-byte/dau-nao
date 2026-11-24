@@ -9,7 +9,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const MA = fs.readFileSync(path.join(__dirname, 'chuan-bi-thu-muc.gs'), 'utf8');
-const ME = 'baolongsrap@gmail.com';
+const ME = 'baolongscrap@gmail.com';
 const ID_01 = '1k9vmBLHkM8eysq-iXjdNdu6DFB35DyNA';
 const ID_CUONG = '1EZ9E02pLtedUCTijMMcPHqbVEjQexSlH';
 const CUONG = 'cuong.thu@gmail.com';
