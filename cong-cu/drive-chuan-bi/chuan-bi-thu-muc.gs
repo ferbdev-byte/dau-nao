@@ -127,7 +127,7 @@ function caiDat() {
     var g = cotG_(sh);
     if (!g.sauDung) throw new Error('Trang "' + cfg.trang + '" đã có tiêu đề khác (' + g.dau.join(', ') + '). Không sửa bảng.');
     // Bảng của bản 5: thêm tiêu đề "Họ và tên" chỉ khi cả cột G trống; không chuyển dữ liệu nào (QĐ-21)
-    if (g.trong) sh.getRange(1, C_HO_TEN_).setValue(COT_[C_HO_TEN_ - 1]).setFontWeight('bold');
+    if (g.trong) ghiG1_(sh).setFontWeight('bold');
   }
   sh.hideColumns(C_DAU_);
   var ds = docBang_(sh);
@@ -174,7 +174,7 @@ function chayDinhKy() {
     var g = cotG_(sh);
     if (g.sauDung && g.trong) {
       // ô G1 cũng qua cổng (tự động bật, đúng phiên bản đã duyệt, bảng riêng), không cần dòng đứng yên (QĐ-24)
-      if (cd.tuDong && cd.duyet && !loiBang) sh.getRange(1, C_HO_TEN_).setValue(COT_[C_HO_TEN_ - 1]);
+      if (cd.tuDong && cd.duyet && !loiBang) ghiG1_(sh);
       else keHoach.push(cfg.trang + ': thêm tiêu đề "' + COT_[C_HO_TEN_ - 1] + '" vào ô G1');
     } else if (!g.hop && !g.trong) {
       luuY.push(COT_G_KHAC_);
@@ -985,8 +985,8 @@ function docBang_(sh) {
   var n = sh.getLastRow();
   if (n < 2) return [];
   // cột G chỉ là họ tên khi G1 đúng tiêu đề "Họ và tên"; ngược lại mọi dòng coi như thiếu họ tên (QĐ-21)
-  var coHoTen = nfc_(sh.getRange(1, C_HO_TEN_).getValue()).trim() === COT_[C_HO_TEN_ - 1];
-  var v = sh.getRange(2, 1, n - 1, C_HO_TEN_).getValues(), ds = [];
+  var coHoTen = sh.getMaxColumns() >= C_HO_TEN_ && nfc_(sh.getRange(1, C_HO_TEN_).getValue()).trim() === COT_[C_HO_TEN_ - 1];
+  var v = sh.getRange(2, 1, n - 1, coHoTen ? C_HO_TEN_ : C_DAU_).getValues(), ds = [];
   v.forEach(function (r, i) {
     var ten = nfc_(r[C_BAN_ - 1]).trim(), email = String(r[C_EMAIL_ - 1]).trim(), ma = String(r[C_MA_ - 1]).trim();
     if (!ten && !email && !ma) return;
@@ -995,12 +995,19 @@ function docBang_(sh) {
   return ds;
 }
 
-/** Chỉ đọc. Hàng tiêu đề và cột G trang Nhân sự: sauDung (sáu tiêu đề đầu đúng mẫu), hop (G1 đúng "Họ và tên"), trong (cả cột G trống). */
+/** Chỉ đọc. Hàng tiêu đề và cột G trang Nhân sự: sauDung (sáu tiêu đề đầu đúng mẫu), hop (G1 đúng "Họ và tên"), trong (cả cột G trống;
+ *  trang chưa có cột G thì cũng là trống: đọc vùng vượt số cột của trang thì Sheets báo lỗi). */
 function cotG_(sh) {
   var n = Math.max(sh.getLastRow(), 1);
   var dau = sh.getRange(1, 1, 1, C_DAU_).getValues()[0].map(function (x) { return String(x); });
-  var g = sh.getRange(1, C_HO_TEN_, n, 1).getValues().map(function (h) { return nfc_(h[0]).trim(); });
+  var g = sh.getMaxColumns() < C_HO_TEN_ ? [] : sh.getRange(1, C_HO_TEN_, n, 1).getValues().map(function (h) { return nfc_(h[0]).trim(); });
   return { dau: dau, sauDung: dau.join('|') === COT_.slice(0, C_DAU_).join('|'), hop: g[0] === COT_[C_HO_TEN_ - 1], trong: g.join('') === '' };
+}
+
+/** Ghi tiêu đề "Họ và tên" vào G1; trang chưa có cột G thì thêm cột sau cột F trước. Chỉ gọi khi cả cột G trống và đã qua cổng ghi. */
+function ghiG1_(sh) {
+  if (sh.getMaxColumns() < C_HO_TEN_) sh.insertColumnsAfter(C_DAU_, C_HO_TEN_ - sh.getMaxColumns());
+  return sh.getRange(1, C_HO_TEN_).setValue(COT_[C_HO_TEN_ - 1]);
 }
 
 function docThuHoi_(th) {

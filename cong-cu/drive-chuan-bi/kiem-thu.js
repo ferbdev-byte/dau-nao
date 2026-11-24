@@ -216,7 +216,16 @@ class BangGia {
   insertSheet(t) { const x = new TrangGia(this, t); this.trang.push(x); return x; }
 }
 class TrangGia {
-  constructor(bang, ten) { this.bang = bang; this.ten = ten; this.o = new Map(); this.kiemO = []; this.dauDong = 0; this.an = []; }
+  // cot: số cột của trang (Sheets thật mặc định 26; trang bị cắt có thể ít hơn); vùng vượt số cột thì ném lỗi như Sheets thật.
+  constructor(bang, ten) { this.bang = bang; this.ten = ten; this.o = new Map(); this.kiemO = []; this.dauDong = 0; this.an = []; this.cot = 26; this.themCot = []; }
+  getMaxColumns() { return this.cot; }
+  insertColumnsAfter(sau, n) {
+    assert.ok(sau >= 1 && sau <= this.cot && n >= 1, 'insertColumnsAfter(' + sau + ', ' + n + ') sai');
+    const o = new Map();
+    for (const [k, v] of this.o) { const [r, c] = k.split(',').map(Number); o.set(r + ',' + (c > sau ? c + n : c), v); }
+    this.o = o; this.cot += n; this.themCot.push([sau, n]);
+    return this;
+  }
   getName() { return this.ten; }
   setName(t) { this.ten = t; return this; }
   getParent() { return this.bang; }
@@ -225,7 +234,10 @@ class TrangGia {
   lay(r, c) { const v = this.o.get(r + ',' + c); return v === undefined ? '' : v; }
   dat(r, c, v) { this.o.set(r + ',' + c, v); }
   getLastRow() { let n = 0; for (const [k, v] of this.o) if (v !== '') n = Math.max(n, +k.split(',')[0]); return n; }
-  getRange(r, c, nr = 1, nc = 1) { return new VungGia(this, r, c, nr, nc); }
+  getRange(r, c, nr = 1, nc = 1) {
+    if (r < 1 || c < 1 || nr < 1 || nc < 1 || c + nc - 1 > this.cot) throw new Error('Exception: The coordinates of the range are outside the dimensions of the sheet.');
+    return new VungGia(this, r, c, nr, nc);
+  }
   dong(r) { return [1, 2, 3, 4, 5, 6].map(c => this.lay(r, c)); }
 }
 class VungGia {
@@ -1337,6 +1349,53 @@ bai('Bản 6 ca 0: caiDat thêm G1 "Họ và tên" khi sáu tiêu đề cũ đú
   assert.strictEqual(m4.t.lay(1, 7), 'Họ và tên');
   assert.deepStrictEqual(m4.t.dong(1), COT);
   XUAT.push({ tieuDe: m4.t.dong(1).concat([m4.t.lay(1, 7)]) });
+});
+
+bai('Bản 6: trang Nhân sự chỉ có 6 cột (không có cột G) mà tự động tắt hay chưa duyệt bản 6: lượt chạy không hỏng, không thêm cột, không ghi G1; ' +
+  'mọi dòng coi như thiếu họ tên (không tạo ngăn, không chia sẻ); C3 kể việc thêm tiêu đề', () => {
+  for (const cai of [[false, 0, 6], [true, 0, 5], [true, 0, '']]) {
+    const d = giongThat();                                              // Cuong, NhanvienA chưa có ngăn
+    const m = bang6(d, [['Cuong', '', ID_CUONG], ['NhanvienA', '', 'id-nhanviena']], cai);
+    m.t.cot = 6;
+    chay(m, 0); chay(m, 30);
+    assert.strictEqual(m.t.getMaxColumns(), 6, JSON.stringify(cai));
+    assert.deepStrictEqual(m.t.themCot, []);
+    assert.deepStrictEqual(m.t.dong(1), COT);
+    for (const h of [2, 3]) assert.ok(tt(m, h).startsWith(CHO_HT), JSON.stringify(cai) + ': ' + tt(m, h));
+    assert.deepStrictEqual(d.ghi, []);
+    if (cai[2] !== 6) assert.ok(m.cd.lay(3, 3).includes('Nhân sự: thêm tiêu đề "Họ và tên" vào ô G1'), m.cd.lay(3, 3));
+  }
+  const d = giongThat();                                                // tự động bật, đã duyệt, nhưng bảng chia sẻ cho người khác: cũng không thêm cột
+  d.muc.get(ID_BANG).quyen['nguoila@gmail.com'] = 'EDIT';
+  const m = bang6(d, [['Cuong', '', ID_CUONG]], [true, 0, 6]);
+  m.t.cot = 6;
+  chay(m, 0);
+  assert.strictEqual(m.t.getMaxColumns(), 6);
+  assert.deepStrictEqual(d.ghi, []);
+});
+
+bai('Bản 6: trang Nhân sự chỉ có 6 cột, lượt đã duyệt (tự động bật, B3 = 6): thêm đúng một cột sau cột F rồi ghi G1, không đổi dữ liệu sáu cột; ' +
+  'caiDat cũng vậy; lượt sau đọc được họ tên', () => {
+  const m = bang6(giongV6(), [['Cuong', '', ID_CUONG], ['NhanvienA', '', 'id-nhanviena']], [true, 10, 6]);
+  m.t.cot = 6;
+  chay(m, 0);
+  assert.deepStrictEqual(m.t.themCot, [[6, 1]]);
+  assert.strictEqual(m.t.getMaxColumns(), 7);
+  assert.deepStrictEqual(m.t.dong(1).concat([m.t.lay(1, 7)]), COT7);
+  assert.deepStrictEqual(m.t.dong(2).slice(0, 3), ['Cuong', '', ID_CUONG]);
+  assert.deepStrictEqual(m.t.dong(3).slice(0, 3), ['NhanvienA', '', 'id-nhanviena']);
+  assert.deepStrictEqual(m.d.ghi, []);
+  m.t.dat(3, 7, HT_SEP);
+  chay(m, 0);
+  assert.ok(tt(m, 3).includes(dienKh(X_SEP, 'NhanvienA')), tt(m, 3));
+  XUAT.push({ tieuDe: m.t.dong(1).concat([m.t.lay(1, 7)]) });
+
+  const m2 = bang6(giongV6(), [['Cuong', '', ID_CUONG]], [false, 10, '']);
+  m2.t.cot = 6;
+  m2.ctx.caiDat();
+  assert.deepStrictEqual(m2.t.themCot, [[6, 1]]);
+  assert.deepStrictEqual(m2.t.dong(1).concat([m2.t.lay(1, 7)]), COT7);
+  assert.deepStrictEqual(m2.t.dong(2).slice(0, 3), ['Cuong', '', ID_CUONG]);
 });
 
 bai('Bản 6 ca 0a: G1 là chữ khác hay G1 trống mà cột G có chữ: không ghi G1 (cả caiDat), không tự điền dòng nào, mọi dòng coi như thiếu ' +
