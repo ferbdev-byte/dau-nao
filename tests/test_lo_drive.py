@@ -1336,3 +1336,22 @@ class LoDriveGmailChuan(_NenLoDrive):
         self.dong.t += lo_drive.DINH_KY + 1
         self.ld.nhip()
         self.assertEqual(self.tt()['buoc'], 'san-sang')
+
+
+class LoDriveHoTenKyTuAn(_NenLoDrive):
+    """B16 PR-2 S2 (QĐ-27, research R20, data-model mục 1 hàng Bàn Việc): họ tên có ký tự ẩn hay đảo chiều (loại Cf, Zl, Zp) là sai
+    luật như ký tự điều khiển: không hiện Gmail, báo thiếu họ tên."""
+
+    AN = ('Nguyễn‮Văn Mẫu', 'Nguyễn Văn​Mẫu', 'Nguyễn Nhân viên A', 'Nguyễn Văn Mẫu x')
+
+    def test_doc_tai_khoan_google_chan_cf_zl_zp(self):
+        doc = lo_drive.doc_tai_khoan_google
+        for h in self.AN:
+            self.assertIsNone(doc({'tai_khoan_google': {'ho_ten': h, 'gmail': GMAIL}}), repr(h))
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})   # họ tên thường vẫn đạt
+
+    def test_trang_thai_nhu_thieu_ho_ten(self):
+        for h in self.AN:
+            LoDriveGmailChuan.ban_gmail(self, {'ho_ten': h, 'gmail': GMAIL})
+            t = self.ld.trang_thai(TK)
+            self.assertEqual((t['ho_ten'], t['gmail'], t['gmail_loi'], t['thieu_ho_ten']), ('', '', False, True), repr(h))
