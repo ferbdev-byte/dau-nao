@@ -1629,6 +1629,19 @@ bai('Bản 6 ca 14, 15: trùng họ tên thì chỉ dòng trên được tự đ
   chay(m2, 0);
   assert.strictEqual(m2.t.lay(3, 2), '');
   assert.ok(tt(m2, 3).includes('trùng họ tên với dòng 4, nhập Gmail tay'), tt(m2, 3));
+
+  // review PR-2 P1: dòng trên cùng họ tên đã gõ tay Gmail khác, hay Gmail sai dạng: dòng dưới vẫn không tự điền, không được cấp quyền
+  for (const go of ['an.khac@gmail.com', 'an.khac@']) {
+    const m3 = caiV6();
+    bat6(m3, 0);
+    dongNs(m3, 3, 'BanA', go, '', 'Nguyễn Văn An');
+    dongNs(m3, 4, 'BanB', '', '', 'Nguyen Van An');
+    chay(m3, 0); chay(m3, 10);
+    assert.strictEqual(m3.t.lay(4, 2), '', go);
+    assert.ok(tt(m3, 4).includes('trùng họ tên với dòng 3, nhập Gmail tay'), go + ': ' + tt(m3, 4));
+    const banB = m3.d.conTen(ID_01, 'BanB').map(x => x.id);
+    assert.deepStrictEqual(m3.d.ghi.filter(g => g[0] === 'quyen' && (banB.includes(g[1]) || g[2] === 'bls.nguyenvanan@gmail.com')), [], go);
+  }
 });
 
 bai('Bản 6 ca 16, 18: họ tên đổi sau khi tự điền thì không cấp, báo xoá ô để điền lại; xoá ô thì điền theo họ tên mới; lỗi cấu trúc vẫn LỖI', () => {

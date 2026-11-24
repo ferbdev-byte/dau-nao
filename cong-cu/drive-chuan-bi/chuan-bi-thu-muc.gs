@@ -467,7 +467,6 @@ function kiem_(cfg, ds, kq, ngu) {
         } else {
           g.dien = x;
         }
-        if (!xTren[k]) xTren[k] = b.hang;
       }
       if (!g.dien && !g.chan) d.canhBao.push('Chưa có Gmail: chỉ tạo thư mục, chưa cấp quyền cho ai.');
     } else if (!DANG_EMAIL_.test(email)) {
@@ -489,6 +488,8 @@ function kiem_(cfg, ds, kq, ngu) {
           '; script thôi tự thử cho tới khi dòng này đổi. Lời Google lần cuối: ' + (dau.loiCuoi || '');
       }
     }
+    // sau khi xét dòng này: Gmail chuẩn của mọi dòng có họ tên (kể cả dòng đã gõ tay Gmail khác hay sai dạng) chặn tự điền ở dòng dưới (QĐ-18)
+    if (x && !xTren[gmailRutGon_(x)]) xTren[gmailRutGon_(x)] = b.hang;
   });
   var trung = function (nhom, loai, truong) {
     Object.keys(nhom).forEach(function (k) {
