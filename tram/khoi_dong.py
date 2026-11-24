@@ -399,7 +399,8 @@ _SK = {}          # suc_khoe nhớ giữa các lần kiểm
 def bat_lo_drive(thu_muc, vong=True, **k):
     """Bản 63: dựng luồng tự lo Google Drive cho bàn này (lo_drive.LoDrive), đặt vào giao_dien.S['lo_drive'] và chạy vòng nền mỗi giây:
     lượt kiểm chỉ đọc 5 phút một lần (mười giây một lần sau khi người dùng bấm nút), tự bắt đầu khi có phiên hợp lệ và khoá thu_muc_drive vừa về."""
-    ld = lo_drive.LoDrive(thu_muc, phien=giao_dien.phien_hop_le, ghi=lambda s: giao_dien.ghi('tram', s), **k)
+    ld = lo_drive.LoDrive(thu_muc, phien=giao_dien.phien_hop_le, ghi=lambda s: giao_dien.ghi('tram', s),
+                          tai_khoan=lambda: giao_dien.khoa.doc(thu_muc), **k)     # bàn kế toán (theo tài khoản trên máy): luồng không làm gì
     giao_dien.S['lo_drive'] = ld
     if vong:
         threading.Thread(target=ld.vong, args=(giao_dien.phien_hop_le,), daemon=True).start()
