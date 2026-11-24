@@ -124,7 +124,7 @@ class TrangLoDriveMa(unittest.TestCase):
         self.assertEqual(len(re.findall(r'/api/lo-drive', js)), 1)
         for l in LENH:
             self.assertIn("'" + l + "'", js)
-        self.assertRegex(js, r'esc\([\w.]*\.cau\)')                                      # lời của Trạm hiện qua esc
+        self.assertRegex(js, r'(esc|cauLd)\([\w.]*\.cau\)')                              # lời của Trạm hiện qua esc (014: cauLd thoát từng phần, kiểm ở test_trang_moi_de_hieu)
         self.assertRegex(js, r'esc\([\w.]*\.nhan\)')
         self.assertRegex(js, r'esc\(([\w.]*noi_lam|noiLam\(\)|nl)\)')
 

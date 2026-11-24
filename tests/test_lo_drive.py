@@ -689,7 +689,7 @@ class LoDriveSucKhoe(unittest.TestCase):
         self.assertFalse({'drive-can-quan-tri', 'drive-tai-hong', 'drive-bo-cai-hong', 'drive-chua-thay-ban'} & sk.CHI_MAY)
 
     def test_phien_ban_63(self):
-        self.assertEqual(tram.PHIEN_BAN, 63)
+        self.assertGreaterEqual(tram.PHIEN_BAN, 63)
         self.assertEqual(tram.THAY_DOI[63], ['Bàn Việc tự cài Google Drive, mở trang thư mục bàn để bạn thêm lối tắt, và báo khi máy sẵn sàng làm việc.'])
 
 
