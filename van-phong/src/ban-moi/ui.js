@@ -134,6 +134,7 @@ function datHolo() {
   const cl = $('#claude'), ct = goc.querySelector('.ct'), dai = goc.querySelector('.dai,.goi-gan'), trai = 278;
   const phai = !cl.classList.contains('an') ? (cl.classList.contains('rong') ? innerWidth - Math.min(614, innerWidth * 0.44 + 14) - 12 : innerWidth - cl.offsetWidth - 22) : ct ? innerWidth - ct.offsetWidth - 26 : innerWidth - 20;
   const tren = dd.getBoundingClientRect().bottom + 4, duoi = (dai || $('#thanh .khung')).getBoundingClientRect().top - (dai ? 8 : 16), s = Math.max(0.5, Math.min((phai - trai) / 800, (duoi - tren) / 380, 1.08));
+  el.style.visibility = dd.querySelector('.lo-dr') && duoi - tren < 380 * 0.5 ? 'hidden' : '';   // thẻ Chuẩn bị máy làm việc chiếm chỗ: không đủ chỗ thì tạm ẩn bìa nổi, dải Tiếp tục công việc giữ nguyên
   el.style.transform = 'translate(' + Math.round((trai + phai) / 2 - 400 * s) + 'px,' + Math.round(Math.max(tren, (tren + duoi) / 2 - 190 * s)) + 'px) scale(' + s.toFixed(3) + ')';
 }
 addEventListener('resize', datHolo);
