@@ -18,6 +18,7 @@ GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRANG = os.path.join(GOC, 'van-phong', 'ban-viec.html')
 HUONG_DAN = os.path.join(GOC, 'docs', 'HUONG-DAN-DRIVE-CHUAN-BI.md')
 BUILD = os.path.join(GOC, 'van-phong', 'src', 'build.py')
+NODE = shutil.which('node')                             # chạy đúng đường dẫn tìm được (Windows có thể chỉ có node.cmd)
 LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc')
 DONG = ('Google Drive trên máy', 'Thư mục bàn trong Drive của tôi', 'Thư mục bàn trên máy')
 NOI_LAM = 'G:\\My Drive\\Lan & Co\\1_DangLam'          # có "&" để thấy trang thoát chữ
@@ -139,7 +140,7 @@ class TrangLoDriveMa(unittest.TestCase):
         self.assertIn('Lưu thẳng file vào thư mục đồng bộ với máy chủ, máy tự đưa về máy chủ.', js)  # Sẵn sàng: chỉ đổi tên gọi (analyze F6)
 
 
-@unittest.skipUnless(shutil.which('node'), 'máy không có Node')
+@unittest.skipUnless(NODE, 'máy không có Node')
 class TrangLoDriveChay(unittest.TestCase):
     """Chạy mã trang với DOM và fetch giả theo từng kịch bản."""
 
@@ -149,7 +150,7 @@ class TrangLoDriveChay(unittest.TestCase):
             for p, s in ((p_js, CHAY), (p_ma, ma_trang()), (p_kich, json.dumps({'dau': dau, 'buoc': list(buoc)}, ensure_ascii=False))):
                 with open(p, 'w', encoding='utf-8') as f:
                     f.write(s)
-            r = subprocess.run(['node', p_js, p_ma, p_kich], capture_output=True, timeout=60)
+            r = subprocess.run([NODE, p_js, p_ma, p_kich], capture_output=True, timeout=60)
         ra = r.stdout.decode('utf-8', 'replace')
         self.assertEqual(r.returncode, 0, ra + r.stderr.decode('utf-8', 'replace'))
         return json.loads(ra)

@@ -18,9 +18,10 @@ const NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng
    trang chỉ chọn cách vẽ và chỉ gửi một trong bốn lệnh, không gửi đường dẫn hay mã nào. */
 const LD_LENH = ['thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc'];
 const LD_TT = { chua: 'Drive: chưa chuẩn bị', dang: 'Drive: đang chuẩn bị', 'chua-thay': 'Drive: chưa thấy thư mục bàn', 'san-sang': 'Drive: sẵn sàng' };
+const LD_DOC = { xong: 'Đã xong', dang: 'Đang làm', cho: 'Đang làm', loi: 'Cần làm', chua: 'Chưa tới' };   // chữ cho trình đọc màn hình
 const LD_DAU = { xong: TICH, dang: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', cho: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', loi: '<path d="M12 6v8M12 18v.010"/>', chua: '<circle cx="12" cy="12" r="4"/>' };
 let ldTruoc = '', ldGon = false;      // tt thấy ở lần hỏi trước; ldGon: vừa thấy chuyển sang Sẵn sàng trong lần mở trang này, giữ một dòng tới khi rời Hôm nay
-const ld = () => (T.lo_drive && typeof T.lo_drive === 'object' ? T.lo_drive : null);
+const ld = () => (T.lo_drive && typeof T.lo_drive === 'object' && LD_TT.hasOwnProperty(T.lo_drive.tt) ? T.lo_drive : null);   // tt lạ hay thiếu: coi như không có luồng, trang như bản cũ
 const noiLam = () => { const d = ld(); return d && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };
 const nutLd = (n, lop) => (n && LD_LENH.includes(n.lenh) ? '<button class="nut' + (lop ? ' ' + lop : '') + '" type="button" data-ld="' + n.lenh + '">' + esc(n.nhan) + '</button>' : '');
 
@@ -143,10 +144,10 @@ addEventListener('resize', datHolo);
 /* thẻ "Chuẩn bị máy làm việc": ba dòng theo thứ tự bước, một nút chính, nút phụ, Thử lại (contracts/tram-api-lo-drive.md mục 2, 3) */
 function veLoDrive() {
   const d = ld(); if (!d) return '';
-  if (d.tt === 'san-sang') return ldGon ? '<div class="lo-dr gon kinh" role="status"><span class="ld-dau">' + svg(TICH) + '</span><b>Sẵn sàng làm việc</b>' + nutLd(d.nut && d.nut.lenh === 'mo-thu-muc' ? d.nut : { lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'chinh nho') + '</div>' : '';
+  if (d.tt === 'san-sang') return ldGon ? '<div class="lo-dr gon kinh" role="status"><span class="ld-dau" aria-hidden="true">' + svg(TICH) + '</span><b>Sẵn sàng làm việc</b>' + nutLd(d.nut && d.nut.lenh === 'mo-thu-muc' ? d.nut : { lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'chinh nho') + '</div>' : '';
   const dong = Array.isArray(d.dong) ? d.dong.slice(0, 3) : [], nut = nutLd(d.nut, 'chinh') + nutLd(d.nut_phu) + (d.thu_lai ? nutLd({ lenh: 'thu-lai', nhan: 'Thử lại' }) : '');
   return '<section class="lo-dr kinh" aria-labelledby="ld-ten"' + (d.dang_chay ? ' aria-busy="true"' : '') + '><h2 id="ld-ten">Chuẩn bị máy làm việc</h2><ol>' +
-    dong.map((x) => { const k = x && LD_DAU[x.tt] ? x.tt : 'chua'; return '<li class="' + k + '"><span class="ld-dau">' + svg(LD_DAU[k]) + '</span><span class="nd"><b>' + esc(x && x.ten) + '</b>' + (x && x.cau ? '<span>' + esc(x.cau) + '</span>' : '') + '</span></li>'; }).join('') +
+    dong.map((x) => { const k = x && LD_DAU[x.tt] ? x.tt : 'chua'; return '<li class="' + k + '"><span class="ld-dau" role="img" aria-label="' + LD_DOC[k] + '">' + svg(LD_DAU[k]) + '</span><span class="nd"><b>' + esc(x && x.ten) + '</b>' + (x && x.cau ? '<span>' + esc(x.cau) + '</span>' : '') + '</span></li>'; }).join('') +
     '</ol>' + (nut ? '<p class="hang">' + nut + '</p>' : '') + '</section>';
 }
 function tenTheoMa(ma) { for (const h of H.ho) for (const t of h.tep) if (t.ma === ma) return t.ten; const x = H.le.find((t) => t.ma === ma); return x ? x.ten : ''; }
