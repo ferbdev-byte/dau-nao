@@ -309,3 +309,255 @@ class DauKiemDat(unittest.TestCase):
         goi, u = self.tick(0, nem=True)
         mc.cap_nhat.update_tick()                                              # không ném
         self.assertEqual(goi, [('tu_phat_hanh', u)])
+
+
+def bam_tep(p):
+    with open(p, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+class PhatHanhTuDong(unittest.TestCase):
+    """cong-cu/phat-hanh.py --tu-dong (contracts/phat-hanh-tu-dong.md): mã thoát từng chỗ dừng, phat() so mã băm trước khi gỡ phiếu và
+    trước khi ghi phiếu, goi_tai_ve() kiểm gói tạm trước khi thay gói cũ. dung, thu, _diet, dat_rclone luôn là bản giả."""
+
+    def setUp(self):
+        import types
+        spec = importlib.util.spec_from_file_location('phat_hanh_tu_dong_thu', os.path.join(GOC, 'cong-cu', 'phat-hanh.py'))
+        ph = self.ph = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ph)
+        goc = tempfile.mkdtemp(dir=TMP)
+        self.kho, ph.REPO = os.path.join(goc, 'Kho'), os.path.join(goc, 'repo')
+        os.makedirs(os.path.join(ph.REPO, 'app'))                              # không tạo app\build: phat() tự tạo (N5)
+        viet(os.path.join(ph.REPO, 'app', 'may-chu.txt'), 'AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE-FFFFFFF-GGGGGGG-HHHHHHH')
+        self.d = os.path.join(self.kho, 'Chung', 'Claude', 'tram')
+        os.makedirs(self.d)
+        viet(os.path.join(self.d, 'Tram.exe'), 'exe bản 63 cũ')
+        self.phieu = os.path.join(self.d, 'phien-ban.json')
+        viet(self.phieu, json.dumps({'sha256': bam_tep(os.path.join(self.d, 'Tram.exe')), 'size': os.path.getsize(os.path.join(self.d, 'Tram.exe')),
+                                     'luc': 1.0, 'phien_ban': 63}))
+        self.cu = (bam_tep(self.phieu), bam_tep(os.path.join(self.d, 'Tram.exe')))
+        self.exe = os.path.join(goc, 'BanViec.exe')
+        viet(self.exe, 'exe bản 64 mới, đã thử')
+        self.goi = goi = []
+        ph.dung = lambda: goi.append('dung') or self.exe
+        ph.dat_rclone = lambda k: goi.append('rclone')
+        ph.goi_tai_ve = lambda exe: goi.append('goi')
+        ph.time = types.SimpleNamespace(time=time.time, sleep=lambda s: goi.append(('ngu', s)))
+        self.tcn = tcn = types.ModuleType('thu_cap_nhat')
+        tcn.thu = lambda exe, k: goi.append('thu') or (8, 8)
+        tcn._diet = lambda g: goi.append(('diet', g))
+        cu_tcn, argv, cu_ban = sys.modules.get('thu_cap_nhat'), sys.argv, tram.PHIEN_BAN
+        sys.modules['thu_cap_nhat'] = tcn
+        tram.PHIEN_BAN = 64
+
+        def tra():
+            sys.argv, tram.PHIEN_BAN = argv, cu_ban
+            if cu_tcn:
+                sys.modules['thu_cap_nhat'] = cu_tcn
+            else:
+                sys.modules.pop('thu_cap_nhat', None)
+        self.addCleanup(tra)
+
+    def chay(self, *them):
+        import contextlib
+        sys.argv = ['phat-hanh.py', '--kho', self.kho, '--tu-dong'] + list(them)
+        ra = io.StringIO()
+        with contextlib.redirect_stdout(ra):
+            ma = self.ph.main()
+        self.ra = ra.getvalue()
+        return ma
+
+    def phat_im(self):
+        import contextlib
+        with contextlib.redirect_stdout(io.StringIO()):
+            return self.ph.phat(self.exe, self.kho, [])
+
+    def con_nguyen(self):
+        self.assertEqual((bam_tep(self.phieu), bam_tep(os.path.join(self.d, 'Tram.exe'))), self.cu)
+
+    def test_co_cam_di_cung_tu_dong_thi_tra_2_truoc_moi_buoc(self):
+        for them in (('--dat-ngay', 'An'), ('--khong-thu',), ('--khong-thu', '--dat-ngay', 'Binh')):
+            del self.goi[:]
+            self.assertEqual(self.chay(*them), 2, them)                       # main() TRẢ về 2, không ném SystemExit của argparse (N4)
+            self.assertEqual(self.goi, [], them)
+            self.assertIn('--tu-dong', self.ra)
+            self.con_nguyen()
+
+    def test_ban_ma_khong_lon_hon_thi_10(self):
+        for ban in (63, 62):
+            tram.PHIEN_BAN = ban
+            self.assertEqual(self.chay(), 10)
+        self.assertEqual(self.goi, [])
+        self.con_nguyen()
+
+    def test_chua_co_ban_dang_phat_hanh_thi_11_khong_dung_khong_phat(self):
+        os.remove(self.phieu)
+        self.ph.phat = lambda *a: self.goi.append('phat')
+        self.assertEqual(self.chay(), 11)
+        self.assertEqual(self.goi, [])                                         # không bỏ bước thử: dừng, không dựng, không phát hành
+
+    def test_thieu_may_chu_va_goi_cu_thi_12(self):
+        os.remove(os.path.join(self.ph.REPO, 'app', 'may-chu.txt'))
+        self.assertEqual(self.chay(), 12)
+        self.assertEqual(self.goi, [])
+        self.con_nguyen()
+
+    def test_dung_hong_thi_13(self):
+        self.ph.dung = lambda: self.goi.append('dung') and None
+        self.assertEqual(self.chay(), 13)
+        self.assertEqual(self.goi, ['dung'])
+        self.con_nguyen()
+
+    def test_thu_chua_dat_thi_14_va_don_ban_thu_mo_coi_truoc(self):
+        self.tcn.thu = lambda exe, k: self.goi.append('thu') or (3, 8)
+        self.assertEqual(self.chay(), 14)
+        g = os.path.join(self.ph.REPO, 'Cho-xoa', 'thu-cap-nhat')
+        self.assertEqual(self.goi[0], 'dung')
+        self.assertEqual(self.goi[1], ('diet', g))                             # L5: dọn Bàn Việc thử mồ côi của lượt trước
+        self.assertEqual(self.goi[-1], 'thu')
+        self.assertNotIn('rclone', self.goi)
+        self.con_nguyen()
+
+    def test_don_ban_thu_hong_thi_van_thu(self):
+        def diet(g):
+            self.goi.append('diet')
+            raise OSError('powershell hỏng')
+        self.tcn._diet = diet
+        self.ph.phat = lambda exe, k, dat: self.goi.append(('phat', dat))
+        self.assertEqual(self.chay(), 0)                                       # N6: dọn hỏng thì vẫn thử, rồi đi tiếp
+        self.assertIn('thu', self.goi)
+        self.assertIn(('phat', []), self.goi)
+
+    def test_phat_nem_chua_go_phieu_thi_17_loi_khac_thi_15(self):
+        def nem(loi):
+            def phat(exe, k, dat):
+                self.goi.append(('phat', dat))
+                raise loi
+            return phat
+        self.ph.phat = nem(self.ph.ChuaGoPhieu('chép tạm lệch'))
+        self.assertEqual(self.chay(), 17)
+        self.ph.phat = nem(RuntimeError('đặt hỏng'))
+        self.assertEqual(self.chay(), 15)
+        self.assertEqual([x for x in self.goi if isinstance(x, tuple) and x[0] == 'phat'], [('phat', []), ('phat', [])])   # không bao giờ đặt vào hộp thư bàn nào
+        self.assertNotIn('goi', self.goi)
+
+    def test_goi_tai_ve_hong_thi_16(self):
+        self.ph.phat = lambda exe, k, dat: self.goi.append(('phat', dat))
+        for loi in (SystemExit('Gói zip hỏng: x'), zipfile.BadZipFile('x'), OSError('đầy ổ')):
+            def goi(exe, loi=loi):
+                raise loi
+            self.ph.goi_tai_ve = goi
+            self.assertEqual(self.chay(), 16, repr(loi))
+
+    def test_du_thi_0_phieu_moi_dung_bam_va_khong_dat_hop_thu(self):
+        self.assertEqual(self.chay(), 0)
+        self.assertEqual([x for x in self.goi if not isinstance(x, tuple)], ['dung', 'thu', 'rclone', 'goi'])
+        with open(self.phieu, encoding='utf-8') as f:
+            p = json.load(f)
+        self.assertEqual((p['phien_ban'], p['sha256'], p['size']), (64, bam_tep(self.exe), os.path.getsize(self.exe)))
+        self.assertEqual(bam_tep(os.path.join(self.d, 'Tram.exe')), bam_tep(self.exe))
+        self.assertEqual(hop_thu.ban_phat_hanh(self.d)['phien_ban'], 64)
+        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))
+        self.assertFalse(os.path.exists(self.phieu + '.tam'))
+        self.assertFalse(os.path.exists(os.path.join(self.kho, 'Nhan-vien')))   # đường tự động không ghi gì vào thư mục nhân sự
+
+    def test_ban_chep_tam_lech_bam_thi_chua_go_phieu_ban_cu_con_nguyen(self):
+        that = shutil.copyfile
+
+        def chep(a, b, **k):
+            r = that(a, b, **k)
+            if b.endswith('.tam'):
+                with open(b, 'r+b') as f:                                       # cùng cỡ, sai một byte
+                    c = f.read(1)
+                    f.seek(0)
+                    f.write(bytes([c[0] ^ 1]))
+            return r
+        from unittest import mock
+        with mock.patch.object(shutil, 'copyfile', chep):
+            with self.assertRaises(self.ph.ChuaGoPhieu):
+                self.phat_im()
+        self.con_nguyen()
+        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))
+        with mock.patch.object(shutil, 'copyfile', chep):
+            self.assertEqual(self.chay(), 17)                                  # qua đường tự động: mã 17, phiếu và tệp cũ còn nguyên
+        self.con_nguyen()
+
+    def test_ban_da_dat_lech_bam_thi_khong_ghi_phieu(self):
+        that = os.replace
+
+        def doi(a, b):
+            that(a, b)
+            if str(b).endswith('Tram.exe'):
+                with open(b, 'ab') as f:
+                    f.write(b'!')
+        from unittest import mock
+        with mock.patch.object(os, 'replace', doi):
+            with self.assertRaises(Exception) as cm:
+                self.phat_im()
+        self.assertNotIsInstance(cm.exception, self.ph.ChuaGoPhieu)
+        self.assertFalse(os.path.exists(self.phieu))                           # không có phiếu mới cho tệp lệch băm
+        self.assertNotIn('rclone', self.goi)
+
+    def test_khong_doi_ten_duoc_thi_chep_de_va_van_so_bam(self):
+        that = os.replace
+        lan = []
+
+        def doi(a, b):
+            if str(b).endswith('Tram.exe'):
+                lan.append(1)
+                raise PermissionError('tệp đang mở')
+            return that(a, b)
+        from unittest import mock
+        with mock.patch.object(os, 'replace', doi):
+            self.phat_im()
+        self.assertEqual(lan, [1])
+        self.assertEqual(bam_tep(os.path.join(self.d, 'Tram.exe')), bam_tep(self.exe))
+        self.assertEqual(hop_thu.ban_phat_hanh(self.d)['sha256'], bam_tep(self.exe))
+        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))   # N5: xoá .tam sau khi chép đè
+
+    def test_chep_de_hong_ca_ba_lan_thi_loi_va_khong_ghi_phieu(self):
+        from unittest import mock
+        that = shutil.copyfile
+
+        def chep(a, b, **k):
+            if str(b).endswith('Tram.exe'):
+                raise PermissionError('vẫn đang mở')
+            return that(a, b, **k)
+
+        def doi(a, b):
+            raise PermissionError('tệp đang mở')
+        with mock.patch.object(os, 'replace', doi), mock.patch.object(shutil, 'copyfile', chep):
+            with self.assertRaises(OSError):
+                self.phat_im()
+        self.assertEqual([x for x in self.goi if isinstance(x, tuple) and x[0] == 'ngu'], [('ngu', 2), ('ngu', 2)])   # 3 lần, cách 2 giây
+        self.assertFalse(os.path.exists(self.phieu))
+
+    def goi_that(self):
+        """Dựng đủ tệp cho goi_tai_ve thật trong REPO tạm, kèm một gói cũ; trả về (đường dẫn gói, mã băm gói cũ)."""
+        R = self.ph.REPO
+        viet(os.path.join(R, 'tram', 'goi', 'HUONG-DAN.txt'), 'Hướng dẫn cài\n')
+        viet(os.path.join(R, 'tram', 'goi', self.ph.TEN_PDF), '%PDF giả')
+        viet(os.path.join(R, 'docs', 'DUNG-HANG-NGAY.md'), 'Dùng hằng ngày')
+        z = os.path.join(R, 'app', 'BanViec-Bao-Long-Scrap.zip')
+        with zipfile.ZipFile(z, 'w') as zf:
+            zf.writestr(self.ph.GOC_ZIP + 'BanViec.exe', 'exe bản 63 cũ')
+        return z, bam_tep(z)
+
+    def test_goi_tam_hong_thi_goi_cu_con_nguyen(self):
+        spec = importlib.util.spec_from_file_location('phat_hanh_goi_thu', os.path.join(GOC, 'cong-cu', 'phat-hanh.py'))
+        ph = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ph)
+        ph.REPO = self.ph.REPO
+        z, cu = self.goi_that()
+        from unittest import mock
+        with mock.patch.object(zipfile.ZipFile, 'testzip', lambda self: 'BanViec-Bao-Long-Scrap/BanViec.exe'):
+            with self.assertRaises(SystemExit):
+                ph.goi_tai_ve(self.exe)
+        self.assertEqual(bam_tep(z), cu)                                       # U6: gói cũ còn nguyên
+        self.assertFalse(os.path.exists(z + '.tam'))
+        import contextlib
+        with contextlib.redirect_stdout(io.StringIO()):
+            ph.goi_tai_ve(self.exe)                                            # gói tốt thì thay gói cũ như trước
+        with zipfile.ZipFile(z) as zf:
+            self.assertEqual(hashlib.sha256(zf.read(ph.GOC_ZIP + 'BanViec.exe')).hexdigest(), bam_tep(self.exe))
+        self.assertFalse(os.path.exists(z + '.tam'))
