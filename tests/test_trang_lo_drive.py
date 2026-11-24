@@ -43,7 +43,7 @@ def ld(buoc, tt, dong, nut=None, nut_phu=None, thu_lai=False, dang_chay=False, n
 
 
 LOI_CAI = ld('loi-cai', 'chua', [('loi', 'Chưa cài được Google Drive: máy cần người có quyền quản trị bấm Có ở hộp của Windows.'), ('chua', ''), ('chua', '')], thu_lai=True)
-CHO_LOI_TAT = ld('cho-loi-tat', 'dang', [('xong', 'Google Drive đã đăng nhập.'), ('loi', 'Bấm Mở trang thư mục bàn <b>x</b> rồi thêm lối tắt.'), ('cho', 'Chờ thư mục hiện trên máy.')],
+CHO_LOI_TAT = ld('cho-loi-tat', 'dang', [('xong', 'Google Drive đã đăng nhập.'), ('cho', 'Bấm Mở trang thư mục bàn <b>x</b> rồi thêm lối tắt.'), ('dang', 'Chờ thư mục hiện trên máy.')],
                  nut={'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'})
 CHUA_THAY = ld('chua-thay', 'chua-thay', [('xong', ''), ('loi', 'Chưa thấy thư mục bàn NhanvienD trên ổ Google Drive.'), ('loi', 'Chưa thấy.')],
                nut={'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}, nut_phu={'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}, thu_lai=True)
@@ -127,6 +127,13 @@ class TrangLoDriveMa(unittest.TestCase):
         self.assertRegex(js, r'esc\([\w.]*\.cau\)')                                      # lời của Trạm hiện qua esc
         self.assertRegex(js, r'esc\([\w.]*\.nhan\)')
         self.assertRegex(js, r'esc\(([\w.]*noi_lam|noiLam\(\)|nl)\)')
+
+    def test_dong_cho_to_mau_can_lam(self):
+        """Review W2 NS7: dòng 'cho' tô màu như dòng cần làm ('loi'), không như dòng đang chạy."""
+        css = re.search(r'<style>\n(.*?)</style>', doc(TRANG), re.S).group(1)
+        m = re.search(r'([^{}]*)\{color:var\(--cam\)\}', css[css.index('.lo-dr'):])
+        self.assertTrue(m and '.lo-dr li.cho .ld-dau' in m.group(1) and '.lo-dr li.loi .ld-dau' in m.group(1), m and m.group(1))
+        self.assertNotRegex(css, r'li\.cho \.ld-dau[^{]*\{color:var\(--xanh2\)')
 
     def test_bon_chu_drive_o_chan_man_hinh(self):
         js = ma_trang()
@@ -254,6 +261,21 @@ class TrangLoDriveChay(unittest.TestCase):
         self.assertEqual(re.findall(r'class="ld-dau" role="img" aria-label="([^"]*)"', a), ['Cần làm', 'Chưa tới', 'Chưa tới'])
         self.assertEqual(re.findall(r'class="ld-dau" role="img" aria-label="([^"]*)"', b), ['Đã xong', 'Cần làm', 'Đang làm'])
         self.assertIn('class="ld-dau" role="img" aria-label="Đang làm"', self.chay(trang_thai(dict(CHO_LOI_TAT, dong=[{'ten': 'x', 'tt': 'dang', 'cau': ''}])), chup('c'))['chup']['c']['nay'])
+
+    def test_dong_cho_la_can_lam(self):
+        """Review W2 NS7: tt 'cho' của một dòng là việc người dùng phải tự làm, hợp đồng mục 2 đánh "!": vẽ như 'loi', chữ "Cần làm"."""
+        mot = lambda buoc, cau, nut=None: ld(buoc, 'dang', [('cho', cau), ('chua', ''), ('chua', '')], nut=nut)
+        hang = {'cho-uac': (mot('cho-uac', 'Windows hỏi quyền cài Google Drive.'), 0),
+                'chua-chay': (mot('chua-chay', 'Google Drive trên máy chưa chạy.', {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}), 0),
+                'cho-dang-nhap': (mot('cho-dang-nhap', 'Đăng nhập Google Drive.', {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}), 0),
+                'cho-loi-tat': (CHO_LOI_TAT, 1)}
+        for buoc, (ldv, i) in hang.items():
+            nay = self.chay(trang_thai(ldv), chup('a'))['chup']['a']['nay']
+            li = re.findall(r'<li class="(\w+)"><span class="ld-dau" role="img" aria-label="([^"]*)">(.*?)</span>', nay)
+            self.assertEqual(len(li), 3, buoc)
+            self.assertEqual(li[i][1], 'Cần làm', buoc)
+            self.assertIn('M12 6v8M12 18v.010', li[i][2], buoc)                       # dấu "!" như dòng lỗi, không phải ba chấm
+            self.assertNotIn('M6 12h.010', li[i][2], buoc)
 
     def test_chua_san_sang_hay_null_giu_nhu_cu(self):
         for ldv in (CHO_LOI_TAT, None):
