@@ -156,13 +156,44 @@ mới ghi lên Drive. Bản cũ đã cài thì dòng `Duyệt phiên bản scrip
 
 ## Nhân sự (một lần)
 
+Từ Bàn Việc bản 63, Trạm (Bàn Việc, tệp `BanViec.exe`) tự chuẩn bị máy: tự tải và cài Google Drive for desktop, mở đăng nhập Google, mở
+trang thư mục bàn, rồi báo "Sẵn sàng làm việc". Nhân sự chỉ làm ba việc:
+
+1. **Tải Trạm** về máy: xin người điều hành thư mục Bàn Việc, chép vào máy, bấm đúp `BanViec.exe` (như `docs/HUONG-DAN-NHAN-VIEN.md`).
+2. **Đăng nhập Trạm** bằng mật khẩu tạm người điều hành cấp, rồi đặt mật khẩu mới. Thẻ "Chuẩn bị máy làm việc" hiện ở màn Hôm nay và tự chạy.
+3. **Đăng nhập Google một lần** bằng Gmail công ty cấp, khi thẻ nhắc. Nhân sự tự gõ mật khẩu Gmail; Trạm không thấy, không giữ mật khẩu hay mã nào.
+
+Những cú bấm Google và Windows không cho làm thay, thẻ nhắc từng cú một dòng:
+
+- Hộp xin quyền của Windows khi cài Google Drive: xem dòng Nhà phát hành đã xác minh là **Google LLC** rồi bấm **Có**. Máy cần mật khẩu quản
+  trị thì người có quyền quản trị máy bấm; Trạm không hỏi mật khẩu đó.
+- Đăng nhập Google Drive for desktop: bấm **Đăng nhập bằng trình duyệt**, chọn Gmail công ty cấp, gõ mật khẩu, cho phép.
+- Thêm lối tắt thư mục bàn: bấm **Mở trang thư mục bàn** trên thẻ, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang →
+  Sắp xếp → **Thêm lối tắt** → Drive của tôi → Thêm. Báo không có quyền thì đổi sang Gmail công ty cấp.
+
+Bước thêm lối tắt còn do nhân sự bấm vì Trạm chưa có ứng dụng Google riêng để tự thêm (CHỜ ANH: cần một OAuth client của công ty; luồng này
+không xin quyền Google nào). Số cú bấm thật trên máy nhân sự: CHƯA XÁC MINH, tới ca thử trên máy thật.
+
+Trước khi nhân sự mở Trạm phải có đủ ba điều kiện (thiếu một điều kiện thì thẻ không hiện, Trạm không làm gì). Trạm nhận mã thư mục bàn qua
+hộp thư `_hop-thu` trong thư mục làm việc đồng bộ với máy chủ, nên:
+
+- Máy nhân sự đã ghép đồng bộ với máy chủ, thư mục làm việc đã về máy (theo `docs/HUONG-DAN-NHAN-VIEN.md`).
+- Bàn nằm trong trần `drive_chi_ban` và có dòng `ĐỦ` hay `ĐÃ LÀM` trên trang Nhân sự, để máy chủ gửi mã thư mục bàn cho đúng bàn đó.
+- Tên bàn nằm trong `giao_dien_moi` của `cau-hinh.json`, vì thẻ chỉ có ở giao diện có màn Hôm nay.
+
+Không đổi tên, không xoá lối tắt. Xoá lối tắt thì thư mục biến khỏi máy nhân sự nhưng vẫn còn nguyên trên Drive.
+
+Hằng ngày nhân sự làm việc như thường trong ba ngăn của thư mục bàn trên ổ Google Drive. Tài liệu hằng ngày không đi qua Trạm hay Syncthing:
+Google Drive for desktop đưa thẳng lên Drive, máy chủ đọc từ Drive. Trạm chỉ chuẩn bị máy một lần và nhắc khi máy mất thư mục bàn.
+
+### Lối dự phòng (không dùng Trạm)
+
+Máy không chạy Trạm, hay Trạm báo không làm được, thì làm tay như cách cũ:
+
 1. Mở email Google "đã chia sẻ thư mục" → Mở → chuột phải vào thư mục bàn → Sắp xếp → Thêm lối tắt → Drive của tôi → Thêm. Với Gmail
    thường, Drive for desktop không hiện mục "Được chia sẻ với tôi", nên bước này bắt buộc và chỉ chủ Gmail làm được.
 2. Cài Google Drive for desktop, đăng nhập Gmail đó (nhân sự tự gõ mật khẩu). Giữ chế độ Truyền trực tuyến tệp. Thư mục bàn nằm ở ổ Google
    Drive (thường là `G:`) → Drive của tôi → tên bàn.
-3. Không đổi tên, không xoá lối tắt. Xoá lối tắt thì thư mục biến khỏi máy nhân sự nhưng vẫn còn nguyên trên Drive.
-
-Hằng ngày nhân sự làm việc như thường trong ba ngăn. Luồng này không cần Bàn Việc, Syncthing hay Trạm.
 
 ## Máy chủ đọc theo bảng
 

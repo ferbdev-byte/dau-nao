@@ -23,6 +23,13 @@ VAN_DE = {   # mã vấn đề Bàn Việc tự kể (tram/suc_khoe.py) -> (lờ
     'dong-bo-ngoai': ('thư mục làm việc nằm trong OneDrive, Google Drive hay Dropbox cá nhân, giấy tờ công ty đang bị đồng bộ ra ngoài',
                       'Gấp: dời thư mục làm việc ra khỏi thư mục đồng bộ cá nhân (ví dụ C:\\BanViec), hay tắt đồng bộ của OneDrive cho thư mục đó.'),
     'trung-sua': ('có file bị sửa cùng lúc ở hai nơi, Syncthing giữ cả hai bản', 'Người đó mở cả hai bản (tên có sync-conflict), giữ bản đúng.'),
+    # Bản 63: Bàn Việc tự cài Google Drive và chờ thư mục bàn hiện trên máy (docs/GIAO-THUC.md mục 14)
+    'drive-can-quan-tri': ('chưa cài được Google Drive vì cần quyền quản trị máy', 'Nhờ người có quyền quản trị máy đó bấm Có khi Bàn Việc cài Google Drive.'),
+    'drive-tai-hong': ('chưa tải được bộ cài Google Drive', 'Thường do mạng máy đó; nhờ người đó bấm Thử lại khi có mạng.'),
+    'drive-bo-cai-hong': ('bộ cài Google Drive tải về không có chữ ký của Google hay cài lỗi',
+                          'Đáng ngờ nếu lặp lại: kiểm máy đó có phần mềm lạ không; cài tay từ trang của Google.'),
+    'drive-chua-thay-ban': ('Google Drive trên máy đó chưa có thư mục bàn (quá một ngày)',
+                            'Nhờ người đó thêm lối tắt thư mục bàn, hay kiểm Drive for desktop đăng nhập đúng Gmail công ty cấp.'),
 }
 IM_LANG = 30 * 60      # Bàn Việc ở một bàn không kể gì quá chừng này giây trong giờ làm: có thể đã bị tắt
 

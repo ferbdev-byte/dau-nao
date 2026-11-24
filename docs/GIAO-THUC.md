@@ -385,6 +385,14 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 - **Có bản mới thì phải cập nhật mới dùng tiếp.** Bàn Việc xem mỗi phút. Thấy bản mới mà đang có cửa sổ mở thì trang che màn hình bằng một nút Cập nhật (cả ở màn hình đăng nhập), và máy chủ giao diện từ chối mọi thao tác khác với mã 409. Bấm một lần: Bàn Việc tự thay bản mới, chạy lại ngầm, trang tự tải lại; phiên đăng nhập được giữ qua lần thay (file `phien.tam` cạnh BanViec.exe chỉ chứa mã băm của mã phiên, đọc xong là xoá, quá ba phút không nhận). Không có cửa sổ nào mở và không trợ lý nào đang làm dở thì Bàn Việc tự thay luôn. Không thay được (thư mục không cho ghi) thì mở lại cho dùng tiếp và nửa giờ sau mời lại.
 - Bàn tự kể là chưa thấy thư mục Chung thì trung tâm đặt bản mới vào `cap-nhat` ngay, không chờ mười lăm phút.
 - **File tải về tự thay bản đã cài.** BanViec.exe được bấm chạy ở một chỗ không có `tram.json` nằm cạnh, trên máy đã có một Bàn Việc cài sẵn (đang chạy, hoặc có lối tự chạy lúc bật máy): nó dừng bản đã cài, chép chính mình đè lên, rồi chạy bản ở chỗ đã cài. Người dùng chỉ tải một file và bấm đúp.
+- **Mã vấn đề Bàn Việc tự kể (`van_de`).** `may-nay.json` có khoá `van_de`: `[{"ma": "<mã>", "so": <số đếm>}, ...]`, những gì Bàn Việc tự kiểm thấy trên máy (`tram/suc_khoe.py`). Chỉ có mã và số đếm, không tên file, đường dẫn, Gmail hay mã thư mục. Trung tâm lấy nhiều nhất mười mục, chỉ nhận mã có trong `VAN_DE` (`van-phong/thienkhu/mien.py`; mã lạ bỏ qua, nên Bàn Việc mới kể mã mới được với máy chủ cũ), `so` không phải số nguyên thì tính là 1; mỗi mã thành một dòng Cần để ý của bàn đó. Bản 63 thêm bốn mã cho việc Bàn Việc tự cài Google Drive (mục 17c), chỉ thêm, các mã đã có giữ nguyên nghĩa:
+
+| Mã | Khi nào | Dòng Cần để ý của người điều hành |
+|---|---|---|
+| `drive-can-quan-tri` | hộp xin quyền (UAC) bị từ chối, hay máy cần mật khẩu quản trị | chưa cài được Google Drive vì cần quyền quản trị máy |
+| `drive-tai-hong` | tải bộ cài hỏng (mạng, chuyển hướng không phải HTTPS, quá cỡ, hết giờ) | chưa tải được bộ cài Google Drive |
+| `drive-bo-cai-hong` | chữ ký không phải của Google LLC hay không hợp lệ; bộ cài thoát lỗi | bộ cài Google Drive tải về không có chữ ký của Google hay cài lỗi |
+| `drive-chua-thay-ban` | có ổ Google Drive mà quá 24 giờ chưa thấy thư mục bàn | Google Drive trên máy đó chưa có thư mục bàn (quá một ngày) |
 
 ## 15. Góp ý của người dùng
 
@@ -497,6 +505,24 @@ Thêm vào mục 17a, không đổi gì đã có. Máy chủ vẫn chỉ đọc 
 
 **Bàn ghi sổ hồ sơ.** `_hop-thu\ho-so.json` do Bàn Việc 60 ghi: `{"v": 1, "ke": số đã cấp, "ho": {"HS-0001": {"ten", "kieu": "duyet" | "viec", "mo", "tep": [{"ma", "ten", "o"}], "bo": [mã không gợi ý nữa], "doi": [[lúc, lời]]}}}`.
 Mã hồ sơ cấp theo từng bàn. File chỉ vào hồ sơ khi người dùng gắn, và chỉ gắn được mã máy chủ đã kể trong `drive`; Bàn Việc chỉ gợi ý file có tên gần giống, không tự gắn. Bản đã duyệt là một mục của `ke` người dùng gắn vào hồ sơ. Máy chủ chưa đọc file này.
+
+## 17c. Mã thư mục bàn trên Drive cho đúng bàn (bản 63, từ 24/11/2026)
+
+Thêm vào mục 17a và 17b, không đổi gì đã có. Bàn Việc 63 tự cài Google Drive for desktop trên máy nhân sự và tự tìm thư mục bàn trên ổ Google Drive; để tìm, nó cần mã thư mục bàn. `ban-nay.json` của bàn có thêm một khoá; Bàn Việc 62 trở về trước bỏ qua khoá lạ.
+
+```json
+{"v": 1, "ten": "NhanvienD", "...": "...các khoá cũ...",
+ "thu_muc_drive": {"ma": "1NhanvienDThuMucBanMau01", "ten": "NhanvienD"}}
+```
+
+- **Khi nào có.** Máy chủ ghi khoá khi và chỉ khi nó đang kéo thư mục bàn đó theo mã: sổ của phòng Drive (`Luu-tru\_Drive\_so.json`) có nguồn thư mục bàn theo mã (`noi` là `ma`, tức dòng `ĐỦ`/`ĐÃ LÀM` của bảng điều khiển nhân sự, hay người điều hành chọn theo mã), và tên thư mục đó nằm trong trần `drive_chi_ban` hiện hành, đọc đúng luật của phòng Drive (chuỗi đơn là danh sách một bàn; `[]` không giới hạn; không phải danh sách hay có tên sai luật thì coi là hỏng, không bàn nào có khoá). Thư mục con ghép vào bàn theo `drive_ban` rồi theo tên gọn không dấu, như mục lục (mục 17a). Một bàn ghép được hai thư mục hay hai mã, một mã ghép vào hai bàn, hay một thư mục ghép vào hai bàn: không bàn nào trong đó có khoá. Không đủ điều kiện thì không có khoá (không ghi `null`). Chưa có sổ thì không có khoá. Sổ không mở được trong một nhịp (phòng Drive đang thay sổ) thì máy chủ dùng lần đọc được gần nhất, khoá không mất. Sổ không phải JSON thì không có khoá và máy chủ ghi lỗi vào nhật ký. Sổ là JSON nhưng sai dạng (không phải đối tượng, hay `nguon` không phải danh sách) thì không có khoá.
+- **Luật trường** (máy chủ khi ghi, Bàn Việc khi đọc):
+  - `ma`: `^[A-Za-z0-9_-]{10,100}$`.
+  - `ten`: NFC; 1–80 ký tự; không ký tự điều khiển, không `\ / : * ? " < > |`; không phải `.` hay `..`; không bắt đầu hay kết thúc bằng dấu cách, không kết thúc bằng dấu chấm; không phải tên dành riêng của Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, kể cả khi có đuôi).
+  - Máy chủ không ghi khoá có trường sai luật. Bàn Việc coi khoá có trường sai luật như không có khoá.
+- Chỉ mã và tên thư mục của chính bàn đó. Không bao giờ có Gmail, mã hay tên thư mục của bàn khác. Máy chủ vẫn chỉ đọc Drive: khoá này lấy từ sổ của phòng Drive, máy chủ không gọi Drive thêm.
+- **Bàn Việc.** Coi khoá là dữ liệu: `ten` chỉ dùng để so tên thư mục ngay dưới "Drive của tôi" và hiện chữ, không ghép vào dòng lệnh. Khoá mất (bàn ra khỏi trần, sổ đổi) thì Bàn Việc ngừng luồng, ẩn thẻ, không xoá gì trên máy.
+- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
 
 ## 18. Phân quyền giấy tờ theo mảng
 

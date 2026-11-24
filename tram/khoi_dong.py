@@ -31,6 +31,7 @@ import giao_dien
 import giu_tam
 import khay
 import hop_gui
+import lo_drive
 import suc_khoe
 import ngoai
 import tram
@@ -393,6 +394,26 @@ def st_may_nay(duong, body=None, method=None):
 
 _ST_MA = {}
 _SK = {}          # suc_khoe nhớ giữa các lần kiểm
+
+
+def bat_lo_drive(thu_muc, vong=True, **k):
+    """Bản 63: dựng luồng tự lo Google Drive cho bàn này (lo_drive.LoDrive), đặt vào giao_dien.S['lo_drive'] và chạy vòng nền mỗi giây:
+    lượt kiểm chỉ đọc 5 phút một lần (mười giây một lần sau khi người dùng bấm nút), tự bắt đầu khi có phiên hợp lệ và khoá thu_muc_drive vừa về."""
+    ld = lo_drive.LoDrive(thu_muc, phien=giao_dien.phien_hop_le, ghi=lambda s: giao_dien.ghi('tram', s),
+                          tai_khoan=lambda: giao_dien.khoa.doc(thu_muc), **k)     # bàn kế toán (theo tài khoản trên máy): luồng không làm gì
+    giao_dien.S['lo_drive'] = ld
+    if vong:
+        threading.Thread(target=ld.vong, args=(giao_dien.phien_hop_le,), daemon=True).start()
+    return ld
+
+
+def gop_van_de(vd):
+    """Gộp mã vấn đề của luồng tự lo Drive vào danh sách của lượt tự kiểm mỗi phút (cùng dạng ma, text, lam, so của suc_khoe)."""
+    ld = giao_dien.S.get('lo_drive')
+    try:
+        return list(vd) + (ld.van_de() if ld else [])
+    except Exception:
+        return list(vd)
 
 
 def st_ma(thu_muc):
@@ -994,6 +1015,10 @@ def chay_ca(c, nen=False, vua_cai=False):
         threading.Thread(target=dv.vong, daemon=True).start()
     except Exception as e:
         print('Không bật được phần Google Drive: %s' % e, flush=True)
+    try:      # bản 63: tự cài Google Drive for desktop, chờ đăng nhập một lần, chờ thư mục bàn hiện trên ổ (thẻ Chuẩn bị máy làm việc)
+        bat_lo_drive(c['thu_muc'])
+    except Exception as e:
+        print('Không bật được phần chuẩn bị máy làm việc: %s' % e, flush=True)
     if cong:  # biểu tượng ở khay cạnh đồng hồ: bấm là mở cửa sổ Bàn Việc
         def thoat():    # menu bấm phải ở khay: thoát hẳn, không chạy nền nữa (mở lại BanViec.exe là chạy lại)
             giao_dien.ghi('tram', 'Thoát Bàn Việc từ biểu tượng ở khay')
@@ -1014,7 +1039,7 @@ def chay_ca(c, nen=False, vua_cai=False):
             if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
                 try:
                     duong, tuoi, ly_do = giao_dien.xem_may_chu()
-                    vd = suc_khoe.kiem(c['thu_muc'], giao_dien.S.get('hop_gui'), st_may_nay, st_ma(c['thu_muc']), ma_may_chu(), tuoi is not None, nho=_SK)
+                    vd = gop_van_de(suc_khoe.kiem(c['thu_muc'], giao_dien.S.get('hop_gui'), st_may_nay, st_ma(c['thu_muc']), ma_may_chu(), tuoi is not None, nho=_SK))
                     giao_dien.S['van_de'] = vd
                     d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80],
                          'chan_xoa': st_chan_xoa(c['thu_muc']), 'van_de': suc_khoe.ma_gui(vd)}

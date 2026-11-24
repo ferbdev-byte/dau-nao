@@ -297,3 +297,57 @@ class HaiBenCungHieu(unittest.TestCase):
         with open(os.path.join(moi, 'Tram.exe'), 'ab') as f:
             f.write(b'x')
         self.assertIsNone(khoi_dong._ban_trong(moi, True))                                         # về chưa trọn hay bị sửa thì không nhận
+
+    def test_thu_muc_drive_trong_ban_nay(self):
+        """Bản 63 (docs/GIAO-THUC.md mục 17c): máy chủ gửi mã thư mục bàn trên Drive trong ban-nay.json, Trạm đọc ra đúng mã và tên đó."""
+        import lo_drive
+        mau = json.loads(self.mau('ban-nay.json'))
+        bn = lo_drive.doc_ban_nay(self.nha)                                                         # Trạm đọc mẫu như đọc tệp máy chủ ghi
+        self.assertEqual(bn, mau)
+        self.assertEqual(lo_drive.doc_thu_muc_drive(bn), mau['thu_muc_drive'])
+        self.assertEqual(lo_drive.doc_thu_muc_drive(dict(mau, thu_muc_drive=dict(mau['thu_muc_drive'], ma='a/b'))), None)   # sai luật là như không có
+        self.assertIsNone(lo_drive.doc_thu_muc_drive({k: v for k, v in mau.items() if k != 'thu_muc_drive'}))           # bản máy chủ cũ: không có khoá
+        # Máy chủ ghi: sổ của phòng Drive có thư mục bàn An mang mã của mẫu, trần drive_chi_ban là An
+        so_p = os.path.join(KHO, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO)
+        ch_p = os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json')
+        hop = os.path.join(KHO, 'Nhan-vien', 'An', hop_thu.TEN)
+        bn_p = os.path.join(hop, 'ban-nay.json')
+        giu = {}
+        for p in (so_p, ch_p, bn_p):
+            if os.path.isfile(p):
+                with open(p, 'rb') as f:
+                    giu[p] = f.read()
+
+        def tra():
+            for p in (so_p, ch_p, bn_p):
+                if p in giu:
+                    with open(p, 'wb') as f:
+                        f.write(giu[p])
+                elif os.path.isfile(p):
+                    os.remove(p)
+        self.addCleanup(tra)
+        os.makedirs(os.path.dirname(so_p), exist_ok=True)
+        os.makedirs(hop, exist_ok=True)
+        ma = mau['thu_muc_drive']['ma']
+        with open(so_p, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ghim': {}, 'nguon': [{'ten': '01_LamViec_NhanSu/An', 'duong': '', 'noi': 'ma', 'dich': '01_LamViec_NhanSu',
+                                                       'con': 'An', 'folder_id': ma}]}, f)
+        c = json.loads(giu[ch_p].decode('utf-8-sig')) if ch_p in giu else {}
+        c.pop('drive_ban', None)
+        c['drive_chi_ban'] = ['An']
+        with open(ch_p, 'w', encoding='utf-8') as f:
+            json.dump(c, f, ensure_ascii=False)
+        cu = srv.TT_FILE
+        srv.TT_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
+        self.addCleanup(dat, 'TT_FILE', cu)
+        self.addCleanup(srv.TT_RIENG.clear)
+        srv.TT.update(khoa='', luc=0)
+        srv.TT_RIENG.clear()
+        srv.tt_ghi()
+        ghi = self.doc_json(bn_p)
+        self.assertEqual(ghi['thu_muc_drive'], {'ma': ma, 'ten': 'An'})                            # cùng dạng khoá của mẫu: chỉ mã và tên
+        self.assertEqual(set(ghi) - {'giao_dien'}, set(mau))                                       # đủ khoá của mẫu, không thêm khoá lạ
+        kieu = lambda x: 'so' if isinstance(x, (int, float)) and not isinstance(x, bool) else type(x).__name__   # noqa: E731  (giờ có thể là số thực)
+        for k in mau:
+            self.assertEqual(kieu(ghi[k]), kieu(mau[k]), k)
+        self.assertEqual(lo_drive.doc_thu_muc_drive(lo_drive.doc_ban_nay(os.path.dirname(hop))), {'ma': ma, 'ten': 'An'})   # Trạm đọc đúng tệp máy chủ ghi
