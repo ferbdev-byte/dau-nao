@@ -55,3 +55,43 @@ Bản làm việc: `C:\Orca\host-bao-cao` (worktree của `C:\Orca\dau-nao`, d�
 ## Ghi chú vận hành
 
 - Lượt trước (19:29) phiên này đã mở trên Host một điều phối Orca cho B7 (phiên `398cebba`) và nó giao một worker spec (dispatch `ctx_d47a81c92328`, task `task_27150e29aa65`). Theo `VIEC-CHO-HOST.md`, phần code B7 thuộc Orca trên máy Cuong. Lệnh dừng worker (`orca orchestration worker-stop`) bị bộ kiểm an toàn của phiên chặn; worker vẫn có thể đang chạy trong `C:\Orca\dau-nao` (chỉ viết `specs/`, bị git bỏ qua; nhánh cục bộ `de-xuat/ocr-nho-sao-luu-host` chưa push). CHƯA XÁC MINH trạng thái cuối.
+
+---
+
+# Lượt 24/11/2026 07:02–07:20 (phiên Claude vận hành trên Host)
+
+Theo `VIEC-CHO-HOST.md` bản `4cedb01`. H3: BỎ theo quyết định anh Cường (Host không tắt) — không làm, không nhắc. Worker B7 mở trên Host lượt 23/11 19:29: đã tự thoát hết (`orca orchestration worker-list`: không worker nào `live`), không cần dừng.
+
+## H7a. Host chạy `85684f7` — ĐÃ TRIỂN KHAI, ĐÃ XÁC MINH
+
+- `git -C C:\Kho\_DAU-NAO log --oneline -1`: `85684f7 Merge pull request #215 from ferbdev-byte/de-xuat/ocr-nho-sao-luu`.
+- Reflog: `85684f7 HEAD@{2026-11-24 00:23:15 +0700}: merge origin/main: Fast-forward`; trước đó `reset: moving to da37f48` lúc 23:20:02 và 23:53:09 (quay về bản cũ).
+- `server.py` (PID 36128) khởi động 24/11 00:26:52, sau lượt cập nhật; lính canh PID 28604 từ 23/11 17:00:54. `/api/ping` 07:03: `{"ok": 1, "app": "thien-khu", ...}`.
+- Sổ sự kiện `Nhat-ky\su-kien-2026-11.jsonl` (loại `update`): 5 lượt liền "Bản mới 85684f7 không qua được kiểm tra (bước kiểm thử quá 180 giây) nên đã quay về bản cũ da37f48", lượt thứ 6 (00:23) qua. Trước đó 23/11 cũng có một lượt `36ce918` quá 180 giây.
+
+## H7b. rclone thật trên dữ liệu mẫu, đúng `85684f7` — ĐÃ KIỂM THỬ, ĐÃ XÁC MINH
+
+- Bản riêng: worktree `C:\Orca\h7` ở `85684f7` (nhánh cục bộ `tam/h7-85684f7`, không push). `RCLONE_CONFIG=C:\Orca\_tam\h7\rclone-tam.conf` (rỗng, không có `saoluu`, `saoluu-ma`), `TEMP/TMP=C:\Orca\_tam\h7\tmp`. rclone `v1.76.0`.
+- `python -X utf8 van-phong\test_server.py test_sao_luu_that`: `Ran 9 tests in 34.440s`, `OK`, mã thoát 0.
+- `python -X utf8 cong-cu\dien-tap-phuc-hoi.py --thu-muc C:\Orca\_tam\h7\dientap --nguon C:\Orca\h7 --nhanh tam/h7-85684f7`: `38/38 bước đạt`, mã thoát 0, 97 giây (`ket-qua.json`: 38 bước, 38 đạt).
+- "hashes could not be checked": không xuất hiện (0 trong cả hai nhật ký).
+
+## H7c. Chữ OCR nhớ và Syncthing — ĐÃ XÁC MINH (chỉ đếm, không mở nội dung)
+
+- `C:\Kho\Luu-tru\_Drive-ban\ocr-nho`: CHƯA CÓ thư mục (0 tệp).
+- `C:\Kho\_DAU-NAO\Nhat-ky\muc-luc.db-ocr`: chưa có.
+- Thư mục Syncthing đang chia sẻ (`%LOCALAPPDATA%\Syncthing\config.xml`, chỉ đọc id/path/type): `chung` = `C:\Kho\Chung` (sendonly), `kho-cuong` = `C:\Kho\Nhan-vien\Cuong`, `nv-admin` = `C:\Kho\Nhan-vien\Admin`, `nv-nhanviena` = `C:\Kho\Nhan-vien\NhanvienA` (sendreceive). Không thư mục nào chứa `C:\Kho\_DAU-NAO` → ngăn kín không bị chia sẻ.
+
+## H8a. Host chạy `d6720bd` — CHƯA (ĐÃ XÁC MINH lúc 07:05: Host vẫn `85684f7`)
+
+- `main` = `d6720bd` (PR #216 gộp 06:58). Host: `85684f7`. Lượt tự cập nhật lên `d6720bd` chưa chạy lúc 07:05 (`cap-nhat-kiem.log` vẫn là lượt 00:23; vòng cập nhật nghỉ 1800 giây, `cap_nhat.py:167`).
+
+## H8b. Bước kiểm thử của lượt tự cập nhật — ĐÃ XÁC MINH RỦI RO, lượt `d6720bd` CHƯA XÁC MINH
+
+- Hạn 180 giây: `van-phong/thienkhu/may_chu/cap_nhat.py:130` (`timeout=180`), `:136` ("bước %s quá 180 giây").
+- Lượt qua gần nhất (00:23, `85684f7`): `Nhat-ky\cap-nhat-kiem.log` dòng 203–205 `Ran 634 tests in 173.234s`, `OK (skipped=12)` — còn dư 7 giây. Năm lượt trước cùng bản quá 180 giây và quay về `da37f48` (`cap-nhat-kiem-hong.log`, lượt 23/11 23:50:09).
+- `d6720bd` có 671 bài (thêm 37). Theo tốc độ Host lúc 00:23 (~0,27 giây/bài) thì khoảng 184 giây — ĐỀ XUẤT/ước lượng, chưa đo: lượt cập nhật dễ quá hạn và quay về bản cũ liên tục. Đây là việc phía mã (Orca): nâng hạn hoặc rút ngắn bước kiểm thử của `cap_nhat.py`; phiên Host không sửa.
+
+## H8c (= H6a). `/api/state` — CHƯA LÀM ĐƯỢC (chờ H8a)
+
+- `GET /api/state` 07:06: không có khoá `tin_hieu_song` (đúng vì Host chưa chạy `d6720bd`). Đọc lại sau khi Host lên `d6720bd`.
