@@ -38,14 +38,14 @@ Trang **Thu hồi** (khi nhân sự nghỉ việc):
 Trang **Cài đặt**: `Tự động thực hiện` (dấu kiểm, mặc định tắt), `Chờ trước khi làm (phút)` (mặc định 10), và `Duyệt phiên bản script`
 (ô B3). Các ô này dùng chung cho trang Nhân sự và trang Thu hồi.
 
-**Duyệt phiên bản (B3).** Mỗi bản script mang một số phiên bản (hiện là 4). Ô B3 chưa ghi đúng số đó thì script **không ghi gì lên Drive**,
+**Duyệt phiên bản (B3).** Mỗi bản script mang một số phiên bản (hiện là 5). Ô B3 chưa ghi đúng số đó thì script **không ghi gì lên Drive**,
 kể cả khi `Tự động thực hiện` đang bật: mọi dòng chỉ chạy thử, ô C3 ghi đúng từng việc bản này sẽ làm trên Drive. Người điều hành đọc C3, đồng ý
 thì gõ số phiên bản vào B3. Triển khai bản mới (số mới) thì B3 cũ không còn khớp: script lại dừng ghi cho tới khi được duyệt. Nhờ vậy vừa
 triển khai xong, khi tự động đang bật, bản mới không tự đổi quyền Drive.
 
 | Trạng thái | Nghĩa |
 |---|---|
-| `CHỜ DUYỆT PHIÊN BẢN 4 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: …` | Bản script này chưa được duyệt, chỉ chạy thử |
+| `CHỜ DUYỆT PHIÊN BẢN 5 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: …` | Bản script này chưa được duyệt, chỉ chạy thử |
 | `CHỜ (tự động đang tắt). Khi bật sẽ: …` | Chỉ chạy thử, chưa ghi gì lên Drive |
 | `ĐÃ NHẬN. Khoảng N phút nữa, nếu dòng này không đổi, sẽ: …` | Dòng mới hay vừa sửa. Sửa lại dòng trong lúc chờ thì đếm lại từ đầu; đây là lúc sửa Gmail gõ nhầm |
 | `ĐÃ LÀM: …` | Vừa ghi lên Drive |
@@ -54,7 +54,7 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
 | `ĐÃ THU HỒI QUYỀN, CHÉP THIẾU: …` | (Thu hồi) Đã gỡ quyền, nhưng có tệp chép lỗi (ví dụ Google Biểu mẫu không chép được) hay bản chép khác nội dung tệp gốc; dòng nêu tên từng tệp. Tệp chép lỗi thì lượt sau chép lại; bản chép lệch nội dung cần người xem |
 | `ĐÃ THU HỒI QUYỀN, CHƯA CHÉP ĐỦ (x/y tệp có bản chép đã xác minh nội dung). …` | (Thu hồi) Đứng trước một trạng thái chờ khác: quyền đã gỡ ở lượt trước, phần chép chưa đủ |
 | `ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: …` | (Thu hồi) Gmail không còn quyền trên bàn, mọi tệp họ còn sở hữu trong bàn lúc kiểm có bản chép đã so khớp nội dung với tệp gốc. Có thể xoá dòng |
-| `ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG n TỆP: …` | (Thu hồi) Mọi tệp đã có bản chép, nhưng n tệp script không so được nội dung (dòng nêu tên và lý do). Không phải "đã chép đủ": mở so các tệp đó với tệp gốc trước khi xoá dòng |
+| `ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG n TỆP: …` | (Thu hồi) Mọi tệp đã có bản chép, nhưng n tệp script không so được nội dung, hay mô tả của bản chép không do script ghi cho chính nó (dòng nêu tên và lý do). Không phải "đã chép đủ": mở so các tệp đó với tệp gốc trước khi xoá dòng. Lý do là mô tả không do script ghi thì chưa chắc có bản chép đúng của tệp đó: mở thư mục lưu xem có bản chép đúng không trước khi xoá dòng |
 | `ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: …` | (Thu hồi) Gmail không còn quyền, và không sở hữu tệp nào còn trong bàn lúc kiểm. Có thể xoá dòng |
 | `ĐÃ LÀM, CHƯA KIỂM LẠI ĐƯỢC: …` | (Thu hồi) Đã làm nhưng lần đọc lại ngay sau đó hỏng; lượt sau kiểm lại |
 | `LỖI: …` | Dòng này dừng, không ghi gì; các dòng khác vẫn chạy |
@@ -71,8 +71,8 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
   hướng dẫn thêm lối tắt khi dịch vụ Drive API nâng cao đã bật trong dự án).
 - **Thu hồi (trang Thu hồi):** chỉ khi Gmail đã gõ lại đúng, không còn ở trang Nhân sự, và dòng không đổi trong thời gian chờ. Script gỡ quyền
   của Gmail đó trên đúng thư mục bàn của dòng, rồi chép các tệp trong bàn do Gmail đó sở hữu (không tính lối tắt, tệp trong Thùng rác) vào
-  `01_LamViec_NhanSu/_LuuTru_NghiViec/<bàn> - <Gmail>`, giữ đường dẫn ngăn. Bản chép thuộc tài khoản mẹ; mô tả của bản chép ghi mã tệp gốc, giờ
-  sửa tệp gốc và kết quả so nội dung, nên chạy lại không chép trùng, và tệp gốc sửa sau khi chép thì được chép thêm bản mới. Tệp gốc giữ nguyên
+  `01_LamViec_NhanSu/_LuuTru_NghiViec/<bàn> - <Gmail>`, giữ đường dẫn ngăn. Bản chép thuộc tài khoản mẹ; mô tả của bản chép ghi mã tệp gốc, mã của
+  chính bản chép, giờ sửa tệp gốc và kết quả so nội dung (xem đoạn "Mô tả bản chép" dưới đây), nên chạy lại không chép trùng, và tệp gốc sửa sau khi chép thì được chép thêm bản mới. Tệp gốc giữ nguyên
   chỗ và chủ. Cùng cỡ không đủ để tính là đã chép; mỗi bản chép được so nội dung với tệp gốc theo loại tệp:
 
   | Loại tệp | Cách so | Kết quả |
@@ -85,6 +85,38 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
   Tệp "chưa xác minh" không bao giờ được tính vào "đã chép đủ". Muốn so được Google Tài liệu và Trang trình bày thì script cần thêm quyền đọc
   các loại đó (người điều hành duyệt lại quyền khi triển khai); hiện chưa thêm. Gmail còn quyền ở bàn khác thì chỉ báo; Gmail có quyền trên `01_LamViec_NhanSu`
   thì dừng (gỡ tay). Không đặt tên bàn là `_LuuTru_NghiViec`.
+
+  **Mô tả bản chép.** Script ghi mô tả hai lần, cả hai lên bản vừa chép: ngay sau khi chép (`nội dung: đang kiểm`), rồi sau khi so. Dạng mô tả
+  của bản 5:
+
+  `Bản lưu của tệp <mã tệp gốc> (bản chép <mã bản chép>; cỡ gốc <N> byte; sửa lúc <giờ sửa tệp gốc>; nội dung: <kết quả so>; chủ cũ <Gmail>; chép ngày <ngày>).`
+
+  Mã bản chép chỉ có sau khi chép, nên không ai ghi sẵn được lên tệp gốc. Script chỉ tin kết quả so khi mã nằm ở đúng chỗ `bản chép …`, ngay
+  sau mã tệp gốc, và trùng hoàn toàn mã của chính tệp mang mô tả đó (gọi là mô tả mang dấu). Mô tả không mang đúng mã đó (dạng cũ của bản 4,
+  không có đoạn `bản chép …`; mô tả sửa tay; mô tả do việc chép mang sang từ tệp gốc; mã đặt ở chỗ khác hay chỉ trùng một phần) không bao giờ
+  được tính là đã xác minh. Với mô tả không mang dấu đó:
+
+  - Khớp phiên bản tệp gốc đang có (cùng giờ sửa; mô tả không ghi giờ sửa thì cùng cỡ): script vẫn nhận tệp đó là bản chép, ghi tệp gốc là
+    chưa xác minh với một lý do cố định, không chép lại, không đọc lại nội dung để so, không ghi lại mô tả. Lý do ghi trên ô Trạng thái luôn là
+    `mô tả của tệp trong thư mục lưu không do script ghi cho chính tệp đó, script không khẳng định tệp đó là bản chép của tệp gốc này`; chữ
+    khác trong mô tả đó (kể cả lý do trong ngoặc của `chưa xác minh (…)`) không lên ô Trạng thái. Mô tả ghi `lệch tệp gốc` thì vẫn là chép thiếu.
+  - Không khớp phiên bản: như tệp gốc đã sửa sau lần chép trước, script chép thêm một bản mới mang dấu rồi so.
+  - Tệp gốc đã có ít nhất một bản chép mang dấu thì mọi mô tả không mang dấu nói về tệp gốc đó bị bỏ qua: kết quả chỉ tính từ bản mang dấu.
+  - Câu "còn N bản chép của tệp nay không còn trong bàn" chỉ đếm tệp gốc có bản chép mang dấu. Bản chép mang mô tả dạng cũ của bản 4 của một
+    tệp đã xoá hay chuyển khỏi bàn không còn được nhắc trong câu đó.
+
+  Nâng từ bản 4 lên bản 5: bản chép do bản 4 ghi mang mô tả dạng cũ (trên Drive thật có bản như vậy hay không: CHƯA XÁC MINH) theo cùng luật
+  trên, nên dòng chưa xong sẽ ra chưa xác minh cho các tệp đó, không chép lại. Dòng đã có dấu xong từ bản 4 thì script không đọc lại Drive
+  cho dòng đó (bản này chưa sửa chỗ đó). Quay lại bản 4 thì bản 4 vẫn tin `đã xác minh` trong mô tả như trước, chỗ hở này mở lại.
+
+  Giới hạn còn lại: một tệp trong thư mục lưu mang mô tả không mang dấu nhận là bản lưu của một tệp gốc khác còn trong bàn thì tệp gốc đó ra
+  chưa xác minh và không được chép, dù chưa có bản chép đúng nào của nó; script không xem tên, cỡ, loại hay nội dung của tệp đó ở lượt sau.
+  Vì vậy dòng chưa xác minh với lý do trên nghĩa là chưa chắc có bản chép đúng: mở thư mục lưu xem trước khi xoá dòng. Mô tả mang dấu đúng
+  mà tài khoản mẹ sửa tay thì script vẫn tin.
+
+  CHƯA XÁC MINH trên Drive thật (mọi kết quả trên là của bộ kiểm trên Drive giả): việc chép có mang mô tả của tệp gốc sang bản chép hay không;
+  sau khi chép chỉ tài khoản mẹ ghi được mô tả của bản chép (người nghỉ không sửa được bản chép); mô tả và mã bản chép đọc lại đúng nguyên văn
+  đã ghi. Cách chặn ở trên chỉ đúng khi hai điều sau đúng.
 - **Không làm:** xoá, đổi tên, chuyển chỗ; gỡ hay hạ quyền ngoài dòng Thu hồi đã xác nhận (bỏ Gmail khỏi trang Nhân sự không thu hồi quyền);
   đổi chia sẻ bằng đường liên kết; sửa tệp; đụng tới `02_BaoCao_DaDuyet`.
 - **Dừng dòng trước khi ghi** khi:
@@ -95,7 +127,7 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
   - Gmail đã có quyền trên `01_LamViec_NhanSu`, thư mục cha, hay thư mục bàn khác;
   - ngăn trùng tên hay tên gần giống.
 
-Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (53 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
+Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (56 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
 `tests/test_drive_chuan_bi.py` gọi bộ kiểm này. Drive giả từ chối mọi hàm nằm ngoài danh sách được dùng.
 
 ## Hai phần quyền tách nhau
