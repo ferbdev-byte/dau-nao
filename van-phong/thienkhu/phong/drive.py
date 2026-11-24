@@ -218,6 +218,7 @@ class TaiLieuDrive(Phong):
         self._bang_ds, self._bang_thu = None, 0.0           # các bàn của lần đọc bảng thành công gần nhất (trước trần drive_chi_ban); lúc thử đọc gần nhất
         self._bang_tt = {'luc': 0, 'ban': [], 'ngoai': 0, 'loi': ''}
         self._bang_ho_ten, self._doc_ho_ten = {}, {}        # {bàn: họ tên} của lần đọc bảng thành công gần nhất (như _bang_ds); của lần đọc đang làm
+        self._som = None                                    # luồng đọc bảng sớm sau khởi động (chỉ đọc bảng, không kéo tệp), xem kiem
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
         # oauth(): (tình trạng, (client_id, client_secret) hay None) của ứng dụng Google riêng cho phần đọc tài liệu: 'dung', 'thieu', 'sai-loai', 'hong',
@@ -856,6 +857,14 @@ class TaiLieuDrive(Phong):
         finally:
             self._keo.release()                 # nhả khoá sau khi kết quả đã ghi xong, để lượt hỏi thăm kế thấy đúng kết quả của lượt kéo này
 
+    def _doc_bang_som(self, rc, cf, now):
+        try:
+            self._dong_bo_bang(rc, cf, now)
+        except Exception:
+            self.bao_loi()
+        finally:
+            self._keo.release()
+
     def kiem(self, truoc, now):
         so, rc = self._doc_so(), self.rclone()
         co = bool(rc) and bool(self.co_remote())
@@ -866,9 +875,16 @@ class TaiLieuDrive(Phong):
         trong_gio = bool(self.lap) and tuple(self.gio_lam[0]) <= hm < tuple(self.gio_lam[1]) and now - (so['lan']['luc'] or 0) >= self.lap
         cf = self.cau_hinh_bang()
         can = bool(so['nguon']) or (bool(cf) and (self._xin_keo or now - self._bang_thu >= BANG_NHIP))     # chưa có nguồn: vẫn đọc bảng, thưa
-        if co and can and (self._xin_keo or den_gio or trong_gio) and self.chay and not self.xong() and self._keo.acquire(blocking=False):
+        keo = co and can and (self._xin_keo or den_gio or trong_gio) and self.chay and not self.xong()
+        if keo and self._som is not None:
+            self._som.join(150)                 # lượt đọc bảng sớm đang giữ khoá kéo: chờ nó xong rồi kéo, không bỏ lượt kéo (người điều hành vừa bấm)
+        if keo and self._keo.acquire(blocking=False):
             self._xin_keo = False
             threading.Thread(target=self._lam_keo, args=(rc, list(so['nguon']), now), daemon=True).start()
+        elif co and cf and self._bang_ds is None and now - self._bang_thu >= 60 and self._keo.acquire(blocking=False):
+            # vừa khởi động, chưa đọc được bảng lần nào: chỉ đọc bảng (không kéo tệp) để có họ tên ngay, không chờ giờ kéo
+            self._som = threading.Thread(target=self._doc_bang_som, args=(rc, cf, now), daemon=True)
+            self._som.start()
         if self._dem is None or self._ngay != nay:
             dich = sorted({self._kho_ng(ng) for ng in so['nguon']})
             hom_nay = os.path.join(self.cu, nay)
