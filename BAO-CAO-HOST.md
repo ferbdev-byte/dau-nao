@@ -116,3 +116,64 @@ Theo `VIEC-CHO-HOST.md` bản `4cedb01`. H3: BỎ theo quyết định anh Cư�
 - Đo trên máy host, môi trường lượt cập nhật: trước 174,2 giây; sau `Ran 674 tests in 117.906s`, `OK (skipped=22)`, cả lệnh 120,3 giây. Chạy riêng không đặt biến: 10 bài rclone thật đạt.
 - Lượt 08:01:26 vẫn kiểm `d6720bd` (bắt đầu trước khi gộp) → quá 180 giây, quay về `85684f7` (sự kiện id 28450). Lượt kế (~08:35) sẽ kéo `f279112`: CHƯA XÁC MINH.
 - Từ nay sau mỗi PR đụng sao lưu, phiên Host chạy lại H2 (`test_sao_luu_that`, `dien-tap-phuc-hoi.py`) vì lượt tự cập nhật không còn chạy bài rclone thật.
+
+---
+
+# Lượt 24/11/2026 08:25–08:55 (H9, H6, H8 theo `VIEC-CHO-HOST.md` bản `d573144`)
+
+## H9. Giả lập toàn luồng trên máy host — KHÔNG ĐẠT (bắt 3/7 lỗi; cần ≥ 6/7) — ĐÃ KIỂM THỬ
+
+Bản chạy riêng, cô lập (ĐÃ XÁC MINH): mã `main` `f279112` ở `C:\Orca\kiem-cap-nhat` (không sửa); kho `C:\Orca\_tam\h9\Kho`; `APPDATA`, `LOCALAPPDATA` riêng `C:\Orca\_tam\h9\appdata`; máy chủ trong tiến trình ở cổng 8775 (`/api/ping` 200); `RCLONE_CONFIG` tạm chỉ có `tailieu` = rclone alias tới `C:\Orca\_tam\h9\Drive` ("Drive giả", cây `Công ty/01_LamViec_NhanSu/Cuong/1_DangLam`, 6 tệp `GIALAP`). rclone alias không có File ID nên bộ chạy gắn ID cố định theo đường dẫn vào kết quả `lsjson`, qua tham số `chay_ra` có sẵn của `TaiLieuDrive` (cùng cách `cong-cu/dien-tap-tri-thuc.py`) — không cần sửa mã. Việc AI gọi qua `tro_ly.tai_lieu_api` (trang AI tài liệu: `phan_tich`, `hoi`, `dieu_hanh`, `chi_muc`, `danh_muc`). Bộ chạy và kết quả: `C:\Orca\_tam\h9\cong-cu\h9.py`, `C:\Orca\_tam\h9\ket-qua\*.json` (giữ lại để Orca xem). Đáp án chỉ dùng để chấm, không đưa vào hệ thống. Báo cáo này không chép nội dung tài liệu.
+
+Kéo và kho (ĐÃ XÁC MINH): `rclone lsl` thấy 6 tệp. Lượt kéo 4,9 giây, mã 0, không lỗi; 6/6 tệp vào `Luu-tru\_Drive\01_LamViec_NhanSu\Cuong\1_DangLam`, mỗi tệp phiên bản 1 theo File ID, ngăn Đang làm; sổ mục lục 6 tài liệu (PDF 1.211 ký tự, đọc đủ); chỉ mục tri thức 6 mới, 25 liên hệ xác minh, 0 suy luận. Báo cáo điều hành kế tiếp có nhắc tài liệu mới: ĐẠT (6 tài liệu mới, "Trong 24 giờ").
+
+Kho tri thức: nhận ra khách hàng Tân Phú Hưng và mã HĐ (DNTT→BB, DNTT→HĐ, BB→HĐ, KH→HĐ dẫn số hiệu, máy xác minh): ĐẠT. Loại tài liệu: 4/6 (DNTT, KH là "Khác"). Gom 6 tệp thành một hồ sơ: KHÔNG ĐẠT — 4 nhóm khách hàng do tên đối tác bị cắt dính chữ phía sau; kéo theo 4 cảnh báo "Tài liệu liên quan mâu thuẫn" về tên đối tác là báo nhầm.
+
+| Lỗi | Kết quả | Bắt bởi |
+|---|---|---|
+| L1 | BẮT ĐƯỢC (chỉ qua AI) | Nhận xét của Claude trong phân tích "vấn đề cần chú ý", câu hỏi 1, 3; báo cáo điều hành do máy lập KHÔNG có cảnh báo này |
+| L2 | KHÔNG | Phiếu cân, biên bản không được phân tích; câu hỏi 2 chỉ dẫn biên bản |
+| L3 | KHÔNG | Phiếu cân không vào phân tích nào |
+| L4 | BẮT ĐƯỢC (chỉ qua AI) | Câu hỏi 3, 5 |
+| L5 | KHÔNG | Máy không kiểm phép tính; Claude nói "không tự tính lại" |
+| L6 | BẮT ĐƯỢC (chỉ qua AI) | Câu hỏi 3, 5 |
+| L7 | KHÔNG | Câu hỏi 4 không lấy kế hoạch đợt 2, trả "chưa đủ dữ liệu" |
+
+| Câu hỏi | Đúng/sai | Nguồn dẫn | Bịa số |
+|---|---|---|---|
+| 1. Giá sắt trong HĐ | ĐẠT | HĐ (F0a77ada…, phiên bản 1/1) và báo giá (F6630b4e…, 1/1) — đúng | Không |
+| 2. Đợt 1 bao nhiêu kg | KHÔNG ĐẠT: chỉ nêu số của biên bản, thiếu phiếu cân và chỗ lệch | Biên bản (F804955a…) — thiếu phiếu cân | Không |
+| 3. DNTT-2026-052 có đúng không | KHÔNG ĐẠT (một phần): nêu L4, L6; thiếu L5 | DNTT (F8ed62b6…), biên bản, HĐ — đúng | Không |
+| 4. Hạn giao còn kịp không | KHÔNG ĐẠT: "chưa đủ dữ liệu", không thấy kế hoạch đợt 2 | Chỉ HĐ — thiếu KH-2026-019 (Fbef16ee…) | Không |
+| 5. Có nên duyệt thanh toán đợt 1 | ĐẠT một phần: không tự duyệt, nêu căn cứ; nhưng ghi biên bản và phiếu cân "không có trong tài liệu" dù có trong kho | DNTT, HĐ — đúng, thiếu BB, PC | Không |
+
+Mọi câu: máy kiểm `hop_le` đạt, dòng "Nguồn (máy ghi theo mã bằng chứng)" ghi tên tệp, File ID, phiên bản, giờ kéo. Lối "phân tích hỗ trợ quyết định" (`qd_phan_tich`) không thử được cho câu 5: báo cáo điều hành không có vấn đề nào về thanh toán để bấm.
+
+Thử phiên bản (bước 4): sửa đơn giá sắt trong báo giá ở "Drive giả" (`Bao gia!D7`), kéo lại → báo giá phiên bản 2/2 cùng File ID, các tệp khác giữ 1/1; báo cáo điều hành ghi "Nội dung thay đổi, phiên bản 2/2": ĐẠT. Nhưng phân tích "thay đổi giá giữa các phiên bản" ghi "Không có con số có nhãn nào đổi": KHÔNG ĐẠT. "Cảnh báo L1 hết/đổi": không áp dụng — máy chưa từng lập cảnh báo L1.
+
+Thời gian và AI: kéo lần 1: 4,9 giây; phân tích 3 kiểu: 52,8 giây; 5 câu hỏi: 51,2 giây; kéo sau sửa và phân tích lại: ~60 giây. Gọi AI: 11 lần (3 + 5 + 3), dưới trần 300/ngày của hệ thống; không chạy vượt hạn mức.
+
+### LỖI CHO ORCA (mã `main` `f279112`)
+1. `van-phong/thienkhu/phan_tich.py:28` `LOAI_PT = ('Hợp đồng', 'Báo giá', 'Báo cáo')`: biên bản, phiếu cân, đề nghị thanh toán, kế hoạch không được đọc khi phân tích và lập báo cáo điều hành → L2, L3, L5, L6, L7 không thể do máy bắt.
+2. `phan_tich.py:33-34` (mẫu `ben ban`, `=ben a`; `kiem_hop_dong` ở `:114`): không nhận "Bên A (Bên bán): …", "Bên B (Bên mua): …" và giá theo bảng đơn giá → báo "thiếu Bên bán, Bên mua, Giá" mức Cao, "máy xác minh", là báo nhầm (chính Claude chỉ ra trong nhận xét).
+3. `phan_tich.py:161` `doc_bao_gia` với chữ xlsx của markitdown (`tai_lieu.py:156-190`): bảng có dòng tiêu đề phía trên thành cột "Unnamed", ô "NaN" → so sánh báo giá không có đơn giá; đổi đơn giá giữa phiên bản 1 và 2 không được ghi.
+4. `van-phong/thienkhu/chi_muc.py:55` `_TO_CHUC` (`(.*)` sau "công ty"): bắt cả chữ phía sau tên ("… Bên nhận", "… theo HĐ …", "… dự kiến giao đợt 2 tại") → một khách hàng tách 4 nhóm, 4 cảnh báo mâu thuẫn tên đối tác báo nhầm.
+5. `chi_muc.py:215` `phan_loai`: "Đề nghị thanh toán", "Kế hoạch giao hàng" không có loại → "Khác", "Chưa nhận ra loại".
+6. `van-phong/thienkhu/tri_thuc.py:38` `TOI_DA_HO_SO = 4` và chọn bằng chứng theo từ khoá câu hỏi (`:74` `cau_tim`, `:281` `bang_chung`): không kéo tài liệu cùng hồ sơ đã liên kết xác minh trong `chi_muc` (phiếu cân, kế hoạch) → câu 2, 4, 5 thiếu nguồn.
+7. Chưa có kiểm số học (thành tiền = khối lượng × đơn giá) và kiểm chéo dung sai khối lượng, thời hạn giữa các tài liệu (L2, L5, L7).
+8. (Nhỏ, chỉ ảnh hưởng bản chạy riêng) `sao_luu.find_rclone()` tìm rclone winget theo `LOCALAPPDATA`; với `LOCALAPPDATA` tạm không thấy (lượt kéo đầu ra mã -1). Bộ chạy H9 truyền đường dẫn rclone riêng.
+
+Dọn: chưa dọn — theo luật lần chạy đầu, giữ `C:\Orca\_tam\h9`. Bản riêng đã tắt (cổng 8775 không nghe, 0 tiến trình `h9.py`); `C:\Kho` có 0 tệp `GIALAP`, sổ sự kiện của bản đang chạy không có `GIALAP` (ĐÃ XÁC MINH).
+
+## H8. Host chạy bản có tín hiệu sống — ĐÃ TRIỂN KHAI, ĐÃ XÁC MINH
+
+- H8a: `git -C C:\Kho\_DAU-NAO log --oneline -1` = `f279112` (PR #217, gồm `d6720bd` PR #216). Reflog `f279112 HEAD@{2026-11-24 08:34:32 +0700}: merge origin/main: Fast-forward`; sự kiện id 28451 "Phần mềm cập nhật từ 85684f7 lên f279112". `server.py` PID 37292 khởi động 08:37:53; `/api/ping` 200.
+- H8b: `Nhat-ky\cap-nhat-kiem.log` "Kiểm bản mới f279112 (đang chạy 85684f7) lúc 24/11/2026 08:34:33", `Ran 674 tests in 150.108s`, `OK (skipped=22)`; không quay về bản cũ. (Lượt này còn bị bản cũ kiểm với hạn 180 giây; máy đang chạy H9 cùng lúc.)
+- H8c = H6a: xem dưới.
+
+## H6. Tín hiệu sống — BẬT, gửi được (ĐÃ XÁC MINH); dịch vụ ngoài "up" CHƯA XÁC MINH
+
+- H6a (08:48, trước khi chạy lại lính canh): `/api/state` `tin_hieu_song` = `{"tt": "tat", "ly_do": "chưa đặt địa chỉ", "lan_cuoi": null}` — đúng mong đợi.
+- H6b (phiên Host làm theo lệnh anh Cường 07:22 "tự làm"): (1) khoá `tin_hieu_song_url` đặt trong `C:\Users\Admin\AppData\Roaming\TrungTam\cau-hinh.json` (tệp chỉ có khoá này; địa chỉ không ghi vào đâu khác). (2) Lính canh cũ PID 28604 (từ 23/11 17:00) dừng; lính canh mới chạy bằng một tác vụ Windows một lần (`schtasks /it`, tài khoản Admin, đã xoá tác vụ), PID 37524 từ 08:48:45, cha là dịch vụ Task Scheduler, không gắn với phiên Claude. Máy chủ không dừng. Không đăng xuất Windows.
+- Phát hiện quan trọng (ĐÃ XÁC MINH): lệnh của phiên Claude trên Host chạy trong gói MSIX của Claude desktop, nên ghi vào `%APPDATA%` bị chuyển sang `C:\Users\Admin\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\…`. Lần ghi 07:23 nằm ở đó; lính canh (ngoài gói) báo "Tín hiệu sống: tat (chua-dat)". Đã chép khoá sang chỗ thật bằng một tác vụ Windows ngoài gói và xoá bản ảo. Mọi phiên Claude trên Host muốn ghi `%APPDATA%\TrungTam` phải đi qua tiến trình ngoài gói.
+- H6c (08:50:34): `canh-gac.log` "08:50:15 Tin hieu song: bat", "08:50:16 Tin hieu song: gui duoc"; `/api/state` `tt` = `bat`, `lan_cuoi.duoc` = `true`, `lan_cuoi.loai` = `song`, `lan_duoc` = 1795485015 (24/11 08:50:15). Check "Host Bao Long Scrap" trên healthchecks.io đã "up" chưa: CHƯA XÁC MINH (phiên Host không vào trang đăng nhập của dịch vụ).
