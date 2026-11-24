@@ -1981,7 +1981,7 @@ bai('Bản 7 ca 30 (QĐ-31, R3): Dấu cap lưu Gmail dạng ô B; xoá ô Gmail
 const C3_CHUA_RO = 'chưa rõ họ và tên người giữ Gmail: script không tự điền Gmail cho dòng nào';
 
 bai('Bản 7 ADV-04 (review-pr2-gl1-v1 P1): dòng chưa có họ tên lúc Gmail gõ tay ở cột B; nghỉ việc đúng hướng dẫn; dùng lại dòng cho người mới ' +
-  '(họ tên khác): chiều đóng KHÔNG tự hết, sổ không ghi Gmail đã thu hồi, người mới trùng họ tên người cũ không được điền, không được cấp', () => {
+  '(họ tên khác): chiều đóng KHÔNG tự hết, sổ ghi "?" cho Gmail đã thu hồi, người mới trùng họ tên người cũ không được điền, không được cấp', () => {
   const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
   m.th = m.bang.getSheetByName('Thu hồi');
   bat6(m, 0);
@@ -1997,7 +1997,10 @@ bai('Bản 7 ADV-04 (review-pr2-gl1-v1 P1): dòng chưa có họ tên lúc Gmail
   dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
   for (let i = 0; i < 4; i++) chay(m, 0);
   assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'cuối: ' + m.cd.lay(3, 3));
-  assert.ok(!String(m.cd.lay(5, 2)).includes('ancanhan@gmail.com'), 'sổ: ' + m.cd.lay(5, 2));
+  // review-pr2-gl1-v2: luật chặt QĐ-28 ghi "?" cho Gmail thấy ở cột B của dòng chưa có họ tên, thay vì bỏ trống Gmail đó trong sổ
+  let soE = [];
+  try { soE = JSON.parse(m.cd.lay(5, 2)).so['ancanhan@gmail.com'] || []; } catch (e) { soE = []; }   // B5 trống hay không có E: rỗng
+  assert.ok(soE.includes('?'), 'sổ: ' + m.cd.lay(5, 2));
   assert.strictEqual(m.t.lay(3, 2), '');
   assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
   xuat('adv04-dung-lai', m);
@@ -2038,7 +2041,72 @@ bai('Bản 7 ADV-06b (review-pr2-gl1-v1 N1): sổ có cặp của dòng người
   for (let i = 0; i < 4; i++) chay(m, 0);
   assert.strictEqual(m.t.lay(4, 2), '');
   assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), []);
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'C3: ' + m.cd.lay(3, 3));
   xuat('adv06b-xoa-b5', m);
+});
+
+// ---------- bản 7 sửa theo review-pr2-gl1-v2 (P1 = S1''): Gmail từng thấy ở cột B của dòng chưa có họ tên thì sổ có "?" và chiều đóng ----------
+bai('Bản 7 R2-01 (review-pr2-gl1-v2 P1): dòng chưa có họ tên khi bản 6 thấy Gmail ở cột B; nhập họ tên NGƯỜI MỚI khi ô Gmail còn Gmail người cũ, ' +
+  'một lượt, rồi nghỉ việc đúng hướng dẫn: chiều đóng, sổ có "?", người mới trùng họ tên người cũ không được điền, không được cấp', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');                          // người điều hành chưa nhập họ tên
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 7, 'Lê Văn Bình');                                         // bàn giao: nhập họ tên người mới trước, Gmail người cũ còn ở cột B
+  chay(m, 0);
+  m.t.dat(2, 2, '');                                                    // rồi nghỉ việc: xoá ô Gmail, ghi và giữ dòng Thu hồi
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(3, 2), '', 'LỖ: tự điền Gmail chuẩn của người đã nghỉ cho bàn người mới');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], 'LỖ: cấp Gmail chuẩn của người đã nghỉ cho bàn người mới');
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'cuối: ' + m.cd.lay(3, 3));
+  let soE = [];
+  try { soE = JSON.parse(m.cd.lay(5, 2)).so['ancanhan@gmail.com'] || []; } catch (e) { soE = []; }
+  assert.ok(soE.includes('?'), 'sổ: ' + m.cd.lay(5, 2));
+  xuat('r2-01-ban-giao', m);
+});
+
+bai('Bản 7 R2-01b (review-pr2-gl1-v2 P1): như R2-01 nhưng lượt bàn giao chạy khi tự động TẮT; bật tự động sau: chiều đóng, không điền, không cấp', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  m.cd.dat(1, 2, false); m.cd.dat(2, 2, 0); m.cd.dat(3, 2, 6);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, '');
+  chay(m, 0);
+  m.t.dat(2, 7, 'Lê Văn Bình');
+  chay(m, 0);
+  m.t.dat(2, 2, '');
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  m.cd.dat(1, 2, true);
+  chay(m, 0);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(3, 2), '', 'LỖ (tự động tắt lúc bàn giao)');
+  assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], 'LỖ (tự động tắt lúc bàn giao)');
+  assert.ok(m.cd.lay(3, 3).includes(C3_CHUA_RO), 'cuối: ' + m.cd.lay(3, 3));
+  xuat('r2-01b-tu-dong-tat', m);
+});
+
+bai('Bản 7 R2-01e (GIỚI HẠN đã ghi trong tài liệu, không phải hành vi mong muốn): họ tên người kế nhiệm đã ở dòng TRƯỚC lượt đầu bản 6, ' +
+  'Gmail người cũ còn ở cột B; nghỉ việc đúng hướng dẫn: sổ coi người kế nhiệm là người giữ, không chiều đóng, người mới trùng họ tên người cũ được tự điền', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; });
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, 'Lê Văn Bình');               // lượt đầu bản 6 đã thấy Gmail An cùng họ tên Bình
+  chay(m, 0); chay(m, 0);
+  m.t.dat(2, 2, '');
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  chay(m, 0);
+  dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  let soE = [];
+  try { soE = JSON.parse(m.cd.lay(5, 2)).so['ancanhan@gmail.com'] || []; } catch (e) { soE = []; }
+  assert.deepStrictEqual(soE, ['blslevanbinh@gmail.com'], 'sổ: ' + m.cd.lay(5, 2));
+  assert.ok(!m.cd.lay(3, 3).includes(C3_CHUA_RO), 'C3: ' + m.cd.lay(3, 3));
+  assert.strictEqual(m.t.lay(3, 2), X_AN);
+  xuat('r2-01e-gioi-han', m);
 });
 
 // ---------- tĩnh ----------
