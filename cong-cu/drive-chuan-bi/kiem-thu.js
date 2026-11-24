@@ -133,7 +133,11 @@ class DriveGia {
       getFolders: () => lap(d.con(m.id, 'thu').map(x => d.boc(x))),
       getFilesByName: (t) => lap(d.con(m.id, 'tep').filter(x => x.ten === t).map(x => d.boc(x))),
       createFolder: (t) => { d.ghi.push(['tao', m.id, t]); return d.boc(d.muc.get(d.thuMuc(t, m.id))); },
-      getAccess: (e) => d.quyenCua(m, e),
+      // hongQuyen: Gmail mà Google ném lỗi khi đọc quyền (ca 28, 29); tập rỗng hay không có thì như cũ
+      getAccess: (e) => {
+        if (d.hongQuyen && d.hongQuyen.has(String(e).toLowerCase())) throw new Error('Drive giả: không đọc được quyền của ' + e);
+        return d.quyenCua(m, e);
+      },
       addEditor: (e) => {
         d.thuCap++;
         if (d.khongCoTaiKhoan.has(e)) throw new Error('Invalid argument: ' + e);
@@ -1445,7 +1449,8 @@ bai('Bản 6 ca 1-3, 5-8: NhanvienA (họ tên, thư mục đủ ngăn, ô mã v
   assert.deepStrictEqual(d.ghi, [['quyen', 'id-nhanviena', X_SEP]]);
   assert.ok(tt(m, 3).startsWith('ĐÃ LÀM: đã cấp quyền Người chỉnh sửa cho ' + X_SEP + ' trên NhanvienA.') &&
     tt(m, 3).includes(' Gmail: ' + X_SEP + ' đã có quyền Người chỉnh sửa trên NhanvienA.') && !tt(m, 3).includes('không theo dạng'), tt(m, 3));
-  assert.deepStrictEqual(dauNs(m, 3).cap, ['blsnguyenvanmau@gmail.com']);
+  // bản 7 (QĐ-31, R3): cap lưu Gmail dạng ô B, không còn dạng rút gọn; chỉ nhận đúng một dạng nên chặt như cũ
+  assert.deepStrictEqual(dauNs(m, 3).cap, [X_SEP]);
   xuat('ca8-da-cap', m);
   chay(m, 10);
   assert.ok(tt(m, 3).startsWith('ĐỦ: NhanvienA (id-nhanviena)'), tt(m, 3));
@@ -1606,7 +1611,8 @@ bai('Bản 6 ca 12, 13, 17: không tự điền Gmail đang ở trang Thu hồi 
   assert.ok(tt(m3, 3).startsWith('ĐỦ: ') && tt(m3, 3).includes(' Gmail: không tự điền: dòng này đã từng cấp quyền cho ' + X_SEP +
     ' rồi bị xoá Gmail (coi như thu hồi); gõ Gmail tay nếu muốn cấp lại'), tt(m3, 3));
   assert.strictEqual(m3.d.ghi.length, 1, 'không gỡ, không cấp lại');
-  assert.deepStrictEqual(dauNs(m3, 3).cap, ['blsnguyenvanmau@gmail.com']);
+  // bản 7 (QĐ-31, R3): cap lưu Gmail dạng ô B, không còn dạng rút gọn; chỉ nhận đúng một dạng nên chặt như cũ
+  assert.deepStrictEqual(dauNs(m3, 3).cap, [X_SEP]);
 });
 
 bai('Bản 6 ca 14, 15: trùng họ tên thì chỉ dòng trên được tự điền; Gmail chuẩn trùng Gmail gõ tay ở dòng khác thì không điền; họ tên không ' +
@@ -1741,6 +1747,234 @@ bai('Bản 6 ca 22 (P2, A2): người đã nghỉ được cấp rồi thu hồi
   assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'quyen' && (banB.includes(g[1]) || g[1] !== banA)), []);
   assert.strictEqual(d.ghi.filter(g => g[0] === 'quyen').length, 1, 'không cấp lại');
   assert.ok(tt(m, 4).includes('không tự điền: ' + X_AN + ' đang ở trang Thu hồi; gõ Gmail tay nếu muốn cấp lại'), tt(m, 4));
+});
+
+// ---------- bản 7: Gmail chuẩn của người giữ Gmail đã thu hồi (spec 018 bản 7, contracts/apps-script-v6.md mục 9) ----------
+const X_AN = 'bls.nguyenvanan@gmail.com', TAY_AN = 'an.canhan@gmail.com', HT_AN = 'Nguyễn Văn An';
+const NHAN_SO = 'Sổ người giữ Gmail (máy dùng, đừng sửa)';
+function capCho(d) { return d.ghi.filter(g => g[0] === 'quyen').map(g => g[2]); }
+
+bai('Bản 7 ca 23 (REV3-1, US3 13a): Gmail gõ tay có quyền từ trước (bản 5 hay chia sẻ tay); nghỉ việc đúng hướng dẫn (xoá ô Gmail, ghi và giữ dòng ' +
+  'Thu hồi cho Gmail đó), giữ họ tên: không tự điền, không cấp Gmail chuẩn của người đã nghỉ (chờ 0 và 10)', () => {
+  for (const cho of [0, 10]) {
+    const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+    m.th = m.bang.getSheetByName('Thu hồi');
+    bat6(m, cho);
+    dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, HT_AN);
+    for (let i = 0; i < 3; i++) chay(m, cho);
+    m.t.dat(2, 2, '');
+    dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+    for (let i = 0; i < 6; i++) chay(m, cho);
+    assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + TAY_AN + ' trên Cuong'), 'chờ ' + cho + ': ' + ttTh(m));
+    assert.strictEqual(m.t.lay(2, 2), '', 'chờ ' + cho);
+    assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], 'chờ ' + cho);
+    assert.ok(tt(m, 2).startsWith('ĐỦ: ') && tt(m, 2).includes(' Gmail: không tự điền'), 'chờ ' + cho + ': ' + tt(m, 2));
+    xuat('ca23-rev3-1-cho' + cho, m);
+  }
+});
+
+bai('Bản 7 ca 24 (REV3-7, US3 13b): người nghỉ ở BanA dùng Gmail gõ tay do bản 6 cấp; nghỉ việc chỉ xoá dòng Nhân sự, ghi và giữ dòng Thu hồi cho ' +
+  'Gmail đó (không có dòng Thu hồi cho Gmail chuẩn); người mới "Nguyen Van An" ở BanB: không tự điền, không cấp, báo người giữ', () => {
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'BanA', TAY_AN, '', HT_AN);
+  chay(m, 0); chay(m, 0);
+  assert.deepStrictEqual(capCho(d), [TAY_AN]);
+  for (let c = 1; c <= 7; c++) m.t.dat(3, c, '');                       // nghỉ việc: chỉ xoá dòng Nhân sự cũ
+  dongTh(m, 'BanA', TAY_AN, TAY_AN);
+  chay(m, 0);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + TAY_AN + ' trên BanA'), ttTh(m));
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.strictEqual(m.t.lay(4, 2), '');
+  assert.deepStrictEqual(capCho(d), [TAY_AN], 'không lệnh cấp nào cho ' + X_AN);
+  assert.ok(tt(m, 4).startsWith('ĐỦ: BanB') && tt(m, 4).includes(' Gmail: không tự điền: ' + X_AN + ' là Gmail chuẩn của người giữ ' + TAY_AN +
+    ' đang ở trang Thu hồi; gõ Gmail tay nếu muốn cấp'), tt(m, 4));
+  xuat('ca24-rev3-7', m);
+});
+
+bai('Bản 7 ca 25 (QĐ-10 b, FR-017e): Gmail ô B đã có quyền Người chỉnh sửa hay Chủ sở hữu trên thư mục bàn từ trước: một lượt tự động tắt, hay B3 = 5, ' +
+  'là Dấu có cap đúng dạng ô B; Drive không có lệnh ghi nào', () => {
+  for (const q of ['EDIT', 'OWNER']) {
+    for (const cai of [[false, 0, 6], [true, 0, 5]]) {
+      const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = q; }), d = m.d;
+      m.cd.dat(1, 2, cai[0]); m.cd.dat(2, 2, cai[1]); m.cd.dat(3, 2, cai[2]);
+      dongNs(m, 2, 'Cuong', TAY_AN, ID_CUONG, HT_AN);
+      chay(m, 0);
+      assert.deepStrictEqual(dauNs(m, 2).cap, [TAY_AN], q + ' ' + JSON.stringify(cai));
+      assert.deepStrictEqual(d.ghi, [], q + ' ' + JSON.stringify(cai));
+    }
+  }
+});
+
+bai('Bản 7 ca 26 (QĐ-29, FR-017g, US3 13c): dòng Nhân sự có Gmail bị xoá trước lượt đầu bản 6, chỉ còn dòng Thu hồi cho Gmail đó: chưa rõ người giữ ' +
+  'nên không dòng nào được tự điền; dòng Gmail gõ tay vẫn được cấp; dòng Thu hồi và C3 nói chưa rõ người giữ', () => {
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[TAY_AN] = 'EDIT'; }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongTh(m, 'Cuong', TAY_AN, TAY_AN);
+  dongNs(m, 3, 'BanA', '', '', 'Nguyen Van An');
+  dongNs(m, 4, 'BanB', '', '', 'Trần Thị Bích');
+  dongNs(m, 5, 'NhanvienA', 'go.tay@gmail.com', 'id-nhanviena', 'Lê Văn Tay');
+  chay(m, 0);
+  const sTh = ttTh(m);
+  chay(m, 10); chay(m, 10);
+  for (const h of [3, 4]) {
+    assert.strictEqual(m.t.lay(h, 2), '', 'dòng ' + h);
+    assert.ok(tt(m, h).includes(' Gmail: không tự điền: trang Thu hồi dòng 2 có ' + TAY_AN + ' chưa rõ họ và tên người giữ; gõ Gmail tay'), tt(m, h));
+  }
+  assert.deepStrictEqual(capCho(d), ['go.tay@gmail.com']);
+  assert.ok(sTh.startsWith('ĐÃ THU HỒI') && sTh.includes('Lưu ý: ') &&
+    sTh.includes('chưa rõ họ và tên người giữ Gmail này: script không tự điền Gmail cho dòng nào'), sTh);
+  assert.ok(m.cd.lay(3, 3).includes('Trang Thu hồi có dòng 2 chưa rõ họ và tên người giữ Gmail: script không tự điền Gmail cho dòng nào; gõ Gmail tay.'),
+    m.cd.lay(3, 3));
+});
+
+bai('Bản 7 ca 27 (QĐ-28, QĐ-29, analyze-gl1 F1): ô A5:B5 trang Cài đặt có chữ khác: không bị ghi đè; sổ không dùng được nên mọi dòng Thu hồi chưa rõ ' +
+  'người giữ, kể cả dòng có người giữ ở trang Nhân sự hiện tại; không dòng nào được tự điền; C3 nói sổ sai mẫu', () => {
+  const E1 = 'binh.cu@gmail.com';
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  m.cd.dat(5, 1, 'Ghi chú của anh'); m.cd.dat(5, 2, 'đừng đụng');
+  bat6(m, 0);
+  dongTh(m, 'NhanvienA', E1, E1);
+  dongNs(m, 3, 'NhanvienA', '', 'id-nhanviena', 'Lê Văn Bình');           // dòng dùng lại: họ tên mới, Dấu còn cap của Gmail cũ E1
+  m.t.dat(3, 6, JSON.stringify({ fp: 'cu', luc: 0, cap: [E1] }));
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  for (let i = 0; i < 4; i++) chay(m, 0);
+  assert.deepStrictEqual([m.cd.lay(5, 1), m.cd.lay(5, 2)], ['Ghi chú của anh', 'đừng đụng']);
+  assert.deepStrictEqual([m.t.lay(3, 2), m.t.lay(4, 2)], ['', '']);
+  assert.deepStrictEqual(capCho(d), []);
+  assert.ok(tt(m, 4).includes(' Gmail: không tự điền: trang Thu hồi dòng 2 có ' + E1 + ' chưa rõ họ và tên người giữ; gõ Gmail tay'), tt(m, 4));
+  assert.ok(m.cd.lay(3, 3).includes('Ô A5:B5 trang Cài đặt có chữ khác; sổ người giữ Gmail không dùng được.'), m.cd.lay(3, 3));
+});
+
+bai('Bản 7 ca 31 (QĐ-28, QĐ-29; analyze-gl1 E1, C1): Gmail tự điền đang chờ cấp (chờ 10); người giữ Gmail vừa thu hồi có cùng Gmail chuẩn, hay trang ' +
+  'Thu hồi có dòng chưa rõ, hay trang Thu hồi không đọc được: không cấp quyền cho Gmail tự điền đó', () => {
+  for (const kieu of ['nguoi-giu', 'chua-ro', 'doi-tieu-de']) {
+    const m = caiV6(), d = m.d;
+    m.th = m.bang.getSheetByName('Thu hồi');
+    bat6(m, 10);
+    dongNs(m, 3, 'BanB', '', '', 'Nguyen Van An');                     // dòng trên: được tự điền (QĐ-18)
+    dongNs(m, 4, 'BanA', TAY_AN, '', HT_AN);
+    chay(m, 0); chay(m, 10);
+    assert.strictEqual(m.t.lay(3, 2), X_AN, kieu);
+    assert.deepStrictEqual(capCho(d), [TAY_AN], kieu);
+    if (kieu === 'nguoi-giu') {
+      for (let c = 1; c <= 7; c++) m.t.dat(4, c, '');
+      dongTh(m, 'BanA', TAY_AN, TAY_AN);
+    } else if (kieu === 'chua-ro') {
+      dongTh(m, 'Cuong', 'la.ai@gmail.com', 'la.ai@gmail.com');
+    } else {
+      m.th.dat(1, 1, 'Cột khác');
+    }
+    for (let i = 0; i < 4; i++) chay(m, 10);
+    assert.deepStrictEqual(capCho(d).filter(e => e.toLowerCase() === X_AN), [], kieu);
+    const lyDo = kieu === 'nguoi-giu' ? 'của người giữ ' + TAY_AN + ' đang ở trang Thu hồi' :
+      kieu === 'chua-ro' ? 'trang Thu hồi dòng 2 có la.ai@gmail.com chưa rõ họ và tên người giữ' : 'không đọc được trang Thu hồi';
+    assert.ok(tt(m, 3).includes(' Gmail: không cấp quyền: ' + X_AN + ' là Gmail tự điền mà ') && tt(m, 3).includes(lyDo) &&
+      tt(m, 3).includes('gõ Gmail khác vào cột B nếu muốn cấp'), kieu + ': ' + tt(m, 3));
+  }
+});
+
+bai('Bản 7 (QĐ-28, analyze-gl1 E2): dòng đổi họ tên thì sổ giữ cả hai cặp người giữ; thu hồi Gmail đó thì Gmail chuẩn của cả hai họ tên đều không ' +
+  'được tự điền ở dòng khác', () => {
+  const E = 'nv.cu@gmail.com', XA = 'bls.levananh@gmail.com', XB = 'bls.tranvanbao@gmail.com';
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'NhanvienA', E, 'id-nhanviena', 'Lê Văn Anh');
+  chay(m, 0);
+  m.t.dat(3, 7, 'Trần Văn Bảo');
+  chay(m, 0);
+  assert.deepStrictEqual(JSON.parse(m.cd.lay(5, 2)).so['nvcu@gmail.com'].slice().sort(), ['blslevananh@gmail.com', 'blstranvanbao@gmail.com']);
+  for (let c = 1; c <= 7; c++) m.t.dat(3, c, '');
+  dongTh(m, 'NhanvienA', E, E);
+  dongNs(m, 4, 'BanA', '', '', 'Lê Văn Anh');
+  dongNs(m, 5, 'BanB', '', '', 'Trần Văn Bảo');
+  for (let i = 0; i < 3; i++) chay(m, 0);
+  for (const [h, x] of [[4, XA], [5, XB]]) {
+    assert.strictEqual(m.t.lay(h, 2), '', x);
+    assert.ok(tt(m, h).includes(' Gmail: không tự điền: ' + x + ' là Gmail chuẩn của người giữ ' + E + ' đang ở trang Thu hồi'), tt(m, h));
+  }
+  assert.deepStrictEqual(capCho(d), [E]);
+});
+
+bai('Bản 7 (QĐ-28, data-model 8a): sau một lượt có dòng người giữ (kể cả khi tự động tắt), A5 là nhãn cố định, B5 là JSON {v:1, so} theo Gmail ' +
+  'rút gọn; dòng 4 trống; Drive không có lệnh ghi', () => {
+  const m = caiV6();
+  dongNs(m, 3, 'NhanvienA', TAY_AN, 'id-nhanviena', HT_AN);
+  chay(m, 0);
+  assert.strictEqual(m.cd.lay(5, 1), NHAN_SO);
+  assert.deepStrictEqual(JSON.parse(m.cd.lay(5, 2)), { v: 1, so: { 'ancanhan@gmail.com': ['blsnguyenvanan@gmail.com'] } });
+  assert.deepStrictEqual([m.cd.lay(4, 1), m.cd.lay(4, 2), m.cd.lay(4, 3)], ['', '', '']);
+  const b5 = m.cd.lay(5, 2);
+  chay(m, 10);
+  assert.strictEqual(m.cd.lay(5, 2), b5, 'không đổi thì giữ nguyên');
+  assert.deepStrictEqual(m.d.ghi, []);
+});
+
+bai('Bản 7 ca 28 (QĐ-30, R5, US3 13e): Google lỗi khi đọc quyền của Gmail ở một dòng Nhân sự: chỉ dòng đó báo LỖI GMAIL (vẫn ĐỦ), không cấp; dòng ' +
+  'khác vẫn được tự điền rồi cấp, trang Thu hồi vẫn thu hồi, Lúc kiểm mọi dòng đổi', () => {
+  const HONG = 'loi.quyen@gmail.com';
+  const m = caiV6(x => { x.muc.get(ID_CUONG).quyen[NGHI] = 'EDIT'; x.hongQuyen = new Set([HONG]); }), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  // người giữ của NGHI có sẵn trong sổ (không từ cột B), để dòng Thu hồi không bị chiều đóng
+  m.cd.dat(5, 1, NHAN_SO); m.cd.dat(5, 2, JSON.stringify({ v: 1, so: { 'nghiviec@gmail.com': ['blsnguoicu@gmail.com'] } }));
+  bat6(m, 0);
+  dongNs(m, 2, 'Cuong', '', ID_CUONG, HT_CUONG);
+  dongNs(m, 3, 'NhanvienA', HONG, 'id-nhanviena', 'Lê Văn Lỗi');
+  dongTh(m, 'Cuong', NGHI, NGHI);
+  chay(m, 0);
+  for (const h of [2, 3]) assert.strictEqual(m.t.lay(h, 5).getTime(), m.gio.bay, 'Lúc kiểm dòng ' + h);
+  assert.strictEqual(m.th.lay(2, 5).getTime(), m.gio.bay, 'Lúc kiểm dòng Thu hồi');
+  assert.strictEqual(m.t.lay(2, 2), X_CUONG);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m));
+  chay(m, 0);
+  for (const h of [2, 3]) assert.strictEqual(m.t.lay(h, 5).getTime(), m.gio.bay, 'Lúc kiểm dòng ' + h);
+  assert.ok(tt(m, 3).startsWith('ĐỦ: NhanvienA (id-nhanviena)') &&
+    tt(m, 3).includes(' Gmail: LỖI GMAIL: không đọc được quyền của ' + HONG + ' trên Drive. Lời Google: '), tt(m, 3));
+  assert.deepStrictEqual(capCho(d), [X_CUONG]);
+});
+
+bai('Bản 7 ca 29 (QĐ-30, R5): Google lỗi khi đọc quyền của Gmail ở một dòng Thu hồi: chỉ dòng đó LỖI, dòng Thu hồi khác vẫn thu hồi', () => {
+  const HONG = 'loi.quyen@gmail.com';
+  const d = giongThat(x => { x.muc.get(ID_CUONG).quyen[NGHI] = 'EDIT'; x.muc.get('id-nhanviena').quyen[HONG] = 'EDIT'; x.hongQuyen = new Set([HONG]); });
+  const m = thuHoiXong(d);
+  batTuDong(m, 0);
+  dongTh(m, 'NhanvienA', HONG, HONG, 2);
+  dongTh(m, 'Cuong', NGHI, NGHI, 3);
+  sau(m, 0);
+  assert.ok(ttTh(m, 2).startsWith('LỖI: Không đọc được Drive cho dòng này: '), ttTh(m, 2));
+  assert.ok(ttTh(m, 3).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m, 3));
+  assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'go'), [['go', ID_CUONG, NGHI]]);
+  assert.strictEqual(d.muc.get('id-nhanviena').quyen[HONG], 'EDIT');
+});
+
+bai('Bản 7 ca 30 (QĐ-31, R3): Dấu cap lưu Gmail dạng ô B; xoá ô Gmail thì câu "đã từng cấp" in đúng Gmail đã cấp; Dấu cũ cap dạng rút gọn vẫn chặn', () => {
+  const m = caiV6(), d = m.d;
+  bat6(m, 0);
+  dongNs(m, 3, 'NhanvienA', TAY_AN, 'id-nhanviena', HT_AN);
+  chay(m, 0);
+  assert.deepStrictEqual(capCho(d), [TAY_AN]);
+  assert.deepStrictEqual(dauNs(m, 3).cap, [TAY_AN]);
+  m.t.dat(3, 2, '');                                                    // không có dòng Thu hồi: câu là khong-dien-da-cap
+  chay(m, 0); chay(m, 10);
+  assert.strictEqual(m.t.lay(3, 2), '');
+  assert.ok(tt(m, 3).includes(' Gmail: không tự điền: dòng này đã từng cấp quyền cho ' + TAY_AN +
+    ' rồi bị xoá Gmail (coi như thu hồi); gõ Gmail tay nếu muốn cấp lại'), tt(m, 3));
+  assert.ok(!tt(m, 3).includes('ancanhan@gmail.com'), tt(m, 3));
+  assert.deepStrictEqual(capCho(d), [TAY_AN]);
+
+  const m2 = caiV6();                                                   // Dấu cũ (bản 6 trước R3): cap dạng rút gọn
+  bat6(m2, 0);
+  dongNs(m2, 3, 'NhanvienA', '', 'id-nhanviena', HT_AN);
+  m2.t.dat(3, 6, JSON.stringify({ fp: 'cu', luc: 0, cap: ['ancanhan@gmail.com'] }));
+  chay(m2, 0); chay(m2, 10);
+  assert.strictEqual(m2.t.lay(3, 2), '');
+  assert.ok(tt(m2, 3).includes(' Gmail: không tự điền: dòng này đã từng cấp quyền cho ancanhan@gmail.com'), tt(m2, 3));
+  assert.deepStrictEqual(capCho(m2.d), []);
 });
 
 // ---------- tĩnh ----------
