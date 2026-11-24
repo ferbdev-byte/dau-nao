@@ -32,8 +32,18 @@ không dấu, chữ thường, `đ` thành `d`. Ví dụ Võ Ngọc Cường dù
 
 1. Ở trang Nhân sự, gõ tiêu đề `Họ và tên` vào ô **G1** (một lần). Script bản 5 chỉ đọc sáu cột đầu nên vẫn chạy như cũ.
 2. Mỗi dòng bàn, gõ họ và tên của nhân sự vào cột G.
-3. Ghi Gmail chuẩn đó vào cột Gmail nhân sự khi nhân sự đã tạo xong Gmail (Bàn Việc chỉ cho họ cách tạo). Thư mục bàn chỉ chia sẻ cho đúng
-   Gmail ghi ở cột này.
+3. Chỉ gõ Gmail chuẩn đó vào cột B (Gmail nhân sự) **sau khi nhân sự báo đã tạo xong Gmail** (Bàn Việc chỉ cho họ cách tạo). Thư mục bàn
+   chỉ chia sẻ cho đúng Gmail ghi ở cột này.
+
+Sau khi gõ Gmail vào cột B, script bản 5 có việc cấp quyền cho dòng đó nên trạng thái rời `ĐỦ`: thành `ĐÃ NHẬN` (chờ khoảng 10 phút
+rồi cấp, tổng cộng khoảng 10-20 phút khi tự động đang bật), `CHỜ (tự động đang tắt)` hay `CHỜ DUYỆT PHIÊN BẢN` (tới khi bật tự động và
+duyệt). Máy chủ chỉ kéo dòng `ĐỦ` hay `ĐÃ LÀM`, nên trong lúc đó bàn tạm vắng khỏi máy chủ: thẻ Tài khoản Google của bàn và thẻ Chuẩn bị máy
+làm việc trên Bàn Việc tạm ẩn, cấp quyền xong (`ĐÃ LÀM`) thì hiện lại. Gõ một Gmail chưa có thật thì Google từ chối cấp quyền, dòng thành
+`LỖI` và máy chủ thôi kéo bàn đó cho tới khi sửa ô Gmail.
+
+Bàn nào thấy thẻ Gmail ngay: chỉ bàn có dòng `ĐỦ` hay `ĐÃ LÀM` có mã thư mục bàn và nằm trong trần `drive_chi_ban` của máy chủ. Trần hiện
+hành: CHƯA XÁC MINH (bằng chứng gần nhất: chỉ Cuong). Dòng chưa có mã thư mục bàn (ví dụ NhanvienA) chưa thấy thẻ: phải chờ Apps Script bản 6
+ghi mã (PR-2) và chờ người điều hành mở trần cho bàn đó (đổi `drive_chi_ban` là việc của người điều hành, máy không tự làm).
 
 Máy chủ đọc cột theo tiêu đề `Họ và tên`, mỗi lần đọc bảng. Chưa có cột hay ô trống thì Bàn Việc báo "Quản trị chưa nhập họ và tên cho bàn
 này", trang điều hành báo ở mục Tài khoản Bàn Việc. Họ và tên quá ngắn để ra Gmail (dưới ba chữ cái sau khi bỏ dấu) hay quá dài thì cả hai
