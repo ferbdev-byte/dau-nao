@@ -14,6 +14,15 @@ const BUT = '<path d="M4 20h4l10-10-4-4L4 16zM13 7l4 4"/>', DONG_HO = '<path d="
 const TRAM = { lam: ['Đang làm', '1_DangLam', BUT], cho: ['Chờ duyệt', '2_ChoDuyet', DONG_HO], xong: ['Đã xong', '3_DaXong', TICH] };
 const MAU = { cho: '#ffb547', lam: '#5ab4ff', xong: '#8adcff', duyet: '#4be19a', ngoai: '#ffb547', mat: '#8593a3' };
 const NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng luật', ngan: 'Nằm ngoài ba ngăn' };
+/* Bàn Việc tự lo Google Drive cho máy này: khoá lo_drive của /api/state (null khi luồng không chạy). Lời trên thẻ lấy nguyên từ Bàn Việc (cau, nhan);
+   trang chỉ chọn cách vẽ và chỉ gửi một trong bốn lệnh, không gửi đường dẫn hay mã nào. */
+const LD_LENH = ['thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc'];
+const LD_TT = { chua: 'Drive: chưa chuẩn bị', dang: 'Drive: đang chuẩn bị', 'chua-thay': 'Drive: chưa thấy thư mục bàn', 'san-sang': 'Drive: sẵn sàng' };
+const LD_DAU = { xong: TICH, dang: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', cho: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', loi: '<path d="M12 6v8M12 18v.010"/>', chua: '<circle cx="12" cy="12" r="4"/>' };
+let ldTruoc = '', ldGon = false;      // tt thấy ở lần hỏi trước; ldGon: vừa thấy chuyển sang Sẵn sàng trong lần mở trang này, giữ một dòng tới khi rời Hôm nay
+const ld = () => (T.lo_drive && typeof T.lo_drive === 'object' ? T.lo_drive : null);
+const noiLam = () => { const d = ld(); return d && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };
+const nutLd = (n, lop) => (n && LD_LENH.includes(n.lenh) ? '<button class="nut' + (lop ? ' ' + lop : '') + '" type="button" data-ld="' + n.lenh + '">' + esc(n.nhan) + '</button>' : '');
 
 let S = {}, T = {}, H = { ho: [], le: [], ke: [], nhac: [], co_drive: false };
 let man = 'nay', ho = '', chon = null, khoaVe = '', nhap = { ten: '', kieu: 'duyet' }, clNc = '';
@@ -40,7 +49,10 @@ async function tai() {
   if ((t.khoa && t.khoa.can) || t.giao_dien !== 'moi') return location.replace('/');      // chưa đăng nhập hay chưa được bật: trang cũ lo
   if (t.ban_moi) return location.replace('/cu');                                         // có bản mới: màn cập nhật nằm ở trang cũ
   S = s; T = t; H = t.ho_so || H;
-  const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, t.nhan, new Date().toDateString()]);
+  const d = ld(), dt = d ? String(d.tt || '') : '';
+  if (dt === 'san-sang' && ldTruoc && ldTruoc !== 'san-sang') ldGon = true; else if (dt !== 'san-sang') ldGon = false;
+  ldTruoc = dt;
+  const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, t.nhan, new Date().toDateString(), d, ldGon]);
   if (k === khoaVe) { if (MAN_DONG[man]) MAN_DONG[man](); return; } khoaVe = k;
   if (man === 'ho' && !hs(ho)) man = 'hs';
   ve();
@@ -51,13 +63,16 @@ function veKhung() {
   $('#nguoi-ten').textContent = ten; $('#nguoi-chu').textContent = (ten[0] || '?').toUpperCase();
   const tl = 'Trợ lý' + (cty ? ' ' + cty.split(/\s+/).slice(0, 2).join(' ') : ''); $('#tl-ten').textContent = tl; $('#tl-nut').textContent = tl;
   $('#cham-mc').className = 'cham' + (n === 'noi' ? ' ok' : n === 'mat' ? ' mat' : ''); $('#tt-mc').textContent = 'Máy chủ: ' + (n === 'noi' ? 'đang nối' : n === 'mat' ? 'mất kết nối' : 'không rõ');
-  $('#cham-dr').className = 'cham' + (H.co_drive ? ' ok' : ''); $('#tt-dr').textContent = H.co_drive ? 'Drive: máy chủ đã gửi' : 'Drive: chưa có dữ liệu';
+  const d = ld(), dt = d && LD_TT[d.tt];                         // Bàn Việc đang lo Drive cho máy này thì chữ Drive theo cùng trạng thái với thẻ
+  $('#cham-dr').className = 'cham' + (dt ? (d.tt === 'san-sang' ? ' ok' : d.tt === 'dang' ? '' : ' mat') : H.co_drive ? ' ok' : '');
+  $('#tt-dr').textContent = dt || (H.co_drive ? 'Drive: máy chủ đã gửi' : 'Drive: chưa có dữ liệu');
   $('#tt-luc').textContent = T.may_chu_luc ? 'Máy chủ ghi lúc ' + gioPhut(T.may_chu_luc) + ' ' + ngay(T.may_chu_luc) : '';
   const c = $('#chuong'); c.hidden = !H.nhac.length; c.setAttribute('aria-label', H.nhac.length + ' việc cần xử lý');
 }
 
 /* ---------- chuyển màn ---------- */
 function mo(m, id) {
+  if (man === 'nay' && m !== 'nay') ldGon = false;               // dòng "Sẵn sàng làm việc" chỉ giữ tới khi rời Hôm nay
   man = m; if (id) { ho = id; chon = null; }
   document.querySelectorAll('.man').forEach((s) => s.classList.toggle('mo', s.id === 'm-' + m));
   document.querySelectorAll('#ben [data-man]').forEach((b) => (b.dataset.man === m || (m === 'ho' && b.dataset.man === 'hs')) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -124,16 +139,25 @@ function datHolo() {
 addEventListener('resize', datHolo);
 
 /* ---------- 1. Hôm nay ---------- */
+/* thẻ "Chuẩn bị máy làm việc": ba dòng theo thứ tự bước, một nút chính, nút phụ, Thử lại (contracts/tram-api-lo-drive.md mục 2, 3) */
+function veLoDrive() {
+  const d = ld(); if (!d) return '';
+  if (d.tt === 'san-sang') return ldGon ? '<div class="lo-dr gon kinh" role="status"><span class="ld-dau">' + svg(TICH) + '</span><b>Sẵn sàng làm việc</b>' + nutLd(d.nut && d.nut.lenh === 'mo-thu-muc' ? d.nut : { lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'chinh nho') + '</div>' : '';
+  const dong = Array.isArray(d.dong) ? d.dong.slice(0, 3) : [], nut = nutLd(d.nut, 'chinh') + nutLd(d.nut_phu) + (d.thu_lai ? nutLd({ lenh: 'thu-lai', nhan: 'Thử lại' }) : '');
+  return '<section class="lo-dr kinh" aria-labelledby="ld-ten"' + (d.dang_chay ? ' aria-busy="true"' : '') + '><h2 id="ld-ten">Chuẩn bị máy làm việc</h2><ol>' +
+    dong.map((x) => { const k = x && LD_DAU[x.tt] ? x.tt : 'chua'; return '<li class="' + k + '"><span class="ld-dau">' + svg(LD_DAU[k]) + '</span><span class="nd"><b>' + esc(x && x.ten) + '</b>' + (x && x.cau ? '<span>' + esc(x.cau) + '</span>' : '') + '</span></li>'; }).join('') +
+    '</ol>' + (nut ? '<p class="hang">' + nut + '</p>' : '') + '</section>';
+}
 function tenTheoMa(ma) { for (const h of H.ho) for (const t of h.tep) if (t.ma === ma) return t.ten; const x = H.le.find((t) => t.ma === ma); return x ? x.ten : ''; }
 function veNay() {
   const h = H.ho[0], ten = T.nguoi_dung || T.ten || '', d = new Date(), thu = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][d.getDay()];
-  const phu = [];
+  const phu = [], the = veLoDrive();                            // thẻ nằm ngay dưới phần chào; chưa có hồ sơ thì thay thẻ trống
   H.nhac.slice(0, 2).forEach((n) => phu.push([TAI, tenTheoMa(n.ma) || 'Một file trên Drive', NHAC[n.loai] || '', 'Sửa', 'data-lenh="mo-drive" data-tep="' + esc(n.ma) + '" title="' + esc(n.cau || '') + '"']));
   const tn = (T.tac_nhan || [])[0]; if (tn) phu.push(['<path d="M5 20V10M10 20V4M15 20v-8M20 20V8"/>', 'Trợ lý ' + tn.ten, tn.viec || 'Đang chờ việc', 'Xem', 'data-cu="1"']);
   if (H.ke[0]) phu.push([DAU, H.ke[0].ten, 'Vào kệ đã duyệt ' + ngay(H.ke[0].tu), 'Lấy về', 'data-lenh="lay" data-tep="' + esc(H.ke[0].ma) + '"']);
   $('#m-nay').innerHTML = '<div class="dau-de"><p class="chao">Chào ' + esc(ten) + ',</p><h1 class="cau-hoi">' + (h ? 'Tiếp tục công việc của bạn?' : 'Hôm nay bạn làm gì?') + '</h1>' +
-    '<span class="vien-tin">' + svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>') + thu + ', ' + d.toLocaleDateString('vi-VN') + '</span><span class="vien-tin">' + svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>') + (H.nhac.length ? H.nhac.length + ' việc cần xử lý' : 'Không có gì cần xử lý') + '</span></div>' +
-    (h ? veHolo(h, false) : '<div class="trong kinh"><h2>' + (H.co_drive ? 'Chưa có hồ sơ nào' : 'Máy chủ chưa gửi dữ liệu Drive cho bàn này') + '</h2><p>' +
+    '<span class="vien-tin">' + svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>') + thu + ', ' + d.toLocaleDateString('vi-VN') + '</span><span class="vien-tin">' + svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>') + (H.nhac.length ? H.nhac.length + ' việc cần xử lý' : 'Không có gì cần xử lý') + '</span>' + the + '</div>' +
+    (h ? veHolo(h, false) : the ? '' : '<div class="trong kinh"><h2>' + (H.co_drive ? 'Chưa có hồ sơ nào' : 'Máy chủ chưa gửi dữ liệu Drive cho bàn này') + '</h2><p>' +
       (!H.co_drive ? '' : H.le.length ? 'Bạn có ' + H.le.length + ' file trên Drive chưa vào hồ sơ nào. Mở một hồ sơ rồi gắn file vào: Bàn Việc không tự gộp file theo tên.' : 'Máy chủ chưa thấy file nào trong thư mục của bạn trên Drive công ty. Xem mục Để file ở đâu, rồi mở hồ sơ khi đã có file.')
       + (H.co_drive ? ''
         : 'Phần này hiện lên sau lượt lấy Drive kế tiếp của máy chủ (15 phút một lần trong giờ làm). Nếu để lâu vẫn vậy, báo người điều hành.') + '</p>' +
@@ -147,14 +171,20 @@ function veNay() {
 /* ---------- danh sách hồ sơ và mở hồ sơ mới ---------- */
 function veDs() {
   if (document.activeElement && document.activeElement.id === 'hs-ten') return;          // đang gõ tên hồ sơ mới thì không vẽ lại
+  const nl = noiLam();
   $('#m-hs').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">Hồ sơ của tôi</h1><p class="muted" style="margin-top:8px;max-width:46em">Mỗi hồ sơ có mã riêng và do bạn mở. Bàn Việc không tự gộp file theo tên đối tác: file chỉ vào hồ sơ khi bạn gắn.</p>' +
     (H.ho.length ? '<ul class="ds-hs">' + H.ho.map((h) => '<li><button data-ho="' + h.ma + '"><span class="ma" style="text-align:center">' + h.ma + '</span><b>' + esc(h.ten) + '</b><span class="muted">' + (h.kieu === 'duyet' ? 'Tài liệu có duyệt' : 'Việc thường') + '</span><span class="muted">' + h.tep.length + ' file' + (h.kieu === 'duyet' ? ', ' + h.duyet.length + ' bản đã duyệt' : '') + '</span></button></li>').join('') + '</ul>' : '<p style="margin-top:20px">Chưa có hồ sơ nào.</p>') +
-    '<form id="hs-moi" class="bang" style="max-width:560px" autocomplete="off"><h2 style="font-size:18px;font-weight:600">Mở hồ sơ mới</h2><label for="hs-ten" class="muted" style="display:block;margin-top:12px">Tên hồ sơ</label><input class="o-nhap" id="hs-ten" maxlength="120" placeholder="Ví dụ: Hợp đồng khách A" value="' + esc(nhap.ten) + '">' +
+    '<form id="hs-moi" class="bang" style="max-width:560px" autocomplete="off"><h2 style="font-size:18px;font-weight:600">Mở hồ sơ mới</h2>' +
+    (nl ? '<p class="muted" style="margin-top:6px;overflow-wrap:anywhere">Lưu file của hồ sơ vào ' + esc(nl) + '</p>' : '') + '<label for="hs-ten" class="muted" style="display:block;margin-top:12px">Tên hồ sơ</label><input class="o-nhap" id="hs-ten" maxlength="120" placeholder="Ví dụ: Hợp đồng khách A" value="' + esc(nhap.ten) + '">' +
     '<div class="chon-kieu">' + [['duyet', 'Tài liệu có duyệt', 'File đi qua ba ngăn Đang làm, Chờ duyệt, Đã xong; bản đã duyệt nằm ở kệ riêng.'], ['viec', 'Việc thường', 'Chỉ có file và việc cần làm, không có quy trình duyệt.']].map((k) => '<label><input type="radio" name="kieu" value="' + k[0] + '"' + (nhap.kieu === k[0] ? ' checked' : '') + '><span><b>' + k[1] + '</b><small>' + k[2] + '</small></span></label>').join('') + '</div>' +
     '<button class="nut chinh" type="submit">Mở hồ sơ</button></form></div>';
 }
 function veDau() {
+  const nl = noiLam(), d = ld();
   $('#m-dau').innerHTML = '<div class="tam kinh"><h1 class="ten-hs">Để file ở đâu</h1><p class="muted" style="margin-top:8px;max-width:48em">Bạn làm việc trên Google Drive của công ty. Máy chủ lấy về 15 phút một lần và chỉ đọc: nó không di chuyển, đổi tên hay xoá file của bạn.</p>' +
+    (nl ? '<div class="ghi" style="margin-top:14px;max-width:50em"><p><b>Thư mục của bạn trên máy này:</b> <span style="overflow-wrap:anywhere">' + esc(nl) + '</span></p><p style="margin-top:6px">Lưu và mở file làm việc ở đây. Google Drive trên máy tự đưa file lên thư mục bàn của bạn trên Drive công ty.' +
+      (d.theo === 'ten' ? ' Bàn Việc nhận thư mục này theo tên. Nếu đây không phải thư mục công ty chia sẻ cho bạn, báo người điều hành.' : '') + '</p>' +
+      '<p style="margin-top:10px">' + nutLd({ lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'chinh nho') + '</p></div>' : '') +
     '<div class="cay"><b>01_LamViec_NhanSu</b> / <b>' + esc(T.ten || 'tên bàn của bạn') + '</b>\n   1_DangLam    <i>đang soạn, còn sửa</i>\n   2_ChoDuyet   <i>đã xong phần mình, chờ người duyệt xem</i>\n   3_DaXong     <i>việc của bạn đã xong. Chưa phải đã duyệt</i>\n\n<b>02_BaoCao_DaDuyet</b>   <i>kệ đã duyệt, cả công ty cùng xem</i>\n   HopDong   BaoGia   HoaDon   BaoCao   Khac</div>' +
     '<h2 style="font-size:17px;font-weight:600;margin-top:20px">Ba điều cần nhớ</h2><ol style="margin:8px 0 0 20px;line-height:1.9;max-width:50em"><li>Đổi trạng thái là kéo file sang ngăn khác trên Drive. Bàn Việc tự cập nhật sau lượt lấy kế tiếp.</li>' +
     '<li>Tên file theo luật <b>Loai_DoiTac_Ngay</b>, ví dụ <code>HD_KhachA_2026-11-20.docx</code>. Thêm phần ở giữa cũng được: <code>HD_KhachA_PL01_2026-11-20.docx</code>.</li>' +
@@ -216,7 +246,7 @@ async function thaGui(tat, bao0) {
     if (!f.size) j = { loi: 'File rỗng (0 byte), không có gì để gửi.' };
     else if (/\.(gdoc|gsheet|gslides|gdraw|gform|gmap|gsite|gjam|gscript|gtable|gnote)$/i.test(f.name)) j = { loi: 'Lối tắt Google Docs, không có nội dung. File trong Drive của công ty thì không cần gửi: máy chủ tự lấy về.' };
     else if (/\.(lnk|url)$/i.test(f.name)) j = { loi: 'Đây là lối tắt, không phải tài liệu. Tìm file thật rồi gửi file đó.' };
-    else if (f.size > THA_LON) j = { loi: 'File lớn hơn 300 MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.' };
+    else if (f.size > THA_LON) j = { loi: noiLam() ? 'File lớn hơn 300 MB. Lưu thẳng file vào thư mục đồng bộ với máy chủ, máy tự đưa về máy chủ.' : 'File lớn hơn 300 MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.' };
     else try { j = await (await fetch('/api/gui', { method: 'POST', headers: { 'X-Tram': '1', 'X-Ten': encodeURIComponent(f.name), 'X-Duong': encodeURIComponent(duong || ''), 'Content-Type': 'application/octet-stream' }, body: f })).json(); }
     catch (e) { j = { loi: 'Không đọc được file này. Đóng file nếu đang mở ở chương trình khác rồi gửi lại.' }; }
     if (j.loi) hong.push({ ten: (duong ? duong + '/' : '') + f.name, loi: j.loi }); else da++;
@@ -293,9 +323,12 @@ function veMay() {
   }
   const g = T.gop_y || { ds: [], loai: [] }, sl = $('#gy-loai'); if (!sl.childElementCount) sl.innerHTML = (g.loai || []).map((x) => '<option>' + esc(x) + '</option>').join('');
   dat('#gy-ds', (g.ds || []).slice(0, 5).map((x) => dong(esc(x.loai || 'Góp ý') + ' <span class="muted" style="font-weight:400">' + truoc(x.luc) + (x.xem ? ', người điều hành đã xem' : '') + '</span>', esc(x.nd || '') + (x.tra ? '<br><b>Người điều hành đáp:</b> ' + esc(x.tra) : ''))).join(''));
-  dat('#may-cuoi', '<h2>Thư mục và phiên làm việc</h2><p class="muted" style="padding:8px 0;overflow-wrap:anywhere">' + esc(T.thu_muc || '') + '</p>' +
+  const nl = noiLam();                                            // Sẵn sàng: thư mục đồng bộ chỉ còn là chỗ nhận tệp từ máy chủ, không giới thiệu là nơi làm việc
+  dat('#may-cuoi', '<h2>' + (nl ? 'Thư mục đồng bộ với máy chủ và phiên làm việc' : 'Thư mục và phiên làm việc') + '</h2>' +
+    (nl ? '<p class="ghi" style="margin-top:8px">Thư mục dưới đây là chỗ nhận tệp từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive: <span style="overflow-wrap:anywhere">' + esc(nl) + '</span></p>' : '') +
+    '<p class="muted" style="padding:8px 0;overflow-wrap:anywhere">' + esc(T.thu_muc || '') + '</p>' +
     (T.tuoi == null ? '<form id="chung-f" autocomplete="off" style="display:flex;gap:10px;max-width:760px;margin-bottom:12px"><input class="o-nhap" id="chung-o" style="margin:0;flex:1" placeholder="Dán đường dẫn thư mục Chung lấy trong Syncthing" aria-label="Đường dẫn thư mục Chung"><button class="nut" type="submit">Chỉ chỗ</button></form>' : '') +
-    '<p style="display:flex;gap:10px;flex-wrap:wrap"><button class="nut" type="button" data-may="mo">Mở thư mục làm việc</button><button class="nut" type="button" data-may="dang-xuat">Đăng xuất</button><button class="nut" type="button" data-may="dung">Thoát Bàn Việc</button><a class="nut" href="/cu" style="text-decoration:none;color:inherit">Sơ đồ văn phòng (giao diện cũ)</a></p>');
+    '<p style="display:flex;gap:10px;flex-wrap:wrap"><button class="nut" type="button" data-may="mo">' + (nl ? 'Mở thư mục đồng bộ với máy chủ' : 'Mở thư mục làm việc') + '</button><button class="nut" type="button" data-may="dang-xuat">Đăng xuất</button><button class="nut" type="button" data-may="dung">Thoát Bàn Việc</button><a class="nut" href="/cu" style="text-decoration:none;color:inherit">Sơ đồ văn phòng (giao diện cũ)</a></p>');
 }
 const MAN_DONG = { gui: veGui, xoa: veXoa, may: veMay };
 async function bamThem(q) {                                    // các nút của ba màn trên; trả true khi đã xử lý
@@ -418,6 +451,11 @@ $('#o').addEventListener('input', tim);
 $('#thanh').addEventListener('submit', (e) => { e.preventDefault(); if (!$('#o').value.trim()) return $('#o').focus(); tim(); const b = $('#kq button'); if (b) b.click(); });
 
 /* ---------- bấm ---------- */
+async function loDrive(b) {                                     // nút của thẻ Chuẩn bị máy làm việc: chỉ gửi tên lệnh, Bàn Việc tự biết mở gì
+  const l = b.dataset.ld; if (!LD_LENH.includes(l)) return;
+  b.disabled = true; const j = await post('/api/lo-drive', { lenh: l }); b.disabled = false;
+  if (j.loi) bao(j.loi); khoaVe = ''; await tai();
+}
 async function lenh(b) {
   const l = b.dataset.lenh, tep = b.dataset.tep;
   if (l === 'mo-drive') { const j = await gui({ lenh: l, tep }); if (j) bao('Đã mở file trong trình duyệt.'); return; }
@@ -430,6 +468,7 @@ document.addEventListener('click', (e) => {
   if (!q('#them') && !q('#nut-them')) $('#them').classList.remove('mo');
   if (!q('#thanh')) $('#kq').classList.remove('mo');
   if (q('[data-hg],[data-hg-rut],[data-ll],[data-ll-ban],[data-ll-loat],[data-ll-tat],[data-dr],[data-dr-chu],[data-dr-link],[data-may]')) return bamThem(q);
+  if ((b = q('[data-ld]'))) return loDrive(b);
   if ((b = q('[data-lenh]'))) { $('#kq').classList.remove('mo'); return lenh(b); }
   if (q('[data-tim-kho]')) { const v = $('#o').value.trim(); $('#kq').classList.remove('mo'); $('#o').value = ''; return timKho(v); }
   if ((b = q('[data-kho-chon]'))) return khoGui({ chon: Number(b.dataset.khoChon) });
