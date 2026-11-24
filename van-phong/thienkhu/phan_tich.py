@@ -17,7 +17,7 @@ import datetime
 import os
 import re
 
-from . import phien_ban as pb, tai_lieu, tri_thuc as tri
+from . import doi_chieu, phien_ban as pb, tai_lieu, tri_thuc as tri
 
 TOI_DA_DOT = 30               # số tài liệu đọc chữ trong một đợt phân tích; còn lại sang đợt sau ("đợt 2"), kết quả ghi chưa đầy đủ
 TOI_DA_DONG_MUC = 30          # số dòng trích của một phiên bản dài đưa vào bằng chứng cho Claude
@@ -98,12 +98,20 @@ def _khop_nhan(nhan, syn):
 
 
 def _nhan(dong):
-    """[(chỉ số dòng, nhãn đã bỏ dấu, giá trị)] của các dòng dạng "nhãn: giá trị"."""
+    """[(chỉ số dòng, nhãn đã bỏ dấu, giá trị)] của các dòng dạng "nhãn: giá trị". Nhãn có phần trong ngoặc ("Bên A (Bên bán)") ghi thêm phần ngoài
+    ngoặc và từng phần trong ngoặc, mỗi phần một nhãn cùng dòng, cùng giá trị."""
     ra = []
     for i, d in enumerate(dong):
         m = _NHAN.match(d)
         if m:
-            ra.append((i, ' '.join(re.findall(r'[0-9a-z]+', tai_lieu.chuan(m.group(1)))), m.group(2).strip()))
+            gt = m.group(2).strip()
+            nh = [m.group(1)]
+            if '(' in m.group(1):
+                nh += [re.sub(r'\([^)]*\)', ' ', m.group(1))] + re.findall(r'\(([^)]*)\)', m.group(1))
+            for x in nh:
+                k = ' '.join(re.findall(r'[0-9a-z]+', tai_lieu.chuan(x)))
+                if k and (i, k, gt) not in ra:
+                    ra.append((i, k, gt))
     return ra
 
 
@@ -127,6 +135,8 @@ def kiem_hop_dong(dong):
                     trong = i
         if co is None and khoa == 'gia':
             co = next((i for i, d in enumerate(dong) if _TIEN.search(d)), None)
+        if co is None and khoa == 'gia':              # đơn giá trong bảng (cột "Đơn giá (đ/kg)" của hợp đồng Word, PDF)
+            co = next((x['dong'] for b in doi_chieu.bang(dong) for x in doi_chieu.hang_cua(b) if x['gia'] is not None), None)
         if co is None and khoa == 'khoi_luong':
             co = next((i for i, d in enumerate(dong) if _KHOI.search(d)), None)
         if co is None and cum:
@@ -155,6 +165,20 @@ def so_lieu(dong):
         if k and k not in ra:
             dv = re.sub(r'\s+', '', m.group('dv').lower()).replace('tan', 'tấn').replace('đồng', 'đ').replace('vnđ', 'đ').replace('vnd', 'đ')
             ra[k] = (i, m.group('ten').strip(), _so(m.group('so'), m.group('le')), m.group('so') + ((',' + m.group('le')) if m.group('le') else ''), dv)
+    for b in doi_chieu.bang(dong):                    # con số trong bảng (Excel, Word, PDF): mỗi ô đơn giá, khối lượng, thành tiền là một số có nhãn
+        dv_gia = re.search(r'đ\s*/\s*(kg|tấn|tan|cái|chiếc|m3|m)\b', b['dau'][b['cot']['gia']], re.I) if 'gia' in b['cot'] else None
+        for x in doi_chieu.hang_cua(b):
+            if not x['ten']:
+                continue
+            don_vi = (dv_gia.group(1).lower().replace('tan', 'tấn') if dv_gia else (x['o'].get('dv') or '').strip().lower())
+            for vai, nhan, dv in (('gia', 'Đơn giá', 'đ/' + don_vi if don_vi else 'đ'), ('kl', 'Khối lượng', 'kg'), ('tien', 'Thành tiền', 'đ')):
+                o = (x['o'].get(vai) or '').strip()
+                if x.get(vai) is None or not o or (vai == 'kl' and x['tinh']):
+                    continue
+                ten = '%s %s' % (nhan, x['ten'])
+                k = ' '.join(re.findall(r'[0-9a-z]+', tai_lieu.chuan(ten)))
+                if k and k not in ra:
+                    ra[k] = (x['dong'], ten, x[vai], o, dv)
     return ra
 
 
@@ -473,6 +497,31 @@ def phan_tich(kho, db, hoi, nguoi=None, now=None, kieu=None):
                 ghi_vd('vua', '%s (%s): giá chênh %s giữa %d báo giá, cao nhất %s [%s] (%s), thấp nhất %s [%s] (%s).' % (
                     ds[0][4], dv, chenh.lstrip('+'), len(dai), cao[1], ma_cao, cao[2]['ten'], thap[1], ma_thap, thap[2]['ten']), [ma_cao, ma_thap])
 
+    # đối chiếu hồ sơ (thienkhu/doi_chieu.py): tài liệu cùng hợp đồng so với nhau. Mọi tài liệu còn trên Drive người hỏi được đọc, khớp tên,
+    # trừ giấy tờ nhạy cảm (bảng lương, chấm công, hồ sơ nhân sự, giấy tờ pháp lý: tai_lieu.KIN_DRIVE) không bao giờ được đọc ở đây
+    doi_chieu_xet = 0
+    if 'van_de' in kieu:
+        ds_dc = []
+        for ma, row, doc, tt, vs in hs:
+            if tt == 'mat' or (chu_loc and not khop_ten(row, doc)):
+                continue
+            o = doc[-1]['o'][-1]
+            if (row.get('loai') or '') in tai_lieu.KIN_DRIVE or tri._loai_cua(row, o, '') & set(tai_lieu.KIN_DRIVE):
+                continue
+            v = doc[-1]
+            bc.cho_doc(v)
+            dong = bc.doc(v)
+            if not dong:
+                continue
+            ls = loai_cua(ma, row, doc)
+            ds_dc.append({'fid': ma, 'ten': tri._ten(o, v, row), 'loai': 'Hợp đồng' if 'Hợp đồng' in ls else 'Báo giá' if 'Báo giá' in ls else 'Khác',
+                          'dc': doi_chieu.rut(dong), 'row': row, 'v': v})
+        doi_chieu_xet = len(ds_dc)
+        for x in doi_chieu.kiem(ds_dc):
+            dan = [bc.dan(d['row'], d['v'], i) for d, i in x['nguon']]
+            ghi_vd('cao' if x['nang'] == 'cao' else 'vua', '%s%s Căn cứ: %s.' % (
+                x['chu'], '' if x['muc'] == 'xac_minh' else ' (Nghi vấn: máy suy luận, cần người kiểm.)', '; '.join(c for _m, c in dan)), [m for m, _c in dan])
+
     # vấn đề theo trạng thái (sổ phiên bản, không đọc chữ): mọi tài liệu người hỏi được đọc, khớp tên
     if 'van_de' in kieu:
         for ma, row, doc, tt, vs in hs:
@@ -533,7 +582,9 @@ def phan_tich(kho, db, hoi, nguoi=None, now=None, kieu=None):
     # ---------- viết kết quả ----------
     pham = ', '.join(sorted(can, key=LOAI_PT.index)) if can else ''
     dau = ['PHÂN TÍCH NHIỀU TÀI LIỆU GOOGLE DRIVE (máy lập thẳng từ sổ phiên bản; chỉ xét tài liệu bạn được đọc).',
-           'Phân tích: %s. Loại tài liệu đọc chữ: %s.%s%s' % (', '.join(TEN_KIEU[x] for x in kieu if x in TEN_KIEU), pham or 'không có',
+           'Phân tích: %s. Loại tài liệu đọc chữ: %s.%s%s' % (', '.join(TEN_KIEU[x] for x in kieu if x in TEN_KIEU),
+                                                         (pham or 'không có') + ((' (đối chiếu hồ sơ: %d tài liệu mọi loại, trừ giấy tờ nhạy cảm)' % doi_chieu_xet)
+                                                                                 if 'van_de' in kieu else ''),
                                                          (' Khoảng thời gian: %s.' % loi_tg) if ('thay_doi' in kieu or 'van_de' in kieu) else '',
                                                          (' Lọc theo tên: "%s".' % ' '.join(chu_loc)) if chu_loc else ''),
            ('Kết quả: ĐẦY ĐỦ trong phạm vi bạn được đọc: đã xét %d/%d tài liệu.' % (len(xet), len(ung))) if day_du else
