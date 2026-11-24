@@ -911,7 +911,7 @@ bai('Thu hồi đủ điều kiện: chờ 10 phút, gỡ đúng quyền trên C
     assert.ok(ban.moTa.includes('; nội dung: đã xác minh sha256:' + sha(d.muc.get(id).noiDung) + ';'), ban.moTa);
     assert.ok(ban.moTa.includes('; sửa lúc ' + d.muc.get(id).sua + ';'), ban.moTa);
   }
-  for (const y of ['Có thể xoá dòng này.', 'Script chỉ thấy tệp còn trong bàn lúc kiểm', 'Chỉ tài liệu không còn trên Drive', 'Tệp gốc vẫn thuộc ' + NGHI,
+  for (const y of [GIU_DONG_TH, 'Script chỉ thấy tệp còn trong bàn lúc kiểm', 'Chỉ tài liệu không còn trên Drive', 'Tệp gốc vẫn thuộc ' + NGHI,
     'công ty chỉ có bản chép']) assert.ok(ttTh(m).includes(y), y + ': ' + ttTh(m));
   assert.ok(!/bảo toàn|đã giữ đủ|toàn bộ dữ liệu/.test(ttTh(m)), ttTh(m));
   assert.strictEqual(d.ghi[0].join(':'), 'go:' + ID_CUONG + ':' + NGHI);
@@ -962,7 +962,7 @@ bai('Người xem: gỡ bằng removeViewer; quyền trên bàn khác chỉ đư
   dongTh(m, 'Cuong', NGHI, NGHI);
   sau(m, 0);
   assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người xem của ' + NGHI + ' trên Cuong; ' + NGHI +
-    ' không còn quyền trên Cuong; ' + NGHI + ' không sở hữu tệp nào còn trong Cuong lúc kiểm. Có thể xoá dòng này.'), ttTh(m));
+    ' không còn quyền trên Cuong; ' + NGHI + ' không sở hữu tệp nào còn trong Cuong lúc kiểm. ' + GIU_DONG_TH), ttTh(m));
   assert.ok(ttTh(m).includes(NGHI + ' còn quyền trên thư mục "Thanhduy"; dòng này chỉ thu hồi bàn Cuong.'), ttTh(m));
   assert.strictEqual(d.quyenCua(d.muc.get(ID_CUONG), NGHI), 'NONE');
   assert.strictEqual(d.muc.get('id-thanhduy').quyen[NGHI], 'EDIT');
@@ -1303,6 +1303,8 @@ function xuat(ca, m) {
 }
 const dienKh = (x, ban) => 'điền ' + x + ' (Gmail tự điền theo họ và tên), sau đó cấp quyền Người chỉnh sửa cho ' + x + ' trên ' + ban;
 const CHO_HT = 'CHỜ HỌ VÀ TÊN: thiếu họ và tên; nhập cột Họ và tên (hoặc gõ Gmail tay) để script tạo thư mục và chia sẻ.';
+// Câu giữ dòng Thu hồi từ bản 6 (contracts/apps-script-v6.md mục 8), thay câu "Có thể xoá dòng này." của bản 5.
+const GIU_DONG_TH = 'Giữ dòng này: từ bản 6 script dựa vào dòng Thu hồi để không tự điền lại Gmail này cho người mới trùng họ và tên.';
 const COT_G_KHAC = 'cột G không phải Họ và tên; script không tự điền Gmail cho dòng nào. Đổi tiêu đề G1 thành "Họ và tên" hay để trống cả cột G';
 
 bai('Bản 6: gmailChuan_, gmailRutGon_ đúng bộ mẫu chung tests/mau-gmail-chuan.json; hằng tiền tố và hạn CHỜ GMAIL', () => {
@@ -1687,6 +1689,47 @@ bai('Bản 6 ca 19, 20 (F2): Thu hồi, kiểm trùng và người khác trên t
   dongNs(m2, 3, 'Thanhduy', X_DUY, 'id-thanhduy', HT_DUY);
   chay(m2, 0);
   assert.ok(!tt(m2, 3).includes('còn chia sẻ cho'), tt(m2, 3));
+});
+
+bai('Bản 6 ca 21 (P2): Thu hồi xong, không tệp hay đã chép đủ: trạng thái bảo giữ dòng Thu hồi, không còn "Có thể xoá dòng này" ở đâu trong script', () => {
+  const d = giongNghi();                                                // có tệp: chép đủ và xác minh
+  const m = thuHoiXong(d);
+  batTuDong(m, 0);
+  dongTh(m, 'Cuong', NGHI, NGHI);
+  sau(m, 0);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: ') && ttTh(m).includes('. ' + GIU_DONG_TH), ttTh(m));
+  assert.ok(!ttTh(m).includes('Có thể xoá dòng này'), ttTh(m));
+  const d2 = giongThat(x => { x.muc.get(ID_CUONG).quyen[NGHI] = 'VIEW'; });   // không có tệp của họ
+  const m2 = thuHoiXong(d2);
+  batTuDong(m2, 0);
+  dongTh(m2, 'Cuong', NGHI, NGHI);
+  sau(m2, 0);
+  assert.ok(ttTh(m2).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ') && ttTh(m2).includes('. ' + GIU_DONG_TH), ttTh(m2));
+  assert.ok(!ttTh(m2).includes('Có thể xoá dòng này'), ttTh(m2));
+  assert.ok(!MA.includes('Có thể xoá dòng này'), 'script vẫn còn chuỗi "Có thể xoá dòng này"');
+});
+
+bai('Bản 6 ca 22 (P2, A2): người đã nghỉ được cấp rồi thu hồi (dòng Thu hồi còn, dòng Nhân sự cũ đã xoá); người mới trùng họ tên ở bàn khác, ' +
+  'chờ 0: không tự điền, không cấp, báo Gmail đang ở trang Thu hồi', () => {
+  const X_AN = 'bls.nguyenvanan@gmail.com';
+  const m = caiV6(), d = m.d;
+  m.th = m.bang.getSheetByName('Thu hồi');
+  bat6(m, 0);
+  dongNs(m, 3, 'BanA', '', '', 'Nguyễn Văn An');
+  chay(m, 0); chay(m, 0);                                               // điền rồi cấp
+  const banA = d.conTen(ID_01, 'BanA')[0].id;
+  assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'quyen'), [['quyen', banA, X_AN]]);
+  for (let c = 1; c <= 7; c++) m.t.dat(3, c, '');                       // nghỉ việc: xoá dòng Nhân sự cũ, ghi dòng Thu hồi
+  dongTh(m, 'BanA', X_AN, X_AN);
+  chay(m, 0);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: đã gỡ quyền Người chỉnh sửa của ' + X_AN + ' trên BanA') && ttTh(m).includes(GIU_DONG_TH), ttTh(m));
+  dongNs(m, 4, 'BanB', '', '', 'Nguyen Van An');
+  chay(m, 0); chay(m, 10);
+  assert.strictEqual(m.t.lay(4, 2), '');
+  const banB = d.conTen(ID_01, 'BanB').map(x => x.id);
+  assert.deepStrictEqual(d.ghi.filter(g => g[0] === 'quyen' && (banB.includes(g[1]) || g[1] !== banA)), []);
+  assert.strictEqual(d.ghi.filter(g => g[0] === 'quyen').length, 1, 'không cấp lại');
+  assert.ok(tt(m, 4).includes('không tự điền: ' + X_AN + ' đang ở trang Thu hồi; gõ Gmail tay nếu muốn cấp lại'), tt(m, 4));
 });
 
 // ---------- tĩnh ----------
