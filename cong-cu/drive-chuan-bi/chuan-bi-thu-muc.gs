@@ -547,7 +547,12 @@ function kiem_(cfg, ds, kq, ngu) {
   ds.forEach(function (b) {
     var d = kq.dong[b.hang];
     if (!d.loi.length) {
-      kiemBan_(b, root, conRoot, ngan, tk, d, gms[b.hang]);
+      try {
+        kiemBan_(b, root, conRoot, ngan, tk, d, gms[b.hang]);
+      } catch (e) {                                    // lỗi Drive khác ở một dòng: chỉ dòng này LỖI, dòng khác chạy tiếp (QĐ-30)
+        d.loi.push('Không đọc được Drive cho dòng này: ' + loiGg_(e) + '. Lượt sau thử lại.');
+        d.p = null;
+      }
     } else {
       d.loi = d.loi.concat(d.loiGmail);
       d.loiGmail = [];
@@ -604,15 +609,21 @@ function kiemBan_(b, root, conRoot, ngan, tk, d, g) {
         '" (có thể đã đổi tên, chuyển chỗ hay vào Thùng rác). Script không tạo thư mục mới thay.');
     }
   }
+  // Google lỗi khi đọc quyền của Gmail dòng này: lỗi Gmail của riêng dòng này (không điền, không cấp), dòng khác chạy tiếp (QĐ-30)
+  var loiDoc = function (e) { d.loiGmail.push('không đọc được quyền của ' + xet + ' trên Drive. Lời Google: ' + loiGg_(e)); };
   if (xet) {
-    if (String(root.getAccess(xet)) !== 'NONE') {
-      d.loiGmail.push('Phạm vi: ' + xet + ' đang có quyền trên ' + root.getName() + ' (thấy mọi bàn). Script không gỡ quyền, không cấp thêm.');
-    } else {
-      conRoot.forEach(function (f) {
-        if (nfc_(f.getName()) !== ten && String(f.getAccess(xet)) !== 'NONE') {
-          d.loiGmail.push('Phạm vi: ' + xet + ' đang có quyền trên thư mục ' + tenQ_(f) + ' của bàn khác. Script không gỡ quyền, không cấp thêm.');
-        }
-      });
+    try {
+      if (String(root.getAccess(xet)) !== 'NONE') {
+        d.loiGmail.push('Phạm vi: ' + xet + ' đang có quyền trên ' + root.getName() + ' (thấy mọi bàn). Script không gỡ quyền, không cấp thêm.');
+      } else {
+        conRoot.forEach(function (f) {
+          if (nfc_(f.getName()) !== ten && String(f.getAccess(xet)) !== 'NONE') {
+            d.loiGmail.push('Phạm vi: ' + xet + ' đang có quyền trên thư mục ' + tenQ_(f) + ' của bàn khác. Script không gỡ quyền, không cấp thêm.');
+          }
+        });
+      }
+    } catch (e) {
+      loiDoc(e);
     }
   }
   if (d.loi.length) { gop(); return; }
@@ -644,7 +655,8 @@ function kiemBan_(b, root, conRoot, ngan, tk, d, g) {
       } else p.nganThieu.push(n);
     });
     if (xet && !d.loiGmail.length) {
-      var q = String(f.getAccess(xet));
+      var q = '';
+      try { q = String(f.getAccess(xet)); } catch (e) { loiDoc(e); }
       if (QUYEN_THAP_.indexOf(q) >= 0) { if (email) p.quyen = 'nang'; }
       else if (q === 'NONE') { if (email) p.quyen = 'them'; }
       else if (QUYEN_DU_.indexOf(q) >= 0) {
@@ -653,9 +665,14 @@ function kiemBan_(b, root, conRoot, ngan, tk, d, g) {
           d.gmSeg = d.gmSeg || email + ' đã có quyền Người chỉnh sửa trên ' + ten;
           d.capThay = email;                           // đã có quyền (bản 5, chia sẻ tay): Dấu ghi cap như khi script cấp (QĐ-10 b)
         }
-      } else d.loiGmail.push(xet + ' có quyền lạ "' + q + '". Script không đổi.');
+      } else if (q) d.loiGmail.push(xet + ' có quyền lạ "' + q + '". Script không đổi.');
     }
-    var khac = nguoiKhac_(f, [tk, xet]);
+    var khac = [];
+    try {
+      khac = nguoiKhac_(f, [tk, xet]);
+    } catch (e) {
+      d.loiGmail.push('không đọc được danh sách người có quyền trên thư mục ' + ten + '. Lời Google: ' + loiGg_(e));
+    }
     if (khac.length) d.canhBao.push('Thư mục bàn còn chia sẻ cho ' + khac.join(', ') + '; script không gỡ (gỡ người đã nghỉ bằng trang ' + CAU_HINH.trangThuHoi + ').');
   }
   if (d.loi.length) { gop(); return; }
@@ -783,7 +800,13 @@ function thuHoi_(cfg, ds, dsNs, lam, het) {
   if (kq.loi.length) return kq;
   ds.forEach(function (r) {
     var d = kq.dong[r.hang];
-    if (!d.loi.length) kiemThuHoi_(cfg, r, root, conRoot, luu[0] || null, tk, d);
+    if (d.loi.length) return;
+    try {
+      kiemThuHoi_(cfg, r, root, conRoot, luu[0] || null, tk, d);
+    } catch (e) {                                      // lỗi Drive ở một dòng Thu hồi: chỉ dòng này LỖI, dòng khác chạy tiếp (QĐ-30)
+      d.loi.push('Không đọc được Drive cho dòng này: ' + loiGg_(e) + '. Lượt sau thử lại.');
+      d.p = null;
+    }
   });
   var d = lam ? kq.dong[lam] : null;
   if (d && !d.loi.length && d.p && d.viec) {
@@ -1212,6 +1235,7 @@ function gon_(s) { return nfc_(s).normalize('NFD').replace(/[̀-ͯ]/g, '').repla
 function tenHopLe_(s) { return !!s && s === s.trim() && !KY_TU_CAM_.test(s) && gon_(s) !== ''; }
 function chu_(x) { var o = x.getOwner(); return o ? thuong_(o.getEmail()) : ''; }
 function tenQ_(f) { return '"' + f.getName() + '"'; }
+function loiGg_(e) { return String((e && e.message) || e).slice(0, 300); }
 
 /** Thư mục con chưa vào Thùng rác. */
 function con_(f) {
