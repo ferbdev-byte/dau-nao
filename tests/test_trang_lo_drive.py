@@ -238,6 +238,22 @@ class TrangLoDriveChay(unittest.TestCase):
         dau = self.chay(trang_thai(SAN_SANG_TEN), man('dau'), chup('a'))['chup']['a']['dau']
         self.assertIn('báo người điều hành', dau)
 
+    def test_lo_drive_sai_dang_coi_nhu_khong_co(self):
+        """Review W3 NS2: lo_drive không có tt hợp lệ ({}, [], tt lạ) thì trang như bản cũ, không vẽ thẻ rỗng không nút, chữ Drive không lệch thẻ."""
+        for ldv in ({}, [], dict(CHO_LOI_TAT, tt='la'), dict(CHO_LOI_TAT, tt=None)):
+            kq = self.chay(trang_thai(ldv), chup('a'))['chup']['a']
+            self.assertNotIn('Chuẩn bị máy làm việc', kq['nay'], ldv)
+            self.assertIn('Chưa có hồ sơ nào', kq['nay'], ldv)
+            self.assertEqual(kq['dr'], 'Drive: máy chủ đã gửi', ldv)
+
+    def test_trang_thai_dong_co_chu_cho_trinh_doc_man_hinh(self):
+        """Review W3 NS4: mỗi dòng của thẻ có chữ cho trình đọc màn hình, không chỉ có biểu tượng."""
+        nay = self.chay(trang_thai(LOI_CAI), chup('a'), tai(trang_thai(CHO_LOI_TAT)), chup('b'))['chup']
+        a, b = nay['a']['nay'], nay['b']['nay']
+        self.assertEqual(re.findall(r'class="ld-dau" role="img" aria-label="([^"]*)"', a), ['Cần làm', 'Chưa tới', 'Chưa tới'])
+        self.assertEqual(re.findall(r'class="ld-dau" role="img" aria-label="([^"]*)"', b), ['Đã xong', 'Cần làm', 'Đang làm'])
+        self.assertIn('class="ld-dau" role="img" aria-label="Đang làm"', self.chay(trang_thai(dict(CHO_LOI_TAT, dong=[{'ten': 'x', 'tt': 'dang', 'cau': ''}])), chup('c'))['chup']['c']['nay'])
+
     def test_chua_san_sang_hay_null_giu_nhu_cu(self):
         for ldv in (CHO_LOI_TAT, None):
             kq = self.chay(trang_thai(ldv), man('dau'), chup('dau'), man('hs'), chup('hs'), man('may'), chup('may'))['chup']
@@ -274,6 +290,14 @@ class TrangLoDriveHuongDan(unittest.TestCase):
         self.assertGreater(m.find('Mở email Google'), m.find('dự phòng'))
         self.assertNotIn('Luồng này không cần Bàn Việc, Syncthing hay Trạm', m)
         self.assertIn('không đi qua Trạm', m)                                             # analyze F9: Trạm chỉ chuẩn bị máy một lần
+
+    def test_dieu_kien_dong_bo_va_syncthing(self):
+        """Review W3 NS1: Trạm nhận mã thư mục bàn qua hộp thư đồng bộ, nên máy phải ghép đồng bộ; tài liệu hằng ngày không đi qua Trạm hay Syncthing."""
+        m = self.muc()
+        self.assertIn('Tài liệu hằng ngày không đi qua Trạm hay Syncthing', m)
+        self.assertNotIn('không cần Syncthing', m)
+        self.assertRegex(m, r'(?m)^- Máy nhân sự đã ghép đồng bộ với máy chủ.*thư mục làm việc đã về máy')
+        self.assertIn('docs/HUONG-DAN-NHAN-VIEN.md', m)
 
 
 if __name__ == '__main__':
