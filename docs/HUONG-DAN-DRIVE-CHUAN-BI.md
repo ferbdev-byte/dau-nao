@@ -5,7 +5,7 @@ Người điều hành chỉ ghi tên bàn và Gmail của nhân sự vào bản
 | Ai | Làm gì | Khi nào |
 |---|---|---|
 | Người điều hành | Ghi một dòng: tên bàn, Gmail, họ và tên | Khi có nhân sự mới |
-| Người điều hành | Xoá Gmail ở trang Nhân sự (hay xoá cả dòng), ghi một dòng ở trang Thu hồi: tên bàn, Gmail đã cấp, gõ lại Gmail; giữ dòng Thu hồi, không xoá. Script bản 6 tự chặn Gmail chuẩn của người nghỉ cho mọi dòng (mục "Thu hồi ở bản 6") | Khi nhân sự nghỉ việc |
+| Người điều hành | Xoá Gmail ở trang Nhân sự (hay xoá cả dòng), ghi một dòng ở trang Thu hồi: tên bàn, Gmail đã cấp, gõ lại Gmail; giữ dòng Thu hồi, không xoá. Script bản 6 tự chặn Gmail chuẩn của người nghỉ cho mọi dòng khi đã từng thấy Gmail của người đó ở cột B cùng họ và tên của họ; không thì bảng thôi tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6") | Khi nhân sự nghỉ việc |
 | Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, tắt chia sẻ lại, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn; từ bản 6 tự điền Gmail theo họ và tên và ghi mã thư mục bàn có sẵn; thu hồi theo trang Thu hồi; ghi kết quả vào bảng | Tự chạy 10 phút một lần |
 | Nhân sự | Thêm lối tắt từ email Google gửi, đăng nhập Drive for desktop | Một lần, lúc bắt đầu |
 | Máy chủ | Đọc bảng, tự kéo các bàn đã sẵn sàng, chỉ đọc | Theo lịch kéo Drive |
@@ -91,7 +91,7 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
 | `ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG n TỆP: …` | (Thu hồi) Mọi tệp đã có bản chép, nhưng n tệp script không so được nội dung, hay mô tả của bản chép không do script ghi cho chính nó (dòng nêu tên và lý do). Không phải "đã chép đủ": mở so các tệp đó với tệp gốc trước khi coi là đã chép đủ. Lý do là mô tả không do script ghi thì chưa chắc có bản chép đúng của tệp đó: mở thư mục lưu xem có bản chép đúng không. Từ bản 6 vẫn giữ dòng, không xoá |
 | `ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: …` | (Thu hồi) Gmail không còn quyền, và không sở hữu tệp nào còn trong bàn lúc kiểm. Từ bản 6: giữ dòng, không xoá (trạng thái ghi "Giữ dòng này", xem mục Script bản 6) |
 | `ĐÃ LÀM, CHƯA KIỂM LẠI ĐƯỢC: …` | (Thu hồi) Đã làm nhưng lần đọc lại ngay sau đó hỏng; lượt sau kiểm lại |
-| `LỖI: …` | Dòng này dừng, không ghi gì; các dòng khác vẫn chạy. Từ bản 6, lỗi đọc quyền Drive ở một dòng (`LỖI: Không đọc được Drive cho dòng này: …. Lượt sau thử lại.`) chỉ làm dòng đó lỗi; các dòng khác và trang Thu hồi vẫn chạy |
+| `LỖI: …` | Dòng này dừng, không ghi gì; các dòng khác vẫn chạy. Từ bản 6, lỗi Drive ở một dòng chỉ làm dòng đó lỗi; các dòng khác và trang Thu hồi vẫn chạy. Lỗi đọc quyền: `LỖI: không đọc được quyền của <x> trên Drive. Lời Google: …`; lỗi Drive khác và dòng Thu hồi: `LỖI: Không đọc được Drive cho dòng này: …. Lượt sau thử lại.` |
 | `CHỜ: …`, `LỖI CHUNG: …` | Cả bảng dừng (bảng bị chia sẻ, chạy sai tài khoản, mất thư mục `01_LamViec_NhanSu`...) |
 
 "Đã chép đủ" chỉ nói về tệp còn trong bàn lúc script kiểm. Mọi dòng Thu hồi luôn kèm hai câu: tệp gốc vẫn thuộc Gmail đó (họ vẫn mở, sửa hay xoá
@@ -170,8 +170,8 @@ Bản 6 chỉ chạy sau khi được dán lên dự án Apps Script của tài 
 chat làm sau khi PR gộp, không phải máy chủ hay Orca. Trước khi gõ 6, ô C3 ghi đúng từng việc bản 6 sẽ làm (kể cả việc tự điền lẫn việc cấp
 quyền sau đó). Muốn bàn nào dùng Gmail khác dạng chuẩn thì gõ tay Gmail đó vào cột B **trước** khi gõ 6. Gmail nào đã có quyền Người
 chỉnh sửa trên thư mục bàn (do bản 5 cấp hay chia sẻ tay) thì ngay lượt đầu bản 6 chạy, kể cả khi chưa gõ 6 hay tự động đang tắt, script ghi
-"đã cấp cho <Gmail>" vào cột Dấu (đúng dạng như ô Gmail) mà không đổi gì trên Drive; nhờ dấu này, khi người đó nghỉ việc, script chặn được
-Gmail chuẩn của họ (mục "Thu hồi ở bản 6").
+"đã cấp cho <Gmail>" vào cột Dấu (đúng dạng như ô Gmail) mà không đổi gì trên Drive. Khi người đó nghỉ việc, script chặn được Gmail chuẩn
+của họ nếu đã từng thấy Gmail đó ở cột B cùng họ và tên của họ. Không thì dòng Thu hồi của Gmail đó là "chưa rõ người giữ" và bảng thôi tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6").
 
 Trước khi gõ 6, xem thêm hai điều ở trang tính:
 
@@ -238,7 +238,9 @@ theo thứ tự):
 Gmail đã tự điền đang chờ cấp mà gặp điều 1, 3 hay 5 thì script không cấp, đoạn Gmail ghi `không cấp quyền: <X> là Gmail tự điền mà …; gõ
 Gmail khác vào cột B nếu muốn cấp`.
 
-"Người giữ" một Gmail là dòng Nhân sự có Gmail đó ở ô Gmail, hay trong cột Dấu (đã cấp, đã điền), và có họ và tên ra được Gmail chuẩn. Ví dụ
+Script chỉ coi là **rõ người giữ** một Gmail khi đã từng thấy Gmail đó ở ô Gmail (cột B) của một dòng có họ và tên ra được Gmail chuẩn, ở
+lượt này hay ghi trong sổ người giữ. Gmail chỉ còn trong cột Dấu (đã cấp, đã điền) ghép với họ và tên hiện tại của dòng thì chỉ làm script chặn
+thêm Gmail chuẩn đó, không bao giờ làm Gmail thành "rõ", vì dòng có thể đã dùng lại cho người khác. Ví dụ
 Nguyễn Văn An dùng `an.canhan@gmail.com` ở bàn Cuong. Khi An nghỉ, người điều hành xoá ô Gmail (hay xoá cả dòng) và ghi dòng Thu hồi cho
 `an.canhan@gmail.com`. Từ đó script không tự điền, không tự cấp `bls.nguyenvanan@gmail.com`, cả ở bàn cũ lẫn cho người mới cùng tên ở bàn khác.
 
@@ -248,12 +250,20 @@ mỗi lượt kể cả khi tự động tắt hay chưa gõ 6, vì sổ chỉ l
 ô này.**
 
 - A5:B5 có chữ khác mẫu: script không ghi đè, coi sổ không dùng được và đi chiều đóng. Sổ đầy cũng vậy.
-- Xoá trắng cả hai ô: script không phân biệt được với sổ mới, nên ghi lại từ trang Nhân sự hiện tại. Cặp của dòng đã xoá thì mất (dòng Thu
-  hồi của Gmail đó thành chưa rõ người giữ). Dòng đã dùng lại cho người khác thì Gmail chuẩn của người cũ mất chặn.
+- Xoá ô B5 hay xoá trắng cả hai ô: script không phân biệt được với sổ mới, nên ghi lại từ cột B của trang Nhân sự hiện tại. Gmail không còn ở
+  cột B của dòng nào thì mất cặp, nên dòng Thu hồi của Gmail đó thành chưa rõ người giữ và bảng đi chiều đóng (kể cả khi dòng cũ đã dùng lại
+  cho người khác).
 
-**Chiều đóng.** Một dòng Thu hồi là "chưa rõ người giữ" khi Gmail của nó không có trong sổ và không dòng Nhân sự hiện tại nào là người giữ.
-Ví dụ: dòng Nhân sự của Gmail đó bị xoá trước lượt đầu bản 6 thấy dòng đó có họ và tên; dòng chưa từng có họ và tên; Gmail chia sẻ tay cho
-người chưa từng có dòng Nhân sự. Sổ không dùng được hay sổ đầy thì mọi dòng Thu hồi đều là chưa rõ.
+**Chiều đóng.** Một dòng Thu hồi là "chưa rõ người giữ" khi script chưa từng thấy Gmail của nó ở cột B của một dòng có họ và tên ra được Gmail
+chuẩn (không có trong sổ, không có ở lượt này). Ví dụ:
+
+- dòng Nhân sự của Gmail đó bị xoá trước lượt đầu bản 6 thấy dòng đó có họ và tên;
+- dòng chưa từng có họ và tên trong lúc Gmail đó ở cột B, kể cả khi sau đó dòng được dùng lại và nhập họ và tên người mới: chiều đóng **không
+  tự hết**;
+- người điều hành nhập lại họ và tên người cũ vào dòng cũ sau khi đã xoá ô Gmail: cũng là chiều đóng;
+- Gmail chia sẻ tay cho người chưa từng có dòng Nhân sự.
+
+Sổ không dùng được hay sổ đầy thì mọi dòng Thu hồi đều là chưa rõ.
 
 Khi có ít nhất một dòng chưa rõ, hay trang Thu hồi không đọc được:
 
@@ -262,7 +272,8 @@ Khi có ít nhất một dòng chưa rõ, hay trang Thu hồi không đọc đư
 - dòng Thu hồi đó có Lưu ý `chưa rõ họ và tên người giữ Gmail này: script không tự điền Gmail cho dòng nào` (khi dòng còn được xét), và C3
   báo ở mọi lượt, nên thấy được trước khi gõ 6.
 
-Chiều đóng không tự hết theo thời gian. **Lối ra duy nhất:** gõ tay vào cột B của dòng cần cấp một Gmail **khác Gmail đã thu hồi**. Chỉ gõ
+Chiều đóng không tự hết theo thời gian, cũng không hết khi nhập họ và tên (người mới hay người cũ) vào dòng cũ: đó không phải lối ra. **Lối ra
+duy nhất:** gõ tay vào cột B của dòng cần cấp một Gmail **khác Gmail đã thu hồi**. Chỉ gõ
 chính Gmail chuẩn `bls.<họ và tên>` của dòng khi nhân sự mới xác nhận chính họ đã tạo được Gmail đó; không thì gõ Gmail khác. Đừng gõ lại
 Gmail đã thu hồi vào cột B (dù để dòng Thu hồi hết "chưa rõ"): đó là cấp lại quyền cho người đã nghỉ, và dòng Thu hồi đã xong không gỡ lại.
 
@@ -277,10 +288,13 @@ kiểm của mọi dòng vẫn đổi.
 
 - Dòng Nhân sự đủ cấu trúc: tiền tố vẫn `ĐỦ`/`ĐÃ LÀM`, đoạn Gmail ghi `LỖI GMAIL: không đọc được quyền của <x> trên Drive. Lời Google: …`;
   dòng đó không được điền, không được cấp.
-- Dòng chưa đủ cấu trúc, hay dòng Thu hồi: `LỖI: Không đọc được Drive cho dòng này: …. Lượt sau thử lại.`; dòng Thu hồi đó không gỡ, không chép.
+- Dòng Nhân sự chưa đủ cấu trúc: `LỖI: không đọc được quyền của <x> trên Drive. Lời Google: …`; dòng đó không làm gì ở lượt này.
+- Lỗi Drive khác ở một dòng, và dòng Thu hồi: `LỖI: Không đọc được Drive cho dòng này: …. Lượt sau thử lại.`; dòng Thu hồi đó không gỡ,
+  không chép.
 
-Google thật có báo lỗi khi đọc quyền của một Gmail chưa ai tạo không: CHƯA XÁC MINH. Nếu có, dòng đó ra `LỖI GMAIL` như trên và chỉ được tự
-điền sau khi nhân sự tạo Gmail, nên câu "thường dưới một giờ" của Bàn Việc khi đó không đúng.
+Google thật có báo lỗi khi đọc quyền của một Gmail chưa ai tạo không: CHƯA XÁC MINH. Nếu có, dòng đủ cấu trúc ra `LỖI GMAIL` như trên và chỉ
+được tự điền sau khi nhân sự tạo Gmail, nên câu "thường dưới một giờ" của Bàn Việc khi đó không đúng; còn dòng bàn mới chưa có thư mục thì
+thành `LỖI` và **chưa tạo thư mục** cho tới khi nhân sự tạo Gmail.
 
 **Rủi ro chiếm tên.** Gmail chuẩn đoán trước được. Nếu người ngoài đăng ký trước `bls.<họ và tên>@gmail.com`, bản 6 tự điền rồi tự cấp quyền
 Người chỉnh sửa trên thư mục bàn đó cho họ. Rủi ro này tăng ở bản 6 so với bản 5 (bản 5 chỉ cấp cho Gmail người điều hành gõ). Cách giảm:
