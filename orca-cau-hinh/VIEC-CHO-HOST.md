@@ -166,6 +166,23 @@ Giới hạn như H1–H11: phiên trên Host chỉ đọc, trừ đúng lệnh 
 | H12-anh | (anh Cường tự làm trên Host, phiên Claude không làm) Trước khi nhân sự mở Bàn Việc 63: bàn thử nằm trong `drive_chi_ban` VÀ `giao_dien_moi` của `cau-hinh.json`, rồi khởi động lại máy chủ. Thiếu một điều kiện thì thẻ "Chuẩn bị máy làm việc" không hiện. | CHỜ ANH |
 | H12-thử | Ca thử thật trên máy Cuong (Bàn Việc 62 tự lên 63; Drive for desktop chưa cài), anh Cường bấm, phiên Claude chỉ ghi lại: thẻ có tự chạy sau khi lên 63 không; bộ cài tải đúng link, chữ ký Google LLC; dòng dặn UAC hiện trước hộp UAC không; bộ cài thoát rồi bao lâu mới có `GoogleDriveFS.exe`; đăng nhập Drive for desktop (mật khẩu Google gõ mấy lần); trang thư mục bàn mở đúng; tên "Drive của tôi"/"My Drive" trên ổ; số cú bấm thật; Sẵn sàng; lối tắt Desktop "Thư mục của tôi" mở đúng `1_DangLam`. Ghi theo mục "Quan sát ở ca thử thật" của `an-ninh-ket-qua.md` B11. | CHỜ ANH |
 
+## H13 — Sau PR #227 (B13: máy host tự phát hành Bàn Việc, một khoá `drive_chi_ban` thay hai), `main` = `bbad886`
+
+Giao 24/11 16:10 (Get-Date), điều phối B13 của Orca trên máy Cuong. PR #227 gộp 16:11:10 (CI tự gộp). Bước này đổi máy chủ (`van-phong/thienkhu/may_chu/phat_hanh.py` mới, `cap_nhat.py`, `ban.py`, `mien.py`, `drive_nhac.py`, `bao_cao.py`) và `cong-cu/phat-hanh.py` (cờ `--tu-dong`, `phat()` so mã băm trước khi gỡ phiếu). Không đổi `tram/`, sao lưu, Drive, quyền, khoá.
+
+Từ bản này, máy chủ tự phát hành Bàn Việc trong vòng tự cập nhật khi `PHIEN_BAN` trong mã (nay 64) lớn hơn bản đang phát hành, chỉ sau khi ba bước kiểm đạt đúng commit đang chạy. Khoá tắt: `"tu_phat_hanh_ban_viec": "0"` trong `cau-hinh.json` (mặc định bật; tệp viết sai cũng coi là tắt). Bàn có tên rõ trong `drive_chi_ban` tự có giao diện mới, không cần thêm vào `giao_dien_moi`.
+
+Giới hạn như H1–H12: phiên trên Host chỉ đọc. KHÔNG chạy `python cong-cu/phat-hanh.py` tay khi H13-tự-phát-hành chưa có kết quả (để máy chủ tự làm; đây cũng là lý do dòng H15-phát-hành nay chỉ cần ghi lại). Không sửa `cau-hinh.json`, không đọc nội dung hồ sơ, không đụng `C:\Kho\Nhan-vien`.
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| H13 | Xác nhận Host chạy `bbad886` (hay mới hơn): `git -C C:\Kho\_DAU-NAO log --oneline -1`, giờ máy chủ khởi động lại sau cập nhật, `/api/ping` trả lời; `Nhat-ky\cap-nhat-kiem.log` lượt cập nhật có quay về bản cũ không; có `Nhat-ky\cap-nhat-dat.json` không (dấu kiểm đạt, chỉ ghi `commit` 40 ký tự và giờ). | CHỜ |
+| H13-tự-phát-hành | Chờ chừng 10 phút sau khi máy chủ khởi động (lượt đầu chạy sau 45 giây; nếu chưa có dấu kiểm đúng commit thì máy tự chạy lại ba bước kiểm, chừng 3 phút, rồi dựng và thử). Ghi lại: khoá `tu_phat_hanh` trong `/api/state` (các trường `luot`, `phat`: `kq`, `ma`, `dang`, `commit`); `Nhat-ky\tu-phat-hanh.json`; 40 dòng cuối `Nhat-ky\tu-phat-hanh.log`; `phien_ban` trong `C:\Kho\Chung\Claude\tram\phien-ban.json`; giờ sửa của `Chung\Claude\tram\Tram.exe`; mục Cần để ý trên trang có gì về "phát hành". Kết quả mong đợi: phiếu còn 63 trước đó thì `kq` = `da-phat-hanh`, phiếu ghi 64; phiếu đã 64 thì `khong-can`. Kết quả khác: chép nguyên mã kết quả và lời Cần để ý, không sửa gì, không chạy tay. | CHỜ |
+| H13-cổng | Trên máy host có Bàn Việc nào đang chạy giữ cổng 8766, 8767 hay 8768 không (`netstat -ano | findstr ":876"`, rồi tên tiến trình theo PID). Bước thử cập nhật từ chối khi có; khi đó lượt tự phát hành ra `thu-chua-dat`. | CHỜ |
+| H13-cây-sạch | Sau H13-tự-phát-hành: `git -C C:\Kho\_DAU-NAO status --porcelain --untracked-files=no` rỗng (bước dựng không làm bẩn cây mã). Không rỗng thì chép danh sách tệp. | CHỜ |
+| H13-diễn-tập | Trên bản clone riêng (`C:\Orca\kiem-cap-nhat`, kéo `main` = `bbad886`), KHÔNG trên `C:\Kho\_DAU-NAO`: `python cong-cu/dien-tap-phuc-hoi.py` (dữ liệu mẫu, thư mục riêng). Ghi số bước đạt/tổng và bước "dựng lại Bàn Việc" (`phat-hanh.py` đường tay, mã thoát 1 rồi 0, so băm `Tram.exe`). Máy Cuong không chạy được (thiếu rclone, PyInstaller). | CHỜ |
+| H13-cấu-hình | `python -c "import json;json.load(open(r'C:\Kho\_DAU-NAO\cau-hinh.json',encoding='utf-8'))"` có lỗi không (chỉ ghi "đọc được" hay nguyên chữ lỗi, không chép nội dung tệp). Tệp viết sai thì máy chủ coi tự phát hành là đang tắt. | CHỜ |
+
 ## H14 — Lối tắt lặp vòng trong `Cuong/1_DangLam` (ca thử thật H12), điều phối B14 của Orca ghi 24/11/2026 14:50
 
 Ca thử thật H12 (PR #224) ghi lại: lối tắt thư mục bàn bị đặt nhầm vào trong `1_DangLam` (lặp vòng), và chỉ chủ thư mục gỡ được.
