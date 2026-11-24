@@ -81,7 +81,9 @@ var TIEN_TO_GMAIL_ = 'bls.';
 // Hạn CHỜ GMAIL: đủ cho người được giao bàn chiều thứ Sáu tạo Gmail sáng thứ Hai; quá hạn thì người điều hành thấy LỖI GMAIL (QĐ-9).
 var HAN_CHO_GMAIL_GIO_ = 72;
 var CHO_HO_TEN_ = 'CHỜ HỌ VÀ TÊN: thiếu họ và tên; nhập cột Họ và tên (hoặc gõ Gmail tay) để script tạo thư mục và chia sẻ.';
-var COT_G_KHAC_ = 'cột G không phải Họ và tên; script không tự điền Gmail cho dòng nào. Đổi tiêu đề G1 thành "Họ và tên" hay để trống cả cột G';
+// Bản 6 dựa vào dòng Thu hồi để không tự điền lại Gmail đã thu hồi (QĐ-10 a), nên Thu hồi xong vẫn phải giữ dòng.
+var GIU_DONG_TH_ = 'Giữ dòng này: từ bản 6 script dựa vào dòng Thu hồi để không tự điền lại Gmail này cho người mới trùng họ và tên.';
+var COT_G_KHAC_ ='cột G không phải Họ và tên; script không tự điền Gmail cho dòng nào. Đổi tiêu đề G1 thành "Họ và tên" hay để trống cả cột G';
 var CAI_DAT_ = [
   ['Tự động thực hiện', false, 'Bật: script tự tạo thư mục, cấp quyền (trang Nhân sự) và thu hồi quyền đã xác nhận (trang Thu hồi) sau thời gian chờ. Tắt: chỉ kiểm và ghi kế hoạch.'],
   ['Chờ trước khi làm (phút)', 10, 'Thời gian để sửa nếu gõ nhầm Gmail. Dòng đổi thì tính lại từ đầu.'],
@@ -332,13 +334,13 @@ function chayThuHoi_(cfg, th, dsNs, cd, loiBang, luc, het, keHoach) {
 /** Chỉ báo "đã chép đủ" khi mọi tệp có bản chép đã xác minh nội dung; còn tệp chưa xác minh thì nói rõ, không báo an toàn. */
 function chuXongTh_(x, daLam) {
   var s = daLam.concat(x.coSan).join('; ');
-  if (!x.tongTep) return 'ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ' + s + '. Có thể xoá dòng này.';
+  if (!x.tongTep) return 'ĐÃ THU HỒI, KHÔNG CÓ TỆP CẦN CHÉP: ' + s + '. ' + GIU_DONG_TH_;
   if (x.chuaXM.length) {
     return 'ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG ' + x.chuaXM.length + ' TỆP: ' + s + '. Chưa xác minh: ' +
       x.chuaXM.slice(0, 5).join('; ') + (x.chuaXM.length > 5 ? '…' : '') +
       '. Chưa khẳng định các bản chép này đúng nội dung: mở so với tệp gốc trước khi xoá dòng.';
   }
-  return 'ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: ' + s + '. Có thể xoá dòng này.';
+  return 'ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: ' + s + '. ' + GIU_DONG_TH_;
 }
 
 function du_(d) { return 'ĐỦ: ' + (d.coSan.join('; ') || '(không có gì)') + '.'; }
