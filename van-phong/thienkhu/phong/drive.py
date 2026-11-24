@@ -101,6 +101,7 @@ _TEN_BAN = re.compile(r'[^\\/*?\[\]{}:"<>|!#\x00-\x1f]{1,80}')    # tên thư m�
 TOI_DA_BAN = 64              # thư mục bàn theo mã giữ trong sổ (lấy theo bảng điều khiển nhân sự); các nguồn khác vẫn tối đa TOI_DA_NGUON
 BANG_COT = ('Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái')     # bốn cột đầu của bảng điều khiển nhân sự (cong-cu/drive-chuan-bi)
 BANG_XONG = ('ĐỦ', 'ĐÃ LÀM')  # trạng thái script trong tài khoản mẹ ghi khi thư mục bàn đã đủ: chỉ những dòng này được kéo
+BANG_HO_TEN = 'Họ và tên'     # spec 018: cột tìm theo tiêu đề (không có thì thôi); chỉ giữ trong bộ nhớ, không vào sổ, thẻ hay nhật ký
 BANG_NHIP = 600              # khi chưa có nguồn nào: đọc lại bảng điều khiển nhiều nhất mỗi chừng này giây
 
 
@@ -216,6 +217,7 @@ class TaiLieuDrive(Phong):
         self.bang_nhan_su = bang_nhan_su
         self._bang_ds, self._bang_thu = None, 0.0           # các bàn của lần đọc bảng thành công gần nhất (trước trần drive_chi_ban); lúc thử đọc gần nhất
         self._bang_tt = {'luc': 0, 'ban': [], 'ngoai': 0, 'loi': ''}
+        self._bang_ho_ten, self._doc_ho_ten = {}, {}        # {bàn: họ tên} của lần đọc bảng thành công gần nhất (như _bang_ds); của lần đọc đang làm
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
         # oauth(): (tình trạng, (client_id, client_secret) hay None) của ứng dụng Google riêng cho phần đọc tài liệu: 'dung', 'thieu', 'sai-loai', 'hong',
@@ -523,6 +525,7 @@ class TaiLieuDrive(Phong):
         dong = list(csv.reader(io.StringIO((ra or b'').decode('utf-8-sig', 'replace') if isinstance(ra, (bytes, bytearray)) else str(ra or ''))))
         if not dong or tuple(unicodedata.normalize('NFC', c.strip()) for c in dong[0][:len(BANG_COT)]) != BANG_COT:
             return None, 'bảng không đúng mẫu (tiêu đề cột)'
+        cot_ht = next((i for i, c in enumerate(dong[0]) if unicodedata.normalize('NFC', c.strip()) == BANG_HO_TEN), None)
         ma, ra = self._chay_ra(con, 120)
         j = self._json(ra) if ma == 0 else None
         if not isinstance(j, list):
@@ -531,10 +534,11 @@ class TaiLieuDrive(Phong):
         for x in j:
             if isinstance(x, dict) and x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or '')):
                 theo_ten.setdefault(unicodedata.normalize('NFC', str(x.get('Name') or '')), []).append(x['ID'])
-        chon = {}
+        chon, ho_ten = {}, {}
         for r in dong[1:]:
+            ht = drive_nhac.ho_ten_hop_le(r[cot_ht]) if cot_ht is not None and cot_ht < len(r) else None
             r = (r + [''] * len(BANG_COT))[:len(BANG_COT)]
-            ban, fid, tt = unicodedata.normalize('NFC', r[0].strip()), r[2].strip(), unicodedata.normalize('NFC', r[3].strip())
+            ban, fid, tt =unicodedata.normalize('NFC', r[0].strip()), r[2].strip(), unicodedata.normalize('NFC', r[3].strip())
             if not ban and not fid:
                 continue
             if not tt.startswith(BANG_XONG) or not _TEN_BAN.fullmatch(ban) or ban.strip(' .') != ban or ban.startswith(('_', '.')) or not _MA_DRIVE.match(fid):
@@ -542,7 +546,15 @@ class TaiLieuDrive(Phong):
             if theo_ten.get(ban) != [fid]:
                 continue
             chon[ban] = None if ban in chon and chon[ban] != fid else fid       # một bàn hai mã khác nhau: không nhận
-        return sorted((b, m) for b, m in chon.items() if m), None
+            if ht:
+                ho_ten.setdefault(ban, ht)
+        ds = sorted((b, m) for b, m in chon.items() if m)
+        self._doc_ho_ten = {b: ho_ten[b] for b, _m in ds if b in ho_ten}     # trả kèm ngoài chữ ký cũ; _dong_bo_bang giữ lại khi đọc thành công
+        return ds, None
+
+    def ho_ten_ban(self):
+        """Spec 018: {tên thư mục bàn: họ và tên} của lần đọc bảng thành công gần nhất, bản chép. Chỉ cho máy chủ tính Gmail chuẩn của bàn."""
+        return dict(self._bang_ho_ten)
 
     @staticmethod
     def _khoa_ng(ng):
@@ -574,7 +586,8 @@ class TaiLieuDrive(Phong):
                 except OSError:
                     self.bao_loi()
         self._bang_ds = [b for b, _ in ds]
-        self._bang_tt = {'luc': int(now), 'ban': [b for b, _ in duoc], 'ngoai': len(ds) - len(duoc), 'loi': ''}
+        self._bang_ho_ten = dict(self._doc_ho_ten)
+        self._bang_tt ={'luc': int(now), 'ban': [b for b, _ in duoc], 'ngoai': len(ds) - len(duoc), 'loi': ''}
 
     def _loc(self, ng):
         """Luật lọc rclone cho một thư mục đã chọn: chỉ thư mục làm việc của nhân sự (01_LamViec_NhanSu) bị giới hạn theo drive_chi_ban.

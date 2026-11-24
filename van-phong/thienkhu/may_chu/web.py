@@ -291,6 +291,11 @@ def snapshot(since):
     for u in staff:
         u['devices'] = by.get(u['name'].lower(), [])
         u['tai_khoan'] = tai_khoan.xem(KHO, u['name'])
+        try:
+            u['gmail'] = mc.ban.gmail_ban(u['name'])      # spec 018: Gmail chuẩn của bàn, chỉ trên trang điều hành
+        except Exception:
+            logerr()
+            u['gmail'] = {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
         tasks += u.pop('tasks', [])
     s['staff'] = staff
     mo = sorted((t for t in tasks if t['state'] != mien.XONG), key=lambda t: t['created'])[:100]
