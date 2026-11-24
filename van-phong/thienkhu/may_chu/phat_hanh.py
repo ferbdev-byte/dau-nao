@@ -226,7 +226,12 @@ def tu_phat_hanh(u):
         return None
     try:
         if mc.cap_nhat.doc_dau_kiem() != BOOT_HEAD:
-            return None                 # chưa có dấu kiểm đạt cho đúng commit đang chạy: không phát hành
+            # ca mồi: commit đang chạy chưa có dấu kiểm đạt (lượt cập nhật của bản cũ, tự về main, git pull tay): chạy lại đúng ba bước kiểm.
+            # Hỏng thì không phát hành và không kéo lùi mã; đạt thì ghi dấu rồi đi tiếp.
+            ok, ly_do, bai = mc.cap_nhat.chay_buoc_kiem(commit, commit)
+            if not ok:
+                return _ket_thuc('kiem-hong', commit, ma, dang, lan, ly_do, bai)
+            mc.cap_nhat.ghi_dau_kiem(BOOT_HEAD)
         ma_thoat, qua_gio = _chay_phat_hanh()
     finally:
         mc.cap_nhat.updating.release()

@@ -882,3 +882,89 @@ class TuPhatHanhVong(_Vong, unittest.TestCase):
 def subprocess_devnull():
     import subprocess
     return subprocess.DEVNULL
+
+
+class TuPhatHanhMoi(_Vong, unittest.TestCase):
+    """Ca mồi: máy chủ khởi động bằng một commit chưa có dấu kiểm (lượt cập nhật của bản cũ, tự về main, git pull tay).
+    Chỉ khi có bản Bàn Việc mới hơn bản đang phát hành thì tự chạy lại đúng ba bước kiểm rồi mới phát hành."""
+
+    def setUp(self):
+        super().setUp()
+        os.remove(os.path.join(srv.LOG_DIR, 'cap-nhat-dat.json'))
+        self.khoa = []
+        cu = self.kiem_ra
+
+        def kiem(c, m):
+            self.khoa.append(mc.cap_nhat.updating.locked())
+            self.kiem.append((c, m))
+            return self.kiem_ra
+        self.kiem_ra = cu
+        mc.cap_nhat.chay_buoc_kiem = kiem
+
+    def test_khong_dau_thi_kiem_mot_lan_ghi_dau_roi_phat_hanh(self):
+        self.luot()
+        self.assertEqual(self.kiem, [(SHA[:7], SHA[:7])])
+        self.assertEqual(self.khoa, [True])                                    # chạy dưới khoá updating
+        self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA)
+        self.assertEqual(len(self.goi), 1)
+        self.assertEqual(self.tt()['phat']['kq'], 'da-phat-hanh')
+        self.luot()                                                            # lượt sau: đã có dấu, bản đã phát hành
+        self.assertEqual(len(self.kiem), 1)
+        self.assertEqual(self.tt()['luot']['kq'], 'khong-can')
+
+    def test_kiem_hong_thi_kiem_hong_khong_phat_hanh_khong_quay_ve(self):
+        self.kiem_ra = (False, 'bước kiểm thử, mã thoát 1', ['test_x.Lop.test_a'])
+        self.luot()
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['buoc'], l['bai'], l['lan']), ('kiem-hong', 'bước kiểm thử, mã thoát 1', ['test_x.Lop.test_a'], 1))
+        self.assertEqual(self.goi, [])
+        self.assertFalse(any(c[0] in ('reset', 'merge', 'checkout') for c in self.git))   # không kéo lùi mã
+        self.assertIsNone(mc.cap_nhat.doc_dau_kiem())
+        self.assertIn('test_x.Lop.test_a', self.de_y()['tu-phat-hanh-kiem-hong']['text'])
+        self.luot()
+        self.assertEqual(self.tt()['luot']['lan'], 2)
+        self.luot()
+        self.luot()                                                            # lượt thứ 4: đủ 3 lượt, không kiểm nữa
+        self.assertEqual(len(self.kiem), 3)
+        self.assertEqual(len(self.su()), 1)
+
+    def test_dau_cua_commit_khac_thi_kiem_lai(self):
+        mc.cap_nhat.ghi_dau_kiem(SHA2)
+        self.luot()
+        self.assertEqual(len(self.kiem), 1)
+        self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA)
+        self.assertEqual(self.tt()['luot']['kq'], 'da-phat-hanh')
+
+    def test_head_khac_boot_head_thi_bo_luot_va_bao_mot_lan(self):
+        git_gia(self, head=SHA2, behind='0')                                   # mã trên đĩa đã đổi (git pull tay) mà máy chủ chưa khởi động lại
+        self.luot()
+        self.luot()
+        self.assertEqual((self.kiem, self.goi), ([], []))
+        self.assertEqual(self.tt(), {'luot': {}, 'phat': {}})
+        self.assertEqual(len([t for t in self.su() if 'khởi động lại' in t]), 1)
+
+    def test_boot_head_none_thi_khong_bao_gio_phat_hanh(self):
+        self.ph.BOOT_HEAD = None
+        mc.cap_nhat.ghi_dau_kiem(SHA)
+        self.luot()
+        self.assertEqual((self.kiem, self.goi), ([], []))
+
+    def test_host_sau_khi_gop_ban_bang_nhau_khong_kiem_khong_bao(self):
+        viet(self.tram_py, 'PHIEN_BAN = 63\n')                                 # bản 63 đã phát hành tay
+        self.luot()
+        self.assertEqual(self.kiem, [])
+        self.assertEqual(self.tt()['luot']['kq'], 'khong-can')
+        self.assertEqual(self.su(), [])
+        self.assertIsNone(mc.cap_nhat.doc_dau_kiem())
+
+    def test_ba_buoc_kiem_cua_ca_moi_tat_tu_cap_nhat(self):
+        mc.cap_nhat.chay_buoc_kiem = type(self).cay_that                       # hàm kiểm thật, ba lệnh giả
+        goi = kiem_gia(self, ra=b'OK\n')
+        self.luot()
+        self.assertEqual(len(goi), 3)
+        self.assertTrue(all(trong_luot_cap_nhat(k['env']) for _c, k in goi))   # FR-013: bộ kiểm thử trong đó không tự phát hành
+        self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA)
+        self.assertEqual(self.tt()['phat']['kq'], 'da-phat-hanh')
+
+
+TuPhatHanhMoi.cay_that = staticmethod(mc.cap_nhat.chay_buoc_kiem)
