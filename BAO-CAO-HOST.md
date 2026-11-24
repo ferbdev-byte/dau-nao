@@ -290,3 +290,41 @@ Chờ anh Cường nói tên bàn thử. Phiên Host chưa đổi `drive_chi_ban
 
 - H9-lại trên `3751341`: xem mục "H9 chạy lại trên main 3751341" (commit `d3166a7`), ĐẠT 7/7, 5/5, thử phiên bản đạt.
 - H9: ĐÃ DỌN lúc 10:12, kiểm lại lúc 11:00: `C:\Orca\_tam\h9` không còn; cổng 8775 không nghe; 0 tệp `GIALAP` trong `C:\Kho` và trong `C:\Orca` (ngoài `.git`); Host chạy `3751341`, `/api/ping` 200.
+
+# Lượt 24/11/2026 12:20–12:58 (H12)
+
+## H12. Host chạy bản có PR #221 — ĐÃ TRIỂN KHAI `0d74d70` (gồm `ac03018`), ĐÃ XÁC MINH
+
+### Lượt 1: lên `ac03018` HỎNG, máy tự quay về `3751341`
+
+- Kiểm bản mới `ac03018` lúc 12:17:54. Kết quả `Ran 800 tests in 177.047s`, `FAILED (errors=1, skipped=24)`.
+- Bài hỏng: `test_sao_luu.SaoLuu.test_hoi_drive_hang_ngay_va_do_ben_ket_noi`, lỗi `IndexError` ở `self.st['nhan'][-1]`.
+- Reflog `3751341 HEAD@{12:20:55}: reset`.
+- Nguyên nhân (ĐÃ XÁC MINH, đọc mã `phong/thu_kho.py` `_kiem_noi`): luồng hỏi Drive ghi `noi_kiem` trước khi nhắn. Máy host chạy cả bộ thì luồng chậm, bài đọc lời nhắn khi chưa có.
+- Chạy riêng `test_sao_luu` thì đạt trên cả `ac03018` lẫn `3751341`.
+
+### PR #222 `0d74d70` (gộp, CI đạt)
+
+- Bài trên chờ cả lời nhắn.
+- Khi tìm nguyên nhân, lộ ra bài chập chờn thứ hai `test_tep_sua_sau_luot_sao_luu_duoc_neu_ro_khong_doi_dieu_kien_dat`:
+  - Hỏng 3/30 lần chạy riêng, `2 != 1`.
+  - Tệp thừa là `_DAU-NAO/Nhat-ky/kiem-sao-luu.sha256`, mtime trừ giờ bắt đầu lượt đúng bằng 0,000000. Tệp kiểm tra ghi ngay trước lượt mang đúng giờ bắt đầu lượt (cùng tích đồng hồ Windows), nên `tep_sua_tu` (so `>=`) bỏ nó khỏi kiểm toàn bộ.
+  - Sửa mã: so `>`. Lệch về phía an toàn: tệp sửa trong đúng tích đó vẫn được kiểm.
+  - Sau sửa: 30/30, `test_sao_luu` 6/6. Cả bộ trên Host trong môi trường lượt tự cập nhật: 800 bài đạt, 142 giây.
+
+### Lượt 2: lên `0d74d70` ĐẠT
+
+- Kiểm 12:51:01, `Ran 800 tests in 171.634s`, `OK (skipped=24)`. Không quay về bản cũ.
+- Sự kiện id 28458 "cập nhật từ 3751341 lên 0d74d70".
+- `server.py` PID 15196 khởi động 12:54:46, `/api/ping` 200, tín hiệu sống `bat`.
+
+### Mục `ban-nay.json` — CHƯA LÀM
+
+`C:\Kho\Nhan-vien\Cuong\_hop-thu\ban-nay.json` nằm trong `C:\Kho\Nhan-vien`. Lệnh gốc của anh Cường cấm phiên Host đụng thư mục đó, và hệ thống đã chặn lần đọc. Cần anh Cường tự xem, hoặc cho phép riêng việc đọc khoá này.
+
+## H12-phát-hành — CHƯA PHÁT HÀNH (bị chặn)
+
+- `--dat-ngay Cuong` ghi vào hộp thư cập nhật trong `C:\Kho\Nhan-vien\Cuong`, nên bỏ cờ này.
+- Lệnh `python cong-cu/phat-hanh.py` (không cờ) bị hệ thống chặn, coi là thao tác phát hành lên production. Không chạy, không thử lại.
+- Chưa có tệp nào được dựng hay chép. Bàn Việc vẫn bản đang phát hành.
+- Cần anh Cường tự chạy trên Host: `cd C:\Kho\_DAU-NAO` rồi `python cong-cu/phat-hanh.py --dat-ngay Cuong`.
