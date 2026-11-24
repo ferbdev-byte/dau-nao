@@ -165,3 +165,17 @@ Giới hạn như H1–H11: phiên trên Host chỉ đọc, trừ đúng lệnh 
 | H12-phát-hành | Sau H12 đạt: `python cong-cu/phat-hanh.py --dat-ngay Cuong` (Bàn Việc 63, cách dùng ở `cong-cu/README.md`). Ghi vào `BAO-CAO-HOST.md`: kết quả thử cập nhật từ bản đang phát hành, số bản trong thư mục Chung, gói tải về đã làm lại. Hỏng thì không phát hành, ghi nguyên lỗi. | CHỜ |
 | H12-anh | (anh Cường tự làm trên Host, phiên Claude không làm) Trước khi nhân sự mở Bàn Việc 63: bàn thử nằm trong `drive_chi_ban` VÀ `giao_dien_moi` của `cau-hinh.json`, rồi khởi động lại máy chủ. Thiếu một điều kiện thì thẻ "Chuẩn bị máy làm việc" không hiện. | CHỜ ANH |
 | H12-thử | Ca thử thật trên máy Cuong (Bàn Việc 62 tự lên 63; Drive for desktop chưa cài), anh Cường bấm, phiên Claude chỉ ghi lại: thẻ có tự chạy sau khi lên 63 không; bộ cài tải đúng link, chữ ký Google LLC; dòng dặn UAC hiện trước hộp UAC không; bộ cài thoát rồi bao lâu mới có `GoogleDriveFS.exe`; đăng nhập Drive for desktop (mật khẩu Google gõ mấy lần); trang thư mục bàn mở đúng; tên "Drive của tôi"/"My Drive" trên ổ; số cú bấm thật; Sẵn sàng; lối tắt Desktop "Thư mục của tôi" mở đúng `1_DangLam`. Ghi theo mục "Quan sát ở ca thử thật" của `an-ninh-ket-qua.md` B11. | CHỜ ANH |
+
+## H14 — Lối tắt lặp vòng trong `Cuong/1_DangLam` (ca thử thật H12), điều phối B14 của Orca ghi 24/11/2026 14:50
+
+Ca thử thật H12 (PR #224) ghi lại: lối tắt thư mục bàn bị đặt nhầm vào trong `1_DangLam` (lặp vòng), và chỉ chủ thư mục gỡ được.
+
+Orca đã kiểm trên máy Cuong lúc 14:20, chỉ đọc. Trên ổ G: (tài khoản đang đăng nhập Drive for desktop), `My Drive\Cuong.lnk` trỏ đúng thư mục bàn, và trong `Cuong\1_DangLam` không còn lối tắt nào. Nhìn từ tài khoản mẹ thì CHƯA XÁC MINH.
+
+Nguyên nhân: thao tác tay trong hộp "Thêm lối tắt" trên trang Drive, không do mã (bằng chứng ở SO-BUOC.md, mục B14). Bản sửa Bàn Việc của B14 sẽ tự phát hiện lối tắt lặp vòng, không báo Sẵn sàng khi còn lặp vòng, và chỉ cách gỡ. Bàn Việc không tự xoá gì trên Drive.
+
+Phiên Claude trên Host không làm H14-anh: việc này cần đăng nhập tài khoản mẹ, và Host chỉ đọc Drive.
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| H14-anh | (anh Cường tự làm, phiên Claude không làm thay) 1) Trên trình duyệt, mở drive.google.com bằng tài khoản mẹ `baolongsrap@gmail.com`. Xong sẽ thấy: góc trên bên phải là ảnh đại diện của tài khoản mẹ. 2) Mở lần lượt `Công ty` → `01_LamViec_NhanSu` → `Cuong` → `1_DangLam`. Xong sẽ thấy: danh sách tệp trong `1_DangLam`. 3) Tìm mục có tên `Cuong` mang biểu tượng thư mục kèm mũi tên cong nhỏ (đó là lối tắt). Không có thì làm tiếp bước 2 với `2_ChoDuyet` và `3_DaXong`, rồi ghi "không còn" và dừng. 4) Có thì bấm chuột phải vào đúng mục đó, chọn dòng xoá trong trình đơn (Drive tiếng Việt thường ghi "Chuyển vào thùng rác"). Mọi thư mục và tệp khác không đụng. Xong sẽ thấy: mục `Cuong` có mũi tên cong biến mất, các tệp khác vẫn còn. 5) Trình đơn không có dòng xoá, hoặc mục đó không có mũi tên cong: dừng lại, không bấm gì khác, chụp màn hình gửi Orca. | CHỜ ANH |
