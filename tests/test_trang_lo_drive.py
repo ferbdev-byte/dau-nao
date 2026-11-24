@@ -19,7 +19,7 @@ TRANG = os.path.join(GOC, 'van-phong', 'ban-viec.html')
 HUONG_DAN = os.path.join(GOC, 'docs', 'HUONG-DAN-DRIVE-CHUAN-BI.md')
 BUILD = os.path.join(GOC, 'van-phong', 'src', 'build.py')
 NODE = shutil.which('node')                             # chạy đúng đường dẫn tìm được (Windows có thể chỉ có node.cmd)
-LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc')
+LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc', 'tao-gmail')
 DONG = ('Google Drive trên máy', 'Thư mục bàn trong Drive của tôi', 'Thư mục bàn trên máy')
 NOI_LAM = 'G:\\My Drive\\Lan & Co\\1_DangLam'          # có "&" để thấy trang thoát chữ
 NOI_LAM_ESC = 'G:\\My Drive\\Lan &amp; Co\\1_DangLam'
@@ -284,6 +284,126 @@ class TrangLoDriveChay(unittest.TestCase):
             self.assertNotIn('Lưu file của hồ sơ vào', kq['hs']['hs'])
             self.assertIn('Mở thư mục làm việc', kq['may']['may'])
             self.assertNotIn('Mở thư mục đồng bộ với máy chủ', kq['may']['may'])
+
+
+# Thẻ "Tài khoản Google của bàn" (spec 018, contracts/ban-viec-gmail.md mục 4-5): lời nguyên văn.
+HT = 'Trần Thị Lan'
+GM = 'bls.tranthilan@gmail.com'
+TK_TIEU_DE = 'Tài khoản Google của bàn'
+TK_NHAC = ('Gmail này phải ĐÚNG Y HỆT tên trên, vì thư mục làm việc trên Google Drive của công ty chỉ chia sẻ cho đúng Gmail này. '
+           'Dùng Gmail khác sẽ không thấy thư mục.')
+TK_HD = ('Trên trang Google vừa mở, gõ đúng tên người dùng bls.tranthilan (có dấu chấm sau bls).',
+         'Đặt mật khẩu của bạn. Bàn Việc không hỏi và không giữ mật khẩu này.',
+         'Tạo xong thì quay lại đây bấm Tôi đã tạo xong.')
+TK_THIEU = 'Quản trị chưa nhập họ và tên cho bàn này.'
+TK_LOI = 'Họ và tên trên bảng nhân sự chưa tạo được Gmail chuẩn. Báo người điều hành.'
+TK_KHOA = {'ho_ten': HT, 'gmail': GM, 'gmail_loi': False, 'thieu_ho_ten': False}
+CO_GMAIL = dict(CHO_LOI_TAT, **TK_KHOA)
+CHUA_THAY_GM = ('Chưa thấy thư mục bàn Lan trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; '
+                'Google Drive trên máy có đang dùng ' + GM + ' không (đang dùng Gmail khác thì thêm ' + GM + ' làm tài khoản thứ hai, '
+                'không cần đăng xuất). Nếu Google Drive trên máy đã dùng đúng ' + GM + ' thì thư mục có thể chưa được chia sẻ, đang chờ quản trị '
+                '(thường dưới một giờ, lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
+
+
+def chu(h):
+    """Chữ người đọc thấy: bỏ thẻ HTML, gộp khoảng trắng (chữ có thể nằm trong <b>, <span>)."""
+    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', h)).replace(' :', ':').strip()
+
+
+def bam_tk(k):
+    return {'lam': 'bam', 'sel': '[data-tk]', 'ds': {'tk': k}}
+
+
+@unittest.skipUnless(NODE, 'máy không có Node')
+class TrangLoDriveGmail(unittest.TestCase):
+    """Thẻ "Tài khoản Google của bàn" ngay trên thẻ Chuẩn bị máy làm việc (spec 018 US1, T009)."""
+
+    chay = TrangLoDriveChay.chay                                                         # cùng DOM giả, không chạy lại các bài của lớp kia
+
+    def the_gm(self, nay):
+        """Phần thẻ Gmail: từ tiêu đề tới hết section chứa nó."""
+        i = nay.find(TK_TIEU_DE)
+        self.assertGreaterEqual(i, 0, nay)
+        return nay[nay.rfind('<section', 0, i):nay.find('</section>', i)]
+
+    def test_the_day_du_dung_loi_va_nam_tren_the_chuan_bi(self):
+        nay = self.chay(trang_thai(CO_GMAIL), chup('a'))['chup']['a']['nay']
+        the = self.the_gm(nay)
+        c = chu(the)
+        self.assertIn('Tên trên bảng nhân sự: ' + HT, c)
+        self.assertIn(GM, c)
+        self.assertIn(TK_NHAC, c)
+        for n in ('Chép', 'Tôi đã có Gmail này', 'Tạo Gmail này'):
+            self.assertIn(n, c)
+        self.assertNotIn('Gmail khác', c.replace(TK_NHAC, ''))                         # không có câu nào mời dùng Gmail khác
+        self.assertNotIn(TK_HD[0], c)                                                    # hướng dẫn tạo chỉ hiện sau khi bấm Tạo Gmail này
+        self.assertNotIn('Tôi đã tạo xong', c)
+        self.assertIn('data-ld="tao-gmail"', the)
+        self.assertLess(nay.find(TK_TIEU_DE), nay.find('Chuẩn bị máy làm việc'))
+
+    def test_tao_gmail_gui_dung_lenh_roi_hien_huong_dan(self):
+        kq = self.chay(trang_thai(CO_GMAIL), bam_ld('tao-gmail'), chup('a'))
+        gui = [json.loads(g[1]) for g in kq['goi'] if g[0] == '/api/lo-drive']
+        self.assertEqual(gui, [{'lenh': 'tao-gmail'}])
+        c = chu(self.the_gm(kq['chup']['a']['nay']))
+        vi = [c.find(x) for x in TK_HD]
+        self.assertTrue(all(v >= 0 for v in vi) and vi == sorted(vi), (vi, c))
+        self.assertIn('Tôi đã tạo xong', c)
+
+    def test_da_co_hay_da_tao_xong_thi_thu_gon(self):
+        for buoc in ((bam_tk('gon'),), (bam_ld('tao-gmail'), bam_tk('gon'))):
+            kq = self.chay(trang_thai(CO_GMAIL), *buoc, chup('a'), tai(trang_thai(CO_GMAIL)), chup('b'))
+            self.assertEqual([g for g in kq['goi'] if g[0] == '/api/lo-drive'], [g for g in kq['goi'] if g[0] == '/api/lo-drive' and g[1] == '{"lenh":"tao-gmail"}'])
+            for k in ('a', 'b'):                                                         # giữ thu gọn qua các lần hỏi trạng thái
+                c = chu(kq['chup'][k]['nay'])
+                self.assertIn('Gmail của bàn: ' + GM, c, k)
+                self.assertIn('Chép', c, k)
+                self.assertNotIn(TK_NHAC, c, k)
+                self.assertNotIn('Tạo Gmail này', c, k)
+                self.assertNotIn(TK_HD[0], c, k)
+                self.assertIn('Chuẩn bị máy làm việc', c, k)
+
+    def test_bam_chep_khong_gui_lenh_khong_vo_trang(self):
+        kq = self.chay(trang_thai(CO_GMAIL), bam_tk('chep'), chup('a'))
+        self.assertFalse([g for g in kq['goi'] if g[0] == '/api/lo-drive'], kq['goi'])
+        self.assertIn(GM, chu(kq['chup']['a']['nay']))
+
+    def test_thieu_ho_ten_va_gmail_loi(self):
+        for khoa, cau in (({'ho_ten': '', 'gmail': '', 'gmail_loi': False, 'thieu_ho_ten': True}, TK_THIEU),
+                          ({'ho_ten': HT, 'gmail': '', 'gmail_loi': True, 'thieu_ho_ten': False}, TK_LOI)):
+            c = chu(self.chay(trang_thai(dict(CHO_LOI_TAT, **khoa)), chup('a'))['chup']['a']['nay'])
+            self.assertIn(cau, c, khoa)
+            self.assertNotIn('Tạo Gmail này', c, khoa)
+            self.assertNotIn('@gmail.com', c, khoa)
+            self.assertIn('Chuẩn bị máy làm việc', c, khoa)
+
+    def test_san_sang_hay_khong_co_khoa_thi_khong_hien(self):
+        for dau, *buoc in ((trang_thai(dict(SAN_SANG, **TK_KHOA)),), (trang_thai(CO_GMAIL), tai(trang_thai(dict(SAN_SANG, **TK_KHOA))))):
+            c = chu(self.chay(dau, *buoc, chup('a'))['chup']['a']['nay'])
+            self.assertNotIn(TK_TIEU_DE, c)
+            self.assertNotIn(GM, c)
+        c = chu(self.chay(trang_thai(CHO_LOI_TAT), chup('a'))['chup']['a']['nay'])      # Bàn Việc bản cũ chưa có bốn khoá: như cũ
+        self.assertNotIn(TK_TIEU_DE, c)
+        self.assertNotIn(TK_THIEU, c)
+
+    def test_ho_ten_va_gmail_duoc_thoat(self):
+        nay = self.chay(trang_thai(dict(CO_GMAIL, ho_ten='Trần <b>Lan</b> & Co', gmail='bls.a<i>@gmail.com')), bam_ld('tao-gmail'), chup('a'))['chup']['a']['nay']
+        self.assertIn('Trần &lt;b&gt;Lan&lt;/b&gt; &amp; Co', nay)
+        self.assertIn('bls.a&lt;i&gt;@gmail.com', nay)
+        self.assertIn('bls.a&lt;i&gt; (có dấu chấm sau bls)', nay)
+        self.assertNotIn('<b>Lan</b>', nay)
+        self.assertNotIn('<i>@', nay)
+
+    def test_chua_thay_da_ghep_ra_gach_dau_dong_roi_cau_cho_quan_tri(self):
+        """L5: câu nối thêm không có ":" hay ";" nên đứng sau các gạch đầu dòng cũ."""
+        d = dict(CHUA_THAY, dong=[{'ten': DONG[0], 'tt': 'xong', 'cau': ''}, {'ten': DONG[1], 'tt': 'loi', 'cau': CHUA_THAY_GM}, {'ten': DONG[2], 'tt': 'loi', 'cau': 'Chưa thấy.'}], **TK_KHOA)
+        nay = self.chay(trang_thai(d), chup('a'))['chup']['a']['nay']
+        m = re.search(r'<ul class="ld-y">(.*?)</ul>(.*?)</span></li>', nay)
+        self.assertTrue(m, nay)
+        self.assertEqual(len(re.findall(r'<li>', m.group(1))), 2, m.group(1))
+        self.assertIn('Google Drive trên máy có đang dùng ' + GM + ' không', m.group(1))
+        self.assertTrue(m.group(2).startswith('Nếu Google Drive trên máy đã dùng đúng ' + GM + ' thì thư mục có thể chưa được chia sẻ, đang chờ quản trị'), m.group(2))
+        self.assertTrue(m.group(2).endswith('Bàn Việc tự kiểm lại.'), m.group(2))
 
 
 class TrangLoDriveHuongDan(unittest.TestCase):
