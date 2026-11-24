@@ -80,3 +80,8 @@ Anh Cường: chưa có tài liệu thật, cần giả lập tình huống trê
 5. Ghi kết quả vào `BAO-CAO-HOST.md` (nhánh `de-xuat/host-bao-cao`) mục H9: bảng L1–L7, bảng 5 câu hỏi, thời gian chạy, số lần gọi AI. Mọi chỗ hỏng: "LỖI CHO ORCA" kèm tệp:dòng/nhật ký. Không sửa code trên Host. Xong thì tắt bản riêng, giữ `C:\Orca\_tam\h9` để xem lại.
 
 | H9 | Giả lập toàn luồng trên Host với `gia-lap/` (bản chạy riêng, Drive giả, chấm theo đáp án) | CHỜ |
+
+### H9 — dọn sau giả lập (anh Cường chốt 24/11 08:15)
+- Lần chạy H9 đầu: GIỮ `C:\Orca\_tam\h9` để Orca sửa lỗi theo báo cáo.
+- Mỗi PR sửa "LỖI CHO ORCA" gộp xong → Orca thêm dòng "H9-lại: chạy lại giả lập trên <commit>". Host chạy lại đúng các bước 1–5 trên `main` mới, chấm lại.
+- Khi H9-lại đạt (≥ 6/7 lỗi bắt được, 5 câu hỏi dẫn đúng nguồn, không bịa số) HOẶC Orca ghi "H9: XONG, DỌN": Host tắt bản riêng, XOÁ hẳn `C:\Orca\_tam\h9` (kho tạm, Drive giả, cấu hình rclone tạm, nhật ký), kiểm không còn tiến trình nào của bản riêng, kiểm `C:\Kho` và bản đang chạy không có gì `GIALAP`. Ghi "H9: ĐÃ DỌN" kèm bằng chứng vào báo cáo.
