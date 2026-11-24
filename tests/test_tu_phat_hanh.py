@@ -585,7 +585,7 @@ class _Vong:
         self.dat_phieu(63)
         cu = {k: getattr(ph, k) for k in ('TRAM_PY', 'PH_DIR', 'BOOT_HEAD', 'subprocess', 'notify')}
         cu_auto = mc.cap_nhat.AUTO_UPDATE
-        cu_kiem = mc.cap_nhat.chay_buoc_kiem
+        cu_kiem = self.kiem_that = mc.cap_nhat.chay_buoc_kiem
         ph.TRAM_PY, ph.PH_DIR, ph.BOOT_HEAD = self.tram_py, self.d, SHA
         mc.cap_nhat.AUTO_UPDATE = True
         self.git = git_gia(self, head=SHA, behind='0')
@@ -977,13 +977,10 @@ class TuPhatHanhMoi(_Vong, unittest.TestCase):
         self.assertIsNone(mc.cap_nhat.doc_dau_kiem())
 
     def test_ba_buoc_kiem_cua_ca_moi_tat_tu_cap_nhat(self):
-        mc.cap_nhat.chay_buoc_kiem = type(self).cay_that                       # hàm kiểm thật, ba lệnh giả
+        mc.cap_nhat.chay_buoc_kiem = self.kiem_that                            # hàm kiểm thật, ba lệnh giả
         goi = kiem_gia(self, ra=b'OK\n')
         self.luot()
         self.assertEqual(len(goi), 3)
         self.assertTrue(all(trong_luot_cap_nhat(k['env']) for _c, k in goi))   # FR-013: bộ kiểm thử trong đó không tự phát hành
         self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA)
         self.assertEqual(self.tt()['phat']['kq'], 'da-phat-hanh')
-
-
-TuPhatHanhMoi.cay_that = staticmethod(mc.cap_nhat.chay_buoc_kiem)
