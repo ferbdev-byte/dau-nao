@@ -811,6 +811,68 @@ class SaoLuu(unittest.TestCase):
         self.assertEqual(ma({'ngoai': d(nhan='ổ ngoài')}, cloud=False, goc=True, ma_tt='thieu', ext='SAOLUU'), [('sao-luu-chua-khoa', 'vua')])
 
 
+class TheSaoLuuThuKhoiPhuc(unittest.TestCase):
+    """Thẻ toà Sao Lưu dùng cùng chữ thử khôi phục với báo cáo sáng (chu_thu_noi): chưa nơi nào thử khôi phục đạt thì không nói "Có bản sao lưu"."""
+    setUp, tao, chay_chep, chay_ra, key = SaoLuu.setUp, SaoLuu.tao, SaoLuu.chay_chep, SaoLuu.chay_ra, SaoLuu.key
+    KQ = ('chua-xac-minh', 'khong-dat', 'dat', '')           # 'dat' mà thu_dat sai: đạt trước lần nối lại; '': chưa thử
+
+    def noi(self, key, kq, dat=False):
+        ok = time.time() - 3600
+        return {'nhan': thu_kho.NHAN[key], 'ok': ok, 'chep': 5, 'kiem': None, 'loi': None, 'chu_loi': '', 'hong_gan_nhat': False,
+                'thu_dat': dat, 'thu_kq': kq, 'thu_chu': thu_kho.chu_thu_noi(dat, kq), 'lich': False, 'qua_han': False, 'giu_lai': 0}
+
+    def tt(self, **dich):
+        return {'installed': True, 'last': time.time() - 3600, 'tu_dong': False, 'ma_tt': 'ok', 'dich': dich}
+
+    def test_chua_noi_nao_dat_noi_dung_trang_thai(self):
+        """Hành vi mới (HỎNG trên f1cf692): dòng đầu và dòng chi tiết nói đúng chữ C4, dòng đầu không có "Có bản sao lưu"."""
+        tk = self.tao()
+        for kq in self.KQ:
+            with self.subTest(kq=kq):
+                chu = thu_kho.chu_thu_noi(False, kq)
+                the = tk.the(self.tt(cloud=self.noi('cloud', kq)), time.time())
+                self.assertEqual((the['st'], the['text']), ('wait', 'Đã chép xong, %s, chưa tính là có bản sao lưu' % chu))
+                self.assertNotIn('Có bản sao lưu', the['text'])
+                self.assertIn('chép 5 tệp; %s.' % chu, the['detail'])
+
+    def test_noi_da_dat_giu_chu_cu(self):
+        """Giữ hành vi cũ (ĐẠT trên f1cf692): nơi đã thử khôi phục đạt không có chữ thử khôi phục ở dòng chi tiết, dòng đầu như cũ."""
+        tk = self.tao()
+        the = tk.the(self.tt(cloud=self.noi('cloud', 'dat', True)), time.time())
+        self.assertEqual((the['st'], the['text']), ('wait', 'Thử khôi phục đạt, sao lưu tự động chưa bật'))
+        self.assertIn('chép 5 tệp.', the['detail'])
+        self.assertNotIn('thử khôi phục', the['detail'].split('.')[0])
+
+    def test_hai_noi_chua_dat_dong_dau_lay_trang_thai_nang_nhat(self):
+        """Hành vi mới (HỎNG trên f1cf692), CHK019 (a): Drive chưa xác minh + ổ ngoài không đạt thì dòng đầu nói không đạt."""
+        tk = self.tao()
+        the = tk.the(self.tt(cloud=self.noi('cloud', 'chua-xac-minh'), ngoai=self.noi('ngoai', 'khong-dat')), time.time())
+        self.assertEqual(the['text'], 'Đã chép xong, thử khôi phục không đạt, chưa tính là có bản sao lưu')
+        self.assertIn('chép 5 tệp; thử khôi phục chưa xác minh.', the['detail'])
+        self.assertIn('chép 5 tệp; thử khôi phục không đạt.', the['detail'])
+
+    def test_mot_noi_dat_noi_kia_khong_dat(self):
+        """CHK019 (b): Drive đạt + ổ ngoài không đạt. Dòng đầu giữ chữ f1cf692 (đạt trên f1cf692); chi tiết ổ ngoài nói "thử khôi phục không
+        đạt" (hành vi mới, HỎNG trên f1cf692)."""
+        tk = self.tao()
+        the = tk.the(self.tt(cloud=self.noi('cloud', 'dat', True), ngoai=self.noi('ngoai', 'khong-dat')), time.time())
+        self.assertEqual(the['text'], 'Thử khôi phục đạt, sao lưu tự động chưa bật')
+        self.assertIn('Ổ ngoài: đạt gần nhất', the['detail'])
+        self.assertIn('chép 5 tệp; thử khôi phục không đạt.', the['detail'])
+
+    def test_cum_thu_chu_trung_bao_cao_sang(self):
+        """Hành vi mới (HỎNG trên f1cf692), SC-004: cụm trạng thái trên thẻ trùng nguyên văn cụm của dòng báo cáo sáng."""
+        tk = self.tao()
+        for kq in self.KQ:
+            with self.subTest(kq=kq):
+                t = self.tt(cloud=self.noi('cloud', kq))
+                cum = t['dich']['cloud']['thu_chu']
+                self.assertIn(', %s, chưa tính là có bản sao lưu' % cum, tk.bao_cao(t))
+                the = tk.the(t, time.time())
+                self.assertIn(', %s, chưa tính là có bản sao lưu' % cum, the['text'])
+                self.assertIn('; %s.' % cum, the['detail'])
+
+
 class SaoLuuMayChu(unittest.TestCase):
     """Phần nối với máy chủ: tệp ứng dụng Google riêng, cấu hình rclone lạc chỗ, bản chụp sổ mục lục, lệnh từ trang, chờ sao lưu xong mới tự cập nhật."""
 
