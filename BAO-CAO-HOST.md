@@ -347,3 +347,21 @@ Phát hành thật vẫn cần anh Cường chạy trên Host: `cd C:\Kho\_DAU-N
   - Sự kiện máy chủ 13:12:49 ghi đủ ba tệp mới trong `Chung\Claude`. Syncthing: mọi thư mục `idle`, không còn chờ tệp.
 - Bàn đã lên 63 lúc 13:16: Admin (bàn trên Host) báo bản 63 lúc 13:11. Cuong vẫn báo bản 62, lần cuối 13:06, trước lúc phát hành; chờ máy Cuong tự lên (thuộc H12-thử).
 - Thử cập nhật trong lệnh phát hành: anh Cường giữ màn hình. Lệnh chỉ phát hành khi thử đạt, và lần chạy trước trên clone đạt 8/8.
+
+## 24/11 14:10 — H12-thử / H10-E bước 1: tệp của bàn Cuong vào kho — ĐẠT (ĐÃ XÁC MINH, không mở nội dung)
+
+- Máy Cuong (DESKTOP-E4RP7DM) đã lên Bàn Việc 63 lúc 13:17:22 (tự cập nhật).
+- Drive for desktop: đã đăng nhập; thẻ "Chuẩn bị máy làm việc" có hiện và báo "Sẵn sàng làm việc".
+- Thư mục Cuong được chia sẻ tay. Bảng Nhân sự dòng Cuong trạng thái "ĐỦ", cột Gmail trống.
+- Lượt kéo 14:04:35 (mỗi 15 phút trong giờ làm) kéo 1 bàn (Cuong, theo bảng): 1 tệp `01_LamViec_NhanSu\Cuong\1_DangLam\*.xlsx`.
+  - Sổ phiên bản: phiên bản 1/1, ngăn `dang-lam`.
+  - Mục lục: chủ `Cuong`, loại `Chấm công`, thuộc `KIN_DRIVE` (chỉ người điều hành duyệt). Đúng hàng rào giấy tờ nhạy cảm.
+
+### Lỗi gặp trong ca thử (cho Orca)
+1. Lối tắt đặt nhầm vào trong `Cuong\1_DangLam`, trỏ ngược về Cuong, làm Explorer lặp vòng. Tạo lúc 13:38 qua khung "Thêm lối tắt" (khung mở sẵn ở thư mục đang xem).
+   - Drive for desktop trả lối tắt về khi xoá trên máy.
+   - Tài khoản nhân sự không xoá được trên web.
+   - Đã gỡ 13:53 bằng tài khoản mẹ, qua Chrome đã đăng nhập sẵn: chuyển vào thùng rác, chỉ lối tắt.
+   - Đề nghị: Bàn Việc nhận ra lối tắt vòng (lối tắt trong ngăn trỏ về thư mục bàn) và báo cách sửa; hướng dẫn kéo thả thư mục vào "Drive của tôi" thay vì khung Thêm lối tắt.
+2. Thẻ báo "Sẵn sàng làm việc" trong khi ổ G: chưa hiện ngăn (lúc lối tắt chưa đúng chỗ). Cần kiểm lại điều kiện "Sẵn sàng".
+3. Giao diện Drive web mới: khung Thêm lối tắt không hiện "Drive của tôi" ở tab Được đề xuất, phải chọn "Tất cả vị trí". Lời hướng dẫn của thẻ nên nói điều này.
