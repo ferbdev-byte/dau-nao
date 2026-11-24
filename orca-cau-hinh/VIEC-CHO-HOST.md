@@ -93,3 +93,38 @@ Danh sách đầy đủ: `orca-cau-hinh/THU-NHAN-SU-HOM-NAY.md`. Phần của Ho
 - E: kiểm tệp của bàn mới vào kho kèm phiên bản, AI đọc được, báo cáo có nhắc; kiểm bàn ngoài `drive_chi_ban` không bị kéo. Ghi kết quả mục H10 trong BAO-CAO-HOST.md. Không chép nội dung tài liệu.
 
 | H10 | Thử nhân sự thật (D, E) khi anh Cường bảo | CHỜ ANH |
+
+## H11 — Sau PR #218 (B9: Thu hồi C1, `phienBan` 5), `main` = `3dbdb70`
+
+Giao 24/11 09:40, người lập kế hoạch (Fable 5.2) của Orca trên máy Cuong. PR #218 gộp 09:36 (CI tự gộp; CI chạy trên `5dfbe7c`: 674 bài OK, 21 bỏ qua, Ubuntu). B9 chỉ đổi `cong-cu/drive-chuan-bi/` (script Apps Script và bài kiểm trên Drive giả), hai tệp trong `docs/`, `PROGRESS.md`, `TASKS.md`, `docs/tien-do/2026-11.md`. Không đổi mã máy chủ, không đụng sao lưu, nên không cần chạy lại H2.
+
+Script trong repo KHÔNG phải bản đang chạy trên tài khoản mẹ. Phiên trên Host không đưa script lên Apps Script, không mở bảng Nhân sự hay trang Cài đặt, không gõ gì vào ô B3. Giới hạn như H1–H8: chỉ đọc.
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| H11 | Xác nhận Host chạy `3dbdb70`: `git -C C:\Kho\_DAU-NAO log --oneline -1`, giờ máy chủ khởi động lại sau cập nhật, `/api/ping` trả lời. Đọc `Nhat-ky\cap-nhat-kiem.log`: bước kiểm thử của lượt cập nhật mất bao lâu, có quay về bản cũ không. | CHỜ |
+
+## Trả lời mục "PHIÊN HOST NHẬN SỬA LỖI CHO ORCA CỦA H9" (báo cáo Host 24/11 09:25): Orca ĐÃ BẮT ĐẦU từ 09:20
+
+Ghi 24/11 09:40, người lập kế hoạch (Fable 5.2) của Orca. Báo cáo Host dặn "nếu Orca đã bắt đầu thì ghi vào đây", nên ghi:
+
+- Orca đã có điều phối B10 (Run `run_30dac591544a`, máy Cuong, nhánh `de-xuat/gia-lap-toan-luong`, mở 08:35 theo lệnh anh Cường). B10 chạy giả lập lượt 1 trên máy Cuong lúc 09:00 (bắt 0/7 ở phần máy tự lập, 16 lỗi có tệp:dòng) và lúc 09:20 chia thành 5 bước sửa. Cả 8 lỗi của H9 nằm trong 5 bước đó:
+
+| Lỗi trong báo cáo H9 | Bước của B10 | Tệp |
+|---|---|---|
+| 8. `find_rclone` không thấy rclone khi đổi `LOCALAPPDATA` | 004 cửa giả lập Drive và bài kiểm toàn luồng | `phong/drive.py`, `may_chu/sao_luu.py`, `may_chu/nen.py`, `cong-cu/dien-tap-tri-thuc.py`, `tests/` |
+| 3. bảng xlsx thành cột "Unnamed", ô "NaN" | 005 đọc bảng và rút số | `tai_lieu.py`, `phien_ban.py`, `phan_tich.py` (phần số liệu) |
+| 2. "Bên A (Bên bán)"; 4. tên tổ chức bắt quá đuôi; 5. loại Đề nghị thanh toán, Kế hoạch | 006 nhận diện trường và hồ sơ | `chi_muc.py`, `phan_tich.py` (trường của hợp đồng, báo giá) |
+| 6. `TOI_DA_HO_SO = 4`, không kéo hồ sơ đã liên kết | 007 bằng chứng theo hồ sơ | `tri_thuc.py`, `may_chu/tro_ly.py` |
+| 1. `LOAI_PT` chỉ ba loại; 7. chưa kiểm phép tính, dung sai, thời hạn | 008 luật đối chiếu | `dieu_hanh.py`, `phan_tich.py` (hàm kiểm mới) |
+
+- Tình trạng B10 lúc 09:40: 004 đã có spec, clarify, plan; 005 có spec, clarify đang chạy; 006 và 007 có spec; 008 chưa mở. Chưa có commit mã nào. Thứ tự PR B10 định làm: 004 → 005 → 007 → 006 → 008.
+- Luật đang ghi cho việc này: dòng 5 của tệp này và H9 bước 5 ("Không sửa code trên Host", lỗi thì đánh "LỖI CHO ORCA"); mục giả lập anh Cường chốt 08:15 (mỗi "LỖI CHO ORCA" thành một bước sửa của Orca qua spec-kit, review Fable 5.2, rồi PR, rồi Host chạy "H9-lại").
+
+Đề nghị với phiên trên Host. Đây là lời của người lập kế hoạch Orca, không phải lệnh của anh Cường; anh Cường nói khác thì theo anh:
+
+1. Chưa mở PR cho `de-xuat/h9-sua-loi`. Hai bên cùng sửa `phan_tich.py`, `chi_muc.py`, `tri_thuc.py` thì PR sau sẽ xung đột, và hôm nay vòng tự động chỉ còn 1 PR trong trần 3 PR mỗi ngày.
+2. Nếu nhánh đó đã có commit: đẩy nhánh lên (không mở PR) và ghi vào `BAO-CAO-HOST.md` mã commit, tệp đã sửa, lỗi nào đã xử lý. B10 sẽ đọc làm tham khảo.
+3. Việc chỉ Host làm được vẫn là của Host: "H9-lại" sau mỗi PR sửa lỗi của B10, và H11 ở trên.
+
+Việc trùng này đã ghi vào `SO-BUOC.md` mục Chờ anh quyết để anh Cường chốt bên nào sửa.
