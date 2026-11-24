@@ -365,3 +365,48 @@ Phát hành thật vẫn cần anh Cường chạy trên Host: `cd C:\Kho\_DAU-N
    - Đề nghị: Bàn Việc nhận ra lối tắt vòng (lối tắt trong ngăn trỏ về thư mục bàn) và báo cách sửa; hướng dẫn kéo thả thư mục vào "Drive của tôi" thay vì khung Thêm lối tắt.
 2. Thẻ báo "Sẵn sàng làm việc" trong khi ổ G: chưa hiện ngăn (lúc lối tắt chưa đúng chỗ). Cần kiểm lại điều kiện "Sẵn sàng".
 3. Giao diện Drive web mới: khung Thêm lối tắt không hiện "Drive của tôi" ở tab Được đề xuất, phải chọn "Tất cả vị trí". Lời hướng dẫn của thẻ nên nói điều này.
+
+## 24/11 14:50 — ĐỀ XUẤT TÍNH NĂNG CHO ORCA: duyệt tài liệu trong Trạm (ý anh Cường, phiên Host chỉnh thành đề xuất)
+
+**Ý anh Cường (14:45):** duyệt tệp bằng Trạm. Người duyệt là một vai admin: xem tệp, xem nhân viên đã chỉnh sửa những gì, rồi mới duyệt.
+
+Hiện chưa có: `quan_ly` là trợ lý AI thường trực, Bàn Việc chỉ có "xin bản đã duyệt về máy", duyệt thì làm tay trên Drive (Tạo bản sao vào `02_BaoCao_DaDuyet`).
+
+### 1. Vai "Người duyệt"
+- Bảng Nhân sự thêm cột **Duyệt** (tích, hoặc ghi các bàn người đó duyệt, trống = mọi bàn). Script trong tài khoản mẹ cấp quyền theo cột này:
+  - **Người xem** trên thư mục bàn được duyệt;
+  - **Người chỉnh sửa** trên `02_BaoCao_DaDuyet` (hoặc thư mục con phụ trách).
+- Thu hồi gỡ được như quyền thư mục bàn.
+- Máy chủ ghi danh sách người duyệt vào `ban-nay.json` của bàn đó. Bàn không có vai thì không thấy gì của phần duyệt.
+
+### 2. Thẻ "Chờ duyệt" trên Bàn Việc của người duyệt
+Danh sách tệp trong `2_ChoDuyet` của các bàn mình duyệt, lấy từ sổ phiên bản máy chủ đã có. Mỗi tệp có:
+- bàn, tên tệp;
+- lúc chuyển vào Chờ duyệt;
+- số phiên bản;
+- nhắc khi chờ quá 3 ngày (đã có).
+
+### 3. Màn xem trước khi duyệt (phần chính anh Cường muốn)
+- **Xem tệp:** mở bản đang chờ, chỉ đọc. Dùng bản máy chủ đã kéo về hoặc mở qua Drive của người duyệt.
+- **Lịch sử phiên bản:** phiên bản 1…n, mỗi bản có giờ sửa trên Drive và ngăn lúc đó. Máy chủ đã có `phien_ban` và bản cũ trong `_Drive-cu`.
+- **Đã sửa gì:**
+  - So bản chờ duyệt với bản trước, hoặc với bản đã duyệt gần nhất nếu có.
+  - Word, PDF: dòng thêm, bỏ, đổi (`tri_thuc.khac_nhau` đã có).
+  - Excel: ô đổi kèm giá trị cũ, giá trị mới (`phan_tich.khac_so_lieu` đã có, gồm ô bảng từ PR #219).
+- **Đối chiếu hồ sơ:** các điều `doi_chieu` liên quan tệp này, như giá khác hợp đồng hay sai phép tính (PR #219, #220). Người duyệt thấy trước khi bấm.
+- Giấy tờ nhạy cảm (`KIN_DRIVE`: lương, chấm công…): chỉ người duyệt có quyền loại đó mới xem; mặc định chỉ người điều hành.
+
+### 4. Hai nút
+- **Duyệt:** Bàn Việc trên máy người duyệt chép đúng bản đang xem (so SHA-256) vào `02_BaoCao_DaDuyet` qua ổ Google Drive của chính người duyệt, kèm ghi chú duyệt.
+  - Máy chủ vẫn chỉ đọc Drive (`drive.readonly`), không thêm quyền ghi.
+  - Bản trên Drive đã khác bản đang xem (nhân viên sửa tiếp) thì không chép, báo xem lại.
+  - Nhân viên thấy "đã duyệt", tự kéo tệp gốc sang `3_DaXong`. Có thể tính sau việc Bàn Việc nhân viên gợi ý một bấm.
+- **Trả lại kèm lời nhắn:** lời nhắn đi qua máy chủ về Bàn Việc nhân viên, không sửa tệp. Nhân viên sửa xong thì kéo lại vào `2_ChoDuyet`.
+
+### 5. Nhật ký
+Mỗi lần duyệt hay trả lại ghi vào sổ sự kiện: ai, lúc nào, tệp nào, phiên bản nào, SHA-256. Báo cáo điều hành có mục "đã duyệt hôm nay / đang chờ".
+
+### Câu hỏi còn mở cho anh Cường
+1. Ai là người duyệt (tên, Gmail)?
+2. Một người duyệt mọi bàn, hay mỗi bộ phận một người?
+3. Người duyệt có được sửa thẳng tệp trước khi duyệt không? Đề xuất là không: trả lại để nhân viên sửa, để lịch sử rõ ai sửa gì.
