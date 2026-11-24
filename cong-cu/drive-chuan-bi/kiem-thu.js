@@ -106,7 +106,8 @@ class DriveGia {
           if (d.chepHong) noiDung = (noiDung[0] === 'X' ? 'Y' : 'X') + noiDung.slice(1);
           if (d.chepHong && bang) bang[0].gt[0][0] = 'đã đổi';
           if (bang && d.oBienDoi) bang[0].gt[d.oBienDoi[0]][d.oBienDoi[1]] = 'giờ khác';   // ô có công thức (như NOW()) ra giá trị khác ở bản chép
-          const id = d.tep(ten, den.id, { mime: m.mime, co: d.chepLech ? m.co + 1 : m.co, noiDung, bang });
+          // chepMoTa: bản chép mang sẵn mô tả của tệp gốc (Drive thật có làm vậy không: chưa xác minh)
+          const id = d.tep(ten, den.id, { mime: m.mime, co: d.chepLech ? m.co + 1 : m.co, noiDung, bang, moTa: d.chepMoTa ? m.moTa : '' });
           d.ghi.push(['chep', m.id, den.id]); d.banChep.add(id);
           if (d.keoGio) d.keoGio();
           return d.boc(d.muc.get(id));
@@ -114,6 +115,8 @@ class DriveGia {
         // Chỉ được ghi mô tả lên bản vừa chép; ghi lên tệp khác (tệp gốc của nhân sự) là hỏng.
         setDescription: (s) => {
           if (!d.banChep.has(m.id)) { CAM.push('File.setDescription(' + m.id + ')'); throw new Error('Ghi mô tả lên tệp không phải bản chép: ' + m.id); }
+          // loiMoTa = n: n lần ghi mô tả kế tiếp lỗi trước khi ghi gì
+          if (d.loiMoTa > 0) { d.loiMoTa--; throw new Error('Drive giả: ghi mô tả lỗi'); }
           d.ghi.push(['mota', m.id]); m.moTa = String(s); return d.boc(m);
         },
       }), HAM_TEP, 'File');
@@ -1064,6 +1067,156 @@ bai('Nâng từ bản cũ (Cài đặt chỉ có hai dòng, tự động đang b
 
 bai('Tên bàn trùng thư mục lưu trữ: trang Nhân sự báo LỖI, không tạo', () => {
   dungKhongGhi(giongThat(), [{ hang: 2, ten: LUU, email: 'moi@gmail.com', thuMuc: '' }], {}, 'trùng thư mục lưu trữ');
+});
+
+// ---------- C1: chỉ tin mô tả bản chép do chính script ghi cho đúng bản chép đó ----------
+const LY_DO_KHONG_DAU = 'mô tả của tệp trong thư mục lưu không do script ghi cho chính tệp đó, script không khẳng định tệp đó là bản chép của tệp gốc này';
+// Mô tả giả đúng dạng script đọc được. o.ban: mã đặt ở chỗ mã bản chép (bỏ trống: dạng cũ của bản 4); o.sua: giờ sửa (bỏ trống: không ghi).
+function moTaGia(g, o) {
+  return 'Bản lưu của tệp ' + g + ' (' + (o.ban ? 'bản chép ' + o.ban + '; ' : '') + 'cỡ gốc ' + (o.co || 0) + ' byte; ' +
+    (o.sua !== undefined ? 'sửa lúc ' + o.sua + '; ' : '') + 'nội dung: ' + o.nd + '; chủ cũ ' + (o.chuCu || NGHI) + '; chép ngày 2026-11-20).';
+}
+function xacMinhGia(t) { return 'đã xác minh sha256:' + sha(t.noiDung); }
+function thuMucLuuNghi(d) { return d.conTen(d.conTen(ID_01, LUU)[0].id, 'Cuong - ' + NGHI)[0].id; }
+
+bai('C1 (KB6): bản chép mang sẵn mô tả giả của tệp gốc, lần ghi mô tả đầu lỗi, bản chép khác nội dung: lượt sau không ra đã xác minh, ' +
+  'ghi chưa xác minh với lý do cố định, không chép lại, không đọc lại nội dung', () => {
+  const d = giongNghi(x => {
+    const bg = x.muc.get('tep-bg-khacha-01'), hd = x.muc.get('tep-hd-khachb-01');
+    bg.moTa = moTaGia(bg.id, { co: bg.co, nd: xacMinhGia(bg) });                          // dạng cũ: không giờ sửa, đúng cỡ
+    hd.moTa = moTaGia(hd.id, { ban: hd.id, co: hd.co, sua: hd.sua, nd: xacMinhGia(hd) });  // dạng mới, mã tệp gốc ở chỗ mã bản chép
+  });
+  d.chepMoTa = true; d.loiMoTa = 2; d.chepHong = true;
+  const m = thuHoiXong(d);
+  batTuDong(m, 0);
+  dongTh(m, 'Cuong', NGHI, NGHI);
+  sau(m, 0);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI QUYỀN, CHÉP THIẾU'), ttTh(m));
+  const ban = banLuu(d).length, ghi = d.ghi.length, doc = d.docByte || 0;
+  assert.strictEqual(ban, 2);
+  for (const luot of [2, 3]) {
+    if (luot === 3) m.th.dat(2, 6, '');                                 // xoá dấu máy dùng: lượt này phải kiểm lại Drive
+    const tim = d.tim;
+    sau(m, 10);
+    const t = ttTh(m);
+    assert.ok(d.tim > tim, 'lượt ' + luot + ' không đọc lại Drive');
+    assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('Có thể xoá dòng này'), 'C1: lượt ' + luot + ' tin mô tả không do script ghi: ' + t);
+    assert.ok(t.includes('0/2 tệp ' + NGHI + ' còn sở hữu trong Cuong lúc kiểm có bản chép đã xác minh nội dung'), 'C1: lượt ' + luot + ': ' + t);
+    assert.ok(!t.includes('bản chép của tệp nay không còn trong bàn'), 'C1: lượt ' + luot + ': ' + t);
+    assert.ok(t.startsWith('ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG 2 TỆP') && t.includes(LY_DO_KHONG_DAU), 'lượt ' + luot + ': ' + t);
+    assert.strictEqual(banLuu(d).length, ban, 'lượt ' + luot + ' chép lại');
+    assert.strictEqual(d.ghi.length, ghi, 'lượt ' + luot + ' ghi thêm lên Drive');
+    assert.strictEqual(d.docByte || 0, doc, 'lượt ' + luot + ' đọc lại nội dung');
+  }
+});
+
+bai('C1: mô tả không do script ghi cho chính tệp đặt sẵn trong thư mục lưu (dạng cũ của bản 4, mã tệp khác, chữ tự đặt, mã đúng ở chỗ khác, ' +
+  'mã đúng thêm ký tự): không bao giờ ra đã xác minh, không lấy chữ từ mô tả, không chép lại; "lệch tệp gốc" vẫn là chép thiếu', () => {
+  const MA_BAN = { 'tep-bg-khacha-01': 'ban-dat-san-bg-01', 'tep-hd-khachb-01': 'ban-dat-san-hd-01' };
+  const khac = (g) => MA_BAN[g === 'tep-bg-khacha-01' ? 'tep-hd-khachb-01' : 'tep-bg-khacha-01'];
+  const ca = {
+    a: (t) => moTaGia(t.id, { co: t.co, sua: t.sua, nd: xacMinhGia(t) }),                               // dạng cũ của bản 4
+    b: (t) => moTaGia(t.id, { ban: khac(t.id), co: t.co, sua: t.sua, nd: xacMinhGia(t) }),              // dạng mới, mã của tệp khác
+    c: (t) => moTaGia(t.id, { co: t.co, sua: t.sua, nd: 'chưa xác minh (đã so tay, khớp tệp gốc, xoá dòng được)' }),
+    d: (t) => moTaGia(t.id, { co: t.co, sua: t.sua, nd: 'lệch tệp gốc' }),
+    e: (t, b) => moTaGia(t.id, { co: t.co, sua: t.sua, nd: xacMinhGia(t),                                // đúng mã của chính tệp, sai chỗ
+      chuCu: NGHI + ' Bản lưu của tệp ' + t.id + ' (bản chép ' + b }),
+    f: (t, b) => moTaGia(t.id, { ban: b + 'x', co: t.co, sua: t.sua, nd: xacMinhGia(t) }),               // mã của chính tệp thêm một ký tự
+  };
+  for (const k of Object.keys(ca)) {
+    const d = giongNghi(x => {                                          // mọi tệp của người nghỉ đã có mô tả khớp phiên bản: lượt 1 không chép
+      const lb = x.thuMuc('Cuong - ' + NGHI, x.thuMuc(LUU, ID_01));
+      for (const g of Object.keys(MA_BAN)) {
+        const t = x.muc.get(g);
+        x.tep(t.ten, lb, { id: MA_BAN[g], co: t.co, noiDung: t.noiDung, moTa: ca[k](t, MA_BAN[g]) });
+      }
+    });
+    const m = thuHoiXong(d);
+    batTuDong(m, 0);
+    dongTh(m, 'Cuong', NGHI, NGHI);
+    const ban = banLuu(d).length;
+    assert.strictEqual(ban, 2, k);
+    let ghi = 0, doc = 0;
+    for (const luot of [1, 2, 3]) {
+      if (luot > 1) m.th.dat(2, 6, '');                                 // xoá dấu máy dùng: lượt này phải kiểm lại Drive
+      const tim = d.tim;
+      sau(m, luot === 1 ? 0 : 10);
+      const t = ttTh(m);
+      assert.ok(d.tim > tim, k + ': lượt ' + luot + ' không đọc lại Drive');
+      assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('Có thể xoá dòng này'), 'C1 (' + k + '): lượt ' + luot + ' tin mô tả không do script ghi: ' + t);
+      if (k !== 'd' || luot > 1) {                                      // lượt vừa gỡ quyền mà chép thiếu chỉ nêu việc đã làm
+        assert.ok(t.includes('0/2 tệp ' + NGHI + ' còn sở hữu trong Cuong lúc kiểm có bản chép đã xác minh nội dung'), 'C1 (' + k + '): lượt ' + luot + ': ' + t);
+      }
+      assert.ok(!t.includes('đã so tay'), 'C1 (' + k + '): chữ tự đặt lên ô Trạng thái: ' + t);
+      if (k === 'd') {
+        assert.ok(t.startsWith('ĐÃ THU HỒI QUYỀN, CHÉP THIẾU') && t.includes('(bản chép khác nội dung tệp gốc)') && !t.includes(LY_DO_KHONG_DAU), k + ': ' + t);
+      } else {
+        assert.ok(t.startsWith('ĐÃ THU HỒI, ĐÃ CHÉP NHƯNG CHƯA XÁC MINH NỘI DUNG 2 TỆP') && t.includes('"BG_KhachA_2026-11-20.docx" (' + LY_DO_KHONG_DAU + ')') &&
+          t.includes('"HD_KhachB_2026-11-21.pdf" (' + LY_DO_KHONG_DAU + ')'), k + ': lượt ' + luot + ': ' + t);
+      }
+      assert.strictEqual(banLuu(d).length, ban, k + ': lượt ' + luot + ' chép lại');
+      if (luot === 1) { ghi = d.ghi.length; doc = d.docByte || 0; }
+      assert.strictEqual(d.ghi.length, ghi, k + ': lượt ' + luot + ' ghi thêm lên Drive');
+      assert.strictEqual(d.docByte || 0, doc, k + ': lượt ' + luot + ' đọc lại nội dung');
+    }
+  }
+});
+
+bai('C1: tệp gốc có bản chép mang dấu thì mọi mô tả không dấu bị bỏ qua; câu "còn N bản chép của tệp nay không còn trong bàn" chỉ đếm bản mang dấu', () => {
+  const batDau = (d) => { const m = thuHoiXong(d); batTuDong(m, 0); dongTh(m, 'Cuong', NGHI, NGHI); sau(m, 0); return m; };
+
+  // (i) bản mang dấu lệch nội dung, thêm mô tả không dấu "đã xác minh" khớp phiên bản: vẫn chép thiếu, không dấu xong
+  const d = giongNghi(x => { x.muc.get('tep-hd-khachb-01').chu = ME; });   // người nghỉ chỉ sở hữu một tệp
+  d.chepHong = true;
+  const m = batDau(d);
+  assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI QUYỀN, CHÉP THIẾU') && ttTh(m).includes('"BG_KhachA_2026-11-20.docx" (bản chép khác nội dung tệp gốc)'), ttTh(m));
+  const bg = d.muc.get('tep-bg-khacha-01');
+  d.tep(bg.ten, thuMucLuuNghi(d), { co: bg.co, noiDung: bg.noiDung, moTa: moTaGia(bg.id, { co: bg.co, sua: bg.sua, nd: xacMinhGia(bg) }) });
+  let tim = d.tim;
+  sau(m, 10);
+  let t = ttTh(m);
+  assert.ok(d.tim > tim, '(i) không đọc lại Drive');
+  assert.ok(!t.includes('ĐÃ CHÉP ĐỦ') && !t.includes('ĐÃ CHÉP NHƯNG CHƯA XÁC MINH'), 'C1 (i): mô tả không dấu lấn bản chép mang dấu: ' + t);
+  assert.ok(t.startsWith('ĐÃ THU HỒI QUYỀN, CHÉP THIẾU'), 'C1 (i): ' + t);
+  assert.ok(!JSON.parse(m.th.lay(2, 6)).xong, 'C1 (i): dòng chép thiếu có dấu xong');
+
+  // (ii) đã có bản mang dấu; tệp gốc sửa (giữ cỡ) và có mô tả không dấu không ghi giờ sửa, trùng cỡ: chép thêm đúng 1 bản, so thật
+  const d2 = giongNghi();
+  const m2 = batDau(d2);
+  assert.ok(ttTh(m2).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG'), ttTh(m2));
+  const g = d2.muc.get('tep-bg-khacha-01');
+  g.noiDung += ' sửa thêm'; g.sua += 60000;
+  d2.tep(g.ten, thuMucLuuNghi(d2), { co: g.co, noiDung: g.noiDung, moTa: moTaGia(g.id, { co: g.co, nd: xacMinhGia(g) }) });
+  const n2 = banLuu(d2).length, doc2 = d2.docByte || 0;
+  m2.th.dat(2, 6, '');
+  sau(m2, 10);
+  t = ttTh(m2);
+  assert.strictEqual(banLuu(d2).length, n2 + 1, 'C1 (ii): mô tả không dấu chặn chép bản mới: ' + t);
+  assert.ok((d2.docByte || 0) > doc2, 'C1 (ii): bản mới không được so nội dung');
+  assert.ok(t.startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG: đã chép 1/1 tệp'), '(ii): ' + t);
+
+  // (iii) mô tả giả nhận là bản lưu của một mã không có trong bàn, mang sang bản chép, lần ghi mô tả đầu lỗi: không có câu "còn N bản chép"
+  const d3 = giongNghi(x => {
+    x.tep('Ghi chu.txt', ID_CUONG, { id: 'tep-x-nghi-0001', chu: NGHI,              // chép đầu tiên: nằm ngay trong thư mục bàn
+      moTa: moTaGia('ma-khong-co-trong-ban', { ban: 'ma-khong-co-trong-ban', co: 0, sua: 1, nd: 'đã xác minh sha256:' + sha('khác') }) });
+  });
+  d3.chepMoTa = true; d3.loiMoTa = 1;
+  const m3 = batDau(d3);
+  assert.ok(ttTh(m3).startsWith('ĐÃ THU HỒI QUYỀN, CHÉP THIẾU') && ttTh(m3).includes('"Ghi chu.txt" (Drive giả: ghi mô tả lỗi)'), ttTh(m3));
+  tim = d3.tim;
+  sau(m3, 10);
+  t = ttTh(m3);
+  assert.ok(d3.tim > tim, '(iii) không đọc lại Drive');
+  assert.ok(!t.includes('bản chép của tệp nay không còn trong bàn'), 'C1 (iii): mô tả không dấu được đếm là bản chép của tệp đã xoá: ' + t);
+
+  // (iv) đối chứng: bản mang dấu của tệp đã vào Thùng rác của bàn thì vẫn được nhắc
+  const d4 = giongNghi();
+  const m4 = batDau(d4);
+  assert.ok(ttTh(m4).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ VÀ XÁC MINH NỘI DUNG'), ttTh(m4));
+  d4.muc.get('tep-hd-khachb-01').rac = true;
+  m4.th.dat(2, 6, '');
+  sau(m4, 10);
+  assert.ok(ttTh(m4).includes('còn 1 bản chép của tệp nay không còn trong bàn'), '(iv): ' + ttTh(m4));
 });
 
 // ---------- tĩnh ----------
