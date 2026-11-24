@@ -194,3 +194,22 @@ class DoiChieuNoi(unittest.TestCase):
         self.assertIn(G['HD'], noi)
         self.assertIn(G['DN'], noi)
         self.assertNotIn(G['BB'], noi)
+
+    def test_bang_chung_cau_hoi_co_doi_chieu_va_kiem_cho_nhac_so_may_tinh(self):
+        from thienkhu import tri_thuc as tri
+        muc = tri.bang_chung(self.kho, self.db, 'Đề nghị thanh toán AK-DN-2026-004 có đúng không?', uu_tien=list(G.values()), n=len(G))
+        chi_muc.gan_bang_chung(self.kho, muc, BO)
+        theo = {m['fid']: m for m in muc}
+        self.assertEqual(set(theo), set(G.values()))
+        dn = theo[G['DN']]
+        chu = ' | '.join(dn.get('doi_chieu') or [])
+        self.assertIn('lệch 10.000.000 đ', chu)
+        self.assertIn('[%s]' % dn['ma'], chu)                                          # tài liệu gọi bằng mã bằng chứng, không bằng tên tệp
+        self.assertNotIn('DeNghi_AnKhang', chu)
+        self.assertIn('khác hợp đồng [%s]' % theo[G['HD']]['ma'], chu)
+        self.assertTrue(theo[G['HD']].get('doi_chieu'))                                # điều gắn vào mọi tài liệu nguồn của nó
+        self.assertFalse(theo[G['LU']].get('doi_chieu'))                               # bảng lương không vào đối chiếu
+        self.assertNotIn('999', json.dumps([m.get('doi_chieu') for m in muc], ensure_ascii=False))
+        self.assertIn('Máy đối chiếu hồ sơ', tri.chu_bang_chung(muc))
+        k = tri.kiem('Máy tính khối lượng nhân đơn giá ra 250.000.000 đ, lệch 10.000.000 đ so với thành tiền ghi [%s].' % dn['ma'], muc)
+        self.assertTrue(k['hop_le'], k)                                                # số máy tính trong mục đối chiếu được nhắc lại kèm mã
