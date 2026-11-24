@@ -185,6 +185,10 @@ def trang_thai_chung(tk=None, doi=False):
         t = trang_thai()
         t['khoa'] = {'can': False, 'quyen': [q for q in (tk.get('quyen') or []) if isinstance(q, str)][:8]}
         t['nguoi_dung'] = khoa.tinh_trang(S['thu_muc'])['ten']       # tên người dùng tự đặt lần đầu đăng nhập; 'ten' vẫn là tên bàn
+        try:      # bản 63: thẻ Chuẩn bị máy làm việc; chỉ phiên đã vào hẳn mới có khoá này, null khi luồng không chạy được ở bàn này
+            t['lo_drive'] = S['lo_drive'].trang_thai(tk) if S.get('lo_drive') else None
+        except Exception:
+            t['lo_drive'] = None
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
@@ -208,6 +212,30 @@ def trang_thai_chung(tk=None, doi=False):
     s['tram'] = t
     return s
 
+
+
+def phien_hop_le(now=None):
+    """Tài khoản của một phiên đang mở đã vào hẳn (không còn phải đổi mật khẩu), hoặc None. Chỉ đọc: vòng nền dùng hàm này, nên không
+    gia hạn phiên nào (khoa.phien thì gia hạn mỗi lần gọi)."""
+    now = time.time() if now is None else now
+    ds = [dict(p) for p in list(khoa.PHIEN.values()) if isinstance(p, dict)]
+    ds = [p for p in ds if not p.get('doi') and now - float(p.get('luc') or 0) <= khoa.HET_PHIEN]
+    if not ds:
+        return None
+    tk = khoa.doc(S['thu_muc'])
+    if not tk or tk.get('khoa') or not any(p.get('tk') == tk.get('luc') for p in ds):
+        return None
+    return tk
+
+
+def _lo_drive_bat(tk):
+    """Một trong các đường tự bắt đầu của thẻ Chuẩn bị máy làm việc (contracts/tram-api-lo-drive.md mục 5). Không bao giờ làm hỏng câu trả lời."""
+    ld = S.get('lo_drive')
+    if ld and tk:
+        try:
+            ld.co_the_bat_dau(tk)
+        except Exception:
+            pass
 
 
 def ghi(ai, loi):
@@ -356,7 +384,9 @@ class H(http.server.BaseHTTPRequestHandler):
             self.wfile.write(b)
         elif duong == '/api/state':
             S['xem_luc'] = time.time()                   # có cửa sổ đang mở: Bàn Việc không tự thay mình sau lưng người dùng, mà mời bấm cập nhật
-            self._json(200, trang_thai_chung(self._tk(), khoa.phai_doi(S['thu_muc'], self._ma_phien())))
+            tk = self._tk()
+            _lo_drive_bat(tk)                            # bản 63: phiên hợp lệ (cả phiên giữ lại qua tự cập nhật) tự bắt đầu chuẩn bị máy, một lần mỗi mã
+            self._json(200, trang_thai_chung(tk, khoa.phai_doi(S['thu_muc'], self._ma_phien())))
         elif self.path == '/api/ping':
             self._json(200, {'tram': True, 'phien_ban': tram.PHIEN_BAN})
         elif not self._tk():
@@ -448,6 +478,7 @@ class H(http.server.BaseHTTPRequestHandler):
             doi = khoa.phai_doi(S['thu_muc'], ma)
             if not doi:
                 ghi('tram', 'Đăng nhập vào Bàn Việc')
+                _lo_drive_bat(khoa.phien(S['thu_muc'], ma))
             return self._json(200, {'ok': True, 'doi': doi}, [('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, ma))])
         if self.path == '/api/doi-mat-khau':     # lần đầu: đặt tên và mật khẩu mới thì mới vào được
             try:
@@ -456,7 +487,20 @@ class H(http.server.BaseHTTPRequestHandler):
                 loi = 'Không lưu được mật khẩu mới: %s' % e
             if not loi:
                 ghi('tram', 'Đặt tên và mật khẩu mới cho Bàn Việc')
+                _lo_drive_bat(self._tk())
             return self._json(200, {'loi': loi} if loi else {'ok': True})
+        if self.path == '/api/lo-drive':         # bản 63: bốn lệnh cố định của thẻ Chuẩn bị máy làm việc; trường khác bỏ qua
+            ld, lenh = S.get('lo_drive'), b.get('lenh')
+            if not ld:
+                return self._json(200, {'loi': 'Bàn này chưa được chuẩn bị máy làm việc.'})
+            try:
+                r = ld.lenh(lenh, self._tk())
+            except Exception:
+                r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}
+            if r.get('ok'):
+                ghi('tram', ld.ghi_lenh(lenh))
+                return self._json(200, {'ok': True})
+            return self._json(200, {'loi': str(r.get('loi') or 'Chưa làm được.')})
         if self.path == '/api/dang-xuat':
             khoa.dang_xuat(self._ma_phien())
             ghi('tram', 'Đăng xuất khỏi Bàn Việc')
