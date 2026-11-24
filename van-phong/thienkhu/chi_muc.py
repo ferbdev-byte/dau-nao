@@ -22,10 +22,11 @@ import re
 import threading
 import time
 
-from . import phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
+from . import doi_chieu, phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
 
 TEP = 'chi-muc.json'
-LUAT = 3                      # đổi luật rút thì tăng: mọi phiên bản được đọc lại một lần (3: ghi 'mot_phan' khi chỉ đọc một phần)
+LUAT = 4                      # đổi luật rút thì tăng: mọi phiên bản được đọc lại một lần (3: ghi 'mot_phan' khi chỉ đọc một phần; 4: dữ kiện đối chiếu
+                              # hồ sơ 'dc', tên tổ chức cắt ở cuối câu, nhãn trong ngoặc và đơn giá theo bảng của hợp đồng)
 TOI_DA_GIAY = 8               # mỗi lượt cập nhật đọc tối đa chừng ấy giây, phần còn lại để lượt sau
 DONG_DAU = 6                  # số dòng đầu xét làm tiêu đề
 DONG_SO = 15                  # số dòng đầu tìm số hiệu của chính tài liệu ("Số: ...")
@@ -54,8 +55,10 @@ _HOA = re.compile(r'^[A-ZĐ]{2,}[A-ZĐ0-9]*$')
 _CHU = re.compile(r'^[A-Za-zĐđ]{2,}[A-Za-zĐđ0-9]*$')
 _TO_CHUC = re.compile(r'(?<!\w)(công ty|cty|doanh nghiệp tư nhân|dntn|hợp tác xã|htx|tập đoàn)(?!\w)\s*(.*)', re.I)
 _DU_AN = re.compile(r'(?<!\w)(dự án|công trình|gói thầu)(?!\w)\s*[:：]?\s*(.*)', re.I)
-_CAT = re.compile(r'\s*(?:[,;()\[\]]|\s[-–—]\s|:|(?<!\w)mst(?!\w)|(?<!\w)mã số thuế|(?<!\w)địa chỉ|(?<!\w)đại diện|(?<!\w)theo (?:báo giá|hợp đồng)).*$',
-                  re.I)
+_CAT = re.compile(r'\s*(?:[,;()\[\]]|\s[-–—]\s|:|\.(?:\s|$)|(?<!\w)mst(?!\w)|(?<!\w)mã số thuế|(?<!\w)địa chỉ|(?<!\w)đại diện|(?<!\w)theo (?:báo giá|hợp đồng)'
+                  r'|(?-i:(?<!\w)(?:theo|dự kiến|đề nghị|xin|cam kết|đồng ý|tại|là|với|giao|nhận|bán|mua)(?!\w))).*$', re.I)
+# tên tổ chức dừng ở cuối câu (". Bên nhận") và trước chữ thường của câu ("... Tân Phú Hưng dự kiến giao", "... theo HĐ"); tên riêng viết hoa
+# ("Công ty TNHH Giao Nhận Phú Tài") không bị cắt
 _SO_MINH = re.compile(r'^\s*(số|số hiệu|mã số|số hợp đồng|số báo giá|số hồ sơ|mã hồ sơ)\s*[:：]', re.I)
 _khoa = threading.Lock()
 
@@ -175,10 +178,12 @@ def rut(dong, mot_phan=''):
                         'chu': d[:200]})
     loai, hd, sl = _loai_noi_dung(dong), phan_tich.kiem_hop_dong(dong), phan_tich.so_lieu(dong)
     hl = phan_tich.doc_bao_gia(dong)['hieu_luc']
+    dc = doi_chieu.rut(dong)
     dan = ({i for _tt, i in hd.values() if i is not None} | {x[0] for x in sl.values()} | ({hl[0]} if hl else set()) | ({loai['dong'] - 1} if loai else set())
-           | {t['dong'] - 1 for t in the[:TOI_DA_THE]})
+           | {t['dong'] - 1 for t in the[:TOI_DA_THE]} | doi_chieu.dong_dan(dc))
     return {'luat': LUAT, 'loai': loai, 'the': the[:TOI_DA_THE], 'so_dong': len(dong), 'mot_phan': mot_phan, 'hd': {k: list(x) for k, x in hd.items()},
-            'sl': {k: list(x) for k, x in sl.items()}, 'hieu_luc': list(hl) if hl else None, 'dong': {str(i): dong[i][:200] for i in sorted(dan)}}
+            'sl': {k: list(x) for k, x in sl.items()}, 'hieu_luc': list(hl) if hl else None, 'dc': dc,
+            'dong': {str(i): dong[i][:200] for i in sorted(dan) if 0 <= i < len(dong)}}
 
 
 def cap_nhat(kho, han=TOI_DA_GIAY, cho=False):
@@ -448,6 +453,22 @@ def ho_lien(kho, db, hoi, nguoi=None, bo=(), n=None):
     khop, noi, _gan, _gia = _khop(ds, hoi)
     ten = {d['fid']: d['ten'] for d in ds}
     return (sorted(khop, key=lambda f: ten[f]) + sorted(noi, key=lambda f: ten[f]))[:n or tri.TOI_DA_HO_SO]
+
+
+def noi_so_hieu(kho, db, fids, nguoi=None, bo=(), n=None):
+    """File ID các tài liệu nối với các tài liệu fids bằng số hiệu (máy xác minh: cùng một số hiệu ở cả hai, như số hợp đồng tài liệu kia dẫn), không
+    gồm chính fids: để câu hỏi không nêu đích danh tài liệu nào vẫn có các tài liệu cùng hồ sơ trong bằng chứng (biên bản kèm phiếu cân nó dẫn, hợp
+    đồng kèm kế hoạch giao). Chỉ tài liệu người hỏi được đọc."""
+    if not fids:
+        return []
+    co, ra = set(fids), []
+    for r in quan_he(tai_lieu_doc(kho, db, nguoi, bo)):
+        if r['kieu'] != 'ma' or r['muc'] != 'xac_minh':
+            continue
+        for a, b in ((r['a'], r['b']), (r['b'], r['a'])):
+            if a in co and b not in co and b not in ra:
+                ra.append(b)
+    return ra[:n or tri.TOI_DA_HO_SO]
 
 
 def tim(kho, db, hoi, nguoi=None, bo=()):

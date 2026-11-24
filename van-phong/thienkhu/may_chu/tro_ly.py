@@ -122,6 +122,7 @@ try:
     QD_TRAN = max(0, int(conf('tran_phan_tich_qd', 'DAUNAO_TRAN_QD', quyet_dinh.TRAN_NGAY)))   # lần gọi Claude mỗi ngày cho phân tích quyết định
 except (TypeError, ValueError):
     QD_TRAN = quyet_dinh.TRAN_NGAY
+TOI_DA_HO_SO_LIEN = 6         # số tài liệu tối đa của một câu hỏi khi thêm tài liệu cùng hồ sơ (nối bằng số hiệu) vào tài liệu lời tìm thấy
 # Nơi đặt bản lấy ra từ sổ phiên bản (Lịch sử → Lấy bản này ra): Luu-tru\_Khoi-phuc trong kho, nên đi cùng sao lưu mã hoá (Google Drive, ổ ngoài) và
 # lần thử khôi phục; thư mục bắt đầu bằng "_" nên sổ mục lục không quét; Drive không thấy; chỉ tài khoản chạy máy chủ và quản trị máy mở được.
 KHOI_PHUC = os.path.normpath(str(conf('khoi_phuc', 'DAUNAO_KHOI_PHUC', '') or os.path.join(KHO, tai_lieu.LUU_TRU, '_Khoi-phuc')))
@@ -153,8 +154,15 @@ def hoi_tri_thuc(q, kieu=None):
         if lk is not None:
             emit('ask', 'Người điều hành hỏi kho tri thức (danh sách): “' + q[:80] + '”')
             return {'answer': lk['chu'], 'tri_thuc': {'liet_ke': lk['dong'], 'loc': lk['loc'], 'tong': lk['tong']}}
-        ket = {}
-        muc = tri_thuc.bang_chung(KHO, mc.tai_lieu.TL_DB, q, ket=ket, uu_tien=chi_muc.ho_lien(KHO, mc.tai_lieu.TL_DB, q, bo=BO))
+        ket, db = {}, mc.tai_lieu.TL_DB
+        uu, n = chi_muc.ho_lien(KHO, db, q, bo=BO), tri_thuc.TOI_DA_HO_SO
+        if not uu:                            # câu hỏi không nêu đích danh tài liệu nào: tài liệu lời tìm thấy, rồi các tài liệu nối với chúng bằng số
+            tim = list(dict.fromkeys(m['fid'] for m in tri_thuc.bang_chung(KHO, db, q) if m.get('fid')))     # hiệu (cùng hồ sơ), tới TOI_DA_HO_SO_LIEN
+            noi = chi_muc.noi_so_hieu(KHO, db, tim, bo=BO, n=TOI_DA_HO_SO_LIEN)
+            if noi:
+                uu = (tim + [f for f in noi if f not in tim])[:TOI_DA_HO_SO_LIEN]
+                n = max(n, len(uu))
+        muc = tri_thuc.bang_chung(KHO, db, q, ket=ket, uu_tien=uu, n=n)
     except Exception:
         logerr()
         return {'error': 'Không chạy được kho tri thức trên máy host.'}
