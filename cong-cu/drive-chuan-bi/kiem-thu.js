@@ -314,7 +314,7 @@ function caiXong(d, o) {
   m.t = m.bang.getSheetByName('Nhân sự'); m.cd = m.bang.getSheetByName('Cài đặt');
   return m;
 }
-function batTuDong(m, phut) { m.cd.dat(1, 2, true); m.cd.dat(3, 2, 4); if (phut !== undefined) m.cd.dat(2, 2, phut); }
+function batTuDong(m, phut) { m.cd.dat(1, 2, true); m.cd.dat(3, 2, 5); if (phut !== undefined) m.cd.dat(2, 2, phut); }
 function sau(m, phut) { m.gio.bay += phut * 60000; m.ctx.chayDinhKy(); return m.t.lay(2, 4); }
 
 const BAI = [];
@@ -527,7 +527,7 @@ bai('caiDat: trang Nhân sự + dòng Cuong có mã, trang Cài đặt (tự đ�
   assert.strictEqual(Object.prototype.toString.call(t.lay(2, 5)), '[object Date]');
   assert.deepStrictEqual([cd.lay(1, 1), cd.lay(1, 2), cd.lay(2, 1), cd.lay(2, 2)], ['Tự động thực hiện', false, 'Chờ trước khi làm (phút)', 10]);
   assert.deepStrictEqual([cd.lay(3, 1), cd.lay(3, 2)], ['Duyệt phiên bản script', '']);
-  assert.ok(cd.lay(3, 3).startsWith('Phiên bản 4 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 4 vào ô B3 để duyệt. Khi duyệt và bật Tự động thực hiện, ' +
+  assert.ok(cd.lay(3, 3).startsWith('Phiên bản 5 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 5 vào ô B3 để duyệt. Khi duyệt và bật Tự động thực hiện, ' +
     'script sẽ: Nhân sự dòng 2 (Cuong): tạo Cuong/1_DangLam;'), cd.lay(3, 3));
   assert.deepStrictEqual(cd.kiemO, [[1, 2, 1]]);
   assert.deepStrictEqual(bang.kichHoat, [{ ham: 'chayDinhKy', phut: 10 }]);
@@ -545,7 +545,7 @@ bai('caiDat chạy lại: không thêm dòng, trang, trình kích hoạt; giữ 
   assert.strictEqual(m.bang.kichHoat.length, 1);
   assert.strictEqual(m.bang.trang.length, 3);
   assert.strictEqual(m.bang.getSheetByName('Thu hồi').getLastRow(), 1);
-  assert.deepStrictEqual([m.cd.lay(1, 2), m.cd.lay(2, 2), m.cd.lay(3, 2)], [true, 5, 4]);
+  assert.deepStrictEqual([m.cd.lay(1, 2), m.cd.lay(2, 2), m.cd.lay(3, 2)], [true, 5, 5]);
 });
 
 bai('caiDat bằng tài khoản khác: dừng, không dựng gì', () => {
@@ -1030,24 +1030,24 @@ bai('Phiên bản mới chưa duyệt: tự động bật vẫn không ghi gì l
   m.cd.dat(1, 2, true); m.cd.dat(2, 2, 0);                              // bật tự động, không chờ, nhưng không duyệt
   m.t.dat(3, 1, 'BanMoi'); m.t.dat(3, 2, 'moi@gmail.com');
   dongTh(m, 'Cuong', NGHI, NGHI);
-  for (const x of ['', 3, '3', 'có', true, '04', 4.5]) {
+  for (const x of ['', 3, '3', 'có', true, 4, '4', '05', 5.5]) {
     m.cd.dat(3, 2, x);
     sau(m, 30);
     assert.deepStrictEqual(d.ghi, [], String(x));
-    assert.ok(m.t.lay(3, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 4 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: tạo thư mục BanMoi'),
+    assert.ok(m.t.lay(3, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 5 (chưa ghi gì lên Drive; duyệt ở trang Cài đặt, ô B3). Khi duyệt sẽ: tạo thư mục BanMoi'),
       m.t.lay(3, 4));
-    assert.ok(ttTh(m).startsWith('CHỜ DUYỆT PHIÊN BẢN 4') && ttTh(m).includes('gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m));
+    assert.ok(ttTh(m).startsWith('CHỜ DUYỆT PHIÊN BẢN 5') && ttTh(m).includes('gỡ quyền Người chỉnh sửa của ' + NGHI + ' trên Cuong'), ttTh(m));
     const c3 = m.cd.lay(3, 3);
-    assert.ok(c3.startsWith('Phiên bản 4 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 4 vào ô B3 để duyệt. Khi duyệt, script sẽ: '), c3);
+    assert.ok(c3.startsWith('Phiên bản 5 chưa được duyệt nên chưa ghi gì lên Drive. Gõ 5 vào ô B3 để duyệt. Khi duyệt, script sẽ: '), c3);
     for (const y of ['Nhân sự dòng 3 (BanMoi): tạo thư mục BanMoi', 'cấp quyền Người chỉnh sửa cho moi@gmail.com',
       'Thu hồi dòng 2 (Cuong, ' + NGHI + '): gỡ quyền Người chỉnh sửa', 'chép 2 tệp']) assert.ok(c3.includes(y), y + ': ' + c3);
   }
   assert.strictEqual(d.anh(), truoc);
-  m.cd.dat(3, 2, ' 4 ');                                                 // gõ đúng số phiên bản: lượt kế làm
+  m.cd.dat(3, 2, ' 5 ');                                                 // gõ đúng số phiên bản: lượt kế làm
   sau(m, 10);
   assert.ok(m.t.lay(3, 4).startsWith('ĐÃ LÀM: đã tạo BanMoi'), m.t.lay(3, 4));
   assert.ok(ttTh(m).startsWith('ĐÃ THU HỒI, ĐÃ CHÉP ĐỦ'), ttTh(m));
-  assert.ok(m.cd.lay(3, 3).startsWith('Đã duyệt phiên bản 4.'), m.cd.lay(3, 3));
+  assert.ok(m.cd.lay(3, 3).startsWith('Đã duyệt phiên bản 5.'), m.cd.lay(3, 3));
 });
 
 bai('Nâng từ bản cũ (Cài đặt chỉ có hai dòng, tự động đang bật): lượt đầu của bản mới thêm dòng duyệt, ô B3 để trống, không ghi gì lên Drive', () => {
@@ -1060,7 +1060,7 @@ bai('Nâng từ bản cũ (Cài đặt chỉ có hai dòng, tự động đang b
   cd.getRange(1, 1, 2, 3).setValues([['Tự động thực hiện', true, 'cũ'], ['Chờ trước khi làm (phút)', 0, 'cũ']]);
   m.ctx.chayDinhKy(); m.gio.bay += 3600000; m.ctx.chayDinhKy();
   assert.deepStrictEqual([cd.lay(3, 1), cd.lay(3, 2)], ['Duyệt phiên bản script', '']);
-  assert.ok(t.lay(2, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 4'), t.lay(2, 4));
+  assert.ok(t.lay(2, 4).startsWith('CHỜ DUYỆT PHIÊN BẢN 5'), t.lay(2, 4));
   assert.deepStrictEqual(d.ghi, []);
   assert.strictEqual(d.anh(), truoc);
 });
@@ -1237,11 +1237,13 @@ bai('Mã script: ghi Drive chỉ bằng createFolder, setShareableByEditors(fals
   assert.strictEqual(dem(ma, 'goQuyen_('), 2);
   assert.strictEqual(dem(ham('lamThuHoi_'), 'goQuyen_('), 1);
   for (const [c, n] of [['.makeCopy(', 1], ['.setDescription(', 2]]) { assert.strictEqual(dem(ma, c), n, c); assert.strictEqual(dem(ham('lamThuHoi_'), c), n, c); }
-  assert.ok(/var ban = t\.tep\.makeCopy\([^;]*\);\s*ban\.setDescription\(moTaBan_\(t, p\.email, ngay, 'đang kiểm'\)\);/.test(ham('lamThuHoi_')),
-    'mô tả (mã tệp gốc) ghi lên bản vừa chép ngay sau khi chép');
+  assert.ok(/var ban = t\.tep\.makeCopy\([^;]*\);\s*ban\.setDescription\(moTaBan_\(t, ban\.getId\(\), p\.email, ngay, 'đang kiểm'\)\);/.test(ham('lamThuHoi_')),
+    'mô tả (mã tệp gốc và mã của chính bản chép) ghi lên bản vừa chép ngay sau khi chép');
+  assert.deepStrictEqual(ham('lamThuHoi_').match(/moTaBan_\([^,]*, [^,]*,/g), ['moTaBan_(t, ban.getId(),', 'moTaBan_(t, ban.getId(),'],
+    'cả hai lần ghi mô tả mang mã của chính bản vừa chép');
   assert.strictEqual(dem(ham('lamThuHoi_'), 'ban.setDescription('), 2, 'mô tả chỉ ghi lên bản vừa chép');
   assert.ok(/if \(g\.dau && b\.dau && g\.dau === b\.dau\) chep\+\+;/.test(ham('lamThuHoi_')), 'chỉ đếm là đã chép khi nội dung khớp');
-  assert.ok(/phienBan: 4,/.test(ma) && /kq\.duyet = /.test(ham('docCaiDat_')), 'có chốt duyệt phiên bản');
+  assert.ok(/phienBan: 5,/.test(ma) && /kq\.duyet = /.test(ham('docCaiDat_')), 'có chốt duyệt phiên bản');
   assert.strictEqual(dem(ma, 'lamThuHoi_('), 2);
   assert.deepStrictEqual([...new Set(ma.match(/setShareableByEditors\([^)]*\)/g))], ['setShareableByEditors(false)']);
   assert.deepStrictEqual(ma.match(/\.searchFiles\([^)]*\)/g), [`.searchFiles("'" + email + "' in owners and trashed = false")`]);
