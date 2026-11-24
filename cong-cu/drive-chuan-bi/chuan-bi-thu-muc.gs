@@ -84,6 +84,10 @@ var CHO_HO_TEN_ = 'CHỜ HỌ VÀ TÊN: thiếu họ và tên; nhập cột Họ
 // Bản 6 dựa vào dòng Thu hồi để không tự điền lại Gmail đã thu hồi (QĐ-10 a), nên Thu hồi xong vẫn phải giữ dòng.
 var GIU_DONG_TH_ = 'Giữ dòng này: từ bản 6 script dựa vào dòng Thu hồi để không tự điền lại Gmail này cho người mới trùng họ và tên.';
 var COT_G_KHAC_ ='cột G không phải Họ và tên; script không tự điền Gmail cho dòng nào. Đổi tiêu đề G1 thành "Họ và tên" hay để trống cả cột G';
+// Sổ người giữ Gmail (QĐ-28): Cài đặt!A5 là nhãn này, B5 là {"v":1,"so":{"<Gmail rút gọn>":["<Gmail chuẩn rút gọn của người giữ>", …]}}.
+// Chỉ thêm, không xoá; ô có chữ khác thì không ghi đè, không dùng (chiều đóng).
+var NHAN_SO_ = 'Sổ người giữ Gmail (máy dùng, đừng sửa)';
+var TOI_DA_SO_ = 45000;
 var CAI_DAT_ = [
   ['Tự động thực hiện', false, 'Bật: script tự tạo thư mục, cấp quyền (trang Nhân sự) và thu hồi quyền đã xác nhận (trang Thu hồi) sau thời gian chờ. Tắt: chỉ kiểm và ghi kế hoạch.'],
   ['Chờ trước khi làm (phút)', 10, 'Thời gian để sửa nếu gõ nhầm Gmail. Dòng đổi thì tính lại từ đầu.'],
@@ -182,8 +186,6 @@ function chayDinhKy() {
       luuY.push(COT_G_KHAC_);
     }
     var th = trangThuHoi_(cfg, ss);
-    // chỉ đọc trang Thu hồi để không tự điền Gmail đang thu hồi; null: trang đó có tiêu đề khác, không đọc được
-    var ngu = { thuHoi: th ? docThuHoi_(th).map(function (r) { return gmailRutGon_(r.email); }).filter(Boolean) : null };
     var ds = docBang_(sh);
     ds.forEach(function (b) {
       var fp = dauVet_(b), cu = docDau_(b.dau);
@@ -193,6 +195,14 @@ function chayDinhKy() {
         if (cu.dien) b.dauObj.dien = cu.dien;
       }
     });
+    // chỉ đọc trang Thu hồi để không tự điền Gmail đang thu hồi hay Gmail chuẩn của người giữ Gmail đó (QĐ-28, QĐ-29)
+    var so = docSo_(cdTrang), ngu = ngu_(th, so, nguoiGiu_(ds));
+    var luuC3 = luuY.slice();
+    if (so.hong) luuC3.push(so.day ? 'Sổ người giữ Gmail đầy; không ghi thêm.' : 'Ô A5:B5 trang ' + cfg.trangCaiDat + ' có chữ khác; sổ người giữ Gmail không dùng được.');
+    if (ngu.chuaRo.length) {
+      luuC3.push('Trang ' + cfg.trangThuHoi + ' có dòng ' + ngu.chuaRo.map(function (c) { return c.hang; }).join(', ') +
+        ' chưa rõ họ và tên người giữ Gmail: script không tự điền Gmail cho dòng nào; gõ Gmail tay.');
+    }
     var kq = chuanBi_(cfg, ds, 0, ngu);
     ds.forEach(function (b) {
       var d = kq.dong[b.hang], dau = b.dauObj, s, gm = d.gmSeg;
@@ -258,8 +268,14 @@ function chayDinhKy() {
       if (lu.length) s += ' Lưu ý: ' + lu.join(' | ');
       sh.getRange(b.hang, C_TT_, 1, 3).setValues([[s, luc, JSON.stringify(dau)]]);
     });
-    if (th) chayThuHoi_(cfg, th, ds, cd, loiBang, luc, bay + cfg.giayChep * 1000, keHoach);
-    if (cdTrang) ghiDuyet_(cfg, cdTrang, cd, keHoach, luuY);
+    if (th) chayThuHoi_(cfg, th, ds, cd, loiBang, luc, bay + cfg.giayChep * 1000, keHoach, ngu.chuaRo);
+    if (cdTrang) {
+      ghiDuyet_(cfg, cdTrang, cd, keHoach, luuC3);
+      // sổ ghi sau C3 để lỗi ghi sổ không làm mất trang Thu hồi và C3; gộp thêm cặp từ Dấu cuối lượt (cap mới)
+      if (!so.hong) so.doi = gopSo_(so.so, nguoiGiu_(ds));
+      var loiSo = ghiSo_(cdTrang, so);
+      if (loiSo) ghiDuyet_(cfg, cdTrang, cd, keHoach, luuC3.concat([loiSo]));
+    }
   } finally {
     khoa.releaseLock();
   }
@@ -271,7 +287,7 @@ function chayDinhKy() {
  * ĐANG CHÉP (hết giờ của lượt); ĐÃ THU HỒI QUYỀN, CHÉP THIẾU (có tệp chưa chép được: kèm tên và lý do); LỖI. Không dòng nào nói đã giữ được
  * tệp họ đã xoá hay chuyển khỏi bàn trước lúc kiểm: script không thấy những tệp đó.
  */
-function chayThuHoi_(cfg, th, dsNs, cd, loiBang, luc, het, keHoach) {
+function chayThuHoi_(cfg, th, dsNs, cd, loiBang, luc, het, keHoach, chuaRo) {
   var bay = luc.getTime();
   var ds = docThuHoi_(th).filter(function (r) {
     var cu = docDau_(r.dau);
@@ -326,6 +342,9 @@ function chayThuHoi_(cfg, th, dsNs, cd, loiBang, luc, het, keHoach) {
           }
         }
       }
+    }
+    if ((chuaRo || []).some(function (c) { return c.hang === r.hang; })) {
+      d.canhBao.push('chưa rõ họ và tên người giữ Gmail này: script không tự điền Gmail cho dòng nào');
     }
     if (d.canhBao.length) s += ' Lưu ý: ' + d.canhBao.join(' | ');
     th.getRange(r.hang, C_TT_, 1, 3).setValues([[s, luc, JSON.stringify(dau)]]);
@@ -436,6 +455,9 @@ function kiem_(cfg, ds, kq, ngu) {
   if (kq.loi.length) return null;
 
   var thuHoi = ngu && ngu.thuHoi !== undefined ? ngu.thuHoi : [];
+  // chan: {X rút gọn: Gmail ở trang Thu hồi mà người giữ có Gmail chuẩn X}; chuaRo: dòng Thu hồi chưa rõ người giữ (chiều đóng, QĐ-29)
+  var chan = (ngu && ngu.chan) || {}, chuaRo = (ngu && ngu.chuaRo) || [];
+  var roC = chuaRo.length ? 'trang ' + cfg.trangThuHoi + ' dòng ' + chuaRo[0].hang + ' có ' + chuaRo[0].email + ' chưa rõ họ và tên người giữ' : '';
   var bay = new Date().getTime();
   var theoTen = {}, theoEmail = {}, daGo = {}, xTren = {}, gms = {};
   ds.forEach(function (b) { var e = gmailRutGon_(b.email); if (e && !daGo[e]) daGo[e] = b.hang; });
@@ -461,11 +483,15 @@ function kiem_(cfg, ds, kq, ngu) {
           d.gmSeg = 'không tự điền: không đọc được trang ' + cfg.trangThuHoi + ' (tiêu đề khác mẫu)';
         } else if (thuHoi.indexOf(k) >= 0) {
           d.gmSeg = 'không tự điền: ' + x + ' đang ở trang ' + cfg.trangThuHoi + '; gõ Gmail tay nếu muốn cấp lại';
+        } else if (chan[k]) {
+          d.gmSeg = 'không tự điền: ' + x + ' là Gmail chuẩn của người giữ ' + chan[k] + ' đang ở trang ' + cfg.trangThuHoi + '; gõ Gmail tay nếu muốn cấp';
         } else if (dau.cap && dau.cap.length) {
           // in Gmail như đã lưu: dạng ô B từ bản 7, Dấu cũ dạng rút gọn in như cũ (R3)
           d.gmSeg = 'không tự điền: dòng này đã từng cấp quyền cho ' +
             (dau.dien && dau.cap.some(function (e) { return gmailRutGon_(e) === gmailRutGon_(dau.dien.gmail); }) ? dau.dien.gmail : dau.cap.join(', ')) +
             ' rồi bị xoá Gmail (coi như thu hồi); gõ Gmail tay nếu muốn cấp lại';
+        } else if (roC) {
+          d.gmSeg = 'không tự điền: ' + roC + '; gõ Gmail tay';
         } else if (xTren[k] || daGo[k]) {
           d.canhBao.push('trùng họ tên với dòng ' + (xTren[k] || daGo[k]) + ', nhập Gmail tay');
         } else {
@@ -483,9 +509,17 @@ function kiem_(cfg, ds, kq, ngu) {
       g.chuan = !!x && gmailRutGon_(email) === gmailRutGon_(x);
       if (!hoTen) d.canhBao.push('Thiếu họ và tên');
       else if (x && !g.chuan) d.canhBao.push('Gmail không theo dạng ' + TIEN_TO_GMAIL_ + '<họ và tên>@gmail.com');
-      if (dau.dien && gmailRutGon_(email) === gmailRutGon_(dau.dien.gmail) && gon_(hoTen) !== gon_(dau.dien.hoTen)) {
+      var tuDien = dau.dien && gmailRutGon_(email) === gmailRutGon_(dau.dien.gmail);
+      var daCap = (dau.cap || []).some(function (e) { return gmailRutGon_(e) === gmailRutGon_(email); });
+      if (tuDien && gon_(hoTen) !== gon_(dau.dien.hoTen)) {
         g.ngung = true;
         d.gmSeg = 'họ và tên đã đổi sau khi tự điền; xoá ô Gmail để điền lại';
+      } else if (tuDien && !daCap && (thuHoi === null || chan[gmailRutGon_(email)] || roC)) {
+        // Gmail tự điền chưa cấp: người giữ Gmail đã thu hồi có cùng Gmail chuẩn, chưa rõ người giữ, hay không đọc được trang Thu hồi (QĐ-28, QĐ-29)
+        g.ngung = true;
+        d.gmSeg = 'không cấp quyền: ' + email + ' là Gmail tự điền mà ' + (thuHoi === null ? 'không đọc được trang ' + cfg.trangThuHoi :
+          chan[gmailRutGon_(email)] ? 'đó là Gmail chuẩn của người giữ ' + chan[gmailRutGon_(email)] + ' đang ở trang ' + cfg.trangThuHoi : roC) +
+          '; gõ Gmail khác vào cột B nếu muốn cấp';
       } else if (g.chuan && dau.cho && bay - dau.cho > HAN_CHO_GMAIL_GIO_ * 3600000) {
         g.ngung = true;
         d.gmSeg = 'LỖI GMAIL: quá ' + HAN_CHO_GMAIL_GIO_ + ' giờ Google vẫn chưa cho cấp quyền cho ' + email +
@@ -1053,6 +1087,89 @@ function docCaiDat_(cfg, ss) {
   var p = Number(v[1][0]);
   if (String(v[1][0]).trim() !== '' && isFinite(p) && p >= 0 && p <= 1440) kq.phutCho = p;
   return kq;
+}
+
+/** Chỉ đọc. Sổ người giữ ở Cài đặt!A5:B5: so ({Gmail rút gọn: [Gmail chuẩn rút gọn]}), goc ([A5, B5] như đọc, để ghi chỉ khi chưa ai đổi),
+ *  hong (A5 chữ khác, hay B5 sai mẫu: không dùng, không ghi; data-model 8a). Không có trang, hay A5 và B5 đều trống: sổ rỗng. */
+function docSo_(cdTrang) {
+  var kq = { so: Object.create(null), goc: ['', ''], hong: false, day: false, doi: false };
+  if (!cdTrang) return kq;
+  var v = cdTrang.getRange(5, 1, 1, 2).getValues()[0];
+  kq.goc = [nfc_(v[0]).trim(), nfc_(v[1]).trim()];
+  if (!kq.goc[0] && !kq.goc[1]) return kq;
+  if (kq.goc[0] !== NHAN_SO_) { kq.hong = true; return kq; }
+  if (!kq.goc[1]) return kq;
+  var x = null;
+  try { x = JSON.parse(kq.goc[1]); } catch (e) { x = null; }
+  var hop = !!x && x.v === 1 && !!x.so && typeof x.so === 'object' && !Array.isArray(x.so) && Object.keys(x.so).every(function (k) {
+    return Array.isArray(x.so[k]) && x.so[k].every(function (e) { return typeof e === 'string'; });
+  });
+  if (!hop) kq.hong = true;
+  else gopSo_(kq.so, x.so);
+  return kq;
+}
+
+/** Thêm các cặp của them vào dich (chỉ thêm). Trả true khi dich đổi. */
+function gopSo_(dich, them) {
+  var doi = false;
+  Object.keys(them).forEach(function (k) {
+    var ds = dich[k] || (dich[k] = []);
+    them[k].forEach(function (x) { if (ds.indexOf(x) < 0) { ds.push(x); doi = true; } });
+  });
+  return doi;
+}
+
+/** Thuần. Cặp người giữ từ trang Nhân sự: dòng có họ tên tạo được Gmail chuẩn X giữ Gmail ô B (đúng dạng), mọi Gmail trong Dấu cap và
+ *  Gmail đã tự điền. Một Gmail nhiều X (dòng đổi họ tên, dòng dùng lại): giữ hết. */
+function nguoiGiu_(ds) {
+  var so = Object.create(null);
+  ds.forEach(function (b) {
+    var x = gmailRutGon_(gmailChuan_(b.hoTen)), dau = b.dauObj || docDau_(b.dau) || {};
+    if (!x) return;
+    var es = (dau.cap || []).concat(DANG_EMAIL_.test(thuong_(b.email)) ? [b.email] : [], dau.dien ? [dau.dien.gmail] : []);
+    es.forEach(function (e) {
+      var k = gmailRutGon_(e), l = k ? so[k] || (so[k] = []) : null;
+      if (l && l.indexOf(x) < 0) l.push(x);
+    });
+  });
+  return so;
+}
+
+/** Chỉ đọc trang Thu hồi. thuHoi: Gmail rút gọn ở trang đó (null: tiêu đề khác, không đọc được); chan: {X: Gmail ở trang Thu hồi mà người giữ
+ *  có Gmail chuẩn X}; chuaRo: [{hang, email}] dòng Thu hồi có Gmail đúng dạng mà chưa rõ người giữ (sổ hỏng hay đầy: mọi dòng như vậy). */
+function ngu_(th, so, cap) {
+  var ngu = { thuHoi: null, chan: Object.create(null), chuaRo: [] }, giu = Object.create(null);
+  gopSo_(giu, cap);
+  if (!so.hong) {
+    gopSo_(giu, so.so);
+    if (JSON.stringify({ v: 1, so: giu }).length > TOI_DA_SO_) so.hong = so.day = true;   // sổ đầy: như sổ hỏng, không ghi thêm
+  }
+  if (!th) return ngu;
+  var ds = docThuHoi_(th);
+  ngu.thuHoi = ds.map(function (r) { return gmailRutGon_(r.email); }).filter(Boolean);
+  ds.forEach(function (r) {
+    var e = thuong_(r.email), xs = giu[gmailRutGon_(e)] || [];
+    if (!DANG_EMAIL_.test(e)) return;                  // Gmail trống hay sai dạng: dòng đó đã LỖI
+    if (so.hong || !xs.length) ngu.chuaRo.push({ hang: r.hang, email: e });
+    xs.forEach(function (x) { if (!ngu.chan[x]) ngu.chan[x] = e; });
+  });
+  return ngu;
+}
+
+/** Ghi sổ vào Cài đặt!A5:B5 khi sổ dùng được, có cặp mới, không quá TOI_DA_SO_ ký tự và hai ô chưa ai đổi từ đầu lượt. Không qua cổng
+ *  (như Dấu, C3): sổ chỉ làm script chặn nhiều hơn. Trả '' hay lời báo cho C3; lỗi không làm dừng lượt. */
+function ghiSo_(cdTrang, so) {
+  if (!cdTrang || so.hong || !so.doi) return '';
+  var s = JSON.stringify({ v: 1, so: so.so });
+  if (s.length > TOI_DA_SO_) return '';
+  try {
+    var v = cdTrang.getRange(5, 1, 1, 2).getValues()[0];
+    if (nfc_(v[0]).trim() !== so.goc[0] || nfc_(v[1]).trim() !== so.goc[1]) return '';
+    cdTrang.getRange(5, 1, 1, 2).setValues([[NHAN_SO_, s]]);
+    return '';
+  } catch (e) {
+    return 'Không ghi được sổ người giữ Gmail (ô A5:B5 trang Cài đặt): ' + String((e && e.message) || e).slice(0, 300);
+  }
 }
 
 // Bản 6 thêm họ tên vào dấu vết (đổi họ tên là dòng đổi) và so Gmail theo dạng rút gọn.
