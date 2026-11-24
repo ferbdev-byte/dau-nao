@@ -505,7 +505,8 @@ class TrangMoiDeHieuCong(unittest.TestCase):
     def test_chi_them_api_da_hieu(self):
         js = ma_trang()
         self.assertEqual(set(re.findall(r"'(/api/[\w-]+)", js)), API_CU | {'/api/da-hieu'})
-        self.assertEqual(json.loads(re.search(r"const LD_LENH = (\[[^\]]*\])", js).group(1).replace("'", '"')), LD_LENH_CU)
+        # spec 018 them dung mot lenh tao-gmail (contracts/ban-viec-gmail.md muc 3)
+        self.assertEqual(json.loads(re.search(r"const LD_LENH = (\[[^\]]*\])", js).group(1).replace("'", '"')), LD_LENH_CU + ['tao-gmail'])
         self.assertNotIn('role="dialog"', trang())
 
 

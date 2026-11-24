@@ -1,0 +1,166 @@
+{
+ "gmail": [
+  {
+   "ho_ten": "Nguyễn Thanh Duy",
+   "gmail": "bls.nguyenthanhduy@gmail.com",
+   "vi_sao": "họ tên thường, có dấu"
+  },
+  {
+   "ho_ten": "Võ Ngọc Cường",
+   "gmail": "bls.vongoccuong@gmail.com",
+   "vi_sao": "họ tên thường, có dấu"
+  },
+  {
+   "ho_ten": "  Nguyễn   Thị  Hồng ",
+   "gmail": "bls.nguyenthihong@gmail.com",
+   "vi_sao": "nhiều khoảng trắng hai đầu và giữa"
+  },
+  {
+   "ho_ten": "Nguyễn Văn An",
+   "gmail": "bls.nguyenvanan@gmail.com",
+   "vi_sao": "họ tên thường"
+  },
+  {
+   "ho_ten": "Nguyen Van An",
+   "gmail": "bls.nguyenvanan@gmail.com",
+   "vi_sao": "không dấu, trùng Gmail với dòng có dấu"
+  },
+  {
+   "ho_ten": "Đỗ Thị Ánh",
+   "gmail": "bls.dothianh@gmail.com",
+   "vi_sao": "chữ Đ hoa đầu tên thành d"
+  },
+  {
+   "ho_ten": "ĐẶNG VĂN ĐỨC",
+   "gmail": "bls.dangvanduc@gmail.com",
+   "vi_sao": "viết hoa toàn bộ, nhiều chữ Đ"
+  },
+  {
+   "ho_ten": "Kế-toán_2",
+   "gmail": "bls.ketoan2@gmail.com",
+   "vi_sao": "gạch nối, gạch dưới bị bỏ, giữ chữ số"
+  },
+  {
+   "ho_ten": "Nguyễn.Văn A",
+   "gmail": "bls.nguyenvana@gmail.com",
+   "vi_sao": "dấu chấm trong họ tên bị bỏ"
+  },
+  {
+   "ho_ten": "Lan & Co",
+   "gmail": "bls.lanco@gmail.com",
+   "vi_sao": "ký hiệu & bị bỏ"
+  },
+  {
+   "ho_ten": "Cường \ud83d\ude00",
+   "gmail": "bls.cuong@gmail.com",
+   "vi_sao": "biểu tượng cảm xúc bị bỏ"
+  },
+  {
+   "ho_ten": "\u738b\u5c0f\u660e Minh",
+   "gmail": "bls.minh@gmail.com",
+   "vi_sao": "chữ Hán bị bỏ"
+  },
+  {
+   "ho_ten": "\u0130stanbul",
+   "gmail": "bls.istanbul@gmail.com",
+   "vi_sao": "chữ I có chấm (Thổ Nhĩ Kỳ) thành i"
+  },
+  {
+   "ho_ten": "Stra\u00dfe",
+   "gmail": "bls.strae@gmail.com",
+   "vi_sao": "chữ \u00df không có dạng ASCII, bị bỏ"
+  },
+  {
+   "ho_ten": "\u0663\u0664 Kho",
+   "gmail": "bls.kho@gmail.com",
+   "vi_sao": "chữ số Ả Rập bị bỏ, chỉ giữ 0-9 ASCII"
+  },
+  {
+   "ho_ten": "Bàn 01",
+   "gmail": "bls.ban01@gmail.com",
+   "vi_sao": "giữ chữ số"
+  },
+  {
+   "ho_ten": "Ngọc Ánh (kho)",
+   "gmail": "bls.ngocanhkho@gmail.com",
+   "vi_sao": "ngoặc bị bỏ"
+  },
+  {
+   "ho_ten": "Thu\u0300y",
+   "gmail": "bls.thuy@gmail.com",
+   "vi_sao": "dấu kết hợp rời U+0300 (chưa NFC)"
+  },
+  {
+   "ho_ten": "Abc",
+   "gmail": "bls.abc@gmail.com",
+   "vi_sao": "đúng 3 ký tự: ngưỡng dưới"
+  },
+  {
+   "ho_ten": "AAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "gmail": "bls.aaaaaaaaaaaaaaaaaaaaaaaaaa@gmail.com",
+   "vi_sao": "đúng 26 ký tự: ngưỡng trên"
+  },
+  {
+   "ho_ten": "Ab",
+   "gmail": "",
+   "vi_sao": "2 ký tự: quá ngắn"
+  },
+  {
+   "ho_ten": "AAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "gmail": "",
+   "vi_sao": "27 ký tự: quá dài"
+  },
+  {
+   "ho_ten": "",
+   "gmail": "",
+   "vi_sao": "rỗng"
+  },
+  {
+   "ho_ten": "   ",
+   "gmail": "",
+   "vi_sao": "chỉ khoảng trắng"
+  }
+ ],
+ "so_sanh": [
+  {
+   "a": "bls.vongoccuong@gmail.com",
+   "b": "blsvongoccuong@gmail.com",
+   "bang": true
+  },
+  {
+   "a": "bls.vongoccuong@gmail.com",
+   "b": "b.l.s.vongoccuong@gmail.com",
+   "bang": true
+  },
+  {
+   "a": "BLS.VoNgocCuong@Gmail.com",
+   "b": "bls.vongoccuong@gmail.com",
+   "bang": true
+  },
+  {
+   "a": " bls.vongoccuong@gmail.com ",
+   "b": "blsvongoccuong@gmail.com",
+   "bang": true
+  },
+  {
+   "a": "bls.vongoccuong@gmail.com",
+   "b": "bls.vongoccuong2@gmail.com",
+   "bang": false
+  },
+  {
+   "a": "bls.an@congty.vn",
+   "b": "blsan@congty.vn",
+   "bang": false
+  },
+  {
+   "a": "Bls.An@CongTy.vn",
+   "b": "bls.an@congty.vn",
+   "bang": true
+  },
+  {
+   "a": "",
+   "b": "",
+   "bang": true
+  }
+ ]
+}

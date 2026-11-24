@@ -1,0 +1,261 @@
+# -*- coding: utf-8 -*-
+"""Gmail chuẩn của từng bàn, phía máy chủ (spec 018, nhóm C): đọc cột "Họ và tên" của bảng nhân sự (chỉ đọc), tính Gmail chuẩn
+bls.<họ và tên>@gmail.com, ghi tai_khoan_google vào ban-nay.json của đúng bàn, và dòng Gmail trên trang điều hành.
+
+Họ tên và Gmail không ra tệp trạng thái chung, sổ phòng Drive, server.log hay bàn khác (FR-020, SC-005).
+Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_gmail_chuan)."""
+import csv
+import re
+import unicodedata
+
+from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
+from thienkhu import drive_nhac
+
+MAU = os.path.join(GOC, 'tests', 'mau-gmail-chuan.json')
+LAM = '01_LamViec_NhanSu'
+MA_AN, MA_BINH = '1AnAnAnAnAnAnAnAn', '1BinhBinhBinhBinh'
+HO_TEN = 'Phạm Gia Khiêm'                       # họ tên riêng của bài này: không bài nào khác ghi chữ này ra đĩa
+GMAIL = 'bls.phamgiakhiem@gmail.com'
+
+
+def doc_byte(p):
+    if not os.path.isfile(p):
+        return None
+    with open(p, 'rb') as f:
+        return f.read()
+
+
+def tra_tep(p, cu):
+    if cu is None:
+        if os.path.isfile(p):
+            os.remove(p)
+    else:
+        with open(p, 'wb') as f:
+            f.write(cu)
+
+
+class GmailChuanMayChu(unittest.TestCase):
+    """Quy tắc thuần (data-model.md mục 1, 2) và phần đọc cột "Họ và tên" của phòng Drive (contracts/may-chu-gmail.md mục 2)."""
+
+    # ---------- quy tắc thuần ----------
+    def test_gmail_chuan_dung_bo_mau_chung(self):
+        with open(MAU, encoding='utf-8') as f:
+            mau = json.load(f)
+        for x in mau['gmail']:
+            self.assertEqual(drive_nhac.gmail_chuan(x['ho_ten']), x['gmail'], x['vi_sao'])
+        for x in mau['so_sanh']:
+            self.assertEqual(drive_nhac.gmail_rut_gon(x['a']) == drive_nhac.gmail_rut_gon(x['b']), x['bang'], (x['a'], x['b']))
+        self.assertEqual(drive_nhac.TIEN_TO_GMAIL, 'bls.')
+
+    def test_khong_phai_chuoi_cho_rong(self):
+        for x in (None, 5, 3.5, ['Võ Ngọc Cường'], {'a': 1}, b'abc'):
+            self.assertEqual(drive_nhac.gmail_chuan(x), '', repr(x))
+            self.assertEqual(drive_nhac.gmail_rut_gon(x), '', repr(x))
+
+    def test_ho_ten_hop_le(self):
+        self.assertEqual(drive_nhac.ho_ten_hop_le('  Võ Ngọc Cường '), 'Võ Ngọc Cường')
+        self.assertEqual(drive_nhac.ho_ten_hop_le(unicodedata.normalize('NFD', 'Võ Ngọc Cường')), unicodedata.normalize('NFC', 'Võ Ngọc Cường'))
+        self.assertEqual(drive_nhac.ho_ten_hop_le('A'), 'A')
+        self.assertEqual(drive_nhac.ho_ten_hop_le('x' * 120), 'x' * 120)
+        for x in ('', '   ', 'x' * 121, 'Lan\x01', 'Lan\nAn', 'Lan\tAn', 'Lan\x7f', None, 5, ['Lan']):
+            self.assertIsNone(drive_nhac.ho_ten_hop_le(x), repr(x))
+
+    # ---------- đọc bảng ----------
+    TEN, MA_BANG, MA01 = 'Bảo Long - Thư mục nhân sự (quản trị)', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
+    MA_CUONG, MA_TD = 'MaCuong000000001', 'MaThanhduy000001'
+    COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)']
+
+    def phong_gia(self, bang):
+        """Phòng Drive trên một kho tạm riêng; ba lệnh chỉ đọc của bảng trả CSV giả (bang[0] là các dòng, None là bảng hỏng)."""
+        kho = tempfile.mkdtemp(dir=TMP)
+        self.lenh = []
+
+        def ra(lenh, het_gio):
+            self.lenh.append(lenh)
+            if lenh[1] == 'cat':
+                if bang[0] is None:
+                    return 3, b''
+                s = io.StringIO()
+                csv.writer(s).writerows(bang[0])
+                return 0, s.getvalue().encode('utf-8')
+            if lenh[1] == 'lsjson' and '--files-only' in lenh:
+                return 0, json.dumps([{'Name': self.TEN + '.csv', 'IsDir': False, 'ID': self.MA_BANG}], ensure_ascii=False).encode('utf-8')
+            if lenh[1] == 'lsjson' and '--dirs-only' in lenh:
+                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA_CUONG}, {'Name': 'Thanhduy', 'IsDir': True, 'ID': self.MA_TD}]).encode('utf-8')
+            return 3, b''
+        ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', chay_ra=ra)
+        return ph, kho, {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
+
+    def dong(self, ban, ma, tt, ho_ten=None):
+        r = [ban, ban.lower() + '@gmail.com', ma, tt, '22/11/2026 18:00', '{"fp":"x","luc":1}']
+        return r if ho_ten is None else r + [ho_ten]
+
+    def test_cot_ho_va_ten_o_vi_tri_7(self):
+        bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', 'Võ Ngọc Cường'),
+                 self.dong('Thanhduy', self.MA_TD, 'CHỜ (tự động đang tắt).', 'Nguyễn Thanh Duy')]]     # dòng chưa được nhận: không lấy họ tên
+        ph, kho, cf = self.phong_gia(bang)
+        self.assertEqual(ph.ho_ten_ban(), {})                                                   # chưa đọc bảng lần nào
+        ph._dong_bo_bang('rclone', cf, 1000)
+        self.assertEqual(ph._bang_ds, ['Cuong'])
+        self.assertEqual(ph.ho_ten_ban(), {'Cuong': 'Võ Ngọc Cường'})
+        ph.ho_ten_ban()['Cuong'] = 'sua'                                                         # trả bản chép
+        self.assertEqual(ph.ho_ten_ban(), {'Cuong': 'Võ Ngọc Cường'})
+        for l in self.lenh:                                                                      # chỉ lệnh đọc
+            self.assertIn(l[1], ('lsjson', 'cat'), l)
+        # họ tên không vào sổ, trạng thái bảng hay bất cứ tệp nào phòng Drive ghi
+        chu = json.dumps([ph._doc_so(), ph._bang_tt], ensure_ascii=False)
+        for d, _c, fs in os.walk(kho):
+            for f in fs:
+                chu += (doc_byte(os.path.join(d, f)) or b'').decode('utf-8', 'replace')
+        for x in ('Võ Ngọc Cường', 'Nguyễn Thanh Duy', 'bls.'):
+            self.assertNotIn(x, chu)
+
+    def test_tim_cot_theo_tieu_de(self):
+        cot = self.COT + ['Ghi chú', '  ' + unicodedata.normalize('NFD', 'Họ và tên') + ' ']   # cột ở chỗ khác, tiêu đề NFD và có khoảng trắng
+        bang = [[cot, self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', 'x') + [' Võ Ngọc Cường ']]]
+        ph, _k, cf = self.phong_gia(bang)
+        ph._dong_bo_bang('rclone', cf, 1000)
+        self.assertEqual(ph.ho_ten_ban(), {'Cuong': 'Võ Ngọc Cường'})
+
+    def test_khong_co_cot_thi_rong_va_nhan_ban_nhu_cu(self):
+        bang = [[self.COT, self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.'), self.dong('Thanhduy', self.MA_TD, 'ĐÃ LÀM: đã cấp quyền.')]]
+        ph, _k, cf = self.phong_gia(bang)
+        ph._dong_bo_bang('rclone', cf, 1000)
+        self.assertEqual(ph._bang_ds, ['Cuong', 'Thanhduy'])
+        self.assertEqual(ph.ho_ten_ban(), {})
+        self.assertEqual(phong_drive.BANG_HO_TEN, 'Họ và tên')
+
+    def test_ho_ten_sai_luat_bi_bo(self):
+        for xau in ('Võ\x01Cường', '', '   ', 'x' * 121):
+            bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', xau),
+                     self.dong('Thanhduy', self.MA_TD, 'ĐỦ: Thanhduy.', 'Nguyễn Thanh Duy')]]
+            ph, _k, cf = self.phong_gia(bang)
+            ph._dong_bo_bang('rclone', cf, 1000)
+            self.assertEqual(ph._bang_ds, ['Cuong', 'Thanhduy'], repr(xau))                       # bàn vẫn được nhận
+            self.assertEqual(ph.ho_ten_ban(), {'Thanhduy': 'Nguyễn Thanh Duy'}, repr(xau))
+
+    def test_bang_hong_thi_giu_lan_doc_gan_nhat(self):
+        bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', 'Võ Ngọc Cường')]]
+        ph, _k, cf = self.phong_gia(bang)
+        ph._dong_bo_bang('rclone', cf, 1000)
+        bang[0] = None
+        ph._dong_bo_bang('rclone', cf, 2000)
+        self.assertEqual(ph.ho_ten_ban(), {'Cuong': 'Võ Ngọc Cường'})
+        self.assertEqual(ph._bang_ds, ['Cuong'])
+
+
+class GmailChuanBanNay(unittest.TestCase):
+    """Máy chủ ghi tai_khoan_google vào ban-nay.json của đúng bàn (contracts/may-chu-gmail.md mục 3), /api/state có staff[i].gmail
+    (data-model.md mục 6), và họ tên, Gmail không ra chỗ nào khác."""
+
+    def setUp(self):
+        self.goc = os.path.join(KHO, 'Luu-tru', '_Drive')
+        os.makedirs(self.goc, exist_ok=True)
+        self.so_p = os.path.join(self.goc, '_so.json')
+        self.addCleanup(tra_tep, self.so_p, doc_byte(self.so_p))
+        self.hop = {b: os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN) for b in ('An', 'Binh')}
+        for d in self.hop.values():
+            os.makedirs(d, exist_ok=True)
+            p = os.path.join(d, 'ban-nay.json')
+            self.addCleanup(tra_tep, p, doc_byte(p))
+        self.cau_hinh = os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json')
+        self.giu = doc_byte(self.cau_hinh)
+        self.addCleanup(tra_tep, self.cau_hinh, self.giu)
+        cu = srv.TT_FILE
+        srv.TT_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
+        self.addCleanup(dat, 'TT_FILE', cu)
+        self.addCleanup(srv.TT_RIENG.clear)
+        with open(self.so_p, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ghim': {}, 'nguon': [{'ten': LAM + '/' + b, 'duong': '', 'noi': 'ma', 'dich': LAM, 'con': b, 'folder_id': m}
+                                                     for b, m in (('An', MA_AN), ('Binh', MA_BINH))]}, f)
+        self.ph = next(x for x in mc.phong.PHONG if getattr(x, 'ma', '') == 'drive')
+        cu_ht = getattr(self.ph, '_bang_ho_ten', None)
+        self.addCleanup(setattr, self.ph, '_bang_ho_ten', cu_ht)
+        self.log = os.path.join(HERE, 'server.log')
+        self.log_truoc = len(doc_byte(self.log) or b'')
+
+    def cau(self, **doi):
+        c = json.loads(self.giu.decode('utf-8-sig')) if self.giu else {}
+        for k in ('drive_chi_ban', 'drive_ban'):
+            c.pop(k, None)
+        c.update(doi)
+        with open(self.cau_hinh, 'w', encoding='utf-8') as f:
+            json.dump(c, f, ensure_ascii=False)
+
+    def ghi(self, ho_ten):
+        self.ph._bang_ho_ten = dict(ho_ten)
+        srv.TT.update(khoa='', luc=0)
+        srv.TT_RIENG.clear()
+        srv.tt_ghi()
+        r = {}
+        for b, d in self.hop.items():
+            with open(os.path.join(d, 'ban-nay.json'), encoding='utf-8') as f:
+                r[b] = json.load(f)
+        return r
+
+    def test_dung_ban_co_tai_khoan_google(self):
+        self.cau(drive_chi_ban=[])
+        r = self.ghi({'An': HO_TEN})
+        self.assertEqual(r['An']['tai_khoan_google'], {'ho_ten': HO_TEN, 'gmail': GMAIL})
+        self.assertEqual(r['An']['thu_muc_drive'], {'ma': MA_AN, 'ten': 'An'})
+        self.assertNotIn('tai_khoan_google', r['Binh'])                                    # thiếu họ tên: không có khoá
+        ben_kia = json.dumps(r['Binh'], ensure_ascii=False)
+        self.assertNotIn(HO_TEN, ben_kia)
+        self.assertNotIn('phamgiakhiem', ben_kia)
+        r = self.ghi({'An': HO_TEN, 'Binh': 'Ab'})                                          # họ tên không tạo được Gmail chuẩn
+        self.assertEqual(r['Binh']['tai_khoan_google'], {'ho_ten': 'Ab', 'gmail': ''})
+        self.assertNotIn(HO_TEN, json.dumps(r['Binh'], ensure_ascii=False))
+
+    def test_ngoai_tran_hay_khong_co_thu_muc_thi_khong_co_khoa(self):
+        self.cau(drive_chi_ban=['Binh'])
+        r = self.ghi({'An': HO_TEN, 'Binh': 'Nguyễn Văn Bình'})
+        self.assertNotIn('tai_khoan_google', r['An'])
+        self.assertEqual(r['Binh']['tai_khoan_google'], {'ho_ten': 'Nguyễn Văn Bình', 'gmail': 'bls.nguyenvanbinh@gmail.com'})
+
+    def test_khong_ra_trang_thai_chung_so_va_nhat_ky(self):
+        self.cau(drive_chi_ban=[])
+        self.ghi({'An': HO_TEN, 'Binh': 'Ab'})
+        chu = (doc_byte(srv.TT_FILE) or b'').decode('utf-8') + (doc_byte(self.so_p) or b'').decode('utf-8')
+        chu += json.dumps(srv.tt_cong_khai(), ensure_ascii=False)
+        chu += (doc_byte(self.log) or b'')[self.log_truoc:].decode('utf-8', 'replace')
+        self.assertTrue(chu)
+        for x in (HO_TEN, 'phamgiakhiem', '@gmail.com'):
+            self.assertNotIn(x, chu)
+
+    def test_api_state_co_bon_trang_thai(self):
+        def gm(ho_ten, **cau):
+            self.cau(**cau)
+            self.ghi(ho_ten)
+            return {u['name']: u.get('gmail') for u in mc.web.snapshot(0)['staff']}
+        g = gm({'An': HO_TEN, 'Binh': 'Ab'}, drive_chi_ban=[])
+        self.assertEqual(g['An'], {'tt': 'co', 'ho_ten': HO_TEN, 'gmail': GMAIL})
+        self.assertEqual(g['Binh'], {'tt': 'khong-chuan', 'ho_ten': 'Ab', 'gmail': ''})
+        g = gm({'An': HO_TEN}, drive_chi_ban=[])
+        self.assertEqual(g['Binh'], {'tt': 'thieu-ho-ten', 'ho_ten': '', 'gmail': ''})
+        g = gm({'An': HO_TEN, 'Binh': 'Ab'}, drive_chi_ban=['An'])
+        self.assertEqual(g['Binh'], {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''})
+        self.assertEqual(mc.ban.gmail_ban('Khong-co-ban-nay'), {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''})
+
+
+class GmailChuanTrang(unittest.TestCase):
+    """Dòng Gmail của từng bàn trong renderTk (contracts/may-chu-gmail.md mục 5). Đọc mã nguồn trong src, không đọc index.html."""
+
+    def setUp(self):
+        with open(os.path.join(HERE, 'src', 'js', 'ke-hoach.js'), encoding='utf-8') as f:
+            js = f.read()
+        i = js.index('function renderTk(')
+        self.tk = js[i:js.index('\nfunction ', i + 1)]
+
+    def test_bon_cau_nguyen_van(self):
+        for c in ('Họ và tên trên bảng: ', ' · Gmail chuẩn: ', 'Họ và tên trên bảng không tạo được Gmail chuẩn.',
+                  'Bảng nhân sự chưa có họ và tên cho bàn này.', 'Máy chủ chưa đọc thư mục Drive của bàn này nên chưa tính được Gmail chuẩn.'):
+            self.assertIn(c, self.tk)
+        for tt in ("'co'", "'khong-chuan'", "'thieu-ho-ten'"):
+            self.assertIn(tt, self.tk)
+
+    def test_chu_qua_esc_va_gmail_trong_khoa(self):
+        self.assertRegex(self.tk, r'esc\([^()]*\.ho_ten\)')
+        self.assertRegex(self.tk, r'esc\([^()]*\.gmail\)')
+        k = re.search(r'k=JSON\.stringify\((.*?)\);el\.hidden', self.tk)
+        self.assertTrue(k)
+        self.assertIn('u.gmail', k.group(1))

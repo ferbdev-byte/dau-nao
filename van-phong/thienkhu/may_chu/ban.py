@@ -295,7 +295,26 @@ def giao_dien_moi():
     return drive_nhac.giao_dien_moi_cho(v, _tran_drive(), kt)
 
 
-TMD = {'so': None}      # so cua phong Drive o lan doc duoc gan nhat (thu_muc_drive)
+TMD = {'so': None, 'ban': {}}      # so cua phong Drive o lan doc duoc gan nhat (thu_muc_drive); ket qua thu_muc_drive cua luot tt_ghi gan nhat
+
+
+def gmail_ban(ten_ban):
+    """Spec 018: {'tt', 'ho_ten', 'gmail'} Gmail chuan cua mot ban, tu ho ten tren bang nhan su cua thu muc ban do (data-model muc 6).
+    tt: 'co' | 'khong-chuan' (ho ten khong tao duoc Gmail chuan) | 'thieu-ho-ten' | 'chua-co-thu-muc'. Khong ghi so, khong ghi nhat ky."""
+    from thienkhu import drive_nhac
+    tm = (TMD.get('ban') or {}).get(ten_ban)
+    if not tm:
+        return {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
+    ph = next((x for x in mc.phong.PHONG if getattr(x, 'ma', '') == 'drive'), None)
+    try:
+        h = ph.ho_ten_ban().get(tm['ten']) if ph else None
+    except Exception:
+        logerr()
+        h = None
+    if not h:
+        return {'tt': 'thieu-ho-ten', 'ho_ten': '', 'gmail': ''}
+    g = drive_nhac.gmail_chuan(h)
+    return {'tt': 'co' if g else 'khong-chuan', 'ho_ten': h, 'gmail': g}
 
 
 def thu_muc_drive():
@@ -353,7 +372,8 @@ def tt_ghi():
     except Exception:
         logerr()
         tmd = {}
-    for u in snap.get('staff') or []:          # phan rieng: chi ghi vao hop thu da co cua ban do, doi gi thi ghi, khong thi hai phut mot lan
+    TMD['ban'] = tmd
+    for u in snap.get('staff') or []:         # phan rieng: chi ghi vao hop thu da co cua ban do, doi gi thi ghi, khong thi hai phut mot lan
         hop = os.path.join(KHO, 'Nhan-vien', str(u.get('name') or ''), hop_thu.TEN)
         if not u.get('name') or not os.path.isdir(hop):
             continue
@@ -363,6 +383,9 @@ def tt_ghi():
             r['giao_dien'] = 'moi'
         if u['name'] in tmd:
             r['thu_muc_drive'] = dict(tmd[u['name']])      # ban 63: chi ma va ten thu muc cua chinh ban nay, khong co thi khong co khoa
+            g = gmail_ban(u['name'])
+            if g['tt'] in ('co', 'khong-chuan'):            # spec 018: ho ten va Gmail chuan cua chinh ban nay, khong co thi khong co khoa
+                r['tai_khoan_google'] = {'ho_ten': g['ho_ten'], 'gmail': g['gmail']}
         k = re.sub(r'"(last|luc|lien_lac)": [0-9.e+]+', '', json.dumps(r, sort_keys=True, ensure_ascii=False))
         cu = TT_RIENG.get(u['name'])
         if cu and cu[0] == k and now - cu[1] < 120:

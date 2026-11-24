@@ -29,10 +29,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 64
+PHIEN_BAN = 65
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    65: ['Bàn Việc hiện Gmail bls.<họ và tên>@gmail.com mà bàn bạn phải dùng (theo bảng nhân sự), có nút chép và nút mở trang tạo Gmail.'],
     64: ['Giao diện mới: bấm chuông thấy đủ các việc cần xử lý; nút Mở thư mục của tôi nằm ở góc trái khi Drive sẵn sàng; lên bản mới thì góc trái báo vừa đổi gì, xem lại ở Máy này, mục Có gì mới.',
          'Chữ ở File đã xoá, Gửi file và Máy này nói rõ hơn; hồ sơ chưa có file mở sẵn mục Gắn thêm file.'],
     63: ['Bàn Việc tự cài Google Drive, mở trang thư mục bàn để bạn thêm lối tắt, và báo khi máy sẵn sàng làm việc.'],

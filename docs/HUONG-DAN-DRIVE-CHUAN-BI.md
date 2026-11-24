@@ -4,7 +4,7 @@ Người điều hành chỉ ghi tên bàn và Gmail của nhân sự vào bản
 
 | Ai | Làm gì | Khi nào |
 |---|---|---|
-| Người điều hành | Ghi một dòng: tên bàn, Gmail | Khi có nhân sự mới |
+| Người điều hành | Ghi một dòng: tên bàn, Gmail, họ và tên | Khi có nhân sự mới |
 | Người điều hành | Xoá Gmail ở trang Nhân sự, ghi một dòng ở trang Thu hồi: tên bàn, Gmail, gõ lại Gmail | Khi nhân sự nghỉ việc |
 | Script trong tài khoản mẹ (`cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs`) | Tạo thư mục bàn và ba ngăn còn thiếu, tắt chia sẻ lại, cấp quyền Người chỉnh sửa cho đúng Gmail trên đúng thư mục bàn; thu hồi theo trang Thu hồi; ghi kết quả vào bảng | Tự chạy 10 phút một lần |
 | Nhân sự | Thêm lối tắt từ email Google gửi, đăng nhập Drive for desktop | Một lần, lúc bắt đầu |
@@ -25,6 +25,29 @@ Trang **Nhân sự**:
 | Mã thư mục bàn | Script | Tự điền khi tạo bàn mới. Bàn có sẵn thì script đối chiếu mã |
 | Trạng thái, Lúc kiểm | Script | Kết quả lượt chạy gần nhất |
 | Dấu (máy dùng) | Script | Cột ẩn, không sửa |
+| Họ và tên (cột G) | Người điều hành | Họ và tên thật của nhân sự. Máy chủ tính ra Gmail chuẩn của bàn và gửi cho Bàn Việc của đúng bàn đó |
+
+**Họ và tên và Gmail chuẩn (từ Bàn Việc 65).** Mỗi bàn dùng một Gmail dạng `bls.<họ và tên>@gmail.com`: họ và tên viết liền,
+không dấu, chữ thường, `đ` thành `d`. Ví dụ Võ Ngọc Cường dùng `bls.vongoccuong@gmail.com`. Cách làm với bảng đang chạy script bản 5:
+
+1. Ở trang Nhân sự, gõ tiêu đề `Họ và tên` vào ô **G1** (một lần). Script bản 5 chỉ đọc sáu cột đầu nên vẫn chạy như cũ.
+2. Mỗi dòng bàn, gõ họ và tên của nhân sự vào cột G.
+3. Chỉ gõ Gmail chuẩn đó vào cột B (Gmail nhân sự) **sau khi nhân sự báo đã tạo xong Gmail** (Bàn Việc chỉ cho họ cách tạo). Thư mục bàn
+   chỉ chia sẻ cho đúng Gmail ghi ở cột này.
+
+Sau khi gõ Gmail vào cột B, script bản 5 có việc cấp quyền cho dòng đó nên trạng thái rời `ĐỦ`: thành `ĐÃ NHẬN` (chờ khoảng 10 phút
+rồi cấp, tổng cộng khoảng 10-20 phút khi tự động đang bật), `CHỜ (tự động đang tắt)` hay `CHỜ DUYỆT PHIÊN BẢN` (tới khi bật tự động và
+duyệt). Máy chủ chỉ kéo dòng `ĐỦ` hay `ĐÃ LÀM`, nên trong lúc đó bàn tạm vắng khỏi máy chủ: thẻ Tài khoản Google của bàn và thẻ Chuẩn bị máy
+làm việc trên Bàn Việc tạm ẩn, cấp quyền xong (`ĐÃ LÀM`) thì hiện lại. Gõ một Gmail chưa có thật thì Google từ chối cấp quyền, dòng thành
+`LỖI` và máy chủ thôi kéo bàn đó cho tới khi sửa ô Gmail.
+
+Bàn nào thấy thẻ Gmail ngay: chỉ bàn có dòng `ĐỦ` hay `ĐÃ LÀM` có mã thư mục bàn và nằm trong trần `drive_chi_ban` của máy chủ. Trần hiện
+hành: CHƯA XÁC MINH (bằng chứng gần nhất: chỉ Cuong). Dòng chưa có mã thư mục bàn (ví dụ Thanhduy) chưa thấy thẻ: phải chờ Apps Script bản 6
+ghi mã (PR-2) và chờ người điều hành mở trần cho bàn đó (đổi `drive_chi_ban` là việc của người điều hành, máy không tự làm).
+
+Máy chủ đọc cột theo tiêu đề `Họ và tên`, mỗi lần đọc bảng. Chưa có cột hay ô trống thì Bàn Việc báo "Quản trị chưa nhập họ và tên cho bàn
+này", trang điều hành báo ở mục Tài khoản Bàn Việc. Họ và tên quá ngắn để ra Gmail (dưới ba chữ cái sau khi bỏ dấu) hay quá dài thì cả hai
+báo chưa tạo được Gmail chuẩn. Họ và tên chỉ đi tới đúng bàn đó; không nằm trong sổ, nhật ký hay trạng thái chung của máy chủ.
 
 Trang **Thu hồi** (khi nhân sự nghỉ việc):
 
@@ -161,15 +184,15 @@ trang thư mục bàn, rồi báo "Sẵn sàng làm việc". Nhân sự chỉ l�
 
 1. **Tải Trạm** về máy: xin người điều hành thư mục Bàn Việc, chép vào máy, bấm đúp `BanViec.exe` (như `docs/HUONG-DAN-NHAN-VIEN.md`).
 2. **Đăng nhập Trạm** bằng mật khẩu tạm người điều hành cấp, rồi đặt mật khẩu mới. Thẻ "Chuẩn bị máy làm việc" hiện ở màn Hôm nay và tự chạy.
-3. **Đăng nhập Google một lần** bằng Gmail công ty cấp, khi thẻ nhắc. Nhân sự tự gõ mật khẩu Gmail; Trạm không thấy, không giữ mật khẩu hay mã nào.
+3. **Đăng nhập Google một lần** bằng Gmail của bàn (`bls.<họ và tên>@gmail.com`, thẻ "Tài khoản Google của bàn" ghi sẵn), khi thẻ nhắc. Nhân sự tự gõ mật khẩu Gmail; Trạm không thấy, không giữ mật khẩu hay mã nào.
 
 Những cú bấm Google và Windows không cho làm thay, thẻ nhắc từng cú một dòng:
 
 - Hộp xin quyền của Windows khi cài Google Drive: xem dòng Nhà phát hành đã xác minh là **Google LLC** rồi bấm **Có**. Máy cần mật khẩu quản
   trị thì người có quyền quản trị máy bấm; Trạm không hỏi mật khẩu đó.
-- Đăng nhập Google Drive for desktop: bấm **Đăng nhập bằng trình duyệt**, chọn Gmail công ty cấp, gõ mật khẩu, cho phép.
-- Thêm lối tắt thư mục bàn: bấm **Mở trang thư mục bàn** trên thẻ, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang →
-  Sắp xếp → **Thêm lối tắt** → Drive của tôi → Thêm. Báo không có quyền thì đổi sang Gmail công ty cấp.
+- Đăng nhập Google Drive for desktop: bấm **Đăng nhập bằng trình duyệt**, chọn Gmail của bàn, gõ mật khẩu, cho phép.
+- Thêm lối tắt thư mục bàn: bấm **Mở trang thư mục bàn** trên thẻ, đăng nhập Gmail của bàn nếu được hỏi, rồi bấm tên thư mục ở đầu trang →
+  Sắp xếp → **Thêm lối tắt** → Drive của tôi → Thêm. Báo không có quyền thì đổi sang Gmail của bàn.
 
 Bước thêm lối tắt còn do nhân sự bấm vì Trạm chưa có ứng dụng Google riêng để tự thêm (CHỜ ANH: cần một OAuth client của công ty; luồng này
 không xin quyền Google nào). Số cú bấm thật trên máy nhân sự: CHƯA XÁC MINH, tới ca thử trên máy thật.
@@ -188,6 +211,19 @@ Không đổi tên, không xoá lối tắt. Xoá lối tắt thì thư mục bi
 
 Hằng ngày nhân sự làm việc như thường trong ba ngăn của thư mục bàn trên ổ Google Drive. Tài liệu hằng ngày không đi qua Trạm hay Syncthing:
 Google Drive for desktop đưa thẳng lên Drive, máy chủ đọc từ Drive. Trạm chỉ chuẩn bị máy một lần và nhắc khi máy mất thư mục bàn.
+
+### Gmail của bàn (từ Bàn Việc 65)
+
+Thẻ **Tài khoản Google của bàn** ghi "Tên trên bảng nhân sự" và Gmail bàn phải dùng, ví dụ `bls.vongoccuong@gmail.com`. Phải dùng đúng y
+hệt Gmail này, vì thư mục bàn trên Drive chỉ chia sẻ cho đúng Gmail đó; dùng Gmail khác sẽ không thấy thư mục.
+
+- Đã có Gmail đó: bấm **Tôi đã có Gmail này**.
+- Chưa có: bấm **Tạo Gmail này**. Bàn Việc mở trang tạo tài khoản của Google, rồi:
+  1. Gõ đúng tên người dùng `bls.<họ và tên>` thẻ ghi (có dấu chấm sau `bls`).
+  2. Tự đặt mật khẩu. Bàn Việc không hỏi và không giữ mật khẩu này.
+  3. Tạo xong thì quay lại Bàn Việc bấm **Tôi đã tạo xong**, rồi báo người điều hành để ghi Gmail đó vào bảng.
+
+Thẻ báo "Quản trị chưa nhập họ và tên cho bàn này" thì người điều hành nhập họ và tên ở cột G trang Nhân sự (mục Bảng điều khiển).
 
 ### Lối dự phòng (không dùng Trạm)
 
@@ -211,7 +247,8 @@ Khi cấu hình máy chủ có:
 ```
 
 máy chủ đọc bảng bằng quyền chỉ đọc (10 phút một lần, hay khi bấm kéo), lấy các dòng có trạng thái `ĐỦ` hay `ĐÃ LÀM`, đối chiếu mã thư mục
-bàn với thư mục thật trong `01_LamViec_NhanSu`, rồi kéo đúng các thư mục đó theo mã. Máy chủ không lưu Gmail. `drive_chi_ban` vẫn là trần:
+bàn với thư mục thật trong `01_LamViec_NhanSu`, rồi kéo đúng các thư mục đó theo mã. Máy chủ không lưu Gmail; họ và tên ở cột `Họ và tên`
+chỉ giữ trong bộ nhớ để gửi Gmail chuẩn tới Bàn Việc của đúng bàn (`docs/GIAO-THUC.md` mục 17d). `drive_chi_ban` vẫn là trần:
 có danh sách thì chỉ kéo bàn nằm trong danh sách (thí điểm `["Cuong"]`); bỏ trần thì bàn mới tự được kéo khi script báo đủ. Đọc bảng hỏng thì
 giữ nguyên danh sách đang kéo và báo trên thẻ Drive.
 
