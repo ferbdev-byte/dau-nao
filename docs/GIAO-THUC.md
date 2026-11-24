@@ -502,6 +502,9 @@ Thêm vào mục 17a, không đổi gì đã có. Máy chủ vẫn chỉ đọc 
   - `ke`: file trong `02_BaoCao_DaDuyet` mà `drive_chung` ghi là chung: `{"ma", "ten", "nhom", "tu"}`. Máy chủ chỉ ghi ngày, không suy ra bản nào đang có hiệu lực.
   - Mỗi danh sách nhiều nhất 300 mục, mới nhất trước. Không có file của bàn khác.
 - `giao_dien`: `"moi"` khi tên bàn nằm trong `giao_dien_moi` của `cau-hinh.json`. Chỉ bàn có cờ này (và không phải bàn kế toán) mới được Bàn Việc 60 đưa trang mới; người dùng không tự bật được. Giao diện cũ luôn có ở `/cu`.
+  - Từ 11/2026 (thêm, không đổi gì đã có): bàn có tên rõ trong `drive_chi_ban` cũng có cờ, trừ bàn kế toán và bàn được ghi rõ tắt. Trần `drive_chi_ban` đọc đúng luật của phòng Drive (chuỗi đơn là danh sách một bàn). `[]` (không giới hạn), vắng hay sai dạng thì không bật thêm bàn nào; máy chủ không biết được bàn nào là bàn kế toán thì cũng không bật thêm.
+  - `giao_dien_moi` dạng danh sách giữ nguyên nghĩa cũ: tên trong danh sách là bật, kể cả bàn kế toán và bàn ngoài `drive_chi_ban`. Thêm dạng đối tượng `{"<bàn>": true | false}`: `true` là bật, `false` là ghi rõ tắt (thắng việc bật nhờ `drive_chi_ban`), giá trị khác bỏ qua. Khoá hỏng không bật thêm bàn nào. Tên bàn so theo NFC.
+  - Khoá `giao_dien` vẫn chỉ có một giá trị `"moi"` hay vắng; giao thức chỉ thêm. Máy chủ bản cũ coi dạng đối tượng là rỗng nên không bật nhầm bàn nào.
 
 **Bàn ghi sổ hồ sơ.** `_hop-thu\ho-so.json` do Bàn Việc 60 ghi: `{"v": 1, "ke": số đã cấp, "ho": {"HS-0001": {"ten", "kieu": "duyet" | "viec", "mo", "tep": [{"ma", "ten", "o"}], "bo": [mã không gợi ý nữa], "doi": [[lúc, lời]]}}}`.
 Mã hồ sơ cấp theo từng bàn. File chỉ vào hồ sơ khi người dùng gắn, và chỉ gắn được mã máy chủ đã kể trong `drive`; Bàn Việc chỉ gợi ý file có tên gần giống, không tự gắn. Bản đã duyệt là một mục của `ke` người dùng gắn vào hồ sơ. Máy chủ chưa đọc file này.
