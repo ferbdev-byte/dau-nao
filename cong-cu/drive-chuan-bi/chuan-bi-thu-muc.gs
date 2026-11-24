@@ -20,7 +20,8 @@
  *   2. chép các tệp trong thư mục bàn do Gmail đó sở hữu vào 01_LamViec_NhanSu/_LuuTru_NghiViec/<bàn> - <Gmail>: bản chép thuộc tài khoản mẹ,
  *      nhân sự không thấy. Tệp gốc giữ nguyên chỗ và chủ. Chép không hết trong một lượt thì lượt sau chép tiếp, không chép trùng.
  *      Mỗi bản chép được so nội dung với tệp gốc (dauNoiDung_): khớp thì "đã xác minh"; loại script không đọc được nội dung, tệp quá lớn
- *      hay đọc lỗi thì "chưa xác minh", không bao giờ tính là đã chép đủ; lệch thì là chép thiếu.
+ *      hay đọc lỗi thì "chưa xác minh", không bao giờ tính là đã chép đủ; lệch thì là chép thiếu. Mô tả bản chép ghi cả mã của chính
+ *      bản chép; mô tả không mang đúng mã đó (dạng cũ, sửa tay, mang sang khi chép) không bao giờ tính là đã xác minh.
  * Không xoá, không đổi tên, không chuyển chỗ, không gỡ hay hạ quyền ngoài dòng Thu hồi đã xác nhận, không đổi chia sẻ bằng đường liên kết,
  * không sửa tệp, không đụng 02_BaoCao_DaDuyet. Thấy bất thường thì không ghi gì và báo LỖI ở dòng đó.
  * Bảng điều khiển phải là của riêng tài khoản mẹ (không chia sẻ cho ai); nếu không, script không tự làm gì.
@@ -36,7 +37,7 @@
 
 var CAU_HINH = {
   // Phiên bản script. Tăng số này ở mỗi bản có cách ghi lên Drive mới: bản mới chỉ ghi khi người điều hành đã gõ đúng số này ở Cài đặt!B3.
-  phienBan: 4,
+  phienBan: 5,
   // Tài khoản mẹ. Chạy bằng tài khoản khác thì script dừng, không đọc Drive.
   taiKhoan: 'baolongscrap@gmail.com',
   // Thư mục Công ty/01_LamViec_NhanSu. Mã và tên phải khớp nhau, không thì dừng.
@@ -80,6 +81,9 @@ var LOAI_GOOGLE_ = { 'application/vnd.google-apps.document': 'Google Tài liệu
 var KY_TU_CAM_ = /[*?\[\]{}\/\\]/;
 var DANG_EMAIL_ = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var MO_TA_ = /^Bản lưu của tệp ([A-Za-z0-9_-]{10,200}) /;
+// Mã của chính bản chép, ở đúng chỗ ngay sau mã tệp gốc. Chỉ mô tả mang đúng mã của tệp đang đọc mới do script ghi cho bản chép đó.
+var DAU_BAN_ = /^Bản lưu của tệp [A-Za-z0-9_-]{10,200} \(bản chép ([A-Za-z0-9_-]{10,200}); /;
+var LY_DO_KHONG_DAU_ = 'mô tả của tệp trong thư mục lưu không do script ghi cho chính tệp đó, script không khẳng định tệp đó là bản chép của tệp gốc này';
 
 // ---------------------------------------------------------------- các hàm chạy
 
@@ -632,6 +636,8 @@ function kiemThuHoi_(cfg, r, root, conRoot, luu, tk, d) {
   p.canChep = p.tep.filter(function (t) {
     trongBan[t.id] = true;
     var co = daChep[t.id] || [];
+    var coDau = co.filter(function (x) { return x.dau; });
+    if (coDau.length) co = coDau;        // có bản chép mang dấu thì bỏ qua mọi mô tả không dấu
     if (!co.length) return true;
     // bản chép của đúng phiên bản tệp gốc đang có: cùng giờ sửa (bản chép cũ không ghi giờ sửa thì cùng cỡ)
     var hop = co.filter(function (x) { return x.sua >= 0 ? x.sua === t.sua : x.goc === t.co; });
@@ -639,12 +645,14 @@ function kiemThuHoi_(cfg, r, root, conRoot, luu, tk, d) {
       lech.push('"' + t.ten + '"');
       return true;                       // tệp gốc đã sửa sau lần chép trước: chép thêm bản mới, giữ bản cũ
     }
-    var tot = hop.filter(function (x) { return x.nd.indexOf('đã xác minh ') === 0; })[0];
+    var tot = hop.filter(function (x) { return x.dau && x.nd.indexOf('đã xác minh ') === 0; })[0];   // chỉ tin kết quả do script ghi
     if (tot) { d.daDu++; return false; }
     var cxm = hop.filter(function (x) { return x.nd.indexOf('lệch') !== 0; })[0];
     if (cxm) {                           // có bản chép nhưng script chưa so được nội dung: không tính là đủ
+      // mô tả không do script ghi cho chính bản chép: lý do cố định, không lấy chữ nào từ mô tả
       var ly = /^chưa xác minh \((.*)\)$/.exec(cxm.nd);
-      d.chuaXM.push('"' + t.ten + '" (' + (ly ? ly[1] : cxm.nd === 'đang kiểm' ? 'chưa kiểm xong bản chép' : 'bản chép cũ, chỉ ghi cỡ') + ')');
+      d.chuaXM.push('"' + t.ten + '" (' + (!cxm.dau ? LY_DO_KHONG_DAU_ : ly ? ly[1] : cxm.nd === 'đang kiểm' ? 'chưa kiểm xong bản chép' :
+        'bản chép cũ, chỉ ghi cỡ') + ')');
       return false;
     }
     // chỉ có bản chép lệch nội dung: báo thiếu, không chép lại mỗi lượt
@@ -652,7 +660,8 @@ function kiemThuHoi_(cfg, r, root, conRoot, luu, tk, d) {
     return false;
   });
   d.tongTep = p.tep.length;
-  var moCoi = Object.keys(daChep).filter(function (id) { return !trongBan[id]; }).length;
+  // chỉ đếm tệp gốc có bản chép mang dấu: mô tả không dấu không đủ để nói công ty còn giữ bản chép
+  var moCoi = Object.keys(daChep).filter(function (id) { return !trongBan[id] && daChep[id].some(function (x) { return x.dau; }); }).length;
 
   if (p.go) d.seLam.push('gỡ quyền ' + TEN_QUYEN_[p.go] + ' của ' + email + ' trên ' + ten);
   else d.coSan.push(email + ' không còn quyền trên ' + ten);
@@ -693,7 +702,8 @@ function tepCua_(f, email, duong, ra, dem) {
 }
 
 /** Chỉ đọc. {mã tệp gốc: [{goc: cỡ tệp gốc lúc chép, sua: giờ sửa tệp gốc lúc chép (-1: bản chép cũ không ghi), nd: kết quả so nội dung,
- *  ban: cỡ bản chép}]} của các bản lưu (mã ghi trong mô tả bản chép) trong cây thư mục g. */
+ *  ban: cỡ bản chép, dau: mô tả mang đúng mã của chính tệp này ở chỗ mã bản chép (chỉ khi đó mô tả do script ghi cho bản chép này)}]}
+ *  của các bản lưu (mã ghi trong mô tả bản chép) trong cây thư mục g. */
 function daChep_(g, ra) {
   var it = g.getFiles();
   while (it.hasNext()) {
@@ -701,7 +711,11 @@ function daChep_(g, ra) {
     if (t.isTrashed()) continue;
     var mo = String(t.getDescription() || '');
     var m = MO_TA_.exec(mo), cg = /cỡ gốc (\d+) byte/.exec(mo), su = /; sửa lúc (\d+);/.exec(mo), nd = /; nội dung: ([^;]*);/.exec(mo);
-    if (m) (ra[m[1]] = ra[m[1]] || []).push({ goc: cg ? Number(cg[1]) : -1, sua: su ? Number(su[1]) : -1, nd: nd ? nd[1] : '', ban: t.getSize() });
+    if (m) {
+      var b = DAU_BAN_.exec(mo);
+      (ra[m[1]] = ra[m[1]] || []).push({ goc: cg ? Number(cg[1]) : -1, sua: su ? Number(su[1]) : -1, nd: nd ? nd[1] : '', ban: t.getSize(),
+        dau: !!b && b[1] === t.getId() });
+    }
   }
   con_(g).forEach(function (c) { daChep_(c, ra); });
 }
@@ -741,9 +755,10 @@ function bam_(x) {
   return s;
 }
 
-/** Mô tả của bản chép: mã và cỡ, giờ sửa tệp gốc lúc chép, kết quả so nội dung (không có dấu ;). */
-function moTaBan_(t, email, ngay, nd) {
-  return 'Bản lưu của tệp ' + t.id + ' (cỡ gốc ' + t.co + ' byte; sửa lúc ' + t.sua + '; nội dung: ' + nd + '; chủ cũ ' + email + '; chép ngày ' + ngay + ').';
+/** Mô tả của bản chép: mã tệp gốc, mã của chính bản chép (maBan, chỉ có sau khi chép nên không ai ghi sẵn được lên tệp gốc), cỡ và
+ *  giờ sửa tệp gốc lúc chép, kết quả so nội dung (không có dấu ;). */
+function moTaBan_(t, maBan, email, ngay, nd) {
+  return 'Bản lưu của tệp ' + t.id + ' (bản chép ' + maBan + '; cỡ gốc ' + t.co + ' byte; sửa lúc ' + t.sua + '; nội dung: ' + nd + '; chủ cũ ' + email + '; chép ngày ' + ngay + ').';
 }
 
 /** Gỡ quyền trước (ngăn hỏng thêm), rồi chép tệp của họ đến khi hết giờ của lượt. */
@@ -763,10 +778,10 @@ function lamThuHoi_(cfg, root, p, d, het) {
     try {
       var g = dauNoiDung_(t.tep, cfg);                 // đọc tệp gốc trước khi chép
       var ban = t.tep.makeCopy(t.ten, thuMucCon_(dich, t.duong, bo));
-      ban.setDescription(moTaBan_(t, p.email, ngay, 'đang kiểm'));   // ghi mã tệp gốc ngay: lượt bị ngắt cũng không chép trùng
+      ban.setDescription(moTaBan_(t, ban.getId(), p.email, ngay, 'đang kiểm'));   // ghi mã tệp gốc ngay: lượt bị ngắt cũng không chép trùng
       var b = g.dau ? dauNoiDung_(ban, cfg) : { dau: '', ly: g.ly };
       var nd = !g.dau || !b.dau ? 'chưa xác minh (' + (g.ly || b.ly) + ')' : g.dau === b.dau ? 'đã xác minh ' + g.dau : 'lệch tệp gốc';
-      ban.setDescription(moTaBan_(t, p.email, ngay, nd));
+      ban.setDescription(moTaBan_(t, ban.getId(), p.email, ngay, nd));
       if (g.dau && b.dau && g.dau === b.dau) chep++;
       else if (g.dau && b.dau) d.thieu.push('"' + t.ten + '" (bản chép khác nội dung tệp gốc)');
       else { chuaXM++; d.chuaXM.push('"' + t.ten + '" (' + (g.ly || b.ly) + ')'); }
