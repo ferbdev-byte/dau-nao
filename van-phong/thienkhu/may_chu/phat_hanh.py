@@ -13,7 +13,7 @@ TRAM_TOI_DA = 2 * 1024 * 1024
 PH_DIR = os.path.join(KHO, 'Chung', 'Claude', 'tram')                # chỗ phát hành: Tram.exe và phiếu phien-ban.json
 TT_TEP = 'tu-phat-hanh.json'                                         # trong Nhat-ky: trạng thái lượt gần nhất và lần phát hành gần nhất
 SO_LOG, SO_HONG = 'tu-phat-hanh.log', 'tu-phat-hanh-hong.log'        # trong Nhat-ky: đầu ra tiến trình con đã che bí mật; bản giữ lại của lượt hỏng
-TT = {'luot': {}, 'phat': {}}
+TPH = {'luot': {}, 'phat': {}}
 _HEAD_DA_BAO = set()                                                 # HEAD khác BOOT_HEAD: mỗi giá trị chỉ báo một lần (L6)
 _HEX = re.compile(r'[0-9a-f]{7,12}')
 _TEN_BAI = re.compile(r'[\w.]+')
@@ -31,7 +31,7 @@ def _head():
 BOOT_HEAD = _head()
 
 
-def _so(v, khong=False):
+def _so_tph(v, khong=False):
     """Số nguyên (không phải bool); khong: nhận cả 0."""
     return v if isinstance(v, int) and not isinstance(v, bool) and (v > 0 or (khong and v == 0)) else None
 
@@ -43,25 +43,25 @@ def _sach(d):
     c = d.get('commit')
     buoc = d.get('buoc') if isinstance(d.get('buoc'), str) else ''
     bai = d.get('bai') if isinstance(d.get('bai'), list) else []
-    return {'commit': c if isinstance(c, str) and _HEX.fullmatch(c) else '', 'ma': _so(d.get('ma')), 'dang': _so(d.get('dang'), True),
-            'kq': str(d.get('kq'))[:20], 'lan': _so(d.get('lan'), True) or 0, 'luc': float(d['luc']) if isinstance(d.get('luc'), (int, float)) else 0.0,
+    return {'commit': c if isinstance(c, str) and _HEX.fullmatch(c) else '', 'ma': _so_tph(d.get('ma')), 'dang': _so_tph(d.get('dang'), True),
+            'kq': str(d.get('kq'))[:20], 'lan': _so_tph(d.get('lan'), True) or 0, 'luc': float(d['luc']) if isinstance(d.get('luc'), (int, float)) else 0.0,
             'buoc': buoc[:80], 'bai': [b for b in bai if isinstance(b, str) and len(b) <= 120 and _TEN_BAI.fullmatch(b)][:10]}
 
 
 def _dang_len():
     with lock:
-        snap['tu_phat_hanh'] = {'luot': dict(TT['luot']), 'phat': dict(TT['phat'])}
+        snap['tu_phat_hanh'] = {'luot': dict(TPH['luot']), 'phat': dict(TPH['phat'])}
 
 
 def nap():
-    """Đọc Nhat-ky\\tu-phat-hanh.json vào TT và snap['tu_phat_hanh'] (lúc nạp mô-đun; tệp hỏng hay vắng thì rỗng)."""
+    """Đọc Nhat-ky\\tu-phat-hanh.json vào TPH và snap['tu_phat_hanh'] (lúc nạp mô-đun; tệp hỏng hay vắng thì rỗng)."""
     try:
         with open(os.path.join(LOG_DIR, TT_TEP), encoding='utf-8') as f:
             d = json.load(f)
     except (OSError, ValueError):
         d = {}
     d = d if isinstance(d, dict) else {}
-    TT['luot'], TT['phat'] = _sach(d.get('luot')), _sach(d.get('phat'))
+    TPH['luot'], TPH['phat'] = _sach(d.get('luot')), _sach(d.get('phat'))
     _dang_len()
 
 
@@ -71,7 +71,7 @@ def _luu():
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
         with open(p + '.tam', 'w', encoding='utf-8') as f:
-            json.dump({'luot': TT['luot'], 'phat': TT['phat']}, f, ensure_ascii=False)
+            json.dump({'luot': TPH['luot'], 'phat': TPH['phat']}, f, ensure_ascii=False)
         os.replace(p + '.tam', p)
     except OSError:
         logerr()
@@ -132,11 +132,11 @@ def _chu(d):
 def _ket_thuc(kq, commit, ma, dang, lan=0, buoc='', bai=()):
     """Ghi kết quả lượt (và lần phát hành nếu thuộc nhóm phát hành), lưu tệp, báo khi (commit, bản, kết quả) đổi (U1)."""
     d = _sach({'commit': commit, 'ma': ma, 'dang': dang, 'kq': kq, 'lan': lan, 'luc': time.time(), 'buoc': buoc, 'bai': list(bai)})
-    cu = TT['luot']
+    cu = TPH['luot']
     doi = (cu.get('commit'), cu.get('ma'), cu.get('kq')) != (d['commit'], d['ma'], d['kq'])
-    TT['luot'] = d
+    TPH['luot'] = d
     if kq in mien.TPH_PHAT:
-        TT['phat'] = dict(d)
+        TPH['phat'] = dict(d)
     _luu()
     if doi and kq != 'khong-can':
         emit('update', _chu(d))
@@ -147,13 +147,13 @@ def _ket_thuc(kq, commit, ma, dang, lan=0, buoc='', bai=()):
 
 def _xet_da_khop():
     """F3: lần phát hành gần nhất là phat-do hay bam-lech mà phiếu và Tram.exe đã khớp mã băm trở lại thì thành da-khop (báo một lần)."""
-    if TT['phat'].get('kq') not in ('phat-do', 'bam-lech'):
+    if TPH['phat'].get('kq') not in ('phat-do', 'bam-lech'):
         return
     _co, ph = _phieu()
     if ph and _bam_khop(ph) is True:
-        TT['phat'] = dict(TT['phat'], kq='da-khop', luc=time.time(), ma=ph['phien_ban'])
+        TPH['phat'] = dict(TPH['phat'], kq='da-khop', luc=time.time(), ma=ph['phien_ban'])
         _luu()
-        emit('update', _chu(TT['phat']))
+        emit('update', _chu(TPH['phat']))
 
 
 def _chay_phat_hanh():
@@ -215,7 +215,7 @@ def tu_phat_hanh(u):
     kq = mien.xet_tu_phat_hanh(ma, dang)
     if kq != 'di-tiep':
         return _ket_thuc(kq, commit, ma, dang)
-    cu = TT['luot']
+    cu = TPH['luot']
     cung = cu.get('commit') == commit and cu.get('ma') == ma and cu.get('kq') in mien.TPH_HONG_DA_CHAY
     if cung and cu.get('lan', 0) >= mien.TPH_LAN_TOI_DA:
         return None

@@ -878,6 +878,25 @@ class TuPhatHanhVong(_Vong, unittest.TestCase):
                 self.assertIsNone(re.search(r'[0-9a-f]{64}', chu))             # không mã băm
         self.assertEqual(self.tt()['luot']['kq'], 'da-phat-hanh')
 
+    def test_ten_cap_mo_dun_khong_trung_phan_khac(self):
+        """srv.X đọc X ở phần đầu tiên có nó: phần mới không được che tên của phần khác (TT của ban, _so của dang_nhap)."""
+        import ast
+
+        def ten(p):
+            with open(os.path.join(HERE, 'thienkhu', 'may_chu', p + '.py'), encoding='utf-8') as f:
+                cay = ast.parse(f.read())
+            s = set()
+            for n in cay.body:
+                if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+                    s.add(n.name)
+                elif isinstance(n, (ast.Assign, ast.AnnAssign)):
+                    s |= {x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
+            return s
+        moi = ten('phat_hanh')
+        for p in mc.PHAN:
+            if p != 'phat_hanh':
+                self.assertEqual(moi & ten(p), set(), p)
+
 
 def subprocess_devnull():
     import subprocess
