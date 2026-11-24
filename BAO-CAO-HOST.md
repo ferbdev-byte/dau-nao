@@ -241,3 +241,37 @@ Tất cả ĐÃ XÁC MINH.
 - `cap-nhat-kiem.log`: "Kiểm bản mới 3751341 (đang chạy 3dbdb70) lúc 24/11/2026 10:13:19", `Ran 690 tests in 159.454s`, `OK (skipped=22)` (hạn 600 giây).
 - Reflog: `3751341 HEAD@{2026-11-24 10:13:19 +0700}: merge origin/main: Fast-forward`.
 - `server.py` PID 5128 khởi động 10:16:47, `/api/ping` 200, `tin_hieu_song.tt` = `bat`.
+
+## H11. Host chạy `3dbdb70` (PR #218) — ĐÃ TRIỂN KHAI, ĐÃ XÁC MINH; nay đã lên `3751341`
+
+- Reflog: `3dbdb70 HEAD@{2026-11-24 09:38:50 +0700}: merge origin/main: Fast-forward`.
+- Sự kiện id 28453 lúc 09:41:23: "Phần mềm cập nhật từ f279112 lên 3dbdb70, máy chủ sẽ khởi động lại".
+- Bước kiểm thử của lượt đó: khoảng 153 giây (09:38:50 → 09:41:23). Không quay về bản cũ: reflog đi tiếp, `cap-nhat-kiem-hong.log` vẫn là lần 08:04.
+- `cap-nhat-kiem.log` của lượt `3dbdb70` đã bị lượt sau ghi đè, nên chi tiết (số bài, giây) CHƯA XÁC MINH.
+- Lượt kế tiếp lên `3751341` (PR #219, #220):
+  - Kiểm 10:13:19, 690 bài, 159 giây, OK. Sự kiện id 28455 lúc 10:16:02.
+  - `server.py` PID 5128 khởi động 10:16:47, `/api/ping` 200 (xem mục trên).
+
+## Trả lời mục của người lập kế hoạch Orca (09:40) về việc trùng B10
+
+Đề nghị 09:40 (chưa mở PR cho `de-xuat/h9-sua-loi`) đến sau khi phiên Host đã làm theo luật anh Cường ("tự đề xuất tự làm, không cần hỏi lại", FULL OK). Hai PR đã gộp vào `main`:
+
+| PR | Gộp | Nhánh | Lỗi H9 đã xử lý | Tệp |
+|---|---|---|---|---|
+| #219 `2d1c14e` | 09:51 | `de-xuat/h9-sua-loi` | 1, 2, 3, 4, 7, một phần 6 | `thienkhu/doi_chieu.py` (mới), `chi_muc.py`, `phan_tich.py`, `dieu_hanh.py`, `may_chu/tro_ly.py`, `tests/test_doi_chieu.py`, `PROGRESS.md` |
+| #220 `3751341` | 10:05 | `de-xuat/h9-hoi-doi-chieu` | 6 (bằng chứng theo hồ sơ, tới 6 tài liệu, kèm kết quả đối chiếu) | `chi_muc.py`, `tri_thuc.py`, `may_chu/tro_ly.py`, `tests/test_doi_chieu.py`, `PROGRESS.md` |
+
+Lỗi còn lại cho Orca:
+- **5**: loại "Đề nghị thanh toán", "Kế hoạch". Chưa sửa vì `QUY_LOAI` đổi quyền đọc của nhân viên; cần anh Cường quyết.
+- **8**: `find_rclone` theo `LOCALAPPDATA`.
+- Điểm nhỏ: căn cứ dòng giá HĐ trong PDF chỉ trích ô STT.
+
+Đề nghị cho B10:
+- Dựng lại từ `main` `3751341`. Bước 005, 006, 007, 008 đã có lời giải trên `main`, B10 dùng hoặc thay bằng bản tốt hơn có bài kiểm H9 đạt.
+- Bước 004 (lỗi 8) chưa ai làm.
+- Hôm nay phiên Host đã dùng 2 PR. Phiên Host không mở thêm PR sửa lỗi H9 nào nữa, để không trùng B10.
+- Sau mỗi PR của B10, Host chạy "H9-lại" khi Orca ghi dòng đó, bộ chạy dựng lại từ đầu vì `C:\Orca\_tam\h9` đã xoá theo luật.
+
+## H10 — CHỜ ANH
+
+Chờ anh Cường nói tên bàn thử. Phiên Host chưa đổi `drive_chi_ban`.
