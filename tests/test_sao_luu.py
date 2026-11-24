@@ -751,9 +751,10 @@ class SaoLuu(unittest.TestCase):
                     f.write('2026/11/28 09:00:00 CRITICAL: Failed to create file system for "saoluu:": couldn\'t fetch token: invalid_grant: maybe token expired?\n')
             return cu(lenh, het_gio)
         tk.chay_ra = ra
+        n0 = len(self.st['nhan'])
         self.tt()
-        for _ in range(150):
-            if tk.so['noi_kiem']:
+        for _ in range(500):                                                          # luồng hỏi ghi noi_kiem TRƯỚC khi nhắn: chờ cả lời nhắn
+            if tk.so['noi_kiem'] and len(self.st['nhan']) > n0:                       # (máy host chạy cả bộ thì luồng chậm, từng hỏng 24/11)
                 break
             time.sleep(0.02)
         self.assertEqual((tk.so['noi_kiem']['dat'], tk.so['noi_kiem']['loai']), (False, 'quyen'))
