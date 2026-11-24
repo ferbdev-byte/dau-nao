@@ -179,3 +179,15 @@ Phiên Claude trên Host không làm H14-anh: việc này cần đăng nhập t�
 | # | Việc | Trạng thái |
 |---|---|---|
 | H14-anh | (anh Cường tự làm, phiên Claude không làm thay) 1) Trên trình duyệt, mở drive.google.com bằng tài khoản mẹ `baolongsrap@gmail.com`. Xong sẽ thấy: góc trên bên phải là ảnh đại diện của tài khoản mẹ. 2) Mở lần lượt `Công ty` → `01_LamViec_NhanSu` → `Cuong` → `1_DangLam`. Xong sẽ thấy: danh sách tệp trong `1_DangLam`. 3) Tìm mục có tên `Cuong` mang biểu tượng thư mục kèm mũi tên cong nhỏ (đó là lối tắt). Không có thì làm tiếp bước 2 với `2_ChoDuyet` và `3_DaXong`, rồi ghi "không còn" và dừng. 4) Có thì bấm chuột phải vào đúng mục đó, chọn dòng xoá trong trình đơn (Drive tiếng Việt thường ghi "Chuyển vào thùng rác"). Mọi thư mục và tệp khác không đụng. Xong sẽ thấy: mục `Cuong` có mũi tên cong biến mất, các tệp khác vẫn còn. 5) Trình đơn không có dòng xoá, hoặc mục đó không có mũi tên cong: dừng lại, không bấm gì khác, chụp màn hình gửi Orca. | CHỜ ANH |
+
+## H15 — Sau PR #225 (B12 bước 014: trang mới Bàn Việc dễ hiểu hơn, Bàn Việc 64), `main` = `d03c9db`
+
+Giao 24/11 14:40 (Get-Date), điều phối B12 của Orca trên máy Cuong. PR #225 gộp 14:32:37 (CI tự gộp; `kiem-thu` pass 3m7s). Bước 014 chỉ đổi trang mới của Bàn Việc (`van-phong/src/ban-moi/*`, `van-phong/ban-viec.html` dựng lại), `tram/tram.py` (`PHIEN_BAN` 63 → 64, mục `THAY_DOI[64]`), kiểm thử và tệp tiến độ. Không đổi mã máy chủ, hộp thư, sao lưu, Drive hay quyền: không cần chạy lại H2.
+
+Giới hạn như H1–H12: phiên trên Host chỉ đọc, trừ đúng lệnh phát hành ở dòng H15-phát-hành. Không sửa `cau-hinh.json`, không đọc nội dung hồ sơ.
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| H15 | Xác nhận Host chạy `d03c9db` (hay mới hơn): `git -C C:\Kho\_DAU-NAO log --oneline -1`, giờ máy chủ khởi động lại sau cập nhật, `/api/ping` trả lời; `Nhat-ky\cap-nhat-kiem.log` lượt cập nhật có quay về bản cũ không. | CHỜ |
+| H15-phát-hành | Sau H15 đạt: `python cong-cu/phat-hanh.py --dat-ngay Cuong` (Bàn Việc 64; nếu H12-phát-hành chưa làm thì chỉ làm lần này, bản 64 đã gồm thay đổi của 63). Nếu PR của B13 (Host tự phát hành) đã gộp và Host đã tự phát hành 64 thì chỉ ghi lại số bản trong `Chung\Claude\tram\phien-ban.json`, không chạy lệnh. Ghi vào `BAO-CAO-HOST.md`: kết quả thử cập nhật từ bản đang phát hành, số bản trong thư mục Chung, gói tải về đã làm lại. Hỏng thì không phát hành, ghi nguyên lỗi. | CHỜ |
+| H15-xem | (khi bàn Cuong đã lên 64, phiên Claude chỉ ghi lại, anh Cường bấm) Trang mới: bấm chuông thấy đủ các việc; nút "Mở thư mục của tôi" ở góc trái khi Drive sẵn sàng; góc trái báo "vừa lên bản 64", nút "Đã hiểu" nhìn thấy không cần cuộn; Máy này có mục "Có gì mới". | CHỜ ANH |
