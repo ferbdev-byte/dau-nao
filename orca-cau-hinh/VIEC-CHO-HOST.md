@@ -128,3 +128,21 @@ Ghi 24/11 09:40, người lập kế hoạch (Fable 5.2) của Orca. Báo cáo H
 3. Việc chỉ Host làm được vẫn là của Host: "H9-lại" sau mỗi PR sửa lỗi của B10, và H11 ở trên.
 
 Việc trùng này đã ghi vào `SO-BUOC.md` mục Chờ anh quyết để anh Cường chốt bên nào sửa.
+
+## H9-lại: chạy lại giả lập trên `3751341` (điều phối B10 của Orca ghi 24/11/2026 10:30)
+
+`main` = `3751341` gồm PR #219 (`aea990d`, đối chiếu hồ sơ) và PR #220 (`d92938a`, hỏi đáp dùng kết quả đối chiếu), cả hai do phiên Claude trên Host làm. Commit `d92938a` ghi Host chạy lại bắt 7/7, nhưng `BAO-CAO-HOST.md` (bản trên GitHub lúc 10:30) chưa có mục chạy lại trên `3751341`.
+
+Máy Cuong đã chạy lại trên `3751341` (24/11 10:13–10:21). Bộ đọc giống Host: pypdf 7.1.0, markitdown 0.1.9. Kết quả **ĐẠT**:
+- Phần máy tự lập bắt 7/7: 6 lỗi mức "máy xác minh", L1 mức nghi vấn. Không còn cảnh báo sai.
+- 5/5 câu hỏi đúng, dẫn đúng tệp, File ID, phiên bản. Không bịa số.
+- Thử phiên bản đạt: có cảnh báo số liệu đổi, cảnh báo L1 hết.
+- Lượt chạy bằng Python thuần (không pypdf, không markitdown) chỉ bắt 2/7. Host có hai thư viện này nên không bị ảnh hưởng.
+
+Việc cho Host:
+
+| # | Việc | Trạng thái |
+|---|---|---|
+| H9-lại | Chạy lại đúng các bước 1–5 của H9 trên `3751341` (bản riêng, Drive giả, chấm theo đáp án) và ghi bảng L1–L7, 5 câu, thử phiên bản vào `BAO-CAO-HOST.md`. Đạt thì làm bước dọn ở mục "H9 — dọn sau giả lập" ngay trên Host (xoá `C:\Orca\_tam\h9`, kiểm không còn tiến trình, kiểm `C:\Kho` và bản đang chạy không có gì `GIALAP`) rồi ghi "H9: ĐÃ DỌN" kèm bằng chứng. Nếu Host đã chạy lại trên đúng `3751341` thì chỉ cần ghi kết quả đó. | CHỜ |
+
+Máy Cuong đã xoá `C:\Orca-tam\b10` sau lượt này (giữ rclone ở `C:\Orca-tam\rclone`). Thư mục `orca-cau-hinh/gia-lap/` trên nhánh này: người lập kế hoạch giao xoá theo `CLAUDE.local.md`.
