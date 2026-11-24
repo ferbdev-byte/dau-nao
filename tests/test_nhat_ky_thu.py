@@ -45,3 +45,27 @@ class NhatKyThu(unittest.TestCase):
         r = subprocess.run([sys.executable, '-c', ma, HERE], cwd=tam, env=env, capture_output=True, text=True, encoding='utf-8', timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
         self.assertTrue(_cung(r.stdout.strip().splitlines()[-1], THAT), r.stdout)
+
+
+class NhatKyDienTap(unittest.TestCase):
+    """Máy chủ diễn tập tri thức (cong-cu/dien-tap-tri-thuc.py, may_chu_dien_tap) nạp server.py của thư mục mã không qua khung: nhật ký lỗi
+    của nó phải nằm trong thư mục diễn tập R. Bài không chạy diễn tập, không cần rclone."""
+
+    def test_nhat_ky_trong_thu_muc_dien_tap(self):
+        tam = tempfile.mkdtemp(dir=TMP)
+        R, kho = os.path.join(tam, 'dt'), os.path.join(tam, 'Kho')
+        os.makedirs(R)
+        os.makedirs(kho)
+        ma = ('import importlib.util, os, sys\n'
+              'goc, R, kho = sys.argv[1:4]\n'
+              's = importlib.util.spec_from_file_location("dien_tap_tri_thuc", os.path.join(goc, "cong-cu", "dien-tap-tri-thuc.py"))\n'
+              'm = importlib.util.module_from_spec(s); s.loader.exec_module(m)\n'
+              'srv, httpd, _ = m.may_chu_dien_tap(R, kho)\n'
+              'print(sys.modules["thienkhu.may_chu.nen"].LOG if hasattr(sys.modules["thienkhu.may_chu.nen"], "LOG") '
+              'else os.path.join(sys.modules["thienkhu.may_chu.nen"].HERE, "server.log"), flush=True)\n'
+              'httpd.shutdown(); httpd.server_close()\n')
+        r = subprocess.run([sys.executable, '-I', '-c', ma, GOC, R, kho], cwd=tam, capture_output=True, text=True, encoding='utf-8',
+                           errors='replace', timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        log = os.path.normcase(os.path.abspath(r.stdout.strip().splitlines()[-1]))
+        self.assertTrue(log.startswith(os.path.normcase(os.path.abspath(R)) + os.sep), 'nhật ký máy chủ diễn tập không nằm trong R: ' + log)
