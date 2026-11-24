@@ -166,7 +166,7 @@ triển khai xong, khi tự động đang bật, bản mới không tự đổi 
   - Gmail đã có quyền trên `01_LamViec_NhanSu`, thư mục cha, hay thư mục bàn khác;
   - ngăn trùng tên hay tên gần giống.
 
-Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (88 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
+Bộ kiểm `node cong-cu/drive-chuan-bi/kiem-thu.js` (91 bài) chạy script trên Drive và Google Sheet giả lập, không gọi Google;
 `tests/test_drive_chuan_bi.py` gọi bộ kiểm này. Drive giả từ chối mọi hàm nằm ngoài danh sách được dùng.
 
 ## Script bản 6: Gmail theo họ và tên
