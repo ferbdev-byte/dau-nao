@@ -18,8 +18,8 @@ const NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng
    trang chỉ chọn cách vẽ và chỉ gửi một trong bốn lệnh, không gửi đường dẫn hay mã nào. */
 const LD_LENH = ['thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc'];
 const LD_TT = { chua: 'Drive: chưa chuẩn bị', dang: 'Drive: đang chuẩn bị', 'chua-thay': 'Drive: chưa thấy thư mục bàn', 'san-sang': 'Drive: sẵn sàng' };
-const LD_DOC = { xong: 'Đã xong', dang: 'Đang làm', cho: 'Đang làm', loi: 'Cần làm', chua: 'Chưa tới' };   // chữ cho trình đọc màn hình
-const LD_DAU = { xong: TICH, dang: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', cho: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', loi: '<path d="M12 6v8M12 18v.010"/>', chua: '<circle cx="12" cy="12" r="4"/>' };
+const LD_DOC = { xong: 'Đã xong', dang: 'Đang làm', cho: 'Cần làm', loi: 'Cần làm', chua: 'Chưa tới' };   // chữ cho trình đọc màn hình; 'cho' là việc người dùng phải tự làm, vẽ "!" như 'loi' (hợp đồng mục 2)
+const LD_DAU = { xong: TICH, dang: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', cho: '<path d="M12 6v8M12 18v.010"/>', loi: '<path d="M12 6v8M12 18v.010"/>', chua: '<circle cx="12" cy="12" r="4"/>' };
 let ldTruoc = '', ldGon = false;      // tt thấy ở lần hỏi trước; ldGon: vừa thấy chuyển sang Sẵn sàng trong lần mở trang này, giữ một dòng tới khi rời Hôm nay
 const ld = () => (T.lo_drive && typeof T.lo_drive === 'object' && LD_TT.hasOwnProperty(T.lo_drive.tt) ? T.lo_drive : null);   // tt lạ hay thiếu: coi như không có luồng, trang như bản cũ
 const noiLam = () => { const d = ld(); return d && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };

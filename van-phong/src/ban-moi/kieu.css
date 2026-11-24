@@ -232,9 +232,9 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 .lo-dr ol{list-style:none;padding:0}
 .lo-dr li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--vien)}.lo-dr li:first-child{border-top:0}
 .lo-dr .nd{flex:1;min-width:0}.lo-dr .nd b{display:block;font-weight:600;font-size:14.5px}.lo-dr .nd span{display:block;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
-.lo-dr li.loi .nd span{color:var(--fg)}
+.lo-dr li.loi .nd span,.lo-dr li.cho .nd span{color:var(--fg)}
 .ld-dau{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--kinh2);color:var(--off)}
 .ld-dau svg{width:15px;height:15px;stroke-width:2.4}
-.lo-dr li.xong .ld-dau,.lo-dr.gon .ld-dau{color:var(--luc)}.lo-dr li.dang .ld-dau,.lo-dr li.cho .ld-dau{color:var(--xanh2)}.lo-dr li.loi .ld-dau{color:var(--cam)}
+.lo-dr li.xong .ld-dau,.lo-dr.gon .ld-dau{color:var(--luc)}.lo-dr li.dang .ld-dau{color:var(--xanh2)}.lo-dr li.loi .ld-dau,.lo-dr li.cho .ld-dau{color:var(--cam)}
 .lo-dr .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .lo-dr.gon{display:flex;align-items:center;gap:12px;padding:10px 14px}.lo-dr.gon b{flex:1}

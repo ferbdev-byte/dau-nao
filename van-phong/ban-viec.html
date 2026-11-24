@@ -235,10 +235,10 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 .lo-dr ol{list-style:none;padding:0}
 .lo-dr li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--vien)}.lo-dr li:first-child{border-top:0}
 .lo-dr .nd{flex:1;min-width:0}.lo-dr .nd b{display:block;font-weight:600;font-size:14.5px}.lo-dr .nd span{display:block;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
-.lo-dr li.loi .nd span{color:var(--fg)}
+.lo-dr li.loi .nd span,.lo-dr li.cho .nd span{color:var(--fg)}
 .ld-dau{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--kinh2);color:var(--off)}
 .ld-dau svg{width:15px;height:15px;stroke-width:2.4}
-.lo-dr li.xong .ld-dau,.lo-dr.gon .ld-dau{color:var(--luc)}.lo-dr li.dang .ld-dau,.lo-dr li.cho .ld-dau{color:var(--xanh2)}.lo-dr li.loi .ld-dau{color:var(--cam)}
+.lo-dr li.xong .ld-dau,.lo-dr.gon .ld-dau{color:var(--luc)}.lo-dr li.dang .ld-dau{color:var(--xanh2)}.lo-dr li.loi .ld-dau,.lo-dr li.cho .ld-dau{color:var(--cam)}
 .lo-dr .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .lo-dr.gon{display:flex;align-items:center;gap:12px;padding:10px 14px}.lo-dr.gon b{flex:1}
 </style></head><body>
@@ -731,8 +731,8 @@ const NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng
    trang chỉ chọn cách vẽ và chỉ gửi một trong bốn lệnh, không gửi đường dẫn hay mã nào. */
 const LD_LENH = ['thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc'];
 const LD_TT = { chua: 'Drive: chưa chuẩn bị', dang: 'Drive: đang chuẩn bị', 'chua-thay': 'Drive: chưa thấy thư mục bàn', 'san-sang': 'Drive: sẵn sàng' };
-const LD_DOC = { xong: 'Đã xong', dang: 'Đang làm', cho: 'Đang làm', loi: 'Cần làm', chua: 'Chưa tới' };   // chữ cho trình đọc màn hình
-const LD_DAU = { xong: TICH, dang: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', cho: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', loi: '<path d="M12 6v8M12 18v.010"/>', chua: '<circle cx="12" cy="12" r="4"/>' };
+const LD_DOC = { xong: 'Đã xong', dang: 'Đang làm', cho: 'Cần làm', loi: 'Cần làm', chua: 'Chưa tới' };   // chữ cho trình đọc màn hình; 'cho' là việc người dùng phải tự làm, vẽ "!" như 'loi' (hợp đồng mục 2)
+const LD_DAU = { xong: TICH, dang: '<path d="M6 12h.010M12 12h.010M18 12h.010"/>', cho: '<path d="M12 6v8M12 18v.010"/>', loi: '<path d="M12 6v8M12 18v.010"/>', chua: '<circle cx="12" cy="12" r="4"/>' };
 let ldTruoc = '', ldGon = false;      // tt thấy ở lần hỏi trước; ldGon: vừa thấy chuyển sang Sẵn sàng trong lần mở trang này, giữ một dòng tới khi rời Hôm nay
 const ld = () => (T.lo_drive && typeof T.lo_drive === 'object' && LD_TT.hasOwnProperty(T.lo_drive.tt) ? T.lo_drive : null);   // tt lạ hay thiếu: coi như không có luồng, trang như bản cũ
 const noiLam = () => { const d = ld(); return d && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };
