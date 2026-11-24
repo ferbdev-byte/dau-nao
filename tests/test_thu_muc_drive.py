@@ -106,6 +106,25 @@ class ThuMucDriveGhep(unittest.TestCase):
         self.assertNotIn('@', json.dumps(kq))
         self.assertNotIn(MA_BINH, json.dumps(kq))
 
+    # NS2 review W1: chỉ nguồn theo mã mà phòng Drive nhận khi đọc sổ (phong/drive.py _nguon_hop_le, _doc_so)
+    def test_bo_nguon_co_duong(self):
+        co_duong = self.so(nguon('An', MA_AN, duong='X/Y'), nguon('Binh', MA_BINH))               # duong khác rỗng: phòng Drive bỏ
+        self.assertEqual(drive_nhac.thu_muc_ban(co_duong, self.BAN, {}, []), {'Binh': {'ma': MA_BINH, 'ten': 'Binh'}})
+
+    def test_bo_con_bat_dau_bang_gach_hay_cham(self):
+        for con in ('_An', '.An'):                                                                 # con bắt đầu bằng _ hay .: phòng Drive bỏ
+            so = self.so(nguon(con, MA_AN))
+            self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, []), {}, con)
+            self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {con: 'An'}, []), {}, con)
+
+    def test_chi_64_nguon_theo_ma_dau(self):
+        ban = ['Ban%02d' % i for i in range(70)]
+        nhieu = self.so(nguon('Le', 'ngan'), *[nguon(b, 'M%012d' % i) for i, b in enumerate(ban)])  # nguồn hỏng không tính vào trần 64
+        kq = drive_nhac.thu_muc_ban(nhieu, ban, {}, [])
+        self.assertEqual(sorted(kq), ban[:64])                                                      # phòng Drive chỉ giữ 64 nguồn theo mã đầu
+        loai_khac = self.so(*[{'ten': 'T%d' % i, 'duong': 'T%d' % i, 'noi': 'toi', 'dich': 'T%d' % i} for i in range(10)], nguon('An', MA_AN))
+        self.assertEqual(drive_nhac.thu_muc_ban(loai_khac, self.BAN, {}, []), {'An': {'ma': MA_AN, 'ten': 'An'}})   # nguồn loại khác đếm riêng
+
 
 class ThuMucDriveBanNay(unittest.TestCase):
     """srv.tt_ghi() ghi thu_muc_drive vào ban-nay.json của đúng bàn, từ sổ Luu-tru\\_Drive\\_so.json của phòng Drive và trần drive_chi_ban
@@ -212,6 +231,33 @@ class ThuMucDriveBanNay(unittest.TestCase):
         r = self.ghi()
         self.assertNotIn('thu_muc_drive', r['An'])                                        # chưa có sổ (chưa dùng Drive): không có khoá, không phải lỗi
         self.assertFalse(loi)
+
+    def test_so_khong_mo_duoc_thi_giu_lan_doc_gan_nhat(self):
+        """NS1 review W1: phòng Drive ghi sổ bằng tệp tạm rồi os.replace; trên Windows lúc đó mở sổ có thể gặp PermissionError. Tệp không mở được
+        thì giữ lần đọc được gần nhất (như ngan_xem), không để khoá biến mất một nhịp; mở được mà không phải JSON thì vẫn bỏ khoá (bài trên)."""
+        import builtins
+        self.cau(drive_chi_ban=['An'])
+        loi, chan = [], [False]
+        cu = mc.ban.logerr
+        mc.ban.logerr = lambda *a, **k: loi.append(1)
+        self.addCleanup(setattr, mc.ban, 'logerr', cu)
+
+        def mo(p, *a, **k):
+            if chan[0] and os.path.normcase(os.path.abspath(str(p))) == os.path.normcase(os.path.abspath(self.so_p)):
+                raise PermissionError(13, 'tệp đang bị thay')
+            return builtins.open(p, *a, **k)
+        mc.ban.open = mo
+        self.addCleanup(lambda: vars(mc.ban).pop('open', None))
+        self.assertEqual(self.ghi()['An'].get('thu_muc_drive'), {'ma': MA_AN, 'ten': 'An'})
+        chan[0] = True
+        self.assertEqual(self.ghi()['An'].get('thu_muc_drive'), {'ma': MA_AN, 'ten': 'An'})     # đang bị thay: giữ lần đọc trước
+        self.assertFalse(loi)
+        chan[0] = False
+        os.remove(self.so_p)
+        self.assertNotIn('thu_muc_drive', self.ghi()['An'])                                     # sổ không còn: bỏ lần đọc trước
+        self.viet_so({'v': 1, 'nguon': [nguon('An', MA_AN)], 'ghim': {}})
+        chan[0] = True
+        self.assertNotIn('thu_muc_drive', self.ghi()['An'])                                     # chưa đọc được lần nào: không có khoá
 
     def test_may_chu_khong_sua_so(self):
         self.cau(drive_chi_ban=['An'])
