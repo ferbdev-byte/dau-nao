@@ -485,8 +485,8 @@ class SaoLuu(unittest.TestCase):
         self.assertNotIn('chuan-bi-bat-tu-dong', hen)                                       # tự chuẩn bị không bật tự động
         self.assertNotIn('sao-luu-tu-dong', hen)
         the = tk.the(t, time.time())
-        self.assertEqual((the['st'], the['text']), ('wait', 'Có bản sao lưu, thử khôi phục chưa xác minh được nội dung'))
-        self.assertIn('thử khôi phục gần nhất chưa xác minh được nội dung', the['detail'])
+        self.assertEqual((the['st'], the['text']), ('wait', 'Đã chép xong, thử khôi phục chưa xác minh, chưa tính là có bản sao lưu'))
+        self.assertIn('; thử khôi phục chưa xác minh.', the['detail'])
         self.assertNotIn('Thử khôi phục đạt', the['detail'])
         W = {w['ma']: w for w in mien.can_de_y(dict(trang_goc(), backup=t), time.time(), lambda x: 0, True, None)}
         self.assertIn('chua-thu-khoi-phuc', W)                                               # mục Cần để ý
@@ -812,7 +812,7 @@ class SaoLuu(unittest.TestCase):
 
 
 class TheSaoLuuThuKhoiPhuc(unittest.TestCase):
-    """Thẻ toà Sao Lưu dùng cùng chữ thử khôi phục với báo cáo sáng (chu_thu_noi): chưa nơi nào thử khôi phục đạt thì không nói "Có bản sao lưu"."""
+    """Thẻ toà Sao Lưu dùng cùng chữ thử khôi phục với báo cáo sáng (chu_thu_noi): chưa nơi nào thử khôi phục đạt thì không nói là đã có bản sao lưu."""
     setUp, tao, chay_chep, chay_ra, key = SaoLuu.setUp, SaoLuu.tao, SaoLuu.chay_chep, SaoLuu.chay_ra, SaoLuu.key
     KQ = ('chua-xac-minh', 'khong-dat', 'dat', '')           # 'dat' mà thu_dat sai: đạt trước lần nối lại; '': chưa thử
 
@@ -825,14 +825,14 @@ class TheSaoLuuThuKhoiPhuc(unittest.TestCase):
         return {'installed': True, 'last': time.time() - 3600, 'tu_dong': False, 'ma_tt': 'ok', 'dich': dich}
 
     def test_chua_noi_nao_dat_noi_dung_trang_thai(self):
-        """Hành vi mới (HỎNG trên f1cf692): dòng đầu và dòng chi tiết nói đúng chữ C4, dòng đầu không có "Có bản sao lưu"."""
+        """Hành vi mới (HỎNG trên f1cf692): dòng đầu và dòng chi tiết nói đúng chữ C4, dòng đầu không mở bằng "Có bản"."""
         tk = self.tao()
         for kq in self.KQ:
             with self.subTest(kq=kq):
                 chu = thu_kho.chu_thu_noi(False, kq)
                 the = tk.the(self.tt(cloud=self.noi('cloud', kq)), time.time())
                 self.assertEqual((the['st'], the['text']), ('wait', 'Đã chép xong, %s, chưa tính là có bản sao lưu' % chu))
-                self.assertNotIn('Có bản sao lưu', the['text'])
+                self.assertFalse(the['text'].startswith('Có bản'), the['text'])
                 self.assertIn('chép 5 tệp; %s.' % chu, the['detail'])
 
     def test_noi_da_dat_giu_chu_cu(self):
