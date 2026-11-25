@@ -807,7 +807,11 @@ class DienTapKhongRclone(unittest.TestCase):
         from test_toan_luong import goi_dien_tap
         d = os.path.join(GOC, 'dien-tap-ngoai-tam-%d' % os.getpid())
         t = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
-        self.assertNotEqual(os.path.commonpath([t, os.path.normcase(os.path.realpath(d))]), t, 'bài cần một thư mục ngoài thư mục tạm')
+        try:
+            ngoai = os.path.commonpath([t, os.path.normcase(os.path.realpath(d))]) != t
+        except ValueError:                                                  # repo và thư mục tạm khác ổ đĩa: ngoài thư mục tạm
+            ngoai = True
+        self.assertTrue(ngoai, 'bài cần một thư mục ngoài thư mục tạm')
         self.assertFalse(os.path.exists(d))
         self.addCleanup(shutil.rmtree, d, True)
         ma_thoat, chu = goi_dien_tap(self, d, 'dien_tap_ngoai_tam')
