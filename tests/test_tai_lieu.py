@@ -5,6 +5,21 @@ Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay ch�
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
 
+class TaiLieuBoTamBanViec(unittest.TestCase):
+    def test_bo_qua_dung_mau_tam_ban_viec(self):
+        """Tạm của Bàn Việc <tên>.<pid>[.<n>].tram (máy nhân viên tắt ngang giữa lúc ghi) không vào sổ mục lục; tên .tram khác mẫu thì vẫn
+        là tệp thường, như quet.skip_file và phòng Sổ Sách (B22, review B v3 NÊN SỬA 1)."""
+        from thienkhu import tai_lieu as tl
+        for t in ('Hop dong.docx.4242.tram', 'Bao gia.xlsx.4242.3.tram', 'Bao gia.XLSX.17.2.TRAM'):
+            self.assertTrue(tl._bo_tep(t), t)
+        for t in ('ghi-chu.tram', 'bao-gia.12a.tram', 'x.4242..tram'):
+            self.assertFalse(tl._bo_tep(t), t)
+        kho = tempfile.mkdtemp(prefix='tl-tram-', dir=TMP)
+        for t in ('Bao gia.xlsx', 'Bao gia.xlsx.4242.3.tram', 'ghi-chu.tram'):
+            viet(os.path.join(kho, 'Nhan-vien', 'An', 'Gui-len', 'Thu muc con', t), 'x')
+        self.assertEqual(sorted(os.path.basename(r) for r, _khu, _chu in tl._liet_ke(kho)), ['Bao gia.xlsx', 'ghi-chu.tram'])
+
+
 class QuayTaiLieu(unittest.TestCase):
     """Nhân viên nói một câu, máy chủ tra sổ rồi đưa đúng file về thư mục của họ."""
 
