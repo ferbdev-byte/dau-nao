@@ -23,7 +23,7 @@ class GiuMa(unittest.TestCase):
 
     def setUp(self):
         self.kho = self.kho_moi()
-        self.ds, self.chep = {}, [0]
+        self.ds, self.chep, self.lenh = {}, [0], []
 
     @staticmethod
     def kho_moi():
@@ -32,6 +32,10 @@ class GiuMa(unittest.TestCase):
         return kho
 
     # ---------- Drive giả ----------
+    def chay(self, lenh, _h):
+        self.lenh.append(lenh)
+        return self.chep[0]
+
     def chay_ra(self, lenh, _h):
         if '--files-only' not in lenh:
             return 0, b'[]'
@@ -45,7 +49,7 @@ class GiuMa(unittest.TestCase):
         self.ds[_khoa(ng)] = dict(ds)
 
     def phong(self, nguon, kho=None):
-        ph = phong_drive.TaiLieuDrive(kho or self.kho, rclone=lambda: 'rclone', co_remote=lambda: True, chay=lambda _l, _h: self.chep[0], chay_ra=self.chay_ra)
+        ph = phong_drive.TaiLieuDrive(kho or self.kho, rclone=lambda: 'rclone', co_remote=lambda: True, chay=self.chay, chay_ra=self.chay_ra)
         ph._doc_so()['nguon'] = list(nguon)
         return ph
 
@@ -134,8 +138,13 @@ class GiuMa(unittest.TestCase):
                         os.remove(os.path.join(d, x))
                 if d not in thu and not os.listdir(d):
                     os.rmdir(d)
-            for p, b in tep.items():
-                os.makedirs(os.path.dirname(p), exist_ok=True)
+            for p, b in tep.items():                    # chỉ ghi lại file bài đã đổi: file không đụng giữ nguyên giờ sửa
+                try:
+                    with open(p, 'rb') as f:
+                        if f.read() == b:
+                            continue
+                except OSError:
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
                 with open(p, 'wb') as f:
                     f.write(b)
         return tra
@@ -162,12 +171,14 @@ class GiuMa(unittest.TestCase):
         self.drive(CHON, {G: 'HopDong/b.docx'})
         ph._keo_het('rclone', [CHON], self.T0 + 900)
         self.assertIn(F, ph._doc_ma())
+        self.assertEqual(ph._doc_ma()[F], ['02_BaoCao_DaDuyet', 'HopDong/a.docx'])         # giữ đúng chỗ cũ
         self.assertTrue(os.path.isfile(self.tep(self.kho, CHON, 'HopDong/a.docx')))
         n = sum(ph.mat_trong_ngay(self.T0 + 900).values())
         self.assertEqual(n, 1)
         ph = self.phong([CHON])                                                     # máy chủ bật lại: sổ giữ mã đọc từ đĩa
         ph._keo_het('rclone', [CHON], self.T0 + 1800)
         self.assertIn(F, ph._doc_ma())
+        self.assertEqual(ph._doc_ma()[F], ['02_BaoCao_DaDuyet', 'HopDong/a.docx'])
         self.assertTrue(os.path.isfile(self.tep(self.kho, CHON, 'HopDong/a.docx')))
         self.assertEqual(sum(ph.mat_trong_ngay(self.T0 + 1800).values()), n)
 
@@ -180,6 +191,7 @@ class GiuMa(unittest.TestCase):
         ph._keo_het('rclone', [CHON, KHAC], self.T0 + 900)
         ma = ph._doc_ma()
         self.assertIn(F, ma)
+        self.assertEqual(ma[F], ['02_BaoCao_DaDuyet', 'BaoGia/a.docx'])
         self.assertEqual({k for k, v in ma.items() if v[0] == KHAC['dich']}, {H, K})
 
     def test_doc_so_giu_ma(self):
@@ -276,3 +288,59 @@ class GiuMa(unittest.TestCase):
             self.assertTrue(any('mất 21 file' in x['text'] for x in w if x['ma'].startswith('drive-mat')))
             self.assertIn(('rut', 'Rút theo Drive'), ph.lenh(tt))
             self.assertTrue(self.rut_rong())
+
+    # ---------- lượt sửa theo review-b-v1 ----------
+    def test_dan_link_ma_dang_giu(self):
+        """N1: dán link một mã đang giữ sau lượt chép hỏng: giao bản ở kho, không lấy lại từ Drive, sổ phiên bản giữ nguyên dấu "mất" và mốc của nó."""
+        ph = self.phong([CHON])
+        self.dat(CHON, {F: 'HopDong/a.docx', G: 'HopDong/b.docx'})
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.chep[0] = 1
+        self.drive(CHON, {G: 'HopDong/b.docx'})
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.assertEqual(phien_ban.doc(self.kho)['tep'][F]['mat'], int(self.T0 + 900))
+        rel, self.lenh[:] = ph.tim_ma(F), []
+        ph._lay_link('rclone', F, rel, self.T0 + 1000)
+        self.assertEqual(phien_ban.doc(self.kho)['tep'][F]['mat'], int(self.T0 + 900))
+        self.assertEqual([x for x in self.lenh if '--files-from-raw' in x], [])
+        ph._keo_het('rclone', [CHON], self.T0 + 1800)
+        self.assertEqual(phien_ban.doc(self.kho)['tep'][F]['mat'], int(self.T0 + 900))
+        self.assertEqual(ph.tim_ma(F), rel)
+
+    def test_qua_tran_giu_ma_mat_dem_mot_lan(self):
+        """N2: một thư mục giữ quá trần sổ giữ mã: mã bị cắt khỏi sổ không bị đếm "mất" thêm ở các lượt sau."""
+        tran, phong_drive.GIU_TOI_DA = phong_drive.GIU_TOI_DA, 22
+        self.addCleanup(setattr, phong_drive, 'GIU_TOI_DA', tran)
+        ten = ['HopDong/HD %02d.docx' % i for i in range(30)]
+        self.dat(CHON, {'F%013d' % i: p for i, p in enumerate(ten)})
+        self.phong([CHON])._keo_het('rclone', [CHON], self.T0)
+        self.drive(CHON, {'F%013d' % i: ten[i] for i in range(26, 30)})            # mất 26 trên 30: rút chờ, giữ 26 mã, sổ giữ chỉ ghi 22
+        for k in range(1, 4):
+            ph = self.phong([CHON])
+            ph._keo_het('rclone', [CHON], self.T0 + 900 * k)
+            self.assertEqual(len(ph._doc_ma()), 30)
+            self.assertEqual(ph.mat_trong_ngay(self.T0 + 900 * k), {('02_BaoCao_DaDuyet', 'HopDong'): 26})
+
+    def test_rut_goi_dung_mot_lan(self):
+        """N4 (ca canh): _rut chạy đúng một lần mỗi nguồn khi lượt chép xong và liệt kê được, với đúng cờ người điều hành đã bấm."""
+        ph = self.phong([CHON, KHAC])
+        goi, rut = [], ph._rut
+        ph._rut = lambda ng, ds, now, duoc: goi.append((ng['dich'], duoc)) or rut(ng, ds, now, duoc)
+        self.dat(CHON, {F: 'BaoGia/a.docx'})
+        self.dat(KHAC, {H: 'h.docx'})
+
+        def luot(t):
+            goi[:] = []
+            ph._keo_het('rclone', [CHON, KHAC], self.T0 + t)
+            return list(goi)
+        hai = [('02_BaoCao_DaDuyet', False), ('Hop dong', False)]
+        self.assertEqual(luot(0), hai)                                              # chép xong
+        self.chep[0] = 1
+        self.assertEqual(luot(900), [])                                             # chép hỏng: không rút
+        self.chep[0], self.ds[_khoa(KHAC)] = 0, None
+        self.assertEqual(luot(1800), [('02_BaoCao_DaDuyet', False)])               # liệt kê hỏng ở một nguồn: nguồn đó không rút
+        self.drive(KHAC, {H: 'h.docx'})
+        self.drive(CHON, {})
+        self.assertEqual(luot(2700), hai)                                           # Drive trả rỗng: gọi, _rut tự dừng chờ
+        self.assertIn('msg', ph.lam('rut', {}))
+        self.assertEqual(luot(3600), [('02_BaoCao_DaDuyet', True), ('Hop dong', True)])
