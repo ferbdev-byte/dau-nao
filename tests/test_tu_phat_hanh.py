@@ -1491,6 +1491,34 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
         self.assertEqual((self.tt()['luot']['kq'], self.tt()['luot']['lan']), ('tep-cai-dat', 1))
         self.assertEqual(self.de_y(), {})
 
+    def test_khoa_tat_khi_goi_hong_thi_khong_hua(self):
+        """Ca 'tat': khoá tự phát hành tắt khi phat là goi-hong thì máy chủ không làm lại tệp cài: mục nói đang tắt, không hứa;
+        bật lại thì lượt kế làm lại thật."""
+        self.goi_hong_65()
+        self.cau_hinh('0')
+        self.luot()
+        self.assertEqual((self.tt()['luot']['kq'], len(self.goi)), ('tat', 1))
+        self.khong_hua()
+        self.assertIn('đang tắt', self.de_y()['tu-phat-hanh-goi-hong']['goi_y'])
+        self.cau_hinh(None)
+        self.ma_thoat, self.hanh = 0, (lambda: self.dat_tep_cai())
+        self.luot()
+        self.assertEqual(len(self.goi), 2)
+        self.assertIn('--chi-tep-cai', self.lenh())
+        self.assertEqual(self.de_y(), {})
+
+    def test_tram_exe_lech_phieu_khi_goi_hong_thi_khong_hua(self):
+        """Tram.exe ở chỗ phát hành không trùng phiếu (cùng cỡ) khi phat là goi-hong: nhánh không chạy, mục không được hứa."""
+        self.goi_hong_65()
+        with open(os.path.join(self.d, 'Tram.exe'), 'r+b') as f:
+            c = f.read(1)
+            f.seek(0)
+            f.write(bytes([c[0] ^ 1]))
+        self.luot()
+        self.assertEqual((self.tt()['luot']['kq'], len(self.goi)), ('khong-can', 1))
+        self.khong_hua()
+        self.assertIn('mã băm', self.de_y()['tu-phat-hanh-goi-hong']['goi_y'])
+
 
 class TepCaiLamLaiQuyTac(unittest.TestCase):
     """Quy tắc thuần của nhóm D trong thienkhu/mien.py (data-model.md mục 6, contracts/hang-so.md mục 7, 9, 10)."""
@@ -1580,3 +1608,27 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
         self.assertNotIn('Máy chủ tự làm lại tệp cài ở các lượt', W[0]['goi_y'])
         W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('dung-hong', ma=65, dang=64, lan=3), 'phat': luot_mau('goi-hong')})
         self.assertIn('tu-phat-hanh-goi-hong', [w['ma'] for w in W])           # bản 64 còn là bản đang phát hành: mục goi-hong giữ
+
+    def test_goi_hong_chi_hua_khi_nhanh_lam_lai_se_chay(self):
+        """Soát mọi ca của mục goi-hong (bản 64): chỉ hứa tự làm lại khi lượt kế thật sự vào nhánh làm lại tệp cài."""
+        hua = 'Máy chủ tự làm lại tệp cài ở các lượt'
+        phat = luot_mau('goi-hong', buoc='tep-cai:khong; mã thoát 16')
+
+        def g(luot):
+            W = [w for w in mien.tu_phat_hanh_can_de_y({'luot': luot, 'phat': phat}) if w['ma'] == 'tu-phat-hanh-goi-hong']
+            self.assertEqual(len(W), 1, luot)
+            return W[0]['goi_y']
+        for luot in ({}, dict(phat), luot_mau('tep-cai-hong', lan=1, buoc='tep-cai:khong; mã thoát 16'), luot_mau('kiem-hong', lan=2)):
+            self.assertIn(hua, g(luot), luot)                                   # lượt kế vào nhánh: hứa đúng
+        khong = ((luot_mau('tat', ma=None, dang=None, buoc='khoá tu_phat_hanh_ban_viec tắt'), 'đang tắt'),
+                 (luot_mau('khong-can'), 'mã băm'),
+                 (luot_mau('khong-can', ma=63), 'nhỏ hơn'),
+                 (luot_mau('dung-hong', ma=65, lan=3), 'không làm lại tệp cài'),
+                 (luot_mau('ma-hong', ma=None), 'không làm lại tệp cài'),
+                 (luot_mau('tep-cai-hong', lan=3, buoc='tep-cai:khong; mã thoát 16'), 'thôi thử'),
+                 (luot_mau('kiem-hong', lan=3), 'thôi thử'))
+        for luot, chu in khong:
+            x = g(luot)
+            self.assertNotIn(hua, x, luot)
+            self.assertIn(chu, x, luot)
+            self.assertIn('chưa cài được máy mới', x, luot)                     # trạng thái thật vẫn nói
