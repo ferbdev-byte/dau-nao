@@ -229,7 +229,8 @@ class TaiLieuTepCai(unittest.TestCase):
             self.assertFalse(x in chu, '%s còn chữ cũ: %r' % (ten, x))
 
         with self.subTest('1 ô tìm tài liệu: không có ô tên Lấy tài liệu; nêu chỗ ở cả hai trang'):
-            khong('Lấy tài liệu', h, 'HN')
+            for cu in ('ô **Lấy tài liệu**', 'ô Lấy tài liệu'):                 # chỉ cấm tên ô cũ; "Lấy tài liệu" làm tiêu đề vẫn được (review-v1 N5)
+                khong(cu, h, 'HN')
             drive = self.muc(HANG_NGAY, '## Tài liệu đang nằm trên Google Drive')
             self.assertIn('Cần lấy giấy gì?', drive)                           # trang cũ (van-phong/src/than.html:351)
             self.assertIn('Tìm tài liệu trong kho công ty', drive)             # trang mới (van-phong/src/ban-moi/than.html:20)
