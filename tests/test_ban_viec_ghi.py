@@ -327,6 +327,63 @@ class BanViecGhiAnToan(unittest.TestCase):
             self.assertEqual(os.path.exists(os.path.join(d, t)), not xoa, t)
         self.assertTrue(os.path.exists(os.path.join(con, 'a.json.1.2.tram')))
 
+    def test_tra_bi_giet_giua_chung_khong_bao_gio_hai_khoi_ket_qua(self):
+        """Máy tắt giữa lúc tra() ghi kết quả: lần sau Bàn Việc làm tiếp việc dở, phiếu cuối cùng có đúng một khối "## Kết quả" đầy đủ."""
+        import builtins
+        kq = 'Đã soạn xong, file là 2026-11-13 Bao gia.md.'
+        that_open = builtins.open
+
+        class Sap(BaseException):
+            """Máy tắt: không khối except Exception nào bắt được."""
+
+        for cat in (3, 8, 20, 40):          # số chữ (hay byte) kịp xuống đĩa trước khi máy tắt
+            kho = os.path.join(TMP, 'tra-giet-%d' % cat)
+            nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
+            os.makedirs(nha)
+            ma = hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá cho công ty A', datetime.datetime(2026, 11, 13, 9, 0, 0))
+            with open(os.path.join(nha, '_hop-thu', 'viec-moi', ma + '.md'), 'rb') as f:
+                goc = f.read()
+            cu = tram.chay_claude
+            tram.chay_claude = lambda claude, thu_muc, loi, het_gio: (True, kq)
+            self.addCleanup(setattr, tram, 'chay_claude', cu)
+            sap = [True]
+
+            class Tep:
+                def __init__(self, f):
+                    self.f = f
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *a):
+                    self.f.close()
+
+                def write(self, d):
+                    self.f.write(d[:cat])
+                    self.f.flush()
+                    self.f.close()
+                    sap[0] = False
+                    raise Sap()
+
+                def __getattr__(self, k):
+                    return getattr(self.f, k)
+
+            def mo(ten, che_do='r', *a, **k):
+                f = that_open(ten, che_do, *a, **k)
+                if sap[0] and 'dang-lam' in str(ten) and any(c in che_do for c in 'awx'):
+                    return Tep(f)
+                return f
+
+            with mock.patch.object(builtins, 'open', mo):
+                with self.assertRaises(Sap):
+                    tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
+            self.assertFalse(sap[0], 'không có lần ghi nào vào dang-lam')
+            tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)     # bật lại máy: làm tiếp việc dở
+            xong = os.path.join(nha, '_hop-thu', 'viec-xong', 'claude-1')
+            self.assertEqual(os.listdir(xong), [ma + '.md'], cat)
+            with open(os.path.join(xong, ma + '.md'), 'rb') as f:
+                self.assertEqual(f.read(), goc + ('\n\n## Kết quả\n' + kq + '\n').encode('utf-8'), cat)
+
     def test_rut_dien_100_vong(self):
         """Tiến trình con ghi liên tục (ghi_de có .bak khoảng 200 KB, tao_moi, noi_dong); mẹ chờ dòng bat-dau rồi giết ở lúc ngẫu nhiên."""
         d = thu_muc('rutdien')

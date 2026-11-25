@@ -30,7 +30,7 @@ ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windo
 # Đặt bản vừa dựng vào Chung\Claude\tram: Syncthing đưa về mọi máy nhân viên, Bàn Việc ở đó tự thay mình.
 CHUNG = os.environ.get('TRAM_CHUNG', r'C:\Kho\Chung\Claude')
 if ma == 0 and os.path.isdir(CHUNG):
-    import hashlib, json, shutil, time
+    import hashlib, time
     exe = os.path.join(RA, 'BanViec.exe')
     d = os.path.join(CHUNG, 'tram')
     os.makedirs(d, exist_ok=True)
@@ -39,10 +39,11 @@ if ma == 0 and os.path.isdir(CHUNG):
         os.remove(os.path.join(d, 'phien-ban.json'))   # gỡ phiếu cũ trước, để không máy nào nhận nhầm một file exe mới về dở
     except OSError:
         pass
-    shutil.copyfile(exe, os.path.join(d, 'Tram.exe'))   # trong thư mục cập nhật vẫn là tên cũ: máy cài từ trước khi đổi tên tìm đúng tên này
     sys.path.insert(0, GOC)
+    import ghi_an_toan as gat
+    gat.chep(exe, os.path.join(d, 'Tram.exe'))             # trong thư mục cập nhật vẫn là tên cũ: máy cài từ trước khi đổi tên tìm đúng tên này
     import tram                                            # số bản ghi kèm, để máy chủ biết bàn nào còn chạy bản cũ và Bàn Việc không bao giờ tự lùi bản
-    with open(os.path.join(d, 'phien-ban.json'), 'w', encoding='utf-8') as f:
-        json.dump({'sha256': bam, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}, f, ensure_ascii=False)
+    gat.ghi_json(os.path.join(d, 'phien-ban.json'), {'sha256': bam, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()},
+                 ma_hoa='utf-8', ensure_ascii=False)
     print('Đã đặt bản mới vào %s (mã băm %s). Bàn Việc trên các máy sẽ tự cập nhật.' % (d, bam[:12]))
 sys.exit(ma)

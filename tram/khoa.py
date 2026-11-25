@@ -21,6 +21,8 @@ import secrets
 import threading
 import time
 
+import ghi_an_toan as gat
+
 THU_MUC = 'tai-khoan'          # bản do máy chủ cấp
 RIENG = 'mat-khau'             # bản người dùng tự đặt, do Bàn Việc ghi
 KIEU = 'pbkdf2-sha256'
@@ -115,8 +117,7 @@ def cat_phien(p, now=None):
     with _KHOA:
         ds = {_bam_ma(k): dict(v) for k, v in PHIEN.items() if now - v['luc'] <= HET_PHIEN}
     try:
-        with open(p, 'w', encoding='utf-8') as f:
-            json.dump({'luc': now, 'ds': ds}, f)
+        gat.ghi_json(p, {'luc': now, 'ds': ds}, ma_hoa='utf-8')       # bí mật: không .bak
     except OSError:
         pass
 
@@ -201,8 +202,7 @@ def doi_mat_khau(thu_muc, ma, ten, mat_khau, now=None):
     so = int(now * 1000)
     while True:
         try:
-            with open(os.path.join(d, '%015d.json' % so), 'x', encoding='utf-8', newline='\n') as f:
-                json.dump(ban, f, ensure_ascii=False)
+            gat.tao_moi(os.path.join(d, '%015d.json' % so), json.dumps(ban, ensure_ascii=False), ma_hoa='utf-8', xuong_dong='\n')
             break
         except FileExistsError:
             so += 1
