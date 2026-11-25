@@ -479,3 +479,19 @@ class GiuMa(unittest.TestCase):
         self.assertEqual(ph._doc_ma().get(H), ['02_BaoCao_DaDuyet', 'HopDong/h.docx'])
         self.assertIn(H, ph._doc_so()['giu_ma'].get(ph._pv(CHON), []))
         self.assertEqual(len(self.sha_ban(H)), 1)
+
+    def test_dan_link_sau_keo_hong_giua_chung_va_lieu_ke_hong(self):
+        """Lệnh kéo trả mã khác 0 nhưng đã chép xong tệp G thay F ở đường dẫn a, liệt kê hỏng: luật bản 4 vẫn áp (bất kể mã của lệnh kéo).
+        Dán link F không được nhận byte của G, sổ phiên bản không ghi G cho F."""
+        ph = self.phong([CHON])
+        self.drive(CHON, {F: self.A})
+        self.ghi_kho(CHON, self.A, self.B_F, self.T0 - 86400)
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.ds.pop(_khoa(CHON))
+        self.chep[0] = 1                                                                 # kéo hỏng giữa chừng, G đã chép xong
+        self.khi_chep = lambda: self.ghi_kho(CHON, self.A, self.B_G, self.T0 + 600)
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        nhan = self.nhan_khi_dan_link(ph, F, self.T0 + 1000)
+        self.assertNotIn(hashlib.sha256(self.B_G).hexdigest(), self.sha_ban(F))
+        self.assertNotEqual(nhan, self.B_G)
+        self.assertNotIn(F, ph._doc_ma())
