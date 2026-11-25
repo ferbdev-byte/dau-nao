@@ -10,6 +10,8 @@ Không đụng kho thật, không gọi Google, không đọc cấu hình rclone
 cố định đi theo file khi file bị kéo sang ngăn khác hay đổi tên, như Drive thật. Kéo về bằng đúng mã của phòng Tài Liệu Drive
 (thienkhu/phong/drive.py, ghi sổ phiên bản thienkhu/phien_ban.py), lập chỉ mục bằng sổ mục lục (thienkhu/tai_lieu.py), hỏi bằng
 thienkhu/tri_thuc.py. --khong-ai: chỉ dựng bằng chứng, không gọi đầu não, không dựng máy chủ diễn tập.
+Máy không có rclone: Drive mẫu được đọc qua cửa giả lập Drive trong chính tiến trình này (cong-cu/drive_gia.py), không viết cấu hình rclone;
+khi đó thư mục diễn tập phải nằm trong thư mục tạm của hệ điều hành (bỏ --thu-muc là được), thư mục ngoài đó thì công cụ dừng, không tạo gì.
 
 Câu chuyện mẫu (báo giá cho Công ty TNHH Cơ khí Minh Long, file BG_MinhLong_2026-11-10.docx của bàn An):
   10/11 15:20 An soạn bản 1 trong 1_DangLam; máy chủ kéo lúc 17:00.
