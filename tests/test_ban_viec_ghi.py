@@ -1,0 +1,384 @@
+# -*- coding: utf-8 -*-
+"""Bàn Việc ghi tệp an toàn (tram/ghi_an_toan.py): máy nhân viên tắt đột ngột giữa lúc ghi thì tệp vẫn là bản cũ hay bản mới nguyên vẹn.
+
+Chạy riêng: python van-phong/test_server.py test_ban_viec_ghi"""
+import random
+import re
+import subprocess
+from unittest import mock
+
+from khung import *  # noqa: F401,F403
+
+import ghi_an_toan as gat   # bản của Bàn Việc (tram/), không phải thienkhu.ghi_an_toan của máy chủ
+
+TRAM_DIR = os.path.join(GOC, 'tram')
+MAU_TRAM = re.compile(r'^.+\.\d+(\.\d+)?\.tram$')
+
+
+def thu_muc(ten):
+    d = os.path.join(TMP, 'ban-ghi-' + ten)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def tam_trong(d):
+    return [t for t in os.listdir(d) if MAU_TRAM.match(t)]
+
+
+class BanViecGhiAnToan(unittest.TestCase):
+    def setUp(self):
+        self.bao = []
+        gat.dat_bao(self.bao.append)
+        self.addCleanup(gat.dat_bao, None)
+
+    def test_khong_nap_ma_may_chu(self):
+        with open(os.path.join(TRAM_DIR, 'ghi_an_toan.py'), encoding='utf-8') as f:
+            ma = f.read()
+        self.assertNotIn('thienkhu', ma)
+        self.assertEqual(os.path.dirname(os.path.abspath(gat.__file__)), os.path.abspath(TRAM_DIR))
+
+    def test_ten_tam_canh_dich_dung_mau(self):
+        d = thu_muc('ten')
+        p = os.path.join(d, 'so.json')
+        a, b = gat.ten_tam(p), gat.ten_tam(p)
+        self.assertNotEqual(a, b)
+        for t in (a, b, gat.ten_tam(p, thu_muc=True)):
+            self.assertEqual(os.path.dirname(t), d)
+            self.assertTrue(os.path.basename(t).startswith('so.json.%d.' % os.getpid()))
+            self.assertTrue(MAU_TRAM.match(os.path.basename(t)), t)
+            self.assertFalse(os.path.exists(t))
+
+    def test_ghi_de_giu_dung_byte_nhu_cach_cu(self):
+        d = thu_muc('byte')
+        for chu, ma_hoa in (('Dòng một\nDòng hai có dấu ò\n', 'utf-8'), ('Dòng một\nhai\n', 'utf-8-sig'), ('ascii\nhai\n', 'ascii')):
+            for xd in (None, '', '\n', '\r\n'):
+                cu, moi = os.path.join(d, 'cu.txt'), os.path.join(d, 'moi.txt')
+                with open(cu, 'w', encoding=ma_hoa, newline=xd) as f:
+                    f.write(chu)
+                gat.ghi_de(moi, chu, ma_hoa=ma_hoa, xuong_dong=xd)
+                with open(cu, 'rb') as f1, open(moi, 'rb') as f2:
+                    self.assertEqual(f1.read(), f2.read(), (ma_hoa, xd))
+        obj = {'ten': 'NhanvienD', 'so': [1, 2], 'chu': 'ô'}
+        for kw in ({'ensure_ascii': False}, {'ensure_ascii': False, 'indent': 1}, {}):
+            cu, moi = os.path.join(d, 'cu.json'), os.path.join(d, 'moi.json')
+            with open(cu, 'w', encoding='utf-8') as f:
+                json.dump(obj, f, **kw)
+            gat.ghi_json(moi, obj, ma_hoa='utf-8', **kw)
+            with open(cu, 'rb') as f1, open(moi, 'rb') as f2:
+                self.assertEqual(f1.read(), f2.read(), kw)
+        gat.ghi_de(os.path.join(d, 'b.bin'), b'\x00\xff')
+        with open(os.path.join(d, 'b.bin'), 'rb') as f:
+            self.assertEqual(f.read(), b'\x00\xff')
+
+    def test_chu_khong_co_ma_hoa_la_loi(self):
+        d = thu_muc('mahoa')
+        for goi in (lambda: gat.ghi_de(os.path.join(d, 'a'), 'x'), lambda: gat.ghi_json(os.path.join(d, 'a'), {}),
+                    lambda: gat.tao_moi(os.path.join(d, 'a'), 'x'), lambda: gat.noi_dong(os.path.join(d, 'a'), 'x')):
+            self.assertRaises(ValueError, goi)
+        self.assertEqual(tam_trong(d), [])
+
+    def test_thu_tu_ghi_flush_fsync_bak_roi_thay(self):
+        d = thu_muc('thutu')
+        p = os.path.join(d, 'so.json')
+        gat.ghi_json(p, {'v': 1}, ma_hoa='utf-8')
+        nhat = []
+        that_open, that_fsync, that_replace = open, os.fsync, os.replace
+
+        class Tep:
+            def __init__(self, f):
+                self.f = f
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                self.f.close()
+
+            def write(self, b):
+                nhat.append(('write',))
+                return self.f.write(b)
+
+            def flush(self):
+                nhat.append(('flush',))
+                return self.f.flush()
+
+            def __getattr__(self, k):
+                return getattr(self.f, k)
+
+        def mo(ten, che_do='r', *a, **k):
+            f = that_open(ten, che_do, *a, **k)
+            return Tep(f) if ('w' in che_do or 'x' in che_do) else f
+
+        def fsync(fd):
+            nhat.append(('fsync',))
+            return that_fsync(fd)
+
+        def replace(a, b):
+            nhat.append(('replace', os.path.basename(a), os.path.basename(b)))
+            return that_replace(a, b)
+
+        with mock.patch.object(gat, 'open', mo, create=True), mock.patch.object(gat.os, 'fsync', fsync), mock.patch.object(gat.os, 'replace', replace):
+            gat.ghi_json(p, {'v': 2}, bak=True, ma_hoa='utf-8')
+        loai = [n[0] for n in nhat]
+        # tệp tạm của bản mới: write → flush → fsync trước mọi replace; rồi .bak xong (replace vào so.json.bak); cuối cùng thay so.json
+        self.assertEqual(loai[:3], ['write', 'flush', 'fsync'])
+        thay = [n for n in nhat if n[0] == 'replace']
+        self.assertEqual([t[2] for t in thay], ['so.json.bak', 'so.json'])
+        i_bak = nhat.index(thay[0])
+        self.assertIn('fsync', loai[3:i_bak])            # bản dự phòng cũng fsync trước khi thay
+        self.assertEqual(nhat[-1], thay[1])
+        self.assertTrue(MAU_TRAM.match(thay[1][1]))
+        with open(p + '.bak', encoding='utf-8') as f:
+            self.assertEqual(json.load(f), {'v': 1})
+        with open(p, encoding='utf-8') as f:
+            self.assertEqual(json.load(f), {'v': 2})
+
+    def test_bak_chi_tu_ban_chinh_doc_duoc(self):
+        d = thu_muc('bakhong')
+        p = os.path.join(d, 'so.json')
+        with open(p, 'wb') as f:
+            f.write(b'{"v": ')                       # bản chính hỏng: không bao giờ thành .bak
+        gat.ghi_json(p, {'v': 3}, bak=True, ma_hoa='utf-8')
+        self.assertFalse(os.path.exists(p + '.bak'))
+        open(p, 'wb').close()                         # rỗng 0 byte cũng là hỏng
+        gat.ghi_json(p, {'v': 4}, bak=True, ma_hoa='utf-8')
+        self.assertFalse(os.path.exists(p + '.bak'))
+        gat.ghi_json(p, {'v': 5}, bak=True, ma_hoa='utf-8')
+        self.assertEqual(gat.doc_json(p + '.bak'), ({'v': 4}, 'chinh'))
+        gat.ghi_json(p, {'v': 6}, ma_hoa='utf-8')    # không bak: .bak giữ nguyên
+        self.assertEqual(gat.doc_json(p + '.bak'), ({'v': 4}, 'chinh'))
+
+    def test_thay_that_bai_ban_chinh_nguyen_byte_va_co_bao(self):
+        d = thu_muc('thayloi')
+        p = os.path.join(d, 'so.json')
+        gat.ghi_json(p, {'v': 1}, ma_hoa='utf-8')
+        with open(p, 'rb') as f:
+            truoc = f.read()
+
+        def hong(a, b):
+            raise PermissionError(13, 'đích bị giữ')
+
+        with mock.patch.object(gat.os, 'replace', hong), mock.patch.object(gat.time, 'sleep', lambda s: None):
+            self.assertRaises(OSError, gat.ghi_json, p, {'v': 2}, ma_hoa='utf-8')
+        with open(p, 'rb') as f:
+            self.assertEqual(f.read(), truoc)
+        self.assertEqual(tam_trong(d), [])
+        self.assertTrue(any(b.get('loai') == 'thay_loi' for b in self.bao), self.bao)
+
+    def test_tao_moi_khong_bao_gio_de(self):
+        d = thu_muc('taomoi')
+        p = os.path.join(d, 'phieu.json')
+        gat.tao_moi(p, '{"a": 1}', ma_hoa='utf-8')
+        self.assertRaises(FileExistsError, gat.tao_moi, p, '{"a": 2}', ma_hoa='utf-8')
+        with open(p, encoding='utf-8') as f:
+            self.assertEqual(f.read(), '{"a": 1}')
+        self.assertEqual(tam_trong(d), [])
+
+    def test_thay_tam_thu_muc_va_chep(self):
+        d = thu_muc('thaytm')
+        dich = os.path.join(d, 'goi')
+        tam = gat.ten_tam(dich, thu_muc=True)
+        os.makedirs(os.path.join(tam, 'con'))
+        viet(os.path.join(tam, 'con', 'a.txt'), 'a')
+        gat.thay_tam(tam, dich, khong_de=True)
+        self.assertTrue(os.path.isfile(os.path.join(dich, 'con', 'a.txt')))
+        tam2 = gat.ten_tam(dich, thu_muc=True)
+        os.makedirs(tam2)
+        self.assertRaises(FileExistsError, gat.thay_tam, tam2, dich, khong_de=True)
+        self.assertFalse(os.path.exists(tam2))
+        nguon = os.path.join(d, 'nguon.bin')
+        with open(nguon, 'wb') as f:
+            f.write(b'abc' * 1000)
+        gat.chep(nguon, os.path.join(d, 'ban.bin'))
+        with open(os.path.join(d, 'ban.bin'), 'rb') as f:
+            self.assertEqual(f.read(), b'abc' * 1000)
+        self.assertEqual(tam_trong(d), [])
+
+    def test_noi_dong_va_doc_dong_chiu_dong_cat_do(self):
+        d = thu_muc('noi')
+        p = os.path.join(d, 'tram.log')
+        with open(p, 'wb') as f:
+            f.write('dòng một\nđang ghi d'.encode('utf-8') + 'ò'.encode('utf-8')[:1])   # sập giữa chữ "ò"
+        dong = gat.doc_dong(p)
+        self.assertEqual(dong[0], 'dòng một')
+        self.assertEqual(len(dong), 2)
+        gat.noi_dong(p, 'dòng ba', ma_hoa='utf-8')
+        dong = gat.doc_dong(p)
+        self.assertEqual(dong[-1], 'dòng ba')        # có \n trước nên dòng mới không dính vào dòng dở
+        self.assertEqual(len(dong), 3)
+        self.assertEqual(gat.doc_dong(os.path.join(d, 'khong-co.log')), [])
+        self.assertEqual(gat.doc_dong(p, toi_da_byte=9)[-1], 'dòng ba')
+
+    def test_doc_json_hong_co_bak_thi_lay_bak_va_bao_moi_lan_thay(self):
+        d = thu_muc('docbak')
+        p = os.path.join(d, 'so.json')
+        gat.ghi_json(p, {'v': 1}, ma_hoa='utf-8')
+        gat.ghi_json(p, {'v': 2}, bak=True, ma_hoa='utf-8')
+        with open(p, 'wb') as f:
+            f.write(b'{"v": 2')
+        self.assertEqual(gat.doc_json(p, mac_dinh={}), ({'v': 1}, 'bak'))
+        self.assertEqual(gat.doc_json(p, mac_dinh={}), ({'v': 1}, 'chinh'))   # bản chính đã được thay bằng .bak
+        hong = [t for t in os.listdir(d) if '.hong-' in t]
+        self.assertEqual(len(hong), 1)
+        with open(os.path.join(d, hong[0]), 'rb') as f:
+            self.assertEqual(f.read(), b'{"v": 2')   # bản chép để xem, không đổi
+        self.assertEqual([b['loai'] for b in self.bao], ['lay_bak'])
+        self.assertEqual(tam_trong(d), [])
+
+    def test_doc_json_da_co_hong_trung_ma_bam_van_lay_bak(self):
+        # giết giữa "chép .hong" và "thay bằng .bak": lần sau bỏ bước chép, vẫn lấy .bak
+        d = thu_muc('dochong')
+        p = os.path.join(d, 'so.json')
+        with open(p + '.bak', 'w', encoding='utf-8') as f:
+            json.dump({'v': 1}, f)
+        with open(p, 'wb') as f:
+            f.write(b'xx')
+        with open(p + '.hong-20261126-010101', 'wb') as f:
+            f.write(b'xx')
+        self.assertEqual(gat.doc_json(p), ({'v': 1}, 'bak'))
+        self.assertEqual(len([t for t in os.listdir(d) if '.hong-' in t]), 1)
+        self.assertEqual([b['loai'] for b in self.bao], ['lay_bak'])
+
+    def test_doc_json_tep_rong_lap_lai_van_lay_bak(self):
+        d = thu_muc('docrong')
+        p = os.path.join(d, 'so.json')
+        with open(p + '.bak', 'w', encoding='utf-8') as f:
+            json.dump([1], f)
+        for _ in range(3):
+            open(p, 'wb').close()
+            self.assertEqual(gat.doc_json(p, mac_dinh=[]), ([1], 'bak'))
+        self.assertEqual(len([t for t in os.listdir(d) if '.hong-' in t]), 1)
+        self.assertEqual([b['loai'] for b in self.bao], ['lay_bak'] * 3)
+
+    def test_doc_json_khong_bak_bao_mot_lan(self):
+        d = thu_muc('docmat')
+        p = os.path.join(d, 'so.json')
+        with open(p, 'wb') as f:
+            f.write(b'{')
+        self.assertEqual(gat.doc_json(p, mac_dinh={'x': 0}), ({'x': 0}, 'hong'))
+        self.assertEqual(gat.doc_json(p, mac_dinh={'x': 0}), ({'x': 0}, 'hong'))
+        self.assertEqual([b['loai'] for b in self.bao], ['chua_lay_lai'])
+        with open(p, 'rb') as f:
+            self.assertEqual(f.read(), b'{')          # bản hỏng không bị xoá
+        # .bak hỏng cũng không dùng; kiem() loại dạng sai
+        with open(p + '.bak', 'wb') as f:
+            f.write(b'[')
+        self.assertEqual(gat.doc_json(p, mac_dinh=1)[1], 'hong')
+        with open(p + '.bak', 'w', encoding='utf-8') as f:
+            json.dump([1], f)
+        self.assertEqual(gat.doc_json(p, mac_dinh=1, kiem=lambda o: isinstance(o, dict))[1], 'hong')
+
+    def test_doc_json_ban_chinh_khong_co_thi_khong_lay_bak(self):
+        d = thu_muc('docko')
+        p = os.path.join(d, 'so.json')
+        with open(p + '.bak', 'w', encoding='utf-8') as f:
+            json.dump({'v': 1}, f)
+        self.assertEqual(gat.doc_json(p, mac_dinh=None), (None, 'mac_dinh'))
+        self.assertFalse(os.path.exists(p))
+        self.assertEqual(self.bao, [])
+
+    def test_doc_chu_giai_ma_chat(self):
+        d = thu_muc('docchu')
+        p = os.path.join(d, 'SO-TAY.md')
+        gat.ghi_de(p, 'Sổ tay\n', ma_hoa='utf-8')
+        gat.ghi_de(p, 'Sổ tay mới\n', bak=True, ma_hoa='utf-8')
+        with open(p, 'wb') as f:
+            f.write('Sổ'.encode('cp1258', errors='replace') + b'\xff')
+        self.assertEqual(gat.doc_chu(p, ma_hoa='utf-8'), ('Sổ tay\n', 'bak'))
+        self.assertRaises(ValueError, gat.doc_chu, p)
+
+    def test_doc_hong_roi_ghi_hai_lan_khong_mat_bak(self):
+        d = thu_muc('dochai')
+        p = os.path.join(d, 'so.json')
+        gat.ghi_json(p, {'v': 1}, ma_hoa='utf-8')
+        gat.ghi_json(p, {'v': 2}, bak=True, ma_hoa='utf-8')
+        with open(p, 'wb') as f:
+            f.write(b'\x00\x00')
+        self.assertEqual(gat.doc_json(p), ({'v': 1}, 'bak'))
+        gat.ghi_json(p, {'v': 3}, bak=True, ma_hoa='utf-8')
+        gat.ghi_json(p, {'v': 4}, bak=True, ma_hoa='utf-8')
+        self.assertEqual(gat.doc_json(p + '.bak'), ({'v': 3}, 'chinh'))
+        self.assertEqual(gat.doc_json(p), ({'v': 4}, 'chinh'))
+        # không .bak: bản hỏng không bao giờ thành .bak qua hai lần ghi sau
+        q = os.path.join(d, 'moi.json')
+        with open(q, 'wb') as f:
+            f.write(b'{')
+        self.assertEqual(gat.doc_json(q, mac_dinh={})[1], 'hong')
+        gat.ghi_json(q, {'v': 1}, bak=True, ma_hoa='utf-8')
+        self.assertFalse(os.path.exists(q + '.bak'))
+        gat.ghi_json(q, {'v': 2}, bak=True, ma_hoa='utf-8')
+        self.assertEqual(gat.doc_json(q + '.bak'), ({'v': 1}, 'chinh'))
+
+    def test_don_tam_chi_xoa_tep_tam_cu_khong_de_quy(self):
+        d = thu_muc('don')
+        con = os.path.join(d, 'con')
+        os.makedirs(con, exist_ok=True)
+        cu = time.time() - 120
+        ten = {'so.json.123.4.tram': True, 'so.json.123.tram': True, 'so.json.tram': False, 'so.json.abc.tram': False,
+               'so.json.123.4.tram.txt': False, 'so.json': False, 'moi.json.123.4.tram': False}
+        for t in ten:
+            viet(os.path.join(d, t), 'x')
+            if t != 'moi.json.123.4.tram':
+                os.utime(os.path.join(d, t), (cu, cu))
+        viet(os.path.join(con, 'a.json.1.2.tram'), 'x')
+        os.utime(os.path.join(con, 'a.json.1.2.tram'), (cu, cu))
+        self.assertEqual(gat.don_tam([d, os.path.join(d, 'khong-co')]), 2)
+        for t, xoa in ten.items():
+            self.assertEqual(os.path.exists(os.path.join(d, t)), not xoa, t)
+        self.assertTrue(os.path.exists(os.path.join(con, 'a.json.1.2.tram')))
+
+    def test_rut_dien_100_vong(self):
+        """Tiến trình con ghi liên tục (ghi_de có .bak khoảng 200 KB, tao_moi, noi_dong); mẹ chờ dòng bat-dau rồi giết ở lúc ngẫu nhiên."""
+        d = thu_muc('rutdien')
+        p, nk = os.path.join(d, 'so.json'), os.path.join(d, 'nhat-ky.log')
+        con = ('import json, os, sys\n'
+               'sys.path.insert(0, %r)\n'
+               'import ghi_an_toan as g\n'
+               'd = %r\n'
+               'p, nk = os.path.join(d, "so.json"), os.path.join(d, "nhat-ky.log")\n'
+               'i = 0\n'
+               'sys.stdout.write("bat-dau\\n"); sys.stdout.flush()\n'
+               'while True:\n'
+               '    i += 1\n'
+               '    g.ghi_json(p, {"i": i, "dem": "x" * 200000}, bak=True, ma_hoa="utf-8")\n'
+               '    try:\n'
+               '        g.tao_moi(os.path.join(d, "phieu-%%d-%%d.json" %% (os.getpid(), i)), json.dumps({"i": i, "dem": "y" * 5000}), ma_hoa="utf-8")\n'
+               '    except FileExistsError:\n'
+               '        pass\n'
+               '    g.noi_dong(nk, json.dumps({"i": i, "dem": "z" * 300}), ma_hoa="utf-8")\n') % (TRAM_DIR, d)
+        ngau = random.Random(22)
+        trung = 0
+        for vong in range(100):
+            pr = subprocess.Popen([sys.executable, '-I', '-c', con], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            try:
+                self.assertEqual(pr.stdout.readline().strip(), b'bat-dau')
+                time.sleep(ngau.uniform(0, 0.03))
+                co_tam = bool(tam_trong(d))
+                pr.kill()
+                pr.wait(10)
+            finally:
+                if pr.poll() is None:
+                    pr.kill()
+                pr.stdout.close()
+                pr.stderr.close()
+            sot = tam_trong(d)
+            if co_tam or sot:
+                trung += 1
+            # nguyên vẹn: sổ và .bak đọc được, đúng cỡ; phiếu tạo mới luôn đủ; nhật ký chỉ có thể dở ở dòng cuối
+            for q in (p, p + '.bak'):
+                if os.path.exists(q):
+                    with open(q, encoding='utf-8') as f:
+                        self.assertEqual(len(json.load(f)['dem']), 200000, (vong, q))
+            for t in os.listdir(d):
+                if t.startswith('phieu-') and t.endswith('.json'):
+                    with open(os.path.join(d, t), encoding='utf-8') as f:
+                        self.assertEqual(len(json.load(f)['dem']), 5000, (vong, t))
+            dong = gat.doc_dong(nk)
+            for x in dong[:-1]:
+                if x:
+                    self.assertEqual(len(json.loads(x)['dem']), 300, vong)
+            for t in sot:
+                os.remove(os.path.join(d, t))
+        self.assertTrue(os.path.exists(p))
+        print('\nrút điện Bàn Việc: %d/100 vòng trúng lúc ghi, 100/100 nguyên vẹn' % trung, file=sys.stderr)
+        self.assertGreaterEqual(trung, 80)
