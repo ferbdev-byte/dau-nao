@@ -8,6 +8,7 @@ Hợp đồng: specs 023, contracts/dau-chay.md, contracts/api-ping-state.md.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import ghi_an_toan as gat  # noqa: E402
+from thienkhu.may_chu import nen as _nen  # noqa: E402  (đọc _nen.LOG lúc gọi như logerr: khung kiểm thử đổi đường nhật ký sau khi nạp)
 
 DAU = os.path.join(LOG_DIR, 'may-chu.dau')
 NHIP_GIAY = 60
@@ -218,7 +219,7 @@ def _co_bao():
 def _ghi_log(chu):
     """Một dòng thông tin vào server.log (không phải lỗi)."""
     try:
-        gat.noi_dong(LOG, time.strftime('%Y-%m-%d %H:%M:%S ') + '[phuc_hoi] ' + chu, dong_bo=False, ma_hoa='utf-8')
+        gat.noi_dong(_nen.LOG, time.strftime('%Y-%m-%d %H:%M:%S ') + '[phuc_hoi] ' + chu, dong_bo=False, ma_hoa='utf-8')
     except OSError:
         pass
 

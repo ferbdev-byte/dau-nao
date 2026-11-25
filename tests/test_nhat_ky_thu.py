@@ -2,7 +2,7 @@
 """Nhật ký lỗi khi kiểm thử: lỗi giả của bộ kiểm vào nhật ký thử trong thư mục tạm (mc.nen.LOG do khung đặt), không vào van-phong/server.log;
 máy chủ nạp như thật (không qua khung) thì logerr() vẫn ghi van-phong/server.log. Bài không đo cỡ hay mã băm của tệp thật: máy chủ thật
 trên máy host có thể ghi tệp đó đúng lúc bài chạy. Chạy riêng: python van-phong/test_server.py NhatKyThu"""
-import subprocess, uuid  # noqa: E401
+import re, subprocess, uuid  # noqa: E401
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
 THAT = os.path.join(HERE, 'server.log')   # nhật ký của thư mục mã đang kiểm
@@ -30,6 +30,27 @@ class NhatKyThu(unittest.TestCase):
         self.assertFalse(_cung(log, THAT))
         with open(log, encoding='utf-8') as f:
             self.assertIn(chuoi, f.read())
+
+    def test_dong_thong_tin_phuc_hoi_vao_nhat_ky_thu(self):
+        """Dòng thông tin của bước phục hồi (phuc_hoi._ghi_log) theo mc.nen.LOG lúc gọi, như logerr (B22, K43)."""
+        chuoi = uuid.uuid4().hex
+        mc.phuc_hoi._ghi_log(chuoi)
+        if os.path.exists(THAT):
+            with open(THAT, encoding='utf-8', errors='replace') as f:
+                self.assertFalse(chuoi in f.read(), 'dòng của phuc_hoi đã vào van-phong/server.log')   # không in nội dung tệp thật
+        with open(mc.nen.LOG, encoding='utf-8') as f:
+            self.assertIn(chuoi, f.read())
+
+    def test_khong_mo_dun_nao_giu_ban_chep_ten_LOG(self):
+        """'from ...nen import *' chép tên LOG lúc nạp; khung chỉ đổi mc.nen.LOG. Ngoài nen.py, mã máy chủ chỉ được đọc nen.LOG lúc gọi."""
+        la = []
+        for goc, dirs, fs in os.walk(os.path.join(HERE, 'thienkhu')):
+            dirs[:] = [d for d in dirs if d != '__pycache__']
+            for f in fs:
+                if f.endswith('.py') and not (f == 'nen.py' and os.path.basename(goc) == 'may_chu'):
+                    with open(os.path.join(goc, f), encoding='utf-8') as fh:
+                        la += ['%s:%d' % (f, i) for i, d in enumerate(fh, 1) if re.search(r'(?<![\w.])LOG\b', d)]
+        self.assertEqual(la, [])
 
     def test_may_chu_that_ghi_server_log(self):
         tam = tempfile.mkdtemp(dir=TMP)
