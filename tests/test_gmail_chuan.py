@@ -269,7 +269,7 @@ class GmailChuanBanNay(unittest.TestCase):
         self.ph = next(x for x in mc.phong.PHONG if getattr(x, 'ma', '') == 'drive')
         cu_ht = getattr(self.ph, '_bang_ho_ten', None)
         self.addCleanup(setattr, self.ph, '_bang_ho_ten', cu_ht)
-        self.log = os.path.join(HERE, 'server.log')
+        self.log = mc.nen.LOG
         self.log_truoc = len(doc_byte(self.log) or b'')
 
     def cau(self, **doi):
@@ -376,7 +376,7 @@ class GmailTrung(unittest.TestCase):
     CF = {'bang': G.MA_BANG, 'ten': G.TEN, 'thu_muc': G.MA01}
     KHOA = 'Trần Minh Khoa'                     # họ tên mẫu, không phải người thật
     GM_KHOA = 'bls.tranminhkhoa@gmail.com'
-    GIU = ('_bang_ho_ten', '_bang_trung', '_doc_ho_ten', '_doc_trung', '_bang_ds', '_bang_tt', '_bang_thu', '_dem', 'chay_ra', 'rclone', 'co_remote', '_da_noi', '_ngay')
+    GIU = ('_bang_ho_ten', '_bang_trung', '_doc_ho_ten', '_doc_trung', '_bang_ds', '_bang_tt', '_bang_thu', '_dem', 'chay_ra', 'rclone', 'co_remote', '_da_noi', '_ngay', '_so')
 
     def setUp(self):
         GmailChuanBanNay.setUp(self)            # kho tạm của hai bàn An, Binh, sổ phòng Drive có hai nguồn theo mã, TT_FILE riêng
