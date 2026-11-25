@@ -28,6 +28,19 @@ def _cam_tien_trinh(*a, **k):
     raise AssertionError('cửa giả lập Drive không được mở tiến trình: %r' % (a[:1],))
 
 
+def noi(dich, lk):
+    """Thư mục nối lk trỏ tới dich (junction trên Windows, symlink nơi khác); False khi máy không tạo được."""
+    try:
+        if os.name == 'nt':
+            import _winapi
+            _winapi.CreateJunction(dich, lk)
+        else:
+            os.symlink(dich, lk)
+        return True
+    except (OSError, ImportError, AttributeError):
+        return False
+
+
 def chup(goc):
     """{đường dẫn: (băm, giờ sửa)} của mọi file dưới goc."""
     ra = {}
@@ -198,3 +211,64 @@ class CuaGia(unittest.TestCase):
         self.assertEqual(cua.chay_ra(['rclone', 'lsjson', 'A', '-R', '--files-only'], 60), (1, b''))
         self.assertEqual(cua.la, ['copy', 'lsjson'])
         self.assertFalse(os.path.exists(dich))
+
+    def test_dich_con_la_lien_ket_thi_dung(self):
+        """Thư mục con ở đích hay ở chỗ cất bản cũ là liên kết ra ngoài đích, hay vào Drive giả: mã 2 trước lần ghi đầu tiên, không ghi gì."""
+        self.assertIsNotNone(drive_gia, CHUA)
+        self.dat('A/b.docx', 'b moi', self.T0)                      # os.walk trả file ở gốc trước: lần ghi đầu là b.docx
+        self.dat('A/sub/a.docx', 'a moi', self.T0)
+        cua, ngoai = drive_gia.DriveGia(self.xa), os.path.join(self.tam, 'ngoai')
+        os.makedirs(ngoai)
+        for ten, dich_lk in (('ra-ngoai', ngoai), ('vao-drive', os.path.join(self.xa, 'A', 'sub'))):
+            dich = os.path.join(self.tam, 'dich-' + ten)
+            os.makedirs(dich)
+            if not noi(dich_lk, os.path.join(dich, 'sub')):
+                self.skipTest('máy này không tạo được thư mục nối')
+            truoc = chup(self.xa)
+            self.assertEqual(cua.chay(['rclone', 'copy', 'tailieu:A', dich, '--backup-dir', os.path.join(self.tam, 'cu-' + ten)], 60), 2, ten)
+            self.assertEqual(sorted(os.listdir(dich)), ['sub'], ten)                                  # b.docx không được chép trước khi dừng
+            self.assertEqual(os.listdir(ngoai), [], ten)
+            self.assertEqual(chup(self.xa), truoc, ten)
+        dich, cu = os.path.join(self.tam, 'dich-cu'), os.path.join(self.tam, 'cu-lk')                  # bản bị thay sẽ cất qua cu/sub là nối
+        viet(os.path.join(dich, 'sub', 'a.docx'), 'a cu')
+        os.makedirs(cu)
+        self.assertTrue(noi(ngoai, os.path.join(cu, 'sub')))
+        self.assertEqual(cua.chay(['rclone', 'copy', 'tailieu:A', dich, '--backup-dir', cu], 60), 2)
+        self.assertEqual(sorted(os.listdir(dich)), ['sub'])
+        with open(os.path.join(dich, 'sub', 'a.docx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'a cu')
+        self.assertEqual(os.listdir(ngoai), [])
+
+    def test_nguon_ngoai_goc_thi_dung(self):
+        """Nguồn thực phải nằm dưới gốc hiệu lực của lệnh: một cây mẫu bên cạnh (qua ../ hay qua thư mục nối trong Drive giả) không được đọc."""
+        self.assertIsNotNone(drive_gia, CHUA)
+        self.dat('A/a.docx', 'a', self.T0)
+        canh = os.path.join(self.tam, 'kho-khac')
+        viet(os.path.join(canh, 'khac.docx'), 'cua kho khac')
+        cua, dich = drive_gia.DriveGia(self.xa), os.path.join(self.tam, 'dich')
+        nguon = ['tailieu:../kho-khac']
+        if noi(canh, os.path.join(self.xa, 'A', 'noi')):
+            nguon.append('tailieu:A/noi')                           # chính thư mục bắt đầu duyệt là nối
+        for n in nguon:
+            ma, ra = cua.chay_ra(['rclone', 'lsjson', n, '-R', '--files-only'], 60)
+            self.assertEqual(ma, 2, n)
+            self.assertNotIn(b'khac.docx', ra, n)
+            self.assertEqual(cua.chay_ra(['rclone', 'lsjson', n, '--dirs-only'], 60)[0], 2, n)
+            self.assertEqual(cua.chay(['rclone', 'copy', n, dich, '--backup-dir', os.path.join(self.tam, 'cu')], 60), 2, n)
+            self.assertFalse(os.path.exists(dich), n)
+        ma, ra = cua.chay_ra(['rclone', 'lsjson', 'tailieu:A', '-R', '--files-only'], 60)                # cây của Drive giả vẫn đọc được
+        self.assertEqual((ma, sorted(x['Path'] for x in json.loads(ra.decode('utf-8')))), (0, ['a.docx']))
+
+    def test_lenh_ngoai_hop_dong_la_lenh_la(self):
+        """Tên lệnh đúng mà cờ ngoài hợp đồng (copy --dry-run, cờ lạ, lsjson thiếu hay thừa cờ): mã 1, ghi cua.la, không đọc không ghi gì."""
+        self.assertIsNotNone(drive_gia, CHUA)
+        self.dat('A/a.docx', 'a', self.T0)
+        self.dat('A/con/b.docx', 'b', self.T0)
+        cua, dich, cu = drive_gia.DriveGia(self.xa), os.path.join(self.tam, 'dich'), os.path.join(self.tam, 'cu')
+        for them in (['--dry-run'], ['--checksum'], ['--backup-dir'], ['--transfers', '4', 'thua']):
+            self.assertEqual(cua.chay(['rclone', 'copy', 'tailieu:A', dich, '--backup-dir', cu] + them, 60), 1, them)
+            self.assertFalse(os.path.exists(dich), them)
+        for them in (['--files-only'], ['-R'], ['--dirs-only', '-R'], ['-R', '--files-only', '--dirs-only'],
+                     ['-R', '--files-only', '--max-depth', '1'], ['-R', '--files-only', '--hash']):
+            self.assertEqual(cua.chay_ra(['rclone', 'lsjson', 'tailieu:A'] + them, 60), (1, b''), them)
+        self.assertEqual(cua.la, ['copy'] * 4 + ['lsjson'] * 6)
