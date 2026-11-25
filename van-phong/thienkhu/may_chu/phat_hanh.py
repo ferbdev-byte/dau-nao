@@ -139,15 +139,24 @@ def _phieu():
     return co, (hop_thu.ban_phat_hanh(PH_DIR) if co else None)
 
 
-def _bam_khop(ph):
-    """True khi SHA-256 của Tram.exe ở chỗ phát hành trùng phiếu; False khi lệch; None khi không băm được."""
+def _bam_tep(duong):
+    """SHA-256 hex thường của một tệp, đọc từng khúc 1 MB; None khi không mở hay không đọc được."""
     try:
         h = hashlib.sha256()
-        with open(os.path.join(PH_DIR, 'Tram.exe'), 'rb') as f:
+        with open(duong, 'rb') as f:
             for k in iter(lambda: f.read(1 << 20), b''):
                 h.update(k)
-        return h.hexdigest() == ph['sha256']
-    except (OSError, KeyError, TypeError):
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+def _bam_khop(ph):
+    """True khi SHA-256 của Tram.exe ở chỗ phát hành trùng phiếu; False khi lệch; None khi không băm được."""
+    h = _bam_tep(os.path.join(PH_DIR, 'Tram.exe'))
+    try:
+        return None if h is None else h == ph['sha256']
+    except (KeyError, TypeError):
         return None
 
 
@@ -195,7 +204,8 @@ def _xet_da_khop():
 
 
 def _tep_cai_lech(ph):
-    """True khi tệp cài cho máy mới vắng hay lệch sổ, lệch phiếu ph (data-model mục 6). Đọc sổ tối đa SO_TEP_CAI_TOI_DA byte."""
+    """True khi tệp cài cho máy mới vắng hay lệch sổ, lệch phiếu ph (data-model mục 6). Đọc sổ tối đa SO_TEP_CAI_TOI_DA byte.
+    Hết lý do rẻ thì băm TEP_CAI và so với sha256 của sổ: cùng cỡ không đủ, không băm được là lệch (contracts mục 7 bản 5)."""
     try:
         with open(SO_TEP_CAI, 'rb') as f:
             b = f.read(SO_TEP_CAI_TOI_DA + 1)
@@ -206,7 +216,7 @@ def _tep_cai_lech(ph):
         co_that = os.path.getsize(TEP_CAI) if os.path.isfile(TEP_CAI) else None
     except OSError:
         co_that = None
-    return mien.tep_cai_lech(so, co_that is not None, co_that, ph.get('sha256'))
+    return mien.tep_cai_lech(so, co_that is not None, co_that, ph.get('sha256'), lambda: _bam_tep(TEP_CAI))
 
 
 def _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop=True, ly=''):
@@ -220,17 +230,7 @@ def _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop=True, ly=''):
 
 def _bam_ban():
     """Mã băm phiếu và Tram.exe ở chỗ phát hành (None cho tệp không đọc được): lượt chỉ làm lại tệp cài chỉ được đọc hai tệp này (U2)."""
-    kq = []
-    for t in ('phien-ban.json', 'Tram.exe'):
-        try:
-            h = hashlib.sha256()
-            with open(os.path.join(PH_DIR, t), 'rb') as f:
-                for k in iter(lambda: f.read(1 << 20), b''):
-                    h.update(k)
-            kq.append(h.hexdigest())
-        except OSError:
-            kq.append(None)
-    return tuple(kq)
+    return tuple(_bam_tep(os.path.join(PH_DIR, t)) for t in ('phien-ban.json', 'Tram.exe'))
 
 
 def _chay_phat_hanh(chi_tep_cai=False):
@@ -322,7 +322,8 @@ def tu_phat_hanh(u):
     kq = mien.xet_tu_phat_hanh(ma, dang)
     # Bản đã phát hành mà tệp cài cho máy mới vắng hay lệch: lượt chỉ làm lại tệp cài, qua đúng các rào của lượt thường (R16, U4).
     # Không vào khi Tram.exe lệch phiếu hay lần phát hành gần nhất cần người xem (phat-do, bam-lech, nguon-lech, và cả tep-cai-cham-ban:
-    # mục CAO đó không tính lượt, không tự hết, nên vào lại sẽ chạy mỗi lượt); tep_cai_lech rẻ nên xét trước khi băm Tram.exe.
+    # mục CAO đó không tính lượt, không tự hết, nên vào lại sẽ chạy mỗi lượt); _tep_cai_lech xét trước _bam_khop (tệp cài khớp
+    # thì không băm Tram.exe); nó chỉ băm tệp cài khi hết lý do rẻ.
     chi_tep_cai = (kq == 'khong-can' and ma == dang and ph is not None
                    and TPH['phat'].get('kq') not in ('phat-do', 'bam-lech', 'nguon-lech', 'tep-cai-cham-ban')
                    and _tep_cai_lech(ph) and _bam_khop(ph) is True)

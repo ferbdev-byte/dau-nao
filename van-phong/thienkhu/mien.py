@@ -507,15 +507,19 @@ _TPH_TEP_CAI_LAI = (' Máy chủ tự làm lại tệp cài ở các lượt t�
 _HEX64 = re.compile(r'[0-9a-f]{64}')
 
 
-def tep_cai_lech(so, co_exe, co_that, sha_phieu):
-    """True khi tệp cài cho máy mới phải làm lại: không có exe; sổ (contracts mục 7, đã đọc thành đối tượng hay None) vắng, sai dạng,
-    v khác 1, ban_viec_sha256 không phải 64 hex hay khác mã băm của phiếu; cỡ exe co_that khác co của sổ."""
+def tep_cai_lech(so, co_exe, co_that, sha_phieu, bam_that):
+    """True khi tệp cài cho máy mới phải làm lại (contracts mục 7, xét rẻ trước): không có exe; sổ (đã đọc thành đối tượng hay None)
+    vắng, sai dạng, v khác 1, ban_viec_sha256 hay sha256 không phải 64 hex thường; ban_viec_sha256 khác mã băm của phiếu; cỡ exe co_that
+    khác co của sổ; cuối cùng mã băm thật bam_that() khác sha256 của sổ hay là None (không băm được). Cùng cỡ không đủ để coi là khớp.
+    bam_that: hàm không đối số do nơi gọi đưa vào (quy tắc này không đụng đĩa); chỉ gọi khi hết lý do rẻ, nhiều nhất một lần."""
     if not co_exe or not isinstance(so, dict) or type(so.get('v')) is not int or so['v'] != 1:
         return True
-    h, co = so.get('ban_viec_sha256'), so.get('co')
-    if not (isinstance(h, str) and _HEX64.fullmatch(h) and h == sha_phieu):
+    h, sha, co = so.get('ban_viec_sha256'), so.get('sha256'), so.get('co')
+    if not (isinstance(h, str) and _HEX64.fullmatch(h) and h == sha_phieu and isinstance(sha, str) and _HEX64.fullmatch(sha)):
         return True
-    return not (type(co) is int and co == co_that)
+    if not (type(co) is int and co == co_that):
+        return True
+    return bam_that() != sha
 
 
 def ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, ban_doi, van_lech=False):
