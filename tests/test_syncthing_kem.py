@@ -16,12 +16,18 @@ BAN_GHIM = '2.1.7'                       # contracts/hang-so.md mục 1, 3
 RELAY = 'dynamic+https://relays.syncthing.net/endpoint'
 AN, TACH, NHOM = 0x08000000, 0x00000008, 0x00000200   # CREATE_NO_WINDOW, DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
 SAU_TEN = ('BanViec.exe', 'syncthing.exe', 'may-chu.txt', 'LICENSE-syncthing.txt', 'NGUON-syncthing.txt', 'ghim.json')
-CAU_HINH_GIA = ('<configuration version="51">\n <device id="AAAAAAA" name="may-gia"></device>\n'
-                ' <gui enabled="true" tls="false"><address>127.0.0.1:8384</address><apikey>khoa-gia</apikey><theme>default</theme></gui>\n'
+CAU_HINH_GIA = ('<configuration version="51">\n <device id="AAAAAAA" name="may-gia"></device>\n'      # như generate: mặc định, giao diện ra mọi mạng
+                ' <gui enabled="true" tls="false"><address>0.0.0.0:18384</address><apikey>khoa-gia</apikey><theme>default</theme></gui>\n'
                 ' <options><listenAddress>default</listenAddress><globalAnnounceEnabled>true</globalAnnounceEnabled>'
                 '<localAnnounceEnabled>true</localAnnounceEnabled><relaysEnabled>true</relaysEnabled><natEnabled>true</natEnabled>'
                 '<urAccepted>0</urAccepted><startBrowser>true</startBrowser><autoUpgradeIntervalH>12</autoUpgradeIntervalH>'
                 '<crashReportingEnabled>true</crashReportingEnabled></options>\n</configuration>\n')
+CAU_HINH_DUNG = ('<configuration version="51">\n <device id="AAAAAAA" name="may-gia"></device>\n'     # đã đặt đủ R4
+                 ' <gui enabled="true" tls="false"><address>127.0.0.1:8384</address><apikey>khoa-gia</apikey></gui>\n'
+                 ' <options><listenAddress>' + RELAY + '</listenAddress><globalAnnounceEnabled>true</globalAnnounceEnabled>'
+                 '<localAnnounceEnabled>false</localAnnounceEnabled><relaysEnabled>true</relaysEnabled><natEnabled>false</natEnabled>'
+                 '<urAccepted>-1</urAccepted><startBrowser>false</startBrowser><autoUpgradeIntervalH>0</autoUpgradeIntervalH>'
+                 '<crashReportingEnabled>false</crashReportingEnabled></options>\n</configuration>\n')
 
 
 def _sha(b):
@@ -96,7 +102,7 @@ class SyncthingKemHoSo(unittest.TestCase):
             if k.upper().startswith(('STHOME', 'STCONF', 'STDATA', 'STGUI')):
                 del os.environ[k]
         os.environ.update(LOCALAPPDATA=self.local, APPDATA=self.roaming, USERPROFILE=nha, HOME=nha, PROGRAMDATA=os.path.join(self.T, 'ProgramData'))
-        self.kd.KHOI_DONG = os.path.join(self.roaming, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Tram Bao Long Scrap.cmd')
+        self.kd.KHOI_DONG = os.path.join(self.roaming, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', os.path.basename(self.kd.KHOI_DONG))
         self.goc_cai = os.path.join(self.local, 'BanViec')                             # contracts/hang-so.md mục 4
         self.st_home = os.path.join(self.goc_cai, 'syncthing', 'cau-hinh')
         self.nap_lai()
@@ -190,7 +196,7 @@ class SyncthingKemBat(SyncthingKemHoSo):
     def cai_st(self, sk, cau_hinh=True):
         _viet(sk.ST_EXE, b'syncthing-gia')
         if cau_hinh:
-            _viet(os.path.join(sk.ST_HOME, 'config.xml'), CAU_HINH_GIA)
+            _viet(os.path.join(sk.ST_HOME, 'config.xml'), CAU_HINH_DUNG)
 
     def lan_bat(self, may):
         return [g for g in may.goi if g[0] == 'ngam']
@@ -285,7 +291,7 @@ class SyncthingKemBat(SyncthingKemHoSo):
         for ten, gia_tri in (('localAnnounceEnabled', 'false'), ('natEnabled', 'false'), ('relaysEnabled', 'true'), ('globalAnnounceEnabled', 'true'),
                              ('startBrowser', 'false'), ('autoUpgradeIntervalH', '0'), ('urAccepted', '-1'), ('crashReportingEnabled', 'false')):
             self.assertEqual(o.findtext(ten), gia_tri, ten)
-        self.assertEqual(goc.find('gui').findtext('address'), '127.0.0.1:8384')
+        self.assertEqual(goc.find('gui').findtext('address'), '127.0.0.1:18384')       # generate giả để 0.0.0.0: phải ép về 127.0.0.1, giữ cổng
         self.assertEqual(goc.find('gui').findtext('apikey'), 'khoa-gia')       # khoá của chính máy này giữ nguyên
         self.assertEqual(len(self.lan_bat(may)), 1)
 
@@ -613,3 +619,158 @@ class SyncthingKemKhoiDong(SyncthingKemHoSo):
         kd.cai_dat = lambda: None
         self.assertEqual(kd.main(), 2)
         self.assertEqual(goi, ['bat', 'doc'])
+
+
+# ---------------------------------------------------------------- review vòng 1 (review-b-v1.md): P1, P2, NÊN SỬA 1-3, 5, 6, 9
+class SyncthingKemSuaV1(SyncthingKemHoSo):
+    def cmt(self):
+        sk = self.sk()
+        return sk, self.nap('cai_mot_tep')
+
+    def doi(self, mo_dun, ten, gia_tri):
+        cu = getattr(mo_dun, ten)
+        setattr(mo_dun, ten, gia_tri)
+        self.addCleanup(setattr, mo_dun, ten, cu)
+        return cu
+
+    def thay_replace(self, duoi, loi):
+        """os.replace từ chối đúng một lần cho đích có tên duoi (tệp đang bị giữ)."""
+        that, lan = os.replace, []
+
+        def hong(a, b):
+            if os.path.basename(b) == duoi and not lan:
+                lan.append(b)
+                raise loi
+            return that(a, b)
+        self.doi(os, 'replace', hong)
+        return lan
+
+    def bat_ban_viec(self, may):
+        return [g for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']
+
+    def test_p1_dat_r4_hong_thi_khong_con_cau_hinh_mac_dinh_va_co_loi(self):
+        sk, cm = self.cmt()
+        lan = self.thay_replace('config.xml', PermissionError('tệp đang bị giữ'))
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)                                   # không nuốt lỗi: lời thường, mã của contracts mục 6
+        self.assertEqual((len(lan), len(may.loi)), (1, 1))
+        self.assertEqual(self.bat_ban_viec(may), [])
+        tep = os.path.join(sk.ST_HOME, 'config.xml')
+        self.assertFalse(os.path.exists(tep) or os.path.exists(tep + '.moi'))        # không để cấu hình mặc định nằm lại
+        may2 = self.may(sk)
+        sk.bat_neu_can(may2)                                                           # lần sau: sinh lại, đặt đủ R4 rồi mới bật
+        self.assertEqual(len([g for g in may2.goi if g[0] == 'cho']), 1)
+        self.assertEqual(len([g for g in may2.goi if g[0] == 'ngam']), 1)
+        o = ET.parse(tep).getroot().find('options')
+        self.assertEqual(([x.text for x in o.findall('listenAddress')], o.findtext('natEnabled')), ([RELAY], 'false'))
+
+    def test_p1_bat_neu_can_kiem_cau_hinh_truoc_khi_bat(self):
+        sk = self.sk()
+        _viet(sk.ST_EXE, b'syncthing-gia')
+        tep = os.path.join(sk.ST_HOME, 'config.xml')
+        sai = [CAU_HINH_GIA, '<configuration', CAU_HINH_DUNG.replace('127.0.0.1:8384', '0.0.0.0:8384'),
+               CAU_HINH_DUNG.replace('<localAnnounceEnabled>false', '<localAnnounceEnabled>true'),
+               CAU_HINH_DUNG.replace('<natEnabled>false', '<natEnabled>true'),
+               CAU_HINH_DUNG.replace('<listenAddress>' + RELAY, '<listenAddress>default'),
+               CAU_HINH_DUNG.replace('</listenAddress>', '</listenAddress><listenAddress>tcp://0.0.0.0:22000</listenAddress>'),
+               CAU_HINH_DUNG.replace('<autoUpgradeIntervalH>0', '<autoUpgradeIntervalH>12')]
+        for i, chu in enumerate(sai):
+            _viet(tep, chu)
+            may = self.may(sk)
+            sk.bat_neu_can(may)
+            self.assertEqual(may.goi, [], i)                                            # thiếu một điều R4 là không bật, không sửa
+            self.assertEqual(_doc(tep), chu.encode('utf-8'), i)
+        _viet(tep, CAU_HINH_DUNG)
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        self.assertEqual(len(may.goi), 1)
+
+    def ghi_lenh(self):
+        """subprocess giả của khoi_dong: ghi argv, trả rỗng. Thư mục hệ thống giả để bài chạy được trên mọi nền."""
+        import types
+        kd, goi, he = self.kd, [], os.path.join(self.T, 'Windows', 'System32')
+
+        class _Ghi:
+            DEVNULL = PIPE = None
+
+            @staticmethod
+            def run(argv, **k):
+                goi.append(list(argv))
+                return types.SimpleNamespace(stdout=b'', returncode=0)
+        self.doi(kd, 'subprocess', _Ghi)
+        self.doi(kd.lo_drive, 'thu_muc_he_thong', lambda: he)
+        return goi, os.path.join(he, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+
+    def test_p2_ban_da_cai_goi_powershell_bang_duong_day_du(self):
+        goi, ps = self.ghi_lenh()
+        self.kd.ban_da_cai()
+        self.assertEqual([g[0] for g in goi], [ps])
+
+    @unittest.skipUnless(os.name == 'nt', '_st_dang_chay chỉ hỏi Windows')
+    def test_p2_st_dang_chay_goi_powershell_bang_duong_day_du(self):
+        goi, ps = self.ghi_lenh()
+        self.kd._st_dang_chay()
+        self.assertEqual([g[0] for g in goi], [ps])
+
+    def test_nen1_bat_ban_viec_hong_thi_loi_thuong(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.chay_ngam = lambda *a, **k: (_ for _ in ()).throw(OSError('bị chặn'))
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertEqual(len(may.loi), 1)
+        self.assertIn('lối tắt Bàn Việc', may.loi[0])
+        self.assertTrue(os.path.isfile(os.path.join(sk.GOC_CAI, 'BanViec.exe')))
+
+    def test_nen2_khong_co_desktop_thi_bo_loi_tat(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.desktop = lambda: None
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual((may.tat, len(self.bat_ban_viec(may))), ([], 1))
+
+    def test_nen3b_chep_lech_byte_thi_ma_4_khong_de_moi(self):
+        import types
+        sk, cm = self.cmt()
+        self.doi(cm, 'shutil', types.SimpleNamespace(copyfile=lambda a, b: _viet(b, b'lech')))
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertFalse(os.path.exists(os.path.join(sk.GOC_CAI, 'BanViec.exe')))
+        self.assertEqual([p for p in _anh(sk.GOC_CAI) if p.endswith('.moi')], [])
+
+    def test_nen5_dich_bi_khoa_thi_bao_dong_ban_viec(self):
+        sk, cm = self.cmt()
+        self.thay_replace('BanViec.exe', PermissionError('đang chạy'))
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertIn('đóng bàn việc', may.loi[0].lower())
+
+    def test_nen6_nhat_ky_tren_giao_dien_khong_ten_syncthing(self):
+        import contextlib
+        kd = self.kd
+        sk = kd.syncthing_kem
+        kd.GOC = self.T
+        self.doi(sys, 'argv', ['BanViec.exe', '--nen'])
+        self.doi(kd, 'tiep_quan', lambda nen=False: False)
+        self.doi(kd.giao_dien, 'dang_chay', lambda cong: False)
+        self.doi(kd, 'doc_cau_hinh', lambda: None)
+        self.doi(kd, 'cai_dat', lambda: None)
+        for kq in ('da-bat', 'cau-hinh-sai'):
+            self.doi(sk, 'bat_neu_can', lambda *a, **k: kq)
+            ra = io.StringIO()
+            with contextlib.redirect_stdout(ra):
+                self.assertEqual(kd.main(), 2)
+            self.assertNotIn('syncthing', ra.getvalue().lower())
+            self.assertNotIn(kq, ra.getvalue())
+            with open(os.path.join(self.T, 'tram.log'), encoding='utf-8') as f:
+                self.assertIn(kq, f.read())                                             # mã máy chỉ vào tram.log
+        self.assertIn('đồng bộ', ra.getvalue())                                         # hỏng thì người dùng thấy lời thường
+
+    def test_nen9_chi_mo_rong_bien_khi_ghi_localappdata(self):
+        kd = self.kd
+        self.ghi_lenh()
+        os.environ['X'] = 'khac'
+        d = os.path.join(self.T, 'a$X')
+        _viet(os.path.join(d, 'BanViec.exe'), b'x')
+        _viet(os.path.join(d, 'tram.json'), '{}')
+        _viet(kd.KHOI_DONG, '@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (d, os.path.join(d, 'BanViec.exe')))
+        self.assertEqual(kd.ban_da_cai(), [(os.path.join(d, 'BanViec.exe'), [])])     # máy cài kiểu cũ: đường có $ đọc nguyên
