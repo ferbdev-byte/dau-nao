@@ -44,7 +44,7 @@ Sổ giữ cả chữ đọc được trong từng tài liệu (để tìm), k�
 |---|---|---|---|
 | Mã trong `_DAU-NAO` (`van-phong`, `tram`, `tests`, `docs`, `cong-cu`, `.git`, `.claude`, `.github`...) | 4.663 | 64 MB | `git clone` từ GitHub. Đã soát (`git status --ignored`): không tệp nào ngoài git ngoài các loại kê ở đây, không sửa đổi chưa lưu, không commit nào chưa đẩy lên GitHub, không stash |
 | `_DAU-NAO\app\ocr-vi` (bộ đọc chữ tiếng Việt) | 27.403 | 1,06 GB | Dựng lại môi trường (bước 1); không có thì máy dùng bộ đọc cũ (PaddleOCR) |
-| `_DAU-NAO\app\build`, gói `BanViec-Bao-Long-Scrap.zip`, `may-chu.txt` | 51 | 106 MB | `python cong-cu\phat-hanh.py` (bước 10). `may-chu.txt` là mã thiết bị Syncthing của máy chủ, ghi tay trước khi phát hành |
+| `_DAU-NAO\app\build`, tệp cài `Cai-Ban-Viec.exe` (kèm sổ `Cai-Ban-Viec.json`), Syncthing đi kèm `app\syncthing`, gói zip cũ nếu còn, `may-chu.txt` | 51 | 106 MB | `python cong-cu\phat-hanh.py` (bước 10). `may-chu.txt` là mã thiết bị Syncthing của máy chủ, ghi tay trước khi phát hành |
 | `Chung\Claude\tram` (Bàn Việc phát cho các bàn) | 2 | 12 MB | `python cong-cu\phat-hanh.py`. Đã so: `Tram.exe` trùng mã băm với `app\build\BanViec.exe` (bản 62) |
 | `Chung\Claude\cong-cu` (rclone phát cho các bàn) | 2 | 86 MB | `python cong-cu\phat-hanh.py` chép rclone của máy host. Đã so: trùng mã băm với rclone winget cài |
 | `Nhan-vien\<bàn>\_hop-thu\cap-nhat` | 6 | 36 MB | Gói cập nhật đang chờ (bàn Cuong: bản 62; Admin, Thanhduy: bản cũ hơn). Máy chủ tự đặt lại cho bàn nào còn chạy bản cũ |
