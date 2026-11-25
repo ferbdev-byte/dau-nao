@@ -1853,6 +1853,34 @@ class LoDriveLoiTatLap(_NenLoDrive):
         self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')               # kiem() chụp cả cây ổ giả trước/sau: không đổi
         self.assertEqual(self.doc(), lam)
 
+    def test_ca_31_kiem_desktop_trong_drive_co_han_khi_o_treo(self):
+        """review-a-v2 NÊN SỬA 1: phép kiểm "tệp Desktop có nằm trong ổ Drive không" hỏi ổ, nên cũng có hạn HAN_GOC (ổ treo không làm
+        treo lượt kiểm); chưa kiểm xong thì không gỡ gì."""
+        o2 = os.path.join(self.goc, 'G2')
+        os.makedirs(o2)
+        self.ld = self.tao(han_goc=0.05)
+        lam = self.ban_theo_ma()
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual((self.tt()['buoc'], self.doc()), ('san-sang', lam))
+        self.may.goc = [self.o, o2]
+        self.lap('1_DangLam')
+        su = threading.Event()
+        self.addCleanup(su.set)
+        that = os.path.realpath
+
+        def rp(p, *a, **k):
+            if os.fspath(p).startswith(o2):
+                su.wait(3)
+            return that(p, *a, **k)
+        with mock.patch('os.path.realpath', rp):
+            t0 = time.monotonic()
+            t = self.kiem()
+            lau = time.monotonic() - t0
+        su.set()
+        self.assertEqual(t['buoc'], 'loi-tat-lap')
+        self.assertLess(lau, 2)
+        self.assertEqual(self.doc(), lam)                                 # chưa kiểm xong vùng Drive: tệp Desktop để nguyên
+
     def test_ca_32_trong_luc_luot_chay_van_ke_ma(self):
         """Codex 5: bấm Thử lại khi đang loi-tat-lap, dò lặp treo: bản tin tự kiểm giữa lượt vẫn có mã."""
         self.ld = self.tao(han_goc=0.05)
