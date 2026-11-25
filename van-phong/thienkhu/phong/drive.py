@@ -828,10 +828,11 @@ class TaiLieuDrive(Phong):
             ma_chung = ma_chung or ma
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
             tron = tron and ma == 0 and ds is not None
-            if ds is None and chup is not None:
-                # liệt kê hỏng sau lệnh chép: tệp ở kho vừa đổi trong lượt này có thể là file khác cùng tên trên Drive, nên mã cũ trỏ tới nó ra
-                # khỏi bảng mã và giu_ma (dán link mã đó thì lấy lại từ Drive như mã chưa có, không giao bản ở kho); tệp không đổi thì mã giữ như cũ
-                doi = {p for p, s in self._chup_kho(ng).items() if chup.get(p) != s}
+            if ma == 0 and ds is None and chup is not None:
+                # chép xong mà liệt kê hỏng: tệp ở kho vừa đổi hay mất trong lượt này có thể là file khác cùng tên trên Drive, nên mã cũ trỏ tới nó
+                # ra khỏi bảng mã và giu_ma (dán link mã đó thì lấy lại từ Drive như mã chưa có, không giao bản ở kho); tệp không đổi thì mã giữ như cũ
+                sau = self._chup_kho(ng)
+                doi = {p for p in set(chup) | set(sau) if chup.get(p) != sau.get(p)}
                 bo_ma = {k for k, v in ban.items() if self._trong(ng, v) and '/'.join(map(_so_ten, v[1].split('/'))) in doi}
                 ban = {k: v for k, v in ban.items() if k not in bo_ma}
                 pv = self._pv(ng)
