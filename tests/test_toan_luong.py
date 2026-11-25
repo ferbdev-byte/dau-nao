@@ -46,7 +46,7 @@ def goi_dien_tap(tc, thu_muc, ten):
     ra.flush()
     tc.assertEqual(dict(os.environ), env)
     tc.assertEqual(os.getcwd(), cwd)
-    tc.assertNotIn('drive_gia', sys.modules)
+    tc.assertEqual([m for m in sys.modules if m.startswith('drive_gia')], [])     # công cụ nạp cửa theo đường dẫn tệp, không vào sys.modules
     return ma, ra.buffer.getvalue().decode('utf-8', 'replace')
 
 
@@ -54,6 +54,9 @@ class ToanLuongDriveGia(unittest.TestCase):
     def setUp(self):
         cu = [getattr(tai_lieu, x) for x in QUYEN]
         self.addCleanup(lambda: [setattr(tai_lieu, x, f) for x, f in zip(QUYEN, cu)])
+        popen = subprocess.Popen
+        subprocess.Popen = _cam_tien_trinh                    # cả bài, không chỉ lúc gọi công cụ: chỉ mục, báo cáo, hỏi đáp cũng không mở tiến trình
+        self.addCleanup(setattr, subprocess, 'Popen', popen)
         for x in QUYEN:                                       # sau công cụ: chỉ mục, báo cáo, hỏi đáp với tư cách người điều hành
             setattr(tai_lieu, x, None)
 
