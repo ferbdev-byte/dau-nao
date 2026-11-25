@@ -709,7 +709,7 @@ def tiep_quan(nen=False):
         dich, pid_ds = ds[0]
         if _bam(dich) != _bam_toi():
             for pid in pid_ds:
-                subprocess.run(['taskkill', '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
+                subprocess.run([os.path.join(lo_drive.thu_muc_he_thong(), 'taskkill.exe'), '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
             for _ in range(40):                 # bản cũ vừa dừng, Windows nhả file chậm vài giây
                 try:
                     shutil.copyfile(sys.executable, dich + '.moi')
@@ -767,7 +767,7 @@ def cap_nhat(p, nen=True):
         # BanViec.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
         moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
         moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Bàn Việc
+        subprocess.Popen([os.path.join(lo_drive.thu_muc_he_thong(), 'cmd.exe'), '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Bàn Việc
     except OSError as e:
         print('Không cập nhật được Bàn Việc: %s' % e)
         return False
