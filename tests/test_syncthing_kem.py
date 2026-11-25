@@ -1,0 +1,614 @@
+# -*- coding: utf-8 -*-
+"""Cài Bàn Việc bằng một tệp, phần trên máy nhân sự (specs 020-b12-mot-tep-cai, nhóm B): Syncthing đi kèm (tram/syncthing_kem.py),
+tệp cài (tram/cai_mot_tep.py) và sáu chỗ sửa của tram/khoi_dong.py.
+
+Mọi việc đụng máy đi qua một máy giả (lớp con của syncthing_kem.May) ghi lại lời gọi: không chạy syncthing.exe hay BanViec.exe thật, không tạo
+lối tắt thật trên Desktop thật. Mỗi bài đặt LOCALAPPDATA, APPDATA, USERPROFILE, PROGRAMDATA vào một thư mục tạm riêng rồi mới nạp lại mô-đun,
+vì chỗ cài (GOC_CAI, ST_HOME, CAI_TAM) tính lúc nạp. Hàng gói giả dựng theo đúng chuỗi của contracts/hang-so.md mục 3, không nhập mã nhóm A.
+Bài chỉ chạy được trên Windows thật (lối tắt thật, đọc lại đường có biến %LOCALAPPDATA%) đánh dấu skipUnless(os.name == 'nt').
+"""
+import importlib
+import xml.etree.ElementTree as ET
+
+from khung import *  # noqa: F401,F403  (kho tạm, các mô-đun Bàn Việc đã nạp)
+
+BAN_GHIM = '2.1.7'                       # contracts/hang-so.md mục 1, 3
+RELAY = 'dynamic+https://relays.syncthing.net/endpoint'
+AN, TACH, NHOM = 0x08000000, 0x00000008, 0x00000200   # CREATE_NO_WINDOW, DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
+SAU_TEN = ('BanViec.exe', 'syncthing.exe', 'may-chu.txt', 'LICENSE-syncthing.txt', 'NGUON-syncthing.txt', 'ghim.json')
+CAU_HINH_GIA = ('<configuration version="51">\n <device id="AAAAAAA" name="may-gia"></device>\n'
+                ' <gui enabled="true" tls="false"><address>127.0.0.1:8384</address><apikey>khoa-gia</apikey><theme>default</theme></gui>\n'
+                ' <options><listenAddress>default</listenAddress><globalAnnounceEnabled>true</globalAnnounceEnabled>'
+                '<localAnnounceEnabled>true</localAnnounceEnabled><relaysEnabled>true</relaysEnabled><natEnabled>true</natEnabled>'
+                '<urAccepted>0</urAccepted><startBrowser>true</startBrowser><autoUpgradeIntervalH>12</autoUpgradeIntervalH>'
+                '<crashReportingEnabled>true</crashReportingEnabled></options>\n</configuration>\n')
+
+
+def _sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def _viet(p, chu):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'wb') as f:
+        f.write(chu if isinstance(chu, bytes) else chu.encode('utf-8'))
+
+
+def _doc(p):
+    with open(p, 'rb') as f:
+        return f.read()
+
+
+def _anh(goc):
+    """Ảnh của một cây thư mục: {đường: byte}."""
+    ra = {}
+    for d, _ds, ts in os.walk(goc):
+        for t in ts:
+            ra[os.path.join(d, t)] = _doc(os.path.join(d, t))
+    return ra
+
+
+def _cau_hinh(p, cong):
+    _viet(p, '<configuration><gui tls="false"><address>127.0.0.1:%d</address><apikey>k</apikey></gui></configuration>' % cong)
+
+
+def _cong_dong():
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    cong = s.getsockname()[1]
+    s.close()
+    return cong
+
+
+class SyncthingKemHoSo(unittest.TestCase):
+    """Hồ sơ người dùng giả cho mỗi bài: biến môi trường trỏ vào thư mục tạm, mô-đun nạp lại theo chỗ mới, máy giả ghi lời gọi. Không có bài riêng."""
+
+    def setUp(self):
+        import khoi_dong
+        self.kd = khoi_dong
+        self.T = tempfile.mkdtemp(prefix='st-kem-', dir=TMP)
+        self.addCleanup(shutil.rmtree, self.T, True)
+        cu_env, cu_kd = dict(os.environ), (khoi_dong.KHOI_DONG, khoi_dong.GOC, khoi_dong.CAU_HINH)
+
+        def tra():
+            os.environ.clear()
+            os.environ.update(cu_env)
+            khoi_dong.KHOI_DONG, khoi_dong.GOC, khoi_dong.CAU_HINH = cu_kd
+            self.nap_lai()                                  # chỗ cài trở về theo hồ sơ của khung
+        self.addCleanup(tra)
+        self.ho_so(os.path.join(self.T, 'nha'))
+
+    @staticmethod
+    def nap_lai():
+        for ten in ('syncthing_kem', 'cai_mot_tep'):
+            if ten in sys.modules:
+                importlib.reload(sys.modules[ten])
+            elif importlib.util.find_spec(ten):
+                importlib.import_module(ten)
+
+    def ho_so(self, nha):
+        self.nha = nha
+        self.local = os.path.join(nha, 'AppData', 'Local')
+        self.roaming = os.path.join(nha, 'AppData', 'Roaming')
+        self.desk = os.path.join(nha, 'Desktop')
+        os.makedirs(self.desk, exist_ok=True)
+        for k in list(os.environ):
+            if k.upper().startswith(('STHOME', 'STCONF', 'STDATA', 'STGUI')):
+                del os.environ[k]
+        os.environ.update(LOCALAPPDATA=self.local, APPDATA=self.roaming, USERPROFILE=nha, HOME=nha, PROGRAMDATA=os.path.join(self.T, 'ProgramData'))
+        self.kd.KHOI_DONG = os.path.join(self.roaming, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Tram Bao Long Scrap.cmd')
+        self.goc_cai = os.path.join(self.local, 'BanViec')                             # contracts/hang-so.md mục 4
+        self.st_home = os.path.join(self.goc_cai, 'syncthing', 'cau-hinh')
+        self.nap_lai()
+
+    def nap(self, ten):
+        self.assertIsNotNone(importlib.util.find_spec(ten), 'chưa có tram/%s.py' % ten)
+        return importlib.import_module(ten)
+
+    def sk(self):
+        sk = self.nap('syncthing_kem')
+        self.assertEqual((sk.GOC_CAI, sk.ST_HOME), (self.goc_cai, self.st_home))
+        return sk
+
+    def may(self, sk):
+        desk = self.desk
+
+        class MayGia(sk.May):
+            def __init__(s):
+                s.may_chu, s.dang, s.da_cai, s.cong, s.goi, s.loi, s.tat, s.hoi_cong = False, [], [], False, [], [], [], []
+
+            def la_may_chu(s):
+                return s.may_chu
+
+            def syncthing_dang_chay(s):
+                return list(s.dang)
+
+            def ban_viec_da_cai(s):
+                return list(s.da_cai)
+
+            def chay_ngam(s, argv, cwd, env, co):
+                s.goi.append(('ngam', list(argv), cwd, dict(env), co))
+                if os.path.basename(argv[0]).lower() == 'syncthing.exe':
+                    s.dang.append((99, argv[0]))
+
+            def chay_cho(s, argv, env, het_gio):
+                s.goi.append(('cho', list(argv), None, dict(env), het_gio))
+                if argv[1:2] == ['generate']:
+                    _viet(os.path.join(argv[2].split('=', 1)[1], 'config.xml'), CAU_HINH_GIA)
+                return 0
+
+            def bao(s, chu):
+                s.loi.append(chu)
+
+            def desktop(s):
+                return desk
+
+            def viet_loi_tat(s, p, dich):
+                s.tat.append((p, dich))
+                _viet(p, dich)
+
+            def cong_tra_loi(s, cong):
+                s.hoi_cong.append(cong)
+                return s.cong
+
+            def ping(s):
+                return True
+
+            def ngu(s, giay):
+                pass
+        return MayGia()
+
+    def goi(self, sua=None, ban_viec=b'ban-viec-gia', st=b'syncthing-gia'):
+        """Hàng gói giả đúng sáu tên của contracts mục 3. sua(ghim) đổi ghim.json trước khi ghi."""
+        g = os.path.join(self.T, 'goi')
+        _viet(os.path.join(g, 'BanViec.exe'), ban_viec)
+        _viet(os.path.join(g, 'syncthing.exe'), st)
+        _viet(os.path.join(g, 'may-chu.txt'), 'AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE-FFFFFFF-GGGGGGG-HHHHHHH')
+        _viet(os.path.join(g, 'LICENSE-syncthing.txt'), 'Mozilla Public License Version 2.0\n')
+        _viet(os.path.join(g, 'NGUON-syncthing.txt'), 'Syncthing 2.1.7, MPL-2.0, https://github.com/syncthing/syncthing/releases/tag/v2.1.7\n')
+        ghim = {'v': 1, 'syncthing_ban': BAN_GHIM, 'syncthing_sha256': _sha(st), 'ban_viec_sha256': _sha(ban_viec), 'phien_ban': 67}
+        if sua:
+            ghim = sua(ghim)
+        _viet(os.path.join(g, 'ghim.json'), ghim if isinstance(ghim, (str, bytes)) else json.dumps(ghim))
+        return g
+
+
+# ---------------------------------------------------------------- cổng T001-B: hai mô-đun mới có, st_tep biết cấu hình đi kèm
+class SyncthingKemCong(SyncthingKemHoSo):
+    def test_co_hai_mo_dun_moi(self):
+        self.assertIsNotNone(importlib.util.find_spec('syncthing_kem'), 'chưa có tram/syncthing_kem.py')
+        self.assertIsNotNone(importlib.util.find_spec('cai_mot_tep'), 'chưa có tram/cai_mot_tep.py')
+
+    def test_st_tep_them_cau_hinh_di_kem_o_cuoi(self):
+        tep = self.kd.st_tep()
+        self.assertEqual(tep[0], os.path.join(self.local, 'Syncthing', 'config.xml'))       # chỗ cài kiểu thường vẫn xét trước (máy đang dùng không đổi)
+        self.assertEqual(tep[-1], os.path.join(self.st_home, 'config.xml'))
+
+
+# ---------------------------------------------------------------- T005: bật Syncthing đi kèm
+class SyncthingKemBat(SyncthingKemHoSo):
+    def cai_st(self, sk, cau_hinh=True):
+        _viet(sk.ST_EXE, b'syncthing-gia')
+        if cau_hinh:
+            _viet(os.path.join(sk.ST_HOME, 'config.xml'), CAU_HINH_GIA)
+
+    def lan_bat(self, may):
+        return [g for g in may.goi if g[0] == 'ngam']
+
+    def test_cho_cai_dung_hop_dong(self):
+        sk = self.sk()
+        self.assertEqual((sk.ST_DIR, sk.ST_EXE, sk.CAI_TAM, sk.TEN_LOI_TAT),
+                         (os.path.join(self.goc_cai, 'syncthing'), os.path.join(self.goc_cai, 'syncthing', 'syncthing.exe'),
+                          os.path.join(self.goc_cai, 'cai-tam'), 'Bàn Việc.lnk'))
+        self.assertTrue(sk.la_goc_cai(self.goc_cai) and sk.la_goc_cai(self.goc_cai + os.sep))
+        self.assertFalse(sk.la_goc_cai(os.path.join(self.T, 'BanViec')) or sk.la_goc_cai(''))
+
+    def test_fr005_lenh_co_va_moi_truong(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        os.environ.update(STGUIADDRESS='0.0.0.0:8384', STHOMEDIR=os.path.join(self.T, 'la'), STNOUPGRADE='')
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        bat = self.lan_bat(may)
+        self.assertEqual(len(bat), 1)
+        _l, argv, cwd, env, co = bat[0]
+        self.assertEqual(argv, [sk.ST_EXE, 'serve', '--home=' + sk.ST_HOME, '--no-browser', '--no-console', '--no-upgrade'])
+        self.assertEqual(co, AN | NHOM)                      # không DETACHED_PROCESS (R20)
+        self.assertEqual((env.get('STNOUPGRADE'), env.get('STNODEFAULTFOLDER')), ('1', '1'))
+        self.assertFalse([k for k in env if k.upper().startswith(('STHOME', 'STCONF', 'STDATA', 'STGUI'))])
+
+    def test_chua_cai_thi_khong_lam_gi(self):
+        sk = self.sk()
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        self.assertEqual(may.goi, [])
+
+    def test_fr006_khong_bat_tren_may_chu(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        may = self.may(sk)
+        may.may_chu = True
+        sk.bat_neu_can(may)
+        self.assertEqual(may.goi, [])
+
+    def test_fr006_dang_co_syncthing_chay_thi_khong_bat(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        may = self.may(sk)
+        may.dang = [(4321, os.path.join(self.T, 'Khac', 'syncthing.exe'))]
+        sk.bat_neu_can(may)
+        self.assertEqual(self.lan_bat(may), [])
+
+    def test_fr006_khong_bat_hai_lan(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        sk.bat_neu_can(may)
+        self.assertEqual(len(self.lan_bat(may)), 1)
+
+    def test_r7_khong_thay_tien_trinh_ma_co_cau_hinh_khac_thi_khong_bat(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        _viet(os.path.join(self.local, 'Syncthing', 'config.xml'), CAU_HINH_GIA)
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        self.assertEqual(may.goi, [])
+
+    def test_r7_khong_thay_tien_trinh_khong_cau_hinh_khac_thi_bat_mot_lan(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        self.assertEqual(len(self.lan_bat(may)), 1)
+
+    def test_a1_cong_giao_dien_tra_loi_thi_khong_bat(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        may = self.may(sk)
+        may.cong = True
+        sk.bat_neu_can(may)
+        self.assertEqual((may.hoi_cong, self.lan_bat(may)), ([8384], []))
+
+    def test_fr007_an2_an7_cau_hinh_sinh_ra(self):
+        sk = self.sk()
+        self.cai_st(sk, cau_hinh=False)
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        sinh = [g for g in may.goi if g[0] == 'cho']
+        self.assertEqual(len(sinh), 1)
+        self.assertEqual(sinh[0][1], [sk.ST_EXE, 'generate', '--home=' + sk.ST_HOME])
+        self.assertEqual(sinh[0][3].get('STNOUPGRADE'), '1')
+        goc = ET.parse(os.path.join(sk.ST_HOME, 'config.xml')).getroot()
+        o = goc.find('options')
+        self.assertEqual([x.text for x in o.findall('listenAddress')], [RELAY])
+        for ten, gia_tri in (('localAnnounceEnabled', 'false'), ('natEnabled', 'false'), ('relaysEnabled', 'true'), ('globalAnnounceEnabled', 'true'),
+                             ('startBrowser', 'false'), ('autoUpgradeIntervalH', '0'), ('urAccepted', '-1'), ('crashReportingEnabled', 'false')):
+            self.assertEqual(o.findtext(ten), gia_tri, ten)
+        self.assertEqual(goc.find('gui').findtext('address'), '127.0.0.1:8384')
+        self.assertEqual(goc.find('gui').findtext('apikey'), 'khoa-gia')       # khoá của chính máy này giữ nguyên
+        self.assertEqual(len(self.lan_bat(may)), 1)
+
+    def test_da_co_cau_hinh_thi_khong_sua(self):
+        sk = self.sk()
+        self.cai_st(sk)
+        truoc = _doc(os.path.join(sk.ST_HOME, 'config.xml'))
+        may = self.may(sk)
+        sk.bat_neu_can(may)
+        self.assertEqual(_doc(os.path.join(sk.ST_HOME, 'config.xml')), truoc)
+        self.assertEqual([g for g in may.goi if g[0] == 'cho'], [])
+
+    def test_fr008_an3_khong_lenh_quyen_may(self):
+        cam = {'sc', 'sc.exe', 'netsh', 'netsh.exe', 'runas', 'runas.exe', 'reg', 'reg.exe', 'schtasks', 'schtasks.exe'}
+        for ten in ('syncthing_kem.py', 'cai_mot_tep.py'):
+            p = os.path.join(GOC, 'tram', ten)
+            self.assertTrue(os.path.isfile(p), ten)
+            with open(p, encoding='utf-8') as f:
+                cay = ast.parse(f.read())
+            chu = [n.value for n in ast.walk(cay) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+            self.assertFalse([c for c in chu if c.strip().lower() in cam], ten)
+            self.assertFalse([c for c in chu if 'HKLM' in c or 'HKEY_LOCAL_MACHINE' in c or 'Program Files' in c], ten)
+
+
+# ---------------------------------------------------------------- T006: tệp cài
+class CaiMotTep(SyncthingKemHoSo):
+    def cmt(self):
+        sk = self.sk()
+        return sk, self.nap('cai_mot_tep')
+
+    def bat_ban_viec(self, may):
+        return [g for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']
+
+    def test_may_moi_chua_co_syncthing(self):
+        sk, cm = self.cmt()
+        os.environ.update(_MEIPASS2=os.path.join(self.T, '_MEI1'), _PYI_APPLICATION_HOME_DIR='x')
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        exe = os.path.join(sk.GOC_CAI, 'BanViec.exe')
+        self.assertEqual(_doc(exe), b'ban-viec-gia')
+        self.assertTrue(os.path.isfile(os.path.join(sk.GOC_CAI, 'may-chu.txt')))
+        self.assertEqual(_doc(sk.ST_EXE), b'syncthing-gia')
+        self.assertEqual(_doc(os.path.join(sk.ST_DIR, 'LICENSE-syncthing.txt')), _doc(os.path.join(self.T, 'goi', 'LICENSE-syncthing.txt')))   # C2
+        self.assertIn('MPL-2.0', _doc(os.path.join(sk.ST_DIR, 'NGUON-syncthing.txt')).decode('utf-8'))
+        self.assertTrue(os.path.isfile(os.path.join(sk.ST_HOME, 'config.xml')))
+        self.assertFalse(os.path.exists(os.path.join(sk.GOC_CAI, 'tram.json')))
+        self.assertEqual(may.tat, [(os.path.join(self.desk, 'Bàn Việc.lnk'), exe)])
+        bat = self.bat_ban_viec(may)
+        self.assertEqual(len(bat), 1)
+        _l, argv, cwd, env, co = bat[0]
+        self.assertEqual((argv, cwd, co), ([exe], sk.GOC_CAI, AN | TACH))
+        self.assertFalse([k for k in env if k.upper().startswith(('_MEI', '_PYI'))])        # FR-019
+        self.assertEqual(env.get('PYINSTALLER_RESET_ENVIRONMENT'), '1')
+        self.assertEqual([g for g in may.goi if g[0] == 'ngam' and 'syncthing' in g[1][0].lower()], [])   # BanViec.exe tự bật Syncthing
+
+    def test_n5_co_syncthing_dang_chay_thi_khong_cai_syncthing(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.dang = [(77, os.path.join(self.T, 'Programs', 'Syncthing', 'syncthing.exe'))]
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertFalse(os.path.exists(sk.ST_EXE))
+        self.assertEqual([g for g in may.goi if g[0] == 'cho'], [])          # không generate
+        self.assertEqual(len(self.bat_ban_viec(may)), 1)
+
+    def test_n5_co_cau_hinh_syncthing_khac_thi_khong_cai_syncthing(self):
+        sk, cm = self.cmt()
+        _viet(os.path.join(self.local, 'Syncthing', 'config.xml'), CAU_HINH_GIA)
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertFalse(os.path.exists(sk.ST_EXE) or os.path.exists(sk.ST_HOME))
+        self.assertEqual([g for g in may.goi if g[0] == 'cho'], [])
+
+    def test_us2_ban_viec_cai_san_chi_chep_vao_cai_tam(self):
+        sk, cm = self.cmt()
+        cu = os.path.join(self.T, 'BaoLong')
+        _viet(os.path.join(cu, 'BanViec.exe'), b'ban-cu')
+        _viet(os.path.join(cu, 'tram.json'), '{"thu_muc": "x"}')
+        _viet(os.path.join(cu, 'lam', '_hop-thu', 'mat-khau', 'mk.json'), '{"bam": "gia"}')
+        truoc = _anh(cu)
+        may = self.may(sk)
+        may.da_cai = [(os.path.join(cu, 'BanViec.exe'), [12])]
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(_anh(cu), truoc)                                                # tram.json, mật khẩu nguyên byte
+        tam = os.path.join(sk.CAI_TAM, 'BanViec.exe')
+        self.assertEqual(_doc(tam), b'ban-viec-gia')
+        self.assertEqual(sorted(_anh(sk.GOC_CAI)), [tam])                                # chỉ chép vào CAI_TAM
+        self.assertEqual((may.tat, os.listdir(self.desk)), ([], []))
+        bat = self.bat_ban_viec(may)
+        self.assertEqual([(g[1], g[2]) for g in bat], [([tam], sk.CAI_TAM)])
+        self.assertEqual([g for g in may.goi if g[0] == 'cho'], [])
+
+    def test_fr017_chay_lai_khong_them_loi_tat(self):
+        sk, cm = self.cmt()
+        may, g = self.may(sk), self.goi()
+        self.assertEqual(cm.cai(may, g), 0)
+        self.assertEqual(cm.cai(may, g), 0)
+        self.assertEqual(len(may.tat), 1)
+        self.assertEqual(os.listdir(self.desk), ['Bàn Việc.lnk'])
+
+    def test_loi_tat_co_san_tro_cho_khac_de_nguyen(self):
+        sk, cm = self.cmt()
+        _viet(os.path.join(self.desk, 'Bàn Việc.lnk'), 'cu')
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual((may.tat, _doc(os.path.join(self.desk, 'Bàn Việc.lnk'))), ([], b'cu'))
+
+    def test_chk022_dich_dung_ma_thi_khong_chep_lai(self):
+        sk, cm = self.cmt()
+        _viet(sk.ST_EXE, b'syncthing-gia')
+        os.utime(sk.ST_EXE, (1_000_000, 1_000_000))
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(os.path.getmtime(sk.ST_EXE), 1_000_000)
+        self.assertFalse(os.path.exists(sk.ST_EXE + '.moi'))
+
+    def test_ma_2_may_chu_khong_ghi_gi(self):
+        sk, cm = self.cmt()
+        g = self.goi()
+        truoc = _anh(self.T)
+        may = self.may(sk)
+        may.may_chu = True
+        self.assertEqual(cm.cai(may, g), 2)
+        self.assertEqual(_anh(self.T), truoc)
+        self.assertFalse(os.path.exists(sk.GOC_CAI))
+        self.assertEqual((len(may.loi), may.goi), (1, []))
+        self.assertIn('máy chủ', may.loi[0])
+
+    def test_ma_3_hang_goi_hong_khong_ghi_gi(self):
+        sk, cm = self.cmt()
+        hong = (lambda g: dict(g, v=2), lambda g: dict(g, v=True), lambda g: dict(g, syncthing_ban='2.1.8'), lambda g: dict(g, phien_ban=0),
+                lambda g: dict(g, phien_ban=True), lambda g: dict(g, phien_ban='67'), lambda g: dict(g, syncthing_sha256=g['syncthing_sha256'].upper()),
+                lambda g: dict(g, ban_viec_sha256=g['ban_viec_sha256'][:63]), lambda g: {k: v for k, v in g.items() if k != 'phien_ban'},
+                lambda g: dict(g, ban_viec_sha256=_sha(b'khac')), lambda g: dict(g, syncthing_sha256=_sha(b'khac')), lambda g: [g], lambda g: '{khong phai json')
+        for i, sua in enumerate(hong):
+            g = self.goi(sua)
+            truoc = _anh(self.T)
+            may = self.may(sk)
+            self.assertEqual(cm.cai(may, g), 3, i)
+            self.assertEqual((_anh(self.T), may.goi, len(may.loi)), (truoc, [], 1), i)
+        for ten in SAU_TEN:                                                                # thiếu một tệp
+            g = self.goi()
+            os.remove(os.path.join(g, ten))
+            may = self.may(sk)
+            self.assertEqual(cm.cai(may, g), 3, ten)
+            self.assertFalse(os.path.exists(sk.GOC_CAI), ten)
+
+    def test_u11_thu_tu_kiem(self):
+        sk, cm = self.cmt()
+        g = self.goi(lambda x: dict(x, v=2))
+        may = self.may(sk)
+        may.may_chu = True
+        self.assertEqual(cm.cai(may, g), 2)                                              # máy chủ trước hàng gói
+        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'cu')
+        self.assertEqual(cm.cai(self.may(sk), g), 3)
+        self.assertTrue(os.path.isfile(os.path.join(sk.CAI_TAM, 'BanViec.exe')))       # hàng gói hỏng thì chưa dọn CAI_TAM
+        self.assertEqual(cm.cai(self.may(sk), self.goi()), 0)
+        self.assertFalse(os.path.exists(os.path.join(sk.CAI_TAM, 'BanViec.exe')))       # hàng gói đúng thì dọn
+
+    def test_chk022_cai_tam_co_tram_json_thi_ma_4_khong_dung_gi(self):
+        sk, cm = self.cmt()
+        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-tu-cai')
+        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe.moi'), b'do')
+        _viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{}')
+        truoc = _anh(self.T)
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertEqual((_anh(self.T), may.goi, len(may.loi)), (truoc, [], 1))
+
+    def test_don_cai_tam_chi_hai_tep(self):
+        sk, cm = self.cmt()
+        for t in ('BanViec.exe', 'BanViec.exe.moi', 'khac.txt'):
+            _viet(os.path.join(sk.CAI_TAM, t), b'cu')
+        self.assertEqual(cm.cai(self.may(sk), self.goi()), 0)
+        self.assertEqual(os.listdir(sk.CAI_TAM), ['khac.txt'])
+
+    def test_ma_4_ghi_khong_duoc(self):
+        sk, cm = self.cmt()
+        _viet(sk.GOC_CAI, b'mot tep chan cho thu muc')                                 # GOC_CAI là tệp: không tạo được thư mục
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertEqual((self.bat_ban_viec(may), len(may.loi)), ([], 1))
+        self.assertEqual(_doc(sk.GOC_CAI), b'mot tep chan cho thu muc')
+
+    def test_c6_fr008_chi_ghi_duoi_localappdata_va_desktop(self):
+        sk, cm = self.cmt()
+        g = self.goi()
+        truoc = set(_anh(self.T))
+        self.assertEqual(cm.cai(self.may(sk), g), 0)
+        moi = set(_anh(self.T)) - truoc
+        self.assertTrue(moi)
+        self.assertFalse([p for p in moi if not (p.startswith(self.local + os.sep) or p.startswith(self.desk + os.sep))])
+
+    @unittest.skipUnless(os.name == 'nt', 'lối tắt thật cần COM của Windows')
+    def test_loi_tat_that_tro_dung_ban_viec(self):
+        sk = self.sk()
+        p = os.path.join(self.T, 'that', 'Bàn Việc.lnk')
+        os.makedirs(os.path.dirname(p))
+        dich = os.path.join(self.goc_cai, 'BanViec.exe')
+        _viet(dich, b'x')
+        may = sk.May()
+        may.viet_loi_tat(p, dich)
+        self.assertEqual(os.path.normcase(may.doc_loi_tat(p)), os.path.normcase(dich))
+
+
+# ---------------------------------------------------------------- T007: sáu chỗ của khoi_dong.py
+class _MaySyncthingGia(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.server.hit.append(self.path)
+        self.send_response(self.server.ma)
+        self.end_headers()
+        self.wfile.write(b'{"ping": "pong"}')
+
+    def log_message(self, *a):
+        pass
+
+
+class SyncthingKemKhoiDong(SyncthingKemHoSo):
+    def may_http(self, ma):
+        s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _MaySyncthingGia)
+        s.ma, s.hit = ma, []
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (s.shutdown(), s.server_close()))
+        return s
+
+    def test_fr011_st_may_nay_loi_noi_thi_thu_cau_hinh_ke(self):
+        s = self.may_http(200)
+        _cau_hinh(os.path.join(self.local, 'Syncthing', 'config.xml'), _cong_dong())     # bản thường đã tắt: nối không được
+        _cau_hinh(os.path.join(self.st_home, 'config.xml'), s.server_address[1])
+        self.assertEqual(self.kd.st_may_nay('/rest/system/ping'), {'ping': 'pong'})
+        self.assertEqual(s.hit, ['/rest/system/ping'])
+
+    def test_fr011_st_may_nay_http_error_khong_thu_tiep(self):
+        a, b = self.may_http(403), self.may_http(200)
+        _cau_hinh(os.path.join(self.local, 'Syncthing', 'config.xml'), a.server_address[1])
+        _cau_hinh(os.path.join(self.roaming, 'Syncthing', 'config.xml'), b.server_address[1])
+        self.assertRaises(urllib.error.HTTPError, self.kd.st_may_nay, '/rest/system/ping')
+        self.assertEqual((a.hit, b.hit), (['/rest/system/ping'], []))
+
+    def cai_dat(self, goc, lam=True):
+        kd, ghi = self.kd, {'hoi': [], 'bao': []}
+        kd.GOC, kd.CAU_HINH = goc, os.path.join(self.T, 'tram.json')
+        tm = os.path.join(self.T, 'lam')
+        os.makedirs(tm, exist_ok=True)
+        cu = (kd.thu_muc_syncthing, kd.hoi_co, kd.bao, kd.xin_noi, kd.chon_thu_muc)
+        self.addCleanup(lambda: (setattr(kd, 'thu_muc_syncthing', cu[0]), setattr(kd, 'hoi_co', cu[1]), setattr(kd, 'bao', cu[2]),
+                                 setattr(kd, 'xin_noi', cu[3]), setattr(kd, 'chon_thu_muc', cu[4])))
+        kd.thu_muc_syncthing = lambda: (([tm] if lam else []), '')
+        kd.hoi_co = lambda chu: (ghi['hoi'].append(chu), True)[1]
+        kd.bao = lambda chu: ghi['bao'].append(chu)
+        kd.xin_noi = lambda: None
+        kd.chon_thu_muc = lambda t: ''
+        that = os.path.isdir                                 # bài chạy được cả trên máy chủ: chỉ chốt C:\Kho\_DAU-NAO trả False
+        os.path.isdir = lambda p: False if str(p).lower() == r'c:\kho\_dau-nao' else that(p)
+        try:
+            return kd.cai_dat(), ghi
+        finally:
+            os.path.isdir = that
+
+    def test_r11_goc_co_dinh_khong_hoi_tu_chay(self):
+        c, ghi = self.cai_dat(self.goc_cai)
+        self.assertEqual(ghi['hoi'], [])
+        self.assertTrue(c and c['tu_chay'])
+        self.assertTrue(os.path.isfile(self.kd.KHOI_DONG))
+        self.assertIn('lối tắt Bàn Việc trên Desktop', ghi['bao'][-1])                  # CHK019 (:602)
+
+    def test_r11_cho_khac_van_hoi_nhu_cu(self):
+        c, ghi = self.cai_dat(os.path.join(self.T, 'BanViec-tay'))
+        self.assertEqual(len(ghi['hoi']), 1)
+        self.assertTrue(c and c['tu_chay'])
+        self.assertIn('Bấm đúp BanViec.exe', ghi['bao'][-1])
+
+    def test_loi_591_chi_toi_tep_cai(self):
+        c, ghi = self.cai_dat(os.path.join(self.T, 'BanViec-tay'), lam=False)
+        self.assertIsNone(c)
+        self.assertIn('Cai-Ban-Viec.exe', ghi['bao'][0])
+        self.assertNotIn('syncthing.net', ghi['bao'][0])
+
+    def test_c1_ten_co_dau_tep_khoi_dong_khong_hong(self):
+        self.ho_so(os.path.join(self.T, 'Nguyễn'))
+        self.kd.GOC = self.goc_cai
+        self.assertTrue(self.kd.cai_tu_chay())
+        b = _doc(self.kd.KHOI_DONG)
+        self.assertNotIn(b'?', b)
+        self.assertIn(b'"%LOCALAPPDATA%\\BanViec\\BanViec.exe" --nen', b)
+
+    @unittest.skipUnless(os.name == 'nt', 'đường có biến %LOCALAPPDATA% chỉ mở rộng được trên Windows')
+    def test_c1_ban_da_cai_doc_lai_dung_duong_co_dau(self):
+        self.ho_so(os.path.join(self.T, 'Nguyễn'))
+        kd = self.kd
+        kd.GOC = self.goc_cai
+        self.assertTrue(kd.cai_tu_chay())
+        _viet(os.path.join(self.goc_cai, 'BanViec.exe'), b'x')
+        _viet(os.path.join(self.goc_cai, 'tram.json'), '{}')
+        cu = kd.subprocess
+
+        class _KhongChay:
+            DEVNULL = PIPE = None
+
+            @staticmethod
+            def run(*a, **k):
+                raise OSError('bài không hỏi Windows tiến trình thật')
+        kd.subprocess = _KhongChay
+        self.addCleanup(setattr, kd, 'subprocess', cu)
+        self.assertEqual(kd.ban_da_cai(), [(os.path.join(self.goc_cai, 'BanViec.exe'), [])])
+
+    def test_main_bat_syncthing_sau_kiem_dang_truc(self):
+        kd = self.kd
+        self.assertTrue(hasattr(kd, 'syncthing_kem'), 'khoi_dong chưa nạp syncthing_kem')
+        sk, goi = kd.syncthing_kem, []
+        cu = (sk.bat_neu_can, kd.tiep_quan, kd.giao_dien.dang_chay, kd.doc_cau_hinh, kd.cai_dat, list(sys.argv))
+
+        def tra():
+            sk.bat_neu_can, kd.tiep_quan, kd.giao_dien.dang_chay, kd.doc_cau_hinh, kd.cai_dat = cu[:5]
+            sys.argv[:] = cu[5]
+        self.addCleanup(tra)
+        kd.GOC = self.T
+        sys.argv[:] = ['BanViec.exe', '--nen']
+        sk.bat_neu_can = lambda *a, **k: goi.append('bat')
+        kd.tiep_quan = lambda nen=False: False
+        kd.giao_dien.dang_chay = lambda cong: True
+        self.assertEqual((kd.main(), goi), (0, []))                                    # đang trực rồi: không bật gì
+        kd.giao_dien.dang_chay = lambda cong: False
+        kd.doc_cau_hinh = lambda: (goi.append('doc'), None)[1]
+        kd.cai_dat = lambda: None
+        self.assertEqual(kd.main(), 2)
+        self.assertEqual(goi, ['bat', 'doc'])
