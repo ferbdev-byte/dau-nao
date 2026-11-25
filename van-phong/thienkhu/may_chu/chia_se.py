@@ -374,6 +374,24 @@ def _tam(f):
     return f.startswith(('~$', '.')) or f.endswith(('.tmp', '.tam', '.partial', '.tam-giu'))
 
 
+def _tam_cua(nguon, dich):
+    """Tạm mới cho dich: liên kết cứng tới nguon, ổ không cho liên kết thì bản chép copy2. Không bao giờ chép vào một tên đã có (tạm sót trùng
+    tên có thể là liên kết cứng tới tệp nhân viên: copy2 sẽ ghi xuyên qua nó); tên vừa bị chiếm thì chọn tên khác."""
+    for _ in range(100):
+        tam = gat.ten_tam(dich)
+        try:
+            os.link(nguon, tam)
+            return tam
+        except FileExistsError:
+            continue
+        except OSError:
+            if os.path.lexists(tam):
+                continue
+            shutil.copy2(nguon, tam)     # ổ không cho liên kết cứng: chép
+            return tam
+    raise FileExistsError(dich)
+
+
 def cs_giu_ban(now=None):
     """Máy chủ là chủ bản: mọi file của mục được chia sẻ có mặt trong Luu-tru\\_Drive-chung, kể cả khi người giữ xoá trên máy mình hay trên Drive.
     Bản của máy chủ là liên kết cứng tới file Syncthing đưa về (cùng ổ, không tốn thêm chỗ); Syncthing thay hay xoá file bên thư mục nhân viên
@@ -402,12 +420,7 @@ def cs_giu_ban(now=None):
                     except FileNotFoundError:
                         pass
                     os.makedirs(os.path.dirname(dich), exist_ok=True)
-                    tam = gat.ten_tam(dich)
-                    try:
-                        os.link(nguon, tam)
-                    except OSError:
-                        shutil.copy2(nguon, tam)     # ổ không cho liên kết cứng: chép
-                    gat.thay_tam(tam, dich)
+                    gat.thay_tam(_tam_cua(nguon, dich), dich)
                     so += 1
                 except OSError:
                     continue
@@ -493,12 +506,7 @@ def _giao(ban, nguon, rel):
     while os.path.lexists(dich):
         i += 1
         dich = '%s (%d)%s' % (goc, i, duoi)
-    tam = gat.ten_tam(dich)
-    try:
-        os.link(nguon, tam)
-    except OSError:
-        shutil.copy2(nguon, tam)
-    gat.thay_tam(tam, dich, khong_de=True)
+    gat.thay_tam(_tam_cua(nguon, dich), dich, khong_de=True)
     return os.path.relpath(dich, nha).replace(os.sep, '/')
 
 
