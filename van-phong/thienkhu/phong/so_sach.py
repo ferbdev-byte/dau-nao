@@ -23,6 +23,8 @@ import shutil
 from .. import ghi_an_toan as gat, hop_thu, so_quy
 from . import VUA, Phong
 
+_TAM_TRAM = re.compile(r'^.+\.\d+(\.\d+)?\.tram$')   # tạm của Bàn Việc <tên>.<pid>[.<n>].tram: không phải sổ
+
 THU_MUC = 'Ke-toan'
 LUU = os.path.join('Luu-tru', '_Ke-toan')     # kho sổ sách của công ty; tên bắt đầu bằng gạch dưới nên sổ mục lục tài liệu bỏ qua
 SO = '_so.json'                               # sổ ghi bản nào của file nào đã được giữ, để không chép lại
@@ -35,7 +37,7 @@ def liet_ke(goc):
     for d, con, tep in os.walk(goc):
         con[:] = [c for c in con if not c.startswith('.')]
         for f in tep:
-            if f.startswith(_BO) or f.lower() in ('desktop.ini', 'thumbs.db') or f.endswith('.tmp'):
+            if f.startswith(_BO) or f.lower() in ('desktop.ini', 'thumbs.db') or f.endswith('.tmp') or _TAM_TRAM.match(f):
                 continue
             p = os.path.join(d, f)
             try:
