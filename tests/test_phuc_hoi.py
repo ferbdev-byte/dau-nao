@@ -362,6 +362,36 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertEqual(os.path.dirname(ghi[0]), ngoai)
         self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
 
+    def test_tat_sach_tam_chi_doc_duoc_don_va_khong_bao(self):
+        """Review M v1 PHẢI SỬA 1: tạm chỉ đọc (copy2, liên kết cứng) trong .dang-ghi vẫn dọn được; sau tắt sạch không có phuc-hoi.json,
+        không sự kiện, không tin (SC-003); lỗi riêng lẻ sau tắt sạch cũng không gửi tin."""
+        import stat
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        p = self.dat(os.path.join(self.tam, 'ban.pdf.4242.1.dang-ghi.tmp'), b'x')
+        d = os.path.join(self.tam, 'ky-nang.4242.2.dang-ghi.tmp')
+        q = self.dat(os.path.join(d, 'SKILL.md'), b'y')
+        os.utime(d, (self.cu, self.cu))
+        for x in (p, q):
+            os.chmod(x, stat.S_IREAD)
+        self.addCleanup(lambda: [os.chmod(x, stat.S_IWRITE | stat.S_IREAD) for x in (p, q) if os.path.exists(x)])
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.assertFalse(self.chay())
+        self.assertEqual(os.listdir(self.tam), ['moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual((mc.phuc_hoi.KQ['tam_don'], mc.phuc_hoi.KQ['loi']), (2, 0))
+        self.assertFalse(os.path.exists(os.path.join(self.nk, 'phuc-hoi.json')))
+        self.assertEqual((self.bao, self.tin), ([], []))
+        mc.phuc_hoi.KQ['loi'] = 1                                                          # lỗi riêng lẻ sau tắt sạch: không tin, không sự kiện
+        mc.phuc_hoi.xong_khoi_dong(time.monotonic())
+        self.assertEqual((self.bao, self.tin), ([], []))
+        self.assertEqual(mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time()), [])
+
+    def test_dau_hong_thi_coi_la_tat_khong_sach(self):
+        """Review M v1 NÊN SỬA 3: dấu chạy có mà đọc không được thì là tắt không sạch (FR-013), không phải không rõ."""
+        self.kho_mau()
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "tra')
+        self.chay()
+        self.assertEqual(mc.phuc_hoi.KQ['truoc'], 'khong-sach')
+
     def test_luat_sao_luu_khong_chep_dang_ghi(self):
         import loc_rclone
         from thienkhu.phong import thu_kho

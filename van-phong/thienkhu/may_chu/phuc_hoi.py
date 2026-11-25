@@ -38,9 +38,12 @@ def _doc_dau():
     try:
         with open(DAU, 'rb') as f:
             d = json.loads(f.read())
-        return d if isinstance(d, dict) else None
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return None
+    except (OSError, ValueError):
+        d = None
+    # dấu có mà đọc không được: coi như lần trước đang chạy (FR-013), để vẫn kiểm sổ và báo
+    return d if isinstance(d, dict) else {'v': 1, 'trang': 'dang-chay', 'hong': True}
 
 
 def _luc_bat():
@@ -54,7 +57,10 @@ def bat_dau(t0, kho=None):
     _LUC.update(bat=t0, chay=time.time() - (time.monotonic() - t0), dau_cu=_doc_dau(), khoi_dong=True)
     KQ.update(nap_loi=[], truoc=None, windows='khong-ro', nhip_cuoi=None, giay=0.0, giay_san_sang=None, dang=False, tam_don=0, lay_bak=[],
               chua_lay_lai=[], loi=0)
-    gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+    try:
+        gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+    except OSError:                   # không tạo được .dang-ghi: tạm nằm cạnh đích như lúc chưa đặt chỗ, máy chủ vẫn lên
+        logerr()
     gat.dat_bao(_nhan_bao)
     try:
         with open(os.path.join(_nk(), 'phuc-hoi.json'), 'rb') as f:
@@ -153,15 +159,13 @@ def _don(ds, het=None):
         if het is not None and time.monotonic() > het:
             return ds[i:]
         try:
-            if os.path.isdir(p) and not os.path.islink(p):
-                shutil.rmtree(p)
-            else:
-                os.remove(p)
+            gat.xoa_tam(p)                   # chịu được tạm chỉ đọc (copy2, liên kết cứng)
             with _khoa_kq:
                 KQ['tam_don'] += 1
-        except OSError:
+        except OSError as e:
             with _khoa_kq:
                 KQ['loi'] += 1
+            _ghi_log('không xoá được tệp tạm %s: %s' % (os.path.basename(p), e))
     return []
 
 
@@ -201,8 +205,22 @@ def khoi_dong(han=None):
     KQ['giay'] = round(time.monotonic() - t, 3)
 
 
+def _co_tin():
+    """Luật gửi tin (contracts/dau-chay.md): tắt không sạch, hay có lay_bak, chua_lay_lai, nap_loi. loi không gửi tin."""
+    return KQ['truoc'] == 'khong-sach' or bool(KQ['lay_bak'] or KQ['chua_lay_lai'] or KQ['nap_loi'])
+
+
 def _co_bao():
-    return KQ['truoc'] == 'khong-sach' or bool(KQ['lay_bak'] or KQ['chua_lay_lai'] or KQ['nap_loi'] or KQ['loi'])
+    """Luật ghi phuc-hoi.json: như luật gửi tin, cộng khi có lỗi của bước phục hồi."""
+    return _co_tin() or bool(KQ['loi'])
+
+
+def _ghi_log(chu):
+    """Một dòng thông tin vào server.log (không phải lỗi)."""
+    try:
+        gat.noi_dong(LOG, time.strftime('%Y-%m-%d %H:%M:%S ') + '[phuc_hoi] ' + chu, dong_bo=False, ma_hoa='utf-8')
+    except OSError:
+        pass
 
 
 def cau_bao(kq):
@@ -227,12 +245,16 @@ def xong_khoi_dong(t0=None):
     t0 = _LUC['bat'] if t0 is None else t0
     KQ['giay_san_sang'] = round(time.monotonic() - t0, 3) if t0 is not None else None
     _LUC['khoi_dong'] = False
+    if KQ['tam_don'] or KQ['loi']:
+        _ghi_log('khởi động (lần trước: %s): dọn %d tệp tạm, %d lỗi' % (KQ['truoc'], KQ['tam_don'], KQ['loi']))
     if not _co_bao():
         return False
     _ghi_ph()
+    if not _co_tin():                   # chỉ có lỗi riêng lẻ (đã vào server.log): không sự kiện, không tin
+        return False
     c = cau_bao(KQ)
     emit('phuc_hoi', c)
-    notify(c)
+    threading.Thread(target=notify, args=(c,), name='phuc_hoi_tin', daemon=True).start()   # không làm chậm lúc bắt đầu phục vụ
     return True
 
 
@@ -247,8 +269,12 @@ def _nhan_bao(sk):
         elif loai == 'chua_lay_lai':
             KQ['chua_lay_lai'].append(ten)
         else:
-            KQ['loi'] += 1          # lỗi ghi, .bak quá lớn, khác ổ: chỉ đếm (chi tiết ở nhật ký của nơi gọi)
-            return None
+            if _LUC['khoi_dong']:
+                KQ['loi'] += 1      # lỗi ghi, .bak quá lớn, khác ổ: chỉ đếm vào kết quả khi đang trong bước khởi động
+    if loai not in ('lay_bak', 'chua_lay_lai'):
+        _ghi_log('%s %s: %s' % (loai, ten, str(sk.get('chu') or '')[:300]))   # bộ chuyển đã báo mỗi đích, mỗi loại lỗi một lần
+        return None
+    with _khoa_kq:
         khoi_dong = _LUC['khoi_dong']
     if khoi_dong:
         return None

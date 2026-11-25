@@ -47,6 +47,7 @@ class MayChuThat:
         e.update(DAUNAO_KHO=self.kho, DAUNAO_PORT=str(self.cong), APPDATA=os.path.join(nha, 'AppData', 'Roaming'),
                  LOCALAPPDATA=os.path.join(nha, 'AppData', 'Local'), USERPROFILE=os.path.join(nha, 'Home'), HOME=os.path.join(nha, 'Home'),
                  THIENKHU_AUTO_UPDATE='0', RCLONE_CONFIG=os.path.join(nha, 'khong-co-rclone.conf'),
+                 THIENKHU_RCLONE_LOG=os.path.join(nha, 'rclone.log'),
                  HTTP_PROXY='http://127.0.0.1:9', HTTPS_PROXY='http://127.0.0.1:9', NO_PROXY='127.0.0.1,localhost', PYTHONDONTWRITEBYTECODE='1')
         return e
 

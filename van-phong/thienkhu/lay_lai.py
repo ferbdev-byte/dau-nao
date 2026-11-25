@@ -189,15 +189,17 @@ def _dat(tam, dich):
 
 def chep_lai(ban, dich):
     """Chép bản cũ `ban` về chỗ `dich` (đường dẫn đủ). Chỗ đó đã có file thì thêm "(lấy lại)" vào tên, không đè. Trả về đường dẫn đã ghi.
-    Chép dở nằm trong .stversions, chỗ Syncthing không đồng bộ, rồi mới đổi tên vào chỗ: máy nhân viên không bao giờ nhận nửa file."""
+    Chép dở nằm ở chỗ tạm của ghi an toàn (_DAU-NAO\\.dang-ghi khi máy chủ đã đặt chỗ; chưa đặt thì .stversions), chỗ Syncthing không đồng bộ,
+    rồi mới đổi tên vào chỗ: máy nhân viên không bao giờ nhận nửa file. Bản cũ chỉ đọc vẫn lấy lại được; không sót bản chép tạm nào."""
     d, ten = os.path.split(dich)
     than, duoi = tach_ten(ten)
     os.makedirs(d, exist_ok=True)
-    tam = os.path.join(os.path.dirname(ban), os.path.basename(gat.ten_tam(dich)))   # tên theo ghi_an_toan, chỗ vẫn trong .stversions
+    tam = gat.ten_tam(dich)
+    if os.path.dirname(tam) != gat._CHO['thu_muc']:      # chưa đặt chỗ tạm (bài kiểm, công cụ chạy tay): không để tạm trong thư mục đồng bộ
+        tam = os.path.join(os.path.dirname(ban), os.path.basename(tam))
     try:
         shutil.copy2(ban, tam)
-        with open(tam, 'r+b') as f:
-            os.fsync(f.fileno())                  # bản chép đã xuống đĩa trước khi mang tên thật
+        gat.dong_bo(tam)                          # bản chép đã xuống đĩa trước khi mang tên thật (chịu được tệp chỉ đọc)
         for i in range(60):
             p = os.path.join(d, ten if i == 0 else '%s (lấy lại)%s' % (than, duoi) if i == 1 else '%s (lấy lại %d)%s' % (than, i, duoi))
             if os.path.exists(p):
@@ -209,5 +211,5 @@ def chep_lai(ban, dich):
                 continue
         raise OSError('Không còn tên trống cho ' + ten)
     finally:
-        if os.path.exists(tam):
-            os.remove(tam)
+        if os.path.lexists(tam):
+            gat._xoa(tam)                         # chịu được tạm chỉ đọc

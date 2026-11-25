@@ -69,6 +69,27 @@ class LayLaiQuyTac(unittest.TestCase):
         self.assertEqual([os.path.basename(lay_lai.chep_lai(b, dich)) for _ in range(2)], ['Phieu can (lấy lại).pdf', 'Phieu can (lấy lại 2).pdf'])
         self.assertEqual(os.listdir(os.path.dirname(b)), [os.path.basename(b)])         # không sót file chép dở
 
+    def test_chep_lai_ban_cu_chi_doc(self):
+        """Review M v1 PHẢI SỬA 2: bản cũ có cờ chỉ đọc vẫn lấy lại được (như mã cũ), bản lấy lại giữ cờ như copy2, không sót bản chép tạm nào
+        trong .stversions của bàn hay trong .dang-ghi."""
+        import stat
+        from thienkhu import ghi_an_toan as gat
+        b = self.ban('Hoa don.pdf', time.time(), b'ban cu chi doc', mt=1700000000)
+        os.chmod(b, stat.S_IREAD)
+        dich = os.path.join(self.goc, 'Du an', 'Hoa don.pdf')
+        self.addCleanup(lambda: [os.chmod(p, stat.S_IWRITE | stat.S_IREAD) for p in (b, dich) if os.path.exists(p)])
+        cu = dict(gat._CHO)
+        self.addCleanup(gat._CHO.update, cu)
+        kho = os.path.dirname(os.path.dirname(self.goc)) if os.path.basename(os.path.dirname(self.goc)) == 'Nhan-vien' else self.goc
+        gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+        self.assertEqual(lay_lai.chep_lai(b, dich), dich)
+        with open(dich, 'rb') as f:
+            self.assertEqual(f.read(), b'ban cu chi doc')
+        self.assertFalse(os.stat(dich).st_mode & stat.S_IWRITE)
+        self.assertEqual(os.listdir(os.path.dirname(b)), [os.path.basename(b)])
+        tam = gat._CHO['thu_muc']
+        self.assertEqual(os.listdir(tam) if os.path.isdir(tam) else [], [])
+
 
 class LayLaiFileDaXoa(unittest.TestCase):
     """Bàn An xoá file trên máy mình; Syncthing đưa lần xoá về máy chủ và cất bản cuối vào .stversions. Máy chủ báo đúng bàn An,

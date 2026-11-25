@@ -590,7 +590,7 @@ class SoMayChuGhiAnToan(unittest.TestCase):
     def test_quet_bo_qua_ban_du_phong_va_ban_hong(self):
         for t in ('so.json.bak', 'lich.json.hong-20261126-010203', 'lich.json.hong-20261126-010203-2', 'x.json.12.3.dang-ghi.tmp'):
             self.assertTrue(srv.skip_file(t), t)
-        for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf'):
+        for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf', 'Hop dong.docx.bak', 'mat-khau.txt.bak'):   # .bak của nhân viên vẫn đếm (NÊN SỬA 8)
             self.assertFalse(srv.skip_file(t), t)
 
     def test_so_hong_nap_lai_tu_bak(self):

@@ -316,6 +316,36 @@ class GhiAnToanByte(GhiAnToanCho):
         self.assertEqual(os.stat(self.p('lk.bin')).st_ino, os.stat(a).st_ino)
         self.assertFalse(os.stat(a).st_mode & st.S_IWRITE)
 
+    def test_thay_hong_voi_tam_chi_doc_khong_sot_tam(self):
+        """Review M v1 PHẢI SỬA 1: thay_tam hỏng (đích bị giữ) với tạm chỉ đọc thì vẫn xoá được tạm."""
+        import stat as st
+        a = self.p('goc.bin')
+        self.viet(a, b'noi dung')
+        os.chmod(a, st.S_IREAD)
+        self.addCleanup(lambda: [os.chmod(os.path.join(self.d, x), st.S_IWRITE | st.S_IREAD) for x in os.listdir(self.d)])
+        tam = gat.ten_tam(self.p('dich.bin'))
+        shutil.copy2(a, tam)
+        with mock.patch('os.replace', side_effect=OSError(32, 'đích đang bị giữ')):
+            self.assertRaises(OSError, gat.thay_tam, tam, self.p('dich.bin'))
+        self.assertEqual(sorted(os.listdir(self.d)), ['goc.bin'])
+
+    def test_doc_dong_giu_ky_tu_tach_dong_unicode(self):
+        """Review M v1 NÊN SỬA 7: chỉ tách ở \\n; U+2028, U+0085 trong chuỗi JSON không làm gãy dòng."""
+        p = self.p('n.jsonl')
+        self.viet(p, json.dumps({'a': 'x y\x85z'}, ensure_ascii=False).encode('utf-8') + b'\r\n{"b": 1}\n')
+        self.assertEqual([json.loads(d) for d in gat.doc_dong(p)], [{'a': 'x y\x85z'}, {'b': 1}])
+
+    def test_doc_json_buoc_a_hong_thi_khong_thay_ban_chinh(self):
+        """Review M v1 NÊN SỬA 6 (theo lệnh điều phối): chép .hong-* hỏng thì không thay bản chính (không mất bản hỏng), vẫn trả dữ liệu .bak, báo lỗi."""
+        p = self.p('q.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.bak', b'{"ok": 1}')
+        with mock.patch.object(gat, '_giu_hong', side_effect=OSError(28, 'đầy')):
+            self.assertEqual(gat.doc_json(p), ({'ok': 1}, 'bak'))
+        with open(p, 'rb') as f:
+            self.assertEqual(f.read(), b'{"h')
+        self.assertIn('loi_ghi', [b['loai'] for b in self.bao])
+
     def test_chep(self):
         a, b = self.p('a.bin'), self.p('b.bin')
         self.viet(a, b'du lieu')
