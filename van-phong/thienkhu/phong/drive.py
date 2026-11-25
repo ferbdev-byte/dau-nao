@@ -96,7 +96,7 @@ CHU_UNG_DUNG = {     # lời trên thẻ theo tình trạng ứng dụng Google 
     'trung': 'Tệp %s đang là ứng dụng của phần sao lưu. Phần đọc tài liệu phải dùng một ứng dụng riêng, ở project khác.' % UNG_DUNG}
 RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file ...
 RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
-GIU_TOI_DA = 5000            # sổ giữ mã (giu_ma): tối đa chừng này mã mỗi thư mục; sổ đã chạm trần thì lượt sau không đếm "mất" thêm cho thư mục đó
+GIU_TOI_DA = 5000            # giữ mã khi rút chưa chạy: tối đa chừng này mã mỗi thư mục, cả trong bảng mã lẫn sổ giu_ma; mã vượt trần ra khỏi bảng mã như trước khi có sổ giữ
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
 _TEN_BAN = re.compile(r'[^\\/*?\[\]{}:"<>|!#\x00-\x1f]{1,80}')    # tên thư mục bàn viết thành luật lọc rclone được (không ký tự đặc biệt của luật lọc)
 TOI_DA_BAN = 64              # thư mục bàn theo mã giữ trong sổ (lấy theo bảng điều khiển nhân sự); các nguồn khác vẫn tối đa TOI_DA_NGUON
@@ -818,8 +818,7 @@ class TaiLieuDrive(Phong):
                 pv = self._pv(ng)
                 bo = set(da_giu.get(pv, ()))        # đã ghi "mất" ở lượt bắt đầu giữ: không đếm lại
                 truoc = [v[1] for k, v in ban.items() if self._trong(ng, v) and k not in ds and k not in bo]     # lượt trước có, giờ không còn trên Drive
-                # sổ giữ chạm trần lượt trước: không phân biệt được mã bị cắt (đã đếm) với mã mới mất, nên không đếm thêm; dòng chờ rút vẫn báo đúng số
-                if truoc and len(truoc) < len(ds) + len(truoc) and len(bo) < GIU_TOI_DA:     # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
+                if truoc and len(truoc) < len(ds) + len(truoc):           # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
                     dem = {}
                     for p in truoc:
                         t = p.split('/')[0] if '/' in p else ''
@@ -837,10 +836,10 @@ class TaiLieuDrive(Phong):
                     ung[pv] = {k: v for k, v in cu.items() if self._trong(ng, v) and k not in ds and '/'.join(map(_so_ten, v[1].split('/'))) not in co
                                and tim_tep(os.path.join(self.goc, v[0]), v[1])}
         for pv, g in ung.items():       # sau vòng các nguồn: mã có trong danh sách của nguồn nào cùng lượt thì theo danh sách đó, không theo thứ tự nguồn
-            g = {k: v for k, v in g.items() if k not in thay}
+            g = dict(sorted((k, v) for k, v in g.items() if k not in thay)[:GIU_TOI_DA])     # bảng mã giữ đúng những mã sổ giữ ghi: mã nào cũng chỉ đếm "mất" một lần
             ban.update(g)
             if g:
-                giu_ma[pv] = sorted(g)[:GIU_TOI_DA]
+                giu_ma[pv] = sorted(g)
         giu, giu_pv = {ng['dich'] for ng in nguon}, {self._pv(ng) for ng in nguon}
         try:
             self._ghi_ma({k: v for k, v in ban.items() if v[0] in giu and (v[0] + '/' + v[1].split('/')[0] in giu_pv or v[0] in giu_pv)})
