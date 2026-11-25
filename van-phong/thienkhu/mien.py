@@ -738,14 +738,32 @@ def phuc_hoi_cau(kq):
     return s
 
 
+def _la_gio(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
 def phuc_hoi_can_de_y(kq, now):
     """Mục Cần để ý của lần khởi động có phục hồi gần nhất, cùng hình dạng can_de_y: [] khi không có, quá 24 giờ, hay không rõ lần trước mà
-    không sửa gì; mức vừa, mức cao khi còn sổ chưa lấy lại được hay một bước nạp đã hỏng (FR-038)."""
+    không sửa gì; mức vừa, mức cao khi còn sổ chưa lấy lại được hay một bước nạp đã hỏng (FR-038).
+    24 giờ xét theo giờ mới hơn trong lúc khởi động (luc) và lần báo lúc đang chạy gần nhất (luc_bao): máy chủ đã chạy quá 24 giờ mà một sổ
+    hỏng lúc đang chạy thì mục chỉ nói phần lúc đang chạy, không nhắc lại tắt không sạch hay bước nạp của lần khởi động cũ (FR-037)."""
     if not isinstance(kq, dict):
         return []
-    luc = kq.get('luc')
-    if not isinstance(luc, (int, float)) or isinstance(luc, bool) or now - luc > 86400:
+    luc, bao = kq.get('luc'), kq.get('luc_bao')
+    moc = max([t for t in (luc, bao) if _la_gio(t)], default=None)
+    if moc is None or now - moc > 86400:
         return []
+    if not _la_gio(luc) or now - luc > 86400:
+        chua = _ds_chu(kq.get('chua_lay_lai'))
+        if not (kq.get('lay_bak') or chua):
+            return []
+        s = 'Lúc đang chạy (%s), máy chủ gặp sổ hỏng.' % datetime.datetime.fromtimestamp(bao).strftime('%H:%M %d/%m')
+        if kq.get('lay_bak'):
+            s += ' Đã tự phục hồi: lấy bản dự phòng cho %d sổ.' % len(kq['lay_bak'])
+        if chua:
+            s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
+        goi_y = 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.' if chua else 'Không cần làm gì.'
+        return [{'muc': CAO if chua else VUA, 'ma': 'phuc-hoi', 'text': s, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
     chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
     if kq.get('truoc') != 'khong-sach' and not (kq.get('lay_bak') or chua or nap):   # sau tắt sạch: dọn tạm, lỗi lẻ chỉ ở server.log (SC-003)
         return []
