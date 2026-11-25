@@ -91,6 +91,6 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 | Không thấy cửa sổ Bàn Việc | Bấm đúp lối tắt "Bàn Việc" trên Desktop (máy cài từ trước: bấm đúp BanViec.exe): cửa sổ mở lại, Bàn Việc vẫn đang trực ngầm |
 | Màn hình hiện "Có bản Bàn Việc mới" | Bấm Cập nhật rồi chờ chừng nửa phút. Bàn Việc tự thay bản mới và mở lại; không phải tải hay cài gì, không phải đăng nhập lại. Chưa cập nhật thì chưa dùng tiếp được |
 | Trang Máy này, đèn Trợ lý ghi "Máy này chưa có Claude Code" | Gửi, lấy giấy tờ và sổ sách vẫn dùng bình thường. Muốn có trợ lý nhận việc được giao: cài Claude Code, đăng nhập, rồi Thoát Bàn Việc (thẻ Máy này) và mở lại |
-| Đèn đầu trang Giấy tờ đỏ, ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng, rồi Thoát Bàn Việc và mở lại (Bàn Việc tự bật lại phần đồng bộ); vẫn vậy thì nhắn người điều hành |
+| Đèn đầu trang Giấy tờ đỏ, ghi "Chưa thấy máy chủ" | Kiểm tra máy có mạng, rồi Thoát Bàn Việc và mở lại (máy cài bằng tệp cài: Bàn Việc tự bật lại phần đồng bộ; máy cài từ trước: xem Syncthing trên máy còn chạy không); vẫn vậy thì nhắn người điều hành |
 | Việc giao lâu không thấy kết quả | Xem cửa sổ Bàn Việc có báo lỗi không; chụp màn hình gửi người điều hành |
 | Kết quả sai hẳn ý | Nhắn người điều hành giao lại, nói rõ chỗ sai. Đừng sửa file trong _hop-thu |

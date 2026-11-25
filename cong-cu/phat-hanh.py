@@ -271,19 +271,22 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
         raise SystemExit('Tệp cài vừa dựng hỏng: %s. Không thay tệp cài cũ.' % ', '.join(lech))
     dich = os.path.join(app, TEN_TEP_CAI)
     sha = bam(ra)
-    shutil.copyfile(ra, dich + '.tam')
-    if bam(dich + '.tam') != sha:
-        _xoa(dich + '.tam')
-        raise SystemExit('Tệp cài chép tạm lệch mã băm: không thay tệp cài cũ.')
-    try:
+    try:                                # chép dở (ổ đầy), lệch mã hay tệp cài đang bị giữ: tệp cũ còn nguyên, không sót bản tạm
+        shutil.copyfile(ra, dich + '.tam')
+        if bam(dich + '.tam') != sha:
+            raise SystemExit('Tệp cài chép tạm lệch mã băm: không thay tệp cài cũ.')
         os.replace(dich + '.tam', dich)
-    except OSError:                     # tệp cài đang mở hay bị giữ: tệp cũ còn nguyên, không để sót bản tạm cỡ bằng tệp cài
+    except (OSError, SystemExit):
         _xoa(dich + '.tam')
         raise
     so = os.path.join(app, 'Cai-Ban-Viec.json')         # sổ chỉ ghi sau khi tệp cài đã thay xong (contracts mục 7)
-    with open(so + '.tam', 'w', encoding='utf-8') as f:
-        json.dump({'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN, 'sha256': sha, 'co': os.path.getsize(dich), 'luc': time.time()}, f)
-    os.replace(so + '.tam', so)
+    try:                                # ghi sổ hỏng: không sót sổ tạm; sổ vắng thì máy chủ coi tệp cài là lệch và làm lại
+        with open(so + '.tam', 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN, 'sha256': sha, 'co': os.path.getsize(dich), 'luc': time.time()}, f)
+        os.replace(so + '.tam', so)
+    except OSError:
+        _xoa(so + '.tam')
+        raise
     print('tệp cài cho máy mới:', os.path.getsize(dich), 'byte | Syncthing', ST_BAN, '| mã', sha[:12])
     return dich, sha
 

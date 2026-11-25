@@ -17,7 +17,7 @@ Máy Mac: chưa có Bàn Việc cho Mac; cài Syncthing như cách cũ và nhờ
 
 ## 2. Báo người điều hành
 
-Nhắn người điều hành mã máy 7 ký tự, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Loan` hoặc `Mai-Anh`). Người điều hành duyệt máy của bạn trên trang điều hành (thẻ "Chờ duyệt", nút "Duyệt máy này").
+Nhắn người điều hành mã máy 7 ký tự, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Loan` hoặc `Mai-Anh`). Người điều hành duyệt máy của bạn trên trang điều hành (mục Cần để ý, nút "Duyệt máy này").
 
 ## 3. Bàn Việc tự chạy tiếp
 
@@ -75,7 +75,7 @@ Phần này không bắt buộc. Bình thường bạn mở Claude trong thư m�
 3. Gõ mật khẩu Bàn Việc của bạn (đã đặt ở mục 4). Quên thì nhờ người điều hành cấp lại.
 4. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ thì Bàn Việc vẫn trực ngầm.
 
-Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): Thoát Bàn Việc, mở `%LOCALAPPDATA%\BanViec\tram.json` (máy cài kiểu cũ: `tram.json` nằm cạnh `BanViec.exe`) bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi mở lại Bàn Việc bằng lối tắt trên Desktop. Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Bàn Việc ghi rõ thiếu gì.
+Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): Thoát Bàn Việc, mở `%LOCALAPPDATA%\BanViec\tram.json` (máy cài kiểu cũ: `tram.json` nằm cạnh `BanViec.exe`) bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi mở lại Bàn Việc (lối tắt trên Desktop; máy cài kiểu cũ: bấm đúp `BanViec.exe`). Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Bàn Việc ghi rõ thiếu gì.
 
 Muốn chọn lại thư mục thì Thoát Bàn Việc, xoá file `%LOCALAPPDATA%\BanViec\tram.json` (máy cài kiểu cũ: `tram.json` nằm cạnh `BanViec.exe`), rồi mở lại Bàn Việc. Máy đã có Python thì vẫn chạy được bản cũ: `python tram.py C:\BaoLongScrap`.
 

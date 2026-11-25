@@ -16,7 +16,7 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
 
 2. Nhắn người điều hành mã máy 7 ký tự
-   Người điều hành mở trang điều hành trên máy chủ, thẻ "Chờ duyệt", dòng "Máy ... xin nối vào kho",
+   Người điều hành mở trang điều hành trên máy chủ, mục Cần để ý, dòng "Máy ... xin nối vào kho",
    gõ tên nhân viên (chữ không dấu) rồi bấm "Duyệt máy này".
    Lỡ tắt máy lúc đang chờ duyệt thì lần sau bấm đúp lối tắt Bàn Việc trên Desktop để làm tiếp.
 
@@ -38,5 +38,5 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    - Đồng bộ đi qua Internet, kể cả khi máy ngồi cùng văn phòng với máy chủ. Mất Internet thì tạm ngừng; có lại, hay máy tắt rồi bật lại, là tự đồng bộ tiếp.
 
 Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
-Muốn cài lại: Thoát Bàn Việc, xoá file %LOCALAPPDATA%\BanViec\tram.json, rồi bấm đúp lối tắt Bàn Việc.
+Muốn cài lại: Thoát Bàn Việc, xoá file %LOCALAPPDATA%\BanViec\tram.json, rồi bấm đúp lối tắt Bàn Việc (máy cài kiểu cũ: bấm đúp BanViec.exe).
 Dùng hằng ngày: xin người điều hành tờ "Dùng hằng ngày" (DUNG-HANG-NGAY.md).
