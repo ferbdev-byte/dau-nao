@@ -501,9 +501,10 @@ class GiuMa(unittest.TestCase):
 
     def test_dan_link_ma_dang_giu_trong_luot_keo(self):
         """Mã F đang giữ; lượt kéo chép G mới cùng tên vào chỗ của F. Bàn dán link F trong lúc lượt đó còn chạy (liệt kê sau đó hỏng, hay đạt):
-        theo_link không được giao bản đang có (byte G); chờ lượt xong rồi xét lại, F ra khỏi bảng mã (review gộp v3 PHẢI SỬA 1, SC-003)."""
-        for lieu_ke_dat in (False, True):
-            with self.subTest(lieu_ke_dat=lieu_ke_dat):
+        theo_link không được giao bản đang có (byte G); chờ lượt xong rồi xét lại, F ra khỏi bảng mã (review gộp v3 PHẢI SỬA 1, SC-003).
+        Ca canh: Drive vẫn rỗng, tệp không đổi: giữa lượt chờ, sau lượt giao bản ở kho (N1 qua theo_link; review gộp v4 NÊN SỬA 1)."""
+        for kieu in ('hong', 'dat', 'rong'):
+            with self.subTest(kieu=kieu):
                 self.kho, self.chep[0] = self.kho_moi(), 0
                 ph = self.phong([CHON])
                 ph._da_noi = True
@@ -513,14 +514,15 @@ class GiuMa(unittest.TestCase):
                 self.drive(CHON, {})
                 ph._keo_het('rclone', [CHON], self.T0 + 900)                          # Drive trả rỗng: giữ F
                 self.assertIn(F, ph._doc_so()['giu_ma'].get(ph._pv(CHON), []))
-                if lieu_ke_dat:
+                if kieu == 'dat':
                     self.drive(CHON, {G: self.A})
-                else:
+                elif kieu == 'hong':
                     self.ds.pop(_khoa(CHON))
                 nhan, tl = [], []
 
                 def chep_roi_dan_link():
-                    self.ghi_kho(CHON, self.A, self.B_G, self.T0 + 1000)
+                    if kieu != 'rong':
+                        self.ghi_kho(CHON, self.A, self.B_G, self.T0 + 1000)
                     r = ph.theo_link(F, self.T0 + 1000)                               # bàn dán link F giữa lượt
                     tl.append(r)
                     if r[0] == 'co':
@@ -538,7 +540,12 @@ class GiuMa(unittest.TestCase):
                 if r[0] == 'co':
                     with open(os.path.join(self.kho, r[1]), 'rb') as f:
                         nhan.append(f.read())
+                self.assertEqual(tl[0], ('cho', None))                                   # giữa lượt: chờ, không giao bản đang có
+                if kieu == 'rong':
+                    self.assertEqual((tl[-1][0], nhan), ('co', [self.B_F]))
+                    continue
                 self.assertNotIn(self.B_G, nhan, tl)
+                self.assertEqual(tl[-1], ('khong', None))
                 self.assertNotIn(F, ph._doc_ma())
 
     def test_rut_cho_khong_giu_ma_co_tep_vua_bi_thay(self):
@@ -558,3 +565,54 @@ class GiuMa(unittest.TestCase):
         self.assertNotIn(F, ph._doc_ma())
         self.assertEqual(ph._doc_ma().get(H), ['02_BaoCao_DaDuyet', 'HopDong/h.docx'])
         self.assertIn(H, ph._doc_so()['giu_ma'].get(ph._pv(CHON), []))
+
+    def dan(self, ph, ma, now):
+        """Bàn dán link qua theo_link như thật: chờ _lay_link chạy nền xong rồi hỏi lại. [(lời đáp, byte nhận được hay None)]."""
+        ra = []
+        for k in range(2):
+            r = ph.theo_link(ma, now + k)
+            chu = None
+            if r[0] == 'co':
+                with open(os.path.join(self.kho, r[1]), 'rb') as f:
+                    chu = f.read()
+            ra.append((r, chu))
+            han = time.time() + 10
+            while ph._link.get(ma, {}).get('xong') == 0 and time.time() < han:
+                time.sleep(0.02)
+        return ra
+
+    def test_dan_link_sau_luot_do_dang(self):
+        """Lượt kéo dở dang vì máy chủ dừng giữa lượt (sau khi lệnh chép đã thay tệp a của F đang giữ bằng G): máy chủ lên lại, dán link F
+        không bao giờ ra byte G, kể cả sau một lượt liệt kê hỏng nữa; H có tệp không đổi vẫn giao bản ở kho (review gộp v4 PHẢI SỬA 1)."""
+        class Chet(BaseException):
+            pass
+
+        def chet():
+            self.ghi_kho(ng, self.A, self.B_G, self.T0 + 1000)
+            raise Chet()
+        for ng in (CHON, BAN):
+            with self.subTest(noi=ng['noi']):
+                self.kho, self.chep[0], self.khi_chep = self.kho_moi(), 0, None
+                ph = self.phong([ng])
+                self.drive(ng, {F: self.A, H: 'HopDong/h.docx'})
+                self.ghi_kho(ng, self.A, self.B_F, self.T0 - 86400)
+                self.ghi_kho(ng, 'HopDong/h.docx', b'hop dong H', self.T0 - 86400)
+                ph._keo_het('rclone', [ng], self.T0)
+                self.drive(ng, {})
+                ph._keo_het('rclone', [ng], self.T0 + 900)                             # Drive rỗng: giữ F, H
+                self.assertIn(F, ph._doc_so()['giu_ma'].get(ph._pv(ng), []))
+                self.ds.pop(_khoa(ng))                                                  # từ đây Drive không liệt kê được
+                self.khi_chep = chet
+                with self.assertRaises(Chet):                                          # lệnh chép thay a bằng G rồi tiến trình chết
+                    ph._keo_het('rclone', [ng], self.T0 + 1800)
+                self.khi_chep = None
+                ph = self.phong([ng])                                                   # máy chủ lên lại trên đúng kho đó
+                ph._da_noi = True
+                nhan = self.dan(ph, F, self.T0 + 2000)
+                self.assertNotIn(self.B_G, [c for _r, c in nhan], nhan)
+                self.assertEqual(self.dan(ph, H, self.T0 + 2100)[-1], (('co', ph.tim_ma(H)), b'hop dong H'))
+                ph._keo_het('rclone', [ng], self.T0 + 2700)                            # thêm một lượt liệt kê hỏng
+                ph._link.clear()
+                nhan = self.dan(ph, F, self.T0 + 3000)
+                self.assertNotIn(self.B_G, [c for _r, c in nhan], nhan)
+                self.assertNotIn(F, ph._doc_ma())
