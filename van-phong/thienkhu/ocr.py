@@ -21,7 +21,9 @@ import sys
 import threading
 import time
 
-DUOI_ANH = ('.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp')
+from . import ghi_an_toan as gat
+
+DUOI_ANH =('.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp')
 TOI_DA_ANH = 25 * 1024 * 1024
 GIO_NAP = 300          # giây cho lần đọc đầu (nạp mô hình, lần đầu tiên còn phải tải mô hình về)
 GIO_DOC = 120          # giây cho mỗi file sau đó
@@ -194,9 +196,7 @@ def _nho_ghi(k, x, dia=True, kin=False):
                 return
             p = os.path.join(NHO, k[:2], k + '.json')
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            with open(p + '.tam', 'w', encoding='utf-8') as f:
-                json.dump({'chu': x[0], 'da': x[1]}, f, ensure_ascii=False)
-            os.replace(p + '.tam', p)
+            gat.ghi_json(p, {'chu': x[0], 'da': x[1]}, ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             pass
 
@@ -226,7 +226,12 @@ def _chung_doc(k):
 
 def _chung_xoa(k):
     """Xoá các tệp của khoá k ở ngăn chung (cả tệp ghi dở). Không xoá được thì ném OSError."""
-    for p in (os.path.join(NHO, k[:2], k + '.json'), os.path.join(NHO, k[:2], k + '.json.tam')):
+    d = os.path.join(NHO, k[:2])
+    try:
+        tam_moi = [os.path.join(d, t) for t in os.listdir(d) if t.startswith(k + '.json.') and _MAU_TEP_NHO.fullmatch(t)]
+    except FileNotFoundError:
+        tam_moi = []
+    for p in [os.path.join(d, k + '.json'), os.path.join(d, k + '.json.tam')] + tam_moi:
         try:
             os.remove(p)
         except FileNotFoundError:
@@ -332,8 +337,9 @@ def _kin_hong():
             os.rename(NHO_KIN + duoi, ten + duoi)
 
 
-# --- Xếp ngăn chung trước mỗi lượt chép. Tệp nhớ là <2 ký tự>\<khoá>.json hay .json.tam do máy chủ ghi; mọi thứ khác trong NHO là tệp lạ. ---
-_MAU_TEP_NHO = re.compile(r'[0-9a-f]{64}-[0-9]+-[0-9a-f]{8}\.json(?:\.tam)?')
+# --- Xếp ngăn chung trước mỗi lượt chép. Tệp nhớ là <2 ký tự>\<khoá>.json do máy chủ ghi, cùng tệp ghi dở của nó (.json.tam cũ, hay tạm của
+# ghi_an_toan <khoá>.json.<pid>.<n>.dang-ghi.tmp khi tạm nằm cạnh đích); mọi thứ khác trong NHO là tệp lạ. ---
+_MAU_TEP_NHO = re.compile(r'[0-9a-f]{64}-[0-9]+-[0-9a-f]{8}\.json(?:\.tam|\.\d+\.\d+\.dang-ghi\.tmp)?')
 _MAU_THU_MUC = re.compile(r'[0-9a-fA-F]{2}')
 
 
@@ -367,7 +373,7 @@ def _liet_ke():
         for f in con:
             if (_MAU_TEP_NHO.fullmatch(f.name) and f.name[:2] == e.name.lower() and not _loi_tat(f)
                     and f.is_file(follow_symlinks=False)):
-                nho.append((f.name[:f.name.index('.json')], f.path, f.name.endswith('.tam')))
+                nho.append((f.name[:f.name.index('.json')], f.path, not f.name.endswith('.json')))
             else:
                 la.append((e.name + '/' + f.name, f.path))
     return nho, la

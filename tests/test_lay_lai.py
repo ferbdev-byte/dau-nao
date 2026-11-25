@@ -134,7 +134,7 @@ class LayLaiFileDaXoa(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.nha, 'Gui-len', 'Du an', 'CCCD.jpg')))
         self.assertEqual(os.listdir(os.path.join(self.nha, '.stversions', 'Gui-len', 'Du an')), ['CCCD~20261118-100000.jpg'])   # nội dung khác: không phải lần gửi đó
         cl = [os.path.relpath(os.path.join(t, f), self.cach_ly).replace(os.sep, '/') for t, _d, fs in os.walk(self.cach_ly) for f in fs]
-        self.assertEqual(sorted(x.split('/', 2)[2] for x in cl if not x.endswith('so.json')),
+        self.assertEqual(sorted(x.split('/', 2)[2] for x in cl if not x.endswith(('so.json', 'so.json.bak'))),
                          ['ban-cu/Gui-len/Du an/CCCD~20261118-110000.jpg', 'gui-len/Du an/CCCD.jpg'])     # không xoá: nằm trong khu cách ly
         self.assertEqual(srv.ll_rut('An', {'ds': ['Du an/CCCD.jpg']}, now)['tt'], 'da-rut')       # bấm lại: vẫn là đã rút
         tra = srv.ll_rut('An', {'ds': ['Du an/Chua toi.pdf']}, now)
@@ -610,7 +610,7 @@ class RutLaiTheoGiaoDich(unittest.TestCase):
 
     def trong_cach_ly(self):
         return sorted(os.path.relpath(os.path.join(t, f), srv.CACH_LY).replace(os.sep, '/').split('/', 2)[2]
-                      for t, _d, fs in os.walk(srv.CACH_LY) for f in fs if f != 'so.json')
+                      for t, _d, fs in os.walk(srv.CACH_LY) for f in fs if f not in ('so.json', 'so.json.bak'))   # sổ và bản dự phòng của sổ
 
     def so_dong(self, db, duong):
         c = tai_lieu.mo(db)

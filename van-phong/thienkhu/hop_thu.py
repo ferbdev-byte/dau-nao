@@ -9,7 +9,7 @@ import os
 import re
 import shutil
 
-from . import mien
+from . import ghi_an_toan as gat, mien
 
 TEN = '_hop-thu'           # tên trung tính: mã giao thức không mang tên hệ thống, để đổi tên không đụng tới máy nhân viên
 TEN_CU = ('_thien-khu',)   # tên thư mục thời trước; chỉ đọc, không bao giờ ghi
@@ -64,8 +64,9 @@ def huy_viec(kho, nguoi, ma, ly_do, now_dt):
         return False
     os.makedirs(os.path.join(base, 'huy'), exist_ok=True)
     try:
-        with open(os.path.join(base, 'huy', ma + '.md'), 'x', encoding='utf-8', newline='\n') as f:
-            f.write('---\nid: %s\nluc: %s\n---\n%s\n' % (ma, now_dt.strftime('%Y-%m-%dT%H:%M:%S'), ' '.join(str(ly_do).split())[:300]))
+        gat.tao_moi(os.path.join(base, 'huy', ma + '.md'),
+                    '---\nid: %s\nluc: %s\n---\n%s\n' % (ma, now_dt.strftime('%Y-%m-%dT%H:%M:%S'), ' '.join(str(ly_do).split())[:300]),
+                    ma_hoa='utf-8', xuong_dong='\n')
     except FileExistsError:
         pass
     return True
@@ -239,8 +240,7 @@ def dat_viec(kho, nguoi, text, now_dt, can=''):
         os.makedirs(os.path.join(base, sub), exist_ok=True)
     ma = mien.ma_viec(now_dt, text)
     p = os.path.join(base, 'viec-moi', ma + '.md')
-    with open(p, 'x', encoding='utf-8', newline='\n') as f:     # 'x': không bao giờ ghi đè file đã có
-        f.write(mien.soan_viec(ma, nguoi, text, now_dt, can=can))
+    gat.tao_moi(p, mien.soan_viec(ma, nguoi, text, now_dt, can=can), ma_hoa='utf-8', xuong_dong='\n')   # không bao giờ ghi đè file đã có
     return ma
 
 

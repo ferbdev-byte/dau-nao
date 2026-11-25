@@ -12,7 +12,7 @@ import os
 import re
 import unicodedata
 
-from . import mien
+from . import ghi_an_toan as gat, mien
 
 HOI_CHU = 'hoi-chu'
 TOI_DA_VIEC = 12                # số việc đưa cho quản lý trong một lần
@@ -65,8 +65,7 @@ def doc_dieu_le(p):
             return f.read(20000)
     except OSError:
         try:
-            with open(p, 'x', encoding='utf-8') as f:
-                f.write(DIEU_LE_MAU)
+            gat.tao_moi(p, DIEU_LE_MAU, ma_hoa='utf-8')
         except OSError:
             pass
         return DIEU_LE_MAU
@@ -102,17 +101,21 @@ def rieng_tu(text):
 
 
 def doc_so_tay(p):
-    """Đọc sổ tay; chưa có thì tạo bản mẫu."""
+    """Đọc sổ tay; chưa có thì tạo bản mẫu. Hỏng (rỗng, sai bảng mã) mà có .bak thì lấy bản trước; không có .bak thì đọc như cũ."""
     try:
-        with open(p, encoding='utf-8-sig', errors='replace') as f:
-            return f.read(60000)
+        chu, nguon = gat.doc_chu(p, ma_hoa='utf-8-sig')
+        if nguon in ('chinh', 'bak'):
+            return chu[:60000]
+        if nguon == 'hong':
+            with open(p, encoding='utf-8-sig', errors='replace') as f:
+                return f.read(60000)
     except OSError:
-        try:
-            with open(p, 'x', encoding='utf-8', newline='\n') as f:
-                f.write(SO_TAY_MAU)
-        except OSError:
-            pass
-        return SO_TAY_MAU
+        pass
+    try:
+        gat.tao_moi(p, SO_TAY_MAU, ma_hoa='utf-8', xuong_dong='\n')
+    except OSError:
+        pass
+    return SO_TAY_MAU
 
 
 def ghi_nho(p, ds, hom_nay):
@@ -133,9 +136,7 @@ def ghi_nho(p, ds, hom_nay):
         cu = cu.rstrip('\n') + '\n\n' + MUC_GHI + '\n\n'
     dau, duoi = cu.split(MUC_GHI, 1)
     dong = [ln for ln in duoi.split('\n') if ln.strip()] + moi
-    with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-        f.write(dau + MUC_GHI + '\n\n' + '\n'.join(dong[-TOI_DA_GHI:]) + '\n')
-    os.replace(p + '.tam', p)
+    gat.ghi_de(p, dau + MUC_GHI + '\n\n' + '\n'.join(dong[-TOI_DA_GHI:]) + '\n', bak=True, ma_hoa='utf-8', xuong_dong='\n')
     return len(moi)
 
 
@@ -269,8 +270,7 @@ def tom_tat(ds):
 
 def ghi_so(p, dong):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, 'a', encoding='utf-8') as f:
-        f.write(json.dumps(dong, ensure_ascii=False) + '\n')
+    gat.noi_dong(p, json.dumps(dong, ensure_ascii=False), ma_hoa='utf-8')
 
 
 # ---------- Điều lệ soạn sẵn: chủ quyết một loại việc nhiều lần cùng một kiểu thì đầu não soạn một điều cho chủ duyệt ----------
@@ -387,8 +387,5 @@ def them_dong(p, cau, muc):
         dong[j:j] = (['', '- ' + cau] if j == i + 1 else ['- ' + cau]) + ([''] if j < len(dong) and dong[j].startswith('#') else [])
         if dong[-1] != '':
             dong.append('')
-    tam = p + '.tmp'
-    with open(tam, 'wb') as f:
-        f.write((b'\xef\xbb\xbf' if raw.startswith(b'\xef\xbb\xbf') else b'') + nl.join(dong).encode('utf-8'))
-    os.replace(tam, p)
+    gat.ghi_de(p, (b'\xef\xbb\xbf' if raw.startswith(b'\xef\xbb\xbf') else b'') + nl.join(dong).encode('utf-8'))
     return True

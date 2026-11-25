@@ -20,7 +20,7 @@ import time
 import unicodedata
 import zipfile
 
-from . import mien, ocr
+from . import ghi_an_toan as gat, mien, ocr
 
 XIN, TRA, NHAN = 'xin', 'tra', 'Tai-lieu-nhan'
 LUU_TRU, MAT = 'Luu-tru', 'Mat'   # kho chỉ nằm trên máy chủ; thư mục con Mat thì chủ duyệt mới đưa
@@ -260,28 +260,31 @@ def chup(db, bo=None):
     if not os.path.isfile(db):
         return None
     anh = anh_cua(db)
-    tam = anh + '.tam'
+    tam = gat.ten_tam(anh)      # máy chủ chạy: trong .dang-ghi, ngoài vùng sao lưu chép (bản chụp chưa gỡ chữ kín không bao giờ nằm ở Nhat-ky)
     try:
-        os.remove(tam)
-    except OSError:
-        pass
-    nguon = sqlite3.connect(db, timeout=20)
-    try:
-        dich = sqlite3.connect(tam)
+        nguon = sqlite3.connect(db, timeout=20)
         try:
-            nguon.backup(dich)
-            if bo:
-                _go_khoi_anh(dich, bo)
-            ok = dich.execute('PRAGMA integrity_check').fetchone()[0]
-            n = dich.execute('SELECT COUNT(*) FROM tl').fetchone()[0] if dich.execute("SELECT 1 FROM sqlite_master WHERE name = 'tl'").fetchone() else 0
+            dich = sqlite3.connect(tam)
+            try:
+                nguon.backup(dich)
+                if bo:
+                    _go_khoi_anh(dich, bo)
+                ok = dich.execute('PRAGMA integrity_check').fetchone()[0]
+                n = dich.execute('SELECT COUNT(*) FROM tl').fetchone()[0] if dich.execute("SELECT 1 FROM sqlite_master WHERE name = 'tl'").fetchone() else 0
+            finally:
+                dich.close()
         finally:
-            dich.close()
-    finally:
-        nguon.close()
-    if ok != 'ok':
-        os.remove(tam)
-        raise sqlite3.DatabaseError('bản chụp sổ mục lục không nguyên vẹn: ' + str(ok)[:80])
-    os.replace(tam, anh)
+            nguon.close()
+        if ok != 'ok':
+            raise sqlite3.DatabaseError('bản chụp sổ mục lục không nguyên vẹn: ' + str(ok)[:80])
+    except BaseException:
+        for duoi in ('', '-journal'):
+            try:
+                os.remove(tam + duoi)
+            except OSError:
+                pass
+        raise
+    gat.thay_tam(tam, anh)
     return n
 
 
@@ -289,7 +292,7 @@ def mo(db):
     os.makedirs(os.path.dirname(db), exist_ok=True)
     anh = anh_cua(db)
     if not os.path.exists(db) and os.path.isfile(anh):     # vừa khôi phục kho từ bản sao lưu: sổ đang mở không được chép, dựng lại từ bản chụp
-        shutil.copyfile(anh, db)
+        gat.chep(anh, db)
     c = sqlite3.connect(db, timeout=20)
     c.execute('CREATE TABLE IF NOT EXISTS tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
               "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
@@ -932,7 +935,7 @@ def giao(kho, nguoi, d):
     while os.path.exists(os.path.join(dich, ten)):
         i += 1
         ten = '%s (%d)%s' % (goc, i, duoi)
-    shutil.copyfile(nguon, os.path.join(dich, ten))
+    gat.chep(nguon, os.path.join(dich, ten))
     return NHAN + '/' + ten
 
 
@@ -959,10 +962,7 @@ def phieu_cho(kho, nguoi, hop_thu='_hop-thu'):
 def tra_loi(kho, nguoi, ma, tra, hop_thu='_hop-thu'):
     d = os.path.join(kho, 'Nhan-vien', nguoi, hop_thu, TRA)
     os.makedirs(d, exist_ok=True)
-    p = os.path.join(d, ma + '.json')
-    with open(p + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(dict(tra, ma=ma), f, ensure_ascii=False, indent=1)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(os.path.join(d, ma + '.json'), dict(tra, ma=ma), ma_hoa='utf-8', ensure_ascii=False, indent=1)
 
 
 def bo_khoi_so(db, duong):
@@ -1297,18 +1297,19 @@ def xep(kho, db, bo_chu=(), now=None, n=10):
             dich = os.path.join(thu, '%s (ban %d)%s' % (goc, k, duoi))
         if co:
             continue
+        tam = gat.ten_tam(dich)
         try:
             os.makedirs(thu, exist_ok=True)
-            shutil.copyfile(nguon, dich + '.tam')
-            if bam_file(dich + '.tam') != bam:
-                os.remove(dich + '.tam')
+            shutil.copyfile(nguon, tam)
+            if bam_file(tam) != bam:
+                os.remove(tam)
                 continue
-            os.replace(dich + '.tam', dich)
+            gat.thay_tam(tam, dich)
             ra.append((os.path.relpath(dich, kho), chu))
             ghi_nguon(db, os.path.relpath(dich, kho), duong, bam, now)
         except OSError:
             try:
-                os.remove(dich + '.tam')
+                os.remove(tam)
             except OSError:
                 pass
     return ra

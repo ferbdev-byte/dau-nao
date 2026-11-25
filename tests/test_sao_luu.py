@@ -940,6 +940,26 @@ class SaoLuuMayChu(unittest.TestCase):
         c.close()
         self.assertIsNone(tai_lieu.chup(os.path.join(goc, 'chua-co.db')))
 
+    def test_chup_tam_nam_trong_dang_ghi(self):
+        """Bản chụp chưa gỡ chữ kín không bao giờ nằm ở thư mục được sao lưu chép, kể cả lúc đang ghi (B22 T002, CHK006)."""
+        from unittest import mock
+        from thienkhu import ghi_an_toan as gat
+        kho = tempfile.mkdtemp(dir=TMP)
+        nk = os.path.join(kho, '_DAU-NAO', 'Nhat-ky')
+        os.makedirs(nk)
+        db = chup_db(nk)
+        cu = dict(gat._CHO)
+        self.addCleanup(gat._CHO.update, cu)
+        gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+        thay = []
+        that = gat.thay_tam
+        with mock.patch.object(gat, 'thay_tam', lambda t, d, **k: (thay.append((t, sorted(os.listdir(nk)))), that(t, d, **k))):
+            self.assertEqual(tai_lieu.chup(db), 1)
+        self.assertEqual(os.path.dirname(thay[0][0]), os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+        self.assertNotIn('muc-luc-anh.db', thay[0][1])                                    # lúc đang ghi: Nhat-ky chỉ có sổ
+        self.assertIn('muc-luc-anh.db', os.listdir(nk))
+        self.assertEqual([t for t in os.listdir(nk) if 'dang-ghi' in t or t.endswith(('.tam', '.tmp'))], [])
+
     def test_ban_chup_khong_mang_chu_cua_kho_mat_hay_tep_ten_bi_mat(self):
         goc = tempfile.mkdtemp(dir=TMP)
         kho = os.path.join(goc, 'Kho')

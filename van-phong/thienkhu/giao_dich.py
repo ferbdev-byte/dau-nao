@@ -21,6 +21,8 @@ import os
 import re
 import shutil
 
+from . import ghi_an_toan as gat
+
 GUI, BIEN_NHAN = 'gui-len', 'bien-nhan'     # ngăn trong hộp thư: phiếu gửi của bàn, biên nhận của máy chủ
 GIU_CHO = 30 * 86400                          # giao dịch rút lại còn canh chừng này: file của nó tới muộn hay tới lại là cách ly ngay
 _MA = re.compile(r'\d{8}-\d{6}-[0-9a-f]{8}')
@@ -95,12 +97,11 @@ def doc_phieu_rut(j):
             'luc_gui': float(j['luc_gui']) if _so(j.get('luc_gui')) else 0.0, 'cu': cu}
 
 
-def ghi_json(thu, ten, j):
+def ghi_json(thu, ten, j, bak=False):
+    """Ghi an toàn; bak=True chỉ cho tệp quan trọng nằm ngoài thư mục đồng bộ (sổ khu cách ly, sổ giao dịch)."""
     os.makedirs(thu, exist_ok=True)
     p = os.path.join(thu, ten)
-    with open(p + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(j, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(p, j, bak=bak, ma_hoa='utf-8', ensure_ascii=False)
     return p
 
 
@@ -120,12 +121,11 @@ def ghi_so_cach_ly(goc, ban, ma, ban_ghi, them):
     """Sổ của một giao dịch trong khu cách ly (so.json): giao dịch là gì, và từng bản đã dời vào từ đâu, lúc nào. Chỉ thêm, không bỏ dòng nào."""
     thu = os.path.join(goc, ban, ma)
     try:
-        with open(os.path.join(thu, 'so.json'), encoding='utf-8') as f:
-            so = json.load(f)
-    except (OSError, ValueError):
+        so, _ = gat.doc_json(os.path.join(thu, 'so.json'), mac_dinh={})
+    except OSError:
         so = {}
     if not isinstance(so, dict):
         so = {}
     so.update(ban_ghi)
     so['da_doi'] = (so.get('da_doi') if isinstance(so.get('da_doi'), list) else []) + list(them)
-    ghi_json(thu, 'so.json', so)
+    ghi_json(thu, 'so.json', so, bak=True)

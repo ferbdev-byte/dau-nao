@@ -22,6 +22,8 @@ import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
 
+from . import ghi_an_toan as gat
+
 MA = 'so-quy'                 # tên kỹ năng chung của công ty cho việc này
 THU_KIEM = '_kiem'            # trong kho sổ sách của công ty: kết quả kiểm của từng sổ
 TOI_DA_TEP = 20000000
@@ -361,9 +363,7 @@ def luu(thu, ban):
     os.makedirs(thu, exist_ok=True)
     goc = os.path.join(thu, ten_tep(ban['khoa']))
     for duoi, chu in (('.json', json.dumps(ban, ensure_ascii=False)), ('.html', trang(ban))):
-        with open(goc + duoi + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-            f.write(chu)
-        os.replace(goc + duoi + '.tmp', goc + duoi)
+        gat.ghi_de(goc + duoi, chu, ma_hoa='utf-8', xuong_dong='\n')
     return goc + '.html'
 
 

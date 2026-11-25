@@ -1464,3 +1464,59 @@ class KinhNghiem(unittest.TestCase):
         self.assertEqual(len(goi), 3)
         srv.KN_BAT = False
         self.assertIsNone(srv.ql_hoc_ban(now + datetime.timedelta(days=4)))    # sổ kinh nghiệm tắt thì không xem
+
+
+class DieuHanhGhiAnToan(unittest.TestCase):
+    """Sổ kinh nghiệm, mốc, lịch, kế hoạch và sổ tay công ty là tệp quan trọng: ghi có .bak, đọc hỏng thì lấy .bak; đọc hỏng rồi ghi lại
+    không đè mất bản dự phòng tốt (B22 T002, FR-037)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix='dh-gat-', dir=TMP)
+
+    def hong(self, p, b=b'{"ds": ['):
+        with open(p, 'wb') as f:
+            f.write(b)
+
+    def test_kinh_nghiem_moc_lich_ke_hoach(self):
+        p = os.path.join(self.d, 'Nhat-ky', 'kinh-nghiem.json')
+        mot = [{'id': 'a', 'ban': 'An', 'chu': 'Hợp đồng gửi bản PDF'}]
+        kinh_nghiem.luu(p, mot)
+        kinh_nghiem.luu(p, mot + [{'id': 'b', 'ban': 'An', 'chu': 'Báo giá ghi rõ đơn vị'}])
+        self.hong(p, b'')                                                       # tệp rỗng sau mất điện
+        self.assertEqual(kinh_nghiem.doc(p), mot)
+        kinh_nghiem.luu(p, kinh_nghiem.doc(p))
+        with open(p + '.bak', 'rb') as f:
+            self.assertEqual(json.loads(f.read())['ds'], mot)                   # .bak không bị đè bằng trạng thái rỗng
+        m = os.path.join(self.d, 'Nhat-ky', 'hoc-tung-ban.json')
+        kinh_nghiem.luu_moc(m, {'An': {'ngay': '2026-11-25'}})
+        kinh_nghiem.luu_moc(m, {'An': {'ngay': '2026-11-26'}})
+        self.hong(m)
+        self.assertEqual(kinh_nghiem.doc_moc(m), {'An': {'ngay': '2026-11-25'}})
+        from thienkhu import lich as lich_tk
+        lp = os.path.join(self.d, 'Nhat-ky', 'lich.json')
+        l1 = [{'id': 'l1', 'ten': 'Báo cáo', 'nhip': 'ngay', 'kieu': 'viec', 'gio': '08:00', 'viec': 'x'}]
+        lich_tk.ghi(lp, l1)
+        lich_tk.ghi(lp, [])
+        self.hong(lp)
+        self.assertEqual([x['id'] for x in lich_tk.doc(lp)], ['l1'])
+        kh = os.path.join(self.d, 'ke-hoach')
+        ma = 'kh-20261126-080000'
+        ke_hoach.luu(kh, {'id': ma, 'buoc': [1]})
+        ke_hoach.luu(kh, {'id': ma, 'buoc': [2]})
+        self.hong(os.path.join(kh, ma + '.json'))
+        self.assertEqual([k['buoc'] for k in ke_hoach.doc_het(kh)], [[1]])
+        for goc, _, tep in os.walk(self.d):
+            self.assertEqual([t for t in tep if t.endswith(('.tmp', '.tam'))], [], goc)
+
+    def test_so_tay_rong_thi_lay_ban_truoc(self):
+        p = os.path.join(self.d, 'SO-TAY.md')
+        self.assertEqual(quan_ly.doc_so_tay(p), quan_ly.SO_TAY_MAU)             # chưa có thì tạo bản mẫu
+        self.assertEqual(quan_ly.ghi_nho(p, ['Khách quen ở Long An giao hàng thứ Ba'], '26/11/2026'), 1)
+        self.assertIn('Long An', quan_ly.doc_so_tay(p))
+        with open(p + '.bak', 'rb') as f:
+            self.assertEqual(f.read().decode('utf-8'), quan_ly.SO_TAY_MAU)
+        self.hong(p, b'')                                                       # để trống: lấy lại bản trước
+        self.assertEqual(quan_ly.doc_so_tay(p), quan_ly.SO_TAY_MAU)
+        os.remove(p + '.bak')
+        self.hong(p, b'So tay bang ma cu \xff')                                 # sai bảng mã, không có bản trước: đọc như cũ
+        self.assertIn('So tay', quan_ly.doc_so_tay(p))

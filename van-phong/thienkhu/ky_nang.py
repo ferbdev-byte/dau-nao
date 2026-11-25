@@ -10,6 +10,8 @@ import os
 import re
 import shutil
 
+from . import ghi_an_toan as gat
+
 TEN = '_ky-nang'
 TEN_HOP_LE = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')
 CHU = ('.md', '.txt', '.csv')
@@ -105,14 +107,14 @@ def chep(nguon, dich):
             tong += size
         else:
             bo += 1
-    tam = dich + '.dang-chep'
-    shutil.rmtree(tam, ignore_errors=True)
+    tam = gat.ten_tam(dich, thu_muc=True)
     try:
+        os.makedirs(tam)
         for rel in chep_ds:
             d = os.path.join(tam, rel)
             os.makedirs(os.path.dirname(d), exist_ok=True)
             shutil.copyfile(os.path.join(nguon, rel), d)
-        os.rename(tam, dich)   # hiện ra một lần, không có lúc nào kỹ năng chung nằm dở dang
+        gat.thay_tam(tam, dich, khong_de=True)   # hiện ra một lần, không có lúc nào kỹ năng chung nằm dở dang
     except Exception:
         shutil.rmtree(tam, ignore_errors=True)
         raise
@@ -168,15 +170,15 @@ def nhan(files, goc, goi_y=''):
     dich = os.path.join(goc, ten)
     if os.path.exists(dich):
         raise FileExistsError(dich)
-    tam = dich + '.dang-nhan'
-    shutil.rmtree(tam, ignore_errors=True)
+    tam = gat.ten_tam(dich, thu_muc=True)
     try:
+        os.makedirs(tam)
         for rel, text in nhan_ds.items():
             d = os.path.join(tam, *rel.split('/'))
             os.makedirs(os.path.dirname(d), exist_ok=True)
             with open(d, 'w', encoding='utf-8', newline='') as fh:
                 fh.write(text)
-        os.rename(tam, dich)
+        gat.thay_tam(tam, dich, khong_de=True)
     except Exception:
         shutil.rmtree(tam, ignore_errors=True)
         raise
