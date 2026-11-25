@@ -706,3 +706,54 @@ def tu_phat_hanh_can_de_y(tt):
                  'Nếu không chắc: gỡ tệp phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang '
                  'phát hành nên lệnh phát hành lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
     return W
+
+
+# ---------- Phục hồi sau khi Host sập (B22): một câu và mục Cần để ý từ nội dung phuc-hoi.json ----------
+def _ds_chu(v):
+    return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
+
+
+def phuc_hoi_cau(kq):
+    """Một câu lời thường cho sự kiện, tin báo, báo cáo sáng và trang. kq: nội dung phuc-hoi.json (contracts/dau-chay.md)."""
+    if kq.get('truoc') == 'khong-sach':
+        n = kq.get('nhip_cuoi')
+        luc = datetime.datetime.fromtimestamp(n).strftime('%H:%M %d/%m') if isinstance(n, (int, float)) and not isinstance(n, bool) else 'không rõ giờ'
+        s = 'Máy chủ tắt không sạch lúc %s%s.' % (luc, ' (Windows đã khởi động lại)' if kq.get('windows') == 'khoi-dong-lai' else '')
+    else:
+        s = 'Máy chủ vừa khởi động lại.'
+    sua, tam, bak = [], kq.get('tam_don'), kq.get('lay_bak')
+    if isinstance(tam, int) and tam > 0:
+        sua.append('dọn %d tệp tạm' % tam)
+    if isinstance(bak, list) and bak:
+        sua.append('lấy bản dự phòng cho %d sổ' % len(bak))
+    chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
+    if sua:
+        s += ' Đã tự phục hồi: ' + ', '.join(sua) + '.'
+    elif kq.get('truoc') == 'khong-sach' and not chua:
+        s += ' Dữ liệu nguyên vẹn, không phải sửa gì.'
+    if chua:
+        s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
+    if nap:
+        s += ' Không nạp được %s lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.' % ', '.join(nap)
+    return s
+
+
+def phuc_hoi_can_de_y(kq, now):
+    """Mục Cần để ý của lần khởi động có phục hồi gần nhất, cùng hình dạng can_de_y: [] khi không có, quá 24 giờ, hay không rõ lần trước mà
+    không sửa gì; mức vừa, mức cao khi còn sổ chưa lấy lại được hay một bước nạp đã hỏng (FR-038)."""
+    if not isinstance(kq, dict):
+        return []
+    luc = kq.get('luc')
+    if not isinstance(luc, (int, float)) or isinstance(luc, bool) or now - luc > 86400:
+        return []
+    chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
+    sua = bool(kq.get('tam_don') or kq.get('lay_bak') or chua or nap or kq.get('loi'))
+    if kq.get('truoc') != 'khong-sach' and not sua:
+        return []
+    if chua:
+        goi_y = 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.'
+    elif nap:
+        goi_y = 'Xem server.log; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.'
+    else:
+        goi_y = 'Không cần làm gì.'
+    return [{'muc': CAO if chua or nap else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]

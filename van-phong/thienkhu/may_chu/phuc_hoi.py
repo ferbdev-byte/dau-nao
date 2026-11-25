@@ -206,27 +206,8 @@ def _co_bao():
 
 
 def cau_bao(kq):
-    """Một câu lời thường cho sự kiện, tin báo và mục Cần để ý."""
-    if kq.get('truoc') == 'khong-sach':
-        n = kq.get('nhip_cuoi')
-        luc = time.strftime('%H:%M %d/%m', time.localtime(n)) if isinstance(n, (int, float)) else 'không rõ giờ'
-        s = 'Máy chủ tắt không sạch lúc %s%s.' % (luc, ' (Windows đã khởi động lại)' if kq.get('windows') == 'khoi-dong-lai' else '')
-    else:
-        s = 'Máy chủ vừa khởi động lại.'
-    sua = []
-    if kq.get('tam_don'):
-        sua.append('dọn %d tệp tạm' % kq['tam_don'])
-    if kq.get('lay_bak'):
-        sua.append('lấy bản dự phòng cho %d sổ' % len(kq['lay_bak']))
-    if sua:
-        s += ' Đã tự phục hồi: ' + ', '.join(sua) + '.'
-    elif kq.get('truoc') == 'khong-sach' and not kq.get('chua_lay_lai'):
-        s += ' Dữ liệu nguyên vẹn, không phải sửa gì.'
-    if kq.get('chua_lay_lai'):
-        s += ' Chưa lấy lại được: %s.' % ', '.join(kq['chua_lay_lai'])
-    if kq.get('nap_loi'):
-        s += ' Không nạp được %s lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.' % ', '.join(kq['nap_loi'])
-    return s
+    """Một câu lời thường cho sự kiện, tin báo và mục Cần để ý (quy tắc thuần ở mien.phuc_hoi_cau)."""
+    return mien.phuc_hoi_cau(kq)
 
 
 def _ghi_ph():

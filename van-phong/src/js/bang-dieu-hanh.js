@@ -76,6 +76,14 @@ function tshThe(m){const t=LIVE.tin_hieu_song;if(!t||typeof t!=='object'||Array.
   if(!Object.prototype.hasOwnProperty.call(B,t.tt))return m;const dau=B[t.tt];
   const lan=l&&typeof l==='object'&&typeof l.luc==='number'?'Lần gửi gần nhất'+(l.loai==='hong'?' (báo hỏng)':'')+' '+ago(l.luc)+': '+(l.duoc?'được.':l.loi?'lỗi, '+l.loi+'.':'lỗi.'):t.tt==='bat'?'Chưa gửi lần nào.':'';
   m.s+=dau+(lan?' '+lan:'');if((t.tt==='chua-chay'||t.tt==='gui-loi')&&m.c==='ok')m.c='warn';return m}
+/* lần khởi động có phục hồi gần nhất (B22) trên thẻ Máy chủ, còn trong 24 giờ: chỉ tình trạng và số đếm, không có nội dung sổ.
+   Không có LIVE.phuc_hoi thì thẻ như cũ; còn sổ chưa lấy lại được hay bước nạp hỏng thì thẻ vàng. */
+function phThe(m){const p=LIVE.phuc_hoi;if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.luc!=='number'||LIVE.now-p.luc>86400)return m;
+  const co=x=>Array.isArray(x)&&x.length>0,chua=co(p.chua_lay_lai)||co(p.nap_loi);
+  if(p.truoc!=='khong-sach'&&!chua&&!co(p.lay_bak))return m;
+  const luc=typeof p.nhip_cuoi==='number'?' lúc '+new Date(p.nhip_cuoi*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
+  m.s+=' Lần khởi động gần nhất: '+(p.truoc==='khong-sach'?'tắt không sạch'+luc+', ':'')+(chua?'còn phần chưa lấy lại được, xem mục Cần để ý.':p.dang?'đang dọn tệp tạm.':'đã tự phục hồi.');
+  if(chua&&m.c==='ok')m.c='warn';return m}
 function updStats(){
   const on=ROOMS.filter(r=>r.online).length,cl=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0),mr=MODELS.filter(m=>m.e.st==='ready').length;
   const who={k:'Người và AI',g:on+'/'+ROOMS.length+(live?' kết nối':' trong ca'),v:on+'/'+ROOMS.length+(live?' nhân viên đang kết nối':' người trong ca'),s:(cl?cl+' trợ lý AI đang làm việc':'chưa trợ lý AI nào đang làm')+', '+mr+'/'+MODELS.length+' AI sẵn sàng',c:on?'ok':'warn'};
@@ -88,8 +96,8 @@ function updStats(){
       {k:'Sao lưu',g:b.running?'Đang chạy':b.last?ago(b.last):'Chưa có',v:b.running?'Đang sao lưu':b.last?'Gần nhất '+ago(b.last):'Chưa sao lưu lần nào',s:'ổ đĩa còn trống '+fmtB(k.free),c:b.running?'ok':!b.last?'bad':LS.backup&&LS.backup.st==='ready'?'ok':'warn'},
       who,
       connLost?{k:'Máy chủ',g:'Mất kết nối',v:'Mất kết nối',s:'đang thử nối lại',c:'bad'}:
-      tshThe({k:'Máy chủ',g:LIVE.guard?'Bình thường':'Thiếu lính canh',v:LIVE.guard?'Hoạt động bình thường':'Đang chạy, chưa có lính canh',s:'chạy liên tục '+dur(LIVE.now-LIVE.started)+'. ',c:LIVE.guard?'ok':'warn',
-       act:u.ok&&u.behind?'Cập nhật ngay, có '+u.behind+' thay đổi mới':'Kiểm tra cập nhật'})];
+      phThe(tshThe({k:'Máy chủ',g:LIVE.guard?'Bình thường':'Thiếu lính canh',v:LIVE.guard?'Hoạt động bình thường':'Đang chạy, chưa có lính canh',s:'chạy liên tục '+dur(LIVE.now-LIVE.started)+'. ',c:LIVE.guard?'ok':'warn',
+       act:u.ok&&u.behind?'Cập nhật ngay, có '+u.behind+' thay đổi mới':'Kiểm tra cập nhật'}))];
   }else{const no=sim.filedTotal-sim.backed,p=pending();
     rd=[{k:'Hồ sơ',g:sim.filedTotal+' hồ sơ',v:sim.filedTotal+' hồ sơ trong kho',s:'hôm nay thêm '+sim.filedToday+(p?', '+p+' đang bay về':''),c:'ok'},
       {k:'Sao lưu',g:sim.backed+'/'+sim.filedTotal,v:sim.backed+'/'+sim.filedTotal+' đã lên cloud',s:'lần gần nhất lúc '+sim.lastBackup,c:no>=6?'warn':'ok'},
