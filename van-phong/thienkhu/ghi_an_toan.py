@@ -395,19 +395,30 @@ def chep(nguon, dich, giu_gio=False, khong_de=False):
 
 # ---------- đọc ----------
 def doc_dong(p, toi_da_byte=None):
-    """Các dòng của tệp nhật ký; không bao giờ ném UnicodeDecodeError (dòng cắt giữa chữ có dấu vẫn đọc được). Không có tệp: []."""
+    """Các dòng của tệp nhật ký; không bao giờ ném UnicodeDecodeError: dòng UTF-8 hỏng (cắt giữa chữ có dấu) bị bỏ riêng. toi_da_byte: chỉ đọc
+    phần đuôi chừng ấy byte (bỏ dòng dở ở đầu chỗ cắt). Không có tệp: []."""
+    cat = False
     try:
         with open(p, 'rb') as f:
             if toi_da_byte:
                 f.seek(0, 2)
+                cat = f.tell() > toi_da_byte
                 f.seek(max(0, f.tell() - toi_da_byte))
             b = f.read()
     except FileNotFoundError:
         return []
     dong = b.split(b'\n')          # chỉ tách ở \n: U+2028, U+0085 trong chuỗi JSON (ensure_ascii=False) không làm gãy dòng
+    if cat:
+        dong = dong[1:]            # dòng đầu chỗ cắt là dòng dở
     if dong and dong[-1] == b'':
         dong.pop()
-    return [(d[:-1] if d.endswith(b'\r') else d).decode('utf-8', 'replace') for d in dong]
+    ra = []
+    for d in dong:                 # dòng UTF-8 hỏng (ghi dở, cắt giữa chữ có dấu) bị bỏ riêng, không thay ký tự rồi nhận vào sổ
+        try:
+            ra.append((d[:-1] if d.endswith(b'\r') else d).decode('utf-8'))
+        except UnicodeDecodeError:
+            continue
+    return ra
 
 
 def _giu_hong(p, b):

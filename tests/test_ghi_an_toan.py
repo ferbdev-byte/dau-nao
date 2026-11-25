@@ -270,9 +270,29 @@ class GhiAnToanByte(GhiAnToanCho):
             self.assertRaises(UnicodeDecodeError, f.read)
         dong = gat.doc_dong(p)
         self.assertEqual(json.loads(dong[0])['text'], 'ò')
-        self.assertEqual(len(dong), 2)
+        self.assertEqual(len(dong), 1)              # Codex NÊN SỬA: dòng UTF-8 hỏng bị bỏ riêng, không thay bằng ký tự thay thế rồi nhận vào sổ
         self.assertEqual(gat.doc_dong(self.p('khong-co.jsonl')), [])
-        self.assertEqual(gat.doc_dong(p, toi_da_byte=1), ['�'])
+        self.assertEqual(gat.doc_dong(p, toi_da_byte=1), [])
+
+    def test_doc_dong_co_gioi_han_va_bo_dong_hong(self):
+        """Codex NÊN SỬA: đọc nhật ký có giới hạn byte (chỉ phần đuôi, bỏ dòng dở ở đầu chỗ cắt), bỏ riêng dòng có UTF-8 hỏng; restore_events
+        đọc có giới hạn."""
+        p = self.p('su-kien.jsonl')
+        dong = [json.dumps({'id': i, 'chu': 'ò' * 30}, ensure_ascii=False).encode('utf-8') for i in range(200)]
+        dong[150] = b'{"id": 150, "chu": "\xff\xfe"}'
+        self.viet(p, b'\n'.join(dong) + b'\n')
+        doc = gat.doc_dong(p, toi_da_byte=60 * len(dong[0]))
+        ids = [json.loads(d)['id'] for d in doc]
+        self.assertEqual(ids[-1], 199)
+        self.assertNotIn(150, ids)
+        self.assertLess(len(ids), 65)
+        self.assertLess(ids[0], 150)
+        self.assertEqual(ids, list(range(ids[0], 150)) + list(range(151, 200)))   # dòng đầu chỗ cắt (dở) đã bỏ, không dòng nào hỏng
+        goi = []
+        that = gat.doc_dong
+        with mock.patch.object(gat, 'doc_dong', lambda q, toi_da_byte=None: goi.append(toi_da_byte) or that(q, toi_da_byte)):
+            srv.restore_events()
+        self.assertTrue(goi and all(goi), goi)
 
     def test_tao_moi_khong_de(self):
         p = self.p('m.json')

@@ -421,7 +421,7 @@ def restore_events():
         files = sorted(f for f in os.listdir(LOG_DIR) if f.startswith('su-kien-') and f.endswith('.jsonl'))
         lines = []
         for fn in files[-2:]:
-            lines += gat.doc_dong(os.path.join(LOG_DIR, fn))[-400:]
+            lines += gat.doc_dong(os.path.join(LOG_DIR, fn), toi_da_byte=2 * 1024 * 1024)[-400:]   # chỉ phần đuôi: đủ cho 400 sự kiện
     except OSError:
         return
     ds = []
