@@ -29,11 +29,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 67
+PHIEN_BAN = 68
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    67: ['Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.'],
+    68: ['Bàn Việc chỉ báo Sẵn sàng khi lối tắt thư mục bàn nằm ở Drive của tôi; thấy lối tắt đặt nhầm trong thư mục bàn thì báo cách sửa. Hướng dẫn thêm lối tắt nói rõ chọn Tất cả vị trí.'],
+    67:['Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.'],
     66: ['Gmail của bàn hiện chữ to hơn, dễ đọc và chép đúng. Họ và tên trên bảng nhân sự có ký tự ẩn thì Bàn Việc báo quản trị chưa nhập họ và tên, không hiện tên lẫn.'],
     65:['Bàn Việc hiện Gmail bls.<họ và tên>@gmail.com mà bàn bạn phải dùng (theo bảng nhân sự), có nút chép và nút mở trang tạo Gmail.'],
     64: ['Giao diện mới: bấm chuông thấy đủ các việc cần xử lý; nút Mở thư mục của tôi nằm ở góc trái khi Drive sẵn sàng; lên bản mới thì góc trái báo vừa đổi gì, xem lại ở Máy này, mục Có gì mới.',

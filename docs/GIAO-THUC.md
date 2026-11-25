@@ -395,7 +395,7 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 | `drive-chua-thay-ban` | có ổ Google Drive mà quá 24 giờ chưa thấy thư mục bàn | Google Drive trên máy đó chưa có thư mục bàn (quá một ngày) |
 | `drive-loi-tat-lap` | thư mục bàn trên máy có mục mang tên thư mục bàn nằm ngay trong thư mục bàn hay một ngăn (lối tắt lặp) | thư mục bàn trên Drive có lối tắt đặt nhầm bên trong, máy đó mở thư mục bị lặp vòng |
 
-Mã `drive-loi-tat-lap` thêm sau bốn mã trên, chỉ thêm. Từ bản Bàn Việc kể mã này, `drive-chua-thay-ban` còn được kể khi thư mục bàn đã thấy qua lối tắt nhưng lối tắt chưa nằm ở ngay Drive của tôi quá 24 giờ; nghĩa với người điều hành không đổi: Drive của tôi trên máy đó chưa có thư mục bàn.
+Mã `drive-loi-tat-lap` thêm sau bốn mã trên, chỉ thêm. Từ bản Bàn Việc kể mã này (bản 68), `drive-chua-thay-ban` còn được kể khi thư mục bàn đã thấy qua lối tắt nhưng lối tắt chưa nằm ở ngay Drive của tôi quá 24 giờ; nghĩa với người điều hành không đổi: Drive của tôi trên máy đó chưa có thư mục bàn.
 
 ## 15. Góp ý của người dùng
 
