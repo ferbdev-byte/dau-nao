@@ -591,6 +591,7 @@ class GhiAnToanDoiTen(GhiAnToanCho):
         """Đưa lại kỹ năng: bản chung cũ dời vào Cho-xoa bằng đổi tên một bước; đổi tên hỏng thì báo lỗi, bản chung cũ còn nguyên chỗ."""
         goc = os.path.join(KHO, 'Nhan-vien', 'An', '_ky-nang', 'kn-doi-ten')
         dich = os.path.join(srv.KN_CHUNG, 'kn-doi-ten')
+        self.addCleanup(lambda: srv.stats(srv.walk()))                 # chạy sau cùng: bản trạng thái kho trở lại như trước bài
         self.addCleanup(shutil.rmtree, goc, True)
         self.addCleanup(shutil.rmtree, dich, True)
         viet(os.path.join(goc, 'SKILL.md'), '---\nname: kn-doi-ten\ndescription: Bản mới\n---\n')
@@ -692,3 +693,22 @@ class GhiAnToanPhucHoiDua(GhiAnToanCho):
             self.assertEqual(json.loads(f.read()), {'moi': 2})
         self.assertEqual((gt, nguon), ({'moi': 2}, 'chinh'))
         self.assertNotIn('lay_bak', [b['loai'] for b in self.bao])
+
+    def test_khong_thay_duoc_ban_hong_thi_dung_bak_bao_va_giu_bak(self):
+        """Codex gói 1 mục 7 (T018): bản chính hỏng mà không thay được bằng .bak (chỉ đọc, đang bị giữ): dùng dữ liệu .bak trong bộ nhớ,
+        báo "chưa lấy lại được" một lần (dù đọc nhiều lần), không ném lỗi; hai lần ghi kế tiếp hỏng theo mà .bak tốt còn nguyên byte."""
+        import stat as st
+        p = self.p('so.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.bak', b'{"cu": 1}')
+        os.chmod(p, st.S_IREAD)
+        self.addCleanup(lambda: os.path.exists(p) and os.chmod(p, st.S_IWRITE | st.S_IREAD))
+        for _ in range(2):
+            self.assertEqual(gat.doc_json(p), ({'cu': 1}, 'bak'))
+        self.assertEqual([b['loai'] for b in self.bao if b['loai'] in ('chua_lay_lai', 'lay_bak')], ['chua_lay_lai'])
+        for _ in range(2):
+            self.assertRaises(OSError, gat.ghi_json, p, {'moi': 1}, bak=True, ma_hoa='utf-8')
+            with open(p + '.bak', 'rb') as f:
+                self.assertEqual(f.read(), b'{"cu": 1}')
+        with open(p, 'rb') as f:
+            self.assertEqual(f.read(), b'{"h')
