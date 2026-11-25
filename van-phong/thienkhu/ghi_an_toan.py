@@ -118,19 +118,27 @@ def _dong_bo(p):
         _dong_bo_tep(p)
 
 
+def _bao_loi(dich, e):
+    """Lần ghi hỏng (ổ đầy, đích bị giữ): báo một lần mỗi đích và loại lỗi; bản chính vẫn là bản cũ (FR-011)."""
+    _bao({'loai': 'loi_ghi', 'tep': os.path.basename(dich), 'chu': '%s: %s' % (type(e).__name__, e)},
+         mot_lan=('loi_ghi', os.path.normcase(os.path.abspath(dich)), type(e).__name__))
+
+
 def _thay(tam, dich):
-    """os.replace có thử lại; hỏng hẳn thì xoá tạm rồi ném lỗi cho người gọi."""
+    """os.replace có thử lại; hỏng hẳn thì xoá tạm, báo, rồi ném lỗi cho người gọi."""
     for i in range(THU_THAY):
         try:
             os.replace(tam, dich)
             return
-        except PermissionError:
+        except PermissionError as e:
             if i == THU_THAY - 1:
                 _xoa(tam)
+                _bao_loi(dich, e)
                 raise
             time.sleep(0.1)
-        except OSError:
+        except OSError as e:
             _xoa(tam)
+            _bao_loi(dich, e)
             raise
 
 
@@ -148,6 +156,10 @@ def _ghi_tam(dich, du_lieu, ma_hoa, xuong_dong):
             f.write(du_lieu)
             f.flush()
             os.fsync(f.fileno())
+    except OSError as e:
+        _xoa(tam)
+        _bao_loi(dich, e)
+        raise
     except BaseException:
         _xoa(tam)
         raise
