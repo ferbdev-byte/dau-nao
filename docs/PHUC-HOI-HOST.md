@@ -135,6 +135,12 @@ Kiểm thử tự động (`tests/test_sao_luu_that.py`, rclone thật, trên Li
 
 **Chữ OCR đã nhớ không đi theo bản sao lưu khi tài liệu không được chép** (23/11/2026, dữ liệu mẫu, lệnh chép giả, không rclone): bộ so luật lọc (`tests/loc_rclone.py`) cho thấy chữ của tài liệu kho mật và tên giống bí mật không nằm trong tệp nào Drive hay ổ ngoài nhận, chữ của tài liệu thường vẫn có ở cả hai nơi (`tests/test_ocr_sao_luu.py`). Trước bản sửa, chữ của cả hai loại đều nằm trong thư mục chữ nhớ được chép. Mẫu cho bảng trên đã vào `tests/test_sao_luu_that.py` (tệp nhớ của tài liệu thường được chép; `muc-luc.db-ocr` và tệp `-hong-` không chép). Chạy `test_sao_luu_that` và diễn tập `dien-tap-phuc-hoi.py` có ngăn kín: **CHƯA XÁC MINH**, máy phát triển không có rclone; phải chạy trên máy có rclone trước khi gộp.
 
+**Diễn tập lại sau bản sửa thẻ Sao Lưu và diễn tập ở HEAD rời** (spec 019), ngày 25/11/2026 từ 09:10 tới 09:14 trên máy host (Windows, rclone 1.76.0 cài bằng winget, Syncthing 2.1.7), mã nhánh `de-xuat/nen-sua-dot-1` commit `b4ca9eb`, dữ liệu mẫu, thư mục tạm mới, không trỏ vào kho thật, Drive thật hay khoá thật:
+
+- `python cong-cu\dien-tap-phuc-hoi.py --nhanh de-xuat/nen-sua-dot-1`: **38/38 bước đạt**. Máy mới chỉ có Drive khôi phục bằng khoá, 60 tệp khớp, 0 lệch; thử khôi phục từ Drive đạt bằng khoá cũ; bản cũ trước sự cố mở được, đúng SHA-256; dựng từ ổ ngoài thì Bàn Việc đăng nhập bằng mật khẩu cũ.
+- `python van-phong\test_server.py test_sao_luu_that`: 9 bài đạt, không bài nào bỏ qua. `python van-phong\test_server.py TriThuc.test_dien_tap_chay_tron`: đạt, không bị bỏ qua.
+- Cả bộ `python van-phong\test_server.py` trên cùng commit: 1003 bài, đạt (4 bỏ qua: bài chỉ chạy ngoài Windows hay cần symlink); `van-phong\server.log` của bản mã không bị bộ kiểm ghi vào.
+
 Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive: lượt đầu, Thử khôi phục (kiểm toàn bộ bằng cryptcheck), và `khoa-sao-luu.py kiem` từ một máy khác.
 
 ## Khoảng trống còn lại

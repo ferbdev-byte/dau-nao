@@ -175,8 +175,9 @@ Bản 6 chỉ chạy sau khi được dán lên dự án Apps Script của tài 
 chat làm sau khi PR gộp, không phải máy chủ hay Orca. Trước khi gõ 6, ô C3 ghi đúng từng việc bản 6 sẽ làm (kể cả việc tự điền lẫn việc cấp
 quyền sau đó). Muốn bàn nào dùng Gmail khác dạng chuẩn thì gõ tay Gmail đó vào cột B **trước** khi gõ 6. Gmail nào đã có quyền Người
 chỉnh sửa trên thư mục bàn (do bản 5 cấp hay chia sẻ tay) thì ngay lượt đầu bản 6 chạy, kể cả khi chưa gõ 6 hay tự động đang tắt, script ghi
-"đã cấp cho <Gmail>" vào cột Dấu (đúng dạng như ô Gmail) mà không đổi gì trên Drive, khi dòng không có lỗi ở lượt đó (dòng lỗi về thư mục,
-hay lỗi Gmail khác như Gmail trùng dòng khác, Gmail có quyền ở bàn khác, thì lượt đó Dấu chưa ghi "đã cấp"). Khi người đó nghỉ việc, script
+"đã cấp cho <Gmail>" vào cột Dấu (đúng dạng như ô Gmail) mà không đổi gì trên Drive. Dòng có lỗi Gmail khác (Gmail trùng dòng khác, Gmail
+có quyền ở bàn khác) hay lỗi tên, mã thư mục bàn thì lượt đó Dấu chưa ghi "đã cấp". Lỗi chủ thư mục, chia sẻ bằng đường liên kết hay ngăn
+trùng tên thì Dấu vẫn có thể ghi (chỉ làm script chặn nhiều hơn). Khi người đó nghỉ việc, script
 chặn được Gmail chuẩn theo họ và tên ở dòng nếu mọi lần script thấy Gmail đó ở cột B, dòng đều có họ và tên ra được Gmail chuẩn. Từng thấy
 Gmail đó ở cột B của dòng chưa có họ và tên như vậy, hay chưa từng thấy, thì dòng Thu hồi của Gmail đó là "chưa rõ người giữ" và bảng thôi
 tự điền mọi dòng (chiều đóng, mục "Thu hồi ở bản 6").
@@ -216,6 +217,19 @@ gõ tay mà thiếu họ và tên thì làm như bản 5, kèm Lưu ý. Họ và
 
 **Trùng họ và tên.** Hai dòng ra cùng Gmail chuẩn: chỉ dòng trên được tự điền; dòng dưới Lưu ý "trùng họ tên với dòng N, nhập Gmail tay".
 Gmail chuẩn trùng một Gmail đã gõ ở dòng khác: cũng không tự điền.
+
+Máy chủ cũng so trùng, nhưng chỉ so họ và tên (máy chủ không dùng Gmail ở cột B). Từ hai dòng trở lên, thuộc hai bàn khác nhau, có họ và tên
+ra cùng một Gmail chuẩn thì máy chủ **không gửi Gmail chuẩn cho bàn nào** trong nhóm đó, kể cả bàn ở dòng trên. Máy chủ so mọi dòng của
+trang Nhân sự, mọi trạng thái, kể cả ô Họ và tên có ký tự ẩn và dòng chưa có ô Bàn. Bàn Việc của các bàn đó không hiện Gmail chuẩn nào. Thẻ
+Tài khoản Google (chỉ hiện khi dòng `ĐỦ` hay `ĐÃ LÀM`) báo "Họ và tên trên bảng nhân sự chưa tạo được Gmail chuẩn. Báo người điều hành.";
+riêng bàn có ô Họ và tên lỗi (ký tự ẩn, xuống dòng) thì thẻ báo "Quản trị chưa nhập họ và tên cho bàn này." như trước. Mục Cần để ý của
+phòng Tài Liệu Drive nêu các bàn trùng theo tên bàn, hay "dòng N" khi ô Bàn trống hoặc không phải tên bàn hợp lệ; mục này không ghi họ và
+tên hay Gmail. Cách làm: gõ tay vào cột B (Gmail nhân sự) một Gmail riêng cho từng dòng trùng, kể cả dòng trên đã được script tự điền Gmail
+chuẩn mà nhân sự chưa dùng, rồi báo từng nhân sự Gmail đó. Dòng trên mà trạng thái đã ghi Gmail chuẩn đó có quyền, trong khi nhân sự của
+dòng không dùng Gmail này: gõ Gmail khác vào cột B chưa gỡ quyền đó (script chỉ gỡ quyền theo trang Thu hồi), nên ghi thêm Gmail chuẩn đó
+vào trang Thu hồi (tên bàn, Gmail đó, gõ lại Gmail đó) để gỡ quyền, và giữ dòng Thu hồi, như đoạn Rủi ro chiếm tên. Bàn đang dùng Gmail từ
+trước vẫn làm việc bình thường: báo nhân sự cứ dùng Gmail đang có. Lời báo trên Bàn Việc và mục Cần để ý còn hiện tới khi họ và tên trên
+bảng hết trùng.
 
 **CHỜ GMAIL và hạn 72 giờ.** Google không cho cấp quyền cho một Gmail đúng dạng chuẩn (thường vì nhân sự chưa tạo Gmail đó): đoạn Gmail ghi
 `CHỜ GMAIL: …` kèm lời Google, lượt sau thử lại. Quá 72 giờ tính từ lần CHỜ GMAIL đầu thì thành `LỖI GMAIL: …` và script thôi tự thử tới khi
@@ -261,7 +275,7 @@ B, dòng đều mang họ và tên của người khác, script không biết v�
 (người kế nhiệm) từ trước lượt đầu bản 6, trong khi ô Gmail vẫn là `an.canhan@gmail.com` của An. Script ghi người giữ `an.canhan@gmail.com`
 là Lê Văn Bình, nên khi An nghỉ, `bls.nguyenvanan@gmail.com` không bị chặn: người mới tên Nguyễn Văn An ở bàn khác vẫn được tự điền và cấp
 Gmail đó. Hai ca hiếm cùng gốc (script chỉ nhớ những gì đã ghi được vào sổ người giữ): mọi lượt thấy Gmail ở dòng chưa có họ và tên đều không
-ghi được sổ (C3 báo "Không ghi được sổ người giữ…"), rồi họ và tên người kế nhiệm được nhập khi Gmail còn ở cột B; hay sổ bị sửa hay xoá tay
+ghi được sổ (lượt dừng vì lỗi chung, hay ghi sổ lỗi: C3 báo "Không ghi được sổ người giữ…"), rồi họ và tên người kế nhiệm được nhập khi Gmail còn ở cột B; hay sổ bị sửa hay xoá tay
 khi Gmail còn ở cột B với họ và tên người kế nhiệm. Đây là lời nói thật về giới hạn, không phải bước làm thêm.
 
 **Sổ người giữ (trang Cài đặt, ô A5:B5).** Để vẫn biết người giữ sau khi dòng Nhân sự bị xoá, mỗi lượt script ghi các cặp "Gmail → Gmail chuẩn

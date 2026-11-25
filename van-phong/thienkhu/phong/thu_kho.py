@@ -648,8 +648,9 @@ class ThuKho(Phong):
         elif not tt.get('last'):
             st, chu = 'wait', 'Đã có nơi nhận, chưa có bản sao lưu nào'
         elif not any(d['thu_dat'] for d in dich.values()):
-            st, chu = 'wait', ('Có bản sao lưu, thử khôi phục chưa xác minh được nội dung' if any(d.get('thu_kq') == 'chua-xac-minh' for d in dich.values())
-                               else 'Có bản sao lưu, chưa thử khôi phục')
+            # chưa nơi nào thử khôi phục đạt: nói trạng thái nặng nhất, cùng chữ với báo cáo sáng, không nói là đã có bản sao lưu
+            kq = next((k for k in ('khong-dat', 'chua-xac-minh', 'dat') if any(d.get('thu_kq') == k for d in dich.values())), '')
+            st, chu = 'wait', 'Đã chép xong, %s, chưa tính là có bản sao lưu' % chu_thu_noi(False, kq)
         elif not tt.get('tu_dong'):
             st, chu = 'wait', 'Thử khôi phục đạt, sao lưu tự động chưa bật'
         elif any(d['qua_han'] for d in dich.values() if d['lich']):
@@ -680,8 +681,7 @@ class ThuKho(Phong):
             ct.append('%s: %s%s%s%s.' % (hoa(ten),
                                           ('đạt gần nhất %s, chép %d tệp' % (gio_ngay(d['ok']), d['chep'])) if d['ok'] else 'chưa có lượt đạt',
                                           ('; hỏng gần nhất %s: %s' % (gio_ngay(d['loi']), d['chu_loi'])) if d['loi'] else '',
-                                          (('; thử khôi phục gần nhất chưa xác minh được nội dung' if d.get('thu_kq') == 'chua-xac-minh' else
-                                           '; chưa thử khôi phục') if not d['thu_dat'] else ''),
+                                          ('; ' + chu_thu_noi(d['thu_dat'], d.get('thu_kq'))) if not d['thu_dat'] else '',
                                           ('; %d tệp hay thư mục tên giống bí mật không được chép' % d['giu_lai']) if d.get('giu_lai') else ''))
         if tt.get('cloud') or tt.get('goc'):
             kn = self._chu_ket_noi(tt, now)
