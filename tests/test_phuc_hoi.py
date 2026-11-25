@@ -286,7 +286,8 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         with open(os.path.join(self.nk, 'phuc-hoi.json'), encoding='utf-8') as f:
             kq = json.load(f)
         self.assertEqual(set(kq), {'v', 'luc', 'truoc', 'windows', 'nhip_cuoi', 'giay', 'giay_san_sang', 'dang', 'tam_don', 'lay_bak', 'chua_lay_lai',
-                                   'nap_loi', 'loi'})
+                                   'nap_loi', 'loi', 'luc_bao'})
+        self.assertIsNone(kq['luc_bao'])                                                                # chưa có báo lúc đang chạy
         self.assertEqual((kq['truoc'], kq['tam_don'], kq['chua_lay_lai'], kq['nap_loi'], kq['dang']), ('khong-sach', 3, ['bao-thieu.json'], [], False))
         self.assertEqual([x['tep'] for x in kq['lay_bak']], ['lich.json'])
         self.assertIn(kq['windows'], ('khoi-dong-lai', 'chi-may-chu'))
@@ -355,6 +356,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertEqual(len([t for t in os.listdir(self.nk) if t.startswith('dieu-le-de-xuat.json.hong-')]), 1)
         self.assertEqual([k for k, _ in self.bao], ['phuc_hoi'])
         self.assertEqual(mc.phuc_hoi.trang_thai()['chua_lay_lai'], ['dieu-le-de-xuat.json'])
+        self.assertLess(abs(mc.phuc_hoi.trang_thai()['luc_bao'] - time.time()), 30)                    # giờ báo lúc đang chạy (NÊN SỬA 2)
         ngoai = os.path.join(tempfile.mkdtemp(prefix='ph-ngoai-', dir=TMP), 'AppData', 'TrungTam')     # ngoài kho mẫu
         os.makedirs(ngoai)
         ghi = []
@@ -437,6 +439,38 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
         self.assertIn('Không nạp được ql_nap lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.', w['text'])
         self.assertEqual(mc.phuc_hoi.cau_bao(self.kq()), mien.phuc_hoi_cau(self.kq()))           # một câu cho sự kiện, tin báo và trang
 
+    def test_bao_luc_dang_chay_sau_24_gio(self):
+        """Review M v2 NÊN SỬA 2: máy chủ đã chạy quá 24 giờ mà một sổ hỏng lúc đang chạy (luc_bao mới) thì vẫn lên Cần để ý, xét 24 giờ theo
+        giờ mới hơn trong hai giờ; câu không nhắc lại "tắt không sạch" hay bước nạp của lần khởi động cũ."""
+        now = time.time()
+        f = mien.phuc_hoi_can_de_y
+        cu = self.kq(luc=now - 3 * 86400, nhip_cuoi=now - 3 * 86400 - 400, nap_loi=['ql_nap'], lay_bak=[], chua_lay_lai=['dieu-le-de-xuat.json'],
+                     luc_bao=now - 60)
+        (w,) = f(cu, now)
+        self.assertEqual(w['muc'], mien.CAO)
+        self.assertIn('Chưa lấy lại được: dieu-le-de-xuat.json', w['text'])
+        self.assertIn('đang chạy', w['text'])
+        for cau in ('tắt không sạch', 'khởi động', 'tệp tạm', 'ql_nap'):
+            self.assertNotIn(cau, w['text'])
+        (w,) = f(dict(cu, chua_lay_lai=[], lay_bak=[{'tep': 'lich.json', 'bak_luc': 1}]), now)
+        self.assertEqual((w['muc'], w['goi_y']), (mien.VUA, 'Không cần làm gì.'))
+        self.assertIn('lấy bản dự phòng cho 1 sổ', w['text'])
+        self.assertEqual(f(dict(cu, luc_bao=now - 90000), now), [])                                # cả hai giờ quá 24 giờ
+        self.assertEqual(f(dict(cu, luc_bao=None), now), [])
+        (w,) = f(self.kq(luc_bao=now - 30), now)                                                  # lần khởi động còn mới: câu như cũ
+        self.assertIn('Máy chủ tắt không sạch lúc', w['text'])
+        ph = mc.phuc_hoi                                                                           # nơi nhận báo: báo cũ quá 24 giờ thì bắt đầu lại
+        cu_kq, cu_luc = dict(ph.KQ), dict(ph._LUC)
+        self.addCleanup(lambda: (ph.KQ.clear(), ph.KQ.update(cu_kq), ph._LUC.update(cu_luc)))
+        ph.KQ.update(luc=now - 3 * 86400, luc_bao=None, lay_bak=[{'tep': 'lich.json', 'bak_luc': 1}], chua_lay_lai=['cu.json'])
+        ph._LUC['khoi_dong'] = False
+        with mock.patch.object(ph, '_ghi_ph'), mock.patch.object(ph, 'emit'):
+            ph._nhan_bao({'loai': 'chua_lay_lai', 'tep': os.path.join('x', 'bao-thieu.json')}).join(5)
+            self.assertEqual((ph.KQ['lay_bak'], ph.KQ['chua_lay_lai']), ([], ['bao-thieu.json']))
+            ph._nhan_bao({'loai': 'lay_bak', 'tep': 'lich.json', 'bak_luc': 2}).join(5)               # lần báo sau trong 24 giờ: cộng thêm
+            self.assertEqual((ph.KQ['lay_bak'], ph.KQ['chua_lay_lai']), ([{'tep': 'lich.json', 'bak_luc': 2}], ['bao-thieu.json']))
+        self.assertLess(now - 5, ph.KQ['luc_bao'])
+
     def test_can_de_y_va_bao_cao_sang(self):
         ph = mc.phuc_hoi
         with mock.patch.object(ph, 'trang_thai', lambda: self.kq(nap_loi=['ql_nap'])):
@@ -457,3 +491,5 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
         self.assertIn('function phThe(', trang)
         self.assertIn('phThe(tshThe(', trang)
         self.assertIn('Lần khởi động gần nhất', trang)
+        self.assertIn('p.luc_bao', trang)                                                               # báo lúc đang chạy sau 24 giờ (NÊN SỬA 2)
+        self.assertIn('Lúc đang chạy', trang)

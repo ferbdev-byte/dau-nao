@@ -3969,8 +3969,12 @@ function tshThe(m){const t=LIVE.tin_hieu_song;if(!t||typeof t!=='object'||Array.
   m.s+=dau+(lan?' '+lan:'');if((t.tt==='chua-chay'||t.tt==='gui-loi')&&m.c==='ok')m.c='warn';return m}
 /* lần khởi động có phục hồi gần nhất (B22) trên thẻ Máy chủ, còn trong 24 giờ: chỉ tình trạng và số đếm, không có nội dung sổ.
    Không có LIVE.phuc_hoi thì thẻ như cũ; còn sổ chưa lấy lại được hay bước nạp hỏng thì thẻ vàng. */
-function phThe(m){const p=LIVE.phuc_hoi;if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.luc!=='number'||LIVE.now-p.luc>86400)return m;
-  const co=x=>Array.isArray(x)&&x.length>0,chua=co(p.chua_lay_lai)||co(p.nap_loi);
+function phThe(m){const p=LIVE.phuc_hoi;if(!p||typeof p!=='object'||Array.isArray(p))return m;
+  const moi=x=>typeof x==='number'&&LIVE.now-x<=86400,co=x=>Array.isArray(x)&&x.length>0;
+  if(!moi(p.luc)){if(!moi(p.luc_bao)||!(co(p.chua_lay_lai)||co(p.lay_bak)))return m;   /* máy chủ đã chạy quá 24 giờ: chỉ báo phần lúc đang chạy */
+    m.s+=' Lúc đang chạy: '+(co(p.chua_lay_lai)?'còn sổ chưa lấy lại được, xem mục Cần để ý.':'đã lấy bản dự phòng cho sổ hỏng.');
+    if(co(p.chua_lay_lai)&&m.c==='ok')m.c='warn';return m}
+  const chua=co(p.chua_lay_lai)||co(p.nap_loi);
   if(p.truoc!=='khong-sach'&&!chua&&!co(p.lay_bak))return m;
   const luc=typeof p.nhip_cuoi==='number'?' lúc '+new Date(p.nhip_cuoi*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
   m.s+=' Lần khởi động gần nhất: '+(p.truoc==='khong-sach'?'tắt không sạch'+luc+', ':'')+(chua?'còn phần chưa lấy lại được, xem mục Cần để ý.':p.dang?'đang dọn tệp tạm.':'đã tự phục hồi.');

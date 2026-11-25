@@ -21,7 +21,7 @@ TEP_Q = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.j
 _KHOA_DAU = threading.Lock()          # vòng nhịp và ghi_tat_sach() dùng chung: dấu cuối cùng luôn là tat-sach khi đã tắt sạch
 DA_TAT_SACH = threading.Event()       # đặt bởi ghi_tat_sach(): từ đó vòng nhịp không ghi nữa
 KQ = {'nap_loi': [], 'truoc': None, 'windows': 'khong-ro', 'nhip_cuoi': None, 'giay': 0.0, 'giay_san_sang': None, 'dang': False,
-      'tam_don': 0, 'lay_bak': [], 'chua_lay_lai': [], 'loi': 0}     # kết quả lần khởi động này
+      'tam_don': 0, 'lay_bak': [], 'chua_lay_lai': [], 'loi': 0, 'luc_bao': None}     # kết quả lần khởi động này; luc_bao: lần báo lúc đang chạy gần nhất
 BAN = {'ph': None}                    # nội dung phuc-hoi.json gần nhất (cho /api/state)
 _LUC = {'bat': None, 'chay': None, 'dau_cu': None, 'khoi_dong': True}
 _khoa_kq = threading.Lock()
@@ -57,7 +57,7 @@ def bat_dau(t0, kho=None):
     kho = kho or KHO
     _LUC.update(bat=t0, chay=time.time() - (time.monotonic() - t0), dau_cu=_doc_dau(), khoi_dong=True)
     KQ.update(nap_loi=[], truoc=None, windows='khong-ro', nhip_cuoi=None, giay=0.0, giay_san_sang=None, dang=False, tam_don=0, lay_bak=[],
-              chua_lay_lai=[], loi=0)
+              chua_lay_lai=[], loi=0, luc_bao=None)
     try:
         gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
     except OSError:                   # không tạo được .dang-ghi: tạm nằm cạnh đích như lúc chưa đặt chỗ, máy chủ vẫn lên
@@ -233,7 +233,7 @@ def _ghi_ph():
     with _khoa_kq:
         ph = {'v': 1, 'luc': KQ.get('luc'), 'truoc': KQ['truoc'], 'windows': KQ['windows'], 'nhip_cuoi': KQ['nhip_cuoi'], 'giay': KQ['giay'],
               'giay_san_sang': KQ['giay_san_sang'], 'dang': KQ['dang'], 'tam_don': KQ['tam_don'], 'lay_bak': list(KQ['lay_bak']),
-              'chua_lay_lai': list(KQ['chua_lay_lai']), 'nap_loi': list(KQ['nap_loi']), 'loi': KQ['loi']}
+              'chua_lay_lai': list(KQ['chua_lay_lai']), 'nap_loi': list(KQ['nap_loi']), 'loi': KQ['loi'], 'luc_bao': KQ['luc_bao']}
     try:
         gat.ghi_json(os.path.join(_nk(), 'phuc-hoi.json'), ph, ma_hoa='utf-8', ensure_ascii=False)
     except OSError:
@@ -265,18 +265,22 @@ def _nhan_bao(sk):
     loai = sk.get('loai')
     ten = os.path.basename(str(sk.get('tep') or ''))
     with _khoa_kq:
+        khoi_dong = _LUC['khoi_dong']
+        if loai in ('lay_bak', 'chua_lay_lai') and not khoi_dong:
+            now = time.time()
+            if all(not isinstance(t, (int, float)) or now - t > 86400 for t in (KQ.get('luc'), KQ['luc_bao'])):
+                KQ['lay_bak'], KQ['chua_lay_lai'] = [], []     # báo cũ đã quá 24 giờ, không còn lên trang: mục mới chỉ nói lần báo này
+            KQ['luc_bao'] = now     # Cần để ý và thẻ Máy chủ xét 24 giờ theo giờ này khi máy chủ đã chạy lâu
         if loai == 'lay_bak':
             KQ['lay_bak'].append({'tep': ten, 'bak_luc': sk.get('bak_luc')})
         elif loai == 'chua_lay_lai':
             KQ['chua_lay_lai'].append(ten)
         else:
-            if _LUC['khoi_dong']:
+            if khoi_dong:
                 KQ['loi'] += 1      # lỗi ghi, .bak quá lớn, khác ổ: chỉ đếm vào kết quả khi đang trong bước khởi động
     if loai not in ('lay_bak', 'chua_lay_lai'):
         _ghi_log('%s %s: %s' % (loai, ten, str(sk.get('chu') or '')[:300]))   # bộ chuyển đã báo mỗi đích, mỗi loại lỗi một lần
         return None
-    with _khoa_kq:
-        khoi_dong = _LUC['khoi_dong']
     if khoi_dong:
         return None
 
