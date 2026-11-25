@@ -344,6 +344,17 @@ def noi_dong(p, dong, dong_bo=True, ma_hoa=None, xuong_dong=None):
             os.fsync(f.fileno())
 
 
+def doi_ten(nguon, dich):
+    """Dời tệp hay thư mục một bước (cùng ổ), không đè: dich đã có thì FileExistsError. Không bao giờ lùi sang chép rồi xoá như shutil.move:
+    khác ổ hay bị giữ thì OSError, nguồn còn nguyên (một lần chép bị ngắt sẽ để lại đích dở mang tên thật)."""
+    if os.name == 'nt':
+        os.rename(nguon, dich)            # Windows: rename không đè
+        return
+    if os.path.lexists(dich):
+        raise FileExistsError(dich)
+    os.rename(nguon, dich)
+
+
 def chep(nguon, dich, giu_gio=False):
     """dich cũ nguyên vẹn hoặc bản chép đầy đủ. giu_gio: chép cả giờ sửa như shutil.copy2."""
     tam = ten_tam(dich)

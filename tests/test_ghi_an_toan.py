@@ -551,3 +551,63 @@ class GhiAnToanChoTam(GhiAnToanCho):
         self.assertEqual(os.listdir(cho), [])
         self.assertEqual(os.listdir(ngoai), ['may.khoa'])
         self.assertEqual(os.listdir(os.path.join(kho, 'Nhat-ky')), ['a.json'])
+
+
+class GhiAnToanDoiTen(GhiAnToanCho):
+    """Codex gói 2 mục 2: dời tệp hay thư mục ở chỗ ghi B22 là đổi tên một bước (gat.doi_ten), không đè, và không bao giờ lùi sang chép rồi
+    xoá như shutil.move (bị giết giữa lần chép là để lại đích dở). Đổi tên không được (khác ổ, bị giữ) thì báo lỗi, nguồn còn nguyên."""
+
+    def test_doi_ten_khong_de_khong_chep(self):
+        a, b = self.p('a.txt'), self.p('b.txt')
+        self.viet(a, b'a')
+        self.viet(b, b'b')
+        self.assertRaises(FileExistsError, gat.doi_ten, a, b)
+        with open(b, 'rb') as f:
+            self.assertEqual(f.read(), b'b')
+        os.remove(b)
+        with mock.patch('os.rename', side_effect=OSError(18, 'khác ổ')), mock.patch('os.replace', side_effect=OSError(18, 'khác ổ')):
+            self.assertRaises(OSError, gat.doi_ten, a, b)
+        self.assertFalse(os.path.exists(b))
+        gat.doi_ten(a, b)
+        self.assertEqual((os.path.exists(a), os.path.exists(b)), (False, True))
+
+    def test_cach_ly_khong_chep_khi_doi_ten_hong(self):
+        from thienkhu import giao_dich
+        nguon = self.p('Kho', 'Nhan-vien', 'An', 'Hop dong.txt')
+        self.viet(nguon, b'hop dong')
+        goc = self.p('Kho-cach-ly')
+        with mock.patch('os.rename', side_effect=OSError(18, 'khác ổ')), mock.patch('os.replace', side_effect=OSError(18, 'khác ổ')):
+            self.assertRaises(OSError, giao_dich.cach_ly, goc, 'An', 'gd1', 'gui-len', nguon, 'Hop dong.txt')
+        self.assertTrue(os.path.exists(nguon))
+        self.assertEqual([t for _g, _d, ts in os.walk(goc) for t in ts], [])          # không có bản chép dở trong khu cách ly
+        d1 = giao_dich.cach_ly(goc, 'An', 'gd1', 'gui-len', nguon, 'Hop dong.txt')
+        self.viet(nguon, b'ban hai')
+        d2 = giao_dich.cach_ly(goc, 'An', 'gd1', 'gui-len', nguon, 'Hop dong.txt')
+        self.assertEqual((os.path.basename(d1), os.path.basename(d2)), ('Hop dong.txt', 'Hop dong (2).txt'))   # trùng tên: tên kế, không đè
+        with open(d1, 'rb') as f:
+            self.assertEqual(f.read(), b'hop dong')
+
+    def test_dua_ky_nang_chung_khong_chep_khi_doi_ten_hong(self):
+        """Đưa lại kỹ năng: bản chung cũ dời vào Cho-xoa bằng đổi tên một bước; đổi tên hỏng thì báo lỗi, bản chung cũ còn nguyên chỗ."""
+        goc = os.path.join(KHO, 'Nhan-vien', 'An', '_ky-nang', 'kn-doi-ten')
+        dich = os.path.join(srv.KN_CHUNG, 'kn-doi-ten')
+        self.addCleanup(shutil.rmtree, goc, True)
+        self.addCleanup(shutil.rmtree, dich, True)
+        viet(os.path.join(goc, 'SKILL.md'), '---\nname: kn-doi-ten\ndescription: Bản mới\n---\n')
+        viet(os.path.join(dich, 'SKILL.md'), '---\nname: kn-doi-ten\ndescription: Bản cũ\n---\n')
+        srv.stats(srv.walk())
+        cho = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa')
+        truoc = set(os.listdir(cho)) if os.path.isdir(cho) else set()
+        that = os.rename
+
+        def doi(a, b):
+            if 'Cho-xoa' in str(b):
+                raise OSError(18, 'khác ổ')
+            return that(a, b)
+        with mock.patch('os.rename', doi), mock.patch('os.replace', doi):
+            r = post('/api/act', {'do': 'skill_share', 'staff': 'An', 'skill': 'kn-doi-ten'})[1]
+        self.assertIn('error', r)
+        with open(os.path.join(dich, 'SKILL.md'), encoding='utf-8') as f:
+            self.assertIn('Bản cũ', f.read())
+        sau = set(os.listdir(cho)) if os.path.isdir(cho) else set()
+        self.assertEqual(sorted(x for x in sau - truoc if 'kn-doi-ten' in x), [])     # không có bản chép dở trong Cho-xoa
