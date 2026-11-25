@@ -764,6 +764,34 @@ def _la_gio(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+_PH_CHU = {'truoc': ('sach', 'khong-sach', 'khong-ro'), 'windows': ('khoi-dong-lai', 'chi-may-chu', 'khong-ro')}
+
+
+def phuc_hoi_sach(ph):
+    """Khoá phuc_hoi cho /api/state: chỉ các trường của contracts/dau-chay.md, đúng kiểu (Codex gói 1 mục 12). Khoá lạ, dữ liệu lồng bị bỏ;
+    sai kiểu thì None, rỗng hay 0. Không phải dict thì None."""
+    if not isinstance(ph, dict):
+        return None
+
+    def gio(x):
+        return x if _la_gio(x) else None
+
+    def dem(x):
+        return x if isinstance(x, int) and not isinstance(x, bool) and x >= 0 else 0
+
+    def ten(v):
+        return [x[:200] for x in _ds_chu(v)][:50]
+    bak = ph.get('lay_bak') if isinstance(ph.get('lay_bak'), list) else []
+    r = {'v': 1, 'luc': gio(ph.get('luc')), 'nhip_cuoi': gio(ph.get('nhip_cuoi')), 'giay': gio(ph.get('giay')), 'giay_san_sang': gio(ph.get('giay_san_sang')),
+         'luc_bao': gio(ph.get('luc_bao')), 'dang': ph.get('dang') is True, 'tam_don': dem(ph.get('tam_don')), 'loi': dem(ph.get('loi')),
+         'cho_tam': ph.get('cho_tam') if isinstance(ph.get('cho_tam'), bool) else None, 'chua_lay_lai': ten(ph.get('chua_lay_lai')),
+         'nap_loi': ten(ph.get('nap_loi')),
+         'lay_bak': [{'tep': x['tep'][:200], 'bak_luc': gio(x.get('bak_luc'))} for x in bak if isinstance(x, dict) and isinstance(x.get('tep'), str)][:50]}
+    for k, ds in _PH_CHU.items():
+        r[k] = ph.get(k) if ph.get(k) in ds else None
+    return r
+
+
 def phuc_hoi_can_de_y(kq, now):
     """Mục Cần để ý của lần khởi động có phục hồi gần nhất, cùng hình dạng can_de_y: [] khi không có, quá 24 giờ, hay không rõ lần trước mà
     không sửa gì; mức vừa, mức cao khi còn sổ chưa lấy lại được hay một bước nạp đã hỏng (FR-038).
