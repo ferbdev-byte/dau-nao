@@ -322,19 +322,21 @@ VUNG_DRIVE = MY_DRIVE + (LOI_TAT_ID, 'Shared drives', 'Bộ nhớ dùng chung', 
 def _trong_drive(dt, goc_o):
     """Đường thật của thư mục dt nằm trong vùng Drive của một gốc ứng viên có My Drive hay Drive của tôi ngay dưới (spec 021 data-model
     mục 5, điều phối B20): gốc là gốc ổ (G:\\) thì cả ổ; gốc là thư mục (chế độ gương ở thư mục người dùng, điểm gắn là thư mục) thì chỉ
-    các thư mục con biết của Drive (VUNG_DRIVE), để Desktop cạnh My Drive vẫn có lối tắt như bản trước. Lỗi đọc hay realpath lỗi thì
-    nêu ra (chưa xác nhận)."""
-    that = os.path.normcase(os.path.realpath(dt, strict=True))
+    các thư mục con biết của Drive (VUNG_DRIVE), để Desktop cạnh My Drive vẫn có lối tắt như bản trước. Chỉ phía Desktop (ổ máy) đọc
+    chặt: realpath lỗi thì nêu ra (chưa xác nhận). Phía Drive (review-gop-v1 NÊN SỬA 2 ý 1): My Drive ở gốc hỏi thường như khi dò gốc (ổ
+    khác không đọc được không chặn), realpath không chặt và lỗi thì so bằng đường gốc nguyên; Desktop so cả đường nguyên lẫn đường thật."""
+    that = {os.path.normcase(os.path.abspath(dt)), os.path.normcase(os.path.realpath(dt, strict=True))}
     for g in goc_o:
-        if not any(_loai(os.path.join(g, x)) == 'thu-muc' for x in MY_DRIVE):
+        if not any(_la_thu_muc(os.path.join(g, x)) for x in MY_DRIVE):
             continue
         vung = [g] if os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') else [os.path.join(g, x) for x in VUNG_DRIVE]
         for v in vung:
+            ds = {os.path.normcase(os.path.abspath(v))}
             try:
-                v = os.path.normcase(os.path.realpath(v, strict=True))
-            except (FileNotFoundError, NotADirectoryError):      # thư mục con không có: không chứa gì
-                continue
-            if that == v or that.startswith(v.rstrip(os.sep) + os.sep):
+                ds.add(os.path.normcase(os.path.realpath(v)))
+            except OSError:
+                pass
+            if any(t == x or t.startswith(x.rstrip(os.sep) + os.sep) for t in that for x in ds):
                 return True
     return False
 
@@ -356,9 +358,9 @@ def _tim_trong_goc(goc, ma, ten):
             con = []
         for x in con:
             duong = os.path.join(d, x)
-            if _la_thu_muc(os.path.join(duong, NGAN[0])):
+            if _loai(os.path.join(duong, NGAN[0])) == 'thu-muc':
                 return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ma'}, ''   # o_goc: _nhan_biet
-        if any(_la_thu_muc(os.path.join(d, x)) for x in con):
+        if any(_loai(os.path.join(d, x)) == 'thu-muc' for x in con):
             thieu = 'ma'
     for m in md:
         duong = os.path.join(m, ten)
@@ -795,7 +797,7 @@ class LoDrive:
                 nb['thieu'] = thieu
         ds = ung['ma'] or ung['ten']        # có ứng viên theo mã ở gốc nào thì không nhận theo tên ở gốc khác (CHK011)
         if ds:
-            nb['ban'], nb['thieu'] = ds[0], ''
+            nb['thieu'] = ''
             chua_lap = False
             for b in ds:                     # dò lặp mọi ứng viên cùng mức, mỗi lần dò một hạn riêng: gốc nào thấy lặp thì báo (R-B20-2 mục 4)
                 if b['theo'] == 'ma':
@@ -807,15 +809,20 @@ class LoDrive:
                     nb['ban'], nb['lap'] = b, True
                     break
                 chua_lap = chua_lap or not xong
-            if not nb['lap'] and chua_lap:   # quá hạn hay lỗi đọc là chưa kiểm được (None), không đoán (research R2)
-                nb['lap'] = None
+            else:                            # cùng mã ở hai gốc: chọn ứng viên có mục ở gốc, không theo thứ tự gốc (review-gop-v1 NÊN SỬA 2 ý 3)
+                nb['ban'] = next((b for b in ds if b['o_goc']), ds[0])
+                nb['lap'] = None if chua_lap else False     # quá hạn hay lỗi đọc là chưa kiểm được (None), không đoán (research R2)
         return nb
 
-    def _tinh(self, nb, trong_luot):
-        """Bước còn thiếu từ kết quả nhận biết (data-model mục 3; spec 021 data-model mục 3). None: thấy thư mục bàn mà chưa dò lặp xong."""
+    def _tinh(self, nb, trong_luot, truoc=''):
+        """Bước còn thiếu từ kết quả nhận biết (data-model mục 3; spec 021 data-model mục 3). None: chưa kiểm được (đã thấy thư mục bàn
+        mà còn gốc hay ứng viên chưa dò xong). truoc: bước có trước lượt chạy (trong lượt, tt['buoc'] tạm là kiem)."""
         if nb['lap']:                                    # xét trước mọi thứ: ca 24/11 là lặp và gốc trống; gốc khác quá hạn cũng không che
             return 'loi-tat-lap'
-        if nb['lap'] is None or nb['chua_xong']:         # chưa kiểm được: không ra bước nào (R-B20-2 mục 3)
+        # chưa kiểm được (R-B20-2 mục 3) chỉ khi có ứng viên hay đã từng thấy thư mục bàn; bàn mới thì bỏ qua gốc treo như main
+        # (review-gop-v1 NÊN SỬA 1: không ghi "Google Drive đã đăng nhập." khi chưa đăng nhập)
+        thay =nb['ban'] or {self.tt['buoc'], truoc} & {'san-sang', 'loi-tat-lap', 'ngoai-goc'}
+        if nb['lap'] is None or nb['chua_xong'] and thay:
             return None
         if nb['ban']:
             return 'san-sang' if nb['ban']['o_goc'] else 'ngoai-goc'
@@ -968,7 +975,7 @@ class LoDrive:
         da_ap = False
         try:
             while True:
-                buoc = self._tinh(nb, True)
+                buoc = self._tinh(nb, True, truoc)
                 if buoc is not None:                     # None: chưa dò lặp xong, lượt này không áp, dò lại sau NHIP
                     self._ap(nb, buoc)
                     da_ap = True
