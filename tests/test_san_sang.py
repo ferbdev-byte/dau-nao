@@ -152,6 +152,7 @@ class SanSangMayChuThat(unittest.TestCase):
         giay = time.monotonic() - t
         print('\n  sẵn sàng: /api/ping trả lời sau %.2f giây (phuc_hoi=%s)' % (giay, r and r.get('phuc_hoi')), file=sys.stderr)
         self.assertIsNotNone(r, 'quá %d giây không trả lời' % HAN_SAN_SANG)
+        self.assertLess(giay, HAN_SAN_SANG, 'trả lời sau hạn: %.1f giây' % giay)   # lần hỏi cuối bắt đầu trước hạn vẫn có thể xong sau hạn
         self.assertEqual(r['app'], 'thien-khu')
         with open(os.path.join(m.nk, 'kinh-nghiem.json'), 'rb') as f:
             self.assertEqual(f.read(), tot)                                                       # đã lấy lại trước khi trả lời
