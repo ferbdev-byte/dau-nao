@@ -29,7 +29,7 @@ Một hai phút sau khi được duyệt, Bàn Việc tự nối thư mục làm
 
 ## 4. Lấy mật khẩu
 
-Cửa sổ Bàn Việc hỏi mật khẩu (của Bàn Việc, không phải màn hình khoá của Windows) ghi tên bàn và tên máy của bạn, dạng "Bàn ..., máy ...". Báo hai thứ đó cho người điều hành để nhận một mật khẩu tạm. Gõ mật khẩu tạm, rồi viết tên của bạn (có dấu, ví dụ Nguyễn Thị Lan) và đặt một mật khẩu mới; từ lần sau chỉ mật khẩu mới dùng được.
+Cửa sổ Bàn Việc hỏi mật khẩu (của Bàn Việc, không phải màn hình khoá của Windows) ghi tên bàn và tên máy của bạn, dạng "Bàn ..., máy ...". Báo hai thứ đó cho người điều hành để nhận một mật khẩu tạm. Gõ mật khẩu tạm, rồi viết tên của bạn (ví dụ Nguyễn Thị Lan) và đặt một mật khẩu mới; từ lần sau chỉ mật khẩu mới dùng được.
 
 Thử bằng cách tạo một file bất kỳ trong thư mục làm việc; vài giây sau nó đã ở kho trung tâm.
 
@@ -70,7 +70,7 @@ Dùng hằng ngày (nhận việc, kết quả nằm đâu, khi có trục trặ
 
 Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc người điều hành giao mà không cần bạn nhắc, cho Bàn Việc dùng Claude:
 
-1. Cài Claude Code (mở claude.com/download, tải về, cài) và đăng nhập bằng tài khoản Claude của bạn.
+1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
 2. Thoát Bàn Việc (thẻ Máy này, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ), rồi mở lại bằng lối tắt "Bàn Việc" trên Desktop: Bàn Việc chỉ tìm Claude Code lúc khởi động. Cài Claude Code trước khi bấm đúp `Cai-Ban-Viec.exe` thì khỏi bước này. Bàn Việc đã cài ở mục 1; không phải cài lại Bàn Việc hay chép thư mục nào.
 3. Gõ mật khẩu Bàn Việc của bạn (đã đặt ở mục 4). Quên thì nhờ người điều hành cấp lại.
 4. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ thì Bàn Việc vẫn trực ngầm.
