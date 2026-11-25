@@ -464,8 +464,8 @@ def tin_hieu_song_can_de_y(tsh):
 
 # ---------- máy chủ tự phát hành Bàn Việc (specs/015-tu-phat-hanh: contracts/phat-hanh-tu-dong.md, data-model.md mục 2) ----------
 _PHIEN_BAN = re.compile(r'PHIEN_BAN\s*=\s*(\d+)\s*(#.*)?')
-TPH_HONG_DA_CHAY = ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac')   # tính lượt, tối đa 3 cho một (commit, bản)
-TPH_PHAT = ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech', 'nguon-lech')      # kết quả của lần phát hành: ghi cả luot lẫn phat
+TPH_HONG_DA_CHAY = ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac', 'tep-cai-hong')   # tính lượt, tối đa 3 cho một (commit, bản)
+TPH_PHAT = ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech', 'nguon-lech', 'tep-cai-cham-ban')      # kết quả của lần phát hành: ghi cả luot lẫn phat
 TPH_LAN_TOI_DA = 3
 _TPH_TEN = re.compile(r'^[\w.]+$')
 _TPH_SO = ' Chi tiết trong Nhat-ky\\tu-phat-hanh.log trên máy chủ.'
@@ -481,7 +481,7 @@ _TPH_LUOT = {
                    + _TPH_CHAY_TAY + ' trên máy chủ.'),
     'kiem-hong': ('mã trên máy chủ không qua các bước kiểm',
                   'Không phát hành bản chưa qua kiểm. Đầu ra các bước kiểm: Nhat-ky\\cap-nhat-kiem-hong.log trên máy chủ. Sửa lỗi trong mã (qua PR); máy chủ thử lại ở lượt sau.'),
-    'thieu-may-chu': ('chưa có mã thiết bị Syncthing của máy chủ cho gói tải về',
+    'thieu-may-chu': ('chưa có mã thiết bị Syncthing của máy chủ cho tệp cài cho máy mới',
                       'Mở Syncthing của máy chủ, Actions > Show ID, chép mã đó vào app\\may-chu.txt trong thư mục mã. Máy chủ thử lại ở lượt sau.'),
     'dung-hong': ('dựng BanViec.exe hỏng',
                   'Thường do Python chạy máy chủ chưa có PyInstaller: cài cho đúng Python đó bằng <python> -m pip install --user pyinstaller.' + _TPH_SO),
@@ -494,6 +494,78 @@ _TPH_LUOT = {
     'loi-khac': ('bước phát hành dừng vì một lỗi khác',
                  'Phiếu phát hành vẫn ghi bản cũ nên máy nhân sự vẫn chạy bản đó. Máy chủ thử lại ở lượt sau.' + _TPH_SO),
 }
+
+
+# Trạng thái thứ cài cho máy mới (specs/020-b12-mot-tep-cai, contracts/hang-so.md mục 9): mã trong buoc -> lời.
+_TPH_TEP_CAI = {
+    'co': 'tệp cài cũ còn nguyên và còn dùng được: máy mới cài bằng nó rồi tự lên bản mới.',
+    'chi-zip': 'chưa có tệp cài nào; máy mới tạm cài bằng gói zip cũ (cách cũ: cài Syncthing tay, giải nén) rồi tự lên bản mới.',
+    'khong': 'chưa có tệp cài nào và không còn gói cũ: chưa cài được máy mới.',
+}
+_TPH_TEP_CAI_LAI = (' Máy chủ tự làm lại tệp cài ở các lượt tự phát hành sau (tối đa 3 lượt cho mỗi commit; có commit mới thì máy chủ thử lại).'
+                    + _TPH_SO)
+_HEX64 = re.compile(r'[0-9a-f]{64}')
+
+
+def tep_cai_lech(so, co_exe, co_that, sha_phieu):
+    """True khi tệp cài cho máy mới phải làm lại: không có exe; sổ (contracts mục 7, đã đọc thành đối tượng hay None) vắng, sai dạng,
+    v khác 1, ban_viec_sha256 không phải 64 hex hay khác mã băm của phiếu; cỡ exe co_that khác co của sổ."""
+    if not co_exe or not isinstance(so, dict) or type(so.get('v')) is not int or so['v'] != 1:
+        return True
+    h, co = so.get('ban_viec_sha256'), so.get('co')
+    if not (isinstance(h, str) and _HEX64.fullmatch(h) and h == sha_phieu):
+        return True
+    return not (type(co) is int and co == co_that)
+
+
+def ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, ban_doi, van_lech=False):
+    """Kết quả một lượt chỉ làm lại tệp cài (contracts mục 10). Mọi ca không đạt, kể cả mã 10, là tep-cai-hong (tính lượt).
+    van_lech: sau lượt máy chủ xét lại mà tệp cài vẫn lệch sổ hay phiếu thì mã 0 cũng không đạt (review vòng 1, N1)."""
+    if ban_doi:
+        return 'tep-cai-cham-ban'
+    return 'tep-cai-dat' if ma_thoat == 0 and not qua_gio and nguon_khop and not van_lech else 'tep-cai-hong'
+
+
+def trang_thai_tep_cai(co_exe, co_zip):
+    """Trạng thái thứ cài cho máy mới, xét lúc báo: 'co', 'chi-zip' hay 'khong' (contracts mục 9)."""
+    return 'co' if co_exe else ('chi-zip' if co_zip else 'khong')
+
+
+def _tph_tep_cai(buoc):
+    """(lời theo trạng thái, lý do) từ buoc 'tep-cai:<trạng thái>; <lý do>'. Trống hay lạ thì lời trung tính, không bao giờ "còn nguyên"."""
+    buoc = buoc[:80] if isinstance(buoc, str) else ''
+    tt, _, ly = buoc.partition(';')
+    tt = tt.strip()
+    chu = _TPH_TEP_CAI.get(tt[8:]) if tt.startswith('tep-cai:') else None
+    return chu or 'tệp cài cho máy mới chưa làm lại được.', ly.strip() if chu else ''
+
+
+def _tph_goi_y_tep_cai(chu, lan):
+    """Gợi ý của mục tệp cài: hứa tự làm lại khi còn lượt; hết lượt (FR-018) thì nói đã thôi thử, không hứa nữa."""
+    if isinstance(lan, int) and not isinstance(lan, bool) and lan >= TPH_LAN_TOI_DA:
+        return 'Hiện %s Đã thử %d lượt cho bản này: máy chủ thôi thử tới khi có commit mới.%s' % (chu, TPH_LAN_TOI_DA, _TPH_SO)
+    return 'Hiện ' + chu + _TPH_TEP_CAI_LAI
+
+
+def _tph_goi_y_goi_hong(luot, phat, chu, moi):
+    """Gợi ý mục goi-hong. Chỉ hứa tự làm lại khi lượt kế thật sự vào nhánh làm lại tệp cài: lượt mới nhất chính là lần phát hành đó
+    (hay không có), hoặc là một lượt của nhánh (moi; hết lượt thì nói thôi thử). Các ca khác nói vì sao máy chủ không làm lại."""
+    l = luot if isinstance(luot, dict) else {}
+    if moi:
+        return _tph_goi_y_tep_cai(chu, l.get('lan'))
+    if not l.get('kq') or (l.get('kq') == 'goi-hong' and l.get('ma') == phat.get('ma')):
+        return _tph_goi_y_tep_cai(chu, 0)
+    if l.get('kq') == 'tat':
+        ly = ' (%s)' % l['buoc'][:80] if isinstance(l.get('buoc'), str) and l['buoc'] else ''
+        vi = ('Tự phát hành Bàn Việc đang tắt%s nên máy chủ không làm lại tệp cài; bật lại thì máy chủ làm lại ở lượt tự phát hành sau.' % ly)
+    elif l.get('kq') == 'khong-can' and l.get('ma') == l.get('dang') == phat.get('ma'):
+        vi = ('Máy chủ không tự làm lại tệp cài vì Tram.exe ở Chung\\Claude\\tram không trùng mã băm ghi trong phiếu phát hành (hay không '
+              'đọc được). Khớp lại thì máy chủ làm lại ở lượt tự phát hành sau.')
+    elif l.get('kq') == 'khong-can':
+        vi = 'Bản trong mã nhỏ hơn bản đang phát hành nên máy chủ không làm lại tệp cài cho bản này.'
+    else:
+        vi = 'Lượt tự phát hành gần nhất không làm lại tệp cài (xem mục tự phát hành còn lại); máy chủ chỉ làm lại khi một lượt sau qua được chỗ đó.'
+    return 'Hiện ' + chu + ' ' + vi + _TPH_SO
 
 
 def phien_ban_trong_ma(chu):
@@ -571,7 +643,18 @@ def tu_phat_hanh_can_de_y(tt):
         lan = luot.get('lan')
         if kq in TPH_HONG_DA_CHAY and isinstance(lan, int) and lan >= TPH_LAN_TOI_DA:
             goi_y += ' Đã thử %d lượt cho bản này: máy chủ thôi thử tới khi có commit mới.' % TPH_LAN_TOI_DA
-        them(VUA, kq, 'Bàn Việc %s chưa tự phát hành được: %s.' % (_tph_dau(luot), ly_do), goi_y)
+        lam_tep_cai = kq == 'kiem-hong' and luot.get('ma') is not None and luot.get('ma') == luot.get('dang')   # ca mồi của nhánh làm lại tệp cài
+        them(VUA, kq, 'Bàn Việc %s %s: %s.' % (_tph_dau(luot), 'chưa làm lại được tệp cài cho máy mới' if lam_tep_cai else 'chưa tự phát hành được',
+                                               ly_do), goi_y)
+    phat_kq = phat.get('kq') if isinstance(phat, dict) else None
+    # S2: đã có bản mới hơn bản của goi-hong đang phát hành (phát hành tay) thì mục goi-hong đã cũ; tep-cai-hong chỉ ẩn khi cùng bản.
+    goi_hong_cu = (phat_kq == 'goi-hong' and isinstance(luot, dict) and type(luot.get('dang')) is int and type(phat.get('ma')) is int
+                   and luot['dang'] > phat['ma'])
+    if (isinstance(luot, dict) and luot.get('kq') == 'tep-cai-hong'
+            and not (phat_kq == 'goi-hong' and luot.get('ma') == phat.get('ma'))):     # goi-hong cùng bản đã nói việc này
+        chu, ly = _tph_tep_cai(luot.get('buoc'))
+        them(THAP, 'tep-cai-hong', 'Bàn Việc %s đã phát hành, nhưng tệp cài cho máy mới chưa làm lại được%s.' % (_tph_dau(luot), (' (%s)' % ly) if ly else ''),
+             _tph_goi_y_tep_cai(chu, luot.get('lan')))
     if isinstance(phat, dict):
         kq, dau = phat.get('kq'), _tph_dau(phat)
         if kq == 'phat-do':
@@ -588,7 +671,18 @@ def tu_phat_hanh_can_de_y(tt):
                  'Máy nhân sự sẽ nhận bản này vì mã băm khớp phiếu. Nếu không chắc bản đó đúng: đưa mã trên máy chủ về đúng main sạch, gỡ tệp '
                  'phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang phát hành nên lệnh phát hành '
                  'lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
-        elif kq == 'goi-hong':
-            them(THAP, kq, 'Đã phát hành Bàn Việc %s cho các máy đang dùng, nhưng gói tải về chưa làm lại được.' % dau,
-                 'Gói cũ còn dùng được: máy mới cài từ gói cũ rồi tự lên bản mới. Gói sẽ được làm lại ở lần phát hành kế.' + _TPH_SO)
+        elif kq == 'goi-hong' and not goi_hong_cu:
+            # Các lượt làm lại sau đó của cùng bản (tep-cai-hong, hay kiem-hong ở ca mồi của nhánh: ma == dang) chỉ nói qua mục này:
+            # lấy số lượt của lượt mới nhất (P1, S3), trạng thái và lý do khi đó là tep-cai-hong.
+            moi = (isinstance(luot, dict) and luot.get('kq') in ('tep-cai-hong', 'kiem-hong')
+                   and luot.get('ma') == luot.get('dang') == phat.get('ma'))
+            chu, ly = _tph_tep_cai((luot if moi and luot.get('kq') == 'tep-cai-hong' else phat).get('buoc'))
+            them(THAP, kq, 'Đã phát hành Bàn Việc %s cho các máy đang dùng, nhưng tệp cài cho máy mới chưa làm lại được%s.'
+                 % (dau, (' (%s)' % ly) if ly else ''), _tph_goi_y_goi_hong(luot, phat, chu, moi))
+        elif kq == 'tep-cai-cham-ban':
+            them(CAO, kq, 'Bàn Việc %s: phiếu phát hành hay Tram.exe ở Chung\\Claude\\tram đã đổi trong lượt máy chủ làm lại tệp cài cho máy mới, '
+                          'lượt chỉ được đọc hai tệp đó.' % dau,
+                 'Máy chủ không tự sửa. Xem Nhat-ky\\tu-phat-hanh.log trên máy chủ và kiểm Tram.exe còn trùng mã băm ghi trong phien-ban.json. '
+                 'Nếu không chắc: gỡ tệp phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang '
+                 'phát hành nên lệnh phát hành lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
     return W
