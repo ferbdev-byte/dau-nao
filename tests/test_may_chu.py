@@ -588,10 +588,28 @@ class SoMayChuGhiAnToan(unittest.TestCase):
     nạp rỗng rồi ghi đè; quét kho không đếm .bak, .hong-* là hồ sơ."""
 
     def test_quet_bo_qua_ban_du_phong_va_ban_hong(self):
-        for t in ('so.json.bak', 'lich.json.hong-20261126-010203', 'lich.json.hong-20261126-010203-2', 'x.json.12.3.dang-ghi.tmp'):
-            self.assertTrue(srv.skip_file(t), t)
-        for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf', 'Hop dong.docx.bak', 'mat-khau.txt.bak'):   # .bak của nhân viên vẫn đếm (NÊN SỬA 8)
+        """Quét kho chỉ bỏ .bak/.hong-* của sổ tay ở gốc kho (máy chủ ghi). Tệp trong Nhan-vien không bao giờ bị bỏ theo đuôi .bak/.hong-*:
+        token.json.bak của nhân viên vẫn là hồ sơ, vẫn vào bộ đếm Bảo Mật và có cảnh báo như trước B22 (review M v2 PHẢI SỬA 2)."""
+        self.assertTrue(srv.skip_file('x.json.12.3.dang-ghi.tmp'))
+        for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf', 'Hop dong.docx.bak', 'mat-khau.txt.bak', 'token.json.bak', 'so.json.bak',
+                  'lich.json.hong-20261126-010203', 'SO-TAY.md.bak'):
             self.assertFalse(srv.skip_file(t), t)
+        an = os.path.join(KHO, 'Nhan-vien', 'An')
+        nv = ('token.json.bak', 'credentials.json.bak', 'lich.json.hong-20261126-010203', 'SO-TAY.md.bak')
+        goc = ('SO-TAY.md.bak', 'SO-TAY.md.hong-20261126-010203', 'SO-TAY.md.hong-20261126-010203-2')
+        truoc = srv.walk()
+        srv.stats(truoc)
+        dem = srv.snap['cookie']['count']
+        for p in [os.path.join(an, t) for t in nv] + [os.path.join(KHO, t) for t in goc]:
+            viet(p, 'x')
+            self.addCleanup(os.remove, p)
+        cur = srv.walk()
+        self.assertEqual(sorted(set(cur) - set(truoc)), sorted(os.path.join('Nhan-vien', 'An', t) for t in nv))
+        moc = max((e['id'] for e in srv.events), default=0)
+        srv.diff(truoc, cur)
+        self.assertEqual(sorted(e['name'] for e in srv.events if e['id'] > moc and e['kind'] == 'cookie'), ['credentials.json.bak', 'token.json.bak'])
+        srv.stats(cur)
+        self.assertEqual(srv.snap['cookie']['count'], dem + 2)
 
     def test_bo_qua_dung_mau_tam_ban_viec(self):
         """Tạm của Bàn Việc <tên>.<pid>[.<n>].tram (máy nhân viên sập giữa lúc ghi): mục lục, đếm Bảo Mật và Sổ Sách không nhận là tài liệu;
