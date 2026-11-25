@@ -517,39 +517,49 @@ class PhatHanhTuDong(unittest.TestCase):
         self.assertFalse(os.path.exists(self.phieu))                           # không có phiếu mới cho tệp lệch băm
         self.assertNotIn('rclone', self.goi)
 
-    def test_khong_doi_ten_duoc_thi_chep_de_va_van_so_bam(self):
-        that = os.replace
-        lan = []
+    def test_khong_doi_ten_duoc_thi_thu_lai_khong_chep_de(self):
+        """Codex gói 1 mục 5 / gói 2 mục 1: đổi tên vào Tram.exe hỏng (tệp đang mở) thì thử lại đổi tên, cách 2 giây; không bao giờ chép đè
+        lên Tram.exe (bị giết giữa lần chép đè là để lại exe dở mang tên thật)."""
+        from unittest import mock
+        that, lan = os.replace, []
 
         def doi(a, b):
-            if str(b).endswith('Tram.exe'):
+            if str(b).endswith('Tram.exe') and len(lan) < 2:
                 lan.append(1)
                 raise PermissionError('tệp đang mở')
             return that(a, b)
-        from unittest import mock
-        with mock.patch.object(os, 'replace', doi):
+        chep = []
+        that_chep = shutil.copyfile
+        with mock.patch.object(os, 'replace', doi),                 mock.patch.object(shutil, 'copyfile', lambda a, b, **k: chep.append(str(b)) or that_chep(a, b, **k)):
             self.phat_im()
-        self.assertEqual(lan, [1])
+        self.assertEqual(lan, [1, 1])
+        self.assertEqual([x for x in self.goi if isinstance(x, tuple) and x[0] == 'ngu'], [('ngu', 2), ('ngu', 2)])
+        self.assertFalse([c for c in chep if c.endswith('Tram.exe')], chep)       # chép chỉ vào tạm, không vào Tram.exe
         self.assertEqual(bam_tep(os.path.join(self.d, 'Tram.exe')), bam_tep(self.exe))
         self.assertEqual(hop_thu.ban_phat_hanh(self.d)['sha256'], bam_tep(self.exe))
-        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])        # N5: xoá tệp tạm sau khi chép đè
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
 
-    def test_chep_de_hong_ca_ba_lan_thi_loi_va_khong_ghi_phieu(self):
+    def test_doi_ten_hong_ca_ba_lan_thi_giu_ban_cu_va_phieu_cu(self):
+        """Tram.exe bị giữ suốt ba lần thử: giữ nguyên bản đang phát hành (exe và phiếu cũ đúng byte), xoá tạm, báo ChuaGoPhieu để lượt
+        sau thử lại (đường tự động trả 17); không chép gì vào Tram.exe."""
         from unittest import mock
-        that = shutil.copyfile
+        chep = []
+        that_chep = shutil.copyfile
 
-        def chep(a, b, **k):
-            if str(b).endswith('Tram.exe'):
-                raise PermissionError('vẫn đang mở')
-            return that(a, b, **k)
+        that = os.replace
 
         def doi(a, b):
-            raise PermissionError('tệp đang mở')
-        with mock.patch.object(os, 'replace', doi), mock.patch.object(shutil, 'copyfile', chep):
-            with self.assertRaises(OSError):
+            if str(b).endswith('Tram.exe'):
+                raise PermissionError('tệp đang mở')
+            return that(a, b)
+        with mock.patch.object(os, 'replace', doi),                 mock.patch.object(shutil, 'copyfile', lambda a, b, **k: chep.append(str(b)) or that_chep(a, b, **k)):
+            with self.assertRaises(self.ph.ChuaGoPhieu):
                 self.phat_im()
         self.assertEqual([x for x in self.goi if isinstance(x, tuple) and x[0] == 'ngu'], [('ngu', 2), ('ngu', 2)])   # 3 lần, cách 2 giây
-        self.assertFalse(os.path.exists(self.phieu))
+        self.assertFalse([c for c in chep if c.endswith('Tram.exe')], chep)
+        self.con_nguyen()
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
+        self.assertNotIn('rclone', self.goi)
 
 
 TRUONG = {'commit', 'ma', 'dang', 'kq', 'lan', 'luc', 'buoc', 'bai'}   # data-model mục 2: chỉ các trường này lên /api/state
