@@ -84,14 +84,16 @@ def cau_hinh_dung(tep):
 
 
 def tao_cau_hinh(may):
-    """Lần đầu: Syncthing tự sinh cấu hình (khoá, danh tính của máy này), rồi đặt các mục của R4. Đã có cấu hình thì không sửa.
-    Đặt R4 hỏng thì xoá config.xml vừa sinh rồi ném lỗi: không để cấu hình mặc định (nghe mọi mạng) nằm lại; lần sau sinh lại."""
+    """Lần đầu: Syncthing tự sinh cấu hình (khoá, danh tính của máy này), rồi đặt các mục của R4. Đã có cấu hình đủ R4 thì không sửa.
+    Đặt R4 hỏng thì xoá config.xml vừa sinh rồi ném lỗi: không để cấu hình mặc định (nghe mọi mạng) nằm lại; lần sau sinh lại.
+    Có sẵn cấu hình thiếu R4 (lần trước xoá cũng hỏng) thì chỉ đặt lại các mục R4 trên chính tệp đó, không sinh lại; hỏng thì ném lỗi, giữ tệp."""
     tep = cau_hinh_kem()
-    if os.path.isfile(tep):
+    co_san = os.path.isfile(tep)
+    if co_san and cau_hinh_dung(tep):
         return True
     os.makedirs(ST_HOME, exist_ok=True)
     try:
-        if may.chay_cho([ST_EXE, 'generate', '--home=' + ST_HOME], moi_truong_st(), 120) != 0:
+        if not co_san and may.chay_cho([ST_EXE, 'generate', '--home=' + ST_HOME], moi_truong_st(), 120) != 0:
             raise OSError('sinh cấu hình hỏng')
         cay = ET.parse(tep)
         goc = cay.getroot()
@@ -117,7 +119,7 @@ def tao_cau_hinh(may):
         if not cau_hinh_dung(tep):
             raise OSError('cấu hình sinh ra chưa đủ R4')
     except Exception:
-        for p in (tep + '.moi', tep):
+        for p in (tep + '.moi',) + (() if co_san else (tep,)):
             try:
                 os.remove(p)
             except OSError:

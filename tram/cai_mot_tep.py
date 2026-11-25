@@ -60,6 +60,10 @@ def doc_ghim(goi):
     return g
 
 
+class _DangChay(PermissionError):
+    """Windows từ chối thay một tệp có sẵn mà thuộc tính vẫn cho ghi: tệp đang chạy (Bàn Việc chưa thoát)."""
+
+
 def _chep(nguon, dich, bam=None):
     """Chép nguon vào dich qua dich.moi, so mã băm trước khi thay. Đích đã đúng mã thì bỏ qua (ví dụ syncthing.exe đang chạy bị khoá)."""
     bam = bam or _bam(nguon)
@@ -71,7 +75,13 @@ def _chep(nguon, dich, bam=None):
         shutil.copyfile(nguon, moi)
         if _bam(moi) != bam:
             raise OSError('tệp chép ra lệch mã')
-        os.replace(moi, dich)
+        try:
+            os.replace(moi, dich)
+        except PermissionError as e:
+            # đo trên Windows: thay exe đang chạy và thay tệp chỉ đọc cùng ra winerror 5, nên phân biệt bằng thuộc tính của đích
+            if os.path.isfile(dich) and os.access(dich, os.W_OK):
+                raise _DangChay(*e.args) from e
+            raise
     except OSError:
         try:
             os.remove(moi)
@@ -96,22 +106,25 @@ def cai(may, goi):
         for t in ('BanViec.exe', 'BanViec.exe.moi'):
             if os.path.lexists(os.path.join(sk.CAI_TAM, t)):
                 os.remove(os.path.join(sk.CAI_TAM, t))
-        if may.ban_viec_da_cai():                                  # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
+        da_cai = may.ban_viec_da_cai()
+        if da_cai:                                                 # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
             exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
         else:
             exe = os.path.join(sk.GOC_CAI, 'BanViec.exe')
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
             _chep(os.path.join(goi, 'may-chu.txt'), os.path.join(sk.GOC_CAI, 'may-chu.txt'))
-            if not sk.co_syncthing_khac(may):
-                _chep(os.path.join(goi, 'syncthing.exe'), sk.ST_EXE, g['syncthing_sha256'])
-                for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt'):
-                    _chep(os.path.join(goi, t), os.path.join(sk.ST_DIR, t))
-                try:
-                    sk.tao_cau_hinh(may)                           # hỏng thì đã xoá cấu hình dở; lần chạy sau sinh lại
-                except Exception:
-                    may.bao(LOI_DONG_BO)
-                    return 4
+        # máy mới, hay máy cài bằng tệp cài mà người dùng đã tự xoá phần đồng bộ đi kèm (spec Edge Cases): cài từ chính tệp cài
+        if (not da_cai or (sk.la_goc_cai(os.path.dirname(da_cai[0][0])) and not os.path.isfile(sk.ST_EXE))) and not sk.co_syncthing_khac(may):
+            _chep(os.path.join(goi, 'syncthing.exe'), sk.ST_EXE, g['syncthing_sha256'])
+            for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt'):
+                _chep(os.path.join(goi, t), os.path.join(sk.ST_DIR, t))
+            try:
+                sk.tao_cau_hinh(may)                               # hỏng thì đã xoá cấu hình dở (hay giữ tệp có sẵn); lần chạy sau làm tiếp
+            except Exception:
+                may.bao(LOI_DONG_BO)
+                return 4
+        if not da_cai:
             try:                                                   # thiếu lối tắt thì Bàn Việc vẫn chạy và vẫn tự chạy khi bật máy
                 desk = may.desktop()
                 loi_tat = os.path.join(desk, sk.TEN_LOI_TAT) if desk else ''
@@ -119,7 +132,7 @@ def cai(may, goi):
                     may.viet_loi_tat(loi_tat, exe)
             except Exception:
                 pass
-    except PermissionError:                                        # đích đang chạy, bị khoá
+    except _DangChay:                                              # đích đang chạy, bị khoá
         may.bao(LOI_KHOA)
         return 4
     except OSError:
