@@ -7,6 +7,7 @@ Bước phục hồi chỉ đụng thư mục .dang-ghi và Nhat-ky của máy c
 Hợp đồng: specs 023, contracts/dau-chay.md, contracts/api-ping-state.md.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
+import itertools  # noqa: E402
 from thienkhu import ghi_an_toan as gat  # noqa: E402
 from thienkhu.may_chu import nen as _nen  # noqa: E402  (đọc _nen.LOG lúc gọi như logerr: khung kiểm thử đổi đường nhật ký sau khi nạp)
 
@@ -140,8 +141,9 @@ def _la_lien_ket(p):
 def _ds_tam():
     """Tệp tạm của chính máy chủ còn sót từ trước lúc tiến trình này chạy: trong .dang-ghi (đúng MAU_TAM, tệp hay thư mục) và tên tạm cũ
     <tên một tệp thường đang có>.tam / .tmp trong Nhat-ky (chỉ tệp thường, không bao giờ thư mục). Không đệ quy, không đi theo liên kết
-    hay junction, không chỗ nào khác."""
-    ra, chay = [], _LUC['chay'] or time.time()
+    hay junction, không chỗ nào khác.
+    Bộ duyệt lười (os.scandir): khâu liệt kê cũng nằm trong hạn dọn, phần chưa duyệt chạy nền cùng phần chưa xoá."""
+    chay = _LUC['chay'] or time.time()
     cho, nk = gat._CHO['thu_muc'], _nk()
 
     def tam_cu(d, t, p):
@@ -151,24 +153,25 @@ def _ds_tam():
         if not d:
             continue
         try:
-            ds = sorted(os.listdir(d))
+            ds = os.scandir(d)
         except OSError:
             continue
-        for t in ds:
-            p = os.path.join(d, t)
-            try:
-                if not _la_lien_ket(p) and hop(d, t, p) and os.path.getmtime(p) < chay:
-                    ra.append(p)
-            except OSError:
-                continue
-    return ra
+        with ds:
+            for e in ds:
+                try:
+                    if not _la_lien_ket(e.path) and hop(d, e.name, e.path) and os.path.getmtime(e.path) < chay:
+                        yield e.path
+                except OSError:
+                    continue
 
 
 def _don(ds, het=None):
-    """Xoá từng tệp tạm; hết hạn (het, theo time.monotonic) thì trả phần còn lại."""
-    for i, p in enumerate(ds):
+    """Xoá từng tệp tạm (ds: danh sách hay bộ duyệt); hết hạn (het, theo time.monotonic) thì trả phần còn lại, cả phần chưa liệt kê;
+    xong hết thì []."""
+    ds = iter(ds)
+    for p in ds:
         if het is not None and time.monotonic() > het:
-            return ds[i:]
+            return itertools.chain([p], ds)
         try:
             gat.xoa_tam(p)                   # chịu được tạm chỉ đọc (copy2, liên kết cứng)
             with _khoa_kq:

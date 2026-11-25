@@ -363,7 +363,7 @@ class ThuKho(Phong):
     def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None, gio=(22, 0), so=None, bo_qua_cloud=(),
                  chay_chep=None, con_song=None, noi_thu=None, remote_ma='', co_remote=None, oauth=None, ten_cong_ty='',
                  ds_remote=None, chay_ra=None, nhay_cam=None, he_thong=(), truoc=None, lac=None, remote_khac=(), thu_muc_ma='BaoLong-MaHoa',
-                 tu_chuan_bi=False):
+                 tu_chuan_bi=False, doc_so_ngay=True):
         self.kho, self.dich, self.nhat_ky, self.remote = kho, dich, nhat_ky, remote
         self.loc, self.loc_cloud = luat(bo_qua), luat(bo_qua_cloud) + luat(bo_qua)    # nơi nhận cloud bỏ thêm những gì không được lên mạng
         self.chay, self.bao, self.nhan, self.bao_loi = chay, bao, nhan, bao_loi
@@ -391,13 +391,18 @@ class ThuKho(Phong):
         self.remote_khac, self.thu_muc_ma = tuple(remote_khac), thu_muc_ma
         self.tu_chuan_bi = tu_chuan_bi     # tự chuẩn bị Google Drive: lượt đầu, thử khôi phục, bật tự động (buoc_chuan_bi)
         self._so_khoa, self._dau_khoa, self._ngoai = threading.Lock(), threading.Lock(), False
-        self.so = self._doc_so()
+        self.so = self._doc_so(doc=doc_so_ngay)   # doc_so_ngay=False: máy chủ đọc sổ ở bước nạp sau phục hồi (nap_so), nạp mô-đun không mở tệp
 
     # ---------- sổ ----------
-    def _doc_so(self):
+    def nap_so(self):
+        """Đọc lại sổ qua doc_json (sổ hỏng thì lấy .bak): máy chủ gọi ở bước nạp sau bước phục hồi."""
+        with self._so_khoa:
+            self.so = self._doc_so()
+
+    def _doc_so(self, doc=True):
         so = {'v': 1, 'tu_dong': False, 'lan': [], 'thu': [], 'noi_voi': '', 'noi_luc': 0.0, 'truy_cap_ok': 0.0, 'noi_kiem': {},
               'tat_tay': False, 'chuan_bi': {}}    # tat_tay: người điều hành đã tự tắt sao lưu tự động; chuan_bi: bước tự chuẩn bị, số lần, lúc
-        if self.so_tep:
+        if self.so_tep and doc:
             try:
                 d, _ = gat.doc_json(self.so_tep)
                 if isinstance(d, dict):

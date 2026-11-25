@@ -58,17 +58,13 @@ def _dang_len():
         snap['tu_phat_hanh'] = {'luot': dict(TPH['luot']), 'phat': dict(TPH['phat'])}
 
 
-def nap(sua=True):
-    """Đọc Nhat-ky\\tu-phat-hanh.json vào TPH và snap['tu_phat_hanh'] (tệp hỏng hay vắng thì rỗng). Lúc nạp mô-đun (sua=False) chỉ đọc, không
-    ghi gì; server.py gọi lại nap() sau bước phục hồi: đọc qua doc_json, sổ hỏng thì lấy .bak."""
+def nap():
+    """Đọc Nhat-ky\\tu-phat-hanh.json vào TPH và snap['tu_phat_hanh'] (tệp hỏng hay vắng thì rỗng) qua doc_json, sổ hỏng thì lấy .bak.
+    server.py gọi sau bước phục hồi; nạp mô-đun không đọc sổ: bản máy chủ thứ hai không giữ được cổng thì không mở tệp nào của Nhat-ky."""
     p = os.path.join(LOG_DIR, TT_TEP)
     try:
-        if sua:
-            d, _ = gat.doc_json(p, mac_dinh={})
-        else:
-            with open(p, encoding='utf-8') as f:
-                d = json.load(f)
-    except (OSError, ValueError):
+        d, _ = gat.doc_json(p, mac_dinh={})
+    except OSError:
         d = {}
     d = d if isinstance(d, dict) else {}
     TPH['luot'], TPH['phat'] = _sach(d.get('luot')), _sach(d.get('phat'))
@@ -84,8 +80,6 @@ def _luu():
     except OSError:
         logerr()
 
-
-nap(sua=False)
 
 
 CAU_HINH_TOI_DA = 256 * 1024
