@@ -397,7 +397,7 @@ class TepCaiDung(_TepCaiRao):
 
         def mo(p, mode='r', *a, **k):
             f = that(p, mode, *a, **k)
-            return Do(f) if 'w' in mode and os.path.basename(p).startswith('Cai-Ban-Viec.json.') else f   # chỉ sổ (ghim.json vẫn ghi được)
+            return Do(f) if ('w' in mode or 'x' in mode) and os.path.basename(p).startswith('Cai-Ban-Viec.json.') else f   # chỉ sổ (ghim.json vẫn ghi được); tạm mở 'x'
         with mock.patch.object(gat, 'open', mo, create=True):
             kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
         self.assertIsInstance(loi, OSError)
