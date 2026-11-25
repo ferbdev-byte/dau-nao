@@ -713,6 +713,26 @@ def _ds_chu(v):
     return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
 
 
+# Sổ mang quyết định của người điều hành: .bak (thế hệ trước) có thể chưa có quyết định mới nhất (Codex gói 1 mục 10)
+_SO_QUYET_DINH = {'sao-luu.json': 'tắt sao lưu tự động', 'drive-chia-se.json': 'thu hồi chia sẻ Drive'}
+
+
+def _quyet_dinh(kq):
+    bak = kq.get('lay_bak') if isinstance(kq.get('lay_bak'), list) else []
+    return [_SO_QUYET_DINH[x['tep']] for x in bak if isinstance(x, dict) and x.get('tep') in _SO_QUYET_DINH]
+
+
+def _cau_quyet_dinh(qd):
+    return ' Bản dự phòng có thể chưa có quyết định %s gần nhất.' % ' và '.join(qd) if qd else ''
+
+
+def _goi_y_quyet_dinh(qd, goi_y):
+    if not qd:
+        return goi_y
+    g = 'Mở trang và kiểm lại quyết định %s gần nhất.' % ' và '.join(qd)
+    return g if goi_y == 'Không cần làm gì.' else g + ' ' + goi_y
+
+
 def phuc_hoi_cau(kq):
     """Một câu lời thường cho sự kiện, tin báo, báo cáo sáng và trang. kq: nội dung phuc-hoi.json (contracts/dau-chay.md)."""
     if kq.get('truoc') == 'khong-sach':
@@ -737,7 +757,7 @@ def phuc_hoi_cau(kq):
         s += ' Không nạp được %s lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.' % ', '.join(nap)
     if kq.get('cho_tam') is False:
         s += ' Không tạo được thư mục tạm _DAU-NAO\\.dang-ghi: tệp tạm nằm cạnh tệp đích, bản chụp sổ mục lục tạm dừng.'
-    return s
+    return s + _cau_quyet_dinh(_quyet_dinh(kq))
 
 
 def _la_gio(x):
@@ -764,8 +784,11 @@ def phuc_hoi_can_de_y(kq, now):
             s += ' Đã tự phục hồi: lấy bản dự phòng cho %d sổ.' % len(kq['lay_bak'])
         if chua:
             s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
+        qd = _quyet_dinh(kq)
+        s += _cau_quyet_dinh(qd)
         goi_y = 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.' if chua else 'Không cần làm gì.'
-        return [{'muc': CAO if chua else VUA, 'ma': 'phuc-hoi', 'text': s, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
+        return [{'muc': CAO if chua or qd else VUA, 'ma': 'phuc-hoi', 'text': s, 'goi_y': _goi_y_quyet_dinh(qd, goi_y), 'do': None, 'nut': '',
+                 'ai': ''}]
     chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
     thieu_cho = kq.get('cho_tam') is False
     if kq.get('truoc') != 'khong-sach' and not (kq.get('lay_bak') or chua or nap or thieu_cho):   # sau tắt sạch: dọn tạm, lỗi lẻ chỉ ở server.log (SC-003)
@@ -778,4 +801,6 @@ def phuc_hoi_can_de_y(kq, now):
         goi_y = 'Xem server.log: bỏ tệp chiếm tên _DAU-NAO\\.dang-ghi hay mở quyền ghi thư mục _DAU-NAO, rồi khởi động lại máy chủ.'
     else:
         goi_y = 'Không cần làm gì.'
-    return [{'muc': CAO if chua or nap or thieu_cho else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
+    qd = _quyet_dinh(kq)
+    return [{'muc': CAO if chua or nap or thieu_cho or qd else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': _goi_y_quyet_dinh(qd, goi_y),
+             'do': None, 'nut': '', 'ai': ''}]
