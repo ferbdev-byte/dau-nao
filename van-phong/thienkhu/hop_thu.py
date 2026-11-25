@@ -7,7 +7,6 @@ Hộp thư là không gian giao thức giữa trung tâm và Claude trên máy n
 import json
 import os
 import re
-import shutil
 
 from . import ghi_an_toan as gat, mien
 
@@ -184,11 +183,9 @@ def dat_ban_moi(kho, nguoi, thu_muc, phat_hanh):
         os.remove(phieu)
     except OSError:
         pass
-    shutil.copyfile(os.path.join(thu_muc, 'Tram.exe'), dich + '.tam')
-    os.replace(dich + '.tam', dich)
-    with open(phieu + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'sha256': phat_hanh['sha256'], 'size': phat_hanh['size'], 'luc': phat_hanh['luc'], 'phien_ban': phat_hanh['phien_ban'], 'thay_doi': phat_hanh.get('thay_doi') or {}}, f, ensure_ascii=False)
-    os.replace(phieu + '.tam', phieu)
+    gat.chep(os.path.join(thu_muc, 'Tram.exe'), dich)
+    gat.ghi_json(phieu, {'sha256': phat_hanh['sha256'], 'size': phat_hanh['size'], 'luc': phat_hanh['luc'], 'phien_ban': phat_hanh['phien_ban'],
+                         'thay_doi': phat_hanh.get('thay_doi') or {}}, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return True
 
 

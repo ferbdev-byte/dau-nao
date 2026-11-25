@@ -41,6 +41,7 @@ if __name__ == '__main__':
     vong.dat_log(os.path.join(mc.nen.HERE, 'server.log'))
     nap = mc.phuc_hoi.nap_buoc   # mỗi bước nạp lỗi thì ghi lại và máy chủ vẫn lên
     nap('khoi_dong', mc.phuc_hoi.khoi_dong)   # dọn tệp tạm, lấy lại sổ hỏng: xong trước mọi bước nạp
+    nap('tph_nap', mc.phat_hanh.nap)          # sổ tự phát hành đọc lại qua doc_json sau bước phục hồi
     nap('restore_events', mc.nen.restore_events)
     nap('kh_nap', mc.ke_hoach.kh_nap)
     nap('tl_nap', mc.tai_lieu.tl_nap)

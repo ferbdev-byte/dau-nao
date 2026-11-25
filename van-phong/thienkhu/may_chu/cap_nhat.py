@@ -105,9 +105,7 @@ def ghi_dau_kiem(commit):
     p = os.path.join(LOG_DIR, DAU_KIEM)
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
-        with open(p + '.tam', 'w', encoding='utf-8') as f:
-            json.dump({'commit': commit, 'luc': time.time()}, f)
-        os.replace(p + '.tam', p)
+        gat.ghi_json(p, {'commit': commit, 'luc': time.time()}, ma_hoa='utf-8')   # hạng K: dựng lại ở lượt kiểm sau
         return True
     except OSError:
         logerr()

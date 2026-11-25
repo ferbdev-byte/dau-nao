@@ -16,7 +16,7 @@ HAN_DON = 30                          # giây cho bước dọn tệp tạm lúc
 # lần đọc đầu tiên qua doc_json.
 TEP_Q = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.json', 'doi-may-chu.json', 'drive-chia-se.json', 'giao-dich.json',
          'goi-ai.json', 'gop-y-da-bao.json', 'hoc-tung-ban.json', 'kinh-nghiem.json', 'lay-lai.json', 'lich.json', 'quan-ly-hoi-chu.json',
-         'sao-luu.json', 'xin-tai-lieu.json')
+         'sao-luu.json', 'tu-phat-hanh.json', 'xin-tai-lieu.json')
 _KHOA_DAU = threading.Lock()          # vòng nhịp và ghi_tat_sach() dùng chung: dấu cuối cùng luôn là tat-sach khi đã tắt sạch
 DA_TAT_SACH = threading.Event()       # đặt bởi ghi_tat_sach(): từ đó vòng nhịp không ghi nữa
 KQ = {'nap_loi': [], 'truoc': None, 'windows': 'khong-ro', 'nhip_cuoi': None, 'giay': 0.0, 'giay_san_sang': None, 'dang': False,
