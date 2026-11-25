@@ -23,7 +23,7 @@ import time
 
 from . import ghi_an_toan as gat
 
-DUOI_ANH =('.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp')
+DUOI_ANH = ('.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp')
 TOI_DA_ANH = 25 * 1024 * 1024
 GIO_NAP = 300          # giây cho lần đọc đầu (nạp mô hình, lần đầu tiên còn phải tải mô hình về)
 GIO_DOC = 120          # giây cho mỗi file sau đó

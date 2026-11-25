@@ -33,7 +33,7 @@ Cần xem khi mục Cần để ý ở mức cao:
 
 Hai tệp chữ người điều hành tự sửa:
 
-- `SO-TAY.md` (sổ tay công ty): để trống hay lưu sai bảng mã (không phải UTF-8) thì máy chủ coi là hỏng và lấy lại bản trước. Muốn xoá hết nội dung thì để lại ít nhất một dòng.
+- `SO-TAY.md` (sổ tay công ty): để trống hay lưu sai bảng mã (không phải UTF-8) thì máy chủ coi là hỏng và lấy lại bản trước (`SO-TAY.md.bak`). Bản trước chỉ có sau lần máy chủ tự ghi sổ tay đầu tiên; chưa có thì máy chủ vẫn đọc sổ tay như cũ (chữ sai bảng mã thành dấu thay thế), không mất gì nhưng chữ có dấu có thể hiện sai: lưu lại bằng UTF-8. Muốn xoá hết nội dung thì để lại ít nhất một dòng.
 - Tệp đội hình `_DAU-NAO\doi-hinh.md`: nhập vào mà lưu sai bảng mã hay để trống thì máy chủ báo "File đội hình không đọc được; lưu lại bằng UTF-8.", không đoán chữ, không lấy bản cũ, không tạo vai nào. Lưu lại bằng UTF-8 (Notepad: Lưu thành, chọn mã hoá UTF-8) rồi bấm nhập lại.
 
 Máy chủ không lên lại sau khi máy host bật: xem mục "Máy host vừa khởi động lại" và "Trang không mở được".
