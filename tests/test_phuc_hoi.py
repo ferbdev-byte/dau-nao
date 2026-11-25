@@ -108,6 +108,33 @@ class PhucHoiNap(_PhucHoiCho):
         self.assertEqual(da, [1])
         self.assertEqual(le.call_count, 1)
 
+    def test_nap_loi_co_so_that_thi_ban_truoc_loi_con_de_xem(self):
+        """Codex gói 2 NÊN SỬA (FR-038): một bước nạp ném lỗi trên sổ thật (quan-ly-hoi-chu.json có dữ liệu): máy chủ chạy tiếp với mặc định,
+        và sau lần ghi kế tiếp của phần đó, bản dữ liệu trước lỗi vẫn còn để xem (thành .bak, đúng byte)."""
+        ph, ql = mc.phuc_hoi, mc.quan_ly
+        cu = (set(srv.QL['da_hoi']), dict(srv.QL['luc']), dict(srv.QL['mo_ta']))
+
+        def tra():
+            for k, v in zip(('da_hoi', 'luc', 'mo_ta'), cu):
+                srv.QL[k].clear()
+                srv.QL[k].update(v)
+        self.addCleanup(tra)
+        p = srv.QL_FILE
+        goc = json.dumps({'v': 1, 'hoi': {'viec-cu': time.time()}, 'mo_ta': {'viec-cu': ['An', 'Việc cũ', time.time()]}}, ensure_ascii=False).encode('utf-8')
+        with open(p, 'wb') as f:
+            f.write(goc)
+        self.addCleanup(lambda: [os.remove(x) for x in (p, p + '.bak') if os.path.exists(x)])
+        with mock.patch.object(ph, 'logerr'), mock.patch.object(ql.gat, 'doc_json', side_effect=RuntimeError('lỗi nạp')):
+            ph.nap_buoc('ql_nap', ql.ql_nap)
+        self.assertEqual(ph.KQ['nap_loi'], ['ql_nap'])
+        with ql.ql_hoi_lock:
+            srv.QL['da_hoi'].add('viec-moi')
+            srv.ql_ghi_hoi()
+        with open(p + '.bak', 'rb') as f:
+            self.assertEqual(f.read(), goc)                                    # bản trước lỗi còn nguyên để xem
+        with open(p, encoding='utf-8') as f:
+            self.assertIn('viec-moi', json.load(f)['hoi'])
+
     def test_server_py_boc_moi_buoc_nap(self):
         src = open(os.path.join(HERE, 'server.py'), encoding='utf-8').read()
         chay = src.split("if __name__ == '__main__':", 1)[1]
