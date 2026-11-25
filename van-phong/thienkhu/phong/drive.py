@@ -96,7 +96,7 @@ CHU_UNG_DUNG = {     # lời trên thẻ theo tình trạng ứng dụng Google 
     'trung': 'Tệp %s đang là ứng dụng của phần sao lưu. Phần đọc tài liệu phải dùng một ứng dụng riêng, ở project khác.' % UNG_DUNG}
 RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file ...
 RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
-GIU_TOI_DA = 5000            # sổ giữ mã (giu_ma): tối đa chừng này mã mỗi thư mục; mã bị cắt lượt sau có thể bị đếm "mất" lại một lần
+GIU_TOI_DA = 5000            # sổ giữ mã (giu_ma): tối đa chừng này mã mỗi thư mục; sổ đã chạm trần thì lượt sau không đếm "mất" thêm cho thư mục đó
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
 _TEN_BAN = re.compile(r'[^\\/*?\[\]{}:"<>|!#\x00-\x1f]{1,80}')    # tên thư mục bàn viết thành luật lọc rclone được (không ký tự đặc biệt của luật lọc)
 TOI_DA_BAN = 64              # thư mục bàn theo mã giữ trong sổ (lấy theo bảng điều khiển nhân sự); các nguồn khác vẫn tối đa TOI_DA_NGUON
@@ -818,7 +818,8 @@ class TaiLieuDrive(Phong):
                 pv = self._pv(ng)
                 bo = set(da_giu.get(pv, ()))        # đã ghi "mất" ở lượt bắt đầu giữ: không đếm lại
                 truoc = [v[1] for k, v in ban.items() if self._trong(ng, v) and k not in ds and k not in bo]     # lượt trước có, giờ không còn trên Drive
-                if truoc and len(truoc) < len(ds) + len(truoc):           # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
+                # sổ giữ chạm trần lượt trước: không phân biệt được mã bị cắt (đã đếm) với mã mới mất, nên không đếm thêm; dòng chờ rút vẫn báo đúng số
+                if truoc and len(truoc) < len(ds) + len(truoc) and len(bo) < GIU_TOI_DA:     # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
                     dem = {}
                     for p in truoc:
                         t = p.split('/')[0] if '/' in p else ''
@@ -988,7 +989,9 @@ class TaiLieuDrive(Phong):
                 so = self._doc_so()
                 x = self._doc_ma().get(ma)
                 ng = next((n for n in so['nguon'] if x and self._trong(n, x)), None)
-                if rel and ng:
+                if rel and ng and ma in so['giu_ma'].get(self._pv(ng), ()):
+                    pass                # mã đang giữ (lượt trước Drive không liệt kê nó): giao bản ở kho, không lấy lại, sổ phiên bản giữ nguyên dấu "mất"
+                elif rel and ng:
                     self._lay_mot(rc, ng, x[1], now)
                     self._ghi_ban(ng, {ma: x}, now, tron=False)
                     self._bao_sau_keo()
