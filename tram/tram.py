@@ -35,7 +35,7 @@ PHIEN_BAN = 68
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    68: ['Khi máy chủ khởi động lại, Bàn Việc báo "Máy chủ đang khởi động lại" và tự nối lại, bạn không cần bấm gì. Bàn Việc cũng ghi tệp an toàn hơn khi máy tắt đột ngột.'],
+    68: ["Khi máy chủ khởi động lại, Bàn Việc báo 'Máy chủ đang khởi động lại' và tự nối lại, bạn không cần làm gì. Bàn Việc cũng ghi tệp an toàn hơn khi máy tắt đột ngột."],
     67: ['Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.'],
     66: ['Gmail của bàn hiện chữ to hơn, dễ đọc và chép đúng. Họ và tên trên bảng nhân sự có ký tự ẩn thì Bàn Việc báo quản trị chưa nhập họ và tên, không hiện tên lẫn.'],
     65:['Bàn Việc hiện Gmail bls.<họ và tên>@gmail.com mà bàn bạn phải dùng (theo bảng nhân sự), có nút chép và nút mở trang tạo Gmail.'],

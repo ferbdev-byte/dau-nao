@@ -57,6 +57,26 @@ class BanViecNoiLai(unittest.TestCase):
         t = giao_dien.trang_thai_chung()['tram']                          # chưa đăng nhập: không có bản trạng thái, lối cũ
         self.assertEqual(t['vang'], {'tt': 'cu', 'tu': None})
 
+    def test_trang_da_dang_nhap_tam_roi_ve_cu(self):
+        # SC-004 phần 1: phiên đã vào hẳn, bản trạng thái máy chủ cũ 400 giây, Syncthing không rõ → tam; bản mới về → lối cũ
+        goc = tempfile.mkdtemp(prefix='noi-lai-tk-', dir=TMP)
+        self.addCleanup(shutil.rmtree, goc, True)
+        tm, chung = os.path.join(goc, 'lam-viec'), os.path.join(goc, 'Chung')
+        os.makedirs(tm)
+        tt = os.path.join(chung, 'trang-thai.json')
+        viet(tt, json.dumps({'staff': [], 'name': 'x', 'org': 'x'}))
+        cu = dict(giao_dien.S)
+        self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
+        giao_dien.S.update(thu_muc=tm, chung=chung, tac_nhan=[], luong=[], bat_dau=time.time(), noi={})
+        luc = time.time() - 400
+        os.utime(tt, (luc, luc))
+        v = giao_dien.trang_thai_chung({'quyen': []})['tram']['vang']
+        self.assertEqual(v['tt'], 'tam')
+        self.assertAlmostEqual(v['tu'], luc, delta=5)
+        os.utime(tt, None)                                                # bản trạng thái mới về
+        self.assertEqual(giao_dien.trang_thai_chung({'quyen': []})['tram']['vang'], {'tt': 'cu', 'tu': None})
+        self.assertEqual([x[2].startswith('Đã nối lại máy chủ') for x in giao_dien.NHAT], [True])   # lần đọc đầu đã vắng: chỉ dòng nối lại
+
     def test_ban_68_bao_nguoi_dung_thay_gi(self):
         # gộp là phát cho mọi bàn: bản mới phải lớn hơn bản 67 đang chạy, và màn hình cập nhật nói bằng lời thường chuyện máy chủ khởi động lại
         self.assertGreaterEqual(tram.PHIEN_BAN, 68)

@@ -713,12 +713,14 @@ def tiep_quan(nen=False):
             for pid in pid_ds:
                 subprocess.run([os.path.join(lo_drive.thu_muc_he_thong(), 'taskkill.exe'), '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
             for _ in range(40):                 # bản cũ vừa dừng, Windows nhả file chậm vài giây
+                tam = gat.ten_tam(dich)
                 try:
-                    tam = gat.ten_tam(dich)
                     shutil.copyfile(sys.executable, tam)
                     gat.thay_tam(tam, dich)
                     break
                 except OSError:
+                    if os.path.lexists(tam):       # chép hỏng giữa chừng: không để mỗi lần thử một bản exe
+                        os.remove(tam)
                     time.sleep(0.5)
             else:
                 return False
@@ -834,17 +836,28 @@ class _SoGhi:
         pass
 
 
-def don_tam_vao_ca(thu_muc, kho):
-    """Lúc vào ca: xoá tệp tạm *.<pid>.<n>.tram sót lại (máy tắt ngang giữa lúc ghi), chỉ trong các thư mục Bàn Việc tự ghi, không đệ quy."""
-    hop = os.path.join(thu_muc, tram.HOP_THU)
+def _con(d):
     try:
-        con = [os.path.join(hop, x) for x in os.listdir(hop)]
+        return [os.path.join(d, x) for x in os.listdir(d) if os.path.isdir(os.path.join(d, x))]
     except OSError:
-        con = []
-    ds = [GOC, drive_ban._goc(), os.path.join(drive_ban._goc(), 'tam'), thu_muc, hop, os.path.join(thu_muc, giao_dien.GUI_LEN)] + con
+        return []
+
+
+def thu_muc_vao_ca(thu_muc, kho):
+    """Các thư mục Bàn Việc tự ghi tệp (FR-024): thư mục cài, hộp thư và các ngăn của nó (kể cả dang-lam\\<tác nhân> nơi tra() ghi kết quả,
+    giai-trinh\\<tháng>), Gửi lên máy chủ, kho giữ tạm. Không lấy thư mục con nào của tài liệu nhân viên."""
+    hop = os.path.join(thu_muc, tram.HOP_THU)
+    ds = [GOC, drive_ban._goc(), os.path.join(drive_ban._goc(), 'tam'), thu_muc, hop, os.path.join(thu_muc, giao_dien.GUI_LEN), hop_gui.mac_dinh()] + _con(hop)
+    for ngan in ('dang-lam', 'giai-trinh'):
+        ds += _con(os.path.join(hop, ngan))
     if kho:
         ds += [kho, os.path.join(os.path.dirname(os.path.dirname(kho)), 'ngoai'), os.path.join(os.path.dirname(os.path.dirname(kho)), 'hop-gui')]
-    return gat.don_tam(ds)
+    return ds
+
+
+def don_tam_vao_ca(thu_muc, kho):
+    """Lúc vào ca: xoá tệp tạm *.<pid>.<n>.tram sót lại (máy tắt ngang giữa lúc ghi), chỉ trong các thư mục Bàn Việc tự ghi, không đệ quy."""
+    return gat.don_tam(thu_muc_vao_ca(thu_muc, kho))
 
 
 def ghi_tram_log(d):
