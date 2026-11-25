@@ -774,7 +774,7 @@ class CapNhatMotLanBam(unittest.TestCase):
         kd.CAU_HINH, kd.KHOI_DONG = os.path.join(os.path.dirname(tai), 'tram.json'), os.path.join(self.goc, 'khong-co.cmd')
         self.assertEqual(kd.ban_da_cai(), [(cai, [4321, 4322])])                  # chính nó và chỗ không có tram.json không tính
         self.assertTrue(kd.tiep_quan())
-        self.assertEqual([l for l in lenh if l[0] == 'taskkill'], [['taskkill', '/F', '/PID', '4321'], ['taskkill', '/F', '/PID', '4322']])
+        self.assertEqual([l[1:] for l in lenh if os.path.isabs(l[0]) and os.path.basename(l[0]).lower() == 'taskkill.exe'], [['/F', '/PID', '4321'], ['/F', '/PID', '4322']])
         with open(cai, 'rb') as f:
             self.assertEqual(f.read(), b'ban moi vua tai ve')                     # bản đã cài nay là bản vừa tải
         self.assertEqual((mo, sorted(os.listdir(os.path.dirname(cai)))), ([([cai], os.path.dirname(cai))], ['BanViec.exe', 'tram.json']))
@@ -782,7 +782,7 @@ class CapNhatMotLanBam(unittest.TestCase):
         mo.clear()
         kd._TOI.clear()
         self.assertTrue(kd.tiep_quan(nen=True))                                   # bấm lần nữa: bản đã cài giống hệt rồi, không dừng ai, chỉ gọi nó lên
-        self.assertEqual(([l for l in lenh if l[0] == 'taskkill'], mo), ([], [([cai, '--nen'], os.path.dirname(cai))]))
+        self.assertEqual(([l for l in lenh if os.path.isabs(l[0]) and os.path.basename(l[0]).lower() == 'taskkill.exe'], mo), ([], [([cai, '--nen'], os.path.dirname(cai))]))
         viet(kd.CAU_HINH, '{}')                                                   # chính nó là bản đã cài (có tram.json nằm cạnh): chạy bình thường
         self.assertFalse(kd.tiep_quan())
         os.remove(kd.CAU_HINH)
