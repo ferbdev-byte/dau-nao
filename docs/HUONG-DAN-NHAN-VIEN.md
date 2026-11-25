@@ -2,40 +2,36 @@
 
 Làm một lần, mất khoảng 10 phút. Sau đó mọi file bạn để trong thư mục làm việc sẽ tự về kho trung tâm.
 
-## 1. Cài Syncthing
+## 1. Cài Bàn Việc bằng một tệp
 
-- Windows: tải "Syncthing Windows Setup" ở https://github.com/Bill-Stewart/SyncthingWindowsSetup/releases, cài với lựa chọn mặc định.
-- Mac: tải ở https://syncthing.net/downloads/.
+Người điều hành gửi bạn một tệp `Cai-Ban-Viec.exe`. Chỉ cần tệp đó, làm trên máy làm việc (Windows):
 
-Cài xong, mở trình duyệt vào http://127.0.0.1:8384.
+1. Bấm đúp `Cai-Ban-Viec.exe`. Windows hiện bảng xanh thì bấm **More info**, rồi **Run anyway**.
+2. Tệp cài tự đặt Bàn Việc vào `%LOCALAPPDATA%\BanViec`, kèm Syncthing chạy ẩn để đồng bộ, và thêm lối tắt "Bàn Việc" trên Desktop. Không cần quyền quản trị, không phải mở hay chỉnh gì trong Syncthing.
+3. Windows hỏi về tường lửa cho Syncthing thì bấm **Hủy** (Cancel); Bàn Việc vẫn nối được.
+4. Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
 
-## 2. Thêm máy trung tâm
+Máy đã cài Bàn Việc từ trước: bấm đúp `Cai-Ban-Viec.exe` cũng được; nó tự thay bản đang cài, giữ nguyên mật khẩu và thư mục làm việc.
 
-Bấm **Add Remote Device** (góc dưới bên phải) và điền hai ô:
+Máy Mac: chưa có Bàn Việc cho Mac; cài Syncthing như cách cũ và nhờ người điều hành nối giúp.
 
-- **Device ID** (ô trên cùng): dán nguyên dãy này
+## 2. Báo người điều hành
 
-  ```
-  Q76IW3B-BB5DTS3-IH5CX5W-HMMRK5N-2CS45OR-RJ2RPGX-G7A4QWF-7FFKWQL
-  ```
+Nhắn người điều hành mã máy 7 ký tự, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Loan` hoặc `Mai-Anh`). Người điều hành duyệt máy của bạn trên trang điều hành (thẻ "Chờ duyệt", nút "Duyệt máy này").
 
-- **Device Name** (ô thứ hai): gõ `HOST`
+## 3. Bàn Việc tự chạy tiếp
 
-Bấm **Save**. Dòng `HOST` hiện ra ở mục Remote Devices, ban đầu ghi Disconnected.
+Một hai phút sau khi được duyệt, Bàn Việc tự nối thư mục làm việc và mở cửa sổ chính, không phải bấm gì thêm.
 
-## 3. Báo người điều hành
+- Bàn Việc tự chạy mỗi khi bật máy (đã bật sẵn). Muốn tắt: Cài đặt > Ứng dụng khởi động, hay Trình quản lý tác vụ > Khởi động, tắt dòng có chữ Tram.
+- Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Mở lại bằng lối tắt "Bàn Việc" trên Desktop.
+- Đồng bộ đi qua Internet, kể cả khi máy ngồi cùng văn phòng với máy chủ: mất Internet thì tạm ngừng, có lại là tự đồng bộ tiếp.
 
-Nhắn người điều hành là bạn đã thêm HOST, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Loan` hoặc `Mai-Anh`). Người điều hành duyệt máy của bạn ở máy trung tâm.
+## 4. Lấy mật khẩu
 
-## 4. Nhận thư mục
+Màn hình khoá ghi tên bàn và tên máy của bạn. Báo hai thứ đó cho người điều hành để nhận một mật khẩu tạm. Gõ mật khẩu tạm, rồi viết tên của bạn và đặt một mật khẩu mới; từ lần sau chỉ mật khẩu mới dùng được.
 
-Sau khi được duyệt, tải lại trang Syncthing (F5). Đầu trang hiện thông báo HOST muốn chia sẻ một thư mục mang tên bạn:
-
-1. Bấm **Add**.
-2. Ở ô **Folder Path** (ô cuối), gõ nơi đặt thư mục trên máy, ví dụ `C:\BaoLongScrap`. Các ô khác giữ nguyên.
-3. Bấm **Save**.
-
-Thử bằng cách tạo một file bất kỳ trong thư mục đó; vài giây sau nó đã ở kho trung tâm.
+Thử bằng cách tạo một file bất kỳ trong thư mục làm việc; vài giây sau nó đã ở kho trung tâm.
 
 ## 5. Dùng hằng ngày
 
@@ -72,17 +68,16 @@ Kỹ năng của bạn chỉ chạy trên Claude của bạn. Người điều h
 
 Dùng hằng ngày (nhận việc, kết quả nằm đâu, khi có trục trặc): xem `DUNG-HANG-NGAY.md`.
 
-Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc người điều hành giao mà không cần bạn nhắc, chạy thêm Bàn Việc:
+Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc người điều hành giao mà không cần bạn nhắc, cho Bàn Việc dùng Claude:
 
 1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
-2. Xin người điều hành thư mục `BanViec-Bao-Long-Scrap` và chép vào máy bạn, ví dụ `C:\BanViec`. Đừng để trong thư mục làm việc.
-3. Bấm đúp `BanViec.exe`. Bàn Việc tự tìm thư mục làm việc đang đồng bộ (đọc cấu hình Syncthing của máy bạn) và thư mục `Chung\Claude` nếu có. Máy đồng bộ nhiều thư mục thì Bàn Việc hỏi chọn một. Khi được hỏi có tự chạy khi bật máy không, bấm Yes.
-4. Màn hình khoá ghi tên bàn và tên máy của bạn. Báo hai thứ đó cho người điều hành để nhận một mật khẩu tạm. Gõ mật khẩu tạm vào, rồi viết tên của bạn và đặt một mật khẩu mới; từ lần sau chỉ dùng mật khẩu mới. Quên thì nhờ người điều hành cấp lại.
-5. Để cửa sổ đó mở. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ là Bàn Việc nghỉ.
+2. Mở lại Bàn Việc bằng lối tắt "Bàn Việc" trên Desktop. Bàn Việc đã cài ở mục 1; không phải chép thư mục hay cài thêm gì.
+3. Màn hình khoá ghi tên bàn và tên máy của bạn. Báo hai thứ đó cho người điều hành để nhận một mật khẩu tạm. Gõ mật khẩu tạm vào, rồi viết tên của bạn và đặt một mật khẩu mới; từ lần sau chỉ dùng mật khẩu mới. Quên thì nhờ người điều hành cấp lại.
+4. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ thì Bàn Việc vẫn trực ngầm.
 
-Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): mở `tram.json` cạnh `BanViec.exe` bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi bấm đúp `BanViec.exe` lại. Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Bàn Việc ghi rõ thiếu gì.
+Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): mở `%LOCALAPPDATA%\BanViec\tram.json` bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi mở lại Bàn Việc bằng lối tắt trên Desktop. Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Bàn Việc ghi rõ thiếu gì.
 
-Muốn chọn lại thư mục thì xoá file `tram.json` nằm cạnh `BanViec.exe`. Máy đã có Python thì vẫn chạy được bản cũ: `python tram.py C:\BaoLongScrap`.
+Muốn chọn lại thư mục thì xoá file `%LOCALAPPDATA%\BanViec\tram.json` (máy cài kiểu cũ: `tram.json` nằm cạnh `BanViec.exe`), rồi mở lại Bàn Việc. Máy đã có Python thì vẫn chạy được bản cũ: `python tram.py C:\BaoLongScrap`.
 
 Bàn Việc chỉ cho Claude đọc và ghi trong thư mục làm việc của bạn. Claude trong Bàn Việc không chạy được lệnh, không lên mạng, không dùng thư hay ứng dụng nào khác của bạn. Việc cần văn bản hay bảng tính thì Bàn Việc tự dựng file Word (.docx) và Excel (.xlsx), nằm cạnh file nguồn .md và .csv mà Claude viết. Muốn sửa thì sửa thẳng file Word, hoặc giao việc sửa và Bàn Việc dựng bản mới (tên có thêm "ban 2"); Bàn Việc không ghi đè file bạn đã có. File Word và Excel có sẵn thì Bàn Việc đọc được: giao việc "sửa điều khoản trong hợp đồng X" là có bản mới nằm cạnh file gốc, file gốc giữ nguyên. Bản mới theo kiểu trình bày chung của Bàn Việc, nên logo và kiểu chữ riêng của file gốc phải tự thêm lại.
 - Lấy tài liệu Drive được giao lại về máy chủ (bàn đã được người điều hành bật): thẻ Máy này, mục Google Drive, bấm Nối Google Drive, rồi dán đúng link thư mục người giao lại đã gửi và bấm Lấy thư mục này. Chỉ thư mục đó được lấy, không lấy gì khác trong Drive của bạn.

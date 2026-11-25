@@ -1,40 +1,42 @@
-BÀN VIỆC BẢO LONG SCRAP - nối máy làm việc của bạn vào máy chủ
+BÀN VIỆC - nối máy làm việc của bạn vào máy chủ
 
-Bản đầy đủ có hình: mở file Huong-dan-cai-dat-Ban-Viec-Bao-Long-Scrap.pdf trong thư mục này.
-Làm trên MÁY LÀM VIỆC của nhân viên, không làm trên máy chủ.
+Người điều hành gửi bạn một tệp: Cai-Ban-Viec.exe. Chỉ cần tệp đó, không phải tải hay cài gì khác.
+Làm trên MÁY LÀM VIỆC của bạn (Windows), không làm trên máy chủ.
 
-MÁY ĐÃ CÀI BÀN VIỆC TỪ TRƯỚC: giải nén ở đâu cũng được rồi bấm đúp BanViec.exe. Nó tự thay bản đang cài và mở lại.
-Không phải chép file, không phải cài lại; bỏ qua các bước bên dưới.
+MÁY ĐÃ CÀI BÀN VIỆC TỪ TRƯỚC: bấm đúp Cai-Ban-Viec.exe cũng được. Nó tự thay bản đang cài và mở lại,
+giữ nguyên mật khẩu và thư mục làm việc; bỏ qua các bước bên dưới.
 
-CẬP NHẬT VỀ SAU: không phải tải lại gói này. Có bản mới thì Bàn Việc hiện "Có bản Bàn Việc mới"; bấm Cập nhật một lần, chờ chừng nửa phút là xong.
+CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới thì Bàn Việc hiện "Có bản Bàn Việc mới"; bấm Cập nhật một lần, chờ chừng nửa phút là xong.
 
-1. Cài Syncthing
-   Mở syncthing.net, vào Downloads, mục Windows chọn "Syncthing Windows Setup", tải về và chạy.
-   Bấm Next tới hết. Không cần mở hay chỉnh gì trong Syncthing: Bàn Việc tự nối giúp.
-
-2. Cài Claude Code (máy chỉ gửi, lấy giấy tờ và làm sổ sách thì bỏ qua được; Bàn Việc vẫn chạy, chỉ chưa có trợ lý nhận việc)
-   Mở claude.com/download, tải Claude Code về, cài, rồi đăng nhập bằng tài khoản Claude của bạn.
-
-3. Giải nén cả thư mục này vào C:\BanViec rồi bấm đúp BanViec.exe
+1. Bấm đúp Cai-Ban-Viec.exe
    Windows hiện bảng xanh thì bấm More info, rồi Run anyway.
+   Tệp cài tự đặt Bàn Việc vào %LOCALAPPDATA%\BanViec, kèm Syncthing để đồng bộ (chạy ẩn, không phải mở hay chỉnh gì).
+   Không cần quyền quản trị. Trên Desktop có thêm lối tắt "Bàn Việc".
+   Windows hỏi về tường lửa cho Syncthing thì bấm Hủy (Cancel); Bàn Việc vẫn nối được.
    Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
 
-4. Nhắn người điều hành mã máy 7 ký tự
+2. Nhắn người điều hành mã máy 7 ký tự
    Người điều hành mở trang điều hành trên máy chủ, thẻ "Chờ duyệt", dòng "Máy ... xin nối vào kho",
    gõ tên nhân viên (chữ không dấu) rồi bấm "Duyệt máy này".
+   Lỡ tắt máy lúc đang chờ duyệt thì lần sau bấm đúp lối tắt Bàn Việc trên Desktop để làm tiếp.
 
-5. Một hai phút sau Bàn Việc tự chạy tiếp
-   Được hỏi "Cho Bàn Việc tự chạy mỗi khi bật máy?" thì bấm Yes. Cửa sổ Bàn Việc mở ra là xong.
+3. Một hai phút sau Bàn Việc tự chạy tiếp
+   Cửa sổ Bàn Việc mở ra là xong. Bàn Việc tự chạy mỗi khi bật máy; không phải bấm gì để bật.
+   Muốn tắt tự chạy: Cài đặt > Ứng dụng khởi động, hay Trình quản lý tác vụ > Khởi động, tắt dòng có chữ Tram (đó là Bàn Việc).
 
-6. Lấy mật khẩu
+4. Lấy mật khẩu
    Cửa sổ Bàn Việc hỏi mật khẩu, và ghi tên bàn cùng tên máy của bạn. Báo người điều hành hai thứ đó để nhận một mật khẩu tạm.
    Gõ mật khẩu tạm, rồi viết tên của bạn và đặt một mật khẩu mới. Từ lần sau chỉ mật khẩu mới dùng được.
+
+5. Trợ lý Claude (không bắt buộc)
+   Cài Claude Code (máy chỉ gửi, lấy giấy tờ và làm sổ sách thì bỏ qua được; Bàn Việc vẫn chạy, chỉ chưa có trợ lý nhận việc).
+   Muốn có trợ lý: mở claude.com/download, tải về, cài, đăng nhập bằng tài khoản Claude của bạn, rồi mở lại Bàn Việc.
 
 Đồng bộ:
    - Thư mục làm việc của bạn: hai chiều với máy chủ. Lưu file vào là tự lên máy chủ, thường dưới một phút.
    - Thư mục Chung: chỉ từ máy chủ xuống.
-   - Hai máy không cần cùng mạng, không cần mở cổng. Máy tắt thì khi bật lại tự đồng bộ tiếp.
+   - Đồng bộ đi qua Internet, kể cả khi máy ngồi cùng văn phòng với máy chủ. Mất Internet thì tạm ngừng; có lại, hay máy tắt rồi bật lại, là tự đồng bộ tiếp.
 
-Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp BanViec.exe để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
-Muốn cài lại: xoá file tram.json cạnh BanViec.exe rồi bấm đúp lại.
-Dùng hằng ngày: xem DUNG-HANG-NGAY.txt.
+Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
+Muốn cài lại: xoá file %LOCALAPPDATA%\BanViec\tram.json rồi bấm đúp lối tắt Bàn Việc.
+Dùng hằng ngày: xin người điều hành tờ "Dùng hằng ngày" (DUNG-HANG-NGAY.md).
