@@ -265,6 +265,7 @@ def chup(db, bo=None):
         nguon = sqlite3.connect(db, timeout=20)
         try:
             dich = sqlite3.connect(tam)
+            dich.execute('PRAGMA journal_mode=MEMORY')   # không có tệp -journal trong .dang-ghi (sập giữa chừng không để lại rác)
             try:
                 nguon.backup(dich)
                 if bo:

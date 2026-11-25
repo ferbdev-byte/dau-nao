@@ -95,17 +95,34 @@ def ten_tam(dich, thu_muc=False):
 
 
 # ---------- phần đĩa dùng chung ----------
+def _bo_chi_doc(ham, p, *a):
+    """Xoá lại sau khi bỏ cờ chỉ đọc (tạm do copy2 hay liên kết cứng mang cờ của tệp nguồn; với liên kết cứng thì cờ của nguồn cũng mất,
+    chấp nhận được vì nguồn là bản máy chủ giữ)."""
+    os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+    ham(p)
+
+
+def xoa_tam(p):
+    """Xoá một tệp hay thư mục tạm của chính máy chủ, kể cả khi mang cờ chỉ đọc; không xoá được thì ném OSError."""
+    if os.path.isdir(p) and not os.path.islink(p):
+        shutil.rmtree(p, onexc=_bo_chi_doc)
+        return
+    try:
+        os.remove(p)
+    except PermissionError:
+        _bo_chi_doc(os.remove, p)
+
+
 def _xoa(p):
     try:
-        if os.path.isdir(p) and not os.path.islink(p):
-            shutil.rmtree(p, ignore_errors=True)
-        else:
-            os.remove(p)
+        xoa_tam(p)
     except OSError:
         pass
 
 
 def _dong_bo_tep(p):
+    if os.stat(p).st_nlink > 1:     # liên kết cứng: nội dung là của tệp nguồn đã có trên đĩa; không mở để ghi, không đụng cờ của nguồn
+        return
     try:
         f = open(p, 'r+b')          # Windows: FlushFileBuffers cần quyền ghi
     except PermissionError:
@@ -121,6 +138,11 @@ def _dong_bo_tep(p):
         return
     with f:
         os.fsync(f.fileno())
+
+
+def dong_bo(p):
+    """fsync một tệp (hay mọi tệp trong thư mục) tạm do người gọi tạo, chịu được tệp chỉ đọc và liên kết cứng."""
+    _dong_bo(p)
 
 
 def _dong_bo(p):
@@ -331,7 +353,10 @@ def doc_dong(p, toi_da_byte=None):
             b = f.read()
     except FileNotFoundError:
         return []
-    return b.decode('utf-8', 'replace').splitlines()
+    dong = b.split(b'\n')          # chỉ tách ở \n: U+2028, U+0085 trong chuỗi JSON (ensure_ascii=False) không làm gãy dòng
+    if dong and dong[-1] == b'':
+        dong.pop()
+    return [(d[:-1] if d.endswith(b'\r') else d).decode('utf-8', 'replace') for d in dong]
 
 
 def _giu_hong(p, b):
@@ -362,7 +387,11 @@ def _doc_q(p, mac_dinh, hieu):
     ok, gt = hieu(b)
     if ok:
         return gt, 'chinh'
-    moi = _giu_hong(p, b)
+    try:
+        moi, da_giu = _giu_hong(p, b), True
+    except OSError as e:                     # chép bản hỏng không được: không thay bản chính (không mất bản hỏng), báo lỗi
+        moi, da_giu = False, False
+        _bao_loi(p + '.hong', e)
     bak = p + '.bak'
     try:
         bb = _doc_byte(bak)
@@ -371,6 +400,8 @@ def _doc_q(p, mac_dinh, hieu):
         bb = None
     if bb is not None:
         ok, gt = hieu(bb)
+        if ok and not da_giu:
+            return gt, 'bak'                 # dùng dữ liệu .bak, bản chính hỏng để nguyên tới khi chép được bản hỏng
         if ok:
             ghi_de(p, bb)                    # bước b: luôn thay bản chính bằng .bak, không làm .bak
             _bao({'loai': 'lay_bak', 'tep': p, 'bak_luc': bak_luc})

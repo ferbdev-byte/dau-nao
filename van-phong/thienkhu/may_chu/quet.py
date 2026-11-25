@@ -11,11 +11,12 @@ FILE_MAY = ('claude.md', 'agents.md', 'gemini.md', 'trang-thai.json')   # file h
 
 def skip_file(n):
     l = n.lower()
-    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.tram', '.partial', '.bak')) \
+    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.tram', '.partial')) \
         or l.startswith('.syncthing.') or l.startswith('~syncthing~') or _HONG.search(l) is not None
 
 
-_HONG = re.compile(r'\.hong-\d{8}-\d{6}(?:-\d+)?$')     # bản chép của sổ hỏng do ghi an toàn giữ lại (B22): không phải hồ sơ
+# .bak và .hong-* do ghi an toàn của máy chủ tạo (sổ JSON, SO-TAY.md): không phải hồ sơ. .bak khác (của nhân viên) vẫn đếm như cũ.
+_HONG = re.compile(r'(\.json|^so-tay\.md)(\.bak|\.hong-\d{8}-\d{6}(?:-\d+)?)$')
 
 
 def walk():

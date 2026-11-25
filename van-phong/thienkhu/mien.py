@@ -747,8 +747,7 @@ def phuc_hoi_can_de_y(kq, now):
     if not isinstance(luc, (int, float)) or isinstance(luc, bool) or now - luc > 86400:
         return []
     chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
-    sua = bool(kq.get('tam_don') or kq.get('lay_bak') or chua or nap or kq.get('loi'))
-    if kq.get('truoc') != 'khong-sach' and not sua:
+    if kq.get('truoc') != 'khong-sach' and not (kq.get('lay_bak') or chua or nap):   # sau tắt sạch: dọn tạm, lỗi lẻ chỉ ở server.log (SC-003)
         return []
     if chua:
         goi_y = 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.'
