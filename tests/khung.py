@@ -30,6 +30,7 @@ os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP, LOCALAPPDA
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 _server = importlib.util.module_from_spec(spec); spec.loader.exec_module(_server)  # noqa: E702
 from thienkhu import may_chu as mc  # noqa: E402  (các phần của máy chủ)
+mc.nen.LOG = os.path.join(TMP, 'server.log')   # lỗi giả của bộ kiểm vào nhật ký thử, không vào van-phong/server.log của thư mục mã
 
 
 def trong_luot_cap_nhat(env=None):

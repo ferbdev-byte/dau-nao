@@ -106,6 +106,7 @@ NH_TU = str(conf('ngan_hang_tu', None, ''))   # 'YYYY-MM-DD': ep ngay bat dau gh
 WALL = ('claude-code', 'agy', 'codex', 'gemini')
 BAOCAO = os.path.join(KHO, '_DAU-NAO', 'Bao-cao')
 BEAT = os.path.join(HERE, 'canh-gac.beat')
+LOG = os.path.join(HERE, 'server.log')   # nhật ký lỗi logerr() ghi; khung kiểm thử trỏ nó vào thư mục tạm
 # Tình trạng tín hiệu sống do lính canh ghi (specs/002-tin-hieu-song/contracts/tep-trang-thai.md). Không có địa chỉ; máy chủ chỉ đọc, lọc như dữ liệu.
 TIN_HIEU_SONG = os.path.join(HERE, 'tin-hieu-song.json')
 _TSH_LY_DO = ('chua-dat', 'sai-cho', 'khong-hop-le')
@@ -366,7 +367,7 @@ _ev = 0
 def logerr():
     """Ghi lỗi đang xử lý vào server.log. Cùng một lỗi của cùng một vòng chỉ ghi một lần mỗi giờ; file tự xoay vòng (thienkhu/vong.py)."""
     try:
-        vong.ghi_loi(os.path.join(HERE, 'server.log'))
+        vong.ghi_loi(LOG)
     except Exception:
         pass
 
