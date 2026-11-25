@@ -792,6 +792,19 @@ class TaiLieuDrive(Phong):
         return {x['ID']: [ng['dich'], pre + x['Path']] for x in j if isinstance(x, dict) and not x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or ''))
                 and isinstance(x.get('Path'), str) and x['Path']}
 
+    def _chup_kho(self, ng):
+        """{đường dẫn từ thư mục ở kho, so theo _so_ten: (cỡ, giờ sửa)} của mọi tệp ở kho thuộc một thư mục đã chọn: chụp trước và sau lệnh chép."""
+        goc, ra = os.path.join(self.goc, ng['dich']), {}
+        for d, _con, tep in os.walk(self._kho_ng(ng)):
+            for f in tep:
+                p = os.path.join(d, f)
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
+                ra['/'.join(map(_so_ten, os.path.relpath(p, goc).split(os.sep)))] = (st.st_size, st.st_mtime_ns)
+        return ra
+
     def _keo_het(self, rc, nguon, now):
         """Một lượt kéo mọi thư mục đã chọn, rồi ghi lại mã Drive của từng file. Gọi khi đang giữ khoá kéo."""
         ngay = time.strftime('%Y-%m-%d', time.localtime(now))
@@ -810,10 +823,22 @@ class TaiLieuDrive(Phong):
             if self.chay_ra:
                 self._ghim_thu_muc(rc, ng)          # trước khi kéo: file vào kho thì thư mục con đã có tên ghim
                 self._ma_goc(rc, ng)
+            chup = self._chup_kho(ng) if self.chay_ra else None
             ma = self._chay(self.lenh_keo(rc, ng, ngay), 3600)
             ma_chung = ma_chung or ma
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
             tron = tron and ma == 0 and ds is not None
+            if ds is None and chup is not None:
+                # liệt kê hỏng sau lệnh chép: tệp ở kho vừa đổi trong lượt này có thể là file khác cùng tên trên Drive, nên mã cũ trỏ tới nó ra
+                # khỏi bảng mã và giu_ma (dán link mã đó thì lấy lại từ Drive như mã chưa có, không giao bản ở kho); tệp không đổi thì mã giữ như cũ
+                doi = {p for p, s in self._chup_kho(ng).items() if chup.get(p) != s}
+                bo_ma = {k for k, v in ban.items() if self._trong(ng, v) and '/'.join(map(_so_ten, v[1].split('/'))) in doi}
+                ban = {k: v for k, v in ban.items() if k not in bo_ma}
+                pv = self._pv(ng)
+                if bo_ma and pv in giu_ma:
+                    giu_ma[pv] = [k for k in giu_ma[pv] if k not in bo_ma]
+                    if not giu_ma[pv]:
+                        del giu_ma[pv]
             if ds is not None:
                 pv = self._pv(ng)
                 bo = set(da_giu.get(pv, ()))        # đã ghi "mất" ở lượt bắt đầu giữ: không đếm lại
