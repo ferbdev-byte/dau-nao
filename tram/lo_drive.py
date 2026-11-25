@@ -322,14 +322,19 @@ VUNG_DRIVE = MY_DRIVE + (LOI_TAT_ID, 'Shared drives', 'Bộ nhớ dùng chung', 
 def _trong_drive(dt, goc_o):
     """Đường thật của thư mục dt nằm trong vùng Drive của một gốc ứng viên có My Drive hay Drive của tôi ngay dưới (spec 021 data-model
     mục 5, điều phối B20): gốc là gốc ổ (G:\\) thì cả ổ; gốc là thư mục (chế độ gương ở thư mục người dùng, điểm gắn là thư mục) thì chỉ
-    các thư mục con biết của Drive (VUNG_DRIVE), để Desktop cạnh My Drive vẫn có lối tắt như bản trước. Chỉ phía Desktop (ổ máy) đọc
-    chặt: realpath lỗi thì nêu ra (chưa xác nhận). Phía Drive (review-gop-v1 NÊN SỬA 2 ý 1): My Drive ở gốc hỏi thường như khi dò gốc (ổ
-    khác không đọc được không chặn), realpath không chặt và lỗi thì so bằng đường gốc nguyên; Desktop so cả đường nguyên lẫn đường thật."""
+    các thư mục con biết của Drive (VUNG_DRIVE), để Desktop cạnh My Drive vẫn có lối tắt như bản trước. My Drive ở gốc đọc chặt (mục 0):
+    gốc lỗi đọc thì cả gốc đó là vùng Drive, nên chỉ chặn khi Desktop nằm dưới chính nó (ổ khác không đọc được, như ổ khoá BitLocker,
+    không chặn; review-gop-v2 PHẢI SỬA 1). Phía Desktop (ổ máy) realpath chặt: lỗi thì nêu ra (chưa xác nhận). Phía Drive realpath không
+    chặt, lỗi thì so bằng đường gốc nguyên (review-gop-v1 NÊN SỬA 2 ý 1); Desktop so cả đường nguyên lẫn đường thật."""
     that = {os.path.normcase(os.path.abspath(dt)), os.path.normcase(os.path.realpath(dt, strict=True))}
     for g in goc_o:
-        if not any(_la_thu_muc(os.path.join(g, x)) for x in MY_DRIVE):
+        try:
+            la = any(_loai(os.path.join(g, x)) == 'thu-muc' for x in MY_DRIVE)
+        except OSError:          # không đọc được gốc này: coi cả gốc là vùng Drive
+            la = None
+        if la is False:
             continue
-        vung = [g] if os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') else [os.path.join(g, x) for x in VUNG_DRIVE]
+        vung = [g] if la is None or os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') else [os.path.join(g, x) for x in VUNG_DRIVE]
         for v in vung:
             ds = {os.path.normcase(os.path.abspath(v))}
             try:
@@ -369,6 +374,15 @@ def _tim_trong_goc(goc, ma, ten):
                 return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ten', 'o_goc': True}, ''
             thieu = thieu or 'ten'
     return True, None, thieu
+
+
+def _tim_goc_drive(goc, ma, ten):
+    """_tim_trong_goc, mà lỗi đọc thì gốc vẫn là gốc Drive, chưa kiểm được (thieu None; review-gop-v2 NÊN SỬA 1). _tim_trong_goc chỉ nêu
+    lỗi sau khi đã thấy My Drive (phép hỏi My Drive ở gốc là isdir, không nêu lỗi), nên gốc Drive ở đây là chắc."""
+    try:
+        return _tim_trong_goc(goc, ma, ten)
+    except OSError:
+        return True, None, None
 
 
 # ---------------------------------------------------------------- máy Windows thật (research R0–R5)
@@ -785,12 +799,13 @@ class LoDrive:
         nb['chay'] = bool(nb['cai']) and bool(m.dang_chay(DRIVE_EXE))
         ung = {'ma': [], 'ten': []}
         for g in m.goc_o() or []:
-            xong, kq = _co_han(lambda g=g: _tim_trong_goc(g, ma, ten), self.han_goc)
+            xong, kq = _co_han(lambda g=g: _tim_goc_drive(g, ma, ten), self.han_goc)
             if not xong:                                 # gốc quá hạn hay lỗi: không thấy lặp thì lượt này chưa kiểm được (R-B20-2 mục 3)
                 nb['chua_xong'] = True
                 continue
             la_goc, ban, thieu = kq
             nb['goc'] = nb['goc'] or la_goc
+            nb['chua_xong'] = nb['chua_xong'] or thieu is None     # gốc Drive mà lỗi đọc bên trong: vẫn là gốc Drive, chưa kiểm được
             if ban:
                 ung[ban['theo']].append(ban)
             if thieu and not nb['thieu']:
@@ -821,7 +836,7 @@ class LoDrive:
             return 'loi-tat-lap'
         # chưa kiểm được (R-B20-2 mục 3) chỉ khi có ứng viên hay đã từng thấy thư mục bàn; bàn mới thì bỏ qua gốc treo như main
         # (review-gop-v1 NÊN SỬA 1: không ghi "Google Drive đã đăng nhập." khi chưa đăng nhập)
-        thay =nb['ban'] or {self.tt['buoc'], truoc} & {'san-sang', 'loi-tat-lap', 'ngoai-goc'}
+        thay = nb['ban'] or {self.tt['buoc'], truoc} & {'san-sang', 'loi-tat-lap', 'ngoai-goc'}
         if nb['lap'] is None or nb['chua_xong'] and thay:
             return None
         if nb['ban']:
