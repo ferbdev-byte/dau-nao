@@ -20,6 +20,62 @@ class TaiLieuBoTamBanViec(unittest.TestCase):
         self.assertEqual(sorted(os.path.basename(r) for r, _khu, _chu in tl._liet_ke(kho)), ['Bao gia.xlsx', 'ghi-chu.tram'])
 
 
+class TaiLieuSoDriveHong(unittest.TestCase):
+    """Sổ Drive (Luu-tru\\_Drive\\_so.json, hạng Q) đọc qua doc_json ở mục lục và kho tri thức (FR-037, bất biến 28; review M v2 PHẢI SỬA 3):
+    sổ hỏng có .bak tốt thì vẫn thấy đúng thư mục Drive, giữ dòng mục lục; hỏng không .bak thì không xoá dòng Drive nào và có báo."""
+
+    def setUp(self):
+        from thienkhu import ghi_an_toan as gat, tai_lieu as tl, tri_thuc as tri
+        self.gat, self.tl, self.tri = gat, tl, tri
+        self.kho = tempfile.mkdtemp(prefix='tl-so-drive-', dir=TMP)
+        self.db = os.path.join(self.kho, 'muc-luc.db')
+        goc = os.path.join(self.kho, tl.LUU_TRU, tl.DRIVE_GOC)
+        self.so = os.path.join(goc, tl.DRIVE_SO)
+        self.rel = os.path.join(tl.LUU_TRU, tl.DRIVE_GOC, 'Tai lieu', 'Hop dong 01.txt')
+        viet(os.path.join(self.kho, self.rel), 'hợp đồng mẫu ' * 20)
+        cu = dict(gat._BAO)
+        self.addCleanup(gat._BAO.update, cu)
+        self.bao = []
+        gat.dat_bao(self.bao.append)
+        gat._da_bao.clear()
+        for _ in range(2):        # lần ghi thứ hai làm .bak từ bản đầu
+            gat.ghi_json(self.so, {'nguon': [{'dich': 'Tai lieu'}], 'lan': {'luc': 100, 'ma': 0}, 'xong': 100}, bak=True, ma_hoa='utf-8')
+        self.tl.quet(self.kho, self.db)
+        self.assertEqual(self.dong_drive(), [self.rel])
+
+    def dong_drive(self):
+        c = self.tl.mo(self.db)
+        try:
+            return [r[0] for r in c.execute("SELECT duong FROM tl WHERE khu='drive'")]
+        finally:
+            c.close()
+
+    def lam_hong(self, b):
+        with open(self.so, 'wb') as f:
+            f.write(b)
+
+    def test_so_hong_co_bak_thi_giu_dong_va_thu_muc(self):
+        self.lam_hong(b'{"nguon": [')
+        self.tl.quet(self.kho, self.db)
+        self.assertEqual(self.dong_drive(), [self.rel])
+        self.assertEqual(self.tl.drive_thu_muc(self.kho), ['Tai lieu'])
+        self.lam_hong(b'')
+        self.assertEqual(self.tri.du_lieu(self.kho), {'keo': 100.0, 'ma': 0, 'xong': 100.0})
+        self.assertIn('lay_bak', [b['loai'] for b in self.bao])
+
+    def test_so_hong_khong_bak_thi_khong_xoa_dong_va_bao(self):
+        os.remove(self.so + '.bak')
+        self.lam_hong(b'\x00\x00 hong')
+        self.tl.quet(self.kho, self.db)
+        self.assertEqual(self.dong_drive(), [self.rel])                     # không biết thư mục Drive nào: giữ dòng cũ, không gạch
+        self.assertEqual(self.tl._liet_ke_mot(self.kho, self.rel), [])
+        self.assertEqual([b['loai'] for b in self.bao], ['chua_lay_lai'])   # báo một lần, bản hỏng giữ ở _so.json.hong-*
+        self.assertEqual(self.tri.du_lieu(self.kho), {'keo': 0.0, 'ma': None, 'xong': 0.0})
+        os.remove(self.so)                                                  # không còn sổ (bỏ Drive): dòng Drive được gạch như trước
+        self.tl.quet(self.kho, self.db)
+        self.assertEqual(self.dong_drive(), [])
+
+
 class QuayTaiLieu(unittest.TestCase):
     """Nhân viên nói một câu, máy chủ tra sổ rồi đưa đúng file về thư mục của họ."""
 
