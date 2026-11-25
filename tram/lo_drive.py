@@ -315,13 +315,25 @@ def _o_goc(goc, ten):
     return any(_co_muc(os.path.join(goc, x), ten) for x in MY_DRIVE if _loai(os.path.join(goc, x)) == 'thu-muc')
 
 
+VUNG_DRIVE = MY_DRIVE + (LOI_TAT_ID, 'Shared drives', 'Bộ nhớ dùng chung', 'Other computers', 'Máy tính khác')
+# tên tiếng Việt của Shared drives và Other computers: CHƯA XÁC MINH trên máy thật
+
+
 def _trong_drive(dt, goc_o):
-    """Đường thật của thư mục dt nằm trong vùng Drive: cả gốc của mỗi gốc ứng viên có My Drive hay Drive của tôi ngay dưới (phủ cả
-    Shared drives, Other computers của điểm gắn là thư mục; spec 021 data-model mục 5). Lỗi đọc hay realpath lỗi thì nêu ra."""
+    """Đường thật của thư mục dt nằm trong vùng Drive của một gốc ứng viên có My Drive hay Drive của tôi ngay dưới (spec 021 data-model
+    mục 5, điều phối B20): gốc là gốc ổ (G:\\) thì cả ổ; gốc là thư mục (chế độ gương ở thư mục người dùng, điểm gắn là thư mục) thì chỉ
+    các thư mục con biết của Drive (VUNG_DRIVE), để Desktop cạnh My Drive vẫn có lối tắt như bản trước. Lỗi đọc hay realpath lỗi thì
+    nêu ra (chưa xác nhận)."""
     that = os.path.normcase(os.path.realpath(dt, strict=True))
     for g in goc_o:
-        if any(_loai(os.path.join(g, x)) == 'thu-muc' for x in MY_DRIVE):
-            v = os.path.normcase(os.path.realpath(g, strict=True))
+        if not any(_loai(os.path.join(g, x)) == 'thu-muc' for x in MY_DRIVE):
+            continue
+        vung = [g] if os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') else [os.path.join(g, x) for x in VUNG_DRIVE]
+        for v in vung:
+            try:
+                v = os.path.normcase(os.path.realpath(v, strict=True))
+            except (FileNotFoundError, NotADirectoryError):      # thư mục con không có: không chứa gì
+                continue
             if that == v or that.startswith(v.rstrip(os.sep) + os.sep):
                 return True
     return False
