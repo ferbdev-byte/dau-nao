@@ -30,7 +30,10 @@ PHUC_HOI = ('docs', 'PHUC-HOI-HOST.md')
 
 # Câu bảo nhân sự làm theo cách cũ (FR-014): tải Syncthing, mở trang Syncthing, dán Device ID, giải nén, bấm Yes cho tự chạy.
 CACH_CU = ('127.0.0.1:8384', 'device id', 'add remote device', 'syncthing.net/download', 'syncthing windows setup',
-           'syncthingwindowssetup', 'giải nén', 'bấm yes', 'c:\\banviec', 'xin người điều hành thư mục')
+           'syncthingwindowssetup', 'bấm yes', 'c:\\banviec', 'xin người điều hành thư mục')
+GIAI_NEN = 'giải nén'          # chỉ cấm ở hai tờ cài: tờ dùng hằng ngày được nói giải nén giấy tờ (review-c-v2 N1)
+DRIVE = ('docs', 'HUONG-DAN-DRIVE-CHUAN-BI.md')
+KIEN_TRUC = ('docs', 'KIEN-TRUC.md')
 
 
 class TaiLieuTepCai(unittest.TestCase):
@@ -62,7 +65,7 @@ class TaiLieuTepCai(unittest.TestCase):
     def test_khong_con_cach_cu(self):
         for tep in (GUI_KEM, NHAN_VIEN, HANG_NGAY):
             chu = doc(*tep).lower()
-            for x in CACH_CU:
+            for x in CACH_CU + ((GIAI_NEN,) if tep != HANG_NGAY else ()):
                 self.assertNotIn(x, chu, '%s còn câu cách cũ: %s' % ('/'.join(tep), x))
 
     def test_pdf_khong_con(self):
@@ -120,6 +123,8 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertEqual(len(tro_ly), 1, tro_ly)
         self.assertIn(THOAT, tro_ly[0])                                        # Claude Code chỉ được tìm lúc vào ca (tram/khoi_dong.py:915-917)
         self.assertIn(THOAT, self.muc(NHAN_VIEN, '## Để Claude tự nhận việc'))
+        for d in self.dong(NHAN_VIEN, 'chỉ tìm Claude Code lúc khởi động'):     # đúng dòng bước 2, không cả mục (review-c-v2 N1)
+            self.assertIn(THOAT, d)
         for d in self.dong(HANG_NGAY, 'chưa có Claude Code'):
             self.assertIn(THOAT, d)
 
@@ -139,8 +144,11 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertIn('lối tắt', gui)                                          # :11
         self.assertIn('Desktop', gui)
         for d in self.dong(HANG_NGAY, 'Chưa thấy máy chủ'):                    # Syncthing đi kèm vô hình: không bảo nhân sự kiểm nó
-            self.assertNotIn('Syncthing', d)
             self.assertIn(THOAT, d)
+            self.assertIn('tệp cài', d)                                        # hai ca (review-c-v2 N3): máy cài bằng tệp cài
+            self.assertIn('máy cài từ trước', d)                               # và máy cài từ trước (không có phần đồng bộ đi kèm)
+            if 'Syncthing' in d:                                               # chỉ máy cài từ trước mới được nhắc Syncthing
+                self.assertGreater(d.index('Syncthing'), d.index('máy cài từ trước'))
 
     def test_so_tay_dung_trang_thai(self):
         s = doc(*SO_TAY)
@@ -171,6 +179,47 @@ class TaiLieuTepCai(unittest.TestCase):
         dong = [d for d in doc(*GUI_KEM).splitlines() if 'đang chờ duyệt' in d]   # analyze U15
         self.assertEqual(len(dong), 1, dong)
         self.assertIn('lối tắt', dong[0])
+
+    def test_cho_duyet_may_dung_ten_tren_trang(self):
+        for tep in (NHAN_VIEN, GUI_KEM):                                       # trang điều hành không có thẻ "Chờ duyệt" (review-c-v2 N2)
+            chu = doc(*tep)
+            self.assertNotIn('Chờ duyệt', chu, '/'.join(tep))
+            self.assertIn('Cần để ý', chu, '/'.join(tep))
+
+    def test_may_cai_kieu_cu_mo_bang_ban_viec_exe(self):
+        for tep in (NHAN_VIEN, GUI_KEM):                                       # máy cài kiểu cũ không có lối tắt (review-c-v2 N4, FR-017)
+            for d in self.dong(tep, 'tram.json'):
+                if 'lối tắt' in d:
+                    self.assertRegex(d, r'kiểu cũ: bấm đúp `?BanViec\.exe', '/'.join(tep))
+
+    def test_so_tay_luot_lam_lai_hong(self):
+        for d in self.dong(SO_TAY, 'tệp cài cho máy mới chưa làm lại được'):  # review-c-v2 N5
+            self.assertIn('chỉ làm lại tệp cài mà hỏng', d)
+            self.assertIn('cùng một commit', d)
+
+    def test_drive_chuan_bi_cai_bang_tep_cai(self):
+        for d in self.dong(DRIVE, '**Tải Trạm**'):                             # review-c-v2 G1: :373 còn tả cách cài cũ
+            self.assertIn(TEP_CAI, d)
+            self.assertNotIn('xin người điều hành thư mục', d)
+            self.assertIn('docs/HUONG-DAN-NHAN-VIEN.md', d)                    # tests/test_trang_lo_drive.py đòi chữ này
+
+    def test_kien_truc(self):
+        k = doc(*KIEN_TRUC)                                                    # CHK043, T010
+        for d in self.dong(KIEN_TRUC, 'cài bằng tay lần đầu'):
+            self.assertNotIn('gói tải về', d)
+            self.assertIn(TEP_CAI, d)
+        for x in ('--chi-tep-cai', 'tep-cai-dat', 'tep-cai-hong', 'tep-cai-cham-ban'):   # máy chủ tự làm lại tệp cài (data-model §6)
+            self.assertIn(x, k)
+        yeu = self.muc(KIEN_TRUC, '## 15. Điểm yếu đã biết')
+        self.assertNotIn('Máy nhân viên phải có sẵn Claude Code và Syncthing', yeu)
+        so4 = [d for d in yeu.splitlines() if d.startswith('4. ')]
+        self.assertEqual(len(so4), 1, so4)
+        self.assertIn('Claude Code', so4[0])
+        self.assertIn('đi kèm', so4[0])
+        for chu in (('2.1.7', 'đường cập nhật'), ('127.0.0.1', 'mật khẩu', 'nhiều tài khoản Windows')):   # CHK008; CHK007, R18
+            self.dong(KIEN_TRUC, *chu)
+        for m in ('tram/syncthing_kem.py', 'tram/cai_mot_tep.py'):             # bảng mô-đun
+            self.assertTrue([d for d in k.splitlines() if d.startswith('| `%s`' % m)], m)
 
     def test_cong_cu_va_phuc_hoi(self):
         self.assertIn('app/' + TEP_CAI, doc(*README))
