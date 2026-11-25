@@ -448,6 +448,13 @@ def _doc_q(p, mac_dinh, hieu):
         if ok and not da_giu:
             return gt, 'bak'                 # dùng dữ liệu .bak, bản chính hỏng để nguyên tới khi chép được bản hỏng
         if ok:
+            try:
+                hien = _doc_byte(p)
+            except OSError:
+                hien = None
+            if hien != b:                    # bản chính vừa đổi (luồng khác ghi xong sổ mới): không ghi lùi bằng .bak
+                ok2, gt2 = hieu(hien) if hien else (False, None)
+                return (gt2, 'chinh') if ok2 else (gt, 'bak')
             ghi_de(p, bb)                    # bước b: luôn thay bản chính bằng .bak, không làm .bak
             _bao({'loai': 'lay_bak', 'tep': p, 'bak_luc': bak_luc})
             return gt, 'bak'
