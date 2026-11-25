@@ -1976,6 +1976,53 @@ class LoDriveLoiTatLap(_NenLoDrive):
                 t = self.kiem(ld)
             self.assertNotEqual(t['buoc'], 'san-sang')
 
+    def test_ca_35_loi_doc_thu_muc_an_hay_thu_muc_ten_la_chua_kiem_duoc(self):
+        """review-a-v3 PHẢI SỬA 1 (R-B20-2 mục 3): lỗi đọc ở thư mục ẩn của mã hay ở My Drive\\<tên> (không phải "không có") là chưa
+        kiểm được: giữ bước, mã vẫn kể, không Sẵn sàng theo tên ở ổ khác."""
+        an = os.path.join(self.o, '.shortcut-targets-by-id', MA)
+        lt = os.listdir
+
+        @contextlib.contextmanager
+        def liet_ke_loi():                                                # liệt kê thư mục ẩn bị từ chối truy cập (luồng dò)
+            def f(p='.'):
+                if os.fspath(p) == an and threading.current_thread() is not threading.main_thread():
+                    raise PermissionError(13, 'Access is denied')
+                return lt(p)
+            with mock.patch('os.listdir', f):
+                yield
+        loi_doc = lambda chon: self.hoi_duong(loi=PermissionError(13, 'Access is denied'), chon=chon)   # noqa: E731
+        for ten, khoi in (('liet-ke-thu-muc-an', liet_ke_loi), ('doc-thu-muc-an', lambda: loi_doc(lambda p: p == an))):
+            with self.subTest(a=ten):                                     # (a) một ổ, đang loi-tat-lap theo mã
+                self.moi_o()
+                self.ban_theo_ma()
+                self.lap('1_DangLam')
+                ld = self.tao(han_goc=0.05)
+                self.assertEqual(self.kiem(ld)['buoc'], 'loi-tat-lap')
+                with khoi():
+                    t = self.kiem(ld)
+                self.assertEqual(t['buoc'], 'loi-tat-lap')
+                self.assertIn('drive-loi-tat-lap', self.ma(ld))
+        with self.subTest(c='doc-thu-muc-ten'):                           # (c) theo tên, đang loi-tat-lap; My Drive\Cuong lỗi đọc
+            self.moi_o()
+            self.ban_theo_ten()
+            ten_ban = os.path.join(self.o, 'My Drive', 'Cuong')
+            self.lap('1_DangLam', ban=ten_ban)
+            ld = self.tao(han_goc=0.05)
+            self.assertEqual(self.kiem(ld)['buoc'], 'loi-tat-lap')
+            with loi_doc(lambda p: p == ten_ban):
+                t = self.kiem(ld)
+            self.assertEqual(t['buoc'], 'loi-tat-lap')
+            self.assertIn('drive-loi-tat-lap', self.ma(ld))
+        with self.subTest(b='hai-o'):                                     # (b) ổ A theo mã đang lặp, liệt kê thư mục ẩn lỗi; ổ B đủ ba ngăn
+            self.moi_o()
+            self.hai_goc()
+            self.ban_theo_ma()
+            self.lap('1_DangLam')
+            ld = self.tao(han_goc=0.05)
+            with liet_ke_loi():
+                t = self.kiem(ld)
+            self.assertNotEqual(t['buoc'], 'san-sang')
+
     def test_ca_36_hai_o_cung_ma_dao_thu_tu_van_loi_tat_lap(self):
         """R-B20-2 mục 4: dò lặp mọi ứng viên cùng mức; ổ A sạch, ổ B đang hiện lối tắt lặp: thứ tự gốc nào cũng ra loi-tat-lap."""
         o2, b = self.o_ma()
