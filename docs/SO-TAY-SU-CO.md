@@ -29,8 +29,11 @@ Không cần làm gì trong phần lớn trường hợp. Máy chủ ghi mọi t
 
 Cần xem khi mục Cần để ý ở mức cao:
 
-- "Chưa lấy lại được: <sổ>": sổ đó hỏng mà không có bản dự phòng (thường là sổ chưa ghi lại lần nào kể từ khi có bản dự phòng). Máy chủ chạy với dữ liệu mặc định cho phần đó; bản hỏng còn nguyên ở `<sổ>.hong-<giờ>` trong `Nhat-ky`. Gửi tên sổ cho người sửa mã nếu cần lấy lại nội dung; không xoá bản `.hong`.
+- "Chưa lấy lại được: <sổ>": sổ đó hỏng mà không có bản dự phòng (thường là sổ chưa ghi lại lần nào kể từ khi có bản dự phòng). Máy chủ chạy với dữ liệu mặc định cho phần đó; bản hỏng còn nguyên ở `<sổ>.hong-<giờ>` cạnh sổ đó (`Nhat-ky` cho sổ của máy chủ, gốc kho cho `SO-TAY.md`). Gửi tên sổ cho người sửa mã nếu cần lấy lại nội dung; không xoá bản `.hong`.
 - "Không nạp được <bước> lúc khởi động": một bước nạp lỗi, máy chủ vẫn lên với dữ liệu mặc định cho phần đó. Xem `van-phong\server.log`.
+- "Không tạo được thư mục tạm _DAU-NAO\.dang-ghi": một tệp chiếm tên `.dang-ghi` hay thư mục `_DAU-NAO` không ghi được. Máy chủ vẫn chạy, tệp tạm nằm cạnh tệp đích, lượt sao lưu không chụp lại sổ mục lục (bản chụp cũ giữ nguyên). Bỏ tệp chiếm tên hay mở quyền ghi rồi khởi động lại máy chủ.
+- "Bản dự phòng có thể chưa có quyết định tắt sao lưu tự động / thu hồi chia sẻ Drive gần nhất": sổ sao lưu hay sổ chia sẻ vừa được lấy từ bản dự phòng (thế hệ trước). Mở trang, kiểm lại sao lưu tự động đang bật hay tắt và các mục chia sẻ đã thu hồi, đặt lại nếu cần.
+- "có bản dự phòng nhưng chưa thay được bản chính": tệp sổ đang chỉ đọc hay bị chương trình khác giữ. Máy chủ dùng dữ liệu dự phòng trong bộ nhớ và không đụng bản dự phòng; bỏ cờ chỉ đọc hay đóng chương trình đang giữ tệp rồi khởi động lại máy chủ.
 
 Hai tệp chữ người điều hành tự sửa:
 
