@@ -26,13 +26,60 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tram'))
 sys.path.insert(0, os.path.join(REPO, 'van-phong'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-GOC_ZIP = 'BanViec-Bao-Long-Scrap/'
-TEN_PDF = 'Huong-dan-cai-dat-Ban-Viec-Bao-Long-Scrap.pdf'
+GOC_ZIP = 'BanViec-Bao-Long-Scrap/'   # gói zip cũ: chỉ còn dùng để lấy may-chu.txt khi app\may-chu.txt chưa có
+
+# Syncthing đi kèm tệp cài: bản chính thức, ghim mã (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 1). Đổi bản là đổi cả khối này.
+ST_BAN = '2.1.7'
+ST_ZIP = 'syncthing-windows-amd64-v2.1.7.zip'
+ST_URL = 'https://github.com/syncthing/syncthing/releases/download/v2.1.7/syncthing-windows-amd64-v2.1.7.zip'
+ST_SHA_ZIP = '3ce7da770f546a8d02b65b2e7ee31f2a3b8b7c3f990ede045590cca4172ecfe1'
+ST_MUC_EXE = 'syncthing-windows-amd64-v2.1.7/syncthing.exe'
+ST_SHA_EXE = 'cd9aea20afda2b9bdba5aff2e6ac964ed5c2e741ed4ceb48ad9e1be096ca7891'
+ST_MUC_GIAY_PHEP = 'syncthing-windows-amd64-v2.1.7/LICENSE.txt'
+ST_NGUON = 'https://github.com/syncthing/syncthing/releases/tag/v2.1.7'
+ST_TAI_HAN, ST_TAI_TOI_DA = 180, 64 * 1024 * 1024
+TEN_TEP_CAI = 'Cai-Ban-Viec.exe'
 
 
 def bam(p):
     with open(p, 'rb') as f:
         return hashlib.sha256(f.read()).hexdigest()
+
+
+def lay_syncthing(tai=None):
+    """Thư mục app\\syncthing\\v<bản> có syncthing.exe đúng mã ghim và LICENSE.txt. Có đủ thì dùng lại; không thì tải zip (chỉ HTTPS,
+    có hạn giờ và cỡ) vào .tam, so mã zip, chỉ lấy hai mục cố định (không bung cả zip), so mã exe. Lệch hay hỏng: xoá tạm, SystemExit."""
+    d = os.path.join(REPO, 'app', 'syncthing')
+    v = os.path.join(d, 'v' + ST_BAN)
+    exe, gp = os.path.join(v, 'syncthing.exe'), os.path.join(v, 'LICENSE.txt')
+    if os.path.isfile(exe) and os.path.isfile(gp) and bam(exe) == ST_SHA_EXE:
+        return v
+    if tai is None:
+        import lo_drive
+        tai = lo_drive.tai_https
+    os.makedirs(v, exist_ok=True)
+    z = os.path.join(d, ST_ZIP + '.tam')
+    tam = ((ST_MUC_EXE, exe + '.tam'), (ST_MUC_GIAY_PHEP, gp + '.tam'))
+    try:
+        tai(ST_URL, z, ST_TAI_HAN, ST_TAI_TOI_DA)
+        if bam(z) != ST_SHA_ZIP:
+            raise SystemExit('Zip Syncthing tải về lệch mã ghim: không dựng tệp cài.')
+        with zipfile.ZipFile(z) as zf:
+            for muc, dich in tam:
+                with zf.open(muc) as r, open(dich, 'wb') as w:
+                    shutil.copyfileobj(r, w)
+        if bam(exe + '.tam') != ST_SHA_EXE:
+            raise SystemExit('syncthing.exe trong zip lệch mã ghim: không dựng tệp cài.')
+        os.replace(gp + '.tam', gp)
+        os.replace(exe + '.tam', exe)
+    except SystemExit:
+        raise
+    except Exception as e:
+        raise SystemExit('Lấy Syncthing %s không được (%s: %s): không dựng tệp cài.' % (ST_BAN, type(e).__name__, e))
+    finally:
+        for p in (z,) + tuple(t for _, t in tam):
+            _xoa(p)
+    return v
 
 
 def dung():
