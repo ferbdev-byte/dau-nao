@@ -280,9 +280,24 @@ class ThuMucDriveVanDe(unittest.TestCase):
         # contracts/lo-drive-loi-tat.md mục 2 (spec 021): lối tắt đặt nhầm trong thư mục bàn
         'drive-loi-tat-lap': ('thư mục bàn trên Drive có lối tắt đặt nhầm bên trong, máy đó mở thư mục bị lặp vòng',
                               'Mở thư mục bàn trên Drive bằng tài khoản mẹ, xem ngay trong thư mục bàn và ba ngăn, tìm mục mang tên bàn. '
-                              'Là lối tắt thì Chuyển vào thùng rác (chỉ lối tắt, không phải thư mục). '
+                              'Lối tắt có biểu tượng kèm mũi tên nhỏ ở góc: chỉ Chuyển vào thùng rác lối tắt đó, không xoá thư mục thật. '
                               'Là tệp hay thư mục thật thì nhờ người đó đổi tên, không xoá.'),
     }
+
+    def test_ban_tin_sau_khong_con_ma_thi_dong_tu_het(self):
+        """Quickstart ca 34 (SC-003): bản tin kế tiếp của cùng bàn không còn drive-loi-tat-lap thì dòng Cần để ý tự hết."""
+        hop = tempfile.mkdtemp(dir=TMP)
+        p = os.path.join(hop, 'may-nay.json')
+
+        def dong(van_de):
+            with open(p, 'w', encoding='utf-8') as f:
+                json.dump({'v': 1, 'phien_ban': 68, 'may': 'MAY-AN', 'thay': True, 'van_de': van_de}, f)
+            now = time.time()
+            u = {'name': 'An', 'last': now, 'files': 1, 'agents': [], 'may_nay_luc': now, 'may_nay': hop_thu.may_nay(hop, now)}
+            return [w['ma'] for w in mien.can_de_y(trang_goc(staff_base=[u]), now, lambda t: 0, True, (50, 100))]
+
+        self.assertIn('van-de-drive-loi-tat-lap-An', dong([{'ma': 'drive-loi-tat-lap', 'so': 1}]))
+        self.assertNotIn('van-de-drive-loi-tat-lap-An', dong([]))
 
     def test_hop_thu_nhan_loi_tat_lap_thanh_mot_dong(self):
         """Quickstart ca 26: may-nay.json chỉ kể drive-loi-tat-lap ra đúng một dòng Cần để ý; máy chủ cũ bỏ mã lạ, không lỗi."""
