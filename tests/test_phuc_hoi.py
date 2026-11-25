@@ -268,6 +268,43 @@ class PhucHoiKhoiDong(_PhucHoiCho):
     def tam_con(self):
         return sorted(os.listdir(self.tam))
 
+    def test_don_chi_tep_thuong_khong_theo_lien_ket(self):
+        """Codex gói 1 mục 4 (T019), gói 2 mục 9: nhánh tên tạm cũ trong Nhat-ky chỉ nhận tệp thường có tệp gốc là tệp thường, không bao giờ
+        xoá cả cây một thư mục trùng mẫu; trong .dang-ghi không đi theo junction hay liên kết: thư mục đích và tệp trong đó giữ nguyên byte
+        và cờ chỉ đọc. Tạm thật vẫn dọn."""
+        import stat
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        self.dat(os.path.join(self.nk, 'hoso'), b'goc')
+        q = self.dat(os.path.join(self.nk, 'hoso.tmp', 'quan-trong.txt'), b'giu')                    # thư mục trùng mẫu tên cũ
+        os.utime(os.path.dirname(q), (self.cu, self.cu))
+        os.makedirs(os.path.join(self.nk, 'thu-muc'))
+        r = self.dat(os.path.join(self.nk, 'thu-muc.tam'), b'giu')                                    # tệp gốc là thư mục: không phải tạm
+        that = self.dat(os.path.join(self.nk, 'so.json.tmp'), b'{')
+        self.dat(os.path.join(self.nk, 'so.json'), b'{}')
+        dich = os.path.join(self.d, 'Nhan-vien', 'An', 'Bao-ve')
+        bv = self.dat(os.path.join(dich, 'Hop dong.txt'), b'cua nhan vien')
+        os.chmod(bv, stat.S_IREAD)
+        self.addCleanup(os.chmod, bv, stat.S_IWRITE | stat.S_IREAD)
+        lk = os.path.join(self.tam, 'nhanh.4242.3.dang-ghi.tmp')
+        os.makedirs(self.tam, exist_ok=True)
+        if os.name == 'nt':
+            co = subprocess.run(['cmd', '/c', 'mklink', '/J', lk, dich], capture_output=True).returncode == 0
+        else:
+            os.symlink(dich, lk)
+            co = True
+        os.utime(dich, (self.cu, self.cu))
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        truoc = (os.stat(bv).st_mode, os.stat(dich).st_mode)
+        self.chay()
+        self.assertTrue(os.path.isfile(q), 'thư mục trùng mẫu tên tạm cũ bị xoá')
+        self.assertTrue(os.path.isfile(r))
+        self.assertFalse(os.path.exists(that))                                                         # tạm cũ thật vẫn dọn
+        with open(bv, 'rb') as f:
+            self.assertEqual(f.read(), b'cua nhan vien')
+        self.assertEqual((os.stat(bv).st_mode, os.stat(dich).st_mode), truoc)
+        if co:
+            self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 1)                                             # junction không tính là tạm đã dọn
+
     def test_tat_khong_sach_thi_don_lay_lai_va_bao_mot_lan(self):
         khac = self.kho_mau()
         self.assertTrue(self.chay())
