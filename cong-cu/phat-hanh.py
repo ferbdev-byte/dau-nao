@@ -14,6 +14,7 @@
    Tất cả nằm ngoài git và ngoài sao lưu.
    --tu-dong --chi-tep-cai: máy chủ gọi khi tệp cài thiếu hay lệch bản đang phát hành; chỉ đọc phiếu và Tram.exe, chỉ làm lại tệp cài."""
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -27,7 +28,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tram'))
 sys.path.insert(0, os.path.join(REPO, 'van-phong'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-GOC_ZIP = 'BanViec-Bao-Long-Scrap/'   # gói zip cũ: chỉ còn dùng để lấy may-chu.txt khi app\may-chu.txt chưa có
+ZIP_CU = 'BanViec-*.zip'   # gói zip cũ (cách cài trước tệp cài): dò bằng mẫu để mã không viết tên công ty; chỉ còn để lấy may-chu.txt và báo trạng thái
 
 # Syncthing đi kèm tệp cài: bản chính thức, ghim mã (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 1). Đổi bản là đổi cả khối này.
 ST_BAN = '2.1.7'
@@ -45,6 +46,12 @@ TEN_TEP_CAI = 'Cai-Ban-Viec.exe'
 def bam(p):
     with open(p, 'rb') as f:
         return hashlib.sha256(f.read()).hexdigest()
+
+
+def zip_cu():
+    """Đường gói zip cũ trong app\\ nếu còn, không thì None."""
+    ds = sorted(glob.glob(os.path.join(REPO, 'app', ZIP_CU)))
+    return ds[0] if ds else None
 
 
 def lay_syncthing(tai=None):
@@ -207,7 +214,7 @@ LOI_TEP_CAI = {'co': 'tệp cài cũ còn nguyên và còn dùng được: máy 
 def loi_tep_cai():
     """Lời theo trạng thái thật của thứ cài cho máy mới (contracts/hang-so.md mục 9), kèm câu máy chủ tự làm lại."""
     app = os.path.join(REPO, 'app')
-    tt = 'co' if os.path.isfile(os.path.join(app, TEN_TEP_CAI)) else 'chi-zip' if os.path.isfile(os.path.join(app, 'BanViec-Bao-Long-Scrap.zip')) else 'khong'
+    tt = 'co' if os.path.isfile(os.path.join(app, TEN_TEP_CAI)) else 'chi-zip' if zip_cu() else 'khong'
     return LOI_TEP_CAI[tt] + ' Máy chủ tự làm lại tệp cài ở các lượt tự phát hành sau (tối đa 3 lượt cho mỗi commit; có commit mới thì máy chủ thử lại).'
 
 
@@ -221,8 +228,11 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
     if os.path.isfile(may_chu):
         mc = open(may_chu, 'rb').read()
     else:
-        with zipfile.ZipFile(os.path.join(app, 'BanViec-Bao-Long-Scrap.zip')) as cu:
-            mc = cu.read(GOC_ZIP + 'may-chu.txt')
+        z = zip_cu()
+        if not z:
+            raise SystemExit('Chưa có app\\may-chu.txt và không còn gói zip cũ để lấy mã máy chủ: không dựng tệp cài.')
+        with zipfile.ZipFile(z) as cu:                   # trong gói cũ mọi tệp nằm dưới thư mục cùng tên với gói
+            mc = cu.read(os.path.splitext(os.path.basename(z))[0] + '/may-chu.txt')
         with open(may_chu, 'wb') as f:   # lần sau khỏi phải lấy từ gói cũ
             f.write(mc)
     st = lay_syncthing(tai)
@@ -265,7 +275,11 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
     if bam(dich + '.tam') != sha:
         _xoa(dich + '.tam')
         raise SystemExit('Tệp cài chép tạm lệch mã băm: không thay tệp cài cũ.')
-    os.replace(dich + '.tam', dich)
+    try:
+        os.replace(dich + '.tam', dich)
+    except OSError:                     # tệp cài đang mở hay bị giữ: tệp cũ còn nguyên, không để sót bản tạm cỡ bằng tệp cài
+        _xoa(dich + '.tam')
+        raise
     so = os.path.join(app, 'Cai-Ban-Viec.json')         # sổ chỉ ghi sau khi tệp cài đã thay xong (contracts mục 7)
     with open(so + '.tam', 'w', encoding='utf-8') as f:
         json.dump({'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN, 'sha256': sha, 'co': os.path.getsize(dich), 'luc': time.time()}, f)
@@ -280,20 +294,29 @@ def chi_tep_cai(kho):
     import tram
     d = os.path.join(kho, 'Chung', 'Claude', 'tram')
     ban = os.path.join(REPO, 'app', 'build', 'Tram-chi-tep-cai.exe')    # bản chép của Tram.exe: so mã băm trên chính byte sẽ đóng vào tệp cài
-    try:
+    try:                                # chỉ đọc trong Chung: lỗi ở đây là phiếu hay Tram.exe không dùng được, mã 10
         with open(os.path.join(d, 'phien-ban.json'), encoding='utf-8') as f:
             p = json.load(f)
         ok = isinstance(p, dict) and p.get('phien_ban') == tram.PHIEN_BAN
         if ok:
-            os.makedirs(os.path.dirname(ban), exist_ok=True)
-            shutil.copyfile(os.path.join(d, 'Tram.exe'), ban)
-            ok = bam(ban) == p.get('sha256')
+            with open(os.path.join(d, 'Tram.exe'), 'rb') as f:
+                b = f.read()
+            ok = hashlib.sha256(b).hexdigest() == p.get('sha256')
     except (OSError, ValueError):
         ok = False
     if not ok:
-        _xoa(ban)
-        print('Phiếu phát hành vắng hay hỏng, khác bản %s trong mã, hay Tram.exe khác mã băm phiếu: không làm lại tệp cài.' % tram.PHIEN_BAN)
+        print('Phiếu phát hành vắng hay hỏng, khác bản %s trong mã, hay Tram.exe vắng hay khác mã băm phiếu: không làm lại tệp cài.' % tram.PHIEN_BAN)
         return 10
+    try:                                # ghi ở máy dựng (ổ đầy, tệp bị giữ): dựng tệp cài hỏng, mã 16
+        os.makedirs(os.path.dirname(ban), exist_ok=True)
+        with open(ban, 'wb') as f:
+            f.write(b)
+        if bam(ban) != p['sha256']:
+            raise OSError('bản chép lệch mã băm')
+    except OSError as e:
+        _xoa(ban)
+        print('Chép Tram.exe vào app\\build không được (%s: %s): tệp cài cho máy mới chưa làm lại được: %s' % (type(e).__name__, e, loi_tep_cai()))
+        return 16
     try:
         goi_tai_ve(ban)
     except (Exception, SystemExit) as e:
@@ -338,7 +361,7 @@ def main():
         print('Kho này chưa có bản Bàn Việc nào đang phát hành: máy chủ không tự phát hành bản đầu tiên (không có bản cũ để thử cập nhật). '
               'Chạy tay một lần: python cong-cu/phat-hanh.py')
         return 11
-    if not os.path.isfile(os.path.join(REPO, 'app', 'may-chu.txt')) and not os.path.isfile(os.path.join(REPO, 'app', 'BanViec-Bao-Long-Scrap.zip')):
+    if not os.path.isfile(os.path.join(REPO, 'app', 'may-chu.txt')) and not zip_cu():
         print('Chưa có app\\may-chu.txt (mã thiết bị Syncthing của máy chủ, đi trong gói cài cho máy mới). Mở Syncthing của máy chủ, '
               'Actions > Show ID, chép mã đó vào app\\may-chu.txt rồi chạy lại. Chưa phát hành gì.')
         return 12 if td else 1
