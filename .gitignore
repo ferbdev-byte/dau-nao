@@ -23,3 +23,5 @@ app/Cai-Ban-Viec.*
 app/syncthing/
 # tệp tạm của ghi an toàn (máy chủ): trên máy host _DAU-NAO là gốc repo
 .dang-ghi/
+# tạm cạnh đích khi chưa đặt được .dang-ghi (sập đúng lúc đó không làm cây git bẩn)
+*.dang-ghi.tmp
