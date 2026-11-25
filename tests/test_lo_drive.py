@@ -2135,8 +2135,8 @@ class LoDriveLoiTatLap(_NenLoDrive):
     def test_ca_38_goc_o_thi_ca_o_la_vung_drive(self):
         """Gốc là gốc ổ (G:\\) có My Drive: cả ổ là vùng Drive (giả My Drive ở gốc ổ chứa thư mục tạm bằng hàm đọc loại mục giả)."""
         o = os.path.splitdrive(os.path.abspath(self.goc))[0] + os.sep
-        that = lo_drive._loai
-        with mock.patch.object(lo_drive, '_loai', lambda p: 'thu-muc' if p == os.path.join(o, 'My Drive') else that(p)):
+        that = lo_drive._la_thu_muc                                      # My Drive ở gốc hỏi thường như khi dò gốc (review-gop-v1 NÊN SỬA 2 ý 1)
+        with mock.patch.object(lo_drive, '_la_thu_muc', lambda p: p == os.path.join(o, 'My Drive') or that(p)):
             self.assertTrue(lo_drive._trong_drive(self.dt, [o]))
         self.assertFalse(lo_drive._trong_drive(self.dt, [self.o]))               # gốc thư mục: Desktop ngoài các thư mục con của Drive
 
