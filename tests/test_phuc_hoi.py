@@ -370,3 +370,58 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertFalse(loc_rclone.duoc_chep(luat, '_DAU-NAO/.dang-ghi/ky-nang.12.4.dang-ghi.tmp/SKILL.md'))
         self.assertTrue(loc_rclone.duoc_chep(luat, '_DAU-NAO/Nhat-ky/lich.json.bak'))                    # .bak đi cùng sổ
         self.assertTrue(loc_rclone.duoc_chep(luat, '_DAU-NAO/Nhat-ky/phuc-hoi.json'))
+
+
+class PhucHoiBaoLenTrang(unittest.TestCase):
+    """Mục Cần để ý, báo cáo sáng và thẻ Máy chủ cho lần khởi động có phục hồi (B22 T007, contracts/api-ping-state.md)."""
+
+    def kq(self, **kw):
+        k = {'v': 1, 'luc': time.time() - 60, 'truoc': 'khong-sach', 'windows': 'khoi-dong-lai', 'nhip_cuoi': time.time() - 400, 'giay': 0.4,
+             'giay_san_sang': 3.1, 'dang': False, 'tam_don': 2, 'lay_bak': [{'tep': 'lich.json', 'bak_luc': 1}], 'chua_lay_lai': [], 'nap_loi': [],
+             'loi': 0}
+        k.update(kw)
+        return k
+
+    def test_quy_tac_thuan(self):
+        now = time.time()
+        f = mien.phuc_hoi_can_de_y
+        self.assertEqual(f(None, now), [])
+        self.assertEqual(f('sai', now), [])
+        self.assertEqual(f(self.kq(luc=now - 90000), now), [])                                    # quá 24 giờ
+        self.assertEqual(f(self.kq(truoc='khong-ro', tam_don=0, lay_bak=[]), now), [])            # không rõ và không sửa gì
+        (w,) = f(self.kq(), now)
+        self.assertEqual((w['muc'], w['ma']), (mien.VUA, 'phuc-hoi'))
+        self.assertIn('Máy chủ tắt không sạch lúc', w['text'])
+        self.assertIn('Windows đã khởi động lại', w['text'])
+        self.assertIn('lấy bản dự phòng cho 1 sổ', w['text'])
+        self.assertEqual(w['goi_y'], 'Không cần làm gì.')
+        self.assertTrue({'muc', 'ma', 'text', 'goi_y', 'do', 'nut', 'ai'} <= set(w))
+        (w,) = f(self.kq(chua_lay_lai=['bao-thieu.json']), now)
+        self.assertEqual(w['muc'], mien.CAO)
+        self.assertIn('Chưa lấy lại được: bao-thieu.json', w['text'])
+        self.assertEqual(w['goi_y'], 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.')
+        (w,) = f(self.kq(nap_loi=['ql_nap']), now)
+        self.assertEqual(w['muc'], mien.CAO)
+        self.assertIn('Không nạp được ql_nap lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.', w['text'])
+        self.assertEqual(mc.phuc_hoi.cau_bao(self.kq()), mien.phuc_hoi_cau(self.kq()))           # một câu cho sự kiện, tin báo và trang
+
+    def test_can_de_y_va_bao_cao_sang(self):
+        ph = mc.phuc_hoi
+        with mock.patch.object(ph, 'trang_thai', lambda: self.kq(nap_loi=['ql_nap'])):
+            s = dict(srv.snapshot(0), staff_base=[])
+            ma = [w for w in srv.attention(s) if w['ma'] == 'phuc-hoi']
+            self.assertEqual([w['muc'] for w in ma], [mien.CAO])
+            ten = srv.make_report()
+            with open(os.path.join(srv.BAOCAO, ten), encoding='utf-8') as f:
+                self.assertIn('Máy chủ tắt không sạch lúc', f.read())
+        with mock.patch.object(ph, 'trang_thai', lambda: None):
+            self.assertEqual([w for w in srv.attention(dict(srv.snapshot(0), staff_base=[])) if w['ma'] == 'phuc-hoi'], [])
+        with mock.patch.object(ph, 'trang_thai', lambda: self.kq(truoc='sach', tam_don=0, lay_bak=[])):
+            self.assertEqual([w for w in srv.attention(dict(srv.snapshot(0), staff_base=[])) if w['ma'] == 'phuc-hoi'], [])   # tắt sạch, không sửa gì
+
+    def test_the_may_chu_tren_trang(self):
+        with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
+            trang = f.read()
+        self.assertIn('function phThe(', trang)
+        self.assertIn('phThe(tshThe(', trang)
+        self.assertIn('Lần khởi động gần nhất', trang)
