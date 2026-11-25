@@ -170,6 +170,45 @@ class GhiAnToanThuTu(GhiAnToanCho):
             self.assertRaises(PermissionError, gat.ghi_de, p, b'x')
         self.assertEqual(os.listdir(self.d), [])
 
+    def test_ghi_hong_thi_bao_va_ban_chinh_nguyen(self):
+        """Ổ đầy giả hay đích bị giữ: hàm báo được gọi (một lần), bản chính nguyên byte, không sót tạm (FR-011; analyze C1)."""
+        p = self.p('q.json')
+        self.viet(p, b'{"cu": 1}')
+        that = open
+
+        class Day:
+            def __init__(s, f):
+                s.f = f
+
+            def write(s, x):
+                raise OSError(28, 'No space left on device')
+
+            def __enter__(s):
+                return s
+
+            def __exit__(s, *a):
+                s.f.close()
+
+        def mo(p_, mode='r', *a, **k):
+            f = that(p_, mode, *a, **k)
+            return Day(f) if 'w' in mode else f
+
+        with mock.patch.object(gat, 'open', mo, create=True):
+            for _ in range(2):
+                self.assertRaises(OSError, gat.ghi_json, p, {'moi': 1}, bak=True, ma_hoa='utf-8')
+        self.assertEqual([b['loai'] for b in self.bao], ['loi_ghi'])
+        self.assertIn('No space', self.bao[0]['chu'])
+
+        def giu(a, b):
+            raise PermissionError(13, 'đang bị giữ')
+
+        with mock.patch('os.replace', giu), mock.patch('time.sleep'):
+            self.assertRaises(PermissionError, gat.ghi_json, p, {'moi': 2}, ma_hoa='utf-8')
+        self.assertEqual([b['loai'] for b in self.bao], ['loi_ghi', 'loi_ghi'])
+        with open(p, 'rb') as f:
+            self.assertEqual(f.read(), b'{"cu": 1}')
+        self.assertEqual(os.listdir(self.d), ['q.json'])
+
 
 class GhiAnToanByte(GhiAnToanCho):
     def test_byte_giong_cach_cu(self):
