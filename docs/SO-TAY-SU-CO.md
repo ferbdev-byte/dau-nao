@@ -18,6 +18,26 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 Để máy tự hồi phục sau mất điện, anh Cường cần tự bật trong máy: tự đăng nhập Windows, và trong BIOS chọn bật lại máy khi có điện. Nên có UPS.
 
+## Host sập (mất điện, màn hình xanh, máy chủ bị tắt ngang)
+
+Không cần làm gì trong phần lớn trường hợp. Máy chủ ghi mọi tệp qua tệp tạm rồi mới thay, nên sập giữa chừng không để lại tệp dở mang tên thật. Lần khởi động sau, máy chủ thấy lần trước tắt không sạch và tự:
+
+- dọn tệp tạm cũ của chính nó (trong `_DAU-NAO\.dang-ghi` và tên tạm cũ trong `Nhat-ky`);
+- kiểm các sổ quan trọng trong `Nhat-ky`; sổ nào hỏng (không đọc được, rỗng) thì giữ một bản chép `<sổ>.hong-<giờ>` để xem và lấy lại bản dự phòng `<sổ>.bak`;
+- báo một lần: một dòng trong nhật ký sự kiện, một tin Telegram (nếu đã nối), mục Cần để ý và dòng "Lần khởi động gần nhất: tắt không sạch lúc …, đã tự phục hồi" trên thẻ Máy chủ. Chi tiết nằm trong `_DAU-NAO\Nhat-ky\phuc-hoi.json`.
+
+Cần xem khi mục Cần để ý ở mức cao:
+
+- "Chưa lấy lại được: <sổ>": sổ đó hỏng mà không có bản dự phòng (thường là sổ chưa ghi lại lần nào kể từ khi có bản dự phòng). Máy chủ chạy với dữ liệu mặc định cho phần đó; bản hỏng còn nguyên ở `<sổ>.hong-<giờ>` trong `Nhat-ky`. Gửi tên sổ cho người sửa mã nếu cần lấy lại nội dung; không xoá bản `.hong`.
+- "Không nạp được <bước> lúc khởi động": một bước nạp lỗi, máy chủ vẫn lên với dữ liệu mặc định cho phần đó. Xem `van-phong\server.log`.
+
+Hai tệp chữ người điều hành tự sửa:
+
+- `SO-TAY.md` (sổ tay công ty): để trống hay lưu sai bảng mã (không phải UTF-8) thì máy chủ coi là hỏng và lấy lại bản trước. Muốn xoá hết nội dung thì để lại ít nhất một dòng.
+- Tệp đội hình `_DAU-NAO\doi-hinh.md`: nhập vào mà lưu sai bảng mã hay để trống thì máy chủ báo "File đội hình không đọc được; lưu lại bằng UTF-8.", không đoán chữ, không lấy bản cũ, không tạo vai nào. Lưu lại bằng UTF-8 (Notepad: Lưu thành, chọn mã hoá UTF-8) rồi bấm nhập lại.
+
+Máy chủ không lên lại sau khi máy host bật: xem mục "Máy host vừa khởi động lại" và "Trang không mở được".
+
 ## Một nhân viên báo mất file hoặc ghi đè nhầm
 
 1. Xoá nhầm trong ba mươi ngày qua: người đó tự lấy lại trong Bàn Việc, trang Giấy tờ, mục File đã xoá, bấm Lấy lại. File về đúng chỗ cũ.
