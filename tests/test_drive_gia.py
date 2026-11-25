@@ -271,4 +271,56 @@ class CuaGia(unittest.TestCase):
         for them in (['--files-only'], ['-R'], ['--dirs-only', '-R'], ['-R', '--files-only', '--dirs-only'],
                      ['-R', '--files-only', '--max-depth', '1'], ['-R', '--files-only', '--hash']):
             self.assertEqual(cua.chay_ra(['rclone', 'lsjson', 'tailieu:A'] + them, 60), (1, b''), them)
-        self.assertEqual(cua.la, ['copy'] * 4 + ['lsjson'] * 6)
+        self.assertEqual(cua.chay(['rclone', 'copy', 'tailieu:A', '--dry-run'], 60), 1)            # cờ đứng ở chỗ đích: không thành đích tương đối
+        self.assertFalse(os.path.exists('--dry-run'))
+        self.assertEqual(cua.la, ['copy'] * 4 + ['lsjson'] * 6 + ['copy'])
+
+    def test_dich_la_cha_cua_drive_gia_thi_dung(self):
+        """Đích là thư mục cha của Drive giả: một file chép xuống sẽ rơi vào chính Drive giả (và bản cũ ở đó bị chuyển đi): mã 2, Drive giả không đổi.
+        Canh vế "chỗ ghi nằm dưới gốc hiệu lực hay gốc Drive giả" của rào từng chỗ ghi (review gộp v2, đột biến M1)."""
+        self.assertIsNotNone(drive_gia, CHUA)
+        ten = os.path.basename(self.xa)
+        self.dat('x.docx', 'ban trong Drive gia', self.T0)
+        self.dat(ten + '/x.docx', 'ban khac, cung ten', self.T0)          # chép về tam/<ten>/x.docx là đè lên xa/x.docx
+        cua, truoc = drive_gia.DriveGia(self.xa), chup(self.xa)
+        self.assertEqual(cua.chay(['rclone', 'copy', 'tailieu:', self.tam, '--backup-dir', os.path.join(self.tam, 'cu')], 60), 2)
+        self.assertEqual(chup(self.xa), truoc)
+        self.assertFalse(os.path.exists(os.path.join(self.tam, 'cu')))
+
+    def test_loi_doc_thu_muc_con_tra_ma_loi(self):
+        """Không đọc được một thư mục con: lsjson và copy trả mã lỗi như rclone (6), không trả 0 với kết quả thiếu; phòng Drive không rút nhầm."""
+        self.assertIsNotNone(drive_gia, CHUA)
+        for p in ('Cong ty/sub1/a.docx', 'Cong ty/sub2/b.docx', 'Cong ty/c.docx'):
+            self.dat(p, p, self.T0)
+        cua = drive_gia.DriveGia(self.xa)
+        ph = self.phong(cua)
+        ph._keo_het('rclone', [self.NG], self.T0)
+        tep_b = os.path.join(self.kho, 'Luu-tru', '_Drive', 'Cong ty', 'sub2', 'b.docx')
+        self.assertTrue(os.path.isfile(tep_b))
+        hong, scandir = os.path.normcase(os.path.realpath(os.path.join(self.xa, 'Cong ty', 'sub2'))), os.scandir
+
+        def scandir_hong(p='.'):
+            if os.path.normcase(os.path.realpath(p)) == hong:
+                raise PermissionError(13, 'Access is denied', p)
+            return scandir(p)
+        os.scandir = scandir_hong
+        self.addCleanup(setattr, os, 'scandir', scandir)
+        self.assertEqual(cua.chay_ra(['rclone', 'lsjson', 'tailieu:Cong ty', '-R', '--files-only'], 60), (6, b''))
+        dich = os.path.join(self.tam, 'dich')
+        self.assertEqual(cua.chay(['rclone', 'copy', 'tailieu:Cong ty', dich, '--backup-dir', os.path.join(self.tam, 'cu')], 60), 6)
+        self.assertFalse(os.path.exists(dich))                                                      # lỗi trước lần ghi đầu
+        ph._keo_het('rclone', [self.NG], self.T0 + 900)
+        self.assertTrue(os.path.isfile(tep_b))                                                      # không bị rút sang _Drive-rut
+        self.assertEqual(phong_drive.dem_tep(os.path.join(self.kho, 'Luu-tru', '_Drive-rut')), 0)
+
+    def test_cung_byte_gio_sua_moi_thi_cap_nhat_gio(self):
+        """Lưu lại trên Drive giả cùng byte mà giờ sửa mới: lượt sau giờ sửa ở đích theo giờ mới, như rclone thật."""
+        self.assertIsNotNone(drive_gia, CHUA)
+        tep = self.dat('A/a.docx', 'giu nguyen', self.T0 - 86400)
+        cua, dich = drive_gia.DriveGia(self.xa), os.path.join(self.tam, 'dich')
+        lenh = ['rclone', 'copy', 'tailieu:A', dich, '--backup-dir', os.path.join(self.tam, 'cu')]
+        self.assertEqual(cua.chay(lenh, 60), 0)
+        os.utime(tep, (self.T0, self.T0))
+        self.assertEqual(cua.chay(lenh, 60), 0)
+        self.assertEqual(int(os.path.getmtime(os.path.join(dich, 'a.docx'))), int(self.T0))
+        self.assertFalse(os.path.exists(os.path.join(self.tam, 'cu')))                             # cùng byte: không có bản cũ để cất
