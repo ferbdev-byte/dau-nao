@@ -1632,3 +1632,4 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
             self.assertNotIn(hua, x, luot)
             self.assertIn(chu, x, luot)
             self.assertIn('chưa cài được máy mới', x, luot)                     # trạng thái thật vẫn nói
+        self.assertIn('Chung\\Claude\\tram', g(luot_mau('khong-can')))         # đường viết đúng, không ký tự điều khiển

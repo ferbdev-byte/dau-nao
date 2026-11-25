@@ -547,6 +547,27 @@ def _tph_goi_y_tep_cai(chu, lan):
     return 'Hiện ' + chu + _TPH_TEP_CAI_LAI
 
 
+def _tph_goi_y_goi_hong(luot, phat, chu, moi):
+    """Gợi ý mục goi-hong. Chỉ hứa tự làm lại khi lượt kế thật sự vào nhánh làm lại tệp cài: lượt mới nhất chính là lần phát hành đó
+    (hay không có), hoặc là một lượt của nhánh (moi; hết lượt thì nói thôi thử). Các ca khác nói vì sao máy chủ không làm lại."""
+    l = luot if isinstance(luot, dict) else {}
+    if moi:
+        return _tph_goi_y_tep_cai(chu, l.get('lan'))
+    if not l.get('kq') or (l.get('kq') == 'goi-hong' and l.get('ma') == phat.get('ma')):
+        return _tph_goi_y_tep_cai(chu, 0)
+    if l.get('kq') == 'tat':
+        ly = ' (%s)' % l['buoc'][:80] if isinstance(l.get('buoc'), str) and l['buoc'] else ''
+        vi = ('Tự phát hành Bàn Việc đang tắt%s nên máy chủ không làm lại tệp cài; bật lại thì máy chủ làm lại ở lượt tự phát hành sau.' % ly)
+    elif l.get('kq') == 'khong-can' and l.get('ma') == l.get('dang') == phat.get('ma'):
+        vi = ('Máy chủ không tự làm lại tệp cài vì Tram.exe ở Chung\\Claude\\tram không trùng mã băm ghi trong phiếu phát hành (hay không '
+              'đọc được). Khớp lại thì máy chủ làm lại ở lượt tự phát hành sau.')
+    elif l.get('kq') == 'khong-can':
+        vi = 'Bản trong mã nhỏ hơn bản đang phát hành nên máy chủ không làm lại tệp cài cho bản này.'
+    else:
+        vi = 'Lượt tự phát hành gần nhất không làm lại tệp cài (xem mục tự phát hành còn lại); máy chủ chỉ làm lại khi một lượt sau qua được chỗ đó.'
+    return 'Hiện ' + chu + ' ' + vi + _TPH_SO
+
+
 def phien_ban_trong_ma(chu):
     """Số bản Bàn Việc ghi trong chữ của tram/tram.py: dòng đầu tiên khớp ^PHIEN_BAN\\s*=\\s*(\\d+)\\s*(#.*)?$. Số nguyên dương, hay None."""
     if not isinstance(chu, str):
@@ -657,7 +678,7 @@ def tu_phat_hanh_can_de_y(tt):
                    and luot.get('ma') == luot.get('dang') == phat.get('ma'))
             chu, ly = _tph_tep_cai((luot if moi and luot.get('kq') == 'tep-cai-hong' else phat).get('buoc'))
             them(THAP, kq, 'Đã phát hành Bàn Việc %s cho các máy đang dùng, nhưng tệp cài cho máy mới chưa làm lại được%s.'
-                 % (dau, (' (%s)' % ly) if ly else ''), _tph_goi_y_tep_cai(chu, luot.get('lan') if moi else 0))
+                 % (dau, (' (%s)' % ly) if ly else ''), _tph_goi_y_goi_hong(luot, phat, chu, moi))
         elif kq == 'tep-cai-cham-ban':
             them(CAO, kq, 'Bàn Việc %s: phiếu phát hành hay Tram.exe ở Chung\\Claude\\tram đã đổi trong lượt máy chủ làm lại tệp cài cho máy mới, '
                           'lượt chỉ được đọc hai tệp đó.' % dau,
