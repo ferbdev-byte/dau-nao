@@ -615,7 +615,8 @@ class SoMayChuGhiAnToan(unittest.TestCase):
         """Tạm của Bàn Việc <tên>.<pid>[.<n>].tram (máy nhân viên sập giữa lúc ghi): mục lục, đếm Bảo Mật và Sổ Sách không nhận là tài liệu;
         tên .tram khác mẫu thì vẫn là tệp thường (không rộng hơn mẫu)."""
         from thienkhu.phong import so_sach as ss
-        for t in ('Hop dong.docx.4242.tram', 'so quy.xlsx.4242.3.tram', 'mat-khau.txt.17.2.tram'):
+        for t in ('Hop dong.docx.4242.tram', 'so quy.xlsx.4242.3.tram', 'mat-khau.txt.17.2.tram',
+                  'CLAUDE.md.tram', 'AGENTS.md.tram', 'gemini.md.tram'):    # tên tạm của Bàn Việc bản cũ, chưa có số tiến trình (review M v2 NÊN SỬA 3)
             self.assertTrue(srv.skip_file(t), t)
         for t in ('ghi-chu.tram', 'bao-gia.12a.tram', 'x.4242..tram'):
             self.assertFalse(srv.skip_file(t), t)

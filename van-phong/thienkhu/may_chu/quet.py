@@ -15,7 +15,7 @@ def skip_file(n):
         or l.startswith('.syncthing.') or l.startswith('~syncthing~')
 
 
-_TAM_TRAM = re.compile(r'^.+\.\d+(\.\d+)?\.tram$')   # tạm của Bàn Việc <tên>.<pid>[.<n>].tram (máy nhân viên sập giữa lúc ghi)
+_TAM_TRAM = re.compile(r'^(.+\.\d+(\.\d+)?|(claude|agents|gemini)\.md)\.tram$')   # tạm của Bàn Việc <tên>.<pid>[.<n>].tram; bản cũ: CLAUDE.md.tram
 # .bak/.hong-* do ghi an toàn của máy chủ tạo mà walk() còn gặp: chỉ của sổ tay ở gốc kho (sổ JSON nằm trong SKIP_DIRS hay ngoài kho).
 # Bỏ theo chỗ, không theo đuôi: token.json.bak của nhân viên vẫn là hồ sơ, vẫn vào bộ đếm Bảo Mật và cảnh báo.
 _HONG_GOC = re.compile(r'^so-tay\.md(\.bak|\.hong-\d{8}-\d{6}(?:-\d+)?)$')
