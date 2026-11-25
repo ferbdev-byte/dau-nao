@@ -218,13 +218,15 @@ gõ tay mà thiếu họ và tên thì làm như bản 5, kèm Lưu ý. Họ và
 **Trùng họ và tên.** Hai dòng ra cùng Gmail chuẩn: chỉ dòng trên được tự điền; dòng dưới Lưu ý "trùng họ tên với dòng N, nhập Gmail tay".
 Gmail chuẩn trùng một Gmail đã gõ ở dòng khác: cũng không tự điền.
 
-Máy chủ cũng so trùng. Từ hai dòng trở lên, thuộc hai bàn khác nhau, có họ và tên ra cùng một Gmail chuẩn thì máy chủ **không gửi Gmail
-chuẩn cho bàn nào** trong nhóm đó, kể cả bàn ở dòng trên. Máy chủ so mọi dòng của trang Nhân sự, mọi trạng thái, kể cả ô Họ và tên có ký tự
-ẩn và dòng chưa có ô Bàn. Bàn Việc của các bàn đó báo "Họ và tên trên bảng nhân sự chưa tạo được Gmail chuẩn. Báo người điều hành." Mục Cần
-để ý của phòng Tài Liệu Drive nêu các bàn trùng theo tên bàn, hay "dòng N" khi ô Bàn trống hoặc không phải tên bàn hợp lệ; mục này không ghi
-họ và tên hay Gmail. Cách làm: gõ tay vào cột B (Gmail nhân sự) một Gmail riêng cho từng dòng trùng, rồi báo từng nhân sự Gmail đó. Bàn đang
-dùng Gmail từ trước vẫn làm việc bình thường: báo nhân sự cứ dùng Gmail đang có. Lời báo trên Bàn Việc và mục Cần để ý còn hiện tới khi họ và
-tên trên bảng hết trùng.
+Máy chủ cũng so trùng, nhưng chỉ so họ và tên (máy chủ không đọc cột B). Từ hai dòng trở lên, thuộc hai bàn khác nhau, có họ và tên ra cùng
+một Gmail chuẩn thì máy chủ **không gửi Gmail chuẩn cho bàn nào** trong nhóm đó, kể cả bàn ở dòng trên. Máy chủ so mọi dòng của trang Nhân
+sự, mọi trạng thái, kể cả ô Họ và tên có ký tự ẩn và dòng chưa có ô Bàn. Bàn Việc của các bàn đó không hiện Gmail chuẩn nào. Thẻ Tài khoản
+Google (chỉ hiện khi dòng `ĐỦ` hay `ĐÃ LÀM`) báo "Họ và tên trên bảng nhân sự chưa tạo được Gmail chuẩn. Báo người điều hành."; riêng bàn có
+ô Họ và tên lỗi (ký tự ẩn, xuống dòng) thì thẻ báo "Quản trị chưa nhập họ và tên cho bàn này." như trước. Mục Cần để ý của phòng Tài Liệu
+Drive nêu các bàn trùng theo tên bàn, hay "dòng N" khi ô Bàn trống hoặc không phải tên bàn hợp lệ; mục này không ghi họ và tên hay Gmail.
+Cách làm: gõ tay vào cột B (Gmail nhân sự) một Gmail riêng cho từng dòng trùng, kể cả dòng trên đã được script tự điền Gmail chuẩn mà nhân sự
+chưa dùng, rồi báo từng nhân sự Gmail đó. Bàn đang dùng Gmail từ trước vẫn làm việc bình thường: báo nhân sự cứ dùng Gmail đang có. Lời báo
+trên Bàn Việc và mục Cần để ý còn hiện tới khi họ và tên trên bảng hết trùng.
 
 **CHỜ GMAIL và hạn 72 giờ.** Google không cho cấp quyền cho một Gmail đúng dạng chuẩn (thường vì nhân sự chưa tạo Gmail đó): đoạn Gmail ghi
 `CHỜ GMAIL: …` kèm lời Google, lượt sau thử lại. Quá 72 giờ tính từ lần CHỜ GMAIL đầu thì thành `LỖI GMAIL: …` và script thôi tự thử tới khi
