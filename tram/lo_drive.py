@@ -348,10 +348,11 @@ def _tim_trong_goc(goc, ma, ten):
         return False, None, ''
     thieu = ''
     d = os.path.join(goc, LOI_TAT_ID, ma)
-    if _la_thu_muc(d):
+    # gốc đã có My Drive thì đọc chặt: lỗi đọc khác "không có" nêu ra, lượt thành chưa kiểm được (R-B20-2 mục 3, review-a-v3)
+    if _loai(d) == 'thu-muc':
         try:
             con = sorted(os.listdir(d))
-        except OSError:
+        except (FileNotFoundError, NotADirectoryError):
             con = []
         for x in con:
             duong = os.path.join(d, x)
@@ -361,8 +362,8 @@ def _tim_trong_goc(goc, ma, ten):
             thieu = 'ma'
     for m in md:
         duong = os.path.join(m, ten)
-        if _la_thu_muc(duong):
-            if all(_la_thu_muc(os.path.join(duong, n)) for n in NGAN):
+        if _loai(duong) == 'thu-muc':
+            if all(_loai(os.path.join(duong, n)) == 'thu-muc' for n in NGAN):
                 return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ten', 'o_goc': True}, ''
             thieu = thieu or 'ten'
     return True, None, thieu
