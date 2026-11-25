@@ -152,6 +152,17 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             time.sleep(0.01)
         return ph.kiem(tt, now)
 
+    def test_keo_ve_giu_gio_sua(self):
+        """File kéo về kho giữ giờ sửa của file trên Drive, như rclone copy: sổ phiên bản lấy giờ phiên bản từ giờ sửa của file ở kho."""
+        ph, now = self.phong(), self.T0
+        tep_drive = os.path.join(self.xa, 'Tai lieu', 'Bao gia T11.docx')
+        viet(tep_drive, 'bao gia thep')
+        os.utime(tep_drive, (now - 5 * 86400, now - 5 * 86400))
+        ph._doc_so()
+        ph._keo_het('rclone', [{'ten': 'Tai lieu', 'duong': 'Tai lieu', 'noi': 'toi', 'dich': 'Tai lieu'}], now)
+        tep_kho = os.path.join(self.goc, 'Tai lieu', 'Bao gia T11.docx')
+        self.assertEqual(int(os.path.getmtime(tep_kho)), int(os.path.getmtime(tep_drive)))
+
     def test_chi_dang_nhap_bang_ung_dung_rieng_va_khong_nhan_tai_khoan_sao_luu(self):
         now = self.T0
         for ud in ('thieu', 'sai-loai', 'hong', 'trung'):                            # chưa có ứng dụng riêng dùng được: không có nút, bấm cũng không chạy rclone
