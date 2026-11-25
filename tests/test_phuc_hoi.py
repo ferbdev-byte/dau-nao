@@ -15,7 +15,7 @@ class _PhucHoiCho(unittest.TestCase):
         self.nk = os.path.join(self.d, '_DAU-NAO', 'Nhat-ky')
         os.makedirs(self.nk)
         ph = mc.phuc_hoi
-        self._cu = (ph.DA_TAT_SACH.is_set(), dict(ph.KQ), dict(gat._CHO))
+        self._cu = (ph.DA_TAT_SACH.is_set(), json.loads(json.dumps(ph.KQ)), dict(gat._CHO), dict(gat._BAO), dict(ph._LUC), dict(ph.BAN))
         ph.DA_TAT_SACH.clear()
         for x in ('nap_loi',):
             ph.KQ[x] = []
@@ -29,6 +29,9 @@ class _PhucHoiCho(unittest.TestCase):
         ph.KQ.clear()
         ph.KQ.update(self._cu[1])
         gat._CHO.update(self._cu[2])
+        gat._BAO.update(self._cu[3])
+        ph._LUC.update(self._cu[4])
+        ph.BAN.update(self._cu[5])
 
     def dau(self):
         with open(mc.phuc_hoi.DAU, encoding='utf-8') as f:
@@ -205,3 +208,165 @@ class PhucHoiBanThuHai(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(kho, '_DAU-NAO', '.dang-ghi')))
         with open(os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'may-chu.dau'), encoding='utf-8') as f:
             self.assertEqual(json.load(f)['pid'], 1)
+
+
+class PhucHoiKhoiDong(_PhucHoiCho):
+    """Bước phục hồi lúc khởi động trên kho mẫu (quickstart §2): dọn tệp tạm của máy chủ, lấy lại sổ hỏng trước mọi bước nạp, không đụng
+    thư mục nào khác, ghi phuc-hoi.json và báo đúng một lần."""
+
+    def setUp(self):
+        super().setUp()
+        self.bao, self.tin = [], []
+        for ten, ham in (('emit', lambda k, t, **kw: self.bao.append((k, t))), ('notify', lambda t: self.tin.append(t))):
+            p = mock.patch.object(mc.phuc_hoi, ten, ham)
+            p.start()
+            self.addCleanup(p.stop)
+        self.tam = os.path.join(self.d, '_DAU-NAO', '.dang-ghi')
+        self.cu = time.time() - 3600
+
+    def dat(self, p, b, cu=True):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'wb') as f:
+            f.write(b)
+        if cu:
+            os.utime(p, (self.cu, self.cu))
+        return p
+
+    def kho_mau(self, trang='dang-chay'):
+        nk = self.nk
+        self.dat(os.path.join(nk, 'may-chu.dau'), json.dumps({'v': 1, 'trang': trang, 'pid': 1, 'luc_bat': self.cu - 60, 'nhip': self.cu}).encode())
+        self.dat(os.path.join(nk, 'lich.json'), b'[{"id": "l')                                          # hỏng, có .bak
+        self.dat(os.path.join(nk, 'lich.json.bak'), b'[{"id": "l1"}]')
+        self.dat(os.path.join(nk, 'bao-thieu.json'), b'')                                               # hỏng (rỗng), không .bak
+        self.dat(os.path.join(nk, 'sao-luu.dang-chay'), b'{"pid": 999999, "dich": "cloud"}')
+        self.dat(os.path.join(nk, 'goi-ai.json.tam'), b'{"ngay"')                                       # tên tạm cũ của sổ chưa có: không dọn
+        self.dat(os.path.join(nk, 'lay-lai.json'), b'{"tb": {}}')
+        self.dat(os.path.join(nk, 'lay-lai.json.tam'), b'{"tb"')                                        # tên tạm cũ của sổ đang có: dọn
+        self.dat(os.path.join(self.tam, 'lich.json.4242.7.dang-ghi.tmp'), b'[')                          # tạm mới đúng mẫu: dọn
+        os.makedirs(os.path.join(self.tam, 'ky-nang.4242.8.dang-ghi.tmp', 'con'))                       # thư mục tạm đúng mẫu: dọn
+        os.utime(os.path.join(self.tam, 'ky-nang.4242.8.dang-ghi.tmp'), (self.cu, self.cu))
+        self.dat(os.path.join(self.tam, 'la.dang-ghi.tmp'), b'x')                                       # tệp lạ cùng đuôi: còn
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)               # mới hơn lúc tiến trình chạy: còn
+        khac = []
+        for d in ('Nhan-vien/An', 'Chung/Claude', '_DAU-NAO/Cho-xoa', 'Luu-tru/_Drive', '_DAU-NAO/van-phong'):
+            for ten, b in (('so.json.4242.1.dang-ghi.tmp', b'giu'), ('so.json.tam', b'giu'), ('so.json', b'{"giu": 1}')):
+                khac.append(self.dat(os.path.join(self.d, *d.split('/'), ten), b))
+        return khac
+
+    def chay(self, han=None):
+        ph = mc.phuc_hoi
+        time.sleep(0.05)
+        t0 = time.monotonic()
+        ph.bat_dau(t0 - 0.02, kho=self.d)
+        time.sleep(0.05)
+        os.utime(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), None)        # tệp tạm của chính lần chạy này: không dọn
+        ph.khoi_dong(han=han)
+        return ph.xong_khoi_dong(t0)
+
+    def tam_con(self):
+        return sorted(os.listdir(self.tam))
+
+    def test_tat_khong_sach_thi_don_lay_lai_va_bao_mot_lan(self):
+        khac = self.kho_mau()
+        self.assertTrue(self.chay())
+        ph = mc.phuc_hoi
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+        self.assertFalse(os.path.exists(os.path.join(self.nk, 'lay-lai.json.tam')))
+        self.assertTrue(os.path.exists(os.path.join(self.nk, 'goi-ai.json.tam')))
+        with open(os.path.join(self.nk, 'lich.json'), 'rb') as f:
+            self.assertEqual(json.loads(f.read()), [{'id': 'l1'}])                                     # lấy lại trước mọi bước nạp
+        hong = sorted(t.split('.hong-')[0] for t in os.listdir(self.nk) if '.hong-' in t)
+        self.assertEqual(hong, ['bao-thieu.json', 'lich.json'])
+        with open(os.path.join(self.nk, 'sao-luu.dang-chay'), 'rb') as f:
+            self.assertEqual(f.read(), b'{"pid": 999999, "dich": "cloud"}')                             # dấu lượt sao lưu: không đụng
+        for p in khac:
+            self.assertTrue(os.path.exists(p), p)                                                       # ngoài .dang-ghi và Nhat-ky: còn nguyên
+        with open(os.path.join(self.nk, 'phuc-hoi.json'), encoding='utf-8') as f:
+            kq = json.load(f)
+        self.assertEqual(set(kq), {'v', 'luc', 'truoc', 'windows', 'nhip_cuoi', 'giay', 'giay_san_sang', 'dang', 'tam_don', 'lay_bak', 'chua_lay_lai',
+                                   'nap_loi', 'loi'})
+        self.assertEqual((kq['truoc'], kq['tam_don'], kq['chua_lay_lai'], kq['nap_loi'], kq['dang']), ('khong-sach', 3, ['bao-thieu.json'], [], False))
+        self.assertEqual([x['tep'] for x in kq['lay_bak']], ['lich.json'])
+        self.assertIn(kq['windows'], ('khoi-dong-lai', 'chi-may-chu'))
+        self.assertIsInstance(kq['giay_san_sang'], float)
+        self.assertEqual([k for k, _ in self.bao], ['phuc_hoi'])                                        # một sự kiện, một tin báo
+        self.assertEqual(len(self.tin), 1)
+        self.assertIn('Máy chủ tắt không sạch lúc', self.bao[0][1])
+        self.assertIn('Chưa lấy lại được: bao-thieu.json', self.bao[0][1])
+        self.assertEqual(ph.ping(), 'xong')
+        self.assertEqual(ph.trang_thai()['truoc'], 'khong-sach')
+        self.assertEqual(self.dau()['trang'], 'dang-chay')
+
+    def test_mot_buoc_nap_loi_thi_bao_muc_xau(self):
+        self.kho_mau(trang='tat-sach')
+        ph = mc.phuc_hoi
+        time.sleep(0.05)
+        t0 = time.monotonic()
+        ph.bat_dau(t0, kho=self.d)
+        ph.khoi_dong()
+        with mock.patch.object(ph, 'logerr'):
+            ph.nap_buoc('ql_nap', lambda: 1 / 0)
+        self.assertTrue(ph.xong_khoi_dong(t0))
+        self.assertEqual(ph.trang_thai()['nap_loi'], ['ql_nap'])
+        self.assertIn('Không nạp được ql_nap lúc khởi động', self.bao[0][1])
+
+    def test_tat_sach_van_don_tam_ma_khong_bao(self):
+        self.kho_mau(trang='tat-sach')
+        self.assertFalse(self.chay())
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+        with open(os.path.join(self.nk, 'lich.json'), 'rb') as f:
+            self.assertEqual(f.read(), b'[{"id": "l')                                                   # tắt sạch: không kiểm sổ
+        self.assertFalse(os.path.exists(os.path.join(self.nk, 'phuc-hoi.json')))
+        self.assertEqual((self.bao, self.tin), ([], []))
+        self.assertEqual(mc.phuc_hoi.ping(), 'khong')
+
+    def test_het_han_thi_don_chay_nen_con_so_da_lay_lai(self):
+        """Hạn dọn rất nhỏ: phần dọn còn lại chạy nền (/api/ping báo dang), sổ quan trọng vẫn lấy lại xong trước khi khoi_dong trả về."""
+        self.kho_mau()
+        nen = []
+        with mock.patch.object(mc.phuc_hoi.vong, 'chay', lambda ten, ham, *a: nen.append((ten, ham, a))):
+            self.chay(han=-1)
+        with open(os.path.join(self.nk, 'lich.json'), 'rb') as f:
+            self.assertEqual(json.loads(f.read()), [{'id': 'l1'}])
+        self.assertEqual([x[0] for x in nen], ['phuc_hoi'])
+        r = json.loads(urllib.request.urlopen(BASE + '/api/ping', timeout=10).read())
+        self.assertEqual((r['app'], r['phuc_hoi']), ('thien-khu', 'dang'))
+        self.assertTrue(json.loads(urllib.request.urlopen(BASE + '/api/state', timeout=10).read())['phuc_hoi']['dang'])
+        nen[0][1](*nen[0][2])
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(json.loads(urllib.request.urlopen(BASE + '/api/ping', timeout=10).read())['phuc_hoi'], 'xong')
+        with open(os.path.join(self.nk, 'phuc-hoi.json'), encoding='utf-8') as f:
+            kq = json.load(f)
+        self.assertEqual((kq['dang'], kq['tam_don']), (False, 3))
+
+    def test_dang_chay_bao_mot_lan_va_dich_ngoai_kho(self):
+        """Sau khởi động: đọc ba lần một sổ hỏng không .bak thì một bản .hong-*, một sự kiện; ghi đích ngoài kho thì tạm cạnh đích."""
+        self.kho_mau(trang='tat-sach')
+        self.chay()
+        p = self.dat(os.path.join(self.nk, 'dieu-le-de-xuat.json'), b'{"ds"', cu=False)
+        for _ in range(3):
+            gat.doc_json(p)
+        het = time.time() + 5
+        while not self.bao and time.time() < het:
+            time.sleep(0.02)
+        time.sleep(0.1)
+        self.assertEqual(len([t for t in os.listdir(self.nk) if t.startswith('dieu-le-de-xuat.json.hong-')]), 1)
+        self.assertEqual([k for k, _ in self.bao], ['phuc_hoi'])
+        self.assertEqual(mc.phuc_hoi.trang_thai()['chua_lay_lai'], ['dieu-le-de-xuat.json'])
+        ngoai = os.path.join(tempfile.mkdtemp(prefix='ph-ngoai-', dir=TMP), 'AppData', 'TrungTam')     # ngoài kho mẫu
+        os.makedirs(ngoai)
+        ghi = []
+        that_ghi = gat._ghi_tam
+        with mock.patch.object(gat, '_ghi_tam', lambda d, *a: ghi.append(that_ghi(d, *a)) or ghi[-1]):
+            gat.ghi_json(os.path.join(ngoai, 'trang.khoa'), {'mau': 1}, ma_hoa='utf-8')
+        self.assertEqual(os.path.dirname(ghi[0]), ngoai)
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+
+    def test_luat_sao_luu_khong_chep_dang_ghi(self):
+        import loc_rclone
+        from thienkhu.phong import thu_kho
+        luat = loc_rclone.luat_tu_ds(thu_kho.luat(srv.BK_LOC))
+        self.assertFalse(loc_rclone.duoc_chep(luat, '_DAU-NAO/.dang-ghi/phieu.json.12.3.dang-ghi.tmp'))
+        self.assertFalse(loc_rclone.duoc_chep(luat, '_DAU-NAO/.dang-ghi/ky-nang.12.4.dang-ghi.tmp/SKILL.md'))
+        self.assertTrue(loc_rclone.duoc_chep(luat, '_DAU-NAO/Nhat-ky/lich.json.bak'))                    # .bak đi cùng sổ
+        self.assertTrue(loc_rclone.duoc_chep(luat, '_DAU-NAO/Nhat-ky/phuc-hoi.json'))

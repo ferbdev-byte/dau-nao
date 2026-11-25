@@ -312,6 +312,11 @@ def snapshot(since):
     except Exception:
         logerr()
         s['tin_hieu_song'] = None
+    try:     # lần khởi động có phục hồi gần nhất (B22): chỉ tên sổ trong Nhat-ky và số đếm; hỏng thì null
+        s['phuc_hoi'] = mc.phuc_hoi.trang_thai()
+    except Exception:
+        logerr()
+        s['phuc_hoi'] = None
     tt = mc.phong.phong_xem()
     s['phong'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.PHONG]
     s['toa'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.co_san()]   # thẻ của ba toà có sẵn
@@ -349,7 +354,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._send(403, b'forbidden', 'text/plain')
         u = urllib.parse.urlparse(self.path)
         if u.path == '/api/ping':
-            return self._json(200, {'ok': 1, 'app': 'thien-khu', 'org': TEN_CONG_TY})
+            return self._json(200, {'ok': 1, 'app': 'thien-khu', 'org': TEN_CONG_TY, 'phuc_hoi': mc.phuc_hoi.ping()})
         if u.path == '/api/dang-nhap':
             return self._json(200, mc.dang_nhap.tinh_trang(self.headers.get('Cookie', '')))
         if u.path in mc.dang_nhap.TRANG_CAN_PHIEN and not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
