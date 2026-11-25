@@ -484,8 +484,9 @@ class GiuMa(unittest.TestCase):
         """Lệnh kéo trả mã khác 0 nhưng đã chép xong tệp G thay F ở đường dẫn a, liệt kê hỏng: luật bản 4 vẫn áp (bất kể mã của lệnh kéo).
         Dán link F không được nhận byte của G, sổ phiên bản không ghi G cho F."""
         ph = self.phong([CHON])
-        self.drive(CHON, {F: self.A})
+        self.drive(CHON, {F: self.A, H: 'HopDong/h.docx'})
         self.ghi_kho(CHON, self.A, self.B_F, self.T0 - 86400)
+        self.ghi_kho(CHON, 'HopDong/h.docx', b'hop dong H', self.T0 - 86400)
         ph._keo_het('rclone', [CHON], self.T0)
         self.ds.pop(_khoa(CHON))
         self.chep[0] = 1                                                                 # kéo hỏng giữa chừng, G đã chép xong
@@ -495,3 +496,65 @@ class GiuMa(unittest.TestCase):
         self.assertNotIn(hashlib.sha256(self.B_G).hexdigest(), self.sha_ban(F))
         self.assertNotEqual(nhan, self.B_G)
         self.assertNotIn(F, ph._doc_ma())
+        self.assertEqual(ph._doc_ma().get(H), ['02_BaoCao_DaDuyet', 'HopDong/h.docx'])          # tệp không bị chạm: mã vẫn giữ (T017 (d))
+        self.assertEqual(self.nhan_khi_dan_link(ph, H, self.T0 + 1100), b'hop dong H')
+
+    def test_dan_link_ma_dang_giu_trong_luot_keo(self):
+        """Mã F đang giữ; lượt kéo chép G mới cùng tên vào chỗ của F. Bàn dán link F trong lúc lượt đó còn chạy (liệt kê sau đó hỏng, hay đạt):
+        theo_link không được giao bản đang có (byte G); chờ lượt xong rồi xét lại, F ra khỏi bảng mã (review gộp v3 PHẢI SỬA 1, SC-003)."""
+        for lieu_ke_dat in (False, True):
+            with self.subTest(lieu_ke_dat=lieu_ke_dat):
+                self.kho, self.chep[0] = self.kho_moi(), 0
+                ph = self.phong([CHON])
+                ph._da_noi = True
+                self.drive(CHON, {F: self.A})
+                self.ghi_kho(CHON, self.A, self.B_F, self.T0 - 86400)
+                ph._keo_het('rclone', [CHON], self.T0)
+                self.drive(CHON, {})
+                ph._keo_het('rclone', [CHON], self.T0 + 900)                          # Drive trả rỗng: giữ F
+                self.assertIn(F, ph._doc_so()['giu_ma'].get(ph._pv(CHON), []))
+                if lieu_ke_dat:
+                    self.drive(CHON, {G: self.A})
+                else:
+                    self.ds.pop(_khoa(CHON))
+                nhan, tl = [], []
+
+                def chep_roi_dan_link():
+                    self.ghi_kho(CHON, self.A, self.B_G, self.T0 + 1000)
+                    r = ph.theo_link(F, self.T0 + 1000)                               # bàn dán link F giữa lượt
+                    tl.append(r)
+                    if r[0] == 'co':
+                        with open(os.path.join(self.kho, r[1]), 'rb') as f:
+                            nhan.append(f.read())
+                self.khi_chep = chep_roi_dan_link
+                with ph._keo:                                                           # lượt kéo đang chạy giữ khoá kéo, như _lam_keo
+                    ph._keo_het('rclone', [CHON], self.T0 + 1800)
+                self.khi_chep = None
+                han = time.time() + 10
+                while ph._link.get(F, {}).get('xong') == 0 and time.time() < han:      # _lay_link chạy nền sau khi lượt nhả khoá
+                    time.sleep(0.02)
+                r = ph.theo_link(F, self.T0 + 2000)
+                tl.append(r)
+                if r[0] == 'co':
+                    with open(os.path.join(self.kho, r[1]), 'rb') as f:
+                        nhan.append(f.read())
+                self.assertNotIn(self.B_G, nhan, tl)
+                self.assertNotIn(F, ph._doc_ma())
+
+    def test_rut_cho_khong_giu_ma_co_tep_vua_bi_thay(self):
+        """Chuỗi K2: lệnh kéo chép G vào chỗ của F (mã 0), liệt kê trả rỗng mã 0 nên rút chờ: F không được giữ với tệp mang byte G;
+        H có tệp không đổi vẫn giữ (review gộp v3 NÊN SỬA 1)."""
+        ph = self.phong([CHON])
+        self.drive(CHON, {F: self.A, H: 'HopDong/h.docx'})
+        self.ghi_kho(CHON, self.A, self.B_F, self.T0 - 86400)
+        self.ghi_kho(CHON, 'HopDong/h.docx', b'hop dong H', self.T0 - 86400)
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.drive(CHON, {})
+        self.khi_chep = lambda: self.ghi_kho(CHON, self.A, self.B_G, self.T0 + 600)
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.khi_chep = None
+        self.assertIn(ph._pv(CHON), ph._doc_so()['rut_cho'])
+        self.assertNotEqual(self.nhan_khi_dan_link(ph, F, self.T0 + 1000), self.B_G)
+        self.assertNotIn(F, ph._doc_ma())
+        self.assertEqual(ph._doc_ma().get(H), ['02_BaoCao_DaDuyet', 'HopDong/h.docx'])
+        self.assertIn(H, ph._doc_so()['giu_ma'].get(ph._pv(CHON), []))
