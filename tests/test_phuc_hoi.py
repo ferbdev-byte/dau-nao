@@ -455,6 +455,27 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         with open(anh, 'rb') as f:
             self.assertEqual(f.read(), b'ban chup cu da loc')
 
+    def test_khoi_dong_sach_khong_mang_lai_lan_sap_truoc(self):
+        """Codex gói 1 mục 12: phuc-hoi.json của lần sập trước (chưa quá 24 giờ) không được gọi là "lần khởi động gần nhất" sau một lần khởi
+        động sạch: trạng thái chỉ là kết quả của lần chạy này (không có gì để báo thì None)."""
+        self.dat(os.path.join(self.nk, 'phuc-hoi.json'), json.dumps({'v': 1, 'luc': time.time() - 3600, 'truoc': 'khong-sach', 'windows': 'khong-ro',
+                 'nhip_cuoi': time.time() - 4000, 'giay': 0.1, 'giay_san_sang': 1.0, 'dang': False, 'tam_don': 0, 'lay_bak': [],
+                 'chua_lay_lai': [], 'nap_loi': [], 'loi': 0}).encode())
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.assertFalse(self.chay())
+        self.assertIsNone(mc.phuc_hoi.trang_thai())
+        self.assertEqual(mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time()), [])
+
+    def test_dau_thieu_truong_thi_coi_la_tat_khong_sach(self):
+        """Codex gói 1 mục 12: dấu chạy có chữ tat-sach mà sai cấu trúc (thiếu pid, nhịp; v lạ) không đủ để bỏ qua bước kiểm sổ."""
+        for dau in (b'{"trang": "tat-sach"}', b'{"v": 1, "trang": "tat-sach", "pid": "x", "luc_bat": 1, "nhip": 1}',
+                    b'{"v": 9, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}'):
+            self.dat(os.path.join(self.nk, 'may-chu.dau'), dau)
+            self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+            self.chay()
+            self.assertEqual(mc.phuc_hoi.KQ['truoc'], 'khong-sach', dau)
+
     def test_khau_liet_ke_tinh_vao_han(self):
         """Codex gói 1 mục 11 (T022): khâu liệt kê tệp tạm cũng nằm trong hạn dọn: hết hạn thì khoi_dong trả về mà chưa duyệt hết .dang-ghi,
         phần còn lại (cả phần chưa liệt kê) chạy nền và dọn đủ."""
@@ -574,6 +595,23 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
         self.assertEqual(w['muc'], mien.CAO)
         self.assertIn('Không nạp được ql_nap lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.', w['text'])
         self.assertEqual(mc.phuc_hoi.cau_bao(self.kq()), mien.phuc_hoi_cau(self.kq()))           # một câu cho sự kiện, tin báo và trang
+
+    def test_api_chi_xuat_truong_dung_kieu(self):
+        """Codex gói 1 mục 12: /api/state chỉ nhận các trường phuc_hoi đúng kiểu của contracts/dau-chay.md; khoá lạ và dữ liệu lồng bị bỏ."""
+        ban = self.kq(la={'x': 1}, truoc='la-lam', luc='x', lay_bak=[{'tep': 'a.json', 'bak_luc': 1, 'them': 'x'}, 'sai', {'tep': 5}],
+                      chua_lay_lai=['b.json', {'x': 1}], loi='9', luc_bao=None, cho_tam=False)
+        r = mien.phuc_hoi_sach(ban)
+        self.assertEqual(set(r) - {'v', 'luc', 'truoc', 'windows', 'nhip_cuoi', 'giay', 'giay_san_sang', 'dang', 'tam_don', 'lay_bak', 'chua_lay_lai',
+                                   'nap_loi', 'loi', 'luc_bao', 'cho_tam'}, set())
+        self.assertNotIn('la', r)
+        self.assertIsNone(r['truoc'])
+        self.assertIsNone(r['luc'])
+        self.assertEqual(r['lay_bak'], [{'tep': 'a.json', 'bak_luc': 1}])
+        self.assertEqual(r['chua_lay_lai'], ['b.json'])
+        self.assertEqual((r['loi'], r['cho_tam']), (0, False))
+        self.assertIsNone(mien.phuc_hoi_sach(None))
+        with mock.patch.object(mc.phuc_hoi, 'BAN', {'ph': ban}):
+            self.assertNotIn('la', mc.phuc_hoi.trang_thai())
 
     def test_lay_bak_so_co_quyet_dinh_thi_muc_cao(self):
         """Codex gói 1 mục 10 (phần nhận): .bak của sổ sao lưu (có quyết định tắt sao lưu tự động) hay sổ chia sẻ Drive (có quyết định thu

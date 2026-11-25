@@ -45,8 +45,15 @@ def _doc_dau():
         return None
     except (OSError, ValueError):
         d = None
-    # dấu có mà đọc không được: coi như lần trước đang chạy (FR-013), để vẫn kiểm sổ và báo
-    return d if isinstance(d, dict) else {'v': 1, 'trang': 'dang-chay', 'hong': True}
+    # dấu có mà đọc không được hay sai cấu trúc (kể cả có chữ tat-sach): coi như lần trước đang chạy (FR-013), để vẫn kiểm sổ và báo
+    return d if _dau_dung(d) else {'v': 1, 'trang': 'dang-chay', 'hong': True}
+
+
+def _dau_dung(d):
+    def so(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool)
+    return (isinstance(d, dict) and d.get('v') == 1 and d.get('trang') in ('dang-chay', 'tat-sach') and isinstance(d.get('pid'), int)
+            and not isinstance(d.get('pid'), bool) and so(d.get('luc_bat')) and so(d.get('nhip')))
 
 
 def _luc_bat():
@@ -67,12 +74,7 @@ def bat_dau(t0, kho=None):
         logerr()                      # bản chụp sổ mục lục (chưa lọc) thì không dựng (tai_lieu.chup chi_cho_rieng)
         KQ['cho_tam'] = False
     gat.dat_bao(_nhan_bao)
-    try:
-        with open(os.path.join(_nk(), 'phuc-hoi.json'), 'rb') as f:
-            ph = json.loads(f.read())
-        BAN['ph'] = ph if isinstance(ph, dict) else None
-    except (OSError, ValueError):
-        BAN['ph'] = None
+    BAN['ph'] = None                  # trạng thái của lần chạy này; phuc-hoi.json cũ là lịch sử, không lên trang như "lần khởi động gần nhất"
     bay_gio = time.time()
     try:
         os.makedirs(_nk(), exist_ok=True)
@@ -320,6 +322,7 @@ def ping():
 
 
 def trang_thai():
-    """Khoá phuc_hoi của /api/state: nội dung phuc-hoi.json gần nhất cộng dang, hoặc None khi chưa từng phục hồi."""
+    """Khoá phuc_hoi của /api/state: kết quả phục hồi của lần chạy này cộng dang, chỉ các trường đúng kiểu (mien.phuc_hoi_sach), hoặc None
+    khi lần chạy này không có gì để báo."""
     ph = BAN['ph']
-    return dict(ph, dang=KQ['dang']) if ph else None
+    return mien.phuc_hoi_sach(dict(ph, dang=KQ['dang'])) if ph else None
