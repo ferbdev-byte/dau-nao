@@ -88,6 +88,23 @@ class TimRclone(_MoiTruong):
         self.path('', '.', 'con')
         self.assertIsNone(tim())
 
+    @unittest.skipUnless(os.name == 'nt', r'chỉ Windows có mục PATH dạng \thu-muc (thiếu ổ đĩa, theo ổ hiện hành)')
+    def test_bo_muc_path_thieu_o_dia(self):
+        a = self.thu_muc('a')
+        self.gia(a)
+        khong_o = os.path.splitdrive(a)[1]
+        os.chdir(self.d)                                    # cùng ổ với a: mục thiếu ổ trỏ đúng tệp giả, mà vẫn phải bị bỏ
+        self.assertTrue(os.path.isfile(os.path.join(khong_o, TEN)))
+        self.path(khong_o)
+        self.assertIsNone(tim())
+
+    def test_path_thu_muc_ten_rclone_khong_lay(self):
+        a, b = self.thu_muc('a'), self.thu_muc('b')
+        os.makedirs(os.path.join(a, TEN))                   # thư mục mang tên rclone: không phải tệp chạy được
+        g = self.gia(b)
+        self.path(a, b)
+        self.assertEqual(os.path.normcase(tim() or ''), os.path.normcase(g))
+
 
 class MayChuThu(_MoiTruong):
 
