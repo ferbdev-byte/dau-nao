@@ -31,8 +31,12 @@ class DienTapHeadRoi(unittest.TestCase):
     def setUp(self):
         self.m = nap()
         self.tam = tempfile.mkdtemp(prefix='thu-head-roi-')
-        self.addCleanup(shutil.rmtree, self.tam, ignore_errors=True)
+        self.addCleanup(self.da_don)                     # dọn chạy theo thứ tự ngược: bước này chạy sau xoa_cay
+        self.addCleanup(self.m.xoa_cay, self.tam)        # gỡ cả tệp chỉ đọc (đối tượng git trên Windows)
         self.dich = os.path.join(self.tam, 'dien-tap')     # chưa có: diễn tập không được tạo nó khi dừng
+
+    def da_don(self):
+        self.assertFalse(os.path.exists(self.tam), 'bài phải xoá hết thư mục tạm %s' % self.tam)
 
     def repo(self, roi):
         """Repo git tạm, một commit; roi=True thì tách HEAD. Diễn tập gọi 'git' theo PATH nên tìm git theo PATH."""
