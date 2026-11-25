@@ -764,7 +764,7 @@ class CapNhatMotLanBam(unittest.TestCase):
             @staticmethod
             def run(l, **k):
                 lenh.append(l)
-                ra = ('4321|%s\r\n4322|%s\r\n999|%s\r\n77|C:\\khac\\BanViec.exe\r\n' % (cai, cai, tai)) if l[0] == 'powershell' else ''
+                ra = ('4321|%s\r\n4322|%s\r\n999|%s\r\n77|C:\\khac\\BanViec.exe\r\n' % (cai, cai, tai)) if os.path.isabs(l[0]) and os.path.basename(l[0]).lower() == 'powershell.exe' else ''
                 return types.SimpleNamespace(stdout=ra.encode('utf-8'), returncode=0)
 
             @staticmethod

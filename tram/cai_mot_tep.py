@@ -23,6 +23,9 @@ LOI_GOI = 'Tệp cài này bị hỏng hay không trọn, nên chưa cài gì. X
 LOI_CAI_TAM = ('Máy này còn một Bàn Việc từ lần cài trước chưa xong hẳn, nên lần này không cài thêm để khỏi mất cài đặt của bạn.\n\n'
                'Báo người điều hành để được giúp.')
 LOI_GHI = 'Chưa chép được Bàn Việc vào máy (ổ đầy hay không có quyền ghi). Giải phóng chỗ trống rồi bấm đúp tệp cài lại.'
+LOI_KHOA = 'Bàn Việc đang chạy nên chưa thay được. Đóng Bàn Việc (bấm Thoát Bàn Việc) rồi bấm đúp tệp cài lại.'
+LOI_DONG_BO = 'Chưa cài xong phần đồng bộ của máy này. Bấm đúp tệp cài lại; vẫn vậy thì báo người điều hành.'
+LOI_MO = 'Đã chép Bàn Việc vào máy nhưng chưa mở được. Bấm đúp lối tắt Bàn Việc trên Desktop, hay bấm đúp tệp cài lại.'
 
 
 def _bam(p):
@@ -105,19 +108,28 @@ def cai(may, goi):
                 for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt'):
                     _chep(os.path.join(goi, t), os.path.join(sk.ST_DIR, t))
                 try:
-                    sk.tao_cau_hinh(may)                           # hỏng thì Bàn Việc sinh lại lúc bật
+                    sk.tao_cau_hinh(may)                           # hỏng thì đã xoá cấu hình dở; lần chạy sau sinh lại
                 except Exception:
-                    pass
-            loi_tat = os.path.join(may.desktop(), sk.TEN_LOI_TAT)
-            if not os.path.lexists(loi_tat):
-                try:
+                    may.bao(LOI_DONG_BO)
+                    return 4
+            try:                                                   # thiếu lối tắt thì Bàn Việc vẫn chạy và vẫn tự chạy khi bật máy
+                desk = may.desktop()
+                loi_tat = os.path.join(desk, sk.TEN_LOI_TAT) if desk else ''
+                if loi_tat and not os.path.lexists(loi_tat):
                     may.viet_loi_tat(loi_tat, exe)
-                except Exception:
-                    pass                                           # thiếu lối tắt thì Bàn Việc vẫn chạy và vẫn tự chạy khi bật máy
+            except Exception:
+                pass
+    except PermissionError:                                        # đích đang chạy, bị khoá
+        may.bao(LOI_KHOA)
+        return 4
     except OSError:
         may.bao(LOI_GHI)
         return 4
-    may.chay_ngam([exe], os.path.dirname(exe), sk.moi_truong_ban_viec(), sk.AN | sk.TACH)
+    try:
+        may.chay_ngam([exe], os.path.dirname(exe), sk.moi_truong_ban_viec(), sk.AN | sk.TACH)
+    except OSError:
+        may.bao(LOI_MO)
+        return 4
     return 0
 
 
