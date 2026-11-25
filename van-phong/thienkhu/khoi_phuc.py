@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 import time
 
-from . import khai_thac, phien_ban as pb, tri_thuc as tri
+from . import ghi_an_toan as gat, khai_thac, phien_ban as pb, tri_thuc as tri
 
 _CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _TEN_HE = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
@@ -120,12 +120,13 @@ def lay_ban(kho, db, fid, n, dich, now=None, nguoi=None):
         thu = '%s (%d)' % (goc, i)
     os.makedirs(thu)
     den = os.path.join(thu, ten)
-    shutil.copy2(os.path.join(kho, v['tep']), den + '.tam')
-    if pb.sha256(den + '.tam') != v['sha']:          # bản chép vừa hỏng giữa chừng: không đưa ra bản sai
-        os.remove(den + '.tam')
+    tam = os.path.join(thu, os.path.basename(gat.ten_tam(den)))   # tạm nằm trong thư mục đã khoá quyền, không ra .dang-ghi
+    shutil.copy2(os.path.join(kho, v['tep']), tam)
+    if pb.sha256(tam) != v['sha']:          # bản chép vừa hỏng giữa chừng: không đưa ra bản sai
+        os.remove(tam)
         os.rmdir(thu)
         return {'loi': 'Bản chép phiên bản %d/%d đọc ra không khớp SHA-256 sổ phiên bản nên không lấy ra được.' % (v['n'], v['tong'])}
-    os.replace(den + '.tam', den)
+    gat.thay_tam(tam, den)
     return {'duong': den, 'thu_muc': thu, 'ten': ten,
             'msg': 'Đã lấy phiên bản %d/%d của "%s" (sửa trên Drive %s) ra %s. Kéo tệp này vào đúng ngăn của bàn trên Drive (Drive for desktop '
                    'hay drive.google.com) để khôi phục; máy chủ không ghi gì lên Drive.' % (v['n'], v['tong'], ten, tri._ngay(v['luc']), den)}

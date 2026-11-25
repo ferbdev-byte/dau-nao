@@ -2,9 +2,10 @@
 """Việc định kỳ: chủ đặt một lần, trung tâm tự giao đúng giờ mỗi ngày, mỗi tuần hay mỗi tháng.
 Ở đây chỉ có luật (hợp lệ, đến hạn, lần tới); đọc ghi file và giao việc do server làm."""
 import datetime
-import json
 import os
 import re
+
+from . import ghi_an_toan as gat
 
 TOI_DA = 30
 NHIP = {'ngay': 'mỗi ngày', 'ngay-lam': 'thứ Hai đến thứ Bảy', 'tuan': 'mỗi tuần', 'thang': 'mỗi tháng', 'tai-lieu': 'khi có tài liệu mới'}
@@ -136,17 +137,14 @@ def loi_viec(l, tl, ban):
 
 def doc(path):
     try:
-        with open(path, encoding='utf-8') as f:
-            ds = json.load(f)
-    except (OSError, ValueError):
+        ds, _ = gat.doc_json(path, mac_dinh=[], kiem=lambda d: isinstance(d, list))
+    except OSError:
         return []
+    ds = ds or []
     return [l for l in ds if isinstance(l, dict) and l.get('id') and l.get('nhip') in NHIP and l.get('kieu') in KIEU and _GIO.match(str(l.get('gio', '')))
             and (l.get('nhip') != TAI_LIEU or l.get('muc'))][:TOI_DA]
 
 
 def ghi(path, ds):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tam = path + '.tam'
-    with open(tam, 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(ds, f, ensure_ascii=False, indent=1)
-    os.replace(tam, path)
+    gat.ghi_json(path, ds, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False, indent=1)

@@ -17,6 +17,11 @@ import json
 import os
 import secrets
 
+try:
+    from . import ghi_an_toan as gat
+except ImportError:          # cong-cu/dien-tap-phuc-hoi.py nạp tệp này như mô-đun đứng riêng (thư mục thienkhu trong sys.path)
+    import ghi_an_toan as gat
+
 THU_MUC = 'tai-khoan'
 RIENG = 'mat-khau'               # trong _hop-thu: bản mật khẩu người dùng tự đặt, do Bàn Việc ghi
 CHU_MK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'   # bỏ các chữ dễ nhầm khi đọc cho nhau: I, O, 0, 1
@@ -86,8 +91,7 @@ def ghi(kho, nguoi, tk):
     while True:
         p = os.path.join(d, '%015d.json' % so)
         try:
-            with open(p, 'x', encoding='utf-8', newline='\n') as f:
-                json.dump(tk, f, ensure_ascii=False)
+            gat.tao_moi(p, json.dumps(tk, ensure_ascii=False), ma_hoa='utf-8', xuong_dong='\n')
             return p
         except FileExistsError:
             so += 1
