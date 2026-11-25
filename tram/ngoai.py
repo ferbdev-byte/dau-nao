@@ -286,8 +286,7 @@ class Ngoai:
                         shutil.copy2(p, tam)
                         gat.thay_tam(tam, dich)
                     finally:
-                        if os.path.lexists(tam):
-                            os.remove(tam)
+                        gat.xoa_tam(tam)
                 except OSError:
                     continue
                 chep += co

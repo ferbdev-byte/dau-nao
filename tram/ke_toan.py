@@ -36,7 +36,7 @@ def liet_ke(goc):
     for d, con, tep in os.walk(goc):
         con[:] = [c for c in con if not c.startswith('.')]
         for f in tep:
-            if f.startswith(_BO) or f.lower() in ('desktop.ini', 'thumbs.db') or f.endswith('.tmp'):
+            if f.startswith(_BO) or f.lower() in ('desktop.ini', 'thumbs.db') or f.endswith('.tmp') or gat.MAU_TAM.match(f):
                 continue
             p = os.path.join(d, f)
             try:

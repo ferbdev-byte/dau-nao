@@ -123,13 +123,14 @@ class BanViecVaoCa(unittest.TestCase):
         self.addCleanup(shutil.rmtree, d, True)
         tm, nha = os.path.join(d, 'lam-viec'), os.path.join(d, 'nha')
         hop = os.path.join(tm, '_hop-thu')
-        for x in ('dang-lam/claude-1', 'dang-lam/claude-1-huy', 'giai-trinh/2026-11', 'trang-thai', 'Hop dong/2026'):
-            os.makedirs(os.path.join(hop if not x.startswith('Hop') else tm, *x.split('/')))
+        for x in ('dang-lam/claude-1', 'dang-lam/claude-1-huy', 'giai-trinh/2026-11', 'trang-thai', 'Hop dong/2026', 'Ke-toan/2026-11-26'):
+            os.makedirs(os.path.join(hop if not x.startswith(('Hop', 'Ke')) else tm, *x.split('/')))
         os.makedirs(nha)
         with mock.patch.dict(os.environ, {'USERPROFILE': nha}), mock.patch.object(kd, 'GOC', os.path.join(d, 'cai')):
             ds = {os.path.normcase(os.path.abspath(x)) for x in kd.thu_muc_vao_ca(tm, None)}
             for x in (os.path.join(hop, 'dang-lam', 'claude-1'), os.path.join(hop, 'dang-lam', 'claude-1-huy'), os.path.join(hop, 'giai-trinh', '2026-11'),
-                      os.path.join(hop, 'trang-thai'), hop, tm, os.path.join(tm, 'Gui-len'), os.path.join(nha, 'Gui-len-may-chu')):
+                      os.path.join(hop, 'trang-thai'), hop, tm, os.path.join(tm, 'Gui-len'), os.path.join(nha, 'Gui-len-may-chu'),
+                      os.path.join(tm, 'Ke-toan'), os.path.join(tm, 'Ke-toan', '2026-11-26'), os.path.dirname(kd.KHOI_DONG)):
                 self.assertIn(os.path.normcase(os.path.abspath(x)), ds, x)
             self.assertNotIn(os.path.normcase(os.path.join(tm, 'Hop dong')), ds)      # thư mục tài liệu nhân viên: không đụng
             self.assertNotIn(os.path.normcase(os.path.join(tm, 'Hop dong', '2026')), ds)
@@ -142,6 +143,88 @@ class BanViecVaoCa(unittest.TestCase):
             self.assertEqual(kd.don_tam_vao_ca(tm, None), 1)
         self.assertFalse(os.path.exists(sot))
         self.assertTrue(os.path.exists(giu))
+
+    def test_tiep_quan_xoa_tam_bi_giu_van_thu_lai(self):
+        """Máy đã có Bàn Việc (K44): bản cũ vừa dừng còn giữ BanViec.exe hai lượt, trình quét virus giữ bản chép .tram năm lần xoá liền.
+        Vòng thử lại vẫn đi tiếp và thay được, như trước khi có ghi_an_toan."""
+        import khoi_dong as kd
+        d = tempfile.mkdtemp(prefix='tiep-quan-', dir=TMP)
+        self.addCleanup(shutil.rmtree, d, True)
+        dich, moi = os.path.join(d, 'BanViec.exe'), os.path.join(d, 'tai-ve', 'BanViec.exe')
+        viet(dich, 'ban cu')
+        viet(moi, 'ban moi')
+        that_replace, that_remove = os.replace, os.remove
+        dem = {'thay': 0, 'xoa': 0}
+
+        def replace(a, b):
+            if os.path.normcase(b) == os.path.normcase(dich) and dem['thay'] < 10:     # hai lượt, mỗi lượt _thay thử 5 lần
+                dem['thay'] += 1
+                raise PermissionError(32, 'bản cũ còn giữ tệp')
+            return that_replace(a, b)
+
+        def remove(p):
+            if MAU_TRAM.match(os.path.basename(p)) and dem['xoa'] < 5:
+                dem['xoa'] += 1
+                raise PermissionError(32, 'trình quét virus đang giữ')
+            return that_remove(p)
+
+        chay = []
+        with mock.patch.object(sys, 'frozen', True, create=True), mock.patch.object(sys, 'executable', moi), \
+                mock.patch.object(kd, 'CAU_HINH', os.path.join(d, 'tai-ve', 'tram.json')), mock.patch.object(kd, 'ban_da_cai', lambda: [(dich, [])]), \
+                mock.patch.object(kd, '_bam_toi', lambda: kd._bam(moi)), mock.patch.object(kd.subprocess, 'Popen', lambda *a, **k: chay.append(a)), \
+                mock.patch.object(os, 'replace', replace), mock.patch.object(os, 'remove', remove), mock.patch.object(time, 'sleep', lambda s: None):
+            self.assertTrue(kd.tiep_quan(True))
+        with open(dich, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'ban moi')
+        self.assertEqual((dem['xoa'], len(chay)), (5, 1))
+
+    def test_danh_sach_gui_len_va_so_sach_khong_hien_tep_tam(self):
+        import ke_toan
+        d = tempfile.mkdtemp(prefix='ds-tam-', dir=TMP)
+        self.addCleanup(shutil.rmtree, d, True)
+        for x in ('Gui-len/Bao gia.pdf', 'Gui-len/Bao gia.pdf.123.4.tram', 'Ke-toan/2026-11-26/So.xlsx', 'Ke-toan/2026-11-26/So.xlsx.123.4.tram'):
+            viet(os.path.join(d, *x.split('/')), 'x')
+        self.assertEqual([x[0].replace('\\', '/') for x in ke_toan.liet_ke(os.path.join(d, 'Ke-toan'))], ['2026-11-26/So.xlsx'])
+        cu = dict(giao_dien.S)
+        self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
+        giao_dien.S.update(thu_muc=d, tac_nhan=[], luong=[], bat_dau=time.time(), hop_gui=None)
+        self.assertEqual([x['ten'] for x in giao_dien.trang_thai()['gui']], ['Bao gia.pdf'])
+
+    def test_chep_vao_thu_muc_hong_giua_chung_khong_sot_thu_muc_tam(self):
+        import hop_gui
+        d = tempfile.mkdtemp(prefix='chep-vao-', dir=TMP)
+        self.addCleanup(shutil.rmtree, d, True)
+        self.addCleanup(_bo_chi_doc, d)
+        nguon, hop = os.path.join(d, 'Ho so'), os.path.join(d, 'hop')
+        viet(os.path.join(nguon, 'a chi doc.pdf'), 'a')
+        _chi_doc(os.path.join(nguon, 'a chi doc.pdf'))
+        viet(os.path.join(nguon, 'khoa', 'b.pdf'), 'b')
+        os.makedirs(hop)
+        that_scandir = os.scandir
+
+        def scandir(p='.'):
+            if os.path.basename(os.fspath(p)) == 'khoa':
+                raise PermissionError(13, 'thư mục không đọc được')
+            return that_scandir(p)
+
+        with mock.patch.object(os, 'scandir', scandir):
+            n, loi = hop_gui.chep_vao(hop, [nguon])
+        self.assertEqual((n, len(loi)), (0, 1))
+        self.assertEqual(os.listdir(hop), [])                                    # không sót thư mục tạm, kể cả bản chép chỉ đọc
+
+    def test_chep_hong_khong_coi_tam_do_cua_minh_la_ban_hong_da_co(self):
+        d = thu_muc('hong-tam')
+        p = os.path.join(d, 'so.json')
+        with open(p, 'wb') as f:
+            f.write(b'{')
+        with open(p + '.hong-20261126-010101.%d.7.tram' % os.getpid(), 'wb') as f:     # tạm của bước a bị tắt ngang trước khi đổi tên
+            f.write(b'{')
+        bao = []
+        gat.dat_bao(bao.append)
+        self.addCleanup(gat.dat_bao, None)
+        self.assertEqual(gat.doc_json(p, mac_dinh={})[1], 'hong')
+        self.assertEqual([b['loai'] for b in bao], ['chua_lay_lai'])
+        self.assertEqual(len([t for t in os.listdir(d) if '.hong-' in t and not MAU_TRAM.match(t)]), 1)
 
     def test_luu_gui_tu_choi_ten_giong_tep_tam(self):
         d = tempfile.mkdtemp(prefix='luu-gui-', dir=TMP)

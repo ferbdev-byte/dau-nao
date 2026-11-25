@@ -78,7 +78,9 @@ def _xoa_tep(p):
         os.remove(p)
 
 
-def _xoa(p):
+def xoa_tam(p):
+    """Xoá tệp hay thư mục tạm của chính lần gọi, kể cả bản chép chỉ đọc. Không bao giờ ném lỗi: xoá không được (tệp đang bị giữ)
+    thì để lại cho don_tam lần vào ca sau, người gọi đi tiếp như chưa có gì."""
     try:
         if os.path.isdir(p) and not os.path.islink(p):
             for goc, _ds, tep in os.walk(p):
@@ -134,7 +136,7 @@ def _thay(tam, dich):
         except OSError as e:
             loi = e
             break
-    _xoa(tam)
+    xoa_tam(tam)
     _bao({'loai': 'thay_loi', 'tep': dich, 'loi': str(loi)})
     raise loi
 
@@ -154,7 +156,7 @@ def thay_tam(tam, dich, khong_de=False):
             os.remove(tam)
     except BaseException:
         if os.path.lexists(tam):
-            _xoa(tam)
+            xoa_tam(tam)
         raise
 
 
@@ -187,7 +189,7 @@ def _ghi(p, b, bak, doc_duoc):
         if bak:
             _lam_bak(p, doc_duoc)
     except BaseException:
-        _xoa(tam)
+        xoa_tam(tam)
         raise
     _thay(tam, p)
 
@@ -212,7 +214,7 @@ def _lam_bak(p, doc_duoc):
     try:
         _ghi_tep(tam, cu)
     except BaseException:
-        _xoa(tam)
+        xoa_tam(tam)
         raise
     _thay(tam, p + '.bak')
 
@@ -237,7 +239,7 @@ def tao_moi(p, du_lieu, ma_hoa=None, xuong_dong=None):
     try:
         _ghi_tep(tam, b)
     except BaseException:
-        _xoa(tam)
+        xoa_tam(tam)
         raise
     thay_tam(tam, p, khong_de=True)
 
@@ -248,7 +250,7 @@ def chep(nguon, dich, giu_gio=False):
     try:
         (shutil.copy2 if giu_gio else shutil.copyfile)(nguon, tam)
     except BaseException:
-        _xoa(tam)
+        xoa_tam(tam)
         raise
     thay_tam(tam, dich)
 
@@ -299,7 +301,7 @@ def _chep_hong(p, b):
     d, ten = os.path.split(p)
     bam = hashlib.sha256(b).digest()
     try:
-        co_san = [t for t in os.listdir(d or '.') if t.startswith(ten + '.hong-')]
+        co_san = [t for t in os.listdir(d or '.') if t.startswith(ten + '.hong-') and not MAU_TAM.match(t)]   # tạm dở của chính bước này không tính
     except OSError:
         co_san = []
     for t in co_san:
@@ -349,7 +351,7 @@ def _doc(p, giai, mac_dinh):
         _ghi_tep(tam, bb)
         _thay(tam, p)
     except OSError:
-        _xoa(tam)                              # _thay đã báo; lần đọc sau thử lại
+        xoa_tam(tam)                              # _thay đã báo; lần đọc sau thử lại
     else:
         _bao({'loai': 'lay_bak', 'tep': p})    # chỉ báo khi bước b đã thay bản chính
     return gia, 'bak'
