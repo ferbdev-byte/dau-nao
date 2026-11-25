@@ -367,8 +367,9 @@ def doi_ten(nguon, dich):
     os.rename(nguon, dich)
 
 
-def chep(nguon, dich, giu_gio=False):
-    """dich cũ nguyên vẹn hoặc bản chép đầy đủ. giu_gio: chép cả giờ sửa như shutil.copy2."""
+def chep(nguon, dich, giu_gio=False, khong_de=False):
+    """dich cũ nguyên vẹn hoặc bản chép đầy đủ. giu_gio: chép cả giờ sửa như shutil.copy2. khong_de: đặt bằng phép chỉ tạo, dich đã có
+    (kể cả vừa xuất hiện trong lúc chép) thì FileExistsError, tạm đã xoá."""
     tam = ten_tam(dich)
     try:
         shutil.copyfile(nguon, tam)
@@ -377,7 +378,7 @@ def chep(nguon, dich, giu_gio=False):
     except BaseException:
         _xoa(tam)
         raise
-    thay_tam(tam, dich)
+    thay_tam(tam, dich, khong_de=khong_de)
 
 
 # ---------- đọc ----------
