@@ -700,6 +700,9 @@ def main(argv=None):
         buoc('phat-hanh.py trên máy mới chưa có app\\may-chu.txt: dừng trước khi dựng, chưa phát hành gì', p.returncode == 1
              and not os.path.exists(os.path.join(B.kho, 'Chung', 'Claude', 'tram', 'Tram.exe')), p.stdout.decode('utf-8', 'replace')[-200:])
         viet(os.path.join(B.repo, 'app', 'may-chu.txt'), GIA_ST)
+        st = os.path.join(DAY, 'app', 'syncthing')    # Syncthing đã tải và so mã ở repo đang chạy: chép sẵn để khỏi tải mạng; phat-hanh.py vẫn so mã lại
+        if os.path.isdir(st):
+            shutil.copytree(st, os.path.join(B.repo, 'app', 'syncthing'), ignore=shutil.ignore_patterns('*.tam'), dirs_exist_ok=True)
         p = subprocess.run([sys.executable, os.path.join(B.repo, 'cong-cu', 'phat-hanh.py'), '--kho', B.kho], capture_output=True, env=e, timeout=1800)
         tr = os.path.join(B.kho, 'Chung', 'Claude', 'tram')
         try:
@@ -707,8 +710,8 @@ def main(argv=None):
         except (OSError, ValueError):
             pb = {}
         ok = p.returncode == 0 and pb.get('phien_ban') == tram.PHIEN_BAN and bam(os.path.join(tr, 'Tram.exe')) == bam(os.path.join(B.repo, 'app', 'build', 'BanViec.exe')) \
-            and bam(os.path.join(B.kho, 'Chung', 'Claude', 'cong-cu', 'rclone.exe')) == bam(rc) and os.path.isfile(os.path.join(B.repo, 'app', 'BanViec-Bao-Long-Scrap.zip'))
-        buoc('Máy mới, bước 9: dựng lại Bàn Việc, rclone cho các bàn, gói cài (phat-hanh.py)', ok, p.stdout.decode('utf-8', 'replace')[-300:])
+            and bam(os.path.join(B.kho, 'Chung', 'Claude', 'cong-cu', 'rclone.exe')) == bam(rc) and os.path.isfile(os.path.join(B.repo, 'app', 'Cai-Ban-Viec.exe'))
+        buoc('Máy mới, bước 9: dựng lại Bàn Việc, rclone cho các bàn, tệp cài (phat-hanh.py)', ok, p.stdout.decode('utf-8', 'replace')[-300:])
 
     # ============ MÁY MỚI THỨ HAI: còn ổ ngoài ============
     if not dung_ngoai:

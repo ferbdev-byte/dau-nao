@@ -17,7 +17,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [ ] Đặt `HUB_READ_TOKEN` (32 ký tự trở lên) trên Render cho hệ thống kế toán, rồi chép đúng khoá đó vào `%APPDATA%\TrungTam\ke-toan.khoa` bằng Notepad (`docs/KET-NOI-KE-TOAN.md`). — Ai: chủ
 - [ ] Chọn bàn làm kế toán: ở mục Tài khoản Bàn Việc chọn loại Kế toán cho bàn đó rồi cấp mật khẩu tạm; người đó làm số liệu như thường, cuối ngày bỏ file vào màn hình Bàn Việc hoặc lưu thẳng vào thư mục `Ke-toan`. — Ai: chủ
 - [ ] Cấp mật khẩu tạm Bàn Việc cho từng bàn: trên trang máy chủ, thẻ Quản lý, mục Tài khoản Bàn Việc, rồi đưa cho người dùng. Bàn chưa được cấp thì Bàn Việc không vào được. — Ai: chủ
-- [ ] Cài Bàn Việc trên máy làm việc: chép thư mục `BanViec-Bao-Long-Scrap` trên màn hình máy host sang, bấm đúp, chọn thư mục làm việc (`docs/HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
+- [ ] Cài Bàn Việc trên máy làm việc: gửi tệp cài `app\Cai-Ban-Viec.exe` trên máy host cho nhân sự, nhân sự bấm đúp (Syncthing đi kèm, không tải hay cài gì thêm), rồi duyệt máy ở mục Cần để ý (`docs/HUONG-DAN-NHAN-VIEN.md`). — Ai: chủ
 - [ ] Chia sẻ thư mục `Chung\Claude` qua Syncthing tới máy nhân viên, một chiều. — Ai: chủ
 - [x] Sửa lời dặn trợ lý trong `.claude/` cho khớp cấu trúc mới (máy không được ghi vào `.claude`; bản vá soạn sẵn: `Cho-xoa\sua-claude.patch`, xem rồi chạy `git apply Cho-xoa\sua-claude.patch` trên một nhánh). — Ai: chủ
   - `SENS`, `SENS_GLOBS` nay ở `van-phong/thienkhu/may_chu/nen.py`: `skills/quet-file-nhay-cam`, `skills/ghep-may-nhan-vien`, `agents/ket-sat.md`.
