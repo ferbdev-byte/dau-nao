@@ -649,7 +649,7 @@ class TepCaiThayDoi67(unittest.TestCase):
 
     def test_ban_67_loi_thuong(self):
         import tram
-        self.assertEqual(tram.PHIEN_BAN, 67)
+        self.assertGreaterEqual(tram.PHIEN_BAN, 67)                  # bản sau (68: máy chủ khởi động lại) giữ nguyên lời của bản 67
         loi = tram.THAY_DOI.get(67)
         self.assertTrue(isinstance(loi, list) and loi and all(isinstance(x, str) and x.strip() for x in loi), loi)
         chu = ' '.join(loi)
