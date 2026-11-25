@@ -200,7 +200,7 @@ def _tep_cai_lech(ph):
         with open(SO_TEP_CAI, 'rb') as f:
             b = f.read(SO_TEP_CAI_TOI_DA + 1)
         so = json.loads(b.decode('utf-8')) if len(b) <= SO_TEP_CAI_TOI_DA else None
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):      # JSON lồng quá sâu ra RecursionError, không phải ValueError: coi là sổ hỏng
         so = None
     try:
         co_that = os.path.getsize(TEP_CAI) if os.path.isfile(TEP_CAI) else None
@@ -209,11 +209,12 @@ def _tep_cai_lech(ph):
     return mien.tep_cai_lech(so, co_that is not None, co_that, ph.get('sha256'))
 
 
-def _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop=True):
+def _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop=True, ly=''):
     """'tep-cai:<trạng thái>; <lý do>' theo tệp có thật sau lượt (contracts mục 9), tối đa 80 ký tự: lý do không mất (U16)."""
     tt = mien.trang_thai_tep_cai(os.path.isfile(TEP_CAI), bool(glob.glob(ZIP_CU)))
-    ly = (('quá %d giây' % HAN_PHAT_HANH) if qua_gio else 'mã trên máy chủ đổi trong lúc làm' if not nguon_khop
-          else 'không chạy được' if ma_thoat is None else 'mã thoát %s' % ma_thoat)
+    ly = ly or (('quá %d giây' % HAN_PHAT_HANH) if qua_gio else 'mã trên máy chủ đổi trong lúc làm' if not nguon_khop
+                else 'không chạy được' if ma_thoat is None else 'tệp cài vẫn lệch sổ sau khi làm' if ma_thoat == 0
+                else 'mã thoát %s' % ma_thoat)
     return ('tep-cai:%s; %s' % (tt, ly))[:80]
 
 
@@ -320,15 +321,21 @@ def tu_phat_hanh(u):
     dang = (ph['phien_ban'] if ph else None) if co else 0
     kq = mien.xet_tu_phat_hanh(ma, dang)
     # Bản đã phát hành mà tệp cài cho máy mới vắng hay lệch: lượt chỉ làm lại tệp cài, qua đúng các rào của lượt thường (R16, U4).
-    # Không vào khi Tram.exe lệch phiếu hay lần phát hành gần nhất cần người xem; tep_cai_lech rẻ nên xét trước khi băm Tram.exe.
+    # Không vào khi Tram.exe lệch phiếu hay lần phát hành gần nhất cần người xem (phat-do, bam-lech, nguon-lech, và cả tep-cai-cham-ban:
+    # mục CAO đó không tính lượt, không tự hết, nên vào lại sẽ chạy mỗi lượt); tep_cai_lech rẻ nên xét trước khi băm Tram.exe.
     chi_tep_cai = (kq == 'khong-can' and ma == dang and ph is not None
                    and TPH['phat'].get('kq') not in ('phat-do', 'bam-lech', 'nguon-lech', 'tep-cai-cham-ban')
                    and _tep_cai_lech(ph) and _bam_khop(ph) is True)
     if kq != 'di-tiep' and not chi_tep_cai:
         return _ket_thuc(kq, commit, ma, dang)
     cu = TPH['luot']
-    cung = cu.get('commit') == commit and cu.get('ma') == ma and cu.get('kq') in mien.TPH_HONG_DA_CHAY
+    # Nhánh tệp cài tính cả lượt đạt: đạt rồi lại lệch (tệp bị cách ly, sổ hỏng) thì một commit cũng chỉ dựng tối đa 3 lần (N1).
+    dem = mien.TPH_HONG_DA_CHAY + (('tep-cai-dat',) if chi_tep_cai else ())
+    cung = cu.get('commit') == commit and cu.get('ma') == ma and cu.get('kq') in dem
     if cung and cu.get('lan', 0) >= mien.TPH_LAN_TOI_DA:
+        if cu.get('kq') == 'tep-cai-dat':   # hết lượt sau những lần đạt mà vẫn lệch lại: thôi và báo một lần
+            return _ket_thuc('tep-cai-hong', commit, ma, dang, cu['lan'],
+                             _buoc_tep_cai(0, False, ly='tệp cài lại lệch sau %d lần làm' % mien.TPH_LAN_TOI_DA))
         return None
     lan = (cu.get('lan', 0) if cung else 0) + 1
     if mc.sao_luu.THU_KHO.ban():
@@ -356,11 +363,11 @@ def tu_phat_hanh(u):
     finally:
         mc.cap_nhat.updating.release()
     if chi_tep_cai:
-        kq = mien.ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, _bam_ban() != ban_truoc)
+        kq = mien.ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, _bam_ban() != ban_truoc, _tep_cai_lech(ph))
         if kq == 'tep-cai-dat':
             if TPH['phat'].get('kq') == 'goi-hong':     # như _xet_da_khop: lần phát hành nay đủ cả tệp cài, Cần để ý tự hết
                 TPH['phat'] = dict(TPH['phat'], kq='da-phat-hanh', luc=time.time())
-            return _ket_thuc(kq, commit, ma, dang)
+            return _ket_thuc(kq, commit, ma, dang, lan)
         return _ket_thuc(kq, commit, ma, dang, lan if kq in mien.TPH_HONG_DA_CHAY else 0, _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop))
     co, ph = _phieu()
     phieu_sau = (ph['phien_ban'] if ph else -1) if co else None

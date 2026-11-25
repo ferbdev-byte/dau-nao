@@ -518,11 +518,12 @@ def tep_cai_lech(so, co_exe, co_that, sha_phieu):
     return not (type(co) is int and co == co_that)
 
 
-def ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, ban_doi):
-    """Kết quả một lượt chỉ làm lại tệp cài (contracts mục 10). Mọi ca không đạt, kể cả mã 10, là tep-cai-hong (tính lượt)."""
+def ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, ban_doi, van_lech=False):
+    """Kết quả một lượt chỉ làm lại tệp cài (contracts mục 10). Mọi ca không đạt, kể cả mã 10, là tep-cai-hong (tính lượt).
+    van_lech: sau lượt máy chủ xét lại mà tệp cài vẫn lệch sổ hay phiếu thì mã 0 cũng không đạt (review vòng 1, N1)."""
     if ban_doi:
         return 'tep-cai-cham-ban'
-    return 'tep-cai-dat' if ma_thoat == 0 and not qua_gio and nguon_khop else 'tep-cai-hong'
+    return 'tep-cai-dat' if ma_thoat == 0 and not qua_gio and nguon_khop and not van_lech else 'tep-cai-hong'
 
 
 def trang_thai_tep_cai(co_exe, co_zip):
@@ -537,6 +538,13 @@ def _tph_tep_cai(buoc):
     tt = tt.strip()
     chu = _TPH_TEP_CAI.get(tt[8:]) if tt.startswith('tep-cai:') else None
     return chu or 'tệp cài cho máy mới chưa làm lại được.', ly.strip() if chu else ''
+
+
+def _tph_goi_y_tep_cai(chu, lan):
+    """Gợi ý của mục tệp cài: hứa tự làm lại khi còn lượt; hết lượt (FR-018) thì nói đã thôi thử, không hứa nữa."""
+    if isinstance(lan, int) and not isinstance(lan, bool) and lan >= TPH_LAN_TOI_DA:
+        return 'Hiện %s Đã thử %d lượt cho bản này: máy chủ thôi thử tới khi có commit mới.%s' % (chu, TPH_LAN_TOI_DA, _TPH_SO)
+    return 'Hiện ' + chu + _TPH_TEP_CAI_LAI
 
 
 def phien_ban_trong_ma(chu):
@@ -620,11 +628,8 @@ def tu_phat_hanh_can_de_y(tt):
     phat_kq = phat.get('kq') if isinstance(phat, dict) else None
     if isinstance(luot, dict) and luot.get('kq') == 'tep-cai-hong' and phat_kq != 'goi-hong':     # goi-hong đã nói việc này
         chu, ly = _tph_tep_cai(luot.get('buoc'))
-        goi_y = 'Hiện ' + chu + _TPH_TEP_CAI_LAI
-        lan = luot.get('lan')
-        if isinstance(lan, int) and lan >= TPH_LAN_TOI_DA:
-            goi_y += ' Đã thử %d lượt cho bản này: máy chủ thôi thử tới khi có commit mới.' % TPH_LAN_TOI_DA
-        them(THAP, 'tep-cai-hong', 'Bàn Việc %s đã phát hành, nhưng tệp cài cho máy mới chưa làm lại được%s.' % (_tph_dau(luot), (' (%s)' % ly) if ly else ''), goi_y)
+        them(THAP, 'tep-cai-hong', 'Bàn Việc %s đã phát hành, nhưng tệp cài cho máy mới chưa làm lại được%s.' % (_tph_dau(luot), (' (%s)' % ly) if ly else ''),
+             _tph_goi_y_tep_cai(chu, luot.get('lan')))
     if isinstance(phat, dict):
         kq, dau = phat.get('kq'), _tph_dau(phat)
         if kq == 'phat-do':
@@ -642,9 +647,11 @@ def tu_phat_hanh_can_de_y(tt):
                  'phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang phát hành nên lệnh phát hành '
                  'lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
         elif kq == 'goi-hong':
-            chu, ly = _tph_tep_cai(phat.get('buoc'))
+            # Các lượt làm lại sau đó (tep-cai-hong của cùng bản) chỉ nói qua mục này: lấy trạng thái, lý do, số lượt của lượt mới nhất (P1).
+            moi = isinstance(luot, dict) and luot.get('kq') == 'tep-cai-hong' and luot.get('ma') == phat.get('ma')
+            chu, ly = _tph_tep_cai((luot if moi else phat).get('buoc'))
             them(THAP, kq, 'Đã phát hành Bàn Việc %s cho các máy đang dùng, nhưng tệp cài cho máy mới chưa làm lại được%s.'
-                 % (dau, (' (%s)' % ly) if ly else ''), 'Hiện ' + chu + _TPH_TEP_CAI_LAI)
+                 % (dau, (' (%s)' % ly) if ly else ''), _tph_goi_y_tep_cai(chu, luot.get('lan') if moi else 0))
         elif kq == 'tep-cai-cham-ban':
             them(CAO, kq, 'Bàn Việc %s: phiếu phát hành hay Tram.exe ở Chung\\Claude\\tram đã đổi trong lượt máy chủ làm lại tệp cài cho máy mới, '
                           'lượt chỉ được đọc hai tệp đó.' % dau,

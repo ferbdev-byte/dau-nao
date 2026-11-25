@@ -1161,6 +1161,8 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
             self.assertEqual(cmd[1:], [os.path.join(mc.cap_nhat.REPO, 'cong-cu', 'phat-hanh.py'), '--kho', KHO, '--tu-dong', '--chi-tep-cai'], ten)
             self.assertFalse({'--dat-ngay', '--khong-thu'} & set(cmd), ten)
             self.assertEqual(self.bam_cho_phat(), truoc, ten)                  # phiếu và Tram.exe nguyên byte
+            self.luot()                                                        # sổ đã khớp: khong-can, không gọi, đếm lượt về 0 (N1)
+            self.assertEqual((len(self.goi), self.tt()['luot']['kq']), (n + 1, 'khong-can'), ten)
 
     def test_ma_0_thi_goi_hong_thanh_da_phat_hanh_va_het_can_de_y(self):
         viet(self.tram_py, 'PHIEN_BAN = 65\n')
