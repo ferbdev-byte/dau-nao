@@ -18,3 +18,6 @@ app/ocr-vi/
 # gói tải về của Bàn Việc và mã máy chủ đi kèm: dựng bằng cong-cu/phat-hanh.py, không phải mã nguồn
 app/BanViec-Bao-Long-Scrap.zip
 app/may-chu.txt
+# tệp cài một tệp cho máy mới, sổ của nó, và Syncthing tải về để đóng vào tệp cài (cong-cu/phat-hanh.py): không phải mã nguồn
+app/Cai-Ban-Viec.*
+app/syncthing/

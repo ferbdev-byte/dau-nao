@@ -370,7 +370,7 @@ mới ghi lên Drive. Bản cũ đã cài thì dòng `Duyệt phiên bản scrip
 Từ Bàn Việc bản 63, Trạm (Bàn Việc, tệp `BanViec.exe`) tự chuẩn bị máy: tự tải và cài Google Drive for desktop, mở đăng nhập Google, mở
 trang thư mục bàn, rồi báo "Sẵn sàng làm việc". Nhân sự chỉ làm ba việc:
 
-1. **Tải Trạm** về máy: xin người điều hành thư mục Bàn Việc, chép vào máy, bấm đúp `BanViec.exe` (như `docs/HUONG-DAN-NHAN-VIEN.md`).
+1. **Tải Trạm** về máy: bấm đúp tệp cài `Cai-Ban-Viec.exe` người điều hành gửi (như `docs/HUONG-DAN-NHAN-VIEN.md`).
 2. **Đăng nhập Trạm** bằng mật khẩu tạm người điều hành cấp, rồi đặt mật khẩu mới. Thẻ "Chuẩn bị máy làm việc" hiện ở màn Hôm nay và tự chạy.
 3. **Đăng nhập Google một lần** bằng Gmail của bàn (`bls.<họ và tên>@gmail.com`, thẻ "Tài khoản Google của bàn" ghi sẵn), khi thẻ nhắc. Nhân sự tự gõ mật khẩu Gmail; Trạm không thấy, không giữ mật khẩu hay mã nào.
 
