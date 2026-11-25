@@ -580,6 +580,70 @@ class BangVaBieuDo(unittest.TestCase):
         self.assertEqual(hop_thu.tim_viec(KHO, 'Binh', ma)['hien'][0]['ten'], 'Công nợ tháng 10')
 
 
+from thienkhu import ghi_an_toan as gat  # noqa: E402
+
+
+class SoMayChuGhiAnToan(unittest.TestCase):
+    """Sổ quan trọng của máy chủ trong Nhat-ky (B22 T004): ghi có .bak qua ghi an toàn, bước nạp đọc qua doc_json nên sổ hỏng lấy lại .bak thay vì
+    nạp rỗng rồi ghi đè; quét kho không đếm .bak, .hong-* là hồ sơ."""
+
+    def test_quet_bo_qua_ban_du_phong_va_ban_hong(self):
+        for t in ('so.json.bak', 'lich.json.hong-20261126-010203', 'lich.json.hong-20261126-010203-2', 'x.json.12.3.dang-ghi.tmp'):
+            self.assertTrue(srv.skip_file(t), t)
+        for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf'):
+            self.assertFalse(srv.skip_file(t), t)
+
+    def test_so_hong_nap_lai_tu_bak(self):
+        d = tempfile.mkdtemp(prefix='so-mc-', dir=TMP)
+        cu = (set(srv.QL['da_hoi']), dict(srv.LL['phieu']), dict(srv.CS['phieu']), srv.DOI_MAY['bat'])
+
+        def tra():
+            srv.QL['da_hoi'].clear()
+            srv.QL['da_hoi'].update(cu[0])
+            srv.LL['phieu'].clear()
+            srv.LL['phieu'].update(cu[1])
+            srv.CS['phieu'].clear()
+            srv.CS['phieu'].update(cu[2])
+            srv.DOI_MAY['bat'] = cu[3]
+        self.addCleanup(tra)
+
+        def ql_ghi():
+            with mc.quan_ly.ql_hoi_lock:
+                srv.QL['da_hoi'].add('ma-1')
+                srv.ql_ghi_hoi()
+
+        def ll_ghi():
+            with mc.lay_lai.ll_lock:
+                srv.LL['phieu']['p1'] = time.time()
+                srv.ll_luu()
+
+        def dm_ghi():
+            mc.doi_may.DOI_MAY['bat'] = True
+            gat.ghi_json(srv.DOI_MAY_FILE, {'bat': True}, bak=True, ma_hoa='utf-8')
+
+        ca = [  # (tên đường dẫn trong máy chủ, hàm ghi, xoá trong bộ nhớ, hàm nạp, kiểm sau khi nạp)
+            ('QL_FILE', ql_ghi, lambda: srv.QL['da_hoi'].discard('ma-1'), srv.ql_nap, lambda: 'ma-1' in srv.QL['da_hoi']),
+            ('LL_FILE', ll_ghi, lambda: srv.LL['phieu'].pop('p1', None), srv.ll_nap, lambda: 'p1' in srv.LL['phieu']),
+            ('CS_FILE', lambda: (srv.CS['phieu'].update({'c1': time.time()}), srv.cs_luu()), lambda: srv.CS['phieu'].pop('c1', None), srv.cs_nap,
+             lambda: 'c1' in srv.CS['phieu']),
+            ('DOI_MAY_FILE', dm_ghi, lambda: srv.DOI_MAY.update(bat=False), srv.doi_may_nap, lambda: srv.DOI_MAY['bat'] is True),
+        ]
+        for ten, ghi, xoa, nap, dung in ca:
+            p = os.path.join(d, ten.lower() + '.json')
+            self.addCleanup(dat, ten, getattr(srv, ten))
+            dat(ten, p)
+            ghi()
+            ghi()
+            self.assertTrue(os.path.isfile(p + '.bak'), ten)
+            with open(p, 'wb') as f:
+                f.write(b'{"phieu": {"d')                                       # ghi dở mang tên thật (mất điện trước B22)
+            xoa()
+            nap()
+            self.assertTrue(dung(), ten)
+            self.assertEqual(len([t for t in os.listdir(d) if t.startswith(os.path.basename(p) + '.hong-')]), 1, ten)
+        self.assertEqual([t for t in os.listdir(d) if t.endswith(('.tam', '.tmp'))], [])
+
+
 class DoiMayChu(unittest.TestCase):
     """Đội máy chủ: mỗi vai một Bàn Việc chạy trên máy chủ; chết thì mở lại, tắt đội hay xoá vai thì dừng."""
 

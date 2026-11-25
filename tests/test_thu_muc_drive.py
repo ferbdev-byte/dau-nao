@@ -246,8 +246,9 @@ class ThuMucDriveBanNay(unittest.TestCase):
             if chan[0] and os.path.normcase(os.path.abspath(str(p))) == os.path.normcase(os.path.abspath(self.so_p)):
                 raise PermissionError(13, 'tệp đang bị thay')
             return builtins.open(p, *a, **k)
-        mc.ban.open = mo
-        self.addCleanup(lambda: vars(mc.ban).pop('open', None))
+        from thienkhu import ghi_an_toan as gat      # sổ đọc qua ghi_an_toan.doc_json (B22): chặn mở tệp ở đó
+        gat.open = mo
+        self.addCleanup(lambda: vars(gat).pop('open', None))
         self.assertEqual(self.ghi()['An'].get('thu_muc_drive'), {'ma': MA_AN, 'ten': 'An'})
         chan[0] = True
         self.assertEqual(self.ghi()['An'].get('thu_muc_drive'), {'ma': MA_AN, 'ten': 'An'})     # đang bị thay: giữ lần đọc trước

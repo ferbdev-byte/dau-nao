@@ -296,6 +296,26 @@ class GhiAnToanByte(GhiAnToanCho):
         self.assertRaises(FileExistsError, gat.thay_tam, tam2, dich, khong_de=True)
         self.assertFalse(os.path.exists(tam2))
 
+    def test_thay_tam_tep_chi_doc_va_lien_ket_cung(self):
+        """Bản chép copy2 của tệp chỉ đọc, hay liên kết cứng tới tệp chỉ đọc: vẫn đồng bộ đĩa và thay được, cờ chỉ đọc giữ nguyên."""
+        import stat as st
+        a = self.p('goc.bin')
+        self.viet(a, b'noi dung')
+        os.chmod(a, st.S_IREAD)
+        self.addCleanup(lambda: [os.chmod(x, st.S_IWRITE | st.S_IREAD) for x in (a, self.p('ban.bin'), self.p('lk.bin')) if os.path.exists(x)])
+        tam = gat.ten_tam(self.p('ban.bin'))
+        shutil.copy2(a, tam)
+        gat.thay_tam(tam, self.p('ban.bin'))
+        self.assertFalse(os.stat(self.p('ban.bin')).st_mode & st.S_IWRITE)
+        tam = gat.ten_tam(self.p('lk.bin'))
+        try:
+            os.link(a, tam)
+        except OSError:
+            self.skipTest('ổ này không cho liên kết cứng')
+        gat.thay_tam(tam, self.p('lk.bin'), khong_de=True)
+        self.assertEqual(os.stat(self.p('lk.bin')).st_ino, os.stat(a).st_ino)
+        self.assertFalse(os.stat(a).st_mode & st.S_IWRITE)
+
     def test_chep(self):
         a, b = self.p('a.bin'), self.p('b.bin')
         self.viet(a, b'du lieu')

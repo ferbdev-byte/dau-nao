@@ -42,9 +42,8 @@ def _xuoi(p):
 
 def ll_nap():
     try:
-        with open(LL_FILE, encoding='utf-8') as f:
-            j = json.load(f)
-    except (OSError, ValueError):
+        j, _ = gat.doc_json(LL_FILE)
+    except OSError:
         return
     if isinstance(j, dict):
         with ll_lock:
@@ -64,9 +63,7 @@ def ll_luu():
         del LL['canh'][k]
     try:
         os.makedirs(os.path.dirname(LL_FILE), exist_ok=True)
-        with open(LL_FILE + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(LL, f, ensure_ascii=False)
-        os.replace(LL_FILE + '.tam', LL_FILE)
+        gat.ghi_json(LL_FILE, LL, bak=True, ma_hoa='utf-8', ensure_ascii=False)
     except OSError:
         logerr()
 
@@ -255,9 +252,8 @@ def _ban_cu(ban, r):
 
 def gd_nap():
     try:
-        with open(GD_FILE, encoding='utf-8') as f:
-            j = json.load(f)
-    except (OSError, ValueError):
+        j, _ = gat.doc_json(GD_FILE)
+    except OSError:
         return
     if isinstance(j, dict):
         with gd_lock:
@@ -276,7 +272,7 @@ def gd_luu(now=None):
     for k in [k for k, v in GD['gd'].items() if now - v.get('thay', 0) > GD_GIU and k not in con]:
         del GD['gd'][k]
     try:
-        giao_dich.ghi_json(os.path.dirname(GD_FILE), os.path.basename(GD_FILE), GD)
+        giao_dich.ghi_json(os.path.dirname(GD_FILE), os.path.basename(GD_FILE), GD, bak=True)
     except OSError:
         logerr()
 
