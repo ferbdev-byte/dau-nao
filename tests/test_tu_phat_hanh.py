@@ -126,10 +126,11 @@ class TuPhatHanhQuyTac(unittest.TestCase):
         x = w('bam-lech', 'phat')
         self.assertIn('lệch mã băm, chưa xác minh', x['text'])
         self.assertNotIn('đã phát hành', x['text'])
-        x = w('goi-hong', 'phat')
-        self.assertIn('gói tải về chưa làm lại được', x['text'])
-        self.assertIn('gói cũ', x['goi_y'])                                                         # U6: gói cũ còn dùng được
-        self.assertIn('lần phát hành kế', x['goi_y'])
+        x = w('goi-hong', 'phat')                                                                   # B19: buoc trống thì lời trung tính
+        self.assertIn('tệp cài cho máy mới chưa làm lại được', x['text'])
+        self.assertNotIn('còn nguyên', x['text'] + x['goi_y'])                                      # không biết trạng thái thì không hứa
+        self.assertIn('các lượt tự phát hành sau', x['goi_y'])                                     # I7: máy chủ tự làm lại, không chờ bản kế
+        self.assertNotIn('lần phát hành kế', x['goi_y'])
         self.assertIn('3 lượt', w('dung-hong', lan=3)['goi_y'])                                      # đủ lượt thì nói máy chủ thôi thử
 
     def test_goi_y_cua_bam_lech_noi_cach_sua_chay_duoc(self):
@@ -539,37 +540,6 @@ class PhatHanhTuDong(unittest.TestCase):
                 self.phat_im()
         self.assertEqual([x for x in self.goi if isinstance(x, tuple) and x[0] == 'ngu'], [('ngu', 2), ('ngu', 2)])   # 3 lần, cách 2 giây
         self.assertFalse(os.path.exists(self.phieu))
-
-    def goi_that(self):
-        """Dựng đủ tệp cho goi_tai_ve thật trong REPO tạm, kèm một gói cũ; trả về (đường dẫn gói, mã băm gói cũ)."""
-        R = self.ph.REPO
-        viet(os.path.join(R, 'tram', 'goi', 'HUONG-DAN.txt'), 'Hướng dẫn cài\n')
-        viet(os.path.join(R, 'tram', 'goi', self.ph.TEN_PDF), '%PDF giả')
-        viet(os.path.join(R, 'docs', 'DUNG-HANG-NGAY.md'), 'Dùng hằng ngày')
-        z = os.path.join(R, 'app', 'BanViec-Bao-Long-Scrap.zip')
-        with zipfile.ZipFile(z, 'w') as zf:
-            zf.writestr(self.ph.GOC_ZIP + 'BanViec.exe', 'exe bản 63 cũ')
-        return z, bam_tep(z)
-
-    def test_goi_tam_hong_thi_goi_cu_con_nguyen(self):
-        spec = importlib.util.spec_from_file_location('phat_hanh_goi_thu', os.path.join(GOC, 'cong-cu', 'phat-hanh.py'))
-        ph = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(ph)
-        ph.REPO = self.ph.REPO
-        z, cu = self.goi_that()
-        from unittest import mock
-        with mock.patch.object(zipfile.ZipFile, 'testzip', lambda self: 'BanViec-Bao-Long-Scrap/BanViec.exe'):
-            with self.assertRaises(SystemExit):
-                ph.goi_tai_ve(self.exe)
-        self.assertEqual(bam_tep(z), cu)                                       # U6: gói cũ còn nguyên
-        self.assertFalse(os.path.exists(z + '.tam'))
-        import contextlib
-        with contextlib.redirect_stdout(io.StringIO()):
-            ph.goi_tai_ve(self.exe)                                            # gói tốt thì thay gói cũ như trước
-        with zipfile.ZipFile(z) as zf:
-            self.assertIsNone(zf.testzip())
-            self.assertEqual(hashlib.sha256(zf.read(ph.GOC_ZIP + 'BanViec.exe')).hexdigest(), bam_tep(self.exe))
-        self.assertFalse(os.path.exists(z + '.tam'))
 
 
 TRUONG = {'commit', 'ma', 'dang', 'kq', 'lan', 'luc', 'buoc', 'bai'}   # data-model mục 2: chỉ các trường này lên /api/state
@@ -1237,3 +1207,184 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
             self.assertIn('tệp cài cho máy mới chưa làm lại được', x, buoc)
         for buoc in ('tep-cai:khong', 'tep-cai:chi-zip', 'tep-cai:co', ''):
             self.assertIn('tối đa 3 lượt cho mỗi commit; có commit mới thì máy chủ thử lại', w(buoc), buoc)   # I3
+
+    def test_bam_lech_hay_phat_can_nguoi_xem_thi_khong_vao_nhanh(self):
+        p = os.path.join(self.d, 'Tram.exe')
+        with open(p, 'r+b') as f:                                              # U4: cùng cỡ (ban_phat_hanh đọc được), lệch băm
+            c = f.read(1)
+            f.seek(0)
+            f.write(bytes([c[0] ^ 1]))
+        self.luot()
+        self.assertEqual(self.goi, [])
+        self.assertEqual(self.tt()['luot']['kq'], 'khong-can')
+        self.dat_phieu(64)                                                     # khớp lại; sổ vẫn vắng
+        for kq in ('nguon-lech', 'tep-cai-cham-ban'):
+            self.ph.TPH['phat'] = luot_mau(kq, commit=SHA[:7])
+            self.luot()
+            self.assertEqual(self.goi, [], kq)
+        self.ph.TPH['phat'] = {}
+        self.luot()
+        self.assertEqual(len(self.goi), 1)
+
+    def test_ma_10_ba_luot_thi_thoi(self):
+        self.ma_thoat, self.hanh = 10, (lambda: None)                         # U4: mã 10 của --chi-tep-cai là tep-cai-hong, tính lượt
+        for _ in range(5):
+            self.luot()
+        self.assertEqual(len(self.goi), 3)
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['lan'], l['buoc']), ('tep-cai-hong', 3, 'tep-cai:co; mã thoát 10'))
+        self.assertEqual(self.tt()['phat'], {})
+        w = self.de_y()['tu-phat-hanh-tep-cai-hong']
+        self.assertEqual(w['muc'], mien.THAP)
+        self.assertIn('tệp cài cho máy mới chưa làm lại được (mã thoát 10)', w['text'])
+        self.assertIn('3 lượt', w['goi_y'])
+        self.assertEqual(len(self.tin), 1)                                     # cùng kết quả chỉ báo một lần
+
+    def test_qua_gio_thi_tep_cai_hong(self):
+        self.qua_gio, self.hanh = True, (lambda: None)
+        self.luot()
+        self.assertEqual(self.chay_lenh, [['taskkill', '/F', '/T', '/PID', '4321']])
+        l = self.tt()['luot']
+        self.assertEqual(l['kq'], 'tep-cai-hong')
+        self.assertIn('900', l['buoc'])
+        self.assertTrue(l['buoc'].startswith('tep-cai:'))
+
+    def test_nguon_lech_thi_khong_dat(self):
+        self.hanh = lambda: (self.dat_tep_cai(), self.git_tt.update(head=SHA2))   # U5: mã đổi trong lúc làm
+        self.luot()
+        l = self.tt()['luot']
+        self.assertEqual(l['kq'], 'tep-cai-hong')
+        self.assertIn('đổi trong lúc làm', l['buoc'])
+
+    def test_tien_trinh_con_doi_phieu_thi_cham_ban(self):
+        self.hanh = lambda: (self.dat_tep_cai(), self.dat_phieu(64, exe=b'Tram.exe khac'))   # U2: lượt chỉ được đọc phiếu và Tram.exe
+        self.luot()
+        tt = self.tt()
+        self.assertEqual((tt['luot']['kq'], tt['phat']['kq']), ('tep-cai-cham-ban', 'tep-cai-cham-ban'))
+        w = self.de_y()['tu-phat-hanh-tep-cai-cham-ban']
+        self.assertEqual(w['muc'], mien.CAO)
+        self.assertNotRegex(w['text'] + w['goi_y'], r'[0-9a-f]{64}')
+        self.assertEqual(len(self.tin), 1)
+        os.remove(self.ph.SO_TEP_CAI)
+        self.luot()                                                            # mục CAO cần người xem: không tự làm lại nữa
+        self.assertEqual(len(self.goi), 1)
+        self.assertIn('tu-phat-hanh-tep-cai-cham-ban', self.de_y())
+
+    def test_buoc_cua_goi_hong_theo_tep_co_that(self):
+        self.ma_thoat = 16
+        ca = (('khong', lambda: os.remove(self.ph.TEP_CAI)),
+              ('chi-zip', lambda: viet(self.ph.ZIP_CU, 'zip cũ')),
+              ('co', lambda: viet(self.ph.TEP_CAI, 'tệp cài cũ')))
+        for i, (tt, dat) in enumerate(ca):
+            viet(self.tram_py, 'PHIEN_BAN = %d\n' % (65 + i))
+            self.hanh = lambda b=65 + i: self.dat_phieu(b)
+            dat()
+            self.luot()
+            p = self.tt()['phat']
+            self.assertEqual((p['kq'], p['buoc']), ('goi-hong', 'tep-cai:%s; mã thoát 16' % tt), tt)
+            w = self.de_y()['tu-phat-hanh-goi-hong']
+            self.assertEqual('còn nguyên' in w['goi_y'], tt == 'co', tt)
+            self.assertNotIn('tu-phat-hanh-tep-cai-hong', self.de_y())
+        x = mien.tu_phat_hanh_can_de_y({'phat': luot_mau('goi-hong', buoc='tep-cai:khong; mã thoát 16')})[0]
+        self.assertIn('chưa cài được máy mới', x['goi_y'])
+
+    def test_kiem_hong_o_ca_moi_cua_nhanh_noi_tep_cai(self):
+        os.remove(os.path.join(srv.LOG_DIR, 'cap-nhat-dat.json'))             # chưa có dấu kiểm của commit đang chạy
+        self.kiem_ra = (False, 'bước kiểm thử, mã thoát 1', ['test_x.Lop.test_a'])
+        self.luot()
+        self.assertEqual((self.goi, len(self.kiem)), ([], 1))
+        w = self.de_y()['tu-phat-hanh-kiem-hong']
+        self.assertIn('chưa làm lại được tệp cài cho máy mới', w['text'])
+        self.assertNotIn('chưa tự phát hành được', w['text'])
+        self.kiem_ra = (True, '', [])
+        self.luot()                                                            # kiểm đạt: ghi dấu rồi mới chạy --chi-tep-cai
+        self.assertEqual(len(self.kiem), 2)
+        self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA)
+        self.assertIn('--chi-tep-cai', self.lenh())
+        self.assertEqual(self.tt()['luot']['kq'], 'tep-cai-dat')
+
+    def test_so_qua_4kb_thi_lech(self):
+        self.dat_tep_cai()
+        with open(self.ph.SO_TEP_CAI, encoding='utf-8') as f:
+            so = json.load(f)
+        so['them'] = 'x' * 5000                                                 # đúng dạng nhưng quá 4 KB: không đọc, coi là lệch
+        viet(self.ph.SO_TEP_CAI, json.dumps(so))
+        self.luot()
+        self.assertEqual(len(self.goi), 1)
+
+    def test_repo_app_that_khong_doi(self):
+        """R22: bài và nhánh làm lại chỉ đụng thư mục tạm, không bao giờ REPO\\app thật."""
+        app = os.path.join(mc.cap_nhat.REPO, 'app')
+        for h in (self.ph.TEP_CAI, self.ph.SO_TEP_CAI, self.ph.ZIP_CU):
+            self.assertFalse(os.path.abspath(h).startswith(os.path.abspath(app)), h)
+
+        def chup():
+            if not os.path.isdir(app):
+                return None
+            return sorted((n, os.path.getsize(os.path.join(app, n)), os.path.getmtime(os.path.join(app, n))) for n in os.listdir(app))
+        truoc = chup()
+        self.luot()
+        self.assertIn('--chi-tep-cai', self.lenh())
+        self.assertEqual(chup(), truoc)
+
+
+class TepCaiLamLaiQuyTac(unittest.TestCase):
+    """Quy tắc thuần của nhóm D trong thienkhu/mien.py (data-model.md mục 6, contracts/hang-so.md mục 7, 9, 10)."""
+
+    def test_tep_cai_lech(self):
+        h = 'a' * 64
+        so = {'v': 1, 'ban_viec_sha256': h, 'phien_ban': 67, 'sha256': 'c' * 64, 'co': 10, 'luc': 1.0}
+        self.assertFalse(mien.tep_cai_lech(so, True, 10, h))
+        self.assertTrue(mien.tep_cai_lech(so, False, None, h))                # không có exe
+        for la in (None, [], 'x', {}):
+            self.assertTrue(mien.tep_cai_lech(la, True, 10, h), repr(la))
+        for k, v in (('v', 2), ('v', True), ('v', '1'), ('ban_viec_sha256', 'A' * 64), ('ban_viec_sha256', 'a' * 63), ('ban_viec_sha256', 'b' * 64),
+                     ('ban_viec_sha256', None), ('co', 11), ('co', '10'), ('co', None)):
+            self.assertTrue(mien.tep_cai_lech(dict(so, **{k: v}), True, 10, h), (k, v))
+        self.assertTrue(mien.tep_cai_lech(dict(so, co=True), True, 1, h))      # bool không phải số byte
+        self.assertTrue(mien.tep_cai_lech(so, True, 10, None))                 # phiếu không có mã băm
+
+    def test_ket_qua_tep_cai(self):
+        k = mien.ket_qua_tep_cai
+        self.assertEqual(k(0, False, True, False), 'tep-cai-dat')
+        for a in ((10, False, True, False), (16, False, True, False), (2, False, True, False), (None, False, True, False),
+                  (0, True, True, False), (None, True, True, False), (0, False, False, False)):
+            self.assertEqual(k(*a), 'tep-cai-hong', a)
+        for a in ((0, False, True, True), (16, True, False, True)):
+            self.assertEqual(k(*a), 'tep-cai-cham-ban', a)
+
+    def test_trang_thai_tep_cai(self):
+        t = mien.trang_thai_tep_cai
+        self.assertEqual((t(True, True), t(True, False), t(False, True), t(False, False)), ('co', 'co', 'chi-zip', 'khong'))
+
+    def test_ma_moi_khong_doi_nghia_ma_cu(self):
+        self.assertEqual(mien.TPH_HONG_DA_CHAY[:7], ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac'))
+        self.assertIn('tep-cai-hong', mien.TPH_HONG_DA_CHAY)
+        self.assertEqual(mien.TPH_PHAT[:5], ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech', 'nguon-lech'))
+        self.assertIn('tep-cai-cham-ban', mien.TPH_PHAT)
+        for kq in ('tep-cai-dat', 'tep-cai-hong', 'tep-cai-cham-ban'):
+            self.assertLessEqual(len(kq), 20)                                   # _sach cắt kq ở 20 ký tự
+        w = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('thieu-may-chu', dang=63)})[0]
+        self.assertIn('tệp cài cho máy mới', w['text'])                        # C5
+        self.assertNotIn('gói tải về', w['text'])
+
+    def test_can_de_y_tep_cai_hong(self):
+        l = luot_mau('tep-cai-hong', buoc='tep-cai:co; quá 900 giây')
+        W = mien.tu_phat_hanh_can_de_y({'luot': l, 'phat': {}})
+        self.assertEqual([(w['muc'], w['ma']) for w in W], [(mien.THAP, 'tu-phat-hanh-tep-cai-hong')])
+        self.assertIn('tệp cài cho máy mới chưa làm lại được (quá 900 giây)', W[0]['text'])
+        self.assertIn('còn nguyên và còn dùng được', W[0]['goi_y'])
+        self.assertNotIn('3 lượt cho bản này', W[0]['goi_y'])
+        self.assertIn('3 lượt cho bản này', mien.tu_phat_hanh_can_de_y({'luot': dict(l, lan=3)})[0]['goi_y'])
+        W = mien.tu_phat_hanh_can_de_y({'luot': l, 'phat': luot_mau('goi-hong', buoc='tep-cai:khong; mã thoát 16')})
+        self.assertEqual([w['ma'] for w in W], ['tu-phat-hanh-goi-hong'])      # goi-hong đã nói việc này: không trùng mục
+        x = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('tep-cai-hong', buoc='tep-cai:khong; mã thoát 16')})[0]
+        self.assertNotIn('còn nguyên', x['text'] + x['goi_y'])
+
+    def test_can_de_y_tep_cai_cham_ban_va_kiem_hong(self):
+        W = mien.tu_phat_hanh_can_de_y({'luot': {}, 'phat': luot_mau('tep-cai-cham-ban')})
+        self.assertEqual([w['muc'] for w in W], [mien.CAO])
+        self.assertIn('Chung\\Claude\\tram', W[0]['text'])
+        self.assertIn('python cong-cu/phat-hanh.py', W[0]['goi_y'])
+        self.assertIn('chưa làm lại được tệp cài cho máy mới', mien.tu_phat_hanh_can_de_y({'luot': luot_mau('kiem-hong')})[0]['text'])
+        self.assertIn('chưa tự phát hành được', mien.tu_phat_hanh_can_de_y({'luot': luot_mau('kiem-hong', dang=63)})[0]['text'])
