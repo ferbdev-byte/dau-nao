@@ -568,7 +568,7 @@ class SyncthingKemKhoiDong(SyncthingKemHoSo):
         c, ghi = self.cai_dat(os.path.join(self.T, 'BanViec-tay'), lam=False)
         self.assertIsNone(c)
         self.assertIn('Cai-Ban-Viec.exe', ghi['bao'][0])
-        self.assertNotIn('syncthing.net', ghi['bao'][0])
+        self.assertNotIn('syncthing', ghi['bao'][0].lower())                           # luật 24/11: Syncthing vô hình với nhân sự
 
     def test_c1_ten_co_dau_tep_khoi_dong_khong_hong(self):
         self.ho_so(os.path.join(self.T, 'Nguyễn'))
@@ -778,10 +778,79 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
 
     def test_nen5_dich_bi_khoa_thi_bao_dong_ban_viec(self):
         sk, cm = self.cmt()
+        _viet(os.path.join(sk.GOC_CAI, 'BanViec.exe'), b'ban cu dang chay')                # bản cũ đang chạy: Windows không cho thay
         self.thay_replace('BanViec.exe', PermissionError('đang chạy'))
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 4)
         self.assertIn('đóng bàn việc', may.loi[0].lower())
+
+    def test_v3_nen2_khong_quyen_ghi_khong_bao_ban_viec_dang_chay(self):
+        sk, cm = self.cmt()
+        that = os.makedirs
+
+        def cam(p, *a, **k):
+            if os.path.normcase(p).startswith(os.path.normcase(sk.GOC_CAI)):
+                raise PermissionError('không có quyền ghi')
+            return that(p, *a, **k)
+        self.doi(os, 'makedirs', cam)
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)                                     # thư mục không ghi được
+        self.assertNotIn('đóng bàn việc', may.loi[0].lower())
+        self.assertIn('quyền ghi', may.loi[0])
+        os.makedirs = that
+        cu = os.path.join(sk.GOC_CAI, 'BanViec.exe')
+        _viet(cu, b'ban cu chi doc')
+        os.chmod(cu, 0o444)                                                              # tệp chỉ đọc, không có ai chạy
+        self.addCleanup(os.chmod, cu, 0o666)
+        self.thay_replace('BanViec.exe', PermissionError('không có quyền'))
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertNotIn('đóng bàn việc', may.loi[0].lower())
+
+    def test_v3_nen6_loi_cho_nguoi_doc_khong_nhac_syncthing(self):
+        sk, cm = self.cmt()
+        loi = [v for k, v in vars(cm).items() if k.startswith('LOI_')]
+        self.assertTrue(loi)
+        self.assertFalse([c for c in loi if 'syncthing' in c.lower()])
+
+    def test_v3_ca_bien_tu_xoa_thu_muc_dong_bo_thi_bam_lai_la_cai_lai(self):
+        sk, cm = self.cmt()
+        exe = os.path.join(sk.GOC_CAI, 'BanViec.exe')                                    # máy cài bằng tệp cài, Bàn Việc đang chạy
+        _viet(exe, b'ban dang chay')
+        _viet(os.path.join(sk.GOC_CAI, 'tram.json'), '{"thu_muc": "x"}')
+        truoc = _doc(os.path.join(sk.GOC_CAI, 'tram.json'))
+        may = self.may(sk)
+        may.da_cai = [(exe, [12])]
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertTrue(os.path.isfile(sk.ST_EXE))                                       # spec Edge Cases: cài lại từ chính tệp cài
+        self.assertEqual(_doc(sk.ST_EXE), b'syncthing-gia')
+        self.assertTrue(sk.cau_hinh_dung(os.path.join(sk.ST_HOME, 'config.xml')))
+        self.assertEqual(_doc(os.path.join(sk.GOC_CAI, 'tram.json')), truoc)
+        self.assertEqual([(g[1], g[2]) for g in self.bat_ban_viec(may)], [([os.path.join(sk.CAI_TAM, 'BanViec.exe')], sk.CAI_TAM)])
+        self.assertEqual(may.tat, [])
+        may = self.may(sk)                                                               # N5 vẫn giữ: có Syncthing khác thì không cài
+        may.da_cai, may.dang = [(exe, [12])], [(5, os.path.join(self.T, 'Khac', 'syncthing.exe'))]
+        shutil.rmtree(sk.ST_DIR)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertFalse(os.path.exists(sk.ST_DIR))
+
+    def test_v3_nen1_cau_hinh_sai_nam_lai_thi_bam_lai_dat_lai_r4_khong_im_lang(self):
+        sk, cm = self.cmt()
+        tep = os.path.join(sk.ST_HOME, 'config.xml')
+        _viet(tep, CAU_HINH_GIA)                                                         # lần trước đặt R4 hỏng, xoá cũng hỏng
+        self.thay_replace('config.xml', PermissionError('tệp đang bị giữ'))
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)                                     # không trả 0 im lặng
+        self.assertEqual(len(may.loi), 1)
+        self.assertEqual(_doc(tep), CAU_HINH_GIA.encode('utf-8'))                        # tệp có sẵn không bị xoá
+        may2 = self.may(sk)
+        sk.bat_neu_can(may2)
+        self.assertEqual(may2.goi, [])                                                   # chiều đóng: vẫn không bật
+        may = self.may(sk)                                                               # bấm lại khi không còn gì giữ tệp
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual([g for g in may.goi if g[0] == 'cho'], [])                      # không sinh lại: giữ khoá, thiết bị, thư mục
+        self.assertTrue(sk.cau_hinh_dung(tep))
+        self.assertEqual(ET.parse(tep).getroot().find('gui').findtext('apikey'), 'khoa-gia')
 
     def test_nen6_nhat_ky_tren_giao_dien_khong_ten_syncthing(self):
         import contextlib
