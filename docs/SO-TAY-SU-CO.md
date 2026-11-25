@@ -25,6 +25,7 @@ Không cần làm gì trong phần lớn trường hợp. Máy chủ ghi mọi t
 - dọn tệp tạm cũ của chính nó (trong `_DAU-NAO\.dang-ghi` và tên tạm cũ trong `Nhat-ky`);
 - kiểm các sổ quan trọng trong `Nhat-ky`; sổ nào hỏng (không đọc được, rỗng) thì giữ một bản chép `<sổ>.hong-<giờ>` để xem và lấy lại bản dự phòng `<sổ>.bak`;
 - báo một lần: một dòng trong nhật ký sự kiện, một tin Telegram (nếu đã nối), mục Cần để ý và dòng "Lần khởi động gần nhất: tắt không sạch lúc …, đã tự phục hồi" trên thẻ Máy chủ. Chi tiết nằm trong `_DAU-NAO\Nhat-ky\phuc-hoi.json`.
+- sổ hỏng lúc máy chủ đang chạy (không phải lúc khởi động) cũng lên mục Cần để ý trong 24 giờ kể từ lần báo đó, kể cả khi máy chủ đã chạy nhiều ngày; thẻ Máy chủ ghi "Lúc đang chạy: …".
 
 Cần xem khi mục Cần để ý ở mức cao:
 
