@@ -449,9 +449,10 @@ class CaiMotTep(SyncthingKemHoSo):
         _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-tu-cai')
         _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe.moi'), b'do')
         _viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{}')
+        g = self.goi()
         truoc = _anh(self.T)
         may = self.may(sk)
-        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertEqual(cm.cai(may, g), 4)
         self.assertEqual((_anh(self.T), may.goi, len(may.loi)), (truoc, [], 1))
 
     def test_don_cai_tam_chi_hai_tep(self):
@@ -603,7 +604,7 @@ class SyncthingKemKhoiDong(SyncthingKemHoSo):
         self.addCleanup(tra)
         kd.GOC = self.T
         sys.argv[:] = ['BanViec.exe', '--nen']
-        sk.bat_neu_can = lambda *a, **k: goi.append('bat')
+        sk.bat_neu_can = lambda *a, **k: goi.append('bat') or 'chua-cai'
         kd.tiep_quan = lambda nen=False: False
         kd.giao_dien.dang_chay = lambda cong: True
         self.assertEqual((kd.main(), goi), (0, []))                                    # đang trực rồi: không bật gì

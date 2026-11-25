@@ -34,6 +34,7 @@ import hop_gui
 import lo_drive
 import suc_khoe
 import ngoai
+import syncthing_kem
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
@@ -119,6 +120,8 @@ def st_tep():
         p = os.path.join(e(goc), *(phan + ('config.xml',))) if e(goc) else ''
         if p and p not in ra:
             ra.append(p)
+    if syncthing_kem.cau_hinh_kem() not in ra:     # Syncthing đi kèm của máy cài bằng tệp cài: xét sau cùng, máy cài tay chạy như cũ
+        ra.append(syncthing_kem.cau_hinh_kem())
     return ra
 
 
@@ -372,9 +375,12 @@ def ma_may_chu():
 
 
 def st_may_nay(duong, body=None, method=None):
-    """Gọi Syncthing đang chạy trên máy này. Khoá lấy từ file cấu hình của chính nó, không in ra đâu."""
+    """Gọi Syncthing đang chạy trên máy này. Khoá lấy từ file cấu hình của chính nó, không in ra đâu.
+    Bản ở một cấu hình không nối được (đã tắt) thì thử cấu hình kế; bản đã trả lời mà báo lỗi (HTTPError) thì ném ngay, không gửi sang bản khác."""
     import ssl
+    import urllib.error
     import urllib.request
+    loi = None
     for tep in st_tep():
         try:
             gui = ET.parse(tep).getroot().find('gui')
@@ -386,10 +392,17 @@ def st_may_nay(duong, body=None, method=None):
                                    headers={'X-API-Key': gui.findtext('apikey') or '', 'Content-Type': 'application/json'},
                                    method=method or ('POST' if body is not None else 'GET'))
         ctx = ssl._create_unverified_context() if goc_url.startswith('https') else None
-        with urllib.request.urlopen(q, timeout=8, context=ctx) as r:
+        try:
+            r = urllib.request.urlopen(q, timeout=8, context=ctx)
+        except urllib.error.HTTPError:
+            raise
+        except OSError as e:          # URLError (không nối được) cũng là OSError
+            loi = e
+            continue
+        with r:
             t = r.read().decode('utf-8')
         return json.loads(t) if t.strip() else None
-    raise OSError('Máy này chưa có Syncthing.')
+    raise loi or OSError('Máy này chưa có Syncthing.')
 
 
 _ST_MA = {}
@@ -561,10 +574,12 @@ def nhan_tu_may_chu():
 
 
 def cai_tu_chay():
+    # gốc cố định nằm trong hồ sơ người dùng (tên có thể có dấu): ghi biến %LOCALAPPDATA% để tệp vẫn thuần ascii, cmd tự mở rộng
+    goc, exe = (r'%LOCALAPPDATA%\BanViec', '%LOCALAPPDATA%\\BanViec\\' + TEN_EXE) if syncthing_kem.la_goc_cai(GOC) else (GOC, os.path.join(GOC, TEN_EXE))
     try:
         os.makedirs(os.path.dirname(KHOI_DONG), exist_ok=True)
         with open(KHOI_DONG, 'w', encoding='ascii', errors='replace') as f:
-            f.write('@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (GOC, os.path.join(GOC, TEN_EXE)))
+            f.write('@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (goc, exe))
         return True
     except OSError:
         return False
@@ -588,19 +603,21 @@ def cai_dat():
             lam, chung = thu_muc_syncthing()
             tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
         else:
-            bao('Không tìm thấy thư mục nào đang đồng bộ bằng Syncthing.\n\nNếu máy đã cài Syncthing, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, cài Syncthing từ syncthing.net rồi bấm đúp BanViec.exe lại.')
+            bao('Không tìm thấy thư mục nào đang đồng bộ bằng Syncthing.\n\nNếu máy đã cài Syncthing, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.')
             tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
     if not tm or not os.path.isdir(tm):
         return None
     c = {'thu_muc': tm, 'chung': chung or chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
-    c['tu_chay'] = hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.') and cai_tu_chay()
+    co_dinh = syncthing_kem.la_goc_cai(GOC)      # cài bằng tệp cài: tự chạy khi bật máy, không hỏi
+    c['tu_chay'] = (co_dinh or hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.')) and cai_tu_chay()
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
             json.dump(c, f, ensure_ascii=False, indent=1)
     except OSError:
         pass
-    bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. Bấm đúp BanViec.exe để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
-        tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else ''))
+    bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
+        tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else '',
+        'Bấm đúp lối tắt Bàn Việc trên Desktop' if co_dinh else 'Bấm đúp BanViec.exe'))
     return c
 
 
@@ -668,8 +685,9 @@ def ban_da_cai():
     try:
         with open(KHOI_DONG, encoding='ascii', errors='replace') as f:
             m = re.search(r'start "[^"]*" "([^"]+)"', f.read(2000))
-        if m and os.path.normcase(os.path.normpath(m.group(1))) != toi:
-            ra.setdefault(os.path.normpath(m.group(1)), [])
+        p = os.path.normpath(os.path.expandvars(m.group(1))) if m else ''      # máy cài bằng tệp cài ghi %LOCALAPPDATA%
+        if p and os.path.normcase(p) != toi:
+            ra.setdefault(p, [])
     except OSError:
         pass
     return [(p, pid) for p, pid in ra.items() if os.path.isfile(p) and os.path.isfile(os.path.join(os.path.dirname(p), 'tram.json'))]
@@ -873,6 +891,12 @@ def main():
             if not nen:
                 giao_dien.mo_cua_so(cong)
             return 0
+    try:                                # máy cài bằng tệp cài: bật Syncthing đi kèm nếu nó chưa chạy (lần bật máy, hay mở lại Bàn Việc)
+        kq = syncthing_kem.bat_neu_can()
+        if kq != 'chua-cai':
+            print('Syncthing đi kèm: %s' % kq)
+    except Exception as e:
+        print('Chưa bật được Syncthing đi kèm: %s' % type(e).__name__)
     c = doc_cau_hinh()
     vua_cai = not c
     c = c or cai_dat()
