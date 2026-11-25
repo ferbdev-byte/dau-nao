@@ -19,13 +19,24 @@ from thienkhu import tai_lieu
 from thienkhu.phong.drive import ma_hoa_ten
 
 
-def trong_tam(x):
-    """Đúng khi x nằm dưới thư mục tạm, so theo thành phần đường dẫn: thư mục cạnh có tên bắt đầu giống, hay .../tam/../ngoai, đều trượt."""
+def duoi(cha, x):
+    """Đúng khi x nằm dưới (hay chính là) thư mục cha, so theo thành phần đường dẫn sau realpath: thư mục cạnh có tên bắt đầu giống,
+    hay .../cha/../ngoai, đều trượt."""
     try:
-        t = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
+        t = os.path.normcase(os.path.realpath(os.path.abspath(cha)))
         return os.path.commonpath([t, os.path.normcase(os.path.realpath(os.path.abspath(x)))]) == t
     except (TypeError, ValueError, OSError):        # khác ổ đĩa, đường dẫn hỏng: coi là ngoài
         return False
+
+
+def trong_tam(x):
+    """Đúng khi x nằm dưới thư mục tạm của hệ điều hành."""
+    return duoi(tempfile.gettempdir(), x)
+
+
+def lien_ket(p):
+    """Symlink hay thư mục nối (junction, Windows): cửa không đi theo, như rclone không có -L."""
+    return os.path.islink(p) or getattr(os.path, 'isjunction', lambda _p: False)(p)
 
 
 def ten_xa(ten):
@@ -93,31 +104,37 @@ class DriveGia:
             ma_tep = self.ma.ma
         self.ma_tep, self.ma_thu = ma_tep, ma_thu
 
+    def _la_lenh(self, lenh, ten):
+        """Đúng khi lệnh không phải `rclone <ten> <remote>:…`: lệnh lạ, ghi vào cua.la."""
+        if lenh[1:2] == [ten] and len(lenh) > 2 and str(lenh[2]).startswith(self.remote + ':'):
+            return False
+        self.la.append(lenh[1] if len(lenh) > 1 else '')
+        return True
+
     def _nguon(self, lenh):
         """(gốc hiệu lực, thư mục nguồn) của một lệnh, hay None khi một trong hai ra ngoài thư mục tạm."""
         goc = (self.goc_cua(lenh) if self.goc_cua else None) or self.goc
-        nguon = os.path.join(goc, lenh[2].split(':', 1)[-1])
+        nguon = os.path.join(goc, lenh[2].split(':', 1)[1])
         return (goc, nguon) if trong_tam(goc) and trong_tam(nguon) else None
 
     @staticmethod
     def _tep(lenh, nguon):
-        """(file trên đĩa, đường dẫn tính từ nguồn) của mọi file qua lọc --filter và --exclude (tai_lieu.CHAY, như --ignore-case)."""
-        for d, _c, tep in os.walk(nguon):
+        """(file trên đĩa, đường dẫn tính từ nguồn) của mọi file qua lọc --filter và --exclude (tai_lieu.CHAY, như --ignore-case); bỏ liên kết."""
+        for d, con, tep in os.walk(nguon):
+            con[:] = [c for c in con if not lien_ket(os.path.join(d, c))]     # os.walk đi theo junction: tự bỏ
             for f in tep:
                 rel = os.path.relpath(os.path.join(d, f), nguon)
-                if qua_loc(lenh, rel) and not ('--exclude' in lenh and tai_lieu.CHAY.search(f)):
+                if not lien_ket(os.path.join(d, f)) and qua_loc(lenh, rel) and not ('--exclude' in lenh and tai_lieu.CHAY.search(f)):
                     yield os.path.join(d, f), rel
-
-    def _la(self, lenh):
-        self.la.append(lenh[1] if len(lenh) > 1 else '')
 
     def chay(self, lenh, het_gio=None):
         """rclone copy --backup-dir: chép file mới và file đã đổi (giữ giờ sửa), bản bị thay chuyển vào --backup-dir, không xoá gì ở đích."""
-        if lenh[1:2] != ['copy']:
-            self._la(lenh)
+        if self._la_lenh(lenh, 'copy'):
             return 1
         ng, dich, cu, ds = self._nguon(lenh), lenh[3], _co(lenh, '--backup-dir'), _co(lenh, '--files-from-raw')
         if ng is None or not trong_tam(dich) or not all(trong_tam(x) for x in (cu, ds) if x is not None):
+            return 2
+        if any(duoi(g, x) for g in (ng[0], self.goc) for x in (dich, cu) if x is not None):      # Drive giả chỉ được đọc
             return 2
         nguon = ng[1]
         if not os.path.isdir(nguon):
@@ -142,8 +159,10 @@ class DriveGia:
 
     def chay_ra(self, lenh, het_gio=None):
         """rclone lsjson: --dirs-only thì thư mục con ngay dưới kèm mã thư mục; không thì mọi file (đệ quy) qua lọc, kèm mã file."""
-        if lenh[1:2] != ['lsjson'] or '--max-depth' in lenh:
-            self._la(lenh)
+        if self._la_lenh(lenh, 'lsjson'):
+            return 1, b''
+        if '--max-depth' in lenh:
+            self.la.append(lenh[1])
             return 1, b''
         ng = self._nguon(lenh)
         if ng is None:
@@ -154,7 +173,8 @@ class DriveGia:
         if '--dirs-only' in lenh:
             ma_thu = self.ma_thu or (lambda p: 'D' + hashlib.sha1(os.path.relpath(p, goc).replace(os.sep, '/').encode('utf-8')).hexdigest()[:32])
             ds = [{'Path': n, 'Name': n, 'Size': -1, 'IsDir': True, 'ID': ma_thu(os.path.join(nguon, n))}
-                  for n in sorted(os.listdir(nguon)) if os.path.isdir(os.path.join(nguon, n)) and qua_loc(lenh, n)]
+                  for n in sorted(os.listdir(nguon))
+                  if os.path.isdir(os.path.join(nguon, n)) and not lien_ket(os.path.join(nguon, n)) and qua_loc(lenh, n)]
         else:
             ds = [{'Path': ten_xa(rel.replace(os.sep, '/')), 'Name': ten_xa(os.path.basename(p)), 'Size': -1, 'IsDir': False,
                    'ID': self.ma_tep(os.path.relpath(p, goc).replace(os.sep, '/'))} for p, rel in self._tep(lenh, nguon)]
