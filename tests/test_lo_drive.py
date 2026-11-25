@@ -2037,6 +2037,44 @@ class LoDriveLoiTatLap(_NenLoDrive):
         self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
         self.assertEqual(self.doc(), lam)
 
+    def test_ca_38_che_do_guong_desktop_canh_my_drive_van_co_loi_tat(self):
+        """Điều phối B20 (R-B20-2 mục 4 bản sửa): gốc là thư mục (chế độ gương: thư mục người dùng có My Drive) thì vùng Drive chỉ là các
+        thư mục con biết của Drive; Desktop nằm cạnh My Drive vẫn được tạo và gỡ lối tắt như bản trước (không đổi thói quen hằng ngày)."""
+        nguoi = os.path.join(self.goc, 'NguoiDung')
+        md = os.path.join(nguoi, 'My Drive')
+        for n in NGAN3:
+            os.makedirs(os.path.join(md, 'Cuong', n))
+        self.dt = self.may.dt = os.path.join(nguoi, 'Desktop')
+        os.makedirs(self.dt)
+        self.p = os.path.join(self.dt, lo_drive.LOI_TAT)
+        self.may.goc = [nguoi]
+        lam = os.path.join(md, 'Cuong', '1_DangLam')
+
+        def chup_md():
+            return sorted((os.path.relpath(os.path.join(g, x), md), os.stat(os.path.join(g, x)).st_mtime_ns)
+                          for g, ds, fs in os.walk(md) for x in ds + fs)
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual((self.tt()['buoc'], self.doc()), ('san-sang', lam))       # tạo lối tắt Desktop như bản trước
+        self.lap('1_DangLam', ban=os.path.join(md, 'Cuong'))
+        truoc = chup_md()
+        self.ld.kiem()
+        self.assertEqual(self.tt()['buoc'], 'loi-tat-lap')
+        self.assertFalse(os.path.exists(self.p))                                   # gỡ được: Desktop ngoài vùng Drive
+        self.assertEqual(chup_md(), truoc)
+        for con in ('Shared drives', 'Other computers'):                          # Desktop dưới thư mục con khác của Drive: trong vùng
+            with self.subTest(con=con):
+                d = os.path.join(nguoi, con, 'X', 'Desktop')
+                os.makedirs(d)
+                self.assertTrue(lo_drive._trong_drive(d, [nguoi]))
+
+    def test_ca_38_goc_o_thi_ca_o_la_vung_drive(self):
+        """Gốc là gốc ổ (G:\\) có My Drive: cả ổ là vùng Drive (giả My Drive ở gốc ổ chứa thư mục tạm bằng hàm đọc loại mục giả)."""
+        o = os.path.splitdrive(os.path.abspath(self.goc))[0] + os.sep
+        that = lo_drive._loai
+        with mock.patch.object(lo_drive, '_loai', lambda p: 'thu-muc' if p == os.path.join(o, 'My Drive') else that(p)):
+            self.assertTrue(lo_drive._trong_drive(self.dt, [o]))
+        self.assertFalse(lo_drive._trong_drive(self.dt, [self.o]))               # gốc thư mục: Desktop ngoài các thư mục con của Drive
+
     def test_ca_39_goc_o_loi_hay_rong_thi_khong_tao_khong_go(self):
         """R-B20-2 mục 2: không lấy được danh sách gốc khi xác định vùng Drive là chưa xác nhận: không tạo, không gỡ."""
         that = self.may.goc_o
