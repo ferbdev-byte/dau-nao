@@ -1022,7 +1022,7 @@ class TaiLieuDrive(Phong):
                 so = self._doc_so()
                 x = self._doc_ma().get(ma)
                 ng = next((n for n in so['nguon'] if x and self._trong(n, x)), None)
-                giu = rel and ng and ma in so['giu_ma'].get(self._pv(ng), ())
+                giu = ng and ma in so['giu_ma'].get(self._pv(ng), ())        # theo bảng lúc đã giữ khoá, không theo rel lúc dán (tệp có thể chưa có)
                 if giu and self._con_ban(ma, x):
                     pass                # mã đang giữ (lượt trước Drive không liệt kê nó), tệp còn đúng bản cuối của sổ: giao bản ở kho, sổ giữ nguyên dấu "mất"
                 elif giu:
