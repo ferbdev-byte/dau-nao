@@ -106,8 +106,7 @@ class GiuTam:
         except OSError:
             return None
         finally:
-            if os.path.exists(tam):
-                os.remove(tam)
+            gat.xoa_tam(tam)                   # đã thay thì không còn; bản trùng hay chép hỏng thì bỏ, xoá không được để don_tam dọn
 
     def _con_cho(self):
         try:
@@ -232,8 +231,7 @@ class GiuTam:
             try:
                 shutil.copyfile(self._ban(sha), tam)
             except OSError:
-                if os.path.lexists(tam):
-                    os.remove(tam)                     # file chép dở do chính Bàn Việc vừa tạo
+                gat.xoa_tam(tam)                       # file chép dở do chính Bàn Việc vừa tạo
                 raise
             try:
                 gat.thay_tam(tam, p, khong_de=True)    # chỉ tạo file mới: chỗ đã có file thì sang tên kế tiếp, không bao giờ đè

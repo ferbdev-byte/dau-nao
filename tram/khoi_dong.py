@@ -719,8 +719,7 @@ def tiep_quan(nen=False):
                     gat.thay_tam(tam, dich)
                     break
                 except OSError:
-                    if os.path.lexists(tam):       # chép hỏng giữa chừng: không để mỗi lần thử một bản exe
-                        os.remove(tam)
+                    gat.xoa_tam(tam)               # chép hỏng giữa chừng: không để mỗi lần thử một bản exe; xoá không được cũng thử tiếp
                     time.sleep(0.5)
             else:
                 return False
@@ -845,11 +844,14 @@ def _con(d):
 
 def thu_muc_vao_ca(thu_muc, kho):
     """Các thư mục Bàn Việc tự ghi tệp (FR-024): thư mục cài, hộp thư và các ngăn của nó (kể cả dang-lam\\<tác nhân> nơi tra() ghi kết quả,
-    giai-trinh\\<tháng>), Gửi lên máy chủ, kho giữ tạm. Không lấy thư mục con nào của tài liệu nhân viên."""
+    giai-trinh\\<tháng>), Ke-toan\\<ngày>, Gửi lên máy chủ, kho giữ tạm. Không lấy thư mục con nào của tài liệu nhân viên."""
     hop = os.path.join(thu_muc, tram.HOP_THU)
-    ds = [GOC, drive_ban._goc(), os.path.join(drive_ban._goc(), 'tam'), thu_muc, hop, os.path.join(thu_muc, giao_dien.GUI_LEN), hop_gui.mac_dinh()] + _con(hop)
+    ds = [GOC, drive_ban._goc(), os.path.join(drive_ban._goc(), 'tam'), thu_muc, hop, os.path.join(thu_muc, giao_dien.GUI_LEN), hop_gui.mac_dinh(),
+          os.path.dirname(KHOI_DONG)] + _con(hop)
     for ngan in ('dang-lam', 'giai-trinh'):
         ds += _con(os.path.join(hop, ngan))
+    kt = os.path.join(thu_muc, giao_dien.ke_toan.THU_MUC)         # sổ sách kế toán: luu_gui và lay_so ghi tạm trong Ke-toan\<ngày>
+    ds += [kt] + _con(kt)
     if kho:
         ds += [kho, os.path.join(os.path.dirname(os.path.dirname(kho)), 'ngoai'), os.path.join(os.path.dirname(os.path.dirname(kho)), 'hop-gui')]
     return ds

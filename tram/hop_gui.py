@@ -103,7 +103,7 @@ def chep_vao(hop, ds):
                 try:
                     shutil.copytree(p, tam, ignore=shutil.ignore_patterns('~$*', '*.lnk', '*.url', '*.tmp', 'desktop.ini', 'Thumbs.db'))
                 except BaseException:
-                    shutil.rmtree(tam, ignore_errors=True)
+                    gat.xoa_tam(tam)                             # cả bản chép chỉ đọc: rmtree không xoá được, don_tam không xoá thư mục
                     raise
                 gat.thay_tam(tam, dich, khong_de=True)
                 n += sum(len(fs) for _t, _d, fs in os.walk(dich))
@@ -278,8 +278,7 @@ class HopGui:
                             sha, size = sha256_tep(tam), os.path.getsize(tam)
                             gat.thay_tam(tam, dich)
                         finally:
-                            if os.path.lexists(tam):
-                                os.remove(tam)
+                            gat.xoa_tam(tam)
                         ma = self._dang_ky(r, sha, size, now, now)
                     else:                          # y hệt bản đã gửi: dùng giao dịch của bản đó (gửi trước bản 59 thì lập mới)
                         ma = self._gd_cua(r) or self._dang_ky(r, sha256_tep(dich), os.path.getsize(dich), now, now)

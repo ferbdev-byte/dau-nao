@@ -328,7 +328,7 @@ def trang_thai():
     try:
         for f in os.listdir(os.path.join(S['thu_muc'], GUI_LEN)):
             p = os.path.join(S['thu_muc'], GUI_LEN, f)
-            if os.path.isfile(p) and not f.startswith('.'):
+            if os.path.isfile(p) and not f.startswith('.') and not gat.MAU_TAM.match(f):     # tệp tạm của luu_gui đang ghi hay sót
                 gui.append({'ten': f, 'kb': max(1, os.path.getsize(p) // 1024), 'luc': os.path.getmtime(p)})
     except OSError:
         pass
@@ -835,11 +835,10 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
                 f.write(b)
                 con -= len(b)
     except BaseException:
-        if os.path.lexists(tam):
-            os.remove(tam)
+        gat.xoa_tam(tam)
         raise
     if con:
-        os.remove(tam)
+        gat.xoa_tam(tam)
         raise ValueError('File gửi dở chừng, thử lại.')
     goc, duoi = os.path.splitext(ten)
     with _TEN_KHOA:
