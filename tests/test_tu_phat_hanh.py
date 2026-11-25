@@ -644,12 +644,14 @@ class _Vong:
         if self.so_theo_phieu:
             self.dat_tep_cai()
 
-    def dat_tep_cai(self, sha=None, co=None, v=1):
-        """Tệp cài giả và sổ của nó (contracts/hang-so.md mục 7) ở app tạm; sha mặc định khớp phiếu đang đặt, co mặc định đúng cỡ tệp."""
+    def dat_tep_cai(self, sha=None, co=None, v=1, sha_tep=None):
+        """Tệp cài giả và sổ của nó (contracts/hang-so.md mục 7) ở app tạm; sha mặc định khớp phiếu đang đặt, co mặc định đúng cỡ tệp,
+        sha_tep (khoá sha256 của sổ) mặc định đúng mã băm tệp cài giả: bài cố ý ghi sai thì truyền vào."""
         viet(self.ph.TEP_CAI, 'tệp cài giả')
         with open(os.path.join(self.d, 'phien-ban.json'), encoding='utf-8') as f:
             phieu = json.load(f)
-        viet(self.ph.SO_TEP_CAI, json.dumps({'v': v, 'ban_viec_sha256': sha or phieu['sha256'], 'phien_ban': phieu['phien_ban'], 'sha256': 'c' * 64,
+        viet(self.ph.SO_TEP_CAI, json.dumps({'v': v, 'ban_viec_sha256': sha or phieu['sha256'], 'phien_ban': phieu['phien_ban'],
+                                             'sha256': sha_tep or bam_tep(self.ph.TEP_CAI),
                                              'co': os.path.getsize(self.ph.TEP_CAI) if co is None else co, 'luc': time.time()}))
 
     def bam_cho_phat(self):
@@ -1519,22 +1521,182 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
         self.khong_hua()
         self.assertIn('mã băm', self.de_y()['tu-phat-hanh-goi-hong']['goi_y'])
 
+    # ----- bản 5 (đề bài 19c C1, Codex mục 1): tệp cài khớp theo mã băm sổ, không theo cỡ -----
+    def mo_tep_cai(self, loi=False):
+        """Bọc open của phat_hanh: ghi lại mỗi lần mở TEP_CAI (mỗi lần băm tệp cài mở nó một lần); loi: giả lỗi đọc (tệp bị khoá).
+        Trả về danh sách lần mở để bài đếm."""
+        import builtins
+        lan = []
+
+        def mo(p, *a, **k):
+            if isinstance(p, str) and os.path.abspath(p) == os.path.abspath(self.ph.TEP_CAI):
+                lan.append(p)
+                if loi:
+                    raise PermissionError(13, 'giả tệp bị khoá', p)
+            return builtins.open(p, *a, **k)
+        self.ph.open = mo
+        self.addCleanup(lambda: self.ph.__dict__.pop('open', None))
+        return lan
+
+    def lam_hong_cung_co(self, cach):
+        """Đổi nội dung tệp cài mà giữ nguyên cỡ: 'zero' toàn byte 0, 'mot-byte' đổi byte cuối."""
+        with open(self.ph.TEP_CAI, 'rb') as f:
+            b = f.read()
+        b = bytes(len(b)) if cach == 'zero' else b[:-1] + bytes([b[-1] ^ 1])
+        with open(self.ph.TEP_CAI, 'wb') as f:
+            f.write(b)
+        with open(self.ph.SO_TEP_CAI, encoding='utf-8') as f:
+            self.assertEqual(os.path.getsize(self.ph.TEP_CAI), json.load(f)['co'])
+
+    def phieu_dang(self):
+        return self.ph._phieu()[1]
+
+    def test_cung_co_khac_noi_dung_thi_lam_lai(self):
+        """Điều a (máy chủ): tệp cài cùng cỡ với sổ mà khác nội dung là lệch: lượt gọi --chi-tep-cai đúng một lần, rồi đạt."""
+        for cach in ('zero', 'mot-byte'):
+            self.dat_tep_cai()
+            self.lam_hong_cung_co(cach)
+            n = len(self.goi)
+            self.luot()
+            self.assertEqual(len(self.goi), n + 1, cach)
+            self.assertIn('--chi-tep-cai', self.lenh(), cach)
+            self.assertEqual(self.tt()['luot']['kq'], 'tep-cai-dat', cach)    # tiến trình con giả đặt lại tệp đúng mã băm sổ
+            self.luot()
+            self.assertEqual((len(self.goi), self.tt()['luot']['kq']), (n + 1, 'khong-can'), cach)
+
+    def test_goi_hong_khong_tu_het_khi_tep_cai_cung_co_khac_noi_dung(self):
+        """Điều a: phat goi-hong cùng bản, tệp cài cùng cỡ mà hỏng nội dung: mục goi-hong không tự hết (phat_hanh.py:329-331 trên f8cb39c)."""
+        self.goi_hong_65()
+        self.dat_tep_cai()
+        self.lam_hong_cung_co('zero')
+        self.ma_thoat, self.hanh = 0, (lambda: None)                          # tiến trình con không sửa được gì
+        self.luot()
+        self.assertEqual(self.tt()['phat']['kq'], 'goi-hong')
+        self.assertIn('tu-phat-hanh-goi-hong', self.de_y())
+        self.assertEqual(len(self.goi), 2)                                    # nhánh làm lại đã chạy
+        self.assertIn('--chi-tep-cai', self.lenh())
+
+    def test_so_thieu_hay_sai_dang_sha256_thi_lech(self):
+        """Điều b (máy chủ): sổ không có sha256 đúng 64 hex thường là lệch, kể cả khi tệp cài đúng cỡ."""
+        ph = self.phieu_dang()
+        for ten, sua in (('vắng', lambda so: so.pop('sha256')), ('chữ hoa', lambda so: so.update(sha256=so['sha256'].upper())),
+                         ('63 ký tự', lambda so: so.update(sha256=so['sha256'][:63]))):
+            self.dat_tep_cai()
+            with open(self.ph.SO_TEP_CAI, encoding='utf-8') as f:
+                so = json.load(f)
+            sua(so)
+            viet(self.ph.SO_TEP_CAI, json.dumps(so))
+            self.assertTrue(self.ph._tep_cai_lech(ph), ten)
+        self.luot()                                                           # ca cuối: lượt đi nhánh làm lại
+        self.assertEqual(len(self.goi), 1)
+        self.assertIn('--chi-tep-cai', self.lenh())
+
+    def test_khong_bam_duoc_tep_cai_thi_lech(self):
+        """Điều c (máy chủ): tệp cài đúng sổ nhưng không đọc được (giả lỗi đọc ở hàm băm của phat_hanh) là lệch, không coi là khớp."""
+        self.dat_tep_cai()
+        lan = self.mo_tep_cai(loi=True)
+        self.assertTrue(self.ph._tep_cai_lech(self.phieu_dang()))
+        self.assertEqual(len(lan), 1)
+        self.luot()
+        self.assertEqual(len(self.goi), 1)
+        self.assertIn('--chi-tep-cai', self.lenh())
+        self.assertEqual(self.tt()['luot']['kq'], 'tep-cai-hong')             # sau lượt vẫn không xác minh được: không đạt
+
+    def test_ly_do_re_thi_khong_bam_tep_cai(self):
+        """Điều e (máy chủ): lý do rẻ thì không mở tệp cài để băm; tệp cài khớp thì băm đúng một lần mỗi lần xét (điều d)."""
+        ph = self.phieu_dang()
+        lan = self.mo_tep_cai()
+        for ten, dat in (('sổ vắng', lambda: None),
+                         ('tệp cài vắng', lambda: (self.dat_tep_cai(), os.remove(self.ph.TEP_CAI))),
+                         ('sổ hỏng', lambda: (self.dat_tep_cai(), viet(self.ph.SO_TEP_CAI, '{hỏng'))),
+                         ('sổ khác phiếu', lambda: self.dat_tep_cai(sha='d' * 64)),
+                         ('khác cỡ', lambda: self.dat_tep_cai(co=1)),
+                         ('v sai', lambda: self.dat_tep_cai(v=2))):
+            for p in (self.ph.SO_TEP_CAI, self.ph.TEP_CAI):
+                if os.path.exists(p):
+                    os.remove(p)
+            dat()
+            self.assertTrue(self.ph._tep_cai_lech(ph), ten)
+            self.assertEqual(lan, [], ten)
+        self.dat_tep_cai()
+        self.assertFalse(self.ph._tep_cai_lech(ph))
+        self.assertEqual(len(lan), 1)
+
+    def test_lam_lai_dat_tep_cai_sai_ma_bam_so_thi_khong_dat(self):
+        """Điều f: lượt làm lại mà tiến trình con đặt tệp cài không đúng mã băm sổ thì không ra tep-cai-dat (xét lại sau lượt cùng luật)."""
+        self.hanh = lambda: self.dat_tep_cai(sha_tep='e' * 64)
+        self.luot()
+        self.assertEqual(len(self.goi), 1)
+        l = self.tt()['luot']
+        self.assertEqual(l['kq'], 'tep-cai-hong')
+        self.assertIn('vẫn lệch', l['buoc'])
+
 
 class TepCaiLamLaiQuyTac(unittest.TestCase):
     """Quy tắc thuần của nhóm D trong thienkhu/mien.py (data-model.md mục 6, contracts/hang-so.md mục 7, 9, 10)."""
 
+    H, C = 'a' * 64, 'c' * 64
+    SO = {'v': 1, 'ban_viec_sha256': 'a' * 64, 'phien_ban': 67, 'sha256': 'c' * 64, 'co': 10, 'luc': 1.0}
+
+    class Bam:
+        """bam_that giả: trả kq, đếm số lần được gọi (điều e)."""
+        def __init__(self, kq):
+            self.kq, self.n = kq, 0
+
+        def __call__(self):
+            self.n += 1
+            return self.kq
+
     def test_tep_cai_lech(self):
-        h = 'a' * 64
-        so = {'v': 1, 'ban_viec_sha256': h, 'phien_ban': 67, 'sha256': 'c' * 64, 'co': 10, 'luc': 1.0}
-        self.assertFalse(mien.tep_cai_lech(so, True, 10, h))
-        self.assertTrue(mien.tep_cai_lech(so, False, None, h))                # không có exe
+        """Mọi ca cũ giữ nghĩa với chữ ký mới (bam_that đúng mã băm sổ, nên chỉ các lý do cũ còn làm lệch)."""
+        h, so, khop = self.H, self.SO, (lambda: self.C)
+        self.assertFalse(mien.tep_cai_lech(so, True, 10, h, khop))
+        self.assertTrue(mien.tep_cai_lech(so, False, None, h, khop))                # không có exe
         for la in (None, [], 'x', {}):
-            self.assertTrue(mien.tep_cai_lech(la, True, 10, h), repr(la))
+            self.assertTrue(mien.tep_cai_lech(la, True, 10, h, khop), repr(la))
         for k, v in (('v', 2), ('v', True), ('v', '1'), ('ban_viec_sha256', 'A' * 64), ('ban_viec_sha256', 'a' * 63), ('ban_viec_sha256', 'b' * 64),
                      ('ban_viec_sha256', None), ('co', 11), ('co', '10'), ('co', None)):
-            self.assertTrue(mien.tep_cai_lech(dict(so, **{k: v}), True, 10, h), (k, v))
-        self.assertTrue(mien.tep_cai_lech(dict(so, co=True), True, 1, h))      # bool không phải số byte
-        self.assertTrue(mien.tep_cai_lech(so, True, 10, None))                 # phiếu không có mã băm
+            self.assertTrue(mien.tep_cai_lech(dict(so, **{k: v}), True, 10, h, khop), (k, v))
+        self.assertTrue(mien.tep_cai_lech(dict(so, co=True), True, 1, h, khop))      # bool không phải số byte
+        self.assertTrue(mien.tep_cai_lech(so, True, 10, None, khop))                 # phiếu không có mã băm
+
+    def test_cung_co_khac_noi_dung_thi_lech(self):
+        """Điều a: cùng cỡ với sổ mà mã băm thật khác sha256 của sổ là lệch."""
+        b = self.Bam('d' * 64)
+        self.assertTrue(mien.tep_cai_lech(self.SO, True, 10, self.H, b))
+        self.assertEqual(b.n, 1)
+
+    def test_sha256_cua_so_vang_hay_sai_dang_thi_lech(self):
+        """Điều b: sổ không có sha256 đúng 64 hex thường là lệch, và không băm tệp."""
+        so = dict(self.SO)
+        del so['sha256']
+        for ten, s in (('vắng', so), ('chữ hoa', dict(self.SO, sha256='C' * 64)), ('63 ký tự', dict(self.SO, sha256='c' * 63)),
+                       ('không phải chuỗi', dict(self.SO, sha256=12)), ('None', dict(self.SO, sha256=None))):
+            b = self.Bam(self.C)
+            self.assertTrue(mien.tep_cai_lech(s, True, 10, self.H, b), ten)
+            self.assertEqual(b.n, 0, ten)
+
+    def test_khong_bam_duoc_thi_lech(self):
+        """Điều c: bam_that trả None (không đọc hay không băm được) là lệch, không coi là khớp."""
+        b = self.Bam(None)
+        self.assertTrue(mien.tep_cai_lech(self.SO, True, 10, self.H, b))
+        self.assertEqual(b.n, 1)
+
+    def test_dung_ma_bam_va_so_khop_phieu_thi_khong_lech(self):
+        """Điều d: đúng mã băm sổ, sổ khớp phiếu: không lệch, băm đúng một lần."""
+        b = self.Bam(self.C)
+        self.assertFalse(mien.tep_cai_lech(self.SO, True, 10, self.H, b))
+        self.assertEqual(b.n, 1)
+
+    def test_ly_do_re_thi_khong_bam(self):
+        """Điều e: đã lệch vì lý do rẻ thì bam_that được gọi 0 lần."""
+        so = self.SO
+        for ten, a in (('không exe', (so, False, None, self.H)), ('sổ hỏng', (None, True, 10, self.H)), ('v sai', (dict(so, v=2), True, 10, self.H)),
+                       ('sổ khác phiếu', (so, True, 10, 'b' * 64)), ('khác cỡ', (so, True, 11, self.H)),
+                       ('sha256 sai dạng', (dict(so, sha256='C' * 64), True, 10, self.H))):
+            b = self.Bam(self.C)
+            self.assertTrue(mien.tep_cai_lech(*a, b), ten)
+            self.assertEqual(b.n, 0, ten)
 
     def test_ket_qua_tep_cai(self):
         k = mien.ket_qua_tep_cai
