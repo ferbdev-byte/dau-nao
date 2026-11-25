@@ -151,12 +151,15 @@ def bat_neu_can(may=None):
             return 'loi-cau-hinh'
     if not cau_hinh_dung(tep):                         # thiếu một điều R4 thì không bật, không tự sửa
         return 'cau-hinh-sai'
-    may.chay_ngam([ST_EXE, 'serve', '--home=' + ST_HOME, '--no-browser', '--no-console', '--no-upgrade'], ST_DIR, moi_truong_st(), AN | NHOM)
-    for _ in range(CHO_GIAY):
-        if may.ping():
+    may.chay_ngam([ST_EXE, 'serve', '--home=' + ST_HOME, '--no-browser', '--no-console', '--no-upgrade'], ST_DIR, moi_truong_st(), AN | NHOM, im=True)
+    het = may.dong_ho() + CHO_GIAY                     # chờ theo đồng hồ, tính cả thời gian các lần ping (data-model mục 3 điều 5)
+    while True:
+        con = het - may.dong_ho()
+        if con <= 0:
+            return 'chua-tra-loi'
+        if may.ping(con):
             return 'da-bat'
-        may.ngu(1)
-    return 'chua-tra-loi'
+        may.ngu(min(1, max(0, het - may.dong_ho())))
 
 
 class May(lo_drive.MayWindows):
@@ -173,9 +176,11 @@ class May(lo_drive.MayWindows):
         import khoi_dong
         return khoi_dong.ban_da_cai()
 
-    def chay_ngam(self, argv, cwd, env, co):
-        subprocess.Popen(argv, cwd=cwd, env=env, creationflags=co, close_fds=True,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    def chay_ngam(self, argv, cwd, env, co, im=False):
+        """im (Syncthing): ba luồng vào ra là DEVNULL. Không im (BanViec.exe): không truyền luồng nào, đúng như tiep_quan (khoi_dong.py:724),
+        để bản không cửa sổ lệnh thấy mình không có luồng ra và tự ghi nhật ký vào tram.log (contracts mục 5)."""
+        luong = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) if im else {}
+        subprocess.Popen(argv, cwd=cwd, env=env, creationflags=co, close_fds=True, **luong)
 
     def chay_cho(self, argv, env, het_gio):
         return subprocess.run(argv, env=env, timeout=het_gio, creationflags=AN,
@@ -185,20 +190,29 @@ class May(lo_drive.MayWindows):
         import khoi_dong
         khoi_dong.bao(chu)
 
-    def cong_tra_loi(self, cong):
+    def cong_tra_loi(self, cong, het_gio=2):
         try:
-            socket.create_connection(('127.0.0.1', int(cong)), timeout=2).close()
+            socket.create_connection(('127.0.0.1', int(cong)), timeout=het_gio).close()
             return True
         except OSError:
             return False
 
-    def ping(self):
+    def ping(self, het_gio=8):
+        """Syncthing đi kèm trả lời /rest/system/ping. Cổng giao diện chưa mở (chưa lên) thì thôi trong het_gio giây, không chờ hết hạn nối."""
         import khoi_dong
+        cong = _cong(cau_hinh_kem())
+        if not cong or not self.cong_tra_loi(cong, min(2, het_gio)):
+            return False
         try:
+            # shortcut: cổng đã mở mà /rest chậm thì st_may_nay còn chờ tới 8 giây quá het_gio; đổi khi st_may_nay nhận hạn chờ
             khoi_dong.st_may_nay('/rest/system/ping')
             return True
         except Exception:
             return False
+
+    def dong_ho(self):
+        import time
+        return time.monotonic()
 
     def ngu(self, giay):
         import time
