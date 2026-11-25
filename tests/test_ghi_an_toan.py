@@ -671,3 +671,24 @@ class GhiAnToanTenTam(GhiAnToanCho):
         self.con_nguyen(nv, sot, mode)
         with open(os.path.join(KHO, 'Nhan-vien', 'Binh', *rel.split('/')), 'rb') as f:
             self.assertEqual(f.read(), b'ban chia se')
+
+
+class GhiAnToanPhucHoiDua(GhiAnToanCho):
+    def test_ban_chinh_vua_duoc_ghi_moi_thi_khong_lay_bak_de(self):
+        """Codex gói 1 mục 8: giữa lúc đọc bản chính hỏng và lúc lấy .bak thay nó, một luồng khác ghi xong sổ mới. Luồng phục hồi không được
+        ghi lùi: bản chính vừa đổi (khác bản hỏng đã đọc) thì thôi, không thay bằng .bak."""
+        p = self.p('so.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.bak', b'{"cu": 1}')
+        that = gat._giu_hong
+
+        def giu(q, b):
+            r = that(q, b)
+            gat.ghi_json(q, {'moi': 2}, ma_hoa='utf-8')       # luồng khác ghi xong bản mới đúng lúc này
+            return r
+        with mock.patch.object(gat, '_giu_hong', giu):
+            gt, nguon = gat.doc_json(p)
+        with open(p, 'rb') as f:
+            self.assertEqual(json.loads(f.read()), {'moi': 2})
+        self.assertEqual((gt, nguon), ({'moi': 2}, 'chinh'))
+        self.assertNotIn('lay_bak', [b['loai'] for b in self.bao])
