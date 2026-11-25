@@ -96,6 +96,7 @@ CHU_UNG_DUNG = {     # lời trên thẻ theo tình trạng ứng dụng Google 
     'trung': 'Tệp %s đang là ứng dụng của phần sao lưu. Phần đọc tài liệu phải dùng một ứng dụng riêng, ở project khác.' % UNG_DUNG}
 RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file ...
 RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
+GIU_TOI_DA = 5000            # giữ mã khi rút chưa chạy: tối đa chừng này mã mỗi thư mục, cả trong bảng mã lẫn sổ giu_ma; mã vượt trần ra khỏi bảng mã như trước khi có sổ giữ
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
 _TEN_BAN = re.compile(r'[^\\/*?\[\]{}:"<>|!#\x00-\x1f]{1,80}')    # tên thư mục bàn viết thành luật lọc rclone được (không ký tự đặc biệt của luật lọc)
 TOI_DA_BAN = 64              # thư mục bàn theo mã giữ trong sổ (lấy theo bảng điều khiển nhân sự); các nguồn khác vẫn tối đa TOI_DA_NGUON
@@ -272,11 +273,14 @@ class TaiLieuDrive(Phong):
                   and all(isinstance(v.get(x), (int, float)) for x in ('so', 'tong', 'luc'))}
             rl = j.get('rut_lan') if isinstance(j.get('rut_lan'), dict) else {}
             gi = j.get('goc_id') if isinstance(j.get('goc_id'), dict) else {}
+            gm = j.get('giu_ma') if isinstance(j.get('giu_ma'), dict) else {}       # sổ của bản trước không có khoá này
+            gm = {str(k): [m for m in v if isinstance(m, str) and _MA_DRIVE.match(m)][:GIU_TOI_DA] for k, v in gm.items() if isinstance(v, list)}
             self._so = {'nguon': nguon, 'lan': {'luc': lan.get('luc') or 0, 'ma': lan.get('ma'), 'ngay': str(lan.get('ngay') or '')}, 'mat': mat[-500:],
                         'xong': j['xong'] if isinstance(j.get('xong'), (int, float)) else 0,      # lượt kéo thành công trọn gần nhất (xem _keo_het)
                         'ghim': ghim, 'rut_cho': rc, 'rut_lan': {'luc': rl.get('luc') if isinstance(rl.get('luc'), (int, float)) else 0,
                                                                  'so': rl.get('so') if isinstance(rl.get('so'), int) else 0},
-                        'goc_id': {str(k): v for k, v in gi.items() if isinstance(v, str) and _MA_DRIVE.match(v)}}
+                        'goc_id': {str(k): v for k, v in gi.items() if isinstance(v, str) and _MA_DRIVE.match(v)},
+                        'giu_ma': {k: v for k, v in gm.items() if v}}      # {phạm vi: mã đang giữ vì rút chưa chạy}, xem _keo_het
         return self._so
 
     def _ghi_so(self):
@@ -799,6 +803,9 @@ class TaiLieuDrive(Phong):
         ma_chung, ban, duoc, rut = 0, self._doc_ma(), self._rut_duoc, 0
         self._rut_duoc = False
         tron = bool(nguon)          # lượt thành công trọn: mọi thư mục kéo xong, liệt kê được, và sổ phiên bản ghi được (kho tri thức tính tới lúc này)
+        # rút không chạy (chờ người điều hành hay chép hỏng): mã lượt trước của file còn ở kho được giữ trong bảng mã, ghi vào giu_ma để "mất" chỉ đếm một lần
+        da_giu = self._doc_so()['giu_ma']
+        cu, giu_ma, ung, thay = dict(ban), dict(da_giu), {}, set()
         for ng in nguon:
             if self.chay_ra:
                 self._ghim_thu_muc(rc, ng)          # trước khi kéo: file vào kho thì thư mục con đã có tên ghim
@@ -808,7 +815,9 @@ class TaiLieuDrive(Phong):
             ds = self._liet_ke(rc, ng) if self.chay_ra else None
             tron = tron and ma == 0 and ds is not None
             if ds is not None:
-                truoc = [v[1] for k, v in ban.items() if self._trong(ng, v) and k not in ds]     # lượt trước có, giờ không còn trên Drive
+                pv = self._pv(ng)
+                bo = set(da_giu.get(pv, ()))        # đã ghi "mất" ở lượt bắt đầu giữ: không đếm lại
+                truoc = [v[1] for k, v in ban.items() if self._trong(ng, v) and k not in ds and k not in bo]     # lượt trước có, giờ không còn trên Drive
                 if truoc and len(truoc) < len(ds) + len(truoc):           # cả thư mục biến mất (sai quyền, đổi tên gốc) thì đã có báo kéo hỏng
                     dem = {}
                     for p in truoc:
@@ -818,8 +827,19 @@ class TaiLieuDrive(Phong):
                 ban = {k: v for k, v in ban.items() if not self._trong(ng, v)}
                 ban.update(ds)
                 tron = self._ghi_ban(ng, ds, now, tron=True, ep=duoc and ma == 0) and tron
-                if ma == 0:
-                    rut += self._rut(ng, ds, now, duoc) or 0
+                n = self._rut(ng, ds, now, duoc) if ma == 0 else None
+                rut += n or 0
+                giu_ma.pop(pv, None)
+                thay.update(ds)
+                if n is None:           # file còn ở kho, đường dẫn chưa có mã nào trong danh sách mới chiếm
+                    co = {'/'.join(map(_so_ten, v[1].split('/'))) for v in ds.values()}
+                    ung[pv] = {k: v for k, v in cu.items() if self._trong(ng, v) and k not in ds and '/'.join(map(_so_ten, v[1].split('/'))) not in co
+                               and tim_tep(os.path.join(self.goc, v[0]), v[1])}
+        for pv, g in ung.items():       # sau vòng các nguồn: mã có trong danh sách của nguồn nào cùng lượt thì theo danh sách đó, không theo thứ tự nguồn
+            g = dict(sorted((k, v) for k, v in g.items() if k not in thay)[:GIU_TOI_DA])     # bảng mã giữ đúng những mã sổ giữ ghi: mã nào cũng chỉ đếm "mất" một lần
+            ban.update(g)
+            if g:
+                giu_ma[pv] = sorted(g)
         giu, giu_pv = {ng['dich'] for ng in nguon}, {self._pv(ng) for ng in nguon}
         try:
             self._ghi_ma({k: v for k, v in ban.items() if v[0] in giu and (v[0] + '/' + v[1].split('/')[0] in giu_pv or v[0] in giu_pv)})
@@ -832,6 +852,7 @@ class TaiLieuDrive(Phong):
                 self._so['ghim'][d] = {k: v for k, v in self._so['ghim'].get(d, {}).items() if k in ma_ban}
             self._bang = None
         self._so['rut_cho'] = {k: v for k, v in self._so['rut_cho'].items() if k in giu_pv}
+        self._so['giu_ma'] = {k: v for k, v in giu_ma.items() if k in giu_pv}
         with self._so_khoa:
             self._so['goc_id'] = {k: v for k, v in self._so['goc_id'].items() if k in giu_pv}
         if rut:
@@ -967,7 +988,9 @@ class TaiLieuDrive(Phong):
                 so = self._doc_so()
                 x = self._doc_ma().get(ma)
                 ng = next((n for n in so['nguon'] if x and self._trong(n, x)), None)
-                if rel and ng:
+                if rel and ng and ma in so['giu_ma'].get(self._pv(ng), ()):
+                    pass                # mã đang giữ (lượt trước Drive không liệt kê nó): giao bản ở kho, không lấy lại, sổ phiên bản giữ nguyên dấu "mất"
+                elif rel and ng:
                     self._lay_mot(rc, ng, x[1], now)
                     self._ghi_ban(ng, {ma: x}, now, tron=False)
                     self._bao_sau_keo()
