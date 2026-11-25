@@ -644,6 +644,37 @@ class DoiHinh(unittest.TestCase):
         d = os.path.dirname(srv.DOI_FILE)
         self.assertEqual([t for t in os.listdir(d) if t.startswith('doi-hinh.md.')], [])
 
+    def test_tep_doi_hinh_lon_chi_doc_toi_gioi_han(self):
+        """Codex gói 1 NÊN SỬA: tệp đội hình quá lớn không được đọc trọn vào bộ nhớ (main đọc tối đa 600.000 chữ): đọc có giới hạn byte, phần
+        đầu vẫn nhập được; chữ có dấu bị cắt ở giới hạn không làm hỏng lần giải mã."""
+        from unittest import mock
+        os.makedirs(os.path.dirname(srv.DOI_FILE), exist_ok=True)
+        self.addCleanup(lambda: os.path.exists(srv.DOI_FILE) and os.remove(srv.DOI_FILE))
+        with open(srv.DOI_FILE, 'wb') as f:
+            f.write(b'## Vai: ke-toan-lon\n\n~~~vai\nK\xe1\xba\xbf to\xc3\xa1n\n~~~\n' + ('ò' * 1500000).encode('utf-8'))   # khoảng 3 MB
+        doc = []
+        that = open
+
+        class Tep:
+            def __init__(s, f):
+                s.f = f
+
+            def read(s, n=-1):
+                doc.append(n)
+                return s.f.read(n)
+
+            def __enter__(s):
+                return s
+
+            def __exit__(s, *a):
+                s.f.close()
+        mo = lambda p, *a, **k: Tep(that(p, *a, **k)) if os.path.abspath(p) == os.path.abspath(srv.DOI_FILE) else that(p, *a, **k)
+        with mock.patch.object(mc.lich, 'open', mo, create=True):
+            r = post('/api/act', {'do': 'doi_nhap'})[1]
+        self.assertNotIn('không đọc được', str(r.get('error', '')))
+        self.assertTrue(doc and all(n is not None and 0 < n <= 4 * 600000 + 4 for n in doc), doc)
+        shutil.rmtree(os.path.join(srv.VAI_CHUNG, 'ke-toan-lon'), ignore_errors=True)
+
 
 class QuanLyViecKet(unittest.TestCase):
     """Việc chờ lâu ở người không có trợ lý chạy: quản lý rút lại bằng một tờ phiếu và giao cho người khác; file việc không bị đụng."""
