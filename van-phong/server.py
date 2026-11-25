@@ -40,6 +40,7 @@ if __name__ == '__main__':
     mc.phuc_hoi.bat_dau(T0)   # ngay sau khi giữ cổng: đặt chỗ tệp tạm (.dang-ghi), ghi dấu chạy; trước mọi bước nạp
     vong.dat_log(os.path.join(mc.nen.HERE, 'server.log'))
     nap = mc.phuc_hoi.nap_buoc   # mỗi bước nạp lỗi thì ghi lại và máy chủ vẫn lên
+    nap('khoi_dong', mc.phuc_hoi.khoi_dong)   # dọn tệp tạm, lấy lại sổ hỏng: xong trước mọi bước nạp
     nap('restore_events', mc.nen.restore_events)
     nap('kh_nap', mc.ke_hoach.kh_nap)
     nap('tl_nap', mc.tai_lieu.tl_nap)
@@ -81,4 +82,5 @@ if __name__ == '__main__':
     vong.chay('ban_viec_bu', mc.ban.ban_viec_bu_loop)
     for ph in mc.phong.PHONG + mc.phong.co_san():          # mọi phòng ban, kể cả ba toà có sẵn, chạy cùng một vòng lặp
         vong.chay('phong-' + ph.ma, mc.phong.phong_loop, ph)
+    nap('xong_khoi_dong', mc.phuc_hoi.xong_khoi_dong)   # giờ sẵn sàng; có phục hồi thì ghi phuc-hoi.json, báo một lần
     srv.serve_forever()

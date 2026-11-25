@@ -1,41 +1,70 @@
 # -*- coding: utf-8 -*-
-"""Máy chủ chịu được Host sập: dấu chạy Nhat-ky\\may-chu.dau (dang-chay / tat-sach), vòng nhịp, bọc từng bước nạp lúc khởi động.
+"""Máy chủ chịu được Host sập: dấu chạy Nhat-ky\\may-chu.dau (dang-chay / tat-sach), vòng nhịp, bọc từng bước nạp lúc khởi động,
+và bước phục hồi: dọn tệp tạm của chính máy chủ, kiểm và lấy lại sổ quan trọng trước mọi bước nạp, ghi phuc-hoi.json, báo lên trang.
 
 Nạp mô-đun này không đụng đĩa: bản máy chủ thứ hai không giữ được cổng thì thoát trước khi gọi bat_dau(), nên không đọc, không ghi gì.
-Hợp đồng: specs 023, contracts/dau-chay.md.
+Bước phục hồi chỉ đụng thư mục .dang-ghi và Nhat-ky của máy chủ; không bao giờ đụng thư mục nhân viên, thư mục chung hay kho lưu trữ.
+Hợp đồng: specs 023, contracts/dau-chay.md, contracts/api-ping-state.md.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import ghi_an_toan as gat  # noqa: E402
 
 DAU = os.path.join(LOG_DIR, 'may-chu.dau')
 NHIP_GIAY = 60
+HAN_DON = 30                          # giây cho bước dọn tệp tạm lúc khởi động; hết hạn thì phần còn lại chạy nền
+# Sổ quan trọng trong Nhat-ky bước phục hồi kiểm (data-model §3b, mỗi tên đều có chỗ ghi bak=True trong mã); sổ ở chỗ khác được giữ ở
+# lần đọc đầu tiên qua doc_json.
+TEP_Q = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.json', 'doi-may-chu.json', 'drive-chia-se.json', 'giao-dich.json',
+         'goi-ai.json', 'gop-y-da-bao.json', 'hoc-tung-ban.json', 'kinh-nghiem.json', 'lay-lai.json', 'lich.json', 'quan-ly-hoi-chu.json',
+         'sao-luu.json', 'xin-tai-lieu.json')
 _KHOA_DAU = threading.Lock()          # vòng nhịp và ghi_tat_sach() dùng chung: dấu cuối cùng luôn là tat-sach khi đã tắt sạch
 DA_TAT_SACH = threading.Event()       # đặt bởi ghi_tat_sach(): từ đó vòng nhịp không ghi nữa
-KQ = {'nap_loi': []}                  # kết quả lần khởi động này (bước nạp nào ném lỗi)
-_LUC = {'bat': None}
+KQ = {'nap_loi': [], 'truoc': None, 'windows': 'khong-ro', 'nhip_cuoi': None, 'giay': 0.0, 'giay_san_sang': None, 'dang': False,
+      'tam_don': 0, 'lay_bak': [], 'chua_lay_lai': [], 'loi': 0}     # kết quả lần khởi động này
+BAN = {'ph': None}                    # nội dung phuc-hoi.json gần nhất (cho /api/state)
+_LUC = {'bat': None, 'chay': None, 'dau_cu': None, 'khoi_dong': True}
+_khoa_kq = threading.Lock()
+
+
+def _nk():
+    return os.path.dirname(DAU)
 
 
 def _ghi_dau(trang, luc_bat, nhip):
     gat.ghi_json(DAU, {'v': 1, 'trang': trang, 'pid': os.getpid(), 'luc_bat': luc_bat, 'nhip': nhip}, ma_hoa='utf-8')
 
 
-def _luc_bat():
+def _doc_dau():
     try:
         with open(DAU, 'rb') as f:
-            return json.loads(f.read()).get('luc_bat')
-    except (OSError, ValueError, AttributeError):
+            d = json.loads(f.read())
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
         return None
 
 
+def _luc_bat():
+    return (_doc_dau() or {}).get('luc_bat')
+
+
 def bat_dau(t0, kho=None):
-    """Gọi ngay sau khi giữ được cổng, trước mọi bước nạp: đặt chỗ tệp tạm trong <kho>\\_DAU-NAO\\.dang-ghi, rồi ghi dấu dang-chay.
-    t0: time.monotonic() đo ở đầu server.py. Lỗi ghi dấu không làm máy chủ dừng."""
+    """Gọi ngay sau khi giữ được cổng, trước mọi bước nạp: đặt chỗ tệp tạm trong <kho>\\_DAU-NAO\\.dang-ghi, nhớ dấu của lần chạy trước,
+    rồi ghi dấu dang-chay. t0: time.monotonic() đo ở đầu server.py. Lỗi ghi dấu không làm máy chủ dừng."""
     kho = kho or KHO
-    _LUC['bat'] = t0
+    _LUC.update(bat=t0, chay=time.time() - (time.monotonic() - t0), dau_cu=_doc_dau(), khoi_dong=True)
+    KQ.update(nap_loi=[], truoc=None, windows='khong-ro', nhip_cuoi=None, giay=0.0, giay_san_sang=None, dang=False, tam_don=0, lay_bak=[],
+              chua_lay_lai=[], loi=0)
     gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+    gat.dat_bao(_nhan_bao)
+    try:
+        with open(os.path.join(_nk(), 'phuc-hoi.json'), 'rb') as f:
+            ph = json.loads(f.read())
+        BAN['ph'] = ph if isinstance(ph, dict) else None
+    except (OSError, ValueError):
+        BAN['ph'] = None
     bay_gio = time.time()
     try:
-        os.makedirs(os.path.dirname(DAU), exist_ok=True)
+        os.makedirs(_nk(), exist_ok=True)
         with _KHOA_DAU:
             _ghi_dau('dang-chay', bay_gio, bay_gio)
     except OSError:
@@ -76,3 +105,190 @@ def nap_buoc(ten, ham):
     except Exception:
         logerr()
         KQ['nap_loi'].append(ten)
+
+
+# ---------- bước phục hồi ----------
+def _windows(nhip_cuoi):
+    """Windows đã khởi động lại sau nhịp cuối của lần chạy trước không: 'khoi-dong-lai', 'chi-may-chu' hay 'khong-ro'."""
+    try:
+        if os.name == 'nt':
+            giay = ctypes.windll.kernel32.GetTickCount64
+            giay.restype = ctypes.c_ulonglong
+            bat = time.time() - giay() / 1000.0
+        else:
+            with open('/proc/uptime') as f:
+                bat = time.time() - float(f.read().split()[0])
+    except Exception:
+        return 'khong-ro'
+    if not isinstance(nhip_cuoi, (int, float)):
+        return 'khong-ro'
+    return 'khoi-dong-lai' if nhip_cuoi < bat else 'chi-may-chu'
+
+
+def _ds_tam():
+    """Tệp tạm của chính máy chủ còn sót từ trước lúc tiến trình này chạy: trong .dang-ghi (đúng MAU_TAM, tệp hay thư mục) và tên tạm cũ
+    <tên một tệp đang có>.tam / .tmp trong Nhat-ky. Không đệ quy, không chỗ nào khác."""
+    ra, chay = [], _LUC['chay'] or time.time()
+    cho = gat._CHO['thu_muc']
+    for d, hop in ((cho, lambda t, ds: gat.MAU_TAM.match(t)), (_nk(), lambda t, ds: t[-4:] in ('.tam', '.tmp') and t[:-4] in ds)):
+        if not d:
+            continue
+        try:
+            ds = set(os.listdir(d))
+        except OSError:
+            continue
+        for t in sorted(ds):
+            p = os.path.join(d, t)
+            try:
+                if hop(t, ds) and os.path.getmtime(p) < chay:
+                    ra.append(p)
+            except OSError:
+                continue
+    return ra
+
+
+def _don(ds, het=None):
+    """Xoá từng tệp tạm; hết hạn (het, theo time.monotonic) thì trả phần còn lại."""
+    for i, p in enumerate(ds):
+        if het is not None and time.monotonic() > het:
+            return ds[i:]
+        try:
+            if os.path.isdir(p) and not os.path.islink(p):
+                shutil.rmtree(p)
+            else:
+                os.remove(p)
+            with _khoa_kq:
+                KQ['tam_don'] += 1
+        except OSError:
+            with _khoa_kq:
+                KQ['loi'] += 1
+    return []
+
+
+def _don_nen(con):
+    _don(con)
+    KQ['dang'] = False
+    if BAN['ph'] is not None and BAN['ph'].get('luc') == KQ.get('luc'):
+        _ghi_ph()
+
+
+def khoi_dong(han=None):
+    """Bước phục hồi, sau bat_dau() và trước mọi bước nạp. Dọn tệp tạm ở mọi lần khởi động (hạn HAN_DON giây, quá thì phần còn lại chạy nền);
+    lần trước không tắt sạch thì kiểm từng sổ quan trọng qua doc_json (lấy .bak khi hỏng) — phần này không bao giờ hoãn. Không đụng
+    sao-luu.dang-chay (cơ chế của phòng Sao Lưu tự gỡ)."""
+    t = time.monotonic()
+    han = HAN_DON if han is None else han
+    cu = _LUC['dau_cu']
+    trang = cu.get('trang') if cu else None
+    truoc = 'sach' if trang == 'tat-sach' else 'khong-sach' if trang == 'dang-chay' else 'khong-ro'
+    nhip = cu.get('nhip') if cu and isinstance(cu.get('nhip'), (int, float)) else None
+    KQ.update(luc=time.time(), truoc=truoc, nhip_cuoi=nhip, windows=_windows(nhip) if truoc == 'khong-sach' else 'khong-ro')
+    con = _don(_ds_tam(), t + han)
+    if con:
+        KQ['dang'] = True
+        vong.chay('phuc_hoi', _don_nen, con)
+    if truoc != 'sach':
+        for ten in TEP_Q:
+            p = os.path.join(_nk(), ten)
+            if not os.path.exists(p):
+                continue
+            try:
+                gat.doc_json(p)
+            except OSError:
+                logerr()
+                with _khoa_kq:
+                    KQ['loi'] += 1
+    KQ['giay'] = round(time.monotonic() - t, 3)
+
+
+def _co_bao():
+    return KQ['truoc'] == 'khong-sach' or bool(KQ['lay_bak'] or KQ['chua_lay_lai'] or KQ['nap_loi'] or KQ['loi'])
+
+
+def cau_bao(kq):
+    """Một câu lời thường cho sự kiện, tin báo và mục Cần để ý."""
+    if kq.get('truoc') == 'khong-sach':
+        n = kq.get('nhip_cuoi')
+        luc = time.strftime('%H:%M %d/%m', time.localtime(n)) if isinstance(n, (int, float)) else 'không rõ giờ'
+        s = 'Máy chủ tắt không sạch lúc %s%s.' % (luc, ' (Windows đã khởi động lại)' if kq.get('windows') == 'khoi-dong-lai' else '')
+    else:
+        s = 'Máy chủ vừa khởi động lại.'
+    sua = []
+    if kq.get('tam_don'):
+        sua.append('dọn %d tệp tạm' % kq['tam_don'])
+    if kq.get('lay_bak'):
+        sua.append('lấy bản dự phòng cho %d sổ' % len(kq['lay_bak']))
+    if sua:
+        s += ' Đã tự phục hồi: ' + ', '.join(sua) + '.'
+    elif kq.get('truoc') == 'khong-sach' and not kq.get('chua_lay_lai'):
+        s += ' Dữ liệu nguyên vẹn, không phải sửa gì.'
+    if kq.get('chua_lay_lai'):
+        s += ' Chưa lấy lại được: %s.' % ', '.join(kq['chua_lay_lai'])
+    if kq.get('nap_loi'):
+        s += ' Không nạp được %s lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.' % ', '.join(kq['nap_loi'])
+    return s
+
+
+def _ghi_ph():
+    with _khoa_kq:
+        ph = {'v': 1, 'luc': KQ.get('luc'), 'truoc': KQ['truoc'], 'windows': KQ['windows'], 'nhip_cuoi': KQ['nhip_cuoi'], 'giay': KQ['giay'],
+              'giay_san_sang': KQ['giay_san_sang'], 'dang': KQ['dang'], 'tam_don': KQ['tam_don'], 'lay_bak': list(KQ['lay_bak']),
+              'chua_lay_lai': list(KQ['chua_lay_lai']), 'nap_loi': list(KQ['nap_loi']), 'loi': KQ['loi']}
+    try:
+        gat.ghi_json(os.path.join(_nk(), 'phuc-hoi.json'), ph, ma_hoa='utf-8', ensure_ascii=False)
+    except OSError:
+        logerr()
+    BAN['ph'] = ph
+
+
+def xong_khoi_dong(t0=None):
+    """Gọi ngay trước khi máy chủ bắt đầu phục vụ trang: ghi giờ sẵn sàng; có gì để báo thì ghi phuc-hoi.json, một sự kiện, một tin báo."""
+    t0 = _LUC['bat'] if t0 is None else t0
+    KQ['giay_san_sang'] = round(time.monotonic() - t0, 3) if t0 is not None else None
+    _LUC['khoi_dong'] = False
+    if not _co_bao():
+        return False
+    _ghi_ph()
+    c = cau_bao(KQ)
+    emit('phuc_hoi', c)
+    notify(c)
+    return True
+
+
+def _nhan_bao(sk):
+    """Nơi nhận báo của ghi_an_toan. Lúc khởi động thì gom vào kết quả; lúc đang chạy thì ghi lại phuc-hoi.json và một sự kiện (luồng riêng,
+    để không giữ khoá của người đang đọc sổ)."""
+    loai = sk.get('loai')
+    ten = os.path.basename(str(sk.get('tep') or ''))
+    with _khoa_kq:
+        if loai == 'lay_bak':
+            KQ['lay_bak'].append({'tep': ten, 'bak_luc': sk.get('bak_luc')})
+        elif loai == 'chua_lay_lai':
+            KQ['chua_lay_lai'].append(ten)
+        else:
+            KQ['loi'] += 1          # lỗi ghi, .bak quá lớn, khác ổ: chỉ đếm (chi tiết ở nhật ký của nơi gọi)
+            return None
+        khoi_dong = _LUC['khoi_dong']
+    if khoi_dong:
+        return None
+
+    def bao():
+        _ghi_ph()
+        emit('phuc_hoi', ('Đã lấy bản dự phòng cho sổ %s.' % ten) if loai == 'lay_bak'
+             else ('Sổ %s bị hỏng và không có bản dự phòng; máy chủ dùng dữ liệu mặc định cho phần đó, bản hỏng giữ ở %s.hong-*.' % (ten, ten)))
+    th = threading.Thread(target=bao, name='phuc_hoi_bao', daemon=True)
+    th.start()
+    return th
+
+
+def ping():
+    """Giá trị phuc_hoi của /api/ping: 'dang' (dọn tệp tạm còn chạy nền), 'xong' (lần này đã phục hồi), 'khong' (lần trước tắt sạch)."""
+    if KQ['dang']:
+        return 'dang'
+    return 'xong' if KQ['truoc'] in ('khong-sach', 'khong-ro') else 'khong'
+
+
+def trang_thai():
+    """Khoá phuc_hoi của /api/state: nội dung phuc-hoi.json gần nhất cộng dang, hoặc None khi chưa từng phục hồi."""
+    ph = BAN['ph']
+    return dict(ph, dang=KQ['dang']) if ph else None
