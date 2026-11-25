@@ -11,7 +11,15 @@ GOC = os.path.dirname(os.path.abspath(__file__))
 RA = os.path.join(GOC, '..', 'app', 'build')
 TAM = os.path.join(RA, 'tram-dung')
 VP = os.path.abspath(os.path.join(GOC, '..', 'van-phong'))   # trang văn phòng 3D đi cùng BanViec.exe
-ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec',
+
+# python tram\dong_goi.py --tep-cai <thư mục hàng>: dựng app\build\Cai-Ban-Viec.exe, mọi tệp trong thư mục hàng vào goi/ của exe.
+# Thoát ngay sau lệnh dựng: chế độ này không bao giờ đặt gì vào thư mục Chung.
+if '--tep-cai' in sys.argv:
+    hang = os.path.abspath(sys.argv[sys.argv.index('--tep-cai') + 1])
+    sys.exit(subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'Cai-Ban-Viec',
+                              '--add-data', hang + os.pathsep + 'goi', '--distpath', RA, '--workpath', os.path.join(RA, 'tep-cai-dung'),
+                              '--specpath', os.path.join(RA, 'tep-cai-dung'), '--paths', GOC, os.path.join(GOC, 'cai_mot_tep.py')]))
+ma =subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec',
                           '--add-data', os.path.join(VP, 'index.html') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # ban-viec.html: trang bản 60
                           '--add-data', os.path.join(VP, 'vendor', 'three.min.js') + os.pathsep + 'web/vendor',
                           '--add-data', os.path.join(VP, 'vendor', 'OrbitControls.js') + os.pathsep + 'web/vendor', '--add-data', os.path.join(VP, 'vendor', 'gsap.min.js') + os.pathsep + 'web/vendor',
