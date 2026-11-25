@@ -1327,6 +1327,82 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
         self.assertIn('--chi-tep-cai', self.lenh())
         self.assertEqual(chup(), truoc)
 
+    # ----- review vòng 1 (review-d-v1.md): P1, N1, N2, N3 -----
+    HUA = 'Máy chủ tự làm lại tệp cài ở các lượt'
+
+    def test_goi_hong_het_3_luot_lam_lai_thi_noi_thoi_thu(self):
+        """P1, FR-018: phat là goi-hong, ba lượt làm lại đều hỏng thì mục goi-hong nói rõ đã thôi thử, lý do của lượt mới nhất."""
+        viet(self.tram_py, 'PHIEN_BAN = 65\n')
+        self.ma_thoat, self.hanh = 16, (lambda: self.dat_phieu(65))
+        self.luot()
+        self.assertEqual(self.tt()['phat']['kq'], 'goi-hong')
+        self.ma_thoat, self.hanh = 10, (lambda: None)
+        for i in range(3):
+            self.luot()
+            self.assertEqual(len(self.goi), 2 + i)
+            self.assertEqual(set(self.de_y()), {'tu-phat-hanh-goi-hong'})        # một mục, không trùng
+            w = self.de_y()['tu-phat-hanh-goi-hong']
+            self.assertIn('mã thoát 10', w['text'])                             # lý do của lượt làm lại mới nhất
+            if i < 2:
+                self.assertIn(self.HUA, w['goi_y'])
+                self.assertNotIn('thôi thử', w['goi_y'])
+        self.assertIn('Đã thử 3 lượt cho bản này: máy chủ thôi thử tới khi có commit mới.', w['goi_y'])
+        self.assertNotIn(self.HUA, w['goi_y'])                                  # không còn hứa tự làm lại
+        self.luot()                                                            # lần 4: không gọi tiến trình con
+        self.assertEqual(len(self.goi), 4)
+        self.assertIn('thôi thử', self.de_y()['tu-phat-hanh-goi-hong']['goi_y'])
+
+    def test_ma_0_ma_tep_cai_van_lech_thi_hong_tinh_luot(self):
+        """N1: tiến trình con trả 0 mà tệp cài vẫn lệch sổ thì là một lượt hỏng, tối đa 3 lượt, rồi thôi và báo."""
+        self.hanh = lambda: None                                               # không làm lại gì mà vẫn trả 0
+        for _ in range(5):
+            self.luot()
+        self.assertEqual(len(self.goi), 3)
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['lan']), ('tep-cai-hong', 3))
+        self.assertIn('vẫn lệch', l['buoc'])
+        w = self.de_y()['tu-phat-hanh-tep-cai-hong']
+        self.assertIn('thôi thử', w['goi_y'])
+        self.assertNotIn(self.HUA, w['goi_y'])
+
+    def test_dat_roi_lech_lai_thi_toi_da_3_lan_va_bao(self):
+        """N1: làm lại đạt mà sau lượt tệp cài lại mất (vd. bị cách ly) thì không dựng lại mãi: tối đa 3 lần cho một commit, rồi báo."""
+        for _ in range(5):
+            self.luot()
+            if os.path.exists(self.ph.TEP_CAI):
+                os.remove(self.ph.TEP_CAI)
+        self.assertEqual(len(self.goi), 3)
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['lan']), ('tep-cai-hong', 3))
+        w = self.de_y()['tu-phat-hanh-tep-cai-hong']
+        self.assertIn('thôi thử', w['goi_y'])
+        self.assertTrue(any('tệp cài cho máy mới chưa làm lại được' in t for t in self.su()), self.su())
+
+    def test_tep_cai_dat_chi_ghi_nhat_ky_khong_tin_bao(self):
+        """N2 (M8): tep-cai-dat chỉ một dòng nhật ký, không tin báo (data-model.md mục 6)."""
+        self.luot()
+        self.assertEqual(self.tt()['luot']['kq'], 'tep-cai-dat')
+        self.assertEqual(self.tin, [])
+        self.assertEqual(len([t for t in self.su() if 'đã làm lại tệp cài cho máy mới' in t]), 1)
+        self.assertEqual(len(self.su()), 1)
+
+    def test_ban_ma_nho_hon_ban_dang_phat_hanh_thi_khong_vao_nhanh(self):
+        """N2 (M11): nhánh chỉ khi bản trong mã BẰNG bản đang phát hành; mã nhỏ hơn (lùi bản) thì khong-can, không gọi gì."""
+        viet(self.tram_py, 'PHIEN_BAN = 63\n')
+        self.luot()
+        self.assertEqual(self.goi, [])
+        self.assertEqual(self.tt()['luot']['kq'], 'khong-can')
+
+    def test_so_long_qua_sau_khong_lam_vo_vong(self):
+        """N3: sổ ≤ 4 KB mà JSON lồng quá sâu (RecursionError, không phải ValueError) thì coi là lệch, lượt không văng lỗi."""
+        viet(self.ph.SO_TEP_CAI, '[' * 4096)                         # đúng 4 KB: json ra RecursionError
+        try:
+            self.luot()
+        except RecursionError:
+            self.fail('sổ lồng sâu làm vỡ lượt tự phát hành')
+        self.assertEqual(len(self.goi), 1)
+        self.assertEqual(self.tt()['luot']['kq'], 'tep-cai-dat')
+
 
 class TepCaiLamLaiQuyTac(unittest.TestCase):
     """Quy tắc thuần của nhóm D trong thienkhu/mien.py (data-model.md mục 6, contracts/hang-so.md mục 7, 9, 10)."""
@@ -1388,3 +1464,23 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
         self.assertIn('python cong-cu/phat-hanh.py', W[0]['goi_y'])
         self.assertIn('chưa làm lại được tệp cài cho máy mới', mien.tu_phat_hanh_can_de_y({'luot': luot_mau('kiem-hong')})[0]['text'])
         self.assertIn('chưa tự phát hành được', mien.tu_phat_hanh_can_de_y({'luot': luot_mau('kiem-hong', dang=63)})[0]['text'])
+
+    def test_het_luot_thi_khong_con_hua_tu_lam_lai(self):
+        """P1, FR-018: lan >= 3 thì cả mục tep-cai-hong lẫn mục goi-hong (lượt mới nhất là tep-cai-hong) nói thôi thử, không hứa tự làm lại."""
+        hua, thoi = 'Máy chủ tự làm lại tệp cài ở các lượt', 'máy chủ thôi thử tới khi có commit mới'
+        l3 = luot_mau('tep-cai-hong', lan=3, buoc='tep-cai:khong; mã thoát 16')
+        for tt in ({'luot': l3, 'phat': {}}, {'luot': l3, 'phat': luot_mau('goi-hong', buoc='tep-cai:co; mã thoát 16')}):
+            W = mien.tu_phat_hanh_can_de_y(tt)
+            self.assertEqual(len(W), 1)
+            self.assertIn(thoi, W[0]['goi_y'])
+            self.assertNotIn(hua, W[0]['goi_y'])
+            self.assertIn('chưa cài được máy mới', W[0]['goi_y'])                # trạng thái của lượt mới nhất
+            self.assertNotIn('còn nguyên', W[0]['goi_y'])
+        W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('tep-cai-hong', lan=1, buoc='tep-cai:khong; mã thoát 16'),
+                                        'phat': luot_mau('goi-hong', buoc='tep-cai:co; mã thoát 16')})
+        self.assertIn(hua, W[0]['goi_y'])
+        self.assertNotIn(thoi, W[0]['goi_y'])
+        W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('tep-cai-hong', ma=63, lan=3, buoc='tep-cai:khong; mã thoát 16'),
+                                        'phat': luot_mau('goi-hong', buoc='tep-cai:co; mã thoát 16')})
+        self.assertNotIn(thoi, W[0]['goi_y'])                                  # lượt của bản khác: không dùng cho mục goi-hong
+        self.assertIn('còn nguyên', W[0]['goi_y'])
