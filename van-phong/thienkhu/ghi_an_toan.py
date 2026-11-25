@@ -455,7 +455,13 @@ def _doc_q(p, mac_dinh, hieu):
             if hien != b:                    # bản chính vừa đổi (luồng khác ghi xong sổ mới): không ghi lùi bằng .bak
                 ok2, gt2 = hieu(hien) if hien else (False, None)
                 return (gt2, 'chinh') if ok2 else (gt, 'bak')
-            ghi_de(p, bb)                    # bước b: luôn thay bản chính bằng .bak, không làm .bak
+            try:
+                ghi_de(p, bb)                # bước b: luôn thay bản chính bằng .bak, không làm .bak
+            except OSError as e:             # bản chính chỉ đọc hay đang bị giữ: dùng .bak trong bộ nhớ, báo sổ chưa lấy lại được (một lần)
+                _bao_loi(p, e)
+                _bao({'loai': 'chua_lay_lai', 'tep': p, 'khong_thay': True},
+                     mot_lan=('khong_thay', os.path.normcase(os.path.abspath(p)), hashlib.sha256(b).hexdigest()))
+                return gt, 'bak'
             _bao({'loai': 'lay_bak', 'tep': p, 'bak_luc': bak_luc})
             return gt, 'bak'
     if moi:

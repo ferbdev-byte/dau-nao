@@ -412,6 +412,24 @@ class PhucHoiKhoiDong(_PhucHoiCho):
             kq = json.load(f)
         self.assertEqual((kq['dang'], kq['tam_don']), (False, 3))
 
+    def test_khong_thay_duoc_so_hong_thi_khong_bao_nguyen_ven(self):
+        """Codex gói 1 mục 7 (T018): lúc khởi động, sổ hỏng có .bak mà bản chính chỉ đọc (không thay được): tên sổ vào chua_lay_lai, mục Cần
+        để ý mức cao, câu báo không viết "Dữ liệu nguyên vẹn, không phải sửa gì"."""
+        import stat
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), json.dumps({'v': 1, 'trang': 'dang-chay', 'pid': 1, 'luc_bat': self.cu - 60, 'nhip': self.cu}).encode())
+        p = self.dat(os.path.join(self.nk, 'lich.json'), b'[{"id": "l')
+        self.dat(os.path.join(self.nk, 'lich.json.bak'), b'[{"id": "l1"}]')
+        os.chmod(p, stat.S_IREAD)
+        self.addCleanup(os.chmod, p, stat.S_IWRITE | stat.S_IREAD)
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.assertTrue(self.chay())
+        self.assertEqual(mc.phuc_hoi.KQ['chua_lay_lai'], ['lich.json'])
+        c = mc.phuc_hoi.cau_bao(mc.phuc_hoi.KQ)
+        self.assertIn('Chưa lấy lại được: lich.json', c)
+        self.assertNotIn('nguyên vẹn', c)
+        (w,) = mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time())
+        self.assertEqual(w['muc'], mien.CAO)
+
     def test_khau_liet_ke_tinh_vao_han(self):
         """Codex gói 1 mục 11 (T022): khâu liệt kê tệp tạm cũng nằm trong hạn dọn: hết hạn thì khoi_dong trả về mà chưa duyệt hết .dang-ghi,
         phần còn lại (cả phần chưa liệt kê) chạy nền và dọn đủ."""
