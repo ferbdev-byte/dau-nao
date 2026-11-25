@@ -58,11 +58,16 @@ def _dang_len():
         snap['tu_phat_hanh'] = {'luot': dict(TPH['luot']), 'phat': dict(TPH['phat'])}
 
 
-def nap():
-    """Đọc Nhat-ky\\tu-phat-hanh.json vào TPH và snap['tu_phat_hanh'] (lúc nạp mô-đun; tệp hỏng hay vắng thì rỗng)."""
+def nap(sua=True):
+    """Đọc Nhat-ky\\tu-phat-hanh.json vào TPH và snap['tu_phat_hanh'] (tệp hỏng hay vắng thì rỗng). Lúc nạp mô-đun (sua=False) chỉ đọc, không
+    ghi gì; server.py gọi lại nap() sau bước phục hồi: đọc qua doc_json, sổ hỏng thì lấy .bak."""
+    p = os.path.join(LOG_DIR, TT_TEP)
     try:
-        with open(os.path.join(LOG_DIR, TT_TEP), encoding='utf-8') as f:
-            d = json.load(f)
+        if sua:
+            d, _ = gat.doc_json(p, mac_dinh={})
+        else:
+            with open(p, encoding='utf-8') as f:
+                d = json.load(f)
     except (OSError, ValueError):
         d = {}
     d = d if isinstance(d, dict) else {}
@@ -75,14 +80,12 @@ def _luu():
     p = os.path.join(LOG_DIR, TT_TEP)
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
-        with open(p + '.tam', 'w', encoding='utf-8') as f:
-            json.dump({'luot': TPH['luot'], 'phat': TPH['phat']}, f, ensure_ascii=False)
-        os.replace(p + '.tam', p)
+        gat.ghi_json(p, {'luot': TPH['luot'], 'phat': TPH['phat']}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
     except OSError:
         logerr()
 
 
-nap()
+nap(sua=False)
 
 
 CAU_HINH_TOI_DA = 256 * 1024

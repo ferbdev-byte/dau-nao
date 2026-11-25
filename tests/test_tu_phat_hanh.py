@@ -5,8 +5,18 @@ không trỏ vào C:\\Kho thật: mọi bước nặng thay bằng bản giả, 
 Bài nào tạo tệp trong Nhat-ky của kho tạm thì tự dọn (NhatKyVaCauHinh đếm tệp trong đó)."""
 from khung import *  # noqa: F401,F403
 
-NHAT_KY_DON = ('cap-nhat-dat.json', 'tu-phat-hanh.json', 'tu-phat-hanh.json.tam', 'tu-phat-hanh.log', 'tu-phat-hanh-hong.log',
-               'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log', 'cap-nhat-dat.json.tam')
+
+def tam_cua(dich):
+    """Tệp tạm của ghi an toàn cho đích (B22): <tên đích>.<pid>.<n>.dang-ghi.tmp, cạnh đích hay trong .dang-ghi khi đã đặt chỗ."""
+    from thienkhu import ghi_an_toan as gat
+    ten, ra = os.path.basename(dich), []
+    for d in {os.path.dirname(dich), gat._CHO['thu_muc'] or os.path.dirname(dich)}:
+        if os.path.isdir(d):
+            ra += [os.path.join(d, t) for t in os.listdir(d) if t.startswith(ten + '.') and gat.MAU_TAM.match(t)]
+    return ra
+
+NHAT_KY_DON = ('cap-nhat-dat.json', 'tu-phat-hanh.json', 'tu-phat-hanh.json.bak', 'tu-phat-hanh.log', 'tu-phat-hanh-hong.log',
+               'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log')
 
 
 def don_nhat_ky():
@@ -242,7 +252,7 @@ class DauKiemDat(unittest.TestCase):
             self.assertFalse(os.path.exists(self.dau), repr(c))
         mc.cap_nhat.ghi_dau_kiem(SHA2)
         self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA2)
-        self.assertFalse(os.path.exists(self.dau + '.tam'))                    # ghi bằng tệp tạm rồi đổi tên
+        self.assertEqual(tam_cua(self.dau), [])                                # ghi an toàn: không sót tệp tạm
 
     def test_tep_dau_hong_hay_sai_dang_thi_khong_co_dau(self):
         self.assertIsNone(mc.cap_nhat.doc_dau_kiem())                          # vắng
@@ -466,8 +476,8 @@ class PhatHanhTuDong(unittest.TestCase):
         self.assertEqual((p['phien_ban'], p['sha256'], p['size']), (64, bam_tep(self.exe), os.path.getsize(self.exe)))
         self.assertEqual(bam_tep(os.path.join(self.d, 'Tram.exe')), bam_tep(self.exe))
         self.assertEqual(hop_thu.ban_phat_hanh(self.d)['phien_ban'], 64)
-        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))
-        self.assertFalse(os.path.exists(self.phieu + '.tam'))
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
+        self.assertEqual(tam_cua(self.phieu), [])
         self.assertFalse(os.path.exists(os.path.join(self.kho, 'Nhan-vien')))   # đường tự động không ghi gì vào thư mục nhân sự
 
     def test_ban_chep_tam_lech_bam_thi_chua_go_phieu_ban_cu_con_nguyen(self):
@@ -475,7 +485,7 @@ class PhatHanhTuDong(unittest.TestCase):
 
         def chep(a, b, **k):
             r = that(a, b, **k)
-            if b.endswith('.tam'):
+            if b.endswith('.dang-ghi.tmp'):
                 with open(b, 'r+b') as f:                                       # cùng cỡ, sai một byte
                     c = f.read(1)
                     f.seek(0)
@@ -486,7 +496,7 @@ class PhatHanhTuDong(unittest.TestCase):
             with self.assertRaises(self.ph.ChuaGoPhieu):
                 self.phat_im()
         self.con_nguyen()
-        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
         with mock.patch.object(shutil, 'copyfile', chep):
             self.assertEqual(self.chay(), 17)                                  # qua đường tự động: mã 17, phiếu và tệp cũ còn nguyên
         self.con_nguyen()
@@ -522,7 +532,7 @@ class PhatHanhTuDong(unittest.TestCase):
         self.assertEqual(lan, [1])
         self.assertEqual(bam_tep(os.path.join(self.d, 'Tram.exe')), bam_tep(self.exe))
         self.assertEqual(hop_thu.ban_phat_hanh(self.d)['sha256'], bam_tep(self.exe))
-        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))   # N5: xoá .tam sau khi chép đè
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])        # N5: xoá tệp tạm sau khi chép đè
 
     def test_chep_de_hong_ca_ba_lan_thi_loi_va_khong_ghi_phieu(self):
         from unittest import mock
