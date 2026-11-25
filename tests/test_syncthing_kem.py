@@ -697,6 +697,10 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
             def run(argv, **k):
                 goi.append(list(argv))
                 return types.SimpleNamespace(stdout=b'', returncode=0)
+
+            @staticmethod
+            def Popen(argv, **k):
+                goi.append(list(argv))
         self.doi(kd, 'subprocess', _Ghi)
         self.doi(kd.lo_drive, 'thu_muc_he_thong', lambda: he)
         return goi, os.path.join(he, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -711,6 +715,41 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         goi, ps = self.ghi_lenh()
         self.kd._st_dang_chay()
         self.assertEqual([g[0] for g in goi], [ps])
+
+    def test_p2_tiep_quan_goi_taskkill_bang_duong_day_du(self):
+        import types
+        kd = self.kd
+        goi, ps = self.ghi_lenh()
+        tai, dich = os.path.join(self.T, 'Tai ve', 'BanViec.exe'), os.path.join(self.T, 'Da cai', 'BanViec.exe')
+        _viet(tai, b'ban moi')
+        _viet(dich, b'ban cu')
+        self.doi(kd, 'sys', types.SimpleNamespace(frozen=True, executable=tai))
+        self.doi(kd, '_TOI', {})
+        self.doi(kd, 'CAU_HINH', os.path.join(self.T, 'Tai ve', 'tram.json'))
+        self.doi(kd, 'ban_da_cai', lambda: [(dich, [4321])])
+        self.assertTrue(kd.tiep_quan())
+        self.assertEqual(goi[0], [os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(ps))), 'taskkill.exe'), '/F', '/PID', '4321'])
+
+    def test_p2_cap_nhat_goi_cmd_bang_duong_day_du(self):
+        import types
+        kd = self.kd
+        goi, ps = self.ghi_lenh()
+        kd.GOC = self.T
+        self.doi(kd, 'threading', types.SimpleNamespace(Timer=lambda *a, **k: types.SimpleNamespace(start=lambda: None)))   # không thoát tiến trình bài
+        moi = os.path.join(self.T, 'moi', 'Tram.exe')
+        _viet(moi, b'ban moi')
+        self.assertTrue(kd.cap_nhat(moi))
+        self.assertEqual(goi[0][0], os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(ps))), 'cmd.exe'))
+
+    def test_p2_khong_lenh_he_thong_ten_tran(self):
+        """subprocess.run/Popen/call trong ba tệp: phần tử đầu của danh sách lệnh không bao giờ là một chuỗi viết sẵn (tên trần)."""
+        for ten in ('khoi_dong.py', 'syncthing_kem.py', 'cai_mot_tep.py'):
+            with open(os.path.join(GOC, 'tram', ten), encoding='utf-8') as f:
+                cay = ast.parse(f.read())
+            tran = [n.lineno for n in ast.walk(cay) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                    and n.func.attr in ('run', 'Popen', 'call', 'check_call', 'check_output', 'system') and n.args
+                    and isinstance(n.args[0], ast.List) and n.args[0].elts and isinstance(n.args[0].elts[0], ast.Constant)]
+            self.assertEqual(tran, [], ten)
 
     def test_nen1_bat_ban_viec_hong_thi_loi_thuong(self):
         sk, cm = self.cmt()
