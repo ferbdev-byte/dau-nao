@@ -735,6 +735,8 @@ def phuc_hoi_cau(kq):
         s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
     if nap:
         s += ' Không nạp được %s lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.' % ', '.join(nap)
+    if kq.get('cho_tam') is False:
+        s += ' Không tạo được thư mục tạm _DAU-NAO\\.dang-ghi: tệp tạm nằm cạnh tệp đích, bản chụp sổ mục lục tạm dừng.'
     return s
 
 
@@ -765,12 +767,15 @@ def phuc_hoi_can_de_y(kq, now):
         goi_y = 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.' if chua else 'Không cần làm gì.'
         return [{'muc': CAO if chua else VUA, 'ma': 'phuc-hoi', 'text': s, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
     chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
-    if kq.get('truoc') != 'khong-sach' and not (kq.get('lay_bak') or chua or nap):   # sau tắt sạch: dọn tạm, lỗi lẻ chỉ ở server.log (SC-003)
+    thieu_cho = kq.get('cho_tam') is False
+    if kq.get('truoc') != 'khong-sach' and not (kq.get('lay_bak') or chua or nap or thieu_cho):   # sau tắt sạch: dọn tạm, lỗi lẻ chỉ ở server.log (SC-003)
         return []
     if chua:
         goi_y = 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.'
     elif nap:
         goi_y = 'Xem server.log; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.'
+    elif thieu_cho:
+        goi_y = 'Xem server.log: bỏ tệp chiếm tên _DAU-NAO\\.dang-ghi hay mở quyền ghi thư mục _DAU-NAO, rồi khởi động lại máy chủ.'
     else:
         goi_y = 'Không cần làm gì.'
-    return [{'muc': CAO if chua or nap else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
+    return [{'muc': CAO if chua or nap or thieu_cho else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]

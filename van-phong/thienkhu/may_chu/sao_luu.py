@@ -325,7 +325,7 @@ def truoc_chep():
        kho mật hay tên giống bí mật (khong_vao_anh)."""
     chu, bo = _xep_chu_nho()
     try:
-        n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)
+        n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh, chi_cho_rieng=True)
         chup = 'chưa có sổ mục lục' if n is None else 'đã chụp sổ mục lục (%d tài liệu)' % n
     except Exception:
         _ghi_loi()

@@ -80,6 +80,12 @@ def _o_dia(p):
         return None
 
 
+def cho_rieng(dich):
+    """Đúng khi tạm của dich sẽ nằm trong chỗ tạm riêng của máy chủ (.dang-ghi): đã đặt chỗ, dich trong kho, cùng ổ."""
+    cho = _CHO['thu_muc']
+    return bool(cho) and _trong_kho(dich) and _o_dia(cho) == _o_dia(os.path.dirname(os.path.abspath(dich)))
+
+
 def ten_tam(dich, thu_muc=False):
     """Định nghĩa duy nhất của tên và chỗ tệp (hay thư mục, thu_muc=True) tạm cho đích: <tên>.<pid>.<n>.dang-ghi.tmp, chưa có trên đĩa."""
     goc = os.path.dirname(os.path.abspath(dich))
