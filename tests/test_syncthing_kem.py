@@ -7,7 +7,10 @@ lối tắt thật trên Desktop thật. Mỗi bài đặt LOCALAPPDATA, APPDATA
 vì chỗ cài (GOC_CAI, ST_HOME, CAI_TAM) tính lúc nạp. Hàng gói giả dựng theo đúng chuỗi của contracts/hang-so.md mục 3, không nhập mã nhóm A.
 Bài chỉ chạy được trên Windows thật (lối tắt thật, đọc lại đường có biến %LOCALAPPDATA%) đánh dấu skipUnless(os.name == 'nt').
 """
+import contextlib
 import importlib
+import subprocess
+import types
 import xml.etree.ElementTree as ET
 
 from khung import *  # noqa: F401,F403  (kho tạm, các mô-đun Bàn Việc đã nạp)
@@ -132,7 +135,7 @@ class SyncthingKemHoSo(unittest.TestCase):
             def ban_viec_da_cai(s):
                 return list(s.da_cai)
 
-            def chay_ngam(s, argv, cwd, env, co):
+            def chay_ngam(s, argv, cwd, env, co, im=False):
                 s.goi.append(('ngam', list(argv), cwd, dict(env), co))
                 if os.path.basename(argv[0]).lower() == 'syncthing.exe':
                     s.dang.append((99, argv[0]))
@@ -157,7 +160,7 @@ class SyncthingKemHoSo(unittest.TestCase):
                 s.hoi_cong.append(cong)
                 return s.cong
 
-            def ping(s):
+            def ping(s, het_gio=None):
                 return True
 
             def ngu(s, giay):
@@ -366,7 +369,7 @@ class CaiMotTep(SyncthingKemHoSo):
 
     def test_us2_ban_viec_cai_san_chi_chep_vao_cai_tam(self):
         sk, cm = self.cmt()
-        cu = os.path.join(self.T, 'BaoLong')
+        cu = os.path.join(self.T, 'BanViec-cu')
         _viet(os.path.join(cu, 'BanViec.exe'), b'ban-cu')
         _viet(os.path.join(cu, 'tram.json'), '{"thu_muc": "x"}')
         _viet(os.path.join(cu, 'lam', '_hop-thu', 'mat-khau', 'mk.json'), '{"bam": "gia"}')
@@ -613,11 +616,13 @@ class SyncthingKemKhoiDong(SyncthingKemHoSo):
         sk.bat_neu_can = lambda *a, **k: goi.append('bat') or 'chua-cai'
         kd.tiep_quan = lambda nen=False: False
         kd.giao_dien.dang_chay = lambda cong: True
-        self.assertEqual((kd.main(), goi), (0, []))                                    # đang trực rồi: không bật gì
+        with contextlib.redirect_stdout(io.StringIO()):                                # main đổi bảng mã luồng ra: không để lan sang bài khác
+            self.assertEqual((kd.main(), goi), (0, []))                                # đang trực rồi: không bật gì
         kd.giao_dien.dang_chay = lambda cong: False
         kd.doc_cau_hinh = lambda: (goi.append('doc'), None)[1]
         kd.cai_dat = lambda: None
-        self.assertEqual(kd.main(), 2)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(kd.main(), 2)
         self.assertEqual(goi, ['bat', 'doc'])
 
 
@@ -738,7 +743,8 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         self.doi(kd, 'threading', types.SimpleNamespace(Timer=lambda *a, **k: types.SimpleNamespace(start=lambda: None)))   # không thoát tiến trình bài
         moi = os.path.join(self.T, 'moi', 'Tram.exe')
         _viet(moi, b'ban moi')
-        self.assertTrue(kd.cap_nhat(moi))
+        with contextlib.redirect_stdout(io.StringIO()):                                # cap_nhat in chữ có dấu: không phụ thuộc bảng mã của luồng ra thật
+            self.assertTrue(kd.cap_nhat(moi))
         self.assertEqual(goi[0][0], os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(ps))), 'cmd.exe'))
 
     def test_p2_khong_lenh_he_thong_ten_tran(self):
@@ -882,3 +888,62 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         _viet(os.path.join(d, 'tram.json'), '{}')
         _viet(kd.KHOI_DONG, '@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (d, os.path.join(d, 'BanViec.exe')))
         self.assertEqual(kd.ban_da_cai(), [(os.path.join(d, 'BanViec.exe'), [])])     # máy cài kiểu cũ: đường có $ đọc nguyên
+
+    # ------------------------------------------------------------ giao lại lần 1 (review-b-v3.md): P1, NÊN 1
+    def test_gl1_p1_bat_ban_viec_khong_truyen_luong_bat_syncthing_ba_devnull(self):
+        """Đi qua May.chay_ngam thật, chỉ thay subprocess. BanViec.exe bật như tiep_quan (khoi_dong.py:724): không luồng vào ra nào, để bản
+        --windowed tự ghi nhật ký vào tram.log; Syncthing thì đủ ba DEVNULL (contracts mục 5)."""
+        sk, cm = self.cmt()
+        ghi = []
+        self.doi(sk, 'subprocess', types.SimpleNamespace(DEVNULL=subprocess.DEVNULL, Popen=lambda argv, **k: ghi.append((list(argv), k))))
+        may = self.may(sk)
+        may.chay_ngam = sk.May.chay_ngam.__get__(may)                                  # bỏ bản ghi của máy giả, dùng hàm thật
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(sk.bat_neu_can(may), 'da-bat')
+        self.assertEqual([g[0] for g in ghi], [[os.path.join(sk.GOC_CAI, 'BanViec.exe')], [sk.ST_EXE, 'serve', '--home=' + sk.ST_HOME,
+                                                                                         '--no-browser', '--no-console', '--no-upgrade']])
+        ban, st = ghi[0][1], ghi[1][1]
+        self.assertEqual(sorted(k for k in ban if k in ('stdin', 'stdout', 'stderr')), [])
+        self.assertEqual((ban['cwd'], ban['creationflags'], ban['close_fds'], ban['env'].get('PYINSTALLER_RESET_ENVIRONMENT')), (sk.GOC_CAI, AN | TACH, True, '1'))
+        self.assertEqual({k: st.get(k) for k in ('stdin', 'stdout', 'stderr')}, dict.fromkeys(('stdin', 'stdout', 'stderr'), subprocess.DEVNULL))
+        self.assertEqual((st['cwd'], st['creationflags'], st['close_fds'], st['env'].get('STNOUPGRADE')), (sk.ST_DIR, AN | NHOM, True, '1'))
+
+    def test_gl1_nen1_cho_syncthing_toi_da_60_giay_theo_dong_ho(self):
+        """Syncthing không lên: chờ theo đồng hồ, tính cả thời gian các lần ping, không quá 60 giây (data-model mục 3 điều 5)."""
+        sk = self.sk()
+        _viet(sk.ST_EXE, b'syncthing-gia')
+        _viet(os.path.join(sk.ST_HOME, 'config.xml'), CAU_HINH_DUNG)
+        may, gio, lan = self.may(sk), [1000.0], []
+
+        def ping(het_gio=None):                     # đo trên Windows: nối tới cổng đóng ở 127.0.0.1 mất 2,08 giây mới báo hỏng
+            lan.append((gio[0], het_gio))
+            gio[0] += 2.08 if het_gio is None else min(2.08, het_gio)
+            return False
+        may.dong_ho = lambda: gio[0]
+        may.ping = ping
+        may.ngu = lambda giay: gio.__setitem__(0, gio[0] + giay)
+        self.assertEqual(sk.bat_neu_can(may), 'chua-tra-loi')
+        self.assertLessEqual(gio[0] - 1000.0, 60)
+        self.assertGreaterEqual(gio[0] - 1000.0, 57)                                    # không bỏ cuộc sớm
+        self.assertGreater(len(lan), 1)
+        self.assertEqual([(t, h) for t, h in lan if h is None or h > 1060.0 - t + 1e-9], [])   # mỗi lần ping không chờ quá phần còn lại
+
+    def test_gl1_nen1_ping_that_khong_cho_qua_han(self):
+        """May.ping thật: cổng giao diện của bản đi kèm chưa mở thì thôi trong hạn được cho; mở và trả lời thì đúng."""
+        sk = self.sk()
+        tep = os.path.join(sk.ST_HOME, 'config.xml')
+        _cau_hinh(tep, _cong_dong())
+        may = sk.May()
+        dau = time.monotonic()
+        try:
+            kq = may.ping(0.3)
+        except TypeError:
+            self.fail('ping chưa nhận hạn chờ')
+        self.assertEqual((kq, time.monotonic() - dau < 1.5), (False, True))
+        s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _MaySyncthingGia)
+        s.ma, s.hit = 200, []
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (s.shutdown(), s.server_close()))
+        _cau_hinh(tep, s.server_address[1])
+        self.assertTrue(may.ping(0.3))
+        self.assertEqual(s.hit, ['/rest/system/ping'])
