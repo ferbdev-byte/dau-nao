@@ -305,7 +305,7 @@ def _nhan_bao(sk):
 
     def bao():
         _ghi_ph()
-        emit('phuc_hoi', ('Đã lấy bản dự phòng cho sổ %s.' % ten) if loai == 'lay_bak'
+        emit('phuc_hoi', ('Đã lấy bản dự phòng cho sổ %s (bản lúc %s).' % (ten, mien._gio_ngan(sk.get('bak_luc')))) if loai == 'lay_bak'
              else ('Sổ %s bị hỏng, có bản dự phòng nhưng chưa thay được bản chính (tệp chỉ đọc hay đang bị giữ); máy chủ dùng dữ liệu dự phòng '
                    'trong bộ nhớ, lần ghi kế tiếp không đụng bản dự phòng.' % ten) if sk.get('khong_thay')
              else ('Sổ %s bị hỏng và không có bản dự phòng; máy chủ dùng dữ liệu mặc định cho phần đó, bản hỏng giữ ở %s.hong-*.' % (ten, ten)))

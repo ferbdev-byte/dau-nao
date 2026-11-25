@@ -590,7 +590,7 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
         (w,) = f(self.kq(chua_lay_lai=['bao-thieu.json']), now)
         self.assertEqual(w['muc'], mien.CAO)
         self.assertIn('Chưa lấy lại được: bao-thieu.json', w['text'])
-        self.assertEqual(w['goi_y'], 'Xem tệp *.hong-* trong Nhat-ky; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.')
+        self.assertEqual(w['goi_y'], mien._GOI_Y_HONG)                                              # nơi giữ .hong-*: cạnh sổ (Codex NÊN SỬA)
         (w,) = f(self.kq(nap_loi=['ql_nap']), now)
         self.assertEqual(w['muc'], mien.CAO)
         self.assertIn('Không nạp được ql_nap lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.', w['text'])
@@ -612,6 +612,29 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
         self.assertIsNone(mien.phuc_hoi_sach(None))
         with mock.patch.object(mc.phuc_hoi, 'BAN', {'ph': ban}):
             self.assertNotIn('la', mc.phuc_hoi.trang_thai())
+
+    def test_cau_neu_ten_so_gio_ban_du_phong_va_cho_giu_hong(self):
+        """Codex gói 1 NÊN SỬA: câu báo nêu tên sổ và giờ của bản dự phòng đã dùng (lúc khởi động và lúc đang chạy); lời khuyên chỉ đúng nơi
+        giữ <sổ>.hong-*: cạnh sổ đó, SO-TAY.md ở gốc kho chứ không phải Nhat-ky."""
+        import datetime as dt
+        now = time.time()
+        luc = dt.datetime.fromtimestamp(now - 7200).strftime('%H:%M %d/%m')
+        (w,) = mien.phuc_hoi_can_de_y(self.kq(lay_bak=[{'tep': 'lich.json', 'bak_luc': now - 7200}]), now)
+        self.assertIn('lich.json', w['text'])
+        self.assertIn(luc, w['text'])
+        (w,) = mien.phuc_hoi_can_de_y(self.kq(luc=now - 3 * 86400, luc_bao=now - 60, lay_bak=[{'tep': 'lich.json', 'bak_luc': now - 7200}]), now)
+        self.assertIn(luc, w['text'])
+        (w,) = mien.phuc_hoi_can_de_y(self.kq(chua_lay_lai=['SO-TAY.md']), now)
+        self.assertIn('gốc kho', w['goi_y'])
+        bao = []
+        ph = mc.phuc_hoi
+        cu_luc = dict(ph._LUC)
+        self.addCleanup(ph._LUC.update, cu_luc)
+        ph._LUC['khoi_dong'] = False
+        with mock.patch.object(ph, '_ghi_ph'), mock.patch.object(ph, 'emit', lambda k, t, **kw: bao.append(t)):
+            ph._nhan_bao({'loai': 'lay_bak', 'tep': 'x/lich.json', 'bak_luc': now - 7200}).join(5)
+        self.assertIn('lich.json', bao[0])
+        self.assertIn(luc, bao[0])
 
     def test_lay_bak_so_co_quyet_dinh_thi_muc_cao(self):
         """Codex gói 1 mục 10 (phần nhận): .bak của sổ sao lưu (có quyết định tắt sao lưu tự động) hay sổ chia sẻ Drive (có quyết định thu
