@@ -79,6 +79,23 @@ class KhoiPhucBan(_KhoiPhuc):
         self.assertIn('hỏng hay mất', khoi_phuc.lay_ban(self.kho, self.db, G['hdX'], 2, self.dich)['loi'])
         self.assertEqual(os.listdir(self.dich), [])
 
+    def test_lech_ma_bam_voi_ban_chi_doc_khong_sot_tam(self):
+        """Review M v2 NÊN SỬA 5: bản trong kho phiên bản chỉ đọc thì tạm chép ra (copy2) cũng chỉ đọc; lối lệch SHA-256 sau khi chép vẫn trả
+        lỗi rõ, không ném PermissionError, không để lại tạm hay thư mục vừa tạo. Cùng lối ở phien_ban._chep (ghi kho phiên bản)."""
+        import stat
+        from unittest import mock
+        nguon = os.path.join(self.kho, self.ban['ban'][0]['tep'])
+        os.chmod(nguon, stat.S_IREAD)
+        self.addCleanup(os.chmod, nguon, stat.S_IWRITE | stat.S_IREAD)
+        that = phien_ban.sha256
+        with mock.patch.object(phien_ban, 'sha256', side_effect=lambda p: 'sai' if p.endswith('.dang-ghi.tmp') else that(p)):
+            r = khoi_phuc.lay_ban(self.kho, self.db, G['hdX'], 1, self.dich, now=NOW)
+            self.assertIn('không khớp SHA-256', r.get('loi', ''), r)
+            self.assertEqual(os.listdir(self.dich), [])
+            d = tempfile.mkdtemp(dir=TMP)
+            self.assertIsNone(phien_ban._chep(d, nguon, '0' * 64))
+            self.assertEqual([t for _g, _ds, ts in os.walk(d) for t in ts], [])
+
     def test_ten_dat_duoc_tren_windows(self):
         for ten, duoi, ra in (('Hop dong', '.docx', 'Hop dong.docx'), ('BG.docx', '.docx', 'BG.docx'), ('a:b?c*.pdf', '.pdf', 'a_b_c_.pdf'),
                               ('CON', '.docx', '_CON.docx'), ('nul.txt', '.txt', '_nul.txt'), ('báo giá. ', '.docx', 'báo giá.docx'), ('...', '', '_')):

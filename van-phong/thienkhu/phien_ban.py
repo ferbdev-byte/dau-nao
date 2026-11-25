@@ -117,7 +117,7 @@ def _chep(kho, p, sha):
     tam = gat.ten_tam(den)
     shutil.copy2(p, tam)
     if sha256(tam) != sha:            # rclone vừa thay file trong lúc chép: bỏ, lượt sau ghi
-        os.remove(tam)
+        gat._xoa(tam)                 # copy2 chép cả cờ chỉ đọc của nguồn
         return None
     gat.thay_tam(tam, den)
     return os.path.relpath(den, kho)

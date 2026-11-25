@@ -123,8 +123,7 @@ def lay_ban(kho, db, fid, n, dich, now=None, nguoi=None):
     tam = os.path.join(thu, os.path.basename(gat.ten_tam(den)))   # tạm nằm trong thư mục đã khoá quyền, không ra .dang-ghi
     shutil.copy2(os.path.join(kho, v['tep']), tam)
     if pb.sha256(tam) != v['sha']:          # bản chép vừa hỏng giữa chừng: không đưa ra bản sai
-        os.remove(tam)
-        os.rmdir(thu)
+        gat._xoa(thu)                       # thư mục vừa tạo chỉ có tạm; tạm copy2 có thể mang cờ chỉ đọc của bản trong kho
         return {'loi': 'Bản chép phiên bản %d/%d đọc ra không khớp SHA-256 sổ phiên bản nên không lấy ra được.' % (v['n'], v['tong'])}
     gat.thay_tam(tam, den)
     return {'duong': den, 'thu_muc': thu, 'ten': ten,
