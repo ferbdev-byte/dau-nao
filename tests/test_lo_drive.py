@@ -7,9 +7,11 @@ mở Explorer, mở Google Drive, Desktop. Ổ Drive giả là một thư mục 
 Bài chỉ chạy được trên Windows thật (giữ tệp chặn tráo, thư mục hệ thống) đánh dấu skipUnless(os.name == 'nt'); CI Ubuntu báo bỏ qua.
 """
 import ast
+import contextlib
 import hashlib
 import subprocess
 import urllib.request
+from unittest import mock
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun Bàn Việc đã nạp)
 
@@ -24,7 +26,7 @@ MA2 = '1ZyXwVuTsRqP_onmLK'
 TK = {'quyen': [], 'luc': 1}
 DANG = ('kiem', 'dang-tai', 'dang-kiem-ky', 'cho-uac', 'dang-cai')
 BANG = ('kiem', 'dang-tai', 'dang-kiem-ky', 'cho-uac', 'dang-cai', 'loi-cai', 'thieu-cai', 'chua-chay', 'cho-dang-nhap', 'cho-loi-tat', 'chua-thay',
-        'chua-du-ngan', 'san-sang')
+        'chua-du-ngan', 'san-sang', 'loi-tat-lap', 'ngoai-goc')
 
 
 class Dong:
@@ -192,11 +194,18 @@ class _NenLoDrive(unittest.TestCase):
             os.makedirs(os.path.join(self.o, drive, ten, n), exist_ok=True)
         return os.path.join(self.o, drive, ten, '1_DangLam')
 
-    def ban_theo_ma(self, ma=MA, ngan=('1_DangLam',)):
+    def ban_theo_ma(self, ma=MA, ngan=('1_DangLam',), goc_muc='lnk'):
+        """Thư mục ẩn của lối tắt, kèm mục của bàn ở gốc "Drive của tôi" có sẵn (spec 021, research R1): 'lnk' tệp Cuong.lnk,
+        'thu-muc' thư mục Cuong\\1_DangLam, None không có (lối tắt nằm chỗ khác)."""
         d = os.path.join(self.o, '.shortcut-targets-by-id', ma, 'Cuong')
         os.makedirs(d, exist_ok=True)
         for n in ngan:
             os.makedirs(os.path.join(d, n), exist_ok=True)
+        md = next((os.path.join(self.o, x) for x in ('My Drive', 'Drive của tôi') if os.path.isdir(os.path.join(self.o, x))), None)
+        if md and goc_muc == 'lnk':
+            viet(os.path.join(md, 'Cuong.lnk'), '')
+        elif md and goc_muc == 'thu-muc':
+            os.makedirs(os.path.join(md, 'Cuong', '1_DangLam'), exist_ok=True)
         return os.path.join(d, '1_DangLam')
 
     def tt(self):
@@ -1192,7 +1201,7 @@ class LoDriveGmailChuan(_NenLoDrive):
 
     CHO_DANG_NHAP = 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập ' + GMAIL + '.'
     CHO_LOI_TAT = ('Bấm Mở trang thư mục bàn, đăng nhập ' + GMAIL + ' nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
-                   'Drive của tôi → Thêm. Báo không có quyền thì đổi sang ' + GMAIL + '.')
+                   'Tất cả vị trí → Drive của tôi → Thêm. Đừng chọn thư mục bàn hay ngăn đang mở. Báo không có quyền thì đổi sang ' + GMAIL + '.')
     NOI = (' Nếu Google Drive trên máy đã dùng đúng ' + GMAIL + ' thì thư mục có thể chưa được chia sẻ, đang chờ quản trị (thường dưới một giờ, '
            'lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
     CHUA_THAY = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; Google Drive trên máy '
@@ -1355,3 +1364,456 @@ class LoDriveHoTenKyTuAn(_NenLoDrive):
             LoDriveGmailChuan.ban_gmail(self, {'ho_ten': h, 'gmail': GMAIL})
             t = self.ld.trang_thai(TK)
             self.assertEqual((t['ho_ten'], t['gmail'], t['gmail_loi'], t['thieu_ho_ten']), ('', '', False, True), repr(h))
+
+
+NGAN3 = ('1_DangLam', '2_ChoDuyet', '3_DaXong')
+CHO_LAP = ('', '1_DangLam', '2_ChoDuyet', '3_DaXong')     # bốn chỗ dò lối tắt lặp: thư mục bàn và ba ngăn
+
+
+class LoDriveLoiTatLap(_NenLoDrive):
+    """B14 (spec 021, quickstart.md ca 1-25, 27-29): chỉ "Sẵn sàng" khi thư mục bàn có mục ở gốc "Drive của tôi" và không có lối tắt
+    lặp trong thư mục bàn; bước loi-tat-lap, ngoai-goc; mã drive-loi-tat-lap; gỡ lối tắt Desktop do Bàn Việc ghi. Mọi lượt kiểm đi qua
+    self.kiem(): chụp cây ổ giả trước và sau, không được đổi một mục nào (ca 25, SC-005)."""
+
+    L1 = ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive sẽ trả lại); '
+          'báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục của tôi '
+          'trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa '
+          'có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt → Tất cả vị trí → Drive của tôi.')
+    L2 = 'Chưa thấy lối tắt thư mục bàn ở ngay Drive của tôi (có thể đang nằm trong thư mục khác, hay đã bị đổi tên). '
+    L3 = ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
+          'Tất cả vị trí → Drive của tôi → Thêm. Đừng chọn thư mục bàn hay ngăn đang mở. Báo không có quyền thì đổi sang Gmail công ty cấp.')
+    LOI = ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
+           'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.')
+
+    def setUp(self):
+        super().setUp()
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        self.p = os.path.join(self.dt, lo_drive.LOI_TAT)
+        self.gui = os.path.join(self.dt, 'Gửi lên máy chủ.url')
+        viet(self.gui, '[InternetShortcut]\nURL=file:///C:/BanViec/Gui-len\n')
+
+    # ---- dựng ổ giả, chụp cây, kiểm
+
+    def an(self, ma=MA):
+        """Thư mục bàn nhận theo mã (thư mục ẩn của lối tắt)."""
+        return os.path.join(self.o, '.shortcut-targets-by-id', ma, 'Cuong')
+
+    def lap(self, cho='1_DangLam', dang='lnk', ban=None):
+        """Đặt lối tắt lặp ở chỗ cho ('' = ngay trong thư mục bàn): tệp Cuong.lnk hay thư mục Cuong\\1_DangLam."""
+        d = os.path.join(ban or self.an(), cho) if cho else (ban or self.an())
+        if dang == 'lnk':
+            viet(os.path.join(d, 'Cuong.lnk'), '')
+            return os.path.join(d, 'Cuong.lnk')
+        os.makedirs(os.path.join(d, 'Cuong', '1_DangLam'))
+        return os.path.join(d, 'Cuong')
+
+    def moi_o(self):
+        """Ổ giả trống (chỉ có My Drive) và tiến độ trống: cho từng ca của subTest."""
+        shutil.rmtree(self.o, True)
+        os.makedirs(os.path.join(self.o, 'My Drive'))
+        if os.path.exists(os.path.join(self.banviec, 'lo-drive.json')):
+            os.remove(os.path.join(self.banviec, 'lo-drive.json'))
+
+    def chup_o(self):
+        ra = []
+        for goc in self.may.goc:
+            for g, ds, fs in os.walk(goc):
+                for x in ds + fs:
+                    st = os.stat(os.path.join(g, x))
+                    ra.append((os.path.relpath(os.path.join(g, x), self.goc), st.st_size if x in fs else 0, st.st_mtime_ns))
+        return sorted(ra)
+
+    def kiem(self, ld=None):
+        ld = ld or self.ld
+        truoc = self.chup_o()
+        ld.kiem()
+        self.assertEqual(self.chup_o(), truoc)                           # SC-005: không ghi, đổi tên, tạo, xoá gì trên ổ Drive
+        return ld.trang_thai(TK)
+
+    def nb(self, ld=None):
+        ld = ld or self.ld
+        return ld._nhan_biet(ld.thu_muc_ban())
+
+    def ma(self, ld=None):
+        return [v['ma'] for v in (ld or self.ld).van_de()]
+
+    def doc(self, p=None):
+        with open(p or self.p, encoding='utf-8') as f:
+            return f.read()
+
+    def chup_dt(self):
+        return sorted((x, self.doc(os.path.join(self.dt, x))) for x in os.listdir(self.dt))
+
+    @contextlib.contextmanager
+    def hoi_duong(self, ban, treo=False):
+        """Ghi lại đường dò lặp hỏi bên trong thư mục bàn ban (trừ các ngăn mà việc nhận thư mục bàn hỏi) và mọi lần liệt kê thư mục;
+        treo: những lần hỏi đó chờ tới khi ra khỏi khối (ổ treo giữa lúc dò lặp)."""
+        hoi, liet, su = [], [], threading.Event()
+        ngan = {os.path.join(ban, n) for n in NGAN3}
+
+        def boc(that):
+            def f(p):
+                if p.startswith(ban + os.sep) and p not in ngan:
+                    hoi.append(os.path.relpath(p, ban))
+                    if treo:
+                        su.wait(30)
+                return that(p)
+            return f
+        lt, sd = os.listdir, os.scandir
+
+        def liet_ke(that):
+            def f(p='.'):
+                liet.append(os.fspath(p))
+                return that(p)
+            return f
+        try:
+            with mock.patch.object(lo_drive, '_la_thu_muc', boc(lo_drive._la_thu_muc)), \
+                    mock.patch.object(lo_drive, '_la_tep', boc(getattr(lo_drive, '_la_tep', os.path.isfile)), create=True), \
+                    mock.patch('os.listdir', liet_ke(lt)), mock.patch('os.scandir', liet_ke(sd)):
+                yield hoi, liet
+        finally:
+            su.set()
+
+    def hai_goc(self):
+        """Gốc B có My Drive\\Cuong đủ ba ngăn (nhận được theo tên), đứng trước gốc A (self.o) trong danh sách gốc."""
+        o2 = os.path.join(self.goc, 'G2')
+        for n in NGAN3:
+            os.makedirs(os.path.join(o2, 'My Drive', 'Cuong', n))
+        self.may.goc = [o2, self.o]
+        return o2
+
+    # ---- mức nhận biết (T004): ứng viên, o_goc, lap
+
+    def nhan(self, duong, theo, o_goc, lap):
+        nb = self.nb()
+        self.assertIsNotNone(nb['ban'])                                  # ứng viên luôn được giữ khi đã thấy trên ổ (CHK036)
+        self.assertEqual((nb['ban']['duong'], nb['ban']['theo'], nb['ban']['o_goc'], nb['lap']), (duong, theo, o_goc, lap))
+
+    def test_nb_ca_1_lap_goc_trong(self):
+        self.ban_theo_ma(goc_muc=None)
+        self.lap('1_DangLam')
+        self.nhan(self.an(), 'ma', False, True)
+
+    def test_nb_ca_2_lap_dang_thu_muc(self):
+        self.ban_theo_ma(goc_muc=None)
+        self.lap('2_ChoDuyet', 'thu-muc')
+        self.nhan(self.an(), 'ma', False, True)
+
+    def test_nb_ca_3_lap_ngay_trong_thu_muc_ban(self):
+        self.ban_theo_ma()
+        self.lap('')
+        self.nhan(self.an(), 'ma', True, True)
+
+    def test_nb_ca_4_dat_dung(self):
+        self.ban_theo_ma()
+        self.nhan(self.an(), 'ma', True, False)
+
+    def test_nb_ca_5_muc_o_goc_dang_thu_muc(self):
+        self.ban_theo_ma(goc_muc='thu-muc')
+        self.nhan(self.an(), 'ma', True, False)
+
+    def test_nb_ca_17_thu_muc_thuong_trung_ten(self):
+        self.ban_theo_ma(ngan=NGAN3)
+        os.makedirs(os.path.join(self.an(), '2_ChoDuyet', 'Cuong'))
+        self.nhan(self.an(), 'ma', True, False)
+
+    def test_nb_ca_19_hai_goc_lap_khong_nhan_theo_ten(self):
+        self.hai_goc()
+        self.ban_theo_ma()
+        self.lap('1_DangLam')
+        self.nhan(self.an(), 'ma', True, True)
+
+    def test_nb_ca_20_hai_goc_ngoai_goc_khong_nhan_theo_ten(self):
+        self.hai_goc()
+        self.ban_theo_ma(goc_muc=None)
+        self.nhan(self.an(), 'ma', False, False)
+
+    def test_nb_ca_29_theo_ten_co_lap(self):
+        self.ban_theo_ten()
+        self.lap('1_DangLam', ban=os.path.join(self.o, 'My Drive', 'Cuong'))
+        self.nhan(os.path.join(self.o, 'My Drive', 'Cuong'), 'ten', True, True)
+
+    def test_nb_ca_28_tam_duong_hoi_toi_da_tam_lan_khong_liet_ke(self):
+        ban = self.an()
+        for cho in CHO_LAP + (None,):
+            for dang in (('lnk', 'thu-muc') if cho is not None else ('khong',)):
+                with self.subTest(cho=cho, dang=dang):
+                    self.moi_o()
+                    self.ban_theo_ma(ngan=NGAN3)
+                    if cho is not None:
+                        self.lap(cho, dang)
+                    with self.hoi_duong(ban) as (hoi, liet):
+                        nb = self.nb()
+                    self.assertIs(nb['lap'], cho is not None)
+                    self.assertLessEqual(len(hoi), 8, hoi)
+                    for h in hoi:
+                        p = h.split(os.sep)
+                        self.assertTrue(len(p) <= 2 or (len(p) == 3 and p[1:] == ['Cuong', '1_DangLam']), h)   # không sâu hơn <chỗ>\Cuong\1_DangLam
+                    for x in liet:                                       # không liệt kê thư mục bàn hay ngăn nào
+                        self.assertFalse(os.path.normcase(os.path.abspath(x)).startswith(os.path.normcase(os.path.abspath(ban))), x)
+                    if cho is None:
+                        self.assertEqual(len(hoi), 8, hoi)               # không lặp: đi hết 8 đường
+
+    # ---- câu chuyện 1: bước thẻ (T005)
+
+    def test_ca_1_lap_goc_trong_su_co_24_11(self):
+        self.ban_theo_ma(goc_muc=None)
+        self.lap('1_DangLam')
+        t = self.kiem()
+        self.assertEqual((t['buoc'], t['tt'], t['noi_lam'], t['theo'], t['nut'], t['thu_lai']), ('loi-tat-lap', 'chua-thay', '', '', None, True))
+        self.assertEqual([(d['tt'], d['cau']) for d in t['dong']],
+                         [('xong', 'Google Drive đã đăng nhập.'), ('loi', self.L1), ('chua', '')])
+        vd = self.ld.van_de()
+        self.assertIn('drive-loi-tat-lap', [v['ma'] for v in vd])
+        gui = suc_khoe_bv().ma_gui(vd)
+        self.assertTrue(all(set(x) == {'ma', 'so'} for x in gui), gui)
+        self.assertIn({'ma': 'drive-loi-tat-lap', 'so': 1}, gui)
+        self.assertNotIn(self.goc, json.dumps(gui))
+        self.assertNotIn(self.goc.replace('\\', '\\\\'), json.dumps(gui))
+        self.assertEqual(suc_khoe_bv().LOI['drive-loi-tat-lap'], self.LOI)
+        self.assertNotIn('drive-loi-tat-lap', suc_khoe_bv().CHI_MAY)
+
+    def test_ca_2_lap_dang_thu_muc(self):
+        self.ban_theo_ma(goc_muc=None)
+        self.lap('2_ChoDuyet', 'thu-muc')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+
+    def test_ca_3_lap_ngay_trong_thu_muc_ban(self):
+        self.ban_theo_ma()
+        self.lap('')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+
+    def test_ca_4_dat_dung_san_sang_theo_ma(self):
+        lam = self.ban_theo_ma()
+        t = self.kiem()
+        self.assertEqual((t['buoc'], t['theo'], t['noi_lam']), ('san-sang', 'ma', lam))
+
+    def test_ca_5_muc_o_goc_dang_thu_muc(self):
+        lam = self.ban_theo_ma(goc_muc='thu-muc')
+        t = self.kiem()
+        self.assertEqual((t['buoc'], t['theo'], t['noi_lam']), ('san-sang', 'ma', lam))
+
+    def test_ca_6_lap_trong_ngan_3(self):
+        self.ban_theo_ma()
+        self.lap('3_DaXong')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+
+    def test_ca_8_ngoai_goc_qua_mot_ngay_ke_ma_cu(self):
+        self.ban_theo_ma(goc_muc=None)
+        self.assertEqual(self.kiem()['buoc'], 'ngoai-goc')
+        self.assertEqual(self.ma(), [])
+        self.dong.t += 86401
+        self.kiem()
+        self.assertEqual(self.ma(), ['drive-chua-thay-ban'])
+
+    def test_ca_9_lap_goc_co_muc_khong_ke_ma_cu(self):
+        self.ban_theo_ma()
+        self.lap('3_DaXong')
+        self.kiem()
+        self.dong.t += 86401
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+        self.assertIn('drive-loi-tat-lap', self.ma())
+        self.assertNotIn('drive-chua-thay-ban', self.ma())
+
+    def test_ca_10_dang_san_sang_trong_ba_phut_dau_thay_lap_doi_ngay(self):
+        self.ban_theo_ma()
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
+        self.assertLess(self.dong.t - self.ld.mo_luc, lo_drive.KHOI_DONG)
+        self.lap('1_DangLam')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+
+    def test_ca_11_dang_loi_tat_lap_do_lap_treo_thi_giu(self):
+        self.ld = self.tao(han_goc=0.05)
+        self.ban_theo_ma()
+        self.lap('1_DangLam')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+        viet(self.p, 'D:\\khac')
+        dt = self.chup_dt()
+        with self.hoi_duong(self.an(), treo=True):
+            t = self.kiem()
+        self.assertEqual(t['buoc'], 'loi-tat-lap')
+        self.assertIn('drive-loi-tat-lap', self.ma())
+        self.assertEqual(self.chup_dt(), dt)
+
+    def test_ca_12_chua_san_sang_do_lap_treo(self):
+        self.ld = self.tao(han_goc=0.05)
+        self.ban_theo_ma()
+        dt = self.chup_dt()
+        with self.hoi_duong(self.an(), treo=True):
+            t = self.kiem()
+        self.assertNotIn(t['buoc'], ('san-sang', 'loi-tat-lap'))
+        self.assertEqual(self.chup_dt(), dt)
+
+    def test_ca_13_dang_san_sang_do_lap_treo_hai_luot(self):
+        self.ld = self.tao(han_goc=0.05)
+        self.ban_theo_ma()
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
+        self.dong.t += 200
+        with self.hoi_duong(self.an(), treo=True):
+            self.assertEqual(self.kiem()['buoc'], 'san-sang')            # lượt mất đầu: giữ
+            self.assertNotIn(self.kiem()['buoc'], ('san-sang', 'loi-tat-lap'))   # lượt mất thứ hai liền: rời Sẵn sàng
+            self.assertEqual(self.ld.tt['luc_co_o'], 0)                  # thư mục bàn vẫn thấy: đồng hồ 24 giờ không chạy (analyze U1)
+            self.dong.t += 86401
+            self.kiem()
+        self.assertNotIn('drive-chua-thay-ban', self.ma())
+
+    def test_ca_17_thu_muc_thuong_trung_ten_khong_phai_lap(self):
+        self.ban_theo_ma(ngan=NGAN3)
+        os.makedirs(os.path.join(self.an(), '2_ChoDuyet', 'Cuong'))
+        self.assertEqual(self.kiem()['buoc'], 'san-sang')
+
+    def test_ca_18_theo_ten_o_goc_giu_cau_dan(self):
+        lam = self.ban_theo_ten()
+        t = self.kiem()
+        self.assertEqual((t['buoc'], t['theo'], t['noi_lam']), ('san-sang', 'ten', lam))
+        self.assertEqual(t['dong'][2]['cau'], lo_drive.CAU['san-sang'] + lo_drive.CAU['theo-ten'])
+
+    def test_ca_19_hai_goc_lap_khong_nhan_theo_ten(self):
+        self.hai_goc()
+        self.ban_theo_ma()
+        self.lap('1_DangLam')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+
+    def test_ca_20_hai_goc_ngoai_goc_khong_nhan_theo_ten(self):
+        self.hai_goc()
+        self.ban_theo_ma(goc_muc=None)
+        self.assertEqual(self.kiem()['buoc'], 'ngoai-goc')
+
+    def test_ca_21_luot_chay_ngoai_goc_khong_cai_drive(self):
+        self.may.cai, self.may.chay = '', False
+        self.ban_theo_ma(goc_muc=None)
+        truoc = self.chup_o()
+        self.assertTrue(self.ld.lenh('thu-lai', TK)['ok'])
+        self.assertEqual(self.chup_o(), truoc)
+        self.assertEqual([g for g in self.may.goi if g[0] in ('tai', 'khoa_tep', 'ky', 'chay_quyen')], [])
+        self.assertEqual(self.may.cua_so(), [])
+        self.assertEqual(self.tt()['buoc'], 'ngoai-goc')
+
+    def test_ca_22_go_lap_thi_san_sang_va_het_ma(self):
+        self.ban_theo_ma()
+        lap = self.lap('3_DaXong')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+        self.assertIn('drive-loi-tat-lap', self.ma())
+        os.remove(lap)
+        self.assertEqual(self.kiem()['buoc'], 'san-sang')
+        self.assertNotIn('drive-loi-tat-lap', self.ma())
+
+    def test_ca_27_luot_chay_khi_do_lap_treo_giu_buoc_truoc(self):
+        self.ld = self.tao(han_goc=0.05)
+        self.ban_theo_ma()
+        self.lap('1_DangLam')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+        with self.hoi_duong(self.an(), treo=True):
+            self.assertTrue(self.ld.lenh('thu-lai', TK)['ok'])
+        self.assertEqual(self.tt()['buoc'], 'loi-tat-lap')               # không ra thieu-cai
+        self.assertIn('drive-loi-tat-lap', self.ma())
+        os.remove(os.path.join(self.banviec, 'lo-drive.json'))            # bàn mới: bước trước lượt rỗng
+        ld = self.tao(han_goc=0.05)
+        with self.hoi_duong(self.an(), treo=True):
+            self.assertTrue(ld.lenh('thu-lai', TK)['ok'])
+        self.assertEqual(ld.trang_thai(TK)['buoc'], 'cho-loi-tat')
+
+    def test_ca_28_tam_duong_deu_ra_loi_tat_lap(self):
+        for cho in CHO_LAP:
+            for dang in ('lnk', 'thu-muc'):
+                with self.subTest(cho=cho, dang=dang):
+                    self.moi_o()
+                    self.ban_theo_ma(ngan=NGAN3)
+                    self.lap(cho, dang)
+                    self.assertEqual(self.kiem(self.tao())['buoc'], 'loi-tat-lap')
+
+    def test_ca_29_theo_ten_co_lap(self):
+        self.ban_theo_ten()
+        self.lap('1_DangLam', ban=os.path.join(self.o, 'My Drive', 'Cuong'))
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+
+    # ---- câu chuyện 2: lời đúng chỗ (T006)
+
+    def test_ca_7_ngoai_goc_loi_va_nut(self):
+        self.ban_theo_ma(goc_muc=None)
+        t = self.kiem()
+        self.assertEqual((t['buoc'], t['tt'], t['nut'], t['thu_lai'], t['noi_lam'], t['theo']),
+                         ('ngoai-goc', 'chua-thay', {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}, True, '', ''))
+        self.assertEqual([(d['tt'], d['cau']) for d in t['dong']],
+                         [('xong', 'Google Drive đã đăng nhập.'), ('loi', self.L2 + self.L3), ('dang', 'Chờ thư mục hiện trên máy.')])
+        self.assertIn('Tất cả vị trí', t['dong'][1]['cau'])
+        self.assertEqual(self.ma(), [])
+        LoDriveGmailChuan.ban_gmail(self)                                 # có Gmail của bàn: lời nêu đúng Gmail, không thêm câu chờ chia sẻ
+        self.assertEqual(self.tt()['dong'][1]['cau'], self.L2 + LoDriveGmailChuan.CHO_LOI_TAT)
+
+    def test_ca_23_loi_cac_buoc(self):
+        self.assertEqual(lo_drive.CAU['loi-tat-lap'], self.L1)
+        self.assertEqual(lo_drive.CAU['ngoai-goc'], self.L2)
+        self.assertEqual(lo_drive.CAU['cho-loi-tat'], self.L3)
+        for y in ('Đừng xoá nó trên máy', 'báo người điều hành gỡ', 'đổi tên nó', 'tạm gỡ lối tắt Thư mục của tôi trên Desktop',
+                  'vẫn làm việc được', 'Tất cả vị trí → Drive của tôi'):
+            self.assertIn(y, self.L1)
+        for y in ('Tất cả vị trí', 'Drive của tôi', 'Đừng chọn thư mục bàn hay ngăn đang mở', 'Gmail công ty cấp'):
+            self.assertIn(y, self.L3)
+        self.ld.tt.update(buoc='cho-loi-tat', ma=MA)
+        self.assertEqual(self.tt()['dong'][1]['cau'], self.L3)
+
+    # ---- câu chuyện 4: lối tắt Desktop (T010)
+
+    def test_ca_14_go_loi_tat_desktop_cua_ban_viec_roi_tao_lai(self):
+        lam = self.ban_theo_ma()
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual((self.tt()['buoc'], self.doc()), ('san-sang', lam))
+        gui = self.doc(self.gui)
+        lap = self.lap('2_ChoDuyet')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+        self.assertFalse(os.path.exists(self.p))                          # gỡ đúng tệp Bàn Việc ghi
+        self.assertEqual(self.doc(self.gui), gui)                         # lối tắt Gửi lên máy chủ không đụng
+        self.assertEqual(self.ld.tt['loi_tat'], lam)                      # nhớ để tạo lại
+        os.remove(lap)
+        self.assertEqual(self.kiem()['buoc'], 'san-sang')
+        self.assertEqual(self.doc(), lam)
+
+    def test_ca_15_loi_tat_desktop_khong_phai_cua_ban_viec_de_nguyen(self):
+        self.ban_theo_ma()
+        self.ld.co_the_bat_dau(TK)
+        for dich in ('D:\\cua-toi', ''):
+            with self.subTest(dich=dich):
+                viet(self.p, dich)
+                lap = self.lap('1_DangLam')
+                self.kiem()
+                self.assertEqual(self.doc(), dich)
+                os.remove(lap)
+                self.kiem()
+
+    def test_ca_16_khong_lap_mat_goc_khong_go(self):
+        lam = self.ban_theo_ma()
+        self.ld.co_the_bat_dau(TK)
+        self.may.goc = []
+        self.dong.t += 400
+        self.kiem()
+        self.kiem()
+        self.assertNotEqual(self.tt()['buoc'], 'san-sang')
+        self.assertEqual(self.doc(), lam)
+
+    # ---- ca 25: cả cây ổ giả không đổi qua lượt chạy, lượt kiểm, lệnh, mã vấn đề
+
+    def test_ca_25_khong_ghi_doi_ten_xoa_gi_tren_o_drive(self):
+        self.ban_theo_ma(goc_muc=None)
+        lap = self.lap('1_DangLam')
+        o2 = self.hai_goc()
+        truoc = self.chup_o()
+        self.ld.co_the_bat_dau(TK)
+        for lenh in ('mo-trang-ban', 'mo-google-drive', 'thu-lai', 'mo-thu-muc'):
+            self.ld.lenh(lenh, TK)
+        self.dong.t += 400
+        self.ld.nhip(lambda: TK)
+        self.ld.van_de()
+        self.tt()
+        self.assertEqual(self.chup_o(), truoc)
+        os.remove(lap)
+        viet(os.path.join(self.o, 'My Drive', 'Cuong.lnk'), '')
+        truoc = self.chup_o()
+        self.ld.lenh('thu-lai', TK)
+        self.dong.t += 400
+        self.ld.nhip(lambda: TK)
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
+        self.assertEqual(self.chup_o(), truoc)
+        self.assertTrue(os.path.isdir(o2))
