@@ -319,7 +319,7 @@ def _trong_drive(p, goc_o):
     that = os.path.normcase(os.path.realpath(p))
     for g in goc_o:
         vung = [os.path.join(g, x) for x in MY_DRIVE + (LOI_TAT_ID,)]
-        if os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') and any(os.path.isdir(x) for x in vung[:2]):
+        if os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') and any(os.path.isdir(x) for x in vung[:len(MY_DRIVE)]):
             vung.append(g)
         for v in vung:
             v = os.path.normcase(os.path.realpath(v))
@@ -694,7 +694,7 @@ class LoDrive:
         self.mo_luc = self.gio()
         self.nhanh_den = 0
         self.mat_lien = 0
-        self.ban = None                   # {goc, duong, lam, theo}: thư mục bàn trên máy, chỉ trong bộ nhớ
+        self.ban = None                   # {goc, duong, lam, theo, o_goc}: thư mục bàn trên máy khi Sẵn sàng, chỉ trong bộ nhớ
         self.thieu = ''                   # 'ma' / 'ten': thấy thư mục mà chưa đủ ngăn
         self.lap_truoc = False            # lượt chạy bắt đầu từ loi-tat-lap và chưa có kết quả dò mới: van_de() vẫn kể mã (Codex 5)
         self._kiem_toi = 0
@@ -808,9 +808,8 @@ class LoDrive:
         return 'chua-chay' if not nb['chay'] else 'cho-dang-nhap'
 
     def _ap(self, nb, buoc):
-        """Ghi kết quả một lần nhận biết: thư mục bàn, mốc thời gian, lối tắt Desktop khi Sẵn sàng."""
+        """Ghi kết quả một lần nhận biết: thư mục bàn, mốc thời gian, bước; lối tắt Desktop: tạo hay sửa khi Sẵn sàng, gỡ khi lối tắt lặp."""
         now = self.gio()
-        self.lap_truoc = False
         self.ban = nb['ban'] if buoc == 'san-sang' else None
         self.thieu = nb['thieu']
         if nb['cai']:
@@ -824,6 +823,7 @@ class LoDrive:
         if buoc == 'san-sang' and not self.tt['luc_san_sang']:
             self.tt['luc_san_sang'] = int(now)
         self._dat(buoc)
+        self.lap_truoc = False           # hạ sau khi bước mới đã ghi: bản tin tự kiểm không rơi vào khe bước còn là kiem
         if buoc == 'san-sang':           # bước phụ: lỗi của lối tắt không bao giờ chặn trạng thái
             try:
                 self.loi_tat()
@@ -834,8 +834,11 @@ class LoDrive:
             try:                         # Desktop nằm trong ổ Drive thì để nguyên: không xoá gì trên Drive (FR-010)
                 dt = self.may.desktop()
                 co = self.may.doc_loi_tat(os.path.join(dt, LOI_TAT)) if dt else None
-                if co and cung_duong(co, self.tt['loi_tat']) and not _trong_drive(os.path.join(dt, LOI_TAT), self.may.goc_o() or []):
-                    os.remove(os.path.join(dt, LOI_TAT))
+                if co and cung_duong(co, self.tt['loi_tat']):
+                    p, goc = os.path.join(dt, LOI_TAT), self.may.goc_o() or []
+                    xong, trong = _co_han(lambda: _trong_drive(p, goc), self.han_goc)     # hỏi ổ: có hạn như mọi lần dò (HAN_GOC)
+                    if xong and not trong:
+                        os.remove(os.path.join(dt, LOI_TAT))
             except Exception:
                 pass
 
@@ -1046,7 +1049,8 @@ class LoDrive:
 
     def loi_tat(self):
         """Lối tắt "Thư mục của tôi" trên Desktop mở thẳng 1_DangLam (ghi và đọc qua máy: .lnk của Windows). Chưa có thì tạo; có mà trỏ
-        đúng chỗ Bàn Việc ghi lần trước thì sửa; khác (hay không đọc được) thì để nguyên. Không bao giờ xoá. Lối tắt "Gửi lên máy chủ" không đụng."""
+        đúng chỗ Bàn Việc ghi lần trước thì sửa; khác (hay không đọc được) thì để nguyên. Hàm này không xoá; gỡ chỉ ở _ap khi lối tắt lặp
+        (spec 021 data-model mục 5). Lối tắt "Gửi lên máy chủ" không đụng."""
         if not self.ban:
             return
         try:
