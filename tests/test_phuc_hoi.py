@@ -190,26 +190,59 @@ class PhucHoiHangRao(unittest.TestCase):
 
 
 class PhucHoiBanThuHai(unittest.TestCase):
+    _BOC = r'''
+import json, os, runpy, sys
+kho, nhat, ma = sys.argv[1], sys.argv[2], sys.argv[3]
+mo = []
+def moc(su, tham):
+    if su == 'open' and isinstance(tham[0], str):
+        p = os.path.abspath(tham[0])
+        if os.path.normcase(p).startswith(os.path.normcase(kho) + os.sep):
+            mo.append([os.path.relpath(p, kho), str(tham[1])])
+sys.addaudithook(moc)
+sys.argv = [os.path.join(ma, 'server.py')]
+try:
+    runpy.run_path(sys.argv[0], run_name='__main__')
+finally:
+    with open(nhat, 'w', encoding='utf-8') as f:
+        json.dump(mo, f)
+'''
+
     def test_khong_giu_duoc_cong_thi_khong_doc_khong_ghi(self):
-        """Bản server.py thứ hai không giữ được cổng thì thoát ngay: không đặt chỗ tạm, không ghi dấu chạy, không ghi gì vào kho mẫu."""
+        """Bản server.py thứ hai không giữ được cổng thì thoát ngay: không đặt chỗ tạm, không ghi dấu chạy, không mở để đọc sổ nào trong
+        Nhat-ky (gồm tu-phat-hanh.json: Codex gói 1 mục 11, nạp mô-đun không đọc sổ), không mở để ghi tệp nào trong kho mẫu. Chạy bản chép mã
+        trong thư mục tạm (Codex gói 2 mục 4: không chạy thẳng HERE/server.py), môi trường con chỉ có các biến cần, không proxy kế thừa."""
         goc = tempfile.mkdtemp(prefix='ph-hai-', dir=TMP)
         kho = os.path.join(goc, 'Kho')
-        os.makedirs(os.path.join(kho, '_DAU-NAO', 'Nhat-ky'))
-        viet(os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'may-chu.dau'), '{"v": 1, "trang": "dang-chay", "pid": 1}')
+        nk = os.path.join(kho, '_DAU-NAO', 'Nhat-ky')
+        os.makedirs(nk)
+        viet(os.path.join(nk, 'may-chu.dau'), '{"v": 1, "trang": "dang-chay", "pid": 1}')
+        viet(os.path.join(nk, 'tu-phat-hanh.json'), '{"luot": {}, "phat": {}}')
+        ma = os.path.join(goc, 'ma')
+        shutil.copytree(os.path.join(HERE, 'thienkhu'), os.path.join(ma, 'thienkhu'), ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copy2(os.path.join(HERE, 'server.py'), ma)
+        boc, nhat = os.path.join(goc, 'boc.py'), os.path.join(goc, 'mo.json')
+        viet(boc, self._BOC)
         s = socket.socket()
         s.bind(('127.0.0.1', 0))
         s.listen(1)
         self.addCleanup(s.close)
-        moi = dict(os.environ, DAUNAO_KHO=kho, DAUNAO_PORT=str(s.getsockname()[1]), APPDATA=goc, LOCALAPPDATA=goc, USERPROFILE=goc, HOME=goc,
-                   THIENKHU_AUTO_UPDATE='0', HTTP_PROXY='http://127.0.0.1:9', HTTPS_PROXY='http://127.0.0.1:9', NO_PROXY='127.0.0.1,localhost')
+        moi = {k: v for k, v in os.environ.items() if k.upper() in ('SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'PATH', 'PATHEXT', 'COMSPEC', 'TEMP', 'TMP')}
+        moi.update(DAUNAO_KHO=kho, DAUNAO_PORT=str(s.getsockname()[1]), APPDATA=goc, LOCALAPPDATA=goc, USERPROFILE=goc, HOME=goc,
+                   THIENKHU_AUTO_UPDATE='0', HTTP_PROXY='http://127.0.0.1:9', HTTPS_PROXY='http://127.0.0.1:9', NO_PROXY='127.0.0.1,localhost',
+                   PYTHONDONTWRITEBYTECODE='1', PYTHONIOENCODING='utf-8')
         truoc = sorted(os.path.relpath(os.path.join(t, f), kho) for t, _, fs in os.walk(kho) for f in fs)
-        r = subprocess.run([sys.executable, os.path.join(HERE, 'server.py')], env=moi, capture_output=True, timeout=120)
+        r = subprocess.run([sys.executable, '-I', boc, kho, nhat, ma], env=moi, cwd=goc, capture_output=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         sau = sorted(os.path.relpath(os.path.join(t, f), kho) for t, _, fs in os.walk(kho) for f in fs)
         self.assertEqual(sau, truoc)
         self.assertFalse(os.path.exists(os.path.join(kho, '_DAU-NAO', '.dang-ghi')))
-        with open(os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'may-chu.dau'), encoding='utf-8') as f:
+        with open(os.path.join(nk, 'may-chu.dau'), encoding='utf-8') as f:
             self.assertEqual(json.load(f)['pid'], 1)
+        with open(nhat, encoding='utf-8') as f:
+            mo = json.load(f)
+        self.assertEqual([m for m in mo if m[0].lower().startswith(os.path.join('_dau-nao', 'nhat-ky').lower())], [])
+        self.assertEqual([m for m in mo if any(c in m[1] for c in 'wax+')], [])
 
 
 class PhucHoiKhoiDong(_PhucHoiCho):
@@ -378,6 +411,29 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         with open(os.path.join(self.nk, 'phuc-hoi.json'), encoding='utf-8') as f:
             kq = json.load(f)
         self.assertEqual((kq['dang'], kq['tam_don']), (False, 3))
+
+    def test_khau_liet_ke_tinh_vao_han(self):
+        """Codex gói 1 mục 11 (T022): khâu liệt kê tệp tạm cũng nằm trong hạn dọn: hết hạn thì khoi_dong trả về mà chưa duyệt hết .dang-ghi,
+        phần còn lại (cả phần chưa liệt kê) chạy nền và dọn đủ."""
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        for k in range(40):
+            self.dat(os.path.join(self.tam, 'so%02d.json.4242.%d.dang-ghi.tmp' % (k, k)), b'x')
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        dem = []
+        that = gat.MAU_TAM
+
+        class Dem:
+            def match(self, t):
+                dem.append(t)
+                return that.match(t)
+        nen = []
+        with mock.patch.object(gat, 'MAU_TAM', Dem()),                 mock.patch.object(mc.phuc_hoi.vong, 'chay', lambda ten, ham, *a: nen.append((ten, ham, a))):
+            self.chay(han=-1)
+            self.assertLess(len(dem), 5, 'liệt kê hết .dang-ghi trước khi xét hạn')
+            self.assertEqual([x[0] for x in nen], ['phuc_hoi'])
+            nen[0][1](*nen[0][2])
+        self.assertEqual(self.tam_con(), ['moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 40)
 
     def test_dang_chay_bao_mot_lan_va_dich_ngoai_kho(self):
         """Sau khởi động: đọc ba lần một sổ hỏng không .bak thì một bản .hong-*, một sự kiện; ghi đích ngoài kho thì tạm cạnh đích."""
