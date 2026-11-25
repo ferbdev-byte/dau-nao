@@ -52,6 +52,27 @@ def qua_loc(lenh, rel):
     return rel.replace(os.sep, '/').split('/')[0] in cho
 
 
+# Cờ cửa nhận: đúng những cờ phòng Tài Liệu Drive (thienkhu/phong/drive.py) gửi kèm copy, lsjson; công cụ diễn tập đi qua phòng đó.
+# Cờ khác (--dry-run, --checksum, --max-depth...) là lệnh ngoài hợp đồng: cửa không làm được đúng nên từ chối, không giả là đã làm.
+CO_GIA_TRI = {'--drive-export-formats', '--exclude', '--filter', '--log-file', '--log-level', '--drive-root-folder-id', '--drive-team-drive'}
+CO_COPY = (CO_GIA_TRI | {'--backup-dir', '--files-from-raw', '--transfers'}, {'--drive-skip-shortcuts', '--ignore-case', '--no-traverse', '--drive-shared-with-me'})
+CO_LSJSON = (CO_GIA_TRI, {'-R', '--files-only', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--ignore-case', '--drive-shared-with-me'})
+
+
+def dung_co(lenh, vi_tri, co):
+    """Đúng khi từ `vi_tri` về sau chỉ có cờ trong co = (cờ kèm giá trị, cờ đứng một mình), và cờ kèm giá trị có đủ giá trị."""
+    kem, mot = co
+    i = vi_tri
+    while i < len(lenh):
+        if lenh[i] in kem and i + 1 < len(lenh):
+            i += 2
+        elif lenh[i] in mot:
+            i += 1
+        else:
+            return False
+    return True
+
+
 def _co(lenh, ten):
     return lenh[lenh.index(ten) + 1] if ten in lenh[:-1] else None
 
@@ -105,17 +126,23 @@ class DriveGia:
         self.ma_tep, self.ma_thu = ma_tep, ma_thu
 
     def _la_lenh(self, lenh, ten):
-        """Đúng khi lệnh không phải `rclone <ten> <remote>:…`: lệnh lạ, ghi vào cua.la."""
+        """Đúng khi lệnh không phải `rclone <ten> <remote>:…` với đúng cờ của hợp đồng (copy: nguồn, đích; lsjson: nguồn, rồi
+        -R --files-only hay --dirs-only): lệnh lạ, ghi vào cua.la."""
         if lenh[1:2] == [ten] and len(lenh) > 2 and str(lenh[2]).startswith(self.remote + ':'):
-            return False
+            if ten == 'copy' and len(lenh) > 3 and dung_co(lenh, 4, CO_COPY):
+                return False
+            dang = {x for x in lenh if x in ('-R', '--files-only', '--dirs-only')}
+            if ten == 'lsjson' and dung_co(lenh, 3, CO_LSJSON) and dang in ({'-R', '--files-only'}, {'--dirs-only'}):
+                return False
         self.la.append(lenh[1] if len(lenh) > 1 else '')
         return True
 
     def _nguon(self, lenh):
-        """(gốc hiệu lực, thư mục nguồn) của một lệnh, hay None khi một trong hai ra ngoài thư mục tạm."""
+        """(gốc hiệu lực, thư mục nguồn) của một lệnh, hay None khi gốc ra ngoài thư mục tạm, hay nguồn thực (sau realpath, kể cả khi
+        chính thư mục nguồn là liên kết) ra ngoài gốc hiệu lực: cây mẫu bên cạnh không được đọc."""
         goc = (self.goc_cua(lenh) if self.goc_cua else None) or self.goc
         nguon = os.path.join(goc, lenh[2].split(':', 1)[1])
-        return (goc, nguon) if trong_tam(goc) and trong_tam(nguon) else None
+        return (goc, nguon) if trong_tam(goc) and duoi(goc, nguon) else None
 
     @staticmethod
     def _tep(lenh, nguon):
@@ -143,10 +170,13 @@ class DriveGia:
         if ds is not None:
             with open(ds, encoding='utf-8') as f:
                 chi = {x.strip() for x in f if x.strip()}
-        for p, rel in self._tep(lenh, nguon):
-            if chi is not None and ten_xa(rel.replace(os.sep, '/')) not in chi:
-                continue
-            ghi = os.path.join(*[ma_hoa_ten(ten_xa(x)) for x in rel.split(os.sep)])
+        viec = [(p, os.path.join(*[ma_hoa_ten(ten_xa(x)) for x in rel.split(os.sep)])) for p, rel in self._tep(lenh, nguon)
+                if chi is None or ten_xa(rel.replace(os.sep, '/')) in chi]
+        for _p, ghi in viec:        # mọi chỗ sẽ ghi, tính hết trước lần ghi đầu: thư mục con là liên kết ra ngoài đích, hay vào Drive giả, thì dừng
+            for cha, x in ((dich, os.path.join(dich, ghi)), (cu, os.path.join(cu, ghi) if cu else None)):
+                if x is not None and (not duoi(cha, x) or any(duoi(g, x) for g in (ng[0], self.goc))):
+                    return 2
+        for p, ghi in viec:
             den = os.path.join(dich, ghi)
             khac = os.path.exists(den) and _doc(den) != _doc(p)
             if khac and cu:
@@ -160,9 +190,6 @@ class DriveGia:
     def chay_ra(self, lenh, het_gio=None):
         """rclone lsjson: --dirs-only thì thư mục con ngay dưới kèm mã thư mục; không thì mọi file (đệ quy) qua lọc, kèm mã file."""
         if self._la_lenh(lenh, 'lsjson'):
-            return 1, b''
-        if '--max-depth' in lenh:
-            self.la.append(lenh[1])
             return 1, b''
         ng = self._nguon(lenh)
         if ng is None:
