@@ -167,7 +167,7 @@ def act(b):
             if os.path.exists(dich):   # ban chung cu khong bi xoa: chuyen vao Cho-xoa roi moi dat ban moi
                 cu = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ky-nang-%s-%s' % (ten, time.strftime('%Y%m%d-%H%M%S')))
                 os.makedirs(os.path.dirname(cu), exist_ok=True)
-                shutil.move(dich, cu)
+                gat.doi_ten(dich, cu)     # một bước, không đè, không chép
             os.makedirs(KN_CHUNG, exist_ok=True)
             n, bo = ky_nang.chep(nguon, dich)
         except FileNotFoundError:

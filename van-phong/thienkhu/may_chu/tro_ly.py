@@ -572,8 +572,8 @@ def tai_ky_nang(b):
         cu = ''
         if os.path.exists(dich):
             cu = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ky-nang-%s-%s' % (ten, time.strftime('%Y%m%d-%H%M%S')))
-            shutil.move(dich, cu)
-        shutil.move(nguon, dich)
+            gat.doi_ten(dich, cu)             # một bước, không đè, không chép
+        gat.doi_ten(nguon, dich)
     finally:
         shutil.rmtree(thu, ignore_errors=True)
     chung = ky_nang.doc(KN_CHUNG)

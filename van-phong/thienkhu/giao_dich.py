@@ -19,7 +19,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 
 from . import ghi_an_toan as gat
 
@@ -109,12 +108,14 @@ def cach_ly(goc, ban, ma, loai, nguon, rel):
     """Dời file nguon vào khu cách ly: <goc>\\<bàn>\\<mã giao dịch>\\<loai>\\<rel>. Không đè: trùng tên thì thêm (2), (3)... Trả về chỗ mới."""
     d = os.path.join(goc, ban, ma, loai, *str(rel).replace('\\', '/').split('/'))
     os.makedirs(os.path.dirname(d), exist_ok=True)
-    dich, k = d, 1
-    while os.path.exists(dich):
-        k += 1
-        dich = '%s (%d)%s' % (os.path.splitext(d)[0], k, os.path.splitext(d)[1])
-    shutil.move(nguon, dich)
-    return dich
+    dich = d
+    for k in range(2, 10002):
+        try:
+            gat.doi_ten(nguon, dich)          # một bước, không đè; khác ổ thì lỗi, không chép
+            return dich
+        except FileExistsError:
+            dich = '%s (%d)%s' % (os.path.splitext(d)[0], k, os.path.splitext(d)[1])
+    raise FileExistsError(d)
 
 
 def ghi_so_cach_ly(goc, ban, ma, ban_ghi, them):
