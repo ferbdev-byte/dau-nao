@@ -447,6 +447,7 @@ class GiuMa(unittest.TestCase):
         self.assertNotEqual(self.nhan_khi_dan_link(ph, F, self.T0 + 2000), self.B_G)
         self.assertNotIn(phien_ban.sha256(self.tep(self.kho, CHON, self.A)), self.sha_ban(F))
         self.assertNotIn(F, ph._doc_so()['giu_ma'].get(ph._pv(CHON), []))
+        self.assertNotIn(F, ph._doc_ma())
 
     def test_dan_link_sau_lieu_ke_hong_chuoi_main(self):
         """Chuỗi M (có sẵn trên main): lượt 1 F ở a; lượt 2 G mới thay F cùng tên, chép đạt, liệt kê hỏng.
@@ -461,6 +462,7 @@ class GiuMa(unittest.TestCase):
         nhan = self.nhan_khi_dan_link(ph, F, self.T0 + 1000)           # Drive vẫn không liệt kê được, lấy riêng theo link vẫn chép G
         self.assertNotIn(hashlib.sha256(self.B_G).hexdigest(), self.sha_ban(F))
         self.assertNotEqual(nhan, self.B_G)
+        self.assertNotIn(F, ph._doc_ma())
 
     def test_lieu_ke_hong_ma_khong_doi_van_giu(self):
         """Ca canh: chép đạt mà liệt kê hỏng, tệp ở kho của mã không đổi: mã vẫn trong bảng và trong giu_ma như K1."""
