@@ -732,3 +732,34 @@ class GhiAnToanPhucHoiDua(GhiAnToanCho):
                 self.assertEqual(f.read(), b'{"cu": 1}')
         with open(p, 'rb') as f:
             self.assertEqual(f.read(), b'{"h')
+
+    def test_khong_bao_gio_chmod_qua_lien_ket_cung(self):
+        """Codex gói 2 mục 3: suốt đường đồng bộ đĩa và dọn tạm (thay_tam, xoa_tam, _xoa, thư mục tạm), kể cả khi bị ngắt giữa chừng
+        (KeyboardInterrupt lúc thay), không lời gọi chmod nào chạm tạm là liên kết cứng hay tệp gốc của nó; tệp gốc giữ cờ chỉ đọc."""
+        import stat as st
+        goc = self.p('Kho', 'Nhan-vien', 'An', 'Google-Drive', 'Hop dong.pdf')
+        self.viet(goc, b'hop dong')
+        os.chmod(goc, st.S_IREAD)
+        gat.dat_cho_tam(self.p('Kho'), self.p('Kho', '_DAU-NAO', '.dang-ghi'))
+        self.addCleanup(lambda: [os.chmod(os.path.join(g, t), st.S_IWRITE | st.S_IREAD) for g, _, ts in os.walk(self.d) for t in ts])
+        dich = self.p('Kho', 'Luu-tru', '_Drive-chung', 'Hop dong.pdf')
+        goi, that = [], os.chmod
+        with mock.patch('os.chmod', lambda p, *a, **k: goi.append(os.path.normcase(os.path.abspath(p))) or that(p, *a, **k)):
+            for loi in (OSError(32, 'đích đang bị giữ'), KeyboardInterrupt()):
+                tam = gat.ten_tam(dich)
+                try:
+                    os.link(goc, tam)
+                except OSError:
+                    self.skipTest('ổ này không cho liên kết cứng')
+                with mock.patch('os.replace', side_effect=loi):
+                    self.assertRaises(type(loi), gat.thay_tam, tam, dich)
+                gat._xoa(tam)
+                self.assertRaises(OSError, gat.xoa_tam, tam)
+            d = gat.ten_tam(self.p('Kho', 'Chung', 'kn'), thu_muc=True)
+            os.makedirs(d)
+            os.link(goc, os.path.join(d, 'lk.pdf'))
+            self.assertRaises(OSError, gat.xoa_tam, d)
+        ten = {os.path.normcase(os.path.abspath(goc))} | {os.path.normcase(os.path.join(g, t)) for g, _, ts in os.walk(self.d) for t in ts
+                                                          if t.endswith(('.dang-ghi.tmp', 'lk.pdf'))}
+        self.assertEqual([p for p in goi if p in ten], [])
+        self.assertFalse(os.stat(goc).st_mode & st.S_IWRITE)
