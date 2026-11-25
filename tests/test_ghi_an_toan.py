@@ -329,6 +329,48 @@ class GhiAnToanByte(GhiAnToanCho):
             self.assertRaises(OSError, gat.thay_tam, tam, self.p('dich.bin'))
         self.assertEqual(sorted(os.listdir(self.d)), ['goc.bin'])
 
+    def test_xoa_tam_lien_ket_cung_khong_bo_co_tep_goc(self):
+        """Review M v2 PHẢI SỬA 4: tạm là liên kết cứng tới tệp chỉ đọc của nhân viên (chia sẻ Drive giữ bản bằng os.link) dùng chung bản ghi
+        tệp với tệp gốc; xoá tạm không bao giờ bỏ cờ chỉ đọc (bỏ là sửa tệp nhân viên, quy tắc bắt buộc 2). Không xoá được thì tạm ở lại trong
+        .dang-ghi, báo OSError; phần còn lại của thư mục tạm vẫn dọn; tệp gốc giữ cờ chỉ đọc ở mọi lối (xoa_tam, _xoa, thay_tam hỏng)."""
+        import stat as st
+        goc = self.p('Kho', 'Nhan-vien', 'An', 'Google-Drive', 'Hop dong.pdf')
+        self.viet(goc, b'hop dong')
+        os.chmod(goc, st.S_IREAD)
+        cho = self.p('Kho', '_DAU-NAO', '.dang-ghi')
+        gat.dat_cho_tam(self.p('Kho'), cho)
+        self.addCleanup(lambda: [os.chmod(os.path.join(g, t), st.S_IWRITE | st.S_IREAD) for g, _, ts in os.walk(self.d) for t in ts])
+        dich = self.p('Kho', 'Luu-tru', '_Drive-chung', 'Hop dong.pdf')
+        tam = gat.ten_tam(dich)
+        try:
+            os.link(goc, tam)
+        except OSError:
+            self.skipTest('ổ này không cho liên kết cứng')
+
+        def con_chi_doc():
+            self.assertFalse(os.stat(goc).st_mode & st.S_IWRITE, 'tệp nhân viên mất cờ chỉ đọc')
+        self.assertRaises(OSError, gat.xoa_tam, tam)
+        con_chi_doc()
+        self.assertTrue(os.path.exists(tam))
+        gat._xoa(tam)
+        con_chi_doc()
+        with mock.patch('os.replace', side_effect=OSError(32, 'đích đang bị giữ')):
+            self.assertRaises(OSError, gat.thay_tam, tam, dich)
+        con_chi_doc()
+        d = gat.ten_tam(self.p('Kho', 'Chung', 'ky-nang'), thu_muc=True)
+        os.makedirs(d)
+        os.link(goc, os.path.join(d, 'lk.pdf'))
+        self.viet(os.path.join(d, 'ban.txt'), b'y')
+        os.chmod(os.path.join(d, 'ban.txt'), st.S_IREAD)                    # bản copy2 chỉ đọc của chính máy chủ: vẫn dọn được
+        self.assertRaises(OSError, gat.xoa_tam, d)
+        con_chi_doc()
+        self.assertEqual(os.listdir(d), ['lk.pdf'])
+        os.chmod(goc, st.S_IWRITE | st.S_IREAD)                              # (chỉ bài kiểm) bàn xoá tệp gốc: tạm chỉ còn một tên, của máy chủ
+        os.remove(goc)
+        gat.xoa_tam(tam)
+        gat.xoa_tam(d)
+        self.assertEqual(os.listdir(cho), [])
+
     def test_doc_dong_giu_ky_tu_tach_dong_unicode(self):
         """Review M v1 NÊN SỬA 7: chỉ tách ở \\n; U+2028, U+0085 trong chuỗi JSON không làm gãy dòng."""
         p = self.p('n.jsonl')

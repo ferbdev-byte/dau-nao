@@ -95,22 +95,37 @@ def ten_tam(dich, thu_muc=False):
 
 
 # ---------- phần đĩa dùng chung ----------
-def _bo_chi_doc(ham, p, *a):
-    """Xoá lại sau khi bỏ cờ chỉ đọc (tạm do copy2 hay liên kết cứng mang cờ của tệp nguồn; với liên kết cứng thì cờ của nguồn cũng mất,
-    chấp nhận được vì nguồn là bản máy chủ giữ)."""
+def _lien_ket_cung(p):
+    """Tệp còn tên khác ngoài p (st_nlink > 1): cờ thuộc tính nằm trên bản ghi tệp chung với tệp gốc, có thể là tệp của nhân viên."""
+    try:
+        return not os.path.isdir(p) and os.stat(p).st_nlink > 1
+    except OSError:
+        return False
+
+
+def _bo_chi_doc(ham, p, loi=None):
+    """Xoá lại sau khi bỏ cờ chỉ đọc của tạm do copy2 (bản riêng của máy chủ). Tạm là liên kết cứng thì không bao giờ bỏ cờ: bỏ là sửa tệp
+    gốc (quy tắc bắt buộc 2, bất biến 5); ném lại lỗi, tạm ở lại trong .dang-ghi tới khi tệp gốc thôi chỉ đọc hay không còn."""
+    if _lien_ket_cung(p):
+        raise loi if loi is not None else PermissionError(13, 'tạm là liên kết cứng tới tệp chỉ đọc, không bỏ cờ', p)
     os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
     ham(p)
 
 
+def _bo_qua_lien_ket(ham, p, loi):
+    if not _lien_ket_cung(p):     # liên kết cứng chỉ đọc: để lại, dọn tiếp phần còn lại; bước xoá thư mục sau đó ném OSError
+        _bo_chi_doc(ham, p, loi)
+
+
 def xoa_tam(p):
-    """Xoá một tệp hay thư mục tạm của chính máy chủ, kể cả khi mang cờ chỉ đọc; không xoá được thì ném OSError."""
+    """Xoá một tệp hay thư mục tạm của chính máy chủ, kể cả bản copy2 mang cờ chỉ đọc; không xoá được thì ném OSError."""
     if os.path.isdir(p) and not os.path.islink(p):
-        shutil.rmtree(p, onexc=_bo_chi_doc)
+        shutil.rmtree(p, onexc=_bo_qua_lien_ket)
         return
     try:
         os.remove(p)
-    except PermissionError:
-        _bo_chi_doc(os.remove, p)
+    except PermissionError as e:
+        _bo_chi_doc(os.remove, p, e)
 
 
 def _xoa(p):
