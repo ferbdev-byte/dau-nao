@@ -813,6 +813,8 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         raise ValueError('Tên file không dùng được. Đổi tên file rồi gửi lại.')
     if dai <= 0:
         raise ValueError('File rỗng (0 byte), không có gì để gửi.')
+    if gat.MAU_TAM.match(ten):
+        raise ValueError('Tên file giống file tạm của Bàn Việc. Đổi tên file rồi gửi lại.')
     if ten.lower().endswith(LOI_TAT_GOOGLE):
         raise ValueError(LOI_GOOGLE)
     if ten.lower().endswith(LOI_TAT_WINDOWS):
@@ -833,7 +835,8 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
                 f.write(b)
                 con -= len(b)
     except BaseException:
-        os.remove(tam)
+        if os.path.lexists(tam):
+            os.remove(tam)
         raise
     if con:
         os.remove(tam)
@@ -844,7 +847,7 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         while os.path.exists(os.path.join(d, ten)) or (cam and cam('/'.join(phan + [ten]))):
             i += 1
             ten = '%s (%d)%s' % (goc, i, duoi)
-        gat.thay_tam(tam, os.path.join(d, ten))
+        gat.thay_tam(tam, os.path.join(d, ten), khong_de=True)
     return '/'.join(phan + [ten])
 
 

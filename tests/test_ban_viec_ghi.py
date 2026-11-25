@@ -114,6 +114,44 @@ class BanViecChiDoc(unittest.TestCase):
         self.assertEqual(_tam_cay(gl), [])
 
 
+class BanViecVaoCa(unittest.TestCase):
+    """Lúc vào ca dọn tệp tạm sót trong mọi thư mục Bàn Việc tự ghi (FR-024), kể cả dang-lam\\<tác nhân> nơi tra() ghi kết quả."""
+
+    def test_thu_muc_vao_ca_va_don(self):
+        import khoi_dong as kd
+        d = tempfile.mkdtemp(prefix='vao-ca-', dir=TMP)
+        self.addCleanup(shutil.rmtree, d, True)
+        tm, nha = os.path.join(d, 'lam-viec'), os.path.join(d, 'nha')
+        hop = os.path.join(tm, '_hop-thu')
+        for x in ('dang-lam/claude-1', 'dang-lam/claude-1-huy', 'giai-trinh/2026-11', 'trang-thai', 'Hop dong/2026'):
+            os.makedirs(os.path.join(hop if not x.startswith('Hop') else tm, *x.split('/')))
+        os.makedirs(nha)
+        with mock.patch.dict(os.environ, {'USERPROFILE': nha}), mock.patch.object(kd, 'GOC', os.path.join(d, 'cai')):
+            ds = {os.path.normcase(os.path.abspath(x)) for x in kd.thu_muc_vao_ca(tm, None)}
+            for x in (os.path.join(hop, 'dang-lam', 'claude-1'), os.path.join(hop, 'dang-lam', 'claude-1-huy'), os.path.join(hop, 'giai-trinh', '2026-11'),
+                      os.path.join(hop, 'trang-thai'), hop, tm, os.path.join(tm, 'Gui-len'), os.path.join(nha, 'Gui-len-may-chu')):
+                self.assertIn(os.path.normcase(os.path.abspath(x)), ds, x)
+            self.assertNotIn(os.path.normcase(os.path.join(tm, 'Hop dong')), ds)      # thư mục tài liệu nhân viên: không đụng
+            self.assertNotIn(os.path.normcase(os.path.join(tm, 'Hop dong', '2026')), ds)
+            cu = time.time() - 120
+            sot = os.path.join(hop, 'dang-lam', 'claude-1', 'viec.md.99.1.tram')
+            giu = os.path.join(tm, 'Hop dong', 'x.docx.99.1.tram')
+            for p in (sot, giu):
+                viet(p, 'x')
+                os.utime(p, (cu, cu))
+            self.assertEqual(kd.don_tam_vao_ca(tm, None), 1)
+        self.assertFalse(os.path.exists(sot))
+        self.assertTrue(os.path.exists(giu))
+
+    def test_luu_gui_tu_choi_ten_giong_tep_tam(self):
+        d = tempfile.mkdtemp(prefix='luu-gui-', dir=TMP)
+        self.addCleanup(shutil.rmtree, d, True)
+        with self.assertRaises(ValueError):
+            giao_dien.luu_gui(d, 'Bao gia.docx.12.3.tram', io.BytesIO(b'abc').read, 3)
+        self.assertEqual(giao_dien.luu_gui(d, 'Bao gia.docx', io.BytesIO(b'abc').read, 3), 'Bao gia.docx')
+        self.assertEqual(_tam_cay(d), [])
+
+
 class BanViecGhiAnToan(unittest.TestCase):
     def setUp(self):
         self.bao = []
@@ -356,6 +394,24 @@ class BanViecGhiAnToan(unittest.TestCase):
         with open(p + '.bak', 'w', encoding='utf-8') as f:
             json.dump([1], f)
         self.assertEqual(gat.doc_json(p, mac_dinh=1, kiem=lambda o: isinstance(o, dict))[1], 'hong')
+
+    def test_chi_bao_lay_bak_khi_da_thay_ban_chinh(self):
+        d = thu_muc('baothay')
+        p = os.path.join(d, 'so.json')
+        with open(p + '.bak', 'w', encoding='utf-8') as f:
+            json.dump({'v': 1}, f)
+        with open(p, 'wb') as f:
+            f.write(b'{')
+
+        def hong(a, b):
+            raise PermissionError(13, 'đích bị giữ')
+
+        with mock.patch.object(gat.os, 'replace', hong), mock.patch.object(gat.time, 'sleep', lambda s: None):
+            self.assertEqual(gat.doc_json(p), ({'v': 1}, 'bak'))      # vẫn dùng bản dự phòng cho lần này
+        self.assertNotIn('lay_bak', [b['loai'] for b in self.bao])     # nhưng chưa thay được bản chính thì không báo đã lấy
+        self.assertIn('thay_loi', [b['loai'] for b in self.bao])
+        self.assertEqual(gat.doc_json(p), ({'v': 1}, 'bak'))          # lần sau thay được: báo
+        self.assertEqual([b['loai'] for b in self.bao].count('lay_bak'), 1)
 
     def test_doc_json_ban_chinh_khong_co_thi_khong_lay_bak(self):
         d = thu_muc('docko')

@@ -350,7 +350,8 @@ def _doc(p, giai, mac_dinh):
         _thay(tam, p)
     except OSError:
         _xoa(tam)                              # _thay đã báo; lần đọc sau thử lại
-    _bao({'loai': 'lay_bak', 'tep': p})
+    else:
+        _bao({'loai': 'lay_bak', 'tep': p})    # chỉ báo khi bước b đã thay bản chính
     return gia, 'bak'
 
 
