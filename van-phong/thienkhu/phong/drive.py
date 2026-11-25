@@ -218,6 +218,8 @@ class TaiLieuDrive(Phong):
         self._bang_ds, self._bang_thu = None, 0.0           # các bàn của lần đọc bảng thành công gần nhất (trước trần drive_chi_ban); lúc thử đọc gần nhất
         self._bang_tt = {'luc': 0, 'ban': [], 'ngoai': 0, 'loi': ''}
         self._bang_ho_ten, self._doc_ho_ten = {}, {}        # {bàn: họ tên} của lần đọc bảng thành công gần nhất (như _bang_ds); của lần đọc đang làm
+        # spec 019 M1: nhãn ('ban', tên) hay ('dong', N) có họ tên ra cùng Gmail chuẩn với nhãn khác, như hai thuộc tính trên; None: chặn hết (lỗi khi tính)
+        self._bang_trung, self._doc_trung = set(), set()
         self._som = None                                    # luồng đọc bảng sớm sau khởi động (chỉ đọc bảng, không kéo tệp), xem kiem
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
@@ -535,14 +537,18 @@ class TaiLieuDrive(Phong):
         for x in j:
             if isinstance(x, dict) and x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or '')):
                 theo_ten.setdefault(unicodedata.normalize('NFC', str(x.get('Name') or '')), []).append(x['ID'])
-        chon, ho_ten = {}, {}
-        for r in dong[1:]:
+        chon, ho_ten, so_trung = {}, {}, []
+        for n, r in enumerate(dong[1:], 2):                                 # n: số dòng trên trang tính (tiêu đề là dòng 1)
             ht = drive_nhac.ho_ten_hop_le(r[cot_ht]) if cot_ht is not None and cot_ht < len(r) else None
+            o = unicodedata.normalize('NFC', r[cot_ht]).strip() if cot_ht is not None and cot_ht < len(r) else ''   # ô thô để so trùng, như Apps Script
             r = (r + [''] * len(BANG_COT))[:len(BANG_COT)]
             ban, fid, tt =unicodedata.normalize('NFC', r[0].strip()), r[2].strip(), unicodedata.normalize('NFC', r[3].strip())
+            ten_dung = bool(_TEN_BAN.fullmatch(ban)) and ban.strip(' .') == ban and not ban.startswith(('_', '.'))
+            if o:                                                            # mọi dòng có họ tên, mọi trạng thái, kể cả ô Bàn trống hay sai luật
+                so_trung.append((('ban', ban) if ten_dung else ('dong', n), o))
             if not ban and not fid:
                 continue
-            if not tt.startswith(BANG_XONG) or not _TEN_BAN.fullmatch(ban) or ban.strip(' .') != ban or ban.startswith(('_', '.')) or not _MA_DRIVE.match(fid):
+            if not tt.startswith(BANG_XONG) or not ten_dung or not _MA_DRIVE.match(fid):
                 continue
             if theo_ten.get(ban) != [fid]:
                 continue
@@ -551,11 +557,27 @@ class TaiLieuDrive(Phong):
                 ho_ten.setdefault(ban, ht)
         ds = sorted((b, m) for b, m in chon.items() if m)
         self._doc_ho_ten = {b: ho_ten[b] for b, _m in ds if b in ho_ten}     # trả kèm ngoài chữ ký cũ; _dong_bo_bang giữ lại khi đọc thành công
+        try:
+            self._doc_trung = drive_nhac.ban_trung_gmail(so_trung)
+        except Exception:
+            self.bao_loi()
+            self._doc_trung = None                                           # chiều đóng: không gửi Gmail chuẩn cho bàn nào; Drive vẫn kéo
         return ds, None
 
     def ho_ten_ban(self):
         """Spec 018: {tên thư mục bàn: họ và tên} của lần đọc bảng thành công gần nhất, bản chép. Chỉ cho máy chủ tính Gmail chuẩn của bàn."""
         return dict(self._bang_ho_ten)
+
+    def ho_ten_va_trung(self):
+        """Spec 019: (ho_ten_ban(), ban_trung_gmail()) cho gmail_ban. Đọc họ tên TRƯỚC tập trùng, ngược thứ tự gán ở _dong_bo_bang: không khoá,
+        nên một lần đọc chen giữa chỉ có thể thấy tập trùng mới hơn họ tên, tức lệch về chiều không gửi Gmail."""
+        bang = dict(self._bang_ho_ten)
+        return bang, self.ban_trung_gmail()
+
+    def ban_trung_gmail(self):
+        """Spec 019: set nhãn ('ban', tên) hay ('dong', N) trùng Gmail chuẩn của lần đọc bảng thành công gần nhất, bản chép; None: chặn hết."""
+        t = self._bang_trung
+        return None if t is None else set(t)
 
     @staticmethod
     def _khoa_ng(ng):
@@ -587,6 +609,7 @@ class TaiLieuDrive(Phong):
                 except OSError:
                     self.bao_loi()
         self._bang_ds = [b for b, _ in ds]
+        self._bang_trung = None if self._doc_trung is None else set(self._doc_trung)     # gán TRƯỚC họ tên (xem ho_ten_va_trung)
         self._bang_ho_ten = dict(self._doc_ho_ten)
         self._bang_tt ={'luc': int(now), 'ban': [b for b, _ in duoc], 'ngoai': len(ds) - len(duoc), 'loi': ''}
 
@@ -1058,10 +1081,33 @@ class TaiLieuDrive(Phong):
                 ra[k] = ra.get(k, 0) + x['so']
         return ra
 
-    def can_de_y(self, tt, now):
-        if not (tt.get('noi') and tt.get('chon')):
+    def _dieu_gmail_trung(self):
+        """Spec 019, contracts C3, C3b: chỉ nêu nhãn (tên bàn đúng luật hay "dòng N"), không bao giờ họ tên, Gmail hay chữ ô Bàn sai luật."""
+        trung = self.ban_trung_gmail()
+        if trung is None:
+            return [{'muc': VUA, 'ma': 'drive-gmail-trung-loi',
+                     'text': 'Máy chủ chưa so được Gmail chuẩn trùng ở lần đọc bảng nhân sự gần nhất (lỗi, xem server.log). '
+                             'Tạm thời máy chủ không gửi Gmail chuẩn cho bàn nào.',
+                     'goi_y': 'Lần đọc bảng sau tính được thì tự hết. Còn mãi thì báo người phụ trách kỹ thuật.'}]
+        if not trung:
             return []
-        mat = [{'muc': VUA, 'ma': 'drive-mat-%s-%s' % (d, t), 'text': 'Trên Google Drive, thư mục %s mất %d file trong 24 giờ qua (bị xoá hay chuyển ra ngoài).'
+        nhan = ['“%s”' % x for x in sorted(v if k == 'ban' else 'dòng %d' % v for k, v in trung)]
+        for k in range(min(10, len(nhan)), 0, -1):                          # tối đa 10 nhãn, và chữ không quá 400 ký tự (mục Cần để ý cắt ở 400)
+            con = len(nhan) - k
+            text = ('Trên bảng nhân sự, các bàn %s có họ và tên ra cùng một Gmail chuẩn. Máy chủ không gửi Gmail chuẩn cho các bàn này.'
+                    % (', '.join(nhan[:k]) + (' và %d bàn khác' % con if con else '')))
+            if len(text) <= 400:
+                break
+        return [{'muc': VUA, 'ma': 'drive-gmail-trung', 'text': text,
+                 'goi_y': 'Gõ tay vào cột B (Gmail nhân sự) một Gmail riêng cho từng dòng trùng, rồi báo từng nhân sự Gmail đó; bàn đang dùng Gmail từ trước '
+                          'thì báo nhân sự cứ dùng Gmail đang có (docs\\HUONG-DAN-DRIVE-CHUAN-BI.md, mục Trùng họ và tên). Điều này và lời "chưa tạo được '
+                          'Gmail chuẩn" trên Bàn Việc còn hiện tới khi họ và tên trên bảng hết trùng.'}]
+
+    def can_de_y(self, tt, now):
+        gm = self._dieu_gmail_trung()                                        # trước return sớm: vẫn hiện khi phòng chưa nối hay chưa chọn thư mục
+        if not (tt.get('noi') and tt.get('chon')):
+            return gm
+        mat = gm + [{'muc': VUA, 'ma': 'drive-mat-%s-%s' % (d, t), 'text': 'Trên Google Drive, thư mục %s mất %d file trong 24 giờ qua (bị xoá hay chuyển ra ngoài).'
                 % ('“%s”' % (t or d) if t else '“%s” (thư mục gốc)' % d, n),
                 'goi_y': 'Máy chủ vẫn giữ bản đã kéo về (đã rút thì trong Luu-tru\\_Drive-rut). Hỏi người làm trong thư mục đó; xoá nhầm thì lấy lại từ thùng rác Drive hay từ máy chủ.'}
                for (d, t), n in sorted(self.mat_trong_ngay(now).items()) if n >= NGUONG_MAT]
