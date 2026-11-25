@@ -101,14 +101,14 @@ def rieng_tu(text):
 
 
 def doc_so_tay(p):
-    """Đọc sổ tay; chưa có thì tạo bản mẫu. Hỏng (rỗng, sai bảng mã) mà có .bak thì lấy bản trước; không có .bak thì đọc như cũ."""
+    """Đọc sổ tay; chưa có thì tạo bản mẫu. Hỏng (rỗng, sai bảng mã) mà có .bak thì lấy bản trước; không có .bak dùng được thì trả bản mẫu
+    (mặc định, FR-037), không đọc thay thế: bản hỏng giữ nguyên byte ở SO-TAY.md.hong-<giờ> và đã được báo (doc_chu)."""
     try:
         chu, nguon = gat.doc_chu(p, ma_hoa='utf-8-sig')
         if nguon in ('chinh', 'bak'):
             return chu[:60000]
         if nguon == 'hong':
-            with open(p, encoding='utf-8-sig', errors='replace') as f:
-                return f.read(60000)
+            return SO_TAY_MAU
     except OSError:
         pass
     try:

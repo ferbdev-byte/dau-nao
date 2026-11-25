@@ -1533,5 +1533,18 @@ class DieuHanhGhiAnToan(unittest.TestCase):
         self.hong(p, b'')                                                       # để trống: lấy lại bản trước
         self.assertEqual(quan_ly.doc_so_tay(p), quan_ly.SO_TAY_MAU)
         os.remove(p + '.bak')
-        self.hong(p, b'So tay bang ma cu \xff')                                 # sai bảng mã, không có bản trước: đọc như cũ
-        self.assertIn('So tay', quan_ly.doc_so_tay(p))
+        # Codex gói 1 mục 13, gói 2 mục 8 (T015, FR-037): sai bảng mã hay rỗng mà không có bản trước dùng được: trả sổ tay mẫu (mặc định),
+        # không đọc thay thế (chữ hỏng sẽ thành bản chính hợp lệ ở lần ghi nhớ sau), bản hỏng giữ nguyên byte ở .hong-*, báo một lần mỗi bản
+        from thienkhu import ghi_an_toan as gat
+        bao, cu = [], dict(gat._BAO)
+        self.addCleanup(gat._BAO.update, cu)
+        gat.dat_bao(bao.append)
+        for b in (b'So tay bang ma cu \xff', b'', b''):
+            self.hong(p, b)
+            self.assertEqual(quan_ly.doc_so_tay(p), quan_ly.SO_TAY_MAU)
+        hong = sorted(t for t in os.listdir(self.d) if t.startswith('SO-TAY.md.hong-'))
+        self.assertEqual(len(hong), 2)                                          # một bản cho mỗi nội dung hỏng khác nhau
+        for t in hong:
+            with open(os.path.join(self.d, t), 'rb') as f:
+                self.assertIn(f.read(), (b'So tay bang ma cu \xff', b''))
+        self.assertEqual([x['loai'] for x in bao], ['chua_lay_lai'])        # bản rỗng đã có .hong-* cùng mã băm (lần lấy .bak ở trên): không báo lại
