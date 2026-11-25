@@ -1002,10 +1002,12 @@ class TaiLieuDrive(Phong):
                 return 'cho', None
             rel = self.tim_ma(ma)
             # mã đang giữ mà lượt kéo đang chạy: tệp ở chỗ cũ có thể vừa bị file khác cùng tên thay, chờ lượt xong rồi _lay_link xét lại
-            dang_giu = self._keo.locked() and any(ma in v for v in so['giu_ma'].values())
+            giu = any(ma in v for v in so['giu_ma'].values())
+            dang_giu = self._keo.locked() and giu
             if j and t - j['xong'] < LINK_GIU and not dang_giu:
                 return ('co', rel) if rel else ('khong', None)
-            if rel and not dang_giu and (self._keo.locked() or t - max(self._moi.get(ma, 0), self._xong_keo) < MOI):
+            # mã đang giữ không đi lối tắt "đang kéo / vừa kéo": _lay_link so tệp ở kho với bản cuối của sổ phiên bản rồi mới giao
+            if rel and not giu and (self._keo.locked() or t - max(self._moi.get(ma, 0), self._xong_keo) < MOI):
                 return 'co', rel            # đang có lượt kéo cả thư mục thì giao bản đang có; vừa kéo hay vừa lấy riêng về thì khỏi lấy lại
             for k in [k for k, v in self._link.items() if v['xong'] and t - v['xong'] > LINK_GIU]:
                 del self._link[k]
@@ -1020,8 +1022,15 @@ class TaiLieuDrive(Phong):
                 so = self._doc_so()
                 x = self._doc_ma().get(ma)
                 ng = next((n for n in so['nguon'] if x and self._trong(n, x)), None)
-                if rel and ng and ma in so['giu_ma'].get(self._pv(ng), ()):
-                    pass                # mã đang giữ (lượt trước Drive không liệt kê nó): giao bản ở kho, không lấy lại, sổ phiên bản giữ nguyên dấu "mất"
+                giu = rel and ng and ma in so['giu_ma'].get(self._pv(ng), ())
+                if giu and self._con_ban(ma, x):
+                    pass                # mã đang giữ (lượt trước Drive không liệt kê nó), tệp còn đúng bản cuối của sổ: giao bản ở kho, sổ giữ nguyên dấu "mất"
+                elif giu:
+                    # tệp ở kho đã khác bản cuối sổ ghi cho mã (lượt kéo dở dang vì máy chủ dừng sau khi chép file khác cùng tên vào chỗ cũ),
+                    # hay không có sổ: bỏ mã như luật bản 4b rồi lấy lại từ Drive như mã chưa có
+                    self._bo_ma(ma)
+                    if self._xong_keo < bat_dau:
+                        self._keo_het(rc, list(so['nguon']), now)
                 elif rel and ng:
                     self._lay_mot(rc, ng, x[1], now)
                     self._ghi_ban(ng, {ma: x}, now, tron=False)
@@ -1035,6 +1044,25 @@ class TaiLieuDrive(Phong):
             with self._link_khoa:
                 if ma in self._link:
                     self._link[ma]['xong'] = time.time()
+
+    def _con_ban(self, ma, x):
+        """Tệp ở kho của mã còn đúng bản cuối mà sổ phiên bản đã ghi cho mã đó (SHA-256). Không có tệp, không có sổ, đọc sổ hỏng: False."""
+        try:
+            p = tim_tep(os.path.join(self.goc, x[0]), x[1])
+            b = (phien_ban.doc(self.kho)['tep'].get(ma) or {}).get('ban') or []
+            return bool(p and b) and phien_ban.sha256(p) == b[-1]['sha']
+        except Exception:
+            return False
+
+    def _bo_ma(self, ma):
+        """Bỏ một mã khỏi bảng mã và giu_ma rồi ghi lại (đang giữ khoá kéo)."""
+        ban = self._doc_ma()
+        ban.pop(ma, None)
+        self._ghi_ma(ban)
+        so = self._doc_so()
+        with self._so_khoa:
+            so['giu_ma'] = {k: [m for m in v if m != ma] for k, v in so['giu_ma'].items() if [m for m in v if m != ma]}
+        self._ghi_so()
 
     def _lay_mot(self, rc, ng, duong, now):
         ngay = time.strftime('%Y-%m-%d', time.localtime(now))
