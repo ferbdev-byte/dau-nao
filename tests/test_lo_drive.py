@@ -1452,7 +1452,7 @@ class LoDriveLoiTatLap(_NenLoDrive):
     @contextlib.contextmanager
     def hoi_duong(self, ban=None, treo=False, loi=None, chon=None):
         """Đụng vào các phép hỏi đường của lượt dò (luồng phụ của _co_han; lượt chụp cây ở luồng chính không bị đụng) ở cả hai tầng:
-        _la_thu_muc/_la_tep của mô-đun và os.stat (tầng đọc thuộc tính thật, R-B20-2 mục 5). chon(p): đường bị đụng; mặc định mọi đường
+        _la_thu_muc của mô-đun và os.stat (tầng đọc thuộc tính thật, R-B20-2 mục 5). chon(p): đường bị đụng; mặc định mọi đường
         bên trong thư mục bàn ban, trừ các ngăn mà việc nhận thư mục bàn hỏi. Ghi lại mọi lần hỏi ở cả hai tầng và mọi lần liệt kê thư mục.
         treo: các lần hỏi đó chờ tới khi ra khỏi khối (ổ treo); loi: isfile/isdir trả False (như máy thật nuốt lỗi), os.stat nêu loi."""
         hoi, liet, su = [], [], threading.Event()
@@ -1484,7 +1484,6 @@ class LoDriveLoiTatLap(_NenLoDrive):
             return f
         try:
             with mock.patch.object(lo_drive, '_la_thu_muc', boc(lo_drive._la_thu_muc, False)), \
-                    mock.patch.object(lo_drive, '_la_tep', boc(getattr(lo_drive, '_la_tep', os.path.isfile), False), create=True), \
                     mock.patch('os.stat', boc(os.stat, True)), \
                     mock.patch('os.listdir', liet_ke(lt)), mock.patch('os.scandir', liet_ke(sd)):
                 yield hoi, liet
@@ -2080,10 +2079,9 @@ class LoDriveLoiTatLap(_NenLoDrive):
         self.assertEqual(len(set(hoi)), len(hoi), hoi)                    # mỗi đường đúng một lần đọc
         ngan = {os.path.join(ban, n) for n in NGAN3}
         self.lap('2_ChoDuyet')
-        with mock.patch.object(lo_drive, '_la_tep', lambda p: False, create=True), \
-                mock.patch.object(lo_drive, '_la_thu_muc', lambda p, that=lo_drive._la_thu_muc: (
-                    False if p.startswith(ban + os.sep) and p not in ngan else that(p))):
-            self.assertEqual(self.kiem(self.tao())['buoc'], 'loi-tat-lap')    # isfile/isdir lỡ trả False: lần đọc thật vẫn thấy lặp
+        with mock.patch.object(lo_drive, '_la_thu_muc', lambda p, that=lo_drive._la_thu_muc: (
+                False if p.startswith(ban + os.sep) and p not in ngan else that(p))):
+            self.assertEqual(self.kiem(self.tao())['buoc'], 'loi-tat-lap')    # isdir lỡ trả False: lần đọc thật vẫn thấy lặp
 
     def test_ca_38_desktop_duoi_shared_drives_cua_diem_gan_thu_muc(self):
         """R-B20-2 mục 2: gốc là thư mục (điểm gắn có My Drive) thì vùng Drive là các thư mục con biết của Drive, trong đó có Shared drives,
@@ -2135,8 +2133,8 @@ class LoDriveLoiTatLap(_NenLoDrive):
     def test_ca_38_goc_o_thi_ca_o_la_vung_drive(self):
         """Gốc là gốc ổ (G:\\) có My Drive: cả ổ là vùng Drive (giả My Drive ở gốc ổ chứa thư mục tạm bằng hàm đọc loại mục giả)."""
         o = os.path.splitdrive(os.path.abspath(self.goc))[0] + os.sep
-        that = lo_drive._la_thu_muc                                      # My Drive ở gốc hỏi thường như khi dò gốc (review-gop-v1 NÊN SỬA 2 ý 1)
-        with mock.patch.object(lo_drive, '_la_thu_muc', lambda p: p == os.path.join(o, 'My Drive') or that(p)):
+        that = lo_drive._loai                                            # My Drive ở gốc đọc chặt (data-model mục 5, review-gop-v2 PHẢI SỬA 1)
+        with mock.patch.object(lo_drive, '_loai', lambda p: 'thu-muc' if p == os.path.join(o, 'My Drive') else that(p)):
             self.assertTrue(lo_drive._trong_drive(self.dt, [o]))
         self.assertFalse(lo_drive._trong_drive(self.dt, [self.o]))               # gốc thư mục: Desktop ngoài các thư mục con của Drive
 
@@ -2218,10 +2216,10 @@ class LoDriveLoiTatLap(_NenLoDrive):
                 t = self.kiem(self.tao())
                 self.assertEqual((t['buoc'], t.get('noi_lam')), ('san-sang', os.path.join(b, '1_DangLam')))
 
-    def test_vung_drive_phia_drive_hoi_thuong_van_tao_loi_tat(self):
-        """review-gop-v1 NÊN SỬA 2 ý 1 (review-a-v3 NÊN SỬA 1, máy thật CHƯA XÁC MINH): chỉ phía Desktop (ổ máy) cần realpath chặt. Phía
-        Drive: My Drive ở gốc hỏi bằng phép hỏi thường như khi dò gốc (một ổ khác không đọc được, ví dụ ổ khoá BitLocker, không chặn), và
-        realpath của gốc Drive lỗi thì so bằng đường gốc nguyên: lối tắt Desktop vẫn được tạo như bản trước."""
+    def test_vung_drive_goc_khac_loi_doc_hay_realpath_phia_drive_loi_van_tao_loi_tat(self):
+        """review-gop-v1 NÊN SỬA 2 ý 1 (review-a-v3 NÊN SỬA 1, máy thật CHƯA XÁC MINH): chỉ phía Desktop (ổ máy) cần realpath chặt. Một gốc
+        không đọc được (ví dụ ổ khoá BitLocker) chỉ chặn khi Desktop nằm dưới chính nó (review-gop-v2 PHẢI SỬA 1), và realpath của gốc
+        Drive lỗi thì so bằng đường gốc nguyên: lối tắt Desktop vẫn được tạo như bản trước."""
         khoa = os.path.join(self.goc, 'Khoa')
         os.makedirs(os.path.join(khoa, 'My Drive'))
         that = os.path.realpath
@@ -2264,3 +2262,50 @@ class LoDriveLoiTatLap(_NenLoDrive):
             self.lap('1_DangLam')
             self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
         self.assertEqual(self.doc(), lam)                                 # không gỡ
+
+    # ---- T018 sửa theo review-gop-v2
+
+    def test_vung_drive_my_drive_o_goc_loi_doc_khi_desktop_nam_duoi_goc_do(self):
+        """review-gop-v2 PHẢI SỬA 1 (data-model mục 5, R-B20-2 mục 2): lỗi đọc My Drive ở gốc khi kiểm vùng Drive là chưa xác nhận cho
+        Desktop nằm dưới gốc đó: (a) bàn đặt đúng, không tạo lối tắt trong ổ; (b) có lối tắt Bàn Việc ghi và lối tắt lặp, không gỡ."""
+        o2 = os.path.join(self.goc, 'G2')
+        md2 = os.path.join(o2, 'My Drive')
+        self.dt = self.may.dt = os.path.join(md2, 'Desktop')
+        os.makedirs(self.dt)
+        self.p = os.path.join(self.dt, lo_drive.LOI_TAT)
+        self.may.goc = [self.o, o2]
+        loi = lambda: self.hoi_duong(loi=PermissionError(13, 'Access is denied'), chon=lambda p: p == md2)   # noqa: E731
+        lam = self.ban_theo_ma()
+        with self.subTest(ca='a-khong-tao'):
+            truoc = self.chup_o()
+            with loi():
+                self.ld.co_the_bat_dau(TK)
+            self.assertEqual(self.tt()['buoc'], 'san-sang')
+            self.assertEqual(self.chup_o(), truoc)
+            self.assertFalse(os.path.exists(self.p))
+        with self.subTest(ca='b-khong-go'):
+            viet(self.p, lam)                                             # lối tắt Bàn Việc ghi từ trước
+            self.ld.tt['loi_tat'] = lam
+            self.lap('1_DangLam')
+            with loi():
+                self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')      # kiem() chụp cả cây hai ổ giả: không đổi
+            self.assertEqual(self.doc(), lam)
+
+    def test_ban_moi_loi_doc_trong_goc_drive_van_la_goc_drive(self):
+        """review-gop-v2 NÊN SỬA 1: bàn chưa từng thấy thư mục bàn, Drive đã đăng nhập, lỗi đọc bên trong gốc Drive (sau khi đã thấy My
+        Drive): gốc đó vẫn là gốc Drive, bước như main (cho-loi-tat rồi chua-thay, "Google Drive đã đăng nhập."), không cho-dang-nhap."""
+        an = os.path.join(self.o, '.shortcut-targets-by-id', MA)
+        ten = os.path.join(self.o, 'My Drive', 'Cuong')
+        for ca, chon in (('thu-muc-an-cua-ma', lambda p: p == an), ('my-drive-ten', lambda p: p == ten),
+                         ('ma-ten', lambda p: p == self.an() or p.startswith(self.an() + os.sep))):
+            with self.subTest(ca=ca):
+                self.moi_o()
+                if ca == 'ma-ten':
+                    os.makedirs(self.an())
+                ld = self.tao()
+                with self.hoi_duong(loi=PermissionError(13, 'Access is denied'), chon=chon):
+                    t = self.kiem(ld)
+                    self.assertTrue(ld.lenh('thu-lai', TK)['ok'])
+                    sau = ld.trang_thai(TK)['buoc']
+                self.assertEqual((t['buoc'], sau), ('cho-loi-tat', 'chua-thay'))
+                self.assertIn('Google Drive đã đăng nhập.', [d['cau'] for d in t['dong']])
