@@ -57,6 +57,16 @@ class BanViecNoiLai(unittest.TestCase):
         t = giao_dien.trang_thai_chung()['tram']                          # chưa đăng nhập: không có bản trạng thái, lối cũ
         self.assertEqual(t['vang'], {'tt': 'cu', 'tu': None})
 
+    def test_ban_68_bao_nguoi_dung_thay_gi(self):
+        # gộp là phát cho mọi bàn: bản mới phải lớn hơn bản 67 đang chạy, và màn hình cập nhật nói bằng lời thường chuyện máy chủ khởi động lại
+        self.assertGreaterEqual(tram.PHIEN_BAN, 68)
+        dong = tram.THAY_DOI[68]
+        self.assertTrue(any('Máy chủ đang khởi động lại' in d and 'tự nối lại' in d for d in dong), dong)
+        self.assertTrue(all(len(d) <= 200 for d in dong))            # Bàn Việc chỉ lấy tối đa 200 ký tự mỗi dòng (GIAO-THUC)
+        thap = ' '.join(dong).lower()
+        for x in ('syncthing', 'fsync', '.tram', 'json', 'bảo long', 'bao long', 'scrap', 'thiên khu', 'thienkhu'):
+            self.assertNotIn(x, thap, 'THAY_DOI[68] có chữ kỹ thuật hay tên viết cứng: %s' % x)
+
     def test_trang_dung_ra_co_chu_may_chu_dang_khoi_dong_lai(self):
         for ten in ('ban-viec.html', 'index.html'):
             with open(os.path.join(HERE, ten), encoding='utf-8') as f:
