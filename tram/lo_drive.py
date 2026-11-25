@@ -15,6 +15,7 @@ import os
 import re
 import secrets
 import ssl
+import stat
 import subprocess
 import tempfile
 import threading
@@ -286,43 +287,41 @@ def _co_han(ham, han):
 
 
 _la_thu_muc = os.path.isdir        # kiểm thử thay được để giả ổ treo
-_la_tep = os.path.isfile
 
 
-def _co_muc(cho, ten, hoi=lambda la, p: la(p)):
-    """Ở thư mục cho có mục của bàn: tệp <tên>.lnk hay thư mục <tên>\\1_DangLam (hai dạng lối tắt Drive, spec 021 research R1).
-    Chỉ hỏi hai đường ghép từ tên đã kiểm luật: không liệt kê, không mở tệp, không đọc đích lối tắt."""
-    return hoi(_la_tep, os.path.join(cho, ten + '.lnk')) or hoi(_la_thu_muc, os.path.join(cho, ten, NGAN[0]))
-
-
-def _chac(la, p):
-    """la(p), nhưng False chỉ khi chắc chắn không có: isfile/isdir nuốt cả lỗi đọc, nên hỏi lại os.stat; lỗi khác "không có"
-    (từ chối truy cập, I/O) thì nêu ra để lượt dò thành chưa kiểm được (spec 021 data-model mục 2, Codex 1)."""
-    if la(p):
-        return True
+def _loai(p):
+    """Một lần đọc loại mục (spec 021 data-model mục 0): 'thu-muc', 'tep', '' (loại khác) hay None (không có). Lỗi khác "không có"
+    (từ chối truy cập, I/O) nêu ra để lượt dò thành chưa kiểm được: không dùng isfile/isdir vì chúng trả False cả khi lỗi."""
     try:
-        os.stat(p)
+        m = os.stat(p).st_mode
     except (FileNotFoundError, NotADirectoryError):
-        pass
-    return False
+        return None
+    return 'thu-muc' if stat.S_ISDIR(m) else 'tep' if stat.S_ISREG(m) else ''
+
+
+def _co_muc(cho, ten):
+    """Ở thư mục cho có mục của bàn: tệp <tên>.lnk hay thư mục <tên>\\1_DangLam (hai dạng lối tắt Drive, spec 021 research R1).
+    Chỉ hỏi hai đường ghép từ tên đã kiểm luật, mỗi đường một lần đọc: không liệt kê, không mở tệp, không đọc đích lối tắt."""
+    return _loai(os.path.join(cho, ten + '.lnk')) == 'tep' or _loai(os.path.join(cho, ten, NGAN[0])) == 'thu-muc'
 
 
 def _do_lap(duong, ten):
     """Lối tắt lặp (spec 021 data-model mục 2): mục của bàn nằm ngay trong thư mục bàn hay một ngăn. Tối đa 8 đường, dừng ở khớp đầu."""
-    return any(_co_muc(os.path.join(duong, *x), ten, _chac) for x in ((),) + tuple((n,) for n in NGAN))
+    return any(_co_muc(os.path.join(duong, *x), ten) for x in ((),) + tuple((n,) for n in NGAN))
 
 
-def _trong_drive(p, goc_o):
-    """Đường thật của p (sau khi giải điểm nối) nằm trong vùng Drive của một gốc ứng viên: My Drive, Drive của tôi, thư mục ẩn lối tắt,
-    hay cả gốc khi gốc là một ổ riêng (G:\\) có Drive của tôi. Không lấy cả gốc khi gốc là C:\\ hay thư mục người dùng (goc_o có cả
-    hai làm ứng viên): Desktop luôn nằm dưới đó (spec 021 data-model mục 5, Codex 4a)."""
-    that = os.path.normcase(os.path.realpath(p))
+def _o_goc(goc, ten):
+    """Gốc "Drive của tôi" của ổ goc có mục của bàn (spec 021 data-model mục 1). Lỗi đọc nêu ra (o_goc chưa biết)."""
+    return any(_co_muc(os.path.join(goc, x), ten) for x in MY_DRIVE if _loai(os.path.join(goc, x)) == 'thu-muc')
+
+
+def _trong_drive(dt, goc_o):
+    """Đường thật của thư mục dt nằm trong vùng Drive: cả gốc của mỗi gốc ứng viên có My Drive hay Drive của tôi ngay dưới (phủ cả
+    Shared drives, Other computers của điểm gắn là thư mục; spec 021 data-model mục 5). Lỗi đọc hay realpath lỗi thì nêu ra."""
+    that = os.path.normcase(os.path.realpath(dt, strict=True))
     for g in goc_o:
-        vung = [os.path.join(g, x) for x in MY_DRIVE + (LOI_TAT_ID,)]
-        if os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') and any(os.path.isdir(x) for x in vung[:len(MY_DRIVE)]):
-            vung.append(g)
-        for v in vung:
-            v = os.path.normcase(os.path.realpath(v))
+        if any(_loai(os.path.join(g, x)) == 'thu-muc' for x in MY_DRIVE):
+            v = os.path.normcase(os.path.realpath(g, strict=True))
             if that == v or that.startswith(v.rstrip(os.sep) + os.sep):
                 return True
     return False
@@ -330,8 +329,8 @@ def _trong_drive(p, goc_o):
 
 def _tim_trong_goc(goc, ma, ten):
     """Một gốc ứng viên: (có phải gốc Drive, thư mục bàn ứng viên hay None, 'ma'/'ten' khi thấy mà chưa đủ ngăn).
-    Ứng viên mang o_goc: gốc "Drive của tôi" của cùng ổ có mục của bàn (theo tên thì luôn có). Ứng viên giữ cả khi chưa có mục ở gốc
-    (spec 021 data-model mục 1). Chỉ xem tên thư mục, không mở tệp nào. Mã và tên đã kiểm luật: ghép chỉ một mức dưới gốc."""
+    Theo tên thì o_goc luôn True; theo mã thì _nhan_biet dò o_goc trong hạn riêng (treo ở gốc không làm mất ứng viên). Ứng viên giữ cả
+    khi chưa có mục ở gốc (spec 021 data-model mục 1). Chỉ xem tên thư mục, không mở tệp nào. Mã và tên đã kiểm luật: ghép chỉ một mức dưới gốc."""
     md = [os.path.join(goc, x) for x in MY_DRIVE if _la_thu_muc(os.path.join(goc, x))]
     if not md:
         return False, None, ''
@@ -345,8 +344,7 @@ def _tim_trong_goc(goc, ma, ten):
         for x in con:
             duong = os.path.join(d, x)
             if _la_thu_muc(os.path.join(duong, NGAN[0])):
-                return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ma',
-                              'o_goc': any(_co_muc(m, ten) for m in md)}, ''
+                return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ma'}, ''   # o_goc: _nhan_biet
         if any(_la_thu_muc(os.path.join(d, x)) for x in con):
             thieu = 'ma'
     for m in md:
@@ -767,34 +765,46 @@ class LoDrive:
 
     def _nhan_biet(self, td):
         m = self.may
-        nb = {'cai': m.ban_cai() or '', 'chay': False, 'goc': False, 'ban': None, 'thieu': '', 'lap': False}
+        ma, ten = td['ma'], td['ten']
+        nb = {'cai': m.ban_cai() or '', 'chay': False, 'goc': False, 'ban': None, 'thieu': '', 'lap': False, 'chua_xong': False}
         nb['chay'] = bool(nb['cai']) and bool(m.dang_chay(DRIVE_EXE))
+        ung = {'ma': [], 'ten': []}
         for g in m.goc_o() or []:
-            xong, kq = _co_han(lambda g=g: _tim_trong_goc(g, td['ma'], td['ten']), self.han_goc)
-            if not xong:
+            xong, kq = _co_han(lambda g=g: _tim_trong_goc(g, ma, ten), self.han_goc)
+            if not xong:                                 # gốc quá hạn hay lỗi: không thấy lặp thì lượt này chưa kiểm được (R-B20-2 mục 3)
+                nb['chua_xong'] = True
                 continue
             la_goc, ban, thieu = kq
             nb['goc'] = nb['goc'] or la_goc
-            if ban and (ban['theo'] == 'ma' or not nb['ban']):
-                nb['ban'] = ban
-                if ban['theo'] == 'ma':      # có ứng viên theo mã thì không nhận theo tên ở gốc khác, dù o_goc sai hay đang lặp (CHK011)
-                    break
+            if ban:
+                ung[ban['theo']].append(ban)
             if thieu and not nb['thieu']:
                 nb['thieu'] = thieu
-        if nb['ban']:                                    # theo mã luôn trước theo tên: dò hết các gốc rồi mới nhận theo tên
-            nb['thieu'] = ''
-            # dò lặp trong hạn riêng: chậm không làm mất gốc; quá hạn hay lỗi là chưa kiểm được (None), không đoán (research R2)
-            xong, lap = _co_han(lambda d=nb['ban']['duong']: _do_lap(d, td['ten']), self.han_goc)
-            nb['lap'] = bool(lap) if xong else None
+        ds = ung['ma'] or ung['ten']        # có ứng viên theo mã ở gốc nào thì không nhận theo tên ở gốc khác (CHK011)
+        if ds:
+            nb['ban'], nb['thieu'] = ds[0], ''
+            chua_lap = False
+            for b in ds:                     # dò lặp mọi ứng viên cùng mức, mỗi lần dò một hạn riêng: gốc nào thấy lặp thì báo (R-B20-2 mục 4)
+                if b['theo'] == 'ma':
+                    xong, o = _co_han(lambda g=b['goc']: _o_goc(g, ten), self.han_goc)
+                    b['o_goc'] = bool(o) if xong else None
+                    nb['chua_xong'] = nb['chua_xong'] or not xong
+                xong, lap = _co_han(lambda d=b['duong']: _do_lap(d, ten), self.han_goc)
+                if xong and lap:
+                    nb['ban'], nb['lap'] = b, True
+                    break
+                chua_lap = chua_lap or not xong
+            if not nb['lap'] and chua_lap:   # quá hạn hay lỗi đọc là chưa kiểm được (None), không đoán (research R2)
+                nb['lap'] = None
         return nb
 
     def _tinh(self, nb, trong_luot):
         """Bước còn thiếu từ kết quả nhận biết (data-model mục 3; spec 021 data-model mục 3). None: thấy thư mục bàn mà chưa dò lặp xong."""
+        if nb['lap']:                                    # xét trước mọi thứ: ca 24/11 là lặp và gốc trống; gốc khác quá hạn cũng không che
+            return 'loi-tat-lap'
+        if nb['lap'] is None or nb['chua_xong']:         # chưa kiểm được: không ra bước nào (R-B20-2 mục 3)
+            return None
         if nb['ban']:
-            if nb['lap']:                                # xét trước o_goc: ca 24/11 là lặp và gốc trống
-                return 'loi-tat-lap'
-            if nb['lap'] is None:
-                return None
             return 'san-sang' if nb['ban']['o_goc'] else 'ngoai-goc'
         if nb['thieu']:
             return 'chua-du-ngan'
@@ -815,10 +825,10 @@ class LoDrive:
         if nb['cai']:
             self.tt['loi'] = ''
         # đồng hồ 24 giờ (spec 021 data-model mục 4): về 0 khi gốc đã có mục của bàn; chạy khi chưa (cả ngoai-goc và lặp mà gốc trống);
-        # không đặt khi chưa dò lặp xong (lap None: thư mục bàn vẫn thấy, đừng để người điều hành nhận drive-chua-thay-ban sai)
+        # không đặt ở lượt mất áp khi chưa kiểm được (giu_dong_ho: thư mục bàn vẫn thấy, đừng để người điều hành nhận drive-chua-thay-ban sai)
         if nb['ban'] and nb['ban']['o_goc']:
             self.tt['luc_co_o'] = 0
-        elif nb['goc'] and not self.tt['luc_co_o'] and nb['lap'] is not None:
+        elif nb['goc'] and not self.tt['luc_co_o'] and not nb.get('giu_dong_ho'):
             self.tt['luc_co_o'] = int(now)
         if buoc == 'san-sang' and not self.tt['luc_san_sang']:
             self.tt['luc_san_sang'] = int(now)
@@ -831,16 +841,26 @@ class LoDrive:
                 pass
             self._luu()
         elif buoc == 'loi-tat-lap':      # lối tắt Desktop đang mở vào chỗ lặp: gỡ, chỉ khi đúng tệp Bàn Việc ghi; tt['loi_tat'] giữ để tạo lại
-            try:                         # Desktop nằm trong ổ Drive thì để nguyên: không xoá gì trên Drive (FR-010)
+            try:                         # kiểm vùng Drive trước (có hạn), rồi đọc đích và xoá liền (R-B20-2 mục 2, 6; FR-008, FR-010)
                 dt = self.may.desktop()
-                co = self.may.doc_loi_tat(os.path.join(dt, LOI_TAT)) if dt else None
-                if co and cung_duong(co, self.tt['loi_tat']):
-                    p, goc = os.path.join(dt, LOI_TAT), self.may.goc_o() or []
-                    xong, trong = _co_han(lambda: _trong_drive(p, goc), self.han_goc)     # hỏi ổ: có hạn như mọi lần dò (HAN_GOC)
-                    if xong and not trong:
+                if dt and self._ngoai_drive(dt):
+                    co = self.may.doc_loi_tat(os.path.join(dt, LOI_TAT))
+                    if co and cung_duong(co, self.tt['loi_tat']):
                         os.remove(os.path.join(dt, LOI_TAT))
             except Exception:
                 pass
+
+    def _ngoai_drive(self, dt):
+        """Đã xác nhận thư mục Desktop dt nằm ngoài vùng Drive (spec 021 data-model mục 5). goc_o() lỗi hay rỗng, lỗi đọc, realpath lỗi
+        hay quá hạn đều là chưa xác nhận: Bàn Việc không tạo, không trỏ lại, không gỡ lối tắt Desktop."""
+        try:
+            goc = list(self.may.goc_o() or [])
+        except Exception:
+            return False
+        if not goc:
+            return False
+        xong, trong = _co_han(lambda: _trong_drive(dt, goc), self.han_goc)
+        return xong and trong is False
 
     def _doi_ma(self, td):
         if td['ma'] != self.tt['ma']:
@@ -862,7 +882,7 @@ class LoDrive:
             if moi is None:                              # chưa dò lặp xong: giữ bước đang có; riêng Sẵn sàng tính là một lượt mất
                 if self.tt['buoc'] != 'san-sang':
                     return
-                nb = dict(nb, ban=None)
+                nb = dict(nb, ban=None, lap=False, chua_xong=False, giu_dong_ho=True)
                 moi = self._tinh(nb, False)
             if self.tt['buoc'] == 'san-sang' and moi not in ('san-sang', 'loi-tat-lap'):    # thấy lặp là thấy tận nơi: áp ngay (R4)
                 if self.gio() - self.mo_luc < KHOI_DONG:            # ổ chưa kịp gắn sau khi bật máy: chưa tính
@@ -1057,7 +1077,7 @@ class LoDrive:
             dt = self.may.desktop()
         except Exception:
             dt = None
-        if not dt or not os.path.isdir(dt):
+        if not dt or not os.path.isdir(dt) or not self._ngoai_drive(dt):     # Desktop trong ổ Drive: không ghi gì lên Drive (FR-010)
             return
         p, lam = os.path.join(dt, LOI_TAT), self.ban['lam']
         try:
