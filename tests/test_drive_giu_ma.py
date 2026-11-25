@@ -318,7 +318,7 @@ class GiuMa(unittest.TestCase):
         for k in range(1, 4):
             ph = self.phong([CHON])
             ph._keo_het('rclone', [CHON], self.T0 + 900 * k)
-            self.assertEqual(len(ph._doc_ma()), 30)
+            self.assertEqual(len(ph._doc_ma()), 26)                                # 4 mã trong danh sách và 22 mã giữ: mã vượt trần không giữ
             self.assertEqual(ph.mat_trong_ngay(self.T0 + 900 * k), {('02_BaoCao_DaDuyet', 'HopDong'): 26})
 
     def test_rut_goi_dung_mot_lan(self):
@@ -344,3 +344,63 @@ class GiuMa(unittest.TestCase):
         self.assertEqual(luot(2700), hai)                                           # Drive trả rỗng: gọi, _rut tự dừng chờ
         self.assertIn('msg', ph.lam('rut', {}))
         self.assertEqual(luot(3600), [('02_BaoCao_DaDuyet', True), ('Hop dong', True)])
+
+    # ---------- lượt sửa theo review-b-v2 (NÊN SỬA 1, cách A) ----------
+    def tran(self, n):
+        cu, phong_drive.GIU_TOI_DA = phong_drive.GIU_TOI_DA, n
+        self.addCleanup(setattr, phong_drive, 'GIU_TOI_DA', cu)
+
+    def test_bang_ma_giu_dung_so_giu(self):
+        """P1: lượt chép hỏng giữ 5 mã, trần 3: bảng mã chỉ giữ đúng 3 mã sổ giữ ghi; mã vượt trần không còn trong bảng nên dán link không lấy riêng được."""
+        self.tran(3)
+        ten = {'F%013d' % i: 'BaoGia/bg %02d.docx' % i for i in range(10)}
+        ph = self.phong([CHON])
+        self.dat(CHON, ten)
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.chep[0] = 1
+        self.drive(CHON, {k: v for k, v in ten.items() if k >= 'F%013d' % 5})
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        ma, giu = ph._doc_ma(), ph._doc_so()['giu_ma'][ph._pv(CHON)]
+        self.assertEqual({k for k in ma if k < 'F%013d' % 5}, set(giu))
+        self.assertEqual(len(giu), 3)
+        cat = sorted(set(ten) - set(ma))
+        self.assertEqual([ph.tim_ma(k) for k in cat], [None, None])
+
+    def _hai_ngan(self, vang, chep):
+        """Thư mục đã chọn có HopDong (vang file vắng ngay lượt đầu, 4 file còn) và BaoGia 10 file; trần sổ giữ 22.
+        Lượt 1: HopDong vắng (rút chờ hay chép hỏng); lượt 2: thêm file BaoGia bị xoá thật trên Drive. Trả về (phòng, lúc lượt 2)."""
+        self.tran(22)
+        hd = {'H%013d' % i: 'HopDong/hd %02d.docx' % i for i in range(vang + 4)}
+        bg = {'B%013d' % i: 'BaoGia/bg %02d.docx' % i for i in range(10)}
+        self.dat(CHON, dict(hd, **bg))
+        self.phong([CHON])._keo_het('rclone', [CHON], self.T0)
+        con = {k: v for k, v in hd.items() if k >= 'H%013d' % vang}
+        self.chep[0] = chep
+        self.drive(CHON, dict(con, **bg))
+        ph = self.phong([CHON])
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.assertEqual(ph.mat_trong_ngay(self.T0 + 900), {('02_BaoCao_DaDuyet', 'HopDong'): vang})
+        return con, bg
+
+    def test_cham_tran_mat_moi_van_dem(self):
+        """P2, P2b: thư mục đang giữ tới trần (vượt trần hay vừa đúng trần), rút chờ; file BaoGia bị xoá thật sau đó vẫn lên dòng "mất N", HopDong không đếm lại."""
+        for vang in (26, 22):
+            with self.subTest(vang=vang):
+                self.kho, self.ds, self.chep[0] = self.kho_moi(), {}, 0
+                con, bg = self._hai_ngan(vang, 0)
+                self.drive(CHON, dict(con, **{k: v for k, v in bg.items() if k >= 'B%013d' % 5}))     # xoá thật 5 file BaoGia
+                ph = self.phong([CHON])
+                ph._keo_het('rclone', [CHON], self.T0 + 1800)
+                self.assertIn(ph._pv(CHON), ph._doc_so()['rut_cho'])
+                self.assertEqual(ph.mat_trong_ngay(self.T0 + 1800), {('02_BaoCao_DaDuyet', 'HopDong'): vang, ('02_BaoCao_DaDuyet', 'BaoGia'): 5})
+                w = ph.can_de_y({'rclone': True, 'noi': True, 'chon': True}, self.T0 + 1830)
+                self.assertTrue(any('“BaoGia” mất 5 file' in x['text'] for x in w if x['ma'].startswith('drive-mat')))
+
+    def test_chep_hong_cham_tran_mat_moi_van_dem(self):
+        """P2c: chép hỏng hai lượt liền, sổ giữ vượt trần (không có dòng chờ rút); lượt 2 xoá thật 10 file BaoGia: BaoGia đếm 10, HopDong không đếm lại."""
+        con, _bg = self._hai_ngan(26, 1)
+        self.drive(CHON, con)                                                       # chép vẫn hỏng, thêm 10 file BaoGia bị xoá thật
+        ph = self.phong([CHON])
+        ph._keo_het('rclone', [CHON], self.T0 + 1800)
+        self.assertEqual(ph._doc_so()['rut_cho'], {})
+        self.assertEqual(ph.mat_trong_ngay(self.T0 + 1800), {('02_BaoCao_DaDuyet', 'HopDong'): 26, ('02_BaoCao_DaDuyet', 'BaoGia'): 10})
