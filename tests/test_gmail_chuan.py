@@ -357,3 +357,255 @@ class GmailChuanTrang(unittest.TestCase):
         k = re.search(r'k=JSON\.stringify\((.*?)\);el\.hidden', self.tk)
         self.assertTrue(k)
         self.assertIn('u.gmail', k.group(1))
+
+
+import unittest.mock  # noqa: E402  (giả drive_nhac.ban_trung_gmail ném lỗi)
+
+_CHUA_CO = object()
+
+
+def _hong(*_a, **_k):
+    raise RuntimeError()                        # lỗi không mang dữ liệu bảng; ném từ tệp này để khoá bỏ lỗi lặp của vong.ghi_loi là riêng
+
+
+class GmailTrung(unittest.TestCase):
+    """Spec 019 M1: hai bàn có họ tên ra cùng một Gmail chuẩn thì không bàn nào nhận Gmail đó (contracts C1-C3b, plan.md nhóm A, S1-S9).
+    Bảng giả đọc qua phòng Drive dùng chung của máy chủ tạm (_dong_bo_bang), rồi tt_ghi ghi ban-nay.json như máy chủ thật."""
+    G = GmailChuanMayChu
+    MA_CHI = '1ChiChiChiChiChiChi'
+    CF = {'bang': G.MA_BANG, 'ten': G.TEN, 'thu_muc': G.MA01}
+    KHOA = 'Trần Minh Khoa'                     # họ tên mẫu, không phải người thật
+    GM_KHOA = 'bls.tranminhkhoa@gmail.com'
+    GIU = ('_bang_ho_ten', '_bang_trung', '_doc_ho_ten', '_doc_trung', '_bang_ds', '_bang_tt', '_bang_thu', '_dem', 'chay_ra')
+
+    def setUp(self):
+        GmailChuanBanNay.setUp(self)            # kho tạm của hai bàn An, Binh, sổ phòng Drive có hai nguồn theo mã, TT_FILE riêng
+        for k in self.GIU:
+            self.addCleanup(self._tra, k, self.ph.__dict__.get(k, _CHUA_CO))
+        self.thu = {'An': MA_AN, 'Binh': MA_BINH, 'Chi': self.MA_CHI}
+        self.bang = [None]
+        self.ph.chay_ra = self.ra
+        self.log = getattr(mc.nen, 'LOG', os.path.join(HERE, 'server.log'))     # sau bước gộp: nhật ký thử của khung (nhóm C)
+        self.log_truoc = len(doc_byte(self.log) or b'')
+        GmailChuanBanNay.cau(self, drive_chi_ban=[])
+
+    def _tra(self, k, cu):
+        if cu is _CHUA_CO:
+            self.ph.__dict__.pop(k, None)
+        else:
+            setattr(self.ph, k, cu)
+
+    def ra(self, lenh, het_gio):
+        if lenh[1] == 'cat':
+            if self.bang[0] is None:
+                return 3, b''
+            s = io.StringIO()
+            csv.writer(s).writerows(self.bang[0])
+            return 0, s.getvalue().encode('utf-8')
+        if lenh[1] == 'lsjson' and '--files-only' in lenh:
+            return 0, json.dumps([{'Name': self.G.TEN + '.csv', 'IsDir': False, 'ID': self.G.MA_BANG}], ensure_ascii=False).encode('utf-8')
+        if lenh[1] == 'lsjson' and '--dirs-only' in lenh:
+            return 0, json.dumps([{'Name': b, 'IsDir': True, 'ID': m} for b, m in self.thu.items()]).encode('utf-8')
+        return 3, b''
+
+    def dong(self, ban, ho_ten, tt='ĐỦ: xong.'):
+        return [ban, '', self.thu.get(ban, ''), tt, '22/11/2026 18:00', '', ho_ten]
+
+    def doc(self, *dong, now=1000):
+        """Một lần đọc bảng (dòng 2 trở đi là dong; doc(None) là bảng đọc hỏng) của phòng Drive dùng chung."""
+        self.bang[0] = None if dong == (None,) else [list(self.G.COT) + ['Họ và tên']] + [list(d) for d in dong]
+        self.ph._dong_bo_bang('rclone', self.CF, now)
+
+    def ban_nay(self):
+        srv.TT.update(khoa='', luc=0)
+        srv.TT_RIENG.clear()
+        srv.tt_ghi()
+        r = {}
+        for b, d in self.hop.items():
+            with open(os.path.join(d, 'ban-nay.json'), encoding='utf-8') as f:
+                r[b] = json.load(f)
+        return r
+
+    def gmail(self):
+        self.ban_nay()
+        return {b: mc.ban.gmail_ban(b) for b in ('An', 'Binh')}
+
+    def dieu(self, ma='drive-gmail-trung'):
+        ds = [w for w in phong.dieu_can_de_y(self.ph, {}, 1000) if w['ma'] == ma]
+        return ds[0] if ds else None
+
+    def trung(self, g, b, ho_ten):
+        self.assertEqual(g[b], {'tt': 'khong-chuan', 'ho_ten': ho_ten, 'gmail': ''}, b)
+
+    # ---------- tập trùng ----------
+    def test_hai_ban_trung(self):
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', self.KHOA))
+        g = self.gmail()
+        self.trung(g, 'An', self.KHOA)
+        self.trung(g, 'Binh', self.KHOA)
+        w = self.dieu()
+        self.assertIsNotNone(w)
+        self.assertEqual(w['muc'], phong.VUA)
+        self.assertIn('“An”, “Binh”', w['text'])
+
+    def test_ba_ban_trung(self):
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', self.KHOA), self.dong('Chi', self.KHOA))
+        g = self.gmail()
+        self.trung(g, 'An', self.KHOA)
+        self.trung(g, 'Binh', self.KHOA)
+        w = self.dieu()
+        self.assertIsNotNone(w)
+        self.assertIn('“An”, “Binh”, “Chi”', w['text'])
+
+    def test_khac_dau_hoa_thuong(self):
+        for kia in ('TRAN MINH KHOA', 'tran  minh khoa', unicodedata.normalize('NFD', 'Trần Minh Khóa')):
+            self.doc(self.dong('An', self.KHOA), self.dong('Binh', kia))
+            g = self.gmail()
+            self.trung(g, 'An', self.KHOA)
+            self.assertEqual(g['Binh']['gmail'], '', repr(kia))
+            self.assertIsNotNone(self.dieu(), repr(kia))
+
+    def test_dong_chua_nhan_van_tinh(self):
+        for tt in ('ĐÃ NHẬN.', 'CHỜ (tự động đang tắt).', 'LỖI: không tạo được thư mục.'):
+            self.doc(self.dong('An', self.KHOA), self.dong('Dung', self.KHOA, tt))
+            g = self.gmail()
+            self.trung(g, 'An', self.KHOA)
+            w = self.dieu()
+            self.assertIsNotNone(w, tt)
+            self.assertIn('“An”, “Dung”', w['text'], tt)
+
+    def test_ho_ten_ky_tu_an_hay_xuong_dong(self):
+        for kia in ('Trần Minh​Khoa', 'Trần Minh\nKhoa', '‮Trần Minh Khoa'):
+            self.doc(self.dong('An', self.KHOA), self.dong('Binh', kia))
+            g = self.gmail()
+            self.trung(g, 'An', self.KHOA)
+            self.assertEqual(g['Binh'], {'tt': 'thieu-ho-ten', 'ho_ten': '', 'gmail': ''}, repr(kia))     # họ tên gửi bàn vẫn qua ho_ten_hop_le
+            w = self.dieu()
+            self.assertIsNotNone(w, repr(kia))
+            self.assertIn('“An”, “Binh”', w['text'])
+
+    def test_o_ban_trong_hay_sai_luat_la_dong_n(self):
+        for o in ('', '_x', '.an', 'a/b'):
+            self.doc(self.dong('An', self.KHOA), [o, '', '', 'CHỜ.', '', '', self.KHOA])
+            g = self.gmail()
+            self.trung(g, 'An', self.KHOA)
+            w = self.dieu()
+            self.assertIsNotNone(w, repr(o))
+            self.assertIn('“An”, “dòng 3”', w['text'], repr(o))
+            if o:
+                self.assertNotIn('“' + o, w['text'])
+
+    def test_ban_ten_dong_3_va_dong_3_sai_luat(self):
+        self.doc(self.dong('dòng 3', self.KHOA, 'CHỜ.'), ['_y', '', '', 'CHỜ.', '', '', self.KHOA])
+        w = self.dieu()
+        self.assertIsNotNone(w)
+        self.assertEqual(w['text'].count('“dòng 3”'), 2)                   # hai nhãn khác nhau: bàn tên "dòng 3" và dòng 3 của trang tính
+
+    def test_qua_muoi_ban_trung(self):
+        self.doc(*[self.dong('B%02d' % i, self.KHOA, 'CHỜ.') for i in range(1, 13)])
+        w = self.dieu()
+        self.assertIsNotNone(w)
+        for i in range(1, 11):
+            self.assertIn('“B%02d”' % i, w['text'])
+        self.assertNotIn('“B11”', w['text'])
+        self.assertIn('và 2 bàn khác', w['text'])
+        self.assertLessEqual(len(w['text']), 400)
+        self.assertTrue(w['text'].endswith('cho các bàn này.'))
+        self.doc(*[self.dong(('Ban%02d-' % i) + 'x' * 70, self.KHOA, 'CHỜ.') for i in range(1, 13)])     # tên bàn dài: chữ vẫn không bị cắt
+        w = [x for x in self.ph.can_de_y({}, 1000) if x['ma'] == 'drive-gmail-trung'][0]
+        self.assertLessEqual(len(w['text']), 400)
+        self.assertTrue(w['text'].endswith('cho các bàn này.'))
+
+    def test_mot_ban_hai_dong_khong_tu_trung_va_ban_khong_trung_giu_nguyen(self):
+        """Giữ hành vi cũ (kb 4): bàn không trùng vẫn nhận Gmail chuẩn như f1cf692."""
+        self.doc(self.dong('An', self.KHOA), self.dong('An', self.KHOA), self.dong('Binh', 'Lê Thu Hà'),
+                 self.dong('Dung', 'Phan Văn Tú', 'CHỜ.'), self.dong('Em', 'Phan Van Tu', 'CHỜ.'))
+        g = self.gmail()
+        self.assertEqual(g['An'], {'tt': 'co', 'ho_ten': self.KHOA, 'gmail': self.GM_KHOA})
+        self.assertEqual(g['Binh'], {'tt': 'co', 'ho_ten': 'Lê Thu Hà', 'gmail': 'bls.lethuha@gmail.com'})
+
+    def test_ho_ten_121_ky_tu_khong_hong_dong_khac(self):
+        """Giữ hành vi cũ: một dòng họ tên quá dài không làm hỏng dòng khác."""
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', 'x' * 121), self.dong('Chi', 'y' * 121))
+        g = self.gmail()
+        self.assertEqual(g['An'], {'tt': 'co', 'ho_ten': self.KHOA, 'gmail': self.GM_KHOA})
+        self.assertEqual(g['Binh'], {'tt': 'thieu-ho-ten', 'ho_ten': '', 'gmail': ''})
+
+    # ---------- chiều đóng ----------
+    def test_bang_hong_giu_tap_cu_het_trung_thi_tro_lai(self):
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', self.KHOA))
+        self.doc(None, now=2000)                                             # bảng đọc hỏng: giữ tập cũ
+        g = self.gmail()
+        self.trung(g, 'An', self.KHOA)
+        self.assertIsNotNone(self.dieu())
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', 'Lê Thu Hà'), now=3000)     # hết trùng (kb 6)
+        g = self.gmail()
+        self.assertEqual(g['An'], {'tt': 'co', 'ho_ten': self.KHOA, 'gmail': self.GM_KHOA})
+        self.assertIsNone(self.dieu())
+
+    def test_loi_tinh_nhom_thi_chan_het_van_keo(self):
+        """Bản 3, I1: quy tắc tính nhóm ném lỗi thì không bàn nào có Gmail chuẩn, Drive vẫn cập nhật, có điều C3b, lỗi vào nhật ký lỗi.
+        Bài duy nhất gây lỗi này (vong.ghi_loi bỏ lỗi lặp cùng chỗ trong một giờ)."""
+        self.ph._bang_ds = None
+        with unittest.mock.patch.object(drive_nhac, 'ban_trung_gmail', _hong, create=True):
+            self.doc(self.dong('An', self.KHOA), self.dong('Binh', 'Lê Thu Hà'), self.dong('Chi', 'Phan Văn Tú'))
+        g = self.gmail()
+        self.assertEqual(g['An'], {'tt': 'khong-chuan', 'ho_ten': self.KHOA, 'gmail': ''})
+        self.assertEqual(g['Binh'], {'tt': 'khong-chuan', 'ho_ten': 'Lê Thu Hà', 'gmail': ''})
+        self.assertEqual(self.ph._bang_ds, ['An', 'Binh', 'Chi'])
+        with open(self.so_p, encoding='utf-8') as f:
+            self.assertIn(self.MA_CHI, [ng.get('folder_id') for ng in json.load(f)['nguon']])          # nguồn kéo vẫn cập nhật
+        w = self.dieu('drive-gmail-trung-loi')
+        self.assertIsNotNone(w)
+        self.assertEqual(w['muc'], phong.VUA)
+        self.assertEqual(w['text'], 'Máy chủ chưa so được Gmail chuẩn trùng ở lần đọc bảng nhân sự gần nhất (lỗi, xem server.log). '
+                                    'Tạm thời máy chủ không gửi Gmail chuẩn cho bàn nào.')
+        self.assertEqual(w['goi_y'], 'Lần đọc bảng sau tính được thì tự hết. Còn mãi thì báo người phụ trách kỹ thuật.')
+        self.assertIsNone(self.dieu())
+        moi = (doc_byte(self.log) or b'')[self.log_truoc:].decode('utf-8', 'replace')
+        self.assertIn('RuntimeError', moi)
+        for x in (self.KHOA, 'Lê Thu Hà', 'Phan Văn Tú', 'tranminhkhoa', '@gmail.com'):
+            self.assertNotIn(x, moi)
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', 'Lê Thu Hà'), now=2000)       # lần đọc sau tính được: tự hết
+        self.assertEqual(self.gmail()['An']['gmail'], self.GM_KHOA)
+        self.assertIsNone(self.dieu('drive-gmail-trung-loi'))
+
+    # ---------- những gì người khác thấy ----------
+    def test_api_state_staff_gmail(self):
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', 'TRAN MINH KHOA'))
+        self.ban_nay()
+        g = {u['name']: u.get('gmail') for u in mc.web.snapshot(0)['staff']}
+        self.assertEqual(g['An'], {'tt': 'khong-chuan', 'ho_ten': self.KHOA, 'gmail': ''})
+        self.assertEqual(g['Binh'], {'tt': 'khong-chuan', 'ho_ten': 'TRAN MINH KHOA', 'gmail': ''})
+
+    def test_can_de_y_dung_c3_va_khong_lo(self):
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', 'TRAN MINH KHOA'), ['_bi-mat', '', '', 'CHỜ.', '', '', 'Trần minh khoa'])
+        w = self.dieu()
+        self.assertIsNotNone(w)
+        self.assertEqual(w['text'], 'Trên bảng nhân sự, các bàn “An”, “Binh”, “dòng 4” có họ và tên ra cùng một Gmail chuẩn. '
+                                    'Máy chủ không gửi Gmail chuẩn cho các bàn này.')
+        self.assertTrue(w['goi_y'].startswith('Gõ tay vào cột B (Gmail nhân sự) một Gmail riêng cho từng dòng trùng'))
+        self.assertTrue(w['goi_y'].endswith('còn hiện tới khi họ và tên trên bảng hết trùng.'))
+        r = self.ban_nay()
+        chu = json.dumps([w, srv.tt_cong_khai()], ensure_ascii=False) + (doc_byte(srv.TT_FILE) or b'').decode('utf-8')
+        chu += (doc_byte(self.so_p) or b'').decode('utf-8') + (doc_byte(self.log) or b'')[self.log_truoc:].decode('utf-8', 'replace')
+        for x in (self.KHOA, 'TRAN MINH KHOA', 'Trần minh khoa', 'tranminhkhoa', '@gmail.com', 'bi-mat'):
+            self.assertNotIn(x, chu)
+        self.assertNotIn(self.KHOA, json.dumps(r['Binh'], ensure_ascii=False))          # S4: bàn B không thấy họ tên của bàn A
+
+    def test_ban_viec_66_thay_gmail_loi(self):
+        import lo_drive
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', self.KHOA))
+        r = self.ban_nay()
+        tg = lo_drive.doc_tai_khoan_google(r['An'])
+        self.assertIsNotNone(tg)
+        self.assertEqual(tg['gmail'], '')                                     # đúng điều kiện gmail_loi (tram/lo_drive.py:1107)
+        self.assertEqual(r['An']['tai_khoan_google'], {'ho_ten': self.KHOA, 'gmail': ''})
+
+    def test_ban_dang_dung_gmail_roi_moi_trung(self):
+        self.doc(self.dong('An', self.KHOA))
+        self.assertEqual(self.ban_nay()['An']['tai_khoan_google'], {'ho_ten': self.KHOA, 'gmail': self.GM_KHOA})
+        self.doc(self.dong('An', self.KHOA), self.dong('Binh', 'TRAN MINH KHOA'), now=2000)    # kb 11: dòng trùng xuất hiện sau
+        r = self.ban_nay()
+        self.assertEqual(r['An']['tai_khoan_google'], {'ho_ten': self.KHOA, 'gmail': ''})
+        self.assertEqual(r['Binh']['tai_khoan_google'], {'ho_ten': 'TRAN MINH KHOA', 'gmail': ''})
