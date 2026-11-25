@@ -7,6 +7,7 @@ APPDATA, USERPROFILE vào thư mục tạm ở setUp; sau bài thư mục TRAM_C
 Bộ tải, bước dựng (subprocess) và bộ đọc lại tệp cài luôn là bản giả, nên bài chạy được trên CI không có PyInstaller."""
 from khung import *  # noqa: F401,F403
 import contextlib
+import re
 import runpy
 import subprocess
 import types
@@ -29,6 +30,7 @@ LOI = {'co': 'tệp cài cũ còn nguyên và còn dùng được: máy mới c�
        'chi-zip': 'chưa có tệp cài nào; máy mới tạm cài bằng gói zip cũ (cách cũ: cài Syncthing tay, giải nén) rồi tự lên bản mới.',
        'khong': 'chưa có tệp cài nào và không còn gói cũ: chưa cài được máy mới.'}
 LAI = 'Máy chủ tự làm lại tệp cài ở các lượt tự phát hành sau (tối đa 3 lượt cho mỗi commit; có commit mới thì máy chủ thử lại).'
+ZIP_CU = 'BanViec-Thu.zip'                                      # gói zip cũ: mã dò bằng mẫu app\BanViec-*.zip
 MAY_CHU = 'AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE-FFFFFFF-GGGGGGG-HHHHHHH'
 EXE_ST = b'MZ syncthing gia, khong chay'
 GIAY_PHEP = b'Mozilla Public License Version 2.0 (gia)\n'
@@ -61,7 +63,7 @@ def nap_ph():
     return ph
 
 
-class _Rao(unittest.TestCase):
+class _TepCaiRao(unittest.TestCase):
     """Rào chung: biến môi trường trỏ vào thư mục tạm, REPO tạm, bộ tải mạng thật bị chặn."""
 
     def setUp(self):
@@ -147,7 +149,7 @@ class _Rao(unittest.TestCase):
             return None, e
 
 
-class TepCaiHangSo(_Rao):
+class TepCaiHangSo(_TepCaiRao):
     """contracts/hang-so.md mục 1: mã ghim và tên tệp cài là hằng trong phat-hanh.py."""
 
     def test_ma_ghim_dung_hop_dong(self):
@@ -162,9 +164,10 @@ class TepCaiHangSo(_Rao):
             nd = f.read()
         self.assertFalse('.pdf' in nd.lower(), 'phat-hanh.py còn đọc PDF')                # PDF đã gỡ khỏi tram/goi (nhóm C)
         self.assertFalse('ZIP_DEFLATED' in nd, 'phat-hanh.py còn dựng gói zip')
+        self.assertFalse('Bao-Long' in nd, 'phat-hanh.py viết cứng tên công ty')        # CLAUDE.md: mã không chứa tên công ty
 
 
-class TepCaiLaySyncthing(_Rao):
+class TepCaiLaySyncthing(_TepCaiRao):
     """lay_syncthing (research R2): dùng lại khi đủ exe đúng mã và LICENSE.txt; không thì tải zip vào .tam, so mã zip, chỉ lấy hai mục
     cố định, so mã exe; lệch hay hỏng thì xoá tạm, không để lại exe lệch."""
 
@@ -255,18 +258,17 @@ class TepCaiLaySyncthing(_Rao):
         self.assertEqual(doc(os.path.join(self.st_dir(), 'syncthing.exe')), EXE_ST)
 
 
-class TepCaiDung(_Rao):
+class TepCaiDung(_TepCaiRao):
     """goi_tai_ve mới (research R3, data-model mục 1): hàng sáu tệp, dựng bằng dong_goi.py --tep-cai có TRAM_CHUNG không có, đọc lại,
     .tam rồi os.replace, ghi sổ mục 7; không làm zip nữa."""
 
     def test_n1_dung_ra_tep_cai_hang_sau_ten_khong_ra_zip(self):
-        z = os.path.join(self.app, 'BanViec-Bao-Long-Scrap.zip')
         kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
         self.assertIsNone(loi, 'goi_tai_ve hỏng: %r' % (loi,))
         tc = self.tep_cai()
         self.assertTrue(os.path.isfile(tc), 'không ra app\\Cai-Ban-Viec.exe')
         self.assertEqual(kq, (tc, sha(doc(tc))))
-        self.assertFalse(os.path.exists(z), 'vẫn làm gói zip')
+        self.assertEqual([n for n in os.listdir(self.app) if n.endswith('.zip')], [], 'vẫn làm gói zip')
         self.assertFalse(os.path.exists(tc + '.tam'))
         self.assertEqual(set(self.hang_luc_dung), HANG)
         h = self.hang_luc_dung
@@ -304,7 +306,7 @@ class TepCaiDung(_Rao):
             self.assertEqual(doc(cu), b'tep cai cu')                                     # tệp cài cũ nguyên byte
             self.assertFalse(os.path.exists(self.so()))
             self.assertEqual(self.dung_goi, [])                                          # không dựng
-            self.assertFalse(os.path.exists(os.path.join(self.app, 'BanViec-Bao-Long-Scrap.zip')))
+            self.assertEqual([n for n in os.listdir(self.app) if n.endswith('.zip')], [])
 
     def test_doc_lai_lech_hay_khong_doc_duoc_thi_chieu_dong(self):
         self.dat_san_syncthing()
@@ -324,6 +326,23 @@ class TepCaiDung(_Rao):
             self.assertFalse(os.path.exists(self.so()))
         self.assertEqual(len(self.dung_goi), 2)
 
+    def test_thay_tep_cai_hong_thi_khong_sot_tam(self):
+        self.dat_san_syncthing()
+        with open(self.tep_cai(), 'wb') as f:
+            f.write(b'tep cai cu')
+        that = os.replace
+
+        def thay(a, b):
+            if b == self.tep_cai():
+                raise PermissionError('tệp cài đang mở')
+            return that(a, b)
+        with mock.patch.object(os, 'replace', thay):
+            kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
+        self.assertIsNotNone(loi)
+        self.assertEqual(doc(self.tep_cai()), b'tep cai cu')
+        self.assertFalse(os.path.exists(self.tep_cai() + '.tam'), 'sót app\\Cai-Ban-Viec.exe.tam')
+        self.assertFalse(os.path.exists(self.so()))
+
     def test_buoc_dung_hong_thi_khong_thay(self):
         self.dat_san_syncthing()
         self.ph.subprocess.run = lambda cmd, **k: subprocess.CompletedProcess(cmd, 1, b'PyInstaller loi\n', b'')
@@ -334,15 +353,15 @@ class TepCaiDung(_Rao):
 
     def test_lay_ma_may_chu_tu_goi_zip_cu_khi_chua_co(self):
         os.remove(os.path.join(self.app, 'may-chu.txt'))
-        with zipfile.ZipFile(os.path.join(self.app, 'BanViec-Bao-Long-Scrap.zip'), 'w') as zf:
-            zf.writestr('BanViec-Bao-Long-Scrap/may-chu.txt', MAY_CHU)
+        with zipfile.ZipFile(os.path.join(self.app, ZIP_CU), 'w') as zf:
+            zf.writestr('BanViec-Thu/may-chu.txt', MAY_CHU)
         kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
         self.assertIsNone(loi, repr(loi))
         self.assertEqual(self.hang_luc_dung['may-chu.txt'], MAY_CHU.encode())
         self.assertEqual(doc(os.path.join(self.app, 'may-chu.txt')), MAY_CHU.encode())
 
 
-class TepCaiTuDong(_Rao):
+class TepCaiTuDong(_TepCaiRao):
     """N7: main --tu-dong mà thiếu Syncthing (tải hỏng): Tram.exe và phiếu đã đặt, mã 16, lời đúng trạng thái (contracts mục 9)."""
 
     def setUp(self):
@@ -399,12 +418,12 @@ class TepCaiTuDong(_Rao):
         self.assertIn(LAI, self.ra)
         self.assertNotIn('còn nguyên', self.ra)
         self.assertFalse(os.path.exists(self.tep_cai()))
-        self.assertFalse(os.path.exists(os.path.join(self.app, 'BanViec-Bao-Long-Scrap.zip')))
+        self.assertEqual([n for n in os.listdir(self.app) if n.endswith('.zip')], [])
 
     def test_n7_chi_con_zip(self):
-        z = os.path.join(self.app, 'BanViec-Bao-Long-Scrap.zip')
+        z = os.path.join(self.app, ZIP_CU)
         with zipfile.ZipFile(z, 'w') as zf:
-            zf.writestr('BanViec-Bao-Long-Scrap/may-chu.txt', MAY_CHU)
+            zf.writestr('BanViec-Thu/may-chu.txt', MAY_CHU)
         truoc = doc(z)
         self.assertEqual(self.chay('--tu-dong'), 16)
         self.da_dat()
@@ -458,13 +477,16 @@ class TepCaiChiTepCai(TepCaiTuDong):
             so = json.load(f)
         self.assertEqual((so['ban_viec_sha256'], so['phien_ban'], so['sha256'], so['co']),
                          (sha(self.tram), tram.PHIEN_BAN, sha(doc(self.tep_cai())), os.path.getsize(self.tep_cai())))
-        self.assertEqual(os.listdir(os.path.join(self.app, 'build')).count('Tram.exe.tam'), 0)
+        self.assertFalse(os.path.exists(os.path.join(self.app, 'build', 'Tram-chi-tep-cai.exe')))   # bản chép riêng đã xoá
 
     def test_tram_lech_phieu_hay_khac_ban_thi_10_khong_ghi_gi(self):
         that = os.path.join(self.d, 'phien-ban.json')
         for p in ({'sha256': sha(b'khac'), 'size': 3, 'phien_ban': tram.PHIEN_BAN},
-                  {'sha256': sha(self.tram), 'size': len(self.tram), 'phien_ban': tram.PHIEN_BAN - 1}, None, 'hong{'):
-            if p is None:
+                  {'sha256': sha(self.tram), 'size': len(self.tram), 'phien_ban': tram.PHIEN_BAN - 1}, None, 'hong{', 'vang-tram'):
+            if p == 'vang-tram':                                                         # phiếu đúng mà Tram.exe vắng
+                viet(that, json.dumps({'sha256': sha(self.tram), 'size': len(self.tram), 'phien_ban': tram.PHIEN_BAN}))
+                os.remove(os.path.join(self.d, 'Tram.exe'))
+            elif p is None:
                 os.remove(that)
             else:
                 viet(that, p if isinstance(p, str) else json.dumps(p))
@@ -482,6 +504,16 @@ class TepCaiChiTepCai(TepCaiTuDong):
             self.assertIn('--chi-tep-cai', self.ra)
             self.assertEqual(self.chup(), truoc)
             self.assertFalse(os.path.exists(self.tep_cai()))
+
+    def test_ghi_ban_chep_hong_o_may_dung_thi_16_khong_phai_10(self):
+        ban = os.path.join(self.app, 'build', 'Tram-chi-tep-cai.exe')
+        os.makedirs(ban)                                                                 # chỗ ghi bản chép bị chiếm: lỗi ở máy dựng
+        truoc = self.chup()
+        self.assertEqual(self.chay('--tu-dong', '--chi-tep-cai'), 16)                   # phiếu và Tram.exe đúng: không phải mã 10
+        self.assertNotIn('Phiếu phát hành vắng', self.ra)
+        self.assertIn(LOI['khong'], self.ra)
+        self.assertEqual(self.chup(), truoc)
+        self.assertFalse(os.path.exists(self.tep_cai()))
 
     def test_dung_hong_thi_16_tep_cai_cu_con_nguyen(self):
         with open(self.tep_cai(), 'wb') as f:
@@ -530,6 +562,7 @@ class TepCaiDongGoi(unittest.TestCase):
         self.assertIn(hang + os.pathsep + 'goi', c)
         self.assertEqual(c[c.index('--name') + 1], 'Cai-Ban-Viec')
         self.assertIn('--onefile', c)
+        self.assertIn('--noupx', c)                                                     # UPX nén exe trong hàng thì đọc lại luôn lệch
         self.assertTrue(c[-1].endswith('cai_mot_tep.py'))
 
 
@@ -545,7 +578,7 @@ class TepCaiGit(unittest.TestCase):
     def test_gitignore_phu_tep_moi_va_giu_tep_cu(self):
         for p in ('app/syncthing/v2.1.7/syncthing.exe', 'app/syncthing/v2.1.7/LICENSE.txt', 'app/syncthing/syncthing-windows-amd64-v2.1.7.zip.tam',
                   'app/Cai-Ban-Viec.exe', 'app/Cai-Ban-Viec.exe.tam', 'app/Cai-Ban-Viec.json', 'app/build/tep-cai/ghim.json',
-                  'app/BanViec-Bao-Long-Scrap.zip', 'app/may-chu.txt'):
+                  'app/may-chu.txt'):
             self.assertEqual(self.git('check-ignore', '-q', p).returncode, 0, p)       # mỗi đường một lần: nhiều đường thì một cái khớp là 0
 
     def test_git_khong_co_syncthing_exe(self):
@@ -563,5 +596,5 @@ class TepCaiDienTap(unittest.TestCase):
             nd = f.read()
         b9 = nd[nd.index('# bước 9'):nd.index('# ============ MÁY MỚI THỨ HAI')]
         self.assertTrue("'Cai-Ban-Viec.exe'" in b9, 'bước 9 chưa kiểm app\\Cai-Ban-Viec.exe')
-        self.assertFalse('BanViec-Bao-Long-Scrap.zip' in b9, 'bước 9 còn kiểm gói zip')
+        self.assertIsNone(re.search(r"BanViec-[^'\"]*\.zip", b9), 'bước 9 còn kiểm gói zip')
         self.assertTrue("'syncthing'" in b9, 'bước 9 chưa chép sẵn app\\syncthing từ repo đang chạy')
