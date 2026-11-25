@@ -132,22 +132,32 @@ def _windows(nhip_cuoi):
     return 'khoi-dong-lai' if nhip_cuoi < bat else 'chi-may-chu'
 
 
+def _la_lien_ket(p):
+    """Liên kết mềm hay junction: không bao giờ đi theo, không xoá qua nó (đích có thể là thư mục nhân viên)."""
+    return os.path.islink(p) or os.path.isjunction(p)
+
+
 def _ds_tam():
     """Tệp tạm của chính máy chủ còn sót từ trước lúc tiến trình này chạy: trong .dang-ghi (đúng MAU_TAM, tệp hay thư mục) và tên tạm cũ
-    <tên một tệp đang có>.tam / .tmp trong Nhat-ky. Không đệ quy, không chỗ nào khác."""
+    <tên một tệp thường đang có>.tam / .tmp trong Nhat-ky (chỉ tệp thường, không bao giờ thư mục). Không đệ quy, không đi theo liên kết
+    hay junction, không chỗ nào khác."""
     ra, chay = [], _LUC['chay'] or time.time()
-    cho = gat._CHO['thu_muc']
-    for d, hop in ((cho, lambda t, ds: gat.MAU_TAM.match(t)), (_nk(), lambda t, ds: t[-4:] in ('.tam', '.tmp') and t[:-4] in ds)):
+    cho, nk = gat._CHO['thu_muc'], _nk()
+
+    def tam_cu(d, t, p):
+        g = os.path.join(d, t[:-4])
+        return t[-4:] in ('.tam', '.tmp') and os.path.isfile(p) and os.path.isfile(g) and not _la_lien_ket(g)
+    for d, hop in ((cho, lambda d, t, p: gat.MAU_TAM.match(t)), (nk, tam_cu)):
         if not d:
             continue
         try:
-            ds = set(os.listdir(d))
+            ds = sorted(os.listdir(d))
         except OSError:
             continue
-        for t in sorted(ds):
+        for t in ds:
             p = os.path.join(d, t)
             try:
-                if hop(t, ds) and os.path.getmtime(p) < chay:
+                if not _la_lien_ket(p) and hop(d, t, p) and os.path.getmtime(p) < chay:
                     ra.append(p)
             except OSError:
                 continue

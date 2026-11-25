@@ -96,6 +96,24 @@ class KhoiPhucBan(_KhoiPhuc):
             self.assertIsNone(phien_ban._chep(d, nguon, '0' * 64))
             self.assertEqual([t for _g, _ds, ts in os.walk(d) for t in ts], [])
 
+    def test_lech_ma_bam_chi_xoa_tam_cua_luot_minh(self):
+        """Codex gói 1 mục 4: lệch SHA-256 thì chỉ xoá bản tạm của lượt chép, không xoá đệ quy thư mục ra (tệp khác vừa được đặt vào đó còn)."""
+        from unittest import mock
+        that = phien_ban.sha256
+        khac = []
+
+        def bam(p):
+            if p.endswith('.dang-ghi.tmp'):
+                khac.append(os.path.join(os.path.dirname(p), 'cua nguoi khac.txt'))
+                viet(khac[-1], 'giu')
+                return 'sai'
+            return that(p)
+        with mock.patch.object(phien_ban, 'sha256', bam):
+            r = khoi_phuc.lay_ban(self.kho, self.db, G['hdX'], 1, self.dich, now=NOW)
+        self.assertIn('không khớp SHA-256', r.get('loi', ''), r)
+        self.assertTrue(os.path.isfile(khac[0]))
+        self.assertEqual(os.listdir(os.path.dirname(khac[0])), ['cua nguoi khac.txt'])
+
     def test_ten_dat_duoc_tren_windows(self):
         for ten, duoi, ra in (('Hop dong', '.docx', 'Hop dong.docx'), ('BG.docx', '.docx', 'BG.docx'), ('a:b?c*.pdf', '.pdf', 'a_b_c_.pdf'),
                               ('CON', '.docx', '_CON.docx'), ('nul.txt', '.txt', '_nul.txt'), ('báo giá. ', '.docx', 'báo giá.docx'), ('...', '', '_')):

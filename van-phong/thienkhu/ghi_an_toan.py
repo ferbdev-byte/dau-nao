@@ -100,8 +100,11 @@ def ten_tam(dich, thu_muc=False):
 
 # ---------- phần đĩa dùng chung ----------
 def _lien_ket_cung(p):
-    """Tệp còn tên khác ngoài p (st_nlink > 1): cờ thuộc tính nằm trên bản ghi tệp chung với tệp gốc, có thể là tệp của nhân viên."""
+    """p là liên kết mềm hay junction, hoặc tệp còn tên khác (st_nlink > 1): cờ thuộc tính nằm ở chỗ khác hay trên bản ghi tệp chung với tệp
+    gốc, có thể là tệp hay thư mục của nhân viên. Không bao giờ đổi cờ qua p."""
     try:
+        if os.path.islink(p) or os.path.isjunction(p):
+            return True
         return not os.path.isdir(p) and os.stat(p).st_nlink > 1
     except OSError:
         return False
@@ -122,8 +125,11 @@ def _bo_qua_lien_ket(ham, p, loi):
 
 
 def xoa_tam(p):
-    """Xoá một tệp hay thư mục tạm của chính máy chủ, kể cả bản copy2 mang cờ chỉ đọc; không xoá được thì ném OSError."""
-    if os.path.isdir(p) and not os.path.islink(p):
+    """Xoá một tệp hay thư mục tạm của chính máy chủ, kể cả bản copy2 mang cờ chỉ đọc; không xoá được thì ném OSError.
+    Liên kết mềm hay junction thì không bao giờ đi theo: máy chủ không tạo chúng làm tạm."""
+    if os.path.islink(p) or os.path.isjunction(p):
+        raise OSError(1, 'tạm là liên kết hay junction: không đi theo, không xoá', p)
+    if os.path.isdir(p):
         shutil.rmtree(p, onexc=_bo_qua_lien_ket)
         return
     try:
