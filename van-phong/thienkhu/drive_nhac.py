@@ -215,6 +215,17 @@ def gmail_rut_gon(email):
     return ten.replace('.', '') + '@' + mien if a and mien == 'gmail.com' else e
 
 
+def ban_trung_gmail(cap):
+    """Spec 019 M1: cap là [(nhãn, ô họ tên)] của mọi dòng bảng nhân sự. Trả set các nhãn thuộc một nhóm có từ hai nhãn khác nhau cùng
+    Gmail chuẩn (so theo gmail_rut_gon); một nhãn hai dòng không tự trùng, ô không ra Gmail chuẩn thì không vào nhóm. Không ghi nhật ký."""
+    nhom = {}
+    for nhan, ho_ten in cap:
+        g = gmail_rut_gon(gmail_chuan(ho_ten))
+        if g:
+            nhom.setdefault(g, set()).add(nhan)
+    return {n for ds in nhom.values() if len(ds) > 1 for n in ds}
+
+
 def giao_dien_moi_cho(cau_hinh, tran, ke_toan):
     """Các bàn được máy chủ ghi giao_dien "moi" vào ban-nay.json: tập tên bàn NFC (specs 015, data-model mục 4).
 

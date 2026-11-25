@@ -307,12 +307,15 @@ def gmail_ban(ten_ban):
         return {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
     ph = next((x for x in mc.phong.PHONG if getattr(x, 'ma', '') == 'drive'), None)
     try:
-        h = ph.ho_ten_ban().get(tm['ten']) if ph else None
+        bang, trung = ph.ho_ten_va_trung() if ph else ({}, set())
+        h = bang.get(tm['ten'])
     except Exception:
         logerr()
         h = None
     if not h:
         return {'tt': 'thieu-ho-ten', 'ho_ten': '', 'gmail': ''}
+    if trung is None or ('ban', tm['ten']) in trung:      # spec 019: trung Gmail chuan voi dong khac (None: chua so duoc) thi khong gui Gmail
+        return {'tt': 'khong-chuan', 'ho_ten': h, 'gmail': ''}
     g = drive_nhac.gmail_chuan(h)
     return {'tt': 'co' if g else 'khong-chuan', 'ho_ten': h, 'gmail': g}
 
