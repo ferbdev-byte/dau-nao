@@ -141,6 +141,12 @@ Kiểm thử tự động (`tests/test_sao_luu_that.py`, rclone thật, trên Li
 - `python van-phong\test_server.py test_sao_luu_that`: 9 bài đạt, không bài nào bỏ qua. `python van-phong\test_server.py TriThuc.test_dien_tap_chay_tron`: đạt, không bị bỏ qua.
 - Cả bộ `python van-phong\test_server.py` trên cùng commit: 1003 bài, đạt (4 bỏ qua: bài chỉ chạy ngoài Windows hay cần symlink); `van-phong\server.log` của bản mã không bị bộ kiểm ghi vào.
 
+**Diễn tập lại sau khi đổi gói cài cho máy mới thành một tệp cài** (spec 020: bước 9 kiểm `app\Cai-Ban-Viec.exe` thay gói zip, chép sẵn `app\syncthing`), ngày 25/11/2026 từ 20:28 tới 20:30 trên máy host (Windows, rclone 1.76.0 cài bằng winget, Syncthing 2.1.7, PyInstaller 6.22.3), mã nhánh `de-xuat/b12-mot-tep-cai-host` commit `549a7dd`, dữ liệu mẫu, thư mục tạm mới, không trỏ vào kho thật, Drive thật hay khoá thật:
+
+- `python cong-cu\dien-tap-phuc-hoi.py --nhanh de-xuat/b12-mot-tep-cai-host`: **38/38 bước đạt**. Bước 9 dựng lại Bàn Việc và tệp cài cho máy mới (`Cai-Ban-Viec.exe`, Syncthing 2.1.7 đúng mã ghim).
+- `python van-phong\test_server.py test_sao_luu_that`: 9 bài đạt, không bài nào bỏ qua. `python van-phong\test_server.py TriThuc.test_dien_tap_chay_tron`: đạt, không bị bỏ qua.
+- Cả bộ `python van-phong\test_server.py` trên cùng commit: 1145 bài, đạt (4 bỏ qua: bài chỉ chạy ngoài Windows, cần symlink hay đường dẫn phân biệt hoa thường); `van-phong\server.log` của bản mã không bị bộ kiểm ghi vào.
+
 Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive: lượt đầu, Thử khôi phục (kiểm toàn bộ bằng cryptcheck), và `khoa-sao-luu.py kiem` từ một máy khác.
 
 ## Khoảng trống còn lại
