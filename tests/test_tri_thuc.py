@@ -787,3 +787,33 @@ class ThamChieuHeThong(unittest.TestCase):
         viet(bi_mat, 'BI-MAT-DRIVE-5521')
         os.link(bi_mat, os.path.join(self.kho, 'DIEU-LE.md'))                                 # liên kết cứng tới tài liệu khác: không đưa
         self.assertEqual(self.tc()['DIEU-LE.md'], (None, 'tệp có liên kết cứng thứ hai'))
+
+
+class DienTapKhongRclone(unittest.TestCase):
+    """Công cụ diễn tập khi máy không có rclone: trong thư mục tạm thì dùng Drive giả lập trong tiến trình (cong-cu/drive_gia.py) và ghi rõ
+    điều đó vào kết quả; ngoài thư mục tạm thì dừng, không tạo gì. Chạy trong tiến trình, không mở tiến trình nào (test_toan_luong.goi_dien_tap)."""
+
+    def test_khong_rclone_dung_cua_gia(self):
+        from test_toan_luong import goi_dien_tap
+        R = os.path.join(tempfile.mkdtemp(dir=TMP), 'dt')
+        ma_thoat, chu = goi_dien_tap(self, R, 'dien_tap_khong_rclone')
+        self.assertEqual(ma_thoat, 0, 'toàn luồng dừng khi máy không có rclone: %r' % ma_thoat)
+        with open(os.path.join(R, 'ket-qua.md'), encoding='utf-8') as f:
+            ket_qua_md = f.read()
+        self.assertIn('Drive giả lập trong tiến trình, không qua rclone', ket_qua_md)
+        self.assertFalse(os.path.exists(os.path.join(R, 'rclone.conf')))
+
+    def test_ngoai_thu_muc_tam_thi_dung(self):
+        from test_toan_luong import goi_dien_tap
+        d = os.path.join(GOC, 'dien-tap-ngoai-tam-%d' % os.getpid())
+        t = os.path.normcase(os.path.realpath(tempfile.gettempdir()))
+        try:
+            ngoai = os.path.commonpath([t, os.path.normcase(os.path.realpath(d))]) != t
+        except ValueError:                                                  # repo và thư mục tạm khác ổ đĩa: ngoài thư mục tạm
+            ngoai = True
+        self.assertTrue(ngoai, 'bài cần một thư mục ngoài thư mục tạm')
+        self.assertFalse(os.path.exists(d))
+        self.addCleanup(shutil.rmtree, d, True)
+        ma_thoat, chu = goi_dien_tap(self, d, 'dien_tap_ngoai_tam')
+        self.assertFalse(os.path.exists(d))
+        self.assertIn('thư mục tạm', str(ma_thoat))
