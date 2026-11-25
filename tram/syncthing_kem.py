@@ -72,35 +72,57 @@ def _cong(tep):
     return int(cong) if cong.isdigit() else None
 
 
+def cau_hinh_dung(tep):
+    """Cấu hình đi kèm đủ các điều không được thiếu của R4: giao diện chỉ 127.0.0.1, chỉ gọi ra qua relay, LAN và NAT/UPnP tắt, không tự nâng cấp."""
+    try:
+        goc = ET.parse(tep).getroot()
+        o, dc = goc.find('options'), (goc.find('gui').findtext('address') or '').strip()
+        return (dc.startswith('127.0.0.1:') and dc[10:].isdigit() and [x.text for x in o.findall('listenAddress')] == [RELAY]
+                and o.findtext('localAnnounceEnabled') == 'false' and o.findtext('natEnabled') == 'false' and o.findtext('autoUpgradeIntervalH') == '0')
+    except (ET.ParseError, OSError, AttributeError):
+        return False
+
+
 def tao_cau_hinh(may):
-    """Lần đầu: Syncthing tự sinh cấu hình (khoá, danh tính của máy này), rồi đặt các mục của R4. Đã có cấu hình thì không sửa."""
+    """Lần đầu: Syncthing tự sinh cấu hình (khoá, danh tính của máy này), rồi đặt các mục của R4. Đã có cấu hình thì không sửa.
+    Đặt R4 hỏng thì xoá config.xml vừa sinh rồi ném lỗi: không để cấu hình mặc định (nghe mọi mạng) nằm lại; lần sau sinh lại."""
     tep = cau_hinh_kem()
     if os.path.isfile(tep):
         return True
     os.makedirs(ST_HOME, exist_ok=True)
-    if may.chay_cho([ST_EXE, 'generate', '--home=' + ST_HOME], moi_truong_st(), 120) != 0 or not os.path.isfile(tep):
-        return False
-    cay = ET.parse(tep)
-    goc = cay.getroot()
-    o = goc.find('options')
-    if o is None:
-        o = ET.SubElement(goc, 'options')
-    for x in o.findall('listenAddress'):
-        o.remove(x)
-    ET.SubElement(o, 'listenAddress').text = RELAY
-    for ten, gia_tri in DAT:
-        x = o.find(ten)
-        (x if x is not None else ET.SubElement(o, ten)).text = gia_tri
-    gui = goc.find('gui')
-    if gui is None:
-        gui = ET.SubElement(goc, 'gui')
-    dc = gui.find('address')
-    if dc is None:
-        dc = ET.SubElement(gui, 'address')
-    cong = (dc.text or '').strip().rsplit(':', 1)[-1]
-    dc.text = '127.0.0.1:' + (cong if cong.isdigit() else '8384')
-    cay.write(tep + '.moi', encoding='utf-8', xml_declaration=True)
-    os.replace(tep + '.moi', tep)
+    try:
+        if may.chay_cho([ST_EXE, 'generate', '--home=' + ST_HOME], moi_truong_st(), 120) != 0:
+            raise OSError('sinh cấu hình hỏng')
+        cay = ET.parse(tep)
+        goc = cay.getroot()
+        o = goc.find('options')
+        if o is None:
+            o = ET.SubElement(goc, 'options')
+        for x in o.findall('listenAddress'):
+            o.remove(x)
+        ET.SubElement(o, 'listenAddress').text = RELAY
+        for ten, gia_tri in DAT:
+            x = o.find(ten)
+            (x if x is not None else ET.SubElement(o, ten)).text = gia_tri
+        gui = goc.find('gui')
+        if gui is None:
+            gui = ET.SubElement(goc, 'gui')
+        dc = gui.find('address')
+        if dc is None:
+            dc = ET.SubElement(gui, 'address')
+        cong = (dc.text or '').strip().rsplit(':', 1)[-1]
+        dc.text = '127.0.0.1:' + (cong if cong.isdigit() else '8384')
+        cay.write(tep + '.moi', encoding='utf-8', xml_declaration=True)
+        os.replace(tep + '.moi', tep)
+        if not cau_hinh_dung(tep):
+            raise OSError('cấu hình sinh ra chưa đủ R4')
+    except Exception:
+        for p in (tep + '.moi', tep):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        raise
     return True
 
 
@@ -120,8 +142,13 @@ def bat_neu_can(may=None):
         cong = _cong(tep)
         if cong and may.cong_tra_loi(cong):           # A1: bản đi kèm đang chạy mà danh sách tiến trình không thấy
             return 'dang-chay'
-    elif not tao_cau_hinh(may):
-        return 'loi-cau-hinh'
+    else:
+        try:
+            tao_cau_hinh(may)
+        except Exception:
+            return 'loi-cau-hinh'
+    if not cau_hinh_dung(tep):                         # thiếu một điều R4 thì không bật, không tự sửa
+        return 'cau-hinh-sai'
     may.chay_ngam([ST_EXE, 'serve', '--home=' + ST_HOME, '--no-browser', '--no-console', '--no-upgrade'], ST_DIR, moi_truong_st(), AN | NHOM)
     for _ in range(CHO_GIAY):
         if may.ping():

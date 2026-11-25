@@ -6,7 +6,7 @@ Lần đầu chạy, Bàn Việc tự làm hết phần cài đặt:
 2. Đọc cấu hình Syncthing của máy này để biết thư mục làm việc đang đồng bộ về máy chủ, và thư mục Chung\\Claude nếu có.
    Chỉ có một thư mục làm việc thì chọn luôn; có nhiều thì hỏi; không tìm thấy thì mở cửa sổ chọn thư mục.
 3. Từ chối chạy trên máy chủ: thư mục kho của máy chủ chỉ để nhận file, Bàn Việc phải chạy trên máy làm việc.
-4. Hỏi một câu có cho Bàn Việc tự chạy khi bật máy không.
+4. Hỏi một câu có cho Bàn Việc tự chạy khi bật máy không (máy cài bằng tệp cài thì tự chạy luôn, không hỏi).
 Lựa chọn lưu vào tram.json cạnh BanViec.exe; những lần sau chạy thẳng. Muốn cài lại thì xoá tram.json.
 
 Nhiều tác nhân trên một máy: sửa danh sách "tac_nhan" trong tram.json, ví dụ
@@ -134,7 +134,7 @@ def _st_dang_chay():
     if os.name != 'nt':
         return []
     try:
-        out = subprocess.run(['powershell', '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='syncthing.exe'\" | "
+        out = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='syncthing.exe'\" | "
                               "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              timeout=30, creationflags=0x08000000).stdout.decode('utf-8', 'replace')
     except Exception:
@@ -673,7 +673,7 @@ def ban_da_cai():
     Chỉ nhận chỗ có tram.json nằm cạnh: đó mới là một Bàn Việc đã cài."""
     toi, ra = os.path.normcase(os.path.normpath(sys.executable)), {}
     try:
-        out = subprocess.run(['powershell', '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='BanViec.exe' OR Name='Tram.exe'\" | "
+        out = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='BanViec.exe' OR Name='Tram.exe'\" | "
                               "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              timeout=30, creationflags=0x08000000).stdout.decode('utf-8', 'replace')
     except Exception:
@@ -685,7 +685,10 @@ def ban_da_cai():
     try:
         with open(KHOI_DONG, encoding='ascii', errors='replace') as f:
             m = re.search(r'start "[^"]*" "([^"]+)"', f.read(2000))
-        p = os.path.normpath(os.path.expandvars(m.group(1))) if m else ''      # máy cài bằng tệp cài ghi %LOCALAPPDATA%
+        p = m.group(1) if m else ''
+        if p.upper().startswith('%LOCALAPPDATA%\\'):          # chỉ dạng cai_tu_chay ghi cho máy cài bằng tệp cài
+            p = os.environ.get('LOCALAPPDATA', '') + p[len('%LOCALAPPDATA%'):]
+        p = os.path.normpath(p) if p else ''
         if p and os.path.normcase(p) != toi:
             ra.setdefault(p, [])
     except OSError:
@@ -825,17 +828,22 @@ class _SoGhi:
             d, self.dong = self.dong.split('\n', 1)
             if d.strip():
                 giao_dien.ghi('tram', d)
-                try:
-                    p = os.path.join(GOC, 'tram.log')
-                    if os.path.exists(p) and os.path.getsize(p) > 1024 * 1024:
-                        os.replace(p, p + '.cu')
-                    with open(p, 'a', encoding='utf-8') as f:
-                        f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d))
-                except OSError:
-                    pass
+                ghi_tram_log(d)
         return len(str(t))
 
     def flush(self):
+        pass
+
+
+def ghi_tram_log(d):
+    """Một dòng vào tram.log cạnh BanViec.exe, không lên nhật ký trên giao diện (mã máy, chữ cho người gỡ lỗi)."""
+    try:
+        p = os.path.join(GOC, 'tram.log')
+        if os.path.exists(p) and os.path.getsize(p) > 1024 * 1024:
+            os.replace(p, p + '.cu')
+        with open(p, 'a', encoding='utf-8') as f:
+            f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d))
+    except OSError:
         pass
 
 
@@ -893,10 +901,12 @@ def main():
             return 0
     try:                                # máy cài bằng tệp cài: bật Syncthing đi kèm nếu nó chưa chạy (lần bật máy, hay mở lại Bàn Việc)
         kq = syncthing_kem.bat_neu_can()
-        if kq != 'chua-cai':
-            print('Syncthing đi kèm: %s' % kq)
     except Exception as e:
-        print('Chưa bật được Syncthing đi kèm: %s' % type(e).__name__)
+        kq = 'loi-' + type(e).__name__
+    if kq != 'chua-cai':
+        ghi_tram_log('dong-bo-kem: %s' % kq)
+    if kq not in ('chua-cai', 'may-chu', 'co-ban-khac', 'dang-chay', 'da-bat'):
+        print('Chưa bật được đường đồng bộ của máy này. Bàn Việc thử lại ở lần mở sau; vẫn vậy thì báo người điều hành.')
     c = doc_cau_hinh()
     vua_cai = not c
     c = c or cai_dat()
