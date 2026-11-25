@@ -312,7 +312,8 @@ def mo(db):
     return c
 
 
-RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~)', re.I)
+RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~'
+                 r'|^.+\.\d+(\.\d+)?\.tram$)', re.I)   # tạm của Bàn Việc <tên>.<pid>[.<n>].tram, đúng mẫu quet.skip_file
 # chương trình và kịch bản chạy được: không phải giấy tờ, dễ là mã độc ("Bao gia.pdf.exe"). Không vào sổ nên không ai tìm ra, không bàn nào được giao.
 # Phòng Tài Liệu Drive dùng cùng danh sách này để không kéo chúng từ Drive về máy chủ.
 DUOI_CHAY = ('exe', 'com', 'scr', 'pif', 'bat', 'cmd', 'ps1', 'psm1', 'psd1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'hta', 'msi', 'msp', 'mst', 'cpl',
