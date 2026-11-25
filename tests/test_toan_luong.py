@@ -1,0 +1,75 @@
+# -*- coding: utf-8 -*-
+"""Toàn luồng trên máy không có rclone: công cụ diễn tập (cong-cu/dien-tap-tri-thuc.py) chạy trong tiến trình này với Drive giả lập
+(cong-cu/drive_gia.py), bảy lượt kéo → sổ phiên bản → sổ mục lục → chỉ mục → báo cáo điều hành → hỏi đáp dẫn nguồn với hàm nghĩ giả.
+Không rclone, không Claude, không mạng, không mở tiến trình; mọi trạng thái chung công cụ đụng tới được trả lại sau bài.
+Chạy riêng: python van-phong/test_server.py test_toan_luong"""
+import io
+import subprocess
+
+from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
+
+QUYEN = ('PHAN_QUYEN', 'DRIVE_CHUNG', 'CHUNG', 'DRIVE_BAN', 'DRIVE_GHIM')
+
+
+def _cam_tien_trinh(*a, **k):
+    raise AssertionError('toàn luồng không được mở tiến trình: %r' % (a[:1],))
+
+
+def goi_dien_tap(tc, thu_muc, ten):
+    """Chạy main() của một bản công cụ diễn tập nạp riêng (tên mô-đun `ten`) với --thu-muc thu_muc --khong-ai, khi máy không có rclone, không có
+    Claude và không được mở tiến trình. Lưu và trả lại mọi trạng thái chung công cụ đụng tới (research R6); khẳng định biến môi trường và thư mục
+    hiện hành không đổi. Trả về (mã thoát, chữ công cụ in ra)."""
+    duong = list(sys.path)
+    sp = importlib.util.spec_from_file_location(ten, os.path.join(GOC, 'cong-cu', 'dien-tap-tri-thuc.py'))
+    dt = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(dt)
+    sys.path[:] = duong                                       # công cụ chèn van-phong vào sys.path lúc nạp; khung đã có sẵn
+    cu = ([getattr(tai_lieu, x) for x in QUYEN], sys.argv, sys.stdout, sys.stderr, subprocess.Popen)
+    env, cwd = dict(os.environ), os.getcwd()
+    ra = io.TextIOWrapper(io.BytesIO(), encoding='utf-8')     # không io.StringIO: công cụ gọi reconfigure() khi đầu ra không phải tty
+    dt.tim_rclone = dt.tim_claude = lambda: None
+    for x in QUYEN:                                           # như khi chạy riêng: không có máy chủ đặt các hàm quyền
+        setattr(tai_lieu, x, None)
+    sys.argv = ['dien-tap-tri-thuc.py', '--thu-muc', thu_muc, '--khong-ai']
+    sys.stdout = sys.stderr = ra
+    subprocess.Popen = _cam_tien_trinh
+    try:
+        try:
+            ma = dt.main()
+        except SystemExit as e:
+            ma = e.code
+    finally:
+        quyen, sys.argv, sys.stdout, sys.stderr, subprocess.Popen = cu
+        for x, f in zip(QUYEN, quyen):
+            setattr(tai_lieu, x, f)
+    ra.flush()
+    tc.assertEqual(dict(os.environ), env)
+    tc.assertEqual(os.getcwd(), cwd)
+    tc.assertNotIn('drive_gia', sys.modules)
+    return ma, ra.buffer.getvalue().decode('utf-8', 'replace')
+
+
+class ToanLuongDriveGia(unittest.TestCase):
+    def test_toan_luong(self):
+        R = os.path.join(tempfile.mkdtemp(dir=TMP), 'dt')
+        ma_thoat, chu = goi_dien_tap(self, R, 'dien_tap_toan_luong')
+        self.assertEqual(ma_thoat, 0, 'toàn luồng dừng khi máy không có rclone: %r' % ma_thoat)
+
+
+class KhongNapCuaGia(unittest.TestCase):
+    def test_may_chu_khong_nhac_cua_gia(self):
+        """FR-009: máy chủ không nạp cửa giả; máy chủ vẫn gọi rclone thật; repo không có tệp nào tên rclone để PATH có thể thấy."""
+        for d, _c, tep in os.walk(os.path.join(GOC, 'van-phong')):
+            for f in tep:
+                if f.endswith('.py'):
+                    with open(os.path.join(d, f), encoding='utf-8', errors='replace') as fo:
+                        self.assertNotIn('drive_gia', fo.read(), os.path.join(d, f))
+        with open(os.path.join(GOC, 'van-phong', 'thienkhu', 'may_chu', 'phong.py'), encoding='utf-8') as f:
+            chu = f.read()
+        self.assertIn('find_rclone', chu)
+        self.assertIn('_chay_rclone', chu)
+        ten = [f for f in os.listdir(GOC) if os.path.isfile(os.path.join(GOC, f))]
+        for g in ('van-phong', 'cong-cu', 'tests', 'tram', 'app'):
+            for _d, _c, tep in os.walk(os.path.join(GOC, g)):
+                ten += tep
+        self.assertEqual([f for f in ten if f.lower() == 'rclone' or f.lower().startswith('rclone.')], [])
