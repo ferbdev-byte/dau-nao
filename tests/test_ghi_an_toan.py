@@ -138,7 +138,7 @@ class GhiAnToanThuTu(GhiAnToanCho):
 
         def mo(p_, mode='r', *a, **k):
             f = that_open(p_, mode, *a, **k)
-            return Tep(f) if 'w' in mode else f
+            return Tep(f) if 'w' in mode or 'x' in mode else f
 
         def fsync(fd):
             nk.append(('fsync', fd))
@@ -191,7 +191,7 @@ class GhiAnToanThuTu(GhiAnToanCho):
 
         def mo(p_, mode='r', *a, **k):
             f = that(p_, mode, *a, **k)
-            return Day(f) if 'w' in mode else f
+            return Day(f) if 'w' in mode or 'x' in mode else f
 
         with mock.patch.object(gat, 'open', mo, create=True):
             for _ in range(2):
@@ -611,3 +611,63 @@ class GhiAnToanDoiTen(GhiAnToanCho):
             self.assertIn('Bản cũ', f.read())
         sau = set(os.listdir(cho)) if os.path.isdir(cho) else set()
         self.assertEqual(sorted(x for x in sau - truoc if 'kn-doi-ten' in x), [])     # không có bản chép dở trong Cho-xoa
+
+
+class GhiAnToanTenTam(GhiAnToanCho):
+    """Codex gói 1 mục 2 (T021): tên tạm sót trùng số tiến trình và số đếm có thể là liên kết cứng tới tệp khác (tệp nhân viên). ten_tam
+    không bao giờ trả tên đã có; chỗ tự tạo nội dung tạm (ghi an toàn, chia sẻ Drive) không bao giờ mở cắt ngắn hay chép vào tên đã có;
+    tạm sót không phải của lượt này thì không bị xoá."""
+
+    def dat_tam_sot(self, dich, n):
+        import stat as st
+        nv = self.p('Kho', 'Nhan-vien', 'An', 'Google-Drive', 'Bao gia.txt')
+        self.viet(nv, b'cua nhan vien')
+        cho = self.p('Kho', '_DAU-NAO', '.dang-ghi')
+        gat.dat_cho_tam(self.p('Kho'), cho)
+        sot = os.path.join(cho, '%s.%d.%d.dang-ghi.tmp' % (os.path.basename(dich), os.getpid(), n))
+        os.makedirs(cho, exist_ok=True)
+        try:
+            os.link(nv, sot)
+        except OSError:
+            self.skipTest('ổ này không cho liên kết cứng')
+        self.addCleanup(lambda: [os.chmod(os.path.join(g, t), st.S_IWRITE | st.S_IREAD) for g, _, ts in os.walk(self.d) for t in ts])
+        return nv, sot, os.stat(nv).st_mode
+
+    def con_nguyen(self, nv, sot, mode):
+        with open(nv, 'rb') as f:
+            self.assertEqual(f.read(), b'cua nhan vien')
+        self.assertEqual(os.stat(nv).st_mode, mode)
+        self.assertTrue(os.path.exists(sot))                     # tạm sót không phải của lượt này: không xoá
+
+    def test_ghi_khong_xuyen_qua_tam_sot(self):
+        import itertools
+        dich = self.p('Kho', '_DAU-NAO', 'Nhat-ky', 'so.json')
+        n = 7000000 + random.randrange(1000000)
+        nv, sot, mode = self.dat_tam_sot(dich, n)
+        os.makedirs(os.path.dirname(dich), exist_ok=True)
+        with mock.patch.object(gat, '_dem', itertools.count(n)):
+            self.assertNotEqual(gat.ten_tam(dich), sot)
+        with mock.patch.object(gat, '_dem', itertools.count(n)):
+            gat.ghi_json(dich, {'a': 1}, ma_hoa='utf-8')
+        self.con_nguyen(nv, sot, mode)
+        self.assertEqual(gat.doc_json(dich), ({'a': 1}, 'chinh'))
+
+    def test_chia_se_khong_chep_vao_ten_tam_da_co(self):
+        """_giao: ten_tam trả một tên vừa bị chiếm (đua) thì chọn tên khác, không copy2 xuyên qua liên kết."""
+        nguon = self.p('Kho', 'Luu-tru', '_Drive-chung', 'Muc', 'Hop dong.txt')
+        self.viet(nguon, b'ban chia se')
+        dich = os.path.join(KHO, 'Nhan-vien', 'Binh', tai_lieu.NHAN, 'Muc', 'Hop dong.txt')
+        nv, sot, mode = self.dat_tam_sot(dich, 1)
+        self.addCleanup(shutil.rmtree, os.path.join(KHO, 'Nhan-vien', 'Binh', tai_lieu.NHAN), True)
+        that, lan = gat.ten_tam, []
+
+        def ten(d, thu_muc=False):
+            lan.append(d)
+            return sot if len(lan) == 1 else that(d, thu_muc)
+        that_link = os.link
+        with mock.patch.object(gat, 'ten_tam', ten), \
+                mock.patch('os.link', lambda a, b: (_ for _ in ()).throw(FileExistsError(b)) if b == sot else that_link(a, b)):
+            rel = mc.chia_se._giao('Binh', nguon, 'Muc/Hop dong.txt')
+        self.con_nguyen(nv, sot, mode)
+        with open(os.path.join(KHO, 'Nhan-vien', 'Binh', *rel.split('/')), 'rb') as f:
+            self.assertEqual(f.read(), b'ban chia se')

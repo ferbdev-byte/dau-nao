@@ -82,16 +82,20 @@ def _o_dia(p):
 
 def ten_tam(dich, thu_muc=False):
     """Định nghĩa duy nhất của tên và chỗ tệp (hay thư mục, thu_muc=True) tạm cho đích: <tên>.<pid>.<n>.dang-ghi.tmp, chưa có trên đĩa."""
-    with _khoa_dem:
-        n = next(_dem)
-    ten = '%s.%d.%d.dang-ghi.tmp' % (os.path.basename(os.path.abspath(dich)), os.getpid(), n)
+    goc = os.path.dirname(os.path.abspath(dich))
     cho = _CHO['thu_muc']
     if cho and _trong_kho(dich):
-        if _o_dia(cho) == _o_dia(os.path.dirname(os.path.abspath(dich))):
+        if _o_dia(cho) == _o_dia(goc):
             os.makedirs(cho, exist_ok=True)
-            return os.path.join(cho, ten)
-        _bao({'loai': 'khac_o', 'tep': os.path.basename(dich)}, mot_lan=('khac_o', os.path.dirname(os.path.abspath(dich))))
-    return os.path.join(os.path.dirname(os.path.abspath(dich)), ten)
+            goc = cho
+        else:
+            _bao({'loai': 'khac_o', 'tep': os.path.basename(dich)}, mot_lan=('khac_o', goc))
+    while True:                           # tên đã có (tạm sót trùng số tiến trình, có thể là liên kết cứng tới tệp khác): chọn tên khác
+        with _khoa_dem:
+            n = next(_dem)
+        p = os.path.join(goc, '%s.%d.%d.dang-ghi.tmp' % (os.path.basename(os.path.abspath(dich)), os.getpid(), n))
+        if not os.path.lexists(p):
+            return p
 
 
 # ---------- phần đĩa dùng chung ----------
@@ -195,14 +199,22 @@ def _thay(tam, dich):
 
 def _ghi_tam(dich, du_lieu, ma_hoa, xuong_dong):
     """Ghi du_lieu vào một tệp tạm mới của dich, flush, fsync; trả đường dẫn tạm. Chữ ghi qua open() để byte giống hệt cách ghi cũ."""
-    tam = ten_tam(dich)
+    nhi_phan = isinstance(du_lieu, (bytes, bytearray))
+    if not nhi_phan and not ma_hoa:
+        raise ValueError('ghi chữ phải nêu ma_hoa')
+    for _ in range(100):
+        tam = ten_tam(dich)
+        try:                              # chỉ tạo mới ('x'): không bao giờ cắt ngắn hay ghi xuyên qua một tên đã có
+            f = open(tam, 'xb') if nhi_phan else open(tam, 'x', encoding=ma_hoa, newline=xuong_dong)
+            break
+        except FileExistsError:
+            continue                      # tên vừa bị chiếm: không đụng, chọn tên khác
+        except OSError as e:
+            _bao_loi(dich, e)
+            raise
+    else:
+        raise FileExistsError(dich)
     try:
-        if isinstance(du_lieu, (bytes, bytearray)):
-            f = open(tam, 'wb')
-        else:
-            if not ma_hoa:
-                raise ValueError('ghi chữ phải nêu ma_hoa')
-            f = open(tam, 'w', encoding=ma_hoa, newline=xuong_dong)
         with f:
             f.write(du_lieu)
             f.flush()
