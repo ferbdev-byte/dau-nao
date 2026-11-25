@@ -380,7 +380,8 @@ Những cú bấm Google và Windows không cho làm thay, thẻ nhắc từng c
   trị thì người có quyền quản trị máy bấm; Trạm không hỏi mật khẩu đó.
 - Đăng nhập Google Drive for desktop: bấm **Đăng nhập bằng trình duyệt**, chọn Gmail của bàn, gõ mật khẩu, cho phép.
 - Thêm lối tắt thư mục bàn: bấm **Mở trang thư mục bàn** trên thẻ, đăng nhập Gmail của bàn nếu được hỏi, rồi bấm tên thư mục ở đầu trang →
-  Sắp xếp → **Thêm lối tắt** → Drive của tôi → Thêm. Báo không có quyền thì đổi sang Gmail của bàn.
+  Sắp xếp → **Thêm lối tắt** → Tất cả vị trí → Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm. Báo không có quyền
+  thì đổi sang Gmail của bàn.
 
 Bước thêm lối tắt còn do nhân sự bấm vì Trạm chưa có ứng dụng Google riêng để tự thêm (CHỜ ANH: cần một OAuth client của công ty; luồng này
 không xin quyền Google nào). Số cú bấm thật trên máy nhân sự: CHƯA XÁC MINH, tới ca thử trên máy thật.
@@ -417,8 +418,9 @@ Thẻ báo "Quản trị chưa nhập họ và tên cho bàn này" thì người
 
 Máy không chạy Trạm, hay Trạm báo không làm được, thì làm tay như cách cũ:
 
-1. Mở email Google "đã chia sẻ thư mục" → Mở → chuột phải vào thư mục bàn → Sắp xếp → Thêm lối tắt → Drive của tôi → Thêm. Với Gmail
-   thường, Drive for desktop không hiện mục "Được chia sẻ với tôi", nên bước này bắt buộc và chỉ chủ Gmail làm được.
+1. Mở email Google "đã chia sẻ thư mục" → Mở → chuột phải vào thư mục bàn → Sắp xếp → Thêm lối tắt → Tất cả vị trí → Drive của tôi
+   (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm. Với Gmail thường, Drive for desktop không hiện mục "Được chia sẻ với tôi", nên bước
+   này bắt buộc và chỉ chủ Gmail làm được.
 2. Cài Google Drive for desktop, đăng nhập Gmail đó (nhân sự tự gõ mật khẩu). Giữ chế độ Truyền trực tuyến tệp. Thư mục bàn nằm ở ổ Google
    Drive (thường là `G:`) → Drive của tôi → tên bàn.
 
