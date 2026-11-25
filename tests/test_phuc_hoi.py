@@ -179,12 +179,14 @@ class PhucHoiHangRao(unittest.TestCase):
         self.assertFalse([r for r in ds if 'dang-ghi' in r], ds)
 
     def test_gitignore_bo_qua_dang_ghi(self):
-        try:
-            r = subprocess.run(['git', 'check-ignore', '--no-index', '-v', '.dang-ghi/so.json.1.2.dang-ghi.tmp'], cwd=GOC, capture_output=True, text=True)
-        except OSError:
-            self.skipTest('máy này không có git')
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn('.dang-ghi', r.stdout)
+        """Cả tạm cạnh đích trong cây repo (khi không đặt được .dang-ghi, review M v2 NÊN SỬA 4): sập đúng lúc đó không làm git status bẩn."""
+        for t in ('.dang-ghi/so.json.1.2.dang-ghi.tmp', 'app/may-chu.txt.4242.3.dang-ghi.tmp', 'doi-hinh.md.17.1.dang-ghi.tmp'):
+            try:
+                r = subprocess.run(['git', 'check-ignore', '--no-index', '-v', t], cwd=GOC, capture_output=True, text=True)
+            except OSError:
+                self.skipTest('máy này không có git')
+            self.assertEqual(r.returncode, 0, (t, r.stderr))
+            self.assertIn('dang-ghi', r.stdout)
 
 
 class PhucHoiBanThuHai(unittest.TestCase):
