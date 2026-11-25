@@ -274,6 +274,37 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
     return dich, sha
 
 
+def chi_tep_cai(kho):
+    """--tu-dong --chi-tep-cai (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 8): làm lại tệp cài từ chính byte Tram.exe đang phát
+    hành. Chỉ đọc phiếu và Tram.exe trong Chung; không dựng BanViec.exe, không thử cập nhật, không ghi gì vào Chung. Mã 0, 10, 16."""
+    import tram
+    d = os.path.join(kho, 'Chung', 'Claude', 'tram')
+    ban = os.path.join(REPO, 'app', 'build', 'Tram-chi-tep-cai.exe')    # bản chép của Tram.exe: so mã băm trên chính byte sẽ đóng vào tệp cài
+    try:
+        with open(os.path.join(d, 'phien-ban.json'), encoding='utf-8') as f:
+            p = json.load(f)
+        ok = isinstance(p, dict) and p.get('phien_ban') == tram.PHIEN_BAN
+        if ok:
+            os.makedirs(os.path.dirname(ban), exist_ok=True)
+            shutil.copyfile(os.path.join(d, 'Tram.exe'), ban)
+            ok = bam(ban) == p.get('sha256')
+    except (OSError, ValueError):
+        ok = False
+    if not ok:
+        _xoa(ban)
+        print('Phiếu phát hành vắng hay hỏng, khác bản %s trong mã, hay Tram.exe khác mã băm phiếu: không làm lại tệp cài.' % tram.PHIEN_BAN)
+        return 10
+    try:
+        goi_tai_ve(ban)
+    except (Exception, SystemExit) as e:
+        print('Tệp cài cho máy mới chưa làm lại được (%s: %s): %s' % (type(e).__name__, e, loi_tep_cai()))
+        return 16
+    finally:
+        _xoa(ban)
+    print('đã làm lại tệp cài cho máy mới từ Tram.exe bản', tram.PHIEN_BAN)
+    return 0
+
+
 def main():
     a = argparse.ArgumentParser(description='Phát hành một bản Bàn Việc')
     a.add_argument('--kho', default=r'C:\Kho')
@@ -281,8 +312,15 @@ def main():
     a.add_argument('--khong-thu', action='store_true', help='bỏ bước thử cập nhật (chỉ khi biết rõ vì sao)')
     a.add_argument('--tu-dong', action='store_true', help='chỉ máy chủ dùng, khi tự phát hành sau lượt tự cập nhật: không bao giờ bỏ bước thử, '
                    'không đặt vào hộp thư bàn nào, mỗi chỗ dừng một mã thoát riêng (specs/015-tu-phat-hanh/contracts/phat-hanh-tu-dong.md)')
+    a.add_argument('--chi-tep-cai', action='store_true', help='chỉ máy chủ dùng, cùng --tu-dong: chỉ làm lại tệp cài cho máy mới từ Tram.exe '
+                   'đang phát hành, không đụng thư mục Chung (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 8)')
     o = a.parse_args()
     td = o.tu_dong
+    if o.chi_tep_cai:
+        if not td or o.dat_ngay or o.khong_thu:
+            print('--chi-tep-cai chỉ đi cùng --tu-dong, không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
+            return 2
+        return chi_tep_cai(o.kho)
     if td and (o.dat_ngay or o.khong_thu):
         print('--tu-dong không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
         return 2
