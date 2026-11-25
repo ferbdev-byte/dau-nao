@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import threading
 import time
 
@@ -65,12 +66,27 @@ def _byte(du_lieu, ma_hoa, xuong_dong):
     return du_lieu.encode(ma_hoa)
 
 
+def _xoa_tep(p):
+    """Xoá một tệp tạm. Bản chép từ tệp chỉ đọc (copy2, copytree chép cả cờ) thì Windows không cho xoá: bỏ cờ chỉ đọc rồi xoá.
+    Lối tắt thì chỉ xoá lối tắt, không đổi cờ của tệp nó trỏ tới."""
+    try:
+        os.remove(p)
+    except PermissionError:
+        if os.path.islink(p):
+            raise
+        os.chmod(p, stat.S_IMODE(os.stat(p).st_mode) | stat.S_IWRITE)
+        os.remove(p)
+
+
 def _xoa(p):
     try:
         if os.path.isdir(p) and not os.path.islink(p):
+            for goc, _ds, tep in os.walk(p):
+                for t in tep:
+                    _xoa_tep(os.path.join(goc, t))
             shutil.rmtree(p, ignore_errors=True)
         else:
-            os.remove(p)
+            _xoa_tep(p)
     except OSError:
         pass
 
@@ -88,7 +104,20 @@ def _fsync(p):
             for t in tep:
                 _fsync(os.path.join(goc, t))
         return
-    with open(p, 'r+b') as f:
+    try:
+        f = open(p, 'r+b')                 # Windows: FlushFileBuffers cần quyền ghi
+    except PermissionError:
+        mode = os.stat(p).st_mode          # bản chép copy2/copytree của tệp chỉ đọc: tạm bỏ cờ để đồng bộ đĩa, rồi trả lại như copy2 cũ
+        if mode & stat.S_IWRITE:
+            raise
+        os.chmod(p, stat.S_IMODE(mode) | stat.S_IWRITE)
+        try:
+            with open(p, 'r+b') as f:
+                os.fsync(f.fileno())
+        finally:
+            os.chmod(p, stat.S_IMODE(mode))
+        return
+    with f:
         os.fsync(f.fileno())
 
 
@@ -364,7 +393,7 @@ def don_tam(thu_muc_ds, cu_hon=60):
             q = os.path.join(d, t)
             try:
                 if os.path.isfile(q) and bay_gio - os.path.getmtime(q) > cu_hon:
-                    os.remove(q)
+                    _xoa_tep(q)
                     n += 1
             except OSError:
                 pass
