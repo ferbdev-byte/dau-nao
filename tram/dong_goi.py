@@ -19,7 +19,7 @@ if '--tep-cai' in sys.argv:
     sys.exit(subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'Cai-Ban-Viec',
                               '--add-data', hang + os.pathsep + 'goi', '--distpath', RA, '--workpath', os.path.join(RA, 'tep-cai-dung'),
                               '--specpath', os.path.join(RA, 'tep-cai-dung'), '--paths', GOC, os.path.join(GOC, 'cai_mot_tep.py')]))
-ma =subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec',
+ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec',
                           '--add-data', os.path.join(VP, 'index.html') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # ban-viec.html: trang bản 60
                           '--add-data', os.path.join(VP, 'vendor', 'three.min.js') + os.pathsep + 'web/vendor',
                           '--add-data', os.path.join(VP, 'vendor', 'OrbitControls.js') + os.pathsep + 'web/vendor', '--add-data', os.path.join(VP, 'vendor', 'gsap.min.js') + os.pathsep + 'web/vendor',
