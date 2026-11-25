@@ -343,6 +343,42 @@ class TepCaiDung(_TepCaiRao):
         self.assertFalse(os.path.exists(self.tep_cai() + '.tam'), 'sót app\\Cai-Ban-Viec.exe.tam')
         self.assertFalse(os.path.exists(self.so()))
 
+    def test_chep_tam_hong_giua_chung_thi_khong_sot_tam(self):
+        # review-a-v2 NÊN SỬA 1 (a): chép sang app\Cai-Ban-Viec.exe.tam ghi dở rồi ổ đầy: không sót bản dở, tệp cài cũ nguyên byte
+        self.dat_san_syncthing()
+        with open(self.tep_cai(), 'wb') as f:
+            f.write(b'tep cai cu')
+        that = shutil.copyfile
+
+        def chep(a, b, *x, **k):
+            if b == self.tep_cai() + '.tam':
+                with open(b, 'wb') as f:
+                    f.write(b'do')
+                raise OSError(28, 'No space left on device')
+            return that(a, b, *x, **k)
+        with mock.patch.object(self.ph.shutil, 'copyfile', chep):
+            kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
+        self.assertIsNotNone(loi)
+        self.assertEqual(doc(self.tep_cai()), b'tep cai cu')
+        self.assertFalse(os.path.exists(self.tep_cai() + '.tam'), 'sót app\\Cai-Ban-Viec.exe.tam')
+        self.assertFalse(os.path.exists(self.so()))
+
+    def test_ghi_so_hong_giua_chung_thi_khong_sot_tam(self):
+        # review-a-v2 NÊN SỬA 1 (b): tệp cài đã thay mà ghi sổ ổ đầy: không sót app\Cai-Ban-Viec.json.tam
+        self.dat_san_syncthing()
+
+        def ghi_do(obj, f, *a, **k):
+            if not getattr(f, 'name', '').endswith('Cai-Ban-Viec.json.tam'):     # chỉ chỗ ghi sổ hỏng (ghim.json vẫn ghi được)
+                return json.dump(obj, f, *a, **k)
+            f.write('{"v": 1, ')
+            raise OSError(28, 'No space left on device')
+        self.ph.json = types.SimpleNamespace(dump=ghi_do, load=json.load, loads=json.loads, dumps=json.dumps)
+        kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
+        self.assertIsInstance(loi, OSError)
+        self.assertTrue(os.path.isfile(self.tep_cai()))                               # tệp cài đã thay xong trước bước ghi sổ
+        self.assertFalse(os.path.exists(self.so() + '.tam'), 'sót app\\Cai-Ban-Viec.json.tam')
+        self.assertFalse(os.path.exists(self.so()))
+
     def test_buoc_dung_hong_thi_khong_thay(self):
         self.dat_san_syncthing()
         self.ph.subprocess.run = lambda cmd, **k: subprocess.CompletedProcess(cmd, 1, b'PyInstaller loi\n', b'')
@@ -598,3 +634,28 @@ class TepCaiDienTap(unittest.TestCase):
         self.assertTrue("'Cai-Ban-Viec.exe'" in b9, 'bước 9 chưa kiểm app\\Cai-Ban-Viec.exe')
         self.assertIsNone(re.search(r"BanViec-[^'\"]*\.zip", b9), 'bước 9 còn kiểm gói zip')
         self.assertTrue("'syncthing'" in b9, 'bước 9 chưa chép sẵn app\\syncthing từ repo đang chạy')
+
+
+class TepCaiBanGhim(unittest.TestCase):
+    """review-b-v1 NÊN SỬA 4 (T010b): số bản Syncthing tệp cài chấp nhận trùng số bản bước dựng ghim (contracts mục 1, 3)."""
+
+    def test_ban_ghim_cua_tep_cai_trung_ban_cua_buoc_dung(self):
+        import cai_mot_tep
+        self.assertEqual(cai_mot_tep.BAN_GHIM, nap_ph().ST_BAN)
+
+
+class TepCaiThayDoi67(unittest.TestCase):
+    """FR-016 (N9, I4, research R28): bản 67, lời THAY_DOI[67] cho máy đang dùng, lời thường, không chữ kỹ thuật hay tên viết cứng."""
+
+    def test_ban_67_loi_thuong(self):
+        import tram
+        self.assertEqual(tram.PHIEN_BAN, 67)
+        loi = tram.THAY_DOI.get(67)
+        self.assertTrue(isinstance(loi, list) and loi and all(isinstance(x, str) and x.strip() for x in loi), loi)
+        chu = ' '.join(loi)
+        self.assertIn('một tệp', chu)
+        thap = chu.lower()
+        for x in ('lối tắt', 'syncthing', 'pyinstaller', 'sha'):
+            self.assertNotIn(x, thap, 'THAY_DOI[67] có chữ kỹ thuật: %s' % x)
+        for x in ('bảo long', 'bao long', 'bao-long', 'scrap', 'thiên khu', 'thien khu', 'thienkhu'):
+            self.assertNotIn(x, thap, 'THAY_DOI[67] viết cứng tên: %s' % x)
