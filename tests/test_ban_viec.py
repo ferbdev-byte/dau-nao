@@ -771,6 +771,8 @@ class CapNhatMotLanBam(unittest.TestCase):
             def Popen(l, **k):
                 mo.append((l, k.get('cwd')))
         kd.subprocess, kd.sys = GiaLap, types.SimpleNamespace(frozen=True, executable=tai)
+        self.addCleanup(setattr, kd.lo_drive, 'thu_muc_he_thong', kd.lo_drive.thu_muc_he_thong)
+        kd.lo_drive.thu_muc_he_thong = lambda: os.path.join(self.goc, 'System32')     # thư mục hệ thống giả: bài chạy được cả trên CI Ubuntu
         kd.CAU_HINH, kd.KHOI_DONG = os.path.join(os.path.dirname(tai), 'tram.json'), os.path.join(self.goc, 'khong-co.cmd')
         self.assertEqual(kd.ban_da_cai(), [(cai, [4321, 4322])])                  # chính nó và chỗ không có tram.json không tính
         self.assertTrue(kd.tiep_quan())
