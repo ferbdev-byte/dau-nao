@@ -860,6 +860,9 @@ class TaiLieuDrive(Phong):
                 thay.update(ds)
                 if n is None:           # file còn ở kho, đường dẫn chưa có mã nào trong danh sách mới chiếm
                     co = {'/'.join(map(_so_ten, v[1].split('/'))) for v in ds.values()}
+                    if chup is not None:            # tệp ở kho vừa đổi trong lượt (lệnh kéo chép file khác vào chỗ cũ): không giữ mã cũ cho nó
+                        sau = self._chup_kho(ng)
+                        co |= {p for p in set(chup) | set(sau) if chup.get(p) != sau.get(p)}
                     ung[pv] = {k: v for k, v in cu.items() if self._trong(ng, v) and k not in ds and '/'.join(map(_so_ten, v[1].split('/'))) not in co
                                and tim_tep(os.path.join(self.goc, v[0]), v[1])}
         for pv, g in ung.items():       # sau vòng các nguồn: mã có trong danh sách của nguồn nào cùng lượt thì theo danh sách đó, không theo thứ tự nguồn
@@ -998,9 +1001,11 @@ class TaiLieuDrive(Phong):
             if j and not j['xong']:
                 return 'cho', None
             rel = self.tim_ma(ma)
-            if j and t - j['xong'] < LINK_GIU:
+            # mã đang giữ mà lượt kéo đang chạy: tệp ở chỗ cũ có thể vừa bị file khác cùng tên thay, chờ lượt xong rồi _lay_link xét lại
+            dang_giu = self._keo.locked() and any(ma in v for v in so['giu_ma'].values())
+            if j and t - j['xong'] < LINK_GIU and not dang_giu:
                 return ('co', rel) if rel else ('khong', None)
-            if rel and (self._keo.locked() or t - max(self._moi.get(ma, 0), self._xong_keo) < MOI):
+            if rel and not dang_giu and (self._keo.locked() or t - max(self._moi.get(ma, 0), self._xong_keo) < MOI):
                 return 'co', rel            # đang có lượt kéo cả thư mục thì giao bản đang có; vừa kéo hay vừa lấy riêng về thì khỏi lấy lại
             for k in [k for k, v in self._link.items() if v['xong'] and t - v['xong'] > LINK_GIU]:
                 del self._link[k]
