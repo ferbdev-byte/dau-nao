@@ -1201,7 +1201,7 @@ class LoDriveGmailChuan(_NenLoDrive):
 
     CHO_DANG_NHAP = 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập ' + GMAIL + '.'
     CHO_LOI_TAT = ('Bấm Mở trang thư mục bàn, đăng nhập ' + GMAIL + ' nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
-                   'Tất cả vị trí → Drive của tôi → Thêm. Đừng chọn thư mục bàn hay ngăn đang mở. Báo không có quyền thì đổi sang ' + GMAIL + '.')
+                   'Tất cả vị trí → Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm. Báo không có quyền thì đổi sang ' + GMAIL + '.')
     NOI = (' Nếu Google Drive trên máy đã dùng đúng ' + GMAIL + ' thì thư mục có thể chưa được chia sẻ, đang chờ quản trị (thường dưới một giờ, '
            'lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
     CHUA_THAY = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; Google Drive trên máy '
@@ -1378,10 +1378,10 @@ class LoDriveLoiTatLap(_NenLoDrive):
     L1 = ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive sẽ trả lại); '
           'báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục của tôi '
           'trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa '
-          'có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt → Tất cả vị trí → Drive của tôi.')
+          'có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt → Tất cả vị trí → Drive của tôi → Thêm.')
     L2 = 'Chưa thấy lối tắt thư mục bàn ở ngay Drive của tôi (có thể đang nằm trong thư mục khác, hay đã bị đổi tên). '
     L3 = ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
-          'Tất cả vị trí → Drive của tôi → Thêm. Đừng chọn thư mục bàn hay ngăn đang mở. Báo không có quyền thì đổi sang Gmail công ty cấp.')
+          'Tất cả vị trí → Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm. Báo không có quyền thì đổi sang Gmail công ty cấp.')
     LOI = ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
            'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.')
 
@@ -1748,10 +1748,10 @@ class LoDriveLoiTatLap(_NenLoDrive):
         self.assertEqual(lo_drive.CAU['ngoai-goc'], self.L2)
         self.assertEqual(lo_drive.CAU['cho-loi-tat'], self.L3)
         for y in ('Đừng xoá nó trên máy', 'báo người điều hành gỡ', 'đổi tên nó', 'tạm gỡ lối tắt Thư mục của tôi trên Desktop',
-                  'vẫn làm việc được', 'Tất cả vị trí → Drive của tôi'):
+                  'vẫn làm việc được', 'Tất cả vị trí → Drive của tôi → Thêm.'):
             self.assertIn(y, self.L1)
-        for y in ('Tất cả vị trí', 'Drive của tôi', 'Đừng chọn thư mục bàn hay ngăn đang mở', 'Gmail công ty cấp'):
-            self.assertIn(y, self.L3)
+        for y in ('Tất cả vị trí', 'Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm.', 'Gmail công ty cấp'):
+            self.assertIn(y, self.L3)                                    # lời dặn đứng trước "Thêm": đọc trước khi bấm
         self.ld.tt.update(buoc='cho-loi-tat', ma=MA)
         self.assertEqual(self.tt()['dong'][1]['cau'], self.L3)
 
@@ -1817,3 +1817,66 @@ class LoDriveLoiTatLap(_NenLoDrive):
         self.assertEqual(self.tt()['buoc'], 'san-sang')
         self.assertEqual(self.chup_o(), truoc)
         self.assertTrue(os.path.isdir(o2))
+
+    # ---- T016: sửa sau duyệt chéo Codex lượt 1 (review-codex.md; quickstart ca 30-33)
+
+    def test_ca_30_ngan_tu_choi_truy_cap_la_chua_kiem_duoc(self):
+        """Codex 1: lỗi đọc khác "không có" (từ chối truy cập, I/O) không được coi là không lặp. os.path.isfile/isdir nuốt lỗi đó và
+        trả False; giả lỗi ở tầng os.stat như máy thật."""
+        self.ban_theo_ma(ngan=NGAN3)
+        cam = os.path.join(self.an(), '2_ChoDuyet') + os.sep
+        dt = self.chup_dt()
+        for loi in (PermissionError(13, 'Access is denied'), OSError(5, 'Input/output error')):
+            with self.subTest(loi=type(loi).__name__):
+                that = os.stat
+
+                def stat(p, *a, loi=loi, **k):
+                    if os.fspath(p).startswith(cam):
+                        raise loi
+                    return that(p, *a, **k)
+                ld = self.tao()
+                with mock.patch('os.stat', stat):
+                    self.assertIsNone(self.nb(ld)['lap'])
+                    t = self.kiem(ld)
+                self.assertNotIn(t['buoc'], ('san-sang', 'loi-tat-lap'))
+                self.assertEqual(self.chup_dt(), dt)
+
+    def test_ca_31_desktop_nam_trong_o_drive_khong_go(self):
+        """Codex 4a, FR-010: tệp Desktop nằm dưới ổ Drive thì không gỡ, dù trỏ đúng chỗ Bàn Việc ghi."""
+        self.dt = self.may.dt = os.path.join(self.o, 'My Drive', 'Desktop')
+        os.makedirs(self.dt)
+        self.p = os.path.join(self.dt, lo_drive.LOI_TAT)
+        lam = self.ban_theo_ma()
+        self.ld.co_the_bat_dau(TK)
+        self.assertEqual((self.tt()['buoc'], self.doc()), ('san-sang', lam))
+        self.lap('1_DangLam')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')               # kiem() chụp cả cây ổ giả trước/sau: không đổi
+        self.assertEqual(self.doc(), lam)
+
+    def test_ca_32_trong_luc_luot_chay_van_ke_ma(self):
+        """Codex 5: bấm Thử lại khi đang loi-tat-lap, dò lặp treo: bản tin tự kiểm giữa lượt vẫn có mã."""
+        self.ld = self.tao(han_goc=0.05)
+        self.ban_theo_ma()
+        self.lap('1_DangLam')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+        giua = []
+        self.dong.hook = lambda t: giua.append((self.ld.dang_chay, self.ma()))
+        with self.hoi_duong(self.an(), treo=True):
+            self.assertTrue(self.ld.lenh('thu-lai', TK)['ok'])
+        self.dong.hook = None
+        self.assertTrue(giua)
+        for dang, ma in giua:
+            self.assertTrue(dang)
+            self.assertIn('drive-loi-tat-lap', ma)
+        self.assertIn('drive-loi-tat-lap', self.ma())
+
+    def test_ca_33_goc_trong_lap_qua_mot_ngay_ke_ca_hai_ma(self):
+        """Codex 6a, FR-006: gốc trống và lặp suốt hơn 24 giờ: gửi cả hai mã, chỉ mã và số."""
+        self.ban_theo_ma(goc_muc=None)
+        self.lap('1_DangLam')
+        self.assertEqual(self.kiem()['buoc'], 'loi-tat-lap')
+        self.dong.t += 86401
+        self.kiem()
+        vd = self.ld.van_de()
+        self.assertEqual([v['ma'] for v in vd], ['drive-loi-tat-lap', 'drive-chua-thay-ban'])
+        self.assertEqual(suc_khoe_bv().ma_gui(vd), [{'ma': 'drive-loi-tat-lap', 'so': 1}, {'ma': 'drive-chua-thay-ban', 'so': 1}])
