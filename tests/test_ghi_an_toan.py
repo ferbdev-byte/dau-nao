@@ -70,7 +70,14 @@ class GhiAnToanRutDien(GhiAnToanCho):
             loi = open(self.p('loi-con.txt'), 'w+b')
             con = subprocess.Popen([sys.executable, '-I', '-c', _CON, HERE, kho, str(n)], stdout=subprocess.PIPE, stderr=loi)
             try:
-                if con.stdout.readline().strip() != b'bat-dau':       # con chết trước khi báo: đọc lời báo lỗi sau khi nó thoát
+                dau = []                                               # hạn chờ bat-dau (Codex NÊN SỬA): con kẹt trước khi báo không treo cả lượt kiểm
+                doc = threading.Thread(target=lambda: dau.append(con.stdout.readline()), daemon=True)
+                doc.start()
+                doc.join(60)
+                if doc.is_alive():
+                    con.kill()
+                    self.fail('vòng %d: tiến trình con không báo bat-dau trong 60 giây' % n)
+                if dau[0].strip() != b'bat-dau':                       # con chết trước khi báo: đọc lời báo lỗi sau khi nó thoát
                     con.wait(10)
                     loi.seek(0)
                     self.fail(loi.read().decode('utf-8', 'replace')[-800:])
