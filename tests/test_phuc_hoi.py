@@ -339,7 +339,16 @@ class PhucHoiKhoiDong(_PhucHoiCho):
             self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 1)                                             # junction không tính là tạm đã dọn
 
     def test_tat_khong_sach_thi_don_lay_lai_va_bao_mot_lan(self):
+        import stat
         khac = self.kho_mau()
+        for p in khac[::2]:                                                                             # một nửa mang cờ chỉ đọc
+            os.chmod(p, stat.S_IREAD)
+        self.addCleanup(lambda: [os.chmod(p, stat.S_IWRITE | stat.S_IREAD) for p in khac if os.path.exists(p)])
+
+        def anh(p):
+            with open(p, 'rb') as f:
+                return f.read(), os.stat(p).st_mode, os.stat(p).st_mtime_ns
+        truoc = {p: anh(p) for p in khac}
         self.assertTrue(self.chay())
         ph = mc.phuc_hoi
         self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
@@ -351,8 +360,8 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertEqual(hong, ['bao-thieu.json', 'lich.json'])
         with open(os.path.join(self.nk, 'sao-luu.dang-chay'), 'rb') as f:
             self.assertEqual(f.read(), b'{"pid": 999999, "dich": "cloud"}')                             # dấu lượt sao lưu: không đụng
-        for p in khac:
-            self.assertTrue(os.path.exists(p), p)                                                       # ngoài .dang-ghi và Nhat-ky: còn nguyên
+        for p in khac:                                                                                  # ngoài .dang-ghi và Nhat-ky: còn nguyên
+            self.assertEqual(anh(p), truoc[p], p)                                                       # byte, cờ, giờ sửa (Codex gói 2 mục 9)
         with open(os.path.join(self.nk, 'phuc-hoi.json'), encoding='utf-8') as f:
             kq = json.load(f)
         self.assertEqual(set(kq), {'v', 'luc', 'truoc', 'windows', 'nhip_cuoi', 'giay', 'giay_san_sang', 'dang', 'tam_don', 'lay_bak', 'chua_lay_lai',
