@@ -29,6 +29,11 @@ def _head():
 
 
 BOOT_HEAD = _head()
+# Tệp cài cho máy mới, sổ của nó, gói zip cũ (specs/020-b12-mot-tep-cai: contracts/hang-so.md mục 2, 7, 9). Mọi chỗ đọc chỉ qua ba hằng này.
+TEP_CAI = os.path.join(mc.cap_nhat.REPO, 'app', 'Cai-Ban-Viec.exe')
+SO_TEP_CAI = os.path.join(mc.cap_nhat.REPO, 'app', 'Cai-Ban-Viec.json')
+ZIP_CU = os.path.join(mc.cap_nhat.REPO, 'app', 'BanViec-*.zip')       # mẫu glob: không viết tên công ty vào mã
+SO_TEP_CAI_TOI_DA = 4096
 
 
 def _so_tph(v, khong=False):
@@ -156,6 +161,8 @@ def _chu(d):
         return 'Tự phát hành Bàn Việc đang tắt: %s.' % (d.get('buoc') or 'khoá tu_phat_hanh_ban_viec hay tự cập nhật đang tắt')
     if kq == 'da-khop':
         return '%s ở chỗ phát hành đã khớp mã băm với phiếu trở lại.' % ban
+    if kq == 'tep-cai-dat':
+        return 'Máy chủ đã làm lại tệp cài cho máy mới từ %s%s đang phát hành.' % (ban, c)
     W = mien.tu_phat_hanh_can_de_y({'luot': d, 'phat': d})
     return W[0]['text'] if W else '%s%s: %s.' % (ban, c, kq)
 
@@ -171,7 +178,7 @@ def _ket_thuc(kq, commit, ma, dang, lan=0, buoc='', bai=()):
     _luu()
     if doi and kq != 'khong-can':
         emit('update', _chu(d))
-        if kq != 'tat':
+        if kq not in ('tat', 'tep-cai-dat'):                            # tep-cai-dat: chỉ một dòng nhật ký
             notify(_chu(d))
     return d
 
@@ -187,17 +194,58 @@ def _xet_da_khop():
         emit('update', _chu(TPH['phat']))
 
 
-def _chay_phat_hanh():
-    """Chạy phat-hanh.py --tu-dong; trả về (mã thoát hay None, quá giờ). Đầu ra vào Nhat-ky\\tu-phat-hanh.log, che bí mật."""
+def _tep_cai_lech(ph):
+    """True khi tệp cài cho máy mới vắng hay lệch sổ, lệch phiếu ph (data-model mục 6). Đọc sổ tối đa SO_TEP_CAI_TOI_DA byte."""
+    try:
+        with open(SO_TEP_CAI, 'rb') as f:
+            b = f.read(SO_TEP_CAI_TOI_DA + 1)
+        so = json.loads(b.decode('utf-8')) if len(b) <= SO_TEP_CAI_TOI_DA else None
+    except (OSError, ValueError):
+        so = None
+    try:
+        co_that = os.path.getsize(TEP_CAI) if os.path.isfile(TEP_CAI) else None
+    except OSError:
+        co_that = None
+    return mien.tep_cai_lech(so, co_that is not None, co_that, ph.get('sha256'))
+
+
+def _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop=True):
+    """'tep-cai:<trạng thái>; <lý do>' theo tệp có thật sau lượt (contracts mục 9), tối đa 80 ký tự: lý do không mất (U16)."""
+    tt = mien.trang_thai_tep_cai(os.path.isfile(TEP_CAI), bool(glob.glob(ZIP_CU)))
+    ly = (('quá %d giây' % HAN_PHAT_HANH) if qua_gio else 'mã trên máy chủ đổi trong lúc làm' if not nguon_khop
+          else 'không chạy được' if ma_thoat is None else 'mã thoát %s' % ma_thoat)
+    return ('tep-cai:%s; %s' % (tt, ly))[:80]
+
+
+def _bam_ban():
+    """Mã băm phiếu và Tram.exe ở chỗ phát hành (None cho tệp không đọc được): lượt chỉ làm lại tệp cài chỉ được đọc hai tệp này (U2)."""
+    kq = []
+    for t in ('phien-ban.json', 'Tram.exe'):
+        try:
+            h = hashlib.sha256()
+            with open(os.path.join(PH_DIR, t), 'rb') as f:
+                for k in iter(lambda: f.read(1 << 20), b''):
+                    h.update(k)
+            kq.append(h.hexdigest())
+        except OSError:
+            kq.append(None)
+    return tuple(kq)
+
+
+def _chay_phat_hanh(chi_tep_cai=False):
+    """Chạy phat-hanh.py --tu-dong (chi_tep_cai: thêm --chi-tep-cai, contracts mục 8); trả về (mã thoát hay None, quá giờ).
+    Đầu ra vào Nhat-ky\\tu-phat-hanh.log, che bí mật."""
     py = os.path.join(os.path.dirname(sys.executable), 'python.exe')
     py = py if os.path.exists(py) else sys.executable
     goc = mc.cap_nhat.REPO
     cmd = [py, os.path.join(goc, 'cong-cu', 'phat-hanh.py'), '--kho', KHO, '--tu-dong']    # không bao giờ --dat-ngay, --khong-thu
+    cmd += ['--chi-tep-cai'] if chi_tep_cai else []
     so = None
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
         so = open(os.path.join(LOG_DIR, SO_LOG), 'wb')
-        so.write(('Tự phát hành Bàn Việc lúc %s\n' % time.strftime('%d/%m/%Y %H:%M:%S')).encode('utf-8'))
+        so.write(('%s lúc %s\n' % ('Làm lại tệp cài cho máy mới' if chi_tep_cai else 'Tự phát hành Bàn Việc',
+                                    time.strftime('%d/%m/%Y %H:%M:%S'))).encode('utf-8'))
         so.flush()
     except OSError:
         so = None
@@ -271,7 +319,12 @@ def tu_phat_hanh(u):
     co, ph = _phieu()
     dang = (ph['phien_ban'] if ph else None) if co else 0
     kq = mien.xet_tu_phat_hanh(ma, dang)
-    if kq != 'di-tiep':
+    # Bản đã phát hành mà tệp cài cho máy mới vắng hay lệch: lượt chỉ làm lại tệp cài, qua đúng các rào của lượt thường (R16, U4).
+    # Không vào khi Tram.exe lệch phiếu hay lần phát hành gần nhất cần người xem; tep_cai_lech rẻ nên xét trước khi băm Tram.exe.
+    chi_tep_cai = (kq == 'khong-can' and ma == dang and ph is not None
+                   and TPH['phat'].get('kq') not in ('phat-do', 'bam-lech', 'nguon-lech', 'tep-cai-cham-ban')
+                   and _tep_cai_lech(ph) and _bam_khop(ph) is True)
+    if kq != 'di-tiep' and not chi_tep_cai:
         return _ket_thuc(kq, commit, ma, dang)
     cu = TPH['luot']
     cung = cu.get('commit') == commit and cu.get('ma') == ma and cu.get('kq') in mien.TPH_HONG_DA_CHAY
@@ -297,13 +350,24 @@ def tu_phat_hanh(u):
             return None
         if not co_dau:
             mc.cap_nhat.ghi_dau_kiem(BOOT_HEAD)
-        ma_thoat, qua_gio = _chay_phat_hanh()
+        ban_truoc = _bam_ban() if chi_tep_cai else None
+        ma_thoat, qua_gio = _chay_phat_hanh(chi_tep_cai)
         nguon_khop = not _nguon_lech()  # xét lại sau khi tiến trình con dừng: lệch thì bản đã đặt chưa xác minh được nguồn
     finally:
         mc.cap_nhat.updating.release()
+    if chi_tep_cai:
+        kq = mien.ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, _bam_ban() != ban_truoc)
+        if kq == 'tep-cai-dat':
+            if TPH['phat'].get('kq') == 'goi-hong':     # như _xet_da_khop: lần phát hành nay đủ cả tệp cài, Cần để ý tự hết
+                TPH['phat'] = dict(TPH['phat'], kq='da-phat-hanh', luc=time.time())
+            return _ket_thuc(kq, commit, ma, dang)
+        return _ket_thuc(kq, commit, ma, dang, lan if kq in mien.TPH_HONG_DA_CHAY else 0, _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop))
     co, ph = _phieu()
     phieu_sau = (ph['phien_ban'] if ph else -1) if co else None
     bam_khop = _bam_khop(ph) if ph and phieu_sau == ma else None
     kq = mien.ket_qua_phat_hanh(ma_thoat, qua_gio, ma, phieu_sau, bam_khop, nguon_khop)
-    buoc = ('quá %d giây' % HAN_PHAT_HANH) if qua_gio else ('bước phát hành, mã thoát %s' % ma_thoat if ma_thoat else '')
+    if kq == 'goi-hong':
+        buoc = _buoc_tep_cai(ma_thoat, qua_gio)
+    else:
+        buoc = ('quá %d giây' % HAN_PHAT_HANH) if qua_gio else ('bước phát hành, mã thoát %s' % ma_thoat if ma_thoat else '')
     return _ket_thuc(kq, commit, ma, dang, lan if kq in mien.TPH_HONG_DA_CHAY else 0, buoc)
