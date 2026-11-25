@@ -935,11 +935,16 @@ def giao(kho, nguoi, d):
     if d.get('nhan'):   # bản giao mang tên rõ ràng đầu não đã đặt; file gốc trong kho giữ nguyên tên
         goc = d['nhan']
     ten, i = goc + duoi, 1
-    while os.path.exists(os.path.join(dich, ten)):
+    for _ in range(10000):
+        if not os.path.lexists(os.path.join(dich, ten)):
+            try:                      # đặt bằng phép chỉ tạo: tệp cùng tên vừa xuất hiện (Syncthing, nhân viên) thì không bị thay
+                gat.chep(nguon, os.path.join(dich, ten), khong_de=True)
+                return NHAN + '/' + ten
+            except FileExistsError:
+                pass
         i += 1
         ten = '%s (%d)%s' % (goc, i, duoi)
-    gat.chep(nguon, os.path.join(dich, ten))
-    return NHAN + '/' + ten
+    raise FileExistsError(os.path.join(dich, goc + duoi))
 
 
 def phieu_cho(kho, nguoi, hop_thu='_hop-thu'):

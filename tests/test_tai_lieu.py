@@ -76,6 +76,32 @@ class TaiLieuSoDriveHong(unittest.TestCase):
         self.assertEqual(self.dong_drive(), [])
 
 
+class TaiLieuGiaoKhongDe(unittest.TestCase):
+    def test_tep_nhan_vien_xuat_hien_luc_chep_thi_khong_bi_de(self):
+        """Codex gói 1 mục 1 (T020): giao chọn tên trống rồi mới chép; tệp cùng tên xuất hiện trong lúc chép (Syncthing, nhân viên, lượt giao
+        khác) thì máy chủ không thay nó: đặt bằng phép chỉ tạo, trùng thì thử tên kế; tệp của nhân viên giữ nguyên byte."""
+        from unittest import mock
+        from thienkhu import tai_lieu as tl
+        kho = tempfile.mkdtemp(prefix='tl-giao-', dir=TMP)
+        viet(os.path.join(kho, 'Chung', 'Hop dong.docx'), 'ban cua kho')
+        nhan = os.path.join(kho, 'Nhan-vien', 'An', tl.NHAN)
+        cua_nv = os.path.join(nhan, 'Hop dong.docx')
+        that = shutil.copyfile
+
+        def chep(a, b, **k):
+            if not os.path.exists(cua_nv):
+                viet(cua_nv, 'nhan vien vua dat vao')            # xuất hiện sau lúc chọn tên, trước lúc đặt tên cuối
+            return that(a, b, **k)
+        with mock.patch('shutil.copyfile', chep):
+            rel = tl.giao(kho, 'An', {'duong': os.path.join('Chung', 'Hop dong.docx'), 'ten': 'Hop dong.docx'})
+        with open(cua_nv, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'nhan vien vua dat vao')
+        self.assertEqual(rel, tl.NHAN + '/Hop dong (2).docx')
+        with open(os.path.join(nhan, 'Hop dong (2).docx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'ban cua kho')
+        self.assertEqual(sorted(os.listdir(nhan)), ['Hop dong (2).docx', 'Hop dong.docx'])   # không sót tạm
+
+
 class QuayTaiLieu(unittest.TestCase):
     """Nhân viên nói một câu, máy chủ tra sổ rồi đưa đúng file về thư mục của họ."""
 
