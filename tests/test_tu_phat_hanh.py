@@ -1206,11 +1206,16 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
         self.assertNotIn('còn nguyên', x)
         self.assertIn('máy mới tạm cài bằng gói zip cũ', x)
         self.assertIn('còn nguyên và còn dùng được', w('tep-cai:co; mã thoát 16'))
+        x = w('tep-cai:chua-xac-minh; mã thoát 16')                           # bản 6: có tệp mà chưa xác minh được bằng mã băm sổ
+        for chu in ('chưa xác minh', 'đừng gửi', '(mã thoát 16)'):
+            self.assertIn(chu, x)
+        for chu in ('còn nguyên', 'còn dùng được'):
+            self.assertNotIn(chu, x)
         for buoc in ('', 'tep-cai:la', 'x' * 80, 'bước phát hành, mã thoát 16'):
             x = w(buoc)
             self.assertNotIn('còn nguyên', x, buoc)
             self.assertIn('tệp cài cho máy mới chưa làm lại được', x, buoc)
-        for buoc in ('tep-cai:khong', 'tep-cai:chi-zip', 'tep-cai:co', ''):
+        for buoc in ('tep-cai:khong', 'tep-cai:chi-zip', 'tep-cai:co', 'tep-cai:chua-xac-minh', ''):
             self.assertIn('tối đa 3 lượt cho mỗi commit; có commit mới thì máy chủ thử lại', w(buoc), buoc)   # I3
 
     def test_bam_lech_hay_phat_can_nguoi_xem_thi_khong_vao_nhanh(self):
@@ -1237,7 +1242,7 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
             self.luot()
         self.assertEqual(len(self.goi), 3)
         l = self.tt()['luot']
-        self.assertEqual((l['kq'], l['lan'], l['buoc']), ('tep-cai-hong', 3, 'tep-cai:co; mã thoát 10'))
+        self.assertEqual((l['kq'], l['lan'], l['buoc']), ('tep-cai-hong', 3, 'tep-cai:chua-xac-minh; mã thoát 10'))   # bản 6: sổ vắng
         self.assertEqual(self.tt()['phat'], {})
         w = self.de_y()['tu-phat-hanh-tep-cai-hong']
         self.assertEqual(w['muc'], mien.THAP)
@@ -1279,7 +1284,8 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
         self.ma_thoat = 16
         ca = (('khong', lambda: os.remove(self.ph.TEP_CAI)),
               ('chi-zip', lambda: viet(self.ph.ZIP_CU, 'zip cũ')),
-              ('co', lambda: viet(self.ph.TEP_CAI, 'tệp cài cũ')))
+              ('co', lambda: self.dat_tep_cai()),                             # bản 6: co là tệp nguyên (đúng mã băm sổ của nó)
+              ('chua-xac-minh', lambda: viet(self.ph.TEP_CAI, 'tệp cài cũ khác sổ')))
         for i, (tt, dat) in enumerate(ca):
             viet(self.tram_py, 'PHIEN_BAN = %d\n' % (65 + i))
             self.hanh = lambda b=65 + i: self.dat_phieu(b)
@@ -1631,6 +1637,91 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
         self.assertEqual(l['kq'], 'tep-cai-hong')
         self.assertIn('vẫn lệch', l['buoc'])
 
+    # ----- bản 6 (review-gop-v2 PHẢI SỬA 1, converge-v2 F1): lời tệp cài theo mã băm, không theo "có tệp" -----
+    def chua_xac_minh(self, w, ly):
+        """Mục Cần để ý w nói tệp cài chưa xác minh, bảo đừng gửi, giữ lý do; không bao giờ nói "còn nguyên", "còn dùng được"."""
+        x = w['text'] + ' ' + w['goi_y']
+        for chu in ('chưa xác minh', 'đừng gửi', ly):
+            self.assertIn(chu, x)
+        for chu in ('còn nguyên', 'còn dùng được'):
+            self.assertNotIn(chu, x)
+
+    def test_goi_hong_lam_lai_khong_sua_duoc_tep_cung_co_thi_chua_xac_minh(self):
+        """Tái hiện a (converge-v2 mục 4): goi-hong bản 65, tệp cài cùng cỡ toàn byte 0, lượt làm lại thoát 0 mà không sửa được gì."""
+        self.goi_hong_65()
+        self.dat_tep_cai()
+        self.lam_hong_cung_co('zero')
+        self.ma_thoat, self.hanh = 0, (lambda: None)
+        self.luot()
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['buoc']), ('tep-cai-hong', 'tep-cai:chua-xac-minh; tệp cài vẫn lệch sổ sau khi làm'))
+        self.chua_xac_minh(self.de_y()['tu-phat-hanh-goi-hong'], 'vẫn lệch sổ')
+
+    def test_tep_cung_co_khac_noi_dung_ma_16_thi_chua_xac_minh(self):
+        """Tái hiện b: bản 64 đang phát hành, tệp cài cùng cỡ toàn byte 0, lượt làm lại thoát 16."""
+        self.dat_tep_cai()
+        self.lam_hong_cung_co('zero')
+        self.ma_thoat, self.hanh = 16, (lambda: None)
+        self.luot()
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['buoc']), ('tep-cai-hong', 'tep-cai:chua-xac-minh; mã thoát 16'))
+        self.chua_xac_minh(self.de_y()['tu-phat-hanh-tep-cai-hong'], 'mã thoát 16')
+
+    def test_tep_khong_doc_duoc_ma_16_thi_chua_xac_minh(self):
+        """Tái hiện c: tệp cài đúng sổ mà không đọc được (giả lỗi đọc), lượt làm lại thoát 16."""
+        self.dat_tep_cai()
+        self.mo_tep_cai(loi=True)
+        self.ma_thoat, self.hanh = 16, (lambda: None)
+        self.luot()
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['buoc']), ('tep-cai-hong', 'tep-cai:chua-xac-minh; mã thoát 16'))
+        self.chua_xac_minh(self.de_y()['tu-phat-hanh-tep-cai-hong'], 'mã thoát 16')
+
+    def test_tep_cai_nguyen_ban_cu_o_goi_hong_van_la_co(self):
+        """Tệp cài nguyên của bản cũ (sổ ghi phiếu 64, đúng mã băm của chính sổ) khi lượt thường phát hành 65 mà dựng tệp cài hỏng:
+        vẫn tep-cai:co, lời cũ (máy mới cài bằng nó rồi tự lên bản mới). Không đòi khớp phiếu (R30)."""
+        self.dat_tep_cai()
+        self.goi_hong_65()
+        self.assertEqual(self.tt()['phat']['buoc'], 'tep-cai:co; mã thoát 16')
+        self.assertIn('còn nguyên và còn dùng được', self.de_y()['tu-phat-hanh-goi-hong']['goi_y'])
+
+    def test_buoc_toi_da_80_ky_tu_ly_do_khong_mat(self):
+        """Mọi lý do của D ghép với trạng thái dài nhất chua-xac-minh vẫn trong 80 ký tự, không cắt mất lý do (U16)."""
+        viet(self.ph.TEP_CAI, 'tệp cài không có sổ')
+        for a, ly in (((16, False), 'mã thoát 16'), ((None, True), 'quá 900 giây'), ((0, False, False), 'mã trên máy chủ đổi trong lúc làm'),
+                      ((None, False), 'không chạy được'), ((0, False), 'tệp cài vẫn lệch sổ sau khi làm'),
+                      ((0, False, True, 'tệp cài lại lệch sau 3 lần làm'), 'tệp cài lại lệch sau 3 lần làm')):
+            b = self.ph._buoc_tep_cai(*a)
+            self.assertEqual(b, 'tep-cai:chua-xac-minh; ' + ly, a)
+            self.assertLessEqual(len(b), 80, a)
+
+    def test_luot_thuong_va_ly_do_re_khong_bam_them(self):
+        """Chỉ băm thêm trên đường hỏng, và chỉ khi hết lý do rẻ: lượt khong-can với tệp cài khớp băm đúng một lần (_tep_cai_lech);
+        dựng buoc khi sổ vắng thì không băm."""
+        self.dat_tep_cai()
+        lan = self.mo_tep_cai()
+        self.luot()
+        self.assertEqual((self.tt()['luot']['kq'], len(lan)), ('khong-can', 1))
+        os.remove(self.ph.SO_TEP_CAI)
+        self.ph._buoc_tep_cai(16, False)
+        self.assertEqual(len(lan), 1)
+
+    def test_cho_goi_thu_hai_tram_exe_lech_tep_cung_co_hong_thi_goi_hong_khong_het(self):
+        """review-gop-v2 NÊN SỬA 1 (bịt đột biến 5): Tram.exe lệch phiếu nên chỗ gọi thứ nhất không vào nhánh; tệp cài cùng cỡ mà hỏng
+        thì chỗ gọi thứ hai (mục goi-hong tự hết) cũng phải theo mã băm: goi-hong còn, không tiến trình con mới."""
+        self.goi_hong_65()
+        self.dat_tep_cai()
+        self.lam_hong_cung_co('zero')
+        p = os.path.join(self.d, 'Tram.exe')
+        with open(p, 'r+b') as f:                                              # cùng cỡ, lệch băm: _bam_khop không phải True
+            c = f.read(1)
+            f.seek(0)
+            f.write(bytes([c[0] ^ 1]))
+        n = len(self.goi)
+        self.luot()
+        self.assertEqual(self.tt()['phat']['kq'], 'goi-hong')
+        self.assertEqual(len(self.goi), n)
+
 
 class TepCaiLamLaiQuyTac(unittest.TestCase):
     """Quy tắc thuần của nhóm D trong thienkhu/mien.py (data-model.md mục 6, contracts/hang-so.md mục 7, 9, 10)."""
@@ -1698,6 +1789,27 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
             self.assertTrue(mien.tep_cai_lech(*a, b), ten)
             self.assertEqual(b.n, 0, ten)
 
+    def test_tep_cai_nguyen(self):
+        """Bản 6: tệp cài nguyên = sổ đúng dạng và tệp đúng mã băm của chính sổ; không xét ban_viec_sha256; rẻ trước, băm nhiều nhất một lần."""
+        n = mien.tep_cai_nguyen
+        b = self.Bam(self.C)
+        self.assertTrue(n(self.SO, 10, b))
+        self.assertEqual(b.n, 1)
+        self.assertTrue(n(dict(self.SO, ban_viec_sha256='b' * 64), 10, self.Bam(self.C)))   # tệp cài nguyên của bản cũ: vẫn nguyên
+        for ten, kq in (('sai mã băm', 'd' * 64), ('không băm được', None)):
+            b = self.Bam(kq)
+            self.assertFalse(n(self.SO, 10, b), ten)
+            self.assertEqual(b.n, 1, ten)
+        so = dict(self.SO)
+        del so['sha256']
+        for ten, a in (('không có tệp', (self.SO, None)), ('sổ None', (None, 10)), ('sổ không phải dict', ([], 10)), ('v 2', (dict(self.SO, v=2), 10)),
+                       ('v bool', (dict(self.SO, v=True), 10)), ('sha256 vắng', (so, 10)), ('sha256 hoa', (dict(self.SO, sha256='C' * 64), 10)),
+                       ('sha256 63', (dict(self.SO, sha256='c' * 63), 10)), ('sha256 số', (dict(self.SO, sha256=1), 10)),
+                       ('co khác', (self.SO, 11)), ('co bool', (dict(self.SO, co=True), 1)), ('co chuỗi', (dict(self.SO, co='10'), 10))):
+            b = self.Bam(self.C)
+            self.assertFalse(n(*a, b), ten)
+            self.assertEqual(b.n, 0, ten)
+
     def test_ket_qua_tep_cai(self):
         k = mien.ket_qua_tep_cai
         self.assertEqual(k(0, False, True, False), 'tep-cai-dat')
@@ -1708,8 +1820,13 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
             self.assertEqual(k(*a), 'tep-cai-cham-ban', a)
 
     def test_trang_thai_tep_cai(self):
-        t = mien.trang_thai_tep_cai
-        self.assertEqual((t(True, True), t(True, False), t(False, True), t(False, False)), ('co', 'co', 'chi-zip', 'khong'))
+        t = mien.trang_thai_tep_cai                                            # bản 6: đối số thứ ba nguyen, bắt buộc
+        self.assertEqual((t(True, True, True), t(True, False, True), t(True, True, False), t(True, False, False),
+                          t(False, True, False), t(False, False, False)), ('co', 'co', 'chua-xac-minh', 'chua-xac-minh', 'chi-zip', 'khong'))
+        with self.assertRaises(TypeError):
+            t(True, True)                                                      # không mặc định: chỗ gọi quên đối số thì vỡ, không lặng lẽ nói "còn nguyên"
+        self.assertLessEqual(len('tep-cai:chua-xac-minh; '), 23)
+        self.assertIn('đừng gửi', mien._TPH_TEP_CAI['chua-xac-minh'])
 
     def test_ma_moi_khong_doi_nghia_ma_cu(self):
         self.assertEqual(mien.TPH_HONG_DA_CHAY[:7], ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac'))
