@@ -203,9 +203,8 @@ def _xet_da_khop():
         emit('update', _chu(TPH['phat']))
 
 
-def _tep_cai_lech(ph):
-    """True khi tệp cài cho máy mới vắng hay lệch sổ, lệch phiếu ph (data-model mục 6). Đọc sổ tối đa SO_TEP_CAI_TOI_DA byte.
-    Hết lý do rẻ thì băm TEP_CAI và so với sha256 của sổ: cùng cỡ không đủ, không băm được là lệch (contracts mục 7 bản 5)."""
+def _doc_so_tep_cai():
+    """(sổ tệp cài đã đọc hay None, cỡ thật của TEP_CAI hay None khi không có). Đọc sổ tối đa SO_TEP_CAI_TOI_DA byte."""
     try:
         with open(SO_TEP_CAI, 'rb') as f:
             b = f.read(SO_TEP_CAI_TOI_DA + 1)
@@ -216,12 +215,22 @@ def _tep_cai_lech(ph):
         co_that = os.path.getsize(TEP_CAI) if os.path.isfile(TEP_CAI) else None
     except OSError:
         co_that = None
+    return so, co_that
+
+
+def _tep_cai_lech(ph):
+    """True khi tệp cài cho máy mới vắng hay lệch sổ, lệch phiếu ph (data-model mục 6).
+    Hết lý do rẻ thì băm TEP_CAI và so với sha256 của sổ: cùng cỡ không đủ, không băm được là lệch (contracts mục 7 bản 5)."""
+    so, co_that = _doc_so_tep_cai()
     return mien.tep_cai_lech(so, co_that is not None, co_that, ph.get('sha256'), lambda: _bam_tep(TEP_CAI))
 
 
 def _buoc_tep_cai(ma_thoat, qua_gio, nguon_khop=True, ly=''):
-    """'tep-cai:<trạng thái>; <lý do>' theo tệp có thật sau lượt (contracts mục 9), tối đa 80 ký tự: lý do không mất (U16)."""
-    tt = mien.trang_thai_tep_cai(os.path.isfile(TEP_CAI), bool(glob.glob(ZIP_CU)))
+    """'tep-cai:<trạng thái>; <lý do>' theo tệp có thật sau lượt (contracts mục 9), tối đa 80 ký tự: lý do không mất (U16).
+    Chỉ gọi trên đường hỏng; có tệp thì 'co' chỉ khi tệp nguyên theo mã băm sổ, không thì 'chua-xac-minh' (bản 6)."""
+    so, co_that = _doc_so_tep_cai()
+    tt = mien.trang_thai_tep_cai(co_that is not None, bool(glob.glob(ZIP_CU)),
+                                 mien.tep_cai_nguyen(so, co_that, lambda: _bam_tep(TEP_CAI)))
     ly = ly or (('quá %d giây' % HAN_PHAT_HANH) if qua_gio else 'mã trên máy chủ đổi trong lúc làm' if not nguon_khop
                 else 'không chạy được' if ma_thoat is None else 'tệp cài vẫn lệch sổ sau khi làm' if ma_thoat == 0
                 else 'mã thoát %s' % ma_thoat)
