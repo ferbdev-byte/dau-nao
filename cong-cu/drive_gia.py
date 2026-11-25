@@ -73,6 +73,10 @@ def dung_co(lenh, vi_tri, co):
     return True
 
 
+def _nem(loi):
+    raise loi
+
+
 def _co(lenh, ten):
     return lenh[lenh.index(ten) + 1] if ten in lenh[:-1] else None
 
@@ -129,7 +133,7 @@ class DriveGia:
         """Đúng khi lệnh không phải `rclone <ten> <remote>:…` với đúng cờ của hợp đồng (copy: nguồn, đích; lsjson: nguồn, rồi
         -R --files-only hay --dirs-only): lệnh lạ, ghi vào cua.la."""
         if lenh[1:2] == [ten] and len(lenh) > 2 and str(lenh[2]).startswith(self.remote + ':'):
-            if ten == 'copy' and len(lenh) > 3 and dung_co(lenh, 4, CO_COPY):
+            if ten == 'copy' and len(lenh) > 3 and not str(lenh[3]).startswith('-') and dung_co(lenh, 4, CO_COPY):     # cờ ở chỗ đích: lệnh lạ
                 return False
             dang = {x for x in lenh if x in ('-R', '--files-only', '--dirs-only')}
             if ten == 'lsjson' and dung_co(lenh, 3, CO_LSJSON) and dang in ({'-R', '--files-only'}, {'--dirs-only'}):
@@ -146,8 +150,9 @@ class DriveGia:
 
     @staticmethod
     def _tep(lenh, nguon):
-        """(file trên đĩa, đường dẫn tính từ nguồn) của mọi file qua lọc --filter và --exclude (tai_lieu.CHAY, như --ignore-case); bỏ liên kết."""
-        for d, con, tep in os.walk(nguon):
+        """(file trên đĩa, đường dẫn tính từ nguồn) của mọi file qua lọc --filter và --exclude (tai_lieu.CHAY, như --ignore-case); bỏ liên kết.
+        Không đọc được một thư mục con thì ném OSError (os.walk mặc định bỏ qua lặng lẽ): rclone thật dừng với mã 6, không trả danh sách thiếu."""
+        for d, con, tep in os.walk(nguon, onerror=_nem):
             con[:] = [c for c in con if not lien_ket(os.path.join(d, c))]     # os.walk đi theo junction: tự bỏ
             for f in tep:
                 rel = os.path.relpath(os.path.join(d, f), nguon)
@@ -170,8 +175,11 @@ class DriveGia:
         if ds is not None:
             with open(ds, encoding='utf-8') as f:
                 chi = {x.strip() for x in f if x.strip()}
-        viec = [(p, os.path.join(*[ma_hoa_ten(ten_xa(x)) for x in rel.split(os.sep)])) for p, rel in self._tep(lenh, nguon)
-                if chi is None or ten_xa(rel.replace(os.sep, '/')) in chi]
+        try:
+            viec = [(p, os.path.join(*[ma_hoa_ten(ten_xa(x)) for x in rel.split(os.sep)])) for p, rel in self._tep(lenh, nguon)
+                    if chi is None or ten_xa(rel.replace(os.sep, '/')) in chi]
+        except OSError:             # không duyệt hết phạm vi: như rclone, mã 6, trước lần ghi đầu
+            return 6
         for _p, ghi in viec:        # mọi chỗ sẽ ghi, tính hết trước lần ghi đầu: thư mục con là liên kết ra ngoài đích, hay vào Drive giả, thì dừng
             for cha, x in ((dich, os.path.join(dich, ghi)), (cu, os.path.join(cu, ghi) if cu else None)):
                 if x is not None and (not duoi(cha, x) or any(duoi(g, x) for g in (ng[0], self.goc))):
@@ -185,6 +193,8 @@ class DriveGia:
             if khac or not os.path.exists(den):
                 os.makedirs(os.path.dirname(den), exist_ok=True)
                 shutil.copy2(p, den)
+            elif os.stat(den).st_mtime_ns != os.stat(p).st_mtime_ns:       # cùng byte, giờ sửa mới: rclone đặt lại giờ ở đích
+                shutil.copystat(p, den)
         return 0
 
     def chay_ra(self, lenh, het_gio=None):
@@ -197,6 +207,12 @@ class DriveGia:
         goc, nguon = ng
         if not os.path.isdir(nguon):
             return 3, b''
+        try:
+            return 0, json.dumps(self._liet(lenh, goc, nguon), ensure_ascii=False).encode('utf-8')
+        except OSError:             # không đọc được một thư mục: như rclone, mã 6
+            return 6, b''
+
+    def _liet(self, lenh, goc, nguon):
         if '--dirs-only' in lenh:
             ma_thu = self.ma_thu or (lambda p: 'D' + hashlib.sha1(os.path.relpath(p, goc).replace(os.sep, '/').encode('utf-8')).hexdigest()[:32])
             ds = [{'Path': n, 'Name': n, 'Size': -1, 'IsDir': True, 'ID': ma_thu(os.path.join(nguon, n))}
@@ -205,4 +221,4 @@ class DriveGia:
         else:
             ds = [{'Path': ten_xa(rel.replace(os.sep, '/')), 'Name': ten_xa(os.path.basename(p)), 'Size': -1, 'IsDir': False,
                    'ID': self.ma_tep(os.path.relpath(p, goc).replace(os.sep, '/'))} for p, rel in self._tep(lenh, nguon)]
-        return 0, json.dumps(ds, ensure_ascii=False).encode('utf-8')
+        return ds
