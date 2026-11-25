@@ -616,3 +616,64 @@ class GiuMa(unittest.TestCase):
                 nhan = self.dan(ph, F, self.T0 + 3000)
                 self.assertNotIn(self.B_G, [c for _r, c in nhan], nhan)
                 self.assertNotIn(F, ph._doc_ma())
+
+    def test_dan_link_luc_rclone_cu_con_chay(self):
+        """Lượt dở dang mà rclone của tiến trình cũ còn chạy: đã cất a của F (đang giữ) sang --backup-dir, đang tải G thì máy chủ dừng.
+        Lên lại, bàn dán F lúc a chưa có; rclone cũ chép xong G trước lần chụp kho của lượt đầu, liệt kê vẫn hỏng: không ra byte G
+        (review gộp v5 PHẢI SỬA 1: mã đang giữ không bao giờ được giao bản kho mà không qua đối chiếu SHA)."""
+        class Chet(BaseException):
+            pass
+        for ng in (CHON, BAN):
+            with self.subTest(noi=ng['noi']):
+                self.kho, self.chep[0], self.khi_chep = self.kho_moi(), 0, None
+                ph = self.phong([ng])
+                self.drive(ng, {F: self.A, H: 'HopDong/h.docx'})
+                self.ghi_kho(ng, self.A, self.B_F, self.T0 - 86400)
+                self.ghi_kho(ng, 'HopDong/h.docx', b'hop dong H', self.T0 - 86400)
+                ph._keo_het('rclone', [ng], self.T0)
+                self.drive(ng, {})
+                ph._keo_het('rclone', [ng], self.T0 + 900)                     # Drive rỗng: giữ F, H
+                self.ds.pop(_khoa(ng))                                          # từ đây liệt kê hỏng
+                a = self.tep(self.kho, ng, self.A)
+
+                def chet():
+                    os.replace(a, os.path.join(os.path.dirname(self.kho), 'a-cu.docx'))       # rclone cất a sang chỗ bản cũ
+                    raise Chet()
+                self.khi_chep = chet
+                with self.assertRaises(Chet):
+                    ph._keo_het('rclone', [ng], self.T0 + 1800)
+                self.khi_chep = None
+                ph = self.phong([ng])                                           # máy chủ lên lại
+                ph._da_noi = True
+                with ph._keo:                                                   # lượt đầu sau khi lên lại
+                    self.assertEqual(ph.theo_link(F, self.T0 + 2000), ('cho', None))       # a chưa có lúc bàn dán
+                    self.ghi_kho(ng, self.A, self.B_G, self.T0 + 1000)          # rclone cũ chép xong G
+                    ph._keo_het('rclone', [ng], self.T0 + 2000)
+                nhan = self.dan(ph, F, self.T0 + 2100)
+                self.assertNotIn(self.B_G, [c for _r, c in nhan], nhan)
+
+    def test_so_phien_ban_thieu_hay_hong_thi_khong_giao_ban_kho(self):
+        """T017 (g): F đang giữ, tệp không đổi, mà sổ phiên bản không có hay hỏng: không giao bản ở kho (không đối chiếu được SHA);
+        F ra khỏi bảng mã, tệp vẫn ở kho, không rút gì."""
+        for hong in ('xoa', 'hong'):
+            with self.subTest(so=hong):
+                self.kho, self.chep[0], self.khi_chep = self.kho_moi(), 0, None
+                ph = self.phong([CHON])
+                ph._da_noi = True
+                self.drive(CHON, {F: self.A})
+                self.ghi_kho(CHON, self.A, self.B_F, self.T0 - 86400)
+                ph._keo_het('rclone', [CHON], self.T0)
+                self.drive(CHON, {})
+                ph._keo_het('rclone', [CHON], self.T0 + 900)                   # Drive rỗng: giữ F, tệp không đổi
+                self.assertIn(F, ph._doc_so()['giu_ma'].get(ph._pv(CHON), []))
+                so = os.path.join(self.kho, 'Luu-tru', phien_ban.GOC_BAN, phien_ban.SO)
+                if hong == 'xoa':
+                    os.remove(so)
+                else:
+                    with open(so, 'w', encoding='utf-8') as f:
+                        f.write('{"v": 1, "tep": {"' + F + '": {"ban": [hong ca so phien ban, khong doc duoc}')
+                nhan = self.dan(ph, F, self.T0 + 1000)
+                self.assertEqual(nhan[-1], (('khong', None), None), nhan)
+                self.assertNotIn(F, ph._doc_ma())
+                self.assertTrue(os.path.isfile(self.tep(self.kho, CHON, self.A)))
+                self.assertTrue(self.rut_rong())
