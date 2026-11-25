@@ -111,6 +111,17 @@ class TaiLieuTepCai(unittest.TestCase):
         for x in (TEP_CAI, 'chưa có tệp cài', 'tự làm lại'):
             self.assertIn(x, m)
 
+    def test_khong_con_chu_cu_ve_goi_va_cho_cai(self):
+        for tep in (README, SO_TAY):                                           # analyze C5: README :9, sổ tay :153
+            self.assertNotIn('làm lại gói tải về', doc(*tep), '/'.join(tep))
+        self.assertNotIn('mở `tram.json` cạnh `BanViec.exe`', doc(*NHAN_VIEN))  # analyze C5: NHAN-VIEN :83, chỗ cài mới
+        self.assertIn('tự làm lại', [d for d in doc(*SO_TAY).splitlines() if 'máy chủ tự dựng' in d][0])
+
+    def test_tat_may_luc_cho_duyet(self):
+        dong = [d for d in doc(*GUI_KEM).splitlines() if 'đang chờ duyệt' in d]   # analyze U15
+        self.assertEqual(len(dong), 1, dong)
+        self.assertIn('lối tắt', dong[0])
+
     def test_cong_cu_va_phuc_hoi(self):
         self.assertIn('app/' + TEP_CAI, doc(*README))
         dong = [d for d in doc(*PHUC_HOI).splitlines() if d.startswith('| `_DAU-NAO\\app\\build`')]
