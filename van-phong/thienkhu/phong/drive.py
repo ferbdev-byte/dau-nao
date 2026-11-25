@@ -220,6 +220,7 @@ class TaiLieuDrive(Phong):
         self._bang_ho_ten, self._doc_ho_ten = {}, {}        # {bàn: họ tên} của lần đọc bảng thành công gần nhất (như _bang_ds); của lần đọc đang làm
         # spec 019 M1: nhãn ('ban', tên) hay ('dong', N) có họ tên ra cùng Gmail chuẩn với nhãn khác, như hai thuộc tính trên; None: chặn hết (lỗi khi tính)
         self._bang_trung, self._doc_trung = set(), set()
+        self._cap_khoa = threading.Lock()                   # giữ cặp (_bang_ho_ten, _bang_trung) của cùng một lần đọc bảng, cả lúc gán lẫn lúc đọc
         self._som = None                                    # luồng đọc bảng sớm sau khởi động (chỉ đọc bảng, không kéo tệp), xem kiem
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
@@ -569,10 +570,11 @@ class TaiLieuDrive(Phong):
         return dict(self._bang_ho_ten)
 
     def ho_ten_va_trung(self):
-        """Spec 019: (ho_ten_ban(), ban_trung_gmail()) cho gmail_ban. Đọc họ tên TRƯỚC tập trùng, ngược thứ tự gán ở _dong_bo_bang: không khoá,
-        nên một lần đọc chen giữa chỉ có thể thấy tập trùng mới hơn họ tên, tức lệch về chiều không gửi Gmail."""
-        bang = dict(self._bang_ho_ten)
-        return bang, self.ban_trung_gmail()
+        """Spec 019: (ho_ten_ban(), ban_trung_gmail()) cho gmail_ban, cùng của một lần đọc bảng: đọc cả cặp trong _cap_khoa, như _dong_bo_bang
+        gán cả cặp trong khoá đó. Không có khoá thì bàn vừa đổi họ tên có thể nhận họ tên cũ kèm tập trùng mới, tức Gmail chuẩn bàn khác đang giữ."""
+        with self._cap_khoa:
+            bang, t = dict(self._bang_ho_ten), self._bang_trung
+        return bang, None if t is None else set(t)
 
     def ban_trung_gmail(self):
         """Spec 019: set nhãn ('ban', tên) hay ('dong', N) trùng Gmail chuẩn của lần đọc bảng thành công gần nhất, bản chép; None: chặn hết."""
@@ -609,8 +611,9 @@ class TaiLieuDrive(Phong):
                 except OSError:
                     self.bao_loi()
         self._bang_ds = [b for b, _ in ds]
-        self._bang_trung = None if self._doc_trung is None else set(self._doc_trung)     # gán TRƯỚC họ tên (xem ho_ten_va_trung)
-        self._bang_ho_ten = dict(self._doc_ho_ten)
+        with self._cap_khoa:                    # cặp họ tên, tập trùng đổi cùng lúc (xem ho_ten_va_trung)
+            self._bang_trung = None if self._doc_trung is None else set(self._doc_trung)
+            self._bang_ho_ten = dict(self._doc_ho_ten)
         self._bang_tt ={'luc': int(now), 'ban': [b for b, _ in duoc], 'ngoai': len(ds) - len(duoc), 'loi': ''}
 
     def _loc(self, ng):
