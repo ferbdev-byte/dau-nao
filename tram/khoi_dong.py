@@ -6,7 +6,7 @@ Lần đầu chạy, Bàn Việc tự làm hết phần cài đặt:
 2. Đọc cấu hình Syncthing của máy này để biết thư mục làm việc đang đồng bộ về máy chủ, và thư mục Chung\\Claude nếu có.
    Chỉ có một thư mục làm việc thì chọn luôn; có nhiều thì hỏi; không tìm thấy thì mở cửa sổ chọn thư mục.
 3. Từ chối chạy trên máy chủ: thư mục kho của máy chủ chỉ để nhận file, Bàn Việc phải chạy trên máy làm việc.
-4. Hỏi một câu có cho Bàn Việc tự chạy khi bật máy không.
+4. Hỏi một câu có cho Bàn Việc tự chạy khi bật máy không (máy cài bằng tệp cài thì tự chạy luôn, không hỏi).
 Lựa chọn lưu vào tram.json cạnh BanViec.exe; những lần sau chạy thẳng. Muốn cài lại thì xoá tram.json.
 
 Nhiều tác nhân trên một máy: sửa danh sách "tac_nhan" trong tram.json, ví dụ
@@ -34,6 +34,7 @@ import hop_gui
 import lo_drive
 import suc_khoe
 import ngoai
+import syncthing_kem
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
@@ -119,6 +120,8 @@ def st_tep():
         p = os.path.join(e(goc), *(phan + ('config.xml',))) if e(goc) else ''
         if p and p not in ra:
             ra.append(p)
+    if syncthing_kem.cau_hinh_kem() not in ra:     # Syncthing đi kèm của máy cài bằng tệp cài: xét sau cùng, máy cài tay chạy như cũ
+        ra.append(syncthing_kem.cau_hinh_kem())
     return ra
 
 
@@ -131,7 +134,7 @@ def _st_dang_chay():
     if os.name != 'nt':
         return []
     try:
-        out = subprocess.run(['powershell', '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='syncthing.exe'\" | "
+        out = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='syncthing.exe'\" | "
                               "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              timeout=30, creationflags=0x08000000).stdout.decode('utf-8', 'replace')
     except Exception:
@@ -372,9 +375,12 @@ def ma_may_chu():
 
 
 def st_may_nay(duong, body=None, method=None):
-    """Gọi Syncthing đang chạy trên máy này. Khoá lấy từ file cấu hình của chính nó, không in ra đâu."""
+    """Gọi Syncthing đang chạy trên máy này. Khoá lấy từ file cấu hình của chính nó, không in ra đâu.
+    Bản ở một cấu hình không nối được (đã tắt) thì thử cấu hình kế; bản đã trả lời mà báo lỗi (HTTPError) thì ném ngay, không gửi sang bản khác."""
     import ssl
+    import urllib.error
     import urllib.request
+    loi = None
     for tep in st_tep():
         try:
             gui = ET.parse(tep).getroot().find('gui')
@@ -386,10 +392,17 @@ def st_may_nay(duong, body=None, method=None):
                                    headers={'X-API-Key': gui.findtext('apikey') or '', 'Content-Type': 'application/json'},
                                    method=method or ('POST' if body is not None else 'GET'))
         ctx = ssl._create_unverified_context() if goc_url.startswith('https') else None
-        with urllib.request.urlopen(q, timeout=8, context=ctx) as r:
+        try:
+            r = urllib.request.urlopen(q, timeout=8, context=ctx)
+        except urllib.error.HTTPError:
+            raise
+        except OSError as e:          # URLError (không nối được) cũng là OSError
+            loi = e
+            continue
+        with r:
             t = r.read().decode('utf-8')
         return json.loads(t) if t.strip() else None
-    raise OSError('Máy này chưa có Syncthing.')
+    raise loi or OSError('Máy này chưa có Syncthing.')
 
 
 _ST_MA = {}
@@ -561,10 +574,12 @@ def nhan_tu_may_chu():
 
 
 def cai_tu_chay():
+    # gốc cố định nằm trong hồ sơ người dùng (tên có thể có dấu): ghi biến %LOCALAPPDATA% để tệp vẫn thuần ascii, cmd tự mở rộng
+    goc, exe = (r'%LOCALAPPDATA%\BanViec', '%LOCALAPPDATA%\\BanViec\\' + TEN_EXE) if syncthing_kem.la_goc_cai(GOC) else (GOC, os.path.join(GOC, TEN_EXE))
     try:
         os.makedirs(os.path.dirname(KHOI_DONG), exist_ok=True)
         with open(KHOI_DONG, 'w', encoding='ascii', errors='replace') as f:
-            f.write('@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (GOC, os.path.join(GOC, TEN_EXE)))
+            f.write('@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (goc, exe))
         return True
     except OSError:
         return False
@@ -588,19 +603,21 @@ def cai_dat():
             lam, chung = thu_muc_syncthing()
             tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
         else:
-            bao('Không tìm thấy thư mục nào đang đồng bộ bằng Syncthing.\n\nNếu máy đã cài Syncthing, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, cài Syncthing từ syncthing.net rồi bấm đúp BanViec.exe lại.')
+            bao('Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ.\n\nNếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.')
             tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
     if not tm or not os.path.isdir(tm):
         return None
     c = {'thu_muc': tm, 'chung': chung or chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
-    c['tu_chay'] = hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.') and cai_tu_chay()
+    co_dinh = syncthing_kem.la_goc_cai(GOC)      # cài bằng tệp cài: tự chạy khi bật máy, không hỏi
+    c['tu_chay'] = (co_dinh or hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.')) and cai_tu_chay()
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
             json.dump(c, f, ensure_ascii=False, indent=1)
     except OSError:
         pass
-    bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. Bấm đúp BanViec.exe để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
-        tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else ''))
+    bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
+        tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else '',
+        'Bấm đúp lối tắt Bàn Việc trên Desktop' if co_dinh else 'Bấm đúp BanViec.exe'))
     return c
 
 
@@ -656,7 +673,7 @@ def ban_da_cai():
     Chỉ nhận chỗ có tram.json nằm cạnh: đó mới là một Bàn Việc đã cài."""
     toi, ra = os.path.normcase(os.path.normpath(sys.executable)), {}
     try:
-        out = subprocess.run(['powershell', '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='BanViec.exe' OR Name='Tram.exe'\" | "
+        out = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='BanViec.exe' OR Name='Tram.exe'\" | "
                               "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              timeout=30, creationflags=0x08000000).stdout.decode('utf-8', 'replace')
     except Exception:
@@ -668,8 +685,12 @@ def ban_da_cai():
     try:
         with open(KHOI_DONG, encoding='ascii', errors='replace') as f:
             m = re.search(r'start "[^"]*" "([^"]+)"', f.read(2000))
-        if m and os.path.normcase(os.path.normpath(m.group(1))) != toi:
-            ra.setdefault(os.path.normpath(m.group(1)), [])
+        p = m.group(1) if m else ''
+        if p.upper().startswith('%LOCALAPPDATA%\\'):          # chỉ dạng cai_tu_chay ghi cho máy cài bằng tệp cài
+            p = os.environ.get('LOCALAPPDATA', '') + p[len('%LOCALAPPDATA%'):]
+        p = os.path.normpath(p) if p else ''
+        if p and os.path.normcase(p) != toi:
+            ra.setdefault(p, [])
     except OSError:
         pass
     return [(p, pid) for p, pid in ra.items() if os.path.isfile(p) and os.path.isfile(os.path.join(os.path.dirname(p), 'tram.json'))]
@@ -688,7 +709,7 @@ def tiep_quan(nen=False):
         dich, pid_ds = ds[0]
         if _bam(dich) != _bam_toi():
             for pid in pid_ds:
-                subprocess.run(['taskkill', '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
+                subprocess.run([os.path.join(lo_drive.thu_muc_he_thong(), 'taskkill.exe'), '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
             for _ in range(40):                 # bản cũ vừa dừng, Windows nhả file chậm vài giây
                 try:
                     shutil.copyfile(sys.executable, dich + '.moi')
@@ -746,7 +767,7 @@ def cap_nhat(p, nen=True):
         # BanViec.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
         moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
         moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-        subprocess.Popen(['cmd', '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Bàn Việc
+        subprocess.Popen([os.path.join(lo_drive.thu_muc_he_thong(), 'cmd.exe'), '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Bàn Việc
     except OSError as e:
         print('Không cập nhật được Bàn Việc: %s' % e)
         return False
@@ -807,17 +828,22 @@ class _SoGhi:
             d, self.dong = self.dong.split('\n', 1)
             if d.strip():
                 giao_dien.ghi('tram', d)
-                try:
-                    p = os.path.join(GOC, 'tram.log')
-                    if os.path.exists(p) and os.path.getsize(p) > 1024 * 1024:
-                        os.replace(p, p + '.cu')
-                    with open(p, 'a', encoding='utf-8') as f:
-                        f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d))
-                except OSError:
-                    pass
+                ghi_tram_log(d)
         return len(str(t))
 
     def flush(self):
+        pass
+
+
+def ghi_tram_log(d):
+    """Một dòng vào tram.log cạnh BanViec.exe, không lên nhật ký trên giao diện (mã máy, chữ cho người gỡ lỗi)."""
+    try:
+        p = os.path.join(GOC, 'tram.log')
+        if os.path.exists(p) and os.path.getsize(p) > 1024 * 1024:
+            os.replace(p, p + '.cu')
+        with open(p, 'a', encoding='utf-8') as f:
+            f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d))
+    except OSError:
         pass
 
 
@@ -873,6 +899,14 @@ def main():
             if not nen:
                 giao_dien.mo_cua_so(cong)
             return 0
+    try:                                # máy cài bằng tệp cài: bật Syncthing đi kèm nếu nó chưa chạy (lần bật máy, hay mở lại Bàn Việc)
+        kq = syncthing_kem.bat_neu_can()
+    except Exception as e:
+        kq = 'loi-' + type(e).__name__
+    if kq != 'chua-cai':
+        ghi_tram_log('dong-bo-kem: %s' % kq)
+    if kq not in ('chua-cai', 'may-chu', 'co-ban-khac', 'dang-chay', 'da-bat'):
+        print('Chưa bật được đường đồng bộ của máy này. Bàn Việc thử lại ở lần mở sau; vẫn vậy thì báo người điều hành.')
     c = doc_cau_hinh()
     vua_cai = not c
     c = c or cai_dat()

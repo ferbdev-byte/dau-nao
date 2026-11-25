@@ -764,17 +764,19 @@ class CapNhatMotLanBam(unittest.TestCase):
             @staticmethod
             def run(l, **k):
                 lenh.append(l)
-                ra = ('4321|%s\r\n4322|%s\r\n999|%s\r\n77|C:\\khac\\BanViec.exe\r\n' % (cai, cai, tai)) if l[0] == 'powershell' else ''
+                ra = ('4321|%s\r\n4322|%s\r\n999|%s\r\n77|C:\\khac\\BanViec.exe\r\n' % (cai, cai, tai)) if os.path.isabs(l[0]) and os.path.basename(l[0]).lower() == 'powershell.exe' else ''
                 return types.SimpleNamespace(stdout=ra.encode('utf-8'), returncode=0)
 
             @staticmethod
             def Popen(l, **k):
                 mo.append((l, k.get('cwd')))
         kd.subprocess, kd.sys = GiaLap, types.SimpleNamespace(frozen=True, executable=tai)
+        self.addCleanup(setattr, kd.lo_drive, 'thu_muc_he_thong', kd.lo_drive.thu_muc_he_thong)
+        kd.lo_drive.thu_muc_he_thong = lambda: os.path.join(self.goc, 'System32')     # thư mục hệ thống giả: bài chạy được cả trên CI Ubuntu
         kd.CAU_HINH, kd.KHOI_DONG = os.path.join(os.path.dirname(tai), 'tram.json'), os.path.join(self.goc, 'khong-co.cmd')
         self.assertEqual(kd.ban_da_cai(), [(cai, [4321, 4322])])                  # chính nó và chỗ không có tram.json không tính
         self.assertTrue(kd.tiep_quan())
-        self.assertEqual([l for l in lenh if l[0] == 'taskkill'], [['taskkill', '/F', '/PID', '4321'], ['taskkill', '/F', '/PID', '4322']])
+        self.assertEqual([l[1:] for l in lenh if os.path.isabs(l[0]) and os.path.basename(l[0]).lower() == 'taskkill.exe'], [['/F', '/PID', '4321'], ['/F', '/PID', '4322']])
         with open(cai, 'rb') as f:
             self.assertEqual(f.read(), b'ban moi vua tai ve')                     # bản đã cài nay là bản vừa tải
         self.assertEqual((mo, sorted(os.listdir(os.path.dirname(cai)))), ([([cai], os.path.dirname(cai))], ['BanViec.exe', 'tram.json']))
@@ -782,7 +784,7 @@ class CapNhatMotLanBam(unittest.TestCase):
         mo.clear()
         kd._TOI.clear()
         self.assertTrue(kd.tiep_quan(nen=True))                                   # bấm lần nữa: bản đã cài giống hệt rồi, không dừng ai, chỉ gọi nó lên
-        self.assertEqual(([l for l in lenh if l[0] == 'taskkill'], mo), ([], [([cai, '--nen'], os.path.dirname(cai))]))
+        self.assertEqual(([l for l in lenh if os.path.isabs(l[0]) and os.path.basename(l[0]).lower() == 'taskkill.exe'], mo), ([], [([cai, '--nen'], os.path.dirname(cai))]))
         viet(kd.CAU_HINH, '{}')                                                   # chính nó là bản đã cài (có tram.json nằm cạnh): chạy bình thường
         self.assertFalse(kd.tiep_quan())
         os.remove(kd.CAU_HINH)
