@@ -147,6 +147,12 @@ Kiểm thử tự động (`tests/test_sao_luu_that.py`, rclone thật, trên Li
 - `python van-phong\test_server.py test_sao_luu_that`: 9 bài đạt, không bài nào bỏ qua. `python van-phong\test_server.py TriThuc.test_dien_tap_chay_tron`: đạt, không bị bỏ qua.
 - Cả bộ `python van-phong\test_server.py` trên cùng commit: 1145 bài, đạt (4 bỏ qua: bài chỉ chạy ngoài Windows, cần symlink hay đường dẫn phân biệt hoa thường); `van-phong\server.log` của bản mã không bị bộ kiểm ghi vào.
 
+**Diễn tập lại sau khi sửa cách tìm rclone** (spec 022: `find_rclone` trong `van-phong/thienkhu/may_chu/sao_luu.py` tìm thêm trên PATH sau ba chỗ cũ; phòng Sao Lưu dùng hàm này), ngày 26/11/2026 từ 01:34 tới 01:36 trên máy host (Windows, rclone 1.76.0 cài bằng winget, Syncthing 2.1.7, PyInstaller 6.22.3), mã nhánh `de-xuat/b10-cua-gia-lap-drive` commit `102a879`, dữ liệu mẫu, thư mục tạm mới, không trỏ vào kho thật, Drive thật hay khoá thật:
+
+- `python cong-cu\dien-tap-phuc-hoi.py --thu-muc <thư mục mới dưới %TEMP%> --nguon <worktree nhánh> --nhanh de-xuat/b10-cua-gia-lap-drive`: **38/38 bước đạt**, 119 giây. Máy mới chỉ có Drive khôi phục bằng khoá, 60 tệp khớp, 0 lệch; chép tiếp vào đúng thư mục mã hoá cũ; bản cũ trước sự cố mở được, đúng SHA-256; bước 9 dựng lại Bàn Việc bản 67 và tệp cài cho máy mới; dựng từ ổ ngoài thì Bàn Việc đăng nhập bằng mật khẩu cũ.
+- Đường dẫn rclone máy chủ tìm thấy trên máy host không đổi so với trước bản sửa (cùng bản winget trong `%LOCALAPPDATA%\Microsoft\WinGet\Packages`): đo bằng cách chạy riêng hàm `find_rclone` của hai bản, không nạp máy chủ.
+- Cả bộ `python van-phong\test_server.py` trên cùng commit, chạy như lượt tự cập nhật (`THIENKHU_AUTO_UPDATE=0`, `KIEM_GIAO_DIEN=0`, đầu ra vào tệp): 1198 bài, đạt, 167 giây; 24 bài bỏ qua, đúng 24 bài bỏ qua khi chạy cùng cách trên bản trước khi sửa (kiểm giao diện, bài rclone thật, bài chỉ chạy ngoài Windows hay cần symlink).
+
 Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive: lượt đầu, Thử khôi phục (kiểm toàn bộ bằng cryptcheck), và `khoa-sao-luu.py kiem` từ một máy khác.
 
 ## Khoảng trống còn lại
