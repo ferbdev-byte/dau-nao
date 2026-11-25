@@ -32,7 +32,7 @@ VAN_DE = {   # mã vấn đề Bàn Việc tự kể (tram/suc_khoe.py) -> (lờ
                             'Nhờ người đó thêm lối tắt thư mục bàn, hay kiểm Drive for desktop đăng nhập đúng Gmail công ty cấp.'),
     'drive-loi-tat-lap': ('thư mục bàn trên Drive có lối tắt đặt nhầm bên trong, máy đó mở thư mục bị lặp vòng',
                           'Mở thư mục bàn trên Drive bằng tài khoản mẹ, xem ngay trong thư mục bàn và ba ngăn, tìm mục mang tên bàn. '
-                          'Là lối tắt thì Chuyển vào thùng rác (chỉ lối tắt, không phải thư mục). '
+                          'Lối tắt có biểu tượng kèm mũi tên nhỏ ở góc: chỉ Chuyển vào thùng rác lối tắt đó, không xoá thư mục thật. '
                           'Là tệp hay thư mục thật thì nhờ người đó đổi tên, không xoá.'),
 }
 IM_LANG = 30 * 60      # Bàn Việc ở một bàn không kể gì quá chừng này giây trong giờ làm: có thể đã bị tắt
