@@ -789,12 +789,13 @@ class TuPhatHanhVong(_Vong, unittest.TestCase):
         self.assertEqual(self.de_y()['tu-phat-hanh-goi-hong']['muc'], mien.THAP)
 
     def test_canh_bao_phat_hanh_con_qua_luot_sau_va_het_khi_khop_lai(self):
-        self.ma(16, lambda: self.dat_phieu(64))                                # goi-hong, rồi lượt kế ra khong-can
-        self.luot()
-        self.assertEqual(self.tt()['luot']['kq'], 'khong-can')
+        self.ma(16, lambda: self.dat_phieu(64))                                # goi-hong
         self.assertIn('tu-phat-hanh-goi-hong', self.de_y())
         self.ph.nap()                                                          # còn cả sau khi máy chủ khởi động lại
         self.assertIn('tu-phat-hanh-goi-hong', self.de_y())
+        self.luot()                                                            # khung _Vong: tệp cài khớp phiếu, nên goi-hong hết (B19 S3)
+        self.assertEqual(self.tt()['luot']['kq'], 'khong-can')
+        self.assertNotIn('tu-phat-hanh-goi-hong', self.de_y())
         viet(self.tram_py, 'PHIEN_BAN = 65\n')
         self.ma(15, lambda: os.remove(os.path.join(self.d, 'phien-ban.json')))  # phat-do, rồi lượt kế ra chua-co-ban
         self.luot()

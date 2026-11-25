@@ -326,12 +326,16 @@ def tu_phat_hanh(u):
     chi_tep_cai = (kq == 'khong-can' and ma == dang and ph is not None
                    and TPH['phat'].get('kq') not in ('phat-do', 'bam-lech', 'nguon-lech', 'tep-cai-cham-ban')
                    and _tep_cai_lech(ph) and _bam_khop(ph) is True)
+    if (kq == 'khong-can' and not chi_tep_cai and ph is not None and ma == dang and TPH['phat'].get('kq') == 'goi-hong'
+            and TPH['phat'].get('ma') == ma and not _tep_cai_lech(ph)):
+        TPH['phat'] = dict(TPH['phat'], kq='da-phat-hanh', luc=time.time())   # S3: tệp cài đã khớp phiếu bằng đường khác, mục goi-hong hết
     if kq != 'di-tiep' and not chi_tep_cai:
         return _ket_thuc(kq, commit, ma, dang)
     cu = TPH['luot']
     # Nhánh tệp cài tính cả lượt đạt: đạt rồi lại lệch (tệp bị cách ly, sổ hỏng) thì một commit cũng chỉ dựng tối đa 3 lần (N1).
     dem = mien.TPH_HONG_DA_CHAY + (('tep-cai-dat',) if chi_tep_cai else ())
-    cung = cu.get('commit') == commit and cu.get('ma') == ma and cu.get('kq') in dem
+    # S1: nhánh chỉ đếm lượt của chính nó (luôn ghi dang == ma), không đếm lượt phát hành thường đã hỏng của cùng bản (dang < ma).
+    cung = cu.get('commit') == commit and cu.get('ma') == ma and cu.get('kq') in dem and (not chi_tep_cai or cu.get('dang') == ma)
     if cung and cu.get('lan', 0) >= mien.TPH_LAN_TOI_DA:
         if cu.get('kq') == 'tep-cai-dat':   # hết lượt sau những lần đạt mà vẫn lệch lại: thôi và báo một lần
             return _ket_thuc('tep-cai-hong', commit, ma, dang, cu['lan'],

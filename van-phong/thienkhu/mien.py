@@ -626,7 +626,11 @@ def tu_phat_hanh_can_de_y(tt):
         them(VUA, kq, 'Bàn Việc %s %s: %s.' % (_tph_dau(luot), 'chưa làm lại được tệp cài cho máy mới' if lam_tep_cai else 'chưa tự phát hành được',
                                                ly_do), goi_y)
     phat_kq = phat.get('kq') if isinstance(phat, dict) else None
-    if isinstance(luot, dict) and luot.get('kq') == 'tep-cai-hong' and phat_kq != 'goi-hong':     # goi-hong đã nói việc này
+    # S2: đã có bản mới hơn bản của goi-hong đang phát hành (phát hành tay) thì mục goi-hong đã cũ; tep-cai-hong chỉ ẩn khi cùng bản.
+    goi_hong_cu = (phat_kq == 'goi-hong' and isinstance(luot, dict) and type(luot.get('dang')) is int and type(phat.get('ma')) is int
+                   and luot['dang'] > phat['ma'])
+    if (isinstance(luot, dict) and luot.get('kq') == 'tep-cai-hong'
+            and not (phat_kq == 'goi-hong' and luot.get('ma') == phat.get('ma'))):     # goi-hong cùng bản đã nói việc này
         chu, ly = _tph_tep_cai(luot.get('buoc'))
         them(THAP, 'tep-cai-hong', 'Bàn Việc %s đã phát hành, nhưng tệp cài cho máy mới chưa làm lại được%s.' % (_tph_dau(luot), (' (%s)' % ly) if ly else ''),
              _tph_goi_y_tep_cai(chu, luot.get('lan')))
@@ -646,10 +650,12 @@ def tu_phat_hanh_can_de_y(tt):
                  'Máy nhân sự sẽ nhận bản này vì mã băm khớp phiếu. Nếu không chắc bản đó đúng: đưa mã trên máy chủ về đúng main sạch, gỡ tệp '
                  'phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang phát hành nên lệnh phát hành '
                  'lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
-        elif kq == 'goi-hong':
-            # Các lượt làm lại sau đó (tep-cai-hong của cùng bản) chỉ nói qua mục này: lấy trạng thái, lý do, số lượt của lượt mới nhất (P1).
-            moi = isinstance(luot, dict) and luot.get('kq') == 'tep-cai-hong' and luot.get('ma') == phat.get('ma')
-            chu, ly = _tph_tep_cai((luot if moi else phat).get('buoc'))
+        elif kq == 'goi-hong' and not goi_hong_cu:
+            # Các lượt làm lại sau đó của cùng bản (tep-cai-hong, hay kiem-hong ở ca mồi của nhánh: ma == dang) chỉ nói qua mục này:
+            # lấy số lượt của lượt mới nhất (P1, S3), trạng thái và lý do khi đó là tep-cai-hong.
+            moi = (isinstance(luot, dict) and luot.get('kq') in ('tep-cai-hong', 'kiem-hong')
+                   and luot.get('ma') == luot.get('dang') == phat.get('ma'))
+            chu, ly = _tph_tep_cai((luot if moi and luot.get('kq') == 'tep-cai-hong' else phat).get('buoc'))
             them(THAP, kq, 'Đã phát hành Bàn Việc %s cho các máy đang dùng, nhưng tệp cài cho máy mới chưa làm lại được%s.'
                  % (dau, (' (%s)' % ly) if ly else ''), _tph_goi_y_tep_cai(chu, luot.get('lan') if moi else 0))
         elif kq == 'tep-cai-cham-ban':
