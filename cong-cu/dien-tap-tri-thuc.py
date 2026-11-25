@@ -160,6 +160,8 @@ def may_chu_dien_tap(R, kho):
     spec = importlib.util.spec_from_file_location('server_dien_tap', os.path.join(GOC, 'van-phong', 'server.py'))
     srv = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(srv)
+    from thienkhu.may_chu import nen
+    nen.LOG = os.path.join(R, 'server.log')   # lỗi của máy chủ diễn tập nằm trong thư mục diễn tập, không vào van-phong/server.log
     httpd = srv.S(('127.0.0.1', cong), srv.H)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return srv, httpd, 'http://127.0.0.1:%d' % cong
