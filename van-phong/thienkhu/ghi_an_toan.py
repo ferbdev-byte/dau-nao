@@ -1,0 +1,366 @@
+# -*- coding: utf-8 -*-
+"""Bộ chuyển ghi an toàn của máy chủ: mọi lần ghi tệp đi qua đây để một lần mất điện giữa chừng không để lại tệp dở mang tên thật.
+
+Cách làm: ghi tệp tạm, flush, fsync, (tệp quan trọng: làm bản dự phòng .bak từ bản cũ đọc được), rồi thay đích một bước bằng os.replace.
+Tệp tạm của đích trong kho nằm ở <kho>/_DAU-NAO/.dang-ghi (ngoài vùng sao lưu chép, ngoài git); đích ngoài kho (bí mật, khu cách ly)
+hay khác ổ thì tạm cạnh đích. Đọc tệp quan trọng qua doc_json / doc_chu: bản chính hỏng thì giữ một bản chép .hong-<giờ> và lấy .bak.
+
+Chỉ thư viện chuẩn. Bàn Việc có bản riêng (tram/ghi_an_toan.py), không dùng chung mã. Hợp đồng: specs 023, contracts/ghi-an-toan.md.
+"""
+import datetime
+import glob
+import hashlib
+import itertools
+import json
+import os
+import re
+import shutil
+import threading
+import time
+
+MAU_TAM = re.compile(r'^.+\.\d+\.\d+\.dang-ghi\.tmp$')   # mẫu duy nhất bước dọn của máy chủ dùng để nhận tệp tạm
+BAK_TOI_DA = 20 * 1024 * 1024                            # bản cũ lớn hơn thì không làm .bak lần đó (báo một lần)
+THU_THAY = 5                                             # Windows từ chối thay (tệp đang bị mở): thử lại, cách 0,1 giây
+
+_dem = itertools.count(1)
+_khoa_dem = threading.Lock()
+_CHO = {'kho': None, 'thu_muc': None}
+_BAO = {'ham': None}
+_da_bao = set()
+_khoa_bao = threading.Lock()
+
+
+# ---------- chỗ đặt tệp tạm và nơi nhận báo ----------
+def dat_cho_tam(kho, thu_muc):
+    """Gọi một lần ngay sau khi máy chủ giữ được cổng: từ đó đích trong kho (cùng ổ) có tạm trong thu_muc."""
+    os.makedirs(thu_muc, exist_ok=True)
+    _CHO['kho'] = os.path.normcase(os.path.abspath(kho))
+    _CHO['thu_muc'] = os.path.abspath(thu_muc)
+
+
+def dat_bao(ham):
+    """ham(su_kien: dict) nhận báo của doc_json/doc_chu và lỗi một lần. None: im lặng."""
+    _BAO['ham'] = ham
+
+
+def _bao(su_kien, mot_lan=None):
+    if mot_lan is not None:
+        with _khoa_bao:
+            if mot_lan in _da_bao:
+                return
+            _da_bao.add(mot_lan)
+    ham = _BAO['ham']
+    if ham:
+        try:
+            ham(su_kien)
+        except Exception:
+            pass   # nơi nhận báo hỏng không được làm hỏng lần ghi hay lần đọc
+
+
+def _trong_kho(p):
+    kho = _CHO['kho']
+    if not kho:
+        return False
+    a = os.path.normcase(os.path.abspath(p))
+    return a == kho or a.startswith(kho.rstrip('\\/') + os.sep)
+
+
+def _o_dia(p):
+    """Mã ổ của thư mục gần nhất đang có trên đường dẫn p."""
+    d = os.path.abspath(p)
+    while not os.path.exists(d):
+        cha = os.path.dirname(d)
+        if cha == d:
+            break
+        d = cha
+    try:
+        return os.stat(d).st_dev
+    except OSError:
+        return None
+
+
+def ten_tam(dich, thu_muc=False):
+    """Định nghĩa duy nhất của tên và chỗ tệp (hay thư mục, thu_muc=True) tạm cho đích: <tên>.<pid>.<n>.dang-ghi.tmp, chưa có trên đĩa."""
+    with _khoa_dem:
+        n = next(_dem)
+    ten = '%s.%d.%d.dang-ghi.tmp' % (os.path.basename(os.path.abspath(dich)), os.getpid(), n)
+    cho = _CHO['thu_muc']
+    if cho and _trong_kho(dich):
+        if _o_dia(cho) == _o_dia(os.path.dirname(os.path.abspath(dich))):
+            os.makedirs(cho, exist_ok=True)
+            return os.path.join(cho, ten)
+        _bao({'loai': 'khac_o', 'tep': os.path.basename(dich)}, mot_lan=('khac_o', os.path.dirname(os.path.abspath(dich))))
+    return os.path.join(os.path.dirname(os.path.abspath(dich)), ten)
+
+
+# ---------- phần đĩa dùng chung ----------
+def _xoa(p):
+    try:
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p, ignore_errors=True)
+        else:
+            os.remove(p)
+    except OSError:
+        pass
+
+
+def _dong_bo_tep(p):
+    with open(p, 'r+b') as f:       # Windows: FlushFileBuffers cần quyền ghi
+        os.fsync(f.fileno())
+
+
+def _dong_bo(p):
+    if os.path.isdir(p):
+        for goc, _, tep in os.walk(p):
+            for t in tep:
+                _dong_bo_tep(os.path.join(goc, t))
+    else:
+        _dong_bo_tep(p)
+
+
+def _thay(tam, dich):
+    """os.replace có thử lại; hỏng hẳn thì xoá tạm rồi ném lỗi cho người gọi."""
+    for i in range(THU_THAY):
+        try:
+            os.replace(tam, dich)
+            return
+        except PermissionError:
+            if i == THU_THAY - 1:
+                _xoa(tam)
+                raise
+            time.sleep(0.1)
+        except OSError:
+            _xoa(tam)
+            raise
+
+
+def _ghi_tam(dich, du_lieu, ma_hoa, xuong_dong):
+    """Ghi du_lieu vào một tệp tạm mới của dich, flush, fsync; trả đường dẫn tạm. Chữ ghi qua open() để byte giống hệt cách ghi cũ."""
+    tam = ten_tam(dich)
+    try:
+        if isinstance(du_lieu, (bytes, bytearray)):
+            f = open(tam, 'wb')
+        else:
+            if not ma_hoa:
+                raise ValueError('ghi chữ phải nêu ma_hoa')
+            f = open(tam, 'w', encoding=ma_hoa, newline=xuong_dong)
+        with f:
+            f.write(du_lieu)
+            f.flush()
+            os.fsync(f.fileno())
+    except BaseException:
+        _xoa(tam)
+        raise
+    return tam
+
+
+def _doc_byte(p):
+    with open(p, 'rb') as f:
+        return f.read()
+
+
+def _hieu_json(b, kiem=None):
+    """(True, obj) khi b là JSON đọc được (và qua kiem); tệp rỗng 0 byte là hỏng."""
+    if not b:
+        return False, None
+    try:
+        obj = json.loads(b)
+    except ValueError:
+        return False, None
+    if kiem is not None:
+        try:
+            if not kiem(obj):
+                return False, None
+        except Exception:
+            return False, None
+    return True, obj
+
+
+def _hieu_chu(b, ma_hoa):
+    """(True, chữ) khi b giải mã chặt được; xuống dòng đổi như open() đọc chữ. Rỗng 0 byte là hỏng."""
+    if not b:
+        return False, None
+    try:
+        s = b.decode(ma_hoa)
+    except (UnicodeDecodeError, LookupError):
+        return False, None
+    return True, s.replace('\r\n', '\n').replace('\r', '\n')
+
+
+def _lam_bak(p, hieu):
+    """Chép bản chính đọc được (≤ 20 MB) sang p.bak, qua tạm + fsync + thay. Bản chính hỏng hay không có thì giữ .bak cũ."""
+    try:
+        if os.path.getsize(p) > BAK_TOI_DA:
+            _bao({'loai': 'bak_lon', 'tep': os.path.basename(p)}, mot_lan=('bak_lon', os.path.normcase(os.path.abspath(p))))
+            return
+        b = _doc_byte(p)
+    except OSError:
+        return
+    if not hieu(b)[0]:
+        return
+    _thay(_ghi_tam(p + '.bak', b, None, None), p + '.bak')
+
+
+# ---------- ghi ----------
+def thay_tam(tam, dich, khong_de=False):
+    """Đồng bộ đĩa tệp (thư mục: từng tệp trong đó) tạm do người gọi tạo, rồi thay đích một bước. khong_de: đích đã có thì FileExistsError."""
+    try:
+        _dong_bo(tam)
+    except BaseException:
+        _xoa(tam)
+        raise
+    if not khong_de:
+        _thay(tam, dich)
+        return
+    try:
+        if os.name == 'nt':
+            os.rename(tam, dich)          # Windows: rename không đè
+        elif os.path.isdir(tam):
+            if os.path.lexists(dich):
+                raise FileExistsError(dich)
+            os.rename(tam, dich)
+        else:
+            os.link(tam, dich)            # hệ khác: link không đè, rồi bỏ tên tạm
+            os.remove(tam)
+    except BaseException:
+        _xoa(tam)
+        raise
+
+
+def ghi_de(p, du_lieu, bak=False, ma_hoa=None, xuong_dong=None, _hieu=None):
+    """p luôn là bản cũ nguyên vẹn hoặc bản mới nguyên vẹn. bak=True (chỉ tệp hạng Q): bản cũ đọc được thì thành p.bak."""
+    tam = _ghi_tam(p, du_lieu, ma_hoa, xuong_dong)
+    if bak:
+        if _hieu is None:
+            _hieu = (lambda b: (bool(b), b)) if isinstance(du_lieu, (bytes, bytearray)) else (lambda b: _hieu_chu(b, ma_hoa))
+        try:
+            _lam_bak(p, _hieu)
+        except BaseException:
+            _xoa(tam)
+            raise
+    _thay(tam, p)
+
+
+def ghi_json(p, obj, bak=False, ma_hoa=None, xuong_dong=None, **dump_kw):
+    """Như ghi_de với json.dumps(obj, **dump_kw); dump_kw giữ ensure_ascii, indent... như chỗ gọi cũ."""
+    ghi_de(p, json.dumps(obj, **dump_kw), bak=bak, ma_hoa=ma_hoa, xuong_dong=xuong_dong, _hieu=_hieu_json)
+
+
+def tao_moi(p, du_lieu, ma_hoa=None, xuong_dong=None):
+    """p hoặc chưa có, hoặc đầy đủ; không bao giờ đè (FileExistsError như mở 'x')."""
+    if os.path.lexists(p):
+        raise FileExistsError(p)
+    thay_tam(_ghi_tam(p, du_lieu, ma_hoa, xuong_dong), p, khong_de=True)
+
+
+def noi_dong(p, dong, dong_bo=True, ma_hoa=None, xuong_dong=None):
+    """Nối một bản ghi; thiếu '\\n' cuối thì thêm; byte cuối tệp không phải '\\n' (dòng dở) thì xuống dòng trước. Một lần write.
+    xuong_dong như newline= của open() ở chỗ cũ, để byte không đổi."""
+    if isinstance(dong, (bytes, bytearray)):
+        nl = b'\n'
+    else:
+        if not ma_hoa:
+            raise ValueError('ghi chữ phải nêu ma_hoa')
+        nl = '\n'
+    if not dong.endswith(nl):
+        dong += nl
+    try:
+        with open(p, 'rb') as f:
+            f.seek(0, 2)
+            if f.tell():
+                f.seek(-1, 2)
+                if f.read(1) != b'\n':
+                    dong = nl + dong
+    except FileNotFoundError:
+        pass
+    f = open(p, 'ab') if nl == b'\n' else open(p, 'a', encoding=ma_hoa, newline=xuong_dong)
+    with f:
+        f.write(dong)
+        f.flush()
+        if dong_bo:
+            os.fsync(f.fileno())
+
+
+def chep(nguon, dich, giu_gio=False):
+    """dich cũ nguyên vẹn hoặc bản chép đầy đủ. giu_gio: chép cả giờ sửa như shutil.copy2."""
+    tam = ten_tam(dich)
+    try:
+        shutil.copyfile(nguon, tam)
+        if giu_gio:
+            shutil.copystat(nguon, tam)
+    except BaseException:
+        _xoa(tam)
+        raise
+    thay_tam(tam, dich)
+
+
+# ---------- đọc ----------
+def doc_dong(p, toi_da_byte=None):
+    """Các dòng của tệp nhật ký; không bao giờ ném UnicodeDecodeError (dòng cắt giữa chữ có dấu vẫn đọc được). Không có tệp: []."""
+    try:
+        with open(p, 'rb') as f:
+            if toi_da_byte:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - toi_da_byte))
+            b = f.read()
+    except FileNotFoundError:
+        return []
+    return b.decode('utf-8', 'replace').splitlines()
+
+
+def _giu_hong(p, b):
+    """Bước a: chép bản hỏng sang p.hong-<giờ> nếu chưa có bản cùng cỡ, cùng mã băm. True khi vừa chép một bản mới."""
+    bam = hashlib.sha256(b).hexdigest()
+    for cu in glob.glob(glob.escape(p) + '.hong-*'):
+        if MAU_TAM.match(os.path.basename(cu)):
+            continue
+        try:
+            if os.path.getsize(cu) == len(b) and hashlib.sha256(_doc_byte(cu)).hexdigest() == bam:
+                return False
+        except OSError:
+            continue
+    goc = p + '.hong-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    ten, i = goc, 1
+    while os.path.lexists(ten):
+        i += 1
+        ten = '%s-%d' % (goc, i)
+    thay_tam(_ghi_tam(ten, b, None, None), ten, khong_de=True)
+    return True
+
+
+def _doc_q(p, mac_dinh, hieu):
+    try:
+        b = _doc_byte(p)
+    except FileNotFoundError:
+        return mac_dinh, 'mac_dinh'      # bản chính không có: không lấy .bak
+    ok, gt = hieu(b)
+    if ok:
+        return gt, 'chinh'
+    moi = _giu_hong(p, b)
+    bak = p + '.bak'
+    try:
+        bb = _doc_byte(bak)
+        bak_luc = os.path.getmtime(bak)
+    except OSError:
+        bb = None
+    if bb is not None:
+        ok, gt = hieu(bb)
+        if ok:
+            ghi_de(p, bb)                    # bước b: luôn thay bản chính bằng .bak, không làm .bak
+            _bao({'loai': 'lay_bak', 'tep': p, 'bak_luc': bak_luc})
+            return gt, 'bak'
+    if moi:
+        _bao({'loai': 'chua_lay_lai', 'tep': p})
+    return mac_dinh, 'hong'
+
+
+def doc_json(p, mac_dinh=None, kiem=None):
+    """(giá trị, nguồn) với nguồn ∈ chinh, bak, mac_dinh, hong. Bảng chuyển trạng thái: data-model.md §2."""
+    return _doc_q(p, mac_dinh, lambda b: _hieu_json(b, kiem))
+
+
+def doc_chu(p, mac_dinh=None, ma_hoa=None):
+    """Như doc_json cho tệp quan trọng dạng chữ; giải mã chặt, rỗng là hỏng."""
+    if not ma_hoa:
+        raise ValueError('đọc chữ phải nêu ma_hoa')
+    return _doc_q(p, mac_dinh, lambda b: _hieu_chu(b, ma_hoa))
