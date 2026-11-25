@@ -356,7 +356,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         with open(os.path.join(self.nk, 'phuc-hoi.json'), encoding='utf-8') as f:
             kq = json.load(f)
         self.assertEqual(set(kq), {'v', 'luc', 'truoc', 'windows', 'nhip_cuoi', 'giay', 'giay_san_sang', 'dang', 'tam_don', 'lay_bak', 'chua_lay_lai',
-                                   'nap_loi', 'loi', 'luc_bao'})
+                                   'nap_loi', 'loi', 'luc_bao', 'cho_tam'})
         self.assertIsNone(kq['luc_bao'])                                                                # chưa có báo lúc đang chạy
         self.assertEqual((kq['truoc'], kq['tam_don'], kq['chua_lay_lai'], kq['nap_loi'], kq['dang']), ('khong-sach', 3, ['bao-thieu.json'], [], False))
         self.assertEqual([x['tep'] for x in kq['lay_bak']], ['lich.json'])
@@ -429,6 +429,31 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertNotIn('nguyên vẹn', c)
         (w,) = mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time())
         self.assertEqual(w['muc'], mien.CAO)
+
+    def test_khong_tao_duoc_dang_ghi_thi_bao_va_khong_chup_trong_nhat_ky(self):
+        """Codex gói 1 mục 3 (T017), gói 2 mục 9: không tạo được .dang-ghi (một tệp chiếm tên): máy chủ vẫn lên, báo rõ (phuc-hoi.json
+        cho_tam=false, tin, mục Cần để ý mức cao); bản chụp sổ mục lục chưa lọc không bao giờ dựng cạnh đích trong Nhat-ky: bỏ lượt chụp,
+        không có tệp tạm nào trong Nhat-ky, bản chụp cũ (đã lọc) giữ nguyên byte."""
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        self.dat(self.tam, b'tep chiem ten .dang-ghi')                                         # .dang-ghi là một tệp: không tạo được thư mục
+        db = os.path.join(self.nk, 'muc-luc.db')
+        c = tai_lieu.mo(db)
+        c.close()
+        anh = self.dat(tai_lieu.anh_cua(db), b'ban chup cu da loc')
+        ph, t0 = mc.phuc_hoi, time.monotonic()
+        ph.bat_dau(t0 - 0.02, kho=self.d)
+        ph.khoi_dong()
+        self.assertTrue(ph.xong_khoi_dong(t0))
+        self.assertIs(mc.phuc_hoi.KQ['cho_tam'], False)
+        self.assertEqual(len(self.tin), 1)
+        (w,) = mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time())
+        self.assertEqual(w['muc'], mien.CAO)
+        self.assertIn('.dang-ghi', w['text'])
+        truoc = sorted(os.listdir(self.nk))
+        self.assertRaises(OSError, tai_lieu.chup, db, chi_cho_rieng=True)
+        self.assertEqual(sorted(os.listdir(self.nk)), truoc)
+        with open(anh, 'rb') as f:
+            self.assertEqual(f.read(), b'ban chup cu da loc')
 
     def test_khau_liet_ke_tinh_vao_han(self):
         """Codex gói 1 mục 11 (T022): khâu liệt kê tệp tạm cũng nằm trong hạn dọn: hết hạn thì khoi_dong trả về mà chưa duyệt hết .dang-ghi,

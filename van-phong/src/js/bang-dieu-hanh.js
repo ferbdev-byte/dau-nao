@@ -83,7 +83,7 @@ function phThe(m){const p=LIVE.phuc_hoi;if(!p||typeof p!=='object'||Array.isArra
   if(!moi(p.luc)){if(!moi(p.luc_bao)||!(co(p.chua_lay_lai)||co(p.lay_bak)))return m;   /* máy chủ đã chạy quá 24 giờ: chỉ báo phần lúc đang chạy */
     m.s+=' Lúc đang chạy: '+(co(p.chua_lay_lai)?'còn sổ chưa lấy lại được, xem mục Cần để ý.':'đã lấy bản dự phòng cho sổ hỏng.');
     if(co(p.chua_lay_lai)&&m.c==='ok')m.c='warn';return m}
-  const chua=co(p.chua_lay_lai)||co(p.nap_loi);
+  const chua=co(p.chua_lay_lai)||co(p.nap_loi)||p.cho_tam===false;   /* cho_tam false: không tạo được .dang-ghi */
   if(p.truoc!=='khong-sach'&&!chua&&!co(p.lay_bak))return m;
   const luc=typeof p.nhip_cuoi==='number'?' lúc '+new Date(p.nhip_cuoi*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
   m.s+=' Lần khởi động gần nhất: '+(p.truoc==='khong-sach'?'tắt không sạch'+luc+', ':'')+(chua?'còn phần chưa lấy lại được, xem mục Cần để ý.':p.dang?'đang dọn tệp tạm.':'đã tự phục hồi.');

@@ -253,13 +253,15 @@ def _go_khoi_anh(c, bo):
     return len(go)
 
 
-def chup(db, bo=None):
+def chup(db, bo=None, chi_cho_rieng=False):
     """Chụp sổ mục lục thành một bản nhất quán (SQLite backup API, kể cả khi đang có lượt ghi), ghi đè bản chụp cũ một cách nguyên tử.
     bo(đường dẫn, khu) → True: tài liệu không được có trong bản chụp (sao lưu không chép chính tệp đó: kho mật, tên giống bí mật). Sổ đang dùng
     không đổi; chỉ bản chụp bị gỡ (_go_khoi_anh). Trả về số dòng tài liệu trong bản chụp, hoặc None khi chưa có sổ."""
     if not os.path.isfile(db):
         return None
     anh = anh_cua(db)
+    if chi_cho_rieng and not gat.cho_rieng(anh):     # máy chủ: thiếu .dang-ghi thì không dựng bản chụp chưa lọc cạnh đích (trong vùng sao lưu chép)
+        raise OSError('không có chỗ tạm riêng .dang-ghi: không chụp sổ mục lục')
     tam = gat.ten_tam(anh)      # máy chủ chạy: trong .dang-ghi, ngoài vùng sao lưu chép (bản chụp chưa gỡ chữ kín không bao giờ nằm ở Nhat-ky)
     try:
         nguon = sqlite3.connect(db, timeout=20)

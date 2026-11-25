@@ -22,7 +22,8 @@ TEP_Q = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.j
 _KHOA_DAU = threading.Lock()          # vòng nhịp và ghi_tat_sach() dùng chung: dấu cuối cùng luôn là tat-sach khi đã tắt sạch
 DA_TAT_SACH = threading.Event()       # đặt bởi ghi_tat_sach(): từ đó vòng nhịp không ghi nữa
 KQ = {'nap_loi': [], 'truoc': None, 'windows': 'khong-ro', 'nhip_cuoi': None, 'giay': 0.0, 'giay_san_sang': None, 'dang': False,
-      'tam_don': 0, 'lay_bak': [], 'chua_lay_lai': [], 'loi': 0, 'luc_bao': None}     # kết quả lần khởi động này; luc_bao: lần báo lúc đang chạy gần nhất
+      'tam_don': 0, 'lay_bak': [], 'chua_lay_lai': [], 'loi': 0, 'luc_bao': None, 'cho_tam': None}   # kết quả lần khởi động này; luc_bao: lần báo lúc
+# đang chạy gần nhất; cho_tam: False khi không tạo được .dang-ghi
 BAN = {'ph': None}                    # nội dung phuc-hoi.json gần nhất (cho /api/state)
 _LUC = {'bat': None, 'chay': None, 'dau_cu': None, 'khoi_dong': True}
 _khoa_kq = threading.Lock()
@@ -58,11 +59,13 @@ def bat_dau(t0, kho=None):
     kho = kho or KHO
     _LUC.update(bat=t0, chay=time.time() - (time.monotonic() - t0), dau_cu=_doc_dau(), khoi_dong=True)
     KQ.update(nap_loi=[], truoc=None, windows='khong-ro', nhip_cuoi=None, giay=0.0, giay_san_sang=None, dang=False, tam_don=0, lay_bak=[],
-              chua_lay_lai=[], loi=0, luc_bao=None)
+              chua_lay_lai=[], loi=0, luc_bao=None, cho_tam=None)
     try:
         gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
-    except OSError:                   # không tạo được .dang-ghi: tạm nằm cạnh đích như lúc chưa đặt chỗ, máy chủ vẫn lên
-        logerr()
+        KQ['cho_tam'] = True
+    except OSError:                   # không tạo được .dang-ghi: tạm nằm cạnh đích như lúc chưa đặt chỗ, máy chủ vẫn lên, báo mức cao;
+        logerr()                      # bản chụp sổ mục lục (chưa lọc) thì không dựng (tai_lieu.chup chi_cho_rieng)
+        KQ['cho_tam'] = False
     gat.dat_bao(_nhan_bao)
     try:
         with open(os.path.join(_nk(), 'phuc-hoi.json'), 'rb') as f:
@@ -220,8 +223,8 @@ def khoi_dong(han=None):
 
 
 def _co_tin():
-    """Luật gửi tin (contracts/dau-chay.md): tắt không sạch, hay có lay_bak, chua_lay_lai, nap_loi. loi không gửi tin."""
-    return KQ['truoc'] == 'khong-sach' or bool(KQ['lay_bak'] or KQ['chua_lay_lai'] or KQ['nap_loi'])
+    """Luật gửi tin (contracts/dau-chay.md): tắt không sạch, hay có lay_bak, chua_lay_lai, nap_loi, hay không tạo được .dang-ghi. loi không gửi tin."""
+    return KQ['truoc'] == 'khong-sach' or bool(KQ['lay_bak'] or KQ['chua_lay_lai'] or KQ['nap_loi']) or KQ.get('cho_tam') is False
 
 
 def _co_bao():
@@ -246,7 +249,8 @@ def _ghi_ph():
     with _khoa_kq:
         ph = {'v': 1, 'luc': KQ.get('luc'), 'truoc': KQ['truoc'], 'windows': KQ['windows'], 'nhip_cuoi': KQ['nhip_cuoi'], 'giay': KQ['giay'],
               'giay_san_sang': KQ['giay_san_sang'], 'dang': KQ['dang'], 'tam_don': KQ['tam_don'], 'lay_bak': list(KQ['lay_bak']),
-              'chua_lay_lai': list(KQ['chua_lay_lai']), 'nap_loi': list(KQ['nap_loi']), 'loi': KQ['loi'], 'luc_bao': KQ['luc_bao']}
+              'chua_lay_lai': list(KQ['chua_lay_lai']), 'nap_loi': list(KQ['nap_loi']), 'loi': KQ['loi'], 'luc_bao': KQ['luc_bao'],
+              'cho_tam': KQ['cho_tam']}
     try:
         gat.ghi_json(os.path.join(_nk(), 'phuc-hoi.json'), ph, ma_hoa='utf-8', ensure_ascii=False)
     except OSError:
