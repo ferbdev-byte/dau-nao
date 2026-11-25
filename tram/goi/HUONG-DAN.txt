@@ -9,7 +9,7 @@ giữ nguyên mật khẩu và thư mục làm việc; bỏ qua các bước bê
 CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới thì Bàn Việc hiện "Có bản Bàn Việc mới"; bấm Cập nhật một lần, chờ chừng nửa phút là xong.
 
 1. Bấm đúp Cai-Ban-Viec.exe
-   Windows hiện bảng xanh thì bấm More info, rồi Run anyway.
+   Chỉ chạy tệp do chính người điều hành gửi trực tiếp cho bạn. Windows hiện bảng xanh thì bấm More info, rồi Run anyway.
    Tệp cài tự đặt Bàn Việc vào %LOCALAPPDATA%\BanViec, kèm Syncthing để đồng bộ (chạy ẩn, không phải mở hay chỉnh gì).
    Không cần quyền quản trị. Trên Desktop có thêm lối tắt "Bàn Việc".
    Windows hỏi về tường lửa cho Syncthing thì bấm Hủy (Cancel); Bàn Việc vẫn nối được.
@@ -21,8 +21,8 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    Lỡ tắt máy lúc đang chờ duyệt thì lần sau bấm đúp lối tắt Bàn Việc trên Desktop để làm tiếp.
 
 3. Một hai phút sau Bàn Việc tự chạy tiếp
-   Cửa sổ Bàn Việc mở ra là xong. Bàn Việc tự chạy mỗi khi bật máy; không phải bấm gì để bật.
-   Muốn tắt tự chạy: Cài đặt > Ứng dụng khởi động, hay Trình quản lý tác vụ > Khởi động, tắt dòng có chữ Tram (đó là Bàn Việc).
+   Bàn Việc báo "Đã cài xong Bàn Việc" thì bấm OK; cửa sổ Bàn Việc mở ra là xong. Bàn Việc tự chạy mỗi khi bật máy; không phải bấm gì để bật.
+   Muốn tắt tự chạy: Cài đặt > Ứng dụng khởi động, hay Trình quản lý tác vụ > Khởi động, tắt dòng có chữ Tram (đó là Bàn Việc). Tắt rồi thì bật máy xong chưa có đồng bộ, tới khi bạn mở Bàn Việc.
 
 4. Lấy mật khẩu
    Cửa sổ Bàn Việc hỏi mật khẩu, và ghi tên bàn cùng tên máy của bạn. Báo người điều hành hai thứ đó để nhận một mật khẩu tạm.
@@ -30,7 +30,7 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
 
 5. Trợ lý Claude (không bắt buộc)
    Cài Claude Code (máy chỉ gửi, lấy giấy tờ và làm sổ sách thì bỏ qua được; Bàn Việc vẫn chạy, chỉ chưa có trợ lý nhận việc).
-   Muốn có trợ lý: mở claude.com/download, tải về, cài, đăng nhập bằng tài khoản Claude của bạn, rồi mở lại Bàn Việc.
+   Muốn có trợ lý: mở claude.com/download, tải về, cài, đăng nhập bằng tài khoản Claude của bạn, rồi Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ) và mở lại bằng lối tắt Bàn Việc trên Desktop (cài Claude Code trước khi bấm đúp Cai-Ban-Viec.exe thì khỏi bước này).
 
 Đồng bộ:
    - Thư mục làm việc của bạn: hai chiều với máy chủ. Lưu file vào là tự lên máy chủ, thường dưới một phút.
@@ -38,5 +38,5 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    - Đồng bộ đi qua Internet, kể cả khi máy ngồi cùng văn phòng với máy chủ. Mất Internet thì tạm ngừng; có lại, hay máy tắt rồi bật lại, là tự đồng bộ tiếp.
 
 Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
-Muốn cài lại: xoá file %LOCALAPPDATA%\BanViec\tram.json rồi bấm đúp lối tắt Bàn Việc.
+Muốn cài lại: Thoát Bàn Việc, xoá file %LOCALAPPDATA%\BanViec\tram.json, rồi bấm đúp lối tắt Bàn Việc.
 Dùng hằng ngày: xin người điều hành tờ "Dùng hằng ngày" (DUNG-HANG-NGAY.md).
