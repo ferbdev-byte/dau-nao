@@ -593,6 +593,19 @@ class SoMayChuGhiAnToan(unittest.TestCase):
         for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf', 'Hop dong.docx.bak', 'mat-khau.txt.bak'):   # .bak của nhân viên vẫn đếm (NÊN SỬA 8)
             self.assertFalse(srv.skip_file(t), t)
 
+    def test_bo_qua_dung_mau_tam_ban_viec(self):
+        """Tạm của Bàn Việc <tên>.<pid>[.<n>].tram (máy nhân viên sập giữa lúc ghi): mục lục, đếm Bảo Mật và Sổ Sách không nhận là tài liệu;
+        tên .tram khác mẫu thì vẫn là tệp thường (không rộng hơn mẫu)."""
+        from thienkhu.phong import so_sach as ss
+        for t in ('Hop dong.docx.4242.tram', 'so quy.xlsx.4242.3.tram', 'mat-khau.txt.17.2.tram'):
+            self.assertTrue(srv.skip_file(t), t)
+        for t in ('ghi-chu.tram', 'bao-gia.12a.tram', 'x.4242..tram'):
+            self.assertFalse(srv.skip_file(t), t)
+        d = tempfile.mkdtemp(prefix='ss-tram-', dir=TMP)
+        for t in ('So quy 11.xlsx', 'So quy 11.xlsx.4242.3.tram', 'ghi-chu.tram'):
+            viet(os.path.join(d, t), 'x')
+        self.assertEqual(sorted(r for r, *_ in ss.liet_ke(d)), ['So quy 11.xlsx', 'ghi-chu.tram'])
+
     def test_so_hong_nap_lai_tu_bak(self):
         d = tempfile.mkdtemp(prefix='so-mc-', dir=TMP)
         cu = (set(srv.QL['da_hoi']), dict(srv.LL['phieu']), dict(srv.CS['phieu']), srv.DOI_MAY['bat'])

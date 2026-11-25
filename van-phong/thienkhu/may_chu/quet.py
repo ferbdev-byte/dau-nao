@@ -11,11 +11,12 @@ FILE_MAY = ('claude.md', 'agents.md', 'gemini.md', 'trang-thai.json')   # file h
 
 def skip_file(n):
     l = n.lower()
-    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.tram', '.partial')) \
+    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.partial')) or _TAM_TRAM.match(l) is not None \
         or l.startswith('.syncthing.') or l.startswith('~syncthing~') or _HONG.search(l) is not None
 
 
 # .bak và .hong-* do ghi an toàn của máy chủ tạo (sổ JSON, SO-TAY.md): không phải hồ sơ. .bak khác (của nhân viên) vẫn đếm như cũ.
+_TAM_TRAM = re.compile(r'^.+\.\d+(\.\d+)?\.tram$')   # tạm của Bàn Việc <tên>.<pid>[.<n>].tram (máy nhân viên sập giữa lúc ghi)
 _HONG = re.compile(r'(\.json|^so-tay\.md)(\.bak|\.hong-\d{8}-\d{6}(?:-\d+)?)$')
 
 
