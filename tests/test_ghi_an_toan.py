@@ -412,6 +412,19 @@ class GhiAnToanDoc(GhiAnToanCho):
         self.assertEqual(len(self.hong(p)), 1)
         self.assertEqual([b['loai'] for b in self.bao], ['lay_bak'])
 
+    def test_tam_do_cua_buoc_a_khong_tinh_la_ban_hong(self):
+        """Tạm dở của bước a (<p>.hong-<giờ>.<pid>.<n>.dang-ghi.tmp, bị giết trước khi đổi tên) dù trùng mã băm vẫn không tính là bản .hong đã
+        có: vẫn chép một bản .hong thật (review B v2 NÊN SỬA 3, bản máy chủ)."""
+        p = self.p('q.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.hong-20260101-000000.4242.1.dang-ghi.tmp', b'{"h')
+        self.viet(p + '.bak', b'{"ok": 1}')
+        self.assertEqual(gat.doc_json(p), ({'ok': 1}, 'bak'))
+        that = [t for t in self.hong(p) if not gat.MAU_TAM.match(t)]
+        self.assertEqual(len(that), 1)
+        with open(os.path.join(self.d, that[0]), 'rb') as f:
+            self.assertEqual(f.read(), b'{"h')
+
     def test_rong_lap_lai_van_lay_bak(self):
         p = self.p('q.json')
         self.viet(p + '.bak', b'{"ok": 1}')
