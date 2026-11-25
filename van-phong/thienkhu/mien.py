@@ -499,6 +499,7 @@ _TPH_LUOT = {
 # Trạng thái thứ cài cho máy mới (specs/020-b12-mot-tep-cai, contracts/hang-so.md mục 9): mã trong buoc -> lời.
 _TPH_TEP_CAI = {
     'co': 'tệp cài cũ còn nguyên và còn dùng được: máy mới cài bằng nó rồi tự lên bản mới.',
+    'chua-xac-minh': 'có tệp cài nhưng chưa xác minh được (khác mã băm ghi trong sổ, sổ vắng hay không đọc được): đừng gửi tệp này cho máy mới.',
     'chi-zip': 'chưa có tệp cài nào; máy mới tạm cài bằng gói zip cũ (cách cũ: cài Syncthing tay, giải nén) rồi tự lên bản mới.',
     'khong': 'chưa có tệp cài nào và không còn gói cũ: chưa cài được máy mới.',
 }
@@ -530,9 +531,24 @@ def ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, ban_doi, van_lech=False):
     return 'tep-cai-dat' if ma_thoat == 0 and not qua_gio and nguon_khop and not van_lech else 'tep-cai-hong'
 
 
-def trang_thai_tep_cai(co_exe, co_zip):
-    """Trạng thái thứ cài cho máy mới, xét lúc báo: 'co', 'chi-zip' hay 'khong' (contracts mục 9)."""
-    return 'co' if co_exe else ('chi-zip' if co_zip else 'khong')
+def tep_cai_nguyen(so, co_that, bam_that):
+    """True khi tệp cài gửi cho máy mới được (data-model mục 6 bản 6): có tệp (co_that không None), sổ đúng dạng (v là 1, sha256 64 hex
+    thường, co bằng cỡ thật) và mã băm thật bam_that() bằng sha256 của sổ. Không xét ban_viec_sha256: tệp nguyên của bản cũ vẫn nguyên.
+    Rẻ trước; bam_that (do nơi gọi đưa vào, quy tắc này không đụng đĩa) gọi nhiều nhất một lần; None là chưa xác minh."""
+    if co_that is None or not isinstance(so, dict) or type(so.get('v')) is not int or so['v'] != 1:
+        return False
+    sha, co = so.get('sha256'), so.get('co')
+    if not (isinstance(sha, str) and _HEX64.fullmatch(sha) and type(co) is int and co == co_that):
+        return False
+    return bam_that() == sha
+
+
+def trang_thai_tep_cai(co_exe, co_zip, nguyen):
+    """Trạng thái thứ cài cho máy mới, xét lúc báo: 'co' (có tệp và nguyên), 'chua-xac-minh' (có tệp mà không nguyên), 'chi-zip' hay
+    'khong' (contracts mục 9 bản 6). nguyen bắt buộc: chỗ gọi quên nó thì vỡ, không lặng lẽ nói "còn nguyên"."""
+    if co_exe:
+        return 'co' if nguyen else 'chua-xac-minh'
+    return 'chi-zip' if co_zip else 'khong'
 
 
 def _tph_tep_cai(buoc):
