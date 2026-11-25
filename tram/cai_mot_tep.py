@@ -2,7 +2,7 @@
 """Lối vào của tệp cài Cai-Ban-Viec.exe: bấm đúp là cài Bàn Việc (và Syncthing đi kèm nếu máy chưa có Syncthing), rồi mở Bàn Việc.
 
 Hàng gói nằm trong tệp cài dưới thư mục goi/ (contracts/hang-so.md mục 3). Thứ tự (data-model mục 2): kiểm máy chủ (mã 2) → kiểm hàng gói và
-ghim.json (mã 3) → dọn chỗ cài tạm → phần còn lại. Mọi tệp chép qua <đích>.moi, băm lại rồi mới thay; đích đã đúng mã thì để nguyên.
+ghim.json (mã 3) → dọn chỗ cài tạm → phần còn lại. Mọi tệp chép qua tệp tạm cạnh đích, băm lại rồi mới thay; đích đã đúng mã thì để nguyên.
 Chỉ ghi dưới %LOCALAPPDATA%\\BanViec và một lối tắt trên Desktop. Không đụng tram.json hay thư mục làm việc của Bàn Việc đã cài.
 """
 import hashlib
@@ -12,6 +12,7 @@ import re
 import shutil
 import sys
 
+import ghi_an_toan as gat
 import syncthing_kem as sk
 
 BAN_GHIM = '2.1.7'        # contracts/hang-so.md mục 3 (A2): ghim.json phải ghi đúng bản Syncthing này
@@ -65,18 +66,18 @@ class _DangChay(PermissionError):
 
 
 def _chep(nguon, dich, bam=None):
-    """Chép nguon vào dich qua dich.moi, so mã băm trước khi thay. Đích đã đúng mã thì bỏ qua (ví dụ syncthing.exe đang chạy bị khoá)."""
+    """Chép nguon vào dich qua một tệp tạm cạnh đích, so mã băm trước khi thay. Đích đã đúng mã thì bỏ qua (ví dụ syncthing.exe đang chạy bị khoá)."""
     bam = bam or _bam(nguon)
     if os.path.isfile(dich) and _bam(dich) == bam:
         return
     os.makedirs(os.path.dirname(dich), exist_ok=True)
-    moi = dich + '.moi'
+    moi = gat.ten_tam(dich)
     try:
         shutil.copyfile(nguon, moi)
         if _bam(moi) != bam:
             raise OSError('tệp chép ra lệch mã')
         try:
-            os.replace(moi, dich)
+            gat.thay_tam(moi, dich)
         except PermissionError as e:
             # đo trên Windows: thay exe đang chạy và thay tệp chỉ đọc cùng ra winerror 5, nên phân biệt bằng thuộc tính của đích
             if os.path.isfile(dich) and os.access(dich, os.W_OK):
@@ -106,6 +107,7 @@ def cai(may, goi):
         for t in ('BanViec.exe', 'BanViec.exe.moi'):
             if os.path.lexists(os.path.join(sk.CAI_TAM, t)):
                 os.remove(os.path.join(sk.CAI_TAM, t))
+        gat.don_tam([sk.CAI_TAM], cu_hon=0)                       # tệp tạm sót của lần cài trước bị tắt ngang
         da_cai = may.ban_viec_da_cai()
         if da_cai:                                                 # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
             exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')

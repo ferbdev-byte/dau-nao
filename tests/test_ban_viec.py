@@ -267,7 +267,7 @@ class Tram(unittest.TestCase):
         self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
         with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'rb') as f:
             self.assertEqual(f.read(), b'nguoi dung da sua tay')   # bản người dùng đã sửa không bao giờ bị ghi đè
-        self.assertEqual([f for f in os.listdir(nha) if f.endswith('.tmp')], [])
+        self.assertEqual([f for f in os.listdir(nha) if f.endswith(('.tmp', '.tram'))], [])     # tên tạm cũ và tên của ghi_an_toan
 
     def test_word_dung_tu_markdown_la_xml_hop_le(self):
         import xml.dom.minidom, zipfile, io

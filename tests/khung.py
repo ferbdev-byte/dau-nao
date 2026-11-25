@@ -75,9 +75,10 @@ from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402,F401
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402,F401
 from thienkhu.phong.marketing import Marketing as PhongMarketing  # noqa: E402,F401
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402,F401
+sys.path.insert(0, os.path.join(GOC, 'tram'))   # trước khi nạp tram.py: nó nạp mô-đun cạnh nó (ghi_an_toan), như khi chạy thật
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(GOC, 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # noqa: E702  (trạm chạy trên máy nhân viên)
-sys.modules['tram'] = tram; sys.path.insert(0, os.path.join(GOC, 'tram'))  # noqa: E702
+sys.modules['tram'] = tram
 import khoa, giao_dien  # noqa: E402,E401,F401  (khoá và máy chủ giao diện của Bàn Việc)
 import ke_toan as so_sach_bv  # noqa: E402,F401  (thư mục sổ sách kế toán trên Bàn Việc; ke_toan ở trên là mô-đun nối hệ thống kế toán ngoài của máy chủ)
 from thienkhu.phong.so_sach import SoSach as PhongSoSach  # noqa: E402,F401
