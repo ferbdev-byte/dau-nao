@@ -149,8 +149,7 @@ def doi_act(do):
         with lich_lock:
             ds = [dict(l) for l in LICH]
         chu, n, m = doi_hinh.xuat(VAI_CHUNG, ds, TEN_CONG_TY)
-        with open(DOI_FILE, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(chu)
+        gat.ghi_de(DOI_FILE, chu, ma_hoa='utf-8', xuong_dong='\n')      # hạng K: ghi an toàn, không .bak (analyze U1)
         return {'msg': 'Đã gói %d vai và %d việc định kỳ vào %s.' % (n, m, DOI_FILE)}
     if do == 'doi_mau':
         try:   # vai mau dung moi ky nang chung dang co: vai khong co ky nang thi Tram khong cho tac nhan vao ca
@@ -161,10 +160,16 @@ def doi_act(do):
         lich_ds = []
     else:
         try:
-            with open(DOI_FILE, encoding='utf-8-sig', errors='replace') as f:
-                chu = f.read(600000)
+            with open(DOI_FILE, 'rb') as f:
+                b = f.read()
         except OSError:
             return {'error': 'Chưa có file %s. Chép file đội hình vào đó rồi bấm nhập.' % DOI_FILE}
+        try:            # giải mã chặt: tệp lưu sai bảng mã hay rỗng thì báo, không đoán chữ, không lấy bản cũ, không tạo vai nào
+            chu = b.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')[:600000]
+        except UnicodeDecodeError:
+            chu = ''
+        if not chu.strip():
+            return {'error': 'File đội hình không đọc được; lưu lại bằng UTF-8.'}
         vai_ds, lich_ds = doi_hinh.doc(chu)
         if not vai_ds and not lich_ds:
             return {'error': 'File đội hình không có vai hay việc định kỳ nào đọc được.'}

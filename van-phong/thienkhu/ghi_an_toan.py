@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import threading
 import time
 
@@ -105,7 +106,20 @@ def _xoa(p):
 
 
 def _dong_bo_tep(p):
-    with open(p, 'r+b') as f:       # Windows: FlushFileBuffers cần quyền ghi
+    try:
+        f = open(p, 'r+b')          # Windows: FlushFileBuffers cần quyền ghi
+    except PermissionError:
+        st = os.stat(p)             # bản chép copy2 hay liên kết cứng của tệp chỉ đọc: tạm bỏ cờ chỉ đọc để đồng bộ, rồi trả lại
+        if st.st_mode & stat.S_IWRITE:
+            raise
+        os.chmod(p, st.st_mode | stat.S_IWRITE)
+        try:
+            with open(p, 'r+b') as f:
+                os.fsync(f.fileno())
+        finally:
+            os.chmod(p, st.st_mode)
+        return
+    with f:
         os.fsync(f.fileno())
 
 

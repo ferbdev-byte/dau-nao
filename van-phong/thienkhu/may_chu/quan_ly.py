@@ -50,9 +50,7 @@ def ql_ghi_hoi():
          'mo_ta': {ma: [mt[0], mt[1], QL['luc'].get(ma, now)] for ma, mt in QL['mo_ta'].items()}}
     try:
         os.makedirs(os.path.dirname(QL_FILE), exist_ok=True)
-        with open(QL_FILE + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(d, f, ensure_ascii=False)
-        os.replace(QL_FILE + '.tmp', QL_FILE)
+        gat.ghi_json(QL_FILE, d, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     except OSError:
         logerr()
 
@@ -61,8 +59,9 @@ def ql_nap(now=None):
     """May chu chay len: doc lai cac viec da chuyen len chu. Tra ve so viec doc duoc."""
     now = now or time.time()
     try:
-        with open(QL_FILE, encoding='utf-8') as f:
-            d = json.load(f)
+        d, _ = gat.doc_json(QL_FILE, kiem=lambda d: isinstance(d, dict))      # hỏng thì lấy .bak; không bao giờ ghi trạng thái rỗng đè lên .bak tốt
+        if d is None:
+            return 0
         hoi, mo_ta = dict(d.get('hoi') or {}), dict(d.get('mo_ta') or {})
     except (OSError, ValueError, AttributeError, TypeError):
         return 0
@@ -533,8 +532,7 @@ def ql_nhan_xet(now=None):
         if hong:
             return ''
         chu = '\n'.join(ln.strip() for ln in out.strip().split('\n') if ln.strip())[:900]
-    with open(p, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(chu + '\n')
+    gat.ghi_de(p, chu + '\n', ma_hoa='utf-8', xuong_dong='\n')
     emit('manager', 'Nhận xét cuối ngày của quản lý: ' + ' '.join(chu.split())[:400])
     return chu
 
@@ -607,9 +605,8 @@ bt_lock = threading.Lock()
 def bt_doc():
     """So bao thieu: ([{'luc', 'ban', 'ma', 'thu'}], {khoa: luc da bo sung hay bo qua})."""
     try:
-        with open(BT_FILE, encoding='utf-8') as f:
-            d = json.load(f)
-    except (OSError, ValueError):
+        d, _ = gat.doc_json(BT_FILE)
+    except OSError:
         return [], {}
     if not isinstance(d, dict):
         return [], {}
@@ -623,9 +620,7 @@ def bt_luu(ds, xong, now):
     ds = [x for x in ds if isinstance(x.get('luc'), (int, float)) and now - x['luc'] < QL_GIU][-300:]
     xong = {k: v for k, v in xong.items() if now - v < QL_GIU}
     os.makedirs(os.path.dirname(BT_FILE), exist_ok=True)
-    with open(BT_FILE + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'ds': ds, 'xong': xong}, f, ensure_ascii=False)
-    os.replace(BT_FILE + '.tmp', BT_FILE)
+    gat.ghi_json(BT_FILE, {'v': 1, 'ds': ds, 'xong': xong}, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
 
 
 def bt_ghi(ban, thieu, now):
@@ -700,9 +695,8 @@ dl_lock = threading.Lock()
 def dl_doc():
     """So de xuat: {ma: {'khoa', 'mang', 'chu', 'so', 'den_luc', 'luc', 'cau', 'tt'}}; tt la cho, them, bo hay khong."""
     try:
-        with open(DL_FILE, encoding='utf-8') as f:
-            d = json.load(f)
-    except (OSError, ValueError):
+        d, _ = gat.doc_json(DL_FILE)
+    except OSError:
         return {}
     ds = d.get('ds') if isinstance(d, dict) else None
     return {str(k): v for k, v in ds.items() if isinstance(v, dict)} if isinstance(ds, dict) else {}
@@ -712,9 +706,7 @@ def dl_ghi(ds, now):
     """Ghi so de xuat, bo de xuat cu hon QL_GIU (tien le cu hon the khong con duoc dem nua). Goi khi dang giu dl_lock."""
     ds = {k: v for k, v in ds.items() if isinstance(v.get('luc'), (int, float)) and now - v['luc'] < QL_GIU}
     os.makedirs(os.path.dirname(DL_FILE), exist_ok=True)
-    with open(DL_FILE + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'ds': ds}, f, ensure_ascii=False)
-    os.replace(DL_FILE + '.tmp', DL_FILE)
+    gat.ghi_json(DL_FILE, {'v': 1, 'ds': ds}, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
 
 
 def ql_soan_dieu_le(now=None):

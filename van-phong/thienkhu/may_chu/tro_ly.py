@@ -69,8 +69,7 @@ ai_lock = threading.Lock()
 
 def ai_nap():
     try:
-        with open(AI_FILE, encoding='utf-8') as f:
-            d = json.load(f)
+        d = gat.doc_json(AI_FILE, mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
         AI.update(ngay=str(d.get('ngay', '')), so=int(d.get('so', 0)), ten=int(d.get('ten', 0)))
     except (OSError, ValueError, TypeError):
         pass
@@ -94,8 +93,7 @@ def ai_xin(quy='so'):
             duoc = True
             try:
                 os.makedirs(LOG_DIR, exist_ok=True)
-                with open(AI_FILE, 'w', encoding='utf-8') as f:
-                    json.dump({'ngay': AI['ngay'], 'so': AI['so'], 'ten': AI['ten']}, f)
+                gat.ghi_json(AI_FILE, {'ngay': AI['ngay'], 'so': AI['so'], 'ten': AI['ten']}, bak=True, ma_hoa='utf-8')
             except OSError:
                 pass
     if bao:

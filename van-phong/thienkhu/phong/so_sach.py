@@ -20,7 +20,7 @@ import os
 import re
 import shutil
 
-from .. import hop_thu, so_quy
+from .. import ghi_an_toan as gat, hop_thu, so_quy
 from . import VUA, Phong
 
 THU_MUC = 'Ke-toan'
@@ -67,17 +67,18 @@ def giu(goc, ds, luu, ban, so, now):
         if not size or (so.get(khoa) or [])[:2] == dau:
             continue
         dich = os.path.join(thu, rel)
+        tam = gat.ten_tam(dich)
         try:
             os.makedirs(os.path.dirname(dich), exist_ok=True)
-            shutil.copyfile(os.path.join(goc, rel), dich + '.tam')
-            if os.path.getsize(dich + '.tam') != size:      # file đang đổi dở: lượt sau chép lại
-                os.remove(dich + '.tam')
+            shutil.copyfile(os.path.join(goc, rel), tam)
+            if os.path.getsize(tam) != size:      # file đang đổi dở: lượt sau chép lại
+                os.remove(tam)
                 continue
-            os.replace(dich + '.tam', dich)
+            gat.thay_tam(tam, dich)
         except OSError:                                     # ổ đầy, tên quá dài, bản trong kho đang được mở: lượt sau thử lại
             loi += 1
             try:
-                os.remove(dich + '.tam')
+                os.remove(tam)
             except OSError:
                 pass
             continue
@@ -128,9 +129,7 @@ def dua_quy_trinh(kn, hop):
         except OSError:
             pass
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p + '.tam', 'wb') as f:
-            f.write(du)
-        os.replace(p + '.tam', p)
+        gat.ghi_de(p, du)
         return 1
     for m in ma_ds:
         for f in sorted(os.listdir(os.path.join(kn, m))):
@@ -159,10 +158,9 @@ class SoSach(Phong):
     def _doc_so(self):
         if self._so is None:
             try:
-                with open(os.path.join(self.luu, SO), encoding='utf-8') as f:
-                    d = json.load(f).get('ds')
+                d = gat.doc_json(os.path.join(self.luu, SO), mac_dinh={})[0].get('ds')
                 self._so = d if isinstance(d, dict) else {}
-            except (OSError, ValueError, AttributeError):
+            except (OSError, AttributeError):
                 self._so = {}       # mất sổ thì chép lại một lượt vào ngày hôm nay: thừa bản, không mất gì
         return self._so
 
@@ -170,9 +168,7 @@ class SoSach(Phong):
         p = os.path.join(self.luu, SO)
         try:
             os.makedirs(self.luu, exist_ok=True)
-            with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-                json.dump({'v': 1, 'ds': self._so}, f, ensure_ascii=False)
-            os.replace(p + '.tmp', p)
+            gat.ghi_json(p, {'v': 1, 'ds': self._so}, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
         except OSError:
             pass
 

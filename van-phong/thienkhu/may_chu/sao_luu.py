@@ -256,8 +256,7 @@ def _ghi_ly_do(noi_la, do_dang):
         if os.path.lexists(p):
             continue
         try:
-            with open(p, 'x', encoding='utf-8') as f:
-                f.write(chu + '\n')
+            gat.tao_moi(p, chu + '\n', ma_hoa='utf-8')
             return
         except FileExistsError:
             continue

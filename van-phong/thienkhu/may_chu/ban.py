@@ -54,9 +54,8 @@ def gy_ds(moi=False):
         ds = gop_y.doc(KHO, names)
         if GY['da_bao'] is None:
             try:
-                with open(GY_BAO_FILE, encoding='utf-8') as f:
-                    GY['da_bao'] = set(json.load(f))
-            except (OSError, ValueError, TypeError):
+                GY['da_bao'] = set(gat.doc_json(GY_BAO_FILE, mac_dinh=[], kiem=lambda j: isinstance(j, list))[0] or [])
+            except (OSError, TypeError):
                 GY['da_bao'] = set()
         la = [g for g in ds if g['ban'] + '/' + g['ma'] not in GY['da_bao']]
         for g in la:
@@ -65,8 +64,7 @@ def gy_ds(moi=False):
             GY['da_bao'] = {g['ban'] + '/' + g['ma'] for g in ds}
             try:
                 os.makedirs(LOG_DIR, exist_ok=True)
-                with open(GY_BAO_FILE, 'w', encoding='utf-8') as f:
-                    json.dump(sorted(GY['da_bao']), f)
+                gat.ghi_json(GY_BAO_FILE, sorted(GY['da_bao']), bak=True, ma_hoa='utf-8')
             except OSError:
                 logerr()
         GY.update(luc=now, ds=ds)
@@ -331,14 +329,14 @@ def thu_muc_drive():
         TMD['so'] = None
         return {}
     try:
-        with open(p, encoding='utf-8') as f:     # so nho (cac nguon, ten ghim), doc lai moi luot ghi
-            TMD['so'] = json.load(f)
+        so, nguon = gat.doc_json(p)              # so nho (cac nguon, ten ghim), doc lai moi luot ghi; hong ma co .bak thi lay .bak
+        if nguon == 'hong':                      # mở được mà không phải JSON, không có .bak: bỏ khoá và ghi lỗi
+            logerr()
+            TMD['so'] = None
+            return {}
+        TMD['so'] = so
     except OSError:
         pass                                     # dang bi thay: giu lan doc truoc, luot sau doc lai
-    except ValueError:
-        logerr()
-        TMD['so'] = None
-        return {}
     so = TMD['so']
     if so is None:
         return {}
@@ -355,9 +353,7 @@ def thu_muc_drive():
 
 
 def _tt_viet(p, j):
-    with open(p + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(j, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(p, j, ma_hoa='utf-8', ensure_ascii=False)
 
 
 def tt_ghi():

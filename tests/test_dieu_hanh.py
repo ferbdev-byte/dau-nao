@@ -629,6 +629,21 @@ class DoiHinh(unittest.TestCase):
         self.assertIn('error', post('/api/act', {'do': 'doi_nhap'})[1])
         self.assertFalse(os.path.exists(os.path.join(os.path.dirname(srv.VAI_CHUNG), 'ra-ngoai')))
 
+    def test_file_sai_bang_ma_hay_rong_thi_bao_loi_khong_tao_vai(self):
+        """doi-hinh.md hạng K (B22 analyze U1): giải mã chặt; lưu bằng bảng mã khác hay để trống thì báo lỗi, không đoán chữ, không lấy bản cũ,
+        không tạo vai nào; xuất ra thì ghi an toàn, không có .bak."""
+        os.makedirs(os.path.dirname(srv.DOI_FILE), exist_ok=True)
+        truoc = sorted(os.listdir(srv.VAI_CHUNG)) if os.path.isdir(srv.VAI_CHUNG) else []
+        for b in (b'## Vai: ke-toan-moi\n\n~~~vai\nK\xea\xec to\xe1n\n~~~\n', b''):   # chữ lưu bằng bảng mã Windows cũ, không phải UTF-8
+            with open(srv.DOI_FILE, 'wb') as f:
+                f.write(b)
+            r = post('/api/act', {'do': 'doi_nhap'})[1]
+            self.assertEqual(r.get('error'), 'File đội hình không đọc được; lưu lại bằng UTF-8.')
+            self.assertEqual(sorted(os.listdir(srv.VAI_CHUNG)) if os.path.isdir(srv.VAI_CHUNG) else [], truoc)
+        self.assertIn('msg', post('/api/act', {'do': 'doi_xuat'})[1])
+        d = os.path.dirname(srv.DOI_FILE)
+        self.assertEqual([t for t in os.listdir(d) if t.startswith('doi-hinh.md.')], [])
+
 
 class QuanLyViecKet(unittest.TestCase):
     """Việc chờ lâu ở người không có trợ lý chạy: quản lý rút lại bằng một tờ phiếu và giao cho người khác; file việc không bị đụng."""
