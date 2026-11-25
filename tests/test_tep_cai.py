@@ -160,8 +160,8 @@ class TepCaiHangSo(_Rao):
     def test_khong_con_doc_pdf_hay_lam_zip(self):
         with open(os.path.join(GOC, 'cong-cu', 'phat-hanh.py'), encoding='utf-8') as f:
             nd = f.read()
-        self.assertNotIn('.pdf', nd.lower())                                             # PDF đã gỡ khỏi tram/goi (nhóm C)
-        self.assertNotIn('ZIP_DEFLATED', nd)                                             # không dựng gói zip nữa
+        self.assertFalse('.pdf' in nd.lower(), 'phat-hanh.py còn đọc PDF')                # PDF đã gỡ khỏi tram/goi (nhóm C)
+        self.assertFalse('ZIP_DEFLATED' in nd, 'phat-hanh.py còn dựng gói zip')
 
 
 class TepCaiLaySyncthing(_Rao):
@@ -379,6 +379,8 @@ class TepCaiTuDong(_Rao):
                 ma = self.ph.main()
         except SystemExit as e:
             ma = ('SystemExit', e.code)
+        except Exception as e:                                                           # lỗi lọt ra ngoài main cũng là kết quả sai
+            ma = ('loi', repr(e))
         finally:
             sys.argv = argv
         self.ra = ra.getvalue()
@@ -560,6 +562,6 @@ class TepCaiDienTap(unittest.TestCase):
         with open(os.path.join(GOC, 'cong-cu', 'dien-tap-phuc-hoi.py'), encoding='utf-8') as f:
             nd = f.read()
         b9 = nd[nd.index('# bước 9'):nd.index('# ============ MÁY MỚI THỨ HAI')]
-        self.assertIn("'Cai-Ban-Viec.exe'", b9)
-        self.assertNotIn('BanViec-Bao-Long-Scrap.zip', b9)
-        self.assertIn("'syncthing'", b9)                                                # chép sẵn app\syncthing từ repo đang chạy
+        self.assertTrue("'Cai-Ban-Viec.exe'" in b9, 'bước 9 chưa kiểm app\\Cai-Ban-Viec.exe')
+        self.assertFalse('BanViec-Bao-Long-Scrap.zip' in b9, 'bước 9 còn kiểm gói zip')
+        self.assertTrue("'syncthing'" in b9, 'bước 9 chưa chép sẵn app\\syncthing từ repo đang chạy')
