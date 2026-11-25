@@ -1,0 +1,406 @@
+# -*- coding: utf-8 -*-
+"""Bảng mã Drive (_ma.json) giữ mã của file chưa rút: Drive trả về rỗng, rút dừng chờ người điều hành, hay lượt chép hỏng thì file còn ở kho vẫn
+giữ mã của nó (lấy theo link, ba ngăn của bàn, mốc nhắc không mất). Khoá giu_ma của _so.json để dòng "mất N file" không cộng dồn qua các lượt.
+
+Drive giả là hai hàm nhỏ của tệp này: chay_ra trả danh sách JSON đặt sẵn cho từng lượt, chay trả mã đặt sẵn và không chép gì; file ở kho do bài tự đặt.
+Chạy riêng: python van-phong/test_server.py test_drive_giu_ma"""
+from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
+from thienkhu import drive_nhac, phien_ban  # noqa: E402
+
+CHON = {'ten': 'Cong ty/02_BaoCao_DaDuyet', 'duong': 'Cong ty/02_BaoCao_DaDuyet', 'noi': 'toi', 'dich': '02_BaoCao_DaDuyet'}       # thư mục đã chọn
+BAN = {'ten': '01_LamViec_NhanSu/An', 'duong': '', 'noi': 'ma', 'dich': '01_LamViec_NhanSu', 'con': 'An', 'folder_id': 'dirAn0123456789ab'}  # thư mục bàn theo mã
+KHAC = {'ten': 'Cong ty/Hop dong', 'duong': 'Cong ty/Hop dong', 'noi': 'toi', 'dich': 'Hop dong'}
+F, G, H, K = 'Fbaogia00001', 'Gmoi0000001', 'Hhopdong001', 'Khopdong002'
+CHO = '2_ChoDuyet/HD_KhachA_2026-11-20.docx'
+
+
+def _khoa(ng):
+    return ng.get('folder_id') or 'tailieu:' + ng['duong']
+
+
+class GiuMa(unittest.TestCase):
+    T0 = time.mktime((2026, 11, 20, 10, 0, 0, 0, 0, -1))
+
+    def setUp(self):
+        self.kho = self.kho_moi()
+        self.ds, self.chep, self.lenh = {}, [0], []
+
+    @staticmethod
+    def kho_moi():
+        kho = os.path.join(tempfile.mkdtemp(dir=TMP), 'Kho')
+        os.makedirs(os.path.join(kho, 'Nhan-vien', 'An'))
+        return kho
+
+    # ---------- Drive giả ----------
+    def chay(self, lenh, _h):
+        self.lenh.append(lenh)
+        return self.chep[0]
+
+    def chay_ra(self, lenh, _h):
+        if '--files-only' not in lenh:
+            return 0, b'[]'
+        k = lenh[lenh.index('--drive-root-folder-id') + 1] if '--drive-root-folder-id' in lenh else lenh[2]
+        ds = self.ds.get(k)
+        if ds is None:
+            return 1, b''
+        return 0, json.dumps([{'Path': p, 'Name': p.split('/')[-1], 'ID': i, 'IsDir': False, 'Size': 1} for i, p in ds.items()]).encode('utf-8')
+
+    def drive(self, ng, ds):
+        self.ds[_khoa(ng)] = dict(ds)
+
+    def phong(self, nguon, kho=None):
+        ph = phong_drive.TaiLieuDrive(kho or self.kho, rclone=lambda: 'rclone', co_remote=lambda: True, chay=self.chay, chay_ra=self.chay_ra)
+        ph._doc_so()['nguon'] = list(nguon)
+        return ph
+
+    @staticmethod
+    def tep(kho, ng, p):
+        return os.path.join(kho, 'Luu-tru', '_Drive', ng['dich'], *([ng['con']] if ng.get('con') else []), *p.split('/'))
+
+    def dat(self, ng, ds, kho=None):
+        """Drive giả liệt kê ds ({mã: đường dẫn trong thư mục}) và file đã có ở kho như sau một lượt chép xong."""
+        self.drive(ng, ds)
+        for p in ds.values():
+            t = self.tep(kho or self.kho, ng, p)
+            os.makedirs(os.path.dirname(t), exist_ok=True)
+            with open(t, 'wb') as f:
+                f.write(p.encode('utf-8'))
+
+    @staticmethod
+    def rel(ng, p):
+        return os.path.join('Luu-tru', '_Drive', ng['dich'], *([ng['con']] if ng.get('con') else []), *p.split('/'))
+
+    @staticmethod
+    def ngan(kho, ma, now):
+        so, vd = drive_nhac.quet(ma, {}, int(now))
+        ban, _ke = drive_nhac.cua_ban(ma, so, vd, tai_lieu.chu_drive(kho), lambda _d: False, int(now))
+        return ban
+
+    def rut_rong(self, kho=None):
+        return phong_drive.dem_tep(os.path.join(kho or self.kho, 'Luu-tru', '_Drive-rut')) == 0
+
+    # ---------- bài hỏng trên bản trước khi sửa ----------
+    def test_drive_tra_rong_giu_ma(self):
+        for ng in (CHON, BAN):
+            with self.subTest(noi=ng['noi']):
+                self.kho, p = self.kho_moi(), 'BaoGia/Bao gia Minh Long.docx' if ng is CHON else CHO
+                ph = self.phong([ng])
+                self.dat(ng, {F: p})
+                ph._keo_het('rclone', [ng], self.T0)
+                self.drive(ng, {})                                                   # Drive trả về rỗng, mã 0: rút dừng chờ người điều hành
+                ph._keo_het('rclone', [ng], self.T0 + 900)
+                self.assertIn(F, ph._doc_ma())
+                self.assertEqual(ph.tim_ma(F), self.rel(ng, p))
+                self.assertIn(F, ph.ma_cong_ty())
+                self.assertIn(ph._pv(ng), ph._doc_so()['rut_cho'])
+                self.assertTrue(self.rut_rong())
+                self.assertEqual(phien_ban.doc(self.kho)['tep'][F]['mat'], 0)
+
+    def test_ba_ngan_va_moc_nhac_giu(self):
+        """Ba ngăn của bàn đọc kho của máy chủ thử (srv.ngan_xem), nên bài này đặt file dưới KHO của khung và trả lại mọi thứ sau bài."""
+        for d in ('_Drive', '_Drive-ban', '_Drive-rut', '_Drive-cu'):
+            self.addCleanup(self._chup(os.path.join(KHO, 'Luu-tru', d)))
+        self.addCleanup(srv.NGAN.update, mt=None, luc=0, ban={}, ke=[])
+        ph = self.phong([BAN], KHO)
+        self.dat(BAN, {F: CHO}, KHO)
+        ph._keo_het('rclone', [BAN], self.T0)
+        srv.NGAN.update(mt=None, luc=0, ban={}, ke=[])
+        srv.ngan_xem(self.T0)
+        self.drive(BAN, {})
+        ph._keo_het('rclone', [BAN], self.T0 + 900)
+        srv.NGAN.update(mt=None, luc=0, ban={}, ke=[])
+        ban, _ke = srv.ngan_xem(self.T0 + 900)
+        tep = {x['ma']: x for x in ban.get('An', {}).get('tep', [])}
+        self.assertIn(F, tep)
+        with open(os.path.join(KHO, 'Luu-tru', '_Drive', '_nhac.json'), encoding='utf-8') as f:
+            thay = json.load(f).get('thay') or {}
+        self.assertIn(F, thay)
+        self.assertEqual(tep[F]['ngan'], 'cho')
+        self.assertEqual(thay[F][1], int(self.T0))                                  # mốc "lần đầu thấy ở ngăn chờ duyệt" không mất
+
+    def _chup(self, goc):
+        """Chụp một cây thư mục; trả về hàm đưa nó về đúng như lúc chụp (bỏ file, thư mục mới; ghi lại nội dung cũ)."""
+        co = os.path.isdir(goc)
+        thu = {d for d, _c, _f in os.walk(goc)}
+        tep = {}
+        for d, _c, fs in os.walk(goc):
+            for x in fs:
+                with open(os.path.join(d, x), 'rb') as f:
+                    tep[os.path.join(d, x)] = f.read()
+
+        def tra():
+            if not co:
+                shutil.rmtree(goc, ignore_errors=True)
+                return
+            for d, _c, fs in os.walk(goc, topdown=False):
+                for x in fs:
+                    if os.path.join(d, x) not in tep:
+                        os.remove(os.path.join(d, x))
+                if d not in thu and not os.listdir(d):
+                    os.rmdir(d)
+            for p, b in tep.items():                    # chỉ ghi lại file bài đã đổi: file không đụng giữ nguyên giờ sửa
+                try:
+                    with open(p, 'rb') as f:
+                        if f.read() == b:
+                            continue
+                except OSError:
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, 'wb') as f:
+                    f.write(b)
+        return tra
+
+    def test_rut_theo_drive_bo_ma(self):
+        ph = self.phong([CHON])
+        self.dat(CHON, {F: 'BaoGia/a.docx'})
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.drive(CHON, {})
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.assertIn(F, ph._doc_ma())
+        self.assertIn('msg', ph.lam('rut', {}))                                     # người điều hành xem Drive rồi bấm Rút theo Drive
+        ph._keo_het('rclone', [CHON], self.T0 + 1800)
+        ngay = time.strftime('%Y-%m-%d', time.localtime(self.T0 + 1800))
+        self.assertTrue(os.path.isfile(os.path.join(self.kho, 'Luu-tru', '_Drive-rut', ngay, '02_BaoCao_DaDuyet', 'BaoGia', 'a.docx')))
+        self.assertNotIn(F, ph._doc_ma())
+        self.assertNotIn(ph._pv(CHON), ph._doc_so()['giu_ma'])
+
+    def test_chep_hong_giu_ma(self):
+        ph = self.phong([CHON])
+        self.dat(CHON, {F: 'HopDong/a.docx', G: 'HopDong/b.docx'})
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.chep[0] = 1                                                            # lượt chép hỏng, danh sách thiếu F
+        self.drive(CHON, {G: 'HopDong/b.docx'})
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.assertIn(F, ph._doc_ma())
+        self.assertEqual(ph._doc_ma()[F], ['02_BaoCao_DaDuyet', 'HopDong/a.docx'])         # giữ đúng chỗ cũ
+        self.assertTrue(os.path.isfile(self.tep(self.kho, CHON, 'HopDong/a.docx')))
+        n = sum(ph.mat_trong_ngay(self.T0 + 900).values())
+        self.assertEqual(n, 1)
+        ph = self.phong([CHON])                                                     # máy chủ bật lại: sổ giữ mã đọc từ đĩa
+        ph._keo_het('rclone', [CHON], self.T0 + 1800)
+        self.assertIn(F, ph._doc_ma())
+        self.assertEqual(ph._doc_ma()[F], ['02_BaoCao_DaDuyet', 'HopDong/a.docx'])
+        self.assertTrue(os.path.isfile(self.tep(self.kho, CHON, 'HopDong/a.docx')))
+        self.assertEqual(sum(ph.mat_trong_ngay(self.T0 + 1800).values()), n)
+
+    def test_hai_nguon_mot_rong(self):
+        ph = self.phong([CHON, KHAC])
+        self.dat(CHON, {F: 'BaoGia/a.docx'})
+        self.dat(KHAC, {H: 'h.docx', K: 'k.docx'})
+        ph._keo_het('rclone', [CHON, KHAC], self.T0)
+        self.drive(CHON, {})
+        ph._keo_het('rclone', [CHON, KHAC], self.T0 + 900)
+        ma = ph._doc_ma()
+        self.assertIn(F, ma)
+        self.assertEqual(ma[F], ['02_BaoCao_DaDuyet', 'BaoGia/a.docx'])
+        self.assertEqual({k for k, v in ma.items() if v[0] == KHAC['dich']}, {H, K})
+
+    def test_doc_so_giu_ma(self):
+        p = os.path.join(self.kho, 'Luu-tru', '_Drive', '_so.json')
+        os.makedirs(os.path.dirname(p))
+
+        def doc(so):
+            with open(p, 'w', encoding='utf-8') as f:
+                json.dump(so, f)
+            return self.phong([])._doc_so().get('giu_ma')
+        self.assertEqual(doc({'lan': {'luc': 5, 'ma': 0, 'ngay': '2026-11-19'}}), {})                 # sổ của bản trước: không có khoá
+        self.assertEqual(doc({'giu_ma': 'chuoi'}), {})
+        self.assertEqual(doc({'giu_ma': {'02_BaoCao_DaDuyet': 'chuoi'}}), {})
+        self.assertEqual(doc({'giu_ma': {'02_BaoCao_DaDuyet': ['sai mau!', 5]}}), {})
+        self.assertEqual(doc({'giu_ma': {'02_BaoCao_DaDuyet': [F, 'sai mau!']}}), {'02_BaoCao_DaDuyet': [F]})
+        nhieu = doc({'giu_ma': {'02_BaoCao_DaDuyet': ['F%013d' % i for i in range(5001)]}})
+        self.assertEqual(len(nhieu['02_BaoCao_DaDuyet']), 5000)
+
+    # ---------- ca canh: đạt cả trước lẫn sau khi sửa ----------
+    def test_trung_duong_dan_khi_dang_giu(self):
+        ten = ['2_ChoDuyet/HD_KhachA_%02d_2026-11-20.docx' % i for i in range(25)]
+        ma25 = {'F%013d' % i: p for i, p in enumerate(ten)}
+        cu = 'F%013d' % 0
+        for kieu in ('rut-cho', 'chep-hong'):
+            with self.subTest(kieu=kieu):
+                self.kho, self.chep[0] = self.kho_moi(), 0
+                ph = self.phong([BAN])
+                self.dat(BAN, ma25)
+                ph._keo_het('rclone', [BAN], self.T0)
+                if kieu == 'rut-cho':                       # mất 20 file trên 25 cùng lúc: rút dừng chờ; file ở chỗ của mã cũ nay mang mã G
+                    ds = dict({G: ten[0]}, **{'F%013d' % i: ten[i] for i in range(21, 25)})
+                else:                                       # lượt chép hỏng
+                    self.chep[0] = 1
+                    ds = dict({G: ten[0]}, **{'F%013d' % i: ten[i] for i in range(1, 25)})
+                self.drive(BAN, ds)
+                ph._keo_het('rclone', [BAN], self.T0 + 900)
+                if kieu == 'rut-cho':
+                    self.assertIn(ph._pv(BAN), ph._doc_so()['rut_cho'])
+                ma = ph._doc_ma()
+                self.assertNotIn(cu, ma)
+                self.assertEqual(ma[G], ['01_LamViec_NhanSu', 'An/' + ten[0]])
+                tep = self.ngan(self.kho, ma, self.T0 + 900)['An']['tep']
+                self.assertEqual(len([x for x in tep if x['ten'] == ten[0].split('/')[-1]]), 1)
+
+    def test_ma_chuyen_nguon(self):
+        for thu_tu in ((CHON, KHAC), (KHAC, CHON)):
+            with self.subTest(dau=thu_tu[0]['dich']):
+                self.kho, self.ds = self.kho_moi(), {}
+                ph = self.phong(thu_tu)
+                self.dat(CHON, {F: 'BaoGia/f.docx', G: 'BaoGia/g.docx'})
+                self.dat(KHAC, {H: 'h.docx'})
+                ph._keo_het('rclone', list(thu_tu), self.T0)
+                self.drive(CHON, {})                                                 # F chuyển từ thư mục đã chọn này sang thư mục kia
+                self.drive(KHAC, {H: 'h.docx', F: 'f.docx'})
+                ph._keo_het('rclone', list(thu_tu), self.T0 + 900)
+                self.assertEqual(ph._doc_ma()[F][0], KHAC['dich'])
+
+    def test_file_roi_kho_khong_giu(self):
+        ph = self.phong([CHON])
+        self.dat(CHON, {F: 'BaoGia/a.docx', G: 'BaoGia/b.docx'})
+        ph._keo_het('rclone', [CHON], self.T0)
+        os.remove(self.tep(self.kho, CHON, 'BaoGia/a.docx'))                        # file của F không còn ở kho
+        self.drive(CHON, {})
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.assertIn(ph._pv(CHON), ph._doc_so()['rut_cho'])
+        self.assertNotIn(F, ph._doc_ma())
+
+    def test_xoa_roi_tai_lai_cung_ten(self):
+        ph = self.phong([BAN])
+        self.dat(BAN, {F: CHO})
+        ph._keo_het('rclone', [BAN], self.T0)
+        self.drive(BAN, {G: CHO})                                                   # xoá trên Drive rồi tải lại cùng tên: mã mới, lượt rút thường
+        ph._keo_het('rclone', [BAN], self.T0 + 900)
+        ma = ph._doc_ma()
+        self.assertEqual(list(ma), [G])
+        tep = self.ngan(self.kho, ma, self.T0 + 900)['An']['tep']
+        self.assertEqual(len([x for x in tep if x['ten'] == CHO.split('/')[-1]]), 1)
+
+    def test_mat_n_khong_cong_don(self):
+        ten = ['HopDong/HD %02d.docx' % i for i in range(25)]
+        self.dat(CHON, {'F%013d' % i: p for i, p in enumerate(ten)})
+        self.phong([CHON])._keo_het('rclone', [CHON], self.T0)
+        self.drive(CHON, {'F%013d' % i: ten[i] for i in range(21, 25)})            # mất 21 trên 25: rút dừng chờ, danh sách chưa rỗng
+        for k in range(1, 4):
+            now = self.T0 + 900 * k
+            ph = self.phong([CHON])
+            ph._keo_het('rclone', [CHON], now)
+            self.assertEqual(ph.mat_trong_ngay(now), {('02_BaoCao_DaDuyet', 'HopDong'): 21})
+            tt = {'rclone': True, 'noi': True, 'chon': True, 'rut_cho': len(ph._doc_so()['rut_cho'])}
+            w = ph.can_de_y(tt, now + 30)
+            rut = [x for x in w if x['ma'].startswith('drive-rut')]
+            self.assertEqual([(x['lenh'], x['nut']) for x in rut], [('rut', 'Rút theo Drive')])
+            self.assertIn('21 trên 25 file', rut[0]['text'])
+            self.assertTrue(any('mất 21 file' in x['text'] for x in w if x['ma'].startswith('drive-mat')))
+            self.assertIn(('rut', 'Rút theo Drive'), ph.lenh(tt))
+            self.assertTrue(self.rut_rong())
+
+    # ---------- lượt sửa theo review-b-v1 ----------
+    def test_dan_link_ma_dang_giu(self):
+        """N1: dán link một mã đang giữ sau lượt chép hỏng: giao bản ở kho, không lấy lại từ Drive, sổ phiên bản giữ nguyên dấu "mất" và mốc của nó."""
+        ph = self.phong([CHON])
+        self.dat(CHON, {F: 'HopDong/a.docx', G: 'HopDong/b.docx'})
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.chep[0] = 1
+        self.drive(CHON, {G: 'HopDong/b.docx'})
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.assertEqual(phien_ban.doc(self.kho)['tep'][F]['mat'], int(self.T0 + 900))
+        rel, self.lenh[:] = ph.tim_ma(F), []
+        ph._lay_link('rclone', F, rel, self.T0 + 1000)
+        self.assertEqual(phien_ban.doc(self.kho)['tep'][F]['mat'], int(self.T0 + 900))
+        self.assertEqual([x for x in self.lenh if '--files-from-raw' in x], [])
+        ph._keo_het('rclone', [CHON], self.T0 + 1800)
+        self.assertEqual(phien_ban.doc(self.kho)['tep'][F]['mat'], int(self.T0 + 900))
+        self.assertEqual(ph.tim_ma(F), rel)
+
+    def test_qua_tran_giu_ma_mat_dem_mot_lan(self):
+        """N2: một thư mục giữ quá trần sổ giữ mã: mã bị cắt khỏi sổ không bị đếm "mất" thêm ở các lượt sau."""
+        tran, phong_drive.GIU_TOI_DA = phong_drive.GIU_TOI_DA, 22
+        self.addCleanup(setattr, phong_drive, 'GIU_TOI_DA', tran)
+        ten = ['HopDong/HD %02d.docx' % i for i in range(30)]
+        self.dat(CHON, {'F%013d' % i: p for i, p in enumerate(ten)})
+        self.phong([CHON])._keo_het('rclone', [CHON], self.T0)
+        self.drive(CHON, {'F%013d' % i: ten[i] for i in range(26, 30)})            # mất 26 trên 30: rút chờ, giữ 26 mã, sổ giữ chỉ ghi 22
+        for k in range(1, 4):
+            ph = self.phong([CHON])
+            ph._keo_het('rclone', [CHON], self.T0 + 900 * k)
+            self.assertEqual(len(ph._doc_ma()), 26)                                # 4 mã trong danh sách và 22 mã giữ: mã vượt trần không giữ
+            self.assertEqual(ph.mat_trong_ngay(self.T0 + 900 * k), {('02_BaoCao_DaDuyet', 'HopDong'): 26})
+
+    def test_rut_goi_dung_mot_lan(self):
+        """N4 (ca canh): _rut chạy đúng một lần mỗi nguồn khi lượt chép xong và liệt kê được, với đúng cờ người điều hành đã bấm."""
+        ph = self.phong([CHON, KHAC])
+        goi, rut = [], ph._rut
+        ph._rut = lambda ng, ds, now, duoc: goi.append((ng['dich'], duoc)) or rut(ng, ds, now, duoc)
+        self.dat(CHON, {F: 'BaoGia/a.docx'})
+        self.dat(KHAC, {H: 'h.docx'})
+
+        def luot(t):
+            goi[:] = []
+            ph._keo_het('rclone', [CHON, KHAC], self.T0 + t)
+            return list(goi)
+        hai = [('02_BaoCao_DaDuyet', False), ('Hop dong', False)]
+        self.assertEqual(luot(0), hai)                                              # chép xong
+        self.chep[0] = 1
+        self.assertEqual(luot(900), [])                                             # chép hỏng: không rút
+        self.chep[0], self.ds[_khoa(KHAC)] = 0, None
+        self.assertEqual(luot(1800), [('02_BaoCao_DaDuyet', False)])               # liệt kê hỏng ở một nguồn: nguồn đó không rút
+        self.drive(KHAC, {H: 'h.docx'})
+        self.drive(CHON, {})
+        self.assertEqual(luot(2700), hai)                                           # Drive trả rỗng: gọi, _rut tự dừng chờ
+        self.assertIn('msg', ph.lam('rut', {}))
+        self.assertEqual(luot(3600), [('02_BaoCao_DaDuyet', True), ('Hop dong', True)])
+
+    # ---------- lượt sửa theo review-b-v2 (NÊN SỬA 1, cách A) ----------
+    def tran(self, n):
+        cu, phong_drive.GIU_TOI_DA = phong_drive.GIU_TOI_DA, n
+        self.addCleanup(setattr, phong_drive, 'GIU_TOI_DA', cu)
+
+    def test_bang_ma_giu_dung_so_giu(self):
+        """P1: lượt chép hỏng giữ 5 mã, trần 3: bảng mã chỉ giữ đúng 3 mã sổ giữ ghi; mã vượt trần không còn trong bảng nên dán link không lấy riêng được."""
+        self.tran(3)
+        ten = {'F%013d' % i: 'BaoGia/bg %02d.docx' % i for i in range(10)}
+        ph = self.phong([CHON])
+        self.dat(CHON, ten)
+        ph._keo_het('rclone', [CHON], self.T0)
+        self.chep[0] = 1
+        self.drive(CHON, {k: v for k, v in ten.items() if k >= 'F%013d' % 5})
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        ma, giu = ph._doc_ma(), ph._doc_so()['giu_ma'][ph._pv(CHON)]
+        self.assertEqual({k for k in ma if k < 'F%013d' % 5}, set(giu))
+        self.assertEqual(len(giu), 3)
+        cat = sorted(set(ten) - set(ma))
+        self.assertEqual([ph.tim_ma(k) for k in cat], [None, None])
+
+    def _hai_ngan(self, vang, chep):
+        """Thư mục đã chọn có HopDong (vang file vắng ngay lượt đầu, 4 file còn) và BaoGia 10 file; trần sổ giữ 22.
+        Lượt 1: HopDong vắng (rút chờ hay chép hỏng); lượt 2: thêm file BaoGia bị xoá thật trên Drive. Trả về (phòng, lúc lượt 2)."""
+        self.tran(22)
+        hd = {'H%013d' % i: 'HopDong/hd %02d.docx' % i for i in range(vang + 4)}
+        bg = {'B%013d' % i: 'BaoGia/bg %02d.docx' % i for i in range(10)}
+        self.dat(CHON, dict(hd, **bg))
+        self.phong([CHON])._keo_het('rclone', [CHON], self.T0)
+        con = {k: v for k, v in hd.items() if k >= 'H%013d' % vang}
+        self.chep[0] = chep
+        self.drive(CHON, dict(con, **bg))
+        ph = self.phong([CHON])
+        ph._keo_het('rclone', [CHON], self.T0 + 900)
+        self.assertEqual(ph.mat_trong_ngay(self.T0 + 900), {('02_BaoCao_DaDuyet', 'HopDong'): vang})
+        return con, bg
+
+    def test_cham_tran_mat_moi_van_dem(self):
+        """P2, P2b: thư mục đang giữ tới trần (vượt trần hay vừa đúng trần), rút chờ; file BaoGia bị xoá thật sau đó vẫn lên dòng "mất N", HopDong không đếm lại."""
+        for vang in (26, 22):
+            with self.subTest(vang=vang):
+                self.kho, self.ds, self.chep[0] = self.kho_moi(), {}, 0
+                con, bg = self._hai_ngan(vang, 0)
+                self.drive(CHON, dict(con, **{k: v for k, v in bg.items() if k >= 'B%013d' % 5}))     # xoá thật 5 file BaoGia
+                ph = self.phong([CHON])
+                ph._keo_het('rclone', [CHON], self.T0 + 1800)
+                self.assertIn(ph._pv(CHON), ph._doc_so()['rut_cho'])
+                self.assertEqual(ph.mat_trong_ngay(self.T0 + 1800), {('02_BaoCao_DaDuyet', 'HopDong'): vang, ('02_BaoCao_DaDuyet', 'BaoGia'): 5})
+                w = ph.can_de_y({'rclone': True, 'noi': True, 'chon': True}, self.T0 + 1830)
+                self.assertTrue(any('“BaoGia” mất 5 file' in x['text'] for x in w if x['ma'].startswith('drive-mat')))
+
+    def test_chep_hong_cham_tran_mat_moi_van_dem(self):
+        """P2c: chép hỏng hai lượt liền, sổ giữ vượt trần (không có dòng chờ rút); lượt 2 xoá thật 10 file BaoGia: BaoGia đếm 10, HopDong không đếm lại."""
+        con, _bg = self._hai_ngan(26, 1)
+        self.drive(CHON, con)                                                       # chép vẫn hỏng, thêm 10 file BaoGia bị xoá thật
+        ph = self.phong([CHON])
+        ph._keo_het('rclone', [CHON], self.T0 + 1800)
+        self.assertEqual(ph._doc_so()['rut_cho'], {})
+        self.assertEqual(ph.mat_trong_ngay(self.T0 + 1800), {('02_BaoCao_DaDuyet', 'HopDong'): 26, ('02_BaoCao_DaDuyet', 'BaoGia'): 10})
