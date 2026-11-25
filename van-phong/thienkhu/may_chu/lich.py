@@ -3,6 +3,7 @@
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+import codecs  # noqa: E402
 
 # ---------- Viec dinh ky: chu dat mot lan, trung tam tu giao dung gio ----------
 LICH_FILE = os.path.join(LOG_DIR, 'lich.json')
@@ -161,11 +162,13 @@ def doi_act(do):
     else:
         try:
             with open(DOI_FILE, 'rb') as f:
-                b = f.read()
+                b = f.read(4 * 600000 + 4)   # như main: tối đa 600.000 chữ (UTF-8 tối đa 4 byte mỗi chữ), không đọc trọn tệp lớn vào bộ nhớ
         except OSError:
             return {'error': 'Chưa có file %s. Chép file đội hình vào đó rồi bấm nhập.' % DOI_FILE}
         try:            # giải mã chặt: tệp lưu sai bảng mã hay rỗng thì báo, không đoán chữ, không lấy bản cũ, không tạo vai nào
-            chu = b.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')[:600000]
+            cat = len(b) > 4 * 600000         # cắt ở giới hạn: chữ có dấu dở ở cuối không phải lỗi bảng mã
+            chu = codecs.getincrementaldecoder('utf-8-sig')().decode(b[:4 * 600000], final=not cat)
+            chu = chu.replace('\r\n', '\n').replace('\r', '\n')[:600000]
         except UnicodeDecodeError:
             chu = ''
         if not chu.strip():
