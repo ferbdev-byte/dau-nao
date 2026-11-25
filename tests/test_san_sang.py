@@ -43,6 +43,12 @@ def env_gon(nha, **them):
     return e
 
 
+def git_mau(cwd, *a):
+    """git của bài (không phải của máy chủ): tên người ghi giả, không đổi xuống dòng."""
+    return subprocess.run(['git', '-c', 'user.name=kiem-thu', '-c', 'user.email=kiem-thu@example.invalid', '-c', 'core.autocrlf=false', *a],
+                          cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+
 class MayChuThat:
     """Một kho mẫu trong thư mục tạm, bản chép mã máy chủ ở <kho>/_DAU-NAO/van-phong; bat() chạy server.py, giet() dừng đúng tiến trình đó."""
 
@@ -52,7 +58,7 @@ class MayChuThat:
         self.dn = os.path.join(self.kho, '_DAU-NAO')
         self.nk = os.path.join(self.dn, 'Nhat-ky')
         self.tam = os.path.join(self.dn, '.dang-ghi')
-        self.ma = os.path.join(self.goc, 'van-phong')
+        self.ma = os.path.join(self.dn, 'van-phong')            # như Host: mã nằm trong repo _DAU-NAO, cạnh Nhat-ky và .dang-ghi
         shutil.copytree(os.path.join(HERE, 'thienkhu'), os.path.join(self.ma, 'thienkhu'), ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copy2(os.path.join(HERE, 'server.py'), self.ma)
         for d in ('Nhan-vien/An', 'Chung/Claude', 'Luu-tru', '_DAU-NAO/Nhat-ky', '_DAU-NAO/Bao-cao'):
@@ -60,6 +66,21 @@ class MayChuThat:
         self.nha = os.path.join(self.goc, 'nha')
         self.con = None
         self.luc_bat = None
+
+    def lam_repo(self):
+        """_DAU-NAO của kho mẫu thành repo git như trên Host (mã đã commit, .gitignore của repo); git hỏng ở bước nào thì bài hỏng."""
+        shutil.copy2(os.path.join(GOC, '.gitignore'), self.dn)
+        for a in (('init', '-q'), ('add', '-A'), ('commit', '-q', '-m', 'mau')):
+            r = git_mau(self.dn, *a)
+            if r.returncode != 0:
+                raise AssertionError('git %s hỏng trong kho mẫu: %s' % (a[0], r.stderr[-500:]))
+
+    def cay_ban(self):
+        """Các dòng git status của kho mẫu (rỗng là sạch); git status hỏng thì bài hỏng."""
+        r = git_mau(self.dn, 'status', '--porcelain', '--untracked-files=all')
+        if r.returncode != 0:
+            raise AssertionError('git status hỏng trong kho mẫu: %s' % r.stderr[-500:])
+        return r.stdout.strip()
 
     def env(self):
         s = socket.socket()
@@ -69,7 +90,8 @@ class MayChuThat:
         assert self.cong != 8765
         nha = self.nha
         return env_gon(nha, DAUNAO_KHO=self.kho, DAUNAO_PORT=str(self.cong), THIENKHU_AUTO_UPDATE='0',
-                       RCLONE_CONFIG=os.path.join(nha, 'khong-co-rclone.conf'), THIENKHU_RCLONE_LOG=os.path.join(nha, 'rclone.log'))
+                       RCLONE_CONFIG=os.path.join(nha, 'khong-co-rclone.conf'), THIENKHU_RCLONE_LOG=os.path.join(nha, 'rclone.log'),
+                       GIT_CEILING_DIRECTORIES=self.goc)   # git của máy chủ không bao giờ tìm repo ở ngoài thư mục mẫu
 
     def bat(self):
         """Chạy server.py của bản chép; trả về time.monotonic() lúc bắt đầu; self.luc_bat là giờ đồng hồ (time.time()) ngay trước lúc chạy."""
@@ -130,7 +152,7 @@ class SanSangMayChuThat(unittest.TestCase):
             self.assertTrue(e.get(k) == _CHAN, '%s không trỏ vào cổng đóng' % k)
         dat = ('PATH', 'APPDATA', 'LOCALAPPDATA', 'USERPROFILE', 'HOME', 'TEMP', 'TMP', 'TMPDIR', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
                'http_proxy', 'https_proxy', 'all_proxy', 'NO_PROXY', 'no_proxy', 'PYTHONDONTWRITEBYTECODE', 'PYTHONIOENCODING', 'DAUNAO_KHO',
-               'DAUNAO_PORT', 'THIENKHU_AUTO_UPDATE', 'RCLONE_CONFIG', 'THIENKHU_RCLONE_LOG')
+               'DAUNAO_PORT', 'THIENKHU_AUTO_UPDATE', 'RCLONE_CONFIG', 'THIENKHU_RCLONE_LOG', 'GIT_CEILING_DIRECTORIES')
         self.assertEqual(sorted(k for k in e if k.upper() not in _HE_THONG and k not in dat), [], 'biến ngoài danh sách được phép')
         for k in ('APPDATA', 'LOCALAPPDATA', 'USERPROFILE', 'HOME', 'TEMP', 'DAUNAO_KHO'):
             self.assertTrue(os.path.abspath(e[k]).startswith(os.path.abspath(m.goc) + os.sep), '%s ngoài thư mục tạm' % k)
@@ -147,6 +169,7 @@ class SanSangMayChuThat(unittest.TestCase):
             f.write(tot[:len(tot) // 2])                                                          # sổ lớn ghi dở
         os.makedirs(m.tam)
         viet(os.path.join(m.tam, 'lich.json.4242.1.dang-ghi.tmp'), '[')
+        m.lam_repo()
         t = m.bat()
         r = m.cho_ping(HAN_SAN_SANG)
         giay = time.monotonic() - t
@@ -164,3 +187,4 @@ class SanSangMayChuThat(unittest.TestCase):
         self.assertEqual(kq['truoc'], 'khong-sach')
         self.assertIsInstance(kq['giay_san_sang'], float)
         self.assertFalse(os.path.exists(os.path.join(m.tam, 'lich.json.4242.1.dang-ghi.tmp')))
+        self.assertEqual(m.cay_ban(), '', 'sau phục hồi, cây làm việc của kho mẫu không sạch')

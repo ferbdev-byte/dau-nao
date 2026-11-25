@@ -10,8 +10,6 @@ khoảng 2 MB) bằng cùng byte mỗi vòng; lúc khởi động, bước phụ
 git status phải sạch (tệp máy chủ sinh ra đều bị .gitignore bỏ qua).
 Ngưỡng: >= 80/100 vòng trúng lúc ghi, >= 1 vòng còn tệp tạm sau giết, 100/100 nguyên vẹn. Bỏ qua trong lượt máy chủ tự cập nhật (bất biến 8);
 chạy riêng: python van-phong/test_server.py test_giet_may_chu"""
-import subprocess
-
 from khung import *  # noqa: F401,F403
 from test_san_sang import HAN_SAN_SANG, MayChuThat
 from thienkhu import ghi_an_toan as gat
@@ -19,11 +17,6 @@ from thienkhu import ghi_an_toan as gat
 VONG = 100
 # sổ quan trọng mẫu bị làm hỏng mỗi vòng (đều trong phuc_hoi.TEP_Q; bước nạp của chúng bỏ qua các khoá lạ của dạng mẫu này)
 TEP = ('kinh-nghiem.json', 'quan-ly-hoi-chu.json', 'lay-lai.json', 'drive-chia-se.json', 'an-giang.json', 'goi-ai.json')
-
-
-def _git(cwd, *a):
-    return subprocess.run(['git', '-c', 'user.name=kiem-thu', '-c', 'user.email=kiem-thu@example.invalid', '-c', 'core.autocrlf=false', *a],
-                          cwd=cwd, capture_output=True, text=True)
 
 
 @unittest.skipIf(trong_luot_cap_nhat(), 'lượt tự cập nhật trên máy host: bài giết server.py thật chạy riêng (test_giet_may_chu)')
@@ -40,15 +33,7 @@ class GietMayChuThat(unittest.TestCase):
                 with open(os.path.join(m.nk, ten), 'wb') as f:
                     f.write(self.tot)
         viet(os.path.join(m.nk, 'lich.json'), '[]')
-        self.git = False
-        try:
-            if _git(m.dn, 'init', '-q').returncode == 0:
-                shutil.copy2(os.path.join(GOC, '.gitignore'), m.dn)
-                viet(os.path.join(m.dn, 'GHI-CHU.md'), 'kho mẫu\n')
-                _git(m.dn, 'add', '-A')
-                self.git = _git(m.dn, 'commit', '-q', '-m', 'mau').returncode == 0
-        except OSError:
-            pass
+        m.lam_repo()                              # mã ở _DAU-NAO/van-phong đã commit; git hỏng thì bài hỏng, không bỏ qua
 
     def tam_cua(self, pid=None):
         try:
@@ -116,6 +101,7 @@ class GietMayChuThat(unittest.TestCase):
         self.assertEqual(kq['truoc'], 'khong-sach', n)
         for x in self.tam_cua():
             self.assertGreaterEqual(os.path.getmtime(os.path.join(m.tam, x)), luc - 2, 'vòng %d: tệp tạm cũ chưa dọn: %s' % (n, x))
+        self.assertEqual(m.cay_ban(), '', 'vòng %d: sau phục hồi, cây làm việc của kho mẫu không sạch' % n)
         m.giet()
         return time.monotonic() - t
 
@@ -147,6 +133,7 @@ class GietMayChuThat(unittest.TestCase):
             trung += thay or con_sot
             sot += con_sot
             self.kiem_dia(n)
+            self.assertEqual(m.cay_ban(), '', 'vòng %d: ngay sau giết, cây làm việc của kho mẫu không sạch' % n)
             if n % 10 == 0:
                 mo.append(self.mo_day_du(n))
         giay = time.monotonic() - bat_dau
@@ -154,8 +141,3 @@ class GietMayChuThat(unittest.TestCase):
               ' tổng %.0f giây' % (trung, VONG, sot, len(mo), min(mo), max(mo), giay), file=sys.stderr)
         self.assertGreaterEqual(trung, 80)
         self.assertGreaterEqual(sot, 1)
-        if self.git:
-            r = _git(m.dn, 'status', '--porcelain', '--untracked-files=all')
-            self.assertEqual(r.stdout.strip(), '', 'cây làm việc của kho mẫu không sạch')
-        else:
-            print('  (máy không có git: bỏ phần kiểm cây làm việc sạch)', file=sys.stderr)
