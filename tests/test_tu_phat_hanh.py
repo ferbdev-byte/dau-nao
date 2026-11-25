@@ -1376,9 +1376,14 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
         self.assertEqual(len(self.goi), 3)
         l = self.tt()['luot']
         self.assertEqual((l['kq'], l['lan']), ('tep-cai-hong', 3))
+        self.assertIn('lại lệch sau 3 lần làm', l['buoc'])                     # S4 (M21)
         w = self.de_y()['tu-phat-hanh-tep-cai-hong']
         self.assertIn('thôi thử', w['goi_y'])
         self.assertTrue(any('tệp cài cho máy mới chưa làm lại được' in t for t in self.su()), self.su())
+        self.commit_moi()                                                      # S4 (M10): commit mới mở lại lượt
+        self.luot()
+        self.assertEqual(len(self.goi), 4)
+        self.assertEqual((self.tt()['luot']['kq'], self.tt()['luot']['lan'], self.tt()['luot']['commit']), ('tep-cai-dat', 1, SHA2[:7]))
 
     def test_tep_cai_dat_chi_ghi_nhat_ky_khong_tin_bao(self):
         """N2 (M8): tep-cai-dat chỉ một dòng nhật ký, không tin báo (data-model.md mục 6)."""
@@ -1404,6 +1409,86 @@ class TepCaiLamLai(_Vong, unittest.TestCase):
             self.fail('sổ lồng sâu làm vỡ lượt tự phát hành')
         self.assertEqual(len(self.goi), 1)
         self.assertEqual(self.tt()['luot']['kq'], 'tep-cai-dat')
+
+    # ----- review vòng 2 (review-d-v2.md): S1, S3, S4 -----
+    def commit_moi(self):
+        """Máy chủ khởi động lại bằng commit mới SHA2 (đã lên origin/main)."""
+        self.ph.BOOT_HEAD = SHA2
+        self.git_tt.update(head=SHA2, origin=SHA2)
+
+    def goi_hong_65(self):
+        """Lượt thường phát hành bản 65 đúng, tệp cài hỏng (mã 16): phat là goi-hong bản 65."""
+        viet(self.tram_py, 'PHIEN_BAN = 65\n')
+        self.ma_thoat, self.hanh = 16, (lambda: self.dat_phieu(65))
+        self.luot()
+        self.assertEqual(self.tt()['phat']['kq'], 'goi-hong')
+
+    def khong_hua(self):
+        for ma, w in self.de_y().items():
+            self.assertNotIn(self.HUA, w['goi_y'], ma)
+
+    def test_tep_cai_khop_bang_duong_khac_thi_het_goi_hong(self):
+        """S3a: tệp cài đã khớp phiếu (người đặt lại) thì lượt kế không gọi gì và mục goi-hong hết, không còn hứa tự làm lại."""
+        self.goi_hong_65()
+        self.dat_tep_cai()
+        self.luot()
+        self.assertEqual(len(self.goi), 1)
+        tt = self.tt()
+        self.assertEqual((tt['luot']['kq'], tt['phat']['kq'], tt['phat']['ma']), ('khong-can', 'da-phat-hanh', 65))
+        self.assertEqual(self.de_y(), {})
+
+    def test_nguon_lech_roi_commit_moi_thi_khong_hua(self):
+        """S3b: lượt làm lại ghi sổ khớp nhưng nguồn lệch (tep-cai-hong), rồi máy chủ chạy commit mới: tệp cài khớp nên không làm lại,
+        và Cần để ý không được hứa tự làm lại."""
+        self.goi_hong_65()
+        self.ma_thoat, self.hanh = 0, (lambda: (self.dat_tep_cai(), self.git_tt.update(head=SHA2)))
+        self.luot()
+        self.assertEqual(self.tt()['luot']['kq'], 'tep-cai-hong')
+        self.commit_moi()
+        self.luot()
+        self.assertEqual(len(self.goi), 2)                                     # không gọi thêm
+        self.khong_hua()
+        self.assertNotIn('tu-phat-hanh-goi-hong', self.de_y())
+
+    def test_ca_moi_kiem_hong_het_luot_khi_goi_hong_thi_khong_hua(self):
+        """S3c: ca mồi của nhánh kiểm hỏng đủ 3 lượt khi phat là goi-hong: mục goi-hong nói thôi thử, không hứa tự làm lại."""
+        self.goi_hong_65()
+        os.remove(os.path.join(srv.LOG_DIR, 'cap-nhat-dat.json'))
+        self.kiem_ra = (False, 'bước kiểm thử, mã thoát 1', [])
+        for _ in range(4):
+            self.luot()
+        self.assertEqual((len(self.goi), len(self.kiem)), (1, 3))
+        self.assertEqual((self.tt()['luot']['kq'], self.tt()['luot']['lan']), ('kiem-hong', 3))
+        self.khong_hua()
+        self.assertIn('thôi thử', self.de_y()['tu-phat-hanh-goi-hong']['goi_y'])
+
+    def test_commit_moi_mo_lai_3_luot(self):
+        """S4 (M10): hết 3 lượt cho một commit; commit mới thì máy chủ thử lại từ lượt 1."""
+        self.ma_thoat, self.hanh = 10, (lambda: None)
+        for _ in range(4):
+            self.luot()
+        self.assertEqual(len(self.goi), 3)
+        self.commit_moi()
+        self.luot()
+        self.assertEqual(len(self.goi), 4)
+        l = self.tt()['luot']
+        self.assertEqual((l['kq'], l['lan'], l['commit']), ('tep-cai-hong', 1, SHA2[:7]))
+        self.assertNotIn('thôi thử', self.de_y()['tu-phat-hanh-tep-cai-hong']['goi_y'])
+
+    def test_luot_thuong_het_luot_roi_phat_hanh_tay_thi_van_lam_lai_tep_cai(self):
+        """S1: lượt thường của bản 65 hỏng đủ 3 lượt, rồi bản 65 được phát hành tay mà tệp cài còn thiếu: nhánh làm lại có đủ lượt riêng."""
+        viet(self.tram_py, 'PHIEN_BAN = 65\n')
+        self.ma_thoat, self.hanh = 13, (lambda: None)
+        for _ in range(4):
+            self.luot()
+        self.assertEqual((len(self.goi), self.tt()['luot']['kq']), (3, 'dung-hong'))
+        self.dat_phieu(65)                                                     # phát hành tay; sổ tệp cài vẫn của bản cũ (lệch)
+        self.ma_thoat, self.hanh = 0, (lambda: self.dat_tep_cai())
+        self.luot()
+        self.assertEqual(len(self.goi), 4)
+        self.assertIn('--chi-tep-cai', self.lenh())
+        self.assertEqual((self.tt()['luot']['kq'], self.tt()['luot']['lan']), ('tep-cai-dat', 1))
+        self.assertEqual(self.de_y(), {})
 
 
 class TepCaiLamLaiQuyTac(unittest.TestCase):
@@ -1482,7 +1567,15 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
                                         'phat': luot_mau('goi-hong', buoc='tep-cai:co; mã thoát 16')})
         self.assertIn(hua, W[0]['goi_y'])
         self.assertNotIn(thoi, W[0]['goi_y'])
-        W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('tep-cai-hong', ma=63, lan=3, buoc='tep-cai:khong; mã thoát 16'),
+
+    def test_goi_hong_ban_cu_khong_che_tep_cai_hong_ban_moi(self):
+        """S2 (review vòng 2): phat là goi-hong bản 64, bản 65 đã phát hành (tay) và làm lại tệp cài cho bản 65 hết lượt: mục nói về
+        bản đang phát hành (65) và nói thôi thử; mục goi-hong của bản 64 đã cũ, không hứa gì nữa."""
+        W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('tep-cai-hong', ma=65, dang=65, lan=3, buoc='tep-cai:khong; mã thoát 16'),
                                         'phat': luot_mau('goi-hong', buoc='tep-cai:co; mã thoát 16')})
-        self.assertNotIn(thoi, W[0]['goi_y'])                                  # lượt của bản khác: không dùng cho mục goi-hong
-        self.assertIn('còn nguyên', W[0]['goi_y'])
+        self.assertEqual([w['ma'] for w in W], ['tu-phat-hanh-tep-cai-hong'])
+        self.assertIn('bản 65', W[0]['text'])
+        self.assertIn('máy chủ thôi thử tới khi có commit mới', W[0]['goi_y'])
+        self.assertNotIn('Máy chủ tự làm lại tệp cài ở các lượt', W[0]['goi_y'])
+        W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('dung-hong', ma=65, dang=64, lan=3), 'phat': luot_mau('goi-hong')})
+        self.assertIn('tu-phat-hanh-goi-hong', [w['ma'] for w in W])           # bản 64 còn là bản đang phát hành: mục goi-hong giữ
