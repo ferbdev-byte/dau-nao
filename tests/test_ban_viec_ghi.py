@@ -4,6 +4,7 @@
 Chạy riêng: python van-phong/test_server.py test_ban_viec_ghi"""
 import random
 import re
+import stat
 import subprocess
 from unittest import mock
 
@@ -23,6 +24,94 @@ def thu_muc(ten):
 
 def tam_trong(d):
     return [t for t in os.listdir(d) if MAU_TRAM.match(t)]
+
+
+def _chi_doc(p):
+    os.chmod(p, stat.S_IREAD)
+
+
+def _bo_chi_doc(goc):
+    """Dọn bài: trả cờ ghi cho mọi tệp để thư mục tạm xoá được."""
+    for d, _ds, ts in os.walk(goc):
+        for t in ts:
+            try:
+                os.chmod(os.path.join(d, t), stat.S_IREAD | stat.S_IWRITE)
+            except OSError:
+                pass
+
+
+def _tam_cay(goc):
+    return [os.path.join(d, t) for d, _ds, ts in os.walk(goc) for t in ts + _ds if MAU_TRAM.match(t)]
+
+
+class BanViecChiDoc(unittest.TestCase):
+    """Tệp nguồn chỉ đọc (copy2, copytree chép cả cờ): vẫn chép tới được như cách cũ, không để lại tệp tạm không xoá được."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix='ban-chi-doc-', dir=TMP)
+        self.addCleanup(shutil.rmtree, self.d, True)
+        self.addCleanup(_bo_chi_doc, self.d)
+        self.nguon = os.path.join(self.d, 'Hoa don.pdf')
+        with open(self.nguon, 'wb') as f:
+            f.write(b'%PDF chi doc' * 100)
+        _chi_doc(self.nguon)
+
+    def test_chep_copy2_copytree_tu_nguon_chi_doc(self):
+        dich = os.path.join(self.d, 'ra', 'a.pdf')
+        os.makedirs(os.path.dirname(dich))
+        gat.chep(self.nguon, dich, giu_gio=True)
+        b = os.path.join(self.d, 'ra', 'b.pdf')
+        tam = gat.ten_tam(b)
+        shutil.copy2(self.nguon, tam)
+        gat.thay_tam(tam, b)
+        thu = os.path.join(self.d, 'thu')
+        os.makedirs(thu)
+        shutil.copy2(self.nguon, os.path.join(thu, 'c.pdf'))
+        c = os.path.join(self.d, 'ra', 'thu')
+        tam = gat.ten_tam(c, thu_muc=True)
+        shutil.copytree(thu, tam)
+        gat.thay_tam(tam, c, khong_de=True)
+        for p in (dich, b, os.path.join(c, 'c.pdf')):
+            with open(p, 'rb') as f:
+                self.assertEqual(f.read(), b'%PDF chi doc' * 100, p)
+            self.assertFalse(os.stat(p).st_mode & stat.S_IWRITE, p)     # giữ cờ chỉ đọc như copy2 cũ
+        self.assertEqual(_tam_cay(self.d), [])
+
+    def test_tam_chi_doc_bi_tu_choi_van_xoa_duoc(self):
+        dich = os.path.join(self.d, 'co-roi.pdf')
+        viet(dich, 'x')
+        tam = gat.ten_tam(dich)
+        shutil.copy2(self.nguon, tam)
+        self.assertRaises(FileExistsError, gat.thay_tam, tam, dich, khong_de=True)
+        thu = gat.ten_tam(os.path.join(self.d, 'goi'), thu_muc=True)
+        os.makedirs(thu)
+        shutil.copy2(self.nguon, os.path.join(thu, 'a.pdf'))
+        viet(os.path.join(self.d, 'goi', 'x'), 'x')
+        self.assertRaises(FileExistsError, gat.thay_tam, thu, os.path.join(self.d, 'goi'), khong_de=True)
+        self.assertEqual(_tam_cay(self.d), [])
+
+    def test_don_tam_xoa_tep_tam_chi_doc_cu(self):
+        p = os.path.join(self.d, 'Hoa don.pdf.123.4.tram')
+        shutil.copy2(self.nguon, p)
+        cu = time.time() - 120
+        os.utime(p, (cu, cu))
+        self.assertEqual(gat.don_tam([self.d]), 1)
+        self.assertFalse(os.path.exists(p))
+        self.assertTrue(os.path.exists(self.nguon))                      # tệp không khớp mẫu thì không đụng, kể cả chỉ đọc
+
+    def test_hop_gui_gui_tep_chi_doc_toi_gui_len_khong_sot_tam(self):
+        import hop_gui
+        tm, hop = os.path.join(self.d, 'lam-viec'), os.path.join(self.d, 'hop')
+        os.makedirs(tm)
+        hg = hop_gui.HopGui(tm, os.path.join(self.d, 'so', 'hop.json'), hop)
+        p = os.path.join(hop, 'Hoa don chi doc.pdf')
+        shutil.copy2(self.nguon, p)
+        for i in range(3):
+            hg.gui(time.time() + 60 + i)
+        gl = os.path.join(tm, 'Gui-len')
+        with open(os.path.join(gl, 'Hoa don chi doc.pdf'), 'rb') as f:
+            self.assertEqual(f.read(), b'%PDF chi doc' * 100)
+        self.assertEqual(_tam_cay(gl), [])
 
 
 class BanViecGhiAnToan(unittest.TestCase):
