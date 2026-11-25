@@ -55,10 +55,9 @@ def _xong_so_kiem(so, ok, hong=KIEM_HONG):
             if m.group(1) not in bai:
                 bai.append(m.group(1))
         chu = _BI_MAT_ND.sub('[đã che]', chu) + ('\n===== Bài hỏng: %s\n' % ', '.join(bai) if bai else '')
-        with open(p, 'w', encoding='utf-8', newline='') as f:
-            f.write(chu)
+        gat.ghi_de(p, chu, ma_hoa='utf-8', xuong_dong='')
         if not ok:
-            shutil.copyfile(p, os.path.join(LOG_DIR, hong))
+            gat.chep(p, os.path.join(LOG_DIR, hong))
         return bai[:10]
     except Exception:
         logerr()
@@ -164,6 +163,7 @@ def ve_main(u):
     emit('update', 'Nhánh %s đã được gộp vào main nên máy host tự chuyển về main' % u['branch'])
     u2 = update_check(fetch=False)
     if u2['ok'] and not u2['behind'] and git('diff', '--quiet', old, 'HEAD')[0] != 0:
+        mc.phuc_hoi.ghi_tat_sach()                         # tự thoát có chủ ý: lần khởi động sau không coi là sập
         threading.Timer(2.0, lambda: os._exit(0)).start()  # ma tren dia da khac ban dang chay: de linh canh dung lai
     return u2
 
@@ -200,6 +200,7 @@ def update_apply(auto=False):
         new = git('rev-parse', '--short', 'HEAD')[1]
         emit('update', 'Phần mềm cập nhật từ %s lên %s, máy chủ sẽ khởi động lại' % (u['head'], new))
         notify('Đã cập nhật từ %s lên %s%s. Máy chủ đang khởi động lại.' % (u['head'], new, ' (tự động)' if auto else ''))
+        mc.phuc_hoi.ghi_tat_sach()                         # tự thoát có chủ ý: lần khởi động sau không coi là sập
         threading.Timer(2.0, lambda: os._exit(0)).start()  # linh canh dung lai ban moi
         return {'msg': 'Đã kéo bản %s. Máy chủ khởi động lại trong khoảng một phút, trang sẽ tự tải lại.' % new}
     finally:

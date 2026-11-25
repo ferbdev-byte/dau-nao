@@ -9,9 +9,12 @@ Agent Orchestrator. Tu lap bao cao moi sang 7h35. canh-gac.pyw giu cho may chu n
 
 File này chỉ lắp ráp: nạp các phần của máy chủ trong thienkhu/may_chu (thứ tự ở thienkhu/may_chu/__init__.py), rồi chạy các vòng lặp và trang.
 """
-import importlib
-import os
-import sys
+import time
+T0 = time.monotonic()   # lúc tiến trình bắt đầu chạy mã: đo thời gian từ đây tới lúc phục vụ trang (giay_san_sang)
+
+import importlib  # noqa: E402
+import os  # noqa: E402
+import sys  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from thienkhu import may_chu as mc, vong  # noqa: E402
@@ -34,17 +37,20 @@ if __name__ == '__main__':
         srv = mc.web.S(('127.0.0.1', mc.nen.PORT), mc.web.H)
     except OSError:
         sys.exit(0)  # da co ban khac dang chay
+    mc.phuc_hoi.bat_dau(T0)   # ngay sau khi giữ cổng: đặt chỗ tệp tạm (.dang-ghi), ghi dấu chạy; trước mọi bước nạp
     vong.dat_log(os.path.join(mc.nen.HERE, 'server.log'))
-    mc.nen.restore_events()
-    mc.ke_hoach.kh_nap()
-    mc.tai_lieu.tl_nap()
-    mc.lay_lai.ll_nap()
-    mc.lay_lai.gd_nap()
-    mc.chia_se.cs_nap()
-    mc.an_giang.ag_nap()
-    mc.tro_ly.ai_nap()
-    mc.lich.lich_nap()
-    mc.quan_ly.ql_nap()
+    nap = mc.phuc_hoi.nap_buoc   # mỗi bước nạp lỗi thì ghi lại và máy chủ vẫn lên
+    nap('restore_events', mc.nen.restore_events)
+    nap('kh_nap', mc.ke_hoach.kh_nap)
+    nap('tl_nap', mc.tai_lieu.tl_nap)
+    nap('ll_nap', mc.lay_lai.ll_nap)
+    nap('gd_nap', mc.lay_lai.gd_nap)
+    nap('cs_nap', mc.chia_se.cs_nap)
+    nap('ag_nap', mc.an_giang.ag_nap)
+    nap('ai_nap', mc.tro_ly.ai_nap)
+    nap('lich_nap', mc.lich.lich_nap)
+    nap('ql_nap', mc.quan_ly.ql_nap)
+    vong.chay('nhip', mc.phuc_hoi.nhip_loop)
     first = {}
     try:
         first = mc.quet.walk()
@@ -69,7 +75,7 @@ if __name__ == '__main__':
     vong.chay('hoc', mc.quan_ly.hoc_loop)
     vong.chay('may', mc.ban.may_loop)
     vong.chay('lich', mc.lich.lich_loop)
-    mc.doi_may.doi_may_nap()
+    nap('doi_may_nap', mc.doi_may.doi_may_nap)
     vong.chay('doi_may', mc.doi_may.doi_may_loop)
     vong.chay('so_quy', mc.so_sach.so_quy_loop)
     vong.chay('ban_viec_bu', mc.ban.ban_viec_bu_loop)

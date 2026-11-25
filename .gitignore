@@ -21,3 +21,5 @@ app/may-chu.txt
 # tệp cài một tệp cho máy mới, sổ của nó, và Syncthing tải về để đóng vào tệp cài (cong-cu/phat-hanh.py): không phải mã nguồn
 app/Cai-Ban-Viec.*
 app/syncthing/
+# tệp tạm của ghi an toàn (máy chủ): trên máy host _DAU-NAO là gốc repo
+.dang-ghi/

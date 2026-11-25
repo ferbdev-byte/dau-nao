@@ -250,7 +250,7 @@ class NhatKyVaCauHinh(unittest.TestCase):
     def test_su_kien_duoc_ghi_ben_va_doc_lai_duoc(self):
         srv.emit('thu', 'Sự kiện thử cho nhật ký bền')
         d = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')
-        fs = os.listdir(d)
+        fs = [f for f in os.listdir(d) if f.startswith('su-kien-')]      # Nhat-ky còn có dấu chạy may-chu.dau (B22)
         self.assertEqual(len(fs), 1, fs)
         with open(os.path.join(d, fs[0]), encoding='utf-8') as f:
             last = json.loads(f.readlines()[-1])
