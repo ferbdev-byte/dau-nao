@@ -124,7 +124,8 @@ def _xoa(p):
 
 def phat(exe, kho, dat_ngay):
     """Đặt bản vừa thử vào Chung\\Claude\\tram, dùng cho cả đường tay lẫn đường tự động:
-    chép tạm và so mã băm trước khi gỡ phiếu cũ; đặt bằng đổi tên (không được thì chép đè); so mã băm bản đã đặt rồi mới ghi phiếu."""
+    chép tạm và so mã băm trước khi gỡ phiếu cũ; đặt bằng đổi tên một bước (Tram.exe bị giữ thì thử lại, rồi giữ bản cũ và phiếu cũ);
+    so mã băm bản đã đặt rồi mới ghi phiếu."""
     import tram
     from thienkhu import hop_thu
     d = os.path.join(kho, 'Chung', 'Claude', 'tram')
@@ -145,25 +146,35 @@ def phat(exe, kho, dat_ngay):
         _xoa(tam)
         raise ChuaGoPhieu('chép tạm không được (%s)' % type(e).__name__) from e
     try:
+        with open(phieu, 'rb') as f:
+            phieu_cu = f.read()
+    except FileNotFoundError:
+        phieu_cu = None
+    except OSError as e:
+        _xoa(tam)
+        raise ChuaGoPhieu('không đọc được phiếu cũ (%s)' % type(e).__name__) from e
+    try:
         os.remove(phieu)   # gỡ phiếu cũ trước khi đụng Tram.exe, để không máy nào nhận nhầm một file exe mới về dở
     except FileNotFoundError:
         pass
     except OSError as e:
         _xoa(tam)
         raise ChuaGoPhieu('không gỡ được phiếu cũ (%s)' % type(e).__name__) from e
-    try:
-        os.replace(tam, dich)
-    except OSError:                     # tệp đích đang bị mở (đồng bộ, diệt virus) hay khác ổ: chép đè, thử 3 lần cách 2 giây
-        for lan in range(3):
-            try:
-                shutil.copyfile(tam, dich)
-                break
-            except OSError:
-                if lan == 2:
-                    _xoa(tam)
-                    raise
+    for lan in range(3):                # tệp đích đang bị mở (đồng bộ, diệt virus): thử lại đổi tên; không bao giờ chép đè lên Tram.exe
+        try:
+            os.replace(tam, dich)
+            break
+        except OSError as e:
+            if lan < 2:
                 time.sleep(2)
-        _xoa(tam)
+                continue
+            _xoa(tam)                   # Tram.exe cũ còn nguyên byte: trả phiếu cũ, bản đang phát hành dùng tiếp, lượt sau thử lại
+            if phieu_cu is not None:
+                try:
+                    gat.ghi_de(phieu, phieu_cu)
+                except OSError as e2:
+                    raise RuntimeError('Tram.exe đang bị giữ và không trả được phiếu cũ (%s): bản cũ còn nguyên nhưng chưa có phiếu' % type(e2).__name__) from e
+            raise ChuaGoPhieu('Tram.exe đang bị giữ (%s): giữ bản đang phát hành, thử lại lượt sau' % type(e).__name__) from e
     if bam(dich) != goc:
         raise RuntimeError('Tram.exe đã đặt lệch mã băm với bản vừa dựng: không ghi phiếu')
     gat.ghi_json(phieu, {'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()},
