@@ -575,6 +575,22 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
         self.assertIn('Không nạp được ql_nap lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.', w['text'])
         self.assertEqual(mc.phuc_hoi.cau_bao(self.kq()), mien.phuc_hoi_cau(self.kq()))           # một câu cho sự kiện, tin báo và trang
 
+    def test_lay_bak_so_co_quyet_dinh_thi_muc_cao(self):
+        """Codex gói 1 mục 10 (phần nhận): .bak của sổ sao lưu (có quyết định tắt sao lưu tự động) hay sổ chia sẻ Drive (có quyết định thu
+        hồi) có thể chưa có quyết định mới nhất: mục Cần để ý mức cao, câu và lời khuyên nhắc kiểm lại; lúc khởi động hay lúc đang chạy."""
+        now = time.time()
+        f = mien.phuc_hoi_can_de_y
+        for ten, cau in (('sao-luu.json', 'tắt sao lưu tự động'), ('drive-chia-se.json', 'thu hồi chia sẻ')):
+            (w,) = f(self.kq(lay_bak=[{'tep': ten, 'bak_luc': now - 7200}]), now)
+            self.assertEqual(w['muc'], mien.CAO, ten)
+            self.assertIn(cau, w['text'])
+            self.assertIn('kiểm lại', w['goi_y'])
+            (w,) = f(self.kq(luc=now - 3 * 86400, luc_bao=now - 60, lay_bak=[{'tep': ten, 'bak_luc': now - 7200}]), now)
+            self.assertEqual(w['muc'], mien.CAO, ten)
+            self.assertIn(cau, w['text'])
+        (w,) = f(self.kq(), now)                                                                  # sổ khác (lich.json): như cũ
+        self.assertEqual(w['muc'], mien.VUA)
+
     def test_bao_luc_dang_chay_sau_24_gio(self):
         """Review M v2 NÊN SỬA 2: máy chủ đã chạy quá 24 giờ mà một sổ hỏng lúc đang chạy (luc_bao mới) thì vẫn lên Cần để ý, xét 24 giờ theo
         giờ mới hơn trong hai giờ; câu không nhắc lại "tắt không sạch" hay bước nạp của lần khởi động cũ."""
