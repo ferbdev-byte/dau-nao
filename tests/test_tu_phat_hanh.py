@@ -562,6 +562,45 @@ class PhatHanhTuDong(unittest.TestCase):
         self.assertNotIn('rclone', self.goi)
 
 
+    def sap_khi_thay_exe(self, sau_thay=False):
+        """Tiến trình dừng hẳn (sập, bị giết) sau khi gỡ phiếu cũ, trước (hay ngay sau, sau_thay) khi thay được Tram.exe: KeyboardInterrupt
+        không nhánh nào của phat() bắt, như lệnh giết."""
+        from unittest import mock
+        that = os.replace
+
+        def doi(a, b):
+            if str(b).endswith('Tram.exe'):
+                if sau_thay:
+                    that(a, b)
+                raise KeyboardInterrupt
+            return that(a, b)
+        with mock.patch.object(os, 'replace', doi):
+            with self.assertRaises(KeyboardInterrupt):
+                self.phat_im()
+        self.assertFalse(os.path.exists(self.phieu))
+
+    def test_sap_sau_khi_go_phieu_thi_lan_mo_lai_tra_phieu_cu(self):
+        """Codex lượt 2 gói 1b mục 4 (phần nhận, không tự lành: lần mở lại trước đây trả 11 và đứng đó): sập sau khi gỡ phiếu, trước khi thay
+        được Tram.exe. Lần chạy kế tiếp trả đúng phiếu cũ (byte) vì Tram.exe còn đúng bản đó, rồi đi tiếp như thường: không có bản mới thì 10
+        với bản đang phát hành còn nguyên; có bản mới thì phát hành."""
+        self.sap_khi_thay_exe()
+        tram.PHIEN_BAN = 63
+        self.assertEqual(self.chay(), 10, self.ra)
+        self.con_nguyen()
+        self.sap_khi_thay_exe()
+        tram.PHIEN_BAN = 64
+        self.assertEqual(self.chay(), 0, self.ra)
+        self.assertEqual(hop_thu.ban_phat_hanh(self.d)['sha256'], bam_tep(self.exe))
+        self.assertEqual(os.listdir(os.path.join(self.kho, '_DAU-NAO', 'Nhat-ky')), [])           # bản phiếu giữ tạm đã bỏ
+
+    def test_sap_sau_khi_thay_exe_thi_khong_tra_phieu_cu(self):
+        """Codex lượt 2 gói 1b mục 4: Tram.exe đã là bản mới mà phiếu mới chưa ghi: không bao giờ trả phiếu cũ cho một Tram.exe khác (máy nhân
+        viên sẽ nhận nhầm); dừng ở 11 như trước, chờ người điều hành chạy tay."""
+        self.sap_khi_thay_exe(sau_thay=True)
+        self.assertEqual(self.chay(), 11, self.ra)
+        self.assertFalse(os.path.exists(self.phieu))
+
+
 TRUONG = {'commit', 'ma', 'dang', 'kq', 'lan', 'luc', 'buoc', 'bai'}   # data-model mục 2: chỉ các trường này lên /api/state
 _VANG = object()                                                         # mô-đun chưa có tên đó: trả lại bằng cách xoá
 
