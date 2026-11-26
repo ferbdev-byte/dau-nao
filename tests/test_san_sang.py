@@ -43,10 +43,26 @@ def env_gon(nha, **them):
     return e
 
 
+_GIT = shutil.which('git') or 'git'                # lấy đường dẫn một lần từ PATH của máy; môi trường của lệnh git thì dựng từ đầu
+_NHA_GIT = os.path.join(TMP, 'nha-git')            # HOME và thư mục hook rỗng của git trong bài
+_KHONG_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # máy khách của bài gọi thẳng 127.0.0.1, không theo proxy nào
+
+
 def git_mau(cwd, *a):
-    """git của bài (không phải của máy chủ): tên người ghi giả, không đổi xuống dòng."""
-    return subprocess.run(['git', '-c', 'user.name=kiem-thu', '-c', 'user.email=kiem-thu@example.invalid', '-c', 'core.autocrlf=false', *a],
-                          cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    """git của bài (không phải của máy chủ), cách ly khỏi máy chạy bài (Codex 2b mục 1): môi trường env_gon (không biến GIT_* nào của máy:
+    GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE... không lái được sang repo khác), không đọc cấu hình hệ thống hay của người dùng, hook trỏ vào
+    thư mục rỗng, không tìm repo ở trên thư mục cha của cwd; tên người ghi giả, không đổi xuống dòng."""
+    rong = os.path.join(_NHA_GIT, 'hook-rong')
+    os.makedirs(rong, exist_ok=True)
+    e = env_gon(_NHA_GIT, GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT='0',
+                GIT_CEILING_DIRECTORIES=os.path.dirname(os.path.abspath(cwd)))
+    return subprocess.run([_GIT, '-c', 'core.hooksPath=' + rong, '-c', 'core.fsmonitor=false', '-c', 'user.name=kiem-thu',
+                           '-c', 'user.email=kiem-thu@example.invalid', '-c', 'core.autocrlf=false', *a],
+                          cwd=cwd, env=e, capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+
+def _cung_cho(a, b):
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
 
 
 class MayChuThat:
@@ -68,15 +84,26 @@ class MayChuThat:
         self.luc_bat = None
 
     def lam_repo(self):
-        """_DAU-NAO của kho mẫu thành repo git như trên Host (mã đã commit, .gitignore của repo); git hỏng ở bước nào thì bài hỏng."""
+        """_DAU-NAO của kho mẫu thành repo git như trên Host (mã đã commit, .gitignore của repo); git hỏng ở bước nào thì bài hỏng.
+        init không dùng thư mục mẫu (không hook mẫu); gốc repo được kiểm trước khi add, commit."""
         shutil.copy2(os.path.join(GOC, '.gitignore'), self.dn)
-        for a in (('init', '-q'), ('add', '-A'), ('commit', '-q', '-m', 'mau')):
+        for a in (('init', '-q', '--template='), ('add', '-A'), ('commit', '-q', '-m', 'mau')):
+            if a[0] != 'init':
+                self.kiem_goc()
             r = git_mau(self.dn, *a)
             if r.returncode != 0:
                 raise AssertionError('git %s hỏng trong kho mẫu: %s' % (a[0], r.stderr[-500:]))
 
+    def kiem_goc(self):
+        """git trong _DAU-NAO của kho mẫu phải thấy đúng repo mẫu (gốc cây làm việc và thư mục .git); không thì bài hỏng trước khi ghi."""
+        r = git_mau(self.dn, 'rev-parse', '--show-toplevel', '--absolute-git-dir')
+        d = r.stdout.splitlines()
+        if r.returncode != 0 or len(d) != 2 or not _cung_cho(d[0], self.dn) or not _cung_cho(d[1], os.path.join(self.dn, '.git')):
+            raise AssertionError('git không trỏ đúng repo mẫu %s: %s %s' % (self.dn, d, r.stderr[-300:]))
+
     def cay_ban(self):
-        """Các dòng git status của kho mẫu (rỗng là sạch); git status hỏng thì bài hỏng."""
+        """Các dòng git status của kho mẫu (rỗng là sạch); git status hỏng hay không trỏ đúng repo mẫu thì bài hỏng."""
+        self.kiem_goc()
         r = git_mau(self.dn, 'status', '--porcelain', '--untracked-files=all')
         if r.returncode != 0:
             raise AssertionError('git status hỏng trong kho mẫu: %s' % r.stderr[-500:])
@@ -104,7 +131,7 @@ class MayChuThat:
         return t
 
     def ping(self, timeout=1):
-        with urllib.request.urlopen('http://127.0.0.1:%d/api/ping' % self.cong, timeout=timeout) as r:
+        with _KHONG_PROXY.open('http://127.0.0.1:%d/api/ping' % self.cong, timeout=timeout) as r:
             return json.loads(r.read())
 
     def cho_ping(self, han):
@@ -156,6 +183,72 @@ class SanSangMayChuThat(unittest.TestCase):
         self.assertEqual(sorted(k for k in e if k.upper() not in _HE_THONG and k not in dat), [], 'biến ngoài danh sách được phép')
         for k in ('APPDATA', 'LOCALAPPDATA', 'USERPROFILE', 'HOME', 'TEMP', 'DAUNAO_KHO'):
             self.assertTrue(os.path.abspath(e[k]).startswith(os.path.abspath(m.goc) + os.sep), '%s ngoài thư mục tạm' % k)
+
+    def test_git_cua_bai_khong_theo_moi_truong_may(self):
+        """Biến GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE và cấu hình hook của máy chạy bài không lái được git của bài sang repo khác hay chạy hook;
+        _DAU-NAO chưa là repo thì kiem_goc hỏng trước khi ghi (Codex 2b mục 1)."""
+        d = tempfile.mkdtemp(dir=TMP)
+        khac, hook, dau = os.path.join(d, 'repo-khac'), os.path.join(d, 'hook'), os.path.join(d, 'hook-da-chay')
+        os.makedirs(khac)
+        os.makedirs(hook)
+        p = os.path.join(hook, 'pre-commit')
+        with open(p, 'w', newline='\n') as f:
+            f.write('#!/bin/sh\necho x > "%s"\n' % dau.replace('\\', '/'))
+        os.chmod(p, 0o755)
+        cau_hinh = os.path.join(d, 'gitconfig')
+        with open(cau_hinh, 'w', newline='\n') as f:
+            f.write('[core]\n\thooksPath = %s\n' % hook.replace('\\', '/'))
+        for bien in ({'GIT_DIR': os.path.join(khac, '.git'), 'GIT_WORK_TREE': khac, 'GIT_INDEX_FILE': os.path.join(khac, 'chi-muc')},
+                     {'GIT_CONFIG_GLOBAL': cau_hinh}):
+            m = MayChuThat()
+            cu = {k: os.environ.get(k) for k in bien}
+            os.environ.update(bien)
+            try:
+                m.lam_repo()
+                ban = m.cay_ban()
+            finally:
+                for k, v in cu.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            self.assertEqual(ban, '', sorted(bien))
+            self.assertEqual(os.listdir(khac), [], 'git của bài ghi vào repo khác (%s)' % sorted(bien))
+            self.assertFalse(os.path.exists(dau), 'hook của máy chạy trong git của bài')
+            self.assertTrue(os.path.isdir(os.path.join(m.dn, '.git')))
+        with self.assertRaises(AssertionError):
+            MayChuThat().cay_ban()                                                                # chưa lam_repo: không có repo mẫu
+
+    def test_may_khach_goi_thang_127_khong_qua_proxy(self):
+        """Proxy trong môi trường của tiến trình mẹ (chạy bài) không chen vào lời hỏi /api/ping của bài (Codex 2b mục 1)."""
+        class Tra(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                b = b'{"app": "thu"}'
+                self.send_response(200)
+                self.send_header('Content-Length', str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+
+            def log_message(self, *a):
+                pass
+        sv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Tra)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(sv.server_close)
+        self.addCleanup(sv.shutdown)
+        m = MayChuThat.__new__(MayChuThat)                                                        # chỉ cần cổng, không chép mã
+        m.cong = sv.server_address[1]
+        bien = {'HTTP_PROXY': _CHAN, 'http_proxy': _CHAN, 'NO_PROXY': '', 'no_proxy': ''}
+        cu = {k: os.environ.get(k) for k in bien}
+        os.environ.update(bien)
+        try:
+            r = m.ping(timeout=5)
+        finally:
+            for k, v in cu.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        self.assertEqual(r, {'app': 'thu'})
 
     def test_ping_duoi_120_giay_khi_can_phuc_hoi(self):
         m = MayChuThat()
