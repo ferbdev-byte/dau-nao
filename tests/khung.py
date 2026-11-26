@@ -6,7 +6,7 @@ srv là cửa vào máy chủ như khi nó còn là một file: đọc srv.X l�
 X ở mọi phần đang có nó (dat). Muốn chạm thẳng một phần thì dùng mc.<phần>.
 Chạy mọi kiểm thử: python van-phong/test_server.py. Kho tạm và máy chủ tạm được dọn khi chạy xong.
 """
-import ast, atexit, datetime, hashlib, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile  # noqa: F401,E401
+import ast, atexit, contextlib, datetime, hashlib, http.server, importlib.util, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile  # noqa: F401,E401
 import webbrowser  # noqa: E402
 # kiểm thử không bao giờ được bật cửa sổ thật (Explorer, trình duyệt) trên máy đang chạy bộ kiểm: máy host chạy nó mỗi lần tự cập nhật
 if hasattr(os, 'startfile'):
@@ -42,6 +42,42 @@ def trong_luot_cap_nhat(env=None):
 
 
 LY_DO_CAP_NHAT = 'lượt tự cập nhật trên máy host: bài rclone thật chạy riêng (test_sao_luu_that)'
+
+
+@contextlib.contextmanager
+def kieu_windows():
+    """Dùng làm decorator hay with cho bài dựa vào cách Windows đối xử với tệp chỉ đọc. Trên Windows không giả lập gì: bài chạy với hệ thật
+    (máy chủ chỉ chạy Windows). Hệ khác (CI Ubuntu) giả lập đúng ba điều đó: xoá tệp chỉ đọc (os.remove, os.unlink) và thay vào đích chỉ đọc
+    (os.replace) ném PermissionError; chmod chỉ bật tắt quyền ghi như cờ chỉ đọc, không bao giờ bỏ quyền vào thư mục."""
+    if os.name == 'nt':
+        yield
+        return
+    import stat
+    from unittest import mock
+    lstat, stat_, unlink, replace, chmod = os.lstat, os.stat, os.unlink, os.replace, os.chmod
+
+    def chi_doc(p, dir_fd=None):
+        try:
+            m = lstat(p, dir_fd=dir_fd).st_mode
+        except OSError:
+            return False
+        return not stat.S_ISDIR(m) and not m & stat.S_IWRITE
+
+    def xoa(p, *, dir_fd=None):
+        if chi_doc(p, dir_fd):
+            raise PermissionError(13, 'tệp chỉ đọc (giả lập Windows)', p)
+        unlink(p, dir_fd=dir_fd)
+
+    def thay(a, b, *, src_dir_fd=None, dst_dir_fd=None):
+        if chi_doc(b, dst_dir_fd):
+            raise PermissionError(13, 'đích chỉ đọc (giả lập Windows)', b)
+        replace(a, b, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+
+    def doi_co(p, mode, **k):
+        cu = stat.S_IMODE(stat_(p, **k).st_mode)
+        chmod(p, cu | stat.S_IWRITE if mode & stat.S_IWRITE else cu & ~0o222, **k)
+    with mock.patch('os.remove', xoa), mock.patch('os.unlink', xoa), mock.patch('os.replace', thay), mock.patch('os.chmod', doi_co):
+        yield
 
 
 def dat(ten, gia_tri):
