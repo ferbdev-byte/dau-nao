@@ -391,9 +391,21 @@ class ThuKho(Phong):
         self.remote_khac, self.thu_muc_ma = tuple(remote_khac), thu_muc_ma
         self.tu_chuan_bi = tu_chuan_bi     # tự chuẩn bị Google Drive: lượt đầu, thử khôi phục, bật tự động (buoc_chuan_bi)
         self._so_khoa, self._dau_khoa, self._ngoai = threading.Lock(), threading.Lock(), False
-        self.so = self._doc_so(doc=doc_so_ngay)   # doc_so_ngay=False: máy chủ đọc sổ ở bước nạp sau phục hồi (nap_so), nạp mô-đun không mở tệp
+        self._so = self._doc_so() if doc_so_ngay else None   # doc_so_ngay=False: không mở sổ lúc dựng (nạp mô-đun); đọc ở lần dùng đầu tiên
 
     # ---------- sổ ----------
+    @property
+    def so(self):
+        """Sổ sao lưu; chưa đọc (doc_so_ngay=False) thì đọc qua doc_json ở lần dùng đầu tiên: máy chủ, công cụ hay diễn tập nạp server.py
+        như mô-đun đều thấy sổ đã lưu mà bản máy chủ thứ hai (không dùng sổ) vẫn không mở tệp nào (hồi quy K36 của 83d94ac)."""
+        if self._so is None:
+            self._so = self._doc_so()
+        return self._so
+
+    @so.setter
+    def so(self, gia_tri):
+        self._so = gia_tri
+
     def nap_so(self):
         """Đọc lại sổ qua doc_json (sổ hỏng thì lấy .bak): máy chủ gọi ở bước nạp sau bước phục hồi."""
         with self._so_khoa:
