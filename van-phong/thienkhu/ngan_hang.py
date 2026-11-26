@@ -34,6 +34,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from . import ghi_an_toan as gat
+
 GOC = 'https://userapi.sepay.vn'
 THU = '_ngan-hang'                    # trong Luu-tru\_Ke-toan, chỉ nằm trên máy chủ
 HOP = 'ngan-hang'                     # trong _hop-thu của bàn kế toán: mỗi biến động một file do trung tâm tạo
@@ -142,24 +144,21 @@ def lay(khoa, tu, goc=GOC, het_gio=30, trang_toi_da=TRANG_TOI_DA):
 # ---------- kho của công ty: chỉ thêm ----------
 def _doc_dong(p):
     try:
-        with open(p, encoding='utf-8') as f:
-            for ln in f:
-                try:
-                    j = json.loads(ln)
-                except ValueError:
-                    continue                    # một dòng ghi dở lúc mất điện: bỏ dòng đó, các dòng khác vẫn dùng
-                if isinstance(j, dict):
-                    yield j
+        for ln in gat.duyet_dong(p):    # từng dòng, không đọc cả sổ vào bộ nhớ (sổ chỉ thêm, dài theo năm tháng)
+            try:
+                j = json.loads(ln)
+            except ValueError:
+                continue                # một dòng ghi dở lúc mất điện: bỏ dòng đó, các dòng khác vẫn dùng
+            if isinstance(j, dict):
+                yield j
     except OSError:
         return
 
 
 def _them_dong(p, ds):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, 'a', encoding='utf-8', newline='\n') as f:
-        f.write(''.join(json.dumps(x, ensure_ascii=False, sort_keys=True) + '\n' for x in ds))
-        f.flush()
-        os.fsync(f.fileno())
+    if ds:
+        gat.noi_dong(p, ''.join(json.dumps(x, ensure_ascii=False, sort_keys=True) + '\n' for x in ds), ma_hoa='utf-8', xuong_dong='\n')
 
 
 def doc(thu):
@@ -259,8 +258,7 @@ def phat(hop, g):
     d = {'v': 1, 'id': g['id'], 'luc': g['luc'], 'chieu': g['chieu'], 'tien': g['tien'], 'nd': g.get('nd', ''), 'ma': g.get('ma', ''),
          'nh': g.get('nh', ''), 'tk': (g.get('tk') or '')[-4:], 'goi_y': goi_y(g)}
     try:
-        with open(p, 'x', encoding='utf-8', newline='\n') as f:
-            json.dump(d, f, ensure_ascii=False)
+        gat.tao_moi(p, json.dumps(d, ensure_ascii=False), ma_hoa='utf-8', xuong_dong='\n')
     except FileExistsError:
         return False
     return True

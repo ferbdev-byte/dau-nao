@@ -826,3 +826,161 @@ def tu_phat_hanh_can_de_y(tt):
                  'Nếu không chắc: gỡ tệp phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang '
                  'phát hành nên lệnh phát hành lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
     return W
+
+
+# ---------- Phục hồi sau khi Host sập (B22): một câu và mục Cần để ý từ nội dung phuc-hoi.json ----------
+def _ds_chu(v):
+    return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
+
+
+# Sổ mang quyết định của người điều hành: .bak (thế hệ trước) có thể chưa có quyết định mới nhất (Codex gói 1 mục 10)
+_SO_QUYET_DINH = {'sao-luu.json': 'tắt sao lưu tự động', 'drive-chia-se.json': 'thu hồi chia sẻ Drive'}
+
+
+def _quyet_dinh(kq):
+    """Quyết định cần kiểm lại: sổ mang quyết định đã lấy .bak, hay chưa lấy lại được (dùng .bak trong bộ nhớ hay dữ liệu mặc định)."""
+    bak = kq.get('lay_bak') if isinstance(kq.get('lay_bak'), list) else []
+    ten = [x.get('tep') for x in bak if isinstance(x, dict)] + _ds_chu(kq.get('chua_lay_lai'))
+    return list(dict.fromkeys(_SO_QUYET_DINH[t] for t in ten if isinstance(t, str) and t in _SO_QUYET_DINH))
+
+
+def _gio_ngan(t):
+    try:
+        return datetime.datetime.fromtimestamp(t).strftime('%H:%M %d/%m') if isinstance(t, (int, float)) and not isinstance(t, bool) else 'không rõ giờ'
+    except (OverflowError, OSError, ValueError):     # giờ ngoài khoảng biểu diễn được (dấu hay sổ hỏng): không làm mất sự kiện, tin báo
+        return 'không rõ giờ'
+
+
+def _cau_bak(bak):
+    """'lấy bản dự phòng cho 2 sổ (lich.json, bản lúc 10:00 26/11; ...)': tên sổ và giờ của bản dự phòng đã dùng."""
+    ten = ['%s, bản lúc %s' % (x['tep'], _gio_ngan(x.get('bak_luc'))) for x in bak if isinstance(x, dict) and isinstance(x.get('tep'), str)][:50]   # mọi sổ (phuc_hoi_sach giữ tối đa 50)
+    return 'lấy bản dự phòng cho %d sổ%s' % (len(bak), (' (%s)' % '; '.join(ten)) if ten else '')
+
+
+_GOI_Y_HONG = ('Bản hỏng giữ ở <tên sổ>.hong-* cạnh sổ đó (sổ của máy chủ trong _DAU-NAO\\Nhat-ky, SO-TAY.md ở gốc kho); máy chủ vẫn chạy với '
+               'dữ liệu mặc định hay dự phòng cho phần đó.')
+
+
+def _cau_quyet_dinh(qd):
+    return ' Bản dự phòng hay dữ liệu mặc định đang dùng có thể chưa có quyết định %s gần nhất.' % ' và '.join(qd) if qd else ''
+
+
+_GOI_Y_SO_TAY = ('SO-TAY.md vừa được thay bằng bản dự phòng; bản trước đó (có thể là bản vừa sửa tay mà lưu sai bảng mã) giữ ở '
+                 'SO-TAY.md.hong-* ở gốc kho: mở ra, lưu lại bằng UTF-8 nếu cần giữ.')
+
+
+def _goi_y_so_tay(kq, goi_y):
+    """Sổ tay do người điều hành tự sửa: lấy .bak có thể thay mất bản vừa sửa, nên chỉ tới bản .hong-* thay vì "Không cần làm gì."."""
+    bak = kq.get('lay_bak') if isinstance(kq.get('lay_bak'), list) else []
+    if not any(isinstance(x, dict) and x.get('tep') == 'SO-TAY.md' for x in bak):
+        return goi_y
+    return _GOI_Y_SO_TAY if goi_y == 'Không cần làm gì.' else goi_y + ' ' + _GOI_Y_SO_TAY
+
+
+def _goi_y_quyet_dinh(qd, goi_y):
+    if not qd:
+        return goi_y
+    g = 'Mở trang và kiểm lại quyết định %s gần nhất.' % ' và '.join(qd)
+    return g if goi_y == 'Không cần làm gì.' else g + ' ' + goi_y
+
+
+def phuc_hoi_cau(kq):
+    """Một câu lời thường cho sự kiện, tin báo, báo cáo sáng và trang. kq: nội dung phuc-hoi.json (contracts/dau-chay.md)."""
+    if kq.get('truoc') == 'khong-sach':
+        n = kq.get('nhip_cuoi')
+        luc = _gio_ngan(n)
+        s = 'Máy chủ tắt không sạch lúc %s%s.' % (luc, ' (Windows đã khởi động lại)' if kq.get('windows') == 'khoi-dong-lai' else '')
+    else:
+        s = 'Máy chủ vừa khởi động lại.'
+    sua, tam, bak = [], kq.get('tam_don'), kq.get('lay_bak')
+    if isinstance(tam, int) and tam > 0:
+        sua.append('dọn %d tệp tạm' % tam)
+    if isinstance(bak, list) and bak:
+        sua.append(_cau_bak(bak))
+    chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
+    if sua:
+        s += ' Đã tự phục hồi: ' + ', '.join(sua) + '.'
+    elif kq.get('truoc') == 'khong-sach' and not (chua or nap or kq.get('loi')):   # bước nạp hay bước phục hồi có lỗi: không khẳng định nguyên vẹn
+        s += ' Dữ liệu nguyên vẹn, không phải sửa gì.'
+    if chua:
+        s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
+    if nap:
+        s += ' Không nạp được %s lúc khởi động; máy chủ chạy với dữ liệu mặc định cho phần đó.' % ', '.join(nap)
+    if kq.get('cho_tam') is False:
+        s += ' Không tạo được thư mục tạm _DAU-NAO\\.dang-ghi: tệp tạm nằm cạnh tệp đích, bản chụp sổ mục lục tạm dừng.'
+    return s + _cau_quyet_dinh(_quyet_dinh(kq))
+
+
+def _la_gio(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+_PH_CHU = {'truoc': ('sach', 'khong-sach', 'khong-ro'), 'windows': ('khoi-dong-lai', 'chi-may-chu', 'khong-ro')}
+
+
+def phuc_hoi_sach(ph):
+    """Khoá phuc_hoi cho /api/state: chỉ các trường của contracts/dau-chay.md, đúng kiểu (Codex gói 1 mục 12). Khoá lạ, dữ liệu lồng bị bỏ;
+    sai kiểu thì None, rỗng hay 0. Không phải dict thì None."""
+    if not isinstance(ph, dict):
+        return None
+
+    def gio(x):
+        return x if _la_gio(x) else None
+
+    def dem(x):
+        return x if isinstance(x, int) and not isinstance(x, bool) and x >= 0 else 0
+
+    def ten(v):
+        return [x[:200] for x in _ds_chu(v)][:50]
+    bak = ph.get('lay_bak') if isinstance(ph.get('lay_bak'), list) else []
+    r = {'v': 1, 'luc': gio(ph.get('luc')), 'nhip_cuoi': gio(ph.get('nhip_cuoi')), 'giay': gio(ph.get('giay')), 'giay_san_sang': gio(ph.get('giay_san_sang')),
+         'luc_bao': gio(ph.get('luc_bao')), 'dang': ph.get('dang') is True, 'tam_don': dem(ph.get('tam_don')), 'loi': dem(ph.get('loi')),
+         'cho_tam': ph.get('cho_tam') if isinstance(ph.get('cho_tam'), bool) else None, 'chua_lay_lai': ten(ph.get('chua_lay_lai')),
+         'nap_loi': ten(ph.get('nap_loi')),
+         'lay_bak': [{'tep': x['tep'][:200], 'bak_luc': gio(x.get('bak_luc'))} for x in bak if isinstance(x, dict) and isinstance(x.get('tep'), str)][:50]}
+    for k, ds in _PH_CHU.items():
+        r[k] = ph.get(k) if ph.get(k) in ds else None
+    return r
+
+
+def phuc_hoi_can_de_y(kq, now):
+    """Mục Cần để ý của lần khởi động có phục hồi gần nhất, cùng hình dạng can_de_y: [] khi không có, quá 24 giờ, hay không rõ lần trước mà
+    không sửa gì; mức vừa, mức cao khi còn sổ chưa lấy lại được hay một bước nạp đã hỏng (FR-038).
+    24 giờ xét theo giờ mới hơn trong lúc khởi động (luc) và lần báo lúc đang chạy gần nhất (luc_bao): máy chủ đã chạy quá 24 giờ mà một sổ
+    hỏng lúc đang chạy thì mục chỉ nói phần lúc đang chạy, không nhắc lại tắt không sạch hay bước nạp của lần khởi động cũ (FR-037)."""
+    if not isinstance(kq, dict):
+        return []
+    luc, bao = kq.get('luc'), kq.get('luc_bao')
+    moc = max([t for t in (luc, bao) if _la_gio(t)], default=None)
+    if moc is None or now - moc > 86400:
+        return []
+    if not _la_gio(luc) or now - luc > 86400:
+        chua = _ds_chu(kq.get('chua_lay_lai'))
+        if not (kq.get('lay_bak') or chua):
+            return []
+        s = 'Lúc đang chạy (%s), máy chủ gặp sổ hỏng.' % _gio_ngan(bao)
+        if kq.get('lay_bak'):
+            s += ' Đã tự phục hồi: %s.' % _cau_bak(kq['lay_bak'])
+        if chua:
+            s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
+        qd = _quyet_dinh(kq)
+        s += _cau_quyet_dinh(qd)
+        goi_y = _goi_y_so_tay(kq, _GOI_Y_HONG if chua else 'Không cần làm gì.')
+        return [{'muc': CAO if chua or qd else VUA, 'ma': 'phuc-hoi', 'text': s, 'goi_y': _goi_y_quyet_dinh(qd, goi_y), 'do': None, 'nut': '',
+                 'ai': ''}]
+    chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
+    thieu_cho = kq.get('cho_tam') is False
+    if kq.get('truoc') != 'khong-sach' and not (kq.get('lay_bak') or chua or nap or thieu_cho):   # sau tắt sạch: dọn tạm, lỗi lẻ chỉ ở server.log (SC-003)
+        return []
+    if chua:
+        goi_y = _GOI_Y_HONG
+    elif nap:
+        goi_y = 'Xem server.log; máy chủ vẫn chạy với dữ liệu mặc định cho phần đó.'
+    elif thieu_cho:
+        goi_y = 'Xem server.log: bỏ tệp chiếm tên _DAU-NAO\\.dang-ghi hay mở quyền ghi thư mục _DAU-NAO, rồi khởi động lại máy chủ.'
+    else:
+        goi_y = 'Không cần làm gì.'
+    goi_y = _goi_y_so_tay(kq, goi_y)
+    qd = _quyet_dinh(kq)
+    return [{'muc': CAO if chua or nap or thieu_cho or qd else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': _goi_y_quyet_dinh(qd, goi_y),
+             'do': None, 'nut': '', 'ai': ''}]

@@ -28,6 +28,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tram'))
 sys.path.insert(0, os.path.join(REPO, 'van-phong'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from thienkhu import ghi_an_toan as gat  # noqa: E402  (ghi an toàn của máy chủ: tạm, fsync, thay một bước)
 ZIP_CU = 'BanViec-*.zip'   # gói zip cũ (cách cài trước tệp cài): dò bằng mẫu để mã không viết tên công ty; chỉ còn để lấy may-chu.txt và báo trạng thái
 
 # Syncthing đi kèm tệp cài: bản chính thức, ghim mã (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 1). Đổi bản là đổi cả khối này.
@@ -66,8 +67,9 @@ def lay_syncthing(tai=None):
         import lo_drive
         tai = lo_drive.tai_https
     os.makedirs(v, exist_ok=True)
-    z = os.path.join(d, ST_ZIP + '.tam')
-    tam = ((ST_MUC_EXE, exe + '.tam'), (ST_MUC_GIAY_PHEP, gp + '.tam'))
+    z = gat.ten_tam(os.path.join(d, ST_ZIP))
+    tam_exe, tam_gp = gat.ten_tam(exe), gat.ten_tam(gp)
+    tam = ((ST_MUC_EXE, tam_exe), (ST_MUC_GIAY_PHEP, tam_gp))
     try:
         tai(ST_URL, z, ST_TAI_HAN, ST_TAI_TOI_DA)
         if bam(z) != ST_SHA_ZIP:
@@ -76,10 +78,10 @@ def lay_syncthing(tai=None):
             for muc, dich in tam:
                 with zf.open(muc) as r, open(dich, 'wb') as w:
                     shutil.copyfileobj(r, w)
-        if bam(exe + '.tam') != ST_SHA_EXE:
+        if bam(tam_exe) != ST_SHA_EXE:
             raise SystemExit('syncthing.exe trong zip lệch mã ghim: không dựng tệp cài.')
-        os.replace(gp + '.tam', gp)
-        os.replace(exe + '.tam', exe)
+        gat.thay_tam(tam_gp, gp)
+        gat.thay_tam(tam_exe, exe)
     except SystemExit:
         raise
     except Exception as e:
@@ -120,21 +122,57 @@ def _xoa(p):
         pass
 
 
+def _phieu_giu(kho):
+    """Bản phiếu cũ giữ bền trên đĩa trong lúc thay Tram.exe: ở Nhat-ky của máy chủ, không ở thư mục Chung đồng bộ tới mọi máy."""
+    return os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'phat-hanh-phieu-cu.json')
+
+
+def tra_phieu_cu(kho):
+    """Lượt trước dừng hẳn (sập, bị giết) sau khi gỡ phiếu mà trước khi thay được Tram.exe: Tram.exe còn đúng bản của phiếu đã giữ thì trả phiếu
+    đó (chỉ tạo, không đè). Phiếu đang có thì bản giữ đã cũ, bỏ. Tram.exe khác bản đó thì không trả: máy nhân viên sẽ nhận nhầm."""
+    d = os.path.join(kho, 'Chung', 'Claude', 'tram')
+    phieu, dich, giu = os.path.join(d, 'phien-ban.json'), os.path.join(d, 'Tram.exe'), _phieu_giu(kho)
+    try:
+        with open(giu, 'rb') as f:
+            b = f.read()
+    except FileNotFoundError:
+        return
+    if os.path.lexists(phieu):
+        _xoa(giu)
+        return
+    try:
+        khop = os.path.isfile(dich) and bam(dich) == json.loads(b)['sha256']
+    except (ValueError, KeyError, TypeError, OSError):
+        khop = False
+    if not khop:
+        print('Có bản phiếu cũ của một lượt phát hành bị dừng giữa chừng, nhưng Tram.exe không còn đúng bản đó: không trả phiếu.')
+        return
+    try:
+        gat.tao_moi(phieu, b)
+    except OSError as e:
+        print('Trả phiếu cũ không được (%s).' % type(e).__name__)
+        return
+    _xoa(giu)
+    print('Đã trả phiếu phát hành của lượt trước bị dừng giữa chừng (Tram.exe còn nguyên bản đó).')
+
+
 def phat(exe, kho, dat_ngay):
     """Đặt bản vừa thử vào Chung\\Claude\\tram, dùng cho cả đường tay lẫn đường tự động:
-    chép tạm và so mã băm trước khi gỡ phiếu cũ; đặt bằng đổi tên (không được thì chép đè); so mã băm bản đã đặt rồi mới ghi phiếu."""
+    chép tạm và so mã băm trước khi gỡ phiếu cũ; giữ bản phiếu cũ bền trên đĩa (tra_phieu_cu trả lại nếu lượt này dừng hẳn giữa chừng);
+    đặt bằng đổi tên một bước (Tram.exe bị giữ thì thử lại, rồi giữ bản cũ và phiếu cũ); so mã băm bản đã đặt rồi mới ghi phiếu."""
     import tram
     from thienkhu import hop_thu
     d = os.path.join(kho, 'Chung', 'Claude', 'tram')
     phieu, dich = os.path.join(d, 'phien-ban.json'), os.path.join(d, 'Tram.exe')   # tên cũ: máy cài từ trước khi đổi tên tìm đúng tên Tram.exe
-    tam = os.path.join(REPO, 'app', 'build', 'Tram.exe.tam')   # trên máy chủ repo nằm trong kho: cùng ổ với chỗ phát hành
+    tam = gat.ten_tam(dich)          # tạm của ghi an toàn: .dang-ghi của kho (main đặt chỗ), cùng ổ với chỗ phát hành
     try:
         goc = bam(exe)
         os.makedirs(d, exist_ok=True)
-        os.makedirs(os.path.dirname(tam), exist_ok=True)
         shutil.copyfile(exe, tam)
         if bam(tam) != goc:
             raise ChuaGoPhieu('bản chép tạm lệch mã băm với bản vừa dựng')
+        with open(tam, 'r+b') as f:   # bản chép đã xuống đĩa trước khi gỡ phiếu cũ và thay Tram.exe
+            os.fsync(f.fileno())
     except ChuaGoPhieu:
         _xoa(tam)
         raise
@@ -142,30 +180,48 @@ def phat(exe, kho, dat_ngay):
         _xoa(tam)
         raise ChuaGoPhieu('chép tạm không được (%s)' % type(e).__name__) from e
     try:
+        with open(phieu, 'rb') as f:
+            phieu_cu = f.read()
+    except FileNotFoundError:
+        phieu_cu = None
+    except OSError as e:
+        _xoa(tam)
+        raise ChuaGoPhieu('không đọc được phiếu cũ (%s)' % type(e).__name__) from e
+    giu = _phieu_giu(kho)
+    if phieu_cu is not None:
+        try:
+            gat.ghi_de(giu, phieu_cu)    # bền trên đĩa trước khi gỡ: dừng hẳn trước khi thay được Tram.exe thì lượt sau trả lại
+        except OSError as e:
+            _xoa(tam)
+            raise ChuaGoPhieu('không giữ được bản phiếu cũ (%s)' % type(e).__name__) from e
+    try:
         os.remove(phieu)   # gỡ phiếu cũ trước khi đụng Tram.exe, để không máy nào nhận nhầm một file exe mới về dở
     except FileNotFoundError:
         pass
     except OSError as e:
         _xoa(tam)
         raise ChuaGoPhieu('không gỡ được phiếu cũ (%s)' % type(e).__name__) from e
-    try:
-        os.replace(tam, dich)
-    except OSError:                     # tệp đích đang bị mở (đồng bộ, diệt virus) hay khác ổ: chép đè, thử 3 lần cách 2 giây
-        for lan in range(3):
-            try:
-                shutil.copyfile(tam, dich)
-                break
-            except OSError:
-                if lan == 2:
-                    _xoa(tam)
-                    raise
+    for lan in range(3):                # tệp đích đang bị mở (đồng bộ, diệt virus): thử lại đổi tên; không bao giờ chép đè lên Tram.exe
+        try:
+            os.replace(tam, dich)
+            break
+        except OSError as e:
+            if lan < 2:
                 time.sleep(2)
-        _xoa(tam)
+                continue
+            _xoa(tam)                   # Tram.exe cũ còn nguyên byte: trả phiếu cũ, bản đang phát hành dùng tiếp, lượt sau thử lại
+            if phieu_cu is not None:
+                try:
+                    gat.ghi_de(phieu, phieu_cu)
+                except OSError as e2:
+                    raise RuntimeError('Tram.exe đang bị giữ và không trả được phiếu cũ (%s): bản cũ còn nguyên nhưng chưa có phiếu' % type(e2).__name__) from e
+            _xoa(giu)
+            raise ChuaGoPhieu('Tram.exe đang bị giữ (%s): giữ bản đang phát hành, thử lại lượt sau' % type(e).__name__) from e
     if bam(dich) != goc:
         raise RuntimeError('Tram.exe đã đặt lệch mã băm với bản vừa dựng: không ghi phiếu')
-    with open(phieu + '.tam', 'w', encoding='utf-8') as f:
-        json.dump({'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}, f, ensure_ascii=False)
-    os.replace(phieu + '.tam', phieu)
+    gat.ghi_json(phieu, {'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()},
+                 ma_hoa='utf-8', ensure_ascii=False)
+    _xoa(giu)
     print('phát hành: bản', tram.PHIEN_BAN, goc[:12])
     dat_rclone(kho)
     ph = hop_thu.ban_phat_hanh(d)
@@ -190,9 +246,8 @@ def dat_rclone(kho):
             os.remove(j)              # gỡ mã băm cũ trước: không máy nào dùng một file chép dở
         except OSError:
             pass
-        shutil.copyfile(rc, p)
-    with open(j, 'w', encoding='utf-8') as f:
-        json.dump({'sha256': bam(p), 'size': os.path.getsize(p)}, f)
+        gat.chep(rc, p)
+    gat.ghi_json(j, {'sha256': bam(p), 'size': os.path.getsize(p)}, ma_hoa='utf-8')
     print('rclone: đã đặt vào', d, bam(p)[:12])
 
 
@@ -233,22 +288,20 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
             raise SystemExit('Chưa có app\\may-chu.txt và không còn gói zip cũ để lấy mã máy chủ: không dựng tệp cài.')
         with zipfile.ZipFile(z) as cu:                   # trong gói cũ mọi tệp nằm dưới thư mục cùng tên với gói
             mc = cu.read(os.path.splitext(os.path.basename(z))[0] + '/may-chu.txt')
-        with open(may_chu, 'wb') as f:   # lần sau khỏi phải lấy từ gói cũ
-            f.write(mc)
+        gat.ghi_de(may_chu, mc)          # lần sau khỏi phải lấy từ gói cũ
     st = lay_syncthing(tai)
     sha_bv = bam(exe)
     hang = os.path.join(app, 'build', 'tep-cai')
     shutil.rmtree(hang, ignore_errors=True)
     os.makedirs(hang)
-    shutil.copyfile(exe, os.path.join(hang, 'BanViec.exe'))
-    shutil.copyfile(os.path.join(st, 'syncthing.exe'), os.path.join(hang, 'syncthing.exe'))
-    shutil.copyfile(os.path.join(st, 'LICENSE.txt'), os.path.join(hang, 'LICENSE-syncthing.txt'))
-    with open(os.path.join(hang, 'may-chu.txt'), 'wb') as f:
-        f.write(mc)
-    with open(os.path.join(hang, 'NGUON-syncthing.txt'), 'w', encoding='utf-8') as f:
-        f.write('Syncthing %s, giấy phép MPL-2.0 (xem LICENSE-syncthing.txt). Mã nguồn của đúng bản này: %s\n' % (ST_BAN, ST_NGUON))
-    with open(os.path.join(hang, 'ghim.json'), 'w', encoding='utf-8') as f:
-        json.dump({'v': 1, 'syncthing_ban': ST_BAN, 'syncthing_sha256': ST_SHA_EXE, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN}, f)
+    gat.chep(exe, os.path.join(hang, 'BanViec.exe'))
+    gat.chep(os.path.join(st, 'syncthing.exe'), os.path.join(hang, 'syncthing.exe'))
+    gat.chep(os.path.join(st, 'LICENSE.txt'), os.path.join(hang, 'LICENSE-syncthing.txt'))
+    gat.ghi_de(os.path.join(hang, 'may-chu.txt'), mc)
+    gat.ghi_de(os.path.join(hang, 'NGUON-syncthing.txt'),
+               'Syncthing %s, giấy phép MPL-2.0 (xem LICENSE-syncthing.txt). Mã nguồn của đúng bản này: %s\n' % (ST_BAN, ST_NGUON), ma_hoa='utf-8')
+    gat.ghi_json(os.path.join(hang, 'ghim.json'),
+                 {'v': 1, 'syncthing_ban': ST_BAN, 'syncthing_sha256': ST_SHA_EXE, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN}, ma_hoa='utf-8')
     if bam(os.path.join(hang, 'BanViec.exe')) != sha_bv or bam(os.path.join(hang, 'syncthing.exe')) != ST_SHA_EXE:
         raise SystemExit('Hàng của tệp cài chép lệch mã băm: không dựng.')
     ra = os.path.join(app, 'build', TEN_TEP_CAI)
@@ -271,22 +324,19 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
         raise SystemExit('Tệp cài vừa dựng hỏng: %s. Không thay tệp cài cũ.' % ', '.join(lech))
     dich = os.path.join(app, TEN_TEP_CAI)
     sha = bam(ra)
+    tam = gat.ten_tam(dich)
     try:                                # chép dở (ổ đầy), lệch mã hay tệp cài đang bị giữ: tệp cũ còn nguyên, không sót bản tạm
-        shutil.copyfile(ra, dich + '.tam')
-        if bam(dich + '.tam') != sha:
+        shutil.copyfile(ra, tam)
+        if bam(tam) != sha:
             raise SystemExit('Tệp cài chép tạm lệch mã băm: không thay tệp cài cũ.')
-        os.replace(dich + '.tam', dich)
+        gat.thay_tam(tam, dich)
     except (OSError, SystemExit):
-        _xoa(dich + '.tam')
+        _xoa(tam)
         raise
     so = os.path.join(app, 'Cai-Ban-Viec.json')         # sổ chỉ ghi sau khi tệp cài đã thay xong (contracts mục 7)
-    try:                                # ghi sổ hỏng: không sót sổ tạm; sổ vắng thì máy chủ coi tệp cài là lệch và làm lại
-        with open(so + '.tam', 'w', encoding='utf-8') as f:
-            json.dump({'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN, 'sha256': sha, 'co': os.path.getsize(dich), 'luc': time.time()}, f)
-        os.replace(so + '.tam', so)
-    except OSError:
-        _xoa(so + '.tam')
-        raise
+    # ghi sổ hỏng: ghi an toàn không sót sổ tạm, sổ cũ nguyên; sổ vắng hay lệch thì máy chủ coi tệp cài là lệch và làm lại
+    gat.ghi_json(so, {'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN, 'sha256': sha, 'co': os.path.getsize(dich), 'luc': time.time()},
+                 ma_hoa='utf-8')
     print('tệp cài cho máy mới:', os.path.getsize(dich), 'byte | Syncthing', ST_BAN, '| mã', sha[:12])
     return dich, sha
 
@@ -312,8 +362,7 @@ def chi_tep_cai(kho):
         return 10
     try:                                # ghi ở máy dựng (ổ đầy, tệp bị giữ): dựng tệp cài hỏng, mã 16
         os.makedirs(os.path.dirname(ban), exist_ok=True)
-        with open(ban, 'wb') as f:
-            f.write(b)
+        gat.ghi_de(ban, b)
         if bam(ban) != p['sha256']:
             raise OSError('bản chép lệch mã băm')
     except OSError as e:
@@ -342,15 +391,21 @@ def main():
                    'đang phát hành, không đụng thư mục Chung (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 8)')
     o = a.parse_args()
     td = o.tu_dong
-    if o.chi_tep_cai:
-        if not td or o.dat_ngay or o.khong_thu:
-            print('--chi-tep-cai chỉ đi cùng --tu-dong, không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
-            return 2
-        return chi_tep_cai(o.kho)
+    if o.chi_tep_cai and (not td or o.dat_ngay or o.khong_thu):
+        print('--chi-tep-cai chỉ đi cùng --tu-dong, không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
+        return 2
     if td and (o.dat_ngay or o.khong_thu):
         print('--tu-dong không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
         return 2
+    if os.path.isdir(o.kho):            # --kho sai thì không dựng cây <kho>\_DAU-NAO\.dang-ghi
+        try:                            # tạm của mọi lần ghi vào kho: ngoài vùng sao lưu chép, máy chủ dọn
+            gat.dat_cho_tam(o.kho, os.path.join(o.kho, '_DAU-NAO', '.dang-ghi'))
+        except OSError as e:            # như máy chủ: không đặt được thì tạm nằm cạnh tệp đích, công cụ đi tiếp
+            print('Không đặt được chỗ tạm _DAU-NAO\\.dang-ghi (%s): tệp tạm nằm cạnh tệp đích.' % type(e).__name__)
+    if o.chi_tep_cai:
+        return chi_tep_cai(o.kho)
     import tram
+    tra_phieu_cu(o.kho)
     try:
         with open(os.path.join(o.kho, 'Chung', 'Claude', 'tram', 'phien-ban.json'), encoding='utf-8') as f:
             dang = json.load(f).get('phien_ban', 0)

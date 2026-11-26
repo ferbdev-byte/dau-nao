@@ -229,6 +229,20 @@ class CanhGacTinHieuSong(_NenCanhGac):
         self.assertEqual(nhan_a, ['/ma-bi-mat-123'])
         self.assertEqual(nhan_b, [])
 
+    def test_tep_trang_thai_ten_tam_co_dinh_va_dong_bo_dia(self):
+        """Tệp trạng thái ghi qua tên tạm cố định tin-hieu-song.json.tmp (không theo số tiến trình) và fsync trước khi thay (B22 T004)."""
+        from unittest import mock
+        goi = []
+        that_fsync, that_replace = os.fsync, os.replace
+        with mock.patch('os.fsync', lambda fd: (goi.append('fsync'), that_fsync(fd))[1]), \
+                mock.patch('os.replace', lambda a, b: (goi.append(('replace', os.path.basename(a))), that_replace(a, b))[1]):
+            self.assertTrue(cg.ghi_trang_thai())
+        self.assertEqual(goi, ['fsync', ('replace', 'tin-hieu-song.json.tmp')])
+        with mock.patch('os.replace', side_effect=OSError('đang mở')):
+            self.assertFalse(cg.ghi_trang_thai())
+            self.assertFalse(cg.ghi_trang_thai())
+        self.assertEqual(sorted(t for t in os.listdir(self.tmp) if t.startswith('tin-hieu-song')), ['tin-hieu-song.json', 'tin-hieu-song.json.tmp'])
+
     def test_tep_trang_thai_dung_hop_dong(self):
         t0 = time.time()
         cg.bat_dau_tin_hieu_song(t0)

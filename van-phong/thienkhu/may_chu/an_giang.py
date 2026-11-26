@@ -42,9 +42,8 @@ ag_lock = threading.Lock()
 
 def ag_nap():
     try:
-        with open(AG_FILE, encoding='utf-8') as f:
-            j = json.load(f)
-    except (OSError, ValueError):
+        j, _ = gat.doc_json(AG_FILE, kiem=lambda j: isinstance(j, dict))
+    except OSError:
         j = None
     if isinstance(j, dict):
         with ag_lock:
@@ -81,9 +80,7 @@ def ag_luu():
             del AG['phieu'][k]
     try:
         os.makedirs(os.path.dirname(AG_FILE), exist_ok=True)
-        with open(AG_FILE + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(AG, f, ensure_ascii=False)
-        os.replace(AG_FILE + '.tam', AG_FILE)
+        gat.ghi_json(AG_FILE, AG, bak=True, ma_hoa='utf-8', ensure_ascii=False)
     except OSError:
         logerr()
 
@@ -260,9 +257,7 @@ def ag_tick(now=None):
         p = os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN)
         try:
             os.makedirs(p, exist_ok=True)
-            with open(os.path.join(p, AG_TT + '.tam'), 'w', encoding='utf-8') as fh:
-                json.dump(dict(j, luc=int(now)), fh, ensure_ascii=False)
-            os.replace(os.path.join(p, AG_TT + '.tam'), os.path.join(p, AG_TT))
+            gat.ghi_json(os.path.join(p, AG_TT), dict(j, luc=int(now)), ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             logerr()
             continue
@@ -343,9 +338,7 @@ def _ag_khoa():
 def _ag_ghi_khoa(email, lam_moi):
     """Ghi khoá kiểu mã gia hạn (không có mật khẩu). Supabase đổi mã gia hạn mỗi lần dùng nên mỗi lần đổi lại ghi."""
     os.makedirs(os.path.dirname(AG_KHOA), exist_ok=True)
-    with open(AG_KHOA + '.tam', 'w', encoding='utf-8') as f:
-        json.dump({'email': str(email)[:200], 'lam_moi': lam_moi}, f)
-    os.replace(AG_KHOA + '.tam', AG_KHOA)
+    gat.ghi_json(AG_KHOA, {'email': str(email)[:200], 'lam_moi': lam_moi}, ma_hoa='utf-8')   # ngoài kho: tạm cạnh đích, không .bak
 
 
 def _ag_phien(k, now):

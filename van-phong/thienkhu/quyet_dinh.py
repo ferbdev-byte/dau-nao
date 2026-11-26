@@ -22,7 +22,7 @@ import re
 import threading
 import time
 
-from . import chi_muc, dieu_hanh, phan_tich, phien_ban as pb, tri_thuc as tri
+from . import chi_muc, dieu_hanh, ghi_an_toan as gat, phan_tich, phien_ban as pb, tri_thuc as tri
 
 TEP = 'phan-tich-quyet-dinh.json'
 LUAT = 1
@@ -46,20 +46,17 @@ def _p(kho):
 
 def doc(kho):
     try:
-        with open(_p(kho), encoding='utf-8') as f:
-            j = json.load(f)
-        if isinstance(j, dict) and isinstance(j.get('ds'), list):
+        j, _ = gat.doc_json(_p(kho), kiem=lambda j: isinstance(j, dict) and isinstance(j.get('ds'), list))
+        if j is not None:
             return j
-    except (OSError, ValueError):
+    except OSError:
         pass
     return {'v': 1, 'ds': [], 'ngay': '', 'goi': 0}
 
 
 def _ghi(kho, c):
     os.makedirs(pb.goc(kho), exist_ok=True)
-    with open(_p(kho) + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(c, f, ensure_ascii=False)
-    os.replace(_p(kho) + '.tmp', _p(kho))
+    gat.ghi_json(_p(kho), c, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
 
 
 def _ngay_nay(now):
