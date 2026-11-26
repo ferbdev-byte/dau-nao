@@ -953,16 +953,16 @@ class GhiAnToanGiuCho(GhiAnToanCho):
         p = self.p('so.json')
         self.viet(p, b'{"h')
         self.viet(p + '.bak', b'{"cu": 1}')
-        that, khac = gat.ghi_de, []
+        that, khac = os.replace, []
 
-        def ghi_de(q, du, **k):
-            if not khac and du == b'{"cu": 1}':                        # bước b của luồng phục hồi, sau lần đối chiếu cuối
-                t = th.Thread(target=lambda: gat.ghi_json(p, {'moi': 2}, ma_hoa='utf-8'))
+        def thay(a, b):
+            if not khac and os.path.normcase(os.path.abspath(b)) == os.path.normcase(os.path.abspath(p)):   # phép thay của bước b, sau lần
+                t = th.Thread(target=lambda: gat.ghi_json(p, {'moi': 2}, ma_hoa='utf-8'))                   # đối chiếu cuối
                 khac.append(t)
                 t.start()
                 t.join(0.5)                                            # có khoá: luồng kia chờ; không khoá: nó ghi xong ngay
-            return that(q, du, **k)
-        with mock.patch.object(gat, 'ghi_de', ghi_de):
+            return that(a, b)
+        with mock.patch('os.replace', thay):
             gat.doc_json(p)
         khac[0].join(5)
         with open(p, 'rb') as f:
@@ -1058,3 +1058,24 @@ class GhiAnToanGiuCho(GhiAnToanCho):
         gat.ghi_json(p, {'a': 1}, bak=True, ma_hoa='utf-8')
         gat.tao_moi(q, b'x')
         self.assertEqual((json.loads(self.doc(p)), self.doc(q)), ({'a': 1}, b'x'))
+
+    def test_doi_chieu_lai_truoc_moi_lan_thu_thay(self):
+        """Review gộp B22-1 NÊN SỬA 4: bản chính đang bị một trình soạn thảo ngoài giữ (lần thay đầu bị từ chối) và nó lưu xong bản mới trước
+        lần thử lại: bước b đối chiếu lại trước mỗi lần thử, thấy bản chính đã đổi thì bỏ lần thay (xoá tạm), bản vừa lưu còn nguyên."""
+        p = self.p('so.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.bak', b'{"cu": 1}')
+        that, lan = os.replace, []
+
+        def thay(a, b):
+            if not lan and os.path.normcase(os.path.abspath(b)) == os.path.normcase(os.path.abspath(p)):
+                lan.append(a)
+                with open(p, 'wb') as f:                               # trình soạn thảo lưu bản mới trong lúc giữ tệp
+                    f.write(b'{"tay": 1}')
+                raise PermissionError(13, 'đang bị giữ')
+            return that(a, b)
+        with mock.patch('os.replace', thay):
+            self.assertEqual(gat.doc_json(p), ({'tay': 1}, 'chinh'))
+        self.assertEqual(self.doc(p), b'{"tay": 1}')
+        self.assertFalse(os.path.exists(lan[0]), 'tạm của lần thay bị bỏ còn sót')
+        self.assertNotIn('lay_bak', [b['loai'] for b in self.bao])
