@@ -15,9 +15,10 @@ Kinh nghiệm của bàn nào chỉ dặn lại cho chính bàn đó, đúng vai
 Lúc dặn lại, nó được ghi là sự việc đã xảy ra để tham khảo; kỹ năng và quy tắc của vai vẫn là chính.
 """
 import hashlib
-import json
 import os
 import re
+
+from . import ghi_an_toan as gat
 
 CHU, QUAN_LY, XEM_LAI = 'chu', 'quan-ly', 'xem-lai'
 TOI_DA = 40               # số kinh nghiệm giữ cho một bàn, một vai; đầy thì bỏ cái cũ nhất không phải của người điều hành
@@ -33,18 +34,15 @@ _TU = re.compile(r'[0-9a-zà-ỹđ]{3,}', re.I)
 
 def doc(p):
     try:
-        with open(p, encoding='utf-8') as f:
-            d = json.load(f)
-        return [x for x in d.get('ds', []) if isinstance(x, dict) and x.get('id') and x.get('ban') and x.get('chu')]
-    except (OSError, ValueError, AttributeError):
+        d, _ = gat.doc_json(p, kiem=lambda d: isinstance(d, dict) and isinstance(d.get('ds', []), list))
+        return [x for x in (d or {}).get('ds', []) if isinstance(x, dict) and x.get('id') and x.get('ban') and x.get('chu')]
+    except OSError:
         return []
 
 
 def luu(p, ds):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'ds': ds}, f, ensure_ascii=False, indent=1)
-    os.replace(p + '.tmp', p)
+    gat.ghi_json(p, {'v': 1, 'ds': ds}, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False, indent=1)
 
 
 def sach(chu, n=DAI):
@@ -195,18 +193,15 @@ def doc_bai_hoc(out, ma_ds):
 def doc_moc(p):
     """Sổ mốc xem lại: {bàn: {'ngay': 'YYYY-MM-DD' đã xem, 'moc': giờ của việc xong cuối cùng đã xem}}."""
     try:
-        with open(p, encoding='utf-8') as f:
-            d = json.load(f)
-        return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, dict)}
-    except (OSError, ValueError, AttributeError):
+        d, _ = gat.doc_json(p, kiem=lambda d: isinstance(d, dict))
+        return {k: v for k, v in (d or {}).items() if isinstance(k, str) and isinstance(v, dict)}
+    except OSError:
         return {}
 
 
 def luu_moc(p, d):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(p + '.tmp', p)
+    gat.ghi_json(p, d, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False, indent=1)
 
 
 # ---------- Báo thiếu: thứ công ty phải đưa mà trợ lý các bàn báo là còn thiếu ----------

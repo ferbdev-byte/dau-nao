@@ -45,8 +45,7 @@ def _ten(ten):
 
 def cs_nap():
     try:
-        with open(CS_FILE, encoding='utf-8') as f:
-            j = json.load(f)
+        j, _ = gat.doc_json(CS_FILE)
         if isinstance(j, dict):
             for k in CS:
                 if isinstance(j.get(k), dict):
@@ -61,9 +60,7 @@ def cs_luu():
         del CS['phieu'][k]
     try:
         os.makedirs(os.path.dirname(CS_FILE), exist_ok=True)
-        with open(CS_FILE + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(CS, f, ensure_ascii=False)
-        os.replace(CS_FILE + '.tam', CS_FILE)
+        gat.ghi_json(CS_FILE, CS, bak=True, ma_hoa='utf-8', ensure_ascii=False)
     except OSError:
         logerr()
 
@@ -122,9 +119,7 @@ def cs_quyen_tick():
         except (OSError, ValueError):
             pass
         try:
-            with open(p + '.tam', 'w', encoding='utf-8') as f:
-                json.dump(moi, f)
-            os.replace(p + '.tam', p)
+            gat.ghi_json(p, moi, ma_hoa='utf-8')
         except OSError:
             logerr()
             continue
@@ -285,9 +280,7 @@ def cs_tick(now=None):
             try:
                 d = os.path.join(hop, 'drive-chung-tra')
                 os.makedirs(d, exist_ok=True)
-                with open(os.path.join(d, f + '.tam'), 'w', encoding='utf-8') as fh:
-                    json.dump(tra, fh, ensure_ascii=False)
-                os.replace(os.path.join(d, f + '.tam'), os.path.join(d, f))
+                gat.ghi_json(os.path.join(d, f), tra, ma_hoa='utf-8', ensure_ascii=False)
             except OSError:
                 logerr()
             with cs_lock:
@@ -381,6 +374,27 @@ def _tam(f):
     return f.startswith(('~$', '.')) or f.endswith(('.tmp', '.tam', '.partial', '.tam-giu'))
 
 
+def _tam_cua(nguon, dich):
+    """Tạm mới cho dich: liên kết cứng tới nguon, ổ không cho liên kết thì bản chép copy2. Không bao giờ chép vào một tên đã có (tạm sót trùng
+    tên có thể là liên kết cứng tới tệp nhân viên: copy2 sẽ ghi xuyên qua nó); tên vừa bị chiếm thì chọn tên khác."""
+    for _ in range(100):
+        tam = gat.ten_tam(dich, giu=False)
+        try:
+            os.link(nguon, tam)          # tạo liên kết là phép chỉ tạo: tên đã có thì FileExistsError
+            return tam
+        except FileExistsError:
+            continue
+        except OSError:
+            tam = gat.ten_tam(dich)      # ổ không cho liên kết cứng: chép vào chỗ vừa giữ (của riêng lượt này)
+            try:
+                shutil.copy2(nguon, tam)
+            except BaseException:
+                gat._xoa(tam)
+                raise
+            return tam
+    raise FileExistsError(dich)
+
+
 def cs_giu_ban(now=None):
     """Máy chủ là chủ bản: mọi file của mục được chia sẻ có mặt trong Luu-tru\\_Drive-chung, kể cả khi người giữ xoá trên máy mình hay trên Drive.
     Bản của máy chủ là liên kết cứng tới file Syncthing đưa về (cùng ổ, không tốn thêm chỗ); Syncthing thay hay xoá file bên thư mục nhân viên
@@ -409,14 +423,7 @@ def cs_giu_ban(now=None):
                     except FileNotFoundError:
                         pass
                     os.makedirs(os.path.dirname(dich), exist_ok=True)
-                    tam = dich + '.tam-giu'
-                    if os.path.lexists(tam):
-                        os.remove(tam)
-                    try:
-                        os.link(nguon, tam)
-                    except OSError:
-                        shutil.copy2(nguon, tam)     # ổ không cho liên kết cứng: chép
-                    os.replace(tam, dich)
+                    gat.thay_tam(_tam_cua(nguon, dich), dich)
                     so += 1
                 except OSError:
                     continue
@@ -502,10 +509,7 @@ def _giao(ban, nguon, rel):
     while os.path.lexists(dich):
         i += 1
         dich = '%s (%d)%s' % (goc, i, duoi)
-    try:
-        os.link(nguon, dich)
-    except OSError:
-        shutil.copy2(nguon, dich)
+    gat.thay_tam(_tam_cua(nguon, dich), dich, khong_de=True)
     return os.path.relpath(dich, nha).replace(os.sep, '/')
 
 

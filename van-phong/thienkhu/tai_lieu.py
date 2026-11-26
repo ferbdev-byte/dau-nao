@@ -20,7 +20,7 @@ import time
 import unicodedata
 import zipfile
 
-from . import mien, ocr
+from . import ghi_an_toan as gat, mien, ocr
 
 XIN, TRA, NHAN = 'xin', 'tra', 'Tai-lieu-nhan'
 LUU_TRU, MAT = 'Luu-tru', 'Mat'   # kho chỉ nằm trên máy chủ; thư mục con Mat thì chủ duyệt mới đưa
@@ -260,28 +260,35 @@ def chup(db, bo=None):
     if not os.path.isfile(db):
         return None
     anh = anh_cua(db)
-    tam = anh + '.tam'
+    if gat.can_cho_rieng(anh) and not gat.cho_rieng(anh):   # kho của máy chủ mà thiếu .dang-ghi: không dựng bản chụp chưa lọc cạnh đích
+                                                             # (vùng sao lưu chép); xét ngay đây để mọi đường gọi đều được bảo vệ
+        raise OSError('không có chỗ tạm riêng .dang-ghi: không chụp sổ mục lục')
+    tam = gat.ten_tam(anh)      # máy chủ chạy: trong .dang-ghi, ngoài vùng sao lưu chép (bản chụp chưa gỡ chữ kín không bao giờ nằm ở Nhat-ky)
     try:
-        os.remove(tam)
-    except OSError:
-        pass
-    nguon = sqlite3.connect(db, timeout=20)
-    try:
-        dich = sqlite3.connect(tam)
+        nguon = sqlite3.connect(db, timeout=20)
         try:
-            nguon.backup(dich)
-            if bo:
-                _go_khoi_anh(dich, bo)
-            ok = dich.execute('PRAGMA integrity_check').fetchone()[0]
-            n = dich.execute('SELECT COUNT(*) FROM tl').fetchone()[0] if dich.execute("SELECT 1 FROM sqlite_master WHERE name = 'tl'").fetchone() else 0
+            dich = sqlite3.connect(tam)
+            dich.execute('PRAGMA journal_mode=MEMORY')   # không có tệp -journal trong .dang-ghi (sập giữa chừng không để lại rác)
+            try:
+                nguon.backup(dich)
+                if bo:
+                    _go_khoi_anh(dich, bo)
+                ok = dich.execute('PRAGMA integrity_check').fetchone()[0]
+                n = dich.execute('SELECT COUNT(*) FROM tl').fetchone()[0] if dich.execute("SELECT 1 FROM sqlite_master WHERE name = 'tl'").fetchone() else 0
+            finally:
+                dich.close()
         finally:
-            dich.close()
-    finally:
-        nguon.close()
-    if ok != 'ok':
-        os.remove(tam)
-        raise sqlite3.DatabaseError('bản chụp sổ mục lục không nguyên vẹn: ' + str(ok)[:80])
-    os.replace(tam, anh)
+            nguon.close()
+        if ok != 'ok':
+            raise sqlite3.DatabaseError('bản chụp sổ mục lục không nguyên vẹn: ' + str(ok)[:80])
+    except BaseException:
+        for duoi in ('', '-journal'):
+            try:
+                os.remove(tam + duoi)
+            except OSError:
+                pass
+        raise
+    gat.thay_tam(tam, anh)
     return n
 
 
@@ -289,7 +296,7 @@ def mo(db):
     os.makedirs(os.path.dirname(db), exist_ok=True)
     anh = anh_cua(db)
     if not os.path.exists(db) and os.path.isfile(anh):     # vừa khôi phục kho từ bản sao lưu: sổ đang mở không được chép, dựng lại từ bản chụp
-        shutil.copyfile(anh, db)
+        gat.chep(anh, db)
     c = sqlite3.connect(db, timeout=20)
     c.execute('CREATE TABLE IF NOT EXISTS tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
               "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
@@ -308,7 +315,8 @@ def mo(db):
     return c
 
 
-RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~)', re.I)
+RAC = re.compile(r'(^thumbs\.db$|^desktop\.ini$|\.(tmp|temp|lnk|crdownload|part|partial|bak|log)$|^~'
+                 r'|^.+\.\d+(\.\d+)?\.tram$)', re.I)   # tạm của Bàn Việc <tên>.<pid>[.<n>].tram, đúng mẫu quet.skip_file
 # chương trình và kịch bản chạy được: không phải giấy tờ, dễ là mã độc ("Bao gia.pdf.exe"). Không vào sổ nên không ai tìm ra, không bàn nào được giao.
 # Phòng Tài Liệu Drive dùng cùng danh sách này để không kéo chúng từ Drive về máy chủ.
 DUOI_CHAY = ('exe', 'com', 'scr', 'pif', 'bat', 'cmd', 'ps1', 'psm1', 'psd1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'hta', 'msi', 'msp', 'mst', 'cpl',
@@ -365,14 +373,14 @@ def _bo_tep(f):
 
 
 def drive_thu_muc(kho):
-    """Các thư mục trong Luu-tru\\_Drive đang được kéo từ Drive (sổ của phòng Tài Liệu Drive). Thư mục của nguồn đã bỏ chọn không vào sổ nữa."""
+    """Các thư mục trong Luu-tru\\_Drive đang được kéo từ Drive (sổ của phòng Tài Liệu Drive). Thư mục của nguồn đã bỏ chọn không vào sổ nữa.
+    Chưa có sổ: []. Sổ hỏng không lấy lại được (doc_json đã báo) hay đang bị thay: None, chưa biết, để lượt quét không gạch dòng Drive nào."""
     try:
-        with open(os.path.join(kho, LUU_TRU, DRIVE_GOC, DRIVE_SO), encoding='utf-8') as f:
-            j = json.load(f)
-    except (OSError, ValueError):
-        return []
-    if not isinstance(j, dict):
-        return []
+        j, nguon = gat.doc_json(os.path.join(kho, LUU_TRU, DRIVE_GOC, DRIVE_SO), mac_dinh={}, kiem=lambda x: isinstance(x, dict))
+    except OSError:
+        return None
+    if nguon == 'hong':
+        return None
     ds = [x.get('dich') for x in j.get('nguon') or [] if isinstance(x, dict)] if isinstance(j.get('nguon'), list) else []
     if not ds and isinstance(j.get('thu_muc'), str) and j['thu_muc'].strip('/ '):     # sổ của bản trước: một thư mục
         ds = [''.join('_' if c in '<>:"|?*' else c for c in j['thu_muc'].replace('\\', '/').strip('/ ').split('/')[-1]).rstrip('. ')[:80] or 'Drive']
@@ -444,8 +452,8 @@ def chu_drive(kho):
     return chu
 
 
-def _liet_ke(kho):
-    """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ)."""
+def _liet_ke(kho, drive=None):
+    """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ). drive: các thư mục Drive đã đọc (None thì đọc sổ ở đây)."""
     goc = [('Chung', 'chung', ''), (LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
     goc.append((os.path.join(LUU_TRU, '_Drive-chung'), 'chia', ''))      # mục Drive được chia sẻ: người được chia sẻ lấy thẳng (CHUNG); trùng bản trong thư mục nhân viên thì gộp
     nv = os.path.join(kho, 'Nhan-vien')
@@ -466,7 +474,7 @@ def _liet_ke(kho):
                 mat = khu == 'luu' and duong.lower().startswith((LUU_TRU + os.sep + MAT + os.sep).lower())
                 yield duong, 'mat' if mat else khu, chu
     chu = chu_drive(kho)
-    for dich in drive_thu_muc(kho):      # Luu-tru\_Drive bị bỏ ở lượt trên (thư mục bắt đầu bằng dấu gạch dưới): đi riêng, thư mục trên Drive tên gì cũng được
+    for dich in (drive_thu_muc(kho) if drive is None else drive) or ():      # Luu-tru\_Drive bị bỏ ở lượt trên (thư mục bắt đầu bằng dấu gạch dưới): đi riêng, thư mục trên Drive tên gì cũng được
         for thu, ds, fs in os.walk(os.path.join(kho, LUU_TRU, DRIVE_GOC, dich)):
             ds[:] = [d for d in ds if not d.startswith('.')]
             for f in fs:
@@ -627,7 +635,8 @@ def quet(kho, db, han=None):
     lai_het = not da & 1
     lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ()) + (
         ocr.DUOI_ANH + ('.pdf',) if (can & 8 and not da & 8) or (can & 32 and not da & 32) else ()) + (('.pdf',) if can & 64 and not da & 64 else ())
-    for rel, khu, chu in _liet_ke(kho):
+    drive = drive_thu_muc(kho)
+    for rel, khu, chu in _liet_ke(kho, drive or []):
         p = os.path.join(kho, rel)
         try:
             st = os.stat(p)
@@ -647,7 +656,7 @@ def quet(kho, db, han=None):
             continue                          # hết giờ của lượt này: file mới để lượt sau đọc
         _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
         thay += 1
-    mat = [(v[0], d) for d, v in cu.items() if d not in con]
+    mat = [(v[0], d) for d, v in cu.items() if d not in con and not (drive is None and d in chu_cu)]   # sổ Drive hỏng: giữ dòng Drive
     for i, _ in mat:
         c.execute('DELETE FROM tim WHERE rowid=?', (i,))
         c.execute('DELETE FROM tl WHERE id=?', (i,))
@@ -687,7 +696,7 @@ def quet_mot(kho, db, rel):
 def _liet_ke_mot(kho, rel):
     """Một file có được vào sổ không, và thuộc khu nào: chỉ nhận file trong Luu-tru\\_Drive (khu 'drive')."""
     thu, ten = _phan_drive(rel)
-    if not thu or thu[0] not in drive_thu_muc(kho) or _bo_tep(ten) or any(p.startswith('.') for p in thu):
+    if not thu or thu[0] not in (drive_thu_muc(kho) or ()) or _bo_tep(ten) or any(p.startswith('.') for p in thu):
         return []
     if not os.path.normpath(rel).lower().startswith(os.path.join(LUU_TRU, DRIVE_GOC, thu[0]).lower() + os.sep):
         return []
@@ -929,11 +938,16 @@ def giao(kho, nguoi, d):
     if d.get('nhan'):   # bản giao mang tên rõ ràng đầu não đã đặt; file gốc trong kho giữ nguyên tên
         goc = d['nhan']
     ten, i = goc + duoi, 1
-    while os.path.exists(os.path.join(dich, ten)):
+    for _ in range(10000):
+        if not os.path.lexists(os.path.join(dich, ten)):
+            try:                      # đặt bằng phép chỉ tạo: tệp cùng tên vừa xuất hiện (Syncthing, nhân viên) thì không bị thay
+                gat.chep(nguon, os.path.join(dich, ten), khong_de=True)
+                return NHAN + '/' + ten
+            except FileExistsError:
+                pass
         i += 1
         ten = '%s (%d)%s' % (goc, i, duoi)
-    shutil.copyfile(nguon, os.path.join(dich, ten))
-    return NHAN + '/' + ten
+    raise FileExistsError(os.path.join(dich, goc + duoi))
 
 
 def phieu_cho(kho, nguoi, hop_thu='_hop-thu'):
@@ -959,10 +973,7 @@ def phieu_cho(kho, nguoi, hop_thu='_hop-thu'):
 def tra_loi(kho, nguoi, ma, tra, hop_thu='_hop-thu'):
     d = os.path.join(kho, 'Nhan-vien', nguoi, hop_thu, TRA)
     os.makedirs(d, exist_ok=True)
-    p = os.path.join(d, ma + '.json')
-    with open(p + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(dict(tra, ma=ma), f, ensure_ascii=False, indent=1)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(os.path.join(d, ma + '.json'), dict(tra, ma=ma), ma_hoa='utf-8', ensure_ascii=False, indent=1)
 
 
 def bo_khoi_so(db, duong):
@@ -1297,18 +1308,19 @@ def xep(kho, db, bo_chu=(), now=None, n=10):
             dich = os.path.join(thu, '%s (ban %d)%s' % (goc, k, duoi))
         if co:
             continue
+        tam = gat.ten_tam(dich)
         try:
             os.makedirs(thu, exist_ok=True)
-            shutil.copyfile(nguon, dich + '.tam')
-            if bam_file(dich + '.tam') != bam:
-                os.remove(dich + '.tam')
+            shutil.copyfile(nguon, tam)
+            if bam_file(tam) != bam:
+                os.remove(tam)
                 continue
-            os.replace(dich + '.tam', dich)
+            gat.thay_tam(tam, dich)
             ra.append((os.path.relpath(dich, kho), chu))
             ghi_nguon(db, os.path.relpath(dich, kho), duong, bam, now)
         except OSError:
             try:
-                os.remove(dich + '.tam')
+                os.remove(tam)
             except OSError:
                 pass
     return ra

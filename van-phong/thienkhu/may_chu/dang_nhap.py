@@ -35,9 +35,7 @@ def doc_ban():
 
 def _ghi(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(obj, f)
-    os.replace(path + '.tam', path)
+    gat.ghi_json(path, obj, ma_hoa='utf-8')      # hạng B, ngoài kho: tạm cạnh đích, không .bak
 
 
 def khoa_may():

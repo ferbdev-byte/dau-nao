@@ -11,6 +11,8 @@ import json
 import os
 import re
 
+from . import ghi_an_toan as gat
+
 HOP_THU, GUI, TRA = '_hop-thu', 'gop-y', 'gop-y-tra'
 LOAI = ('Bàn Việc bị lỗi', 'Máy xếp sai giấy tờ', 'Đề nghị thêm', 'Khác')
 DAI, DAI_TRA, MOI_BAN = 800, 600, 40
@@ -66,9 +68,8 @@ def da_xem(kho, ban, ma, tra, now):
     cu = _doc(os.path.join(goc, TRA, ma + '.json')) or {}
     os.makedirs(os.path.join(goc, TRA), exist_ok=True)
     p = os.path.join(goc, TRA, ma + '.json')
-    with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'ma': ma, 'xem': True, 'tra': loi or _chu(cu.get('tra'), DAI_TRA), 'luc': int(now)}, f, ensure_ascii=False)
-    os.replace(p + '.tmp', p)
+    gat.ghi_json(p, {'v': 1, 'ma': ma, 'xem': True, 'tra': loi or _chu(cu.get('tra'), DAI_TRA), 'luc': int(now)},
+                 ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return bool(loi)
 
 

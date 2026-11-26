@@ -15,6 +15,8 @@ import secrets
 import shutil
 import time
 
+from . import ghi_an_toan as gat
+
 BAN = '.stversions'
 DA_XOA, XIN, TRA = 'da-xoa', 'lay-lai', 'lay-lai-tra'   # ngăn trong hộp thư: phiếu báo xoá, phiếu xin lấy lại, câu trả lời
 RUT, RUT_TRA = 'rut-lai', 'rut-lai-tra'                # phiếu rút lại file gửi nhầm (bản 48), câu trả lời
@@ -162,12 +164,7 @@ def phieu_bao(ma, ds, now):
 def ghi_moi(thu_muc, ten, j):
     """Tạo một file JSON mới qua file tạm. Không đè file đang có (FileExistsError)."""
     os.makedirs(thu_muc, exist_ok=True)
-    p = os.path.join(thu_muc, ten)
-    if os.path.exists(p):
-        raise FileExistsError(p)
-    with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(j, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
+    gat.tao_moi(os.path.join(thu_muc, ten), json.dumps(j, ensure_ascii=False), ma_hoa='utf-8', xuong_dong='\n')
 
 
 def doc(p, toi_da=64000):
@@ -192,13 +189,18 @@ def _dat(tam, dich):
 
 def chep_lai(ban, dich):
     """Chép bản cũ `ban` về chỗ `dich` (đường dẫn đủ). Chỗ đó đã có file thì thêm "(lấy lại)" vào tên, không đè. Trả về đường dẫn đã ghi.
-    Chép dở nằm trong .stversions, chỗ Syncthing không đồng bộ, rồi mới đổi tên vào chỗ: máy nhân viên không bao giờ nhận nửa file."""
+    Chép dở nằm ở chỗ tạm của ghi an toàn (_DAU-NAO\\.dang-ghi khi máy chủ đã đặt chỗ; chưa đặt thì .stversions), chỗ Syncthing không đồng bộ,
+    rồi mới đổi tên vào chỗ: máy nhân viên không bao giờ nhận nửa file. Bản cũ chỉ đọc vẫn lấy lại được; không sót bản chép tạm nào."""
     d, ten = os.path.split(dich)
     than, duoi = tach_ten(ten)
     os.makedirs(d, exist_ok=True)
-    tam = os.path.join(os.path.dirname(ban), '.lay-lai-%s.tam' % secrets.token_hex(4))
-    shutil.copy2(ban, tam)
+    if gat.cho_rieng(dich):
+        tam = gat.ten_tam(dich)                     # giữ chỗ trong .dang-ghi
+    else:                                           # chưa đặt chỗ tạm (bài kiểm, công cụ chạy tay): không để tạm trong thư mục đồng bộ
+        tam = os.path.join(os.path.dirname(ban), os.path.basename(gat.ten_tam(dich, giu=False)))
     try:
+        shutil.copy2(ban, tam)
+        gat.dong_bo(tam)                          # bản chép đã xuống đĩa trước khi mang tên thật (chịu được tệp chỉ đọc)
         for i in range(60):
             p = os.path.join(d, ten if i == 0 else '%s (lấy lại)%s' % (than, duoi) if i == 1 else '%s (lấy lại %d)%s' % (than, i, duoi))
             if os.path.exists(p):
@@ -210,5 +212,5 @@ def chep_lai(ban, dich):
                 continue
         raise OSError('Không còn tên trống cho ' + ten)
     finally:
-        if os.path.exists(tam):
-            os.remove(tam)
+        if os.path.lexists(tam):
+            gat._xoa(tam)                         # chịu được tạm chỉ đọc

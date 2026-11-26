@@ -70,7 +70,7 @@ import time
 import unicodedata
 
 from . import THAP, VUA, Phong
-from .. import drive_nhac, phien_ban
+from .. import drive_nhac, ghi_an_toan as gat, phien_ban
 from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, DUOI_CHAY, _gon_ten, chuan
 
 GOC, CU, SO, MA = DRIVE_GOC, '_Drive-cu', DRIVE_SO, DRIVE_MA
@@ -246,9 +246,8 @@ class TaiLieuDrive(Phong):
     def _doc_so(self):
         if self._so is None:
             try:
-                with open(os.path.join(self.goc, SO), encoding='utf-8') as f:
-                    j = json.load(f)
-            except (OSError, ValueError):
+                j, _ = gat.doc_json(os.path.join(self.goc, SO), mac_dinh={})
+            except OSError:
                 j = {}
             j = j if isinstance(j, dict) else {}
             lan = j.get('lan') if isinstance(j.get('lan'), dict) else {}
@@ -282,10 +281,7 @@ class TaiLieuDrive(Phong):
     def _ghi_so(self):
         with self._so_khoa:
             os.makedirs(self.goc, exist_ok=True)
-            p = os.path.join(self.goc, SO)
-            with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-                json.dump(dict(self._so, v=2), f, ensure_ascii=False)
-            os.replace(p + '.tmp', p)
+            gat.ghi_json(os.path.join(self.goc, SO), dict(self._so, v=2), bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
 
     # ---------- ghim thư mục con theo mã Drive ----------
     def ghim(self):
@@ -430,10 +426,7 @@ class TaiLieuDrive(Phong):
 
     def _ghi_ma(self, ban):
         os.makedirs(self.goc, exist_ok=True)
-        p = os.path.join(self.goc, MA)
-        with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-            json.dump({'v': 1, 'ma': ban}, f, ensure_ascii=False)
-        os.replace(p + '.tmp', p)
+        gat.ghi_json(os.path.join(self.goc, MA), {'v': 1, 'ma': ban}, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
         self._ban_ma = dict(ban)
 
     # ---------- lệnh rclone ----------
@@ -988,8 +981,7 @@ class TaiLieuDrive(Phong):
         try:
             os.makedirs(tam, exist_ok=True)
             pre = (ng['con'] + '/') if ng.get('con') else ''
-            with open(ds, 'w', encoding='utf-8', newline='\n') as f:
-                f.write((duong[len(pre):] if duong.startswith(pre) else duong) + '\n')
+            gat.ghi_de(ds, (duong[len(pre):] if duong.startswith(pre) else duong) + '\n', ma_hoa='utf-8', xuong_dong='\n')
             return self._chay(self.lenh_lay_mot(rc, ng, ds, ngay), 300)
         except OSError:
             self.bao_loi()

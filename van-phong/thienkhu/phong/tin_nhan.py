@@ -6,11 +6,11 @@ không bao giờ ghi, in hay đưa mã lên trang. Chủ nhắn cho bot một l�
 Chỉ gửi tới đúng cuộc trò chuyện riêng của người đã nhắn cho bot đầu tiên; không gửi cho ai khác.
 """
 import json
-import os
 import re
 import urllib.request
 
 from . import CAO, Phong, VUA
+from .. import ghi_an_toan as gat
 
 MA_BOT = re.compile(r'\d{5,15}:[A-Za-z0-9_\-]{30,60}$')
 
@@ -53,10 +53,7 @@ class TinNhan(Phong):
         if not self.tep:
             return
         try:
-            tam = self.tep + '.tam'
-            with open(tam, 'w', encoding='utf-8') as f:
-                json.dump({'chat': t.get('chat'), 'da_bao': t.get('da_bao')}, f, ensure_ascii=False)
-            os.replace(tam, self.tep)
+            gat.ghi_json(self.tep, {'chat': t.get('chat'), 'da_bao': t.get('da_bao')}, ma_hoa='utf-8', ensure_ascii=False)   # hạng B: không .bak
         except OSError:
             pass
 

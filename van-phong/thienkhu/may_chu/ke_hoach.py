@@ -122,9 +122,7 @@ def kh_tick():
             ten_file = 'Ke-hoach-%s.md' % kh['id'][3:]
             try:
                 os.makedirs(BAOCAO, exist_ok=True)
-                with open(os.path.join(BAOCAO, ten_file + '.tmp'), 'w', encoding='utf-8', newline='\n') as f:
-                    f.write(ke_hoach.bao_cao(kh))
-                os.replace(os.path.join(BAOCAO, ten_file + '.tmp'), os.path.join(BAOCAO, ten_file))
+                gat.ghi_de(os.path.join(BAOCAO, ten_file), ke_hoach.bao_cao(kh), ma_hoa='utf-8', xuong_dong='\n')
             except OSError:
                 logerr()
                 continue
