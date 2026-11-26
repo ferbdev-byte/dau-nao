@@ -10,13 +10,14 @@ var qlKey='',opsNhap={},knKey='';
 /* tài khoản Bàn Việc của từng bàn: cấp mật khẩu tạm, chọn loại văn phòng hay kế toán, khoá. Ô mật khẩu đang có chữ thì không vẽ lại, để không mất chữ đang gõ */
 var tkKey='',tkTam={},tkLai={ten:'',luc:0};
 /* dòng Claude của thẻ tài khoản bàn: lời theo trạng thái Bàn Việc ở bàn đó tự kể (staff[i].claude), cảnh báo chỉ để biết, không chặn */
-const CL_TT={'khong-ro':'Không rõ','chua-cai':'chưa cài','dang-cai':'đang cài','khong-ho-tro':'máy không chạy được Claude Code','chua-dang-nhap':'chưa đăng nhập','chua-kiem-duoc':'chưa kiểm được','tro-ly-nghi':'trợ lý tạm nghỉ (lỗi khi chạy)'},
-  CL_LOI={'mat-mang':'mất mạng','bi-chan':'mạng chặn','mang-cham':'mạng chậm','sai-tep':'tệp không đúng','o-day':'ổ đầy','cai-hong':'cài hỏng'};
+const CL_TT={'khong-ro':'không rõ (Bàn Việc chưa báo)','chua-cai':'chưa cài','dang-cai':'đang cài','khong-ho-tro':'máy này không chạy được','da-dang-nhap':'đã đăng nhập',
+    'chua-dang-nhap':'chưa đăng nhập tài khoản Claude','chua-kiem-duoc':'chưa kiểm tra được đăng nhập','tro-ly-nghi':'bị lỗi khi chạy, trợ lý tạm nghỉ'},
+  CL_LOI={'mat-mang':'mất mạng','bi-chan':'mạng bị chặn','mang-cham':'mạng chậm','sai-tep':'tệp cài không đúng','o-day':'ổ đĩa đầy','cai-hong':'lỗi khi cài'};
 function claudeDong(c){c=c||{tt:'khong-ro'};const cb=c.canh_bao||[];
-  return(c.tt==='da-dang-nhap'?'Claude '+esc(c.ban||'')+' · đã đăng nhập':'Claude: '+(c.tt==='loi-cai'?'chưa cài được ('+(CL_LOI[c.loi]||'lỗi khác')+')':CL_TT[c.tt]||'Không rõ'))
-    +(c.email?' · '+esc(c.email):'')+(c.xac_minh==='chua'?' · chưa xác minh':'')
-    +(cb.indexOf('lech-gmail')>=0?' <span class="tk-cb">⚠ khác Gmail chuẩn của bàn</span>':'')+(cb.indexOf('khong-phai-tai-khoan-claude')>=0?' <span class="tk-cb">⚠ không chạy bằng tài khoản Claude</span>':'')
-    +'. '+(c.da_cap?'Đã cấp Claude.':'Chưa cấp Claude.')}
+  return'Claude Code'+(c.ban?' bản '+esc(c.ban):'')+': '+(c.tt==='loi-cai'?'chưa cài được ('+(CL_LOI[c.loi]||'lỗi khác')+')':CL_TT[c.tt]||CL_TT['khong-ro'])
+    +(c.email?' · '+esc(c.email):'')+(c.xac_minh==='chua'?' · bản cài chưa xác minh':'')+(c.co_email&&c.gmail_khop==='khong-so'?' · chưa có Gmail chuẩn để so':'')
+    +(cb.indexOf('lech-gmail')>=0?' · <span class="tk-cb">⚠ email khác Gmail chuẩn của bàn</span>':'')+(cb.indexOf('khong-phai-tai-khoan-claude')>=0?' · <span class="tk-cb">⚠ không dùng tài khoản Claude</span>':'')
+    +' · '+(c.da_cap?'Đã cấp tài khoản Claude':'Chưa cấp tài khoản Claude')}
 function renderTk(){
   const el=$('tk-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
   const dm=(LIVE.doi_may||{}).nguoi,ds=(LIVE.staff||[]).filter(u=>u.name!==dm),k=JSON.stringify([ds.map(u=>[u.name,u.tai_khoan,u.gmail,u.claude,(u.devices||[]).map(d=>d.name)]),Object.keys(tkTam),Math.floor((LIVE.now||0)/60)]);el.hidden=false;if(k===tkKey)return;tkKey=k;
@@ -29,8 +30,8 @@ function renderTk(){
       +(tkTam[u.name]?'<p class="tk-tam">Mật khẩu tạm của bàn '+n+':<br><code>'+esc(tkTam[u.name])+'</code><button type="button" class="btn" data-tk-chep="'+n+'">Chép</button><button type="button" class="btn" data-tk-an="'+n+'">Đã đưa xong</button><br>Chỉ hiện lần này. Đưa cho người dùng bàn này; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.</p>':'')
       +'<div class="tk-o"><fieldset class="tk-loai"><legend>Loại tài khoản</legend><label><input type="radio" name="tk-loai-'+n+'" value="vp" data-tk-loai="'+n+'"'+(kt?'':' checked')+'> Văn phòng</label><label><input type="radio" name="tk-loai-'+n+'" value="kt" data-tk-loai="'+n+'"'+(kt?' checked':'')+'> Kế toán</label></fieldset>'
       +'<button type="button" class="btn" data-tk-cap="'+n+'">'+(t.co?'Cấp lại mật khẩu tạm':'Cấp mật khẩu tạm')+'</button>'+(t.co?'<button type="button" class="btn" data-tk-khoa="'+n+'">'+(t.khoa?'Mở khoá':'Khoá')+'</button>':'')
-      +((u.claude||{}).da_cap?'<button type="button" class="btn" data-tk-claude="'+n+'" data-cap="0">Bỏ dấu đã cấp</button>'
-        :'<button type="button" class="btn" data-tk-claude="'+n+'" data-cap="1">Đã cấp Claude</button><small class="tk-c10">Chỉ bấm khi người ở bàn này đã có tài khoản Claude. Bấm rồi thì bàn này phải đăng nhập Claude mới dùng tiếp được.</small>')+'</div></li>'}).join('')
+      +((u.claude||{}).da_cap?'<button type="button" class="btn" data-tk-claude="'+n+'" data-cap="0">Bỏ đánh dấu đã cấp</button>'
+        :'<button type="button" class="btn" data-tk-claude="'+n+'" data-cap="1">Đánh dấu đã cấp Claude</button><small class="tk-c10">Chỉ bấm khi người ở bàn này đã có tài khoản Claude. Sau khi bấm, người ở bàn này phải đăng nhập Claude mới dùng được Bàn Việc.</small>')+'</div></li>'}).join('')
     ||'<li class="none">Chưa có bàn nhân viên nào trong kho.</li>';
 }
 function renderKn(){

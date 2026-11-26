@@ -66,6 +66,6 @@ def cc_dat(ban, cap):
         CC['ban'] = moi
     if cap:
         emit('claude', 'Người điều hành đánh dấu bàn %s đã cấp Claude' % ban, owner=ban)
-        return {'msg': 'Đã đánh dấu bàn %s đã cấp Claude. Vài phút nữa Bàn Việc ở bàn đó bắt đăng nhập Claude mới dùng tiếp được.' % ban}
+        return {'msg': 'Đã đánh dấu bàn %s đã cấp Claude. Bàn Việc bản mới ở bàn đó sẽ bắt đăng nhập Claude lần đầu, nếu máy chưa từng đăng nhập Claude.' % ban}
     emit('claude', 'Người điều hành bỏ dấu đã cấp Claude ở bàn %s' % ban, owner=ban)
     return {'msg': 'Đã bỏ dấu đã cấp Claude ở bàn %s. Bàn đó không bị bắt đăng nhập Claude nữa.' % ban}

@@ -299,8 +299,12 @@ def snapshot(since):
             logerr()
             u['gmail'] = {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
         loc = u.pop('claude_loc', None)                    # khoá claude thô (có email) không bao giờ ra /api/state
-        u['claude'] = mien.claude_ban(loc, s['now'] - (u.get('may_nay_luc') or 0) <= 1800, u['gmail'].get('gmail') if u['gmail'].get('tt') == 'co' else '',
-                                      mc.claude_cap.cc_co(u['name']))
+        try:
+            u['claude'] = mien.claude_ban(loc, s['now'] - (u.get('may_nay_luc') or 0) <= 1800, u['gmail'].get('gmail') if u['gmail'].get('tt') == 'co' else '',
+                                          mc.claude_cap.cc_co(u['name']))
+        except Exception:                                  # lỗi bất ngờ (sổ dấu sửa tay...) không làm hỏng /api/state và ban-nay.json
+            logerr()
+            u['claude'] = mien.claude_ban(None, False, '', False)
         tasks += u.pop('tasks', [])
     s['staff'] = staff
     s['watch'] += [w for u in staff for w in mien.can_de_y_claude(u['name'], u['claude']['tt'], u['claude']['da_cap'], u['claude']['gmail_khop'], u['claude']['canh_bao'])]
