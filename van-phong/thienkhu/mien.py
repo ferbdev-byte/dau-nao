@@ -745,6 +745,18 @@ def _cau_quyet_dinh(qd):
     return ' Bản dự phòng hay dữ liệu mặc định đang dùng có thể chưa có quyết định %s gần nhất.' % ' và '.join(qd) if qd else ''
 
 
+_GOI_Y_SO_TAY = ('SO-TAY.md vừa được thay bằng bản dự phòng; bản trước đó (có thể là bản vừa sửa tay mà lưu sai bảng mã) giữ ở '
+                 'SO-TAY.md.hong-* ở gốc kho: mở ra, lưu lại bằng UTF-8 nếu cần giữ.')
+
+
+def _goi_y_so_tay(kq, goi_y):
+    """Sổ tay do người điều hành tự sửa: lấy .bak có thể thay mất bản vừa sửa, nên chỉ tới bản .hong-* thay vì "Không cần làm gì."."""
+    bak = kq.get('lay_bak') if isinstance(kq.get('lay_bak'), list) else []
+    if not any(isinstance(x, dict) and x.get('tep') == 'SO-TAY.md' for x in bak):
+        return goi_y
+    return _GOI_Y_SO_TAY if goi_y == 'Không cần làm gì.' else goi_y + ' ' + _GOI_Y_SO_TAY
+
+
 def _goi_y_quyet_dinh(qd, goi_y):
     if not qd:
         return goi_y
@@ -768,7 +780,7 @@ def phuc_hoi_cau(kq):
     chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
     if sua:
         s += ' Đã tự phục hồi: ' + ', '.join(sua) + '.'
-    elif kq.get('truoc') == 'khong-sach' and not chua:
+    elif kq.get('truoc') == 'khong-sach' and not (chua or nap or kq.get('loi')):   # bước nạp hay bước phục hồi có lỗi: không khẳng định nguyên vẹn
         s += ' Dữ liệu nguyên vẹn, không phải sửa gì.'
     if chua:
         s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
@@ -833,7 +845,7 @@ def phuc_hoi_can_de_y(kq, now):
             s += ' Chưa lấy lại được: %s.' % ', '.join(chua)
         qd = _quyet_dinh(kq)
         s += _cau_quyet_dinh(qd)
-        goi_y = _GOI_Y_HONG if chua else 'Không cần làm gì.'
+        goi_y = _goi_y_so_tay(kq, _GOI_Y_HONG if chua else 'Không cần làm gì.')
         return [{'muc': CAO if chua or qd else VUA, 'ma': 'phuc-hoi', 'text': s, 'goi_y': _goi_y_quyet_dinh(qd, goi_y), 'do': None, 'nut': '',
                  'ai': ''}]
     chua, nap = _ds_chu(kq.get('chua_lay_lai')), _ds_chu(kq.get('nap_loi'))
@@ -848,6 +860,7 @@ def phuc_hoi_can_de_y(kq, now):
         goi_y = 'Xem server.log: bỏ tệp chiếm tên _DAU-NAO\\.dang-ghi hay mở quyền ghi thư mục _DAU-NAO, rồi khởi động lại máy chủ.'
     else:
         goi_y = 'Không cần làm gì.'
+    goi_y = _goi_y_so_tay(kq, goi_y)
     qd = _quyet_dinh(kq)
     return [{'muc': CAO if chua or nap or thieu_cho or qd else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': _goi_y_quyet_dinh(qd, goi_y),
              'do': None, 'nut': '', 'ai': ''}]

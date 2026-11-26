@@ -25,7 +25,7 @@ KQ = {'nap_loi': [], 'truoc': None, 'windows': 'khong-ro', 'nhip_cuoi': None, 'g
       'tam_don': 0, 'lay_bak': [], 'chua_lay_lai': [], 'loi': 0, 'luc_bao': None, 'cho_tam': None}   # kết quả lần khởi động này; luc_bao: lần báo lúc
 # đang chạy gần nhất; cho_tam: False khi không tạo được .dang-ghi
 BAN = {'ph': None}                    # nội dung phuc-hoi.json gần nhất (cho /api/state)
-_LUC = {'bat': None, 'chay': None, 'dau_cu': None, 'khoi_dong': True}
+_LUC = {'bat': None, 'chay': None, 'dau_cu': None, 'khoi_dong': True, 'luc_bat': None}
 _khoa_kq = threading.Lock()
 
 
@@ -57,7 +57,8 @@ def _dau_dung(d):
 
 
 def _luc_bat():
-    return (_doc_dau() or {}).get('luc_bat')
+    """Giờ bắt đầu của lần chạy này, giữ trong bộ nhớ từ bat_dau: dấu trên đĩa hỏng giữa chừng không làm dấu tat-sach sai cấu trúc."""
+    return _LUC.get('luc_bat') or (_doc_dau() or {}).get('luc_bat')
 
 
 def bat_dau(t0, kho=None):
@@ -76,6 +77,7 @@ def bat_dau(t0, kho=None):
     gat.dat_bao(_nhan_bao)
     BAN['ph'] = None                  # trạng thái của lần chạy này; phuc-hoi.json cũ là lịch sử, không lên trang như "lần khởi động gần nhất"
     bay_gio = time.time()
+    _LUC['luc_bat'] = bay_gio
     try:
         os.makedirs(_nk(), exist_ok=True)
         with _KHOA_DAU:
