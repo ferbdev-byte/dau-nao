@@ -7,11 +7,13 @@ dựng từ đầu, không gọi ra ngoài, dừng tiến trình theo số tiế
 có dữ liệu đúng dạng của từng sổ và khác nhau từng sổ; trước mỗi lần khởi động, bài làm hỏng chúng bằng cùng byte mỗi vòng (nửa đầu bản tốt
 của chính sổ đó); lúc khởi động, bước phục hồi chép bản hỏng sang .hong-* (lần đầu) và thay sổ bằng .bak qua tệp tạm trong .dang-ghi.
 
-Đếm riêng hai bằng chứng của FR-039 (review Codex gói 1 mục 14, gói 2 mục 5), không cái nào cộng thay cái nào:
-  (a) ngay trước lệnh giết, bài thấy trong .dang-ghi một tệp tạm của một sổ mẫu mang ĐÚNG số tiến trình của con đang chạy (so số nguyên theo
-      mẫu tên <đích>.<pid>.<n>.dang-ghi.tmp, không so chuỗi con), tạo sau lúc con bắt đầu (lần dùng lại số tiến trình không lẫn được tệp cũ),
-      và con còn sống ngay trước lệnh giết: ít nhất 80/100 vòng;
+Mỗi vòng (và mỗi lượt mở đầy đủ) phải do bài giết tiến trình con còn sống: con tự thoát trước lệnh giết thì bài hỏng ngay, 100/100 vòng
+(Codex 2b mục 2). Đếm riêng hai bằng chứng của FR-039 (review Codex gói 1 mục 14, gói 2 mục 5), không cái nào cộng thay cái nào:
+  (a) ngay trước lệnh giết, bài thấy trong .dang-ghi một tệp tạm của đúng một sổ mẫu (hay bản .hong-* của nó, khớp nguyên tên) mang ĐÚNG số
+      tiến trình của con đang chạy (so số nguyên theo mẫu tên <đích>.<pid>.<n>.dang-ghi.tmp, không so chuỗi con), tạo sau lúc con bắt đầu
+      (lần dùng lại số tiến trình không lẫn được tệp cũ): ít nhất 80/100 vòng;
   (b) sau khi con đã chết hẳn, còn tệp tạm như thế: ít nhất 1 vòng.
+Dòng kết quả in mã commit đã chạy, số vòng giết, số vòng thấy tạm, số vòng còn tạm.
 Sau mỗi lần giết (kể cả lần giết sau lượt mở đầy đủ), trước khi làm hỏng lại, bài đối chiếu nguyên trạng đĩa (chỉ đọc, gói 2 mục 6):
   - mỗi sổ mẫu là bản cũ (bản hỏng của chính nó) hay bản mới (bản tốt của chính nó), so mã băm; bản hỏng thì .bak phải là bản tốt; .bak luôn là
     bản tốt; mọi .hong-* của sổ là đúng bản hỏng của sổ đó;
@@ -25,7 +27,7 @@ Bỏ qua trong lượt máy chủ tự cập nhật (bất biến 8); chạy ri�
 import re
 
 from khung import *  # noqa: F401,F403
-from test_san_sang import HAN_SAN_SANG, MayChuThat
+from test_san_sang import HAN_SAN_SANG, MayChuThat, git_mau
 
 VONG = 100
 TEP = ('kinh-nghiem.json', 'quan-ly-hoi-chu.json', 'lay-lai.json', 'drive-chia-se.json', 'an-giang.json', 'goi-ai.json')
@@ -57,9 +59,13 @@ def mau_so(ten, luc):
     return json.dumps(d, ensure_ascii=False).encode('utf-8')
 
 
+_DICH = re.compile('^(?:%s)(?:\\.hong-\\d{8}-\\d{6}(?:-\\d+)?)?$' % '|'.join(re.escape(t) for t in TEP))   # sổ mẫu hay bản .hong-* của nó
+
+
 def tam_cua(thu_muc, pid, luc):
-    """Tệp tạm trong thu_muc của một sổ mẫu mang đúng số tiến trình pid (so số nguyên, không so chuỗi con), tạo từ giờ luc trở đi (theo
-    đồng hồ của tệp: tệp sót của một tiến trình cũ trùng số không lọt)."""
+    """Tệp tạm trong thu_muc của đúng một sổ mẫu (hay bản .hong-* của nó; không nhận tên chỉ bắt đầu bằng tên sổ, Codex 2b mục 2) mang đúng
+    số tiến trình pid (so số nguyên, không so chuỗi con), tạo từ giờ luc trở đi (theo đồng hồ của tệp: tệp sót của một tiến trình cũ trùng
+    số không lọt)."""
     try:
         ds = os.listdir(thu_muc)
     except OSError:
@@ -67,7 +73,7 @@ def tam_cua(thu_muc, pid, luc):
     ra = []
     for t in ds:
         k = MAU_TAM.match(t)
-        if not k or int(k.group('pid')) != pid or not k.group('dich').startswith(TEP):
+        if not k or int(k.group('pid')) != pid or not _DICH.match(k.group('dich')):
             continue
         try:
             st = os.stat(os.path.join(thu_muc, t))
@@ -96,7 +102,10 @@ class NhanTamCuaChinhTienTrinh(unittest.TestCase):
         cu = ['kinh-nghiem.json.%d.7.dang-ghi.tmp' % pid,        # đúng số nhưng tạo trước lúc con bắt đầu (số tiến trình dùng lại)
               'lay-lai.json.9999.%d.dang-ghi.tmp' % pid,         # số tiến trình nằm ở trường số thứ tự của tiến trình khác
               'an-giang.json.14321.2.dang-ghi.tmp',              # số tiến trình khác chứa số này
-              'lich.json.%d.3.dang-ghi.tmp' % pid]               # không phải sổ mẫu
+              'lich.json.%d.3.dang-ghi.tmp' % pid,               # không phải sổ mẫu
+              'goi-ai.json-khac.%d.4.dang-ghi.tmp' % pid,        # chỉ bắt đầu bằng tên sổ mẫu
+              'kinh-nghiem.json.bak.%d.5.dang-ghi.tmp' % pid,    # tên phụ khác .hong-*
+              'lay-lai.json.hong-x.%d.6.dang-ghi.tmp' % pid]     # .hong- không đúng dạng giờ
         for t in cu:
             viet(os.path.join(d, t), 'x')
         time.sleep(0.05)
@@ -105,7 +114,10 @@ class NhanTamCuaChinhTienTrinh(unittest.TestCase):
         time.sleep(0.05)       # giờ tạo tệp trên Windows theo nhịp đồng hồ thô (~15,6 ms): tệp tạo ngay sau luc có thể mang giờ sớm hơn luc
         viet(os.path.join(d, 'goi-ai.json.%d.12.dang-ghi.tmp' % pid), 'x')
         viet(os.path.join(d, 'kinh-nghiem.json.hong-20261126-050000.%d.13.dang-ghi.tmp' % pid), 'x')
-        self.assertEqual(sorted(tam_cua(d, pid, luc)), ['goi-ai.json.%d.12.dang-ghi.tmp' % pid,
+        viet(os.path.join(d, 'an-giang.json.hong-20261126-050000-2.%d.14.dang-ghi.tmp' % pid), 'x')
+        viet(os.path.join(d, 'goi-ai.json-khac.%d.15.dang-ghi.tmp' % pid), 'x')       # tạo sau luc nhưng không phải sổ mẫu
+        self.assertEqual(sorted(tam_cua(d, pid, luc)), ['an-giang.json.hong-20261126-050000-2.%d.14.dang-ghi.tmp' % pid,
+                                                        'goi-ai.json.%d.12.dang-ghi.tmp' % pid,
                                                         'kinh-nghiem.json.hong-20261126-050000.%d.13.dang-ghi.tmp' % pid])
 
 
@@ -215,14 +227,24 @@ class GietMayChuThat(unittest.TestCase):
         cu = [x for x in con if MAU_TAM.match(x) and int(MAU_TAM.match(x).group('pid')) != pid]
         self.assertEqual(cu, [], 'vòng %d: tệp tạm của tiến trình cũ chưa dọn' % n)
         self.assertEqual(m.cay_ban(), '', 'vòng %d: sau phục hồi, cây làm việc của kho mẫu không sạch' % n)
-        m.giet()
+        self.giet_con_song('mở đầy đủ %d' % n)
         self.kiem_sau_giet('mở đầy đủ %d' % n)
         return time.monotonic() - t
+
+    def giet_con_song(self, n):
+        """Bài giết đúng tiến trình con khi nó còn sống; con đã tự thoát trước lệnh giết thì bài hỏng ngay (Codex 2b mục 2: vòng không do
+        bài giết không được tính, kể cả khi đĩa trông vẫn ổn)."""
+        m = self.m
+        rc = m.con.poll()
+        if rc is not None:
+            self.fail('lần %s: server.py tự thoát (mã %s) trước lệnh giết của bài' % (n, rc))
+        m.con.kill()
+        m.giet()                                                                     # chờ con thoát hẳn
 
     def test_giet_100_vong_du_lieu_nguyen_ven(self):
         m = self.m
         bat_dau = time.monotonic()
-        trung = sot = 0
+        giet = trung = sot = 0
         mo = []
         for n in range(1, VONG + 1):
             self.lam_hong()
@@ -231,11 +253,9 @@ class GietMayChuThat(unittest.TestCase):
             thay = False
             het = time.monotonic() + HAN_SAN_SANG
             hoi = time.monotonic() + 0.5
-            while time.monotonic() < het:
+            while time.monotonic() < het and m.con.poll() is None:
                 if self.tam_cua(pid, luc):                                           # quét liên tục: cửa sổ ghi chỉ vài chục mili giây
-                    thay = m.con.poll() is None                                      # (a): con còn sống ngay trước lệnh giết
-                    break
-                if m.con.poll() is not None:
+                    thay = True
                     break
                 if time.monotonic() > hoi:                                           # thỉnh thoảng hỏi: Windows chờ trọn hạn khi cổng chưa phục vụ
                     hoi = time.monotonic() + 0.5
@@ -244,17 +264,20 @@ class GietMayChuThat(unittest.TestCase):
                             break                                                           # đã xong phục hồi mà không thấy tạm: trượt
                     except OSError:
                         pass
-            if m.con.poll() is None:
-                m.con.kill()
-            m.giet()                                                                 # chờ con thoát hẳn
+            self.giet_con_song(n)                                                    # hỏng ngay nếu con đã tự chết: (a) chỉ đếm khi con còn sống
+            giet += 1
             trung += thay
             sot += bool(self.tam_cua(pid, luc))                                      # (b): còn sót sau khi con đã chết
             self.kiem_sau_giet(n)
             if n % 10 == 0:
                 mo.append(self.mo_day_du(n))
         giay = time.monotonic() - bat_dau
-        print('\n  giết server.py thật: (a) %d/%d vòng thấy tệp tạm của chính tiến trình còn sống ngay trước lệnh giết; (b) %d vòng còn tạm sót'
-              ' sau giết; %d/%d lần giết nguyên vẹn; %d lần mở đầy đủ (%.1f-%.1f giây); tổng %.0f giây'
-              % (trung, VONG, sot, VONG + len(mo), VONG + len(mo), len(mo), min(mo or [0]), max(mo or [0]), giay), file=sys.stderr)
+        r = git_mau(GOC, 'rev-parse', '--short', 'HEAD')
+        sua = git_mau(GOC, 'status', '--porcelain', '--untracked-files=no').stdout.strip()
+        print('\n  giết server.py thật trên %s%s: %d/%d vòng bài giết tiến trình con còn sống; (a) %d vòng thấy tệp tạm của chính tiến trình đó'
+              ' ngay trước lệnh giết; (b) %d vòng còn tạm sót sau giết; %d/%d lần giết nguyên vẹn; %d lần mở đầy đủ (%.1f-%.1f giây); tổng %.0f giây'
+              % (r.stdout.strip() or '?', ' (có sửa chưa commit)' if sua else '', giet, VONG, trung, sot, VONG + len(mo), VONG + len(mo), len(mo),
+                 min(mo or [0]), max(mo or [0]), giay), file=sys.stderr)
+        self.assertEqual(giet, VONG)
         self.assertGreaterEqual(trung, 80)
         self.assertGreaterEqual(sot, 1)
