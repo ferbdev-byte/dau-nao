@@ -646,12 +646,16 @@ class DoiHinh(unittest.TestCase):
 
     def test_tep_doi_hinh_lon_chi_doc_toi_gioi_han(self):
         """Codex gói 1 NÊN SỬA: tệp đội hình quá lớn không được đọc trọn vào bộ nhớ (main đọc tối đa 600.000 chữ): đọc có giới hạn byte, phần
-        đầu vẫn nhập được; chữ có dấu bị cắt ở giới hạn không làm hỏng lần giải mã."""
+        đầu vẫn nhập được; chữ có dấu bị cắt ở giới hạn không làm hỏng lần giải mã. Codex lượt 2 gói 2b NÊN SỬA: vai ở đầu tệp thật sự được
+        nhập; một vai đặt ngay sau mốc 600.000 chữ (còn trong giới hạn byte) thì không: giới hạn chữ cũ còn hiệu lực."""
         from unittest import mock
         os.makedirs(os.path.dirname(srv.DOI_FILE), exist_ok=True)
         self.addCleanup(lambda: os.path.exists(srv.DOI_FILE) and os.remove(srv.DOI_FILE))
-        with open(srv.DOI_FILE, 'wb') as f:
-            f.write(b'## Vai: ke-toan-lon\n\n~~~vai\nK\xe1\xba\xbf to\xc3\xa1n\n~~~\n' + ('ò' * 1500000).encode('utf-8'))   # khoảng 3 MB
+        for ten in ('ke-toan-lon', 'vai-sau-moc'):
+            self.addCleanup(shutil.rmtree, os.path.join(srv.VAI_CHUNG, ten), True)
+        with open(srv.DOI_FILE, 'wb') as f:                                                       # khoảng 3 MB
+            f.write(b'## Vai: ke-toan-lon\n\n~~~vai\nK\xe1\xba\xbf to\xc3\xa1n\n~~~\n' + ('ò' * 600010).encode('utf-8')
+                    + '\n## Vai: vai-sau-moc\n\n~~~vai\nSau mốc\n~~~\n'.encode('utf-8') + ('ò' * 900000).encode('utf-8'))
         doc = []
         that = open
 
@@ -673,7 +677,10 @@ class DoiHinh(unittest.TestCase):
             r = post('/api/act', {'do': 'doi_nhap'})[1]
         self.assertNotIn('không đọc được', str(r.get('error', '')))
         self.assertTrue(doc and all(n is not None and 0 < n <= 4 * 600000 + 4 for n in doc), doc)
-        shutil.rmtree(os.path.join(srv.VAI_CHUNG, 'ke-toan-lon'), ignore_errors=True)
+        self.assertIn('ke-toan-lon', r.get('msg', ''), r)
+        self.assertNotIn('vai-sau-moc', r.get('msg', ''), r)
+        self.assertTrue(os.path.isdir(os.path.join(srv.VAI_CHUNG, 'ke-toan-lon')))
+        self.assertFalse(os.path.exists(os.path.join(srv.VAI_CHUNG, 'vai-sau-moc')))
 
 
 class QuanLyViecKet(unittest.TestCase):
