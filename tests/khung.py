@@ -48,7 +48,7 @@ LY_DO_CAP_NHAT = 'lượt tự cập nhật trên máy host: bài rclone thật 
 def kieu_windows():
     """Dùng làm decorator hay with cho bài dựa vào cách Windows đối xử với tệp chỉ đọc. Trên Windows không giả lập gì: bài chạy với hệ thật
     (máy chủ chỉ chạy Windows). Hệ khác (CI Ubuntu) giả lập đúng ba điều đó: xoá tệp chỉ đọc (os.remove, os.unlink) và thay vào đích chỉ đọc
-    (os.replace) ném PermissionError; chmod chỉ bật tắt quyền ghi như cờ chỉ đọc, không bao giờ bỏ quyền vào thư mục."""
+    (os.replace) ném PermissionError; chmod chỉ bật tắt quyền ghi của tệp như cờ chỉ đọc, thư mục giữ nguyên quyền ghi và quyền vào."""
     if os.name == 'nt':
         yield
         return
@@ -74,8 +74,9 @@ def kieu_windows():
         replace(a, b, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
 
     def doi_co(p, mode, **k):
-        cu = stat.S_IMODE(stat_(p, **k).st_mode)
-        chmod(p, cu | stat.S_IWRITE if mode & stat.S_IWRITE else cu & ~0o222, **k)
+        m = stat_(p, **k).st_mode
+        ghi = mode & stat.S_IWRITE or stat.S_ISDIR(m)       # cờ chỉ đọc của thư mục Windows không chặn tạo hay xoá tệp bên trong
+        chmod(p, stat.S_IMODE(m) | stat.S_IWRITE if ghi else stat.S_IMODE(m) & ~0o222, **k)
     with mock.patch('os.remove', xoa), mock.patch('os.unlink', xoa), mock.patch('os.replace', thay), mock.patch('os.chmod', doi_co):
         yield
 
