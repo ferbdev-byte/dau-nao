@@ -512,6 +512,42 @@ class PhucHoiKhoiDong(_PhucHoiCho):
             self.chay()
             self.assertEqual(mc.phuc_hoi.KQ['truoc'], 'khong-sach', dau)
 
+    def test_goc_dang_ghi_la_junction_thi_khong_duyet(self):
+        """Codex lượt 2 gói 1b mục 2: .dang-ghi tự nó là junction tới thư mục khác thì bước dọn không duyệt vào (tệp trùng mẫu tạm bên đích còn)."""
+        if os.name != 'nt':
+            self.skipTest('junction chỉ có trên Windows')
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        dich = os.path.join(self.d, 'Nhan-vien', 'An', 'Bao-ve')
+        q = self.dat(os.path.join(dich, 'so.json.4242.1.dang-ghi.tmp'), b'cua nhan vien')
+        if subprocess.run(['cmd', '/c', 'mklink', '/J', self.tam, dich], capture_output=True).returncode != 0:
+            self.skipTest('máy không tạo được junction')
+        self.addCleanup(lambda: os.path.isdir(self.tam) and os.rmdir(self.tam))
+        ph, t0 = mc.phuc_hoi, time.monotonic()
+        ph.bat_dau(t0 - 0.02, kho=self.d)
+        ph.khoi_dong()
+        self.assertTrue(os.path.isfile(q), 'bước dọn duyệt vào gốc là junction')
+
+    def test_ten_cu_thanh_thu_muc_luc_xoa_thi_khong_xoa_cay(self):
+        """Codex lượt 2 gói 1b mục 2: tên tạm cũ trong Nhat-ky là tệp thường lúc liệt kê nhưng thành thư mục lúc xoá (phần chạy nền): nhánh tên cũ
+        chỉ xoá tệp thường (os.remove), không rmtree."""
+        self.dat(os.path.join(self.nk, 'hoso'), b'goc')
+        p = self.dat(os.path.join(self.nk, 'hoso.tmp'), b'tam')
+        ph = mc.phuc_hoi
+        cu_luc = dict(ph._LUC)
+        self.addCleanup(ph._LUC.update, cu_luc)
+        ph._LUC['chay'] = time.time()
+        that = ph._ds_tam
+
+        def doi():
+            for x in that():
+                q = x[0] if isinstance(x, tuple) else x
+                if q and q.endswith('hoso.tmp'):
+                    os.remove(p)
+                    self.dat(os.path.join(p, 'quan-trong.txt'), b'giu')
+                yield x
+        ph._don(doi())
+        self.assertTrue(os.path.isfile(os.path.join(p, 'quan-trong.txt')))
+
     def test_khau_liet_ke_tinh_vao_han(self):
         """Codex gói 1 mục 11 (T022): khâu liệt kê tệp tạm cũng nằm trong hạn dọn: hết hạn thì khoi_dong trả về mà chưa duyệt hết .dang-ghi,
         phần còn lại (cả phần chưa liệt kê) chạy nền và dọn đủ."""
