@@ -322,7 +322,7 @@ def thu_muc_drive():
     """Ban 63: {ban: {'ma', 'ten'}} thu muc ban tren Drive cua tung ban, gui rieng cho dung ban do (khoa thu_muc_drive cua ban-nay.json).
     Chi doc so cua phong Drive (Luu-tru\\_Drive\\_so.json), khong doc Drive them, khong co Gmail. Tran drive_chi_ban doc dung luat cua phong Drive
     (_chi_ban_cau_hinh). Chua co so thi rong; so khong mo duoc (phong Drive dang thay so bang os.replace) thi dung lan doc duoc gan nhat, nhu
-    ngan_xem; so mo duoc ma khong phai JSON thi rong va ghi loi."""
+    ngan_xem; so mo duoc ma khong phai JSON thi rong (doc_json da bao so chua lay lai duoc)."""
     from thienkhu import drive_nhac
     p = os.path.join(KHO, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO)
     if not os.path.isfile(p):
@@ -330,8 +330,7 @@ def thu_muc_drive():
         return {}
     try:
         so, nguon = gat.doc_json(p)              # so nho (cac nguon, ten ghim), doc lai moi luot ghi; hong ma co .bak thi lay .bak
-        if nguon == 'hong':                      # mở được mà không phải JSON, không có .bak: bỏ khoá và ghi lỗi
-            logerr()
+        if nguon == 'hong':                      # mở được mà không phải JSON, không có .bak: bỏ khoá (doc_json đã báo chua_lay_lai)
             TMD['so'] = None
             return {}
         TMD['so'] = so
