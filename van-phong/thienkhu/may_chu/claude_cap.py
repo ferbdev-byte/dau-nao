@@ -2,39 +2,50 @@
 """Dấu "đã cấp Claude" của từng bàn (spec 025, data-model mục 7): người điều hành bấm trên thẻ tài khoản bàn khi người ở bàn đó đã có tài khoản
 Claude công ty cấp; máy chủ gửi dấu xuống ban-nay.json của đúng bàn đó (khoá claude_da_cap, docs/GIAO-THUC.md mục 17e) và Bàn Việc ở bàn đó
 bắt đăng nhập Claude lần đầu. Sổ dấu: Nhat-ky\\claude-cap.json = {"v": 1, "ban": {"<tên bàn>": <lúc đánh dấu>}}, không có email hay họ tên.
-Sổ hỏng thì không bàn nào có dấu (nghiêng về không chặn ai) và ghi lỗi một lần.
+Sổ hỏng (sai dạng, thiếu hay lạ phiên bản) thì không bàn nào có dấu (nghiêng về không chặn ai), ghi lỗi một lần, và lần đánh dấu sau ghi sổ mới.
+Đọc đĩa lỗi tạm thời (tệp đang bị giữ...) thì chưa tính là đã nạp: lượt sau đọc lại, và chưa nhận đánh dấu mới để không ghi đè dấu chưa đọc được.
+Nạp lần đầu và mọi lượt sửa cùng chạy dưới cc_lock, nên một lượt nạp chậm không đè dấu vừa lưu.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402,F401
 
 CC_FILE = os.path.join(LOG_DIR, 'claude-cap.json')
+CC_V = 1
 CC = {'ban': {}, 'nap': False}
 cc_lock = threading.Lock()
 
 
-def cc_nap():
-    """Đọc sổ dấu vào bộ nhớ. Chưa có sổ thì không bàn nào có dấu; sổ hỏng cũng vậy, kèm một dòng lỗi."""
-    ban = {}
+def _nap():
+    """Đọc sổ vào CC. Gọi khi đang giữ cc_lock."""
     try:
         with open(CC_FILE, encoding='utf-8') as f:
             j = json.load(f)
-        b = j.get('ban') if isinstance(j, dict) else None
+        b = j.get('ban') if isinstance(j, dict) and j.get('v') == CC_V and not isinstance(j.get('v'), bool) else None
         if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool) for k, v in b.items()):
             raise ValueError('sổ dấu đã cấp Claude hỏng')
-        ban = b
+        CC.update(ban=b, nap=True)
     except FileNotFoundError:
-        pass
-    except (OSError, ValueError):
-        logerr()
+        CC.update(ban={}, nap=True)
+    except OSError:
+        logerr()                                 # đọc lỗi tạm thời: chưa nạp, giữ nguyên, lượt sau thử lại
+    except Exception:
+        logerr()                                 # sổ hỏng mọi kiểu (kể cả lồng sâu): không bàn nào có dấu
+        CC.update(ban={}, nap=True)
+
+
+def cc_nap():
+    """Đọc lại sổ dấu vào bộ nhớ."""
     with cc_lock:
-        CC.update(ban=ban, nap=True)
+        CC['nap'] = False
+        _nap()
 
 
 def cc_co(ban):
-    """Bàn này đang có dấu "đã cấp Claude" không."""
-    if not CC['nap']:
-        cc_nap()
-    return ban in CC['ban']
+    """Bàn này đang có dấu "đã cấp Claude" không. Chưa đọc được sổ thì tạm coi là không."""
+    with cc_lock:
+        if not CC['nap']:
+            _nap()
+        return CC['nap'] and ban in CC['ban']
 
 
 def cc_dat(ban, cap):
@@ -45,9 +56,11 @@ def cc_dat(ban, cap):
         names = [u['name'] for u in snap['staff_base']]
     if not mien.cap_claude_hop_le(ban, names):
         return {'error': 'Không có bàn đó.'}
-    if not CC['nap']:
-        cc_nap()
     with cc_lock:
+        if not CC['nap']:
+            _nap()
+        if not CC['nap']:
+            return {'error': 'Máy chủ chưa đọc được sổ dấu đã cấp Claude. Thử lại sau ít phút.'}
         if (ban in CC['ban']) == cap:
             return {'msg': 'Không có gì thay đổi.'}
         moi = dict(CC['ban'])
@@ -67,5 +80,5 @@ def cc_dat(ban, cap):
     if cap:
         emit('claude', 'Người điều hành đánh dấu bàn %s đã cấp Claude' % ban, owner=ban)
         return {'msg': 'Đã đánh dấu bàn %s đã cấp Claude. Bàn Việc bản mới ở bàn đó sẽ bắt đăng nhập Claude lần đầu, nếu máy chưa từng đăng nhập Claude.' % ban}
-    emit('claude', 'Người điều hành bỏ dấu đã cấp Claude ở bàn %s' % ban, owner=ban)
-    return {'msg': 'Đã bỏ dấu đã cấp Claude ở bàn %s. Bàn đó không bị bắt đăng nhập Claude nữa.' % ban}
+    emit('claude', 'Người điều hành bỏ đánh dấu đã cấp Claude ở bàn %s' % ban, owner=ban)
+    return {'msg': 'Đã bỏ đánh dấu đã cấp Claude ở bàn %s. Bàn đó không bị bắt đăng nhập Claude nữa.' % ban}

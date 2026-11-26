@@ -173,6 +173,21 @@ class LocClaude(unittest.TestCase):
             self.assertIn('An', w['text'])
             self.assertNotIn('@', json.dumps(w, ensure_ascii=False))
 
+    def test_dang_xuat_con_email_cu(self):
+        """Codex 7: lời kể chắc chắn đã đăng xuất (dang_nhap = khong) mà còn email của phiên trước: không dùng email đó (không hiện,
+        không so Gmail, không cảnh báo lệch), để không báo vừa chưa đăng nhập vừa đăng nhập bằng email khác."""
+        loc = mien.loc_claude({'claude': claude(dang_nhap='khong', buoc='chua-dang-nhap', email='nguoi.khac@gmail.com', cach='none')})
+        c = mien.claude_ban(loc, True, GMAIL_AN, True)
+        self.assertEqual(c['tt'], 'chua-dang-nhap')
+        self.assertNotIn('email', c)
+        self.assertIs(c['co_email'], False)
+        self.assertEqual((c['gmail_khop'], c['canh_bao']), ('khong-so', []))
+        w = mien.can_de_y_claude('An', c['tt'], c['da_cap'], c['gmail_khop'], c['canh_bao'])
+        self.assertEqual([x['ma'] for x in w], ['claude-chua-dang-nhap-An'])
+        for dn in ('co', 'khong-ro'):                                                  # còn đăng nhập hay chưa kiểm được: email vẫn dùng như cũ
+            c = mien.claude_ban(dict(loc, dang_nhap=dn), True, GMAIL_AN, True)
+            self.assertEqual((c.get('email'), c['gmail_khop']), ('nguoi.khac@gmail.com', 'lech'), dn)
+
     def test_van_de_khong_doi(self):
         """Ca 55, R6: không thêm mã nào vào mien.VAN_DE cho Claude (bài canh: đạt sẵn trên main)."""
         self.assertEqual(sorted(mien.VAN_DE), VAN_DE_GOC)
@@ -183,24 +198,58 @@ class ClaudeTrenTrang(_NenKho):
     """Ca 47-52, 55: staff[i].claude và dòng Cần để ý trên /api/state thật (kho tạm)."""
 
     def test_email_theo_phien(self):
-        """Ca 52 (D4): trang có mật khẩu mà không phiên thì email không có ở đâu trong câu trả lời; có phiên hay chưa đặt mật khẩu thì có."""
-        self.ke('An', claude(email=EMAIL_RIENG))
-        raw, s = lay_state()                                         # chưa đặt mật khẩu: trang mở, có email
-        u = ban_trong(s, 'An')
-        self.assertNotIn('claude_loc', u)
-        self.assertEqual(set(u['may_nay']), {'may', 'ban', 'thay', 'luc', 'van_de'})       # may_nay giữ dạng cũ (E7)
-        self.assertEqual(u['claude']['email'], EMAIL_RIENG)
-        self.assertIs(u['claude']['co_email'], True)
-        ck = dang_nhap_quan_tri(self)
-        raw, s = lay_state()                                         # có mật khẩu, không phiên
-        self.assertNotIn(EMAIL_RIENG, raw)
-        u = ban_trong(s, 'An')
-        self.assertNotIn('email', u['claude'])
-        self.assertIs(u['claude']['co_email'], True)
-        self.assertEqual(u['claude']['tt'], 'da-dang-nhap')
-        self.assertNotIn('claude_loc', u)
-        raw, s = lay_state(ck)                                       # có phiên
-        self.assertEqual(ban_trong(s, 'An')['claude']['email'], EMAIL_RIENG)
+        """Ca 52 (D4): hai bàn có email Claude (An trùng Gmail chuẩn của bàn, Binh khác). Trang có mật khẩu mà không phiên thì email Claude
+        không có ở đâu trong câu trả lời (Gmail chuẩn của An vẫn ở staff[i].gmail như spec 018); có phiên hay chưa đặt mật khẩu thì có."""
+        email_binh = 'claude.rieng.binh@example.com'
+        with self.gmail(GMAIL_AN):
+            self.ke('An', claude(email=GMAIL_AN))
+            self.ke('Binh', claude(email=email_binh))
+            self.addCleanup(self.bo, 'Binh')
+            raw, s = lay_state()                                     # chưa đặt mật khẩu: trang mở, có email
+            for ten, e in (('An', GMAIL_AN), ('Binh', email_binh)):
+                u = ban_trong(s, ten)
+                self.assertNotIn('claude_loc', u)
+                self.assertEqual(set(u['may_nay']), {'may', 'ban', 'thay', 'luc', 'van_de'})   # may_nay giữ dạng cũ (E7)
+                self.assertEqual(u['claude']['email'], e)
+                self.assertIs(u['claude']['co_email'], True)
+            ck = dang_nhap_quan_tri(self)
+            raw, s = lay_state()                                     # có mật khẩu, không phiên
+            self.assertNotIn(email_binh, raw)
+            ngoai_gmail = json.dumps([{k: v for k, v in u.items() if k != 'gmail'} for u in s['staff']], ensure_ascii=False) \
+                + json.dumps({k: v for k, v in s.items() if k != 'staff'}, ensure_ascii=False)
+            self.assertNotIn(GMAIL_AN, ngoai_gmail)
+            for ten, khop in (('An', 'khop'), ('Binh', 'khong-so')):
+                c = ban_trong(s, ten)['claude']
+                self.assertNotIn('email', c)
+                self.assertIs(c['co_email'], True)
+                self.assertEqual((c['tt'], c['gmail_khop']), ('da-dang-nhap', khop))
+                self.assertNotIn('claude_loc', ban_trong(s, ten))
+            raw, s = lay_state(ck)                                   # có phiên
+            self.assertEqual(ban_trong(s, 'An')['claude']['email'], GMAIL_AN)
+            self.assertEqual(ban_trong(s, 'Binh')['claude']['email'], email_binh)
+
+    def test_tuoi_30_phut_cua_snapshot(self):
+        """snapshot() tự xét tuổi lời kể: lượt quét đứng thì claude_loc cũ hơn 30 phút vẫn ra không rõ."""
+        self.ke('An', claude())
+        with mc.nen.lock:
+            u = next(x for x in mc.nen.snap['staff_base'] if x['name'] == 'An')
+            self.assertTrue(u.get('claude_loc'))
+            u['may_nay_luc'] = time.time() - 3600
+        self.assertEqual(ban_trong(mc.web.snapshot(0), 'An')['claude']['tt'], 'khong-ro')
+
+    def test_loi_ke_long_sau_khong_lam_dung_luot_quet(self):
+        """may-nay.json lồng sâu (dưới trần 8000 byte) của một bàn: bàn đó không rõ, lượt quét các bàn khác vẫn chạy."""
+        self.ke('Binh', claude())
+        self.addCleanup(self.bo, 'Binh')
+        with open(os.path.join(self.hop['An'], 'may-nay.json'), 'w', encoding='utf-8') as f:
+            f.write('[' * 4000)
+        self.quet()
+        s = mc.web.snapshot(0)
+        self.assertEqual(ban_trong(s, 'An')['claude']['tt'], 'khong-ro')
+        self.assertIsNone(ban_trong(s, 'An')['may_nay'])
+        self.assertEqual(ban_trong(s, 'Binh')['claude']['tt'], 'da-dang-nhap')
+        self.assertIsNone(hop_thu.may_nay(self.hop['An'], time.time()))
+        self.assertIsNone(hop_thu.may_nay_claude(self.hop['An'], time.time()))
 
     def test_khoa_claude_tho_khong_ra_trang(self):
         """D4 (bài canh): dù trang chưa đặt mật khẩu, may_nay và mọi khoá khác ngoài staff[i].claude không mang email."""
@@ -282,20 +331,76 @@ class ClaudeTrenTrang(_NenKho):
         post('/api/act', {'do': 'claude_cap', 'ban': 'An', 'cap': False})
 
     def test_loi_khoi_claude_khong_lam_hong_trang(self):
-        """N4: lỗi bất ngờ khi dựng staff[i].claude chỉ ghi lỗi; bàn đó hiện không rõ, /api/state và ban-nay.json vẫn có."""
+        """N4: lỗi bất ngờ của cc_co chỉ ghi lỗi; bàn đó hiện không rõ trên /api/state, và ban-nay.json của mọi bàn vẫn được ghi (không dấu)."""
         self.ke('An', claude())
+        self.ke('Binh', claude())
+        self.addCleanup(self.bo, 'Binh')
+        cu = srv.TT_FILE
+        srv.TT_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'trang-thai.json')
+        self.addCleanup(dat, 'TT_FILE', cu)
+        self.addCleanup(srv.TT_RIENG.clear)
+        srv.TT.update(khoa='', luc=0)
+        srv.TT_RIENG.clear()
         loi = []
 
         def hong(_ten):
             raise RuntimeError('thử')
-        with mock.patch.object(mc.claude_cap, 'cc_co', hong), mock.patch.object(mc.web, 'logerr', lambda *a, **k: loi.append(1)):
+        with mock.patch.object(mc.claude_cap, 'cc_co', hong), mock.patch.object(mc.web, 'logerr', lambda *a, **k: loi.append(1)), \
+                mock.patch.object(mc.ban, 'logerr', lambda *a, **k: loi.append(2)):
             s = mc.web.snapshot(0)
+            srv.tt_ghi()
         self.assertEqual(ban_trong(s, 'An')['claude']['tt'], 'khong-ro')
-        self.assertTrue(loi)
+        self.assertIn(1, loi)
+        self.assertIn(2, loi)
+        for ten in ('An', 'Binh'):
+            with open(os.path.join(self.hop[ten], 'ban-nay.json'), encoding='utf-8') as f:
+                bn = json.load(f)
+            self.assertEqual(bn['ten'], ten)
+            self.assertNotIn('claude_da_cap', bn)
+        self.assertTrue(os.path.isfile(srv.TT_FILE))
 
 
 class KhongRoEmail(_NenKho):
     """Ca 53 (bài canh, đạt sẵn trên main): email Claude không ra bản chung, ban-nay.json, nhật ký, báo cáo, Telegram, cửa MCP."""
+
+    def tin_telegram(self):
+        """Chạy một lượt thật của vòng báo Telegram (bao_cao.auto_loop → nen.notify), thu nội dung ở hàm gửi giả (urlopen tới api.telegram.org)."""
+        import types
+        import urllib.parse as up
+
+        class Dung(BaseException):
+            pass
+        tin = []
+
+        class Mo:
+            """urlopen giả trong lượt chạy: chỉ nhận lời gọi tới Telegram, thu chữ của tin."""
+            def __init__(self, url, data=None, timeout=None, **k):
+                if 'api.telegram.org' not in str(url):
+                    raise AssertionError('lời gọi mạng lạ: %s' % url)
+                tin.append(up.parse_qs(data.decode('utf-8'))['text'][0])
+
+            def __enter__(self):
+                return types.SimpleNamespace(status=200)
+
+            def __exit__(self, *a):
+                return False
+
+        def ngu(_giay):
+            raise Dung()
+        with mc.nen.lock:
+            bat = mc.nen.snap['started']
+            mc.nen.snap['started'] = time.time() - 600
+        try:
+            with mock.patch.object(mc.nen, 'notify_cfg', lambda: ('123:thu', '42')), mock.patch.object(urllib.request, 'urlopen', Mo), \
+                    mock.patch.object(mc.bao_cao, 'time', types.SimpleNamespace(time=time.time, sleep=ngu)):
+                with self.assertRaises(Dung):
+                    mc.bao_cao.auto_loop()
+        finally:
+            with mc.nen.lock:
+                mc.nen.snap['started'] = bat
+        self.assertTrue(tin)                                                           # đã đi qua đường gửi thật
+        self.assertTrue(tin[0].startswith(mc.nen.TEN_NGAN + ' · Máy chủ vừa khởi động'), tin)
+        return tin
 
     def test_khong_ro(self):
         self.ke('An', claude(email=EMAIL_RIENG))
@@ -317,15 +422,22 @@ class KhongRoEmail(_NenKho):
             ten = mc.bao_cao.lap_bao_cao(auto=True)                                   # báo cáo sáng và tin Telegram kèm nó
         with open(os.path.join(srv.BAOCAO, ten), encoding='utf-8') as f:
             self.assertNotIn(EMAIL_RIENG, f.read())
-        with mc.nen.lock:
-            s0 = json.loads(json.dumps(mc.nen.snap))
-        tin.append('\n'.join(w['text'] for w in mc.bao_cao.attention(s0) if w['muc'] != mien.THAP))   # đúng phần auto_loop gửi Telegram
+        self.assertTrue(tin)
         self.assertNotIn(EMAIL_RIENG, '\n'.join(tin))
+        self.assertNotIn(EMAIL_RIENG, '\n'.join(self.tin_telegram()))
+        dau_hieu = 'Việc thử dấu hiệu cửa MCP b23k9'                                  # chữ công khai riêng của ca này, đi qua /api/state thật
+        p = os.path.join(self.hop['An'], 'viec-moi', '20261126-080000-b23k.md')
+        viet(p, '---\ngiao-thuc: 1\nid: 20261126-080000-b23k\ncho: An\ntu: trung-tam\nluc: 2026-11-26T08:00:00\n---\n' + dau_hieu + '.\n')
+        self.addCleanup(os.remove, p)
+        self.quet()
         spec_mcp = importlib.util.spec_from_file_location('cua_mcp_claude', os.path.join(GOC, 'cong-cu', 'mcp-may-chu.py'))
         cua = importlib.util.module_from_spec(spec_mcp)
         spec_mcp.loader.exec_module(cua)
-        chu = cua.tinh_hinh({})[0]                                                    # cửa MCP tinh_hinh đọc /api/state thật; trả (chữ, lỗi?)
+        self.assertEqual(cua.GOC, BASE)                                               # cửa đọc đúng máy chủ tạm của bộ kiểm
+        chu, loi = cua.tinh_hinh({})                                                  # (chữ, có lỗi không)
+        self.assertIs(loi, False)
         self.assertIsInstance(chu, str)
+        self.assertIn(dau_hieu, chu)
         self.assertNotIn(EMAIL_RIENG, chu)
         with mc.nen.lock:
             self.assertNotIn(EMAIL_RIENG, json.dumps(list(mc.nen.events), ensure_ascii=False))
@@ -353,8 +465,11 @@ class DauDaCap(_NenKho):
         self.addCleanup(dat, 'TT_FILE', cu)
         self.addCleanup(srv.TT_RIENG.clear)
         self.addCleanup(self.xoa_dau)
+        self.xoa_dau()
         self.ke('An', claude())
         self.ke('Binh', claude())
+        srv.TT.update(khoa='', luc=0)
+        srv.TT_RIENG.clear()                     # xoá bộ nhớ đệm một lần lúc đầu; trong bài giữ nguyên như vòng ghi thật
 
     def xoa_dau(self):
         try:
@@ -364,11 +479,14 @@ class DauDaCap(_NenKho):
         mc.claude_cap.cc_nap()
 
     def ban_nay(self, ten):
-        srv.TT.update(khoa='', luc=0)
-        srv.TT_RIENG.clear()
+        """Một lượt ghi thật (tt_ghi, giữ bộ nhớ đệm: chỉ ghi lại bàn nào đổi), rồi đọc ban-nay.json của bàn ten."""
         srv.tt_ghi()
         with open(os.path.join(self.hop[ten], 'ban-nay.json'), encoding='utf-8') as f:
             return json.load(f)
+
+    def ban_chung(self):
+        with open(srv.TT_FILE, encoding='utf-8') as f:
+            return f.read()
 
     TMD_AN = {'ma': '1AnThuMucMau01', 'ten': 'An'}
 
@@ -402,6 +520,7 @@ class DauDaCap(_NenKho):
         an, binh = self.ban_nay('An'), self.ban_nay('Binh')
         self.assertIs(an['claude_da_cap'], True)
         self.assertNotIn('claude_da_cap', binh)
+        self.assertNotIn('claude', self.ban_chung())                                  # bản chung không có dấu hay gì của Claude
         self.khoa_cu(an)
         bo_gio = lambda d: {k: v for k, v in d.items() if k not in ('luc', 'claude_da_cap')}  # noqa: E731
         self.assertEqual(bo_gio(an), bo_gio(truoc_an))                                # thu_muc_drive, giao_dien, drive... không đổi (K13, K27)
@@ -416,6 +535,8 @@ class DauDaCap(_NenKho):
         self.assertIn('msg', r, r)
         sau = self.ban_nay('An')
         self.assertNotIn('claude_da_cap', sau)                                         # bỏ dấu: khoá mất ở lần ghi sau
+        self.assertNotIn('claude_da_cap', self.ban_nay('Binh'))
+        self.assertNotIn('claude', self.ban_chung())
         self.khoa_cu(sau)
         with open(mc.claude_cap.CC_FILE, encoding='utf-8') as f:
             self.assertEqual(json.load(f)['ban'], {})
@@ -431,19 +552,82 @@ class DauDaCap(_NenKho):
         code, _r = post('/api/act', {'do': 'claude_cap', 'ban': 'An', 'cap': True}, headers={'Content-Type': 'application/json', 'X-DauNao': '1'})
         self.assertEqual(code, 401)
         self.assertFalse(os.path.exists(mc.claude_cap.CC_FILE))
-        self.assertEqual(post('/api/act', {'do': 'claude_cap', 'ban': 'An', 'cap': True})[0], 200)   # có phiên
+        code, r = post('/api/act', {'do': 'claude_cap', 'ban': 'An', 'cap': True})    # có phiên: API trả 200 cả khi lỗi nghiệp vụ, nên kiểm dấu thật
+        self.assertEqual(code, 200)
+        self.assertIn('msg', r, r)
+        self.assertTrue(mc.claude_cap.cc_co('An'))
+        with open(mc.claude_cap.CC_FILE, encoding='utf-8') as f:
+            self.assertEqual(list(json.load(f)['ban']), ['An'])
 
     def test_tep_dau_hong(self):
         os.makedirs(os.path.dirname(mc.claude_cap.CC_FILE), exist_ok=True)
-        for hong in ('{hỏng', '[1, 2]', '{"v": 1, "ban": ["An"]}', '{"v": 1, "ban": {"An": "x"}}'):
+        sau = '{"v": 1, "ban": ' + '[' * 3000 + ']' * 3000 + '}'                    # lồng sâu: json.load ra RecursionError
+        for hong in ('{hỏng', '[1, 2]', '{"v": 1, "ban": ["An"]}', '{"v": 1, "ban": {"An": "x"}}',
+                     '{"ban": {"An": 1764100000}}', '{"v": 2, "ban": {"An": 1764100000}}', '{"v": "1", "ban": {"An": 1764100000}}', sau):
             with open(mc.claude_cap.CC_FILE, 'w', encoding='utf-8') as f:
                 f.write(hong)
             loi = []
             with mock.patch.object(mc.claude_cap, 'logerr', lambda *a, **k: loi.append(1)):
                 mc.claude_cap.cc_nap()
-            self.assertFalse(mc.claude_cap.cc_co('An'), hong)
-            self.assertNotIn('claude_da_cap', self.ban_nay('An'), hong)
-            self.assertEqual(len(loi), 1, hong)                                        # ghi lỗi một lần
+            self.assertFalse(mc.claude_cap.cc_co('An'), hong[:40])
+            self.assertNotIn('claude_da_cap', self.ban_nay('An'), hong[:40])
+            self.assertEqual(len(loi), 1, hong[:40])                                   # ghi lỗi một lần
+        r = post('/api/act', {'do': 'claude_cap', 'ban': 'An', 'cap': True})[1]       # sổ hỏng: người điều hành vẫn đánh dấu lại được, sổ mới ghi đè
+        self.assertIn('msg', r, r)
+        self.assertIs(self.ban_nay('An')['claude_da_cap'], True)
+
+    def test_nap_va_ghi_xen_nhau(self):
+        """Codex 4: lượt nạp sổ lần đầu chậm không được đè dấu mà một lượt claude_cap vừa lưu xen vào giữa."""
+        import threading
+        import types
+        os.makedirs(os.path.dirname(mc.claude_cap.CC_FILE), exist_ok=True)
+        with open(mc.claude_cap.CC_FILE, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ban': {}}, f)
+        mc.claude_cap.CC.update(ban={}, nap=False)
+        xen = {}
+
+        def load_cham(f):
+            noi_dung = json.load(f)                                                   # bản cũ: chưa bàn nào có dấu
+            f.close()                                                                 # Windows: tệp còn mở thì lượt ghi xen không thay được tệp
+            if 't' not in xen:
+                xen['t'] = threading.Thread(target=lambda: xen.update(r=mc.claude_cap.cc_dat('An', True)))
+                xen['t'].start()
+                xen['t'].join(0.5)                                                    # cho lượt đánh dấu chạy xen (nếu không bị khoá giữ lại)
+            return noi_dung
+        with mock.patch.object(mc.claude_cap, 'json', types.SimpleNamespace(load=load_cham, dump=json.dump)):
+            mc.claude_cap.cc_nap()
+            xen['t'].join(5)
+        self.assertIn('msg', xen.get('r', {}), xen)
+        self.assertTrue(mc.claude_cap.cc_co('An'))                                    # dấu vừa lưu còn trong bộ nhớ
+        with open(mc.claude_cap.CC_FILE, encoding='utf-8') as f:
+            self.assertEqual(list(json.load(f)['ban']), ['An'])
+        self.assertIs(self.ban_nay('An')['claude_da_cap'], True)
+
+    def test_loi_doc_tam_thoi(self):
+        """Codex 5: lỗi đọc đĩa tạm thời (OSError) chưa tính là đã nạp; claude_cap không ghi đè sổ khi chưa đọc được; đọc lại được thì dấu cũ còn."""
+        import builtins
+        os.makedirs(os.path.dirname(mc.claude_cap.CC_FILE), exist_ok=True)
+        with open(mc.claude_cap.CC_FILE, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ban': {'Binh': 1764100000}}, f)
+        that = builtins.open
+
+        def mo_hong(p, mode='r', *a, **k):
+            if str(p) == mc.claude_cap.CC_FILE and 'r' in mode:
+                raise PermissionError(13, 'đang bị giữ')
+            return that(p, mode, *a, **k)
+        loi = []
+        with mock.patch.object(builtins, 'open', mo_hong), mock.patch.object(mc.claude_cap, 'logerr', lambda *a, **k: loi.append(1)):
+            mc.claude_cap.cc_nap()
+            self.assertFalse(mc.claude_cap.CC['nap'])
+            self.assertFalse(mc.claude_cap.cc_co('Binh'))                              # chưa đọc được: tạm thời không chặn ai
+            r = mc.claude_cap.cc_dat('An', True)
+        self.assertIn('error', r, r)
+        self.assertIn('Thử lại', r['error'])
+        self.assertTrue(loi)
+        with open(mc.claude_cap.CC_FILE, encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['ban'], {'Binh': 1764100000})               # sổ không bị ghi đè
+        self.assertTrue(mc.claude_cap.cc_co('Binh'))                                   # lượt sau đọc được: dấu cũ còn
+        self.assertFalse(mc.claude_cap.cc_co('An'))
 
 
 class MauHopThu(unittest.TestCase):
@@ -505,9 +689,42 @@ class TrangDieuHanh(unittest.TestCase):
         self.assertEqual(d[5], 'Claude Code: chưa cài được (mạng bị chặn) · Chưa cấp tài khoản Claude')
         self.assertEqual(d[6], 'Claude Code: chưa cài được (lỗi khác) · Chưa cấp tài khoản Claude')
         self.assertEqual(d[7:], ['Claude Code: máy này không chạy được · Chưa cấp tài khoản Claude', 'Claude Code: chưa cài · Chưa cấp tài khoản Claude',
-                                 'Claude Code: đang cài · Chưa cấp tài khoản Claude', 'Claude Code: không rõ (Bàn Việc chưa báo) · Chưa cấp tài khoản Claude'])
+                                 'Claude Code: đang cài · Chưa cấp tài khoản Claude', 'Claude Code: không rõ (Bàn Việc chưa báo gần đây) · Chưa cấp tài khoản Claude'])
         for x in d:
             self.assertNotIn('  ', x)
+
+    NUT_JS = r'''
+const vm=require('vm'),fs=require('fs');const els={},goi=[];
+function el(id){return els[id]||(els[id]={id,h:{},hidden:false,innerHTML:'',textContent:'',value:'',dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},
+  addEventListener(t,f){this.h[t]=f},querySelector(s){return el(id+' '+s)},querySelectorAll(){return[]},closest(){return null}})}
+const ctx={$:el,live:true,tramOn:false,LIVE:{},esc:s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),ago:()=>'vừa xong',short:s=>s,
+  toast(){},poll:async()=>{},hostAct:async b=>{goi.push(b);return{msg:'ok'}},console,window:{addEventListener(){},removeEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}})},setTimeout:()=>0,setInterval:()=>0,
+  requestAnimationFrame:()=>0,localStorage:{getItem:()=>null,setItem(){}},location:{hash:'',search:''},navigator:{},MutationObserver:class{observe(){}},
+  document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return[]},createElement(){return el('tao')}}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);
+const ban=(ten,cap)=>({name:ten,tai_khoan:{co:true,ten:ten},gmail:{tt:'chua-co-thu-muc'},devices:[],claude:{tt:'khong-ro',da_cap:cap,co_email:false,gmail_khop:'khong-so',canh_bao:[]}});
+(async()=>{const kq={};
+  ctx.LIVE={now:1,staff:[ban('An',false),ban('Binh',true)]};ctx.renderTk();
+  const html=els['tk-ds'].innerHTML,nut=[...html.matchAll(/data-tk-claude="([^"]+)" data-cap="([01])">([^<]+)</g)].map(m=>[m[1],m[2],m[3]]);kq.nut=nut;
+  for(const [b,c] of nut){const btn={dataset:{tkClaude:b,cap:c},disabled:false,closest:()=>({querySelector:()=>({checked:false})})};
+    await els['tk-ds'].h.click({target:{closest:s=>s==='button'?btn:null}})}
+  kq.goi=goi.slice();
+  ctx.live=false;els['tk-ds'].innerHTML='';ctx.renderTk();kq.mo_phong={html:els['tk-ds'].innerHTML,an:els['tk-hop'].hidden,goi:goi.length};
+  console.log(JSON.stringify(kq))})();
+'''
+
+    def test_nut_danh_dau_hai_ban(self):
+        """Codex (bài nút): bấm trên hai bàn gửi đúng bàn, đúng giá trị hai chiều; chế độ mô phỏng không vẽ nút, không phát lệnh. Chạy ke-hoach.js thật bằng Node."""
+        import subprocess
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('máy này không có Node')
+        r = subprocess.run([node, '-e', self.NUT_JS, os.path.join(HERE, 'src', 'js', 'ke-hoach.js')], capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+        d = json.loads(r.stdout.decode('utf-8').strip().splitlines()[-1])
+        self.assertEqual(d['nut'], [['An', '1', 'Đánh dấu đã cấp Claude'], ['Binh', '0', 'Bỏ đánh dấu đã cấp']])
+        self.assertEqual(d['goi'], [{'do': 'claude_cap', 'ban': 'An', 'cap': True}, {'do': 'claude_cap', 'ban': 'Binh', 'cap': False}])
+        self.assertEqual(d['mo_phong'], {'html': '', 'an': True, 'goi': 2})
 
     def test_trang(self):
         with open(os.path.join(HERE, 'src', 'js', 'ke-hoach.js'), encoding='utf-8') as f:
