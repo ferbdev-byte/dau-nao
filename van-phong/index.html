@@ -4190,7 +4190,7 @@ var qlKey='',opsNhap={},knKey='';
 /* tài khoản Bàn Việc của từng bàn: cấp mật khẩu tạm, chọn loại văn phòng hay kế toán, khoá. Ô mật khẩu đang có chữ thì không vẽ lại, để không mất chữ đang gõ */
 var tkKey='',tkTam={},tkLai={ten:'',luc:0};
 /* dòng Claude của thẻ tài khoản bàn: lời theo trạng thái Bàn Việc ở bàn đó tự kể (staff[i].claude), cảnh báo chỉ để biết, không chặn */
-const CL_TT={'khong-ro':'không rõ (Bàn Việc chưa báo)','chua-cai':'chưa cài','dang-cai':'đang cài','khong-ho-tro':'máy này không chạy được','da-dang-nhap':'đã đăng nhập',
+const CL_TT={'khong-ro':'không rõ (Bàn Việc chưa báo gần đây)','chua-cai':'chưa cài','dang-cai':'đang cài','khong-ho-tro':'máy này không chạy được','da-dang-nhap':'đã đăng nhập',
     'chua-dang-nhap':'chưa đăng nhập tài khoản Claude','chua-kiem-duoc':'chưa kiểm tra được đăng nhập','tro-ly-nghi':'bị lỗi khi chạy, trợ lý tạm nghỉ'},
   CL_LOI={'mat-mang':'mất mạng','bi-chan':'mạng bị chặn','mang-cham':'mạng chậm','sai-tep':'tệp cài không đúng','o-day':'ổ đĩa đầy','cai-hong':'lỗi khi cài'};
 function claudeDong(c){c=c||{tt:'khong-ro'};const cb=c.canh_bao||[];

@@ -120,15 +120,16 @@ VAN_DE = mien.VAN_DE     # mã vấn đề Bàn Việc tự kể; lời và gợ
 
 
 def _doc_may_nay(base, now):
-    """(nội dung, lúc sửa) của may-nay.json, hay (None, 0) khi chưa có, đã cũ quá nửa giờ, quá 8000 byte hay hỏng."""
-    p = os.path.join(base, 'may-nay.json')
+    """(nội dung, lúc sửa) của may-nay.json, hay (None, 0) khi chưa có, đã cũ quá nửa giờ, quá 8000 byte hay hỏng (kể cả JSON lồng quá sâu).
+    Một lần mở: tuổi lấy từ chính tệp đã mở, đọc tối đa 8001 byte nên trần tính trên dữ liệu thực đọc, không trên cỡ của đường dẫn."""
     try:
-        mt = os.path.getmtime(p)
-        if now - mt > 1800 or os.path.getsize(p) > 8000:
+        with open(os.path.join(base, 'may-nay.json'), 'rb') as f:
+            mt = os.fstat(f.fileno()).st_mtime
+            b = f.read(8001) if now - mt <= 1800 else b''
+        if not b or len(b) > 8000:
             return None, 0
-        with open(p, encoding='utf-8-sig') as f:
-            j = json.load(f)
-    except (OSError, ValueError):
+        j = json.loads(b.decode('utf-8-sig'))
+    except (OSError, ValueError, RecursionError):
         return None, 0
     return (j, mt) if isinstance(j, dict) else (None, 0)
 
@@ -141,7 +142,10 @@ def may_nay_claude(base, now):
 def may_nay(base, now):
     """Lời Bàn Việc trên máy nhân viên tự kể (file may-nay.json trong hộp thư): máy tên gì, bản mấy, đã thấy thư mục Chung của công ty chưa.
     Trả về {'may', 'ban', 'thay', 'luc'} hoặc None khi chưa có hay đã cũ quá nửa giờ. Đường dẫn trên máy nhân viên ở lại trong file, không lên trang."""
-    j, mt = _doc_may_nay(base, now)
+    return _loc_may_nay(*_doc_may_nay(base, now))
+
+
+def _loc_may_nay(j, mt):
     if j is None:
         return None
     ban = j.get('phien_ban')
@@ -237,7 +241,8 @@ def doc(kho, nguoi, now):
         mn_luc = os.path.getmtime(os.path.join(base, 'may-nay.json'))     # Bàn Việc ở bàn này kể lần cuối lúc nào, kể cả khi đã cũ
     except OSError:
         mn_luc = 0
-    return {'agents': _claude(base, now), 'may_nay': may_nay(base, now), 'claude_loc': may_nay_claude(base, now), 'may_nay_luc': mn_luc, 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
+    j, mt = _doc_may_nay(base, now)                                         # may_nay và claude_loc lọc từ cùng một lần đọc
+    return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'claude_loc': mien.loc_claude(j), 'may_nay_luc': mn_luc, 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
             'inbox': len(cho), 'doing': len(lam), 'done': len(xong),
             'inbox_old': min((t['updated'] for t in cho), default=None),
             'doing_old': min((t['updated'] for t in lam), default=None)}

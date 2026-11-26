@@ -439,11 +439,12 @@ def claude_ban(loc, con_moi, gmail_chuan, da_cap):
     tt = tt_claude(loc, con_moi)
     if tt == 'khong-ro':
         return {'tt': tt, 'da_cap': da_cap, 'co_email': False, 'gmail_khop': 'khong-so', 'canh_bao': []}
-    khop = so_gmail_claude(loc['email'], gmail_chuan)
+    email = '' if loc['dang_nhap'] == 'khong' else loc['email']      # đã đăng xuất mà còn email phiên trước: không hiện, không so, không cảnh báo lệch
+    khop = so_gmail_claude(email, gmail_chuan)
     c = {'tt': tt, 'da_cap': da_cap, 'ban': loc['ban'], 'xac_minh': loc['xac_minh'], 'loi': loc['loi'], 'cach': loc['cach'],
-         'co_email': bool(loc['email']), 'gmail_khop': khop, 'canh_bao': canh_bao_claude(loc, khop)}
-    if loc['email']:
-        c['email'] = loc['email']
+         'co_email': bool(email), 'gmail_khop': khop, 'canh_bao': canh_bao_claude(loc, khop)}
+    if email:
+        c['email'] = email
     return c
 
 
@@ -456,7 +457,7 @@ def can_de_y_claude(ten_ban, tt, da_cap, gmail_khop, canh_bao):
         W.append({'muc': THAP, 'ma': ma + '-' + ten_ban, 'text': text, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ten_ban})
     if tt == 'loi-cai':
         them('claude-loi-cai', 'Máy ở bàn %s chưa cài được Claude Code.' % ten_ban,
-             'Bàn Việc sẽ tự thử lại. Vẫn chưa được thì kiểm tra mạng của máy đó; lý do ghi trên thẻ tài khoản bàn.')
+             'Bàn Việc sẽ tự thử lại. Vẫn chưa được thì xem lý do trên thẻ tài khoản bàn (mất mạng, ổ đĩa đầy...) rồi xử lý theo đó.')
     elif tt == 'khong-ho-tro':
         them('claude-khong-ho-tro', 'Máy ở bàn %s không chạy được Claude Code.' % ten_ban,
              'Claude Code cần Windows 10 bản 1809 trở lên, loại 64 bit. Nhờ người lo máy tính kiểm tra hay nâng cấp máy.')

@@ -573,7 +573,7 @@ Thêm vào mục 17c, không đổi gì đã có. Mỗi bàn dùng một Gmail c
 
 ## 17e. Dấu đã cấp Claude của bàn (spec 025)
 
-Thêm một khoá vào `ban-nay.json`, không đổi nghĩa mục 17c, 17d. Người điều hành bấm "Đã cấp Claude" trên thẻ tài khoản của bàn khi người ở bàn đó đã có tài khoản Claude công ty cấp; từ đó Bàn Việc ở bàn đó bắt đăng nhập Claude lần đầu mới vào được màn chính. Bàn Việc cũ bỏ qua khoá lạ.
+Thêm một khoá vào `ban-nay.json`, không đổi nghĩa mục 17c, 17d. Người điều hành bấm "Đánh dấu đã cấp Claude" trên thẻ tài khoản bàn khi người ở bàn đó đã có tài khoản Claude công ty cấp; từ đó Bàn Việc ở bàn đó bắt đăng nhập Claude lần đầu mới vào được màn chính. Bàn Việc cũ bỏ qua khoá lạ.
 
 ```json
 {"v": 1, "ten": "Lan", "...": "...các khoá cũ...", "claude_da_cap": true}
