@@ -194,9 +194,10 @@ def chep_lai(ban, dich):
     d, ten = os.path.split(dich)
     than, duoi = tach_ten(ten)
     os.makedirs(d, exist_ok=True)
-    tam = gat.ten_tam(dich)
-    if os.path.dirname(tam) != gat._CHO['thu_muc']:      # chưa đặt chỗ tạm (bài kiểm, công cụ chạy tay): không để tạm trong thư mục đồng bộ
-        tam = os.path.join(os.path.dirname(ban), os.path.basename(tam))
+    if gat.cho_rieng(dich):
+        tam = gat.ten_tam(dich)                     # giữ chỗ trong .dang-ghi
+    else:                                           # chưa đặt chỗ tạm (bài kiểm, công cụ chạy tay): không để tạm trong thư mục đồng bộ
+        tam = os.path.join(os.path.dirname(ban), os.path.basename(gat.ten_tam(dich, giu=False)))
     try:
         shutil.copy2(ban, tam)
         gat.dong_bo(tam)                          # bản chép đã xuống đĩa trước khi mang tên thật (chịu được tệp chỉ đọc)

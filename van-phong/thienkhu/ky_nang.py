@@ -107,9 +107,8 @@ def chep(nguon, dich):
             tong += size
         else:
             bo += 1
-    tam = gat.ten_tam(dich, thu_muc=True)
+    tam = gat.ten_tam(dich, thu_muc=True)   # thư mục tạm đã được giữ chỗ (mkdir) cho riêng lượt này: dọn khi hỏng là dọn của mình
     try:
-        os.makedirs(tam)
         for rel in chep_ds:
             d = os.path.join(tam, rel)
             os.makedirs(os.path.dirname(d), exist_ok=True)
@@ -170,9 +169,8 @@ def nhan(files, goc, goi_y=''):
     dich = os.path.join(goc, ten)
     if os.path.exists(dich):
         raise FileExistsError(dich)
-    tam = gat.ten_tam(dich, thu_muc=True)
+    tam = gat.ten_tam(dich, thu_muc=True)   # thư mục tạm đã được giữ chỗ (mkdir) cho riêng lượt này: dọn khi hỏng là dọn của mình
     try:
-        os.makedirs(tam)
         for rel, text in nhan_ds.items():
             d = os.path.join(tam, *rel.split('/'))
             os.makedirs(os.path.dirname(d), exist_ok=True)
