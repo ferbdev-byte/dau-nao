@@ -548,6 +548,42 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         ph._don(doi())
         self.assertTrue(os.path.isfile(os.path.join(p, 'quan-trong.txt')))
 
+    def test_dau_sai_kieu_va_gio_ngoai_khoang(self):
+        """Codex lượt 2 gói 1b mục 8: v=true (True == 1) hay nhip ngoài khoảng giờ biểu diễn được là dấu hỏng (tắt không sạch); câu báo với giờ
+        ngoài khoảng không ném lỗi (sự kiện và tin vẫn đi)."""
+        for dau in (b'{"v": true, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}', b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1e20}',
+                    b'{"v": 1, "trang": "tat-sach", "pid": true, "luc_bat": 1, "nhip": 1}'):
+            self.dat(os.path.join(self.nk, 'may-chu.dau'), dau)
+            self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+            self.chay()
+            self.assertEqual(mc.phuc_hoi.KQ['truoc'], 'khong-sach', dau)
+        c = mien.phuc_hoi_cau({'truoc': 'khong-sach', 'nhip_cuoi': 1e20, 'lay_bak': [{'tep': 'a.json', 'bak_luc': 1e20}]})
+        self.assertIn('không rõ giờ', c)
+
+    def test_cong_bo_ket_qua_dung_thu_tu(self):
+        """Codex lượt 2 gói 1b mục 8: hai lần công bố kết quả phục hồi xen nhau (lần trước ghi tệp chậm) thì /api/state giữ kết quả mới nhất."""
+        import threading as th
+        ph = mc.phuc_hoi
+        cu = (dict(ph.KQ), dict(ph.BAN))
+        self.addCleanup(lambda: (ph.KQ.clear(), ph.KQ.update(cu[0]), ph.BAN.clear(), ph.BAN.update(cu[1])))
+        that, dau = gat.ghi_json, []
+
+        def ghi(p, obj, **k):
+            if not dau:
+                dau.append(1)
+                time.sleep(0.3)                          # lần công bố thứ nhất ghi tệp chậm
+            return that(p, obj, **k)
+        ph.KQ['chua_lay_lai'] = ['cu.json']
+        with mock.patch.object(gat, 'ghi_json', ghi):
+            t = th.Thread(target=ph._ghi_ph)
+            t.start()
+            time.sleep(0.1)
+            with ph._khoa_kq:
+                ph.KQ['chua_lay_lai'] = ['cu.json', 'moi.json']
+            ph._ghi_ph()
+            t.join(5)
+        self.assertEqual(ph.BAN['ph']['chua_lay_lai'], ['cu.json', 'moi.json'])
+
     def test_khau_liet_ke_tinh_vao_han(self):
         """Codex gói 1 mục 11 (T022): khâu liệt kê tệp tạm cũng nằm trong hạn dọn: hết hạn thì khoi_dong trả về mà chưa duyệt hết .dang-ghi,
         phần còn lại (cả phần chưa liệt kê) chạy nền và dọn đủ."""

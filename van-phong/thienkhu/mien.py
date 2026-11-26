@@ -723,7 +723,10 @@ def _quyet_dinh(kq):
 
 
 def _gio_ngan(t):
-    return datetime.datetime.fromtimestamp(t).strftime('%H:%M %d/%m') if isinstance(t, (int, float)) and not isinstance(t, bool) else 'không rõ giờ'
+    try:
+        return datetime.datetime.fromtimestamp(t).strftime('%H:%M %d/%m') if isinstance(t, (int, float)) and not isinstance(t, bool) else 'không rõ giờ'
+    except (OverflowError, OSError, ValueError):     # giờ ngoài khoảng biểu diễn được (dấu hay sổ hỏng): không làm mất sự kiện, tin báo
+        return 'không rõ giờ'
 
 
 def _cau_bak(bak):
@@ -751,7 +754,7 @@ def phuc_hoi_cau(kq):
     """Một câu lời thường cho sự kiện, tin báo, báo cáo sáng và trang. kq: nội dung phuc-hoi.json (contracts/dau-chay.md)."""
     if kq.get('truoc') == 'khong-sach':
         n = kq.get('nhip_cuoi')
-        luc = datetime.datetime.fromtimestamp(n).strftime('%H:%M %d/%m') if isinstance(n, (int, float)) and not isinstance(n, bool) else 'không rõ giờ'
+        luc = _gio_ngan(n)
         s = 'Máy chủ tắt không sạch lúc %s%s.' % (luc, ' (Windows đã khởi động lại)' if kq.get('windows') == 'khoi-dong-lai' else '')
     else:
         s = 'Máy chủ vừa khởi động lại.'
@@ -821,7 +824,7 @@ def phuc_hoi_can_de_y(kq, now):
         chua = _ds_chu(kq.get('chua_lay_lai'))
         if not (kq.get('lay_bak') or chua):
             return []
-        s = 'Lúc đang chạy (%s), máy chủ gặp sổ hỏng.' % datetime.datetime.fromtimestamp(bao).strftime('%H:%M %d/%m')
+        s = 'Lúc đang chạy (%s), máy chủ gặp sổ hỏng.' % _gio_ngan(bao)
         if kq.get('lay_bak'):
             s += ' Đã tự phục hồi: %s.' % _cau_bak(kq['lay_bak'])
         if chua:

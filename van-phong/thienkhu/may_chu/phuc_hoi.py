@@ -50,10 +50,10 @@ def _doc_dau():
 
 
 def _dau_dung(d):
-    def so(x):
-        return isinstance(x, (int, float)) and not isinstance(x, bool)
-    return (isinstance(d, dict) and d.get('v') == 1 and d.get('trang') in ('dang-chay', 'tat-sach') and isinstance(d.get('pid'), int)
-            and not isinstance(d.get('pid'), bool) and so(d.get('luc_bat')) and so(d.get('nhip')))
+    def so(x):                            # giờ trong khoảng biểu diễn được (1970 tới năm 3000), không phải bool
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 32503680000
+    return (isinstance(d, dict) and type(d.get('v')) is int and d.get('v') == 1 and d.get('trang') in ('dang-chay', 'tat-sach')
+            and type(d.get('pid')) is int and so(d.get('luc_bat')) and so(d.get('nhip')))
 
 
 def _luc_bat():
@@ -253,7 +253,15 @@ def cau_bao(kq):
     return mien.phuc_hoi_cau(kq)
 
 
+_khoa_ph = threading.Lock()           # công bố kết quả phục hồi theo đúng thứ tự: chụp, ghi tệp, gán BAN['ph'] trong cùng một khoá
+
+
 def _ghi_ph():
+    with _khoa_ph:
+        _ghi_ph_mot()
+
+
+def _ghi_ph_mot():
     with _khoa_kq:
         ph = {'v': 1, 'luc': KQ.get('luc'), 'truoc': KQ['truoc'], 'windows': KQ['windows'], 'nhip_cuoi': KQ['nhip_cuoi'], 'giay': KQ['giay'],
               'giay_san_sang': KQ['giay_san_sang'], 'dang': KQ['dang'], 'tam_don': KQ['tam_don'], 'lay_bak': list(KQ['lay_bak']),
