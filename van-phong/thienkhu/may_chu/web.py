@@ -298,8 +298,12 @@ def snapshot(since):
         except Exception:
             logerr()
             u['gmail'] = {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
+        loc = u.pop('claude_loc', None)                    # khoá claude thô (có email) không bao giờ ra /api/state
+        u['claude'] = mien.claude_ban(loc, s['now'] - (u.get('may_nay_luc') or 0) <= 1800, u['gmail'].get('gmail') if u['gmail'].get('tt') == 'co' else '',
+                                      mc.claude_cap.cc_co(u['name']))
         tasks += u.pop('tasks', [])
     s['staff'] = staff
+    s['watch'] += [w for u in staff for w in mien.can_de_y_claude(u['name'], u['claude']['tt'], u['claude']['da_cap'], u['claude']['gmail_khop'], u['claude']['canh_bao'])]
     mo = sorted((t for t in tasks if t['state'] != mien.XONG), key=lambda t: t['created'])[:100]
     xong = sorted((t for t in tasks if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)[:15]
     s['tasks'] = mo + xong
@@ -361,7 +365,11 @@ class H(http.server.BaseHTTPRequestHandler):
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])
             except ValueError:
                 since = 0
-            return self._json(200, snapshot(since))
+            s = snapshot(since)
+            if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):     # email Claude chỉ cho người đã vào được trang điều hành
+                for st in s['staff']:
+                    st['claude'].pop('email', None)
+            return self._json(200, s)
         if u.path in STATIC:
             name, ctype = STATIC[u.path]
             try:
