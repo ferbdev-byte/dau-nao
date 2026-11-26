@@ -41,6 +41,7 @@ import threading
 import time
 
 from . import Phong, gio_chu, luc_truoc
+from .. import ghi_an_toan as gat
 
 NHAN = {'cloud': 'Google Drive', 'ngoai': 'ổ ngoài'}
 # Lý do hỏng, đọc từ đoạn nhật ký rclone của chính lượt đó. Xếp theo thứ tự ưu tiên khi một lượt có nhiều kiểu lỗi.
@@ -362,7 +363,7 @@ class ThuKho(Phong):
     def __init__(self, kho, dich, nhat_ky, remote, bo_qua, chay, bao, nhan, bao_loi, chay_noi=None, gio=(22, 0), so=None, bo_qua_cloud=(),
                  chay_chep=None, con_song=None, noi_thu=None, remote_ma='', co_remote=None, oauth=None, ten_cong_ty='',
                  ds_remote=None, chay_ra=None, nhay_cam=None, he_thong=(), truoc=None, lac=None, remote_khac=(), thu_muc_ma='BaoLong-MaHoa',
-                 tu_chuan_bi=False):
+                 tu_chuan_bi=False, doc_so_ngay=True):
         self.kho, self.dich, self.nhat_ky, self.remote = kho, dich, nhat_ky, remote
         self.loc, self.loc_cloud = luat(bo_qua), luat(bo_qua_cloud) + luat(bo_qua)    # nơi nhận cloud bỏ thêm những gì không được lên mạng
         self.chay, self.bao, self.nhan, self.bao_loi = chay, bao, nhan, bao_loi
@@ -390,16 +391,32 @@ class ThuKho(Phong):
         self.remote_khac, self.thu_muc_ma = tuple(remote_khac), thu_muc_ma
         self.tu_chuan_bi = tu_chuan_bi     # tự chuẩn bị Google Drive: lượt đầu, thử khôi phục, bật tự động (buoc_chuan_bi)
         self._so_khoa, self._dau_khoa, self._ngoai = threading.Lock(), threading.Lock(), False
-        self.so = self._doc_so()
+        self._so = self._doc_so() if doc_so_ngay else None   # doc_so_ngay=False: không mở sổ lúc dựng (nạp mô-đun); đọc ở lần dùng đầu tiên
 
     # ---------- sổ ----------
-    def _doc_so(self):
+    @property
+    def so(self):
+        """Sổ sao lưu; chưa đọc (doc_so_ngay=False) thì đọc qua doc_json ở lần dùng đầu tiên: máy chủ, công cụ hay diễn tập nạp server.py
+        như mô-đun đều thấy sổ đã lưu mà bản máy chủ thứ hai (không dùng sổ) vẫn không mở tệp nào (hồi quy K36 của 83d94ac)."""
+        if self._so is None:
+            self._so = self._doc_so()
+        return self._so
+
+    @so.setter
+    def so(self, gia_tri):
+        self._so = gia_tri
+
+    def nap_so(self):
+        """Đọc lại sổ qua doc_json (sổ hỏng thì lấy .bak): máy chủ gọi ở bước nạp sau bước phục hồi."""
+        with self._so_khoa:
+            self.so = self._doc_so()
+
+    def _doc_so(self, doc=True):
         so = {'v': 1, 'tu_dong': False, 'lan': [], 'thu': [], 'noi_voi': '', 'noi_luc': 0.0, 'truy_cap_ok': 0.0, 'noi_kiem': {},
               'tat_tay': False, 'chuan_bi': {}}    # tat_tay: người điều hành đã tự tắt sao lưu tự động; chuan_bi: bước tự chuẩn bị, số lần, lúc
-        if self.so_tep:
+        if self.so_tep and doc:
             try:
-                with open(self.so_tep, encoding='utf-8') as f:
-                    d = json.load(f)
+                d, _ = gat.doc_json(self.so_tep)
                 if isinstance(d, dict):
                     for k in so:
                         kieu = (int, float) if isinstance(so[k], float) else type(so[k])
@@ -414,9 +431,7 @@ class ThuKho(Phong):
             return
         try:
             os.makedirs(os.path.dirname(self.so_tep), exist_ok=True)
-            with open(self.so_tep + '.tam', 'w', encoding='utf-8') as f:
-                json.dump(self.so, f, ensure_ascii=False)
-            os.replace(self.so_tep + '.tam', self.so_tep)
+            gat.ghi_json(self.so_tep, self.so, bak=True, ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             self.bao_loi()
 
@@ -447,8 +462,7 @@ class ThuKho(Phong):
         def ghi(pid):
             try:
                 os.makedirs(os.path.dirname(self.tep_chay), exist_ok=True)
-                with open(self.tep_chay, 'w', encoding='utf-8') as f:
-                    json.dump({'pid': int(pid), 'dich': key, 'bat_dau': bat_dau, 'tu_dong': bool(auto)}, f)
+                gat.ghi_json(self.tep_chay, {'pid': int(pid), 'dich': key, 'bat_dau': bat_dau, 'tu_dong': bool(auto)}, ma_hoa='utf-8')
             except (OSError, ValueError, TypeError):
                 pass
         return ghi
@@ -935,9 +949,7 @@ class ThuKho(Phong):
         """Ghi luật lọc của một nơi nhận ra tệp cạnh nhật ký rclone (chỉ có đường dẫn và mẫu, không có bí mật). Trả về đường dẫn tệp."""
         p = os.path.join(os.path.dirname(self.nhat_ky), 'sao-luu-%s.loc' % key)
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-            f.write('\n'.join(ds) + '\n')
-        os.replace(p + '.tam', p)
+        gat.ghi_de(p, '\n'.join(ds) + '\n', ma_hoa='utf-8', xuong_dong='\n')
         return p
 
     def _ghi_mau(self):
@@ -947,12 +959,11 @@ class ThuKho(Phong):
             return None
         try:
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            with open(p, 'w', encoding='utf-8') as f:
-                f.write('Tệp kiểm tra sao lưu%s. Ghi lúc %s. Mã kiểm tra: %s.\n'
-                        % ((' của ' + self.ten_cong_ty) if self.ten_cong_ty else '', datetime.datetime.now().strftime('%H:%M:%S %d/%m/%Y'), os.urandom(8).hex()))
+            gat.ghi_de(p, 'Tệp kiểm tra sao lưu%s. Ghi lúc %s. Mã kiểm tra: %s.\n'
+                       % ((' của ' + self.ten_cong_ty) if self.ten_cong_ty else '', datetime.datetime.now().strftime('%H:%M:%S %d/%m/%Y'), os.urandom(8).hex()),
+                       ma_hoa='utf-8')
             h = bam(p)
-            with open(os.path.join(self.kho, *self.MAU_BAM.split('/')), 'w', encoding='utf-8', newline='\n') as f:
-                f.write('%s  %s\n' % (h, self.MAU[0].rsplit('/', 1)[-1]))
+            gat.ghi_de(os.path.join(self.kho, *self.MAU_BAM.split('/')), '%s  %s\n' % (h, self.MAU[0].rsplit('/', 1)[-1]), ma_hoa='utf-8', xuong_dong='\n')
             return h
         except OSError:
             self.bao_loi()

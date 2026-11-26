@@ -220,12 +220,13 @@ class ThuMucDriveBanNay(unittest.TestCase):
         self.cau(drive_chi_ban=['An'])
         loi = []
         cu = mc.ban.logerr
-        mc.ban.logerr = lambda *a, **k: loi.append(1)
+        mc.ban.logerr = lambda *a, **k: loi.append(sys.exc_info()[1])
         self.addCleanup(setattr, mc.ban, 'logerr', cu)
         self.viet_so('{không phải json')
         r = self.ghi()
         self.assertNotIn('thu_muc_drive', r['An'])
         self.assertTrue(loi)                                                              # sổ hỏng: ghi nhật ký lỗi
+        self.assertIn('hỏng', str(loi[0]))                                                # chữ rõ (review gộp B22-1 NÊN SỬA 7), không "lỗi không rõ"
         os.remove(self.so_p)
         del loi[:]
         r = self.ghi()
@@ -246,8 +247,9 @@ class ThuMucDriveBanNay(unittest.TestCase):
             if chan[0] and os.path.normcase(os.path.abspath(str(p))) == os.path.normcase(os.path.abspath(self.so_p)):
                 raise PermissionError(13, 'tệp đang bị thay')
             return builtins.open(p, *a, **k)
-        mc.ban.open = mo
-        self.addCleanup(lambda: vars(mc.ban).pop('open', None))
+        from thienkhu import ghi_an_toan as gat      # sổ đọc qua ghi_an_toan.doc_json (B22): chặn mở tệp ở đó
+        gat.open = mo
+        self.addCleanup(lambda: vars(gat).pop('open', None))
         self.assertEqual(self.ghi()['An'].get('thu_muc_drive'), {'ma': MA_AN, 'ten': 'An'})
         chan[0] = True
         self.assertEqual(self.ghi()['An'].get('thu_muc_drive'), {'ma': MA_AN, 'ten': 'An'})     # đang bị thay: giữ lần đọc trước

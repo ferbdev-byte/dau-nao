@@ -71,9 +71,8 @@ def cc_dat(ban, cap):
             moi.pop(ban, None)
         try:
             os.makedirs(os.path.dirname(CC_FILE), exist_ok=True)
-            with open(CC_FILE + '.tam', 'w', encoding='utf-8') as f:
-                json.dump({'v': 1, 'ban': moi}, f, ensure_ascii=False)
-            os.replace(CC_FILE + '.tam', CC_FILE)
+            # hạng K (specs 023 data-model §3): không .bak, vì .bak chậm một bước có thể dựng lại dấu đã bỏ, trái luật sổ hỏng thì không dấu
+            gat.ghi_json(CC_FILE, {'v': CC_V, 'ban': moi}, ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             logerr()
             return {'error': 'Máy chủ không ghi được sổ dấu đã cấp Claude.'}

@@ -256,3 +256,27 @@ class ChiMucTrenTrang(_ChiMuc):
         for viec in ('lien_quan', 'chi_muc'):
             self.assertIn('Kho tri thức đang tắt', self.api(viec, fid=F['hdAP'])['error'])
         self.assertEqual(self.loi, [])
+
+
+class ChiMucGhiAnToan(unittest.TestCase):
+    """Sổ trong kho phiên bản (chỉ mục, phân tích quyết định, sổ phiên bản, điều hành) là tệp quan trọng: ghi có .bak, đọc hỏng thì lấy .bak,
+    không để tệp tạm cạnh sổ (B22 T002)."""
+
+    def test_so_hong_thi_lay_ban_du_phong(self):
+        from thienkhu import dieu_hanh, quyet_dinh
+        kho = tempfile.mkdtemp(prefix='cm-gat-', dir=TMP)
+        dh = dieu_hanh._p(kho, 'thu.json')
+        for ghi, doc, p, a, b in (
+                (chi_muc._ghi, chi_muc.doc, chi_muc._p(kho), {'v': 1, 'ban': {'a': 1}}, {'v': 1, 'ban': {'b': 2}}),
+                (quyet_dinh._ghi, quyet_dinh.doc, quyet_dinh._p(kho), {'v': 1, 'ds': [1]}, {'v': 1, 'ds': [2]}),
+                (phien_ban._ghi_so, phien_ban.doc, os.path.join(phien_ban.goc(kho), phien_ban.SO), {'v': 1, 'tep': {'a': 1}}, {'v': 1, 'tep': {}}),
+                (lambda k, j: dieu_hanh._ghi(dh, j), lambda k: dieu_hanh._doc(dh), dh, {'x': 1}, {'x': 2})):
+            ghi(kho, a)
+            ghi(kho, b)
+            with open(p + '.bak', 'rb') as f:
+                self.assertEqual(json.loads(f.read()), a, p)
+            with open(p, 'wb') as f:
+                f.write(b'{"v": 1, "ban')                                    # ghi dở mang tên thật (như trước B22 khi mất điện)
+            self.assertEqual(doc(kho), a, p)
+            self.assertEqual(len([t for t in os.listdir(os.path.dirname(p)) if t.startswith(os.path.basename(p) + '.hong-')]), 1, p)
+        self.assertEqual([t for t in os.listdir(phien_ban.goc(kho)) if t.endswith(('.tmp', '.tam'))], [])

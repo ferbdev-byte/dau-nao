@@ -18,14 +18,13 @@ Sổ: Luu-tru\\_Drive-ban\\so.json
 """
 import hashlib
 import html
-import json
 import os
 import re
 import shutil
 import threading
 import zipfile
 
-from . import drive_nhac, tai_lieu
+from . import drive_nhac, ghi_an_toan as gat, tai_lieu
 
 GOC_BAN = '_Drive-ban'
 SO = 'so.json'
@@ -96,19 +95,15 @@ def sha_chu(p):
 def doc(kho):
     """Sổ phiên bản, hay sổ rỗng khi chưa có hoặc hỏng (sổ hỏng thì lượt ghi kế tiếp không ghi đè: xem ghi)."""
     try:
-        with open(os.path.join(goc(kho), SO), encoding='utf-8') as f:
-            j = json.load(f)
-    except (OSError, ValueError):
+        j, _ = gat.doc_json(os.path.join(goc(kho), SO), kiem=lambda j: isinstance(j, dict) and isinstance(j.get('tep'), dict))
+    except OSError:
         return {'v': 1, 'tep': {}}
-    return j if isinstance(j, dict) and isinstance(j.get('tep'), dict) else {'v': 1, 'tep': {}}
+    return j if j is not None else {'v': 1, 'tep': {}}
 
 
 def _ghi_so(kho, so):
     os.makedirs(goc(kho), exist_ok=True)
-    p = os.path.join(goc(kho), SO)
-    with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(so, f, ensure_ascii=False)
-    os.replace(p + '.tmp', p)
+    gat.ghi_json(os.path.join(goc(kho), SO), so, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
 
 
 def _chep(kho, p, sha):
@@ -119,12 +114,12 @@ def _chep(kho, p, sha):
     if os.path.isfile(den) and sha256(den) == sha:
         return os.path.relpath(den, kho)
     os.makedirs(os.path.dirname(den), exist_ok=True)
-    tam = den + '.tam'
+    tam = gat.ten_tam(den)
     shutil.copy2(p, tam)
     if sha256(tam) != sha:            # rclone vừa thay file trong lúc chép: bỏ, lượt sau ghi
-        os.remove(tam)
+        gat._xoa(tam)                 # copy2 chép cả cờ chỉ đọc của nguồn
         return None
-    os.replace(tam, den)
+    gat.thay_tam(tam, den)
     return os.path.relpath(den, kho)
 
 

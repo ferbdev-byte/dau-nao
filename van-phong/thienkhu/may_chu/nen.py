@@ -6,6 +6,7 @@ import collections, datetime, glob, hashlib, http.server, json, os, re, shutil, 
 import ctypes, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from thienkhu import gop_y  # noqa: E402  (gop y cua cac ban gui nguoi dieu hanh)
+from thienkhu import ghi_an_toan as gat  # noqa: E402  (ghi an toàn: tạm, fsync, thay một bước)
 from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu, vong  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
@@ -216,7 +217,7 @@ AI_MODEL = str(conf('model', 'DAUNAO_MODEL', AI_MODEL_MAC_DINH)).strip()
 if not re.fullmatch(r'[a-z0-9][a-z0-9.\-]{2,63}', AI_MODEL):
     AI_MODEL = AI_MODEL_MAC_DINH
 ASK_MODEL = ('--model', AI_MODEL)
-ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
+ASK_DENY = ','.join(['Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS] + ['Read(%s/_DAU-NAO/.dang-ghi/**)' % KHO_RULE])   # .dang-ghi: tệp tạm của mọi lần ghi (phiếu, tài khoản, bản chụp chưa lọc)
 # Hỏi hệ thống (/api/ask, che_do 'he-thong'): Claude chỉ đọc được vùng hệ thống của Host (_DAU-NAO: nhật ký, báo cáo, tài liệu và mã hệ thống);
 # KHÔNG đọc được tài liệu công việc: thư mục nhân sự, Chung, Luu-tru (cả bản kéo từ Drive và sổ phiên bản), mọi mục khác ở gốc kho, file chờ xoá,
 # sổ mục lục (giữ chữ của mọi tài liệu). Tài liệu chỉ hỏi qua kho tri thức (che_do 'tai-lieu'), có kiểm quyền và dẫn nguồn.
@@ -224,7 +225,8 @@ ASK_DENY = ','.join('Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS)
 # đọc chỉ dùng được bên trong thư mục làm việc. (2) Luật cấm của Claude CLI cho mọi mục khác ở gốc kho, file chờ xoá, sổ mục lục, tệp tên giống bí mật.
 HT_THU_MUC = '_DAU-NAO'
 HT_TEP_GOC = ()                                                # --restricted không cho Claude đọc ngoài thư mục làm việc: không cấp thêm tệp nào ở gốc kho
-HT_CAM = ('Cho-xoa', 'Cho-xoa/**', '**/Cho-xoa', '**/Cho-xoa/**', 'Nhat-ky/muc-luc*')        # trong _DAU-NAO; Cho-xoa ở mọi tầng
+HT_CAM = ('Cho-xoa', 'Cho-xoa/**', '**/Cho-xoa', '**/Cho-xoa/**', 'Nhat-ky/muc-luc*',        # trong _DAU-NAO; Cho-xoa ở mọi tầng
+          '.dang-ghi', '.dang-ghi/**')                                                       # tệp tạm của ghi an toàn: có thể là chữ chưa lọc
 # Hỏi hệ thống chỉ có công cụ Read, không có Glob: Glob liệt kê cả tên tệp trong thư mục bị cấm đọc (luật cấm của Claude CLI không lọc kết quả
 # liệt kê trong thư mục làm việc). Tệp nào đọc được thì máy chủ tự liệt kê (danh_muc_he_thong), không bao giờ có Cho-xoa hay sổ mục lục.
 HT_RAO = ('--tools', 'Read', '--restricted', '--strict-mcp-config')
@@ -321,7 +323,7 @@ def danh_muc_he_thong(kho=None):
         tep = []
         for x in ten:
             p = os.path.join(d, x)
-            if (not os.path.isfile(p) or os.path.islink(p) or x.lower().startswith('muc-luc') or 'cho-xoa' in x.lower() or sensitive(x)
+            if (not os.path.isfile(p) or os.path.islink(p) or x.lower().startswith('muc-luc') or 'cho-xoa' in x.lower() or '.dang-ghi' in x.lower() or sensitive(x)
                     or (not thu and not x.lower().endswith('.md'))):
                 continue
             try:
@@ -392,6 +394,9 @@ def mo_tren_host(p, ten=None):
     return {'msg': 'Đã mở ' + (ten or p) + ' trên màn hình máy host.'}
 
 
+_khoa_tep_su_kien = threading.Lock()   # riêng cho tệp sự kiện: fsync không giữ khoá chung (R9)
+
+
 def emit(kind, text, **kw):
     global _ev
     with lock:
@@ -399,33 +404,37 @@ def emit(kind, text, **kw):
         e = {'id': _ev, 't': time.time(), 'kind': kind, 'text': text}
         e.update(kw)
         events.append(e)
-        try:
-            os.makedirs(LOG_DIR, exist_ok=True)
-            with open(os.path.join(LOG_DIR, time.strftime('su-kien-%Y-%m.jsonl')), 'a', encoding='utf-8') as f:
-                f.write(json.dumps(e, ensure_ascii=False) + '\n')
-        except OSError:
-            pass
+        dong = json.dumps(e, ensure_ascii=False)
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with _khoa_tep_su_kien:      # hai luồng cùng ghi thì thứ tự dòng trên đĩa có thể khác id; restore_events sắp lại theo id
+            gat.noi_dong(os.path.join(LOG_DIR, time.strftime('su-kien-%Y-%m.jsonl', time.localtime(e['t']))), dong, ma_hoa='utf-8')
+    except OSError:
+        pass
 
 
 def restore_events():
-    """Doc lai cac su kien gan nhat sau khi may chu khoi dong lai, de nhat ky tren trang khong mat."""
+    """Doc lai cac su kien gan nhat sau khi may chu khoi dong lai, de nhat ky tren trang khong mat. Dòng ghi dở (mất điện giữa lúc nối, kể cả
+    cắt giữa một chữ có dấu) thì bỏ, không làm máy chủ chết lúc khởi động."""
     global _ev
     try:
         files = sorted(f for f in os.listdir(LOG_DIR) if f.startswith('su-kien-') and f.endswith('.jsonl'))
         lines = []
         for fn in files[-2:]:
-            with open(os.path.join(LOG_DIR, fn), encoding='utf-8') as f:
-                lines += f.readlines()[-400:]
-        for ln in lines[-300:]:
-            try:
-                e = json.loads(ln)
-                if isinstance(e, dict) and 'id' in e and 'text' in e:
-                    events.append(e)
-                    _ev = max(_ev, int(e['id']))
-            except Exception:
-                continue
+            lines += gat.doc_dong(os.path.join(LOG_DIR, fn), toi_da_byte=2 * 1024 * 1024)[-400:]   # chỉ phần đuôi: đủ cho 400 sự kiện
     except OSError:
-        pass
+        return
+    ds = []
+    for ln in lines[-300:]:
+        try:
+            e = json.loads(ln)
+            if isinstance(e, dict) and 'id' in e and 'text' in e:
+                ds.append((int(e['id']), e))
+        except (ValueError, TypeError):
+            continue
+    for i, e in sorted(ds, key=lambda x: x[0]):
+        events.append(e)
+        _ev = max(_ev, i)
 
 
 def human(n):

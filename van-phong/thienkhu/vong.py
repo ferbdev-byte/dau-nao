@@ -17,6 +17,8 @@ import threading
 import time
 import traceback
 
+from . import ghi_an_toan as gat
+
 LOG_TOI_DA = 5 * 1024 * 1024
 LOG_GIU = 5
 LAP_LAI = 3600            # cùng một lỗi chỉ ghi lại sau chừng này giây
@@ -84,8 +86,7 @@ def ghi_loi(duong=None, ten=None, bay_gio=None):
             + ('(lặp lại %d lần từ lần ghi trước) ' % lap if lap else '') + (traceback.format_exc()[-1500:] if loai else chu) + '\n')
     try:
         _xoay(duong)
-        with open(duong, 'a', encoding='utf-8') as f:
-            f.write(dong)
+        gat.noi_dong(duong, dong, dong_bo=False, ma_hoa='utf-8')
     except OSError:
         pass
     return True

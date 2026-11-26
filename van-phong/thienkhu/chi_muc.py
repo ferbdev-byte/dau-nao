@@ -16,13 +16,12 @@ Hai mức, không bao giờ trộn:
               này nằm trong tên dự án kia): luôn ghi là máy suy luận, chưa xác minh.
 Không có dấu hiệu thì không có quan hệ. Công ty mình (bên mua trong mọi hợp đồng) không bao giờ là dấu hiệu liên kết.
 """
-import json
 import os
 import re
 import threading
 import time
 
-from . import doi_chieu, phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
+from . import doi_chieu, ghi_an_toan as gat, phan_tich, phien_ban as pb, tai_lieu, tri_thuc as tri
 
 TEP = 'chi-muc.json'
 LUAT = 4                      # đổi luật rút thì tăng: mọi phiên bản được đọc lại một lần (3: ghi 'mot_phan' khi chỉ đọc một phần; 4: dữ kiện đối chiếu
@@ -71,20 +70,17 @@ def doc(kho):
     """Chỉ mục đã lưu: {'v', 'ban': {khoá nội dung (_khoa_ban): bản ghi của rut()}, 'hong': {SHA-256: 1} (bản chép hỏng hay mất)}; chưa có hay hỏng
     thì rỗng (lượt sau đọc lại)."""
     try:
-        with open(_p(kho), encoding='utf-8') as f:
-            j = json.load(f)
-        if isinstance(j, dict) and isinstance(j.get('ban'), dict):
+        j, _ = gat.doc_json(_p(kho), kiem=lambda j: isinstance(j, dict) and isinstance(j.get('ban'), dict))
+        if j is not None:
             return j
-    except (OSError, ValueError):
+    except OSError:
         pass
     return {'v': 1, 'ban': {}}
 
 
 def _ghi(kho, c):
     os.makedirs(pb.goc(kho), exist_ok=True)
-    with open(_p(kho) + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(c, f, ensure_ascii=False)
-    os.replace(_p(kho) + '.tmp', _p(kho))
+    gat.ghi_json(_p(kho), c, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
 
 
 def _khoa_ban(v):
