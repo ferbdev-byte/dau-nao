@@ -205,8 +205,19 @@ def _bao_loi(dich, e):
          mot_lan=('loi_ghi', os.path.normcase(os.path.abspath(dich)), type(e).__name__))
 
 
+def _cha_cua(dich):
+    """Tạo thư mục cha của đích khi chưa có: tạm ở .dang-ghi nên không còn ai tạo nó (trước B22 makedirs(tạm cạnh đích) tạo luôn)."""
+    os.makedirs(os.path.dirname(os.path.abspath(dich)), exist_ok=True)
+
+
 def _thay(tam, dich):
     """os.replace có thử lại; hỏng hẳn thì xoá tạm, báo, rồi ném lỗi cho người gọi."""
+    try:
+        _cha_cua(dich)
+    except OSError as e:
+        _xoa(tam)
+        _bao_loi(dich, e)
+        raise
     for i in range(THU_THAY):
         try:
             os.replace(tam, dich)
@@ -314,6 +325,7 @@ def thay_tam(tam, dich, khong_de=False):
         _thay(tam, dich)
         return
     try:
+        _cha_cua(dich)
         if os.name == 'nt':
             os.rename(tam, dich)          # Windows: rename không đè
         elif os.path.isdir(tam):
