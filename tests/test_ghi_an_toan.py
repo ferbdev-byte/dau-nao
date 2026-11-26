@@ -170,6 +170,7 @@ class GhiAnToanRutDien(GhiAnToanCho):
               % (trung, so_noi, sot, so_ghi, len(tao), len(noi), time.time() - bat), file=sys.stderr)
         self.assertTrue(ghi_cuoi and tao and noi, 'không vòng nào báo xong bước nào: phép đối chiếu rỗng')
         self.assertGreaterEqual(trung, 80)
+        self.assertGreaterEqual(sot, 1, 'không vòng nào còn tạm sót: ngưỡng 80 không được đạt chỉ nhờ các vòng nối dòng (R14)')
 
 
 class GhiAnToanThuTu(GhiAnToanCho):
