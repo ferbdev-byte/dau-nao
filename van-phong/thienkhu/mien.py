@@ -434,12 +434,13 @@ def canh_bao_claude(loc, gmail_khop):
     return (['lech-gmail'] if gmail_khop == 'lech' else []) + (['khong-phai-tai-khoan-claude'] if loc and loc['cach'] in CLAUDE_KHONG_TK else [])
 
 
-LOI_KE_TUOI, LOI_KE_LECH = 1800, 300   # lời kể của Bàn Việc còn mới trong 30 phút; mốc sửa lệch tới 5 phút về tương lai (đồng hồ máy) vẫn nhận
+LOI_KE_TUOI = 1800   # lời kể của Bàn Việc (may-nay.json) còn mới khi mốc sửa cách bây giờ không quá 30 phút
 
 
 def loi_ke_con_moi(luc, now):
-    """Mốc sửa của may-nay.json còn mới: trong 30 phút qua; mốc ở xa trong tương lai (đồng hồ máy sai nhiều) không tính là mới."""
-    return isinstance(luc, (int, float)) and not isinstance(luc, bool) and luc > 0 and -LOI_KE_LECH <= now - luc <= LOI_KE_TUOI
+    """Một luật tuổi cho cả may-nay.json (may_nay và khoá claude), đúng luật của main: mốc sửa không cũ quá 30 phút.
+    shortcut: mốc ở tương lai (đồng hồ máy lệch) vẫn tính là mới như main; siết phía tương lai phải làm cho cả tệp, ở đợt sau."""
+    return isinstance(luc, (int, float)) and not isinstance(luc, bool) and now - luc <= LOI_KE_TUOI
 
 
 TAI_KHOAN_CO_THE_DUNG = ('da-dang-nhap', 'chua-kiem-duoc', 'tro-ly-nghi')   # Claude Code đã cài và chưa chắc đã đăng xuất

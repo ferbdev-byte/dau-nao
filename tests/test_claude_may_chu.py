@@ -207,11 +207,11 @@ class LocClaude(unittest.TestCase):
             self.assertEqual((c.get('email'), c['canh_bao']), ('nguoi.khac@gmail.com', ['lech-gmail', 'khong-phai-tai-khoan-claude']), (dn, buoc))
 
     def test_tuoi_loi_ke(self):
-        """Codex lượt 2 mục 1: lời kể còn mới khi mốc sửa trong 30 phút qua; mốc ở xa trong tương lai (đồng hồ máy sai nhiều) không tính là mới,
-        lệch đồng hồ nhỏ (dưới 5 phút) thì vẫn nhận."""
+        """T025: một luật tuổi cho cả may-nay.json, đúng luật của main: còn mới khi mốc sửa cách bây giờ không quá 30 phút về quá khứ.
+        Mốc ở tương lai (đồng hồ máy nhân viên nhanh hay máy chủ chậm) vẫn tính là mới như main; siết phía tương lai là việc đợt sau cho cả tệp."""
         now = 1764100000
-        for luc, moi in ((now, True), (now - 1800, True), (now - 1801, False), (now + 60, True), (now + 300, True), (now + 301, False),
-                         (now + 86400, False), (0, False), (None, False)):
+        for luc, moi in ((now, True), (now - 1800, True), (now - 1801, False), (now + 60, True), (now + 301, True), (now + 360, True),
+                         (now + 86400, True), (0, False), (None, False), (True, False)):
             self.assertIs(mien.loi_ke_con_moi(luc, now), moi, luc)
 
     def test_van_de_khong_doi(self):
@@ -276,16 +276,21 @@ class ClaudeTrenTrang(_NenKho):
         self.assertEqual(u['may_nay_luc'], cu)
         self.assertNotIn('claude_luc', u)
 
-    def test_moc_xa_trong_tuong_lai_khong_tinh_la_moi(self):
-        self.ke('An', claude())
+    def test_dong_ho_nhanh_van_la_loi_ke_moi(self):
+        """T025 (review delta PHẢI SỬA 1): máy có đồng hồ nhanh 6 phút (Syncthing giữ mốc sửa theo đồng hồ máy gửi) vẫn là lời kể mới, như main:
+        may_nay còn (thay, van_de, đặt bản mới) và khoá claude theo cùng luật tuổi với cả tệp."""
+        self.ke('An', claude(), thay=False, van_de=[{'ma': 'gui-ket', 'so': 2}])
         p = os.path.join(self.hop['An'], 'may-nay.json')
-        sau = time.time() + 86400
+        sau = time.time() + 360
         os.utime(p, (sau, sau))
         self.quet()
         s = mc.web.snapshot(0)
-        self.assertEqual(ban_trong(s, 'An')['claude']['tt'], 'khong-ro')
-        self.assertIsNone(ban_trong(s, 'An')['may_nay'])
-        self.assertIsNone(hop_thu.may_nay(self.hop['An'], time.time()))
+        u = ban_trong(s, 'An')
+        self.assertEqual(u['may_nay']['may'], 'MAY-AN')
+        self.assertEqual(u['may_nay']['van_de'], [{'ma': 'gui-ket', 'so': 2}])
+        self.assertEqual(hop_thu.may_nay(self.hop['An'], time.time())['may'], 'MAY-AN')
+        self.assertEqual(u['claude']['tt'], 'da-dang-nhap')
+        self.assertTrue([w for w in s['watch'] if w['ma'] == 'ban-viec-chua-thay-chung'])   # người điều hành vẫn được báo (bất biến 24)
 
     def viet_co(self, n):
         """may-nay.json hợp lệ có khoá claude, đệm dấu cách cho đúng n byte."""
