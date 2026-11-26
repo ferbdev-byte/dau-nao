@@ -313,14 +313,18 @@ def _hieu_chu(b, ma_hoa):
 
 
 def _lam_bak(p, hieu):
-    """Chép bản chính đọc được (≤ 20 MB) sang p.bak, qua tạm + fsync + thay. Bản chính hỏng hay không có thì giữ .bak cũ."""
+    """Chép bản chính đọc được (≤ 20 MB) sang p.bak, qua tạm + fsync + thay. Bản chính hỏng hay không có thì giữ .bak cũ. Bản chính có mà
+    không đọc được (đang bị giữ, thiếu quyền) thì ném lỗi: người gọi không được thay bản chính, kẻo mất thế hệ cuối dùng được."""
     try:
         if os.path.getsize(p) > BAK_TOI_DA:
             _bao({'loai': 'bak_lon', 'tep': os.path.basename(p)}, mot_lan=('bak_lon', os.path.normcase(os.path.abspath(p))))
             return
         b = _doc_byte(p)
-    except OSError:
+    except FileNotFoundError:
         return
+    except OSError as e:
+        _bao_loi(p, e)
+        raise
     if not hieu(b)[0]:
         return
     _thay(_ghi_tam(p + '.bak', b, None, None), p + '.bak')
@@ -510,10 +514,12 @@ def _doc_q(p, mac_dinh, hieu):
         bak_luc = os.path.getmtime(bak)
     except OSError:
         bb = None
+    khong_giu = ('khong_giu', os.path.normcase(os.path.abspath(p)), hashlib.sha256(b).hexdigest())
     if bb is not None:
         ok, gt = hieu(bb)
-        if ok and not da_giu:
-            return gt, 'bak'                 # dùng dữ liệu .bak, bản chính hỏng để nguyên tới khi chép được bản hỏng
+        if ok and not da_giu:                # dùng dữ liệu .bak, bản chính hỏng để nguyên tới khi chép được bản hỏng; báo mức cao một lần
+            _bao({'loai': 'chua_lay_lai', 'tep': p, 'khong_thay': True, 'khong_giu': True}, mot_lan=khong_giu)
+            return gt, 'bak'
         if ok:
             with _khoa(p):                   # đối chiếu lần cuối và thay trong cùng khoá: lần ghi sổ mới của luồng khác chờ tới sau bước b
                 try:
@@ -534,6 +540,8 @@ def _doc_q(p, mac_dinh, hieu):
             return gt, 'bak'
     if moi:
         _bao({'loai': 'chua_lay_lai', 'tep': p})
+    elif not da_giu:
+        _bao({'loai': 'chua_lay_lai', 'tep': p, 'khong_giu': True}, mot_lan=khong_giu)
     return mac_dinh, 'hong'
 
 

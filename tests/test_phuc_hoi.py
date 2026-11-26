@@ -466,6 +466,32 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         (w,) = mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time())
         self.assertEqual(w['muc'], mien.CAO)
 
+    def test_so_khong_doc_duoc_hay_khong_giu_duoc_ban_hong_thi_muc_cao(self):
+        """Codex lượt 2 gói 1b mục 5: lúc khởi động, sổ không mở đọc được (lỗi khác "không có tệp") và sổ sao lưu hỏng mà không chép được bản
+        hỏng (chỉ dùng .bak trong bộ nhớ): cả hai tên vào chua_lay_lai, mục Cần để ý mức cao, câu không viết "nguyên vẹn" và nhắc kiểm lại
+        quyết định tắt sao lưu tự động."""
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), json.dumps({'v': 1, 'trang': 'dang-chay', 'pid': 1, 'luc_bat': self.cu - 60, 'nhip': self.cu}).encode())
+        lich = self.dat(os.path.join(self.nk, 'lich.json'), b'[{"id": "l1"}]')
+        self.dat(os.path.join(self.nk, 'sao-luu.json'), b'{"h')
+        self.dat(os.path.join(self.nk, 'sao-luu.json.bak'), b'{"tu_dong": false}')
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        gat = mc.phuc_hoi.gat
+        that = gat._doc_byte
+
+        def doc(q):
+            if os.path.normcase(os.path.abspath(q)) == os.path.normcase(os.path.abspath(lich)):
+                raise PermissionError(13, 'đang bị giữ')
+            return that(q)
+        with mock.patch.object(gat, '_doc_byte', doc), mock.patch.object(gat, '_giu_hong', side_effect=OSError(28, 'đầy')):
+            self.assertTrue(self.chay())
+        self.assertEqual(sorted(mc.phuc_hoi.KQ['chua_lay_lai']), ['lich.json', 'sao-luu.json'])
+        c = mc.phuc_hoi.cau_bao(mc.phuc_hoi.KQ)
+        self.assertNotIn('nguyên vẹn', c)
+        self.assertIn('tắt sao lưu tự động', c)
+        (w,) = mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time())
+        self.assertEqual(w['muc'], mien.CAO)
+        self.assertIn('kiểm lại', w['goi_y'])
+
     def test_khong_tao_duoc_dang_ghi_thi_bao_va_khong_chup_trong_nhat_ky(self):
         """Codex gói 1 mục 3 (T017), gói 2 mục 9: không tạo được .dang-ghi (một tệp chiếm tên): máy chủ vẫn lên, báo rõ (phuc-hoi.json
         cho_tam=false, tin, mục Cần để ý mức cao); bản chụp sổ mục lục chưa lọc không bao giờ dựng cạnh đích trong Nhat-ky: bỏ lượt chụp,
@@ -823,6 +849,24 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
             self.assertIn(cau, w['text'])
         (w,) = f(self.kq(), now)                                                                  # sổ khác (lich.json): như cũ
         self.assertEqual(w['muc'], mien.VUA)
+
+    def test_chua_lay_lai_so_co_quyet_dinh_thi_nhac_kiem_lai(self):
+        """Codex lượt 2 gói 1b mục 5: sổ sao lưu hay sổ chia sẻ Drive chưa lấy lại được (dùng .bak trong bộ nhớ hay dữ liệu mặc định) cũng có
+        thể thiếu quyết định mới nhất: câu và lời khuyên nhắc kiểm lại, lúc khởi động hay lúc đang chạy; mỗi quyết định chỉ nhắc một lần."""
+        now = time.time()
+        f = mien.phuc_hoi_can_de_y
+        for ten, cau in (('sao-luu.json', 'tắt sao lưu tự động'), ('drive-chia-se.json', 'thu hồi chia sẻ')):
+            for kq in (self.kq(lay_bak=[], chua_lay_lai=[ten]), self.kq(luc=now - 3 * 86400, luc_bao=now - 60, lay_bak=[], chua_lay_lai=[ten]),
+                       self.kq(lay_bak=[{'tep': ten, 'bak_luc': now - 60}], chua_lay_lai=[ten])):
+                (w,) = f(kq, now)
+                self.assertEqual(w['muc'], mien.CAO, ten)
+                self.assertEqual(w['text'].count(cau), 1, w['text'])
+                self.assertIn('kiểm lại', w['goi_y'])
+        self.assertEqual(mien._quyet_dinh({'lay_bak': [{'tep': ['sai']}], 'chua_lay_lai': [['sai'], 'lich.json']}), [])
+        c = mc.phuc_hoi._cau_luc_chay                                                            # câu lúc đang chạy: không hứa bản .hong-* chưa có
+        self.assertIn('chưa chép giữ được bản hỏng', c('chua_lay_lai', 'a.json', {'khong_thay': True, 'khong_giu': True}))
+        self.assertNotIn('.hong-*', c('chua_lay_lai', 'a.json', {'khong_giu': True}))
+        self.assertIn('a.json.hong-*', c('chua_lay_lai', 'a.json', {}))
 
     def test_bao_luc_dang_chay_sau_24_gio(self):
         """Review M v2 NÊN SỬA 2: máy chủ đã chạy quá 24 giờ mà một sổ hỏng lúc đang chạy (luc_bao mới) thì vẫn lên Cần để ý, xét 24 giờ theo

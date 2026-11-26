@@ -718,8 +718,10 @@ _SO_QUYET_DINH = {'sao-luu.json': 'tắt sao lưu tự động', 'drive-chia-se.
 
 
 def _quyet_dinh(kq):
+    """Quyết định cần kiểm lại: sổ mang quyết định đã lấy .bak, hay chưa lấy lại được (dùng .bak trong bộ nhớ hay dữ liệu mặc định)."""
     bak = kq.get('lay_bak') if isinstance(kq.get('lay_bak'), list) else []
-    return [_SO_QUYET_DINH[x['tep']] for x in bak if isinstance(x, dict) and x.get('tep') in _SO_QUYET_DINH]
+    ten = [x.get('tep') for x in bak if isinstance(x, dict)] + _ds_chu(kq.get('chua_lay_lai'))
+    return list(dict.fromkeys(_SO_QUYET_DINH[t] for t in ten if isinstance(t, str) and t in _SO_QUYET_DINH))
 
 
 def _gio_ngan(t):
@@ -740,7 +742,7 @@ _GOI_Y_HONG = ('Bản hỏng giữ ở <tên sổ>.hong-* cạnh sổ đó (sổ
 
 
 def _cau_quyet_dinh(qd):
-    return ' Bản dự phòng có thể chưa có quyết định %s gần nhất.' % ' và '.join(qd) if qd else ''
+    return ' Bản dự phòng hay dữ liệu mặc định đang dùng có thể chưa có quyết định %s gần nhất.' % ' và '.join(qd) if qd else ''
 
 
 def _goi_y_quyet_dinh(qd, goi_y):
