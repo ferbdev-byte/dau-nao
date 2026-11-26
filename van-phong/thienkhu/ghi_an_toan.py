@@ -423,28 +423,34 @@ def chep(nguon, dich, giu_gio=False, khong_de=False):
 def doc_dong(p, toi_da_byte=None):
     """Các dòng của tệp nhật ký; không bao giờ ném UnicodeDecodeError: dòng UTF-8 hỏng (cắt giữa chữ có dấu) bị bỏ riêng. toi_da_byte: chỉ đọc
     phần đuôi chừng ấy byte (bỏ dòng dở ở đầu chỗ cắt). Không có tệp: []."""
-    cat = False
+    return list(duyet_dong(p, toi_da_byte))
+
+
+def duyet_dong(p, toi_da_byte=None):
+    """Như doc_dong nhưng duyệt từng dòng byte (không đọc cả tệp vào bộ nhớ một lần): sổ chỉ thêm như sổ ngân hàng dài theo năm tháng."""
     try:
-        with open(p, 'rb') as f:
-            if toi_da_byte:
-                f.seek(0, 2)
-                cat = f.tell() > toi_da_byte
-                f.seek(max(0, f.tell() - toi_da_byte))
-            b = f.read()
+        f = open(p, 'rb')
     except FileNotFoundError:
-        return []
-    dong = b.split(b'\n')          # chỉ tách ở \n: U+2028, U+0085 trong chuỗi JSON (ensure_ascii=False) không làm gãy dòng
-    if cat:
-        dong = dong[1:]            # dòng đầu chỗ cắt là dòng dở
-    if dong and dong[-1] == b'':
-        dong.pop()
-    ra = []
-    for d in dong:                 # dòng UTF-8 hỏng (ghi dở, cắt giữa chữ có dấu) bị bỏ riêng, không thay ký tự rồi nhận vào sổ
-        try:
-            ra.append((d[:-1] if d.endswith(b'\r') else d).decode('utf-8'))
-        except UnicodeDecodeError:
-            continue
-    return ra
+        return
+    with f:
+        bo_dau = False
+        if toi_da_byte:
+            f.seek(0, 2)
+            n = f.tell()
+            if n > toi_da_byte:
+                f.seek(n - toi_da_byte - 1)   # lùi thêm một byte: dòng đầu đọc được luôn là phần dở (hay chỉ '\n' khi cắt đúng đầu dòng)
+                bo_dau = True
+            else:
+                f.seek(0)
+        for d in f:                    # file nhị phân chỉ tách ở \n: U+2028, U+0085 trong chuỗi JSON (ensure_ascii=False) không làm gãy dòng
+            if bo_dau:
+                bo_dau = False
+                continue
+            d = d[:-1] if d.endswith(b'\n') else d
+            try:                       # dòng UTF-8 hỏng (ghi dở, cắt giữa chữ có dấu) bị bỏ riêng, không thay ký tự rồi nhận vào sổ
+                yield (d[:-1] if d.endswith(b'\r') else d).decode('utf-8')
+            except UnicodeDecodeError:
+                continue
 
 
 def _giu_hong(p, b):

@@ -144,16 +144,15 @@ def lay(khoa, tu, goc=GOC, het_gio=30, trang_toi_da=TRANG_TOI_DA):
 # ---------- kho của công ty: chỉ thêm ----------
 def _doc_dong(p):
     try:
-        dong = gat.doc_dong(p)
+        for ln in gat.duyet_dong(p):    # từng dòng, không đọc cả sổ vào bộ nhớ (sổ chỉ thêm, dài theo năm tháng)
+            try:
+                j = json.loads(ln)
+            except ValueError:
+                continue                # một dòng ghi dở lúc mất điện: bỏ dòng đó, các dòng khác vẫn dùng
+            if isinstance(j, dict):
+                yield j
     except OSError:
         return
-    for ln in dong:
-        try:
-            j = json.loads(ln)
-        except ValueError:
-            continue                    # một dòng ghi dở lúc mất điện: bỏ dòng đó, các dòng khác vẫn dùng
-        if isinstance(j, dict):
-            yield j
 
 
 def _them_dong(p, ds):

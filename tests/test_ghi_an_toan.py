@@ -859,3 +859,38 @@ class GhiAnToanGiuCho(GhiAnToanCho):
         gat.ghi_json(dich, {'a': 1}, ma_hoa='utf-8')
         gat.tao_moi(os.path.join(kho, 'Luu-tru', 'Moi2', 'a.txt'), 'x', ma_hoa='utf-8')
         self.assertEqual(gat.doc_json(dich), ({'a': 1}, 'chinh'))
+
+    def test_doc_dong_duyet_tung_dong_khong_doc_ca_tep(self):
+        """Codex lượt 2 gói 1b mục 9: doc_dong (sổ ngân hàng đọc không giới hạn) duyệt từng dòng byte, không đọc cả tệp vào bộ nhớ một lần;
+        dòng UTF-8 hỏng vẫn bỏ riêng; có giới hạn byte thì vẫn chỉ phần đuôi."""
+        p = self.p('so.jsonl')
+        self.viet(p, b'{"a": 1}\r\n{"b": "\xff"}\n{"c": 3}\n')
+        doc, that = [], open
+
+        class Tep:
+            def __init__(s, f):
+                s.f = f
+
+            def read(s, n=-1):
+                doc.append(n)
+                return s.f.read(n)
+
+            def __iter__(s):
+                return iter(s.f)
+
+            def seek(s, *a):
+                return s.f.seek(*a)
+
+            def tell(s):
+                return s.f.tell()
+
+            def __enter__(s):
+                return s
+
+            def __exit__(s, *a):
+                s.f.close()
+        with mock.patch.object(gat, 'open', lambda q, *a, **k: Tep(that(q, *a, **k)), create=True):
+            self.assertEqual(gat.doc_dong(p), ['{"a": 1}', '{"c": 3}'])
+            self.assertEqual(gat.doc_dong(p, toi_da_byte=9), ['{"c": 3}'])
+            self.assertEqual(gat.doc_dong(p, toi_da_byte=10 ** 6), ['{"a": 1}', '{"c": 3}'])     # giới hạn lớn hơn tệp: đọc từ đầu
+        self.assertEqual([n for n in doc if n is None or n < 0], [])
