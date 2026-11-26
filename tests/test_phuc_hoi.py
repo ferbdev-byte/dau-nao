@@ -330,9 +330,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
 
     def test_don_chi_tep_thuong_khong_theo_lien_ket(self):
         """Codex gói 1 mục 4 (T019), gói 2 mục 9: nhánh tên tạm cũ trong Nhat-ky chỉ nhận tệp thường có tệp gốc là tệp thường, không bao giờ
-        xoá cả cây một thư mục trùng mẫu; trong .dang-ghi không đi theo junction hay liên kết: thư mục đích và tệp trong đó giữ nguyên byte
-        và cờ chỉ đọc. Tạm thật vẫn dọn."""
-        import stat
+        xoá cả cây một thư mục trùng mẫu. Tạm thật vẫn dọn. Ca junction trong .dang-ghi tách riêng (test_junction_trong_dang_ghi_khong_theo)."""
         self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
         self.dat(os.path.join(self.nk, 'hoso'), b'goc')
         q = self.dat(os.path.join(self.nk, 'hoso.tmp', 'quan-trong.txt'), b'giu')                    # thư mục trùng mẫu tên cũ
@@ -341,6 +339,19 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         r = self.dat(os.path.join(self.nk, 'thu-muc.tam'), b'giu')                                    # tệp gốc là thư mục: không phải tạm
         that = self.dat(os.path.join(self.nk, 'so.json.tmp'), b'{')
         self.dat(os.path.join(self.nk, 'so.json'), b'{}')
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.chay()
+        self.assertTrue(os.path.isfile(q), 'thư mục trùng mẫu tên tạm cũ bị xoá')
+        self.assertTrue(os.path.isfile(r))
+        self.assertFalse(os.path.exists(that))                                                         # tạm cũ thật vẫn dọn
+        self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 1)
+
+    def test_junction_trong_dang_ghi_khong_theo(self):
+        """Codex gói 1 mục 4, gói 2 mục 9; tách riêng theo Codex lượt 2 gói 2b NÊN SỬA: một mục trong .dang-ghi trùng mẫu tạm mà là junction
+        (Windows) hay liên kết tượng trưng tới thư mục nhân viên: bước dọn không đi theo, không gỡ, không tính là tạm đã dọn; thư mục đích và
+        tệp trong đó giữ nguyên byte và cờ chỉ đọc. Không tạo được junction thì bài báo BỎ QUA (skip), không tính là đã kiểm."""
+        import stat
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
         dich = os.path.join(self.d, 'Nhan-vien', 'An', 'Bao-ve')
         bv = self.dat(os.path.join(dich, 'Hop dong.txt'), b'cua nhan vien')
         os.chmod(bv, stat.S_IREAD)
@@ -348,22 +359,21 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         lk = os.path.join(self.tam, 'nhanh.4242.3.dang-ghi.tmp')
         os.makedirs(self.tam, exist_ok=True)
         if os.name == 'nt':
-            co = subprocess.run(['cmd', '/c', 'mklink', '/J', lk, dich], capture_output=True).returncode == 0
+            kq = subprocess.run(['cmd', '/c', 'mklink', '/J', lk, dich], capture_output=True)
+            if kq.returncode != 0 or not os.path.isjunction(lk):
+                self.skipTest('không tạo được junction (mklink mã %d): ca junction chưa kiểm' % kq.returncode)
         else:
             os.symlink(dich, lk)
-            co = True
         os.utime(dich, (self.cu, self.cu))
         self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
         truoc = (os.stat(bv).st_mode, os.stat(dich).st_mode)
         self.chay()
-        self.assertTrue(os.path.isfile(q), 'thư mục trùng mẫu tên tạm cũ bị xoá')
-        self.assertTrue(os.path.isfile(r))
-        self.assertFalse(os.path.exists(that))                                                         # tạm cũ thật vẫn dọn
+        self.assertTrue(os.path.lexists(lk), 'liên kết trong .dang-ghi bị gỡ')
+        self.assertEqual(os.listdir(dich), ['Hop dong.txt'])
         with open(bv, 'rb') as f:
             self.assertEqual(f.read(), b'cua nhan vien')
         self.assertEqual((os.stat(bv).st_mode, os.stat(dich).st_mode), truoc)
-        if co:
-            self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 1)                                             # junction không tính là tạm đã dọn
+        self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 0)                                                 # liên kết không tính là tạm đã dọn
 
     def test_tat_khong_sach_thi_don_lay_lai_va_bao_mot_lan(self):
         import stat
