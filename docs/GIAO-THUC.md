@@ -397,6 +397,28 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 
 Mã `drive-loi-tat-lap` thêm sau bốn mã trên, chỉ thêm. Từ bản Bàn Việc kể mã này (bản 68), `drive-chua-thay-ban` còn được kể khi thư mục bàn đã thấy qua lối tắt nhưng lối tắt chưa nằm ở ngay Drive của tôi quá 24 giờ; nghĩa với người điều hành không đổi: Drive của tôi trên máy đó chưa có thư mục bàn.
 
+**Claude Code của máy (khoá `claude`, spec 025).** Bàn Việc tự cài Claude Code và kể tình trạng của nó trong một khoá mới của `may-nay.json`; chỉ thêm, các khoá đã có giữ nguyên nghĩa. Bàn Việc cũ không có khoá này; trung tâm cũ bỏ qua nó.
+
+```json
+"claude": {"co": true, "ban": "2.1.326", "dang_nhap": "khong", "cach": "none", "email": "", "xac_minh": "da", "buoc": "chua-dang-nhap", "loi": ""}
+```
+
+| Trường | Luật (Bàn Việc khi ghi, trung tâm khi đọc) |
+|---|---|
+| `co` | `true`/`false` kiểu bool; khác thì cả khoá `claude` bị bỏ |
+| `ban` | `""` hay dạng `2.1.326` (ba nhóm số 1-4, 1-4, 1-6 chữ số) |
+| `dang_nhap` | `co`, `khong`, `khong-ro` (lạ thì tính là `khong-ro`) |
+| `cach` | `none`, `claude.ai`, `oauth_token`, `api_key`, `api_key_helper`, `third_party`, `khong-ro` (lạ thì `khong-ro`) |
+| `email` | `""` hay một địa chỉ 3-120 ký tự, đúng một `@`, phần trước `@` 1-64 ký tự ASCII in được, phần sau 1-100 ký tự `[A-Za-z0-9.-]` có dấu chấm; không khoảng trắng, `<`, `>`, `"`, `'`, `\`, ký tự điều khiển; sai thì `""` |
+| `xac_minh` | `da`, `chua`, `""` |
+| `buoc` | `tim`, `kiem-may`, `tai`, `kiem-tep`, `cai`, `kiem-sau-cai`, `kiem-dang-nhap`, `dang-dang-nhap`, `san-sang`, `chua-dang-nhap`, `chua-kiem-duoc`, `tro-ly-nghi`, `loi-cai`, `khong-ho-tro`; lạ thì `""` |
+| `loi` | `""` hay `mat-mang`, `bi-chan`, `mang-cham`, `sai-tep`, `o-day`, `cai-hong` |
+
+- Trung tâm chỉ chép tám trường trên. Không có đường dẫn `claude.exe`, hạn đăng nhập, tổ chức, gói, phần trăm tải hay chữ nguyên văn của lệnh nào. Khoá `claude` dài tối đa 400 byte UTF-8; cả tệp vẫn dưới 8000 byte (Bàn Việc rút phần chẩn đoán khi quá 7500 byte, luôn giữ `phien_ban`, `may`, `thay`, `ly_do`, `chan_xoa`, `van_de`, `claude`). Khoá `claude` chỉ đổi khi `buoc`, `dang_nhap`, `ban`, `loi`, `co` hay `email` đổi.
+- **Không có mã `van_de` nào cho Claude.** Tình trạng Claude chỉ đi trong khoá `claude`; Bàn Việc không kể mã nào về Claude trong `van_de`, trung tâm không thêm mã nào vào `VAN_DE`. Dòng Cần để ý về Claude (mức thấp, chỉ nêu tên bàn) do trung tâm tự suy từ khoá `claude` và dấu đã cấp Claude (mục 17e).
+- **Email Claude** là tài khoản Claude đang đăng nhập trên máy. Đây là chỗ duy nhất nó rời máy nhân viên: `may-nay.json` → máy chủ → trang điều hành, và trang chỉ thấy khi người xem đã đăng nhập trang điều hành (hay trang chưa đặt mật khẩu). Nó không vào bản trạng thái chung, `ban-nay.json`, nhật ký, báo cáo, tin thông báo hay cửa MCP. Email Claude khác Gmail chuẩn của bàn thì trung tâm chỉ cảnh báo, không chặn. Mục 17d (Gmail chuẩn không ghi vào tệp nào trong hộp thư) nói về Gmail chuẩn trung tâm gửi xuống, không đổi nghĩa.
+- Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay.json`.
+
 ## 15. Góp ý của người dùng
 
 ```
@@ -547,6 +569,20 @@ Thêm vào mục 17c, không đổi gì đã có. Mỗi bàn dùng một Gmail c
 - **Bàn Việc** tự tính lại Gmail từ `ho_ten` và chỉ dùng khi khớp `gmail` máy chủ gửi, so theo dạng rút gọn (viết thường, bỏ khoảng trắng hai đầu, với `gmail.com` bỏ mọi dấu chấm trước `@`). Không khớp hay không tính được thì báo "chưa tạo được Gmail chuẩn", không dùng Gmail nào. Họ tên và Gmail chỉ để hiện chữ và nút mở trang tạo Gmail cố định của Google; không ghép vào dòng lệnh, không ghi vào `lo-drive.json` hay tệp nào trong hộp thư.
 - Chỉ họ tên và Gmail của chính bàn đó. Không có trong tệp trạng thái chung, sổ phòng Drive, nhật ký máy chủ, hay `ban-nay.json` của bàn khác. Máy chủ vẫn chỉ đọc Drive.
 - Mục này không đổi nghĩa mục 17c: khoá `thu_muc_drive` vẫn không bao giờ có Gmail; Gmail chỉ nằm trong khoá mới `tai_khoan_google` (giao thức chỉ thêm).
+- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
+
+## 17e. Dấu đã cấp Claude của bàn (spec 025)
+
+Thêm một khoá vào `ban-nay.json`, không đổi nghĩa mục 17c, 17d. Người điều hành bấm "Đã cấp Claude" trên thẻ tài khoản của bàn khi người ở bàn đó đã có tài khoản Claude công ty cấp; từ đó Bàn Việc ở bàn đó bắt đăng nhập Claude lần đầu mới vào được màn chính. Bàn Việc cũ bỏ qua khoá lạ.
+
+```json
+{"v": 1, "ten": "Lan", "...": "...các khoá cũ...", "claude_da_cap": true}
+```
+
+- Có khoá khi và chỉ khi bàn đó đang được đánh dấu. Chưa đánh dấu hay đã bỏ dấu: không có khoá (không ghi `false`, không ghi `null`).
+- Bàn Việc chỉ coi là có dấu khi giá trị là `true` kiểu bool; `"true"`, `1` hay thiếu khoá đều là không có dấu.
+- Chỉ trong `ban-nay.json` của chính bàn đó; không có trong `Chung\Claude\trang-thai.json` hay `ban-nay.json` của bàn khác. Trung tâm ghi lại `ban-nay.json` khi nội dung đổi hoặc hai phút một lần, nên dấu tới bàn trong vài phút cộng thời gian đồng bộ.
+- Trung tâm giữ dấu trong `_DAU-NAO\Nhat-ky\claude-cap.json` (`{"v": 1, "ban": {"<tên bàn>": <lúc đánh dấu>}}`, không có email hay họ tên). Tệp đó hỏng thì coi như không bàn nào có dấu, để không chặn nhầm ai.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
 
 ## 18. Phân quyền giấy tờ theo mảng
