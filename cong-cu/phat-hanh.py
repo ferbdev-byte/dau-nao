@@ -390,16 +390,20 @@ def main():
     a.add_argument('--chi-tep-cai', action='store_true', help='chỉ máy chủ dùng, cùng --tu-dong: chỉ làm lại tệp cài cho máy mới từ Tram.exe '
                    'đang phát hành, không đụng thư mục Chung (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 8)')
     o = a.parse_args()
-    gat.dat_cho_tam(o.kho, os.path.join(o.kho, '_DAU-NAO', '.dang-ghi'))   # tạm của mọi lần ghi vào kho: ngoài vùng sao lưu chép, máy chủ dọn
     td = o.tu_dong
-    if o.chi_tep_cai:
-        if not td or o.dat_ngay or o.khong_thu:
-            print('--chi-tep-cai chỉ đi cùng --tu-dong, không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
-            return 2
-        return chi_tep_cai(o.kho)
+    if o.chi_tep_cai and (not td or o.dat_ngay or o.khong_thu):
+        print('--chi-tep-cai chỉ đi cùng --tu-dong, không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
+        return 2
     if td and (o.dat_ngay or o.khong_thu):
         print('--tu-dong không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
         return 2
+    if os.path.isdir(o.kho):            # --kho sai thì không dựng cây <kho>\_DAU-NAO\.dang-ghi
+        try:                            # tạm của mọi lần ghi vào kho: ngoài vùng sao lưu chép, máy chủ dọn
+            gat.dat_cho_tam(o.kho, os.path.join(o.kho, '_DAU-NAO', '.dang-ghi'))
+        except OSError as e:            # như máy chủ: không đặt được thì tạm nằm cạnh tệp đích, công cụ đi tiếp
+            print('Không đặt được chỗ tạm _DAU-NAO\\.dang-ghi (%s): tệp tạm nằm cạnh tệp đích.' % type(e).__name__)
+    if o.chi_tep_cai:
+        return chi_tep_cai(o.kho)
     import tram
     tra_phieu_cu(o.kho)
     try:

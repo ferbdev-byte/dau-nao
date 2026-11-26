@@ -579,6 +579,25 @@ class PhatHanhTuDong(unittest.TestCase):
                 self.phat_im()
         self.assertFalse(os.path.exists(self.phieu))
 
+    def test_cam_sai_hay_kho_sai_khong_tao_dang_ghi(self):
+        """Review gộp B22-1 NÊN SỬA 9: cờ cấm đi cùng nhau thì trả 2 trước khi tạo gì (không có _DAU-NAO\\.dang-ghi); --kho không có thì không
+        dựng cây <kho>\\_DAU-NAO\\.dang-ghi; không đặt được chỗ tạm thì công cụ đi tiếp tới chỗ dừng thường, không dừng bằng traceback."""
+        import contextlib
+        self.addCleanup(self.ph.gat._CHO.update, dict(self.ph.gat._CHO))
+        dg = os.path.join(self.kho, '_DAU-NAO', '.dang-ghi')
+        self.assertEqual(self.chay('--khong-thu'), 2)
+        self.assertFalse(os.path.exists(dg))
+        sai = os.path.join(os.path.dirname(self.kho), 'Kho-khong-co')
+        sys.argv = ['phat-hanh.py', '--kho', sai, '--tu-dong']
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.ph.main(), 11)
+        self.assertFalse(os.path.exists(sai))
+        os.makedirs(os.path.dirname(dg))
+        viet(dg, 'tệp chiếm tên .dang-ghi')
+        tram.PHIEN_BAN = 63
+        self.assertEqual(self.chay(), 10, self.ra)
+        self.assertIn('.dang-ghi', self.ra)
+
     def test_sap_sau_khi_go_phieu_thi_lan_mo_lai_tra_phieu_cu(self):
         """Codex lượt 2 gói 1b mục 4 (phần nhận, không tự lành: lần mở lại trước đây trả 11 và đứng đó): sập sau khi gỡ phiếu, trước khi thay
         được Tram.exe. Lần chạy kế tiếp trả đúng phiếu cũ (byte) vì Tram.exe còn đúng bản đó, rồi đi tiếp như thường: không có bản mới thì 10
