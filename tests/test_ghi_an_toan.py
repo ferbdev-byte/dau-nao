@@ -998,3 +998,12 @@ class GhiAnToanGiuCho(GhiAnToanCho):
             for _ in range(2):
                 self.assertRaises(OSError, gat.ghi_json, p, {'moi': 1}, bak=True, ma_hoa='utf-8')
                 self.assertEqual((self.doc(p), self.doc(p + '.bak')), (b'{"h', b'{"cu": 1}'))
+
+    def test_tam_canh_dich_khi_thu_muc_dich_chua_co(self):
+        """Hồi quy của lần giữ chỗ tên tạm (Codex lượt 2 gói 1b mục 1): chưa đặt chỗ tạm riêng (công cụ, kiểm thử) và thư mục của đích chưa
+        có: ghi_json, tao_moi vẫn tạo thư mục như trước B22 (tạm cạnh đích mở kiểu 'x' cần thư mục đó)."""
+        gat._CHO.update(kho=None, thu_muc=None)
+        p, q = self.p('moi', 'so.json'), self.p('moi2', 'x.bin')
+        gat.ghi_json(p, {'a': 1}, bak=True, ma_hoa='utf-8')
+        gat.tao_moi(q, b'x')
+        self.assertEqual((json.loads(self.doc(p)), self.doc(q)), ({'a': 1}, b'x'))
