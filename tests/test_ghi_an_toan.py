@@ -825,3 +825,21 @@ class GhiAnToanGiuCho(GhiAnToanCho):
             ky_nang.chep(nguon, dich)
         self.assertTrue(os.path.isfile(os.path.join(sot, 'cua-nguoi-khac.txt')))
         self.assertTrue(os.path.isfile(os.path.join(dich, 'SKILL.md')))
+
+    def test_khong_biet_so_lien_ket_thi_khong_chmod(self):
+        """Codex lượt 2 gói 1b mục 2: không xác định được số liên kết (stat lỗi) thì coi như có thể là tệp của người khác: không chmod, báo lỗi."""
+        import stat as st
+        p = self.p('tam.4242.1.dang-ghi.tmp')
+        self.viet(p, b'x')
+        os.chmod(p, st.S_IREAD)
+        self.addCleanup(lambda: os.path.exists(p) and os.chmod(p, st.S_IWRITE | st.S_IREAD))
+        that_stat, goi = os.stat, []
+
+        def stat(q, *a, **k):
+            if os.path.normcase(os.path.abspath(q)) == os.path.normcase(p) and not k.get('follow_symlinks', True) is False:
+                raise PermissionError(13, 'không đọc được thuộc tính')
+            return that_stat(q, *a, **k)
+        with mock.patch('os.stat', stat), mock.patch('os.chmod', lambda q, *a, **k: goi.append(q)):
+            self.assertRaises(OSError, gat.xoa_tam, p)
+        self.assertEqual(goi, [])
+

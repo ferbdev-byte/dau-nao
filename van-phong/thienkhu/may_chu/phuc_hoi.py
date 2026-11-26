@@ -154,8 +154,8 @@ def _ds_tam():
     def tam_cu(d, t, p):
         g = os.path.join(d, t[:-4])
         return t[-4:] in ('.tam', '.tmp') and os.path.isfile(p) and os.path.isfile(g) and not _la_lien_ket(g)
-    for d, hop in ((cho, lambda d, t, p: gat.MAU_TAM.match(t)), (nk, tam_cu)):
-        if not d:
+    for d, hop, kieu in ((cho, lambda d, t, p: gat.MAU_TAM.match(t), 'tam'), (nk, tam_cu, 'cu')):
+        if not d or _la_lien_ket(d):      # gốc là liên kết hay junction: không duyệt vào (đích có thể là thư mục nhân viên)
             continue
         try:
             ds = os.scandir(d)
@@ -165,7 +165,7 @@ def _ds_tam():
             for e in ds:
                 try:
                     if not _la_lien_ket(e.path) and hop(d, e.name, e.path) and os.path.getmtime(e.path) < chay:
-                        yield e.path
+                        yield e.path, kieu
                 except OSError:
                     continue
 
@@ -174,11 +174,17 @@ def _don(ds, het=None):
     """Xoá từng tệp tạm (ds: danh sách hay bộ duyệt); hết hạn (het, theo time.monotonic) thì trả phần còn lại, cả phần chưa liệt kê;
     xong hết thì []."""
     ds = iter(ds)
-    for p in ds:
+    for x in ds:
         if het is not None and time.monotonic() > het:
-            return itertools.chain([p], ds)
+            return itertools.chain([x], ds)
+        p, kieu = x if isinstance(x, tuple) else (x, 'tam')
         try:
-            gat.xoa_tam(p)                   # chịu được tạm chỉ đọc (copy2, liên kết cứng)
+            if kieu == 'cu':                 # tên tạm cũ trong Nhat-ky: chỉ xoá tệp thường, xét lại lúc xoá (phần nền chạy sau lúc liệt kê)
+                if not os.path.isfile(p) or _la_lien_ket(p):
+                    continue
+                os.remove(p)
+            else:
+                gat.xoa_tam(p)               # chịu được tạm chỉ đọc (copy2, liên kết cứng)
             with _khoa_kq:
                 KQ['tam_don'] += 1
         except OSError as e:

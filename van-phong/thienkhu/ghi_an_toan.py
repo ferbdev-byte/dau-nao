@@ -127,7 +127,7 @@ def _lien_ket_cung(p):
             return True
         return not os.path.isdir(p) and os.stat(p).st_nlink > 1
     except OSError:
-        return False
+        return True                       # không xác định được số liên kết: coi như có thể là tệp của người khác, không đổi cờ
 
 
 def _bo_chi_doc(ham, p, loi=None):
