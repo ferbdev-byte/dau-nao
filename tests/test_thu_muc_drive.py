@@ -220,12 +220,13 @@ class ThuMucDriveBanNay(unittest.TestCase):
         self.cau(drive_chi_ban=['An'])
         loi = []
         cu = mc.ban.logerr
-        mc.ban.logerr = lambda *a, **k: loi.append(1)
+        mc.ban.logerr = lambda *a, **k: loi.append(sys.exc_info()[1])
         self.addCleanup(setattr, mc.ban, 'logerr', cu)
         self.viet_so('{không phải json')
         r = self.ghi()
         self.assertNotIn('thu_muc_drive', r['An'])
         self.assertTrue(loi)                                                              # sổ hỏng: ghi nhật ký lỗi
+        self.assertIn('hỏng', str(loi[0]))                                                # chữ rõ (review gộp B22-1 NÊN SỬA 7), không "lỗi không rõ"
         os.remove(self.so_p)
         del loi[:]
         r = self.ghi()
