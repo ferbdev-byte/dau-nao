@@ -584,6 +584,62 @@ class PhucHoiKhoiDong(_PhucHoiCho):
             t.join(5)
         self.assertEqual(ph.BAN['ph']['chua_lay_lai'], ['cu.json', 'moi.json'])
 
+    def test_han_xet_tung_muc_ke_ca_muc_khong_khop(self):
+        """Codex lượt 2 gói 1b mục 7, gói 2b mục 7 (T022): thư mục tạm lớn toàn tên không khớp mà hết hạn thì khoi_dong trả về sau vài mục lấy
+        từ bộ duyệt (không duyệt hết), phần chưa duyệt sang nền và dọn đủ; sổ quan trọng vẫn lấy lại xong trước khi trả về."""
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), json.dumps({'v': 1, 'trang': 'dang-chay', 'pid': 1, 'luc_bat': self.cu - 60, 'nhip': self.cu}).encode())
+        self.dat(os.path.join(self.nk, 'lich.json'), b'[{"id": "l')
+        self.dat(os.path.join(self.nk, 'lich.json.bak'), b'[{"id": "l1"}]')
+        for k in range(300):
+            self.dat(os.path.join(self.tam, 'a-%03d.txt' % k), b'x')                    # không khớp mẫu tạm: không dọn
+        for k in range(3):
+            self.dat(os.path.join(self.tam, 'zz.json.4242.%d.dang-ghi.tmp' % k), b'x')
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        dem, that, nen = [0], os.scandir, []
+
+        class Dem:
+            def __init__(s, d):
+                s.it = that(d)
+
+            def __enter__(s):
+                return s
+
+            def __exit__(s, *a):
+                s.it.close()
+
+            def __iter__(s):
+                return s
+
+            def __next__(s):
+                dem[0] += 1
+                return next(s.it)
+        with mock.patch('os.scandir', Dem), mock.patch.object(mc.phuc_hoi.vong, 'chay', lambda ten, ham, *a: nen.append((ten, ham, a))):
+            self.chay(han=-1)
+            self.assertLess(dem[0], 20, 'duyệt hết thư mục trước khi xét hạn')   # 300 mục không khớp: mã cũ lấy 306 mục
+            with open(os.path.join(self.nk, 'lich.json'), 'rb') as f:
+                self.assertEqual(json.loads(f.read()), [{'id': 'l1'}])                  # sổ quan trọng xong trước khi trả về
+            self.assertEqual([x[0] for x in nen], ['phuc_hoi'])
+            nen[0][1](*nen[0][2])
+        con = os.listdir(self.tam)
+        self.assertEqual(sorted(t for t in con if t.startswith('zz.')), [])
+        self.assertEqual(len([t for t in con if t.startswith('a-')]), 300)
+
+    def test_cay_lon_xoa_o_nen(self):
+        """Codex lượt 2 gói 1b mục 7: một thư mục tạm lớn (trên 200 mục) không xoá trong luồng khởi động: chuyển sang nền, nền xoá đủ."""
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        d = os.path.join(self.tam, 'ky-nang.4242.5.dang-ghi.tmp')
+        for k in range(250):
+            self.dat(os.path.join(d, 'f%03d.md' % k), b'x')
+        os.utime(d, (self.cu, self.cu))
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        nen = []
+        with mock.patch.object(mc.phuc_hoi.vong, 'chay', lambda ten, ham, *a: nen.append((ten, ham, a))):
+            self.chay()
+            self.assertTrue(os.path.isdir(d), 'cây lớn bị xoá trong luồng khởi động')
+            self.assertEqual([x[0] for x in nen], ['phuc_hoi'])
+            nen[0][1](*nen[0][2])
+        self.assertFalse(os.path.exists(d))
+
     def test_khau_liet_ke_tinh_vao_han(self):
         """Codex gói 1 mục 11 (T022): khâu liệt kê tệp tạm cũng nằm trong hạn dọn: hết hạn thì khoi_dong trả về mà chưa duyệt hết .dang-ghi,
         phần còn lại (cả phần chưa liệt kê) chạy nền và dọn đủ."""
