@@ -22,7 +22,8 @@ Sau mỗi lần giết (kể cả lần giết sau lượt mở đầy đủ), t
     ghi xong phải đọc được, trừ đúng phần đuôi ghi dở của lần giết trước;
   - cây git của repo mẫu sạch (gói 2 mục 7).
 Cứ 10 vòng: để máy chủ chạy tới /api/ping từ nguyên trạng sau lần giết vừa rồi (không làm hỏng lại), rồi kiểm mọi sổ và .bak là bản tốt,
-phuc-hoi.json của chính lần mở đó, tệp tạm của tiến trình cũ đã dọn, cây git sạch; rồi giết và đối chiếu như trên.
+phuc-hoi.json của chính lần mở đó (khác bản có trước lúc mở, giờ không sớm hơn lúc bài chạy con) và dấu chạy mang số tiến trình của nó, tệp
+tạm của tiến trình cũ đã dọn, cây git sạch; rồi giết và đối chiếu như trên.
 Bỏ qua trong lượt máy chủ tự cập nhật (bất biến 8); chạy riêng: python van-phong/test_server.py test_giet_may_chu"""
 import re
 
@@ -197,6 +198,11 @@ class GietMayChuThat(unittest.TestCase):
     def mo_day_du(self, n):
         """Mở lại từ nguyên trạng sau lần giết vừa rồi (không làm hỏng lại), chạy tới /api/ping, kiểm đã lấy lại; rồi giết và đối chiếu."""
         m = self.m
+        ph = os.path.join(m.nk, 'phuc-hoi.json')
+        try:
+            truoc = _doc(ph)                      # kết quả của lần mở trước: không được nhận nhầm là của lần này
+        except FileNotFoundError:
+            truoc = None
         t = m.bat()
         luc = m.luc_bat
         r = m.cho_ping(HAN_SAN_SANG)
@@ -210,16 +216,19 @@ class GietMayChuThat(unittest.TestCase):
             p = os.path.join(m.nk, ten)
             self.assertEqual(_bam(_doc(p)), self.bam_tot[ten], 'vòng %d: chưa lấy lại %s' % (n, ten))
             self.assertEqual(_bam(_doc(p + '.bak')), self.bam_tot[ten], 'vòng %d: %s.bak sau khi mở lại' % (n, ten))
-        p, kq, het = os.path.join(m.nk, 'phuc-hoi.json'), {}, time.monotonic() + 30
-        while (kq.get('luc') or 0) < luc - 2 and time.monotonic() < het:      # phuc-hoi.json của chính lần mở này
+        b, het = truoc, time.monotonic() + 30
+        while b == truoc and time.monotonic() < het:      # chờ chính lần mở này ghi phuc-hoi.json (Codex 2b NÊN SỬA)
             try:
-                kq = json.loads(_doc(p))
-            except (OSError, ValueError):
+                b = _doc(ph)
+            except FileNotFoundError:
                 pass
             time.sleep(0.05)
-        self.assertGreaterEqual(kq.get('luc') or 0, luc - 2, n)
+        self.assertNotEqual(b, truoc, 'vòng %d: lần mở này chưa ghi phuc-hoi.json' % n)
+        kq = json.loads(b)
+        self.assertGreaterEqual(kq.get('luc') or 0, luc, 'vòng %d: phuc-hoi.json không phải của lần mở này' % n)   # giờ của con > giờ bài chạy nó
         self.assertEqual(kq['truoc'], 'khong-sach', n)
         pid = m.con.pid
+        self.assertEqual(json.loads(_doc(os.path.join(m.nk, 'may-chu.dau'))).get('pid'), pid, 'vòng %d: dấu chạy không phải của lần mở này' % n)
         try:
             con = os.listdir(m.tam)
         except FileNotFoundError:
