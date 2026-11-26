@@ -125,8 +125,7 @@ def ten_tam(dich, thu_muc=False, giu=True):
             goc = cho
         else:
             _bao({'loai': 'khac_o', 'tep': os.path.basename(dich)}, mot_lan=('khac_o', goc))
-    if giu:
-        os.makedirs(goc, exist_ok=True)   # tạm cạnh đích: thư mục của đích (người gọi vốn tạo ngay sau đó)
+    os.makedirs(goc, exist_ok=True)       # tạm cạnh đích: thư mục của đích, cả khi giu=False (_ghi_tam mở 'x' ngay sau; trước B22 vẫn tạo)
     while True:                           # tên đã có (tạm sót trùng số tiến trình, có thể là liên kết cứng tới tệp khác): chọn tên khác
         with _khoa_dem:
             n = next(_dem)
