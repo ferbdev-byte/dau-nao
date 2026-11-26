@@ -843,3 +843,19 @@ class GhiAnToanGiuCho(GhiAnToanCho):
             self.assertRaises(OSError, gat.xoa_tam, p)
         self.assertEqual(goi, [])
 
+
+    def test_dich_chua_co_thu_muc_cha_khi_tam_o_dang_ghi(self):
+        """Review gộp B22-1 PHẢI SỬA 1: máy chủ thật đã đặt chỗ tạm (.dang-ghi), đích nằm trong thư mục chưa có (tải kỹ năng lên: Cho-xoa\
+        ky-nang-tai-len-<lúc>\<tên>): đặt được, không báo sai "không thấy SKILL.md". Trước B22 tạm nằm cạnh đích nên makedirs(tạm) tạo cả thư mục
+        cha; nay thay_tam tự tạo thư mục cha của đích."""
+        from thienkhu import ky_nang
+        kho = self.p('Kho')
+        gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+        thu = os.path.join(kho, '_DAU-NAO', 'Cho-xoa', 'ky-nang-tai-len-1')
+        ten, n, bo = ky_nang.nhan([{'path': 'SKILL.md', 'text': '---\nname: soan-hop-dong\ndescription: x\n---\n'}], thu)
+        self.assertEqual((ten, n, bo), ('soan-hop-dong', 1, 0))
+        self.assertTrue(os.path.isfile(os.path.join(thu, 'soan-hop-dong', 'SKILL.md')))
+        dich = os.path.join(kho, 'Luu-tru', 'Moi', 'Con', 'so.json')                  # mọi chỗ ghi qua bộ chuyển: thư mục cha chưa có
+        gat.ghi_json(dich, {'a': 1}, ma_hoa='utf-8')
+        gat.tao_moi(os.path.join(kho, 'Luu-tru', 'Moi2', 'a.txt'), 'x', ma_hoa='utf-8')
+        self.assertEqual(gat.doc_json(dich), ({'a': 1}, 'chinh'))
