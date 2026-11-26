@@ -51,6 +51,20 @@ class PhucHoiDauChay(_PhucHoiCho):
         self.assertEqual(os.listdir(gat._CHO['thu_muc']), [])               # tạm của dấu chạy đã nằm trong .dang-ghi và đã thay xong
         self.assertEqual(sorted(os.listdir(self.nk)), ['may-chu.dau'])
 
+    def test_dau_hong_giua_chung_van_tat_sach_dung_cau_truc(self):
+        """Review gộp B22-1 NÊN SỬA 3: dấu chạy trên đĩa hỏng giữa chừng (sửa tay, ổ lỗi): nhịp và ghi_tat_sach vẫn ghi luc_bat của lần chạy
+        này (giữ trong bộ nhớ), dấu tat-sach đúng cấu trúc, lần khởi động sau không báo tắt không sạch oan."""
+        ph = mc.phuc_hoi
+        ph.bat_dau(time.monotonic(), kho=self.d)
+        luc = self.dau()['luc_bat']
+        for ham in (ph.nhip_mot, ph.ghi_tat_sach):
+            with open(ph.DAU, 'wb') as f:
+                f.write(b'{"h')
+            ham()
+            self.assertEqual(self.dau()['luc_bat'], luc, ham.__name__)
+        self.assertEqual(self.dau()['trang'], 'tat-sach')
+        self.assertTrue(ph._dau_dung(self.dau()))
+
     def test_tat_sach_roi_vong_nhip_khong_ghi_lai(self):
         """ghi_tat_sach() chạy trước hai giây chờ thoát; vòng nhịp rơi vào khoảng đó không đưa dấu về dang-chay (CHK016)."""
         ph = mc.phuc_hoi
@@ -891,6 +905,22 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
             self.assertIn(cau, w['text'])
         (w,) = f(self.kq(), now)                                                                  # sổ khác (lich.json): như cũ
         self.assertEqual(w['muc'], mien.VUA)
+
+    def test_cau_khong_noi_nguyen_ven_khi_co_loi_hay_nap_loi(self):
+        """Review gộp B22-1 NÊN SỬA 2: tắt không sạch mà một bước nạp hỏng hay bước phục hồi có lỗi: câu không viết "Dữ liệu nguyên vẹn"."""
+        for kw in ({'nap_loi': ['ql_nap']}, {'loi': 2}):
+            self.assertNotIn('nguyên vẹn', mien.phuc_hoi_cau(self.kq(lay_bak=[], tam_don=0, **kw)), kw)
+        self.assertIn('nguyên vẹn', mien.phuc_hoi_cau(self.kq(lay_bak=[], tam_don=0)))
+
+    def test_so_tay_lay_bak_thi_chi_toi_ban_hong(self):
+        """Review gộp B22-1 NÊN SỬA 13: SO-TAY.md lấy bản dự phòng (người điều hành có thể vừa sửa tay, lưu sai bảng mã): lời khuyên chỉ tới
+        SO-TAY.md.hong-*, không viết "Không cần làm gì."; lúc khởi động hay lúc đang chạy."""
+        now = time.time()
+        bak = [{'tep': 'SO-TAY.md', 'bak_luc': now - 60}]
+        for kq in (self.kq(lay_bak=bak), self.kq(luc=now - 3 * 86400, luc_bao=now - 60, lay_bak=bak)):
+            (w,) = mien.phuc_hoi_can_de_y(kq, now)
+            self.assertIn('SO-TAY.md.hong-', w['goi_y'])
+            self.assertNotIn('Không cần làm gì', w['goi_y'])
 
     def test_chua_lay_lai_so_co_quyet_dinh_thi_nhac_kiem_lai(self):
         """Codex lượt 2 gói 1b mục 5: sổ sao lưu hay sổ chia sẻ Drive chưa lấy lại được (dùng .bak trong bộ nhớ hay dữ liệu mặc định) cũng có
