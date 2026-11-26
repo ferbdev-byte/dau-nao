@@ -211,8 +211,10 @@ class LocClaude(unittest.TestCase):
         Mốc ở tương lai (đồng hồ máy nhân viên nhanh hay máy chủ chậm) vẫn tính là mới như main; siết phía tương lai là việc đợt sau cho cả tệp."""
         now = 1764100000
         for luc, moi in ((now, True), (now - 1800, True), (now - 1801, False), (now + 60, True), (now + 301, True), (now + 360, True),
-                         (now + 86400, True), (0, False), (None, False), (True, False)):
+                         (now + 86400, True), (0, False), (None, False)):
             self.assertIs(mien.loi_ke_con_moi(luc, now), moi, luc)
+        self.assertIs(mien.loi_ke_con_moi(True, 1), False)          # bool không phải mốc (với now nhỏ, bỏ phép loại bool thì ra True)
+        self.assertIs(mien.loi_ke_con_moi(1, 1), True)
 
     def test_van_de_khong_doi(self):
         """Ca 55, R6: không thêm mã nào vào mien.VAN_DE cho Claude (bài canh: đạt sẵn trên main)."""
@@ -291,6 +293,7 @@ class ClaudeTrenTrang(_NenKho):
         self.assertEqual(hop_thu.may_nay(self.hop['An'], time.time())['may'], 'MAY-AN')
         self.assertEqual(u['claude']['tt'], 'da-dang-nhap')
         self.assertTrue([w for w in s['watch'] if w['ma'] == 'ban-viec-chua-thay-chung'])   # người điều hành vẫn được báo (bất biến 24)
+        self.assertTrue(hop_thu.can_bu([], {'phien_ban': 69, 'luc': time.time()}, time.time(), u['may_nay']['thay'], u['may_nay']['ban']))   # bản Bàn Việc mới vẫn được đặt vào hộp thư
 
     def viet_co(self, n):
         """may-nay.json hợp lệ có khoá claude, đệm dấu cách cho đúng n byte."""
@@ -875,6 +878,8 @@ class MauHopThu(unittest.TestCase):
             g = f.read()
         self.assertIn('claude_da_cap', g)
         self.assertIn('Claude Code của máy', g)
+        self.assertIn('còn mới theo đúng luật tuổi của cả', g)          # T025, T026: khoá claude theo cùng luật tuổi của may-nay.json
+        self.assertIn('mốc sửa của chính lần mở', g)
 
 
 class TrangDieuHanh(unittest.TestCase):
