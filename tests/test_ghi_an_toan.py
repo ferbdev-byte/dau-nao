@@ -916,3 +916,85 @@ class GhiAnToanGiuCho(GhiAnToanCho):
         khac[0].join(5)
         with open(p, 'rb') as f:
             self.assertEqual(json.loads(f.read()), {'moi': 2})
+
+    def doc(self, p):
+        with open(p, 'rb') as f:
+            return f.read()
+
+    def test_khong_giu_duoc_ban_hong_thi_bao_chua_lay_lai(self):
+        """Codex lượt 2 gói 1b mục 5: không chép được bản hỏng sang .hong-* (ổ đầy): báo chua_lay_lai đúng tên sổ, một lần dù đọc nhiều lần,
+        có .bak (dữ liệu .bak trong bộ nhớ) hay không; hai lần ghi kế tiếp: lần đầu không đụng .bak tốt, lần sau .bak là bản vừa ghi."""
+        p, q = self.p('co.json'), self.p('khong.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.bak', b'{"cu": 1}')
+        self.viet(q, b'{"h')
+        with mock.patch.object(gat, '_giu_hong', side_effect=OSError(28, 'đầy')):
+            for _ in range(2):
+                self.assertEqual(gat.doc_json(p), ({'cu': 1}, 'bak'))
+                self.assertEqual(gat.doc_json(q, {}), ({}, 'hong'))
+        self.assertEqual(sorted(os.path.basename(b['tep']) for b in self.bao if b['loai'] == 'chua_lay_lai'), ['co.json', 'khong.json'])
+        self.assertEqual(self.doc(p), b'{"h')
+        gat.ghi_json(p, {'moi': 1}, bak=True, ma_hoa='utf-8')
+        self.assertEqual((self.doc(p + '.bak'), json.loads(self.doc(p))), (b'{"cu": 1}', {'moi': 1}))
+        gat.ghi_json(p, {'moi': 2}, bak=True, ma_hoa='utf-8')
+        self.assertEqual((json.loads(self.doc(p + '.bak')), json.loads(self.doc(p))), ({'moi': 1}, {'moi': 2}))
+
+    def test_doc_ban_chinh_loi_khi_lam_bak_thi_khong_thay(self):
+        """Codex lượt 2 gói 1b mục 5: đọc bản chính để làm .bak hỏng vì lỗi khác "không có tệp" (đang bị giữ): không thay bản chính (thế hệ
+        cuối dùng được còn nguyên), lần ghi ném OSError; hai lần như vậy liền nhau; hết lỗi thì lần ghi sau xoay .bak như thường."""
+        p = self.p('so.json')
+        self.viet(p, b'{"g": 1}')
+        self.viet(p + '.bak', b'{"g": 0}')
+        that = gat._doc_byte
+
+        def doc(q):
+            if os.path.normcase(q) == os.path.normcase(p):
+                raise PermissionError(13, 'đang bị giữ')
+            return that(q)
+        with mock.patch.object(gat, '_doc_byte', doc):
+            for _ in range(2):
+                self.assertRaises(OSError, gat.ghi_json, p, {'g': 2}, bak=True, ma_hoa='utf-8')
+                self.assertEqual((self.doc(p), self.doc(p + '.bak')), (b'{"g": 1}', b'{"g": 0}'))
+        gat.ghi_json(p, {'g': 3}, bak=True, ma_hoa='utf-8')
+        self.assertEqual((json.loads(self.doc(p)), self.doc(p + '.bak')), ({'g': 3}, b'{"g": 1}'))
+        self.assertEqual(sorted(os.listdir(self.d)), ['so.json', 'so.json.bak'])
+
+    def test_loi_o_buoc_dat_bak_thi_giu_ca_hai_qua_hai_lan_ghi(self):
+        """Codex lượt 2 gói 2b mục 5: lỗi riêng ở bước đặt .bak (phép thay vào p.bak), bản chính vẫn thay được: hai lần ghi liên tiếp đều ném
+        OSError và sau từng lần cả bản chính lẫn .bak giữ nguyên byte; hết lỗi thì lần ghi sau xoay đúng."""
+        p = self.p('so.json')
+        self.viet(p, b'{"g": 1}')
+        self.viet(p + '.bak', b'{"g": 0}')
+        that = os.replace
+
+        def thay(a, b):
+            if os.path.normcase(os.path.abspath(b)) == os.path.normcase(os.path.abspath(p + '.bak')):
+                raise OSError(28, 'đầy')
+            return that(a, b)
+        with mock.patch('os.replace', thay):
+            for k in range(2):
+                self.assertRaises(OSError, gat.ghi_json, p, {'g': 2 + k}, bak=True, ma_hoa='utf-8')
+                self.assertEqual((self.doc(p), self.doc(p + '.bak')), (b'{"g": 1}', b'{"g": 0}'))
+        gat.ghi_json(p, {'g': 4}, bak=True, ma_hoa='utf-8')
+        self.assertEqual((json.loads(self.doc(p)), self.doc(p + '.bak')), ({'g': 4}, b'{"g": 1}'))
+        self.assertEqual(sorted(os.listdir(self.d)), ['so.json', 'so.json.bak'])
+
+    def test_khong_thay_duoc_ban_hong_loi_o_phep_thay(self):
+        """Codex lượt 2 gói 2b mục 5: như ca bản chính chỉ đọc, nhưng gây lỗi ngay ở phép thay bản chính (cờ chỉ đọc khác nhau giữa các hệ):
+        dữ liệu .bak trong bộ nhớ, báo chua_lay_lai một lần; hai lần ghi kế tiếp hỏng theo, .bak tốt và bản hỏng còn nguyên byte."""
+        p = self.p('so.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.bak', b'{"cu": 1}')
+        that = os.replace
+
+        def thay(a, b):
+            if os.path.normcase(os.path.abspath(b)) == os.path.normcase(os.path.abspath(p)):
+                raise PermissionError(13, 'đang bị giữ')
+            return that(a, b)
+        with mock.patch('os.replace', thay):
+            for _ in range(2):
+                self.assertEqual(gat.doc_json(p), ({'cu': 1}, 'bak'))
+            self.assertEqual([b['loai'] for b in self.bao if b['loai'] in ('chua_lay_lai', 'lay_bak')], ['chua_lay_lai'])
+            for _ in range(2):
+                self.assertRaises(OSError, gat.ghi_json, p, {'moi': 1}, bak=True, ma_hoa='utf-8')
+                self.assertEqual((self.doc(p), self.doc(p + '.bak')), (b'{"h', b'{"cu": 1}'))

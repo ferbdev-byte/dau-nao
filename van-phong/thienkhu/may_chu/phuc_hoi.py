@@ -242,10 +242,12 @@ def khoi_dong(han=None):
                 continue
             try:
                 gat.doc_json(p)
-            except OSError:
+            except OSError:                  # sổ có mà không mở đọc được: chưa kiểm được, báo mức cao đúng tên sổ (không phải "nguyên vẹn")
                 logerr()
                 with _khoa_kq:
                     KQ['loi'] += 1
+                    if ten not in KQ['chua_lay_lai']:
+                        KQ['chua_lay_lai'].append(ten)
     KQ['giay'] = round(time.monotonic() - t, 3)
 
 
@@ -311,6 +313,18 @@ def xong_khoi_dong(t0=None):
     return True
 
 
+def _cau_luc_chay(loai, ten, sk):
+    """Câu sự kiện cho một sổ hỏng lúc đang chạy."""
+    if loai == 'lay_bak':
+        return 'Đã lấy bản dự phòng cho sổ %s (bản lúc %s).' % (ten, mien._gio_ngan(sk.get('bak_luc')))
+    if sk.get('khong_thay'):
+        return ('Sổ %s bị hỏng, có bản dự phòng nhưng chưa thay được bản chính (%s); máy chủ dùng dữ liệu dự phòng trong bộ nhớ, lần ghi kế '
+                'tiếp không đụng bản dự phòng.' % (ten, 'chưa chép giữ được bản hỏng' if sk.get('khong_giu') else 'tệp chỉ đọc hay đang bị giữ'))
+    if sk.get('khong_giu'):
+        return 'Sổ %s bị hỏng, không có bản dự phòng và chưa chép giữ được bản hỏng; máy chủ dùng dữ liệu mặc định cho phần đó.' % ten
+    return 'Sổ %s bị hỏng và không có bản dự phòng; máy chủ dùng dữ liệu mặc định cho phần đó, bản hỏng giữ ở %s.hong-*.' % (ten, ten)
+
+
 def _nhan_bao(sk):
     """Nơi nhận báo của ghi_an_toan. Lúc khởi động thì gom vào kết quả; lúc đang chạy thì ghi lại phuc-hoi.json và một sự kiện (luồng riêng,
     để không giữ khoá của người đang đọc sổ)."""
@@ -338,10 +352,7 @@ def _nhan_bao(sk):
 
     def bao():
         _ghi_ph()
-        emit('phuc_hoi', ('Đã lấy bản dự phòng cho sổ %s (bản lúc %s).' % (ten, mien._gio_ngan(sk.get('bak_luc')))) if loai == 'lay_bak'
-             else ('Sổ %s bị hỏng, có bản dự phòng nhưng chưa thay được bản chính (tệp chỉ đọc hay đang bị giữ); máy chủ dùng dữ liệu dự phòng '
-                   'trong bộ nhớ, lần ghi kế tiếp không đụng bản dự phòng.' % ten) if sk.get('khong_thay')
-             else ('Sổ %s bị hỏng và không có bản dự phòng; máy chủ dùng dữ liệu mặc định cho phần đó, bản hỏng giữ ở %s.hong-*.' % (ten, ten)))
+        emit('phuc_hoi', _cau_luc_chay(loai, ten, sk))
     th = threading.Thread(target=bao, name='phuc_hoi_bao', daemon=True)
     th.start()
     return th
