@@ -800,6 +800,14 @@ class PhucHoiBaoLenTrang(unittest.TestCase):
         self.assertIn('lich.json', bao[0])
         self.assertIn(luc, bao[0])
 
+    def test_cau_neu_du_moi_so(self):
+        """Codex lượt 2 NÊN SỬA: câu báo nêu tên và giờ của mọi sổ lấy bản dự phòng (bài nghiệm thu dùng sáu sổ), không chỉ năm sổ đầu."""
+        now = time.time()
+        bak = [{'tep': 'so%d.json' % k, 'bak_luc': now - 60 * k} for k in range(6)]
+        c = mien.phuc_hoi_cau(self.kq(lay_bak=bak))
+        for k in range(6):
+            self.assertIn('so%d.json' % k, c)
+
     def test_lay_bak_so_co_quyet_dinh_thi_muc_cao(self):
         """Codex gói 1 mục 10 (phần nhận): .bak của sổ sao lưu (có quyết định tắt sao lưu tự động) hay sổ chia sẻ Drive (có quyết định thu
         hồi) có thể chưa có quyết định mới nhất: mục Cần để ý mức cao, câu và lời khuyên nhắc kiểm lại; lúc khởi động hay lúc đang chạy."""

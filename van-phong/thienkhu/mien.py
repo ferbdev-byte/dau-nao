@@ -731,7 +731,7 @@ def _gio_ngan(t):
 
 def _cau_bak(bak):
     """'lấy bản dự phòng cho 2 sổ (lich.json, bản lúc 10:00 26/11; ...)': tên sổ và giờ của bản dự phòng đã dùng."""
-    ten = ['%s, bản lúc %s' % (x['tep'], _gio_ngan(x.get('bak_luc'))) for x in bak if isinstance(x, dict) and isinstance(x.get('tep'), str)][:5]
+    ten = ['%s, bản lúc %s' % (x['tep'], _gio_ngan(x.get('bak_luc'))) for x in bak if isinstance(x, dict) and isinstance(x.get('tep'), str)][:50]   # mọi sổ (phuc_hoi_sach giữ tối đa 50)
     return 'lấy bản dự phòng cho %d sổ%s' % (len(bak), (' (%s)' % '; '.join(ten)) if ten else '')
 
 
