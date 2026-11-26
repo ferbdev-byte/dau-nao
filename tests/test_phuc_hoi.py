@@ -512,8 +512,40 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertEqual(w['muc'], mien.CAO)
         self.assertIn('.dang-ghi', w['text'])
         truoc = sorted(os.listdir(self.nk))
-        self.assertRaises(OSError, tai_lieu.chup, db, chi_cho_rieng=True)
+        self.assertRaises(OSError, tai_lieu.chup, db)
         self.assertEqual(sorted(os.listdir(self.nk)), truoc)
+        with open(anh, 'rb') as f:
+            self.assertEqual(f.read(), b'ban chup cu da loc')
+
+    def test_dang_ghi_co_ma_khong_tao_duoc_tep_thi_khong_chup_o_nhat_ky(self):
+        """Codex lượt 2 gói 1b mục 3 (phần nhận), gói 2b mục 6: .dang-ghi đã có mà không tạo được tệp trong đó: lúc khởi động báo cho_tam=false
+        (không chỉ makedirs). Bước chuẩn bị sao lưu thật (sao_luu.truoc_chep) không để SQLite mở bản chụp hay tạm của nó (quan sát
+        sqlite3.connect trong lúc chụp); gọi thẳng tai_lieu.chup không tham số cũng từ chối; bản chụp cũ giữ nguyên byte."""
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        os.makedirs(self.tam)
+        db = os.path.join(self.nk, 'muc-luc.db')
+        c = tai_lieu.mo(db)
+        c.close()
+        anh = self.dat(tai_lieu.anh_cua(db), b'ban chup cu da loc')
+        goc, mo_that = os.path.normcase(os.path.abspath(self.tam)) + os.sep, os.open
+
+        def mo(p, *a, **k):
+            if os.path.normcase(os.path.abspath(p)).startswith(goc):
+                raise PermissionError(13, 'không có quyền tạo tệp')
+            return mo_that(p, *a, **k)
+        ph, t0 = mc.phuc_hoi, time.monotonic()
+        with mock.patch('os.open', mo):
+            ph.bat_dau(t0 - 0.02, kho=self.d)
+        self.assertIs(ph.KQ['cho_tam'], False)
+        self.assertEqual(os.listdir(self.tam), [])
+        da_mo, ket_noi = [], tai_lieu.sqlite3.connect
+        with mock.patch.object(tai_lieu.sqlite3, 'connect', lambda p, *a, **k: da_mo.append(str(p)) or ket_noi(p, *a, **k)), \
+                mock.patch.object(mc.sao_luu, 'LOG_DIR', self.nk):
+            chu, _bo = mc.sao_luu.truoc_chep()
+            self.assertRaises(OSError, tai_lieu.chup, db)
+        self.assertIn('chưa chụp được sổ mục lục', chu)
+        self.assertEqual([p for p in da_mo if os.path.basename(anh) in p], [])
+        self.assertEqual([t for t in os.listdir(self.nk) if t.endswith('.tmp')], [])
         with open(anh, 'rb') as f:
             self.assertEqual(f.read(), b'ban chup cu da loc')
 

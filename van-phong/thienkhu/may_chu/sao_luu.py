@@ -325,8 +325,7 @@ def truoc_chep():
        kho mật hay tên giống bí mật (khong_vao_anh)."""
     chu, bo = _xep_chu_nho()
     try:
-        rieng = mc.phuc_hoi.KQ.get('cho_tam') is not None    # máy chủ đã đặt (hay đã thử mà hỏng) .dang-ghi ở bat_dau: chỉ chụp trong đó
-        n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh, chi_cho_rieng=rieng)
+        n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)   # thiếu .dang-ghi thì chup tự từ chối
         chup = 'chưa có sổ mục lục' if n is None else 'đã chụp sổ mục lục (%d tài liệu)' % n
     except Exception:
         _ghi_loi()
