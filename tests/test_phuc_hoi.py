@@ -360,6 +360,21 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertFalse(os.path.exists(that))                                                         # tạm cũ thật vẫn dọn
         self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 1)
 
+    def test_khong_don_tam_cua_tien_trinh_con_song(self):
+        """Review gộp B22-1 NÊN SỬA 1: tạm mang giờ sửa cũ (copy2, copystat giữ giờ của nguồn) mà tên mang số tiến trình của chính máy chủ
+        hay của một tiến trình còn sống (phat-hanh.py chạy cùng lúc) thì không dọn; tạm của tiến trình đã chết vẫn dọn."""
+        self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
+        con = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+        self.addCleanup(lambda: (con.kill(), con.wait()))
+        cua_minh = self.dat(os.path.join(self.tam, 'a.json.%d.1.dang-ghi.tmp' % os.getpid()), b'x')
+        cua_con = self.dat(os.path.join(self.tam, 'Tram.exe.%d.2.dang-ghi.tmp' % con.pid), b'x')
+        chet = self.dat(os.path.join(self.tam, 'c.json.4242.3.dang-ghi.tmp'), b'x')          # 4242 không chia hết cho 4: không là PID Windows nào
+        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.chay()
+        self.assertTrue(os.path.exists(cua_minh), 'xoá tạm của chính máy chủ')
+        self.assertTrue(os.path.exists(cua_con), 'xoá tạm của tiến trình còn sống')
+        self.assertFalse(os.path.exists(chet))
+
     def test_junction_trong_dang_ghi_khong_theo(self):
         """Codex gói 1 mục 4, gói 2 mục 9; tách riêng theo Codex lượt 2 gói 2b NÊN SỬA: một mục trong .dang-ghi trùng mẫu tạm mà là junction
         (Windows) hay liên kết tượng trưng tới thư mục nhân viên: bước dọn không đi theo, không gỡ, không tính là tạm đã dọn; thư mục đích và
