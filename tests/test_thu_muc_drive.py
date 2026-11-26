@@ -268,7 +268,7 @@ class ThuMucDriveBanNay(unittest.TestCase):
 
 
 class ThuMucDriveVanDe(unittest.TestCase):
-    """Bốn mã vấn đề mới Bàn Việc kể trong may-nay.json (van_de) thành dòng Cần để ý, đúng lời của contracts/ma-van-de.md."""
+    """Các mã vấn đề Drive Bàn Việc kể trong may-nay.json (van_de) thành dòng Cần để ý, đúng lời của contracts/ma-van-de.md."""
 
     LOI = {
         'drive-can-quan-tri': ('chưa cài được Google Drive vì cần quyền quản trị máy',
@@ -278,7 +278,41 @@ class ThuMucDriveVanDe(unittest.TestCase):
                               'Đáng ngờ nếu lặp lại: kiểm máy đó có phần mềm lạ không; cài tay từ trang của Google.'),
         'drive-chua-thay-ban': ('Google Drive trên máy đó chưa có thư mục bàn (quá một ngày)',
                                 'Nhờ người đó thêm lối tắt thư mục bàn, hay kiểm Drive for desktop đăng nhập đúng Gmail công ty cấp.'),
+        # contracts/lo-drive-loi-tat.md mục 2 (spec 021): lối tắt đặt nhầm trong thư mục bàn
+        'drive-loi-tat-lap': ('thư mục bàn trên Drive có lối tắt đặt nhầm bên trong, máy đó mở thư mục bị lặp vòng',
+                              'Mở thư mục bàn trên Drive bằng tài khoản mẹ, xem ngay trong thư mục bàn và ba ngăn, tìm mục mang tên bàn. '
+                              'Lối tắt có biểu tượng kèm mũi tên nhỏ ở góc: chỉ Chuyển vào thùng rác lối tắt đó, không xoá thư mục thật. '
+                              'Là tệp hay thư mục thật thì nhờ người đó đổi tên, không xoá.'),
     }
+
+    def test_ban_tin_sau_khong_con_ma_thi_dong_tu_het(self):
+        """Quickstart ca 34 (SC-003): bản tin kế tiếp của cùng bàn không còn drive-loi-tat-lap thì dòng Cần để ý tự hết."""
+        hop = tempfile.mkdtemp(dir=TMP)
+        p = os.path.join(hop, 'may-nay.json')
+
+        def dong(van_de):
+            with open(p, 'w', encoding='utf-8') as f:
+                json.dump({'v': 1, 'phien_ban': 68, 'may': 'MAY-AN', 'thay': True, 'van_de': van_de}, f)
+            now = time.time()
+            u = {'name': 'An', 'last': now, 'files': 1, 'agents': [], 'may_nay_luc': now, 'may_nay': hop_thu.may_nay(hop, now)}
+            return [w['ma'] for w in mien.can_de_y(trang_goc(staff_base=[u]), now, lambda t: 0, True, (50, 100))]
+
+        self.assertIn('van-de-drive-loi-tat-lap-An', dong([{'ma': 'drive-loi-tat-lap', 'so': 1}]))
+        self.assertNotIn('van-de-drive-loi-tat-lap-An', dong([]))
+
+    def test_hop_thu_nhan_loi_tat_lap_thanh_mot_dong(self):
+        """Quickstart ca 26: may-nay.json chỉ kể drive-loi-tat-lap ra đúng một dòng Cần để ý; máy chủ cũ bỏ mã lạ, không lỗi."""
+        hop = tempfile.mkdtemp(dir=TMP)
+        with open(os.path.join(hop, 'may-nay.json'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'phien_ban': 68, 'may': 'MAY-AN', 'thay': True, 'van_de': [{'ma': 'drive-loi-tat-lap', 'so': 1}]}, f)
+        now = time.time()
+        mn = hop_thu.may_nay(hop, now)
+        self.assertEqual(mn['van_de'], [{'ma': 'drive-loi-tat-lap', 'so': 1}])
+        u = {'name': 'An', 'last': now, 'files': 1, 'agents': [], 'may_nay_luc': now, 'may_nay': mn}
+        W = [w for w in mien.can_de_y(trang_goc(staff_base=[u]), now, lambda t: 0, True, (50, 100)) if w['ma'].startswith('van-de-')]
+        loi, goi_y = self.LOI['drive-loi-tat-lap']
+        self.assertEqual([(w['ma'], w['text'], w['goi_y'], w['ai']) for w in W],
+                         [('van-de-drive-loi-tat-lap-An', 'Bàn An: %s.' % loi, goi_y, 'An')])
 
     def test_loi_dung_hop_dong(self):
         for ma, loi in self.LOI.items():

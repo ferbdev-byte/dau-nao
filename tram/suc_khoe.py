@@ -33,6 +33,8 @@ LOI = {   # mã -> (lời cho người dùng, việc cần làm)
     'drive-bo-cai-hong': ('Bộ cài Google Drive tải về không đúng của Google hay cài bị lỗi.', 'Bấm Thử lại. Vẫn vậy thì báo người điều hành.'),
     'drive-chua-thay-ban': ('Google Drive trên máy chưa có thư mục bàn của bạn.',
                             'Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.'),
+    'drive-loi-tat-lap': ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
+                          'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.'),
 }
 CHI_MAY = {'bo-thang'}         # chỉ nhắc trên máy này, không kể về máy chủ
 DONG_BO_NGOAI = ('onedrive', 'google drive', 'googledrive', 'my drive', 'dropbox', 'icloud drive', 'iclouddrive', 'box sync')
