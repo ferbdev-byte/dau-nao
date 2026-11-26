@@ -384,6 +384,8 @@ def tt_ghi():
         r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
         if unicodedata.normalize('NFC', u['name']) in gd:
             r['giao_dien'] = 'moi'
+        if mc.claude_cap.cc_co(u['name']):
+            r['claude_da_cap'] = True                     # spec 025: chỉ bàn người điều hành đã đánh dấu, không có dấu thì không có khoá
         if u['name'] in tmd:
             r['thu_muc_drive'] = dict(tmd[u['name']])      # ban 63: chi ma va ten thu muc cua chinh ban nay, khong co thi khong co khoa
             g = gmail_ban(u['name'])

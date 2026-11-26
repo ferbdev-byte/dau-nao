@@ -121,6 +121,8 @@ def act(b):
         return mc.an_giang.ag_giao(str(b.get('loai', '')))
     if do == 'ag_quyen':                # người điều hành cho một bàn không dùng, chỉ xem, hay xem và sửa trang An Giang
         return mc.an_giang.ag_dat_quyen(b.get('ban'), b.get('muc'))
+    if do == 'claude_cap':              # người điều hành đánh dấu bàn đã được cấp tài khoản Claude (hay bỏ dấu): Bàn Việc ở bàn đó bắt đăng nhập Claude
+        return mc.claude_cap.cc_dat(b.get('ban'), b.get('cap'))
     if do == 'ag_cu_noi':               # người điều hành gõ tài khoản app cũ một lần: máy chủ chỉ giữ mã gia hạn
         return mc.an_giang.ag_cu_noi(b.get('email'), b.get('mat_khau'))
     if do == 'doc_mo':
