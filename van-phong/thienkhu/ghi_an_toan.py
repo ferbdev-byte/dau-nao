@@ -236,8 +236,9 @@ def _cha_cua(dich):
     os.makedirs(os.path.dirname(os.path.abspath(dich)), exist_ok=True)
 
 
-def _thay(tam, dich):
-    """os.replace có thử lại; hỏng hẳn thì xoá tạm, báo, rồi ném lỗi cho người gọi."""
+def _thay(tam, dich, con_dung=None):
+    """os.replace có thử lại; hỏng hẳn thì xoá tạm, báo, rồi ném lỗi cho người gọi. con_dung: xét ngay trước mỗi lần thử (kể cả lần đầu);
+    trả False thì bỏ lần thay, xoá tạm, trả False. Thay xong trả True."""
     try:
         _cha_cua(dich)
     except OSError as e:
@@ -245,9 +246,12 @@ def _thay(tam, dich):
         _bao_loi(dich, e)
         raise
     for i in range(THU_THAY):
+        if con_dung is not None and not con_dung():
+            _xoa(tam)
+            return False
         try:
             os.replace(tam, dich)
-            return
+            return True
         except PermissionError as e:
             if i == THU_THAY - 1:
                 _xoa(tam)
@@ -534,21 +538,26 @@ def _doc_q(p, mac_dinh, hieu):
             _bao({'loai': 'chua_lay_lai', 'tep': p, 'khong_thay': True, 'khong_giu': True}, mot_lan=khong_giu)
             return gt, 'bak'
         if ok:
-            with _khoa(p):                   # đối chiếu lần cuối và thay trong cùng khoá: lần ghi sổ mới của luồng khác chờ tới sau bước b
+            def van_the():                   # bản chính vẫn đúng byte hỏng đã đọc: không luồng nào, không trình soạn thảo nào vừa lưu bản mới
                 try:
-                    hien = _doc_byte(p)
+                    return _doc_byte(p) == b
                 except OSError:
-                    hien = None
-                if hien != b:                # bản chính vừa đổi (luồng khác ghi xong sổ mới): không ghi lùi bằng .bak
-                    ok2, gt2 = hieu(hien) if hien else (False, None)
-                    return (gt2, 'chinh') if ok2 else (gt, 'bak')
-                try:
-                    ghi_de(p, bb)            # bước b: luôn thay bản chính bằng .bak, không làm .bak
+                    return False
+            with _khoa(p):                   # đối chiếu và thay trong cùng khoá: lần ghi sổ mới của luồng khác chờ tới sau bước b
+                try:                         # bước b: luôn thay bản chính bằng .bak, không làm .bak; tạm ghi trước để lần đối chiếu cuối sát
+                    da_thay = _thay(_ghi_tam(p, bb, None, None), p, con_dung=van_the)   # phép thay, xét lại trước mỗi lần thử
                 except OSError as e:         # bản chính chỉ đọc hay đang bị giữ: dùng .bak trong bộ nhớ, báo sổ chưa lấy lại được (một lần)
                     _bao_loi(p, e)
                     _bao({'loai': 'chua_lay_lai', 'tep': p, 'khong_thay': True},
                          mot_lan=('khong_thay', os.path.normcase(os.path.abspath(p)), hashlib.sha256(b).hexdigest()))
                     return gt, 'bak'
+                if not da_thay:              # bản chính vừa đổi (luồng khác, trình soạn thảo ngoài): không ghi lùi bằng .bak
+                    try:
+                        hien = _doc_byte(p)
+                    except OSError:
+                        hien = None
+                    ok2, gt2 = hieu(hien) if hien else (False, None)
+                    return (gt2, 'chinh') if ok2 else (gt, 'bak')
             _bao({'loai': 'lay_bak', 'tep': p, 'bak_luc': bak_luc})
             return gt, 'bak'
     if moi:
