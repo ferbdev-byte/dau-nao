@@ -122,10 +122,44 @@ def _xoa(p):
         pass
 
 
+def _phieu_giu(kho):
+    """Bản phiếu cũ giữ bền trên đĩa trong lúc thay Tram.exe: ở Nhat-ky của máy chủ, không ở thư mục Chung đồng bộ tới mọi máy."""
+    return os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'phat-hanh-phieu-cu.json')
+
+
+def tra_phieu_cu(kho):
+    """Lượt trước dừng hẳn (sập, bị giết) sau khi gỡ phiếu mà trước khi thay được Tram.exe: Tram.exe còn đúng bản của phiếu đã giữ thì trả phiếu
+    đó (chỉ tạo, không đè). Phiếu đang có thì bản giữ đã cũ, bỏ. Tram.exe khác bản đó thì không trả: máy nhân viên sẽ nhận nhầm."""
+    d = os.path.join(kho, 'Chung', 'Claude', 'tram')
+    phieu, dich, giu = os.path.join(d, 'phien-ban.json'), os.path.join(d, 'Tram.exe'), _phieu_giu(kho)
+    try:
+        with open(giu, 'rb') as f:
+            b = f.read()
+    except FileNotFoundError:
+        return
+    if os.path.lexists(phieu):
+        _xoa(giu)
+        return
+    try:
+        khop = os.path.isfile(dich) and bam(dich) == json.loads(b)['sha256']
+    except (ValueError, KeyError, TypeError, OSError):
+        khop = False
+    if not khop:
+        print('Có bản phiếu cũ của một lượt phát hành bị dừng giữa chừng, nhưng Tram.exe không còn đúng bản đó: không trả phiếu.')
+        return
+    try:
+        gat.tao_moi(phieu, b)
+    except OSError as e:
+        print('Trả phiếu cũ không được (%s).' % type(e).__name__)
+        return
+    _xoa(giu)
+    print('Đã trả phiếu phát hành của lượt trước bị dừng giữa chừng (Tram.exe còn nguyên bản đó).')
+
+
 def phat(exe, kho, dat_ngay):
     """Đặt bản vừa thử vào Chung\\Claude\\tram, dùng cho cả đường tay lẫn đường tự động:
-    chép tạm và so mã băm trước khi gỡ phiếu cũ; đặt bằng đổi tên một bước (Tram.exe bị giữ thì thử lại, rồi giữ bản cũ và phiếu cũ);
-    so mã băm bản đã đặt rồi mới ghi phiếu."""
+    chép tạm và so mã băm trước khi gỡ phiếu cũ; giữ bản phiếu cũ bền trên đĩa (tra_phieu_cu trả lại nếu lượt này dừng hẳn giữa chừng);
+    đặt bằng đổi tên một bước (Tram.exe bị giữ thì thử lại, rồi giữ bản cũ và phiếu cũ); so mã băm bản đã đặt rồi mới ghi phiếu."""
     import tram
     from thienkhu import hop_thu
     d = os.path.join(kho, 'Chung', 'Claude', 'tram')
@@ -153,6 +187,13 @@ def phat(exe, kho, dat_ngay):
     except OSError as e:
         _xoa(tam)
         raise ChuaGoPhieu('không đọc được phiếu cũ (%s)' % type(e).__name__) from e
+    giu = _phieu_giu(kho)
+    if phieu_cu is not None:
+        try:
+            gat.ghi_de(giu, phieu_cu)    # bền trên đĩa trước khi gỡ: dừng hẳn trước khi thay được Tram.exe thì lượt sau trả lại
+        except OSError as e:
+            _xoa(tam)
+            raise ChuaGoPhieu('không giữ được bản phiếu cũ (%s)' % type(e).__name__) from e
     try:
         os.remove(phieu)   # gỡ phiếu cũ trước khi đụng Tram.exe, để không máy nào nhận nhầm một file exe mới về dở
     except FileNotFoundError:
@@ -174,11 +215,13 @@ def phat(exe, kho, dat_ngay):
                     gat.ghi_de(phieu, phieu_cu)
                 except OSError as e2:
                     raise RuntimeError('Tram.exe đang bị giữ và không trả được phiếu cũ (%s): bản cũ còn nguyên nhưng chưa có phiếu' % type(e2).__name__) from e
+            _xoa(giu)
             raise ChuaGoPhieu('Tram.exe đang bị giữ (%s): giữ bản đang phát hành, thử lại lượt sau' % type(e).__name__) from e
     if bam(dich) != goc:
         raise RuntimeError('Tram.exe đã đặt lệch mã băm với bản vừa dựng: không ghi phiếu')
     gat.ghi_json(phieu, {'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()},
                  ma_hoa='utf-8', ensure_ascii=False)
+    _xoa(giu)
     print('phát hành: bản', tram.PHIEN_BAN, goc[:12])
     dat_rclone(kho)
     ph = hop_thu.ban_phat_hanh(d)
@@ -358,6 +401,7 @@ def main():
         print('--tu-dong không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
         return 2
     import tram
+    tra_phieu_cu(o.kho)
     try:
         with open(os.path.join(o.kho, 'Chung', 'Claude', 'tram', 'phien-ban.json'), encoding='utf-8') as f:
             dang = json.load(f).get('phien_ban', 0)
