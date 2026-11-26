@@ -434,15 +434,29 @@ def canh_bao_claude(loc, gmail_khop):
     return (['lech-gmail'] if gmail_khop == 'lech' else []) + (['khong-phai-tai-khoan-claude'] if loc and loc['cach'] in CLAUDE_KHONG_TK else [])
 
 
+LOI_KE_TUOI, LOI_KE_LECH = 1800, 300   # lời kể của Bàn Việc còn mới trong 30 phút; mốc sửa lệch tới 5 phút về tương lai (đồng hồ máy) vẫn nhận
+
+
+def loi_ke_con_moi(luc, now):
+    """Mốc sửa của may-nay.json còn mới: trong 30 phút qua; mốc ở xa trong tương lai (đồng hồ máy sai nhiều) không tính là mới."""
+    return isinstance(luc, (int, float)) and not isinstance(luc, bool) and luc > 0 and -LOI_KE_LECH <= now - luc <= LOI_KE_TUOI
+
+
+TAI_KHOAN_CO_THE_DUNG = ('da-dang-nhap', 'chua-kiem-duoc', 'tro-ly-nghi')   # Claude Code đã cài và chưa chắc đã đăng xuất
+
+
 def claude_ban(loc, con_moi, gmail_chuan, da_cap):
-    """staff[i].claude của /api/state (data-model mục 8). Có email thì kèm email; /api/state bỏ email khi yêu cầu không có phiên người điều hành."""
+    """staff[i].claude của /api/state (data-model mục 8). Có email thì kèm email; /api/state bỏ email khi yêu cầu không có phiên người điều hành.
+    Thông tin tài khoản đang dùng (email, so Gmail, hai cảnh báo) chỉ suy khi Claude Code đã cài và lời kể không nói chắc đã đăng xuất:
+    lời kể tự mâu thuẫn (đã đăng xuất hay chưa cài mà còn email, cách đăng nhập của phiên cũ) không sinh cảnh báo tài khoản."""
     tt = tt_claude(loc, con_moi)
     if tt == 'khong-ro':
         return {'tt': tt, 'da_cap': da_cap, 'co_email': False, 'gmail_khop': 'khong-so', 'canh_bao': []}
-    email = '' if loc['dang_nhap'] == 'khong' else loc['email']      # đã đăng xuất mà còn email phiên trước: không hiện, không so, không cảnh báo lệch
+    dung = tt in TAI_KHOAN_CO_THE_DUNG and loc['dang_nhap'] != 'khong'
+    email = loc['email'] if dung else ''
     khop = so_gmail_claude(email, gmail_chuan)
     c = {'tt': tt, 'da_cap': da_cap, 'ban': loc['ban'], 'xac_minh': loc['xac_minh'], 'loi': loc['loi'], 'cach': loc['cach'],
-         'co_email': bool(email), 'gmail_khop': khop, 'canh_bao': canh_bao_claude(loc, khop)}
+         'co_email': bool(email), 'gmail_khop': khop, 'canh_bao': canh_bao_claude(loc, khop) if dung else []}
     if email:
         c['email'] = email
     return c

@@ -4333,7 +4333,7 @@ if($('lich')){
     if(b.dataset.lich){b.disabled=true;await hostAct({do:b.dataset.lich,id:b.dataset.id},'brain');b.disabled=false}
     else if(b.dataset.doi){b.disabled=true;await hostAct({do:b.dataset.doi},'brain');b.disabled=false}});
 }
-$('tk-ds').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const li=b.closest('li'),kt=li.querySelector('[data-tk-loai][value=kt]').checked,d=b.dataset;let j;
+$('tk-ds').addEventListener('click',async ev=>{if(!live)return;const b=ev.target.closest('button');if(!b)return;   /* mô phỏng: thẻ ẩn, nút cũ không phát lệnh */const li=b.closest('li'),kt=li.querySelector('[data-tk-loai][value=kt]').checked,d=b.dataset;let j;
   if(d.tkChep){try{await navigator.clipboard.writeText(tkTam[d.tkChep]||'');toast('Đã chép mật khẩu tạm.')}catch(e){toast('Không chép được, bôi đen rồi chép tay.',true)}return}
   if(d.tkAn){delete tkTam[d.tkAn];tkKey='';renderTk();return}
   if(d.tkCap){const u=(LIVE.staff||[]).find(x=>x.name===d.tkCap);   /* bàn đã có tài khoản: cấp lại làm mật khẩu người dùng đang dùng hết hiệu lực, nên phải bấm hai lần */

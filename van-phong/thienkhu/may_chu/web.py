@@ -298,9 +298,9 @@ def snapshot(since):
         except Exception:
             logerr()
             u['gmail'] = {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
-        loc = u.pop('claude_loc', None)                    # khoá claude thô (có email) không bao giờ ra /api/state
+        loc, luc = u.pop('claude_loc', None), u.pop('claude_luc', 0)   # khoá claude thô (có email) không bao giờ ra /api/state; tuổi theo mốc của lần mở
         try:
-            u['claude'] = mien.claude_ban(loc, s['now'] - (u.get('may_nay_luc') or 0) <= 1800, u['gmail'].get('gmail') if u['gmail'].get('tt') == 'co' else '',
+            u['claude'] = mien.claude_ban(loc, mien.loi_ke_con_moi(luc, s['now']),u['gmail'].get('gmail') if u['gmail'].get('tt') == 'co' else '',
                                           mc.claude_cap.cc_co(u['name']))
         except Exception:                                  # lỗi bất ngờ (sổ dấu sửa tay...) không làm hỏng /api/state và ban-nay.json
             logerr()
