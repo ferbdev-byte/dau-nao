@@ -378,16 +378,19 @@ def _tam_cua(nguon, dich):
     """Tạm mới cho dich: liên kết cứng tới nguon, ổ không cho liên kết thì bản chép copy2. Không bao giờ chép vào một tên đã có (tạm sót trùng
     tên có thể là liên kết cứng tới tệp nhân viên: copy2 sẽ ghi xuyên qua nó); tên vừa bị chiếm thì chọn tên khác."""
     for _ in range(100):
-        tam = gat.ten_tam(dich)
+        tam = gat.ten_tam(dich, giu=False)
         try:
-            os.link(nguon, tam)
+            os.link(nguon, tam)          # tạo liên kết là phép chỉ tạo: tên đã có thì FileExistsError
             return tam
         except FileExistsError:
             continue
         except OSError:
-            if os.path.lexists(tam):
-                continue
-            shutil.copy2(nguon, tam)     # ổ không cho liên kết cứng: chép
+            tam = gat.ten_tam(dich)      # ổ không cho liên kết cứng: chép vào chỗ vừa giữ (của riêng lượt này)
+            try:
+                shutil.copy2(nguon, tam)
+            except BaseException:
+                gat._xoa(tam)
+                raise
             return tam
     raise FileExistsError(dich)
 

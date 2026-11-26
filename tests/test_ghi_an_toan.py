@@ -295,6 +295,7 @@ class GhiAnToanByte(GhiAnToanCho):
         self.assertLess(len(ids), 65)
         self.assertLess(ids[0], 150)
         self.assertEqual(ids, list(range(ids[0], 150)) + list(range(151, 200)))   # dòng đầu chỗ cắt (dở) đã bỏ, không dòng nào hỏng
+        srv.emit('kiem', 'sự kiện thử cho restore_events')                    # có ít nhất một tệp su-kien-*.jsonl, chạy riêng tệp bài này cũng vậy
         goi = []
         that = gat.doc_dong
         with mock.patch.object(gat, 'doc_dong', lambda q, toi_da_byte=None: goi.append(toi_da_byte) or that(q, toi_da_byte)):
@@ -314,12 +315,11 @@ class GhiAnToanByte(GhiAnToanCho):
         os.makedirs(os.path.dirname(dich))
         tam = gat.ten_tam(dich, thu_muc=True)
         self.assertTrue(gat.MAU_TAM.match(os.path.basename(tam)))
-        os.makedirs(tam)
+        self.assertTrue(os.path.isdir(tam))                                   # thư mục tạm đã được giữ chỗ (mkdir)
         self.viet(os.path.join(tam, 'SKILL.md'), b'# a')
         gat.thay_tam(tam, dich, khong_de=True)
         self.assertTrue(os.path.isfile(os.path.join(dich, 'SKILL.md')))
         tam2 = gat.ten_tam(dich, thu_muc=True)
-        os.makedirs(tam2)
         self.assertRaises(FileExistsError, gat.thay_tam, tam2, dich, khong_de=True)
         self.assertFalse(os.path.exists(tam2))
 
@@ -334,7 +334,7 @@ class GhiAnToanByte(GhiAnToanCho):
         shutil.copy2(a, tam)
         gat.thay_tam(tam, self.p('ban.bin'))
         self.assertFalse(os.stat(self.p('ban.bin')).st_mode & st.S_IWRITE)
-        tam = gat.ten_tam(self.p('lk.bin'))
+        tam = gat.ten_tam(self.p('lk.bin'), giu=False)         # bài tự tạo liên kết cứng (phép chỉ tạo) vào tên này
         try:
             os.link(a, tam)
         except OSError:
@@ -368,7 +368,7 @@ class GhiAnToanByte(GhiAnToanCho):
         gat.dat_cho_tam(self.p('Kho'), cho)
         self.addCleanup(lambda: [os.chmod(os.path.join(g, t), st.S_IWRITE | st.S_IREAD) for g, _, ts in os.walk(self.d) for t in ts])
         dich = self.p('Kho', 'Luu-tru', '_Drive-chung', 'Hop dong.pdf')
-        tam = gat.ten_tam(dich)
+        tam = gat.ten_tam(dich, giu=False)         # bài tự tạo liên kết cứng (phép chỉ tạo) vào tên này
         try:
             os.link(goc, tam)
         except OSError:
@@ -385,7 +385,6 @@ class GhiAnToanByte(GhiAnToanCho):
             self.assertRaises(OSError, gat.thay_tam, tam, dich)
         con_chi_doc()
         d = gat.ten_tam(self.p('Kho', 'Chung', 'ky-nang'), thu_muc=True)
-        os.makedirs(d)
         os.link(goc, os.path.join(d, 'lk.pdf'))
         self.viet(os.path.join(d, 'ban.txt'), b'y')
         os.chmod(os.path.join(d, 'ban.txt'), st.S_IREAD)                    # bản copy2 chỉ đọc của chính máy chủ: vẫn dọn được
@@ -551,17 +550,17 @@ class GhiAnToanChoTam(GhiAnToanCho):
         os.makedirs(ngoai)
         os.makedirs(os.path.join(kho, 'Nhat-ky'))
         gat._CHO.update(kho=None, thu_muc=None)
-        t = gat.ten_tam(os.path.join(kho, 'Nhat-ky', 'a.json'))
+        t = gat.ten_tam(os.path.join(kho, 'Nhat-ky', 'a.json'), giu=False)
         self.assertEqual(os.path.dirname(t), os.path.join(kho, 'Nhat-ky'))
         gat.dat_cho_tam(kho, cho)
-        t1 = gat.ten_tam(os.path.join(kho, 'Nhat-ky', 'a.json'))
-        t2 = gat.ten_tam(os.path.join(kho, 'Nhat-ky', 'a.json'))
+        t1 = gat.ten_tam(os.path.join(kho, 'Nhat-ky', 'a.json'), giu=False)
+        t2 = gat.ten_tam(os.path.join(kho, 'Nhat-ky', 'a.json'), giu=False)
         self.assertEqual(os.path.dirname(t1), cho)
         self.assertNotEqual(t1, t2)
         self.assertTrue(gat.MAU_TAM.match(os.path.basename(t1)))
         self.assertTrue(os.path.basename(t1).startswith('a.json.%d.' % os.getpid()))
-        self.assertEqual(os.path.dirname(gat.ten_tam(os.path.join(ngoai, 'trang.khoa'))), ngoai)
-        self.assertEqual(os.path.dirname(gat.ten_tam(os.path.join(kho + '-cach-ly', 'so.json'))), kho + '-cach-ly')
+        self.assertEqual(os.path.dirname(gat.ten_tam(os.path.join(ngoai, 'trang.khoa'), giu=False)), ngoai)
+        self.assertEqual(os.path.dirname(gat.ten_tam(os.path.join(kho + '-cach-ly', 'so.json'), giu=False)), kho + '-cach-ly')
         nhan = []
         that = gat._ghi_tam
 
@@ -689,9 +688,9 @@ class GhiAnToanTenTam(GhiAnToanCho):
         self.addCleanup(shutil.rmtree, os.path.join(KHO, 'Nhan-vien', 'Binh', tai_lieu.NHAN), True)
         that, lan = gat.ten_tam, []
 
-        def ten(d, thu_muc=False):
+        def ten(d, thu_muc=False, giu=True):
             lan.append(d)
-            return sot if len(lan) == 1 else that(d, thu_muc)
+            return sot if len(lan) == 1 else that(d, thu_muc, giu)
         that_link = os.link
         with mock.patch.object(gat, 'ten_tam', ten), \
                 mock.patch('os.link', lambda a, b: (_ for _ in ()).throw(FileExistsError(b)) if b == sot else that_link(a, b)):
@@ -751,9 +750,15 @@ class GhiAnToanPhucHoiDua(GhiAnToanCho):
         self.addCleanup(lambda: [os.chmod(os.path.join(g, t), st.S_IWRITE | st.S_IREAD) for g, _, ts in os.walk(self.d) for t in ts])
         dich = self.p('Kho', 'Luu-tru', '_Drive-chung', 'Hop dong.pdf')
         goi, that = [], os.chmod
-        with mock.patch('os.chmod', lambda p, *a, **k: goi.append(os.path.normcase(os.path.abspath(p))) or that(p, *a, **k)):
+
+        def bao_ve(p):                     # nhận diện ngay lúc gọi chmod (Codex lượt 2 gói 2b mục 4): tệp gốc hay một tên khác của nó
+            try:
+                return os.path.samefile(p, goc) or os.stat(p).st_nlink > 1
+            except OSError:
+                return False
+        with mock.patch('os.chmod', lambda p, *a, **k: goi.append((p, bao_ve(p))) or that(p, *a, **k)):
             for loi in (OSError(32, 'đích đang bị giữ'), KeyboardInterrupt()):
-                tam = gat.ten_tam(dich)
+                tam = gat.ten_tam(dich, giu=False)         # bài tự tạo liên kết cứng (phép chỉ tạo) vào tên này
                 try:
                     os.link(goc, tam)
                 except OSError:
@@ -763,10 +768,60 @@ class GhiAnToanPhucHoiDua(GhiAnToanCho):
                 gat._xoa(tam)
                 self.assertRaises(OSError, gat.xoa_tam, tam)
             d = gat.ten_tam(self.p('Kho', 'Chung', 'kn'), thu_muc=True)
-            os.makedirs(d)
             os.link(goc, os.path.join(d, 'lk.pdf'))
             self.assertRaises(OSError, gat.xoa_tam, d)
-        ten = {os.path.normcase(os.path.abspath(goc))} | {os.path.normcase(os.path.join(g, t)) for g, _, ts in os.walk(self.d) for t in ts
-                                                          if t.endswith(('.dang-ghi.tmp', 'lk.pdf'))}
-        self.assertEqual([p for p in goi if p in ten], [])
+        self.assertEqual([p for p, bv in goi if bv], [])
         self.assertFalse(os.stat(goc).st_mode & st.S_IWRITE)
+
+
+class GhiAnToanGiuCho(GhiAnToanCho):
+    """Codex lượt 2 gói 1b mục 1, gói 2b mục 4: tên tạm bị chiếm ngay giữa phép kiểm "chưa có" và lúc tạo. ten_tam giữ chỗ bằng phép chỉ tạo
+    (tệp: tạo 'x'; thư mục: mkdir), trùng thì tên kế; đường chép (gat.chep) không ghi xuyên liên kết cứng vào tệp nhân viên; kỹ năng (thư mục
+    tạm) không bao giờ xoá thư mục không phải của lượt mình."""
+
+    def chiem(self, dich, n, thu_muc=False):
+        import itertools
+        cho = self.p('Kho', '_DAU-NAO', '.dang-ghi')
+        gat.dat_cho_tam(self.p('Kho'), cho)
+        sot = os.path.join(cho, '%s.%d.%d.dang-ghi.tmp' % (os.path.basename(dich), os.getpid(), n))
+        that = os.path.lexists
+        p1 = mock.patch.object(gat, '_dem', itertools.count(n))
+        p2 = mock.patch('os.path.lexists', lambda q: False if os.path.normcase(q) == os.path.normcase(sot) else that(q))
+        return sot, p1, p2
+
+    def test_chep_khong_xuyen_qua_ten_bi_chiem_luc_tao(self):
+        import stat as st
+        nv = self.p('Kho', 'Nhan-vien', 'An', 'Bao gia.txt')
+        self.viet(nv, b'cua nhan vien')
+        nguon = self.p('nguon.txt')
+        self.viet(nguon, b'ban chep')
+        dich = self.p('Kho', 'Luu-tru', 'ban.txt')
+        os.makedirs(os.path.dirname(dich))
+        sot, p1, p2 = self.chiem(dich, 8100000 + random.randrange(100000))
+        try:
+            os.link(nv, sot)
+        except OSError:
+            self.skipTest('ổ này không cho liên kết cứng')
+        self.addCleanup(lambda: [os.chmod(os.path.join(g, t), st.S_IWRITE | st.S_IREAD) for g, _, ts in os.walk(self.d) for t in ts])
+        mode = os.stat(nv).st_mode
+        with p1, p2:
+            gat.chep(nguon, dich)
+        with open(nv, 'rb') as f:
+            self.assertEqual(f.read(), b'cua nhan vien')
+        self.assertEqual(os.stat(nv).st_mode, mode)
+        self.assertTrue(os.path.exists(sot))
+        with open(dich, 'rb') as f:
+            self.assertEqual(f.read(), b'ban chep')
+
+    def test_ky_nang_khong_xoa_thu_muc_khong_phai_cua_minh(self):
+        from thienkhu import ky_nang
+        nguon = self.p('nguon-kn')
+        self.viet(os.path.join(nguon, 'SKILL.md'), b'---\nname: kn\ndescription: x\n---\n')
+        dich = self.p('Kho', 'Chung', 'Claude', 'ky-nang', 'kn')
+        os.makedirs(os.path.dirname(dich))
+        sot, p1, p2 = self.chiem(dich, 8200000 + random.randrange(100000), thu_muc=True)
+        self.viet(os.path.join(sot, 'cua-nguoi-khac.txt'), b'giu')
+        with p1, p2:
+            ky_nang.chep(nguon, dich)
+        self.assertTrue(os.path.isfile(os.path.join(sot, 'cua-nguoi-khac.txt')))
+        self.assertTrue(os.path.isfile(os.path.join(dich, 'SKILL.md')))

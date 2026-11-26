@@ -86,8 +86,10 @@ def cho_rieng(dich):
     return bool(cho) and _trong_kho(dich) and _o_dia(cho) == _o_dia(os.path.dirname(os.path.abspath(dich)))
 
 
-def ten_tam(dich, thu_muc=False):
-    """Định nghĩa duy nhất của tên và chỗ tệp (hay thư mục, thu_muc=True) tạm cho đích: <tên>.<pid>.<n>.dang-ghi.tmp, chưa có trên đĩa."""
+def ten_tam(dich, thu_muc=False, giu=True):
+    """Định nghĩa duy nhất của tên và chỗ tệp (hay thư mục, thu_muc=True) tạm cho đích: <tên>.<pid>.<n>.dang-ghi.tmp.
+    giu=True (mặc định): giữ chỗ ngay bằng phép chỉ tạo (tệp rỗng tạo O_EXCL; thư mục mkdir), trùng thì tên kế: trả đường dẫn đã có trên đĩa,
+    của chính lượt này, người gọi ghi vào đó. giu=False: chỉ trả tên chưa có, người gọi tự tạo bằng phép chỉ tạo (open 'x', os.link)."""
     goc = os.path.dirname(os.path.abspath(dich))
     cho = _CHO['thu_muc']
     if cho and _trong_kho(dich):
@@ -96,12 +98,24 @@ def ten_tam(dich, thu_muc=False):
             goc = cho
         else:
             _bao({'loai': 'khac_o', 'tep': os.path.basename(dich)}, mot_lan=('khac_o', goc))
+    if giu:
+        os.makedirs(goc, exist_ok=True)   # tạm cạnh đích: thư mục của đích (người gọi vốn tạo ngay sau đó)
     while True:                           # tên đã có (tạm sót trùng số tiến trình, có thể là liên kết cứng tới tệp khác): chọn tên khác
         with _khoa_dem:
             n = next(_dem)
         p = os.path.join(goc, '%s.%d.%d.dang-ghi.tmp' % (os.path.basename(os.path.abspath(dich)), os.getpid(), n))
-        if not os.path.lexists(p):
+        if os.path.lexists(p):
+            continue
+        if not giu:
             return p
+        try:                              # giữ chỗ: tên bị chiếm giữa phép kiểm và lúc tạo thì phép tạo hỏng, chọn tên kế
+            if thu_muc:
+                os.mkdir(p)
+            else:
+                os.close(os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0)))
+            return p
+        except FileExistsError:
+            continue
 
 
 # ---------- phần đĩa dùng chung ----------
@@ -215,7 +229,7 @@ def _ghi_tam(dich, du_lieu, ma_hoa, xuong_dong):
     if not nhi_phan and not ma_hoa:
         raise ValueError('ghi chữ phải nêu ma_hoa')
     for _ in range(100):
-        tam = ten_tam(dich)
+        tam = ten_tam(dich, giu=False)     # tự tạo bằng phép chỉ tạo ở dưới
         try:                              # chỉ tạo mới ('x'): không bao giờ cắt ngắn hay ghi xuyên qua một tên đã có
             f = open(tam, 'xb') if nhi_phan else open(tam, 'x', encoding=ma_hoa, newline=xuong_dong)
             break
