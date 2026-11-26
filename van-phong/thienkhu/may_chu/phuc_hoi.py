@@ -7,7 +7,9 @@ Bước phục hồi chỉ đụng thư mục .dang-ghi và Nhat-ky của máy c
 Hợp đồng: specs 023, contracts/dau-chay.md, contracts/api-ping-state.md.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
+import ctypes  # noqa: E402
 import itertools  # noqa: E402
+import re  # noqa: E402
 from thienkhu import ghi_an_toan as gat  # noqa: E402
 from thienkhu.may_chu import nen as _nen  # noqa: E402  (đọc _nen.LOG lúc gọi như logerr: khung kiểm thử đổi đường nhật ký sau khi nạp)
 
@@ -145,6 +147,42 @@ def _la_lien_ket(p):
     return os.path.islink(p) or os.path.isjunction(p)
 
 
+_PID_TAM = re.compile(r'\.(\d+)\.\d+\.dang-ghi\.tmp$')   # trường PID trong tên tạm (gat.ten_tam)
+
+
+def _song(pid):
+    """Tiến trình pid còn chạy không. Không hỏi được thì coi như còn: thà để sót một tạm tới lần khởi động sau còn hơn xoá tạm đang dùng."""
+    if pid == os.getpid():
+        return True
+    if os.name != 'nt':
+        try:
+            os.kill(pid, 0)               # POSIX: tín hiệu 0 chỉ hỏi (trên Windows os.kill sẽ giết tiến trình, nên không dùng ở đó)
+            return True
+        except ProcessLookupError:
+            return False
+        except OSError:
+            return True
+    try:
+        k = ctypes.WinDLL('kernel32', use_last_error=True)
+        h = k.OpenProcess(0x1000, False, pid)               # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ctypes.get_last_error() != 87             # ERROR_INVALID_PARAMETER: không có tiến trình đó
+        try:
+            ma = ctypes.c_ulong()
+            return not k.GetExitCodeProcess(h, ctypes.byref(ma)) or ma.value == 259   # STILL_ACTIVE
+        finally:
+            k.CloseHandle(h)
+    except Exception:
+        return True
+
+
+def _tam_cua_minh(d, t, p):
+    """Tên đúng MAU_TAM của một tiến trình đã chết: tạm mang giờ cũ (copy2, copystat) của chính máy chủ hay của phat-hanh.py đang chạy
+    cùng .dang-ghi thì không dọn."""
+    m = _PID_TAM.search(t)
+    return bool(gat.MAU_TAM.match(t)) and not (m and _song(int(m.group(1))))
+
+
 def _ds_tam():
     """Tệp tạm của chính máy chủ còn sót từ trước lúc tiến trình này chạy: trong .dang-ghi (đúng MAU_TAM, tệp hay thư mục) và tên tạm cũ
     <tên một tệp thường đang có>.tam / .tmp trong Nhat-ky (chỉ tệp thường, không bao giờ thư mục). Không đệ quy, không đi theo liên kết
@@ -156,7 +194,7 @@ def _ds_tam():
     def tam_cu(d, t, p):
         g = os.path.join(d, t[:-4])
         return t[-4:] in ('.tam', '.tmp') and os.path.isfile(p) and os.path.isfile(g) and not _la_lien_ket(g)
-    for d, hop, kieu in ((cho, lambda d, t, p: gat.MAU_TAM.match(t), 'tam'), (nk, tam_cu, 'cu')):
+    for d, hop, kieu in ((cho, _tam_cua_minh, 'tam'), (nk, tam_cu, 'cu')):
         if not d or _la_lien_ket(d):      # gốc là liên kết hay junction: không duyệt vào (đích có thể là thư mục nhân viên)
             continue
         try:
