@@ -15,9 +15,10 @@ DOI_TOI_DA = 5                                              # Tram chi co nam te
 
 def doi_may_nap():
     try:
-        with open(DOI_MAY_FILE, encoding='utf-8') as f:
-            DOI_MAY['bat'] = bool(json.load(f).get('bat'))
-    except (OSError, ValueError, AttributeError):
+        j, nguon = gat.doc_json(DOI_MAY_FILE, kiem=lambda j: isinstance(j, dict))
+        if j is not None:
+            DOI_MAY['bat'] = bool(j.get('bat'))
+    except OSError:
         pass
 
 
@@ -79,8 +80,7 @@ def doi_may_act(bat):
     DOI_MAY['bat'] = bool(bat)
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
-        with open(DOI_MAY_FILE, 'w', encoding='utf-8') as f:
-            json.dump({'bat': DOI_MAY['bat']}, f)
+        gat.ghi_json(DOI_MAY_FILE, {'bat': DOI_MAY['bat']}, bak=True, ma_hoa='utf-8')
     except OSError:
         logerr()
     n = doi_may_tick()

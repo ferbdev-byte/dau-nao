@@ -72,9 +72,7 @@ def so_quy_nang():
                 moi = chuan(f.read(400000))
             if da_cai == moi or hashlib.sha256(da_cai).hexdigest() not in cu:
                 continue
-            with open(os.path.join(dich, ten + '.dang-thay'), 'wb') as f:
-                f.write(moi)
-            os.replace(os.path.join(dich, ten + '.dang-thay'), os.path.join(dich, ten))
+            gat.ghi_de(os.path.join(dich, ten), moi)
             n += 1
         except OSError:
             continue

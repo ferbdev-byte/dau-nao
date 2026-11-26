@@ -226,7 +226,8 @@ class SaoLuuThat(unittest.TestCase):
             self.assertFalse(any(str(x).startswith('saoluu:Kho') for x in g), g)
         sau = self.ds(self.kho)
         doi = {p for p in set(truoc) | set(sau) if truoc.get(p) != sau.get(p)}
-        self.assertEqual(doi - set(HE_THONG) - {'Nhan-vien/An/Hop dong 01.docx'} - {p for p in doi if p.startswith('_DAU-NAO/Cho-xoa/thu-khoi-phuc/')}, set())
+        self.assertEqual(doi - set(HE_THONG) - {'Nhan-vien/An/Hop dong 01.docx', HE_THONG[-1] + '.bak'}   # .bak của sổ sao lưu: ghi an toàn (B22)
+                         - {p for p in doi if p.startswith('_DAU-NAO/Cho-xoa/thu-khoi-phuc/')}, set())
 
     def test_dien_tap_phuc_hoi_host(self):
         nguon = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')

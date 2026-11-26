@@ -6,10 +6,10 @@ Phòng này chỉ làm việc khi người điều hành đã tự đặt khoá 
 Trạng thái và thẻ chỉ có số đếm (thẻ phòng ban đi cả về máy nhân viên). Số tiền, nội dung chuyển khoản và lời giải trình nằm trong
 Luu-tru\\_Ke-toan\\_ngan-hang trên máy chủ; mỗi khoản chỉ đi thêm tới đúng bàn kế toán, nơi nó phải được giải trình.
 """
-import json
 import os
 import time
 
+from .. import ghi_an_toan as gat
 from .. import hop_thu
 from .. import ngan_hang as cong
 from .. import so_quy
@@ -39,25 +39,20 @@ class NganHang(Phong):
         if self._bd is None:
             p = os.path.join(self.thu, SO)
             try:
-                with open(p, encoding='utf-8') as f:
-                    bd = str(json.load(f).get('tu') or '')
-            except (OSError, ValueError, AttributeError):
+                bd = str(gat.doc_json(p, mac_dinh={})[0].get('tu') or '')
+            except (OSError, AttributeError):
                 bd = ''
             if not cong.giay(bd):
                 bd = time.strftime('%Y-%m-%d 00:00:00', time.localtime(now))
                 os.makedirs(self.thu, exist_ok=True)
-                with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-                    json.dump({'v': 1, 'tu': bd}, f)
-                os.replace(p + '.tmp', p)
+                gat.ghi_json(p, {'v': 1, 'tu': bd}, bak=True, ma_hoa='utf-8', xuong_dong='\n')
             self._bd = bd
         return self._bd
 
     def _ghi_trang(self, now, ket=(), dem=()):
         p = os.path.join(self.thu, cong.BAO_CAO)
         try:
-            with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-                f.write(cong.trang(self._gd, self._gt, now, self.ten_cong_ty(), ket, dem))
-            os.replace(p + '.tmp', p)
+            gat.ghi_de(p, cong.trang(self._gd, self._gt, now, self.ten_cong_ty(), ket, dem), ma_hoa='utf-8', xuong_dong='\n')
         except OSError:
             pass                                  # trang đang bị một chương trình giữ: lượt sau ghi lại, số liệu trong kho không bị ảnh hưởng
 

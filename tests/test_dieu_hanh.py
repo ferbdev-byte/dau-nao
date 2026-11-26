@@ -629,6 +629,59 @@ class DoiHinh(unittest.TestCase):
         self.assertIn('error', post('/api/act', {'do': 'doi_nhap'})[1])
         self.assertFalse(os.path.exists(os.path.join(os.path.dirname(srv.VAI_CHUNG), 'ra-ngoai')))
 
+    def test_file_sai_bang_ma_hay_rong_thi_bao_loi_khong_tao_vai(self):
+        """doi-hinh.md hạng K (B22 analyze U1): giải mã chặt; lưu bằng bảng mã khác hay để trống thì báo lỗi, không đoán chữ, không lấy bản cũ,
+        không tạo vai nào; xuất ra thì ghi an toàn, không có .bak."""
+        os.makedirs(os.path.dirname(srv.DOI_FILE), exist_ok=True)
+        truoc = sorted(os.listdir(srv.VAI_CHUNG)) if os.path.isdir(srv.VAI_CHUNG) else []
+        for b in (b'## Vai: ke-toan-moi\n\n~~~vai\nK\xea\xec to\xe1n\n~~~\n', b''):   # chữ lưu bằng bảng mã Windows cũ, không phải UTF-8
+            with open(srv.DOI_FILE, 'wb') as f:
+                f.write(b)
+            r = post('/api/act', {'do': 'doi_nhap'})[1]
+            self.assertEqual(r.get('error'), 'File đội hình không đọc được; lưu lại bằng UTF-8.')
+            self.assertEqual(sorted(os.listdir(srv.VAI_CHUNG)) if os.path.isdir(srv.VAI_CHUNG) else [], truoc)
+        self.assertIn('msg', post('/api/act', {'do': 'doi_xuat'})[1])
+        d = os.path.dirname(srv.DOI_FILE)
+        self.assertEqual([t for t in os.listdir(d) if t.startswith('doi-hinh.md.')], [])
+
+    def test_tep_doi_hinh_lon_chi_doc_toi_gioi_han(self):
+        """Codex gói 1 NÊN SỬA: tệp đội hình quá lớn không được đọc trọn vào bộ nhớ (main đọc tối đa 600.000 chữ): đọc có giới hạn byte, phần
+        đầu vẫn nhập được; chữ có dấu bị cắt ở giới hạn không làm hỏng lần giải mã. Codex lượt 2 gói 2b NÊN SỬA: vai ở đầu tệp thật sự được
+        nhập; một vai đặt ngay sau mốc 600.000 chữ (còn trong giới hạn byte) thì không: giới hạn chữ cũ còn hiệu lực."""
+        from unittest import mock
+        os.makedirs(os.path.dirname(srv.DOI_FILE), exist_ok=True)
+        self.addCleanup(lambda: os.path.exists(srv.DOI_FILE) and os.remove(srv.DOI_FILE))
+        for ten in ('ke-toan-lon', 'vai-sau-moc'):
+            self.addCleanup(shutil.rmtree, os.path.join(srv.VAI_CHUNG, ten), True)
+        with open(srv.DOI_FILE, 'wb') as f:                                                       # khoảng 3 MB
+            f.write(b'## Vai: ke-toan-lon\n\n~~~vai\nK\xe1\xba\xbf to\xc3\xa1n\n~~~\n' + ('ò' * 600010).encode('utf-8')
+                    + '\n## Vai: vai-sau-moc\n\n~~~vai\nSau mốc\n~~~\n'.encode('utf-8') + ('ò' * 900000).encode('utf-8'))
+        doc = []
+        that = open
+
+        class Tep:
+            def __init__(s, f):
+                s.f = f
+
+            def read(s, n=-1):
+                doc.append(n)
+                return s.f.read(n)
+
+            def __enter__(s):
+                return s
+
+            def __exit__(s, *a):
+                s.f.close()
+        mo = lambda p, *a, **k: Tep(that(p, *a, **k)) if os.path.abspath(p) == os.path.abspath(srv.DOI_FILE) else that(p, *a, **k)
+        with mock.patch.object(mc.lich, 'open', mo, create=True):
+            r = post('/api/act', {'do': 'doi_nhap'})[1]
+        self.assertNotIn('không đọc được', str(r.get('error', '')))
+        self.assertTrue(doc and all(n is not None and 0 < n <= 4 * 600000 + 4 for n in doc), doc)
+        self.assertIn('ke-toan-lon', r.get('msg', ''), r)
+        self.assertNotIn('vai-sau-moc', r.get('msg', ''), r)
+        self.assertTrue(os.path.isdir(os.path.join(srv.VAI_CHUNG, 'ke-toan-lon')))
+        self.assertFalse(os.path.exists(os.path.join(srv.VAI_CHUNG, 'vai-sau-moc')))
+
 
 class QuanLyViecKet(unittest.TestCase):
     """Việc chờ lâu ở người không có trợ lý chạy: quản lý rút lại bằng một tờ phiếu và giao cho người khác; file việc không bị đụng."""
@@ -1464,3 +1517,72 @@ class KinhNghiem(unittest.TestCase):
         self.assertEqual(len(goi), 3)
         srv.KN_BAT = False
         self.assertIsNone(srv.ql_hoc_ban(now + datetime.timedelta(days=4)))    # sổ kinh nghiệm tắt thì không xem
+
+
+class DieuHanhGhiAnToan(unittest.TestCase):
+    """Sổ kinh nghiệm, mốc, lịch, kế hoạch và sổ tay công ty là tệp quan trọng: ghi có .bak, đọc hỏng thì lấy .bak; đọc hỏng rồi ghi lại
+    không đè mất bản dự phòng tốt (B22 T002, FR-037)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix='dh-gat-', dir=TMP)
+
+    def hong(self, p, b=b'{"ds": ['):
+        with open(p, 'wb') as f:
+            f.write(b)
+
+    def test_kinh_nghiem_moc_lich_ke_hoach(self):
+        p = os.path.join(self.d, 'Nhat-ky', 'kinh-nghiem.json')
+        mot = [{'id': 'a', 'ban': 'An', 'chu': 'Hợp đồng gửi bản PDF'}]
+        kinh_nghiem.luu(p, mot)
+        kinh_nghiem.luu(p, mot + [{'id': 'b', 'ban': 'An', 'chu': 'Báo giá ghi rõ đơn vị'}])
+        self.hong(p, b'')                                                       # tệp rỗng sau mất điện
+        self.assertEqual(kinh_nghiem.doc(p), mot)
+        kinh_nghiem.luu(p, kinh_nghiem.doc(p))
+        with open(p + '.bak', 'rb') as f:
+            self.assertEqual(json.loads(f.read())['ds'], mot)                   # .bak không bị đè bằng trạng thái rỗng
+        m = os.path.join(self.d, 'Nhat-ky', 'hoc-tung-ban.json')
+        kinh_nghiem.luu_moc(m, {'An': {'ngay': '2026-11-25'}})
+        kinh_nghiem.luu_moc(m, {'An': {'ngay': '2026-11-26'}})
+        self.hong(m)
+        self.assertEqual(kinh_nghiem.doc_moc(m), {'An': {'ngay': '2026-11-25'}})
+        from thienkhu import lich as lich_tk
+        lp = os.path.join(self.d, 'Nhat-ky', 'lich.json')
+        l1 = [{'id': 'l1', 'ten': 'Báo cáo', 'nhip': 'ngay', 'kieu': 'viec', 'gio': '08:00', 'viec': 'x'}]
+        lich_tk.ghi(lp, l1)
+        lich_tk.ghi(lp, [])
+        self.hong(lp)
+        self.assertEqual([x['id'] for x in lich_tk.doc(lp)], ['l1'])
+        kh = os.path.join(self.d, 'ke-hoach')
+        ma = 'kh-20261126-080000'
+        ke_hoach.luu(kh, {'id': ma, 'buoc': [1]})
+        ke_hoach.luu(kh, {'id': ma, 'buoc': [2]})
+        self.hong(os.path.join(kh, ma + '.json'))
+        self.assertEqual([k['buoc'] for k in ke_hoach.doc_het(kh)], [[1]])
+        for goc, _, tep in os.walk(self.d):
+            self.assertEqual([t for t in tep if t.endswith(('.tmp', '.tam'))], [], goc)
+
+    def test_so_tay_rong_thi_lay_ban_truoc(self):
+        p = os.path.join(self.d, 'SO-TAY.md')
+        self.assertEqual(quan_ly.doc_so_tay(p), quan_ly.SO_TAY_MAU)             # chưa có thì tạo bản mẫu
+        self.assertEqual(quan_ly.ghi_nho(p, ['Khách quen ở Long An giao hàng thứ Ba'], '26/11/2026'), 1)
+        self.assertIn('Long An', quan_ly.doc_so_tay(p))
+        with open(p + '.bak', 'rb') as f:
+            self.assertEqual(f.read().decode('utf-8'), quan_ly.SO_TAY_MAU)
+        self.hong(p, b'')                                                       # để trống: lấy lại bản trước
+        self.assertEqual(quan_ly.doc_so_tay(p), quan_ly.SO_TAY_MAU)
+        os.remove(p + '.bak')
+        # Codex gói 1 mục 13, gói 2 mục 8 (T015, FR-037): sai bảng mã hay rỗng mà không có bản trước dùng được: trả sổ tay mẫu (mặc định),
+        # không đọc thay thế (chữ hỏng sẽ thành bản chính hợp lệ ở lần ghi nhớ sau), bản hỏng giữ nguyên byte ở .hong-*, báo một lần mỗi bản
+        from thienkhu import ghi_an_toan as gat
+        bao, cu = [], dict(gat._BAO)
+        self.addCleanup(gat._BAO.update, cu)
+        gat.dat_bao(bao.append)
+        for b in (b'So tay bang ma cu \xff', b'', b''):
+            self.hong(p, b)
+            self.assertEqual(quan_ly.doc_so_tay(p), quan_ly.SO_TAY_MAU)
+        hong = sorted(t for t in os.listdir(self.d) if t.startswith('SO-TAY.md.hong-'))
+        self.assertEqual(len(hong), 2)                                          # một bản cho mỗi nội dung hỏng khác nhau
+        for t in hong:
+            with open(os.path.join(self.d, t), 'rb') as f:
+                self.assertIn(f.read(), (b'So tay bang ma cu \xff', b''))
+        self.assertEqual([x['loai'] for x in bao], ['chua_lay_lai'])        # bản rỗng đã có .hong-* cùng mã băm (lần lấy .bak ở trên): không báo lại
