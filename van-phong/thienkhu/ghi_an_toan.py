@@ -18,6 +18,7 @@ import shutil
 import stat
 import threading
 import time
+import weakref
 
 MAU_TAM = re.compile(r'^.+\.\d+\.\d+\.dang-ghi\.tmp$')   # mẫu duy nhất bước dọn của máy chủ dùng để nhận tệp tạm
 BAK_TOI_DA = 20 * 1024 * 1024                            # bản cũ lớn hơn thì không làm .bak lần đó (báo một lần)
@@ -29,6 +30,8 @@ _CHO = {'kho': None, 'thu_muc': None}
 _BAO = {'ham': None}
 _da_bao = set()
 _khoa_bao = threading.Lock()
+_khoa_dich = weakref.WeakValueDictionary()   # khoá theo đích; hết người giữ thì tự bỏ, bảng không phình theo số tệp đã ghi
+_khoa_bang = threading.Lock()
 
 
 # ---------- chỗ đặt tệp tạm và nơi nhận báo ----------
@@ -37,6 +40,16 @@ def dat_cho_tam(kho, thu_muc):
     os.makedirs(thu_muc, exist_ok=True)
     _CHO['kho'] = os.path.normcase(os.path.abspath(kho))
     _CHO['thu_muc'] = os.path.abspath(thu_muc)
+
+
+def _khoa(p):
+    """Khoá (RLock) của một đích trong tiến trình: mọi lần thay đích và bước lấy .bak của _doc_q (đối chiếu rồi thay) đi qua nó."""
+    k = os.path.normcase(os.path.abspath(p))
+    with _khoa_bang:
+        kh = _khoa_dich.get(k)
+        if kh is None:
+            kh = _khoa_dich[k] = threading.RLock()
+        return kh
 
 
 def dat_bao(ham):
@@ -346,12 +359,14 @@ def ghi_de(p, du_lieu, bak=False, ma_hoa=None, xuong_dong=None, _hieu=None):
     if bak:
         if _hieu is None:
             _hieu = (lambda b: (bool(b), b)) if isinstance(du_lieu, (bytes, bytearray)) else (lambda b: _hieu_chu(b, ma_hoa))
-        try:
-            _lam_bak(p, _hieu)
-        except BaseException:
-            _xoa(tam)
-            raise
-    _thay(tam, p)
+    with _khoa(p):
+        if bak:
+            try:
+                _lam_bak(p, _hieu)
+            except BaseException:
+                _xoa(tam)
+                raise
+        _thay(tam, p)
 
 
 def ghi_json(p, obj, bak=False, ma_hoa=None, xuong_dong=None, **dump_kw):
@@ -363,7 +378,9 @@ def tao_moi(p, du_lieu, ma_hoa=None, xuong_dong=None):
     """p hoặc chưa có, hoặc đầy đủ; không bao giờ đè (FileExistsError như mở 'x')."""
     if os.path.lexists(p):
         raise FileExistsError(p)
-    thay_tam(_ghi_tam(p, du_lieu, ma_hoa, xuong_dong), p, khong_de=True)
+    tam = _ghi_tam(p, du_lieu, ma_hoa, xuong_dong)
+    with _khoa(p):
+        thay_tam(tam, p, khong_de=True)
 
 
 def noi_dong(p, dong, dong_bo=True, ma_hoa=None, xuong_dong=None):
@@ -416,7 +433,8 @@ def chep(nguon, dich, giu_gio=False, khong_de=False):
     except BaseException:
         _xoa(tam)
         raise
-    thay_tam(tam, dich, khong_de=khong_de)
+    with _khoa(dich):
+        thay_tam(tam, dich, khong_de=khong_de)
 
 
 # ---------- đọc ----------
@@ -497,20 +515,21 @@ def _doc_q(p, mac_dinh, hieu):
         if ok and not da_giu:
             return gt, 'bak'                 # dùng dữ liệu .bak, bản chính hỏng để nguyên tới khi chép được bản hỏng
         if ok:
-            try:
-                hien = _doc_byte(p)
-            except OSError:
-                hien = None
-            if hien != b:                    # bản chính vừa đổi (luồng khác ghi xong sổ mới): không ghi lùi bằng .bak
-                ok2, gt2 = hieu(hien) if hien else (False, None)
-                return (gt2, 'chinh') if ok2 else (gt, 'bak')
-            try:
-                ghi_de(p, bb)                # bước b: luôn thay bản chính bằng .bak, không làm .bak
-            except OSError as e:             # bản chính chỉ đọc hay đang bị giữ: dùng .bak trong bộ nhớ, báo sổ chưa lấy lại được (một lần)
-                _bao_loi(p, e)
-                _bao({'loai': 'chua_lay_lai', 'tep': p, 'khong_thay': True},
-                     mot_lan=('khong_thay', os.path.normcase(os.path.abspath(p)), hashlib.sha256(b).hexdigest()))
-                return gt, 'bak'
+            with _khoa(p):                   # đối chiếu lần cuối và thay trong cùng khoá: lần ghi sổ mới của luồng khác chờ tới sau bước b
+                try:
+                    hien = _doc_byte(p)
+                except OSError:
+                    hien = None
+                if hien != b:                # bản chính vừa đổi (luồng khác ghi xong sổ mới): không ghi lùi bằng .bak
+                    ok2, gt2 = hieu(hien) if hien else (False, None)
+                    return (gt2, 'chinh') if ok2 else (gt, 'bak')
+                try:
+                    ghi_de(p, bb)            # bước b: luôn thay bản chính bằng .bak, không làm .bak
+                except OSError as e:         # bản chính chỉ đọc hay đang bị giữ: dùng .bak trong bộ nhớ, báo sổ chưa lấy lại được (một lần)
+                    _bao_loi(p, e)
+                    _bao({'loai': 'chua_lay_lai', 'tep': p, 'khong_thay': True},
+                         mot_lan=('khong_thay', os.path.normcase(os.path.abspath(p)), hashlib.sha256(b).hexdigest()))
+                    return gt, 'bak'
             _bao({'loai': 'lay_bak', 'tep': p, 'bak_luc': bak_luc})
             return gt, 'bak'
     if moi:

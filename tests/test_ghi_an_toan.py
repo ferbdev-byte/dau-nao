@@ -894,3 +894,25 @@ class GhiAnToanGiuCho(GhiAnToanCho):
             self.assertEqual(gat.doc_dong(p, toi_da_byte=9), ['{"c": 3}'])
             self.assertEqual(gat.doc_dong(p, toi_da_byte=10 ** 6), ['{"a": 1}', '{"c": 3}'])     # giới hạn lớn hơn tệp: đọc từ đầu
         self.assertEqual([n for n in doc if n is None or n < 0], [])
+
+    def test_ghi_moi_sau_lan_doi_chieu_cuoi_khong_bi_bak_de(self):
+        """Codex lượt 2 gói 1b mục 6: một luồng khác ghi xong sổ mới NGAY SAU lần đối chiếu cuối của bước lấy .bak (trong lúc bước b đang ghi
+        .bak vào bản chính): bản mới phải còn nguyên. Khoá theo đích: kiểm và thay trong cùng khoá, lần ghi kia chờ rồi mới ghi."""
+        import threading as th
+        p = self.p('so.json')
+        self.viet(p, b'{"h')
+        self.viet(p + '.bak', b'{"cu": 1}')
+        that, khac = gat.ghi_de, []
+
+        def ghi_de(q, du, **k):
+            if not khac and du == b'{"cu": 1}':                        # bước b của luồng phục hồi, sau lần đối chiếu cuối
+                t = th.Thread(target=lambda: gat.ghi_json(p, {'moi': 2}, ma_hoa='utf-8'))
+                khac.append(t)
+                t.start()
+                t.join(0.5)                                            # có khoá: luồng kia chờ; không khoá: nó ghi xong ngay
+            return that(q, du, **k)
+        with mock.patch.object(gat, 'ghi_de', ghi_de):
+            gat.doc_json(p)
+        khac[0].join(5)
+        with open(p, 'rb') as f:
+            self.assertEqual(json.loads(f.read()), {'moi': 2})
