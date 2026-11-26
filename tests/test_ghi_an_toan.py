@@ -2,6 +2,7 @@
 """Bộ chuyển ghi an toàn của máy chủ (thienkhu/ghi_an_toan.py): rút điện giả lập, thứ tự gọi, byte không đổi, đọc tệp quan trọng hỏng."""
 import locale
 import random
+import re
 import subprocess
 from unittest import mock
 
@@ -17,17 +18,28 @@ g.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
 nk = os.path.join(kho, '_DAU-NAO', 'Nhat-ky')
 q = os.path.join(nk, 'so.json')
 n = int(sys.argv[3])
-sys.stdout.write('bat-dau\n'); sys.stdout.flush()
+
+
+def bao(s):                                # báo cho mẹ từng bước đã XONG (sau khi hàm ghi trả về)
+    sys.stdout.write(s + '\n')
+    sys.stdout.flush()
+
+
+bao('bat-dau')
 i = 0
 while True:
     i += 1
     g.ghi_json(q, {'vong': n, 'i': i, 'du': 'ò' * 100000}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
+    bao('g %d' % i)
     try:
         g.tao_moi(os.path.join(nk, 'moi-%d-%d.json' % (n, i)), json.dumps({'n': n, 'i': i, 'du': 'x' * 50000}), ma_hoa='utf-8')
+        bao('t %d' % i)
     except FileExistsError:
         pass
     g.noi_dong(os.path.join(nk, 'su-kien.jsonl'), json.dumps({'n': n, 'i': i, 'chu': 'ò'}, ensure_ascii=False), ma_hoa='utf-8')
+    bao('n %d' % i)
 '''
+_PID_TAM = re.compile(r'^.+\.(\d+)\.\d+\.dang-ghi\.tmp$')   # trường PID trong tên tạm (ghi_an_toan.ten_tam)
 
 
 class GhiAnToanCho(unittest.TestCase):
@@ -57,60 +69,99 @@ class GhiAnToanCho(unittest.TestCase):
 
 class GhiAnToanRutDien(GhiAnToanCho):
     def test_rut_dien_100_vong(self):
-        """Tiến trình con báo bat-dau rồi mẹ mới đếm giờ; giết ngẫu nhiên 0-30 ms; ≥ 80/100 trúng lúc ghi, 100/100 nguyên vẹn (FR-030, R14)."""
+        """Tiến trình con báo bat-dau rồi mẹ mới đếm giờ; giết ngẫu nhiên tiến trình còn sống (ba phần tư số vòng sau 0-30 ms, một phần tư sau
+        50-400 ms để các bước sau lần ghi sổ đầu cũng đã xong); ≥ 80/100 trúng lúc ghi, 100/100 nguyên vẹn (FR-030, R14).
+        Codex lượt 2 gói 2b mục 3: con báo từng bước đã xong (ghi sổ, tạo tệp mới, nối dòng nhật ký); sau mỗi lần giết đối
+        chiếu thẳng với mọi thứ đã báo xong từ vòng đầu: sổ phải có, đủ byte và không lùi về trước lần ghi cuối đã xong; mọi tệp tạo mới đã xong
+        còn đủ; mọi dòng nhật ký đã xong còn trong tệp (đọc thẳng byte, không qua doc_dong). Tạm của con nhận theo đúng trường PID trong tên."""
         kho = self.p('Kho')
         nk = os.path.join(kho, '_DAU-NAO', 'Nhat-ky')
         tam_dir = os.path.join(kho, '_DAU-NAO', '.dang-ghi')
         os.makedirs(nk)
-        q = os.path.join(nk, 'so.json')
+        q, nhat = os.path.join(nk, 'so.json'), os.path.join(nk, 'su-kien.jsonl')
         rd = random.Random(20261126)
-        trung = sot = 0
+        trung = sot = so_ghi = 0
+        ghi_cuoi, tao, noi = None, [], set()                       # đã báo xong, cộng dồn mọi vòng
+
+        def cua_con(pid):
+            return os.path.isdir(tam_dir) and any((lambda m: m and int(m.group(1)) == pid)(_PID_TAM.match(t)) for t in os.listdir(tam_dir))
         bat = time.time()
         for n in range(100):
             loi = open(self.p('loi-con.txt'), 'w+b')
             con = subprocess.Popen([sys.executable, '-I', '-c', _CON, HERE, kho, str(n)], stdout=subprocess.PIPE, stderr=loi)
+            dong, co_dau = [], threading.Event()
+
+            def doc_ra():
+                for d in iter(con.stdout.readline, b''):
+                    dong.append(d)
+                    co_dau.set()
+                co_dau.set()
+            doc = threading.Thread(target=doc_ra, daemon=True)
             try:
-                dau = []                                               # hạn chờ bat-dau (Codex NÊN SỬA): con kẹt trước khi báo không treo cả lượt kiểm
-                doc = threading.Thread(target=lambda: dau.append(con.stdout.readline()), daemon=True)
                 doc.start()
-                doc.join(60)
-                if doc.is_alive():
+                if not co_dau.wait(60):                                # hạn chờ bat-dau: con kẹt trước khi báo không treo cả lượt kiểm
                     con.kill()
                     self.fail('vòng %d: tiến trình con không báo bat-dau trong 60 giây' % n)
-                if dau[0].strip() != b'bat-dau':                       # con chết trước khi báo: đọc lời báo lỗi sau khi nó thoát
+                if dong[:1] == [] or dong[0].strip() != b'bat-dau':    # con chết trước khi báo: đọc lời báo lỗi sau khi nó thoát
                     con.wait(10)
                     loi.seek(0)
                     self.fail(loi.read().decode('utf-8', 'replace')[-800:])
-                time.sleep(rd.uniform(0, 0.03))
-                cua = '.%d.' % con.pid
-                co_tam = any(cua in t for t in os.listdir(tam_dir)) if os.path.isdir(tam_dir) else False
+                time.sleep(rd.uniform(0, 0.03) if n % 4 else rd.uniform(0.05, 0.4))   # một phần tư số vòng chờ lâu hơn: tạo tệp, nối nhật ký đã xong
+                co_tam = cua_con(con.pid)
+                self.assertIsNone(con.poll(), 'vòng %d: con tự chết trước khi bị giết' % n)
                 con.kill()
                 con.wait(10)
+                doc.join(10)
             finally:
                 if con.poll() is None:
                     con.kill()
                     con.wait(10)
+                doc.join(10)
                 con.stdout.close()
                 loi.close()
-            con_sot = any(cua in t for t in os.listdir(tam_dir)) if os.path.isdir(tam_dir) else False
+            for d in dong[1:]:
+                if not d.endswith(b'\n'):                              # dòng báo dở lúc bị giết: bước đó chưa tính là đã xong
+                    continue
+                loai, i = d.split()
+                if loai == b'g':
+                    ghi_cuoi, so_ghi = (n, int(i)), so_ghi + 1
+                elif loai == b't':
+                    tao.append((n, int(i)))
+                elif loai == b'n':
+                    noi.add((n, int(i)))
+            con_sot = cua_con(con.pid)
             trung += co_tam or con_sot
             sot += con_sot
-            # nguyên vẹn: sổ quan trọng và .bak đọc được, tệp tạo mới đầy đủ, nhật ký đọc được từng dòng (trừ dòng dở cuối)
-            if os.path.exists(q):
+            if ghi_cuoi:                                               # sổ: có, đủ byte, không lùi (có thể mới hơn một bước chưa kịp báo)
                 with open(q, 'rb') as f:
-                    self.assertTrue(json.loads(f.read())['du'], 'vòng %d: sổ dở' % n)
-            if os.path.exists(q + '.bak'):
-                with open(q + '.bak', 'rb') as f:
-                    json.loads(f.read())
-            for t in os.listdir(nk):
+                    so = json.loads(f.read())
+                self.assertEqual(len(so['du']), 100000, 'vòng %d: sổ dở' % n)
+                self.assertGreaterEqual((so['vong'], so['i']), ghi_cuoi, 'vòng %d: sổ lùi về trước lần ghi đã xong' % n)
+                if so_ghi >= 2:
+                    with open(q + '.bak', 'rb') as f:
+                        bak = json.loads(f.read())
+                    self.assertEqual(len(bak['du']), 100000, 'vòng %d: .bak dở' % n)
+                    self.assertLessEqual((bak['vong'], bak['i']), (so['vong'], so['i']))   # bằng nhau: bị giết sau bước .bak, trước khi thay sổ
+            for k, i in tao:                                           # mọi tệp tạo mới đã xong còn đủ
+                with open(os.path.join(nk, 'moi-%d-%d.json' % (k, i)), 'rb') as f:
+                    m = json.loads(f.read())
+                self.assertEqual((m['n'], m['i'], len(m['du'])), (k, i, 50000), 'vòng %d: moi-%d-%d' % (n, k, i))
+            for t in os.listdir(nk):                                   # tệp tạo mới chưa kịp báo: hoặc chưa có, hoặc đủ
                 if t.startswith('moi-'):
                     with open(os.path.join(nk, t), 'rb') as f:
                         self.assertEqual(len(json.loads(f.read())['du']), 50000, 'vòng %d: %s dở' % (n, t))
-            dong = gat.doc_dong(os.path.join(nk, 'su-kien.jsonl'))
-            for ln in dong[:-1]:
-                json.loads(ln)
+            co = set()
+            if noi:
+                with open(nhat, 'rb') as f:
+                    phan = f.read().split(b'\n')
+                for ln in phan[:-1]:                                   # chỉ phần sau '\n' cuối (dòng dở cuối) được dở
+                    o = json.loads(ln.rstrip(b'\r').decode('utf-8'))
+                    co.add((o['n'], o['i']))
+            self.assertFalse(noi - co, 'vòng %d: mất dòng nhật ký đã xong' % n)
             self.assertFalse([t for t in os.listdir(nk) if 'dang-ghi' in t or t.endswith(('.tam', '.tmp'))], 'tệp tạm lọt vào Nhat-ky')
-        print('\n  rút điện: %d/100 trúng lúc ghi, %d vòng còn tạm sót, %.1f giây' % (trung, sot, time.time() - bat), file=sys.stderr)
+        print('\n  rút điện: %d/100 trúng lúc ghi, %d vòng còn tạm sót, đã xong %d lần ghi sổ, %d tệp mới, %d dòng nhật ký, %.1f giây'
+              % (trung, sot, so_ghi, len(tao), len(noi), time.time() - bat), file=sys.stderr)
+        self.assertTrue(ghi_cuoi and tao and noi, 'không vòng nào báo xong bước nào: phép đối chiếu rỗng')
         self.assertGreaterEqual(trung, 80)
 
 
