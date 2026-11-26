@@ -70,8 +70,8 @@ def bat_dau(t0, kho=None):
     try:
         gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
         KQ['cho_tam'] = True
-    except OSError:                   # không tạo được .dang-ghi: tạm nằm cạnh đích như lúc chưa đặt chỗ, máy chủ vẫn lên, báo mức cao;
-        logerr()                      # bản chụp sổ mục lục (chưa lọc) thì không dựng (tai_lieu.chup chi_cho_rieng)
+    except OSError:                   # không tạo được .dang-ghi hay tệp trong đó: tạm nằm cạnh đích như lúc chưa đặt chỗ, máy chủ vẫn lên,
+        logerr()                      # báo mức cao; bản chụp sổ mục lục (chưa lọc) thì không dựng (tai_lieu.chup xét can_cho_rieng)
         KQ['cho_tam'] = False
     gat.dat_bao(_nhan_bao)
     BAN['ph'] = None                  # trạng thái của lần chạy này; phuc-hoi.json cũ là lịch sử, không lên trang như "lần khởi động gần nhất"

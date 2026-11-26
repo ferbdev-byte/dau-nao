@@ -36,10 +36,19 @@ _khoa_bang = threading.Lock()
 
 # ---------- chỗ đặt tệp tạm và nơi nhận báo ----------
 def dat_cho_tam(kho, thu_muc):
-    """Gọi một lần ngay sau khi máy chủ giữ được cổng: từ đó đích trong kho (cùng ổ) có tạm trong thu_muc."""
-    os.makedirs(thu_muc, exist_ok=True)
+    """Gọi một lần ngay sau khi máy chủ giữ được cổng: từ đó đích trong kho (cùng ổ) có tạm trong thu_muc. Thử tạo hẳn một tệp trong đó
+    (thư mục có mà thiếu quyền tạo tệp vẫn là hỏng). Hỏng thì ném OSError; kho vẫn được nhớ: tạm của đích trong kho nằm cạnh đích như lúc
+    chưa đặt chỗ, và bản chụp chưa lọc trong kho không dựng (tai_lieu.chup xét can_cho_rieng)."""
     _CHO['kho'] = os.path.normcase(os.path.abspath(kho))
-    _CHO['thu_muc'] = os.path.abspath(thu_muc)
+    _CHO['thu_muc'] = None
+    thu_muc = os.path.abspath(thu_muc)
+    os.makedirs(thu_muc, exist_ok=True)
+    with _khoa_dem:
+        n = next(_dem)
+    thu = os.path.join(thu_muc, 'thu-cho.%d.%d.dang-ghi.tmp' % (os.getpid(), n))     # đúng MAU_TAM: sập giữa chừng thì bước dọn gỡ
+    os.close(os.open(thu, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0)))
+    os.remove(thu)
+    _CHO['thu_muc'] = thu_muc
 
 
 def _khoa(p):
@@ -91,6 +100,11 @@ def _o_dia(p):
         return os.stat(d).st_dev
     except OSError:
         return None
+
+
+def can_cho_rieng(dich):
+    """Đúng khi dich nằm trong kho mà máy chủ đã đặt (hay đã thử mà hỏng) chỗ tạm riêng: ở đó tạm cạnh đích nằm trong vùng sao lưu chép."""
+    return _trong_kho(dich)
 
 
 def cho_rieng(dich):
