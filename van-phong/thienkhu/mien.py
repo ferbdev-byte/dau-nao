@@ -402,7 +402,7 @@ def loc_claude(j):
         return v if isinstance(v, str) and v in ds else lai
     ban, email = c.get('ban'), c.get('email')
     ok_email = isinstance(email, str) and 3 <= len(email) <= 120 and _CLAUDE_EMAIL.fullmatch(email) and '.' in email.split('@')[1]
-    return {'co': c['co'], 'ban': ban if isinstance(ban, str) and re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,6}', ban) else '',
+    return {'co': c['co'], 'ban': ban if isinstance(ban, str) and re.fullmatch(r'[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}', ban) else '',
             'dang_nhap': chon('dang_nhap', ('co', 'khong', 'khong-ro'), 'khong-ro'), 'cach': chon('cach', CLAUDE_CACH, 'khong-ro'),
             'email': email if ok_email else '', 'xac_minh': chon('xac_minh', ('da', 'chua')), 'buoc': chon('buoc', CLAUDE_BUOC), 'loi': chon('loi', CLAUDE_LOI)}
 
@@ -455,17 +455,23 @@ def can_de_y_claude(ten_ban, tt, da_cap, gmail_khop, canh_bao):
     def them(ma, text, goi_y):
         W.append({'muc': THAP, 'ma': ma + '-' + ten_ban, 'text': text, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ten_ban})
     if tt == 'loi-cai':
-        them('claude-loi-cai', 'Bàn Việc ở bàn %s chưa cài được Claude Code.' % ten_ban, 'Bàn Việc tự thử lại. Vẫn vậy thì xem mạng của máy đó; lý do ghi trên thẻ tài khoản của bàn.')
+        them('claude-loi-cai', 'Máy ở bàn %s chưa cài được Claude Code.' % ten_ban,
+             'Bàn Việc sẽ tự thử lại. Vẫn chưa được thì kiểm tra mạng của máy đó; lý do ghi trên thẻ tài khoản bàn.')
     elif tt == 'khong-ho-tro':
-        them('claude-khong-ho-tro', 'Máy ở bàn %s không chạy được Claude Code.' % ten_ban, 'Claude Code cần Windows 10 bản 1809 trở lên, 64 bit.')
-    elif tt in ('chua-dang-nhap', 'tro-ly-nghi') and da_cap:
-        them('claude-chua-dang-nhap', 'Bàn %s đã được cấp Claude mà Claude trên máy chưa dùng được, trợ lý đang nghỉ.' % ten_ban,
-             'Nhắc người ở bàn đó bấm Đăng nhập Claude trong Bàn Việc.')
+        them('claude-khong-ho-tro', 'Máy ở bàn %s không chạy được Claude Code.' % ten_ban,
+             'Claude Code cần Windows 10 bản 1809 trở lên, loại 64 bit. Nhờ người lo máy tính kiểm tra hay nâng cấp máy.')
+    elif tt == 'chua-dang-nhap' and da_cap:
+        them('claude-chua-dang-nhap', 'Bàn %s đã được cấp tài khoản Claude nhưng Claude Code trên máy chưa đăng nhập.' % ten_ban,
+             'Nhắc người ở bàn đó mở Bàn Việc và bấm nút “Đăng nhập Claude”.')
+    elif tt == 'tro-ly-nghi' and da_cap:
+        them('claude-chua-dang-nhap', 'Bàn %s đã được cấp tài khoản Claude nhưng Claude Code trên máy bị lỗi khi chạy, trợ lý tạm nghỉ.' % ten_ban,
+             'Nhắc người ở bàn đó bấm nút “Đăng nhập Claude” trong Bàn Việc để đăng nhập lại; vẫn vậy thì xem máy đó.')
     if gmail_khop == 'lech':
-        them('claude-lech-gmail', 'Claude ở bàn %s đăng nhập bằng tài khoản khác Gmail chuẩn của bàn.' % ten_ban, 'Chỉ là cảnh báo, bàn vẫn dùng được. Xem thẻ tài khoản của bàn.')
+        them('claude-lech-gmail', 'Claude ở bàn %s đang đăng nhập bằng email khác Gmail chuẩn của bàn.' % ten_ban,
+             'Đây chỉ là lưu ý, bàn vẫn dùng bình thường. Xem email đang đăng nhập trên thẻ tài khoản bàn.')
     if 'khong-phai-tai-khoan-claude' in canh_bao:
-        them('claude-khong-phai-tk', 'Claude ở bàn %s không chạy bằng tài khoản Claude mà bằng khoá hay dịch vụ khác.' % ten_ban,
-             'Nên đăng nhập bằng tài khoản Claude công ty cấp.')
+        them('claude-khong-phai-tk', 'Claude Code ở bàn %s đang chạy bằng mã khoá riêng hay dịch vụ khác, không dùng tài khoản Claude.' % ten_ban,
+             'Nhắc người ở bàn đó đăng nhập lại bằng tài khoản Claude công ty cấp.')
     return W
 
 
