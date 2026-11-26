@@ -8,6 +8,7 @@ Nạp lần đầu và mọi lượt sửa cùng chạy dưới cc_lock, nên m�
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402,F401
+import math  # noqa: E402
 
 CC_FILE = os.path.join(LOG_DIR, 'claude-cap.json')
 CC_V = 1
@@ -20,8 +21,8 @@ def _nap():
     try:
         with open(CC_FILE, encoding='utf-8') as f:
             j = json.load(f)
-        b = j.get('ban') if isinstance(j, dict) and j.get('v') == CC_V and not isinstance(j.get('v'), bool) else None
-        if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool) for k, v in b.items()):
+        b = j.get('ban') if isinstance(j, dict) and type(j.get('v')) is int and j['v'] == CC_V else None
+        if not isinstance(b, dict) or not all(isinstance(k, str) and type(v) in (int, float) and math.isfinite(v) and v > 0 for k, v in b.items()):
             raise ValueError('sổ dấu đã cấp Claude hỏng')
         CC.update(ban=b, nap=True)
     except FileNotFoundError:

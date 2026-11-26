@@ -125,7 +125,7 @@ def _doc_may_nay(base, now):
     try:
         with open(os.path.join(base, 'may-nay.json'), 'rb') as f:
             mt = os.fstat(f.fileno()).st_mtime
-            b = f.read(8001) if now - mt <= 1800 else b''
+            b = f.read(8001) if mien.loi_ke_con_moi(mt, now) else b''
         if not b or len(b) > 8000:
             return None, 0
         j = json.loads(b.decode('utf-8-sig'))
@@ -241,8 +241,8 @@ def doc(kho, nguoi, now):
         mn_luc = os.path.getmtime(os.path.join(base, 'may-nay.json'))     # Bàn Việc ở bàn này kể lần cuối lúc nào, kể cả khi đã cũ
     except OSError:
         mn_luc = 0
-    j, mt = _doc_may_nay(base, now)                                         # may_nay và claude_loc lọc từ cùng một lần đọc
-    return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'claude_loc': mien.loc_claude(j), 'may_nay_luc': mn_luc, 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
+    j, mt = _doc_may_nay(base, now)                                         # may_nay và claude_loc lọc từ cùng một lần đọc, claude_luc là mốc của lần mở đó
+    return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'claude_loc': mien.loc_claude(j), 'claude_luc': mt, 'may_nay_luc': mn_luc, 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
             'inbox': len(cho), 'doing': len(lam), 'done': len(xong),
             'inbox_old': min((t['updated'] for t in cho), default=None),
             'doing_old': min((t['updated'] for t in lam), default=None)}

@@ -188,6 +188,32 @@ class LocClaude(unittest.TestCase):
             c = mien.claude_ban(dict(loc, dang_nhap=dn), True, GMAIL_AN, True)
             self.assertEqual((c.get('email'), c['gmail_khop']), ('nguoi.khac@gmail.com', 'lech'), dn)
 
+    def test_loi_ke_mau_thuan_khong_sinh_canh_bao_tai_khoan(self):
+        """Codex lượt 2 mục 2: chỉ suy thông tin tài khoản đang dùng (email, so Gmail, hai cảnh báo) khi Claude Code đã cài và chưa chắc đã
+        đăng xuất. Đã đăng xuất mà còn cach=api_key, hay co=False (chưa cài, đang cài, chưa cài được) kèm phiên cũ: không email, không cảnh báo."""
+        ca = [claude(dang_nhap='khong', buoc='chua-dang-nhap', cach='api_key', email='nguoi.khac@gmail.com'),
+              claude(co=False, buoc='tim', dang_nhap='co', cach='api_key', email='nguoi.khac@gmail.com'),
+              claude(co=False, buoc='tai', dang_nhap='co', cach='claude.ai', email='nguoi.khac@gmail.com'),
+              claude(co=False, buoc='tai', loi='mat-mang', dang_nhap='co', cach='oauth_token', email='nguoi.khac@gmail.com'),
+              claude(co=False, buoc='khong-ho-tro', dang_nhap='co', cach='api_key', email='nguoi.khac@gmail.com')]
+        for x in ca:
+            c = mien.claude_ban(mien.loc_claude({'claude': x}), True, GMAIL_AN, True)
+            self.assertNotIn('email', c, x)
+            self.assertEqual((c['co_email'], c['gmail_khop'], c['canh_bao']), (False, 'khong-so', []), x)
+            ma = [w['ma'] for w in mien.can_de_y_claude('An', c['tt'], c['da_cap'], c['gmail_khop'], c['canh_bao'])]
+            self.assertFalse([m for m in ma if 'lech-gmail' in m or 'khong-phai-tk' in m], (x, ma))
+        for dn, buoc in (('co', 'san-sang'), ('khong-ro', 'chua-kiem-duoc'), ('co', 'tro-ly-nghi')):   # tài khoản có thể đang dùng: vẫn suy như cũ
+            c = mien.claude_ban(mien.loc_claude({'claude': claude(dang_nhap=dn, buoc=buoc, cach='api_key', email='nguoi.khac@gmail.com')}), True, GMAIL_AN, True)
+            self.assertEqual((c.get('email'), c['canh_bao']), ('nguoi.khac@gmail.com', ['lech-gmail', 'khong-phai-tai-khoan-claude']), (dn, buoc))
+
+    def test_tuoi_loi_ke(self):
+        """Codex lượt 2 mục 1: lời kể còn mới khi mốc sửa trong 30 phút qua; mốc ở xa trong tương lai (đồng hồ máy sai nhiều) không tính là mới,
+        lệch đồng hồ nhỏ (dưới 5 phút) thì vẫn nhận."""
+        now = 1764100000
+        for luc, moi in ((now, True), (now - 1800, True), (now - 1801, False), (now + 60, True), (now + 300, True), (now + 301, False),
+                         (now + 86400, False), (0, False), (None, False)):
+            self.assertIs(mien.loi_ke_con_moi(luc, now), moi, luc)
+
     def test_van_de_khong_doi(self):
         """Ca 55, R6: không thêm mã nào vào mien.VAN_DE cho Claude (bài canh: đạt sẵn trên main)."""
         self.assertEqual(sorted(mien.VAN_DE), VAN_DE_GOC)
@@ -234,8 +260,88 @@ class ClaudeTrenTrang(_NenKho):
         with mc.nen.lock:
             u = next(x for x in mc.nen.snap['staff_base'] if x['name'] == 'An')
             self.assertTrue(u.get('claude_loc'))
-            u['may_nay_luc'] = time.time() - 3600
+            u['claude_luc'] = time.time() - 3600                                     # mốc của lần mở (Codex lượt 2 mục 1)
         self.assertEqual(ban_trong(mc.web.snapshot(0), 'An')['claude']['tt'], 'khong-ro')
+
+    def test_tuoi_claude_theo_moc_cua_lan_mo(self):
+        """Codex lượt 2 mục 1: tuổi Claude tính theo mốc của chính lần mở may-nay.json. Đồng bộ thay tệp giữa lúc đọc và lúc lấy mốc theo
+        đường dẫn (giả bằng getmtime trả mốc cũ) thì lời kể vừa đọc vẫn mới; may_nay_luc (nhịp tim cho mục im lặng) vẫn là mốc theo đường dẫn."""
+        self.ke('An', claude())
+        that, cu = os.path.getmtime, time.time() - 3600
+        with mock.patch.object(hop_thu.os.path, 'getmtime', lambda p: cu if str(p).endswith('may-nay.json') else that(p)):
+            self.quet()
+        s = mc.web.snapshot(0)
+        u = ban_trong(s, 'An')
+        self.assertEqual(u['claude']['tt'], 'da-dang-nhap')
+        self.assertEqual(u['may_nay_luc'], cu)
+        self.assertNotIn('claude_luc', u)
+
+    def test_moc_xa_trong_tuong_lai_khong_tinh_la_moi(self):
+        self.ke('An', claude())
+        p = os.path.join(self.hop['An'], 'may-nay.json')
+        sau = time.time() + 86400
+        os.utime(p, (sau, sau))
+        self.quet()
+        s = mc.web.snapshot(0)
+        self.assertEqual(ban_trong(s, 'An')['claude']['tt'], 'khong-ro')
+        self.assertIsNone(ban_trong(s, 'An')['may_nay'])
+        self.assertIsNone(hop_thu.may_nay(self.hop['An'], time.time()))
+
+    def viet_co(self, n):
+        """may-nay.json hợp lệ có khoá claude, đệm dấu cách cho đúng n byte."""
+        j = json.dumps({'v': 1, 'phien_ban': 68, 'may': 'MAY-AN', 'thay': True, 'van_de': [], 'claude': claude()}, ensure_ascii=False)
+        b = (j + ' ' * (n - len(j.encode('utf-8')))).encode('utf-8')
+        self.assertEqual(len(b), n)
+        with open(os.path.join(self.hop['An'], 'may-nay.json'), 'wb') as f:
+            f.write(b)
+
+    def test_tran_8000_byte(self):
+        """Review v3 NÊN SỬA 2 (a): đúng 8000 byte thì đọc; 8001 byte thì như không có (may_nay, may_nay_claude None, bàn không rõ)."""
+        self.viet_co(8000)
+        self.quet()
+        self.assertEqual(hop_thu.may_nay(self.hop['An'], time.time())['may'], 'MAY-AN')
+        self.assertEqual(ban_trong(mc.web.snapshot(0), 'An')['claude']['tt'], 'da-dang-nhap')
+        self.viet_co(8001)
+        self.quet()
+        self.assertIsNone(hop_thu.may_nay(self.hop['An'], time.time()))
+        self.assertIsNone(hop_thu.may_nay_claude(self.hop['An'], time.time()))
+        self.assertEqual(ban_trong(mc.web.snapshot(0), 'An')['claude']['tt'], 'khong-ro')
+
+    def test_doc_may_nay_mot_lan_co_tran(self):
+        """Review v3 NÊN SỬA 2 (b): một lượt hop_thu.doc mở may-nay.json đúng một lần, và mỗi lần đọc xin tối đa 8001 byte."""
+        import builtins
+        self.viet_co(9000)
+        that, mo, doc = builtins.open, [], []
+
+        class Boc:
+            def __init__(self, f):
+                self.f = f
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return self.f.__exit__(*a)
+
+            def read(self, n=-1):
+                doc.append(n)
+                return self.f.read(n)
+
+            def __getattr__(self, k):
+                return getattr(self.f, k)
+
+        def mo_dem(p, *a, **k):
+            f = that(p, *a, **k)
+            if str(p).endswith('may-nay.json'):
+                mo.append(p)
+                return Boc(f)
+            return f
+        with mock.patch.object(builtins, 'open', mo_dem):
+            h = hop_thu.doc(KHO, 'An', time.time())
+        self.assertEqual(len(mo), 1)
+        self.assertTrue(doc and all(isinstance(n, int) and 0 < n <= 8001 for n in doc), doc)
+        self.assertIsNone(h['may_nay'])
+        self.assertIsNone(h['claude_loc'])
 
     def test_loi_ke_long_sau_khong_lam_dung_luot_quet(self):
         """may-nay.json lồng sâu (dưới trần 8000 byte) của một bàn: bàn đó không rõ, lượt quét các bàn khác vẫn chạy."""
@@ -341,23 +447,39 @@ class ClaudeTrenTrang(_NenKho):
         self.addCleanup(srv.TT_RIENG.clear)
         srv.TT.update(khoa='', luc=0)
         srv.TT_RIENG.clear()
-        loi = []
+        os.makedirs(os.path.dirname(mc.claude_cap.CC_FILE), exist_ok=True)
+        with open(mc.claude_cap.CC_FILE, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ban': {'Binh': 1764100000}}, f)                        # Binh có dấu từ trước
+        self.addCleanup(self.xoa_so)
+        mc.claude_cap.cc_nap()
+        loi, that = [], mc.claude_cap.cc_co
 
-        def hong(_ten):
-            raise RuntimeError('thử')
+        def hong(ten):                                                                # chỉ riêng bàn An lỗi
+            if ten == 'An':
+                raise RuntimeError('thử')
+            return that(ten)
         with mock.patch.object(mc.claude_cap, 'cc_co', hong), mock.patch.object(mc.web, 'logerr', lambda *a, **k: loi.append(1)), \
                 mock.patch.object(mc.ban, 'logerr', lambda *a, **k: loi.append(2)):
             s = mc.web.snapshot(0)
             srv.tt_ghi()
         self.assertEqual(ban_trong(s, 'An')['claude']['tt'], 'khong-ro')
+        self.assertIs(ban_trong(s, 'Binh')['claude']['da_cap'], True)
+        self.assertEqual(ban_trong(s, 'Binh')['claude']['tt'], 'da-dang-nhap')
         self.assertIn(1, loi)
         self.assertIn(2, loi)
-        for ten in ('An', 'Binh'):
+        for ten, dau in (('An', False), ('Binh', True)):
             with open(os.path.join(self.hop[ten], 'ban-nay.json'), encoding='utf-8') as f:
                 bn = json.load(f)
             self.assertEqual(bn['ten'], ten)
-            self.assertNotIn('claude_da_cap', bn)
+            self.assertIs(bn.get('claude_da_cap', False), dau, ten)
         self.assertTrue(os.path.isfile(srv.TT_FILE))
+
+    def xoa_so(self):
+        try:
+            os.remove(mc.claude_cap.CC_FILE)
+        except OSError:
+            pass
+        mc.claude_cap.cc_nap()
 
 
 class KhongRoEmail(_NenKho):
@@ -424,7 +546,14 @@ class KhongRoEmail(_NenKho):
             self.assertNotIn(EMAIL_RIENG, f.read())
         self.assertTrue(tin)
         self.assertNotIn(EMAIL_RIENG, '\n'.join(tin))
-        self.assertNotIn(EMAIL_RIENG, '\n'.join(self.tin_telegram()))
+        self.ke('An', claude(co=False, buoc='tai', loi='mat-mang', dang_nhap='co', email=EMAIL_RIENG), thay=False, may='MAYDAUHIEUB23')
+        _raw, s = lay_state()
+        self.assertTrue([w for w in s['watch'] if w['ma'] == 'claude-loi-cai-An' and w['muc'] == mien.THAP])   # bàn có dòng Claude mức thấp
+        chu = '\n'.join(self.tin_telegram())
+        self.assertIn('MAYDAUHIEUB23', chu)          # dòng mức vừa riêng của ca (Bàn Việc chưa thấy thư mục Chung, máy MAYDAUHIEUB23) có trong tin
+        self.assertNotIn(EMAIL_RIENG, chu)
+        self.assertNotIn('Claude Code', chu)          # dòng Claude mức thấp không ra Telegram
+        self.ke('An', claude(email=EMAIL_RIENG))
         dau_hieu = 'Việc thử dấu hiệu cửa MCP b23k9'                                  # chữ công khai riêng của ca này, đi qua /api/state thật
         p = os.path.join(self.hop['An'], 'viec-moi', '20261126-080000-b23k.md')
         viet(p, '---\ngiao-thuc: 1\nid: 20261126-080000-b23k\ncho: An\ntu: trung-tam\nluc: 2026-11-26T08:00:00\n---\n' + dau_hieu + '.\n')
@@ -563,7 +692,10 @@ class DauDaCap(_NenKho):
         os.makedirs(os.path.dirname(mc.claude_cap.CC_FILE), exist_ok=True)
         sau = '{"v": 1, "ban": ' + '[' * 3000 + ']' * 3000 + '}'                    # lồng sâu: json.load ra RecursionError
         for hong in ('{hỏng', '[1, 2]', '{"v": 1, "ban": ["An"]}', '{"v": 1, "ban": {"An": "x"}}',
-                     '{"ban": {"An": 1764100000}}', '{"v": 2, "ban": {"An": 1764100000}}', '{"v": "1", "ban": {"An": 1764100000}}', sau):
+                     '{"ban": {"An": 1764100000}}', '{"v": 2, "ban": {"An": 1764100000}}', '{"v": "1", "ban": {"An": 1764100000}}', sau,
+                     '{"v": 1, "ban": {"An": NaN}}', '{"v": 1, "ban": {"An": Infinity}}', '{"v": 1, "ban": {"An": -Infinity}}',
+                     '{"v": 1, "ban": {"An": -5}}', '{"v": 1, "ban": {"An": 0}}', '{"v": 1.0, "ban": {"An": 1764100000}}',
+                     '{"v": true, "ban": {"An": 1764100000}}'):   # Codex lượt 2 mục 3: mốc phải là số hữu hạn dương, v là số nguyên 1
             with open(mc.claude_cap.CC_FILE, 'w', encoding='utf-8') as f:
                 f.write(hong)
             loi = []
@@ -602,6 +734,91 @@ class DauDaCap(_NenKho):
         with open(mc.claude_cap.CC_FILE, encoding='utf-8') as f:
             self.assertEqual(list(json.load(f)['ban']), ['An'])
         self.assertIs(self.ban_nay('An')['claude_da_cap'], True)
+
+    def nap_dau_xen(self, nap_dau):
+        """Lượt nạp sổ đầu tiên chạy qua nap_dau() (đường thật: cc_co hay cc_dat); json.load chậm chen một lượt cc_dat('An', True) vào giữa."""
+        import threading
+        import types
+        os.makedirs(os.path.dirname(mc.claude_cap.CC_FILE), exist_ok=True)
+        with open(mc.claude_cap.CC_FILE, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ban': {}}, f)
+        mc.claude_cap.CC.update(ban={}, nap=False)
+        xen = {}
+
+        def load_cham(f):
+            noi_dung = json.load(f)
+            f.close()                                                                 # Windows: tệp còn mở thì lượt ghi xen không thay được tệp
+            if 't' not in xen:
+                xen['t'] = threading.Thread(target=lambda: xen.update(r=mc.claude_cap.cc_dat('An', True)))
+                xen['t'].start()
+                xen['t'].join(0.5)
+            return noi_dung
+        with mock.patch.object(mc.claude_cap, 'json', types.SimpleNamespace(load=load_cham, dump=json.dump)):
+            kq = nap_dau()
+            xen['t'].join(5)
+        self.assertIn('msg', xen.get('r', {}), xen)
+        self.assertTrue(mc.claude_cap.cc_co('An'))
+        with open(mc.claude_cap.CC_FILE, encoding='utf-8') as f:
+            tren_dia = json.load(f)['ban']
+        self.assertIn('An', tren_dia)
+        return kq, tren_dia
+
+    def test_nap_dau_qua_cc_co_xen_ghi(self):
+        """Review v3 NÊN SỬA 1: trên máy chủ thật lượt nạp đầu đi qua cc_co (snapshot, tt_ghi): cũng phải nằm trong khoá."""
+        kq, _d = self.nap_dau_xen(lambda: mc.claude_cap.cc_co('Binh'))
+        self.assertIs(kq, False)
+
+    def test_nap_dau_qua_cc_dat_xen_ghi(self):
+        """Review v3 NÊN SỬA 1: lượt nạp đầu đi qua cc_dat (lệnh từ trang) cũng nằm trong khoá; hai dấu đều còn."""
+        kq, d = self.nap_dau_xen(lambda: mc.claude_cap.cc_dat('Binh', True))
+        self.assertIn('msg', kq, kq)
+        self.assertEqual(set(d), {'An', 'Binh'})
+        self.assertTrue(mc.claude_cap.cc_co('Binh'))
+
+    def test_dau_toi_ban_trong_ba_phut(self):
+        """Codex lượt 2 (bài hạn ba phút): vòng ghi thật tt_loop chạy theo đồng hồ giả; dấu và bỏ dấu tới ban-nay.json của bàn trong ≤ 180 giây."""
+        import types
+
+        class Dung(BaseException):
+            pass
+        gio = [time.time()]
+        p = os.path.join(self.hop['An'], 'ban-nay.json')
+        buoc, ghi = [], {}
+
+        def co_dau():
+            try:
+                with open(p, encoding='utf-8') as f:
+                    return json.load(f).get('claude_da_cap') is True
+            except (OSError, ValueError):
+                return None
+
+        def ngu(giay):
+            gio[0] += giay
+            if not buoc:                                                              # lần ngủ đầu (8 giây trước vòng ghi): chưa làm gì
+                buoc.append('dau')
+                return
+            if len(buoc) == 1:                                                        # sau lượt ghi đầu: đánh dấu
+                self.assertIs(co_dau(), False)
+                self.assertIn('msg', mc.claude_cap.cc_dat('An', True))
+                ghi['cap'] = gio[0]
+                buoc.append('cap')
+            elif buoc[-1] == 'cap' and co_dau():
+                ghi['thay_cap'] = gio[0]
+                self.assertIn('msg', mc.claude_cap.cc_dat('An', False))
+                ghi['bo'] = gio[0]
+                buoc.append('bo')
+            elif buoc[-1] == 'bo' and co_dau() is False:
+                ghi['thay_bo'] = gio[0]
+                raise Dung()
+            if gio[0] - ghi.get('cap', gio[0]) > 600:
+                raise Dung()
+        with mock.patch.object(mc.ban, 'time', types.SimpleNamespace(time=lambda: gio[0], sleep=ngu)):
+            with self.assertRaises(Dung):
+                mc.ban.tt_loop()
+        self.assertIn('thay_cap', ghi, ghi)
+        self.assertIn('thay_bo', ghi, ghi)
+        self.assertLessEqual(ghi['thay_cap'] - ghi['cap'], 180)
+        self.assertLessEqual(ghi['thay_bo'] - ghi['bo'], 180)
 
     def test_loi_doc_tam_thoi(self):
         """Codex 5: lỗi đọc đĩa tạm thời (OSError) chưa tính là đã nạp; claude_cap không ghi đè sổ khi chưa đọc được; đọc lại được thì dấu cũ còn."""
@@ -709,7 +926,10 @@ const ban=(ten,cap)=>({name:ten,tai_khoan:{co:true,ten:ten},gmail:{tt:'chua-co-t
   for(const [b,c] of nut){const btn={dataset:{tkClaude:b,cap:c},disabled:false,closest:()=>({querySelector:()=>({checked:false})})};
     await els['tk-ds'].h.click({target:{closest:s=>s==='button'?btn:null}})}
   kq.goi=goi.slice();
-  ctx.live=false;els['tk-ds'].innerHTML='';ctx.renderTk();kq.mo_phong={html:els['tk-ds'].innerHTML,an:els['tk-hop'].hidden,goi:goi.length};
+  ctx.live=false;ctx.renderTk();                                     /* sang mô phỏng: giữ DOM cũ của lượt trực tiếp, thẻ phải ẩn */
+  for(const [b,c] of nut){const btn={dataset:{tkClaude:b,cap:c},disabled:false,closest:()=>({querySelector:()=>({checked:false})})};
+    await els['tk-ds'].h.click({target:{closest:s=>s==='button'?btn:null}})}   /* bấm lại nút cũ: không được phát lệnh */
+  kq.mo_phong={an:els['tk-hop'].hidden,goi:goi.length};
   console.log(JSON.stringify(kq))})();
 '''
 
@@ -724,7 +944,7 @@ const ban=(ten,cap)=>({name:ten,tai_khoan:{co:true,ten:ten},gmail:{tt:'chua-co-t
         d = json.loads(r.stdout.decode('utf-8').strip().splitlines()[-1])
         self.assertEqual(d['nut'], [['An', '1', 'Đánh dấu đã cấp Claude'], ['Binh', '0', 'Bỏ đánh dấu đã cấp']])
         self.assertEqual(d['goi'], [{'do': 'claude_cap', 'ban': 'An', 'cap': True}, {'do': 'claude_cap', 'ban': 'Binh', 'cap': False}])
-        self.assertEqual(d['mo_phong'], {'html': '', 'an': True, 'goi': 2})
+        self.assertEqual(d['mo_phong'], {'an': True, 'goi': 2})
 
     def test_trang(self):
         with open(os.path.join(HERE, 'src', 'js', 'ke-hoach.js'), encoding='utf-8') as f:
