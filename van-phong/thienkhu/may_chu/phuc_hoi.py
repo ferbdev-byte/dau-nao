@@ -164,20 +164,25 @@ def _ds_tam():
         with ds:
             for e in ds:
                 try:
-                    if not _la_lien_ket(e.path) and hop(d, e.name, e.path) and os.path.getmtime(e.path) < chay:
-                        yield e.path, kieu
+                    khop = not _la_lien_ket(e.path) and hop(d, e.name, e.path) and os.path.getmtime(e.path) < chay
                 except OSError:
-                    continue
+                    khop = False
+                yield (e.path, kieu) if khop else None   # None cho mục không khớp: _don xét hạn ở từng mục duyệt, không chỉ ở mục khớp
 
 
 def _don(ds, het=None):
     """Xoá từng tệp tạm (ds: danh sách hay bộ duyệt); hết hạn (het, theo time.monotonic) thì trả phần còn lại, cả phần chưa liệt kê;
     xong hết thì []."""
-    ds = iter(ds)
+    ds, hoan = iter(ds), []
     for x in ds:
         if het is not None and time.monotonic() > het:
-            return itertools.chain([x], ds)
+            return itertools.chain(hoan, [x], ds)
+        if x is None:
+            continue
         p, kieu = x if isinstance(x, tuple) else (x, 'tam')
+        if het is not None and kieu == 'tam' and _cay_lon(p):   # lúc khởi động: cây lớn dời sang nền (xoá cả cây có thể vượt hạn)
+            hoan.append(x)
+            continue
         try:
             if kieu == 'cu':                 # tên tạm cũ trong Nhat-ky: chỉ xoá tệp thường, xét lại lúc xoá (phần nền chạy sau lúc liệt kê)
                 if not os.path.isfile(p) or _la_lien_ket(p):
@@ -191,7 +196,21 @@ def _don(ds, het=None):
             with _khoa_kq:
                 KQ['loi'] += 1
             _ghi_log('không xoá được tệp tạm %s: %s' % (os.path.basename(p), e))
-    return []
+    return hoan
+
+
+CAY_LON = 200
+
+
+def _cay_lon(p):
+    """Thư mục tạm có trên CAY_LON mục ở tầng đầu (đếm có giới hạn)."""
+    if not os.path.isdir(p) or _la_lien_ket(p):
+        return False
+    try:
+        with os.scandir(p) as it:
+            return sum(1 for _ in itertools.islice(it, CAY_LON + 1)) > CAY_LON
+    except OSError:
+        return False
 
 
 def _don_nen(con):
