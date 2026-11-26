@@ -487,6 +487,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
             kq = json.load(f)
         self.assertEqual((kq['dang'], kq['tam_don']), (False, 3))
 
+    @kieu_windows()
     def test_khong_thay_duoc_so_hong_thi_khong_bao_nguyen_ven(self):
         """Codex gói 1 mục 7 (T018): lúc khởi động, sổ hỏng có .bak mà bản chính chỉ đọc (không thay được): tên sổ vào chua_lay_lai, mục Cần
         để ý mức cao, câu báo không viết "Dữ liệu nguyên vẹn, không phải sửa gì"."""

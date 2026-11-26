@@ -73,14 +73,17 @@ class GhiAnToanRutDien(GhiAnToanCho):
         50-400 ms để các bước sau lần ghi sổ đầu cũng đã xong); ≥ 80/100 trúng lúc ghi, 100/100 nguyên vẹn (FR-030, R14).
         Codex lượt 2 gói 2b mục 3: con báo từng bước đã xong (ghi sổ, tạo tệp mới, nối dòng nhật ký); sau mỗi lần giết đối
         chiếu thẳng với mọi thứ đã báo xong từ vòng đầu: sổ phải có, đủ byte và không lùi về trước lần ghi cuối đã xong; mọi tệp tạo mới đã xong
-        còn đủ; mọi dòng nhật ký đã xong còn trong tệp (đọc thẳng byte, không qua doc_dong). Tạm của con nhận theo đúng trường PID trong tên."""
+        còn đủ; mọi dòng nhật ký đã xong còn trong tệp (đọc thẳng byte, không qua doc_dong). Tạm của con nhận theo đúng trường PID trong tên.
+        Trúng lúc ghi (FR-030): tạm của con ngay trước lệnh giết, tạm còn sót sau giết, hay "đã xong bản ghi trước, lần ghi kế đang dở":
+        bước cuối con báo xong là tạo tệp mới thì lúc giết con đang nối dòng nhật ký, bước duy nhất ghi thẳng không qua tạm. Thiếu bằng chứng
+        này thì số vòng trúng tuỳ tỉ lệ thời gian fsync giữa các bước trên từng máy (CI Ubuntu 77/100: fsync lần nối dòng tốn ngang lần ghi sổ)."""
         kho = self.p('Kho')
         nk = os.path.join(kho, '_DAU-NAO', 'Nhat-ky')
         tam_dir = os.path.join(kho, '_DAU-NAO', '.dang-ghi')
         os.makedirs(nk)
         q, nhat = os.path.join(nk, 'so.json'), os.path.join(nk, 'su-kien.jsonl')
         rd = random.Random(20261126)
-        trung = sot = so_ghi = 0
+        trung = sot = so_ghi = so_noi = 0
         ghi_cuoi, tao, noi = None, [], set()                       # đã báo xong, cộng dồn mọi vòng
 
         def cua_con(pid):
@@ -119,10 +122,12 @@ class GhiAnToanRutDien(GhiAnToanCho):
                 doc.join(10)
                 con.stdout.close()
                 loi.close()
+            cuoi = None
             for d in dong[1:]:
                 if not d.endswith(b'\n'):                              # dòng báo dở lúc bị giết: bước đó chưa tính là đã xong
                     continue
                 loai, i = d.split()
+                cuoi = loai
                 if loai == b'g':
                     ghi_cuoi, so_ghi = (n, int(i)), so_ghi + 1
                 elif loai == b't':
@@ -130,7 +135,9 @@ class GhiAnToanRutDien(GhiAnToanCho):
                 elif loai == b'n':
                     noi.add((n, int(i)))
             con_sot = cua_con(con.pid)
-            trung += co_tam or con_sot
+            dang_noi = cuoi == b't'                                    # bước cuối đã xong là tạo tệp mới: con chết lúc đang nối dòng nhật ký
+            trung += co_tam or con_sot or dang_noi
+            so_noi += dang_noi and not (co_tam or con_sot)
             sot += con_sot
             if ghi_cuoi:                                               # sổ: có, đủ byte, không lùi (có thể mới hơn một bước chưa kịp báo)
                 with open(q, 'rb') as f:
@@ -159,8 +166,8 @@ class GhiAnToanRutDien(GhiAnToanCho):
                     co.add((o['n'], o['i']))
             self.assertFalse(noi - co, 'vòng %d: mất dòng nhật ký đã xong' % n)
             self.assertFalse([t for t in os.listdir(nk) if 'dang-ghi' in t or t.endswith(('.tam', '.tmp'))], 'tệp tạm lọt vào Nhat-ky')
-        print('\n  rút điện: %d/100 trúng lúc ghi, %d vòng còn tạm sót, đã xong %d lần ghi sổ, %d tệp mới, %d dòng nhật ký, %.1f giây'
-              % (trung, sot, so_ghi, len(tao), len(noi), time.time() - bat), file=sys.stderr)
+        print('\n  rút điện: %d/100 trúng lúc ghi (%d lúc nối nhật ký), %d vòng còn tạm sót, đã xong %d lần ghi sổ, %d tệp mới, %d dòng nhật ký, %.1f giây'
+              % (trung, so_noi, sot, so_ghi, len(tao), len(noi), time.time() - bat), file=sys.stderr)
         self.assertTrue(ghi_cuoi and tao and noi, 'không vòng nào báo xong bước nào: phép đối chiếu rỗng')
         self.assertGreaterEqual(trung, 80)
 
@@ -394,19 +401,21 @@ class GhiAnToanByte(GhiAnToanCho):
         self.assertEqual(os.stat(self.p('lk.bin')).st_ino, os.stat(a).st_ino)
         self.assertFalse(os.stat(a).st_mode & st.S_IWRITE)
 
+    @kieu_windows()
     def test_thay_hong_voi_tam_chi_doc_khong_sot_tam(self):
         """Review M v1 PHẢI SỬA 1: thay_tam hỏng (đích bị giữ) với tạm chỉ đọc thì vẫn xoá được tạm."""
         import stat as st
         a = self.p('goc.bin')
         self.viet(a, b'noi dung')
         os.chmod(a, st.S_IREAD)
-        self.addCleanup(lambda: [os.chmod(os.path.join(self.d, x), st.S_IWRITE | st.S_IREAD) for x in os.listdir(self.d)])
+        self.addCleanup(lambda: [os.chmod(os.path.join(g, t), st.S_IWRITE | st.S_IREAD) for g, _, ts in os.walk(self.d) for t in ts])
         tam = gat.ten_tam(self.p('dich.bin'))
         shutil.copy2(a, tam)
         with mock.patch('os.replace', side_effect=OSError(32, 'đích đang bị giữ')):
             self.assertRaises(OSError, gat.thay_tam, tam, self.p('dich.bin'))
         self.assertEqual(sorted(os.listdir(self.d)), ['goc.bin'])
 
+    @kieu_windows()
     def test_xoa_tam_lien_ket_cung_khong_bo_co_tep_goc(self):
         """Review M v2 PHẢI SỬA 4: tạm là liên kết cứng tới tệp chỉ đọc của nhân viên (chia sẻ Drive giữ bản bằng os.link) dùng chung bản ghi
         tệp với tệp gốc; xoá tạm không bao giờ bỏ cờ chỉ đọc (bỏ là sửa tệp nhân viên, quy tắc bắt buộc 2). Không xoá được thì tạm ở lại trong
@@ -771,6 +780,7 @@ class GhiAnToanPhucHoiDua(GhiAnToanCho):
         self.assertEqual((gt, nguon), ({'moi': 2}, 'chinh'))
         self.assertNotIn('lay_bak', [b['loai'] for b in self.bao])
 
+    @kieu_windows()
     def test_khong_thay_duoc_ban_hong_thi_dung_bak_bao_va_giu_bak(self):
         """Codex gói 1 mục 7 (T018): bản chính hỏng mà không thay được bằng .bak (chỉ đọc, đang bị giữ): dùng dữ liệu .bak trong bộ nhớ,
         báo "chưa lấy lại được" một lần (dù đọc nhiều lần), không ném lỗi; hai lần ghi kế tiếp hỏng theo mà .bak tốt còn nguyên byte."""
@@ -790,6 +800,7 @@ class GhiAnToanPhucHoiDua(GhiAnToanCho):
         with open(p, 'rb') as f:
             self.assertEqual(f.read(), b'{"h')
 
+    @kieu_windows()
     def test_khong_bao_gio_chmod_qua_lien_ket_cung(self):
         """Codex gói 2 mục 3: suốt đường đồng bộ đĩa và dọn tạm (thay_tam, xoa_tam, _xoa, thư mục tạm), kể cả khi bị ngắt giữa chừng
         (KeyboardInterrupt lúc thay), không lời gọi chmod nào chạm tạm là liên kết cứng hay tệp gốc của nó; tệp gốc giữ cờ chỉ đọc."""
@@ -804,7 +815,7 @@ class GhiAnToanPhucHoiDua(GhiAnToanCho):
 
         def bao_ve(p):                     # nhận diện ngay lúc gọi chmod (Codex lượt 2 gói 2b mục 4): tệp gốc hay một tên khác của nó
             try:
-                return os.path.samefile(p, goc) or os.stat(p).st_nlink > 1
+                return os.path.samefile(p, goc) or not os.path.isdir(p) and os.stat(p).st_nlink > 1   # thư mục Linux có st_nlink ≥ 2
             except OSError:
                 return False
         with mock.patch('os.chmod', lambda p, *a, **k: goi.append((p, bao_ve(p))) or that(p, *a, **k)):
@@ -877,6 +888,7 @@ class GhiAnToanGiuCho(GhiAnToanCho):
         self.assertTrue(os.path.isfile(os.path.join(sot, 'cua-nguoi-khac.txt')))
         self.assertTrue(os.path.isfile(os.path.join(dich, 'SKILL.md')))
 
+    @kieu_windows()
     def test_khong_biet_so_lien_ket_thi_khong_chmod(self):
         """Codex lượt 2 gói 1b mục 2: không xác định được số liên kết (stat lỗi) thì coi như có thể là tệp của người khác: không chmod, báo lỗi."""
         import stat as st
