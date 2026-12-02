@@ -199,7 +199,8 @@ Việc được giao:
 """
 
 
-def tim_claude(chi_dinh=None):
+def ung_vien_claude(chi_dinh=None):
+    """Mọi đường có thể có Claude Code, theo thứ tự ưu tiên của tim_claude (lo_claude duyệt hết danh sách này)."""
     nha, e = os.path.expanduser('~'), os.environ.get
     ung_vien = [chi_dinh, e('TRAM_CLAUDE'), shutil.which('claude'),
                 os.path.join(nha, '.local', 'bin', 'claude.exe'), os.path.join(nha, '.local', 'bin', 'claude')]
@@ -209,10 +210,11 @@ def tim_claude(chi_dinh=None):
     if e('APPDATA'):
         ung_vien += [os.path.join(e('APPDATA'), 'npm', 'claude.cmd')]
     ung_vien += [os.path.join(nha, '.claude', 'local', 'claude.exe'), os.path.join(nha, '.claude', 'local', 'claude.cmd'), os.path.join(nha, '.claude', 'local', 'claude')]
-    for p in ung_vien:
-        if p and os.path.exists(p):
-            return p
-    return None
+    return ung_vien
+
+
+def tim_claude(chi_dinh=None):
+    return next((p for p in ung_vien_claude(chi_dinh) if p and os.path.exists(p)), None)
 
 
 def quy_tac(thu_muc):
