@@ -467,8 +467,10 @@ class TrinhDuyet:
                         raise OSError('trình duyệt không có trang')
                     time.sleep(0.05)
             self.ws = _Ws(trang['webSocketDebuggerUrl'])
+            self.state_cho, self.state_xong = set(), 0         # lời hỏi /api/state đang chờ, số lời đã về (sau lần tải gần nhất)
             self.gui('Page.enable')
             self.gui('Runtime.enable')
+            self.gui('Network.enable')
             self.gui('Emulation.setDeviceMetricsOverride', width=w, height=h, deviceScaleFactor=ty, mobile=False)
         except Exception:
             self.dong()
@@ -481,18 +483,39 @@ class TrinhDuyet:
         self.ws.gui(json.dumps({'id': n, 'method': phuong, 'params': tham}))
         while kq is None or not thay:
             m = json.loads(self.ws.nhan())
-            if m.get('method') == 'Runtime.exceptionThrown':
-                d = m['params']['exceptionDetails']
-                self.loi.append((d.get('exception') or {}).get('description') or d.get('text', ''))
-            elif m.get('method') == 'Runtime.consoleAPICalled' and m['params'].get('type') == 'error':
-                self.loi.append(' '.join(str(a.get('value', a.get('description', ''))) for a in m['params'].get('args', [])))
-            elif cho and m.get('method') == cho:
+            self._su_kien(m)
+            if cho and m.get('method') == cho:
                 thay = True
             elif m.get('id') == n:
                 if 'error' in m:
                     raise AssertionError('DevTools %s: %s' % (phuong, m['error']))
                 kq = m.get('result', {})
         return kq
+
+    def _su_kien(self, m):
+        p, ph = m.get('method'), m.get('params') or {}
+        if p == 'Runtime.exceptionThrown':
+            d = ph['exceptionDetails']
+            self.loi.append((d.get('exception') or {}).get('description') or d.get('text', ''))
+        elif p == 'Runtime.consoleAPICalled' and ph.get('type') == 'error':
+            self.loi.append(' '.join(str(a.get('value', a.get('description', ''))) for a in ph.get('args', [])))
+        elif p == 'Network.requestWillBeSent' and urllib.parse.urlsplit(ph['request']['url']).path == '/api/state':
+            self.state_cho.add(ph['requestId'])
+        elif p in ('Network.loadingFinished', 'Network.loadingFailed') and ph.get('requestId') in self.state_cho:
+            self.state_cho.discard(ph['requestId'])
+            self.state_xong += 1
+
+    def cho_ve(self, han=15, cho_hoi=0.7):
+        """Sau một lần tải: chờ mọi lời hỏi /api/state đã gửi trả lời xong (trang chưa hỏi thì chờ tối đa cho_hoi giây xem nó có hỏi không),
+        rồi hai khung vẽ, để ca không đọc chữ có sẵn trong HTML trước khi trang vẽ dữ liệu thật (review B24-1b PHẢI SỬA 1)."""
+        import select
+        het, hoi = time.time() + han, time.time() + cho_hoi
+        while self.state_cho or (not self.state_xong and time.time() < hoi):
+            if time.time() > het:
+                raise AssertionError('trang chưa nhận xong /api/state sau %d giây' % han)
+            if self.ws.du or select.select([self.ws.s], [], [], 0.05)[0]:
+                self._su_kien(json.loads(self.ws.nhan()))
+        self.tinh("new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(r,0)})})})")
 
     def tinh(self, js):
         r = self.gui('Runtime.evaluate', expression=js, awaitPromise=True, returnByValue=True)
@@ -502,10 +525,14 @@ class TrinhDuyet:
         return r.get('result', {}).get('value')
 
     def den(self, url):
+        self.state_cho, self.state_xong = set(), 0
         self.gui('Page.navigate', cho='Page.loadEventFired', url=url)
+        self.cho_ve()
 
     def tai_lai(self):
+        self.state_cho, self.state_xong = set(), 0
         self.gui('Page.reload', cho='Page.loadEventFired')
+        self.cho_ve()
 
     def phim(self, ten):
         ma = self.PHIM[ten]
