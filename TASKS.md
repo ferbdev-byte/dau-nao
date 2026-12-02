@@ -4,6 +4,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Đang chờ chủ (máy không làm thay được)
 
+- [ ] Duyệt trong Bàn Việc (B35), sau khi PR gộp và Bàn Việc 75 phát hành: thêm `"nguoi_duyet": ["<tên bàn duyệt>"]` vào `_DAU-NAO\cau-hinh.json` (có thể thêm `"chong_pha_nguong": 30`), khởi động lại máy chủ. Bàn đó thấy mục **Duyệt tài liệu** trong menu Thêm; thử Duyệt và Trả lại một tệp ở 2_ChoDuyet của bàn khác, xem bàn gửi thấy kết quả cạnh tệp, và xem sổ "Ai lấy tài liệu nào" ở trang Kho tài liệu (CHƯA XÁC MINH trên máy thật). Xác nhận hai quyết định mặc định: không ai tự duyệt tài liệu của mình; bàn duyệt cũng xem được sổ lấy tài liệu. Chuyển tệp đã duyệt sang `02_BaoCao_DaDuyet` là việc Apps Script riêng (đề xuất trong SO-BUOC). — Ai: chủ
 - [ ] Link tải Bàn Việc (B32), sau khi bản này lên máy host: thẻ **Sức khỏe hệ thống** có dòng "Máy mới cài Bàn Việc: link tải bản N" (chưa có thì xem dòng báo "Chưa đưa được tệp cài Bàn Việc lên link tải" ở nhật ký). Mở link trên một máy KHÔNG đăng nhập Google để chắc ai có link đều tải được, rồi gửi link cho nhân viên mới (`docs/TAI-VA-CAI-BAN-VIEC.md`). Tệp nằm trên Drive của tài khoản đã nối ở toà Cloud (remote `saoluu`): muốn dùng tài khoản khác thì báo để làm lần nối riêng (khoá `remote_tai_ban_viec`). — Ai: chủ
 - [ ] Sao lưu lên Google Drive, trước khi gộp bản sửa (`docs/HUONG-DAN-SAO-LUU.md`, mục Chuẩn bị): tạo tài khoản Google riêng cho sao lưu (xác minh hai bước, in mã dự phòng); tạo ứng dụng Google riêng (Desktop app, Publish app), tải JSON ngay lúc tạo, lưu thành `%APPDATA%\TrungTam\google-oauth.json` và cất một bản trong trình quản lý mật khẩu; chuẩn bị chỗ cất khoá (trình quản lý mật khẩu và giấy cất két). — Ai: chủ
 - [ ] Sau khi bản sửa lên máy: toà Cloud thấy ứng dụng riêng → **Đăng nhập Google Drive** → cmd thường: `python cong-cu\khoa-sao-luu.py tao`, chép khoá hai chỗ → **Sao lưu ngay** → **Thử khôi phục** (phải ra "đạt"; ra "chưa xác minh" hay "không đạt" thì làm theo `docs/SO-TAY-SU-CO.md`, mục Sao lưu báo hỏng, quá hạn hay thử khôi phục không đạt) → `khoa-sao-luu.py kiem` từ một máy khác với khoá gõ từ giấy → **Bật sao lưu tự động**. — Ai: chủ
@@ -56,7 +57,8 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 - [x] B24-1a: cờ trong tiến trình và khung bài (bản 69, chưa đổi gì người dùng thấy). — Ai: Claude
 - [x] B24-1b: ngôn ngữ thiết kế, khung trang, 3D, phép đo trên `main` (chưa gộp, chờ duyệt). — Ai: Claude
-- [ ] B24-2 đến B24-6: các nhóm màn (vào máy, việc hằng ngày, máy này và trợ lý, bàn riêng, ngoài trang). — Ai: Claude
+- [x] B24-2: bốn màn vào máy (khoá, mật khẩu lần đầu, cập nhật, Chuẩn bị máy; bản 76, chưa gộp, chờ duyệt; kê bốn dòng B35: W-345 ở đây, W-346 màn Duyệt tài liệu M35 sang B24-5, W-347 sang B24-3, W-348 sang B24-4). — Ai: Claude
+- [ ] B24-3 đến B24-6: các nhóm màn (việc hằng ngày, máy này và trợ lý, bàn riêng, ngoài trang). — Ai: Claude
 - [ ] B24-7: bật giao diện mới, gỡ giao diện cũ và cờ; phát hành thử 24 giờ ở bàn Cuong qua B26. — Ai: Claude, chủ duyệt
 
 ### Nâng cấu trúc dự án (17/11/2026, năm đợt, mỗi đợt một PR, không đổi hành vi)

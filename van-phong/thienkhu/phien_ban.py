@@ -11,7 +11,7 @@ Chỉ ghi vào Luu-tru\\_Drive-ban: không sửa, không xoá file nào trong Lu
 đè; cùng nội dung thì dùng lại. Bản sửa rồi sửa tiếp giữa hai lượt kéo thì lượt kéo không thấy nên không có: độ mịn là nhịp kéo.
 
 Sổ: Luu-tru\\_Drive-ban\\so.json
-  {"v": 1, "tep": {"<File ID>": {"mat": 0 hay lúc lượt liệt kê không còn thấy file, "kt": [cỡ, giờ sửa, đường dẫn trong kho] lúc băm gần nhất,
+  {"v": 1, "tep": {"<File ID>": {"mat": 0 hay lúc lượt liệt kê không còn thấy file, "vang": lúc không còn thấy mà chưa ghi là mất (mất nhiều bất thường; chống phá đếm), "kt": [cỡ, giờ sửa, đường dẫn trong kho] lúc băm gần nhất,
    "ban": [{"n": 1, "sha": SHA-256 của file, "sha_chu": SHA-256 của chữ bên trong ("" khi không có chữ), "luc": giờ sửa trên Drive,
             "thay": lúc máy chủ thấy, "tep": bản chép (đường dẫn trong kho), "ten": tên file lúc đó,
             "o": [{"tu": lúc thấy ở chỗ này, "drive": "<thư mục ở kho>/<đường dẫn trên Drive>", "kho": đường dẫn trong kho, "tt": trạng thái}]}]}}}
@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import threading
+import time
 import zipfile
 
 from . import drive_nhac, ghi_an_toan as gat, tai_lieu
@@ -123,7 +124,16 @@ def _chep(kho, p, sha):
     return os.path.relpath(den, kho)
 
 
-def ghi(kho, ds, now, dich=None, ep=False):
+TOI_DA_CO = 200 * 2 ** 20      # B35: tệp lớn hơn thì lượt kéo không băm, không chép: vào hàng chờ, vòng nền làm dần từng tệp
+TOI_DA_MOI = 2000              # B35: số tệp mới một nhóm (<thư mục ở kho>/<bàn>) vào sổ trong một ngày; quá thì vào hàng chờ
+LO_HANG = 200                  # mỗi lượt hàng chờ làm tối đa chừng này tệp thường, hay một tệp lớn
+
+
+def _nhom(dr):
+    return '/'.join(str(dr).split('/')[:2])
+
+
+def ghi(kho, ds, now, dich=None, ep=False, bo=()):
     """Ghi một lượt thấy. ds: {File ID: (đường dẫn trong kho hay None khi file chưa về, "<thư mục ở kho>/<đường dẫn trên Drive>")}.
     dich: ds là trọn danh sách của thư mục đã chọn này ("<thư mục ở kho>", hay "<thư mục ở kho>/<bàn>" với thư mục bàn kéo theo mã), nên File ID nào
     lần trước ở đó mà nay không có thì ghi là mất (không xoá gì); trừ khi Drive
@@ -140,23 +150,41 @@ def ghi(kho, ds, now, dich=None, ep=False):
             except OSError:
                 pass
         moi = doi = 0
+        doi_hang = False
+        hang = so.setdefault('hang', {})
+        ngay = time.strftime('%Y-%m-%d', time.localtime(now))
+        dm = so.get('dem_moi') if isinstance(so.get('dem_moi'), dict) and ngay in so['dem_moi'] else {ngay: {}}
+        so['dem_moi'] = dm
         for ma, (rel, dr) in ds.items():
             if not _MA.match(str(ma)):
                 continue
             t = so['tep'].setdefault(ma, {'mat': 0, 'kt': None, 'ban': []})
             if t.get('mat'):
                 t['mat'], doi = 0, doi + 1
+            if t.pop('vang', None):
+                doi_hang = True
             if not rel:
                 continue
             p = os.path.join(kho, rel)
             try:
                 st = os.stat(p)
             except OSError:
+                if bo and hang.pop(ma, None):        # tệp trong hàng chờ không còn trong kho: bỏ khỏi hàng (lượt kéo sau thấy lại thì xếp lại)
+                    doi_hang = True
                 continue
             kt = [st.st_size, round(st.st_mtime, 3), os.path.normcase(rel)]
             tt, cuoi = trang_thai(dr), (t['ban'][-1] if t['ban'] else None)
             cho = {'tu': int(now), 'drive': dr, 'kho': rel, 'tt': tt}
             if cuoi is None or t.get('kt') != kt:
+                # lượt kéo: tệp quá lớn hay quá nhiều tệp mới trong ngày thì xếp hàng, không làm nghẽn lượt; bo: lý do vòng hàng chờ đang làm
+                ly = ('lon' if st.st_size > TOI_DA_CO and 'lon' not in bo else
+                      'nhieu' if cuoi is None and dm[ngay].get(_nhom(dr), 0) >= TOI_DA_MOI and 'nhieu' not in bo else '')
+                if ly:
+                    if (hang.get(ma) or [None, None, 0, ''])[:2] != [rel, dr] or hang[ma][3] != ly:
+                        hang[ma], doi_hang = [rel, dr, int(now), ly], True
+                    continue
+                if hang.pop(ma, None):
+                    doi_hang = True
                 sha = sha256(p)
                 if cuoi is None or sha != cuoi['sha']:
                     tep = _chep(kho, p, sha)
@@ -164,6 +192,8 @@ def ghi(kho, ds, now, dich=None, ep=False):
                         t['ban'].append({'n': len(t['ban']) + 1, 'sha': sha, 'sha_chu': sha_chu(p), 'luc': st.st_mtime, 'thay': int(now), 'tep': tep,
                                          'ten': os.path.basename(rel), 'o': [cho]})
                         t['kt'], moi = kt, moi + 1
+                        if cuoi is None:
+                            dm[ngay][_nhom(dr)] = dm[ngay].get(_nhom(dr), 0) + 1
                     continue
                 t['kt'] = kt
             o = cuoi['o'][-1]
@@ -177,9 +207,33 @@ def ghi(kho, ds, now, dich=None, ep=False):
             if ep or not nhieu:              # Drive trả về rỗng hay mất nhiều bất thường: chưa ghi là mất, như phòng Tài Liệu Drive chưa rút file nào
                 for t in vang:
                     t['mat'], doi = int(now), doi + 1
-        if moi or doi or not os.path.isfile(p_so):
+                    t.pop('vang', None)
+            else:                            # vẫn đánh dấu lúc vắng (một lần) để chống phá đếm đợt xoá hàng loạt
+                for t in vang:
+                    if not t.get('vang'):
+                        t['vang'], doi_hang = int(now), True
+        if moi or doi or doi_hang or not os.path.isfile(p_so):
             _ghi_so(kho, so)
         return moi, doi
+
+
+def ghi_hang(kho, now):
+    """Làm một phần hàng chờ (B35): một tệp lớn, hay tối đa LO_HANG tệp xếp vì quá nhiều tệp mới trong ngày.
+    Gọi từ vòng nền, không từ lượt kéo. Trả về số tệp đã làm."""
+    with _khoa:
+        hang = dict(doc(kho).get('hang') or {})
+    lon = [(m, x) for m, x in sorted(hang.items(), key=lambda kv: kv[1][2]) if x[3] == 'lon'][:1]
+    ds = lon or [(m, x) for m, x in sorted(hang.items(), key=lambda kv: kv[1][2]) if x[3] == 'nhieu'][:LO_HANG]
+    if not ds:
+        return 0
+    ghi(kho, {m: (x[0], x[1]) for m, x in ds}, now, bo=('lon', 'nhieu') if lon else ('nhieu',))   # tệp xếp vì nhiều mà lớn thì về hàng 'lon'
+    return len(ds)
+
+
+def so_hang(so):
+    """{'lon': số tệp lớn đang chờ, 'nhieu': số tệp chờ vì quá nhiều trong ngày}."""
+    h = so.get('hang') or {}
+    return {'lon': sum(1 for x in h.values() if x[3] == 'lon'), 'nhieu': sum(1 for x in h.values() if x[3] == 'nhieu')}
 
 
 def theo_kho(so):
@@ -200,6 +254,47 @@ def moi_cho(so):
         for v in t.get('ban') or []:
             ra += [(o['tu'], os.path.normcase(o['kho']), ma) for o in v['o']]
     return {k: ma for _tu, k, ma in sorted(ra)}
+
+
+# ---------- B35: quyết định duyệt ghi ở đúng bản trong sổ (Host không ghi Drive) ----------
+# Mỗi bản có thể có "duyet": [{"q": "duyet"|"tra", "ai": bàn duyệt, "luc", "sha", "ly": lý do, "phieu": mã phiếu}]; quyết định cuối là quyết định đang giữ.
+
+def ket_qua(t):
+    """Quyết định cuối của bản mới nhất một tệp (kèm 'n' là số bản), hay None khi bản mới nhất chưa ai xét."""
+    b = (t or {}).get('ban') or []
+    d = (b[-1].get('duyet') or []) if b else []
+    return dict(d[-1], n=b[-1]['n']) if d else None
+
+
+def hieu_luc(t):
+    """Bản hiệu lực: bản mới nhất có quyết định cuối là duyệt; None khi chưa bản nào được duyệt."""
+    for v in reversed((t or {}).get('ban') or []):
+        d = v.get('duyet') or []
+        if d and d[-1].get('q') == 'duyet':
+            return v
+    return None
+
+
+def da_dung_phieu(so, phieu):
+    return any(x.get('phieu') == phieu for t in so['tep'].values() for v in t.get('ban') or [] for x in v.get('duyet') or [])
+
+
+def ghi_duyet(kho, ma, sha, q, ai, luc, ly, phieu):
+    """Ghi một quyết định vào bản mới nhất của tệp ma. Chỉ ghi khi sha đúng là mã băm bản mới nhất và mã phiếu chưa dùng.
+    Trả về '' khi ghi xong, hay câu lý do không ghi cho người duyệt."""
+    with _khoa:
+        so = doc(kho)
+        t = so['tep'].get(ma)
+        if not t or not t.get('ban'):
+            return 'Máy chủ không có tệp này trong sổ phiên bản.'
+        if da_dung_phieu(so, phieu):
+            return 'Phiếu này máy chủ đã xét rồi.'
+        cuoi = t['ban'][-1]
+        if cuoi['sha'] != sha:
+            return 'Tệp đã có bản mới sau lúc bạn xem. Xem lại bản mới rồi duyệt.'
+        cuoi.setdefault('duyet', []).append({'q': q, 'ai': ai, 'luc': int(luc), 'sha': sha, 'ly': ly, 'phieu': phieu})
+        _ghi_so(kho, so)
+        return ''
 
 
 def ban_dung(kho, v):

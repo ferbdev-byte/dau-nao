@@ -475,7 +475,7 @@ if hasattr(K, 'dang_ky_ca'):
             ('W-010', test_W_010_W_203_W_204_hoi_lai, 'du-man', K.CHE_DO), ('W-203..W-204', test_W_010_W_203_W_204_hoi_lai, 'du-man', K.CHE_DO),
             ('W-036', test_W_036_W_228_khong_ro_van_con_file, 'du-man', K.CHE_DO), ('W-228', test_W_036_W_228_khong_ro_van_con_file, 'du-man', K.CHE_DO),
             ('W-328..W-330', test_W_328_W_330_chu_trang_may_chu_va_chuong, 'du-man', K.CHE_DO)):
-        K.dang_ky_ca(_ma, _ham, _bo, _cd)
+        K.dang_ky_ca(_ma, K.mot_lan(_ham), _bo, _cd)
 
 DONG = {'M01', 'M22', 'M23', 'M26'}
 KHONG_PHAI_CUA_PR = {'W-024', 'W-029', 'W-030', 'W-031', 'W-032', 'W-033', 'W-034', 'W-035', 'W-192'}   # bảng tên người dùng: T050 (analyze-2 A2)

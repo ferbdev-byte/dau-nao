@@ -142,6 +142,76 @@ dialog.hop::backdrop{background:rgba(0,0,0,.45)}
 dialog.hop h2{font-size:var(--co-h2);font-weight:600;margin-bottom:var(--k2)}
 dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:var(--k4);flex-wrap:wrap}
 
+/* màn khoá M02, đặt mật khẩu lần đầu M03: phủ cả trang, thẻ bên trái, tủ to bên phải (≤ 560x480, design-decision mục 6) */
+:root[data-khoa] .khung{display:none}
+.man-khoa{min-height:100vh;display:grid;grid-template-columns:minmax(0,420px) minmax(0,560px);justify-content:center;align-items:center;gap:var(--k12);padding:var(--k6)}
+.khoa-the{background:var(--mat);border-radius:var(--bo-lon);box-shadow:var(--bong-2);border:1px solid transparent;padding:var(--k8) var(--k8) var(--k6);display:grid;gap:var(--k2)}
+.khoa-the .hieu{padding:0;min-height:0;margin-bottom:var(--k2)}
+.khoa-the h1{font-size:var(--co-h1);font-weight:600;line-height:1.3;outline:none;overflow-wrap:anywhere}
+.khoa-dan{margin:var(--k2) 0}
+.khoa-f{display:grid;gap:var(--k2)}
+.khoa-f label{font-size:var(--co-nho);font-weight:600;color:var(--chu-2);margin-top:var(--k1)}
+.o{width:100%;min-height:var(--cao-o);padding:0 var(--k3);border:1px solid var(--vien-o);border-radius:var(--bo);background:var(--mat);font-size:var(--co)}
+.o:focus-visible{outline:2px solid var(--chinh-vong);outline-offset:0;border-color:var(--chinh-vong)}
+.o-mk{position:relative;display:block}
+.o-mk .o{padding-right:52px}
+.mat{position:absolute;right:2px;top:2px;bottom:2px;width:44px;display:grid;place-items:center;border:0;border-radius:var(--bo-nho);background:transparent;color:var(--chu-2)}
+.mat[aria-pressed="true"]{color:var(--lien-ket)}
+@media (hover:hover){.mat:hover{background:var(--mat-3);color:var(--chu)}}
+.khoa-f .nut{margin-top:var(--k3)}
+.man-khoa .loi,.cap-nhat .loi{color:var(--loi);background:var(--loi-nen);border-radius:var(--bo);padding:var(--k2) var(--k3)}
+.o3d.o3d-khoa{height:min(480px,calc(100vh - 96px));max-width:560px;width:100%}
+@media (max-width:1000px){.man-khoa{grid-template-columns:minmax(0,440px)}.o3d.o3d-khoa{display:none}}
+
+/* màn cập nhật M04: phủ trang, một nút; danh sách "bản mới có" tự cuộn để nút và dòng chờ luôn thấy */
+.cap-nhat{position:fixed;inset:0;z-index:var(--z-hop);background:rgba(0,0,0,.45);display:grid;place-items:center;padding:var(--k6)}
+.cn-the{background:var(--mat);border-radius:var(--bo-lon);box-shadow:var(--bong-2);border:1px solid transparent;padding:var(--k6);width:min(480px,100%);
+  max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:var(--k3);min-height:0}
+.cn-the h2{font-size:var(--co-h2);font-weight:600;line-height:1.35}
+.cn-gi{flex:0 1 auto;min-height:48px;overflow:auto;overscroll-behavior:contain;list-style:disc;padding:var(--k2) var(--k3) var(--k2) var(--k8);background:var(--mat-2);border-radius:var(--bo);display:grid;gap:var(--k1)}
+.cn-the .nut{align-self:flex-start;flex:none}
+.cn-the [data-o="cn-cho"]{flex:none}
+/* hộp "vừa lên bản" ở thanh bên: không phủ trang, không lấy tiêu điểm */
+.vua-len{margin:0 var(--k2) var(--k2);padding:var(--k3);border-radius:var(--bo-lon);background:var(--chinh-nhat);display:grid;gap:var(--k1);max-height:40vh;overflow:auto;font-size:14px}
+.vua-len h2{font-size:var(--co);font-weight:600}
+.vua-len ul{list-style:disc;padding-left:var(--k5);display:grid;gap:2px}
+.vua-len .nut{justify-self:start;margin-top:var(--k1)}
+
+/* Chuẩn bị máy M05 (design-decision mục 2, 7): cột bước, nút ngay dưới bước đang chờ, dải ba hình; cột phải 320 (≤ 1180 px: 280) */
+.an{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cb{margin-bottom:var(--k4)}
+.cb-luoi{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--k5);align-items:start}
+.cb-buoc{display:grid;gap:var(--k3)}
+.cb-buoc>li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--k2) var(--k3)}
+.cb-dau{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--mat-3);color:var(--chu-2)}
+.cb-dau svg,.cb-san svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cb-buoc>li[data-tt="xong"] .cb-dau{background:var(--tot-nen);color:var(--tot)}
+.cb-buoc>li[data-tt="cho"] .cb-dau,.cb-buoc>li[data-tt="loi"] .cb-dau{background:var(--canh-nen);color:var(--canh)}
+.cb-buoc>li[data-tt="dang"] .cb-dau{background:var(--chinh-nhat);color:var(--lien-ket)}
+.cb-nd{min-width:0;overflow-wrap:anywhere}
+.cb-nd b{display:block;font-weight:600}
+.cb-y{list-style:disc;padding-left:var(--k5)}
+.cb-buoc .hang{grid-column:2;display:flex;gap:var(--k2);flex-wrap:wrap;align-items:center}
+.ba-hinh{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k3)}
+.ba-hinh figure{background:var(--mat-2);border:1px solid var(--vien);border-radius:var(--bo);padding:var(--k2);display:grid;gap:var(--k1);align-content:start}
+.ba-hinh svg{width:100%;height:52px;fill:var(--mat);stroke:var(--vien-o);stroke-width:1.5}
+.ba-hinh .sang{fill:var(--chinh-nhat);stroke:var(--chinh)}
+.ba-hinh .tro{fill:var(--chu);stroke:var(--mat)}
+.ba-hinh .nut-ve{fill:var(--chinh);stroke:var(--chinh)}
+.ba-hinh figcaption{font-size:var(--co-nho);line-height:1.4;overflow-wrap:anywhere}
+.cb-san{display:flex;align-items:center;gap:var(--k3);flex-wrap:wrap}
+.cb-san svg{color:var(--tot)}
+.cb-phai{display:grid;gap:var(--k3);min-width:0}
+.cb-mat{background:var(--canh-nen);color:var(--canh);border:1px solid var(--canh-vien);border-radius:var(--bo);padding:var(--k2) var(--k3);font-size:14px}
+.tk-g{border:1px solid var(--vien-2);border-radius:var(--bo-lon);padding:var(--k3);display:grid;gap:var(--k2);font-size:14px;overflow-wrap:anywhere}
+.tk-g h2{font-size:var(--co);font-weight:600}
+.tk-gm{font-size:var(--co-lon);margin-right:var(--k2)}
+.tk-g .hang{display:flex;gap:var(--k2);flex-wrap:wrap}
+.tk-hd{list-style:decimal;padding-left:var(--k5)}
+.o3d.o3d-cb{height:132px;max-width:280px;width:100%}
+@media (max-width:1180px){.cb-luoi{grid-template-columns:minmax(0,1fr) 280px}}
+@media (max-width:760px){.cb-luoi,.ba-hinh{grid-template-columns:minmax(0,1fr)}}
+
 /* giảm chuyển động (Windows, đọc cả lúc trang đang mở; trang ghi data-giam lên gốc): không di chuyển, không co, không chuyển màu; bảng nổi và dòng báo
    chỉ hiện dần 200 ms (mục 5) */
 :root[data-giam] *,:root[data-giam] *::before,:root[data-giam] *::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}

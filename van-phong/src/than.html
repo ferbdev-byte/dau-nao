@@ -169,6 +169,12 @@
           <form id="tl-f" class="tlf" role="search"><label class="vh" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" maxlength="200" placeholder="Tên khách, số hợp đồng, địa chỉ"><button type="submit" class="btn">Tìm</button></form>
           <div class="tlm" id="tl-muc" role="group" aria-label="Xem theo loại"></div>
           <ul class="qd" id="tl-ds" aria-live="polite"></ul>
+          <details class="gap" id="sl">
+            <summary>Ai lấy tài liệu nào</summary>
+            <p class="fine">Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tên giống bí mật chỉ hiện dạng che.</p>
+            <form id="sl-f" class="tlf" role="search"><label class="vh" for="sl-ban">Bàn</label><select id="sl-ban"></select><label class="vh" for="sl-ngay">Ngày</label><input id="sl-ngay" type="date"><label class="vh" for="sl-ten">Tên tệp</label><input id="sl-ten" type="search" maxlength="100" placeholder="Tên tệp"></form>
+            <ul class="qd" id="sl-ds" aria-live="polite"></ul>
+          </details>
         </section>
         <section id="aitl" class="an" role="tabpanel" aria-labelledby="the-aitl" hidden>
           <p class="ai-tt" id="ai-tt" role="status">Chỉ quản trị viên đã đăng nhập mới dùng được; máy chủ xét quyền ở mỗi lần hỏi.</p>
