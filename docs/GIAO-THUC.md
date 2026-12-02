@@ -599,6 +599,21 @@ Thêm một khoá vào `ban-nay.json`, không đổi nghĩa mục 17c, 17d. Ngư
 - Trung tâm giữ dấu trong `_DAU-NAO\Nhat-ky\claude-cap.json` (`{"v": 1, "ban": {"<tên bàn>": <lúc đánh dấu>}}`, không có email hay họ tên). Tệp đó hỏng thì coi như không bàn nào có dấu, để không chặn nhầm ai.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
 
+## 17f. Người duyệt, kết quả duyệt và sổ lấy tài liệu (bản 75, B35)
+
+Thêm vào mục 17b, không đổi gì đã có. Máy chủ vẫn chỉ đọc Drive: quyết định duyệt nằm trong sổ phiên bản trên máy chủ (`Luu-tru\_Drive-ban\so.json`), không chuyển tệp nào trên Drive. Bàn Việc 71 trở về trước bỏ qua khoá và tệp lạ.
+
+**Quyền.** Khoá `nguoi_duyet` trong `cau-hinh.json`: danh sách tên bàn. Thiếu, sai kiểu hay rỗng thì không bàn nào có quyền. Bàn có quyền vừa duyệt được vừa xem được sổ ai lấy tài liệu nào; không tự duyệt tài liệu của chính bàn mình.
+
+- `_hop-thu\duyet.json` (máy chủ ghi, chỉ cho bàn có quyền): `{"v": 1, "quyen": true, "luc", "ds": [...], "so_lay": [...]}`.
+  - `ds`: tệp đang ở `2_ChoDuyet` của các bàn khác, đã có trong sổ phiên bản, nhiều nhất 50 tệp, mới nhất trước: `{"tep": mã Drive, "ban", "ten", "n": số bản, "sha": SHA-256 bản mới nhất, "tu", "xem": [≤30 dòng đầu], "khac": [≤40 dòng "+"/"-" so với bản trước], "kq": quyết định cuối của bản này hay null}`. Mỗi dòng tối đa 200 ký tự; tệp không đọc được chữ thì `xem` rỗng; tài liệu kín (dấu lương, chấm công, nhân sự, pháp lý, kế toán, thư mục mật, tên giống bí mật) thì `xem` và `khac` luôn rỗng: chữ bên trong không rời máy chủ.
+  - `so_lay`: ≤300 dòng gần nhất `{"ban", "ten", "luc", "cach": "tu-dong" | "duoc-duyet" | "link"}`. Tên giống bí mật đã che thành `•••` kèm đuôi tệp. Không có nội dung tệp.
+  - Bàn mất quyền mà còn tệp cũ thì máy chủ ghi đè bằng `{"v": 1, "quyen": false}`. Bàn chưa từng có quyền không có tệp này. Bàn Việc chỉ coi là có quyền khi `quyen` là `true` kiểu bool.
+- `_hop-thu\duyet-gui\<mã>.json` (Bàn Việc ghi): `{"ma", "tep", "sha", "q": "duyet" | "tra", "ly"}`. `ma` theo `^[0-9a-z-]{6,40}$` và trùng tên tệp; `sha` 64 chữ hex thường; trả lại phải có lý do 3–300 ký tự. Bàn Việc chỉ gửi tệp và mã băm có trong `duyet.json`.
+- `_hop-thu\duyet-tra\<mã>.json` (máy chủ ghi): `{"ma", "tt": "nhan" | "khong", "loi"}`. Máy chủ chỉ đọc phiếu của bàn có quyền, và xét lại: người duyệt là bàn của thư mục chứa phiếu (không lấy tên trong phiếu); tệp còn ở `2_ChoDuyet`; mã băm đúng bản mới nhất; không tự duyệt; một mã phiếu chỉ ghi một lần.
+- `ban-nay.json`: mỗi mục `drive.tep` có thể thêm `"kq": {"q", "ai", "luc", "ly", "n"}`, quyết định cuối của bản mới nhất. Không có khoá khi bản mới nhất chưa được xét. Bàn Việc hiện kết quả cạnh tệp.
+- Mẫu: `tests/mau-hop-thu/_hop-thu/duyet.json`, `duyet-gui/`, `duyet-tra/`.
+
 ## 18. Phân quyền giấy tờ theo mảng
 
 - `cau-hinh.json` của máy chủ: `"phan_quyen": {"<tên bàn>": "*" | ["<mục>", ...]}`, đọc lại mỗi phiếu xin. Mục là tên trong `tai_lieu.LOAI` (`Hợp đồng`, `Hoá đơn`...) hay tên nhóm `Chứng từ` (Hoá đơn, Phiếu thu chi, Phiếu cân, Công nợ).

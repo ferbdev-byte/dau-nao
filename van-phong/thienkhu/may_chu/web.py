@@ -268,6 +268,11 @@ def snapshot(since):
     s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN],
                         dat_ten=mc.tai_lieu.tl_tien_do())
     s['lich'] = mc.lich.lich_xem()
+    try:
+        s['so_lay'] = mc.duyet.sl_xem()        # B35: ai lấy tài liệu nào, tên giống bí mật đã che
+    except Exception:
+        logerr()
+        s['so_lay'] = []
     s['an_giang'] = mc.an_giang.ag_xem()
     s['doi_may'] = mc.doi_may.doi_may_xem()
     s['kinh_nghiem'] = mc.tro_ly.kn_xem()
@@ -285,6 +290,7 @@ def snapshot(since):
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})
         s['watch'] += mc.tai_lieu.tl_can_de_y()
         s['watch'] += mc.lay_lai.ll_can_de_y()
+        s['watch'] += mc.duyet.cp_can_de_y()
         s['watch'] += mc.ban.gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
         s['watch'] += vong.can_de_y(s['now'])
@@ -381,6 +387,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):     # email Claude chỉ cho người đã vào được trang điều hành
                 for st in s['staff']:
                     st['claude'].pop('email', None)
+                s['so_lay'] = []                                              # B35: sổ ai lấy tài liệu nào cũng vậy
             return self._json(200, s)
         if u.path == mc.tai_ban_viec.DUONG_NGAN:       # đường ngắn dễ nhớ tới link tải Bàn Việc (link công khai, không cần đăng nhập)
             if mc.tai_ban_viec.tbv_link():

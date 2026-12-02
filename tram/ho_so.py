@@ -13,6 +13,7 @@ import json
 import os
 import re
 import threading
+import time
 
 import ghi_an_toan as gat
 
@@ -71,6 +72,81 @@ def _bang(drive):
         if isinstance(t, dict) and _MA_TEP.match(str(t.get('ma') or '')):
             b[t['ma']] = (t.get('ngan') if t.get('ngan') in TEN_NGAN else '', t)
     return b
+
+
+def _kq(t):
+    """Kết quả duyệt máy chủ ghi cho bản mới nhất của tệp (B35, khoá kq trong drive.tep): {'q': 'duyet'|'tra', 'ai', 'luc', 'ly', 'n'} hay None."""
+    k = (t or {}).get('kq')
+    if not isinstance(k, dict) or k.get('q') not in ('duyet', 'tra'):
+        return None
+    return {'q': k['q'], 'ai': str(k.get('ai') or '')[:80], 'luc': int(k.get('luc') or 0) if isinstance(k.get('luc'), (int, float)) else 0,
+            'ly': str(k.get('ly') or '')[:300], 'n': int(k.get('n') or 0) if isinstance(k.get('n'), int) else 0}
+
+
+# ---------- B35: người duyệt (chỉ bàn máy chủ ghi duyet.json có quyen true) ----------
+DUYET, GUI_DUYET, TRA_DUYET = 'duyet.json', 'duyet-gui', 'duyet-tra'
+_SHA = re.compile(r'^[0-9a-f]{64}$')
+_SO_PHIEU = [0]
+
+
+def doc_duyet(thu_muc):
+    """Phần duyệt máy chủ ghi cho bàn này: {'ds', 'so_lay', 'luc'}, hay None khi bàn không có quyền (máy chủ kiểm quyền; ở đây chỉ đọc)."""
+    p = os.path.join(thu_muc, HOP_THU, DUYET)
+    try:
+        if os.path.getsize(p) > 3000000:
+            return None
+        with open(p, encoding='utf-8') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(j, dict) or j.get('quyen') is not True:
+        return None
+    ds = [d for d in j.get('ds') or [] if isinstance(d, dict) and _MA_TEP.match(str(d.get('tep') or '')) and _SHA.match(str(d.get('sha') or ''))]
+    sl = [d for d in j.get('so_lay') or [] if isinstance(d, dict)]
+    return {'ds': ds[:100], 'so_lay': sl[:500], 'luc': int(j.get('luc') or 0) if isinstance(j.get('luc'), (int, float)) else 0}
+
+
+def gui_duyet(thu_muc, tep, sha, q, ly, now):
+    """Ghi một phiếu duyệt hay trả lại vào hộp thư của bàn này. Chỉ tệp và đúng mã băm máy chủ vừa đưa. Sai thì ValueError kèm lời."""
+    d = doc_duyet(thu_muc)
+    if not d:
+        raise ValueError('Bàn này không có quyền duyệt.')
+    if not any(x['tep'] == tep and x['sha'] == sha for x in d['ds']):
+        raise ValueError('Tệp này không còn chờ duyệt, hay đã có bản mới. Chờ danh sách mới rồi xem lại.')
+    if q not in ('duyet', 'tra'):
+        raise ValueError('Lệnh không hợp lệ.')
+    ly = ' '.join(str(ly or '').split())
+    if q == 'tra' and not 3 <= len(ly) <= 300:
+        raise ValueError('Ghi lý do trả lại (từ 3 tới 300 ký tự).')
+    g = os.path.join(thu_muc, HOP_THU, GUI_DUYET)
+    os.makedirs(g, exist_ok=True)
+    while True:                       # mã trùng phiếu cũ (cùng giây, sau khi chạy lại) thì lấy số kế: không đè phiếu chưa xét
+        _SO_PHIEU[0] += 1
+        ma = 'dv-%s-%03d' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), _SO_PHIEU[0] % 1000)
+        p = os.path.join(g, ma + '.json')
+        if not os.path.exists(p):
+            break
+    gat.ghi_json(p, {'ma': ma, 'tep': tep, 'sha': sha, 'q': q, 'ly': ly if q == 'tra' else ''}, ma_hoa='utf-8', ensure_ascii=False)
+    return ma
+
+
+def tra_duyet(thu_muc, n=20):
+    """Các câu trả lời gần nhất của máy chủ cho phiếu duyệt: [{'ma', 'tt': 'nhan'|'khong', 'loi'}], mới nhất trước."""
+    d = os.path.join(thu_muc, HOP_THU, TRA_DUYET)
+    try:
+        ten = sorted((f for f in os.listdir(d) if f.endswith('.json')), reverse=True)[:n]
+    except OSError:
+        return []
+    ra = []
+    for f in ten:
+        try:
+            with open(os.path.join(d, f), encoding='utf-8') as fh:
+                j = json.loads(fh.read(4000))
+        except (OSError, ValueError):
+            continue
+        if isinstance(j, dict) and j.get('tt') in ('nhan', 'khong'):
+            ra.append({'ma': str(j.get('ma') or '')[:40], 'tt': j['tt'], 'loi': str(j.get('loi') or '')[:300]})
+    return ra
 
 
 def mo(thu_muc, ten, kieu, now):
@@ -195,7 +271,7 @@ def xem(thu_muc, drive, now):
                         h['doi'] = (h['doi'] + [[int(t.get('tu') or now), '%s sang ngăn %s.' % (t.get('ten') or e['ten'], TEN_NGAN[cho])]])[-TOI_DA_DOI:]
                     e['o'], e['ten'] = cho, str(t.get('ten') or e['ten'])[:200]
                     doi_so = True
-                x = {'ma': e['ma'], 'ten': e['ten'], 'o': cho, 'tu': int(t.get('tu') or 0) if t else 0}
+                x = {'ma': e['ma'], 'ten': e['ten'], 'o': cho, 'tu': int(t.get('tu') or 0) if t else 0, 'kq': _kq(t)}
                 if cho == 'ke':
                     duyet.append(dict(x, nhom=str(t.get('nhom') or '')))
                 else:
@@ -209,7 +285,7 @@ def xem(thu_muc, drive, now):
             except OSError:
                 pass
     ds.sort(key=lambda x: (-x['moi'], x['ma']))
-    le = [dict(ma=m, ten=str(t.get('ten') or ''), o=cho, tu=int(t.get('tu') or 0)) for m, (cho, t) in bang.items() if cho != 'ke' and m not in da_gan]
+    le = [dict(ma=m, ten=str(t.get('ten') or ''), o=cho, tu=int(t.get('tu') or 0), kq=_kq(t)) for m, (cho, t) in bang.items() if cho != 'ke' and m not in da_gan]
     ke = [dict(ma=m, ten=str(t.get('ten') or ''), nhom=str(t.get('nhom') or ''), tu=int(t.get('tu') or 0)) for m, (cho, t) in bang.items() if cho == 'ke']
     le.sort(key=lambda x: (-x['tu'], x['ten']))
     ke.sort(key=lambda x: (-x['tu'], x['ten']))

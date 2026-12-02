@@ -672,6 +672,8 @@ class GiuMa(unittest.TestCase):
                 else:
                     with open(so, 'w', encoding='utf-8') as f:
                         f.write('{"v": 1, "tep": {"' + F + '": {"ban": [hong ca so phien ban, khong doc duoc}')
+                    if os.path.exists(so + '.bak'):     # B35 ghi mốc vang khi Drive rỗng nên sổ có .bak; sổ hỏng thì đọc .bak (bất biến 28): bỏ để không đối chiếu được SHA
+                        os.remove(so + '.bak')
                 nhan = self.dan(ph, F, self.T0 + 1000)
                 self.assertEqual(nhan[-1], (('khong', None), None), nhan)
                 self.assertNotIn(F, ph._doc_ma())
