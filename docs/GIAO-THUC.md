@@ -614,7 +614,7 @@ Thêm vào mục 17b, không đổi gì đã có. Máy chủ vẫn chỉ đọc 
 - `ban-nay.json`: mỗi mục `drive.tep` có thể thêm `"kq": {"q", "ai", "luc", "ly", "n"}`, quyết định cuối của bản mới nhất. Không có khoá khi bản mới nhất chưa được xét. Bàn Việc hiện kết quả cạnh tệp.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/duyet.json`, `duyet-gui/`, `duyet-tra/`.
 
-## 17g. Bàn tự đăng ký bằng Gmail công ty (bản 78, B36)
+## 17g. Bàn tự đăng ký bằng Gmail công ty (bản 79, B36)
 
 Chỉ thêm, không đổi nghĩa gì đã có. Máy không khai Gmail thì vẫn chờ người điều hành duyệt tay như cũ (mục 11). Bàn Việc 77 trở về trước không khai Gmail; máy chủ cũ bỏ qua khoá `xac_minh`.
 
