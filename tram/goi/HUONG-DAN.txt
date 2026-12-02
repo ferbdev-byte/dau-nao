@@ -28,9 +28,11 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    Cửa sổ Bàn Việc hỏi mật khẩu, và ghi tên bàn cùng tên máy của bạn. Báo người điều hành hai thứ đó để nhận một mật khẩu tạm.
    Gõ mật khẩu tạm, rồi viết tên của bạn và đặt một mật khẩu mới. Từ lần sau chỉ mật khẩu mới dùng được.
 
-5. Trợ lý Claude (không bắt buộc)
-   Cài Claude Code (máy chỉ gửi, lấy giấy tờ và làm sổ sách thì bỏ qua được; Bàn Việc vẫn chạy, chỉ chưa có trợ lý nhận việc).
-   Muốn có trợ lý: mở claude.com/download, tải về, cài, đăng nhập bằng tài khoản Claude của bạn, rồi Thoát Bàn Việc (thẻ Máy này, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ) và mở lại bằng lối tắt Bàn Việc trên Desktop (cài Claude Code trước khi bấm đúp Cai-Ban-Viec.exe thì khỏi bước này).
+5. Đăng nhập Claude
+   Bàn Việc tự cài Claude Code, bạn không phải tải hay cài gì. Chưa cài xong thì màn hình ghi "Đang cài Claude Code": chờ vài phút.
+   Công ty đã cấp cho bạn một tài khoản Claude thì đăng nhập Claude là bắt buộc: màn "Đăng nhập Claude" hiện ngay sau khi bạn gõ mật khẩu Bàn Việc. Bấm nút Đăng nhập Claude. Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter.
+   Chưa có tài khoản Claude thì bấm "Chưa có tài khoản Claude? Nhắn người điều hành". Công ty chưa cấp tài khoản thì Bàn Việc vẫn chạy, chỉ có thanh nhắc đỏ ở đáy màn hình.
+   Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ: bấm Đăng nhập Claude trên thanh. Việc khác vẫn chạy.
 
 Đồng bộ:
    - Thư mục làm việc của bạn: hai chiều với máy chủ. Lưu file vào là tự lên máy chủ, thường dưới một phút.
