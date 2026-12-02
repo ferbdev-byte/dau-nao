@@ -1288,3 +1288,30 @@ class HoSoBanSauMuoi(unittest.TestCase):
         self.assertIn('không hợp lệ', gui({'lenh': 'xoa-het'})['loi'])
         h = json.loads(lay('/api/state'))['tram']['ho_so']['ho'][0]
         self.assertEqual((h['ma'], [x['ten'] for x in h['tep']]), (ma, ['HD_KhachA_PL01_2026-11-16.docx']))
+
+
+class DoiThoKhongDoiB23(unittest.TestCase):
+    """Spec 025 ca 40 (FR-016): đội thợ gọi tram.main/tram.chay như cũ: không lượt cài, không kiểm đăng nhập Claude; tham số mới tuỳ chọn."""
+
+    def test_ca40_tham_so_moi_tuy_chon_va_tram_khong_goi_lo_claude(self):
+        import inspect
+        for ham in (tram.chay, tram.mot_viec):
+            ts = inspect.signature(ham).parameters
+            self.assertIn('duoc_nhan', ts, ham.__name__)
+            self.assertIn('sau_loi', ts, ham.__name__)
+            self.assertIsNone(ts['duoc_nhan'].default)
+            self.assertIsNone(ts['sau_loi'].default)
+        with open(os.path.join(GOC, 'tram', 'tram.py'), encoding='utf-8') as f:
+            nd = f.read()
+        self.assertNotIn('lo_claude', nd)
+        self.assertNotIn("'auth'", nd)
+        self.assertNotIn("'install'", nd)
+
+    def test_ca40_ung_vien_claude_va_tim_claude_giu_hanh_vi(self):
+        ds = tram.ung_vien_claude()
+        self.assertIsInstance(ds, list)
+        self.assertEqual(tram.tim_claude(), next((p for p in ds if p and os.path.exists(p)), None))
+        p = os.path.join(TMP, 'claude-chi-dinh.exe')
+        open(p, 'w').close()
+        self.assertEqual(tram.tim_claude(p), p)
+        self.assertEqual(tram.ung_vien_claude(p)[0], p)
