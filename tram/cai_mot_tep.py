@@ -21,8 +21,6 @@ _HEX = re.compile(r'[0-9a-f]{64}')
 
 LOI_MAY_CHU = 'Đây là máy chủ, không phải máy làm việc.\n\nGửi tệp cài này sang máy làm việc của nhân viên rồi bấm đúp nó ở đó.'
 LOI_GOI = 'Tệp cài này bị hỏng hay không trọn, nên chưa cài gì. Xin người điều hành gửi lại tệp cài.'
-LOI_CAI_TAM = ('Máy này còn một Bàn Việc từ lần cài trước chưa xong hẳn, nên lần này không cài thêm để khỏi mất cài đặt của bạn.\n\n'
-               'Báo người điều hành để được giúp.')
 LOI_GHI = 'Chưa chép được Bàn Việc vào máy (ổ đầy hay không có quyền ghi). Giải phóng chỗ trống rồi bấm đúp tệp cài lại.'
 LOI_KHOA = 'Bàn Việc đang chạy nên chưa thay được. Đóng Bàn Việc (bấm Thoát Bàn Việc) rồi bấm đúp tệp cài lại.'
 LOI_DONG_BO = 'Chưa cài xong phần đồng bộ của máy này. Bấm đúp tệp cài lại; vẫn vậy thì báo người điều hành.'
@@ -136,15 +134,15 @@ def _cai_giu_khoa(may, goi, g, cho):
     def bao(chu):
         cho.dong()
         may.bao(chu)
-    if os.path.exists(os.path.join(sk.CAI_TAM, 'tram.json')):     # lần trước tiep_quan hỏng, bản ở đó đã tự cài: không đụng
-        bao(LOI_CAI_TAM)
-        return 4, None
+    # lần trước tiep_quan hỏng, bản ở cai-tam đã tự cài và đang được dùng (B28 FR-009): đó là chỗ cài, thay bản ở đó và mở nó;
+    # không đụng tram.json (giữ thư mục làm việc), không dọn exe của nó
+    dang_dung_tam = os.path.exists(os.path.join(sk.CAI_TAM, 'tram.json'))
     try:
-        for t in ('BanViec.exe', 'BanViec.exe.moi'):
+        for t in ('BanViec.exe.moi',) if dang_dung_tam else ('BanViec.exe', 'BanViec.exe.moi'):
             if os.path.lexists(os.path.join(sk.CAI_TAM, t)):
                 os.remove(os.path.join(sk.CAI_TAM, t))
-        da_cai = may.ban_viec_da_cai()
-        if da_cai:                                                 # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
+        da_cai = [] if dang_dung_tam else may.ban_viec_da_cai()
+        if dang_dung_tam or da_cai:                                                 # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
             exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
         else:
@@ -152,7 +150,7 @@ def _cai_giu_khoa(may, goi, g, cho):
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
             _chep(os.path.join(goi, 'may-chu.txt'), os.path.join(sk.GOC_CAI, 'may-chu.txt'))
         # máy mới, hay máy cài bằng tệp cài mà người dùng đã tự xoá phần đồng bộ đi kèm (spec Edge Cases): cài từ chính tệp cài
-        if (not da_cai or (sk.la_goc_cai(os.path.dirname(da_cai[0][0])) and not os.path.isfile(sk.ST_EXE))) and not sk.co_syncthing_khac(may):
+        if not dang_dung_tam and (not da_cai or (sk.la_goc_cai(os.path.dirname(da_cai[0][0])) and not os.path.isfile(sk.ST_EXE))) and not sk.co_syncthing_khac(may):
             _chep(os.path.join(goi, 'syncthing.exe'), sk.ST_EXE, g['syncthing_sha256'])
             for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt'):
                 _chep(os.path.join(goi, t), os.path.join(sk.ST_DIR, t))
@@ -161,7 +159,7 @@ def _cai_giu_khoa(may, goi, g, cho):
             except Exception:
                 bao(LOI_DONG_BO)
                 return 4, None
-        if not da_cai:
+        if not (da_cai or dang_dung_tam):
             try:                                                   # thiếu lối tắt thì Bàn Việc vẫn chạy và vẫn tự chạy khi bật máy
                 desk = may.desktop()
                 loi_tat = os.path.join(desk, sk.TEN_LOI_TAT) if desk else ''
