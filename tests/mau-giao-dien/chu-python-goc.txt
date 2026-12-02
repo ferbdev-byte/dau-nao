@@ -1,15 +1,15 @@
-# goc 979ba8252f9449a179baa6411c53a6d61fabe5cb
+# goc 7b12d258418a7dd22984bc03a06855c5be2dd560
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
 tram/an_giang.py	Không có gì để lưu.
 tram/cai_mot_tep.py	Đây là máy chủ, không phải máy làm việc. Gửi tệp cài này sang máy làm việc của nhân viên rồi bấm đúp nó ở đó.
 tram/cai_mot_tep.py	Tệp cài này bị hỏng hay không trọn, nên chưa cài gì. Xin người điều hành gửi lại tệp cài.
-tram/cai_mot_tep.py	Máy này còn một Bàn Việc từ lần cài trước chưa xong hẳn, nên lần này không cài thêm để khỏi mất cài đặt của bạn. Báo người điều hành để được giúp.
 tram/cai_mot_tep.py	Chưa chép được Bàn Việc vào máy (ổ đầy hay không có quyền ghi). Giải phóng chỗ trống rồi bấm đúp tệp cài lại.
 tram/cai_mot_tep.py	Bàn Việc đang chạy nên chưa thay được. Đóng Bàn Việc (bấm Thoát Bàn Việc) rồi bấm đúp tệp cài lại.
 tram/cai_mot_tep.py	Chưa cài xong phần đồng bộ của máy này. Bấm đúp tệp cài lại; vẫn vậy thì báo người điều hành.
 tram/cai_mot_tep.py	Đã chép Bàn Việc vào máy nhưng chưa mở được. Bấm đúp lối tắt Bàn Việc trên Desktop, hay bấm đúp tệp cài lại.
+tram/cai_mot_tep.py	Đang cài Bàn Việc, chừng một phút. Không cần bấm lại.
 tram/cai_mot_tep.py	tệp chép ra lệch mã
 tram/dong_goi.py	Đã đặt bản mới vào %s (mã băm %s). Bàn Việc trên các máy sẽ tự cập nhật.
 tram/drive_ban.py	Người điều hành chưa bật Google Drive cho bàn này. Tài liệu công ty trên Drive máy chủ tự lấy, không cần nối gì ở đây.
@@ -34,6 +34,11 @@ tram/drive_ban.py	Chưa đọc được danh sách Được chia sẻ với tôi
 tram/drive_ban.py	%s (%s)
 tram/drive_ban.py	%s: %s
 tram/drive_ban.py	%s chưa lấy trọn; lượt sau lấy tiếp.
+tram/ghi_an_toan.py	ghi chữ phải nêu mã hoá (ma_hoa)
+tram/ghi_an_toan.py	đã có
+tram/ghi_an_toan.py	rỗng
+tram/ghi_an_toan.py	sai dạng
+tram/ghi_an_toan.py	đọc chữ phải nêu mã hoá (ma_hoa)
 tram/giao_dien.py	Việc này chỉ dành cho tài khoản kế toán.
 tram/giao_dien.py	Chưa đăng nhập. Mở lại cửa sổ Bàn Việc rồi gõ mật khẩu.
 tram/giao_dien.py	text/html; charset=utf-8
@@ -41,10 +46,13 @@ tram/giao_dien.py	application/json; charset=utf-8
 tram/giao_dien.py	Tôi
 tram/giao_dien.py	Bảo Long Scrap
 tram/giao_dien.py	Công Ty Bảo Long Scrap
+tram/giao_dien.py	Máy chủ vắng từ %s; Bàn Việc tự nối lại khi máy chủ lên.
+tram/giao_dien.py	Đã nối lại máy chủ sau %d phút.
 tram/giao_dien.py	## Kết quả
 tram/giao_dien.py	Đã lấy lại file đã xoá: {}
 tram/giao_dien.py	Đang chờ việc
 tram/giao_dien.py	Không được phép.
+tram/giao_dien.py	%s=%s; Path=/; HttpOnly; SameSite=Strict
 tram/giao_dien.py	Bàn Việc thiếu file giao diện %s. Chép lại BanViec.exe từ máy chủ.
 tram/giao_dien.py	Công ty chưa có tờ hướng dẫn cho việc này.
 tram/giao_dien.py	Không có trang này.
@@ -54,11 +62,12 @@ tram/giao_dien.py	Có bản Bàn Việc mới. Bấm Cập nhật để dùng ti
 tram/giao_dien.py	Bỏ vào sổ sách kế toán:
 tram/giao_dien.py	Yêu cầu không đọc được.
 tram/giao_dien.py	Đăng nhập vào Bàn Việc
-tram/giao_dien.py	%s=%s; Path=/; HttpOnly; SameSite=Strict
 tram/giao_dien.py	Không lưu được mật khẩu mới: %s
 tram/giao_dien.py	Đặt tên và mật khẩu mới cho Bàn Việc
-tram/giao_dien.py	Bàn này chưa được chuẩn bị máy làm việc.
+tram/giao_dien.py	Lệnh không đúng.
 tram/giao_dien.py	Chưa làm được. Bấm lại sau ít phút.
+tram/giao_dien.py	Đã nhắn người điều hành: bàn này chưa có tài khoản Claude
+tram/giao_dien.py	Bàn này chưa được chuẩn bị máy làm việc.
 tram/giao_dien.py	Chưa làm được.
 tram/giao_dien.py	Đăng xuất khỏi Bàn Việc
 tram/giao_dien.py	%s=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0
@@ -112,12 +121,15 @@ tram/giao_dien.py	Không có lệnh này.
 tram/giao_dien.py	Đây là lối tắt tới Google Docs, không có nội dung bên trong. File nằm trong thư mục Drive của công ty thì không cần gửi: máy chủ tự lấy về; cần lấy thì dán link của nó vào ô Cần lấy giấy gì. File ở Drive riêng của bạn thì mở drive.google.com, chuột phải vào file, chọn Tải xuống rồi gửi file vừa tải.
 tram/giao_dien.py	Tên file không dùng được. Đổi tên file rồi gửi lại.
 tram/giao_dien.py	File rỗng (0 byte), không có gì để gửi.
+tram/giao_dien.py	Tên file giống file tạm của Bàn Việc. Đổi tên file rồi gửi lại.
 tram/giao_dien.py	Đây là lối tắt, không phải tài liệu. Mở lối tắt ra, tìm file thật rồi gửi file đó.
 tram/giao_dien.py	File lớn hơn %d MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.
 tram/giao_dien.py	File gửi dở chừng, thử lại.
 tram/giao_dien.py	%s (%d)%s
 tram/giao_dien.py	Bàn Việc
 tram/giao_dien.py	Cốc Cốc
+tram/giao_dien.py	Bàn Việc vẫn chạy ở đây
+tram/giao_dien.py	Cửa sổ đã đóng nhưng Bàn Việc vẫn trực: file vẫn gửi về máy chủ, trợ lý vẫn nhận việc. Bấm biểu tượng này để mở lại. Muốn tắt hẳn: bấm phải, chọn Thoát Bàn Việc.
 tram/giu_tam.py	cookie|passw|mat[-_ ]?khau|mật khẩu|token|secret|credential|id_rsa|\.env$|\.pem$|\.key$|\.kdbx$|\.ppk$
 tram/giu_tam.py	Máy này không còn bản tạm của file đó.
 tram/giu_tam.py	%s (lấy lại)%s
@@ -186,6 +198,8 @@ tram/khay.py	RegisterClassExW %d
 tram/khay.py	CreateWindowExW %d
 tram/khay.py	Bàn Việc đang chạy
 tram/khay.py	Bấm vào biểu tượng này để mở Bàn Việc. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.
+tram/khoa.py	DPAPI chỉ có trên Windows
+tram/khoa.py	DPAPI lỗi %d
 tram/khoa.py	Gõ sai nhiều lần. Chờ %d giây rồi thử lại.
 tram/khoa.py	Bàn này chưa có tài khoản. Nhờ người điều hành cấp mật khẩu cho bàn này trên máy chủ.
 tram/khoa.py	Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.
@@ -197,6 +211,8 @@ tram/khoa.py	Mật khẩu mới không quá 200 ký tự và không bắt đầu
 tram/khoa.py	Mật khẩu mới phải khác mật khẩu được cấp.
 tram/khoi_dong.py	Start Menu
 tram/khoi_dong.py	Tram Bao Long Scrap.cmd
+tram/khoi_dong.py	Đang mở Bàn Việc, chờ vài giây. Không cần bấm lại.
+tram/khoi_dong.py	Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.
 tram/khoi_dong.py	Bàn Việc
 tram/khoi_dong.py	%d. %s
 tram/khoi_dong.py	{} (gõ số):
@@ -206,23 +222,32 @@ tram/khoi_dong.py	không đọc được
 tram/khoi_dong.py	Không thấy thư mục đó trên máy này. Chép đúng dòng Đường dẫn của thư mục Chung trong Syncthing.
 tram/khoi_dong.py	Thư mục đó không phải thư mục Chung của công ty: trong đó không có Claude\trang-thai.json. Xem lại đường dẫn của thư mục Chung trong Syncthing.
 tram/khoi_dong.py	Máy này chưa có Syncthing.
+tram/khoi_dong.py	Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".
+tram/khoi_dong.py	Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này". Mã máy này: %s Cứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.
+tram/khoi_dong.py	Bấm đúp lối tắt Bàn Việc trên Desktop
+tram/khoi_dong.py	Bấm đúp BanViec.exe
+tram/khoi_dong.py	Bàn Việc chưa chạy vì chưa cài xong. %s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.
 tram/khoi_dong.py	May chu Bao Long Scrap
 tram/khoi_dong.py	Bàn Việc Bảo Long Scrap
 tram/khoi_dong.py	Đã gửi yêu cầu nối máy này tới máy chủ
 tram/khoi_dong.py	Segoe UI
-tram/khoi_dong.py	Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này". Mã máy này: %s Cứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.
 tram/khoi_dong.py	Thôi, để sau
+tram/khoi_dong.py	Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ. Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.
+tram/khoi_dong.py	Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.
+tram/khoi_dong.py	Tệp cài thiếu thông tin máy chủ, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành gửi lại tệp cài.
+tram/khoi_dong.py	Đang chờ đường đồng bộ của máy này
+tram/khoi_dong.py	Thử lại
 tram/khoi_dong.py	@echo off cd /d "%s" start "BanViec" "%s" --nen
+tram/khoi_dong.py	Không bật được phần tự lo Claude Code: %s
 tram/khoi_dong.py	Đây là máy chủ, không phải máy làm việc. Chép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.
-tram/khoi_dong.py	Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:
 tram/khoi_dong.py	Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ. Nếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.
 tram/khoi_dong.py	Chọn thư mục làm việc đang đồng bộ về máy chủ
+tram/khoi_dong.py	Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:
 tram/khoi_dong.py	Cho Bàn Việc tự chạy mỗi khi bật máy? Nên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.
+tram/khoi_dong.py	Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh BanViec.exe), nên lần mở sau sẽ hỏi lại. Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s
 tram/khoi_dong.py	Đã cài xong Bàn Việc. Thư mục làm việc: %s%s%s Bàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
 tram/khoi_dong.py	Tự chạy khi bật máy: có
 tram/khoi_dong.py	Kỹ năng chung: {}
-tram/khoi_dong.py	Bấm đúp lối tắt Bàn Việc trên Desktop
-tram/khoi_dong.py	Bấm đúp BanViec.exe
 tram/khoi_dong.py	[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter "Name='BanViec.exe' OR Name='Tram.exe'" | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }
 tram/khoi_dong.py	{}{} del "%~f0"
 tram/khoi_dong.py	@echo off cd /d "%~dp0" set n=0 :lap ping -n 2 127.0.0.1 >nul move /y "{m}" "{e}" >nul 2>&1 && goto xong set /a n+=1 if %n% lss 40 goto lap del "{m}" >nul 2>&1 :xong start "" "{e}"
@@ -231,17 +256,17 @@ tram/khoi_dong.py	Bàn Việc cập nhật lên bản mới rồi chạy lại.
 tram/khoi_dong.py	%s %s
 tram/khoi_dong.py	%Y-%m-%d %H:%M:%S
 tram/khoi_dong.py	Có file chưa bỏ vào Gửi lên máy chủ được: %s
+tram/khoi_dong.py	ghi-an-toan: %s %s
 tram/khoi_dong.py	dong-bo-kem: %s
 tram/khoi_dong.py	Chưa bật được đường đồng bộ của máy này. Bàn Việc thử lại ở lần mở sau; vẫn vậy thì báo người điều hành.
 tram/khoi_dong.py	Bỏ qua tác nhân "%s": tên trùng hoặc không hợp lệ.
-tram/khoi_dong.py	Máy này chưa có Claude Code: Bàn Việc chạy không có trợ lý. Cài Claude Code, đăng nhập, rồi mở lại Bàn Việc để trợ lý nhận việc được giao.
-tram/khoi_dong.py	Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).
-tram/khoi_dong.py	Không đặt được quy tắc công ty: %s
 tram/khoi_dong.py	Tác nhân %s không vào ca: %s.
 tram/khoi_dong.py	%s: %s
-tram/khoi_dong.py	Không trợ lý nào vào ca được. %s Sửa tram.json cạnh BanViec.exe rồi bấm đúp BanViec.exe lại.
+tram/khoi_dong.py	Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).
+tram/khoi_dong.py	Không đặt được quy tắc công ty: %s
 tram/khoi_dong.py	Bàn Việc đang trực cho thư mục %s với %d trợ lý.
 tram/khoi_dong.py	Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.
+tram/khoi_dong.py	don-tam: %d tệp tạm sót của lần tắt ngang trước
 tram/khoi_dong.py	Không bật được giữ tạm file trên máy này: %s
 tram/khoi_dong.py	Đã bỏ %d bản chép file ngoài thư mục làm việc (Ngoai-thu-muc); file gốc để nguyên
 tram/khoi_dong.py	Không dọn được Ngoai-thu-muc: %s
@@ -253,6 +278,42 @@ tram/khoi_dong.py	Bàn Việc {}
 tram/khoi_dong.py	Bàn Việc dừng.
 tram/lay_lai.py	Máy chủ không có bản đó của file này.
 tram/lay_lai.py	Không còn file nào chờ lấy lại ở đây: file đã về máy này, hoặc máy chủ đang chép.
+tram/lo_claude.py	Đang kiểm Claude Code trên máy này…
+tram/lo_claude.py	Đang tải Claude Code: {phan_tram}%
+tram/lo_claude.py	Đang kiểm tệp Claude Code tải về…
+tram/lo_claude.py	Đang cài Claude Code…
+tram/lo_claude.py	Bàn Việc đang cài Claude Code cho bạn. Cài xong sẽ tới bước Đăng nhập Claude.
+tram/lo_claude.py	Bàn Việc đang cài Claude Code trong nền. Bạn cứ làm việc như thường.
+tram/lo_claude.py	Đã cài Claude Code {ban}.
+tram/lo_claude.py	Chưa cài được Claude Code vì máy không vào được mạng. Kiểm mạng rồi bấm Thử lại.
+tram/lo_claude.py	Mạng của máy đang chặn trang tải Claude Code. Bấm Thử lại; vẫn vậy thì báo người điều hành.
+tram/lo_claude.py	Mạng chậm nên chưa tải xong Claude Code. Bàn Việc sẽ tự thử lại sau; muốn thử ngay thì bấm Thử lại.
+tram/lo_claude.py	Tệp Claude Code tải về không đúng bản gốc của Anthropic. Bấm Thử lại; vẫn vậy thì báo người điều hành.
+tram/lo_claude.py	Ổ đĩa không đủ chỗ để cài Claude Code (cần khoảng 1,5 GB trống). Dọn bớt rồi bấm Thử lại.
+tram/lo_claude.py	Cài Claude Code chưa xong. Bấm Thử lại; vẫn vậy thì báo người điều hành.
+tram/lo_claude.py	Máy này không chạy được Claude Code. Báo người điều hành.
+tram/lo_claude.py	Bản Claude Code cũ trên máy đã được thay bằng bản mới của Anthropic.
+tram/lo_claude.py	Công ty đã cấp cho bạn một tài khoản Claude. Đăng nhập để trợ lý làm việc cho bạn.
+tram/lo_claude.py	Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter.
+tram/lo_claude.py	Chưa thấy đăng nhập Claude. Bấm Đăng nhập Claude để thử lại.
+tram/lo_claude.py	Claude chưa đăng nhập hoặc đã hết hạn: trợ lý tạm nghỉ. Bấm Đăng nhập Claude để bật lại.
+tram/lo_claude.py	Chưa có tài khoản Claude? Bấm Nhắn người điều hành.
+tram/lo_claude.py	Chưa kiểm được Claude trên máy này. Bàn Việc sẽ thử lại sau ít phút.
+tram/lo_claude.py	Trợ lý chưa làm việc được. Bấm Đăng nhập Claude để đăng nhập lại; vẫn vậy thì báo người điều hành.
+tram/lo_claude.py	Trợ lý chưa vào ca được: {ly_do}. Việc khác của Bàn Việc vẫn chạy.
+tram/lo_claude.py	Đã nhắn người điều hành.
+tram/lo_claude.py	Đang cài, chờ chút.
+tram/lo_claude.py	Cửa sổ đăng nhập Claude đang mở.
+tram/lo_claude.py	Máy chưa có Claude Code. Chờ Bàn Việc cài xong rồi đăng nhập.
+tram/lo_claude.py	Đăng nhập Claude trước đã.
+tram/lo_claude.py	Bàn này chưa có tài khoản Claude để đăng nhập.
+tram/lo_claude.py	Claude Code: lượt kiểm hỏng (%s).
+tram/lo_claude.py	Claude Code: chưa cài được (%s).
+tram/lo_claude.py	Anthropic, PBC
+tram/lo_claude.py	Claude Code: đã cài bản %s.
+tram/lo_claude.py	Claude Code: nhịp kiểm hỏng (%s).
+tram/lo_claude.py	Khác
+tram/lo_claude.py	Lệnh không đúng.
 tram/lo_drive.py	Thư mục của tôi.lnk
 tram/lo_drive.py	My Drive
 tram/lo_drive.py	Drive của tôi
@@ -323,6 +384,8 @@ tram/lo_drive.py	Không mở được thư mục của bạn.
 tram/lo_drive.py	Máy này chưa cài Google Drive. Bấm Thử lại.
 tram/lo_drive.py	Chuẩn bị máy làm việc: {}
 tram/lo_drive.py	lệnh
+tram/mot_tien_trinh.py	Bàn Việc
+tram/mot_tien_trinh.py	Segoe UI
 tram/ngan_hang.py	Chi lương
 tram/ngan_hang.py	Ứng lương
 tram/ngan_hang.py	Chi hoạt động
@@ -398,6 +461,12 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
+tram/tram.py	Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.
+tram/tram.py	Bấm X chỉ đóng cửa sổ: Bàn Việc vẫn chạy ở khay cạnh đồng hồ, bấm biểu tượng là mở lại; muốn tắt hẳn thì bấm phải, chọn Thoát Bàn Việc.
+tram/tram.py	Máy nhớ đăng nhập 30 ngày, kể cả khi tắt máy, tới khi bạn bấm Đăng xuất. Mở lại Bàn Việc là vào thẳng, không hỏi mật khẩu.
+tram/tram.py	Màn đăng nhập và màn cập nhật nằm ngay trong giao diện mới; Bàn Việc luôn mở giao diện mới.
+tram/tram.py	Khi máy chủ khởi động lại, Bàn Việc báo 'Máy chủ đang khởi động lại' và tự nối lại, bạn không cần làm gì. Bàn Việc cũng ghi tệp an toàn hơn khi máy tắt đột ngột.
+tram/tram.py	Bấm đúp Bàn Việc hay tệp cài nhiều lần không còn mở chồng: lần sau chỉ đưa cửa sổ đang có lên, kèm cửa sổ nhỏ báo đang mở.
 tram/tram.py	Bàn Việc chỉ báo Sẵn sàng khi lối tắt thư mục bàn nằm ở Drive của tôi; thấy lối tắt đặt nhầm trong thư mục bàn thì báo cách sửa. Hướng dẫn thêm lối tắt nói rõ chọn Tất cả vị trí.
 tram/tram.py	Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.
 tram/tram.py	Gmail của bàn hiện chữ to hơn, dễ đọc và chép đúng. Họ và tên trên bảng nhân sự có ký tự ẩn thì Bàn Việc báo quản trị chưa nhập họ và tên, không hiện tên lẫn.
@@ -613,6 +682,7 @@ tram/tram.py	Đang làm: {}
 tram/tram.py	người dùng máy này
 tram/tram.py	Hiện chưa có bản chữ nào.
 tram/tram.py	Bản chữ đang có: {}.
+tram/tram.py	Chưa làm được "%s": trả việc về hàng chờ.
 tram/tram.py	{} Bàn Việc đã dựng: {}.
 tram/tram.py	Không làm: việc này ngoài vai "%s". %s
 tram/tram.py	Trả lại
