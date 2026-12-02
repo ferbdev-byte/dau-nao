@@ -614,7 +614,9 @@ class BanViecGhiAnToan(unittest.TestCase):
                 self.assertEqual(f.read(), goc + ('\n\n## Kết quả\n' + kq + '\n').encode('utf-8'), cat)
 
     def test_rut_dien_100_vong(self):
-        """Tiến trình con ghi liên tục (ghi_de có .bak khoảng 200 KB, tao_moi, noi_dong); mẹ chờ dòng bat-dau rồi giết ở lúc ngẫu nhiên."""
+        """Tiến trình con ghi liên tục (ghi_de có .bak khoảng 200 KB, tao_moi, noi_dong); mẹ chờ dòng bat-dau rồi giết ở lúc ngẫu nhiên.
+        Sửa CI PR #242 (Ubuntu 73/100), như 7268063 của bài máy chủ: sau khoảng chờ ngẫu nhiên, 4/5 số vòng chờ tới khi thấy tạm của con
+        (đúng PID trong tên) rồi mới giết, nên 80 vòng trúng lúc ghi không còn tuỳ tốc độ máy; 1/5 số vòng giữ giết ngẫu nhiên thuần."""
         d = thu_muc('rutdien')
         p, nk = os.path.join(d, 'so.json'), os.path.join(d, 'nhat-ky.log')
         con = ('import json, os, sys\n'
@@ -639,7 +641,12 @@ class BanViecGhiAnToan(unittest.TestCase):
             try:
                 self.assertEqual(pr.stdout.readline().strip(), b'bat-dau')
                 time.sleep(ngau.uniform(0, 0.03))
-                co_tam = bool(tam_trong(d))
+                cua_con = re.compile(r'\.%d(\.\d+)?\.tram$' % pr.pid)
+                co_tam, han = any(cua_con.search(t) for t in tam_trong(d)), time.time() + 10
+                while vong % 5 and not co_tam and pr.poll() is None and time.time() < han:   # 4/5 số vòng: chờ thấy tạm của con rồi giết
+                    co_tam = any(cua_con.search(t) for t in tam_trong(d))
+                self.assertTrue(co_tam or not vong % 5, 'vòng %d: 10 giây không thấy tạm của con' % vong)
+                self.assertIsNone(pr.poll(), 'vòng %d: con tự chết trước khi bị giết' % vong)
                 pr.kill()
                 pr.wait(10)
             finally:
