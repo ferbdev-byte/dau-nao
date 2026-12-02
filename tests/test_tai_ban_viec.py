@@ -71,7 +71,7 @@ class LinkTai(unittest.TestCase):
         return self.bam(os.path.join(self.cua.goc, *DICH.split('/')))
 
     def test_chep_giu_ma_qua_cac_ban(self):
-        self.assertIs(tbv.tick(), True)
+        self.assertIs(tbv.tbv_tick(), True)
         ma = tbv.TBV['ma']
         self.assertEqual(self.tren_drive(), self.bam(ph.TEP_CAI))
         self.assertEqual(self.cua.chia_se, {ma})                                   # ai có link đều tải
@@ -83,74 +83,74 @@ class LinkTai(unittest.TestCase):
         with open(os.path.join(tbv.LOG_DIR, tbv.SO), encoding='utf-8') as f:
             self.assertEqual(json.load(f)['ma'], ma)
         self.lenh.clear()
-        self.assertIsNone(tbv.tick())                                               # không có gì mới: không gọi rclone
+        self.assertIsNone(tbv.tbv_tick())                                               # không có gì mới: không gọi rclone
         self.assertEqual(self.lenh, [])
         self.phat(69)
-        self.assertIs(tbv.tick(), True)
+        self.assertIs(tbv.tbv_tick(), True)
         self.assertEqual(tbv.TBV['ma'], ma)                                         # bản mới: cùng mã tệp, link không đổi
         self.assertEqual((self.tren_drive(), tbv.TBV['phien_ban']), (self.bam(ph.TEP_CAI), 69))
         self.assertEqual(self.nhan, [])                                             # chép đạt không nhắn tin
         tbv.TBV.update(ma='', sha='')
-        tbv.nap()                                                                   # máy chủ khởi động lại: đọc sổ
+        tbv.tbv_nap()                                                                   # máy chủ khởi động lại: đọc sổ
         self.assertEqual((tbv.TBV['ma'], tbv.TBV['phien_ban']), (ma, 69))
 
     def test_ma_bam_lech_khong_ghi_so(self):
         self.cua.hong = True
-        self.assertIs(tbv.tick(), False)
+        self.assertIs(tbv.tbv_tick(), False)
         self.assertEqual((tbv.TBV['ma'], tbv.TBV['sha']), ('', ''))
         self.assertIn('mã băm', tbv.TBV['loi'])
         self.assertEqual(self.cua.chia_se, set())                                   # chưa khớp thì chưa mở quyền
         self.assertEqual(len(self.nhan), 1)
-        tbv.tick()
+        tbv.tbv_tick()
         self.assertEqual(len(self.nhan), 1)                                         # cùng lỗi chỉ báo một lần
         self.cua.hong = False
-        self.assertIs(tbv.tick(), True)                                             # lượt sau tự chép lại
+        self.assertIs(tbv.tbv_tick(), True)                                             # lượt sau tự chép lại
         self.assertEqual(tbv.TBV['loi'], '')
 
     def test_ban_sau_chua_xac_minh_thi_an_link(self):
         """Từ lần thứ hai tệp đã công khai: chép xong mà mã băm lệch thì link ẩn (trang, đường ngắn), kể cả qua khởi động lại."""
-        self.assertIs(tbv.tick(), True)
+        self.assertIs(tbv.tbv_tick(), True)
         ma = tbv.TBV['ma']
         self.phat(69)
         self.cua.hong = True
-        self.assertIs(tbv.tick(), False)
-        self.assertEqual((tbv.link(), srv.snap['tai_ban_viec']['link'], srv.snap['tai_ban_viec']['ngan']), ('', '', ''))
+        self.assertIs(tbv.tbv_tick(), False)
+        self.assertEqual((tbv.tbv_link(), srv.snap['tai_ban_viec']['link'], srv.snap['tai_ban_viec']['ngan']), ('', '', ''))
         self.assertEqual(self.get('/tai-ban-viec'), (404, None))
-        tbv.nap()                                                                   # khởi động lại giữa chừng: vẫn ẩn
-        self.assertEqual(tbv.link(), '')
+        tbv.tbv_nap()                                                                   # khởi động lại giữa chừng: vẫn ẩn
+        self.assertEqual(tbv.tbv_link(), '')
         self.cua.hong = False
-        self.assertIs(tbv.tick(), True)
-        self.assertEqual((tbv.TBV['ma'], tbv.link()), (ma, mien.link_tai_drive(ma)))
-        tbv.nap()
-        self.assertEqual(tbv.link(), mien.link_tai_drive(ma))
+        self.assertIs(tbv.tbv_tick(), True)
+        self.assertEqual((tbv.TBV['ma'], tbv.tbv_link()), (ma, mien.link_tai_drive(ma)))
+        tbv.tbv_nap()
+        self.assertEqual(tbv.tbv_link(), mien.link_tai_drive(ma))
 
     def test_tep_cai_chua_khop_ban_phat_hanh(self):
         viet(ph.TEP_CAI, 'tệp cài đang làm dở')                                    # lệch sổ
-        self.assertIsNone(tbv.tick())
+        self.assertIsNone(tbv.tbv_tick())
         self.phat(68)
         with open(os.path.join(self.ph_dir, 'phien-ban.json'), encoding='utf-8') as f:
             p = json.load(f)
         viet(os.path.join(self.ph_dir, 'phien-ban.json'), json.dumps(dict(p, sha256='c' * 64)))   # tệp cài chưa mang bản đang phát cho mọi bàn
-        self.assertIsNone(tbv.tick())
+        self.assertIsNone(tbv.tbv_tick())
         os.remove(ph.SO_TEP_CAI)
-        self.assertIsNone(tbv.tick())
+        self.assertIsNone(tbv.tbv_tick())
         self.assertEqual(self.lenh, [])
 
     def test_chua_noi_drive(self):
         self.remote = {'saoluu-ma': 'crypt'}
-        self.assertIs(tbv.tick(), False)
+        self.assertIs(tbv.tbv_tick(), False)
         self.assertIn('chưa nối Google Drive', tbv.TBV['loi'])
         self.assertEqual(self.lenh, [])
         self.assertEqual((len(self.bao), self.nhan), (1, []))                      # lặp sau mỗi lần khởi động lại: chỉ nhật ký, không nhắn
         mc.sao_luu.find_rclone = lambda: None
-        self.assertIs(tbv.tick(), False)
+        self.assertIs(tbv.tbv_tick(), False)
 
     def test_tep_tren_drive_mat_thi_bao_link_moi(self):
-        tbv.tick()
+        tbv.tbv_tick()
         ma = tbv.TBV['ma']
         self.cua.xoa(DICH)
         self.phat(69)
-        self.assertIs(tbv.tick(), True)
+        self.assertIs(tbv.tbv_tick(), True)
         self.assertNotEqual(tbv.TBV['ma'], ma)
         self.assertEqual(len(self.nhan), 1)
         self.assertIn('ĐÃ ĐỔI', self.nhan[0])
@@ -165,7 +165,7 @@ class LinkTai(unittest.TestCase):
 
     def test_duong_ngan(self):
         self.assertEqual(self.get('/tai-ban-viec'), (404, None))
-        tbv.tick()
+        tbv.tbv_tick()
         self.assertEqual(self.get('/tai-ban-viec'), (302, mien.link_tai_drive(tbv.TBV['ma'])))
 
     def test_remote_khong_bao_gio_la_ma_hoa_hay_chi_doc(self):
