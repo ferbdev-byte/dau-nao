@@ -2,11 +2,11 @@
    Cả công ty trên một tấm, ngôn ngữ DNA (css/dna.css): Đầu vào ở trên; giữa là đồ thị toả tia, đầu não ở tâm, mỗi nút là một nhóm trợ lý theo vai
    (vai do công ty soạn) và nút KB là kho tri thức, chùm điểm quanh nút là các trợ lý (sáng: bàn đang trực, mờ: vắng, đỏ: lỗi); hai bên là thẻ từng nhóm;
    dưới là số liệu, Cần anh duyệt, nhật ký, cây kho tri thức. Chỉ số đo được từ /api/state, thiếu thì ghi chưa có; không số mẫu.
-   Vẽ lại khi số liệu đổi (so chuỗi trước khi ghi DOM), không vẽ theo nhịp; chuyển động chỉ khi có việc thật. Máy yếu (≤ 2 nhân, ?giam=1) bỏ chùm điểm
+   Vẽ lại DOM khi số liệu đổi (so chuỗi trước khi ghi); chuyển động nền chạy trong một vòng vẽ riêng (khối 38e bên dưới). Máy yếu (≤ 2 nhân, ?giam=1) bỏ chùm điểm
    và chuyển động. Bản tin sáng có địa chỉ riêng /#ban-tin để mở hay in. */
 const bdCu={},bdEv=[],bdNhe=(navigator.hardwareConcurrency||4)<=2||/[?&]giam=1/.test(location.search);
 /* trạng thái chuyển động (38e): vòng vẽ, đám hạt, chữ mờ, nút đang được soi, toạ độ nút, số đang đếm lên */
-const bdA={chay:0,yeu:bdNhe,hat:[],chu:[],N:0,pos:[],tieu:-1,luc:0,giu:-1,hang:-1,so:{},dem:[],doTu:0,khung:0,nk:0,zoom:-1};
+const bdA={ve:0,ds:[],chay:0,yeu:bdNhe,hat:[],chu:[],N:0,pos:[],tieu:-1,luc:0,giu:-1,hang:-1,so:{},dem:[],doTu:0,khung:0,nk:0,zoom:-1};
 function bdDat(id,h){if(bdCu[id]===h)return;bdCu[id]=h;const el=$(id);if(!el)return;
   const f=document.activeElement,k=f&&el.contains(f)&&f.dataset?f.dataset.bdKhoa:'';el.innerHTML=h;      /* vẽ lại không làm mất chỗ đang chọn bằng bàn phím */
   if(k){const b=el.querySelector('[data-bd-khoa="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');if(b)b.focus({preventScroll:true})}}
@@ -107,7 +107,7 @@ function veBanDo(){
     +cay('kinh-nghiem/',[],kn.bat?(kn.ds||[]).length+' bài học':'đang tắt'));
   veBanTin(s,tin);
   bdA.chu=T.map(t=>String(t.title||'')).concat(...(s.vai||[]).map(v=>v.skills||[])).filter(Boolean).slice(0,16).map(x=>short(x,30));      /* chữ mờ nền: tên việc và kỹ năng thật */
-  bdA.tieu=-1;if(bdA.giu>=0)bdDanh(bdA.giu);if(bdA.zoom>=0)bdZoom(bdA.zoom);bdChay();
+  if(bdA.tieu>=0)bdDanh(bdA.tieu);if(bdA.zoom>=0)bdZoom(bdA.zoom);bdChay();
 }
 /* bản tin sáng: 24 giờ trước mốc 7 giờ. Máy chủ chỉ giữ 15 việc xong và 500 lần lấy tài liệu gần nhất: danh sách đầy mà dòng cũ nhất còn mới hơn
    đầu khung giờ thì số đếm là "ít nhất", không ghi số chắc */
@@ -144,32 +144,37 @@ function bdVe(t){const c=$('bd-hat');if(!c)return;const w=c.clientWidth,h=c.clie
 function bdDanh(i){const el=$('bd');if(!el)return;
   el.querySelectorAll('.tieu').forEach(n=>n.classList.remove('tieu'));el.querySelectorAll('.bd-pb-ds>.sang').forEach(n=>n.classList.remove('sang'));
   const g=el.querySelector('#bd-sao .bd-nut[data-i="'+i+'"]'),b=el.querySelector('.bd-pb[data-bd-i="'+i+'"]');if(g)g.classList.add('tieu');if(b)b.classList.add('tieu');
-  el.querySelector('.bd2-giua').classList.toggle('co-tieu',i>=0);bdA.hang=-1}
+  el.querySelector('.bd2-giua').classList.toggle('co-tieu',!!b);bdA.hang=-1;bdA.ds=b?[].slice.call(b.querySelectorAll('.bd-pb-ds>span:not(.bd-mo)')):[]}      /* nút KB không có thẻ: không làm mờ thẻ nào */
 function bdTieu(t){if(!bdA.N)return;const i=bdA.giu>=0?bdA.giu:Math.floor(t/5000)%bdA.N;
   if(i!==bdA.tieu){bdA.tieu=i;bdA.luc=t;bdDanh(i)}
-  const ds=document.querySelectorAll('.bd-pb.tieu .bd-pb-ds>span:not(.bd-mo)');if(!ds.length)return;      /* từng dòng trợ lý sáng lên, mỗi dòng một giây */
+  const ds=bdA.ds;if(!ds.length)return;      /* từng dòng trợ lý sáng lên, mỗi dòng một giây */
   const h=Math.floor((t-bdA.luc)/1000)%ds.length;if(h!==bdA.hang){bdA.hang=h;ds.forEach((d,j)=>d.classList.toggle('sang',j===h))}}
 function bdDem(t){bdA.dem=bdA.dem.filter(d=>{if(!d.t)d.t=t;const b=document.querySelector('#bd-so [data-bd-so="'+d.i+'"]'),p=Math.min(1,(t-d.t)/800);
   if(b)b.textContent=String(Math.round(d.tu+(d.den-d.tu)*(1-Math.pow(1-p,3))));return p<1&&!!b})}
+const bdXongDem=()=>{bdA.dem.forEach(d=>{const b=document.querySelector('#bd-so [data-bd-so="'+d.i+'"]');if(b)b.textContent=String(d.den)});bdA.dem=[]};      /* vòng dừng giữa lúc đếm: ghi luôn số cuối */
 function bdVong(t){bdA.chay=0;const el=$('bd');
-  if(!el||el.hidden||!el.offsetParent||document.hidden||bdA.yeu||bdIt.matches){el&&(el.dataset.chuyenDong='dung');return}
-  bdVe(t);bdTieu(t);bdDem(t);
+  if(!el||el.hidden||!el.offsetParent||document.hidden||bdA.yeu||bdIt.matches){bdXongDem();el&&(el.dataset.chuyenDong=bdA.yeu?'nhe':'dung');return}
+  if(t-bdA.ve>=33){bdA.ve=t;bdVe(t)}bdTieu(t);bdDem(t);      /* đám hạt trôi chậm: 30 lần mỗi giây là đủ */
   if(!bdA.doTu){bdA.doTu=t;bdA.khung=0}else if(t-bdA.doTu>=2000){      /* đo khung hình từng 2 giây: dưới 30 thì hạ về ảnh tĩnh */
-    if(bdA.khung*1000/(t-bdA.doTu)<30){bdA.yeu=true;el.classList.add('nhe');el.dataset.chuyenDong='nhe';log('sys','Bản đồ công ty: máy vẽ dưới 30 khung/giây, tắt chuyển động');return}
+    if(bdA.khung*1000/(t-bdA.doTu)<30){bdA.yeu=true;bdXongDem();el.classList.add('nhe');el.dataset.chuyenDong='nhe';log('sys','Bản đồ công ty: máy vẽ dưới 30 khung/giây, tắt chuyển động');return}
     bdA.doTu=t;bdA.khung=0}
   bdA.khung++;bdA.chay=requestAnimationFrame(bdVong)}
 function bdChay(){const el=$('bd');if(bdA.chay||!el)return;
   if(bdA.yeu||bdIt.matches||document.hidden){bdVe(0);el.dataset.chuyenDong=bdA.yeu?'nhe':'dung';return}
   bdA.doTu=0;el.dataset.chuyenDong='chay';bdA.chay=requestAnimationFrame(bdVong)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)bdChay()});
+document.addEventListener('visibilitychange',()=>{bdA.doTu=0;if(!document.hidden)bdChay()});      /* lúc trang ẩn không tính vào số khung hình */
+$('ben').addEventListener('click',()=>bdChay());      /* quay lại thẻ Bản đồ: chạy vòng ngay, không chờ lượt hỏi máy chủ */
 if(bdIt.addEventListener)bdIt.addEventListener('change',bdChay);
 /* phóng to một nút (0,7 giây, qua transition của CSS): nút về giữa khung đồ thị; Esc hay bấm nền thì thu lại */
-function bdZoom(i){const z=document.querySelector('#bd .bd2-zoom'),p=bdA.pos[i];if(!z)return;bdA.zoom=p?i:-1;z.parentNode.classList.toggle('zoom',!!p);
-  if(!p){z.style.transform='';return}const px=(p[0]-50)/5.4,py=(p[1]-40)/4.8;
+function bdZoom(i){const z=document.querySelector('#bd .bd2-zoom'),p=bdA.pos[i];if(!z)return;bdA.zoom=p?i:-1;if(p)z.parentNode.classList.add('zoom');
+  if(!p){z.style.transform='';if(bdA.yeu||bdIt.matches)z.parentNode.classList.remove('zoom');return}const px=(p[0]-50)/5.4,py=(p[1]-40)/4.8;
   z.style.transformOrigin=px.toFixed(2)+'% '+py.toFixed(2)+'%';z.style.transform='translate('+(50-px).toFixed(2)+'%,'+(50-py).toFixed(2)+'%) scale(1.9)'}
 const bdSoi=i=>{bdA.giu=i;if(!bdA.chay){bdA.tieu=i;bdDanh(i)}};      /* rê chuột lên nút hay thẻ: soi nhóm đó, thôi rê thì vòng tự soi tiếp */
 $('bd').addEventListener('mouseover',ev=>{const n=ev.target.closest('#bd-sao .bd-nut,.bd-pb');if(n)bdSoi(+(n.dataset.i||n.dataset.bdI))});
 $('bd').addEventListener('mouseout',ev=>{const n=ev.target.closest('#bd-sao .bd-nut,.bd-pb');if(n&&!n.contains(ev.relatedTarget))bdSoi(bdA.zoom>=0?bdA.zoom:-1)});
+$('bd').addEventListener('focusin',ev=>{const n=ev.target.closest('.bd-pb');if(n)bdSoi(+n.dataset.bdI)});      /* bàn phím soi như chuột */
+$('bd').addEventListener('focusout',ev=>{if(ev.target.closest('.bd-pb'))bdSoi(bdA.zoom>=0?bdA.zoom:-1)});
+document.querySelector('#bd .bd2-zoom').addEventListener('transitionend',ev=>{if(bdA.zoom<0&&ev.propertyName==='transform')ev.currentTarget.parentNode.classList.remove('zoom')});      /* thu xong mới bỏ khung cắt, đồ thị không tràn đè thẻ lúc thu */
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&bdA.zoom>=0){bdZoom(-1);bdSoi(-1)}});
 $('bd-sao').addEventListener('click',ev=>{const n=ev.target.closest('.bd-nut');const i=n?+n.dataset.i:-1;bdZoom(i===bdA.zoom?-1:i);bdSoi(bdA.zoom)});
 /* bấm trên bản đồ: mở đúng màn đã có (tạm trong khung cũ), chọn sẵn bàn hay phòng; thẻ Bản tin mở trang riêng */
