@@ -72,14 +72,17 @@
       e.preventDefault();
       if (ds.hidden) tim();
       chon(dang < 0 ? (e.key === 'ArrowDown' ? 0 : -1) : dang + (e.key === 'ArrowDown' ? 1 : -1));
-    } else if (e.key === 'Enter' && !ds.hidden && dang >= 0) { e.preventDefault(); lam(dang); }
-    else if (e.key === 'Escape' && !ds.hidden) { e.preventDefault(); dong(); }
+    } else if (e.key === 'Enter' && o.value.trim()) {
+      e.preventDefault();
+      if (ds.hidden) tim();
+      ds.querySelectorAll('[role="option"]')[dang >= 0 ? dang : 0].click();   // Enter bấm dòng đang chọn, chưa chọn thì dòng đầu (W-179)
+    } else if (e.key === 'Escape' && !ds.hidden) { e.preventDefault(); dong(); }
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!o.value.trim()) return o.focus();
     tim();
-    lam(0);
+    ds.querySelector('[role="option"]').click();   // nút Tìm kiếm bấm dòng đầu; dòng cuối (tìm trong kho) luôn có
   });
   ds.addEventListener('mousedown', function (e) { e.preventDefault(); });   // giữ tiêu điểm ở ô khi bấm một dòng
   ds.addEventListener('click', function (e) { var li = e.target.closest('[role="option"]'); if (li) lam(Number(li.dataset.i)); });

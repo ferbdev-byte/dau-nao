@@ -14,7 +14,7 @@
   sec.setAttribute('aria-labelledby', 'bv-t-gui');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-gui" tabindex="-1"></h1></div><p class="phu dan" data-o="gui-dan"></p>' +
-    '<label class="tha" data-o="tha" tabindex="0" role="button"><input type="file" multiple hidden><b></b><span class="phu"></span></label>' +
+    '<label class="tha" data-o="tha" data-tha tabindex="0" role="button"><input type="file" multiple hidden><b></b><span class="phu"></span></label>' +
     '<div class="the-mong" data-o="gui-tien" aria-live="polite"></div><section class="the" data-o="hop-gui" hidden></section>' +
     '<section class="the" data-o="da-gui"></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
