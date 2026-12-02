@@ -215,8 +215,9 @@ def test_W_065_W_067_hom_nay_trong(t):
 def test_W_067_W_071_can_lam_phu(t):
     """Dòng phụ của "Cần bạn làm": lời nhắc (Sửa), trợ lý (Xem việc, tên việc không có "---"), bản kệ mới (Lấy về); không có gì thì một câu."""
     try:
-        nhanh(t)                    # Lấy về hỏi /api/tra: nhịp nhanh để vòng hỏi xong trước ca sau
-        dat(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'---'}]", "{'/api/ho-so':{ok:true,ma:'X9'}}")
+        nhanh(t)
+        dat(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'---'}]",
+            "{'/api/ho-so':{ok:true,ma:'X9'},'/api/tra':{chinh:'Đã lấy về: BaoGia_KhachC_2026-11-01.pdf'}}")
         t.man('hom-nay')
         the = chu_o(t, '[data-o="can-lam"]') or ''
         co_trong(the, 'HD_KhachA_PL01_2026-11-16.docx', 'Chờ duyệt quá 3 ngày', 'bien ban moi.pdf', 'Chưa đặt tên đúng luật', 'Trợ lý của bàn',
@@ -229,6 +230,11 @@ def test_W_067_W_071_can_lam_phu(t):
         kiem('File chờ duyệt đã quá 3 ngày.' in bao(t), 'W-068: nhắc lại cần sửa gì: %r' % bao(t))
         bam(t, 'Lấy về', '[data-o="can-lam"]')
         kiem({'lenh': 'lay', 'tep': 'k1'} in [x['b'] for x in goi(t, '/api/ho-so')], 'W-070: Lấy về xin bản kệ')
+        # vòng hỏi /api/tra của Lấy về phải xong trong ca này: còn sống thì lời trả của ca sau ghi đè dòng báo (review B24-3 PHẢI SỬA 2)
+        han = time.time() + 5
+        while bao(t) != 'Đã lấy về: BaoGia_KhachC_2026-11-01.pdf' and time.time() < han:
+            cho(t, 50)
+        kiem(bao(t) == 'Đã lấy về: BaoGia_KhachC_2026-11-01.pdf', 'W-070: vòng hỏi của Lấy về chưa xong: %r' % bao(t))
         dat(t, "t.ho_so=Object.assign(HO,{nhac:[],ke:[]});t.tac_nhan=[{ten:'claude-1',viec:''},{ten:'claude-2',viec:'Soạn báo giá'}]")
         co_trong(chu_o(t, '[data-o="can-lam"]') or '', 'Trợ lý claude-1')
         dat(t, "t.ho_so=Object.assign(HO,{nhac:[],ke:[]});t.tac_nhan=[]")
