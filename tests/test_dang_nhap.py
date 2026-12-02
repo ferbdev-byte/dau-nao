@@ -170,6 +170,7 @@ class DangNhap(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn('Viết rõ mục tiêu', j['error'])                         # qua cửa, tới đúng lệnh plan
         for duong, than, khoa in (('/api/act', {'do': 'khong-co'}, k), ('/api/act', {'do': 'plan_ok', 'id': 'x'}, k),
+                                  ('/api/act', {'do': 'claude_cap', 'ban': 'An', 'cap': True}, k),     # khoá máy không mở được dấu đã cấp Claude
                                   ('/api/ask', {'q': 'Kho có gì?'}, k), ('/api/act', {'do': 'plan', 'muc_tieu': 'ngắn'}, 'f' * 64),
                                   ('/api/act', {'do': 'plan', 'muc_tieu': 'ngắn'}, '')):
             self.assertEqual(goi('POST', duong, than, {'X-Khoa-May': khoa})[0], 401, (duong, than))
