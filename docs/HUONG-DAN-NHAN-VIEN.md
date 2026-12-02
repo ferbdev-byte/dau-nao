@@ -68,12 +68,20 @@ Kỹ năng của bạn chỉ chạy trên Claude của bạn. Người điều h
 
 Dùng hằng ngày (nhận việc, kết quả nằm đâu, khi có trục trặc): xem `DUNG-HANG-NGAY.md`.
 
-Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc người điều hành giao mà không cần bạn nhắc, cho Bàn Việc dùng Claude:
+Bàn Việc tự cài Claude Code cho bạn: bạn không phải tải hay cài gì. Máy đã có Claude Code bản cũ thì Bàn Việc có thể thay bằng bản mới.
 
-1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
-2. Thoát Bàn Việc (thẻ Máy này, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ), rồi mở lại bằng lối tắt "Bàn Việc" trên Desktop: Bàn Việc chỉ tìm Claude Code lúc khởi động. Cài Claude Code trước khi bấm đúp `Cai-Ban-Viec.exe` thì khỏi bước này. Bàn Việc đã cài ở mục 1; không phải cài lại Bàn Việc hay chép thư mục nào.
-3. Gõ mật khẩu Bàn Việc của bạn (đã đặt ở mục 4). Quên thì nhờ người điều hành cấp lại.
-4. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ thì Bàn Việc vẫn trực ngầm.
+Công ty đã cấp cho bạn một tài khoản Claude thì đăng nhập Claude là bắt buộc, ngay sau khi bạn vào Bàn Việc:
+
+1. Gõ mật khẩu Bàn Việc của bạn (đã đặt ở mục 4). Quên thì nhờ người điều hành cấp lại.
+2. Bàn Việc chưa cài xong Claude Code thì hiện màn "Đang cài Claude Code". Chờ vài phút, máy cần có mạng. Trong lúc chờ, bấm "Chuẩn bị máy làm việc" để làm phần Google Drive (nếu có nút này).
+3. Màn "Đăng nhập Claude" hiện ra: bấm nút **Đăng nhập Claude**. Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter. Đăng nhập xong thì màn này tự tắt.
+4. Chưa có tài khoản Claude thì bấm "Chưa có tài khoản Claude? Nhắn người điều hành".
+
+Công ty chưa cấp tài khoản Claude cho bạn thì Bàn Việc không chặn màn hình: bạn vẫn gửi, lấy giấy tờ và làm sổ sách như thường, chỉ có thanh nhắc đỏ ở đáy màn hình kèm nút nhắn người điều hành.
+
+Claude đăng xuất hay hết hạn: thanh nhắc đỏ hiện ở đáy màn hình. Bấm **Đăng nhập Claude** trên thanh để đăng nhập lại; trợ lý nghỉ tới lúc đó, việc khác vẫn chạy.
+
+Claude đã đăng nhập thì có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Không phải mở lại Bàn Việc. Đóng cửa sổ thì Bàn Việc vẫn trực ngầm; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này).
 
 Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): Thoát Bàn Việc, mở `%LOCALAPPDATA%\BanViec\tram.json` (máy cài kiểu cũ: `tram.json` nằm cạnh `BanViec.exe`) bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi mở lại Bàn Việc (lối tắt trên Desktop; máy cài kiểu cũ: bấm đúp `BanViec.exe`). Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Bàn Việc ghi rõ thiếu gì.
 
