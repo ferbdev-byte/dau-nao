@@ -12,6 +12,7 @@ import re
 import shutil
 import sys
 
+import mot_tien_trinh
 import syncthing_kem as sk
 
 BAN_GHIM = '2.1.7'        # contracts/hang-so.md mục 3 (A2): ghim.json phải ghi đúng bản Syncthing này
@@ -20,12 +21,11 @@ _HEX = re.compile(r'[0-9a-f]{64}')
 
 LOI_MAY_CHU = 'Đây là máy chủ, không phải máy làm việc.\n\nGửi tệp cài này sang máy làm việc của nhân viên rồi bấm đúp nó ở đó.'
 LOI_GOI = 'Tệp cài này bị hỏng hay không trọn, nên chưa cài gì. Xin người điều hành gửi lại tệp cài.'
-LOI_CAI_TAM = ('Máy này còn một Bàn Việc từ lần cài trước chưa xong hẳn, nên lần này không cài thêm để khỏi mất cài đặt của bạn.\n\n'
-               'Báo người điều hành để được giúp.')
 LOI_GHI = 'Chưa chép được Bàn Việc vào máy (ổ đầy hay không có quyền ghi). Giải phóng chỗ trống rồi bấm đúp tệp cài lại.'
 LOI_KHOA = 'Bàn Việc đang chạy nên chưa thay được. Đóng Bàn Việc (bấm Thoát Bàn Việc) rồi bấm đúp tệp cài lại.'
 LOI_DONG_BO = 'Chưa cài xong phần đồng bộ của máy này. Bấm đúp tệp cài lại; vẫn vậy thì báo người điều hành.'
 LOI_MO = 'Đã chép Bàn Việc vào máy nhưng chưa mở được. Bấm đúp lối tắt Bàn Việc trên Desktop, hay bấm đúp tệp cài lại.'
+CHO_CAI = 'Đang cài Bàn Việc, chừng một phút.\nKhông cần bấm lại.'
 
 
 def _bam(p):
@@ -91,7 +91,8 @@ def _chep(nguon, dich, bam=None):
 
 
 def cai(may, goi):
-    """Cài từ hàng gói goi trên máy may. Trả mã thoát của contracts mục 6."""
+    """Cài từ hàng gói goi trên máy may. Trả mã thoát của contracts mục 6.
+    B28: sau hai bước chỉ đọc, hiện cửa sổ chờ, giữ khoá riêng của tệp cài rồi khoá một tiến trình (chung với Bàn Việc) tới ngay trước khi mở Bàn Việc."""
     if may.la_may_chu():
         may.bao(LOI_MAY_CHU)
         return 2
@@ -99,15 +100,62 @@ def cai(may, goi):
     if not g:
         may.bao(LOI_GOI)
         return 3
-    if os.path.exists(os.path.join(sk.CAI_TAM, 'tram.json')):     # lần trước tiep_quan hỏng, bản ở đó đã tự cài: không đụng
-        may.bao(LOI_CAI_TAM)
-        return 4
+    cho = may.cua_so_cho(CHO_CAI)
+    kc = may.lay_khoa(mot_tien_trinh.tep_khoa_cai())        # khoá riêng của tệp cài, trước khoá chung và trước đường thay bản không khoá chung
+    if not kc:
+        cho.dong()                                         # tệp cài khác đang chạy: chỉ đưa cửa sổ của nó lên, không ghi gì
+        may.dua_len_ben_kia(mot_tien_trinh.tep_khoa_cai())
+        return 0
     try:
-        for t in ('BanViec.exe', 'BanViec.exe.moi'):
+        return _cai_giu_khoa_cai(may, goi, g, cho, kc)
+    finally:
+        may.tha_khoa(kc)
+
+
+def _cai_giu_khoa_cai(may, goi, g, cho, kc):
+    """Phần của cai() chạy trong lúc giữ khoá riêng của tệp cài."""
+    k = may.lay_khoa()
+    if not k:
+        kq, gt = mot_tien_trinh.cho(may)
+        if kq == 'khoa':
+            k = gt
+        elif not (kq == 'ban' and gt[1] < g['phien_ban']):
+            cho.dong()                                         # bấm lặp: chỉ đưa cửa sổ đang có lên, không hộp lỗi
+            if kq == 'ban':
+                may.mo_cua_so(gt[0])
+            return 0
+        # Bàn Việc bản cũ hơn đang chạy (giữ khoá chung): thay bản không khoá chung như trước B28; khoá riêng của tệp cài chặn tệp cài thứ hai
+    try:
+        ma, exe = _cai_giu_khoa(may, goi, g, cho)
+    finally:
+        cho.dong()
+        if k:
+            may.tha_khoa(k)                                    # nhả trước khi mở: Bàn Việc vừa mở lấy được khoá ngay
+    if ma:
+        return ma
+    may.tha_khoa(kc)                                       # khoá riêng cũng nhả trước khi mở (tha lần hai ở cai() không làm gì)
+    try:
+        may.chay_ngam([exe], os.path.dirname(exe), sk.moi_truong_ban_viec(), sk.AN | sk.TACH)
+    except OSError:
+        may.bao(LOI_MO)
+        return 4
+    return 0
+
+
+def _cai_giu_khoa(may, goi, g, cho):
+    """Phần ghi của cai(), chạy trong lúc giữ khoá. Trả (mã, exe cần mở). Mọi hộp báo đóng cửa sổ chờ trước."""
+    def bao(chu):
+        cho.dong()
+        may.bao(chu)
+    # lần trước tiep_quan hỏng, bản ở cai-tam đã tự cài và đang được dùng (B28 FR-009): đó là chỗ cài, thay bản ở đó và mở nó;
+    # không đụng tram.json (giữ thư mục làm việc), không dọn exe của nó
+    dang_dung_tam = os.path.exists(os.path.join(sk.CAI_TAM, 'tram.json'))
+    try:
+        for t in ('BanViec.exe.moi',) if dang_dung_tam else ('BanViec.exe', 'BanViec.exe.moi'):
             if os.path.lexists(os.path.join(sk.CAI_TAM, t)):
                 os.remove(os.path.join(sk.CAI_TAM, t))
-        da_cai = may.ban_viec_da_cai()
-        if da_cai:                                                 # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
+        da_cai = [] if dang_dung_tam else may.ban_viec_da_cai()
+        if dang_dung_tam or da_cai:                                                 # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
             exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
         else:
@@ -115,16 +163,16 @@ def cai(may, goi):
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
             _chep(os.path.join(goi, 'may-chu.txt'), os.path.join(sk.GOC_CAI, 'may-chu.txt'))
         # máy mới, hay máy cài bằng tệp cài mà người dùng đã tự xoá phần đồng bộ đi kèm (spec Edge Cases): cài từ chính tệp cài
-        if (not da_cai or (sk.la_goc_cai(os.path.dirname(da_cai[0][0])) and not os.path.isfile(sk.ST_EXE))) and not sk.co_syncthing_khac(may):
+        if not dang_dung_tam and (not da_cai or (sk.la_goc_cai(os.path.dirname(da_cai[0][0])) and not os.path.isfile(sk.ST_EXE))) and not sk.co_syncthing_khac(may):
             _chep(os.path.join(goi, 'syncthing.exe'), sk.ST_EXE, g['syncthing_sha256'])
             for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt'):
                 _chep(os.path.join(goi, t), os.path.join(sk.ST_DIR, t))
             try:
                 sk.tao_cau_hinh(may)                               # hỏng thì đã xoá cấu hình dở (hay giữ tệp có sẵn); lần chạy sau làm tiếp
             except Exception:
-                may.bao(LOI_DONG_BO)
-                return 4
-        if not da_cai:
+                bao(LOI_DONG_BO)
+                return 4, None
+        if not (da_cai or dang_dung_tam):
             try:                                                   # thiếu lối tắt thì Bàn Việc vẫn chạy và vẫn tự chạy khi bật máy
                 desk = may.desktop()
                 loi_tat = os.path.join(desk, sk.TEN_LOI_TAT) if desk else ''
@@ -133,17 +181,12 @@ def cai(may, goi):
             except Exception:
                 pass
     except _DangChay:                                              # đích đang chạy, bị khoá
-        may.bao(LOI_KHOA)
-        return 4
+        bao(LOI_KHOA)
+        return 4, None
     except OSError:
-        may.bao(LOI_GHI)
-        return 4
-    try:
-        may.chay_ngam([exe], os.path.dirname(exe), sk.moi_truong_ban_viec(), sk.AN | sk.TACH)
-    except OSError:
-        may.bao(LOI_MO)
-        return 4
-    return 0
+        bao(LOI_GHI)
+        return 4, None
+    return 0, exe
 
 
 def main():
