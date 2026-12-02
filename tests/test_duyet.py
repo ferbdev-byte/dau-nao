@@ -145,6 +145,33 @@ class DuyetHost(NenDuyet):
         self.assertIn('đã xét', self.tra('An', 'phieu-x1')['loi'])
         self.assertEqual(len(phien_ban.doc(KHO)['tep'][self.id_b]['ban'][-1]['duyet']), 1)
 
+    def test_tai_lieu_kin_khong_gui_chu(self):
+        dr = '%s/Binh/2_ChoDuyet/Bang luong thang 11.txt' % LAM
+        self.tep(dr, 'Lương anh A: 12 triệu\n')
+        ma = 'B35luongAAA%d' % id(self)
+        phien_ban.ghi(KHO, {ma: (self.rel(dr), dr)}, self.now + 1)
+        self.ngan['Binh']['tep'].append({'ma': ma, 'ten': 'Bang luong thang 11.txt', 'ngan': 'cho', 'tu': self.now + 1})
+        self.conf['nguoi_duyet'] = ['An']
+        d = {x['tep']: x for x in mc.duyet.dv_noi_dung('An', self.now + 2)['ds']}
+        self.assertEqual((d[ma]['xem'], d[ma]['khac']), ([], []))            # vẫn duyệt được, nhưng chữ bên trong không rời máy chủ
+        self.assertTrue(d[self.id_b]['xem'])
+
+    def test_phieu_sai_ten_va_nhieu_phieu_cu(self):
+        self.conf['nguoi_duyet'] = ['An']
+        os.makedirs(self.hop('An', 'duyet-tra'), exist_ok=True)
+        for i in range(60):                                                   # 60 phiếu cũ đã trả lời: không chặn phiếu mới
+            for d in ('duyet-gui', 'duyet-tra'):
+                os.makedirs(self.hop('An', d), exist_ok=True)
+                with open(self.hop('An', d, 'a-cu-%03d.json' % i), 'w') as f:
+                    f.write('{}')
+        self.phieu('An', 'phieu-sai', self.id_b, self.sha(self.id_b))
+        os.replace(self.hop('An', 'duyet-gui', 'phieu-sai.json'), self.hop('An', 'duyet-gui', 'ten-khac.json'))
+        self.phieu('An', 'z-phieu-moi', self.id_b, self.sha(self.id_b))
+        mc.duyet.dv_tick(self.now)
+        self.assertEqual(self.tra('An', 'ten-khac')['tt'], 'khong')            # tên tệp khác mã: không xét, vẫn trả lời
+        self.assertEqual(self.tra('An', 'z-phieu-moi')['tt'], 'nhan')
+        self.assertEqual(len(phien_ban.doc(KHO)['tep'][self.id_b]['ban'][-1]['duyet']), 1)
+
 
 class DuyetBanViec(NenDuyet):
     """Phía Bàn Việc (tram/ho_so.py, cổng /api/duyet): chỉ đọc duyet.json máy chủ ghi, chỉ gửi phiếu cho tệp và mã băm máy chủ đưa; máy chủ nhận đúng phiếu đó."""
