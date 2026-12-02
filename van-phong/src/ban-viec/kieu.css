@@ -163,6 +163,20 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .o3d.o3d-khoa{height:min(480px,calc(100vh - 96px));max-width:560px;width:100%}
 @media (max-width:1000px){.man-khoa{grid-template-columns:minmax(0,440px)}.o3d.o3d-khoa{display:none}}
 
+/* màn cập nhật M04: phủ trang, một nút; danh sách "bản mới có" tự cuộn để nút và dòng chờ luôn thấy */
+.cap-nhat{position:fixed;inset:0;z-index:var(--z-hop);background:rgba(0,0,0,.45);display:grid;place-items:center;padding:var(--k6)}
+.cn-the{background:var(--mat);border-radius:var(--bo-lon);box-shadow:var(--bong-2);border:1px solid transparent;padding:var(--k6);width:min(480px,100%);
+  max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:var(--k3);min-height:0}
+.cn-the h2{font-size:var(--co-h2);font-weight:600;line-height:1.35}
+.cn-gi{flex:0 1 auto;min-height:48px;overflow:auto;overscroll-behavior:contain;list-style:disc;padding:var(--k2) var(--k3) var(--k2) var(--k8);background:var(--mat-2);border-radius:var(--bo);display:grid;gap:var(--k1)}
+.cn-the .nut{align-self:flex-start;flex:none}
+.cn-the [data-o="cn-cho"]{flex:none}
+/* hộp "vừa lên bản" ở thanh bên: không phủ trang, không lấy tiêu điểm */
+.vua-len{margin:0 var(--k2) var(--k2);padding:var(--k3);border-radius:var(--bo-lon);background:var(--chinh-nhat);display:grid;gap:var(--k1);max-height:40vh;overflow:auto;font-size:14px}
+.vua-len h2{font-size:var(--co);font-weight:600}
+.vua-len ul{list-style:disc;padding-left:var(--k5);display:grid;gap:2px}
+.vua-len .nut{justify-self:start;margin-top:var(--k1)}
+
 /* giảm chuyển động (Windows, đọc cả lúc trang đang mở; trang ghi data-giam lên gốc): không di chuyển, không co, không chuyển màu; bảng nổi và dòng báo
    chỉ hiện dần 200 ms (mục 5) */
 :root[data-giam] *,:root[data-giam] *::before,:root[data-giam] *::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}

@@ -1431,6 +1431,8 @@ Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục 
 Mật khẩu không đúng. Gõ lại, bấm hình con mắt để xem chữ vừa gõ, rồi bấm Đăng nhập.
 Hiện mật khẩu
 Máy tính:
+chờ quá 1 phút…
+Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việc trên Desktop.
 Điểm tốt phải giữ
 trước
 hội ý
