@@ -18,11 +18,13 @@ addEventListener('load',function(){setTimeout(function(){
   kq={lop:['tq','bcdh','ag'].map(function(i){return $(i).classList.contains('h2b')&&$(i).classList.contains('dna')}),
    san_tq:!!tq.querySelector('[data-san]'),san_an:!!san&&san.hidden,ten_dau:!!$('hq-ten')&&$('hq-ten').parentNode.parentNode===tq,
    nut_bd:[].map.call(document.querySelectorAll('.h2b-mo [data-bd-the]'),function(b){return b.dataset.bdThe})};
- if(window.moThe){moThe('ag');kq.ag=[chon(),hien('aitl'),hien('bcdh')];moThe('bd')}
+ if(window.moThe){moThe('ag');kq.ag=[chon(),hien('aitl'),hien('bcdh'),hien('tq')];moThe('bd')}
  var b=document.querySelector('.h2b-mo [data-bd-the="tq"]');if(b&&!b.hidden)b.click();else if(window.moThe)moThe('tq');kq.sau_bam=chon();
  kq.kpi=[].map.call(document.querySelectorAll('#tq-kpi .kpi-so'),function(e){return e.textContent});
  $('pal-open').click();$('pal-in').value='Mở trang';$('pal-in').dispatchEvent(new Event('input'));kq.pal=$('pal-ls').textContent;$('pal').close();
- setTimeout(function(){kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},900)},2500)})})();</script>"""
+ var k=$('tq-kpi');k.innerHTML='<article class="kpi"><p class="kpi-so"><span>40</span> tệp</p></article>';
+ setTimeout(function(){kq.dem_giua=k.textContent;k.innerHTML='<article class="kpi"><p class="kpi-so"><span>7</span> tệp</p></article>'},60);
+ setTimeout(function(){kq.dem_cuoi=k.textContent;kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},900)},2500)})})();</script>"""
 
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
@@ -56,19 +58,29 @@ class DieuHanhDna(unittest.TestCase):
         kq = self.mo('?ban-do=1')
         self.assertEqual(kq['lop'], [True, True, True], kq)                        # ba màn mang lớp DNA
         self.assertEqual((kq['san_tq'], kq['san_an'], kq['ten_dau']), (False, True, True), kq)   # sân 3D rời Tổng quan, tên công ty lên đầu
-        self.assertEqual(kq['ag'][1:], [False, False], kq)                          # mở An Giang: AI tài liệu, Báo cáo điều hành không hiện chồng
+        self.assertEqual(kq['ag'], ['ag', False, False, False], kq)                 # mở An Giang: AI tài liệu, Báo cáo điều hành, Tổng quan không hiện chồng
         self.assertEqual(kq['nut_bd'], ['tq', 'bcdh', 'ag'], kq)
+        giua = re.match(r'\s*(\d+) tệp$', kq['dem_giua'])                          # số lớn đang đếm từ 0 lên 40: không âm, không vượt
+        self.assertTrue(giua and int(giua.group(1)) <= 40, kq)
+        self.assertEqual(kq['dem_cuoi'], '7 tệp', kq)                               # đổi giữa chừng thì dừng đúng ở số mới
         self.assertEqual(kq['sau_bam'], 'tq', kq)                                   # nút trên bản đồ mở đúng màn
         self.assertIn('Mở trang Tổng quan', kq['pal'])                             # bảng lệnh có mục mở trang
         for s in kq['kpi']:
-            self.assertRegex(s, r'^\s*\S', kq)
+            self.assertNotRegex(s, r'^\s*-', kq)
 
     def test_co_tat_khong_doi(self):
         kq = self.mo('')
         self.assertEqual(kq['lop'], [False, False, False], kq)
         self.assertEqual((kq['san_tq'], kq['ten_dau'], kq['nut_bd']), (True, False, []), kq)
-        self.assertEqual(kq['ag'][1:], [False, False], kq)                          # lỗi hiện chồng cũng sửa khi cờ tắt
+        self.assertEqual(kq['ag'], ['ag', False, False, False], kq)                 # lỗi hiện chồng cũng sửa khi cờ tắt
         self.assertEqual(kq['sau_bam'], 'tq', kq)
+        self.assertNotIn('Mở trang', kq['pal'])                                     # bảng lệnh như cũ
+        self.assertEqual((kq['dem_giua'], kq['dem_cuoi']), ('40 tệp', '7 tệp'), kq)   # không đếm số
+
+    def test_khung_cu(self):
+        kq = self.mo('?ban-do=1&khung=cu')                                          # khung cũ (lớp hq): Tổng quan cũng phải ẩn khi mở trang khác
+        self.assertEqual(kq['ag'], ['ag', False, False, False], kq)
+        self.assertEqual(kq['dem_cuoi'], '7 tệp', kq)
 
 
 class NguonDieuHanhDna(unittest.TestCase):

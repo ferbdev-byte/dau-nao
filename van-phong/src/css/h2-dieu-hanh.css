@@ -37,7 +37,7 @@
 /* Tổng quan: tên công ty, số liệu, dòng việc và các khối bên trái; trợ lý, hoạt động, trạng thái bên phải. Sân 3D chỉ ở trang Sơ đồ văn phòng. */
 .tc #tq.h2b,#tq.h2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:none;height:auto;gap:var(--dna-k3);align-items:start;padding:var(--dna-k4);
   --danger:var(--dna-loi);--ready:var(--dna-ok)}
-.tc #tq.h2b.an{display:none}
+.bang>#tq.h2b.an{display:none}
 #tq.h2b .tq-dau{display:contents}
 #tq.h2b .hq-ten{position:static;grid-column:1/-1;display:flex;flex-direction:column;gap:4px;max-width:none}
 #tq.h2b .hq-ten span{font-size:13px;color:var(--dna-chu2)}
@@ -58,3 +58,4 @@
 #tq.h2b .kpi svg.hinh{left:var(--dna-k3);top:calc(var(--dna-k3) + 1px)}
 #tq.h2b .kpi h4{padding-left:22px}
 #tq.h2b .tq-luoi{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--dna-k3)}
+:root #tq.h2b .about.about{margin:0}      /* bản mô phỏng của khung cũ đẩy khối này xuống dưới sân 3D, sân đã rời Tổng quan */
