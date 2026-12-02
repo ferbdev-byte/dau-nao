@@ -907,12 +907,24 @@ def ban_moi_gi(p):
 
 
 def dang_lam_viec(thu_muc):
-    """Có trợ lý nào đang làm dở một việc không. Đang làm thì chưa cập nhật, để không cắt ngang."""
+    """Có trợ lý nào đang làm dở một việc không (việc .md trong dang-lam\\*). Đang làm thì chưa cập nhật, để không cắt ngang.
+    None khi không đọc được dang-lam (bước dừng coi là chưa rảnh, hoãn); chưa có dang-lam là không việc."""
     d = os.path.join(thu_muc, tram.HOP_THU, 'dang-lam')
     try:
-        return any(f.endswith('.md') for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)) for f in os.listdir(os.path.join(d, x)))
-    except OSError:
+        ds = os.listdir(d)
+    except FileNotFoundError:
         return False
+    except OSError:
+        return None
+    for x in ds:
+        try:
+            if any(f.endswith('.md') for f in os.listdir(os.path.join(d, x))):
+                return True
+        except (FileNotFoundError, NotADirectoryError):   # tệp lẻ, hay thư mục của trợ lý vừa dọn
+            continue
+        except OSError:
+            return None
+    return False
 
 
 # ---------- B27: lượt thay bản có đường lui (contracts/tep-lenh-thay-ban.md; data-model mục 0-4) ----------
@@ -1464,6 +1476,110 @@ class _ChuaLen(Exception):
     """Bản mới của lượt chưa ghi được dấu "đã lên": chưa bật Gửi, Drive, việc nền dài (B7)."""
 
 
+# ---------- B27: bước dừng trước lượt thay của bản đang chạy (contracts/buoc-dung-va-phieu.md; data-model mục 6) ----------
+class _LuotDung:
+    def __init__(self):
+        self.xong, self.ket_qua = threading.Event(), False      # buoc_dung.xong cho các lần bấm nhập lượt, buoc_dung.ket_qua
+
+
+_DUNG_KHOA, _DUNG = threading.Lock(), [None]                    # buoc_dung.dang: một lượt (FR-012)
+
+
+def da_ranh(thu_muc):
+    """Lúc xét đã rảnh chưa, không giữ gì (đường tự cập nhật, CHK026): không việc dở, không lượt gửi, không lượt Drive."""
+    hg, dv = giao_dien.S.get('hop_gui'), giao_dien.S.get('drive')
+    return dang_lam_viec(thu_muc) is False and not (hg and hg.khoa.locked()) and not (dv and dv.tt.get('dang'))
+
+
+def _giu_drive(dv):
+    with dv.khoa:                       # giữ chỗ từ ngoài (research R4): vong và _nen thấy tt['dang'] khác rỗng thì không kéo mới
+        if dv.tt.get('dang'):
+            return False
+        dv.tt['dang'] = 'cap-nhat'
+        return True
+
+
+def _tha_drive(dv):
+    with dv.khoa:
+        if dv.tt.get('dang') == 'cap-nhat':
+            dv.tt['dang'] = ''
+
+
+def _nha(giu):
+    """Nhả những gì bước dừng đang giữ (buoc_dung.giu), ngược thứ tự đã lấy."""
+    while giu:
+        giu.pop()()
+
+
+def buoc_dung(thu_muc, giu, han=600, nhip=2):
+    """Bước dừng (FR-010): ngừng nhận việc mới, chờ việc dở, lượt gửi, lượt Drive xong rồi giữ cả ba (cách nhả ghi vào giu), trả True.
+    Quá han giây hay không đọc được dang-lam: nhả hết, trả False. Phần gửi hay Drive không bật thì coi là rảnh (CHK022)."""
+    tram.NGUNG_NHAN.set()
+    giu.append(tram.NGUNG_NHAN.clear)
+    hg, dv = giao_dien.S.get('hop_gui'), giao_dien.S.get('drive')
+    het, co_dv, lan = time.monotonic() + han, not dv, 0
+    while True:
+        dl = dang_lam_viec(thu_muc)
+        if dl is None:
+            ghi_tram_log('cap-nhat: không đọc được dang-lam, hoãn')
+            break
+        if not co_dv and _giu_drive(dv):
+            co_dv = True
+            giu.append(lambda: _tha_drive(dv))
+        # lan > 0: trợ lý vừa qua chỗ xét cờ trước khi cờ bật kịp chuyển việc vào dang-lam sau một nhịp
+        if lan and not dl and co_dv and (not hg or hg.khoa.acquire(blocking=False)):
+            if hg:
+                giu.append(hg.khoa.release)
+            return True
+        if time.monotonic() >= het:
+            ghi_tram_log('cap-nhat: chờ việc dở, lượt gửi, lượt Drive quá %d giây, hoãn' % han)
+            break
+        lan += 1
+        time.sleep(nhip)
+    _nha(giu)
+    return False
+
+
+def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None):
+    """Một lượt cập nhật của bản đang chạy (bấm Cập nhật, tự cập nhật): tim() trả bản mới hợp lệ → bước dừng → cap_nhat.
+    Đang có lượt thì nhập lượt đó, trả cùng kết quả (FR-012). Không có bản mới thì không tạm ngừng gì (CHK020).
+    Hỏng sau bước dừng: nhả cả ba, mời lại sau 30 phút, ghi tram.log (CHK023)."""
+    with _DUNG_KHOA:
+        l, moi = _DUNG[0], _DUNG[0] is None
+        if moi:
+            l = _DUNG[0] = _LuotDung()
+    if not moi:
+        l.xong.wait()
+        return l.ket_qua
+    giu = []
+    try:
+        p = None if os.path.exists(_o(LUOT)) else tim()     # còn tệp lượt (bản mới chưa có dấu): không bắt đầu, không đụng cờ ngừng nhận
+        if p:
+            try:
+                l.ket_qua = buoc_dung(thu_muc, giu, han, nhip) and cap_nhat(p, True, may)
+            except Exception as e:
+                ghi_tram_log('cap-nhat: lỗi %s' % type(e).__name__)
+            if not l.ket_qua:
+                _nha(giu)
+                giao_dien.S.update(ban_moi=False, ban_moi_tu=time.time() + 1800)
+                ghi_tram_log('cap-nhat: chưa thay được, trợ lý nhận việc lại, nửa giờ sau mời lại')
+    finally:
+        if not l.ket_qua:               # đã thay thì giữ lượt tới khi tiến trình thoát: lần bấm sau cũng nhận True
+            with _DUNG_KHOA:
+                _DUNG[0] = None
+        l.xong.set()
+    return l.ket_qua
+
+
+def tu_cap_nhat(p, thu_muc):
+    """Đường tự cập nhật (vòng mỗi phút): không ai mở cửa sổ quá 30 giây, đã tới giờ mời lại và lúc xét đã rảnh thì đi qua bước dừng;
+    chưa rảnh thì không tạm ngừng gì, phút sau xét lại (CHK026)."""
+    now = time.time()
+    if p and now - giao_dien.S.get('xem_luc', 0) > 30 and now >= giao_dien.S.get('ban_moi_tu', 0) and da_ranh(thu_muc):
+        return lam_cap_nhat(lambda: p, thu_muc)
+    return False
+
+
 DA_XEM = os.path.join(GOC, 'ban-da-xem.json')
 
 
@@ -1723,11 +1839,9 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
     giao_dien.khoa.nhan_phien(os.path.join(GOC, 'phien.tam'))       # vừa tự thay bản mới: người đang dùng không phải đăng nhập lại
 
     def cap_nhat_ngay():
-        """Người dùng bấm Cập nhật: thay bản mới rồi chạy lại ngầm; trang đang mở tự tải lại khi bản mới lên."""
-        p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
-        if not p:
-            return False
-        return cap_nhat(p, True)
+        """Người dùng bấm Cập nhật: qua bước dừng rồi thay bản mới, chạy lại ngầm; trang đang mở tự tải lại khi bản mới lên.
+        Lời đáp giữ tới khi bước dừng xong; lần bấm khi đang có lượt thì nhập lượt đó."""
+        return lam_cap_nhat(lambda: ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc']), c['thu_muc'])
     giao_dien.S['cap_nhat'] = cap_nhat_ngay
     kho = giu_tam.kho_tam(c['thu_muc']) if not luot or cong else None     # bản mới của lượt chưa có dấu: không Gửi, không Drive, không việc nền dài (B7)
     if kho:   # giữ tạm mỗi file vừa lưu trên chính máy này: lỡ xoá trước khi kịp về máy chủ vẫn lấy lại được
@@ -1804,9 +1918,9 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                 p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
                 giao_dien.S['ban_moi'] = bool(p) and time.time() >= giao_dien.S.get('ban_moi_tu', 0)
                 giao_dien.S['ban_moi_gi'] = ban_moi_gi(p) if p else []
-                # không ai mở cửa sổ và không trợ lý nào đang làm dở: tự thay luôn. Đang có người dùng thì trang che màn hình bằng nút Cập nhật, bấm một lần là xong
-                if p and time.time() - giao_dien.S.get('xem_luc', 0) > 30 and not dang_lam_viec(c['thu_muc']):
-                    cap_nhat(p, True)
+                # không ai mở cửa sổ và đã rảnh: tự thay qua bước dừng. Đang có người dùng thì trang che màn hình bằng nút Cập nhật, bấm một lần là xong
+                if p:
+                    tu_cap_nhat(p, c['thu_muc'])
     except KeyboardInterrupt:
         print('Bàn Việc dừng.')
     return 0
