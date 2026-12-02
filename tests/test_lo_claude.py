@@ -413,6 +413,28 @@ class LoClaudeCai(_Nen):
         lo.luot()
         self.assertEqual(self.tep_tt()['nen']['so_luot'], 1)
 
+    def test_ca9b_mo_lai_sau_tran_giu_loi_va_thu_lai(self):
+        # review PHẢI SỬA 2 (FR-006): hết trần lượt nền trong ngày, mở lại Bàn Việc vẫn còn câu lỗi và nút Thử lại
+        self.dong.t = t0 = time.mktime(time.strptime('2027-01-15 00:10', '%Y-%m-%d %H:%M'))
+        self.mat_mang()
+        self.lo.luot()
+        for giay in (1900, 9200, 30900, 52600):                                          # bốn lượt nền theo nhịp, như ca 9
+            self.dong.t = t0 + giay
+            self.lo.luot()
+        self.assertEqual(self.tep_tt()['nen']['so_luot'], 4)
+        self.dong.t = t0 + 74300                                                          # vẫn trong ngày
+        n = self.may.so_tai()
+        lo = self.tao()                                                                   # tắt rồi mở lại Bàn Việc cùng ngày
+        lo.luot()
+        self.assertEqual(self.may.so_tai(), n)                                            # trần ngày giữ nguyên
+        tt = lo.trang_thai(True)
+        self.assertEqual((tt['buoc'], tt['loi']), ('loi-cai', 'cai-hong'))
+        self.assertIn('thu-lai', tt['nut'])
+        self.may.build = 10000                                                            # máy không hỗ trợ: nói đúng là không hỗ trợ
+        lo = self.tao()
+        lo.luot()
+        self.assertEqual(lo.trang_thai(True)['buoc'], 'khong-ho-tro')
+
     def test_ca10_thu_lai_hai_lan_lien(self):
         self.cap(True)
         r = []
@@ -594,6 +616,7 @@ class LoClaudeCai(_Nen):
         with mock.patch.object(kd.tram, 'vao_ca', lambda *a, **k: []), mock.patch.object(kd.tram, 'chay', lambda *a, **k: goi.append((a, k))):
             kd.nhip_tro_ly(st, {'thu_muc': self.thu_muc}, ds, None, [], None, lambda t: print, self.lo)    # chưa có Claude: chưa vào ca
             self.assertEqual((st['luong'], goi), ([], []))
+            self.assertIs(giao_dien.S.get('tro_ly'), False)                                # trang nói chưa có trợ lý, không nói trợ lý đã dừng (review PHẢI SỬA 1)
             self.lo.luot()                                                                # Bàn Việc vừa cài xong
             self.assertTrue(self.lo.co)
             kd.nhip_tro_ly(st, {'thu_muc': self.thu_muc}, ds, None, [], None, lambda t: print, self.lo)
@@ -603,6 +626,7 @@ class LoClaudeCai(_Nen):
         self.assertEqual(goi[0][0][2], self.local)                                         # tác nhân dùng đúng đường vừa cài
         self.assertTrue(callable(goi[0][1]['duoc_nhan']) and callable(goi[0][1]['sau_loi']))
         self.assertTrue(st['da_vao'])
+        self.assertIs(giao_dien.S.get('tro_ly'), True)
 
     def test_ca41_khong_sinh_tien_trinh_that(self):
         self.lo.luot()

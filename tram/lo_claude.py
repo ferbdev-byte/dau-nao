@@ -537,7 +537,12 @@ class LoClaude:
         dau = not self.tt['cai_dau_xong']
         if not dau and not thu_lai:
             if nen['so_luot'] >= TRAN_NEN or (not self._mo and now < nen['lan_sau']):
-                self.buoc, self.loi = truoc if truoc[0] in ('loi-cai', 'khong-ho-tro') else ('', '')
+                if truoc[0] in ('loi-cai', 'khong-ho-tro'):
+                    self.buoc, self.loi = truoc
+                elif self.may.phien_ban_windows() < BUILD_TOI_THIEU or self.may.nen_may() not in NEN:
+                    self.buoc, self.loi = 'khong-ho-tro', ''
+                else:                                                   # vừa mở lại sau trần ngày: tệp không giữ mã lỗi, vẫn báo hỏng kèm Thử lại (FR-006)
+                    self.buoc, self.loi = 'loi-cai', 'cai-hong'
                 return
             nen['so_luot'] += 1
         self._cai_dau = dau
