@@ -225,6 +225,18 @@ Khi có bàn thử, bản Bàn Việc mới không vào thẳng `Chung\Claude\tr
 - **"Thư mục Chung trên máy chủ chưa ở kiểu "chỉ gửi""** (mức vừa, phòng Đồng Bộ). Bàn nào cũng ghi được vào Chung, kể cả bản Bàn Việc mọi bàn tải về. Mở Syncthing trên máy chủ, sửa thư mục Chung, thẻ Nâng cao, Kiểu thư mục: **Chỉ gửi (Send Only)**, Lưu. Máy chủ không tự đổi cấu hình Syncthing.
 - **`thu_cap_nhat.py` báo "lệch mã băm với sổ của máy chủ: không chạy"** hay "chưa có sổ riêng". Công cụ chép `Tram.exe` của Chung ra thư mục thử rồi băm bản chép so sổ riêng; không khớp thì không chạy gì. Sổ vắng: để máy chủ chạy vài phút cho phòng Phát hành thử nhận bản đang có, rồi thử lại. Lệch: làm như mục sổ riêng lệch.
 
+## Bàn quay về bản cũ
+
+Trang báo **"Bàn X đã quay về bản N-1 (bản N chưa chạy được trên máy đó)."** (mức vừa). Bàn Việc ở bàn đó đã thử lên bản N, bản N không lên được trên máy đó, nên nó tự chạy lại bản trước đã có sẵn trên máy. Người ngồi bàn vẫn làm việc bình thường bằng bản cũ; không mất việc, cấu hình hay thư mục làm việc. Bàn Việc nhớ bản N là hỏng trên máy đó và không tự thử lại bản N.
+
+Người điều hành:
+
+1. **Xem bản nào hỏng.** Số trong câu: bản N là bản chưa chạy được, bản N-1 là bản bàn đó đang chạy. Bàn khác đã lên bản N mà chạy tốt thì lỗi nằm ở máy đó (trình diệt virus, ổ đầy, quyền thư mục); nhiều bàn cùng quay về từ bản N thì lỗi nằm ở bản N, sửa trong mã qua PR.
+2. **Lượt thử bản mới dừng chờ lệnh.** Nếu bàn đó là bàn thử của lượt thử bản N, lượt thử dừng ngay với lý do "bàn thử quay về bản cũ": không bàn nào khác nhận bản N, trang có thêm mục của lượt thử với hai lệnh của người điều hành. Chọn lệnh khi đã biết lỗi ở máy hay ở bản.
+3. **Lối ra.** Bản sau (N+1) được phát hành thì bàn đó tự lên như thường. Muốn bàn đó lên ngay mà không chờ bản sau: tải tệp cài mới (`app\Cai-Ban-Viec.exe` trên máy chủ) sang máy đó và bấm đúp.
+
+Dòng này mất khi Bàn Việc ở bàn đó lên được một bản khác, hay sau 7 ngày không kể gì thêm. Thông báo ra ngoài (Telegram, nếu đã bật) báo nó một lần khi mới hiện, không báo lại mỗi sáng khi máy bàn tắt qua đêm.
+
 ## Máy host hỏng hay mất
 
 Làm theo `docs/PHUC-HOI-HOST.md`: mã từ GitHub, dữ liệu từ bản sao lưu (cần tài khoản Google sao lưu, `google-oauth.json` và khoá sao lưu đã cất), bí mật từ trình quản lý mật khẩu. Đừng chép bản sao lưu đè lên `Chung` hay thư mục của bàn còn máy rồi mới mở Syncthing: để trống, máy nhân viên tự đưa về (bước 5-6).
