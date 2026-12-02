@@ -3932,6 +3932,7 @@ function veHq(rd){
     H2='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15v-4h13l4 5h19v22H6z"/><path d="M6 21h36"/></svg>',
     H3='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="6.500"/><path d="M6 39c1-8 6-11.500 12-11.500S29 31 30 39"/><circle cx="34" cy="19" r="5"/><path d="M33 28c5 .500 8.500 4 9.500 10"/></svg>',
     H4='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="32" rx="7"/><path d="M16 25l6 6 11-13"/></svg>',
+    tbvLink=()=>{const t=live&&LIVE.tai_ban_viec;return t&&t.link?'<p class="kpi-phu">Máy mới cài Bàn Việc: <a class="lnk" href="'+esc(t.link)+'" target="_blank" rel="noopener" title="'+esc(t.link)+' (bấm chuột phải để chép link gửi nhân viên; link giữ nguyên khi có bản mới)">link tải bản '+esc(t.phien_ban)+'</a></p>':''},
     the=(c,hinh,ten,so,phu,them)=>'<article class="kpi '+c+'">'+hinh+'<div><h4>'+ten+'</h4><p class="kpi-so">'+so+'</p><p class="kpi-phu">'+esc(phu)+'</p>'+(them||'')+'</div></article>';
   let k;
   if(live&&LIVE.cong_khai)k=rd.map((x,i)=>the(x.c,[H2,H2,H3,H1][i],x.k,esc(x.g),x.s)).join('');     /* bàn nhân viên: máy chủ không chia sẻ số liệu */
@@ -3941,7 +3942,7 @@ function veHq(rd){
       dl=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state!=='dang-lam'&&t.state!=='xong').length,u=live?LIVE.update||{}:{},pt=dl+cho?Math.round(dl/(dl+cho)*100):0,
       chay=new Set(T.filter(t=>t.state==='dang-lam').map(t=>t.staff+'/'+(t.agent||''))).size,so=(n,dv)=>'<span>'+esc(n)+'</span><span class="dv">'+esc(dv)+'</span>';
     k=the(muc,H1,'Sức khỏe hệ thống','<i class="kpi-cham" aria-hidden="true"></i>'+chu[muc]+'<svg class="kpi-nhip" viewBox="0 0 126 32" aria-hidden="true"><path d="M0 20h22c7 0 8-9 14-9s7 11 13 11 4-4 8-4c7 0 7-14 15-14s8 13 15 13c5 0 5-5 10-5s5 5 10 5h19"/></svg>',
-        W.length?W.length+' việc ở mục Cần để ý.':'Mọi thành phần đang hoạt động ổn định.',live&&u.ok&&u.behind?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':'Cập nhật ngay, có '+u.behind+' thay đổi mới')+'</button>':'')
+        W.length?W.length+' việc ở mục Cần để ý.':'Mọi thành phần đang hoạt động ổn định.',(live&&u.ok&&u.behind?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':'Cập nhật ngay, có '+u.behind+' thay đổi mới')+'</button>':'')+tbvLink())
       +(TC?   /* khung mới: số to kèm đơn vị nhỏ. Cùng những con số của bản cũ; thẻ AI-Assistant ghi thêm bao nhiêu trợ lý đang chạy tác vụ để không lẫn với số đang online */
         the('',H2,'Tổng số tệp',so((kho.files||0).toLocaleString('vi-VN'),'tệp')+(kho.today?'<em>+'+kho.today+' hôm nay</em>':''),(live?'Kho '+fmtB(kho.bytes||0)+', ':'Mô phỏng, ')+'đồng bộ '+on.length+'/'+ROOMS.length+' máy')
         +the('',H3,'<span title="Số trợ lý ở các bàn có máy đang kết nối, trên tổng số trợ lý">AI-Assistant đang online</span>',so(tlOn,'/ '+tl.length+' trợ lý')+'<span class="kpi-av">'+on.slice(0,4).map(r=>'<i title="'+esc(r.staff)+'">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>').join('')+'</span>',(chay?chay+' đang chạy tác vụ':'Chưa trợ lý nào chạy tác vụ')+', '+on.length+'/'+ROOMS.length+' bàn kết nối')
@@ -4566,6 +4567,8 @@ function veBanSo(){const t=LIVE.tram||{},el=$('ban-so');if(!el)return;const v=t.
    là Không rõ, không phải Mất kết nối. Mất kết nối chỉ khi Syncthing trên máy này nói không nối được máy chủ */
 function mayChuTt(t){const n=t.noi||{},tu=t.tuoi,cn=tu==null?'':'cập nhật lúc '+tstr(Date.now()/1000-tu),
     chung=['xau','Chưa thấy thư mục Chung của công ty.','Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing, hay tự chỉ chỗ ở dòng cuối khung này.'];
+  if((t.vang||{}).tt==='tam')return{st:'vua',chu:'Máy chủ đang khởi động lại',gia:'Đang nối lại',phu:cn,     // Bàn Việc bản 68: máy chủ tạm vắng, tự nối lại
+    viec:['vua','Máy chủ đang khởi động lại.','Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.']};
   if(n.tt==='mat')return{st:'xau',chu:'Mất kết nối máy chủ',gia:'Mất kết nối',phu:n.lien_lac?'liên lạc lần cuối '+tramAgo(n.lien_lac):'',
     viec:['xau','Mất kết nối với máy chủ.','Syncthing trên máy này không nối được máy chủ'+(n.lien_lac?' từ '+tstr(n.lien_lac):'')+'. Kiểm tra mạng và Syncthing. File vẫn nằm trên máy này, không mất.']};
   if(n.tt==='noi')return tu==null?{st:'xau',chu:'Đã nối máy chủ, chưa có thư mục Chung',gia:'Đã kết nối',phu:'chưa có thư mục Chung',viec:chung}

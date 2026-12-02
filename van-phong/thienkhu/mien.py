@@ -584,7 +584,8 @@ def tin_hieu_song_can_de_y(tsh):
 
 # ---------- máy chủ tự phát hành Bàn Việc (specs/015-tu-phat-hanh: contracts/phat-hanh-tu-dong.md, data-model.md mục 2) ----------
 _PHIEN_BAN = re.compile(r'PHIEN_BAN\s*=\s*(\d+)\s*(#.*)?')
-TPH_HONG_DA_CHAY = ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac', 'tep-cai-hong')   # tính lượt, tối đa 3 cho một (commit, bản)
+TPH_HONG_DA_CHAY = ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac', 'tep-cai-hong',
+                    'giu-hong')   # tính lượt, tối đa 3 cho một (commit, bản)
 TPH_PHAT = ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech', 'nguon-lech', 'tep-cai-cham-ban')      # kết quả của lần phát hành: ghi cả luot lẫn phat
 TPH_LAN_TOI_DA = 3
 _TPH_TEN = re.compile(r'^[\w.]+$')
@@ -613,6 +614,8 @@ _TPH_LUOT = {
                 'Bản đang phát hành còn nguyên. Máy chủ thử lại ở lượt sau.' + _TPH_SO),
     'loi-khac': ('bước phát hành dừng vì một lỗi khác',
                  'Phiếu phát hành vẫn ghi bản cũ nên máy nhân sự vẫn chạy bản đó. Máy chủ thử lại ở lượt sau.' + _TPH_SO),
+    'giu-hong': ('chưa giữ được bản mới ở chỗ giữ bản đang thử',
+                 'Bản đang phát hành còn nguyên, chưa bàn nào nhận bản mới. Máy chủ thử lại ở lượt sau.' + _TPH_SO),
 }
 
 
@@ -661,6 +664,28 @@ def tep_cai_nguyen(so, co_that, bam_that):
     if not (isinstance(sha, str) and _HEX64.fullmatch(sha) and type(co) is int and co == co_that):
         return False
     return bam_that() == sha
+
+
+_MA_DRIVE = re.compile(r'[A-Za-z0-9_\-]{10,100}')
+
+
+def tep_drive(ra):
+    """(mã tệp, SHA-256) từ đầu ra `rclone lsjson --stat --hash --hash-type sha256` của một tệp Drive; thiếu hay sai dạng thì phần đó None.
+    Đầu ra là dữ liệu từ ngoài: chỉ nhận mã tệp đúng dạng mã Drive và mã băm 64 hex (Drive viết hoa hay thường đều nhận)."""
+    try:
+        d = json.loads(ra.decode('utf-8') if isinstance(ra, bytes) else ra)
+    except (ValueError, TypeError, AttributeError, RecursionError):
+        return None, None
+    if not isinstance(d, dict) or d.get('IsDir'):
+        return None, None
+    ma, sha = d.get('ID'), (d.get('Hashes') or {}).get('sha256') if isinstance(d.get('Hashes'), dict) else None
+    sha = sha.lower() if isinstance(sha, str) else None
+    return (ma if isinstance(ma, str) and _MA_DRIVE.fullmatch(ma) else None), (sha if sha and _HEX64.fullmatch(sha) else None)
+
+
+def link_tai_drive(ma):
+    """Link tải thẳng của một tệp Drive theo mã tệp; mã sai dạng thì ''. Mã giữ nguyên khi nội dung tệp được thay, nên link không đổi."""
+    return 'https://drive.google.com/uc?export=download&id=' + ma if isinstance(ma, str) and _MA_DRIVE.fullmatch(ma) else ''
 
 
 def trang_thai_tep_cai(co_exe, co_zip, nguyen):
@@ -750,7 +775,20 @@ def ket_qua_phat_hanh(ma_thoat, qua_gio, ma, phieu_sau, bam_khop, nguon_khop=Tru
         return 'phat-do'
     if qua_gio:
         return 'qua-gio'
-    return {11: 'chua-co-ban', 12: 'thieu-may-chu', 13: 'dung-hong', 14: 'thu-chua-dat', 17: 'dat-hong'}.get(ma_thoat, 'loi-khac')
+    return _TPH_MA.get(ma_thoat, 'loi-khac')
+
+
+_TPH_MA = {11: 'chua-co-ban', 12: 'thieu-may-chu', 13: 'dung-hong', 14: 'thu-chua-dat', 17: 'dat-hong', 18: 'giu-hong', 19: 'giu-lech'}
+
+
+def ket_qua_giu(ma_thoat, qua_gio, giu_khop, nguon_khop):
+    """Kết quả lượt tự phát hành ở nhánh có bàn thử (phat-hanh.py --tu-dong --giu-thu; contracts/phat-hanh-thu.md mục 1). Chung không bị
+    đụng nên không xét phiếu: mã 0 chỉ là giu-xong khi chỗ giữ khớp mã băm và nguồn vẫn đúng commit đã kiểm, không thì giu-lech."""
+    if ma_thoat == 0 and not qua_gio:
+        return 'giu-xong' if giu_khop and nguon_khop else 'giu-lech'
+    if not qua_gio and ma_thoat == 10:
+        return 'khong-can'
+    return 'qua-gio' if qua_gio else _TPH_MA.get(ma_thoat, 'loi-khac')
 
 
 def _tph_dau(d):
@@ -786,6 +824,10 @@ def tu_phat_hanh_can_de_y(tt):
         lam_tep_cai = kq == 'kiem-hong' and luot.get('ma') is not None and luot.get('ma') == luot.get('dang')   # ca mồi của nhánh làm lại tệp cài
         them(VUA, kq, 'Bàn Việc %s %s: %s.' % (_tph_dau(luot), 'chưa làm lại được tệp cài cho máy mới' if lam_tep_cai else 'chưa tự phát hành được',
                                                ly_do), goi_y)
+    if isinstance(luot, dict) and luot.get('kq') == 'giu-lech':
+        them(CAO, 'giu-lech', 'Bàn Việc %s đã dựng nhưng chưa xác minh được, chưa đưa tới bàn thử.' % _tph_dau(luot),
+             'Bản ở chỗ giữ lệch mã băm hay mã trên máy chủ đổi trong lúc dựng. Chưa bàn nào nhận bản này; bản đang phát hành còn nguyên. '
+             'Máy chủ dựng lại khi có commit mới.' + _TPH_SO)
     phat_kq = phat.get('kq') if isinstance(phat, dict) else None
     # S2: đã có bản mới hơn bản của goi-hong đang phát hành (phát hành tay) thì mục goi-hong đã cũ; tep-cai-hong chỉ ẩn khi cùng bản.
     goi_hong_cu = (phat_kq == 'goi-hong' and isinstance(luot, dict) and type(luot.get('dang')) is int and type(phat.get('ma')) is int
@@ -825,6 +867,284 @@ def tu_phat_hanh_can_de_y(tt):
                  'Máy chủ không tự sửa. Xem Nhat-ky\\tu-phat-hanh.log trên máy chủ và kiểm Tram.exe còn trùng mã băm ghi trong phien-ban.json. '
                  'Nếu không chắc: gỡ tệp phien-ban.json trong Chung\\Claude\\tram, rồi chạy tay ' + _TPH_CHAY_TAY + ' (khi đó chưa có bản đang '
                  'phát hành nên lệnh phát hành lại mà không qua bước thử); hoặc chờ bản kế.' + _TPH_SO)
+    return W
+
+
+# ---------- Phát hành thử theo bàn (B26, specs/026-b26-phat-hanh-thu-theo-ban): lượt thử, sổ riêng, chọn bàn thử ----------
+TEN_BAN = re.compile(r'^[A-Za-z0-9][A-Za-z0-9\-]{1,29}$')     # tên bàn (thư mục trong Nhan-vien) máy chủ nhận
+THU_GIAY = 86400          # đủ chừng này giây ổn ở bàn thử thì mở cho mọi bàn
+CHUA_LEN_GIAY = 7200      # bàn thử sống chừng này giây mà còn báo bản cũ: dừng tạm
+HOI_GIAY = 259200         # quá chừng này giây kể từ lúc đặt (hay lúc giữ) mà chưa mở, chưa thôi: hỏi người điều hành
+QS_TOI_DA = 900           # hai lần quan sát cách nhau hơn chừng này giây thì khoảng đó không cộng
+LT_CHUA_XONG = ('giu', 'da-dat', 'dang-thu', 'dung-chua-len', 'dung-loi', 'dung-bam', 'dang-mo')
+LT_XONG = ('da-mo', 'thoi', 'thay-bang-ban-moi', 'phat-tay')
+LT_LY_DO = ('', 'ban-thu-bao-loi', 'chua-len', 'giu-lech', 'giu-mat', 'mo-hong', 'lenh-thoi', 'lenh-mo', 'tu-mo', 'ban-moi-hon', 'phat-tay',
+            'mo-tep-cai-hong')
+_LT_TRUONG = frozenset(('v', 'ban', 'commit', 'sha256', 'size', 'ban_thu', 'giu_luc', 'dat_luc', 'on', 'chua_len', 'qs_luc', 'qs_ok', 'qs_cu',
+                        'co_so', 'tt', 'ly_do', 'ma_loi', 'xong_luc'))
+_SO_NGUON = ('tu-dong', 'mo', 'phat-tay', 'nhan-lan-dau')
+_MUOI_NAM = 10 * 365 * 86400
+_HEX_COMMIT = re.compile(r'[0-9a-f]{7,12}')
+_LT_LY_DO_CHU = {'ban-thu-bao-loi': 'bàn thử báo lỗi', 'chua-len': 'bàn thử chưa lên bản mới', 'giu-lech': 'lệch mã băm',
+                 'giu-mat': 'chỗ giữ bản đang thử mất tệp', 'mo-hong': 'mở cho mọi bàn chưa được'}
+
+
+def _lt_so(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
+
+
+def _lt_nguyen(v):
+    return type(v) is int and v > 0
+
+
+def _lt_ds_ma(v):
+    return isinstance(v, list) and len(v) <= 10 and all(isinstance(m, str) and m in VAN_DE for m in v)
+
+
+def luot_thu_hop_le(d):
+    """Sổ lượt thử đọc được có đúng dạng không (data-model mục 1, "Quy tắc kiểm khi đọc"): {} là không có lượt; còn lại đủ đúng các trường,
+    đúng kiểu. Sai một trường là hỏng: không sửa, không đoán."""
+    if d == {}:
+        return True
+    if not isinstance(d, dict) or set(d) != _LT_TRUONG:
+        return False
+    return bool(type(d['v']) is int and d['v'] == 1 and _lt_nguyen(d['ban']) and isinstance(d['commit'], str) and _HEX_COMMIT.fullmatch(d['commit'])
+                and isinstance(d['sha256'], str) and _HEX64.fullmatch(d['sha256']) and _lt_nguyen(d['size'])
+                and isinstance(d['ban_thu'], str) and TEN_BAN.match(d['ban_thu']) and _lt_so(d['giu_luc']) and d['giu_luc'] > 0
+                and all(d[k] is None or _lt_so(d[k]) for k in ('dat_luc', 'qs_luc', 'xong_luc'))
+                and all(_lt_so(d[k]) and d[k] <= _MUOI_NAM for k in ('on', 'chua_len'))
+                and type(d['qs_ok']) is bool and type(d['qs_cu']) is bool and (d['co_so'] is None or _lt_ds_ma(d['co_so']))
+                and d['tt'] in LT_CHUA_XONG + LT_XONG and d['ly_do'] in LT_LY_DO and _lt_ds_ma(d['ma_loi']))
+
+
+def so_rieng_hop_le(d):
+    """Sổ riêng bản đang phát hành đúng dạng (data-model mục 2)."""
+    return bool(isinstance(d, dict) and type(d.get('v')) is int and d['v'] == 1 and _lt_nguyen(d.get('phien_ban'))
+                and isinstance(d.get('sha256'), str) and _HEX64.fullmatch(d['sha256']) and _lt_nguyen(d.get('size')) and _lt_so(d.get('luc'))
+                and d.get('nguon') in _SO_NGUON)
+
+
+def luot_thu_moi(ban, commit, sha256, size, ban_thu, now):
+    """Lượt thử vừa giữ xong bản `ban` ở chỗ giữ (trạng thái giu)."""
+    return {'v': 1, 'ban': ban, 'commit': commit, 'sha256': sha256, 'size': size, 'ban_thu': ban_thu, 'giu_luc': float(now), 'dat_luc': None,
+            'on': 0, 'chua_len': 0, 'qs_luc': None, 'qs_ok': False, 'qs_cu': False, 'co_so': None, 'tt': 'giu', 'ly_do': '', 'ma_loi': [],
+            'xong_luc': None}
+
+
+def luot_thu_buoc(luot, qs, now, tu_mo_bat):
+    """Một lần quan sát bàn thử (qs, data-model mục 3) -> (lượt mới, việc ⊂ {'dat-lai', 'tu-mo'}). Bảng chuyển: data-model mục 1.
+    Không bao giờ đổi dang-mo hay lượt đã kết thúc; dung-loi, dung-bam chỉ đổi bằng lệnh (hay phat-tay từ sổ riêng)."""
+    L = dict(luot)
+    tt, n = L.get('tt'), L.get('ban')
+    if tt not in LT_CHUA_XONG or tt == 'dang-mo':
+        return L, []
+    sr = qs.get('so_rieng')
+    if sr and sr[1] == 'phat-tay' and type(sr[0]) is int and sr[0] >= n and _lt_so(sr[2]) and sr[2] > L['giu_luc']:
+        L.update(tt='phat-tay', ly_do='phat-tay', xong_luc=float(now))
+        return L, []
+    if tt in ('dung-loi', 'dung-bam'):
+        return L, []
+    if qs.get('giu_khop') is False:
+        L.update(tt='dung-bam', ly_do='giu-mat')
+        return L, []
+    song = bool(qs.get('song')) and _lt_so(qs.get('luc')) and qs['luc'] <= now + 120     # giờ sửa tệp ở tương lai: không tin
+    ban = qs.get('ban') if song and type(qs.get('ban')) is int else 0
+    dt = now - L['qs_luc'] if _lt_so(L['qs_luc']) and 0 < now - L['qs_luc'] <= QS_TOI_DA else 0
+    L['qs_luc'] = float(now)
+    if ban > n:                                      # bàn báo bản mới hơn N: lần quan sát không dùng được
+        L.update(qs_ok=False, qs_cu=False)
+        return L, []
+    cu = qs.get('cu')
+    if isinstance(cu, dict) and type(cu.get('ban')) is int and 0 < cu['ban'] < n:   # đường cơ sở: lần báo gần nhất ở bản cũ, kể cả đã cũ
+        L['co_so'] = sorted({x['ma'] for x in cu.get('van_de') or [] if isinstance(x, dict) and x.get('ma') in VAN_DE})[:10]
+    o_n = song and ban == n
+    nang = sorted({m for m in qs.get('van_de') or [] if m in VAN_DE and (L['co_so'] is None or m not in L['co_so'])})[:10] if o_n else []
+    ok, cu_now = o_n and not nang, song and 0 < ban < n
+    if nang:
+        L.update(tt='dung-loi', ly_do='ban-thu-bao-loi', ma_loi=nang)
+    elif ok and tt in ('giu', 'da-dat', 'dung-chua-len'):
+        L.update(tt='dang-thu', on=0, ly_do='')
+    elif tt == 'dang-thu' and ok and L['qs_ok']:
+        L['on'] += dt
+    elif tt == 'da-dat' and cu_now:
+        L['chua_len'] += dt if L['qs_cu'] else 0
+        if L['chua_len'] >= CHUA_LEN_GIAY:
+            L.update(tt='dung-chua-len', ly_do='chua-len')
+    L.update(qs_ok=ok, qs_cu=cu_now)
+    viec = []
+    if L['tt'] == 'giu' or (L['tt'] in ('da-dat', 'dung-chua-len') and not o_n and not qs.get('hop_thu_dung')):
+        viec.append('dat-lai')
+    if L['tt'] == 'dang-thu' and L['on'] >= THU_GIAY and tu_mo_bat:
+        viec.append('tu-mo')
+    return L, viec
+
+
+def luot_thu_dat(luot, kq, now):
+    """Áp kết quả một lần đặt bản đang thử vào hộp thư bàn thử ('da-dung', 'vua-dat', 'lech', 'loi'). vua-dat chỉ có khi bản vừa đặt đã
+    băm khớp sổ (CHK009); lech: chỗ giữ hay bản vừa đặt lệch mã băm."""
+    L = dict(luot)
+    if L.get('tt') not in LT_CHUA_XONG or L.get('tt') == 'dang-mo':
+        return L
+    if kq == 'lech':
+        L.update(tt='dung-bam', ly_do='giu-lech')
+    elif kq in ('vua-dat', 'da-dung') and L['tt'] == 'giu':
+        L.update(tt='da-dat', dat_luc=float(now))
+    return L
+
+
+def xet_luot_thu(ma, luot, nguon):
+    """Trước xet_tu_phat_hanh, khi có bàn thử: 'so-hong' (sổ lượt thử hỏng: bỏ lượt, không tạo lượt mới, không phát thẳng), 'bo-qua'
+    (đang thử hay đã thôi đúng bản trong mã, hay đang mở), 'thay' (lượt bản cũ hơn chưa kết thúc: kết thúc thay-bang-ban-moi rồi đi tiếp),
+    'di-tiep'."""
+    if nguon == 'hong':
+        return 'so-hong'
+    if not luot:
+        return 'di-tiep'
+    tt, n = luot.get('tt'), luot.get('ban')
+    if tt == 'dang-mo':
+        return 'bo-qua'
+    if n == ma:
+        return 'bo-qua' if tt in LT_CHUA_XONG or tt == 'thoi' else 'di-tiep'
+    if type(ma) is int and type(n) is int and n < ma and tt in LT_CHUA_XONG:
+        return 'thay'
+    return 'di-tiep'
+
+
+def chon_ban_thu(khoa, chi_ban, ds_ban, doi_nguoi):
+    """(tên bàn thử hay None, lời cảnh báo hay ''). Khoá ban_thu_phat_hanh hợp lệ thì dùng; không thì bàn thí điểm đầu tiên (drive_chi_ban[0]).
+    Hợp lệ: đúng mẫu tên bàn, có trong danh sách bàn máy chủ biết, không phải bàn đội máy. Lời không chép nguyên chuỗi khoá sai."""
+    def ok(t):
+        return isinstance(t, str) and bool(TEN_BAN.match(t)) and t in ds_ban and t != doi_nguoi
+    dau = chi_ban[0] if isinstance(chi_ban, (list, tuple)) and chi_ban else None
+    if ok(khoa):
+        return khoa, ''
+    if ok(dau):
+        return dau, ('Tên bàn trong khoá ban_thu_phat_hanh không dùng được, đang dùng bàn %s làm bàn thử.' % dau) if khoa not in (None, '') else ''
+    return None, 'Chưa có bàn thử: bản Bàn Việc mới tới mọi bàn cùng lúc.'
+
+
+def so_rieng_xet(so, nguon_so, phieu, bam_tep):
+    """So phiếu Chung với sổ riêng của máy chủ (data-model mục 2, dòng đầu khớp thắng). bam_tep None: không băm (chế độ ban_viec_bu)
+    hay không băm được; sổ vắng thì chỉ nhận lần đầu khi băm được và khớp phiếu."""
+    if not isinstance(phieu, dict):
+        return 'khong-co-ban'
+    if nguon_so == 'hong' or (nguon_so in ('chinh', 'bak') and not so_rieng_hop_le(so)):
+        return 'so-hong'
+    if nguon_so == 'mac_dinh' or so is None:
+        return 'nhan-lan-dau' if bam_tep is not None and bam_tep == phieu.get('sha256') else 'lech'
+    if so['sha256'] != phieu.get('sha256') or (bam_tep is not None and bam_tep != so['sha256']):
+        return 'lech'
+    return 'khop'
+
+
+def luot_thu_trang_thai(luot, nguon, now, so, canh_bao, tu_mo_bat, tep_cai_lech):
+    """Trạng thái phòng phát hành thử lên trang (data-model mục 5): đúng các khoá này, không đường dẫn, không mã băm."""
+    l = luot if isinstance(luot, dict) and luot else {}
+    tt = l.get('tt', '')
+    moc = l.get('dat_luc') or l.get('giu_luc') or 0
+    return {'ban': l.get('ban'), 'g': int(l['giu_luc']) if l else None, 'ban_thu': l.get('ban_thu'), 'tt': tt, 'ly_do': l.get('ly_do', ''),
+            'con_giay': int(max(0, THU_GIAY - l.get('on', 0))) if l else 0,
+            'qua_72': bool(tt in ('giu', 'da-dat', 'dang-thu') and now - moc >= HOI_GIAY), 'ma_loi': list(l.get('ma_loi') or []),
+            'so': so, 'so_luot': nguon, 'canh_bao_ban_thu': canh_bao or '', 'tu_mo_bat': bool(tu_mo_bat), 'tep_cai_lech': bool(tep_cai_lech)}
+
+
+def _lt_chua_xong(tt):
+    return isinstance(tt, dict) and tt.get('tt') in LT_CHUA_XONG and type(tt.get('ban')) is int and type(tt.get('g')) is int
+
+
+def _lt_ly_do(tt):
+    ly = _LT_LY_DO_CHU.get(tt.get('ly_do'), 'dừng')
+    ma = [VAN_DE[m][0] for m in tt.get('ma_loi') or [] if m in VAN_DE]
+    return ly + (' (%s)' % '; '.join(ma) if ma and tt.get('ly_do') == 'ban-thu-bao-loi' else '')
+
+
+def luot_thu_lenh(tt):
+    """Hai lệnh của phòng khi lượt thử chưa kết thúc và chưa đang mở; mã lệnh mang mã lượt (ban, g) do phòng tự đặt (CHK016)."""
+    if not _lt_chua_xong(tt) or tt['tt'] == 'dang-mo':
+        return []
+    return [('mo-%d-%d' % (tt['ban'], tt['g']), 'Mở cho mọi bàn ngay'), ('thoi-%d-%d' % (tt['ban'], tt['g']), 'Thôi bản này')]
+
+
+def luot_thu_the(tt, ten):
+    """Thẻ của phòng (contracts mục 2): một dòng "bản N ..." khi có lượt thử chưa kết thúc; không thì chỉ trạng thái phòng."""
+    if not _lt_chua_xong(tt):
+        return {'st': 'ready', 'off': False, 'pill': 'Rảnh', 'text': 'Không có bản nào đang thử',
+                'detail': 'Phòng %s đưa bản Bàn Việc mới tới bàn thử trước; đủ 24 giờ ổn mới mở cho mọi bàn.' % ten}
+    n, x, t = tt['ban'], tt.get('ban_thu') or '?', tt['tt']
+    if t == 'dang-thu':
+        h = -(-tt.get('con_giay', 0) // 3600)
+        text = ('bản %d đang thử ở bàn %s, còn %d giờ' % (n, x, h)) if h else ('bản %d đã đủ 24 giờ ổn ở bàn %s, chờ mở cho mọi bàn' % (n, x))
+        pill = 'Đang thử'
+    elif t == 'giu':
+        text, pill = 'bản %d đã dựng, chưa đặt được cho bàn %s' % (n, x), 'Chờ đặt'
+    elif t == 'da-dat':
+        text, pill = 'bản %d đã đặt cho bàn %s, chờ bàn %s lên bản mới' % (n, x, x), 'Chờ lên'
+    elif t == 'dang-mo':
+        text, pill = 'bản %d đang được mở cho mọi bàn' % n, 'Đang mở'
+    else:
+        text, pill = 'bản %d dừng thử ở bàn %s: %s' % (n, x, _lt_ly_do(tt)), 'Dừng'
+    detail = 'Chỉ bàn %s nhận bản %d; các bàn khác vẫn chạy bản đang phát hành.' % (x, n)
+    if tt.get('qua_72'):
+        detail += ' Đã quá 3 ngày mà chưa mở, chưa thôi.'
+    return {'st': 'wait', 'off': False, 'pill': pill, 'text': text, 'detail': detail}
+
+
+_SO_TAY = ' Xem docs\\SO-TAY-SU-CO.md, mục Phát hành thử theo bàn.'
+
+
+def luot_thu_can_de_y(tt, ten):
+    """Mục Cần để ý của phòng (contracts mục 2, research R7): tối đa một mục cho lượt thử (một nút), cộng mục sổ riêng, sổ lượt thử,
+    bàn thử. Chữ mục không chứa số đổi theo giờ, để vòng báo (so theo chữ) báo đúng một lần."""
+    if not isinstance(tt, dict) or not tt:
+        return []
+    W = []
+
+    def them(muc, ma, text, goi_y, lenh=None, nut=''):
+        w = {'muc': muc, 'ma': ma, 'text': text, 'goi_y': goi_y[:400]}
+        if lenh:
+            w.update(lenh=lenh, nut=nut)
+        W.append(w)
+    lenh = dict((k.split('-')[0], (k, nut)) for k, nut in luot_thu_lenh(tt))
+    n, x, t, ly = tt.get('ban'), tt.get('ban_thu'), tt.get('tt'), tt.get('ly_do')
+    con = ' Lệnh còn lại ở thẻ phòng %s.' % ten
+    if t == 'dung-loi':
+        them(CAO, 'ban-thu-luot', 'Bàn Việc bản %d dừng thử: %s; chưa bàn nào khác nhận bản này.' % (n, _lt_ly_do(tt)),
+             'Xem máy bàn %s. Bấm Thôi bản này để không đưa bản %d tới các bàn khác.%s' % (x, n, con), *lenh['thoi'])
+    elif t == 'dung-bam':
+        them(CAO, 'ban-thu-luot', 'Bàn Việc bản %d dừng thử: %s; chưa bàn nào khác nhận bản này.' % (n, _lt_ly_do(tt)),
+             'Máy chủ không tự mở bản chưa xác minh được. Bấm Thôi bản này; bản sau máy chủ dựng và thử lại từ đầu.%s' % con, *lenh['thoi'])
+    elif t == 'dung-chua-len':
+        them(VUA, 'ban-thu-luot', 'Bàn Việc bản %d dừng thử tạm: bàn %s còn chạy bản cũ, chưa lên bản mới.' % (n, x),
+             'Tự hết khi bàn %s lên bản %d (đồng hồ đếm lại từ đầu). Nhờ người ở bàn đó mở Bàn Việc và bấm cập nhật.%s' % (x, n, con))
+    elif t == 'da-mo' and ly == 'mo-tep-cai-hong' and tt.get('tep_cai_lech'):
+        them(VUA, 'ban-thu-luot', 'Bàn Việc bản %d đã mở cho mọi bàn, tệp cài cho máy mới chưa làm lại.' % n,
+             'Máy chủ làm lại tệp cài ở lượt tự phát hành sau; mục này tự hết khi tệp cài khớp bản đang phát hành.' + _TPH_SO)
+    elif tt.get('qua_72') and t == 'dang-thu':
+        them(VUA, 'ban-thu-luot', 'Bàn Việc bản %d đã thử ở bàn %s quá 3 ngày mà chưa đủ 24 giờ ổn.' % (n, x),
+             'Bàn thử ít bật máy hay hay tắt Bàn Việc. Bấm Mở cho mọi bàn ngay nếu bản này đã đủ tin.%s' % con, *lenh['mo'])
+    elif tt.get('qua_72') and t in ('giu', 'da-dat'):
+        them(VUA, 'ban-thu-luot', ('Máy chủ chưa đặt được bản %d cho bàn %s sau 3 ngày.' if t == 'giu' else
+                                   'Bàn %s chưa chạy bản %d sau 3 ngày kể từ lúc đặt.') % ((n, x) if t == 'giu' else (x, n)),
+             'Bấm Thôi bản này để bỏ lượt thử; bản sau máy chủ thử lại từ đầu.%s' % con, *lenh['thoi'])
+    so = tt.get('so')
+    if so == 'lech':
+        them(CAO, 'ban-thu-so', 'Bản Bàn Việc trong thư mục Chung không phải bản máy chủ đã đặt; máy chủ không chạy, không chép bản đó.',
+             'Sửa: trên máy chủ gỡ phien-ban.json trong Chung\\Claude\\tram rồi chạy tay python cong-cu/phat-hanh.py; lệnh này đưa thẳng bản '
+             'trong mã tới mọi bàn, không qua bàn thử.' + _SO_TAY)
+    elif so == 'so-hong':
+        them(CAO, 'ban-thu-so', 'Sổ riêng bản đang phát hành của máy chủ hỏng; máy chủ không chạy, không chép bản Bàn Việc trong thư mục Chung.',
+             'Chuyển Nhat-ky\\ban-dang-phat.json và .bak sang Cho-xoa; máy chủ sẽ nhận lại bản đang có trong Chung nếu phiếu và tệp khớp nhau.'
+             + _SO_TAY)
+    if tt.get('so_luot') == 'hong':
+        them(CAO, 'ban-thu-so-luot', 'Sổ lượt thử phát hành hỏng: máy chủ không tự đưa bản mới tới bàn nào.',
+             'Chuyển Nhat-ky\\luot-thu.json (và .bak nếu có) sang Cho-xoa; lượt tự phát hành sau bắt đầu lại từ đầu.' + _SO_TAY)
+    elif tt.get('so_luot') == 'bak':
+        them(VUA, 'ban-thu-so-luot', 'Sổ lượt thử phát hành vừa lấy từ bản dự phòng: có thể mất quyết định gần nhất.',
+             'Xem lại thẻ phòng %s; bấm lại lệnh nếu cần.' % ten)
+    if tt.get('canh_bao_ban_thu'):
+        them(VUA, 'ban-thu-chon', tt['canh_bao_ban_thu'][:200],
+             'Đặt khoá ban_thu_phat_hanh trong cau-hinh.json là tên một bàn có thật (không phải bàn đội máy), hay thêm bàn vào drive_chi_ban.'
+             + _SO_TAY)
     return W
 
 
