@@ -389,6 +389,18 @@ def test_W_083_W_087_file_trong_ho_so(t):
         bo(t)
 
 
+def test_W_347_ket_qua_duyet(t):
+    try:
+        _mo_ho(t, sua="HO.ho[0].tep[0].kq={q:'tra',n:2,ai:'Hùng',luc:N-D,ly:'Thiếu chữ ký'};HO.ho[0].tep[1].kq={q:'duyet',n:1,ai:'Hùng',luc:N}")
+        co_trong(chu_o(t, '[data-o="ct-ho"]') or '', 'Bản 2 bị Hùng trả lại', '. Lý do: Thiếu chữ ký')
+        bam(t, 'BaoGia_KhachB_2026-11-20', '[data-o="tat-ca"]', dung=False)
+        co_trong(chu_o(t, '[data-o="ct-ho"]') or '', 'Bản 1 đã được Hùng duyệt hôm nay.')
+        bam(t, 'PhieuCan_PC0457_2026-11-25', '[data-o="tat-ca"]', dung=False)
+        kiem('Bản ' not in (chu_o(t, '[data-o="ct-ho"]') or ''), 'W-347: tệp chưa có kết quả duyệt thì không có dòng kết quả')
+    finally:
+        bo(t)
+
+
 def test_W_088_W_090_ban_da_duyet(t):
     try:
         nhanh(t)
@@ -878,6 +890,17 @@ def test_W_013_hoi_tra(t):
     return test_W_103_W_111_W_240_W_242_tim_kho(t)
 
 
+def _mot_lan(ham, bo, _boc={}):
+    """Như khung.mot_lan (chỉ chạy một lần mỗi lần mở trình duyệt, giữ phần B24 dưới 240 giây), nhưng theo cặp (hàm, bộ dữ liệu): một hàm
+    đăng ký cho hai bộ (YT3-01, YT3-02) vẫn chạy ở cả hai bộ."""
+    if (ham, bo) not in _boc:
+        def ca(t):
+            return ham(t)
+        ca.__name__, ca.__doc__ = ham.__name__, ham.__doc__
+        _boc[ham, bo] = K.mot_lan(ca)
+    return _boc[ham, bo]
+
+
 if hasattr(K, 'dang_ky_ca'):
     _DM, _DR, _CC = 'du-man', 'da-len-drive', 'chua-chuyen'
     for _ma, _ham, _bo in (
@@ -887,7 +910,7 @@ if hasattr(K, 'dang_ky_ca'):
             ('W-232', test_W_232_ba_con_so, _DM), ('W-232', test_W_232_cho_gui_hom_nay, _DM), ('W-234', test_W_234_ba_viec, _DM),
             ('W-237', test_W_237_giay_bay, _DM),
             ('W-072..W-078', test_W_072_W_078_danh_sach_ho_so, _DM), ('W-079..W-082', test_W_079_W_082_dau_ho_so, _DM),
-            ('W-083..W-087', test_W_083_W_087_file_trong_ho_so, _DM), ('W-088..W-090', test_W_088_W_090_ban_da_duyet, _DM),
+            ('W-083..W-087', test_W_083_W_087_file_trong_ho_so, _DM), ('W-347', test_W_347_ket_qua_duyet, _DM), ('W-088..W-090', test_W_088_W_090_ban_da_duyet, _DM),
             ('W-091..W-094', test_W_091_W_094_gan_file, _DM), ('W-095..W-097', test_W_095_W_097_doi_goi_y, _DM),
             ('W-098..W-102', test_W_098_W_102_de_file, _DR), ('W-102', test_W_102_dong_cuoi_khong_bi_che, _DM),
             ('W-013', test_W_013_hoi_tra, _DM), ('W-103..W-111', test_W_103_W_111_W_240_W_242_tim_kho, _DM),
@@ -905,7 +928,7 @@ if hasattr(K, 'dang_ky_ca'):
             ('YT3-02', test_YT3_02_da_len_drive, _DR), ('YT3-02', test_YT3_02_chua_chuyen, _CC), ('YT3-02', test_YT3_02_chua_chuyen, _DM),
             ('W-224..W-227', test_W_224_W_227_vua_xoa, _DM),
             ('W-174..W-177', test_W_174_W_177_o_tim, _DM), ('W-193', test_W_193_khong_bang_lenh, _DM)):
-        K.dang_ky_ca(_ma, _ham, _bo, K.CHE_DO)
+        K.dang_ky_ca(_ma, _mot_lan(_ham, _bo), _bo, K.CHE_DO)
 
 MAN_PR = {'M06', 'M07', 'M08', 'M09', 'M10', 'M11', 'M12'}
 
