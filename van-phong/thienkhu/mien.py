@@ -347,6 +347,10 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
                 u['name'], datetime.datetime.fromtimestamp(luc).strftime('%H:%M ngày %d/%m')),
                  'Khi Bàn Việc tắt, máy đó không gửi file, không tự cập nhật và không báo lỗi được. Nhờ người đó mở Bàn Việc (biểu tượng trên Desktop hay menu Start).',
                  ai=u['name'])
+        qv = u.get('quay_ve')                    # Bàn Việc ở bàn đó vừa quay về bản cũ; chữ không có giờ để đường báo mục mới chỉ báo một lần
+        if qv:
+            them(VUA, 'ban-viec-quay-ve-%s-%d' % (u['name'], qv['tu']), 'Bàn %s đã quay về bản %d (bản %d chưa chạy được trên máy đó).' % (u['name'], qv['ve'], qv['tu']),
+                 'Bàn Việc ở bàn đó vẫn chạy bằng bản cũ. Xem docs\\SO-TAY-SU-CO.md, mục Bàn quay về bản cũ.', ai=u['name'])
         for x in (mn or {}).get('van_de') or []:     # Bàn Việc ở bàn đó tự kiểm thấy vấn đề (chỉ mã và số đếm, không có tên file)
             loi, goi_y = VAN_DE.get(x['ma'], ('', ''))
             if loi:
@@ -441,6 +445,20 @@ def loi_ke_con_moi(luc, now):
     """Một luật tuổi cho cả may-nay.json (may_nay và khoá claude), đúng luật của main: mốc sửa không cũ quá 30 phút.
     shortcut: mốc ở tương lai (đồng hồ máy lệch) vẫn tính là mới như main; siết phía tương lai phải làm cho cả tệp, ở đợt sau."""
     return isinstance(luc, (int, float)) and not isinstance(luc, bool) and now - luc <= LOI_KE_TUOI
+
+
+def _so_ban(x):
+    return isinstance(x, int) and not isinstance(x, bool) and 0 < x < 100000
+
+
+def loc_quay_ve(j):
+    """Khoá quay_ve của may-nay.json (contracts/may-nay-quay-ve.md): {'tu', 've'} khi tu > ve, ve bằng phien_ban của cùng tệp và luc là số nguyên > 0;
+    sai bất kỳ điều nào thì None. luc không so với đồng hồ máy chủ (research R2); không đọc khoá nào khác của quay_ve."""
+    q = j.get('quay_ve') if isinstance(j, dict) else None
+    if not isinstance(q, dict) or not (_so_ban(q.get('tu')) and _so_ban(q.get('ve')) and q['tu'] > q['ve'] and q['ve'] == j.get('phien_ban')
+                                       and _so_ban(j.get('phien_ban')) and isinstance(q.get('luc'), int) and not isinstance(q['luc'], bool) and q['luc'] > 0):
+        return None
+    return {'tu': q['tu'], 've': q['ve']}
 
 
 TAI_KHOAN_CO_THE_DUNG = ('da-dang-nhap', 'chua-kiem-duoc', 'tro-ly-nghi')   # Claude Code đã cài và chưa chắc đã đăng xuất
