@@ -12,6 +12,7 @@ BV.gui.tha([{f, duong}]) (thả file vào Gửi file); BV.ui.nhip {kho, khoHet, 
 (số lần tờ giấy đã bay ở Hôm nay); hộp hỏi [data-o="hop"] với nút value="co"/"khong"; ô tìm [role=combobox] trong đầu trang.
 """
 import re
+import time
 
 from khung import *  # noqa: F401,F403
 import khung as K
@@ -497,6 +498,9 @@ def test_W_103_W_111_W_240_W_242_tim_kho(t):
         kiem(goi(t, '/api/xin')[-1]['b'] == {'hoi': 'hợp đồng khách A'}, 'W-104: %r' % goi(t))
         kiem((chu(t, 'kho-tt') or '').startswith('Đã gửi về máy chủ, đang chờ trả lời.'), 'W-106: %r' % chu(t, 'kho-tt'))
         kiem(t.tinh("document.querySelector('[data-man=\"kho\"] form button').disabled"), 'W-104: nút Tìm khoá khi đang chờ')
+        han = time.time() + 3   # lời hỏi /api/tra chạy theo hẹn giờ: máy chậm (không WebGL) có thể chưa tới sau 150 ms
+        while not goi(t, '/api/tra') and time.time() < han:
+            cho(t, 50)
         kiem(goi(t, '/api/tra') and goi(t, '/api/tra')[0]['u'] == '/api/tra?ma=X1', 'W-013: hỏi /api/tra theo mã phiếu')
         t.tinh("window.__gia['/api/tra']={tt:'chon',ds:[{id:3,ten:'HD_A.docx',loai:'Hợp đồng',thu_muc:'HopDong',ngay:'12/11',kb:20,quyen:'duyet'}]}")
         cho(t, 200)
