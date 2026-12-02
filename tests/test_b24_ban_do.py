@@ -93,7 +93,7 @@ class B24BanDo(unittest.TestCase):
         kiem(len(nk) >= 4 and 'HopDong_Mau.docx' in nk[0] and any('BaoCao_Tuan47.xlsx' in x for x in nk), 'Nhật ký việc: mới nhất ở trên: %r' % nk)
         chup(t, 'b24-dna-m06-ban-do.png')
         chup(t, 'b24-anim-01-dau.png')
-        for i, s in ((2, 1.6), (3, 1.6), (4, 3.2)):         # trôi chậm và tự lần lượt nhóm khi không ai chạm (5 giây một nhóm)
+        for i, s in ((2, 1.0), (3, 1.0), (4, 3.4)):         # trôi chậm và tự lần lượt nhóm khi không ai chạm (5 giây một nhóm)
             time.sleep(s)
             chup(t, 'b24-anim-%02d-%s.png' % (i, 'troi' if i < 4 else 'tu-lan-luot'))
         f = tt(t)['focus']
@@ -106,15 +106,15 @@ class B24BanDo(unittest.TestCase):
         lop = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-bd-nhom]'),function(e){o[e.dataset.bdNhom]=e.className});return o})()")
         kiem(r['focus'] == 2 and 'sang' in lop[g['ma']] and all('mo' in v.split() for k, v in lop.items() if k != g['ma']),
              'rê chuột: nhóm sáng, nhóm khác mờ: %r %r' % (r['focus'], lop))
-        time.sleep(1.2)
+        time.sleep(0.6)
         chup(t, 'b24-anim-05-ro-chuot.png')
         t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
         t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
-        time.sleep(1)
+        time.sleep(0.85)
         kiem(tt(t)['zoom'] > 0.95, 'bấm nút mà không phóng tới nhóm: %r' % tt(t)['zoom'])
         chup(t, 'b24-anim-06-phong-to.png')
         t.phim('Escape')
-        time.sleep(1)
+        time.sleep(0.85)
         kiem(tt(t)['zoom'] < 0.05, 'Esc mà không lùi ra toàn cảnh: %r' % tt(t)['zoom'])
         # thời gian vẽ một khung (in ra để so máy; trần rộng vì CI vẽ bằng phần mềm)
         ms = t.tinh("(function(){var a=performance.now();for(var i=0;i<60;i++)BV.banDo.veKhung(20000+i*16);return (performance.now()-a)/60})()")
@@ -163,6 +163,8 @@ class B24BanDo(unittest.TestCase):
         r = tt(t)
         kiem(r['khung'] >= 1 and r['loi'] == '' and len(r['nhom']) == 6, 'không WebGL mà bản đồ không vẽ: %r' % r)
         self.assertEqual([x for x in t.loi if 'WebGL' not in x], [], 'lỗi JavaScript')
+        if not os.path.isdir(GUI):     # màn khoá M02 chỉ để chụp ảnh trên máy host; CI không mở thêm trình duyệt
+            return
         k = self.mo('thuong', dang_nhap=False)
         kiem(k.tinh("!!document.querySelector('[data-man=\"khoa\"]:not([hidden])')"), 'chưa đăng nhập phải ở màn khoá')
         chup(k, 'b24-dna-m02-khoa.png')
