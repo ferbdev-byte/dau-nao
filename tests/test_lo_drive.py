@@ -294,6 +294,21 @@ class LoDriveLuat(_NenLoDrive):
                     json.dumps({'s': 'Valid', 'n': 'CN="Google LLC", O="Google LLC'})):                       # ngoặc kép không đóng
             self.assertFalse(dg(sai), sai)
 
+    def test_danh_gia_chu_ky_to_chuc_mac_dinh_va_anthropic(self):
+        """B23-1 (spec 025 research R4): danh_gia_ky(ra, to_chuc='Google LLC'); nơi gọi cũ không đổi, Claude Code dùng 'Anthropic, PBC'."""
+        import inspect
+        dg = lo_drive.danh_gia_ky
+        self.assertEqual(inspect.signature(dg).parameters['to_chuc'].default, 'Google LLC')
+        g = json.dumps({'s': 'Valid', 'n': 'CN=Google LLC, O=Google LLC, C=US'})
+        a = json.dumps({'s': 'Valid', 'n': 'CN="Anthropic, PBC", O="Anthropic, PBC", L=San Francisco, S=California, C=US'})
+        self.assertTrue(dg(g))
+        self.assertFalse(dg(a))
+        self.assertTrue(dg(a, 'Anthropic, PBC'))
+        self.assertFalse(dg(g, 'Anthropic, PBC'))
+        for sai in ({'s': 'Valid', 'n': 'CN="x, O=Anthropic, PBC, y", O=Evil'}, {'s': 'Valid', 'n': 'O=Anthropic, PBC'},
+                    {'s': 'NotSigned', 'n': 'O="Anthropic, PBC"'}, {'s': 'Valid', 'n': 'O="Anthropic, PBC", O=Evil'}):
+            self.assertFalse(dg(json.dumps(sai), 'Anthropic, PBC'), sai)
+
     def test_tai_chi_https_ke_ca_chuyen_huong(self):
         h = lo_drive.ChiHttps()
         self.assertLessEqual(h.max_redirections, 5)

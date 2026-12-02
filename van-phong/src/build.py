@@ -38,7 +38,8 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "hq",               # Tổng quan kiểu trụ sở và lớp áo vàng đồng của nền tối
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
        "tc-cot",           # khung mới, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống
-       "tc-so")            # khung mới, dải chỉ số dưới sân khấu
+       "tc-so",            # khung mới, dải chỉ số dưới sân khấu
+       "claude-ban")       # Bàn Việc: màn chờ cài, màn Đăng nhập Claude, thanh nhắc Claude
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
       "mo-phong",          # mô phỏng một ngày và các mệnh lệnh
@@ -47,6 +48,7 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "bang-dieu-hanh",    # cập nhật giao diện, cần để ý, việc đã giao
       "ke-hoach",          # việc lớn: kế hoạch của đầu não
       "vong-lap",          # vòng lặp, bảng lệnh Ctrl K
+      "claude-ban",        # khối vẽ Claude dùng chung với trang Bàn Việc mới (build_ban chép lại nguyên tệp)
       "ban-viec",          # bàn của nhân viên trên Bàn Việc
       "an-giang",          # trang An Giang: gửi email, chốt hợp đồng với 105 xã
       "ai-tai-lieu",       # trang AI tài liệu: chỉ quản trị viên có phiên (máy chủ xét), hỏi, so sánh, lịch sử và đối chiếu phiên bản
@@ -74,13 +76,15 @@ def build():
 
 
 def build_ban():
-    """Trang Bàn Việc bản 60: ban-moi/kieu.css, than.html, canh.js (cảnh nền), ui.js. Thư viện three gọi theo tên như trang chính."""
+    """Trang Bàn Việc bản 60: ban-moi/kieu.css, than.html, canh.js (cảnh nền), js/claude-ban.js (khối vẽ Claude chung
+    với trang cũ), ui.js. Thư viện three gọi theo tên như trang chính."""
     dau = ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            '<title>Bàn Việc</title>\n'
            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,500;1,600&display=swap">\n')
     return (dau + "<style>\n" + read("ban-moi/kieu.css") + "</style></head><body>\n" + read("ban-moi/than.html")
             + '<script src="three.min.js"></script>\n<script src="OrbitControls.js"></script>\n'
-            + "<script>\n" + read("ban-moi/canh.js") + "</script>\n<script>\n" + read("ban-moi/ui.js") + "</script>\n</body></html>\n")
+            + "<script>\n" + read("ban-moi/canh.js") + "</script>\n<script>\n" + read("js/claude-ban.js") + read("ban-moi/ui.js")
+            + "</script>\n</body></html>\n")
 
 
 def main():
