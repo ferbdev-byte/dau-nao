@@ -32,7 +32,8 @@
 .h2c .hang-ds{display:flex;flex-direction:column;gap:6px;background:transparent;border:0}
 .h2c .hang-ds>li{border:0}
 .h2c .hang-nut{border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);transition:border-color .2s,box-shadow .25s var(--dna-em),opacity .2s}
-.h2c .hang-nut:hover,.h2c .hang-nut:focus-visible,.h2c .hang-nut[aria-current="true"]{border-color:var(--c,var(--dna-vien2));box-shadow:0 0 0 1px var(--c,transparent),0 0 22px -4px var(--c,transparent);outline:0;background:var(--dna-the2)}
+.h2c .hang-nut:hover,.h2c .hang-nut:focus-visible,.h2c .hang-nut[aria-current="true"]{border-color:var(--c,var(--dna-vien2));box-shadow:0 0 0 1px var(--c,transparent),0 0 22px -4px var(--c,transparent);background:var(--dna-the2)}
+.h2c .hang-nut:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}      /* bàn phím: vòng trắng riêng, khác hàng đang trỏ hay đang chọn */
 .h2c .hang-ds:has(.hang-nut[aria-current="true"]) .hang-nut:not([aria-current="true"]){opacity:.72}
 .h2c .hang-nut .phu{color:var(--dna-mo)}
 .h2c .pill{background:transparent;border:1px solid var(--dna-vien);font-size:11.5px}
@@ -63,3 +64,4 @@
 .h2c-loi .dna-nhan{margin:0 4px 0 0}
 @media (max-width:720px){.h2c{padding:var(--dna-k3)}.h2c-so .dna-so{min-width:0;flex:1 1 40%}}
 @media (prefers-reduced-motion:reduce){.h2c *,.h2c-loi *{animation:none!important;transition:none!important}}
+.h2c.nhe *{animation:none!important;transition:none!important}      /* máy yếu (≤ 2 nhân, ?giam=1): đứng yên như bản đồ */
