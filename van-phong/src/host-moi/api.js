@@ -23,7 +23,11 @@ HM.api=(()=>{
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
     async lam(body){try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
-      catch(e){return{error:'Không gọi được máy chủ.'}}}
+      catch(e){return{error:'Không gọi được máy chủ.'}}},
+    /* hỏi đáp và AI tài liệu (B38-3A): chỉ hai cổng POST này, trả JSON hay {error}, không ném lỗi; máy chủ xét quyền ở mỗi lần gọi */
+    async goi(url,body){if(url!=='/api/ask'&&url!=='/api/tai-lieu')return{error:'Cổng không được phép.'};
+      try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
+        return await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}))}catch(e){return{error:'Không gọi được máy chủ.'}}}
   };
   return A;
 })();

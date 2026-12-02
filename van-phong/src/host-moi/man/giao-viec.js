@@ -15,8 +15,8 @@ const B_TT={'cho':'Chờ bước trước','da-giao':'Đã giao, chờ nhận','
 const COT=[['cho','Chờ nhận','Chưa có việc nào chờ.'],['dang-lam','Đang làm','Chưa ai đang làm.'],['xong','Đã xong','Việc xong sẽ về đây, kèm kết quả.']];
 let G=null;   /* trạng thái của lần mount đang mở */
 
-function mount(goc,apiVo,dh,ts){   /* ts: tham số của đường #/man/giao-viec, vd {kieu:'kh'} từ Cần để ý */
-  const A=CV.api(apiVo);
+function mount(goc,apiVo,dh,ts){   /* ts: tham số sau #/man/giao-viec/: kh, giao, hoi, tl chọn sẵn cách gửi */
+  const A=CV.api(apiVo,goc);
   G={goc,A,dh,kieu:'kh',hoi:false,laiChu:{},laiMo:new Set(),khSua:{},khMo:{},xongHet:false,khoa:'',huy:null};
   const o=G.o={};
   o.vao=h('textarea',{id:'gv-in',rows:3,maxlength:1200,placeholder:'Viết việc cần làm, ví dụ: soạn báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu',
@@ -35,9 +35,9 @@ function mount(goc,apiVo,dh,ts){   /* ts: tham số của đường #/man/giao-v
   o.them=h('button.dna-nut.cv-them',{type:'button',hidden:true,onclick:()=>{G.xongHet=!G.xongHet;G.khoa='';ve()}});cot[2].append(o.them);
   o.rong=h('p.cv-mo');
   const bang=h('div.cv-bang',{'aria-label':'Đường việc',onclick:bamViec,oninput:ev=>{const t=ev.target;if(t.dataset.laiChu)G.laiChu[t.dataset.laiChu]=t.value}},cot);
-  goc.replaceChildren(h('div.cv-man.cv-giao-viec',CV.dau('Giao việc','Đầu não chia việc cho trợ lý; phiếu đi từ chờ nhận tới đã xong.'),form,o.dap,o.kh,o.rong,bang));
+  goc.replaceChildren(h('div.cv-man.cv-giao-viec',CV.dau('Đầu não chia việc cho trợ lý; phiếu đi từ chờ nhận tới đã xong.'),form,o.dap,o.kh,o.rong,bang));
   G.huy=A.nghe(()=>ve());ve();
-  if(ts&&KIEU[ts.kieu]){o.kieu.querySelector('input[value="'+ts.kieu+'"]').checked=true;datKieu(ts.kieu)}
+  if(KIEU.hasOwnProperty(ts)){o.kieu.querySelector('input[value="'+ts+'"]').checked=true;datKieu(ts)}
   o.vao.focus({preventScroll:true});
 }
 function unmount(){if(G&&G.huy)G.huy();if(G)G.goc.replaceChildren();G=null}
@@ -113,7 +113,7 @@ async function bamViec(ev){
     gb.disabled=true;const j=await g.A.lam({do:'task_lai',staff:gb.dataset.nv,id,gop_y:chu});if(G!==g)return;gb.disabled=false;
     if(!j.error){delete g.laiChu[id];g.laiMo.delete(id)}g.khoa='';ve();return}
   if(ev.target.closest('.cv-them,.cv-lai,.cv-hien'))return;
-  const b=ev.target.closest('[data-ban]');if(b&&b.dataset.ban)CV.mo(g.dh,'ban',{ten:b.dataset.ban});
+  const b=ev.target.closest('[data-ban]');if(b&&b.dataset.ban)CV.mo(g.dh,'ban-lam-viec',b.dataset.ban);
 }
 /* ---- kế hoạch quản lý đang chia ---- */
 function veKh(ds,ban){
@@ -144,5 +144,7 @@ async function bamKh(ev){
   else if(b.dataset.mobc)g.A.lam({do:'open',target:'bao-cao'});
   else if(b.dataset.drop){b.disabled=true;const j=await g.A.lam({do:'plan_drop',id:b.dataset.drop});if(G!==g)return;b.disabled=false;if(!j.error){g.khoa='';ve()}}
 }
-CV.dang('giao-viec',{ten:'Giao việc',mo_ta:'Viết việc, giao qua quản lý hay giao một người; hỏi hệ thống, hỏi tài liệu Drive; xem việc chờ nhận, đang làm, đã xong',mount,unmount});
+CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec ke hoach quan ly hoi he thong tai lieu drive phieu cho nhan dang lam da xong',mount,unmount,
+  lenh:()=>[['kh','Giao việc qua quản lý','Quản lý chia bước, chọn người'],['hoi','Hỏi hệ thống','Máy chủ, đồng bộ, sao lưu, tiến độ'],['tl','Hỏi tài liệu Drive','Trả lời có nguồn từng câu']]
+    .map(x=>({nhan:x[1],phu:x[2],tu:'giao viec',chay:()=>CV.mo(HM.dh,'giao-viec',x[0])}))});
 })();

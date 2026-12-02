@@ -1,6 +1,6 @@
 /* ================= App Host mới (B38-3A): màn Cần để ý =================
    Danh sách máy chủ gom ở /api/state (watch): việc cần làm ngay và nên xem hiện đủ, ghi nhận gập lại. Mỗi mục có thể có một nút:
-   w.do (lệnh /api/act máy chủ soạn sẵn, kèm ô nhập w.nhap khi cần đặt tên hay trả lời), w.kh (xem kế hoạch, ở màn Giao việc), w.ai / w.sel (mở bàn). */
+   w.do (lệnh /api/act máy chủ soạn sẵn, kèm ô nhập w.nhap khi cần đặt tên hay trả lời), w.kh (xem kế hoạch, ở màn Giao việc), w.ai (mở bàn của người đó). */
 (function(){
 'use strict';
 const CV=window.HM_CV,h=CV.h;
@@ -8,11 +8,11 @@ const SEV={cao:'Cần làm ngay',vua:'Nên xem',thap:'Ghi nhận'};
 let G=null;
 
 function mount(goc,apiVo,dh){
-  const A=CV.api(apiVo);
+  const A=CV.api(apiVo,goc);
   G={goc,A,dh,nhap:{},moNhe:false,khoa:'',W:[],dong:CV.dongMoi(),huy:null};
   G.dem=h('b.cv-so-lon',{id:'cd-dem'},'');
   G.ul=h('ul.cv-watch',{'aria-live':'polite',onclick:bam,oninput:ev=>{const t=ev.target;if(t.dataset.nhap)G.nhap[t.dataset.nhap]=t.value}});
-  goc.replaceChildren(h('div.cv-man.cv-can-de-y',CV.dau('Cần để ý','Sự cố, máy mới chờ xác minh, tài liệu chờ duyệt và mọi việc cần anh xem.',G.dem),G.ul));
+  goc.replaceChildren(h('div.cv-man.cv-can-de-y',CV.dau('Sự cố, máy mới chờ xác minh, tài liệu chờ duyệt và mọi việc cần anh xem.',G.dem),G.ul));
   G.huy=A.nghe(()=>ve());ve();
 }
 function unmount(){if(G&&G.huy)G.huy();if(G)G.goc.replaceChildren();G=null}
@@ -29,8 +29,9 @@ function ve(){
   g.dong([...g.ul.querySelectorAll('li[data-ma]')],li=>li.dataset.ma);
   if(dgMa){const t=g.ul.querySelector('[data-nhap="'+CSS.escape(dgMa)+'"]');if(t)t.focus()}
 }
+const coBan=ten=>!!ten&&(G.A.trangThai().staff||[]).some(u=>u.name===ten);   /* nút Xem bàn chỉ khi bàn đó có thật */
 function mot(w,i){
-  const nut=w.do?w.nut:w.kh?'Xem kế hoạch':w.ai?'Xem bàn '+w.ai:w.sel?'Xem':'',dai=(w.nhap_dai||30)>60,gt=G.nhap[w.ma]!=null?G.nhap[w.ma]:(w.nhap||'');
+  const nut=w.do?w.nut:w.kh?'Xem kế hoạch':coBan(w.ai)?'Xem bàn '+w.ai:'',dai=(w.nhap_dai||30)>60,gt=G.nhap[w.ma]!=null?G.nhap[w.ma]:(w.nhap||'');
   const o=w.nhap!=null?h('label.cv-nhap'+(dai?'.dai':''),h('span',w.nhap_ten||'Tên nhân viên'),
     dai?h('textarea',{rows:3,maxlength:w.nhap_dai,dataset:{nhap:w.ma}},gt):h('input',{maxlength:w.nhap_dai||30,value:gt,dataset:{nhap:w.ma}})):null;
   return h('li.cv-watch-mot.'+(SEV[w.muc]?w.muc:'thap'),{dataset:{ma:w.ma||''}},
@@ -42,9 +43,8 @@ async function bam(ev){
   if(w.do){b.disabled=true;const inp=b.parentNode.querySelector('[data-nhap]');
     const j=await g.A.lam(inp?Object.assign({},w.do,{ten:inp.value.trim()}):w.do);if(G!==g)return;b.disabled=false;
     if(!j.error)delete g.nhap[w.ma];g.khoa='';ve()}
-  else if(w.kh)CV.mo(g.dh,'giao-viec',{kieu:'kh'});
-  else if(w.ai)CV.mo(g.dh,'ban',{ten:w.ai});
-  else if(w.sel)CV.mo(g.dh,'ban',{ma:w.sel});
+  else if(w.kh)CV.mo(g.dh,'giao-viec','kh');
+  else if(coBan(w.ai))CV.mo(g.dh,'ban-lam-viec',w.ai);
 }
-CV.dang('can-de-y',{ten:'Cần để ý',mo_ta:'Sự cố, máy mới chờ xác minh, tài liệu chờ duyệt và mọi việc cần anh xem',mount,unmount});
+CV.dang({ten:'can-de-y',nhan:'Cần để ý',nhom:'Điều hành',tu:'canh bao su co may moi xac minh cho duyet chuong',mount,unmount});
 })();
