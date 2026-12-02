@@ -3,6 +3,9 @@
 
 Phòng không biết kho, trạng thái chung hay máy chủ: mọi việc đụng đĩa đi qua hàm tiêm từ may_chu/phong.py, chỉ gọi trong kiem và lam.
 """
+import re
+import time
+
 from thienkhu import mien
 from thienkhu.phong import Phong
 
@@ -83,7 +86,40 @@ class BanThu(Phong):
     def hen(self, tt, now):
         return ['tu-mo'] if tt.get('tt') == 'dang-thu' and tt.get('con_giay') == 0 and tt.get('tu_mo_bat') else []
 
+    def the(self, tt, now):
+        return mien.luot_thu_the(tt, self.ten)
+
+    def lenh(self, tt):
+        return mien.luot_thu_lenh(tt)
+
+    def bao_cao(self, tt):
+        return ('Phòng %s: %s.' % (self.ten, mien.luot_thu_the(tt, self.ten)['text'])) if self.lenh(tt) or tt.get('tt') == 'dang-mo' else ''
+
     def lam(self, lenh, tt, gia_tri=''):
         if lenh == 'tu-mo' and tt.get('tt') == 'dang-thu' and type(tt.get('ban')) is int and type(tt.get('g')) is int:
             return self.mo(tt['ban'], tt['g'], 'tu-mo')
-        return Phong.lam(self, lenh, tt, gia_tri)
+        m = _LENH.match(lenh)               # mã lệnh đã khớp lenh() ở cửa trang; N, g lấy lại từ mã, không từ trang
+        if not m:
+            return Phong.lam(self, lenh, tt, gia_tri)
+        n, g = int(m.group(2)), int(m.group(3))
+        return self.mo(n, g, 'lenh-mo') if m.group(1) == 'mo' else self._thoi(n, g)
+
+    def _thoi(self, n, g):
+        ra = {}
+
+        def sua(d):
+            if d and (d.get('ban'), int(d.get('giu_luc') or 0)) == (n, g) and d.get('tt') in mien.LT_CHUA_XONG and d['tt'] != 'dang-mo':
+                return dict(d, tt='thoi', ly_do='lenh-thoi', xong_luc=time.time())
+            ra['loi'] = 'Lượt thử bản %d không còn (sổ đang ở %s); xem thẻ mới.' % (
+                n, ('bản %s, %s' % (d.get('ban'), d.get('tt'))) if d else 'không có lượt thử')
+            return None
+        _moi, nguon = self.sua_luot(sua)
+        if nguon == 'hong':
+            return {'error': 'Sổ lượt thử hỏng: không thôi được; xem mục Cần để ý.', 'hoi_ngay': True}
+        if 'loi' in ra:
+            return {'error': ra['loi'], 'hoi_ngay': True}
+        return {'msg': 'Đã thôi bản %d: máy chủ không đưa bản này tới các bàn khác. Bàn thử chưa lên bản %d vẫn có thể tự lên khi mở máy.'
+                % (n, n), 'hoi_ngay': True}
+
+
+_LENH = re.compile(r'(mo|thoi)-([0-9]{1,6})-([0-9]{1,12})$')
