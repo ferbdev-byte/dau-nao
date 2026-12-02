@@ -44,7 +44,8 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 - [x] B24-1a: cờ trong tiến trình và khung bài (bản 69, chưa đổi gì người dùng thấy). — Ai: Claude
 - [x] B24-1b: ngôn ngữ thiết kế, khung trang, 3D, phép đo trên `main` (chưa gộp, chờ duyệt). — Ai: Claude
-- [ ] B24-2 đến B24-6: các nhóm màn (vào máy, việc hằng ngày, máy này và trợ lý, bàn riêng, ngoài trang). — Ai: Claude
+- [x] B24-2: bốn màn vào máy (khoá, mật khẩu lần đầu, cập nhật, Chuẩn bị máy; bản 70, chưa gộp, chờ duyệt). — Ai: Claude
+- [ ] B24-3 đến B24-6: các nhóm màn (việc hằng ngày, máy này và trợ lý, bàn riêng, ngoài trang). — Ai: Claude
 - [ ] B24-7: bật giao diện mới, gỡ giao diện cũ và cờ; phát hành thử 24 giờ ở bàn Cuong qua B26. — Ai: Claude, chủ duyệt
 
 ### Nâng cấu trúc dự án (17/11/2026, năm đợt, mỗi đợt một PR, không đổi hành vi)
