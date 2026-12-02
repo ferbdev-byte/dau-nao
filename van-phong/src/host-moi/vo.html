@@ -1,0 +1,22 @@
+<div class="hm dna" id="hm">
+  <header class="hm-tren">
+    <a class="hm-logo" href="#/" aria-label="Về bản đồ công ty"><i class="hm-dau" aria-hidden="true"></i><span><b id="hm-cty">Toà Điều hành</b><small>Bản đồ công ty</small></span></a>
+    <button type="button" class="hm-tim" id="hm-tim" aria-haspopup="dialog" aria-keyshortcuts="Control+K /"><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12.2 12.2L16.5 16.5"/></svg><span>Tìm màn, bàn, phòng ban hoặc ra lệnh</span><kbd>Ctrl K</kbd></button>
+    <div class="hm-phai">
+      <button type="button" class="hm-chuong" id="hm-chuong" aria-label="Cần để ý"><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 14V9a4.5 4.5 0 0 1 9 0v5l1.5 1.5h-12zM8.5 17.5h3"/></svg><b id="hm-chuong-so" hidden></b></button>
+      <p class="hm-gio"><span id="hm-ngay"></span><b id="hm-gio"></b></p>
+      <a class="hm-tk" href="/dang-nhap" aria-label="Tài khoản và mật khẩu trang"><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM3.5 17c1-3.3 3.6-5 6.5-5s5.5 1.7 6.5 5"/></svg></a>
+    </div>
+  </header>
+  <p class="hm-loi" id="hm-loi" role="alert" hidden></p>
+  <p class="hm-mat" id="hm-mat" role="status" hidden>Mất kết nối với máy chủ, đang thử lại. Số liệu trên màn là của lần đọc cuối.</p>
+  <main class="hm-chinh" id="hm-chinh"></main>
+  <section class="hm-man" id="hm-man" aria-labelledby="hm-man-t" hidden>
+    <header class="hm-man-dau"><a class="dna-nut" href="#/" data-hm-ve><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5M9 6l-4 4 4 4"/></svg>Bản đồ</a><h2 class="dna-nhan" id="hm-man-t" tabindex="-1"></h2></header>
+    <div class="hm-man-noi" id="hm-man-noi"></div>
+  </section>
+  <dialog class="hm-lenh dna" id="hm-lenh" aria-label="Bảng lệnh">
+    <input id="hm-lenh-o" type="text" role="combobox" aria-expanded="true" aria-controls="hm-lenh-ds" aria-autocomplete="list" autocomplete="off" placeholder="Gõ tên màn, bàn, phòng ban hay lệnh">
+    <ul id="hm-lenh-ds" role="listbox" aria-label="Kết quả"></ul>
+  </dialog>
+</div>
