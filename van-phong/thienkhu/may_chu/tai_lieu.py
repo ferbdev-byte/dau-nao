@@ -69,9 +69,31 @@ def tl_nap():
 
 
 def tl_quet(han=None):
-    thay, mat, tong = tai_lieu.quet(KHO, TL_DB, han)
+    thay, mat, tong, cho = tai_lieu.quet(KHO, TL_DB, han)
     TL.update(tong=tong, quet=time.time())
+    TL_VONG['cho_doc'] = cho
     return thay, mat, tong
+
+
+TL_HAN, TL_NGHI = 20, 60    # giây đọc tối đa mỗi lượt sổ mục lục (phiếu xin không phải chờ lâu); giây nghỉ giữa hai lượt khi không còn file chờ đọc
+TL_VONG = {'cho_doc': 0, 'tri': 0.0}   # số file lượt quét vừa rồi để lại vì hết giờ đọc; lần cuối cập nhật chỉ mục tri thức và báo cáo điều hành
+
+
+def tl_luot(now=None):
+    """Một lượt sổ mục lục, khi tới lượt: lượt trước còn file chờ đọc thì chạy liền (vẫn tối đa TL_HAN giây đọc), không thì cách TL_NGHI giây.
+    Lần đầu kéo cả Drive công ty về có thể có hàng chục nghìn file: nghỉ 60 giây giữa các lượt thì 100.000 file mất cả chục giờ (B33a).
+    Chỉ mục tri thức và báo cáo điều hành giữ nhịp TL_NGHI dù sổ chạy liền: mỗi lần chúng đọc lại cả sổ phiên bản. Trả về True khi vừa chạy."""
+    now = time.time() if now is None else now
+    lien = bool(TL_VONG['cho_doc'])
+    if not lien and now - TL['quet'] <= TL_NGHI:
+        return False
+    tl_quet(TL_HAN)
+    TL.update(tai_lieu.thong_ke(TL_DB))
+    if mc.tro_ly.tri_thuc_bat() and (not lien or now - TL_VONG['tri'] > TL_NGHI):     # chi muc tri thuc: phien ban Drive moi hay doi cua luot keo vua roi, moi luot toi da vai giay
+        TL_VONG['tri'] = now
+        mc.tro_ly.chi_muc.cap_nhat(KHO)
+        mc.tro_ly.dieu_hanh.cap_nhat(KHO, TL_DB, mc.tro_ly.BO)   # bao cao dieu hanh: chi lap lai khi du lieu doi
+    return True
 
 
 TL_LINK = {}          # ma phieu -> luc may chu thay lan dau mot phieu xin theo link Drive con dang cho lay file ve
@@ -312,12 +334,7 @@ def tl_gan_loop():
 def tl_loop():
     while True:
         try:
-            if time.time() - TL['quet'] > 60:
-                tl_quet(20)                  # lan dau keo ca Drive cong ty ve co the co hang nghin file: moi luot doc toi da hai muoi giay, phieu xin khong phai cho
-                TL.update(tai_lieu.thong_ke(TL_DB))
-                if mc.tro_ly.tri_thuc_bat():     # chi muc tri thuc: phien ban Drive moi hay doi cua luot keo vua roi, moi luot toi da vai giay
-                    mc.tro_ly.chi_muc.cap_nhat(KHO)
-                    mc.tro_ly.dieu_hanh.cap_nhat(KHO, TL_DB, mc.tro_ly.BO)   # bao cao dieu hanh: chi lap lai khi du lieu doi
+            tl_luot()
             tl_tick()
         except Exception:
             logerr()
