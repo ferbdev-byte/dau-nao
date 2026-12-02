@@ -1289,6 +1289,12 @@ details[data-o="gan"]{margin-top:var(--k3)}
     var viec = [].concat(ten((v.cho || {}).ds), ten((v.lam || {}).ds), ten((v.xong || {}).ds));
     return { ho: ten(x.ho), drive: drive, gui: ten(t.gui).concat(ten(hg.cho)), nhan: ten(t.nhan), viec: viec, duyet: duyet };
   }
+  /* tổng thật của từng nhóm: Trạm chỉ gửi đoạn đầu danh sách (gui[:5], nhan[:12], cho[:20], viec.*.ds), tổng nằm ở so_gui, so_nhan, so_cho, viec.*.so */
+  function tong(t, ds) {
+    var v = t.viec || {}, hg = t.hop_gui || {}, n = function (so, d) { return typeof so === 'number' && so > d ? so : d; };
+    var vs = function (k) { var o = v[k] || {}; return n(o.so, ((o.ds) || []).length); };
+    return { gui: n(t.so_gui, (t.gui || []).length) + n(hg.so_cho, (hg.cho || []).length), nhan: n(t.so_nhan, ds.nhan.length), viec: vs('cho') + vs('lam') + vs('xong') };
+  }
   function nhatKy(t) {
     var r = [], co = {}, them = function (ds, viec, tt) { (ds || []).forEach(function (y) { if (y && y.ten) r.push({ luc: Number(y.luc) || 0, viec: viec, ten: String(y.ten), tt: tt }); }); };
     them(t.gui, 'Đã gửi lên', 'xong');
@@ -1598,13 +1604,13 @@ details[data-o="gan"]{margin-top:var(--k3)}
   st.giam = laGiam();
 
   BV.man['ban-do'] = function (s) {
-    var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), nk = nhatKy(t), k = JSON.stringify([ds, nk]);
+    var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), so = tong(t, ds), nk = nhatKy(t), k = JSON.stringify([ds, so, nk]);
     if (k === khoa) return;
     khoa = k;
     var cu = {}, trai = BV.lai($('bd-trai')), phai = BV.lai($('bd-phai'));
     st.nhom.forEach(function (g) { cu[g.ma] = g.hien; });
     st.nhom = NHOM.map(function (n, i) {
-      var g = { ma: n.ma, ten: n.ten, man: n.man, ds: ds[n.ma], so: ds[n.ma].length, t0: null };
+      var g = { ma: n.ma, ten: n.ten, man: n.man, ds: ds[n.ma], so: so[n.ma] == null ? ds[n.ma].length : so[n.ma], t0: null };
       g.tia = Math.min(g.so, TRAN);
       g.hien = g.tu = cu[n.ma] == null || tinh() ? g.so : cu[n.ma];
       (i < 3 ? trai : phai).appendChild(veThe(g));

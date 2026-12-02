@@ -27,6 +27,7 @@ SUA = ("t.ho_so=HO;t.hop_gui=HG;t.gui=[{ten:'PhieuCan_PC0456.pdf',kb:20,luc:N-90
        "t.nhan=[{ten:'HopDong_Mau.docx',kb:40,luc:N-120}];t.so_nhan=1;"
        "t.viec={cho:{so:1,ds:[{ten:'Soạn báo giá khách D',luc:N-300}]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}}")
 SO = {'ho': 2, 'drive': 5, 'gui': 4, 'nhan': 1, 'viec': 1, 'duyet': 2}
+TRAN = 14
 
 
 def setUpModule():
@@ -141,6 +142,18 @@ class B24BanDo(unittest.TestCase):
         r = t.tinh(GIA % (50, 400))
         kiem(r['ha'] and not r['con'] and not r['chay'], '20 khung/giây quá 2 giây mà bản đồ không tự hạ, không dừng vòng: %r' % r)
         chup(t, 'b24-anim-07-may-yeu.png')
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_so_that_khi_api_cat_danh_sach(self):
+        """Review B24-DNA PHẢI SỬA 1: Trạm chỉ gửi đoạn đầu danh sách (gui[:5], nhan[:12], cho[:20], viec.*.ds); số trên nút và thẻ là tổng thật."""
+        t = self.mo('giam')
+        dat(t, SUA + ";t.so_gui=30;t.so_nhan=20;t.hop_gui.so_cho=9;t.viec.cho.so=7;t.viec.xong.so=3")
+        r = tt(t)
+        so = {g['ma']: g['so'] for g in r['nhom']}
+        kiem(so['gui'] == 39 and so['nhan'] == 20 and so['viec'] == 10, 'số trên nút phải là tổng thật (so_gui, so_nhan, so_cho, viec.*.so): %r' % so)
+        b = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-bd-nhom] .bd-dau b'),function(e){o[e.closest('[data-bd-nhom]').dataset.bdNhom]=e.textContent});return o})()")
+        kiem(b['gui'] == '39' and b['nhan'] == '20', 'số trên thẻ nhóm phải là tổng thật: %r' % b)
+        kiem(all(g['tia'] == min(g['so'], TRAN) for g in r['nhom']), 'số tia = min(tổng thật, trần): %r' % r['nhom'])
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_giam_chuyen_dong_khong_chay_vong(self):
