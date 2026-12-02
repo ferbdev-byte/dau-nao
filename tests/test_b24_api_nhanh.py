@@ -162,6 +162,22 @@ class B24ApiNhanh(unittest.TestCase):
         self.assertTrue(any(g and g['o'] == 'ke' for g in goi.values()), 'mẫu phải có gợi ý từ kệ đã duyệt')
         self.assertIn('B24NhanhDai0001', [g and g['ma'] for g in goi.values()], 'mẫu phải có gợi ý tên dài')
 
+    def test_trang_thai_doc_ban_nay_mot_lan(self):
+        """ban-nay.json tới 500 KB: một lượt trả lời đọc nó một lần, giá trị như khi mỗi phần tự đọc lại."""
+        K.ban_viec_thu(self, bo='du-man', trang=False)
+        bn = giao_dien.doc_ban_nay(giao_dien.S['thu_muc'])
+        self.assertTrue(bn and isinstance(bn.get('drive'), dict), 'bộ đủ màn phải có ban-nay.json với phần drive')
+        lan, that = [], giao_dien.doc_ban_nay
+
+        def dem(*a, **k):
+            lan.append(1)
+            return that(*a, **k)
+        with mock.patch.object(giao_dien, 'doc_ban_nay', dem):
+            t = giao_dien.trang_thai()
+        self.assertEqual(len(lan), 1)
+        self.assertEqual((t['giao_dien'], t['may_chu_luc']), ('moi' if giao_dien.giao_dien_moi() else '', int(bn.get('luc') or 0)))
+        self.assertEqual(t['ho_so'], ho_so.xem(giao_dien.S['thu_muc'], giao_dien.drive_cua_ban(), time.time()))
+
     def test_tach_chu_nho_co_han(self):
         ho_so._chu.cache_clear()
         dai = 'HD_KhachMau05_' + 'x' * 400 + '.docx'

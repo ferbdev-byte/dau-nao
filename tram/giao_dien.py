@@ -131,14 +131,15 @@ def doc_ban_nay(thu_muc):
     return j if isinstance(j, dict) and isinstance(j.get('ten'), str) and j['ten'] else None
 
 
-def giao_dien_moi():
-    """Máy chủ có bật giao diện mới (bản 60) cho bàn này không: cờ giao_dien trong ban-nay.json. Người dùng không tự bật được."""
-    return (doc_ban_nay(S['thu_muc']) or {}).get('giao_dien') == 'moi'
+def giao_dien_moi(bn=None):
+    """Máy chủ có bật giao diện mới (bản 60) cho bàn này không: cờ giao_dien trong ban-nay.json. Người dùng không tự bật được.
+    bn: ban-nay.json đã đọc trong cùng lượt (tệp tới 500 KB, B24 T046); None thì đọc lại."""
+    return (bn or doc_ban_nay(S['thu_muc']) or {}).get('giao_dien') == 'moi'
 
 
-def drive_cua_ban():
+def drive_cua_ban(bn=None):
     """Phần Drive máy chủ ghi cho bàn này (bản 60): file của bàn trong ba ngăn, lời nhắc, kệ đã duyệt. None khi máy chủ chưa ghi."""
-    d = (doc_ban_nay(S['thu_muc']) or {}).get('drive')
+    d = (bn or doc_ban_nay(S['thu_muc']) or {}).get('drive')
     return d if isinstance(d, dict) else None
 
 
@@ -332,12 +333,13 @@ def trang_thai():
         if not v['ma'].startswith('may:') and (v['ma'], v['cho'], v['ten']) not in DA_KE:
             DA_KE.add((v['ma'], v['cho'], v['ten']))
             ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
+    bn = doc_ban_nay(S['thu_muc'])
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
             'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
-            'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(), time.time()), 'giao_dien': 'moi' if giao_dien_moi() else '',
-            'may_chu_luc': int((doc_ban_nay(S['thu_muc']) or {}).get('luc') or 0),
+            'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
+            'may_chu_luc': int((bn or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
 
