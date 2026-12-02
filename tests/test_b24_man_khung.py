@@ -429,6 +429,8 @@ def test_W_036_W_228_khong_ro_van_con_file(t):
                                    ({'tt': 'noi', 'lien_lac': int(time.time()), 'luc': int(time.time())}, 'Máy chủ: đang nối', False)):
             giao_dien.S['noi'] = gt
             tai(t)
+            if t.tinh("((BV.ui.s.tram||{}).vang||{}).tt") == 'tam':    # bản trạng thái máy chủ còn mới (≤ 720 giây): máy chủ tạm vắng (W-336, như main)
+                chu_mc = 'Máy chủ: đang nối lại'
             kiem(chu(t, 'may-chu') == chu_mc, 'máy chủ %r: chân trái %r' % (gt.get('tt'), chu(t, 'may-chu')))
             cau = hien(t, '[data-o="may-chu-yen"]') and 'file vẫn nằm trên máy này' in (chu(t, 'may-chu-yen') or '').lower()
             kiem(cau == co_cau, 'máy chủ %r: câu "file vẫn nằm trên máy này" %s' % (gt.get('tt'), 'thiếu' if co_cau else 'thừa'))

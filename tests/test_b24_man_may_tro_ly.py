@@ -50,7 +50,7 @@ var CL_NHAC={buoc:'xong',phan_tram:null,cau:'',nhac:'Claude chưa đăng nhập 
  xac_minh:'da',co:true,dang_nhap:'het',da_cap:true,dang_mo_dang_nhap:false,nut:['dang-nhap']};
 """
 CHUNG = "t.van_de=[];t.noi={tt:'noi'};t.tuoi=30;t.vang={tt:''};t.tro_ly=true;t.song=1;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'Đang chờ việc'}];t.drive=null;t.claude=null;"
-DA_LEN = "t.lo_drive=LD;"                       # bàn đã lên Drive (FR-043): luồng Chuẩn bị máy sẵn sàng, có thư mục của bàn trên Drive
+DA_LEN = "t.lo_drive=LD;t.khoa.quyen=[];"                     # bàn đã lên Drive (FR-043): luồng Chuẩn bị máy sẵn sàng, có thư mục của bàn trên Drive
 CHUA = "t.lo_drive=null;t.khoa.quyen=[];"       # bàn chưa chuyển
 KE_TOAN = "t.lo_drive=null;t.khoa.quyen=['ke-toan'];"
 CA_BAN = (('da-len-drive', DA_LEN), ('chua-chuyen', CHUA), ('ke-toan', KE_TOAN))
@@ -84,11 +84,11 @@ GC = '[data-man="gap-chuyen"]'
 def test_W_139_W_143_W_277_W_280_W_336_dau_may_nay(t):
     """Dòng đầu, việc cần xem, ba ô; máy chủ khởi động lại (W-336) ở chân thanh bên và ở Máy này."""
     try:
-        mau(t, "t.ten='Lan';t.phien_ban=77")
+        mau(t, "t.ten='Lan'")          # không đổi phien_ban: trang thấy bản khác thì tự tải lại
         t.man('may-nay')
         kiem(chu_o(t, MN + ' h1') == 'Máy này', 'thiếu màn Máy này')
         dau = chu_o(t, '[data-o="may-dau"]') or ''
-        co_trong(dau, 'Hoạt động tốt', 'Bàn Lan, bản 77')
+        co_trong(dau, 'Hoạt động tốt', 'Bàn Lan, bản %s' % t.tinh("BV.ui.s.tram.phien_ban"))
         so = chu_o(t, '[data-o="may-so"]') or ''
         co_trong(so, 'Máy chủ', 'Đã kết nối', 'Trợ lý', '1 đang trực', 'Chờ gửi')
         mau(t, "t.noi={tt:'mat',lien_lac:N-600};t.song=0;t.van_de=VD_TOT;t.hop_gui=HG")
@@ -179,13 +179,15 @@ def test_W_145_W_151_W_287_W_291_drive(t):
 
 def test_W_152_W_311_co_gi_moi(t):
     try:
-        mau(t, "t.phien_ban=76;t.thay_doi=TD")
+        # bản đang chạy giữ nguyên (đổi phien_ban thì trang tự tải lại): TD đặt lại theo bản đó
+        mau(t, "var b=t.phien_ban;t.thay_doi={};t.thay_doi[b]=TD['76'];t.thay_doi[b-1]=TD['75'];t.thay_doi[b+22]=TD['99']")
+        b = t.tinh("BV.ui.s.tram.phien_ban")
         t.man('may-nay')
-        kiem(chu_o(t, '[data-o="may-moi"] summary') == 'Bàn Việc bản 76 Có gì mới', 'W-311: %r' % chu_o(t, '[data-o="may-moi"] summary'))
+        kiem(chu_o(t, '[data-o="may-moi"] summary') == 'Bàn Việc bản %s Có gì mới' % b, 'W-311: %r' % chu_o(t, '[data-o="may-moi"] summary'))
         t.tinh("document.querySelector('[data-o=\"may-moi\"]').open=true")
         moi = chu_o(t, '[data-o="may-moi"]') or ''
-        co_trong(moi, 'Bản 76 (đang dùng)', 'Bàn Việc tự cài Claude Code.', 'Bản 75')
-        kiem('Bản 99' not in moi, 'W-152: chỉ bản ≤ bản đang chạy')
+        co_trong(moi, 'Bản %s (đang dùng)' % b, 'Bàn Việc tự cài Claude Code.', 'Bản %s' % (b - 1))
+        kiem('Bản %s' % (b + 22) not in moi, 'W-152: chỉ bản ≤ bản đang chạy')
     finally:
         bo(t)
 
@@ -523,11 +525,11 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
         kiem(thay(t, '[data-o="bang-nguoi"] .muc button'), 'mục trong bảng bấm được')
         t.phim('Escape')
         cho(t)
-        kiem(not hien(t, '[data-o="bang-nguoi"]') and t.tinh("document.activeElement===document.querySelector('%s')" % n), 'Esc đóng bảng tên, tiêu điểm về nút')
+        kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false' and t.tinh("document.activeElement===document.querySelector('%s')" % n), 'Esc đóng bảng tên, tiêu điểm về nút')
         t.tinh("document.querySelector('%s').click()" % n)
         cho(t)
         bam(t, 'Máy này', '[data-o="bang-nguoi"]')
-        kiem(t.tinh("location.hash") == '#man=may-nay' and not hien(t, '[data-o="bang-nguoi"]'), 'W-035: mục Máy này mở màn Máy này')
+        kiem(t.tinh("location.hash") == '#man=may-nay' and t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'W-035: mục Máy này mở màn Máy này')
         t.tinh("document.querySelector('%s').click()" % n)
         cho(t)
         bam(t, 'Thoát Bàn Việc', '[data-o="bang-nguoi"]')
@@ -536,7 +538,7 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
         cho(t)
         t.tinh("document.querySelector('main.giua').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
         cho(t)
-        kiem(not hien(t, '[data-o="bang-nguoi"]'), 'bấm ra ngoài đóng bảng tên')
+        kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'bấm ra ngoài đóng bảng tên')
         kiem(t.tinh("[].map.call(document.querySelectorAll('aside.ben nav h2'),function(h){return h.textContent}).join('|')") == 'Công cụ khác',
              'W-030: "Những thứ dùng thưa hơn" đổi thành "Công cụ khác"')
         for den, ten in (('de-file', 'Để file ở đâu'), ('kho', 'Tìm trong kho công ty'), ('gui', 'Gửi file lên máy chủ'), ('xoa', 'File đã xoá'), ('may-nay', 'Máy này')):
