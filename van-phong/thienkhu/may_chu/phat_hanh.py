@@ -454,7 +454,8 @@ def quan_sat(now):
     giu_khop = bool(pg and pg['phien_ban'] == luot['ban'] and pg['sha256'] == luot['sha256'])
     if giu_khop and luot['tt'] == 'dang-thu' and luot['on'] + mien.QS_TOI_DA >= mien.THU_GIAY:
         giu_khop = _bam_tep(os.path.join(sph.cho_giu(KHO), 'Tram.exe')) == luot['sha256']
-    return {'song': m is not None, 'luc': m['luc'] if m else None, 'ban': m['ban'] if m else 0,
+    qv = hop_thu.may_nay_quay_ve(base, now) if m else None                  # cách còn mới, chỉ khi bàn thử sống (B27, FR-021)
+    return {'song': m is not None, 'luc': m['luc'] if m else None, 'ban': m['ban'] if m else 0, 'quay_ve_tu': qv['tu'] if qv else None,
             'van_de': [x['ma'] for x in m['van_de']] if m else [], 'cu': hop_thu.may_nay(base, now, cho_cu=True),
             'chung': ch['phien_ban'] if ch else None, 'so_rieng': (so['phien_ban'], so['nguon'], so['luc']) if so else None,
             'giu_khop': giu_khop, 'hop_thu_dung': bool(hd and hd['phien_ban'] == luot['ban'] and hd['sha256'] == luot['sha256'])}
