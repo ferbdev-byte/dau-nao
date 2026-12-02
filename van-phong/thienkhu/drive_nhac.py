@@ -197,6 +197,27 @@ def ho_ten_hop_le(h):
     return h
 
 
+def ho_ten_tu_nhap(h):
+    """B36: họ và tên nhân viên tự gõ trong Bàn Việc (dữ liệu không tin, chặt hơn ho_ten_hop_le). NFC; gộp dấu cách liền nhau, bỏ hai đầu;
+    2-60 ký tự, mỗi ký tự là chữ (L*), dấu (M*) hay dấu cách (U+0020); ra được Gmail chuẩn. Trả chuỗi đã chuẩn, sai luật thì ''.
+    Cùng luật với tram/lo_drive.py và hoTenTuNhap_ của Apps Script."""
+    if not isinstance(h, str):
+        return ''
+    h = ' '.join(x for x in unicodedata.normalize('NFC', h).split(' ') if x)
+    if not 2 <= len(h) <= 60 or not all(c == ' ' or unicodedata.category(c)[0] in 'LM' for c in h):
+        return ''
+    return h if gmail_chuan(h) else ''
+
+
+_TRANG_GHI = re.compile(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]{10,200}/exec')
+
+
+def trang_ghi_hop_le(u):
+    """B36: địa chỉ trang xác nhận (ứng dụng web Apps Script của tài khoản mẹ) trong cau-hinh.json; đúng mẫu /exec thì trả lại, không thì ''."""
+    u = u.strip() if isinstance(u, str) else ''
+    return u if _TRANG_GHI.fullmatch(u) else ''
+
+
 def gmail_chuan(ho_ten):
     """bls.<họ và tên viết thường, bỏ dấu, đ -> d, chỉ a-z 0-9>@gmail.com; '' khi phần tên ngoài 3-26 ký tự hay không phải chuỗi."""
     from .tai_lieu import _gon_ten          # nạp lúc gọi, như thu_muc_ban
