@@ -139,7 +139,7 @@ class Tram(unittest.TestCase):
             cu = srv.snap.get('vai', [])
             srv.snap['vai'] = srv.ky_nang.doc_vai(srv.VAI_CHUNG)
         self.addCleanup(srv.snap.__setitem__, 'vai', cu)
-        self.assertEqual(srv.snapshot(0)['vai'], [{'name': 'bao-gia', 'desc': 'Soạn báo giá', 'skills': ['bao-gia']}])
+        self.assertEqual(srv.snapshot(0)['vai'], [{'name': 'bao-gia', 'desc': 'Soạn báo giá', 'skills': ['bao-gia'], 'ten': 'Báo giá'}])   # ten: tên có dấu (B38), chỉ thêm
         with srv.lock:
             ten = srv.snap['staff_base'][0]['name'] if srv.snap['staff_base'] else None
         if ten:
