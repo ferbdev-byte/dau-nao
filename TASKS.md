@@ -55,6 +55,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 ## Tiếp theo (máy làm được)
 
 - [x] B38-0: bảng kê giao diện Host (`tests/mau-host/bang-ke-host.tsv`) và bài kiểm không mất chức năng. Các PR B38 sau giữ bài này đạt: đổi tên hay chuyển chỗ thì sửa ô `phan_tu`, không xoá dòng. — Ai: máy
+- [x] B38-2 nhóm A: Giao việc, Cần để ý, Tài liệu, AI tài liệu theo DNA sau cờ (`js/h2-cong-viec.js`, `css/h2-cong-viec.css`). Khi bật cờ: gỡ kiểu cũ của bốn màn, bỏ lớp `.h2a` để kiểu mới thành mặc định.
 
 ### Làm lại giao diện Bàn Việc (B24, phiếu 05, specs 028; danh sách đủ ở `tasks.md` của thư mục spec)
 
@@ -62,8 +63,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] B24-1b: ngôn ngữ thiết kế, khung trang, 3D, phép đo trên `main` (chưa gộp, chờ duyệt). — Ai: Claude
 - [x] B24-2: bốn màn vào máy (khoá, mật khẩu lần đầu, cập nhật, Chuẩn bị máy; bản 76, chưa gộp, chờ duyệt; kê bốn dòng B35: W-345 ở đây, W-346 màn Duyệt tài liệu M35 sang B24-5, W-347 sang B24-3, W-348 sang B24-4). — Ai: Claude
 - [x] B24-3: việc hằng ngày, màn M06 đến M12 (bản 78, chưa gộp, chờ duyệt; W-347 kết quả duyệt B35 ở chi tiết tệp M07). — Ai: Claude
-- [x] B24-4: Máy này, cột Trợ lý, chuông, Gặp chuyện, bảng tên người dùng, màn Claude Code (M13 đến M16; chưa gộp, chờ duyệt; bản 80). — Ai: Claude
-- [ ] B24-5 đến B24-6: các nhóm màn (bàn riêng, ngoài trang). — Ai: Claude
+- [ ] B24-4 đến B24-6: các nhóm màn (máy này và trợ lý, bàn riêng, ngoài trang). — Ai: Claude
 - [ ] B24-7: bật giao diện mới, gỡ giao diện cũ và cờ; phát hành thử 24 giờ ở bàn Cuong qua B26. — Ai: Claude, chủ duyệt
 
 ### Nâng cấu trúc dự án (17/11/2026, năm đợt, mỗi đợt một PR, không đổi hành vi)
