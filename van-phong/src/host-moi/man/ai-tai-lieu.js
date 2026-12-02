@@ -13,9 +13,9 @@ const nut=(chu,data,v,chinh)=>h('button.dna-nut'+(chinh?'.cv-chinh':''),{type:'b
 const drive=fid=>h('a',{href:'https://drive.google.com/open?id='+encodeURIComponent(fid),target:'_blank',rel:'noopener noreferrer'},' Mở trên Drive');
 
 function mount(goc,apiVo,dh){
-  const A=CV.api(apiVo);G={goc,A,dh,ds:[],chon:[],toiDa:4,dang:false,ls:null,the:0};
+  const A=CV.api(apiVo,goc);G={goc,A,dh,ds:[],chon:[],toiDa:4,dang:false,ls:null,the:0};
   const post=b=>A.goi('/api/tai-lieu',b);G.post=post;
-  goc.replaceChildren(h('div.cv-man.cv-ai',{onclick:bam,onchange:doi},CV.dau('AI tài liệu','Hỏi, so sánh, đối chiếu phiên bản tài liệu Drive được phép đọc.'),
+  goc.replaceChildren(h('div.cv-man.cv-ai',{onclick:bam,onchange:doi},CV.dau('Hỏi, so sánh, đối chiếu phiên bản tài liệu Drive được phép đọc.'),
     h('p.cv-giai',{id:'ai-tt',role:'status'},'Chỉ quản trị viên đã đăng nhập mới dùng được; máy chủ xét quyền ở mỗi lần hỏi.'),
     h('form.dna-the.cv-giao',{id:'ai-f',novalidate:true,onsubmit:ev=>{ev.preventDefault();const q=$('ai-q').value.trim();if(!q){$('ai-q').focus();return}hoi({viec:'hoi',q},'Hỏi: '+q)}},
       h('label.dna-nhan',{for:'ai-q'},'Hỏi về tài liệu Google Drive được phép đọc'),
@@ -148,5 +148,5 @@ function bam(ev){
   if(t.closest('[data-mokp]')){g.A.lam({do:'open',target:'khoi-phuc'});return}
   const l=t.closest('[data-ls]');if(l)lichSu(l.dataset.ls);
 }
-CV.dang('ai-tai-lieu',{ten:'AI tài liệu',mo_ta:'Hỏi, so sánh, đối chiếu phiên bản tài liệu Drive được phép đọc',mount,unmount});
+CV.dang({ten:'ai-tai-lieu',nhan:'AI tài liệu',nhom:'Kho tri thức',tu:'hoi so sanh doi chieu phien ban drive lich su',mount,unmount});
 })();

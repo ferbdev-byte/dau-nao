@@ -8,8 +8,8 @@ const SL_CACH={'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'
 const ngay=t=>{const d=new Date(t*1000);return d.getFullYear()+'-'+CV.p2(d.getMonth()+1)+'-'+CV.p2(d.getDate())};
 let G=null;
 
-function mount(goc,apiVo,dh){
-  const A=CV.api(apiVo);
+function mount(goc,apiVo,dh,ts){   /* ts 'so-lay': mở sẵn sổ ai lấy tài liệu nào */
+  const A=CV.api(apiVo,goc);
   G={goc,A,dh,loai:'',lan:0,khoa:'',slKhoa:'',daTim:false,huy:null};const o=G.o={};
   o.dem=h('h3.cv-tl-dem',{id:'tl-dem'});o.chot=h('p.cv-giai',{hidden:true});
   o.q=h('input',{id:'tl-q',type:'search',maxlength:200,placeholder:'Tên khách, số hợp đồng, địa chỉ'});
@@ -22,8 +22,9 @@ function mount(goc,apiVo,dh){
     h('p.cv-giai','Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tên giống bí mật chỉ hiện dạng che.'),
     h('form.cv-hang',{role:'search',onsubmit:ev=>ev.preventDefault()},h('label.vh',{for:'sl-ban'},'Bàn'),o.slBan,h('label.vh',{for:'sl-ngay'},'Ngày'),o.slNgay,h('label.vh',{for:'sl-ten'},'Tên tệp'),o.slTen),
     h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',h('thead',h('tr',['Tên tệp','Bàn','Lúc','Cách'].map(c=>h('th',{scope:'col'},c)))),o.slDs)),o.slRong);
-  goc.replaceChildren(h('div.cv-man.cv-tai-lieu',CV.dau('Tài liệu','Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.'),o.dem,o.chot,tim,o.muc,o.ds,o.sl));
+  goc.replaceChildren(h('div.cv-man.cv-tai-lieu',CV.dau('Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.'),o.dem,o.chot,tim,o.muc,o.ds,o.sl));
   G.huy=A.nghe(()=>{ve();veSl()});ve();veSl();
+  if(ts==='so-lay'){o.sl.open=true;o.slBan.focus({preventScroll:true});o.sl.scrollIntoView({block:'start'})}
 }
 function unmount(){if(G&&G.huy)G.huy();if(G)G.goc.replaceChildren();G=null}
 
@@ -77,5 +78,6 @@ function veSl(){
   o.slDs.replaceChildren(...ra.map(x=>h('tr',h('td',x.ten),h('td',x.ban),h('td.dna-so',new Date(x.luc*1000).toLocaleString('vi-VN')),h('td',SL_CACH[x.cach]||x.cach))));
   o.slRong.textContent=ra.length?'':ds.length?'Không có lượt lấy nào khớp bộ lọc.':'Chưa có lượt lấy nào, hoặc bạn chưa đăng nhập trang điều hành.';o.slRong.hidden=!!ra.length;
 }
-CV.dang('tai-lieu',{ten:'Tài liệu',mo_ta:'Tìm trong kho tài liệu, xem theo loại, xem ai lấy tài liệu nào',mount,unmount});
+CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lieu tim muc luc loai so lay',mount,unmount,
+  lenh:()=>[{nhan:'Xem ai lấy tài liệu nào',phu:'Sổ lấy tài liệu: lọc theo bàn, ngày, tên tệp',tu:'so lay',chay:()=>CV.mo(HM.dh,'tai-lieu','so-lay')}]});
 })();
