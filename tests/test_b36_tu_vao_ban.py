@@ -277,5 +277,114 @@ class CanDeYDriveDk(unittest.TestCase):
             self.assertIn('error', mc.web.act({'do': 'drive_dk', 'ban': 'NhanvienD'}))
 
 
+class BanDaDuyet(unittest.TestCase):
+    """data-model.md mục 2: bàn có máy đã duyệt, tính từ tệp cấu hình Syncthing của máy chủ (không cần Syncthing trả lời)."""
+
+    def setUp(self):
+        from unittest import mock
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.nha = os.path.join(self.kho, 'Nhan-vien')
+        self.cfg = os.path.join(self.kho, 'config.xml')
+        for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'ST_CFG', self.cfg)):
+            p.start()
+            self.addCleanup(p.stop)
+        mc.ban.BDD.update(mt=None, ds=None)
+
+    def test_luat_thuan(self):
+        n = self.nha
+        tm = [(os.path.join(n, 'NhanvienD'), 2), (os.path.join(n, 'NhanvienD') + os.sep, 2), (os.path.join(n, 'Hoa'), 1), (os.path.join(n, 'Mai'), 3),
+              (os.path.join(n, 'Tu', 'Con'), 2), (os.path.join(self.kho, 'Chung'), 5), (os.path.join(n, 'Bad_Ten'), 2), (os.path.join(n, '02_BaoCao_DaDuyet'), 2),
+              (os.path.join(n, 'Doi-may'), 2), (os.path.join(n, '..', 'NhanvienD'), 2), ('', 2), (None, 2), (os.path.join(n, 'Ba'), '2')]
+        self.assertEqual(mien.ban_co_may(tm, n, ('doi-may',)), ['NhanvienD', 'Mai'])
+
+    def xml(self, *thu_muc):
+        with open(self.cfg, 'w', encoding='utf-8') as f:
+            f.write('<configuration version="37">' + ''.join(
+                '<folder id="nv-%s" label="%s" path="%s" type="sendreceive">%s</folder>' % (t.lower(), t, os.path.join(self.nha, t), ''.join('<device id="%s"></device>' % d for d in ds))
+                for t, ds in thu_muc) + '<device id="MAYCHU" name="may chu"></device></configuration>')
+        t = time.time() + len(thu_muc)                     # giờ sửa đổi mỗi lần viết
+        os.utime(self.cfg, (t, t))
+
+    def test_doc_tep(self):
+        self.assertEqual(mc.ban.ban_da_duyet(), [])        # chưa có tệp: không bàn nào
+        self.xml(('NhanvienD', ['MAYCHU', 'NHANVIEND-PC']), ('Hoa', ['MAYCHU']), ('Mai', ['MAYCHU', 'MAYCHU']), (mc.doi_may.DOI_NGUOI, ['MAYCHU', 'X']))
+        self.assertEqual(mc.ban.ban_da_duyet(), ['NhanvienD'])
+        with open(self.cfg, 'w', encoding='utf-8') as f:   # Syncthing đang ghi lại tệp (hỏng giữa chừng): giữ lần đọc được gần nhất
+            f.write('<configuration><folder')
+        os.utime(self.cfg, (time.time() + 99, time.time() + 99))
+        self.assertEqual(mc.ban.ban_da_duyet(), ['NhanvienD'])
+        self.xml(('NhanvienD', ['MAYCHU']), ('Hoa', ['MAYCHU', 'HOA-PC']))   # gỡ máy của NhanvienD, duyệt máy của Hoa
+        self.assertEqual(mc.ban.ban_da_duyet(), ['Hoa'])
+
+
+class TranKeo(unittest.TestCase):
+    """data-model.md mục 3: trần kéo hiệu lực = drive_chi_ban + (bàn đã duyệt có dòng ĐỦ đúng mã trên bảng)."""
+    TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
+    COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
+    MA = {'Cuong': 'MaCuong000000001', 'NhanvienD': 'MaNhanvienD00000000001', 'Mai': 'MaMai00000000001'}
+
+    def phong(self, chi_ban, duyet):
+        kho = tempfile.mkdtemp(dir=TMP)
+        bang = [self.COT] + [[b, '', self.MA[b], 'ĐỦ: %s.' % b, '', '', ''] for b in ('Cuong', 'NhanvienD', 'Mai')]
+
+        def ra(lenh, het_gio):
+            if lenh[1] == 'cat':
+                s = io.StringIO()
+                csv.writer(s).writerows(bang)
+                return 0, s.getvalue().encode('utf-8')
+            if lenh[1] == 'lsjson' and '--files-only' in lenh:
+                return 0, json.dumps([{'Name': self.TEN + '.csv', 'IsDir': False, 'ID': self.MA_BANG}], ensure_ascii=False).encode('utf-8')
+            if lenh[1] == 'lsjson' and '--dirs-only' in lenh:     # Mai trên Drive mang mã khác dòng bảng: không nhận
+                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA['Cuong']}, {'Name': 'NhanvienD', 'IsDir': True, 'ID': self.MA['NhanvienD']},
+                                      {'Name': 'Mai', 'IsDir': True, 'ID': 'MaKhac000000001'}]).encode('utf-8')
+            return 3, b''
+        cf = {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
+        ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', chay_ra=ra, bang_nhan_su=lambda: cf, chi_ban=lambda: chi_ban, da_duyet=duyet)
+        return ph, ph.cau_hinh_bang()
+
+    def nguon(self, ph):
+        return sorted(ng['con'] for ng in ph._doc_so()['nguon'] if ng['noi'] == 'ma')
+
+    def test_ban_da_duyet_vao_roi_ra(self):
+        ds = ['NhanvienD', 'Hoa', 'Mai']                     # Hoa: không có dòng; Mai: dòng sai mã
+        ph, cf = self.phong(['Cuong'], lambda: list(ds))
+        self.assertEqual(ph._chi_ban_cau_hinh(), ['Cuong'])           # chưa đọc bảng: chỉ trần cấu hình
+        ph._dong_bo_bang('rclone', cf, 1000)
+        self.assertEqual(ph._bang_tt['ban'], ['Cuong', 'NhanvienD'])
+        self.assertEqual(self.nguon(ph), ['Cuong', 'NhanvienD'])
+        self.assertEqual(ph.ds_chi_ban(), ['Cuong', 'NhanvienD'])
+        self.assertEqual(ph._chi_ban_cau_hinh(), ['Cuong', 'NhanvienD'])
+        self.assertEqual(ph._loc({'con': 'NhanvienD'}), [])
+        ds.remove('NhanvienD')                                              # bỏ duyệt máy của NhanvienD
+        ph._dong_bo_bang('rclone', cf, 2000)
+        self.assertEqual(ph._bang_tt['ban'], ['Cuong'])
+        self.assertEqual(self.nguon(ph), ['Cuong'])
+        self.assertEqual(ph._loc({'con': 'NhanvienD'}), ['--filter', '- **'])
+
+    def test_tran_rong_hay_hong_giu_nghia_cu(self):
+        ph, cf = self.phong([], lambda: ['NhanvienD'])
+        ph._dong_bo_bang('rclone', cf, 1000)
+        self.assertEqual(ph._chi_ban_cau_hinh(), [])                  # [] vẫn là không giới hạn
+        self.assertEqual(ph._bang_tt['ban'], ['Cuong', 'NhanvienD'])         # Mai: mã trên bảng khác mã thư mục, như hôm nay
+        for hong in ('../x', 5, ['Cuong', 'a/b']):
+            ph, cf = self.phong(hong, lambda: ['NhanvienD'])
+            ph._dong_bo_bang('rclone', cf, 1000)
+            self.assertIsNone(ph._chi_ban_cau_hinh(), repr(hong))      # hỏng vẫn là không kéo bàn nào
+            self.assertEqual(ph._bang_tt['ban'], [], repr(hong))
+
+    def test_da_duyet_loi_khong_them(self):
+        def hong():
+            raise OSError('x')
+        ph, cf = self.phong(['Cuong'], hong)
+        ph._dong_bo_bang('rclone', cf, 1000)
+        self.assertEqual(ph._bang_tt['ban'], ['Cuong'])
+
+    def test_giao_dien_moi_theo_tran(self):
+        ph, cf = self.phong(['Cuong'], lambda: ['NhanvienD'])
+        ph._dong_bo_bang('rclone', cf, 1000)
+        self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), set()), {'Cuong', 'NhanvienD'})
+        self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), {'NhanvienD'}), {'Cuong'})   # bàn kế toán không tự bật
+
+
 if __name__ == '__main__':
     unittest.main()
