@@ -1349,10 +1349,10 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   });
   var ct = $('ct-panel');
   ct.querySelector('nav').setAttribute('aria-label', 'Đường dẫn');
-  ct.querySelector('nav a').textContent = 'Hôm nay';
-  ct.querySelector('nav button').textContent = 'Hồ sơ';
+  ct.querySelector('nav>a').textContent = 'Hôm nay';
+  ct.querySelector('nav>button').textContent = 'Hồ sơ';
   ct.querySelector('[data-lam="hoi-ho"]').textContent = 'Hồ sơ này đang vướng ở đâu?';
-  ct.querySelector('aside > h2').textContent = 'Tất cả trong hồ sơ';
+  ct.querySelector('aside>h2').textContent = 'Tất cả trong hồ sơ';
   ct.querySelector('.doi h2').textContent = 'Dòng đời hồ sơ';
   document.querySelector('main.giua').appendChild(sec);
 
