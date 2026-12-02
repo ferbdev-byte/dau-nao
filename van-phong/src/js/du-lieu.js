@@ -1,8 +1,9 @@
 function main(LIVE,LOCAL){
 'use strict';
 const live=!!LIVE;
-/* B38: giao diện máy chủ mới (bản đồ công ty, DNA) bật cho cả máy chủ khi đổi thành true; ?ban-do=1 bật thử riêng một lần mở, ?ban-do=0 tắt */
-const GIAO_DIEN_HOST_MOI=false,HOST_MOI=/[?&]ban-do=1(&|$)/.test(location.search)||GIAO_DIEN_HOST_MOI&&!/[?&]ban-do=0(&|$)/.test(location.search);
+/* B38: giao diện máy chủ mới (bản đồ công ty, DNA) bật cho cả máy chủ khi đổi thành true; ?ban-do=1 xem thử trước khi bật. Cờ chỉ để phát hành
+   từng bước: bật rồi thì gỡ hẳn màn cũ và xoá cờ, không có đường quay về giao diện cũ */
+const GIAO_DIEN_HOST_MOI=false,HOST_MOI=GIAO_DIEN_HOST_MOI||/[?&]ban-do=1(&|$)/.test(location.search);
 /* tên là thứ hiển thị, máy chủ gửi về: org là tên đầy đủ của công ty, name là tên gọi gọn. Không viết cứng tên ở chỗ nào khác */
 const gon=t=>t.replace(/^\s*c[oô]ng\s*ty\s+/i,'')||t;
 let ORG=(live&&LIVE.org)||'Công Ty Bảo Long Scrap',SYS=(live&&LIVE.name)||gon(ORG);

@@ -124,7 +124,7 @@ function applyLive(s,first){
   s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done,u.skills]);rm.agents=u.agents||[];rm.skills=u.skills||[];rm.an=!!u.an;rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
-  connLost=false;updStats();if(!first)veBanDo();
+  connLost=false;updStats();if(!first)try{veBanDo()}catch(e){bdLoi(e)}
   /* cập nhật chữ và bảng điều hành ngay tại đây: khi cửa sổ bị che, vòng lặp vẽ hình ngừng nhưng số liệu vẫn phải đúng */
   if(!first){stepSim(0);updUI()}
 }

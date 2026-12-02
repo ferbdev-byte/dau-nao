@@ -19,14 +19,16 @@ function bdBan(u){
   return(rm&&LS[rm.id]&&LS[rm.id].online)||(u.agents||[]).some(a=>a.active)?'ready':'off';
 }
 /* nhóm trợ lý theo vai: mỗi vai công ty soạn một nhóm, trợ lý chưa có vai vào nhóm chung */
+/* tên bàn cho người đọc: thư mục của đội trợ lý máy chủ là tên kỹ thuật, gọi là Trợ lý máy chủ */
+const bdTenBan=(s,n)=>s.doi_may&&s.doi_may.nguoi&&n===s.doi_may.nguoi?'Trợ lý máy chủ':n;
 function bdNhom(s){
-  const ds=(s.vai||[]).map(v=>({ma:v.name,ten:String(v.name).replace(/-/g,' '),mo_ta:v.desc||'',ky:v.skills||[],tl:[]})),theo={};
+  const ds=(s.vai||[]).map(v=>({ma:v.name,ten:v.ten||String(v.name).replace(/-/g,' '),mo_ta:v.desc||'',ky:v.skills||[],tl:[]})),theo={};
   ds.forEach(g=>{theo[g.ma]=g});
   const T=s.tasks||[];
   (s.staff||[]).forEach(u=>{const tt=bdBan(u);(u.agents||[]).forEach(a=>{const m=a.vai||'';
     if(!theo[m]){theo[m]={ma:m,ten:m?m.replace(/-/g,' '):'Trợ lý chung',mo_ta:m?'':'Trợ lý chưa nhận vai nào',ky:[],tl:[]};ds.push(theo[m])}
     const viec=T.find(t=>t.state==='dang-lam'&&t.staff===u.name&&(!t.agent||t.agent===a.name));
-    theo[m].tl.push({ban:u.name,ten:a.name,tt:tt==='loi'?'loi':a.active&&tt==='ready'?'ready':'off',viec:viec?String(viec.title||''):'',cho:a.viec||'',ky:a.ky_nang||[]})})});
+    theo[m].tl.push({goc:u.name,ban:bdTenBan(s,u.name),ten:a.name,tt:tt==='loi'?'loi':a.active&&tt==='ready'?'ready':'off',viec:viec?String(viec.title||''):'',cho:a.viec||'',ky:a.ky_nang||[]})})});
   return ds;
 }
 function bdSao(s,G){
@@ -34,34 +36,41 @@ function bdSao(s,G){
   let o='<defs><radialGradient id="bd-tam-sang"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd9a8" stop-opacity=".35"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs>';
   const nut=G.concat([{ma:'kb',ten:'Kho tri thức',kb:true,tl:Array.from({length:Math.min(18,Object.keys(ml.muc||{}).length+(s.vai||[]).length+(s.skills||[]).length)},()=>({tt:'kb'}))}]);
   nut.forEach((g,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),mau=g.kb?'var(--dna-chu2)':bdMau(i),chay=!bdNhe&&g.tl.some(t=>t.viec);
-    o+='<g class="bd-nut'+(chay?' chay':'')+'" style="--mau:'+mau+'"><line class="bd-tia" x1="'+cx+'" y1="'+cy+'" x2="'+f(x)+'" y2="'+f(y)+'"/>';
+    o+='<g class="bd-nut'+(chay?' dong':'')+'" style="--mau:'+mau+'"><line class="bd-tia" x1="'+cx+'" y1="'+cy+'" x2="'+f(x)+'" y2="'+f(y)+'"/>';
     if(!bdNhe){const n=g.tl.length,sp=Math.min(.2,1.3/Math.max(1,n));
       g.tl.forEach((t,j)=>{const b=a+(j-(n-1)/2)*sp,d=44+(j%3)*15,px=x+d*Math.cos(b),py=y+d*Math.sin(b);
-        o+='<line class="bd-soi" x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(px)+'" y2="'+f(py)+'"/><circle class="bd-diem '+bdLop(t.tt)+'" cx="'+f(px)+'" cy="'+f(py)+'" r="3.2"/>'})}
+        o+='<line class="bd-soi" x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(px)+'" y2="'+f(py)+'"/><circle class="bd-diem '+bdLop(t.tt)+'" cx="'+f(px)+'" cy="'+f(py)+'" r="4"><title>'+esc(t.ban||'')+'</title></circle>'});
+      const k=(g.ky||[]).length,ks=Math.min(.16,1.6/Math.max(1,k));      /* kỹ năng thật của vai: điểm nhỏ ở vòng ngoài */
+      for(let j=0;j<k;j++){const b=a+(j-(k-1)/2)*ks,px=x+(n?82:46)*Math.cos(b),py=y+(n?82:46)*Math.sin(b);o+='<circle class="bd-ky" cx="'+f(px)+'" cy="'+f(py)+'" r="1.8"/>'}}
     o+='<circle class="bd-vong" cx="'+f(x)+'" cy="'+f(y)+'" r="17"/><text class="bd-so-nut" x="'+f(x)+'" y="'+f(y+4)+'">'+(g.kb?'KB':p2(i+1))+'</text>';
-    const ly=Math.sin(a)<-.5?y-28:y+36;      /* tên nút ngay dưới nút (nút trên cùng: ngay trên), giữa; không tràn sang thẻ hai bên */
-    o+='<text class="bd-ten-nut" x="'+f(x)+'" y="'+f(ly)+'" text-anchor="middle">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
+    const c=Math.cos(a),ngang=Math.abs(c)>.5,lx=ngang?x-26*Math.sign(c):x,ly=ngang?y+4:y-34*Math.sin(a)+4;   /* tên nút ở phía trong (về tâm): chùm điểm toả ra ngoài, tên không bị điểm đè hay tràn sang thẻ */
+    o+='<text class="bd-ten-nut" x="'+f(lx)+'" y="'+f(ly)+'" text-anchor="'+(ngang?(c<0?'start':'end'):'middle')+'">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
   /* tâm: đầu não, mỗi bàn một điểm quanh tâm */
   o+='<circle cx="'+cx+'" cy="'+cy+'" r="58" fill="url(#bd-tam-sang)"/>';
-  (s.staff||[]).forEach((u,i,A)=>{const a=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*8;o+='<circle class="bd-diem '+bdLop(bdBan(u))+'" cx="'+f(cx+r*Math.cos(a))+'" cy="'+f(cy+r*Math.sin(a))+'" r="3.6"><title>'+esc(u.name)+'</title></circle>'});
-  o+='<text class="bd-tam-chu" x="'+cx+'" y="'+(cy+4)+'">ĐẦU NÃO</text>';
+  (s.staff||[]).forEach((u,i,A)=>{const a=i*2*Math.PI/Math.max(1,A.length)+.4,r=24+(i%2)*10;o+='<circle class="bd-diem '+bdLop(bdBan(u))+'" cx="'+f(cx+r*Math.cos(a))+'" cy="'+f(cy+r*Math.sin(a))+'" r="4.5"><title>'+esc(bdTenBan(s,u.name))+'</title></circle>'});
+  o+='<text class="bd-tam-chu" x="'+cx+'" y="'+(cy+62)+'">ĐẦU NÃO</text>';
   return o;
 }
+/* lỗi ở bản đồ: báo ngay trong bản đồ và ghi nhật ký trang, không làm hỏng các màn khác, không rời về màn cũ */
+function bdLoi(e){try{log('sys','Bản đồ công ty gặp lỗi: '+String(e&&e.message||e))}catch(x){}const el=$('bd-loi');if(el){el.hidden=false;el.textContent='Bản đồ gặp lỗi khi vẽ: '+String(e&&e.message||e)+'. Các màn khác vẫn dùng được; báo lại cho người phụ trách máy chủ.'}}
 function veBanDo(){
   const s=LIVE,el=$('bd');if(!live||!s||s.tram||s.cong_khai||!el||el.hidden)return;
   el.classList.toggle('nhe',bdNhe);
+  /* nhật ký: gom sự kiện qua các lượt hỏi (mỗi lượt máy chủ chỉ gửi sự kiện mới) */
+  (s.events||[]).forEach(e=>{if(!bdEv.length||e.id>bdEv[bdEv.length-1].id)bdEv.push(e)});if(bdEv.length>60)bdEv.splice(0,bdEv.length-60);
+  const vuaCo=ma=>bdEv.some(e=>e.kind==='phong'&&e.phong===ma&&(s.now||0)-e.t<60);      /* phòng vừa có việc thật trong một phút */
   const T=s.tasks||[],lam=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state==='cho').length,b=s.brain||{},g=s.goi_ai||{},ml=s.muc_luc||{};
   /* ---- đầu vào: Bàn Việc, Claude, rồi các toà và phòng ban máy chủ khai (không viết cứng phòng nào) ---- */
   const banTruc=(s.staff||[]).filter(u=>bdBan(u)==='ready').length,ph=(s.tu_phat_hanh||{}).luot||{},banPB=ph.dang||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0;
   const vao=[{ma:'ban-viec',ten:'Bàn Việc',st:banTruc?'ready':'wait',phu:banTruc+'/'+(s.staff||[]).length+' bàn trực'+(banPB?' · bản '+bdSo(banPB):''),the:'nv'},
     {ma:'brain',ten:'Claude',st:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',phu:!b.cli?'chưa cài':g.tran?bdSo(g.so)+'/'+bdSo(g.tran)+' lượt hôm nay':(b.busy?'đang trả lời':'chờ lệnh'),the:'pb',chon:'brain',chay:!!(b.busy||b.active)}]
-    .concat((s.toa||[]).concat(phongLoc(s.phong)).filter(d=>E[d.ma]&&LS[d.ma]).map(d=>{const l=LS[d.ma];return{ma:d.ma,ten:E[d.ma].name,st:l.off?'off':l.st,phu:l.pill||l.text||'',the:'pb',chon:d.ma,chay:/^đang\b/i.test(l.pill||'')}}));
+    .concat((s.toa||[]).concat(phongLoc(s.phong)).filter(d=>E[d.ma]&&LS[d.ma]).map(d=>{const l=LS[d.ma];return{ma:d.ma,ten:E[d.ma].name,st:l.off?'off':l.st,phu:l.pill||l.text||'',the:'pb',chon:d.ma,chay:vuaCo(d.ma)}}));
   bdDat('bd-vao',vao.map(v=>'<li><button type="button" class="dna-chip'+(v.st==='off'?' tat':'')+'" data-bd-khoa="v-'+esc(v.ma)+'" data-bd-the="'+v.the+'"'+(v.chon?' data-bd-chon="'+esc(v.chon)+'"':'')+' title="'+esc(v.ten+': '+v.phu)+'">'
     +'<i class="dna-cham '+bdLop(v.st)+(v.chay&&!bdNhe?' chay':'')+'" aria-hidden="true"></i>'+esc(v.ten)+(v.phu?'<small>'+esc(short(v.phu,34))+'</small>':'')+'</button></li>').join(''));
   /* ---- đồ thị toả tia và thẻ nhóm hai bên ---- */
   const G=bdNhom(s);
   bdDat('bd-sao',bdSao(s,G));
-  const the=(g,i)=>{const dang=g.tl.filter(t=>t.viec),ban=[...new Set(g.tl.map(t=>t.ban))],chon=ban.length&&ownerOf[ban[0]]?ownerOf[ban[0]].id:'';
+  const the=(g,i)=>{const dang=g.tl.filter(t=>t.viec),ban=[...new Set(g.tl.map(t=>t.goc))],chon=ban.length&&ownerOf[ban[0]]?ownerOf[ban[0]].id:'';
     return'<li><button type="button" class="dna-the bam bd-pb" style="--mau:'+bdMau(i)+'" data-bd-khoa="g-'+esc(g.ma)+'" data-bd-the="'+(chon?'nv':'pb')+'" data-bd-chon="'+esc(chon||'brain')+'">'
       +'<span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><span class="dna-nhan">'+p2(i+1)+' '+esc(g.ten)+'</span><em>'+g.tl.length+' trợ lý</em></span>'
       +(g.mo_ta?'<span class="bd-pb-mo">'+esc(short(g.mo_ta,70))+'</span>':'')
@@ -76,20 +85,19 @@ function veBanDo(){
     ['Bàn đang trực',banTruc,'trên '+(s.staff||[]).length+' bàn'],['Cần để ý',W.filter(w=>w.muc==='cao'||w.muc==='vua').length,W.filter(w=>w.muc==='cao').length+' mức cao']]
     .map(x=>'<div class="dna-so"><small>'+esc(x[0])+'</small><b>'+x[1]+'</b><em>'+esc(x[2])+'</em></div>').join(''));
   /* ---- cần anh duyệt: mọi nút mở trang Cần để ý, nơi có nút xử lý ---- */
-  const tl=W.filter(w=>w.do&&/^tl-/.test(w.ma||'')),cao=W.filter(w=>w.muc==='cao'),may=W.filter(w=>/^may-/.test(w.ma||'')),tin=bdTin(s);
+  const tl=W.filter(w=>w.do&&/^tl-/.test(w.ma||'')),cao=W.filter(w=>w.muc==='cao'),may=W.filter(w=>w.do&&w.do.do==='dev_ok'),tin=bdTin(s);
   const can=(ma,ten,ds,phu,mo)=>'<button type="button" class="dna-the bam bd-can'+(ds&&ds.length?' co':'')+'" data-bd-khoa="c-'+ma+'" '+(mo||'data-bd-the="ops"')+'><span class="bd-can-dau"><b>'+ten+'</b><em>'+(ds?ds.length:'')+'</em></span><span class="bd-mo">'+esc(phu)+'</span></button>';
   bdDat('bd-can',can('tl','Tài liệu chờ duyệt',tl,tl.length?short(tl[0].text,70):'Không có phiếu xin tài liệu nào chờ')
     +can('su-co','Sự cố',cao,cao.length?short(cao[0].text,70):'Không có sự cố mức cao')
     +can('may','Máy mới chờ xác minh',may,may.length?short(may[0].text,70):'Không có máy nào chờ')
-    +can('tin','Bản tin sáng',null,tin.xong+' việc xong, '+tin.lay+' lần lấy tài liệu, '+tin.loi+' sự cố','data-bd-tin'));
+    +can('tin','Bản tin sáng',null,(tin.xongThieu&&!tin.xongDs.length?'Chưa đủ dữ liệu việc xong':tin.xong+' việc xong')+', '+(tin.layThieu&&!tin.layDs.length?'chưa đủ dữ liệu lấy tài liệu':tin.lay+' lần lấy tài liệu')+', '+tin.loi+' sự cố','data-bd-tin'));
   /* ---- nhật ký: gom sự kiện qua các lượt hỏi (mỗi lượt máy chủ chỉ gửi sự kiện mới) ---- */
-  (s.events||[]).forEach(e=>{if(!bdEv.length||e.id>bdEv[bdEv.length-1].id)bdEv.push(e)});if(bdEv.length>60)bdEv.splice(0,bdEv.length-60);
-  const ai=e=>e.kind==='phong'&&E[e.phong]?E[e.phong].name:({hub:'Kho',backup:'Sao lưu',report:'Báo cáo',remind:'Nhắc việc',update:'Cập nhật',model:'AI Lab',cookie:'Bảo mật',doc:'Tài liệu',plan:'Kế hoạch',manager:'Quản lý',ask:'Hỏi đáp',skill:'Kỹ năng',device:'Thiết bị',claude:'Claude',duyet:'Duyệt',sys:'Máy chủ'})[e.kind]||'Máy chủ';
+  const ai=e=>{let w='';try{w=evWho(e)}catch(x){}return E[w]?E[w].name:'Máy chủ'};      /* cùng cách gán sự kiện cho phòng như sân khấu cũ */
   bdDat('bd-nk',bdEv.slice(-8).reverse().map(e=>'<tr><td>'+tstr(e.t)+'</td><td class="ai">'+esc(ai(e))+'</td><td>'+esc(short(String(e.text||''),90))+'</td></tr>').join('')||'<tr><td></td><td colspan="2" class="bd-mo">Chưa có sự kiện nào từ lúc mở trang.</td></tr>');
   /* ---- cây kho tri thức: thư mục và tệp thật máy chủ đang giữ ---- */
   const cay=(ten,ds,them)=>'<li><span class="bd-thu-muc">'+esc(ten)+'</span>'+(them?'<em>'+esc(them)+'</em>':'')+(ds.length?'<ul>'+ds.slice(0,5).map(x=>'<li>'+esc(x)+'</li>').join('')+(ds.length>5?'<li class="bd-mo">… còn '+(ds.length-5)+'</li>':'')+'</ul>':'')+'</li>',kn=s.kinh_nghiem||{};
   bdDat('bd-cay',cay('muc-luc/',Object.entries(ml.muc||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+'/  '+x[1]+' tệp'),bdSo(ml.tong)+' tài liệu')
-    +cay('vai/',(s.vai||[]).map(v=>v.name+'.md'),(s.vai||[]).length+' vai')
+    +cay('vai/',(s.vai||[]).map(v=>v.name+'/VAI.md'),(s.vai||[]).length+' vai')
     +cay('ky-nang/',(s.skills||[]).map(x=>x.name+'/'),(s.skills||[]).length+' kỹ năng chung')
     +cay('kinh-nghiem/',[],kn.bat?(kn.ds||[]).length+' bài học':'đang tắt'));
   veBanTin(s,tin);
@@ -100,15 +108,16 @@ function bdTin(s){
   const moc=bdMoc(s.now||Date.now()/1000),tu=moc-86400,trong=t=>t>=tu&&t<moc;
   const XG=(s.tasks||[]).filter(t=>t.state==='xong'),SL=s.so_lay||[],thieu=(ds,tran,luc)=>ds.length>=tran&&Math.min(...ds.map(luc))>tu;
   const xong=XG.filter(t=>trong(t.updated)),lay=SL.filter(d=>trong(d.luc)),W=s.watch||[];
-  return{moc,tu,xong:(thieu(XG,15,t=>t.updated)?'ít nhất ':'')+xong.length,xongDs:xong,lay:(thieu(SL,500,d=>d.luc)?'ít nhất ':'')+lay.length,layDs:lay,
+  const tx=thieu(XG,15,t=>t.updated),tl=thieu(SL,500,d=>d.luc);
+  return{moc,tu,xong:tx?(xong.length?'ít nhất '+xong.length:'chưa đủ dữ liệu về'):xong.length,xongThieu:tx,xongDs:xong,lay:tl?(lay.length?'ít nhất '+lay.length:'chưa đủ dữ liệu về'):lay.length,layThieu:tl,layDs:lay,
     duyet:W.filter(w=>w.do&&/^tl-/.test(w.ma||'')),loiDs:W.filter(w=>w.muc==='cao'),qd:bdSo(s.quan_ly&&s.quan_ly.cho_chu),loi:W.filter(w=>w.muc==='cao').length};
 }
 function veBanTin(s,t){
   const muc=(ten,n,ds,rong)=>'<section><h4>'+ten+' <b>'+n+'</b></h4>'+(ds.length?'<ul>'+ds.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>'+rong+'</p>')+'</section>';
   bdDat('bd-tin-noi','<p class="bd-tin-moc">Từ 7:00 '+bdNgay(t.tu)+' tới 7:00 '+bdNgay(t.moc)+'. Số liệu lấy thẳng từ máy chủ.</p>'
-    +muc('Việc đã xong',t.xong,t.xongDs.slice(0,6).map(x=>esc(x.staff)+': '+esc(short(String(x.title||''),70))),'Không có việc nào xong trong khung giờ này.')
+    +muc('Việc đã xong',t.xong,t.xongDs.slice(0,6).map(x=>esc(bdTenBan(s,x.staff))+': '+esc(short(String(x.title||''),70))),t.xongThieu?'Máy chủ chỉ còn giữ 15 việc xong gần nhất, không đủ để đếm khung giờ này.':'Không có việc nào xong trong khung giờ này.')
     +muc('Chờ anh duyệt',t.duyet.length+t.qd,t.duyet.slice(0,6).map(w=>esc(w.text)).concat(t.qd?[t.qd+' quyết định của quản lý chờ anh']:[]),'Không có gì chờ duyệt.')
-    +muc('Ai lấy tài liệu nào',t.lay,t.layDs.slice(0,8).map(d=>esc(d.ban)+' lấy '+esc(d.ten)+' lúc '+tstr(d.luc)),'Không ai lấy tài liệu.')
+    +muc('Ai lấy tài liệu nào',t.lay,t.layDs.slice(0,8).map(d=>esc(d.ban)+' lấy '+esc(d.ten)+' lúc '+tstr(d.luc)),t.layThieu?'Máy chủ chỉ còn giữ 500 lần lấy gần nhất, không đủ để đếm khung giờ này.':'Không ai lấy tài liệu.')
     +muc('Sự cố đang mở',t.loi,t.loiDs.slice(0,6).map(w=>esc(w.text)),'Không có sự cố mức cao.'));
 }
 /* bấm trên bản đồ: mở đúng màn đã có (tạm trong khung cũ), chọn sẵn bàn hay phòng; thẻ Bản tin mở trang riêng */
@@ -121,4 +130,4 @@ $('bd-in').addEventListener('click',()=>window.print());
 function bdTinRieng(){const r=location.hash==='#ban-tin'&&!$('bd').hidden,el=$('bd-tin');document.documentElement.classList.toggle('in-tin',r);
   $('bd-ve').href=location.pathname+location.search;const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
 window.addEventListener('hashchange',bdTinRieng);bdTinRieng();
-veBanDo();
+try{veBanDo()}catch(e){bdLoi(e)}

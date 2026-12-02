@@ -14,6 +14,10 @@ from . import ghi_an_toan as gat
 
 TEN = '_ky-nang'
 TEN_HOP_LE = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')
+# Tên hiển thị của vai khi VAI.md chưa ghi "ten:" ở phần đầu: một chỗ duy nhất, mã vai -> tên tiếng Việt có dấu. Vai khác không có ở đây thì
+# trang tự viết lại mã (gạch nối thành dấu cách). Công ty muốn tên khác thì ghi "ten: ..." trong VAI.md, không sửa ở đây.
+TEN_VAI = {'bao-gia': 'Báo giá', 'cong-no': 'Công nợ', 'hop-dong': 'Hợp đồng', 'marketing': 'Marketing', 'thu-ky': 'Thư ký', 'ke-toan': 'Kế toán',
+           'van-hanh': 'Vận hành', 'ban-hang': 'Bán hàng', 'khach-hang': 'Khách hàng', 'nghien-cuu': 'Nghiên cứu'}
 CHU = ('.md', '.txt', '.csv')
 CHAY = ('.py', '.pyw', '.ps1', '.bat', '.cmd', '.exe', '.com', '.scr', '.msi', '.dll', '.js', '.vbs', '.wsf', '.sh', '.jar', '.lnk', '.hta')
 TOI_DA_FILE, TOI_DA_BYTE = 40, 1500000
@@ -208,7 +212,7 @@ def doc_vai(goc):
                 if s:
                     meta[k.strip().lower()] = ' '.join(v.split())
         kn = [k for k in re.split(r'[,;\s]+', meta.get('ky-nang', '').lower()) if TEN_HOP_LE.match(k)]
-        ra.append({'name': ten, 'desc': meta.get('mo-ta', '')[:240], 'skills': kn[:12]})
+        ra.append({'name': ten, 'desc': meta.get('mo-ta', '')[:240], 'skills': kn[:12], 'ten': (meta.get('ten') or TEN_VAI.get(ten, ''))[:60]})   # ten: B38, chỉ thêm
         if len(ra) >= 30:
             break
     return ra
