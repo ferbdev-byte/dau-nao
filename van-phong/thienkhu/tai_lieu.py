@@ -41,6 +41,7 @@ MAU_TU = 120                    # số từ đầu của một tài liệu dùng
 MAU_GIU = 400                   # số mẫu giữ lại; đầy thì bỏ mẫu cũ nhất
 MAU_GAN = 0.3                   # hai tài liệu chung từ ba phần mười số từ trở lên thì coi là cùng kiểu
 GAN_MOI_LAN = 20                # số tài liệu đầu não đặt tên trong một lần gọi: lô lớn thì phần lời dặn chung và lúc khởi động Claude chia cho nhiều tệp
+GAN_CA_DEM = GAN_MOI_LAN        # không còn lô riêng cho ca chốt; giữ tên vì công cụ thử tải (nhánh B33a) còn đọc
 LOI_GAN_TOI_DA = 80000          # số ký tự tối đa của một lời dặn đặt tên (đưa qua stdin); dài hơn thì bớt tài liệu cuối lô, để lần sau
 CHU_CHO_GAN = 2500              # số ký tự chữ của mỗi tài liệu đưa cho đầu não
 TEN_RO_TU = 2                   # tên file nói rõ loại giấy tờ và còn ít nhất chừng ấy từ khác (bên liên quan, số, ngày): máy giữ tên đó, không hỏi đầu não
