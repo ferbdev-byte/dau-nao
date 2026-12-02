@@ -1,0 +1,26 @@
+# goc fcd9b0562d016d1bacc04018b43d167551e54267
+BanViec.exe	FR-022: tên tệp chương trình
+Tram.exe	FR-022: tên tệp chương trình
+Cai-Ban-Viec.exe	FR-022: tên tệp chương trình
+Trạm	FR-022: tên cũ của Bàn Việc
+Syncthing	FR-022: tên phần mềm đồng bộ
+8766	FR-022: số cổng
+8767	FR-022: số cổng
+8768	FR-022: số cổng
+127.0.0.1	FR-022: địa chỉ máy
+localhost	FR-022: địa chỉ máy
+%LOCALAPPDATA%	FR-022: đường dẫn hệ thống
+%APPDATA%	FR-022: đường dẫn hệ thống
+AppData	FR-022: đường dẫn hệ thống
+Program Files	FR-022: đường dẫn hệ thống
+_MEIPASS	FR-022: đường dẫn hệ thống
+tram.json	FR-022: tên tệp cấu hình
+ban-nay.json	FR-022: tên tệp cấu hình
+phien-ban.json	FR-022: tên tệp cấu hình
+trang-thai.json	FR-022: tên tệp cấu hình
+lo-drive.json	FR-022: tên tệp cấu hình
+cau-hinh.json	FR-022: tên tệp cấu hình
+tram.log	FR-022: tên tệp nhật ký
+_hop-thu	FR-022: tên thư mục hộp thư
+Gui-len	FR-022 (bảng kê D11, W-129): tên thư mục mã
+Tai-lieu-nhan	FR-022 (bảng kê D11, W-115): tên thư mục mã

@@ -86,12 +86,30 @@ def build_ban():
             + "</script>\n</body></html>\n")
 
 
+OUT_B24 = SRC.parent / "ban-viec-b24.html"  # giao diện mới của Bàn Việc (B24): chỉ bài kiểm bật (tram/kieu_moi.py), chưa đóng vào BanViec.exe
+B24 = ("canh.js", "hop.js", "ui.js")
+
+
+def build_b24():
+    """Giao diện mới của Bàn Việc từ ban-viec/: kieu.css, than.html, canh.js, hop.js, ui.js (tệp nào chưa có thì bỏ qua), rồi mọi man/*.js
+    xếp theo tên. Không phông từ mạng; three.js theo tuyến /three.min.js, chỉ khi có cảnh 3D (canh.js). Dấu ban-viec-giao-dien cho máy chủ Bàn Việc."""
+    d = SRC / "ban-viec"
+    co = lambda t: (d / t).is_file()  # noqa: E731
+    js = [read("ban-viec/" + t) for t in B24 if co(t)] + [read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*.js"))]
+    return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="ban-viec-giao-dien" content="2"><title>Bàn Việc</title>\n'
+            "<style>\n" + (read("ban-viec/kieu.css") if co("kieu.css") else "") + "</style></head><body>\n"
+            + (read("ban-viec/than.html") if co("than.html") else "")
+            + ('<script src="/three.min.js"></script>\n' if co("canh.js") else "")
+            + "".join("<script>\n" + j + "</script>\n" for j in js) + "</body></html>\n")
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # bảng mã mặc định của Windows không in được tiếng Việt
     except Exception:
         pass
-    trang = ((OUT, build()), (OUT_BAN, build_ban()))
+    trang = ((OUT, build()), (OUT_BAN, build_ban()), (OUT_B24, build_b24()))
     if "--check" in sys.argv:
         khop = True
         for ra, html in trang:
