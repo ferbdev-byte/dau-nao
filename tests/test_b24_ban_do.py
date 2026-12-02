@@ -72,6 +72,8 @@ class B24BanDo(unittest.TestCase):
         url = K.ban_viec_thu(self, bo='du-man', dang_nhap=dang_nhap)
         td = K.TrinhDuyet(che_do, '1366x768')
         self.addCleanup(td.dong)
+        if che_do == 'thuong':          # Windows tắt hiệu ứng (hay vào qua Remote Desktop) thì trình duyệt báo giảm chuyển động: ghim theo chế độ của ca
+            td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
         td.den(url + '#man=hom-nay')
         td.tinh(CHO % 200)
         return td
