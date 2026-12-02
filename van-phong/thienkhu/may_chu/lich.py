@@ -3,6 +3,7 @@
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+import codecs  # noqa: E402
 
 # ---------- Viec dinh ky: chu dat mot lan, trung tam tu giao dung gio ----------
 LICH_FILE = os.path.join(LOG_DIR, 'lich.json')
@@ -149,8 +150,7 @@ def doi_act(do):
         with lich_lock:
             ds = [dict(l) for l in LICH]
         chu, n, m = doi_hinh.xuat(VAI_CHUNG, ds, TEN_CONG_TY)
-        with open(DOI_FILE, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(chu)
+        gat.ghi_de(DOI_FILE, chu, ma_hoa='utf-8', xuong_dong='\n')      # hạng K: ghi an toàn, không .bak (analyze U1)
         return {'msg': 'Đã gói %d vai và %d việc định kỳ vào %s.' % (n, m, DOI_FILE)}
     if do == 'doi_mau':
         try:   # vai mau dung moi ky nang chung dang co: vai khong co ky nang thi Tram khong cho tac nhan vao ca
@@ -161,10 +161,18 @@ def doi_act(do):
         lich_ds = []
     else:
         try:
-            with open(DOI_FILE, encoding='utf-8-sig', errors='replace') as f:
-                chu = f.read(600000)
+            with open(DOI_FILE, 'rb') as f:
+                b = f.read(4 * 600000 + 4)   # như main: tối đa 600.000 chữ (UTF-8 tối đa 4 byte mỗi chữ), không đọc trọn tệp lớn vào bộ nhớ
         except OSError:
             return {'error': 'Chưa có file %s. Chép file đội hình vào đó rồi bấm nhập.' % DOI_FILE}
+        try:            # giải mã chặt: tệp lưu sai bảng mã hay rỗng thì báo, không đoán chữ, không lấy bản cũ, không tạo vai nào
+            cat = len(b) > 4 * 600000         # cắt ở giới hạn: chữ có dấu dở ở cuối không phải lỗi bảng mã
+            chu = codecs.getincrementaldecoder('utf-8-sig')().decode(b[:4 * 600000], final=not cat)
+            chu = chu.replace('\r\n', '\n').replace('\r', '\n')[:600000]
+        except UnicodeDecodeError:
+            chu = ''
+        if not chu.strip():
+            return {'error': 'File đội hình không đọc được; lưu lại bằng UTF-8.'}
         vai_ds, lich_ds = doi_hinh.doc(chu)
         if not vai_ds and not lich_ds:
             return {'error': 'File đội hình không có vai hay việc định kỳ nào đọc được.'}

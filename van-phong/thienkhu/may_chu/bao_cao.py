@@ -68,9 +68,9 @@ def make_report(auto=False):
         logerr()
     os.makedirs(BAOCAO, exist_ok=True)
     name = THU_KY.ten_file(now, auto)
-    with open(os.path.join(BAOCAO, name), 'w', encoding='utf-8') as f:
-        f.write(THU_KY.soan(now, auto, s, recent, {'he_thong': [mc.dong_bo.GIAO_LIEN.bao_cao(s['sync']), mc.sao_luu.THU_KHO.bao_cao(s['backup'])], 'phong': dong_phong,
-                                                   'quan_ly': L, 'can_de_y': watch_list(s, bo=('chua-bao-cao',))}))
+    gat.ghi_de(os.path.join(BAOCAO, name),
+               THU_KY.soan(now, auto, s, recent, {'he_thong': [mc.dong_bo.GIAO_LIEN.bao_cao(s['sync']), mc.sao_luu.THU_KHO.bao_cao(s['backup'])], 'phong': dong_phong,
+                                                  'quan_ly': L, 'can_de_y': watch_list(s, bo=('chua-bao-cao',))}), ma_hoa='utf-8')
     return name
 
 
@@ -103,6 +103,10 @@ def attention(s):
         logerr()
     try:     # tự phát hành Bàn Việc (mc.phat_hanh): hỏng thì không có mục này, các mục khác còn nguyên
         them = them + mien.tu_phat_hanh_can_de_y(s.get('tu_phat_hanh'))
+    except Exception:
+        logerr()
+    try:     # lần khởi động có phục hồi gần nhất (B22): hỏng thì không có mục này, các mục khác còn nguyên
+        them = them + mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), now)
     except Exception:
         logerr()
     return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them, khong_gui=(mc.doi_may.DOI_NGUOI,))

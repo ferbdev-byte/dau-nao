@@ -222,6 +222,23 @@ class SaoLuu(unittest.TestCase):
         with open(lenh[lenh.index('--filter-from') + 1], encoding='utf-8') as f:
             return f.read().splitlines()
 
+    def test_so_doc_luoi_khi_khong_doc_ngay(self):
+        """Hồi quy K36 (diễn tập, cổng ổn định lượt 4): ThuKho dựng với doc_so_ngay=False (máy chủ: bản thứ hai không mở sổ lúc nạp mô-đun) vẫn
+        đọc sổ sao lưu ở lần dùng đầu tiên; công cụ nạp server.py như mô-đun (diễn tập) không cần bước nạp sl_nap mà vẫn có sổ đã lưu."""
+        from unittest import mock
+        from thienkhu import ghi_an_toan as gat
+        p = os.path.join(self.goc, 'sao-luu.json')
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'tu_dong': True, 'lan': [{'dich': 'cloud', 'dat': True}], 'thu': [], 'noi_voi': 'rieng'}, f)
+        goi, that = [], gat.doc_json
+        with mock.patch.object(gat, 'doc_json', lambda *a, **k: goi.append(a[0]) or that(*a, **k)):
+            tk = ThuKho(kho=self.kho, dich=lambda: self.st['dich'], nhat_ky=self.log, remote='saoluu', bo_qua=srv.BK_LOC, chay=lambda lenh, het_gio: 0,
+                        bao=lambda loai, chu: None, nhan=lambda chu: None, bao_loi=lambda: None, so=p, doc_so_ngay=False)
+            self.assertEqual(goi, [])                                          # dựng không mở sổ
+            self.assertTrue(tk.so['tu_dong'])                                  # lần dùng đầu tiên đọc sổ
+            self.assertEqual((tk.so['noi_voi'], len(tk.so['lan'])), ('rieng', 1))
+            self.assertEqual(len(goi), 1)                                      # đọc một lần
+
     def test_moi_noi_nhan_mot_so_rieng_va_hong_khong_bi_coi_la_dat(self):
         tk = self.tao()
         viet(os.path.join(self.kho, 'Nhan-vien', 'An', 'Mật Khẩu', 'gmail.txt'), 'bí mật')
@@ -939,6 +956,26 @@ class SaoLuuMayChu(unittest.TestCase):
         self.assertEqual(c.execute('SELECT loai, sua FROM tl WHERE duong = ?', ('a/b.docx',)).fetchone(), ('Hợp đồng', 1))   # việc người điều hành tự xếp vẫn còn
         c.close()
         self.assertIsNone(tai_lieu.chup(os.path.join(goc, 'chua-co.db')))
+
+    def test_chup_tam_nam_trong_dang_ghi(self):
+        """Bản chụp chưa gỡ chữ kín không bao giờ nằm ở thư mục được sao lưu chép, kể cả lúc đang ghi (B22 T002, CHK006)."""
+        from unittest import mock
+        from thienkhu import ghi_an_toan as gat
+        kho = tempfile.mkdtemp(dir=TMP)
+        nk = os.path.join(kho, '_DAU-NAO', 'Nhat-ky')
+        os.makedirs(nk)
+        db = chup_db(nk)
+        cu = dict(gat._CHO)
+        self.addCleanup(gat._CHO.update, cu)
+        gat.dat_cho_tam(kho, os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+        thay = []
+        that = gat.thay_tam
+        with mock.patch.object(gat, 'thay_tam', lambda t, d, **k: (thay.append((t, sorted(os.listdir(nk)))), that(t, d, **k))):
+            self.assertEqual(tai_lieu.chup(db), 1)
+        self.assertEqual(os.path.dirname(thay[0][0]), os.path.join(kho, '_DAU-NAO', '.dang-ghi'))
+        self.assertNotIn('muc-luc-anh.db', thay[0][1])                                    # lúc đang ghi: Nhat-ky chỉ có sổ
+        self.assertIn('muc-luc-anh.db', os.listdir(nk))
+        self.assertEqual([t for t in os.listdir(nk) if 'dang-ghi' in t or t.endswith(('.tam', '.tmp'))], [])
 
     def test_ban_chup_khong_mang_chu_cua_kho_mat_hay_tep_ten_bi_mat(self):
         goc = tempfile.mkdtemp(dir=TMP)

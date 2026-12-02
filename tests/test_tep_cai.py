@@ -15,6 +15,16 @@ from unittest import mock
 
 import lo_drive
 
+
+def tam_cua(dich):
+    """Tệp tạm của ghi an toàn cho đích (B22): <tên đích>.<pid>.<n>.dang-ghi.tmp, cạnh đích hay trong .dang-ghi khi đã đặt chỗ."""
+    from thienkhu import ghi_an_toan as gat
+    ten, ra = os.path.basename(dich), []
+    for d in {os.path.dirname(dich), gat._CHO['thu_muc'] or os.path.dirname(dich)}:
+        if os.path.isdir(d):
+            ra += [os.path.join(d, t) for t in os.listdir(d) if t.startswith(ten + '.') and gat.MAU_TAM.match(t)]
+    return ra
+
 # contracts/hang-so.md mục 1: bài giữ chuỗi của hợp đồng, không lấy từ mã đang kiểm
 ST_BAN = '2.1.7'
 ST_ZIP = 'syncthing-windows-amd64-v2.1.7.zip'
@@ -181,7 +191,7 @@ class TepCaiLaySyncthing(_TepCaiRao):
 
     def khong_con_tam(self):
         d = os.path.join(self.app, 'syncthing')
-        tam = [os.path.join(r, n) for r, _, fs in os.walk(d) for n in fs if n.endswith('.tam')] if os.path.isdir(d) else []
+        tam = [os.path.join(r, n) for r, _, fs in os.walk(d) for n in fs if n.endswith(('.tam', '.dang-ghi.tmp'))] if os.path.isdir(d) else []
         self.assertEqual(tam, [])
 
     def test_tai_dung_ma_thi_lay_dung_hai_muc(self):
@@ -192,7 +202,8 @@ class TepCaiLaySyncthing(_TepCaiRao):
         self.assertEqual(len(self.tai_goi), 1)
         url, dich = self.tai_goi[0][:2]
         self.assertEqual(url, ST_URL)
-        self.assertEqual(dich, os.path.join(self.app, 'syncthing', ST_ZIP + '.tam'))
+        self.assertEqual(os.path.dirname(dich), os.path.join(self.app, 'syncthing'))                    # tải vào tệp tạm của ghi an toàn
+        self.assertTrue(os.path.basename(dich).startswith(ST_ZIP + '.') and dich.endswith('.dang-ghi.tmp'), dich)
         self.assertEqual(self.tai_goi[0][2:], (180, 64 * 1024 * 1024))                     # hạn giờ và cỡ tối đa
         self.assertEqual(sorted(os.listdir(self.st_dir())), ['LICENSE.txt', 'syncthing.exe'])
         self.assertEqual(doc(os.path.join(self.st_dir(), 'syncthing.exe')), EXE_ST)
@@ -269,7 +280,7 @@ class TepCaiDung(_TepCaiRao):
         self.assertTrue(os.path.isfile(tc), 'không ra app\\Cai-Ban-Viec.exe')
         self.assertEqual(kq, (tc, sha(doc(tc))))
         self.assertEqual([n for n in os.listdir(self.app) if n.endswith('.zip')], [], 'vẫn làm gói zip')
-        self.assertFalse(os.path.exists(tc + '.tam'))
+        self.assertEqual(tam_cua(tc), [])
         self.assertEqual(set(self.hang_luc_dung), HANG)
         h = self.hang_luc_dung
         self.assertEqual(h['BanViec.exe'], doc(self.exe))
@@ -291,7 +302,7 @@ class TepCaiDung(_TepCaiRao):
         self.assertEqual(set(so), {'v', 'ban_viec_sha256', 'phien_ban', 'sha256', 'co', 'luc'})
         self.assertEqual((so['v'], so['ban_viec_sha256'], so['phien_ban'], so['sha256'], so['co']),
                          (1, sha(doc(self.exe)), tram.PHIEN_BAN, sha(doc(tc)), os.path.getsize(tc)))
-        self.assertFalse(os.path.exists(self.so() + '.tam'))
+        self.assertEqual(tam_cua(self.so()), [])
 
     def test_n2_lech_ma_zip_hay_exe_thi_khong_co_tep_cai_moi(self):
         cu = os.path.join(self.app, TEN_TEP_CAI)
@@ -322,7 +333,7 @@ class TepCaiDung(_TepCaiRao):
             kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=d)
             self.assertIsInstance(loi, SystemExit, d.__name__)
             self.assertEqual(doc(self.tep_cai()), b'tep cai cu', d.__name__)
-            self.assertFalse(os.path.exists(self.tep_cai() + '.tam'))
+            self.assertEqual(tam_cua(self.tep_cai()), [])
             self.assertFalse(os.path.exists(self.so()))
         self.assertEqual(len(self.dung_goi), 2)
 
@@ -340,7 +351,7 @@ class TepCaiDung(_TepCaiRao):
             kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
         self.assertIsNotNone(loi)
         self.assertEqual(doc(self.tep_cai()), b'tep cai cu')
-        self.assertFalse(os.path.exists(self.tep_cai() + '.tam'), 'sót app\\Cai-Ban-Viec.exe.tam')
+        self.assertEqual(tam_cua(self.tep_cai()), [], 'sót tệp tạm của app\\Cai-Ban-Viec.exe')
         self.assertFalse(os.path.exists(self.so()))
 
     def test_chep_tam_hong_giua_chung_thi_khong_sot_tam(self):
@@ -351,7 +362,7 @@ class TepCaiDung(_TepCaiRao):
         that = shutil.copyfile
 
         def chep(a, b, *x, **k):
-            if b == self.tep_cai() + '.tam':
+            if os.path.basename(b).startswith(os.path.basename(self.tep_cai()) + '.') and b.endswith('.dang-ghi.tmp'):
                 with open(b, 'wb') as f:
                     f.write(b'do')
                 raise OSError(28, 'No space left on device')
@@ -360,23 +371,38 @@ class TepCaiDung(_TepCaiRao):
             kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
         self.assertIsNotNone(loi)
         self.assertEqual(doc(self.tep_cai()), b'tep cai cu')
-        self.assertFalse(os.path.exists(self.tep_cai() + '.tam'), 'sót app\\Cai-Ban-Viec.exe.tam')
+        self.assertEqual(tam_cua(self.tep_cai()), [], 'sót tệp tạm của app\\Cai-Ban-Viec.exe')
         self.assertFalse(os.path.exists(self.so()))
 
     def test_ghi_so_hong_giua_chung_thi_khong_sot_tam(self):
         # review-a-v2 NÊN SỬA 1 (b): tệp cài đã thay mà ghi sổ ổ đầy: không sót app\Cai-Ban-Viec.json.tam
         self.dat_san_syncthing()
 
-        def ghi_do(obj, f, *a, **k):
-            if not getattr(f, 'name', '').endswith('Cai-Ban-Viec.json.tam'):     # chỉ chỗ ghi sổ hỏng (ghim.json vẫn ghi được)
-                return json.dump(obj, f, *a, **k)
-            f.write('{"v": 1, ')
-            raise OSError(28, 'No space left on device')
-        self.ph.json = types.SimpleNamespace(dump=ghi_do, load=json.load, loads=json.loads, dumps=json.dumps)
-        kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
+        from thienkhu import ghi_an_toan as gat           # sổ ghi qua ghi an toàn (B22): ổ đầy giữa lúc ghi tệp tạm của sổ
+        that = open
+
+        class Do:
+            def __init__(s, f):
+                s.f = f
+
+            def write(s, x):
+                s.f.write(x[:9])
+                raise OSError(28, 'No space left on device')
+
+            def __enter__(s):
+                return s
+
+            def __exit__(s, *a):
+                s.f.close()
+
+        def mo(p, mode='r', *a, **k):
+            f = that(p, mode, *a, **k)
+            return Do(f) if ('w' in mode or 'x' in mode) and os.path.basename(p).startswith('Cai-Ban-Viec.json.') else f   # chỉ sổ (ghim.json vẫn ghi được); tạm mở 'x'
+        with mock.patch.object(gat, 'open', mo, create=True):
+            kq, loi = self.goi(self.exe, tai=self.tai, doc_lai=self.doc_lai)
         self.assertIsInstance(loi, OSError)
         self.assertTrue(os.path.isfile(self.tep_cai()))                               # tệp cài đã thay xong trước bước ghi sổ
-        self.assertFalse(os.path.exists(self.so() + '.tam'), 'sót app\\Cai-Ban-Viec.json.tam')
+        self.assertEqual(tam_cua(self.so()), [], 'sót tệp tạm của app\\Cai-Ban-Viec.json')
         self.assertFalse(os.path.exists(self.so()))
 
     def test_buoc_dung_hong_thi_khong_thay(self):
@@ -612,8 +638,8 @@ class TepCaiGit(unittest.TestCase):
         return subprocess.run(['git'] + list(a), cwd=GOC, capture_output=True)
 
     def test_gitignore_phu_tep_moi_va_giu_tep_cu(self):
-        for p in ('app/syncthing/v2.1.7/syncthing.exe', 'app/syncthing/v2.1.7/LICENSE.txt', 'app/syncthing/syncthing-windows-amd64-v2.1.7.zip.tam',
-                  'app/Cai-Ban-Viec.exe', 'app/Cai-Ban-Viec.exe.tam', 'app/Cai-Ban-Viec.json', 'app/build/tep-cai/ghim.json',
+        for p in ('app/syncthing/v2.1.7/syncthing.exe', 'app/syncthing/v2.1.7/LICENSE.txt', 'app/syncthing/syncthing-windows-amd64-v2.1.7.zip.4242.7.dang-ghi.tmp',
+                  'app/Cai-Ban-Viec.exe', 'app/Cai-Ban-Viec.exe.4242.8.dang-ghi.tmp', 'app/Cai-Ban-Viec.json', 'app/build/tep-cai/ghim.json',
                   'app/may-chu.txt'):
             self.assertEqual(self.git('check-ignore', '-q', p).returncode, 0, p)       # mỗi đường một lần: nhiều đường thì một cái khớp là 0
 
@@ -649,7 +675,7 @@ class TepCaiThayDoi67(unittest.TestCase):
 
     def test_ban_67_loi_thuong(self):
         import tram
-        self.assertGreaterEqual(tram.PHIEN_BAN, 67)                  # bản sau (68: máy chủ khởi động lại) giữ nguyên lời của bản 67
+        self.assertGreaterEqual(tram.PHIEN_BAN, 67)                  # bản sau (68, 69) giữ nguyên lời của bản 67
         loi = tram.THAY_DOI.get(67)
         self.assertTrue(isinstance(loi, list) and loi and all(isinstance(x, str) and x.strip() for x in loi), loi)
         chu = ' '.join(loi)

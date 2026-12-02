@@ -11,18 +11,26 @@ FILE_MAY = ('claude.md', 'agents.md', 'gemini.md', 'trang-thai.json')   # file h
 
 def skip_file(n):
     l = n.lower()
-    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.tram', '.partial')) \
+    return l in ('.stignore', 'desktop.ini', 'thumbs.db') or l in FILE_MAY or l.startswith('~$') or l.endswith(('.tmp', '.partial')) or _TAM_TRAM.match(l) is not None \
         or l.startswith('.syncthing.') or l.startswith('~syncthing~')
+
+
+_TAM_TRAM = re.compile(r'^(.+\.\d+(\.\d+)?|(claude|agents|gemini)\.md)\.tram$')   # tạm của Bàn Việc <tên>.<pid>[.<n>].tram; bản cũ: CLAUDE.md.tram
+# .bak/.hong-* do ghi an toàn của máy chủ tạo mà walk() còn gặp: chỉ của sổ tay ở gốc kho (sổ JSON nằm trong SKIP_DIRS hay ngoài kho).
+# Bỏ theo chỗ, không theo đuôi: token.json.bak của nhân viên vẫn là hồ sơ, vẫn vào bộ đếm Bảo Mật và cảnh báo.
+_HONG_GOC = re.compile(r'^so-tay\.md(\.bak|\.hong-\d{8}-\d{6}(?:-\d+)?)$')
 
 
 def walk():
     cur = {}
+    goc_kho = os.path.normcase(KHO)
     for root, dirs, files in os.walk(KHO):
         inside_brain = os.path.basename(root).lower() == '_dau-nao'
         cua_nguoi = os.path.normcase(os.path.dirname(root)) == os.path.normcase(os.path.join(KHO, 'Nhan-vien'))     # root la thu muc cua mot nguoi
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not (inside_brain and d.lower() == 'van-phong') and not (cua_nguoi and d == SO_SACH)]
+        o_goc = os.path.normcase(root) == goc_kho
         for n in files:
-            if skip_file(n):
+            if skip_file(n) or (o_goc and _HONG_GOC.match(n.lower())):
                 continue
             p = os.path.join(root, n)
             try:

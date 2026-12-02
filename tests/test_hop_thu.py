@@ -346,8 +346,9 @@ class HaiBenCungHieu(unittest.TestCase):
         srv.tt_ghi()
         ghi = self.doc_json(bn_p)
         self.assertEqual(ghi['thu_muc_drive'], {'ma': ma, 'ten': 'An'})                            # cùng dạng khoá của mẫu: chỉ mã và tên
-        # tai_khoan_google là khoá tuỳ chọn: chỉ có khi bảng nhân sự có Họ và tên (data-model mục 5)
-        self.assertEqual(set(ghi) - {'giao_dien', 'tai_khoan_google'}, set(mau) - {'tai_khoan_google'})   # đủ khoá của mẫu, không thêm khoá lạ
+        # tai_khoan_google là khoá tuỳ chọn: chỉ có khi bảng nhân sự có Họ và tên (data-model mục 5); claude_da_cap chỉ có ở bàn đã đánh dấu (mục 17e)
+        self.assertEqual(set(ghi) - {'giao_dien', 'tai_khoan_google', 'claude_da_cap'}, set(mau) - {'tai_khoan_google', 'claude_da_cap'})   # đủ khoá của mẫu, không thêm khoá lạ
+        self.assertNotIn('claude_da_cap', ghi)                                                     # bàn An của bài này chưa đánh dấu đã cấp Claude
         kieu = lambda x: 'so' if isinstance(x, (int, float)) and not isinstance(x, bool) else type(x).__name__   # noqa: E731  (giờ có thể là số thực)
         for k in set(mau) & set(ghi):
             self.assertEqual(kieu(ghi[k]), kieu(mau[k]), k)

@@ -5,11 +5,10 @@
 Không bước nào được giao khi chủ chưa duyệt. Mọi hàm nhận dữ liệu, trả dữ liệu; chỉ luu/doc_het đụng tới đĩa.
 """
 import datetime
-import json
 import os
 import re
 
-from . import mien
+from . import ghi_an_toan as gat, mien
 
 TOI_DA_BUOC = 8
 TOI_DA_VIEC = 1500
@@ -303,11 +302,7 @@ def can_de_y(ds, now_ts):
 
 def luu(thu_muc, kh):
     os.makedirs(thu_muc, exist_ok=True)
-    p = os.path.join(thu_muc, kh['id'] + '.json')
-    tam = p + '.tam'
-    with open(tam, 'w', encoding='utf-8') as f:
-        json.dump(kh, f, ensure_ascii=False, indent=1)
-    os.replace(tam, p)
+    gat.ghi_json(os.path.join(thu_muc, kh['id'] + '.json'), kh, bak=True, ma_hoa='utf-8', ensure_ascii=False, indent=1)
 
 
 def doc_het(thu_muc):
@@ -318,10 +313,9 @@ def doc_het(thu_muc):
         return ds
     for f in ten[-200:]:
         try:
-            with open(os.path.join(thu_muc, f), encoding='utf-8') as fh:
-                kh = json.load(fh)
+            kh, _ = gat.doc_json(os.path.join(thu_muc, f))
             if isinstance(kh, dict) and kh.get('id') == f[:-5]:
                 ds.append(kh)
-        except (OSError, ValueError):
+        except OSError:
             continue
     return ds
