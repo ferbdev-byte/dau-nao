@@ -14,18 +14,25 @@ MAN = os.path.join(HERE, 'src', 'host-moi', 'man')
 # chèn trước mã của app: ghi lại mọi lời gọi máy chủ, /api/act trả lời giả; rồi chạy các bước, ghi kết quả vào <pre id="__ket-qua">
 CHEN = r"""<script>(function(){var loi=[],kq={},goi=[],act=[];addEventListener('error',function(e){loi.push('JS: '+e.message)},true);
 var f0=window.fetch;window.fetch=function(u,o){u=String(u);goi.push(u.split('?')[0]);
-  if(u==='/api/act'){act.push(JSON.parse(o.body));return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({msg:'Bài kiểm đã nhận lệnh.'})}})}return f0.apply(this,arguments)};
+  if(u==='/api/act'){act.push(JSON.parse(o.body));return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({msg:'Bài kiểm đã nhận lệnh.'})}})}
+  if(u.indexOf('/api/state')===0)return f0.apply(this,arguments).then(function(r){return r.json().then(function(j){(__SUA__)(j);return{ok:true,status:200,json:function(){return Promise.resolve(j)}}})});
+  return f0.apply(this,arguments)};
 var n=function(s){return document.querySelectorAll(s).length},q=function(s){return document.querySelector(s)},mo=function(h){location.hash=h},buoc=__BUOC__,i=0;
 function xong(){kq.loi=loi.concat(HM.loi.map(function(x){return 'VO: '+x.chu}));kq.goi=goi;kq.act=act;kq.man=Object.keys(HM.man).sort();
   var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)}
-addEventListener('load',function(){(function chay(){try{buoc[i++](kq,n,q,mo)}catch(e){loi.push('BUOC '+i+': '+e.message);i=buoc.length}if(i<buoc.length)setTimeout(chay,900);else xong()})()})})();</script>"""
+addEventListener('load',function cho(){if(!HM.api.trang())return setTimeout(cho,100);(function chay(){try{buoc[i++](kq,n,q,mo)}catch(e){loi.push('BUOC '+i+': '+e.message);i=buoc.length}if(i<buoc.length)setTimeout(chay,900);else xong()})()})})();</script>"""
 
 BUOC_MAY_CHU = r"""[
  function(kq,n,q,mo){mo('#/man/may-chu')},
  function(kq,n,q,mo){kq.the=n('.m-may-chu .mc-the');kq.tieu=q('#hm-man-t').textContent;kq.nut=[].map.call(document.querySelectorAll('.m-may-chu button[data-mc]'),function(b){return b.dataset.mc});
+   kq.chu=q('.m-may-chu .mc-ds').textContent;var a=q('.m-may-chu a[href^="http://127.0.0.1:53682/"]');kq.link=a&&a.getAttribute('href');
    q('.m-may-chu button[data-mc="mo-kho"]').click()},
  function(kq,n,q,mo){kq.kq=q('.m-may-chu .mc-kq').textContent;kq.lenh=HM.man['may-chu'].lenh(HM.api.trang(),HM.api,HM.dh).map(function(x){return x.nhan});mo('#/')},
  function(kq,n,q,mo){kq.ve={an:q('#hm-man').hidden,con:q('#hm-man-noi').children.length}}]"""
+
+# trạng thái thật của máy chủ kiểm thử, đổi vài khoá: kho đếm 4242 tệp, Drive đang chờ đăng nhập với link rclone đúng khuôn (sao_luu._LINK_DN)
+SUA_MAY_CHU = r"""function(j){j.kho=j.kho||{};j.kho.files=4242;j.backup=Object.assign({},j.backup||{},{installed:true,goc:false,cloud:false,noi:'dang-cho',
+  noi_link:'http://127.0.0.1:53682/auth?state=abc-123'})}"""
 
 BUOC_MO_PHONG = r"""[
  function(kq,n,q,mo){},
@@ -40,13 +47,13 @@ BUOC_MO_PHONG = r"""[
 class HaiManNhomD(unittest.TestCase):
     chay = gd.GiaoDien.chay
 
-    def mo(self, buoc, duoi):
+    def mo(self, buoc, duoi, sua='function(j){}'):
         self.tam = tam = tempfile.mkdtemp(dir=TMP)
         with open(os.path.join(HERE, 'host-moi.html'), encoding='utf-8') as f:
             goc = f.read()
         trang = os.path.join(tam, 'trang.html')
         with open(trang, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(goc.replace('<head>', '<head>' + CHEN.replace('__BUOC__', buoc), 1))
+            f.write(goc.replace('<head>', '<head>' + CHEN.replace('__BUOC__', buoc).replace('__SUA__', sua), 1))
         cu = srv.STATIC['/']
         srv.STATIC['/'] = (trang, 'text/html; charset=utf-8')
         self.addCleanup(srv.STATIC.__setitem__, '/', cu)
@@ -62,9 +69,12 @@ class HaiManNhomD(unittest.TestCase):
         return kq
 
     def test_may_chu(self):
-        kq = self.mo(BUOC_MAY_CHU, '')
+        kq = self.mo(BUOC_MAY_CHU, '', SUA_MAY_CHU)
         self.assertEqual(kq['tieu'], 'Máy chủ', kq)
         self.assertGreaterEqual(kq['the'], 7, kq)                                    # Claude, sao lưu, tín hiệu sống, mã, đồng bộ, kho, thông báo
+        self.assertIn('4242 tệp', kq['chu'], kq)                                    # số đo lấy đúng khoá kho.files của /api/state
+        self.assertIn('Đang chờ đăng nhập Google', kq['chu'], kq)
+        self.assertEqual(kq['link'], 'http://127.0.0.1:53682/auth?state=abc-123', kq)   # link đăng nhập rclone đúng khuôn máy chủ thì có nút mở lại
         self.assertIn('mo-kho', kq['nut'], kq)
         self.assertIn('sao-luu', kq['nut'], kq)
         self.assertEqual(kq['act'], [{'do': 'open', 'target': 'kho'}], kq)          # bấm Mở kho: đúng một lệnh có sẵn, không tham số tự do

@@ -392,18 +392,19 @@ HM.chay=()=>{
       !goc&&!dn&&k.installed?(UD[k.ung_dung]||'')+(k.noi_loi?' Lần thử gần nhất: '+k.noi_loi:''):'',
       k.noi_luc?'Nối từ '+lucNgay(k.noi_luc)+(k.truy_cap_ok?', vào được Drive lần gần nhất '+lucNgay(k.truy_cap_ok):'')+'.':'',
       k.thu&&k.thu.luc?'Thử khôi phục gần nhất '+lucNgay(k.thu.luc)+': '+(k.thu.chu||'')+'.':coOk?'Chưa thử khôi phục.':'',
-      k.tu_dong?(k.tiep?'Sao lưu tự động, lần kế tiếp '+lucNgay(k.tiep)+'.':'Sao lưu tự động lúc '+gio+' đang bật.'):'Sao lưu tự động lúc '+gio+' đang tắt'+(coThu?': bấm Bật sao lưu tự động.':'; bật được sau khi thử khôi phục đạt.'),
+      k.tu_dong?(k.tiep?'Sao lưu tự động, lần kế tiếp '+lucNgay(k.tiep)+'.':'Sao lưu tự động lúc '+gio+' đang bật, chờ thử khôi phục đạt mới chạy.'):'Sao lưu tự động lúc '+gio+' đang tắt'+(coThu?': bấm Bật sao lưu tự động.':'; bật được sau khi thử khôi phục đạt.'),
       banRo.length?'Gốc Google Drive có thư mục chép KHÔNG mã hoá: '+banRo.join(', ')+'. Xem docs\\SO-TAY-SU-CO.md.':'',
       k.noi_voi==='chung'?'Đang nối qua ứng dụng chung của rclone: nên ngắt rồi nối lại bằng ứng dụng Google riêng của công ty.':'',
       lac?'Có '+lac+' chỗ giữ cấu hình rclone không phải của máy chủ; cách dọn ở mục Cần để ý.':'']);
     /* sổ từng nơi nhận: lần đạt, thử khôi phục, lần hỏng */
-    const noi=Object.keys(ds).map(m=>{const d=ds[m]||{};return[HM.esc(m==='cloud'?'Google Drive':m==='ext'?'Ổ ngoài':m),HM.esc(d.ok?lucNgay(d.ok)+(d.chep!=null?', '+d.chep+' tệp':''):'chưa có'),
+    const noi=Object.keys(ds).map(m=>{const d=ds[m]||{};return[HM.esc(d.nhan||(m==='cloud'?'Google Drive':m)),HM.esc(d.ok?lucNgay(d.ok)+(d.chep!=null?', '+d.chep+' tệp':''):'chưa có'),
       HM.esc(d.thu_dat?'đạt':d.thu_chu||'chưa thử'),HM.esc(d.loi?lucNgay(d.loi)+': '+(d.chu_loi||''):'không')]});
     const n=[];if(!k.running)n.push(nut('sao-luu','Sao lưu ngay','chinh'));
-    if(dc&&dc.ok)n.push(nut('thu-cloud','Thử khôi phục từ Drive'));else if(coOk)n.push(nut('thu','Thử khôi phục'));
+    if(dc&&dc.ok)n.push(nut('thu-cloud','Thử khôi phục từ Drive'));
+    if(Object.keys(ds).some(m=>m!=='cloud'&&ds[m]&&ds[m].ok))n.push(nut('thu',dc&&dc.ok?'Thử khôi phục nơi khác':'Thử khôi phục'));
     if(k.tu_dong)n.push(nut('tat-tu-dong','Tắt sao lưu tự động'));else if(coThu)n.push(nut('bat-tu-dong','Bật sao lưu tự động'));
     if(goc)n.push(nut('ngat-drive',Date.now()-ngatLuc<6000?'Bấm lần nữa để ngắt':'Ngắt Google Drive','nguy'));
-    else if(dn&&/^https:\/\//.test(k.noi_link||''))n.push('<a class="dna-nut" href="'+HM.esc(k.noi_link)+'" target="_blank" rel="noopener noreferrer">Mở lại trang đăng nhập</a>');
+    else if(dn&&/^http:\/\/127\.0\.0\.1:53682\/auth\?state=[A-Za-z0-9_-]+$/.test(k.noi_link||''))n.push('<a class="dna-nut" href="'+HM.esc(k.noi_link)+'" target="_blank" rel="noopener noreferrer">Mở lại trang đăng nhập</a>');
     else if(k.installed&&k.ung_dung==='dung')n.push(nut('noi-drive','Đăng nhập Google Drive'));
     return the('Sao lưu và Google Drive',tt,chu,chiTiet+(noi.length?HM.ui.bang(['Nơi nhận','Đạt gần nhất','Thử khôi phục','Hỏng gần nhất'],noi):''),n)}
 
@@ -444,8 +445,9 @@ HM.chay=()=>{
 
   function ve(s){if(!w||!s)return;
     HM.dat(w.querySelector('.mc-ds'),[claude,saoLuu,tinHieuSong,maMayChu,dongBo,kho,thongBao,dieuPhoi].map(f=>f(s)).join(''))}
-  function hien(j){if(!w){kqCho=j;return}const kq=w.querySelector('.mc-kq');kq.textContent=j.error||j.msg||'Đã gửi.';kq.classList.toggle('loi',!!j.error)}
+  function hien(j){if(!w){kqCho={j,luc:Date.now()};return}const kq=w.querySelector('.mc-kq');kq.textContent=j.error||j.msg||'Đã gửi.';kq.classList.toggle('loi',!!j.error)}
   async function gui(ma){const b=LENH[ma];if(!b)return;
+    if(ma==='ngat-drive'&&Date.now()-ngatLuc<400)return;   /* bấm đúp không tính là xác nhận */
     if(ma==='ngat-drive'&&Date.now()-ngatLuc>=6000){ngatLuc=Date.now();hien({msg:'Bấm Ngắt Google Drive lần nữa trong sáu giây để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.'});ve(api.trang());return}
     if(ma==='ngat-drive')ngatLuc=0;
     if(ma==='cap-nhat'){if(dangCapNhat)return;dangCapNhat=true;ve(api.trang())}
@@ -455,7 +457,7 @@ HM.chay=()=>{
   HM.dangKy({ten:'may-chu',nhan:'Máy chủ',nhom:'Đầu vào',tu:'claude sao luu drive cap nhat ma thong bao telegram dong bo syncthing kho tin hieu song orchestrator',
     mount(noi,a){api=a;w=document.createElement('div');w.className='m-may-chu';
       w.innerHTML='<p class="hm-mo">Tình trạng của chính máy host: số đo do máy chủ tự kiểm. Nút chỉ gửi những lệnh máy chủ đã có.</p><div class="mc-ds"></div><p class="mc-kq" role="status" aria-live="polite"></p>';
-      noi.append(w);if(kqCho){hien(kqCho);kqCho=null}
+      noi.append(w);if(kqCho&&Date.now()-kqCho.luc<10000)hien(kqCho.j);kqCho=null;
       w.addEventListener('click',e=>{const b=e.target.closest('button[data-mc]');if(b)gui(b.dataset.mc)});
       bo=a.nghe(ve)},
     unmount(){bo&&bo();bo=null;w=null},
@@ -546,7 +548,7 @@ HM.chay=()=>{
       w.addEventListener('click',async e=>{const b=e.target.closest('button[data-mp]');if(!b)return;b.disabled=true;
         const j=await api.lam({do:b.dataset.mp,so:3});b.disabled=false;if(!w)return;const kq=w.querySelector('.mp-kq');kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)})},
     unmount(){w=null},
-    lenh(s,api,dh){return BAT?VIEC_MP.map(([ma,chu])=>({nhan:chu,phu:'Mô phỏng',chay:()=>{dh.mo('mo-phong');api.lam({do:ma,so:3})}})):[]}
+    lenh(s,api,dh){return BAT?VIEC_MP.map(([ma,chu])=>({nhan:chu,phu:'Mô phỏng',chay:async()=>{dh.mo('mo-phong');const j=await api.lam({do:ma,so:3}),kq=w&&w.querySelector('.mp-kq');if(kq){kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)}}})):[]}
   });
 })();
 }
