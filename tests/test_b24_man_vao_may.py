@@ -231,7 +231,7 @@ def test_W_008_chua_dang_nhap(t):
 # ---------------- M03 đặt tên và mật khẩu lần đầu ----------------
 def test_W_214_W_218_dat_mat_khau(t):
     """W-214 đến W-218: màn đặt tên và mật khẩu lần đầu: con mắt ở cả hai ô (design-decision mục 8 dòng 5), lời kiểm trước khi gửi,
-    lời của máy chủ (/api/doi-mat-khau thật, mật khẩu trùng mật khẩu được cấp nên máy chủ từ chối, không đổi gì)."""
+    lời của máy chủ (/api/doi-mat-khau thật, mật khẩu có dấu cách cuối nên máy chủ từ chối, không đổi gì)."""
     try:
         ve(t, khoa_tt(doi=True))
         kiem(chu(t, 'khoa-ten') == 'Đặt tên và mật khẩu của bạn', 'W-214: %r' % chu(t, 'khoa-ten'))
@@ -254,11 +254,11 @@ def test_W_214_W_218_dat_mat_khau(t):
             gui_form(t)
             kiem(chu(t, 'khoa-loi') == loi and t.tinh("document.activeElement===document.querySelector('[data-o=\"%s\"]')" % o_loi),
                  'W-218: %r' % chu(t, 'khoa-loi'))
-        go(t, 'khoa-ten-o', 'NhanvienD Mẫu')
-        go(t, 'khoa-mk', K.MK_MAU)
-        go(t, 'khoa-mk2', K.MK_MAU)
+        go(t, 'khoa-ten-o', 'NhanvienD Mẫu')         # dấu cách cuối: trang cho qua, máy chủ từ chối, không ghi mật khẩu nào
+        go(t, 'khoa-mk', 'mat-khau-moi ')
+        go(t, 'khoa-mk2', 'mat-khau-moi ')
         gui_form(t)
-        kiem(chu(t, 'khoa-loi') == 'Mật khẩu mới phải khác mật khẩu được cấp.', 'W-218: lời máy chủ: %r' % chu(t, 'khoa-loi'))
+        kiem(chu(t, 'khoa-loi') == 'Mật khẩu mới không quá 200 ký tự và không bắt đầu hay kết thúc bằng dấu cách.', 'W-218: lời máy chủ: %r' % chu(t, 'khoa-loi'))
     finally:
         tai(t)
 
