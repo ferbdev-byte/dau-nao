@@ -249,6 +249,11 @@ function chayDinhKy() {
         var kq2 = chuanBi_(cfg, ds, b.hang, ngu), d2 = kq2.dong[b.hang];
         d = d2;
         if (kq2.loi.length || d2.loi.length) {
+          if (d2.maMoi && !b.thuMuc && oTrong_(sh, b.hang, C_MA_)) {   // thư mục vừa tạo rồi dừng: ghi ô mã để lượt sau làm tiếp đúng thư mục đó
+            sh.getRange(b.hang, C_MA_).setValue(d2.maMoi);
+            dau.fp = dauVet_({ ten: b.ten, email: b.email, thuMuc: d2.maMoi, hoTen: b.hoTen });
+            dau.luc = bay;
+          }
           s = 'LỖI: ' + kq2.loi.concat(d2.loi).join(' | ') +
             (d2.daLam.length ? ' Đã làm trước khi dừng: ' + d2.daLam.join('; ') + '.' : ' Chưa thay đổi gì trên Drive.');
         } else {
@@ -840,8 +845,8 @@ function lamBan_(root, p, d) {
   }
   if (p.taoBan) {
     f = root.createFolder(p.ten);
+    d.maMoi = d.ghiO.ma = f.getId();                   // có mã ngay: dừng giữa chừng thì chayDinhKy vẫn ghi ô mã (không thành "thư mục người cũ")
     f.setShareableByEditors(false);
-    d.maMoi = d.ghiO.ma = f.getId();
     d.daLam.push('đã tạo ' + p.ten + ' (' + d.maMoi + ')');
   }
   p.nganThieu.forEach(function (n) {
