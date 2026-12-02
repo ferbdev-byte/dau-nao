@@ -52,7 +52,7 @@ W-049	man-moi	M06	B24-3	-	(tasks)	-
 W-050	man-moi	M06	B24-3	-	(tasks)	-
 W-051	man-moi	M06	B24-3	-	(tasks)	-
 W-052	man-moi	M06	B24-3	-	(tasks)	-
-W-053	man-moi	M05	B24-2	-	test_W_053_W_058_the_gmail,test_canh_tu_khoa_chuan_bi	-
+W-053	man-moi	M05	B24-2	-	test_W_053_W_058_the_gmail	-
 W-054	man-moi	M05	B24-2	FR-004	test_W_053_W_058_the_gmail	-
 W-055	man-moi	M05	B24-2	-	test_W_053_W_058_the_gmail	-
 W-056	man-moi	M05	B24-2	-	test_W_053_W_058_the_gmail	-
@@ -204,7 +204,7 @@ W-201	man-moi	M23	B24-1b	-	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
 W-202	man-moi	M23	B24-1b	FR-022	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
 W-203	man-moi	M01	B24-1b	FR-033	test_W_010_W_203_W_204_hoi_lai	-
 W-204	man-moi	M01	B24-1b	FR-005,FR-006	test_W_010_W_203_W_204_hoi_lai	-
-W-205	man-moi	M02	B24-2	FR-004,FR-017	test_W_205_W_210_W_213_man_khoa,test_canh_tu_khoa_chuan_bi	-
+W-205	man-moi	M02	B24-2	FR-004,FR-017	test_W_205_W_210_W_213_man_khoa	-
 W-206	man-moi	M02	B24-2	FR-004	test_W_205_W_210_W_213_man_khoa	-
 W-207	man-moi	M02	B24-2	FR-017	test_W_205_W_210_W_213_man_khoa	-
 W-208	man-moi	M02	B24-2	FR-017	test_W_205_W_210_W_213_man_khoa	-
