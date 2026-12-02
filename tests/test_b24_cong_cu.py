@@ -29,13 +29,24 @@ class B24CongCu(unittest.TestCase):
         ds = lambda d, duoi: sorted(t for t in tep if t.startswith(d + '/') and t.endswith(duoi))  # noqa: E731
         lot, dem = m.kiem_bang_ke(m.Kho(['Đã gửi email'], []), doc=tep.get, ds=ds, doc_moc=moc.get)
         self.assertEqual([(b['tep'], b['lot']) for b in lot], [('van-phong/src/js/an-giang.js', ['Nút mới thêm vào trang cũ'])])
-        lot, dem = m.kiem_bang_ke(m.Kho(['Đã gửi email'], [('van-phong/src/js/an-giang.js:<mo-dun>', 'thử', 'B24-1a')]), doc=tep.get, ds=ds, doc_moc=moc.get)
+        lot, dem = m.kiem_bang_ke(m.Kho(['Đã gửi email'], [('=Nút mới thêm vào trang cũ', 'thử', 'B24-1a')]), doc=tep.get, ds=ds, doc_moc=moc.get)
         self.assertEqual((lot, dem), ([], {'thử': 1}))
+
+    def test_loai_tru_dung_mot_chuoi(self):
+        m = cong_cu()
+        kho = m.Kho((), [('=Đang làm:', 'thử', 'B24-1a')])
+        mot = lambda s: m.tach_chu("print(%r)" % s, 'py', 'tram/thu.py')[0]  # noqa: E731
+        self.assertEqual(kho.tru(mot('Đang làm:')), 'thử')
+        self.assertIsNone(kho.tru(mot('Đang làm: việc mới thêm sau này')), 'mẫu = chỉ khớp đúng chuỗi đó')
+        self.assertEqual(kho.lot(mot('Đang làm: việc mới thêm sau này')), ['Đang làm: việc mới thêm sau này'])
 
     def test_loai_tru_sai_dang_bi_tu_choi(self):
         m = cong_cu()
         p = os.path.join(tempfile.mkdtemp(dir=TMP), 'loai-tru.txt')
         viet(p, 'mẫu không có lý do\n')
+        with self.assertRaises(ValueError):
+            m.doc_loai_tru(p)
+        viet(p, 'tram/tram.py:main\tloại cả hàm\tB24-1a\n')
         with self.assertRaises(ValueError):
             m.doc_loai_tru(p)
         m.doc_loai_tru(os.path.join(GOC, 'tests', 'mau-giao-dien', 'loai-tru.txt'))

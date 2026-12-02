@@ -66,12 +66,11 @@ class Kho:
     def tru(self, ban_ghi, m=None):
         """Lý do loại trừ của bản ghi (hay của một mảnh), hoặc None."""
         for mau, ly_do, _ in self.loai_tru:
-            if mau.startswith('re:'):
-                if re.search(mau[3:], ban_ghi['chu']):
+            if mau.startswith('='):                     # đúng một chuỗi: chuỗi khác, kể cả chuỗi chứa nó, không lọt theo
+                if chuan(mau[1:]) == ban_ghi['chu']:
                     return ly_do
-            elif re.match(r'^[\w./-]+\.(py|js|html):[\w.<>*-]+$', mau):
-                tep, ham = mau.rsplit(':', 1)
-                if ban_ghi['tep'] == tep and (ham == '*' or ban_ghi['ham'] == ham or ban_ghi['ham'].endswith('.' + ham)):
+            elif mau.startswith('re:'):
+                if re.search(mau[3:], ban_ghi['chu']):
                     return ly_do
             else:
                 c = chuan(mau)
@@ -384,6 +383,8 @@ def doc_loai_tru(p=None):
         c = d.split('\t')
         if len(c) < 3 or not c[0].strip() or not c[1].strip() or not c[2].strip():
             raise ValueError('loai-tru.txt dòng %d sai dạng (cần mẫu, lý do, PR cách nhau bằng TAB): %r' % (i, d))
+        if re.match(r'^[\w./-]+\.(py|js|html):[\w.<>*-]+$', c[0]):     # review B24-1a v1: loại cả một hàm che mọi chuỗi bước khác thêm sau
+            raise ValueError('loai-tru.txt dòng %d loại cả một hàm (%s): loại từng chuỗi (=chuỗi) hay thêm chữ vào bảng kê' % (i, c[0]))
         ra.append((c[0], c[1], c[2]))
     return ra
 
@@ -618,8 +619,8 @@ def kiem_bang_ke(kho=None, **k):
 
 def kiem_diff(ref='origin/main', loai_tru=None):
     """(chuỗi lọt, chuỗi loại trừ): chuỗi người đọc của tram/*.py có ở HEAD mà không có ở ref, không đi qua kieu_moi.chu() (research R-06).
-    Chuỗi khớp một dòng chữ (không nhóm tệp:hàm) của loai-tru.txt được loại trừ có lý do, ví dụ lời THAY_DOI của bản mới mà PR phải thêm."""
-    kho = Kho((), [x for x in (doc_loai_tru() if loai_tru is None else loai_tru) if not re.match(r'^[\w./-]+\.(py|js|html):', x[0])])
+    Chuỗi khớp một dòng của loai-tru.txt được loại trừ có lý do, ví dụ đúng câu THAY_DOI của bản mới mà PR phải thêm."""
+    kho = Kho((), doc_loai_tru() if loai_tru is None else loai_tru)
     ra, tru = [], []
     for tep in tep_head('tram', '.py'):
         cu = {b['chu'] for b in tach_chu(doc_o(ref, tep) or '', 'py', tep)}
