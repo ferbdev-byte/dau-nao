@@ -215,3 +215,311 @@ def don():
 
 
 atexit.register(don)
+
+
+# ---------- B24: cờ giao diện mới, sổ ca, trang thử, đường thử, trình duyệt qua DevTools (research R-05) ----------
+# Mọi lớp kiểm thử B24 đặt tên bắt đầu bằng "B24" và mỗi tệp test_b24_*.py gọi bat_dau_b24() trong setUpModule: bộ kiểm chạy lớp theo thứ tự
+# tên, nên khối B24 chạy liền nhau và B24ZzThoiGian (test_b24_zz_thoi_gian.py) đo được thời gian cả khối.
+import re  # noqa: E402
+import subprocess  # noqa: E402
+import urllib.parse  # noqa: E402
+
+CHE_DO = ('thuong', 'khong-webgl', 'giam')          # chế độ của một lần mở trình duyệt
+CO = ('1366x768', '1366x690', '1280x720', 'phong-200')
+BO = ('du-man', 'da-len-drive', 'chua-chuyen')      # bộ dữ liệu: đủ màn (bàn chưa chuyển, có kế toán, An Giang); đã lên Drive; chưa chuyển, không kế toán
+B24 = {'bat_dau': None, 'lan_mo': 0}
+MK_MAU = 'mat-khau-mau-cua-lan'                      # mật khẩu mẫu trong tests/mau-hop-thu/_hop-thu/mat-khau, chỉ dùng trong kiểm thử
+
+
+def bat_dau_b24():
+    if B24['bat_dau'] is None:
+        B24['bat_dau'] = time.time()
+
+
+def bat_co(tc):
+    """Bật cờ giao diện mới trong tiến trình cho kiểm thử tc; dọn lại khi tc xong. Chỉ tests/ được gán kieu_moi.BAT (research R-01)."""
+    import kieu_moi
+    cu = kieu_moi.BAT
+    kieu_moi.BAT = True
+    tc.addCleanup(setattr, kieu_moi, 'BAT', cu)
+
+
+# Sổ ca của khung "không roll back" (test_b24_khong_lui.py). Mỗi PR màn đăng ký ca theo ID dòng bảng kê ('W-131') hay dải ('W-224..W-227').
+# Hàm ca nhận một đối tượng có che_do, co, lan (tham số của lần mở, khung đặt; analyze-4 C15) và các thao tác tinh(js), phim(tên),
+# man(tên màn), bo(tên bộ). Ca màn web gây AssertionError khi hỏng; ca ngoài trình duyệt (phục vụ trang, hộp, khay, dòng lệnh, biểu tượng,
+# tài liệu) trả về chữ nó đọc được để khung tìm dấu cũ. Tên hàm ca chứa ID dòng hay dải ID (test_W_131_..., test_W_224_W_227_...).
+CA = []
+
+
+def dang_ky_ca(ma, ham, bo='du-man', che_do=CHE_DO):
+    if not re.match(r'^[A-Z][A-Z0-9]*-\d+(\.\.[A-Z][A-Z0-9]*-\d+)?$', ma) or bo not in BO or not che_do or not set(che_do) <= set(CHE_DO):
+        raise ValueError('ca sai dạng: %r %r %r' % (ma, bo, che_do))
+    CA.append({'ma': ma, 'ham': ham, 'bo': bo, 'che_do': tuple(che_do)})
+
+
+def ca_cua(ma):
+    """Các ca phủ một ID dòng (đúng ID, hay dải cùng loại chứa nó)."""
+    def phu(mau):
+        a, _, b = mau.partition('..')
+        if not b:
+            return a == ma
+        (la, sa), (lb, sb), (lm, sm) = (x.rsplit('-', 1) for x in (a, b, ma))
+        return la == lb == lm and int(sa) <= int(sm) <= int(sb)
+    return [c for c in CA if phu(c['ma'])]
+
+
+def trang_thu(html):
+    """Trang thử: chèn móc window.__bvThu vào đầu <head>, trước mọi mã của trang (research R-05; analyze-3 C13). Trang thật chỉ đọc biến này."""
+    return html.replace('<head>', '<head><script>window.__bvThu={boQuaPhanMem:true}</script>', 1)
+
+
+class LoDriveThu:
+    """Luồng Chuẩn bị máy làm việc đã xong, cho bộ "đã lên Drive": dạng như tram/lo_drive.LoDrive.trang_thai ở bước san-sang."""
+    def __init__(self, noi):
+        self.noi = noi
+
+    def trang_thai(self, tk):
+        dong = [{'ten': t, 'tt': 'xong', 'cau': c} for t, c in (('Google Drive', ''), ('Thư mục bàn', ''), ('Sẵn sàng', 'Sẵn sàng làm việc.'))]
+        return {'tt': 'san-sang', 'buoc': 'san-sang', 'dang_chay': False, 'dong': dong, 'nut': {'lenh': 'mo-thu-muc', 'nhan': 'Mở thư mục của tôi'},
+                'nut_phu': None, 'thu_lai': False, 'ten_ban': 'Lan', 'noi_lam': self.noi, 'theo': 'ma', 'ho_ten': '', 'gmail': '', 'gmail_loi': False,
+                'thieu_ho_ten': True}
+
+    def co_the_bat_dau(self, tk, luon=False):
+        pass
+
+    def van_de(self):
+        return []
+
+    def lenh(self, lenh, tk):
+        return {'loi': 'Bàn mẫu không chạy lệnh.'}
+
+
+def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
+    """Bàn Việc dựng trong tiến trình kiểm thử, thư mục làm việc tạm mang hộp thư mẫu (tests/mau-hop-thu). Trả về địa chỉ gốc.
+    trang: phục vụ trang thử (có window.__bvThu) từ một thư mục web tạm (TRAM_WEB); không thì phục vụ đúng van-phong như khi chạy từ mã nguồn.
+    Có đường thử /__thu/bo?ten=<bộ> đổi bộ dữ liệu, chỉ ở máy chủ thử này, không ở tram/giao_dien.py (contracts/trang-va-may-chu-ban-viec.md)."""
+    kho = tempfile.mkdtemp(dir=TMP)
+    nha = os.path.join(kho, 'Nhan-vien', 'Lan')
+    shutil.copytree(os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu'), os.path.join(nha, '_hop-thu'), copy_function=shutil.copyfile,
+                    ignore=shutil.ignore_patterns('cap-nhat'))
+    for rel in ('Tai-lieu-nhan/Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Tai-lieu-nhan/Bien-ban-giao-hang-0457.pdf', 'Gui-len/Phieu-can-0457.pdf',
+                'Ke-toan/%s/So-quy-thang-11.xlsx' % time.strftime('%Y-%m-%d'), 'Ke-toan/Cong-no-thang-11.xlsx'):
+        viet(os.path.join(nha, *rel.split('/')), 'x' * 3000)
+    chung = os.path.join(kho, 'Chung', 'Claude')
+    shutil.copytree(os.path.join(HERE, 'quy-trinh', 'so-quy'), os.path.join(chung, 'ky-nang', 'so-quy'))
+    vp = giao_dien.van_phong_trong()
+    vp.pop('_tuoi', None)
+    viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))
+    cu = dict(giao_dien.S)
+    tc.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
+    giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}], luong=[], ten='Lan', ban_moi=False,
+                       bat_dau=time.time())
+    if trang:
+        web = tempfile.mkdtemp(dir=TMP)
+        for t in ('index.html', 'ban-viec.html', 'ban-viec-b24.html'):
+            with open(os.path.join(HERE, t), encoding='utf-8') as f:
+                s = f.read()
+            with open(os.path.join(web, t), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(trang_thu(s) if t == 'ban-viec-b24.html' else s)
+        os.makedirs(os.path.join(web, 'vendor'))
+        for t in ('three.min.js', 'OrbitControls.js', 'an-giang.json'):
+            shutil.copyfile(os.path.join(HERE, 'vendor', t), os.path.join(web, 'vendor', t))
+        cu_web = os.environ.get('TRAM_WEB')
+        os.environ['TRAM_WEB'] = web
+        tc.addCleanup(lambda: os.environ.pop('TRAM_WEB', None) if cu_web is None else os.environ.__setitem__('TRAM_WEB', cu_web))
+    thu = {'ma': '', 'dang_nhap': dang_nhap}
+
+    def dat_bo(ten):
+        from thienkhu import an_giang as ag_mc
+        p = os.path.join(nha, '_hop-thu', 'an-giang-tt.json')
+        if ten == 'du-man':
+            so = {}
+            ag_mc.sua(so, 'xa-an-phu', {'gui': True}, 'Binh', time.time() - 3600)
+            viet(p, json.dumps({'v': 1, 'duoc': True, 'sua': True, 'tt': ag_mc.gon(so), 'ls': so['ls'], 'da': [], 'luc': int(time.time()),
+                                'pl': ag_mc.phan_loai(so, time.time()), 'dx': ag_mc.de_xuat(so, time.time())}, ensure_ascii=False))
+        elif os.path.exists(p):
+            os.remove(p)
+        giao_dien.S['lo_drive'] = LoDriveThu(os.path.join(kho, 'Drive', 'Lan')) if ten == 'da-len-drive' else None
+        if thu['dang_nhap']:
+            tai_khoan.doi(kho, 'Lan', time.time(), quyen=['ke-toan'] if ten == 'du-man' else [])
+            ma, loi = khoa.dang_nhap(nha, MK_MAU)
+            if loi:
+                raise AssertionError('bàn mẫu không đăng nhập được: ' + loi)
+            thu['ma'] = ma
+        thu['bo'] = ten
+
+    class HThu(giao_dien.H):
+        def _ma_phien(self):         # trình duyệt thử không mang cookie: coi mọi yêu cầu là của phiên mẫu
+            return thu['ma'] or super()._ma_phien()
+
+        def do_GET(self):
+            if self.path.split('?')[0] == '/__thu/bo':
+                ten = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('ten', [''])[0]
+                if ten not in BO:
+                    return self._json(400, {'loi': 'bộ lạ'})
+                dat_bo(ten)
+                return self._json(200, {'ok': True, 'bo': ten})
+            return super().do_GET()
+    dat_bo(bo)
+    sv = giao_dien.Sv(('127.0.0.1', 0), HThu)
+    threading.Thread(target=sv.serve_forever, daemon=True).start()
+    tc.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
+    return 'http://127.0.0.1:%d/' % sv.server_address[1]
+
+
+def trinh_duyet():
+    """Đường dẫn Chrome, Chromium hay Edge của máy (như tests/test_giao_dien.py), hoặc None."""
+    from test_giao_dien import tim_trinh_duyet
+    return tim_trinh_duyet()
+
+
+class _Ws:
+    """Một kết nối WebSocket tối thiểu (RFC 6455, khung chữ) tới DevTools của trình duyệt trên 127.0.0.1: thư viện chuẩn, không gói ngoài."""
+
+    def __init__(self, url):
+        import base64
+        u = urllib.parse.urlsplit(url)
+        self.s = socket.create_connection((u.hostname, u.port), timeout=60)
+        self.s.sendall(('GET %s HTTP/1.1\r\nHost: %s:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\n'
+                        'Sec-WebSocket-Version: 13\r\n\r\n' % (u.path, u.hostname, u.port, base64.b64encode(os.urandom(16)).decode())).encode())
+        dau = b''
+        while b'\r\n\r\n' not in dau:
+            c = self.s.recv(4096)
+            if not c:
+                raise OSError('DevTools đóng kết nối')
+            dau += c
+        if b' 101 ' not in dau.split(b'\r\n', 1)[0]:
+            raise OSError('DevTools không nhận WebSocket: %r' % dau[:80])
+        self.du = dau.split(b'\r\n\r\n', 1)[1]
+
+    def _doc(self, n):
+        while len(self.du) < n:
+            c = self.s.recv(65536)
+            if not c:
+                raise OSError('DevTools đóng kết nối')
+            self.du += c
+        r, self.du = self.du[:n], self.du[n:]
+        return r
+
+    def gui(self, chu):
+        b = chu.encode('utf-8')
+        n = len(b)
+        dai = bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + n.to_bytes(2, 'big') if n < 65536 else bytes([0x80 | 127]) + n.to_bytes(8, 'big')
+        m = os.urandom(4)
+        self.s.sendall(bytes([0x81]) + dai + m + bytes(x ^ m[i % 4] for i, x in enumerate(b)))
+
+    def nhan(self):
+        ra = b''
+        while True:
+            a, b = self._doc(2)
+            n = b & 0x7f
+            n = int.from_bytes(self._doc(2), 'big') if n == 126 else int.from_bytes(self._doc(8), 'big') if n == 127 else n
+            tai = self._doc(n)
+            if a & 0x0f == 8:
+                raise OSError('DevTools đóng kết nối')
+            if a & 0x0f in (0, 1, 2):
+                ra += tai
+                if a & 0x80:
+                    return ra.decode('utf-8')
+
+    def dong(self):
+        try:
+            self.s.close()
+        except OSError:
+            pass
+
+
+class TrinhDuyet:
+    """Một lần mở trình duyệt không giao diện cho khung B24, điều khiển qua DevTools: tinh(js), den(url), tai_lai(), phim(tên), dong().
+    Hồ sơ tạm, không ra mạng ngoài (mọi tên miền trừ 127.0.0.1 không phân giải). Mỗi lần mở cộng B24['lan_mo']."""
+    CO_PX = {'1366x768': (1366, 768, 1), '1366x690': (1366, 690, 1), '1280x720': (1280, 720, 1), 'phong-200': (683, 384, 2)}
+    CO_CO = {'thuong': [], 'khong-webgl': ['--disable-3d-apis'], 'giam': ['--force-prefers-reduced-motion']}
+    PHIM = {'Tab': 9, 'Enter': 13, 'Escape': 27, 'Home': 36, 'ArrowDown': 40, 'ArrowUp': 38}
+
+    def __init__(self, che_do, co):
+        w, h, ty = self.CO_PX[co]
+        self.ho_so, self.loi, self.id, self.ws = tempfile.mkdtemp(dir=TMP), [], 0, None
+        lenh = [trinh_duyet(), '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + self.ho_so, '--no-first-run',
+                '--no-default-browser-check', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
+                '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions', '--disable-default-apps',
+                '--no-pings', '--mute-audio', '--enable-unsafe-swiftshader', '--window-size=%d,%d' % (w, h)] + self.CO_CO[che_do]
+        if ty != 1:
+            lenh.append('--force-device-scale-factor=%d' % ty)
+        if sys.platform.startswith('linux'):
+            lenh.insert(1, '--no-sandbox')
+        self.tt = subprocess.Popen(lenh + ['about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        B24['lan_mo'] += 1
+        try:
+            p, het, trang = os.path.join(self.ho_so, 'DevToolsActivePort'), time.time() + 30, None
+            while not (os.path.isfile(p) and open(p).read().strip()):
+                if time.time() > het or self.tt.poll() is not None:
+                    raise OSError('trình duyệt không mở cổng DevTools')
+                time.sleep(0.05)
+            cong = int(open(p).read().split()[0])
+            while not trang:
+                with urllib.request.urlopen('http://127.0.0.1:%d/json/list' % cong, timeout=10) as r:
+                    trang = next((t for t in json.loads(r.read()) if t.get('type') == 'page'), None)
+                if not trang:
+                    if time.time() > het:
+                        raise OSError('trình duyệt không có trang')
+                    time.sleep(0.05)
+            self.ws = _Ws(trang['webSocketDebuggerUrl'])
+            self.gui('Page.enable')
+            self.gui('Runtime.enable')
+            self.gui('Emulation.setDeviceMetricsOverride', width=w, height=h, deviceScaleFactor=ty, mobile=False)
+        except Exception:
+            self.dong()
+            raise
+
+    def gui(self, phuong, cho=None, **tham):
+        """Gửi một lệnh DevTools, đợi lời trả của nó. cho: tên sự kiện phải thấy (trước hay sau lời trả) mới về."""
+        self.id += 1
+        n, thay, kq = self.id, cho is None, None
+        self.ws.gui(json.dumps({'id': n, 'method': phuong, 'params': tham}))
+        while kq is None or not thay:
+            m = json.loads(self.ws.nhan())
+            if m.get('method') == 'Runtime.exceptionThrown':
+                d = m['params']['exceptionDetails']
+                self.loi.append((d.get('exception') or {}).get('description') or d.get('text', ''))
+            elif m.get('method') == 'Runtime.consoleAPICalled' and m['params'].get('type') == 'error':
+                self.loi.append(' '.join(str(a.get('value', a.get('description', ''))) for a in m['params'].get('args', [])))
+            elif cho and m.get('method') == cho:
+                thay = True
+            elif m.get('id') == n:
+                if 'error' in m:
+                    raise AssertionError('DevTools %s: %s' % (phuong, m['error']))
+                kq = m.get('result', {})
+        return kq
+
+    def tinh(self, js):
+        r = self.gui('Runtime.evaluate', expression=js, awaitPromise=True, returnByValue=True)
+        if r.get('exceptionDetails'):
+            d = r['exceptionDetails']
+            raise AssertionError('JS: ' + ((d.get('exception') or {}).get('description') or d.get('text', '')))
+        return r.get('result', {}).get('value')
+
+    def den(self, url):
+        self.gui('Page.navigate', cho='Page.loadEventFired', url=url)
+
+    def tai_lai(self):
+        self.gui('Page.reload', cho='Page.loadEventFired')
+
+    def phim(self, ten):
+        ma = self.PHIM[ten]
+        for loai in ('rawKeyDown', 'keyUp'):
+            self.gui('Input.dispatchKeyEvent', type=loai, key=ten, code=ten, windowsVirtualKeyCode=ma, nativeVirtualKeyCode=ma)
+
+    def dong(self):
+        try:
+            if self.ws:
+                self.ws.gui(json.dumps({'id': 0, 'method': 'Browser.close', 'params': {}}))
+        except OSError:
+            pass
+        if self.ws:
+            self.ws.dong()
+        try:
+            self.tt.wait(10)
+        except Exception:
+            self.tt.kill()
+            self.tt.wait(10)
+        shutil.rmtree(self.ho_so, ignore_errors=True)
