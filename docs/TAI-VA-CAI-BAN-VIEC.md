@@ -4,9 +4,12 @@ Làm một lần trên **máy làm việc (Windows)** của bạn. Không cần 
 
 ## 1. Tải tệp cài đặt
 
-1. Bấm vào link tải do người điều hành gửi: [LINK TAI BAN VIEC]
+1. Bấm vào link tải do người điều hành gửi. Link có dạng `https://drive.google.com/uc?export=download&id=...` (Google Drive của công ty). Link này **không đổi**: lúc nào bấm cũng tải đúng bản Bàn Việc mới nhất.
 2. Chờ tải xong tệp tên **`Cai-Ban-Viec.exe`** về máy (thường nằm trong thư mục **Tải về / Downloads**).
+   - Nếu trình duyệt báo *"tệp này không thường được tải xuống"*, bấm vào dòng tải xuống → **Giữ lại** (**Keep**).
 3. Chỉ dùng đúng link và tệp do người điều hành gửi cho bạn.
+
+*Dành cho người điều hành:* link nằm trên trang điều hành, thẻ **Sức khỏe hệ thống**, dòng **Máy mới cài Bàn Việc** (bấm chuột phải vào chữ "link tải bản …" → Sao chép địa chỉ liên kết). Trên chính máy host còn có đường ngắn `http://localhost:8765/tai-ban-viec` chuyển thẳng tới link đó. Mỗi lần máy chủ phát hành bản Bàn Việc mới cho mọi bàn, nó tự chép tệp cài mới đè lên cùng tệp trên Drive, kiểm mã băm SHA-256 khớp rồi mới coi là xong; không cần gửi lại link. Chỉ khi ai đó xoá tệp `Tai-Ban-Viec/Cai-Ban-Viec.exe` trên Drive thì link mới đổi: máy chủ nhắn "Link tải Bàn Việc ĐÃ ĐỔI", gửi link mới cho người cần cài.
 
 ## 2. Chạy tệp và vượt cảnh báo xanh của Windows
 

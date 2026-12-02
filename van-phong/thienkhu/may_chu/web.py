@@ -379,6 +379,10 @@ class H(http.server.BaseHTTPRequestHandler):
                 for st in s['staff']:
                     st['claude'].pop('email', None)
             return self._json(200, s)
+        if u.path == mc.tai_ban_viec.NGAN:       # đường ngắn dễ nhớ tới link tải Bàn Việc (link công khai, không cần đăng nhập)
+            if mc.tai_ban_viec.link():
+                return self._send(302, b'', 'text/plain', [('Location', mc.tai_ban_viec.link())])
+            return self._send(404, 'Chưa có link tải Bàn Việc: máy chủ chưa đưa tệp cài lên Google Drive.'.encode('utf-8'), 'text/plain; charset=utf-8')
         if u.path in STATIC:
             name, ctype = STATIC[u.path]
             try:
