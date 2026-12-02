@@ -58,8 +58,8 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',nhom:'Điều hành',tu:'quan ly quye
   mount(goc,api){
     const ac=this.ac=new AbortController();
     goc.innerHTML='<div class="m-c m-quan-ly"><p class="m-bao" role="status" aria-live="polite" data-bao></p><div data-ve></div></div>';
-    const ve=()=>{const s=api.trang();if(s)HM.dat(goc.querySelector('[data-ve]'),qlVe(s))},
-      bao=(j)=>{const p=goc.querySelector('[data-bao]');if(!p)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')},
+    const ve=()=>{const s=api.trang();if(s&&!ac.signal.aborted)HM.dat(goc.querySelector('[data-ve]'),qlVe(s))},
+      bao=(j)=>{const p=goc.querySelector('[data-bao]');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')},
       gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
     goc.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=api.trang()||{};
       if(d.go)return gui({do:'ql_undo',luc:+d.go},b);
@@ -76,7 +76,7 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',nhom:'Điều hành',tu:'quan ly quye
     /* đổi loại tài khoản: bàn chưa có tài khoản thì loại đi cùng lúc cấp mật khẩu */
     goc.addEventListener('change',e=>{const c=e.target;if(!c.dataset||!c.dataset.tkLoai)return;const u=((api.trang()||{}).staff||[]).find(x=>x.name===c.dataset.tkLoai);
       if(!u||!(u.tai_khoan||{}).co){QL_LOAI[c.dataset.tkLoai]=c.value;return ve()}
-      gui({do:'tk_quyen',staff:c.dataset.tkLoai,ke_toan:c.value==='kt'}).then(()=>{goc.querySelector('[data-ve]').__h=null;ve()})},{signal:ac.signal});   /* lỗi thì vẽ lại theo trạng thái thật */
+      gui({do:'tk_quyen',staff:c.dataset.tkLoai,ke_toan:c.value==='kt'}).then(()=>{if(ac.signal.aborted)return;goc.querySelector('[data-ve]').__h=null;ve()})},{signal:ac.signal});   /* lỗi thì vẽ lại theo trạng thái thật */
     this.bo=api.nghe(ve);
   },
   unmount(){this.bo&&this.bo();this.ac&&this.ac.abort()},

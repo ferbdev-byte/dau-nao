@@ -44,7 +44,7 @@ HM.dangKy({ten:'dinh-ky',nhan:'Định kỳ',nhom:'Điều hành',tu:'dinh ky li
       const ng=(s.staff||[]).map(u=>u.name),vs=(s.vai||[]).map(v=>v.name),k=JSON.stringify([ng,vs]);if(k===khoaChon)return;khoaChon=k;
       [['#dk-nguoi',[['','Đầu não lập kế hoạch']].concat(ng.map(n=>[n,'Bàn '+n]))],['#dk-vai',[['','Không cần vai']].concat(vs.map(n=>[n,n]))]].forEach(([id,ds])=>{const sel=fm.querySelector(id),cu=sel.value;
         sel.innerHTML=ds.map(([v,t])=>'<option value="'+dkE(v)+'">'+dkE(t)+'</option>').join('');sel.value=ds.some(x=>x[0]===cu)?cu:id==='#dk-nguoi'&&ng[0]?ng[0]:''})};
-    const bao=j=>{const p=$('bao');if(!p)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')},
+    const bao=j=>{const p=$('bao');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')},
       gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
     fm.addEventListener('change',e=>{if(e.target.id==='dk-nhip')doiNhip()},{signal:ac.signal});
     fm.addEventListener('submit',async e=>{e.preventDefault();const g=id=>fm.querySelector('#dk-'+id).value,d={do:'lich_add',ten:g('ten').trim(),viec:g('viec').trim(),nguoi:g('nguoi'),vai:g('vai'),nhip:g('nhip'),thu:g('thu'),ngay:g('ngay'),gio:g('gio'),muc:g('muc')};
