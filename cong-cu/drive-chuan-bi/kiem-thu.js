@@ -140,7 +140,11 @@ class DriveGia {
       // Giả như DriveApp thật có thể trả cả mục trong Thùng rác: script phải tự lọc.
       getFolders: () => lap(d.con(m.id, 'thu').map(x => d.boc(x))),
       getFilesByName: (t) => lap(d.con(m.id, 'tep').filter(x => x.ten === t).map(x => d.boc(x))),
-      createFolder: (t) => { d.ghi.push(['tao', m.id, t]); return d.boc(d.muc.get(d.thuMuc(t, m.id))); },
+      // hongTao: tên thư mục mà Google ném lỗi một lần khi tạo (lỗi tạm giữa lượt); không có thì như cũ
+      createFolder: (t) => {
+        if (d.hongTao && d.hongTao.delete(t)) throw new Error('Drive giả: lỗi tạm khi tạo ' + t);
+        d.ghi.push(['tao', m.id, t]); return d.boc(d.muc.get(d.thuMuc(t, m.id)));
+      },
       // Bản 7: chỉ được tạo tệp mã xác minh, ngay trong một thư mục bàn của 01_LamViec_NhanSu.
       createFile: (t, nd) => {
         if (t !== TEP_MA || m.cha !== ID_01) { CAM.push('Folder.createFile(' + t + ')'); throw new Error('Tạo tệp lạ: ' + t); }
@@ -159,6 +163,7 @@ class DriveGia {
       isShareableByEditors: () => m.chiaSe,
       setShareableByEditors: (b) => {
         if (b !== false) { CAM.push('Folder.setShareableByEditors(' + b + ')'); throw new Error('Script bật chia sẻ lại'); }
+        if (d.hongKhoa && d.hongKhoa.delete(m.ten)) throw new Error('Drive giả: lỗi tạm khi tắt chia sẻ lại trên ' + m.ten);
         d.ghi.push(['khoa', m.id]); m.chiaSe = false; return p;
       },
       // Như DriveApp thật: gỡ người chỉnh sửa không đụng người xem và ngược lại.
@@ -2203,6 +2208,26 @@ bai('Bản 7 (F4): bàn tự đăng ký trùng thư mục hay tệp có sẵn tr
   assert.strictEqual(m.t.lay(h, 3), '');                                                   // không ghi mã thư mục cũ
   assert.strictEqual(m.d.quyenCua(m.d.muc.get(cu), 'bls.hung@gmail.com'), 'NONE');
   assert.deepStrictEqual(m.d.con(cu, 'tep'), []);
+});
+
+for (const [ca, hong] of [['lúc tạo ngăn', d => { d.hongTao = new Set([NGAN[0]]); }], ['lúc tắt chia sẻ lại', d => { d.hongKhoa = new Set(['lan']); }]]) bai(
+  'Bản 7 (review delta, PHẢI SỬA 1): Drive lỗi một lần sau khi tạo thư mục bàn tự đăng ký (' + ca + '): lượt đó vẫn ghi ô mã, ' +
+  'các lượt sau tạo ngăn thiếu, cấp quyền, đặt mã; thư mục chính script vừa tạo không bị coi là thư mục người cũ', () => {
+  const m = caiV6(); bat6(m, 0);
+  const h = m.t.getLastRow() + 1;
+  assert.ok(goiTrang(m, dk('lan')).startsWith('Đã ghi'));
+  hong(m.d);
+  const ds = [];
+  for (let i = 0; i < 8; i++) { chay(m, 1); ds.push(tt(m, h)); }
+  assert.strictEqual((m.d.hongTao || m.d.hongKhoa).size, 0, 'lỗi tạm chưa xảy ra');
+  assert.ok(ds.some(s => s.includes('Dừng giữa chừng')), ds.join(' || '));
+  const f = m.d.conTen(ID_01, 'lan');
+  assert.strictEqual(f.length, 1);
+  assert.strictEqual(m.t.lay(h, 3), f[0].id);
+  assert.ok(tt(m, h).startsWith('ĐỦ'), ds.join(' || '));
+  for (const n of NGAN) assert.strictEqual(m.d.conTen(f[0].id, n).length, 1, n);
+  assert.strictEqual(m.d.quyenCua(f[0], 'bls.lan@gmail.com'), 'EDIT');
+  assert.deepStrictEqual(m.d.con(f[0].id, 'tep').filter(x => x.ten === TEP_MA).map(x => x.noiDung), [MA_XM]);
 });
 
 bai('Bản 7: lượt định kỳ đặt mã vào ma-xac-minh.txt trong thư mục bàn khi Gmail của dòng đã có quyền, rồi đánh dấu đã đặt (giữ 7 ngày); ' +
