@@ -5,6 +5,8 @@ cu so với tests/mau-giao-dien/chu-python-goc.txt, tệp do cong-cu/mau-giao-di
 tach_chu() của công cụ (nạp theo đường tệp; analyze-3 C12). Bài không so chuỗi ngoài chu(): phần đó là lệnh trước PR --kiem-diff.
 """
 import importlib
+import inspect
+import re
 
 from khung import *  # noqa: F401,F403
 import khung as K
@@ -59,6 +61,30 @@ class B24ChuPython(unittest.TestCase):
         self.assertEqual([(b['nhom'], b['chu'], b['manh']) for b in ra],
                          [('chu-cu', 'Còn %d file', ['Còn', 'file']), ('chu-moi', 'Còn {} file nữa…', ['Còn', 'file nữa']),
                           ('hien', 'Đã gửi {} file lên máy chủ', ['Đã gửi', 'file lên máy chủ'])])
+
+    def test_loi_buoc_lo_drive_cu_khop_mau_moi_co_nam_nhan(self):
+        """T025 (plan P11, F9): lời bước thêm lối tắt của tram/lo_drive.py đi qua kieu_moi.chu (hàm _cau): cờ tắt thì đúng chữ ở gốc PR;
+        cờ bật thì mỗi nhãn dùng đúng một trong năm nhãn của P11, lời cho-loi-tat có đủ năm; trang_thai lấy lời qua _cau."""
+        lo_drive = importlib.import_module('lo_drive')
+        cau = getattr(lo_drive, '_cau', None)
+        self.assertIsNotNone(cau, 'tram/lo_drive.py chưa có _cau(k): lời bước chưa đi qua kieu_moi.chu')
+        goc = {d.split('\t', 1)[1] for d in cong_cu().doc_dong(os.path.join(MAU, 'chu-python-goc.txt'))}
+        for k in ('cho-loi-tat', 'loi-tat-lap'):
+            self.assertIn(cau(k), goc, 'cờ tắt: lời %s phải là đúng chữ cũ ở gốc PR' % k)
+        nguon = inspect.getsource(lo_drive.LoDrive.trang_thai)
+        self.assertNotRegex(nguon, r"CAU\['(cho-loi-tat|loi-tat-lap)'\]", 'trang_thai phải lấy lời bước thêm lối tắt qua _cau')
+        K.bat_co(self)
+        p11 = ('Sắp xếp (Organize)', 'Thêm lối tắt (Add shortcut)', 'Tất cả vị trí (All locations)', 'Drive của tôi (My Drive)', 'Thêm (Add)')
+        for k in ('cho-loi-tat', 'loi-tat-lap'):
+            x = cau(k)
+            anh = set(re.findall(r'\(([A-Z][A-Za-z ]+)\)', x))
+            self.assertTrue(anh and anh <= {n.split(' (')[1][:-1] for n in p11}, 'cờ bật: nhãn tiếng Anh của %s ngoài P11: %r' % (k, x))
+            con = x
+            for n in p11:
+                con = con.replace(n, '')
+            self.assertNotRegex(con, r'(Sắp xếp|Thêm lối tắt|Tất cả vị trí) →|→ (Drive của tôi|Thêm)\b', 'cờ bật: %s còn nhãn thiếu tiếng Anh: %r' % (k, x))
+        x = cau('cho-loi-tat')
+        self.assertEqual([n for n in p11 if n not in x], [], x)
 
     def test_co_tat_chu_tra_cu_co_bat_tra_moi(self):
         kieu_moi = importlib.import_module('kieu_moi')

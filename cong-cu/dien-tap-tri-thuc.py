@@ -10,6 +10,8 @@ Không đụng kho thật, không gọi Google, không đọc cấu hình rclone
 cố định đi theo file khi file bị kéo sang ngăn khác hay đổi tên, như Drive thật. Kéo về bằng đúng mã của phòng Tài Liệu Drive
 (thienkhu/phong/drive.py, ghi sổ phiên bản thienkhu/phien_ban.py), lập chỉ mục bằng sổ mục lục (thienkhu/tai_lieu.py), hỏi bằng
 thienkhu/tri_thuc.py. --khong-ai: chỉ dựng bằng chứng, không gọi đầu não, không dựng máy chủ diễn tập.
+Máy không có rclone: Drive mẫu được đọc qua cửa giả lập Drive trong chính tiến trình này (cong-cu/drive_gia.py), không viết cấu hình rclone;
+khi đó thư mục diễn tập phải nằm trong thư mục tạm của hệ điều hành (bỏ --thu-muc là được), thư mục ngoài đó thì công cụ dừng, không tạo gì.
 
 Câu chuyện mẫu (báo giá cho Công ty TNHH Cơ khí Minh Long, file BG_MinhLong_2026-11-10.docx của bàn An):
   10/11 15:20 An soạn bản 1 trong 1_DangLam; máy chủ kéo lúc 17:00.
@@ -25,7 +27,6 @@ thư mục chung đã duyệt). In ĐẠT/KHÔNG ĐẠT từng bước, ghi ket-
 import argparse
 import datetime
 import glob
-import hashlib
 import html
 import importlib.util
 import json
@@ -45,6 +46,11 @@ GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(GOC, 'van-phong'))
 from thienkhu import phien_ban, tai_lieu, tri_thuc  # noqa: E402
 from thienkhu.phong.drive import TaiLieuDrive  # noqa: E402
+
+_sp = importlib.util.spec_from_file_location('drive_gia_dien_tap', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'drive_gia.py'))
+drive_gia = importlib.util.module_from_spec(_sp)
+_sp.loader.exec_module(drive_gia)          # cửa giả lập Drive cạnh công cụ, nạp theo đường dẫn tệp (không thêm cong-cu vào sys.path)
+MaDrive = drive_gia.MaDrive                # File ID giả cho Drive mẫu, đi theo file khi file đổi chỗ hay đổi tên
 
 NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 KQ = []
@@ -119,35 +125,6 @@ def tim_claude():
     return p if os.path.exists(p) else shutil.which('claude')
 
 
-class MaDrive:
-    """File ID giả cho Drive mẫu: mỗi file một mã cố định, đi theo file khi file đổi chỗ hay đổi tên (keo); thư mục theo đường dẫn."""
-
-    def __init__(self):
-        self.tep = {}
-
-    def ma(self, duong):
-        if duong not in self.tep:
-            self.tep[duong] = 'F' + hashlib.sha1(('%s|%d' % (duong, len(self.tep))).encode('utf-8')).hexdigest()[:32]
-        return self.tep[duong]
-
-    def keo(self, cu, moi):
-        self.tep[moi] = self.tep.pop(cu)
-
-    def gan(self, lenh, ra):
-        """Gắn mã vào kết quả rclone lsjson như Drive thật trả về."""
-        if 'lsjson' not in lenh:
-            return ra
-        goc = next((x.split(':', 1)[1] for x in lenh if isinstance(x, str) and x.startswith('tailieu:')), '').strip('/')
-        try:
-            j = json.loads(ra.decode('utf-8'))
-        except ValueError:
-            return ra
-        for x in j if isinstance(j, list) else []:
-            duong = (goc + '/' + x.get('Path', '')).strip('/')
-            x['ID'] = ('D' + hashlib.sha1(duong.encode('utf-8')).hexdigest()[:32]) if x.get('IsDir') else self.ma(duong)
-        return json.dumps(j, ensure_ascii=False).encode('utf-8')
-
-
 def may_chu_dien_tap(R, kho):
     """Máy chủ diễn tập trong tiến trình này: nạp van-phong/server.py như kiểm thử (khung.py), cổng trống, APPDATA riêng, kho tri thức bật."""
     s = socket.socket()
@@ -187,29 +164,37 @@ def main():
     ap.add_argument('--khong-ai', action='store_true', help='chỉ dựng bằng chứng, không gọi đầu não')
     ap.add_argument('--model', default='claude-opus-5-5')
     a = ap.parse_args()
-    R = os.path.abspath(a.thu_muc) if a.thu_muc else tempfile.mkdtemp(prefix='dien-tap-tri-thuc-')
+    rc, claude = tim_rclone(), tim_claude()
+    R = os.path.abspath(a.thu_muc) if a.thu_muc else None
+    if not rc and R and not drive_gia.trong_tam(R):          # Drive giả lập chỉ chạy trong thư mục tạm: dừng trước khi tạo gì
+        raise SystemExit('Chưa có rclone, nên chỉ diễn tập được với Drive giả lập, mà Drive giả lập chỉ chạy trong thư mục tạm (%s). '
+                         'Bỏ --thu-muc, chọn một thư mục trong thư mục tạm, hoặc cài rclone. Chưa tạo gì ở %s.' % (tempfile.gettempdir(), R))
+    R = R or tempfile.mkdtemp(prefix='dien-tap-tri-thuc-')
     if os.path.isdir(R) and os.listdir(R):
         raise SystemExit('Thư mục diễn tập %s không trống.' % R)
     os.makedirs(R, exist_ok=True)
-    rc, claude = tim_rclone(), tim_claude()
-    if not rc:
-        raise SystemExit('Chưa có rclone.')
     drive, kho = os.path.join(R, 'Drive-mau', 'Cong ty'), os.path.join(R, 'Kho')
-    conf = os.path.join(R, 'rclone.conf')
-    with open(conf, 'w', encoding='utf-8') as f:
-        f.write('[tailieu]\ntype = alias\nremote = %s\n' % os.path.join(R, 'Drive-mau'))
-    env = dict(os.environ, RCLONE_CONFIG=conf)
     for b in ('An', 'Binh'):
         os.makedirs(os.path.join(kho, 'Nhan-vien', b))
-    print('Thư mục diễn tập:', R, '| rclone:', rc, '| claude:', claude if not a.khong_ai else 'không gọi', flush=True)
+    print('Thư mục diễn tập:', R, '| rclone:', rc or 'không có (Drive giả lập trong tiến trình)', '| claude:', claude if not a.khong_ai else 'không gọi',
+          flush=True)
     ma_drive = MaDrive()
+    if rc:
+        conf = os.path.join(R, 'rclone.conf')
+        with open(conf, 'w', encoding='utf-8') as f:
+            f.write('[tailieu]\ntype = alias\nremote = %s\n' % os.path.join(R, 'Drive-mau'))
+        env = dict(os.environ, RCLONE_CONFIG=conf)
 
-    def chay(lenh, het_gio):
-        return subprocess.run(lenh, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN).returncode
+        def chay(lenh, het_gio):
+            return subprocess.run(lenh, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN).returncode
 
-    def chay_ra(lenh, het_gio):
-        p = subprocess.run(lenh, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN)
-        return p.returncode, ma_drive.gan(lenh, p.stdout) if p.returncode == 0 else p.stdout
+        def chay_ra(lenh, het_gio):
+            p = subprocess.run(lenh, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=het_gio, creationflags=NOWIN)
+            return p.returncode, ma_drive.gan(lenh, p.stdout) if p.returncode == 0 else p.stdout
+    else:
+        cua = drive_gia.DriveGia(os.path.join(R, 'Drive-mau'), ma_tep=ma_drive.ma)
+        chay, chay_ra, rc = cua.chay, cua.chay_ra, 'rclone'          # lệnh rclone phòng Drive dựng ra đi vào cửa giả, không chạy chương trình nào
+        buoc('Drive giả lập trong tiến trình, không qua rclone', True, 'máy này không có rclone')
 
     da_bao = []
     tl = TaiLieuDrive(kho, rclone=lambda: rc, co_remote=lambda: True, remote='tailieu', chay=chay, chay_ra=chay_ra, nhat_ky=os.path.join(R, 'rclone.log'),
@@ -259,7 +244,7 @@ def main():
     buoc('Drive mẫu không bị đổi (máy chủ chỉ đọc)', tri_thuc.doc_dong(dr(*p3)) == BAN_3 and tri_thuc.doc_dong(dr('02_BaoCao_DaDuyet', 'BaoGia', TEN)) == BAN_1
          and not os.path.exists(dr(*p1)) and not os.path.exists(dr(*p2)))
     db = os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db')
-    _them, _gach, tong = tai_lieu.quet(kho, db)
+    tong = tai_lieu.quet(kho, db)[2]
     buoc('Sổ mục lục lập chỉ mục tài liệu đang có (báo giá ở ngăn mới, bản đã duyệt, bảng lương)', tong == 3, '%d tài liệu' % tong)
 
     muc = tri_thuc.bang_chung(kho, db, CAU[0][1])
@@ -361,7 +346,7 @@ def main():
     CAU_RUT, CAU_HD = CAU_B[0][1], CAU_B[2][1]
     m_truoc = tri_thuc.bang_chung(kho, db, CAU_RUT)
     buoc('Trước khi sổ mục lục quét lại: bản đã duyệt bị rút hiện là "đã bị rút", không còn bản nào được tính là đã duyệt', rut_dung(m_truoc), tom(m_truoc))
-    _them, _gach, tong = tai_lieu.quet(kho, db)
+    tong = tai_lieu.quet(kho, db)[2]
     buoc('Sổ mục lục quét lại: bỏ bản đã rút, thêm hợp đồng mới và báo cáo mới', tong == 4, '%d tài liệu' % tong)
     m_sau = tri_thuc.bang_chung(kho, db, CAU_RUT)
     buoc('Sau khi quét lại: vẫn đúng như trên (lịch sử phiên bản không mất, không dùng bản cũ như bản đã duyệt)', rut_dung(m_sau), tom(m_sau))

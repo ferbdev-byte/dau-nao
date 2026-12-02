@@ -11,6 +11,8 @@ import os
 import secrets
 import time
 
+import ghi_an_toan as gat
+
 HOP_THU, PHIEU, TT = '_hop-thu', 'an-giang', 'an-giang-tt.json'
 TRUONG = {'gui': bool, 'hop_dong': bool, 'dt': str, 'email': str, 'ghi': str, 'lien_he': str, 'hen': str, 'tu_choi': bool}
 DAI = {'dt': 40, 'email': 200, 'ghi': 1000, 'lien_he': 10, 'hen': 10}     # lien_he, hen: ngày 'YYYY-MM-DD' (máy chủ kiểm lại)
@@ -76,8 +78,6 @@ def sua(thu_muc, xa, thay, now=None):
     d = os.path.join(thu_muc, HOP_THU, PHIEU)
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, ma + '.json')
-    with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'ma': ma, 'luc': int(now), 'xa': xa, 'thay': ra}, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(p, {'v': 1, 'ma': ma, 'luc': int(now), 'xa': xa, 'thay': ra}, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     CHO.setdefault(thu_muc, {})[ma] = {'xa': xa, 'thay': ra, 'luc': now}
     return ma

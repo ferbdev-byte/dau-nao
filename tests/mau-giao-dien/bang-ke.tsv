@@ -1,4 +1,4 @@
-# goc 979ba8252f9449a179baa6411c53a6d61fabe5cb
+# goc a8784b0d8c8733b296fa716763c8341353185331
 id	loai	man	pr	fr	ca	can_cu
 W-001	man-moi	M25	B24-7	FR-005,FR-006,FR-016	(tasks)	-
 W-002	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
@@ -7,10 +7,10 @@ W-004	man-moi	M25	B24-7	-	(tasks)	-
 W-005	c	M25	B24-7	FR-022	(tasks)	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
 W-006	man-moi	M24	B24-7	-	(tasks)	-
 W-007	man-moi	M24	B24-7	-	(tasks)	-
-W-008	man-moi	M02	B24-2	-	(tasks)	-
-W-009	man-moi	M04	B24-2	FR-029	(tasks)	-
+W-008	man-moi	M02	B24-2	-	test_W_008_chua_dang_nhap	-
+W-009	man-moi	M04	B24-2	FR-029	test_W_009_W_011_co_ban_moi	-
 W-010	man-moi	M01	B24-1b	FR-033	test_W_010_W_203_W_204_hoi_lai	-
-W-011	man-moi	M04	B24-2	-	(tasks)	-
+W-011	man-moi	M04	B24-2	-	test_W_009_W_011_co_ban_moi	-
 W-012	man-moi	M13	B24-4	FR-033	(tasks)	-
 W-013	man-moi	M09	B24-3	-	test_W_013_hoi_tra	-
 W-014	man-moi	M17	B24-5	FR-029	(tasks)	-
@@ -40,7 +40,7 @@ W-037	man-moi	M01	B24-1b	-	test_W_037_W_186_khong_tra_loi	-
 W-038	man-moi	M01	B24-1b	-	test_W_036_W_040_chan_thanh_ben	-
 W-039	man-moi	M01	B24-1b	-	test_W_039_mo_thu_muc_cua_toi	-
 W-040	man-moi	M01	B24-1b	-	test_W_036_W_040_chan_thanh_ben	-
-W-041	man-moi	M04	B24-2	FR-029	(tasks)	-
+W-041	man-moi	M04	B24-2	FR-029	test_W_041_W_223_H_057_vua_len_ban	-
 W-042	man-moi	M23	B24-1b	-	test_W_042_W_043_dong_bao	-
 W-043	man-moi	M23	B24-1b	-	test_W_042_W_043_dong_bao	-
 W-044	man-moi	M26	B24-1b	-	test_W_044_W_046_W_184_W_185_lop_3d	-
@@ -52,18 +52,18 @@ W-049	man-moi	M06	B24-3	-	test_W_049_W_050_W_229_W_230_chao	-
 W-050	man-moi	M06	B24-3	-	test_W_049_W_050_W_229_W_230_chao	-
 W-051	man-moi	M06	B24-3	-	test_W_051_W_052_can_ban_lam	-
 W-052	man-moi	M06	B24-3	-	test_W_051_W_052_can_ban_lam	-
-W-053	man-moi	M05	B24-2	-	(tasks)	-
-W-054	man-moi	M05	B24-2	FR-004	(tasks)	-
-W-055	man-moi	M05	B24-2	-	(tasks)	-
-W-056	man-moi	M05	B24-2	-	(tasks)	-
-W-057	man-moi	M05	B24-2	FR-018	(tasks)	-
-W-058	man-moi	M05	B24-2	FR-018	(tasks)	-
-W-059	man-moi	M05	B24-2	FR-004,FR-016,FR-019	(tasks)	-
-W-060	man-moi	M05	B24-2	FR-016	(tasks)	-
-W-061	man-moi	M05	B24-2	FR-016	(tasks)	-
-W-062	man-moi	M05	B24-2	FR-016	(tasks)	-
-W-063	man-moi	M05	B24-2	-	(tasks)	-
-W-064	man-moi	M05	B24-2	-	(tasks)	-
+W-053	man-moi	M05	B24-2	-	test_W_053_W_058_the_gmail	-
+W-054	man-moi	M05	B24-2	FR-004	test_W_053_W_058_the_gmail	-
+W-055	man-moi	M05	B24-2	-	test_W_053_W_058_the_gmail	-
+W-056	man-moi	M05	B24-2	-	test_W_053_W_058_the_gmail	-
+W-057	man-moi	M05	B24-2	FR-018	test_W_053_W_058_the_gmail	-
+W-058	man-moi	M05	B24-2	FR-018	test_W_053_W_058_the_gmail	-
+W-059	man-moi	M05	B24-2	FR-004,FR-016,FR-019	test_W_059_W_064_cac_buoc	-
+W-060	man-moi	M05	B24-2	FR-016	test_W_059_W_064_cac_buoc	-
+W-061	man-moi	M05	B24-2	FR-016	test_W_059_W_064_cac_buoc	-
+W-062	man-moi	M05	B24-2	FR-016	test_W_059_W_064_cac_buoc	-
+W-063	man-moi	M05	B24-2	-	test_W_059_W_064_cac_buoc	-
+W-064	man-moi	M05	B24-2	-	test_W_059_W_064_cac_buoc	-
 W-065	man-moi	M06	B24-3	-	test_W_065_W_067_hom_nay_trong	-
 W-066	man-moi	M06	B24-3	-	test_W_065_W_067_hom_nay_trong	-
 W-067	man-moi	M06	B24-3	FR-016	test_W_065_W_067_hom_nay_trong	-
@@ -204,25 +204,25 @@ W-201	man-moi	M23	B24-1b	-	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
 W-202	man-moi	M23	B24-1b	FR-022	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
 W-203	man-moi	M01	B24-1b	FR-033	test_W_010_W_203_W_204_hoi_lai	-
 W-204	man-moi	M01	B24-1b	FR-005,FR-006	test_W_010_W_203_W_204_hoi_lai	-
-W-205	man-moi	M02	B24-2	FR-004,FR-017	(tasks)	-
-W-206	man-moi	M02	B24-2	FR-004	(tasks)	-
-W-207	man-moi	M02	B24-2	FR-017	(tasks)	-
-W-208	man-moi	M02	B24-2	FR-017	(tasks)	-
-W-209	man-moi	M02	B24-2	FR-017	(tasks)	-
-W-210	man-moi	M02	B24-2	FR-017	(tasks)	-
-W-211	man-moi	M02	B24-2	FR-017	(tasks)	-
-W-212	man-moi	M02	B24-2	FR-017	(tasks)	-
-W-213	man-moi	M02	B24-2	FR-017	(tasks)	-
-W-214	man-moi	M03	B24-2	FR-017	(tasks)	-
-W-215	man-moi	M03	B24-2	-	(tasks)	-
-W-216	man-moi	M03	B24-2	FR-017	(tasks)	-
-W-217	man-moi	M03	B24-2	-	(tasks)	-
-W-218	man-moi	M03	B24-2	-	(tasks)	-
-W-219	man-moi	M04	B24-2	FR-004,FR-029	(tasks)	-
-W-220	man-moi	M04	B24-2	FR-004,FR-029	(tasks)	-
-W-221	man-moi	M04	B24-2	-	(tasks)	-
-W-222	man-moi	M04	B24-2	FR-022,FR-029	(tasks)	-
-W-223	man-moi	M04	B24-2	FR-029	(tasks)	-
+W-205	man-moi	M02	B24-2	FR-004,FR-017	test_W_205_W_210_W_213_man_khoa	-
+W-206	man-moi	M02	B24-2	FR-004	test_W_205_W_210_W_213_man_khoa	-
+W-207	man-moi	M02	B24-2	FR-017	test_W_205_W_210_W_213_man_khoa	-
+W-208	man-moi	M02	B24-2	FR-017	test_W_205_W_210_W_213_man_khoa	-
+W-209	man-moi	M02	B24-2	FR-017	test_W_205_W_210_W_213_man_khoa	-
+W-210	man-moi	M02	B24-2	FR-017	test_W_205_W_210_W_213_man_khoa	-
+W-211	man-moi	M02	B24-2	FR-017	test_W_211_W_212_dang_nhap_that	-
+W-212	man-moi	M02	B24-2	FR-017	test_W_211_W_212_dang_nhap_that	-
+W-213	man-moi	M02	B24-2	FR-017	test_W_205_W_210_W_213_man_khoa	-
+W-214	man-moi	M03	B24-2	FR-017	test_W_214_W_218_dat_mat_khau	-
+W-215	man-moi	M03	B24-2	-	test_W_214_W_218_dat_mat_khau	-
+W-216	man-moi	M03	B24-2	FR-017	test_W_214_W_218_dat_mat_khau	-
+W-217	man-moi	M03	B24-2	-	test_W_214_W_218_dat_mat_khau	-
+W-218	man-moi	M03	B24-2	-	test_W_214_W_218_dat_mat_khau	-
+W-219	man-moi	M04	B24-2	FR-004,FR-029	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
+W-220	man-moi	M04	B24-2	FR-004,FR-029	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
+W-221	man-moi	M04	B24-2	-	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
+W-222	man-moi	M04	B24-2	FR-022,FR-029	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
+W-223	man-moi	M04	B24-2	FR-029	test_W_041_W_223_H_057_vua_len_ban	-
 W-224	man-moi	M11	B24-3	FR-004	test_W_224_W_227_vua_xoa	-
 W-225	man-moi	M11	B24-3	-	test_W_224_W_227_vua_xoa	-
 W-226	man-moi	M11	B24-3	-	test_W_224_W_227_vua_xoa	-
@@ -382,27 +382,27 @@ H-047	man-moi	M31	B24-6	FR-030	(tasks)	-
 H-048	man-moi	M31	B24-6	FR-030	(tasks)	-
 H-049	man-moi	M31	B24-6	FR-030	(tasks)	-
 H-050	man-moi	M31	B24-6	FR-030	(tasks)	-
-H-051	man-moi	M04	B24-2	FR-020	(tasks)	-
-H-052	man-moi	M04	B24-2	-	(tasks)	-
-H-053	man-moi	M04	B24-2	-	(tasks)	-
-H-054	man-moi	M04	B24-2	-	(tasks)	-
-H-055	man-moi	M04	B24-2	-	(tasks)	-
-H-056	man-moi	M04	B24-2	-	(tasks)	-
-H-057	man-moi	M04	B24-2	-	(tasks)	-
+H-051	man-moi	M04	B24-2	FR-020	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
+H-052	man-moi	M04	B24-2	-	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
+H-053	man-moi	M04	B24-2	-	test_H_053_H_055_tu_thay_ngam	-
+H-054	man-moi	M04	B24-2	-	test_H_053_H_055_tu_thay_ngam	-
+H-055	man-moi	M04	B24-2	-	test_H_053_H_055_tu_thay_ngam	-
+H-056	man-moi	M04	B24-2	-	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
+H-057	man-moi	M04	B24-2	-	test_W_041_W_223_H_057_vua_len_ban	-
 H-058	man-moi	M31	B24-6	-	(tasks)	-
 H-059	b	M10	B24-3	-	test_H_059_H_061_gui_toi	menu Gửi tới của Explorer, do Windows hay hãng khác vẽ (FR-031)
 H-060	man-moi	M27	B24-6	FR-020	(tasks)	-
 H-061	b	M10	B24-3	FR-022	test_H_059_H_061_gui_toi	Explorer, do Windows hay hãng khác vẽ (FR-031)
 H-062	man-moi	M32	B24-7	-	(tasks)	-
 H-063	man-moi	M32	B24-7	FR-019	(tasks)	-
-H-064	b	M05	B24-2	FR-019	-	UAC, do Windows hay hãng khác vẽ (FR-031)
-H-065	man-moi	M05	B24-2	FR-019	(tasks)	-
+H-064	b	M05	B24-2	FR-019	test_H_064_H_065_H_071_buoc_drive	UAC, do Windows hay hãng khác vẽ (FR-031)
+H-065	man-moi	M05	B24-2	FR-019	test_H_064_H_065_H_071_buoc_drive	-
 H-066	b	M05	B24-2	FR-019	-	Google Drive for desktop, do Windows hay hãng khác vẽ (FR-031)
 H-067	b	M05	B24-2	FR-018,FR-019	-	Google Drive for desktop (nút ở M05), do Windows hay hãng khác vẽ (FR-031)
 H-068	b	M05	B24-2	FR-019,FR-020	-	trình duyệt, trang Google (nút ở M05), do Windows hay hãng khác vẽ (FR-031)
 H-069	b	M05	B24-2	FR-018	-	trình duyệt, trang tạo Gmail (nút ở M05), do Windows hay hãng khác vẽ (FR-031)
 H-070	b	M05	B24-2	-	-	Explorer (nút ở M05), do Windows hay hãng khác vẽ (FR-031)
-H-071	man-moi	M05	B24-2	FR-019,FR-020	(tasks)	-
+H-071	man-moi	M05	B24-2	FR-019,FR-020	test_H_064_H_065_H_071_buoc_drive	-
 H-072	b	M05	B24-2	FR-022	-	trang Google và trang rclone (nút ở M13), do Windows hay hãng khác vẽ (FR-031)
 H-073	b	M23	B24-1b	-	-	Explorer, ứng dụng mặc định (nút ở M07, M09), do Windows hay hãng khác vẽ (FR-031)
 H-074	man-moi	M23	B24-1b	-	test_H_074_H_078_mo_file_bao_loi	-
@@ -431,3 +431,22 @@ YT3-03	man-moi	M13	B24-4	FR-028,FR-043	(tasks)	-
 YT4-01	man-moi	M13	B24-4	FR-004,FR-044	(tasks)	-
 YT4-02	man-moi	M13	B24-4	FR-027,FR-044	(tasks)	-
 YT5-01	man-moi	M13	B24-4	FR-028,FR-045	(tasks)	-
+W-333	man-moi	M02	B24-2	-	test_W_333_W_335_chu_b34	-
+W-334	man-moi	M03	B24-2	-	test_W_333_W_335_chu_b34	-
+W-335	man-moi	M04	B24-2	-	test_W_333_W_335_chu_b34	-
+W-336	man-moi	M01	B24-4	-	(tasks)	-
+W-337	man-moi	M14	B24-4	-	(tasks)	-
+W-338	man-moi	M05	B24-4	-	(tasks)	-
+W-339	man-moi	M05	B24-4	-	(tasks)	-
+W-340	man-moi	M13	B24-4	-	(tasks)	-
+W-341	man-moi	M10	B24-3	-	(tasks)	-
+W-342	man-moi	M04	B24-2	-	test_W_342_W_344_co_gi_moi	-
+H-094	man-moi	M31	B24-6	-	(tasks)	-
+H-095	man-moi	M27	B24-6	-	(tasks)	-
+H-096	man-moi	M27	B24-6	-	(tasks)	-
+H-097	man-moi	M30	B24-6	-	(tasks)	-
+H-098	man-moi	M27	B24-6	-	(tasks)	-
+H-099	man-moi	M27	B24-6	-	(tasks)	-
+H-100	man-moi	M13	B24-4	-	(tasks)	-
+W-343	man-moi	M13	B24-4	-	(tasks)	-
+W-344	man-moi	M04	B24-2	-	test_W_342_W_344_co_gi_moi	-

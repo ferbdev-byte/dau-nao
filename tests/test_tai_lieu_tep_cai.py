@@ -56,10 +56,11 @@ class TaiLieuTepCai(unittest.TestCase):
             self.assertIn(x, g)
         self.assertIn('mật khẩu tạm', doc(*NHAN_VIEN))
 
-    def test_giu_claude_tuy_chon(self):
+    def test_claude_bat_buoc_khi_da_cap(self):
+        # spec 025 FR-023 thay luật cũ "Claude không bắt buộc, bỏ qua được": Bàn Việc tự cài, bàn được cấp tài khoản thì bắt buộc đăng nhập
         dong = [d for d in doc(*GUI_KEM).splitlines() if 'Claude Code' in d]
-        self.assertTrue(dong)
-        self.assertTrue(any('bỏ qua được' in d for d in dong), dong)
+        self.assertTrue(any('tự cài Claude Code' in d for d in dong), dong)
+        self.assertFalse(any('bỏ qua được' in d for d in dong), dong)
 
     # ---------- MỚI: hỏng trên 1d583f9 ----------
     def test_khong_con_cach_cu(self):
@@ -119,14 +120,14 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertIn('Đã cài xong Bàn Việc', tu_chay)
 
     def test_bat_tro_ly_sau_khi_cai(self):
-        tro_ly = self.dong(GUI_KEM, 'Muốn có trợ lý')
-        self.assertEqual(len(tro_ly), 1, tro_ly)
-        self.assertIn(THOAT, tro_ly[0])                                        # Claude Code chỉ được tìm lúc vào ca (tram/khoi_dong.py:915-917)
-        self.assertIn(THOAT, self.muc(NHAN_VIEN, '## Để Claude tự nhận việc'))
-        for d in self.dong(NHAN_VIEN, 'chỉ tìm Claude Code lúc khởi động'):     # đúng dòng bước 2, không cả mục (review-c-v2 N1)
-            self.assertIn(THOAT, d)
+        # spec 025: Bàn Việc tự tìm, tự cài Claude Code và trợ lý vào ca muộn khi Claude sẵn sàng, nên không còn bảo cài tay rồi thoát, mở lại
+        for tep in (GUI_KEM, NHAN_VIEN, HANG_NGAY):
+            chu = doc(*tep)
+            for x in ('Muốn có trợ lý', 'chỉ tìm Claude Code lúc khởi động', 'Cài Claude Code trước khi'):
+                self.assertNotIn(x, chu, '/'.join(tep))
+        self.assertIn('Không phải mở lại Bàn Việc', self.muc(NHAN_VIEN, '## Để Claude tự nhận việc'))
         for d in self.dong(HANG_NGAY, 'chưa có Claude Code'):
-            self.assertIn(THOAT, d)
+            self.assertIn('tự cài', d)
 
     def test_khong_xin_mat_khau_lan_hai(self):
         claude = self.muc(NHAN_VIEN, '## Để Claude tự nhận việc')             # mật khẩu đã đặt ở mục 4 (QĐ-1)

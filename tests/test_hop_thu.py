@@ -218,6 +218,32 @@ class HaiBenCungHieu(unittest.TestCase):
         moi = self.doc_json(os.path.join(d, '_hop-thu', 'may-nay.json'))
         self.assertEqual(dict(moi, luc=0), dict(mau, luc=0))
 
+    def test_may_nay_quay_ve_ben_ghi(self):
+        """B27 (FR-023): Bàn Việc vừa quay về kể quay_ve trong may-nay.json đúng dạng mẫu may-nay-quay-ve.json (contracts/may-nay-quay-ve.md).
+        Bên đọc (B27-2): test_quay_ve_may_chu_doc_mau_cu_va_mau_moi."""
+        import khoi_dong
+        mau = json.loads(self.mau('may-nay-quay-ve.json'))
+        q = mau['quay_ve']
+        self.assertEqual((sorted(q), q['ve'], q['tu'] > q['ve']), (['luc', 'tu', 've'], mau['phien_ban'], True))
+        goc = tempfile.mkdtemp(dir=TMP)
+        cu = (khoi_dong.GOC, tram.PHIEN_BAN)
+        self.addCleanup(lambda: (setattr(khoi_dong, 'GOC', cu[0]), setattr(tram, 'PHIEN_BAN', cu[1])))
+        khoi_dong.GOC, tram.PHIEN_BAN = goc, q['ve']
+        khoi_dong.nho_ban('hong', 'a' * 64, q['tu'], quay_ve=q)
+        d = tempfile.mkdtemp(dir=TMP)
+        khoi_dong.ghi_may_nay(d, dict({k: v for k, v in mau.items() if k not in ('v', 'luc', 'quay_ve')}, quay_ve=khoi_dong.quay_ve_hien()))
+        moi = self.doc_json(os.path.join(d, '_hop-thu', 'may-nay.json'))
+        self.assertEqual(dict(moi, luc=0), dict(mau, luc=0))
+
+    def test_quay_ve_may_chu_doc_mau_cu_va_mau_moi(self):
+        """FR-023 (B27-2, bên đọc): mẫu may-nay.json cũ không có quay_ve; mẫu mới may-nay-quay-ve.json cho đúng tu, ve. Bên ghi (Bàn Việc) thêm ở PR B27-1."""
+        self.assertIsNone(hop_thu.may_nay_quay_ve(self.hop, self.now))
+        self.assertIsNone(hop_thu.doc(self.kho, 'Lan', self.now)['quay_ve'])
+        os.replace(os.path.join(self.hop, 'may-nay-quay-ve.json'), os.path.join(self.hop, 'may-nay.json'))
+        self.assertEqual(hop_thu.may_nay_quay_ve(self.hop, self.now), {'tu': 70, 've': 69})
+        self.assertEqual(hop_thu.doc(self.kho, 'Lan', self.now)['quay_ve'], {'tu': 70, 've': 69})
+        self.assertEqual(hop_thu.may_nay(self.hop, self.now)['ban'], 69)                    # khoá mới không đổi cách đọc khoá cũ
+
     def test_gop_y_va_loi_dap(self):
         mau, dap = json.loads(self.mau('gop-y/20261117-094500-ab12.json')), json.loads(self.mau('gop-y-tra/20261117-094500-ab12.json'))
         self.assertEqual(gop_y.doc(self.kho, ['Lan']), [{'ban': 'Lan', 'ma': mau['ma'], 'loai': mau['loai'], 'nd': mau['nd'], 'nguoi': mau['nguoi'], 'may': mau['may'],
@@ -283,7 +309,7 @@ class HaiBenCungHieu(unittest.TestCase):
     def test_ban_moi_may_chu_dat_vao_hop_thu(self):
         import khoi_dong
         d = os.path.join(self.hop, 'cap-nhat')
-        self.assertEqual(khoi_dong._ban_trong(d, True), (os.path.join(d, 'Tram.exe'), 99999))
+        self.assertEqual(khoi_dong._ban_trong(d), (os.path.join(d, 'Tram.exe'), 99999))
         self.assertEqual(khoi_dong.ban_moi_gi(os.path.join(d, 'Tram.exe')), ['Bản mẫu chỉ để kiểm thử: không bao giờ được phát hành.'])
         pb = tempfile.mkdtemp(dir=TMP)                       # thư mục phát hành Chung\Claude\tram mang đúng bản mẫu
         for f in ('phien-ban.json', 'Tram.exe'):
@@ -293,10 +319,10 @@ class HaiBenCungHieu(unittest.TestCase):
         self.assertTrue(hop_thu.dat_ban_moi(kho, 'Lan', pb, ph))
         moi = os.path.join(kho, 'Nhan-vien', 'Lan', '_hop-thu', 'cap-nhat')
         self.assertEqual(self.doc_json(os.path.join(moi, 'phien-ban.json')), json.loads(self.mau('cap-nhat/phien-ban.json')))   # máy chủ đặt đúng dạng mẫu
-        self.assertEqual(khoi_dong._ban_trong(moi, True), (os.path.join(moi, 'Tram.exe'), 99999))
+        self.assertEqual(khoi_dong._ban_trong(moi), (os.path.join(moi, 'Tram.exe'), 99999))
         with open(os.path.join(moi, 'Tram.exe'), 'ab') as f:
             f.write(b'x')
-        self.assertIsNone(khoi_dong._ban_trong(moi, True))                                         # về chưa trọn hay bị sửa thì không nhận
+        self.assertIsNone(khoi_dong._ban_trong(moi))                                         # về chưa trọn hay bị sửa thì không nhận
 
     def test_thu_muc_drive_trong_ban_nay(self):
         """Bản 63 (docs/GIAO-THUC.md mục 17c): máy chủ gửi mã thư mục bàn trên Drive trong ban-nay.json, Trạm đọc ra đúng mã và tên đó."""

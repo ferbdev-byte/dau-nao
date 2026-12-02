@@ -3,6 +3,7 @@
 
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_tai_lieu)."""
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
+import re
 
 
 class TaiLieuBoTamBanViec(unittest.TestCase):
@@ -275,7 +276,7 @@ class KhoTaiLieuSach(unittest.TestCase):
             viet(os.path.join(self.kho, *rel.split('/')), chu)
 
     def test_bo_rac_va_gop_ban_trung(self):
-        _thay, _mat, tong = tai_lieu.quet(self.kho, self.db)
+        tong = tai_lieu.quet(self.kho, self.db)[2]
         self.assertEqual(tong, 3)                                              # hai file rác và một file rỗng không vào sổ
         ds, chac = tai_lieu.tim(self.db, 'hợp đồng minh long')
         self.assertEqual([(d['khu'], d['ban_sao']) for d in ds], [('chung', 1)])   # hai bản giống hệt: giữ bản ở kho chung
@@ -486,7 +487,7 @@ class KhoTaiLieuSach(unittest.TestCase):
         tai_lieu.quet(self.kho, self.db)
         j = post('/api/act', {'do': 'doc_tim', 'q': 'báo giá thép việt'})[1]
         self.assertEqual([(d['file'], d['o']) for d in j['ds']], [('Bao gia Thep Viet.txt', 'thư mục của An')])
-        self.assertEqual(len(post('/api/act', {'do': 'doc_tim', 'loai': 'chua'})[1]['ds']), 2)
+        self.assertEqual(len(post('/api/act', {'do': 'doc_tim', 'loai': 'chua'})[1]['ds']), 2)     # chữ quá ngắn (như bản scan): máy không tự đặt tên dù tên file rõ
         self.assertIn('error', post('/api/act', {'do': 'doc_tim', 'loai': 'Loại lạ'})[1])
         self.assertIn('error', post('/api/act', {'do': 'doc_mo', 'id': 99999})[1])
 
@@ -693,9 +694,11 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.cu = (srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_TRAN, srv.AI_FILE, dict(srv.AI), dict(srv.TL_CHOT), srv.TL_CHOT_FILE, srv.ca_chot, srv.TL_GAN)
         srv.TL_DB, srv.KHO, srv.CLAUDE, srv.TL_GAN = self.db, self.kho, sys.executable, True
         srv.AI_FILE, srv.TL_CHOT_FILE = os.path.join(self.kho, 'goi-ai.json'), os.path.join(self.kho, 'chot-ngay.json')
-        srv.AI.update(ngay='', so=0, ten=0, bao='')
+        srv.AI.update(ngay='', so=0, ten=0, ten_tok=0, bao='')
         srv.TL_CHOT.clear()
         srv.TL_HONG.clear()
+        cu_tok, cu_dot = srv.TL_TRAN_TOKEN, dict(srv.TL_DOT)
+        self.addCleanup(lambda: (setattr(srv, 'TL_TRAN_TOKEN', cu_tok), srv.TL_DOT.update(cu_dot), srv.TL_UU.clear()))
 
     def tearDown(self):
         srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_TRAN, srv.AI_FILE = self.cu[:6]
@@ -814,20 +817,26 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         goi = []
 
         def nghi(loi, quy='so', **_k):
-            if not srv.ai_xin(quy):
-                return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI.' % srv.TL_TRAN
+            if not srv.ai_xin(quy, len(loi)):
+                return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (khoảng %d token).' % srv.TL_TRAN_TOKEN
             goi.append((quy, loi.count('--- Tài liệu số')))
             return json.dumps([{'so': int(x), 'muc': 'Hợp đồng', 'ten': 'Hợp đồng số %s' % x, 'tu': ''} for x in re.findall(r'--- Tài liệu số (\d+)', loi)]), ''
-        srv.dau_nao_nghi, srv.TL_TRAN = nghi, 1
-        srv.ca_chot = lambda now=None: None                                             # ban ngày: mỗi lần 4 tài liệu
-        self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['so'], srv.ai_xem()['ten']), (4, [('ten', 4)], 0, 1))     # đặt tên không ăn vào quỹ của hỏi đáp và quản lý
-        self.assertEqual((srv.tl_gan(), tai_lieu.thong_ke(self.db)['cho_ten'], tai_lieu.theo_loai(self.db, 'chua', 40) != []), (0, 6, True))   # hết quỹ: file vẫn nằm chờ, không bị ghi là không đọc được
+        srv.dau_nao_nghi, srv.TL_TRAN, srv.TL_TRAN_TOKEN = nghi, 0, 500                 # quỹ đặt tên tính theo lượng chữ: một lô 10 tệp vượt 500 token
+        srv.ca_chot = lambda now=None: None
+        self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['ten'], tai_lieu.thong_ke(self.db)['cho_ten'], srv.TL_DOT['loi']), (0, [], 0, 10, 1))   # hết quỹ: không gọi, file vẫn nằm chờ, không bị ghi là không đọc được
+        cu_tl = dict(srv.TL)
+        self.addCleanup(lambda: (srv.TL.clear(), srv.TL.update(cu_tl)))
+        srv.TL.update(tai_lieu.thong_ke(self.db))
+        self.assertEqual(srv.tl_tien_do(), {'xong': 0, 'tong': 10, 'con_phut': None, 'nghi': 'tran'})     # trang nói rõ hết quỹ, không bịa số phút
         self.assertIsNone(srv.tl_chot())                                                # chưa tới giờ chốt
         hom = datetime.date.today() if datetime.date.today().weekday() != 6 else datetime.date.today() - datetime.timedelta(days=1)
         srv.ca_chot = lambda now=None: hom
-        srv.TL_TRAN = 0                                                                 # ca đêm, quỹ còn: mỗi lần 8 tài liệu, làm tới hết
+        srv.TL_TRAN_TOKEN = 100000                                                      # quỹ còn: một lô tới 20 tệp, làm tới hết
+        srv.TL_DOT.update(loi=0, hong='')                                               # nâng trần trong cau-hinh.json thì máy chủ khởi động lại
         self.assertIsNone(srv.tl_chot())                                                # còn hàng chờ thì chưa chốt
-        self.assertEqual((srv.tl_gan(), goi[-1], srv.tl_gan()), (6, ('ten', 6), 0))
+        self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['so'], srv.ai_xem()['ten'], srv.TL_DOT['loi']), (10, [('ten', 10)], 0, 1, 0))   # đặt tên không ăn vào quỹ của hỏi đáp và quản lý
+        self.assertGreater(srv.ai_xem()['ten_tok'], 500)
+        self.assertEqual((srv.tl_gan(), srv.tl_tien_do()), (0, None))
         su = []
         cu_emit, srv.emit = srv.emit, lambda loai, text, **k: su.append(text)
         self.addCleanup(setattr, srv, 'emit', cu_emit)
@@ -839,8 +848,7 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.day('Lan', 'muon.txt', 'BIEN BAN giao nhan hang voi ong C ' * 5)
         tai_lieu.quet(self.kho, self.db)
         srv.TL_CHOT.clear()
-        srv.TL_TRAN = 1
-        srv.AI.update(ngay=datetime.date.today().isoformat(), ten=1)
+        srv.TL_TRAN_TOKEN = 1                                                           # hôm nay đã dùng quá chừng ấy token
         ck = srv.tl_chot()
         self.assertEqual(ck['cho'] if hom == datetime.date.today() else 1, 1)
         # người điều hành xếp lại trên trang
@@ -851,3 +859,493 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.assertIn('Đã xếp lại', r['msg'])
         self.assertEqual((tai_lieu.lay(self.db, i)['loai'], srv.TL['mau']), ('Công nợ', 1))
         self.assertEqual(sorted(srv.snapshot(0)['muc_luc'])[:3], ['cho_ten', 'chot', 'co_ten'])
+
+    def test_quy_con_it_hon_mot_lo_thi_van_chot_trong_dem(self):
+        import re
+        for i in range(25):
+            self.day('Lan', 'f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+
+        def nghi(loi, quy='so', **_k):
+            if not srv.ai_xin(quy, len(loi)):
+                return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (khoảng %d token).' % srv.TL_TRAN_TOKEN
+            return json.dumps([{'so': int(x), 'muc': 'Hợp đồng', 'ten': 'Hợp đồng số %s' % x, 'tu': ''} for x in re.findall(r'--- Tài liệu số (\d+)', loi)]), ''
+        srv.dau_nao_nghi, srv.TL_TRAN, srv.TL_TRAN_TOKEN = nghi, 0, 0
+        srv.TL_DOT.update(xong=0, giay=0.0, loi=0, hong='')
+        srv.ca_chot = lambda now=None: None
+        self.assertEqual(srv.tl_gan(), 20)
+        srv.TL_TRAN_TOKEN = srv.ai_xem()['ten_tok'] + 10                               # quỹ hôm nay còn chừng 10 token: chưa cạn, nhưng không đủ cho lô 5 tệp còn lại
+        self.assertEqual((srv.tl_gan(), srv.TL_DOT['hong'], srv.ten_con()), (0, 'tran', True))
+        hom = datetime.date.today() if datetime.date.today().weekday() != 6 else datetime.date.today() - datetime.timedelta(days=1)
+        srv.ca_chot = lambda now=None: hom
+        ck = srv.tl_chot()                                                              # không chờ cả đêm một lô không bao giờ được gọi
+        self.assertIsNotNone(ck)
+        if hom == datetime.date.today():
+            self.assertEqual((ck['co_ten'], ck['cho']), (20, 5))
+
+
+class DatTenNhieuTaiLieu(unittest.TestCase):
+    """B33: hàng nghìn tệp dồn lên một lúc. Tên đã rõ hay tiêu đề kèm số hiệu thì máy tự đặt, không gọi Claude; còn lại gọi Claude theo lô lớn,
+    gọi liền khi hàng còn, nghỉ lâu dần khi Claude hỏng; tệp đang được tìm đặt trước; trang thấy tiến độ đo thật; tìm theo tên, nội dung dùng được ngay."""
+    HD = 'CÔNG TY TNHH THÉP AN PHÁT\nHỢP ĐỒNG MUA BÁN PHẾ LIỆU\nSố: 12/2026/HĐMB\nBên A: Công ty TNHH Thép An Phát\nĐiều 1: hàng hoá là sắt vụn các loại'
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        cu = (srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_GAN, [dict(x) for x in (srv.TL, srv.TL_DOT, srv.TL_UU, srv.TL_HONG)])
+
+        def tra():
+            srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_GAN = cu[:5]
+            for x, y in zip((srv.TL, srv.TL_DOT, srv.TL_UU, srv.TL_HONG), cu[5]):
+                x.clear()
+                x.update(y)
+        self.addCleanup(tra)
+        srv.TL_DB, srv.KHO, srv.CLAUDE, srv.TL_GAN = self.db, self.kho, sys.executable, True
+        srv.TL_DOT.update(xong=0, giay=0.0, loi=0, hong='')
+        srv.TL_UU.clear()
+        srv.TL_HONG.clear()
+        self.goi = []
+
+    def nghi(self, loi, quy='so', **_k):
+        """Claude giả: đặt tên mọi tài liệu trong lời dặn, ghi lại lô gồm những mã nào."""
+        import re
+        so = [int(x) for x in re.findall(r'--- Tài liệu số (\d+)', loi)]
+        self.goi.append(so)
+        return json.dumps([{'so': x, 'muc': 'Biên bản', 'ten': 'Biên bản số %d' % x, 'tu': ''} for x in so]), ''
+
+    def day(self, ten, chu, ban='Lan', luc=None):
+        p = os.path.join(self.kho, 'Nhan-vien', ban, ten)
+        viet(p, chu)
+        if luc:
+            os.utime(p, (luc, luc))
+
+    def test_may_tu_dat_ten_ro_va_tieu_de_kem_so_hieu_khong_goi_claude(self):
+        chu = 'giấy tờ gửi khách trong tháng, bên nhận ký xác nhận ở cuối trang'
+        self.assertEqual(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', chu)[:2], ('Hoá đơn', 'Hoa don GTGT Minh Long 0001234'))
+        for duong in ('Nhan-vien/Lan/HD Minh Long.docx', 'Nhan-vien/Lan/bao gia.txt', 'Nhan-vien/Lan/scan_0042.pdf', 'Nhan-vien/Lan/Bang luong T10 Nguyen Van A.xlsx'):
+            self.assertIsNone(tai_lieu.tu_dat(duong, 'rieng', chu), duong)         # HĐ trơn, chỉ có tên loại, tên gõ bừa, giấy tờ nhạy cảm: không tự đặt
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', ''))   # ảnh, bản scan không có chữ: không biết có nhạy cảm không
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Bao gia Minh Long.docx', 'rieng', self.HD))   # tên nói báo giá, tiêu đề nói hợp đồng: để đầu não đọc
+        loai, ten, tom = tai_lieu.tu_dat('Nhan-vien/Lan/scan_0042.docx', 'rieng', self.HD)            # tiêu đề kèm số hiệu: bộ nhận biết của chỉ mục tri thức
+        self.assertEqual((loai, ten), ('Hợp đồng', 'Hợp đồng mua bán phế liệu số 12 2026 HĐMB'))
+        self.assertTrue('12/2026/HĐMB' in tom and 'Thép An Phát' in tom, tom)
+        self.day('Hoa don GTGT Minh Long 0001234.txt', 'Hoá đơn giá trị gia tăng bán sắt vụn cho Minh Long ' * 3)
+        self.day('scan_0042.txt', self.HD)
+        self.day('a8f3k2.txt', 'noi dung mot giay to khong ro rang cua khach ' * 5)
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        so = {t: (g, l, n) for t, g, l, n in c.execute('SELECT ten, gan, loai, nhan FROM tl')}
+        self.assertEqual(so['Hoa don GTGT Minh Long 0001234.txt'], (1, 'Hoá đơn', 'Hoa don GTGT Minh Long 0001234'))
+        self.assertEqual(so['scan_0042.txt'], (1, 'Hợp đồng', 'Hợp đồng mua bán phế liệu số 12 2026 HĐMB'))
+        # tài liệu tên đã rõ còn nằm trong hàng chờ từ trước khi có luật này: lượt đặt tên sau máy tự đặt, không đưa Claude
+        c.execute("UPDATE tl SET gan=0, nhan='', loai='', tom='' WHERE ten LIKE 'Hoa don%'")
+        c.commit()
+        c.close()
+        srv.dau_nao_nghi = self.nghi
+        self.assertEqual(srv.tl_gan(), 1)
+        self.assertEqual([[tai_lieu.lay(self.db, i)['ten'] for i in lo] for lo in self.goi], [['a8f3k2.txt']])   # chỉ tệp tên gõ bừa đi Claude
+        self.assertEqual(tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', 'Hoa don GTGT Minh Long 0001234.txt'))['loai'], 'Hoá đơn')
+        self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 0)
+
+    def test_tai_lieu_nguoi_dieu_hanh_da_xep_may_khong_tu_dat_lai(self):
+        ten = 'Bao gia Thep Viet thang 11.txt'
+        self.day(ten, 'Báo giá sắt vụn gửi Thép Việt tháng 11, giao tại bãi ' * 3)
+        tai_lieu.quet(self.kho, self.db)
+        i = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', ten))['id']
+        tai_lieu.sua(self.kho, self.db, i, 'Hợp đồng', 'Hợp đồng riêng Thép Việt', time.time() - 2 * 86400)   # người điều hành xếp lại từ hôm kia
+        self.day(ten, 'Báo giá sắt vụn gửi Thép Việt tháng 11, bản sửa giá mới ' * 3, luc=time.time() + 60)    # nội dung đổi: sổ mở lại việc đặt tên
+        tai_lieu.quet(self.kho, self.db)
+        tai_lieu.can_gan(self.db)
+        c = tai_lieu.mo(self.db)
+        self.assertEqual(c.execute('SELECT loai, nhan, sua FROM tl WHERE id=?', (i,)).fetchone(), ('Hợp đồng', 'Hợp đồng riêng Thép Việt', 1))  # đổi mục là đổi ai xem được
+        c.close()
+
+    def test_anh_scan_it_chu_ten_ro_khong_dat_ten_khong_chep_sang_luu_tru(self):
+        ten = 'Hoa don GTGT Minh Long 0001234.txt'
+        self.day(ten, 'HD 0001234', luc=time.time() - 86400)                     # bản scan: gần như không có chữ, không biết có nhạy cảm không
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        self.assertEqual(c.execute('SELECT gan, nhan FROM tl WHERE ten=?', (ten,)).fetchone(), (0, ''))
+        c.close()
+        self.assertEqual(tai_lieu.can_gan(self.db), [])                           # xếp mục theo tên, không đặt tên, không đưa Claude
+        d = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', ten))
+        self.assertEqual((d['loai'], d['nhan']), ('Hoá đơn', ''))
+        self.assertEqual(tai_lieu.xep(self.kho, self.db), [])                    # không có tên thì không chép sang Lưu trữ, bàn khác không lấy được
+        self.assertFalse(os.path.isdir(os.path.join(self.kho, 'Luu-tru')) and any(os.scandir(os.path.join(self.kho, 'Luu-tru'))))
+
+    def test_claude_qua_gio_khong_chay_khong_tra_loi_chi_nghi_khong_ghi_khong_doc_duoc(self):
+        for i in range(3):
+            self.day('g%d.txt' % i, ('bien ban giao nhan lan %d ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        for hong in ('Đầu não nghĩ quá 7 phút nên em dừng lại. Viết mục tiêu gọn hơn rồi lập lại.', 'Không chạy được Claude trên máy chủ.', 'Đầu não không trả lời.'):
+            srv.dau_nao_nghi = lambda loi, quy='so', h=hong, **k: ('', h)
+            self.assertEqual([srv.tl_gan() for _ in range(4)], [0, 0, 0, 0], hong)
+        self.assertEqual((tai_lieu.thong_ke(self.db)['cho_ten'], srv.TL_DOT['loi'], srv.TL_DOT['hong']), (3, 12, 'loi'))   # tệp vẫn chờ, vòng nghỉ lâu dần
+        srv.dau_nao_nghi = lambda loi, quy='so', **k: ('Em chưa chắc tên các file này.', '')   # Claude trả lời mà không đọc được: ba lần liền mới thôi
+        self.assertEqual([srv.tl_gan() for _ in range(3)], [0, 0, 3])
+        self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 0)
+
+    def test_lo_lon_goi_lien_khi_hang_con_nghi_lau_dan_khi_claude_hong(self):
+        for i in range(25):
+            self.day('f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        srv.dau_nao_nghi = self.nghi
+        self.assertEqual([srv.tl_gan(), srv.tl_gan(), srv.tl_gan()], [20, 5, 0])      # trước đây 4 tệp một lần
+        self.assertEqual([len(x) for x in self.goi], [20, 5])
+        # nhịp vòng: vừa xong một lô thì gọi tiếp ngay (trước đây ngủ 15 giây); hàng rỗng 90 giây; hỏng liền nhau thì nghỉ lâu dần tới 30 phút
+        self.assertEqual([tai_lieu.nghi_gan(n, loi) for n, loi in ((20, 0), (0, 0), (0, 1), (0, 2), (0, 9))], [1, 90, 180, 360, 1800])
+        # lời dặn (qua stdin) dài quá trần thì bớt tài liệu cuối lô, chúng chờ lần sau; luôn giữ ít nhất một
+        ds = [(i, 'd', 't%d.txt' % i, 'chu ' * 1000) for i in range(20)]
+        lo, loi = tai_lieu.lo_gan(ds, toi_da=20000)
+        self.assertTrue(0 < len(lo) < 20 and len(loi) <= 20000, len(lo))
+        self.assertEqual((len(tai_lieu.lo_gan(ds, toi_da=10)[0]), len(tai_lieu.lo_gan(ds)[0])), (1, 20))
+        self.assertLessEqual(len(tai_lieu.lo_gan(ds)[1]), tai_lieu.LOI_GAN_TOI_DA)
+        # Claude hết lượt (mã thoát khác 0): tệp vẫn chờ, không bị ghi "không đọc được" dù hỏng nhiều lần liền; vòng ghi lại để nghỉ lâu dần
+        for i in range(3):
+            self.day('g%d.txt' % i, ('bien ban giao nhan lan %d ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        srv.dau_nao_nghi = lambda loi, quy='so', **k: ('', "Claude trên máy chủ dừng giữa chừng (mã 1). You've hit your limit · resets 3am")
+        self.assertEqual([srv.tl_gan() for _ in range(4)], [0, 0, 0, 0])
+        self.assertEqual((tai_lieu.thong_ke(self.db)['cho_ten'], srv.TL_DOT['loi'], srv.TL_DOT['hong']), (3, 4, 'loi'))
+
+    def test_tep_dang_duoc_tim_dat_ten_truoc(self):
+        t0 = time.time() - 3600
+        for i in range(30):
+            self.day('f%02d.txt' % i, ('giay to so %d cua khach Minh Phat ' % i) * 5, luc=t0 + i)
+        tai_lieu.quet(self.kho, self.db)
+        cu = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', 'f00.txt'))['id']
+        self.assertEqual([t for _i, _d, t, _c in tai_lieu.can_gan(self.db, 2)], ['f29.txt', 'f28.txt'])    # mặc định: mới trước
+        j = post('/api/act', {'do': 'doc_tim', 'q': 'f00'})[1]                        # người điều hành tìm đúng tệp cũ nhất
+        self.assertEqual([d['file'] for d in j['ds']], ['f00.txt'])
+        self.assertIn(cu, srv.TL_UU)
+        srv.dau_nao_nghi = self.nghi
+        self.assertEqual(srv.tl_gan(), 20)
+        self.assertEqual(self.goi[0][0], cu)                                          # tệp vừa được tìm đi đầu lô
+        self.assertNotIn(cu, srv.TL_UU)
+
+    def test_tim_duoc_ngay_khi_hang_dat_ten_chua_xong(self):
+        for i in range(30):
+            self.day('IMG_%04d.txt' % i, ('BIEN BAN giao nhan lo sat so %d cho khach Hoang Long ' % i) * 3)
+        self.day('Hoa don GTGT Hoang Long 0007788.txt', 'Hoá đơn GTGT bán sắt cho Hoàng Long ' * 3, ban='Binh')
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 30)                    # chưa tệp nào qua Claude
+        self.assertEqual([d['ten'] for d in tai_lieu.tim(self.db, 'IMG_0007')[0]], ['IMG_0007.txt'])          # theo tên file
+        tra = tai_lieu.xu_ly(self.kho, self.db, 'Lan', {'hoi': 'bien ban lo sat so 17 hoang long'})[0]     # theo chữ bên trong
+        self.assertEqual((tra['tt'], tra['ds'][0]['goc']), ('da-giao', 'IMG_0017.txt'))
+        cu = tai_lieu.PHAN_QUYEN
+        self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', cu)
+        tai_lieu.PHAN_QUYEN = lambda: {'Admin': '*', 'KeToan': ['Chứng từ']}
+        tra = tai_lieu.xu_ly(self.kho, self.db, 'KeToan', {'hoi': 'hoa don hoang long 0007788'})[0]       # bàn kế toán: hoá đơn của bàn khác thấy ngay,
+        self.assertEqual((tra['tt'], tra['ds'][0]['goc']), ('da-giao', 'Hoa don GTGT Hoang Long 0007788.txt'))   # không chờ Claude xếp mục
+
+    def test_trang_thay_tien_do_do_that(self):
+        self.assertIsNone(tai_lieu.tien_do_gan(0, 0, 0))
+        self.assertEqual(tai_lieu.tien_do_gan(0, 50, 0), {'xong': 0, 'tong': 50, 'con_phut': None})   # chưa đo được lần gọi nào: không đoán số phút
+        self.assertEqual(tai_lieu.tien_do_gan(20, 30, 60.0), {'xong': 20, 'tong': 50, 'con_phut': 2})  # ba giây một tệp, còn 30 tệp: khoảng 2 phút
+        for i in range(25):
+            self.day('f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        srv.TL.update(tai_lieu.thong_ke(self.db))
+        self.assertEqual(srv.snapshot(0)['muc_luc']['dat_ten'], {'xong': 0, 'tong': 25, 'con_phut': None, 'nghi': ''})
+        srv.dau_nao_nghi = lambda loi, quy='so', **k: (time.sleep(0.05), self.nghi(loi, quy))[1]     # một lần gọi tốn thời gian thật: có số đo
+        self.assertEqual(srv.tl_gan(), 20)
+        ml = srv.snapshot(0)['muc_luc']
+        self.assertEqual((ml['dat_ten'], len(ml['goi'])), ({'xong': 20, 'tong': 25, 'con_phut': 1, 'nghi': ''}, 2))   # khoá cũ giữ nguyên nghĩa
+        srv.TL_GAN = False
+        self.assertEqual(srv.tl_tien_do()['nghi'], 'tat')
+        srv.TL_GAN = True
+        self.assertEqual((srv.tl_gan(), srv.tl_gan(), srv.snapshot(0)['muc_luc']['dat_ten']), (5, 0, None))
+
+    TL_JS = r'''
+const vm=require('vm'),fs=require('fs');const els={};
+function el(id){return els[id]||(els[id]={id,h:{},hidden:false,innerHTML:'',textContent:'',value:'',dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},
+  addEventListener(t,f){this.h[t]=f},querySelector(s){return el(id+' '+s)},querySelectorAll(){return[]},closest(){return null}})}
+const ctx={$:el,live:true,tramOn:false,LIVE:{},esc:s=>String(s),ago:()=>'vừa xong',short:s=>s,toast(){},poll:async()=>{},hostAct:async()=>({}),console,
+  window:{addEventListener(){},removeEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}})},setTimeout:()=>0,setInterval:()=>0,
+  requestAnimationFrame:()=>0,localStorage:{getItem:()=>null,setItem(){}},location:{hash:'',search:''},navigator:{},MutationObserver:class{observe(){}},
+  document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return[]},createElement(){return el('tao')}}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);
+const kq=[];
+for(const d of JSON.parse(process.argv[2])){ctx.LIVE={muc_luc:{tong:100,cho_ten:d?d.tong-d.xong:0,dat_ten:d}};ctx.renderTl();kq.push(els['tl-dem'].textContent)}
+ctx.live=false;ctx.renderTl();kq.push(els['khotl'].hidden);
+console.log(JSON.stringify(kq));
+'''
+
+    def test_trang_viet_tien_do_bang_loi_thuong(self):
+        """Chạy renderTl thật của ke-hoach.js bằng Node: dòng tiến độ đặt tên trên thẻ Tài liệu, chế độ mô phỏng không hiện thẻ."""
+        import shutil
+        import subprocess
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('máy này không có Node')
+        ca = [{'xong': 20, 'tong': 50, 'con_phut': 2, 'nghi': ''}, {'xong': 20, 'tong': 500, 'con_phut': 150, 'nghi': ''}, {'xong': 0, 'tong': 50, 'con_phut': None, 'nghi': ''},
+              {'xong': 20, 'tong': 50, 'con_phut': 2, 'nghi': 'tran'}, {'xong': 20, 'tong': 50, 'con_phut': 2, 'nghi': 'loi'}, {'xong': 0, 'tong': 7, 'con_phut': None, 'nghi': 'tat'}, None]
+        r = subprocess.run([node, '-e', self.TL_JS, os.path.join(HERE, 'src', 'js', 'ke-hoach.js'), json.dumps(ca)], capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+        d = json.loads(r.stdout.decode('utf-8').strip().splitlines()[-1])
+        self.assertEqual(d, ['100 tài liệu trong sổ. Đang đặt tên và xếp mục 20/50 tệp, còn khoảng 2 phút',
+                             '100 tài liệu trong sổ. Đang đặt tên và xếp mục 20/500 tệp, còn khoảng 3 giờ',
+                             '100 tài liệu trong sổ. Đang đặt tên và xếp mục 0/50 tệp',
+                             '100 tài liệu trong sổ. Đã đặt tên 20/50 tệp, hôm nay hết hạn mức gọi AI nên mai làm tiếp',
+                             '100 tài liệu trong sổ. Đã đặt tên 20/50 tệp, Claude trên máy chủ đang lỗi nên tạm nghỉ rồi thử lại',
+                             '100 tài liệu trong sổ, 7 đang chờ đặt tên (việc đặt tên đang tắt hoặc máy chủ chưa có Claude)',
+                             '100 tài liệu trong sổ', True])
+
+
+def _zip(p, phan, nen=zipfile.ZIP_STORED):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with zipfile.ZipFile(p, 'w', nen) as z:
+        for ten, x in phan.items():
+            z.writestr(ten, x)
+
+
+def _thu_tai():
+    """Bộ sinh tệp mẫu của công cụ thử tải (docx, xlsx đúng chuẩn Office): mẫu chung cho bài so với markitdown."""
+    sp = importlib.util.spec_from_file_location('thu_tai_mau', os.path.join(GOC, 'cong-cu', 'thu-tai.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+class SoMucLucNhieuTep(unittest.TestCase):
+    """B33d: đổ nhiều tài liệu một lúc. Word, Excel, PowerPoint đọc thẳng từ tệp nén (markitdown chỉ dự phòng, một luồng); sổ chỉ tính giờ đọc
+    vào hạn mỗi lượt và còn file chờ thì lượt kế chạy liền, không nghỉ 60 giây."""
+
+    class Gia:
+        def __init__(self):
+            self.goi = []
+
+        def convert(self, p):
+            self.goi.append(os.path.basename(p))
+            return type('R', (), {'text_content': 'chữ của markitdown'})()
+
+    def setUp(self):
+        self.mid = list(tai_lieu._MID)
+        self.addCleanup(lambda: tai_lieu._MID.__setitem__(slice(None), self.mid))
+        self.gia = self.Gia()
+        tai_lieu._MID[:] = [self.gia]
+        self.d = tempfile.mkdtemp(prefix='tl-zip-', dir=TMP)
+
+    def test_office_doc_thang_tep_nen_khong_goi_markitdown(self):
+        w = os.path.join(self.d, 'hd.docx')
+        _zip(w, {'word/document.xml': '<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Hợ</w:t></w:r><w:r><w:t xml:space="preserve">p đồng </w:t></w:r>'
+                 '<w:r><w:t>Minh&amp;Long</w:t><w:tab/><w:t>HĐ-12/2026</w:t></w:r></w:p><w:p><w:r><w:t>Bên</w:t><w:br/><w:t>bán</w:t></w:r></w:p>'
+                 '<w:p><w:r><w:delText>chữ đã xoá</w:delText></w:r></w:p></w:body></w:document>',
+                 'word/footnotes.xml': '<w:footnotes xmlns:w="x"><w:footnote><w:p><w:r><w:t>Chú thích Tân Tiến</w:t></w:r></w:p></w:footnote></w:footnotes>'})
+        x = os.path.join(self.d, 'bg.xlsx')
+        _zip(x, {'xl/sharedStrings.xml': '<sst><si><t>Đại Phát</t></si></sst>',
+                 'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><v>187654321</v></c></row></sheetData></worksheet>',
+                 'xl/workbook.xml': '<workbook><sheets><sheet name="Công nợ &amp; thu" sheetId="1"/><sheet name="Tổng" sheetId="2"/></sheets></workbook>'})
+        s = os.path.join(self.d, 'tb.pptx')
+        _zip(s, {'ppt/slides/slide2.xml': '<p:sld xmlns:a="y"><a:p><a:r><a:t>Trang</a:t></a:r><a:r><a:t> hai</a:t></a:r></a:p></p:sld>',
+                 'ppt/slides/slide10.xml': '<p:sld xmlns:a="y"><a:p><a:r><a:t>Trang mười</a:t></a:r></a:p></p:sld>',
+                 'ppt/slides/slide1.xml': '<p:sld xmlns:a="y"><a:p><a:r><a:t>Mở</a:t></a:r><a:br><a:rPr/></a:br><a:r><a:t>đầu</a:t></a:r></a:p></p:sld>'})
+        self.assertEqual(tai_lieu.doc_chu_kem(w), ('Hợp đồng Minh&Long HĐ-12/2026\nBên\nbán\nChú thích Tân Tiến', ''))   # từ bị Word cắt đôi được nối lại
+        self.assertEqual(tai_lieu.doc_chu(x), 'Đại Phát | 187654321\nCông nợ & thu | Tổng')                # tên trang tính tìm được như markitdown
+        self.assertEqual(tai_lieu.doc_chu(s), 'Mở\nđầu\nTrang hai\nTrang mười')                 # trang chiếu theo số, không theo thứ tự trong tệp nén
+        self.assertEqual(self.gia.goi, [])
+        from thienkhu import phien_ban
+        self.assertEqual(phien_ban.doc_dong_kem(x), (['chữ của markitdown'], ''))   # sổ phiên bản giữ bộ đọc cũ: sha_chu các bản đã ghi không lệch
+        self.assertEqual(self.gia.goi, ['bg.xlsx'])
+
+    def test_tep_hong_hay_khong_ra_chu_moi_nho_markitdown(self):
+        hong = os.path.join(self.d, 'hong.docx')
+        viet(hong, 'không phải tệp nén')
+        rong = os.path.join(self.d, 'rong.xlsx')
+        _zip(rong, {'xl/workbook.xml': '<workbook/>'})
+        cu = os.path.join(self.d, 'cu.xls')
+        viet(cu, 'excel đời cũ')
+        for p in (hong, rong, cu):
+            self.assertEqual(tai_lieu.doc_chu(p), 'chữ của markitdown')
+        self.assertEqual(self.gia.goi, ['hong.docx', 'rong.xlsx', 'cu.xls'])
+        tai_lieu._MID[:] = [None]                                             # máy chưa có markitdown: không ra chữ thì vẫn tìm theo tên
+        self.assertEqual(tai_lieu.doc_chu_kem(hong), ('', ''))
+
+    def test_phan_xml_bung_qua_lon_chi_doc_mot_phan(self):
+        w = os.path.join(self.d, 'lon.docx')
+        _zip(w, {'word/document.xml': '<w:p><w:r><w:t>đầu</w:t></w:r></w:p>' + ' ' * (tai_lieu.TOI_DA_XML + 10) + '<w:p><w:r><w:t>cuối</w:t></w:r></w:p>'})
+        self.assertEqual(tai_lieu.doc_chu_kem(w), ('đầu', tai_lieu.MOT_PHAN_BUNG))
+
+    def test_tran_chung_ca_tep_khong_bung_het_cac_phan(self):
+        """Mỗi phần dưới trần một phần mà cả tệp có nhiều phần (60 trang chiếu x 32 MB = ~1,9 GB): cả tệp có trần byte bung và trần ký tự;
+        quá thì không bung tiếp phần sau và báo chỉ đọc một phần."""
+        from unittest import mock
+        s = os.path.join(self.d, 'nhieu.pptx')
+        _zip(s, {'ppt/slides/slide%d.xml' % i: '<p:sld xmlns:a="y"><a:p><a:r><a:t>Trang %d</a:t></a:r></a:p>%s</p:sld>' % (i, ' ' * 900)
+                 for i in range(1, 61)})
+        doc, goc = [], tai_lieu._xml
+        with mock.patch.object(tai_lieu, '_xml', lambda *a: doc.append(a[1]) or goc(*a)), mock.patch.object(tai_lieu, 'TOI_DA_XML', 2000), \
+                mock.patch.object(tai_lieu, 'TOI_DA_BUNG', 5000):
+            chu, mp = tai_lieu.doc_chu_kem(s)
+        self.assertEqual((chu.split('\n')[:2], mp), (['Trang 1', 'Trang 2'], tai_lieu.MOT_PHAN_BUNG))
+        self.assertLessEqual(len(doc), 6)                                      # ~5.000 byte bung: năm, sáu trang chiếu, không phải 60
+        del doc[:]
+        with mock.patch.object(tai_lieu, '_xml', lambda *a: doc.append(a[1]) or goc(*a)), mock.patch.object(tai_lieu, 'TOI_DA_CHU', 20):
+            self.assertEqual(tai_lieu.doc_chu_kem(s), ('Trang 1\nTrang 2\nTran', 'Chỉ đọc một phần: 20 ký tự đầu'))
+        self.assertEqual(len(doc), 3)                                          # đủ chữ thì thôi bung
+
+    def test_bom_zip_khong_giao_cho_markitdown(self):
+        """Phần đã đọc tới trần toàn dấu cách (bom zip thường gặp): không ra chữ nhưng đã vượt trần thì không giao cho markitdown (bung hết,
+        không trần), kể cả đường sổ phiên bản (markitdown trước): tệp khai bung quá trần thì markitdown không chạy."""
+        from unittest import mock
+        w = os.path.join(self.d, 'bom.docx')
+        _zip(w, {'word/document.xml': '<w:document><w:body>' + ' ' * 5000 + '<w:p><w:r><w:t>chữ</w:t></w:r></w:p></w:body></w:document>'},
+             zipfile.ZIP_DEFLATED)
+        with mock.patch.object(tai_lieu, 'TOI_DA_XML', 1000), mock.patch.object(tai_lieu, 'TOI_DA_BUNG', 2000):
+            self.assertEqual(tai_lieu.doc_chu_kem(w), ('', tai_lieu.MOT_PHAN_BUNG))
+            self.assertEqual(tai_lieu.doc_chu_kem(w, zip_truoc=False), ('', tai_lieu.MOT_PHAN_BUNG))
+        self.assertEqual(self.gia.goi, [])
+
+    def test_phan_nen_bzip2_lzma_khong_bung(self):
+        """bzip2, lzma: zipfile bung cả khúc nén một lúc (tệp 482 byte ra 300 MB) rồi mới cắt, trần không chặn được. Office không ghi hai kiểu
+        này: không bung, coi như vượt trần, markitdown cũng không chạy."""
+        for nen in (zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            w = os.path.join(self.d, 'nen%d.docx' % nen)
+            _zip(w, {'word/document.xml': '<w:p><w:r><w:t>chữ</w:t></w:r></w:p>'}, nen)
+            self.assertEqual(tai_lieu.doc_chu_kem(w), ('', tai_lieu.MOT_PHAN_BUNG), nen)
+            self.assertEqual(tai_lieu.doc_chu_kem(w, zip_truoc=False), ('', tai_lieu.MOT_PHAN_BUNG), nen)
+        self.assertEqual(self.gia.goi, [])
+
+    def test_xml_la_doc_nhanh(self):
+        """Tệp nén vài trăm byte chứa XML lạ (thẻ không đóng, thuộc tính dài, [ không đóng): regex vắt qua dấu < chạy bậc hai, giữ GIL làm
+        đứng cả máy chủ (48 KB: 7 giây). Mỗi mẫu ~100 KB phải đọc dưới 2 giây."""
+        def lap(s):
+            return s * (100000 // len(s) + 1)
+        tang = '<worksheet><sheetData><row r="1"><c r="A1" s="0"><v>1</v></c></row></sheetData></worksheet>'
+        mau = {
+            'trang tính <c': ('.xlsx', {'xl/worksheets/sheet1.xml': tang + lap('<c ')}),
+            'trang tính <row': ('.xlsx', {'xl/worksheets/sheet1.xml': tang + lap('<row ')}),
+            'thuộc tính dài': ('.xlsx', {'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c ' + 'a' * 100000 + '><v>1</v></c></row></sheetData></worksheet>'}),
+            'sharedStrings <si': ('.xlsx', {'xl/sharedStrings.xml': '<sst>' + lap('<si '), 'xl/worksheets/sheet1.xml': tang}),
+            'styles <numFmt': ('.xlsx', {'xl/styles.xml': '<styleSheet>' + lap('<numFmt '), 'xl/worksheets/sheet1.xml': tang}),
+            'styles <xf': ('.xlsx', {'xl/styles.xml': '<styleSheet><cellXfs>' + lap('<xf ') + '</cellXfs></styleSheet>', 'xl/worksheets/sheet1.xml': tang}),
+            'formatCode [[[': ('.xlsx', {'xl/styles.xml': '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="' + '[' * 100000 + '"/></numFmts>'
+                                          '<cellXfs><xf numFmtId="164"/></cellXfs></styleSheet>', 'xl/worksheets/sheet1.xml': tang}),
+            'workbook <sheet': ('.xlsx', {'xl/workbook.xml': '<workbook><sheets>' + lap('<sheet '), 'xl/worksheets/sheet1.xml': tang}),
+            'docx <w:t': ('.docx', {'word/document.xml': '<w:document><w:body><w:p><w:r><w:t>chữ</w:t></w:r></w:p>' + lap('<w:t ')}),
+            'pptx <a:t': ('.pptx', {'ppt/slides/slide1.xml': '<p:sld><a:p><a:r><a:t>chữ</a:t></a:r></a:p>' + lap('<a:t ')}),
+        }
+        for ten, (duoi, phan) in mau.items():
+            p = os.path.join(self.d, 'la' + duoi)
+            _zip(p, phan, zipfile.ZIP_DEFLATED)
+            bd = time.monotonic()
+            tai_lieu._zip_chu(p, duoi)
+            self.assertLess(time.monotonic() - bd, 2, ten)
+
+    def test_xlsx_nhieu_hang_trong_doc_nhanh(self):
+        """Hàng trống có định dạng (<row .../>) ở cuối trang tính, Excel hay ghi: 40.000 hàng (tệp ~100 KB) đọc dưới 2 giây.
+        Regex cũ vắt từ <row/> tới </row> kế tiếp chạy bậc hai: 259 giây."""
+        x = os.path.join(self.d, 'trong.xlsx')
+        _zip(x, {'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Đầu</t></is></c></row><row r="2"/>'
+                 '<row r="3"><c r="A3"><v>7</v></c><c r="B3" s="1"/></row>' + ''.join('<row r="%d" spans="1:3" ht="15"/>' % i for i in range(4, 40004))
+                 + '</sheetData></worksheet>'})
+        bd = time.monotonic()
+        self.assertEqual(tai_lieu.doc_chu_kem(x), ('Đầu\n7', ''))
+        self.assertLess(time.monotonic() - bd, 2)
+
+    def test_o_ngay_cua_excel_ra_ngay_thang_nam(self):
+        """Ô có kiểu ngày (numFmt trong styles.xml) ra dd/mm/yyyy như người dùng gõ khi tìm, không ra số sê-ri; số tiền, khoảng giờ giữ số."""
+        kieu = ('<styleSheet><numFmts count="3"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt formatCode="#,##0 &quot;VND&quot;" numFmtId="165"/>'
+                '<numFmt numFmtId="166" formatCode="[h]:mm"/></numFmts><cellStyleXfs count="1"><xf numFmtId="14"/></cellStyleXfs>'
+                '<cellXfs count="7"><xf numFmtId="0"/><xf numFmtId="164"><alignment/></xf><xf numFmtId="14"/><xf numFmtId="22"/><xf numFmtId="21"/>'
+                '<xf numFmtId="165"/><xf numFmtId="166"/></cellXfs></styleSheet>')
+        tang = ('<worksheet><sheetData><row r="1"><c r="A1" s="1"><v>45306</v></c><c r="B1" s="2" t="n"><v>45657</v></c><c r="C1" s="3"><v>45356.61458333334</v></c>'
+                '<c r="D1" s="4"><v>0.3541666666666667</v></c><c r="E1" s="5"><v>187654321</v></c><c r="F1" s="6"><v>1.5</v></c><c r="G1"><v>45306</v></c>'
+                '<c r="H1" s="1" t="str"><v>chưa rõ</v></c></row></sheetData></worksheet>')
+        x = os.path.join(self.d, 'ngay.xlsx')
+        _zip(x, {'xl/styles.xml': kieu, 'xl/worksheets/sheet1.xml': tang})
+        self.assertEqual(tai_lieu.doc_chu(x), '15/01/2024 | 31/12/2024 | 05/03/2024 14:45:00 | 08:30:00 | 187654321 | 1.5 | 45306 | chưa rõ')
+        x = os.path.join(self.d, 'ngay-1904.xlsx')                                   # sổ tính ngày từ 1904 (Excel cũ trên Mac)
+        _zip(x, {'xl/styles.xml': kieu, 'xl/workbook.xml': '<workbook><workbookPr date1904="1"/></workbook>',
+                 'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" s="1"><v>43844</v></c></row></sheetData></worksheet>'})
+        self.assertEqual(tai_lieu.doc_chu(x), '15/01/2024')
+
+    def test_markitdown_du_phong_chi_chay_mot_luong(self):
+        try:
+            from markitdown import MarkItDown
+            import onnxruntime  # noqa: F401
+        except ImportError:
+            self.skipTest('máy này chưa cài markitdown')
+        md = tai_lieu._mot_luong(MarkItDown(enable_plugins=False))
+        o = md._magika._onnx_session.get_session_options()
+        self.assertEqual((o.intra_op_num_threads, o.inter_op_num_threads, o.get_session_config_entry('session.intra_op.allow_spinning')), (1, 1, '0'))
+
+    def test_doc_tep_nen_tim_duoc_nhu_markitdown(self):
+        """Mẫu có sẵn (bộ sinh của công cụ thử tải, openpyxl, python-pptx nếu máy có): mọi từ markitdown đọc ra đều có trong chữ đọc thẳng tệp nén."""
+        tai_lieu._MID[:] = []
+        if not tai_lieu._mid():
+            self.skipTest('máy này chưa cài markitdown')
+        tt = _thu_tai()
+        mau = []
+        for i, (kieu, ham) in enumerate((('docx', tt.viet_docx), ('xlsx', tt.viet_xlsx)) * 2):
+            p = os.path.join(self.d, 'mau%d.%s' % (i, kieu))
+            ham(p, tt.viec_chu(__import__('random').Random(i), i)[1])
+            mau.append(p)
+        try:
+            import openpyxl
+            wb = openpyxl.Workbook()
+            wb.active.append(['Khách', 'Số tiền', 'Ghi chú', 'Ngày'])
+            wb.active.append(['Đại Phát', 187654321, 'Thép & đồng <phế liệu>', datetime.date(2024, 1, 15)])
+            wb.create_sheet('Công nợ').append(['Tân Tiến', 2500.5, datetime.datetime(2024, 3, 5, 14, 45), datetime.time(8, 30)])
+            mau.append(os.path.join(self.d, 'openpyxl.xlsx'))
+            wb.save(mau[-1])
+        except ImportError:
+            pass
+        try:
+            import pptx
+            pr = pptx.Presentation()
+            sl = pr.slides.add_slide(pr.slide_layouts[1])
+            sl.shapes.title.text = 'Báo cáo thu mua tháng 11'
+            sl.placeholders[1].text = 'Nhôm thanh 53.000 đ/kg\nĐồng đỏ Minh Long'
+            mau.append(os.path.join(self.d, 'mau.pptx'))
+            pr.save(mau[-1])
+        except ImportError:
+            pass
+        for p in mau:
+            md = re.sub(r'<!-- Slide number: \d+ -->', '', tai_lieu._mid().convert(p).text_content)     # số trang chiếu markitdown tự ghi
+            md = set(re.findall(r'[0-9a-z]+', tai_lieu.chuan(md)))
+            zp = set(re.findall(r'[0-9a-z]+', tai_lieu.chuan(tai_lieu._zip_chu(p, os.path.splitext(p)[1])[0])))
+            self.assertTrue(md, p)
+            self.assertEqual(md - zp, set(), os.path.basename(p))
+
+    def test_di_kho_lau_van_doc_duoc_tep_cuoi(self):
+        """Kho 100.000 file đi hết đã ~20 giây: hạn mỗi lượt chỉ tính giờ đọc, không thì file nằm cuối kho không bao giờ tới lượt."""
+        kho, db = os.path.join(self.d, 'kho'), os.path.join(self.d, 'ml.db')
+        for t in ('a', 'b', 'c'):
+            viet(os.path.join(kho, 'Chung', t + '.txt'), 'giấy tờ ' + t)
+        that = tai_lieu._liet_ke
+
+        def cham(*a, **k):
+            for i, x in enumerate(that(*a, **k)):
+                if i:
+                    time.sleep(0.3)                                            # đi qua phần kho đã đọc rất lâu
+                yield x
+        tai_lieu._liet_ke = cham
+        self.addCleanup(setattr, tai_lieu, '_liet_ke', that)
+        self.assertEqual(tai_lieu.quet(kho, db, 0.2), (3, 0, 3, 0))
+        tai_lieu._liet_ke = that
+        viet(os.path.join(kho, 'Chung', 'd.txt'), 'giấy tờ d')
+        self.assertEqual(tai_lieu.quet(kho, db, 0), (0, 0, 3, 1))           # hết giờ đọc: một file chờ lượt sau
+
+    def test_con_tep_cho_thi_luot_ke_chay_lien(self):
+        from unittest import mock
+        tl = sys.modules['thienkhu.may_chu.tai_lieu']
+        cu, vong = dict(tl.TL), dict(tl.TL_VONG)
+        self.addCleanup(lambda: (tl.TL.clear(), tl.TL.update(cu), tl.TL_VONG.update(vong)))
+        tra, luot, cm = [5, 0, 0], [], []
+
+        def quet(kho, db, han=None):
+            luot.append(han)
+            return 1, 0, 9, tra.pop(0)
+        with mock.patch.object(tai_lieu, 'quet', quet), mock.patch.object(tai_lieu, 'thong_ke', lambda db: {}), \
+                mock.patch.object(mc.tro_ly, 'tri_thuc_bat', lambda: True), mock.patch.object(mc.tro_ly.chi_muc, 'cap_nhat', lambda kho: cm.append(1)), \
+                mock.patch.object(mc.tro_ly.dieu_hanh, 'cap_nhat', lambda *a: None):
+            tl.TL['quet'] = 0
+            tl.TL_VONG.update(cho_doc=0, tri=0)
+            now = time.time()
+            self.assertTrue(tl.tl_luot(now))                                   # tới nhịp: chạy, còn 5 file chờ đọc
+            self.assertEqual(tl.TL_VONG['cho_doc'], 5)
+            self.assertTrue(tl.tl_luot(now + 1))                               # còn hàng: chạy liền, không nghỉ 60 giây
+            self.assertFalse(tl.tl_luot(now + 2))                              # hết hàng: nghỉ
+            self.assertEqual((luot, cm), ([tl.TL_HAN, tl.TL_HAN], [1]))       # chỉ mục tri thức giữ nhịp 60 giây dù sổ chạy liền
+            self.assertTrue(tl.tl_luot(time.time() + tl.TL_NGHI + 1))

@@ -15,7 +15,6 @@ import http.server
 import json
 import os
 import re
-import secrets
 import socketserver
 import subprocess
 import sys
@@ -26,12 +25,14 @@ import urllib.request
 import webbrowser
 
 import an_giang
+import ghi_an_toan as gat
 import ke_toan
 import gop_y
 import ho_so
 import hop_gui
 import khoa
 import kieu_moi
+import lo_claude
 import lay_lai
 import thu_muc_chung
 import ngan_hang
@@ -137,6 +138,16 @@ def giao_dien_moi(bn=None):
     return (bn or doc_ban_nay(S['thu_muc']) or {}).get('giao_dien') == 'moi'
 
 
+def trang_dau(tk=None):
+    """B34: trang mở đầu của Bàn Việc, 'moi' (ban-viec.html) hay 'cu' (index.html). Mọi bàn luôn trang mới, cả lúc chưa đăng nhập (thẻ khoá của
+    trang mới lo), bỏ qua cờ giao_dien của máy chủ: không đường tự động nào về trang cũ. Ngoại lệ: bàn kế toán giữ trang cũ vì sổ sách chỉ có ở đó.
+    tk: tài khoản của phiên; chưa đăng nhập thì xét bản tài khoản máy chủ cấp cho bàn."""
+    tk = tk or khoa.doc(S['thu_muc']) or {}
+    if 'ke-toan' in (tk.get('quyen') or []) or not os.path.isfile(os.path.join(thu_muc_web(), 'ban-viec.html')):
+        return 'cu'
+    return 'moi'
+
+
 def drive_cua_ban(bn=None):
     """Phần Drive máy chủ ghi cho bàn này (bản 60): file của bàn trong ba ngăn, lời nhắc, kệ đã duyệt. None khi máy chủ chưa ghi."""
     d = (bn or doc_ban_nay(S['thu_muc']) or {}).get('drive')
@@ -171,6 +182,28 @@ def mo_cong_khai(s, rieng):
     return v
 
 
+def _claude(tk):
+    """Khoá claude của /api/state (contracts/ban-viec-api-claude.md): chan tính lại ở mỗi lần hỏi; null khi máy không tự lo Claude."""
+    lc = S.get('lo_claude')
+    try:
+        return lc.trang_thai(tk) if lc is not None else None
+    except Exception:
+        return None
+
+
+# Lệnh POST vẫn qua khi đang ở màn chờ cài hay màn Đăng nhập Claude (Q3: thẻ Chuẩn bị máy làm việc và Google Drive)
+MIEN_CHAN = ('/api/claude', '/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu',
+             '/api/lo-drive', '/api/drive')
+
+
+def _dang_chan():
+    lc = S.get('lo_claude')
+    try:
+        return bool(lc is not None and lc.chan())
+    except Exception:
+        return False
+
+
 def trang_thai_chung(tk=None, doi=False):
     """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'.
 
@@ -187,6 +220,7 @@ def trang_thai_chung(tk=None, doi=False):
         t = trang_thai()
         t['khoa'] = {'can': False, 'quyen': [q for q in (tk.get('quyen') or []) if isinstance(q, str)][:8]}
         t['nguoi_dung'] = khoa.tinh_trang(S['thu_muc'])['ten']       # tên người dùng tự đặt lần đầu đăng nhập; 'ten' vẫn là tên bàn
+        t['claude'] = _claude(tk)
         try:      # bản 63: thẻ Chuẩn bị máy làm việc; chỉ phiên đã vào hẳn mới có khoá này, null khi luồng không chạy được ở bàn này
             t['lo_drive'] = S['lo_drive'].trang_thai(tk) if S.get('lo_drive') else None
         except Exception:
@@ -195,7 +229,8 @@ def trang_thai_chung(tk=None, doi=False):
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
              'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
-             'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi))}
+             'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi)),
+             'claude': _claude(None)}     # màn khoá: chỉ tiến trình cài và thanh nhắc (bản rút gọn, không nút)
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
     if rieng:
         t['ten'] = rieng['ten']                           # bản 59: máy chủ ghi thẳng vào hộp thư riêng, bản chung không còn tên máy
@@ -205,7 +240,10 @@ def trang_thai_chung(tk=None, doi=False):
                 t['ten'] = str(u.get('name') or t['ten'])
                 break
     t['tuoi'] = s.pop('_tuoi', None)
+    t['trang'] = trang_dau(tk)                            # B34: trang nào là trang đầu của bàn này; hai trang tự về đúng trang theo khoá này
     t['noi'] = dict(S.get('noi') or {})                   # máy này nối máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản chung
+    # máy chủ tạm vắng (đang khởi động lại): chỉ theo dõi đổi khi đã vào hẳn, lúc khoá không có bản trạng thái nên luôn là lối cũ
+    t['vang'] = theo_doi_vang(t['tuoi'], t['noi'].get('tt'), time.time()) if tk else tinh_vang(None, None, time.time())
     try:
         t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), 'index.html')))
     except OSError:
@@ -221,7 +259,7 @@ def phien_hop_le(now=None):
     gia hạn phiên nào (khoa.phien thì gia hạn mỗi lần gọi)."""
     now = time.time() if now is None else now
     ds = [dict(p) for p in list(khoa.PHIEN.values()) if isinstance(p, dict)]
-    ds = [p for p in ds if not p.get('doi') and now - float(p.get('luc') or 0) <= khoa.HET_PHIEN]
+    ds = [p for p in ds if not p.get('doi') and khoa.con_han(p, now)]
     if not ds:
         return None
     tk = khoa.doc(S['thu_muc'])
@@ -238,6 +276,37 @@ def _lo_drive_bat(tk):
             ld.co_the_bat_dau(tk)
         except Exception:
             pass
+
+
+def tinh_vang(tuoi, noi_tt, now):
+    """Máy chủ tạm vắng nhìn từ máy này (data-model §5). tuoi: tuổi bản trạng thái của máy chủ (giây) hay None; noi_tt: Syncthing trên máy
+    này nói 'noi', 'mat' hay không rõ. Trong 720 giây đầu, hai ô trang cũ báo lỗi (Mất kết nối; Không rõ sau năm phút) thành 'tam':
+    "Máy chủ đang khởi động lại", tự nối lại. Syncthing nói đang nối thì luôn 'cu' (máy chủ vẫn chạy). Quá 720 giây: lối cũ."""
+    tam = tuoi is not None and tuoi <= 720 and (noi_tt == 'mat' or (noi_tt != 'noi' and tuoi > 300))
+    return {'tt': 'tam' if tam else 'cu', 'tu': now - tuoi if tam else None}
+
+
+def _da_ket_noi(tuoi, noi_tt):
+    """Ô mà trang hiện "Đã kết nối" không kèm lời báo (mayChuTt, st 'ok')."""
+    return tuoi is not None and noi_tt != 'mat' and tuoi <= (600 if noi_tt == 'noi' else 300)
+
+
+_VANG = {'ket_noi': None, 'tu': 0.0}       # lần đọc trước có "Đã kết nối" không (None: chưa đọc), và máy chủ vắng từ lúc nào
+_VANG_KHOA = threading.Lock()
+
+
+def theo_doi_vang(tuoi, noi_tt, now):
+    """tinh_vang, cộng một dòng nhật ký mỗi lần đổi giữa "Đã kết nối" và vắng (contracts/ban-viec-tam-vang.md); không ghi lặp mỗi lần đọc."""
+    kn = _da_ket_noi(tuoi, noi_tt)
+    with _VANG_KHOA:
+        truoc, _VANG['ket_noi'] = _VANG['ket_noi'], kn
+        if not kn and truoc is not False:
+            _VANG['tu'] = now - tuoi if tuoi is not None else now
+            if truoc:
+                ghi('tram', 'Máy chủ vắng từ %s; Bàn Việc tự nối lại khi máy chủ lên.' % time.strftime('%H:%M', time.localtime(_VANG['tu'])))
+        elif kn and truoc is False:
+            ghi('tram', 'Đã nối lại máy chủ sau %d phút.' % max(1, round((now - _VANG['tu']) / 60)))
+    return tinh_vang(tuoi, noi_tt, now)
 
 
 def ghi(ai, loi):
@@ -316,7 +385,7 @@ def trang_thai():
     try:
         for f in os.listdir(os.path.join(S['thu_muc'], GUI_LEN)):
             p = os.path.join(S['thu_muc'], GUI_LEN, f)
-            if os.path.isfile(p) and not f.startswith('.'):
+            if os.path.isfile(p) and not f.startswith('.') and not gat.MAU_TAM.match(f):     # tệp tạm của luu_gui đang ghi hay sót
                 gui.append({'ten': f, 'kb': max(1, os.path.getsize(p) // 1024), 'luc': os.path.getmtime(p)})
     except OSError:
         pass
@@ -387,14 +456,23 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost'):     # trang lạ đổi tên miền của nó sang 127.0.0.1 (DNS rebinding) không đọc được gì
             return self._json(403, {'loi': 'Không được phép.'})
         duong = self.path.split('?', 1)[0]
+        if duong == '/' and '?' in self.path:     # B34: cửa sổ do chính Bàn Việc mở mang mã vào dùng một lần: đổi lấy phiên nhớ rồi về /
+            vao = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('vao', [''])[0][:100]
+            ma = khoa.doi_ma_vao(S['thu_muc'], vao) if vao else ''
+            if ma:
+                self.send_response(303)
+                self.send_header('Location', '/')
+                self.send_header('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, ma))
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return None
         if duong in TEP:
             ten, kieu = TEP[duong]
             if kieu_moi.BAT and duong in ('/', '/index.html', '/moi'):     # B24: giao diện mới sau cờ trong tiến trình, chỉ bài kiểm bật
                 ten = 'ban-viec-b24.html'
-            elif duong in ('/', '/index.html', '/moi'):          # bản 60: bàn được máy chủ bật giao diện mới thì trang chính là trang mới; bàn khác không mở được nó
-                tk = self._tk()                            # chưa đăng nhập: trang cũ lo màn hình khoá. Bàn kế toán giữ màn hình sổ sách của trang cũ
-                moi = tk and 'ke-toan' not in (tk.get('quyen') or []) and giao_dien_moi() and os.path.isfile(os.path.join(thu_muc_web(), 'ban-viec.html'))
-                ten = TEP['/moi' if moi else '/'][0]
+            elif duong in ('/', '/index.html', '/moi'):          # B34: trang đầu luôn trang mới (cả màn đăng nhập); bàn kế toán giữ sổ sách ở trang cũ. /cu: người dùng tự bấm
+                ten = TEP['/moi' if trang_dau(self._tk()) == 'moi' else '/'][0]
             try:
                 with open(os.path.join(thu_muc_web(), ten), 'rb') as f:
                     b = f.read()
@@ -476,12 +554,15 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
             self._bo_than()
             return self._json(403, {'loi': 'Không được phép.'})
-        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat', '/api/da-hieu') and not self._tk():
+        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat', '/api/da-hieu', '/api/mo-cua-so') and not self._tk():
             self._bo_than()
             return self._json(401, CHUA_VAO)
-        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu'):
+        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu', '/api/mo-cua-so'):
             self._bo_than()                                # đã có bản mới: phải cập nhật rồi mới dùng tiếp. Trang che màn hình bằng nút Cập nhật; đây là chốt phía sau nó
             return self._json(409, {'loi': 'Có bản Bàn Việc mới. Bấm Cập nhật để dùng tiếp.', 'cap_nhat': True})
+        if self.path not in MIEN_CHAN and _dang_chan():
+            self._bo_than()                                # công ty đã cấp Claude mà bàn chưa đăng nhập (hay đang cài lần đầu): chốt sau màn chặn
+            return self._json(423, {'loi': lo_claude.CAU['can-dang-nhap'], 'dang_nhap_claude': True})
         if self.path == '/api/gui':
             return self._gui()
         if self.path == '/api/ke-toan/gui':     # kế toán thả file sổ sách: vào Ke-toan\<ngày hôm nay>, Syncthing tự đưa về máy chủ
@@ -495,6 +576,11 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
         if not isinstance(b, dict):
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
+        if self.path == '/api/mo-cua-so':        # B34: BanViec.exe bấm đúp lần nữa nhờ tiến trình này mở (hay đưa lên) cửa sổ của nó. Chỉ mở cửa sổ, không trả gì
+            h = tim_cua_so()
+            if h:
+                dua_len(h)
+            return self._json(200, {'ok': bool(h) or bool(mo_tai_day())})
         if self.path == '/api/dang-nhap':
             ma, loi = khoa.dang_nhap(S['thu_muc'], b.get('mat_khau'))
             if not ma:
@@ -513,6 +599,18 @@ class H(http.server.BaseHTTPRequestHandler):
                 ghi('tram', 'Đặt tên và mật khẩu mới cho Bàn Việc')
                 _lo_drive_bat(self._tk())
             return self._json(200, {'loi': loi} if loi else {'ok': True})
+        if self.path == '/api/claude':           # ba lệnh cố định của Claude (lo_claude.LENH); trường khác bỏ qua
+            lc, lenh = S.get('lo_claude'), b.get('lenh')
+            if lc is None or lenh not in lo_claude.LENH:
+                return self._json(200, {'loi': 'Lệnh không đúng.'})
+            try:
+                r = lc.lenh(lenh, khoa.tinh_trang(S['thu_muc']).get('ten') or S.get('ten') or '', os.environ.get('COMPUTERNAME', '')[:40])
+            except Exception:
+                r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}
+            if lenh == 'nhan-dieu-hanh' and r.get('ok'):
+                ghi('tram', 'Đã nhắn người điều hành: bàn này chưa có tài khoản Claude')
+                day_ngay(tram.HOP_THU)
+            return self._json(200, r)
         if self.path == '/api/lo-drive':         # bản 63: các lệnh cố định của thẻ Chuẩn bị máy làm việc (lo_drive.LENH, có tao-gmail); trường khác bỏ qua
             ld, lenh = S.get('lo_drive'), b.get('lenh')
             if not ld:
@@ -804,6 +902,8 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         raise ValueError('Tên file không dùng được. Đổi tên file rồi gửi lại.')
     if dai <= 0:
         raise ValueError('File rỗng (0 byte), không có gì để gửi.')
+    if gat.MAU_TAM.match(ten):
+        raise ValueError('Tên file giống file tạm của Bàn Việc. Đổi tên file rồi gửi lại.')
     if ten.lower().endswith(LOI_TAT_GOOGLE):
         raise ValueError(LOI_GOOGLE)
     if ten.lower().endswith(LOI_TAT_WINDOWS):
@@ -813,17 +913,21 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
     phan = [x for x in (_sach(p) for p in str(duong or '').replace('\\', '/').split('/')) if x and x not in ('.', '..')][:8]
     d = os.path.join(thu_muc, con, *phan)
     os.makedirs(d, exist_ok=True)
-    tam = os.path.join(d, '.%s.%s.dang-gui' % (ten, secrets.token_hex(3)))
+    tam = gat.ten_tam(os.path.join(d, ten))
     con = dai
-    with open(tam, 'wb') as f:
-        while con > 0:
-            b = doc(min(con, 1024 * 1024))
-            if not b:
-                break
-            f.write(b)
-            con -= len(b)
+    try:
+        with open(tam, 'xb') as f:
+            while con > 0:
+                b = doc(min(con, 1024 * 1024))
+                if not b:
+                    break
+                f.write(b)
+                con -= len(b)
+    except BaseException:
+        gat.xoa_tam(tam)
+        raise
     if con:
-        os.remove(tam)
+        gat.xoa_tam(tam)
         raise ValueError('File gửi dở chừng, thử lại.')
     goc, duoi = os.path.splitext(ten)
     with _TEN_KHOA:
@@ -831,7 +935,7 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         while os.path.exists(os.path.join(d, ten)) or (cam and cam('/'.join(phan + [ten]))):
             i += 1
             ten = '%s (%d)%s' % (goc, i, duoi)
-        os.replace(tam, os.path.join(d, ten))
+        gat.thay_tam(tam, os.path.join(d, ten), khong_de=True)
     return '/'.join(phan + [ten])
 
 
@@ -898,12 +1002,61 @@ def dua_len(h):
 
 def mo_cua_so(cong=CONG):
     """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định.
-    Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa."""
+    Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa.
+    B34: tiến trình khác (bấm đúp lần nữa, tệp cài) nhờ Bàn Việc đang chạy tự mở cửa sổ của nó, vì chỉ nó giữ phiên nhớ."""
     h = tim_cua_so()
     if h:
         dua_len(h)
         return True
-    url = 'http://127.0.0.1:%d/' % cong
+    if S.get('sv'):
+        return mo_tai_day()
+    try:
+        req = urllib.request.Request('http://127.0.0.1:%d/api/mo-cua-so' % cong, data=b'{}', method='POST',
+                                     headers={'X-Tram': '1', 'Content-Type': 'application/json'})
+        if json.loads(urllib.request.urlopen(req, timeout=3).read().decode('utf-8')).get('ok'):
+            return True
+    except Exception:
+        pass
+    return _mo_url('http://127.0.0.1:%d/' % cong)
+
+
+def mo_tai_day():
+    """Tiến trình đang phục vụ mở cửa sổ của nó: kèm mã vào dùng một lần khi máy có phiên nhớ, để cửa sổ vào thẳng không hỏi mật khẩu."""
+    vao = khoa.ma_vao()
+    return _mo_url('http://127.0.0.1:%d/%s' % (S['cong'], '?vao=' + vao if vao else ''))
+
+
+BAO_KHAY = ('Bàn Việc vẫn chạy ở đây',
+            'Cửa sổ đã đóng nhưng Bàn Việc vẫn trực: file vẫn gửi về máy chủ, trợ lý vẫn nhận việc. '
+            'Bấm biểu tượng này để mở lại. Muốn tắt hẳn: bấm phải, chọn Thoát Bàn Việc.')
+
+
+def canh_cua_so(co, bao):
+    """B34: bấm X chỉ đóng cửa sổ trình duyệt, Bàn Việc vẫn chạy ở khay. Lần đầu trên máy cửa sổ đóng thì gọi bao() một lần (dòng nhắc ở khay);
+    cờ S['co_khay'] trong thư mục dữ liệu giữ qua khởi động lại. co: lượt này còn thấy cửa sổ. Hai lượt vắng liền mới tính là đã đóng
+    (tải lại trang hay đổi tiêu đề tạm vắng một lượt). Chưa từng thấy cửa sổ (chạy ngầm lúc bật máy) thì không nhắc. Trả về True khi vừa nhắc."""
+    if co:
+        S.update(co_cua_so=True, vang=0)
+        return False
+    if not S.get('co_cua_so'):
+        return False
+    S['vang'] = S.get('vang', 0) + 1
+    if S['vang'] < 2:
+        return False
+    S['co_cua_so'] = False
+    tep = S.get('co_khay') or ''
+    if S.get('da_bao_khay') or (tep and os.path.exists(tep)):
+        return False
+    S['da_bao_khay'] = True                      # ghi cờ hỏng thì vẫn chỉ nhắc một lần trong tiến trình này
+    try:
+        gat.ghi_de(tep, '1', ma_hoa='utf-8')
+    except OSError:
+        pass
+    bao()
+    return True
+
+
+def _mo_url(url):
     for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
         for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
             p = os.path.join(goc, duoi)
@@ -927,7 +1080,7 @@ def bat(thu_muc, tac_nhan, luong, chung=''):
             sv = Sv(('127.0.0.1', cong), H)
         except OSError:
             continue
-        S['cong'] = cong
+        S.update(cong=cong, sv=True)            # sv: tiến trình này phục vụ cửa sổ (mo_cua_so mở thẳng, kèm mã vào)
         threading.Thread(target=sv.serve_forever, daemon=True).start()
         return cong
     return 0

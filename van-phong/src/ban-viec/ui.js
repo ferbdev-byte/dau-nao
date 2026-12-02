@@ -59,26 +59,35 @@
   /* Lời của Bàn Việc có thể kèm đường dẫn trên máy ("… Thư mục: C:\…"): bỏ phần đó, người đọc không cần (FR-022). */
   var loiDoc = function (s) { return String(s).replace(/\s*[^.:!?]*:\s*(?:[A-Za-z]:[\\/]|\\\\|\/)\S.*$/, '').trim(); };
 
-  BV.post = function (duong, than) {
-    return fetch(duong, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than) })
+  /* Lời gọi trần: trả lời JSON của Bàn Việc, null khi không gọi được. Màn khoá, màn cập nhật tự bày lời của chúng. */
+  BV.goi = function (duong, than) {
+    return fetch(duong, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than || {}) })
       .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.loi) {
-          BV.bao(loiDoc(j.loi), true);
-          if (j.khoa) location.reload();
-          return null;
-        }
-        return Promise.resolve(BV.ui.tai()).then(function () { return j; });   // người gọi thấy trạng thái mới (vd. vào hồ sơ vừa mở)
-      }, function () {
+      .then(null, function () { return null; });
+  };
+  BV.post = function (duong, than) {
+    return BV.goi(duong, than).then(function (j) {
+      if (!j) {
         BV.bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.', true);
         return null;
-      });
+      }
+      if (j.loi) {
+        BV.bao(loiDoc(j.loi), true);
+        if (j.khoa) location.reload();
+        else if (j.cap_nhat) BV.ui.tai();      // có bản mới: hỏi lại để màn cập nhật hiện
+        return null;
+      }
+      return Promise.resolve(BV.ui.tai()).then(function () { return j; });   // người gọi thấy trạng thái mới (vd. vào hồ sơ vừa mở)
+    });
   };
 
   /* ---------- mở màn theo #man= ---------- */
   var nav = document.querySelector('aside.ben nav');
   var manDang = '';
   function mo(ten, doiTieuDiem) {
+    var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
+    ten = khoa ? 'khoa' : ten || manTrenDuong();
+    if (!khoa && ten === 'khoa') ten = 'hom-nay';
     var sec = document.querySelector('[data-man="' + ten + '"]') || document.querySelector('[data-man="hom-nay"]');
     ten = sec.dataset.man;
     [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { m.hidden = m !== sec; });
@@ -134,6 +143,7 @@
     var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
     var viec = t.viec || {}, soViec = ((viec.cho || {}).so || 0) + ((viec.lam || {}).so || 0), hom = new Date();
     BV.ui.s = s;
+    BV.ui.moc.forEach(function (f) { try { f(s); } catch (e) { /* một màn hỏng không chặn khung */ } });   // màn khoá, cập nhật, Chuẩn bị máy: mỗi màn tự so khoá vẽ của nó
     Object.keys(BV.man).forEach(function (m) {
       try { BV.man[m](s); } catch (e) { if (window.console) console.error(e); }   // một màn hỏng không làm hỏng khung
     });
@@ -216,7 +226,7 @@
     return taiMoi;
   }
   /* nhịp hỏi lại (mili giây): kho là /api/tra của Tìm trong kho, khoHet là lúc thôi chờ, tra là /api/tra khi lấy bản đã duyệt */
-  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: function (ten) { mo(ten || manDang, false); }, nhip: { kho: 2000, khoHet: 180000, tra: 2500 } };
+  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: function (ten) { mo(ten, false); }, moc: BV.moc || [], nhip: { kho: 2000, khoHet: 180000, tra: 2500 } };
 
   /* ---------- giảm chuyển động: theo hệ điều hành, đổi giữa chừng cũng theo ---------- */
   var giam = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
