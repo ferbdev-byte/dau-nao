@@ -2920,7 +2920,11 @@ class PhongBanThu(_PhongKhung, unittest.TestCase):
         tt = self.phong().kiem(None, time.time())
         self.assertEqual(tt['so'], 'nhan-lan-dau')
         self.assertEqual(sph.doc_so(KHO)[0]['nguon'], 'nhan-lan-dau')
+        lan_dau = [t for t in self.su() if 'lần đầu' in t]
+        self.assertEqual(len(lan_dau), 1, self.su())                            # FR-021: nhận qua phòng cũng để lại đúng một dòng nhật ký
+        self.assertIn('bản %d ' % sph.doc_so(KHO)[0]['phien_ban'], lan_dau[0])
         self.assertEqual(self.phong().kiem(None, time.time())['so'], 'khop')
+        self.assertEqual(len([t for t in self.su() if 'lần đầu' in t]), 1)    # lần sau đã khớp: không ghi thêm
 
     def test_doi_chieu_dang_mo_mot_lan_sau_khoi_dong(self):
         self.luot()
