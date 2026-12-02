@@ -40,6 +40,13 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Tiếp theo (máy làm được)
 
+### Làm lại giao diện Bàn Việc (B24, phiếu 05, specs 028; danh sách đủ ở `tasks.md` của thư mục spec)
+
+- [x] B24-1a: cờ trong tiến trình và khung bài (bản 69, chưa đổi gì người dùng thấy). — Ai: Claude
+- [ ] B24-1b: ngôn ngữ thiết kế, khung trang, 3D, phép đo trên `main`. — Ai: Claude
+- [ ] B24-2 đến B24-6: các nhóm màn (vào máy, việc hằng ngày, máy này và trợ lý, bàn riêng, ngoài trang). — Ai: Claude
+- [ ] B24-7: bật giao diện mới, gỡ giao diện cũ và cờ; phát hành thử 24 giờ ở bàn Cuong qua B26. — Ai: Claude, chủ duyệt
+
 ### Nâng cấu trúc dự án (17/11/2026, năm đợt, mỗi đợt một PR, không đổi hành vi)
 
 - [x] Đợt 1: công cụ triển khai và phát hành vào `cong-cu/`; phát hành Bàn Việc một lệnh; vòng lặp nền chạy qua `thienkhu/vong.py` (lỗi trùng ghi một lần mỗi giờ, log xoay vòng, vòng lỗi liên tục lên Cần để ý); vòng AI Lab thôi ghi lỗi mỗi 6 giây khi ứng dụng điều phối tắt. — Ai: Claude
