@@ -703,6 +703,8 @@ class TuDangKy(unittest.TestCase):
         self.chay(mien.TDK_XAC_NHAN * 4)
         self.assertEqual(len(self.mo), 1)
         self.assertEqual([x['muc'] for x in mc.ban.tdk_can_de_y(self.now + mien.TDK_XAC_NHAN * 4) if x['ma'] == 'tdk-lan'], ['vua'])
+        m = [x for x in mc.ban.tdk_can_de_y(self.now + 3 * 3600) if x['ma'] == 'tdk-lan'][0]
+        self.assertIn('ô C3', m['goi_y'])                                    # C6: bảng có dòng mà lâu chưa có mã: chỉ tới lý do script ghi
 
     def test_chua_co_trang_ghi(self):
         self.drive.tg = ''

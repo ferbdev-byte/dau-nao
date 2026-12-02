@@ -614,7 +614,12 @@ def tdk_can_de_y(now=None):
             m = {'muc': 'vua', 'ma': 'tdk-' + u, 'ai': '', 'do': {'do': 'tdk_khoa', 'ban': u}, 'nut': 'Gỡ và khoá',
                  'text': 'Bàn %s tự đăng ký bằng Gmail %s từ máy “%s”, đang chờ xác minh Gmail.' % (u, r.get('gmail', ''), may),
                  'goi_y': 'Bàn chỉ nhận hộp thư, chưa có thư mục Chung, chưa vào phạm vi kéo Drive. Không phải người của công ty thì bấm Gỡ và khoá.'}
-            if r.get('bam') and r.get('lan_mo', 1) >= mien.TDK_MO_LAI and now - r.get('mo', 0) >= mien.TDK_XAC_NHAN and _tdk_dong(u, r) is False:
+            co_dong = _tdk_dong(u, r) if r.get('bam') else None
+            if co_dong and now - r.get('mo', 0) >= 2 * 3600:     # C6: script không đặt mã thì ghi lý do ở C3; máy chủ chỉ tới đó
+                m['goi_y'] = ('Bảng nhân sự đã có dòng của bàn nhưng máy chưa gửi được mã xác minh. Xem ô C3 trang Cài đặt của bảng: script ghi lý do '
+                              'chưa đặt mã (Gmail chưa tạo hay chưa có quyền, người khác thấy được thư mục bàn, chia sẻ bằng đường liên kết...). '
+                              'Không phải người của công ty thì bấm Gỡ và khoá.')
+            if r.get('bam') and r.get('lan_mo', 1) >= mien.TDK_MO_LAI and now - r.get('mo', 0) >= mien.TDK_XAC_NHAN and co_dong is False:
                 m.update(muc='cao', text='Máy chủ đã mở trang ghi %d lần mà bảng nhân sự vẫn chưa có dòng của bàn %s (Gmail %s).' % (r['lan_mo'], u, r.get('gmail', '')),
                          goi_y='Trang ghi không chạy. Kiểm: trình duyệt mặc định của máy chủ đang đăng nhập tài khoản mẹ; Apps Script bản 7 đã duyệt (Cài đặt!B3) '
                                'và đang bật tự động; máy chủ không chạy nền lúc khởi động Windows. Sửa xong thì bấm Gỡ và khoá rồi Mở khoá để máy đăng ký lại.')
