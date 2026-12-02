@@ -237,6 +237,19 @@ Người điều hành:
 
 Dòng này mất khi Bàn Việc ở bàn đó lên được một bản khác, hay sau 7 ngày không kể gì thêm. Thông báo ra ngoài (Telegram, nếu đã bật) báo nó một lần khi mới hiện, không báo lại mỗi sáng khi máy bàn tắt qua đêm.
 
+### Bàn quay về bản cũ: phía Bàn Việc
+
+- **Sổ bản.** `so-ban.json` cạnh `BanViec.exe` trên máy bàn đó nhớ mã băm bản không lên (`hong`), bản không thay được tệp chính sau 40 lần (`het_luot`), lượt mồ côi (`mo_coi`: hai lần cùng mã băm thì thôi bản đó) và lần quay về gần nhất (`quay_ve`). Bàn Việc không tự thử lại bản nằm trong sổ; bản sau (số khác, mã băm khác) thì thử như thường. Đừng xoá sổ để ép thử lại bản đã hỏng.
+- **Lối ra bằng tệp cài.** Tải tệp cài mới (`app\Cai-Ban-Viec.exe` trên máy chủ) sang máy đó và bấm đúp. Tệp cài không đè bản đã cài tự lên số lớn hơn (dấu `da-len.json` cạnh nó khớp mã băm); khi đó nó chỉ mở bản đã cài. Thư mục làm việc và mật khẩu giữ nguyên.
+- **Nhân viên thấy hộp báo lỗi.** Bản mới hỏng lúc mở có thể hiện hộp báo lỗi chừng 2 phút; người canh dừng bản đó, hộp tự mất, bản cũ chạy lại. Không cần bấm gì.
+- **Trợ lý không vào ca được ở bản mới** (ví dụ `tram.json` không hợp với bản mới) không làm bản mới quay về: bản mới của một lượt thay chỉ tự lo Claude và cho trợ lý vào ca sau dấu "đã lên", nên vào ca hỏng thì như một lần mở thường, trang có thanh nhắc, gửi, lấy giấy tờ và Drive vẫn chạy.
+- **Trình diệt virus chặn `BanViec.truoc.exe`.** Người canh không báo sống trong 60 giây thì bản cũ bỏ lượt, chạy tiếp, ghi số giây đã chờ vào `tram.log` (dòng `cap-nhat: người canh không báo sống sau … giây`); trang của bàn nói "Chưa cập nhật được…" và nửa giờ sau mời lại. Hai lần cùng bản thì thôi bản đó trên máy đó. Người điều hành xem cảnh báo của trình diệt virus trên máy đó.
+- **Ngoại lệ: đặt lại bản trước không được.** Người canh thử đặt lại bản trước tới 10 phút (tệp bị giữ, ổ đầy); vẫn không được thì `tram.log` ghi "đặt lại bản trước không được", tệp lượt `luot-thay.json` giữ nguyên để lần mở sau (hay lối tự chạy lúc bật máy) xử tiếp. Bàn Việc không lên thì bấm đúp tệp cài như trên.
+
+## Bàn Việc mất sau cập nhật trên máy cài tay
+
+Máy không có lối tự chạy lúc bật máy (Bàn Việc cài tay, hay người dùng đã tắt tự chạy) mà tắt máy giữa lượt thay bản: lúc mở lại không có gì gọi người canh, nên có thể không Bàn Việc nào chạy. Người dùng hay người điều hành bấm đúp lại tệp cài `Cai-Ban-Viec.exe`: Bàn Việc thấy tệp lượt còn đó và xử tiếp lượt dở. Tệp cài không đè bản đã cài có số lớn hơn; thư mục làm việc và mật khẩu giữ nguyên.
+
 ## Máy host hỏng hay mất
 
 Làm theo `docs/PHUC-HOI-HOST.md`: mã từ GitHub, dữ liệu từ bản sao lưu (cần tài khoản Google sao lưu, `google-oauth.json` và khoá sao lưu đã cất), bí mật từ trình quản lý mật khẩu. Đừng chép bản sao lưu đè lên `Chung` hay thư mục của bàn còn máy rồi mới mở Syncthing: để trống, máy nhân viên tự đưa về (bước 5-6).
