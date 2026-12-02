@@ -20,6 +20,7 @@
   const drive=fid=>'<a class="dh-lk" href="https://drive.google.com/open?id='+encodeURIComponent(fid)+'" target="_blank" rel="noopener noreferrer">Mở trên Drive</a>';
   const lk=fid=>fid?'<span class="dh-lks">'+drive(fid)+nut('Lịch sử phiên bản','ls',fid)+'</span>':'';
   const xong=dau=>dau!==dong||!w;
+  const cuon=(c,khoi)=>$w(c).scrollIntoView({behavior:HM.botCD.matches?'auto':'smooth',block:khoi});
   async function nap(){
     if(dang)return;dang=true;const d=dong;$w('[data-dh-moi]').disabled=true;const t=$w('.dh-tt');t.classList.remove('loi');t.textContent='Đang lấy báo cáo từ máy chủ…';
     const j=await post({viec:'dieu_hanh'});if(xong(d))return;dang=false;$w('[data-dh-moi]').disabled=false;
@@ -87,7 +88,7 @@
       :chip('Không đạt bước kiểm của máy sau '+(nx.lan||0)+' lần: máy không đưa chữ nào của Claude ra. Báo cáo máy lập bên dưới vẫn đúng.','xau'))
       +tt('Viết lúc '+nx.luc+(nx.luu?'; đã lưu cho đúng dữ liệu này, bấm lại không gọi Claude lần nữa.':'.'));
   }
-  async function nhanXet(){const b=$w('[data-dh-ai]');if(b.disabled)return;b.disabled=true;veNx({dang:true});$w('.dh-nx').scrollIntoView({behavior:'smooth',block:'nearest'});
+  async function nhanXet(){const b=$w('[data-dh-ai]');if(b.disabled)return;b.disabled=true;veNx({dang:true});cuon('.dh-nx','nearest');
     const d=dong,j=await post({viec:'nhan_xet_dh'});if(xong(d))return;b.disabled=false;veNx(j)}
   /* ---- phân tích hỗ trợ quyết định ---- */
   const qdDs=(ten,ds,l)=>'<div class="dh-qd-muc">'+chip(ten,l)+'<ul>'+((ds||[]).length?ds.map(c=>'<li>'+E(c)+'</li>').join(''):'<li class="hm-rong">Không có</li>')+'</ul></div>';
@@ -115,11 +116,11 @@
     r+='<p class="dh-nut">'+(j.trang!=='khong_con'?nut('Phân tích lại (gọi Claude)','qd-lai',j.khoa,' title="Tính vào trần lần gọi mỗi ngày"'):'')+'</p>'+tt((j.du_lieu||'')+' '+qdTran());
     o.innerHTML=r;
   }
-  async function qd(b,cuon){
-    if(qdDang)return;qdDang=true;const d=dong;qdVe({dang:true});if(cuon)$w('.dh-qd').scrollIntoView({behavior:'smooth',block:'start'});
+  async function qd(b,len){
+    if(qdDang)return;qdDang=true;const d=dong;qdVe({dang:true});if(len)cuon('.dh-qd','start');
     const j=await post(b);if(xong(d))return;qdDang=false;
     if(!j.error&&j.id&&R){R.qd=R.qd||{};R.qd[j.khoa]={id:j.id,luc:j.luc,xac_minh:j.xac_minh};if(!j.luu&&R.qd_tran)R.qd_tran.goi+=(j.lan||0);if(!R.trong)veVd();napQdDs()}
-    qdVe(j);if(cuon)$w('.dh-qd').scrollIntoView({behavior:'smooth',block:'start'});
+    qdVe(j);if(len)cuon('.dh-qd','start');
   }
   async function napQdDs(){
     const d=dong,j=await post({viec:'qd_ds'});if(xong(d))return;const o=$w('.dh-qd-ds');

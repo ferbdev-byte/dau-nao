@@ -14,13 +14,14 @@
       +HM.ui.so('Tổng số tệp',(kho.files||0).toLocaleString('vi-VN'),(kho.today?kho.today+' tệp thêm hay sửa hôm nay, ':'')+'đồng bộ '+on.length+'/'+NV.length+' máy','tep','tq-tep')
       +HM.ui.so('Trợ lý đang bật',bat+' / '+tl.length,new Set(dl.map(t=>t.staff+'/'+(t.agent||''))).size+' đang chạy tác vụ','claude')
       +HM.ui.so('Việc đang mở',String(dl.length+cho),dl.length+' đang làm, '+cho+' chờ nhận','viec','tq-viec'));
-    const may=s.started&&s.now?'Chạy liên tục '+HM.dai(s.now-s.started):'',
-      chip=(s.toa||[]).map(p=>HM.ui.chip({ten:p.ten,phu:p.text,tt:TT[p.st]||'off',mau:p.mau,khoa:'tq-'+p.ma}))
+    const may=!api.mat()&&s.started&&s.now?'Chạy liên tục '+HM.dai(s.now-s.started):'',
+      chip=(s.toa||[]).map(p=>HM.ui.chip({ten:p.ten,phu:p.text,tt:TT[p.st]||'off',mau:p.mau,khoa:'tq-'+p.ma,du:{'tq-mo':'phong-ban','tq-tham':p.ma}}))
         .concat(HM.ui.chip({ten:'Máy chủ',phu:may||'Đang chạy',tt:api.mat()?'loi':'ready',icon:'may',khoa:'tq-may'}),
           HM.ui.chip({ten:'Claude',phu:s.brain&&s.brain.cli?(s.brain.busy?'Đang làm việc':'Sẵn sàng'):'Chưa thấy Claude trên máy chủ',tt:s.brain&&s.brain.cli?'ready':'wait',icon:'claude',khoa:'tq-claude'}));
     HM.dat(w.querySelector('.tq-tt'),chip.join(''));
+    const tr=w.querySelector('.tq-truc'),mat=api.mat();tr.textContent=mat?'Mất kết nối':'Trực tiếp';tr.classList.toggle('mat',mat);
     HM.dat(w.querySelector('.tq-ag'),HM.ui.nhatKy(dl.map(t=>({t:t.updated||s.now,ai:t.staff+(t.agent?' · '+t.agent:''),viec:t.title,tt:'dang',ttChu:'Đang làm'})),'Chưa có tác vụ nào đang chạy.'));
-    HM.dat(w.querySelector('.tq-dong'),HM.ui.so('Chờ nhận',String(cho))+HM.ui.so('Đang làm',String(dl.length))+HM.ui.so('Đã xong',String(xong.length)));
+    HM.dat(w.querySelector('.tq-dong'),HM.ui.so('Chờ nhận',String(cho))+HM.ui.so('Đang làm',String(dl.length))+HM.ui.so('Đã xong',(xong.length>=15?'≥ ':'')+xong.length,xong.length>=15?'máy chủ chỉ gửi 15 việc xong gần nhất':''));
     HM.dat(w.querySelector('.tq-song'),HM.ui.nhatKy(api.suKien().slice(-12).reverse().map(e=>({t:e.t,ai:AI_SK(e),viec:e.text,tt:''})),'Chưa có việc gì từ lúc mở trang.'));
   }
   HM.dangKy({ten:'tong-quan',nhan:'Tổng quan',nhom:'Điều hành',tu:'suc khoe trang thai he thong so lieu dong viec agent',
@@ -31,7 +32,7 @@
         +k('Dòng việc','tq-dong',HM.ui.nut('Giao việc',{du:{'tq-mo':'giao-viec'}})+HM.ui.nut('Cần để ý',{du:{'tq-mo':'can-de-y'}}))
         +k('Đang diễn ra','tq-song','<em class="tq-truc">Trực tiếp</em>');
       noi.append(w);
-      w.addEventListener('click',e=>{const b=e.target.closest('[data-tq-mo]');if(b)dh.mo(b.dataset.tqMo)});
+      w.addEventListener('click',e=>{const b=e.target.closest('[data-tq-mo]');if(b)dh.mo(b.dataset.tqMo,b.dataset.tqTham||'')});
       bo=api.nghe(ve)},
     unmount(){if(bo)bo();bo=null;w=null;api=null}
   });

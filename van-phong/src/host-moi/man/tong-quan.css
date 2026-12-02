@@ -12,3 +12,4 @@
 @keyframes tq-nhip{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.m-tong-quan .tq-truc::before{animation:none}}
 @media (max-width:760px){.m-tong-quan{grid-template-columns:minmax(0,1fr)}}
+.m-tong-quan .tq-truc.mat{color:var(--dna-loi)}.m-tong-quan .tq-truc.mat::before{background:var(--dna-loi);animation:none}

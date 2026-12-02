@@ -31,8 +31,10 @@
         const p=((api.trang()||{}).phong||[]).find(x=>x.ma===b.dataset.ktMa),l=p&&(p.lenh||[]).find(x=>x.ma===b.dataset.ktLenh);if(!l)return;
         if(l.hoi){mo=mo===p.ma+'/'+l.ma?'':p.ma+'/'+l.ma;veHoi(p,mo?l:null);return}
         b.disabled=true;gui(p.ma,l.ma).then(()=>{b.disabled=false})});
-      w.addEventListener('submit',e=>{const f=e.target.closest('.kt-hoi');if(!f)return;e.preventDefault();
-        const v=f.querySelector('#kt-gt').value.trim();if(!v)return;gui(f.dataset.ktMa,f.dataset.ktLenh,v).then(j=>{if(w&&j&&!j.error){mo='';veHoi()}})});
+      w.addEventListener('submit',e=>{const f=e.target.closest('.kt-hoi');if(!f)return;e.preventDefault();const n=f.querySelector('[type=submit]');if(n.disabled)return;
+        const v=f.querySelector('#kt-gt').value.trim();if(!v)return;n.disabled=true;     /* một lần bấm một lệnh: Enter hai lần không ghi hai lần kiểm két */
+        gui(f.dataset.ktMa,f.dataset.ktLenh,v).then(j=>{n.disabled=false;if(w&&j&&!j.error){mo='';veHoi()}})});
+      w.addEventListener('keydown',e=>{if(e.key==='Escape'&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();e.target.blur()}});   /* Esc trong ô nhập chỉ rời ô, không đóng màn mất chữ đang gõ */
       bo=api.nghe(ve)},
     unmount(){if(bo)bo();bo=null;w=null;api=null}
   });

@@ -37,6 +37,7 @@ var n=function(s){return document.querySelectorAll(s).length},q=function(s){retu
      the_b:n('.m-bao-cao .dh-vd .dh-chu b'),an:q('.m-bao-cao .dh-than').hidden};q('[data-dh-loc="moi"]').click();kq.bc.moi=n('.m-bao-cao .dh-vd:not(.dh-qd-ds)>li');mo('#/man/an-giang')},
    function(){},
    function(){var d=q('.m-an-giang .ag-c[data-ag-loc="tat"] b');kq.ag={duong:n('.m-an-giang .ag-bd path'),ds:n('.m-an-giang .ag-ds li'),tat:d?+d.textContent:-1};
+     var sv=q('.m-an-giang .ag-bd svg'),v0=sv.getAttribute('viewBox');sv.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:300,clientY:300,bubbles:true,cancelable:true}));kq.ag.lan=sv.getAttribute('viewBox')!==v0;
      var c=q('.m-an-giang [data-ag-loc="chot"]');c.click();kq.ag.chot=+c.querySelector('b').textContent;kq.ag.ds_chot=n('.m-an-giang .ag-ds li:not(.hm-rong)');
      q('.m-an-giang [data-ag-loc="tat"]').click();var h=q('.m-an-giang .ag-ds .ag-h');h.click();kq.ag.the=n('.m-an-giang .ag-the');kq.ag.ten=q('.m-an-giang .ag-the h3').textContent===h.querySelector('.ten').textContent;
      mo('#/man/ke-toan')},
@@ -78,6 +79,7 @@ class BonManNhomB(unittest.TestCase):
         self.assertEqual(kq['goi'][:2], ['dieu_hanh', 'qd_ds'], kq)                 # chỉ đọc khi mở màn; không gọi Claude
         ag = kq['ag']
         self.assertGreaterEqual(ag['duong'], 100, kq)                               # bản đồ đủ các xã có đường viền
+        self.assertTrue(ag['lan'], kq)                                              # lăn chuột trên bản đồ thì phóng (gắn đúng svg bản đồ, không phải biểu tượng nút)
         self.assertEqual((ag['ds'], ag['tat']), (105, 105), kq)
         self.assertEqual(ag['ds_chot'], ag['chot'], kq)                             # danh sách lọc "Đã chốt" khớp số trên nút
         self.assertTrue(ag['the'] == 1 and ag['ten'], kq)                           # bấm một xã: mở thẻ đúng xã đó
