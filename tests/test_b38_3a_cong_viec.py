@@ -167,7 +167,7 @@ class CongViecHostMoi(unittest.TestCase):
             self.assertIn(x, self.kq['pal'])
 
 
-class CongViecMa(unittest.TestCase):
+class CongViecHostMoiMa(unittest.TestCase):
     """Không cần trình duyệt: bốn màn chỉ gọi máy chủ qua HM.api, không dựng HTML từ chuỗi, có trong trang dựng sẵn; api.goi chỉ mở hai cổng."""
 
     def test_chi_qua_api(self):
