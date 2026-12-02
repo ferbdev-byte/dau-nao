@@ -503,6 +503,58 @@ def chu_bang_ke(spec):
     return ra
 
 
+BO_SUNG = '## Bổ sung review B24-1a v1'
+
+
+def phu_luc_a(bk):
+    """Phụ lục A của bảng kê (`| Dòng | Thuộc ID | Chữ nguyên văn |`): [(tập ID, mảnh của chữ)]. Người kê đã gắn ID cho từng câu."""
+    ra, trong = [], False
+    for d in bk.splitlines():
+        if d.startswith('#'):
+            trong = d.startswith('### Phụ lục A')
+            continue
+        c = [x.strip() for x in d.strip().strip('|').split('|')]
+        if trong and len(c) >= 3 and re.match(r'^\d+$', c[0]):
+            ids = set(re.findall(r'(?:W|H)-\d{3}|YT\d-\d{2}', c[1]))
+            if ids:
+                ra.append((ids, manh(['|'.join(c[2:]).replace('\\|', '|')])))
+    return ra
+
+
+def id_phu_luc_a(pla, m):
+    """Tập ID mà Phụ lục A ghi cho một mảnh (mảnh nằm trong một mảnh của chữ phụ lục), hay tập rỗng khi phụ lục không có nó."""
+    ra = set()
+    for ids, ms in pla:
+        if any(m in x for x in ms):
+            ra |= ids
+    return ra
+
+
+def bo_sung(bk):
+    """Các dòng của mục bổ sung: [(ID đã gắn, tệp:dòng, mảnh)] (mỗi dòng gạch đầu dòng một mảnh trong ngoặc kép)."""
+    ra, trong = [], False
+    for d in bk.splitlines():
+        if d.startswith('## '):
+            trong = d.startswith(BO_SUNG)
+            continue
+        g = re.match(r'^- ((?:W|H)-\d{3}|YT\d-\d{2}) \(`([^`]+)`[^)]*\): (.*)$', d) if trong else None
+        if g:
+            ra += [(g.group(1), g.group(2), chuan(x or y)) for x, y in re.findall(r'“([^”]+)”|"([^"]+)"', g.group(3))]
+    return ra
+
+
+def kiem_id(bk):
+    """Mảnh của mục bổ sung có trong Phụ lục A mà ID gắn khác ID phụ lục ghi: (số mảnh có trong phụ lục, [(ID gắn, tệp:dòng, mảnh, ID phụ lục)])."""
+    pla, co, lech = phu_luc_a(bk), 0, []
+    for i, cho, m in bo_sung(bk):
+        a = id_phu_luc_a(pla, m)
+        if a:
+            co += 1
+            if i not in a:
+                lech.append((i, cho, m, ', '.join(sorted(a))))
+    return co, lech
+
+
 def diem_tot(spec):
     """Mọi ID FR-004 kể (dải 'H-001 đến H-007' trải ra), cùng mã KD-640 (không nhận bản số nhỏ hơn, tram/khoi_dong.py:640-658; analyze-3 E33)."""
     with open(os.path.join(spec, 'spec.md'), encoding='utf-8') as f:
@@ -644,6 +696,13 @@ def main(argv):
             print('  %4d  %s' % (n, ly_do))
         print('Chuỗi lọt: %d' % len(lot))
         return 1 if lot else 0
+    if '--kiem-id' in argv:              # mảnh của mục bổ sung có trong Phụ lục A phải mang đúng ID phụ lục ghi (review delta B24-1a)
+        with open(os.path.join(thu_muc_spec(argv), 'bang-ke-chuc-nang.md'), encoding='utf-8') as f:
+            co, lech = kiem_id(f.read())
+        for x in lech:
+            print('%s\t%s\t%s\tPhụ lục A: %s' % x)
+        print('Mảnh có trong Phụ lục A: %d, gắn lệch ID: %d (%.1f%%)' % (co, len(lech), 100.0 * len(lech) / co if co else 0))
+        return 1 if lech else 0
     if '--kiem-diff' in argv:
         ra, tru = kiem_diff()
         for b in tru:
