@@ -30,7 +30,7 @@ def mo_gia(b):
     return bytes(x ^ 0x5A for x in b[4:])
 
 
-class CoBan(unittest.TestCase):
+class CoBanB34(unittest.TestCase):
     """Một bàn có tài khoản máy chủ cấp và mật khẩu riêng đã đặt; thư mục dữ liệu Bàn Việc tạm; DPAPI giả."""
 
     def setUp(self):
@@ -93,7 +93,7 @@ class CoBan(unittest.TestCase):
         khoa.VAO.clear()
 
 
-class PhienNhoB34(CoBan):
+class PhienNhoB34(CoBanB34):
     """Mục 3: nhớ đăng nhập trên máy. Mã do Bàn Việc cấp, sổ chỉ giữ bản băm, mã thô bọc DPAPI; hết khi đăng xuất, 30 ngày, máy chủ thu hồi."""
 
     def test_dang_nhap_tron_thi_nho_va_khoi_dong_lai_van_vao_thang(self):
@@ -257,3 +257,108 @@ class PhienNhoB34(CoBan):
         self.assertNotIn(b, boc)
         self.assertEqual(khoa._dpapi(boc, True), b)
         self.assertRaises(OSError, khoa._dpapi, boc[:-8] + b'\x00' * 8, True)
+
+
+class MayChuB34(CoBanB34):
+    """Máy chủ giao diện Bàn Việc thật (giao_dien.Sv) trên cổng tạm, cửa sổ và trình duyệt giả: không bao giờ mở cửa sổ thật trên máy chạy bài."""
+
+    def setUp(self):
+        super().setUp()
+        cu = (dict(giao_dien.S), giao_dien.tim_cua_so, giao_dien.dua_len, giao_dien._mo_url)
+        self.mo, self.len = [], []
+        giao_dien.tim_cua_so = lambda: None
+        giao_dien.dua_len = lambda h: self.len.append(h) or True
+        giao_dien._mo_url = lambda u: self.mo.append(u) or True
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.cong = sv.server_address[1]
+        giao_dien.S.update(thu_muc=self.nha, chung='', tac_nhan=[], luong=[], ten='An', ban_moi=False, cong=self.cong, sv=True)
+
+        def tra():
+            sv.shutdown()
+            sv.server_close()
+            giao_dien.S.clear()
+            giao_dien.S.update(cu[0])
+            giao_dien.tim_cua_so, giao_dien.dua_len, giao_dien._mo_url = cu[1], cu[2], cu[3]
+        self.addCleanup(tra)
+
+    def goi(self, phuong, duong, than=None, dau=None):
+        """(mã, header, thân) của một yêu cầu, không tự đi theo chuyển hướng."""
+        c = http.client.HTTPConnection('127.0.0.1', self.cong, timeout=10)
+        h = dict(dau or {})
+        if than is not None:
+            h.setdefault('X-Tram', '1')
+            h['Content-Type'] = 'application/json'
+        c.request(phuong, duong, body=None if than is None else json.dumps(than).encode('utf-8'), headers=h)
+        r = c.getresponse()
+        b = r.read()
+        c.close()
+        return r.status, r.headers, b
+
+    def trang_thai(self, cookie=''):
+        return json.loads(self.goi('GET', '/api/state', dau={'Cookie': cookie} if cookie else None)[2].decode('utf-8'))['tram']
+
+
+class MoLaiB34(MayChuB34):
+    """Mục 2: mở lại khi Bàn Việc đang chạy thì không hỏi mật khẩu. Phiên nhớ chỉ trao cho cửa sổ do chính Bàn Việc mở, qua mã vào dùng một lần."""
+
+    def test_cua_so_do_ban_viec_mo_vao_thang_khong_hoi_mat_khau(self):
+        ma = self.vao()
+        self.assertTrue(giao_dien.mo_cua_so(self.cong))                                       # bấm biểu tượng khay sau khi đã bấm X
+        self.assertEqual(len(self.mo), 1)
+        u = urllib.parse.urlsplit(self.mo[0])
+        self.assertEqual((u.hostname, u.port, u.path), ('127.0.0.1', self.cong, '/'))
+        vao = urllib.parse.parse_qs(u.query)['vao'][0]
+        self.assertNotEqual(vao, ma)                                                         # địa chỉ không mang mã phiên
+        ma_tra, h, _b = self.goi('GET', '/?vao=' + urllib.parse.quote(vao))
+        self.assertEqual((ma_tra, h['Location']), (303, '/'))
+        ck = h['Set-Cookie']
+        self.assertEqual(ck, 'banviec=%s; Path=/; HttpOnly; SameSite=Strict' % ma)
+        t = self.trang_thai('banviec=' + ma)
+        self.assertFalse(t['khoa']['can'])                                                   # vào thẳng
+        ma_tra, h, _b = self.goi('GET', '/?vao=' + urllib.parse.quote(vao))                  # mã vào chỉ dùng một lần
+        self.assertEqual(ma_tra, 200)
+        self.assertIsNone(h['Set-Cookie'])
+
+    def test_ma_vao_sai_het_han_hay_khong_co_phien_nho_thi_phai_dang_nhap(self):
+        self.vao()
+        cu = khoa.ma_vao(now=time.time() - 61)                                               # sinh từ 61 giây trước: hết hạn
+        for vao in (cu, 'ma-vao-bia-ra-khong-co-that', 'ă' * 30, ''):
+            ma_tra, h, _b = self.goi('GET', '/?vao=' + urllib.parse.quote(vao))
+            self.assertEqual((ma_tra, h['Set-Cookie']), (200, None), vao)
+        self.assertTrue(self.trang_thai()['khoa']['can'])                                    # không cookie: màn đăng nhập
+        khoa.dang_xuat(next(iter(khoa.PHIEN)))
+        self.assertEqual(khoa.ma_vao(), '')
+        giao_dien.mo_cua_so(self.cong)
+        self.assertEqual(self.mo[-1], 'http://127.0.0.1:%d/' % self.cong)                    # đã đăng xuất: cửa sổ mở ra màn đăng nhập
+
+    def test_cua_so_dang_mo_thi_chi_dua_len(self):
+        self.vao()
+        giao_dien.tim_cua_so = lambda: 4242
+        self.assertTrue(giao_dien.mo_cua_so(self.cong))
+        self.assertEqual((self.len, self.mo), ([4242], []))                                 # không mở cửa sổ thứ hai, không hỏi mật khẩu
+
+    def test_tien_trinh_thu_hai_nho_tien_trinh_dang_chay_mo_cua_so(self):
+        """Bấm đúp BanViec.exe lần nữa (B28): tiến trình mới không giữ phiên nhớ, nó nhờ tiến trình đang chạy tự mở cửa sổ của mình."""
+        self.vao()
+        giao_dien.S['sv'] = False                                                            # giả làm tiến trình thứ hai (cùng mô-đun trong bài)
+        self.assertTrue(giao_dien.mo_cua_so(self.cong))
+        self.assertEqual(len(self.mo), 1)
+        self.assertIn('?vao=', self.mo[0])                                                   # cửa sổ do tiến trình đang chạy mở, kèm mã vào
+        self.assertEqual(self.goi('POST', '/api/mo-cua-so', {}, {'X-Tram': ''})[0], 403)     # thiếu đầu X-Tram (trang web lạ): từ chối
+
+    def test_tien_trinh_thu_hai_khong_goi_duoc_thi_mo_dia_chi_thuong(self):
+        giao_dien.S['sv'] = False
+        giao_dien.mo_cua_so(1)                                                                # cổng không ai nghe
+        self.assertEqual(self.mo, ['http://127.0.0.1:1/'])
+
+    def test_ma_phien_khong_ra_ngoai(self):
+        ma = self.vao()
+        giao_dien.mo_cua_so(self.cong)
+        vao = urllib.parse.parse_qs(urllib.parse.urlsplit(self.mo[0]).query)['vao'][0]
+        _m, _h, b = self.goi('GET', '/?vao=' + vao)
+        self.assertNotIn(ma.encode(), b)
+        for duong in ('/api/state', '/api/ping', '/'):
+            self.assertNotIn(ma.encode(), self.goi('GET', duong, dau={'Cookie': 'banviec=' + ma})[2], duong)
+        self.assertNotIn(ma, json.dumps(list(giao_dien.NHAT), ensure_ascii=False))
+        self.assertNotIn(ma, json.dumps(self.goi('POST', '/api/mo-cua-so', {})[2].decode('utf-8')))

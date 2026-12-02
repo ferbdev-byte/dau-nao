@@ -365,6 +365,17 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost'):     # trang lạ đổi tên miền của nó sang 127.0.0.1 (DNS rebinding) không đọc được gì
             return self._json(403, {'loi': 'Không được phép.'})
         duong = self.path.split('?', 1)[0]
+        if duong == '/' and '?' in self.path:     # B34: cửa sổ do chính Bàn Việc mở mang mã vào dùng một lần: đổi lấy phiên nhớ rồi về /
+            vao = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('vao', [''])[0][:100]
+            ma = khoa.doi_ma_vao(S['thu_muc'], vao) if vao else ''
+            if ma:
+                self.send_response(303)
+                self.send_header('Location', '/')
+                self.send_header('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, ma))
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return None
         if duong in TEP:
             ten, kieu = TEP[duong]
             if duong in ('/', '/index.html', '/moi'):          # bản 60: bàn được máy chủ bật giao diện mới thì trang chính là trang mới; bàn khác không mở được nó
@@ -452,10 +463,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost') or not (self.headers.get('X-Tram') == '1' or self.headers.get('X-DauNao') == '1'):
             self._bo_than()
             return self._json(403, {'loi': 'Không được phép.'})
-        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat', '/api/da-hieu') and not self._tk():
+        if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat', '/api/da-hieu', '/api/mo-cua-so') and not self._tk():
             self._bo_than()
             return self._json(401, CHUA_VAO)
-        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu'):
+        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu', '/api/mo-cua-so'):
             self._bo_than()                                # đã có bản mới: phải cập nhật rồi mới dùng tiếp. Trang che màn hình bằng nút Cập nhật; đây là chốt phía sau nó
             return self._json(409, {'loi': 'Có bản Bàn Việc mới. Bấm Cập nhật để dùng tiếp.', 'cap_nhat': True})
         if self.path == '/api/gui':
@@ -471,6 +482,11 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
         if not isinstance(b, dict):
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
+        if self.path == '/api/mo-cua-so':        # B34: BanViec.exe bấm đúp lần nữa nhờ tiến trình này mở (hay đưa lên) cửa sổ của nó. Chỉ mở cửa sổ, không trả gì
+            h = tim_cua_so()
+            if h:
+                dua_len(h)
+            return self._json(200, {'ok': bool(h) or bool(mo_tai_day())})
         if self.path == '/api/dang-nhap':
             ma, loi = khoa.dang_nhap(S['thu_muc'], b.get('mat_khau'))
             if not ma:
@@ -874,12 +890,31 @@ def dua_len(h):
 
 def mo_cua_so(cong=CONG):
     """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định.
-    Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa."""
+    Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa.
+    B34: tiến trình khác (bấm đúp lần nữa, tệp cài) nhờ Bàn Việc đang chạy tự mở cửa sổ của nó, vì chỉ nó giữ phiên nhớ."""
     h = tim_cua_so()
     if h:
         dua_len(h)
         return True
-    url = 'http://127.0.0.1:%d/' % cong
+    if S.get('sv'):
+        return mo_tai_day()
+    try:
+        req = urllib.request.Request('http://127.0.0.1:%d/api/mo-cua-so' % cong, data=b'{}', method='POST',
+                                     headers={'X-Tram': '1', 'Content-Type': 'application/json'})
+        if json.loads(urllib.request.urlopen(req, timeout=3).read().decode('utf-8')).get('ok'):
+            return True
+    except Exception:
+        pass
+    return _mo_url('http://127.0.0.1:%d/' % cong)
+
+
+def mo_tai_day():
+    """Tiến trình đang phục vụ mở cửa sổ của nó: kèm mã vào dùng một lần khi máy có phiên nhớ, để cửa sổ vào thẳng không hỏi mật khẩu."""
+    vao = khoa.ma_vao()
+    return _mo_url('http://127.0.0.1:%d/%s' % (S['cong'], '?vao=' + vao if vao else ''))
+
+
+def _mo_url(url):
     for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
         for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
             p = os.path.join(goc, duoi)
@@ -903,7 +938,7 @@ def bat(thu_muc, tac_nhan, luong, chung=''):
             sv = Sv(('127.0.0.1', cong), H)
         except OSError:
             continue
-        S['cong'] = cong
+        S.update(cong=cong, sv=True)            # sv: tiến trình này phục vụ cửa sổ (mo_cua_so mở thẳng, kèm mã vào)
         threading.Thread(target=sv.serve_forever, daemon=True).start()
         return cong
     return 0
