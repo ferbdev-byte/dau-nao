@@ -120,11 +120,44 @@ class SyncthingKemHoSo(unittest.TestCase):
         return sk
 
     def may(self, sk):
-        desk = self.desk
+        desk, tep_khoa = self.desk, os.path.join(self.T, 'khoa-thu', 'mot-tien-trinh.khoa')
 
         class MayGia(sk.May):
             def __init__(s):
                 s.may_chu, s.dang, s.da_cai, s.cong, s.goi, s.loi, s.tat, s.hoi_cong = False, [], [], False, [], [], [], []
+                s.khoa, s.ban, s.ben_kia, s.su, s.gio = None, None, False, [], 0.0     # B28: None = khoá thật (ở chỗ riêng của bài, ngoài GOC_CAI)
+
+            def lay_khoa(s):
+                import mot_tien_trinh
+                if s.khoa is not None:
+                    return s.khoa
+                return mot_tien_trinh.lay(tep_khoa)
+
+            def ban_viec_tra_loi(s):
+                return s.ban
+
+            def dua_len_ben_kia(s):
+                if s.ben_kia:
+                    s.su.append('dua-len-ben-kia')
+                return s.ben_kia
+
+            def mo_cua_so(s, cong):
+                s.su.append(('mo-cua-so', cong))
+
+            def cua_so_cho(s, chu):
+                s.su.append('mo-cho')
+
+                class Cho:
+                    def doi(c, chu):
+                        pass
+
+                    def dong(c):
+                        if s.su[-1:] != ['dong-cho']:
+                            s.su.append('dong-cho')
+                return Cho()
+
+            def dong_ho(s):
+                return s.gio
 
             def la_may_chu(s):
                 return s.may_chu
@@ -164,7 +197,7 @@ class SyncthingKemHoSo(unittest.TestCase):
                 return True
 
             def ngu(s, giay):
-                pass
+                s.gio += giay
         return MayGia()
 
     def goi(self, sua=None, ban_viec=b'ban-viec-gia', st=b'syncthing-gia'):
@@ -947,3 +980,82 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         _cau_hinh(tep, s.server_address[1])
         self.assertTrue(may.ping(0.3))
         self.assertEqual(s.hit, ['/rest/system/ping'])
+
+
+# ---------------------------------------------------------------- B28 (specs/029): bấm đúp là lên
+class BamDupLaLen(SyncthingKemSuaV1):
+    """Khoá một tiến trình ở tệp cài và Bàn Việc; cửa sổ chờ đóng trước mọi hộp báo (FR-001..FR-005)."""
+
+    def bat_ban_viec(self, may):
+        return [g for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']
+
+    def test_tep_cai_khoa_ban_dua_cua_so_ben_kia_len_khong_ghi_gi(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ben_kia = False, True                                              # tệp cài khác đang cài
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertFalse(os.path.exists(sk.GOC_CAI))                                     # không chép, không sinh cấu hình
+        self.assertEqual((may.loi, may.goi), ([], []))                                  # không hộp lỗi
+        self.assertIn('dua-len-ben-kia', may.su)
+
+    def test_tep_cai_ban_viec_cung_ban_dang_chay_chi_mo_cua_so(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8767, 67)                                            # hàng gói giả ghi phien_ban 67
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertFalse(os.path.exists(sk.GOC_CAI))
+        self.assertEqual((may.loi, may.goi), ([], []))
+        self.assertIn(('mo-cua-so', 8767), may.su)
+
+    def test_tep_cai_ban_viec_cu_hon_dang_chay_thi_thay_ban_nhu_truoc(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8767, 60)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(len(self.bat_ban_viec(may)), 1)                                 # đi đường thay bản có sẵn (tiep_quan)
+
+    def test_tep_cai_giu_khoa_luc_chep_nha_truoc_khi_mo_ban_viec(self):
+        import mot_tien_trinh
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        luc = {}
+        cho_that, ngam_that = may.chay_cho, may.chay_ngam
+
+        def cho(argv, env, het_gio):
+            luc['sinh'] = bool(mot_tien_trinh._GIU)
+            return cho_that(argv, env, het_gio)
+
+        def ngam(argv, cwd, env, co, im=False):
+            if os.path.basename(argv[0]) == 'BanViec.exe':
+                luc['mo'] = (bool(mot_tien_trinh._GIU), may.su[-1:])
+            return ngam_that(argv, cwd, env, co, im)
+        may.chay_cho, may.chay_ngam = cho, ngam
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(luc, {'sinh': True, 'mo': (False, ['dong-cho'])})                # Bàn Việc vừa mở lấy được khoá ngay
+        self.assertEqual(mot_tien_trinh._GIU, {})
+
+    def test_hop_bao_hien_sau_khi_cua_so_cho_dong(self):
+        sk, cm = self.cmt()
+        _viet(sk.GOC_CAI, b'mot tep chan cho thu muc')                                  # không ghi được: LOI_GHI
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertEqual(may.su, ['mo-cho', 'dong-cho'])
+        self.assertEqual(len(may.loi), 1)
+
+    def test_ban_viec_khoa_ban_mo_cua_so_ben_kia_khong_bat_gi(self):
+        import contextlib
+        kd, goi = self.kd, []
+        sk = kd.syncthing_kem
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8766, 68)
+        self.doi(sk, 'May', lambda: may)
+        self.doi(sys, 'argv', ['BanViec.exe'])
+        self.doi(kd, 'tiep_quan', lambda nen=False: goi.append('tiep') or False)
+        self.doi(kd.giao_dien, 'dang_chay', lambda cong: False)                        # bên giữ chưa mở cổng lúc hỏi lần đầu
+        self.doi(sk, 'bat_neu_can', lambda *a, **k: goi.append('bat') or 'da-bat')
+        self.doi(kd, 'doc_cau_hinh', lambda: goi.append('doc'))
+        self.doi(kd, 'cai_dat', lambda: None)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(kd.main(), 0)
+        self.assertEqual(goi, [])                                                        # không thay bản, không bật đồng bộ, không cài
+        self.assertIn(('mo-cua-so', 8766), may.su)
