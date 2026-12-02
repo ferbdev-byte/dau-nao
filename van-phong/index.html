@@ -2474,6 +2474,12 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
           <form id="tl-f" class="tlf" role="search"><label class="vh" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" maxlength="200" placeholder="Tên khách, số hợp đồng, địa chỉ"><button type="submit" class="btn">Tìm</button></form>
           <div class="tlm" id="tl-muc" role="group" aria-label="Xem theo loại"></div>
           <ul class="qd" id="tl-ds" aria-live="polite"></ul>
+          <details class="gap" id="sl">
+            <summary>Ai lấy tài liệu nào</summary>
+            <p class="fine">Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tên giống bí mật chỉ hiện dạng che.</p>
+            <form id="sl-f" class="tlf" role="search"><label class="vh" for="sl-ban">Bàn</label><select id="sl-ban"></select><label class="vh" for="sl-ngay">Ngày</label><input id="sl-ngay" type="date"><label class="vh" for="sl-ten">Tên tệp</label><input id="sl-ten" type="search" maxlength="100" placeholder="Tên tệp"></form>
+            <ul class="qd" id="sl-ds" aria-live="polite"></ul>
+          </details>
         </section>
         <section id="aitl" class="an" role="tabpanel" aria-labelledby="the-aitl" hidden>
           <p class="ai-tt" id="ai-tt" role="status">Chỉ quản trị viên đã đăng nhập mới dùng được; máy chủ xét quyền ở mỗi lần hỏi.</p>
@@ -4186,6 +4192,7 @@ function updOps(){
   renderLich();
   renderTl();
   renderAiTl();
+  renderSl();
   renderDh();
   renderTram();
   renderAg();
@@ -5334,6 +5341,22 @@ if($('aitl')){
     const l=ev.target.closest('[data-ls]');if(l)aiLichSu(l.dataset.ls)});
   aiSan=true;
 }
+
+/* ================= Sổ ai lấy tài liệu nào (B35): máy chủ ghi một dòng mỗi lần giao tài liệu cho một bàn; trang chỉ lọc theo bàn, ngày, tên tệp.
+   Máy chủ chỉ gửi sổ cho người đã vào trang điều hành, tên giống bí mật đã che sẵn; không có nội dung tệp. ================= */
+var slKey='';
+const SL_CACH={'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'};
+function slNgay(t){const d=new Date(t*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function renderSl(){
+  const el=$('sl');if(!el)return;
+  const ds=live?(LIVE.so_lay||[]):[],b=$('sl-ban').value,n=$('sl-ngay').value,q=norm($('sl-ten').value||''),k=JSON.stringify([ds,b,n,q]);if(k===slKey)return;slKey=k;
+  const bs=[...new Set(ds.map(x=>x.ban))].sort(),kb=JSON.stringify(bs),sb=$('sl-ban');
+  if(sb.dataset.k!==kb){sb.dataset.k=kb;sb.innerHTML='<option value="">Mọi bàn</option>'+bs.map(x=>'<option'+(x===b?' selected':'')+'>'+esc(x)+'</option>').join('')}
+  const ra=ds.filter(x=>(!b||x.ban===b)&&(!n||slNgay(x.luc)===n)&&(!q||norm(x.ten).indexOf(q)>=0)).slice(0,200);
+  $('sl-ds').innerHTML=ra.map(x=>'<li><b>'+esc(x.ten)+'</b><small>'+esc(x.ban)+' · '+new Date(x.luc*1000).toLocaleString('vi-VN')+' · '+esc(SL_CACH[x.cach]||x.cach)+'</small></li>').join('')
+    ||'<li class="none">'+(ds.length?'Không có lượt lấy nào khớp bộ lọc.':live?'Chưa có lượt lấy nào, hoặc bạn chưa đăng nhập trang điều hành.':'Sổ này chỉ có ở chế độ trực tiếp.')+'</li>';
+}
+if($('sl')){['sl-ban','sl-ngay','sl-ten'].forEach(id=>$(id).addEventListener('input',renderSl));$('sl-f').addEventListener('submit',ev=>ev.preventDefault())}
 
 /* ================= Báo cáo điều hành: tổng quan, vấn đề cần chú ý, biến động, báo cáo chi tiết theo công trình, dự án, khách hàng =================
    Máy chủ tự lập sau mỗi lượt đồng bộ (thienkhu/dieu_hanh.py), chỉ quản trị viên có phiên xem được (/api/tai-lieu xét ở máy chủ). Trang chỉ bày
