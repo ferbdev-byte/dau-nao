@@ -1,0 +1,34 @@
+/* ---------- Bản đồ của bàn ở Hôm nay (B24-DNA): tâm là trợ lý, mỗi nút một nhóm việc, chùm tia là việc thật; canvas 2D vẽ ở man/ban-do.js.
+   Canvas nằm dưới, không nhận chuột (aria-hidden); thẻ nhóm là HTML nằm trên canvas, mỗi thẻ là liên kết tới màn của nhóm. ---------- */
+[data-o="ban-do"]{padding-bottom:var(--k3)}
+.bd-loi{color:var(--dna-loi);border:1px solid var(--dna-loi);border-radius:var(--bo);padding:var(--k2) var(--k3);margin-bottom:var(--k2)}
+.bd-san{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);min-height:340px;margin:0 calc(-1 * var(--k2))}
+.bd-san>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.bd-cot{position:relative;z-index:1;display:grid;align-content:center;gap:var(--k2);padding:var(--k2)}
+.bd-phai{grid-column:3}
+[data-bd-nhom="ho"]{--bd-mau:var(--dna-p6)}[data-bd-nhom="drive"]{--bd-mau:var(--dna-p4)}[data-bd-nhom="gui"]{--bd-mau:var(--dna-p2)}
+[data-bd-nhom="nhan"]{--bd-mau:var(--dna-p8)}[data-bd-nhom="viec"]{--bd-mau:var(--dna-p3)}[data-bd-nhom="duyet"]{--bd-mau:var(--dna-p5)}
+.bd-the{display:grid;gap:2px;padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien);background:var(--dna-nen2);color:var(--dna-chu);text-decoration:none;
+  transition:border-color var(--t-cham) var(--ra),opacity var(--t-cham) var(--ra),box-shadow var(--t-cham) var(--ra)}
+.bd-dau{display:flex;align-items:center;gap:var(--k2);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--dna-chu2)}
+.bd-dau::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--bd-mau)}
+.bd-dau b{margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
+.bd-ds{display:grid;font-size:12.5px;line-height:1.45;color:var(--dna-chu2)}
+.bd-ds li{overflow-wrap:anywhere;padding-left:var(--k2);border-left:1px solid transparent;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
+li.sang .bd-the{border-color:var(--bd-mau);box-shadow:0 0 0 1px var(--bd-mau),0 0 24px -6px var(--bd-mau)}
+li.sang .bd-ds li.sang{color:var(--dna-chu);border-left-color:var(--bd-mau)}
+li.mo .bd-the{opacity:.45}
+@media (hover:hover){.bd-the:hover{border-color:var(--dna-vien2)}}
+.bd-duoi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--k5);margin-top:var(--k3);padding-top:var(--k3);border-top:1px solid var(--dna-vien)}
+.bd-o>h2{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--dna-chu2);margin-bottom:var(--k2)}
+.bd-nk{font-family:var(--dna-mono)}
+.bd-nk td,.bd-nk td:first-child{color:var(--dna-chu2);overflow-wrap:anywhere}
+.bd-nk .ten{color:var(--dna-chu)}
+.bd-nk .xong{color:var(--dna-ok)}.bd-nk .cho{color:var(--dna-cho)}
+.bd-nk tr.moi{animation:bd-hien .6s var(--dna-em) both}
+@keyframes bd-hien{from{opacity:0;translate:0 -6px}}
+@media (max-width:1100px){.bd-san{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px)}.bd-duoi{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  .bd-san{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;padding-top:220px}
+  .bd-cot{grid-column:auto;align-content:start}
+}
