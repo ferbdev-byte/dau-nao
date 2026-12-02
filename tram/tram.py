@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 72
+PHIEN_BAN = 73
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    73: ['Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.'],
     72: ['Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; '
          'Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.'],
     71: ['Bấm X chỉ đóng cửa sổ: Bàn Việc vẫn chạy ở khay cạnh đồng hồ, bấm biểu tượng là mở lại; muốn tắt hẳn thì bấm phải, chọn Thoát Bàn Việc.',
@@ -1548,6 +1549,9 @@ def vao_ca(thu_muc, ten, chung=None, vai='', nguon='claude'):
     return [t for t, _, _ in nap_vai(os.path.abspath(thu_muc), chung, vai)['ds']]
 
 
+NGUNG_NHAN = threading.Event()   # bật thì không trợ lý nào nhận việc mới (bản mới của lượt thay chưa có dấu "đã lên"; bước dừng trước khi thay bản)
+
+
 def chay(thu_muc, ten='claude-1', claude=None, mot_lan=False, nghi=20, het_gio=900, ghi=print, doi=True, chung=None, vai='', vai_ds=None, nha=None,
          duoc_nhan=None, sau_loi=None):
     thu_muc = os.path.abspath(thu_muc)
@@ -1564,7 +1568,7 @@ def chay(thu_muc, ten='claude-1', claude=None, mot_lan=False, nghi=20, het_gio=9
     while True:
         lam = 0
         try:
-            while mot_viec(thu_muc, ten, claude, het_gio, ghi, doi, chung, vai, duoc_nhan, sau_loi):
+            while not NGUNG_NHAN.is_set() and mot_viec(thu_muc, ten, claude, het_gio, ghi, doi, chung, vai, duoc_nhan, sau_loi):
                 lam += 1
             bao(hop, ten, 'Đang chờ việc', vai, 'claude', kn)
         except OSError as e:
