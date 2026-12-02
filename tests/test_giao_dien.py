@@ -301,9 +301,9 @@ class GiaoDien(unittest.TestCase):
         vp = giao_dien.van_phong_trong()
         vp.pop('_tuoi', None)
         viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))     # bản trạng thái máy chủ ghi vào thư mục Chung
-        cu_tep = giao_dien.TEP['/']
-        giao_dien.TEP['/'] = (self.trang, 'text/html; charset=utf-8')
-        self.addCleanup(giao_dien.TEP.__setitem__, '/', cu_tep)
+        for duong in ('/', '/cu'):                                   # B34: bàn văn phòng chỉ tới trang cũ khi tự bấm (/cu); bàn kế toán vào thẳng ở /
+            self.addCleanup(giao_dien.TEP.__setitem__, duong, giao_dien.TEP[duong])
+            giao_dien.TEP[duong] = (self.trang, 'text/html; charset=utf-8')
         if quyen is not None:
             tai_khoan.doi(kho, 'Lan', time.time(), quyen=quyen)              # cùng lần cấp: mật khẩu riêng trong hộp thư mẫu vẫn dùng được
             ma, loi = khoa.dang_nhap(nha, MK_RIENG)
@@ -317,11 +317,11 @@ class GiaoDien(unittest.TestCase):
         return 'http://127.0.0.1:%d/' % sv.server_address[1]
 
     def test_ban_viec_chua_dang_nhap(self):
-        kq = self.mo(self.ban_viec(None), 'ban-viec-khoa')
+        kq = self.mo(self.ban_viec(None), 'ban-viec-khoa')         # tài khoản trong hộp thư mẫu là bàn kế toán: màn khoá trang cũ (B34 ngoại lệ)
         self.assertEqual((kq['tram'], kq['khoa'], kq['cap_nhat']), (True, True, False))
 
     def test_ban_viec_tai_khoan_van_phong(self):
-        kq = self.mo(self.ban_viec([]), 'ban-viec-van-phong')
+        kq = self.mo(self.ban_viec([]) + 'cu', 'ban-viec-van-phong')   # B34: trang đầu của bàn văn phòng là trang mới; trang cũ là nút người dùng tự bấm
         the = [t[0] for t in kq['the']]
         self.assertEqual((kq['tram'], kq['khoa']), (True, False))
         self.assertFalse(kq['hq'])                                 # áo trụ sở chỉ dành cho trang máy chủ, Bàn Việc cũ giữ bố cục của nó
