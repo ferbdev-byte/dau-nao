@@ -1,0 +1,81 @@
+/* ================= App Host mới (B38-3A): màn Tài liệu (kho tài liệu và sổ ai lấy tài liệu nào) =================
+   Mục lục máy chủ đọc từ kho (/api/state muc_luc: số đếm, tiến độ đặt tên, dòng chốt ngày); tìm và xem theo loại bằng lệnh doc_tim,
+   mở tệp hay thư mục (doc_mo), xếp lại loại và tên (doc_sua). Sổ lấy (so_lay) chỉ có khi đã vào trang điều hành; trang lọc theo bàn, ngày, tên tệp. */
+(function(){
+'use strict';
+const CV=window.HM_CV,h=CV.h;
+const SL_CACH={'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'};
+const ngay=t=>{const d=new Date(t*1000);return d.getFullYear()+'-'+CV.p2(d.getMonth()+1)+'-'+CV.p2(d.getDate())};
+let G=null;
+
+function mount(goc,apiVo,dh){
+  const A=CV.api(apiVo);
+  G={goc,A,dh,loai:'',lan:0,khoa:'',slKhoa:'',daTim:false,huy:null};const o=G.o={};
+  o.dem=h('h3.cv-tl-dem',{id:'tl-dem'});o.chot=h('p.cv-giai',{hidden:true});
+  o.q=h('input',{id:'tl-q',type:'search',maxlength:200,placeholder:'Tên khách, số hợp đồng, địa chỉ'});
+  const tim=h('form.cv-hang.cv-tim',{role:'search',onsubmit:ev=>{ev.preventDefault();timTl()}},h('label.vh',{for:'tl-q'},'Tìm tài liệu'),o.q,h('button.dna-nut.cv-chinh',{type:'submit'},'Tìm'));
+  o.muc=h('div.cv-chips',{role:'group','aria-label':'Xem theo loại',onclick:ev=>{const b=ev.target.closest('[data-loai]');if(!b)return;G.loai=G.loai===b.dataset.loai?'':b.dataset.loai;G.khoa='';ve();timTl()}});
+  o.ds=h('ul.cv-tl-ds',{'aria-live':'polite',onclick:bamTl});
+  o.slBan=h('select',{id:'sl-ban',oninput:veSl});o.slNgay=h('input',{id:'sl-ngay',type:'date',oninput:veSl});o.slTen=h('input',{id:'sl-ten',type:'search',maxlength:100,placeholder:'Tên tệp',oninput:veSl});
+  o.slDs=h('tbody');o.slRong=h('p.cv-mo');
+  o.sl=h('details.dna-the.cv-sl',{id:'sl'},h('summary.dna-nhan','Ai lấy tài liệu nào'),
+    h('p.cv-giai','Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tên giống bí mật chỉ hiện dạng che.'),
+    h('form.cv-hang',{role:'search',onsubmit:ev=>ev.preventDefault()},h('label.vh',{for:'sl-ban'},'Bàn'),o.slBan,h('label.vh',{for:'sl-ngay'},'Ngày'),o.slNgay,h('label.vh',{for:'sl-ten'},'Tên tệp'),o.slTen),
+    h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',h('thead',h('tr',['Tên tệp','Bàn','Lúc','Cách'].map(c=>h('th',{scope:'col'},c)))),o.slDs)),o.slRong);
+  goc.replaceChildren(h('div.cv-man.cv-tai-lieu',CV.dau('Tài liệu','Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.'),o.dem,o.chot,tim,o.muc,o.ds,o.sl));
+  G.huy=A.nghe(()=>{ve();veSl()});ve();veSl();
+}
+function unmount(){if(G&&G.huy)G.huy();if(G)G.goc.replaceChildren();G=null}
+
+function ve(){
+  const g=G;if(!g)return;const m=g.A.trangThai().muc_luc||{},o=g.o,k=JSON.stringify([m,g.loai]);if(k===g.khoa)return;g.khoa=k;
+  /* tiến độ đặt tên: máy chủ chỉ gửi số đo thật (dat_ten.con_phut null khi chưa đo được lần gọi nào) */
+  {const d=m.dat_ten,p=d&&d.con_phut,da=d&&(d.xong+'/'+d.tong+' tệp');
+    o.dem.textContent=(m.tong||0)+' tài liệu trong sổ'+(!d?(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'')
+      :d.nghi==='tat'?', '+d.tong+' đang chờ đặt tên (việc đặt tên đang tắt hoặc máy chủ chưa có Claude)'
+      :d.nghi==='tran'?'. Đã đặt tên '+da+', hôm nay hết hạn mức gọi AI nên mai làm tiếp'
+      :d.nghi==='loi'?'. Đã đặt tên '+da+', Claude trên máy chủ đang lỗi nên tạm nghỉ rồi thử lại'
+      :'. Đang đặt tên và xếp mục '+da+(p?', còn khoảng '+(p>=90?Math.round(p/60)+' giờ':p+' phút'):''))}
+  {const c=m.chot||{},gq=m.goi||[],t=(c.ngay&&c.tong?'Chốt ngày '+c.ngay.split('-').reverse().slice(0,2).join('/')+': nhận '+c.tong+' file từ '+c.so_ban+' bàn, đã xếp '+c.co_ten+(c.khong_doc?', '+c.khong_doc+' file không đọc được':'')+(c.cho?', '+c.cho+' file còn chờ':'')+'. ':'')
+    +(m.mau?'Máy đang giữ '+m.mau+' mẫu bạn đã tự tay xếp. ':'')+(gq[0]?'Hôm nay đã gọi đầu não '+gq[0]+' lần để đặt tên'+(gq[1]?' (trần '+gq[1]+')':'')+'.':'');o.chot.textContent=t;o.chot.hidden=!t}
+  const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
+  o.muc.replaceChildren(...muc.map(x=>h('button.dna-chip',{type:'button','aria-pressed':String(g.loai===x[0]),dataset:{loai:x[0]}},x[1],h('b.dna-so',String(x[2])))));
+  if(!g.daTim){g.daTim=true;timTl()}
+}
+async function timTl(){
+  const g=G,o=g.o,q=o.q.value.trim(),lan=++g.lan;
+  if(!q&&!g.loai){o.ds.replaceChildren(h('li.cv-mo','Gõ tên khách, số hợp đồng hay địa chỉ rồi bấm Tìm, hoặc chọn một loại ở trên.'));return}
+  const j=await g.A.goi('/api/act',{do:'doc_tim',q,loai:g.loai});if(G!==g||lan!==g.lan)return;
+  if(j.error){o.ds.replaceChildren(h('li.cv-mo.cv-xau',j.error));return}
+  const ds=j.ds||[];
+  o.ds.replaceChildren(...(ds.length?ds.map(d=>h('li.cv-tl-mot',{dataset:{ma:d.id}},
+    h('div.cv-nd',h('b',d.ten),d.ten!==d.file?h('span.cv-tep',d.file):null,
+      h('small',(d.loai?d.loai+', ':'')+d.o+', '+d.ngay+', '+d.kb+' KB'+(d.ban_sao?', có '+d.ban_sao+' bản giống hệt ở chỗ khác':''))),
+    h('span.cv-nut2',h('button.dna-nut',{type:'button',dataset:{mo:d.id}},'Mở'),h('button.dna-nut',{type:'button',dataset:{mo:d.id,tm:'1'}},'Mở thư mục'),
+      h('button.dna-nut',{type:'button',dataset:{sua:d.id,loai:d.loai||'',ten:d.co_ten?d.ten:''}},'Xếp lại'))))
+    :[h('li.cv-mo','Không thấy tài liệu nào khớp. Thử ít chữ hơn, hoặc bỏ chọn loại.')]));
+}
+async function bamTl(ev){
+  const g=G,b=ev.target.closest('button');if(!b)return;const li=b.closest('li');
+  if(b.dataset.mo){b.disabled=true;await g.A.lam({do:'doc_mo',id:+b.dataset.mo,thu_muc:b.dataset.tm?1:0});b.disabled=false;return}
+  if(b.dataset.thoi!==undefined){li.querySelector('.cv-tl-sua').remove();return}
+  if(b.dataset.sua){if(li.querySelector('.cv-tl-sua'))return;const id=b.dataset.sua,loai=(g.A.trangThai().muc_luc||{}).loai||[];
+    const o=h('input',{id:'tl-st-'+id,maxlength:100,placeholder:'Loại giấy tờ - bên liên quan - số hoặc ngày',value:b.dataset.ten||''});
+    li.append(h('div.cv-hang.cv-tl-sua',h('label.vh',{for:'tl-sl-'+id},'Mục'),h('select',{id:'tl-sl-'+id},loai.map(x=>h('option',{selected:x===b.dataset.loai},x))),
+      h('label.vh',{for:'tl-st-'+id},'Tên rõ ràng'),o,h('button.dna-nut.cv-chinh',{type:'button',dataset:{luu:id}},'Lưu'),h('button.dna-nut',{type:'button',dataset:{thoi:''}},'Thôi')));
+    o.focus();return}
+  if(b.dataset.luu){const f=li.querySelector('.cv-tl-sua');b.disabled=true;
+    const j=await g.A.lam({do:'doc_sua',id:+b.dataset.luu,loai:f.querySelector('select').value,ten:f.querySelector('input').value});if(G!==g)return;b.disabled=false;
+    if(!j.error){g.khoa='';timTl()}}
+}
+function veSl(){
+  const g=G;if(!g)return;const o=g.o,ds=g.A.trangThai().so_lay||[],b=o.slBan.value,n=o.slNgay.value,q=CV.norm(o.slTen.value),k=JSON.stringify([ds,b,n,q]);
+  if(k===g.slKhoa)return;g.slKhoa=k;
+  const bs=[...new Set(ds.map(x=>x.ban))].sort(),kb=JSON.stringify(bs);
+  if(o.slBan.dataset.k!==kb){o.slBan.dataset.k=kb;o.slBan.replaceChildren(h('option',{value:''},'Mọi bàn'),...bs.map(x=>h('option',{selected:x===b},x)))}
+  const ra=ds.filter(x=>(!b||x.ban===b)&&(!n||ngay(x.luc)===n)&&(!q||CV.norm(x.ten).indexOf(q)>=0)).slice(0,200);
+  o.slDs.replaceChildren(...ra.map(x=>h('tr',h('td',x.ten),h('td',x.ban),h('td.dna-so',new Date(x.luc*1000).toLocaleString('vi-VN')),h('td',SL_CACH[x.cach]||x.cach))));
+  o.slRong.textContent=ra.length?'':ds.length?'Không có lượt lấy nào khớp bộ lọc.':'Chưa có lượt lấy nào, hoặc bạn chưa đăng nhập trang điều hành.';o.slRong.hidden=!!ra.length;
+}
+CV.dang('tai-lieu',{ten:'Tài liệu',mo_ta:'Tìm trong kho tài liệu, xem theo loại, xem ai lấy tài liệu nào',mount,unmount});
+})();
