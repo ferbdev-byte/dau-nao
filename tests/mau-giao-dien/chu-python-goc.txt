@@ -1,4 +1,4 @@
-# goc 12118d79f7015dc9d50c56e91405d754f2df50af
+# goc 20bfc290aae23b7cfa6052ce5c7d9bdfd16a47d2
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
