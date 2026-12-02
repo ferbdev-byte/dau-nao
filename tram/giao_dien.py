@@ -31,6 +31,7 @@ import gop_y
 import ho_so
 import hop_gui
 import khoa
+import kieu_moi
 import lay_lai
 import thu_muc_chung
 import ngan_hang
@@ -367,7 +368,9 @@ class H(http.server.BaseHTTPRequestHandler):
         duong = self.path.split('?', 1)[0]
         if duong in TEP:
             ten, kieu = TEP[duong]
-            if duong in ('/', '/index.html', '/moi'):          # bản 60: bàn được máy chủ bật giao diện mới thì trang chính là trang mới; bàn khác không mở được nó
+            if kieu_moi.BAT and duong in ('/', '/index.html', '/moi'):     # B24: giao diện mới sau cờ trong tiến trình, chỉ bài kiểm bật
+                ten = 'ban-viec-b24.html'
+            elif duong in ('/', '/index.html', '/moi'):          # bản 60: bàn được máy chủ bật giao diện mới thì trang chính là trang mới; bàn khác không mở được nó
                 tk = self._tk()                            # chưa đăng nhập: trang cũ lo màn hình khoá. Bàn kế toán giữ màn hình sổ sách của trang cũ
                 moi = tk and 'ke-toan' not in (tk.get('quyen') or []) and giao_dien_moi() and os.path.isfile(os.path.join(thu_muc_web(), 'ban-viec.html'))
                 ten = TEP['/moi' if moi else '/'][0]
