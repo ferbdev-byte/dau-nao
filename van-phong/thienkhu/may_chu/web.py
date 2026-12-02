@@ -384,6 +384,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):     # email Claude chỉ cho người đã vào được trang điều hành
                 for st in s['staff']:
                     st['claude'].pop('email', None)
+                s['so_lay'] = []                                              # B35: sổ ai lấy tài liệu nào cũng vậy
             return self._json(200, s)
         if u.path == mc.tai_ban_viec.DUONG_NGAN:       # đường ngắn dễ nhớ tới link tải Bàn Việc (link công khai, không cần đăng nhập)
             if mc.tai_ban_viec.tbv_link():

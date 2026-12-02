@@ -50,6 +50,7 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "ban-viec",          # bàn của nhân viên trên Bàn Việc
       "an-giang",          # trang An Giang: gửi email, chốt hợp đồng với 105 xã
       "ai-tai-lieu",       # trang AI tài liệu: chỉ quản trị viên có phiên (máy chủ xét), hỏi, so sánh, lịch sử và đối chiếu phiên bản
+      "so-lay",            # trong Kho tài liệu: sổ ai lấy tài liệu nào, lọc theo bàn, ngày, tên tệp
       "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: máy chủ tự lập sau mỗi lượt đồng bộ, chỉ quản trị viên có phiên, nhận xét AI khi bấm
       "bao-cao-dieu-hanh-qd",  # trong Báo cáo điều hành: phân tích hỗ trợ quyết định một vấn đề khi bấm, phương án tham khảo, bản đã lưu
       "trang")             # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy

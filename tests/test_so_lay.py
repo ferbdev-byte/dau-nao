@@ -83,3 +83,14 @@ class SoLayMayChu(unittest.TestCase):
         mc.duyet.sl_ghi('An', 'token.json', 'tu-dong', 100)
         s = mc.web.snapshot(0)
         self.assertEqual(s['so_lay'][0]['ten'], '•••.json')
+
+    def test_api_state_chi_nguoi_da_vao_trang(self):
+        mc.duyet.sl_ghi('An', 'HD.docx', 'link', time.time())
+        cu = mc.dang_nhap.duoc_vao
+        try:
+            for vao, so in ((True, 1), (False, 0)):                                   # trang có mật khẩu mà chưa đăng nhập: không có sổ
+                mc.dang_nhap.duoc_vao = lambda ck, v=vao: v
+                with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
+                    self.assertEqual(len(json.loads(r.read().decode('utf-8'))['so_lay']), so)
+        finally:
+            mc.dang_nhap.duoc_vao = cu

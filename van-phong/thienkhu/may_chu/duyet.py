@@ -200,7 +200,7 @@ def cp_tick(now=None, bao=None):
     if moi:
         try:
             with dv_lock:
-                gat.ghi_json(CP_FILE, CP, bak=True, ma_hoa='utf-8', ensure_ascii=False)
+                gat.ghi_json(CP_FILE, CP, ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             logerr()
     return moi

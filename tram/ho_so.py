@@ -122,9 +122,7 @@ def gui_duyet(thu_muc, tep, sha, q, ly, now):
     g = os.path.join(thu_muc, HOP_THU, GUI_DUYET)
     os.makedirs(g, exist_ok=True)
     p = os.path.join(g, ma + '.json')
-    with open(p + '.tam', 'w', encoding='utf-8') as f:
-        json.dump({'ma': ma, 'tep': tep, 'sha': sha, 'q': q, 'ly': ly if q == 'tra' else ''}, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(p, {'ma': ma, 'tep': tep, 'sha': sha, 'q': q, 'ly': ly if q == 'tra' else ''}, ma_hoa='utf-8', ensure_ascii=False)
     return ma
 
 
