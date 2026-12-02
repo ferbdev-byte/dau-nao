@@ -472,8 +472,7 @@ def _tdk_noi(ds, u, g, mid, lai, now):
         _tdk_them_may(mid, '%s (%s)' % (u, g), {fid})
     else:
         os.makedirs(nha)
-        with open(os.path.join(nha, '.stignore'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write('\n'.join(TDK_BO_QUA) + '\n')
+        gat.tao_moi(os.path.join(nha, '.stignore'), '\n'.join(TDK_BO_QUA) + '\n', ma_hoa='utf-8', xuong_dong='\n')   # thư mục vừa tạo: chỉ tạo mới
         tai_khoan.ghi(KHO, u, tai_khoan.soan_tu_dat(u, now))       # tai khoan van phong, nguoi dung tu dat mat khau o lan mo dau
         may = mc.dong_bo.st_goi('/rest/config/defaults/device')
         may.update(deviceID=mid, name='%s (%s)' % (u, g))
