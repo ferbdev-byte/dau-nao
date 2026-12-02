@@ -15,12 +15,12 @@
     { ma: 'ho', ten: 'Hồ sơ', man: 'ho-so' }, { ma: 'drive', ten: 'Drive của tôi', man: 'de-file' }, { ma: 'gui', ten: 'Gửi file lên máy chủ', man: 'gui' },
     { ma: 'nhan', ten: 'Đã lấy về', man: 'kho' }, { ma: 'viec', ten: 'Việc được giao', man: 'viec-giao' }, { ma: 'duyet', ten: 'Đã duyệt', man: 'ho-so' }];
   var GOC = [-130, 180, 130, -50, 0, 50];          // độ; ba nhóm đầu bên trái (trên xuống), ba nhóm sau bên phải, khớp thứ tự thẻ
-  var TRAN = 14, TU_LAN = 5000, DONG = 1000, PHONG = 700, DEM = 600;
+  var TRAN = 14, TU_LAN = 5000, DONG = 1000, PHONG = 700, DEM = 600, KHOI = 3000, HOI = 30000;
   var nhe = (navigator.hardwareConcurrency || 4) <= 2;
   var st = { nhom: [], chay: false, ha: false, giam: false, xin: 0, khung: 0, focus: -1, zoom: 0, loi: '' };
   var M = null, quang = null, hat = [], chuNen = [], khoa = '', nkCu = null;
   var W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver;
-  var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0 };
+  var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0, bat: 0 }, tHoi = 0;
   var mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   var laGiam = function () { return document.documentElement.hasAttribute('data-giam') || !!(mq && mq.matches); };
   var tinh = function () { return st.giam || st.ha; };
@@ -161,7 +161,7 @@
     var n = st.nhom.length;
     if (zT0 === null && st.zoom !== zDen) zT0 = t;
     if (zT0 !== null) {
-      var e = Math.min(1, Math.max(0, (t - zT0) / PHONG)), m = e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+      var e = tinh() ? 1 : Math.min(1, Math.max(0, (t - zT0) / PHONG)), m = e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
       st.zoom = zTu + (zDen - zTu) * m;
       if (e >= 1) { st.zoom = zDen; zT0 = null; if (!zDen) zNhom = -1; }
     }
@@ -172,7 +172,7 @@
     st.nhom.forEach(function (g) {                             // số trong thẻ đếm lên khi đổi
       if (g.hien === g.so) return;
       if (g.t0 === null || t < g.t0) g.t0 = t;
-      var e = Math.min(1, (t - g.t0) / DEM), v = e >= 1 ? g.so : Math.round(g.tu + (g.so - g.tu) * e);
+      var e = tinh() ? 1 : Math.min(1, (t - g.t0) / DEM), v = e >= 1 ? g.so : Math.round(g.tu + (g.so - g.tu) * e);
       if (v !== g.hien) { g.hien = v; g.soEl.textContent = String(v); }
     });
     var f = st.nhom[st.focus];
@@ -309,13 +309,20 @@
   function vong(ts) {
     id = 0;
     if (!st.chay) return;
-    if (fps.truoc && ts - fps.truoc <= 500) {                  // khoảng trống > 0,5 giây (tab ẩn, chụp ảnh) không tính
+    if (!fps.bat) fps.bat = ts;
+    if (ts - fps.bat < KHOI) { fps.t0 = ts; fps.n = 0; }       // 3 giây đầu (tải trang, dựng màn) không đo, kẻo một lần giật hạ bản đồ
+    else if (fps.truoc && ts - fps.truoc <= 500) {             // khoảng trống > 0,5 giây (tab ẩn, chụp ảnh) không tính
       fps.n++;
       if (ts - fps.t0 >= 2000) { if (fps.n * 1000 / (ts - fps.t0) < 30) st.ha = true; fps.t0 = ts; fps.n = 0; }
     } else { fps.t0 = ts; fps.n = 0; }
     fps.truoc = ts;
     veKhung(ts);
-    if (st.ha) { hat = taoHat(14); dung(); hinh(); ve1(); return; }   // máy yếu: bớt hạt, thôi trôi, focus đứng yên, dừng vòng
+    if (st.ha) {                                               // máy yếu: bớt hạt, thôi trôi, focus đứng yên, dừng vòng; 30 giây sau thử lại
+      hat = taoHat(14); dung(); hinh(); ve1();
+      clearTimeout(tHoi);
+      tHoi = setTimeout(function () { st.ha = false; hat = taoHat(nhe ? 14 : 36); hinh(); chay(); }, HOI);
+      return;
+    }
     if (st.chay) { st.xin++; id = window.requestAnimationFrame(vong); }
   }
   function chay() {
@@ -323,7 +330,7 @@
     st.giam = laGiam();
     if (st.giam || st.ha || document.hidden || !thay) { if (thay && !document.hidden) ve1(); return; }
     st.chay = true;
-    fps.truoc = 0;
+    fps.truoc = fps.bat = 0;
     st.xin++;
     id = window.requestAnimationFrame(vong);
   }
