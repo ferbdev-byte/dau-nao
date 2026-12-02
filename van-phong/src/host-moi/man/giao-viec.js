@@ -15,7 +15,7 @@ const B_TT={'cho':'Chờ bước trước','da-giao':'Đã giao, chờ nhận','
 const COT=[['cho','Chờ nhận','Chưa có việc nào chờ.'],['dang-lam','Đang làm','Chưa ai đang làm.'],['xong','Đã xong','Việc xong sẽ về đây, kèm kết quả.']];
 let G=null;   /* trạng thái của lần mount đang mở */
 
-function mount(goc,apiVo,dh){
+function mount(goc,apiVo,dh,ts){   /* ts: tham số của đường #/man/giao-viec, vd {kieu:'kh'} từ Cần để ý */
   const A=CV.api(apiVo);
   G={goc,A,dh,kieu:'kh',hoi:false,laiChu:{},laiMo:new Set(),khSua:{},khMo:{},xongHet:false,khoa:'',huy:null};
   const o=G.o={};
@@ -36,7 +36,9 @@ function mount(goc,apiVo,dh){
   o.rong=h('p.cv-mo');
   const bang=h('div.cv-bang',{'aria-label':'Đường việc',onclick:bamViec,oninput:ev=>{const t=ev.target;if(t.dataset.laiChu)G.laiChu[t.dataset.laiChu]=t.value}},cot);
   goc.replaceChildren(h('div.cv-man.cv-giao-viec',CV.dau('Giao việc','Đầu não chia việc cho trợ lý; phiếu đi từ chờ nhận tới đã xong.'),form,o.dap,o.kh,o.rong,bang));
-  G.huy=A.nghe(()=>ve());ve();o.vao.focus({preventScroll:true});
+  G.huy=A.nghe(()=>ve());ve();
+  if(ts&&KIEU[ts.kieu]){o.kieu.querySelector('input[value="'+ts.kieu+'"]').checked=true;datKieu(ts.kieu)}
+  o.vao.focus({preventScroll:true});
 }
 function unmount(){if(G&&G.huy)G.huy();if(G)G.goc.replaceChildren();G=null}
 
