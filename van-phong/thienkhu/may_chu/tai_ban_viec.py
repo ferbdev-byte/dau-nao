@@ -12,7 +12,7 @@ from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng th�
 from thienkhu import may_chu as mc  # noqa: E402  (mc.phat_hanh: tệp cài và phiếu; mc.sao_luu: rclone)
 
 THU_MUC, TEN = 'Tai-Ban-Viec', 'Cai-Ban-Viec.exe'
-NGAN = '/tai-ban-viec'
+DUONG_NGAN = '/tai-ban-viec'
 REMOTE_TBV = str(conf('remote_tai_ban_viec', 'THIENKHU_REMOTE_TBV', REMOTE))
 REMOTE_TBV = REMOTE_TBV if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TBV) and REMOTE_TBV not in (REMOTE_MA, REMOTE_TL) else REMOTE
 SO = 'tai-ban-viec.json'                                   # trong Nhat-ky: mã tệp Drive, mã băm và bản của lần chép đạt gần nhất
@@ -29,7 +29,7 @@ def _chay_ra(lenh, het_gio):
     return mc.sao_luu._chay_rclone_ra(lenh, het_gio)
 
 
-def link():
+def tbv_link():
     """Link tải, hay '' khi chưa có hay nội dung trên Drive chưa xác minh (cờ ngo)."""
     return '' if TBV['ngo'] else mien.link_tai_drive(TBV['ma'])
 
@@ -43,12 +43,12 @@ def _ghi_so():
         logerr()
 
 
-def _dang_len():
+def _tbv_len():
     with lock:
-        snap['tai_ban_viec'] = {'link': link(), 'ngan': NGAN if link() else '', 'phien_ban': TBV['phien_ban'], 'luc': TBV['luc'], 'loi': TBV['loi']}
+        snap['tai_ban_viec'] = {'link': tbv_link(), 'ngan': DUONG_NGAN if tbv_link() else '', 'phien_ban': TBV['phien_ban'], 'luc': TBV['luc'], 'loi': TBV['loi']}
 
 
-def nap():
+def tbv_nap():
     """Đọc sổ vào TBV (sổ hỏng hay vắng thì rỗng: lượt sau chép lại, tệp trên Drive giữ mã nên link không đổi)."""
     try:
         d, _ = gat.doc_json(os.path.join(LOG_DIR, SO), mac_dinh={})
@@ -59,7 +59,7 @@ def nap():
     TBV.update(ma=ma if mien.link_tai_drive(ma) else '', sha=sha if isinstance(sha, str) and _HEX64.fullmatch(sha) else '',
                phien_ban=pb if type(pb) is int and pb > 0 else 0, luc=float(luc) if type(luc) in (int, float) else 0.0, loi='',
                ngo=bool(ma) and d.get('ngo') is not False)       # khoá lạ hay thiếu thì coi là chưa xác minh: lượt sau chép lại
-    _dang_len()
+    _tbv_len()
 
 
 def _loi(chu, ngo=True, nhan=True):
@@ -70,7 +70,7 @@ def _loi(chu, ngo=True, nhan=True):
     if ngo and TBV['ma'] and not TBV['ngo']:
         TBV['ngo'] = True
         _ghi_so()
-    _dang_len()
+    _tbv_len()
     if chu != cu:
         emit('update', 'Chưa đưa được tệp cài Bàn Việc lên link tải: %s.' % chu)
         if nhan:
@@ -78,7 +78,7 @@ def _loi(chu, ngo=True, nhan=True):
     return False
 
 
-def tick():
+def tbv_tick():
     """Một lượt, gọi từ mc.cap_nhat.update_tick sau bước tự phát hành. True khi vừa chép đạt; None khi không có gì phải làm."""
     so, _ = mc.phat_hanh._doc_so_tep_cai()
     sha = so.get('sha256') if isinstance(so, dict) else None
@@ -107,7 +107,7 @@ def tick():
         return _loi('rclone dừng giữa chừng (xem server.log)')
     doi = bool(TBV['ma']) and ma != TBV['ma']
     TBV.update(ma=ma, sha=sha, phien_ban=so.get('phien_ban') if type(so.get('phien_ban')) is int else 0, luc=time.time(), loi='', ngo=False)
-    _dang_len()
+    _tbv_len()
     _ghi_so()
     chu = 'Đã đưa tệp cài Bàn Việc bản %s lên link tải, mã băm khớp.' % (TBV['phien_ban'] or '?')
     if doi:      # tệp cũ trên Drive bị xoá hay chuyển nên Drive cấp mã mới

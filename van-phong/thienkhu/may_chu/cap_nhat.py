@@ -220,7 +220,7 @@ def update_tick():
     except Exception:
         logerr()
     try:     # tệp cài vừa làm lại thì đưa lên link tải cố định (mc.tai_ban_viec); lỗi ở đó không làm hỏng lượt
-        mc.tai_ban_viec.tick()
+        mc.tai_ban_viec.tbv_tick()
     except Exception:
         logerr()
 
