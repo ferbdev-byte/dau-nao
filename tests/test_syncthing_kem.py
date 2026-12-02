@@ -37,6 +37,13 @@ def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def khong_cai_claude(bai, kd):
+    """Spec 025 ca 62: bài gọi kd.main() không chạy lượt cài Claude Code thật (không tiến trình, không mạng); kết quả cũ không đổi."""
+    cu = kd.__dict__.get('bat_lo_claude')
+    kd.bat_lo_claude = lambda *a, **k: None
+    bai.addCleanup(lambda: setattr(kd, 'bat_lo_claude', cu) if cu else kd.__dict__.pop('bat_lo_claude', None))
+
+
 def _viet(p, chu):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'wb') as f:
@@ -611,6 +618,7 @@ class SyncthingKemKhoiDong(SyncthingKemHoSo):
             sk.bat_neu_can, kd.tiep_quan, kd.giao_dien.dang_chay, kd.doc_cau_hinh, kd.cai_dat = cu[:5]
             sys.argv[:] = cu[5]
         self.addCleanup(tra)
+        khong_cai_claude(self, kd)
         kd.GOC = self.T
         sys.argv[:] = ['BanViec.exe', '--nen']
         sk.bat_neu_can = lambda *a, **k: goi.append('bat') or 'chua-cai'
@@ -862,6 +870,7 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         import contextlib
         kd = self.kd
         sk = kd.syncthing_kem
+        khong_cai_claude(self, kd)
         kd.GOC = self.T
         self.doi(sys, 'argv', ['BanViec.exe', '--nen'])
         self.doi(kd, 'tiep_quan', lambda nen=False: False)
