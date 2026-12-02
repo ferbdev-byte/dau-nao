@@ -117,6 +117,7 @@ Thử khôi phục lại mỗi tháng một lần, và sau mỗi lần đổi t�
 - Lỗi sao lưu không làm dừng máy chủ hay việc khác: lượt chạy ở luồng riêng.
 - Lượt 22h trượt (máy tắt lúc đó) thì không chạy bù; quá 26 giờ thì có cảnh báo.
 - Lệnh rclone máy chủ dùng: `copy`, `copyto`, `check`, `cryptcheck`, `lsf`, `lsd`, `listremotes`, và `config create`/`config delete` cho đúng mục đăng nhập của nó. Không lệnh nào xoá dữ liệu.
+- Ngoại lệ duy nhất của "Drive chỉ nhận dữ liệu đã mã hoá": tệp cài `Cai-Ban-Viec.exe` cho link tải Bàn Việc (anh Cường yêu cầu 26/11, `may_chu/tai_ban_viec.py`). Máy chủ `copyto` đúng một tệp lên `saoluu:Tai-Ban-Viec/Cai-Ban-Viec.exe` (thay nội dung, giữ mã tệp), `lsjson --stat --hash` đọc lại mã tệp và SHA-256, khớp sổ tệp cài mới chạy `link` (quyền "ai có link đều xem" trên riêng tệp đó). Tệp cài không chứa dữ liệu kho hay bí mật; thư mục `Tai-Ban-Viec` không phải thư mục bản rõ của kho nên không làm toà Cloud báo "Bản rõ".
 
 ## Bản cũ và khôi phục theo ngày
 
