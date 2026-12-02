@@ -1994,6 +1994,8 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
     q.appendChild(el('span', 'phu', ' ' + (TRAM[t.o] ? 'trong ngăn ' + TRAM[t.o][1] + ' từ ' + G.ngay(t.tu) + (t.o === 'cho' && n > 0 ? ', đã ' + n + ' ngày' : '')
       : t.o === 'mat' ? 'lượt lấy Drive gần nhất không thấy file này' : 'kéo vào một trong ba ngăn trên Drive')));
     c.appendChild(q);
+    if (t.kq) c.appendChild(el('p', 'ghi', (t.kq.q === 'duyet' ? 'Bản ' + t.kq.n + ' đã được ' + t.kq.ai + ' duyệt ' : 'Bản ' + t.kq.n + ' bị ' + t.kq.ai + ' trả lại ')
+      + G.ngay(t.kq.luc) + (t.kq.ly ? '. Lý do: ' + t.kq.ly : '.')));   // kết quả duyệt B35 (W-347)
     if (t.o !== 'mat') hang.appendChild(BV.nut('Mở trên Drive', 'mo-drive', { tep: t.ma }, 'chinh'));
     if (t.o === 'cho') hang.appendChild(BV.nut('Soạn tin nhắc người duyệt', 'hoi-ho', { hoi: 'nhac' }));
     hang.appendChild(BV.nut('Gỡ khỏi hồ sơ', 'go', { tep: t.ma }));
