@@ -74,7 +74,16 @@ Máy chủ không lên lại sau khi máy host bật: xem mục "Máy host vừa
 2. Xoá dòng của họ trong bảng danh sách nhân viên ở `HUONG-DAN-DAU-NAO.md`.
 3. Không xoá thư mục `Nhan-vien\<Tên>`. Cần dọn thì chuyển vào `Cho-xoa` kèm lý do.
 4. Thu hồi tài khoản Claude Pro và các tài khoản trong kho mật khẩu của người đó.
-5. Đổi máy: làm bước 1, rồi ghép máy mới như một người mới với cùng tên thư mục.
+5. Đổi máy hay cài lại Windows: chỉ làm bước 1 với máy cũ. Nút "Duyệt máy này" không nhận tên đã có ("Đã có nhân viên tên ... Chọn tên khác"), nên đừng duyệt máy mới bằng nút đó hay bằng tên khác. Nối máy mới vào thư mục cũ theo skill `ghep-may-nhan-vien` (bước "Xem cấu hình hiện có"): thêm thiết bị mới, rồi thêm nó vào thư mục `nv-<ten>` đang có và thư mục `Chung`. Bàn Việc trên máy mới đang chờ duyệt sẽ tự chạy tiếp; mật khẩu người đó đã đặt đi theo thư mục làm việc.
+
+## Máy nhân viên cài Bàn Việc bị kẹt
+
+- **Bấm đúp nhiều lần, không thấy gì hay chỉ thấy cửa sổ "Đang cài/Đang mở Bàn Việc".** Mỗi người dùng Windows chỉ chạy một tệp cài hay một Bàn Việc một lúc; lần bấm sau chỉ đưa cửa sổ của lần trước lên. Chờ một phút. Vẫn không thấy gì: Trình quản lý tác vụ, xem còn `BanViec.exe` hay `Cai-Ban-Viec.exe` không; có thì đó là lần đang chạy, chờ nó xong. Quá năm phút mà vẫn không có cửa sổ nào, Bàn Việc không trả lời (người dùng gặp mãi câu "Bàn Việc đang mở ở chế độ nền mà chưa xong"): trong Trình quản lý tác vụ chọn `BanViec.exe` (hay `Cai-Ban-Viec.exe`), bấm Kết thúc tác vụ, rồi bấm đúp lại. Kết thúc tiến trình thì khoá tự nhả, không có gì phải xoá.
+- **"Đường đồng bộ của máy này chưa lên".** Phần đồng bộ đi kèm chưa nối được máy chủ. Bàn Việc tự thử lại vài giây một lần, người dùng bấm Thử lại được; không có hộp chọn thư mục. Xem máy có mạng không và mục Cần để ý trên trang điều hành đã có dòng "Máy ... xin nối vào kho" chưa.
+- **"Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy".** Máy có Syncthing cài riêng từ trước (không phải bản đi kèm) đang tắt. Bật lại bản đó trên máy nhân viên; nó chạy là Bàn Việc tự đi tiếp.
+- **"Tệp cài thiếu thông tin máy chủ".** Gửi lại tệp cài mới nhất.
+- **Bản cài dở.** Lần thay bản trước hỏng giữa chừng, Bàn Việc đang chạy từ `%LOCALAPPDATA%\BanViec\cai-tam`. Bấm đúp tệp cài lại: nó thay bản ở đó và mở lại, giữ thư mục làm việc và mật khẩu.
+- **Bàn Việc báo "chưa lưu được cài đặt".** Ổ đầy hay không ghi được vào `%LOCALAPPDATA%\BanViec`. Giải phóng chỗ rồi mở lại Bàn Việc; nó hỏi lại từ đầu (Bàn Việc không báo "Đã cài xong" khi chưa lưu được).
 
 Tài liệu công ty nằm trên Google Drive của người nghỉ (A), bàn giao bằng cách chia sẻ cho B, C:
 1. Trước khi A đóng tài khoản: A chia sẻ thư mục công ty (cả thư mục gốc, không chia sẻ lẻ từng file) cho B và C.
@@ -199,6 +208,22 @@ Các lời trên trang, mục Cần để ý:
 **Khi nào chạy tay `python cong-cu/phat-hanh.py`.** Bản đầu tiên của một kho, sau "phát hành dở", sau "lệch mã băm" (đã gỡ phiếu như trên), hay khi đã tắt tự phát hành. Đường tay vẫn thử cập nhật như trước, trừ khi kho chưa có bản đang phát hành.
 
 **Bàn Việc thử mồ côi.** Lượt bị dừng vì quá giờ (900 giây) có thể để lại một `BanViec.exe` thử chạy từ `Cho-xoa\thu-cap-nhat`, giữ cổng 8766. Khi đó bước thử của lượt sau không chạy được. Lượt sau tự dọn nó trước khi thử (chỉ tắt `BanViec.exe` chạy từ thư mục thử, hai lần cách 3 giây); dọn hỏng thì vẫn thử. Còn báo "bước thử cập nhật chưa đạt" thì mở Task Manager trên máy chủ, tắt `BanViec.exe` đang chạy.
+
+## Phát hành thử theo bàn
+
+Khi có bàn thử, bản Bàn Việc mới không vào thẳng `Chung\Claude\tram`. Máy chủ dựng, thử như mục trên, giữ bản đó ở `C:\Kho\_DAU-NAO\app\build\ban-thu` (ngoài git, ngoài sao lưu, ngoài đồng bộ) và chỉ đặt nó vào hộp thư `cap-nhat` của bàn thử. Bàn thử chạy đủ 24 giờ ổn (máy mở, Bàn Việc báo về, không lỗi) thì phòng Phát hành thử tự mở bản đó cho mọi bàn. Bàn thử là khoá `ban_thu_phat_hanh` trong `cau-hinh.json` (tên một bàn có thật, không phải bàn đội máy); không đặt thì là bàn đầu tiên của `drive_chi_ban`; không có bàn nào thì bản mới tới mọi bàn cùng lúc như trước, và trang có một dòng "Chưa có bàn thử". Sổ: `Nhat-ky\luot-thu.json` (lượt thử), `Nhat-ky\ban-dang-phat.json` (sổ riêng của máy chủ: bản nào máy chủ đã đặt vào Chung, mã băm gì).
+
+- **Mở sớm.** Thẻ phòng Phát hành thử (hay mục Cần để ý "đã thử quá 3 ngày") có nút **Mở cho mọi bàn ngay**: máy chủ băm lại bản đang giữ, đặt vào Chung, ghi sổ riêng, làm lại tệp cài. Nút chỉ có khi đang có lượt thử, và chỉ mở đúng lượt đang hiện: sổ đã sang lượt khác thì lệnh trả "Lượt thử bản N không còn".
+- **Thôi một bản.** Nút **Thôi bản này**: máy chủ không đưa bản đó tới bàn nào khác; bản sau máy chủ dựng và thử lại từ đầu. Bản đã đặt trong hộp thư bàn thử thì máy chủ không gỡ (không xoá gì trong thư mục nhân viên): bàn thử chưa lên bản đó vẫn có thể tự lên khi mở máy. Không muốn thế thì nhờ người ở bàn đó đừng bấm cập nhật, rồi chờ bản sau; Bàn Việc không bao giờ lùi bản.
+- **"Bàn Việc bản N dừng thử: ..."** (mức nặng). Bàn thử báo lỗi, bản ở chỗ giữ lệch mã băm, chỗ giữ mất tệp, hay mở cho mọi bàn chưa được. Chưa bàn nào khác nhận bản này. Xem máy bàn thử; bấm **Thôi bản này**. Máy chủ không tự mở bản chưa xác minh được.
+- **"dừng thử tạm: bàn X còn chạy bản cũ"** (mức vừa). Tự hết khi bàn đó lên bản mới; đồng hồ 24 giờ đếm lại từ đầu.
+- **Sổ riêng lệch: "Bản Bàn Việc trong thư mục Chung không phải bản máy chủ đã đặt"** (mức nặng). Phiếu hay `Tram.exe` trong `Chung\Claude\tram` khác sổ riêng. Máy chủ không chạy, không chép bản đó tới bàn nào, không tự thoát. Sửa: trên máy chủ gỡ (xoá) `phien-ban.json` trong `C:\Kho\Chung\Claude\tram` rồi chạy tay `python cong-cu/phat-hanh.py` trong thư mục mã; khi chưa có bản đang phát hành, lệnh đặt lại bản trong mã mà không qua bước thử, và ghi sổ riêng. Lưu ý: lệnh tay này đưa thẳng bản trong mã vào Chung cho mọi bàn, không qua bàn thử, nếu bản trong mã lớn hơn bản đang phát hành. "Chờ lượt mở kế" chỉ dùng được khi đang có một lượt thử giữ sẵn bản (thẻ phòng ghi "bản N đang thử"); sổ riêng lệch thì bước thử của lượt dựng mới trượt, không có lượt mới nào.
+- **Sổ riêng hỏng** (mức nặng). Chuyển `Nhat-ky\ban-dang-phat.json` và `ban-dang-phat.json.bak` sang `Cho-xoa`. Sổ thành vắng; máy chủ nhận lại bản đang có trong Chung (một dòng nhật ký "nhận ... lần đầu") nếu phiếu và tệp khớp nhau, không thì hiện như sổ lệch.
+- **Dựng lại máy chủ từ bản sao lưu.** Thư mục Chung không đi theo sao lưu mà về lại từ các bàn, nên sổ riêng có thể cũ hơn bản trong Chung: trang hiện sổ riêng lệch. Làm như mục sổ riêng lệch.
+- **Sổ lượt thử hỏng** (mức nặng). Máy chủ không tự đưa bản mới tới bàn nào. Chuyển `Nhat-ky\luot-thu.json` (và `.bak` nếu có) sang `Cho-xoa`; lượt tự phát hành sau bắt đầu lại từ đầu. Mục "vừa lấy từ bản dự phòng" (mức vừa) thì xem lại thẻ phòng, bấm lại lệnh nếu cần.
+- **Chỗ giữ mất tệp.** Có người hay việc khác xoá `app\build\ban-thu`: lượt dừng thử (mức nặng). Bấm **Thôi bản này**; lượt tự phát hành sau dựng lại.
+- **"Thư mục Chung trên máy chủ chưa ở kiểu "chỉ gửi""** (mức vừa, phòng Đồng Bộ). Bàn nào cũng ghi được vào Chung, kể cả bản Bàn Việc mọi bàn tải về. Mở Syncthing trên máy chủ, sửa thư mục Chung, thẻ Nâng cao, Kiểu thư mục: **Chỉ gửi (Send Only)**, Lưu. Máy chủ không tự đổi cấu hình Syncthing.
+- **`thu_cap_nhat.py` báo "lệch mã băm với sổ của máy chủ: không chạy"** hay "chưa có sổ riêng". Công cụ chép `Tram.exe` của Chung ra thư mục thử rồi băm bản chép so sổ riêng; không khớp thì không chạy gì. Sổ vắng: để máy chủ chạy vài phút cho phòng Phát hành thử nhận bản đang có, rồi thử lại. Lệch: làm như mục sổ riêng lệch.
 
 ## Máy host hỏng hay mất
 
