@@ -1122,6 +1122,8 @@ def chay_ca(c, nen=False, vua_cai=False):
         if ghi_da_xem():
             giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
     giao_dien.S['da_hieu'] = da_hieu
+    giao_dien.khoa.NHO['goc'] = GOC                 # B34: nhận lại phiên nhớ trước khi mở cửa sổ, để cửa sổ đầu tiên vào thẳng
+    giao_dien.khoa.nap_nho(c['thu_muc'])
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     dong_cho()
     if not cong:
