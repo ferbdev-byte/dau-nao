@@ -189,6 +189,19 @@ def test_W_145_W_151_W_287_W_291_drive(t):
         mau(t, "DR.noi=false;t.drive=DR", "{'/api/drive':{ok:true}}")
         bam(t, 'Nối Google Drive', '[data-o="may-dr"]')
         kiem(goi(t, '/api/drive')[-1]['b'] == {'lam': 'noi'}, 'W-150: Nối Google Drive')
+        # W-146 (review B24-4 PHẢI SỬA 2): link đăng nhập Drive chỉ thành liên kết khi đúng dạng tram/drive_ban.py _LINK (http://127.0.0.1)
+        for lk, co in (('http://127.0.0.1:53682/auth?state=ab-1', True), ('https://vi-du.test/auth?state=x', False), ('javascript:alert(1)', False),
+                       ('http://127.0.0.1:53682/auth?state=x&y=1', False)):
+            mau(t, "DR.dang='noi';DR.link=%s;t.drive=DR" % json.dumps(lk))
+            a = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"may-dr\"] a'),function(a){return [a.getAttribute('href'),a.target,a.rel,a.textContent]})")
+            kiem(a == ([[lk, '_blank', 'noopener', 'Trình duyệt chưa mở thì bấm vào đây.']] if co else []), 'W-146: link %s: %r' % (lk, a))
+        # W-147, W-288: danh sách thư mục lấy theo link, Thôi lấy hỏi rồi gửi đúng mã thư mục
+        mau(t, "DR.chon_link=['1AbCdEfGhIjKlMnOp'];t.drive=DR", "{'/api/drive':{ok:true}}")
+        co_trong(chu_o(t, '[data-o="may-dr"]') or '', 'Thư mục …KlMnOp', 'Đang lấy')
+        bam(t, 'Thôi lấy', '[data-o="may-dr"]')
+        cau = hop(t)
+        kiem('Thôi lấy thư mục này?' in cau, 'W-147: hỏi trước khi thôi lấy thư mục theo link: %r' % cau)
+        kiem(goi(t, '/api/drive')[-1]['b'] == {'lam': 'link', 'url': '1AbCdEfGhIjKlMnOp', 'lay': False}, 'W-147: Thôi lấy theo link: %r' % goi(t)[-1:])
         mau(t, "t.drive={duoc:false}")
         kiem(not hien(t, '[data-o="may-dr"]'), 'bàn không được bật Drive thì không có khối Drive')
     finally:
