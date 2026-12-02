@@ -6,8 +6,8 @@
 Không mở cổng, không gọi Claude, không gọi rclone hay Google: Drive là cửa giả lập cong-cu/drive_gia.py trên một thư mục mẫu. Kho giả, APPDATA,
 LOCALAPPDATA đều nằm trong --goc, và --goc phải nằm trong thư mục tạm của hệ điều hành (như Drive giả); kho thật không bao giờ bị đụng.
 OCR tắt khi đo (một ảnh chừng 15 giây trên máy host: ghi thành ước tính), markitdown, pypdf dùng nếu máy có. Kho giả: docx, xlsx, pdf, ảnh,
-thư mục sâu 5-8 cấp, tên tiếng Việt có dấu, chia cho --ban bàn; --ti-le-drive phần tệp nằm trên Drive giả. --khong-markitdown: đọc docx, xlsx
-bằng đường zip có sẵn (markitdown chiếm gần hết nhân máy cho mỗi tệp: mức lớn trên máy host đo đường này). --kich-thuoc B: ảnh nở tới B byte
+thư mục sâu 5-8 cấp, tên tiếng Việt có dấu, chia cho --ban bàn; --ti-le-drive phần tệp nằm trên Drive giả. --khong-markitdown: tắt markitdown
+(từ B33d máy chủ đọc docx, xlsx thẳng từ tệp nén, markitdown chỉ dự phòng; trước đó nó chiếm gần hết nhân máy cho mỗi tệp). --kich-thuoc B: ảnh nở tới B byte
 (tệp thưa trên Linux; trên Windows là byte 0 thật, tốn đĩa). Đo xong xoá kho giả, trừ khi --giu. In và ghi JSON kết quả (--ra).
 Chạy nặng (30.000 tệp trở lên) trên máy host: giữ khoá bộ kiểm và chạy ở mức ưu tiên thấp (start /low /wait).
 """
@@ -276,7 +276,7 @@ def chay(a, goc, r):
     mc.dong_bo.st_day = lambda *a, **k: None     # không gọi Syncthing
     ocr.co = lambda: False                 # OCR tắt: ước tính riêng (chừng 15 giây một trang trên máy host)
     if a.khong_markitdown:
-        tai_lieu._MID[:] = [None]           # markitdown dùng gần hết nhân máy cho mỗi docx, xlsx: mức lớn đo đường đọc zip, cộng phần markitdown theo ước tính
+        tai_lieu._MID[:] = [None]           # không cả đường dự phòng markitdown
     sp2 = importlib.util.spec_from_file_location('drive_gia_thu_tai', os.path.join(GOC_REPO, 'cong-cu', 'drive_gia.py'))
     drive_gia = importlib.util.module_from_spec(sp2)
     sp2.loader.exec_module(drive_gia)
@@ -325,11 +325,19 @@ def chay(a, goc, r):
     thay = do('3a sổ mục lục đọc hết', lambda: tai_lieu.quet(kho, db, None))
     do('3b sổ mục lục lượt không đổi', lambda: tai_lieu.quet(kho, db, 20))
     w, o = KQ['3a sổ mục lục đọc hết']['giay'], KQ['3b sổ mục lục lượt không đổi']['giay']
-    # vòng thật: tl_quet(20) rồi chờ 60 giây kể từ lúc lượt xong. Trong một lượt quet đi kho và đọc tệp mới xen nhau: tệp đã đọc nằm trước tệp mới
-    # nên trung bình nửa phí đi kho (o) rơi vào 20 giây hạn đọc, nửa kia chạy sau hạn
-    luot = max(1, math.ceil(max(0.0, w - o) / max(1.0, 20 - o / 2)))
+
+    # vòng thật (tl_luot): lượt TL_HAN giây đọc, còn tệp chờ thì lượt kế chạy liền; đo trên một sổ mới, cộng 1,5 giây nghỉ của vòng mỗi lượt
+    db2 = os.path.join(goc, 'muc-luc-vong.db')
+
+    def vong():
+        k, cho = 0, 1
+        while cho and k < 100000:
+            cho = tai_lieu.quet(kho, db2, mc.tai_lieu.TL_HAN)[3]
+            k += 1
+        return k, cho
+    luot, cho = do('3f sổ mục lục vòng thật hết hàng', vong)
     TT['so_muc_luc'] = {'thay': thay[0], 'tong': thay[2], 'db_mb': round(os.path.getsize(db) / 2**20, 1), 'tep_moi_giay': round(thay[0] / w, 1) if w else None,
-                        'luot_20s': luot, 'het_hang_giay_uoc': round(luot * (20 + o / 2 + 60 + 1.5))}
+                        'luot_vong': luot, 'cho_doc_cuoi': cho, 'het_hang_giay': round(KQ['3f sổ mục lục vòng thật hết hàng']['giay'] + luot * 1.5)}
 
     # (3) chỉ mục tri thức: lượt TOI_DA_GIAY cho tới khi hết hàng (chạy liền ở đây; vòng thật mỗi lượt cách nhau chừng 80 giây)
     gc.collect()

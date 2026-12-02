@@ -7,7 +7,7 @@ from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-�
 
 CONG_CU = os.path.join(GOC, 'cong-cu', 'thu-tai.py')
 KHAU = ('7a kéo Drive lần đầu', '2a quét kho lần đầu (walk)', '3a sổ mục lục đọc hết', '3c chỉ mục tri thức hết hàng', '4 xử lý một phiếu xin (xu_ly)',
-        '5 dựng /api/state', '2c quét kho lần sau (walk)', '7b kéo Drive lần sau (1% đổi)', '3d sổ mục lục lượt sau 1% đổi')
+        '5 dựng /api/state', '2c quét kho lần sau (walk)', '7b kéo Drive lần sau (1% đổi)', '3d sổ mục lục lượt sau 1% đổi', '3f sổ mục lục vòng thật hết hàng')
 
 
 def _chay(*tham):
@@ -27,6 +27,7 @@ class ThuTai(unittest.TestCase):
                 self.assertGreaterEqual(kq['do'][k]['giay'], 0)
             self.assertEqual((kq['kho'], kq['drive']), (160, 40))
             self.assertEqual(kq['so_muc_luc']['tong'], 200)            # mọi tệp giả (kể cả Drive kéo về) vào sổ
+            self.assertEqual(kq['so_muc_luc']['cho_doc_cuoi'], 0)      # vòng thật đọc hết hàng
             self.assertEqual(kq['so_phien_ban']['tep'], 40)
             self.assertEqual((kq['quet']['thay_moi'], kq['quet']['thay_doi']), (kq['quet']['them'], kq['quet']['sua']))   # quét thấy đúng 1% mới, 1% sửa
             self.assertEqual(kq['chi_muc']['con'], 0)
