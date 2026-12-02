@@ -13,7 +13,8 @@ const H2C={pb:{ten:'Phòng ban',mo:'Mỗi phòng một hàng; bấm để xem ch
 const h2cBat=()=>HOST_MOI&&live&&LIVE&&!LIVE.tram&&!LIVE.cong_khai;
 /* số đếm lên từ giá trị cũ tới giá trị mới (máy yếu hay xin bớt chuyển động: đặt thẳng) */
 function h2cDem(b,toi){const tu=+b.dataset.so||0;b.dataset.so=toi;if(h2cNhe||tu===toi||!window.requestAnimationFrame){b.textContent=toi;return}
-  let t0=0;const buoc=t=>{if(!t0)t0=t;const k=Math.min(1,Math.max(0,(t-t0)/600))   /* mốc là khung đầu: đồng hồ của khung có thể lệch performance.now() */,v=Math.round(tu+(toi-tu)*(1-Math.pow(1-k,3)));b.textContent=v;if(k<1&&+b.dataset.so===toi)requestAnimationFrame(buoc)};requestAnimationFrame(buoc)}
+  let t0=0;const buoc=t=>{if(!t0)t0=t;const k=Math.min(1,Math.max(0,(t-t0)/600))   /* mốc là khung đầu: đồng hồ của khung có thể lệch performance.now() */,v=Math.round(tu+(toi-tu)*(1-Math.pow(1-k,3)));b.textContent=v;if(k<1&&+b.dataset.so===toi)requestAnimationFrame(buoc)};requestAnimationFrame(buoc)
+  setTimeout(()=>{if(+b.dataset.so===toi)b.textContent=toi},700)}   /* khung bị hãm (tab ẩn, máy bận) thì số vẫn về đúng giá trị */
 function h2cSo(k){
   const s=LIVE,W=s.watch||[];
   if(k==='pb'){const ids=nhomPb().reduce((a,x)=>a.concat(x[1]),[]),st=ids.map(id=>stCua(E[id]));
@@ -32,9 +33,9 @@ function h2cVe(){
     if(!sec.classList.contains('h2c')){sec.classList.add('dna','h2c');sec.style.setProperty('--h2c-mau',m.mau);
       sec.insertAdjacentHTML('afterbegin','<header class="h2c-dau" id="h2c-dau-'+k+'"><div><h2 class="dna-nhan">'+esc(m.ten)+'</h2><p>'+esc(m.mo)+'</p>'
         +(k==='sodo'?'<button type="button" class="h2c-mo" data-mo-the="bd">Mở Bản đồ công ty</button>':'')+'</div><div class="h2c-so"></div></header>')}
-    const so=h2cSo(k),khoa=so.map(x=>x[0]+x[2]).join('|'),o=sec.querySelector('.h2c-so');
-    if(h2cCu[k]!==khoa){h2cCu[k]=khoa;o.innerHTML=so.map(x=>'<div class="dna-so"><small>'+esc(x[0])+'</small><b data-so="0">0</b><em>'+esc(x[2])+'</em></div>').join('')}
-    so.forEach((x,i)=>{const b=o.children[i]&&o.children[i].querySelector('b');if(b&&+b.dataset.so!==x[1])h2cDem(b,x[1])})});
+    const so=h2cSo(k),o=sec.querySelector('.h2c-so');      /* ô dựng một lần; sau đó chỉ ghi chữ đã đổi, số thì đếm lên từ giá trị đang hiện */
+    if(h2cCu[k]!==so.length){h2cCu[k]=so.length;o.innerHTML=so.map(x=>'<div class="dna-so"><small>'+esc(x[0])+'</small><b data-so="0">0</b><em></em></div>').join('')}
+    so.forEach((x,i)=>{const c=o.children[i],b=c.querySelector('b'),em=c.querySelector('em');if(em.textContent!==x[2])em.textContent=x[2];if(+b.dataset.so!==x[1])h2cDem(b,x[1])})});
   /* màu phòng lên cả hàng để viền sáng khi chọn: chép --c của chấm hay hình đại diện ra nút */
   document.querySelectorAll('.h2c .hang-nut').forEach(b=>{const c=b.querySelector('[style*="--c"]');if(c&&!b.style.getPropertyValue('--c'))b.style.setProperty('--c',c.style.getPropertyValue('--c'))});
   /* lối vào trên bản đồ: chỉ vẽ một lần, nút mở màn qua data-mo-the như mọi nút khác trong trang */
