@@ -386,5 +386,65 @@ class TranKeo(unittest.TestCase):
         self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), {'Lan'}), {'Cuong'})   # bàn kế toán không tự bật
 
 
+class BanViecHoTen(unittest.TestCase):
+    """T007: Bàn Việc hỏi họ tên khi chưa có, lưu vào tram.json, gửi qua may-nay.json chỉ khi đúng luật (FR-001, FR-003; research R7)."""
+
+    def setUp(self):
+        import khoi_dong
+        self.kd, self.d = khoi_dong, tempfile.mkdtemp()
+        self.c = {'thu_muc': os.path.join(self.d, 'Lan')}
+        os.makedirs(os.path.join(self.c['thu_muc'], '_hop-thu'))
+        cu = khoi_dong.CAU_HINH
+        khoi_dong.CAU_HINH = os.path.join(self.d, 'tram.json')
+        self.addCleanup(setattr, khoi_dong, 'CAU_HINH', cu)
+        self.addCleanup(shutil.rmtree, self.d, True)
+
+    def ban_nay(self, j):
+        with open(os.path.join(self.c['thu_muc'], '_hop-thu', 'ban-nay.json'), 'w', encoding='utf-8') as f:
+            json.dump(j, f, ensure_ascii=False)
+
+    def test_can_hoi_khi_chua_co_ho_ten(self):
+        self.assertTrue(self.kd.can_hoi_ho_ten(self.c))
+        for sai in ('Lan/An', 'x', 5, None):
+            self.assertTrue(self.kd.can_hoi_ho_ten(dict(self.c, ho_ten=sai)), repr(sai))
+        self.assertFalse(self.kd.can_hoi_ho_ten(dict(self.c, ho_ten='Nguyễn Thị Lan')))
+
+    def test_bang_da_gui_ho_ten_thi_khong_hoi(self):
+        self.ban_nay({'tai_khoan_google': {'ho_ten': 'Nguyễn Thị Lan', 'gmail': 'bls.nguyenthilan@gmail.com'}})
+        self.assertFalse(self.kd.can_hoi_ho_ten(self.c))
+        self.ban_nay({'tai_khoan_google': {'ho_ten': 'Lan\nAn'}})          # họ tên sai luật từ máy chủ: như chưa có
+        self.assertTrue(self.kd.can_hoi_ho_ten(self.c))
+
+    def test_luu_ho_ten_vao_tram_json(self):
+        self.assertEqual(self.kd.luu_ho_ten(self.c, '  Nguyễn   Thị Lan '), 'Nguyễn Thị Lan')
+        with open(self.kd.CAU_HINH, encoding='utf-8') as f:
+            self.assertEqual(json.load(f), dict(self.c, ho_ten='Nguyễn Thị Lan'))
+        self.assertEqual(self.c['ho_ten'], 'Nguyễn Thị Lan')               # luồng chính thấy ngay ở lượt kể kế
+
+    def test_ho_ten_sai_khong_luu(self):
+        for sai in SAI:
+            self.assertEqual(self.kd.luu_ho_ten(self.c, sai), '', repr(sai))
+        self.assertFalse(os.path.exists(self.kd.CAU_HINH))
+        self.assertNotIn('ho_ten', self.c)
+
+    def test_xem_truoc_neu_gmail(self):
+        self.assertIn('bls.nguyenthilan@gmail.com', self.kd.xem_truoc_ho_ten('Nguyễn Thị Lan'))
+        for sai in ('Lan2', 'Lan/An', ''):
+            self.assertNotIn('@', self.kd.xem_truoc_ho_ten(sai), sai)
+
+    def test_may_nay_co_ho_ten_chi_khi_hop_le(self):
+        d = {'may': 'PC'}
+        self.assertEqual(self.kd.them_ho_ten(d, dict(self.c, ho_ten=' Nguyễn  Thị Lan')), {'may': 'PC', 'ho_ten': 'Nguyễn Thị Lan'})
+        for sai in ('Lan/An', 'Lan\nAn', 5, None):
+            self.assertEqual(self.kd.them_ho_ten({'may': 'PC'}, dict(self.c, ho_ten=sai)), {'may': 'PC'}, repr(sai))
+        self.assertEqual(self.kd.them_ho_ten({'may': 'PC'}, self.c), {'may': 'PC'})
+
+    def test_gan_vao_ca_lam_viec(self):
+        import inspect
+        nguon = inspect.getsource(self.kd.chay_ca)
+        self.assertIn('them_ho_ten(', nguon)                           # lượt kể mỗi phút gửi họ tên
+        self.assertIn('can_hoi_ho_ten(c)', nguon)                     # hỏi sau khi cửa sổ chờ đã đóng, ở luồng riêng
+
+
 if __name__ == '__main__':
     unittest.main()
