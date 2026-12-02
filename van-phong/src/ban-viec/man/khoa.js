@@ -20,6 +20,7 @@
     }
     if (!can) { che = khoaVe = ''; return; }
     var doi = !!k.doi, an = !doi && (!k.co_tk || !!k.bi_khoa), cty = s.cong_khai && s.org ? String(s.org) : '';
+    var tuDat = !doi && !an && !!k.tu_dat;      // B36 (W-350): bàn tự đăng ký chưa đặt mật khẩu: lần đầu vào không cần mật khẩu
     var kv = JSON.stringify([k, t.ten, t.may, cty]);
     if (kv === khoaVe) return;
     khoaVe = kv;
@@ -31,24 +32,27 @@
     dat('khoa-dan', doi ? 'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
       : !k.co_tk ? 'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.'
       : k.bi_khoa ? 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
+      : tuDat ? 'Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.'
       : k.ten ? 'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.');
     $('khoa-f').hidden = an;
-    var kieu = an ? 'an' : doi ? 'doi' : 'vao';
+    var kieu = an ? 'an' : doi ? 'doi' : tuDat ? 'tu' : 'vao';
     if (kieu === che) return;
     che = kieu;                                   // đổi kiểu màn: dựng lại ô, tiêu điểm vào ô đầu
     $('khoa-loi').hidden = true;
     if (BV.manDoi) BV.manDoi.ve(doi);
-    $('khoa-quen').hidden = doi;
-    if (!an) (doi && BV.manDoi ? $('khoa-ten-o') : $('khoa-mk')).focus();
+    $('khoa-quen').hidden = doi || tuDat;
+    $('khoa-l-mk').hidden = $('khoa-mk').parentNode.hidden = tuDat;      // bàn tự đăng ký: không có ô mật khẩu, chỉ nút Vào
+    if (tuDat) $('khoa-nut').textContent = 'Vào';
+    if (!an) (tuDat ? $('khoa-nut') : doi && BV.manDoi ? $('khoa-ten-o') : $('khoa-mk')).focus();
   }
 
   function gui() {
-    var o = $('khoa-mk'), n = $('khoa-nut'), doi = che === 'doi' && BV.manDoi;
+    var o = $('khoa-mk'), n = $('khoa-nut'), doi = che === 'doi' && BV.manDoi, tu = che === 'tu';
     $('khoa-loi').hidden = true;
     if (doi) { var x = BV.manDoi.kiem(); if (x) return baoLoi(x[0], x[1]); }
-    else if (!o.value) return o.focus();
+    else if (!tu && !o.value) return o.focus();
     n.disabled = true;
-    BV.goi(doi ? '/api/doi-mat-khau' : '/api/dang-nhap', doi ? BV.manDoi.than() : { mat_khau: o.value }).then(function (j) {
+    BV.goi(doi ? '/api/doi-mat-khau' : '/api/dang-nhap', doi ? BV.manDoi.than() : { mat_khau: tu ? '' : o.value }).then(function (j) {
       n.disabled = false;
       if (j && j.ok) { location.reload(); return; }       // vào được: tải lại cùng trang, máy chủ đã đặt phiên
       if (!doi) o.value = '';

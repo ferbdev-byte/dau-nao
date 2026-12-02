@@ -151,7 +151,7 @@
     });
     var vang = noi.tt !== 'mat' && (t.vang || {}).tt === 'tam' ? 'tam' : noi.tt;   // máy này mất đường đồng bộ: báo mất kết nối, khuyên kiểm tra mạng
     var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, vang, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
-      nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString()]);
+      nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString(), !!(t.chung && t.chung.so_muc), !!t.duyet]);
     if (k === khoaVe) return;
     khoaVe = k;
     BV.ui.lanVe++;
@@ -179,7 +179,8 @@
 
     [].forEach.call(nav.querySelectorAll('a[data-chi]'), function (a) {
       var c = a.dataset.chi;
-      a.hidden = c === 'ke-toan' ? !keToan : c === 'van-phong' ? keToan : !(t.an_giang && t.an_giang.duoc);
+      a.hidden = c === 'ke-toan' ? !keToan : c === 'van-phong' ? keToan : c === 'chia-se' ? !(t.chung && t.chung.so_muc)
+        : c === 'duyet' ? !t.duyet : !(t.an_giang && t.an_giang.duoc);
     });
     nav.querySelector('[data-dem="viec-giao"]').textContent = soViec ? String(soViec) : '';
     nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';

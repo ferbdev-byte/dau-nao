@@ -256,7 +256,7 @@ def test_W_265_W_268_viec_giao(t):
         kiem(nut_co(t, '[data-o="vg-tl"]', 'Thu gọn'), 'W-266: Xem cả việc đổi thành Thu gọn')
         mau(t, CHUNG + "t.khoa.quyen=[];t.viec={cho:{so:0,ds:[]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}};t.tac_nhan=[];t.tro_ly=false;")
         co_man(t, 'viec-giao', 'Chưa có việc nào chờ. Thảnh thơi!')
-        co_trong(man_chu(t, 'viec-giao'), 'Trợ lý tự nhận và làm, bạn không phải làm gì.', 'Chưa có trợ lý', 'Máy này chưa cài Claude Code.',
+        co_trong(man_chu(t, 'viec-giao'), 'Trợ lý tự nhận và làm, bạn không phải làm gì.', 'Chưa có trợ lý', 'Máy này chưa có Claude Code.',
                  'Việc xong về đây, kèm kết quả.')
         mau(t, CHUNG + "t.khoa.quyen=[];t.viec=VG;t.tac_nhan=[];t.tro_ly=true;")
         co_man(t, 'viec-giao', 'Bàn Việc chưa mở trợ lý nào trên máy này.')
