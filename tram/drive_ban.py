@@ -37,6 +37,8 @@ import subprocess
 import threading
 import time
 
+import ghi_an_toan as gat
+
 REMOTE = 'banviec-drive'
 THU_MUC = 'Google-Drive'
 NGUON = (('Cua-toi', []), ('Duoc-chia-se', ['--drive-shared-with-me']))
@@ -110,10 +112,12 @@ def tim_rclone(chung=''):
         if nguon and os.path.isfile(nguon) and bam and _bam(nguon) == bam:
             dich = os.path.join(_goc(), 'rclone.exe')
             os.makedirs(_goc(), exist_ok=True)
-            shutil.copyfile(nguon, dich + '.moi')
-            if _bam(dich + '.moi') == bam:
-                os.replace(dich + '.moi', dich)
+            tam = gat.ten_tam(dich)
+            shutil.copyfile(nguon, tam)
+            if _bam(tam) == bam:
+                gat.thay_tam(tam, dich)
                 return dich
+            os.remove(tam)
     except (OSError, ValueError, AttributeError):
         pass
     return None
@@ -132,8 +136,7 @@ class DriveBan:
         self.link = ''
         self.khoa = threading.Lock()
         try:
-            with open(self.tep_tt, encoding='utf-8') as f:
-                j = json.load(f)
+            j = gat.doc_json(self.tep_tt)[0]
             if isinstance(j, dict):
                 self.tt.update({k: j[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia', 'chon_link', 'sach', 'xong') if k in j})
         except (OSError, ValueError):
@@ -146,9 +149,8 @@ class DriveBan:
     def _luu(self):
         try:
             os.makedirs(_goc(), exist_ok=True)
-            with open(self.tep_tt + '.tam', 'w', encoding='utf-8') as f:
-                json.dump({k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia', 'chon_link', 'sach', 'xong')}, f, ensure_ascii=False)
-            os.replace(self.tep_tt + '.tam', self.tep_tt)
+            gat.ghi_json(self.tep_tt, {k: self.tt[k] for k in ('noi', 'luc', 'loi', 'so', 'ban_khac', 'lon', 'chia_ids', 'chia_luc', 'chu_duoc', 'bo_qua', 'cua_toi', 'chu_cty', 'chon_chu', 'nguoi_chia', 'chon_link', 'sach', 'xong')},
+                         bak=True, ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             pass
 
@@ -396,9 +398,8 @@ class DriveBan:
             ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
             d = os.path.join(hop, XIN_CHUNG)
             os.makedirs(d, exist_ok=True)
-            with open(os.path.join(d, ma + '.json.tam'), 'w', encoding='utf-8', newline='\n') as f:
-                json.dump({'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'chon_chu': chon, 'sach': sach[:2000], 'chon_link': link, 'luc': int(now)}, f, ensure_ascii=False)
-            os.replace(os.path.join(d, ma + '.json.tam'), os.path.join(d, ma + '.json'))
+            gat.ghi_json(os.path.join(d, ma + '.json'), {'v': 1, 'ma': ma, 'ds': ds[:2000], 'cua_toi': list(cua_toi)[:20000], 'chon_chu': chon, 'sach': sach[:2000], 'chon_link': link, 'luc': int(now)},
+                         ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
             self.tt.update(chia_ids=ids, chia_luc=now)
             self._luu()
             if callable(self.day):

@@ -21,8 +21,8 @@ File nhạy cảm không chép, thà sót còn hơn lấy nhầm (cần cho côn
 - bảng tính, văn bản có chữ của bảng lương bên trong (thực lĩnh, lương cơ bản, tổng lương) dù tên file là gì.
 Người dùng bấm Không lấy (một file hay cả thư mục) thì bản chép bị bỏ và không bao giờ chép lại. Bản đã chép mà nay thành nhạy cảm cũng bị bỏ.
 """
+import errno
 import hashlib
-import json
 import os
 import re
 import shutil
@@ -31,6 +31,7 @@ import time
 import unicodedata
 import zipfile
 
+import ghi_an_toan as gat
 import giu_tam
 
 THU_MUC = 'Ngoai-thu-muc'
@@ -147,8 +148,7 @@ class Ngoai:
         # tep: khoá -> [giờ sửa, cỡ, lúc chép]; bo: khoá -> [giờ sửa, cỡ] thôi chép; chan: khoá file hay thư mục người dùng bấm Không lấy;
         # nhay: khoá -> [giờ sửa, cỡ] đã đọc thấy là nhạy cảm (khỏi đọc lại)
         try:
-            with open(so_file, encoding='utf-8') as f:
-                j = json.load(f)
+            j = gat.doc_json(so_file, kiem=lambda o: isinstance(o, dict) and isinstance(o.get('tep'), dict) and isinstance(o.get('bo'), dict))[0]
             if isinstance(j, dict) and isinstance(j.get('tep'), dict) and isinstance(j.get('bo'), dict):
                 self.so.update(tep=j['tep'], bo=j['bo'], moi=j.get('moi') if isinstance(j.get('moi'), list) else [],
                                chan=[x for x in j.get('chan') or [] if isinstance(x, str)], nhay=j.get('nhay') if isinstance(j.get('nhay'), dict) else {})
@@ -157,9 +157,7 @@ class Ngoai:
 
     def _luu(self):
         os.makedirs(os.path.dirname(self.so_file), exist_ok=True)
-        with open(self.so_file + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(self.so, f, ensure_ascii=False)
-        os.replace(self.so_file + '.tam', self.so_file)
+        gat.ghi_json(self.so_file, self.so, bak=True, ma_hoa='utf-8', ensure_ascii=False)
 
     def _trong(self, p):
         tm = os.path.join(os.path.normcase(os.path.abspath(self.thu_muc)), '')
@@ -284,8 +282,12 @@ class Ngoai:
                     if chep + co > TOI_DA_LUOT or shutil.disk_usage(self.thu_muc).free < CON_TRONG:
                         break
                     os.makedirs(os.path.dirname(dich), exist_ok=True)
-                    shutil.copy2(p, dich + '.tam')
-                    os.replace(dich + '.tam', dich)
+                    tam = gat.ten_tam(dich)
+                    try:
+                        shutil.copy2(p, tam)
+                        gat.thay_tam(tam, dich)
+                    finally:
+                        gat.xoa_tam(tam)
                 except OSError:
                     continue
                 chep += co
@@ -372,8 +374,7 @@ def don_sach(thu_muc, so_file):
     để nguyên) ra khỏi thư mục làm việc, sang %LOCALAPPDATA%\\BanViec\\ngoai\\ban-chep-cu trên chính máy này: không đồng bộ đi đâu nữa,
     và không xoá file nào trên máy nhân viên. File người dùng tự để vào Ngoai-thu-muc thì giữ nguyên chỗ. Trả về số file đã đưa ra."""
     try:
-        with open(so_file, encoding='utf-8') as f:
-            tep = json.load(f).get('tep') or {}
+        tep = gat.doc_json(so_file, mac_dinh={})[0].get('tep') or {}
     except (OSError, ValueError, AttributeError):
         tep = {}
     goc = os.path.join(thu_muc, THU_MUC)
@@ -390,7 +391,13 @@ def don_sach(thu_muc, so_file):
             os.makedirs(os.path.dirname(d), exist_ok=True)
             if os.path.exists(d):
                 d = '%s (%d)%s' % (os.path.splitext(d)[0], int(time.time()), os.path.splitext(d)[1])
-            shutil.move(p, d)
+            try:
+                os.rename(p, d)                      # cùng ổ: đổi tên một bước
+            except OSError as e:
+                if e.errno != errno.EXDEV:
+                    raise
+                gat.chep(p, d, giu_gio=True)         # thư mục làm việc khác ổ: chép đủ (tạm rồi thay) rồi mới bỏ bản trong thư mục làm việc
+                os.remove(p)
             n += 1
         except OSError:
             pass

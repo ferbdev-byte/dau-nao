@@ -11,11 +11,21 @@ import threading
 
 WM_APP, WM_DESTROY, WM_COMMAND = 0x8000, 0x0002, 0x0111
 WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_RBUTTONUP = 0x0202, 0x0203, 0x0205
-NIM_ADD, NIM_DELETE, NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0, 2, 1, 2, 4, 0x10
+NIM_ADD, NIM_MODIFY, NIM_DELETE, NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0, 1, 2, 1, 2, 4, 0x10
 TPM_RIGHTBUTTON, MF_STRING, MF_SEPARATOR, LAN_MO, LAN_THOAT = 0x0002, 0, 0x0800, 1, 2
 MB_YESNO, MB_ICONQUESTION, MB_TOPMOST, MB_SETFOREGROUND, IDYES = 0x4, 0x20, 0x40000, 0x10000, 6
 _GIU = []      # giữ hàm gọi lại và lớp cửa sổ sống suốt đời Bàn Việc
 _GO = []       # hàm gỡ biểu tượng, đặt khi đã gắn
+_BAO = []      # hàm hiện một dòng nhắc ở biểu tượng, đặt khi đã gắn
+
+
+def bao(tieu_de, loi):
+    """Hiện một dòng nhắc cạnh biểu tượng (B34: lần đầu bấm X). Khay chưa gắn hay không phải Windows thì thôi, không lỗi."""
+    for f in _BAO:
+        try:
+            f(tieu_de, loi)
+        except Exception:
+            pass
 
 
 def bat(ten, mo, bao_nen=False, thoat=None):
@@ -135,6 +145,13 @@ def _vong(ten, mo, bao_nen, thoat=None):
     if not gan():
         raise OSError('Shell_NotifyIconW')
     _GO.append(lambda: s32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid)))
+
+    def hien(tieu_de, loi):
+        nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_INFO
+        nid.szInfoTitle, nid.szInfo = tieu_de[:63], loi[:255]
+        s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
+        nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP          # Explorer chạy lại thì gắn lại không kèm dòng nhắc cũ
+    _BAO.append(hien)
     msg = w.MSG()
     while u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
         u32.TranslateMessage(ctypes.byref(msg))

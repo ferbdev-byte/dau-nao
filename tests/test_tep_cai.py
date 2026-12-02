@@ -643,6 +643,16 @@ class TepCaiGit(unittest.TestCase):
                   'app/may-chu.txt'):
             self.assertEqual(self.git('check-ignore', '-q', p).returncode, 0, p)       # mỗi đường một lần: nhiều đường thì một cái khớp là 0
 
+    def test_goi_khong_co_claude_exe(self):
+        """B23-1 ca 42 (spec 025 FR-008): Bàn Việc tải Claude Code từ Anthropic lúc chạy, không đóng gói lại claude.exe."""
+        with open(os.path.join(GOC, 'tram', 'dong_goi.py'), encoding='utf-8') as f:
+            nd = f.read().lower()
+        self.assertNotIn('claude.exe', nd)
+        self.assertNotIn('claude-code', nd)
+        r = self.git('ls-files')
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual([p for p in r.stdout.decode('utf-8', 'replace').lower().splitlines() if os.path.basename(p) == 'claude.exe'], [])
+
     def test_git_khong_co_syncthing_exe(self):
         r = self.git('ls-files')
         self.assertEqual(r.returncode, 0)
@@ -675,7 +685,7 @@ class TepCaiThayDoi67(unittest.TestCase):
 
     def test_ban_67_loi_thuong(self):
         import tram
-        self.assertGreaterEqual(tram.PHIEN_BAN, 67)
+        self.assertGreaterEqual(tram.PHIEN_BAN, 67)                  # bản sau (68 đến 70) giữ nguyên lời của bản 67
         loi = tram.THAY_DOI.get(67)
         self.assertTrue(isinstance(loi, list) and loi and all(isinstance(x, str) and x.strip() for x in loi), loi)
         chu = ' '.join(loi)
