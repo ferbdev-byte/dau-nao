@@ -362,3 +362,57 @@ class MoLaiB34(MayChuB34):
             self.assertNotIn(ma.encode(), self.goi('GET', duong, dau={'Cookie': 'banviec=' + ma})[2], duong)
         self.assertNotIn(ma, json.dumps(list(giao_dien.NHAT), ensure_ascii=False))
         self.assertNotIn(ma, json.dumps(self.goi('POST', '/api/mo-cua-so', {})[2].decode('utf-8')))
+
+
+class KhayB34(unittest.TestCase):
+    """Mục 1: bấm X thì cửa sổ đóng nhưng Bàn Việc ở lại khay; lần đầu trên máy khay nhắc "Bàn Việc vẫn chạy ở đây", cờ nằm trong thư mục dữ liệu."""
+
+    def setUp(self):
+        self.goc = tempfile.mkdtemp(prefix='b34-khay-', dir=TMP)
+        cu = (dict(giao_dien.S), os._exit)
+        self.thoat = []
+        os._exit = lambda n=0: self.thoat.append(n)                    # bấm X không bao giờ được làm Bàn Việc thoát
+        self.dat_lai()
+        self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu[0]), setattr(os, '_exit', cu[1])))
+        self.bao = []
+
+    def dat_lai(self):
+        """Bàn Việc chạy lên (lần đầu hay sau khởi động lại): bộ nhớ trống, cờ vẫn nằm trên đĩa."""
+        for k in ('co_cua_so', 'vang', 'da_bao_khay'):
+            giao_dien.S.pop(k, None)
+        giao_dien.S['co_khay'] = os.path.join(self.goc, 'da-bao-khay')
+
+    def chay(self, *luot):
+        return [giao_dien.canh_cua_so(co, lambda: self.bao.append(1)) for co in luot]
+
+    def test_dong_cua_so_lan_dau_nhac_mot_lan_va_khong_thoat(self):
+        self.assertEqual(self.chay(True, True, False, False, False), [False, False, False, True, False])   # hai lượt vắng liền mới tính là đã đóng
+        self.assertEqual((self.bao, self.thoat), ([1], []))
+        self.assertTrue(os.path.exists(os.path.join(self.goc, 'da-bao-khay')))
+        self.chay(True, False, False, True, False, False)                   # mở lại, đóng lại nhiều lần: không nhắc nữa
+        self.assertEqual(self.bao, [1])
+        self.dat_lai()                                                     # khởi động lại máy: cờ còn, không nhắc
+        self.chay(True, False, False)
+        self.assertEqual((self.bao, self.thoat), ([1], []))
+
+    def test_tai_lai_trang_hay_thu_nho_khong_tinh_la_dong(self):
+        self.chay(True, False, True, True, False, True)                    # một lượt vắng (trang đang tải lại, tiêu đề tạm đổi)
+        self.assertEqual(self.bao, [])
+
+    def test_chay_nen_luc_bat_may_chua_tung_co_cua_so_thi_khong_nhac(self):
+        self.chay(False, False, False, False)
+        self.assertEqual(self.bao, [])
+
+    def test_khong_ghi_duoc_co_van_chi_nhac_mot_lan_trong_tien_trinh(self):
+        giao_dien.S['co_khay'] = os.path.join(self.goc, 'khong-co-thu-muc', 'da-bao-khay')
+        self.chay(True, False, False, True, False, False)
+        self.assertEqual(self.bao, [1])
+
+    def test_khay_bao_khong_loi_khi_chua_gan(self):
+        import khay
+        self.assertIsNone(khay.bao('Bàn Việc vẫn chạy ở đây', 'thử'))    # máy không phải Windows hay khay chưa gắn: thôi, không lỗi
+        tieu_de, loi = giao_dien.BAO_KHAY
+        self.assertEqual(tieu_de, 'Bàn Việc vẫn chạy ở đây')
+        self.assertLessEqual(len(tieu_de), 63)
+        self.assertLessEqual(len(loi), 255)
+        self.assertIn('Thoát Bàn Việc', loi)

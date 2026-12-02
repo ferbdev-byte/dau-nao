@@ -914,6 +914,37 @@ def mo_tai_day():
     return _mo_url('http://127.0.0.1:%d/%s' % (S['cong'], '?vao=' + vao if vao else ''))
 
 
+BAO_KHAY = ('Bàn Việc vẫn chạy ở đây',
+            'Cửa sổ đã đóng nhưng Bàn Việc vẫn trực: file vẫn gửi về máy chủ, trợ lý vẫn nhận việc. '
+            'Bấm biểu tượng này để mở lại. Muốn tắt hẳn: bấm phải, chọn Thoát Bàn Việc.')
+
+
+def canh_cua_so(co, bao):
+    """B34: bấm X chỉ đóng cửa sổ trình duyệt, Bàn Việc vẫn chạy ở khay. Lần đầu trên máy cửa sổ đóng thì gọi bao() một lần (dòng nhắc ở khay);
+    cờ S['co_khay'] trong thư mục dữ liệu giữ qua khởi động lại. co: lượt này còn thấy cửa sổ. Hai lượt vắng liền mới tính là đã đóng
+    (tải lại trang hay đổi tiêu đề tạm vắng một lượt). Chưa từng thấy cửa sổ (chạy ngầm lúc bật máy) thì không nhắc. Trả về True khi vừa nhắc."""
+    if co:
+        S.update(co_cua_so=True, vang=0)
+        return False
+    if not S.get('co_cua_so'):
+        return False
+    S['vang'] = S.get('vang', 0) + 1
+    if S['vang'] < 2:
+        return False
+    S['co_cua_so'] = False
+    tep = S.get('co_khay') or ''
+    if S.get('da_bao_khay') or (tep and os.path.exists(tep)):
+        return False
+    S['da_bao_khay'] = True                      # ghi cờ hỏng thì vẫn chỉ nhắc một lần trong tiến trình này
+    try:
+        with open(tep, 'w', encoding='utf-8') as f:
+            f.write('1')
+    except OSError:
+        pass
+    bao()
+    return True
+
+
 def _mo_url(url):
     for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
         for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
