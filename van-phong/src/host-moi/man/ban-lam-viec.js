@@ -77,7 +77,7 @@ HM.dangKy({ten:'ban-lam-viec',nhan:'Bàn làm việc',nhom:'Phòng ban',tu:'ban 
       HM.dat($('luoi'),'');const v=blMot(s,u);['dau','so','trai','phai'].forEach(k=>HM.dat($(k),v[k]));
       const vs=(s.vai||[]).map(x=>x.name),k=vs.join('\n');if(k!==khoaVai){khoaVai=k;const sel=fm.querySelector('#bl-vai'),cu=sel.value;
         sel.innerHTML='<option value="">Không cần vai</option>'+vs.map(n=>'<option>'+blE(n)+'</option>').join('');sel.value=vs.indexOf(cu)>=0?cu:''}};
-    const bao=j=>{const p=$('bao');if(!p)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')};
+    const bao=j=>{const p=$('bao');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')};
     const gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
     goc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
       if(d.mo)return dh.mo('ban-lam-viec',d.mo);

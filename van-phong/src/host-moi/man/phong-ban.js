@@ -44,7 +44,7 @@ HM.dangKy({ten:'phong-ban',nhan:'Phòng ban',nhom:'Phòng ban',tu:'phong ban toa
     const tim=s=>pbDs(s).find(x=>x.ma===tham);
     const ve=()=>{const s=api.trang();if(!s)return;const x=tham&&tim(s);
       HM.dat($('ve'),!tham?pbLuoi(s,dh):x?pbMot(s,x,api):HM.ui.rong('Không thấy phòng ban có mã “'+tham+'”. Có thể phòng đã gỡ khỏi máy chủ.')+pbLuoi(s,dh))};
-    const bao=j=>{const p=$('bao');if(!p)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')};
+    const bao=j=>{const p=$('bao');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')};
     const gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
     goc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
       if(d.mo)return dh.mo('phong-ban',d.mo);
