@@ -423,7 +423,11 @@ def main(argv=None):
     moc = _moc(o.kho)
     print('K1 trước:', {k: (v[0][:12], v[1]) if v else None for k, v in moc.items()}, flush=True)
     dat, tong = thu(o.moi, o.kho)
-    d2, t2, _bo = thu_duong_lui(o.moi, o.ban_cu)
+    if dat == tong:
+        d2, t2, _bo = thu_duong_lui(o.moi, o.ban_cu)
+    else:                               # lượt thường chưa đạt (kể cả sổ riêng vắng, lệch: B26 không chạy gì): không thử đường lui
+        d2, t2 = 0, 0
+        print('BO QUA đường lui: thử cập nhật thường chưa đạt', flush=True)
     sau = _moc(o.kho)
     print('K1 sau:', {k: (v[0][:12], v[1]) if v else None for k, v in sau.items()}, flush=True)
     k1 = sau == moc
