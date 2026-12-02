@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Lấy lại file xoá nhầm: máy chủ báo đúng bàn đã xoá, Bàn Việc bấm Lấy lại, bản cũ Syncthing giữ trên máy chủ về đúng chỗ cũ.
 Xoá hàng loạt là báo động. Phiếu xin của bàn là dữ liệu: máy chủ chỉ chép lại file nó đã ghi là bàn đó mất, và không đè file nào."""
+import errno
 from pathlib import Path
 import types
+from unittest import mock
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
@@ -880,6 +882,26 @@ class FileNgoaiThuMucLamViec(unittest.TestCase):
         cat = os.path.join(os.path.dirname(self.ng.so_file), 'ban-chep-cu')
         self.assertTrue(os.path.isfile(os.path.join(cat, 'Desktop', 'Hop dong', 'HD 12.docx')))   # không xoá trên máy nhân viên: đưa ra ngoài thư mục đồng bộ
         self.assertEqual(ngoai.don_sach(self.tm, self.ng.so_file), 0)
+
+    def test_don_sach_khac_o_chep_du_roi_moi_bo(self):
+        """B22 T013: không còn shutil.move. Thư mục làm việc khác ổ với %LOCALAPPDATA% (đổi tên báo EXDEV) thì chép an toàn rồi mới bỏ bản
+        trong thư mục làm việc; lỗi khác (tệp đang mở) thì không chép gì, bản trong thư mục làm việc để nguyên."""
+        viet(os.path.join(self.dt, 'Hop dong', 'HD 12.docx'), 'hợp đồng')
+        viet(os.path.join(self.tv, 'Hoa don.pdf'), 'hoá đơn')
+        self.assertEqual(self.ng.luot(), 2)
+        cat = os.path.join(os.path.dirname(self.ng.so_file), 'ban-chep-cu')
+        so = self.ng.so_file
+        with mock.patch.object(ngoai.os, 'rename', side_effect=PermissionError(errno.EACCES, 'đang mở')):
+            self.assertEqual(ngoai.don_sach(self.tm, so), 0)
+        self.assertTrue(os.path.isfile(self.chep('Tai-ve', 'Hoa don.pdf')))
+        self.assertEqual([f for _d, _c, fs in os.walk(cat) for f in fs], [])                   # không chép gì ra
+        os.replace(so + '.da-don', so)                                                # dọn lại lượt sau
+        with mock.patch.object(ngoai.os, 'rename', side_effect=OSError(errno.EXDEV, 'khác ổ')):
+            self.assertEqual(ngoai.don_sach(self.tm, so), 2)
+        with open(os.path.join(cat, 'Desktop', 'Hop dong', 'HD 12.docx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'hợp đồng')
+        self.assertFalse(os.path.exists(self.chep('Tai-ve')))
+        self.assertEqual([f for _d, _c, fs in os.walk(cat) for f in fs if f.endswith('.tram')], [])
 
     def test_chep_ban_goc_de_nguyen(self):
         viet(os.path.join(self.dt, 'Bao gia Hoa Phat.xlsx'), 'báo giá')
