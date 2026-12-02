@@ -15,7 +15,6 @@ import http.server
 import json
 import os
 import re
-import secrets
 import socketserver
 import subprocess
 import sys
@@ -26,6 +25,7 @@ import urllib.request
 import webbrowser
 
 import an_giang
+import ghi_an_toan as gat
 import ke_toan
 import gop_y
 import ho_so
@@ -204,6 +204,8 @@ def trang_thai_chung(tk=None, doi=False):
                 break
     t['tuoi'] = s.pop('_tuoi', None)
     t['noi'] = dict(S.get('noi') or {})                   # máy này nối máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản chung
+    # máy chủ tạm vắng (đang khởi động lại): chỉ theo dõi đổi khi đã vào hẳn, lúc khoá không có bản trạng thái nên luôn là lối cũ
+    t['vang'] = theo_doi_vang(t['tuoi'], t['noi'].get('tt'), time.time()) if tk else tinh_vang(None, None, time.time())
     try:
         t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), 'index.html')))
     except OSError:
@@ -236,6 +238,37 @@ def _lo_drive_bat(tk):
             ld.co_the_bat_dau(tk)
         except Exception:
             pass
+
+
+def tinh_vang(tuoi, noi_tt, now):
+    """Máy chủ tạm vắng nhìn từ máy này (data-model §5). tuoi: tuổi bản trạng thái của máy chủ (giây) hay None; noi_tt: Syncthing trên máy
+    này nói 'noi', 'mat' hay không rõ. Trong 720 giây đầu, hai ô trang cũ báo lỗi (Mất kết nối; Không rõ sau năm phút) thành 'tam':
+    "Máy chủ đang khởi động lại", tự nối lại. Syncthing nói đang nối thì luôn 'cu' (máy chủ vẫn chạy). Quá 720 giây: lối cũ."""
+    tam = tuoi is not None and tuoi <= 720 and (noi_tt == 'mat' or (noi_tt != 'noi' and tuoi > 300))
+    return {'tt': 'tam' if tam else 'cu', 'tu': now - tuoi if tam else None}
+
+
+def _da_ket_noi(tuoi, noi_tt):
+    """Ô mà trang hiện "Đã kết nối" không kèm lời báo (mayChuTt, st 'ok')."""
+    return tuoi is not None and noi_tt != 'mat' and tuoi <= (600 if noi_tt == 'noi' else 300)
+
+
+_VANG = {'ket_noi': None, 'tu': 0.0}       # lần đọc trước có "Đã kết nối" không (None: chưa đọc), và máy chủ vắng từ lúc nào
+_VANG_KHOA = threading.Lock()
+
+
+def theo_doi_vang(tuoi, noi_tt, now):
+    """tinh_vang, cộng một dòng nhật ký mỗi lần đổi giữa "Đã kết nối" và vắng (contracts/ban-viec-tam-vang.md); không ghi lặp mỗi lần đọc."""
+    kn = _da_ket_noi(tuoi, noi_tt)
+    with _VANG_KHOA:
+        truoc, _VANG['ket_noi'] = _VANG['ket_noi'], kn
+        if not kn and truoc is not False:
+            _VANG['tu'] = now - tuoi if tuoi is not None else now
+            if truoc:
+                ghi('tram', 'Máy chủ vắng từ %s; Bàn Việc tự nối lại khi máy chủ lên.' % time.strftime('%H:%M', time.localtime(_VANG['tu'])))
+        elif kn and truoc is False:
+            ghi('tram', 'Đã nối lại máy chủ sau %d phút.' % max(1, round((now - _VANG['tu']) / 60)))
+    return tinh_vang(tuoi, noi_tt, now)
 
 
 def ghi(ai, loi):
@@ -295,7 +328,7 @@ def trang_thai():
     try:
         for f in os.listdir(os.path.join(S['thu_muc'], GUI_LEN)):
             p = os.path.join(S['thu_muc'], GUI_LEN, f)
-            if os.path.isfile(p) and not f.startswith('.'):
+            if os.path.isfile(p) and not f.startswith('.') and not gat.MAU_TAM.match(f):     # tệp tạm của luu_gui đang ghi hay sót
                 gui.append({'ten': f, 'kb': max(1, os.path.getsize(p) // 1024), 'luc': os.path.getmtime(p)})
     except OSError:
         pass
@@ -780,6 +813,8 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         raise ValueError('Tên file không dùng được. Đổi tên file rồi gửi lại.')
     if dai <= 0:
         raise ValueError('File rỗng (0 byte), không có gì để gửi.')
+    if gat.MAU_TAM.match(ten):
+        raise ValueError('Tên file giống file tạm của Bàn Việc. Đổi tên file rồi gửi lại.')
     if ten.lower().endswith(LOI_TAT_GOOGLE):
         raise ValueError(LOI_GOOGLE)
     if ten.lower().endswith(LOI_TAT_WINDOWS):
@@ -789,17 +824,21 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
     phan = [x for x in (_sach(p) for p in str(duong or '').replace('\\', '/').split('/')) if x and x not in ('.', '..')][:8]
     d = os.path.join(thu_muc, con, *phan)
     os.makedirs(d, exist_ok=True)
-    tam = os.path.join(d, '.%s.%s.dang-gui' % (ten, secrets.token_hex(3)))
+    tam = gat.ten_tam(os.path.join(d, ten))
     con = dai
-    with open(tam, 'wb') as f:
-        while con > 0:
-            b = doc(min(con, 1024 * 1024))
-            if not b:
-                break
-            f.write(b)
-            con -= len(b)
+    try:
+        with open(tam, 'xb') as f:
+            while con > 0:
+                b = doc(min(con, 1024 * 1024))
+                if not b:
+                    break
+                f.write(b)
+                con -= len(b)
+    except BaseException:
+        gat.xoa_tam(tam)
+        raise
     if con:
-        os.remove(tam)
+        gat.xoa_tam(tam)
         raise ValueError('File gửi dở chừng, thử lại.')
     goc, duoi = os.path.splitext(ten)
     with _TEN_KHOA:
@@ -807,7 +846,7 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         while os.path.exists(os.path.join(d, ten)) or (cam and cam('/'.join(phan + [ten]))):
             i += 1
             ten = '%s (%d)%s' % (goc, i, duoi)
-        os.replace(tam, os.path.join(d, ten))
+        gat.thay_tam(tam, os.path.join(d, ten), khong_de=True)
     return '/'.join(phan + [ten])
 
 
