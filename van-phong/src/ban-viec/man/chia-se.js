@@ -5,19 +5,19 @@
   'use strict';
   var BV = window.BV, el = BV.el;
   var LOAI = [['', 'Tất cả'], ['w', 'Word'], ['x', 'Excel'], ['p', 'PowerPoint'], ['pdf', 'PDF'], ['a', 'Ảnh'], ['k', 'Khác']];
-  var ds = null, khoa = '', cho = null, loai = '', xep = 'moi';      // cho: {id, p} thư mục đang mở; null là danh sách các mục
+  var ds = null, khoa = '', lanTai = 0, cho = null, loai = '', xep = 'moi';      // cho: {id, p} thư mục đang mở; null là danh sách các mục
 
   var sec = el('section');
   sec.dataset.man = 'chia-se';
   sec.setAttribute('aria-labelledby', 'bv-t-cs');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-cs" tabindex="-1"></h1> <small class="phu" data-o="ctm-so"></small></div><p class="phu dan" data-o="cs-dan"></p>' +
-    '<section class="the"><label class="an" for="bv-ctm-tim"></label><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200">' +
+    '<section class="the"><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200">' +
     '<div class="ctm-ds" data-o="ctm-ds"></div></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Thư mục được chia sẻ';
   $('cs-dan').textContent = 'Tài liệu người khác chia sẻ cho bạn trên Drive; máy chủ giữ bản, kể cả khi người chia sẻ đã nghỉ. Mở từng thư mục, lọc theo loại file (Word, Excel, PDF...), xếp mới sửa trước, hay gõ vài chữ của tên để tìm; bấm Lấy về là file về Kệ giấy tờ đã lấy về.';
-  sec.querySelector('label').textContent = 'Tìm trong thư mục được chia sẻ';
+  $('ctm-tim').setAttribute('aria-label', 'Tìm trong thư mục được chia sẻ');
   $('ctm-tim').placeholder = 'Tìm theo tên file hay thư mục, gõ không dấu cũng được';
   document.querySelector('main.giua').appendChild(sec);
 
@@ -111,7 +111,9 @@
   }
 
   function tai() {
+    var lan = ++lanTai;            // chỉ lời của lần hỏi sau cùng được vẽ
     return fetch('/api/thu-muc-chung', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (lan !== lanTai) return;
       if (!j || j.loi) { BV.lai($('ctm-ds'), el('p', 'phu', j && j.loi ? String(j.loi) : 'Bàn Việc chưa trả lời. Thử lại sau vài giây.')); return; }
       ds = j.muc || [];
       ve();

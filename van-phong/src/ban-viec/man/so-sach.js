@@ -55,7 +55,7 @@
   }
 
   /* ---------- bảng sổ sách: file hôm nay, bảy ngày (W-253, W-254) ---------- */
-  var d0 = null, lucTai = 0, khoaQt = '', khoaNh = '', sua = {}, loai = { ra: [], vao: [], can: [] }, moHd = {};
+  var d0 = null, lucTai = 0, lanTai = 0, khoaTt = '', khoaQt = '', khoaNh = '', sua = {}, loai = { ra: [], vao: [], can: [] }, moHd = {};
   function veSo(d) {
     var ds = $('kt-ds');
     chu('kt-dem', d.so_hom_nay ? d.so_hom_nay + ' file' : '');
@@ -266,7 +266,9 @@
   /* ---------- hỏi /api/ke-toan (W-014): khi mở màn, sau mỗi việc, và 15 giây một lần khi màn đang mở ---------- */
   function tai() {
     lucTai = Date.now();
+    var lan = ++lanTai;            // chỉ lời của lần hỏi sau cùng được vẽ: lời cũ về muộn không đè lời mới
     return fetch('/api/ke-toan', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (lan !== lanTai) return;
       var l = $('kt-loi');
       if (!d || d.loi || !d.hom_nay) {
         l.textContent = d && d.loi ? String(d.loi) : 'Bàn Việc chưa trả lời. Thử lại sau vài giây.';
@@ -278,7 +280,7 @@
       veNh(d.ngan_hang);
       veQt(d.quy_trinh, d.co_chung);
       veSo(d);
-    }, function () { var l = $('kt-loi'); l.textContent = 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'; l.hidden = false; });
+    }, function () { if (lan !== lanTai) return; var l = $('kt-loi'); l.textContent = 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'; l.hidden = false; });
   }
 
   /* ---------- bỏ file vào thư mục Ke-toan (W-255): như Gửi file lên máy chủ (M10), đích là /api/ke-toan/gui ---------- */
@@ -329,7 +331,9 @@
     var t = (s && s.tram) || {}, loi = mayChu(t), n = $('kt-noi');
     n.hidden = !loi;
     if (loi) n.textContent = loi + ' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.' + (t.tuoi == null ? ' Mở mục Máy này để chỉ chỗ thư mục Chung.' : '');
-    if (!sec.hidden && Date.now() - lucTai > 15000) tai();
+    var k = JSON.stringify([(t.khoa || {}).quyen, t.noi, t.tuoi == null]);      // quyền hay chỗ nối đổi: hỏi lại ngay
+    if (!sec.hidden && (k !== khoaTt || Date.now() - lucTai > 15000)) tai();
+    khoaTt = k;
   };
   BV.soSach = { tai: tai, tha: function (files) { return guiDi([].map.call(files, function (f) { return { f: f, duong: '' }; })); } };
 })();

@@ -45,15 +45,14 @@
   function dung() {
     var n = AG.nen, k = n.khung || [2000, 1600], rg = n.rach_gia;
     AG.vb = [0, 0, k[0], k[1]];
-    o.innerHTML = '<header class="hang ag-dau"><div class="hang ag-loc" role="group"></div><form class="ag-tim" role="search"><label class="an"></label>' +
+    o.innerHTML = '<header class="hang ag-dau"><div class="hang ag-loc" role="group"></div><form class="ag-tim" role="search">' +
       '<input class="o" type="search" maxlength="80"></form></header><section class="ag-dx" hidden></section>' +
       '<div class="ag-than"><figure class="ag-bd"><div class="ag-zoom"></div><div class="ag-nhan-lop" aria-hidden="true"></div><small class="ag-osm">© </small>' +
       '<figcaption class="ag-chu"><span class="cho"></span><span class="gui"></span><span class="chot"></span></figcaption></figure>' +
       '<div class="ag-ben"><div class="ag-ct" aria-live="polite"></div><ul class="ag-ds"></ul></div></div>' +
       '<details class="ag-ls"><summary></summary><ol></ol></details>';
     q$('.ag-loc').setAttribute('aria-label', 'Lọc theo trạng thái');
-    q$('.ag-tim label').textContent = 'Tìm xã';
-    q$('.ag-tim label').htmlFor = q$('.ag-tim input').id = 'bv-ag-q';
+    q$('.ag-tim input').setAttribute('aria-label', 'Tìm xã');
     q$('.ag-tim input').placeholder = 'Tên xã, phường, email, ghi chú';
     var csv = BV.nut('Xuất CSV', null, null, 'nho');
     csv.dataset.agCsv = '';
@@ -358,7 +357,7 @@
       return;
     }
     if ((b = g('[data-ag-ma]')) && !(AG.keo && AG.keo.di)) {
-      AG.chon = AG.chon === b.dataset.agMa ? '' : b.dataset.agMa;
+      AG.chon = b.dataset.agMa;      // bấm xã là chọn xã đó; thẻ đóng bằng nút Đóng
       ve(true);
       if (AG.chon && b.tagName.toLowerCase() !== 'path') { var x = xaCua(AG.chon); if (x && x.tam) nhin(x.tam[0], x.tam[1], Math.min(AG.vb[2], 520)); }
     }

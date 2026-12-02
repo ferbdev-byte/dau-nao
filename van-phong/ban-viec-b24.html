@@ -1517,15 +1517,14 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   function dung() {
     var n = AG.nen, k = n.khung || [2000, 1600], rg = n.rach_gia;
     AG.vb = [0, 0, k[0], k[1]];
-    o.innerHTML = '<header class="hang ag-dau"><div class="hang ag-loc" role="group"></div><form class="ag-tim" role="search"><label class="an"></label>' +
+    o.innerHTML = '<header class="hang ag-dau"><div class="hang ag-loc" role="group"></div><form class="ag-tim" role="search">' +
       '<input class="o" type="search" maxlength="80"></form></header><section class="ag-dx" hidden></section>' +
       '<div class="ag-than"><figure class="ag-bd"><div class="ag-zoom"></div><div class="ag-nhan-lop" aria-hidden="true"></div><small class="ag-osm">© </small>' +
       '<figcaption class="ag-chu"><span class="cho"></span><span class="gui"></span><span class="chot"></span></figcaption></figure>' +
       '<div class="ag-ben"><div class="ag-ct" aria-live="polite"></div><ul class="ag-ds"></ul></div></div>' +
       '<details class="ag-ls"><summary></summary><ol></ol></details>';
     q$('.ag-loc').setAttribute('aria-label', 'Lọc theo trạng thái');
-    q$('.ag-tim label').textContent = 'Tìm xã';
-    q$('.ag-tim label').htmlFor = q$('.ag-tim input').id = 'bv-ag-q';
+    q$('.ag-tim input').setAttribute('aria-label', 'Tìm xã');
     q$('.ag-tim input').placeholder = 'Tên xã, phường, email, ghi chú';
     var csv = BV.nut('Xuất CSV', null, null, 'nho');
     csv.dataset.agCsv = '';
@@ -1830,7 +1829,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       return;
     }
     if ((b = g('[data-ag-ma]')) && !(AG.keo && AG.keo.di)) {
-      AG.chon = AG.chon === b.dataset.agMa ? '' : b.dataset.agMa;
+      AG.chon = b.dataset.agMa;      // bấm xã là chọn xã đó; thẻ đóng bằng nút Đóng
       ve(true);
       if (AG.chon && b.tagName.toLowerCase() !== 'path') { var x = xaCua(AG.chon); if (x && x.tam) nhin(x.tam[0], x.tam[1], Math.min(AG.vb[2], 520)); }
     }
@@ -2363,19 +2362,19 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   'use strict';
   var BV = window.BV, el = BV.el;
   var LOAI = [['', 'Tất cả'], ['w', 'Word'], ['x', 'Excel'], ['p', 'PowerPoint'], ['pdf', 'PDF'], ['a', 'Ảnh'], ['k', 'Khác']];
-  var ds = null, khoa = '', cho = null, loai = '', xep = 'moi';      // cho: {id, p} thư mục đang mở; null là danh sách các mục
+  var ds = null, khoa = '', lanTai = 0, cho = null, loai = '', xep = 'moi';      // cho: {id, p} thư mục đang mở; null là danh sách các mục
 
   var sec = el('section');
   sec.dataset.man = 'chia-se';
   sec.setAttribute('aria-labelledby', 'bv-t-cs');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-cs" tabindex="-1"></h1> <small class="phu" data-o="ctm-so"></small></div><p class="phu dan" data-o="cs-dan"></p>' +
-    '<section class="the"><label class="an" for="bv-ctm-tim"></label><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200">' +
+    '<section class="the"><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200">' +
     '<div class="ctm-ds" data-o="ctm-ds"></div></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Thư mục được chia sẻ';
   $('cs-dan').textContent = 'Tài liệu người khác chia sẻ cho bạn trên Drive; máy chủ giữ bản, kể cả khi người chia sẻ đã nghỉ. Mở từng thư mục, lọc theo loại file (Word, Excel, PDF...), xếp mới sửa trước, hay gõ vài chữ của tên để tìm; bấm Lấy về là file về Kệ giấy tờ đã lấy về.';
-  sec.querySelector('label').textContent = 'Tìm trong thư mục được chia sẻ';
+  $('ctm-tim').setAttribute('aria-label', 'Tìm trong thư mục được chia sẻ');
   $('ctm-tim').placeholder = 'Tìm theo tên file hay thư mục, gõ không dấu cũng được';
   document.querySelector('main.giua').appendChild(sec);
 
@@ -2469,7 +2468,9 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   }
 
   function tai() {
+    var lan = ++lanTai;            // chỉ lời của lần hỏi sau cùng được vẽ
     return fetch('/api/thu-muc-chung', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (lan !== lanTai) return;
       if (!j || j.loi) { BV.lai($('ctm-ds'), el('p', 'phu', j && j.loi ? String(j.loi) : 'Bàn Việc chưa trả lời. Thử lại sau vài giây.')); return; }
       ds = j.muc || [];
       ve();
@@ -4556,7 +4557,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   }
 
   /* ---------- bảng sổ sách: file hôm nay, bảy ngày (W-253, W-254) ---------- */
-  var d0 = null, lucTai = 0, khoaQt = '', khoaNh = '', sua = {}, loai = { ra: [], vao: [], can: [] }, moHd = {};
+  var d0 = null, lucTai = 0, lanTai = 0, khoaTt = '', khoaQt = '', khoaNh = '', sua = {}, loai = { ra: [], vao: [], can: [] }, moHd = {};
   function veSo(d) {
     var ds = $('kt-ds');
     chu('kt-dem', d.so_hom_nay ? d.so_hom_nay + ' file' : '');
@@ -4767,7 +4768,9 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   /* ---------- hỏi /api/ke-toan (W-014): khi mở màn, sau mỗi việc, và 15 giây một lần khi màn đang mở ---------- */
   function tai() {
     lucTai = Date.now();
+    var lan = ++lanTai;            // chỉ lời của lần hỏi sau cùng được vẽ: lời cũ về muộn không đè lời mới
     return fetch('/api/ke-toan', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (lan !== lanTai) return;
       var l = $('kt-loi');
       if (!d || d.loi || !d.hom_nay) {
         l.textContent = d && d.loi ? String(d.loi) : 'Bàn Việc chưa trả lời. Thử lại sau vài giây.';
@@ -4779,7 +4782,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       veNh(d.ngan_hang);
       veQt(d.quy_trinh, d.co_chung);
       veSo(d);
-    }, function () { var l = $('kt-loi'); l.textContent = 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'; l.hidden = false; });
+    }, function () { if (lan !== lanTai) return; var l = $('kt-loi'); l.textContent = 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'; l.hidden = false; });
   }
 
   /* ---------- bỏ file vào thư mục Ke-toan (W-255): như Gửi file lên máy chủ (M10), đích là /api/ke-toan/gui ---------- */
@@ -4830,7 +4833,9 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     var t = (s && s.tram) || {}, loi = mayChu(t), n = $('kt-noi');
     n.hidden = !loi;
     if (loi) n.textContent = loi + ' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.' + (t.tuoi == null ? ' Mở mục Máy này để chỉ chỗ thư mục Chung.' : '');
-    if (!sec.hidden && Date.now() - lucTai > 15000) tai();
+    var k = JSON.stringify([(t.khoa || {}).quyen, t.noi, t.tuoi == null]);      // quyền hay chỗ nối đổi: hỏi lại ngay
+    if (!sec.hidden && (k !== khoaTt || Date.now() - lucTai > 15000)) tai();
+    khoaTt = k;
   };
   BV.soSach = { tai: tai, tha: function (files) { return guiDi([].map.call(files, function (f) { return { f: f, duong: '' }; })); } };
 })();
@@ -5194,7 +5199,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     khuCo().forEach(function (k) {
       var d = el('div', 'vp-k'), b = BV.nut(k[1], null, { khu: k[0] }, 'nho'), ds = MUC.filter(function (m) { return k[0] !== 'all' && m.khu === k[0]; });
       b.setAttribute('aria-pressed', String(V.khu === k[0]));
-      if (ds.length) b.appendChild(el('span', 'an', ', ' + ds.length + ' mục'));
+      if (ds.length) b.setAttribute('aria-label', k[1] + ', ' + ds.length + ' mục');
       d.appendChild(b);
       if (ds.length) {
         var ul = el('ul', 'vp-ten');
@@ -5579,7 +5584,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   };
   function moMan() {
     bat3d();
-    if (!chonSan && !V.chon) chonSan = setTimeout(function () {       // bàn của mình được chọn sẵn sau 0,6 giây
+    if (!chonSan && !V.chon) chonSan = setTimeout(function () {       // mỗi lần mở mà chưa chọn gì: bàn của mình được chọn sẵn sau 0,6 giây
+      chonSan = 0;
       var m = MUC.find(function (x) { return x.loai === 'ban' && x.minh; });
       if (m && !V.chon) chon(m.ma);
     }, 600);
