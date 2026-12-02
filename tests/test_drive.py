@@ -4,6 +4,10 @@
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_drive)."""
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
+_sp = importlib.util.spec_from_file_location('drive_gia_test_drive', os.path.join(GOC, 'cong-cu', 'drive_gia.py'))
+drive_gia = importlib.util.module_from_spec(_sp)
+_sp.loader.exec_module(drive_gia)                # cửa giả lập Drive dùng chung với công cụ diễn tập (cong-cu/drive_gia.py)
+
 
 class TaiLieuGoogleDrive(unittest.TestCase):
     """Google Docs chỉ là đường link. Máy chủ kéo các thư mục Drive của công ty về kho thành file thật, một chiều, chỉ đọc:
@@ -21,6 +25,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             self.addCleanup(shutil.rmtree, d, True)
         os.makedirs(self.xa)                                                      # gốc "Drive của tôi" của tài khoản đọc tài liệu
         self.lenh, self.co, self.ma, self.mo, self.ma_thu = [], [False], [0], [], {}
+        self.cua = drive_gia.DriveGia(self.xa, ma_tep=self.ma_gia, goc_cua=self.goc_xa, ma_thu=self.ma_thu_muc)   # chép, liệt kê: cửa dùng chung
 
     def goc_xa(self, lenh):
         """Thư mục giả làm chỗ trên Drive mà một lệnh rclone nhắm tới. --drive-root-folder-id: đúng thư mục mang mã đó (mất quyền thì không có)."""
@@ -43,25 +48,11 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.ma_thu[os.path.normcase(os.path.abspath(moi))] = ma
 
     @staticmethod
-    def qua_loc(lenh, rel):
-        """Luật --filter '+ /X/**' ... '- **' của rclone: chỉ file, thư mục con có phần đầu đường dẫn là một X mới qua; không có luật thì mọi thứ qua."""
-        if '--filter' not in lenh:
-            return True
-        cho = [lenh[i + 1][3:-3] for i, x in enumerate(lenh[:-1]) if x == '--filter' and lenh[i + 1].startswith('+ /')]
-        return rel.replace(os.sep, '/').split('/')[0] in cho
-
-    @staticmethod
     def ma_gia(rel):
         return 'id' + hashlib.sha1(rel.replace(os.sep, '/').encode('utf-8')).hexdigest()[:24]
 
-    @staticmethod
-    def ten_xa(ten):
-        """Tên thật trên Drive của một file giả. Drive cho đặt tên có dấu hai chấm, dấu hỏi; ổ Windows thì không, nên file giả ghi chúng là %3A, %3F."""
-        return ten.replace('%3A', ':').replace('%3F', '?')
-
     def rclone_gia(self, lenh, het_gio):
-        """Làm đúng điều `rclone copy --backup-dir` làm, trên một thư mục giả làm Drive: chép file mới và file đã đổi (tên ghi xuống theo cách rclone
-        đổi ký tự Windows không nhận), chuyển bản bị thay vào thư mục bản cũ, không xoá gì ở đích. `--files-from-raw` thì chỉ chép những file đó."""
+        """Công tắc riêng của lớp (đăng nhập, lsf, lsd, mã lỗi đặt sẵn); còn lại lệnh `copy` chuyển xuống cửa giả lập Drive dùng chung."""
         self.lenh.append(lenh)
         if lenh[1] == 'config':
             self.co[0] = False
@@ -70,32 +61,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             return 0 if os.path.isdir(os.path.join(self.goc_xa(lenh), lenh[2].split(':', 1)[1])) else 3
         if lenh[1] != 'copy' or self.ma[0]:
             return self.ma[0] if lenh[1] != 'lsd' else 0
-        nguon, dich, cu = os.path.join(self.goc_xa(lenh), lenh[2].split(':', 1)[1]), lenh[3], lenh[lenh.index('--backup-dir') + 1]
-        if not os.path.isdir(nguon):
-            return 3
-        chi = None
-        if '--files-from-raw' in lenh:
-            with open(lenh[lenh.index('--files-from-raw') + 1], encoding='utf-8') as f:
-                chi = {x.strip() for x in f if x.strip()}
-        for d, _c, tep in os.walk(nguon):
-            for f in tep:
-                rel = os.path.relpath(os.path.join(d, f), nguon)
-                if chi is not None and self.ten_xa(rel.replace(os.sep, '/')) not in chi:
-                    continue
-                if not self.qua_loc(lenh, rel):
-                    continue
-                if '--exclude' in lenh and tai_lieu.CHAY.search(f):       # rclone --exclude '*.{exe,...}' --ignore-case
-                    continue
-                ghi = os.path.join(*[phong_drive.ma_hoa_ten(self.ten_xa(p)) for p in rel.split(os.sep)])
-                moi, den = self.doc_tho(os.path.join(d, f)), os.path.join(dich, ghi)
-                if os.path.exists(den) and self.doc_tho(den) != moi:
-                    os.makedirs(os.path.dirname(os.path.join(cu, ghi)), exist_ok=True)
-                    os.replace(den, os.path.join(cu, ghi))
-                if not os.path.exists(den):
-                    os.makedirs(os.path.dirname(den), exist_ok=True)
-                    with open(den, 'wb') as fo:
-                        fo.write(moi)
-        return 0
+        return self.cua.chay(lenh, het_gio)
 
     def rclone_ra(self, lenh, het_gio):
         self.lenh.append(lenh)
@@ -103,22 +69,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
             return 0, json.dumps([{'id': self.DRIVE_CHUNG, 'kind': 'drive#drive', 'name': 'Công ty'}]).encode('utf-8')
         if lenh[1] != 'lsjson' or self.ma[0]:
             return self.ma[0] or 1, b''
-        nguon = os.path.join(self.goc_xa(lenh), lenh[2].split(':', 1)[1])
-        if not os.path.isdir(nguon):
-            return 3, b''
-        if '--dirs-only' in lenh:                                               # thư mục con ngay dưới, kèm mã thư mục
-            return 0, json.dumps([{'Path': n, 'Name': n, 'Size': -1, 'IsDir': True, 'ID': self.ma_thu_muc(os.path.join(nguon, n))}
-                                  for n in sorted(os.listdir(nguon)) if os.path.isdir(os.path.join(nguon, n)) and self.qua_loc(lenh, n)], ensure_ascii=False).encode('utf-8')
-        ds = []
-        for d, _c, tep in os.walk(nguon):
-            for f in tep:
-                if '--exclude' in lenh and tai_lieu.CHAY.search(f):
-                    continue
-                if not self.qua_loc(lenh, os.path.relpath(os.path.join(d, f), nguon)):
-                    continue
-                rel = self.ten_xa(os.path.relpath(os.path.join(d, f), nguon).replace(os.sep, '/'))
-                ds.append({'Path': rel, 'Name': self.ten_xa(f), 'Size': -1, 'IsDir': False, 'ID': self.ma_gia(os.path.relpath(os.path.join(d, f), self.goc_xa(lenh)))})
-        return 0, json.dumps(ds, ensure_ascii=False).encode('utf-8')
+        return self.cua.chay_ra(lenh, het_gio)
 
     @staticmethod
     def doc_tho(p):
@@ -151,6 +102,17 @@ class TaiLieuGoogleDrive(unittest.TestCase):
                 break
             time.sleep(0.01)
         return ph.kiem(tt, now)
+
+    def test_keo_ve_giu_gio_sua(self):
+        """File kéo về kho giữ giờ sửa của file trên Drive, như rclone copy: sổ phiên bản lấy giờ phiên bản từ giờ sửa của file ở kho."""
+        ph, now = self.phong(), self.T0
+        tep_drive = os.path.join(self.xa, 'Tai lieu', 'Bao gia T11.docx')
+        viet(tep_drive, 'bao gia thep')
+        os.utime(tep_drive, (now - 5 * 86400, now - 5 * 86400))
+        ph._doc_so()
+        ph._keo_het('rclone', [{'ten': 'Tai lieu', 'duong': 'Tai lieu', 'noi': 'toi', 'dich': 'Tai lieu'}], now)
+        tep_kho = os.path.join(self.goc, 'Tai lieu', 'Bao gia T11.docx')
+        self.assertEqual(int(os.path.getmtime(tep_kho)), int(os.path.getmtime(tep_drive)))
 
     def test_chi_dang_nhap_bang_ung_dung_rieng_va_khong_nhan_tai_khoan_sao_luu(self):
         now = self.T0

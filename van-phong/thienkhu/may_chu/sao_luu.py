@@ -29,7 +29,16 @@ def find_rclone():
         if os.path.exists(p):
             return p
     g = glob.glob(os.path.join(la, 'Microsoft', 'WinGet', 'Packages', 'Rclone.Rclone*', '*', 'rclone.exe'))
-    return g[0] if g else None
+    if g:
+        return g[0]
+    # tự duyệt PATH thay vì shutil.which: trên Windows nó xét thư mục hiện hành (thư mục mã của máy chủ) trước PATH.
+    # Trên Windows isabs nhận cả \thu-muc (thiếu ổ, theo ổ hiện hành): mục PATH phải có ổ đĩa hay là đường mạng.
+    ten = 'rclone.exe' if os.name == 'nt' else 'rclone'
+    for d in os.environ.get('PATH', '').split(os.pathsep):
+        p = os.path.join(d, ten)
+        if d and os.path.isabs(d) and (os.name != 'nt' or os.path.splitdrive(d)[0]) and os.path.isfile(p) and (os.name == 'nt' or os.access(p, os.X_OK)):
+            return p
+    return None
 
 
 def ext_drive():
