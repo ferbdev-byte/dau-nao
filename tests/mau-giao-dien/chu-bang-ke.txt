@@ -1,4 +1,4 @@
-# goc 20bfc290aae23b7cfa6052ce5c7d9bdfd16a47d2
+# goc 583c09fb1be738b40d2430f4c951af0181620a36
 Màn mới
 Kiểm
 Phủ B25
@@ -1631,6 +1631,7 @@ Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa s�
 chỉ trang điều hành
 bàn tự đăng ký
 Chưa đổi gì bạn thấy
+Bổ sung B24-DNA
 Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
 Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.
 Lần đầu vào bàn tự đăng ký: bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
