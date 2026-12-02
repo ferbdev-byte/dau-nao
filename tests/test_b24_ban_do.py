@@ -156,6 +156,19 @@ class B24BanDo(unittest.TestCase):
         kiem(all(g['tia'] == min(g['so'], TRAN) for g in r['nhom']), 'số tia = min(tổng thật, trần): %r' % r['nhom'])
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_nhat_ky_theo_trang_thai_that(self):
+        """Review B24-DNA PHẢI SỬA 2: trạng thái dòng nhật ký theo tt thật (da-nhan là xong; cho-nhan hay rỗng là chờ; đã rút thì bỏ dòng)."""
+        t = self.mo('giam')
+        dat(t, SUA + ";t.gui[0].tt='da-nhan';t.gui[1].tt='cho-nhan';"
+                     "t.hop_gui.da_gui=t.hop_gui.da_gui.concat([{ten:'DaNhan_01.pdf',luc:N-30,tt:'da-nhan'},{ten:'Rut_Roi.pdf',luc:N-20,tt:'da-rut'}])")
+        nk = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"bd-nk\"] tr'),function(e){return e.innerText.replace(/\\s+/g,' ').trim()})")
+        dong = lambda ten: [x for x in nk if ten in x]
+        kiem(len(dong('PhieuCan_PC0456.pdf')) == 1 and dong('PhieuCan_PC0456.pdf')[0].endswith('xong'), 'máy chủ đã ký nhận (da-nhan) thì xong: %r' % nk)
+        kiem(len(dong('HoaDon_0457.pdf')) == 1 and dong('HoaDon_0457.pdf')[0].endswith('chờ'), 'máy chủ chưa ký nhận (cho-nhan) thì chờ: %r' % nk)
+        kiem(len(dong('DaNhan_01.pdf')) == 1 and dong('DaNhan_01.pdf')[0].endswith('xong'), 'dòng da_gui đã nhận thì xong: %r' % nk)
+        kiem(not dong('Rut_Roi.pdf'), 'file đã rút lại không hiện là đã gửi: %r' % nk)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_giam_chuyen_dong_khong_chay_vong(self):
         t = self.mo('giam')
         dat(t, SUA)

@@ -29,7 +29,7 @@ li.mo .bd-the{opacity:.45}
 .bd-nk{font-family:var(--dna-mono)}
 .bd-nk td,.bd-nk td:first-child{color:var(--dna-chu2);overflow-wrap:anywhere}
 .bd-nk .ten{color:var(--dna-chu)}
-.bd-nk .xong{color:var(--dna-ok)}.bd-nk .cho{color:var(--dna-cho)}
+.bd-nk .xong{color:var(--dna-ok)}.bd-nk .cho{color:var(--dna-cho)}.bd-nk .loi{color:var(--dna-loi)}
 .bd-nk tr.moi{animation:bd-hien .6s var(--dna-em) both}
 @keyframes bd-hien{from{opacity:0;translate:0 -6px}}
 @media (max-width:1100px){.bd-san{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px)}.bd-duoi{grid-template-columns:minmax(0,1fr)}}

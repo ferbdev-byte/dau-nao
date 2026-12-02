@@ -57,12 +57,19 @@
     var vs = function (k) { var o = v[k] || {}; return n(o.so, ((o.ds) || []).length); };
     return { gui: n(t.so_gui, (t.gui || []).length) + n(hg.so_cho, (hg.cho || []).length), nhan: n(t.so_nhan, ds.nhan.length), viec: vs('cho') + vs('lam') + vs('xong') };
   }
+  /* trạng thái thật của một file đã gửi (tram/hop_gui.py _tt): máy chủ ký nhận là xong, chưa ký là chờ, lỗi là lỗi; đang rút hay đã rút thì không còn là "đã gửi" */
+  var TT_GUI = { 'da-nhan': 'xong', 'cho-nhan': 'cho', khac: 'cho', '': 'cho', loi: 'loi' };
   function nhatKy(t) {
-    var r = [], co = {}, them = function (ds, viec, tt) { (ds || []).forEach(function (y) { if (y && y.ten) r.push({ luc: Number(y.luc) || 0, viec: viec, ten: String(y.ten), tt: tt }); }); };
-    them(t.gui, 'Đã gửi lên', 'xong');
+    var r = [], co = {}, them = function (ds, viec, tt) {
+      (ds || []).forEach(function (y) {
+        var k = y && y.ten ? viec + y.ten : '', m = tt || TT_GUI[String(y && y.tt || '')];
+        if (k && m && !co[k]) { co[k] = 1; r.push({ luc: Number(y.luc) || 0, viec: viec, ten: String(y.ten), tt: m }); }
+      });
+    };
+    them((t.hop_gui || {}).da_gui, 'Đã gửi lên');                // sổ gửi của hộp thư đi trước: trạng thái ở đó là mới nhất
+    them(t.gui, 'Đã gửi lên');
     them(t.nhan, 'Đã lấy về', 'xong');
-    them((t.hop_gui || {}).da_gui, 'Đã gửi lên', 'cho');
-    return r.sort(function (a, b) { return b.luc - a.luc; }).filter(function (y) { var k = y.viec + y.ten; return co[k] ? false : (co[k] = 1); }).slice(0, 6);
+    return r.sort(function (a, b) { return b.luc - a.luc; }).slice(0, 6);
   }
 
   function veThe(g) {
@@ -92,7 +99,7 @@
       tr.appendChild(el('td', null, y.luc ? G.gioPhut(y.luc) : ''));
       tr.appendChild(el('td', null, y.viec));
       tr.appendChild(el('td', 'ten', y.ten));
-      tr.appendChild(el('td', ['bd-tt', y.tt], y.tt === 'xong' ? 'xong' : 'chờ'));
+      tr.appendChild(el('td', ['bd-tt', y.tt], y.tt === 'xong' ? 'xong' : y.tt === 'loi' ? 'lỗi' : 'chờ'));
       tb.appendChild(tr);
     });
     nkCu = moi;
