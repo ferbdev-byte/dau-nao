@@ -12,6 +12,7 @@ import re
 import shutil
 import sys
 
+import mot_tien_trinh
 import syncthing_kem as sk
 
 BAN_GHIM = '2.1.7'        # contracts/hang-so.md mục 3 (A2): ghim.json phải ghi đúng bản Syncthing này
@@ -26,6 +27,7 @@ LOI_GHI = 'Chưa chép được Bàn Việc vào máy (ổ đầy hay không có
 LOI_KHOA = 'Bàn Việc đang chạy nên chưa thay được. Đóng Bàn Việc (bấm Thoát Bàn Việc) rồi bấm đúp tệp cài lại.'
 LOI_DONG_BO = 'Chưa cài xong phần đồng bộ của máy này. Bấm đúp tệp cài lại; vẫn vậy thì báo người điều hành.'
 LOI_MO = 'Đã chép Bàn Việc vào máy nhưng chưa mở được. Bấm đúp lối tắt Bàn Việc trên Desktop, hay bấm đúp tệp cài lại.'
+CHO_CAI = 'Đang cài Bàn Việc, chừng một phút.\nKhông cần bấm lại.'
 
 
 def _bam(p):
@@ -91,7 +93,8 @@ def _chep(nguon, dich, bam=None):
 
 
 def cai(may, goi):
-    """Cài từ hàng gói goi trên máy may. Trả mã thoát của contracts mục 6."""
+    """Cài từ hàng gói goi trên máy may. Trả mã thoát của contracts mục 6.
+    B28: sau hai bước chỉ đọc, hiện cửa sổ chờ và giữ khoá một tiến trình (chung với Bàn Việc) tới ngay trước khi mở Bàn Việc."""
     if may.la_may_chu():
         may.bao(LOI_MAY_CHU)
         return 2
@@ -99,9 +102,43 @@ def cai(may, goi):
     if not g:
         may.bao(LOI_GOI)
         return 3
-    if os.path.exists(os.path.join(sk.CAI_TAM, 'tram.json')):     # lần trước tiep_quan hỏng, bản ở đó đã tự cài: không đụng
-        may.bao(LOI_CAI_TAM)
+    cho = may.cua_so_cho(CHO_CAI)
+    k = may.lay_khoa()
+    if not k:
+        kq, gt = mot_tien_trinh.cho(may)
+        if kq == 'khoa':
+            k = gt
+        elif not (kq == 'ban' and gt[1] < g['phien_ban']):
+            cho.dong()                                         # bấm lặp: chỉ đưa cửa sổ đang có lên, không hộp lỗi
+            if kq == 'ban':
+                may.mo_cua_so(gt[0])
+            return 0
+        # shortcut: Bàn Việc bản cũ hơn đang chạy thì thay bản không giữ khoá như trước B28 (hai tệp cài cùng lúc ở ca này vẫn tranh nhau
+        # cai-tam); đổi khi Bàn Việc có lệnh tự thoát nhường khoá
+    try:
+        ma, exe = _cai_giu_khoa(may, goi, g, cho)
+    finally:
+        cho.dong()
+        if k:
+            may.tha_khoa(k)                                    # nhả trước khi mở: Bàn Việc vừa mở lấy được khoá ngay
+    if ma:
+        return ma
+    try:
+        may.chay_ngam([exe], os.path.dirname(exe), sk.moi_truong_ban_viec(), sk.AN | sk.TACH)
+    except OSError:
+        may.bao(LOI_MO)
         return 4
+    return 0
+
+
+def _cai_giu_khoa(may, goi, g, cho):
+    """Phần ghi của cai(), chạy trong lúc giữ khoá. Trả (mã, exe cần mở). Mọi hộp báo đóng cửa sổ chờ trước."""
+    def bao(chu):
+        cho.dong()
+        may.bao(chu)
+    if os.path.exists(os.path.join(sk.CAI_TAM, 'tram.json')):     # lần trước tiep_quan hỏng, bản ở đó đã tự cài: không đụng
+        bao(LOI_CAI_TAM)
+        return 4, None
     try:
         for t in ('BanViec.exe', 'BanViec.exe.moi'):
             if os.path.lexists(os.path.join(sk.CAI_TAM, t)):
@@ -122,8 +159,8 @@ def cai(may, goi):
             try:
                 sk.tao_cau_hinh(may)                               # hỏng thì đã xoá cấu hình dở (hay giữ tệp có sẵn); lần chạy sau làm tiếp
             except Exception:
-                may.bao(LOI_DONG_BO)
-                return 4
+                bao(LOI_DONG_BO)
+                return 4, None
         if not da_cai:
             try:                                                   # thiếu lối tắt thì Bàn Việc vẫn chạy và vẫn tự chạy khi bật máy
                 desk = may.desktop()
@@ -133,17 +170,12 @@ def cai(may, goi):
             except Exception:
                 pass
     except _DangChay:                                              # đích đang chạy, bị khoá
-        may.bao(LOI_KHOA)
-        return 4
+        bao(LOI_KHOA)
+        return 4, None
     except OSError:
-        may.bao(LOI_GHI)
-        return 4
-    try:
-        may.chay_ngam([exe], os.path.dirname(exe), sk.moi_truong_ban_viec(), sk.AN | sk.TACH)
-    except OSError:
-        may.bao(LOI_MO)
-        return 4
-    return 0
+        bao(LOI_GHI)
+        return 4, None
+    return 0, exe
 
 
 def main():

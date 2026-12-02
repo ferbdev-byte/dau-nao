@@ -32,6 +32,7 @@ import giu_tam
 import khay
 import hop_gui
 import lo_drive
+import mot_tien_trinh
 import suc_khoe
 import ngoai
 import syncthing_kem
@@ -42,9 +43,19 @@ TEN_EXE = os.path.basename(sys.executable) if getattr(sys, 'frozen', False) else
 TEN_MOI = os.path.splitext(TEN_EXE)[0] + '.moi.exe'
 CAU_HINH = os.path.join(GOC, 'tram.json')
 KHOI_DONG = os.path.join(os.environ.get('APPDATA', ''), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Tram Bao Long Scrap.cmd')
+CHO_MO = 'Đang mở Bàn Việc, chờ vài giây.\nKhông cần bấm lại.'
+LOI_CHO_LAU = 'Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.'
+_CHO = {'w': None}      # cửa sổ chờ của lần mở này (B28): đóng trước mọi cửa sổ kế
+
+
+def dong_cho():
+    w, _CHO['w'] = _CHO['w'], None
+    if w:
+        w.dong()
 
 
 def _tk():
+    dong_cho()
     try:
         import tkinter
         from tkinter import filedialog, messagebox
@@ -517,6 +528,7 @@ def xin_noi():
             st_may_nay('/rest/config/devices/' + mc, cu, 'PUT')
     except Exception:
         return None
+    dong_cho()
     try:
         import tkinter
         r = tkinter.Tk()
@@ -888,6 +900,31 @@ def main():
             pass
     if tham_so:   # gõ lệnh như tram.py
         return tram.main(tham_so)
+    # B28: giữ khoá "chỉ một tiến trình" (chung với tệp cài) trước mọi việc khác; bấm lặp thì chỉ đưa cửa sổ đang có lên
+    may = syncthing_kem.May()
+    if not nen:
+        _CHO['w'] = may.cua_so_cho(CHO_MO)
+    k = may.lay_khoa()
+    if not k and getattr(sys, 'frozen', False) and not os.path.exists(CAU_HINH) and tiep_quan(nen):
+        return 0                        # tải bản mới về bấm đúp trong lúc bản đã cài giữ khoá: thay bản đó như trước
+    if not k:
+        kq, gt = mot_tien_trinh.cho(may, nen)
+        if kq != 'khoa':
+            dong_cho()
+            if kq == 'ban' and not nen:
+                may.mo_cua_so(gt[0])
+            elif kq == 'het' and not nen:
+                bao(LOI_CHO_LAU)
+            return 0
+        k = gt
+    try:
+        return _main_giu_khoa(nen)
+    finally:
+        dong_cho()
+        may.tha_khoa(k)
+
+
+def _main_giu_khoa(nen):
     try:   # dọn dấu vết của lần cập nhật trước
         os.remove(os.path.join(GOC, TEN_MOI))
     except OSError:
@@ -991,6 +1028,7 @@ def chay_ca(c, nen=False, vua_cai=False):
             giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
     giao_dien.S['da_hieu'] = da_hieu
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
+    dong_cho()
     if not cong:
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp BanViec.exe để mở cửa sổ

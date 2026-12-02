@@ -120,7 +120,7 @@ class SyncthingKemHoSo(unittest.TestCase):
         return sk
 
     def may(self, sk):
-        desk, tep_khoa = self.desk, os.path.join(self.T, 'khoa-thu', 'mot-tien-trinh.khoa')
+        desk, tep_khoa = self.desk, os.path.join(self.local, 'khoa-thu', 'mot-tien-trinh.khoa')   # trong LOCALAPPDATA như thật, ngoài GOC_CAI
 
         class MayGia(sk.May):
             def __init__(s):
@@ -495,7 +495,8 @@ class CaiMotTep(SyncthingKemHoSo):
         truoc = _anh(self.T)
         may = self.may(sk)
         self.assertEqual(cm.cai(may, g), 4)
-        self.assertEqual((_anh(self.T), may.goi, len(may.loi)), (truoc, [], 1))
+        sau = {p: b for p, b in _anh(self.T).items() if 'khoa-thu' not in p}            # B28: tệp khoá một tiến trình
+        self.assertEqual((sau, may.goi, len(may.loi)), (truoc, [], 1))
 
     def test_don_cai_tam_chi_hai_tep(self):
         sk, cm = self.cmt()
@@ -1048,6 +1049,7 @@ class BamDupLaLen(SyncthingKemSuaV1):
         sk = kd.syncthing_kem
         may = self.may(sk)
         may.khoa, may.ban = False, (8766, 68)
+        self.doi(kd, 'GOC', self.T)                                                      # mã cũ đi tiếp thì tram.log vào chỗ tạm, không vào tram/
         self.doi(sk, 'May', lambda: may)
         self.doi(sys, 'argv', ['BanViec.exe'])
         self.doi(kd, 'tiep_quan', lambda nen=False: goi.append('tiep') or False)
