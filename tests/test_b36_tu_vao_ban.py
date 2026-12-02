@@ -4,6 +4,7 @@
 Họ tên do Bàn Việc gửi là dữ liệu không tin: cùng một luật ở máy chủ, Bàn Việc và Apps Script (bài Apps Script ở cong-cu/drive-chuan-bi/kiem-thu.js).
 Máy chủ không ghi gì lên Google: chỉ mở trang xác nhận của tài khoản mẹ trên trình duyệt của chính nó.
 Chạy riêng: python van-phong/test_server.py test_b36_tu_vao_ban."""
+import csv
 import unicodedata
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
@@ -64,6 +65,216 @@ class LuatTrangGhi(unittest.TestCase):
                   'https://script.google.com/macros/s/AKfycbx_1234567890/exec#x',
                   'file:///C:/Windows/system32/calc.exe'):
             self.assertEqual(drive_nhac.trang_ghi_hop_le(u), '', repr(u))
+
+
+HT_NVD = 'Nguyễn Thị Mẫu'
+TG = 'https://script.google.com/macros/s/AKfycbx_1234567890-abcdefXYZ/exec'
+
+
+def ghi_may_nay(hop, j, tuoi=0):
+    """Viết may-nay.json vào thư mục hộp thư hop (tạo nếu chưa có); tuoi: lùi giờ sửa bấy nhiêu giây."""
+    os.makedirs(hop, exist_ok=True)
+    p = os.path.join(hop, 'may-nay.json')
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(j if isinstance(j, str) else json.dumps(j, ensure_ascii=False))
+    if tuoi:
+        t = time.time() - tuoi
+        os.utime(p, (t, t))
+    return p
+
+
+class HopThuHoTen(unittest.TestCase):
+    """contracts/may-nay-ho-ten.md: máy chủ đọc ho_ten của may-nay.json có giới hạn, kiểm lại luật, không đưa ra /api/state."""
+
+    def setUp(self):
+        self.hop = os.path.join(tempfile.mkdtemp(dir=TMP), '_hop-thu')
+
+    def test_doc_dung(self):
+        ghi_may_nay(self.hop, {'v': 1, 'may': 'PC-NHANVIEND', 'ho_ten': '  Nguyễn  Thị NhanvienD '})
+        self.assertEqual(hop_thu.may_nay_ho_ten(self.hop, time.time()), HT_NVD)
+
+    def test_khong_nhan(self):
+        now = time.time()
+        for j, tuoi in (({'v': 1}, 0), ({'ho_ten': 'NhanvienD/../An'}, 0), ({'ho_ten': 5}, 0), ({'ho_ten': HT_NVD}, 3600),
+                        ('[1, 2]', 0), ('{hỏng', 0), (json.dumps({'ho_ten': HT_NVD, 'dem': 'x' * 8000}), 0)):
+            ghi_may_nay(self.hop, j, tuoi)
+            self.assertEqual(hop_thu.may_nay_ho_ten(self.hop, now), '', repr(j)[:60])
+        self.assertEqual(hop_thu.may_nay_ho_ten(os.path.join(TMP, 'khong-co'), now), '')
+
+    def test_khong_ra_trang_thai_chung(self):
+        ghi_may_nay(self.hop, {'v': 1, 'may': 'PC-NHANVIEND', 'phien_ban': 70, 'ho_ten': HT_NVD})
+        j, mt = hop_thu._doc_may_nay(self.hop, time.time())
+        self.assertNotIn(HT_NVD, json.dumps(hop_thu._loc_may_nay(j, mt), ensure_ascii=False))
+
+
+class BangDong(unittest.TestCase):
+    """data-model.md mục 4: tên bàn và Gmail của mọi dòng bảng nhân sự, của lần đọc thành công gần nhất; trang_ghi trong cấu hình bảng."""
+    TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
+    COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
+    MA_CUONG = 'MaCuong000000001'
+
+    def phong_gia(self, bang, cf=None):
+        kho = tempfile.mkdtemp(dir=TMP)
+
+        def ra(lenh, het_gio):
+            if lenh[1] == 'cat':
+                if bang[0] is None:
+                    return 3, b''
+                s = io.StringIO()
+                csv.writer(s).writerows(bang[0])
+                return 0, s.getvalue().encode('utf-8')
+            if lenh[1] == 'lsjson' and '--files-only' in lenh:
+                return 0, json.dumps([{'Name': self.TEN + '.csv', 'IsDir': False, 'ID': self.MA_BANG}], ensure_ascii=False).encode('utf-8')
+            if lenh[1] == 'lsjson' and '--dirs-only' in lenh:
+                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA_CUONG}]).encode('utf-8')
+            return 3, b''
+        cf = cf or {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
+        ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', chay_ra=ra, bang_nhan_su=lambda: cf)
+        return ph, ph.cau_hinh_bang()
+
+    def test_moi_dong_moi_trang_thai(self):
+        bang = [[self.COT, ['Cuong', 'vo.ngoc.cuong@gmail.com', self.MA_CUONG, 'ĐỦ: Cuong.', '', '', 'Võ Ngọc Cường'],
+                 ['Lân', '', '', 'CHỜ HỌ VÀ TÊN', '', '', ''],
+                 ['', '', '', '', '', '', 'Trần Văn Bình'],
+                 ['Hoa', 'Hoa.Le@Gmail.com', '', 'CHỜ', '', '', '']]]
+        ph, cf = self.phong_gia(bang)
+        self.assertIsNone(ph.bang_dong())                       # chưa đọc bảng lần nào: không biết
+        ph._dong_bo_bang('rclone', cf, 1000)
+        d = ph.bang_dong()
+        self.assertEqual(d['ban'], {'cuong', 'lan', 'hoa'})
+        self.assertEqual(d['gmail'], {'vongoccuong@gmail.com', 'bls.vongoccuong@gmail.com', 'bls.tranvanbinh@gmail.com', 'hoale@gmail.com'})
+        bang[0] = None                                          # lần đọc hỏng: giữ lần đọc được gần nhất
+        ph._dong_bo_bang('rclone', cf, 2000)
+        self.assertEqual(ph.bang_dong(), d)
+
+    def test_trang_ghi(self):
+        cf = {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
+        self.assertEqual(self.phong_gia([None], dict(cf, trang_ghi=' ' + TG))[1]['trang_ghi'], TG)
+        for sai in ('http://x', 5, None, TG + '?a=1'):
+            ch = self.phong_gia([None], dict(cf, trang_ghi=sai))[1]
+            self.assertIsInstance(ch, dict, repr(sai))          # trang_ghi sai không làm hỏng cấu hình bảng
+            self.assertEqual(ch['trang_ghi'], '', repr(sai))
+        self.assertEqual(self.phong_gia([None], cf)[1]['trang_ghi'], '')
+
+
+class DriveGia:
+    """Phòng Drive giả cho phần lắp ráp: chỉ hai thứ ban.py đọc."""
+
+    def __init__(self, dong, tg=TG):
+        self.dong, self.tg = dong, tg
+
+    def bang_dong(self):
+        return self.dong
+
+    def cau_hinh_bang(self):
+        return {'bang': 'x' * 20, 'ten': 'Bảng', 'thu_muc': 'y' * 20, 'trang_ghi': self.tg}
+
+
+class CanDeYDriveDk(unittest.TestCase):
+    """contracts/can-de-y-drive-dk.md: mục Cần để ý cho bàn đã duyệt máy, đã gửi họ tên, bảng chưa có dòng; lệnh drive_dk mở trang xác nhận."""
+
+    def setUp(self):
+        from unittest import mock
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.duyet = ['NhanvienD', 'Hoa']
+        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'bls.vongoccuong@gmail.com'}})
+        self.mo = []
+        for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'ban_da_duyet', lambda: list(self.duyet), create=True),
+                  mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive, create=True),
+                  mock.patch.object(mc.so_sach, 'mo_trang', lambda u: self.mo.append(u))):
+            p.start()
+            self.addCleanup(p.stop)
+        mc.ban.DK['luc'] = 0
+
+    def ho_ten(self, ban, h, tuoi=0):
+        ghi_may_nay(os.path.join(self.kho, 'Nhan-vien', ban, '_hop-thu'), {'v': 1, 'ho_ten': h}, tuoi)
+
+    def muc(self):
+        mc.ban.DK['luc'] = 0
+        return mc.ban.dk_can_de_y()
+
+    def test_hien_mot_muc_khong_co_ho_ten(self):
+        self.ho_ten('NhanvienD', HT_NVD)
+        ds = self.muc()
+        self.assertEqual(len(ds), 1)
+        m = ds[0]
+        self.assertEqual(m['do'], {'do': 'drive_dk', 'ban': 'NhanvienD'})
+        self.assertTrue(m['nut'])
+        self.assertIn('NhanvienD', m['text'])
+        chu = json.dumps(ds, ensure_ascii=False).lower()
+        for x in ('nguyễn', 'thị', 'nguyenthimau', '@gmail'):
+            self.assertNotIn(x, chu)
+
+    def test_thieu_dieu_kien_thi_khong_hien(self):
+        self.ho_ten('NhanvienD', HT_NVD)
+        self.drive.dong = None                                  # bảng chưa đọc được lần nào
+        self.assertEqual(self.muc(), [])
+        self.drive.dong = {'ban': {'cuong', 'lan'}, 'gmail': set()}     # bảng đã có dòng mang tên gọn "lan" (vd "Lân")
+        self.assertEqual(self.muc(), [])
+        self.drive.dong = {'ban': {'cuong'}, 'gmail': set()}
+        self.duyet = ['Hoa']                                    # NhanvienD chưa duyệt máy (hay đã bỏ duyệt)
+        self.assertEqual(self.muc(), [])
+        self.duyet = ['NhanvienD', mc.doi_may.DOI_NGUOI]
+        self.ho_ten(mc.doi_may.DOI_NGUOI, 'Trần Văn Bình')
+        self.assertEqual([m['do']['ban'] for m in self.muc()], ['NhanvienD'])   # đội máy chủ không bao giờ
+        for sai, tuoi in (('NhanvienD/../An', 0), ('NhanvienD2', 0), (HT_NVD, 3600)):
+            self.ho_ten('NhanvienD', sai, tuoi)
+            self.assertEqual([m for m in self.muc() if 'NhanvienD' in m['ma']], [], repr(sai))
+
+    def test_trung_gmail_khong_co_nut(self):
+        self.ho_ten('NhanvienD', HT_NVD)
+        self.ho_ten('Hoa', 'Nguyen Thi Mau')                    # cùng Gmail chuẩn với NhanvienD
+        ds = {m['ma']: m for m in self.muc()}
+        self.assertEqual(len(ds), 2)
+        for m in ds.values():
+            self.assertNotIn('do', m)
+            self.assertNotIn('nut', m)
+        self.assertIn('Hoa', ds['drive-dk-NhanvienD']['goi_y'])
+        self.assertIn('NhanvienD', ds['drive-dk-Hoa']['goi_y'])
+        self.ho_ten('Hoa', 'Võ Ngọc Cường')                     # trùng Gmail chuẩn của một dòng có sẵn trên bảng
+        ds = {m['ma']: m for m in self.muc()}
+        self.assertIn('do', ds['drive-dk-NhanvienD'])
+        self.assertNotIn('do', ds['drive-dk-Hoa'])
+        self.assertNotIn('Ngọc', json.dumps(ds, ensure_ascii=False))
+
+    def test_chua_co_trang_ghi(self):
+        self.ho_ten('NhanvienD', HT_NVD)
+        self.drive.tg = ''
+        m = self.muc()[0]
+        self.assertNotIn('do', m)
+        self.assertIn('trang_ghi', m['goi_y'])
+
+    def test_lenh_mo_dung_trang(self):
+        import urllib.parse
+        self.ho_ten('NhanvienD', '  Nguyễn Thị   NhanvienD ')
+        r = mc.web.act({'do': 'drive_dk', 'ban': 'NhanvienD', 'ho_ten': 'Kẻ Mạo Danh', 'url': 'https://evil.example/'})
+        self.assertIn('msg', r, r)
+        self.assertEqual(len(self.mo), 1)
+        u = urllib.parse.urlsplit(self.mo[0])
+        self.assertEqual(urllib.parse.urlunsplit(u._replace(query='')), TG)
+        self.assertEqual(urllib.parse.parse_qs(u.query), {'ban': ['NhanvienD'], 'ho_ten': [HT_NVD]})    # họ tên đọc lại từ hộp thư, không từ trang
+        self.assertNotIn('Nguyễn', r['msg'])
+
+    def test_lenh_tu_choi(self):
+        self.ho_ten('NhanvienD', HT_NVD)
+        for ban in ('../NhanvienD', 'NhanvienD\n', '', None, 5, ['NhanvienD'], 'Cuong', 'Hoa'):
+            r = mc.web.act({'do': 'drive_dk', 'ban': ban})
+            self.assertIn('error', r, repr(ban))
+        self.drive.dong = {'ban': {'cuong', 'lan'}, 'gmail': set()}       # bảng vừa có dòng NhanvienD sau khi trang hiện mục
+        self.assertIn('error', mc.web.act({'do': 'drive_dk', 'ban': 'NhanvienD'}))
+        self.drive.dong = {'ban': {'cuong'}, 'gmail': set()}
+        self.drive.tg = ''
+        self.assertIn('error', mc.web.act({'do': 'drive_dk', 'ban': 'NhanvienD'}))
+        self.assertEqual(self.mo, [])
+
+    def test_mo_hong(self):
+        from unittest import mock
+        self.ho_ten('NhanvienD', HT_NVD)
+
+        def hong(u):
+            raise OSError('không có trình duyệt')
+        with mock.patch.object(mc.so_sach, 'mo_trang', hong):
+            self.assertIn('error', mc.web.act({'do': 'drive_dk', 'ban': 'NhanvienD'}))
 
 
 if __name__ == '__main__':
