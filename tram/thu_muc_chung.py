@@ -12,6 +12,8 @@ import re
 import secrets
 import time
 
+import ghi_an_toan as gat
+
 HOP_THU, DANH_MUC, XIN, TRA = '_hop-thu', 'thu-muc-chung', 'xin-chung', 'xin-chung-tra'
 _MA = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}$')
 
@@ -82,9 +84,8 @@ def xin(thu_muc, ma, duong, now=None, thu=None):
     p = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
     d = os.path.join(thu_muc, HOP_THU, XIN)
     os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, p + '.json.tam'), 'w', encoding='utf-8') as f:
-        json.dump(dict({'v': 1, 'ma': p, 'id': ma, 'luc': int(now)}, **({'thu_muc': thu} if thu is not None else {'duong': duong})), f, ensure_ascii=False)
-    os.replace(os.path.join(d, p + '.json.tam'), os.path.join(d, p + '.json'))
+    gat.ghi_json(os.path.join(d, p + '.json'), dict({'v': 1, 'ma': p, 'id': ma, 'luc': int(now)}, **({'thu_muc': thu} if thu is not None else {'duong': duong})),
+                 ma_hoa='utf-8', ensure_ascii=False)
     don(thu_muc, now)
     return p
 

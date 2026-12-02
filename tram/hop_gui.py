@@ -21,6 +21,7 @@ Rút lại đi theo mã giao dịch: máy chủ chỉ thu hồi bản của đú
 file của người dùng về RUT. Hợp đồng với máy chủ: docs/GIAO-THUC.md, mục 16.
 """
 import datetime
+import errno
 import filecmp
 import hashlib
 import json
@@ -30,10 +31,12 @@ import shutil
 import threading
 import time
 
+import ghi_an_toan as gat
+
 THU_MUC = 'Gui-len-may-chu'
 LOI_TAT = 'Gửi lên máy chủ.url'
 GIO = (16, 30)
-BO_DUOI = ('.tmp', '.temp', '.part', '.crdownload', '.lnk', '.url', '.ini')
+BO_DUOI = ('.tmp', '.temp', '.part', '.crdownload', '.lnk', '.url', '.ini', '.tram')    # .tram: tệp tạm của Bàn Việc (ghi_an_toan)
 NHAT_KY = '_Đã gửi lên máy chủ.txt'
 RUT = '_Đã rút lại'                     # file rút lại cất ở đây, không tự gửi lại
 NHIEU_FILE, NHIEU_MB = 200, 1024        # một lượt quá chừng này thì không tự gửi
@@ -97,13 +100,19 @@ def chep_vao(hop, ds):
         try:
             if os.path.isdir(p):
                 dich = _ten_moi(hop, ten)
-                shutil.copytree(p, dich, ignore=shutil.ignore_patterns('~$*', '*.lnk', '*.url', '*.tmp', 'desktop.ini', 'Thumbs.db'))
+                tam = gat.ten_tam(dich, thu_muc=True)            # chép đủ cả thư mục rồi mới hiện ra một bước, không bao giờ gửi một thư mục chép dở
+                try:
+                    shutil.copytree(p, tam, ignore=shutil.ignore_patterns('~$*', '*.lnk', '*.url', '*.tmp', 'desktop.ini', 'Thumbs.db'))
+                except BaseException:
+                    gat.xoa_tam(tam)                             # cả bản chép chỉ đọc: rmtree không xoá được, don_tam không xoá thư mục
+                    raise
+                gat.thay_tam(tam, dich, khong_de=True)
                 n += sum(len(fs) for _t, _d, fs in os.walk(dich))
             elif os.path.isfile(p):
                 if ten.lower().endswith(BO_DUOI) or ten.startswith('~$'):
                     loi.append('%s: lối tắt hay file tạm, không phải tài liệu' % ten)
                     continue
-                shutil.copy2(p, _ten_moi(hop, ten))
+                gat.chep(p, _ten_moi(hop, ten), giu_gio=True)
                 n += 1
             else:
                 loi.append('%s: không thấy file' % ten)
@@ -166,8 +175,7 @@ class HopGui:
         # gd: mã giao dịch -> {duong, sha256, size, luc, nhan: lúc máy chủ ký biên nhận hay 0, khac}. rut: mã giao dịch (dòng cũ: đường dẫn)
         # -> {ma: mã phiếu rút, duong, tt: dang|cho|xong|loi, luc, loi}. giu: lý do không tự gửi. cam: tên trong Gui-len đã rút lại -> hết giữ lúc
         try:
-            with open(so_file, encoding='utf-8') as f:
-                j = json.load(f)
+            j = gat.doc_json(so_file)[0]
             if isinstance(j, dict):
                 self.so.update({k: j[k] for k in self.so if k in j and type(j[k]) is type(self.so[k])})
         except (OSError, ValueError):
@@ -178,14 +186,12 @@ class HopGui:
         now = time.time()
         self.so['cam'] = {r: h for r, h in self.so['cam'].items() if h > now}
         os.makedirs(os.path.dirname(self.so_file), exist_ok=True)
-        with open(self.so_file + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(self.so, f)
-        os.replace(self.so_file + '.tam', self.so_file)
+        gat.ghi_json(self.so_file, self.so, bak=True, ma_hoa='utf-8')
 
     def _ds(self, now):
         ra = []
         for thu, ds, fs in os.walk(self.hop):
-            ds[:] = [d for d in ds if not d.startswith(('.', '~')) and not (d == RUT and thu == self.hop)]
+            ds[:] = [d for d in ds if not d.startswith(('.', '~')) and not d.lower().endswith('.tram') and not (d == RUT and thu == self.hop)]
             for f in fs:
                 if f.startswith(('~$', '.')) or f.lower().endswith(BO_DUOI) or (f == NHAT_KY and thu == self.hop):
                     continue
@@ -225,9 +231,7 @@ class HopGui:
         d = os.path.join(self.thu_muc, HOP_THU, ten)
         os.makedirs(d, exist_ok=True)
         p = os.path.join(d, j['ma'] + '.json')
-        with open(p + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(j, f, ensure_ascii=False)
-        os.replace(p + '.tam', p)
+        gat.ghi_json(p, j, ma_hoa='utf-8', ensure_ascii=False)     # thư mục đồng bộ: không .bak
 
     def _dang_ky(self, r, sha, size, luc, now):
         """Lập giao dịch cho file r (đường dẫn trong Gui-len) và ghi phiếu gửi cho máy chủ. Gọi khi đang giữ khoá. Trả về mã giao dịch."""
@@ -269,9 +273,13 @@ class HopGui:
                     r = os.path.join(os.path.dirname(rel), ten).replace('\\', '/')
                     dich = os.path.join(d, ten)
                     if not co:                     # file khác cùng tên đã gửi trước đó thì giữ cả hai, không đè
-                        shutil.copy2(nguon, dich + '.tam-gui')
-                        sha, size = sha256_tep(dich + '.tam-gui'), os.path.getsize(dich + '.tam-gui')
-                        os.replace(dich + '.tam-gui', dich)
+                        tam = gat.ten_tam(dich)
+                        try:
+                            shutil.copy2(nguon, tam)
+                            sha, size = sha256_tep(tam), os.path.getsize(tam)
+                            gat.thay_tam(tam, dich)
+                        finally:
+                            gat.xoa_tam(tam)
                         ma = self._dang_ky(r, sha, size, now, now)
                     else:                          # y hệt bản đã gửi: dùng giao dịch của bản đó (gửi trước bản 59 thì lập mới)
                         ma = self._gd_cua(r) or self._dang_ky(r, sha256_tep(dich), os.path.getsize(dich), now, now)
@@ -309,8 +317,7 @@ class HopGui:
         moi = ['%s  %s' % (datetime.datetime.fromtimestamp(now).strftime('%d/%m %H:%M'), r.replace('\\', '/')) for r in da]
         dau = ['File trong thư mục này đã gửi lên máy chủ thì chuyển sang %s. Mới nhất ở trên:' % self.dich, '']
         try:
-            with open(p, 'w', encoding='utf-8-sig') as f:
-                f.write('\n'.join(dau + moi[::-1] + cu[:200 - len(moi)]) + '\n')
+            gat.ghi_de(p, '\n'.join(dau + moi[::-1] + cu[:200 - len(moi)]) + '\n', ma_hoa='utf-8-sig')
         except OSError:
             pass
 
@@ -440,7 +447,13 @@ class HopGui:
                         if os.path.exists(dst):
                             dst = '%s (%d)%s' % (os.path.splitext(dst)[0], int(now), os.path.splitext(dst)[1])
                         if os.path.isfile(src):
-                            shutil.move(src, dst)
+                            try:
+                                os.rename(src, dst)          # cùng ổ: đổi tên một bước
+                            except OSError as e:
+                                if e.errno != errno.EXDEV:
+                                    raise
+                                gat.chep(src, dst, giu_gio=True)   # Gui-len (thư mục làm việc) khác ổ với %USERPROFILE%: chép đủ rồi mới bỏ bản cũ
+                                os.remove(src)
                         x.update(tt='xong', luc=int(now), loi='')
                         self.so['cam'][r] = int(now + GIU_CHO)
                     except OSError:
@@ -467,7 +480,7 @@ class HopGui:
             for f in ten:
                 p = os.path.join(d, f)
                 try:
-                    if f.endswith(('.json', '.tam')) and now - os.path.getmtime(p) > GIU_PHIEU_GUI:
+                    if f.endswith(('.json', '.tam', '.tram')) and now - os.path.getmtime(p) > GIU_PHIEU_GUI:
                         os.remove(p)
                         n += 1
                 except OSError:
@@ -541,8 +554,7 @@ class HopGui:
             co = None
         if co is None or (co != moi and any(co == '[InternetShortcut]\nURL=file:///%s\n' % os.path.abspath(x).replace('\\', '/') for x in cu)):
             try:
-                with open(p, 'w', encoding='utf-8') as f:
-                    f.write(moi)
+                gat.ghi_de(p, moi, ma_hoa='utf-8')
             except OSError:
                 pass
 
