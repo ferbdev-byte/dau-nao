@@ -200,6 +200,8 @@ def test_W_152_W_311_co_gi_moi(t):
         b = t.tinh("BV.ui.s.tram.phien_ban")
         t.man('may-nay')
         kiem(chu_o(t, '[data-o="may-moi"] summary') == 'Bàn Việc bản %s Có gì mới' % b, 'W-311: %r' % chu_o(t, '[data-o="may-moi"] summary'))
+        kiem(t.tinh("(function(s){return s[1].getBoundingClientRect().left-s[0].getBoundingClientRect().right})(document.querySelectorAll('[data-o=\"may-moi\"] summary span'))")
+             >= 4, 'W-311: "Có gì mới" cách tên bản (summary là flex, dấu cách không hiện)')
         t.tinh("document.querySelector('[data-o=\"may-moi\"]').open=true")
         moi = chu_o(t, '[data-o="may-moi"]') or ''
         co_trong(moi, 'Bản %s (đang dùng)' % b, 'Bàn Việc tự cài Claude Code.', 'Bản %s' % (b - 1))
