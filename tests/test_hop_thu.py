@@ -283,7 +283,7 @@ class HaiBenCungHieu(unittest.TestCase):
     def test_ban_moi_may_chu_dat_vao_hop_thu(self):
         import khoi_dong
         d = os.path.join(self.hop, 'cap-nhat')
-        self.assertEqual(khoi_dong._ban_trong(d, True), (os.path.join(d, 'Tram.exe'), 99999))
+        self.assertEqual(khoi_dong._ban_trong(d), (os.path.join(d, 'Tram.exe'), 99999))
         self.assertEqual(khoi_dong.ban_moi_gi(os.path.join(d, 'Tram.exe')), ['Bản mẫu chỉ để kiểm thử: không bao giờ được phát hành.'])
         pb = tempfile.mkdtemp(dir=TMP)                       # thư mục phát hành Chung\Claude\tram mang đúng bản mẫu
         for f in ('phien-ban.json', 'Tram.exe'):
@@ -293,10 +293,10 @@ class HaiBenCungHieu(unittest.TestCase):
         self.assertTrue(hop_thu.dat_ban_moi(kho, 'NhanvienD', pb, ph))
         moi = os.path.join(kho, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'cap-nhat')
         self.assertEqual(self.doc_json(os.path.join(moi, 'phien-ban.json')), json.loads(self.mau('cap-nhat/phien-ban.json')))   # máy chủ đặt đúng dạng mẫu
-        self.assertEqual(khoi_dong._ban_trong(moi, True), (os.path.join(moi, 'Tram.exe'), 99999))
+        self.assertEqual(khoi_dong._ban_trong(moi), (os.path.join(moi, 'Tram.exe'), 99999))
         with open(os.path.join(moi, 'Tram.exe'), 'ab') as f:
             f.write(b'x')
-        self.assertIsNone(khoi_dong._ban_trong(moi, True))                                         # về chưa trọn hay bị sửa thì không nhận
+        self.assertIsNone(khoi_dong._ban_trong(moi))                                         # về chưa trọn hay bị sửa thì không nhận
 
     def test_thu_muc_drive_trong_ban_nay(self):
         """Bản 63 (docs/GIAO-THUC.md mục 17c): máy chủ gửi mã thư mục bàn trên Drive trong ban-nay.json, Trạm đọc ra đúng mã và tên đó."""

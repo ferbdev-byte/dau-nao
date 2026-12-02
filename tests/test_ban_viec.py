@@ -1181,7 +1181,7 @@ class BanViecTuLo(unittest.TestCase):
         viet(os.path.join(nguon, 'phien-ban.json'), json.dumps(dict(phieu, phien_ban=tram.PHIEN_BAN - 1)))
         self.assertIsNone(kd.ban_moi(os.path.dirname(nguon), ''))                 # thư mục Chung còn giữ một bản số nhỏ hơn: không lùi
         viet(os.path.join(nguon, 'phien-ban.json'), json.dumps(phieu))
-        self.assertEqual(kd.ban_moi(os.path.dirname(nguon), ''), os.path.join(nguon, 'Tram.exe'))                    # phiếu kiểu cũ không số bản: vẫn nhận như trước
+        self.assertIsNone(kd.ban_moi(os.path.dirname(nguon), ''))                 # phiếu kiểu cũ không số bản: B27 không nhận nữa (cả hai đường đòi số lớn hơn hẳn)
         with open(os.path.join(hop, 'Tram.exe'), 'ab') as f:
             f.write(b've do')
         viet(os.path.join(hop, 'phien-ban.json'), json.dumps(dict(phieu, phien_ban=ban)))
@@ -1288,3 +1288,158 @@ class HoSoBanSauMuoi(unittest.TestCase):
         self.assertIn('không hợp lệ', gui({'lenh': 'xoa-het'})['loi'])
         h = json.loads(lay('/api/state'))['tram']['ho_so']['ho'][0]
         self.assertEqual((h['ma'], [x['ten'] for x in h['tep']]), (ma, ['HD_KhachA_PL01_2026-11-16.docx']))
+
+
+# ---------- B27: cập nhật có đường lui (specs/027, PR B27-1) ----------
+class _GocB27:
+    """Khuôn chung của bài B27: thư mục cài tạm, Bàn Việc "đóng gói" giả chạy từ <GOC>\\BanViec.exe. Không đụng Startup hay thư mục thật nào (FR-033)."""
+
+    def dung_goc(self):
+        import types
+        import khoi_dong as kd
+        self.kd = kd
+        self.goc = tempfile.mkdtemp(prefix='b27-', dir=TMP)
+        self.addCleanup(shutil.rmtree, self.goc, True)
+        cu = {k: getattr(kd, k) for k in ('sys', 'GOC', 'TEN_EXE', 'TEN_MOI', 'KHOI_DONG', 'CAU_HINH')}
+        cu_toi = dict(kd._TOI)
+
+        def tra():
+            for k, v in cu.items():
+                setattr(kd, k, v)
+            kd._TOI.clear()
+            kd._TOI.update(cu_toi)
+        self.addCleanup(tra)
+        self.exe = os.path.join(self.goc, 'BanViec.exe')
+        self.viet_b(self.exe, b'ban dang chay ' * 50)
+        kd.GOC, kd.TEN_EXE, kd.TEN_MOI = self.goc, 'BanViec.exe', 'BanViec.moi.exe'
+        kd.KHOI_DONG = os.path.join(self.goc, 'khoi-dong', 'Tram Bao Long Scrap.cmd')
+        kd.CAU_HINH = os.path.join(self.goc, 'tram.json')
+        kd.sys = types.SimpleNamespace(frozen=True, executable=self.exe, argv=['BanViec.exe'], stdout=io.StringIO(), stderr=io.StringIO())
+        kd._TOI.clear()
+
+    def viet_b(self, p, b):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'wb') as f:
+            f.write(b)
+
+    def doi(self, obj, ten, gia_tri):
+        self.addCleanup(setattr, obj, ten, getattr(obj, ten))
+        setattr(obj, ten, gia_tri)
+
+    def ban(self, d, so, du=None, phieu=None):
+        """Một thư mục bản mới: Tram.exe và phiếu phien-ban.json (đúng, hay phiếu cho trước). Trả mã băm của Tram.exe."""
+        du = du or (b'ban moi %d ' % so) * 80
+        self.viet_b(os.path.join(d, 'Tram.exe'), du)
+        bam = hashlib.sha256(du).hexdigest()
+        viet(os.path.join(d, 'phien-ban.json'), json.dumps({'sha256': bam, 'size': len(du), 'phien_ban': so} if phieu is None else phieu))
+        return bam
+
+
+class PhieuVaSoBan(_GocB27, unittest.TestCase):
+    """B27 US2: phiếu phát hành sai kiểu ở cả hai đường thì bỏ qua nguồn đó, nguồn kia vẫn nhận, Bàn Việc vẫn mở (FR-004, FR-005);
+    sổ bản cạnh BanViec.exe chặn bản đã nhớ là hỏng hay hết lượt ở cả hai đường (FR-006, FR-008), trần lượt mồ côi (FR-031)."""
+
+    def setUp(self):
+        self.dung_goc()
+        self.chung = os.path.join(self.goc, 'Chung', 'Claude')
+        self.ct = os.path.join(self.chung, 'tram')
+        self.nha = os.path.join(self.goc, 'lam')
+        self.hop = os.path.join(self.nha, '_hop-thu', 'cap-nhat')
+
+    @staticmethod
+    def sai(bam, co):
+        """Ít nhất 12 phiếu sai kiểu (contracts/buoc-dung-va-phieu.md mục Phiếu, SC-002)."""
+        n = tram.PHIEN_BAN
+        dung = {'sha256': bam, 'size': co, 'phien_ban': n + 1}
+        return [[], {}, 'chuoi', None, 7, dict(dung, phien_ban=str(n + 1)), dict(dung, phien_ban=n + 1.0), dict(dung, phien_ban=True), dict(dung, phien_ban=0),
+                dict(dung, phien_ban=-1), dict(dung, phien_ban=n), dict(dung, phien_ban=n - 1), {k: v for k, v in dung.items() if k != 'sha256'},
+                {k: v for k, v in dung.items() if k != 'phien_ban'}, dict(dung, size=str(co)), dict(dung, size=True), dict(dung, sha256=bam[:40]), dict(dung, sha256=123),
+                dict(dung, sha256='g' * 64)]
+
+    def test_phieu_sai_kieu_bo_qua_nguon_do_nguon_kia_van_nhan(self):
+        kd, n = self.kd, tram.PHIEN_BAN
+        bc, bh = self.ban(self.ct, n + 1), self.ban(self.hop, n + 2)
+        co_c, co_h = os.path.getsize(os.path.join(self.ct, 'Tram.exe')), os.path.getsize(os.path.join(self.hop, 'Tram.exe'))
+        self.assertEqual(kd.ban_moi(self.chung, self.nha), os.path.join(self.hop, 'Tram.exe'))       # hai đường đều đúng: lấy bản số lớn hơn
+        self.assertGreaterEqual(len(self.sai(bc, co_c)), 12)
+        for ten, d, kia, bam, co, so in (('chung', self.ct, os.path.join(self.hop, 'Tram.exe'), bc, co_c, n + 1), ('hop-thu', self.hop, os.path.join(self.ct, 'Tram.exe'), bh, co_h, n + 2)):
+            for i, ph in enumerate(self.sai(bam, co)):
+                with self.subTest(duong=ten, ca=i, phieu=ph):
+                    viet(os.path.join(d, 'phien-ban.json'), json.dumps(ph))
+                    self.assertIsNone(kd._ban_trong(d))                                           # không ném lỗi, không nhận
+                    self.assertEqual(kd.ban_moi(self.chung, self.nha), kia)                       # nguồn kia vẫn được xét
+            viet(os.path.join(d, 'phien-ban.json'), json.dumps({'sha256': bam, 'size': co, 'phien_ban': so}))
+        viet(os.path.join(self.ct, 'phien-ban.json'), '{hong')                                    # JSON hỏng
+        self.assertEqual(kd.ban_moi(self.chung, self.nha), os.path.join(self.hop, 'Tram.exe'))
+        self.assertEqual(kd.ban_moi_gi(os.path.join(self.ct, 'Tram.exe')), [])                   # FR-005: lời "có gì mới" không văng
+        viet(os.path.join(self.ct, 'phien-ban.json'), '[]')
+        self.assertEqual(kd.ban_moi_gi(os.path.join(self.ct, 'Tram.exe')), [])
+
+    def test_cung_so_khac_ma_o_duong_chung_khong_nhan(self):
+        kd, n = self.kd, tram.PHIEN_BAN
+        self.ban(self.ct, n, du=b'ban dung lai cung so ' * 40)
+        self.assertIsNone(kd.ban_moi(self.chung, ''))                                             # cả đường Chung cũng đòi số lớn hơn hẳn
+        with open(self.exe, 'rb') as f:
+            self.ban(self.ct, n + 1, du=f.read())                                                 # cùng mã với bản đang chạy
+        self.assertIsNone(kd.ban_moi(self.chung, ''))
+
+    def test_main_phieu_rong_van_vao_ca(self):
+        kd, vao = self.kd, []
+        self.viet_b(os.path.join(self.ct, 'Tram.exe'), b'x' * 10)
+        viet(os.path.join(self.ct, 'phien-ban.json'), '[]')
+        os.makedirs(self.nha, exist_ok=True)
+        kd.sys.argv = ['BanViec.exe', '--nen']
+        self.doi(kd, 'tiep_quan', lambda nen=False: False)
+        self.doi(kd.giao_dien, 'dang_chay', lambda cong=None: False)
+        self.doi(kd.syncthing_kem, 'bat_neu_can', lambda may=None: 'chua-cai')
+        self.doi(kd, 'doc_cau_hinh', lambda: {'thu_muc': self.nha, 'chung': self.chung})
+        self.doi(kd, 'tim_chung', lambda thu_muc, dang_co='': self.chung)
+        self.doi(kd, 'chay_ca', lambda c, nen=False, vua_cai=False, **k: (vao.append(c['thu_muc']), 0)[1])
+        self.assertEqual(kd.main(), 0)
+        self.assertEqual(vao, [self.nha])                                                         # nghiệm thu (b): Bàn Việc vẫn mở bình thường
+
+    def test_so_ban_chan_ban_hong_va_het_luot_ca_hai_duong(self):
+        kd, n = self.kd, tram.PHIEN_BAN
+        bc, bh = self.ban(self.ct, n + 1), self.ban(self.hop, n + 2)
+        kd.nho_ban('hong', bh, n + 2)
+        self.assertEqual(kd.ban_moi(self.chung, self.nha), os.path.join(self.ct, 'Tram.exe'))     # bản hỏng ở hộp thư bị bỏ, bản kia vẫn xét
+        kd.nho_ban('het_luot', bc, n + 1)
+        self.assertIsNone(kd.ban_moi(self.chung, self.nha))                                       # không bản mới: vòng mỗi phút không bật màn che, không 409
+        with open(os.path.join(self.goc, 'so-ban.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        self.assertEqual((j['v'], [x['bam'] for x in j['hong']], [x['bam'] for x in j['het_luot']]), (1, [bh], [bc]))
+        self.ban(self.hop, n + 2, du=b'ban dung lai khac ma ' * 40)                               # cùng số, dựng lại khác mã băm: vẫn được xét
+        self.assertEqual(kd.ban_moi(self.chung, self.nha), os.path.join(self.hop, 'Tram.exe'))
+
+    def test_so_ban_tran_hai_muoi_bak_va_kieu_sai(self):
+        kd, n = self.kd, tram.PHIEN_BAN
+        for i in range(25):
+            kd.nho_ban('hong', '%064x' % i, n + 1)
+        s = kd.doc_so_ban()
+        self.assertEqual((len(s['hong']), s['hong'][0]['bam'], s['hong'][-1]['bam']), (20, '%064x' % 5, '%064x' % 24))
+        p = os.path.join(self.goc, 'so-ban.json')
+        viet(p, '{hong')                                                                          # sổ hỏng: lấy .bak
+        s = kd.doc_so_ban()
+        self.assertIn('%064x' % 23, [x['bam'] for x in s['hong']])
+        os.remove(p + '.bak')
+        viet(p, '[]')
+        self.assertEqual(kd.doc_so_ban(), {'hong': [], 'het_luot': [], 'mo_coi': [], 'quay_ve': None})   # không có .bak: sổ rỗng
+        viet(p, json.dumps({'v': 1, 'hong': 'x', 'het_luot': [{'bam': 'zz', 'ban': 1, 'luc': 1}, 3], 'mo_coi': [{'bam': 'a' * 64, 'ban': True, 'lan': 1, 'luc': 1}],
+                            'quay_ve': {'tu': '7', 've': 6, 'luc': 1}, 'la': 1}))
+        self.assertEqual(kd.doc_so_ban(), {'hong': [], 'het_luot': [], 'mo_coi': [], 'quay_ve': None})   # chỉ đọc khoá đã biết, đúng kiểu
+        viet(p, json.dumps({'v': 9, 'hong': [{'bam': 'b' * 64, 'ban': 70, 'luc': 5}], 'quay_ve': {'tu': 70, 've': 69, 'luc': 5}}))
+        s = kd.doc_so_ban()                                                                       # v khác 1: vẫn đọc khoá đã biết đúng kiểu (data-model mục 0)
+        self.assertEqual((s['hong'][0]['bam'], s['quay_ve']), ('b' * 64, {'tu': 70, 've': 69, 'luc': 5}))
+        kd.nho_ban('hong', 'c' * 64, 71)
+        with open(p, encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['v'], 1)                                                # ghi lại với v: 1
+
+    def test_mo_coi_hai_lan_cung_ma_thi_thoi_ban_do(self):
+        kd, n = self.kd, tram.PHIEN_BAN
+        bc = self.ban(self.ct, n + 1)
+        self.assertEqual(kd.dem_mo_coi(bc, n + 1), 1)
+        self.assertEqual(kd.ban_moi(self.chung, ''), os.path.join(self.ct, 'Tram.exe'))           # một lần: vẫn được thử lại
+        self.assertEqual(kd.dem_mo_coi(bc, n + 1), 2)
+        s = kd.doc_so_ban()
+        self.assertEqual(([x['bam'] for x in s['het_luot']], s['mo_coi'], s['hong']), ([bc], [], []))   # đủ 2: thôi hẳn, không vào sổ hỏng
+        self.assertIsNone(kd.ban_moi(self.chung, ''))

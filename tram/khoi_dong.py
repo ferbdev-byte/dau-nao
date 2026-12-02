@@ -16,6 +16,7 @@ tác nhân không ghi vai nhận việc chung. Lúc vào ca, Bàn Việc nạp v
 Gõ lệnh như tram.py vẫn được: BanViec.exe "C:\\BaoLongScrap" --mot-lan
 """
 import hashlib
+import itertools
 import json
 import os
 import shutil
@@ -621,6 +622,114 @@ def cai_dat():
     return c
 
 
+# ---------- Ghi an toàn phía Bàn Việc cho các tệp B27 ----------
+# shortcut: bản nhỏ cùng tên, cùng cách với tram/ghi_an_toan.py của B22-2 (tệp tạm <đích>.<pid>.<n>.tram, fsync, thay một bước, .bak);
+# khi PR B22-2 đã gộp thì thay năm hàm này bằng gat.ten_tam, gat.xoa_tam, gat.thay_tam, gat.ghi_json, gat.doc_json.
+_DEM_TAM = itertools.count(1)
+
+
+def _ten_tam(dich):
+    return '%s.%d.%d.tram' % (dich, os.getpid(), next(_DEM_TAM))
+
+
+def _xoa_tam(p):
+    try:
+        os.remove(p)
+    except OSError:
+        pass
+
+
+def _thay_tam(tam, dich):
+    """Thay đích bằng tệp tạm trong một bước; lỗi thì bỏ tệp tạm rồi ném lại."""
+    try:
+        os.replace(tam, dich)
+    except OSError:
+        _xoa_tam(tam)
+        raise
+
+
+def _ghi_json(p, obj, bak=False):
+    tam = _ten_tam(p)
+    try:
+        with open(tam, 'w', encoding='utf-8') as f:
+            json.dump(obj, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        if bak and _doc_json(p) is not None:            # .bak là bản cũ đọc được ngay trước lần thay
+            tb = _ten_tam(p + '.bak')
+            shutil.copyfile(p, tb)
+            _thay_tam(tb, p + '.bak')
+        _thay_tam(tam, p)
+    except BaseException:
+        _xoa_tam(tam)
+        raise
+
+
+def _doc_json(p, kiem=None, bak=False):
+    """Đọc một tệp JSON; hỏng hay sai dạng (kiem) thì None, hay lấy <p>.bak khi bak."""
+    for q in (p, p + '.bak') if bak else (p,):
+        try:
+            with open(q, encoding='utf-8') as f:
+                j = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if kiem is None or kiem(j):
+            return j
+    return None
+
+
+# ---------- Sổ bản cạnh BanViec.exe (data-model mục 5): bản đã hỏng, hết lượt, lượt mồ côi, lần quay về gần nhất ----------
+SO_BAN = 'so-ban.json'
+SO_TOI_DA = 20
+
+
+def doc_so_ban():
+    """Sổ bản, chỉ các khoá đã biết đúng kiểu. Sổ hỏng thì lấy .bak; không có thì sổ rỗng."""
+    j = _doc_json(os.path.join(GOC, SO_BAN), kiem=lambda j: isinstance(j, dict), bak=True) or {}
+    s = {'hong': [], 'het_luot': [], 'mo_coi': [], 'quay_ve': None}
+    for k in ('hong', 'het_luot', 'mo_coi'):
+        for x in (j.get(k) if isinstance(j.get(k), list) else [])[-SO_TOI_DA:]:
+            if isinstance(x, dict) and _la_bam(x.get('bam')) and _la_so(x.get('ban')) and _la_so(x.get('luc')) and (k != 'mo_coi' or _la_so(x.get('lan'))):
+                s[k].append({t: x[t] for t in ('bam', 'ban', 'lan', 'luc') if t in x and (k == 'mo_coi' or t != 'lan')})
+    q = j.get('quay_ve')
+    if isinstance(q, dict) and all(_la_so(q.get(t)) for t in ('tu', 've', 'luc')) and q['tu'] > q['ve']:
+        s['quay_ve'] = {t: q[t] for t in ('tu', 've', 'luc')}
+    return s
+
+
+def _ghi_so_ban(s):
+    try:
+        _ghi_json(os.path.join(GOC, SO_BAN), dict(s, v=1), bak=True)
+    except OSError as e:
+        ghi_tram_log('so-ban: không ghi được (%s)' % e)
+
+
+def nho_ban(loai, bam, ban):
+    """Ghi một mã băm vào 'hong' hay 'het_luot' (mỗi danh sách tối đa 20 mục, đầy thì bỏ mục cũ nhất)."""
+    s = doc_so_ban()
+    s[loai] = ([x for x in s[loai] if x['bam'] != bam] + [{'bam': bam, 'ban': ban, 'luc': int(time.time())}])[-SO_TOI_DA:]
+    _ghi_so_ban(s)
+
+
+def dem_mo_coi(bam, ban):
+    """Một lần bỏ lượt mồ côi hay người canh không báo sống (FR-031). Đủ 2 lần cùng mã băm thì thôi hẳn bản đó (het_luot). Trả số lần."""
+    s = doc_so_ban()
+    lan = next((x['lan'] for x in s['mo_coi'] if x['bam'] == bam), 0) + 1
+    s['mo_coi'] = [x for x in s['mo_coi'] if x['bam'] != bam]
+    if lan >= 2:
+        s['het_luot'] = ([x for x in s['het_luot'] if x['bam'] != bam] + [{'bam': bam, 'ban': ban, 'luc': int(time.time())}])[-SO_TOI_DA:]
+        ghi_tram_log('so-ban: bản %s (%s) hai lần không xong lượt thay, thôi bản đó trên máy này' % (ban, bam[:12]))
+    else:
+        s['mo_coi'] = (s['mo_coi'] + [{'bam': bam, 'ban': ban, 'lan': lan, 'luc': int(time.time())}])[-SO_TOI_DA:]
+    _ghi_so_ban(s)
+    return lan
+
+
+def _bi_chan(bam):
+    s = doc_so_ban()
+    return any(x['bam'] == bam for x in s['hong'] + s['het_luot'])
+
+
 # ---------- Bàn Việc tự cập nhật: máy chủ đặt bản mới vào Chung\Claude\tram, Syncthing đưa về, Bàn Việc tự thay mình ----------
 BAN_MOI = 'tram'   # thư mục con của Chung\Claude chứa bản mới và phien-ban.json
 TEP_BAN_MOI = 'Tram.exe'   # bản mới trong thư mục đó giữ tên cũ, để máy cài từ trước khi đổi tên vẫn tìm thấy
@@ -637,24 +746,44 @@ def _bam(p):
 CAP_NHAT = 'cap-nhat'   # trong _hop-thu của thư mục làm việc: máy chủ đặt bản mới vào đây cho bàn chưa tự cập nhật được qua thư mục Chung
 
 
-def _ban_trong(d, phai_moi_hon=False):
-    """Bản BanViec.exe trong một thư mục (Tram.exe kèm phien-ban.json) nếu nó khác bản đang chạy: (đường dẫn, số bản), hoặc None.
-    Chỉ nhận khi file đã về trọn và đúng mã băm máy chủ ghi. Không bao giờ nhận bản có số nhỏ hơn bản đang chạy; `phai_moi_hon` thì số bản phải lớn hơn hẳn."""
+def _la_so(x):
+    """Số nguyên dương thật (không phải True/False)."""
+    return isinstance(x, int) and not isinstance(x, bool) and x > 0
+
+
+def _la_bam(x):
+    return isinstance(x, str) and re.fullmatch(r'[0-9a-f]{64}', x) is not None
+
+
+def _phieu(d):
+    """Phiếu phien-ban.json của một thư mục bản mới, đã kiểm kiểu (contracts/buoc-dung-va-phieu.md mục Phiếu): (số bản, mã băm, cỡ) hay None.
+    Phiếu là dữ liệu: không lấy đường dẫn hay lệnh nào từ đó. Cả hai đường đều đòi số lớn hơn hẳn bản đang chạy."""
     try:
         with open(os.path.join(d, 'phien-ban.json'), encoding='utf-8') as f:
             j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(j, dict):
+        return None
+    so, bam, co = j.get('phien_ban'), j.get('sha256'), j.get('size')
+    if not (_la_so(so) and so > tram.PHIEN_BAN and isinstance(bam, str) and _la_bam(bam.lower()) and isinstance(co, int) and not isinstance(co, bool)):
+        return None
+    return so, bam.lower(), co
+
+
+def _ban_trong(d):
+    """Bản BanViec.exe trong một thư mục (Tram.exe kèm phien-ban.json): (đường dẫn, số bản), hoặc None. Chỉ nhận khi phiếu đúng kiểu, số bản lớn hơn hẳn
+    bản đang chạy, file đã về trọn, đúng mã băm máy chủ ghi, và mã băm đó chưa bị máy này nhớ là hỏng hay hết lượt (so-ban.json)."""
+    try:
+        ph = _phieu(d)
+        if not ph:
+            return None
+        so, bam, co = ph
         p = os.path.join(d, TEP_BAN_MOI)
-        bam = str(j.get('sha256', '')).lower()
-        so = j.get('phien_ban')
-        so = so if isinstance(so, int) and not isinstance(so, bool) else 0
-        if len(bam) != 64 or os.path.getsize(p) != int(j.get('size', -1)):
-            return None
-        if (so and so < tram.PHIEN_BAN) or (phai_moi_hon and so <= tram.PHIEN_BAN):
-            return None
-        if _bam_toi() == bam or _bam(p) != bam:
+        if os.path.getsize(p) != co or _bam_toi() == bam or _bi_chan(bam) or _bam(p) != bam:
             return None
         return p, so
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
         return None
 
 
@@ -733,7 +862,7 @@ def ban_moi(chung, thu_muc=''):
     if not getattr(sys, 'frozen', False):
         return None
     ung = [x for x in ((_ban_trong(os.path.join(chung, BAN_MOI)) if chung else None),
-                       (_ban_trong(os.path.join(thu_muc, tram.HOP_THU, CAP_NHAT), True) if thu_muc else None)) if x]
+                       (_ban_trong(os.path.join(thu_muc, tram.HOP_THU, CAP_NHAT)) if thu_muc else None)) if x]
     return max(ung, key=lambda x: x[1])[0] if ung else None
 
 
@@ -742,7 +871,7 @@ def ban_moi_gi(p):
     try:
         with open(os.path.join(os.path.dirname(p), 'phien-ban.json'), encoding='utf-8') as f:
             return tram.thay_doi_sach(json.load(f).get('thay_doi'), tram.PHIEN_BAN)
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, TypeError):
         return []
 
 
