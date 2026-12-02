@@ -203,6 +203,18 @@ class DuyetBanViec(NenDuyet):
         self.assertIsNone(ho_so._kq({'kq': {'q': 'xoa'}}))
         self.assertIsNone(ho_so._kq(None))
 
+    def test_ma_phieu_khong_de_phieu_cu(self):
+        import ho_so
+        nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        self.conf['nguoi_duyet'] = ['An']
+        mc.duyet.dv_ghi_rieng('An', self.now)
+        cu = ho_so._SO_PHIEU[0]
+        a = ho_so.gui_duyet(nha, self.id_b, self.sha(self.id_b), 'duyet', '', self.now)
+        ho_so._SO_PHIEU[0] = cu                                                   # như Bàn Việc vừa chạy lại: bộ đếm về chỗ cũ
+        b = ho_so.gui_duyet(nha, self.id_b, self.sha(self.id_b), 'tra', 'Sai số', self.now)
+        self.assertNotEqual(a, b)
+        self.assertEqual(len(os.listdir(self.hop('An', 'duyet-gui'))), 2)
+
     def test_cong_api_duyet(self):
         nha = os.path.join(KHO, 'Nhan-vien', 'An')
         cu = (dict(giao_dien.S), giao_dien.H._tk)
