@@ -214,6 +214,7 @@ def test_W_065_W_067_hom_nay_trong(t):
 def test_W_067_W_071_can_lam_phu(t):
     """Dòng phụ của "Cần bạn làm": lời nhắc (Sửa), trợ lý (Xem việc, tên việc không có "---"), bản kệ mới (Lấy về); không có gì thì một câu."""
     try:
+        nhanh(t)                    # Lấy về hỏi /api/tra: nhịp nhanh để vòng hỏi xong trước ca sau
         dat(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'---'}]", "{'/api/ho-so':{ok:true,ma:'X9'}}")
         t.man('hom-nay')
         the = chu_o(t, '[data-o="can-lam"]') or ''
@@ -328,6 +329,7 @@ def test_W_072_W_078_danh_sach_ho_so(t):
 
 def _mo_ho(t, ma='HS-0001', sua='', gia="{'/api/ho-so':{ok:true,ma:'T1'},'/api/tra':{chinh:'Đã lấy về: HD_KhachA_2026-11-12.docx'}}"):
     dat(t, "t.ho_so=HO;" + sua, gia)
+    t.man('hom-nay')                # đang xem một hồ sơ thì #man=ho-so không đổi: rời màn trước để về danh sách
     t.man('ho-so')
     bam(t, ma, '[data-man="ho-so"]', dung=False)
     kiem(t.tinh("(function(){var h=[].find.call(document.querySelectorAll('[data-man=\"ho-so\"] h1'),function(x){return !x.closest('[hidden]')});"

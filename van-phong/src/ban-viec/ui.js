@@ -1,11 +1,49 @@
 /* Khung trang mới của Bàn Việc (M01), dòng báo (M23), lời gọi Bàn Việc trên máy này.
    Hỏi /api/state 5 giây một lần; chỉ dựng lại khi dữ liệu đổi. Chữ động chỉ đặt qua textContent. Mở màn theo #man=, không đọc tham số trang.
-   Cảnh 3D (canh.js) chỉ bật sau khi khung và thao tác đã xong. */
+   Mỗi màn (man/*.js) đăng ký BV.man[tên] = hàm vẽ(s), gọi ở mọi lần có trạng thái (màn tự so để khỏi vẽ lại); nút của màn mang data-lam,
+   việc của nút nằm ở BV.lam[tên](nút). Cảnh 3D (canh.js) chỉ bật sau khi khung và thao tác đã xong. */
 (function () {
   'use strict';
   var BV = window.BV = window.BV || {};
   var $ = function (o) { return document.querySelector('[data-o="' + o + '"]'); };
   var goc = document.documentElement;
+  BV.man = BV.man || {};
+  BV.lam = BV.lam || {};
+
+  /* Dựng phần tử: chữ chỉ qua textContent. lop: một tên lớp hay mảng tên lớp. */
+  BV.el = function (the, lop, chu) {
+    var e = document.createElement(the);
+    if (lop) e.className = [].concat(lop).join(' ');
+    if (chu != null) e.textContent = chu;
+    return e;
+  };
+  /* Nút: data-lam là việc của nút (BV.lam), du là các data-* khác. */
+  BV.nut = function (chu, lam, du, lop) {
+    var b = BV.el('button', ['nut'].concat(lop || []), chu);
+    b.type = 'button';
+    if (lam) b.dataset.lam = lam;
+    Object.keys(du || {}).forEach(function (k) { b.dataset[k] = du[k]; });
+    return b;
+  };
+  /* giờ, ngày cho người đọc (giây Unix) */
+  var hai0 = function (n) { return (n < 10 ? '0' : '') + n; };
+  BV.gio = {
+    ngay: function (t) { if (!t) return ''; var d = new Date(t * 1000); return d.toDateString() === new Date().toDateString() ? 'hôm nay' : hai0(d.getDate()) + '/' + hai0(d.getMonth() + 1); },
+    gioPhut: function (t) { var d = new Date(t * 1000); return hai0(d.getHours()) + ':' + hai0(d.getMinutes()); },
+    soNgay: function (t) { return t ? Math.floor((Date.now() / 1000 - t) / 86400) : 0; },
+    truoc: function (t) {
+      if (!t) return '';
+      var d = Math.max(0, Date.now() / 1000 - t);
+      return d < 90 ? 'vừa xong' : d < 3600 ? Math.round(d / 60) + ' phút trước' : d < 86400 ? Math.round(d / 3600) + ' giờ trước' : BV.gio.ngay(t);
+    }
+  };
+  /* Bàn đã lên Drive (luồng Drive sẵn sàng, có nơi làm việc): trả đường thư mục của bàn trên Google Drive, không thì '' (FR-043). */
+  BV.noiLam = function (t) { var d = t && t.lo_drive; return d && typeof d === 'object' && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };
+  BV.lai = function (cha) { var c = [].slice.call(arguments, 1); cha.textContent = ''; c.forEach(function (x) { if (x) cha.appendChild(x); }); return cha; };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-lam]');
+    if (b && !b.disabled && BV.lam[b.dataset.lam]) BV.lam[b.dataset.lam](b, e);
+  });
 
   /* ---------- dòng báo M23 ---------- */
   var henBao = 0;
@@ -48,7 +86,7 @@
     [].forEach.call(nav.querySelectorAll('a[data-den]'), function (a) {
       if (a.dataset.den === ten && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    var h = sec.querySelector('h1');
+    var h = [].find.call(sec.querySelectorAll('h1'), function (x) { return !x.closest('[hidden]'); });
     $('ten-man').textContent = h ? h.textContent : '';
     if (doiTieuDiem && h) h.focus();
     if (ten !== manDang && BV.canh && BV.canh.datMan) BV.canh.datMan(ten);
@@ -97,6 +135,9 @@
     var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
     var viec = t.viec || {}, soViec = ((viec.cho || {}).so || 0) + ((viec.lam || {}).so || 0), hom = new Date();
     BV.ui.s = s;
+    Object.keys(BV.man).forEach(function (m) {
+      try { BV.man[m](s); } catch (e) { if (window.console) console.error(e); }   // một màn hỏng không làm hỏng khung
+    });
     var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, noi.tt, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
       nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString()]);
     if (k === khoaVe) return;
@@ -170,7 +211,8 @@
       khoaVe = '';
     });
   }
-  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve };
+  /* nhịp hỏi lại (mili giây): kho là /api/tra của Tìm trong kho, khoHet là lúc thôi chờ, tra là /api/tra khi lấy bản đã duyệt */
+  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: function (ten) { mo(ten || manDang, false); }, nhip: { kho: 2000, khoHet: 180000, tra: 2500 } };
 
   /* ---------- giảm chuyển động: theo hệ điều hành, đổi giữa chừng cũng theo ---------- */
   var giam = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -182,8 +224,11 @@
   if (giam && giam.addEventListener) giam.addEventListener('change', datGiam);
   datGiam();
 
-  mo(manTrenDuong(), false);
-  tai();
-  setInterval(tai, BV.ui.chuKy);
-  try { if (BV.canh && BV.canh.bat) BV.canh.bat(document.querySelector('[data-o3d="tu"]')); } catch (e) { goc.dataset.khong3d = 'loi'; }
+  /* các màn (man/*.js) nạp sau tệp này: mở màn và hỏi Bàn Việc khi mọi mã đã nạp */
+  document.addEventListener('DOMContentLoaded', function () {
+    mo(manTrenDuong(), false);
+    tai();
+    setInterval(tai, BV.ui.chuKy);
+    try { if (BV.canh && BV.canh.bat) BV.canh.bat(document.querySelector('[data-o3d="tu"]')); } catch (e) { goc.dataset.khong3d = 'loi'; }
+  });
 })();
