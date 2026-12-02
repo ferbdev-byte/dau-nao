@@ -2794,3 +2794,127 @@ class PhatHanhDuongThat(unittest.TestCase):
         self.assertEqual(self.chay(argv=['--kho', os.path.join(TMP, 'khac'), '--tu-dong', '--mo-ban-thu']), 97)
         self.assertEqual(self.goi(), [])
         self.assertEqual(hop_thu.ban_phat_hanh(self.d)['phien_ban'], self.n - 1)
+
+
+class PhongBanThu(_LuotThu, unittest.TestCase):
+    """Phòng ban-thu (phong/ban_thu.py, contracts/phat-hanh-thu.md mục 2), phần US2: quan sát bàn thử, cộng giờ ổn, tự mở khi đủ 24 giờ
+    (SC-004). Đồng hồ giả: kiem/hen/lam gọi thẳng với now của bài; may-nay.json của bàn thử đặt giờ sửa theo now đó."""
+
+    def phong(self, **doi):
+        return mc.phong.ban_thu_moi(**doi)
+
+    def may_nay(self, ban, now, van_de=(), ten='An'):
+        d = os.path.join(KHO, 'Nhan-vien', ten, '_hop-thu')
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, 'may-nay.json')
+        if not os.path.exists(p):
+            self.addCleanup(lambda: os.path.exists(p) and os.remove(p))
+        viet(p, json.dumps({'may': 'MAY-' + ten, 'phien_ban': ban, 'thay': True, 'van_de': [{'ma': m, 'so': 1} for m in van_de]}))
+        os.utime(p, (now, now))
+
+    def chay_on(self, p, tt, t0, buoc=300, n=288):
+        for i in range(1, n + 1):
+            now = t0 + buoc * i
+            self.may_nay(64, now)
+            tt = p.kiem(tt, now)
+        return tt, now
+
+    def test_phong_dang_ky_dung_khuon(self):
+        p = next(x for x in mc.phong.PHONG if x.ma == 'ban-thu')
+        self.assertEqual((p.ten, p.nhip, p.noi), ('Phát hành thử', 300, 'brain'))
+        self.assertLessEqual(len(mc.phong.PHONG), phong.TOI_DA)
+        self.assertEqual(sorted(p.dau()), sorted(['ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot',
+                                                  'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech']))
+
+    def test_du_24_gio_on_thi_tu_mo_mot_thong_bao_roi_bu_cho_ban_khac(self):
+        p = self.phong()
+        self.luot()
+        t0 = time.time()
+        self.may_nay(64, t0)
+        tt = p.kiem(None, t0)
+        self.assertEqual((tt['tt'], tt['ban'], tt['ban_thu'], tt['con_giay']), ('dang-thu', 64, 'An', mien.THU_GIAY))
+        tt, now = self.chay_on(p, tt, t0, n=287)
+        self.assertEqual(tt['con_giay'], 300)
+        self.assertEqual(p.hen(tt, now), [])
+        tt, now = self.chay_on(p, tt, now, n=1)
+        self.assertEqual((tt['con_giay'], tt['tu_mo_bat']), (0, True))
+        self.assertEqual(p.hen(tt, now), ['tu-mo'])
+        n0 = len(self.tin)
+        self.assertIn('msg', p.lam('tu-mo', tt))
+        tt = p.kiem(tt, now + 1)
+        self.assertEqual((tt['tt'], tt['ly_do']), ('da-mo', 'tu-mo'))
+        moi = self.tin[n0:]
+        self.assertEqual(len(moi), 1, moi)
+        self.assertIn('bản 64', moi[0])
+        self.assertEqual(len(self.tin[n0:]), len(moi))
+        p.kiem(tt, now + 2)
+        self.assertEqual(len(self.tin), n0 + 1)                                # không báo lại
+        ph = hop_thu.ban_phat_hanh(self.d)
+        self.assertEqual((ph['phien_ban'], ph['sha256']), (64, self.luot_so()['sha256']))
+        self.assertEqual(sph.doc_so(KHO)[0]['sha256'], ph['sha256'])
+        self.assertFalse(self.ph._tep_cai_lech(ph))                           # tệp cài cho máy mới đã làm lại theo bản 64
+        self.assertEqual(srv.ban_viec_bu(time.time() + 1000), ['Binh'])
+        self.assertEqual(hop_thu.phieu_cap_nhat(KHO, 'Binh')['phien_ban'], 64)
+
+    def test_tu_phat_hanh_tat_thi_dem_ma_khong_mo(self):
+        p = self.phong()
+        self.luot()
+        self.cau_hinh('0')
+        t0 = time.time()
+        self.may_nay(64, t0)
+        tt, now = self.chay_on(p, p.kiem(None, t0), t0)
+        self.assertEqual((tt['con_giay'], tt['tu_mo_bat']), (0, False))
+        self.assertEqual(p.hen(tt, now), [])
+        self.cau_hinh(None)
+        tt, now = self.chay_on(p, tt, now, n=1)
+        self.assertEqual(p.hen(tt, now), ['tu-mo'])
+
+    def test_khoa_ban_thi_thu_lai_lan_sau_dong_ho_con(self):
+        p = self.phong()
+        self.luot()
+        t0 = time.time()
+        self.may_nay(64, t0)
+        tt, now = self.chay_on(p, p.kiem(None, t0), t0)
+        self.assertTrue(mc.cap_nhat.updating.acquire(blocking=False))
+        try:
+            self.assertIn('error', p.lam('tu-mo', tt))
+        finally:
+            mc.cap_nhat.updating.release()
+        with mock.patch.object(mc.sao_luu.THU_KHO, 'ban', lambda: True):      # phòng Sao Lưu đang chép
+            self.assertIn('error', p.lam('tu-mo', tt))
+        self.assertEqual(self.luot_so()['tt'], 'dang-thu')
+        tt, now = self.chay_on(p, tt, now, n=1)
+        self.assertEqual((tt['tt'], tt['con_giay']), ('dang-thu', 0))
+        self.assertEqual(p.hen(tt, now), ['tu-mo'])
+
+    def test_kiem_luc_dang_mo_tai_cho_khong_doi(self):
+        p = self.phong()
+        self.luot()
+        p.kiem(None, time.time())
+        sph.sua_luot(KHO, lambda d: dict(d, tt='dang-mo', ly_do='lenh-mo'))
+        sph._MO['tai_cho'] = True
+        truoc = bam_tep(sph.duong_luot(KHO))
+        tt = p.kiem(None, time.time())
+        self.assertEqual(tt['tt'], 'dang-mo')
+        self.assertEqual(bam_tep(sph.duong_luot(KHO)), truoc)
+
+    def test_so_rieng_vang_phieu_khop_thi_nhan_lan_dau(self):
+        don_nhat_ky()
+        tt = self.phong().kiem(None, time.time())
+        self.assertEqual(tt['so'], 'nhan-lan-dau')
+        self.assertEqual(sph.doc_so(KHO)[0]['nguon'], 'nhan-lan-dau')
+        self.assertEqual(self.phong().kiem(None, time.time())['so'], 'khop')
+
+    def test_doi_chieu_dang_mo_mot_lan_sau_khoi_dong(self):
+        self.luot()
+        sph.sua_luot(KHO, lambda d: dict(d, tt='dang-mo', ly_do='tu-mo'))
+        with open(os.path.join(sph.cho_giu(KHO), 'Tram.exe'), 'rb') as f:
+            self.dat_phieu(64, exe=f.read())
+        lan = []
+        p = self.phong(doi_chieu=lambda: lan.append(1) or sph.doi_chieu_dang_mo(KHO))
+        n0 = len(self.tin)
+        tt = p.kiem(None, time.time())
+        tt = p.kiem(tt, time.time())
+        self.assertEqual(lan, [1])
+        self.assertEqual(tt['tt'], 'da-mo')
+        self.assertEqual(len(self.tin), n0 + 1)
