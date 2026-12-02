@@ -29,11 +29,14 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 69
+import ghi_an_toan as gat
+
+PHIEN_BAN = 70
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    69: ['Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.'],
+    70: ["Khi máy chủ khởi động lại, Bàn Việc báo 'Máy chủ đang khởi động lại' và tự nối lại, bạn không cần làm gì. Bàn Việc cũng ghi tệp an toàn hơn khi máy tắt đột ngột."],
+    69: ['Bấm đúp Bàn Việc hay tệp cài nhiều lần không còn mở chồng: lần sau chỉ đưa cửa sổ đang có lên, kèm cửa sổ nhỏ báo đang mở.'],
     68: ['Bàn Việc chỉ báo Sẵn sàng khi lối tắt thư mục bàn nằm ở Drive của tôi; thấy lối tắt đặt nhầm trong thư mục bàn thì báo cách sửa. Hướng dẫn thêm lối tắt nói rõ chọn Tất cả vị trí.'],
     67: ['Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.'],
     66: ['Gmail của bàn hiện chữ to hơn, dễ đọc và chép đúng. Họ và tên trên bảng nhân sự có ký tự ẩn thì Bàn Việc báo quản trị chưa nhập họ và tên, không hiện tên lẫn.'],
@@ -274,10 +277,8 @@ def bao(hop, ten, viec, vai='', nguon='claude', ky_nang=()):
     """Nhịp tim: trung tâm coi tác nhân này là đang chạy khi file mới hơn mười phút. Kèm vai, nguồn và kỹ năng đã nạp."""
     d = os.path.join(hop, 'trang-thai')
     os.makedirs(d, exist_ok=True)
-    tam = os.path.join(d, ten + '.json.tmp')
-    with open(tam, 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'viec': viec[:120], 'tram': PHIEN_BAN, 'vai': vai, 'nguon': nguon, 'ky_nang': list(ky_nang)[:30]}, f, ensure_ascii=False)
-    os.replace(tam, os.path.join(d, ten + '.json'))
+    gat.ghi_json(os.path.join(d, ten + '.json'), {'viec': viec[:120], 'tram': PHIEN_BAN, 'vai': vai, 'nguon': nguon, 'ky_nang': list(ky_nang)[:30]},
+                 ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
 
 
 _VAI_THAY = {}   # file nhịp tim → (vai, giờ sửa của file lúc đọc được lần cuối)
@@ -393,9 +394,12 @@ def chay_claude(claude, thu_muc, loi, het_gio):
 
 
 def tra(p, hop, ten, ket_qua):
-    """Trả việc: thêm kết quả vào cuối file (không sửa phần đầu), rồi chuyển sang viec-xong."""
-    with open(p, 'a', encoding='utf-8', newline='\n') as f:
-        f.write('\n\n## Kết quả\n' + ket_qua.strip()[:3000] + '\n')
+    """Trả việc: thêm kết quả vào cuối file (không sửa phần đầu), rồi chuyển sang viec-xong.
+    Ghi cả phiếu mới một bước (không nối vào file): máy tắt giữa chừng thì phiếu hoặc chưa có kết quả, hoặc có đủ một khối, không bao giờ dở
+    để lần sau làm lại rồi nối khối thứ hai."""
+    with open(p, 'rb') as f:
+        cu = f.read()
+    gat.ghi_de(p, cu + ('\n\n## Kết quả\n' + ket_qua.strip()[:3000] + '\n').encode('utf-8'))
     d = os.path.join(hop, 'viec-xong', ten)
     os.makedirs(d, exist_ok=True)
     goc, k = os.path.basename(p), 1
@@ -753,10 +757,7 @@ def _so_xuat(thu_muc, ghi=None):
         except (OSError, ValueError):
             return {}
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    tam = '%s.%d.tmp' % (p, os.getpid())
-    with open(tam, 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(dict(list(ghi.items())[-2000:]), f, ensure_ascii=False)
-    os.replace(tam, p)
+    gat.ghi_json(p, dict(list(ghi.items())[-2000:]), ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return ghi
 
 
@@ -791,21 +792,14 @@ def xuat(thu_muc, truoc):
                 rel = os.path.relpath(dich, thu_muc)
                 if so.get(rel) and so[rel] == _bam_file(dich):
                     try:   # bản của chính Bàn Việc, chưa ai sửa: thay bằng bản mới. Đang mở trong Word thì không thay được, sang tên kế tiếp
-                        tam = '%s.%d.tmp' % (dich, os.getpid())
-                        with open(tam, 'wb') as f:
-                            f.write(du_lieu)
-                        os.replace(tam, dich)
+                        gat.ghi_de(dich, du_lieu)
                         break
                     except OSError:
-                        try:
-                            os.remove(tam)
-                        except OSError:
-                            pass
+                        pass
                 k += 1
                 dich = '%s (ban %d)%s' % (goc, k, '.docx' if la_md else '.xlsx')
             else:
-                with open(dich, 'xb') as f:
-                    f.write(du_lieu)
+                gat.tao_moi(dich, du_lieu)
             so.pop(os.path.relpath(dich, thu_muc), None)
             so[os.path.relpath(dich, thu_muc)] = hashlib.sha256(du_lieu).hexdigest()
             doi = True
@@ -1033,9 +1027,8 @@ def soan_ban_chu(thu_muc, viec, toi_da=30):
                     data = f.read()
                 chu = docx_sang_chu(data) if p.lower().endswith('.docx') else xlsx_sang_chu(data)
                 os.makedirs(os.path.dirname(dich), exist_ok=True)
-                with open(dich + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-                    f.write('<!-- Bản chữ Bàn Việc chép từ "%s". File gốc không đổi; sửa ở đây không có tác dụng. -->\n\n%s\n' % (rel, chu))
-                os.replace(dich + '.tmp', dich)
+                gat.ghi_de(dich, '<!-- Bản chữ Bàn Việc chép từ "%s". File gốc không đổi; sửa ở đây không có tác dụng. -->\n\n%s\n' % (rel, chu),
+                           ma_hoa='utf-8', xuong_dong='\n')
             ra.append(os.path.relpath(dich, thu_muc))
         except Exception:
             continue   # file hỏng hoặc có mật khẩu: bỏ qua, việc vẫn chạy
@@ -1122,8 +1115,7 @@ def chep_ky_nang_chung(thu_muc, chung):
                     cu = None
                 if cu != data:
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
-                    with open(dst, 'wb') as fh:
-                        fh.write(data)
+                    gat.ghi_de(dst, data)
     for goc, ds, fs in os.walk(dich_goc, topdown=False):
         for f in fs:
             if os.path.normcase(os.path.join(goc, f)) not in giu:
@@ -1277,17 +1269,10 @@ def _dat_khoi(p, khoi):
             moi = khoi + '\n\n' + cu
     if moi == cu:
         return False
-    tam = '%s.%d.tram' % (p, os.getpid())   # mỗi tiến trình một file tạm: hai Bàn Việc cùng ghi không trộn chữ của nhau
-    try:
-        with open(tam, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(moi)
-        os.replace(tam, p)
+    try:   # tệp tạm theo số tiến trình: hai Bàn Việc cùng ghi không trộn chữ của nhau. Phần người dùng tự viết: không .bak, chỉ ghi an toàn
+        gat.ghi_de(p, moi, ma_hoa='utf-8', xuong_dong='\n')
     except OSError:
-        try:
-            os.remove(tam)   # file đích đang bị tiến trình khác giữ: bỏ lượt này, không để lại file tạm
-        except OSError:
-            pass
-        return False
+        return False   # file đích đang bị tiến trình khác giữ: bỏ lượt này (ghi_de đã xoá tệp tạm)
     return True
 
 
@@ -1335,14 +1320,12 @@ def _chep_skill_cc(thu_muc, chung, goc=None):
                 except OSError:
                     pass
                 os.makedirs(os.path.dirname(o), exist_ok=True)
-                with open(o, 'wb') as fh:
-                    fh.write(data)
+                gat.ghi_de(o, data)
     for t in cu - moi:
         shutil.rmtree(os.path.join(goc, t), ignore_errors=True)
     if moi != cu:
         os.makedirs(goc, exist_ok=True)
-        with open(so, 'w', encoding='utf-8') as f:
-            json.dump(sorted(moi), f)
+        gat.ghi_json(so, sorted(moi), ma_hoa='utf-8')
     return sorted(moi)
 
 
@@ -1367,7 +1350,7 @@ def dat_khoi_dau(thu_muc, chung=None, vai_ds=(), nha=None):
     with _KHOA_KHOI_DAU:
         try:
             for f in os.listdir(thu_muc):   # file tạm của một Bàn Việc đã dừng giữa chừng
-                if re.fullmatch(r'(CLAUDE|AGENTS|GEMINI)\.md(\.\d+)?\.tram', f) and time.time() - os.path.getmtime(os.path.join(thu_muc, f)) > 60:
+                if re.fullmatch(r'(CLAUDE|AGENTS|GEMINI)\.md(\.\d+){0,2}\.tram', f) and time.time() - os.path.getmtime(os.path.join(thu_muc, f)) > 60:
                     os.remove(os.path.join(thu_muc, f))
         except OSError:
             pass
@@ -1405,9 +1388,7 @@ def xin_tai_lieu(thu_muc, hoi=None, chon=None):
     ma = 'tl-%s-%03d' % (time.strftime('%Y%m%d-%H%M%S'), _SO_PHIEU[0] % 1000)
     phieu = {'chon': int(chon)} if chon is not None else {'hoi': ' '.join(str(hoi or '').split())[:300]}
     p = os.path.join(d, ma + '.json')
-    with open(p + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(phieu, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(p, phieu, ma_hoa='utf-8', ensure_ascii=False)
     return ma
 
 

@@ -30,6 +30,8 @@ os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP, LOCALAPPDA
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 _server = importlib.util.module_from_spec(spec); spec.loader.exec_module(_server)  # noqa: E702
 from thienkhu import may_chu as mc  # noqa: E402  (các phần của máy chủ)
+FIND_RCLONE_THAT = mc.sao_luu.find_rclone   # hàm thật cho test_tim_rclone; máy chủ thử không bao giờ thấy rclone thật trên PATH của máy host
+mc.sao_luu.find_rclone = lambda: None
 mc.nen.LOG = os.path.join(TMP, 'server.log')   # lỗi giả của bộ kiểm vào nhật ký thử, không vào van-phong/server.log của thư mục mã
 
 
@@ -112,9 +114,10 @@ from thienkhu.phong.ke_toan import KeToan as PhongKeToan  # noqa: E402,F401
 from thienkhu.phong.tay_may import TayMay as PhongTayMay  # noqa: E402,F401
 from thienkhu.phong.marketing import Marketing as PhongMarketing  # noqa: E402,F401
 from thienkhu.phong.tin_nhan import TinNhan as PhongTinNhan  # noqa: E402,F401
+sys.path.insert(0, os.path.join(GOC, 'tram'))   # trước khi nạp tram.py: nó nạp mô-đun cạnh nó (ghi_an_toan), như khi chạy thật
 _spec = importlib.util.spec_from_file_location('tram', os.path.join(GOC, 'tram', 'tram.py'))
 tram = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(tram)  # noqa: E702  (trạm chạy trên máy nhân viên)
-sys.modules['tram'] = tram; sys.path.insert(0, os.path.join(GOC, 'tram'))  # noqa: E702
+sys.modules['tram'] = tram
 import khoa, giao_dien  # noqa: E402,E401,F401  (khoá và máy chủ giao diện của Bàn Việc)
 import ke_toan as so_sach_bv  # noqa: E402,F401  (thư mục sổ sách kế toán trên Bàn Việc; ke_toan ở trên là mô-đun nối hệ thống kế toán ngoài của máy chủ)
 from thienkhu.phong.so_sach import SoSach as PhongSoSach  # noqa: E402,F401

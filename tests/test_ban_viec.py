@@ -267,7 +267,7 @@ class Tram(unittest.TestCase):
         self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
         with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'rb') as f:
             self.assertEqual(f.read(), b'nguoi dung da sua tay')   # bản người dùng đã sửa không bao giờ bị ghi đè
-        self.assertEqual([f for f in os.listdir(nha) if f.endswith('.tmp')], [])
+        self.assertEqual([f for f in os.listdir(nha) if f.endswith(('.tmp', '.tram'))], [])     # tên tạm cũ và tên của ghi_an_toan
 
     def test_word_dung_tu_markdown_la_xml_hop_le(self):
         import xml.dom.minidom, zipfile, io
@@ -1167,6 +1167,10 @@ class BanViecTuLo(unittest.TestCase):
         shutil.copytree(nguon, chung_that)
         self.addCleanup(lambda: (shutil.rmtree(chung_that, True), srv.snap.__setitem__('staff_base', cu_snap)))
         viet(os.path.join(chung_that, 'phien-ban.json'), json.dumps(dict(phieu, phien_ban=ban, luc=now - 1000)))
+        from thienkhu import so_phat_hanh                                         # B26: chỉ chép khi phiếu Chung khớp sổ riêng của máy chủ
+        self.assertEqual(srv.ban_viec_bu(now), [])
+        so_phat_hanh.ghi_so(KHO, {'phien_ban': ban, 'sha256': phieu['sha256'], 'size': len(moi)}, 'phat-tay')
+        self.addCleanup(lambda: [os.remove(so_phat_hanh.duong_so(KHO) + d) for d in ('', '.bak') if os.path.exists(so_phat_hanh.duong_so(KHO) + d)])
         self.assertEqual((srv.ban_viec_bu(now), srv.ban_viec_bu(now)), (['Binh'], []))
         self.assertFalse(os.path.exists(os.path.join(KHO, 'Nhan-vien', 'An', '_hop-thu', 'cap-nhat')))
         # Bàn Việc trên máy Binh: không thấy thư mục Chung, vẫn nhận bản mới từ hộp thư của chính nó
@@ -1686,17 +1690,17 @@ class NguoiCanhB27(_GocB27, unittest.TestCase):
     def test_dat_lai_khong_duoc_muoi_phut_thi_giu_tep_luot(self):
         self.dat_luot()
         m = MayGiaB27(self, 'treo')
-        that = self.kd._thay_tam
+        that = self.kd.gat._thay
 
         luc = []
 
         def hong(tam, dich):
             if dich == self.exe:
                 luc.append(m.t)
-                self.kd._xoa_tam(tam)
+                self.kd.gat.xoa_tam(tam)
                 raise PermissionError('trình diệt virus giữ tệp')
             return that(tam, dich)
-        self.doi(self.kd, '_thay_tam', hong)
+        self.doi(self.kd.gat, '_thay', hong)
         self.assertEqual(self.canh(m), 'khong-dat-lai')
         cach = [b - a for a, b in zip(luc, luc[1:])]
         self.assertEqual(cach[:6], [2, 4, 8, 16, 32, 60])                                           # B1: nhịp 2, 4, 8, 16, 32 rồi 60 giây
@@ -1709,17 +1713,17 @@ class NguoiCanhB27(_GocB27, unittest.TestCase):
     def test_tep_luot_mat_giua_cac_lan_dat_lai(self):
         self.dat_luot()
         m = MayGiaB27(self, 'treo')
-        that, lan = self.kd._thay_tam, []
+        that, lan = self.kd.gat._thay, []
 
         def hong(tam, dich):
             if dich == self.exe:
                 lan.append(1)
-                self.kd._xoa_tam(tam)
+                self.kd.gat.xoa_tam(tam)
                 if len(lan) == 2:
                     os.remove(self.luot)                                                            # tệp lượt biến mất giữa hai lần thử
                 raise PermissionError('giữ')
             return that(tam, dich)
-        self.doi(self.kd, '_thay_tam', hong)
+        self.doi(self.kd.gat, '_thay', hong)
         self.assertEqual(self.canh(m), 'xong-sau-dung')
         self.assertEqual((len(lan), [a[1:] for a in m.goi_mo]), (2, [['--luot'], []]))             # U7: đã dừng thì luôn mở lại một bản
 
@@ -1742,14 +1746,14 @@ class NguoiCanhB27(_GocB27, unittest.TestCase):
         self.viet_b(self.exe, self.MOI)
         m = MayGiaB27(self)
         m.nam_tra = None                                                                            # số chạy tệp khác, hay bắt đầu trước lượt
-        that = self.kd._thay_tam
+        that = self.kd.gat._thay
 
         def hong(tam, dich):
             if dich == self.exe:
-                self.kd._xoa_tam(tam)
+                self.kd.gat.xoa_tam(tam)
                 raise PermissionError('giữ')
             return that(tam, dich)
-        self.doi(self.kd, '_thay_tam', hong)
+        self.doi(self.kd.gat, '_thay', hong)
         self.assertEqual(self.canh(m, pid=4321), 'khong-dat-lai')
         self.assertEqual((m.dung_ds, m.goi_mo), ([], []))
 
@@ -1880,8 +1884,8 @@ class CapNhatB27(_GocB27, unittest.TestCase):
         viet(os.path.join(self.goc, 'da-len.json'), json.dumps({'v': 1, 'ban': tram.PHIEN_BAN, 'bam': self.kd._bam(self.exe), 'luc': 1}))
 
     def test_thu_tu_cat_ban_truoc_so_0_tep_luot_tep_cho(self):
-        kd, thu_tu, that = self.kd, [], self.kd._thay_tam
-        self.doi(kd, '_thay_tam', lambda tam, dich: (thu_tu.append(os.path.basename(dich)), that(tam, dich))[1])
+        kd, thu_tu, that = self.kd, [], self.kd.gat._thay
+        self.doi(kd.gat, '_thay', lambda tam, dich: (thu_tu.append(os.path.basename(dich)), that(tam, dich))[1])
         m = MayGiaB27(self)
         luc_mo = {}
 
@@ -1894,7 +1898,7 @@ class CapNhatB27(_GocB27, unittest.TestCase):
         m.mo = mo
         self.viet_b(os.path.join(self.goc, 'da-len.json'), b'{}')
         self.assertTrue(self.chay(m))
-        self.assertEqual(luc_mo['thu_tu'], ['BanViec.truoc.exe', 'canh.song', 'luot-thay.json', 'BanViec.moi.exe', 'canh.song'])   # U1, I4: đúng thứ tự trước khi mở người canh
+        self.assertEqual(luc_mo['thu_tu'], ['BanViec.truoc.exe', 'canh.song', 'luot-thay.json', 'BanViec.moi.exe', 'canh.song', 'phien.tam'])   # U1, I4: đúng thứ tự trước khi mở người canh (mọi lần thay qua gat._thay, kể cả phiên cất)
         self.assertEqual(luc_mo['args'], [os.path.join(self.goc, 'BanViec.truoc.exe'), '--canh', '--cho', str(os.getpid()), '--nen'])
         l = luc_mo['luot']
         self.assertEqual((l['v'], l['doi'], l['nen'], l['moi'], l['truoc']['ban']), (1, False, True, {'ban': tram.PHIEN_BAN + 1, 'bam': self.bm}, tram.PHIEN_BAN))
@@ -1932,14 +1936,14 @@ class CapNhatB27(_GocB27, unittest.TestCase):
 
     def test_cat_ban_truoc_khong_duoc_thi_khong_thay(self):
         m = MayGiaB27(self)
-        that = self.kd._thay_tam
+        that = self.kd.gat._thay
 
         def hong(tam, dich):
             if dich.endswith('.truoc.exe'):
-                self.kd._xoa_tam(tam)
+                self.kd.gat.xoa_tam(tam)
                 raise OSError('đĩa đầy')
             return that(tam, dich)
-        self.doi(self.kd, '_thay_tam', hong)
+        self.doi(self.kd.gat, '_thay', hong)
         self.assertFalse(self.chay(m))
         self.assertEqual((m.goi_mo, self.co('luot-thay.json'), self.co('BanViec.moi.exe')), ([], False, False))
 
@@ -2485,20 +2489,20 @@ class BuocDungB27(_GocB27, unittest.TestCase):
                     self.da_nha()
 
     def test_thay_hong_sau_buoc_dung_thi_nha_ca_ba(self):
-        kd, that = self.kd, self.kd._thay_tam
+        kd, that = self.kd, self.kd.gat._thay
         self.doi(kd, 'cap_nhat', self.cap_that)
 
         def hong(duoi):
             def thay(tam, dich):
                 if dich.endswith(duoi):
-                    kd._xoa_tam(tam)
+                    kd.gat.xoa_tam(tam)
                     raise OSError('đĩa đầy')
                 return that(tam, dich)
             return thay
         du = (b'ban moi %d ' % (tram.PHIEN_BAN + 1)) * 80
         for ten, dat, tra in (('bam-lech', lambda: self.viet_b(self.p, b'x' * len(du)), lambda: self.viet_b(self.p, du)),
-                              ('dia-day', lambda: setattr(kd, '_thay_tam', hong('.moi.exe')), lambda: setattr(kd, '_thay_tam', that)),
-                              ('cat-ban-truoc-hong', lambda: setattr(kd, '_thay_tam', hong('.truoc.exe')), lambda: setattr(kd, '_thay_tam', that)),
+                              ('dia-day', lambda: setattr(kd.gat, '_thay', hong('.moi.exe')), lambda: setattr(kd.gat, '_thay', that)),
+                              ('cat-ban-truoc-hong', lambda: setattr(kd.gat, '_thay', hong('.truoc.exe')), lambda: setattr(kd.gat, '_thay', that)),
                               ('khong-bat-tay', lambda: None, lambda: None)):
             with self.subTest(ten):
                 self.kd.giao_dien.S['ban_moi_tu'] = 0
