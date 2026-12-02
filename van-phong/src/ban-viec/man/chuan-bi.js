@@ -24,11 +24,9 @@
     return e;
   }
   function svg(duong, hop) {
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('viewBox', hop || '0 0 24 24');
-    s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = duong;                // chỉ hằng của tệp này
-    return s;
+    var b = document.createElement('div');
+    b.innerHTML = '<svg viewBox="' + (hop || '0 0 24 24') + '" aria-hidden="true">' + duong + '</svg>';   // chỉ hằng của tệp này
+    return b.firstChild;
   }
   function nut(n, lop) {
     if (!n || LENH.indexOf(n.lenh) < 0) return null;

@@ -299,7 +299,7 @@ def test_W_219_W_222_H_051_H_052_H_056_cap_nhat(t):
                  and not hien(t, '[data-o="cn-nut"]') and hien(t, '[data-o="cn-cho"]'), 'W-220: đang cập nhật: %r' % chu(t, 'cn-dan'))
             t.tinh("(function(){var g=Date.now;Date.now=function(){return g()+151000}})()")
             time.sleep(2.2)
-            kiem(chu(t, 'cn-ten') == 'Chưa thấy Bàn Việc chạy lại' and chu(t, 'cn-dan') == 'Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.',
+            kiem(chu(t, 'cn-ten') == 'Chưa thấy Bàn Việc chạy lại' and chu(t, 'cn-dan') == 'Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại. Bản mới đã được thay xong.',
                  'W-222: %r' % chu(t, 'cn-ten'))
             t.td.tai_lai()
             cho(t, 200)
@@ -510,6 +510,18 @@ def test_canh_tu_khoa_chuan_bi(t):
         kiem(t.tinh("BV.canh.tt().o") == 'tu', 'về Hôm nay thường mà canvas không về ô tủ Hôm nay: %r' % t.tinh("BV.canh.tt()"))
 
 
+def _mot_lan(ham):
+    """Khung chạy lại ca cho từng dòng trong dải; ca của màn này chỉ cần chạy một lần mỗi lần mở trình duyệt (giữ tổng thời gian B24 dưới trần)."""
+    def chay(t):
+        da = t.__dict__.setdefault('_da_chay', set())
+        if t.td is not None and ham in da:
+            return
+        da.add(ham)
+        return ham(t)
+    chay.__name__, chay.__doc__ = ham.__name__, ham.__doc__
+    return chay
+
+
 for _ma, _ham in (
         ('W-205..W-210', test_W_205_W_210_W_213_man_khoa), ('W-213', test_W_205_W_210_W_213_man_khoa), ('W-205', test_canh_tu_khoa_chuan_bi),
         ('W-211..W-212', test_W_211_W_212_dang_nhap_that), ('W-008', test_W_008_chua_dang_nhap),
@@ -522,7 +534,7 @@ for _ma, _ham in (
         ('W-053..W-058', test_W_053_W_058_the_gmail), ('W-053', test_canh_tu_khoa_chuan_bi),
         ('W-059..W-064', test_W_059_W_064_cac_buoc),
         ('H-064..H-065', test_H_064_H_065_H_071_buoc_drive), ('H-071', test_H_064_H_065_H_071_buoc_drive)):
-    K.dang_ky_ca(_ma, _ham, 'du-man', K.CHE_DO)
+    K.dang_ky_ca(_ma, _mot_lan(_ham), 'du-man', K.CHE_DO)
 
 DONG = {'M02', 'M03', 'M04', 'M05'}
 

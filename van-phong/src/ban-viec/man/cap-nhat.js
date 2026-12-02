@@ -82,7 +82,7 @@
           if (p && (tat || p.phien_ban !== cu) && Date.now() - t0 > 3000) { location.replace('/'); return; }
           if (Date.now() - t0 > 150000) {
             $('cn-ten').textContent = 'Chưa thấy Bàn Việc chạy lại';
-            $('cn-dan').textContent = 'Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.';
+            $('cn-dan').textContent = 'Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại. Bản mới đã được thay xong.';
             return;
           }
           setTimeout(hoi, 1500);
