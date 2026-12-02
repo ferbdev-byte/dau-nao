@@ -4,6 +4,7 @@
 Hộp thư là không gian giao thức giữa trung tâm và Claude trên máy nhân viên, nên trung tâm được đọc nội dung
 ở đây (có giới hạn kích thước). Hồ sơ của nhân viên nằm ngoài thư mục này và không bao giờ được đọc.
 """
+import hashlib
 import json
 import os
 import re
@@ -119,13 +120,14 @@ def than_xong(kho, nguoi, ma):
 VAN_DE = mien.VAN_DE     # mã vấn đề Bàn Việc tự kể; lời và gợi ý nằm ở mien
 
 
-def _doc_may_nay(base, now, toi_da=None):
+def _doc_may_nay(base, now, cho_cu=False, toi_da=None):
     """(nội dung, lúc sửa) của may-nay.json, hay (None, 0) khi chưa có, đã cũ quá nửa giờ (hay quá toi_da giây), quá 8000 byte hay hỏng (kể cả JSON lồng quá sâu).
-    Một lần mở: tuổi lấy từ chính tệp đã mở, đọc tối đa 8001 byte nên trần tính trên dữ liệu thực đọc, không trên cỡ của đường dẫn."""
+    Một lần mở: tuổi lấy từ chính tệp đã mở, đọc tối đa 8001 byte nên trần tính trên dữ liệu thực đọc, không trên cỡ của đường dẫn.
+    cho_cu: nhận cả tệp đã cũ (đường cơ sở của bàn thử, B26); mọi giới hạn khác giữ nguyên."""
     try:
         with open(os.path.join(base, 'may-nay.json'), 'rb') as f:
             mt = os.fstat(f.fileno()).st_mtime
-            b = f.read(8001) if (mien.loi_ke_con_moi(mt, now) if toi_da is None else now - mt <= toi_da) else b''
+            b = f.read(8001) if cho_cu or (mien.loi_ke_con_moi(mt, now) if toi_da is None else now - mt <= toi_da) else b''
         if not b or len(b) > 8000:
             return None, 0
         j = json.loads(b.decode('utf-8-sig'))
@@ -145,13 +147,14 @@ QUAY_VE_TOI_DA = 7 * 86400     # dòng Cần để ý đọc quay_ve tới 7 ng�
 def may_nay_quay_ve(base, now, toi_da=mien.LOI_KE_TUOI):
     """Khoá quay_ve của may-nay.json đã lọc (mien.loc_quay_ve): {'tu', 've'} hay None. Cùng trần 8000 byte với may_nay; tuổi tệp tối đa toi_da giây
     (mặc định còn mới như may_nay, cho lượt thử; dòng Cần để ý gọi với QUAY_VE_TOI_DA)."""
-    return mien.loc_quay_ve(_doc_may_nay(base, now, toi_da)[0])
+    return mien.loc_quay_ve(_doc_may_nay(base, now, toi_da=toi_da)[0])
 
 
-def may_nay(base, now):
+def may_nay(base, now, cho_cu=False):
     """Lời Bàn Việc trên máy nhân viên tự kể (file may-nay.json trong hộp thư): máy tên gì, bản mấy, đã thấy thư mục Chung của công ty chưa.
-    Trả về {'may', 'ban', 'thay', 'luc'} hoặc None khi chưa có hay đã cũ quá nửa giờ. Đường dẫn trên máy nhân viên ở lại trong file, không lên trang."""
-    return _loc_may_nay(*_doc_may_nay(base, now))
+    Trả về {'may', 'ban', 'thay', 'luc'} hoặc None khi chưa có hay đã cũ quá nửa giờ (cho_cu: nhận cả tệp cũ). Đường dẫn trên máy nhân viên
+    ở lại trong file, không lên trang."""
+    return _loc_may_nay(*_doc_may_nay(base, now, cho_cu))
 
 
 def _loc_may_nay(j, mt):
@@ -213,6 +216,30 @@ def dat_ban_moi(kho, nguoi, thu_muc, phat_hanh):
     return True
 
 
+def phieu_cap_nhat(kho, nguoi):
+    """Bản đang nằm trong _hop-thu\\cap-nhat của một bàn: {'phien_ban', 'sha256'} theo phiếu (≤ 8000 byte), hay None."""
+    try:
+        with open(os.path.join(kho, 'Nhan-vien', nguoi, TEN, CAP_NHAT, 'phien-ban.json'), 'rb') as f:
+            b = f.read(8001)
+        j = json.loads(b.decode('utf-8-sig')) if len(b) <= 8000 else None
+        so, bam = j.get('phien_ban'), str(j.get('sha256', '')).lower()
+        return {'phien_ban': so, 'sha256': bam} if type(so) is int and so > 0 and len(bam) == 64 else None
+    except (OSError, ValueError, AttributeError, RecursionError):
+        return None
+
+
+def bam_cap_nhat(kho, nguoi):
+    """SHA-256 của Tram.exe vừa đặt trong _hop-thu\\cap-nhat của một bàn (B26: xác minh bản đặt cho bàn thử, CHK009), hay None."""
+    try:
+        h = hashlib.sha256()
+        with open(os.path.join(kho, 'Nhan-vien', nguoi, TEN, CAP_NHAT, 'Tram.exe'), 'rb') as f:
+            for k in iter(lambda: f.read(1 << 20), b''):
+                h.update(k)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
 def doc(kho, nguoi, now):
     """Trả về các Claude đang báo về, danh sách việc và số đếm theo trạng thái của một người."""
     nha = os.path.join(kho, 'Nhan-vien', nguoi)
@@ -248,7 +275,7 @@ def doc(kho, nguoi, now):
         mn_luc = os.path.getmtime(os.path.join(base, 'may-nay.json'))     # Bàn Việc ở bàn này kể lần cuối lúc nào, kể cả khi đã cũ
     except OSError:
         mn_luc = 0
-    j7, mt7 = _doc_may_nay(base, now, QUAY_VE_TOI_DA)                      # một lần mở cho cả ba: quay_ve đọc tới 7 ngày, phần còn lại chỉ khi còn mới
+    j7, mt7 = _doc_may_nay(base, now, toi_da=QUAY_VE_TOI_DA)                    # một lần mở cho cả ba: quay_ve đọc tới 7 ngày, phần còn lại chỉ khi còn mới
     j, mt = (j7, mt7) if mien.loi_ke_con_moi(mt7, now) else (None, 0)       # may_nay và claude_loc lọc từ cùng một lần đọc, claude_luc là mốc của lần mở đó
     return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'claude_loc': mien.loc_claude(j), 'claude_luc': mt, 'may_nay_luc': mn_luc,
             'quay_ve': mien.loc_quay_ve(j7), 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],

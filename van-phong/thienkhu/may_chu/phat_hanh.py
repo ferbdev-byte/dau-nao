@@ -6,6 +6,7 @@ Quy tắc thuần nằm trong mien (xet_tu_phat_hanh, ket_qua_phat_hanh, tu_phat
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, notify, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (git, khoá updating, dấu kiểm của mc.cap_nhat; sao lưu đang chạy của mc.sao_luu)
+from thienkhu import so_phat_hanh as sph  # noqa: E402  (B26: sổ lượt thử, sổ riêng, chỗ giữ bản đang thử)
 
 HAN_PHAT_HANH = 900                                                  # giây cho cả tiến trình phat-hanh.py --tu-dong; quá thì dừng cả cây
 TRAM_PY = os.path.join(os.path.dirname(HERE), 'tram', 'tram.py')     # số bản Bàn Việc trong mã trên đĩa
@@ -137,15 +138,8 @@ def _phieu():
 
 
 def _bam_tep(duong):
-    """SHA-256 hex thường của một tệp, đọc từng khúc 1 MB; None khi không mở hay không đọc được."""
-    try:
-        h = hashlib.sha256()
-        with open(duong, 'rb') as f:
-            for k in iter(lambda: f.read(1 << 20), b''):
-                h.update(k)
-        return h.hexdigest()
-    except OSError:
-        return None
+    """SHA-256 hex thường của một tệp; None khi không đọc được (một hàm băm chung với bộ chuyển sổ phát hành)."""
+    return sph.bam_tep(duong)
 
 
 def _bam_khop(ph):
@@ -169,6 +163,8 @@ def _chu(d):
         return '%s ở chỗ phát hành đã khớp mã băm với phiếu trở lại.' % ban
     if kq == 'tep-cai-dat':
         return 'Máy chủ đã làm lại tệp cài cho máy mới từ %s%s đang phát hành.' % (ban, c)
+    if kq == 'giu-xong':                # buoc của kết quả này là tên bàn thử
+        return '%s đã dựng và thử, đang đưa tới bàn thử %s trước; đủ 24 giờ ổn mới tới mọi bàn.' % (ban, d.get('buoc') or '?')
     W = mien.tu_phat_hanh_can_de_y({'luot': d, 'phat': d})
     return W[0]['text'] if W else '%s%s: %s.' % (ban, c, kq)
 
@@ -239,19 +235,23 @@ def _bam_ban():
     return tuple(_bam_tep(os.path.join(PH_DIR, t)) for t in ('phien-ban.json', 'Tram.exe'))
 
 
-def _chay_phat_hanh(chi_tep_cai=False):
-    """Chạy phat-hanh.py --tu-dong (chi_tep_cai: thêm --chi-tep-cai, contracts mục 8); trả về (mã thoát hay None, quá giờ).
-    Đầu ra vào Nhat-ky\\tu-phat-hanh.log, che bí mật."""
+_VIEC = {'--chi-tep-cai': 'Làm lại tệp cài cho máy mới', '--giu-thu': 'Dựng bản Bàn Việc để đưa tới bàn thử',
+         '--mo-ban-thu': 'Mở bản đang thử cho mọi bàn'}
+
+
+def _chay_phat_hanh(co=()):
+    """Chạy phat-hanh.py --tu-dong kèm đúng một cờ của _VIEC hay không cờ nào (--chi-tep-cai: contracts mục 8 của B12; --giu-thu,
+    --mo-ban-thu: B26); trả về (mã thoát hay None, quá giờ). Đầu ra vào Nhat-ky\\tu-phat-hanh.log, che bí mật."""
     py = os.path.join(os.path.dirname(sys.executable), 'python.exe')
     py = py if os.path.exists(py) else sys.executable
     goc = mc.cap_nhat.REPO
-    cmd = [py, os.path.join(goc, 'cong-cu', 'phat-hanh.py'), '--kho', KHO, '--tu-dong']    # không bao giờ --dat-ngay, --khong-thu
-    cmd += ['--chi-tep-cai'] if chi_tep_cai else []
+    co = [c for c in co if c in _VIEC][:1]
+    cmd = [py, os.path.join(goc, 'cong-cu', 'phat-hanh.py'), '--kho', KHO, '--tu-dong'] + co   # không bao giờ --dat-ngay, --khong-thu
     so = None
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
         so = open(os.path.join(LOG_DIR, SO_LOG), 'wb')
-        so.write(('%s lúc %s\n' % ('Làm lại tệp cài cho máy mới' if chi_tep_cai else 'Tự phát hành Bàn Việc',
+        so.write(('%s lúc %s\n' % (_VIEC[co[0]] if co else 'Tự phát hành Bàn Việc',
                                     time.strftime('%d/%m/%Y %H:%M:%S'))).encode('utf-8'))
         so.flush()
     except OSError:
@@ -302,6 +302,186 @@ def _nguon_lech():
         return 'không đọc được trạng thái git'
 
 
+# ---------- B26: phát hành thử theo bàn (specs/026-b26-phat-hanh-thu-theo-ban/contracts/phat-hanh-thu.md mục 1-2) ----------
+DANH_THUC = []                                       # hàm đánh thức phòng phát hành thử (may_chu/phong.py gắn) khi lượt thử đổi
+_NEN = lambda f: threading.Thread(target=f, daemon=True).start()     # noqa: E731  (bài kiểm thay bằng chạy ngay)
+_BAN = 'Máy chủ đang cập nhật, phát hành hay sao lưu; thử lại sau ít phút.'
+
+
+def _danh_thuc():
+    for f in list(DANH_THUC):
+        try:
+            f()
+        except Exception:
+            logerr()
+
+
+def chon_ban_thu():
+    """(tên bàn thử hay None, lời cảnh báo): khoá ban_thu_phat_hanh, không thì bàn thí điểm đầu tiên của drive_chi_ban (mien.chon_ban_thu)."""
+    c = dict(load_conf(CONF_KHO), **load_conf())
+    with lock:
+        ds = [u.get('name') for u in snap.get('staff_base') or []]
+    return mien.chon_ban_thu(c.get('ban_thu_phat_hanh'), c.get('drive_chi_ban'), ds, mc.doi_may.DOI_NGUOI)
+
+
+def _thay_luot(ma):
+    """Lượt thử của bản cũ hơn bản trong mã, chưa kết thúc (không đang mở): kết thúc thay-bang-ban-moi, một dòng nhật ký, đánh thức phòng."""
+    def sua(d):
+        if d.get('tt') in mien.LT_CHUA_XONG and d.get('tt') != 'dang-mo' and type(d.get('ban')) is int and d['ban'] < ma:
+            return dict(d, tt='thay-bang-ban-moi', ly_do='ban-moi-hon', xong_luc=time.time())
+        return None
+    moi, _ = sph.sua_luot(KHO, sua)
+    if moi and moi.get('tt') == 'thay-bang-ban-moi' and moi.get('ly_do') == 'ban-moi-hon':
+        emit('update', 'Lượt thử Bàn Việc bản %d kết thúc: mã trên máy chủ đã có bản %s mới hơn.' % (moi['ban'], ma))
+        _danh_thuc()
+
+
+def dat_lai():
+    """Đặt bản đang thử ở chỗ giữ vào hộp thư bàn thử rồi băm bản vừa đặt (CHK009): 'vua-dat', 'da-dung' (đã có đúng bản), 'lech'
+    (chỗ giữ hay bản vừa đặt lệch mã băm sổ), 'loi' (không có lượt, không ghi được)."""
+    luot, _ = sph.doc_luot_may_chu(KHO)
+    if not luot or luot.get('tt') not in mien.LT_CHUA_XONG:
+        return 'loi'
+    pg, giu = sph.doc_giu(KHO), os.path.join(sph.cho_giu(KHO), 'Tram.exe')
+    if not pg or pg['phien_ban'] != luot['ban'] or pg['sha256'] != luot['sha256'] or _bam_tep(giu) != luot['sha256']:
+        return 'lech'
+    try:
+        moi = hop_thu.dat_ban_moi(KHO, luot['ban_thu'], sph.cho_giu(KHO), pg)
+    except OSError:
+        logerr()
+        return 'loi'
+    if hop_thu.bam_cap_nhat(KHO, luot['ban_thu']) != luot['sha256']:
+        return 'lech'
+    return 'vua-dat' if moi else 'da-dung'
+
+
+def _sau_giu(ma_thoat, qua_gio, nguon_khop, commit, ma, dang, lan, ban_thu):
+    """Sau phat-hanh.py --giu-thu: xác minh chỗ giữ, ghi kết quả lượt; giu-xong thì tạo lượt thử, đặt cho bàn thử, đánh thức phòng."""
+    pg = sph.doc_giu(KHO)
+    h = _bam_tep(os.path.join(sph.cho_giu(KHO), 'Tram.exe'))
+    kq = mien.ket_qua_giu(ma_thoat, qua_gio, bool(pg and pg['phien_ban'] == ma and h == pg['sha256']), nguon_khop)
+    if kq == 'giu-xong':
+        moi = mien.luot_thu_moi(ma, commit, h, pg['size'], ban_thu, time.time())
+        sph.sua_luot(KHO, lambda d: moi)
+        buoc = ban_thu                  # lời giu-xong của _chu đọc tên bàn thử ở đây
+    else:
+        buoc = ('quá %d giây' % HAN_PHAT_HANH) if qua_gio else ('bước giữ bản để thử, mã thoát %s' % ma_thoat if ma_thoat else '')
+    d = _ket_thuc(kq, commit, ma, dang, lan if kq in mien.TPH_HONG_DA_CHAY else 0, buoc)
+    if kq == 'giu-xong':
+        kq_dat = dat_lai()
+        sph.sua_luot(KHO, lambda l: mien.luot_thu_dat(l, kq_dat, time.time()) if l.get('ban') == ma else None)
+        _danh_thuc()
+    return d
+
+
+def mo_ban_thu(ban, g, ly_do):
+    """Mở bản đang thử cho mọi bàn (lệnh "Mở cho mọi bàn ngay" hay tự mở). Dưới khoá sổ: mã lượt (ban, g) phải trùng sổ, lượt chưa kết thúc,
+    bản trong mã đúng bằng ban (analyze I1); rồi đặt dang-mo và chạy phat-hanh.py --mo-ban-thu ở luồng nền, giữ khoá cập nhật tới khi xong.
+    Máy chủ tự băm Chung rồi mới ghi da-mo (hay dung-bam)."""
+    if mc.sao_luu.THU_KHO.ban() or not mc.cap_nhat.updating.acquire(blocking=False):
+        return {'error': _BAN}
+    ra = {}
+
+    def sua(d):
+        if not d or d.get('ban') != ban or int(d.get('giu_luc') or 0) != g or d.get('tt') not in mien.LT_CHUA_XONG or d.get('tt') == 'dang-mo':
+            ra['loi'] = 'Lượt thử bản %s không còn (sổ đang ở %s); xem thẻ mới.' % (
+                ban, ('bản %s, %s' % (d.get('ban'), d.get('tt'))) if d else 'không có lượt thử')
+            return None
+        m = _ban_trong_ma()
+        if m != ban:
+            if type(m) is int and m > ban:
+                ra['loi'] = ('Mã trên máy chủ đã là bản %d: bản %d không mở được; lượt thử bản %d bắt đầu ở lượt tự phát hành kế (khi tự phát '
+                             'hành đang bật; đang tắt thì chưa có lượt mới tới khi bật lại).' % (m, ban, m))
+                return dict(d, tt='thay-bang-ban-moi', ly_do='ban-moi-hon', xong_luc=time.time())
+            ra['loi'] = 'Bản trong mã trên máy chủ không đọc được hay cũ hơn bản %d: chưa mở, lượt thử dừng chờ người xem.' % ban
+            return dict(d, tt='dung-bam', ly_do='mo-hong')
+        sph._MO['tai_cho'] = True
+        ra['luot'] = dict(d, tt='dang-mo', ly_do=ly_do)
+        return ra['luot']
+    try:
+        _, nguon = sph.sua_luot(KHO, sua)
+        if nguon == 'hong':
+            ra['loi'] = 'Sổ lượt thử hỏng: không mở được; xem mục Cần để ý.'
+    except Exception:
+        sph._MO['tai_cho'] = False
+        mc.cap_nhat.updating.release()
+        raise
+    if 'loi' in ra:
+        sph._MO['tai_cho'] = False
+        mc.cap_nhat.updating.release()
+        emit('update', 'Lệnh mở Bàn Việc bản %s cho mọi bàn không làm: %s' % (ban, ra['loi']))
+        return {'error': ra['loi'], 'hoi_ngay': True}
+    _NEN(lambda: _mo_nen(ra['luot']))
+    return {'msg': 'Đang mở Bàn Việc bản %d cho mọi bàn; thẻ phòng đổi khi xong.' % ban, 'hoi_ngay': True}
+
+
+def _mo_nen(luot):
+    """Luồng nền của mo_ban_thu: chạy --mo-ban-thu, tự băm Chung so sổ, ghi da-mo (mã 16: da-mo, tệp cài chưa làm lại) hay dung-bam."""
+    ok, ma_thoat = False, None
+    try:
+        ma_thoat, qua_gio = _chay_phat_hanh(['--mo-ban-thu'])
+        p = hop_thu.ban_phat_hanh(PH_DIR)
+        ok = (ma_thoat in (0, 16) and not qua_gio and p is not None and p['phien_ban'] == luot['ban'] and p['sha256'] == luot['sha256']
+              and _bam_tep(os.path.join(PH_DIR, 'Tram.exe')) == luot['sha256'])
+
+        def sua(d):
+            if d.get('tt') != 'dang-mo' or d.get('ban') != luot['ban'] or d.get('giu_luc') != luot['giu_luc']:
+                return None
+            if ok:
+                return dict(d, tt='da-mo', ly_do='mo-tep-cai-hong' if ma_thoat == 16 else d['ly_do'], xong_luc=time.time())
+            return dict(d, tt='dung-bam', ly_do='mo-hong')
+        sph.sua_luot(KHO, sua)
+    except Exception:
+        logerr()
+    finally:
+        sph._MO['tai_cho'] = False
+        mc.cap_nhat.updating.release()
+    emit('update', ('Máy chủ đã mở Bàn Việc bản %d cho mọi bàn.' % luot['ban']) if ok else
+         'Mở Bàn Việc bản %d cho mọi bàn chưa được (mã thoát %s): bản đang phát hành giữ nguyên chỗ cũ, lượt thử dừng chờ người xem.'
+         % (luot['ban'], ma_thoat))
+    _danh_thuc()
+
+
+def quan_sat(now):
+    """Một lần quan sát bàn thử của lượt chưa kết thúc (data-model mục 3), hay None khi không có lượt. Chỉ đọc; chỗ giữ chỉ băm khi sắp mở."""
+    luot, _ = sph.doc_luot_may_chu(KHO)
+    if not luot or luot.get('tt') not in mien.LT_CHUA_XONG:
+        return None
+    base = os.path.join(KHO, 'Nhan-vien', luot['ban_thu'], hop_thu.TEN)
+    m = hop_thu.may_nay(base, now)
+    so, _ = sph.doc_so(KHO)
+    ch, pg, hd = hop_thu.ban_phat_hanh(PH_DIR), sph.doc_giu(KHO), hop_thu.phieu_cap_nhat(KHO, luot['ban_thu'])
+    giu_khop = bool(pg and pg['phien_ban'] == luot['ban'] and pg['sha256'] == luot['sha256'])
+    if giu_khop and luot['tt'] == 'dang-thu' and luot['on'] + mien.QS_TOI_DA >= mien.THU_GIAY:
+        giu_khop = _bam_tep(os.path.join(sph.cho_giu(KHO), 'Tram.exe')) == luot['sha256']
+    return {'song': m is not None, 'luc': m['luc'] if m else None, 'ban': m['ban'] if m else 0,
+            'van_de': [x['ma'] for x in m['van_de']] if m else [], 'cu': hop_thu.may_nay(base, now, cho_cu=True),
+            'chung': ch['phien_ban'] if ch else None, 'so_rieng': (so['phien_ban'], so['nguon'], so['luc']) if so else None,
+            'giu_khop': giu_khop, 'hop_thu_dung': bool(hd and hd['phien_ban'] == luot['ban'] and hd['sha256'] == luot['sha256'])}
+
+
+def kiem_so():
+    """Sổ riêng so với phiếu và Tram.exe của Chung (mien.so_rieng_xet); sổ vắng mà Chung khớp phiếu thì nhận lần đầu."""
+    kq = _nhan_lan_dau()
+    return sph.kiem_chung(KHO)[0] if kq == 'khop' else kq
+
+
+def _nhan_lan_dau():
+    """sph.nhan_lan_dau, và một dòng nhật ký khi vừa tạo sổ riêng (FR-021: cả đường phòng lẫn đường lượt tự phát hành)."""
+    kq = sph.nhan_lan_dau(KHO)
+    if kq == 'nhan-lan-dau':
+        p = hop_thu.ban_phat_hanh(PH_DIR)
+        emit('update', 'Máy chủ nhận bản %s đang có trong thư mục Chung vào sổ riêng (lần đầu, chưa đối chiếu được với lần phát trước).'
+             % (p['phien_ban'] if p else '?'))
+    return kq
+
+
+def tep_cai_lech_chung():
+    """Tệp cài cho máy mới lệch bản đang phát hành ở Chung (đường B19 sẵn có); không có phiếu thì không xét."""
+    ph = hop_thu.ban_phat_hanh(PH_DIR)
+    return bool(ph) and _tep_cai_lech(ph)
+
+
 def tu_phat_hanh(u):
     """Một lượt xét tự phát hành Bàn Việc, gọi từ mc.cap_nhat.update_tick khi không có bản mới trên main. u: kết quả update_check.
     Lượt bị bỏ (git chưa sạch, sao lưu đang chạy, khoá bận, đủ lượt) thì không ghi gì, không báo."""
@@ -325,6 +505,14 @@ def tu_phat_hanh(u):
     ma = _ban_trong_ma()
     co, ph = _phieu()
     dang = (ph['phien_ban'] if ph else None) if co else 0
+    # B26: lượt thử đang chạy quyết trước (sổ hỏng: không đặt gì vào Chung, không tạo lượt mới; đang thử hay đã thôi đúng bản này: bỏ lượt)
+    luot, nguon_luot = sph.doc_luot_may_chu(KHO)
+    x = mien.xet_luot_thu(ma, luot, nguon_luot)
+    if x in ('bo-qua', 'so-hong'):
+        return None
+    if x == 'thay':
+        _thay_luot(ma)
+    ban_thu = chon_ban_thu()[0]
     kq = mien.xet_tu_phat_hanh(ma, dang)
     # Bản đã phát hành mà tệp cài cho máy mới vắng hay lệch: lượt chỉ làm lại tệp cài, qua đúng các rào của lượt thường (R16, U4).
     # Không vào khi Tram.exe lệch phiếu hay lần phát hành gần nhất cần người xem (phat-do, bam-lech, nguon-lech, và cả tep-cai-cham-ban:
@@ -368,11 +556,15 @@ def tu_phat_hanh(u):
             return None
         if not co_dau:
             mc.cap_nhat.ghi_dau_kiem(BOOT_HEAD)
+        if not chi_tep_cai:
+            _nhan_lan_dau()             # sổ riêng vắng mà Chung khớp phiếu: nhận trước khi thử từ bản đó
         ban_truoc = _bam_ban() if chi_tep_cai else None
-        ma_thoat, qua_gio = _chay_phat_hanh(chi_tep_cai)
+        ma_thoat, qua_gio = _chay_phat_hanh(['--chi-tep-cai'] if chi_tep_cai else ['--giu-thu'] if ban_thu else [])
         nguon_khop = not _nguon_lech()  # xét lại sau khi tiến trình con dừng: lệch thì bản đã đặt chưa xác minh được nguồn
     finally:
         mc.cap_nhat.updating.release()
+    if ban_thu and not chi_tep_cai:
+        return _sau_giu(ma_thoat, qua_gio, nguon_khop, commit, ma, dang, lan, ban_thu)
     if chi_tep_cai:
         kq = mien.ket_qua_tep_cai(ma_thoat, qua_gio, nguon_khop, _bam_ban() != ban_truoc, _tep_cai_lech(ph))
         if kq == 'tep-cai-dat':
