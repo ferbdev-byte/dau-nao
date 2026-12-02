@@ -14,6 +14,8 @@ import re
 import threading
 import time
 
+import ghi_an_toan as gat
+
 HOP_THU, TEN_SO = '_hop-thu', 'ho-so.json'
 KIEU = ('duyet', 'viec')                 # tài liệu có duyệt (đi qua ba ngăn, có kệ đã duyệt) | việc thường (không có quy trình duyệt)
 TOI_DA_HS, TOI_DA_TEP, TOI_DA_DOI = 500, 200, 60
@@ -55,9 +57,7 @@ def _ghi(thu_muc, so):
     d = os.path.join(thu_muc, HOP_THU)
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, TEN_SO)
-    with open(p + '.tam', 'w', encoding='utf-8') as f:
-        json.dump(so, f, ensure_ascii=False)
-    os.replace(p + '.tam', p)
+    gat.ghi_json(p, so, ma_hoa='utf-8', ensure_ascii=False)     # thư mục đồng bộ: không .bak, thay một bước là đủ
 
 
 def _bang(drive):
