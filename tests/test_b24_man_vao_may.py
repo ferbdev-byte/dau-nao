@@ -69,7 +69,8 @@ def gia(t, sua, tra=None):
 
 
 def giu(t):
-    """Giữ màn vừa vẽ bằng ve(): lời /api/state hỏi định kỳ (5 giây) không bao giờ trả, các đường khác vẫn tới Bàn Việc thật. lai(t) trả lại."""
+    """Giữ màn vẽ bằng ve(): lời /api/state hỏi định kỳ (5 giây) không bao giờ trả, các đường khác vẫn tới Bàn Việc thật. lai(t) trả lại.
+    Gọi TRƯỚC ve() (lời hỏi 5 giây rơi vào giữa là đè mất màn vừa vẽ); đang giữ thì không gọi tai(t): BV.ui.tai() không bao giờ xong."""
     t.tinh("window.__fg=window.__fg||window.fetch;window.fetch=function(u,o){return String(u).split('?')[0]==='/api/state'?new Promise(function(){}):window.__fg(u,o)};0")
 
 
@@ -164,6 +165,7 @@ def test_W_205_W_210_W_213_man_khoa(t):
     "Máy tính:"; W-207 lời dặn; W-208, W-209 ẩn ô và nút; W-210 ô mật khẩu; W-213 nay có con mắt, có "Quên mật khẩu?" ngay dưới nút Đăng nhập,
     không có "nhớ đăng nhập"."""
     try:
+        giu(t)
         ve(t, khoa_tt(ten='Lan Mẫu') + ";t.ten='Lan';t.may='PC-LAN';s.cong_khai=true;s.org='Công Ty Mẫu Khoá'")
         kiem(hien(t, '[data-man="khoa"]') and not hien(t, 'aside.ben') and not hien(t, 'header.dau'), 'chưa đăng nhập mà không có màn khoá phủ trang')
         kiem(chu(t, 'khoa-cty') == 'Công Ty Mẫu Khoá', 'W-205: tên công ty theo bản chung: %r' % chu(t, 'khoa-cty'))
@@ -195,7 +197,7 @@ def test_W_205_W_210_W_213_man_khoa(t):
             kiem(chu(t, 'khoa-dan') == dan, 'W-208, W-209: %r' % chu(t, 'khoa-dan'))
             kiem(not hien(t, '[data-o="khoa-mk"]') and not hien(t, '[data-o="khoa-nut"]'), 'W-208, W-209: phải ẩn ô và nút')
     finally:
-        tai(t)
+        lai(t)
     kiem(not hien(t, '[data-man="khoa"]') and hien(t, 'aside.ben'), 'trạng thái đã vào mà còn màn khoá')
 
 
@@ -203,6 +205,7 @@ def test_W_211_W_212_dang_nhap_that(t):
     """W-212: gõ sai thì lời mới (design-decision mục 2), ô bị xoá, tiêu điểm về ô; gõ lại thì lời tắt; mất kết nối: "Chưa vào được." (W-333).
     W-211: Enter là gửi (biểu mẫu); đúng mật khẩu thì tải lại cùng trang, vẫn ở giao diện mới. Mọi lời gọi là /api/dang-nhap thật."""
     try:
+        giu(t)
         ve(t, khoa_tt(ten='Lan Mẫu'))
         kiem(t.tinh("(function(f){return !!f&&f.tagName==='FORM'&&!!f.querySelector('[data-o=\"khoa-nut\"][type=submit],[data-o=\"khoa-nut\"]:not([type])')})"
                     "(document.querySelector('[data-o=\"khoa-f\"]'))"), 'W-211: ô mật khẩu nằm trong biểu mẫu có nút gửi (Enter là gửi)')
@@ -222,7 +225,7 @@ def test_W_211_W_212_dang_nhap_that(t):
             kiem(p == '/' and hien(t, 'aside.ben') and not hien(t, '[data-man="khoa"]'), 'W-211: đăng nhập đúng mà không về giao diện mới: %r' % p)
     finally:
         mo_khoa_lai()
-        tai(t)
+        lai(t)
 
 
 def test_W_008_chua_dang_nhap(t):
@@ -240,8 +243,8 @@ def test_W_214_W_218_dat_mat_khau(t):
     """W-214 đến W-218: màn đặt tên và mật khẩu lần đầu: con mắt ở cả hai ô (design-decision mục 8 dòng 5), lời kiểm trước khi gửi,
     lời của máy chủ (/api/doi-mat-khau thật, mật khẩu có dấu cách cuối nên máy chủ từ chối, không đổi gì)."""
     try:
-        ve(t, khoa_tt(doi=True))
         giu(t)
+        ve(t, khoa_tt(doi=True))
         kiem(chu(t, 'khoa-ten') == 'Đặt tên và mật khẩu của bạn', 'W-214: %r' % chu(t, 'khoa-ten'))
         kiem(chu(t, 'khoa-dan') == ('Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. '
                                     'Từ lần sau chỉ mật khẩu mới dùng được.'), 'W-214: %r' % chu(t, 'khoa-dan'))
@@ -277,9 +280,10 @@ def test_W_219_W_222_H_051_H_052_H_056_cap_nhat(t):
     (điểm tốt W-219, W-220, H-051, H-056; FR-029), kể cả khi đang ở màn khoá. W-221, H-052: lời của /api/cap-nhat thật. W-220: bấm thì "Đang cập
     nhật", hỏi /api/ping, bản mới lên thì tải lại, vẫn giao diện mới. W-222: quá 150 giây chưa thấy. H-056: phiên giữ qua lần thay bản."""
     gi = ['Dòng thử %d có gì mới.' % i for i in range(14)]
+    co_moi = "t.ban_moi=true;t.ban_moi_gi=%s" % json.dumps(gi, ensure_ascii=False)
     cu = {k: giao_dien.S.get(k) for k in ('ban_moi', 'ban_moi_tu')}
     try:
-        gia(t, "t.ban_moi=true;t.ban_moi_gi=%s" % json.dumps(gi, ensure_ascii=False))
+        gia(t, co_moi)
         r = t.tinh("""(function(d){if(!d||d.closest('[hidden]'))return null;var nut=[].filter.call(d.querySelectorAll('button'),function(b){return b.getClientRects().length>0});
           var g=d.querySelector('[data-o="cn-gi"]'),k=document.querySelector('.khung');return {role:d.getAttribute('role'),modal:d.getAttribute('aria-modal'),
           nut:nut.map(function(b){return b.textContent.trim()}),mk:d.querySelectorAll('input').length,tieu:document.activeElement===nut[0],
@@ -291,10 +295,11 @@ def test_W_219_W_222_H_051_H_052_H_056_cap_nhat(t):
         kiem(chu(t, 'cn-dan') == ('Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất. Bản mới có:'),
              'W-219: %r' % chu(t, 'cn-dan'))
         kiem(chu(t, 'cn-cho') == CHO_1_PHUT and hien(t, '[data-o="cn-cho"]'), 'FR-029: dòng chờ quá 1 phút: %r' % chu(t, 'cn-cho'))
+        giu(t)                            # trạng thái khoá chỉ vẽ được bằng ve(); lời hỏi 5 giây không được đè nó
         ve(t, khoa_tt(ten='Lan Mẫu') + ";t.ban_moi=true;t.ban_moi_gi=[]")
         kiem(hien(t, '[data-o="cap-nhat"]') and t.tinh("(function(m){return !!m&&(m.inert||!!m.closest('[inert]'))})(document.querySelector('[data-man=\"khoa\"]'))"),
              'H-056: đang khoá mà có bản mới: vẫn một nút Cập nhật, không đòi đăng nhập')
-        tai(t)
+        gia(t, co_moi)
         bam(t, '[data-o="cn-nut"]')
         cho(t, 300)
         kiem(chu(t, 'cn-loi') == CN_LOI and hien(t, '[data-o="cn-loi"]'), 'W-221, H-052: lời /api/cap-nhat thật: %r' % chu(t, 'cn-loi'))
@@ -349,12 +354,13 @@ def test_W_333_W_335_chu_b34(t):
     """W-333 (M02): câu B34 "nhớ đăng nhập 30 ngày" ở màn khoá và lời mất kết nối "Chưa vào được."; W-334 (M03): gợi ý ô mật khẩu mới;
     W-335 (M04): quá 150 giây chưa thấy Bàn Việc chạy lại thì bảo bấm đúp biểu tượng (B34: Bàn Việc ở khay)."""
     try:
-        ve(t, khoa_tt(ten='Lan Mẫu'))
         giu(t)
+        ve(t, khoa_tt(ten='Lan Mẫu'))
         kiem(chu(t, 'khoa-dan') == DAN_KHOA, 'W-333: %r' % chu(t, 'khoa-dan'))
         go(t, 'khoa-mk', 'x')
         x = khi_mat_ket_noi(t, lambda: (gui_form(t), chu(t, 'khoa-loi'))[1])
         kiem(x == 'Chưa vào được.', 'W-333: mất kết nối: %r' % x)
+        giu(t)                            # khi_mat_ket_noi trả fetch thật: giữ lại trước lần vẽ kế
         ve(t, khoa_tt(doi=True))
         kiem(t.tinh("document.querySelector('[data-o=\"khoa-mk\"]').placeholder") == 'Mật khẩu mới, ít nhất 8 ký tự', 'W-334')
     finally:
@@ -535,6 +541,7 @@ def test_canh_tu_khoa_chuan_bi(t):
     o_js = ("(function(o){if(!o)return null;var b=o.getBoundingClientRect(),s=o.querySelector('svg.du-phong');return {w:b.width,h:b.height,"
             "c:!!o.querySelector('canvas'),s:s?getComputedStyle(s).display:'none'}})(document.querySelector('[data-o3d=\"%s\"]'))")
     try:
+        giu(t)
         ve(t, khoa_tt(ten='Lan Mẫu'))
         cho(t, 200)
         o = t.tinh(o_js % 'khoa')
@@ -554,7 +561,7 @@ def test_canh_tu_khoa_chuan_bi(t):
                 kiem(p['n'] <= 2, 'giảm chuyển động: tủ màn khoá không lắc, chỉ vẽ khi đổi: %r' % p)
             else:
                 kiem(29000 <= p['cuoi'] <= 31000 and not p['tt']['tat'], 'màn khoá: vẽ trong 30 giây sau lần đụng cuối rồi thôi: %r' % p)
-        tai(t)
+        lai(t)
         gia(t, ld('chua-thay', [('xong', cau('da-dang-nhap')), ('loi', cau('chua-thay') % 'Lan'), ('loi', cau('chua-thay-3'))], thu_lai=True))
         cho(t, 200)
         o = t.tinh(o_js % 'chuan-bi')
@@ -661,8 +668,9 @@ class B24ManVaoMay(unittest.TestCase):
         self.assertTrue(td.tinh("!!document.querySelector('aside.ben')&&getComputedStyle(document.querySelector('aside.ben')).display!=='none'"
                                 "&&!!document.querySelector('[data-man=\"khoa\"][hidden]')"), 'đăng nhập đúng mà không vào khung giao diện mới')
         # M04 ở hai cỡ: nút Cập nhật và dòng chờ thấy ngay
-        td.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ban_moi=true;s.tram.ban_moi_gi=%s;BV.ui.ve(s)})()"
-                % json.dumps(['Dòng thử %d có gì mới, đủ dài để chiếm chỗ trên màn hình nhỏ.' % i for i in range(30)], ensure_ascii=False))
+        td.tinh(GIA % ("t.ban_moi=true;t.ban_moi_gi=%s" % json.dumps(['Dòng thử %d có gì mới, đủ dài để chiếm chỗ trên màn hình nhỏ.' % i
+                                                                      for i in range(30)], ensure_ascii=False), '{}'))
+        td.tinh("BV.ui.tai()")            # qua GIA: lời hỏi 5 giây cũng giữ bản mới, không đè màn cập nhật giữa hai cỡ
         for h in (768, 690):
             co(h)
             p = td.tinh(PHAI_THAY % json.dumps('[data-o="cap-nhat"] [data-phai-thay]'))
