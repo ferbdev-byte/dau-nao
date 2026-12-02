@@ -1,4 +1,4 @@
-# goc 3e289671f15fdeafe2ec4f3c50f250169f872c5d
+# goc d39bffa6163d1475e22b1107af2a8f00a7ffba5f
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -497,6 +497,8 @@ tram/suc_khoe.py	Google Drive trên máy chưa có thư mục bàn của bạn.
 tram/suc_khoe.py	Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.
 tram/suc_khoe.py	Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.
 tram/suc_khoe.py	Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.
+tram/suc_khoe.py	Bàn Việc chưa đọc được phần riêng của bàn từ máy chủ.
+tram/suc_khoe.py	Nhắn người điều hành: phần riêng của bàn bị hỏng.
 tram/suc_khoe.py	google drive
 tram/suc_khoe.py	my drive
 tram/suc_khoe.py	icloud drive

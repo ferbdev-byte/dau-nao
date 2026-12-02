@@ -1,4 +1,4 @@
-# goc 3e289671f15fdeafe2ec4f3c50f250169f872c5d
+# goc d39bffa6163d1475e22b1107af2a8f00a7ffba5f
 Màn mới
 Kiểm
 Phủ B25
@@ -1570,6 +1570,64 @@ Bản {n} đã được {ai} duyệt {ngày}.
 Bản {n} bị {ai} trả lại {ngày}. Lý do: {lý do}
 Gửi phiếu duyệt một tài liệu
 Gửi phiếu trả lại một tài liệu
+Cách bật lại trợ lý
+Thoát Bàn Việc rồi mở lại bằng lối tắt trên Desktop
+đã lên Drive
+Không nhận
+: <lỗi>
+Tác nhân <tên> không vào ca được: <lỗi>.
+Tài khoản và máy này
+Kết nối máy chủ, trợ lý, nhật ký, góp ý, có gì mới.
+Về màn đăng nhập. Bàn Việc vẫn chạy, file vẫn đồng bộ.
+Tắt Bàn Việc trên máy này cho tới khi mở lại.
+Đổi màu trang cho dễ nhìn; máy này nhớ lựa chọn.
+Mở rộng trợ lý
+Thu gọn trợ lý
+Trợ lý trả lời từ dữ liệu của bàn này. Chọn một câu gợi ý bên dưới, chưa gõ câu hỏi riêng được.
+Các trợ lý trên máy này đã dừng: việc được giao nằm chờ tới khi trợ lý chạy lại.
+Thoát Bàn Việc rồi mở lại bằng lối tắt trên Desktop. Trợ lý vào ca lại ngay khi Bàn Việc mở.
+đang nối lại
+Nhờ người điều hành chia sẻ thư mục Chung cho máy này, hay tự chỉ chỗ ở mục Chỉ chỗ thư mục Chung ngay dưới.
+, đã quá năm phút, và Bàn Việc chưa hỏi được đường đồng bộ trên máy này. Kiểm tra máy có mạng. File vẫn nằm trên máy này, không mất.
+Bàn Việc chưa tìm thấy thư mục Chung của công ty trên máy này, nên chưa có việc của bàn, mẫu sổ và bản cập nhật.
+Nhờ người điều hành chỉ chỗ thư mục Chung, rồi dán đường dẫn vào đây.
+Đường dẫn thư mục Chung trên máy này
+Không thấy thư mục đó trên máy này. Nhờ người điều hành chỉ đúng đường dẫn thư mục Chung.
+Thư mục đó không phải thư mục Chung của công ty. Nhờ người điều hành chỉ đúng đường dẫn.
+Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận tệp máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.
+Ba thư mục khác nhau: thư mục làm việc là nơi bạn làm, file trong đó tự lên máy chủ; Gửi lên máy chủ là chỗ bỏ file từ nơi khác để gửi; Tài liệu nhận chứa file bạn lấy từ kho công ty.
+file đang chờ gửi.
+Không có file nào đang chờ gửi.
+Bỏ file vào thư mục Gửi lên máy chủ (lối tắt trên Desktop), hay chuột phải vào file, chọn Gửi tới, Gửi lên máy chủ.
+Gửi nhầm thì mở Đã gửi gần đây, bấm Rút lại: máy chủ bỏ bản của nó và mọi bản cũ, file của bạn cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ.
+Chưa gửi thì chưa lên: bỏ nhầm thì lấy ra là xong. Gửi rồi thì file chuyển đi, danh sách nằm trong file “_Đã gửi lên máy chủ.txt” ở đó.
+File đang ở Zalo hay Tải về: chuột phải vào file, chọn Gửi tới (Send to), Gửi lên máy chủ. File được chép vào đó, bản gốc để nguyên.
+. Sửa ở đó là máy chủ tự có bản mới, không cần gửi.
+Gửi lên máy chủ chỉ dùng cho file nằm ngoài Google Drive, ví dụ file ở Zalo hay Tải về: chuột phải vào file, chọn Gửi tới (Send to), Gửi lên máy chủ. File được chép vào đó, bản gốc để nguyên.
+Tài liệu công ty đã chuyển hết từ Drive lên máy chủ. Bàn Việc thôi lấy từ Drive; tìm tài liệu trên máy chủ ở mục Tìm trong kho công ty.
+Lấy tài liệu người nghỉ việc giao lại cho bạn qua Google Drive về máy chủ công ty. Tài liệu công ty trên Drive thì máy chủ tự lấy, không cần nối ở đây.
+Lấy đúng thư mục được giao lại: dán link thư mục trên Drive (chỉ thư mục đó và mọi thứ bên trong được lấy, không lấy gì khác)
+Nối một lần, rồi bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn.
+Các thư mục người đó chia sẻ được chép thành file thật lên máy chủ công ty, kể cả khi người giao đã đóng tài khoản.
+Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc.
+Ở mục Gửi lên máy chủ phía trên
+Mở mục Gửi file lên máy chủ
+Tai-lieu-nhan
+thư mục Tài liệu nhận
+trên thẻ này
+Mở mục Gửi file lên máy chủ, phần Đã gửi gần đây, bấm Rút lại cạnh file đó. Máy chủ bỏ bản của nó và mọi bản cũ; file của bạn không mất, được cất về thư mục “_Đã rút lại” trong Gửi lên máy chủ. Nếu đã có người lấy file đó về máy họ, báo người điều hành.
+Lượt quá 200 file, quá 1 GB hay gần toàn ảnh thì Bàn Việc không tự gửi lúc 16:30 mà báo ở mục Gửi lên máy chủ. Mở thư mục, bỏ bớt những gì không phải giấy tờ công việc; đúng là cần gửi thì bấm Gửi ngay.
+Bỏ file đã sửa vào Gửi lên máy chủ, giữ nguyên tên. Gửi đi thì máy chủ thay bản cũ bằng bản mới; bản cũ máy chủ vẫn giữ trong lịch sử.
+Mở file “_Đã gửi lên máy chủ.txt” trong thư mục Gửi lên máy chủ: ghi từng file đã gửi và giờ gửi, mới nhất ở trên.
+Tả khác đi: tên khách, số hợp đồng, địa chỉ, hay tả nội dung. File vừa gửi cần vài phút mới tìm được. Chắc chắn có mà vẫn không thấy thì hỏi người điều hành: có thể file thuộc mảng bạn chưa được giao.
+Gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút. Không cần bấm lại.
+File lấy về nằm trong thư mục Tài liệu nhận trên máy bạn; sửa ở đó thì người khác chưa thấy. Bỏ bản đã sửa vào Gửi lên máy chủ để máy chủ có bản mới.
+Máy chủ còn giữ bản cũ. Bàn Việc báo ở mục File đã xoá; bấm Lấy lại.
+Không cần cho công việc thì đừng gửi. Đã gửi thì máy chủ không đưa nội dung cho AI đọc, và chỉ người được giao đúng mảng đó cùng người điều hành thấy.
+Báo người điều hành ngay để khoá máy cũ. Giấy tờ đã gửi vẫn nằm trên máy chủ; máy mới cài Bàn Việc và nối lại là có.
+Xoá nhầm file trong thư mục đồng bộ với máy chủ
+có gì mới
+Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
 Điểm tốt phải giữ
 trước
 hội ý
@@ -1654,7 +1712,6 @@ Thoát Bàn Việc?
 File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.
 Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.
 Dán đường dẫn thư mục Chung trên máy này (người điều hành chỉ chỗ nếu cần)
-Cách bật lại trợ lý
 Tiền vào (Thu)
 đang dùng
 có đang đồng bộ
