@@ -45,5 +45,5 @@ function h2cVe(){
 }
 /* gọi sau mỗi lượt cập nhật trang (renderLich chạy trong updOps ở mọi lượt): gói lại thay vì sửa tệp của màn khác */
 {const cu=renderLich;renderLich=function(){cu();try{h2cVe()}catch(e){h2cLoi(e)}}}
-/* bảng lệnh Ctrl K: thêm lối mở sáu màn khi giao diện mới bật */
-{const cu=palAll;palAll=function(){const L=cu();if(h2cBat()&&window.moThe)L.splice(1,0,...Object.keys(H2C).filter(k=>!$(k).hidden).map(k=>({t:'Mở '+H2C[k].ten,s:H2C[k].mo,run:()=>moThe(k)})));return L}}   /* đầu danh sách: bảng lệnh chỉ hiện 14 dòng khi chưa gõ */
+/* bảng lệnh Ctrl K: lối mở sáu màn khi giao diện mới bật, qua móc chung window.palMan (vong-lap.js, đứng đầu bảng lệnh) */
+(window.palMan=window.palMan||[]).push(L=>{if(h2cBat()&&window.moThe)Object.keys(H2C).forEach(k=>{if(!$(k).hidden)L.push({t:'Mở '+H2C[k].ten,s:H2C[k].mo,run:()=>moThe(k)})})});

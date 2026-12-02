@@ -15,6 +15,7 @@ addEventListener('load',function(){setTimeout(function(){
  var $=function(i){return document.getElementById(i)},chon=function(){var b=document.querySelector('#ben [role=tablist] [aria-selected=true]');return b?b.dataset.the:''},kq={man:{}};
  kq.loi_vao=[].map.call(document.querySelectorAll('#h2c-loi [data-mo-the]'),function(b){return b.dataset.moThe});
  kq.co_h2c=document.querySelectorAll('.h2c').length;
+ var L=[];(window.palMan||[]).forEach(function(f){f(L)});kq.pal=L.map(function(x){return x.t});
  [].forEach.call(document.querySelectorAll('#h2c-loi [data-mo-the]'),function(b){b.click();var k=b.dataset.moThe,s=$(k);
   kq.man[k]={chon:chon(),hien:!!s&&!s.hidden&&!s.classList.contains('an'),dna:!!s&&s.classList.contains('dna')&&s.classList.contains('h2c'),so:s?s.querySelectorAll('.h2c-so .dna-so').length:0}});
  setTimeout(function(){kq.so_lech=[].filter.call(document.querySelectorAll('.h2c-so b'),function(x){return x.textContent!==String(x.dataset.so)}).length;kq.so_tong=document.querySelectorAll('.h2c-so b').length;kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},1200)},2500)})})();</script>"""
@@ -50,10 +51,13 @@ class CongTyDna(unittest.TestCase):
     def test_co_tat_giu_man_cu(self):
         kq = self.mo('')
         self.assertEqual((kq['co_h2c'], kq['loi_vao']), (0, []), kq)               # cờ tắt: không đổi gì màn cũ
+        self.assertNotIn('Mở Phòng ban', kq['pal'], kq)
 
     def test_vao_tung_man_tu_ban_do(self):
         kq = self.mo('?ban-do=1')
         self.assertEqual(kq['loi_vao'], MAN, kq)                                    # đủ sáu lối vào, theo tầng PHÒNG BAN rồi ĐIỀU HÀNH
+        for ten in ('Mở Phòng ban', 'Mở Bàn làm việc', 'Mở Sơ đồ văn phòng', 'Mở Quản lý', 'Mở Định kỳ', 'Mở Nhật ký'):
+            self.assertIn(ten, kq['pal'], kq)                                       # Ctrl K mở được từng màn
         for k in MAN:
             m = kq['man'][k]
             self.assertEqual((m['chon'], m['hien'], m['dna']), (k, True, True), (k, m))
@@ -70,7 +74,7 @@ class CongTyDnaMa(unittest.TestCase):
         for cam in ('fetch(', 'hostAct(', 'XMLHttpRequest', 'localStorage', 'setInterval(', '?cu='):
             self.assertNotIn(cam, ma)                                              # không gọi máy chủ, không vẽ theo nhịp, không đường quay về
         self.assertIn('HOST_MOI&&live', ma)
-        self.assertIn('palAll=function', ma)                                       # Ctrl K mở được từng màn
+        self.assertIn('window.palMan', ma)                                       # Ctrl K mở được từng màn
         with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
             trang = f.read()
         for x in ('function h2cVe', '.h2c-dau{', 'id="h2c-loi"'):
