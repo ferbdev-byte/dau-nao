@@ -592,6 +592,19 @@ class TuDangKy(unittest.TestCase):
             self.assertIn('msg', mc.web.act({'do': 'tk_quyen', 'staff': 'lan', 'ke_toan': False}))
             self.assertEqual(mc.so_sach.ban_ke_toan(), ['Cuong'])
 
+    def test_so_hong_thi_khong_doi_tai_khoan(self):
+        """Review delta NÊN SỬA 3: sổ tự đăng ký hỏng (cả bản dự phòng) thì cấp tài khoản báo lỗi rõ và không ghi tệp tài khoản nào."""
+        import glob as g
+        self.dang_ky_lan()
+        for p in g.glob(mc.ban.TDK_FILE + '*'):
+            with open(p, 'w', encoding='utf-8') as f:
+                f.write('{hong')
+        mc.ban.TDK['so'] = None
+        with mock.patch.dict(mc.ban.snap, {'staff_base': [{'name': 'Cuong'}]}):
+            kq = mc.web.act({'do': 'tk_cap', 'staff': 'Cuong', 'ke_toan': True})
+        self.assertIn('Sổ tự đăng ký', kq.get('error', ''))
+        self.assertIsNone(tai_khoan.moi_nhat(self.kho, 'Cuong'))
+
     def test_quyen_mot_cua(self):
         """F1: trong máy chủ, chỉ tk_xem đọc quyền từ tệp tài khoản (máy ghi được); mọi chỗ khác đi qua nó."""
         import glob as g
@@ -645,7 +658,27 @@ class TuDangKy(unittest.TestCase):
             return self.st(path, body, method)
         with mock.patch.object(mc.dong_bo, 'st_goi', hong):
             self.assertIn('error', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}))
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'khoa')
+        r = self.so()['ban']['lan']
+        self.assertEqual((r['tt'], r.get('go')), ('khoa', True))        # review delta NÊN SỬA 2b: phần máy đã thêm lại được gỡ ở lượt sau
+        self.chay(60)
+        self.assertNotIn('LANPC', self.st.tb)
+        self.assertEqual((self.so()['ban']['lan']['tt'], self.so()['ban']['lan'].get('go')), ('khoa', None))
+
+    def test_mo_khoa_khi_chua_go_xong_bi_tu_choi(self):
+        """Review delta NÊN SỬA 2a: còn cờ phải gỡ (Syncthing lỗi lúc khoá) thì không mở khoá: sổ giữ khoá và cờ, máy chủ vẫn thử gỡ."""
+        self.dang_ky_lan()
+
+        def hong(path, body=None, method=None):
+            if method in ('PUT', 'DELETE'):
+                raise OSError('Syncthing từ chối')
+            return self.st(path, body, method)
+        with mock.patch.object(mc.dong_bo, 'st_goi', hong):
+            mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
+            self.assertIn('chưa gỡ', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}).get('error', ''))
+        r = self.so()['ban']['lan']
+        self.assertEqual((r['tt'], r.get('go')), ('khoa', True))
+        self.chay(60)
+        self.assertNotIn('LANPC', self.st.tb)
 
     def test_ban_da_xac_minh_van_co_nut_khoa(self):
         """F3: bàn tự đăng ký đã xác minh vẫn có mục với nút Gỡ và khoá: mức vừa trong bảy ngày đầu, sau đó ở mục nhẹ (không bao giờ mất)."""

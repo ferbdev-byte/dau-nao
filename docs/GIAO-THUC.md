@@ -616,7 +616,7 @@ Thêm vào mục 17b, không đổi gì đã có. Máy chủ vẫn chỉ đọc 
 
 ## 17g. Bàn tự đăng ký bằng Gmail công ty (bản 79, B36)
 
-Chỉ thêm, không đổi nghĩa gì đã có. Máy không khai Gmail thì vẫn chờ người điều hành duyệt tay như cũ (mục 11). Bàn Việc 77 trở về trước không khai Gmail; máy chủ cũ bỏ qua khoá `xac_minh`.
+Chỉ thêm, không đổi nghĩa gì đã có. Máy không khai Gmail thì vẫn chờ người điều hành duyệt tay như cũ (mục 11). Bàn Việc 78 trở về trước không khai Gmail; máy chủ cũ bỏ qua khoá `xac_minh`.
 
 **Máy khai Gmail.** Màn hình nối máy của Bàn Việc hỏi Gmail công ty dạng `bls.<tên>@gmail.com`.
 - Bàn Việc kiểm mẫu (`lo_drive.gmail_noi`): viết thường, bỏ khoảng trắng hai đầu, dài tối đa 40 ký tự; `bls.`, rồi 3–26 ký tự `a-z0-9`, rồi `@gmail.com`.
@@ -637,7 +637,7 @@ Thiếu một điều thì máy vẫn nằm trong danh sách duyệt tay, kèm m
 - Máy chủ tạo `Nhan-vien\<tên>`, có `.stignore` chỉ trao `_hop-thu\may-nay.json`, `_hop-thu\ban-nay.json` và `_hop-thu\tai-khoan`, rồi nối máy vào đúng thư mục đó. Máy chưa có thư mục Chung.
 - Tài khoản Bàn Việc (mục 11) là tài khoản văn phòng, có thêm `"tu_dat": true`, và không có mật khẩu tạm nào để trao. Bàn Việc cho vào lần đầu không cần mật khẩu khi máy chưa có mật khẩu riêng. Phiên đó phải đặt tên và mật khẩu trước khi làm gì khác, như mật khẩu tạm.
 - `ban-nay.json` của bàn đang chờ có `thu_muc_drive` (mục 17c): mã thư mục bàn lấy từ bảng nhân sự, tức nguồn của công ty, không lấy từ chữ máy gửi. Bàn đang chờ dùng giao diện mới. Bàn chưa xác minh không có kệ đã duyệt và không có `duyet.json` (mục 17f).
-- Bàn chưa xác minh không vào mục lục, kho tri thức, báo cáo, hỏi đáp, kéo Drive, sổ sách kế toán hay duyệt tài liệu. Máy chủ không đặt gói cài Bàn Việc vào hộp thư của nó. Thư mục bàn quá 50 mục hay quá 1 MB thì máy chủ gỡ máy. `_hop-thu	ai-khoan` đồng bộ hai chiều nên máy chưa xác minh ghi được tệp vào đó, trong trần này.
+- Bàn chưa xác minh không vào mục lục, kho tri thức, báo cáo, hỏi đáp, kéo Drive, sổ sách kế toán hay duyệt tài liệu. Máy chủ không đặt gói cài Bàn Việc vào hộp thư của nó. Thư mục bàn quá 50 mục hay quá 1 MB thì máy chủ gỡ máy. `_hop-thu\tai-khoan` đồng bộ hai chiều nên máy chưa xác minh ghi được tệp vào đó, trong trần này.
 - Quyền của bàn tự đăng ký do máy chủ quyết, trước và sau xác minh: văn phòng, trừ khi người điều hành cấp quyền khác trên trang. Quyền máy tự ghi vào tệp tài khoản không có tác dụng.
 
 **Chứng minh là chủ Gmail.**
@@ -658,7 +658,7 @@ Mã không bao giờ lên trang, nhật ký, báo cáo hay `ban-nay.json`, và d
 - Bàn bị khoá ra khỏi mọi phạm vi trên, và máy không tự đăng ký lại được. Syncthing lỗi lúc khoá thì sổ vẫn ghi khoá; máy chủ thử gỡ máy lại mỗi lượt và trang báo chưa gỡ được.
 - Bàn đã xác minh vẫn có mục Cần để ý với nút gỡ và khoá.
 - Mở khoá một bàn đã xác minh trước đó thì máy cũ được nối lại.
-- Mở khoá bàn chưa từng xác minh thì bàn chờ đăng ký lại; máy chủ sinh mã mới.
+- Mở khoá bàn chưa từng xác minh thì bàn chờ đăng ký lại; máy chủ sinh mã mới. Giới hạn: mã gốc chỉ nằm trong bộ nhớ máy chủ. Máy chủ đã khởi động lại mà mã cũ còn hạn (7 ngày từ lúc Apps Script cất) thì script giữ mã cũ, bàn chưa xác minh được; đợi mã cũ hết hạn, khoá rồi mở khoá lại.
 
 - Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay-xac-minh.json`. Apps Script: `cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs` bản 7 (`docs/HUONG-DAN-DRIVE-CHUAN-BI.md`).
 

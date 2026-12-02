@@ -22,8 +22,8 @@ def tk_act(do, b):
     try:
         if do == 'tk_cap':
             mk = tai_khoan.sinh_mat_khau()
+            tdk_dat_quyen(nguoi, quyen)                  # sổ trước tệp: sổ hỏng thì chưa ghi gì
             tai_khoan.ghi(KHO, nguoi, tai_khoan.soan(nguoi, mk, quyen, now))
-            tdk_dat_quyen(nguoi, quyen)
             emit('hub', 'Người điều hành cấp mật khẩu tạm Bàn Việc cho %s, tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
             # mat khau tam di rieng mot khoa, khong nam trong 'msg': 'msg' duoc ghi vao nhat ky, khoa nay thi khong
             return {'msg': 'Đã cấp mật khẩu tạm cho bàn %s, tài khoản %s. Đưa cho người dùng bàn đó; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.' % (nguoi, 'kế toán' if quyen else 'văn phòng'), 'mat_khau_tam': mk}
@@ -35,13 +35,16 @@ def tk_act(do, b):
             tai_khoan.doi(KHO, nguoi, now, khoa=khoa)
             emit('hub', 'Người điều hành %s tài khoản Bàn Việc của %s' % ('khoá' if khoa else 'mở khoá', nguoi), owner=nguoi)
             return {'msg': ('Đã khoá tài khoản của %s. Bàn Việc trên máy đó không vào được nữa sau khi đồng bộ.' if khoa else 'Đã mở khoá tài khoản của %s. Mật khẩu vẫn như cũ.') % nguoi}
-        tai_khoan.doi(KHO, nguoi, now, quyen=quyen)
         tdk_dat_quyen(nguoi, quyen)
+        tai_khoan.doi(KHO, nguoi, now, quyen=quyen)
         emit('hub', 'Người điều hành đổi tài khoản Bàn Việc của %s thành tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
         return {'msg': ('Bàn %s giờ là tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách cuối ngày.' if quyen else 'Bàn %s giờ là tài khoản văn phòng: Bàn Việc mở ra bàn làm việc.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
     except OSError:
         logerr()
         return {'error': 'Không ghi được file tài khoản, xem server.log.'}
+    except ValueError:
+        logerr()
+        return {'error': 'Sổ tự đăng ký của máy chủ hỏng nên chưa đổi tài khoản nào. Xem server.log.'}
 
 
 def tk_xem(ten):
@@ -669,7 +672,10 @@ def tdk_act(do, b):
             else:
                 if r['tt'] != 'khoa':
                     return {'error': 'Bàn %s không bị khoá.' % ban}
+                if r.get('go'):
+                    return {'error': 'Bàn %s chưa gỡ xong máy khỏi Syncthing; bấm Thử gỡ lại cho xong rồi mới mở khoá.' % ban}
                 if r.get('truoc') == 'xong':
+                    r['go'] = True                   # nối lại hỏng giữa chừng: sổ vẫn khoá, lượt sau gỡ phần đã thêm lại
                     _tdk_them_may(r['may'], '%s (%s)' % (ban, r['gmail']), {'nv-' + ban} | set(_tdk_chung()))
                     r['tt'] = 'xong'                 # chỉ ghi xong khi đã nối lại được
                     msg = 'Đã mở khoá bàn %s: nối lại đúng máy cũ.' % ban
