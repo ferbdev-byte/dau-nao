@@ -40,7 +40,7 @@
   /* hạt của đám mây ở tâm (trang trí, không là số liệu): cố định theo hạt giống; bán kính tương đối 0..1, nhân với cỡ đồ thị lúc vẽ; xếp theo màu để mỗi màu tô một lượt */
   function taoHat(n) {
     var r = 7, ds = [], rnd = function () { r = (r * 16807) % 2147483647; return (r - 1) / 2147483646; };
-    for (var i = 0; i < n; i++) ds.push({ r: Math.pow(rnd(), 0.8), a: rnd() * 6.283, w: 0.00004 + (rnd() - 0.5) * 0.00008, s: 0.8 + rnd() * 1.5, o: 0.3 + rnd() * 0.6, f: rnd() * 6.283, c: Math.floor(i * 4 / n) });
+    for (var i = 0; i < n; i++) ds.push({ r: Math.pow(rnd(), 0.75), a: rnd() * 6.283, w: 0.00004 + (rnd() - 0.5) * 0.00008, s: 1 + rnd() * 1.8, o: 0.5 + rnd() * 0.5, f: rnd() * 6.283, c: Math.floor(i * 4 / n) });
     return ds;
   }
 
@@ -169,6 +169,7 @@
     var cs = getComputedStyle(document.documentElement), v = function (k, d) { return cs.getPropertyValue(k).trim() || d; };
     M = { nen: v('--dna-nen', '#0b0b0e'), chu: v('--dna-chu', '#f3f2ef'), chu2: v('--dna-chu2', '#b4b3b8'), mono: v('--dna-mono', 'monospace'),
       am: [v('--dna-p2', '#ff9f43'), v('--dna-cho', '#f5b942'), v('--dna-p5', '#facc15'), v('--dna-p1', '#ff5a4e')] };
+    M.hat = [M.chu, M.chu2, M.am[0], M.am[1]];                // đám mây: nửa trắng xám, nửa ấm như clip
     st.nhom.forEach(function (g) { g.mau = getComputedStyle(g.li.querySelector('.bd-dau'), '::before').backgroundColor || M.chu; g.w = 0; });
   }
 
@@ -279,8 +280,8 @@
     var mc = -1;
     for (var h = 0; h < hat.length; h++) {                     // đám mây hạt ấm: xoay chậm, thở, lấp lánh; mờ dần ra ngoài
       var p = hat[h], a = p.a + p.w * td, rr = p.r * RM * (1 + 0.05 * Math.sin(td * 0.0004 + p.f));
-      if (p.c !== mc) { mc = p.c; cx.fillStyle = M.am[mc]; }
-      cx.globalAlpha = p.o * (1 - p.r * 0.6) * (td ? 0.65 + 0.35 * Math.sin(td * 0.0021 + p.f * 3) : 1);
+      if (p.c !== mc) { mc = p.c; cx.fillStyle = M.hat[mc]; }
+      cx.globalAlpha = p.o * (1 - p.r * 0.5) * (td ? 0.65 + 0.35 * Math.sin(td * 0.0021 + p.f * 3) : 1);
       cx.fillRect(C.x + Math.cos(a) * rr - p.s / 2, C.y + Math.sin(a) * rr * 0.82 - p.s / 2, p.s, p.s);
     }
     cx.globalAlpha = 0.9;
@@ -303,7 +304,7 @@
       cx.globalAlpha = mo ? 0.22 : dang ? 0.9 : 0.5;           // chùm tia xoè quạt: một tia một việc thật, chấm trắng ở đầu
       cx.beginPath();
       for (var k = 0; k < n; k++) {
-        var a = g0 + (n > 1 ? (k / (n - 1) - 0.5) * sp : 0) + Math.sin(td * 0.00025 + k * 1.7 + i) * 0.04, L = 30 + ((k * 7 + i * 3) % 7) * 6;
+        var a = g0 + (n > 1 ? (k / (n - 1) - 0.5) * sp : 0) + Math.sin(td * 0.00025 + k * 1.7 + i) * 0.04, L = 34 + ((k * 7 + i * 3) % 7) * 7;
         var x2 = px + Math.cos(a) * L, y2 = py + Math.sin(a) * L;
         cx.moveTo(px + Math.cos(a) * 17, py + Math.sin(a) * 17);
         cx.lineTo(x2, y2);
@@ -331,12 +332,12 @@
 
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!hep && z < 0.98) {                                   // tên mọi nhóm đặt xa nút, sát cột thẻ; mũi tên ngang màu nhóm tới thẻ; nhóm đang chọn sáng lên
-      cx.font = '600 10px ' + M.mono;
-      if ('letterSpacing' in cx) cx.letterSpacing = '2px';
+      cx.font = '600 12px ' + M.mono;
+      if ('letterSpacing' in cx) cx.letterSpacing = '3px';
       st.nhom.forEach(function (g, i) {
         var p = viTri(i), ben = i < 3 ? -1 : 1, dang = i === st.focus, mo = st.focus >= 0 && !dang, chu = g.ngan.toUpperCase();
         if (!g.w) g.w = cx.measureText(chu).width;
-        var y = Math.max(g.ct + 14, Math.min(g.cb - 6, p.y - 26)), x0 = g.mx - ben * 30, x1 = x0 - ben * g.w, ya = y - 3.5, dau = g.mx - ben * 3;
+        var y = Math.max(g.ct + 16, Math.min(g.cb - 6, p.y - 28)), x0 = g.mx - ben * 30, x1 = x0 - ben * g.w, ya = y - 3.5, dau = g.mx - ben * 3;
         cx.globalAlpha = (1 - z) * (mo ? 0.3 : dang ? 0.6 : 0.35);  // đường mảnh từ nhãn về nút
         cx.strokeStyle = g.mau;
         cx.lineWidth = 1;
@@ -358,7 +359,7 @@
         cx.fill();
         cx.globalAlpha = (1 - z) * 0.85;                       // nền sau chữ để tia không đè lên tên
         cx.fillStyle = M.nen;
-        cx.fillRect(Math.min(x0, x1) - 4, y - 11, g.w + 8, 15);
+        cx.fillRect(Math.min(x0, x1) - 4, y - 13, g.w + 8, 17);
         cx.globalAlpha = (1 - z) * (mo ? 0.45 : 1);
         cx.fillStyle = dang ? g.mau : M.chu2;
         cx.textAlign = ben < 0 ? 'left' : 'right';

@@ -28,7 +28,7 @@ li.mo .bd-the{opacity:.7}
 .bd-o>h2{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--dna-chu2);margin-bottom:var(--k2)}
 .bd-nk{font-family:var(--dna-mono)}
 .bd-nk td,.bd-nk td:first-child{color:var(--dna-chu2);overflow-wrap:anywhere}
-.bd-nk .ten{color:var(--dna-chu)}.bd-nk .viec{color:var(--dna-chu2)}
+.bd-nk .ten{display:block;color:var(--dna-chu)}.bd-nk .viec{display:block;white-space:nowrap;font-size:11px;color:var(--dna-chu2)}.bd-nk .bd-tt{white-space:nowrap}
 .bd-nk td.ai{color:var(--dna-p2);white-space:nowrap}.bd-nk .lam{color:var(--dna-p6)}
 .bd-nk .xong{color:var(--dna-ok)}.bd-nk .cho{color:var(--dna-cho)}.bd-nk .loi{color:var(--dna-loi)}
 .bd-nk tr.moi{animation:bd-hien .6s var(--dna-em) both}
