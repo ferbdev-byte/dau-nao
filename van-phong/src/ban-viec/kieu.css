@@ -142,6 +142,27 @@ dialog.hop::backdrop{background:rgba(0,0,0,.45)}
 dialog.hop h2{font-size:var(--co-h2);font-weight:600;margin-bottom:var(--k2)}
 dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:var(--k4);flex-wrap:wrap}
 
+/* màn khoá M02, đặt mật khẩu lần đầu M03: phủ cả trang, thẻ bên trái, tủ to bên phải (≤ 560x480, design-decision mục 6) */
+:root[data-khoa] .khung{display:none}
+.man-khoa{min-height:100vh;display:grid;grid-template-columns:minmax(0,420px) minmax(0,560px);justify-content:center;align-items:center;gap:var(--k12);padding:var(--k6)}
+.khoa-the{background:var(--mat);border-radius:var(--bo-lon);box-shadow:var(--bong-2);border:1px solid transparent;padding:var(--k8) var(--k8) var(--k6);display:grid;gap:var(--k2)}
+.khoa-the .hieu{padding:0;min-height:0;margin-bottom:var(--k2)}
+.khoa-the h1{font-size:var(--co-h1);font-weight:600;line-height:1.3;outline:none;overflow-wrap:anywhere}
+.khoa-dan{margin:var(--k2) 0}
+.khoa-f{display:grid;gap:var(--k2)}
+.khoa-f label{font-size:var(--co-nho);font-weight:600;color:var(--chu-2);margin-top:var(--k1)}
+.o{width:100%;min-height:var(--cao-o);padding:0 var(--k3);border:1px solid var(--vien-o);border-radius:var(--bo);background:var(--mat);font-size:var(--co)}
+.o:focus-visible{outline:2px solid var(--chinh-vong);outline-offset:0;border-color:var(--chinh-vong)}
+.o-mk{position:relative;display:block}
+.o-mk .o{padding-right:52px}
+.mat{position:absolute;right:2px;top:2px;bottom:2px;width:44px;display:grid;place-items:center;border:0;border-radius:var(--bo-nho);background:transparent;color:var(--chu-2)}
+.mat[aria-pressed="true"]{color:var(--lien-ket)}
+@media (hover:hover){.mat:hover{background:var(--mat-3);color:var(--chu)}}
+.khoa-f .nut{margin-top:var(--k3)}
+.loi{color:var(--loi);background:var(--loi-nen);border-radius:var(--bo);padding:var(--k2) var(--k3)}
+.o3d.o3d-khoa{height:min(480px,calc(100vh - 96px));max-width:560px;width:100%}
+@media (max-width:1000px){.man-khoa{grid-template-columns:minmax(0,440px)}.o3d.o3d-khoa{display:none}}
+
 /* giảm chuyển động (Windows, đọc cả lúc trang đang mở; trang ghi data-giam lên gốc): không di chuyển, không co, không chuyển màu; bảng nổi và dòng báo
    chỉ hiện dần 200 ms (mục 5) */
 :root[data-giam] *,:root[data-giam] *::before,:root[data-giam] *::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}

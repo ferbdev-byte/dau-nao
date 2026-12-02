@@ -1428,6 +1428,9 @@ Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trê
 Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.
 Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.
 (Việc chưa đặt tên)
+Mật khẩu không đúng. Gõ lại, bấm hình con mắt để xem chữ vừa gõ, rồi bấm Đăng nhập.
+Hiện mật khẩu
+Máy tính:
 Điểm tốt phải giữ
 trước
 hội ý

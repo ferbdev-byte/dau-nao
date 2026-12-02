@@ -70,6 +70,40 @@
     </section>
   </main>
 </div>
+<section class="man-khoa" data-man="khoa" aria-labelledby="bv-khoa-ten" hidden>
+  <div class="khoa-the">
+    <p class="hieu"><i class="bl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i><span data-o="khoa-cty"></span></p>
+    <h1 id="bv-khoa-ten" data-o="khoa-ten" tabindex="-1" data-phai-thay>Bàn Việc</h1>
+    <p class="phu" data-o="khoa-ban"></p>
+    <p class="phu" data-o="khoa-may"></p>
+    <p class="khoa-dan" data-o="khoa-dan"></p>
+    <form class="khoa-f" data-o="khoa-f" novalidate>
+      <label for="bv-khoa-ten-o" data-o="khoa-l-ten" hidden>Tên của bạn</label>
+      <input class="o" id="bv-khoa-ten-o" data-o="khoa-ten-o" hidden autocomplete="name" maxlength="40" placeholder="Tên của bạn, ví dụ Nguyễn Thị Mẫu">
+      <label for="bv-khoa-mk" data-o="khoa-l-mk">Mật khẩu</label>
+      <span class="o-mk"><input class="o" id="bv-khoa-mk" data-o="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu" data-phai-thay><button class="mat" type="button" data-mat="khoa-mk" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+      <label for="bv-khoa-mk2" data-o="khoa-l-mk2" hidden>Gõ lại mật khẩu mới</label>
+      <span class="o-mk" data-o="khoa-o-mk2" hidden><input class="o" id="bv-khoa-mk2" data-o="khoa-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới"><button class="mat" type="button" data-mat="khoa-mk2" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+      <button class="nut chinh rong" type="submit" data-o="khoa-nut" data-phai-thay>Đăng nhập</button>
+      <p class="phu nho" data-o="khoa-quen" data-phai-thay>Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm</p>
+      <p class="loi" data-o="khoa-loi" role="alert" hidden></p>
+    </form>
+  </div>
+  <div class="o3d o3d-khoa" data-o3d="khoa">
+    <svg class="du-phong" viewBox="0 0 400 300" aria-hidden="true">
+      <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--chu);opacity:.07"/>
+      <g style="stroke:var(--vien-o);stroke-width:2;fill:var(--mat-3)">
+        <path d="M80 190 L200 230 L320 190 L320 214 L200 254 L80 214 Z"/>
+        <path d="M80 120 L200 160 L320 120 L320 144 L200 184 L80 144 Z"/>
+        <path d="M80 50 L200 90 L320 50 L320 74 L200 114 L80 74 Z"/>
+      </g>
+      <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--xong)"/>
+      <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--canh-dau)"/>
+      <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--chinh)"/>
+      <g style="fill:var(--mat);stroke:var(--vien-2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
+    </svg>
+  </div>
+</section>
 <p class="bao" data-o="bao" role="status" aria-live="polite"></p>
 <dialog class="hop" data-o="hop" aria-labelledby="bv-hop-tieu" aria-describedby="bv-hop-loi">
   <h2 id="bv-hop-tieu"></h2>
