@@ -1,48 +1,17 @@
 # -*- coding: utf-8 -*-
 """B36: nhân viên tự vào bàn, không cần danh sách Gmail (specs/036-b36-tu-vao-ban).
 
-Họ tên do Bàn Việc gửi là dữ liệu không tin: cùng một luật ở máy chủ, Bàn Việc và Apps Script (bài Apps Script ở cong-cu/drive-chuan-bi/kiem-thu.js).
-Máy chủ không ghi gì lên Google: chỉ mở trang xác nhận của tài khoản mẹ trên trình duyệt của chính nó.
+Đổi luồng 03/12 03:10 (plan.md QĐ-10..15): máy báo Gmail bls.<tên> qua tên thiết bị Syncthing thì tự vào bàn <tên>, bị bó tới khi
+chứng minh sở hữu Gmail bằng mã trong thư mục Drive. Gmail và mã máy gửi là dữ liệu không tin. Máy chủ không ghi gì lên Google: chỉ
+mở trang ghi của tài khoản mẹ trên trình duyệt của chính nó (bài Apps Script ở cong-cu/drive-chuan-bi/kiem-thu.js).
 Chạy riêng: python van-phong/test_server.py test_b36_tu_vao_ban."""
 import csv
-import unicodedata
+import hashlib
+import urllib.parse
+from unittest import mock
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 from thienkhu import drive_nhac
-
-import lo_drive  # noqa: E402  (bản chép luật họ tên trên Bàn Việc)
-
-DUNG = [                                    # (nhập, kết quả đã chuẩn)
-    ('Nguyễn Thị Lan', 'Nguyễn Thị Lan'),
-    ('  Nguyễn   Thị  Lan  ', 'Nguyễn Thị Lan'),
-    (unicodedata.normalize('NFD', 'Võ Ngọc Cường'), 'Võ Ngọc Cường'),
-    ('Lê Bá', 'Lê Bá'),
-    ('ĐẶNG VĂN ĐỨC', 'ĐẶNG VĂN ĐỨC'),
-]
-SAI = ['', ' ', 'A', 'An', 'Lý',                         # quá ngắn, hay không ra Gmail chuẩn (phần tên dưới 3 chữ)
-       'x' * 61, 'Nguyễn Văn An Bình Minh Quang Huy Long Thành',   # quá dài, Gmail chuẩn quá 26 chữ
-       'Lan2', 'Lan/An', 'Lan\\An', 'Lan..An', '..', 'Lan.An', 'Lan-Anh', "O'Neil",
-       'Lan\u200bAn', 'Lan\u202eAn', 'Lan\nAn', 'Lan\tAn', 'Lan\u00a0An', 'Lan\x00An', 'Lan <b>An',
-       None, 5, ['Nguyễn Thị Lan'], b'Nguyen Thi Lan']
-
-
-class LuatHoTen(unittest.TestCase):
-    """data-model.md mục 1: luật họ tên tự nhập, giống nhau ở máy chủ và Bàn Việc."""
-
-    def test_dung_luat(self):
-        for vao, ra in DUNG:
-            self.assertEqual(drive_nhac.ho_ten_tu_nhap(vao), unicodedata.normalize('NFC', ra), repr(vao))
-            self.assertEqual(lo_drive.ho_ten_tu_nhap(vao), unicodedata.normalize('NFC', ra), repr(vao))
-            self.assertTrue(drive_nhac.gmail_chuan(ra))
-
-    def test_sai_luat(self):
-        for vao in SAI:
-            self.assertEqual(drive_nhac.ho_ten_tu_nhap(vao), '', repr(vao))
-            self.assertEqual(lo_drive.ho_ten_tu_nhap(vao), '', repr(vao))
-
-    def test_hai_ben_cung_gmail(self):
-        for vao, ra in DUNG:
-            self.assertEqual(drive_nhac.gmail_rut_gon(drive_nhac.gmail_chuan(ra)), lo_drive.gmail_rut_gon(lo_drive.gmail_chuan(ra)))
 
 
 class LuatTrangGhi(unittest.TestCase):
@@ -67,7 +36,6 @@ class LuatTrangGhi(unittest.TestCase):
             self.assertEqual(drive_nhac.trang_ghi_hop_le(u), '', repr(u))
 
 
-HT_LAN = 'Nguyễn Thị Lan'
 TG = 'https://script.google.com/macros/s/AKfycbx_1234567890-abcdefXYZ/exec'
 
 
@@ -81,30 +49,6 @@ def ghi_may_nay(hop, j, tuoi=0):
         t = time.time() - tuoi
         os.utime(p, (t, t))
     return p
-
-
-class HopThuHoTen(unittest.TestCase):
-    """contracts/may-nay-ho-ten.md: máy chủ đọc ho_ten của may-nay.json có giới hạn, kiểm lại luật, không đưa ra /api/state."""
-
-    def setUp(self):
-        self.hop = os.path.join(tempfile.mkdtemp(dir=TMP), '_hop-thu')
-
-    def test_doc_dung(self):
-        ghi_may_nay(self.hop, {'v': 1, 'may': 'PC-LAN', 'ho_ten': '  Nguyễn  Thị Lan '})
-        self.assertEqual(hop_thu.may_nay_ho_ten(self.hop, time.time()), HT_LAN)
-
-    def test_khong_nhan(self):
-        now = time.time()
-        for j, tuoi in (({'v': 1}, 0), ({'ho_ten': 'Lan/../An'}, 0), ({'ho_ten': 5}, 0), ({'ho_ten': HT_LAN}, 3600),
-                        ('[1, 2]', 0), ('{hỏng', 0), (json.dumps({'ho_ten': HT_LAN, 'dem': 'x' * 8000}), 0)):
-            ghi_may_nay(self.hop, j, tuoi)
-            self.assertEqual(hop_thu.may_nay_ho_ten(self.hop, now), '', repr(j)[:60])
-        self.assertEqual(hop_thu.may_nay_ho_ten(os.path.join(TMP, 'khong-co'), now), '')
-
-    def test_khong_ra_trang_thai_chung(self):
-        ghi_may_nay(self.hop, {'v': 1, 'may': 'PC-LAN', 'phien_ban': 70, 'ho_ten': HT_LAN})
-        j, mt = hop_thu._doc_may_nay(self.hop, time.time())
-        self.assertNotIn(HT_LAN, json.dumps(hop_thu._loc_may_nay(j, mt), ensure_ascii=False))
 
 
 class BangDong(unittest.TestCase):
@@ -158,10 +102,10 @@ class BangDong(unittest.TestCase):
 
 
 class DriveGia:
-    """Phòng Drive giả cho phần lắp ráp: chỉ hai thứ ban.py đọc."""
+    """Phòng Drive giả cho phần lắp ráp: chỉ những thứ ban.py đọc (bảng nhân sự của lần đọc gần nhất, cấu hình bảng, mã thư mục bàn trên bảng)."""
 
-    def __init__(self, dong, tg=TG):
-        self.dong, self.tg = dong, tg
+    def __init__(self, dong, tg=TG, ma=None):
+        self.dong, self.tg, self.ma = dong, tg, dict(ma or {})
 
     def bang_dong(self):
         return self.dong
@@ -169,112 +113,8 @@ class DriveGia:
     def cau_hinh_bang(self):
         return {'bang': 'x' * 20, 'ten': 'Bảng', 'thu_muc': 'y' * 20, 'trang_ghi': self.tg}
 
-
-class CanDeYDriveDk(unittest.TestCase):
-    """contracts/can-de-y-drive-dk.md: mục Cần để ý cho bàn đã duyệt máy, đã gửi họ tên, bảng chưa có dòng; lệnh drive_dk mở trang xác nhận."""
-
-    def setUp(self):
-        from unittest import mock
-        self.kho = tempfile.mkdtemp(dir=TMP)
-        self.duyet = ['Lan', 'Hoa']
-        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}})    # Gmail rút gọn, như bang_dong()
-        self.mo = []
-        for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'ban_da_duyet', lambda: list(self.duyet), create=True),
-                  mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive, create=True),
-                  mock.patch.object(mc.so_sach, 'mo_trang', lambda u: self.mo.append(u))):
-            p.start()
-            self.addCleanup(p.stop)
-        mc.ban.DK['luc'] = 0
-
-    def ho_ten(self, ban, h, tuoi=0):
-        ghi_may_nay(os.path.join(self.kho, 'Nhan-vien', ban, '_hop-thu'), {'v': 1, 'ho_ten': h}, tuoi)
-
-    def muc(self):
-        mc.ban.DK['luc'] = 0
-        return mc.ban.dk_can_de_y()
-
-    def test_hien_mot_muc_khong_co_ho_ten(self):
-        self.ho_ten('Lan', HT_LAN)
-        ds = self.muc()
-        self.assertEqual(len(ds), 1)
-        m = ds[0]
-        self.assertEqual(m['do'], {'do': 'drive_dk', 'ban': 'Lan'})
-        self.assertTrue(m['nut'])
-        self.assertIn('Lan', m['text'])
-        chu = json.dumps(ds, ensure_ascii=False).lower()
-        for x in ('nguyễn', 'thị', 'nguyenthilan', '@gmail'):
-            self.assertNotIn(x, chu)
-
-    def test_thieu_dieu_kien_thi_khong_hien(self):
-        self.ho_ten('Lan', HT_LAN)
-        self.drive.dong = None                                  # bảng chưa đọc được lần nào
-        self.assertEqual(self.muc(), [])
-        self.drive.dong = {'ban': {'cuong', 'lan'}, 'gmail': set()}     # bảng đã có dòng mang tên gọn "lan" (vd "Lân")
-        self.assertEqual(self.muc(), [])
-        self.drive.dong = {'ban': {'cuong'}, 'gmail': set()}
-        self.duyet = ['Hoa']                                    # Lan chưa duyệt máy (hay đã bỏ duyệt)
-        self.assertEqual(self.muc(), [])
-        self.duyet = ['Lan', mc.doi_may.DOI_NGUOI]
-        self.ho_ten(mc.doi_may.DOI_NGUOI, 'Trần Văn Bình')
-        self.assertEqual([m['do']['ban'] for m in self.muc()], ['Lan'])   # đội máy chủ không bao giờ
-        for sai, tuoi in (('Lan/../An', 0), ('Lan2', 0), (HT_LAN, 3600)):
-            self.ho_ten('Lan', sai, tuoi)
-            self.assertEqual([m for m in self.muc() if 'Lan' in m['ma']], [], repr(sai))
-
-    def test_trung_gmail_khong_co_nut(self):
-        self.ho_ten('Lan', HT_LAN)
-        self.ho_ten('Hoa', 'Nguyen Thi Lan')                    # cùng Gmail chuẩn với Lan
-        ds = {m['ma']: m for m in self.muc()}
-        self.assertEqual(len(ds), 2)
-        for m in ds.values():
-            self.assertNotIn('do', m)
-            self.assertNotIn('nut', m)
-        self.assertIn('Hoa', ds['drive-dk-Lan']['goi_y'])
-        self.assertIn('Lan', ds['drive-dk-Hoa']['goi_y'])
-        self.ho_ten('Hoa', 'Võ Ngọc Cường')                     # trùng Gmail chuẩn của một dòng có sẵn trên bảng
-        ds = {m['ma']: m for m in self.muc()}
-        self.assertIn('do', ds['drive-dk-Lan'])
-        self.assertNotIn('do', ds['drive-dk-Hoa'])
-        self.assertNotIn('Ngọc', json.dumps(ds, ensure_ascii=False))
-
-    def test_chua_co_trang_ghi(self):
-        self.ho_ten('Lan', HT_LAN)
-        self.drive.tg = ''
-        m = self.muc()[0]
-        self.assertNotIn('do', m)
-        self.assertIn('trang_ghi', m['goi_y'])
-
-    def test_lenh_mo_dung_trang(self):
-        import urllib.parse
-        self.ho_ten('Lan', '  Nguyễn Thị   Lan ')
-        r = mc.web.act({'do': 'drive_dk', 'ban': 'Lan', 'ho_ten': 'Kẻ Mạo Danh', 'url': 'https://evil.example/'})
-        self.assertIn('msg', r, r)
-        self.assertEqual(len(self.mo), 1)
-        u = urllib.parse.urlsplit(self.mo[0])
-        self.assertEqual(urllib.parse.urlunsplit(u._replace(query='')), TG)
-        self.assertEqual(urllib.parse.parse_qs(u.query), {'ban': ['Lan'], 'ho_ten': [HT_LAN]})    # họ tên đọc lại từ hộp thư, không từ trang
-        self.assertNotIn('Nguyễn', r['msg'])
-
-    def test_lenh_tu_choi(self):
-        self.ho_ten('Lan', HT_LAN)
-        for ban in ('../Lan', 'Lan\n', '', None, 5, ['Lan'], 'Cuong', 'Hoa'):
-            r = mc.web.act({'do': 'drive_dk', 'ban': ban})
-            self.assertIn('error', r, repr(ban))
-        self.drive.dong = {'ban': {'cuong', 'lan'}, 'gmail': set()}       # bảng vừa có dòng Lan sau khi trang hiện mục
-        self.assertIn('error', mc.web.act({'do': 'drive_dk', 'ban': 'Lan'}))
-        self.drive.dong = {'ban': {'cuong'}, 'gmail': set()}
-        self.drive.tg = ''
-        self.assertIn('error', mc.web.act({'do': 'drive_dk', 'ban': 'Lan'}))
-        self.assertEqual(self.mo, [])
-
-    def test_mo_hong(self):
-        from unittest import mock
-        self.ho_ten('Lan', HT_LAN)
-
-        def hong(u):
-            raise OSError('không có trình duyệt')
-        with mock.patch.object(mc.so_sach, 'mo_trang', hong):
-            self.assertIn('error', mc.web.act({'do': 'drive_dk', 'ban': 'Lan'}))
+    def ma_ban(self):
+        return dict(self.ma)
 
 
 class BanDaDuyet(unittest.TestCase):
@@ -386,64 +226,396 @@ class TranKeo(unittest.TestCase):
         self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), {'Lan'}), {'Cuong'})   # bàn kế toán không tự bật
 
 
-class BanViecHoTen(unittest.TestCase):
-    """T007: Bàn Việc hỏi họ tên khi chưa có, lưu vào tram.json, gửi qua may-nay.json chỉ khi đúng luật (FR-001, FR-003; research R7)."""
+# ---------------------------------------------------------------- đổi luồng 03/12 03:10: tự đăng ký theo Gmail bls.<tên>
+
+GMAIL_DUNG = [('bls.lan@gmail.com', 'lan'), ('bls.vongoccuong@gmail.com', 'vongoccuong'), ('bls.nv2024@gmail.com', 'nv2024'),
+              ('bls.' + 'a' * 26 + '@gmail.com', 'a' * 26), ('bls.abc@gmail.com', 'abc')]
+GMAIL_SAI = ['', None, 5, b'bls.lan@gmail.com', ['bls.lan@gmail.com'],
+             'BLS.lan@gmail.com', 'bls.Lan@gmail.com', 'bls.lan@Gmail.com',                  # chữ hoa: máy chủ không chuẩn hoá hộ
+             'bls.vo.ngoc@gmail.com', 'bls..lan@gmail.com', 'bls.lan.@gmail.com', '.bls.lan@gmail.com',   # dấu chấm thêm
+             'bls.lan@googlemail.com', 'bls.lan@gmail.com.vn', 'bls.lan', 'lan@gmail.com', 'xbls.lan@gmail.com', 'bls.@gmail.com',
+             'bls.ab@gmail.com', 'bls.' + 'a' * 27 + '@gmail.com',                            # phần tên ngoài 3-26
+             ' bls.lan@gmail.com', 'bls.lan@gmail.com ', 'bls.lan@gmail.com\n', 'bls.l an@gmail.com',
+             'bls.lân@gmail.com', 'bls.lan​@gmail.com', 'bls.１２３@gmail.com', 'bls.lan_1@gmail.com', 'bls.lan-1@gmail.com',
+             'bls.lan@gmail.com 0123456789abcdef0123456789abcdef', 'bls.lan@gmail.com/../x']
+MA_DUNG = '0123456789abcdef0123456789abcdef'
+
+
+class LuatTuDangKy(unittest.TestCase):
+    """plan.md QĐ-10: Gmail máy tự báo phải đúng mẫu chữ thường; tên bàn là phần sau bls.; hằng trần ở mien.py."""
+
+    def test_dung(self):
+        for g, u in GMAIL_DUNG:
+            self.assertEqual(drive_nhac.gmail_tu_dang_ky(g), u, g)
+            self.assertEqual(drive_nhac.gmail_chuan(u), g, g)          # spec 018: Gmail chuẩn của tên bàn đúng là Gmail đó
+            self.assertTrue(mien.TEN_BAN.fullmatch(u))
+
+    def test_sai(self):
+        for g in GMAIL_SAI:
+            self.assertEqual(drive_nhac.gmail_tu_dang_ky(g), '', repr(g))
+
+    def test_tran(self):
+        self.assertEqual((mien.TDK_GIO, mien.TDK_NGAY, mien.TDK_HAN, mien.TDK_SAI), (5, 20, 7 * 86400, 5))
+        now = 10 ** 6
+        self.assertFalse(mien.tdk_vuot_tran([now - 10] * 4, now))
+        self.assertTrue(mien.tdk_vuot_tran([now - 10] * 5, now))
+        self.assertFalse(mien.tdk_vuot_tran([now - 7200] * 19, now))
+        self.assertTrue(mien.tdk_vuot_tran([now - 7200] * 20, now))
+        self.assertFalse(mien.tdk_vuot_tran([now - 90000] * 99, now))
+        for x in (MA_DUNG, 'f' * 32):
+            self.assertTrue(mien.MA_XAC_MINH.fullmatch(x))
+        for x in (MA_DUNG.upper(), MA_DUNG[:-1], MA_DUNG + '0', 'g' * 32, MA_DUNG + '\n'):
+            self.assertFalse(mien.MA_XAC_MINH.fullmatch(x), repr(x))
+
+
+class HopThuXacMinh(unittest.TestCase):
+    """Trường xac_minh của may-nay.json: máy chủ đọc có giới hạn, kiểm mẫu, không đưa ra /api/state."""
 
     def setUp(self):
-        import khoi_dong
-        self.kd, self.d = khoi_dong, tempfile.mkdtemp()
-        self.c = {'thu_muc': os.path.join(self.d, 'Lan')}
-        os.makedirs(os.path.join(self.c['thu_muc'], '_hop-thu'))
-        cu = khoi_dong.CAU_HINH
-        khoi_dong.CAU_HINH = os.path.join(self.d, 'tram.json')
-        self.addCleanup(setattr, khoi_dong, 'CAU_HINH', cu)
-        self.addCleanup(shutil.rmtree, self.d, True)
+        self.hop = os.path.join(tempfile.mkdtemp(dir=TMP), '_hop-thu')
 
-    def ban_nay(self, j):
-        with open(os.path.join(self.c['thu_muc'], '_hop-thu', 'ban-nay.json'), 'w', encoding='utf-8') as f:
-            json.dump(j, f, ensure_ascii=False)
+    def test_doc(self):
+        ghi_may_nay(self.hop, {'v': 1, 'may': 'PC', 'xac_minh': MA_DUNG})
+        self.assertEqual(hop_thu.may_nay_xac_minh(self.hop, time.time()), MA_DUNG)
+        j, mt = hop_thu._doc_may_nay(self.hop, time.time())
+        self.assertNotIn(MA_DUNG, json.dumps(hop_thu._loc_may_nay(j, mt)))
 
-    def test_can_hoi_khi_chua_co_ho_ten(self):
-        self.assertTrue(self.kd.can_hoi_ho_ten(self.c))
-        for sai in ('Lan/An', 'x', 5, None):
-            self.assertTrue(self.kd.can_hoi_ho_ten(dict(self.c, ho_ten=sai)), repr(sai))
-        self.assertFalse(self.kd.can_hoi_ho_ten(dict(self.c, ho_ten='Nguyễn Thị Lan')))
+    def test_khong_nhan(self):
+        now = time.time()
+        for j, tuoi in (({'v': 1}, 0), ({'xac_minh': MA_DUNG.upper()}, 0), ({'xac_minh': MA_DUNG[:31]}, 0), ({'xac_minh': 5}, 0),
+                        ({'xac_minh': MA_DUNG}, 3600), ('[1]', 0), ('{hỏng', 0), (json.dumps({'xac_minh': MA_DUNG, 'dem': 'x' * 8000}), 0)):
+            ghi_may_nay(self.hop, j, tuoi)
+            self.assertEqual(hop_thu.may_nay_xac_minh(self.hop, now), '', repr(j)[:50])
+        self.assertEqual(hop_thu.may_nay_xac_minh(os.path.join(TMP, 'khong-co'), now), '')
 
-    def test_bang_da_gui_ho_ten_thi_khong_hoi(self):
-        self.ban_nay({'tai_khoan_google': {'ho_ten': 'Nguyễn Thị Lan', 'gmail': 'bls.nguyenthilan@gmail.com'}})
-        self.assertFalse(self.kd.can_hoi_ho_ten(self.c))
-        self.ban_nay({'tai_khoan_google': {'ho_ten': 'Lan\nAn'}})          # họ tên sai luật từ máy chủ: như chưa có
-        self.assertTrue(self.kd.can_hoi_ho_ten(self.c))
 
-    def test_luu_ho_ten_vao_tram_json(self):
-        self.assertEqual(self.kd.luu_ho_ten(self.c, '  Nguyễn   Thị Lan '), 'Nguyễn Thị Lan')
-        with open(self.kd.CAU_HINH, encoding='utf-8') as f:
-            self.assertEqual(json.load(f), dict(self.c, ho_ten='Nguyễn Thị Lan'))
-        self.assertEqual(self.c['ho_ten'], 'Nguyễn Thị Lan')               # luồng chính thấy ngay ở lượt kể kế
+class StGia:
+    """Syncthing giả của máy chủ: máy xin nối, thiết bị, thư mục, mẫu bỏ qua. Cùng chữ ký mc.dong_bo.st_goi(path, body, method)."""
 
-    def test_ho_ten_sai_khong_luu(self):
-        for sai in SAI:
-            self.assertEqual(self.kd.luu_ho_ten(self.c, sai), '', repr(sai))
-        self.assertFalse(os.path.exists(self.kd.CAU_HINH))
-        self.assertNotIn('ho_ten', self.c)
+    def __init__(self, kho):
+        self.cho, self.tb = {}, {'MAYCHU': {'deviceID': 'MAYCHU', 'name': 'may chu'}}
+        self.tm = [{'id': 'chung', 'label': 'Chung', 'path': os.path.join(kho, 'Chung'), 'devices': [{'deviceID': 'MAYCHU'}]}]
+        self.bo_qua, self.goi = {}, []
 
-    def test_xem_truoc_neu_gmail(self):
-        self.assertIn('bls.nguyenthilan@gmail.com', self.kd.xem_truoc_ho_ten('Nguyễn Thị Lan'))
-        for sai in ('Lan2', 'Lan/An', ''):
-            self.assertNotIn('@', self.kd.xem_truoc_ho_ten(sai), sai)
+    def __call__(self, path, body=None, method=None):
+        import copy
+        self.goi.append((method or ('POST' if body is not None else 'GET'), path))
+        if path == '/rest/cluster/pending/devices':
+            return {i: {'name': n, 'address': '10.0.0.9:22000'} for i, n in self.cho.items()}
+        if path.startswith('/rest/cluster/pending/devices?') and method == 'DELETE':
+            self.cho.pop(urllib.parse.parse_qs(path.split('?', 1)[1])['device'][0], None)
+            return {}
+        if path == '/rest/system/status':
+            return {'myID': 'MAYCHU'}
+        if path == '/rest/config/defaults/device':
+            return {'deviceID': '', 'name': '', 'addresses': ['dynamic'], 'autoAcceptFolders': False}
+        if path == '/rest/config/defaults/folder':
+            return {'id': '', 'label': '', 'path': '', 'type': 'sendreceive', 'devices': []}
+        if path == '/rest/config/devices' and body is not None:
+            self.tb[body['deviceID']] = copy.deepcopy(body)
+            self.cho.pop(body['deviceID'], None)
+            return {}
+        if path.startswith('/rest/config/devices/') and method == 'DELETE':
+            self.tb.pop(urllib.parse.unquote(path.rsplit('/', 1)[1]), None)
+            return {}
+        if path == '/rest/config/folders' and body is None:
+            return copy.deepcopy(self.tm)
+        if path == '/rest/config/folders':
+            self.tm.append(copy.deepcopy(body))
+            return {}
+        if path.startswith('/rest/config/folders/') and method == 'PUT':
+            fid = urllib.parse.unquote(path.rsplit('/', 1)[1])
+            self.tm = [copy.deepcopy(body) if f['id'] == fid else f for f in self.tm]
+            return {}
+        if path.startswith('/rest/db/ignores?'):
+            self.bo_qua[urllib.parse.parse_qs(path.split('?', 1)[1])['folder'][0]] = list(body['ignore'])
+            return {}
+        raise AssertionError('Syncthing giả không biết lời gọi %s %s' % (method, path))
 
-    def test_may_nay_co_ho_ten_chi_khi_hop_le(self):
-        d = {'may': 'PC'}
-        self.assertEqual(self.kd.them_ho_ten(d, dict(self.c, ho_ten=' Nguyễn  Thị Lan')), {'may': 'PC', 'ho_ten': 'Nguyễn Thị Lan'})
-        for sai in ('Lan/An', 'Lan\nAn', 5, None):
-            self.assertEqual(self.kd.them_ho_ten({'may': 'PC'}, dict(self.c, ho_ten=sai)), {'may': 'PC'}, repr(sai))
-        self.assertEqual(self.kd.them_ho_ten({'may': 'PC'}, self.c), {'may': 'PC'})
+    def may(self, fid):
+        return [d['deviceID'] for f in self.tm if f['id'] == fid for d in f['devices']]
 
-    def test_gan_vao_ca_lam_viec(self):
+
+class TuDangKy(unittest.TestCase):
+    """plan.md QĐ-10..15: máy báo Gmail bls.<tên> thì máy chủ tự nối, bó tới khi khớp mã; khoá, trần, quá hạn, quá cỡ."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'Cuong'))
+        os.makedirs(os.path.join(self.kho, 'Chung'))
+        self.st = StGia(self.kho)
+        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}}, ma={'Cuong': 'MaCuong000000001', 'lan': 'MaLan00000000001'})
+        self.mo, self.su = [], []
+        for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'TDK_FILE', os.path.join(self.kho, 'tu-dang-ky.json')),
+                  mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive), mock.patch.object(mc.dong_bo, 'st_goi', self.st),
+                  mock.patch.object(mc.so_sach, 'mo_trang', lambda u: self.mo.append(u)),
+                  mock.patch.object(mc.ban, 'emit', lambda loai, chu, **k: self.su.append(chu))):
+            p.start()
+            self.addCleanup(p.stop)
+        mc.ban.TDK.update(so=None, vuot=0.0, bao={})
+        self.addCleanup(mc.ban.TDK.update, so=None, vuot=0.0, bao={})
+        self.now = 10 ** 9
+
+    def chay(self, them=0):
+        mc.ban.may_quet()
+        mc.ban.tu_dang_ky(self.now + them)
+
+    def so(self):
+        with open(mc.ban.TDK_FILE, encoding='utf-8') as f:
+            return json.load(f)
+
+    def ma(self):
+        """Mã trong địa chỉ trang ghi vừa mở (chỉ trình duyệt máy chủ thấy)."""
+        return urllib.parse.parse_qs(urllib.parse.urlsplit(self.mo[-1]).query)['ma'][0]
+
+    def nhan(self, ma, ban='lan'):
+        ghi_may_nay(os.path.join(self.kho, 'Nhan-vien', ban, '_hop-thu'), {'v': 1, 'xac_minh': ma})
+
+    def dang_ky_lan(self):
+        self.st.cho['LANPC'] = 'bls.lan@gmail.com'
+        self.chay()
+        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
+
+    def test_ban_moi_noi_bo(self):
+        self.dang_ky_lan()
+        nha = os.path.join(self.kho, 'Nhan-vien', 'lan')
+        self.assertIn('LANPC', self.st.tb)
+        self.assertEqual(self.st.may('nv-lan'), ['MAYCHU', 'LANPC'])
+        self.assertEqual(self.st.may('chung'), ['MAYCHU'])                 # chưa xác minh: không chia sẻ thư mục Chung
+        with open(os.path.join(nha, '.stignore'), encoding='utf-8') as f:
+            bo = [x for x in f.read().splitlines() if x and not x.startswith('//')]
+        self.assertEqual(bo[-1], '*')
+        self.assertEqual(sorted(bo[:-1]), ['!/_hop-thu/ban-nay.json', '!/_hop-thu/may-nay.json', '!/_hop-thu/tai-khoan'])
+        r = self.so()['ban']['lan']
+        self.assertEqual((r['gmail'], r['may'], r['luc'], r['sai']), ('bls.lan@gmail.com', 'LANPC', self.now, 0))
+        self.assertEqual(len(self.mo), 1)                                   # mở trang ghi đúng một lần
+        u = urllib.parse.urlsplit(self.mo[0])
+        self.assertEqual(urllib.parse.urlunsplit(u._replace(query='')), TG)
+        q = urllib.parse.parse_qs(u.query)
+        self.assertEqual((q['ban'], q['gmail']), (['lan'], ['bls.lan@gmail.com']))
+        ma = q['ma'][0]
+        self.assertTrue(mien.MA_XAC_MINH.fullmatch(ma))
+        self.assertEqual(r['bam'], hashlib.sha256(ma.encode()).hexdigest())
+        with open(mc.ban.TDK_FILE, encoding='utf-8') as f:
+            self.assertNotIn(ma, f.read())                                  # sổ chỉ giữ mã băm
+        chu = json.dumps([self.su, mc.ban.tdk_can_de_y()], ensure_ascii=False)
+        self.assertIn('bls.lan@gmail.com', chu)                            # nhật ký và trang có Gmail, máy, bàn
+        self.assertNotIn(ma, chu)
+        self.assertNotIn(r['bam'], chu)
+        tk = tai_khoan.moi_nhat(self.kho, 'lan')
+        self.assertEqual((tk['quyen'], tk['tu_dat'], tk['tam']), ([], True, True))     # tài khoản văn phòng, người dùng tự đặt mật khẩu
+        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
+        self.chay(60)
+        self.assertEqual(len(self.mo), 1)
+
+    def test_gmail_sai_khong_lam_gi(self):
+        for i, g in enumerate(x for x in GMAIL_SAI if isinstance(x, str)):
+            self.st.cho['PC%02d' % i] = g
+        self.chay()
+        self.assertEqual(sorted(self.st.tb), ['MAYCHU'])
+        self.assertEqual((self.mo, sorted(os.listdir(os.path.join(self.kho, 'Nhan-vien')))), ([], ['Cuong']))
+        self.assertFalse(os.path.exists(mc.ban.TDK_FILE))
+
+    def test_trung_chi_bao(self):
+        for g, sua in (('bls.cuong@gmail.com', None),                                   # thư mục Nhan-vien\\Cuong đã có (không phân biệt hoa thường)
+                       ('bls.hoa@gmail.com', {'ban': {'cuong', 'hoa'}, 'gmail': set()}),  # bảng đã có bàn hoa
+                       ('bls.mai@gmail.com', {'ban': {'cuong'}, 'gmail': {'blsmai@gmail.com'}}),   # bảng đã có Gmail đó
+                       ('bls.tuan@gmail.com', 'chua')):                                   # bảng chưa đọc được lần nào
+            self.drive.dong = None if sua == 'chua' else (sua or {'ban': {'cuong'}, 'gmail': set()})
+            self.st.cho = {'X1': g}
+            self.chay()
+            self.assertEqual(sorted(self.st.tb), ['MAYCHU'], g)
+            self.assertEqual(self.mo, [], g)
+            self.assertTrue(any(g in m['text'] for m in mc.ban.tdk_can_de_y()), g)
+
+    def test_mot_gmail_mot_ban_va_may_khong_doi_ban(self):
+        self.dang_ky_lan()
+        self.st.cho['KHAC'] = 'bls.lan@gmail.com'          # máy khác khai Gmail của bàn đã có
+        self.chay(60)
+        self.assertNotIn('KHAC', self.st.tb)
+        self.assertEqual(self.st.may('nv-lan'), ['MAYCHU', 'LANPC'])
+        self.assertTrue(any('đã có bàn' in m['text'] and 'bls.lan@gmail.com' in m['text'] for m in mc.ban.tdk_can_de_y()))
+        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})        # máy LANPC bị gỡ, rồi khai Gmail khác để sang bàn khác
+        self.st.cho = {'LANPC': 'bls.mai@gmail.com'}
+        self.chay(120)
+        self.assertNotIn('LANPC', self.st.tb)
+        self.assertNotIn('mai', self.so()['ban'])
+        self.assertFalse(os.path.exists(os.path.join(self.kho, 'Nhan-vien', 'mai')))
+
+    def test_xac_minh_dung(self):
+        self.dang_ky_lan()
+        self.nhan(self.ma())
+        self.chay(60)
+        self.assertEqual(self.so()['ban']['lan']['tt'], 'xong')
+        self.assertEqual(self.st.may('chung'), ['MAYCHU', 'LANPC'])
+        self.assertEqual(self.st.bo_qua['nv-lan'], [])                     # bỏ mẫu bỏ qua: bàn thành bàn thường
+        self.assertEqual(mc.ban.tdk_chan(), set())
+
+    def test_sai_nam_lan_thi_khoa(self):
+        self.dang_ky_lan()
+        for i in range(4):
+            self.nhan('%032x' % i)
+            self.chay(60 + i)
+            self.chay(60 + i)                                               # cùng một mã sai đọc lại không tính thêm
+        self.assertEqual(self.so()['ban']['lan']['sai'], 4)
+        self.assertIn('LANPC', self.st.tb)
+        self.nhan('%032x' % 9)
+        self.chay(90)
+        r = self.so()['ban']['lan']
+        self.assertEqual((r['tt'], r['ly_do']), ('khoa', 'sai'))
+        self.assertNotIn('LANPC', self.st.tb)
+        self.assertEqual((self.st.may('nv-lan'), self.st.may('chung')), (['MAYCHU'], ['MAYCHU']))
+        self.st.cho = {'LANPC': 'bls.lan@gmail.com'}                        # máy báo lại: đang khoá thì không tự nối
+        self.chay(200)
+        self.assertNotIn('LANPC', self.st.tb)
+        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
+
+    def test_qua_han_go_noi(self):
+        self.dang_ky_lan()
+        self.chay(mien.TDK_HAN - 60)
+        self.assertIn('LANPC', self.st.tb)
+        self.chay(mien.TDK_HAN + 1)
+        self.assertEqual(self.so()['ban']['lan']['ly_do'], 'het-han')
+        self.assertNotIn('LANPC', self.st.tb)
+        self.assertTrue(any('quá' in x or 'hạn' in x for x in self.su))
+
+    def test_qua_co_go_noi(self):
+        self.dang_ky_lan()
+        d = os.path.join(self.kho, 'Nhan-vien', 'lan', 'rac')
+        os.makedirs(d)
+        for i in range(mien.TDK_TEP + 1):
+            open(os.path.join(d, '%d.txt' % i), 'w').close()
+        self.chay(60)
+        self.assertEqual(self.so()['ban']['lan']['ly_do'], 'qua-co')
+        self.assertNotIn('LANPC', self.st.tb)
+        self.assertTrue(os.path.isdir(d))                                   # không xoá gì trong thư mục bàn
+
+    def test_qua_co_dung_luong(self):
+        self.dang_ky_lan()
+        with open(os.path.join(self.kho, 'Nhan-vien', 'lan', '_hop-thu', 'may-nay.json'), 'wb') as f:
+            f.write(b' ' * (mien.TDK_CO + 1))
+        self.chay(60)
+        self.assertEqual(self.so()['ban']['lan']['ly_do'], 'qua-co')
+
+    def test_tran_toan_cuc(self):
+        for i in range(mien.TDK_GIO + 2):
+            self.st.cho['PC%d' % i] = 'bls.nv%03d@gmail.com' % i
+        self.chay()
+        self.assertEqual(len(self.so()['ban']), mien.TDK_GIO)
+        self.assertEqual(len(self.st.cho), 2)                               # máy còn lại vẫn chờ, không tự nối
+        cao = [m for m in mc.ban.tdk_can_de_y() if m['muc'] == 'cao']
+        self.assertEqual(len(cao), 1)
+        self.chay(3601)                                                     # giờ sau: nối tiếp
+        self.assertEqual(len(self.so()['ban']), mien.TDK_GIO + 2)
+        so = self.so()
+        so['lich'] = [self.now + 3601] * mien.TDK_NGAY
+        with open(mc.ban.TDK_FILE, 'w', encoding='utf-8') as f:
+            json.dump(so, f)
+        mc.ban.TDK['so'] = None
+        self.st.cho = {'PCX': 'bls.nvx001@gmail.com'}
+        self.chay(4 * 3600)                                                 # đủ hai mươi trong một ngày
+        self.assertNotIn('nvx001', self.so()['ban'])
+
+    def test_khoa_mo_tren_trang(self):
+        self.dang_ky_lan()
+        self.nhan(self.ma())
+        self.chay(60)
+        self.assertIn('msg', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))
+        self.assertNotIn('LANPC', self.st.tb)
+        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
+        self.assertIn('msg', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}))   # đã xác minh: nối lại đúng máy cũ
+        self.assertEqual((self.st.may('nv-lan'), self.st.may('chung')), (['MAYCHU', 'LANPC'], ['MAYCHU', 'LANPC']))
+        self.assertEqual(mc.ban.tdk_chan(), set())
+        for sai in ('../lan', 'Lan\n', '', None, 5, 'cuong', 'mai'):
+            self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': sai}), repr(sai))
+
+    def test_mo_khoa_ban_chua_xac_minh_dang_ky_lai(self):
+        self.dang_ky_lan()
+        ma_cu = self.ma()
+        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
+        self.st.cho = {'LANPC': 'bls.lan@gmail.com'}
+        self.chay(60)
+        self.assertNotIn('LANPC', self.st.tb)
+        mc.web.act({'do': 'tdk_mo', 'ban': 'lan'})
+        self.chay(120)                                                      # đăng ký lại vào thư mục cũ, mã mới
+        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
+        self.assertEqual(self.st.may('nv-lan'), ['MAYCHU', 'LANPC'])
+        self.assertEqual(self.st.bo_qua['nv-lan'][-1], '*')
+        self.assertNotEqual(self.ma(), ma_cu)
+        self.nhan(ma_cu)                                                    # mã cũ hết dùng
+        self.chay(180)
+        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
+
+    def test_chua_co_trang_ghi(self):
+        self.drive.tg = ''
+        self.dang_ky_lan()
+        self.assertEqual(self.mo, [])
+        self.assertTrue(any('trang_ghi' in m.get('goi_y', '') for m in mc.ban.tdk_can_de_y()))
+        self.drive.tg = TG
+        self.chay(60)
+        self.assertEqual(len(self.mo), 1)
+
+    def test_thu_muc_drive_va_giao_dien(self):
+        self.dang_ky_lan()
+        self.assertEqual(mc.ban.tdk_thu_muc(), {'lan': {'ma': 'MaLan00000000001', 'ten': 'lan'}})   # mã thư mục bàn lấy từ bảng
+        self.assertEqual(mc.ban.tdk_giao_dien(), {'lan'})
+        self.nhan(self.ma())
+        self.chay(60)
+        self.assertEqual(mc.ban.tdk_thu_muc(), {})                         # đã xác minh: theo sổ phòng Drive như mọi bàn
+
+    def test_chua_xac_minh_bi_chan(self):
         import inspect
-        nguon = inspect.getsource(self.kd.chay_ca)
-        self.assertIn('them_ho_ten(', nguon)                           # lượt kể mỗi phút gửi họ tên
-        self.assertIn('can_hoi_ho_ten(c)', nguon)                     # hỏi sau khi cửa sổ chờ đã đóng, ở luồng riêng
+        self.dang_ky_lan()
+        for ham in (mc.tai_lieu.tl_tick, mc.lay_lai.ll_tick, mc.chia_se.cs_tick, mc.chia_se.cs_tick_lay, mc.so_sach.ban_ke_toan):
+            self.assertIn('tdk_chan()', inspect.getsource(ham), ham.__name__)
+        tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'x' * 12, ['ke-toan'], self.now + 1))    # máy lạ tự ghi tài khoản kế toán
+        with mock.patch.object(mc.so_sach, 'KHO', self.kho), mock.patch.dict(mc.so_sach.snap, {'staff_base': [{'name': 'lan'}, {'name': 'Cuong'}]}):
+            self.assertEqual(mc.so_sach.ban_ke_toan(), [])
+
+
+class TranKeoTuDangKy(unittest.TestCase):
+    """Bàn chưa xác minh hay bị khoá không bao giờ vào phạm vi kéo, kể cả khi trần không giới hạn (kéo về là đưa tệp mã cho máy lạ)."""
+    TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
+    COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
+    MA = {'Cuong': 'MaCuong000000001', 'lan': 'MaLan00000000001'}
+
+    def phong(self, chi_ban, duyet, chan):
+        kho = tempfile.mkdtemp(dir=TMP)
+        bang = [self.COT] + [[b, '', self.MA[b], 'ĐỦ: %s.' % b, '', '', b] for b in ('Cuong', 'lan')]
+
+        def ra(lenh, het_gio):
+            if lenh[1] == 'cat':
+                s = io.StringIO()
+                csv.writer(s).writerows(bang)
+                return 0, s.getvalue().encode('utf-8')
+            if lenh[1] == 'lsjson' and '--files-only' in lenh:
+                return 0, json.dumps([{'Name': self.TEN + '.csv', 'IsDir': False, 'ID': self.MA_BANG}], ensure_ascii=False).encode('utf-8')
+            if lenh[1] == 'lsjson' and '--dirs-only' in lenh:
+                return 0, json.dumps([{'Name': b, 'IsDir': True, 'ID': m} for b, m in self.MA.items()]).encode('utf-8')
+            return 3, b''
+        cf = {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
+        ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', chay_ra=ra, bang_nhan_su=lambda: cf, chi_ban=lambda: chi_ban,
+                                      da_duyet=lambda: duyet, chan=lambda: chan)
+        ph._dong_bo_bang('rclone', cf, 1000)
+        return ph
+
+    def test_khong_gioi_han_van_bo_ban_chan(self):
+        ph = self.phong([], [], {'lan'})
+        self.assertEqual(ph._bang_tt['ban'], ['Cuong'])
+        self.assertEqual(ph.ma_ban(), self.MA)                              # mã trên bảng vẫn biết, để gửi riêng cho bàn đó tìm thư mục
+        self.assertEqual(self.phong([], [], set())._bang_tt['ban'], ['Cuong', 'lan'])
+
+    def test_da_duyet_ma_chan_thi_khong_vao(self):
+        self.assertEqual(self.phong(['Cuong'], ['lan'], {'lan'})._bang_tt['ban'], ['Cuong'])
+        self.assertEqual(self.phong(['Cuong'], ['lan'], set())._bang_tt['ban'], ['Cuong', 'lan'])
+
+    def test_chan_loi_thi_khong_keo_ban_nao_ngoai_tran_cau_hinh(self):
+        def hong():
+            raise OSError('x')
+        ph = self.phong([], [], set())
+        ph.chan = hong
+        ph._dong_bo_bang('rclone', {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}, 2000)
+        self.assertEqual(ph._bang_tt['ban'], [])                            # không biết bàn nào bị chặn: không kéo bàn nào theo bảng
 
 
 if __name__ == '__main__':
