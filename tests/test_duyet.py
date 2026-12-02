@@ -1,0 +1,145 @@
+# -*- coding: utf-8 -*-
+"""B35: người duyệt (khoá nguoi_duyet) xét tài liệu 2_ChoDuyet trong Bàn Việc; quyết định ghi vào sổ phiên bản trên Host, không ghi Drive.
+Phiếu là dữ liệu: người duyệt là bàn của thư mục phiếu, mã băm phải đúng bản mới nhất, tệp phải còn ở 2_ChoDuyet, không tự duyệt."""
+from khung import *  # noqa: F401,F403
+from thienkhu import duyet as dv_quy, phien_ban  # noqa: E402
+
+LAM = '01_LamViec_NhanSu'
+
+
+class DuyetHost(unittest.TestCase):
+    def setUp(self):
+        self.now = 1_800_000_000
+        self.cu = (mc.duyet._conf, mc.ban.ngan_xem, mc.dong_bo.st_day)
+        self.conf = {}
+        mc.duyet._conf = lambda k: self.conf.get(k)
+        mc.dong_bo.st_day = lambda *a, **k: None
+        self.id_b, self.id_a = 'B35binhAAAA%d' % id(self), 'B35anAAAAAA%d' % id(self)
+        self.dr_b = '%s/Binh/2_ChoDuyet/HD_KhachA_2026-11-20.txt' % LAM
+        self.p_b = self.tep(self.dr_b, 'dòng một\ndòng hai\n')
+        self.dr_a = '%s/An/2_ChoDuyet/BG_KhachB_2026-11-21.txt' % LAM
+        self.tep(self.dr_a, 'của An\n')
+        phien_ban.ghi(KHO, {self.id_b: (self.rel(self.dr_b), self.dr_b), self.id_a: (self.rel(self.dr_a), self.dr_a)}, self.now)
+        with open(self.p_b, 'w', encoding='utf-8') as f:
+            f.write('dòng một\ndòng hai đã sửa\n')
+        os.utime(self.p_b, (self.now + 5, self.now + 5))
+        phien_ban.ghi(KHO, {self.id_b: (self.rel(self.dr_b), self.dr_b)}, self.now + 10)
+        self.ngan = {'Binh': {'tep': [{'ma': self.id_b, 'ten': 'HD_KhachA_2026-11-20.txt', 'ngan': 'cho', 'tu': self.now}], 'nhac': []},
+                     'An': {'tep': [{'ma': self.id_a, 'ten': 'BG_KhachB_2026-11-21.txt', 'ngan': 'cho', 'tu': self.now}], 'nhac': []}}
+        mc.ban.ngan_xem = lambda now: (self.ngan, [])
+        for b in ('An', 'Binh'):
+            shutil.rmtree(os.path.join(KHO, 'Nhan-vien', b, '_hop-thu'), ignore_errors=True)
+            os.makedirs(os.path.join(KHO, 'Nhan-vien', b, '_hop-thu'))
+        mc.duyet.DV_GHI.clear()
+
+    def tearDown(self):
+        mc.duyet._conf, mc.ban.ngan_xem, mc.dong_bo.st_day = self.cu
+
+    def rel(self, dr):
+        return os.path.join(tai_lieu.LUU_TRU, '_Drive', *dr.split('/'))
+
+    def tep(self, dr, chu):
+        p = os.path.join(KHO, self.rel(dr))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(chu)
+        os.utime(p, (self.now - 100, self.now - 100))
+        return p
+
+    def hop(self, b, *p):
+        return os.path.join(KHO, 'Nhan-vien', b, '_hop-thu', *p)
+
+    def sha(self, ma):
+        return phien_ban.doc(KHO)['tep'][ma]['ban'][-1]['sha']
+
+    def phieu(self, b, ma, tep, sha, q='duyet', ly=''):
+        os.makedirs(self.hop(b, 'duyet-gui'), exist_ok=True)
+        with open(self.hop(b, 'duyet-gui', ma + '.json'), 'w', encoding='utf-8') as f:
+            json.dump({'ma': ma, 'tep': tep, 'sha': sha, 'q': q, 'ly': ly}, f)
+
+    def tra(self, b, ma):
+        with open(self.hop(b, 'duyet-tra', ma + '.json'), encoding='utf-8') as f:
+            return json.load(f)
+
+    def test_quyen_mac_dinh_an_toan(self):
+        for v in (None, 'An', {'An': True}, 5, [], [1, '', '   ']):
+            self.assertEqual(dv_quy.quyen(v), set(), v)
+        self.assertEqual(dv_quy.quyen([' An ', 'Binh']), {'An', 'Binh'})
+
+    def test_khong_cau_hinh_thi_khong_ai_co_danh_sach_va_phieu_bi_bo(self):
+        mc.duyet.dv_ghi_rieng('An', self.now)
+        self.assertFalse(os.path.exists(self.hop('An', 'duyet.json')))
+        self.phieu('An', 'phieu-01', self.id_b, self.sha(self.id_b))
+        mc.duyet.dv_tick(self.now)
+        self.assertFalse(os.path.exists(self.hop('An', 'duyet-tra')))
+        self.assertIsNone(phien_ban.ket_qua(phien_ban.doc(KHO)['tep'][self.id_b]))
+
+    def test_chi_ban_co_quyen_thay_danh_sach_khong_co_tep_cua_minh(self):
+        self.conf['nguoi_duyet'] = ['An']
+        for b in ('An', 'Binh'):
+            mc.duyet.dv_ghi_rieng(b, self.now)
+        self.assertFalse(os.path.exists(self.hop('Binh', 'duyet.json')))
+        with open(self.hop('An', 'duyet.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        self.assertTrue(j['quyen'])
+        self.assertEqual([d['tep'] for d in j['ds']], [self.id_b])
+        d = j['ds'][0]
+        self.assertEqual((d['ban'], d['n'], d['sha']), ('Binh', 2, self.sha(self.id_b)))
+        self.assertIn('dòng hai đã sửa', d['xem'])
+        self.assertIn('-dòng hai', d['khac'])
+        self.assertIn('+dòng hai đã sửa', d['khac'])
+        self.assertIn('so_lay', j)
+        self.conf['nguoi_duyet'] = []                     # mất quyền: tệp cũ bị ghi đè bằng bản rỗng
+        mc.duyet.dv_ghi_rieng('An', self.now + 1)
+        with open(self.hop('An', 'duyet.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f), {'v': 1, 'quyen': False})
+
+    def test_phieu_dung_ghi_so_va_nhan_vien_thay_ket_qua(self):
+        self.conf['nguoi_duyet'] = ['An']
+        self.phieu('An', 'phieu-ok', self.id_b, self.sha(self.id_b), 'tra', '  Sai   số tiền  ')
+        mc.duyet.dv_tick(self.now + 20)
+        self.assertEqual(self.tra('An', 'phieu-ok')['tt'], 'nhan')
+        t = phien_ban.doc(KHO)['tep'][self.id_b]
+        k = phien_ban.ket_qua(t)
+        self.assertEqual((k['q'], k['ai'], k['n'], k['ly'], k['sha'], k['luc']), ('tra', 'An', 2, 'Sai số tiền', self.sha(self.id_b), self.now + 20))
+        self.assertIsNone(phien_ban.hieu_luc(t))
+        self.phieu('An', 'phieu-ok2', self.id_b, self.sha(self.id_b))
+        mc.duyet.dv_tick(self.now + 30)
+        t = phien_ban.doc(KHO)['tep'][self.id_b]
+        self.assertEqual(phien_ban.hieu_luc(t)['n'], 2)
+        tep = mc.duyet.dv_kq({'tep': self.ngan['Binh']['tep']}, phien_ban.doc(KHO))['tep']
+        self.assertEqual((tep[0]['kq']['q'], tep[0]['kq']['ai']), ('duyet', 'An'))
+        self.assertNotIn('kq', self.ngan['Binh']['tep'][0])          # không đổi danh sách gốc của máy chủ
+        self.assertEqual(len(t['ban']), 2)                            # bản cũ còn nguyên
+        self.assertTrue(phien_ban.ban_dung(KHO, t['ban'][0]))
+
+    def test_phieu_sai_bi_tu_choi(self):
+        self.conf['nguoi_duyet'] = ['An']
+        sai = phien_ban.doc(KHO)['tep'][self.id_b]['ban'][0]['sha']          # bản cũ: tệp đã sửa sau lúc xem
+        self.phieu('An', 'phieu-cu', self.id_b, sai)
+        self.phieu('An', 'phieu-tu', self.id_a, self.sha(self.id_a))         # tự duyệt
+        self.phieu('Binh', 'phieu-kq', self.id_a, self.sha(self.id_a))       # bàn không có quyền: không đọc
+        mc.duyet.dv_tick(self.now)
+        self.assertEqual(self.tra('An', 'phieu-cu')['tt'], 'khong')
+        self.assertIn('bản mới', self.tra('An', 'phieu-cu')['loi'])
+        self.assertIn('chính bàn mình', self.tra('An', 'phieu-tu')['loi'])
+        self.assertFalse(os.path.exists(self.hop('Binh', 'duyet-tra')))
+        self.ngan['Binh']['tep'][0]['ngan'] = 'lam'                           # đã kéo về 1_DangLam
+        self.phieu('An', 'phieu-lam', self.id_b, self.sha(self.id_b))
+        mc.duyet.dv_tick(self.now)
+        self.assertIn('2_ChoDuyet', self.tra('An', 'phieu-lam')['loi'])
+        so = phien_ban.doc(KHO)
+        self.assertIsNone(phien_ban.ket_qua(so['tep'][self.id_b]))
+        self.assertIsNone(phien_ban.ket_qua(so['tep'][self.id_a]))
+
+    def test_phieu_hong_va_phieu_trung(self):
+        self.assertIsInstance(dv_quy.doc_phieu({'ma': 'abc-123', 'tep': self.id_b, 'sha': 'a' * 64, 'q': 'tra', 'ly': 'x'}), str)
+        self.assertIsInstance(dv_quy.doc_phieu({'ma': 'ABC', 'tep': self.id_b, 'sha': 'a' * 64, 'q': 'duyet'}), str)
+        self.assertIsInstance(dv_quy.doc_phieu([]), str)
+        self.conf['nguoi_duyet'] = ['An']
+        self.phieu('An', 'phieu-x1', self.id_b, self.sha(self.id_b))
+        mc.duyet.dv_tick(self.now)
+        os.remove(self.hop('An', 'duyet-tra', 'phieu-x1.json'))               # trả lời mất: phiếu đọc lại nhưng không ghi hai lần
+        mc.duyet.dv_tick(self.now + 1)
+        self.assertIn('đã xét', self.tra('An', 'phieu-x1')['loi'])
+        self.assertEqual(len(phien_ban.doc(KHO)['tep'][self.id_b]['ban'][-1]['duyet']), 1)
