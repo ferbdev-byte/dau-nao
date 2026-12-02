@@ -21,6 +21,7 @@ Rút lại đi theo mã giao dịch: máy chủ chỉ thu hồi bản của đú
 file của người dùng về RUT. Hợp đồng với máy chủ: docs/GIAO-THUC.md, mục 16.
 """
 import datetime
+import errno
 import filecmp
 import hashlib
 import json
@@ -446,7 +447,13 @@ class HopGui:
                         if os.path.exists(dst):
                             dst = '%s (%d)%s' % (os.path.splitext(dst)[0], int(now), os.path.splitext(dst)[1])
                         if os.path.isfile(src):
-                            os.rename(src, dst)    # cùng gốc Gửi lên: đổi tên một bước (shutil.move hỏng giữa chừng để lại đích dở)
+                            try:
+                                os.rename(src, dst)          # cùng ổ: đổi tên một bước
+                            except OSError as e:
+                                if e.errno != errno.EXDEV:
+                                    raise
+                                gat.chep(src, dst, giu_gio=True)   # Gui-len (thư mục làm việc) khác ổ với %USERPROFILE%: chép đủ rồi mới bỏ bản cũ
+                                os.remove(src)
                         x.update(tt='xong', luc=int(now), loi='')
                         self.so['cam'][r] = int(now + GIU_CHO)
                     except OSError:
