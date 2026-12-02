@@ -21,8 +21,25 @@ from unittest import mock
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import kiem, chu, hien, cho
-from test_b24_man_hang_ngay import dat, bo, bam, hop, chu_o, man_chu, goi, thay, co_trong
+from test_b24_man_khung import kiem, chu, hien, CHO
+from test_b24_man_hang_ngay import dat, bo, chu_o, man_chu, goi, thay, co_trong
+import test_b24_man_hang_ngay as HN
+
+
+def cho(t, ms=0):
+    """Chờ hai khung vẽ (cộng ms khi cần chờ một chuyển màu): trang vẽ lại ngay sau cú bấm và cổng giả trả lời trong cùng nhịp, nên ca
+    không ngủ cố định (giữ phần B24 dưới trần thời gian của CI)."""
+    t.tinh(CHO % ms)
+
+
+def bam(t, *a, **k):
+    with mock.patch.object(HN, 'cho', cho):
+        return HN.bam(t, *a, **k)
+
+
+def hop(t, *a, **k):
+    with mock.patch.object(HN, 'cho', cho):
+        return HN.hop(t, *a, **k)
 
 
 def setUpModule():
@@ -71,7 +88,6 @@ def mo_tl(t, mo=True):
     """Mở (hay thu) cột Trợ lý bằng nút thu/mở của nó; trả aria-expanded."""
     t.tinh("(function(b){if(b&&(b.getAttribute('aria-expanded')==='true')!==%s)b.click()})(document.querySelector('[data-o=\"tl-nut\"]'))"
            % ('true' if mo else 'false'))
-    cho(t, 80)
     return t.tinh("(document.querySelector('[data-o=\"tl-nut\"]')||{getAttribute:function(){return null}}).getAttribute('aria-expanded')")
 
 
@@ -161,7 +177,7 @@ def test_W_145_W_151_W_287_W_291_drive(t):
         kiem('Thôi lấy các mục do an@congty.vn chia sẻ?' in cau, 'W-289: hỏi trước khi thôi lấy: %r' % cau)
         kiem(goi(t, '/api/drive')[-1]['b'] == {'lam': 'chon', 'chu': 'an@congty.vn', 'lay': False}, 'W-148: Thôi lấy: %r' % goi(t))
         t.tinh("(function(f){f.querySelector('input').value='https://drive.google.com/drive/folders/abc123';f.requestSubmit()})(document.querySelector('[data-o=\"dr-lk-f\"]'))")
-        cho(t, 80)
+        cho(t)
         kiem(goi(t, '/api/drive')[-1]['b'] == {'lam': 'link', 'url': 'https://drive.google.com/drive/folders/abc123', 'lay': True}, 'W-149: link: %r' % goi(t)[-1:])
         bam(t, 'Ngắt Google Drive', '[data-o="may-dr"]')
         cau = hop(t, co=False)
@@ -200,7 +216,6 @@ def test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y(t):
         nut = "document.querySelector('[data-o=\"may-phu\"] [data-phu=\"%s\"]')"
         kiem(t.tinh((nut % 'log') + ".getAttribute('aria-expanded')") == 'false', 'W-293: Nhật ký đóng lúc đầu')
         t.tinh((nut % 'log') + '.click()')
-        cho(t)
         kiem(t.tinh((nut % 'log') + ".getAttribute('aria-expanded')") == 'true' and hien(t, '[data-o="may-log"]'), 'W-293: mở Nhật ký')
         log = chu_o(t, '[data-o="may-log"]') or ''
         for c in ('Máy chủ vắng từ 09:00; Bàn Việc tự nối lại khi máy chủ lên.', 'Đã nối lại máy chủ sau 12 phút.',
@@ -209,7 +224,6 @@ def test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y(t):
             kiem(c in log, 'W-294, W-340, W-343, W-348, H-080, H-100: thiếu dòng nhật ký "%s"' % c)
         kiem('09:10' in log, 'W-294: giờ của dòng nhật ký')
         t.tinh((nut % 'gy') + '.click()')
-        cho(t)
         kiem(t.tinh((nut % 'log') + ".getAttribute('aria-expanded')") == 'false' and not hien(t, '[data-o="may-log"]'), 'W-293: mỗi lúc một phần')
         kiem(re.sub(r'\s+', ' ', t.tinh((nut % 'gy') + ".textContent")).strip() == 'Góp ý (1 trả lời)', 'W-293: số trả lời: %r' % t.tinh((nut % 'gy') + '.textContent'))
         ds = chu_o(t, '[data-o="gy-ds"]') or ''
@@ -218,12 +232,11 @@ def test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y(t):
         kiem(t.tinh("[].map.call(document.querySelectorAll('[data-o=\"gy-f\"] select option'),function(o){return o.textContent}).join('|')")
              == 'Bàn Việc bị lỗi|Máy xếp sai giấy tờ|Đề nghị thêm|Khác', 'W-153: bốn loại góp ý')
         t.tinh("(function(f){f.querySelector('select').value='Khác';f.querySelector('textarea').value='Máy chậm';f.requestSubmit()})(document.querySelector('[data-o=\"gy-f\"]'))")
-        cho(t, 80)
+        cho(t)
         kiem([g['b'] for g in goi(t, '/api/gop-y')] == [{'loai': 'Khác', 'noi_dung': 'Máy chậm'}], 'W-153: gửi góp ý: %r' % goi(t))
         kiem('Đã gửi. Người điều hành sẽ thấy trên trang điều hành sau vài chục giây.' in (chu(t, 'bao') or ''), 'W-153: lời báo sau khi gửi')
         mau(t, "t.nhat_ky=[]")
         t.tinh((nut % 'log') + '.click()')
-        cho(t)
         kiem('Chưa có gì xảy ra trên máy này.' in (chu_o(t, '[data-o="may-log"]') or ''), 'W-294: nhật ký trống')
         bam(t, 'Hướng dẫn', '[data-o="may-phu"]')
         kiem(t.tinh("location.hash") == '#man=gap-chuyen', 'W-293: Hướng dẫn mở màn Gặp chuyện thì làm gì')
@@ -279,7 +292,7 @@ def test_W_157_W_158_W_281_H_090_chi_cho_chung(t):
              'P16: chữ gợi ý ô')
         for duong, bao in (('C:\\sai', 'Không thấy thư mục đó trên máy này.'), ('C:\\Chung', 'Đã ghi chỗ thư mục Chung.')):
             t.tinh("(function(f){f.querySelector('input').value=%s;f.requestSubmit()})(document.querySelector('%s form'))" % (json.dumps(duong), k))
-            cho(t, 80)
+            cho(t)
             kiem(goi(t, '/api/chon-chung')[-1]['b'] == {'duong': duong}, 'W-157: %r' % goi(t))
             kiem(bao in (chu(t, 'bao') or ''), 'W-158: lời báo "%s": %r' % (bao, chu(t, 'bao')))
         mau(t, "t.tuoi=30")
@@ -432,17 +445,14 @@ def test_W_025_W_173_chuong(t):
         t.man('hom-nay')
         kiem(not hien(t, '[data-o="so-nhac"]'), 'FR-026: không lời nhắc thì không chấm đỏ')
         t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
-        cho(t)
         kiem(t.tinh("document.querySelector('[data-o=\"chuong\"]').getAttribute('aria-expanded')") == 'true', 'chuông mở bảng')
         kiem('Không có việc nào cần xử lý.' in (chu_o(t, '[data-o="bang-chuong"]') or ''), 'W-173: không lời nhắc')
         t.phim('Escape')
-        cho(t)
         kiem(t.tinh("document.querySelector('[data-o=\"chuong\"]').getAttribute('aria-expanded')") == 'false', 'Esc đóng bảng chuông')
         mau(t, "HO.nhac=NHAC3;t.ho_so=HO", "{'/api/ho-so':{ok:true}}")
         kiem(chu(t, 'so-nhac') == '3' and hien(t, '[data-o="so-nhac"]'), 'W-025: số lời nhắc')
         kiem(t.tinh("document.querySelector('[data-o=\"chuong\"]').getAttribute('aria-label')") == 'Cần bạn xem 3 việc', 'W-025: tên của nút chuông')
         t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
-        cho(t)
         b = chu_o(t, '[data-o="bang-chuong"]') or ''
         co_trong(b, 'HD_KhachA_PL01_2026-11-16.docx', 'Chờ duyệt quá 3 ngày', 'File chờ duyệt đã quá 3 ngày.', 'bien ban moi.pdf', 'Chưa đặt tên đúng luật',
                  'Nằm ngoài ba ngăn')
@@ -453,9 +463,7 @@ def test_W_025_W_173_chuong(t):
         kiem(goi(t, '/api/ho-so')[-1]['b'] == {'lenh': 'mo-drive', 'tep': 'f1'}, 'Mở file trên Drive gửi đúng mã: %r' % goi(t))
         if t.tinh("document.querySelector('[data-o=\"chuong\"]').getAttribute('aria-expanded')") != 'true':
             t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
-            cho(t)
         t.tinh("document.querySelector('main.giua').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
-        cho(t)
         kiem(t.tinh("document.querySelector('[data-o=\"chuong\"]').getAttribute('aria-expanded')") == 'false', 'bấm ra ngoài đóng bảng chuông')
         mau(t, "var n=[];for(var i=0;i<12;i++)n.push({ma:'x'+i,loai:'ten',cau:''});HO.nhac=n;t.ho_so=HO")
         kiem('Còn 2 lời nhắc nữa' in (chu_o(t, '[data-o="bang-chuong"]') or ''), 'W-173: còn n lời nhắc nữa')
@@ -517,27 +525,21 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
              and t.tinh("document.querySelector('%s').contains(document.querySelector('[data-o=\"nguoi\"]'))" % n), 'W-024: tên người dùng là nút')
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'W-029: aria-expanded')
         t.tinh("document.querySelector('%s').click()" % n)
-        cho(t)
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'true' and hien(t, '[data-o="bang-nguoi"]'), 'bấm tên mở bảng')
         muc = t.tinh("""[].map.call(document.querySelectorAll('[data-o="bang-nguoi"] .muc'),function(m){var b=m.querySelector('button,a');
           return [b?b.textContent.replace(/\\s+/g,' ').trim():'',(m.querySelector('small')||{}).textContent||'']})""")
         kiem([m[0] for m in muc[:3]] == ['Máy này', 'Đăng xuất', 'Thoát Bàn Việc'] and all(m[1] for m in muc), 'FR-025: ba mục kèm dòng giải thích: %r' % muc)
         kiem(thay(t, '[data-o="bang-nguoi"] .muc button'), 'mục trong bảng bấm được')
         t.phim('Escape')
-        cho(t)
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false' and t.tinh("document.activeElement===document.querySelector('%s')" % n), 'Esc đóng bảng tên, tiêu điểm về nút')
         t.tinh("document.querySelector('%s').click()" % n)
-        cho(t)
         bam(t, 'Máy này', '[data-o="bang-nguoi"]')
         kiem(t.tinh("location.hash") == '#man=may-nay' and t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'W-035: mục Máy này mở màn Máy này')
         t.tinh("document.querySelector('%s').click()" % n)
-        cho(t)
         bam(t, 'Thoát Bàn Việc', '[data-o="bang-nguoi"]')
         kiem(hop(t, co=False).startswith('Thoát Bàn Việc?'), 'Thoát ở bảng tên hỏi bằng hộp M22')
         t.tinh("document.querySelector('%s').click()" % n)
-        cho(t)
         t.tinh("document.querySelector('main.giua').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
-        cho(t)
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'bấm ra ngoài đóng bảng tên')
         kiem(t.tinh("[].map.call(document.querySelectorAll('aside.ben nav h2'),function(h){return h.textContent}).join('|')") == 'Công cụ khác',
              'W-030: "Những thứ dùng thưa hơn" đổi thành "Công cụ khác"')
@@ -546,10 +548,9 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
             kiem(t.tinh("location.hash") == '#man=' + den, 'W-031 đến W-035: %s mở %s' % (ten, den))
         t.man('hom-nay')
         t.tinh("document.querySelector('%s').click()" % n)
-        cho(t)
         bam(t, 'Đổi sang nền tối', '[data-o="bang-nguoi"]')
         kiem(t.tinh("document.documentElement.dataset.nen") == 'toi', 'W-192: đổi sang nền tối')
-        cho(t, 300)
+        cho(t, 150)
         for c in ('body', 'aside.ben nav a', '.loi-chao', n, '[data-o="bang-nguoi"] small'):
             r = tuong_phan(t, c)
             kiem(r and r >= 4.5, 'FR-046: nền tối, %s tương phản %.2f < 4,5' % (c, r or 0))
@@ -614,12 +615,43 @@ _DK = (
     ('W-192', test_W_024_W_029_W_035_W_192_nguoi_dung),
     ('W-338..W-339', test_W_338_W_339_claude),
 )
+
+
+def test_M13_M16_hai_che_do_phu(t):
+    """Ca nhẹ cho lần mở khong-webgl và giam (R-05: ca khai chế độ nó chạy): bốn màn của PR không dùng WebGL, nên ở hai chế độ phụ chỉ kiểm
+    màn vẽ ra và các bảng mở, đóng được bằng chuột và phím; ở giam bảng chỉ hiện mờ dần, không trượt, không co (kieu.css data-giam). Ca đầy đủ chạy ở lần mở 1."""
+    def mo(o):
+        return t.tinh("document.querySelector('[data-o=\"%s\"]').getAttribute('aria-expanded')" % o)
+    try:
+        mau(t, "t.nguoi_dung='Nguyễn Thị Mẫu'")
+        t.man('may-nay')
+        kiem(hien(t, MN) and t.tinh("document.querySelectorAll('%s [data-so]').length" % MN) == 3 and tim_nut(t, 'Thoát Bàn Việc', MN),
+             '%s: màn Máy này' % t.che_do)
+        t.man('gap-chuyen')
+        kiem(t.tinh("document.querySelectorAll('%s details.nhom').length" % GC) == 4, '%s: Gặp chuyện có bốn nhóm' % t.che_do)
+        t.man('hom-nay')
+        kiem(mo_tl(t) == 'true' and hien(t, TL) and mo_tl(t, False) == 'false', '%s: cột Trợ lý mở, thu' % t.che_do)
+        for nut, bang in (('chuong', 'bang-chuong'), ('nut-nguoi', 'bang-nguoi')):
+            t.tinh("document.querySelector('[data-o=\"%s\"]').click()" % nut)
+            kiem(mo(nut) == 'true', '%s: %s mở bảng' % (t.che_do, nut))
+            if t.che_do == 'giam':
+                kiem(t.tinh("(function(c){return c.translate+'|'+c.scale})(getComputedStyle(document.querySelector('[data-o=\"%s\"]')))" % bang)
+                     == 'none|none', 'giam: %s không trượt, không co' % bang)
+            t.phim('Escape')
+            kiem(mo(nut) == 'false', '%s: Esc đóng %s' % (t.che_do, bang))
+    finally:
+        bo(t)
+
+
 if hasattr(K, 'dang_ky_ca'):
     _boc = {}
     for _ma, _ham in _DK:
         if _ham not in _boc:
             _boc[_ham] = K.mot_lan(_ham)
-        K.dang_ky_ca(_ma, _boc[_ham], 'du-man', K.CHE_DO)
+        K.dang_ky_ca(_ma, _boc[_ham], 'du-man', ('thuong',))
+    _phu = K.mot_lan(test_M13_M16_hai_che_do_phu)
+    for _ma in sorted({m for m, _ in _DK if m.startswith('W-')}):     # thieu_che_do: mỗi dòng W có ca ở khong-webgl và giam
+        K.dang_ky_ca(_ma, _phu, 'du-man', ('khong-webgl', 'giam'))
 
 MAN_PR = {'M13', 'M14', 'M15', 'M16'}
 
