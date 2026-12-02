@@ -18,6 +18,30 @@ Máy chủ chỉ tự lên nếu đã có lối tắt trong thư mục Startup (
 
 Để máy tự hồi phục sau mất điện, anh Cường cần tự bật trong máy: tự đăng nhập Windows, và trong BIOS chọn bật lại máy khi có điện. Nên có UPS.
 
+## Host sập (mất điện, màn hình xanh, máy chủ bị tắt ngang)
+
+Không cần làm gì trong phần lớn trường hợp. Máy chủ ghi mọi tệp qua tệp tạm rồi mới thay, nên sập giữa chừng không để lại tệp dở mang tên thật. Lần khởi động sau, máy chủ thấy lần trước tắt không sạch và tự:
+
+- dọn tệp tạm cũ của chính nó (trong `_DAU-NAO\.dang-ghi` và tên tạm cũ trong `Nhat-ky`);
+- kiểm các sổ quan trọng trong `Nhat-ky`; sổ nào hỏng (không đọc được, rỗng) thì giữ một bản chép `<sổ>.hong-<giờ>` để xem và lấy lại bản dự phòng `<sổ>.bak`;
+- báo một lần: một dòng trong nhật ký sự kiện, một tin Telegram (nếu đã nối), mục Cần để ý và dòng "Lần khởi động gần nhất: tắt không sạch lúc …, đã tự phục hồi" trên thẻ Máy chủ. Chi tiết nằm trong `_DAU-NAO\Nhat-ky\phuc-hoi.json`.
+- sổ hỏng lúc máy chủ đang chạy (không phải lúc khởi động) cũng lên mục Cần để ý trong 24 giờ kể từ lần báo đó, kể cả khi máy chủ đã chạy nhiều ngày; thẻ Máy chủ ghi "Lúc đang chạy: …".
+
+Cần xem khi mục Cần để ý ở mức cao:
+
+- "Chưa lấy lại được: <sổ>": sổ đó hỏng mà không có bản dự phòng (thường là sổ chưa ghi lại lần nào kể từ khi có bản dự phòng). Máy chủ chạy với dữ liệu mặc định cho phần đó; bản hỏng còn nguyên ở `<sổ>.hong-<giờ>` cạnh sổ đó (`Nhat-ky` cho sổ của máy chủ, gốc kho cho `SO-TAY.md`). Gửi tên sổ cho người sửa mã nếu cần lấy lại nội dung; không xoá bản `.hong`.
+- "Không nạp được <bước> lúc khởi động": một bước nạp lỗi, máy chủ vẫn lên với dữ liệu mặc định cho phần đó. Xem `van-phong\server.log`.
+- "Không tạo được thư mục tạm _DAU-NAO\.dang-ghi": một tệp chiếm tên `.dang-ghi` hay thư mục `_DAU-NAO` không ghi được. Máy chủ vẫn chạy, tệp tạm nằm cạnh tệp đích, lượt sao lưu không chụp lại sổ mục lục (bản chụp cũ giữ nguyên). Bỏ tệp chiếm tên hay mở quyền ghi rồi khởi động lại máy chủ.
+- "Bản dự phòng có thể chưa có quyết định tắt sao lưu tự động / thu hồi chia sẻ Drive gần nhất": sổ sao lưu hay sổ chia sẻ vừa được lấy từ bản dự phòng (thế hệ trước). Mở trang, kiểm lại sao lưu tự động đang bật hay tắt và các mục chia sẻ đã thu hồi, đặt lại nếu cần.
+- "có bản dự phòng nhưng chưa thay được bản chính": tệp sổ đang chỉ đọc hay bị chương trình khác giữ. Máy chủ dùng dữ liệu dự phòng trong bộ nhớ và không đụng bản dự phòng; bỏ cờ chỉ đọc hay đóng chương trình đang giữ tệp rồi khởi động lại máy chủ.
+
+Hai tệp chữ người điều hành tự sửa:
+
+- `SO-TAY.md` (sổ tay công ty): để trống hay lưu sai bảng mã (không phải UTF-8) thì máy chủ coi là hỏng và lấy lại bản trước (`SO-TAY.md.bak`). Bản trước chỉ có sau lần máy chủ tự ghi sổ tay đầu tiên; chưa có thì máy chủ giữ nguyên bản hỏng ở `SO-TAY.md.hong-<giờ>` (cạnh `SO-TAY.md`, ở gốc kho), báo "chưa lấy lại được" và dùng sổ tay mẫu; lần ghi nhớ kế tiếp viết sổ tay mới từ mẫu. Lấy lại nội dung cũ: mở bản `.hong-*`, lưu lại bằng UTF-8 vào `SO-TAY.md`. Muốn xoá hết nội dung thì để lại ít nhất một dòng.
+- Tệp đội hình `_DAU-NAO\doi-hinh.md`: nhập vào mà lưu sai bảng mã hay để trống thì máy chủ báo "File đội hình không đọc được; lưu lại bằng UTF-8.", không đoán chữ, không lấy bản cũ, không tạo vai nào. Lưu lại bằng UTF-8 (Notepad: Lưu thành, chọn mã hoá UTF-8) rồi bấm nhập lại.
+
+Máy chủ không lên lại sau khi máy host bật: xem mục "Máy host vừa khởi động lại" và "Trang không mở được".
+
 ## Một nhân viên báo mất file hoặc ghi đè nhầm
 
 1. Xoá nhầm trong ba mươi ngày qua: người đó tự lấy lại trong Bàn Việc, trang Giấy tờ, mục File đã xoá, bấm Lấy lại. File về đúng chỗ cũ.

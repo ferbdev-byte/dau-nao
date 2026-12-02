@@ -265,8 +265,7 @@ def _ghi_ly_do(noi_la, do_dang):
         if os.path.lexists(p):
             continue
         try:
-            with open(p, 'x', encoding='utf-8') as f:
-                f.write(chu + '\n')
+            gat.tao_moi(p, chu + '\n', ma_hoa='utf-8')
             return
         except FileExistsError:
             continue
@@ -335,7 +334,7 @@ def truoc_chep():
        kho mật hay tên giống bí mật (khong_vao_anh)."""
     chu, bo = _xep_chu_nho()
     try:
-        n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)
+        n = tai_lieu.chup(os.path.join(LOG_DIR, 'muc-luc.db'), bo=khong_vao_anh)   # thiếu .dang-ghi thì chup tự từ chối
         chup = 'chưa có sổ mục lục' if n is None else 'đã chụp sổ mục lục (%d tài liệu)' % n
     except Exception:
         _ghi_loi()
@@ -455,7 +454,7 @@ def _chay_noi(lenh, het_gio, thay_link):
 THU_KHO = ThuKho(KHO, dich=lambda: backup_targets(), nhat_ky=RCLONE_LOG, remote=REMOTE, bo_qua=BK_LOC, bo_qua_cloud=BK_LOC_CLOUD,
                  chay=lambda lenh, het_gio: _chay_rclone(lenh, het_gio), chay_chep=lambda lenh, het_gio, khi_chay=None: _chay_chep(lenh, het_gio, khi_chay),
                  con_song=lambda pid: _con_song(pid), bao=lambda loai, chu: emit(loai, chu), nhan=lambda chu: notify(chu), bao_loi=lambda: logerr(),
-                 chay_noi=lambda lenh, het_gio, thay: _chay_noi(lenh, het_gio, thay), gio=BACKUP_AT, so=SL_SO,
+                 chay_noi=lambda lenh, het_gio, thay: _chay_noi(lenh, het_gio, thay), gio=BACKUP_AT, so=SL_SO, doc_so_ngay=False,
                  noi_thu=os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'thu-khoi-phuc'), remote_ma=REMOTE_MA, ds_remote=lambda: ds_remote(),
                  oauth=lambda: google_oauth_tt(), ten_cong_ty=TEN_CONG_TY, chay_ra=lambda lenh, het_gio: _chay_rclone_ra(lenh, het_gio),
                  nhay_cam=lambda ten: sensitive(ten), he_thong=SENS_HE_THONG, truoc=lambda: truoc_chep(), lac=lambda: cau_hinh_lac(),
@@ -466,3 +465,8 @@ backing = THU_KHO.khoa
 
 def backup_run(auto=False):
     return THU_KHO.sao_luu(auto)
+
+
+def sl_nap():
+    """Bước nạp sau phục hồi: đọc sổ sao lưu qua doc_json. Nạp mô-đun không đọc sổ (bản máy chủ thứ hai không mở tệp nào của Nhat-ky)."""
+    THU_KHO.nap_so()

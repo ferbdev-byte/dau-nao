@@ -6,5 +6,5 @@ tên của phần khác thì gọi qua tên phần: mc.ke_hoach.kh_tick(), mc.ta
 chỉ sửa tại chỗ (snap.update, events.append), vì mỗi phần giữ bản chép của các tên đó.
 Giữ đúng thứ tự nạp: có phần dùng tên của phần đứng trước ngay lúc nạp (phong cần doi_may và so_sach, bao_cao cần ao).
 """
-PHAN = ('nen', 'quet', 'dong_bo', 'cap_nhat', 'phat_hanh', 'sao_luu', 'tro_ly', 'ke_hoach', 'tai_lieu', 'lay_lai', 'chia_se', 'an_giang', 'ban', 'quan_ly', 'lich', 'doi_may', 'so_sach', 'phong', 'ao',
+PHAN = ('nen', 'phuc_hoi', 'quet', 'dong_bo', 'cap_nhat', 'phat_hanh', 'sao_luu', 'tro_ly', 'ke_hoach', 'tai_lieu', 'lay_lai', 'chia_se', 'an_giang', 'claude_cap', 'ban', 'quan_ly', 'lich', 'doi_may', 'so_sach', 'phong', 'ao',
         'bao_cao', 'dang_nhap', 'web')

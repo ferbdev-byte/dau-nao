@@ -5,8 +5,18 @@ không trỏ vào C:\\Kho thật: mọi bước nặng thay bằng bản giả, 
 Bài nào tạo tệp trong Nhat-ky của kho tạm thì tự dọn (NhatKyVaCauHinh đếm tệp trong đó)."""
 from khung import *  # noqa: F401,F403
 
-NHAT_KY_DON = ('cap-nhat-dat.json', 'tu-phat-hanh.json', 'tu-phat-hanh.json.tam', 'tu-phat-hanh.log', 'tu-phat-hanh-hong.log',
-               'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log', 'cap-nhat-dat.json.tam')
+
+def tam_cua(dich):
+    """Tệp tạm của ghi an toàn cho đích (B22): <tên đích>.<pid>.<n>.dang-ghi.tmp, cạnh đích hay trong .dang-ghi khi đã đặt chỗ."""
+    from thienkhu import ghi_an_toan as gat
+    ten, ra = os.path.basename(dich), []
+    for d in {os.path.dirname(dich), gat._CHO['thu_muc'] or os.path.dirname(dich)}:
+        if os.path.isdir(d):
+            ra += [os.path.join(d, t) for t in os.listdir(d) if t.startswith(ten + '.') and gat.MAU_TAM.match(t)]
+    return ra
+
+NHAT_KY_DON = ('cap-nhat-dat.json', 'tu-phat-hanh.json', 'tu-phat-hanh.json.bak', 'tu-phat-hanh.log', 'tu-phat-hanh-hong.log',
+               'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log')
 
 
 def don_nhat_ky():
@@ -242,7 +252,7 @@ class DauKiemDat(unittest.TestCase):
             self.assertFalse(os.path.exists(self.dau), repr(c))
         mc.cap_nhat.ghi_dau_kiem(SHA2)
         self.assertEqual(mc.cap_nhat.doc_dau_kiem(), SHA2)
-        self.assertFalse(os.path.exists(self.dau + '.tam'))                    # ghi bằng tệp tạm rồi đổi tên
+        self.assertEqual(tam_cua(self.dau), [])                                # ghi an toàn: không sót tệp tạm
 
     def test_tep_dau_hong_hay_sai_dang_thi_khong_co_dau(self):
         self.assertIsNone(mc.cap_nhat.doc_dau_kiem())                          # vắng
@@ -466,8 +476,8 @@ class PhatHanhTuDong(unittest.TestCase):
         self.assertEqual((p['phien_ban'], p['sha256'], p['size']), (64, bam_tep(self.exe), os.path.getsize(self.exe)))
         self.assertEqual(bam_tep(os.path.join(self.d, 'Tram.exe')), bam_tep(self.exe))
         self.assertEqual(hop_thu.ban_phat_hanh(self.d)['phien_ban'], 64)
-        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))
-        self.assertFalse(os.path.exists(self.phieu + '.tam'))
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
+        self.assertEqual(tam_cua(self.phieu), [])
         self.assertFalse(os.path.exists(os.path.join(self.kho, 'Nhan-vien')))   # đường tự động không ghi gì vào thư mục nhân sự
 
     def test_ban_chep_tam_lech_bam_thi_chua_go_phieu_ban_cu_con_nguyen(self):
@@ -475,7 +485,7 @@ class PhatHanhTuDong(unittest.TestCase):
 
         def chep(a, b, **k):
             r = that(a, b, **k)
-            if b.endswith('.tam'):
+            if b.endswith('.dang-ghi.tmp'):
                 with open(b, 'r+b') as f:                                       # cùng cỡ, sai một byte
                     c = f.read(1)
                     f.seek(0)
@@ -486,7 +496,7 @@ class PhatHanhTuDong(unittest.TestCase):
             with self.assertRaises(self.ph.ChuaGoPhieu):
                 self.phat_im()
         self.con_nguyen()
-        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
         with mock.patch.object(shutil, 'copyfile', chep):
             self.assertEqual(self.chay(), 17)                                  # qua đường tự động: mã 17, phiếu và tệp cũ còn nguyên
         self.con_nguyen()
@@ -507,38 +517,106 @@ class PhatHanhTuDong(unittest.TestCase):
         self.assertFalse(os.path.exists(self.phieu))                           # không có phiếu mới cho tệp lệch băm
         self.assertNotIn('rclone', self.goi)
 
-    def test_khong_doi_ten_duoc_thi_chep_de_va_van_so_bam(self):
-        that = os.replace
-        lan = []
+    def test_khong_doi_ten_duoc_thi_thu_lai_khong_chep_de(self):
+        """Codex gói 1 mục 5 / gói 2 mục 1: đổi tên vào Tram.exe hỏng (tệp đang mở) thì thử lại đổi tên, cách 2 giây; không bao giờ chép đè
+        lên Tram.exe (bị giết giữa lần chép đè là để lại exe dở mang tên thật)."""
+        from unittest import mock
+        that, lan = os.replace, []
 
         def doi(a, b):
-            if str(b).endswith('Tram.exe'):
+            if str(b).endswith('Tram.exe') and len(lan) < 2:
                 lan.append(1)
                 raise PermissionError('tệp đang mở')
             return that(a, b)
-        from unittest import mock
-        with mock.patch.object(os, 'replace', doi):
+        chep = []
+        that_chep = shutil.copyfile
+        with mock.patch.object(os, 'replace', doi),                 mock.patch.object(shutil, 'copyfile', lambda a, b, **k: chep.append(str(b)) or that_chep(a, b, **k)):
             self.phat_im()
-        self.assertEqual(lan, [1])
+        self.assertEqual(lan, [1, 1])
+        self.assertEqual([x for x in self.goi if isinstance(x, tuple) and x[0] == 'ngu'], [('ngu', 2), ('ngu', 2)])
+        self.assertFalse([c for c in chep if c.endswith('Tram.exe')], chep)       # chép chỉ vào tạm, không vào Tram.exe
         self.assertEqual(bam_tep(os.path.join(self.d, 'Tram.exe')), bam_tep(self.exe))
         self.assertEqual(hop_thu.ban_phat_hanh(self.d)['sha256'], bam_tep(self.exe))
-        self.assertFalse(os.path.exists(os.path.join(self.ph.REPO, 'app', 'build', 'Tram.exe.tam')))   # N5: xoá .tam sau khi chép đè
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
 
-    def test_chep_de_hong_ca_ba_lan_thi_loi_va_khong_ghi_phieu(self):
+    def test_doi_ten_hong_ca_ba_lan_thi_giu_ban_cu_va_phieu_cu(self):
+        """Tram.exe bị giữ suốt ba lần thử: giữ nguyên bản đang phát hành (exe và phiếu cũ đúng byte), xoá tạm, báo ChuaGoPhieu để lượt
+        sau thử lại (đường tự động trả 17); không chép gì vào Tram.exe."""
         from unittest import mock
-        that = shutil.copyfile
+        chep = []
+        that_chep = shutil.copyfile
 
-        def chep(a, b, **k):
-            if str(b).endswith('Tram.exe'):
-                raise PermissionError('vẫn đang mở')
-            return that(a, b, **k)
+        that = os.replace
 
         def doi(a, b):
-            raise PermissionError('tệp đang mở')
-        with mock.patch.object(os, 'replace', doi), mock.patch.object(shutil, 'copyfile', chep):
-            with self.assertRaises(OSError):
+            if str(b).endswith('Tram.exe'):
+                raise PermissionError('tệp đang mở')
+            return that(a, b)
+        with mock.patch.object(os, 'replace', doi),                 mock.patch.object(shutil, 'copyfile', lambda a, b, **k: chep.append(str(b)) or that_chep(a, b, **k)):
+            with self.assertRaises(self.ph.ChuaGoPhieu):
                 self.phat_im()
         self.assertEqual([x for x in self.goi if isinstance(x, tuple) and x[0] == 'ngu'], [('ngu', 2), ('ngu', 2)])   # 3 lần, cách 2 giây
+        self.assertFalse([c for c in chep if c.endswith('Tram.exe')], chep)
+        self.con_nguyen()
+        self.assertEqual(tam_cua(os.path.join(self.d, 'Tram.exe')), [])
+        self.assertNotIn('rclone', self.goi)
+
+
+    def sap_khi_thay_exe(self, sau_thay=False):
+        """Tiến trình dừng hẳn (sập, bị giết) sau khi gỡ phiếu cũ, trước (hay ngay sau, sau_thay) khi thay được Tram.exe: KeyboardInterrupt
+        không nhánh nào của phat() bắt, như lệnh giết."""
+        from unittest import mock
+        that = os.replace
+
+        def doi(a, b):
+            if str(b).endswith('Tram.exe'):
+                if sau_thay:
+                    that(a, b)
+                raise KeyboardInterrupt
+            return that(a, b)
+        with mock.patch.object(os, 'replace', doi):
+            with self.assertRaises(KeyboardInterrupt):
+                self.phat_im()
+        self.assertFalse(os.path.exists(self.phieu))
+
+    def test_cam_sai_hay_kho_sai_khong_tao_dang_ghi(self):
+        """Review gộp B22-1 NÊN SỬA 9: cờ cấm đi cùng nhau thì trả 2 trước khi tạo gì (không có _DAU-NAO\\.dang-ghi); --kho không có thì không
+        dựng cây <kho>\\_DAU-NAO\\.dang-ghi; không đặt được chỗ tạm thì công cụ đi tiếp tới chỗ dừng thường, không dừng bằng traceback."""
+        import contextlib
+        self.addCleanup(self.ph.gat._CHO.update, dict(self.ph.gat._CHO))
+        dg = os.path.join(self.kho, '_DAU-NAO', '.dang-ghi')
+        self.assertEqual(self.chay('--khong-thu'), 2)
+        self.assertFalse(os.path.exists(dg))
+        sai = os.path.join(os.path.dirname(self.kho), 'Kho-khong-co')
+        sys.argv = ['phat-hanh.py', '--kho', sai, '--tu-dong']
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.ph.main(), 11)
+        self.assertFalse(os.path.exists(sai))
+        os.makedirs(os.path.dirname(dg))
+        viet(dg, 'tệp chiếm tên .dang-ghi')
+        tram.PHIEN_BAN = 63
+        self.assertEqual(self.chay(), 10, self.ra)
+        self.assertIn('.dang-ghi', self.ra)
+
+    def test_sap_sau_khi_go_phieu_thi_lan_mo_lai_tra_phieu_cu(self):
+        """Codex lượt 2 gói 1b mục 4 (phần nhận, không tự lành: lần mở lại trước đây trả 11 và đứng đó): sập sau khi gỡ phiếu, trước khi thay
+        được Tram.exe. Lần chạy kế tiếp trả đúng phiếu cũ (byte) vì Tram.exe còn đúng bản đó, rồi đi tiếp như thường: không có bản mới thì 10
+        với bản đang phát hành còn nguyên; có bản mới thì phát hành."""
+        self.sap_khi_thay_exe()
+        tram.PHIEN_BAN = 63
+        self.assertEqual(self.chay(), 10, self.ra)
+        self.con_nguyen()
+        self.sap_khi_thay_exe()
+        tram.PHIEN_BAN = 64
+        self.assertEqual(self.chay(), 0, self.ra)
+        self.assertEqual(hop_thu.ban_phat_hanh(self.d)['sha256'], bam_tep(self.exe))
+        self.assertEqual(os.listdir(os.path.join(self.kho, '_DAU-NAO', 'Nhat-ky')), [])           # bản phiếu giữ tạm đã bỏ
+
+    def test_sap_sau_khi_thay_exe_thi_khong_tra_phieu_cu(self):
+        """Codex lượt 2 gói 1b mục 4: Tram.exe đã là bản mới mà phiếu mới chưa ghi: không bao giờ trả phiếu cũ cho một Tram.exe khác (máy nhân
+        viên sẽ nhận nhầm); dừng ở 11 như trước, chờ người điều hành chạy tay."""
+        self.sap_khi_thay_exe(sau_thay=True)
+        self.assertEqual(self.chay(), 11, self.ra)
         self.assertFalse(os.path.exists(self.phieu))
 
 

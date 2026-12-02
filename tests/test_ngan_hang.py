@@ -227,6 +227,29 @@ class NganHangBienDong(unittest.TestCase):
         self.assertEqual([ngan_hang.goi_y({'chieu': 'vao', 'nd': n}) for n in ('NOP TIEN vao tk', 'Hoa Phat tt')], ['Nộp tiền mặt', 'Thu'])
 
 
+class NganHangGhiAnToan(unittest.TestCase):
+    """Sổ biến động nối dòng có đồng bộ đĩa; mất điện để lại dòng dở thì dòng mới vẫn tách riêng. Sổ khu cách ly là tệp quan trọng (B22 T002)."""
+
+    def test_noi_sau_dong_do_va_so_cach_ly(self):
+        from thienkhu import giao_dich
+        d = tempfile.mkdtemp(prefix='nh-gat-', dir=TMP)
+        p = os.path.join(d, 'bien-dong-2026-11.jsonl')
+        with open(p, 'wb') as f:
+            f.write(b'{"id": "a1"}\n{"id": "a2", "nd": "chuy')                 # dòng cuối ghi dở
+        ngan_hang._them_dong(p, [{'id': 'b1'}, {'id': 'b2'}])
+        self.assertEqual([j['id'] for j in ngan_hang._doc_dong(p)], ['a1', 'b1', 'b2'])
+        goc = os.path.join(d, 'Kho-cach-ly')
+        giao_dich.ghi_so_cach_ly(goc, 'An', 'm1', {'ma': 'm1'}, [{'tu': 'a'}])
+        giao_dich.ghi_so_cach_ly(goc, 'An', 'm1', {}, [{'tu': 'b'}])
+        so = os.path.join(goc, 'An', 'm1', 'so.json')
+        with open(so, 'wb') as f:
+            f.write(b'{"ma": "m1", "da_d')
+        giao_dich.ghi_so_cach_ly(goc, 'An', 'm1', {}, [{'tu': 'c'}])
+        with open(so, encoding='utf-8') as f:
+            self.assertEqual([x['tu'] for x in json.load(f)['da_doi']], ['a', 'c'])   # lấy lại từ .bak, không mất cả sổ
+        self.assertEqual(sorted(t for t in os.listdir(os.path.dirname(so)) if not t.startswith('so.json.hong-')), ['so.json', 'so.json.bak'])
+
+
 class KetTienMat(unittest.TestCase):
     """Tiền mặt không qua ngân hàng nên do người ghi trong sổ quỹ. Máy nối hai bên ở khoản rút và nộp tiền mặt, và so tiền đếm được trong két với sổ:
     rút từ ngân hàng bao nhiêu thì sổ quỹ phải ghi bấy nhiêu, và trong két phải còn đúng số sổ ghi."""
