@@ -130,7 +130,8 @@ def kiem_chung(kho, bam=True, tep=None, chi_doc=False):
     phieu = hop_thu.ban_phat_hanh(_chung(kho))
     so, nguon = doc_so_chi_doc(kho) if chi_doc else doc_so(kho)
     h = bam_tep(tep or os.path.join(_chung(kho), 'Tram.exe')) if bam and phieu else None
-    return mien.so_rieng_xet(so, nguon, phieu, h), (so if nguon in ('chinh', 'bak') else None)
+    kq = 'lech' if bam and phieu and h is None else mien.so_rieng_xet(so, nguon, phieu, h)   # phải băm mà không băm được: đóng, không khớp
+    return kq, (so if nguon in ('chinh', 'bak') else None)
 
 
 def nhan_lan_dau(kho):

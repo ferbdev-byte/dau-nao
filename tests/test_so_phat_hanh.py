@@ -132,6 +132,8 @@ class SoRieng(_Kho, unittest.TestCase):
         tep = os.path.join(self.kho, 'ban-chep.exe')
         viet(tep, 'khac')
         self.assertEqual(k(self.kho, tep=tep)[0], 'lech')                       # băm tệp được chỉ (bản chép), không băm Tram.exe của Chung
+        self.assertEqual(k(self.kho, tep=os.path.join(self.kho, 'khong-co.exe'), chi_doc=True)[0], 'lech')   # không băm được: đóng, không khớp
+        self.assertEqual(k(self.kho, bam=False)[0], 'khop')                     # chế độ không băm giữ nguyên
         os.remove(os.path.join(self.d, 'phien-ban.json'))
         self.assertEqual(k(self.kho)[0], 'khong-co-ban')
         self.dat_chung(b'exe ban 64')
@@ -249,6 +251,16 @@ class ThuCapNhat(_Kho, unittest.TestCase):
         with open(os.path.join(self.d, 'Tram.exe'), 'wb') as f:
             f.write(b'exe ban 6X')                                               # cùng cỡ, khác nội dung, phiếu và sổ giữ nguyên
         kq, ra = self.thu()
+        self.assertEqual((kq, self.chay), ((0, 1), []))
+        self.assertIn('TRUOT Tram.exe trong Chung lệch mã băm với sổ của máy chủ: không chạy', ra)
+
+    def test_ban_chep_khong_bam_duoc_thi_khong_chay(self):
+        that = sph.bam_tep
+        sph.bam_tep = lambda p: None                                             # mở hay đọc bản chép hỏng thoáng qua
+        try:
+            kq, ra = self.thu()
+        finally:
+            sph.bam_tep = that
         self.assertEqual((kq, self.chay), ((0, 1), []))
         self.assertIn('TRUOT Tram.exe trong Chung lệch mã băm với sổ của máy chủ: không chạy', ra)
 

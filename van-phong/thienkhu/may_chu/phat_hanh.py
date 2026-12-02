@@ -462,8 +462,18 @@ def quan_sat(now):
 
 def kiem_so():
     """Sổ riêng so với phiếu và Tram.exe của Chung (mien.so_rieng_xet); sổ vắng mà Chung khớp phiếu thì nhận lần đầu."""
-    kq = sph.nhan_lan_dau(KHO)
+    kq = _nhan_lan_dau()
     return sph.kiem_chung(KHO)[0] if kq == 'khop' else kq
+
+
+def _nhan_lan_dau():
+    """sph.nhan_lan_dau, và một dòng nhật ký khi vừa tạo sổ riêng (FR-021: cả đường phòng lẫn đường lượt tự phát hành)."""
+    kq = sph.nhan_lan_dau(KHO)
+    if kq == 'nhan-lan-dau':
+        p = hop_thu.ban_phat_hanh(PH_DIR)
+        emit('update', 'Máy chủ nhận bản %s đang có trong thư mục Chung vào sổ riêng (lần đầu, chưa đối chiếu được với lần phát trước).'
+             % (p['phien_ban'] if p else '?'))
+    return kq
 
 
 def tep_cai_lech_chung():
@@ -546,10 +556,8 @@ def tu_phat_hanh(u):
             return None
         if not co_dau:
             mc.cap_nhat.ghi_dau_kiem(BOOT_HEAD)
-        if not chi_tep_cai and sph.nhan_lan_dau(KHO) == 'nhan-lan-dau':      # sổ riêng vắng mà Chung khớp phiếu: nhận trước khi thử từ bản đó
-            p = hop_thu.ban_phat_hanh(PH_DIR)
-            emit('update', 'Máy chủ nhận bản %s đang có trong thư mục Chung vào sổ riêng (lần đầu, chưa đối chiếu được với lần phát trước).'
-                 % (p['phien_ban'] if p else '?'))
+        if not chi_tep_cai:
+            _nhan_lan_dau()             # sổ riêng vắng mà Chung khớp phiếu: nhận trước khi thử từ bản đó
         ban_truoc = _bam_ban() if chi_tep_cai else None
         ma_thoat, qua_gio = _chay_phat_hanh(['--chi-tep-cai'] if chi_tep_cai else ['--giu-thu'] if ban_thu else [])
         nguon_khop = not _nguon_lech()  # xét lại sau khi tiến trình con dừng: lệch thì bản đã đặt chưa xác minh được nguồn
