@@ -289,7 +289,8 @@ class MayChuB34(CoBanB34):
 
     def setUp(self):
         super().setUp()
-        cu = (dict(giao_dien.S), giao_dien.tim_cua_so, giao_dien.dua_len, giao_dien._mo_url)
+        cu = (dict(giao_dien.S), giao_dien.tim_cua_so, giao_dien.dua_len, giao_dien._mo_url, giao_dien.CHO_CUA_SO)
+        giao_dien._MO['luc'] = 0.0                                                           # B37: bài trước vừa "mở cửa sổ" không tính sang bài này
         self.mo, self.len = [], []
         giao_dien.tim_cua_so = lambda: None
         giao_dien.dua_len = lambda h: self.len.append(h) or True
@@ -304,8 +305,15 @@ class MayChuB34(CoBanB34):
             sv.server_close()
             giao_dien.S.clear()
             giao_dien.S.update(cu[0])
-            giao_dien.tim_cua_so, giao_dien.dua_len, giao_dien._mo_url = cu[1], cu[2], cu[3]
+            giao_dien.tim_cua_so, giao_dien.dua_len, giao_dien._mo_url, giao_dien.CHO_CUA_SO = cu[1], cu[2], cu[3], cu[4]
+            giao_dien._MO['luc'] = 0.0
         self.addCleanup(tra)
+
+    def cho_mo(self, n=1, giay=5):
+        """B37: /api/mo-cua-so trả lời ngay rồi mở ở luồng riêng: chờ đủ n lần mở (hay hết giờ)."""
+        het = time.time() + giay
+        while len(self.mo) < n and time.time() < het:
+            time.sleep(0.02)
 
     def goi(self, phuong, duong, than=None, dau=None):
         """(mã, header, thân) của một yêu cầu, không tự đi theo chuyển hướng."""
@@ -368,6 +376,7 @@ class MoLaiB34(MayChuB34):
         self.vao()
         giao_dien.S['sv'] = False                                                            # giả làm tiến trình thứ hai (cùng mô-đun trong bài)
         self.assertTrue(giao_dien.mo_cua_so(self.cong))
+        self.cho_mo()
         self.assertEqual(len(self.mo), 1)
         self.assertIn('?vao=', self.mo[0])                                                   # cửa sổ do tiến trình đang chạy mở, kèm mã vào
         self.assertEqual(self.goi('POST', '/api/mo-cua-so', {}, {'X-Tram': ''})[0], 403)     # thiếu đầu X-Tram (trang web lạ): từ chối
@@ -387,6 +396,56 @@ class MoLaiB34(MayChuB34):
             self.assertNotIn(ma.encode(), self.goi('GET', duong, dau={'Cookie': 'banviec=' + ma})[2], duong)
         self.assertNotIn(ma, json.dumps(list(giao_dien.NHAT), ensure_ascii=False))
         self.assertNotIn(ma, json.dumps(self.goi('POST', '/api/mo-cua-so', {})[2].decode('utf-8')))
+
+
+class MotCuaSoB37(MayChuB34):
+    """B37: bấm Bàn Việc 2-3 lần liền khi cửa sổ chưa kịp hiện (máy chậm, Edge mất vài giây) chỉ ra một cửa sổ."""
+
+    def test_bam_ba_lan_lien_chi_mo_mot_cua_so(self):
+        self.vao()
+        giao_dien.CHO_CUA_SO = 1.0
+        giao_dien.tim_cua_so = lambda: 4242 if self.mo and time.time() - giao_dien._MO['luc'] > 0.3 else None   # cửa sổ hiện sau 0,3 giây
+        ls = [threading.Thread(target=giao_dien.mo_cua_so, args=(self.cong,)) for _ in range(3)]
+        for x in ls:
+            x.start()
+        for x in ls:
+            x.join(10)
+        self.assertEqual(len(self.mo), 1)
+
+    def test_bam_lai_khi_cua_so_dang_len_thi_dua_cua_so_do_len(self):
+        self.vao()
+        self.assertTrue(giao_dien.mo_cua_so(self.cong))
+        giao_dien.tim_cua_so = lambda: 4242                                                   # cửa sổ vừa mở đã hiện
+        self.assertTrue(giao_dien.mo_cua_so(self.cong))
+        self.assertEqual((len(self.mo), self.len), (1, [4242]))
+
+    def test_qua_thoi_gian_cho_ma_khong_co_cua_so_thi_mo_lai(self):
+        self.vao()
+        giao_dien.CHO_CUA_SO = 0.3
+        giao_dien.mo_cua_so(self.cong)
+        time.sleep(0.4)                                                                      # Edge không lên (hỏng, bị tắt): lần bấm sau mở lại
+        giao_dien.mo_cua_so(self.cong)
+        self.assertEqual(len(self.mo), 2)
+
+    def test_tien_trinh_khac_bam_ba_lan_qua_may_chu_chi_mo_mot(self):
+        self.vao()
+        giao_dien.CHO_CUA_SO = 1.0
+        giao_dien.tim_cua_so = lambda: 4242 if self.mo and time.time() - giao_dien._MO['luc'] > 0.3 else None   # cửa sổ hiện sau 0,3 giây
+        giao_dien.S['sv'] = False                                                            # ba lần bấm đúp BanViec.exe: ba tiến trình nhờ qua /api/mo-cua-so
+        for _ in range(3):
+            self.assertTrue(giao_dien.mo_cua_so(self.cong))
+        time.sleep(1.5)
+        self.assertEqual(len(self.mo), 1)
+        self.assertIn('?vao=', self.mo[0])
+
+    def test_nhan_cua_so_dang_tai(self):
+        f = giao_dien.la_cua_so_ban_viec
+        self.assertTrue(f('Chrome_WidgetWin_1', 'Bàn Việc · An'))
+        self.assertTrue(f('Chrome_WidgetWin_1', '127.0.0.1:8766/?vao=abc'))                  # cửa sổ vừa mở, trang chưa đặt tiêu đề
+        self.assertTrue(f('Chrome_WidgetWin_1', 'http://127.0.0.1:8766/'))
+        self.assertFalse(f('Chrome_WidgetWin_1', 'Bàn Việc · An - Microsoft Edge'))          # thẻ trong trình duyệt thường
+        self.assertFalse(f('Chrome_WidgetWin_1', 'Google - Google Chrome'))
+        self.assertFalse(f('Notepad', 'Bàn Việc.txt'))
 
 
 class KhayB34(unittest.TestCase):
