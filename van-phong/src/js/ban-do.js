@@ -39,8 +39,8 @@ function bdSao(s,G){
       g.tl.forEach((t,j)=>{const b=a+(j-(n-1)/2)*sp,d=44+(j%3)*15,px=x+d*Math.cos(b),py=y+d*Math.sin(b);
         o+='<line class="bd-soi" x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(px)+'" y2="'+f(py)+'"/><circle class="bd-diem '+bdLop(t.tt)+'" cx="'+f(px)+'" cy="'+f(py)+'" r="3.2"/>'})}
     o+='<circle class="bd-vong" cx="'+f(x)+'" cy="'+f(y)+'" r="17"/><text class="bd-so-nut" x="'+f(x)+'" y="'+f(y+4)+'">'+(g.kb?'KB':p2(i+1))+'</text>';
-    const lx=cx+(R+(bdNhe?44:96))*Math.cos(a),ly=cy+(R+(bdNhe?44:96))*Math.sin(a),neo=Math.abs(Math.cos(a))<.3?'middle':Math.cos(a)>0?'start':'end';
-    o+='<text class="bd-ten-nut" x="'+f(lx)+'" y="'+f(ly+4)+'" text-anchor="'+neo+'">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
+    const ly=Math.sin(a)<-.5?y-28:y+36;      /* tên nút ngay dưới nút (nút trên cùng: ngay trên), giữa; không tràn sang thẻ hai bên */
+    o+='<text class="bd-ten-nut" x="'+f(x)+'" y="'+f(ly)+'" text-anchor="middle">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
   /* tâm: đầu não, mỗi bàn một điểm quanh tâm */
   o+='<circle cx="'+cx+'" cy="'+cy+'" r="58" fill="url(#bd-tam-sang)"/>';
   (s.staff||[]).forEach((u,i,A)=>{const a=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*8;o+='<circle class="bd-diem '+bdLop(bdBan(u))+'" cx="'+f(cx+r*Math.cos(a))+'" cy="'+f(cy+r*Math.sin(a))+'" r="3.6"><title>'+esc(u.name)+'</title></circle>'});
@@ -119,6 +119,6 @@ $('bd').addEventListener('click',ev=>{
 $('bd-in').addEventListener('click',()=>window.print());
 /* /#ban-tin: chỉ bản tin, để mở riêng hay in (chỉ khi bản đồ đang bật) */
 function bdTinRieng(){const r=location.hash==='#ban-tin'&&!$('bd').hidden,el=$('bd-tin');document.documentElement.classList.toggle('in-tin',r);
-  const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
+  $('bd-ve').href=location.pathname+location.search;const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
 window.addEventListener('hashchange',bdTinRieng);bdTinRieng();
 veBanDo();

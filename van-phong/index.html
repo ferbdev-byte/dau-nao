@@ -2329,7 +2329,7 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 .dna-cham{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--dna-tat)}
 .dna-cham.ok{background:var(--dna-ok)}.dna-cham.cho{background:var(--dna-cho)}.dna-cham.loi{background:var(--dna-loi)}
 /* chip: ô nhỏ có biểu tượng, như dải Đầu vào; chip xám là chưa nối */
-.dna-chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);color:var(--dna-chu);font-size:12.5px;font-weight:500}
+.dna-chip{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);color:var(--dna-chu);font-size:12.5px;font-weight:500}
 .dna-chip.tat{color:var(--dna-mo);border-style:dashed}
 .dna-chip small{color:var(--dna-mo);font-weight:400}
 /* ô số lớn */
@@ -2360,9 +2360,10 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 /* đầu vào */
 .bd2-vao{position:relative;padding:var(--dna-k3);border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-nen2)}
 #bd-vao{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-#bd-vao .dna-chip{cursor:pointer;max-width:260px}
+#bd-vao>li{min-width:0;max-width:100%}
+#bd-vao .dna-chip{cursor:pointer;max-width:min(260px,100%)}
 #bd-vao .dna-chip:hover{border-color:var(--dna-vien2)}
-#bd-vao .dna-chip small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bd-vao .dna-chip small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bd2-mui{position:absolute;left:50%;bottom:-19px;width:1px;height:18px;background:var(--dna-vien2)}
 .bd2-mui::after{content:"";position:absolute;left:-4px;bottom:-1px;border:4px solid transparent;border-top:6px solid var(--dna-vien2)}
 /* giữa: thẻ trái, đồ thị, thẻ phải */
@@ -2387,7 +2388,7 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 #bd-sao .bd-soi{stroke:var(--mau);stroke-opacity:.35;stroke-width:.7}
 #bd-sao .bd-vong{fill:var(--dna-nen);stroke:var(--mau);stroke-width:1.6}
 #bd-sao .bd-so-nut{fill:var(--dna-chu);font:600 10.5px var(--dna-mono);text-anchor:middle}
-#bd-sao .bd-ten-nut{fill:var(--dna-chu);font:600 12px var(--dna-font);letter-spacing:.2em}
+#bd-sao .bd-ten-nut{fill:var(--dna-chu);font:600 11px var(--dna-font);letter-spacing:.18em;paint-order:stroke;stroke:var(--dna-nen);stroke-width:4px}
 #bd-sao .bd-tam-chu{fill:var(--dna-nen);font:700 10px var(--dna-font);letter-spacing:.14em;text-anchor:middle}
 #bd-sao .bd-diem{fill:var(--dna-chu);opacity:.28}
 #bd-sao .bd-diem.ok{opacity:1}
@@ -2510,7 +2511,7 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
             <section class="bd2-vao" aria-labelledby="bd-vao-t"><h3 class="dna-nhan" id="bd-vao-t">Đầu vào<small>nguồn máy chủ đang đọc</small></h3><ul id="bd-vao"></ul><i class="bd2-mui" aria-hidden="true"></i></section>
             <div class="bd2-giua">
               <ul class="bd2-cot trai" id="bd-trai" aria-label="Nhóm trợ lý bên trái"></ul>
-              <div class="bd2-sao"><svg id="bd-sao" viewBox="0 0 640 560" role="img" aria-label="Đồ thị công ty: đầu não ở tâm, mỗi nút một nhóm trợ lý theo vai, nút KB là kho tri thức"></svg></div>
+              <div class="bd2-sao"><svg id="bd-sao" viewBox="50 40 540 480" role="img" aria-label="Đồ thị công ty: đầu não ở tâm, mỗi nút một nhóm trợ lý theo vai, nút KB là kho tri thức"></svg></div>
               <ul class="bd2-cot phai" id="bd-phai" aria-label="Nhóm trợ lý bên phải"></ul>
             </div>
             <div class="bd2-duoi">
@@ -2519,7 +2520,7 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
               <section class="dna-the" aria-labelledby="bd-nk-t"><h3 class="dna-nhan" id="bd-nk-t">Nhật ký<small>máy chủ và trợ lý</small></h3><table class="dna-bang"><tbody id="bd-nk"></tbody></table></section>
               <section class="dna-the" aria-labelledby="bd-cay-t"><h3 class="dna-nhan" id="bd-cay-t">Kho tri thức<small>mọi trợ lý cùng đọc</small></h3><ul class="bd2-cay" id="bd-cay"></ul><button type="button" class="dna-nut" data-bd-the="khotl">Mở kho tài liệu</button></section>
             </div>
-            <div id="bd-tin-cho" hidden><section class="dna dna-the bd2-tin" id="bd-tin" aria-labelledby="bd-tin-t"><header><h3 class="dna-nhan" id="bd-tin-t">Bản tin sáng</h3><button type="button" class="dna-nut" id="bd-in">In</button><a class="dna-nut" href="/">Về bản đồ</a></header><div id="bd-tin-noi"></div></section></div>
+            <div id="bd-tin-cho" hidden><section class="dna dna-the bd2-tin" id="bd-tin" aria-labelledby="bd-tin-t"><header><h3 class="dna-nhan" id="bd-tin-t">Bản tin sáng</h3><button type="button" class="dna-nut" id="bd-in">In</button><a class="dna-nut" id="bd-ve" href="/">Về bản đồ</a></header><div id="bd-tin-noi"></div></section></div>
           </div>
         </section>
         <section id="tq" role="tabpanel" aria-labelledby="the-tq">
@@ -5815,8 +5816,8 @@ function bdSao(s,G){
       g.tl.forEach((t,j)=>{const b=a+(j-(n-1)/2)*sp,d=44+(j%3)*15,px=x+d*Math.cos(b),py=y+d*Math.sin(b);
         o+='<line class="bd-soi" x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(px)+'" y2="'+f(py)+'"/><circle class="bd-diem '+bdLop(t.tt)+'" cx="'+f(px)+'" cy="'+f(py)+'" r="3.2"/>'})}
     o+='<circle class="bd-vong" cx="'+f(x)+'" cy="'+f(y)+'" r="17"/><text class="bd-so-nut" x="'+f(x)+'" y="'+f(y+4)+'">'+(g.kb?'KB':p2(i+1))+'</text>';
-    const lx=cx+(R+(bdNhe?44:96))*Math.cos(a),ly=cy+(R+(bdNhe?44:96))*Math.sin(a),neo=Math.abs(Math.cos(a))<.3?'middle':Math.cos(a)>0?'start':'end';
-    o+='<text class="bd-ten-nut" x="'+f(lx)+'" y="'+f(ly+4)+'" text-anchor="'+neo+'">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
+    const ly=Math.sin(a)<-.5?y-28:y+36;      /* tên nút ngay dưới nút (nút trên cùng: ngay trên), giữa; không tràn sang thẻ hai bên */
+    o+='<text class="bd-ten-nut" x="'+f(x)+'" y="'+f(ly)+'" text-anchor="middle">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
   /* tâm: đầu não, mỗi bàn một điểm quanh tâm */
   o+='<circle cx="'+cx+'" cy="'+cy+'" r="58" fill="url(#bd-tam-sang)"/>';
   (s.staff||[]).forEach((u,i,A)=>{const a=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*8;o+='<circle class="bd-diem '+bdLop(bdBan(u))+'" cx="'+f(cx+r*Math.cos(a))+'" cy="'+f(cy+r*Math.sin(a))+'" r="3.6"><title>'+esc(u.name)+'</title></circle>'});
@@ -5895,7 +5896,7 @@ $('bd').addEventListener('click',ev=>{
 $('bd-in').addEventListener('click',()=>window.print());
 /* /#ban-tin: chỉ bản tin, để mở riêng hay in (chỉ khi bản đồ đang bật) */
 function bdTinRieng(){const r=location.hash==='#ban-tin'&&!$('bd').hidden,el=$('bd-tin');document.documentElement.classList.toggle('in-tin',r);
-  const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
+  $('bd-ve').href=location.pathname+location.search;const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
 window.addEventListener('hashchange',bdTinRieng);bdTinRieng();
 veBanDo();
 /* ================= chuyển động của giao diện =================
