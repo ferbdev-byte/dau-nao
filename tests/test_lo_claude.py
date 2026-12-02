@@ -350,6 +350,8 @@ class LoClaudeCai(_Nen):
                     lambda m: m.manifest['platforms'][NEN].update(size=601 * 1024 * 1024),  # exe quá 600 MB
                     lambda m: setattr(m, 'exe', EXE + b'thua')):                           # exe khác size
             self.may = MayGia(self.nha)
+            if os.path.exists(self.local):
+                os.remove(self.local)                                                     # máy sạch cho từng ca quá cỡ
             sua(self.may)
             lo = self.tao()
             lo.luot(thu_lai=True)
@@ -620,7 +622,7 @@ class LoClaudeCai(_Nen):
         txt = json.dumps(j)
         self.assertNotIn('@', txt)
         self.assertNotIn('claude.exe', txt)
-        with open(os.path.join(self.goc, 'lo-claude.json'), 'w') as f:
+        with open(os.path.join(self.goc, 'lo-claude.json'), 'w', encoding='utf-8') as f:
             f.write('{hỏng')
         lo = self.tao()
         self.assertTrue(lo.tt['da_dang_nhap'] and lo.tt['cai_dau_xong'])
