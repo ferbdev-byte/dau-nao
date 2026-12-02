@@ -262,7 +262,8 @@ small.loi,.loi{color:var(--loi)}
 .o-tim input{width:100%;min-height:var(--cao-nut);padding:0 var(--k3) 0 36px;border:1px solid var(--vien-2);border-radius:var(--bo);background:var(--mat-2)}
 .kq-tim{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:var(--z-noi);background:var(--mat);border-radius:var(--bo-lon);box-shadow:var(--bong-2);border:1px solid transparent;
   padding:var(--k1) 0;max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain}
-.kq-tim [role="option"]{display:grid;gap:2px;padding:var(--k2) var(--k3);cursor:pointer;overflow-wrap:anywhere}
+.kq-tim [role="option"]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--k2);padding:var(--k2) var(--k3);cursor:pointer;overflow-wrap:anywhere}
+.kq-tim .nd{display:grid;gap:2px;min-width:0}
 .kq-tim [role="option"] small{color:var(--chu-2);font-size:var(--co-nho)}
 .kq-tim [aria-selected="true"]{background:var(--chinh-nhat)}
 @media (hover:hover){.kq-tim [role="option"]:hover{background:var(--mat-3)}}
