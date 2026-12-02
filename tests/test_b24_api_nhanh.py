@@ -136,6 +136,7 @@ class B24ApiNhanh(unittest.TestCase):
         tep = [{'ma': 'B24NhanhTep%04d' % i, 'ten': 'HD_KhachMau%02d_Phu-luc-%03d_2026-11-%02d.docx' % (i // 30, i % 30, i % 28 + 1),
                 'ngan': ('lam', 'cho', 'xong')[i % 3], 'tu': now - (i // 2) * 300} for i in range(300)]
         tep += [{'ma': 'B24NhanhLa%04d' % i, 'ten': ten, 'ngan': 'lam', 'tu': now} for i, ten in enumerate((5, ['la'], None, 'Bản sao của HD_KhachMau03_moi.docx'))]
+        tep.append({'ma': 'B24NhanhDai0001', 'ten': 'HD_KhachMau05_' + 'x' * 400 + '.docx', 'ngan': 'cho', 'tu': now + 100})    # tên dài: không nhớ
         ke = [{'ma': 'B24NhanhKe%04d' % i, 'ten': 'KhachMau%02d_ban-duyet-%d.pdf' % (i % 10, i), 'nhom': 'Hợp đồng', 'tu': now + i} for i in range(12)]
         drive = {'tep': tep, 'ke': ke, 'nhac': []}
         ho = {}
@@ -159,6 +160,15 @@ class B24ApiNhanh(unittest.TestCase):
         self.assertEqual(goi, {ma: goi_y_cu(h, bang, da_gan) for ma, h in so['ho'].items()})
         self.assertGreaterEqual(sum(1 for g in goi.values() if g), 6, 'mẫu phải có gợi ý thật để so')
         self.assertTrue(any(g and g['o'] == 'ke' for g in goi.values()), 'mẫu phải có gợi ý từ kệ đã duyệt')
+        self.assertIn('B24NhanhDai0001', [g and g['ma'] for g in goi.values()], 'mẫu phải có gợi ý tên dài')
+
+    def test_tach_chu_nho_co_han(self):
+        ho_so._chu.cache_clear()
+        dai = 'HD_KhachMau05_' + 'x' * 400 + '.docx'
+        self.assertEqual(ho_so._tu_khoa(dai), tu_khoa_cu(dai))
+        self.assertEqual(ho_so._chu.cache_info().currsize, 0, 'tên dài bất thường không được nằm lại trong bộ nhớ')
+        self.assertEqual(ho_so._tu_khoa(['la']), tu_khoa_cu(['la']))
+        self.assertEqual(ho_so._chu.cache_info().currsize, 1)
 
     def test_goi_y_xep_bang_drive_mot_lan(self):
         nha, drive = self.drive_va_so()
