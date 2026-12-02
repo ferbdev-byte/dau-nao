@@ -442,6 +442,9 @@ def test_W_059_W_064_cac_buoc(t):
         kiem(hien(t, '[data-o="cb-san-sang"]') and 'Sẵn sàng làm việc' in (chu(t, 'cb-san-sang') or '') and
              hien(t, '[data-o="cb-san-sang"] [data-ld="mo-thu-muc"]') and not hien(t, '[data-o="cb-buoc"]'),
              'W-064: vừa sẵn sàng trong lần mở: một dòng Sẵn sàng làm việc và nút Mở thư mục của tôi: %r' % chu(t, 'cb-san-sang'))
+        kiem(hien(t, '[data-man="hom-nay"] .the.tu'), 'W-064: vừa sẵn sàng thì thẻ Drive của tôi phải hiện lại ngay, không đợi tải lại trang')
+        if t.che_do != 'khong-webgl':
+            kiem(t.tinh("BV.canh.tt().o") == 'tu', 'W-064: vừa sẵn sàng thì tủ 3D về ô tủ Hôm nay: %r' % t.tinh("BV.canh.tt()"))
     finally:
         lai(t)
 
