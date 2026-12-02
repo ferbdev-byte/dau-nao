@@ -1438,6 +1438,25 @@ Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việ
 3. Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add)
 chờ người điều hành nhập tên
 Đang chờ người điều hành nhập tên.
+Máy này không nối được máy chủ. Kiểm tra mạng rồi chờ một lúc. File vẫn nằm trên máy này, không mất.
+Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại. Bản mới đã được thay xong.
+Cần bạn làm
+Bản duyệt gần nhất:
+Bấm một ngăn để chỉ xem file trong ngăn đó
+bạn đang làm
+bạn đã làm xong
+Tất cả ngăn
+Ngăn này chưa có file nào.
+Chưa có file nào trên Drive.
+Bàn của bạn
+Mở mục Gửi file lên máy chủ rồi thả file vào ô. Không cần đặt tên, máy chủ tự đặt tên và xếp đúng mục.
+Gõ tên khách, số hợp đồng hoặc địa chỉ vào mục Tìm trong kho công ty. File tự về máy này.
+Trợ lý tự nhận và làm. Bạn xem kết quả ở trang Việc được giao.
+Đã gửi lúc
+Bàn Việc tự gửi lúc
+Không có file nào chờ gửi.
+Thư mục trên Drive công ty
+Chỉ file trong 02_BaoCao_DaDuyet mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.
 Điểm tốt phải giữ
 trước
 hội ý
