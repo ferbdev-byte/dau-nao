@@ -363,7 +363,8 @@
         cx.globalAlpha = (1 - z) * 0.85;                       // nền sau chữ để tia không đè lên tên
         cx.fillStyle = M.nen;
         cx.fillRect(Math.min(x0, x1) - 4, y - 13, g.w + 8, 17);
-        cx.globalAlpha = (1 - z) * (mo ? 0.45 : 1);
+        // tên nhóm mờ vẫn đạt AA (5,6:1 trên nền nhãn)
+        cx.globalAlpha = (1 - z) * (mo ? 0.75 : 1);
         cx.fillStyle = dang ? g.mau : M.chu2;
         cx.textAlign = ben < 0 ? 'left' : 'right';
         cx.fillText(chu, x0, y);
