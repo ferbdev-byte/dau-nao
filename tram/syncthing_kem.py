@@ -211,9 +211,9 @@ class May(lo_drive.MayWindows):
             return False
 
     # ---- khoá một tiến trình và cửa sổ chờ (B28): tệp cài và Bàn Việc dùng chung, bài thay bằng máy giả
-    def lay_khoa(self):
+    def lay_khoa(self, tep=None):
         import mot_tien_trinh
-        return mot_tien_trinh.lay()
+        return mot_tien_trinh.lay(tep)
 
     def tha_khoa(self, k):
         import mot_tien_trinh
@@ -233,10 +233,10 @@ class May(lo_drive.MayWindows):
                 return cong, b if isinstance(b, int) and not isinstance(b, bool) else 0
         return None
 
-    def dua_len_ben_kia(self):
+    def dua_len_ben_kia(self, tep=None):
         import giao_dien
         import mot_tien_trinh
-        h = mot_tien_trinh.cua_so_cua(mot_tien_trinh.ai_giu())
+        h = mot_tien_trinh.cua_so_cua(mot_tien_trinh.ai_giu(tep))
         return bool(h) and (giao_dien.dua_len(h) or True)
 
     def mo_cua_so(self, cong):

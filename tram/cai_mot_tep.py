@@ -92,7 +92,7 @@ def _chep(nguon, dich, bam=None):
 
 def cai(may, goi):
     """Cài từ hàng gói goi trên máy may. Trả mã thoát của contracts mục 6.
-    B28: sau hai bước chỉ đọc, hiện cửa sổ chờ và giữ khoá một tiến trình (chung với Bàn Việc) tới ngay trước khi mở Bàn Việc."""
+    B28: sau hai bước chỉ đọc, hiện cửa sổ chờ, giữ khoá riêng của tệp cài rồi khoá một tiến trình (chung với Bàn Việc) tới ngay trước khi mở Bàn Việc."""
     if may.la_may_chu():
         may.bao(LOI_MAY_CHU)
         return 2
@@ -101,6 +101,19 @@ def cai(may, goi):
         may.bao(LOI_GOI)
         return 3
     cho = may.cua_so_cho(CHO_CAI)
+    kc = may.lay_khoa(mot_tien_trinh.tep_khoa_cai())        # khoá riêng của tệp cài, trước khoá chung và trước đường thay bản không khoá chung
+    if not kc:
+        cho.dong()                                         # tệp cài khác đang chạy: chỉ đưa cửa sổ của nó lên, không ghi gì
+        may.dua_len_ben_kia(mot_tien_trinh.tep_khoa_cai())
+        return 0
+    try:
+        return _cai_giu_khoa_cai(may, goi, g, cho, kc)
+    finally:
+        may.tha_khoa(kc)
+
+
+def _cai_giu_khoa_cai(may, goi, g, cho, kc):
+    """Phần của cai() chạy trong lúc giữ khoá riêng của tệp cài."""
     k = may.lay_khoa()
     if not k:
         kq, gt = mot_tien_trinh.cho(may)
@@ -111,8 +124,7 @@ def cai(may, goi):
             if kq == 'ban':
                 may.mo_cua_so(gt[0])
             return 0
-        # shortcut: Bàn Việc bản cũ hơn đang chạy thì thay bản không giữ khoá như trước B28 (hai tệp cài cùng lúc ở ca này vẫn tranh nhau
-        # cai-tam); đổi khi Bàn Việc có lệnh tự thoát nhường khoá
+        # Bàn Việc bản cũ hơn đang chạy (giữ khoá chung): thay bản không khoá chung như trước B28; khoá riêng của tệp cài chặn tệp cài thứ hai
     try:
         ma, exe = _cai_giu_khoa(may, goi, g, cho)
     finally:
@@ -121,6 +133,7 @@ def cai(may, goi):
             may.tha_khoa(k)                                    # nhả trước khi mở: Bàn Việc vừa mở lấy được khoá ngay
     if ma:
         return ma
+    may.tha_khoa(kc)                                       # khoá riêng cũng nhả trước khi mở (tha lần hai ở cai() không làm gì)
     try:
         may.chay_ngam([exe], os.path.dirname(exe), sk.moi_truong_ban_viec(), sk.AN | sk.TACH)
     except OSError:
