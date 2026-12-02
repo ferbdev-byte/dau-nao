@@ -972,7 +972,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
           if (p && (tat || p.phien_ban !== cu) && Date.now() - t0 > 3000) { location.replace('/'); return; }
           if (Date.now() - t0 > 150000) {
             $('cn-ten').textContent = 'Chưa thấy Bàn Việc chạy lại';
-            $('cn-dan').textContent = 'Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại. Bản mới đã được thay xong.';
+            $('cn-dan').textContent = 'Bấm đúp biểu tượng Bàn Việc để mở lại. Bản mới đã được thay xong.';
             return;
           }
           setTimeout(hoi, 1500);
@@ -1200,7 +1200,8 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
     ve: function (doi) {
       ['khoa-l-ten', 'khoa-ten-o', 'khoa-l-mk2', 'khoa-o-mk2'].forEach(function (o) { $(o).hidden = !doi; });
       var mk = $('khoa-mk');
-      $('khoa-l-mk').textContent = mk.placeholder = doi ? 'Mật khẩu mới' : 'Mật khẩu';
+      $('khoa-l-mk').textContent = doi ? 'Mật khẩu mới' : 'Mật khẩu';
+      mk.placeholder = doi ? 'Mật khẩu mới, ít nhất 8 ký tự' : 'Mật khẩu';
       mk.autocomplete = doi ? 'new-password' : 'current-password';
       $('khoa-nut').textContent = doi ? 'Lưu và vào' : 'Đăng nhập';
       [].forEach.call(document.querySelectorAll('[data-man="khoa"] [data-mat]'), function (b) {   // đổi kiểu màn: chữ ẩn lại
@@ -1253,7 +1254,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
     dat('khoa-dan', doi ? 'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
       : !k.co_tk ? 'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.'
       : k.bi_khoa ? 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
-      : k.ten ? 'Gõ mật khẩu của bạn để vào.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.');
+      : k.ten ? 'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.');
     $('khoa-f').hidden = an;
     var kieu = an ? 'an' : doi ? 'doi' : 'vao';
     if (kieu === che) return;
@@ -1274,7 +1275,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
       n.disabled = false;
       if (j && j.ok) { location.reload(); return; }       // vào được: tải lại cùng trang, máy chủ đã đặt phiên
       if (!doi) o.value = '';
-      var loi = j && j.loi ? String(j.loi) : doi ? 'Chưa lưu được.' : 'Chưa đăng nhập được.';
+      var loi = j && j.loi ? String(j.loi) : doi ? 'Chưa lưu được.' : 'Chưa vào được.';
       baoLoi(loi === 'Mật khẩu không đúng.' ? SAI : loi, o);
     });
   }
