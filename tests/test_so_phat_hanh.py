@@ -202,3 +202,98 @@ class HopThuBanThu(unittest.TestCase):
         self.assertTrue(hop_thu.dat_ban_moi(self.kho, 'Cuong', nguon, ph))
         self.assertEqual(hop_thu.phieu_cap_nhat(self.kho, 'Cuong'), {'phien_ban': 64, 'sha256': bam_b(b)})
         self.assertEqual(hop_thu.bam_cap_nhat(self.kho, 'Cuong'), bam_b(b))
+
+
+# ---------- cong-cu/thu_cap_nhat.py: chép Tram.exe của Chung ra trước, băm bản chép, chỉ chạy bản chép khớp sổ riêng (T012, CHK007, CHK044) ----------
+import contextlib  # noqa: E402
+import importlib.util  # noqa: E402
+import io  # noqa: E402
+import types  # noqa: E402
+
+
+class _Dung(Exception):
+    """Tiến trình giả dừng luồng thử ngay khi bản cũ được chạy: bài không bao giờ gọi tới Bàn Việc thật nào trên máy (cổng 8766)."""
+
+
+class ThuCapNhat(_Kho, unittest.TestCase):
+
+    def setUp(self):
+        super().setUp()
+        spec = importlib.util.spec_from_file_location('thu_cap_nhat_b26', os.path.join(GOC, 'cong-cu', 'thu_cap_nhat.py'))
+        m = self.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        m.REPO = tempfile.mkdtemp(dir=TMP)                                       # thư mục thử Cho-xoa\thu-cap-nhat nằm trong thư mục tạm
+        m.ping, m._diet = (lambda: None), (lambda g: None)
+        m.time = types.SimpleNamespace(sleep=lambda s: None, time=time.time)
+        self.chay = []
+
+        def popen(cmd, **k):
+            self.chay.append((cmd[0], bam_b(self.byte(cmd[0]))))
+            raise _Dung()
+        m.subprocess = types.SimpleNamespace(Popen=popen, run=None)
+        self.moi = os.path.join(m.REPO, 'BanViec-moi.exe')
+        with open(self.moi, 'wb') as f:
+            f.write(b'exe ban moi')
+        sph.ghi_so(self.kho, hop_thu.ban_phat_hanh(self.d), 'phat-tay')         # sổ riêng khớp bản 64 của Chung
+
+    def thu(self):
+        ra = io.StringIO()
+        with contextlib.redirect_stdout(ra):
+            try:
+                kq = self.m.thu(self.moi, self.kho)
+            except _Dung:
+                kq = 'da-chay'
+        return kq, ra.getvalue()
+
+    def test_tep_chung_cung_co_khac_noi_dung_thi_khong_chay(self):
+        with open(os.path.join(self.d, 'Tram.exe'), 'wb') as f:
+            f.write(b'exe ban 6X')                                               # cùng cỡ, khác nội dung, phiếu và sổ giữ nguyên
+        kq, ra = self.thu()
+        self.assertEqual((kq, self.chay), ((0, 1), []))
+        self.assertIn('TRUOT Tram.exe trong Chung lệch mã băm với sổ của máy chủ: không chạy', ra)
+
+    def test_khop_thi_chay_ban_chep_da_bam(self):
+        kq, _ra = self.thu()
+        self.assertEqual(kq, 'da-chay')
+        self.assertEqual([h for _p, h in self.chay], [bam_b(b'exe ban 64')])
+        self.assertTrue(self.chay[0][0].startswith(self.m.REPO))                # chạy bản chép, không chạy tệp trong Chung
+
+    def test_tep_chung_bi_thay_ngay_sau_khi_chep_thi_tep_chay_van_la_ban_da_bam(self):
+        nguon = os.path.join(self.d, 'Tram.exe')
+
+        def chep(a, b):
+            shutil.copyfile(a, b)
+            if os.path.normcase(a) == os.path.normcase(nguon):
+                with open(nguon, 'wb') as f:
+                    f.write(b'exe ban 6Y')                                     # cùng cỡ: phiếu vẫn đọc được
+        self.m.shutil = types.SimpleNamespace(copyfile=chep, rmtree=shutil.rmtree)
+        kq, _ra = self.thu()
+        self.assertEqual(kq, 'da-chay')
+        self.assertEqual([h for _p, h in self.chay], [sph.doc_so(self.kho)[0]['sha256']])
+        self.assertNotEqual(bam_b(self.byte(nguon)), self.chay[0][1])
+
+    def test_so_vang_thi_khong_chay_khong_tao_tep_nao_trong_nhat_ky(self):
+        for t in self.tep_nk():
+            os.remove(os.path.join(self.nk, t))
+        kq, ra = self.thu()
+        self.assertEqual((kq, self.chay), ((0, 1), []))
+        self.assertIn('chưa có sổ riêng của máy chủ', ra)
+        self.assertEqual(self.tep_nk(), [])
+
+    def test_so_hong_thi_khong_chay_chi_doc_so(self):
+        for t in self.tep_nk():
+            os.remove(os.path.join(self.nk, t))
+        viet(sph.duong_so(self.kho), '{hong')
+        kq, ra = self.thu()
+        self.assertEqual((kq, self.chay), ((0, 1), []))
+        self.assertIn('sổ riêng của máy chủ hỏng', ra)
+        self.assertEqual(self.tep_nk(), ['ban-dang-phat.json'])                 # không chép bản hỏng, không lấy .bak
+
+    def test_main_nhan_kho(self):
+        for t in self.tep_nk():
+            os.remove(os.path.join(self.nk, t))
+        ra = io.StringIO()
+        with contextlib.redirect_stdout(ra):
+            ma = self.m.main([self.moi, '--kho', self.kho])
+        self.assertEqual((ma, self.chay), (1, []))
+        self.assertIn('chưa có sổ riêng của máy chủ', ra.getvalue())

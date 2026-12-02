@@ -97,6 +97,22 @@ def doc_so(kho):
         return None, 'hong'
 
 
+def doc_so_chi_doc(kho):
+    """(sổ riêng, nguồn) chỉ đọc bản chính, cho công cụ chạy tay (thu_cap_nhat): không lấy .bak, không chép bản hỏng, không ghi gì."""
+    try:
+        with open(duong_so(kho), 'rb') as f:
+            b = f.read(SO_TOI_DA + 1)
+    except FileNotFoundError:
+        return None, 'mac_dinh'
+    except OSError:
+        return None, 'hong'
+    try:
+        d = json.loads(b) if len(b) <= SO_TOI_DA else None
+    except (ValueError, RecursionError):
+        d = None
+    return (d, 'chinh') if mien.so_rieng_hop_le(d) else (None, 'hong')
+
+
 def _so(ph, nguon):
     return {'v': 1, 'phien_ban': ph['phien_ban'], 'sha256': ph['sha256'], 'size': ph['size'], 'luc': time.time(), 'nguon': nguon}
 
@@ -107,11 +123,12 @@ def ghi_so(kho, ph, nguon):
     gat.ghi_json(duong_so(kho), _so(ph, nguon), bak=True, ma_hoa='utf-8', ensure_ascii=False)
 
 
-def kiem_chung(kho, bam=True, tep=None):
+def kiem_chung(kho, bam=True, tep=None, chi_doc=False):
     """(kết quả, sổ) với kết quả ∈ khop, lech, nhan-lan-dau, so-hong, khong-co-ban (mien.so_rieng_xet). bam: băm tep (mặc định Tram.exe
-    của Chung) để so; bam=False chỉ so phiếu với sổ (ban_viec_bu). tep: bản chép đã lấy ra khỏi Chung (thu_cap_nhat), băm đúng tệp sẽ chạy."""
+    của Chung) để so; bam=False chỉ so phiếu với sổ (ban_viec_bu). tep: bản chép đã lấy ra khỏi Chung (thu_cap_nhat), băm đúng tệp sẽ chạy.
+    chi_doc: đọc sổ bằng doc_so_chi_doc (công cụ chạy tay không ghi gì vào Nhat-ky)."""
     phieu = hop_thu.ban_phat_hanh(_chung(kho))
-    so, nguon = doc_so(kho)
+    so, nguon = doc_so_chi_doc(kho) if chi_doc else doc_so(kho)
     h = bam_tep(tep or os.path.join(_chung(kho), 'Tram.exe')) if bam and phieu else None
     return mien.so_rieng_xet(so, nguon, phieu, h), (so if nguon in ('chinh', 'bak') else None)
 
