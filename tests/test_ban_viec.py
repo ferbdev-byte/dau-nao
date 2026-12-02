@@ -1875,6 +1875,10 @@ class CapNhatB27(_GocB27, unittest.TestCase):
         with open(os.path.join(self.goc, ten), encoding='utf-8') as f:
             return json.load(f)
 
+    def dau_dang_chay(self):
+        """Dấu "đã lên" đúng bản đang chạy; bỏ lượt mà bản này chạy tiếp thì dấu phải còn (FR-016, FR-017, SC-006)."""
+        viet(os.path.join(self.goc, 'da-len.json'), json.dumps({'v': 1, 'ban': tram.PHIEN_BAN, 'bam': self.kd._bam(self.exe), 'luc': 1}))
+
     def test_thu_tu_cat_ban_truoc_so_0_tep_luot_tep_cho(self):
         kd, thu_tu, that = self.kd, [], self.kd._thay_tam
         self.doi(kd, '_thay_tam', lambda tam, dich: (thu_tu.append(os.path.basename(dich)), that(tam, dich))[1])
@@ -1909,7 +1913,9 @@ class CapNhatB27(_GocB27, unittest.TestCase):
     def test_nguoi_canh_khong_bao_song_thi_bo_luot(self):
         m = MayGiaB27(self)
         m.mo = lambda args: (m.goi_mo.append(args), types.SimpleNamespace(pid=6666, poll=lambda: None))[1]
+        self.dau_dang_chay()
         self.assertFalse(self.chay(m))
+        self.assertTrue(self.kd.da_len_hon(self.exe, tram.PHIEN_BAN - 1))
         self.assertGreaterEqual(m.t, 60)
         self.assertEqual([self.co(t) for t in ('luot-thay.json', 'BanViec.moi.exe', 'canh.song')], [False, False, False])
         self.assertIn(6666, m.dung_ds)
@@ -1941,7 +1947,9 @@ class CapNhatB27(_GocB27, unittest.TestCase):
         m = MayGiaB27(self)
         that = self.kd._bam
         self.doi(self.kd, '_bam', lambda p: '0' * 64 if '.moi.exe' in p else that(p))
+        self.dau_dang_chay()
         self.assertFalse(self.chay(m))
+        self.assertTrue(self.kd.da_len_hon(self.exe, tram.PHIEN_BAN - 1))
         self.assertEqual((m.goi_mo, self.co('luot-thay.json'), self.co('BanViec.moi.exe')), ([], False, False))
 
     def test_con_tep_luot_thi_khong_bat_dau_luot_moi(self):
