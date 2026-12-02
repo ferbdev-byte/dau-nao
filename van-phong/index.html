@@ -2301,6 +2301,27 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 @media (max-width:1400px){.tc .kpi{padding:12px 14px 10px 16px}.tc .kpi svg.hinh{left:16px;top:13px}.tc .kpi-so{font-size:26px}.tc .kpi.ok .kpi-so,.tc .kpi.warn .kpi-so,.tc .kpi.bad .kpi-so{font-size:20px}.tc .kpi-thanh,.tc .kpi-av{display:none}}
 @media (max-height:820px){.tc .kpi-so{margin-top:6px;font-size:24px}.tc .kpi.ok .kpi-so,.tc .kpi.warn .kpi-so,.tc .kpi.bad .kpi-so{font-size:19px}.tc .kpi-phu{margin-top:5px}}
 }
+/* Claude trên Bàn Việc (trang cũ): màn chờ cài và màn "Đăng nhập Claude" che màn chính (dưới màn khoá và màn cập nhật), thanh nhắc đỏ
+   ở đáy (trên cả màn khoá, không nút ở đó), dòng tiến trình cài */
+#claude-man{position:fixed;inset:0;z-index:1900;display:grid;place-items:center;padding:16px;background:var(--bg);overflow-y:auto}
+#claude-man[hidden],#claude-nhac[hidden]{display:none}
+.cl-hop{width:100%;max-width:480px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:24px;display:flex;flex-direction:column;gap:12px;color:var(--fg)}
+.cl-hop h2{margin:0;font:600 20px/1.3 var(--display)}
+.cl-hop p{margin:0;line-height:1.5}
+.cl-cau{color:var(--muted)}.cl-cau.loi{color:var(--danger)}
+.cl-dan{font-size:var(--t-sm);color:var(--muted)}
+.cl-tien{width:100%;height:8px;accent-color:var(--accent)}
+.cl-nuts{display:flex;flex-wrap:wrap;gap:8px}
+.cl-nut{font:inherit;font-weight:600;border:0;border-radius:var(--r-sm);padding:9px 16px;min-height:40px;background:var(--accent);color:var(--on-accent);cursor:pointer;text-align:left}
+.cl-nut.phu{background:var(--neutral);color:var(--fg)}
+.cl-nut:hover{filter:brightness(1.06)}.cl-nut:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#claude-nhac{position:fixed;left:16px;right:16px;bottom:16px;z-index:2050;display:flex;flex-direction:column;gap:6px;max-width:760px;margin:0 auto}
+.cl-do{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--r-md);background:var(--danger);color:#fff;box-shadow:var(--shadow)}
+.cl-do p{margin:0;flex:1 1 240px;line-height:1.45}
+.cl-do .cl-nut{background:#fff;color:#8f0c21}.cl-do .cl-nut.phu{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.cl-do .cl-nut:focus-visible{outline-color:#fff}
+.cl-tin{padding:8px 14px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--fg)}
+.cl-tin p{margin:0}.cl-tin .cl-tien{margin-top:6px}
 </style>
 
 <div class="app">
@@ -2823,6 +2844,8 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
   </main>
   </div>
 
+  <div id="claude-man" hidden></div>
+  <div id="claude-nhac" role="region" aria-label="Claude Code" hidden></div>
   <div class="khoa-man cn-man" id="cn-man" hidden>
     <div class="khoa-hop" role="alertdialog" aria-labelledby="cn-ten" aria-describedby="cn-dan">
       <p class="khoa-hieu" aria-hidden="true"><i class="mk"></i><span class="khoa-org">Công Ty Bảo Long Scrap</span></p>
@@ -3932,6 +3955,7 @@ function veHq(rd){
     H2='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15v-4h13l4 5h19v22H6z"/><path d="M6 21h36"/></svg>',
     H3='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="6.500"/><path d="M6 39c1-8 6-11.500 12-11.500S29 31 30 39"/><circle cx="34" cy="19" r="5"/><path d="M33 28c5 .500 8.500 4 9.500 10"/></svg>',
     H4='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="32" rx="7"/><path d="M16 25l6 6 11-13"/></svg>',
+    tbvLink=()=>{const t=live&&LIVE.tai_ban_viec;return t&&t.link?'<p class="kpi-phu">Máy mới cài Bàn Việc: <a class="lnk" href="'+esc(t.link)+'" target="_blank" rel="noopener" title="'+esc(t.link)+' (bấm chuột phải để chép link gửi nhân viên; link giữ nguyên khi có bản mới)">link tải bản '+esc(t.phien_ban)+'</a></p>':''},
     the=(c,hinh,ten,so,phu,them)=>'<article class="kpi '+c+'">'+hinh+'<div><h4>'+ten+'</h4><p class="kpi-so">'+so+'</p><p class="kpi-phu">'+esc(phu)+'</p>'+(them||'')+'</div></article>';
   let k;
   if(live&&LIVE.cong_khai)k=rd.map((x,i)=>the(x.c,[H2,H2,H3,H1][i],x.k,esc(x.g),x.s)).join('');     /* bàn nhân viên: máy chủ không chia sẻ số liệu */
@@ -3941,7 +3965,7 @@ function veHq(rd){
       dl=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state!=='dang-lam'&&t.state!=='xong').length,u=live?LIVE.update||{}:{},pt=dl+cho?Math.round(dl/(dl+cho)*100):0,
       chay=new Set(T.filter(t=>t.state==='dang-lam').map(t=>t.staff+'/'+(t.agent||''))).size,so=(n,dv)=>'<span>'+esc(n)+'</span><span class="dv">'+esc(dv)+'</span>';
     k=the(muc,H1,'Sức khỏe hệ thống','<i class="kpi-cham" aria-hidden="true"></i>'+chu[muc]+'<svg class="kpi-nhip" viewBox="0 0 126 32" aria-hidden="true"><path d="M0 20h22c7 0 8-9 14-9s7 11 13 11 4-4 8-4c7 0 7-14 15-14s8 13 15 13c5 0 5-5 10-5s5 5 10 5h19"/></svg>',
-        W.length?W.length+' việc ở mục Cần để ý.':'Mọi thành phần đang hoạt động ổn định.',live&&u.ok&&u.behind?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':'Cập nhật ngay, có '+u.behind+' thay đổi mới')+'</button>':'')
+        W.length?W.length+' việc ở mục Cần để ý.':'Mọi thành phần đang hoạt động ổn định.',(live&&u.ok&&u.behind?'<button type="button" class="lnk" data-act="update"'+(updBusy?' disabled':'')+'>'+esc(updBusy?'Đang kiểm tra…':'Cập nhật ngay, có '+u.behind+' thay đổi mới')+'</button>':'')+tbvLink())
       +(TC?   /* khung mới: số to kèm đơn vị nhỏ. Cùng những con số của bản cũ; thẻ AI-Assistant ghi thêm bao nhiêu trợ lý đang chạy tác vụ để không lẫn với số đang online */
         the('',H2,'Tổng số tệp',so((kho.files||0).toLocaleString('vi-VN'),'tệp')+(kho.today?'<em>+'+kho.today+' hôm nay</em>':''),(live?'Kho '+fmtB(kho.bytes||0)+', ':'Mô phỏng, ')+'đồng bộ '+on.length+'/'+ROOMS.length+' máy')
         +the('',H3,'<span title="Số trợ lý ở các bàn có máy đang kết nối, trên tổng số trợ lý">AI-Assistant đang online</span>',so(tlOn,'/ '+tl.length+' trợ lý')+'<span class="kpi-av">'+on.slice(0,4).map(r=>'<i title="'+esc(r.staff)+'">'+esc(String(r.staff||'?').charAt(0).toUpperCase())+'</i>').join('')+'</span>',(chay?chay+' đang chạy tác vụ':'Chưa trợ lý nào chạy tác vụ')+', '+on.length+'/'+ROOMS.length+' bàn kết nối')
@@ -4261,7 +4285,13 @@ async function tlTim(){
 function renderTl(){
   const el=$('khotl');if(!el)return;if(!live||tramOn){el.hidden=true;return}el.hidden=false;
   const m=LIVE.muc_luc||{},k=JSON.stringify([m,tlLoai]);if(k===tlKey)return;tlKey=k;
-  $('tl-dem').textContent=(m.tong||0)+' tài liệu trong sổ'+(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'');
+  /* tiến độ đặt tên: máy chủ chỉ gửi số đo thật (dat_ten.con_phut null khi chưa đo được lần gọi nào) */
+  {const d=m.dat_ten,p=d&&d.con_phut,da=d&&(d.xong+'/'+d.tong+' tệp');
+    $('tl-dem').textContent=(m.tong||0)+' tài liệu trong sổ'+(!d?(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'')
+      :d.nghi==='tat'?', '+d.tong+' đang chờ đặt tên (việc đặt tên đang tắt hoặc máy chủ chưa có Claude)'
+      :d.nghi==='tran'?'. Đã đặt tên '+da+', hôm nay hết hạn mức gọi AI nên mai làm tiếp'
+      :d.nghi==='loi'?'. Đã đặt tên '+da+', Claude trên máy chủ đang lỗi nên tạm nghỉ rồi thử lại'
+      :'. Đang đặt tên và xếp mục '+da+(p?', còn khoảng '+(p>=90?Math.round(p/60)+' giờ':p+' phút'):''))}
   const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
   {const c=m.chot||{},e=$('tl-chot'),g=m.goi||[],t=(c.ngay&&c.tong?'Chốt ngày '+c.ngay.split('-').reverse().slice(0,2).join('/')+': nhận '+c.tong+' file từ '+c.so_ban+' bàn, đã xếp '+c.co_ten+(c.khong_doc?', '+c.khong_doc+' file không đọc được':'')+(c.cho?', '+c.cho+' file còn chờ':'')+'. ':'')
     +(m.mau?'Máy đang giữ '+m.mau+' mẫu bạn đã tự tay xếp. ':'')+(g[0]?'Hôm nay đã gọi đầu não '+g[0]+' lần để đặt tên'+(g[1]?' (trần '+g[1]+')':'')+'.':'');e.textContent=t;e.hidden=!t}
@@ -4511,11 +4541,51 @@ palLs.addEventListener('click',ev=>{const li=ev.target.closest('[data-i]');if(li
 pal.addEventListener('click',ev=>{if(ev.target===pal)pal.close()});
 document.addEventListener('keydown',ev=>{const t=ev.target,go=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='k'||ev.key==='K')){ev.preventDefault();palOpen()}else if(ev.key==='/'&&!go&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ev.preventDefault();palOpen()}});
+/* claude-ve: đầu */
+/* Khoá claude của /api/state (contracts/ban-viec-api-claude.md) vẽ thành màn chờ cài, màn "Đăng nhập Claude" và thanh nhắc.
+   Dùng chung cho trang cũ (js/ban-viec.js) và trang mới (ban-moi/ui.js): build.py chép nguyên khối này vào cả hai.
+   o.nut: được hiện nút (màn khoá thì không). o.the: bàn có thẻ Chuẩn bị máy làm việc. Trả {man, nhac, tin}: HTML, rỗng là không vẽ.
+   Chữ theo bảng câu chữ data-model mục 5; chữ từ Bàn Việc (cau, nhac) luôn được thoát. */
+var CL_DANG = ['tim', 'kiem-may', 'tai', 'kiem-tep', 'cai', 'kiem-sau-cai', 'kiem-dang-nhap', 'dang-dang-nhap'];
+var CL_NUT = { 'thu-lai': 'Thử lại', 'dang-nhap': 'Đăng nhập Claude', 'nhan-dieu-hanh': 'Chưa có tài khoản Claude? Nhắn người điều hành' };
+var CL_CAU = {
+  cho: 'Bàn Việc đang cài Claude Code cho bạn. Cài xong sẽ tới bước Đăng nhập Claude.',
+  chan: 'Công ty đã cấp cho bạn một tài khoản Claude. Đăng nhập để trợ lý làm việc cho bạn.',
+  dan: 'Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter.'
+};
+function claudeNhanh(c) { return !!c && (CL_DANG.indexOf(c.buoc) >= 0 || !!c.chan); }      // đang cài hay đang chặn: trang hỏi trạng thái 2 giây một lần (E3)
+function clEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (k) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]; }); }
+function clNut(chon, co, phu) {
+  return chon.filter(function (x) { return co.indexOf(x) >= 0; }).map(function (x) {
+    return '<button type="button" class="cl-nut' + (phu ? ' phu' : '') + '" data-cl="' + x + '">' + CL_NUT[x] + '</button>';
+  }).join('');
+}
+function claudeVe(c, o) {
+  o = o || {}; var r = { man: '', nhac: '', tin: '' }; if (!c || typeof c !== 'object') return r;
+  var nut = o.nut && Array.isArray(c.nut) ? c.nut : [], pt = typeof c.phan_tram === 'number' ? Math.max(0, Math.min(100, Math.round(c.phan_tram))) : null;
+  var tien = c.cau ? '<p class="cl-cau" role="status">' + clEsc(c.cau) + '</p>' + (pt !== null && c.buoc === 'tai' ? '<progress class="cl-tien" max="100" value="' + pt + '">' + pt + '%</progress>' : '') : '';
+  var the = o.nut && o.the ? '<button type="button" class="cl-nut phu" data-cl-the>Chuẩn bị máy làm việc</button>' : '';
+  if (o.nut && c.chan === 'cho-cai') {
+    r.man = '<div class="cl-hop" role="alertdialog" aria-labelledby="cl-ten" aria-describedby="cl-vi"><h2 id="cl-ten">Đang cài Claude Code</h2><p id="cl-vi">' + CL_CAU.cho + '</p>' + tien +
+      '<div class="cl-nuts">' + clNut(['nhan-dieu-hanh'], nut, true) + the + '</div></div>';
+    return r;
+  }
+  if (o.nut && c.chan === 'dang-nhap') {
+    r.man = '<div class="cl-hop" role="alertdialog" aria-labelledby="cl-ten" aria-describedby="cl-vi"><h2 id="cl-ten">Đăng nhập Claude</h2><p id="cl-vi">' + CL_CAU.chan + '</p>' +
+      (c.cau ? '<p class="cl-cau loi" role="status">' + clEsc(c.cau) + '</p>' : '') + '<div class="cl-nuts">' + clNut(['dang-nhap'], nut) + '</div><p class="cl-dan">' + CL_CAU.dan + '</p>' +
+      '<div class="cl-nuts">' + clNut(['nhan-dieu-hanh'], nut, true) + the + '</div></div>';
+    return r;
+  }
+  if (c.nhac) r.nhac = '<p>' + clEsc(c.nhac) + '</p>' + clNut(['thu-lai', 'dang-nhap'], nut) + clNut(['nhan-dieu-hanh'], nut, true);
+  if (tien && c.cau !== c.nhac) r.tin = tien;
+  return r;
+}
+/* claude-ve: cuối */
 /* ================= bàn của nhân viên trên Bàn Việc =================
    Trang này cũng chạy trên máy nhân viên, do Bàn Việc phục vụ. Khi đó trạng thái có thêm khoá "tram": bàn lệnh của chủ ẩn đi,
    thay bằng bàn của nhân viên: lấy tài liệu, tài liệu đã lấy, việc được giao. Văn phòng 3D ở trên chỉ để xem. */
 var tramOn=!!(live&&LIVE&&LIVE.tram),thaDang=[],tramKey='',xinMa=null,xinHet=0,tveSeen={},tveFirst=true;
-function tramPost(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>({loi:'Bàn Việc không trả lời. Bấm đúp BanViec.exe để mở lại.'}))}
+function tramPost(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(b||{})}).then(r=>r.json().then(j=>{if(r.status===423)j.loi=j.loi||CL_CAU.chan;return j})).catch(()=>({loi:'Bàn Việc không trả lời. Bấm đúp BanViec.exe để mở lại.'}))}
 function tramAgo(t){const d=Math.max(0,Date.now()/1000-t);return d<90?'vừa xong':d<3600?Math.round(d/60)+' phút trước':d<86400?Math.round(d/3600)+' giờ trước':Math.round(d/86400)+' ngày trước'}
 function xinBao(cls,html){$('xin-kq').hidden=false;const p=$('xin-tra');p.className='tra '+cls;p.innerHTML=html}
 function loaiTep(ten){const d=(/\.([0-9a-z]+)$/i.exec(ten)||[0,''])[1].toLowerCase();
@@ -4566,6 +4636,8 @@ function veBanSo(){const t=LIVE.tram||{},el=$('ban-so');if(!el)return;const v=t.
    là Không rõ, không phải Mất kết nối. Mất kết nối chỉ khi Syncthing trên máy này nói không nối được máy chủ */
 function mayChuTt(t){const n=t.noi||{},tu=t.tuoi,cn=tu==null?'':'cập nhật lúc '+tstr(Date.now()/1000-tu),
     chung=['xau','Chưa thấy thư mục Chung của công ty.','Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing, hay tự chỉ chỗ ở dòng cuối khung này.'];
+  if((t.vang||{}).tt==='tam')return{st:'vua',chu:'Máy chủ đang khởi động lại',gia:'Đang nối lại',phu:cn,     // Bàn Việc bản 68: máy chủ tạm vắng, tự nối lại
+    viec:['vua','Máy chủ đang khởi động lại.','Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.']};
   if(n.tt==='mat')return{st:'xau',chu:'Mất kết nối máy chủ',gia:'Mất kết nối',phu:n.lien_lac?'liên lạc lần cuối '+tramAgo(n.lien_lac):'',
     viec:['xau','Mất kết nối với máy chủ.','Syncthing trên máy này không nối được máy chủ'+(n.lien_lac?' từ '+tstr(n.lien_lac):'')+'. Kiểm tra mạng và Syncthing. File vẫn nằm trên máy này, không mất.']};
   if(n.tt==='noi')return tu==null?{st:'xau',chu:'Đã nối máy chủ, chưa có thư mục Chung',gia:'Đã kết nối',phu:'chưa có thư mục Chung',viec:chung}
@@ -4741,7 +4813,8 @@ function ktDat(co){document.documentElement.toggleAttribute('data-kt',co);$('tv'
 /* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
 var khoaDang=null,khoaDoi=false;
 function khoaXem(){
-  const t=LIVE.tram||{},k=t.khoa||{},can=!!k.can,m=$('khoa-man');if(khoaDang!==null&&khoaDang!==can){location.reload();return}
+  const t=LIVE.tram||{},k=t.khoa||{},can=!!k.can,m=$('khoa-man');if(can&&t.trang==='moi'){location.replace('/');return}   /* B34: màn đăng nhập nằm ở trang mới; trang cũ chỉ còn cho bàn kế toán và nút tự bấm */
+  if(khoaDang!==null&&khoaDang!==can){location.reload();return}
   khoaDang=can;if(m.hidden===can)m.hidden=!can;if(!can)return;
   const doi=!!k.doi,an=!doi&&(!k.co_tk||!!k.bi_khoa),nut=$('khoa-nut'),mk=$('khoa-mk');
   const dan=doi?'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
@@ -4769,7 +4842,7 @@ async function cnBam(ev){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){if
   cnDang=true;n.hidden=true;$('cn-ten').textContent='Đang cập nhật Bàn Việc';d.textContent='Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
   let tat=false;const t0=Date.now(),hoi=async()=>{let p=null;try{p=await (await fetch('/api/ping',{cache:'no-store'})).json()}catch(x){}
     if(!p)tat=true;   /* bản cũ đã thoát */
-    if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.reload();return}
+    if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.replace('/');return}   /* B34: cập nhật xong về trang đầu (trang mới, trừ bàn kế toán) */
     if(Date.now()-t0>150000){$('cn-ten').textContent='Chưa thấy Bàn Việc chạy lại';d.textContent='Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.';return}
     setTimeout(hoi,1500)};setTimeout(hoi,2000)}
 const xoaMo=new Set();let xoaVua=[];
@@ -4876,13 +4949,18 @@ function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấ
   $('xoa-nhac').dataset.vua='';
   const hien=toi&&x.hom_nay>an;$('xoa-nhac').hidden=!hien;
   if(hien)$('xoa-nhac-chu').textContent='Hôm nay bạn đã xoá '+x.hom_nay+' file. Xoá nhầm file nào thì lấy lại trước khi nghỉ.'}
-function gdMoi(t){   /* bản 60: bàn được máy chủ bật giao diện mới. Vừa đăng nhập xong ở địa chỉ gốc thì tải lại một lần để vào trang mới; ở /cu thì bày đường về */
-  if(t.giao_dien!=='moi'||!t.khoa||t.khoa.can||t.ban_moi)return;
-  if(location.pathname!=='/cu'){try{if(sessionStorage.getItem('gd-moi'))return;sessionStorage.setItem('gd-moi','1')}catch(e){return}location.reload();return}
+function gdMoi(t){   /* B34: trang đầu của bàn này là trang mới (t.trang, mọi bàn trừ kế toán): ở địa chỉ gốc thì sang trang mới; ở /cu (người dùng tự bấm) thì bày đường về */
+  if(t.trang!=='moi'||!t.khoa||t.khoa.can||t.ban_moi)return;
+  if(location.pathname!=='/cu'){location.replace('/');return}
   if(!$('ve-moi')){const a=document.createElement('a');a.id='ve-moi';a.href='/';a.textContent='Về giao diện mới';a.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;padding:10px 18px;border-radius:99px;background:#1f6feb;color:#fff;font-weight:600;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(a)}}
+var clKhoa='';
+function claudeXem(){   /* chạy cả khi màn khoá đang che: tiến trình cài và thanh nhắc vẫn hiện, chỉ không có nút */
+  const v=claudeVe((LIVE.tram||{}).claude,{nut:!khoaDang,the:false}),k=JSON.stringify(v);if(k===clKhoa)return;clKhoa=k;
+  const m=$('claude-man'),n=$('claude-nhac'),h=(v.nhac?'<div class="cl-do">'+v.nhac+'</div>':'')+(!v.man&&v.tin?'<div class="cl-tin">'+v.tin+'</div>':'');
+  m.innerHTML=v.man;m.hidden=!v.man;n.innerHTML=h;n.hidden=!h}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
-  cnXem();khoaXem();if(khoaDang)return;
+  cnXem();khoaXem();claudeXem();if(khoaDang)return;
   gdMoi(LIVE.tram);
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
@@ -4899,7 +4977,7 @@ function renderTram(){
   {const kt0_=t.tro_ly===false,dung=!t.song&&!kt0_,the=a=>{const lam=dung?'':tlLam(t,a),st=dung?'ngu':lam?'lam':'cho';
       return'<li class="'+st+'" data-tn="'+esc(a.ten)+'">'+ocSvg(st,40)+'<div><b>'+esc(a.ten)+'</b><small>'+(a.vai?'vai '+esc(a.vai):'việc chung')+'</small>'+(st==='lam'?'<span class="cham3" aria-hidden="true"><u></u><u></u><u></u></span>':'')
         +'<p class="tn-viec">'+esc(dung?'Đã dừng':lam?'Đang làm “'+lam+'”':a.viec&&!/^Nhận việc/.test(a.viec)?a.viec:'Đang chờ việc')+'</p><button type="button" class="tn-mo" aria-expanded="false" hidden>Xem cả việc</button></div></li>'},
-      h=t.tac_nhan.length?t.tac_nhan.map(the).join(''):'<li class="ngu">'+ocSvg('ngu',40)+'<div><b>'+(kt0_?'Chưa có trợ lý':'Chưa có trợ lý nào')+'</b><p>'+(kt0_?'Máy này chưa cài Claude Code. Gửi và lấy giấy tờ vẫn dùng bình thường. Muốn có trợ lý: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc.':'Bàn Việc chưa mở trợ lý nào trên máy này.')+'</p></div></li>';
+      h=t.tac_nhan.length?t.tac_nhan.map(the).join(''):'<li class="ngu">'+ocSvg('ngu',40)+'<div><b>'+(kt0_?'Chưa có trợ lý':'Chưa có trợ lý nào')+'</b><p>'+(kt0_?'Máy này chưa có Claude Code. Bàn Việc đang tự cài; cài xong và đăng nhập Claude thì trợ lý tự vào ca. Gửi và lấy giấy tờ vẫn dùng bình thường.':'Bàn Việc chưa mở trợ lý nào trên máy này.')+'</p></div></li>';
     if($('tram-tn').dataset.k!==h){$('tram-tn').dataset.k=h;$('tram-tn').innerHTML=h;$('tv-tl').innerHTML='<ul class="tn tn-ngang">'+h+'</ul>';tnCat()}}
   const ve=(v,st)=>'<li data-pv="'+esc(v.ten)+'"><div class="pv '+st+'" style="cursor:default">'+(v.ai?'<i class="nguoi oc-o" aria-hidden="true">'+ocSvg(st==='lam'?'lam':'cho',30)+'</i>':'<i class="nguoi cho-o" aria-hidden="true">…</i>')+'<span class="nd"><span class="tt" title="'+esc(v.ten)+'">'+esc(v.ten)+'</span><span class="tm">'+esc((v.ai?v.ai+', ':'')+tramAgo(v.luc))+'</span>'+(v.ket_qua?'<span class="tk">'+esc(short(v.ket_qua,140))+'</span>':'')+'</span></div></li>';
   {const bd=$('tv-board');truotPhieu(bd,()=>{
@@ -4976,7 +5054,7 @@ if(tramOn){
     else if(b.id==='ban-san-mo'){moBan('sodo')}
     else if(b.id==='ban-tl'){moBan(ktBan?'kq':'tv')}
     else if(b.id==='tram-hd'){if(ktBan)moBan('kq');else{moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}}
-    else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
+    else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.replace('/')}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Thoát Bàn Việc? Máy này sẽ thôi chạy nền: thôi giữ tạm file, thôi lấy Google Drive, trợ lý thôi nhận việc, cho tới khi mở lại BanViec.exe. File đã lưu vẫn đồng bộ về máy chủ như thường.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Đã thoát Bàn Việc. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {
@@ -5003,6 +5081,8 @@ if(tramOn){
           if(j.loi)return toast(j.loi,true);ktHd[ma]=ktMd(j.chu)}ktQtKhoa='';ktTai()}});
   }
   $('cn-nut').addEventListener('click',cnBam);
+  document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cl]');if(!b||b.disabled)return;   /* nút Claude chỉ gửi tên lệnh */
+    b.disabled=true;const j=await tramPost('/api/claude',{lenh:b.dataset.cl});b.disabled=false;if(j.loi)return toast(j.loi,true);if(j.cau)toast(j.cau)});
   $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),o2=$('khoa-mk2'),ten=$('khoa-ten-o'),e=$('khoa-err'),n=$('khoa-nut'),bao=(c,cho)=>{e.textContent=c;e.hidden=false;(cho||o).focus()};
     if(khoaDoi){if(ten.value.trim().length<2)return bao('Viết tên của bạn.',ten);if(o.value.length<8)return bao('Mật khẩu mới cần ít nhất 8 ký tự.');if(o.value!==o2.value)return bao('Hai lần gõ mật khẩu mới chưa giống nhau.',o2);
       n.disabled=true;const j=await tramPost('/api/doi-mat-khau',{ten:ten.value,mat_khau:o.value});n.disabled=false;if(j.ok){o.value=o2.value='';location.reload();return}return bao(j.loi||'Chưa lưu được.')}

@@ -60,40 +60,47 @@ try:
 except (TypeError, ValueError):
     AI_TRAN = 300
 try:
-    TL_TRAN = max(0, int(conf('tran_dat_ten', 'DAUNAO_TRAN_DAT_TEN', 600)))   # quy rieng cho viec dat ten tai lieu: mot ngay nhieu file khong lam can quy cua hoi dap va quan ly
+    TL_TRAN = max(0, int(conf('tran_dat_ten', 'DAUNAO_TRAN_DAT_TEN', 0)))   # trần số lần gọi cho việc đặt tên (0: không đặt): nay tính theo lượng chữ ở TL_TRAN_TOKEN
 except (TypeError, ValueError):
-    TL_TRAN = 600
-AI = {'ngay': '', 'so': 0, 'bao': '', 'ten': 0}
+    TL_TRAN = 0
+try:   # quỹ riêng của việc đặt tên tài liệu, tính theo lượng chữ đưa cho Claude (ước một token mỗi bốn ký tự): lô lớn hay tệp ngắn không bị tính như nhiều lần gọi
+    TL_TRAN_TOKEN = max(0, int(conf('tran_dat_ten_token', 'DAUNAO_TRAN_DAT_TEN_TOKEN', 5000000)))   # 0: không đặt
+except (TypeError, ValueError):
+    TL_TRAN_TOKEN = 5000000
+AI = {'ngay': '', 'so': 0, 'bao': '', 'ten': 0, 'ten_tok': 0}
 ai_lock = threading.Lock()
 
 
 def ai_nap():
     try:
         d = gat.doc_json(AI_FILE, mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
-        AI.update(ngay=str(d.get('ngay', '')), so=int(d.get('so', 0)), ten=int(d.get('ten', 0)))
+        AI.update(ngay=str(d.get('ngay', '')), so=int(d.get('so', 0)), ten=int(d.get('ten', 0)), ten_tok=int(d.get('ten_tok', 0)))
     except (OSError, ValueError, TypeError):
         pass
 
 
-def ai_xin(quy='so'):
+def ai_xin(quy='so', chu=0):
     """Xin mot lan goi Claude tren may chu. Het tran thi tu choi cho toi het ngay; dem lai tu 0 khi sang ngay moi.
-    quy 'so' la quy chung (hoi dap, ke hoach, quan ly); quy 'ten' la quy rieng cua viec dat ten tai lieu, co tran rieng."""
+    quy 'so' la quy chung (hoi dap, ke hoach, quan ly); quy 'ten' la quy rieng cua viec dat ten tai lieu: tran so lan (TL_TRAN, mac dinh khong dat)
+    va tran luong chu (TL_TRAN_TOKEN; chu: so ky tu loi dan sap gui, uoc chu/4 token; cau tra loi ngan nen khong tinh)."""
     hom_nay = datetime.date.today().isoformat()
     bao = False
     tran = TL_TRAN if quy == 'ten' else AI_TRAN
+    tok = -(-max(0, int(chu)) // 4) if quy == 'ten' else 0
     with ai_lock:
         if AI['ngay'] != hom_nay:
-            AI.update(ngay=hom_nay, so=0, ten=0)
-        if tran and AI[quy] >= tran:
+            AI.update(ngay=hom_nay, so=0, ten=0, ten_tok=0)
+        if (tran and AI[quy] >= tran) or (tok and TL_TRAN_TOKEN and AI['ten_tok'] + tok > TL_TRAN_TOKEN):
             if quy == 'so':
                 bao, AI['bao'] = AI['bao'] != hom_nay, hom_nay
             duoc = False
         else:
             AI[quy] += 1
+            AI['ten_tok'] += tok
             duoc = True
             try:
                 os.makedirs(LOG_DIR, exist_ok=True)
-                gat.ghi_json(AI_FILE, {'ngay': AI['ngay'], 'so': AI['so'], 'ten': AI['ten']}, bak=True, ma_hoa='utf-8')
+                gat.ghi_json(AI_FILE, {'ngay': AI['ngay'], 'so': AI['so'], 'ten': AI['ten'], 'ten_tok': AI['ten_tok']}, bak=True, ma_hoa='utf-8')
             except OSError:
                 pass
     if bao:
@@ -104,7 +111,14 @@ def ai_xin(quy='so'):
 def ai_xem():
     with ai_lock:
         nay = AI['ngay'] == datetime.date.today().isoformat()
-        return {'so': AI['so'] if nay else 0, 'tran': AI_TRAN, 'ten': AI['ten'] if nay else 0, 'tran_ten': TL_TRAN}
+        return {'so': AI['so'] if nay else 0, 'tran': AI_TRAN, 'ten': AI['ten'] if nay else 0, 'tran_ten': TL_TRAN,
+                'ten_tok': AI['ten_tok'] if nay else 0, 'tran_ten_tok': TL_TRAN_TOKEN}
+
+
+def ten_con():
+    """Quỹ đặt tên hôm nay còn không (cả trần số lần lẫn trần lượng chữ)."""
+    x = ai_xem()
+    return (not TL_TRAN or x['ten'] < TL_TRAN) and (not TL_TRAN_TOKEN or x['ten_tok'] < TL_TRAN_TOKEN)
 
 
 def tri_thuc_bat():
@@ -539,8 +553,11 @@ def loi_cli(r):
 def dau_nao_nghi(loi, quy='so', doc_kho=True, het_gio=420):
     """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. doc_kho=False: phien khong co cong cu nao, chi nghi tren chu dua vao.
     Tra ve (cau tra loi, loi neu hong)."""
-    if not ai_xin(quy):
-        return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % (TL_TRAN if quy == 'ten' else AI_TRAN)
+    if not ai_xin(quy, len(loi)):
+        if quy == 'ten':
+            return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (%s). Mai làm tiếp, hoặc nâng tran_dat_ten_token trong cau-hinh.json.' % (
+                '%d lần gọi' % TL_TRAN if TL_TRAN and ai_xem()['ten'] >= TL_TRAN else 'khoảng %d token' % TL_TRAN_TOKEN)
+        return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % AI_TRAN
     rao = list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY] if doc_kho else list(KHONG_CONG_CU) + list(ASK_MODEL)
     try:
         r = subprocess.run([CLAUDE, '-p'] + rao, input=loi.encode('utf-8'),         # lời dặn qua stdin: dòng lệnh Windows có giới hạn độ dài

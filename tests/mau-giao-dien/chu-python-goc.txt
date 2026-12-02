@@ -1,4 +1,4 @@
-# goc 979ba8252f9449a179baa6411c53a6d61fabe5cb
+# goc a8784b0d8c8733b296fa716763c8341353185331
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -398,6 +398,7 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
+tram/tram.py	Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.
 tram/tram.py	Bàn Việc chỉ báo Sẵn sàng khi lối tắt thư mục bàn nằm ở Drive của tôi; thấy lối tắt đặt nhầm trong thư mục bàn thì báo cách sửa. Hướng dẫn thêm lối tắt nói rõ chọn Tất cả vị trí.
 tram/tram.py	Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.
 tram/tram.py	Gmail của bàn hiện chữ to hơn, dễ đọc và chép đúng. Họ và tên trên bảng nhân sự có ký tự ẩn thì Bàn Việc báo quản trị chưa nhập họ và tên, không hiện tên lẫn.

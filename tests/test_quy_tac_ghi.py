@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Giữ quy tắc ghi an toàn của máy chủ (B22 T013, C1; phần van-phong và cong-cu/phat-hanh.py; phần tram/ thêm ở PR sau).
+"""Giữ quy tắc ghi an toàn của máy chủ và Bàn Việc (B22 T013, C1: phần van-phong và cong-cu/phat-hanh.py ở PR B22-1, phần tram/ ở PR B22-2).
 
-1. Mọi chỗ mở tệp để ghi, đổi tên, chép, dời, liên kết, ghi zip trong mã máy chủ đi qua thienkhu/ghi_an_toan.py; chỗ nào còn gọi thẳng phải
+1. Mọi chỗ mở tệp để ghi, đổi tên, chép, dời, liên kết, ghi zip trong mã máy chủ đi qua thienkhu/ghi_an_toan.py, trong mã Bàn Việc đi qua
+   tram/ghi_an_toan.py (bộ chuyển riêng, không dùng chung mã với máy chủ); chỗ nào còn gọi thẳng phải
    nằm trong DUOC (tệp, hàm bao lời gọi, đúng chữ của LỜI GỌI theo ast.unparse, số lần trong hàm đó, lý do): chép vào tệp tạm rồi thay_tam, đổi
    tên một bước cùng ổ bằng os.replace / os.rename (hạng C), mã riêng của lính canh, hay nhật ký xoay vòng (hạng L) theo data-model.md §3. Xét
    từng lời gọi, không theo cả dòng: một lời gọi được phép không che lời gọi khác cùng dòng (review Codex gói 2 mục 10), không miễn được lời
@@ -9,8 +10,8 @@
    trong DOC_MO. Chỗ ghi mới chưa xếp hạng thì bài hỏng.
    Không bao giờ miễn: shutil.move (đổi tên hỏng thì nó chép vào tên đích rồi xoá nguồn: bị giết giữa chừng để lại đích dở) và chép đè thẳng
    lên đích thật (gói 2 mục 1, 2).
-   Quét mọi tệp .py/.pyw của van-phong (trừ NGOAI, có lý do) và cong-cu/phat-hanh.py (FR-035).
-2. Hằng đường dẫn sổ quan trọng (hạng Q) không còn bị open()/json.load thẳng: đọc qua doc_json.
+   Quét mọi tệp .py/.pyw của van-phong (trừ NGOAI, có lý do), cong-cu/phat-hanh.py và tram/ (FR-035).
+2. Hằng đường dẫn sổ quan trọng (hạng Q) không còn bị open()/json.load thẳng: đọc qua doc_json (cả hai bộ chuyển).
 3. Mọi sổ Q trong Nhat-ky có trong hằng TEP_Q của bước phục hồi; phuc_hoi.py không nhắc thư mục nhân viên.
 Chỉ đọc mã nguồn (cây cú pháp ast, không dò theo dòng chữ), không chạy gì. Chạy riêng: python van-phong/test_server.py test_quy_tac_ghi"""
 import re
@@ -156,22 +157,66 @@ DUOC = (
     ('cong-cu/phat-hanh.py', 'phat', "open(tam, 'r+b')", 1, 'mở để fsync bản chép tạm'),
     ('cong-cu/phat-hanh.py', 'phat', 'os.replace(tam, dich)', 1, 'thay Tram.exe bằng bản chép đã fsync'),
     ('cong-cu/phat-hanh.py', 'goi_tai_ve', 'shutil.copyfile(ra, tam)', 1, 'chép tệp cài vào tệp tạm, so mã băm, thay_tam'),
+    # Bàn Việc (data-model.md §3 bảng "Bàn Việc" và Ghi chú B2): tạm là gat.ten_tam(...) cạnh đích, rồi gat.thay_tam
+    ('tram/cai_mot_tep.py', '_chep', 'shutil.copyfile(nguon, moi)', 1, 'chép vào tệp tạm, so mã băm, thay_tam (C)'),
+    ('tram/drive_ban.py', 'tim_rclone', 'shutil.copyfile(nguon, tam)', 1, 'chép rclone.exe vào tệp tạm, so mã băm, thay_tam (C)'),
+    ('tram/giao_dien.py', 'luu_gui', "open(tam, 'xb')", 1, 'tệp người dùng gửi: tạo tệp tạm mới rồi thay_tam(khong_de=True) (C)'),
+    ('tram/giu_tam.py', 'GiuTam._cat', "open(tam, 'xb')", 1, 'bản giữ: tạo tệp tạm mới, băm, rồi thay_tam (C)'),
+    ('tram/giu_tam.py', 'GiuTam.lay', 'shutil.copyfile(self._ban(sha), tam)', 1, 'bản lấy ra: chép vào tệp tạm rồi thay_tam(khong_de=True) (M)'),
+    ('tram/hop_gui.py', 'chep_vao', "shutil.copytree(p, tam, ignore=shutil.ignore_patterns('~$*', '*.lnk', '*.url', '*.tmp', 'desktop.ini', 'Thumbs.db'))",
+     1, 'chép thư mục vào thư mục tạm ten_tam(thu_muc=True) rồi thay_tam(khong_de=True) (C)'),
+    ('tram/hop_gui.py', 'HopGui.gui', 'shutil.copy2(nguon, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
+    ('tram/hop_gui.py', 'HopGui.xong_rut', 'os.rename(src, dst)', 1, 'cất bản đã rút từ Gui-len (thư mục làm việc) về _Đã rút lại (%USERPROFILE%): đổi tên một bước, đích chưa có (C); khác ổ thì gat.chep'),
+    ('tram/khoi_dong.py', 'tiep_quan', 'shutil.copyfile(sys.executable, tam)', 1, 'chép BanViec.exe vào tệp tạm rồi thay_tam (C)'),
+    # B27 (đường lui khi thay bản): tệp lượt đổi tên thành kết quả; tệp chờ đã fsync qua _chep_kiem thành tệp chính (hỏng thì giữ tệp chờ để thử lại)
+    ('tram/khoi_dong.py', '_doi_ten', 'os.replace(_o(a), _o(b))', 1, 'luot-thay.json thành luot-hong/het/khong-lui cạnh BanViec.exe: đổi tên một bước (C)'),
+    ('tram/khoi_dong.py', '_thay_chinh', 'os.replace(cho, exe)', 1, '<TEN>.moi.exe (đã chép tạm, băm khớp, fsync) thành tệp chính: đổi tên một bước (C)'),
+    ('tram/khoi_dong.py', '_canh', 'shutil.copyfile(sys.executable, tam)', 1, 'người canh chép bản trước vào tệp tạm, so mã băm, thay_tam (C)'),
+    ('tram/khoi_dong.py', '_chep_kiem', 'shutil.copyfile(nguon, tam)', 1, 'chép vào tệp tạm, so mã băm, thay_tam (C)'),
+    ('tram/khoi_dong.py', 'ghi_tram_log', "os.replace(p, p + '.cu')", 1, 'tram.log xoay vòng (L)'),
+    ('tram/khoi_dong.py', '_noi_cua_so_lenh', "open('CONOUT$', 'w', encoding='utf-8', errors='replace')", 1,
+     'cửa sổ lệnh của Windows, không phải tệp (L)'),
+    ('tram/lo_claude.py', 'MayClaudeWindows.tai', "open(dich, 'wb')", 1,
+     'tải vào thư mục tạm tam-claude của lượt cài; kiểm cỡ, SHA-256, chữ ký rồi mới chạy, không phải đích thật (C)'),
+    ('tram/lo_claude.py', 'MayClaudeWindows.con_chay', "open(p, 'r+b')", 1,
+     'mở r+b chỉ để thử tệp còn bị tiến trình giữ, không ghi gì (L)'),
+    ('tram/lo_drive.py', 'tai_https', "open(dich, 'wb')", 1, 'tải về tệp tạm do người gọi đưa (gat.ten_tam), người gọi thay_tam (C)'),
+    ('tram/mot_tien_trinh.py', 'lay', "open(tep, 'a+b')", 1, 'tệp khoá một tiến trình: mở a+b (không cắt, không ghi nội dung) chỉ để giữ khoá một byte (L)'),
+    ('tram/ngoai.py', 'Ngoai.luot', 'shutil.copy2(p, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
+    ('tram/ngoai.py', 'don_sach', 'os.rename(p, d)', 1, 'dời bản chép cũ ra ban-chep-cu: đổi tên một bước, đích chưa có (C); khác ổ thì gat.chep'),
+    ('tram/ngoai.py', 'don_sach', "os.replace(so_file, so_file + '.da-don')", 1, 'đổi sổ đã dọn sang .da-don: đổi tên một bước (C)'),
+    ('tram/tram.py', 'don_huy', 'os.rename(os.path.join(moi, f), os.path.join(tam, f))', 1, 'chuyển phiếu trong hộp thư: đổi tên một bước (C)'),
+    ('tram/tram.py', 'nhan', 'os.rename(os.path.join(moi, f), os.path.join(cua_toi, f))', 1, 'nhận phiếu: đổi tên một bước (C)'),
+    ('tram/tram.py', 'tra', 'os.rename(p, dich)', 1, 'trả phiếu đã ghi kết quả an toàn: đổi tên một bước (R10)'),
+    ('tram/tram.py', '_zip', "zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED)", 1, 'dựng zip trong bộ nhớ (io.BytesIO), không ghi đĩa (L)'),
+    ('tram/tram.py', 'mot_viec', "os.rename(p, os.path.join(hop, 'viec-moi', os.path.basename(p)))", 2,
+     'trả phiếu về hàng chờ (vai bị gỡ; Claude chưa đăng nhập, spec 025 Q4): đổi tên một bước (C)'),
+    ('tram/tram.py', 'tra_lai', 'os.rename(p, dich)', 1, 'chuyển phiếu: đổi tên một bước (C)'),
 )
 # Lời gọi .open(<biểu thức>) một đối số mà bộ quét không biết chế độ (coi là ghi) nhưng thật ra là đọc; cùng dạng mục với DUOC
 DOC_MO = (
     ('cong-cu/phat-hanh.py', 'lay_syncthing', 'zf.open(muc)', 1, 'đọc: ZipFile.open(tên thành phần), chế độ mặc định r'),
     ('van-phong/thienkhu/ocr_tho.py', 'doc_easy', 'Image.open(p)', 1, 'đọc: PIL Image.open(đường dẫn ảnh)'),
     ('van-phong/thienkhu/ngan_hang.py', 'lay', 'mo.open(req, timeout=het_gio)', 1, 'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
+    ('tram/giao_dien.py', 'H.do_POST', 'webbrowser.open(link)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
+    ('tram/giao_dien.py', '_mo_url', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),     # B34: mo_cua_so tách phần mở ra _mo_url
+    ('tram/lo_claude.py', 'MayClaudeWindows.tai', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=min(60, het_gio))", 1,
+     'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
+    ('tram/lo_drive.py', 'MayWindows.mo_web', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
+    ('tram/lo_drive.py', 'tai_https', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=60)", 1,
+     'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
+    ('tram/ngoai.py', 'chu_nhay', 'z.open(n)', 1, 'đọc: ZipFile.open(tên thành phần), chế độ mặc định r'),
 )
 # tệp .py/.pyw của van-phong không quét, kèm lý do
 NGOAI = {
     'van-phong/test_server.py': 'chạy bộ kiểm thử, không phải mã vận hành',
     'van-phong/src/build.py': 'dựng index.html lúc phát triển; máy host chỉ chạy build.py --check (cap_nhat.py), không ghi',
 }
-GAT = 'van-phong/thienkhu/ghi_an_toan.py'   # chính bộ chuyển ghi an toàn: không xét chỗ ghi của nó (các bài sổ Q vẫn quét nó)
+GAT = ('van-phong/thienkhu/ghi_an_toan.py', 'tram/ghi_an_toan.py')   # chính hai bộ chuyển ghi an toàn: không xét chỗ ghi của chúng (bài sổ Q vẫn quét)
 # Hằng đường dẫn sổ quan trọng (hạng Q) của máy chủ: chỉ đọc qua ghi_an_toan.doc_json
 HANG_Q = ('AG_FILE', 'GY_BAO_FILE', 'CS_FILE', 'DOI_MAY_FILE', 'LL_FILE', 'GD_FILE', 'QL_FILE', 'BT_FILE', 'DL_FILE', 'TL_CHO_FILE', 'TL_CHOT_FILE',
-          'AI_FILE', 'LICH_FILE', 'KN_FILE', 'HOC_FILE', 'DRIVE_SO')   # DRIVE_SO: Luu-tru\_Drive\_so.json (review M v2 PHẢI SỬA 3)
+          'AI_FILE', 'LICH_FILE', 'KN_FILE', 'HOC_FILE', 'DRIVE_SO',   # DRIVE_SO: Luu-tru\_Drive\_so.json (review M v2 PHẢI SỬA 3)
+          'CAU_HINH')   # Bàn Việc: khoi_dong.CAU_HINH (tram.json); sổ Q khác của Bàn Việc là thuộc tính đối tượng, giữ bởi bài của T010
 # Sổ Q trong Nhat-ky (data-model.md §3b): mỗi tên một chỗ ghi bak=True
 Q_NHAT_KY = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.json', 'doi-may-chu.json', 'drive-chia-se.json', 'giao-dich.json',
              'goi-ai.json', 'gop-y-da-bao.json', 'hoc-tung-ban.json', 'kinh-nghiem.json', 'lay-lai.json', 'lich.json', 'quan-ly-hoi-chu.json',
@@ -184,9 +229,10 @@ def _rel(p):
 
 def _cac_tep():
     ds = [os.path.join(GOC, 'cong-cu', 'phat-hanh.py')]
-    for goc, dirs, fs in os.walk(HERE):
-        dirs[:] = [d for d in dirs if d not in ('__pycache__', 'vendor')]
-        ds += [os.path.join(goc, f) for f in fs if f.endswith(('.py', '.pyw'))]
+    for thu in (HERE, os.path.join(GOC, 'tram')):
+        for goc, dirs, fs in os.walk(thu):
+            dirs[:] = [d for d in dirs if d not in ('__pycache__', 'vendor')]
+            ds += [os.path.join(goc, f) for f in fs if f.endswith(('.py', '.pyw'))]
     return sorted(p for p in ds if _rel(p) not in NGOAI)
 
 
@@ -240,17 +286,17 @@ class QuyTacGhiMayChu(unittest.TestCase):
         self.assertEqual([d[:3] for d in DOC_MO if not d[4].startswith('đọc:')], [], 'DOC_MO chỉ cho lời gọi đọc')
 
     def test_quet_du_mo_dun_van_hanh(self):
-        """Mọi tệp .py/.pyw của van-phong được quét, trừ NGOAI (FR-035); mục NGOAI phải còn tồn tại."""
+        """Mọi tệp .py/.pyw của van-phong và tram/ được quét, trừ NGOAI (FR-035); mục NGOAI phải còn tồn tại."""
         co = {_rel(p) for p in _cac_tep()}
         for t in ('van-phong/server.py', 'van-phong/canh-gac.pyw', 'van-phong/doi_tho.py', 'cong-cu/phat-hanh.py',
-                  'van-phong/thienkhu/may_chu/nen.py'):
+                  'van-phong/thienkhu/may_chu/nen.py', 'tram/tram.py', 'tram/khoi_dong.py', 'tram/giao_dien.py', 'tram/ghi_an_toan.py'):
             self.assertIn(t, co)
         self.assertEqual([t for t in NGOAI if not os.path.isfile(os.path.join(GOC, *t.split('/')))], [])
 
     def test_moi_cho_ghi_thang_deu_da_xep_hang(self):
         la, dung = [], set()
         for p in _cac_tep():
-            if _rel(p) == GAT:
+            if _rel(p) in GAT:
                 continue
             a, b = chua_xep(_rel(p), _doc(p))
             la += a
