@@ -117,8 +117,8 @@
     }
   }
   BV.hoSo = {
-    mo: function (ma) {
-      dang = ma; chon = null; khoa = '';
+    mo: function (ma, c) {
+      dang = ma; chon = c || null; khoa = ''; moGan = {};
       $('tra-ho').hidden = true;
       ve(BV.ui.s);
       if (location.hash !== '#man=ho-so') { giu = true; location.hash = 'man=ho-so'; } else hien(true);
@@ -276,7 +276,7 @@
       gy.appendChild(hg);
     }
   }
-  $('gan').addEventListener('toggle', function () { if (dang) moGan[dang] = $('gan').open; });
+  $('gan').querySelector('summary').addEventListener('click', function () { if (dang) moGan[dang] = !$('gan').open; });   // chỉ nhớ khi người bấm
 
   function ve(s) {
     var t = (s && s.tram) || {}, x = H();
