@@ -558,7 +558,8 @@ class SaoLuuOcrTruocChep(_Thay, unittest.TestCase):
                         raise PermissionError('giả: không ghi được tệp lý do')
                     return builtins.open(p, *a, **kw)
                 if ca == 'ghi tệp lý do hỏng':
-                    self.thay(mc.sao_luu, 'open', mo)
+                    from thienkhu import ghi_an_toan as gat
+                    self.thay(gat, 'open', mo)                 # tệp lý do ghi qua ghi an toàn (B22): tệp tạm mang tên LY-DO...*.dang-ghi.tmp
                 kq = mc.sao_luu.truoc_chep()
                 self.assertEqual(kq, (LOI_XEP + '; ' + CHUP_0, [OCR_NHO_REL]))
                 self.assertGreaterEqual(self.goi['logerr'], 1)

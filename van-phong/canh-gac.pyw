@@ -116,9 +116,11 @@ def ghi_trang_thai():
                   'bat_tu': _giay(TSH['bat_tu']), 'cap_nhat': int(time.time()),
                   'lan_cuoi': {k: lc[k] for k in ('luc', 'loai', 'ket_qua', 'loi', 'ma')} if lc else None,
                   'lan_duoc': _giay(TSH['lan_duoc'])}
-            tam = '%s.%d.tmp' % (TRANG_THAI, os.getpid())
+            tam = TRANG_THAI + '.tmp'     # tên cố định: chỉ một lính canh chạy (khoá cổng), sập giữa chừng thì lần ghi sau đè đúng tệp này
             with open(tam, 'w', encoding='utf-8') as f:
                 json.dump(nd, f)
+                f.flush()
+                os.fsync(f.fileno())
             os.replace(tam, TRANG_THAI)
             TSH['can_ghi'] = False
             return True

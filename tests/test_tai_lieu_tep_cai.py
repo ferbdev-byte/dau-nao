@@ -221,6 +221,45 @@ class TaiLieuTepCai(unittest.TestCase):
         for m in ('tram/syncthing_kem.py', 'tram/cai_mot_tep.py'):             # bảng mô-đun
             self.assertTrue([d for d in k.splitlines() if d.startswith('| `%s`' % m)], m)
 
+    def test_gop_y_b23(self):
+        """Chữ hướng dẫn theo góp ý B19 (specs/024-b23-tai-lieu-gop-y research.md R1, R7); mỗi ý một subTest."""
+        n, h, g = doc(*NHAN_VIEN), doc(*HANG_NGAY), doc(*GUI_KEM)
+
+        def khong(x, chu, ten):                                                # báo ngắn, không in cả tệp
+            self.assertFalse(x in chu, '%s còn chữ cũ: %r' % (ten, x))
+
+        with self.subTest('1 ô tìm tài liệu: không có ô tên Lấy tài liệu; nêu chỗ ở cả hai trang'):
+            for cu in ('ô **Lấy tài liệu**', 'ô Lấy tài liệu'):                 # chỉ cấm tên ô cũ; "Lấy tài liệu" làm tiêu đề vẫn được (review-v1 N5)
+                khong(cu, h, 'HN')
+            drive = self.muc(HANG_NGAY, '## Tài liệu đang nằm trên Google Drive')
+            self.assertIn('Cần lấy giấy gì?', drive)                           # trang cũ (van-phong/src/than.html:351)
+            self.assertIn('Tìm tài liệu trong kho công ty', drive)             # trang mới (van-phong/src/ban-moi/than.html:20)
+        with self.subTest('2 bản sửa tên có (ban 2)'):
+            for tep, chu in ((NHAN_VIEN, n), (HANG_NGAY, h)):                  # tram/tram.py:803 '%s (ban %d)'
+                self.assertTrue('"(ban 2)"' in chu, '%s thiếu chữ "(ban 2)"' % '/'.join(tep))
+        with self.subTest('3 link thư mục Drive nằm ở mục Dùng hằng ngày'):
+            khong('Lấy thư mục này', self.muc(NHAN_VIEN, '## Để Claude tự nhận việc'), 'NV mục Để Claude tự nhận việc')
+            self.assertIn('Lấy thư mục này', self.muc(NHAN_VIEN, '## 5. Dùng hằng ngày'))
+        with self.subTest('4 bấm chuột phải'):
+            for tep, chu in ((NHAN_VIEN, n), (GUI_KEM, g)):
+                khong('bấm phải biểu tượng', chu, '/'.join(tep))
+        with self.subTest('5 dòng Tram là Bàn Việc'):
+            for d in self.dong(NHAN_VIEN, 'Ứng dụng khởi động'):
+                self.assertIn('(đó là Bàn Việc)', d)
+        with self.subTest('6 cửa sổ hỏi mật khẩu, không phải màn hình khoá'):
+            for tep, chu in ((NHAN_VIEN, n), (HANG_NGAY, h)):
+                khong('Màn hình khoá ghi tên bàn', chu, '/'.join(tep))
+        with self.subTest('7 xoá tram.json là cài lại'):
+            self.dong(NHAN_VIEN, 'tram.json', 'Muốn cài lại')                  # tram/khoi_dong.py:10
+            khong('Muốn chọn lại thư mục thì', n, 'NV')
+        with self.subTest('8 trang của bàn kế toán: kể tên, không đếm'):
+            khong('có ba trang', h, 'HN')
+            for d in self.dong(HANG_NGAY, 'Kế toán', 'thanh bên trái'):
+                self.assertIn('**Sơ đồ văn phòng**', d)
+        with self.subTest('9 chỗ File đã xoá ở trang mới'):
+            for d in self.dong(NHAN_VIEN, 'mục File đã xoá', 'Để lâu hơn'):
+                self.assertIn('chọn **File đã xoá**', d)                       # van-phong/src/ban-moi/than.html:22
+
     def test_cong_cu_va_phuc_hoi(self):
         self.assertIn('app/' + TEP_CAI, doc(*README))
         dong = [d for d in doc(*PHUC_HOI).splitlines() if d.startswith('| `_DAU-NAO\\app\\build`')]

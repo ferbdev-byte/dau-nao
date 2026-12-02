@@ -26,11 +26,10 @@ Tài liệu hay phiên bản người hỏi không được đọc không bao gi
 """
 import datetime
 import difflib
-import json
 import os
 import re
 
-from . import drive_nhac, phien_ban as pb, tai_lieu
+from . import drive_nhac, ghi_an_toan as gat, phien_ban as pb, tai_lieu
 from .phien_ban import doc_dong, doc_dong_kem, sha256, trang_thai  # noqa: F401  (dùng ở kiểm thử và công cụ diễn tập qua tri_thuc)
 
 TOI_DA_CHU = 3500             # số ký tự chữ của một phiên bản đưa cho đầu não
@@ -573,8 +572,8 @@ def du_lieu(kho):
     """Dữ liệu Drive của kho tri thức tính tới lúc nào: {'keo': lúc lượt kéo gần nhất, 'ma': mã thoát của nó, 'xong': lúc lượt kéo THÀNH CÔNG trọn
     gần nhất (kéo về, liệt kê và ghi sổ phiên bản đều xong; 0 khi chưa có)}. Lượt kéo hỏng không bao giờ được tính là đã cập nhật."""
     try:
-        with open(os.path.join(kho, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO), encoding='utf-8') as f:
-            j = json.load(f)
+        j, _ = gat.doc_json(os.path.join(kho, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO), mac_dinh={},
+                            kiem=lambda x: isinstance(x, dict))     # sổ Q: hỏng thì lấy .bak (FR-037)
         lan = j.get('lan') or {}
         xong = j.get('xong')
         return {'keo': float(lan.get('luc') or 0), 'ma': lan.get('ma'), 'xong': float(xong) if isinstance(xong, (int, float)) else 0.0}
