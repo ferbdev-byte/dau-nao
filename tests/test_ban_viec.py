@@ -2283,6 +2283,16 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         self.assertEqual((ra['kq'], ra['bao'], self.co('da-len.json'), self.co('luot-thay.json')), (0, [], True, False))
         self.assertEqual((thu, self.lo_goi, tram.NGUNG_NHAN.is_set()), ([True], [True], False))     # vào ca và tự lo Claude chỉ sau dấu
 
+    def test_rieng_b27_vao_ca_loi_la_khong_lam_thoat(self):
+        """Lỗi vào ca không phải ValueError (OSError lúc chép kỹ năng, lỗi mã của một bản sau) cũng không làm Bàn Việc thoát: bản mới của lượt
+        vào ca sau dấu, lúc người canh đã thôi, nên chết ở đây là không ai quay về và lần mở sau chết lại. Lỗi ghi vào tram.log."""
+        def hong(*a, **k):
+            raise RuntimeError('lỗi lạ')
+        for luot in (self.luot(), None):                                                            # bản mới của lượt (vòng mỗi giây), lần mở thường
+            ra = self.chay_ca(luot, vao_ca=hong, giay=1)
+            self.assertEqual((ra['kq'], ra['bao'], self.co('da-len.json')), (0, [], True))
+        self.assertEqual(self.nhat_ky().count('RuntimeError'), 2)
+
     def test_b23_lo_claude_chi_bat_sau_dau(self):
         """FR-035 B7 với B23-1: bản mới của lượt không bật lượt tự lo Claude ở đầu main() (việc nền dài: tải, cài), chỉ bật ở chay_ca sau dấu;
         giao diện không lên thì không bật. Lần mở thường bật ngay đầu như B23-1 (R3)."""

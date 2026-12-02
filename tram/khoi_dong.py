@@ -1927,7 +1927,9 @@ def nhip_tro_ly(st, c, ds, chung, vai_ds, nha, ghi_cua, lo):
     for t in ds:
         try:
             tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
-        except ValueError as e:
+        except Exception as e:     # ValueError: vai, kỹ năng, nguồn sai (FR-030); lỗi khác cũng không làm Bàn Việc thoát, kể cả bản mới của lượt sau dấu
+            if not isinstance(e, ValueError):
+                ghi_tram_log('vao-ca: %s %s: %s' % (t['ten'], type(e).__name__, e))
             print('Tác nhân %s không vào ca: %s.' % (t['ten'], e))
             st['loi_ca'].append('%s: %s' % (t['ten'], e))
             continue
