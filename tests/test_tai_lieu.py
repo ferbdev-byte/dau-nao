@@ -1060,7 +1060,7 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
 const vm=require('vm'),fs=require('fs');const els={};
 function el(id){return els[id]||(els[id]={id,h:{},hidden:false,innerHTML:'',textContent:'',value:'',dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(t,f){this.h[t]=f},querySelector(s){return el(id+' '+s)},querySelectorAll(){return[]},closest(){return null}})}
-const ctx={$:el,live:true,tramOn:false,LIVE:{},esc:s=>String(s),ago:()=>'vừa xong',short:s=>s,toast(){},poll:async()=>{},hostAct:async()=>({}),console,
+const ctx={$:el,live:true,tramOn:false,HOST_MOI:false,LIVE:{},esc:s=>String(s),ago:()=>'vừa xong',short:s=>s,toast(){},poll:async()=>{},hostAct:async()=>({}),console,
   window:{addEventListener(){},removeEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}})},setTimeout:()=>0,setInterval:()=>0,
   requestAnimationFrame:()=>0,localStorage:{getItem:()=>null,setItem(){}},location:{hash:'',search:''},navigator:{},MutationObserver:class{observe(){}},
   document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return[]},createElement(){return el('tao')}}};
@@ -1334,7 +1334,7 @@ class SoMucLucNhieuTep(unittest.TestCase):
         self.addCleanup(lambda: (tl.TL.clear(), tl.TL.update(cu), tl.TL_VONG.update(vong)))
         tra, luot, cm = [5, 0, 0], [], []
 
-        def quet(kho, db, han=None):
+        def quet(kho, db, han=None, bo=()):
             luot.append(han)
             return 1, 0, 9, tra.pop(0)
         with mock.patch.object(tai_lieu, 'quet', quet), mock.patch.object(tai_lieu, 'thong_ke', lambda db: {}), \

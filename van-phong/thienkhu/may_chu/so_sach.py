@@ -21,10 +21,10 @@ def mo_trang(url):
 
 
 def ban_ke_toan():
-    """Ten cac ban co tai khoan loai ke toan."""
+    """Ten cac ban co tai khoan loai ke toan, theo quyen may chu tin (mc.ban.tk_xem: ban tu dang ky chi khi nguoi dieu hanh cap tren trang)."""
     with lock:
         ten = [u['name'] for u in snap.get('staff_base', [])]
-    return [n for n in ten if 'ke-toan' in tai_khoan.xem(KHO, n)['quyen']]
+    return [n for n in ten if 'ke-toan' in mc.ban.tk_xem(n)['quyen']]
 
 
 def mo_thu_muc(p):
