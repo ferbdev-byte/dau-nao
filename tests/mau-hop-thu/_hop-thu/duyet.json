@@ -1,0 +1,38 @@
+{
+ "v": 1,
+ "quyen": true,
+ "luc": 1796198400,
+ "ds": [
+  {
+   "tep": "1BinhTepMau000001",
+   "ban": "Binh",
+   "ten": "BG_KhachB_2026-12-01.txt",
+   "n": 2,
+   "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+   "tu": 1796190000,
+   "xem": [
+    "Báo giá khách B",
+    "Đơn giá: 12.000"
+   ],
+   "khac": [
+    "-Đơn giá: 11.500",
+    "+Đơn giá: 12.000"
+   ],
+   "kq": null
+  }
+ ],
+ "so_lay": [
+  {
+   "ban": "Binh",
+   "ten": "HD_KhachA_2026-11-20.docx",
+   "luc": 1796190500,
+   "cach": "link"
+  },
+  {
+   "ban": "Binh",
+   "ten": "•••.txt",
+   "luc": 1796190400,
+   "cach": "tu-dong"
+  }
+ ]
+}

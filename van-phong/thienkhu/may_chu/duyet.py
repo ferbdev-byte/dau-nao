@@ -49,7 +49,7 @@ def sl_ghi(ban, ten, cach, now=None):
     now = time.time() if now is None else now
     sl_ds()                      # nạp sổ cũ trước khi ghi, để dòng vừa ghi không vào hai lần
     try:
-        d = so_lay.ghi(LOG_DIR, ban, ten, cach, now)
+        d = so_lay.ghi(LOG_DIR, ban, so_lay.che(ten, _nhay), cach, now)     # tên giống bí mật che ngay khi ghi: sổ nằm trong Nhat-ky, đi theo bản sao lưu
     except OSError:
         logerr()
         return
