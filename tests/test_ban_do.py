@@ -11,11 +11,13 @@ import test_giao_dien as gd
 # đọc tình trạng bản đồ sau khi trang dựng xong, rồi bấm thẻ nhóm đầu tiên và xem trang nào mở
 CHEN = r"""<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message)},true);
 var ce=console.error;console.error=function(){loi.push('CONSOLE: '+[].map.call(arguments,String).join(' '));return ce.apply(console,arguments)};
-addEventListener('load',function(){setTimeout(function(){
+addEventListener('load',function(){
+ setTimeout(function(){var t=document.getElementById('the-bd');if(t&&!t.hidden)t.click()},2200);      /* trình duyệt không cửa sổ coi trang là ẩn lúc tải và không báo visibilitychange: bấm lại thẻ Bản đồ như người dùng quay lại */
+ setTimeout(function(){
  var $=function(i){return document.getElementById(i)},n=function(s){return document.querySelectorAll(s).length},chon=function(){var b=document.querySelector('#ben [role=tablist] [aria-selected=true]');return b?b.dataset.the:''},
   bd=$('bd'),kq={the:chon(),bd_hien:!!bd&&!bd.hidden&&!bd.classList.contains('an'),vao:n('#bd-vao>li'),nut:n('#bd-sao .bd-vong'),kb:($('bd-sao')||{}).textContent||'',
   nhom:n('#bd-trai>li,#bd-phai>li'),so:n('#bd-so .dna-so'),can:n('#bd-can .bd-can'),cay:n('#bd-cay>li'),tin:n('#bd-tin-noi h4'),nk:n('#bd-nk tr'),
-  in_tin:document.documentElement.classList.contains('in-tin'),app:getComputedStyle(document.querySelector('.app')).display,tin_o_body:!!bd&&$('bd-tin').parentNode===document.body,cd:bd?bd.dataset.chuyenDong||'':'',hat:($('bd-hat')||{}).width||0};
+  in_tin:document.documentElement.classList.contains('in-tin'),app:getComputedStyle(document.querySelector('.app')).display,tin_o_body:!!bd&&$('bd-tin').parentNode===document.body,cd:bd?bd.dataset.chuyenDong||'':'',da_chay:!!bd&&bd.dataset.daChay==='1',bot:matchMedia('(prefers-reduced-motion: reduce)').matches,hat:($('bd-hat')||{}).width||0};
  var b=document.querySelector('#bd-vao [data-bd-the="nv"]');if(b&&kq.bd_hien)b.click();
  setTimeout(function(){kq.sau_bam=chon();kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},500)},2500)})})();</script>"""
 
@@ -63,11 +65,14 @@ class BanDoCongTy(unittest.TestCase):
         self.assertEqual(kq['sau_bam'], 'nv', kq)                                   # bấm Bàn Việc ở Đầu vào: mở màn Bàn làm việc có sẵn
         self.assertFalse(kq['in_tin'] or kq['tin_o_body'], kq)
         self.assertGreater(kq['hat'], 0, kq)                                         # canvas đám hạt có kích thước, đã vẽ
-        self.assertIn(kq['cd'], ('chay', 'nhe'), kq)                                # vòng vẽ chạy, hoặc máy yếu đã tự hạ về ảnh tĩnh
+        if kq['bot']:                                                               # máy đặt bớt hiệu ứng (Windows tắt hiệu ứng): trình duyệt báo reduce, vòng không chạy
+            self.assertEqual((kq['cd'], kq['da_chay']), ('dung', False), kq)
+        else:
+            self.assertTrue(kq['da_chay'] or kq['cd'] == 'nhe', kq)                 # vòng vẽ đã chạy, hoặc máy yếu đã tự hạ về ảnh tĩnh
 
     def test_bot_chuyen_dong_khong_chay_vong(self):
         kq = self.mo('?ban-do=1', ['--force-prefers-reduced-motion'])
-        self.assertEqual((kq['bd_hien'], kq['cd']), (True, 'dung'), kq)            # người dùng xin bớt chuyển động: không chạy vòng vẽ, chỉ ảnh tĩnh
+        self.assertEqual((kq['bd_hien'], kq['cd'], kq['da_chay']), (True, 'dung', False), kq)            # người dùng xin bớt chuyển động: không chạy vòng vẽ, chỉ ảnh tĩnh
         self.assertGreater(kq['hat'], 0, kq)
 
     def test_ban_tin_trang_rieng(self):

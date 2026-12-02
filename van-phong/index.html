@@ -5977,14 +5977,15 @@ function bdDem(t){bdA.dem=bdA.dem.filter(d=>{if(!d.t)d.t=t;const b=document.quer
   if(b)b.textContent=String(Math.round(d.tu+(d.den-d.tu)*(1-Math.pow(1-p,3))));return p<1&&!!b})}
 const bdXongDem=()=>{bdA.dem.forEach(d=>{const b=document.querySelector('#bd-so [data-bd-so="'+d.i+'"]');if(b)b.textContent=String(d.den)});bdA.dem=[]};      /* vòng dừng giữa lúc đếm: ghi luôn số cuối */
 function bdVong(t){bdA.chay=0;const el=$('bd');
-  if(!el||el.hidden||!el.offsetParent||document.hidden||bdA.yeu||bdIt.matches){bdXongDem();el&&(el.dataset.chuyenDong=bdA.yeu?'nhe':'dung');return}
+  if(!el||el.hidden||!el.offsetParent||document.hidden||bdA.yeu||bdIt.matches){bdXongDem();el&&(el.dataset.chuyenDong=bdA.yeu&&!bdIt.matches?'nhe':'dung');return}
+  if(!el.dataset.daChay)el.dataset.daChay='1';      /* dấu cho bài kiểm: vòng đã chạy ít nhất một khung */
   if(t-bdA.ve>=33){bdA.ve=t;bdVe(t)}bdTieu(t);bdDem(t);      /* đám hạt trôi chậm: 30 lần mỗi giây là đủ */
   if(!bdA.doTu){bdA.doTu=t;bdA.khung=0}else if(t-bdA.doTu>=2000){      /* đo khung hình từng 2 giây: dưới 30 thì hạ về ảnh tĩnh */
     if(bdA.khung*1000/(t-bdA.doTu)<30){bdA.yeu=true;bdXongDem();el.classList.add('nhe');el.dataset.chuyenDong='nhe';log('sys','Bản đồ công ty: máy vẽ dưới 30 khung/giây, tắt chuyển động');return}
     bdA.doTu=t;bdA.khung=0}
   bdA.khung++;bdA.chay=requestAnimationFrame(bdVong)}
 function bdChay(){const el=$('bd');if(bdA.chay||!el)return;
-  if(bdA.yeu||bdIt.matches||document.hidden){bdVe(0);el.dataset.chuyenDong=bdA.yeu?'nhe':'dung';return}
+  if(bdA.yeu||bdIt.matches||document.hidden){bdVe(0);el.dataset.chuyenDong=bdA.yeu&&!bdIt.matches?'nhe':'dung';return}      /* xin bớt chuyển động đứng trước máy yếu: báo dung */
   bdA.doTu=0;el.dataset.chuyenDong='chay';bdA.chay=requestAnimationFrame(bdVong)}
 document.addEventListener('visibilitychange',()=>{bdA.doTu=0;if(!document.hidden)bdChay()});      /* lúc trang ẩn không tính vào số khung hình */
 $('ben').addEventListener('click',()=>bdChay());      /* quay lại thẻ Bản đồ: chạy vòng ngay, không chờ lượt hỏi máy chủ */
