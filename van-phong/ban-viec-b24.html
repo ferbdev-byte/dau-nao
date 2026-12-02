@@ -261,7 +261,7 @@ li.sang .bd-ds li.sang{color:var(--dna-chu)}
 [data-bd-nhom="nhan"] .bd-dau::before{background:var(--dna-p8)}[data-bd-nhom="nhan"].sang .bd-the,[data-bd-nhom="nhan"].sang .bd-ds li.sang{border-color:var(--dna-p8)}
 [data-bd-nhom="viec"] .bd-dau::before{background:var(--dna-p3)}[data-bd-nhom="viec"].sang .bd-the,[data-bd-nhom="viec"].sang .bd-ds li.sang{border-color:var(--dna-p3)}
 [data-bd-nhom="duyet"] .bd-dau::before{background:var(--dna-p5)}[data-bd-nhom="duyet"].sang .bd-the,[data-bd-nhom="duyet"].sang .bd-ds li.sang{border-color:var(--dna-p5)}
-li.mo .bd-the{opacity:.45}
+li.mo .bd-the{opacity:.7}
 @media (hover:hover){.bd-the:hover{border-color:var(--dna-vien2)}}
 .bd-duoi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--k5);margin-top:var(--k3);padding-top:var(--k3);border-top:1px solid var(--dna-vien)}
 .bd-o>h2{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--dna-chu2);margin-bottom:var(--k2)}
@@ -1289,7 +1289,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
     var viec = [].concat(ten((v.cho || {}).ds), ten((v.lam || {}).ds), ten((v.xong || {}).ds));
     return { ho: ten(x.ho), drive: drive, gui: ten(t.gui).concat(ten(hg.cho)), nhan: ten(t.nhan), viec: viec, duyet: duyet };
   }
-  /* tổng thật của từng nhóm: Trạm chỉ gửi đoạn đầu danh sách (gui[:5], nhan[:12], cho[:20], viec.*.ds), tổng nằm ở so_gui, so_nhan, so_cho, viec.*.so */
+  /* tổng thật của từng nhóm: /api/state chỉ gửi đoạn đầu danh sách (gui[:5], nhan[:12], cho[:20], viec.*.ds), tổng nằm ở so_gui, so_nhan, so_cho, viec.*.so */
   function tong(t, ds) {
     var v = t.viec || {}, hg = t.hop_gui || {}, n = function (so, d) { return typeof so === 'number' && so > d ? so : d; };
     var vs = function (k) { var o = v[k] || {}; return n(o.so, ((o.ds) || []).length); };
