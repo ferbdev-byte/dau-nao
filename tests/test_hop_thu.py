@@ -244,6 +244,19 @@ class HaiBenCungHieu(unittest.TestCase):
         self.assertEqual(hop_thu.doc(self.kho, 'NhanvienD', self.now)['quay_ve'], {'tu': 70, 've': 69})
         self.assertEqual(hop_thu.may_nay(self.hop, self.now)['ban'], 69)                    # khoá mới không đổi cách đọc khoá cũ
 
+    def test_may_nay_xac_minh(self):
+        """B36 (GIAO-THUC mục 17g): khoá xac_minh của may-nay.json. Mẫu cũ không có khoá; Bàn Việc ghi đúng dạng mẫu may-nay-xac-minh.json
+        (may_nay_gon giữ khoá này); máy chủ đọc ra đúng mã, khoá mới không đổi cách đọc khoá cũ."""
+        import khoi_dong
+        mau = json.loads(self.mau('may-nay-xac-minh.json'))
+        self.assertEqual(hop_thu.may_nay_xac_minh(self.hop, self.now), '')
+        d = tempfile.mkdtemp(dir=TMP)
+        khoi_dong.ghi_may_nay(d, khoi_dong.may_nay_gon({k: v for k, v in mau.items() if k not in ('v', 'luc')}))
+        self.assertEqual(dict(self.doc_json(os.path.join(d, '_hop-thu', 'may-nay.json')), luc=0), dict(mau, luc=0))
+        os.replace(os.path.join(self.hop, 'may-nay-xac-minh.json'), os.path.join(self.hop, 'may-nay.json'))
+        self.assertEqual(hop_thu.may_nay_xac_minh(self.hop, self.now), mau['xac_minh'])
+        self.assertEqual(hop_thu.may_nay(self.hop, self.now)['ban'], mau['phien_ban'])
+
     def test_gop_y_va_loi_dap(self):
         mau, dap = json.loads(self.mau('gop-y/20261117-094500-ab12.json')), json.loads(self.mau('gop-y-tra/20261117-094500-ab12.json'))
         self.assertEqual(gop_y.doc(self.kho, ['NhanvienD']), [{'ban': 'NhanvienD', 'ma': mau['ma'], 'loai': mau['loai'], 'nd': mau['nd'], 'nguoi': mau['nguoi'], 'may': mau['may'],
