@@ -43,9 +43,10 @@
       +'<p class="ag-kq" role="status" aria-live="polite"></p>'
       +'<details class="ag-ls dna-the"><summary class="dna-nhan">Ai vừa sửa gì</summary><ol></ol></details>'
       +'<details class="ag-ls ag-q dna-the"><summary class="dna-nhan">Bàn được dùng An Giang</summary><p class="hm-mo">Chưa cho thì bàn đó không thấy trang. Chỉ xem: thấy mà không sửa được gì.</p><ul></ul></details>';
-    const svg=w.querySelector('svg');
+    const svg=w.querySelector('.ag-bd svg');     /* không lấy svg đầu tiên: biểu tượng nút Xuất CSV đứng trước bản đồ */
     if(window.ResizeObserver){A.ro=new ResizeObserver(()=>vb());A.ro.observe(svg)}
     w.addEventListener('click',bam);
+      w.addEventListener('keydown',e=>{if(e.key==='Escape'&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();e.target.blur()}});   /* Esc trong ô nhập chỉ rời ô, không đóng màn mất chữ đang gõ */
     w.addEventListener('change',e=>{const f=e.target.closest('[data-ag-f]');if(f&&f.type==='checkbox'&&A.chon){luu(A.chon,{[f.dataset.agF]:f.checked});return}
       const q=e.target.closest('[data-ag-q]');if(q)quyen(q.dataset.agQ,q.value,q)});
     w.addEventListener('submit',e=>{e.preventDefault();const f=e.target.closest('[data-ag-noi]');if(f)noiCu(f)});
@@ -135,9 +136,9 @@
       +'<p class="ag-nut"><button type="button" class="dna-nut hm-nut-chinh" data-ag-luu>Lưu</button>'+(t.luc?'<small>Sửa lần cuối: '+E(t.ai||'')+', '+E(HM.truoc(t.luc))+(t.cho?' (đang chờ máy chủ ghi)':'')+'</small>':'')+'</p></article>'}
   function ve(ep){
     if(!w||!A)return;const d=DL();
-    if(!d){HM.dat(w,HM.ui.rong('Máy chủ chưa bật trang An Giang (chưa có sổ trong /api/state).'));A.dung=false;return}
+    if(!d){HM.dat(w,HM.ui.rong(api.trang()?'Máy chủ chưa bật trang An Giang (chưa có sổ trong /api/state).':'Đang đọc tình trạng máy chủ…'));A.dung=false;return}
     if(!nen){if(!A.dang){A.dang=true;lay('/an-giang.json').then(j=>{nen=j;if(A)A.dang=false;ve(true)},e=>{if(!A)return;A.dang=false;HM.dat(w,HM.ui.rong('Không tải được bản đồ An Giang ('+(e&&e.message||'lỗi mạng')+'). Mở lại màn để thử lại.'))})}
-      if(!w.firstChild)HM.dat(w,HM.ui.rong('Đang tải bản đồ An Giang…'));return}
+      if(A.dang)HM.dat(w,HM.ui.rong('Đang tải bản đồ An Giang…'));return}
     if(!A.dung){w.__h=null;dung();A.dung=true;ep=true}
     const ct=w.querySelector('.ag-ct'),dg=document.activeElement,go=dg&&ct.contains(dg)&&dg.dataset&&dg.dataset.agF&&dg.type!=='checkbox';
     if(A.loc.indexOf('dx-')===0&&!dxLoc())A.loc='tat';           /* đề xuất đang lọc đã hết: về tất cả */
