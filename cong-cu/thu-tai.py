@@ -402,7 +402,9 @@ def chay(a, goc, r):
                 k += 1
             return k
         goi = do('8 đặt tên (Claude giả lập) hết hàng', dat_ten)
-        con = sqlite3.connect(db).execute('SELECT COUNT(*) FROM tl WHERE gan = 0').fetchone()[0]
+        c = sqlite3.connect(db)
+        con = c.execute('SELECT COUNT(*) FROM tl WHERE gan = 0').fetchone()[0]
+        c.close()                                    # Windows khoá tệp sổ đang mở: không đóng thì không dọn được kho giả
         t0 = time.perf_counter()
         ds, _chac = tai_lieu.tim(db, 'Hợp đồng giả lập số 1', tai_lieu.SO_KET_QUA * 5)
         TT['dat_ten'].update(goi_gia=goi, con_cho=con, cham_tran=mc.tro_ly.ai_xem()['ten'] >= tran if tran else False,
