@@ -96,8 +96,27 @@ class HostMoiMa(unittest.TestCase):
         self.assertEqual(m.count('requestAnimationFrame('), 2)                     # bdChay mở vòng, bdVong tự gọi lại: chỉ một vòng
         for x in ('setTimeout(', 'setInterval('):
             self.assertNotIn(x, m)
-        for x in ('visibilitychange', 'document.hidden', 'HM.botCD.matches', '<30', 'offsetParent'):
+        for x in ('visibilitychange', 'document.hidden', 'HM.botCD.matches', '>=30', '++BD.cham>=2', 'offsetParent'):
             self.assertIn(x, m)
+
+    def test_bieu_tuong_phong_co_tren_trang(self):
+        """Phòng tự khai biểu tượng (Phong.icon); tên phải có trong bộ biểu tượng của trang, tên lạ hay hỏng thì máy chủ gửi rỗng (trang dùng chữ cái đầu)."""
+        co = set(re.findall(r"(\w+):'M", re.search(r'const HM_IC=\{(.*?)\};', self.doc('ui.js'), re.S).group(1)))
+        thu = os.path.join(HERE, 'thienkhu', 'phong')
+        khai = {f: re.findall(r"^    icon = '(\w*)'", open(os.path.join(thu, f), encoding='utf-8').read(), re.M) for f in os.listdir(thu) if f.endswith('.py') and f != '__init__.py'}
+        for f, ds in khai.items():
+            for x in ds:
+                self.assertIn(x, co, f)
+        from thienkhu import phong as ph
+
+        class Thu(ph.Phong):
+            ma, ten = 'thu', 'Thử'
+        p = Thu()
+        self.assertEqual(ph.mo_ta(p, {}, 0)['icon'], '')
+        p.icon = '"><img>'
+        self.assertEqual(ph.mo_ta(p, {}, 0)['icon'], '')
+        p.icon = 'ke_toan'
+        self.assertEqual(ph.mo_ta(p, {}, 0)['icon'], 'ke_toan')
 
     def test_khong_viet_cung_ten(self):
         for ten in ('ui.js', 'api.js', 'vo.js', 'vo.html', 'ban-do/ban-do.js'):
