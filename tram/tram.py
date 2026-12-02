@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 77
+PHIEN_BAN = 78
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    78: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
     77: ['Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.'],
     76: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
     75: ['Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.',

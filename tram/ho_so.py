@@ -8,6 +8,7 @@ Trạng thái của từng file không nằm trong sổ: nó lấy từ phần `
 Bàn Việc không sửa gì trên Drive. Bản đã duyệt là file trong kệ đã duyệt mà người dùng gắn vào hồ sơ; sổ chỉ ghi ngày, không kết luận
 bản nào đang có hiệu lực. Mỗi lần xem, sổ ghi thêm một dòng vào dòng đời khi thấy file đã sang ngăn khác.
 """
+import functools
 import json
 import os
 import re
@@ -225,18 +226,25 @@ def bo_goi(thu_muc, ma_hs, ma_tep):
 def _tu_khoa(ten):
     """Các chữ đáng so trong một tên file (tên đối tác, tên việc): bỏ phần mở rộng, bỏ ngày, bỏ mã loại ngắn như HD, BG, PL01, T11.
     Chỉ dùng để gợi ý; không bao giờ dùng để tự gắn."""
-    goc = _BAN_SAO.sub('', os.path.splitext(str(ten))[0].strip()).lower()
-    return {x for x in re.split(r'[_\s]+', goc) if len(x) >= 4 and not re.match(r'^\d{4}-\d{2}-\d{2}', x) and not re.match(r'^[a-z]{1,3}\d*$', x)}
+    ten = str(ten)
+    return _chu(ten) if len(ten) <= 255 else _chu.__wrapped__(ten)     # tên dài bất thường từ ban-nay.json không nằm lại trong bộ nhớ
 
 
-def _goi_y(h, bang, da_gan):
-    """Một file chưa nằm trong hồ sơ nào mà tên có chung một chữ đáng so với một file của hồ sơ này. Chỉ là gợi ý: người dùng quyết."""
+@functools.lru_cache(maxsize=16384)     # B24 T046: mỗi lần trang hỏi, mọi hồ sơ tách chữ lại cùng các tên file
+def _chu(ten):
+    goc = _BAN_SAO.sub('', os.path.splitext(ten)[0].strip()).lower()
+    return frozenset(x for x in re.split(r'[_\s]+', goc) if len(x) >= 4 and not re.match(r'^\d{4}-\d{2}-\d{2}', x) and not re.match(r'^[a-z]{1,3}\d*$', x))
+
+
+def _goi_y(h, ung, da_gan):
+    """Một file chưa nằm trong hồ sơ nào mà tên có chung một chữ đáng so với một file của hồ sơ này. Chỉ là gợi ý: người dùng quyết.
+    ung: bảng Drive (_bang) đã xếp mới trước, xếp một lần cho mọi hồ sơ."""
     cua = set()
     for e in h['tep']:
         cua |= _tu_khoa(e['ten'])
     if not cua:
         return None
-    for ma, (cho, t) in sorted(bang.items(), key=lambda x: (-int(x[1][1].get('tu') or 0), x[0])):
+    for ma, (cho, t) in ung:
         if ma in da_gan or ma in h['bo'] or (cho == 'ke' and h['kieu'] != 'duyet'):
             continue
         if _tu_khoa(t.get('ten') or '') & cua:
@@ -248,6 +256,7 @@ def xem(thu_muc, drive, now):
     """Bản cho trang: các hồ sơ (mới động tới trước), file của bàn chưa vào hồ sơ nào, và kệ đã duyệt.
     Mỗi file trong hồ sơ: {'ma', 'ten', 'o': 'lam'|'cho'|'xong'|''|'ke'|'mat', 'tu'}; 'mat' là lượt lấy Drive gần nhất không còn thấy file."""
     bang = _bang(drive)
+    ung = sorted(bang.items(), key=lambda x: (-int(x[1][1].get('tu') or 0), x[0]))
     with _KHOA:
         so = _doc(thu_muc)
         doi_so = False
@@ -269,7 +278,7 @@ def xem(thu_muc, drive, now):
                     tep.append(x)
             duyet.sort(key=lambda x: -x['tu'])
             ds.append({'ma': ma, 'ten': h['ten'], 'kieu': h['kieu'], 'mo': h['mo'], 'tep': tep, 'duyet': duyet, 'doi': h['doi'][::-1][:30],
-                       'goi': _goi_y(h, bang, da_gan), 'moi': max([h['mo']] + [d[0] for d in h['doi'][-1:]])})
+                       'goi': _goi_y(h, ung, da_gan), 'moi': max([h['mo']] + [d[0] for d in h['doi'][-1:]])})
         if doi_so:
             try:
                 _ghi(thu_muc, so)

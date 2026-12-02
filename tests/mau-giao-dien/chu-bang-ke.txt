@@ -1,4 +1,4 @@
-# goc 805c05cceeeea759ebf6b431764407e8412011b1
+# goc 35f02566b5371e195cfe9a8f8e413361d5dab72e
 Màn mới
 Kiểm
 Phủ B25
@@ -1570,6 +1570,14 @@ Bản {n} đã được {ai} duyệt {ngày}.
 Bản {n} bị {ai} trả lại {ngày}. Lý do: {lý do}
 Gửi phiếu duyệt một tài liệu
 Gửi phiếu trả lại một tài liệu
+Cách bật lại trợ lý
+Thoát Bàn Việc rồi mở lại bằng lối tắt trên Desktop
+đã lên Drive
+Không nhận
+: <lỗi>
+Tác nhân <tên> không vào ca được: <lỗi>.
+có gì mới
+Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
 Điểm tốt phải giữ
 trước
 hội ý
@@ -1654,7 +1662,6 @@ Thoát Bàn Việc?
 File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.
 Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.
 Dán đường dẫn thư mục Chung trên máy này (người điều hành chỉ chỗ nếu cần)
-Cách bật lại trợ lý
 Tiền vào (Thu)
 đang dùng
 có đang đồng bộ
