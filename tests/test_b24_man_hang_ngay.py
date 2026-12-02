@@ -60,7 +60,7 @@ def dat(t, sua='', gia='{}'):
     t.tinh(NAP)
     t.tinh("(function(){if(!window.__st)window.__goc=BV.ui.s;%s var s=JSON.parse(JSON.stringify(window.__goc)),t=s.tram;%s;"
            "window.__st=s;window.__gia=%s;window.__goi=[];return BV.ui.tai()})()" % (MAU, sua, gia))
-    cho(t, 80)
+    cho(t, 0)                       # tinh chờ BV.ui.tai() vẽ xong; chỉ chờ thêm hai khung cho bố cục
 
 
 def bo(t):
@@ -68,7 +68,7 @@ def bo(t):
     t.tinh("(function(){var h=document.querySelector('[data-o=\"hop\"]');if(h&&h.open){var k=h.querySelector('[value=\"khong\"]');if(k)k.click()}"
            "window.__st=null;window.__gia=null;if(window.__fs){window.fetch=window.__fs;delete window.__fs}"
            "if(BV.ui.nhip0){BV.ui.nhip=BV.ui.nhip0;delete BV.ui.nhip0}return BV.ui.tai()})()")
-    cho(t, 80)
+    cho(t, 0)
 
 
 def nhanh(t):
@@ -502,7 +502,7 @@ def test_W_102_dong_cuoi_khong_bi_che(t):
 
 
 # ---------------- M09 Kho ----------------
-def test_W_103_W_111_W_240_W_242_tim_kho(t):
+def test_W_013_W_103_W_111_W_240_W_242_tim_kho(t):
     try:
         nhanh(t)
         dat(t, "", "{'/api/xin':{ok:true,ma:'X1'},'/api/tra':{},'/api/mo':{ok:true}}")
@@ -885,11 +885,6 @@ def test_W_193_khong_bang_lenh(t):
     kiem('Tìm và ra lệnh' not in (t.tinh("document.body.innerText") or ''), 'W-193: không có nút Tìm và ra lệnh')
 
 
-def test_W_013_hoi_tra(t):
-    """W-013 (/api/tra) chỉ dùng trong màn Kho: ca tìm kho kiểm việc hỏi /api/tra theo mã phiếu."""
-    return test_W_103_W_111_W_240_W_242_tim_kho(t)
-
-
 def _mot_lan(ham, bo, _boc={}):
     """Như khung.mot_lan (chỉ chạy một lần mỗi lần mở trình duyệt, giữ phần B24 dưới 240 giây), nhưng theo cặp (hàm, bộ dữ liệu): một hàm
     đăng ký cho hai bộ (YT3-01, YT3-02) vẫn chạy ở cả hai bộ."""
@@ -913,8 +908,8 @@ if hasattr(K, 'dang_ky_ca'):
             ('W-083..W-087', test_W_083_W_087_file_trong_ho_so, _DM), ('W-347', test_W_347_ket_qua_duyet, _DM), ('W-088..W-090', test_W_088_W_090_ban_da_duyet, _DM),
             ('W-091..W-094', test_W_091_W_094_gan_file, _DM), ('W-095..W-097', test_W_095_W_097_doi_goi_y, _DM),
             ('W-098..W-102', test_W_098_W_102_de_file, _DR), ('W-102', test_W_102_dong_cuoi_khong_bi_che, _DM),
-            ('W-013', test_W_013_hoi_tra, _DM), ('W-103..W-111', test_W_103_W_111_W_240_W_242_tim_kho, _DM),
-            ('W-240..W-242', test_W_103_W_111_W_240_W_242_tim_kho, _DM),
+            ('W-013', test_W_013_W_103_W_111_W_240_W_242_tim_kho, _DM), ('W-103..W-111', test_W_013_W_103_W_111_W_240_W_242_tim_kho, _DM),
+            ('W-240..W-242', test_W_013_W_103_W_111_W_240_W_242_tim_kho, _DM),
             ('W-112..W-115', test_W_112_W_115_W_243_tai_lieu_da_lay, _DM), ('W-243', test_W_112_W_115_W_243_tai_lieu_da_lay, _DM),
             ('W-116..W-120', test_W_116_W_120_W_235_W_239_tha_file, _DM), ('W-235..W-236', test_W_116_W_120_W_235_W_239_tha_file, _DM),
             ('W-238..W-239', test_W_116_W_120_W_235_W_239_tha_file, _DM), ('W-341', test_W_341_ten_file_tam, _DM),
