@@ -50,6 +50,8 @@ class SoLayMayChu(unittest.TestCase):
         mc.duyet.sl_ghi('Binh', 'Mật khẩu ngân hàng.txt', 'tu-dong', t - 100)
         mc.duyet.sl_ghi('Binh', 'HD_KhachA.docx', 'link', t - 50)
         self.assertEqual([d['ten'] for d in mc.duyet.sl_xem()], ['HD_KhachA.docx', '•••.txt'])
+        with open(so_lay.tep_thang(self.thu, t), encoding='utf-8') as f:
+            self.assertNotIn('khẩu', f.read())                                         # sổ đi theo bản sao lưu: tên thật không nằm trên đĩa
         self.assertEqual(mc.duyet.dv_noi_dung('Binh', 300), {'v': 1, 'quyen': False})
         self.conf['nguoi_duyet'] = ['An']
         self.assertEqual(mc.duyet.dv_noi_dung('Binh', 300), {'v': 1, 'quyen': False})

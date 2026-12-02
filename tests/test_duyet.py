@@ -199,3 +199,17 @@ class DuyetBanViec(NenDuyet):
         j = gui(than)
         self.assertTrue(j['ok'])
         self.assertTrue(os.path.isfile(self.hop('An', 'duyet-gui', j['ma'] + '.json')))
+
+class MauHopThuDuyet(unittest.TestCase):
+    """tests/mau-hop-thu: mẫu duyet.json, duyet-gui, duyet-tra (GIAO-THUC mục 17f); hai bên cùng đọc được."""
+
+    def test_hai_ben_cung_hieu_mau(self):
+        import ho_so
+        goc = tempfile.mkdtemp(dir=TMP)
+        shutil.copytree(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mau-hop-thu', '_hop-thu'), os.path.join(goc, ho_so.HOP_THU))
+        d = ho_so.doc_duyet(goc)
+        self.assertEqual((len(d['ds']), d['ds'][0]['ban'], len(d['so_lay'])), (1, 'Binh', 2))
+        with open(os.path.join(goc, ho_so.HOP_THU, 'duyet-gui', 'dv-20261202-100000-001.json'), encoding='utf-8') as f:
+            p = dv_quy.doc_phieu(json.load(f))
+        self.assertEqual((p['q'], p['ly'], p['sha']), ('tra', 'Thiếu chữ ký bên B', d['ds'][0]['sha']))
+        self.assertEqual(ho_so.tra_duyet(goc)[0]['tt'], 'nhan')
