@@ -7,7 +7,7 @@ const CV=window.HM_CV,h=CV.h;
 const AI_TT={'dang-lam':'Đang làm','cho-duyet':'Chờ duyệt','da-xong':'Đã xong (chưa phải đã duyệt)','da-duyet':'Đã duyệt','da-rut':'Đã bị rút khỏi ngăn đã duyệt',
   'sua-sau-duyet':'Sửa sau khi duyệt, chưa duyệt lại','ngoai-ngan':'Nằm ngoài ba ngăn','mat':'Không còn trên Drive','':'Không thuộc ngăn nào'};
 const NHANH=[['hop_dong','Hợp đồng còn thiếu thông tin'],['bao_gia','So sánh các báo giá'],['thay_doi','Thay đổi giá, số liệu'],['van_de','Bất thường, mâu thuẫn']];
-let G=null;const $=id=>G&&G.goc.querySelector('#'+id);
+let G=null,DANG=false;const $=id=>G&&G.goc.querySelector('#'+id);
 const tt=(chu,xau)=>h('p.cv-giai'+(xau?'.cv-xau':''),chu);
 const nut=(chu,data,v,chinh)=>h('button.dna-nut'+(chinh?'.cv-chinh':''),{type:'button',dataset:{[data]:String(v)}},chu);
 const drive=fid=>h('a',{href:'https://drive.google.com/open?id='+encodeURIComponent(fid),target:'_blank',rel:'noopener noreferrer'},' Mở trên Drive');
@@ -36,7 +36,7 @@ function mount(goc,apiVo,dh){
 function unmount(){if(G)G.goc.replaceChildren();G=null}
 
 function khoa(chu){const t=$('ai-tt');t.textContent=chu;t.classList.add('cv-xau');['ai-hoi','ai-ss','ai-dc'].forEach(id=>{$(id).disabled=true});G.goc.querySelectorAll('[data-kieu]').forEach(b=>{b.disabled=true})}
-function ban(dang){$('ai-hoi').disabled=dang;G.goc.querySelectorAll('[data-kieu]').forEach(b=>{b.disabled=dang});nutSs()}
+function ban(dang){dang=dang||DANG;$('ai-hoi').disabled=dang;G.goc.querySelectorAll('[data-kieu]').forEach(b=>{b.disabled=dang});nutSs()}   /* DANG: một lượt hỏi AI còn chạy (kể cả từ lần mở màn trước): không gửi thêm lượt tốn hạn mức */
 async function nap(){
   const g=G,j=await g.post({viec:'trang_thai'});if(G!==g)return;
   if(j.error){khoa(j.error);return}          /* không có quyền: báo, không hỏi lại; mở lại màn sau khi đăng nhập */
@@ -64,12 +64,12 @@ function veDs(){
   if(!ra.length)ra.push(h('li.cv-mo',g.ds.length?(chiMat?'Không có tài liệu nào khớp bộ lọc trong số tài liệu không còn trên Drive.':'Không có tài liệu nào khớp bộ lọc.'):'Chưa có tài liệu Drive nào trong sổ phiên bản. Khi máy chủ kéo được tài liệu thật, danh sách hiện ở đây.'));
   $('ai-ds').replaceChildren(...ra);nutSs();
 }
-function nutSs(){const b=$('ai-ss'),n=G.chon.length;b.disabled=G.dang||n<2;b.textContent=n>=2?'So sánh '+n+' tài liệu đã chọn':'Chọn 2 tới '+G.toiDa+' tài liệu để so sánh'}
+function nutSs(){const b=$('ai-ss'),n=G.chon.length;b.disabled=DANG||n<2;b.textContent=n>=2?'So sánh '+n+' tài liệu đã chọn':'Chọn 2 tới '+G.toiDa+' tài liệu để so sánh'}
 async function hoi(b,tieu){
-  const g=G;if(g.dang)return;g.dang=true;ban(true);
+  const g=G;if(DANG)return;DANG=true;ban(true);
   const kq=$('ai-kq');kq.hidden=false;kq.replaceChildren(h('h3.dna-nhan',tieu),h('p.cv-giai.chay','Đang xét tài liệu và kiểm câu trả lời… Có thể mất vài phút.'));
-  kq.scrollIntoView({behavior:'smooth',block:'nearest'});
-  const j=await g.post(b);if(G!==g)return;g.dang=false;ban(false);veKq(j,tieu);
+  CV.cuon(kq);
+  const j=await g.post(b);DANG=false;if(G)ban(false);if(G!==g)return;veKq(j,tieu);
 }
 function veKq(j,tieu){
   const kq=$('ai-kq'),t=j.tri_thuc||{},ra=[h('h3.dna-nhan',tieu)];
@@ -97,7 +97,7 @@ function veKq(j,tieu){
 }
 async function lichSu(fid){
   const g=G,p=$('ai-ls'),ds=$('ai-ls-ds');p.hidden=false;g.ls=null;$('ai-dc').disabled=true;$('ai-dc-kq').replaceChildren();
-  ds.replaceChildren(h('li.cv-mo','Đang đọc sổ phiên bản…'));p.scrollIntoView({behavior:'smooth',block:'nearest'});
+  ds.replaceChildren(h('li.cv-mo','Đang đọc sổ phiên bản…'));CV.cuon(p);
   const lan=++g.the,j=await g.post({viec:'lich_su',fid});if(G!==g||lan!==g.the)return;
   if(j.error){$('ai-ls-t').textContent='Lịch sử phiên bản';$('ai-ls-p').textContent='';ds.replaceChildren(h('li.cv-mo',j.error));return}
   g.ls=j;$('ai-ls-t').textContent=j.ten;$('ai-ls-p').replaceChildren(j.chu_tt+' · '+j.noi+' · File ID '+j.fid+(j.mat?' · không còn trên Drive từ '+j.mat:'')+'. ',drive(j.fid));
@@ -112,14 +112,14 @@ async function lichSu(fid){
 }
 async function layBan(n,b){       /* khôi phục: máy chủ chép phiên bản đã giữ ra thư mục ngoài kho; người điều hành tự kéo lên Drive */
   const g=G;if(!g.ls)return;const o=$('ai-dc-kq');b.disabled=true;o.replaceChildren(tt('Đang lấy phiên bản '+n+' ra…'));
-  const j=await g.post({viec:'lay_ban',fid:g.ls.fid,n});if(G!==g)return;b.disabled=false;
+  const lan=g.the,j=await g.post({viec:'lay_ban',fid:g.ls.fid,n});if(G!==g||lan!==g.the)return;b.disabled=false;   /* đã mở lịch sử tài liệu khác: bỏ kết quả cũ */
   o.replaceChildren(...(j.error?[tt(j.error,true)]:[tt(j.msg),nut('Mở thư mục trên máy host','mokp','1')]));
 }
 async function doiChieu(){
   const g=G;if(!g.ls)return;const a=g.goc.querySelector('input[name="ai-a"]:checked'),b=g.goc.querySelector('input[name="ai-b"]:checked'),o=$('ai-dc-kq');
   if(!a||!b||a.value===b.value){o.replaceChildren(tt('Chọn hai phiên bản khác nhau: một ở cột So từ, một ở cột Tới.',true));return}
   $('ai-dc').disabled=true;o.replaceChildren(tt('Đang đối chiếu…'));
-  const j=await g.post({viec:'doi_chieu',fid:g.ls.fid,a:+a.value,b:+b.value});if(G!==g)return;$('ai-dc').disabled=false;
+  const lan=g.the,j=await g.post({viec:'doi_chieu',fid:g.ls.fid,a:+a.value,b:+b.value});if(G!==g||lan!==g.the)return;$('ai-dc').disabled=false;
   if(j.error){o.replaceChildren(tt(j.error,true));return}
   const ra=[h('b','Phiên bản '+j.cu.n+'/'+j.cu.tong+' (sửa '+j.cu.luc+', '+j.cu.chu_tt+') → phiên bản '+j.moi.n+'/'+j.moi.tong+' (sửa '+j.moi.luc+', '+j.moi.chu_tt+')')];
   if(j.cung_sha)ra.push(tt('Hai phiên bản giống hệt nhau (cùng SHA-256).'));

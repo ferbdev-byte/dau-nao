@@ -5,7 +5,7 @@
 var bay=Math.floor(Date.now()/1000);
 var S={org:'Công ty thử',last_event:0,events:[],
   staff:[{name:'Lan'},{name:'Minh'},{name:'Hoa'}],vai:[{name:'ke-toan',ten:'Kế toán',desc:'Sổ sách',skills:['doc-so']}],
-  tasks:[{id:'t1',staff:'Lan',title:'Soạn báo giá 20 tấn sắt vụn',state:'cho',created:bay-600,updated:bay-600},
+  tasks:[{id:'t1',staff:'Lan',title:'Soạn báo giá 20 tấn sắt vụn <img src=x onerror="window.__xss=1">',state:'cho',created:bay-600,updated:bay-600},
     {id:'t2',staff:'Minh',agent:'ke-toan',title:'Đối chiếu công nợ tháng 11',state:'dang-lam',created:bay-3600,updated:bay-300},
     {id:'t4',staff:'Lan',title:'Việc xong 2',state:'xong',created:bay-9000,updated:bay-5000},{id:'t5',staff:'Lan',title:'Việc xong 3',state:'xong',created:bay-9000,updated:bay-5000},
     {id:'t6',staff:'Minh',title:'Việc xong 4',state:'xong',created:bay-9000,updated:bay-5000},{id:'t7',staff:'Hoa',title:'Việc xong 5',state:'xong',created:bay-9000,updated:bay-5000},
