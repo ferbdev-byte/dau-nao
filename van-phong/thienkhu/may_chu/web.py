@@ -90,6 +90,8 @@ def act(b):
         ds = tai_lieu.tim(mc.tai_lieu.TL_DB, q, 30)[0] if q else tai_lieu.theo_loai(mc.tai_lieu.TL_DB, loai, 40)
         if q and loai:
             ds = [d for d in ds if d['loai'] == loai]
+        if q:
+            mc.tai_lieu.tl_uu(ds)      # tài liệu vừa được tìm mà chưa có tên: vòng đặt tên làm trước
         return {'ds': [{'id': d['id'], 'ten': d['nhan'] or d['ten'], 'co_ten': bool(d['nhan']), 'file': d['ten'], 'loai': d['loai'], 'o': tai_lieu.noi_o(d), 'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'],
                         'ban_sao': d.get('ban_sao', 0)} for d in ds]}
     if do == 'gy_xem':
@@ -263,7 +265,8 @@ def snapshot(since):
         logerr()
         s['watch'] = []
     s['ke_hoach'] = mc.ke_hoach.kh_ds()
-    s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN])
+    s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN],
+                        dat_ten=mc.tai_lieu.tl_tien_do())
     s['lich'] = mc.lich.lich_xem()
     try:
         s['so_lay'] = mc.duyet.sl_xem()        # B35: ai lấy tài liệu nào, tên giống bí mật đã che

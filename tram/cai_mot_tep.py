@@ -61,6 +61,17 @@ def doc_ghim(goi):
     return g
 
 
+def _da_len_hon(exe, so):
+    """Bàn Việc đã cài ở exe đã tự ghi dấu "đã lên" (da-len.json cạnh nó) với số lớn hơn so và mã băm khớp tệp (FR-017). Không đọc so-ban.json."""
+    try:
+        with open(os.path.join(os.path.dirname(exe), 'da-len.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        ban = j.get('ban') if isinstance(j, dict) else None
+        return isinstance(ban, int) and not isinstance(ban, bool) and ban > so and j.get('bam') == _bam(exe)
+    except (OSError, ValueError):
+        return False
+
+
 class _DangChay(PermissionError):
     """Windows từ chối thay một tệp có sẵn mà thuộc tính vẫn cho ghi: tệp đang chạy (Bàn Việc chưa thoát)."""
 
@@ -158,12 +169,17 @@ def _cai_giu_khoa(may, goi, g, cho):
         # tệp tạm sót của lần cài trước bị tắt ngang; bản ở cai-tam đang dùng thì có thể đang ghi tram.json: chỉ xoá tạm chắc chắn mồ côi
         gat.don_tam([sk.CAI_TAM], cu_hon=60 if dang_dung_tam else 0)
         da_cai = [] if dang_dung_tam else may.ban_viec_da_cai()
-        if dang_dung_tam or da_cai:                                                 # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
+        if da_cai and _da_len_hon(da_cai[0][0], g['phien_ban']):   # bản đã cài tự lên số lớn hơn tệp cài: không đè, chỉ mở nó
+            exe = da_cai[0][0]
+        elif dang_dung_tam and _da_len_hon(os.path.join(sk.CAI_TAM, 'BanViec.exe'), g['phien_ban']):   # FR-017 ở chỗ cài cai-tam
+            exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')
+        elif dang_dung_tam or da_cai:                              # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
             exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
         else:
             exe = os.path.join(sk.GOC_CAI, 'BanViec.exe')
-            _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
+            if not _da_len_hon(exe, g['phien_ban']):
+                _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
             _chep(os.path.join(goi, 'may-chu.txt'), os.path.join(sk.GOC_CAI, 'may-chu.txt'))
         # máy mới, hay máy cài bằng tệp cài mà người dùng đã tự xoá phần đồng bộ đi kèm (spec Edge Cases): cài từ chính tệp cài
         if not dang_dung_tam and (not da_cai or (sk.la_goc_cai(os.path.dirname(da_cai[0][0])) and not os.path.isfile(sk.ST_EXE))) and not sk.co_syncthing_khac(may):
