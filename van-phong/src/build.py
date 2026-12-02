@@ -39,6 +39,7 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
        "tc-cot",           # khung mới, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống
        "tc-so",            # khung mới, dải chỉ số dưới sân khấu
+       "ban-do",           # Bản đồ công ty: nguồn, đầu não, bàn và phòng ban, kho tri thức, cần anh xem, bản tin sáng
        "claude-ban")       # Bàn Việc: màn chờ cài, màn Đăng nhập Claude, thanh nhắc Claude
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
@@ -55,7 +56,8 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "so-lay",            # trong Kho tài liệu: sổ ai lấy tài liệu nào, lọc theo bàn, ngày, tên tệp
       "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: máy chủ tự lập sau mỗi lượt đồng bộ, chỉ quản trị viên có phiên, nhận xét AI khi bấm
       "bao-cao-dieu-hanh-qd",  # trong Báo cáo điều hành: phân tích hỗ trợ quyết định một vấn đề khi bấm, phương án tham khảo, bản đã lưu
-      "trang")             # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
+      "ban-do",           # Bản đồ công ty: màn mặc định của máy chủ, chỉ số thật từ /api/state, bản tin sáng ở /#ban-tin
+      "trang")           # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
 OUT_BAN = SRC.parent / "ban-viec.html"      # trang Bàn Việc bản 60 (ban-moi/): một trang riêng, chỉ bàn được máy chủ bật mới thấy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
 
