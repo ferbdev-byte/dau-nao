@@ -1092,9 +1092,9 @@ console.log(JSON.stringify(kq));
                              '100 tài liệu trong sổ', True])
 
 
-def _zip(p, phan):
+def _zip(p, phan, nen=zipfile.ZIP_STORED):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    with zipfile.ZipFile(p, 'w') as z:
+    with zipfile.ZipFile(p, 'w', nen) as z:
         for ten, x in phan.items():
             z.writestr(ten, x)
 
@@ -1183,6 +1183,54 @@ class SoMucLucNhieuTep(unittest.TestCase):
         with mock.patch.object(tai_lieu, '_xml', lambda *a: doc.append(a[1]) or goc(*a)), mock.patch.object(tai_lieu, 'TOI_DA_CHU', 20):
             self.assertEqual(tai_lieu.doc_chu_kem(s), ('Trang 1\nTrang 2\nTran', 'Chỉ đọc một phần: 20 ký tự đầu'))
         self.assertEqual(len(doc), 3)                                          # đủ chữ thì thôi bung
+
+    def test_bom_zip_khong_giao_cho_markitdown(self):
+        """Phần đã đọc tới trần toàn dấu cách (bom zip thường gặp): không ra chữ nhưng đã vượt trần thì không giao cho markitdown (bung hết,
+        không trần), kể cả đường sổ phiên bản (markitdown trước): tệp khai bung quá trần thì markitdown không chạy."""
+        from unittest import mock
+        w = os.path.join(self.d, 'bom.docx')
+        _zip(w, {'word/document.xml': '<w:document><w:body>' + ' ' * 5000 + '<w:p><w:r><w:t>chữ</w:t></w:r></w:p></w:body></w:document>'},
+             zipfile.ZIP_DEFLATED)
+        with mock.patch.object(tai_lieu, 'TOI_DA_XML', 1000), mock.patch.object(tai_lieu, 'TOI_DA_BUNG', 2000):
+            self.assertEqual(tai_lieu.doc_chu_kem(w), ('', tai_lieu.MOT_PHAN_BUNG))
+            self.assertEqual(tai_lieu.doc_chu_kem(w, zip_truoc=False), ('', tai_lieu.MOT_PHAN_BUNG))
+        self.assertEqual(self.gia.goi, [])
+
+    def test_phan_nen_bzip2_lzma_khong_bung(self):
+        """bzip2, lzma: zipfile bung cả khúc nén một lúc (tệp 482 byte ra 300 MB) rồi mới cắt, trần không chặn được. Office không ghi hai kiểu
+        này: không bung, coi như vượt trần, markitdown cũng không chạy."""
+        for nen in (zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            w = os.path.join(self.d, 'nen%d.docx' % nen)
+            _zip(w, {'word/document.xml': '<w:p><w:r><w:t>chữ</w:t></w:r></w:p>'}, nen)
+            self.assertEqual(tai_lieu.doc_chu_kem(w), ('', tai_lieu.MOT_PHAN_BUNG), nen)
+            self.assertEqual(tai_lieu.doc_chu_kem(w, zip_truoc=False), ('', tai_lieu.MOT_PHAN_BUNG), nen)
+        self.assertEqual(self.gia.goi, [])
+
+    def test_xml_la_doc_nhanh(self):
+        """Tệp nén vài trăm byte chứa XML lạ (thẻ không đóng, thuộc tính dài, [ không đóng): regex vắt qua dấu < chạy bậc hai, giữ GIL làm
+        đứng cả máy chủ (48 KB: 7 giây). Mỗi mẫu ~100 KB phải đọc dưới 2 giây."""
+        def lap(s):
+            return s * (100000 // len(s) + 1)
+        tang = '<worksheet><sheetData><row r="1"><c r="A1" s="0"><v>1</v></c></row></sheetData></worksheet>'
+        mau = {
+            'trang tính <c': ('.xlsx', {'xl/worksheets/sheet1.xml': tang + lap('<c ')}),
+            'trang tính <row': ('.xlsx', {'xl/worksheets/sheet1.xml': tang + lap('<row ')}),
+            'thuộc tính dài': ('.xlsx', {'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c ' + 'a' * 100000 + '><v>1</v></c></row></sheetData></worksheet>'}),
+            'sharedStrings <si': ('.xlsx', {'xl/sharedStrings.xml': '<sst>' + lap('<si '), 'xl/worksheets/sheet1.xml': tang}),
+            'styles <numFmt': ('.xlsx', {'xl/styles.xml': '<styleSheet>' + lap('<numFmt '), 'xl/worksheets/sheet1.xml': tang}),
+            'styles <xf': ('.xlsx', {'xl/styles.xml': '<styleSheet><cellXfs>' + lap('<xf ') + '</cellXfs></styleSheet>', 'xl/worksheets/sheet1.xml': tang}),
+            'formatCode [[[': ('.xlsx', {'xl/styles.xml': '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="' + '[' * 100000 + '"/></numFmts>'
+                                          '<cellXfs><xf numFmtId="164"/></cellXfs></styleSheet>', 'xl/worksheets/sheet1.xml': tang}),
+            'workbook <sheet': ('.xlsx', {'xl/workbook.xml': '<workbook><sheets>' + lap('<sheet '), 'xl/worksheets/sheet1.xml': tang}),
+            'docx <w:t': ('.docx', {'word/document.xml': '<w:document><w:body><w:p><w:r><w:t>chữ</w:t></w:r></w:p>' + lap('<w:t ')}),
+            'pptx <a:t': ('.pptx', {'ppt/slides/slide1.xml': '<p:sld><a:p><a:r><a:t>chữ</a:t></a:r></a:p>' + lap('<a:t ')}),
+        }
+        for ten, (duoi, phan) in mau.items():
+            p = os.path.join(self.d, 'la' + duoi)
+            _zip(p, phan, zipfile.ZIP_DEFLATED)
+            bd = time.monotonic()
+            tai_lieu._zip_chu(p, duoi)
+            self.assertLess(time.monotonic() - bd, 2, ten)
 
     def test_xlsx_nhieu_hang_trong_doc_nhanh(self):
         """Hàng trống có định dạng (<row .../>) ở cuối trang tính, Excel hay ghi: 40.000 hàng (tệp ~100 KB) đọc dưới 2 giây.
