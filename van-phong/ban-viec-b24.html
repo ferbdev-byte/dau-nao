@@ -165,6 +165,20 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .o3d.o3d-khoa{height:min(480px,calc(100vh - 96px));max-width:560px;width:100%}
 @media (max-width:1000px){.man-khoa{grid-template-columns:minmax(0,440px)}.o3d.o3d-khoa{display:none}}
 
+/* màn cập nhật M04: phủ trang, một nút; danh sách "bản mới có" tự cuộn để nút và dòng chờ luôn thấy */
+.cap-nhat{position:fixed;inset:0;z-index:var(--z-hop);background:rgba(0,0,0,.45);display:grid;place-items:center;padding:var(--k6)}
+.cn-the{background:var(--mat);border-radius:var(--bo-lon);box-shadow:var(--bong-2);border:1px solid transparent;padding:var(--k6);width:min(480px,100%);
+  max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:var(--k3);min-height:0}
+.cn-the h2{font-size:var(--co-h2);font-weight:600;line-height:1.35}
+.cn-gi{flex:0 1 auto;min-height:48px;overflow:auto;overscroll-behavior:contain;list-style:disc;padding:var(--k2) var(--k3) var(--k2) var(--k8);background:var(--mat-2);border-radius:var(--bo);display:grid;gap:var(--k1)}
+.cn-the .nut{align-self:flex-start;flex:none}
+.cn-the [data-o="cn-cho"]{flex:none}
+/* hộp "vừa lên bản" ở thanh bên: không phủ trang, không lấy tiêu điểm */
+.vua-len{margin:0 var(--k2) var(--k2);padding:var(--k3);border-radius:var(--bo-lon);background:var(--chinh-nhat);display:grid;gap:var(--k1);max-height:40vh;overflow:auto;font-size:14px}
+.vua-len h2{font-size:var(--co);font-weight:600}
+.vua-len ul{list-style:disc;padding-left:var(--k5);display:grid;gap:2px}
+.vua-len .nut{justify-self:start;margin-top:var(--k1)}
+
 /* giảm chuyển động (Windows, đọc cả lúc trang đang mở; trang ghi data-giam lên gốc): không di chuyển, không co, không chuyển màu; bảng nổi và dòng báo
    chỉ hiện dần 200 ms (mục 5) */
 :root[data-giam] *,:root[data-giam] *::before,:root[data-giam] *::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}
@@ -210,6 +224,12 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
       <a href="#man=gap-chuyen" data-den="gap-chuyen">Gặp chuyện thì làm gì</a>
       <a href="#man=van-phong" data-den="van-phong">Văn phòng</a>
     </nav>
+    <section class="vua-len" data-o="vua-len" aria-labelledby="bv-vl-ten" hidden>
+      <h2 id="bv-vl-ten" data-o="vl-ten"></h2>
+      <p class="phu">Có gì mới:</p>
+      <ul data-o="vl-gi"></ul>
+      <button class="nut nho" type="button" data-o="vl-nut">Đã hiểu</button>
+    </section>
     <div class="ben-chan">
       <p class="tt"><span class="cham" data-o="cham-may-chu"></span><span data-o="may-chu">Máy chủ: đang hỏi</span></p>
       <p class="yen" data-o="may-chu-yen" hidden>File vẫn nằm trên máy này, không mất.</p>
@@ -296,6 +316,16 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
     </svg>
   </div>
 </section>
+<div class="cap-nhat" data-o="cap-nhat" role="alertdialog" aria-modal="true" aria-labelledby="bv-cn-ten" aria-describedby="bv-cn-dan" hidden>
+  <div class="cn-the">
+    <h2 id="bv-cn-ten" data-o="cn-ten">Có bản Bàn Việc mới</h2>
+    <p id="bv-cn-dan" data-o="cn-dan"></p>
+    <ul class="cn-gi" data-o="cn-gi" tabindex="0" aria-labelledby="bv-cn-dan" hidden></ul>
+    <p class="loi" data-o="cn-loi" role="alert" hidden></p>
+    <button class="nut chinh" type="button" data-o="cn-nut" data-phai-thay>Cập nhật</button>
+    <p class="phu nho" data-o="cn-cho" data-phai-thay>Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việc trên Desktop.</p>
+  </div>
+</div>
 <p class="bao" data-o="bao" role="status" aria-live="polite"></p>
 <dialog class="hop" data-o="hop" aria-labelledby="bv-hop-tieu" aria-describedby="bv-hop-loi">
   <h2 id="bv-hop-tieu"></h2>
@@ -753,6 +783,104 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   tai();
   setInterval(tai, BV.ui.chuKy);
   try { if (BV.canh && BV.canh.bat) BV.canh.bat(document.querySelector('[data-o3d="tu"]')); } catch (e) { goc.dataset.khong3d = 'loi'; }
+})();
+</script>
+<script>
+/* Màn cập nhật và hộp "Vừa lên bản" M04. Có bản mới (tram.ban_moi): phủ trang một nút Cập nhật, kể cả lúc đang ở màn khoá, không đòi
+   đăng nhập (/api/cap-nhat không cần phiên). Bấm một lần: Bàn Việc tự thay bản mới rồi chạy lại; trang hỏi /api/ping, bản mới lên thì mở lại
+   trang đầu. Vừa lên bản: hộp nhỏ trong thanh bên, không phủ trang, không lấy tiêu điểm; Đã hiểu báo Bàn Việc nhớ (/api/da-hieu).
+   Lời và luồng như trang cũ (src/js/ban-viec.js cnXem, cnBam). Chữ động chỉ đặt qua textContent. */
+(function () {
+  'use strict';
+  var BV = window.BV;
+  var $ = function (o) { return document.querySelector('[data-o="' + o + '"]'); };
+  var dang = false, khoaCn = '', khoaVl = '', daHieu = 0;
+
+  function danhSach(ul, ds) {
+    ul.textContent = '';
+    ds.forEach(function (x) { var li = document.createElement('li'); li.textContent = String(x); ul.appendChild(li); });
+    ul.hidden = !ds.length;
+  }
+  function troNen(co) {           // màn cập nhật đang phủ: phần còn lại của trang không bấm, không nhận tiêu điểm
+    [document.querySelector('.khung'), document.querySelector('[data-man="khoa"]')].forEach(function (e) { e.inert = co; });
+  }
+
+  function veCn(t) {
+    var co = dang || !!t.ban_moi, o = $('cap-nhat');
+    if (!dang) {
+      var ds = Array.isArray(t.ban_moi_gi) ? t.ban_moi_gi : [], k = JSON.stringify([co, ds]);
+      if (k !== khoaCn) {
+        khoaCn = k;
+        $('cn-ten').textContent = 'Có bản Bàn Việc mới';
+        $('cn-dan').textContent = 'Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.' + (ds.length ? ' Bản mới có:' : '');
+        danhSach($('cn-gi'), ds);
+      }
+    }
+    if (o.hidden !== co) return;
+    o.hidden = !co;
+    troNen(co);
+    if (co) $('cn-nut').focus();
+  }
+
+  function veVl(t) {
+    var ban = Number(t.phien_ban) || 0, td = t.thay_doi || {}, cu = daHieu >= ban ? daHieu : Number(t.ban_da_xem) || ban;
+    var vua = Object.keys(td).map(Number).filter(function (b) { return b > cu && b <= ban; }).sort(function (a, b) { return b - a; })
+      .reduce(function (a, b) { return a.concat(Array.isArray(td[b]) ? td[b] : []); }, []).slice(0, 10);   // mọi thứ mới từ bản người này thấy lần trước
+    var co = !t.ban_moi && !(t.khoa && t.khoa.can) && ban > 0 && vua.length > 0, h = $('vua-len'), k = JSON.stringify([co, ban, vua]);
+    if (k === khoaVl) return;
+    khoaVl = k;
+    h.hidden = !co;
+    if (!co) return;
+    $('vl-ten').textContent = 'Bàn Việc vừa lên bản ' + ban;
+    danhSach($('vl-gi'), vua);
+  }
+
+  $('vl-nut').addEventListener('click', function () {
+    var h = $('vua-len'), coTieuDiem = h.contains(document.activeElement);
+    daHieu = Number((BV.ui.s && BV.ui.s.tram || {}).phien_ban) || 0;
+    h.hidden = true;
+    khoaVl = '';
+    if (coTieuDiem) { var a = document.querySelector('aside.ben nav a[aria-current]'); if (a) a.focus(); }   // hộp mất: tiêu điểm không rơi về đầu trang
+    BV.goi('/api/da-hieu', {});
+  });
+
+  $('cn-nut').addEventListener('click', function () {
+    if (dang) return;
+    var n = $('cn-nut'), loi = $('cn-loi'), cu = (BV.ui.s && BV.ui.s.tram || {}).phien_ban;
+    n.disabled = true;
+    loi.hidden = true;
+    BV.goi('/api/cap-nhat', {}).then(function (j) {
+      n.disabled = false;
+      if (!j || j.loi) {
+        loi.textContent = j && j.loi ? String(j.loi) : 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.';
+        loi.hidden = false;
+        return;
+      }
+      dang = true;
+      n.hidden = true;
+      $('cn-gi').hidden = true;
+      $('cn-ten').textContent = 'Đang cập nhật Bàn Việc';
+      $('cn-dan').textContent = 'Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
+      $('cn-ten').setAttribute('tabindex', '-1');
+      $('cn-ten').focus();
+      var tat = false, t0 = Date.now();
+      function hoi() {
+        fetch('/api/ping', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(null, function () { return null; }).then(function (p) {
+          if (!p) tat = true;                 // bản cũ đã thoát
+          if (p && (tat || p.phien_ban !== cu) && Date.now() - t0 > 3000) { location.replace('/'); return; }
+          if (Date.now() - t0 > 150000) {
+            $('cn-ten').textContent = 'Chưa thấy Bàn Việc chạy lại';
+            $('cn-dan').textContent = 'Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.';
+            return;
+          }
+          setTimeout(hoi, 1500);
+        });
+      }
+      setTimeout(hoi, 2000);
+    });
+  });
+
+  BV.ui.moc.push(function (s) { var t = s.tram || {}; veCn(t); veVl(t); });
 })();
 </script>
 <script>

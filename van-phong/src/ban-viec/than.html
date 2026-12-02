@@ -18,6 +18,12 @@
       <a href="#man=gap-chuyen" data-den="gap-chuyen">Gặp chuyện thì làm gì</a>
       <a href="#man=van-phong" data-den="van-phong">Văn phòng</a>
     </nav>
+    <section class="vua-len" data-o="vua-len" aria-labelledby="bv-vl-ten" hidden>
+      <h2 id="bv-vl-ten" data-o="vl-ten"></h2>
+      <p class="phu">Có gì mới:</p>
+      <ul data-o="vl-gi"></ul>
+      <button class="nut nho" type="button" data-o="vl-nut">Đã hiểu</button>
+    </section>
     <div class="ben-chan">
       <p class="tt"><span class="cham" data-o="cham-may-chu"></span><span data-o="may-chu">Máy chủ: đang hỏi</span></p>
       <p class="yen" data-o="may-chu-yen" hidden>File vẫn nằm trên máy này, không mất.</p>
@@ -104,6 +110,16 @@
     </svg>
   </div>
 </section>
+<div class="cap-nhat" data-o="cap-nhat" role="alertdialog" aria-modal="true" aria-labelledby="bv-cn-ten" aria-describedby="bv-cn-dan" hidden>
+  <div class="cn-the">
+    <h2 id="bv-cn-ten" data-o="cn-ten">Có bản Bàn Việc mới</h2>
+    <p id="bv-cn-dan" data-o="cn-dan"></p>
+    <ul class="cn-gi" data-o="cn-gi" tabindex="0" aria-labelledby="bv-cn-dan" hidden></ul>
+    <p class="loi" data-o="cn-loi" role="alert" hidden></p>
+    <button class="nut chinh" type="button" data-o="cn-nut" data-phai-thay>Cập nhật</button>
+    <p class="phu nho" data-o="cn-cho" data-phai-thay>Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việc trên Desktop.</p>
+  </div>
+</div>
 <p class="bao" data-o="bao" role="status" aria-live="polite"></p>
 <dialog class="hop" data-o="hop" aria-labelledby="bv-hop-tieu" aria-describedby="bv-hop-loi">
   <h2 id="bv-hop-tieu"></h2>
