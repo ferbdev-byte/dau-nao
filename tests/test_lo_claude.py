@@ -725,12 +725,14 @@ class LoClaudeKhoiDong(unittest.TestCase):
             self.assertIsNone(kd.bat_lo_claude())
         self.assertIsNone(giao_dien.S.get('lo_claude'))
 
-    @unittest.skipUnless('--luot' in doc(os.path.join(GOC, 'tram', 'khoi_dong.py')),
-                         'B27-1 (cờ --luot, da-len.json) chưa gộp main: bài này chạy khi điều phối gộp main sau B27-1')
     def test_b27_khong_bat_dau_truoc_dau_da_len(self):
-        """LoClaude không bắt đầu trước dấu đã lên; chưa đăng nhập Claude không chặn dấu (spec 025 FR-030, FR-032; spec 027 FR-034, FR-035)."""
-        src = inspect.getsource(self.kd.main)
-        self.assertLess(src.index('da-len'), src.index('bat_lo_claude('))
+        """LoClaude không bắt đầu trước dấu đã lên; chưa đăng nhập Claude không chặn dấu (spec 025 FR-030, FR-032; spec 027 FR-034, FR-035).
+        Từ B28, main() chỉ giữ khoá, phần chạy ở _main_giu_khoa: bản mới của một lượt thay không bật LoClaude ở đó mà ở chay_ca, sau dấu.
+        Bài theo hành vi: test_ban_viec.ChotMainB27 (test_b23_lo_claude_chi_bat_sau_dau, test_rieng_b27_vao_ca_hong_khong_chan_dau)."""
+        src = inspect.getsource(self.kd._main_giu_khoa)
+        self.assertLess(src.index('chot_luot('), src.index('bat_lo_claude('))
+        src = inspect.getsource(self.kd.chay_ca)
+        self.assertLess(src.index('ghi_da_len()'), src.index('bat_lo_claude('))
 
 
 # ================================================================ T013: đăng nhập, chặn, nhắc, tác nhân, khoá (ca 21-35, 37-40, 44, 58-61, 63, 65, 66)
@@ -1285,7 +1287,7 @@ class LoClaudePhienBan(unittest.TestCase):
     """Ca 44 (FR-024): dòng THAY_DOI của bản mới."""
 
     def test_ca44_thay_doi(self):
-        self.assertEqual(tram.THAY_DOI.get(72),       # bản của B23-1 (B35 lên 73)
+        self.assertEqual(tram.THAY_DOI.get(72),                                                       # B23-1 là bản 72; bản sau có dòng riêng
                          ['Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; '
                           'Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.'])   # THAY_DOI mỗi bản là danh sách dòng
 

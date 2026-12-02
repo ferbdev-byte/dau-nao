@@ -1,0 +1,78 @@
+<div class="khung">
+  <aside class="ben" aria-label="Bàn Việc">
+    <p class="hieu"><i class="bl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i><span>Bàn Việc<small data-o="cong-ty"></small></span></p>
+    <nav>
+      <a href="#man=hom-nay" data-den="hom-nay">Hôm nay</a>
+      <a href="#man=ho-so" data-den="ho-so">Hồ sơ</a>
+      <a href="#man=viec-giao" data-den="viec-giao" data-chi="van-phong">Việc được giao<span class="the-nho" data-dem="viec-giao"></span></a>
+      <a href="#man=so-sach" data-den="so-sach" data-chi="ke-toan" hidden>Sổ sách</a>
+      <a href="#man=so-sach" data-den="viec-ban" data-chi="ke-toan" hidden>Việc của bàn<span class="the-nho" data-dem="viec-ban"></span></a>
+      <a href="#man=an-giang" data-den="an-giang" data-chi="an-giang" hidden>An Giang</a>
+      <h2>Công cụ khác</h2>
+      <a href="#man=de-file" data-den="de-file">Để file ở đâu</a>
+      <a href="#man=kho" data-den="kho">Tìm trong kho công ty</a>
+      <a href="#man=gui" data-den="gui">Gửi file lên máy chủ</a>
+      <a href="#man=xoa" data-den="xoa">File đã xoá</a>
+      <a href="#man=may-nay" data-den="may-nay">Máy này<span class="the-nho" data-dem="may"></span></a>
+      <a href="#man=tro-ly" data-den="tro-ly">Trợ lý</a>
+      <a href="#man=gap-chuyen" data-den="gap-chuyen">Gặp chuyện thì làm gì</a>
+      <a href="#man=van-phong" data-den="van-phong">Văn phòng</a>
+    </nav>
+    <div class="ben-chan">
+      <p class="tt"><span class="cham" data-o="cham-may-chu"></span><span data-o="may-chu">Máy chủ: đang hỏi</span></p>
+      <p class="yen" data-o="may-chu-yen" hidden>File vẫn nằm trên máy này, không mất.</p>
+      <p class="tt"><span class="cham" data-o="cham-drive"></span><span data-o="drive">Drive: chưa rõ</span></p>
+      <button class="nut nho rong" type="button" data-o="mo-thu-muc" hidden>Mở thư mục của tôi</button>
+      <p class="phu nho" data-o="may-chu-luc" hidden></p>
+    </div>
+  </aside>
+  <header class="dau">
+    <p class="ten-man" data-o="ten-man">Hôm nay</p>
+    <p class="phu nho" data-o="ngay"></p>
+    <div class="day">
+      <span class="phu nho" data-o="ban"></span>
+      <div class="noi-o">
+        <button class="nut-tron" type="button" data-o="chuong" aria-label="Thông báo" aria-expanded="false" aria-controls="bv-bang-chuong"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0"/></svg><span class="so-dem" data-o="so-nhac" hidden></span></button>
+        <section class="noi" id="bv-bang-chuong" data-o="bang-chuong" aria-labelledby="bv-t-chuong">
+          <h2 id="bv-t-chuong">Cần bạn xem</h2>
+          <div data-o="ds-nhac"></div>
+        </section>
+      </div>
+      <span class="nguoi"><span class="vt" data-o="vt" aria-hidden="true"></span><span data-o="nguoi"></span></span>
+    </div>
+  </header>
+  <main class="giua">
+    <section data-man="hom-nay" aria-labelledby="bv-t-hom-nay">
+      <div class="chao"><h1 id="bv-t-hom-nay" tabindex="-1">Hôm nay</h1></div>
+      <section class="the tu" aria-labelledby="bv-t-tu">
+        <h2 id="bv-t-tu">Drive của tôi</h2>
+        <div class="o3d" data-o3d="tu">
+          <svg class="du-phong" viewBox="0 0 400 300" aria-hidden="true">
+            <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--chu);opacity:.07"/>
+            <g style="stroke:var(--vien-o);stroke-width:2;fill:var(--mat-3)">
+              <path d="M80 190 L200 230 L320 190 L320 214 L200 254 L80 214 Z"/>
+              <path d="M80 120 L200 160 L320 120 L320 144 L200 184 L80 144 Z"/>
+              <path d="M80 50 L200 90 L320 50 L320 74 L200 114 L80 74 Z"/>
+            </g>
+            <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--xong)"/>
+            <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--canh-dau)"/>
+            <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--chinh)"/>
+            <g style="fill:var(--mat);stroke:var(--vien-2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
+          </svg>
+        </div>
+        <ul class="ngan-ds">
+          <li><span class="vach v1" aria-hidden="true"></span>Đang làm</li>
+          <li><span class="vach v2" aria-hidden="true"></span>Chờ duyệt</li>
+          <li><span class="vach v3" aria-hidden="true"></span>Đã xong</li>
+        </ul>
+        <a class="nut nho" href="#man=ho-so">Mở hồ sơ</a>
+      </section>
+    </section>
+  </main>
+</div>
+<p class="bao" data-o="bao" role="status" aria-live="polite"></p>
+<dialog class="hop" data-o="hop" aria-labelledby="bv-hop-tieu" aria-describedby="bv-hop-loi">
+  <h2 id="bv-hop-tieu"></h2>
+  <p id="bv-hop-loi"></p>
+  <div class="hang"><button class="nut chinh" type="button" value="co">Có</button><button class="nut" type="button" value="khong">Không</button></div>
+</dialog>

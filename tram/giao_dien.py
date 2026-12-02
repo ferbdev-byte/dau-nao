@@ -31,6 +31,7 @@ import gop_y
 import ho_so
 import hop_gui
 import khoa
+import kieu_moi
 import lo_claude
 import lay_lai
 import thu_muc_chung
@@ -454,7 +455,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 return None
         if duong in TEP:
             ten, kieu = TEP[duong]
-            if duong in ('/', '/index.html', '/moi'):          # B34: trang đầu luôn trang mới (cả màn đăng nhập); bàn kế toán giữ sổ sách ở trang cũ. /cu: người dùng tự bấm
+            if kieu_moi.BAT and duong in ('/', '/index.html', '/moi'):     # B24: giao diện mới sau cờ trong tiến trình, chỉ bài kiểm bật
+                ten = 'ban-viec-b24.html'
+            elif duong in ('/', '/index.html', '/moi'):          # B34: trang đầu luôn trang mới (cả màn đăng nhập); bàn kế toán giữ sổ sách ở trang cũ. /cu: người dùng tự bấm
                 ten = TEP['/moi' if trang_dau(self._tk()) == 'moi' else '/'][0]
             try:
                 with open(os.path.join(thu_muc_web(), ten), 'rb') as f:
