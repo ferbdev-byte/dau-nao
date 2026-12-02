@@ -7,7 +7,7 @@ from thienkhu import duyet as dv_quy, phien_ban  # noqa: E402
 LAM = '01_LamViec_NhanSu'
 
 
-class DuyetHost(unittest.TestCase):
+class NenDuyet(unittest.TestCase):
     def setUp(self):
         self.now = 1_800_000_000
         self.cu = (mc.duyet._conf, mc.ban.ngan_xem, mc.dong_bo.st_day)
@@ -61,6 +61,7 @@ class DuyetHost(unittest.TestCase):
         with open(self.hop(b, 'duyet-tra', ma + '.json'), encoding='utf-8') as f:
             return json.load(f)
 
+class DuyetHost(NenDuyet):
     def test_quyen_mac_dinh_an_toan(self):
         for v in (None, 'An', {'An': True}, 5, [], [1, '', '   ']):
             self.assertEqual(dv_quy.quyen(v), set(), v)
@@ -143,3 +144,58 @@ class DuyetHost(unittest.TestCase):
         mc.duyet.dv_tick(self.now + 1)
         self.assertIn('đã xét', self.tra('An', 'phieu-x1')['loi'])
         self.assertEqual(len(phien_ban.doc(KHO)['tep'][self.id_b]['ban'][-1]['duyet']), 1)
+
+
+class DuyetBanViec(NenDuyet):
+    """Phía Bàn Việc (tram/ho_so.py, cổng /api/duyet): chỉ đọc duyet.json máy chủ ghi, chỉ gửi phiếu cho tệp và mã băm máy chủ đưa; máy chủ nhận đúng phiếu đó."""
+
+    def test_vong_tron_ban_viec_toi_may_chu(self):
+        import ho_so
+        nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        self.assertIsNone(ho_so.doc_duyet(nha))                                   # chưa có quyền: không có màn duyệt
+        with self.assertRaises(ValueError):
+            ho_so.gui_duyet(nha, self.id_b, self.sha(self.id_b), 'duyet', '', self.now)
+        self.conf['nguoi_duyet'] = ['An']
+        mc.duyet.dv_ghi_rieng('An', self.now)
+        d = ho_so.doc_duyet(nha)
+        self.assertEqual([x['tep'] for x in d['ds']], [self.id_b])
+        cu = phien_ban.doc(KHO)['tep'][self.id_b]['ban'][0]['sha']
+        for sai in ((self.id_b, cu, 'duyet', ''), (self.id_a, self.sha(self.id_a), 'duyet', ''), (self.id_b, self.sha(self.id_b), 'tra', ' x '),
+                    (self.id_b, self.sha(self.id_b), 'xoa', '')):
+            with self.assertRaises(ValueError, msg=sai):                          # bản cũ, tệp không được đưa, trả lại thiếu lý do, lệnh lạ
+                ho_so.gui_duyet(nha, *sai, self.now)
+        self.assertFalse(os.path.exists(self.hop('An', 'duyet-gui')))
+        ma = ho_so.gui_duyet(nha, self.id_b, self.sha(self.id_b), 'tra', '  Thiếu   chữ ký ', self.now)
+        with open(self.hop('An', 'duyet-gui', ma + '.json'), encoding='utf-8') as f:
+            self.assertNotIsInstance(dv_quy.doc_phieu(json.load(f)), str)         # phiếu Bàn Việc ghi đúng khuôn máy chủ đọc
+        mc.duyet.dv_tick(self.now + 20)
+        x = ho_so.tra_duyet(nha)[0]
+        self.assertEqual((x['ma'], x['tt']), (ma, 'nhan'))
+        tep = mc.duyet.dv_kq({'tep': self.ngan['Binh']['tep']}, phien_ban.doc(KHO))['tep'][0]
+        self.assertEqual(ho_so._kq(tep), {'q': 'tra', 'ai': 'An', 'luc': self.now + 20, 'ly': 'Thiếu chữ ký', 'n': 2})   # người gửi thấy kết quả
+        self.assertIsNone(ho_so._kq({'kq': {'q': 'xoa'}}))
+        self.assertIsNone(ho_so._kq(None))
+
+    def test_cong_api_duyet(self):
+        nha = os.path.join(KHO, 'Nhan-vien', 'An')
+        cu = (dict(giao_dien.S), giao_dien.H._tk)
+        giao_dien.S.update(thu_muc=nha, ban_moi=False)
+        giao_dien.H._tk = lambda self: {'quyen': []}
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close(), giao_dien.S.clear(), giao_dien.S.update(cu[0]), setattr(giao_dien.H, '_tk', cu[1])))
+        goc = 'http://127.0.0.1:%d' % sv.server_address[1]
+
+        def gui(than):
+            req = urllib.request.Request(goc + '/api/duyet', data=json.dumps(than).encode('utf-8'), headers={'Content-Type': 'application/json', 'X-Tram': '1'}, method='POST')
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read().decode('utf-8'))
+        than = {'lenh': 'duyet', 'tep': self.id_b, 'sha': self.sha(self.id_b)}
+        self.assertIn('không có quyền', gui(than)['loi'])
+        self.conf['nguoi_duyet'] = ['An']
+        mc.duyet.dv_ghi_rieng('An', self.now)
+        self.assertEqual(len(giao_dien._duyet_xem()['ds']), 1)
+        self.assertIn('lý do', gui(dict(than, lenh='tra'))['loi'])
+        j = gui(than)
+        self.assertTrue(j['ok'])
+        self.assertTrue(os.path.isfile(self.hop('An', 'duyet-gui', j['ma'] + '.json')))
