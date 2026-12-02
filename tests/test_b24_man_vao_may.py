@@ -490,7 +490,7 @@ def test_canh_tu_khoa_chuan_bi(t):
               window.requestAnimationFrame=function(f){q=f;return 1};performance.now=function(){return tt};
               try{document.dispatchEvent(new Event('pointermove'));for(var i=0;q&&i<4000;i++){var f=q;q=null;tt+=16;f(tt);r.n++;r.cuoi=tt}}
               finally{window.requestAnimationFrame=raf;performance.now=now}r.tt=BV.canh.tt();return r})()""")
-            if t.che_do == 'giam':
+            if t.che_do == 'giam' or p['tt'].get('giam'):     # Windows tắt hiệu ứng thì cả lần "thường" cũng là giảm chuyển động
                 kiem(p['n'] <= 2, 'giảm chuyển động: tủ màn khoá không lắc, chỉ vẽ khi đổi: %r' % p)
             else:
                 kiem(29000 <= p['cuoi'] <= 31000 and not p['tt']['tat'], 'màn khoá: vẽ trong 30 giây sau lần đụng cuối rồi thôi: %r' % p)
