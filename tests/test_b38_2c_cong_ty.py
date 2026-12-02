@@ -17,7 +17,7 @@ addEventListener('load',function(){setTimeout(function(){
  kq.co_h2c=document.querySelectorAll('.h2c').length;
  [].forEach.call(document.querySelectorAll('#h2c-loi [data-mo-the]'),function(b){b.click();var k=b.dataset.moThe,s=$(k);
   kq.man[k]={chon:chon(),hien:!!s&&!s.hidden&&!s.classList.contains('an'),dna:!!s&&s.classList.contains('dna')&&s.classList.contains('h2c'),so:s?s.querySelectorAll('.h2c-so .dna-so').length:0}});
- setTimeout(function(){kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},300)},2500)})})();</script>"""
+ setTimeout(function(){kq.so_lech=[].filter.call(document.querySelectorAll('.h2c-so b'),function(x){return x.textContent!==String(x.dataset.so)}).length;kq.so_tong=document.querySelectorAll('.h2c-so b').length;kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},1200)},2500)})})();</script>"""
 
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
@@ -58,6 +58,7 @@ class CongTyDna(unittest.TestCase):
             m = kq['man'][k]
             self.assertEqual((m['chon'], m['hien'], m['dna']), (k, True, True), (k, m))
             self.assertGreaterEqual(m['so'], 0 if k == 'sodo' else 2, (k, m))       # dải đầu có ô số đo thật (Sơ đồ chỉ có lối sang bản đồ)
+        self.assertEqual((kq['so_lech'], kq['so_tong'] >= 13), (0, True), kq)        # số đếm lên dừng đúng giá trị đo
 
 
 class CongTyDnaMa(unittest.TestCase):
