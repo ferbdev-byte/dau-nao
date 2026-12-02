@@ -1,4 +1,4 @@
-# goc d5194ff3a59d5acc912a74874584eb654393664d
+# goc 805c05cceeeea759ebf6b431764407e8412011b1
 Màn mới
 Kiểm
 Phủ B25
@@ -1531,6 +1531,45 @@ Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay khô
 Không bật được phần tự lo Claude Code: %s
 Bản mới chưa chạy được trên máy này, đã báo người điều hành.
 Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.
+Tự động
+Theo link
+Mọi bàn
+Tên tệp
+Ai lấy tài liệu nào
+Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.
+Tệp bạn để chờ duyệt hiện kết quả ngay cạnh tên: đã duyệt, hay bị trả lại kèm lý do.
+Duyệt tài liệu
+Bàn này không được giao duyệt tài liệu.
+Tài liệu các bàn đặt trong ngăn 2_ChoDuyet. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.
+Chờ duyệt ({số})
+{tên} bàn {bàn}, bản {n}, chờ từ {ngày}, đã duyệt ({ai})
+đã trả lại
+Xem trước
+Không xem trước được loại tệp này; mở bản trên Drive để xem.
+Khác bản trước
+Duyệt
+Lý do trả lại
+Trả lại
+Không có tài liệu nào đang chờ duyệt.
+Phiếu vừa gửi
+Máy chủ đã ghi
+Máy chủ không nhận
+Lọc theo bàn
+Lọc theo ngày
+Lọc theo tên tệp
+Được duyệt
+Chưa có lượt lấy nào khớp.
+Ghi lý do trả lại, ít nhất 3 ký tự.
+Đã gửi phiếu trả lại. Máy chủ ghi sổ trong ít phút.
+Đã gửi phiếu duyệt. Máy chủ ghi sổ trong ít phút.
+Bàn này không có quyền duyệt.
+Tệp này không còn chờ duyệt, hay đã có bản mới. Chờ danh sách mới rồi xem lại.
+Ghi lý do trả lại (từ 3 tới 300 ký tự).
+Không ghi được phiếu duyệt: {lỗi}
+Bản {n} đã được {ai} duyệt {ngày}.
+Bản {n} bị {ai} trả lại {ngày}. Lý do: {lý do}
+Gửi phiếu duyệt một tài liệu
+Gửi phiếu trả lại một tài liệu
 Điểm tốt phải giữ
 trước
 hội ý

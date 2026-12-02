@@ -379,13 +379,14 @@ def test_W_333_W_335_chu_b34(t):
         cho(t, 200)
 
 
-def test_W_342_W_344_co_gi_moi(t):
-    """W-342, W-344 (M04): những dòng "có gì mới" thật của bản 70 đến 73 (tram.THAY_DOI) hiện đủ, đúng chữ, trong danh sách của màn cập nhật."""
-    ds = [x for b in (73, 72, 71, 70) for x in tram.THAY_DOI[b]]
+def test_W_342_W_344_W_345_co_gi_moi(t):
+    """W-342, W-344, W-345 (M04): những dòng "có gì mới" thật của bản 70 đến 73 và 75 (tram.THAY_DOI) hiện đủ, đúng chữ, trong danh sách
+    của màn cập nhật."""
+    ds = [x for b in (75, 73, 72, 71, 70) for x in tram.THAY_DOI[b]]
     try:
         gia(t, "t.ban_moi=true;t.ban_moi_gi=%s" % json.dumps(ds, ensure_ascii=False))
         li = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"cn-gi\"] li'),function(l){return l.textContent.trim()})")
-        kiem(li == ds, 'W-342, W-344: %r' % li)
+        kiem(li == ds, 'W-342, W-344, W-345: %r' % li)
     finally:
         lai(t)
 
@@ -584,7 +585,8 @@ for _ma, _ham in (
         ('W-219..W-222', test_W_219_W_222_H_051_H_052_H_056_cap_nhat), ('H-051..H-052', test_W_219_W_222_H_051_H_052_H_056_cap_nhat),
         ('H-056', test_W_219_W_222_H_051_H_052_H_056_cap_nhat),
         ('W-009', test_W_009_W_011_co_ban_moi), ('W-011', test_W_009_W_011_co_ban_moi),
-        ('W-333..W-335', test_W_333_W_335_chu_b34), ('W-342', test_W_342_W_344_co_gi_moi), ('W-344', test_W_342_W_344_co_gi_moi),
+        ('W-333..W-335', test_W_333_W_335_chu_b34), ('W-342', test_W_342_W_344_W_345_co_gi_moi), ('W-344', test_W_342_W_344_W_345_co_gi_moi),
+        ('W-345', test_W_342_W_344_W_345_co_gi_moi),
         ('W-041', test_W_041_W_223_H_057_vua_len_ban), ('W-223', test_W_041_W_223_H_057_vua_len_ban), ('H-057', test_W_041_W_223_H_057_vua_len_ban),
         ('H-053..H-055', test_H_053_H_055_tu_thay_ngam),
         ('W-053..W-058', test_W_053_W_058_the_gmail), ('W-053', test_canh_tu_khoa_chuan_bi),
