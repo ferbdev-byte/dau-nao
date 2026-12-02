@@ -486,18 +486,6 @@ class CaiMotTep(SyncthingKemHoSo):
         self.assertEqual(cm.cai(self.may(sk), self.goi()), 0)
         self.assertFalse(os.path.exists(os.path.join(sk.CAI_TAM, 'BanViec.exe')))       # hàng gói đúng thì dọn
 
-    def test_chk022_cai_tam_co_tram_json_thi_ma_4_khong_dung_gi(self):
-        sk, cm = self.cmt()
-        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-tu-cai')
-        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe.moi'), b'do')
-        _viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{}')
-        g = self.goi()
-        truoc = _anh(self.T)
-        may = self.may(sk)
-        self.assertEqual(cm.cai(may, g), 4)
-        sau = {p: b for p, b in _anh(self.T).items() if 'khoa-thu' not in p}            # B28: tệp khoá một tiến trình
-        self.assertEqual((sau, may.goi, len(may.loi)), (truoc, [], 1))
-
     def test_don_cai_tam_chi_hai_tep(self):
         sk, cm = self.cmt()
         for t in ('BanViec.exe', 'BanViec.exe.moi', 'khac.txt'):
@@ -1066,15 +1054,15 @@ class BamDupLaLen(SyncthingKemSuaV1):
 class DongBoChuaLen(SyncthingKemSuaV1):
     """B28 FR-006, FR-007: máy cài bằng tệp cài không bao giờ hỏi chọn thư mục; cấu hình đồng bộ cũ không chạy thì nói rõ."""
 
-    def cai_dat(self, goc, lam_ds, cho_ds):
+    def cai_dat(self, goc, lam_ds, cho_ds, cau_hinh=None, xin=None):
         kd, ghi = self.kd, {'chon': [], 'cho': [], 'bao': []}
         tm = os.path.join(self.T, 'lam')
         os.makedirs(tm, exist_ok=True)
         lam_ds = [[tm] if x else [] for x in lam_ds]
         self.doi(kd, 'GOC', goc)
-        self.doi(kd, 'CAU_HINH', os.path.join(self.T, 'tram.json'))
+        self.doi(kd, 'CAU_HINH', cau_hinh or os.path.join(self.T, 'tram.json'))
         self.doi(kd, 'thu_muc_syncthing', lambda: ((lam_ds.pop(0) if len(lam_ds) > 1 else lam_ds[0]), ''))
-        self.doi(kd, 'xin_noi', lambda: None)                                            # đồng bộ chưa trả lời
+        self.doi(kd, 'xin_noi', lambda: xin)                                             # None: đồng bộ chưa trả lời; []: Thôi, để sau
         self.doi(kd, 'chon_thu_muc', lambda t: ghi['chon'].append(t) or '')
         cu = getattr(kd, 'cho_dong_bo', None)                                            # mã cũ chưa có: bài vẫn chạy để thấy hộp chọn thư mục
         kd.cho_dong_bo = lambda: ghi['cho'].append(1) or cho_ds.pop(0)
@@ -1113,3 +1101,48 @@ class DongBoChuaLen(SyncthingKemSuaV1):
         may.dang = [(77, os.path.join(self.T, 'Programs', 'Syncthing', 'syncthing.exe'))]
         self.assertEqual(sk.bat_neu_can(may), 'co-ban-khac')
         self.assertEqual(may.goi, [])
+
+
+class DaCaiXongLaThat(DongBoChuaLen):
+    """B28 FR-008..FR-010: "Đã cài xong" chỉ khi đọc lại được tram.json; bản cài dở có đường làm tiếp; chờ duyệt lâu đổi lời."""
+
+    def test_da_cai_xong_khi_doc_lai_duoc(self):
+        c, ghi, tm = self.cai_dat(self.goc_cai, [True], [])
+        self.assertEqual(c['thu_muc'], tm)
+        self.assertIn('Đã cài xong', ghi['bao'][-1])
+
+    def test_ghi_tram_json_hong_thi_khong_bao_da_cai_xong(self):
+        c, ghi, tm = self.cai_dat(self.goc_cai, [True], [], cau_hinh=os.path.join(self.T, 'khong-co', 'tram.json'))
+        self.assertEqual((c or {}).get('thu_muc'), tm)                                   # lần này vẫn chạy
+        self.assertFalse([b for b in ghi['bao'] if 'Đã cài xong' in b])
+        self.assertIn('chưa lưu được', ghi['bao'][-1])
+
+    def test_thoi_de_sau_thi_noi_cach_mo_lai(self):
+        c, ghi, _tm = self.cai_dat(self.goc_cai, [False], [], xin=[])
+        self.assertIsNone(c)
+        self.assertIn('lối tắt Bàn Việc', ghi['bao'][-1])
+
+    def test_cho_duyet_qua_10_phut_doi_loi(self):
+        kd = self.kd
+        self.assertTrue(hasattr(kd, 'loi_cho_duyet'), 'chưa có loi_cho_duyet')
+        truoc, sau = kd.loi_cho_duyet('ABCDEFG', 599), kd.loi_cho_duyet('ABCDEFG', 601)
+        self.assertIn('ABCDEFG', truoc)
+        self.assertNotIn('chưa duyệt', truoc)
+        self.assertIn('chưa duyệt', sau)
+        self.assertIn('cứ để máy bật', sau.lower())
+
+    def test_cai_tam_dang_dung_thi_thay_ban_o_do_giu_thu_muc_lam_viec(self):
+        sk, cm = self.cmt()
+        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-tu-cai')
+        _viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{"thu_muc": "C:\\Lam"}')
+        truoc = _doc(os.path.join(sk.CAI_TAM, 'tram.json'))
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(may.loi, [])                                                    # không còn hộp "báo người điều hành"
+        tam = os.path.join(sk.CAI_TAM, 'BanViec.exe')
+        self.assertEqual(_doc(tam), b'ban-viec-gia')                                     # bản mới vào đúng chỗ đang dùng
+        self.assertEqual(_doc(os.path.join(sk.CAI_TAM, 'tram.json')), truoc)             # thư mục làm việc giữ nguyên
+        self.assertEqual([(g[1], g[2]) for g in self.bat_ban_viec(may)], [([tam], sk.CAI_TAM)])
+
+    def bat_ban_viec(self, may):
+        return [g for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']
