@@ -183,7 +183,7 @@ def _xlsx_chu(z):
                 if dai > TOI_DA_CHU:
                     return '\n'.join(ra)[:TOI_DA_CHU]
     ten = [html.unescape(t) for t in re.findall(r'<sheet\b[^>]*?\bname="([^"]*)"', _xml(z, 'xl/workbook.xml'))]   # tên trang tính, như markitdown: tìm được theo tên đó
-    return '\n'.join((ra or ss) + [' | '.join(ten)] * bool(ten))[:TOI_DA_CHU]          # không đọc được trang tính nào: như trước, chỉ chữ trong sharedStrings
+    return '\n'.join((ra or ss) + ([' | '.join(ten)] if ten else []))[:TOI_DA_CHU]          # không đọc được trang tính nào: như trước, chỉ chữ trong sharedStrings
 
 
 def _mid():

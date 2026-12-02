@@ -1236,8 +1236,8 @@ class SoMucLucNhieuTep(unittest.TestCase):
     def test_con_tep_cho_thi_luot_ke_chay_lien(self):
         from unittest import mock
         tl = sys.modules['thienkhu.may_chu.tai_lieu']
-        cu, tri = dict(tl.TL), dict(tl.TL_TRI)
-        self.addCleanup(lambda: (tl.TL.clear(), tl.TL.update(cu), tl.TL_TRI.update(tri)))
+        cu, vong = dict(tl.TL), dict(tl.TL_VONG)
+        self.addCleanup(lambda: (tl.TL.clear(), tl.TL.update(cu), tl.TL_VONG.update(vong)))
         tra, luot, cm = [5, 0, 0], [], []
 
         def quet(kho, db, han=None):
@@ -1246,11 +1246,11 @@ class SoMucLucNhieuTep(unittest.TestCase):
         with mock.patch.object(tai_lieu, 'quet', quet), mock.patch.object(tai_lieu, 'thong_ke', lambda db: {}), \
                 mock.patch.object(mc.tro_ly, 'tri_thuc_bat', lambda: True), mock.patch.object(mc.tro_ly.chi_muc, 'cap_nhat', lambda kho: cm.append(1)), \
                 mock.patch.object(mc.tro_ly.dieu_hanh, 'cap_nhat', lambda *a: None):
-            tl.TL.update(quet=0, cho_doc=0)
-            tl.TL_TRI['luc'] = 0
+            tl.TL['quet'] = 0
+            tl.TL_VONG.update(cho_doc=0, tri=0)
             now = time.time()
             self.assertTrue(tl.tl_luot(now))                                   # tới nhịp: chạy, còn 5 file chờ đọc
-            self.assertEqual(tl.TL['cho_doc'], 5)
+            self.assertEqual(tl.TL_VONG['cho_doc'], 5)
             self.assertTrue(tl.tl_luot(now + 1))                               # còn hàng: chạy liền, không nghỉ 60 giây
             self.assertFalse(tl.tl_luot(now + 2))                              # hết hàng: nghỉ
             self.assertEqual((luot, cm), ([tl.TL_HAN, tl.TL_HAN], [1]))       # chỉ mục tri thức giữ nhịp 60 giây dù sổ chạy liền
