@@ -1,0 +1,2924 @@
+{
+ "goc": "369da5e4082f1b2a5c7488f9f953e9d397e0cd73",
+ "duong": {
+  "GET": [
+   "/api/ke-toan",
+   "/api/ke-toan/huong-dan",
+   "/api/ping",
+   "/api/state",
+   "/api/thu-muc-chung",
+   "/api/tra",
+   "/api/tra-chung",
+   "/api/tt"
+  ],
+  "POST": [
+   "/api/act",
+   "/api/an-giang/sua",
+   "/api/ask",
+   "/api/cap-nhat",
+   "/api/chon-chung",
+   "/api/da-hieu",
+   "/api/dang-nhap",
+   "/api/dang-xuat",
+   "/api/doi-mat-khau",
+   "/api/drive",
+   "/api/dung",
+   "/api/gop-y",
+   "/api/gui",
+   "/api/ho-so",
+   "/api/hop-gui",
+   "/api/ke-toan/giai-trinh",
+   "/api/ke-toan/gui",
+   "/api/ke-toan/so",
+   "/api/lay-chung",
+   "/api/lay-lai",
+   "/api/lo-drive",
+   "/api/mo",
+   "/api/skill",
+   "/api/xin"
+  ]
+ },
+ "tra": {
+  "GET /api/ke-toan": {
+   "dang": {
+    "co_chung": "bool",
+    "gan_day": [],
+    "hom_nay": [
+     {
+      "kb": "int",
+      "luc": "float",
+      "ten": "str"
+     }
+    ],
+    "ngan_hang": {
+     "cho": [
+      {
+       "chieu": "str",
+       "goi_y": "str",
+       "id": "str",
+       "luc": "str",
+       "ma": "str",
+       "nd": "str",
+       "nh": "str",
+       "tien": "int",
+       "tk": "str"
+      }
+     ],
+     "co": "bool",
+     "loai": {
+      "can": [
+       "str"
+      ],
+      "ra": [
+       "str"
+      ],
+      "vao": [
+       "str"
+      ]
+     },
+     "so_cho": "int",
+     "xong": [
+      {
+       "chieu": "str",
+       "ghi_chu": "str",
+       "ghi_luc": "int",
+       "goi_y": "str",
+       "id": "str",
+       "loai": "str",
+       "luc": "str",
+       "luc_gt": "float",
+       "ma": "str",
+       "nd": "str",
+       "nh": "str",
+       "tien": "int",
+       "tk": "str"
+      }
+     ]
+    },
+    "ngay": "str",
+    "quy_trinh": [
+     {
+      "co": "bool",
+      "ma": "str",
+      "mo_ta": "str",
+      "so": "str",
+      "ten": "str"
+     }
+    ],
+    "so_hom_nay": "int",
+    "thu_muc": "str",
+    "tong": "int"
+   },
+   "ma": 200
+  },
+  "GET /api/ke-toan/huong-dan?ma=so-quy": {
+   "dang": {
+    "chu": "str",
+    "ten": "str"
+   },
+   "ma": 200
+  },
+  "GET /api/khong-co": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 404
+  },
+  "GET /api/ping": {
+   "dang": {
+    "phien_ban": "int",
+    "tram": "bool"
+   },
+   "ma": 200
+  },
+  "GET /api/state": {
+   "dang": {
+    "ao": {
+     "installed": "bool",
+     "ok": "bool",
+     "project": "str",
+     "projects": []
+    },
+    "backup": {
+     "installed": "bool",
+     "last": "null"
+    },
+    "brain": {
+     "active": "bool",
+     "busy": "bool",
+     "cli": "bool",
+     "last": "int"
+    },
+    "cookie": {
+     "count": "int"
+    },
+    "events": [],
+    "guard": "bool",
+    "hourly": [
+     "int"
+    ],
+    "ke_hoach": [],
+    "kho": {
+     "bytes": "int",
+     "files": "int",
+     "free": "int",
+     "today": "int"
+    },
+    "last_event": "int",
+    "models": [],
+    "name": "str",
+    "now": "float",
+    "org": "str",
+    "phong": [],
+    "report": {
+     "last": "null",
+     "last_t": "int",
+     "today": "bool"
+    },
+    "skills": [],
+    "staff": [
+     {
+      "agents": [],
+      "bytes": "int",
+      "devices": [],
+      "doing": "int",
+      "done": "int",
+      "files": "int",
+      "inbox": "int",
+      "last": "float",
+      "name": "str",
+      "skills": [],
+      "today": "int"
+     }
+    ],
+    "started": "float",
+    "sync": {
+     "devices": [],
+     "folders": [],
+     "running": "bool",
+     "syncing": "int"
+    },
+    "tasks": [],
+    "tram": {
+     "an_giang": {
+      "duoc": "bool",
+      "dx": [
+       {
+        "goi_y": "str",
+        "ma": "str",
+        "muc": "str",
+        "so": "int",
+        "text": "str",
+        "tieu": "str",
+        "xa": [
+         "str"
+        ]
+       }
+      ],
+      "ls": [
+       {
+        "ai": "str",
+        "luc": "int",
+        "ma": "str",
+        "ten": "str",
+        "thay": {
+         "gui": "bool"
+        }
+       }
+      ],
+      "luc": "int",
+      "pl": {
+       "dac-khu-kien-hai": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "dac-khu-phu-quoc": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "dac-khu-tho-chau": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-binh-duc": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-chau-doc": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-chi-lang": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-ha-tien": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-long-phu": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-long-xuyen": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-my-thoi": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-rach-gia": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-tan-chau": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-thoi-son": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-tinh-bien": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-to-chau": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-vinh-te": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "phuong-vinh-thong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-an-bien": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-an-chau": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-an-cu": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-an-minh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-an-phu": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "int",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-an-son": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-ba-chuc": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-binh-an": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-binh-giang": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-binh-hoa": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-binh-my": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-binh-son": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-binh-thanh-dong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-can-dang": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-chau-phong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-chau-phu": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-chau-thanh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-cho-moi": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-cho-vam": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-co-to": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-cu-lao-gieng": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-dinh-hoa": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-dinh-my": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-dong-hoa": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-dong-hung": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-dong-thai": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-giang-thanh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-giong-rieng": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-go-quao": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-hoa-dien": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-hoa-hung": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-hoa-lac": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-hoa-thuan": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-hoi-an": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-hon-dat": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-hon-nghe": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-khanh-binh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-kien-luong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-lai-son": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-long-dien": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-long-kien": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-long-thanh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-my-duc": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-my-hoa-hung": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-my-thuan": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-nam-du": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-ngoc-chuc": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-nhon-hoi": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-nhon-my": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-nui-cam": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-o-lam": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-oc-eo": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-phu-an": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-phu-hoa": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-phu-huu": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-phu-lam": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-phu-tan": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-son-hai": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-son-kien": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tan-an": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tan-hiep": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tan-hoi": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tan-thanh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tay-phu": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tay-yen": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-thanh-dong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-thanh-hung": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-thanh-loc": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-thanh-my-tay": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-thoai-son": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tien-hai": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-tri-ton": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-u-minh-thuong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-van-khanh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-an": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-binh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-dieu": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-gia": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-hanh": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-hau": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-hoa": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-hoa-hung": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-phong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-thanh-trung": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-thuan": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-trach": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-tuy": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       },
+       "xa-vinh-xuong": {
+        "gan": "str",
+        "gan_km": "null",
+        "gan_so": "int",
+        "hd": "null",
+        "loi": "str",
+        "ngay": "null",
+        "nhom": "str",
+        "ten": "str"
+       }
+      },
+      "sua": "bool",
+      "tt": {
+       "xa-an-phu": {
+        "ai": "str",
+        "dt": "str",
+        "email": "str",
+        "ghi": "str",
+        "gui": "bool",
+        "hen": "str",
+        "hop_dong": "bool",
+        "lien_he": "str",
+        "luc": "int",
+        "tu_choi": "bool"
+       }
+      }
+     },
+     "ban_da_xem": "int",
+     "ban_moi": "bool",
+     "ban_moi_gi": [],
+     "bat_dau": "float",
+     "chung": {
+      "so_muc": "int",
+      "so_tep": "int"
+     },
+     "drive": "null",
+     "giao_dien": "str",
+     "gop_y": {
+      "dai": "int",
+      "ds": [
+       {
+        "loai": "str",
+        "luc": "int",
+        "ma": "str",
+        "nd": "str",
+        "tra": "str",
+        "xem": "bool"
+       }
+      ],
+      "loai": [
+       "str"
+      ]
+     },
+     "gui": [
+      {
+       "kb": "int",
+       "luc": "float",
+       "ten": "str"
+      }
+     ],
+     "ho_so": {
+      "co_drive": "bool",
+      "ho": [],
+      "ke": [],
+      "le": [
+       {
+        "ma": "str",
+        "o": "str",
+        "ten": "str",
+        "tu": "int"
+       }
+      ],
+      "nhac": []
+     },
+     "hop_gui": "null",
+     "khoa": {
+      "can": "bool",
+      "quyen": [
+       "str"
+      ]
+     },
+     "lay_lai": {
+      "ds": [
+       {
+        "ban": [],
+        "bao": "str",
+        "bao_chu": "str",
+        "cho": "str",
+        "duong": "str",
+        "kb": "int",
+        "khoa": "str",
+        "loi": "str",
+        "luc": "int",
+        "nguon": "str",
+        "ten": "str",
+        "tt": "str"
+       }
+      ],
+      "hom_nay": "int",
+      "loat": [],
+      "so": "int",
+      "vua": []
+     },
+     "lo_drive": "null",
+     "may_chu_luc": "int",
+     "nguoi_dung": "str",
+     "nhan": [
+      {
+       "kb": "int",
+       "luc": "float",
+       "ten": "str"
+      }
+     ],
+     "nhat_ky": [],
+     "noi": {},
+     "now": "float",
+     "phien_ban": "int",
+     "so_gui": "int",
+     "so_nhan": "int",
+     "song": "int",
+     "tac_nhan": [
+      {
+       "nguon": "str",
+       "ten": "str",
+       "vai": "str",
+       "viec": "str"
+      }
+     ],
+     "ten": "str",
+     "thay_doi": {
+      "63": [
+       "str"
+      ],
+      "64": [
+       "str"
+      ],
+      "65": [
+       "str"
+      ],
+      "66": [
+       "str"
+      ],
+      "67": [
+       "str"
+      ],
+      "68": [
+       "str"
+      ]
+     },
+     "thu_muc": "str",
+     "tro_ly": "bool",
+     "tuoi": "float",
+     "van_de": [],
+     "ver": "int",
+     "viec": {
+      "cho": {
+       "ds": [
+        {
+         "ai": "str",
+         "ket_qua": "str",
+         "luc": "float",
+         "ten": "str",
+         "tt": "str"
+        }
+       ],
+       "so": "int"
+      },
+      "lam": {
+       "ds": [
+        {
+         "ai": "str",
+         "ket_qua": "str",
+         "luc": "float",
+         "ten": "str",
+         "tt": "str"
+        }
+       ],
+       "so": "int"
+      },
+      "xong": {
+       "ds": [
+        {
+         "ai": "str",
+         "ket_qua": "str",
+         "luc": "float",
+         "ten": "str",
+         "tt": "str"
+        }
+       ],
+       "so": "int"
+      }
+     }
+    },
+    "update": {},
+    "vai": [],
+    "ver": "str",
+    "watch": []
+   },
+   "ma": 200
+  },
+  "GET /api/state (Host lạ)": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 403
+  },
+  "GET /api/thu-muc-chung": {
+   "dang": {
+    "muc": []
+   },
+   "ma": 200
+  },
+  "GET /api/tra-chung?ma=khong-co": {
+   "dang": {},
+   "ma": 200
+  },
+  "GET /api/tra?ma=khong-co": {
+   "dang": {},
+   "ma": 200
+  },
+  "GET /api/tt": {
+   "dang": {
+    "an_giang": {
+     "duoc": "bool",
+     "dx": [
+      {
+       "goi_y": "str",
+       "ma": "str",
+       "muc": "str",
+       "so": "int",
+       "text": "str",
+       "tieu": "str",
+       "xa": [
+        "str"
+       ]
+      }
+     ],
+     "ls": [
+      {
+       "ai": "str",
+       "luc": "int",
+       "ma": "str",
+       "ten": "str",
+       "thay": {
+        "gui": "bool"
+       }
+      }
+     ],
+     "luc": "int",
+     "pl": {
+      "dac-khu-kien-hai": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "dac-khu-phu-quoc": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "dac-khu-tho-chau": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-binh-duc": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-chau-doc": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-chi-lang": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-ha-tien": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-long-phu": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-long-xuyen": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-my-thoi": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-rach-gia": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-tan-chau": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-thoi-son": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-tinh-bien": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-to-chau": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-vinh-te": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "phuong-vinh-thong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-an-bien": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-an-chau": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-an-cu": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-an-minh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-an-phu": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "int",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-an-son": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-ba-chuc": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-binh-an": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-binh-giang": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-binh-hoa": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-binh-my": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-binh-son": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-binh-thanh-dong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-can-dang": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-chau-phong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-chau-phu": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-chau-thanh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-cho-moi": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-cho-vam": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-co-to": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-cu-lao-gieng": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-dinh-hoa": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-dinh-my": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-dong-hoa": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-dong-hung": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-dong-thai": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-giang-thanh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-giong-rieng": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-go-quao": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-hoa-dien": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-hoa-hung": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-hoa-lac": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-hoa-thuan": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-hoi-an": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-hon-dat": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-hon-nghe": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-khanh-binh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-kien-luong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-lai-son": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-long-dien": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-long-kien": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-long-thanh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-my-duc": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-my-hoa-hung": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-my-thuan": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-nam-du": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-ngoc-chuc": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-nhon-hoi": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-nhon-my": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-nui-cam": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-o-lam": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-oc-eo": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-phu-an": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-phu-hoa": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-phu-huu": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-phu-lam": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-phu-tan": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-son-hai": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-son-kien": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tan-an": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tan-hiep": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tan-hoi": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tan-thanh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tay-phu": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tay-yen": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-thanh-dong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-thanh-hung": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-thanh-loc": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-thanh-my-tay": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-thoai-son": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tien-hai": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-tri-ton": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-u-minh-thuong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-van-khanh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-an": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-binh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-dieu": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-gia": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-hanh": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-hau": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-hoa": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-hoa-hung": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-phong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-thanh-trung": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-thuan": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-trach": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-tuy": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      },
+      "xa-vinh-xuong": {
+       "gan": "str",
+       "gan_km": "null",
+       "gan_so": "int",
+       "hd": "null",
+       "loi": "str",
+       "ngay": "null",
+       "nhom": "str",
+       "ten": "str"
+      }
+     },
+     "sua": "bool",
+     "tt": {
+      "xa-an-phu": {
+       "ai": "str",
+       "dt": "str",
+       "email": "str",
+       "ghi": "str",
+       "gui": "bool",
+       "hen": "str",
+       "hop_dong": "bool",
+       "lien_he": "str",
+       "luc": "int",
+       "tu_choi": "bool"
+      }
+     }
+    },
+    "ban_da_xem": "int",
+    "ban_moi": "bool",
+    "ban_moi_gi": [],
+    "bat_dau": "float",
+    "chung": {
+     "so_muc": "int",
+     "so_tep": "int"
+    },
+    "drive": "null",
+    "giao_dien": "str",
+    "gop_y": {
+     "dai": "int",
+     "ds": [
+      {
+       "loai": "str",
+       "luc": "int",
+       "ma": "str",
+       "nd": "str",
+       "tra": "str",
+       "xem": "bool"
+      }
+     ],
+     "loai": [
+      "str"
+     ]
+    },
+    "gui": [
+     {
+      "kb": "int",
+      "luc": "float",
+      "ten": "str"
+     }
+    ],
+    "ho_so": {
+     "co_drive": "bool",
+     "ho": [],
+     "ke": [],
+     "le": [
+      {
+       "ma": "str",
+       "o": "str",
+       "ten": "str",
+       "tu": "int"
+      }
+     ],
+     "nhac": []
+    },
+    "hop_gui": "null",
+    "lay_lai": {
+     "ds": [
+      {
+       "ban": [],
+       "bao": "str",
+       "bao_chu": "str",
+       "cho": "str",
+       "duong": "str",
+       "kb": "int",
+       "khoa": "str",
+       "loi": "str",
+       "luc": "int",
+       "nguon": "str",
+       "ten": "str",
+       "tt": "str"
+      }
+     ],
+     "hom_nay": "int",
+     "loat": [],
+     "so": "int",
+     "vua": []
+    },
+    "may_chu_luc": "int",
+    "nhan": [
+     {
+      "kb": "int",
+      "luc": "float",
+      "ten": "str"
+     }
+    ],
+    "nhat_ky": [],
+    "now": "float",
+    "phien_ban": "int",
+    "so_gui": "int",
+    "so_nhan": "int",
+    "song": "int",
+    "tac_nhan": [
+     {
+      "nguon": "str",
+      "ten": "str",
+      "vai": "str",
+      "viec": "str"
+     }
+    ],
+    "ten": "str",
+    "thay_doi": {
+     "63": [
+      "str"
+     ],
+     "64": [
+      "str"
+     ],
+     "65": [
+      "str"
+     ],
+     "66": [
+      "str"
+     ],
+     "67": [
+      "str"
+     ],
+     "68": [
+      "str"
+     ]
+    },
+    "thu_muc": "str",
+    "tro_ly": "bool",
+    "van_de": [],
+    "viec": {
+     "cho": {
+      "ds": [
+       {
+        "ai": "str",
+        "ket_qua": "str",
+        "luc": "float",
+        "ten": "str",
+        "tt": "str"
+       }
+      ],
+      "so": "int"
+     },
+     "lam": {
+      "ds": [
+       {
+        "ai": "str",
+        "ket_qua": "str",
+        "luc": "float",
+        "ten": "str",
+        "tt": "str"
+       }
+      ],
+      "so": "int"
+     },
+     "xong": {
+      "ds": [
+       {
+        "ai": "str",
+        "ket_qua": "str",
+        "luc": "float",
+        "ten": "str",
+        "tt": "str"
+       }
+      ],
+      "so": "int"
+     }
+    }
+   },
+   "ma": 200
+  },
+  "GET /api/tt (đã đăng xuất)": {
+   "dang": {
+    "khoa": "bool",
+    "loi": "str"
+   },
+   "ma": 401
+  },
+  "POST /api/act {}": {
+   "dang": {
+    "answer": "str",
+    "error": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/an-giang/sua {\"ma\": \"xa-an-phu\", \"ten\": \"An Ph\\u00fa\", \"thay\": {\"gui\": true}}": {
+   "dang": {
+    "ok": "bool"
+   },
+   "ma": 200
+  },
+  "POST /api/ask {}": {
+   "dang": {
+    "answer": "str",
+    "error": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/cap-nhat {}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/chon-chung {\"duong\": \"khong-co\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/da-hieu {}": {
+   "dang": {
+    "ok": "bool"
+   },
+   "ma": 200
+  },
+  "POST /api/dang-nhap {\"mat_khau\": \"sai m\\u1eadt kh\\u1ea9u\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/dang-xuat": {
+   "dang": {
+    "ok": "bool"
+   },
+   "ma": 200
+  },
+  "POST /api/doi-mat-khau {}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/drive {\"lam\": \"keo\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/dung": {
+   "dang": {
+    "ok": "bool"
+   },
+   "ma": 200
+  },
+  "POST /api/gop-y {\"loai\": \"gop-y\", \"noi_dung\": \"G\\u00f3p \\u00fd m\\u1eabu cho ng\\u01b0\\u1eddi \\u0111i\\u1ec1u h\\u00e0nh\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/gui (tệp)": {
+   "dang": {
+    "ok": "bool",
+    "ten": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/ho-so {\"kieu\": \"duyet\", \"lenh\": \"mo\", \"ten\": \"H\\u1ed3 s\\u01a1 m\\u1eabu\"}": {
+   "dang": {
+    "ma": "str",
+    "ok": "bool"
+   },
+   "ma": 200
+  },
+  "POST /api/hop-gui {\"lam\": \"gui\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/ke-toan/giai-trinh {\"ghi_chu\": \"m\\u1eabu\", \"id\": \"khong-co\", \"loai\": \"Thu\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/ke-toan/gui (tệp)": {
+   "dang": {
+    "ok": "bool",
+    "ten": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/ke-toan/so {\"ma\": \"khong-co\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/khong-co {}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 404
+  },
+  "POST /api/lay-chung {\"duong\": \"a.pdf\", \"id\": \"khong-co\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/lay-lai {\"tat_ca\": true}": {
+   "dang": {
+    "canh": "str",
+    "ma": "str",
+    "ngay": "int",
+    "ok": "bool",
+    "so": "int"
+   },
+   "ma": 200
+  },
+  "POST /api/lo-drive {\"lenh\": \"kiem\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/mo {\"ten\": \"cai-dat.exe\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/xin (thiếu X-Tram)": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 403
+  },
+  "POST /api/xin (thân hỏng)": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 400
+  },
+  "POST /api/xin {\"hoi\": \"H\\u1ee3p \\u0111\\u1ed3ng kh\\u00e1ch A\"}": {
+   "dang": {
+    "ma": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/xin {\"hoi\": \"x\"}": {
+   "dang": {
+    "loi": "str"
+   },
+   "ma": 200
+  }
+ }
+}

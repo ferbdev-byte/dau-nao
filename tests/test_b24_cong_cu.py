@@ -1,0 +1,51 @@
+# -*- coding: utf-8 -*-
+"""B24 (T012): tự kiểm của cong-cu/mau-giao-dien.py: thư mục spec phải có (analyze-4 C17), --kiem-bang-ke bắt chuỗi mới ở src/js/,
+loai-tru.txt sai dạng bị từ chối, bản đồ ra đúng dòng bảng kê (analyze-4 F38)."""
+import subprocess
+
+from khung import *  # noqa: F401,F403
+import khung as K
+from test_b24_chu_python import cong_cu
+
+
+def setUpModule():
+    getattr(K, 'bat_dau_b24', lambda: None)()
+
+
+class B24CongCu(unittest.TestCase):
+
+    def test_thu_muc_spec_rong_thi_thoat_khac_0(self):
+        rong = tempfile.mkdtemp(dir=TMP)
+        r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(GOC, 'cong-cu', 'mau-giao-dien.py'), '--spec', rong], capture_output=True,
+                           env=dict(os.environ, SPECIFY_FEATURE_DIRECTORY=''), timeout=60)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('ban-do-man-moi.md', r.stderr.decode('utf-8', 'replace'))
+
+    def test_kiem_bang_ke_bat_chuoi_moi_o_src_js(self):
+        m = cong_cu()
+        tep = {'van-phong/src/js/an-giang.js': "var a='Đã gửi email';\nvar b='Nút mới thêm vào trang cũ';\n",
+               'tram/thu.py': "def f():\n    bao('Đã gửi email')\n", 'van-phong/src/than.html': '<div id="tram-x">Đã gửi email</div><p>Cũ vẫn còn</p>'}
+        moc = {'van-phong/src/js/an-giang.js': "var a='Đã gửi email';\n", 'van-phong/src/than.html': '<p>Cũ vẫn còn</p>'}
+        ds = lambda d, duoi: sorted(t for t in tep if t.startswith(d + '/') and t.endswith(duoi))  # noqa: E731
+        lot, dem = m.kiem_bang_ke(m.Kho(['Đã gửi email'], []), doc=tep.get, ds=ds, doc_moc=moc.get)
+        self.assertEqual([(b['tep'], b['lot']) for b in lot], [('van-phong/src/js/an-giang.js', ['Nút mới thêm vào trang cũ'])])
+        lot, dem = m.kiem_bang_ke(m.Kho(['Đã gửi email'], [('van-phong/src/js/an-giang.js:<mo-dun>', 'thử', 'B24-1a')]), doc=tep.get, ds=ds, doc_moc=moc.get)
+        self.assertEqual((lot, dem), ([], {'thử': 1}))
+
+    def test_loai_tru_sai_dang_bi_tu_choi(self):
+        m = cong_cu()
+        p = os.path.join(tempfile.mkdtemp(dir=TMP), 'loai-tru.txt')
+        viet(p, 'mẫu không có lý do\n')
+        with self.assertRaises(ValueError):
+            m.doc_loai_tru(p)
+        m.doc_loai_tru(os.path.join(GOC, 'tests', 'mau-giao-dien', 'loai-tru.txt'))
+
+    def test_ban_do_ra_dong_bang_ke(self):
+        m = cong_cu()
+        bd = ('| W-001 | x | M25 Phục vụ trang | màn mới | B24-7 | FR-005, FR-006 |  |\n'
+              '| W-189 | x | — | (e) KHÔNG CÓ CHỨC NĂNG: nút bị ẩn (`a.css:5`) | — | — | ghi chú |\n'
+              '| H-012 | x | M27 Hộp | (b) GIỮ NGUYÊN: SmartScreen | B24-6 | — |  |\n')
+        self.assertEqual(m.bang_ke_tsv(bd, {'W-001': 'test_W_001_trang'}),
+                         [('W-001', 'man-moi', 'M25', 'B24-7', 'FR-005,FR-006', 'test_W_001_trang', '-'),
+                          ('W-189', 'e', '-', '-', '-', '-', 'nút bị ẩn (`a.css:5`)'),
+                          ('H-012', 'b', 'M27', 'B24-6', '-', '-', 'SmartScreen')])
