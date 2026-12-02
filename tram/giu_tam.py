@@ -12,7 +12,6 @@ Không giữ file lớn hơn 200 MB, file tạm của Office, file tên như m�
 Không bao giờ sửa, xoá hay đè file trong thư mục làm việc: lấy lại chỉ tạo file mới; chỗ cũ đã có file thì thêm "(lấy lại)" vào tên.
 """
 import hashlib
-import json
 import os
 import re
 import secrets
@@ -20,6 +19,8 @@ import shutil
 import stat
 import threading
 import time
+
+import ghi_an_toan as gat
 
 TEN = 'giu-tam'
 GIU_TEP, GIU_XOA, GIU_LAY = 3 * 86400, 30 * 86400, 86400
@@ -54,8 +55,7 @@ class GiuTam:
         self.so = {'v': 1, 'tep': {}, 'xoa': {}, 'on': 0}   # tep: đường dẫn -> [giờ sửa, cỡ, mã băm, lúc chép]; xoa: mã đợt -> {luc, ds}
         self.phien, self.qua_lon, self._don = 0, False, 0.0
         try:
-            with open(os.path.join(goc, 'so.json'), encoding='utf-8') as f:
-                j = json.load(f)
+            j = gat.doc_json(os.path.join(goc, 'so.json'), kiem=lambda o: isinstance(o, dict) and isinstance(o.get('tep'), dict) and isinstance(o.get('xoa'), dict))[0]
             if isinstance(j, dict) and isinstance(j.get('tep'), dict) and isinstance(j.get('xoa'), dict):
                 self.so.update(tep=j['tep'], xoa=j['xoa'], on=j.get('on') or 0)
         except (OSError, ValueError):
@@ -63,10 +63,7 @@ class GiuTam:
 
     def _luu(self):          # gọi khi đang giữ khoa
         os.makedirs(self.goc, exist_ok=True)
-        p = os.path.join(self.goc, 'so.json')
-        with open(p + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(self.so, f, ensure_ascii=False)
-        os.replace(p + '.tam', p)
+        gat.ghi_json(os.path.join(self.goc, 'so.json'), self.so, bak=True, ma_hoa='utf-8', ensure_ascii=False)
         self.phien += 1
 
     def _ban(self, sha):
@@ -95,22 +92,21 @@ class GiuTam:
         """Chép một file vào kho tạm theo mã băm nội dung (nội dung đã có thì thôi). Trả về mã băm, None khi không đọc được (đang bị khoá)."""
         d = os.path.join(self.goc, 'ban')
         os.makedirs(d, exist_ok=True)
-        tam, h = os.path.join(d, '.chep-%s' % secrets.token_hex(4)), hashlib.sha256()
+        tam, h = gat.ten_tam(os.path.join(d, 'chep')), hashlib.sha256()
         try:
-            with open(os.path.join(self.thu_muc, *rel.split('/')), 'rb') as nguon, open(tam, 'wb') as dich:
+            with open(os.path.join(self.thu_muc, *rel.split('/')), 'rb') as nguon, open(tam, 'xb') as dich:
                 for b in iter(lambda: nguon.read(1 << 20), b''):
                     h.update(b)
                     dich.write(b)
             sha = h.hexdigest()
             if not os.path.exists(self._ban(sha)):
                 os.makedirs(os.path.dirname(self._ban(sha)), exist_ok=True)
-                os.replace(tam, self._ban(sha))
+                gat.thay_tam(tam, self._ban(sha))
             return sha
         except OSError:
             return None
         finally:
-            if os.path.exists(tam):
-                os.remove(tam)
+            gat.xoa_tam(tam)                   # đã thay thì không còn; bản trùng hay chép hỏng thì bỏ, xoá không được để don_tam dọn
 
     def _con_cho(self):
         try:
@@ -197,7 +193,7 @@ class GiuTam:
             for f in fs:
                 p = os.path.join(goc, f)
                 try:
-                    if f not in dung and (not f.startswith('.chep-') or time.time() - os.path.getmtime(p) > 3600):
+                    if f not in dung and (not (f.startswith('.chep-') or gat.MAU_TAM.match(f)) or time.time() - os.path.getmtime(p) > 3600):
                         os.remove(p)
                 except OSError:
                     continue
@@ -229,19 +225,18 @@ class GiuTam:
         for k in range(60):
             ten = phan[-1] if k == 0 else '%s (lấy lại)%s' % (than, duoi) if k == 1 else '%s (lấy lại %d)%s' % (than, k, duoi)
             p = os.path.join(thu, ten)
+            if os.path.lexists(p):
+                continue
+            tam = gat.ten_tam(p)
             try:
-                dich = open(p, 'xb')                 # chỉ tạo file mới: chỗ đã có file thì sang tên kế tiếp, không bao giờ đè
+                shutil.copyfile(self._ban(sha), tam)
+            except OSError:
+                gat.xoa_tam(tam)                       # file chép dở do chính Bàn Việc vừa tạo
+                raise
+            try:
+                gat.thay_tam(tam, p, khong_de=True)    # chỉ tạo file mới: chỗ đã có file thì sang tên kế tiếp, không bao giờ đè
             except FileExistsError:
                 continue
-            try:
-                with dich, open(self._ban(sha), 'rb') as nguon:
-                    shutil.copyfileobj(nguon, dich, 1 << 20)
-            except OSError:
-                try:
-                    os.remove(p)                       # file chép dở do chính Bàn Việc vừa tạo
-                except OSError:
-                    pass
-                raise
             os.utime(p, (mt, mt))
             moi = '/'.join(phan[:-1] + [ten])
             with self.khoa:

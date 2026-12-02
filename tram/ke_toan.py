@@ -15,6 +15,8 @@ import os
 import re
 import time
 
+import ghi_an_toan as gat
+
 THU_MUC = 'Ke-toan'
 KY_NANG = 'ky-nang'                       # trong thư mục Chung\Claude đã đồng bộ về máy này
 HOP_THU, QUY_TRINH = '_hop-thu', 'quy-trinh'   # bản các quy trình của bàn kế toán do máy chủ đặt vào hộp thư của chính bàn này
@@ -34,7 +36,7 @@ def liet_ke(goc):
     for d, con, tep in os.walk(goc):
         con[:] = [c for c in con if not c.startswith('.')]
         for f in tep:
-            if f.startswith(_BO) or f.lower() in ('desktop.ini', 'thumbs.db') or f.endswith('.tmp'):
+            if f.startswith(_BO) or f.lower() in ('desktop.ini', 'thumbs.db') or f.endswith('.tmp') or gat.MAU_TAM.match(f):
                 continue
             p = os.path.join(d, f)
             try:
@@ -176,8 +178,7 @@ def lay_so(chung, thu_muc, ma, now=None):
         with open(nguon, encoding='utf-8-sig', errors='replace') as f:
             data = tram.csv_sang_xlsx(f.read())
     try:
-        with open(dich, 'xb') as f:               # 'x': không bao giờ đè lên sổ đã có
-            f.write(data)
+        gat.tao_moi(dich, data)                   # không bao giờ đè lên sổ đã có
     except FileExistsError:
         return dich, False
     return dich, True
