@@ -125,7 +125,10 @@ def tinh_trang(thu_muc):
     """Cho màn hình khoá: bàn này có tài khoản chưa, có đang bị khoá không, người dùng đã đặt tên gì."""
     tk = doc(thu_muc)
     r = doc_rieng(thu_muc, tk)
-    return {'co_tk': bool(tk), 'bi_khoa': bool(tk and tk.get('khoa')), 'ten': ' '.join(str((r or {}).get('ten') or '').split())[:40]}
+    t = {'co_tk': bool(tk), 'bi_khoa': bool(tk and tk.get('khoa')), 'ten': ' '.join(str((r or {}).get('ten') or '').split())[:40]}
+    if tk and tk.get('tu_dat') is True and not r:
+        t['tu_dat'] = True               # B36: bàn tự đăng ký, chưa đặt mật khẩu: lần đầu vào không cần mật khẩu
+    return t
 
 
 def dang_nhap(thu_muc, mat_khau, now=None):
@@ -140,7 +143,9 @@ def dang_nhap(thu_muc, mat_khau, now=None):
     if tk.get('khoa'):
         return '', 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
     r = doc_rieng(thu_muc, tk)
-    dung = _khop(mat_khau, r or tk)        # đã đặt mật khẩu riêng thì chỉ mật khẩu đó dùng được, mật khẩu tạm hết tác dụng
+    # B36: tài khoản bàn tự đăng ký (tu_dat) không có mật khẩu tạm nào để trao: chưa đặt mật khẩu riêng thì vào không cần mật khẩu, và phiên đó
+    # phải đặt tên và mật khẩu mới ngay (doi). Đã đặt mật khẩu riêng thì chỉ mật khẩu đó dùng được, mật khẩu tạm hết tác dụng.
+    dung = (tk.get('tu_dat') is True and not r) or _khop(mat_khau, r or tk)
     with _KHOA:
         if not dung:
             SAI['so'] += 1
@@ -151,7 +156,7 @@ def dang_nhap(thu_muc, mat_khau, now=None):
         for k in [k for k, p in PHIEN.items() if not con_han(p, now)]:
             del PHIEN[k]
         ma = secrets.token_urlsafe(32)
-        PHIEN[ma] = {'luc': now, 'tk': tk.get('luc'), 'doi': not r and bool(tk.get('tam'))}
+        PHIEN[ma] = {'luc': now, 'tk': tk.get('luc'), 'doi': not r and (bool(tk.get('tam')) or tk.get('tu_dat') is True)}
         tron = not PHIEN[ma]['doi']
     if tron:
         nho(ma, now)
