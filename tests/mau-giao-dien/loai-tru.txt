@@ -127,3 +127,6 @@ van-phong/src/js/ban-viec.js:veDrive	chữ người đọc có sẵn ở main, c
 van-phong/src/js/ban-viec.js:veHopGui	chữ người đọc có sẵn ở main, chưa đổi ở B24-1a; bảng kê kê chức năng ở W-248, W-249, W-279, W-282, W-283, W-285, W-289, W-290 (cột Mã trỏ cùng chỗ) nhưng không chép nguyên văn từng câu; PR màn viết lại chữ	B24-1a
 van-phong/src/js/ban-viec.js:xinGui	chữ người đọc có sẵn ở main, chưa đổi ở B24-1a; bảng kê kê chức năng ở W-235, W-240, W-242 (cột Mã trỏ cùng chỗ) nhưng không chép nguyên văn từng câu; PR màn viết lại chữ	B24-1a
 Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.	lời THAY_DOI[69] của bản B24-1a (tasks.md T013: PHIEN_BAN +1, THAY_DOI "chưa đổi gì bạn thấy"); hiện ở bảng có gì mới (W-041, W-152, H-057); bản phát hành phải có, không đi qua kieu_moi.chu vì đúng cho cả cờ tắt	B24-1a
+(prefers-reduced-motion: reduce)	truy vấn media CSS trong mã, không hiện ra	B24-1b
+cham loi	tên lớp CSS, không hiện ra	B24-1b
+aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
