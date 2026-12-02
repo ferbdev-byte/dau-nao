@@ -17,7 +17,9 @@ addEventListener('load',function(){setTimeout(function(){
  var b=document.querySelector('#bd [data-mo-the="viec"]');if(b&&!$('bd').hidden)b.click();kq.sau_bam=chon();
  $('pal-open').click();kq.pal=$('pal-ls').textContent;if($('pal').open)$('pal').close();
  $('aitl').hidden=true;      /* màn AI tài liệu ẩn (máy chủ có mật khẩu, chưa đăng nhập quản trị): lối mở phải biến mất theo */
- setTimeout(function(){kq.nut_ai2=!!document.querySelector('#bd [data-mo-the="aitl"]:not([hidden])');$('pal-open').click();kq.pal2=$('pal-ls').textContent;if($('pal').open)$('pal').close();kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},300)},2500)})})();</script>"""
+ setTimeout(function(){kq.nut_ai2=!!document.querySelector('#bd [data-mo-the="aitl"]:not([hidden])');$('pal-open').click();kq.pal2=$('pal-ls').textContent;if($('pal').open)$('pal').close();
+  /* số đếm lên: số đổi hai lần liền nhau; xong hoạt cảnh thì chữ thật là số cuối mã cũ ghi, không còn lớp phủ */
+  var n=$('n-lam');n.textContent='4';setTimeout(function(){n.textContent='2';setTimeout(function(){kq.dem=[n.textContent,n.classList.contains('h2a-dem')];kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},900)},100)},300)},2500)})})();</script>"""
 
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
@@ -61,6 +63,8 @@ class CongViecDNA(unittest.TestCase):
         self.assertIn('Mở Cần để ý', kq['pal'])
         self.assertTrue(kq['nut_ai'] and 'Mở AI tài liệu' in kq['pal'], kq)        # máy chủ thử chưa đặt mật khẩu: AI tài liệu hiện, có lối mở
         self.assertFalse(kq['nut_ai2'] or 'Mở AI tài liệu' in kq['pal2'], kq)      # màn ẩn thì nút trên bản đồ và dòng Ctrl K ẩn theo
+        self.assertFalse(kq['dem'][1], kq)                                          # đếm lên xong thì bỏ lớp phủ, chữ thật luôn là số mã cũ ghi
+        self.assertIn(kq['dem'][0], ('2', '0'), kq)                                 # '0': máy chủ thử không có việc, mã cũ ghi lại số thật
 
     def test_mo_phong(self):
         kq = self.mo('?ban-do=1#mo-phong')

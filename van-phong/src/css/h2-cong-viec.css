@@ -27,7 +27,7 @@
 .h2a .giao,.h2a .dap,.h2a .ai-hop,.h2a .ai-hoi,.h2a .ai-kq,.h2a #sl,.h2a .tlf:not(#sl-f){background:var(--dna-the)!important;border:1px solid var(--dna-vien)!important;border-radius:var(--dna-r)!important;box-shadow:none!important;transition:border-color .25s,box-shadow .25s}
 .h2a .giao:focus-within,.h2a .ai-hoi:focus-within,.h2a .ai-hop:focus-within,.h2a #sl[open]:focus-within,.h2a .tlf:not(#sl-f):focus-within{border-color:var(--h2a)!important;box-shadow:0 0 0 1px var(--h2a-sang),0 0 28px -6px var(--h2a-sang)!important}
 .h2a textarea,.h2a input[type=search],.h2a input[type=date],.h2a select{background:var(--dna-nen2)!important;border:1px solid var(--dna-vien)!important;color:var(--dna-chu)!important;border-radius:var(--dna-r2)!important}
-.h2a textarea:focus,.h2a input:focus,.h2a select:focus{border-color:var(--h2a)!important;outline:none}
+.h2a textarea:focus,.h2a input:focus,.h2a select:focus{border-color:var(--h2a)!important}
 .h2a ::placeholder{color:var(--dna-mo)}
 /* chọn cách gửi việc, lọc theo loại, phân tích nhanh: chip DNA, chip đang chọn sáng màu phòng */
 .h2a .kieu{background:none!important;border:0!important;gap:8px;display:flex!important;flex-wrap:wrap}
@@ -63,4 +63,9 @@
 /* dòng mới (js/h2-cong-viec.js gắn lớp .h2a-moi): mờ dần vào từ trên */
 @keyframes h2a-vao{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .h2a .h2a-moi{animation:h2a-vao .45s var(--dna-em) both}
+/* số đang đếm lên: chữ thật trong suốt, lớp phủ vẽ số đang chạy (js/h2-cong-viec.js) */
+.h2a .ga2 .nut.h2a-dem{color:transparent!important}
+.h2a .ga2 .nut.h2a-dem::after{content:attr(data-dem);position:absolute;inset:0;display:grid;place-items:center;color:var(--dna-chu)}
+.h2a .ga2.co .nut.h2a-dem::after{color:var(--dna-nen)}
 @media (prefers-reduced-motion:reduce){.h2a *,.h2a *::before,.h2a *::after{animation:none!important;transition:none!important}}
+.h2a-nhe *,.h2a-nhe *::before,.h2a-nhe *::after{animation:none!important;transition:none!important}
