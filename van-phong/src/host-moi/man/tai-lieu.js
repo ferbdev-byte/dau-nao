@@ -46,7 +46,7 @@ function ve(){
 async function timTl(){
   const g=G,o=g.o,q=o.q.value.trim(),lan=++g.lan;
   if(!q&&!g.loai){o.ds.replaceChildren(h('li.cv-mo','Gõ tên khách, số hợp đồng hay địa chỉ rồi bấm Tìm, hoặc chọn một loại ở trên.'));return}
-  const j=await g.A.goi('/api/act',{do:'doc_tim',q,loai:g.loai});if(G!==g||lan!==g.lan)return;
+  const j=await g.A.hoi({do:'doc_tim',q,loai:g.loai});if(G!==g||lan!==g.lan)return;
   if(j.error){o.ds.replaceChildren(h('li.cv-mo.cv-xau',j.error));return}
   const ds=j.ds||[];
   o.ds.replaceChildren(...(ds.length?ds.map(d=>h('li.cv-tl-mot',{dataset:{ma:d.id}},

@@ -24,6 +24,7 @@ CV.api=function(api,goc){
   const bao=(chu,loi)=>{const e=goc.querySelector('.cv-bao');if(!e||!chu)return;e.textContent=chu;e.classList.toggle('cv-xau',!!loi);e.hidden=false;
     clearTimeout(e.__h);e.__h=setTimeout(()=>{e.hidden=true},loi?9000:5000)};
   return{trangThai:()=>api.trang()||{},nghe:fn=>api.nghe(fn),goi:(u,b)=>api.goi(u,b),bao,
+    hoi:b=>api.lam(b),   /* lệnh /api/act trả dữ liệu (doc_tim): không báo ở dòng trạng thái */
     lam:async b=>{const j=await api.lam(b);bao(j.msg||j.error||'Máy chủ không trả lời.',!!j.error);return j}}};
 CV.mo=(dh,ten,ts)=>{if(dh&&dh.mo)dh.mo(ten,ts)};
 /* đầu màn: dòng phụ, số đếm bên phải, dòng trạng thái của lệnh vừa gửi (tên màn đã có ở khung của vỏ) */
