@@ -45,6 +45,7 @@ NHANH = 600                                      # sau khi bấm Mở trang thư
 DINH_KY = 300                                    # lượt kiểm định kỳ (chỉ đọc): 5 phút
 KHOI_DONG = 180                                  # máy đã Sẵn sàng: 3 phút đầu sau khi Bàn Việc mở không báo mất (ổ chưa kịp gắn)
 CHUA_THAY_BAN = 86400                            # có gốc Drive mà quá một ngày chưa thấy thư mục bàn: kể về máy chủ
+MA_XAC_MINH = 'ma-xac-minh.txt'                   # B36: tệp Apps Script tài khoản mẹ đặt trong thư mục bàn tự đăng ký
 HAN_GOC = 2                                      # mỗi gốc ổ dò tối đa 2 giây (ổ treo không làm treo lượt kiểm)
 CHO_UAC = 10                                     # giữ dòng dặn về hộp UAC tới khi trang đã lấy được nó (tối đa 10 giây) rồi mới hiện hộp UAC
 
@@ -117,6 +118,13 @@ def gmail_chuan(h):
     import ngoai
     t = ngoai.khong_dau(h).replace(' ', '')
     return TIEN_TO_GMAIL + t + '@gmail.com' if 3 <= len(t) <= 26 else ''
+
+
+def gmail_noi(g):
+    """B36: Gmail công ty người dùng gõ khi nối máy: bỏ khoảng trắng hai đầu, viết thường; đúng mẫu bls.<tên>@gmail.com (tên 3-26 chữ a-z, số)
+    thì trả lại, sai thì ''. Máy chủ kiểm lại đúng luật này (drive_nhac.gmail_tu_dang_ky); Bàn Việc không dùng chung mã với máy chủ."""
+    g = g.strip().lower() if isinstance(g, str) else ''
+    return g if len(g) <= 40 and re.fullmatch(re.escape(TIEN_TO_GMAIL) + r'(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])@)[a-z0-9]{3,26}@gmail\.com', g) else ''
 
 
 def gmail_rut_gon(e):
@@ -774,6 +782,20 @@ class LoDrive:
 
     def thu_muc_ban(self):
         return doc_thu_muc_drive(doc_ban_nay(self.thu_muc))
+
+    def ma_xac_minh(self):
+        """B36: mã xác minh tài khoản mẹ đặt trong thư mục bàn trên ổ Drive (tệp MA_XAC_MINH), để máy chủ biết máy này đúng là của Gmail đó.
+        '' khi chưa Sẵn sàng, chưa có tệp, ổ treo quá han_goc, tệp quá 100 byte hay không đúng 32 chữ hex thường."""
+        b = self.ban
+        if not b:
+            return ''
+
+        def doc():
+            with open(os.path.join(b['duong'], MA_XAC_MINH), 'rb') as f:
+                return f.read(101)
+        xong, t = _co_han(doc, self.han_goc)
+        t = t.decode('ascii', 'replace').strip() if xong and t and len(t) <= 100 else ''
+        return t if re.fullmatch(r'[0-9a-f]{32}', t) else ''
 
     def du_ban(self):
         """Phần của FR-001 không cần phiên: có máy, giao diện mới, khoá thu_muc_drive đúng luật, không phải bàn kế toán. Không đủ thì

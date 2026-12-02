@@ -4,6 +4,7 @@
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
 from thienkhu import so_phat_hanh  # noqa: E402  (B26: sổ riêng bản đang phát hành, sổ lượt thử)
+import hmac, secrets  # noqa: E402  (B36: so mã xác minh, sinh mã)
 
 
 def tk_act(do, b):
@@ -21,6 +22,7 @@ def tk_act(do, b):
     try:
         if do == 'tk_cap':
             mk = tai_khoan.sinh_mat_khau()
+            tdk_dat_quyen(nguoi, quyen)                  # sổ trước tệp: sổ hỏng thì chưa ghi gì
             tai_khoan.ghi(KHO, nguoi, tai_khoan.soan(nguoi, mk, quyen, now))
             emit('hub', 'Người điều hành cấp mật khẩu tạm Bàn Việc cho %s, tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
             # mat khau tam di rieng mot khoa, khong nam trong 'msg': 'msg' duoc ghi vao nhat ky, khoa nay thi khong
@@ -33,12 +35,31 @@ def tk_act(do, b):
             tai_khoan.doi(KHO, nguoi, now, khoa=khoa)
             emit('hub', 'Người điều hành %s tài khoản Bàn Việc của %s' % ('khoá' if khoa else 'mở khoá', nguoi), owner=nguoi)
             return {'msg': ('Đã khoá tài khoản của %s. Bàn Việc trên máy đó không vào được nữa sau khi đồng bộ.' if khoa else 'Đã mở khoá tài khoản của %s. Mật khẩu vẫn như cũ.') % nguoi}
+        tdk_dat_quyen(nguoi, quyen)
         tai_khoan.doi(KHO, nguoi, now, quyen=quyen)
         emit('hub', 'Người điều hành đổi tài khoản Bàn Việc của %s thành tài khoản %s' % (nguoi, 'kế toán' if quyen else 'văn phòng'), owner=nguoi)
         return {'msg': ('Bàn %s giờ là tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách cuối ngày.' if quyen else 'Bàn %s giờ là tài khoản văn phòng: Bàn Việc mở ra bàn làm việc.') % nguoi + ' Đang mở Bàn Việc thì phải đăng nhập lại.'}
     except OSError:
         logerr()
         return {'error': 'Không ghi được file tài khoản, xem server.log.'}
+    except ValueError:
+        logerr()
+        return {'error': 'Sổ tự đăng ký của máy chủ hỏng nên chưa đổi tài khoản nào. Xem server.log.'}
+
+
+def tk_xem(ten):
+    """Phan tai khoan cua mot ban cho trang va may chu (tai_khoan.xem), voi quyen may chu tin. Moi cho doc quyen di qua day (B36 F1): ban tu dang ky
+    chi co quyen nguoi dieu hanh cap tren trang (ghi trong so tu dang ky), khong tin khoa quyen trong tep tai khoan vi may do tu ghi duoc tep.
+    So tu dang ky hong thi khong ban nao co quyen (chieu dong)."""
+    tk = tai_khoan.xem(KHO, ten)
+    try:
+        r = tdk_so()['ban'].get(ten)
+    except Exception:
+        logerr()
+        return dict(tk, quyen=[])
+    if r is not None:
+        tk['quyen'] = list(r.get('quyen') or []) if r.get('tt') == 'xong' else []
+    return tk
 
 
 # ---------- Gop y cua cac ban: nguoi dieu hanh doc va dap tren trang. Noi dung gop y la du lieu, khong bao gio dua cho dau nao hay quan ly ----------
@@ -88,7 +109,7 @@ _TEN_NV = mien.TEN_BAN
 
 def may_quet():
     ds = mc.dong_bo.st_goi('/rest/cluster/pending/devices') or {}
-    MAY['cho'] = [{'id': i, 'ten': str(v.get('name') or '')[:60], 'dia_chi': str(v.get('address') or '')[:60]} for i, v in sorted(ds.items())][:10]
+    MAY['cho'] = [{'id': i, 'ten': str(v.get('name') or '')[:60], 'dia_chi': str(v.get('address') or '')[:60]} for i, v in sorted(ds.items())]   # đủ cả danh sách cho tự đăng ký; trang chỉ hiện 10
     MAY['luc'] = time.time()
 
 
@@ -100,7 +121,7 @@ def may_goi_y(ten):
 def may_can_de_y():
     return [{'muc': 'vua', 'ma': 'may-' + m['id'][:7], 'text': 'Máy “%s” xin nối vào kho.' % (m['ten'] or m['id'][:7]),
              'goi_y': 'Chỉ duyệt khi biết chắc đây là máy của ai. Đặt tên nhân viên (chữ không dấu, số, gạch ngang) rồi bấm Duyệt: máy chủ tự tạo thư mục riêng và chia sẻ thư mục Chung cho máy này.',
-             'do': {'do': 'dev_ok', 'id': m['id']}, 'nut': 'Duyệt máy này', 'nhap': may_goi_y(m['ten']), 'ai': ''} for m in MAY['cho']]
+             'do': {'do': 'dev_ok', 'id': m['id']}, 'nut': 'Duyệt máy này', 'nhap': may_goi_y(m['ten']), 'ai': ''} for m in MAY['cho'][:10]]
 
 
 def may_act(do, b):
@@ -149,9 +170,9 @@ def ban_viec_bu(now=None):
     ph = hop_thu.ban_phat_hanh(nguon)
     with lock:
         ds = [(u['name'], list(u.get('agents') or []), (u.get('may_nay') or {}).get('thay'), (u.get('may_nay') or {}).get('ban')) for u in snap.get('staff_base', [])]
-    ra = []
+    ra, chan = [], tdk_chan()          # B36 F5: ban chua xac minh khong nhan tep lon (vuot co la tu khoa ban); xac minh xong thi cap nhat qua Chung
     for ten, agents, thay, ban_ke in ds:
-        if ten in (mc.doi_may.DOI_NGUOI, ban_thu) or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
+        if ten in (mc.doi_may.DOI_NGUOI, ban_thu) or ten in chan or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
             continue
         try:
             if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):
@@ -178,6 +199,10 @@ def may_loop():
             may_quet()
         except Exception:
             MAY['cho'] = []
+        try:
+            tu_dang_ky()
+        except Exception:
+            logerr()
         time.sleep(20)
 
 
@@ -278,10 +303,402 @@ def ngan_xem(now):
     return ban, ke
 
 
+def _phong_drive():
+    return next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
+
+
 def _tran_drive():
     """Tran drive_chi_ban hien hanh, doc dung luat cua phong Drive (_chi_ban_cau_hinh): [] khong gioi han, None hong hay chua co phong Drive."""
-    tl = next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
+    tl = _phong_drive()
     return tl._chi_ban_cau_hinh() if tl else None
+
+
+# ---------- B36: ban co may da duyet (thu muc ban trong Nhan-vien dang chia se voi may da duyet), doc tep cau hinh Syncthing tren dia ----------
+BDD = {'mt': None, 'ds': None}      # gio sua cua tep o lan doc duoc gan nhat; danh sach ban cua lan do
+
+
+def ban_da_duyet():
+    """Ten cac ban co may da duyet (mien.ban_co_may). Doc tep cau hinh Syncthing (khong can Syncthing dang chay), chi khi tep doi;
+    tep vang, hong hay dang duoc ghi lai thi dung lan doc duoc gan nhat; chua doc duoc lan nao thi rong (khong them ban nao vao tran)."""
+    try:
+        mt = os.stat(ST_CFG).st_mtime_ns
+        if mt != BDD['mt']:
+            tm = [(os.path.expanduser(f.get('path', '')), len({d.get('id') for d in f.findall('device') if d.get('id')}))
+                  for f in ET.parse(ST_CFG).getroot().findall('folder')]
+            BDD.update(mt=mt, ds=mien.ban_co_may(tm, os.path.join(KHO, 'Nhan-vien'), (mc.doi_may.DOI_NGUOI,)))
+    except (OSError, ET.ParseError):
+        pass
+    return list(BDD['ds'] or [])
+
+
+# ---------- B36: may nhan vien tu dang ky bang Gmail bls.<ten> (plan.md QD-10..15) ----------
+# Ten thiet bi Syncthing cua may xin noi la Gmail may do tu bao: du lieu khong tin, kiem lai mau o day (drive_nhac.gmail_tu_dang_ky).
+# Ban moi chi duoc noi thu muc cua chinh no va chi trao hop thu (TDK_BO_QUA), chua co thu muc Chung, toi khi may doc duoc ma xac minh
+# trong thu muc ban tren Drive (Apps Script tai khoan me chi chia se thu muc do cho dung Gmail). So chi giu ma bam; ma tho chi di qua
+# dia chi trang ghi mo tren trinh duyet may chu, khong vao so, nhat ky hay trang. Ban chua xac minh nam trong tdk_chan(): khong vao muc luc,
+# kho tri thuc, bao cao, hoi dap, keo Drive, so sach. Ghi so: chep, sua ban chep, thay mot lan (nguoi doc khong can khoa).
+TDK_FILE = os.path.join(LOG_DIR, 'tu-dang-ky.json')
+TDK = {'so': None, 'vuot': 0.0, 'bao': {}}     # so cua lan doc/ghi gan nhat; luc cham tran o luot gan nhat (0: khong); muc bao cua luot gan nhat
+TDK_KHOA = threading.RLock()                  # chi cho nguoi ghi (vong may_loop, lenh tren trang)
+# Ma tho cua lan mo trang ghi gan nhat moi ban: chi trong bo nho tien trinh (khong vao so, nhat ky, trang), de mo lai trang ghi dung ma do (C7):
+# trang ghi khong thay ma dang cho chua het han (C4). May chu khoi dong lai thi mat, lan mo sau sinh ma moi.
+TDK_MA = {}
+TDK_BO_QUA = ['// B36: bàn tự đăng ký chưa xác minh Gmail: chỉ trao hộp thư (máy chủ tự ghi, tự bỏ khi đã xác minh)',
+              '!/_hop-thu/may-nay.json', '!/_hop-thu/ban-nay.json', '!/_hop-thu/tai-khoan', '*']
+
+
+def tdk_so():
+    """So tu dang ky {'v', 'ban': {ten: ...}, 'lich': [luc noi]} (plan.md QD-12). Tep hong khong co ban du phong thi bao loi (dung lai, khong coi la rong)."""
+    if TDK['so'] is None:
+        so, nguon = gat.doc_json(TDK_FILE, mac_dinh={'v': 1, 'ban': {}, 'lich': []},
+                                 kiem=lambda j: isinstance(j, dict) and isinstance(j.get('ban'), dict) and isinstance(j.get('lich'), list))
+        if nguon == 'hong':
+            raise ValueError('sổ tự đăng ký hỏng, không có bản dự phòng: máy chủ ngừng tự nối')
+        TDK['so'] = so
+    return TDK['so']
+
+
+def _tdk_luu(so):
+    TDK['so'] = so
+    os.makedirs(LOG_DIR, exist_ok=True)
+    gat.ghi_json(TDK_FILE, so, bak=True, ma_hoa='utf-8')
+
+
+def tdk_chan():
+    """Ten cac ban tu dang ky chua xac minh (dang cho, bi khoa, cho dang ky lai)."""
+    return {b for b, r in tdk_so()['ban'].items() if r.get('tt') != 'xong'}
+
+
+def tdk_thu_muc():
+    """{ban: {'ma', 'ten'}} thu muc tren Drive cua ban dang cho xac minh, lay tu bang nhan su (nguon cua cong ty), de Ban Viec tim ma xac minh."""
+    ph = _phong_drive()
+    ma = ph.ma_ban() if ph else {}
+    return {b: {'ma': ma[b], 'ten': b} for b, r in tdk_so()['ban'].items() if r.get('tt') == 'cho' and isinstance(ma.get(b), str)}
+
+
+def tdk_giao_dien():
+    """Ban dang cho xac minh dung giao dien moi (lo Drive cua Ban Viec chi chay o giao dien moi)."""
+    return {unicodedata.normalize('NFC', b) for b, r in tdk_so()['ban'].items() if r.get('tt') == 'cho'}
+
+
+def _tdk_trang():
+    ph = _phong_drive()
+    cf = ph.cau_hinh_bang() if ph else None
+    return (cf.get('trang_ghi') or '') if isinstance(cf, dict) else ''
+
+
+def _tdk_mo_trang(u, r, now):
+    """Sinh ma moi, mo trang ghi bang nhan su tren trinh duyet may chu (Apps Script ghi dong ban, cat ma, chia se thu muc cho Gmail)."""
+    tg = _tdk_trang()
+    if not tg or mc.nen.phien_nen():     # phien nen (session 0): cua so trinh duyet khong hien o dau, khong coi la da mo; Can de y bao
+        return
+    k = TDK_MA.get(u)
+    if not k or (r.get('bam') and hashlib.sha256(k.encode()).hexdigest() != r['bam']):
+        k = secrets.token_hex(16)
+    try:
+        mc.so_sach.mo_trang(tg + '?' + urllib.parse.urlencode({'ban': u, 'gmail': r['gmail'], 'ma': k}))
+    except Exception as e:
+        loai = type(e).__name__
+        try:                # loi cua os.startfile mang ca dia chi (co ma): ghi loi khac, khong kem dia chi, de ma khong vao server.log hay Can de y
+            raise RuntimeError('Không mở được trang ghi bảng nhân sự trên trình duyệt máy chủ (%s).' % loai) from None
+        except RuntimeError:
+            logerr()
+        return
+    TDK_MA[u] = k
+    r.update(bam=hashlib.sha256(k.encode()).hexdigest(), mo=now, lan_mo=r.get('lan_mo', 0) + 1)
+
+
+def _tdk_dong(u, r):
+    """C7: bang nhan su doc SAU lan mo trang ghi gan nhat da co dong cua ban hay Gmail nay chua: True, False, None (chua doc lai, chua biet)."""
+    from thienkhu import drive_nhac
+    ph = _phong_drive()
+    d = ph.bang_dong() if ph else None
+    if not d or (d.get('luc') or 0) <= r.get('mo', 0):
+        return None
+    return tai_lieu._gon_ten(u) in d['ban'] or drive_nhac.gmail_rut_gon(r.get('gmail', '')) in d['gmail']
+
+
+def _tdk_xet(u, g, mid, ds):
+    """('noi' | 'lai' | '', loi bao) cho mot may xin noi da khai Gmail dung mau: chi ban MOI hoan toan (hay ban nguoi dieu hanh vua mo khoa
+    cho dang ky lai) moi duoc tu noi; trung thi chi bao, khong noi may moi vao thu muc cu."""
+    from thienkhu import drive_nhac
+    r = ds.get(u)
+    cu = next((b for b, x in ds.items() if x.get('may') == mid), None)
+    may = 'Máy “%s” khai Gmail %s' % (mid[:7], g)
+    if r and r.get('tt') == 'lai' and r.get('gmail') == g and cu in (None, u):
+        return 'lai', ''
+    if cu:
+        return '', '%s, nhưng máy này đã đăng ký bàn %s%s. Máy chủ không tự chuyển bàn.' % (may, cu, ' (đang khoá)' if ds[cu].get('tt') == 'khoa' else '')
+    if r:
+        return '', '%s, nhưng Gmail này đã có bàn %s%s. Một Gmail chỉ một bàn: máy chủ không tự nối.' % (may, u, ' (đang khoá)' if r.get('tt') == 'khoa' else '')
+    nv = os.path.join(KHO, 'Nhan-vien')
+    co = {n.lower() for n in os.listdir(nv)} if os.path.isdir(nv) else set()
+    tm = mc.dong_bo.st_goi('/rest/config/folders') or []
+    if u in co or u == mc.doi_may.DOI_NGUOI.lower() or any(f.get('id', '').lower() == 'nv-' + u or os.path.basename(str(f.get('path', '')).rstrip('\\/')).lower() == u for f in tm):
+        return '', '%s, nhưng đã có bàn tên %s trong kho. Máy chủ không tự nối; nếu đúng người thì duyệt tay.' % (may, u)
+    ph = _phong_drive()
+    dong = ph.bang_dong() if ph else None
+    if dong is None:
+        return '', '%s. Máy chủ chưa đọc được bảng nhân sự nên chưa tự nối.' % may
+    if tai_lieu._gon_ten(u) in dong['ban'] or drive_nhac.gmail_rut_gon(g) in dong['gmail']:
+        return '', '%s, nhưng bảng nhân sự đã có dòng của bàn hay Gmail này. Máy chủ không tự nối.' % may
+    if tai_lieu._gon_ten(u) in dong.get('thu_muc', ()):              # F4: không nối máy mới vào thư mục Drive có sẵn (có thể còn tài liệu cũ)
+        return '', '%s, nhưng thư mục nhân sự trên Drive đã có thư mục %s. Máy chủ không tự nối; nếu đúng người thì duyệt tay.' % (may, u)
+    return 'noi', ''
+
+
+def _tdk_them_may(mid, ten, fids):
+    """Them thiet bi mid (them lai neu da co) va dua no vao cac thu muc fids."""
+    may = mc.dong_bo.st_goi('/rest/config/defaults/device')
+    may.update(deviceID=mid, name=ten)
+    mc.dong_bo.st_goi('/rest/config/devices', may)
+    for f in mc.dong_bo.st_goi('/rest/config/folders') or []:
+        if f.get('id') in fids and not any(d.get('deviceID') == mid for d in f.get('devices') or []):
+            f['devices'].append({'deviceID': mid})
+            mc.dong_bo.st_goi('/rest/config/folders/' + urllib.parse.quote(f['id']), f, 'PUT')
+
+
+def _tdk_chung():
+    c = os.path.normcase(os.path.join(KHO, 'Chung'))
+    return [f['id'] for f in mc.dong_bo.st_goi('/rest/config/folders') or [] if os.path.normcase(str(f.get('path', '')).rstrip('\\/')) == c]
+
+
+def _tdk_noi(ds, u, g, mid, lai, now):
+    """Noi may vao thu muc cua chinh ban do, chi trao hop thu. So ghi truoc (ban da vao tdk_chan) roi moi doi Syncthing."""
+    nha, fid = os.path.join(KHO, 'Nhan-vien', u), 'nv-' + u
+    r = ds[u] = {'gmail': g, 'may': mid, 'bam': '', 'mo': 0, 'luc': now, 'tt': 'cho', 'sai': 0, 'sai_cuoi': (ds.get(u) or {}).get('sai_cuoi', '')}
+    if lai:
+        mc.dong_bo.st_goi('/rest/db/ignores?folder=' + urllib.parse.quote(fid), {'ignore': TDK_BO_QUA})
+        _tdk_them_may(mid, '%s (%s)' % (u, g), {fid})
+    else:
+        os.makedirs(nha)
+        gat.tao_moi(os.path.join(nha, '.stignore'), '\n'.join(TDK_BO_QUA) + '\n', ma_hoa='utf-8', xuong_dong='\n')   # thư mục vừa tạo: chỉ tạo mới
+        tai_khoan.ghi(KHO, u, tai_khoan.soan_tu_dat(u, now))       # tai khoan van phong, nguoi dung tu dat mat khau o lan mo dau
+        may = mc.dong_bo.st_goi('/rest/config/defaults/device')
+        may.update(deviceID=mid, name='%s (%s)' % (u, g))
+        mc.dong_bo.st_goi('/rest/config/devices', may)
+        f = mc.dong_bo.st_goi('/rest/config/defaults/folder')
+        f.update(id=fid, label=u, path=nha, type='sendreceive', devices=[{'deviceID': mc.dong_bo.st_goi('/rest/system/status')['myID']}, {'deviceID': mid}])
+        mc.dong_bo.st_goi('/rest/config/folders', f)
+    emit('device', 'Máy “%s” tự đăng ký bàn %s bằng Gmail %s%s. Bàn chỉ nhận hộp thư, chưa có thư mục Chung, tới khi xác minh được Gmail.'
+         % (mid[:7], u, g, ' (đăng ký lại sau khi mở khoá)' if lai else ''), owner=u)
+    _tdk_mo_trang(u, r, now)
+
+
+def _tdk_go(u, r, ly_do, now):
+    """Go may cua ban khoi moi thu muc va khoi Syncthing, khoa ban (khong tu dang ky lai duoc khi chua mo khoa). Khong xoa tep nao."""
+    if r.get('tt') != 'khoa':
+        r['truoc'] = r.get('tt')
+    r.update(tt='khoa', ly_do=ly_do, luc_khoa=now, bam='', go=True)
+    _tdk_go_may(r)
+    vi = {'nguoi': 'người điều hành khoá', 'sai': 'máy gửi sai mã xác minh %d lần' % mien.TDK_SAI,
+          'het-han': 'quá %d ngày chưa xác minh được Gmail' % (mien.TDK_HAN // 86400), 'qua-co': 'thư mục bàn nhận quá cỡ cho phép khi chưa xác minh'}[ly_do]
+    emit('device', 'Gỡ máy “%s” khỏi bàn tự đăng ký %s (Gmail %s): %s. Bàn bị khoá, không tự đăng ký lại được tới khi người điều hành mở khoá.%s'
+         % (r['may'][:7], u, r['gmail'], vi, ' Syncthing chưa gỡ được máy; máy chủ thử lại mỗi lượt.' if r.get('go') else ''), owner=u)
+
+
+def _tdk_go_may(r):
+    """Go may cua ban khoa khoi moi thu muc va khoi Syncthing; xong thi bo co 'go'. Syncthing loi thi giu co (luot sau thu lai), ghi loi."""
+    mid = r['may']
+    try:
+        for f in mc.dong_bo.st_goi('/rest/config/folders') or []:
+            if any(d.get('deviceID') == mid for d in f.get('devices') or []):
+                f['devices'] = [d for d in f['devices'] if d.get('deviceID') != mid]
+                mc.dong_bo.st_goi('/rest/config/folders/' + urllib.parse.quote(f['id']), f, 'PUT')
+        mc.dong_bo.st_goi('/rest/config/devices/' + urllib.parse.quote(mid), method='DELETE')
+    except Exception:
+        logerr()
+        return
+    r.pop('go', None)
+
+
+def _tdk_qua_co(nha):
+    n = co = 0
+    for goc, thu, tep in os.walk(nha):
+        n += len(thu) + len(tep)
+        for t in tep:
+            try:
+                co += os.path.getsize(os.path.join(goc, t))
+            except OSError:
+                pass
+        if n > mien.TDK_TEP or co > mien.TDK_CO:
+            return True
+    return False
+
+
+def _tdk_xong(u, r, now):
+    mc.dong_bo.st_goi('/rest/db/ignores?folder=' + urllib.parse.quote('nv-' + u), {'ignore': []})
+    _tdk_them_may(r['may'], '%s (%s)' % (u, r['gmail']), set(_tdk_chung()))
+    r.update(tt='xong', bam='', luc_xong=now)
+    TDK_MA.pop(u, None)
+    emit('device', 'Bàn %s đã xác minh Gmail %s: máy “%s” thành bàn thường, nhận thêm thư mục Chung.' % (u, r['gmail'], r['may'][:7]), owner=u)
+
+
+def _tdk_luot(so, now):
+    from thienkhu import drive_nhac
+    ds = so['ban']
+    for u, r in sorted(ds.items()):
+        if r.get('tt') == 'khoa' and r.get('go'):
+            _tdk_go_may(r)                           # F2: lan go truoc Syncthing loi
+        if r.get('tt') != 'cho':
+            continue
+        nha = os.path.join(KHO, 'Nhan-vien', u)
+        if now - r['luc'] > mien.TDK_HAN:
+            _tdk_go(u, r, 'het-han', now)
+            continue
+        if _tdk_qua_co(nha):
+            _tdk_go(u, r, 'qua-co', now)
+            continue
+        x = hop_thu.may_nay_xac_minh(os.path.join(nha, hop_thu.TEN), now)
+        h = hashlib.sha256(x.encode()).hexdigest() if x else ''
+        if h and r.get('bam') and hmac.compare_digest(h, r['bam']):
+            _tdk_xong(u, r, now)
+            continue
+        if h and h != r.get('sai_cuoi'):            # cung mot ma sai doc lai thi khong tinh them
+            r.update(sai=r.get('sai', 0) + 1, sai_cuoi=h)
+            if r['sai'] >= mien.TDK_SAI:
+                _tdk_go(u, r, 'sai', now)
+                continue
+        if not r.get('bam') or (now - r.get('mo', 0) >= mien.TDK_XAC_NHAN and r.get('lan_mo', 1) < mien.TDK_MO_LAI and _tdk_dong(u, r) is False):
+            _tdk_mo_trang(u, r, now)                 # C7: trang ghi da mo ma bang van chua co dong: mo lai dung ma do, co tran
+    so['lich'] = [t for t in so['lich'] if 0 <= now - t < 86400]
+    bao, vuot = {}, 0.0
+    for m in MAY['cho']:
+        g, mid = m['ten'], m['id']
+        u = drive_nhac.gmail_tu_dang_ky(g)
+        if not u:
+            continue                                 # khong phai may tu dang ky: con trong danh sach duyet tay
+        cach, loi = _tdk_xet(u, g, mid, ds)
+        if not cach:
+            bao[mid] = {'muc': 'vua', 'ma': 'tdk-may-' + mid[:7], 'text': loi, 'ai': '',
+                        'goi_y': 'Máy này vẫn nằm trong danh sách máy xin nối. Chỉ duyệt tay khi biết chắc máy của ai; không biết thì từ chối.'}
+            continue
+        if mien.tdk_vuot_tran(so['lich'], now):
+            vuot = now
+            break
+        so['lich'].append(now)
+        _tdk_noi(ds, u, g, mid, cach == 'lai', now)
+    TDK.update(bao=bao, vuot=vuot)
+
+
+def tu_dang_ky(now=None):
+    """Mot luot (vong may_loop, sau may_quet): ban dang cho xac minh (ma, han, co), roi may xin noi da khai Gmail bls.<ten>."""
+    now = now or time.time()
+    with TDK_KHOA:
+        so = json.loads(json.dumps(tdk_so()))
+        try:
+            _tdk_luot(so, now)
+        finally:
+            if so != TDK['so']:
+                _tdk_luu(so)
+                may_quet()
+
+
+def tdk_can_de_y(now=None):
+    """Muc Can de y: tran, ban dang cho xac minh, ban da xac minh (luon co nut khoa), ban bi khoa, may khai Gmail ma khong duoc tu noi.
+    Khong bao gio co ma hay ma bam."""
+    now = time.time() if now is None else now
+    try:
+        ds = tdk_so()['ban']
+    except Exception:
+        logerr()
+        return [{'muc': 'cao', 'ma': 'tdk-so', 'text': 'Sổ tự đăng ký của máy chủ hỏng: máy chủ ngừng tự nối máy mới.', 'ai': '',
+                 'goi_y': 'Xem server.log. Máy xin nối vẫn duyệt tay được.'}]
+    ra = []
+    if TDK['vuot']:
+        ra.append({'muc': 'cao', 'ma': 'tdk-tran', 'ai': '',
+                   'text': 'Có quá nhiều máy tự đăng ký (trần %d bàn mới một giờ, %d một ngày): máy chủ ngừng tự nối.' % (mien.TDK_GIO, mien.TDK_NGAY),
+                   'goi_y': 'Có thể có người đang thử chiếm bàn. Xem danh sách máy xin nối, chỉ duyệt tay máy biết chắc của ai. Qua giờ máy chủ tự nối tiếp.'})
+    tg = _tdk_trang()
+    for u, r in sorted(ds.items()):
+        tt, may = r.get('tt'), str(r.get('may', ''))[:7]
+        if tt == 'cho':
+            m = {'muc': 'vua', 'ma': 'tdk-' + u, 'ai': '', 'do': {'do': 'tdk_khoa', 'ban': u}, 'nut': 'Gỡ và khoá',
+                 'text': 'Bàn %s tự đăng ký bằng Gmail %s từ máy “%s”, đang chờ xác minh Gmail.' % (u, r.get('gmail', ''), may),
+                 'goi_y': 'Bàn chỉ nhận hộp thư, chưa có thư mục Chung, chưa vào phạm vi kéo Drive. Không phải người của công ty thì bấm Gỡ và khoá.'}
+            co_dong = _tdk_dong(u, r) if r.get('bam') else None
+            if co_dong and now - r.get('mo', 0) >= 2 * 3600:     # C6: script không đặt mã thì ghi lý do ở C3; máy chủ chỉ tới đó
+                m['goi_y'] = ('Bảng nhân sự đã có dòng của bàn nhưng máy chưa gửi được mã xác minh. Xem ô C3 trang Cài đặt của bảng: script ghi lý do '
+                              'chưa đặt mã (Gmail chưa tạo hay chưa có quyền, người khác thấy được thư mục bàn, chia sẻ bằng đường liên kết...). '
+                              'Không phải người của công ty thì bấm Gỡ và khoá.')
+            if r.get('bam') and r.get('lan_mo', 1) >= mien.TDK_MO_LAI and now - r.get('mo', 0) >= mien.TDK_XAC_NHAN and co_dong is False:
+                m.update(muc='cao', text='Máy chủ đã mở trang ghi %d lần mà bảng nhân sự vẫn chưa có dòng của bàn %s (Gmail %s).' % (r['lan_mo'], u, r.get('gmail', '')),
+                         goi_y='Trang ghi không chạy. Kiểm: trình duyệt mặc định của máy chủ đang đăng nhập tài khoản mẹ; Apps Script bản 7 đã duyệt (Cài đặt!B3) '
+                               'và đang bật tự động; máy chủ không chạy nền lúc khởi động Windows. Sửa xong thì bấm Gỡ và khoá rồi Mở khoá để máy đăng ký lại.')
+            if not r.get('bam'):
+                m['goi_y'] = ('Chưa có trang ghi bảng nhân sự (khoá drive_bang_nhan_su.trang_ghi trong cau-hinh.json) nên chưa tạo được thư mục Drive của bàn. '
+                              'Việc của chủ: đưa Apps Script bản 7 lên tài khoản mẹ, triển khai ứng dụng web, chép địa chỉ /exec vào khoá đó rồi khởi động lại máy chủ.'
+                              if not tg else 'Máy chủ đang chạy nền (tự khởi động cùng Windows) nên không mở được trang ghi bảng nhân sự trên màn hình nào. '
+                              'Đăng nhập Windows trên máy host rồi khởi động lại máy chủ trong phiên đó.' if mc.nen.phien_nen()
+                              else 'Máy chủ chưa mở được trang ghi bảng nhân sự trên trình duyệt; lượt sau thử lại. Xem server.log.')
+            ra.append(m)
+        elif tt == 'xong':                           # F3: luon con cho go va khoa ban tu dang ky; qua bay ngay dau thi o muc nhe
+            ra.append({'muc': 'vua' if now - r.get('luc_xong', 0) < mien.TDK_HAN else 'thap', 'ma': 'tdk-' + u, 'ai': '', 'do': {'do': 'tdk_khoa', 'ban': u},
+                       'nut': 'Gỡ và khoá', 'text': 'Bàn %s tự đăng ký bằng Gmail %s (máy “%s”), đã xác minh Gmail: bàn thường, có thư mục Chung.' % (u, r.get('gmail', ''), may),
+                       'goi_y': 'Không phải người của công ty thì bấm Gỡ và khoá: máy chủ gỡ máy khỏi mọi thư mục. Không xoá tệp nào.'})
+        elif tt == 'khoa' and r.get('go'):
+            ra.append({'muc': 'cao', 'ma': 'tdk-' + u, 'ai': '', 'do': {'do': 'tdk_khoa', 'ban': u}, 'nut': 'Thử gỡ lại',
+                       'text': 'Bàn tự đăng ký %s (Gmail %s) đã khoá nhưng Syncthing chưa gỡ được máy “%s”: máy đó còn nhận thư mục.' % (u, r.get('gmail', ''), may),
+                       'goi_y': 'Máy chủ tự thử gỡ lại mỗi lượt. Kiểm tra Syncthing trên máy chủ đang chạy.'})
+        elif tt == 'khoa':
+            ra.append({'muc': 'vua', 'ma': 'tdk-' + u, 'ai': '', 'do': {'do': 'tdk_mo', 'ban': u}, 'nut': 'Mở khoá',
+                       'text': 'Bàn tự đăng ký %s (Gmail %s, máy “%s”) đang bị khoá.' % (u, r.get('gmail', ''), may),
+                       'goi_y': 'Mở khoá: bàn đã xác minh thì nối lại đúng máy cũ; bàn chưa xác minh thì chờ máy báo lại rồi xác minh lại.'})
+    return ra + list(TDK['bao'].values())[:10]
+
+
+def tdk_act(do, b):
+    """Lenh tdk_khoa / tdk_mo tren trang: chi nhan ten mot ban da co trong so tu dang ky."""
+    ban = b.get('ban')
+    with TDK_KHOA:
+        so = json.loads(json.dumps(tdk_so()))
+        r = so['ban'].get(ban) if isinstance(ban, str) else None
+        if not r:
+            return {'error': 'Không có bàn tự đăng ký đó.'}
+        now = time.time()
+        try:
+            if do == 'tdk_khoa':
+                if r['tt'] == 'khoa' and not r.get('go'):
+                    return {'error': 'Bàn %s đang khoá rồi.' % ban}
+                if r['tt'] == 'khoa':
+                    _tdk_go_may(r)                   # lần gỡ trước chưa xong: thử lại ngay
+                else:
+                    _tdk_go(ban, r, 'nguoi', now)
+                if r.get('go'):
+                    return {'error': 'Đã khoá bàn %s trong sổ nhưng Syncthing trên máy chủ chưa gỡ được máy: máy đó còn nhận thư mục. '
+                                     'Máy chủ tự thử gỡ lại mỗi lượt; kiểm tra Syncthing đang chạy.' % ban}
+                msg = 'Đã gỡ máy khỏi bàn %s và khoá bàn này. Máy đó không tự đăng ký lại được tới khi mở khoá.' % ban
+            else:
+                if r['tt'] != 'khoa':
+                    return {'error': 'Bàn %s không bị khoá.' % ban}
+                if r.get('go'):
+                    return {'error': 'Bàn %s chưa gỡ xong máy khỏi Syncthing; bấm Thử gỡ lại cho xong rồi mới mở khoá.' % ban}
+                if r.get('truoc') == 'xong':
+                    r['go'] = True                   # nối lại hỏng giữa chừng: sổ vẫn khoá, lượt sau gỡ phần đã thêm lại
+                    _tdk_them_may(r['may'], '%s (%s)' % (ban, r['gmail']), {'nv-' + ban} | set(_tdk_chung()))
+                    r['tt'] = 'xong'                 # chỉ ghi xong khi đã nối lại được
+                    msg = 'Đã mở khoá bàn %s: nối lại đúng máy cũ.' % ban
+                else:
+                    r.update(tt='lai', sai=0)
+                    msg = 'Đã mở khoá bàn %s. Khi máy báo lại cùng Gmail, máy chủ nối lại và mở trang ghi.' % ban
+                r.pop('go', None)
+                emit('device', 'Người điều hành mở khoá bàn tự đăng ký %s (Gmail %s)' % (ban, r['gmail']), owner=ban)
+        except Exception:
+            logerr()
+            return {'error': 'Syncthing trên máy chủ không làm được việc này. Kiểm tra Syncthing đang chạy.'}
+        finally:
+            if so != TDK['so']:
+                _tdk_luu(so)
+    return {'msg': msg}
+
+
+def tdk_dat_quyen(ten, quyen):
+    """Nguoi dieu hanh cap hay doi quyen tren trang (tk_cap, tk_quyen): ban tu dang ky giu quyen nay trong so cua may chu (tk_xem doc o day)."""
+    with TDK_KHOA:
+        so = json.loads(json.dumps(tdk_so()))
+        if ten in so['ban'] and so['ban'][ten].get('quyen', []) != list(quyen):
+            so['ban'][ten]['quyen'] = list(quyen)
+            _tdk_luu(so)
 
 
 def giao_dien_moi():
@@ -379,6 +796,13 @@ def tt_ghi():
     except Exception:
         logerr()
         tmd = {}
+    try:                                       # B36: ban tu dang ky dang cho xac minh: thu muc tu bang nhan su, giao dien moi; khong ke da duyet
+        chan = tdk_chan()
+        gd = gd | tdk_giao_dien()
+        tmd = dict(tmd, **tdk_thu_muc())
+    except Exception:
+        logerr()
+        chan = None
     TMD['ban'] = tmd
     try:
         so_pb = mc.duyet.phien_ban.doc(KHO)        # B35: kết quả duyệt của từng tệp và danh sách chờ duyệt đọc từ sổ phiên bản
@@ -390,10 +814,11 @@ def tt_ghi():
         if not u.get('name') or not os.path.isdir(hop):
             continue
         r = tt_rieng(u, now)
-        r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
+        r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=[] if chan is None or u['name'] in chan else ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
         try:
             r['drive'] = mc.duyet.dv_kq(r['drive'], so_pb)            # B35: kq = quyết định cuối của bản mới nhất (đã duyệt / trả lại + lý do)
-            mc.duyet.dv_ghi_rieng(u['name'], now, ngan, so_pb)        # B35: duyet.json chỉ cho bàn có quyền
+            if chan is not None and u['name'] not in chan:            # B36: bàn chưa xác minh không bao giờ nhận danh sách chờ duyệt
+                mc.duyet.dv_ghi_rieng(u['name'], now, ngan, so_pb)    # B35: duyet.json chỉ cho bàn có quyền
         except Exception:
             logerr()
         if unicodedata.normalize('NFC', u['name']) in gd:
