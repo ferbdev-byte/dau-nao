@@ -222,6 +222,8 @@ class TaiLieuDrive(Phong):
         # spec 019 M1: nhãn ('ban', tên) hay ('dong', N) có họ tên ra cùng Gmail chuẩn với nhãn khác, như hai thuộc tính trên; None: chặn hết (lỗi khi tính)
         self._bang_trung, self._doc_trung = set(), set()
         self._cap_khoa = threading.Lock()                   # giữ cặp (_bang_ho_ten, _bang_trung) của cùng một lần đọc bảng, cả lúc gán lẫn lúc đọc
+        # B36: {'ban': tên gọn, 'gmail': Gmail rút gọn} của mọi dòng bảng (mọi trạng thái), như hai thuộc tính trên; None: chưa đọc được lần nào
+        self._bang_dong, self._doc_dong = None, None
         self._som = None                                    # luồng đọc bảng sớm sau khởi động (chỉ đọc bảng, không kéo tệp), xem kiem
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
@@ -496,7 +498,8 @@ class TaiLieuDrive(Phong):
         b, t, m = str(v.get('bang') or ''), unicodedata.normalize('NFC', str(v.get('ten') or '')), str(v.get('thu_muc') or '')
         if not (_MA_DRIVE.match(b) and _MA_DRIVE.match(m) and _TEN_BAN.fullmatch(t) and t.strip(' .') == t):
             return False
-        return {'bang': b, 'ten': t, 'thu_muc': m}
+        # B36: trang_ghi (tuỳ chọn) là địa chỉ trang xác nhận của tài khoản mẹ; sai mẫu thì '' (chỉ mất nút, không hỏng phần kéo)
+        return {'bang': b, 'ten': t, 'thu_muc': m, 'trang_ghi': drive_nhac.trang_ghi_hop_le(v.get('trang_ghi'))}
 
     def lenh_bang(self, rc, cf):
         """Ba lệnh chỉ đọc cho bảng điều khiển nhân sự: tìm Sheet ở gốc Drive của tôi (đúng tên, để so mã), đọc trang đầu thành CSV,
@@ -536,6 +539,7 @@ class TaiLieuDrive(Phong):
             if isinstance(x, dict) and x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or '')):
                 theo_ten.setdefault(unicodedata.normalize('NFC', str(x.get('Name') or '')), []).append(x['ID'])
         chon, ho_ten, so_trung = {}, {}, []
+        co_ban, co_gmail = set(), set()                                      # B36: mọi dòng, mọi trạng thái (data-model mục 4)
         for n, r in enumerate(dong[1:], 2):                                 # n: số dòng trên trang tính (tiêu đề là dòng 1)
             ht = drive_nhac.ho_ten_hop_le(r[cot_ht]) if cot_ht is not None and cot_ht < len(r) else None
             o = unicodedata.normalize('NFC', r[cot_ht]).strip() if cot_ht is not None and cot_ht < len(r) else ''   # ô thô để so trùng, như Apps Script
@@ -544,6 +548,9 @@ class TaiLieuDrive(Phong):
             ten_dung = bool(_TEN_BAN.fullmatch(ban)) and ban.strip(' .') == ban and not ban.startswith(('_', '.'))
             if o:                                                            # mọi dòng có họ tên, mọi trạng thái, kể cả ô Bàn trống hay sai luật
                 so_trung.append((('ban', ban) if ten_dung else ('dong', n), o))
+            if _gon_ten(ban):
+                co_ban.add(_gon_ten(ban))
+            co_gmail.update(g for g in (drive_nhac.gmail_rut_gon(r[1]), drive_nhac.gmail_rut_gon(drive_nhac.gmail_chuan(o))) if '@' in g)
             if not ban and not fid:
                 continue
             if not tt.startswith(BANG_XONG) or not ten_dung or not _MA_DRIVE.match(fid):
@@ -555,6 +562,7 @@ class TaiLieuDrive(Phong):
                 ho_ten.setdefault(ban, ht)
         ds = sorted((b, m) for b, m in chon.items() if m)
         self._doc_ho_ten = {b: ho_ten[b] for b, _m in ds if b in ho_ten}     # trả kèm ngoài chữ ký cũ; _dong_bo_bang giữ lại khi đọc thành công
+        self._doc_dong = {'ban': co_ban, 'gmail': co_gmail}
         try:
             self._doc_trung = drive_nhac.ban_trung_gmail(so_trung)
         except Exception:
@@ -572,6 +580,12 @@ class TaiLieuDrive(Phong):
         with self._cap_khoa:
             bang, t = dict(self._bang_ho_ten), self._bang_trung
         return bang, None if t is None else set(t)
+
+    def bang_dong(self):
+        """B36: {'ban': set tên bàn gọn, 'gmail': set Gmail rút gọn (ô Gmail và Gmail chuẩn từ ô Họ và tên)} của mọi dòng bảng, mọi trạng thái,
+        ở lần đọc bảng thành công gần nhất, bản chép; None khi chưa đọc được lần nào. Chỉ để máy chủ biết bàn nào bảng chưa có dòng."""
+        d = self._bang_dong
+        return None if d is None else {'ban': set(d['ban']), 'gmail': set(d['gmail'])}
 
     def ban_trung_gmail(self):
         """Spec 019: set nhãn ('ban', tên) hay ('dong', N) trùng Gmail chuẩn của lần đọc bảng thành công gần nhất, bản chép; None: chặn hết."""
@@ -608,6 +622,7 @@ class TaiLieuDrive(Phong):
                 except OSError:
                     self.bao_loi()
         self._bang_ds = [b for b, _ in ds]
+        self._bang_dong = self._doc_dong
         with self._cap_khoa:                    # cặp họ tên, tập trùng đổi cùng lúc (xem ho_ten_va_trung)
             self._bang_trung = None if self._doc_trung is None else set(self._doc_trung)
             self._bang_ho_ten = dict(self._doc_ho_ten)

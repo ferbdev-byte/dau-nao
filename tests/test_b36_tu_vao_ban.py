@@ -142,7 +142,7 @@ class BangDong(unittest.TestCase):
         ph._dong_bo_bang('rclone', cf, 1000)
         d = ph.bang_dong()
         self.assertEqual(d['ban'], {'cuong', 'lan', 'hoa'})
-        self.assertEqual(d['gmail'], {'vongoccuong@gmail.com', 'bls.vongoccuong@gmail.com', 'bls.tranvanbinh@gmail.com', 'hoale@gmail.com'})
+        self.assertEqual(d['gmail'], {'vongoccuong@gmail.com', 'blsvongoccuong@gmail.com', 'blstranvanbinh@gmail.com', 'hoale@gmail.com'})   # dạng rút gọn
         bang[0] = None                                          # lần đọc hỏng: giữ lần đọc được gần nhất
         ph._dong_bo_bang('rclone', cf, 2000)
         self.assertEqual(ph.bang_dong(), d)
@@ -177,7 +177,7 @@ class CanDeYDriveDk(unittest.TestCase):
         from unittest import mock
         self.kho = tempfile.mkdtemp(dir=TMP)
         self.duyet = ['NhanvienD', 'Hoa']
-        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'bls.vongoccuong@gmail.com'}})
+        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}})    # Gmail rút gọn, như bang_dong()
         self.mo = []
         for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'ban_da_duyet', lambda: list(self.duyet), create=True),
                   mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive, create=True),
