@@ -1334,7 +1334,7 @@ class SoMucLucNhieuTep(unittest.TestCase):
         self.addCleanup(lambda: (tl.TL.clear(), tl.TL.update(cu), tl.TL_VONG.update(vong)))
         tra, luot, cm = [5, 0, 0], [], []
 
-        def quet(kho, db, han=None):
+        def quet(kho, db, han=None, bo=()):
             luot.append(han)
             return 1, 0, 9, tra.pop(0)
         with mock.patch.object(tai_lieu, 'quet', quet), mock.patch.object(tai_lieu, 'thong_ke', lambda db: {}), \
