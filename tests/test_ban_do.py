@@ -76,6 +76,18 @@ class BanDoCongTy(unittest.TestCase):
 class BanDoMa(unittest.TestCase):
     """Không cần trình duyệt: bản đồ có trong trang dựng sẵn, chỉ đọc /api/state, không gửi lệnh nào lên máy chủ."""
 
+    def test_ten_vai_co_dau(self):
+        """Vai mang tên tiếng Việt có dấu cho trang: "ten:" trong VAI.md trước, không có thì bảng TEN_VAI, không có nữa thì để trống (trang tự viết lại mã)."""
+        from thienkhu import ky_nang
+        NL = chr(10)
+        goc = tempfile.mkdtemp(dir=TMP)
+        for ma, dau in (('bao-gia', 'mo-ta: Soạn báo giá'), ('kiem-kho', 'mo-ta: Đếm kho' + NL + 'ten: Kiểm kho'), ('lam-la', 'mo-ta: Việc lạ')):
+            os.makedirs(os.path.join(goc, ma))
+            with open(os.path.join(goc, ma, 'VAI.md'), 'w', encoding='utf-8') as f:
+                f.write(NL.join(['---', dau, '---', '']))
+        ten = {v['name']: v['ten'] for v in ky_nang.doc_vai(goc)}
+        self.assertEqual(ten, {'bao-gia': 'Báo giá', 'kiem-kho': 'Kiểm kho', 'lam-la': ''})
+
     def test_trong_trang_va_chi_doc(self):
         with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
             trang = f.read()

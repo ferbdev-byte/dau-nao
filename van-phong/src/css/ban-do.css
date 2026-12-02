@@ -36,14 +36,15 @@
 #bd-sao .bd-vong{fill:var(--dna-nen);stroke:var(--mau);stroke-width:1.6}
 #bd-sao .bd-so-nut{fill:var(--dna-chu);font:600 10.5px var(--dna-mono);text-anchor:middle}
 #bd-sao .bd-ten-nut{fill:var(--dna-chu);font:600 11px var(--dna-font);letter-spacing:.18em;paint-order:stroke;stroke:var(--dna-nen);stroke-width:4px}
-#bd-sao .bd-tam-chu{fill:var(--dna-nen);font:700 10px var(--dna-font);letter-spacing:.14em;text-anchor:middle}
+#bd-sao .bd-ky{fill:var(--mau);opacity:.45}
+#bd-sao .bd-tam-chu{fill:var(--dna-chu);paint-order:stroke;stroke:var(--dna-nen);stroke-width:4px;font:700 10px var(--dna-font);letter-spacing:.14em;text-anchor:middle}
 #bd-sao .bd-diem{fill:var(--dna-chu);opacity:.28}
 #bd-sao .bd-diem.ok{opacity:1}
 #bd-sao .bd-diem.cho{fill:var(--dna-cho);opacity:.9}
 #bd-sao .bd-diem.loi{fill:var(--dna-loi);opacity:1}
 #bd-sao .bd-diem.kb{opacity:.55}
-#bd-sao .bd-nut.chay .bd-vong{animation:dna-chop var(--dna-cham) ease-in-out infinite}
-#bd-sao .bd-nut.chay .bd-tia{stroke-opacity:.6;stroke-dasharray:4 5;animation:dna-day 1.2s linear infinite}
+#bd-sao .bd-nut.dong .bd-vong{animation:dna-chop var(--dna-cham) ease-in-out infinite}
+#bd-sao .bd-nut.dong .bd-tia{stroke-opacity:.6;stroke-dasharray:4 5;animation:dna-day 1.2s linear infinite}
 /* bốn khối dưới */
 .bd2-duoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dna-k3);margin-top:var(--dna-k3)}
 .bd2-so{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--dna-k3) var(--dna-k2)}
@@ -62,7 +63,8 @@
 .bd2-cay em{font:12px var(--dna-font);color:var(--dna-mo);margin-left:8px;font-style:normal}
 .bd-thu-muc{color:var(--dna-p2)}
 /* máy yếu: không chùm điểm, không chuyển động */
-#bd.nhe .chay,#bd.nhe .chay *{animation:none!important}
+#bd.nhe .chay,#bd.nhe .dong,#bd.nhe .dong *{animation:none!important}
+.bd2-loi{margin:0;padding:10px 14px;border:1px solid var(--dna-loi);border-radius:var(--dna-r2);color:var(--dna-chu);font-size:13px}
 /* bản tin sáng: /#ban-tin chỉ còn bản tin, một cột giữa trang, in được */
 .bd2-tin header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .bd2-tin header .dna-nhan{margin:0 auto 0 0;font-size:13px}
