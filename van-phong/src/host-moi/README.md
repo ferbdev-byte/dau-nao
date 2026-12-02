@@ -42,6 +42,7 @@ HM.dangKy({
   - `api.nghe(f)`: đăng ký hàm vẽ lại, trả về hàm bỏ nghe.
   - `api.lam({do: ...})`: gửi lệnh tới `/api/act`, trả `{msg}` hay `{error}` và không ném lỗi.
   - `api.mat()`: cho biết đang mất kết nối hay không.
+  - `api.taiKyNang({ten, files})`: tải kỹ năng chung lên `/api/skill` (chỉ file chữ), trả `{msg}` hay `{error}` như `lam`.
 - **`dh`:**
   - `dh.mo(ten, tham)`: mở một màn khác.
   - `dh.ve()`: về bản đồ.
