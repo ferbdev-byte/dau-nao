@@ -1,0 +1,172 @@
+# -*- coding: utf-8 -*-
+"""B24-DNA (T202): DNA chung và bản đồ của một bàn ở màn Hôm nay (plan.md mục "B24-DNA"; lệnh anh Cường 03/12/2026 04:46, 05:03).
+
+- Trang dựng ghép dna.css (B38) trước kieu.css, rồi kiểu của từng màn (man/*.css).
+- Bản đồ: tâm là trợ lý của bàn, mỗi nút một nhóm việc, mỗi tia một việc hay tệp THẬT của nhóm (trần 14 tia), thẻ nhóm mang tên việc thật,
+  Nhật ký việc mới nhất ở trên. Rê chuột vào nút thì nhóm đó sáng, thẻ khác mờ; bấm nút thì phóng to, Esc lùi ra.
+- Một vòng requestAnimationFrame; dừng khi tab ẩn; đồng hồ giả bước lớn (không phụ thuộc tốc độ máy): dưới 30 khung/giây trong 2 giây thì tự hạ
+  và dừng vòng; giảm chuyển động thì không chạy vòng (chỉ vẽ một khung khi dữ liệu đổi). Canvas 2D nên không WebGL vẫn vẽ.
+- Chụp khung hình nhiều thời điểm vào C:\\Orca\\_tam\\gui\\b24-anim-*.png và màn M02, M06 vào b24-dna-*.png khi có thư mục đó (máy host).
+
+Hợp đồng trang: [data-o="ban-do"] là khối bản đồ; BV.banDo.tt() trả {nhom: [{ma, ten, so, tia, x, y}], chay, ha, giam, xin, khung, focus, zoom,
+loi}; x, y là toạ độ khung nhìn của nút; xin là số lần vòng xin khung; BV.banDo.dung(), BV.banDo.chay() dừng, chạy lại vòng;
+BV.banDo.veKhung(t) vẽ một khung lúc t (mili giây). Thẻ nhóm: [data-bd-nhom="<ma>"], lớp sang (đang chọn) hay mo (mờ).
+"""
+import base64
+
+from khung import *  # noqa: F401,F403
+import khung as K
+from test_b24_man_khung import kiem, cho, CHO
+from test_b24_man_hang_ngay import dat
+
+GUI = r'C:\Orca\_tam\gui'
+# HO, HG của MAU (test_b24_man_hang_ngay) cộng gui, nhan, viec dưới đây. Số việc thật của từng nhóm:
+# ho: 2 hồ sơ; drive: 5 tệp khác mã (f1 f2 f3 trong HS-0001, f9 f8 rời); gui: 2 tệp đã gửi + 2 tệp chờ gửi; nhan: 1; viec: 1 việc chờ;
+# duyet: 1 bản trên kệ + 1 bản duyệt trong hồ sơ.
+SUA = ("t.ho_so=HO;t.hop_gui=HG;t.gui=[{ten:'PhieuCan_PC0456.pdf',kb:20,luc:N-900},{ten:'HoaDon_0457.pdf',kb:30,luc:N-1200}];t.so_gui=2;"
+       "t.nhan=[{ten:'HopDong_Mau.docx',kb:40,luc:N-120}];t.so_nhan=1;"
+       "t.viec={cho:{so:1,ds:[{ten:'Soạn báo giá khách D',luc:N-300}]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}}")
+SO = {'ho': 2, 'drive': 5, 'gui': 4, 'nhan': 1, 'viec': 1, 'duyet': 2}
+
+
+def setUpModule():
+    getattr(K, 'bat_dau_b24', lambda: None)()
+
+
+def tt(t):
+    return t.tinh("BV.banDo.tt()")
+
+
+def toi_ban_do(t):
+    t.tinh("document.querySelector('[data-o=\"ban-do\"]').scrollIntoView({block:'start'})")
+    cho(t, 200)
+
+
+def chup(t, ten):
+    """Ảnh khung nhìn vào C:\\Orca\\_tam\\gui (chỉ máy host có thư mục này; CI bỏ qua)."""
+    if not os.path.isdir(GUI):
+        return
+    d = t.gui('Page.captureScreenshot', format='png')['data']
+    with open(os.path.join(GUI, ten), 'wb') as f:
+        f.write(base64.b64decode(d))
+
+
+class B24BanDoTinh(unittest.TestCase):
+
+    def test_dna_ghep_truoc_kieu_ban_viec(self):
+        with open(os.path.join(HERE, 'ban-viec-b24.html'), encoding='utf-8') as f:
+            html = f.read()
+        i, j = html.find('--dna-nen:'), html.find('.khung{')
+        self.assertTrue(i > 0 and j > i, 'ban-viec-b24.html phải có dna.css trước kieu.css')
+        k = html.find('[data-o="ban-do"]', html.find('<style>'))
+        self.assertTrue(j < k < html.find('</style>'), 'kiểu của màn (man/ban-do.css) ghép sau kieu.css')
+        self.assertIn('data-o="ban-do"', html)
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+class B24BanDo(unittest.TestCase):
+
+    def mo(self, che_do, dang_nhap=True):
+        self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
+        K.bat_co(self)
+        url = K.ban_viec_thu(self, bo='du-man', dang_nhap=dang_nhap)
+        td = K.TrinhDuyet(che_do, '1366x768')
+        self.addCleanup(td.dong)
+        if che_do == 'thuong':          # Windows tắt hiệu ứng (hay vào qua Remote Desktop) thì trình duyệt báo giảm chuyển động: ghim theo chế độ của ca
+            td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
+        td.den(url + '#man=hom-nay')
+        td.tinh(CHO % 200)
+        return td
+
+    def test_ban_do_viec_that_chuyen_dong_tu_ha(self):
+        t = self.mo('thuong')
+        chup(t, 'b24-dna-m06-hom-nay.png')
+        dat(t, SUA)
+        toi_ban_do(t)
+        r = tt(t)
+        kiem(r['loi'] == '', 'bản đồ báo lỗi: %r' % r['loi'])
+        so = {g['ma']: g['so'] for g in r['nhom']}
+        kiem(so == SO, 'số việc thật của từng nhóm: %r, cần %r' % (so, SO))
+        kiem(all(g['tia'] == min(g['so'], 14) for g in r['nhom']), 'mỗi tia một việc thật (trần 14): %r' % r['nhom'])
+        kiem(r['chay'] and not r['giam'] and not r['ha'], 'đang thấy bản đồ mà vòng vẽ không chạy: %r' % r)
+        the = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-bd-nhom]'),function(e){o[e.dataset.bdNhom]=e.innerText});return o})()")
+        kiem('Hợp đồng khách A' in the.get('ho', '') and 'Soạn báo giá khách D' in the.get('viec', ''), 'thẻ nhóm phải mang tên việc thật: %r' % the)
+        nk = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"bd-nk\"] tr'),function(e){return e.innerText.replace(/\\s+/g,' ')})")
+        kiem(len(nk) >= 4 and 'HopDong_Mau.docx' in nk[0] and any('BaoCao_Tuan47.xlsx' in x for x in nk), 'Nhật ký việc: mới nhất ở trên: %r' % nk)
+        chup(t, 'b24-dna-m06-ban-do.png')
+        chup(t, 'b24-anim-01-dau.png')
+        for i, s in ((2, 1.0), (3, 1.0), (4, 3.4)):         # trôi chậm và tự lần lượt nhóm khi không ai chạm (5 giây một nhóm)
+            time.sleep(s)
+            chup(t, 'b24-anim-%02d-%s.png' % (i, 'troi' if i < 4 else 'tu-lan-luot'))
+        f = tt(t)['focus']
+        kiem(f >= 0, 'không ai chạm mà không tự chọn nhóm: %r' % f)
+        # rê chuột vào nút thứ ba: nút đó được chọn, thẻ của nó sáng, thẻ khác mờ
+        g = tt(t)['nhom'][2]
+        t.gui('Input.dispatchMouseEvent', type='mouseMoved', x=g['x'], y=g['y'])
+        cho(t, 150)
+        r = tt(t)
+        lop = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-bd-nhom]'),function(e){o[e.dataset.bdNhom]=e.className});return o})()")
+        kiem(r['focus'] == 2 and 'sang' in lop[g['ma']] and all('mo' in v.split() for k, v in lop.items() if k != g['ma']),
+             'rê chuột: nhóm sáng, nhóm khác mờ: %r %r' % (r['focus'], lop))
+        time.sleep(0.6)
+        chup(t, 'b24-anim-05-ro-chuot.png')
+        t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
+        t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
+        time.sleep(0.85)
+        kiem(tt(t)['zoom'] > 0.95, 'bấm nút mà không phóng tới nhóm: %r' % tt(t)['zoom'])
+        chup(t, 'b24-anim-06-phong-to.png')
+        t.phim('Escape')
+        time.sleep(0.85)
+        kiem(tt(t)['zoom'] < 0.05, 'Esc mà không lùi ra toàn cảnh: %r' % tt(t)['zoom'])
+        # thời gian vẽ một khung (in ra để so máy; trần rộng vì CI vẽ bằng phần mềm)
+        ms = t.tinh("(function(){var a=performance.now();for(var i=0;i<60;i++)BV.banDo.veKhung(20000+i*16);return (performance.now()-a)/60})()")
+        print('\nBản đồ bàn: %.2f ms một khung' % ms, file=sys.stderr)
+        kiem(ms < 25, 'một khung vẽ quá lâu: %.1f ms' % ms)
+        # tab ẩn: vòng thôi xin khung; hiện lại thì chạy tiếp
+        t.tinh("Object.defineProperty(document,'hidden',{configurable:true,get:function(){return true}});document.dispatchEvent(new Event('visibilitychange'))")
+        x0 = tt(t)['xin']
+        time.sleep(0.4)
+        r = tt(t)
+        kiem(not r['chay'] and r['xin'] <= x0 + 1, 'tab ẩn mà vòng vẫn xin khung: %r' % r)
+        t.tinh("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
+        cho(t, 100)
+        kiem(tt(t)['chay'], 'tab hiện lại mà vòng không chạy')
+        # đồng hồ giả, bước lớn: 60 khung/giây không hạ; 20 khung/giây quá 2 giây thì tự hạ và dừng vòng
+        GIA = """(function(buoc,n){var q=null,tt=1e6,now=performance.now,raf=window.requestAnimationFrame;BV.banDo.dung();
+          window.requestAnimationFrame=function(f){q=f;return 1};performance.now=function(){return tt};
+          try{BV.banDo.chay();for(var i=0;q&&i<n;i++){var f=q;q=null;tt+=buoc;f(tt)}}finally{window.requestAnimationFrame=raf;performance.now=now}
+          var r=BV.banDo.tt();r.con=!!q;return r})(%d,%d)"""
+        r = t.tinh(GIA % (16, 400))
+        kiem(not r['ha'] and r['con'], '60 khung/giây mà bản đồ tự hạ: %r' % r)
+        r = t.tinh(GIA % (50, 400))
+        kiem(r['ha'] and not r['con'] and not r['chay'], '20 khung/giây quá 2 giây mà bản đồ không tự hạ, không dừng vòng: %r' % r)
+        chup(t, 'b24-anim-07-may-yeu.png')
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_giam_chuyen_dong_khong_chay_vong(self):
+        t = self.mo('giam')
+        dat(t, SUA)
+        toi_ban_do(t)
+        time.sleep(0.5)
+        r = tt(t)
+        kiem(r['giam'] and not r['chay'] and r['xin'] == 0 and r['khung'] >= 1, 'giảm chuyển động: vẽ một khung, không vòng vẽ: %r' % r)
+        g = r['nhom'][1]
+        t.gui('Input.dispatchMouseEvent', type='mouseMoved', x=g['x'], y=g['y'])
+        cho(t, 100)
+        r2 = tt(t)
+        kiem(r2['focus'] == 1 and r2['xin'] == 0 and r2['khung'] > r['khung'], 'giảm chuyển động: rê chuột vẽ lại một khung, không vòng: %r' % r2)
+        chup(t, 'b24-anim-08-giam-chuyen-dong.png')
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_khong_webgl_ban_do_van_ve_va_man_khoa(self):
+        t = self.mo('khong-webgl')
+        dat(t, SUA)
+        toi_ban_do(t)
+        r = tt(t)
+        kiem(r['khung'] >= 1 and r['loi'] == '' and len(r['nhom']) == 6, 'không WebGL mà bản đồ không vẽ: %r' % r)
+        self.assertEqual([x for x in t.loi if 'WebGL' not in x], [], 'lỗi JavaScript')
+        if not os.path.isdir(GUI):     # màn khoá M02 chỉ để chụp ảnh trên máy host; CI không mở thêm trình duyệt
+            return
+        k = self.mo('thuong', dang_nhap=False)
+        kiem(k.tinh("!!document.querySelector('[data-man=\"khoa\"]:not([hidden])')"), 'chưa đăng nhập phải ở màn khoá')
+        chup(k, 'b24-dna-m02-khoa.png')

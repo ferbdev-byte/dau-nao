@@ -84,9 +84,9 @@
             <section class="tk-g" data-o="tk-g" aria-labelledby="bv-tk-ten" hidden></section>
             <div class="o3d o3d-cb" data-o3d="chuan-bi">
               <svg class="du-phong" viewBox="0 0 280 132" aria-hidden="true">
-                <ellipse cx="140" cy="118" rx="96" ry="10" style="fill:var(--chu);opacity:.07"/>
-                <g style="stroke:var(--vien-o);stroke-width:1.5;fill:var(--mat-3)"><path d="M70 92 L140 112 L210 92 L210 104 L140 124 L70 104 Z"/><path d="M70 58 L140 78 L210 58 L210 70 L140 90 L70 70 Z"/><path d="M70 24 L140 44 L210 24 L210 36 L140 56 L70 36 Z"/></g>
-                <path d="M140 124 L210 104 L210 98 L140 118 Z" style="fill:var(--xong)"/><path d="M140 90 L210 70 L210 64 L140 84 Z" style="fill:var(--canh-dau)"/><path d="M140 56 L210 36 L210 30 L140 50 Z" style="fill:var(--chinh)"/>
+                <ellipse cx="140" cy="118" rx="96" ry="10" style="fill:var(--dna-chu);opacity:.07"/>
+                <g style="stroke:var(--dna-mo);stroke-width:1.5;fill:var(--dna-the2)"><path d="M70 92 L140 112 L210 92 L210 104 L140 124 L70 104 Z"/><path d="M70 58 L140 78 L210 58 L210 70 L140 90 L70 70 Z"/><path d="M70 24 L140 44 L210 24 L210 36 L140 56 L70 36 Z"/></g>
+                <path d="M140 124 L210 104 L210 98 L140 118 Z" style="fill:var(--dna-p4)"/><path d="M140 90 L210 70 L210 64 L140 84 Z" style="fill:var(--dna-cho)"/><path d="M140 56 L210 36 L210 30 L140 50 Z" style="fill:var(--dna-p6)"/>
               </svg>
             </div>
           </div>
@@ -102,16 +102,16 @@
           <p class="bang-bao" data-o="drive-bao" role="status" hidden></p>
           <div class="o3d" data-o3d="tu">
             <svg class="du-phong" viewBox="0 0 400 300" aria-hidden="true">
-              <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--chu);opacity:.07"/>
-              <g style="stroke:var(--vien-o);stroke-width:2;fill:var(--mat-3)">
+              <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--dna-chu);opacity:.07"/>
+              <g style="stroke:var(--dna-mo);stroke-width:2;fill:var(--dna-the2)">
                 <path d="M80 190 L200 230 L320 190 L320 214 L200 254 L80 214 Z"/>
                 <path d="M80 120 L200 160 L320 120 L320 144 L200 184 L80 144 Z"/>
                 <path d="M80 50 L200 90 L320 50 L320 74 L200 114 L80 74 Z"/>
               </g>
-              <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--xong)"/>
-              <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--canh-dau)"/>
-              <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--chinh)"/>
-              <g style="fill:var(--mat);stroke:var(--vien-2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
+              <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--dna-p4)"/>
+              <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--dna-cho)"/>
+              <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--dna-p6)"/>
+              <g style="fill:var(--dna-the);stroke:var(--dna-vien2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
             </svg>
           </div>
           <ul class="ngan-ds" aria-label="Bấm một ngăn để chỉ xem file trong ngăn đó">
@@ -132,12 +132,26 @@
           <div data-o="cho-gui-ds"></div>
         </section>
       </div>
-      <div class="hai-cot">
-        <section class="the" data-o="ba-so" aria-labelledby="bv-t-so">
-          <h2 id="bv-t-so">Bàn của bạn</h2>
-          <p class="phu" data-o="gioi-thieu"></p>
-          <dl class="ba-so" data-o="so"></dl>
-        </section>
+      <section class="the bd" data-o="ban-do" aria-labelledby="bv-t-bd">
+        <div class="the-dau"><h2 id="bv-t-bd">Bản đồ của bàn</h2><span class="phu nho">Mỗi tia là một việc hay một file thật</span></div>
+        <p class="bd-loi" data-o="bd-loi" role="alert" hidden></p>
+        <div class="bd-san" data-o="bd-san">
+          <canvas aria-hidden="true"></canvas>
+          <ul class="bd-cot" data-o="bd-trai" aria-label="Nhóm việc"></ul>
+          <ul class="bd-cot bd-phai" data-o="bd-phai" aria-label="Nhóm việc"></ul>
+        </div>
+        <div class="bd-duoi">
+          <section class="bd-o" data-o="ba-so" aria-labelledby="bv-t-so">
+            <h2 id="bv-t-so">Bàn của bạn</h2>
+            <p class="phu" data-o="gioi-thieu"></p>
+            <dl class="ba-so" data-o="so"></dl>
+          </section>
+          <section class="bd-o" aria-labelledby="bv-t-nk">
+            <h2 id="bv-t-nk">Nhật ký việc</h2>
+            <table class="dna-bang bd-nk"><tbody data-o="bd-nk"></tbody></table>
+          </section>
+        </div>
+      </section>
         <section class="the" data-o="ba-viec" aria-labelledby="bv-t-ba" hidden>
           <h2 id="bv-t-ba">Bàn Việc làm giúp bạn ba việc</h2>
           <ul class="ba-viec">
@@ -147,7 +161,6 @@
           </ul>
           <button class="nut nho" type="button" data-lam="ba-viec-ro">Rõ rồi</button>
         </section>
-      </div>
     </section>
   </main>
   <aside class="tl" id="bv-tl-k" aria-label="Trợ lý theo ngữ cảnh">
@@ -179,16 +192,16 @@
   </div>
   <div class="o3d o3d-khoa" data-o3d="khoa">
     <svg class="du-phong" viewBox="0 0 400 300" aria-hidden="true">
-      <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--chu);opacity:.07"/>
-      <g style="stroke:var(--vien-o);stroke-width:2;fill:var(--mat-3)">
+      <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--dna-chu);opacity:.07"/>
+      <g style="stroke:var(--dna-mo);stroke-width:2;fill:var(--dna-the2)">
         <path d="M80 190 L200 230 L320 190 L320 214 L200 254 L80 214 Z"/>
         <path d="M80 120 L200 160 L320 120 L320 144 L200 184 L80 144 Z"/>
         <path d="M80 50 L200 90 L320 50 L320 74 L200 114 L80 74 Z"/>
       </g>
-      <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--xong)"/>
-      <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--canh-dau)"/>
-      <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--chinh)"/>
-      <g style="fill:var(--mat);stroke:var(--vien-2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
+      <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--dna-p4)"/>
+      <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--dna-cho)"/>
+      <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--dna-p6)"/>
+      <g style="fill:var(--dna-the);stroke:var(--dna-vien2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
     </svg>
   </div>
 </section>

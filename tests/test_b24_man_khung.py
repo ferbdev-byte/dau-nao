@@ -234,10 +234,11 @@ def test_W_044_W_046_W_184_W_185_lop_3d(t):
 
 
 def test_W_044_W_046_W_184_W_185_hinh_tinh(t):
-    """Không WebGL: không canvas nào, hình tĩnh SVG hiện có kích thước (W-184: không là khối trống), khung vẫn dùng được."""
+    """Không WebGL: không canvas cảnh 3D nào (canvas 2D của bản đồ bàn, B24-DNA, không cần WebGL nên không tính), hình tĩnh SVG hiện có
+    kích thước (W-184: không là khối trống), khung vẫn dùng được."""
     cho(t, 200)
     r = t.tinh("""(function(){var s=document.querySelector('[data-o3d="tu"] svg.du-phong');var b=s?s.getBoundingClientRect():{width:0,height:0};
-      return {c:document.querySelectorAll('canvas').length,k:document.documentElement.dataset.khong3d||'',w:b.width,h:b.height,
+      return {c:document.querySelectorAll('[data-o3d] canvas').length,k:document.documentElement.dataset.khong3d||'',w:b.width,h:b.height,
       d:s?getComputedStyle(s).display:'',n:s?s.querySelectorAll('path,use,rect,ellipse').length:0}})()""")
     kiem(r['c'] == 0, 'không WebGL mà còn canvas')
     kiem(r['k'], 'không WebGL mà trang không ghi lý do tắt 3D')
