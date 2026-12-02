@@ -244,7 +244,7 @@ def main():
     buoc('Drive mẫu không bị đổi (máy chủ chỉ đọc)', tri_thuc.doc_dong(dr(*p3)) == BAN_3 and tri_thuc.doc_dong(dr('02_BaoCao_DaDuyet', 'BaoGia', TEN)) == BAN_1
          and not os.path.exists(dr(*p1)) and not os.path.exists(dr(*p2)))
     db = os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db')
-    _them, _gach, tong = tai_lieu.quet(kho, db)
+    tong = tai_lieu.quet(kho, db)[2]
     buoc('Sổ mục lục lập chỉ mục tài liệu đang có (báo giá ở ngăn mới, bản đã duyệt, bảng lương)', tong == 3, '%d tài liệu' % tong)
 
     muc = tri_thuc.bang_chung(kho, db, CAU[0][1])
@@ -346,7 +346,7 @@ def main():
     CAU_RUT, CAU_HD = CAU_B[0][1], CAU_B[2][1]
     m_truoc = tri_thuc.bang_chung(kho, db, CAU_RUT)
     buoc('Trước khi sổ mục lục quét lại: bản đã duyệt bị rút hiện là "đã bị rút", không còn bản nào được tính là đã duyệt', rut_dung(m_truoc), tom(m_truoc))
-    _them, _gach, tong = tai_lieu.quet(kho, db)
+    tong = tai_lieu.quet(kho, db)[2]
     buoc('Sổ mục lục quét lại: bỏ bản đã rút, thêm hợp đồng mới và báo cáo mới', tong == 4, '%d tài liệu' % tong)
     m_sau = tri_thuc.bang_chung(kho, db, CAU_RUT)
     buoc('Sau khi quét lại: vẫn đúng như trên (lịch sử phiên bản không mất, không dùng bản cũ như bản đã duyệt)', rut_dung(m_sau), tom(m_sau))
