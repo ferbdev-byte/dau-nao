@@ -486,7 +486,7 @@ class KhoTaiLieuSach(unittest.TestCase):
         tai_lieu.quet(self.kho, self.db)
         j = post('/api/act', {'do': 'doc_tim', 'q': 'báo giá thép việt'})[1]
         self.assertEqual([(d['file'], d['o']) for d in j['ds']], [('Bao gia Thep Viet.txt', 'thư mục của An')])
-        self.assertEqual(len(post('/api/act', {'do': 'doc_tim', 'loai': 'chua'})[1]['ds']), 2)
+        self.assertEqual(len(post('/api/act', {'do': 'doc_tim', 'loai': 'chua'})[1]['ds']), 2)     # chữ quá ngắn (như bản scan): máy không tự đặt tên dù tên file rõ
         self.assertIn('error', post('/api/act', {'do': 'doc_tim', 'loai': 'Loại lạ'})[1])
         self.assertIn('error', post('/api/act', {'do': 'doc_mo', 'id': 99999})[1])
 
@@ -693,9 +693,11 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.cu = (srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_TRAN, srv.AI_FILE, dict(srv.AI), dict(srv.TL_CHOT), srv.TL_CHOT_FILE, srv.ca_chot, srv.TL_GAN)
         srv.TL_DB, srv.KHO, srv.CLAUDE, srv.TL_GAN = self.db, self.kho, sys.executable, True
         srv.AI_FILE, srv.TL_CHOT_FILE = os.path.join(self.kho, 'goi-ai.json'), os.path.join(self.kho, 'chot-ngay.json')
-        srv.AI.update(ngay='', so=0, ten=0, bao='')
+        srv.AI.update(ngay='', so=0, ten=0, ten_tok=0, bao='')
         srv.TL_CHOT.clear()
         srv.TL_HONG.clear()
+        cu_tok, cu_dot = srv.TL_TRAN_TOKEN, dict(srv.TL_DOT)
+        self.addCleanup(lambda: (setattr(srv, 'TL_TRAN_TOKEN', cu_tok), srv.TL_DOT.update(cu_dot), srv.TL_UU.clear()))
 
     def tearDown(self):
         srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_TRAN, srv.AI_FILE = self.cu[:6]
@@ -814,20 +816,26 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         goi = []
 
         def nghi(loi, quy='so', **_k):
-            if not srv.ai_xin(quy):
-                return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI.' % srv.TL_TRAN
+            if not srv.ai_xin(quy, len(loi)):
+                return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (khoảng %d token).' % srv.TL_TRAN_TOKEN
             goi.append((quy, loi.count('--- Tài liệu số')))
             return json.dumps([{'so': int(x), 'muc': 'Hợp đồng', 'ten': 'Hợp đồng số %s' % x, 'tu': ''} for x in re.findall(r'--- Tài liệu số (\d+)', loi)]), ''
-        srv.dau_nao_nghi, srv.TL_TRAN = nghi, 1
-        srv.ca_chot = lambda now=None: None                                             # ban ngày: mỗi lần 4 tài liệu
-        self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['so'], srv.ai_xem()['ten']), (4, [('ten', 4)], 0, 1))     # đặt tên không ăn vào quỹ của hỏi đáp và quản lý
-        self.assertEqual((srv.tl_gan(), tai_lieu.thong_ke(self.db)['cho_ten'], tai_lieu.theo_loai(self.db, 'chua', 40) != []), (0, 6, True))   # hết quỹ: file vẫn nằm chờ, không bị ghi là không đọc được
+        srv.dau_nao_nghi, srv.TL_TRAN, srv.TL_TRAN_TOKEN = nghi, 0, 500                 # quỹ đặt tên tính theo lượng chữ: một lô 10 tệp vượt 500 token
+        srv.ca_chot = lambda now=None: None
+        self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['ten'], tai_lieu.thong_ke(self.db)['cho_ten'], srv.TL_DOT['loi']), (0, [], 0, 10, 1))   # hết quỹ: không gọi, file vẫn nằm chờ, không bị ghi là không đọc được
+        cu_tl = dict(srv.TL)
+        self.addCleanup(lambda: (srv.TL.clear(), srv.TL.update(cu_tl)))
+        srv.TL.update(tai_lieu.thong_ke(self.db))
+        self.assertEqual(srv.tl_tien_do(), {'xong': 0, 'tong': 10, 'con_phut': None, 'nghi': 'tran'})     # trang nói rõ hết quỹ, không bịa số phút
         self.assertIsNone(srv.tl_chot())                                                # chưa tới giờ chốt
         hom = datetime.date.today() if datetime.date.today().weekday() != 6 else datetime.date.today() - datetime.timedelta(days=1)
         srv.ca_chot = lambda now=None: hom
-        srv.TL_TRAN = 0                                                                 # ca đêm, quỹ còn: mỗi lần 8 tài liệu, làm tới hết
+        srv.TL_TRAN_TOKEN = 100000                                                      # quỹ còn: một lô tới 20 tệp, làm tới hết
+        srv.TL_DOT.update(loi=0, hong='')                                               # nâng trần trong cau-hinh.json thì máy chủ khởi động lại
         self.assertIsNone(srv.tl_chot())                                                # còn hàng chờ thì chưa chốt
-        self.assertEqual((srv.tl_gan(), goi[-1], srv.tl_gan()), (6, ('ten', 6), 0))
+        self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['so'], srv.ai_xem()['ten'], srv.TL_DOT['loi']), (10, [('ten', 10)], 0, 1, 0))   # đặt tên không ăn vào quỹ của hỏi đáp và quản lý
+        self.assertGreater(srv.ai_xem()['ten_tok'], 500)
+        self.assertEqual((srv.tl_gan(), srv.tl_tien_do()), (0, None))
         su = []
         cu_emit, srv.emit = srv.emit, lambda loai, text, **k: su.append(text)
         self.addCleanup(setattr, srv, 'emit', cu_emit)
@@ -839,8 +847,7 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.day('Lan', 'muon.txt', 'BIEN BAN giao nhan hang voi ong C ' * 5)
         tai_lieu.quet(self.kho, self.db)
         srv.TL_CHOT.clear()
-        srv.TL_TRAN = 1
-        srv.AI.update(ngay=datetime.date.today().isoformat(), ten=1)
+        srv.TL_TRAN_TOKEN = 1                                                           # hôm nay đã dùng quá chừng ấy token
         ck = srv.tl_chot()
         self.assertEqual(ck['cho'] if hom == datetime.date.today() else 1, 1)
         # người điều hành xếp lại trên trang
@@ -851,3 +858,234 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.assertIn('Đã xếp lại', r['msg'])
         self.assertEqual((tai_lieu.lay(self.db, i)['loai'], srv.TL['mau']), ('Công nợ', 1))
         self.assertEqual(sorted(srv.snapshot(0)['muc_luc'])[:3], ['cho_ten', 'chot', 'co_ten'])
+
+    def test_quy_con_it_hon_mot_lo_thi_van_chot_trong_dem(self):
+        import re
+        for i in range(25):
+            self.day('Lan', 'f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+
+        def nghi(loi, quy='so', **_k):
+            if not srv.ai_xin(quy, len(loi)):
+                return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (khoảng %d token).' % srv.TL_TRAN_TOKEN
+            return json.dumps([{'so': int(x), 'muc': 'Hợp đồng', 'ten': 'Hợp đồng số %s' % x, 'tu': ''} for x in re.findall(r'--- Tài liệu số (\d+)', loi)]), ''
+        srv.dau_nao_nghi, srv.TL_TRAN, srv.TL_TRAN_TOKEN = nghi, 0, 0
+        srv.TL_DOT.update(xong=0, giay=0.0, loi=0, hong='')
+        srv.ca_chot = lambda now=None: None
+        self.assertEqual(srv.tl_gan(), 20)
+        srv.TL_TRAN_TOKEN = srv.ai_xem()['ten_tok'] + 10                               # quỹ hôm nay còn chừng 10 token: chưa cạn, nhưng không đủ cho lô 5 tệp còn lại
+        self.assertEqual((srv.tl_gan(), srv.TL_DOT['hong'], srv.ten_con()), (0, 'tran', True))
+        hom = datetime.date.today() if datetime.date.today().weekday() != 6 else datetime.date.today() - datetime.timedelta(days=1)
+        srv.ca_chot = lambda now=None: hom
+        ck = srv.tl_chot()                                                              # không chờ cả đêm một lô không bao giờ được gọi
+        self.assertIsNotNone(ck)
+        if hom == datetime.date.today():
+            self.assertEqual((ck['co_ten'], ck['cho']), (20, 5))
+
+
+class DatTenNhieuTaiLieu(unittest.TestCase):
+    """B33: hàng nghìn tệp dồn lên một lúc. Tên đã rõ hay tiêu đề kèm số hiệu thì máy tự đặt, không gọi Claude; còn lại gọi Claude theo lô lớn,
+    gọi liền khi hàng còn, nghỉ lâu dần khi Claude hỏng; tệp đang được tìm đặt trước; trang thấy tiến độ đo thật; tìm theo tên, nội dung dùng được ngay."""
+    HD = 'CÔNG TY TNHH THÉP AN PHÁT\nHỢP ĐỒNG MUA BÁN PHẾ LIỆU\nSố: 12/2026/HĐMB\nBên A: Công ty TNHH Thép An Phát\nĐiều 1: hàng hoá là sắt vụn các loại'
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        cu = (srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_GAN, [dict(x) for x in (srv.TL, srv.TL_DOT, srv.TL_UU, srv.TL_HONG)])
+
+        def tra():
+            srv.TL_DB, srv.KHO, srv.dau_nao_nghi, srv.CLAUDE, srv.TL_GAN = cu[:5]
+            for x, y in zip((srv.TL, srv.TL_DOT, srv.TL_UU, srv.TL_HONG), cu[5]):
+                x.clear()
+                x.update(y)
+        self.addCleanup(tra)
+        srv.TL_DB, srv.KHO, srv.CLAUDE, srv.TL_GAN = self.db, self.kho, sys.executable, True
+        srv.TL_DOT.update(xong=0, giay=0.0, loi=0, hong='')
+        srv.TL_UU.clear()
+        srv.TL_HONG.clear()
+        self.goi = []
+
+    def nghi(self, loi, quy='so', **_k):
+        """Claude giả: đặt tên mọi tài liệu trong lời dặn, ghi lại lô gồm những mã nào."""
+        import re
+        so = [int(x) for x in re.findall(r'--- Tài liệu số (\d+)', loi)]
+        self.goi.append(so)
+        return json.dumps([{'so': x, 'muc': 'Biên bản', 'ten': 'Biên bản số %d' % x, 'tu': ''} for x in so]), ''
+
+    def day(self, ten, chu, ban='Lan', luc=None):
+        p = os.path.join(self.kho, 'Nhan-vien', ban, ten)
+        viet(p, chu)
+        if luc:
+            os.utime(p, (luc, luc))
+
+    def test_may_tu_dat_ten_ro_va_tieu_de_kem_so_hieu_khong_goi_claude(self):
+        chu = 'giấy tờ gửi khách trong tháng, bên nhận ký xác nhận ở cuối trang'
+        self.assertEqual(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', chu)[:2], ('Hoá đơn', 'Hoa don GTGT Minh Long 0001234'))
+        for duong in ('Nhan-vien/Lan/HD Minh Long.docx', 'Nhan-vien/Lan/bao gia.txt', 'Nhan-vien/Lan/scan_0042.pdf', 'Nhan-vien/Lan/Bang luong T10 Nguyen Van A.xlsx'):
+            self.assertIsNone(tai_lieu.tu_dat(duong, 'rieng', chu), duong)         # HĐ trơn, chỉ có tên loại, tên gõ bừa, giấy tờ nhạy cảm: không tự đặt
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', ''))   # ảnh, bản scan không có chữ: không biết có nhạy cảm không
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Bao gia Minh Long.docx', 'rieng', self.HD))   # tên nói báo giá, tiêu đề nói hợp đồng: để đầu não đọc
+        loai, ten, tom = tai_lieu.tu_dat('Nhan-vien/Lan/scan_0042.docx', 'rieng', self.HD)            # tiêu đề kèm số hiệu: bộ nhận biết của chỉ mục tri thức
+        self.assertEqual((loai, ten), ('Hợp đồng', 'Hợp đồng mua bán phế liệu số 12 2026 HĐMB'))
+        self.assertTrue('12/2026/HĐMB' in tom and 'Thép An Phát' in tom, tom)
+        self.day('Hoa don GTGT Minh Long 0001234.txt', 'Hoá đơn giá trị gia tăng bán sắt vụn cho Minh Long ' * 3)
+        self.day('scan_0042.txt', self.HD)
+        self.day('a8f3k2.txt', 'noi dung mot giay to khong ro rang cua khach ' * 5)
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        so = {t: (g, l, n) for t, g, l, n in c.execute('SELECT ten, gan, loai, nhan FROM tl')}
+        self.assertEqual(so['Hoa don GTGT Minh Long 0001234.txt'], (1, 'Hoá đơn', 'Hoa don GTGT Minh Long 0001234'))
+        self.assertEqual(so['scan_0042.txt'], (1, 'Hợp đồng', 'Hợp đồng mua bán phế liệu số 12 2026 HĐMB'))
+        # tài liệu tên đã rõ còn nằm trong hàng chờ từ trước khi có luật này: lượt đặt tên sau máy tự đặt, không đưa Claude
+        c.execute("UPDATE tl SET gan=0, nhan='', loai='', tom='' WHERE ten LIKE 'Hoa don%'")
+        c.commit()
+        c.close()
+        srv.dau_nao_nghi = self.nghi
+        self.assertEqual(srv.tl_gan(), 1)
+        self.assertEqual([[tai_lieu.lay(self.db, i)['ten'] for i in lo] for lo in self.goi], [['a8f3k2.txt']])   # chỉ tệp tên gõ bừa đi Claude
+        self.assertEqual(tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', 'Hoa don GTGT Minh Long 0001234.txt'))['loai'], 'Hoá đơn')
+        self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 0)
+
+    def test_tai_lieu_nguoi_dieu_hanh_da_xep_may_khong_tu_dat_lai(self):
+        ten = 'Bao gia Thep Viet thang 11.txt'
+        self.day(ten, 'Báo giá sắt vụn gửi Thép Việt tháng 11, giao tại bãi ' * 3)
+        tai_lieu.quet(self.kho, self.db)
+        i = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', ten))['id']
+        tai_lieu.sua(self.kho, self.db, i, 'Hợp đồng', 'Hợp đồng riêng Thép Việt', time.time() - 2 * 86400)   # người điều hành xếp lại từ hôm kia
+        self.day(ten, 'Báo giá sắt vụn gửi Thép Việt tháng 11, bản sửa giá mới ' * 3, luc=time.time() + 60)    # nội dung đổi: sổ mở lại việc đặt tên
+        tai_lieu.quet(self.kho, self.db)
+        tai_lieu.can_gan(self.db)
+        c = tai_lieu.mo(self.db)
+        self.assertEqual(c.execute('SELECT loai, nhan, sua FROM tl WHERE id=?', (i,)).fetchone(), ('Hợp đồng', 'Hợp đồng riêng Thép Việt', 1))  # đổi mục là đổi ai xem được
+        c.close()
+
+    def test_anh_scan_it_chu_ten_ro_khong_dat_ten_khong_chep_sang_luu_tru(self):
+        ten = 'Hoa don GTGT Minh Long 0001234.txt'
+        self.day(ten, 'HD 0001234', luc=time.time() - 86400)                     # bản scan: gần như không có chữ, không biết có nhạy cảm không
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        self.assertEqual(c.execute('SELECT gan, nhan FROM tl WHERE ten=?', (ten,)).fetchone(), (0, ''))
+        c.close()
+        self.assertEqual(tai_lieu.can_gan(self.db), [])                           # xếp mục theo tên, không đặt tên, không đưa Claude
+        d = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', ten))
+        self.assertEqual((d['loai'], d['nhan']), ('Hoá đơn', ''))
+        self.assertEqual(tai_lieu.xep(self.kho, self.db), [])                    # không có tên thì không chép sang Lưu trữ, bàn khác không lấy được
+        self.assertFalse(os.path.isdir(os.path.join(self.kho, 'Luu-tru')) and any(os.scandir(os.path.join(self.kho, 'Luu-tru'))))
+
+    def test_claude_qua_gio_khong_chay_khong_tra_loi_chi_nghi_khong_ghi_khong_doc_duoc(self):
+        for i in range(3):
+            self.day('g%d.txt' % i, ('bien ban giao nhan lan %d ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        for hong in ('Đầu não nghĩ quá 7 phút nên em dừng lại. Viết mục tiêu gọn hơn rồi lập lại.', 'Không chạy được Claude trên máy chủ.', 'Đầu não không trả lời.'):
+            srv.dau_nao_nghi = lambda loi, quy='so', h=hong, **k: ('', h)
+            self.assertEqual([srv.tl_gan() for _ in range(4)], [0, 0, 0, 0], hong)
+        self.assertEqual((tai_lieu.thong_ke(self.db)['cho_ten'], srv.TL_DOT['loi'], srv.TL_DOT['hong']), (3, 12, 'loi'))   # tệp vẫn chờ, vòng nghỉ lâu dần
+        srv.dau_nao_nghi = lambda loi, quy='so', **k: ('Em chưa chắc tên các file này.', '')   # Claude trả lời mà không đọc được: ba lần liền mới thôi
+        self.assertEqual([srv.tl_gan() for _ in range(3)], [0, 0, 3])
+        self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 0)
+
+    def test_lo_lon_goi_lien_khi_hang_con_nghi_lau_dan_khi_claude_hong(self):
+        for i in range(25):
+            self.day('f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        srv.dau_nao_nghi = self.nghi
+        self.assertEqual([srv.tl_gan(), srv.tl_gan(), srv.tl_gan()], [20, 5, 0])      # trước đây 4 tệp một lần
+        self.assertEqual([len(x) for x in self.goi], [20, 5])
+        # nhịp vòng: vừa xong một lô thì gọi tiếp ngay (trước đây ngủ 15 giây); hàng rỗng 90 giây; hỏng liền nhau thì nghỉ lâu dần tới 30 phút
+        self.assertEqual([tai_lieu.nghi_gan(n, loi) for n, loi in ((20, 0), (0, 0), (0, 1), (0, 2), (0, 9))], [1, 90, 180, 360, 1800])
+        # lời dặn (qua stdin) dài quá trần thì bớt tài liệu cuối lô, chúng chờ lần sau; luôn giữ ít nhất một
+        ds = [(i, 'd', 't%d.txt' % i, 'chu ' * 1000) for i in range(20)]
+        lo, loi = tai_lieu.lo_gan(ds, toi_da=20000)
+        self.assertTrue(0 < len(lo) < 20 and len(loi) <= 20000, len(lo))
+        self.assertEqual((len(tai_lieu.lo_gan(ds, toi_da=10)[0]), len(tai_lieu.lo_gan(ds)[0])), (1, 20))
+        self.assertLessEqual(len(tai_lieu.lo_gan(ds)[1]), tai_lieu.LOI_GAN_TOI_DA)
+        # Claude hết lượt (mã thoát khác 0): tệp vẫn chờ, không bị ghi "không đọc được" dù hỏng nhiều lần liền; vòng ghi lại để nghỉ lâu dần
+        for i in range(3):
+            self.day('g%d.txt' % i, ('bien ban giao nhan lan %d ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        srv.dau_nao_nghi = lambda loi, quy='so', **k: ('', "Claude trên máy chủ dừng giữa chừng (mã 1). You've hit your limit · resets 3am")
+        self.assertEqual([srv.tl_gan() for _ in range(4)], [0, 0, 0, 0])
+        self.assertEqual((tai_lieu.thong_ke(self.db)['cho_ten'], srv.TL_DOT['loi'], srv.TL_DOT['hong']), (3, 4, 'loi'))
+
+    def test_tep_dang_duoc_tim_dat_ten_truoc(self):
+        t0 = time.time() - 3600
+        for i in range(30):
+            self.day('f%02d.txt' % i, ('giay to so %d cua khach Minh Phat ' % i) * 5, luc=t0 + i)
+        tai_lieu.quet(self.kho, self.db)
+        cu = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', 'f00.txt'))['id']
+        self.assertEqual([t for _i, _d, t, _c in tai_lieu.can_gan(self.db, 2)], ['f29.txt', 'f28.txt'])    # mặc định: mới trước
+        j = post('/api/act', {'do': 'doc_tim', 'q': 'f00'})[1]                        # người điều hành tìm đúng tệp cũ nhất
+        self.assertEqual([d['file'] for d in j['ds']], ['f00.txt'])
+        self.assertIn(cu, srv.TL_UU)
+        srv.dau_nao_nghi = self.nghi
+        self.assertEqual(srv.tl_gan(), 20)
+        self.assertEqual(self.goi[0][0], cu)                                          # tệp vừa được tìm đi đầu lô
+        self.assertNotIn(cu, srv.TL_UU)
+
+    def test_tim_duoc_ngay_khi_hang_dat_ten_chua_xong(self):
+        for i in range(30):
+            self.day('IMG_%04d.txt' % i, ('BIEN BAN giao nhan lo sat so %d cho khach Hoang Long ' % i) * 3)
+        self.day('Hoa don GTGT Hoang Long 0007788.txt', 'Hoá đơn GTGT bán sắt cho Hoàng Long ' * 3, ban='Binh')
+        tai_lieu.quet(self.kho, self.db)
+        self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 30)                    # chưa tệp nào qua Claude
+        self.assertEqual([d['ten'] for d in tai_lieu.tim(self.db, 'IMG_0007')[0]], ['IMG_0007.txt'])          # theo tên file
+        tra = tai_lieu.xu_ly(self.kho, self.db, 'Lan', {'hoi': 'bien ban lo sat so 17 hoang long'})[0]     # theo chữ bên trong
+        self.assertEqual((tra['tt'], tra['ds'][0]['goc']), ('da-giao', 'IMG_0017.txt'))
+        cu = tai_lieu.PHAN_QUYEN
+        self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', cu)
+        tai_lieu.PHAN_QUYEN = lambda: {'Admin': '*', 'KeToan': ['Chứng từ']}
+        tra = tai_lieu.xu_ly(self.kho, self.db, 'KeToan', {'hoi': 'hoa don hoang long 0007788'})[0]       # bàn kế toán: hoá đơn của bàn khác thấy ngay,
+        self.assertEqual((tra['tt'], tra['ds'][0]['goc']), ('da-giao', 'Hoa don GTGT Hoang Long 0007788.txt'))   # không chờ Claude xếp mục
+
+    def test_trang_thay_tien_do_do_that(self):
+        self.assertIsNone(tai_lieu.tien_do_gan(0, 0, 0))
+        self.assertEqual(tai_lieu.tien_do_gan(0, 50, 0), {'xong': 0, 'tong': 50, 'con_phut': None})   # chưa đo được lần gọi nào: không đoán số phút
+        self.assertEqual(tai_lieu.tien_do_gan(20, 30, 60.0), {'xong': 20, 'tong': 50, 'con_phut': 2})  # ba giây một tệp, còn 30 tệp: khoảng 2 phút
+        for i in range(25):
+            self.day('f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        srv.TL.update(tai_lieu.thong_ke(self.db))
+        self.assertEqual(srv.snapshot(0)['muc_luc']['dat_ten'], {'xong': 0, 'tong': 25, 'con_phut': None, 'nghi': ''})
+        srv.dau_nao_nghi = lambda loi, quy='so', **k: (time.sleep(0.05), self.nghi(loi, quy))[1]     # một lần gọi tốn thời gian thật: có số đo
+        self.assertEqual(srv.tl_gan(), 20)
+        ml = srv.snapshot(0)['muc_luc']
+        self.assertEqual((ml['dat_ten'], len(ml['goi'])), ({'xong': 20, 'tong': 25, 'con_phut': 1, 'nghi': ''}, 2))   # khoá cũ giữ nguyên nghĩa
+        srv.TL_GAN = False
+        self.assertEqual(srv.tl_tien_do()['nghi'], 'tat')
+        srv.TL_GAN = True
+        self.assertEqual((srv.tl_gan(), srv.tl_gan(), srv.snapshot(0)['muc_luc']['dat_ten']), (5, 0, None))
+
+    TL_JS = r'''
+const vm=require('vm'),fs=require('fs');const els={};
+function el(id){return els[id]||(els[id]={id,h:{},hidden:false,innerHTML:'',textContent:'',value:'',dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},
+  addEventListener(t,f){this.h[t]=f},querySelector(s){return el(id+' '+s)},querySelectorAll(){return[]},closest(){return null}})}
+const ctx={$:el,live:true,tramOn:false,LIVE:{},esc:s=>String(s),ago:()=>'vừa xong',short:s=>s,toast(){},poll:async()=>{},hostAct:async()=>({}),console,
+  window:{addEventListener(){},removeEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}})},setTimeout:()=>0,setInterval:()=>0,
+  requestAnimationFrame:()=>0,localStorage:{getItem:()=>null,setItem(){}},location:{hash:'',search:''},navigator:{},MutationObserver:class{observe(){}},
+  document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return[]},createElement(){return el('tao')}}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);
+const kq=[];
+for(const d of JSON.parse(process.argv[2])){ctx.LIVE={muc_luc:{tong:100,cho_ten:d?d.tong-d.xong:0,dat_ten:d}};ctx.renderTl();kq.push(els['tl-dem'].textContent)}
+ctx.live=false;ctx.renderTl();kq.push(els['khotl'].hidden);
+console.log(JSON.stringify(kq));
+'''
+
+    def test_trang_viet_tien_do_bang_loi_thuong(self):
+        """Chạy renderTl thật của ke-hoach.js bằng Node: dòng tiến độ đặt tên trên thẻ Tài liệu, chế độ mô phỏng không hiện thẻ."""
+        import shutil
+        import subprocess
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('máy này không có Node')
+        ca = [{'xong': 20, 'tong': 50, 'con_phut': 2, 'nghi': ''}, {'xong': 20, 'tong': 500, 'con_phut': 150, 'nghi': ''}, {'xong': 0, 'tong': 50, 'con_phut': None, 'nghi': ''},
+              {'xong': 20, 'tong': 50, 'con_phut': 2, 'nghi': 'tran'}, {'xong': 20, 'tong': 50, 'con_phut': 2, 'nghi': 'loi'}, {'xong': 0, 'tong': 7, 'con_phut': None, 'nghi': 'tat'}, None]
+        r = subprocess.run([node, '-e', self.TL_JS, os.path.join(HERE, 'src', 'js', 'ke-hoach.js'), json.dumps(ca)], capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+        d = json.loads(r.stdout.decode('utf-8').strip().splitlines()[-1])
+        self.assertEqual(d, ['100 tài liệu trong sổ. Đang đặt tên và xếp mục 20/50 tệp, còn khoảng 2 phút',
+                             '100 tài liệu trong sổ. Đang đặt tên và xếp mục 20/500 tệp, còn khoảng 3 giờ',
+                             '100 tài liệu trong sổ. Đang đặt tên và xếp mục 0/50 tệp',
+                             '100 tài liệu trong sổ. Đã đặt tên 20/50 tệp, hôm nay hết hạn mức gọi AI nên mai làm tiếp',
+                             '100 tài liệu trong sổ. Đã đặt tên 20/50 tệp, Claude trên máy chủ đang lỗi nên tạm nghỉ rồi thử lại',
+                             '100 tài liệu trong sổ, 7 đang chờ đặt tên (việc đặt tên đang tắt hoặc máy chủ chưa có Claude)',
+                             '100 tài liệu trong sổ', True])

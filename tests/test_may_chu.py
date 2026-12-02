@@ -537,7 +537,7 @@ class TranGoiAI(unittest.TestCase):
 
     def test_cham_tran_thi_dau_nao_nghi_toi_ngay_mai(self):
         self.assertEqual([srv.ai_xin() for _ in range(5)], [True, True, True, False, False])
-        self.assertEqual(srv.ai_xem(), {'so': 3, 'tran': 3, 'ten': 0, 'tran_ten': srv.TL_TRAN})
+        self.assertEqual(srv.ai_xem(), {'so': 3, 'tran': 3, 'ten': 0, 'tran_ten': srv.TL_TRAN, 'ten_tok': 0, 'tran_ten_tok': srv.TL_TRAN_TOKEN})
         out, hong = srv.dau_nao_nghi('thử')
         self.assertEqual(out, '')
         self.assertIn('chạm trần', hong)
@@ -545,6 +545,24 @@ class TranGoiAI(unittest.TestCase):
         srv.AI['ngay'] = '2000-01-01'                       # sang ngày khác: đếm lại từ đầu
         self.assertTrue(srv.ai_xin())
         self.assertEqual(srv.ai_xem()['so'], 1)
+
+    def test_dat_ten_tinh_theo_luong_chu_khong_theo_so_lan(self):
+        """Quỹ đặt tên tài liệu tính theo chữ đưa cho Claude (ước token = ký tự/4): lô lớn không bị tính như nhiều lần gọi; vượt quỹ thì
+        không gọi Claude, báo chạm trần (vòng đặt tên để nguyên hàng chờ); quỹ hỏi đáp không bị ăn vào."""
+        cu = (srv.TL_TRAN, srv.TL_TRAN_TOKEN, srv.CLAUDE)
+        self.addCleanup(lambda: (setattr(srv, 'TL_TRAN', cu[0]), setattr(srv, 'TL_TRAN_TOKEN', cu[1]), setattr(srv, 'CLAUDE', cu[2])))
+        srv.TL_TRAN, srv.TL_TRAN_TOKEN, srv.CLAUDE = 0, 1000, os.path.join(TMP, 'khong-co-claude.exe')
+        self.assertEqual([srv.ai_xin('ten', 2000) for _ in range(3)], [True, True, False])     # 500 + 500 token, lần ba vượt 1.000
+        self.assertEqual((srv.ai_xem()['ten'], srv.ai_xem()['ten_tok'], srv.ai_xem()['so']), (2, 1000, 0))
+        self.assertFalse(srv.ten_con())
+        out, hong = srv.dau_nao_nghi('x' * 40, 'ten', doc_kho=False)                       # vượt quỹ: không chạy Claude (Claude giả ở đây không có)
+        self.assertEqual(out, '')
+        self.assertIn('chạm trần (khoảng 1000 token)', hong)
+        self.assertTrue(srv.ai_xin())                                                      # quỹ hỏi đáp vẫn còn
+        srv.TL_TRAN_TOKEN = 0                                                              # 0: không đặt trần
+        self.assertTrue(srv.ai_xin('ten', 10 ** 7) and srv.ten_con())
+        srv.AI['ngay'] = '2000-01-01'
+        self.assertEqual((srv.ai_xin('ten', 3), srv.ai_xem()['ten_tok']), (True, 1))       # sang ngày khác: đếm lại; 3 ký tự vẫn tính một token
 
 
 class BangVaBieuDo(unittest.TestCase):

@@ -154,6 +154,7 @@ def tl_tick():
                 except Exception:
                     logerr()
             tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
+            tl_uu(tra.get('ds'))
             if tra.get('tt') == 'khong-thay' and phieu.get('hoi'):
                 tra = tl_doan(n, phieu, tra)
             tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
@@ -199,25 +200,60 @@ def ca_chot(now=None):
     return ngay if ngay.weekday() != 6 else None
 
 
+TL_UU = {}     # mã tài liệu chưa có tên vừa ra trong một lần tìm (bàn xin, người điều hành tìm trên trang) -> lúc: đặt tên trước
+TL_DOT = {'xong': 0, 'giay': 0.0, 'loi': 0, 'hong': ''}   # đợt đặt tên đang chạy: số tệp đã xong, tổng giây các lần gọi đầu não; số lần hỏng liền nhau và vì sao ('tran', 'loi')
+
+
+def tl_uu(ds):
+    """Ghi các tài liệu vừa ra trong kết quả tìm để vòng đặt tên làm trước; giữ 200 mã gần nhất."""
+    now = time.time()
+    for d in ds or []:
+        if isinstance(d, dict) and isinstance(d.get('id'), int):
+            TL_UU[d['id']] = now
+    for k in sorted(TL_UU, key=TL_UU.get)[:-200]:
+        TL_UU.pop(k, None)
+
+
 def tl_gan():
-    """Nho dau nao dat ten va xep muc cho vai tai lieu chua co ten. Dau nao chi doc; ma kiem ket qua roi moi ghi vao so.
-    Trong ca chot ngay moi lan goi nhieu tai lieu hon. Tai lieu giong mot mau nguoi dieu hanh da tu tay xep thi duoc dan kem mau do."""
-    ds = tai_lieu.can_gan(TL_DB, tai_lieu.GAN_CA_DEM if ca_chot() else tai_lieu.GAN_MOI_LAN)
+    """Nho dau nao dat ten va xep muc cho mot lo tai lieu chua co ten (tai lieu vua duoc tim truoc, roi moi truoc). Dau nao chi doc; ma kiem ket qua
+    roi moi ghi vao so. Tai lieu giong mot mau nguoi dieu hanh da tu tay xep thi duoc dan kem mau do."""
+    ds = tai_lieu.can_gan(TL_DB, tai_lieu.GAN_MOI_LAN, uu=sorted(TL_UU, key=TL_UU.get, reverse=True))
+    if not ds:
+        TL_DOT.update(xong=0, giay=0.0)            # hàng chờ hết: đợt sau đếm lại từ đầu
     if not ds or not os.path.exists(CLAUDE):
         return 0
     mau = {i: tai_lieu.mau_giong(TL_DB, chu) for i, _d, _t, chu in ds}
-    out, hong = mc.tro_ly.dau_nao_nghi(tai_lieu.loi_gan(ds, mau), 'ten', doc_kho=False)   # chỉ nghĩ trên chữ đưa vào, không đọc được file nào trong kho
+    ds, loi = tai_lieu.lo_gan(ds, mau)
+    bd = time.monotonic()
+    out, hong = mc.tro_ly.dau_nao_nghi(loi, 'ten', doc_kho=False)   # chỉ nghĩ trên chữ đưa vào, không đọc được file nào trong kho
     if not mien.mang_json(out):
-        # het quy, dau nao khong chay duoc, hay tra loi khong doc duoc: de nguyen hang cho, khong danh dau "khong doc duoc". Cung mot lo hong ba lan lien thi moi coi la khong doc duoc, de khong ket mai
-        TL_HONG.update(lo=ds[0][0], so=TL_HONG.get('so', 0) + 1 if TL_HONG.get('lo') == ds[0][0] else 1)
-        if TL_HONG['so'] < 3 or 'chạm trần' in hong:
+        # khong co gi ghi duoc: de nguyen hang cho, nghi roi thu lai. Het quy, Claude qua gio, khong chay duoc, dung voi ma loi, khong tra loi (hong co loi bao)
+        # la loi cua Claude, khong phai cua lo tai lieu: khong bao gio danh dau "khong doc duoc". Chi khi Claude tra loi ma khong doc duoc ba lan lien cho cung mot lo
+        # thi moi coi lo do la khong doc duoc, de khong ket mai
+        if not hong:
+            TL_HONG.update(lo=ds[0][0], so=TL_HONG.get('so', 0) + 1 if TL_HONG.get('lo') == ds[0][0] else 1)
+        if hong or TL_HONG['so'] < 3:
+            TL_DOT.update(loi=TL_DOT['loi'] + 1, hong='tran' if 'chạm trần' in hong else 'loi')
             return 0
     TL_HONG.clear()
+    TL_DOT.update(xong=TL_DOT['xong'] + len(ds), giay=TL_DOT['giay'] + time.monotonic() - bd, loi=0, hong='')
     n = tai_lieu.ghi_gan(TL_DB, ds, out, time.time())
+    for i, _d, _t, _c in ds:
+        TL_UU.pop(i, None)
     TL.update(tai_lieu.thong_ke(TL_DB))
     if n:
         emit('doc', 'Đầu não đặt tên và xếp mục cho %d tài liệu mới' % n)
     return len(ds)
+
+
+def tl_tien_do():
+    """Tiến độ đặt tên cho trang (/api/state muc_luc.dat_ten), chỉ số đo thật: {'xong', 'tong', 'con_phut', 'nghi'} hay None khi không có gì chờ.
+    nghi: '' đang chạy; 'tat' việc đặt tên tắt hay máy chưa có Claude; 'tran' lần gọi vừa rồi bị từ chối vì hết quỹ hôm nay; 'loi' lần gọi vừa rồi
+    hỏng (Claude hết lượt, mất mạng, trả lời không đọc được), đang nghỉ chờ thử lại."""
+    r = tai_lieu.tien_do_gan(TL_DOT['xong'], TL.get('cho_ten', 0), TL_DOT['giay'])
+    if r:
+        r['nghi'] = 'tat' if not TL_GAN or not os.path.exists(CLAUDE) else TL_DOT['hong'] if TL_DOT['loi'] else ''
+    return r
 
 
 def _ngay_khoang(ngay):
@@ -232,8 +268,8 @@ def tl_chot():
     if not ngay or TL_CHOT.get('ngay') == ngay.isoformat():
         return None
     con = tai_lieu.thong_ke(TL_DB).get('cho_ten', 0)
-    if con and TL_GAN and os.path.exists(CLAUDE) and (not mc.tro_ly.TL_TRAN or mc.tro_ly.ai_xem()['ten'] < mc.tro_ly.TL_TRAN):
-        return None      # con dang lam: chot khi xong
+    if con and TL_GAN and os.path.exists(CLAUDE) and mc.tro_ly.ten_con() and TL_DOT['hong'] != 'tran':
+        return None      # con dang lam: chot khi xong. Quy con it hon mot lo (lan goi vua roi bi tu choi vi het quy) thi chot luon
     ck = tai_lieu.chot_ngay(TL_DB, *_ngay_khoang(ngay))
     TL_CHOT.clear()
     TL_CHOT.update(ngay=ngay.isoformat(), luc=time.time(), tong=ck['tong'], co_ten=ck['co_ten'], cho=ck['cho'], khong_doc=ck['khong_doc'], so_ban=len(ck['ban']))
@@ -270,7 +306,7 @@ def tl_gan_loop():
         except Exception:
             logerr()
             lam = 0
-        time.sleep(15 if lam else 90)
+        time.sleep(tai_lieu.nghi_gan(lam, TL_DOT['loi']))
 
 
 def tl_loop():

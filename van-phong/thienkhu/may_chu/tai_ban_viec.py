@@ -91,7 +91,11 @@ def tbv_tick():
         return None
     rc = mc.sao_luu.find_rclone()
     if not rc or mc.sao_luu.ds_remote(rc).get(REMOTE_TBV) != 'drive':
-        return _loi('máy chủ chưa nối Google Drive (remote %s)' % REMOTE_TBV, ngo=False, nhan=False)
+        # lần đăng nhập làm từ một ứng dụng đóng gói (như ứng dụng Claude) bị cất vào vùng ảo hoá của nó: máy chủ không thấy (B32c 02/12)
+        lac = rc and any(x.get('loai') == 'msix' for x in mc.sao_luu.cau_hinh_lac(rc))
+        return _loi('máy chủ chưa nối Google Drive (remote %s)%s' % (REMOTE_TBV, '. Có một tệp cấu hình rclone nằm lạc trong vùng ảo hoá của '
+                    'một ứng dụng đóng gói (như ứng dụng Claude): lần đăng nhập làm từ đó máy chủ không thấy, phải đăng nhập lại từ cửa sổ '
+                    'cmd thường' if lac else ''), ngo=False, nhan=False)
     dich = '%s:%s/%s' % (REMOTE_TBV, THU_MUC, TEN)
     try:
         if _chay([rc, 'copyto', mc.phat_hanh.TEP_CAI, dich], HAN_CHEP) != 0:
