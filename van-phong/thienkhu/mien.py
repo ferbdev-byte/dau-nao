@@ -875,14 +875,14 @@ QS_TOI_DA = 900           # hai lần quan sát cách nhau hơn chừng này gi�
 LT_CHUA_XONG = ('giu', 'da-dat', 'dang-thu', 'dung-chua-len', 'dung-loi', 'dung-bam', 'dang-mo')
 LT_XONG = ('da-mo', 'thoi', 'thay-bang-ban-moi', 'phat-tay')
 LT_LY_DO = ('', 'ban-thu-bao-loi', 'chua-len', 'giu-lech', 'giu-mat', 'mo-hong', 'lenh-thoi', 'lenh-mo', 'tu-mo', 'ban-moi-hon', 'phat-tay',
-            'mo-tep-cai-hong')
+            'mo-tep-cai-hong', 'ban-thu-quay-ve')
 _LT_TRUONG = frozenset(('v', 'ban', 'commit', 'sha256', 'size', 'ban_thu', 'giu_luc', 'dat_luc', 'on', 'chua_len', 'qs_luc', 'qs_ok', 'qs_cu',
                         'co_so', 'tt', 'ly_do', 'ma_loi', 'xong_luc'))
 _SO_NGUON = ('tu-dong', 'mo', 'phat-tay', 'nhan-lan-dau')
 _MUOI_NAM = 10 * 365 * 86400
 _HEX_COMMIT = re.compile(r'[0-9a-f]{7,12}')
 _LT_LY_DO_CHU = {'ban-thu-bao-loi': 'bàn thử báo lỗi', 'chua-len': 'bàn thử chưa lên bản mới', 'giu-lech': 'lệch mã băm',
-                 'giu-mat': 'chỗ giữ bản đang thử mất tệp', 'mo-hong': 'mở cho mọi bàn chưa được'}
+                 'giu-mat': 'chỗ giữ bản đang thử mất tệp', 'mo-hong': 'mở cho mọi bàn chưa được', 'ban-thu-quay-ve': 'bàn thử quay về bản cũ'}
 
 
 def _lt_so(v):
@@ -947,7 +947,10 @@ def luot_thu_buoc(luot, qs, now, tu_mo_bat):
     ban = qs.get('ban') if song and type(qs.get('ban')) is int else 0
     dt = now - L['qs_luc'] if _lt_so(L['qs_luc']) and 0 < now - L['qs_luc'] <= QS_TOI_DA else 0
     L['qs_luc'] = float(now)
-    if ban > n:                                      # bàn báo bản mới hơn N: lần quan sát không dùng được
+    if song and tt in ('da-dat', 'dang-thu', 'dung-chua-len') and type(qs.get('quay_ve_tu')) is int and qs['quay_ve_tu'] == n:
+        L.update(tt='dung-loi', ly_do='ban-thu-quay-ve', ma_loi=[])          # bàn thử vừa quay về bản cũ từ đúng bản đang thử: dừng chờ lệnh (B27)
+        return L, []
+    if ban > n:                                    # bàn báo bản mới hơn N: lần quan sát không dùng được
         L.update(qs_ok=False, qs_cu=False)
         return L, []
     cu = qs.get('cu')
