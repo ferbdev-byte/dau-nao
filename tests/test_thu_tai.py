@@ -30,6 +30,8 @@ class ThuTai(unittest.TestCase):
             self.assertEqual(kq['so_phien_ban']['tep'], 40)
             self.assertEqual((kq['quet']['thay_moi'], kq['quet']['thay_doi']), (kq['quet']['them'], kq['quet']['sua']))   # quét thấy đúng 1% mới, 1% sửa
             self.assertEqual(kq['chi_muc']['con'], 0)
+            self.assertGreater(kq['gui_len']['phieu'], 0)
+            self.assertEqual(kq['gui_len']['da_ky'], kq['gui_len']['phieu'])   # mọi phiếu Gửi lên có biên nhận "nhan"
             self.assertGreater(kq['tim']['hợp đồng Minh Long']['ket_qua'], 0)
             self.assertGreater(kq['state_kb'], 0)
             self.assertGreater(kq['dat_ten']['can_claude'] + kq['dat_ten']['xep_khong_can'], 0)
