@@ -64,4 +64,4 @@
 .h2c-loi .dna-nhan{margin:0 4px 0 0}
 @media (max-width:720px){.h2c{padding:var(--dna-k3)}.h2c-so .dna-so{min-width:0;flex:1 1 40%}}
 @media (prefers-reduced-motion:reduce){.h2c *,.h2c-loi *{animation:none!important;transition:none!important}}
-.h2c.nhe *{animation:none!important;transition:none!important}      /* máy yếu (≤ 2 nhân, ?giam=1): đứng yên như bản đồ */
+.h2c.nhe *,.h2c.nhe *::before,.h2c.nhe *::after{animation:none!important;transition:none!important}      /* máy yếu (≤ 2 nhân, ?giam=1): đứng yên như bản đồ */

@@ -13,8 +13,8 @@ const H2C={pb:{ten:'Phòng ban',mo:'Mỗi phòng một hàng; bấm để xem ch
 const h2cBat=()=>HOST_MOI&&live&&LIVE&&!LIVE.tram&&!LIVE.cong_khai;
 /* số đếm lên từ giá trị cũ tới giá trị mới (máy yếu hay xin bớt chuyển động: đặt thẳng) */
 function h2cDem(b,toi){const tu=+b.textContent||0;b.dataset.so=toi;if(h2cNhe||tu===toi||!window.requestAnimationFrame){b.textContent=toi;return}
-  let t0=0;const buoc=t=>{if(!t0)t0=t;const k=Math.min(1,Math.max(0,(t-t0)/600))   /* mốc là khung đầu: đồng hồ của khung có thể lệch performance.now() */,v=Math.round(tu+(toi-tu)*(1-Math.pow(1-k,3)));b.textContent=v;if(k<1&&+b.dataset.so===toi)requestAnimationFrame(buoc)};requestAnimationFrame(buoc)
-  setTimeout(()=>{if(+b.dataset.so===toi)b.textContent=toi},700)}   /* khung bị hãm (tab ẩn, máy bận) thì số vẫn về đúng giá trị */
+  let t0=0,chot=false;const buoc=t=>{if(chot)return;if(!t0)t0=t;const k=Math.min(1,Math.max(0,(t-t0)/600))   /* mốc là khung đầu: đồng hồ của khung có thể lệch performance.now() */,v=Math.round(tu+(toi-tu)*(1-Math.pow(1-k,3)));b.textContent=v;if(k<1&&+b.dataset.so===toi)requestAnimationFrame(buoc)};requestAnimationFrame(buoc)
+  setTimeout(()=>{chot=true;if(+b.dataset.so===toi)b.textContent=toi},700)}   /* khung bị hãm (tab ẩn, máy bận) thì số vẫn về đúng giá trị */
 function h2cSo(k){
   const s=LIVE,W=s.watch||[];
   if(k==='pb'){const ids=nhomPb().reduce((a,x)=>a.concat(x[1]),[]),st=ids.map(id=>stCua(E[id]));
@@ -26,8 +26,8 @@ function h2cSo(k){
   if(k==='nk'){const li=[].slice.call(logEl.children);return[['Dòng trên trang',li.length,'giữ 60 dòng gần nhất'],['Cảnh báo',li.filter(x=>x.dataset.l==='canh').length,'mất kết nối, lỗi, quá hạn']]}
   return[];
 }
-let h2cDaBao='';
-function h2cLoi(e){const m=String(e&&e.message||e);if(m===h2cDaBao)return;h2cDaBao=m;try{log('sys','Màn công ty gặp lỗi: '+m)}catch(x){}}
+const h2cDaBao=new Set();
+function h2cLoi(e){const m=String(e&&e.message||e);if(h2cDaBao.has(m))return;h2cDaBao.add(m);try{log('sys','Màn công ty gặp lỗi: '+m)}catch(x){}}
 function h2cVe(){
   if(!h2cBat())return;
   Object.keys(H2C).forEach(k=>{const sec=$(k);if(!sec)return;const m=H2C[k];
