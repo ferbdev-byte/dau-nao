@@ -55,7 +55,7 @@ class B24BangKe(unittest.TestCase):
         dau, cot, ds = doc_tsv()
         self.assertRegex(dau, r'^# goc [0-9a-f]{40}$', 'dòng đầu ghi commit gốc')
         self.assertEqual(cot, COT)
-        self.assertGreaterEqual(len(ds), 448, 'bảng kê có ít nhất 448 dòng (342 W, 100 H, 6 YT)')
+        self.assertGreaterEqual(len(ds), 450, 'bảng kê có ít nhất 450 dòng (344 W, 100 H, 6 YT)')
         ids = [d['id'] for d in ds]
         self.assertEqual(len(ids), len(set(ids)), 'ID trùng')
         self.assertEqual([i for i in ids if not re.match(r'^(W-\d{3}|H-\d{3}|YT\d-\d{2}|[A-Z]+\d*-\d{2,3})$', i)], [])

@@ -1,4 +1,4 @@
-# goc 7b12d258418a7dd22984bc03a06855c5be2dd560
+# goc fcd9b0562d016d1bacc04018b43d167551e54267
 Màn mới
 Kiểm
 Phủ B25
@@ -1530,6 +1530,8 @@ Tệp cài thiếu thông tin máy chủ, nên Bàn Việc chưa nối được 
 Đang chờ đường đồng bộ của máy này
 Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh BanViec.exe), nên lần mở sau sẽ hỏi lại. Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s
 Không bật được phần tự lo Claude Code: %s
+Bản mới chưa chạy được trên máy này, đã báo người điều hành.
+Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.
 Điểm tốt phải giữ
 trước
 hội ý
