@@ -1,4 +1,4 @@
-# goc a8784b0d8c8733b296fa716763c8341353185331
+# goc 57434559819c23225583b870fe959604d2572a53
 id	loai	man	pr	fr	ca	can_cu
 W-001	man-moi	M25	B24-7	FR-005,FR-006,FR-016	(tasks)	-
 W-002	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
@@ -439,7 +439,7 @@ W-337	man-moi	M14	B24-4	-	(tasks)	-
 W-338	man-moi	M05	B24-4	-	(tasks)	-
 W-339	man-moi	M05	B24-4	-	(tasks)	-
 W-340	man-moi	M13	B24-4	-	(tasks)	-
-W-341	man-moi	M10	B24-3	-	(tasks)	-
+W-341	man-moi	M10	B24-3	-	test_W_341_ten_file_tam	-
 W-342	man-moi	M04	B24-2	-	test_W_342_W_344_co_gi_moi	-
 H-094	man-moi	M31	B24-6	-	(tasks)	-
 H-095	man-moi	M27	B24-6	-	(tasks)	-
