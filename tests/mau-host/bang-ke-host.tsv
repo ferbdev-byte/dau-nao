@@ -1,0 +1,1911 @@
+# goc ca300f78f2f990d5ea8d36301c552605db22d620
+ma	loai	man	chuc_nang	phan_tu	api	chu
+H2-001	man	Tổng quan	màn/khối Tổng quan	#tq		
+H2-002	man	Giao việc	màn/khối Giao việc	#viec		
+H2-003	man	Cần để ý	màn/khối Cần để ý	#ops		
+H2-004	man	Tài liệu	màn/khối Tài liệu	#khotl		
+H2-005	man	AI tài liệu	màn/khối AI tài liệu	#aitl		
+H2-006	man	Báo cáo điều hành	màn/khối Báo cáo điều hành	#bcdh		
+H2-007	man	An Giang	màn/khối An Giang	#ag		
+H2-008	man	Phòng ban	màn/khối Phòng ban	#pb		
+H2-009	man	Bàn làm việc	màn/khối Bàn làm việc	#nv		
+H2-010	man	Sơ đồ văn phòng	màn/khối Sơ đồ văn phòng	#sodo		
+H2-011	man	Quản lý	màn/khối Quản lý	#ql		
+H2-012	man	Định kỳ	màn/khối Định kỳ	#lich		
+H2-013	man	Nhật ký	màn/khối Nhật ký	#nk		
+H2-014	man	Màn khoá	màn/khối Màn khoá	#khoa-man		
+H2-015	man	Bảng lệnh Ctrl K	màn/khối Bảng lệnh Ctrl K	#pal		
+H2-016	man	Thông báo nổi	màn/khối Thông báo nổi	#toast		
+H2-017	man	Giao việc	màn/khối Giao việc	#sub		
+H2-018	man	Tài liệu	màn/khối Tài liệu	#sl		
+H2-019	man	Sơ đồ văn phòng	màn/khối Sơ đồ văn phòng	#san		
+H2-020	id	Thanh bên, đầu trang	vùng hiện: Công ty	#nav-ben		
+H2-021	id	Thanh bên, đầu trang	vùng hiện	#org		Công Ty Bảo Long Scrap
+H2-022	id	Thanh bên, đầu trang	vùng hiện	#desk-ten		Trung tâm điều hành
+H2-023	id	Thanh bên, đầu trang	nút: Thu gọn thanh bên	#btn-gon		Thu gọn thanh bên
+H2-024	id	Thanh bên, đầu trang	vùng hiện	#mode-tag		Mô phỏng
+H2-025	id	Thanh bên, đầu trang	vùng hiện	#may-dl		
+H2-026	id	Thanh bên, đầu trang	nút: Xem việc cần để ý Xem việc cần để ý	#btn-tk		
+H2-027	id	Thanh bên, đầu trang	vùng hiện	#tc-che		
+H2-028	id	Thanh bên, đầu trang	vùng hiện	#tieu-de		Tổng quan
+H2-029	id	Thanh bên, đầu trang	vùng hiện	#tieu-phu		
+H2-030	id	Thanh bên, đầu trang	nút	#pal-open		Tìm và ra lệnh Ctrl K
+H2-031	id	Thanh bên, đầu trang	nút	#attn		
+H2-032	id	Thanh bên, đầu trang	vùng hiện	#date		Thứ Năm 12/11
+H2-033	id	Thanh bên, đầu trang	vùng hiện	#clock		07:20
+H2-034	id	Thanh bên, đầu trang	khối gập	#tk		
+H2-035	id	Thanh bên, đầu trang	nút: Đổi nền	#btn-nen		
+H2-036	id	Thanh bên, đầu trang	liên kết	#mode-link		Xem bản mô phỏng
+H2-037	id	Thanh bên, đầu trang	liên kết	#dn-link		Mật khẩu và đăng xuất
+H2-038	id	Thanh bên, đầu trang	vùng hiện	#desk		
+H2-039	id	Thanh bên, đầu trang	vùng hiện	#ben		
+H2-040	id	Thanh bên, đầu trang	nút	#the-tq		Tổng quan
+H2-041	id	Thanh bên, đầu trang	nút	#the-viec		Giao việc
+H2-042	id	Thanh bên, đầu trang	nút	#the-ops		Cần để ý
+H2-043	id	Thanh bên, đầu trang	vùng hiện	#the-n		
+H2-044	id	Thanh bên, đầu trang	nút	#the-khotl		Tài liệu
+H2-045	id	Thanh bên, đầu trang	nút	#the-aitl		AI tài liệu
+H2-046	id	Thanh bên, đầu trang	nút	#the-bcdh		Báo cáo điều hành
+H2-047	id	Thanh bên, đầu trang	nút	#the-ag		An Giang
+H2-048	id	Thanh bên, đầu trang	nút	#the-pb		Phòng ban
+H2-049	id	Thanh bên, đầu trang	nút	#the-nv		Bàn làm việc
+H2-050	id	Thanh bên, đầu trang	nút	#the-sodo		Sơ đồ văn phòng
+H2-051	id	Thanh bên, đầu trang	nút	#the-ql		Quản lý
+H2-052	id	Thanh bên, đầu trang	nút	#the-lich		Định kỳ
+H2-053	id	Thanh bên, đầu trang	nút	#the-nk		Nhật ký
+H2-054	id	Tổng quan	vùng hiện	#tq		
+H2-055	id	Tổng quan	vùng hiện	#hq-ten		
+H2-056	id	Tổng quan	vùng hiện	#hq-phu		
+H2-057	id	Tổng quan	vùng hiện	#tq-ag		
+H2-058	id	Tổng quan	vùng hiện	#tq-ag-t		Agent đang chạy tác vụ
+H2-059	id	Tổng quan	vùng hiện	#tq-ag-dem		
+H2-060	id	Tổng quan	vùng hiện	#tq-ag-ds		
+H2-061	id	Tổng quan	vùng hiện	#tq-ag-nghi		
+H2-062	id	Tổng quan	vùng hiện	#tq-log-t		Đang diễn ra
+H2-063	id	Tổng quan	vùng hiện	#tq-song		Trực tiếp
+H2-064	id	Tổng quan	vùng hiện	#tq-log		
+H2-065	id	Tổng quan	vùng hiện	#hq-tt-t		Trạng thái hệ thống
+H2-066	id	Tổng quan	vùng hiện	#hq-tt		
+H2-067	id	Tổng quan	vùng hiện: Số liệu chính	#tq-kpi		
+H2-068	id	Tổng quan	vùng hiện	#tq-viec-t		Dòng việc
+H2-069	id	Tổng quan	vùng hiện	#tq-viec-dem		
+H2-070	id	Tổng quan	vùng hiện	#tq-bc		
+H2-071	id	Tổng quan	vùng hiện	#tqb-n-cho		0
+H2-072	id	Tổng quan	vùng hiện	#tqb-cho		
+H2-073	id	Tổng quan	vùng hiện	#tqb-n-lam		0
+H2-074	id	Tổng quan	vùng hiện	#tqb-lam		
+H2-075	id	Tổng quan	vùng hiện	#tqb-n-xong		0
+H2-076	id	Tổng quan	vùng hiện	#tqb-xong		
+H2-077	id	Tổng quan	vùng hiện	#tq-ops-t		Cần để ý
+H2-078	id	Tổng quan	vùng hiện	#tq-ops		
+H2-079	id	Tổng quan	vùng hiện	#tq-pb-t		Phòng ban
+H2-080	id	Tổng quan	vùng hiện	#tq-pb		
+H2-081	id	Tổng quan	vùng hiện	#tq-nv-t		Bàn làm việc
+H2-082	id	Tổng quan	vùng hiện	#tq-nv		
+H2-083	id	Giao việc	vùng hiện	#sub		Hệ thống hồ sơ nội bộ, vẽ thành một tầng văn phòng. Toà Điều hành là phòng lớn ở cuối tầng, điều phối các phòng ban; kho hồ sơ nằm giữa tầng. Mỗi nhân viên có m
+H2-084	id	Giao việc	vùng hiện	#note		Đây là mô phỏng một ngày làm việc khi hệ thống chạy đủ. Tên hồ sơ, con số và các nhân viên A, B, C, D là ví dụ; trang này không đọc được file thật trên máy host
+H2-085	id	Giao việc	vùng hiện	#viec		
+H2-086	id	Giao việc	biểu mẫu	#lenh		
+H2-087	id	Giao việc	ô nhập: Viết việc cần làm, ví dụ: soạn báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu	#lenh-in		
+H2-088	id	Giao việc	vùng hiện	#lenh-err		
+H2-089	id	Giao việc	vùng hiện: Gửi việc này theo cách nào	#lenh-kieu		
+H2-090	id	Giao việc	ô nhập	#ask-btn		Hỏi hệ thống Hỏi tài liệu Drive Quản lý chia việc, chọn người, duyệt theo điều lệ và soát kết quả. Việc ngoài điều lệ mới chuyển lên người điều hành.
+H2-091	id	Giao việc	vùng hiện	#lenh-giai		Quản lý chia việc, chọn người, duyệt theo điều lệ và soát kết quả. Việc ngoài điều lệ mới chuyển lên người điều hành.
+H2-092	id	Giao việc	vùng hiện	#lenh-chon		
+H2-093	id	Giao việc	ô chọn	#quick-who		
+H2-094	id	Giao việc	ô chọn	#quick-vai		
+H2-095	id	Giao việc	nút	#kh-btn		Giao cho quản lý Ctrl ↵
+H2-096	id	Giao việc	vùng hiện	#lenh-nut		Giao cho quản lý
+H2-097	id	Giao việc	vùng hiện	#dap		
+H2-098	id	Giao việc	vùng hiện	#msgs		
+H2-099	id	Giao việc	vùng hiện	#ask-note		Số liệu trong câu trả lời ở đây là của mô phỏng.
+H2-100	id	Giao việc	vùng hiện: Đường việc	#board		
+H2-101	id	Giao việc	vùng hiện	#lon		
+H2-102	id	Giao việc	vùng hiện	#kh-n		
+H2-103	id	Giao việc	vùng hiện	#kh-ds		
+H2-104	id	Giao việc	vùng hiện	#n-cho		0
+H2-105	id	Giao việc	vùng hiện	#tasks-count		
+H2-106	id	Giao việc	vùng hiện	#t-cho		
+H2-107	id	Giao việc	vùng hiện	#n-lam		0
+H2-108	id	Giao việc	vùng hiện	#t-lam		
+H2-109	id	Giao việc	vùng hiện	#n-xong		0
+H2-110	id	Giao việc	vùng hiện	#t-xong		
+H2-111	id	Giao việc	nút	#xong-them		
+H2-112	id	Cần để ý	vùng hiện	#ops		
+H2-113	id	Cần để ý	vùng hiện	#watch-count		
+H2-114	id	Cần để ý	vùng hiện	#watch		
+H2-115	id	Quản lý	vùng hiện	#ql		
+H2-116	id	Quản lý	vùng hiện	#ql-noi		
+H2-117	id	Quản lý	vùng hiện	#ql-ds		
+H2-118	id	Quản lý	khối gập	#tk-hop		Tài khoản Bàn Việc Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Chọn loại tài khoản (văn phòng hoặc kế toán), bấm Cấp mật khẩu tạm, rồi đưa mật khẩu
+H2-119	id	Quản lý	vùng hiện	#tk-dem		
+H2-120	id	Quản lý	vùng hiện	#tk-ds		
+H2-121	id	Quản lý	khối gập	#kn-hop		Kinh nghiệm đã rút Mỗi ngày, lúc máy một bàn mở lên, quản lý xem lại các việc bàn đó làm xong từ lần trước và ghi điều đáng nhớ cho chính bàn đó; kết quả bị trả
+H2-122	id	Quản lý	vùng hiện	#kn-dem		
+H2-123	id	Quản lý	vùng hiện	#kn-ds		
+H2-124	id	Định kỳ	vùng hiện	#lich		
+H2-125	id	Định kỳ	vùng hiện	#lich-ai		
+H2-126	id	Định kỳ	vùng hiện	#lich-ds		
+H2-127	id	Định kỳ	biểu mẫu	#lich-f		
+H2-128	id	Định kỳ	ô chọn	#lich-nguoi		
+H2-129	id	Định kỳ	ô chọn	#lich-vai		
+H2-130	id	Định kỳ	ô chọn	#lich-nhip		Mỗi ngày Thứ Hai đến thứ Bảy Mỗi tuần Mỗi tháng Khi có tài liệu mới
+H2-131	id	Định kỳ	vùng hiện	#lich-muc-l		Thuộc mục Hợp đồng Báo giá Hoá đơn Phiếu cân Biên bản Công nợ Báo cáo
+H2-132	id	Định kỳ	vùng hiện	#lich-thu-l		Vào Thứ Hai Thứ Ba Thứ Tư Thứ Năm Thứ Sáu Thứ Bảy Chủ nhật
+H2-133	id	Định kỳ	vùng hiện	#lich-ngay-l		Ngày trong tháng
+H2-134	id	Định kỳ	vùng hiện	#lich-gio-l		Giờ
+H2-135	id	Định kỳ	vùng hiện	#doi-may		
+H2-136	id	Định kỳ	nút	#doi-may-nut		Bật đội máy chủ
+H2-137	id	Tài liệu	vùng hiện	#khotl		
+H2-138	id	Tài liệu	vùng hiện	#tl-dem		
+H2-139	id	Tài liệu	vùng hiện	#tl-chot		
+H2-140	id	Tài liệu	biểu mẫu	#tl-f		
+H2-141	id	Tài liệu	ô nhập: Tên khách, số hợp đồng, địa chỉ	#tl-q		Tìm Ai lấy tài liệu nào Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tê
+H2-142	id	Tài liệu	vùng hiện: Xem theo loại	#tl-muc		
+H2-143	id	Tài liệu	vùng hiện	#tl-ds		
+H2-144	id	Tài liệu	khối gập	#sl		Ai lấy tài liệu nào Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tên giống bí mật chỉ hiện dạng che. Bàn Ngày
+H2-145	id	Tài liệu	biểu mẫu	#sl-f		
+H2-146	id	Tài liệu	ô chọn	#sl-ban		
+H2-147	id	Tài liệu	ô nhập	#sl-ngay		Tên tệp Chỉ quản trị viên đã đăng nhập
+H2-148	id	Tài liệu	ô nhập: Tên tệp	#sl-ten		Chỉ quản trị viên đã đăng nhập mới dùng được; máy chủ xét quyền ở mỗi lần hỏi.
+H2-149	id	Tài liệu	vùng hiện	#sl-ds		
+H2-150	id	AI tài liệu	vùng hiện	#aitl		
+H2-151	id	AI tài liệu	vùng hiện	#ai-tt		Chỉ quản trị viên đã đăng nhập mới dùng được; máy chủ xét quyền ở mỗi lần hỏi.
+H2-152	id	AI tài liệu	biểu mẫu	#ai-f		
+H2-153	id	AI tài liệu	ô nhập: Ví dụ: Báo giá mới nhất cho Minh Long là bao nhiêu, đã duyệt chưa? Câu này cũng dùng khi so sánh các tài liệu đã chọn ở dưới.	#ai-q		
+H2-154	id	AI tài liệu	nút	#ai-hoi		Hỏi
+H2-155	id	AI tài liệu	vùng hiện	#ai-kq		
+H2-156	id	AI tài liệu	vùng hiện	#ai-ds-t		Tài liệu Drive
+H2-157	id	AI tài liệu	vùng hiện	#ai-dem		
+H2-158	id	AI tài liệu	ô nhập: Lọc theo tên, nơi, trạng thái	#ai-loc		Chỉ tài liệu không còn trên Drive (bị xoá hay chuyển đi; máy chủ còn giữ bản) So sánh tài liệu đã chọn
+H2-159	id	AI tài liệu	ô nhập	#ai-mat		Chỉ tài liệu không còn trên Drive (bị xoá hay chuyển đi; máy chủ còn giữ bản) So sánh tài liệu đã chọn Lịch sử phiên bả
+H2-160	id	AI tài liệu	vùng hiện	#ai-ds		
+H2-161	id	AI tài liệu	nút	#ai-ss		So sánh tài liệu đã chọn
+H2-162	id	AI tài liệu	vùng hiện	#ai-ls		
+H2-163	id	AI tài liệu	vùng hiện	#ai-ls-t		Lịch sử phiên bản
+H2-164	id	AI tài liệu	vùng hiện	#ai-ls-p		
+H2-165	id	AI tài liệu	vùng hiện	#ai-ls-ds		
+H2-166	id	AI tài liệu	nút	#ai-dc		Đối chiếu hai phiên bản đã chọn
+H2-167	id	AI tài liệu	vùng hiện	#ai-dc-kq		
+H2-168	id	Báo cáo điều hành	vùng hiện	#bcdh		
+H2-169	id	Báo cáo điều hành	vùng hiện	#dh-tt		Chỉ quản trị viên đã đăng nhập mới xem được; máy chủ xét quyền ở mỗi lần xem.
+H2-170	id	Báo cáo điều hành	nút	#dh-moi		Làm mới
+H2-171	id	Báo cáo điều hành	nút	#dh-ai		Nhận xét của AI
+H2-172	id	Báo cáo điều hành	vùng hiện: Thời điểm dữ liệu	#dh-moc		
+H2-173	id	Báo cáo điều hành	vùng hiện	#dh-nx		
+H2-174	id	Báo cáo điều hành	vùng hiện	#dh-qd		
+H2-175	id	Báo cáo điều hành	vùng hiện	#dh-tq-t		Tổng quan
+H2-176	id	Báo cáo điều hành	vùng hiện	#dh-tq		
+H2-177	id	Báo cáo điều hành	vùng hiện	#dh-vd-t		Vấn đề cần chú ý
+H2-178	id	Báo cáo điều hành	vùng hiện	#dh-vd-dem		
+H2-179	id	Báo cáo điều hành	vùng hiện	#dh-vd		
+H2-180	id	Báo cáo điều hành	vùng hiện	#dh-bd-t		Biến động
+H2-181	id	Báo cáo điều hành	vùng hiện	#dh-bd		
+H2-182	id	Báo cáo điều hành	vùng hiện	#dh-ct-t		Báo cáo chi tiết
+H2-183	id	Báo cáo điều hành	vùng hiện	#dh-ct		
+H2-184	id	Báo cáo điều hành	vùng hiện	#dh-qd-t		Phân tích hỗ trợ quyết định đã lưu
+H2-185	id	Báo cáo điều hành	vùng hiện	#dh-qd-dem		
+H2-186	id	Báo cáo điều hành	vùng hiện	#dh-qd-ds		
+H2-187	id	An Giang	vùng hiện	#ag		
+H2-188	id	Nhật ký	vùng hiện	#nk		
+H2-189	id	Nhật ký	vùng hiện	#log		
+H2-190	id	Phòng ban	vùng hiện	#pb		
+H2-191	id	Phòng ban	vùng hiện	#pb-ds		
+H2-192	id	Bàn làm việc	vùng hiện	#nv		
+H2-193	id	Bàn làm việc	vùng hiện	#nv-ds		
+H2-194	id	Sơ đồ văn phòng	vùng hiện	#sodo		
+H2-195	id	Sơ đồ văn phòng	vùng hiện	#san		
+H2-196	id	Sơ đồ văn phòng	vùng hiện	#view		
+H2-197	id	Sơ đồ văn phòng	khung vẽ 3D: Văn phòng 3D của công ty nhìn từ trên xuống: phòng điều hành, các phòng ban, kho hồ sơ, khu làm việc và AI Lab. Sơ đồ công ty ở đáy khung có đủ các mục.	#c		
+H2-198	id	Sơ đồ văn phòng	vùng hiện: Tình hình công ty	#rail		
+H2-199	id	Sơ đồ văn phòng	vùng hiện	#hint		
+H2-200	id	Sơ đồ văn phòng	nút	#btn-full		Toàn màn hình
+H2-201	id	Sơ đồ văn phòng	nút	#btn-tour		Tham quan
+H2-202	id	Sơ đồ văn phòng	nút	#btn-spin		Tự xoay
+H2-203	id	Sơ đồ văn phòng	nút	#btn-in		Phóng to
+H2-204	id	Sơ đồ văn phòng	nút	#btn-out		Thu nhỏ
+H2-205	id	Sơ đồ văn phòng	vùng hiện: Sơ đồ công ty	#zones		Toàn cảnh
+H2-206	id	Sơ đồ văn phòng	nút	#btn-home		Toàn cảnh
+H2-207	id	Sơ đồ văn phòng	vùng hiện	#r-dh		
+H2-208	id	Sơ đồ văn phòng	vùng hiện	#r-kho		
+H2-209	id	Sơ đồ văn phòng	vùng hiện	#r-lv		
+H2-210	id	Sơ đồ văn phòng	vùng hiện	#rooms-count		
+H2-211	id	Sơ đồ văn phòng	vùng hiện	#r-ai		
+H2-212	id	Sơ đồ văn phòng	vùng hiện	#models-count		
+H2-213	id	Sơ đồ văn phòng	vùng hiện	#nogl		
+H2-214	id	Sơ đồ văn phòng	vùng hiện	#nogl-chu		
+H2-215	id	Sơ đồ văn phòng	nút	#nogl-lai		Vẽ lại 3D
+H2-216	id	Sơ đồ văn phòng	vùng hiện	#so2d		
+H2-217	id	Sơ đồ văn phòng	vùng hiện	#console		
+H2-218	id	Sơ đồ văn phòng	vùng hiện	#speed		
+H2-219	id	Sơ đồ văn phòng	vùng hiện	#timebox		
+H2-220	id	Sơ đồ văn phòng	ô nhập	#time		07:20 Thử tình huống Tuyển thêm một người Giờ cao điểm Mất mạng 15 giây
+H2-221	id	Sơ đồ văn phòng	vùng hiện	#time-out		07:20
+H2-222	id	Sơ đồ văn phòng	vùng hiện	#powers		
+H2-223	id	Sơ đồ văn phòng	nút	#pw-room		Tuyển thêm một người
+H2-224	id	Sơ đồ văn phòng	nút	#pw-burst		Giờ cao điểm
+H2-225	id	Sơ đồ văn phòng	nút	#pw-net		Mất mạng 15 giây
+H2-226	id	Sơ đồ văn phòng	vùng hiện: Chi tiết	#card		
+H2-227	id	Màn khoá	vùng hiện	#khoa-man		
+H2-228	id	Màn khoá	biểu mẫu	#khoa-f		
+H2-229	id	Màn khoá	vùng hiện	#khoa-ten		Bàn Việc
+H2-230	id	Màn khoá	vùng hiện	#khoa-ban		
+H2-231	id	Màn khoá	vùng hiện	#khoa-dan		Gõ mật khẩu của bàn này để vào.
+H2-232	id	Màn khoá	ô nhập: Tên của bạn, ví dụ Nguyễn Thị Lan	#khoa-ten-o		Mật khẩu Gõ lại mật khẩu mới
+H2-233	id	Màn khoá	ô nhập: Mật khẩu	#khoa-mk		Gõ lại mật khẩu mới Đăng nhập
+H2-234	id	Màn khoá	ô nhập: Gõ lại mật khẩu mới	#khoa-mk2		Đăng nhập
+H2-235	id	Màn khoá	vùng hiện	#khoa-err		
+H2-236	id	Màn khoá	nút	#khoa-nut		Đăng nhập
+H2-237	id	Bảng lệnh Ctrl K	vùng hiện: Tìm và ra lệnh	#pal		Lên xuống để chọn, Enter để làm, Esc để đóng Giao nhanh: gõ tên người, dấu hai chấm, rồi việc
+H2-238	id	Bảng lệnh Ctrl K	ô nhập: Gõ tên phòng ban, người, hoặc việc cần làm Tìm hoặc ra lệnh	#pal-in		Lên xuống để chọn, Enter để làm, Esc để đóng Giao nhanh: gõ tên người, dấu hai chấm, rồi việc
+H2-239	id	Bảng lệnh Ctrl K	vùng hiện	#pal-ls		
+H2-240	id	Thông báo nổi	vùng hiện	#toast		
+H2-241	id	Thông báo nổi	chọn tệp	#sk-dir		
+H2-242	id	Thông báo nổi	chọn tệp	#sk-files		
+H2-243	chu	Thanh bên, đầu trang	chữ trên trang	#btn-gon		Thu gọn thanh bên
+H2-244	chu	Thanh bên, đầu trang	chữ trên trang	#pal-open		Tìm và ra lệnh
+H2-245	chu	Thanh bên, đầu trang	chữ trên trang	#tk		Tuỳ chọn
+H2-246	chu	Thanh bên, đầu trang	chữ trên trang	#ben		Chọn trang
+H2-247	chu	Thanh bên, đầu trang	chữ trên trang	#the-tq		Tổng quan
+H2-248	chu	Thanh bên, đầu trang	chữ trên trang	#the-tq		Công việc
+H2-249	chu	Thanh bên, đầu trang	chữ trên trang	#the-viec		Giao việc
+H2-250	chu	Thanh bên, đầu trang	chữ trên trang	#the-ops		Cần để ý
+H2-251	chu	Thanh bên, đầu trang	chữ trên trang	#the-khotl		Tài liệu
+H2-252	chu	Thanh bên, đầu trang	chữ trên trang	#the-aitl		AI tài liệu
+H2-253	chu	Thanh bên, đầu trang	chữ trên trang	#the-bcdh		Báo cáo điều hành
+H2-254	chu	Thanh bên, đầu trang	chữ trên trang	#the-ag		Công ty
+H2-255	chu	Thanh bên, đầu trang	chữ trên trang	#the-pb		Phòng ban
+H2-256	chu	Thanh bên, đầu trang	chữ trên trang	#the-nv		Bàn làm việc
+H2-257	chu	Thanh bên, đầu trang	chữ trên trang	#the-sodo		Sơ đồ văn phòng
+H2-258	chu	Thanh bên, đầu trang	chữ trên trang	#the-sodo		Điều hành
+H2-259	chu	Thanh bên, đầu trang	chữ trên trang	#the-ql		Quản lý
+H2-260	chu	Thanh bên, đầu trang	chữ trên trang	#the-lich		Định kỳ
+H2-261	chu	Thanh bên, đầu trang	chữ trên trang	#the-nk		Nhật ký
+H2-262	chu	Tổng quan	chữ trên trang	#tq-song		Mở nhật ký
+H2-263	chu	Tổng quan	chữ trên trang	#tq-log		Xem toàn bộ nhật ký
+H2-264	chu	Tổng quan	chữ trên trang	#tq-viec-dem		Giao việc
+H2-265	chu	Tổng quan	chữ trên trang	#tqb-n-cho		Chờ nhận
+H2-266	chu	Tổng quan	chữ trên trang	#tqb-n-lam		Đang làm
+H2-267	chu	Tổng quan	chữ trên trang	#tqb-n-xong		Đã xong
+H2-268	chu	Tổng quan	chữ trên trang	#tq-ops-t		Xem tất cả
+H2-269	chu	Tổng quan	chữ trên trang	#tq-pb-t		Xem chi tiết
+H2-270	chu	Tổng quan	chữ trên trang	#tq-nv-t		Xem chi tiết
+H2-271	chu	Tổng quan	chữ trên trang	#tq-nv		Trang này hiển thị gì
+H2-272	chu	Giao việc	chữ trên trang	#lenh		Cần giao việc gì?
+H2-273	chu	Giao việc	chữ trên trang	#lenh-kieu		Qua quản lý
+H2-274	chu	Giao việc	chữ trên trang	#lenh-kieu		Giao một người
+H2-275	chu	Giao việc	chữ trên trang	#ask-btn		Hỏi tài liệu Drive
+H2-276	chu	Giao việc	chữ trên trang	#lenh-chon		Giao thẳng cho
+H2-277	chu	Giao việc	chữ trên trang	#quick-who		Vai nhận việc
+H2-278	chu	Giao việc	chữ trên trang	#dap		Toà Điều hành trả lời
+H2-279	chu	Giao việc	chữ trên trang	#lon		Quản lý đang chia việc
+H2-280	chu	Giao việc	chữ trên trang	#n-cho		Chờ nhận
+H2-281	chu	Giao việc	chữ trên trang	#n-lam		Đang làm
+H2-282	chu	Giao việc	chữ trên trang	#n-xong		Đã xong
+H2-283	chu	Cần để ý	chữ trên trang	#ops		Cần để ý
+H2-284	chu	Quản lý	chữ trên trang	#ql		Quản lý
+H2-285	chu	Quản lý	chữ trên trang	#ql		Claude trên máy chủ chia việc, chọn người, duyệt theo điều lệ và soát kết quả
+H2-286	chu	Quản lý	chữ trên trang	#tk-hop		Tài khoản Bàn Việc
+H2-287	chu	Quản lý	chữ trên trang	#tk-hop		Bàn Việc trên máy nhân viên phải đăng nhập mới vào được. Chọn loại tài khoản (văn phòng hoặc kế toán), bấm Cấp mật khẩu tạm, rồi đưa mật khẩu đó cho người dùng;
+H2-288	chu	Quản lý	chữ trên trang	#kn-hop		Kinh nghiệm đã rút
+H2-289	chu	Quản lý	chữ trên trang	#kn-hop		Mỗi ngày, lúc máy một bàn mở lên, quản lý xem lại các việc bàn đó làm xong từ lần trước và ghi điều đáng nhớ cho chính bàn đó; kết quả bị trả lại kèm góp ý cũng
+H2-290	chu	Định kỳ	chữ trên trang	#lich		Việc định kỳ
+H2-291	chu	Định kỳ	chữ trên trang	#lich-ds		Đặt việc định kỳ
+H2-292	chu	Định kỳ	chữ trên trang	#lich-f		Tên gọi
+H2-293	chu	Định kỳ	chữ trên trang	#lich-f		Chốt công nợ tuần
+H2-294	chu	Định kỳ	chữ trên trang	#lich-f		Việc cần làm mỗi kỳ
+H2-295	chu	Định kỳ	chữ trên trang	#lich-f		Đối chiếu công nợ tuần này với phiếu cân, lập bảng chênh lệch
+H2-296	chu	Định kỳ	chữ trên trang	#lich-f		Lặp
+H2-297	chu	Định kỳ	chữ trên trang	#lich-f		Mỗi ngày
+H2-298	chu	Định kỳ	chữ trên trang	#lich-f		Thứ Hai đến thứ Bảy
+H2-299	chu	Định kỳ	chữ trên trang	#lich-f		Mỗi tuần
+H2-300	chu	Định kỳ	chữ trên trang	#lich-f		Mỗi tháng
+H2-301	chu	Định kỳ	chữ trên trang	#lich-f		Khi có tài liệu mới
+H2-302	chu	Định kỳ	chữ trên trang	#lich-muc-l		Hợp đồng
+H2-303	chu	Định kỳ	chữ trên trang	#lich-muc-l		Báo giá
+H2-304	chu	Định kỳ	chữ trên trang	#lich-muc-l		Hoá đơn
+H2-305	chu	Định kỳ	chữ trên trang	#lich-muc-l		Phiếu cân
+H2-306	chu	Định kỳ	chữ trên trang	#lich-muc-l		Biên bản
+H2-307	chu	Định kỳ	chữ trên trang	#lich-muc-l		Công nợ
+H2-308	chu	Định kỳ	chữ trên trang	#lich-muc-l		Báo cáo
+H2-309	chu	Định kỳ	chữ trên trang	#lich-thu-l		Thứ Hai
+H2-310	chu	Định kỳ	chữ trên trang	#lich-thu-l		Thứ Ba
+H2-311	chu	Định kỳ	chữ trên trang	#lich-thu-l		Thứ Tư
+H2-312	chu	Định kỳ	chữ trên trang	#lich-thu-l		Thứ Năm
+H2-313	chu	Định kỳ	chữ trên trang	#lich-thu-l		Thứ Sáu
+H2-314	chu	Định kỳ	chữ trên trang	#lich-thu-l		Thứ Bảy
+H2-315	chu	Định kỳ	chữ trên trang	#lich-thu-l		Chủ nhật
+H2-316	chu	Định kỳ	chữ trên trang	#lich-gio-l		Đặt việc định kỳ
+H2-317	chu	Định kỳ	chữ trên trang	#lich-gio-l		Đội hình
+H2-318	chu	Định kỳ	chữ trên trang	#lich-gio-l		Đội hình là toàn bộ vai và việc định kỳ, gói trong một file Markdown ở _DAU-NAO\doi-hinh.md. Nhập và tạo mẫu không ghi đè vai đã có.
+H2-319	chu	Định kỳ	chữ trên trang	#doi-may-nut		Tạo đội hình mẫu
+H2-320	chu	Định kỳ	chữ trên trang	#doi-may-nut		Xuất ra file
+H2-321	chu	Định kỳ	chữ trên trang	#doi-may-nut		Nhập từ file
+H2-322	chu	Tài liệu	chữ trên trang	#tl-f		Tìm tài liệu
+H2-323	chu	Tài liệu	chữ trên trang	#tl-q		Tìm
+H2-324	chu	Tài liệu	chữ trên trang	#sl		Ai lấy tài liệu nào
+H2-325	chu	Tài liệu	chữ trên trang	#sl		Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tên giống bí mật chỉ hiện dạng che.
+H2-326	chu	Tài liệu	chữ trên trang	#sl-f		Bàn
+H2-327	chu	Tài liệu	chữ trên trang	#sl-ban		Ngày
+H2-328	chu	Tài liệu	chữ trên trang	#sl-ngay		Tên tệp
+H2-329	chu	AI tài liệu	chữ trên trang	#ai-f		Hỏi về tài liệu Google Drive được phép đọc
+H2-330	chu	AI tài liệu	chữ trên trang	#ai-hoi		Phân tích nhiều tài liệu
+H2-331	chu	AI tài liệu	chữ trên trang	#ai-hoi		Hợp đồng còn thiếu thông tin
+H2-332	chu	AI tài liệu	chữ trên trang	#ai-hoi		So sánh các báo giá
+H2-333	chu	AI tài liệu	chữ trên trang	#ai-hoi		Thay đổi giá, số liệu
+H2-334	chu	AI tài liệu	chữ trên trang	#ai-hoi		Bất thường, mâu thuẫn
+H2-335	chu	AI tài liệu	chữ trên trang	#ai-dem		Lọc tài liệu
+H2-336	chu	Báo cáo điều hành	chữ trên trang	#bcdh		Báo cáo điều hành
+H2-337	chu	Báo cáo điều hành	chữ trên trang	#dh-vd-dem		Lọc vấn đề
+H2-338	chu	Báo cáo điều hành	chữ trên trang	#dh-vd-dem		Tất cả
+H2-339	chu	Báo cáo điều hành	chữ trên trang	#dh-vd-dem		Máy xác minh
+H2-340	chu	Báo cáo điều hành	chữ trên trang	#dh-vd-dem		Nghi vấn
+H2-341	chu	Báo cáo điều hành	chữ trên trang	#dh-vd-dem		Mới
+H2-342	chu	Báo cáo điều hành	chữ trên trang	#dh-qd-dem		Bản tham khảo của AI, không phải quyết định đã phê duyệt. Mỗi bản gắn với đúng dữ liệu lúc phân tích; tài liệu đổi thì bản đó ghi đã cũ.
+H2-343	chu	Sơ đồ văn phòng	chữ trên trang	#hint		Máy quay
+H2-344	chu	Sơ đồ văn phòng	chữ trên trang	#btn-full		Toàn màn hình
+H2-345	chu	Sơ đồ văn phòng	chữ trên trang	#btn-spin		Tự xoay
+H2-346	chu	Sơ đồ văn phòng	chữ trên trang	#btn-in		Phóng to
+H2-347	chu	Sơ đồ văn phòng	chữ trên trang	#btn-out		Thu nhỏ
+H2-348	chu	Sơ đồ văn phòng	chữ trên trang	#btn-home		Toàn cảnh
+H2-349	chu	Sơ đồ văn phòng	chữ trên trang	#r-dh		Điều hành
+H2-350	chu	Sơ đồ văn phòng	chữ trên trang	#r-kho		Kho và hạ tầng
+H2-351	chu	Sơ đồ văn phòng	chữ trên trang	#r-lv		Khu làm việc
+H2-352	chu	Sơ đồ văn phòng	chữ trên trang	#speed		Tốc độ
+H2-353	chu	Sơ đồ văn phòng	chữ trên trang	#speed		Dừng
+H2-354	chu	Sơ đồ văn phòng	chữ trên trang	#speed		1×
+H2-355	chu	Sơ đồ văn phòng	chữ trên trang	#speed		3×
+H2-356	chu	Sơ đồ văn phòng	chữ trên trang	#speed		10×
+H2-357	chu	Sơ đồ văn phòng	chữ trên trang	#timebox		Giờ trong ngày
+H2-358	chu	Sơ đồ văn phòng	chữ trên trang	#powers		Thử tình huống
+H2-359	chu	Màn khoá	chữ trên trang	#khoa-f		Công Ty Bảo Long Scrap
+H2-360	chu	Màn khoá	chữ trên trang	#khoa-dan		Tên của bạn
+H2-361	chu	Màn khoá	chữ trên trang	#khoa-ten-o		Mật khẩu
+H2-362	chu	Màn khoá	chữ trên trang	#khoa-mk		Gõ lại mật khẩu mới
+H2-363	chu	Bảng lệnh Ctrl K	chữ trên trang	#pal-ls		Lên xuống để chọn, Enter để làm, Esc để đóng
+H2-364	chu	Bảng lệnh Ctrl K	chữ trên trang	#pal-ls		Giao nhanh: gõ tên người, dấu hai chấm, rồi việc
+H2-365	ham	Chung: dữ liệu, thẻ, nhật ký	hàm main	main()		
+H2-366	ham	Chung: dữ liệu, thẻ, nhật ký	hàm: một kỹ năng: câu đầu của mô tả làm tên gọi cho người đọc; bấm để mở tên thư mục và phần "dùng khi nào"	skItem()		
+H2-367	ham	Chung: dữ liệu, thẻ, nhật ký	hàm renderCard	renderCard()		
+H2-368	ham	Chung: dữ liệu, thẻ, nhật ký	hàm: thẻ đang chọn mặc định thu gọn còn tên và việc đang làm; mở ra thì cao dần tới đủ nội dung	cardMo()		
+H2-369	ham	Chung: dữ liệu, thẻ, nhật ký	hàm addRoster	addRoster()		
+H2-370	ham	Chung: dữ liệu, thẻ, nhật ký	hàm: đưa mắt tới đúng chỗ trên bàn lệnh: câu trả lời, các việc lớn, hoặc tờ phiếu để viết	setCmd()		
+H2-371	ham	Chung: dữ liệu, thẻ, nhật ký	hàm select	select()		
+H2-372	ham	Chung: dữ liệu, thẻ, nhật ký	hàm: dòng nhật ký viết cho người đọc: bỏ phần kỹ thuật, và chuyện lặp lại liền nhau thì gộp thành một dòng có số lần	logText()		
+H2-373	ham	Chung: dữ liệu, thẻ, nhật ký	hàm log	log()		
+H2-374	ham	Chung: dữ liệu, thẻ, nhật ký	hàm stopTour	stopTour()		
+H2-375	ham	Chung: dữ liệu, thẻ, nhật ký	hàm addMsg	addMsg()		
+H2-376	ham	Chung: dữ liệu, thẻ, nhật ký	hàm mkRoomEnt	mkRoomEnt()		
+H2-377	ham	Chung: dữ liệu, thẻ, nhật ký	hàm nextStaff	nextStaff()		
+H2-378	ham	Chung: dữ liệu, thẻ, nhật ký	hàm mkModelEnt	mkModelEnt()		
+H2-379	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#btn-follow		
+H2-380	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#card-mo		
+H2-381	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#card-act		
+H2-382	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#task		
+H2-383	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#task-pj		
+H2-384	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#task-in		
+H2-385	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#task-btn		
+H2-386	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#task-note		
+H2-387	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#assign		
+H2-388	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#assign-in		
+H2-389	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#assign-note		
+H2-390	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong renderCard)	#card-real		
+H2-391	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong addRoster)	#agent-		
+H2-392	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong mkRoomEnt)	#r		
+H2-393	id	Chung: dữ liệu, thẻ, nhật ký	vùng do mã vẽ (trong mkModelEnt)	#m-		
+H2-394	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Công Ty Bảo Long Scrap
+H2-395	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		vừa xong
+H2-396	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		phút trước
+H2-397	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		giờ trước
+H2-398	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		ngày trước
+H2-399	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đang chạy
+H2-400	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Chờ một bước
+H2-401	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Chưa cài
+H2-402	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Không chia sẻ
+H2-403	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Không rõ
+H2-404	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Mất kết nối
+H2-405	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Kế Toán
+H2-406	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty
+H2-407	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đã nối ngày 13/11/2026: trung tâm hỏi thăm trang web và máy chủ kế toán 5 phút một lần, cả hai đang trả lời. Chưa đếm được việc đang chờ: còn chờ cổng đếm bên h
+H2-408	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Tự Động
+H2-409	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Phòng Tự Động: đọc và bấm ứng dụng trên máy host
+H2-410	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đã cài agent-desktop trên máy host ngày 13/11/2026: đọc và bấm ứng dụng qua cây trợ năng của Windows. Đã dùng để tự đọc lại trang điều hành. Chỉ phiên do người 
+H2-411	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Người điều hành
+H2-412	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Người giao việc và duyệt việc trên trang này
+H2-413	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Toà Điều hành: Claude Ultra điều phối cả công ty và đọc hồ sơ
+H2-414	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.
+H2-415	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đồng Bộ
+H2-416	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Phòng Đồng Bộ: Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu
+H2-417	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của người điều hành.
+H2-418	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Sao Lưu
+H2-419	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Phòng Sao Lưu: rclone đẩy bản sao lưu lên Cloud
+H2-420	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		rclone đã cài, máy chủ tự sao lưu lúc 22h. Chưa có nơi nhận: chưa nối cloud, chưa cắm ổ ngoài.
+H2-421	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Báo Cáo
+H2-422	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Phòng Báo Cáo: báo cáo 7h35 và nhắc việc 17h
+H2-423	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Máy chủ tự lập báo cáo sau 7h35 mỗi sáng vào _DAU-NAO\\Bao-cao và nhắc việc lúc 17h.
+H2-424	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Bảo Mật
+H2-425	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Phòng Bảo Mật: Bitwarden giữ cookie, Toà Điều hành không được đọc
+H2-426	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Chưa cài. Cho Claude biết cookie là của loại tài khoản nào.
+H2-427	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Hạ tầng đám mây thuê ngoài: nơi nhận bản sao lưu
+H2-428	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Chưa nối cloud nào.
+H2-429	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Kho hồ sơ ở giữa tầng: mọi hồ sơ đổ về đây
+H2-430	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đã có trên máy host, đang nhận file từ máy làm việc của người điều hành. Chưa có bản sao lưu.
+H2-431	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đang chờ
+H2-432	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đang lấy trạng thái từ máy host…
+H2-433	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Chủ Nhật
+H2-434	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Thứ Hai
+H2-435	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Thứ Ba
+H2-436	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Thứ Tư
+H2-437	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Thứ Năm
+H2-438	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Thứ Sáu
+H2-439	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Thứ Bảy
+H2-440	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		Đang đứng xem
+H2-441	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	main()		kỹ năng
+H2-442	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	skItem()		Chưa có mô tả.
+H2-443	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		">Theo dõi
+H2-444	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		" aria-label="Mở hoặc thu gọn thẻ" title="Mở hoặc thu gọn thẻ">
+H2-445	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Đang làm
+H2-446	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Đang làm trong mô phỏng
+H2-447	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Thao tác
+H2-448	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Giao việc
+H2-449	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Phiên làm việc
+H2-450	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Chưa có phiên nào.
+H2-451	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Dự án
+H2-452	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		>Dự án:
+H2-453	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		<input type="text" id="task-in" maxlength="2000" autocomplete="off" placeholder="Việc cần giao cho
+H2-454	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		" aria-label="Việc giao cho
+H2-455	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		"> Giao việc
+H2-456	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Bàn này Máy chủ chỉ cho các bàn biết bàn này có đang kết nối không, Bàn Việc có đang mở không, và bao nhiêu trợ lý đang làm việc. File, việc và tên máy của bàn 
+H2-457	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Claude của người này
+H2-458	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Kỹ năng:
+H2-459	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Đang làm:
+H2-460	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Lần cuối:
+H2-461	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		không ghi việc
+H2-462	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Chưa có Claude nào báo về.
+H2-463	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Việc:
+H2-464	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		chờ,
+H2-465	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		đang làm,
+H2-466	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		đã xong
+H2-467	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		<input type="text" id="assign-in" maxlength="600" autocomplete="off" placeholder="Việc giao cho
+H2-468	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Kỹ năng của người này
+H2-469	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Có
+H2-470	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		file chạy được, không được chép sang phần chung.
+H2-471	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Cập nhật bản chung
+H2-472	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Đưa thành kỹ năng chung
+H2-473	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Chưa có kỹ năng nào. Người này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.
+H2-474	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Kỹ năng chung của công ty
+H2-475	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Chưa có. Tải một kỹ năng lên, hoặc mở thẻ của một người rồi bấm “Đưa thành kỹ năng chung”.
+H2-476	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Tải thư mục kỹ năng lên Chọn file SKILL.md
+H2-477	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Một kỹ năng là một thư mục có file SKILL.md. Chỉ nhận file chữ (.md, .txt, .csv); kỹ năng tải lên thành kỹ năng chung cho cả công ty.
+H2-478	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Trạng thái trực tiếp
+H2-479	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Ngoài đời thật
+H2-480	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	renderCard()		Viết rõ việc cần giao, ít nhất 8 ký tự.
+H2-481	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	logText()		bắt đầu việc “
+H2-482	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	logText()		Có báo cáo mới:
+H2-483	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	log()		×
+H2-484	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Cách soạn báo giá sắt vụn theo mẫu của công ty
+H2-485	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Soạn hợp đồng mua bán phế liệu, kiểm đủ điều khoản thanh toán
+H2-486	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Đối chiếu công nợ theo từng khách, đánh dấu khoản quá hạn
+H2-487	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Lập biên bản cân hàng từ phiếu cân
+H2-488	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Hà Nội
+H2-489	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Đà Nẵng
+H2-490	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Cần Thơ
+H2-491	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Hải Phòng
+H2-492	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Huế
+H2-493	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Biên Hòa
+H2-494	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Vũng Tàu
+H2-495	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Quy Nhơn
+H2-496	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Đà Lạt
+H2-497	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Thái Nguyên
+H2-498	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	addMsg()		Buôn Ma Thuột
+H2-499	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		Bàn
+H2-500	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		Bàn trong khu làm việc, thư mục Nhan-vien\\
+H2-501	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		Bàn của người điều hành
+H2-502	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		Bàn của nhân viên
+H2-503	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		, làm từ xa ở
+H2-504	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		, dùng Claude Pro
+H2-505	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		Đã ghép với máy host tối 12/11/2026.
+H2-506	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		Người ví dụ. Gửi họ file hướng dẫn kết nối, họ thêm HOST, rồi duyệt ở máy host.
+H2-507	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkRoomEnt()		Máy điều hành
+H2-508	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	nextStaff()		Điều hành
+H2-509	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	nextStaff()		Claude, gói Ultra
+H2-510	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	nextStaff()		Google, bản dòng lệnh cũ
+H2-511	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	nextStaff()		Việc giao ở đây chạy thật: Agent Orchestrator mở một phiên mới trong dự án, làm trên nhánh riêng rồi mở PR, không tự gộp. Mỗi phiên tính vào gói của model đó.
+H2-512	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	nextStaff()		Trong mô phỏng, tủ máy sáng lên và một phiên chạy thử. Ở bản trực tiếp trên máy host, việc này mở một phiên thật qua Agent Orchestrator.
+H2-513	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	nextStaff()		Việc được đặt vào hộp thư _hop-thu\\viec-moi trong thư mục của người này. Claude trên máy họ đọc hộp thư, nhận việc và báo trạng thái về đây.
+H2-514	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	nextStaff()		Trong mô phỏng, việc bay tới bàn, một Claude của người đó nhận và làm thử.
+H2-515	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Tủ máy trong AI Lab:
+H2-516	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Đang lấy trạng thái…
+H2-517	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		đang chờ lệnh
+H2-518	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		đang làm
+H2-519	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		chờ trả lời
+H2-520	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		đang bị chặn
+H2-521	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		đã thoát
+H2-522	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Trung tâm
+H2-523	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Hệ thống kế toán
+H2-524	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Điều phối:
+H2-525	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Thợ:
+H2-526	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		PR đã gộp
+H2-527	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		không rõ
+H2-528	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		, dự án
+H2-529	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Điều phối chung
+H2-530	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Phòng Sao Lưu chép đêm: toàn bộ 128 hồ sơ đã lên cloud
+H2-531	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Phòng Sao Lưu kiểm kê kho: đủ 128 hồ sơ, khớp với cloud
+H2-532	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Trời hửng sáng, các phòng ban bật đèn vào ca
+H2-533	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Người điều hành tới công ty
+H2-534	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		Em là trợ lý điều hành của
+H2-535	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		, chạy bằng Claude trên máy host. Hỏi về hồ sơ thật trong C:\\Kho ở đây, ví dụ: hôm nay có file gì mới?
+H2-536	chu	Chung: dữ liệu, thẻ, nhật ký	chữ do mã hiện	mkModelEnt()		. Hỏi tình hình hoặc ra lệnh cho công ty ở đây, ví dụ: gọi họp giao ban, sao lưu ngay, tuyển thêm một người, gọi phòng Báo Cáo. Muốn giao việc cho một model thì
+H2-537	ham	Văn phòng 3D	hàm khong3d	khong3d()		
+H2-538	ham	Văn phòng 3D	hàm box	box()		
+H2-539	ham	Văn phòng 3D	hàm cyl	cyl()		
+H2-540	ham	Văn phòng 3D	hàm ball	ball()		
+H2-541	ham	Văn phòng 3D	hàm cvTex	cvTex()		
+H2-542	ham	Văn phòng 3D	hàm rgeo	rgeo()		
+H2-543	ham	Văn phòng 3D	hàm: hộp bo góc: dùng cho mặt bàn, ghế, tủ, màn hình	rbox()		
+H2-544	ham	Văn phòng 3D	hàm: một đoạn tay hoặc chân: trụ tròn hai đầu, treo từ khớp ở gốc toạ độ xuống dưới	capGeo()		
+H2-545	ham	Văn phòng 3D	hàm cap	cap()		
+H2-546	ham	Văn phòng 3D	hàm: một người: chân, thân, hai tay có khuỷu, cổ, đầu, tóc, mắt. Ngồi (sit) thì đùi duỗi ra trước, ống chân thả xuống	person()		
+H2-547	ham	Văn phòng 3D	hàm: cử động: thở, gõ phím so le hai tay, thỉnh thoảng ngừng tay ngả ra nhìn quanh, vẫy tay khi được gọi	animP()		
+H2-548	ham	Văn phòng 3D	hàm desk	desk()		
+H2-549	ham	Văn phòng 3D	hàm monitor	monitor()		
+H2-550	ham	Văn phòng 3D	hàm chairM	chairM()		
+H2-551	ham	Văn phòng 3D	hàm typTip	typTip()		
+H2-552	ham	Văn phòng 3D	hàm station	station()		
+H2-553	ham	Văn phòng 3D	hàm plant	plant()		
+H2-554	ham	Văn phòng 3D	hàm rr	rr()		
+H2-555	ham	Văn phòng 3D	hàm textSprite	textSprite()		
+H2-556	ham	Văn phòng 3D	hàm rescaleSprites	rescaleSprites()		
+H2-557	ham	Văn phòng 3D	hàm: vỏ một phòng: sàn nhuốm màu phòng ban, hai vách kính ở phía xa để nhìn thấy bên trong	roomShell()		
+H2-558	ham	Văn phòng 3D	hàm furnish	furnish()		
+H2-559	ham	Văn phòng 3D	hàm: một điểm trong văn phòng: phòng kính (hoặc bàn, tủ model), đèn trạng thái, nhãn tên và bong bóng lời nói	mkStar()		
+H2-560	ham	Văn phòng 3D	hàm say	say()		
+H2-561	ham	Văn phòng 3D	hàm drawOrg	drawOrg()		
+H2-562	ham	Văn phòng 3D	hàm khoFill	khoFill()		
+H2-563	ham	Văn phòng 3D	hàm setOrg	setOrg()		
+H2-564	ham	Văn phòng 3D	hàm mkLine	mkLine()		
+H2-565	ham	Văn phòng 3D	hàm addFlow	addFlow()		
+H2-566	ham	Văn phòng 3D	hàm tickFlow	tickFlow()		
+H2-567	ham	Văn phòng 3D	hàm drawHolo	drawHolo()		
+H2-568	ham	Văn phòng 3D	hàm roomPos	roomPos()		
+H2-569	ham	Văn phòng 3D	hàm fitSlab	fitSlab()		
+H2-570	ham	Văn phòng 3D	hàm buildRoom	buildRoom()		
+H2-571	ham	Văn phòng 3D	hàm: AI Lab: mỗi model một tủ máy thấp và một bảng trạng thái dựng đứng, mỗi phiên đang mở là một viên bi quay quanh tủ	drawStele()		
+H2-572	ham	Văn phòng 3D	hàm buildModel	buildModel()		
+H2-573	ham	Văn phòng 3D	hàm walkTargets	walkTargets()		
+H2-574	ham	Văn phòng 3D	hàm: lối đi không xuyên phòng: một đoạn thẳng góc chỉ hợp lệ khi không cắt khung của phòng nào khác (nới rộng một chút)	segClear()		
+H2-575	ham	Văn phòng 3D	hàm planWalk	planWalk()		
+H2-576	ham	Văn phòng 3D	hàm tickWalk	tickWalk()		
+H2-577	ham	Văn phòng 3D	hàm syncOrbs	syncOrbs()		
+H2-578	ham	Văn phòng 3D	hàm syncMoons	syncMoons()		
+H2-579	ham	Văn phòng 3D	hàm meteor	meteor()		
+H2-580	ham	Văn phòng 3D	hàm tickMeteors	tickMeteors()		
+H2-581	ham	Văn phòng 3D	hàm beam	beam()		
+H2-582	chu	Văn phòng 3D	chữ do mã hiện	khong3d()		Sơ đồ 3D tạm mất hình (máy vừa ngủ dậy hay card màn hình đang bận), nên văn phòng hiện dạng phẳng.
+H2-583	chu	Văn phòng 3D	chữ do mã hiện	khong3d()		Máy này không vẽ được 3D, nên văn phòng hiện dạng phẳng. Bấm một phòng hay một bàn để xem.
+H2-584	chu	Văn phòng 3D	chữ do mã hiện	drawOrg()		Kho hồ sơ
+H2-585	chu	Văn phòng 3D	chữ do mã hiện	setOrg()		Bàn Việc
+H2-586	chu	Văn phòng 3D	chữ do mã hiện	drawHolo()		<span class="sp" title="Hồ sơ về kho theo giờ, từ 7h tới 18h:
+H2-587	chu	Văn phòng 3D	chữ do mã hiện	drawStele()		Sẵn sàng
+H2-588	chu	Văn phòng 3D	chữ do mã hiện	drawStele()		Chưa xác nhận
+H2-589	chu	Văn phòng 3D	chữ do mã hiện	drawStele()		Chưa cài
+H2-590	chu	Văn phòng 3D	chữ do mã hiện	drawStele()		phiên đang chạy
+H2-591	chu	Văn phòng 3D	chữ do mã hiện	drawStele()		phiên đang mở
+H2-592	chu	Văn phòng 3D	chữ do mã hiện	drawStele()		Bấm để giao việc
+H2-593	chu	Văn phòng 3D	chữ do mã hiện	buildModel()		AI Lab · các model
+H2-594	chu	Văn phòng 3D	chữ do mã hiện	buildModel()		Khu làm việc
+H2-595	ham	Mô phỏng và lệnh phòng ban	hàm setAct	setAct()		
+H2-596	ham	Mô phỏng và lệnh phòng ban	hàm newDoc	newDoc()		
+H2-597	ham	Mô phỏng và lệnh phòng ban	hàm arrive	arrive()		
+H2-598	ham	Mô phỏng và lệnh phòng ban	hàm spawnDoc	spawnDoc()		
+H2-599	ham	Mô phỏng và lệnh phòng ban	hàm setOnline	setOnline()		
+H2-600	ham	Mô phỏng và lệnh phòng ban	hàm addRoom	addRoom()		
+H2-601	ham	Mô phỏng và lệnh phòng ban	hàm backupRun	backupRun()		
+H2-602	ham	Mô phỏng và lệnh phòng ban	hàm sweep	sweep()		
+H2-603	ham	Mô phỏng và lệnh phòng ban	hàm report	report()		
+H2-604	ham	Mô phỏng và lệnh phòng ban	hàm standup	standup()		
+H2-605	ham	Mô phỏng và lệnh phòng ban	hàm inventory	inventory()		
+H2-606	ham	Mô phỏng và lệnh phòng ban	hàm cookieToMe	cookieToMe()		
+H2-607	ham	Mô phỏng và lệnh phòng ban	hàm netOutage	netOutage()		
+H2-608	ham	Mô phỏng và lệnh phòng ban	hàm netBack	netBack()		
+H2-609	ham	Mô phỏng và lệnh phòng ban	hàm callOver	callOver()		
+H2-610	ham	Mô phỏng và lệnh phòng ban	hàm doAction	doAction()		
+H2-611	ham	Mô phỏng và lệnh phòng ban	hàm: việc thật trên máy host: mở thư mục, lập báo cáo, quét đồng bộ, giao việc cho model	hostAct()		
+H2-612	ham	Mô phỏng và lệnh phòng ban	hàm pickSkill	pickSkill()		
+H2-613	ham	Mô phỏng và lệnh phòng ban	hàm upSkill	upSkill()		
+H2-614	ham	Mô phỏng và lệnh phòng ban	hàm ngatDrive	ngatDrive()		
+H2-615	ham	Mô phỏng và lệnh phòng ban	hàm liveReport	liveReport()		
+H2-616	ham	Mô phỏng và lệnh phòng ban	hàm refreshModel	refreshModel()		
+H2-617	ham	Mô phỏng và lệnh phòng ban	hàm demoViec	demoViec()		
+H2-618	ham	Mô phỏng và lệnh phòng ban	hàm: giao việc cho một người: việc bay tới bàn, Claude trên máy người đó nhận qua hộp thư	giveStaff()		
+H2-619	ham	Mô phỏng và lệnh phòng ban	hàm: đưa kỹ năng của một người thành kỹ năng chung: chỉ chủ bấm, chỉ phần chữ được chép sang Chung\Claude\ky-nang	shareSkill()		
+H2-620	ham	Mô phỏng và lệnh phòng ban	hàm giveTask	giveTask()		
+H2-621	ham	Mô phỏng và lệnh phòng ban	hàm newDay	newDay()		
+H2-622	ham	Mô phỏng và lệnh phòng ban	hàm jumpTo	jumpTo()		
+H2-623	ham	Mô phỏng và lệnh phòng ban	hàm stepSim	stepSim()		
+H2-624	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ phong (trong doAction)	cmd:phong	/api/act	
+H2-625	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ cloud_ngat (trong ngatDrive)	cmd:cloud_ngat	/api/act	
+H2-626	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ rescan (trong liveReport)	cmd:rescan	/api/act	
+H2-627	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ backup (trong liveReport)	cmd:backup	/api/act	
+H2-628	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ report (trong liveReport)	cmd:report	/api/act	
+H2-629	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ open (trong liveReport)	cmd:open	/api/act	
+H2-630	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ notify_test (trong liveReport)	cmd:notify_test	/api/act	
+H2-631	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ assign (trong giveStaff)	cmd:assign	/api/act	
+H2-632	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ skill_share (trong shareSkill)	cmd:skill_share	/api/act	
+H2-633	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ task (trong giveTask)	cmd:task	/api/act	
+H2-634	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban standup (doAction)	cmd:standup		
+H2-635	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban send_docs (doAction)	cmd:send_docs		
+H2-636	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban backup (doAction)	cmd:backup		
+H2-637	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban inventory (doAction)	cmd:inventory		
+H2-638	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban report (doAction)	cmd:report		
+H2-639	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban cookie (doAction)	cmd:cookie		
+H2-640	api	Mô phỏng và lệnh phòng ban	gọi /api/act (trong hostAct)	hostAct()	/api/act	
+H2-641	api	Mô phỏng và lệnh phòng ban	gọi /api/skill (trong upSkill)	upSkill()	/api/skill	
+H2-642	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Điều hành cả công ty
+H2-643	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Chờ hồ sơ từ các bàn
+H2-644	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Canh lịch sao lưu
+H2-645	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Soạn báo cáo ngày
+H2-646	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Chờ lệnh điều khiển màn hình
+H2-647	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Giữ cookie trong két
+H2-648	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Giữ sổ sách trên hệ thống kế toán
+H2-649	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện			Đang trực
+H2-650	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setAct()		Hợp đồng
+H2-651	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setAct()		Báo giá
+H2-652	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setAct()		Bảng kê
+H2-653	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setAct()		Biên bản
+H2-654	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	arrive()		Đón “
+H2-655	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	arrive()		” từ
+H2-656	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	spawnDoc()		gửi lên “
+H2-657	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	spawnDoc()		Soạn báo giá
+H2-658	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	spawnDoc()		Đối chiếu bảng kê
+H2-659	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	spawnDoc()		Viết biên bản họp
+H2-660	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	spawnDoc()		Rà hợp đồng
+H2-661	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	spawnDoc()		Tổng hợp số liệu tuần
+H2-662	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setOnline()		vào ca, bàn
+H2-663	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setOnline()		sáng đèn
+H2-664	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setOnline()		tan ca, bàn
+H2-665	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	setOnline()		tắt đèn
+H2-666	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	addRoom()		Công ty kê thêm một bàn mới:
+H2-667	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	addRoom()		. Hiện có
+H2-668	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	addRoom()		nhân viên
+H2-669	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	backupRun()		Phòng Sao Lưu đang chép dở, chờ gói dữ liệu tới Cloud đã
+H2-670	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	backupRun()		Gom bản sao lưu từ trung tâm dữ liệu
+H2-671	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	backupRun()		Phòng Sao Lưu chép xong:
+H2-672	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	backupRun()		hồ sơ đã lên Cloud
+H2-673	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	backupRun()		Phòng Sao Lưu đang đẩy bản sao lưu lên Cloud
+H2-674	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	report()		Gửi báo cáo cho người điều hành
+H2-675	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	report()		Báo cáo: hôm nay
+H2-676	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	report()		hồ sơ, đã đọc
+H2-677	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	report()		, sao lưu
+H2-678	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	report()		Phòng Báo Cáo gửi
+H2-679	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	report()		Phòng Báo Cáo đã gửi báo cáo
+H2-680	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	standup()		Các phòng ban đang họp giao ban rồi
+H2-681	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	standup()		Họp giao ban
+H2-682	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	standup()		Toà Điều hành gọi họp giao ban: các phòng ban lần lượt báo cáo
+H2-683	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	standup()		Đã gọi họp giao ban
+H2-684	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	inventory()		Kiểm kê kho
+H2-685	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	inventory()		Phòng Sao Lưu kiểm kê: kho có
+H2-686	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	inventory()		hồ sơ, trên Cloud có
+H2-687	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	inventory()		Phòng Sao Lưu bắt đầu kiểm kê kho
+H2-688	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	cookieToMe()		Mở két, gửi cookie
+H2-689	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	cookieToMe()		Phòng Bảo Mật gửi gói mã hoá mang cookie tới
+H2-690	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	cookieToMe()		. Toà Điều hành không chạm vào cookie
+H2-691	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	cookieToMe()		Phòng Bảo Mật đang mở két và gửi cookie tới bàn điều hành
+H2-692	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	netOutage()		Đang mất mạng rồi
+H2-693	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	netOutage()		Mất mạng: cáp về kho hồ sơ đỏ đèn, hồ sơ dồn lại ở các bàn
+H2-694	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	netOutage()		Đã giả lập mất mạng 15 giây
+H2-695	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	netBack()		Có mạng lại:
+H2-696	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	netBack()		hồ sơ dồn lại cùng đổ về kho hồ sơ
+H2-697	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	callOver()		Không có phòng ban đó
+H2-698	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	callOver()		Có mặt
+H2-699	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	callOver()		đã nghe, camera đang hướng tới
+H2-700	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Các bàn gửi
+H2-701	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		hồ sơ thử theo lệnh
+H2-702	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Các bàn đang gửi
+H2-703	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		hồ sơ thử
+H2-704	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Đã kê một bàn mới cho
+H2-705	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		, công ty hiện có
+H2-706	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Không có lệnh đó
+H2-707	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Gọi phòng này
+H2-708	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Gọi họp giao ban
+H2-709	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Gửi 3 hồ sơ thử
+H2-710	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Sao lưu ngay
+H2-711	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Báo cáo ngay
+H2-712	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Đếm việc đang chờ
+H2-713	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Báo số việc đang chờ
+H2-714	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		việc đang chờ
+H2-715	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		Kế Toán báo còn
+H2-716	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	doAction()		việc đang chờ: duyệt phiếu, đối chiếu ngân hàng, công nợ tới hạn
+H2-717	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	hostAct()		Máy host không trả lời.
+H2-718	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	hostAct()		Không gọi được máy chủ.
+H2-719	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	pickSkill()		Tải kỹ năng lên chỉ có ở bản trực tiếp trên máy host.
+H2-720	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	upSkill()		Không có file chữ nào (.md, .txt, .csv) trong những gì vừa chọn.
+H2-721	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	upSkill()		Đang gửi
+H2-722	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	upSkill()		file lên máy host…
+H2-723	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	upSkill()		Bỏ qua
+H2-724	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	upSkill()		file không phải chữ.
+H2-725	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	upSkill()		Có kỹ năng mới:
+H2-726	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	ngatDrive()		Bấm Ngắt Google Drive lần nữa để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.
+H2-727	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Đọc báo cáo mới nhất trong Bao-cao: tóm tắt các file mới hoặc được sửa trong 24 giờ qua, theo từng người, tối đa 5 dòng. Chưa có báo cáo thì nói rõ.
+H2-728	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Quét lại đồng bộ ngay
+H2-729	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Lập báo cáo ngay
+H2-730	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Mở thư mục báo cáo
+H2-731	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Gửi thử thông báo
+H2-732	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Nhờ Toà Điều hành tóm tắt
+H2-733	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Mở kho trên máy host
+H2-734	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Kiểm kê: kho có
+H2-735	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		file giấy tờ, nặng
+H2-736	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		, ổ còn trống
+H2-737	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Hướng camera tới bàn này
+H2-738	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Mở thư mục này trên máy host
+H2-739	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Hỏi Toà Điều hành về người này
+H2-740	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Đọc báo cáo mới nhất trong Bao-cao:
+H2-741	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		có những file mới hay vừa sửa nào, tối đa 5 dòng. Báo cáo không nhắc tới thì nói rõ.
+H2-742	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Gửi một hồ sơ từ đây
+H2-743	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Cho nghỉ
+H2-744	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	liveReport()		Gọi vào làm
+H2-745	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Chưa cài trên máy host
+H2-746	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Đã cài, chưa xác nhận đăng nhập
+H2-747	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Đang chạy
+H2-748	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		phiên
+H2-749	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		phiên đang chờ lệnh
+H2-750	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Sẵn sàng, chưa có phiên nào
+H2-751	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Agent Orchestrator chưa thấy
+H2-752	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		trên máy host. Cài và đăng nhập xong thì tủ máy tự sáng.
+H2-753	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Gemini CLI đã cài nhưng ngày 12/11/2026 Google từ chối đăng nhập bằng tài khoản cá nhân và hướng sang Antigravity, tức tủ Agy.
+H2-754	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Đã cài nhưng Agent Orchestrator chưa xác nhận được đăng nhập.
+H2-755	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Đã cài và đã đăng nhập trên máy host.
+H2-756	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Ngoài đời thật đã cài và đăng nhập trên máy host.
+H2-757	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		phiên đang mở,
+H2-758	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		phiên đang chạy.
+H2-759	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	refreshModel()		Chưa có phiên nào đang mở.
+H2-760	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	demoViec()		của
+H2-761	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	demoViec()		nhận việc “
+H2-762	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	demoViec()		Đã xong, kết quả nằm trong thư mục của
+H2-763	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	demoViec()		làm xong “
+H2-764	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveStaff()		Giao việc cho
+H2-765	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveStaff()		Người điều hành giao cho
+H2-766	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveStaff()		Đang đặt việc vào hộp thư…
+H2-767	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveStaff()		Việc đang chờ trong hộp thư (mô phỏng).
+H2-768	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveStaff()		Người này chưa trong ca, việc chờ trong hộp thư tới khi họ vào ca.
+H2-769	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	shareSkill()		Đang chép sang phần chung…
+H2-770	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	shareSkill()		Đã đưa “
+H2-771	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	shareSkill()		” thành kỹ năng chung (mô phỏng).
+H2-772	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	shareSkill()		Người điều hành đưa kỹ năng “
+H2-773	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	shareSkill()		” của
+H2-774	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	shareSkill()		thành kỹ năng chung của công ty
+H2-775	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Đang mở phiên trên máy host…
+H2-776	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Phiên thử đang chạy trong mô phỏng.
+H2-777	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Phiên thử đã xong và mở PR #
+H2-778	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		trong mô phỏng.
+H2-779	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		”, mở PR #
+H2-780	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		chờ duyệt
+H2-781	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		17h: nhắc việc
+H2-782	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Phòng Báo Cáo đánh chuông 17h, nhắc mọi người gửi nốt hồ sơ
+H2-783	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Đối chiếu số liệu trên bảng tính
+H2-784	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Gửi tin nhắc lịch qua app nhắn tin
+H2-785	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Nhập bảng kê vào bảng tính
+H2-786	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	giveTask()		Chép ghi chú cuộc họp
+H2-787	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	stepSim()		Đang chờ
+H2-788	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	stepSim()		Đọc “
+H2-789	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	stepSim()		Toà Điều hành đọc “
+H2-790	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	stepSim()		”, xếp vào
+H2-791	chu	Mô phỏng và lệnh phòng ban	chữ do mã hiện	stepSim()		Tự Động:
+H2-792	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm: phần bên phải khung hình bị thẻ đang chọn che, tính bằng điểm ảnh	fitView()		
+H2-793	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm entPos	entPos()		
+H2-794	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm flyTo	flyTo()		
+H2-795	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm setZone	setZone()		
+H2-796	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm zoomBy	zoomBy()		
+H2-797	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm tourStep	tourStep()		
+H2-798	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm setSpeed	setSpeed()		
+H2-799	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm resize	resize()		
+H2-800	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm rules	rules()		
+H2-801	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm localAnswer	localAnswer()		
+H2-802	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm askBrain	askBrain()		
+H2-803	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban build_room (doAction)	cmd:build_room		
+H2-804	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban net_down (doAction)	cmd:net_down		
+H2-805	api	Văn phòng 3D: máy quay, hỏi đáp	gọi /api/ask (trong askBrain)	askBrain()	/api/ask	
+H2-806	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	zoomBy()		Đổi sang nền sáng
+H2-807	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	zoomBy()		Đổi sang nền tối
+H2-808	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	tourStep()		Dừng tham quan
+H2-809	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	setSpeed()		Giờ cao điểm: 8 hồ sơ cùng đổ về kho hồ sơ
+H2-810	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	resize()		Kéo để xoay, cuộn để phóng. Bấm một phòng hay một bàn để xem, bấm đúp để tới gần.
+H2-811	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	resize()		Claude trả lời thật, tính vào lượng dùng Claude của người xem. Số liệu là của mô phỏng.
+H2-812	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	rules()		Bạn là AI điều hành của "
+H2-813	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	rules()		", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của người điều hành vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Đồng Bộ (Syncthing), Phòng Sa
+H2-814	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	rules()		Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu người hỏ
+H2-815	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	rules()		Khi người hỏi ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất 
+H2-816	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	rules()		TRẠNG THÁI MÔ PHỎNG:
+H2-817	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	rules()		TÌNH TRẠNG THẬT ngoài mô phỏng (ghi lúc 03:15 ngày 13/11/2026):
+H2-818	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	rules()		| Các bàn nhân viên: chỉ bàn Điều hành có thật và đã ghép máy; các nhân viên khác là người ví dụ.
+H2-819	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	localAnswer()		. Em không chạm vào cookie.
+H2-820	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	localAnswer()		Hôm nay kho nhận
+H2-821	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	localAnswer()		hồ sơ, còn
+H2-822	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	localAnswer()		hồ sơ chưa vào kho, đã sao lưu
+H2-823	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	localAnswer()		. Công ty có
+H2-824	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	localAnswer()		nhân viên,
+H2-825	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	localAnswer()		người đang trong ca. Có thể bảo em gọi họp giao ban, sao lưu ngay, tuyển thêm một người hoặc gọi một phòng ban.
+H2-826	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Đang tra tài liệu Drive…
+H2-827	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Đang xem tình trạng hệ thống…
+H2-828	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Đang nghĩ…
+H2-829	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Tra cứu trong kho cho người điều hành
+H2-830	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Nghe người điều hành dặn
+H2-831	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Claude trên máy host không trả lời.
+H2-832	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Không gọi được Claude trên máy host. Kiểm tra máy chủ còn chạy không.
+H2-833	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Ra lệnh cho công ty mô phỏng, trả về một câu kết quả. action: standup = họp giao ban; backup = sao lưu lên cloud; report = phòng Báo Cáo mang báo cáo tới; inven
+H2-834	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		); net_down = giả lập mất mạng 15 giây.
+H2-835	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Trang chưa được phép gọi Claude nên câu trả lời lấy theo mẫu có sẵn. Số liệu là của mô phỏng.
+H2-836	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Em đang bị giới hạn lượt hỏi, thử lại sau ít phút.
+H2-837	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Câu này em không trả lời được, hỏi cách khác giúp em.
+H2-838	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện	askBrain()		Toà Điều hành trả lời người điều hành:
+H2-839	ham	Trực tiếp: dữ liệu máy chủ	hàm calcLS	calcLS()		
+H2-840	ham	Trực tiếp: dữ liệu máy chủ	hàm calcLSChung	calcLSChung()		
+H2-841	ham	Trực tiếp: dữ liệu máy chủ	hàm handleEvent	handleEvent()		
+H2-842	ham	Trực tiếp: dữ liệu máy chủ	hàm applyLive	applyLive()		
+H2-843	ham	Trực tiếp: dữ liệu máy chủ	hàm poll	poll()		
+H2-844	lenh	Trực tiếp: dữ liệu máy chủ	gửi lệnh máy chủ backup_tu_dong (trong calcLS)	cmd:backup_tu_dong	/api/act	
+H2-845	lenh	Trực tiếp: dữ liệu máy chủ	gửi lệnh máy chủ backup (trong calcLS)	cmd:backup	/api/act	
+H2-846	lenh	Trực tiếp: dữ liệu máy chủ	gửi lệnh máy chủ backup_thu (trong calcLS)	cmd:backup_thu	/api/act	
+H2-847	lenh	Trực tiếp: dữ liệu máy chủ	gửi lệnh máy chủ cloud_noi (trong calcLS)	cmd:cloud_noi	/api/act	
+H2-848	api	Trực tiếp: dữ liệu máy chủ	gọi /api/state (trong poll)	poll()	/api/state	
+H2-849	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện			phút
+H2-850	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện			giờ
+H2-851	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện			ngày
+H2-852	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đang trả lời người điều hành bằng Claude trên máy host
+H2-853	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đang chạy một phiên Claude trong C:\\Kho
+H2-854	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chờ lệnh
+H2-855	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Claude CLI đã cài trên máy host.
+H2-856	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Phiên gần nhất trong C:\\Kho:
+H2-857	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa có phiên nào trong C:\\Kho.
+H2-858	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa tìm thấy Claude CLI trên máy host.
+H2-859	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đã thấy ứng dụng Google riêng của công ty (google-oauth.json): lần nối sẽ dùng ứng dụng này.
+H2-860	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa có tệp ứng dụng Google riêng của công ty (%APPDATA%\\TrungTam\\google-oauth.json), nên chưa nối được: làm theo docs\\HUONG-DAN-SAO-LUU.md, mục Chuẩn bị.
+H2-861	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Tệp google-oauth.json không phải của loại ứng dụng Desktop app: tạo client loại Desktop app rồi tải lại JSON.
+H2-862	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Tệp google-oauth.json đọc không được hoặc thiếu client_id, client_secret: tải lại JSON từ Google Auth Platform.
+H2-863	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Nối từ
+H2-864	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		, vào được Drive lần gần nhất
+H2-865	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		(đã qua mốc 7 ngày: ứng dụng Google không ở chế độ Testing)
+H2-866	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		(chưa qua mốc 7 ngày của chế độ Testing)
+H2-867	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Lần hỏi Drive hằng ngày lúc
+H2-868	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		không đạt.
+H2-869	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Trên máy host mở cửa sổ cmd thường (không mở trong ứng dụng Claude), vào C:\\Kho\\_DAU-NAO và chạy: python cong-cu\\khoa-sao-luu.py tao. Máy sinh một khoá ngẫu 
+H2-870	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Bản rõ
+H2-871	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Lỗi
+H2-872	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đã nối
+H2-873	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Sai loại
+H2-874	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa có khoá
+H2-875	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chờ đăng nhập
+H2-876	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa đăng nhập
+H2-877	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Gốc Drive có thư mục chép không mã hoá
+H2-878	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Lần sao lưu gần nhất hỏng:
+H2-879	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Bản sao lưu đạt gần nhất
+H2-880	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đã chép gần nhất
+H2-881	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		chưa thử khôi phục
+H2-882	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đã nối Google Drive, chưa có bản sao lưu nào
+H2-883	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Remote mã hoá không phải loại crypt, chưa chép gì lên Drive
+H2-884	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đã nối Google Drive, chưa tạo khoá mã hoá
+H2-885	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đang chờ đăng nhập Google trên máy host
+H2-886	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa đăng nhập Google Drive
+H2-887	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa cài rclone
+H2-888	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Google Drive đã nối, mọi thứ chép lên đều được mã hoá trước. Quyền drive.file: máy chủ chỉ thấy và sửa được tệp do chính nó tạo trên tài khoản này.
+H2-889	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đạt gần nhất
+H2-890	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		, chép
+H2-891	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		tệp.
+H2-892	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chép xong gần nhất
+H2-893	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		tệp;
+H2-894	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		, chưa tính là có bản sao lưu.
+H2-895	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Hỏng gần nhất
+H2-896	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		tệp hay thư mục tên giống bí mật không được chép.
+H2-897	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Thử khôi phục gần nhất
+H2-898	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa thử khôi phục.
+H2-899	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Lần tự động kế tiếp
+H2-900	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Sao lưu tự động lúc
+H2-901	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		chờ thử khôi phục đạt.
+H2-902	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		đang tắt: bấm Bật sao lưu tự động.
+H2-903	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		đang tắt; bật được sau khi thử khôi phục đạt.
+H2-904	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Gốc Google Drive có thư mục chép KHÔNG mã hoá:
+H2-905	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		. Không phải do máy chủ bản này; xem docs\\SO-TAY-SU-CO.md.
+H2-906	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đang nối qua ứng dụng chung của rclone, sắp bị Google ngừng: nên ngắt rồi nối lại bằng ứng dụng Google riêng của công ty.
+H2-907	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đã nối Google Drive, nhưng remote mã hoá trong rclone không phải loại crypt, nên máy chủ không chép gì lên Drive. Tạo đúng bằng python cong-cu\\khoa-sao-luu.py 
+H2-908	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đã nối Google Drive. Drive chỉ nhận dữ liệu đã mã hoá, nên chưa chép gì cho tới khi có khoá.
+H2-909	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Trình duyệt trên máy host đang mở trang đăng nhập của Google. Chọn tài khoản Google dành riêng cho sao lưu rồi bấm cho phép. Quá 5 phút chưa xong thì máy chủ dừ
+H2-910	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Bấm Đăng nhập Google Drive: trình duyệt trên máy host mở trang đăng nhập của Google, người điều hành tự đăng nhập bằng tài khoản Google dành riêng cho sao lưu. 
+H2-911	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Lần thử gần nhất:
+H2-912	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Tắt sao lưu tự động
+H2-913	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Bật sao lưu tự động
+H2-914	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Sao lưu ngay
+H2-915	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Thử khôi phục
+H2-916	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Ngắt Google Drive
+H2-917	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Mở lại trang đăng nhập
+H2-918	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Đăng nhập Google Drive
+H2-919	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Cảnh báo:
+H2-920	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		file tên nghi chứa cookie, mật khẩu hoặc token nằm trong kho
+H2-921	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa cài kho cookie
+H2-922	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Có
+H2-923	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ. Nên chuyển sang kho mật khẩu riêng.
+H2-924	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa cài kho cookie riêng. Trang này chỉ kiểm tra tên file, không đọc nội dung.
+H2-925	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		file giấy tờ,
+H2-926	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Kho có
+H2-927	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		file giấy tờ, hôm nay thêm hoặc sửa
+H2-928	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		. Ổ còn trống
+H2-929	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Máy
+H2-930	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		đang kết nối
+H2-931	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		ngoại tuyến
+H2-932	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa ghép máy
+H2-933	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Thư mục Nhan-vien\\
+H2-934	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		có
+H2-935	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		, file mới nhất
+H2-936	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Máy đã ghép:
+H2-937	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		(đang kết nối)
+H2-938	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		(ngoại tuyến)
+H2-939	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLS()		Chưa có máy nhân viên nào ghép vào thư mục này.
+H2-940	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Không chia sẻ
+H2-941	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Máy chủ không chia sẻ thông tin này với các bàn nhân viên.
+H2-942	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Chưa nhận được bản trạng thái nào của máy chủ.
+H2-943	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Bản trạng thái máy chủ cập nhật lúc
+H2-944	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Liên lạc lần cuối
+H2-945	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Đang kết nối
+H2-946	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Không kết nối
+H2-947	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Không rõ
+H2-948	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Mất kết nối
+H2-949	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Máy này không nối được máy chủ.
+H2-950	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Chưa hỏi được Syncthing trên máy này, và bản trạng thái máy chủ đã cũ hơn năm phút.
+H2-951	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Máy của bàn này:
+H2-952	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		(liên lạc lần cuối
+H2-953	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		(chưa kết nối)
+H2-954	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		trợ lý đang làm việc
+H2-955	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Không rõ bàn này còn kết nối không: bản trạng thái máy chủ đã cũ hơn năm phút. Không rõ không có nghĩa là đã ngắt.
+H2-956	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Đang kết nối với máy chủ.
+H2-957	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		trợ lý đang làm việc.
+H2-958	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Máy chủ không thấy máy nào của bàn này đang kết nối.
+H2-959	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Bàn Việc đang mở.
+H2-960	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	calcLSChung()		Máy chủ không chia sẻ file, việc và tên máy của bàn khác.
+H2-961	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	handleEvent()		Có máy vừa kết nối
+H2-962	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	handleEvent()		Một máy vừa ngắt
+H2-963	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	handleEvent()		Có báo cáo mới
+H2-964	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	handleEvent()		17h: nhắc việc
+H2-965	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	handleEvent()		Có file cookie trong kho
+H2-966	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	handleEvent()		Bắt đầu phiên làm việc
+H2-967	chu	Trực tiếp: dữ liệu máy chủ	chữ do mã hiện	applyLive()		Có thư mục nhân viên mới trong kho:
+H2-968	ham	Bảng điều hành, cần để ý, việc đã giao	hàm veAg	veAg()		
+H2-969	ham	Bảng điều hành, cần để ý, việc đã giao	hàm veHq	veHq()		
+H2-970	ham	Bảng điều hành, cần để ý, việc đã giao	hàm tshThe	tshThe()		
+H2-971	ham	Bảng điều hành, cần để ý, việc đã giao	hàm phThe	phThe()		
+H2-972	ham	Bảng điều hành, cần để ý, việc đã giao	hàm updStats	updStats()		
+H2-973	ham	Bảng điều hành, cần để ý, việc đã giao	hàm demDoi	demDoi()		
+H2-974	ham	Bảng điều hành, cần để ý, việc đã giao	hàm updUI	updUI()		
+H2-975	ham	Bảng điều hành, cần để ý, việc đã giao	hàm: mô phỏng tự rút ra điều cần để ý từ trạng thái của nó; bản trực tiếp nhận danh sách từ máy chủ	demoWatch()		
+H2-976	ham	Bảng điều hành, cần để ý, việc đã giao	hàm renderOps	renderOps()		
+H2-977	ham	Bảng điều hành, cần để ý, việc đã giao	hàm: một tờ phiếu, ba cách gửi: giao cho một người, để đầu não chia việc, hoặc chỉ hỏi	lenhLoi()		
+H2-978	ham	Bảng điều hành, cần để ý, việc đã giao	hàm: vẽ lại một danh sách phiếu: phiếu mới thì rơi vào chỗ; phiếu đổi chỗ thì trượt từ chỗ cũ sang chỗ mới, đổi ga thì loé một vòng màu của ga	truotPhieu()		
+H2-979	ham	Bảng điều hành, cần để ý, việc đã giao	hàm lenhXong	lenhXong()		
+H2-980	ham	Bảng điều hành, cần để ý, việc đã giao	hàm diemTren	diemTren()		
+H2-981	ham	Bảng điều hành, cần để ý, việc đã giao	hàm: nút ga đầu của đường việc trên trang Giao việc: việc qua quản lý thì ga kế hoạch, còn lại ga Chờ nhận. Chỉ hỏi thì không bay	diemGa()		
+H2-982	ham	Bảng điều hành, cần để ý, việc đã giao	hàm tiaLua	tiaLua()		
+H2-983	ham	Bảng điều hành, cần để ý, việc đã giao	hàm vongLan	vongLan()		
+H2-984	ham	Bảng điều hành, cần để ý, việc đã giao	hàm: một tấm phiếu bay theo đường vồng từ a tới b, để lại vệt sáng. nho: bay vào văn phòng thì nhỏ dần, bay ra thì lớn dần	bayGiua()		
+H2-985	ham	Bảng điều hành, cần để ý, việc đã giao	hàm bayPhieu	bayPhieu()		
+H2-986	ham	Bảng điều hành, cần để ý, việc đã giao	hàm tenNut	tenNut()		
+H2-987	ham	Bảng điều hành, cần để ý, việc đã giao	hàm datKieu	datKieu()		
+H2-988	ham	Bảng điều hành, cần để ý, việc đã giao	hàm guiLenh	guiLenh()		
+H2-989	ham	Bảng điều hành, cần để ý, việc đã giao	hàm updOps	updOps()		
+H2-990	id	Bảng điều hành, cần để ý, việc đã giao	vùng do mã vẽ (trong veHq)	#hq-on		
+H2-991	lenh	Bảng điều hành, cần để ý, việc đã giao	gửi lệnh máy chủ update (trong demDoi)	cmd:update	/api/act	
+H2-992	lenh	Bảng điều hành, cần để ý, việc đã giao	gửi lệnh máy chủ task_lai (trong renderOps)	cmd:task_lai	/api/act	
+H2-993	lenh	Bảng điều hành, cần để ý, việc đã giao	gửi lệnh máy chủ plan (trong guiLenh)	cmd:plan	/api/act	
+H2-994	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		vừa nhận
+H2-995	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		phút
+H2-996	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		giờ
+H2-997	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		" title="Xem bàn
+H2-998	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		trên sân khấu">
+H2-999	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		Chưa có tác vụ nào đang chạy.
+H2-1000	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		Trợ lý đang bật, chờ việc:
+H2-1001	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		Chưa bật trợ lý:
+H2-1002	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		Chưa kết nối:
+H2-1003	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		Vắng:
+H2-1004	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		đang chạy tác vụ,
+H2-1005	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		trợ lý đang bật
+H2-1006	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veAg()		Đang chạy tác vụ: trợ lý có việc ở trạng thái đang làm. Đang bật: trợ lý còn báo tín hiệu, có thể đang chờ việc.
+H2-1007	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Rất tốt
+H2-1008	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Cần để ý
+H2-1009	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Cần xử lý
+H2-1010	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Hạ tầng & Cloud
+H2-1011	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Đồng bộ dữ liệu
+H2-1012	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Các AI-Agent
+H2-1013	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Ổn định
+H2-1014	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Chạy liên tục
+H2-1015	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Bản mô phỏng
+H2-1016	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Máy mới cài Bàn Việc: <a class="lnk" href="
+H2-1017	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		(bấm chuột phải để chép link gửi nhân viên; link giữ nguyên khi có bản mới)">link tải bản
+H2-1018	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Sức khỏe hệ thống
+H2-1019	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		việc ở mục Cần để ý.
+H2-1020	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Mọi thành phần đang hoạt động ổn định.
+H2-1021	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Đang kiểm tra…
+H2-1022	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Cập nhật ngay, có
+H2-1023	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		thay đổi mới
+H2-1024	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Tổng số tệp
+H2-1025	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		tệp
+H2-1026	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		hôm nay
+H2-1027	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Mô phỏng,
+H2-1028	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		đồng bộ
+H2-1029	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		máy
+H2-1030	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		AI-Assistant đang online
+H2-1031	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		trợ lý
+H2-1032	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		đang chạy tác vụ
+H2-1033	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Chưa trợ lý nào chạy tác vụ
+H2-1034	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		bàn kết nối
+H2-1035	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Công việc đang hoạt động
+H2-1036	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		việc mở
+H2-1037	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		% đang làm"><i style="width:
+H2-1038	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		đang làm,
+H2-1039	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		chờ xử lý
+H2-1040	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Dung lượng:
+H2-1041	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Mô phỏng •
+H2-1042	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Đồng bộ:
+H2-1043	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		kết nối
+H2-1044	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		đang trực tuyến.
+H2-1045	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Chưa bàn nào kết nối.
+H2-1046	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		việc
+H2-1047	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		đang làm •
+H2-1048	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Đã chạy
+H2-1049	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Máy chủ
+H2-1050	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Chưa rõ
+H2-1051	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		">Đồng bộ
+H2-1052	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		">Cần để ý
+H2-1053	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Không có
+H2-1054	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Trung tâm vận hành AI-Agent của
+H2-1055	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Trung tâm điều hành AI Agent
+H2-1056	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Trung tâm điều hành AI-Agent •
+H2-1057	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Hệ thống ổn định
+H2-1058	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Có việc cần để ý
+H2-1059	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	veHq()		Có việc cần xử lý
+H2-1060	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Tín hiệu sống: bật.
+H2-1061	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Tín hiệu sống: tắt (
+H2-1062	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Tín hiệu sống: tắt.
+H2-1063	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Tín hiệu sống: chưa chạy, cần chạy lại lính canh.
+H2-1064	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Tín hiệu sống: bật, chưa gửi được lần nào.
+H2-1065	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Tín hiệu sống: chưa biết.
+H2-1066	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Lần gửi gần nhất
+H2-1067	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		(báo hỏng)
+H2-1068	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		được.
+H2-1069	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		lỗi,
+H2-1070	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		lỗi.
+H2-1071	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	tshThe()		Chưa gửi lần nào.
+H2-1072	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		Lúc đang chạy:
+H2-1073	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		còn sổ chưa lấy lại được, xem mục Cần để ý.
+H2-1074	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		đã lấy bản dự phòng cho sổ hỏng.
+H2-1075	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		lúc
+H2-1076	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		Lần khởi động gần nhất:
+H2-1077	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		tắt không sạch
+H2-1078	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		còn phần chưa lấy lại được, xem mục Cần để ý.
+H2-1079	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		đang dọn tệp tạm.
+H2-1080	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	phThe()		đã tự phục hồi.
+H2-1081	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Người và AI
+H2-1082	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		nhân viên đang kết nối
+H2-1083	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		người trong ca
+H2-1084	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		trợ lý AI đang làm việc
+H2-1085	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		chưa trợ lý AI nào đang làm
+H2-1086	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		AI sẵn sàng
+H2-1087	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Không chia sẻ
+H2-1088	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Máy chủ không chia sẻ
+H2-1089	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		chỉ người điều hành xem được
+H2-1090	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Hồ sơ
+H2-1091	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Sao lưu
+H2-1092	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Mất kết nối
+H2-1093	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		đang thử nối lại
+H2-1094	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		hôm nay thêm hoặc sửa
+H2-1095	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		hôm nay chưa có file mới
+H2-1096	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Đang chạy
+H2-1097	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Chưa có
+H2-1098	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Đang sao lưu
+H2-1099	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Gần nhất
+H2-1100	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Chưa sao lưu lần nào
+H2-1101	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		ổ đĩa còn trống
+H2-1102	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Bình thường
+H2-1103	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Thiếu lính canh
+H2-1104	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Hoạt động bình thường
+H2-1105	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Đang chạy, chưa có lính canh
+H2-1106	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		chạy liên tục
+H2-1107	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Kiểm tra cập nhật
+H2-1108	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		hồ sơ
+H2-1109	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		hồ sơ trong kho
+H2-1110	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		hôm nay thêm
+H2-1111	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		đang bay về
+H2-1112	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		đã lên cloud
+H2-1113	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		lần gần nhất lúc
+H2-1114	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Mô phỏng
+H2-1115	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		số liệu là ví dụ, không nối máy host
+H2-1116	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updStats()		Trực tiếp
+H2-1117	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		sẵn sàng
+H2-1118	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		việc đang làm
+H2-1119	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Mất mạng,
+H2-1120	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		hồ sơ dồn lại
+H2-1121	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Máy đang mở
+H2-1122	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Đang làm việc
+H2-1123	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		, hôm nay gửi
+H2-1124	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Máy tắt
+H2-1125	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Vắng, bàn tắt đèn
+H2-1126	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		chờ
+H2-1127	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		người,
+H2-1128	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		đang kết nối
+H2-1129	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		đang trong ca
+H2-1130	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		hồ sơ, hôm nay thêm
+H2-1131	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Đã nhận
+H2-1132	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		hồ sơ, gần nhất
+H2-1133	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Kho hồ sơ
+H2-1134	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Kho hồ sơ ·
+H2-1135	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Cần làm ngay
+H2-1136	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Nên xem
+H2-1137	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updUI()		Ghi nhận
+H2-1138	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		Mất mạng:
+H2-1139	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		hồ sơ đang dồn lại ở các bàn.
+H2-1140	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		Có mạng lại thì chúng tự đổ về kho hồ sơ.
+H2-1141	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		hồ sơ mới chưa được sao lưu.
+H2-1142	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		Sao lưu ngay
+H2-1143	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		có
+H2-1144	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		việc chờ trong hộp thư nhưng chưa vào ca.
+H2-1145	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		Claude của
+H2-1146	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		sẽ nhận khi máy bật.
+H2-1147	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		Toà Điều hành còn
+H2-1148	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	demoWatch()		hồ sơ chưa đọc.
+H2-1149	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		cần làm ngay
+H2-1150	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		việc cần để ý
+H2-1151	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Xem kế hoạch
+H2-1152	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Xem bàn
+H2-1153	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Tên nhân viên
+H2-1154	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Ổn Không có gì cần xử lý.
+H2-1155	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		ghi chú khác
+H2-1156	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		xong lúc
+H2-1157	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		giao lúc
+H2-1158	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		" title="Xem bàn của
+H2-1159	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Chờ
+H2-1160	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		nhận,
+H2-1161	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Chưa có việc nào chờ.
+H2-1162	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Chưa ai đang làm.
+H2-1163	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Việc xong sẽ về đây, kèm kết quả.
+H2-1164	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Thu gọn
+H2-1165	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Xem thêm
+H2-1166	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		việc đã xong
+H2-1167	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Chưa có phiếu nào. Viết việc ở trên rồi bấm giao.
+H2-1168	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	renderOps()		Viết rõ chỗ nào chưa đạt, ít nhất 8 ký tự.
+H2-1169	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Giao cho quản lý
+H2-1170	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Quản lý chia việc, chọn người, duyệt theo điều lệ và soát kết quả. Việc ngoài điều lệ mới chuyển lên người điều hành.
+H2-1171	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Giao việc
+H2-1172	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Một người làm trọn việc này. Chọn người, và chọn vai nếu chỉ trợ lý giữ vai đó được nhận.
+H2-1173	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Hỏi hệ thống
+H2-1174	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Hỏi về máy chủ, đồng bộ, sao lưu, tiến độ, báo cáo. Toà Điều hành trả lời ngay bên dưới, không đọc tài liệu công việc.
+H2-1175	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Hỏi tài liệu Drive
+H2-1176	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	bayPhieu()		Trả lời từ tài liệu Google Drive máy chủ đã kéo về, có nguồn từng câu. Không có bằng chứng thì báo chưa đủ dữ liệu.
+H2-1177	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	guiLenh()		Chưa có ai để giao việc.
+H2-1178	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	guiLenh()		Viết rõ việc cần giao, ít nhất 8 ký tự.
+H2-1179	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	guiLenh()		Việc giao cho một người dài tối đa 600 ký tự. Việc dài hơn thì bấm “Giao cho quản lý”.
+H2-1180	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	guiLenh()		Viết rõ mục tiêu, ít nhất 15 ký tự: cần làm gì, cho ai, hạn khi nào.
+H2-1181	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	guiLenh()		Viết câu hỏi trước khi gửi.
+H2-1182	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	guiLenh()		Câu hỏi dài tối đa 300 ký tự.
+H2-1183	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	guiLenh()		Toà Điều hành đang trả lời câu trước, chờ một chút.
+H2-1184	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updOps()		Vai: bất kỳ
+H2-1185	chu	Bảng điều hành, cần để ý, việc đã giao	chữ do mã hiện	updOps()		Kỹ năng:
+H2-1186	ham	Kế hoạch việc lớn	hàm claudeDong	claudeDong()		
+H2-1187	ham	Kế hoạch việc lớn	hàm renderTk	renderTk()		
+H2-1188	ham	Kế hoạch việc lớn	hàm renderKn	renderKn()		
+H2-1189	ham	Kế hoạch việc lớn	hàm renderQl	renderQl()		
+H2-1190	ham	Kế hoạch việc lớn	hàm tlTim	tlTim()		
+H2-1191	ham	Kế hoạch việc lớn	hàm renderTl	renderTl()		
+H2-1192	ham	Kế hoạch việc lớn	hàm dungThe	dungThe()		
+H2-1193	ham	Kế hoạch việc lớn	hàm ve	ve()		
+H2-1194	ham	Kế hoạch việc lớn	hàm hienKhoi	hienKhoi()		
+H2-1195	ham	Kế hoạch việc lớn	hàm laiKhoi	laiKhoi()		
+H2-1196	ham	Kế hoạch việc lớn	hàm renderLich	renderLich()		
+H2-1197	ham	Kế hoạch việc lớn	hàm renderKh	renderKh()		
+H2-1198	ham	Kế hoạch việc lớn	hàm: mô phỏng: đầu não lập một kế hoạch ba bước nối nhau, rồi các bước lần lượt chạy	demoLap()		
+H2-1199	ham	Kế hoạch việc lớn	hàm demoDuyet	demoDuyet()		
+H2-1200	ham	Kế hoạch việc lớn	hàm demoBuoc	demoBuoc()		
+H2-1201	id	Kế hoạch việc lớn	vùng do mã vẽ (trong renderTl)	#tl-sl-		
+H2-1202	id	Kế hoạch việc lớn	vùng do mã vẽ (trong renderTl)	#tl-st-		
+H2-1203	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ doc_tim (trong tlTim)	cmd:doc_tim	/api/act	
+H2-1204	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ doc_mo (trong renderTl)	cmd:doc_mo	/api/act	
+H2-1205	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ doc_sua (trong renderTl)	cmd:doc_sua	/api/act	
+H2-1206	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ tk_cap (trong renderLich)	cmd:tk_cap	/api/act	
+H2-1207	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ tk_khoa (trong renderLich)	cmd:tk_khoa	/api/act	
+H2-1208	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ claude_cap (trong renderLich)	cmd:claude_cap	/api/act	
+H2-1209	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ tk_quyen (trong renderLich)	cmd:tk_quyen	/api/act	
+H2-1210	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ kn_xoa (trong renderLich)	cmd:kn_xoa	/api/act	
+H2-1211	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ ql_undo (trong renderLich)	cmd:ql_undo	/api/act	
+H2-1212	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ plan_ok (trong renderKh)	cmd:plan_ok	/api/act	
+H2-1213	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ open (trong renderKh)	cmd:open	/api/act	
+H2-1214	lenh	Kế hoạch việc lớn	gửi lệnh máy chủ plan_drop (trong renderKh)	cmd:plan_drop	/api/act	
+H2-1215	api	Kế hoạch việc lớn	gọi /api/act (trong tlTim)	tlTim()	/api/act	
+H2-1216	chu	Kế hoạch việc lớn	chữ do mã hiện			Đầu não đang lập
+H2-1217	chu	Kế hoạch việc lớn	chữ do mã hiện			Chờ duyệt
+H2-1218	chu	Kế hoạch việc lớn	chữ do mã hiện			Đang chạy
+H2-1219	chu	Kế hoạch việc lớn	chữ do mã hiện			Đã bỏ
+H2-1220	chu	Kế hoạch việc lớn	chữ do mã hiện			Chưa lập được
+H2-1221	chu	Kế hoạch việc lớn	chữ do mã hiện			Chờ bước trước
+H2-1222	chu	Kế hoạch việc lớn	chữ do mã hiện			Đã giao, chờ nhận
+H2-1223	chu	Kế hoạch việc lớn	chữ do mã hiện			Đang làm
+H2-1224	chu	Kế hoạch việc lớn	chữ do mã hiện			Bị trả lại
+H2-1225	chu	Kế hoạch việc lớn	chữ do mã hiện			không rõ (Bàn Việc chưa báo gần đây)
+H2-1226	chu	Kế hoạch việc lớn	chữ do mã hiện			chưa cài
+H2-1227	chu	Kế hoạch việc lớn	chữ do mã hiện			đang cài
+H2-1228	chu	Kế hoạch việc lớn	chữ do mã hiện			máy này không chạy được
+H2-1229	chu	Kế hoạch việc lớn	chữ do mã hiện			đã đăng nhập
+H2-1230	chu	Kế hoạch việc lớn	chữ do mã hiện			chưa đăng nhập tài khoản Claude
+H2-1231	chu	Kế hoạch việc lớn	chữ do mã hiện			chưa kiểm tra được đăng nhập
+H2-1232	chu	Kế hoạch việc lớn	chữ do mã hiện			bị lỗi khi chạy, trợ lý tạm nghỉ
+H2-1233	chu	Kế hoạch việc lớn	chữ do mã hiện			mất mạng
+H2-1234	chu	Kế hoạch việc lớn	chữ do mã hiện			mạng bị chặn
+H2-1235	chu	Kế hoạch việc lớn	chữ do mã hiện			mạng chậm
+H2-1236	chu	Kế hoạch việc lớn	chữ do mã hiện			tệp cài không đúng
+H2-1237	chu	Kế hoạch việc lớn	chữ do mã hiện			ổ đĩa đầy
+H2-1238	chu	Kế hoạch việc lớn	chữ do mã hiện			lỗi khi cài
+H2-1239	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		bản
+H2-1240	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		chưa cài được (
+H2-1241	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		lỗi khác
+H2-1242	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		· bản cài chưa xác minh
+H2-1243	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		· chưa có Gmail chuẩn để so
+H2-1244	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		· ⚠ email khác Gmail chuẩn của bàn
+H2-1245	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		· ⚠ không dùng tài khoản Claude
+H2-1246	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		Đã cấp tài khoản Claude
+H2-1247	chu	Kế hoạch việc lớn	chữ do mã hiện	claudeDong()		Chưa cấp tài khoản Claude
+H2-1248	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		bàn đã có)
+H2-1249	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		"> Bàn
+H2-1250	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		, máy
+H2-1251	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		, chưa ghép máy nào
+H2-1252	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.
+H2-1253	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Tài khoản đang khoá.
+H2-1254	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Người dùng:
+H2-1255	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Đã cấp mật khẩu tạm
+H2-1256	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		. Người dùng chưa đặt tên và mật khẩu mới.
+H2-1257	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		chưa ghi tên
+H2-1258	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		. Đã đặt mật khẩu riêng
+H2-1259	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách.
+H2-1260	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Tài khoản văn phòng.
+H2-1261	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Họ và tên trên bảng:
+H2-1262	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		· Gmail chuẩn:
+H2-1263	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Họ và tên trên bảng không tạo được Gmail chuẩn.
+H2-1264	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Bảng nhân sự chưa có họ và tên cho bàn này.
+H2-1265	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Máy chủ chưa đọc thư mục Drive của bàn này nên chưa tính được Gmail chuẩn.
+H2-1266	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Mật khẩu tạm của bàn
+H2-1267	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		">Chép <button type="button" class="btn" data-tk-an="
+H2-1268	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		">Đã đưa xong Chỉ hiện lần này. Đưa cho người dùng bàn này; lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.
+H2-1269	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Loại tài khoản <input type="radio" name="tk-loai-
+H2-1270	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		> Văn phòng <input type="radio" name="tk-loai-
+H2-1271	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		> Kế toán
+H2-1272	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Cấp lại mật khẩu tạm
+H2-1273	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Cấp mật khẩu tạm
+H2-1274	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Mở khoá
+H2-1275	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Khoá
+H2-1276	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		" data-cap="0">Bỏ đánh dấu đã cấp
+H2-1277	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		" data-cap="1">Đánh dấu đã cấp Claude Chỉ bấm khi người ở bàn này đã có tài khoản Claude. Sau khi bấm, người ở bàn này phải đăng nhập Claude mới dùng được Bàn V
+H2-1278	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTk()		Chưa có bàn nhân viên nào trong kho.
+H2-1279	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Bàn
+H2-1280	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Việc “
+H2-1281	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Người điều hành góp ý
+H2-1282	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Quản lý tự rút khi xem lại việc
+H2-1283	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Quản lý góp ý
+H2-1284	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		, làm lại thì đạt
+H2-1285	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Đã dặn lại
+H2-1286	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		lần.
+H2-1287	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Chưa dặn lại lần nào.
+H2-1288	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		">Bỏ
+H2-1289	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Sổ kinh nghiệm đang tắt trong cấu hình.
+H2-1290	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKn()		Chưa có kinh nghiệm nào. Mỗi ngày, lúc máy một bàn mở lên, quản lý xem lại việc bàn đó đã làm xong và ghi điều đáng nhớ ở đây; kết quả bị trả lại kèm góp ý cũng
+H2-1291	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Quản lý đang tắt trong cấu hình.
+H2-1292	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Chưa tìm thấy Claude Code trên máy chủ nên quản lý chưa trực được.
+H2-1293	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Quản lý không trực hơn ba phút. Thử khởi động lại máy chủ.
+H2-1294	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Đang trực và tự quyết hết theo điều lệ, không chờ ai duyệt. Việc không chắc thì chọn cách an toàn.
+H2-1295	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Đang trực, mỗi phút xem một lần có việc gì cần quyết.
+H2-1296	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Hôm nay tự quyết
+H2-1297	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		việc,
+H2-1298	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		để nguyên
+H2-1299	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		chuyển lên người điều hành
+H2-1300	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		việc.
+H2-1301	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Lần quyết gần nhất:
+H2-1302	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Từ lúc máy chủ chạy chưa có việc nào cần quyết.
+H2-1303	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		việc đang để nguyên.
+H2-1304	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		việc đã chuyển lên người điều hành.
+H2-1305	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Sổ tay:
+H2-1306	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Đang theo
+H2-1307	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		tiền lệ đã quyết.
+H2-1308	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Điều lệ:
+H2-1309	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.
+H2-1310	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Đã gỡ:
+H2-1311	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Để nguyên
+H2-1312	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Chuyển lên người điều hành
+H2-1313	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Đã quyết:
+H2-1314	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		không ghi lý do
+H2-1315	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		">Gỡ quyết định này
+H2-1316	chu	Kế hoạch việc lớn	chữ do mã hiện	renderQl()		Chưa có quyết định nào. Khi có phiếu xin tài liệu cần duyệt, kế hoạch chờ duyệt hay bước việc bị trả lại, quyết định hiện ở đây.
+H2-1317	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		Gõ tên khách, số hợp đồng hay địa chỉ rồi bấm Tìm, hoặc chọn một loại ở trên.
+H2-1318	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		Không gọi được máy chủ.
+H2-1319	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		, có
+H2-1320	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		bản giống hệt ở chỗ khác
+H2-1321	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		">Mở <button type="button" class="btn" data-mo="
+H2-1322	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		" data-tm="1">Mở thư mục <button type="button" class="btn" data-sua="
+H2-1323	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		">Xếp lại
+H2-1324	chu	Kế hoạch việc lớn	chữ do mã hiện	tlTim()		Không thấy tài liệu nào khớp. Thử ít chữ hơn, hoặc bỏ chọn loại.
+H2-1325	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		tệp
+H2-1326	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		tài liệu trong sổ
+H2-1327	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		đang chờ đặt tên
+H2-1328	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		đang chờ đặt tên (việc đặt tên đang tắt hoặc máy chủ chưa có Claude)
+H2-1329	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		. Đã đặt tên
+H2-1330	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		, hôm nay hết hạn mức gọi AI nên mai làm tiếp
+H2-1331	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		, Claude trên máy chủ đang lỗi nên tạm nghỉ rồi thử lại
+H2-1332	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		. Đang đặt tên và xếp mục
+H2-1333	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		, còn khoảng
+H2-1334	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		giờ
+H2-1335	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		phút
+H2-1336	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		Chưa đặt tên
+H2-1337	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		Chốt ngày
+H2-1338	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		: nhận
+H2-1339	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		file từ
+H2-1340	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		bàn, đã xếp
+H2-1341	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		file không đọc được
+H2-1342	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		file còn chờ
+H2-1343	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		Máy đang giữ
+H2-1344	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		mẫu bạn đã tự tay xếp.
+H2-1345	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		Hôm nay đã gọi đầu não
+H2-1346	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		lần để đặt tên
+H2-1347	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		(trần
+H2-1348	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		">Mục <select id="tl-sl-
+H2-1349	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		">Tên rõ ràng <input id="tl-st-
+H2-1350	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		" maxlength="100" placeholder="Loại giấy tờ - bên liên quan - số hoặc ngày" value="
+H2-1351	chu	Kế hoạch việc lớn	chữ do mã hiện	renderTl()		">Lưu Thôi
+H2-1352	chu	Kế hoạch việc lớn	chữ do mã hiện	ve()		[ \t]*(bang|bieu-do|bảng|biểu đồ)[\s\S]*?
+H2-1353	chu	Kế hoạch việc lớn	chữ do mã hiện	hienKhoi()		Xem bảng và biểu đồ
+H2-1354	chu	Kế hoạch việc lớn	chữ do mã hiện	hienKhoi()		Xem bảng
+H2-1355	chu	Kế hoạch việc lớn	chữ do mã hiện	hienKhoi()		Xem biểu đồ
+H2-1356	chu	Kế hoạch việc lớn	chữ do mã hiện	laiKhoi()		> Làm lại kèm góp ý <textarea data-lai-chu="
+H2-1357	chu	Kế hoạch việc lớn	chữ do mã hiện	laiKhoi()		" rows="2" maxlength="600" placeholder="Chỗ nào chưa đạt, cần sửa gì" aria-label="Góp ý cho việc này">
+H2-1358	chu	Kế hoạch việc lớn	chữ do mã hiện	laiKhoi()		">Giao lại
+H2-1359	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Đội máy chủ đang bật:
+H2-1360	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		trợ lý giữ các vai
+H2-1361	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		, làm việc trong Nhan-vien\\
+H2-1362	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		đang mở trợ lý.
+H2-1363	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Vai chưa ghi kỹ năng nên chưa có trợ lý:
+H2-1364	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Đội máy chủ đang tắt. Bật lên thì mỗi vai có một trợ lý chạy ngay trên máy chủ, nhận việc như một nhân viên.
+H2-1365	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Tắt đội máy chủ
+H2-1366	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Bật đội máy chủ
+H2-1367	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		AI hôm nay:
+H2-1368	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		lần
+H2-1369	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		, đầu não lập kế hoạch
+H2-1370	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Lần tới:
+H2-1371	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Đang tạm dừng.
+H2-1372	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Đã chạy
+H2-1373	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Kỳ gần nhất không giao được:
+H2-1374	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Tạm dừng
+H2-1375	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Chạy lại
+H2-1376	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		">Xoá
+H2-1377	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Chưa có việc định kỳ nào. Đặt một việc, trung tâm tự giao đúng giờ mỗi kỳ.
+H2-1378	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Đầu não lập kế hoạch
+H2-1379	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Không cần vai
+H2-1380	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Đã chép mật khẩu tạm.
+H2-1381	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Không chép được, bôi đen rồi chép tay.
+H2-1382	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		Bấm lần nữa để cấp lại. Mật khẩu bàn
+H2-1383	chu	Kế hoạch việc lớn	chữ do mã hiện	renderLich()		đang dùng sẽ hết hiệu lực, người dùng phải đặt lại.
+H2-1384	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		Người làm bước
+H2-1385	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		sau bước
+H2-1386	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		hạn
+H2-1387	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		>Bỏ bước này
+H2-1388	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		">Duyệt và giao <button type="button" class="btn" data-drop="
+H2-1389	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		">Bỏ kế hoạch
+H2-1390	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		Bỏ khỏi danh sách
+H2-1391	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		Dừng kế hoạch
+H2-1392	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		Báo cáo cuối:
+H2-1393	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		trong thư mục báo cáo. Mở thư mục báo cáo
+H2-1394	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		Bản mô phỏng không có thư mục báo cáo.
+H2-1395	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		Người điều hành bỏ kế hoạch “
+H2-1396	chu	Kế hoạch việc lớn	chữ do mã hiện	renderKh()		Đã bỏ kế hoạch.
+H2-1397	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Lập kế hoạch:
+H2-1398	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Người điều hành giao việc lớn cho đầu não: “
+H2-1399	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Công ty chưa có ai để giao.
+H2-1400	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Gom số liệu và giấy tờ cần cho việc:
+H2-1401	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Soạn bản chính dựa trên số liệu của bước 1
+H2-1402	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Rà lại bản chính, ghi rõ chỗ cần sửa trước khi gửi
+H2-1403	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Chia ba bước nối nhau: gom số liệu, soạn bản chính, rà lại. Đây là kế hoạch mô phỏng.
+H2-1404	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Đầu não lập xong kế hoạch: 3 bước, chờ duyệt
+H2-1405	chu	Kế hoạch việc lớn	chữ do mã hiện	demoLap()		Kế hoạch chờ duyệt
+H2-1406	chu	Kế hoạch việc lớn	chữ do mã hiện	demoDuyet()		Kế hoạch không còn bước nào. Bỏ kế hoạch nếu không cần nữa.
+H2-1407	chu	Kế hoạch việc lớn	chữ do mã hiện	demoDuyet()		Người điều hành duyệt kế hoạch “
+H2-1408	chu	Kế hoạch việc lớn	chữ do mã hiện	demoDuyet()		bước)
+H2-1409	chu	Kế hoạch việc lớn	chữ do mã hiện	demoDuyet()		Đã duyệt. Trung tâm giao lần lượt từng bước.
+H2-1410	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		Kế hoạch “
+H2-1411	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		” xong cả
+H2-1412	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		bước
+H2-1413	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		Xong việc lớn
+H2-1414	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		Trung tâm giao bước
+H2-1415	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		nhận bước
+H2-1416	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		Đã làm xong bước
+H2-1417	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		và ghi kết quả vào hộp thư.
+H2-1418	chu	Kế hoạch việc lớn	chữ do mã hiện	demoBuoc()		làm xong bước
+H2-1419	ham	Vòng lặp, bảng lệnh Ctrl K	hàm loop	loop()		
+H2-1420	ham	Vòng lặp, bảng lệnh Ctrl K	hàm setTab	setTab()		
+H2-1421	ham	Vòng lặp, bảng lệnh Ctrl K	hàm toast	toast()		
+H2-1422	ham	Vòng lặp, bảng lệnh Ctrl K	hàm palAll	palAll()		
+H2-1423	ham	Vòng lặp, bảng lệnh Ctrl K	hàm palDraw	palDraw()		
+H2-1424	ham	Vòng lặp, bảng lệnh Ctrl K	hàm palRun	palRun()		
+H2-1425	ham	Vòng lặp, bảng lệnh Ctrl K	hàm palOpen	palOpen()		
+H2-1426	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Mô phỏng đang dừng. Bấm 1× để chạy.
+H2-1427	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Trực tiếp
+H2-1428	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một 
+H2-1429	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn 
+H2-1430	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.
+H2-1431	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Về bản trực tiếp
+H2-1432	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Tổng hợp công nợ tháng 10 theo từng khách
+H2-1433	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Rà hợp đồng thuê kho, đánh dấu điều khoản phạt
+H2-1434	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện			Soạn báo giá cho công ty Minh Long
+H2-1435	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Tải kỹ năng lên
+H2-1436	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Chọn một thư mục có file SKILL.md, thành kỹ năng chung cho cả công ty
+H2-1437	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Giao việc lớn cho đầu não
+H2-1438	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Viết mục tiêu; đầu não chia thành từng bước cho từng người, duyệt rồi mới giao
+H2-1439	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Giao việc cho
+H2-1440	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Mở ô giao việc với người này đã chọn sẵn
+H2-1441	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Xem việc chờ nhận
+H2-1442	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Xem việc đang làm
+H2-1443	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Xem việc đã xong
+H2-1444	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Toàn cảnh
+H2-1445	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Đưa camera về nhìn cả văn phòng
+H2-1446	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palAll()		Camera tự đi một vòng qua các phòng ban
+H2-1447	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palDraw()		Enter để đặt việc vào hộp thư của
+H2-1448	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palDraw()		Viết rõ việc cần giao, ít nhất 8 ký tự
+H2-1449	chu	Vòng lặp, bảng lệnh Ctrl K	chữ do mã hiện	palDraw()		Không có lệnh nào khớp.
+H2-1450	ham	An Giang	hàm agO	agO()		
+H2-1451	ham	An Giang	hàm agDL	agDL()		
+H2-1452	ham	An Giang	hàm agXa	agXa()		
+H2-1453	ham	An Giang	hàm agTT	agTT()		
+H2-1454	ham	An Giang	hàm agMuc	agMuc()		
+H2-1455	ham	An Giang	hàm agPl	agPl()		
+H2-1456	ham	An Giang	hàm: đang chờ máy chủ ghi: phân loại cũ không còn đúng	agDxLoc()		
+H2-1457	ham	An Giang	hàm agEmail	agEmail()		
+H2-1458	ham	An Giang	hàm agKhop	agKhop()		
+H2-1459	ham	An Giang	hàm: khung trang, dựng một lần khi đã có file nền	agDung()		
+H2-1460	ham	An Giang	hàm agVb	agVb()		
+H2-1461	ham	An Giang	hàm: nền bản đồ như app cũ: ô ảnh OpenStreetMap đặt đúng chỗ theo phép chiếu của file nền; không có mạng thì chỉ còn các xã	agNenBd()		
+H2-1462	ham	An Giang	hàm: tên xã trên bản đồ như app cũ: thẻ nhỏ tên xã và việc nên làm, hiện khi phóng đủ gần (xã đang chọn thì luôn hiện)	agNhanDat()		
+H2-1463	ham	An Giang	hàm agNhin	agNhin()		
+H2-1464	ham	An Giang	hàm agLs	agLs()		
+H2-1465	ham	An Giang	hàm agDx	agDx()		
+H2-1466	ham	An Giang	hàm agMo	agMo()		
+H2-1467	ham	An Giang	hàm agCu	agCu()		
+H2-1468	ham	An Giang	hàm agNoiO	agNoiO()		
+H2-1469	ham	An Giang	hàm agNoi	agNoi()		
+H2-1470	ham	An Giang	hàm agSua	agSua()		
+H2-1471	ham	An Giang	hàm: máy chủ luôn sửa được; bàn chỉ khi người điều hành cho	agQ()		
+H2-1472	ham	An Giang	hàm agQuyen	agQuyen()		
+H2-1473	ham	An Giang	hàm agGiao	agGiao()		
+H2-1474	ham	An Giang	hàm agThe	agThe()		
+H2-1475	ham	An Giang	hàm agVe	agVe()		
+H2-1476	ham	An Giang	hàm agLuu	agLuu()		
+H2-1477	ham	An Giang	hàm agLuuTay	agLuuTay()		
+H2-1478	ham	An Giang	hàm agCsv	agCsv()		
+H2-1479	ham	An Giang	hàm renderAg	renderAg()		
+H2-1480	lenh	An Giang	gửi lệnh máy chủ doc_mo (trong agMo)	cmd:doc_mo	/api/act	
+H2-1481	lenh	An Giang	gửi lệnh máy chủ ag_cu_noi (trong agNoi)	cmd:ag_cu_noi	/api/act	
+H2-1482	lenh	An Giang	gửi lệnh máy chủ ag_quyen (trong agQuyen)	cmd:ag_quyen	/api/act	
+H2-1483	lenh	An Giang	gửi lệnh máy chủ ag_giao (trong agGiao)	cmd:ag_giao	/api/act	
+H2-1484	lenh	An Giang	gửi lệnh máy chủ ag_sua (trong agLuu)	cmd:ag_sua	/api/act	
+H2-1485	api	An Giang	gọi /api/act (trong agMo)	agMo()	/api/act	
+H2-1486	api	An Giang	gọi /api/act (trong agNoi)	agNoi()	/api/act	
+H2-1487	api	An Giang	gọi /api/act (trong agQuyen)	agQuyen()	/api/act	
+H2-1488	api	An Giang	gọi /api/act (trong agGiao)	agGiao()	/api/act	
+H2-1489	api	An Giang	gọi /api/an-giang/sua (trong agLuu)	agLuu()	/api/an-giang/sua	
+H2-1490	api	An Giang	gọi /api/act (trong agLuu)	agLuu()	/api/act	
+H2-1491	chu	An Giang	chữ do mã hiện			Tất cả
+H2-1492	chu	An Giang	chữ do mã hiện			Chưa gửi
+H2-1493	chu	An Giang	chữ do mã hiện			Đã gửi
+H2-1494	chu	An Giang	chữ do mã hiện			Đã chốt
+H2-1495	chu	An Giang	chữ do mã hiện			Thiếu email
+H2-1496	chu	An Giang	chữ do mã hiện			Đã gửi email
+H2-1497	chu	An Giang	chữ do mã hiện			Đã chốt hợp đồng
+H2-1498	chu	An Giang	chữ do mã hiện	agDung()		-q">Tìm xã <input id="
+H2-1499	chu	An Giang	chữ do mã hiện	agDung()		-q" type="search" maxlength="80" placeholder="Tên xã, phường, email, ghi chú">
+H2-1500	chu	An Giang	chữ do mã hiện	agDung()		Xuất CSV
+H2-1501	chu	An Giang	chữ do mã hiện	agDung()		" role="img" aria-label="Bản đồ các xã, phường, đặc khu tỉnh An Giang">
+H2-1502	chu	An Giang	chữ do mã hiện	agDung()		">Rạch Giá
+H2-1503	chu	An Giang	chữ do mã hiện	agDung()		Chưa gửi Đã gửi email Đã chốt hợp đồng
+H2-1504	chu	An Giang	chữ do mã hiện	agDung()		Ai vừa sửa gì
+H2-1505	chu	An Giang	chữ do mã hiện	agDung()		Bàn được dùng An Giang Chưa cho thì bàn đó không thấy trang. Chỉ xem: thấy mà không sửa được gì.
+H2-1506	chu	An Giang	chữ do mã hiện	agDung()		Đã chép
+H2-1507	chu	An Giang	chữ do mã hiện	agDung()		Không chép được, bôi đen rồi Ctrl C.
+H2-1508	chu	An Giang	chữ do mã hiện	agLs()		đánh dấu đã gửi email
+H2-1509	chu	An Giang	chữ do mã hiện	agLs()		bỏ đánh dấu đã gửi
+H2-1510	chu	An Giang	chữ do mã hiện	agLs()		chốt hợp đồng
+H2-1511	chu	An Giang	chữ do mã hiện	agLs()		huỷ chốt hợp đồng
+H2-1512	chu	An Giang	chữ do mã hiện	agLs()		sửa số điện thoại
+H2-1513	chu	An Giang	chữ do mã hiện	agLs()		sửa email
+H2-1514	chu	An Giang	chữ do mã hiện	agLs()		sửa ghi chú
+H2-1515	chu	An Giang	chữ do mã hiện	agLs()		ghi lần liên hệ
+H2-1516	chu	An Giang	chữ do mã hiện	agLs()		hẹn ngày
+H2-1517	chu	An Giang	chữ do mã hiện	agLs()		bỏ hẹn
+H2-1518	chu	An Giang	chữ do mã hiện	agLs()		đánh dấu xã từ chối
+H2-1519	chu	An Giang	chữ do mã hiện	agLs()		bỏ dấu từ chối
+H2-1520	chu	An Giang	chữ do mã hiện	agLs()		Chưa ai sửa gì.
+H2-1521	chu	An Giang	chữ do mã hiện	agDx()		Máy chủ đề xuất
+H2-1522	chu	An Giang	chữ do mã hiện	agDx()		và
+H2-1523	chu	An Giang	chữ do mã hiện	agDx()		xã khác
+H2-1524	chu	An Giang	chữ do mã hiện	agDx()		Giao lại cho
+H2-1525	chu	An Giang	chữ do mã hiện	agDx()		Đã giao
+H2-1526	chu	An Giang	chữ do mã hiện	agMo()		Không gọi được máy chủ.
+H2-1527	chu	An Giang	chữ do mã hiện	agMo()		Đã mở.
+H2-1528	chu	An Giang	chữ do mã hiện	agCu()		Không đồng bộ được với app cũ:
+H2-1529	chu	An Giang	chữ do mã hiện	agCu()		Nối lại
+H2-1530	chu	An Giang	chữ do mã hiện	agCu()		Đồng bộ với app cũ
+H2-1531	chu	An Giang	chữ do mã hiện	agCu()		Chưa nối app cũ. Nối app cũ
+H2-1532	chu	An Giang	chữ do mã hiện	agNoiO()		Gõ email và mật khẩu tài khoản đang dùng app An Giang cũ, một lần. Máy chủ đăng nhập rồi chỉ giữ mã gia hạn, không giữ mật khẩu.
+H2-1533	chu	An Giang	chữ do mã hiện	agNoiO()		Mật khẩu
+H2-1534	chu	An Giang	chữ do mã hiện	agNoiO()		Nối Thôi
+H2-1535	chu	An Giang	chữ do mã hiện	agQ()		Xem và sửa (theo cau-hinh.json)
+H2-1536	chu	An Giang	chữ do mã hiện	agQ()		Không dùng
+H2-1537	chu	An Giang	chữ do mã hiện	agQ()		Chỉ xem
+H2-1538	chu	An Giang	chữ do mã hiện	agQ()		Xem và sửa
+H2-1539	chu	An Giang	chữ do mã hiện	agQ()		Chưa có bàn nào.
+H2-1540	chu	An Giang	chữ do mã hiện	agGiao()		Đã giao.
+H2-1541	chu	An Giang	chữ do mã hiện	agThe()		cách Rạch Giá khoảng
+H2-1542	chu	An Giang	chữ do mã hiện	agThe()		người
+H2-1543	chu	An Giang	chữ do mã hiện	agThe()		×
+H2-1544	chu	An Giang	chữ do mã hiện	agThe()		Sáp nhập từ:
+H2-1545	chu	An Giang	chữ do mã hiện	agThe()		">Chép
+H2-1546	chu	An Giang	chữ do mã hiện	agThe()		Chưa có email. Ghi vào ô Email bên dưới khi tìm được.
+H2-1547	chu	An Giang	chữ do mã hiện	agThe()		File hợp đồng trong kho:
+H2-1548	chu	An Giang	chữ do mã hiện	agThe()		> Đã gửi email <input type="checkbox" data-ag-f="hop_dong"
+H2-1549	chu	An Giang	chữ do mã hiện	agThe()		> Đã chốt hợp đồng <input type="checkbox" data-ag-f="tu_choi"
+H2-1550	chu	An Giang	chữ do mã hiện	agThe()		> Xã từ chối
+H2-1551	chu	An Giang	chữ do mã hiện	agThe()		Liên hệ lần cuối <input data-ag-f="lien_he" type="date" value="
+H2-1552	chu	An Giang	chữ do mã hiện	agThe()		Hôm nay
+H2-1553	chu	An Giang	chữ do mã hiện	agThe()		Hẹn liên hệ lại <input data-ag-f="hen" type="date" value="
+H2-1554	chu	An Giang	chữ do mã hiện	agThe()		Số điện thoại liên hệ
+H2-1555	chu	An Giang	chữ do mã hiện	agThe()		Ví dụ 0296 3841 234
+H2-1556	chu	An Giang	chữ do mã hiện	agThe()		Email (khi danh sách thiếu hay sai)
+H2-1557	chu	An Giang	chữ do mã hiện	agThe()		Ghi chú
+H2-1558	chu	An Giang	chữ do mã hiện	agThe()		Ai đã nghe máy, hẹn gì, cần gửi gì
+H2-1559	chu	An Giang	chữ do mã hiện	agThe()		Lưu
+H2-1560	chu	An Giang	chữ do mã hiện	agThe()		Bàn này chỉ được xem. Muốn sửa thì nhờ người điều hành cho phép.
+H2-1561	chu	An Giang	chữ do mã hiện	agThe()		Sửa lần cuối:
+H2-1562	chu	An Giang	chữ do mã hiện	agThe()		(đang chờ máy chủ ghi)
+H2-1563	chu	An Giang	chữ do mã hiện	agVe()		, gửi email
+H2-1564	chu	An Giang	chữ do mã hiện	agVe()		ngày trước
+H2-1565	chu	An Giang	chữ do mã hiện	agVe()		hôm nay
+H2-1566	chu	An Giang	chữ do mã hiện	agVe()		Chưa có email
+H2-1567	chu	An Giang	chữ do mã hiện	agVe()		Không có xã nào khớp.
+H2-1568	chu	An Giang	chữ do mã hiện	agVe()		Bấm một xã trên bản đồ hay trong danh sách để ghi đã gửi email, chốt hợp đồng, số điện thoại và ghi chú.
+H2-1569	chu	An Giang	chữ do mã hiện	agLuu()		Bàn này chỉ được xem trang An Giang. Muốn sửa thì nhờ người điều hành cho phép.
+H2-1570	chu	An Giang	chữ do mã hiện	agLuu()		Đã lưu. Máy chủ ghi vào sổ trong vài giây.
+H2-1571	chu	An Giang	chữ do mã hiện	agLuu()		Đã lưu.
+H2-1572	chu	An Giang	chữ do mã hiện	agLuuTay()		Không có gì thay đổi.
+H2-1573	chu	An Giang	chữ do mã hiện	agCsv()		Tên
+H2-1574	chu	An Giang	chữ do mã hiện	agCsv()		Loại
+H2-1575	chu	An Giang	chữ do mã hiện	agCsv()		Số điện thoại
+H2-1576	chu	An Giang	chữ do mã hiện	agCsv()		Liên hệ lần cuối
+H2-1577	chu	An Giang	chữ do mã hiện	agCsv()		Hẹn liên hệ lại
+H2-1578	chu	An Giang	chữ do mã hiện	agCsv()		Từ chối
+H2-1579	chu	An Giang	chữ do mã hiện	agCsv()		Phân loại
+H2-1580	chu	An Giang	chữ do mã hiện	agCsv()		Việc nên làm
+H2-1581	chu	An Giang	chữ do mã hiện	agCsv()		Cách Rạch Giá (km)
+H2-1582	chu	An Giang	chữ do mã hiện	agCsv()		Sửa lần cuối
+H2-1583	chu	An Giang	chữ do mã hiện	agCsv()		Người sửa
+H2-1584	chu	An Giang	chữ do mã hiện	agCsv()		Có
+H2-1585	chu	An Giang	chữ do mã hiện	agCsv()		Chưa
+H2-1586	ham	AI tài liệu	hàm aiPost	aiPost()		
+H2-1587	ham	AI tài liệu	hàm aiEl	aiEl()		
+H2-1588	ham	AI tài liệu	hàm aiNut	aiNut()		
+H2-1589	ham	AI tài liệu	hàm aiDrive	aiDrive()		
+H2-1590	ham	AI tài liệu	hàm renderAiTl	renderAiTl()		
+H2-1591	ham	AI tài liệu	hàm aiKhoa	aiKhoa()		
+H2-1592	ham	AI tài liệu	hàm aiBan	aiBan()		
+H2-1593	ham	AI tài liệu	hàm aiNap	aiNap()		
+H2-1594	ham	AI tài liệu	hàm aiDanhMuc	aiDanhMuc()		
+H2-1595	ham	AI tài liệu	hàm aiVeDs	aiVeDs()		
+H2-1596	ham	AI tài liệu	hàm aiNutSs	aiNutSs()		
+H2-1597	ham	AI tài liệu	hàm aiHoi	aiHoi()		
+H2-1598	ham	AI tài liệu	hàm aiVeKq	aiVeKq()		
+H2-1599	ham	AI tài liệu	hàm aiLichSu	aiLichSu()		
+H2-1600	ham	AI tài liệu	hàm aiLayBan	aiLayBan()		
+H2-1601	ham	AI tài liệu	hàm aiDoiChieu	aiDoiChieu()		
+H2-1602	lenh	AI tài liệu	gửi lệnh máy chủ open (trong aiDoiChieu)	cmd:open	/api/act	
+H2-1603	api	AI tài liệu	gọi /api/tai-lieu (trong aiPost)	aiPost()	/api/tai-lieu	
+H2-1604	chu	AI tài liệu	chữ do mã hiện			Đã xong (chưa phải đã duyệt)
+H2-1605	chu	AI tài liệu	chữ do mã hiện			Đã duyệt
+H2-1606	chu	AI tài liệu	chữ do mã hiện			Đã bị rút khỏi ngăn đã duyệt
+H2-1607	chu	AI tài liệu	chữ do mã hiện			Sửa sau khi duyệt, chưa duyệt lại
+H2-1608	chu	AI tài liệu	chữ do mã hiện			Nằm ngoài ba ngăn
+H2-1609	chu	AI tài liệu	chữ do mã hiện			Không còn trên Drive
+H2-1610	chu	AI tài liệu	chữ do mã hiện			Không thuộc ngăn nào
+H2-1611	chu	AI tài liệu	chữ do mã hiện	aiPost()		Không gọi được máy chủ.
+H2-1612	chu	AI tài liệu	chữ do mã hiện	aiDrive()		Mở trên Drive
+H2-1613	chu	AI tài liệu	chữ do mã hiện	aiNap()		Đang hỏi máy chủ…
+H2-1614	chu	AI tài liệu	chữ do mã hiện	aiNap()		Kho tri thức đang tắt (tri_thuc_hoi trong cau-hinh.json) nên chưa hỏi, so sánh hay xem lịch sử tài liệu được.
+H2-1615	chu	AI tài liệu	chữ do mã hiện	aiNap()		Đã đăng nhập quản trị.
+H2-1616	chu	AI tài liệu	chữ do mã hiện	aiNap()		Chưa thấy Claude CLI trên máy host: chỉ có kết quả máy lập.
+H2-1617	chu	AI tài liệu	chữ do mã hiện	aiNap()		Hôm nay đã gọi AI
+H2-1618	chu	AI tài liệu	chữ do mã hiện	aiNap()		lần.
+H2-1619	chu	AI tài liệu	chữ do mã hiện	aiDanhMuc()		Đang đọc sổ phiên bản Drive…
+H2-1620	chu	AI tài liệu	chữ do mã hiện	aiDanhMuc()		tài liệu
+H2-1621	chu	AI tài liệu	chữ do mã hiện	aiDanhMuc()		, hiện
+H2-1622	chu	AI tài liệu	chữ do mã hiện	aiDanhMuc()		tài liệu có hoạt động gần nhất
+H2-1623	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		Chọn
+H2-1624	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		để so sánh
+H2-1625	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		từ
+H2-1626	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		· phiên bản
+H2-1627	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		· sửa
+H2-1628	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		: chưa kết luận thiếu thông tin từ phần chưa đọc
+H2-1629	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		Lịch sử
+H2-1630	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		Không có tài liệu nào khớp bộ lọc trong số tài liệu không còn trên Drive.
+H2-1631	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		Không có tài liệu nào khớp bộ lọc.
+H2-1632	chu	AI tài liệu	chữ do mã hiện	aiVeDs()		Chưa có tài liệu Drive nào trong sổ phiên bản. Khi máy chủ kéo được tài liệu thật, danh sách hiện ở đây.
+H2-1633	chu	AI tài liệu	chữ do mã hiện	aiNutSs()		So sánh
+H2-1634	chu	AI tài liệu	chữ do mã hiện	aiNutSs()		tài liệu đã chọn
+H2-1635	chu	AI tài liệu	chữ do mã hiện	aiNutSs()		Chọn 2 tới
+H2-1636	chu	AI tài liệu	chữ do mã hiện	aiNutSs()		tài liệu để so sánh
+H2-1637	chu	AI tài liệu	chữ do mã hiện	aiHoi()		Đang xét tài liệu và kiểm câu trả lời… Có thể mất vài phút.
+H2-1638	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Chưa đủ dữ liệu: không có tài liệu nào khớp
+H2-1639	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Kết quả máy lập, nhận xét của Claude đã qua bước kiểm
+H2-1640	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Kết quả máy lập từ tài liệu (không có nhận xét Claude đạt bước kiểm)
+H2-1641	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Danh sách máy lập thẳng từ sổ phiên bản, không qua Claude
+H2-1642	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Đã kiểm chứng: mỗi câu có mã bằng chứng, con số đúng phiên bản được dẫn
+H2-1643	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Không đạt bước kiểm: máy không đưa câu trả lời của Claude ra
+H2-1644	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Nguồn máy ghi
+H2-1645	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		(viền màu: mã câu trả lời đã dẫn)
+H2-1646	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		(bản cũ)
+H2-1647	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		· trùng nội dung [
+H2-1648	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		· bị rút
+H2-1649	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		· không còn trên Drive từ
+H2-1650	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		không có
+H2-1651	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		câu thiếu mã
+H2-1652	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		số không có trong tài liệu:
+H2-1653	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		số dẫn sai phiên bản:
+H2-1654	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		mã không có thật:
+H2-1655	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		câu tự viết thông tin nguồn
+H2-1656	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Bước kiểm của máy
+H2-1657	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		lần gọi Claude)
+H2-1658	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		đạt
+H2-1659	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		. Mã đã dẫn:
+H2-1660	chu	AI tài liệu	chữ do mã hiện	aiVeKq()		Bằng chứng máy đưa cho Claude (đúng chữ, để kiểm nguồn)
+H2-1661	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Đang đọc sổ phiên bản…
+H2-1662	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Lịch sử phiên bản
+H2-1663	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Phiên bản
+H2-1664	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		(đang có)
+H2-1665	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Sửa trên Drive
+H2-1666	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		· máy chủ nhận
+H2-1667	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		· vào ngăn đã duyệt
+H2-1668	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		· bị sửa trong ngăn đã duyệt
+H2-1669	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		· bản chép trên máy chủ hỏng hay mất
+H2-1670	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		, tên
+H2-1671	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		) từ
+H2-1672	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		So từ
+H2-1673	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Tới
+H2-1674	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Lấy bản này ra
+H2-1675	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Chép đúng phiên bản này ra thư mục trên máy host để tự đưa lại lên Drive (máy chủ không ghi gì lên Drive)
+H2-1676	chu	AI tài liệu	chữ do mã hiện	aiLichSu()		Tài liệu này chưa có phiên bản nào bạn được đọc.
+H2-1677	chu	AI tài liệu	chữ do mã hiện	aiLayBan()		Đang lấy phiên bản
+H2-1678	chu	AI tài liệu	chữ do mã hiện	aiLayBan()		Mở thư mục trên máy host
+H2-1679	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Chọn hai phiên bản khác nhau: một ở cột So từ, một ở cột Tới.
+H2-1680	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Đang đối chiếu…
+H2-1681	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		(sửa
+H2-1682	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		) → phiên bản
+H2-1683	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Hai phiên bản giống hệt nhau (cùng SHA-256).
+H2-1684	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Chữ bên trong giống hệt nhau; chỉ khác định dạng hay phần không phải chữ.
+H2-1685	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		: thêm
+H2-1686	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		: bỏ
+H2-1687	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Con số có nhãn đã đổi (máy so, % do máy tính)
+H2-1688	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Các dòng khác nhau (− bản cũ, + bản mới)
+H2-1689	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Còn dòng khác nữa: chỉ hiện
+H2-1690	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		dòng đầu.
+H2-1691	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Hỏi:
+H2-1692	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		Mỗi lần so sánh tối đa
+H2-1693	chu	AI tài liệu	chữ do mã hiện	aiDoiChieu()		tài liệu.
+H2-1694	ham	Kho tài liệu: sổ lấy	hàm slNgay	slNgay()		
+H2-1695	ham	Kho tài liệu: sổ lấy	hàm renderSl	renderSl()		
+H2-1696	chu	Kho tài liệu: sổ lấy	chữ do mã hiện			Tự động
+H2-1697	chu	Kho tài liệu: sổ lấy	chữ do mã hiện			Được duyệt
+H2-1698	chu	Kho tài liệu: sổ lấy	chữ do mã hiện	renderSl()		Mọi bàn
+H2-1699	chu	Kho tài liệu: sổ lấy	chữ do mã hiện	renderSl()		Không có lượt lấy nào khớp bộ lọc.
+H2-1700	chu	Kho tài liệu: sổ lấy	chữ do mã hiện	renderSl()		Chưa có lượt lấy nào, hoặc bạn chưa đăng nhập trang điều hành.
+H2-1701	chu	Kho tài liệu: sổ lấy	chữ do mã hiện	renderSl()		Sổ này chỉ có ở chế độ trực tiếp.
+H2-1702	ham	Báo cáo điều hành	hàm renderDh	renderDh()		
+H2-1703	ham	Báo cáo điều hành	hàm dhNap	dhNap()		
+H2-1704	ham	Báo cáo điều hành	hàm dhChip	dhChip()		
+H2-1705	ham	Báo cáo điều hành	hàm dhRong	dhRong()		
+H2-1706	ham	Báo cáo điều hành	hàm dhVe	dhVe()		
+H2-1707	ham	Báo cáo điều hành	hàm dhNguon	dhNguon()		
+H2-1708	ham	Báo cáo điều hành	hàm dhVeVd	dhVeVd()		
+H2-1709	ham	Báo cáo điều hành	hàm dhVeBd	dhVeBd()		
+H2-1710	ham	Báo cáo điều hành	hàm dhVeCt	dhVeCt()		
+H2-1711	ham	Báo cáo điều hành	hàm dhVeNx	dhVeNx()		
+H2-1712	ham	Báo cáo điều hành	hàm dhNhanXet	dhNhanXet()		
+H2-1713	chu	Báo cáo điều hành	chữ do mã hiện	dhNap()		Đang lấy báo cáo từ máy chủ…
+H2-1714	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Báo cáo máy lập sau lượt đồng bộ, đã lưu; dữ liệu chưa đổi từ lúc đó.
+H2-1715	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Dữ liệu vừa đổi: máy lập báo cáo ngay khi xem (vòng đồng bộ sẽ lưu ở lượt sau).
+H2-1716	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Đồng bộ Drive thành công lúc
+H2-1717	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Chưa có lượt đồng bộ Drive nào thành công trọn
+H2-1718	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Báo cáo tạo lúc
+H2-1719	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Chưa có dữ liệu
+H2-1720	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Kết quả đầy đủ
+H2-1721	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Chưa đầy đủ:
+H2-1722	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Lượt kéo gần nhất lúc
+H2-1723	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		không xong
+H2-1724	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Chưa có dữ liệu: chưa có tài liệu Google Drive nào trong sổ phiên bản. Máy chỉ lập báo cáo từ tài liệu thật, không tạo báo cáo hay số liệu mẫu.
+H2-1725	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Chưa có dữ liệu.
+H2-1726	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Tài liệu đang có
+H2-1727	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		không còn trong nguồn
+H2-1728	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Vấn đề cần chú ý
+H2-1729	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		mức cao ·
+H2-1730	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		mới
+H2-1731	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Máy xác minh
+H2-1732	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		nghi vấn cần kiểm tra
+H2-1733	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Biến động
+H2-1734	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		ngày
+H2-1735	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		đã phân tích
+H2-1736	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Theo loại
+H2-1737	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Theo bàn làm việc
+H2-1738	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Theo ngăn (trạng thái tài liệu)
+H2-1739	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Phê duyệt thực tế (bằng chứng trong sổ phiên bản)
+H2-1740	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Cập nhật trên Drive
+H2-1741	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Cách máy nhận biết loại
+H2-1742	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		Không có
+H2-1743	chu	Báo cáo điều hành	chữ do mã hiện	dhVe()		“Đã xong” là ngăn tài liệu, không phải đã duyệt. Máy chỉ ghi đã duyệt khi sổ phiên bản có bằng chứng: phiên bản được đặt vào ngăn đã duyệt, hay trùng nội dung m
+H2-1744	chu	Báo cáo điều hành	chữ do mã hiện	dhNguon()		· phiên bản
+H2-1745	chu	Báo cáo điều hành	chữ do mã hiện	dhNguon()		· sửa trên Drive
+H2-1746	chu	Báo cáo điều hành	chữ do mã hiện	dhNguon()		không có
+H2-1747	chu	Báo cáo điều hành	chữ do mã hiện	dhNguon()		Lịch sử phiên bản
+H2-1748	chu	Báo cáo điều hành	chữ do mã hiện	dhNguon()		dòng
+H2-1749	chu	Báo cáo điều hành	chữ do mã hiện	dhVeVd()		Mới
+H2-1750	chu	Báo cáo điều hành	chữ do mã hiện	dhVeVd()		Đã báo từ
+H2-1751	chu	Báo cáo điều hành	chữ do mã hiện	dhVeVd()		Nguồn và bằng chứng (
+H2-1752	chu	Báo cáo điều hành	chữ do mã hiện	dhVeVd()		Không có vấn đề nào khớp bộ lọc.
+H2-1753	chu	Báo cáo điều hành	chữ do mã hiện	dhVeVd()		Không thấy vấn đề nào theo các luật của máy.
+H2-1754	chu	Báo cáo điều hành	chữ do mã hiện	dhVeVd()		vấn đề
+H2-1755	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Tài liệu mới
+H2-1756	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Nội dung thay đổi
+H2-1757	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Di chuyển, đổi tên, chuyển ngăn
+H2-1758	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Đặt vào ngăn đã duyệt
+H2-1759	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Rút khỏi ngăn đã duyệt
+H2-1760	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Không còn trong nguồn
+H2-1761	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Không có thay đổi nào trong
+H2-1762	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		ngày qua.
+H2-1763	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Lịch sử
+H2-1764	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		Còn
+H2-1765	chu	Báo cáo điều hành	chữ do mã hiện	dhVeBd()		thay đổi cũ hơn không hiện.
+H2-1766	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		Nhóm theo khách hàng, đối tác, dự án, công trình máy thấy nguyên văn trong chữ tài liệu.
+H2-1767	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		tài liệu chưa xác định được nhóm.
+H2-1768	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		tài liệu ·
+H2-1769	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		mức cao)
+H2-1770	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		· sửa
+H2-1771	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		Chưa xác định được công trình, dự án hay khách hàng nào từ chữ tài liệu.
+H2-1772	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		Chưa phân tích được (
+H2-1773	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		Chép bản chữ
+H2-1774	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		Đã chép báo cáo.
+H2-1775	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		Không chép được.
+H2-1776	chu	Báo cáo điều hành	chữ do mã hiện	dhVeCt()		Bản báo cáo chữ (máy lập, có nguồn từng nhận định)
+H2-1777	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		Nhận xét của AI
+H2-1778	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		Claude đang viết nhận xét từ báo cáo máy lập, máy kiểm từng câu… Có thể mất vài phút.
+H2-1779	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		Đã qua bước kiểm của máy: mỗi câu có mã bằng chứng, con số đúng phiên bản được dẫn
+H2-1780	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		Nguồn máy ghi theo mã
+H2-1781	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		Không đạt bước kiểm của máy sau
+H2-1782	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		lần: máy không đưa chữ nào của Claude ra. Báo cáo máy lập bên dưới vẫn đúng.
+H2-1783	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		Viết lúc
+H2-1784	chu	Báo cáo điều hành	chữ do mã hiện	dhVeNx()		; đã lưu cho đúng dữ liệu này, bấm lại không gọi Claude lần nữa.
+H2-1785	ham	Báo cáo điều hành: hỗ trợ quyết định	hàm dhQdNut	dhQdNut()		
+H2-1786	ham	Báo cáo điều hành: hỗ trợ quyết định	hàm dhQdDs	dhQdDs()		
+H2-1787	ham	Báo cáo điều hành: hỗ trợ quyết định	hàm dhQdVe	dhQdVe()		
+H2-1788	ham	Báo cáo điều hành: hỗ trợ quyết định	hàm dhQdTran	dhQdTran()		
+H2-1789	ham	Báo cáo điều hành: hỗ trợ quyết định	hàm dhQd	dhQd()		
+H2-1790	ham	Báo cáo điều hành: hỗ trợ quyết định	hàm dhQdNapDs	dhQdNapDs()		
+H2-1791	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Dữ kiện có chứng cứ: AI nêu, có dẫn mã; máy chỉ kiểm mã và con số, đối chiếu dòng bằng chứng bên dưới
+H2-1792	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Nguyên nhân AI nêu, có dẫn chứng cứ: máy chỉ kiểm mã và con số, chưa xác minh quan hệ nhân quả
+H2-1793	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Nhận định của AI: suy luận, chưa xác minh
+H2-1794	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Ảnh hưởng có thể xảy ra: suy luận của AI, chưa xác minh
+H2-1795	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Ưu điểm
+H2-1796	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Hạn chế
+H2-1797	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Rủi ro
+H2-1798	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện			Điều kiện áp dụng
+H2-1799	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNut()		Xem phân tích AI đã lưu (
+H2-1800	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNut()		Phân tích sâu (AI)
+H2-1801	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdDs()		Không có
+H2-1802	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Phân tích hỗ trợ quyết định
+H2-1803	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Claude đang phân tích vấn đề từ bằng chứng, máy kiểm từng câu… Có thể mất vài phút.
+H2-1804	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Bản đã lưu lúc
+H2-1805	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Vừa phân tích lúc
+H2-1806	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Bản phân tích tham khảo, không phải quyết định đã phê duyệt.
+H2-1807	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Vấn đề:
+H2-1808	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Không đạt bước kiểm của máy sau
+H2-1809	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		lần gọi: máy không đưa chữ nào của Claude ra.
+H2-1810	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Loại lỗi máy thấy
+H2-1811	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Không đủ cơ sở để đề xuất phương án: xem thông tin còn thiếu bên dưới. Máy không tự đặt số liệu, chi phí hay kết luận.
+H2-1812	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Máy chỉ kiểm mã bằng chứng có thật và mọi con số có trong đúng phiên bản được dẫn; điều đó KHÔNG có nghĩa nội dung AI diễn giải đã được xác minh.
+H2-1813	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Phần có chứng cứ (xanh dương) cần đối chiếu dòng bằng chứng; phần suy luận (vàng) chưa được xác minh.
+H2-1814	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Phương án
+H2-1815	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Phương án tham khảo do AI đề xuất, chưa xác minh: người điều hành cân nhắc và tự quyết định (máy không làm việc nào trong đây)
+H2-1816	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Thông tin còn thiếu
+H2-1817	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Bằng chứng: tài liệu, File ID, phiên bản, nội dung (
+H2-1818	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		· phiên bản
+H2-1819	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		· sửa trên Drive
+H2-1820	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		không có
+H2-1821	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Lịch sử phiên bản
+H2-1822	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Toàn văn máy đưa Claude
+H2-1823	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Các dòng máy đưa Claude
+H2-1824	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		dòng)
+H2-1825	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Phân tích lại (gọi Claude)
+H2-1826	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdVe()		Tính vào trần lần gọi mỗi ngày
+H2-1827	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdTran()		Hôm nay đã gọi Claude
+H2-1828	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdTran()		lần cho phân tích quyết định.
+H2-1829	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNapDs()		bản · hôm nay gọi Claude
+H2-1830	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNapDs()		lần
+H2-1831	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNapDs()		phương án
+H2-1832	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNapDs()		Không đủ cơ sở
+H2-1833	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNapDs()		Không đạt bước kiểm
+H2-1834	chu	Báo cáo điều hành: hỗ trợ quyết định	chữ do mã hiện	dhQdNapDs()		Chưa có bản phân tích nào. Bấm "Phân tích sâu (AI)" ở một vấn đề để bắt đầu.
+H2-1835	ham	Khung trang, chuyển trang	hàm hangPb	hangPb()		
+H2-1836	ham	Khung trang, chuyển trang	hàm: một bàn: chấm xanh khi máy đang kết nối; có trợ lý đang làm thì hình đại diện có vòng quay và ba chấm đang gõ	hangNv()		
+H2-1837	ham	Khung trang, chuyển trang	hàm: một phiếu trên dòng việc của Tổng quan: người nhận, việc, ai đang làm và từ lúc nào	chipViec()		
+H2-1838	ham	Khung trang, chuyển trang	hàm: dòng việc: ba ga trên một đường ray. Phiếu đổi ga thì trượt sang ga mới và loé màu của ga; có người đang làm thì ray chạy	veDong()		
+H2-1839	ham	Khung trang, chuyển trang	hàm: dòng chuyện bên văn phòng: chép từ nhật ký; chuyện mới trượt vào từ trên và sáng lên một lúc	veSong()		
+H2-1840	ham	Khung trang, chuyển trang	hàm veTrang	veTrang()		
+H2-1841	ham	Khung trang, chuyển trang	hàm o2d	o2d()		
+H2-1842	ham	Khung trang, chuyển trang	hàm hqTt	hqTt()		
+H2-1843	ham	Khung trang, chuyển trang	hàm hqNhan	hqNhan()		
+H2-1844	ham	Khung trang, chuyển trang	hàm veAnh	veAnh()		
+H2-1845	ham	Khung trang, chuyển trang	hàm hqCo	hqCo()		
+H2-1846	ham	Khung trang, chuyển trang	hàm: thanh bên thu gọn của khung mới: nút bấm được bằng chuột, bàn phím và chạm; trình duyệt nhớ lựa chọn. Màn hẹp thì tự thu gọn, mở ra là nổi trên nội dung	khungMoi()		
+H2-1847	ham	Khung trang, chuyển trang	hàm hq3dCua	hq3dCua()		
+H2-1848	ham	Khung trang, chuyển trang	hàm hq3dDay	hq3dDay()		
+H2-1849	ham	Khung trang, chuyển trang	hàm hq3dBo	hq3dBo()		
+H2-1850	ham	Khung trang, chuyển trang	hàm hq3dNoi	hq3dNoi()		
+H2-1851	ham	Khung trang, chuyển trang	hàm hq3dTheo	hq3dTheo()		
+H2-1852	ham	Khung trang, chuyển trang	hàm hq3dGiu	hq3dGiu()		
+H2-1853	ham	Khung trang, chuyển trang	hàm: thao tác "Hướng camera tới bàn này", "Theo dõi" của thẻ chi tiết: máy quay của sân khấu bay lại tới mục đó dù nó đang được chọn sẵn	hq3dMo()		
+H2-1854	ham	Khung trang, chuyển trang	hàm ve2d	ve2d()		
+H2-1855	id	Khung trang, chuyển trang	vùng do mã vẽ (trong hq3dMo)	#san-3d		
+H2-1856	id	Khung trang, chuyển trang	vùng do mã vẽ (trong ve2d)	#k2-		
+H2-1857	api	Khung trang, chuyển trang	gọi /api/state (trong ve2d)	ve2d()	/api/state	
+H2-1858	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Không rõ
+H2-1859	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Mất kết nối
+H2-1860	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		trợ lý đang làm
+H2-1861	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Đang kết nối
+H2-1862	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Chưa kết nối
+H2-1863	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Vắng
+H2-1864	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Điều hành
+H2-1865	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Phòng ban
+H2-1866	chu	Khung trang, chuyển trang	chữ do mã hiện	hangNv()		Kho và hạ tầng
+H2-1867	chu	Khung trang, chuyển trang	chữ do mã hiện	chipViec()		xong lúc
+H2-1868	chu	Khung trang, chuyển trang	chữ do mã hiện	chipViec()		giao lúc
+H2-1869	chu	Khung trang, chuyển trang	chữ do mã hiện	chipViec()		đang làm,
+H2-1870	chu	Khung trang, chuyển trang	chữ do mã hiện	chipViec()		Chờ
+H2-1871	chu	Khung trang, chuyển trang	chữ do mã hiện	chipViec()		nhận,
+H2-1872	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		Không có việc nào đang chờ.
+H2-1873	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		Chưa ai đang làm.
+H2-1874	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		Việc xong sẽ về đây.
+H2-1875	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		và
+H2-1876	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		việc nữa
+H2-1877	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		đang làm
+H2-1878	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		chưa ai đang làm
+H2-1879	chu	Khung trang, chuyển trang	chữ do mã hiện	veDong()		chờ nhận
+H2-1880	chu	Khung trang, chuyển trang	chữ do mã hiện	veSong()		Chưa có chuyện gì.
+H2-1881	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		Cần làm ngay
+H2-1882	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		Nên xem
+H2-1883	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		Không có gì cần xử lý.
+H2-1884	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		ghi chú nhẹ ở trang Cần để ý.
+H2-1885	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		Còn
+H2-1886	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		mục nữa ở trang Cần để ý.
+H2-1887	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		bàn ở trang Bàn làm việc.
+H2-1888	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		Chưa có bàn nào nối vào kho.
+H2-1889	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		Khu làm việc
+H2-1890	chu	Khung trang, chuyển trang	chữ do mã hiện	veTrang()		đang kết nối
+H2-1891	chu	Khung trang, chuyển trang	chữ do mã hiện	o2d()		Không kết nối
+H2-1892	chu	Khung trang, chuyển trang	chữ do mã hiện	o2d()		Kho hồ sơ
+H2-1893	chu	Khung trang, chuyển trang	chữ do mã hiện	veAnh()		sẵn sàng
+H2-1894	chu	Khung trang, chuyển trang	chữ do mã hiện	veAnh()		phòng ban khác
+H2-1895	chu	Khung trang, chuyển trang	chữ do mã hiện	veAnh()		bàn khác
+H2-1896	chu	Khung trang, chuyển trang	chữ do mã hiện	khungMoi()		Mở rộng thanh bên
+H2-1897	chu	Khung trang, chuyển trang	chữ do mã hiện	khungMoi()		Thu gọn thanh bên
+H2-1898	chu	Khung trang, chuyển trang	chữ do mã hiện	khungMoi()		Tìm chức năng, bàn, phòng ban hoặc ra lệnh
+H2-1899	chu	Khung trang, chuyển trang	chữ do mã hiện	khungMoi()		Hoạt động trực tiếp
+H2-1900	chu	Khung trang, chuyển trang	chữ do mã hiện	hq3dMo()		Trụ sở 3D
+H2-1901	chu	Khung trang, chuyển trang	chữ do mã hiện	ve2d()		đang chạy
+H2-1902	chu	Khung trang, chuyển trang	chữ do mã hiện	ve2d()		không chia sẻ
+H2-1903	chu	Khung trang, chuyển trang	chữ do mã hiện	ve2d()		không rõ
+H2-1904	chu	Khung trang, chuyển trang	chữ do mã hiện	ve2d()		, cập nhật lúc
+H2-1905	chu	Khung trang, chuyển trang	chữ do mã hiện	ve2d()		Trực tiếp
+H2-1906	chu	Khung trang, chuyển trang	chữ do mã hiện	ve2d()		Mô phỏng
+H2-1907	chu	Kiểu an-giang	chữ do kiểu CSS hiện			(đang lọc)
+H2-1908	chu	Kiểu lenh-va-viec	chữ do kiểu CSS hiện			chờ duyệt
+H2-1909	chu	Kiểu tc-khung	chữ do kiểu CSS hiện			Máy chủ
