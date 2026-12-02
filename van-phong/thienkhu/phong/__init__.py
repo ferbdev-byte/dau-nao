@@ -108,7 +108,7 @@ def mo_ta(p, tt, now, bao_loi=None):
             bao_loi()
         the, lenh = {'st': 'off', 'off': False, 'pill': 'Lỗi', 'text': 'Phòng ban này đang gặp lỗi',
                      'detail': 'Mã của phòng ban này gặp lỗi khi soạn thẻ. Các phòng khác không bị ảnh hưởng. Chi tiết nằm trong nhật ký lỗi của máy chủ.'}, []
-    return {'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau, 'icon': p.icon if ICON_HOP_LE.match(str(p.icon)) else '',
+    return {'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau, 'icon': p.icon if ICON_HOP_LE.fullmatch(str(p.icon)) else '',
             'noi': p.noi if MA_HOP_LE.match(str(p.noi)) else Phong.noi,
             'st': the['st'] if the['st'] in ('ready', 'wait', 'off') else 'off', 'off': bool(the['off']),
             'pill': str(the['pill'])[:24], 'text': str(the['text'])[:200], 'detail': str(the['detail'])[:900], 'lenh': lenh}
