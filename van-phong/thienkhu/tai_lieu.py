@@ -109,20 +109,26 @@ def chuan(s):
 TOI_DA_XML = 32 * 1024 * 1024  # byte tối đa đọc ra từ một phần XML của docx, xlsx, pptx: tệp nén nhỏ có thể bung ra rất lớn
 TOI_DA_BUNG = 64 * 1024 * 1024  # byte tối đa bung ra từ cả một tệp, mọi phần cộng lại (pptx nhiều trang chiếu, xlsx nhiều trang tính)
 MOT_PHAN_BUNG = 'Chỉ đọc một phần: tệp nén bung ra quá lớn'
-# chữ của Word (w:) và PowerPoint (a:): đoạn chạy chữ, dấu tab, xuống dòng, hết đoạn. Mọi regex đọc tệp nén chỉ khớp trong một thẻ hay
-# một đoạn chữ (không có .*? vắt qua nhiều thẻ): chạy tuyến tính theo cỡ phần XML, tệp lạ cũng vậy.
-_OOXML = re.compile(r'<[wa]:t(?:\s[^>]*)?>([^<]*)</[wa]:t>|<[wa]:(tab|br|cr)\b[^>]*>|</[wa]:p>')
+_NEN_DUOC = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)   # Office chỉ ghi hai kiểu này; bzip2, lzma bung cả khúc nén một lúc, không dừng được ở trần
+# chữ của Word (w:) và PowerPoint (a:): đoạn chạy chữ, dấu tab, xuống dòng, hết đoạn. Mọi regex đọc tệp nén khớp trong một thẻ: phần
+# trong thẻ là [^<>] (dừng ở dấu < kế tiếp, kể cả thẻ không đóng), chữ là [^<]; thuộc tính chỉ bắt đầu sau khoảng trắng. Mỗi lần thử
+# chỉ đi tới dấu < kế tiếp nên chạy tuyến tính theo cỡ phần XML, tệp lạ cũng vậy (bài: XML lạ ~100 KB đọc dưới 2 giây).
+_OOXML = re.compile(r'<[wa]:t(?:\s[^<>]*)?>([^<]*)</[wa]:t>|<[wa]:(tab|br|cr)\b[^<>]*>|</[wa]:p>')
 
 
 def _xml(z, ten, han):
     """Phần XML `ten` của tệp nén, hay rỗng khi không có. Đọc tối đa TOI_DA_XML byte và không quá phần còn lại của cả tệp (han['con']);
-    phải bỏ dở thì han['cat'] = True."""
-    toi_da = min(TOI_DA_XML, han['con'])
+    phải bỏ dở thì han['cat'] = True. Phần nén kiểu khác stored, deflate thì không bung, coi như vượt trần."""
     try:
-        with z.open(ten) as f:
-            b = f.read(toi_da + 1)
+        tt = z.getinfo(ten)
     except KeyError:
         return ''
+    if tt.compress_type not in _NEN_DUOC:
+        han['cat'] = True
+        return ''
+    toi_da = min(TOI_DA_XML, han['con'])
+    with z.open(tt) as f:
+        b = f.read(toi_da + 1)
     if len(b) > toi_da:
         b, han['cat'] = b[:toi_da], True
     han['con'] -= len(b)
@@ -158,10 +164,23 @@ def _zip_chu(p, duoi):
     return chu[:TOI_DA_CHU], mot_phan_chu(chu) or (MOT_PHAN_BUNG if han['cat'] else '')
 
 
-def _mid_chu(p, _duoi=None):
-    """(chữ, '' hay câu "Chỉ đọc một phần: ...") đọc bằng markitdown; máy chưa cài thì rỗng."""
-    chu = (_mid().convert(p).text_content or '') if _mid() else ''
+def _mid_chu(p, duoi=None):
+    """(chữ, '' hay câu "Chỉ đọc một phần: ...") đọc bằng markitdown; máy chưa cài, hay tệp nén có thể bung quá TOI_DA_BUNG, thì rỗng:
+    markitdown bung hết các phần không trần, để bộ đọc thẳng đọc một phần."""
+    if not _mid() or (duoi in ('.docx', '.xlsx', '.pptx') and _bung_khai(p) > TOI_DA_BUNG):
+        return '', ''
+    chu = _mid().convert(p).text_content or ''
     return chu[:TOI_DA_CHU], mot_phan_chu(chu)
+
+
+def _bung_khai(p):
+    """Tổng cỡ sau khi bung khai trong tệp nén (zipfile không bung một phần stored, deflate quá cỡ khai); có phần nén kiểu khác thì vô cùng.
+    Không phải tệp nén thì 0: markitdown tự nhận ra loại thật."""
+    try:
+        with zipfile.ZipFile(p) as z:
+            return sum(i.file_size if i.compress_type in _NEN_DUOC else float('inf') for i in z.infolist())
+    except zipfile.BadZipFile:
+        return 0
 
 
 DUOI_MID = ('.xlsx', '.xls', '.docx', '.pptx', '.msg')     # loại file Office: đọc thẳng tệp nén (docx, xlsx, pptx) hay bằng markitdown
@@ -169,31 +188,31 @@ _MID = []
 
 
 # Excel: chuỗi dùng chung (<si>, chữ trong các <t>); trong trang tính: mở hay đóng <row>, <c>, và chữ của <v>, <t>. Thẻ có thể có tiền tố (x:row).
-_SI = re.compile(r'<(?:\w+:)?si\b[^>]*?(/?)>|</(?:\w+:)?si>|<(?:\w+:)?t\b[^>]*>([^<]*)')
-_O_XLSX = re.compile(r'<(?:\w+:)?(row|c)\b([^>]*?)(/?)>|</(?:\w+:)?(row|c)>|<(?:\w+:)?(v|t)\b[^>]*>([^<]*)')
+_SI = re.compile(r'<(?:\w+:)?si\b[^<>]*?(/?)>|</(?:\w+:)?si>|<(?:\w+:)?t\b[^<>]*>([^<]*)')
+_O_XLSX = re.compile(r'<(?:\w+:)?(row|c)\b([^<>]*?)(/?)>|</(?:\w+:)?(row|c)>|<(?:\w+:)?(v|t)\b[^<>]*>([^<]*)')
 _NGAY_SAN = set(range(14, 23)) | {45, 47}      # mã định dạng ngày giờ dựng sẵn của Excel (46 [h]:mm:ss là khoảng thời gian, không phải ngày)
 
 
 def _thuoc(x):
-    return {k: html.unescape(v) for k, v in re.findall(r'([\w:]+)="([^"]*)"', x)}      # formatCode ghi " là &quot;
+    return {k: html.unescape(v) for k, v in re.findall(r'\s([\w:]+)="([^"]*)"', x)}      # formatCode ghi " là &quot;
 
 
 def _la_ngay(f):
     """Mã định dạng số của Excel là ngày giờ (như openpyxl): bỏ chữ trong ngoặc kép, [màu], [$-vùng], ký tự thoát; còn d m y h s là ngày giờ.
     [h] [mm] [ss] là khoảng thời gian, không phải ngày."""
     f = f.split(';')[0]
-    return not re.search(r'\[[hms]+\]', f, re.I) and re.search(r'[dmyhs]', re.sub(r'"[^"]*"|\[[^\]]*\]|\\.|_.', '', f), re.I) is not None
+    return not re.search(r'\[[hms]+\]', f, re.I) and re.search(r'[dmyhs]', re.sub(r'"[^"]*"|\[[^\[\]]*\]|\\.|_.', '', f), re.I) is not None
 
 
 def _kieu_ngay(x):
     """Số thứ tự các kiểu ô (thuộc tính s của <c>) có định dạng ngày giờ, đọc từ xl/styles.xml."""
-    dd = {k.get('numFmtId'): k.get('formatCode', '') for k in map(_thuoc, re.findall(r'<(?:\w+:)?numFmt\b([^>]*)>', x))}
+    dd = {k.get('numFmtId'): k.get('formatCode', '') for k in map(_thuoc, re.findall(r'<(?:\w+:)?numFmt\b([^<>]*)>', x))}
     dau = re.search(r'<(?:\w+:)?cellXfs\b', x)
     cuoi = dau and re.compile(r'</(?:\w+:)?cellXfs>').search(x, dau.end())
     if not cuoi:
         return set()
     ngay = set()
-    for i, k in enumerate(map(_thuoc, re.findall(r'<(?:\w+:)?xf\b([^>]*)>', x[dau.end():cuoi.start()]))):
+    for i, k in enumerate(map(_thuoc, re.findall(r'<(?:\w+:)?xf\b([^<>]*)>', x[dau.end():cuoi.start()]))):
         m = k.get('numFmtId', '0')
         if (m.isdigit() and int(m) in _NGAY_SAN) or (m in dd and _la_ngay(dd[m])):
             ngay.add(str(i))
@@ -266,7 +285,7 @@ def _xlsx_chu(z, han):
                 dai, o = dai + len(ra[-1]) + 1, []
                 if dai > TOI_DA_CHU:
                     return '\n'.join(ra)
-    ten = [html.unescape(t) for t in re.findall(r'<(?:\w+:)?sheet\b[^>]*?\bname="([^"]*)"', wb)]   # tên trang tính, như markitdown: tìm được theo tên đó
+    ten = [html.unescape(t) for t in re.findall(r'<(?:\w+:)?sheet\b[^<>]*?\sname="([^"<>]*)"', wb)]   # tên trang tính, như markitdown: tìm được theo tên đó
     return '\n'.join((ra or ss) + ([' | '.join(ten)] if ten else []))          # không đọc được trang tính nào: như trước, chỉ chữ trong sharedStrings
 
 
@@ -329,7 +348,7 @@ def doc_chu_kem(p, zip_truoc=True):
             for doc in ((_zip_chu, _mid_chu) if zip_truoc else (_mid_chu, _zip_chu)):
                 try:
                     chu, mp = doc(p, duoi)
-                    if chu.strip():
+                    if chu.strip() or mp:      # bộ đọc thẳng báo vượt trần (bom zip): không giao tiếp cho markitdown
                         return chu, mp
                 except Exception:
                     pass
