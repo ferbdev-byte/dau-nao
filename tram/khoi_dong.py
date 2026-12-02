@@ -867,7 +867,7 @@ def tiep_quan(nen=False):
         if not ds:
             return False
         dich, pid_ds = ds[0]
-        if _bam(dich) != _bam_toi():
+        if _bam(dich) != _bam_toi() and not da_len_hon(dich, tram.PHIEN_BAN):    # bản đã cài tự lên số lớn hơn: không chép đè, chỉ mở nó
             for pid in pid_ds:
                 subprocess.run([os.path.join(lo_drive.thu_muc_he_thong(), 'taskkill.exe'), '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
             for _ in range(40):                 # bản cũ vừa dừng, Windows nhả file chậm vài giây
@@ -1011,6 +1011,15 @@ def co_nguoi_canh(m):
         return bool(m.chay_truoc(_tep('.truoc')))
     except Exception as e:
         ghi_tram_log('canh: không xem được tiến trình bản trước (%s), chỉ xét dấu sống' % type(e).__name__)
+        return False
+
+
+def da_len_hon(exe, so):
+    """Bản exe đã tự ghi dấu "đã lên" (da-len.json cạnh nó) với số lớn hơn so; chỉ tin số khi mã băm trong dấu khớp tệp (FR-016)."""
+    j = _doc_json(os.path.join(os.path.dirname(exe), DA_LEN))
+    try:
+        return isinstance(j, dict) and _la_so(j.get('ban')) and j['ban'] > so and j.get('bam') == _bam(exe)
+    except OSError:
         return False
 
 
