@@ -387,9 +387,16 @@ def trang_thai():
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(), time.time()), 'giao_dien': 'moi' if giao_dien_moi() else '',
+            'duyet': _duyet_xem(),
             'may_chu_luc': int((doc_ban_nay(S['thu_muc']) or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
+
+
+def _duyet_xem():
+    """Bản 70: phần duyệt máy chủ ghi riêng cho bàn có quyền (danh sách chờ duyệt, sổ ai lấy tài liệu), kèm trả lời cho phiếu đã gửi. Bàn thường: None."""
+    d = ho_so.doc_duyet(S['thu_muc'])
+    return dict(d, tra=ho_so.tra_duyet(S['thu_muc'])) if d else None
 
 
 # chương trình và kịch bản chạy được (như thienkhu/tai_lieu.CHAY): file nhận về mà là loại này thì không mở bằng một cú bấm
@@ -656,6 +663,17 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(200, {'loi': 'Không ghi được sổ hồ sơ: %s' % e})
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True})
+        if self.path == '/api/duyet':            # bản 70: bàn có quyền duyệt hay trả lại một tài liệu chờ duyệt; máy chủ xét lại quyền và mã băm
+            try:
+                ma = ho_so.gui_duyet(S['thu_muc'], str(b.get('tep') or '')[:100], str(b.get('sha') or '')[:64],
+                                     {'duyet': 'duyet', 'tra': 'tra'}.get(b.get('lenh')), b.get('ly'), time.time())
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không ghi được phiếu duyệt: %s' % e})
+            ghi('tram', 'Gửi phiếu %s một tài liệu' % ('duyệt' if b.get('lenh') == 'duyet' else 'trả lại'))
+            day_ngay(tram.HOP_THU)
+            return self._json(200, {'ok': True, 'ma': ma})
         if self.path == '/api/gop-y':            # góp ý cho người điều hành: một file nhỏ trong hộp thư, tự đồng bộ về máy chủ
             try:
                 ma = gop_y.gui(S['thu_muc'], b.get('loai'), b.get('noi_dung'), khoa.tinh_trang(S['thu_muc']).get('ten') or S.get('ten') or '', os.environ.get('COMPUTERNAME', ''))
