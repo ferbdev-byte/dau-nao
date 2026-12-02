@@ -325,9 +325,11 @@ def chay(a, goc, r):
     thay = do('3a sổ mục lục đọc hết', lambda: tai_lieu.quet(kho, db, None))
     do('3b sổ mục lục lượt không đổi', lambda: tai_lieu.quet(kho, db, 20))
     w, o = KQ['3a sổ mục lục đọc hết']['giay'], KQ['3b sổ mục lục lượt không đổi']['giay']
-    luot = max(1, math.ceil(w / max(1.0, 20 - o)))      # vòng that: tl_quet(20) rồi chờ 60 giây kể từ lúc lượt xong
+    # vòng thật: tl_quet(20) rồi chờ 60 giây kể từ lúc lượt xong. Trong một lượt quet đi kho và đọc tệp mới xen nhau: tệp đã đọc nằm trước tệp mới
+    # nên trung bình nửa phí đi kho (o) rơi vào 20 giây hạn đọc, nửa kia chạy sau hạn
+    luot = max(1, math.ceil(max(0.0, w - o) / max(1.0, 20 - o / 2)))
     TT['so_muc_luc'] = {'thay': thay[0], 'tong': thay[2], 'db_mb': round(os.path.getsize(db) / 2**20, 1), 'tep_moi_giay': round(thay[0] / w, 1) if w else None,
-                        'luot_20s': luot, 'het_hang_giay_uoc': round(luot * (max(20, o) + 60 + 1.5))}
+                        'luot_20s': luot, 'het_hang_giay_uoc': round(luot * (20 + o / 2 + 60 + 1.5))}
 
     # (3) chỉ mục tri thức: lượt TOI_DA_GIAY cho tới khi hết hàng (chạy liền ở đây; vòng thật mỗi lượt cách nhau chừng 80 giây)
     gc.collect()
