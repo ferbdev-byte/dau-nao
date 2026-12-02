@@ -143,3 +143,14 @@ Trang máy chủ ở nền tối khoác lớp `tc` trên `<html>` (bản mô ph�
 - Không có WebGL thì sân khấu ảnh dùng như cũ bên trong lưới mới.
 - Một sân khấu, hai ngữ cảnh: Tổng quan và Sơ đồ văn phòng dùng chung một khung `#san-3d`, tức một cảnh three.js, một bộ vẽ, một vòng lặp. Đổi trang thì khung được dời sang ô sân khấu của trang kia bằng `moveBefore` (không tải lại, không dựng cảnh mới), rồi trang gọi `nguCanh('tq' | 'sodo')`: Tổng quan nhìn toàn cảnh để theo dõi trợ lý, nhãn bàn và phòng ban ở dạng chấm gọn, bấm bàn thì mở bảng nhỏ của sân khấu; Sơ đồ văn phòng dùng góc toàn cảnh cao hơn, nhãn hiện đủ tên, bấm bàn hay phòng thì máy quay bay tới và thẻ chi tiết sẵn có của trang (cột phải, đủ nút theo quyền như trước) mở mục đó, chọn ở trang thì sân khấu cũng bay tới, và thao tác "Hướng camera tới bàn này" của thẻ đưa máy quay của sân khấu về lại bàn đó. Dải bốn chỉ số, thanh chọn khu, nút phóng to, thu nhỏ và toàn màn hình của trang Sơ đồ giữ nguyên, nằm trên sân khấu. Sang trang không có sân khấu thì trang gọi `ngung(true)`: vòng lặp nghỉ hẳn (không vẽ, không xin nhịp), dữ liệu vẫn được đẩy vào cảnh 3 giây một lần nên khi hiện lại là đúng trạng thái. Trình duyệt chưa có `moveBefore` (Chrome trước 133) hoặc không có WebGL thì Sơ đồ văn phòng dùng sân khấu ảnh như trước. Đổi qua lại giữa hai trang không chạy hiệu ứng vào trang (lớp `lien`), và hiệu ứng vào của hai trang này trong khung mới chỉ mờ dần, không trượt, để thanh cuộn không chớp lên làm sân khấu co giãn.
 
+
+## DNA chung và Bản đồ công ty (B38, từ 03/12/2026)
+
+Giao diện máy chủ được làm lại theo kiểu "cả công ty trên một tấm bản đồ"; Bàn Việc theo sau với bản đồ của một bàn (B24-DNA). Hai bên đọc chung một tệp token: `van-phong/src/css/dna.css`.
+
+- Màu: nền đen than (`--dna-nen`, `--dna-the`), chữ trắng ngà (`--dna-chu`), viền mờ (`--dna-vien`). Mỗi phòng hay nhóm trợ lý một màu nhấn `--dna-p1` tới `--dna-p8`, theo thứ tự nút. Trạng thái: `--dna-ok`, `--dna-cho`, `--dna-loi`, `--dna-tat`.
+- Chữ: nhãn khu và tên phòng VIẾT HOA giãn chữ (`.dna-nhan`); số lớn (`.dna-so`); giờ trong nhật ký dùng chữ đơn cách.
+- Thành phần: thẻ viền mờ (`.dna-the`), chip có chấm trạng thái (`.dna-chip`, chip nét đứt là chưa nối), bảng nhật ký (`.dna-bang`), nút viên thuốc (`.dna-nut`).
+- Bản đồ máy chủ: Đầu vào trên cùng; đồ thị toả tia ở giữa (đầu não ở tâm, mỗi nút một nhóm trợ lý theo vai, nút KB là kho tri thức; chùm điểm là trợ lý thật, điểm nhỏ là kỹ năng thật; sáng là bàn đang trực, mờ là vắng, đỏ là lỗi); thẻ nhóm hai bên có mũi tên màu chỉ vào tâm; dưới là Số liệu, Cần anh duyệt, Nhật ký, Kho tri thức. Không số mẫu: thiếu dữ liệu thì ghi chưa có.
+- Chuyển động: chỉ khi có việc thật (nút nhóm có việc đang làm, phòng vừa có sự kiện trong một phút); máy yếu (≤ 2 nhân hay `?giam=1`) và người dùng xin bớt chuyển động thì đứng yên.
+- Không đường quay về: cờ `GIAO_DIEN_HOST_MOI` chỉ để phát hành từng bước; bật rồi thì gỡ màn cũ và xoá cờ.
