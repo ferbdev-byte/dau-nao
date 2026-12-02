@@ -408,6 +408,7 @@ function veXoa() {
 }
 function mayChuTt() {                                           // như giao diện cũ: hỏi Syncthing trên máy này trước, không đoán theo tuổi bản trạng thái
   const n = T.noi || {}, tu = T.tuoi, cn = tu == null ? '' : 'cập nhật lúc ' + gioPhut(gio() - tu), chung = 'Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing, hay tự chỉ chỗ ở cuối trang này.';
+  if ((T.vang || {}).tt === 'tam') return { st: 'vua', gia: 'Đang nối lại', phu: cn, viec: ['Máy chủ đang khởi động lại.', 'Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.'] };   // Bàn Việc bản 68: máy chủ tạm vắng
   if (n.tt === 'mat') return { st: 'xau', gia: 'Mất kết nối', phu: n.lien_lac ? 'liên lạc lần cuối ' + truoc(n.lien_lac) : '', viec: ['Mất kết nối với máy chủ.', 'Syncthing trên máy này không nối được máy chủ. Kiểm tra mạng và Syncthing. File vẫn nằm trên máy này, không mất.'] };
   if (n.tt === 'noi') return tu == null ? { st: 'xau', gia: 'Đã kết nối', phu: 'chưa có thư mục Chung', viec: ['Chưa thấy thư mục Chung của công ty.', chung] }
     : tu > 600 ? { st: 'vua', gia: 'Đã kết nối', phu: cn, viec: ['Máy chủ im lặng ' + Math.round(tu / 60) + ' phút.', 'Máy này vẫn nối được máy chủ nhưng máy chủ chưa ghi trạng thái mới. Báo người điều hành xem máy chủ.'] } : { st: 'ok', gia: 'Đã kết nối', phu: cn };
