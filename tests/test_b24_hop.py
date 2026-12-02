@@ -329,8 +329,9 @@ def test_H_034_H_092_loi_in_ra(t=None):
     for c in ra:
         if re.search(r'876\d|Syncthing', c):
             raise AssertionError('FR-022: lời mới còn số cổng hay tên phần mềm: %s' % c)
-    if kieu_moi.chu('cũ', 'mới') != 'cũ':
-        raise AssertionError('cờ phải tắt ngoài bài')
+    with doi(kieu_moi, BAT=False):      # khung không lùi chạy ca với cờ bật: cờ tắt thì lời in ra vẫn là lời cũ
+        if kieu_moi.chu('cũ', 'mới') != 'cũ':
+            raise AssertionError('cờ tắt mà kieu_moi.chu không trả lời cũ')
     return '\n'.join(ra)
 
 
