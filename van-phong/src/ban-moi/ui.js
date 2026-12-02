@@ -42,7 +42,7 @@ let hen = 0; function bao(s) { const b = $('#bao'); b.textContent = s; b.classLi
 async function gui(than) {
   let j; try { j = await (await fetch('/api/ho-so', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than) })).json(); }
   catch (e) { bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'); return null; }
-  if (j.loi) { bao(j.loi); if (j.khoa || j.cap_nhat) location.replace(j.cap_nhat ? '/cu' : '/'); return null; }
+  if (j.loi) { bao(j.loi); if (j.khoa || j.cap_nhat) location.replace(j.cap_nhat ? '/cu' : '/'); if (j.dang_nhap_claude) tai(); return null; }   // 423: chưa đăng nhập Claude, màn Đăng nhập Claude hiện ngay
   await tai(); return j;
 }
 async function tai() {
@@ -53,7 +53,7 @@ async function tai() {
   S = s; T = t; H = t.ho_so || H;
   const d = ld(), dt = d ? String(d.tt || '') : '';
   if (dt === 'san-sang' && ldTruoc && ldTruoc !== 'san-sang') ldGon = true; else if (dt !== 'san-sang') ldGon = false;
-  ldTruoc = dt; veMoi();
+  ldTruoc = dt; veMoi(); veClaude();
   const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, t.nhan, new Date().toDateString(), d, ldGon]);
   if (k === khoaVe) { if (MAN_DONG[man]) MAN_DONG[man](); return; } khoaVe = k;
   if (man === 'ho' && !hs(ho)) man = 'hs';
@@ -83,6 +83,22 @@ function veKhung() {
   $('#dr-nut').innerHTML = d && d.tt === 'san-sang' ? nutLd({ lenh: 'mo-thu-muc', nhan: 'Mở thư mục của tôi' }, 'nho') : '';   // Sẵn sàng: nút mở thư mục luôn ở chân thanh trái
   $('#tt-luc').textContent = T.may_chu_luc ? 'Máy chủ ghi lúc ' + gioPhut(T.may_chu_luc) + ' ' + ngay(T.may_chu_luc) : '';
   const c = $('#chuong'); c.hidden = !H.nhac.length; c.setAttribute('aria-label', H.nhac.length + ' việc cần xử lý');
+}
+
+/* ---------- Claude Code: màn chờ cài, màn Đăng nhập Claude, thanh nhắc (khối vẽ chung ở js/claude-ban.js) ---------- */
+let clThe = false, clKhoa = '';
+function veClaude() {
+  const c = T.claude, v = claudeVe(c, { nut: true, the: !!ld() }), cat = clThe && !!v.man;   // bấm Chuẩn bị máy làm việc: màn thu thành thanh có nút quay lại
+  if (!v.man) clThe = false;
+  const k = JSON.stringify([v, cat]); if (k === clKhoa) return; clKhoa = k;
+  const m = $('#claude-man'), n = $('#claude-nhac');
+  const h = cat ? '<div class="cl-tin">' + (v.tin || '<p>' + CL_CAU.cho + '</p>') + '<button type="button" class="cl-nut" data-cl-ve>Quay lại</button></div>'
+    : (v.nhac ? '<div class="cl-do">' + v.nhac + '</div>' : '') + (!v.man && v.tin ? '<div class="cl-tin">' + v.tin + '</div>' : '');
+  m.innerHTML = cat ? '' : v.man; m.hidden = cat || !v.man; n.innerHTML = h; n.hidden = !h;
+}
+async function clBam(b) {   // nút Claude chỉ gửi tên lệnh
+  b.disabled = true; const j = await post('/api/claude', { lenh: b.dataset.cl }); b.disabled = false;
+  if (j.loi) return bao(j.loi); if (j.cau) bao(j.cau); clKhoa = ''; tai();
 }
 
 /* ---------- chuyển màn ---------- */
@@ -244,7 +260,7 @@ function veDau() {
 /* ---------- tìm trong kho công ty: cùng đường xin tài liệu của giao diện cũ (/api/xin, /api/tra, /api/mo) ----------
    Máy chủ tìm theo quyền của bàn, trả về một file, một danh sách để chọn, hay lời từ chối. File lấy về nằm trong thư mục Tài liệu nhận. */
 let kho = { q: '', ma: '', het: 0, lop: '', loi: '', ds: [] }, henKho = 0;
-const post = async (u, b) => { try { return await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(b) })).json(); } catch (e) { return { loi: 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.' }; } };
+const post = async (u, b) => { try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(b) }), j = await r.json(); if (r.status === 423) tai(); return j; } catch (e) { return { loi: 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.' }; } };
 async function khoGui(b) {
   kho.ds = []; kho.lop = ''; kho.loi = 'Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây; gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút.'; kho.ma = 'dang'; veKho();
   const j = await post('/api/xin', b); if (j.loi || !j.ma) { kho.ma = ''; kho.lop = 'xau'; kho.loi = j.loi || 'Không gửi được phiếu xin.'; return veKho(); }
@@ -535,6 +551,9 @@ document.addEventListener('click', (e) => {
   if (!q('#thanh')) $('#kq').classList.remove('mo');
   if (q('[data-hg],[data-hg-rut],[data-ll],[data-ll-ban],[data-ll-loat],[data-ll-tat],[data-dr],[data-dr-chu],[data-dr-link],[data-may]')) return bamThem(q);
   if ((b = q('[data-ld]'))) return loDrive(b);
+  if ((b = q('[data-cl]'))) return clBam(b);
+  if (q('[data-cl-the]')) { clThe = true; veClaude(); return mo('nay'); }    // tạm cất màn Claude để chuẩn bị máy (thẻ Drive ở Hôm nay)
+  if (q('[data-cl-ve]')) { clThe = false; return veClaude(); }
   if ((b = q('[data-tk]'))) return tkBam(b);
   if (q('[data-moi]')) { daHieu = T.phien_ban; $('#moi-ban').hidden = true; return post('/api/da-hieu', {}); }   // Đã hiểu: không nhắc lại bản này
   if ((b = q('[data-lenh]'))) { $('#kq').classList.remove('mo'); return lenh(b); }
@@ -568,5 +587,6 @@ addEventListener('pointermove', (e) => { window.lech3d = { x: e.clientX / innerW
 window.lechKhung = () => 0; window.lechDoc = () => 0; window.chonVung = window.sangNhan = function () {}; window.baoMuc = function () {};
 try { sessionStorage.removeItem('gd-moi'); } catch (e) { /* không có sessionStorage thì thôi */ }
 moTroLy(true, false); if (window.bayToi) window.bayToi('vp', true);
+setInterval(() => { if (claudeNhanh(T.claude)) tai(); }, 2000);   // đang cài hay đang chặn: hỏi 2 giây một lần
 tai(); setInterval(tai, 5000);
 })();
