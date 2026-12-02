@@ -21,6 +21,7 @@ File nhạy cảm không chép, thà sót còn hơn lấy nhầm (cần cho côn
 - bảng tính, văn bản có chữ của bảng lương bên trong (thực lĩnh, lương cơ bản, tổng lương) dù tên file là gì.
 Người dùng bấm Không lấy (một file hay cả thư mục) thì bản chép bị bỏ và không bao giờ chép lại. Bản đã chép mà nay thành nhạy cảm cũng bị bỏ.
 """
+import errno
 import hashlib
 import os
 import re
@@ -390,7 +391,13 @@ def don_sach(thu_muc, so_file):
             os.makedirs(os.path.dirname(d), exist_ok=True)
             if os.path.exists(d):
                 d = '%s (%d)%s' % (os.path.splitext(d)[0], int(time.time()), os.path.splitext(d)[1])
-            shutil.move(p, d)
+            try:
+                os.rename(p, d)                      # cùng ổ: đổi tên một bước
+            except OSError as e:
+                if e.errno != errno.EXDEV:
+                    raise
+                gat.chep(p, d, giu_gio=True)         # thư mục làm việc khác ổ: chép đủ (tạm rồi thay) rồi mới bỏ bản trong thư mục làm việc
+                os.remove(p)
             n += 1
         except OSError:
             pass

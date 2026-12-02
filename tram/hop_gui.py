@@ -446,7 +446,7 @@ class HopGui:
                         if os.path.exists(dst):
                             dst = '%s (%d)%s' % (os.path.splitext(dst)[0], int(now), os.path.splitext(dst)[1])
                         if os.path.isfile(src):
-                            shutil.move(src, dst)
+                            os.rename(src, dst)    # cùng gốc Gửi lên: đổi tên một bước (shutil.move hỏng giữa chừng để lại đích dở)
                         x.update(tt='xong', luc=int(now), loi='')
                         self.so['cam'][r] = int(now + GIU_CHO)
                     except OSError:
