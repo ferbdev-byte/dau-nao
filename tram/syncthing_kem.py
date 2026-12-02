@@ -135,8 +135,8 @@ def bat_neu_can(may=None):
         return 'chua-cai'
     if may.la_may_chu():
         return 'may-chu'
-    if cau_hinh_khac():
-        return 'co-ban-khac'
+    if cau_hinh_khac():                                # B28 FR-007: cấu hình cũ mà không Syncthing nào chạy thì nói rõ, không im lặng bỏ qua
+        return 'co-ban-khac' if may.syncthing_dang_chay() else 'co-ban-khac-khong-chay'
     if may.syncthing_dang_chay():
         return 'dang-chay'
     tep = cau_hinh_kem()
