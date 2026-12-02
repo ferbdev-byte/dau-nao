@@ -1,0 +1,3 @@
+# loai-tru.txt VIẾT TAY (analyze-3 E30): công cụ chỉ kiểm dạng, không dựng lại. Mỗi dòng: mẫu<TAB>lý do<TAB>PR thêm.
+# Mẫu: chuỗi (khớp khi nằm trong chuỗi hay mảnh), nhóm tệp:hàm (mọi chuỗi trong hàm đó), hay re:<biểu thức> (khớp chuỗi). Xem README.md.
+van-phong/src/js/bang-dieu-hanh.js:phThe	chỉ trang điều hành: Bàn Việc không bao giờ nhận LIVE.phuc_hoi (bản chung chỉ giữ khoá TT_CONG_KHAI, van-phong/thienkhu/may_chu/ban.py:189; van_phong_trong không có), nên phThe trả thẻ như cũ (T001)	B24-1a

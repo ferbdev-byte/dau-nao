@@ -450,12 +450,15 @@ class TrinhDuyet:
         self.tt = subprocess.Popen(lenh + ['about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         B24['lan_mo'] += 1
         try:
-            p, het, trang = os.path.join(self.ho_so, 'DevToolsActivePort'), time.time() + 30, None
-            while not (os.path.isfile(p) and open(p).read().strip()):
-                if time.time() > het or self.tt.poll() is not None:
-                    raise OSError('trình duyệt không mở cổng DevTools')
-                time.sleep(0.05)
-            cong = int(open(p).read().split()[0])
+            p, het, trang, cong = os.path.join(self.ho_so, 'DevToolsActivePort'), time.time() + 30, None, None
+            while not cong:
+                if os.path.isfile(p):
+                    with open(p) as f:
+                        cong = int((f.read().split() or [0])[0])
+                if not cong:
+                    if time.time() > het or self.tt.poll() is not None:
+                        raise OSError('trình duyệt không mở cổng DevTools')
+                    time.sleep(0.05)
             while not trang:
                 with urllib.request.urlopen('http://127.0.0.1:%d/json/list' % cong, timeout=10) as r:
                     trang = next((t for t in json.loads(r.read()) if t.get('type') == 'page'), None)
