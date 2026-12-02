@@ -284,6 +284,7 @@ def dang_xuat(ma):
         PHIEN.pop(ma or '', None)
         for k in [k for k, p in PHIEN.items() if p.get('nho')]:
             del PHIEN[k]
+        PHIEN_CHO.clear()                # phiên cất qua lần tự cập nhật (cả bản băm phiên nhớ): không sống lại sau Đăng xuất
         VAO.clear()
     quen()
 
@@ -322,6 +323,8 @@ def nho(ma, now=None):
             return False
         for k in [k for k, v in PHIEN.items() if v.get('nho') and k != ma]:
             del PHIEN[k]                 # mỗi máy một phiên nhớ: đăng nhập lại thì phiên nhớ cũ hết
+        for k in [k for k, v in PHIEN_CHO.items() if v.get('nho')]:
+            del PHIEN_CHO[k]             # kể cả bản băm của nó cất qua lần tự cập nhật
         so = {'v': 1, 'bam': _bam_ma(ma), 'tao': now, 'het': now + HET_NHO, 'tk': p['tk']}
     quen()
     try:
