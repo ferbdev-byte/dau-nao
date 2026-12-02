@@ -808,7 +808,7 @@ class DriveTrongMucLuc(unittest.TestCase):
         os.makedirs(self.nha)
 
     def test_vao_so_khong_qua_dau_nao_tim_duoc_va_file_kin_cho_duyet(self):
-        _t, _m, tong = tai_lieu.quet(self.kho, self.db)
+        tong = tai_lieu.quet(self.kho, self.db)[2]
         self.assertEqual(tong, 6)                                                 # bỏ file rclone đang ghi dở, nguồn đã bỏ chọn, danh sách tạm
         self.assertEqual(tai_lieu.can_gan(self.db), [])                           # không file nào phải hỏi đầu não
         muc = {d['ten']: (d['loai'], d['nhan'], tai_lieu.quyen('An', d)) for d in tai_lieu.theo_loai(self.db, '', 20)}
@@ -854,8 +854,8 @@ class DriveTrongMucLuc(unittest.TestCase):
             [('tep', a), ('tep', a), ('tep', a), ('tep', a), ('thu-muc', a), ('khac', None), (None, None)])
 
     def test_quet_co_han_gio_lan_sau_doc_tiep_va_doc_ngay_mot_file(self):
-        _t, _m, tong = tai_lieu.quet(self.kho, self.db, han=0)                   # hết giờ ngay: chưa đọc file nào
-        self.assertEqual(tong, 0)
+        _t, _m, tong, cho = tai_lieu.quet(self.kho, self.db, han=0)                 # hết giờ ngay: chưa đọc file nào
+        self.assertEqual((tong, cho), (0, 6))                                     # sáu file chờ lượt sau đọc
         rel = os.path.join('Luu-tru', '_Drive', 'Tai lieu cong ty', 'Bang gia thep T11.txt')
         d = tai_lieu.quet_mot(self.kho, self.db, rel)                             # bàn vừa dán link file này: đọc ngay file đó
         self.assertEqual((d['khu'], d['loai']), ('drive', 'Báo giá'))

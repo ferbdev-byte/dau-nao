@@ -106,27 +106,58 @@ def chuan(s):
     return ''.join(c for c in s if unicodedata.category(c) != 'Mn')
 
 
+TOI_DA_XML = 32 * 1024 * 1024  # byte tối đa đọc ra từ một phần XML của docx, xlsx, pptx: tệp nén nhỏ có thể bung ra rất lớn
+# chữ của Word (w:) và PowerPoint (a:): đoạn chạy chữ, dấu tab, xuống dòng, hết đoạn
+_OOXML = re.compile(r'<[wa]:t(?:\s[^>]*)?>([^<]*)</[wa]:t>|<[wa]:(tab|br|cr)\b[^>]*>|</[wa]:p>')
+
+
 def _xml(z, ten):
+    """Phần XML `ten` của tệp nén (tối đa TOI_DA_XML byte sau khi bung), hay rỗng khi không có."""
     try:
-        return re.sub(r'<[^>]+>', ' ', z.read(ten).decode('utf-8', 'replace'))
+        with z.open(ten) as f:
+            return f.read(TOI_DA_XML).decode('utf-8', 'replace')
     except KeyError:
         return ''
 
 
-DUOI_MID = ('.xlsx', '.xls', '.docx', '.pptx', '.msg')     # loại file đọc bằng markitdown khi máy có thư viện này
+def _ooxml_chu(x):
+    """Chữ của một phần Word hay PowerPoint, mỗi đoạn một dòng. Các đoạn chạy trong một đoạn nối liền: Word hay cắt một từ ra nhiều đoạn chạy."""
+    ra = ''.join(html.unescape(m.group(1)) if m.group(1) is not None else ' ' if m.group(2) == 'tab' else '\n' for m in _OOXML.finditer(x))
+    return '\n'.join(d.strip() for d in ra.split('\n') if d.strip())
+
+
+def _zip_chu(p, duoi):
+    """(chữ, '' hay câu "Chỉ đọc một phần: ...") của docx, xlsx, pptx đọc thẳng từ tệp nén, chỉ thư viện chuẩn; loại khác thì rỗng."""
+    if duoi not in ('.docx', '.xlsx', '.pptx'):
+        return '', ''
+    with zipfile.ZipFile(p) as z:
+        if duoi == '.xlsx':
+            return _xlsx_chu(z), ''
+        if duoi == '.docx':
+            chu = '\n'.join(filter(None, (_ooxml_chu(_xml(z, n)) for n in ('word/document.xml', 'word/footnotes.xml', 'word/endnotes.xml'))))
+            return chu[:TOI_DA_CHU], mot_phan_chu(chu)
+        ten = sorted((n for n in z.namelist() if re.match(r'ppt/slides/slide\d+\.xml$', n)), key=lambda n: int(re.findall(r'\d+', n)[-1]))
+        chu = '\n'.join(_ooxml_chu(_xml(z, n)) for n in ten[:60])
+        return chu[:TOI_DA_CHU], mot_phan_chu(chu) or ('Chỉ đọc một phần: 60 trang chiếu đầu' if len(ten) > 60 else '')
+
+
+def _mid_chu(p, _duoi=None):
+    """(chữ, '' hay câu "Chỉ đọc một phần: ...") đọc bằng markitdown; máy chưa cài thì rỗng."""
+    chu = (_mid().convert(p).text_content or '') if _mid() else ''
+    return chu[:TOI_DA_CHU], mot_phan_chu(chu)
+
+
+DUOI_MID = ('.xlsx', '.xls', '.docx', '.pptx', '.msg')     # loại file Office: đọc thẳng tệp nén (docx, xlsx, pptx) hay bằng markitdown
 _MID = []
 
 
 def _xlsx_chu(z):
-    """Chữ của file Excel khi máy không có markitdown: mỗi hàng một dòng, các ô cách nhau bằng " | ", giữ cả chữ lẫn số (sharedStrings chỉ có chữ)."""
-    try:
-        ss = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<si>(.*?)</si>', z.read('xl/sharedStrings.xml').decode('utf-8', 'replace'), re.S)]
-    except KeyError:
-        ss = []
+    """Chữ của file Excel đọc thẳng từ tệp nén: mỗi hàng một dòng, các ô cách nhau bằng " | ", giữ cả chữ lẫn số (sharedStrings chỉ có chữ)."""
+    ss = [html.unescape(re.sub(r'<[^>]+>', '', x)) for x in re.findall(r'<si>(.*?)</si>', _xml(z, 'xl/sharedStrings.xml'), re.S)]
     ra, dai = [], 0
     tang = sorted((n for n in z.namelist() if re.match(r'xl/worksheets/sheet\d+\.xml$', n)), key=lambda n: int(re.findall(r'\d+', n)[-1]))
     for n in tang[:30]:
-        for hang in re.findall(r'<row\b[^>]*>(.*?)</row>', z.read(n).decode('utf-8', 'replace'), re.S):
+        for hang in re.findall(r'<row\b[^>]*>(.*?)</row>', _xml(z, n), re.S):
             o = []
             for thuoc, _x, ben in re.findall(r'<c\b([^>]*?)(/>|>(.*?)</c>)', hang, re.S):
                 v = re.search(r'<v>(.*?)</v>', ben or '', re.S)
@@ -151,7 +182,8 @@ def _xlsx_chu(z):
                 dai += len(ra[-1]) + 1
                 if dai > TOI_DA_CHU:
                     return '\n'.join(ra)[:TOI_DA_CHU]
-    return '\n'.join(ra or ss)[:TOI_DA_CHU]          # không đọc được trang tính nào: như trước, chỉ chữ trong sharedStrings
+    ten = [html.unescape(t) for t in re.findall(r'<sheet\b[^>]*?\bname="([^"]*)"', _xml(z, 'xl/workbook.xml'))]   # tên trang tính, như markitdown: tìm được theo tên đó
+    return '\n'.join((ra or ss) + [' | '.join(ten)] * bool(ten))[:TOI_DA_CHU]          # không đọc được trang tính nào: như trước, chỉ chữ trong sharedStrings
 
 
 def _mid():
@@ -159,10 +191,27 @@ def _mid():
     if not _MID:
         try:
             from markitdown import MarkItDown
-            _MID.append(MarkItDown(enable_plugins=False))
+            md = MarkItDown(enable_plugins=False)
         except Exception:
-            _MID.append(None)
+            md = None
+        _MID.append(_mot_luong(md) if md else None)
     return _MID[0]
+
+
+def _mot_luong(md):
+    """markitdown đoán loại tệp bằng magika, chạy onnxruntime trên mọi nhân với luồng chờ quay vòng: ~0,8-1,6 s CPU mỗi tệp trên 10-14 nhân (B33a).
+    Một luồng, không quay: ~17 ms CPU, đồng hồ còn nhanh hơn. Một lượt quét không ăn hết nhân máy chủ nữa.
+    shortcut: đụng thuộc tính riêng của magika 1.0 (_onnx_session, _model_path); bản khác dựng kiểu khác thì để nguyên (markitdown đã chỉ là đường dự phòng)."""
+    try:
+        import onnxruntime as rt
+        m = md._magika
+        o = rt.SessionOptions()
+        o.intra_op_num_threads = o.inter_op_num_threads = 1
+        o.add_session_config_entry('session.intra_op.allow_spinning', '0')
+        m._onnx_session = rt.InferenceSession(str(m._model_path), o, providers=['CPUExecutionProvider'])
+    except Exception:
+        pass
+    return md
 
 
 def doc_chu(p):
@@ -177,9 +226,13 @@ def mot_phan_chu(chu):
     return ('Chỉ đọc một phần: %s ký tự đầu' % format(TOI_DA_CHU, ',').replace(',', '.')) if len(chu) > TOI_DA_CHU else ''
 
 
-def doc_chu_kem(p):
+def doc_chu_kem(p, zip_truoc=True):
     """(chữ, '' hay câu "Chỉ đọc một phần: ..." khi máy chủ chưa đọc hết tài liệu: PDF dài hơn số trang được đọc (bản scan đọc ocr.TRANG_PDF
-    trang đầu, có lớp chữ thì TRANG_PDF_CHU), hay chữ dài hơn TOI_DA_CHU). Phần chưa đọc có thể chứa thông tin: không kết luận thiếu từ đó."""
+    trang đầu, có lớp chữ thì TRANG_PDF_CHU), hay chữ dài hơn TOI_DA_CHU). Phần chưa đọc có thể chứa thông tin: không kết luận thiếu từ đó.
+
+    zip_truoc: docx, xlsx, pptx đọc thẳng tệp nén trước (~0,2 ms một tệp, B33a); markitdown chỉ khi tệp hỏng hay không ra chữ, và cho
+    Excel đời cũ, thư Outlook. Sổ phiên bản đặt False, giữ markitdown trước như cũ: mã băm chữ (sha_chu) các bản đã ghi tính theo
+    markitdown, đổi bộ đọc thì bản mới cùng nội dung không còn khớp bản cũ (nối bản đã duyệt với file làm việc)."""
     duoi = os.path.splitext(p)[1].lower()
     try:
         if os.path.getsize(p) > TOI_DA_FILE:
@@ -188,22 +241,15 @@ def doc_chu_kem(p):
             with open(p, encoding='utf-8-sig', errors='replace') as f:
                 chu = f.read(TOI_DA_CHU + 1)
             return chu[:TOI_DA_CHU], mot_phan_chu(chu)
-        if duoi in DUOI_MID and _mid():
-            # markitdown đọc được cả số trong ô Excel, bảng trong Word, file Excel đời cũ và thư Outlook; hỏng thì rơi về cách đọc cũ
-            try:
-                chu = _mid().convert(p).text_content or ''
-                if chu[:TOI_DA_CHU].strip():
-                    return chu[:TOI_DA_CHU], mot_phan_chu(chu)
-            except Exception:
-                pass
-        if duoi in ('.docx', '.xlsx', '.pptx'):
-            with zipfile.ZipFile(p) as z:
-                if duoi == '.xlsx':
-                    return _xlsx_chu(z), ''
-                ten = [n for n in z.namelist() if n == 'word/document.xml' or n == 'xl/sharedStrings.xml'
-                       or re.match(r'ppt/slides/slide\d+\.xml$', n)]
-                chu = ' '.join(_xml(z, n) for n in ten[:60])
-                return chu[:TOI_DA_CHU], mot_phan_chu(chu) or ('Chỉ đọc một phần: 60 trang chiếu đầu' if len(ten) > 60 else '')
+        if duoi in DUOI_MID:
+            for doc in ((_zip_chu, _mid_chu) if zip_truoc else (_mid_chu, _zip_chu)):
+                try:
+                    chu, mp = doc(p, duoi)
+                    if chu.strip():
+                        return chu, mp
+                except Exception:
+                    pass
+            return '', ''
         if duoi == '.pdf':
             try:
                 import pypdf
@@ -623,16 +669,16 @@ _CU = "SELECT id, duong, mtime, size, loai || ' ' || nhan || ' ' || tom, gan_luc
 
 
 def quet(kho, db, han=None):
-    """Đưa sổ khớp với kho: thêm file mới, đọc lại file đã đổi, gạch file đã mất. Trả về (thêm hoặc đổi, gạch, tổng).
+    """Đưa sổ khớp với kho: thêm file mới, đọc lại file đã đổi, gạch file đã mất. Trả về (thêm hoặc đổi, gạch, tổng, số file còn chờ đọc).
 
-    han: số giây tối đa cho việc đọc file mới hoặc vừa đổi; hết giờ thì lượt sau đọc tiếp. Lần đầu kéo Drive của công ty về có thể có
-    hàng nghìn file, đọc một lượt sẽ giữ chân người đang chờ lấy tài liệu."""
+    han: số giây đọc tối đa cho file mới hoặc vừa đổi; hết thì để lượt sau (còn chờ > 0). Lần đầu kéo Drive của công ty về có thể có
+    hàng nghìn file, đọc một lượt sẽ giữ chân người đang chờ lấy tài liệu. Chỉ tính giờ đọc, không tính giờ đi kho: kho 100.000 file
+    đi hết đã ~20 giây, tính cả thì file nằm cuối kho không bao giờ tới lượt đọc (B33d)."""
     c = mo(db)
     cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
     chu_cu = dict(c.execute("SELECT duong, chu FROM tl WHERE khu='drive'"))      # chủ của file Drive đổi theo drive_ban mà file không đổi: sửa chủ thôi
     now = datetime.datetime.now().timestamp()
-    het = time.monotonic() + han if han is not None else None
-    thay, con = 0, set()
+    thay, con, doc_giay, cho = 0, set(), 0.0, 0
     # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
     # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown, 8 OCR, 32 OCR đọc đúng dấu tiếng Việt, 64 OCR đọc TRANG_PDF trang của PDF scan
     # thay vì 3). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
@@ -659,9 +705,12 @@ def quet(kho, db, han=None):
             c.execute('UPDATE tl SET chu=? WHERE id=?', (chu, o[0]))
         if giu and not lai_het and not rel.lower().endswith(lai_duoi or ('\x00',)):
             continue
-        if het is not None and not giu and time.monotonic() >= het:
-            continue                          # hết giờ của lượt này: file mới để lượt sau đọc
+        if han is not None and not giu and doc_giay >= han:
+            cho += 1
+            continue                          # hết giờ đọc của lượt này: file mới để lượt sau đọc
+        bd = time.monotonic()
         _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
+        doc_giay += time.monotonic() - bd
         thay += 1
     mat = [(v[0], d) for d, v in cu.items() if d not in con and not (drive is None and d in chu_cu)]   # sổ Drive hỏng: giữ dòng Drive
     for i, _ in mat:
@@ -672,7 +721,7 @@ def quet(kho, db, han=None):
     c.commit()
     tong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
     c.close()
-    return thay, len(mat), tong
+    return thay, len(mat), tong, cho
 
 
 def quet_mot(kho, db, rel):
