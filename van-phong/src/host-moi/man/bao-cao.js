@@ -24,7 +24,7 @@
     if(dang)return;dang=true;const d=dong;$w('[data-dh-moi]').disabled=true;const t=$w('.dh-tt');t.classList.remove('loi');t.textContent='Đang lấy báo cáo từ máy chủ…';
     const j=await post({viec:'dieu_hanh'});if(xong(d))return;dang=false;$w('[data-dh-moi]').disabled=false;
     if(j.error){t.textContent=j.error;t.classList.add('loi');$w('[data-dh-ai]').disabled=true;return}
-    R=j;ve();
+    R=j;$w('.dh-than').hidden=false;ve();
   }
   function ve(){
     const j=R,tq=j.tong_quan||{},db=j.dong_bo||{};
@@ -136,13 +136,13 @@
       w.innerHTML='<header class="dh-dau"><p class="hm-mo dh-tt" role="status">Chỉ quản trị viên đã đăng nhập mới xem được; máy chủ xét quyền ở mỗi lần xem.</p>'
         +'<p class="dh-nut"><button type="button" class="dna-nut" data-dh-moi>Làm mới</button><button type="button" class="dna-nut hm-nut-chinh" data-dh-ai disabled>Nhận xét của AI</button></p></header>'
         +'<div class="dh-moc dh-the" aria-label="Thời điểm dữ liệu"></div><section class="dna-the dh-nx" aria-live="polite" hidden></section><section class="dna-the dh-qd" aria-live="polite" hidden></section>'
-        +khoi('Tổng quan','dh-tq')
+        +'<div class="dh-than" hidden>'+khoi('Tổng quan','dh-tq')
         +'<section class="dna-the hm-the dh-khoi"><span class="hm-the-dau"><span class="dna-nhan">Vấn đề cần chú ý</span><em class="dh-vd-dem"></em></span>'
           +'<p class="dh-loc" role="group" aria-label="Lọc vấn đề">'+[['tat_ca','Tất cả'],['xac_minh','Máy xác minh'],['nghi_van','Nghi vấn'],['moi','Mới']].map(([k,t])=>'<button type="button" class="dna-chip hm-chip" data-dh-loc="'+k+'" aria-pressed="'+(k===loc)+'">'+t+'</button>').join('')+'</p>'
           +'<ol class="dh-vd"></ol></section>'
         +khoi('Biến động','dh-bd')+khoi('Báo cáo chi tiết','dh-ct')
         +'<section class="dna-the hm-the dh-khoi"><span class="hm-the-dau"><span class="dna-nhan">Phân tích hỗ trợ quyết định đã lưu</span><em class="dh-qd-dem"></em></span>'
-          +tt('Bản tham khảo của AI, không phải quyết định đã phê duyệt. Mỗi bản gắn với đúng dữ liệu lúc phân tích; tài liệu đổi thì bản đó ghi đã cũ.')+'<ol class="dh-vd dh-qd-ds"></ol></section>';
+          +tt('Bản tham khảo của AI, không phải quyết định đã phê duyệt. Mỗi bản gắn với đúng dữ liệu lúc phân tích; tài liệu đổi thì bản đó ghi đã cũ.')+'<ol class="dh-vd dh-qd-ds"></ol></section></div>';
       noi.append(w);
       w.addEventListener('click',e=>{const t=e.target;let b;
         if(t.closest('[data-dh-moi]'))return nap();
