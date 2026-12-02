@@ -136,3 +136,4 @@ Thư mục của tôi.lnk	tên tệp lối tắt trên Desktop (H-063), không p
 (prefers-reduced-motion: reduce)	truy vấn media CSS trong mã, không hiện ra	B24-1b
 cham loi	tên lớp CSS, không hiện ra	B24-1b
 aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
+=phu nho	tên lớp CSS, không hiện ra	B24-2
