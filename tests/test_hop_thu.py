@@ -218,6 +218,15 @@ class HaiBenCungHieu(unittest.TestCase):
         moi = self.doc_json(os.path.join(d, '_hop-thu', 'may-nay.json'))
         self.assertEqual(dict(moi, luc=0), dict(mau, luc=0))
 
+    def test_quay_ve_may_chu_doc_mau_cu_va_mau_moi(self):
+        """FR-023 (B27-2, bên đọc): mẫu may-nay.json cũ không có quay_ve; mẫu mới may-nay-quay-ve.json cho đúng tu, ve. Bên ghi (Bàn Việc) thêm ở PR B27-1."""
+        self.assertIsNone(hop_thu.may_nay_quay_ve(self.hop, self.now))
+        self.assertIsNone(hop_thu.doc(self.kho, 'Lan', self.now)['quay_ve'])
+        os.replace(os.path.join(self.hop, 'may-nay-quay-ve.json'), os.path.join(self.hop, 'may-nay.json'))
+        self.assertEqual(hop_thu.may_nay_quay_ve(self.hop, self.now), {'tu': 70, 've': 69})
+        self.assertEqual(hop_thu.doc(self.kho, 'Lan', self.now)['quay_ve'], {'tu': 70, 've': 69})
+        self.assertEqual(hop_thu.may_nay(self.hop, self.now)['ban'], 69)                    # khoá mới không đổi cách đọc khoá cũ
+
     def test_gop_y_va_loi_dap(self):
         mau, dap = json.loads(self.mau('gop-y/20261117-094500-ab12.json')), json.loads(self.mau('gop-y-tra/20261117-094500-ab12.json'))
         self.assertEqual(gop_y.doc(self.kho, ['Lan']), [{'ban': 'Lan', 'ma': mau['ma'], 'loai': mau['loai'], 'nd': mau['nd'], 'nguoi': mau['nguoi'], 'may': mau['may'],

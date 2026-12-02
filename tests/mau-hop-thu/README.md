@@ -13,6 +13,7 @@ Máy chủ (`van-phong/thienkhu`) và Bàn Việc (`tram`) không dùng chung m�
 | `trang-thai/<tác nhân>.json` | Bàn Việc (`tram.bao`) | Máy chủ, và Bàn Việc khác chung thư mục |
 | `xin/*.json`, `tra/*.json` | Bàn Việc xin, trung tâm trả lời | Bên kia |
 | `may-nay.json` | Bàn Việc (`khoi_dong.ghi_may_nay`) | Máy chủ |
+| `may-nay-quay-ve.json` | Bàn Việc vừa quay về bản cũ: `may-nay.json` có thêm khoá `quay_ve` (`docs/GIAO-THUC.md` mục 14). Trong hộp thư thật tên vẫn là `may-nay.json` | Máy chủ (`hop_thu.may_nay_quay_ve`) |
 | `gop-y/*.json`, `gop-y-tra/*.json` | Bàn Việc gửi, trung tâm đáp | Bên kia |
 | `tai-khoan/*.json`, `mat-khau/*.json` | Trung tâm cấp, Bàn Việc ghi mật khẩu riêng | Bên kia |
 | `ngan-hang/<tháng>/*.json`, `giai-trinh/<tháng>/*.json` | Trung tâm đặt khoản, Bàn Việc ghi lời giải trình | Bên kia |
