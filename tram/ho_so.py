@@ -150,7 +150,8 @@ def bo_goi(thu_muc, ma_hs, ma_tep):
 def _tu_khoa(ten):
     """Các chữ đáng so trong một tên file (tên đối tác, tên việc): bỏ phần mở rộng, bỏ ngày, bỏ mã loại ngắn như HD, BG, PL01, T11.
     Chỉ dùng để gợi ý; không bao giờ dùng để tự gắn."""
-    return _chu(str(ten))
+    ten = str(ten)
+    return _chu(ten) if len(ten) <= 255 else _chu.__wrapped__(ten)     # tên dài bất thường từ ban-nay.json không nằm lại trong bộ nhớ
 
 
 @functools.lru_cache(maxsize=16384)     # B24 T046: mỗi lần trang hỏi, mọi hồ sơ tách chữ lại cùng các tên file
