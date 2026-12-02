@@ -2434,6 +2434,66 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
 @media print{html.in-tin body,html.in-tin #bd-tin{background:#fff;color:#000}html.in-tin #bd-tin .dna-nut{display:none}html.in-tin #bd-tin{border:0;margin:0;max-width:none}html.in-tin .bd-tin-moc,html.in-tin #bd-tin-noi p{color:#444}}
 @media (max-width:1180px){.bd2-giua{grid-template-columns:minmax(0,1fr)}.bd2-sao{order:-1;max-width:560px;margin:0 auto;width:100%}.bd-pb::after{display:none}.bd2-duoi{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){#bd.dna{padding:var(--dna-k3)}.bd2-so{grid-template-columns:repeat(2,minmax(0,1fr))}.bd2-can{grid-template-columns:minmax(0,1fr)}}
+/* ================= B38-2 nhóm B: Tổng quan, Báo cáo điều hành, An Giang theo DNA (css/dna.css) =================
+   Chỉ áp khi máy chủ dùng giao diện mới (lớp .h2b do js/h2-dieu-hanh.js gắn khi cờ GIAO_DIEN_HOST_MOI bật hay ?ban-do=1).
+   Giữ nguyên mọi id, nút, hàm của ba màn: chỉ đổi biến màu cũ sang token DNA và bày lại khối thành thẻ đen, nhãn HOA giãn chữ, số lớn, nhật ký chữ mono. */
+/* #aitl, #bcdh tự đặt display:flex nên lớp .an của bảng không ẩn được: mở An Giang mà hai trang kia vẫn hiện chồng lên */
+.bang>#bcdh.an,.bang>#aitl.an{display:none}
+.h2b{--bg:var(--dna-nen);--panel:var(--dna-the);--panel2:var(--dna-the2);--s2:var(--dna-the);--glass:var(--dna-the);--kinh:var(--dna-the);
+  --line:var(--dna-vien);--kinh-vien:var(--dna-vien);--hl:var(--dna-vien);--fg:var(--dna-chu);--inv:var(--dna-chu);--on-inv:var(--dna-nen);
+  --muted:var(--dna-chu2);--tx2:var(--dna-chu2);--off:var(--dna-mo);--off-bg:rgba(255,255,255,.06);--neutral:rgba(255,255,255,.08);
+  --hover:rgba(255,255,255,.04);--press:rgba(255,255,255,.1);--accent:var(--dna-chu);--on-accent:var(--dna-nen);
+  --ready:var(--dna-ok);--ready-bg:rgba(61,220,151,.12);--wait:var(--dna-cho);--wait-bg:rgba(245,185,66,.12);--danger:var(--dna-loi);
+  --t-pink:rgba(255,90,78,.14);--t-yellow:rgba(245,185,66,.13);--t-green:rgba(61,220,151,.12);--t-blue:rgba(96,165,250,.12);
+  --dot-ok:var(--dna-ok);--dot-wait:var(--dna-cho);--dot-bad:var(--dna-loi);--dot-off:var(--dna-tat);
+  --mark:var(--dna-p2);--brass:var(--dna-p2);--lua:var(--dna-p2);--tia:var(--dna-p2);--shadow:none;--noi:none;
+  --body:var(--dna-font);--display:var(--dna-font);--r-sm:var(--dna-r2);--r-md:var(--dna-r);--r-lg:var(--dna-r);
+  border-radius:var(--dna-r);padding:var(--dna-k4);margin-bottom:var(--dna-k3);box-sizing:border-box}
+/* thẻ: viền mờ, sáng viền theo màu nhấn khi chuột hay bàn phím ở trong (38e mức nhẹ). Tiền tố có id để thắng luật của khung cũ (.tc ...) */
+:is(#tq,#bcdh,#ag).h2b :is(.khoi,.dh-khoi,.ai-hop,.kpi,.ag-dx){background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r);box-shadow:none;
+  transition:border-color .25s var(--dna-em),box-shadow .25s var(--dna-em)}
+:is(#tq,#bcdh,#ag).h2b :is(.khoi,.dh-khoi,.kpi,.ag-dx):is(:hover,:focus-within){
+  border-color:color-mix(in srgb,var(--mau,var(--dna-p2)) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--mau,var(--dna-p2)) 25%,transparent),0 0 22px -6px var(--mau,var(--dna-p2))}
+/* tiêu đề khối: nhãn HOA giãn chữ */
+:is(#tq,#bcdh,#ag).h2b :is(.khoi-dau h3,.dh-khoi>header h3,.kpi h4,.dh-o span){font-size:11px;font-weight:600;line-height:1.4;letter-spacing:.18em;text-transform:uppercase;white-space:normal;color:var(--dna-chu2)}
+:is(#tq,#bcdh,#ag).h2b :is(.dh-dau h2,.hq-ten b){font-family:var(--dna-font);font-size:22px;font-weight:700;letter-spacing:-.01em;color:var(--dna-chu)}
+:is(#tq,#bcdh,#ag).h2b :is(.lnk,.lnk-nk){color:var(--dna-chu2)}
+:is(#tq,#bcdh,#ag).h2b :is(.lnk,.lnk-nk):hover{color:var(--dna-chu)}
+/* số lớn */
+:is(#tq,#bcdh,#ag).h2b :is(.kpi-so,.dh-o b){font-size:30px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+:is(#tq,#bcdh,#ag).h2b .dh-o{background:var(--dna-nen2);border-left:2px solid var(--dna-vien2)}
+/* nhật ký: giờ xám mono | việc, dòng mới chèn từ trên và hiện dần */
+:is(#tq,#bcdh,#ag).h2b .log time{font-family:var(--dna-mono);font-size:11.5px;color:var(--dna-mo)}
+:is(#tq,#bcdh,#ag).h2b .log li{font-size:12.5px}
+:is(#tq,#bcdh,#ag).h2b .log li.moi{animation:h2b-chen .5s var(--dna-em) both}
+@keyframes h2b-chen{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* nút theo DNA */
+:is(#tq,#bcdh,#ag).h2b :is(.btn,.dh-loc button,.ag-loc button){border-radius:999px}
+:is(#tq,#bcdh,#ag).h2b .btn.go{background:var(--dna-chu);color:var(--dna-nen)}
+/* Tổng quan: tên công ty, số liệu, dòng việc và các khối bên trái; trợ lý, hoạt động, trạng thái bên phải. Sân 3D chỉ ở trang Sơ đồ văn phòng. */
+.tc #tq.h2b,#tq.h2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:none;height:auto;gap:var(--dna-k3);align-items:start;padding:var(--dna-k4);
+  --danger:var(--dna-loi);--ready:var(--dna-ok)}
+.tc #tq.h2b.an{display:none}
+#tq.h2b .tq-dau{display:contents}
+#tq.h2b .hq-ten{position:static;grid-column:1/-1;display:flex;flex-direction:column;gap:4px;max-width:none}
+#tq.h2b .hq-ten span{font-size:13px;color:var(--dna-chu2)}
+#tq.h2b .tq-cot{grid-column:2;grid-row:2/span 3;display:flex;height:auto;margin:0;gap:var(--dna-k3);border:0;background:none}
+#tq.h2b .tq-cot .tq-song{max-height:560px}
+#tq.h2b :is(.tq-kpi,.tq-dong,.tq-luoi){grid-column:1;grid-row:auto;margin:0}
+#tq.h2b .tq-dong{display:block}
+#tq.h2b .tq-luoi{display:grid}
+#tq.h2b .about{display:block;grid-column:1/-1}
+#tq.h2b .tq-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--dna-k2);border:0;background:none}
+#tq.h2b .kpi{padding:var(--dna-k3)}
+#tq.h2b .kpi .lnk{position:static;display:inline-block;margin-top:4px}
+#tq.h2b .kpi svg.hinh{opacity:.5}
+@media (max-width:1180px){#tq.h2b,.tc #tq.h2b{grid-template-columns:minmax(0,1fr)}#tq.h2b .tq-cot{grid-column:1;grid-row:auto}#tq.h2b .tq-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.h2b,.tc #tq.h2b{padding:var(--dna-k3)}#tq.h2b .tq-kpi{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){:is(#tq,#bcdh,#ag).h2b .log li.moi{animation:none}.h2b *{transition:none!important}}
+.h2b-mo{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--dna-k3)}
+#tq.h2b .kpi svg.hinh{left:var(--dna-k3);top:calc(var(--dna-k3) + 1px)}
+#tq.h2b .kpi h4{padding-left:22px}
+#tq.h2b .tq-luoi{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--dna-k3)}
 /* Claude trên Bàn Việc (trang cũ): màn chờ cài và màn "Đăng nhập Claude" che màn chính (dưới màn khoá và màn cập nhật), thanh nhắc đỏ
    ở đáy (trên cả màn khoá, không nút ở đó), dòng tiến trình cài */
 #claude-man{position:fixed;inset:0;z-index:1900;display:grid;place-items:center;padding:16px;background:var(--bg);overflow-y:auto}
@@ -4683,6 +4743,7 @@ function palAll(){
   L.push({t:'Giao việc lớn cho đầu não',s:'Viết mục tiêu; đầu não chia thành từng bước cho từng người, duyệt rồi mới giao',run:()=>setCmd('giao')});
   ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;setCmd('giao')}}));
   [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>setTab(x[0])}));
+  $('ben').querySelectorAll('[data-the]').forEach(b=>{if(!b.hidden)L.push({t:'Mở trang '+(b.querySelector('.nhan')||b).textContent.trim(),s:'',run:()=>{if(window.moThe)moThe(b.dataset.the)}})});      /* mọi trang trong thanh bên đều có trong bảng lệnh */
   L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả văn phòng',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
   return L;
 }
@@ -5912,6 +5973,32 @@ function bdTinRieng(){const r=location.hash==='#ban-tin'&&!$('bd').hidden,el=$('
   $('bd-ve').href=location.pathname+location.search;const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
 window.addEventListener('hashchange',bdTinRieng);bdTinRieng();
 try{veBanDo()}catch(e){bdLoi(e)}
+/* ================= B38-2 nhóm B: Tổng quan, Báo cáo điều hành, An Giang theo DNA (kiểu ở css/h2-dieu-hanh.css) =================
+   Chỉ khi máy chủ dùng giao diện mới (cờ GIAO_DIEN_HOST_MOI hay ?ban-do=1), không đụng Bàn Việc. Giữ nguyên mọi id, nút, hàm của ba màn:
+   gắn lớp DNA, đưa tên công ty lên đầu Tổng quan, để sân 3D ở trang Sơ đồ văn phòng (Tổng quan không còn giữ nó: không vẽ khi không ai thấy),
+   số lớn đếm lên khi đổi giá trị, khối Số liệu của bản đồ có nút mở ba màn. Chạy trước trang.js để sân 3D không gắn vào Tổng quan. */
+const H2B=HOST_MOI&&!(live&&LIVE.tram),H2B_YEN=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* số lớn: lần đầu đếm từ 0, sau đó từ số cũ tới số mới trong 0,6 giây; chỉ số nguyên đứng đầu chữ (bỏ qua 1.234, 2,5) */
+function h2bDem(hop,chon){if(!hop)return;const cu=[];
+  new MutationObserver(()=>hop.querySelectorAll(chon).forEach((el,i)=>{
+    const t=[].find.call(el.childNodes,n=>n.nodeType===3&&/\d/.test(n.nodeValue)),m=t&&/^(\s*)(\d+)(?![.,]\d)([\s\S]*)$/.exec(t.nodeValue);
+    if(!m){cu[i]=null;return}
+    const moi=+m[2],truoc=cu[i]==null?0:cu[i];cu[i]=moi;if(H2B_YEN||truoc===moi||moi>99999)return;
+    const t0=performance.now(),buoc=now=>{if(!t.isConnected)return;const k=Math.min(1,(now-t0)/600);t.nodeValue=m[1]+Math.round(truoc+(moi-truoc)*(1-Math.pow(1-k,3)))+m[3];if(k<1)requestAnimationFrame(buoc)};
+    t.nodeValue=m[1]+truoc+m[3];requestAnimationFrame(buoc)})).observe(hop,{childList:true})}
+if(H2B){
+  ['tq','bcdh','ag'].forEach(id=>{const p=$(id);if(p)p.classList.add('dna','h2b')});
+  const tq=$('tq'),san=tq.querySelector('[data-san]'),ten=tq.querySelector('.hq-ten');
+  if(ten)tq.prepend(ten);
+  if(san){san.removeAttribute('data-san');san.hidden=true}
+  h2bDem($('tq-kpi'),'.kpi-so');h2bDem($('dh-tq'),'.dh-o b');
+  /* bản đồ: khối Số liệu mở Tổng quan, Báo cáo điều hành, An Giang (bộ bấm data-bd-the của bản đồ lo việc mở); màn nào đang ẩn với người này thì nút ẩn theo */
+  const so=$('bd-so'),hang=document.createElement('div');
+  if(so){hang.className='h2b-mo';so.after(hang);
+    [['tq','Tổng quan'],['bcdh','Báo cáo điều hành'],['ag','An Giang']].forEach(x=>{const p=$(x[0]);if(!p)return;
+      const b=document.createElement('button');b.type='button';b.className='dna-nut';b.dataset.bdThe=x[0];b.textContent=x[1];b.hidden=p.hidden;hang.append(b);
+      new MutationObserver(()=>{if(b.hidden!==p.hidden)b.hidden=p.hidden}).observe(p,{attributes:true,attributeFilter:['hidden']})})}
+}
 /* ================= chuyển động của giao diện =================
    Mở trang: thanh trên hạ xuống, máy quay lướt vào văn phòng, các tấm kính và cột giao việc vào chỗ lần lượt, đường việc tự vẽ từ trên xuống.
    Thiếu GSAP hoặc người dùng tắt chuyển động thì trang hiện ngay, không thiếu gì. */
