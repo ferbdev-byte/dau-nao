@@ -13,7 +13,7 @@ const KIEU={kh:['Qua quản lý','Giao cho quản lý','Quản lý chia việc, 
 const KH_TT={'dang-lap':'Đầu não đang lập','cho-duyet':'Chờ duyệt','dang-chay':'Đang chạy','xong':'Xong','bo':'Đã bỏ','loi':'Chưa lập được'};
 const B_TT={'cho':'Chờ bước trước','da-giao':'Đã giao, chờ nhận','dang-lam':'Đang làm','xong':'Xong','tra-lai':'Bị trả lại'};
 const COT=[['cho','Chờ nhận','Chưa có việc nào chờ.'],['dang-lam','Đang làm','Chưa ai đang làm.'],['xong','Đã xong','Việc xong sẽ về đây, kèm kết quả.']];
-let G=null;   /* trạng thái của lần mount đang mở */
+let G=null,HOI=false;   /* G: trạng thái của lần mount đang mở; HOI: một câu hỏi đang chờ trả lời (giữ qua lần mở lại màn, không gửi song song) */
 
 function mount(goc,apiVo,dh,ts){   /* ts: tham số sau #/man/giao-viec/: kh, giao, hoi, tl chọn sẵn cách gửi */
   const A=CV.api(apiVo,goc);
@@ -52,39 +52,42 @@ async function gui(){
     if(!ai)return loi('Chưa có ai để giao việc.');
     if(t.length<8)return loi('Viết rõ việc cần giao, ít nhất 8 ký tự.');
     if(t.length>600)return loi('Việc giao cho một người dài tối đa 600 ký tự. Việc dài hơn thì chọn “Qua quản lý”.');
-    o.nut.disabled=true;const j=await g.A.lam({do:'assign',staff:ai,text:t,can:o.vai.value||''});if(G!==g)return;o.nut.disabled=false;if(!j.error)xong()}
+    if(g.gui)return;g.gui=o.nut.disabled=true;const j=await g.A.lam({do:'assign',staff:ai,text:t,can:o.vai.value||''});g.gui=false;if(G!==g)return;o.nut.disabled=false;if(!j.error)xong()}
   else if(g.kieu==='kh'){
     if(t.length<15)return loi('Viết rõ mục tiêu, ít nhất 15 ký tự: cần làm gì, cho ai, hạn khi nào.');
-    o.nut.disabled=true;const j=await g.A.lam({do:'plan',muc_tieu:t});if(G!==g)return;o.nut.disabled=false;
-    if(!j.error){xong();g.khMoi={id:j.id,muc_tieu:t,tt:'dang-lap',ghi_chu:'',buoc:[],loi:[],canh_bao:[]};g.khoa='';ve()}}
+    if(g.gui)return;g.gui=o.nut.disabled=true;const j=await g.A.lam({do:'plan',muc_tieu:t});g.gui=false;if(G!==g)return;o.nut.disabled=false;
+    if(!j.error){xong();g.khMoi={id:j.id,muc_tieu:t,tt:'dang-lap',ghi_chu:'',buoc:[],loi:[],canh_bao:[]};lai()}}
   else{
     if(!t)return loi('Viết câu hỏi trước khi gửi.');
     if(t.length>300)return loi('Câu hỏi dài tối đa 300 ký tự.');
-    if(g.hoi)return loi('Toà Điều hành đang trả lời câu trước, chờ một chút.');
+    if(HOI)return loi('Toà Điều hành đang trả lời câu trước, chờ một chút.');
     xong();hoi(t,g.kieu==='tl'?'tai-lieu':'he-thong')}
 }
 async function hoi(q,cheDo){
-  const g=G,o=g.o;g.hoi=true;o.nut.disabled=true;o.dap.hidden=false;
+  const g=G,o=g.o;HOI=true;o.dap.hidden=false;
   o.msgs.append(h('p.cv-hoi',q));const ra=h('p.cv-tra',cheDo==='tai-lieu'?'Đang tra tài liệu Drive…':'Đang xem tình trạng hệ thống…');o.msgs.append(ra);
-  const j=await g.A.goi('/api/ask',{q,che_do:cheDo});
+  const j=await g.A.goi('/api/ask',{q,che_do:cheDo});HOI=false;
   ra.textContent=j.answer||j.error||'Claude trên máy chủ không trả lời.';if(j.error)ra.classList.add('cv-xau');
-  g.hoi=false;if(G===g){o.nut.disabled=false;o.msgs.scrollTop=o.msgs.scrollHeight}
+  if(G===g)o.msgs.scrollTop=o.msgs.scrollHeight;
 }
 
 /* ---- vẽ lại khi dữ liệu đổi (so khoá trước khi đụng DOM) ---- */
 function ve(){
   const g=G;if(!g)return;const s=g.A.trangThai(),o=g.o;
+  if(!g.A.co()){o.rong.textContent='Đang đọc dữ liệu từ máy chủ…';o.rong.hidden=false;return}   /* chưa có lần đọc nào: không bày số 0 giả */
   const ban=(s.staff||[]).filter(u=>!u.an).map(u=>u.name),vai=s.vai||[];
   {const k=ban.join('|');if(o.ai.dataset.k!==k){o.ai.dataset.k=k;const cu=o.ai.value;o.ai.replaceChildren(...ban.map(n=>h('option',{value:n},n)));if(ban.includes(cu))o.ai.value=cu;tenNut()}}
   {const k=vai.map(v=>v.name).join('|');if(o.vai.dataset.k!==k){o.vai.dataset.k=k;const cu=o.vai.value;
     o.vai.replaceChildren(h('option',{value:''},'Vai: bất kỳ'),...vai.map(v=>h('option',{value:v.name,title:(v.desc||'')+' Kỹ năng: '+(v.skills||[]).join(', ')},'Vai: '+(v.ten||v.name))));o.vai.value=cu;o.vai.hidden=!vai.length}}
   const T=s.tasks||[],KH=(s.ke_hoach||[]).slice();
   if(g.khMoi&&!KH.some(p=>p.id===g.khMoi.id))KH.unshift(g.khMoi);
-  const khoa=JSON.stringify([T.map(t=>[t.id,t.state,t.agent,(t.ket_qua||'').length,(t.hien||[]).length,t.updated]),KH.map(p=>[p.id,p.tt,p.ghi_chu,p.bao_cao,(p.loi||[]).length,(p.buoc||[]).map(b=>b.so+b.tt+b.nguoi+(b.ket_qua||'').length)]),ban,g.xongHet,Math.floor(Date.now()/60000)]);
+  /* kế hoạch chỉ vẽ lại khi kế hoạch đổi (ô chọn người đang mở không bị đóng); đường việc vẽ lại thêm mỗi phút cho chữ "x phút trước" */
+  {const k=JSON.stringify([KH.map(p=>[p.id,p.tt,p.ghi_chu,p.bao_cao,(p.loi||[]).length,(p.buoc||[]).map(b=>b.so+b.tt+b.nguoi+(b.ket_qua||'').length)]),ban]);
+    if(k!==g.khoaKh){g.khoaKh=k;veKh(KH.filter(p=>p.tt!=='xong'&&p.tt!=='bo'),ban)}}
+  const khoa=JSON.stringify([T.map(t=>[t.id,t.state,t.agent,(t.ket_qua||'').length,(t.hien||[]).length,t.updated]),g.xongHet,Math.floor(Date.now()/60000)]);
   if(khoa===g.khoa)return;g.khoa=khoa;
   /* giữ chỗ đang gõ góp ý khi vẽ lại */
   const dg=document.activeElement,dgMa=dg&&dg.dataset&&g.goc.contains(dg)?(dg.dataset.laiChu||''):'',dgCho=dgMa?[dg.selectionStart,dg.selectionEnd]:null;
-  veKh(KH.filter(p=>p.tt!=='xong'&&p.tt!=='bo'),ban);
   o.rong.textContent=T.length?'':'Chưa có phiếu nào. Viết việc ở trên rồi bấm giao.';o.rong.hidden=!!T.length;
   COT.forEach(c=>{const ds=T.filter(t=>t.state===c[0]);if(c[0]==='xong')ds.reverse();
     CV.dem(o.so[c[0]],ds.length);o.so[c[0]].closest('section').classList.toggle('co',ds.length>0);
@@ -93,6 +96,7 @@ function ve(){
     if(c[0]==='xong'){const du=Math.min(ds.length,30)-4;o.them.hidden=du<=0;o.them.textContent=g.xongHet?'Thu gọn':'Xem thêm '+du+' việc đã xong'}});
   if(dgMa){const t=g.goc.querySelector('[data-lai-chu="'+CSS.escape(dgMa)+'"]');if(t){t.focus();try{t.setSelectionRange(dgCho[0],dgCho[1])}catch(e){}}}
 }
+const lai=()=>{if(G){G.khoa=G.khoaKh='';ve()}};
 function phieu(t){
   const st=t.state==='dang-lam'?'lam':t.state==='xong'?'xong':'cho',luc=t.state==='xong'?'xong '+CV.truoc(t.updated):'giao '+CV.truoc(t.created),ai=t.agent?' ('+t.agent+')':'';
   const li=h('li.cv-phieu.'+st,{dataset:{pv:t.id}},
@@ -104,14 +108,14 @@ function phieu(t){
   if(st==='xong'){const d=h('details.cv-lai',{open:G.laiMo.has(t.id)},h('summary','Làm lại kèm góp ý'),
       h('div.cv-hang',h('textarea',{rows:2,maxlength:600,placeholder:'Chỗ nào chưa đạt, cần sửa gì','aria-label':'Góp ý cho việc này',dataset:{laiChu:t.id}},G.laiChu[t.id]||''),
         h('button.dna-nut',{type:'button',dataset:{laiGui:t.id,nv:t.staff||''}},'Giao lại')));
-    d.addEventListener('toggle',()=>{if(!G)return;if(d.open){G.laiMo.add(t.id);const o=d.querySelector('textarea');if(o&&document.activeElement!==o)o.focus()}else G.laiMo.delete(t.id)});li.append(d)}
+    d.addEventListener('toggle',()=>{if(!G||d.open===G.laiMo.has(t.id))return;if(d.open){   /* toggle cũng bắn khi vẽ lại một khung đang mở: bỏ qua, không giật con trỏ */G.laiMo.add(t.id);const o=d.querySelector('textarea');if(o&&document.activeElement!==o)o.focus()}else G.laiMo.delete(t.id)});li.append(d)}
   return li;
 }
 async function bamViec(ev){
   const g=G,gb=ev.target.closest('[data-lai-gui]');
   if(gb){const id=gb.dataset.laiGui,chu=(g.laiChu[id]||'').trim();if(chu.length<8){g.A.bao('Viết rõ chỗ nào chưa đạt, ít nhất 8 ký tự.',true);return}
     gb.disabled=true;const j=await g.A.lam({do:'task_lai',staff:gb.dataset.nv,id,gop_y:chu});if(G!==g)return;gb.disabled=false;
-    if(!j.error){delete g.laiChu[id];g.laiMo.delete(id)}g.khoa='';ve();return}
+    if(!j.error){delete g.laiChu[id];g.laiMo.delete(id)}lai();return}
   if(ev.target.closest('.cv-them,.cv-lai,.cv-hien'))return;
   const b=ev.target.closest('[data-ban]');if(b&&b.dataset.ban)CV.mo(g.dh,'ban-lam-viec',b.dataset.ban);
 }
@@ -140,9 +144,9 @@ function doiKh(ev){const t=ev.target,id=t.dataset.kh;if(!id)return;const s=G.khS
 async function bamKh(ev){
   const g=G,b=ev.target.closest('button');if(!b)return;
   if(b.dataset.ok){const id=b.dataset.ok,s=g.khSua[id]||{},buoc=Object.keys(s).map(so=>({so:+so,nguoi:s[so].nguoi||'',bo:!!s[so].bo}));
-    b.disabled=true;const j=await g.A.lam({do:'plan_ok',id,buoc});if(G!==g)return;b.disabled=false;if(!j.error){delete g.khSua[id];g.khoa='';ve()}}
+    b.disabled=true;const j=await g.A.lam({do:'plan_ok',id,buoc});if(G!==g)return;b.disabled=false;if(!j.error){delete g.khSua[id];lai()}}
   else if(b.dataset.mobc)g.A.lam({do:'open',target:'bao-cao'});
-  else if(b.dataset.drop){b.disabled=true;const j=await g.A.lam({do:'plan_drop',id:b.dataset.drop});if(G!==g)return;b.disabled=false;if(!j.error){g.khoa='';ve()}}
+  else if(b.dataset.drop){b.disabled=true;const j=await g.A.lam({do:'plan_drop',id:b.dataset.drop});if(G!==g)return;b.disabled=false;if(!j.error)lai()}
 }
 CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec ke hoach quan ly hoi he thong tai lieu drive phieu cho nhan dang lam da xong',mount,unmount,
   lenh:()=>[['kh','Giao việc qua quản lý','Quản lý chia bước, chọn người'],['hoi','Hỏi hệ thống','Máy chủ, đồng bộ, sao lưu, tiến độ'],['tl','Hỏi tài liệu Drive','Trả lời có nguồn từng câu']]

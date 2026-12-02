@@ -30,7 +30,7 @@
 .cv-chips input[type=radio]{position:absolute;opacity:0;pointer-events:none}
 .cv-chips .dna-chip b.dna-so{display:inline;font:600 12px var(--dna-mono);color:var(--dna-chu2)}
 .cv-man .dna-nut:disabled{opacity:.45;cursor:default}
-.cv-man .dna-nut.cv-chinh{background:var(--cv);border-color:var(--cv);color:#111;font-weight:600}
+.cv-man .dna-nut.cv-chinh{background:var(--cv);border-color:var(--cv);color:var(--dna-nen);font-weight:600}
 .cv-man .dna-nut.cv-chinh:hover:not(:disabled){filter:brightness(1.1)}
 .cv-man kbd{font:10.5px var(--dna-mono);opacity:.7}
 .cv-man :is(input:not([type=checkbox]):not([type=radio]),select,textarea){box-sizing:border-box;min-height:34px;padding:7px 10px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);

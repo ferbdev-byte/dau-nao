@@ -29,7 +29,9 @@ function mount(goc,apiVo,dh,ts){   /* ts 'so-lay': mở sẵn sổ ai lấy tài
 function unmount(){if(G&&G.huy)G.huy();if(G)G.goc.replaceChildren();G=null}
 
 function ve(){
-  const g=G;if(!g)return;const m=g.A.trangThai().muc_luc||{},o=g.o,k=JSON.stringify([m,g.loai]);if(k===g.khoa)return;g.khoa=k;
+  const g=G;if(!g)return;const m=g.A.trangThai().muc_luc||{},o=g.o,k=JSON.stringify([m,g.loai]);
+  if(!g.A.co()){o.dem.textContent='Đang đọc mục lục từ máy chủ…';return}
+  if(k===g.khoa)return;g.khoa=k;
   /* tiến độ đặt tên: máy chủ chỉ gửi số đo thật (dat_ten.con_phut null khi chưa đo được lần gọi nào) */
   {const d=m.dat_ten,p=d&&d.con_phut,da=d&&(d.xong+'/'+d.tong+' tệp');
     o.dem.textContent=(m.tong||0)+' tài liệu trong sổ'+(!d?(m.cho_ten?', '+m.cho_ten+' đang chờ đặt tên':'')
@@ -40,7 +42,7 @@ function ve(){
   {const c=m.chot||{},gq=m.goi||[],t=(c.ngay&&c.tong?'Chốt ngày '+c.ngay.split('-').reverse().slice(0,2).join('/')+': nhận '+c.tong+' file từ '+c.so_ban+' bàn, đã xếp '+c.co_ten+(c.khong_doc?', '+c.khong_doc+' file không đọc được':'')+(c.cho?', '+c.cho+' file còn chờ':'')+'. ':'')
     +(m.mau?'Máy đang giữ '+m.mau+' mẫu bạn đã tự tay xếp. ':'')+(gq[0]?'Hôm nay đã gọi đầu não '+gq[0]+' lần để đặt tên'+(gq[1]?' (trần '+gq[1]+')':'')+'.':'');o.chot.textContent=t;o.chot.hidden=!t}
   const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
-  o.muc.replaceChildren(...muc.map(x=>h('button.dna-chip',{type:'button','aria-pressed':String(g.loai===x[0]),dataset:{loai:x[0]}},x[1],h('b.dna-so',String(x[2])))));
+  const km=JSON.stringify([muc,g.loai]);if(km!==g.khoaMuc){g.khoaMuc=km;o.muc.replaceChildren(...muc.map(x=>h('button.dna-chip',{type:'button','aria-pressed':String(g.loai===x[0]),dataset:{loai:x[0]}},x[1],h('b.dna-so',String(x[2])))))}   /* chip chỉ dựng lại khi loại hay số đổi, không theo tiến độ đặt tên */
   if(!g.daTim){g.daTim=true;timTl()}
 }
 async function timTl(){
@@ -71,6 +73,7 @@ async function bamTl(ev){
 }
 function veSl(){
   const g=G;if(!g)return;const o=g.o,ds=g.A.trangThai().so_lay||[],b=o.slBan.value,n=o.slNgay.value,q=CV.norm(o.slTen.value),k=JSON.stringify([ds,b,n,q]);
+  if(!g.A.co()){o.slRong.textContent='Đang đọc sổ lấy từ máy chủ…';o.slRong.hidden=false;return}
   if(k===g.slKhoa)return;g.slKhoa=k;
   const bs=[...new Set(ds.map(x=>x.ban))].sort(),kb=JSON.stringify(bs);
   if(o.slBan.dataset.k!==kb){o.slBan.dataset.k=kb;o.slBan.replaceChildren(h('option',{value:''},'Mọi bàn'),...bs.map(x=>h('option',{selected:x===b},x)))}

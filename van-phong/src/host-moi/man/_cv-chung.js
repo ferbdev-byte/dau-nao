@@ -9,9 +9,13 @@ const CV=window.HM_CV={};
 CV.h=function(the,tt,...con){
   const [ten,...lop]=the.split('.'),e=document.createElement(ten||'div');if(lop.length)e.className=lop.join(' ');
   if(tt&&(typeof tt!=='object'||tt instanceof Node||Array.isArray(tt))){con.unshift(tt);tt=null}
+  /* chỉ hàm mới thành sự kiện; thuộc tính on... dạng chữ bị bỏ; gán thẳng thuộc tính chỉ với số và đúng sai (dữ liệu không bao giờ thành HTML) */
   for(const k in tt||{}){const v=tt[k];if(v==null||v===false)continue;
-    if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='dataset')Object.assign(e.dataset,v);
-    else if(k in e&&typeof v!=='string')e[k]=v;else e.setAttribute(k,v===true?'':v)}
+    if(typeof v==='function'){if(/^on[a-z]/.test(k))e.addEventListener(k.slice(2),v);continue}
+    if(/^on/i.test(k))continue;
+    if(k==='dataset'&&typeof v==='object')Object.assign(e.dataset,v);
+    else if(typeof v==='boolean'||typeof v==='number'){if(k in e)e[k]=v;else e.setAttribute(k,v===true?'':String(v))}
+    else if(typeof v==='string')e.setAttribute(k,v)}
   const them=c=>{if(c==null||c===false)return;if(Array.isArray(c))c.forEach(them);else e.append(c instanceof Node?c:document.createTextNode(String(c)))};
   con.forEach(them);return e};
 CV.p2=n=>String(n).padStart(2,'0');
@@ -23,9 +27,11 @@ CV.gio=t=>{const d=new Date(t*1000);return CV.p2(d.getHours())+':'+CV.p2(d.getMi
 CV.api=function(api,goc){
   const bao=(chu,loi)=>{const e=goc.querySelector('.cv-bao');if(!e||!chu)return;e.textContent=chu;e.classList.toggle('cv-xau',!!loi);e.hidden=false;
     clearTimeout(e.__h);e.__h=setTimeout(()=>{e.hidden=true},loi?9000:5000)};
-  return{trangThai:()=>api.trang()||{},nghe:fn=>api.nghe(fn),goi:(u,b)=>api.goi(u,b),bao,
+  return{trangThai:()=>api.trang()||{},co:()=>!!api.trang(),nghe:fn=>api.nghe(fn),goi:(u,b)=>api.goi(u,b),bao,
     hoi:b=>api.lam(b),   /* lệnh /api/act trả dữ liệu (doc_tim): không báo ở dòng trạng thái */
-    lam:async b=>{const j=await api.lam(b);bao(j.msg||j.error||'Máy chủ không trả lời.',!!j.error);return j}}};
+    /* báo kết quả chỉ khi màn gửi lệnh vẫn đang mở (khung goc dùng chung cho mọi màn; mở màn mới là thay phần tử đầu) */
+    lam:async b=>{const dang=goc.firstElementChild,j=await api.lam(b);if(goc.firstElementChild===dang)bao(j.msg||j.error||'Máy chủ không trả lời.',!!j.error);return j}}};
+CV.cuon=el=>el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
 CV.mo=(dh,ten,ts)=>{if(dh&&dh.mo)dh.mo(ten,ts)};
 /* đầu màn: dòng phụ, số đếm bên phải, dòng trạng thái của lệnh vừa gửi (tên màn đã có ở khung của vỏ) */
 CV.dau=(phu,so)=>CV.h('header.cv-dau',CV.h('i.dna-cham',{'aria-hidden':'true'}),phu?CV.h('p',phu):null,so||null,CV.h('p.cv-bao',{role:'status',hidden:true}));

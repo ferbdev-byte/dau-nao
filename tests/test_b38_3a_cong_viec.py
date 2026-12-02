@@ -21,16 +21,21 @@ addEventListener('load',async function(){var kq={};try{await ngu(800);
  await di('#/man/giao-viec');
  await ngu(400);kq.gv={tieu:chu('#hm-man-t'),so:$$('.cv-cot-viec .cv-so-lon').map(function(e){return e.textContent}),phieu:$$('.cv-phieu').length,them:chu('.cv-them'),bang:!!$('.cv-hien table'),kh:!!$('[data-ok="k1"]')};
  $('input[name=gv-kieu][value=giao]').click();$('#gv-ai').value='NhanvienE';$('#gv-vai').value='ke-toan';$('#gv-in').value='Gửi bảng giá cho khách A';$('form.cv-giao').requestSubmit();await ngu(300);
+ $('#gv-in').value='Gửi hợp đồng cho khách B';var cE=function(){$('#gv-in').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true}))};cE();cE();await ngu(300);
+ kq.gv.xss=[!!document.querySelector('.hm-man img'),!!window.__xss,chu('.cv-phieu.cho .cv-tt')];
  $('input[name=gv-kieu][value=kh]').click();$('#gv-in').value='ngắn';$('form.cv-giao').requestSubmit();kq.gv.loi=$('.cv-giao .cv-loi').hidden?'':chu('.cv-giao .cv-loi');
+ $('#gv-in').value='Lập kế hoạch thu mua phế liệu tháng 12 cho kho B';$('form.cv-giao').requestSubmit();await ngu(300);kq.gv.khMoi=!!$('.cv-kh-mot.dang-lap');
  $('input[name=gv-kieu][value=hoi]').click();$('#gv-in').value='Sao lưu đêm qua thế nào?';
  bao($('#gv-in'),'input');$('#gv-in').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true}));await ngu(300);kq.gv.tra=chu('.cv-tra');
  var sel=$('select[data-kh="k1"][data-so="2"]');sel.value='Hoa';bao(sel,'change');var bo=$('input[data-kh="k1"][data-bo="1"]');bo.checked=true;bao(bo,'change');
  $('[data-ok="k1"]').click();await ngu(300);
- var d=$('.cv-lai');d.open=true;await ngu(50);var ta=d.querySelector('textarea');ta.value='Thiếu xe số 3, làm lại giúp';bao(ta,'input');d.querySelector('[data-lai-gui]').click();await ngu(300);
- kq.gv.bao=chu('.cv-bao');$('.cv-them').click();await ngu(100);kq.gv.phieu2=$$('.cv-phieu').length;
+ var d=$('.cv-lai');d.open=true;await ngu(50);
+ $('#gv-in').focus();window.__S.tasks[0].updated+=1;await ngu(2600);kq.gv.giuCho=[document.activeElement.id,$('.cv-lai').open];d=$('.cv-lai');var ta=d.querySelector('textarea');ta.value='Thiếu xe số 3, làm lại giúp';bao(ta,'input');d.querySelector('[data-lai-gui]').click();await ngu(300);
+ kq.gv.bao=chu('.cv-bao');$('[data-drop="k1"]').click();await ngu(300);$('.cv-them').click();await ngu(100);kq.gv.phieu2=$$('.cv-phieu').length;
  /* ---- Cần để ý ---- */
  await di('#/man/can-de-y');
  kq.cd={dem:chu('#cd-dem'),mot:$$('.cv-watch-mot').length,nhe:chu('.cv-watch-them summary'),nut:$$('.cv-watch-mot button').map(function(b){return b.textContent})};
+ var dn=$('.cv-watch-them details');dn.open=true;await ngu(4500);kq.cd.giuNhe=[dn.isConnected,dn.open];
  var o=$('[data-nhap="may-moi-1"]');o.value='Tuấn';bao(o,'input');$('.cv-watch-mot.cao button').click();await ngu(300);
  $$('.cv-watch-mot button').filter(function(b){return b.textContent==='Xem bàn NhanvienD'})[0].click();await ngu(300);kq.cd.ban=location.hash;
  await di('#/man/can-de-y');$$('.cv-watch-mot button').filter(function(b){return b.textContent==='Xem kế hoạch'})[0].click();await ngu(400);
@@ -85,7 +90,7 @@ class CongViecHostMoi(unittest.TestCase):
         cu = srv.STATIC['/host-moi']
         srv.STATIC['/host-moi'] = (trang_kiem(cls.tam), 'text/html; charset=utf-8')
         try:
-            ra, loi_tr = cls.chay(cls, BASE + '/host-moi', ['--disable-3d-apis', '--window-size=1280,900', '--dump-dom'], 20000)
+            ra, loi_tr = cls.chay(cls, BASE + '/host-moi', ['--disable-3d-apis', '--window-size=1280,900', '--dump-dom'], 32000)
         finally:
             srv.STATIC['/host-moi'] = cu
         m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
@@ -110,9 +115,14 @@ class CongViecHostMoi(unittest.TestCase):
         self.assertEqual((gv['phieu'], gv['phieu2']), (6, 7))                    # việc xong hiện 4, "Xem thêm" mở hết
         self.assertEqual(gv['them'], 'Xem thêm 1 việc đã xong')
         self.assertTrue(gv['bang'] and gv['kh'])
-        self.assertEqual(self.lenh(do='assign'), [{'do': 'assign', 'staff': 'NhanvienE', 'text': 'Gửi bảng giá cho khách A', 'can': 'ke-toan'}])
+        self.assertEqual(self.lenh(do='assign')[0], {'do': 'assign', 'staff': 'NhanvienE', 'text': 'Gửi bảng giá cho khách A', 'can': 'ke-toan'})
+        self.assertEqual(len(self.lenh(do='assign', text='Gửi hợp đồng cho khách B')), 1)      # Ctrl Enter hai lần liền: chỉ một phiếu
+        self.assertEqual(gv['xss'], [False, False, 'Soạn báo giá 20 tấn sắt vụn <img src=x onerror="window.__xss=1">'])   # chữ máy chủ chỉ là chữ
+        self.assertEqual(gv['giuCho'], ['gv-in', True])                          # vẽ lại đường việc không kéo con trỏ vào ô góp ý đang mở
+        self.assertEqual(len(self.lenh(do='plan')), 1)
+        self.assertTrue(gv['khMoi'])                                             # kế hoạch vừa gửi hiện ngay dạng "Đầu não đang lập"
+        self.assertEqual(self.lenh(do='plan_drop'), [{'do': 'plan_drop', 'id': 'k1'}])
         self.assertIn('ít nhất 15 ký tự', gv['loi'])                              # mục tiêu quá ngắn: báo, không gửi
-        self.assertEqual(self.lenh(do='plan'), [])
         self.assertEqual(self.lenh(cong='ask'), [{'cong': 'ask', 'q': 'Sao lưu đêm qua thế nào?', 'che_do': 'he-thong'}])   # Ctrl Enter gửi
         self.assertIn('đồng bộ xong', gv['tra'])
         ok = self.lenh(do='plan_ok')
@@ -126,6 +136,7 @@ class CongViecHostMoi(unittest.TestCase):
         self.assertEqual(cd['dem'], '1 cần làm ngay')
         self.assertEqual(cd['mot'], 4)
         self.assertEqual(cd['nhe'], '1 ghi chú khác')
+        self.assertEqual(cd['giuNhe'], [True, True])                             # mở ghi chú nhẹ: không dựng lại cả danh sách mỗi lượt hỏi máy chủ
         self.assertEqual(cd['nut'], ['Nhận máy', 'Xem kế hoạch', 'Xem bàn NhanvienD'])
         self.assertEqual(self.lenh(do='pair_ok'), [{'do': 'pair_ok', 'id': 'm1', 'ten': 'Tuấn'}])     # ô nhập đi kèm lệnh máy chủ soạn sẵn
         self.assertEqual(cd['ban'], '#/man/ban-lam-viec/NhanvienD')
