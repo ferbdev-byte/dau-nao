@@ -14,6 +14,8 @@ import os
 import re
 import time
 
+import ghi_an_toan as gat
+
 HOP_THU, VAO, TRA = '_hop-thu', 'ngan-hang', 'giai-trinh'
 LOAI_RA = ('Chi lương', 'Ứng lương', 'Chi hoạt động', 'Rút tiền mặt', 'Việc riêng', 'Khác')
 LOAI_VAO = ('Thu', 'Nộp tiền mặt', 'Việc riêng', 'Khác')
@@ -143,7 +145,6 @@ def giai_trinh(thu_muc, ma, loai, ghi_chu, nguoi='', now=None):
     d = os.path.join(thu_muc, HOP_THU, TRA, thang)
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, ma + '.json')
-    with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'id': ma, 'loai': loai, 'ghi_chu': chu, 'nguoi': _chu(nguoi, 60), 'luc': int(now)}, f, ensure_ascii=False)
-    os.replace(p + '.tmp', p)
+    gat.ghi_json(p, {'v': 1, 'id': ma, 'loai': loai, 'ghi_chu': chu, 'nguoi': _chu(nguoi, 60), 'luc': int(now)},
+                 ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return dict(bd, loai=loai, ghi_chu=chu)
