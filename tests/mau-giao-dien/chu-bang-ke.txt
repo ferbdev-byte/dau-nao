@@ -1524,6 +1524,11 @@ Cửa sổ đã đóng nhưng Bàn Việc vẫn trực: file vẫn gửi về m�
 Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.
 Đang cài Bàn Việc, chừng một phút. Không cần bấm lại.
 Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".
+Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:
+Gửi Gmail
+Gmail chưa đúng dạng bls.tên@gmail.com.
+Chưa gửi được Gmail, thử lại sau ít giây.
+Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.
 Bàn Việc chưa chạy vì chưa cài xong. %s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.
 Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ. Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.
 Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.

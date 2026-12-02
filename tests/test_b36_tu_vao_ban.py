@@ -615,6 +615,60 @@ class BanViecTuDat(unittest.TestCase):
         self.assertRegex(js, r"if \(!o\.value && !cuaTuDat\) return o\.focus\(\);")
 
 
+class BanViecGmail(unittest.TestCase):
+    """plan.md QĐ-10, QĐ-11 phía Bàn Việc: Gmail gõ khi nối máy thành tên máy trong Syncthing; mã xác minh đọc từ thư mục bàn trên ổ Drive."""
+
+    def test_gmail_noi(self):
+        import lo_drive
+        for g, _u in GMAIL_DUNG:
+            self.assertEqual(lo_drive.gmail_noi(g), g)
+        self.assertEqual(lo_drive.gmail_noi('  BLS.Lan@Gmail.COM \n'), 'bls.lan@gmail.com')     # máy người dùng gõ: bỏ cách hai đầu, viết thường
+        for g in GMAIL_SAI:
+            if isinstance(g, str) and g.strip().lower() in [x for x, _u in GMAIL_DUNG]:
+                continue
+            self.assertEqual(lo_drive.gmail_noi(g), '', repr(g))
+
+    def test_dat_ten_may(self):
+        import khoi_dong
+        cfg, goi = {'deviceID': 'TOI', 'name': 'DESKTOP-1', 'addresses': ['dynamic']}, []
+
+        def st(duong, body=None, method=None):
+            goi.append((method or ('POST' if body is not None else 'GET'), duong))
+            if duong == '/rest/system/status':
+                return {'myID': 'TOI'}
+            if duong == '/rest/config/devices/TOI':
+                if method == 'PUT':
+                    cfg.update(body)
+                    return None
+                return dict(cfg)
+            return None
+        with mock.patch.object(khoi_dong, 'st_may_nay', st), mock.patch.object(khoi_dong, 'ma_may_chu', lambda: 'MAYCHU'):
+            self.assertFalse(khoi_dong.dat_ten_may('bls.lan@yahoo.com'))
+            self.assertEqual(goi, [])
+            self.assertTrue(khoi_dong.dat_ten_may(' Bls.Lan@gmail.com'))
+        self.assertEqual((cfg['name'], cfg['addresses']), ('bls.lan@gmail.com', ['dynamic']))
+        self.assertIn(('POST', '/rest/system/pause?device=MAYCHU'), goi)          # nối lại để máy chủ thấy tên mới
+        self.assertEqual(goi[-1], ('POST', '/rest/system/resume?device=MAYCHU'))
+        with open(os.path.join(GOC, 'tram', 'khoi_dong.py'), encoding='utf-8') as f:
+            src = f.read()
+        self.assertIn('dat_ten_may(', src[src.index('def xin_noi'):src.index('def xin_noi') + 6000])
+        self.assertIn("d['xac_minh'] = ", src)
+
+    def test_ma_xac_minh(self):
+        import lo_drive
+        d = tempfile.mkdtemp(dir=TMP)
+        ld = lo_drive.LoDrive(d, may=None, goc=tempfile.mkdtemp(dir=TMP))
+        self.assertEqual(ld.ma_xac_minh(), '')                              # chưa Sẵn sàng
+        ld.ban = {'goc': d, 'duong': d, 'lam': d, 'theo': 'ma'}
+        self.assertEqual(ld.ma_xac_minh(), '')                              # chưa có tệp
+        p = os.path.join(d, 'ma-xac-minh.txt')
+        for noi, ra in ((MA_DUNG + '\r\n', MA_DUNG), (MA_DUNG.upper(), ''), (MA_DUNG[:-1], ''), (MA_DUNG + 'x', ''), (MA_DUNG + ' ' * 80, ''),
+                        ('﻿' + MA_DUNG, ''), ('', '')):
+            with open(p, 'w', encoding='utf-8', newline='') as f:
+                f.write(noi)
+            self.assertEqual(ld.ma_xac_minh(), ra, repr(noi))
+
+
 class TranKeoTuDangKy(unittest.TestCase):
     """Bàn chưa xác minh hay bị khoá không bao giờ vào phạm vi kéo, kể cả khi trần không giới hạn (kéo về là đưa tệp mã cho máy lạ)."""
     TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
