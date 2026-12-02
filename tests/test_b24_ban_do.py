@@ -119,7 +119,7 @@ class B24BanDo(unittest.TestCase):
         kiem('Bàn Việc' in nk[0] and any('Trợ lý' in x and 'Soạn báo giá khách D' in x for x in nk), 'Nhật ký có cột người làm và việc được giao: %r' % nk)
         # 38g mục 5: dải Đầu vào, chip sáng khi nguồn hoạt động (mẫu có Drive và hộp thư Gửi lên)
         vao = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-vao]'),function(e){o[e.dataset.vao]=e.className+'|'+e.innerText});return o})()")
-        kiem(len(vao) == 5 and 'bat' in vao['drive'].split('|')[0] and 'bat' in vao['gui'].split('|')[0] and '2 chờ gửi' in vao['gui'], 'dải Đầu vào: %r' % vao)
+        kiem(len(vao) == 5 and 'bat' in vao['gui'].split('|')[0] and '2 chờ gửi' in vao['gui'], 'dải Đầu vào: %r' % vao)
         # 38g mục 6: cây hồ sơ, hồ sơ rồi file gắn vào
         cay = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"bd-cay\"] li'),function(e){return e.className+'|'+e.textContent})")
         kiem(sum(1 for x in cay if x.startswith('cay-ho|')) == 2 and any('HD_KhachA_PL01' in x for x in cay), 'cây hồ sơ của bàn: %r' % cay)
@@ -200,6 +200,20 @@ class B24BanDo(unittest.TestCase):
         kiem(len(dong('HoaDon_0457.pdf')) == 1 and dong('HoaDon_0457.pdf')[0].endswith('chờ'), 'máy chủ chưa ký nhận (cho-nhan) thì chờ: %r' % nk)
         kiem(len(dong('DaNhan_01.pdf')) == 1 and dong('DaNhan_01.pdf')[0].endswith('xong'), 'dòng da_gui đã nhận thì xong: %r' % nk)
         kiem(not dong('Rut_Roi.pdf'), 'file đã rút lại không hiện là đã gửi: %r' % nk)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_chip_drive_theo_quy_tac_thanh_ben(self):
+        """Review delta D1: chip Google Drive theo đúng quy tắc của thanh bên (ui.js): có lo_drive thì sáng chỉ khi tt là san-sang;
+        không có lo_drive mới xét co_drive ("máy chủ đã gửi")."""
+        t = self.mo('giam')
+        chip = "(function(){var e=document.querySelector('[data-vao=\"drive\"]');return [e.classList.contains('bat'),e.querySelector('small').textContent]})()"
+        for sua, bat, chu in (("t.lo_drive={tt:'chua-thay',buoc:'chua-thay'}", False, 'chưa thấy thư mục bàn'),
+                              ("t.lo_drive={tt:'dang',buoc:'chua-du-ngan'}", False, 'thư mục bàn chưa đủ ngăn'),
+                              ("t.lo_drive={tt:'san-sang',buoc:'san-sang'}", True, 'sẵn sàng'),
+                              ("delete t.lo_drive", True, 'máy chủ đã gửi')):
+            dat(t, SUA + ';' + sua)
+            r = t.tinh(chip)
+            kiem(r == [bat, chu], 'chip Drive khi %s: %r, cần %r' % (sua, r, [bat, chu]))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_giam_chuyen_dong_khong_chay_vong(self):
