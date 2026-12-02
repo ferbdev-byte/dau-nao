@@ -267,7 +267,7 @@ class Tram(unittest.TestCase):
         self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
         with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'rb') as f:
             self.assertEqual(f.read(), b'nguoi dung da sua tay')   # bản người dùng đã sửa không bao giờ bị ghi đè
-        self.assertEqual([f for f in os.listdir(nha) if f.endswith('.tmp')], [])
+        self.assertEqual([f for f in os.listdir(nha) if f.endswith(('.tmp', '.tram'))], [])     # tên tạm cũ và tên của ghi_an_toan
 
     def test_word_dung_tu_markdown_la_xml_hop_le(self):
         import xml.dom.minidom, zipfile, io
@@ -1271,13 +1271,13 @@ class HoSoBanSauMuoi(unittest.TestCase):
 
         moi, cu_trang = 'id="m-ho"', 'id="xin-kq"'
         ban_nay()
-        self.assertTrue(cu_trang in lay('/') and moi not in lay('/'))                                                    # chưa được bật: trang cũ
+        self.assertTrue(moi in lay('/') and cu_trang not in lay('/'))                                                    # B34: không có cờ của máy chủ vẫn trang mới
         ban_nay(giao_dien='moi')
-        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # được bật: trang mới, trang cũ ở /cu
+        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # trang cũ chỉ ở /cu (người dùng tự bấm)
         giao_dien.H._tk = lambda self: {'quyen': ['ke-toan']}
         self.assertNotIn(moi, lay('/'))                                                                                  # bàn kế toán giữ màn hình sổ sách
         giao_dien.H._tk = lambda self: None
-        self.assertNotIn(moi, lay('/'))                                                                                  # chưa đăng nhập: trang cũ lo màn hình khoá
+        self.assertIn(moi, lay('/'))                                                                                     # B34: chưa đăng nhập: thẻ khoá của trang mới
         giao_dien.H._tk = lambda self: {'quyen': []}
         t = json.loads(lay('/api/state'))['tram']
         self.assertEqual((t['giao_dien'], t['may_chu_luc'], t['ho_so']['ho'], len(t['ho_so']['le'])), ('moi', T0, [], 3))
@@ -1292,3 +1292,30 @@ class HoSoBanSauMuoi(unittest.TestCase):
         self.assertIn('không hợp lệ', gui({'lenh': 'xoa-het'})['loi'])
         h = json.loads(lay('/api/state'))['tram']['ho_so']['ho'][0]
         self.assertEqual((h['ma'], [x['ten'] for x in h['tep']]), (ma, ['HD_KhachA_PL01_2026-11-16.docx']))
+
+
+class DoiThoKhongDoiB23(unittest.TestCase):
+    """Spec 025 ca 40 (FR-016): đội thợ gọi tram.main/tram.chay như cũ: không lượt cài, không kiểm đăng nhập Claude; tham số mới tuỳ chọn."""
+
+    def test_ca40_tham_so_moi_tuy_chon_va_tram_khong_goi_lo_claude(self):
+        import inspect
+        for ham in (tram.chay, tram.mot_viec):
+            ts = inspect.signature(ham).parameters
+            self.assertIn('duoc_nhan', ts, ham.__name__)
+            self.assertIn('sau_loi', ts, ham.__name__)
+            self.assertIsNone(ts['duoc_nhan'].default)
+            self.assertIsNone(ts['sau_loi'].default)
+        with open(os.path.join(GOC, 'tram', 'tram.py'), encoding='utf-8') as f:
+            nd = f.read()
+        self.assertNotIn('lo_claude', nd)
+        self.assertNotIn("'auth'", nd)
+        self.assertNotIn("'install'", nd)
+
+    def test_ca40_ung_vien_claude_va_tim_claude_giu_hanh_vi(self):
+        ds = tram.ung_vien_claude()
+        self.assertIsInstance(ds, list)
+        self.assertEqual(tram.tim_claude(), next((p for p in ds if p and os.path.exists(p)), None))
+        p = os.path.join(TMP, 'claude-chi-dinh.exe')
+        open(p, 'w').close()
+        self.assertEqual(tram.tim_claude(p), p)
+        self.assertEqual(tram.ung_vien_claude(p)[0], p)
