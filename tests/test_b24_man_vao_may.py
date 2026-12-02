@@ -456,6 +456,10 @@ def test_H_064_H_065_H_071_buoc_drive(t):
         kiem(cau('can-quan-tri') in chu_cb(t) and hien(t, '[data-o="chuan-bi"] [data-ld="thu-lai"]'), 'H-065: %r' % chu_cb(t))
         gia(t, ld('cho-loi-tat', [('xong', cau('da-dang-nhap')), ('cho', cau('cho-loi-tat')), ('dang', cau('cho-hien'))],
                   nut={'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}) + ";t.noi={tt:'mat',lien_lac:Date.now()/1000-900}")
+        c = t.tinh("(function(e){var b=e.getBoundingClientRect(),s=getComputedStyle(e);return [e.className,b.width,b.height,s.paddingTop]})"
+                   "(document.querySelector('[data-o=\"cham-may-chu\"]'))")
+        kiem(c[0] == 'cham loi' and abs(c[1] - c[2]) < 0.5 and c[1] <= 10 and c[3] == '0px',
+             'mất kết nối: chấm đỏ của khung giữ cỡ chấm, lớp lời lỗi của M02, M04 không được đè: %r' % (c,))
         noi = chu_cb(t)
         anh = sorted(set(re.findall(r'\(([A-Z][A-Za-z ]+)\)', noi)))
         kiem(set(anh) == TIENG_ANH, 'H-071 (F9): đúng năm nhãn tiếng Anh của P11, có %r' % anh)
