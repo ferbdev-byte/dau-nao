@@ -913,6 +913,8 @@ TDK_GIO, TDK_NGAY = 5, 20           # trần toàn cục: số bàn tự nối t
 TDK_HAN = 7 * 86400                 # bàn chưa xác minh quá hạn này thì gỡ nối; cũng là hạn của mã
 TDK_SAI = 5                         # khai sai mã từng ấy lần (mã khác nhau) thì khoá bàn
 TDK_CO, TDK_TEP = 1 << 20, 50       # thư mục bàn chưa xác minh vượt 1 MB hay 50 tệp trên máy chủ thì gỡ nối
+TDK_XAC_NHAN = 15 * 60              # đã mở trang ghi ngần này mà bảng nhân sự đọc sau đó chưa có dòng của bàn: mở lại đúng mã đó
+TDK_MO_LAI = 3                      # mở trang ghi tối đa ngần ấy lần cho một lượt đăng ký; hết thì Cần để ý mức cao
 MA_XAC_MINH = re.compile(r'[0-9a-f]{32}')
 
 

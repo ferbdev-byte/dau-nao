@@ -184,7 +184,7 @@ def thu_muc_ban(so, ban, drive_ban, tran):
 # Ngoại lệ có chủ ý của luật "mã mới không chứa tên công ty" (spec QĐ-14): tiền tố là quy ước Gmail công ty đã chốt, phải khớp từng chữ
 # với Bàn Việc (tram/lo_drive.py) và Apps Script (chuan-bi-thu-muc.gs); ba bên không dùng chung mã nên mỗi bên giữ một hằng.
 TIEN_TO_GMAIL = 'bls.'
-_GMAIL_TU_DK = re.compile(re.escape(TIEN_TO_GMAIL) + r'([a-z0-9]{3,26})@gmail\.com')
+_GMAIL_TU_DK = re.compile(re.escape(TIEN_TO_GMAIL) + r'(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])@)([a-z0-9]{3,26})@gmail\.com')   # trừ tên dành riêng của Windows
 
 
 def ho_ten_hop_le(h):

@@ -124,7 +124,7 @@ def gmail_noi(g):
     """B36: Gmail công ty người dùng gõ khi nối máy: bỏ khoảng trắng hai đầu, viết thường; đúng mẫu bls.<tên>@gmail.com (tên 3-26 chữ a-z, số)
     thì trả lại, sai thì ''. Máy chủ kiểm lại đúng luật này (drive_nhac.gmail_tu_dang_ky); Bàn Việc không dùng chung mã với máy chủ."""
     g = g.strip().lower() if isinstance(g, str) else ''
-    return g if len(g) <= 40 and re.fullmatch(re.escape(TIEN_TO_GMAIL) + r'[a-z0-9]{3,26}@gmail\.com', g) else ''
+    return g if len(g) <= 40 and re.fullmatch(re.escape(TIEN_TO_GMAIL) + r'(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])@)[a-z0-9]{3,26}@gmail\.com', g) else ''
 
 
 def gmail_rut_gon(e):
