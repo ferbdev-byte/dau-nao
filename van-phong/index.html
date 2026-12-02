@@ -2463,7 +2463,7 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
 .h2a .giao,.h2a .dap,.h2a .ai-hop,.h2a .ai-hoi,.h2a .ai-kq,.h2a #sl,.h2a .tlf:not(#sl-f){background:var(--dna-the)!important;border:1px solid var(--dna-vien)!important;border-radius:var(--dna-r)!important;box-shadow:none!important;transition:border-color .25s,box-shadow .25s}
 .h2a .giao:focus-within,.h2a .ai-hoi:focus-within,.h2a .ai-hop:focus-within,.h2a #sl[open]:focus-within,.h2a .tlf:not(#sl-f):focus-within{border-color:var(--h2a)!important;box-shadow:0 0 0 1px var(--h2a-sang),0 0 28px -6px var(--h2a-sang)!important}
 .h2a textarea,.h2a input[type=search],.h2a input[type=date],.h2a select{background:var(--dna-nen2)!important;border:1px solid var(--dna-vien)!important;color:var(--dna-chu)!important;border-radius:var(--dna-r2)!important}
-.h2a textarea:focus,.h2a input:focus,.h2a select:focus{border-color:var(--h2a)!important;outline:none}
+.h2a textarea:focus,.h2a input:focus,.h2a select:focus{border-color:var(--h2a)!important}
 .h2a ::placeholder{color:var(--dna-mo)}
 /* chọn cách gửi việc, lọc theo loại, phân tích nhanh: chip DNA, chip đang chọn sáng màu phòng */
 .h2a .kieu{background:none!important;border:0!important;gap:8px;display:flex!important;flex-wrap:wrap}
@@ -2499,7 +2499,12 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
 /* dòng mới (js/h2-cong-viec.js gắn lớp .h2a-moi): mờ dần vào từ trên */
 @keyframes h2a-vao{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .h2a .h2a-moi{animation:h2a-vao .45s var(--dna-em) both}
+/* số đang đếm lên: chữ thật trong suốt, lớp phủ vẽ số đang chạy (js/h2-cong-viec.js) */
+.h2a .ga2 .nut.h2a-dem{color:transparent!important}
+.h2a .ga2 .nut.h2a-dem::after{content:attr(data-dem);position:absolute;inset:0;display:grid;place-items:center;color:var(--dna-chu)}
+.h2a .ga2.co .nut.h2a-dem::after{color:var(--dna-nen)}
 @media (prefers-reduced-motion:reduce){.h2a *,.h2a *::before,.h2a *::after{animation:none!important;transition:none!important}}
+.h2a-nhe *,.h2a-nhe *::before,.h2a-nhe *::after{animation:none!important;transition:none!important}
 /* Claude trên Bàn Việc (trang cũ): màn chờ cài và màn "Đăng nhập Claude" che màn chính (dưới màn khoá và màn cập nhật), thanh nhắc đỏ
    ở đáy (trên cả màn khoá, không nút ở đó), dòng tiến trình cài */
 #claude-man{position:fixed;inset:0;z-index:1900;display:grid;place-items:center;padding:16px;background:var(--bg);overflow-y:auto}
@@ -5992,26 +5997,29 @@ const H2A_MAN=[['viec','Giao việc','Viết việc, giao qua quản lý hay gia
   ['khotl','Tài liệu','Tìm trong kho tài liệu, xem theo loại, xem ai lấy tài liệu nào'],
   ['aitl','AI tài liệu','Hỏi, so sánh, đối chiếu phiên bản tài liệu Drive được phép đọc']];
 if(HOST_MOI&&!(live&&LIVE.tram)){
-  const giam=matchMedia('(prefers-reduced-motion: reduce)'),nhe=()=>giam.matches||(navigator.hardwareConcurrency||4)<=2;
-  H2A_MAN.forEach(m=>{const el=$(m[0]);if(el)el.classList.add('dna','h2a')});
+  /* máy yếu (≤ 2 nhân, ?giam=1, cùng cách bdNhe ở ban-do.js) thì bốn màn đứng yên; người dùng xin bớt chuyển động thì CSS tự dừng */
+  const giam=matchMedia('(prefers-reduced-motion: reduce)'),yeu=(navigator.hardwareConcurrency||4)<=2||/[?&]giam=1/.test(location.search),nhe=()=>yeu||giam.matches;
+  H2A_MAN.forEach(m=>{const el=$(m[0]);if(el)el.classList.add('dna','h2a',...(yeu?['h2a-nhe']:[]))});
   /* Ctrl K: mở từng màn (màn đang ẩn vì chưa đăng nhập quản trị thì không hiện trong bảng lệnh) */
   (window.palMan=window.palMan||[]).push(L=>H2A_MAN.forEach(m=>{if($(m[0])&&!$(m[0]).hidden&&window.moThe)L.push({t:'Mở '+m[1],s:m[2],run:()=>moThe(m[0])})}),
     L=>{if($('khotl')&&!$('khotl').hidden&&window.moThe)L.push({t:'Xem ai lấy tài liệu nào',s:'Sổ lấy tài liệu: lọc theo bàn, ngày, tên tệp',run:()=>{moThe('khotl');const d=$('sl');if(d){d.open=true;d.scrollIntoView({block:'start'});$('sl-ban').focus()}}})});
   /* nút trên bản đồ trỏ tới màn đang ẩn thì ẩn theo, không để nút bấm không ăn */
   const bdNut=()=>document.querySelectorAll('#bd [data-mo-the],#bd [data-bd-the]').forEach(b=>{const t=$(b.dataset.moThe||b.dataset.bdThe);if(t&&H2A_MAN.some(m=>m[0]===t.id)&&b.hidden!==t.hidden)b.hidden=t.hidden});
   {const mo=new MutationObserver(bdNut);H2A_MAN.forEach(m=>{if($(m[0]))mo.observe($(m[0]),{attributes:true,attributeFilter:['hidden']})});bdNut()}
-  /* số đếm đầu cột đếm lên: mã cũ ghi số cuối, ở đây chạy từ số trước tới số đó trong 0,6 giây */
-  ['n-cho','n-lam','n-xong'].forEach(id=>{const el=$(id);if(!el)return;let hien=+el.textContent||0,dich=hien,raf=0;
-    new MutationObserver(()=>{const v=Number(el.textContent);if(!isFinite(v)||v===dich||v===hien)return;const tu=hien,t0=performance.now();dich=v;cancelAnimationFrame(raf);
-      if(nhe()||document.hidden){hien=v;return}
-      const b=now=>{const k=Math.min(1,(now-t0)/600);hien=Math.round(tu+(dich-tu)*(1-Math.pow(1-k,3)));el.textContent=hien;if(k<1)raf=requestAnimationFrame(b)};b(t0)})
+  /* số đếm đầu cột đếm lên: chữ thật của ô luôn là số mã cũ ghi (máy đọc màn hình và mã cũ đọc đúng); số chạy từ số trước tới số đó trong 0,6 giây
+     chỉ vẽ ở lớp phủ ::after (data-dem), xong thì bỏ lớp phủ */
+  ['n-cho','n-lam','n-xong'].forEach(id=>{const el=$(id);if(!el)return;let hien=+el.textContent||0,raf=0,het=0;
+    new MutationObserver(()=>{const v=Number(el.textContent);if(el.textContent===''||!isFinite(v)||v===hien)return;const tu=hien,t0=performance.now();hien=v;cancelAnimationFrame(raf);clearTimeout(het);
+      if(nhe()||document.hidden){el.classList.remove('h2a-dem');return}
+      el.classList.add('h2a-dem');het=setTimeout(()=>{cancelAnimationFrame(raf);el.classList.remove('h2a-dem')},700);   /* khung hình bị dừng (cửa sổ ẩn giữa chừng) thì vẫn bỏ lớp phủ, không để số cũ */
+      const b=now=>{const k=Math.min(1,(now-t0)/600);el.dataset.dem=Math.round(tu+(v-tu)*(1-Math.pow(1-k,3)));if(k<1)raf=requestAnimationFrame(b);else el.classList.remove('h2a-dem')};b(t0)})
       .observe(el,{childList:true,characterData:true,subtree:true})});
   /* dòng mới trong danh sách: lần đầu chỉ ghi nhớ, sau đó dòng chưa thấy mang lớp h2a-moi (mờ dần vào) */
   ['watch','tl-ds','sl-ds','ai-ds'].forEach(id=>{const ul=$(id);if(!ul)return;let da=null;
     const khoa=li=>li.dataset.pv||li.dataset.ma||li.textContent.slice(0,120);
     const xem=()=>{const ds=[...ul.children].filter(li=>li.tagName==='LI'&&!li.classList.contains('none'));
       if(da)ds.forEach(li=>{if(!da.has(khoa(li))&&!nhe())li.classList.add('h2a-moi')});
-      da=new Set(ds.map(khoa))};
+      if(!da||da.size>600)da=new Set();ds.forEach(li=>da.add(khoa(li)))};   /* cộng dồn: lọc rồi bỏ lọc thì dòng cũ hiện lại không mờ dần vào lần nữa */
     xem();new MutationObserver(xem).observe(ul,{childList:true})});
 }
 /* ================= chuyển động của giao diện =================
