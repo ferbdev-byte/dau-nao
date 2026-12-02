@@ -71,6 +71,8 @@ class GhiAnToanRutDien(GhiAnToanCho):
     def test_rut_dien_100_vong(self):
         """Tiến trình con báo bat-dau rồi mẹ mới đếm giờ; giết ngẫu nhiên tiến trình còn sống (ba phần tư số vòng sau 0-30 ms, một phần tư sau
         50-400 ms để các bước sau lần ghi sổ đầu cũng đã xong); ≥ 80/100 trúng lúc ghi, 100/100 nguyên vẹn (FR-030, R14).
+        Sửa CI PR #237 (Ubuntu 76/100): sau khoảng chờ đó, 4/5 số vòng chờ tới khi thấy tạm của con rồi mới giết, nên 80 vòng trúng lúc ghi
+        không còn tuỳ tốc độ máy; 1/5 số vòng giữ giết ngẫu nhiên thuần (phủ lúc nối dòng nhật ký và điểm bất kỳ).
         Codex lượt 2 gói 2b mục 3: con báo từng bước đã xong (ghi sổ, tạo tệp mới, nối dòng nhật ký); sau mỗi lần giết đối
         chiếu thẳng với mọi thứ đã báo xong từ vòng đầu: sổ phải có, đủ byte và không lùi về trước lần ghi cuối đã xong; mọi tệp tạo mới đã xong
         còn đủ; mọi dòng nhật ký đã xong còn trong tệp (đọc thẳng byte, không qua doc_dong). Tạm của con nhận theo đúng trường PID trong tên.
@@ -110,7 +112,10 @@ class GhiAnToanRutDien(GhiAnToanCho):
                     loi.seek(0)
                     self.fail(loi.read().decode('utf-8', 'replace')[-800:])
                 time.sleep(rd.uniform(0, 0.03) if n % 4 else rd.uniform(0.05, 0.4))   # một phần tư số vòng chờ lâu hơn: tạo tệp, nối nhật ký đã xong
-                co_tam = cua_con(con.pid)
+                co_tam, han = cua_con(con.pid), time.time() + 10
+                while n % 5 and not co_tam and con.poll() is None and time.time() < han:   # 4/5 số vòng: chờ thấy tạm của con rồi giết, không tuỳ tốc độ máy
+                    co_tam = cua_con(con.pid)
+                self.assertTrue(co_tam or not n % 5, 'vòng %d: 10 giây không thấy tạm của con' % n)
                 self.assertIsNone(con.poll(), 'vòng %d: con tự chết trước khi bị giết' % n)
                 con.kill()
                 con.wait(10)
