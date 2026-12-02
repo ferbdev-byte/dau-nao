@@ -1649,6 +1649,18 @@ Nhật ký việc
 Chưa có file nào.
 Bản đồ không vẽ được:
 trình duyệt không hỗ trợ
+Đầu vào
+Google Drive
+Thư mục Chung
+Hồ sơ của bàn
+Gửi lên
+Việc giao
+đang nối
+mất kết nối
+sẵn sàng
+chưa nối
+chờ gửi
+đang làm
 có đang đồng bộ
 đang dùng
 Có
@@ -1656,12 +1668,15 @@ Không
 Thông báo của Bàn Việc
 Đây là máy chủ, không phải máy làm việc. Chép Bàn Việc sang máy làm việc của nhân viên rồi mở nó ở đó.
 Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.
+Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ. Nếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.
 Tự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.
 Bấm đúp tệp chương trình Bàn Việc
 Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh tệp chương trình Bàn Việc), nên lần mở sau sẽ hỏi lại.
+Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh tệp chương trình Bàn Việc), nên lần mở sau sẽ hỏi lại. Lần này Bàn Việc vẫn chạy với thư mục làm việc:
 Chưa mở được cửa sổ chọn thư mục. Mở lại Bàn Việc bằng lối tắt trên Desktop; vẫn vậy thì báo người điều hành.
 Cho Bàn Việc tự chạy mỗi khi bật máy?
 Nên chọn Có: như vậy việc người điều hành giao luôn có người nhận.
+Cho Bàn Việc tự chạy mỗi khi bật máy? Nên chọn Có: như vậy việc người điều hành giao luôn có người nhận.
 Thoát Bàn Việc?
 Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc. File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.
 Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.
