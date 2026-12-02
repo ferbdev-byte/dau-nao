@@ -2138,7 +2138,7 @@ class ChotMainB27(_GocB27, unittest.TestCase):
             self.assertIn('goto luot', f.read())                                                    # bật: ghi lại theo nội dung mới
 
     # ----- chay_ca của bản mới của lượt -----
-    def chay_ca(self, luot, claude='claude', vao_ca=None, bat=8766, xoa_hong=False):
+    def chay_ca(self, luot, claude='claude', vao_ca=None, bat=8766, xoa_hong=False, giay=0):
         kd, g, ra = self.kd, self.kd.giao_dien, {'chay': [], 'hop_gui': 0, 'drive': 0, 'lo': 0, 'bao': [], 'luc_bat': None}
         cu_s = dict(g.S)
         self.addCleanup(lambda: (g.S.clear(), g.S.update(cu_s)))
@@ -2192,7 +2192,13 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         if xoa_hong:
             self.doi(kd, '_xoa_luot', lambda: False)
         tg = types.SimpleNamespace(**{k: getattr(time, k) for k in ('time', 'strftime', 'monotonic', 'localtime')})
-        tg.sleep = lambda s: (_ for _ in ()).throw(KeyboardInterrupt())                             # vòng mỗi giây cuối chay_ca: thoát ngay
+        dem = [0]
+
+        def ngu(s):                                                                                 # vòng mỗi giây cuối chay_ca: chạy giay lượt rồi thoát
+            dem[0] += 1
+            if dem[0] > giay:
+                raise KeyboardInterrupt()
+        tg.sleep = ngu
         self.doi(kd, 'time', tg)
         with contextlib.redirect_stdout(io.StringIO()):
             ra['kq'] = kd.chay_ca(self.c, True, False, luot=luot)
@@ -2262,3 +2268,264 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         tram.NGUNG_NHAN.clear()
         tram.chay(self.nha, mot_lan=True, ghi=lambda s: None)
         self.assertEqual(goi, [1])
+
+    def ban_moi_co(self):
+        ct = os.path.join(self.goc, 'Chung', 'Claude', 'tram')
+        self.ban(ct, tram.PHIEN_BAN + 1)
+        p = os.path.join(ct, 'Tram.exe')
+        self.doi(self.kd, 'ban_moi', lambda chung, thu_muc='': p)
+        return p
+
+    def test_luot_luc_mo_khong_co_buoc_dung(self):
+        p, goi, dung = self.ban_moi_co(), [], []
+        self.doi(self.kd, 'cap_nhat', lambda p, nen=True, may=None: (goi.append((p, tram.NGUNG_NHAN.is_set())), True)[1])
+        self.doi(self.kd, 'buoc_dung', lambda *a, **k: dung.append(1) or True)
+        tg = types.SimpleNamespace(**{k: getattr(time, k) for k in ('time', 'strftime', 'monotonic', 'localtime')})
+        tg.sleep = lambda s: None
+        self.doi(self.kd, 'time', tg)
+        self.assertEqual(self.main('--nen'), 0)
+        self.assertEqual((goi, dung, self.vao), ([(p, False)], [], []))                             # thay thẳng trước khi vào ca: không bước dừng
+
+    def test_vong_moi_phut_tu_cap_nhat_qua_buoc_dung(self):
+        p, goi = self.ban_moi_co(), []
+        self.doi(self.kd, 'tu_cap_nhat', lambda p, thu_muc: goi.append((p, thu_muc)))
+        self.doi(self.kd, 'cap_nhat', lambda *a, **k: self.fail('vòng mỗi phút không gọi thẳng cap_nhat'))
+        self.doi(self.kd, 'suc_khoe', types.SimpleNamespace())
+        self.doi(self.kd.giao_dien, 'xem_may_chu', lambda: (_ for _ in ()).throw(OSError('bài')))
+        self.chay_ca(None, claude=None, giay=21)
+        self.assertEqual(goi, [(p, self.nha)])
+
+
+class BuocDungB27(_GocB27, unittest.TestCase):
+    """B27 US3: bước dừng trước lượt thay (contracts/buoc-dung-va-phieu.md; FR-010, FR-011, FR-012; data-model mục 6)."""
+
+    def setUp(self):
+        self.dung_goc()
+        kd, g = self.kd, self.kd.giao_dien
+        self.nha = os.path.join(self.goc, 'lam')
+        self.dl = os.path.join(self.nha, '_hop-thu', 'dang-lam', 'claude-1')
+        os.makedirs(self.dl)
+        self.ct = os.path.join(self.goc, 'Chung', 'Claude', 'tram')
+        self.bm = self.ban(self.ct, tram.PHIEN_BAN + 1)
+        self.p = os.path.join(self.ct, 'Tram.exe')
+        cu_s = dict(g.S)
+        self.addCleanup(lambda: (g.S.clear(), g.S.update(cu_s)))
+        self.hg = types.SimpleNamespace(khoa=threading.Lock())                                      # HopGui.khoa
+        self.dv = types.SimpleNamespace(khoa=threading.Lock(), tt={'dang': ''})                    # DriveBan.khoa, DriveBan.tt
+        g.S.update(hop_gui=self.hg, drive=self.dv, ban_moi=True, ban_moi_tu=0, xem_luc=0)
+        self.addCleanup(tram.NGUNG_NHAN.clear)
+        self.addCleanup(lambda: getattr(kd, '_DUNG', [None]).__setitem__(0, None))                 # lượt "đã thay" giữ tới khi tiến trình thoát: bài sau bắt đầu lại
+        self.doi(kd, '_thoat', lambda: None)
+        self.cap_that, self.thay, self.kq = kd.cap_nhat, [], True
+
+        def cap_nhat(p, nen=True, may=None):
+            hg, dv = g.S.get('hop_gui'), g.S.get('drive')
+            self.thay.append({'p': p, 'ngung': tram.NGUNG_NHAN.is_set(), 'gui': hg.khoa.locked() if hg else None, 'drive': dv.tt['dang'] if dv else None})
+            return self.kq
+        self.doi(kd, 'cap_nhat', cap_nhat)
+
+    def lam(self, han=5, nhip=0.02, tim=None, may=None):
+        return self.kd.lam_cap_nhat(tim or (lambda: self.p), self.nha, han=han, nhip=nhip, may=may)
+
+    def nen(self, f, *a, **k):
+        kq = {}
+        th = threading.Thread(target=lambda: kq.__setitem__('kq', f(*a, **k)), daemon=True)
+        th.start()
+        return th, kq
+
+    def viec(self, co=True):
+        p = os.path.join(self.dl, 'viec-2.md')
+        if co:
+            viet(p, 'việc đang làm dở')
+        else:
+            os.remove(p)
+
+    def da_nha(self):
+        self.assertEqual((tram.NGUNG_NHAN.is_set(), self.hg.khoa.locked(), self.dv.tt['dang']), (False, False, ''))   # nhả cả ba: trợ lý nhận việc lại
+
+    def nhat_ky(self):
+        try:
+            with open(os.path.join(self.goc, 'tram.log'), encoding='utf-8') as f:
+                return f.read()
+        except OSError:
+            return ''
+
+    def may_chu(self, han=5):
+        """Trang thật của Bàn Việc (giao_dien.Sv): bấm Cập nhật đi qua lượt cập nhật."""
+        g = self.kd.giao_dien
+        g.S.update(thu_muc=self.nha, chung='', tac_nhan=[], luong=[], ten='Lan', cap_nhat=lambda: self.lam(han=han))
+        sv = g.Sv(('127.0.0.1', 0), g.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
+        goc = 'http://127.0.0.1:%d' % sv.server_address[1]
+
+        def goi():
+            rq = urllib.request.Request(goc + '/api/cap-nhat', data=b'{}', headers={'X-Tram': '1', 'Content-Type': 'application/json'})
+            with urllib.request.urlopen(rq, timeout=30) as r:
+                return r.status, json.loads(r.read().decode('utf-8'))
+        return goi
+
+    def test_khong_co_ban_moi_hop_le_thi_khong_tam_ngung_gi(self):
+        self.viec()
+        self.assertFalse(self.lam(tim=lambda: None))
+        self.da_nha()
+        self.assertEqual((self.thay, self.kd.giao_dien.S['ban_moi_tu']), ([], 0))                  # CHK020: không bước dừng, không hẹn lại
+
+    def test_khong_viec_do_thi_tra_ok_ngay(self):
+        goi = self.may_chu(han=600)
+        bd = time.monotonic()
+        self.assertEqual(goi(), (200, {'ok': True}))
+        self.assertLess(time.monotonic() - bd, 5)                                                   # bài cũ của thu_cap_nhat gọi với hạn 10 giây vẫn đạt
+        self.assertEqual(self.thay, [{'p': self.p, 'ngung': True, 'gui': True, 'drive': 'cap-nhat'}])   # thay khi đã giữ cả ba
+
+    def test_chua_co_dang_lam_la_khong_viec(self):
+        shutil.rmtree(os.path.dirname(self.dl))
+        self.assertTrue(self.lam())
+
+    def test_co_viec_dang_lam_thi_giu_loi_dap_toi_khi_xong(self):
+        self.viec()
+        th, kq = self.nen(self.may_chu())
+        time.sleep(0.4)
+        self.assertTrue(th.is_alive())                                                              # không "được" sớm
+        self.assertEqual((self.thay, tram.NGUNG_NHAN.is_set()), ([], True))                         # trợ lý không nhận việc mới trong lúc chờ
+        self.viec(False)
+        th.join(10)
+        self.assertEqual(kq.get('kq'), (200, {'ok': True}))
+        self.assertEqual(len(self.thay), 1)
+
+    def test_luot_gui_dang_giu_khoa_thi_cho(self):
+        self.hg.khoa.acquire()
+        th, kq = self.nen(self.lam)
+        time.sleep(0.3)
+        self.assertTrue(th.is_alive())
+        self.assertEqual((self.thay, self.dv.tt['dang']), ([], 'cap-nhat'))                        # Drive rảnh thì giữ chỗ ngay: lượt kéo mới không bắt đầu
+        self.hg.khoa.release()
+        th.join(10)
+        self.assertTrue(kq.get('kq'))
+        self.assertTrue(self.thay[0]['gui'])
+
+    def test_drive_dang_keo_thi_cho_ranh_thi_giu_cho(self):
+        self.dv.tt['dang'] = 'keo'
+        th, kq = self.nen(self.lam)
+        time.sleep(0.3)
+        self.assertTrue(th.is_alive())
+        self.assertEqual((self.thay, self.dv.tt['dang'], self.hg.khoa.locked()), ([], 'keo', False))
+        self.dv.tt['dang'] = ''
+        th.join(10)
+        self.assertTrue(kq.get('kq'))
+        self.assertEqual(self.thay[0]['drive'], 'cap-nhat')
+
+    def test_giu_cho_drive_that_thi_luot_keo_moi_khong_bat_dau(self):
+        tm = os.path.join(self.goc, 'drive')
+        os.makedirs(tm)
+        self.doi(drive_ban, '_goc', lambda: tm)
+        dv = self.kd.giao_dien.S['drive'] = drive_ban.DriveBan(self.nha, '')
+        self.assertTrue(self.lam())
+        self.assertEqual(dv.tt['dang'], 'cap-nhat')
+        keo = []
+        with self.assertRaises(ValueError):
+            dv._nen('keo', lambda: keo.append(1))
+        self.assertEqual(keo, [])
+
+    def test_gui_va_drive_khong_bat_thi_coi_la_ranh(self):
+        S = self.kd.giao_dien.S
+        del S['hop_gui'], S['drive']
+        self.assertTrue(self.lam())
+        self.assertEqual(self.thay, [{'p': self.p, 'ngung': True, 'gui': None, 'drive': None}])
+
+    def test_qua_han_thi_hoan_nha_ca_ba_moi_lai_sau_nua_gio(self):
+        self.viec()
+        code, j = self.may_chu(han=0.3)()
+        self.assertTrue(code == 200 and j['loi'].startswith('Chưa cập nhật được'))
+        self.da_nha()
+        S = self.kd.giao_dien.S
+        self.assertTrue(S['ban_moi'] is False and S['ban_moi_tu'] > time.time() + 1700)
+        self.assertEqual(self.thay, [])
+        self.assertIn('hoãn', self.nhat_ky())
+
+    def test_khong_doc_duoc_dang_lam_thi_hoan_ngay(self):
+        shutil.rmtree(os.path.dirname(self.dl))
+        viet(os.path.dirname(self.dl), 'không phải thư mục')                                        # dang-lam không đọc được như một thư mục
+        bd = time.monotonic()
+        self.assertFalse(self.lam(han=600))
+        self.assertLess(time.monotonic() - bd, 5)
+        self.da_nha()
+        self.assertGreater(self.kd.giao_dien.S['ban_moi_tu'], time.time() + 1700)
+        self.assertEqual(self.thay, [])
+
+    def test_lan_bam_thu_hai_nhap_luot_cho_cung_ket_qua(self):
+        S = self.kd.giao_dien.S
+        for kq_thay in (False, True):
+            with self.subTest(kq_thay=kq_thay):
+                self.kq, self.thay[:] = kq_thay, []
+                S.update(ban_moi=True, ban_moi_tu=0)
+                self.viec()
+                goi = self.may_chu()
+                a = self.nen(goi)
+                time.sleep(0.2)
+                b = self.nen(goi)
+                time.sleep(0.3)
+                self.assertTrue(a[0].is_alive() and b[0].is_alive())
+                self.assertIs(S['ban_moi'], True)                                                   # lần bấm thứ hai không tắt màn che
+                self.viec(False)
+                a[0].join(10)
+                b[0].join(10)
+                self.assertEqual(a[1]['kq'], b[1]['kq'])
+                self.assertEqual(a[1]['kq'] == (200, {'ok': True}), kq_thay)
+                self.assertEqual(len(self.thay), 1)                                                 # một lượt (FR-012)
+                if not kq_thay:
+                    self.da_nha()
+
+    def test_thay_hong_sau_buoc_dung_thi_nha_ca_ba(self):
+        kd, that = self.kd, self.kd._thay_tam
+        self.doi(kd, 'cap_nhat', self.cap_that)
+
+        def hong(duoi):
+            def thay(tam, dich):
+                if dich.endswith(duoi):
+                    kd._xoa_tam(tam)
+                    raise OSError('đĩa đầy')
+                return that(tam, dich)
+            return thay
+        du = (b'ban moi %d ' % (tram.PHIEN_BAN + 1)) * 80
+        for ten, dat, tra in (('bam-lech', lambda: self.viet_b(self.p, b'x' * len(du)), lambda: self.viet_b(self.p, du)),
+                              ('dia-day', lambda: setattr(kd, '_thay_tam', hong('.moi.exe')), lambda: setattr(kd, '_thay_tam', that)),
+                              ('cat-ban-truoc-hong', lambda: setattr(kd, '_thay_tam', hong('.truoc.exe')), lambda: setattr(kd, '_thay_tam', that)),
+                              ('khong-bat-tay', lambda: None, lambda: None)):
+            with self.subTest(ten):
+                self.kd.giao_dien.S['ban_moi_tu'] = 0
+                m = MayGiaB27(self)
+                m.mo = lambda args: types.SimpleNamespace(pid=6666, poll=lambda: None)              # người canh không báo sống
+                dat()
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertFalse(self.lam(may=m))
+                finally:
+                    tra()
+                self.da_nha()
+                self.assertGreater(self.kd.giao_dien.S['ban_moi_tu'], time.time() + 1700)
+                self.assertFalse(os.path.exists(os.path.join(self.goc, 'luot-thay.json')))
+
+    def test_luot_chua_dau_thi_khong_tat_co_ngung_nhan(self):
+        viet(os.path.join(self.goc, 'luot-thay.json'), '{}')                                       # bản này là bản mới của một lượt chưa ghi dấu
+        tram.NGUNG_NHAN.set()
+        self.assertFalse(self.lam())
+        self.assertTrue(tram.NGUNG_NHAN.is_set())                                                   # giao ước "trước dấu không nhận việc" giữ nguyên
+        self.assertEqual((self.thay, self.hg.khoa.locked(), self.dv.tt['dang']), ([], False, ''))
+
+    def test_tu_cap_nhat_chi_khi_da_ranh_va_toi_gio(self):
+        kd, S = self.kd, self.kd.giao_dien.S
+        for ten, dat, tra in (('viec-do', self.viec, lambda: self.viec(False)),
+                              ('dang-gui', self.hg.khoa.acquire, self.hg.khoa.release),
+                              ('drive-dang-keo', lambda: self.dv.tt.update(dang='keo'), lambda: self.dv.tt.update(dang='')),
+                              ('chua-toi-gio', lambda: S.update(ban_moi_tu=time.time() + 600), lambda: S.update(ban_moi_tu=0)),
+                              ('co-nguoi-xem', lambda: S.update(xem_luc=time.time()), lambda: S.update(xem_luc=0))):
+            with self.subTest(ten):
+                dat()
+                self.assertFalse(kd.tu_cap_nhat(self.p, self.nha))
+                self.assertEqual((tram.NGUNG_NHAN.is_set(), self.thay), (False, []))                # chưa rảnh: không tạm ngừng gì, phút sau xét lại
+                self.assertNotEqual(self.dv.tt['dang'], 'cap-nhat')
+                tra()
+        self.assertFalse(kd.tu_cap_nhat(None, self.nha))
+        self.assertTrue(kd.tu_cap_nhat(self.p, self.nha))
+        self.assertEqual(len(self.thay), 1)
