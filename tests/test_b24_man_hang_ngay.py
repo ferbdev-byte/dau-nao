@@ -838,6 +838,11 @@ def test_W_193_khong_bang_lenh(t):
     kiem('Tìm và ra lệnh' not in (t.tinh("document.body.innerText") or ''), 'W-193: không có nút Tìm và ra lệnh')
 
 
+def test_W_013_hoi_tra(t):
+    """W-013 (/api/tra) chỉ dùng trong màn Kho: ca tìm kho kiểm việc hỏi /api/tra theo mã phiếu."""
+    return test_W_103_W_111_W_240_W_242_tim_kho(t)
+
+
 if hasattr(K, 'dang_ky_ca'):
     _DM, _DR, _CC = 'du-man', 'da-len-drive', 'chua-chuyen'
     for _ma, _ham, _bo in (
@@ -850,7 +855,7 @@ if hasattr(K, 'dang_ky_ca'):
             ('W-083..W-087', test_W_083_W_087_file_trong_ho_so, _DM), ('W-088..W-090', test_W_088_W_090_ban_da_duyet, _DM),
             ('W-091..W-094', test_W_091_W_094_gan_file, _DM), ('W-095..W-097', test_W_095_W_097_doi_goi_y, _DM),
             ('W-098..W-102', test_W_098_W_102_de_file, _DR), ('W-102', test_W_102_dong_cuoi_khong_bi_che, _DM),
-            ('W-013', test_W_103_W_111_W_240_W_242_tim_kho, _DM), ('W-103..W-111', test_W_103_W_111_W_240_W_242_tim_kho, _DM),
+            ('W-013', test_W_013_hoi_tra, _DM), ('W-103..W-111', test_W_103_W_111_W_240_W_242_tim_kho, _DM),
             ('W-240..W-242', test_W_103_W_111_W_240_W_242_tim_kho, _DM),
             ('W-112..W-115', test_W_112_W_115_W_243_tai_lieu_da_lay, _DM), ('W-243', test_W_112_W_115_W_243_tai_lieu_da_lay, _DM),
             ('W-116..W-120', test_W_116_W_120_W_235_W_239_tha_file, _DM), ('W-235..W-236', test_W_116_W_120_W_235_W_239_tha_file, _DM),
