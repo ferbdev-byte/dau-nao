@@ -1,7 +1,7 @@
 BÀN VIỆC - nối máy làm việc của bạn vào máy chủ
 
 Người điều hành gửi bạn một tệp: Cai-Ban-Viec.exe. Chỉ cần tệp đó, không phải tải hay cài gì khác.
-Làm trên MÁY LÀM VIỆC của bạn (Windows), không làm trên máy chủ.
+Làm trên MÁY LÀM VIỆC của bạn (Windows 10 64-bit trở lên), không làm trên máy chủ.
 
 MÁY ĐÃ CÀI BÀN VIỆC TỪ TRƯỚC: bấm đúp Cai-Ban-Viec.exe cũng được. Nó tự thay bản đang cài và mở lại,
 giữ nguyên mật khẩu và thư mục làm việc; bỏ qua các bước bên dưới.
@@ -12,15 +12,18 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    Chỉ chạy tệp do chính người điều hành gửi trực tiếp cho bạn. Windows hiện bảng xanh thì bấm More info, rồi Run anyway.
    Tệp cài tự đặt Bàn Việc vào %LOCALAPPDATA%\BanViec, kèm Syncthing để đồng bộ (chạy ẩn, không phải mở hay chỉnh gì).
    Không cần quyền quản trị. Trên Desktop có thêm lối tắt "Bàn Việc".
+   Bấm đúp một lần là đủ: cửa sổ nhỏ "Đang cài Bàn Việc" hiện trong lúc chép. Lỡ bấm lại thì chỉ cửa sổ đang có hiện lên, không cài hai lần.
    Windows hỏi về tường lửa cho Syncthing thì bấm Hủy (Cancel); Bàn Việc vẫn nối được.
    Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
 
 2. Nhắn người điều hành mã máy 7 ký tự
    Người điều hành mở trang điều hành trên máy chủ, mục Cần để ý, dòng "Máy ... xin nối vào kho",
    gõ tên nhân viên (chữ không dấu) rồi bấm "Duyệt máy này".
-   Lỡ tắt máy lúc đang chờ duyệt thì lần sau bấm đúp lối tắt Bàn Việc trên Desktop để làm tiếp.
+   Chờ quá mười phút chưa được duyệt thì cửa sổ đổi lời: cứ để máy bật và cửa sổ mở, được duyệt là Bàn Việc tự chạy tiếp.
+   Lỡ bấm "Thôi, để sau" hay tắt máy lúc đang chờ duyệt thì lần sau bấm đúp lối tắt Bàn Việc trên Desktop để làm tiếp.
 
 3. Một hai phút sau Bàn Việc tự chạy tiếp
+   Cửa sổ "Đường đồng bộ của máy này chưa lên" hiện ra thì cứ để nó mở: Bàn Việc tự thử lại (hay bấm Thử lại); quá mười phút vẫn vậy thì nhắn người điều hành.
    Bàn Việc báo "Đã cài xong Bàn Việc" thì bấm OK; cửa sổ Bàn Việc mở ra là xong. Bàn Việc tự chạy mỗi khi bật máy; không phải bấm gì để bật.
    Muốn tắt tự chạy: Cài đặt > Ứng dụng khởi động, hay Trình quản lý tác vụ > Khởi động, tắt dòng có chữ Tram (đó là Bàn Việc). Tắt rồi thì bật máy xong chưa có đồng bộ, tới khi bạn mở Bàn Việc.
 

@@ -77,6 +77,17 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 2. Soát số liệu: giá, khối lượng, ngày, tên công ty, số điện thoại.
 3. Thêm logo và kiểu chữ riêng nếu cần: bản Bàn Việc dựng theo kiểu trình bày chung.
 
+## Quên mật khẩu
+
+Nhắn người điều hành; họ bấm "Cấp lại mật khẩu tạm" cho bàn của bạn trên trang điều hành rồi đưa bạn mật khẩu tạm. Gõ mật khẩu tạm, viết tên của bạn và đặt một mật khẩu mới. Mật khẩu cũ hết dùng từ lúc đó. Giấy tờ trong thư mục làm việc không mất gì.
+
+## Đổi máy / cài lại Windows
+
+1. Báo người điều hành trước. Giấy tờ trong thư mục làm việc đã nằm ở máy chủ nên không mất.
+2. Trên máy mới (hay sau khi cài lại Windows): xin người điều hành tệp `Cai-Ban-Viec.exe`, bấm đúp, rồi nhắn mã máy 7 ký tự như lần đầu, nói rõ đây là máy mới của bạn.
+3. Nút "Duyệt máy này" không nhận tên đã có, nên người điều hành nối máy mới vào đúng thư mục cũ của bạn theo sổ tay sự cố. Xong thì Bàn Việc trên máy mới tự chạy tiếp và thư mục làm việc về lại.
+4. Đăng nhập bằng mật khẩu bạn đã đặt (nó đi theo thư mục làm việc). Không vào được thì xin cấp lại mật khẩu tạm như mục trên.
+
 ## Đừng làm
 
 - Đừng xoá, đổi tên hay sửa thư mục _hop-thu và _ky-nang. Đó là đường giao việc và kỹ năng của Claude.
@@ -89,6 +100,7 @@ Claude làm nhanh nhưng có thể sai. Trước khi gửi cho khách hay đối
 | Thấy gì | Làm gì |
 |---|---|
 | Không thấy cửa sổ Bàn Việc | Bấm đúp lối tắt "Bàn Việc" trên Desktop (máy cài từ trước: bấm đúp BanViec.exe): cửa sổ mở lại, Bàn Việc vẫn đang trực ngầm |
+| Bấm đúp thấy cửa sổ nhỏ "Đang mở Bàn Việc" | Chờ vài giây, không cần bấm lại; bấm lại chỉ đưa cửa sổ đang có lên. Hiện "Bàn Việc đang mở ở chế độ nền mà chưa xong" thì chờ một phút rồi bấm đúp lại |
 | Màn hình hiện "Có bản Bàn Việc mới" | Bấm Cập nhật rồi chờ chừng nửa phút. Bàn Việc tự thay bản mới và mở lại; không phải tải hay cài gì, không phải đăng nhập lại. Chưa cập nhật thì chưa dùng tiếp được |
 | Màn hình hiện "Đang cài Claude Code", hay ghi "Máy chưa có Claude Code" | Bàn Việc đang tự cài Claude Code, chờ vài phút. Thanh nhắc báo máy không vào được mạng thì kiểm mạng rồi bấm Thử lại |
 | Màn hình hiện "Đăng nhập Claude" | Công ty đã cấp tài khoản Claude cho bạn nên đăng nhập là bắt buộc. Bấm nút Đăng nhập Claude. Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter. Chưa có tài khoản thì bấm "Chưa có tài khoản Claude? Nhắn người điều hành" |

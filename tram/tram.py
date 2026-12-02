@@ -29,12 +29,13 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 69
+PHIEN_BAN = 70
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    69: ['Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; '
+    70: ['Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; '
          'Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.'],
+    69: ['Bấm đúp Bàn Việc hay tệp cài nhiều lần không còn mở chồng: lần sau chỉ đưa cửa sổ đang có lên, kèm cửa sổ nhỏ báo đang mở.'],
     68: ['Bàn Việc chỉ báo Sẵn sàng khi lối tắt thư mục bàn nằm ở Drive của tôi; thấy lối tắt đặt nhầm trong thư mục bàn thì báo cách sửa. Hướng dẫn thêm lối tắt nói rõ chọn Tất cả vị trí.'],
     67: ['Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.'],
     66: ['Gmail của bàn hiện chữ to hơn, dễ đọc và chép đúng. Họ và tên trên bảng nhân sự có ký tự ẩn thì Bàn Việc báo quản trị chưa nhập họ và tên, không hiện tên lẫn.'],
