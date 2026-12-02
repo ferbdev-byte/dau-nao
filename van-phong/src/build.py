@@ -39,6 +39,8 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
        "tc-cot",           # khung mới, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống
        "tc-so",            # khung mới, dải chỉ số dưới sân khấu
+       "dna",              # DNA chung của máy chủ và Bàn Việc (B38): token nền đen than, màu phòng, nhãn hoa, thẻ, ô số, bảng, chip
+       "ban-do",           # Bản đồ công ty: đầu vào, đồ thị toả tia, thẻ nhóm trợ lý, số liệu, cần anh duyệt, nhật ký, kho tri thức, bản tin
        "claude-ban")       # Bàn Việc: màn chờ cài, màn Đăng nhập Claude, thanh nhắc Claude
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
@@ -55,7 +57,8 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "so-lay",            # trong Kho tài liệu: sổ ai lấy tài liệu nào, lọc theo bàn, ngày, tên tệp
       "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: máy chủ tự lập sau mỗi lượt đồng bộ, chỉ quản trị viên có phiên, nhận xét AI khi bấm
       "bao-cao-dieu-hanh-qd",  # trong Báo cáo điều hành: phân tích hỗ trợ quyết định một vấn đề khi bấm, phương án tham khảo, bản đã lưu
-      "trang")             # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
+      "ban-do",           # Bản đồ công ty: màn mặc định của máy chủ, chỉ số thật từ /api/state, bản tin sáng ở /#ban-tin
+      "trang")           # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
 OUT_BAN = SRC.parent / "ban-viec.html"      # trang Bàn Việc bản 60 (ban-moi/): một trang riêng, chỉ bàn được máy chủ bật mới thấy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
 
@@ -92,14 +95,17 @@ B24 = ("canh.js", "hop.js", "ui.js")
 
 
 def build_b24():
-    """Giao diện mới của Bàn Việc từ ban-viec/: kieu.css, than.html, canh.js, hop.js, ui.js (tệp nào chưa có thì bỏ qua), rồi mọi man/*.js
-    xếp theo tên. Không phông từ mạng; three.js theo tuyến /three.min.js, chỉ khi có cảnh 3D (canh.js). Dấu ban-viec-giao-dien cho máy chủ Bàn Việc."""
+    """Giao diện mới của Bàn Việc từ ban-viec/: css/dna.css (DNA chung với máy chủ, B38), kieu.css, man/*.css (kiểu riêng của từng màn, xếp
+    theo tên), than.html, canh.js, hop.js, ui.js (tệp nào chưa có thì bỏ qua), rồi mọi man/*.js xếp theo tên. Không phông từ mạng; three.js theo
+    tuyến /three.min.js, chỉ khi có cảnh 3D (canh.js). Dấu ban-viec-giao-dien cho máy chủ Bàn Việc."""
     d = SRC / "ban-viec"
     co = lambda t: (d / t).is_file()  # noqa: E731
     js = [read("ban-viec/" + t) for t in B24 if co(t)] + [read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*.js"))]
+    css = (read("css/dna.css") + (read("ban-viec/kieu.css") if co("kieu.css") else "")
+           + "".join(read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*.css"))))
     return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="ban-viec-giao-dien" content="2"><title>Bàn Việc</title>\n'
-            "<style>\n" + (read("ban-viec/kieu.css") if co("kieu.css") else "") + "</style></head><body>\n"
+            "<style>\n" + css + "</style></head><body>\n"
             + (read("ban-viec/than.html") if co("than.html") else "")
             + ('<script src="/three.min.js"></script>\n' if co("canh.js") else "")
             + "".join("<script>\n" + j + "</script>\n" for j in js) + "</body></html>\n")

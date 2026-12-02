@@ -1628,6 +1628,27 @@ Báo người điều hành ngay để khoá máy cũ. Giấy tờ đã gửi v�
 Xoá nhầm file trong thư mục đồng bộ với máy chủ
 có gì mới
 Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
+chỉ trang điều hành
+bàn tự đăng ký
+Chưa đổi gì bạn thấy
+Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
+Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.
+Lần đầu vào bàn tự đăng ký: bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
+Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:
+Gửi Gmail
+Gmail chưa đúng dạng bls.tên@gmail.com.
+Chưa gửi được Gmail, thử lại sau ít giây.
+Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.
+B24-DNA
+Đã gửi lên
+Đã lấy về
+Bản đồ của bàn
+Mỗi tia là một việc hay một file thật
+Nhóm việc
+Nhật ký việc
+Chưa có file nào.
+Bản đồ không vẽ được:
+trình duyệt không hỗ trợ
 Điểm tốt phải giữ
 trước
 hội ý
