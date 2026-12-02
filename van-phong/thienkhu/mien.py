@@ -380,6 +380,122 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
     return W
 
 
+# ---------- Claude Code của từng bàn (khoá claude của may-nay.json; spec 025, contracts/may-nay-claude.md mục 1) ----------
+# Không có mã nào trong VAN_DE cho Claude: dòng Cần để ý về Claude suy từ khoá claude và dấu "đã cấp Claude" (can_de_y_claude).
+CLAUDE_BUOC = ('tim', 'kiem-may', 'tai', 'kiem-tep', 'cai', 'kiem-sau-cai', 'kiem-dang-nhap', 'dang-dang-nhap', 'san-sang', 'chua-dang-nhap',
+               'chua-kiem-duoc', 'tro-ly-nghi', 'loi-cai', 'khong-ho-tro')
+CLAUDE_DANG_CAI = ('kiem-may', 'tai', 'kiem-tep', 'cai', 'kiem-sau-cai')
+CLAUDE_LOI = ('mat-mang', 'bi-chan', 'mang-cham', 'sai-tep', 'o-day', 'cai-hong')
+CLAUDE_CACH = ('none', 'claude.ai', 'oauth_token', 'api_key', 'api_key_helper', 'third_party', 'khong-ro')
+CLAUDE_KHONG_TK = ('oauth_token', 'api_key', 'api_key_helper', 'third_party')     # Claude chạy bằng khoá hay dịch vụ khác, không phải tài khoản Claude
+_CLAUDE_EMAIL = re.compile(r'[!#-&(-;=?A-\[\]-~]{1,64}@[A-Za-z0-9.-]{1,100}')     # trước @: ASCII in được trừ khoảng trắng " ' < > \ @
+
+
+def loc_claude(j):
+    """Khoá claude của may-nay.json đã lọc theo luật trường (chỉ 8 trường đã biết, giá trị lạ thành rỗng); None khi không có hay co không phải bool."""
+    c = j.get('claude') if isinstance(j, dict) else None
+    if not isinstance(c, dict) or not isinstance(c.get('co'), bool):
+        return None
+
+    def chon(k, ds, lai=''):
+        v = c.get(k)
+        return v if isinstance(v, str) and v in ds else lai
+    ban, email = c.get('ban'), c.get('email')
+    ok_email = isinstance(email, str) and 3 <= len(email) <= 120 and _CLAUDE_EMAIL.fullmatch(email) and '.' in email.split('@')[1]
+    return {'co': c['co'], 'ban': ban if isinstance(ban, str) and re.fullmatch(r'[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}', ban) else '',
+            'dang_nhap': chon('dang_nhap', ('co', 'khong', 'khong-ro'), 'khong-ro'), 'cach': chon('cach', CLAUDE_CACH, 'khong-ro'),
+            'email': email if ok_email else '', 'xac_minh': chon('xac_minh', ('da', 'chua')), 'buoc': chon('buoc', CLAUDE_BUOC), 'loi': chon('loi', CLAUDE_LOI)}
+
+
+def tt_claude(loc, con_moi):
+    """Trạng thái Claude của bàn theo bảng ánh xạ (contracts/may-chu-claude.md, xét từ trên xuống)."""
+    if not loc or not con_moi:
+        return 'khong-ro'
+    if loc['buoc'] == 'khong-ho-tro':
+        return 'khong-ho-tro'
+    if loc['loi']:
+        return 'loi-cai'
+    if not loc['co']:
+        return 'dang-cai' if loc['buoc'] in CLAUDE_DANG_CAI else 'chua-cai'
+    if loc['buoc'] == 'tro-ly-nghi':
+        return 'tro-ly-nghi'
+    return {'khong': 'chua-dang-nhap', 'co': 'da-dang-nhap'}.get(loc['dang_nhap'], 'chua-kiem-duoc')
+
+
+def so_gmail_claude(email, gmail_chuan):
+    """'khop' | 'lech' | 'khong-so' (thiếu một bên). So như Gmail: không phân biệt hoa thường, bỏ dấu chấm trước @gmail.com."""
+    from thienkhu import drive_nhac
+    a, b = drive_nhac.gmail_rut_gon(email), drive_nhac.gmail_rut_gon(gmail_chuan)
+    return 'khong-so' if not a or not b else 'khop' if a == b else 'lech'
+
+
+def canh_bao_claude(loc, gmail_khop):
+    """Cảnh báo không chặn: lech-gmail; khong-phai-tai-khoan-claude khi Claude chạy bằng khoá hay dịch vụ khác."""
+    return (['lech-gmail'] if gmail_khop == 'lech' else []) + (['khong-phai-tai-khoan-claude'] if loc and loc['cach'] in CLAUDE_KHONG_TK else [])
+
+
+LOI_KE_TUOI = 1800   # lời kể của Bàn Việc (may-nay.json) còn mới khi mốc sửa cách bây giờ không quá 30 phút
+
+
+def loi_ke_con_moi(luc, now):
+    """Một luật tuổi cho cả may-nay.json (may_nay và khoá claude), đúng luật của main: mốc sửa không cũ quá 30 phút.
+    shortcut: mốc ở tương lai (đồng hồ máy lệch) vẫn tính là mới như main; siết phía tương lai phải làm cho cả tệp, ở đợt sau."""
+    return isinstance(luc, (int, float)) and not isinstance(luc, bool) and now - luc <= LOI_KE_TUOI
+
+
+TAI_KHOAN_CO_THE_DUNG = ('da-dang-nhap', 'chua-kiem-duoc', 'tro-ly-nghi')   # Claude Code đã cài và chưa chắc đã đăng xuất
+
+
+def claude_ban(loc, con_moi, gmail_chuan, da_cap):
+    """staff[i].claude của /api/state (data-model mục 8). Có email thì kèm email; /api/state bỏ email khi yêu cầu không có phiên người điều hành.
+    Thông tin tài khoản đang dùng (email, so Gmail, hai cảnh báo) chỉ suy khi Claude Code đã cài và lời kể không nói chắc đã đăng xuất:
+    lời kể tự mâu thuẫn (đã đăng xuất hay chưa cài mà còn email, cách đăng nhập của phiên cũ) không sinh cảnh báo tài khoản."""
+    tt = tt_claude(loc, con_moi)
+    if tt == 'khong-ro':
+        return {'tt': tt, 'da_cap': da_cap, 'co_email': False, 'gmail_khop': 'khong-so', 'canh_bao': []}
+    dung = tt in TAI_KHOAN_CO_THE_DUNG and loc['dang_nhap'] != 'khong'
+    email = loc['email'] if dung else ''
+    khop = so_gmail_claude(email, gmail_chuan)
+    c = {'tt': tt, 'da_cap': da_cap, 'ban': loc['ban'], 'xac_minh': loc['xac_minh'], 'loi': loc['loi'], 'cach': loc['cach'],
+         'co_email': bool(email), 'gmail_khop': khop, 'canh_bao': canh_bao_claude(loc, khop) if dung else []}
+    if email:
+        c['email'] = email
+    return c
+
+
+def can_de_y_claude(ten_ban, tt, da_cap, gmail_khop, canh_bao):
+    """Dòng Cần để ý về Claude của một bàn, mức thấp (không ra thông báo ngoài), chỉ nêu tên bàn, không email.
+    Chưa đăng nhập chỉ nêu ở bàn đã đánh dấu "đã cấp Claude": bàn chưa được cấp tài khoản thì chưa đăng nhập là thường."""
+    W = []
+
+    def them(ma, text, goi_y):
+        W.append({'muc': THAP, 'ma': ma + '-' + ten_ban, 'text': text, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ten_ban})
+    if tt == 'loi-cai':
+        them('claude-loi-cai', 'Máy ở bàn %s chưa cài được Claude Code.' % ten_ban,
+             'Bàn Việc sẽ tự thử lại. Vẫn chưa được thì xem lý do trên thẻ tài khoản bàn (mất mạng, ổ đĩa đầy...) rồi xử lý theo đó.')
+    elif tt == 'khong-ho-tro':
+        them('claude-khong-ho-tro', 'Máy ở bàn %s không chạy được Claude Code.' % ten_ban,
+             'Claude Code cần Windows 10 bản 1809 trở lên, loại 64 bit. Nhờ người lo máy tính kiểm tra hay nâng cấp máy.')
+    elif tt == 'chua-dang-nhap' and da_cap:
+        them('claude-chua-dang-nhap', 'Bàn %s đã được cấp tài khoản Claude nhưng Claude Code trên máy chưa đăng nhập.' % ten_ban,
+             'Nhắc người ở bàn đó mở Bàn Việc và bấm nút “Đăng nhập Claude”.')
+    elif tt == 'tro-ly-nghi' and da_cap:
+        them('claude-chua-dang-nhap', 'Bàn %s đã được cấp tài khoản Claude nhưng Claude Code trên máy bị lỗi khi chạy, trợ lý tạm nghỉ.' % ten_ban,
+             'Nhắc người ở bàn đó bấm nút “Đăng nhập Claude” trong Bàn Việc để đăng nhập lại; vẫn vậy thì xem máy đó.')
+    if gmail_khop == 'lech':
+        them('claude-lech-gmail', 'Claude ở bàn %s đang đăng nhập bằng email khác Gmail chuẩn của bàn.' % ten_ban,
+             'Đây chỉ là lưu ý, bàn vẫn dùng bình thường. Xem email đang đăng nhập trên thẻ tài khoản bàn.')
+    if 'khong-phai-tai-khoan-claude' in canh_bao:
+        them('claude-khong-phai-tk', 'Claude Code ở bàn %s đang chạy bằng mã khoá riêng hay dịch vụ khác, không dùng tài khoản Claude.' % ten_ban,
+             'Nhắc người ở bàn đó đăng nhập lại bằng tài khoản Claude công ty cấp.')
+    return W
+
+
+def cap_claude_hop_le(ban, ds_ban):
+    """Tên bàn của lệnh đánh dấu "đã cấp Claude" có trong danh sách bàn của kho."""
+    return isinstance(ban, str) and ban in ds_ban
+
+
 # ---------- tín hiệu sống của máy host (specs/002-tin-hieu-song/contracts/api-state.md) ----------
 TSH_LY_DO = {
     'linh-canh': 'lính canh không chạy',
