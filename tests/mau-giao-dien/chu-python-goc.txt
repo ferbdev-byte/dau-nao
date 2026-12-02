@@ -1,4 +1,4 @@
-# goc 583c09fb1be738b40d2430f4c951af0181620a36
+# goc 31176de045e3e5e6c11845da9d0b015b3d0b4246
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -239,6 +239,11 @@ tram/khoi_dong.py	May chu Bao Long Scrap
 tram/khoi_dong.py	Bàn Việc Bảo Long Scrap
 tram/khoi_dong.py	Đã gửi yêu cầu nối máy này tới máy chủ
 tram/khoi_dong.py	Segoe UI
+tram/khoi_dong.py	Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:
+tram/khoi_dong.py	Chưa gửi được Gmail, thử lại sau ít giây.
+tram/khoi_dong.py	Gmail chưa đúng dạng bls.tên@gmail.com.
+tram/khoi_dong.py	Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.
+tram/khoi_dong.py	Gửi Gmail
 tram/khoi_dong.py	Thôi, để sau
 tram/khoi_dong.py	Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ. Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.
 tram/khoi_dong.py	Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.
@@ -508,6 +513,8 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
+tram/tram.py	Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.
+tram/tram.py	Lần đầu vào bàn tự đăng ký: bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
 tram/tram.py	Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.
 tram/tram.py	Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
 tram/tram.py	Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.

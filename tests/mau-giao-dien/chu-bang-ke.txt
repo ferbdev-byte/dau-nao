@@ -1,4 +1,4 @@
-# goc 583c09fb1be738b40d2430f4c951af0181620a36
+# goc 31176de045e3e5e6c11845da9d0b015b3d0b4246
 Màn mới
 Kiểm
 Phủ B25
@@ -1639,16 +1639,6 @@ Gửi Gmail
 Gmail chưa đúng dạng bls.tên@gmail.com.
 Chưa gửi được Gmail, thử lại sau ít giây.
 Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.
-B24-DNA
-Đã gửi lên
-Đã lấy về
-Bản đồ của bàn
-Mỗi tia là một việc hay một file thật
-Nhóm việc
-Nhật ký việc
-Chưa có file nào.
-Bản đồ không vẽ được:
-trình duyệt không hỗ trợ
 Điểm tốt phải giữ
 trước
 hội ý
