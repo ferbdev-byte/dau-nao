@@ -4,6 +4,7 @@
 Hộp thư là không gian giao thức giữa trung tâm và Claude trên máy nhân viên, nên trung tâm được đọc nội dung
 ở đây (có giới hạn kích thước). Hồ sơ của nhân viên nằm ngoài thư mục này và không bao giờ được đọc.
 """
+import hashlib
 import json
 import os
 import re
@@ -119,13 +120,14 @@ def than_xong(kho, nguoi, ma):
 VAN_DE = mien.VAN_DE     # mã vấn đề Bàn Việc tự kể; lời và gợi ý nằm ở mien
 
 
-def _doc_may_nay(base, now):
+def _doc_may_nay(base, now, cho_cu=False):
     """(nội dung, lúc sửa) của may-nay.json, hay (None, 0) khi chưa có, đã cũ quá nửa giờ, quá 8000 byte hay hỏng (kể cả JSON lồng quá sâu).
-    Một lần mở: tuổi lấy từ chính tệp đã mở, đọc tối đa 8001 byte nên trần tính trên dữ liệu thực đọc, không trên cỡ của đường dẫn."""
+    Một lần mở: tuổi lấy từ chính tệp đã mở, đọc tối đa 8001 byte nên trần tính trên dữ liệu thực đọc, không trên cỡ của đường dẫn.
+    cho_cu: nhận cả tệp đã cũ (đường cơ sở của bàn thử, B26); mọi giới hạn khác giữ nguyên."""
     try:
         with open(os.path.join(base, 'may-nay.json'), 'rb') as f:
             mt = os.fstat(f.fileno()).st_mtime
-            b = f.read(8001) if mien.loi_ke_con_moi(mt, now) else b''
+            b = f.read(8001) if cho_cu or mien.loi_ke_con_moi(mt, now) else b''
         if not b or len(b) > 8000:
             return None, 0
         j = json.loads(b.decode('utf-8-sig'))
@@ -139,10 +141,11 @@ def may_nay_claude(base, now):
     return mien.loc_claude(_doc_may_nay(base, now)[0])
 
 
-def may_nay(base, now):
+def may_nay(base, now, cho_cu=False):
     """Lời Bàn Việc trên máy nhân viên tự kể (file may-nay.json trong hộp thư): máy tên gì, bản mấy, đã thấy thư mục Chung của công ty chưa.
-    Trả về {'may', 'ban', 'thay', 'luc'} hoặc None khi chưa có hay đã cũ quá nửa giờ. Đường dẫn trên máy nhân viên ở lại trong file, không lên trang."""
-    return _loc_may_nay(*_doc_may_nay(base, now))
+    Trả về {'may', 'ban', 'thay', 'luc'} hoặc None khi chưa có hay đã cũ quá nửa giờ (cho_cu: nhận cả tệp cũ). Đường dẫn trên máy nhân viên
+    ở lại trong file, không lên trang."""
+    return _loc_may_nay(*_doc_may_nay(base, now, cho_cu))
 
 
 def _loc_may_nay(j, mt):
@@ -202,6 +205,30 @@ def dat_ban_moi(kho, nguoi, thu_muc, phat_hanh):
     gat.ghi_json(phieu, {'sha256': phat_hanh['sha256'], 'size': phat_hanh['size'], 'luc': phat_hanh['luc'], 'phien_ban': phat_hanh['phien_ban'],
                          'thay_doi': phat_hanh.get('thay_doi') or {}}, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return True
+
+
+def phieu_cap_nhat(kho, nguoi):
+    """Bản đang nằm trong _hop-thu\\cap-nhat của một bàn: {'phien_ban', 'sha256'} theo phiếu (≤ 8000 byte), hay None."""
+    try:
+        with open(os.path.join(kho, 'Nhan-vien', nguoi, TEN, CAP_NHAT, 'phien-ban.json'), 'rb') as f:
+            b = f.read(8001)
+        j = json.loads(b.decode('utf-8-sig')) if len(b) <= 8000 else None
+        so, bam = j.get('phien_ban'), str(j.get('sha256', '')).lower()
+        return {'phien_ban': so, 'sha256': bam} if type(so) is int and so > 0 and len(bam) == 64 else None
+    except (OSError, ValueError, AttributeError, RecursionError):
+        return None
+
+
+def bam_cap_nhat(kho, nguoi):
+    """SHA-256 của Tram.exe vừa đặt trong _hop-thu\\cap-nhat của một bàn (B26: xác minh bản đặt cho bàn thử, CHK009), hay None."""
+    try:
+        h = hashlib.sha256()
+        with open(os.path.join(kho, 'Nhan-vien', nguoi, TEN, CAP_NHAT, 'Tram.exe'), 'rb') as f:
+            for k in iter(lambda: f.read(1 << 20), b''):
+                h.update(k)
+        return h.hexdigest()
+    except OSError:
+        return None
 
 
 def doc(kho, nguoi, now):
