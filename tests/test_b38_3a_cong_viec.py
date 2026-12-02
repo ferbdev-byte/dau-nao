@@ -179,6 +179,19 @@ class CongViecMa(unittest.TestCase):
         with open(os.path.join(HERE, 'src', 'host-moi', 'api.js'), encoding='utf-8') as f:
             self.assertIn("if(url!=='/api/ask'&&url!=='/api/tai-lieu')return{error:", f.read())
 
+    def test_du_lenh_bang_ke(self):
+        """Lệnh của nhóm A trong bảng kê B38-0 (tests/mau-host/bang-ke-host.tsv) đều có ở bốn màn mới."""
+        ma = ''
+        for ten in ('giao-viec.js', 'can-de-y.js', 'tai-lieu.js', 'ai-tai-lieu.js'):
+            with open(os.path.join(MAN, ten), encoding='utf-8') as f:
+                ma += f.read()
+        for x in ('assign', 'plan', 'task_lai', 'plan_ok', 'plan_drop', 'doc_tim', 'doc_mo', 'doc_sua'):
+            self.assertIn("do:'%s'" % x, ma)
+        for x in ('trang_thai', 'danh_muc', 'lich_su', 'lay_ban', 'doi_chieu', 'hoi', 'so_sanh', 'phan_tich'):
+            self.assertIn("viec:'%s'" % x, ma)
+        for x in ("'/api/ask'", "'/api/tai-lieu'", "target:'bao-cao'", "target:'khoi-phuc'"):
+            self.assertIn(x, ma)
+
     def test_trong_trang(self):
         with open(os.path.join(HERE, 'host-moi.html'), encoding='utf-8') as f:
             trang = f.read()
