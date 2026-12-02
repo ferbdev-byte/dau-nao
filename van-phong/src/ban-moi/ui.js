@@ -42,14 +42,16 @@ let hen = 0; function bao(s) { const b = $('#bao'); b.textContent = s; b.classLi
 async function gui(than) {
   let j; try { j = await (await fetch('/api/ho-so', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than) })).json(); }
   catch (e) { bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'); return null; }
-  if (j.loi) { bao(j.loi); if (j.khoa || j.cap_nhat) location.replace(j.cap_nhat ? '/cu' : '/'); return null; }
+  if (j.loi) { bao(j.loi); if (j.khoa || j.cap_nhat) tai(); return null; }      // B34: hết phiên hay có bản mới thì thẻ khoá / thẻ cập nhật ngay trên trang này
   await tai(); return j;
 }
 async function tai() {
   let s; try { s = await (await fetch('/api/state', { cache: 'no-store' })).json(); } catch (e) { $('#tt-mc').textContent = 'Bàn Việc trên máy này không trả lời'; $('#cham-mc').className = 'cham mat'; return; }
   const t = s.tram || {};
-  if ((t.khoa && t.khoa.can) || t.giao_dien !== 'moi') return location.replace('/');      // chưa đăng nhập hay chưa được bật: trang cũ lo
-  if (t.ban_moi) return location.replace('/cu');                                         // có bản mới: màn cập nhật nằm ở trang cũ
+  if (t.trang && t.trang !== 'moi') return location.replace('/');                        // B34: bàn kế toán: trang đầu là sổ sách ở trang cũ
+  if (t.khoa && t.khoa.can && daVao) return location.replace('/');                         // vừa hết phiên: tải lại cho sạch dữ liệu cũ trên màn hình
+  if (veCua(t)) { S = s; T = t; return; }
+  daVao = true;
   S = s; T = t; H = t.ho_so || H;
   const d = ld(), dt = d ? String(d.tt || '') : '';
   if (dt === 'san-sang' && ldTruoc && ldTruoc !== 'san-sang') ldGon = true; else if (dt !== 'san-sang') ldGon = false;
@@ -58,6 +60,68 @@ async function tai() {
   if (k === khoaVe) { if (MAN_DONG[man]) MAN_DONG[man](); return; } khoaVe = k;
   if (man === 'ho' && !hs(ho)) man = 'hs';
   ve();
+}
+/* B34: thẻ khoá (đăng nhập, đặt tên và mật khẩu mới, chưa có tài khoản, bị khoá) và thẻ cập nhật nằm ngay trên trang mới, cùng khung với Hôm nay:
+   không còn đường tự động nào về trang cũ. Lời như trang cũ (src/js/ban-viec.js khoaXem, cnXem). Trả về true khi thẻ đang che trang. */
+let daVao = false, cuaK = '', cuaDoi = false, cnDang = false;
+function veCua(t) {
+  const k = t.khoa || {}, can = !!k.can, cn = cnDang || (!can && !!t.ban_moi), c = $('#cua'), vua = !c.hidden;
+  document.body.classList.toggle('khoa', can || cn);
+  c.hidden = !(can || cn);
+  if (c.hidden) { if (vua) { cuaK = ''; khoaVe = ''; } return false; }
+  if (cnDang) return true;
+  const doi = can && !!k.doi, an = can && !doi && (!k.co_tk || !!k.bi_khoa), ds = cn ? (Array.isArray(t.ban_moi_gi) ? t.ban_moi_gi : []) : [];
+  const key = JSON.stringify([can, doi, an, k.ten, t.ten, t.may, ds]);
+  if (key === cuaK) return true; cuaK = key;
+  document.title = 'Bàn Việc';
+  $('#cua-ten').textContent = cn ? 'Có bản Bàn Việc mới' : doi ? 'Đặt tên và mật khẩu của bạn' : 'Bàn Việc' + (k.ten ? ' của ' + k.ten : '');
+  $('#cua-ban').textContent = 'Bàn ' + (t.ten || 'chưa rõ tên') + (t.may ? ', máy ' + t.may : '');
+  $('#cua-dan').textContent = cn ? 'Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.' + (ds.length ? ' Bản mới có:' : '')
+    : doi ? 'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
+    : !k.co_tk ? 'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.'
+    : k.bi_khoa ? 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
+    : k.ten ? 'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.';
+  const g = $('#cua-gi'); g.innerHTML = ds.map((x) => '<li>' + esc(x) + '</li>').join(''); g.hidden = !ds.length;
+  $('#cua-loi').hidden = true; $('#cua-cn').hidden = !cn; $('#cua-f').hidden = !can || an;
+  if (can && !an) {
+    cuaDoi = doi; $('#cua-l-ten').hidden = $('#cua-l-mk2').hidden = !doi;
+    $('#cua-mk-nhan').textContent = doi ? 'Mật khẩu mới, ít nhất 8 ký tự' : 'Mật khẩu';
+    $('#cua-mk').autocomplete = doi ? 'new-password' : 'current-password';
+    $('#cua-nut').textContent = doi ? 'Lưu và vào' : 'Đăng nhập';
+    (doi ? $('#cua-ten-o') : $('#cua-mk')).focus();
+  } else if (cn) $('#cua-cn').focus();
+  return true;
+}
+const cuaLoi = (c, o) => { const e = $('#cua-loi'); e.textContent = c; e.hidden = false; if (o) o.focus(); };
+async function cuaGui() {
+  const o = $('#cua-mk'), o2 = $('#cua-mk2'), ten = $('#cua-ten-o'), n = $('#cua-nut'); let j;
+  $('#cua-loi').hidden = true;
+  if (cuaDoi) {
+    if (ten.value.trim().length < 2) return cuaLoi('Viết tên của bạn.', ten);
+    if (o.value.length < 8) return cuaLoi('Mật khẩu mới cần ít nhất 8 ký tự.', o);
+    if (o.value !== o2.value) return cuaLoi('Hai lần gõ mật khẩu mới chưa giống nhau.', o2);
+    n.disabled = true; j = await post('/api/doi-mat-khau', { ten: ten.value, mat_khau: o.value });
+  } else {
+    if (!o.value) return o.focus();
+    n.disabled = true; j = await post('/api/dang-nhap', { mat_khau: o.value });
+  }
+  n.disabled = false; o.value = o2.value = '';
+  if (!j.ok) return cuaLoi(j.loi || 'Chưa vào được.', o);
+  cuaK = ''; khoaVe = ''; return tai();
+}
+async function cuaCapNhat() {      // một lần bấm: Bàn Việc tự thay bản mới rồi chạy lại; trang chờ bản mới trả lời rồi mở lại trang đầu
+  const n = $('#cua-cn'), cu = T.phien_ban; n.disabled = true; $('#cua-loi').hidden = true;
+  const j = await post('/api/cap-nhat', {}); n.disabled = false;
+  if (j.loi) return cuaLoi(j.loi);
+  cnDang = true; n.hidden = true; $('#cua-gi').hidden = true;
+  $('#cua-ten').textContent = 'Đang cập nhật Bàn Việc'; $('#cua-dan').textContent = 'Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
+  let tat = false; const t0 = Date.now();
+  const hoi = async () => { let p = null; try { p = await (await fetch('/api/ping', { cache: 'no-store' })).json(); } catch (e) { /* bản cũ đã thoát */ }
+    if (!p) tat = true;
+    if (p && (tat || p.phien_ban !== cu) && Date.now() - t0 > 3000) return location.replace('/');
+    if (Date.now() - t0 > 150000) { $('#cua-ten').textContent = 'Chưa thấy Bàn Việc chạy lại'; $('#cua-dan').textContent = 'Bấm đúp biểu tượng Bàn Việc để mở lại. Bản mới đã được thay xong.'; return; }
+    setTimeout(hoi, 1500); };
+  setTimeout(hoi, 2000);
 }
 /* Bàn Việc vừa lên bản: các dòng THAY_DOI của mọi bản người dùng chưa được báo, như trang cũ (src/js/ban-viec.js cnXem). Hộp nằm trong thanh trái,
    không phủ trang, không lấy tiêu điểm; Đã hiểu báo Bàn Việc nhớ (/api/da-hieu). Bàn Việc gửi cả bản lớn hơn bản đang chạy: không bày. */
@@ -244,7 +308,9 @@ function veDau() {
 /* ---------- tìm trong kho công ty: cùng đường xin tài liệu của giao diện cũ (/api/xin, /api/tra, /api/mo) ----------
    Máy chủ tìm theo quyền của bàn, trả về một file, một danh sách để chọn, hay lời từ chối. File lấy về nằm trong thư mục Tài liệu nhận. */
 let kho = { q: '', ma: '', het: 0, lop: '', loi: '', ds: [] }, henKho = 0;
-const post = async (u, b) => { try { return await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(b) })).json(); } catch (e) { return { loi: 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.' }; } };
+const post = async (u, b) => { let j; try { j = await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(b) })).json(); } catch (e) { return { loi: 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.' }; }
+  if (j && (j.khoa || j.cap_nhat)) tai();       // B34: hết phiên hay có bản mới: thẻ khoá / thẻ cập nhật ngay trên trang này
+  return j || {}; };
 async function khoGui(b) {
   kho.ds = []; kho.lop = ''; kho.loi = 'Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây; gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút.'; kho.ma = 'dang'; veKho();
   const j = await post('/api/xin', b); if (j.loi || !j.ma) { kho.ma = ''; kho.lop = 'xau'; kho.loi = j.loi || 'Không gửi được phiếu xin.'; return veKho(); }
@@ -342,6 +408,7 @@ function veXoa() {
 }
 function mayChuTt() {                                           // như giao diện cũ: hỏi Syncthing trên máy này trước, không đoán theo tuổi bản trạng thái
   const n = T.noi || {}, tu = T.tuoi, cn = tu == null ? '' : 'cập nhật lúc ' + gioPhut(gio() - tu), chung = 'Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing, hay tự chỉ chỗ ở cuối trang này.';
+  if ((T.vang || {}).tt === 'tam') return { st: 'vua', gia: 'Đang nối lại', phu: cn, viec: ['Máy chủ đang khởi động lại.', 'Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.'] };   // Bàn Việc bản 68: máy chủ tạm vắng
   if (n.tt === 'mat') return { st: 'xau', gia: 'Mất kết nối', phu: n.lien_lac ? 'liên lạc lần cuối ' + truoc(n.lien_lac) : '', viec: ['Mất kết nối với máy chủ.', 'Syncthing trên máy này không nối được máy chủ. Kiểm tra mạng và Syncthing. File vẫn nằm trên máy này, không mất.'] };
   if (n.tt === 'noi') return tu == null ? { st: 'xau', gia: 'Đã kết nối', phu: 'chưa có thư mục Chung', viec: ['Chưa thấy thư mục Chung của công ty.', chung] }
     : tu > 600 ? { st: 'vua', gia: 'Đã kết nối', phu: cn, viec: ['Máy chủ im lặng ' + Math.round(tu / 60) + ' phút.', 'Máy này vẫn nối được máy chủ nhưng máy chủ chưa ghi trạng thái mới. Báo người điều hành xem máy chủ.'] } : { st: 'ok', gia: 'Đã kết nối', phu: cn };
@@ -531,6 +598,7 @@ async function lenh(b) {
 }
 document.addEventListener('click', (e) => {
   const q = (s) => e.target.closest(s); let b;
+  if (q('#cua-cn')) return cuaCapNhat();
   if (!q('#them') && !q('#nut-them')) $('#them').classList.remove('mo');
   if (!q('#thanh')) $('#kq').classList.remove('mo');
   if (q('[data-hg],[data-hg-rut],[data-ll],[data-ll-ban],[data-ll-loat],[data-ll-tat],[data-dr],[data-dr-chu],[data-dr-link],[data-may]')) return bamThem(q);
@@ -554,8 +622,9 @@ document.addEventListener('click', (e) => {
   if (q('#nut-them')) { const m = $('#them').classList.toggle('mo'); return $('#nut-them').setAttribute('aria-expanded', m); }
   if (q('#chep')) { const s = $('#tin-nhac').textContent; (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => bao('Đã chép tin nhắn.'), () => bao('Không chép được. Bôi đen tin nhắn rồi chép tay.')); }
 });
-document.addEventListener('input', (e) => { if (e.target.id === 'kho-o') kho.q = e.target.value; if (e.target.id === 'hs-ten') nhap.ten = e.target.value; if (e.target.name === 'kieu') nhap.kieu = e.target.value; });
+document.addEventListener('input', (e) => { if (/^cua-/.test(e.target.id || '')) $('#cua-loi').hidden = true; if (e.target.id === 'kho-o') kho.q = e.target.value; if (e.target.id === 'hs-ten') nhap.ten = e.target.value; if (e.target.name === 'kieu') nhap.kieu = e.target.value; });
 document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'cua-f') { e.preventDefault(); return cuaGui(); }
   if (e.target.id === 'gy-f') { e.preventDefault(); const o = $('#gy-nd'), j = await post('/api/gop-y', { loai: $('#gy-loai').value, noi_dung: o.value }); if (j.loi) return bao(j.loi); o.value = ''; bao('Đã gửi. Người điều hành sẽ thấy trên trang điều hành sau vài chục giây.'); khoaVe = ''; return tai(); }
   if (e.target.id === 'dr-lk-f') { e.preventDefault(); const j = await post('/api/drive', { lam: 'link', url: $('#dr-lk-o').value.trim(), lay: true }); if (j.loi) return bao(j.loi); khoaVe = ''; return tai(); }
   if (e.target.id === 'chung-f') { e.preventDefault(); const j = await post('/api/chon-chung', { duong: $('#chung-o').value }); if (j.loi) return bao(j.loi); bao('Đã ghi chỗ thư mục Chung.'); khoaVe = ''; return tai(); }

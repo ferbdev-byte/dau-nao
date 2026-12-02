@@ -53,6 +53,8 @@ function veBanSo(){const t=LIVE.tram||{},el=$('ban-so');if(!el)return;const v=t.
    là Không rõ, không phải Mất kết nối. Mất kết nối chỉ khi Syncthing trên máy này nói không nối được máy chủ */
 function mayChuTt(t){const n=t.noi||{},tu=t.tuoi,cn=tu==null?'':'cập nhật lúc '+tstr(Date.now()/1000-tu),
     chung=['xau','Chưa thấy thư mục Chung của công ty.','Nhờ người điều hành chia sẻ thư mục Chung cho máy này trong Syncthing, hay tự chỉ chỗ ở dòng cuối khung này.'];
+  if((t.vang||{}).tt==='tam')return{st:'vua',chu:'Máy chủ đang khởi động lại',gia:'Đang nối lại',phu:cn,     // Bàn Việc bản 68: máy chủ tạm vắng, tự nối lại
+    viec:['vua','Máy chủ đang khởi động lại.','Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.']};
   if(n.tt==='mat')return{st:'xau',chu:'Mất kết nối máy chủ',gia:'Mất kết nối',phu:n.lien_lac?'liên lạc lần cuối '+tramAgo(n.lien_lac):'',
     viec:['xau','Mất kết nối với máy chủ.','Syncthing trên máy này không nối được máy chủ'+(n.lien_lac?' từ '+tstr(n.lien_lac):'')+'. Kiểm tra mạng và Syncthing. File vẫn nằm trên máy này, không mất.']};
   if(n.tt==='noi')return tu==null?{st:'xau',chu:'Đã nối máy chủ, chưa có thư mục Chung',gia:'Đã kết nối',phu:'chưa có thư mục Chung',viec:chung}
@@ -228,7 +230,8 @@ function ktDat(co){document.documentElement.toggleAttribute('data-kt',co);$('tv'
 /* khoá của Bàn Việc: chưa đăng nhập thì máy chủ giao diện chỉ đưa một văn phòng trống, trang chỉ bày ô mật khẩu. Đổi trạng thái khoá thì tải lại trang để không sót dữ liệu cũ trên màn hình */
 var khoaDang=null,khoaDoi=false;
 function khoaXem(){
-  const t=LIVE.tram||{},k=t.khoa||{},can=!!k.can,m=$('khoa-man');if(khoaDang!==null&&khoaDang!==can){location.reload();return}
+  const t=LIVE.tram||{},k=t.khoa||{},can=!!k.can,m=$('khoa-man');if(can&&t.trang==='moi'){location.replace('/');return}   /* B34: màn đăng nhập nằm ở trang mới; trang cũ chỉ còn cho bàn kế toán và nút tự bấm */
+  if(khoaDang!==null&&khoaDang!==can){location.reload();return}
   khoaDang=can;if(m.hidden===can)m.hidden=!can;if(!can)return;
   const doi=!!k.doi,an=!doi&&(!k.co_tk||!!k.bi_khoa),nut=$('khoa-nut'),mk=$('khoa-mk');
   const dan=doi?'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
@@ -256,7 +259,7 @@ async function cnBam(ev){if(cnDang)return;if(cnVua&&!(LIVE.tram||{}).ban_moi){if
   cnDang=true;n.hidden=true;$('cn-ten').textContent='Đang cập nhật Bàn Việc';d.textContent='Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';
   let tat=false;const t0=Date.now(),hoi=async()=>{let p=null;try{p=await (await fetch('/api/ping',{cache:'no-store'})).json()}catch(x){}
     if(!p)tat=true;   /* bản cũ đã thoát */
-    if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.reload();return}
+    if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.replace('/');return}   /* B34: cập nhật xong về trang đầu (trang mới, trừ bàn kế toán) */
     if(Date.now()-t0>150000){$('cn-ten').textContent='Chưa thấy Bàn Việc chạy lại';d.textContent='Bấm đúp BanViec.exe để mở lại. Bản mới đã được thay xong.';return}
     setTimeout(hoi,1500)};setTimeout(hoi,2000)}
 const xoaMo=new Set();let xoaVua=[];
@@ -363,9 +366,9 @@ function veXoa(t){   /* file đã xoá mà máy chủ còn giữ bản cũ: lấ
   $('xoa-nhac').dataset.vua='';
   const hien=toi&&x.hom_nay>an;$('xoa-nhac').hidden=!hien;
   if(hien)$('xoa-nhac-chu').textContent='Hôm nay bạn đã xoá '+x.hom_nay+' file. Xoá nhầm file nào thì lấy lại trước khi nghỉ.'}
-function gdMoi(t){   /* bản 60: bàn được máy chủ bật giao diện mới. Vừa đăng nhập xong ở địa chỉ gốc thì tải lại một lần để vào trang mới; ở /cu thì bày đường về */
-  if(t.giao_dien!=='moi'||!t.khoa||t.khoa.can||t.ban_moi)return;
-  if(location.pathname!=='/cu'){try{if(sessionStorage.getItem('gd-moi'))return;sessionStorage.setItem('gd-moi','1')}catch(e){return}location.reload();return}
+function gdMoi(t){   /* B34: trang đầu của bàn này là trang mới (t.trang, mọi bàn trừ kế toán): ở địa chỉ gốc thì sang trang mới; ở /cu (người dùng tự bấm) thì bày đường về */
+  if(t.trang!=='moi'||!t.khoa||t.khoa.can||t.ban_moi)return;
+  if(location.pathname!=='/cu'){location.replace('/');return}
   if(!$('ve-moi')){const a=document.createElement('a');a.id='ve-moi';a.href='/';a.textContent='Về giao diện mới';a.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;padding:10px 18px;border-radius:99px;background:#1f6feb;color:#fff;font-weight:600;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(a)}}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
@@ -463,7 +466,7 @@ if(tramOn){
     else if(b.id==='ban-san-mo'){moBan('sodo')}
     else if(b.id==='ban-tl'){moBan(ktBan?'kq':'tv')}
     else if(b.id==='tram-hd'){if(ktBan)moBan('kq');else{moBan('giay');$('chi-dan').hidden=false;$('chi-dan').scrollIntoView({behavior:'smooth',block:'nearest'})}}
-    else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.reload()}
+    else if(b.id==='tram-thoat'){await tramPost('/api/dang-xuat');location.replace('/')}
     else if(b.id==='tram-mo'){const j=await tramPost('/api/mo',{noi:'lam'});if(j.loi)toast(j.loi,true)}
     else if(b.id==='tram-dung'&&confirm('Thoát Bàn Việc? Máy này sẽ thôi chạy nền: thôi giữ tạm file, thôi lấy Google Drive, trợ lý thôi nhận việc, cho tới khi mở lại BanViec.exe. File đã lưu vẫn đồng bộ về máy chủ như thường.')){await tramPost('/api/dung');document.body.innerHTML='<p style="padding:48px;font-size:18px">Đã thoát Bàn Việc. Đóng cửa sổ này; bấm đúp BanViec.exe để chạy lại.</p>'}});
   {

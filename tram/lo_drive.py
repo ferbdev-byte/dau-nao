@@ -13,7 +13,6 @@ import hashlib
 import json
 import os
 import re
-import secrets
 import ssl
 import stat
 import subprocess
@@ -24,6 +23,7 @@ import unicodedata
 import urllib.request
 import webbrowser
 
+import ghi_an_toan as gat
 import suc_khoe
 
 URL_CAI = 'https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe'   # viết cứng: không nhận địa chỉ từ trang hay hộp thư
@@ -733,8 +733,7 @@ class LoDrive:
     def _doc(self):
         tt = _trong()
         try:
-            with open(self.tep, encoding='utf-8') as f:
-                j = json.load(f)
+            j = gat.doc_json(self.tep)[0]
             if isinstance(j, dict):
                 for k in TRUONG[1:]:
                     if isinstance(j.get(k), type(tt[k])) and not isinstance(j.get(k), bool):
@@ -747,9 +746,7 @@ class LoDrive:
         self.tt['luc'] = int(self.gio())
         try:
             os.makedirs(self.goc, exist_ok=True)
-            with open(self.tep + '.tam', 'w', encoding='utf-8') as f:
-                json.dump({k: self.tt[k] for k in TRUONG}, f, ensure_ascii=False)
-            os.replace(self.tep + '.tam', self.tep)
+            gat.ghi_json(self.tep, {k: self.tt[k] for k in TRUONG}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             pass
 
@@ -1035,10 +1032,10 @@ class LoDrive:
             return self._loi('bo-cai-hong')
         self._dat('dang-tai')
         p = os.path.join(tam, BO_CAI)                 # đúng tên tasklist hỏi: lần sau thấy bộ cài này còn chạy thì không chạy lần hai (NS2)
-        tai = os.path.join(tam, secrets.token_hex(8) + '.tai')
+        tai = gat.ten_tam(p)
         try:
             m.tai(URL_CAI, tai, TAI_HAN, TAI_TOI_DA)
-            os.replace(tai, p)
+            gat.thay_tam(tai, p)
         except (LoiTai, OSError):
             self._don(tam)
             return self._loi('tai-hong')

@@ -267,7 +267,7 @@ class Tram(unittest.TestCase):
         self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
         with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'rb') as f:
             self.assertEqual(f.read(), b'nguoi dung da sua tay')   # bản người dùng đã sửa không bao giờ bị ghi đè
-        self.assertEqual([f for f in os.listdir(nha) if f.endswith('.tmp')], [])
+        self.assertEqual([f for f in os.listdir(nha) if f.endswith(('.tmp', '.tram'))], [])     # tên tạm cũ và tên của ghi_an_toan
 
     def test_word_dung_tu_markdown_la_xml_hop_le(self):
         import xml.dom.minidom, zipfile, io
@@ -1271,13 +1271,13 @@ class HoSoBanSauMuoi(unittest.TestCase):
 
         moi, cu_trang = 'id="m-ho"', 'id="xin-kq"'
         ban_nay()
-        self.assertTrue(cu_trang in lay('/') and moi not in lay('/'))                                                    # chưa được bật: trang cũ
+        self.assertTrue(moi in lay('/') and cu_trang not in lay('/'))                                                    # B34: không có cờ của máy chủ vẫn trang mới
         ban_nay(giao_dien='moi')
-        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # được bật: trang mới, trang cũ ở /cu
+        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # trang cũ chỉ ở /cu (người dùng tự bấm)
         giao_dien.H._tk = lambda self: {'quyen': ['ke-toan']}
         self.assertNotIn(moi, lay('/'))                                                                                  # bàn kế toán giữ màn hình sổ sách
         giao_dien.H._tk = lambda self: None
-        self.assertNotIn(moi, lay('/'))                                                                                  # chưa đăng nhập: trang cũ lo màn hình khoá
+        self.assertIn(moi, lay('/'))                                                                                     # B34: chưa đăng nhập: thẻ khoá của trang mới
         giao_dien.H._tk = lambda self: {'quyen': []}
         t = json.loads(lay('/api/state'))['tram']
         self.assertEqual((t['giao_dien'], t['may_chu_luc'], t['ho_so']['ho'], len(t['ho_so']['le'])), ('moi', T0, [], 3))

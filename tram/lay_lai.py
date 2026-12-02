@@ -15,6 +15,8 @@ import re
 import secrets
 import time
 
+import ghi_an_toan as gat
+
 HOP_THU, DA_XOA, XIN, TRA = '_hop-thu', 'da-xoa', 'lay-lai', 'lay-lai-tra'
 GIU_BAO, GIU_PHIEU = 30 * 86400, 2 * 86400
 NHIEU, CUA_SO = 20, 600      # từ chừng này file mất trong mười phút là một loạt: bày nút Lấy lại cả loạt
@@ -217,9 +219,7 @@ def xin(thu_muc, bao=None, duong=None, nguon='chu', ban=None, loat=None, tat_ca=
         d = os.path.join(thu_muc, HOP_THU, XIN)
         os.makedirs(d, exist_ok=True)
         p = os.path.join(d, ma + '.json')
-        with open(p + '.tam', 'w', encoding='utf-8', newline='\n') as f:
-            json.dump({'v': 1, 'ma': ma, 'ds': dong, 'luc': int(now)}, f, ensure_ascii=False)
-        os.replace(p + '.tam', p)
+        gat.ghi_json(p, {'v': 1, 'ma': ma, 'ds': dong, 'luc': int(now)}, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return ma, len(chu), tai_may
 
 

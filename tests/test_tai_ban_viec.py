@@ -32,7 +32,7 @@ class LinkTai(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix='tbv-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.cua = drive_gia.DriveGhiGia(os.path.join(self.tmp, 'drive'))
+        self.cua = drive_gia.DriveGhiGia(os.path.join(self.tmp, 'drive'), remote=tbv.REMOTE_TBV)
         app, self.ph_dir = os.path.join(self.tmp, 'app'), os.path.join(self.tmp, 'tram')
         os.makedirs(self.ph_dir)
         self.bao, self.nhan, self.lenh = [], [], []
@@ -42,7 +42,7 @@ class LinkTai(unittest.TestCase):
         self.addCleanup(tbv.TBV.update, dict(tbv.TBV))
         ph.TEP_CAI, ph.SO_TEP_CAI, ph.PH_DIR = os.path.join(app, 'Cai-Ban-Viec.exe'), os.path.join(app, 'Cai-Ban-Viec.json'), self.ph_dir
         mc.sao_luu.find_rclone = lambda: 'rclone'
-        self.remote = {'saoluu': 'drive', 'saoluu-ma': 'crypt'}
+        self.remote = {'tai-ban-viec': 'drive', 'saoluu': 'drive', 'saoluu-ma': 'crypt'}
         mc.sao_luu.ds_remote = lambda rc=None: dict(self.remote)
         tbv._chay = lambda l, h: (self.lenh.append(l), self.cua.chay(l, h))[1]
         tbv._chay_ra = lambda l, h: (self.lenh.append(l), self.cua.chay_ra(l, h))[1]
@@ -76,7 +76,7 @@ class LinkTai(unittest.TestCase):
         self.assertEqual(self.tren_drive(), self.bam(ph.TEP_CAI))
         self.assertEqual(self.cua.chia_se, {ma})                                   # ai có link đều tải
         self.assertEqual([l[1] for l in self.lenh], ['copyto', 'lsjson', 'link'])
-        self.assertEqual(self.lenh[0][2:], [ph.TEP_CAI, 'saoluu:' + DICH])          # đúng một tệp, đúng chỗ cố định
+        self.assertEqual(self.lenh[0][2:], [ph.TEP_CAI, 'tai-ban-viec:' + DICH])          # đúng một tệp, đúng chỗ cố định
         self.assertEqual(self.cua.la, [])
         st = srv.snap['tai_ban_viec']
         self.assertEqual((st['link'], st['ngan'], st['phien_ban'], st['loi']), (mien.link_tai_drive(ma), '/tai-ban-viec', 68, ''))
@@ -137,7 +137,7 @@ class LinkTai(unittest.TestCase):
         self.assertEqual(self.lenh, [])
 
     def test_chua_noi_drive(self):
-        self.remote = {'saoluu-ma': 'crypt'}
+        self.remote = {'saoluu': 'drive', 'saoluu-ma': 'crypt'}   # chỉ có remote sao lưu, chưa có remote riêng
         self.assertIs(tbv.tbv_tick(), False)
         self.assertIn('chưa nối Google Drive', tbv.TBV['loi'])
         self.assertEqual(self.lenh, [])
