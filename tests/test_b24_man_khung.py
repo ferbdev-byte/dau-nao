@@ -1,0 +1,458 @@
+# -*- coding: utf-8 -*-
+"""B24 (T016): khung trang mới của Bàn Việc (M01), dòng báo (M23), hộp hỏi (M22), cảnh tủ ba ngăn (M26). Bài CI trình duyệt.
+
+Ca theo dòng bảng kê đăng ký vào sổ khung.CA; khung "không roll back" (test_b24_khong_lui.py) chạy chúng trong sáu lần mở trình duyệt của nó,
+ở trang thử có móc window.__bvThu. Không đăng ký chín dòng bảng tên người dùng (W-024, W-029 đến W-035, W-192: chủ là T050; analyze-2 A2).
+Chế độ của ca (analyze-4 C15): ca lớp 3D khai 'thuong', 'giam'; ca hình tĩnh SVG khai 'khong-webgl' và khẳng định không có canvas.
+
+Lớp B24ManKhung mở thêm MỘT trình duyệt trên trang thật, KHÔNG móc thử: bộ vẽ phần mềm thì không dựng 3D (FR-013 CHK015); tên công ty theo
+org của bản chung (cong_khai), văn phòng trống thì không tên nào (FR-035; R-02; analyze-3 E32); trang không chờ 3D (FR-012); tiêu đề (FR-036).
+
+Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): window.BV với ui.tai() (hỏi /api/state một lần), ui.ve(s) (vẽ một trạng thái), ui.lanVe,
+ui.chuKy, bao(chu, loi), hop({tieu, loi}) → Promise đúng/sai, post(đường, thân), canh.p8(dãy, hz), canh.p8Moi(hz), canh.phanMem(tên),
+canh.tt(); các chỗ [data-o="…"] của khung; [data-o3d="tu"] là ô cảnh tủ, svg.du-phong là hình tĩnh.
+"""
+import re
+
+from khung import *  # noqa: F401,F403
+import khung as K
+from test_b24_tuong_phan import ten_cong_ty_viet_san
+
+CHO = ("new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(r,%d)})})})")
+HONG_FETCH = "window.__fg=window.__fg||window.fetch;window.fetch=function(){return Promise.reject(new TypeError('thử mất kết nối'))};"
+LAI_FETCH = "if(window.__fg){window.fetch=window.__fg;delete window.__fg};"
+
+
+def setUpModule():
+    getattr(K, 'bat_dau_b24', lambda: None)()
+
+
+def kiem(dk, loi):
+    if not dk:
+        raise AssertionError(loi)
+
+
+def chu(t, o):
+    return t.tinh("(function(e){return e?e.textContent.replace(/\\s+/g,' ').trim():null})(document.querySelector('[data-o=\"%s\"]'))" % o)
+
+
+def hien(t, chon):
+    return t.tinh("(function(e){if(!e||e.closest('[hidden]'))return false;var s=getComputedStyle(e);return e.getClientRects().length>0&&s.visibility!=='hidden'"
+                  "&&s.display!=='none'})(document.querySelector(%s))" % json.dumps(chon))
+
+
+def cho(t, ms=60):
+    t.tinh(CHO % ms)
+
+
+def tai(t):
+    t.tinh("BV.ui.tai()")
+    cho(t)
+
+
+def noi_may_chu(gia_tri):
+    """Đặt trạng thái nối máy chủ mà Bàn Việc thử báo trong /api/state (khoá tram.noi); trả hàm đặt lại."""
+    cu = giao_dien.S.get('noi')
+    giao_dien.S['noi'] = gia_tri
+
+    def lai():
+        if cu is None:
+            giao_dien.S.pop('noi', None)
+        else:
+            giao_dien.S['noi'] = cu
+    return lai
+
+
+def bao_sau(t, js):
+    """Chạy js (một Promise), đợi, trả chữ dòng báo M23."""
+    t.tinh("BV.bao('');(%s).catch(function(){})" % js)
+    cho(t, 120)
+    return chu(t, 'bao') or ''
+
+
+def khi_mat_ket_noi(t, lam):
+    """Trang không gọi được Bàn Việc trên máy này (fetch hỏng) trong lúc lam(); luôn trả fetch thật, kể cả khi lam() hỏng."""
+    t.tinh(HONG_FETCH)
+    try:
+        return lam()
+    finally:
+        t.tinh(LAI_FETCH)
+
+
+# ---------------- ca theo dòng bảng kê (khung.CA) ----------------
+def test_W_019_W_023_khung_va_tieu_de(t):
+    """W-019, W-020, W-022, W-023: khung đủ phần, tiêu đề "Bàn Việc", trang ở 127.0.0.1, không số cổng; dòng "Bàn <tên> · bản <N>";
+    văn phòng trống (bản chung không cong_khai, khung mặc định) thì không tên công ty nào, kể cả tên viết sẵn ở van_phong_trong()."""
+    for chon, ten in (('aside.ben', 'thanh bên'), ('header.dau', 'đầu trang'), ('.ben-chan', 'chân thanh bên'), ('[data-o="may-chu"]', 'trạng thái máy chủ'),
+                      ('[data-o="drive"]', 'trạng thái Drive'), ('[data-o="ban"]', 'dòng bàn và bản')):
+        kiem(hien(t, chon), 'khung thiếu %s (%s)' % (ten, chon))
+    kiem(t.tinh("document.title") == 'Bàn Việc', 'văn phòng trống: tiêu đề chỉ là "Bàn Việc", có %r' % t.tinh("document.title"))
+    kiem(t.tinh("location.hostname") == '127.0.0.1', 'trang không ở 127.0.0.1')
+    kiem(re.match(r'^Bàn \S.* · bản \d+$', chu(t, 'ban') or ''), 'dòng bàn sai dạng: %r' % chu(t, 'ban'))
+    noi = t.tinh("document.body.innerText")
+    kiem(not re.search(r'\b876[678]\b', noi), 'trang hiện số cổng')
+    lo = [x for x in ten_cong_ty_viet_san() if x in noi or x in t.tinh("document.title")]
+    kiem(not lo and not chu(t, 'cong-ty'), 'văn phòng trống mà khung hiện tên công ty %r' % (lo or chu(t, 'cong-ty')))
+
+
+def test_W_026_W_027_thanh_ben_hom_nay_ho_so(t):
+    for den, nhan in (('hom-nay', 'Hôm nay'), ('ho-so', 'Hồ sơ')):
+        a = t.tinh("(function(a){return a?[a.getAttribute('href'),a.textContent.trim()]:null})(document.querySelector('aside.ben nav a[data-den=\"%s\"]'))" % den)
+        kiem(a and a[0] == '#man=' + den and nhan in a[1], 'thanh bên thiếu mục %s: %r' % (nhan, a))
+    t.tinh("document.querySelector('aside.ben nav a[data-den=\"hom-nay\"]').click()")
+    cho(t)
+    kiem(t.tinh("location.hash") == '#man=hom-nay', 'bấm Hôm nay không mở #man=hom-nay')
+    kiem(t.tinh("document.querySelector('aside.ben nav a[data-den=\"hom-nay\"]').getAttribute('aria-current')") == 'page', 'mục đang mở thiếu aria-current')
+    kiem(t.tinh("document.activeElement&&document.activeElement.tagName") == 'H1', 'mở màn thì tiêu điểm về tiêu đề màn')
+
+
+def test_W_036_W_040_chan_thanh_ben(t):
+    """W-036 đến W-040, bộ đủ màn (chưa lên Drive): chấm và chữ máy chủ, chữ Drive, không nút Mở thư mục, giờ máy chủ ghi khi có."""
+    kiem((chu(t, 'may-chu') or '').startswith('Máy chủ: '), 'chữ máy chủ sai: %r' % chu(t, 'may-chu'))
+    kiem(chu(t, 'drive') in ('Drive: máy chủ đã gửi', 'Drive: chưa có dữ liệu'), 'chữ Drive khi chưa lên Drive: %r' % chu(t, 'drive'))
+    kiem(not hien(t, '[data-o="mo-thu-muc"]'), 'chưa sẵn sàng Drive mà có nút Mở thư mục của tôi')
+    s = t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.may_chu_luc=Date.now()/1000-120;BV.ui.ve(s);"
+               "return document.querySelector('[data-o=\"may-chu-luc\"]').textContent})()")
+    kiem(re.match(r'^Máy chủ ghi lúc \d\d:\d\d \S', s or ''), 'W-040: %r' % s)
+    x = khi_mat_ket_noi(t, lambda: (t.tinh("BV.ui.tai()"), cho(t), chu(t, 'may-chu'))[2])
+    tai(t)
+    kiem(x == 'Bàn Việc trên máy này không trả lời', 'W-037: /api/state không gọi được mà chân trái báo %r' % x)
+
+
+def test_W_039_mo_thu_muc_cua_toi(t):
+    """Bộ đã lên Drive: Drive sẵn sàng, nút "Mở thư mục của tôi" ở chân thanh bên."""
+    kiem(chu(t, 'drive') == 'Drive: sẵn sàng', 'chữ Drive: %r' % chu(t, 'drive'))
+    kiem(hien(t, '[data-o="mo-thu-muc"]') and chu(t, 'mo-thu-muc') == 'Mở thư mục của tôi', 'thiếu nút Mở thư mục của tôi')
+
+
+def test_W_017_W_018_loi_may_chu_len_dong_bao(t):
+    x = bao_sau(t, "BV.post('/api/khong-co-lenh-nay',{})")
+    kiem(x == 'Không có lệnh này.', 'W-018: %r' % x)
+    x = bao_sau(t, "BV.post('/api/mo',[])")
+    kiem(x == 'Yêu cầu không đọc được.', 'W-017: %r' % x)
+
+
+def test_W_042_W_043_dong_bao(t):
+    kiem(t.tinh("document.querySelector('[data-o=\"bao\"]').getAttribute('role')") == 'status', 'dòng báo thiếu role=status')
+    t.tinh("BV.bao('Đã gửi')")
+    cho(t)
+    kiem(hien(t, '[data-o="bao"]') and chu(t, 'bao') == 'Đã gửi', 'dòng báo không hiện')
+    if t.che_do == 'thuong':           # đợi một lần là đủ: tự tắt sau 4,2 giây
+        time.sleep(4.5)
+        kiem(not hien(t, '[data-o="bao"]'), 'dòng báo không tự tắt sau 4,2 giây')
+    x = khi_mat_ket_noi(t, lambda: bao_sau(t, "BV.post('/api/mo',{})"))
+    kiem(x == 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.', 'W-043: %r' % x)
+
+
+def test_W_201_W_202_bao_loi_khong_chu_ky_thuat(t):
+    khi_mat_ket_noi(t, lambda: bao_sau(t, "BV.post('/api/mo',{})"))
+    kiem(t.tinh("document.querySelector('[data-o=\"bao\"]').dataset.loai") == 'loi', 'dòng báo lỗi không đổi kiểu (W-201)')
+    kiem('BanViec.exe' not in t.tinh("document.body.innerText"), 'W-202: chữ kỹ thuật BanViec.exe')
+    t.tinh("BV.bao('Đã gửi')")
+    kiem(t.tinh("document.querySelector('[data-o=\"bao\"]').dataset.loai") != 'loi', 'dòng báo thường vẫn mang kiểu lỗi')
+
+
+def test_H_074_H_078_mo_file_bao_loi(t):
+    x = bao_sau(t, "BV.post('/api/mo',{ten:'chay-thu.exe'})")
+    kiem('là chương trình hay kịch bản chạy được' in x, 'H-074: %r' % x)
+    x = bao_sau(t, "BV.post('/api/mo',{ten:'khong-co-file-nay.pdf'})")
+    kiem(x.startswith('Không mở được.'), 'H-078: %r' % x)
+    kiem(not re.search(r'[A-Za-z]:[\\/]|Tai-lieu-nhan|/tmp/|\\\\', x), 'H-078: dòng báo hiện đường dẫn hệ thống (FR-022): %r' % x)
+
+
+def test_W_044_W_046_W_184_W_185_lop_3d(t):
+    """Có móc thử: cảnh tủ dựng trên SwiftShader. Canvas pointer-events:none, aria-hidden, nằm dưới mọi phần tử bấm được, không chữ trên nó;
+    giảm chuyển động thì không transition và cảnh chỉ vẽ khi đổi; P8 thuần với đồng hồ giả; mất ngữ cảnh thì về hình tĩnh, khung vẫn dùng được."""
+    cho(t, 300)
+    r = t.tinh(r"""(function(){var o=document.querySelector('[data-o3d="tu"]'),c=o&&o.querySelector('canvas');if(!c)return {co:false,tt:BV.canh.tt()};
+      var b=c.getBoundingClientRect(),s=getComputedStyle(c),che=[],chu=[];
+      [].forEach.call(document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),function(e){var q=e.getBoundingClientRect();if(!q.width)return;
+        var p=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);if(p===c)che.push(e.outerHTML.slice(0,60))});
+      [].forEach.call(document.querySelectorAll('body *'),function(e){if(e===c||e.contains(c)||!e.getClientRects().length)return;
+        if(![].some.call(e.childNodes,function(n){return n.nodeType===3&&n.textContent.trim()}))return;var q=e.getBoundingClientRect();
+        if(q.left<b.right&&q.right>b.left&&q.top<b.bottom&&q.bottom>b.top&&getComputedStyle(e).visibility!=='hidden')chu.push(e.textContent.trim().slice(0,40))});
+      return {co:true,pe:s.pointerEvents,ah:c.getAttribute('aria-hidden'),che:che,chu:chu,tt:BV.canh.tt(),
+        tinh:getComputedStyle(o.querySelector('svg.du-phong')).display}})()""")
+    kiem(r['co'], 'có móc thử mà không dựng cảnh tủ: %r' % r.get('tt'))
+    kiem(r['pe'] == 'none' and r['ah'] == 'true', 'canvas phải pointer-events:none, aria-hidden=true: %r' % r)
+    kiem(not r['che'], 'canvas che phần tử bấm được: %r' % r['che'])
+    kiem(not r['chu'], 'chữ nằm trên vùng canvas cảnh tủ: %r' % r['chu'])
+    kiem(r['tinh'] == 'none', 'có 3D mà hình tĩnh vẫn hiện')
+    kiem(r['tt']['dpr'] <= 1.5, 'DPR quá 1,5: %r' % r['tt'])
+    d = t.tinh("BV.canh.thongSo()")
+    kiem(d and d['ve'] <= 6 and d['tam_giac'] <= 462, 'vượt ngân sách vẽ (≤ 6 lần vẽ, ≤ 462 tam giác): %r' % d)
+    if t.che_do == 'giam':
+        kiem(r['tt']['giam'] is True, 'giảm chuyển động mà cảnh không biết')
+        tr = t.tinh("[].map.call(document.querySelectorAll('aside.ben nav a, button'),function(e){var s=getComputedStyle(e);return s.transitionDuration+'|'+s.animationDuration})")
+        kiem(all(set(re.findall(r'[\d.]+', x)) <= {'0'} for x in tr), 'giảm chuyển động mà còn transition/animation: %r' % sorted(set(tr))[:4])
+    # P8 (research R-05; analyze-2 F23): hàm thuần trên dãy khung/giây theo cửa sổ 1 giây
+    p8 = lambda day, hz=60: t.tinh('BV.canh.p8(%s,%s)' % (json.dumps(day), hz))  # noqa: E731
+    a = p8(([40] * 4 + [56]) * 3)
+    kiem(a['tat'] == 5 and a['ha'] == 2, '(a) 4 giây 40 xen 1 giây 56: phải hạ ở giây 2, tắt ở giây 5: %r' % a)
+    b = p8([60] * 6 + [50] + [60] * 10)
+    kiem(b['ha'] == 0 and b['tat'] == 0, '(b) một giây 50 lẻ giữa các giây 60 không tính: %r' % b)
+    c = p8([40] * 10)
+    kiem(c['ha'] == 2 and c['tat'] == 5, '(c) hạ DPR ở giây 2, đồng hồ không đặt lại nên tắt ở giây 5: %r' % c)
+    dd = p8([48] * 10, 50)
+    kiem(abs(dd['nguong'] - 46) < 1e-9 and dd['tat'] == 0, '(d) màn 50 Hz: ngưỡng 0,92 × 50, 48 khung/giây không tắt: %r' % dd)
+    kiem(p8([45] * 10, 50)['tat'] == 5, '(d) màn 50 Hz: 45 khung/giây dưới ngưỡng 46, tắt ở giây 5')
+    g = t.tinh("""(function(){var p=BV.canh.p8Moi(60),ev=[],tt=0,i;function chay(ms,fps){var n=Math.round(ms*fps/1000);for(i=0;i<n;i++){tt+=1000/fps;var e=p.khung(tt);if(e)ev.push([e,Math.round(tt)])}}
+      chay(3000,60);chay(1000,40);chay(1000,40);chay(1000,40);chay(1000,40);chay(1000,40);chay(1000,40);return ev})()""")
+    kiem([e for e, _ in g] == ['ha', 'tat'] and 4500 <= g[0][1] <= 5600 and 7500 <= g[1][1] <= 8600,
+         'đồng hồ giả: 3 giây khởi động không tính, rồi 40 khung/giây: hạ ở giây 3+2, tắt ở giây 3+5: %r' % g)
+    if t.che_do == 'thuong':           # mất ngữ cảnh giữa lúc chạy: về hình tĩnh, dọn canvas, khung vẫn dùng được; xong thì tải lại cho các ca sau
+        t.tinh("(function(){var c=document.querySelector('[data-o3d=\"tu\"] canvas');var g=c.getContext('webgl2')||c.getContext('webgl');"
+               "g.getExtension('WEBGL_lose_context').loseContext()})()")
+        cho(t, 300)
+        m = t.tinh("({c:!!document.querySelector('[data-o3d] canvas'),k:document.documentElement.dataset.khong3d||'',"
+                   "s:getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display})")
+        kiem(not m['c'] and m['k'] == 'mat-ngu-canh' and m['s'] != 'none', 'mất ngữ cảnh mà không về hình tĩnh: %r' % m)
+        t.tinh("BV.bao('Đã gửi')")
+        kiem(chu(t, 'bao') == 'Đã gửi', 'mất ngữ cảnh làm khung hỏng')
+        t.td.tai_lai()
+
+
+def test_W_044_W_046_W_184_W_185_hinh_tinh(t):
+    """Không WebGL: không canvas nào, hình tĩnh SVG hiện có kích thước (W-184: không là khối trống), khung vẫn dùng được."""
+    cho(t, 200)
+    r = t.tinh("""(function(){var s=document.querySelector('[data-o3d="tu"] svg.du-phong');var b=s?s.getBoundingClientRect():{width:0,height:0};
+      return {c:document.querySelectorAll('canvas').length,k:document.documentElement.dataset.khong3d||'',w:b.width,h:b.height,
+      d:s?getComputedStyle(s).display:'',n:s?s.querySelectorAll('path,use,rect,ellipse').length:0}})()""")
+    kiem(r['c'] == 0, 'không WebGL mà còn canvas')
+    kiem(r['k'], 'không WebGL mà trang không ghi lý do tắt 3D')
+    kiem(r['d'] != 'none' and r['w'] > 40 and r['h'] > 40 and r['n'] > 0, 'hình tĩnh trống hay ẩn: %r' % r)
+    t.tinh("BV.bao('Đã gửi')")
+    kiem(chu(t, 'bao') == 'Đã gửi', 'không WebGL mà khung hỏng')
+
+
+def test_W_047_W_048_ve_lai_khi_doi(t):
+    n = t.tinh("BV.ui.lanVe")
+    tai(t)
+    tai(t)
+    kiem(t.tinh("BV.ui.lanVe") == n, 'dữ liệu không đổi mà vẫn dựng lại')
+    t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.phien_ban_thu=1;s.tram.ten=s.tram.ten+'x';BV.ui.ve(s)})()")
+    kiem(t.tinh("BV.ui.lanVe") == n + 1, 'dữ liệu đổi mà không dựng lại')
+    tai(t)
+    kiem(t.tinh("document.documentElement.scrollWidth<=innerWidth+1"), 'trang tràn ngang ở cỡ %s' % t.co)
+
+
+def test_W_178_W_180_phim_va_hop_hoi(t):
+    """W-178: Esc đóng bảng chuông, tiêu điểm về nút. W-179: Enter bấm nút đang có tiêu điểm trong hộp. W-180: ô thả (nếu có) nhận Tab.
+    Hộp M22: hai nút Có/Không, tiêu điểm giữ trong hộp, Esc là Không, không dùng hộp của trình duyệt."""
+    t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
+    cho(t)
+    kiem(hien(t, '[data-o="bang-chuong"]'), 'bấm chuông không mở bảng')
+    t.phim('Escape')
+    cho(t, 250)
+    kiem(not hien(t, '[data-o="bang-chuong"]'), 'Esc không đóng bảng chuông')
+    kiem(t.tinh("document.activeElement===document.querySelector('[data-o=\"chuong\"]')"), 'đóng bảng mà tiêu điểm không về nút chuông')
+    kiem(t.tinh("[].every.call(document.querySelectorAll('[data-tha]'),function(e){return e.tabIndex===0})"), 'ô thả không nhận Tab')
+    t.tinh("window.__hop=null;BV.hop({tieu:'Thoát Bàn Việc?',loi:'File đã lưu vẫn an toàn.'}).then(function(v){window.__hop=v})")
+    cho(t, 100)
+    h = t.tinh("""(function(){var d=document.querySelector('dialog[data-o="hop"]');if(!d||!d.open)return null;
+      return {nut:[].map.call(d.querySelectorAll('button'),function(b){return b.textContent.trim()}),trong:d.contains(document.activeElement),modal:d.matches(':modal')}})()""")
+    kiem(h and h['nut'] == ['Có', 'Không'] and h['trong'], 'hộp hỏi M22 sai: %r' % h)
+    for _ in range(3):
+        t.phim('Tab')
+        kiem(t.tinh("document.querySelector('dialog[data-o=\"hop\"]').contains(document.activeElement)"), 'Tab ra khỏi hộp hỏi')
+    t.phim('Escape')
+    cho(t, 100)
+    kiem(t.tinh("window.__hop") is False and not t.tinh("document.querySelector('dialog[data-o=\"hop\"]').open"), 'Esc phải là Không')
+    t.tinh("window.__hop=null;BV.hop({tieu:'Thoát Bàn Việc?',loi:''}).then(function(v){window.__hop=v});")
+    cho(t, 100)
+    t.tinh("[].find.call(document.querySelectorAll('dialog[data-o=\"hop\"] button'),function(b){return b.textContent.trim()==='Có'}).focus()")
+    t.phim('Enter')
+    cho(t, 100)
+    kiem(t.tinh("window.__hop") is True, 'W-179: Enter trên nút Có phải trả Có')
+
+
+def test_W_037_W_186_khong_tra_loi(t):
+    x = khi_mat_ket_noi(t, lambda: (t.tinh("BV.ui.tai()"), cho(t), chu(t, 'may-chu'))[2])
+    tai(t)
+    kiem(x == 'Bàn Việc trên máy này không trả lời', 'sau khi Bàn Việc tắt, lần hỏi kế tiếp phải báo: %r' % x)
+    kiem(chu(t, 'may-chu').startswith('Máy chủ: '), 'Bàn Việc trả lời lại mà chân trái không về trạng thái máy chủ')
+
+
+def test_W_187_W_191_khung_cu_doi_moi(t):
+    kiem(t.tinh("document.title").startswith('Bàn Việc'), 'tiêu đề không bắt đầu bằng Bàn Việc')
+    kiem('Bàn Việc' in (t.tinh("document.querySelector('aside.ben .hieu').textContent") or ''), 'thanh bên thiếu tên Bàn Việc')
+    noi = t.tinh("document.body.innerText")
+    kiem('Trực tiếp' not in noi, 'W-190: nhãn "Trực tiếp" của trang máy chủ')
+    kiem(chu(t, 'ten-man') == 'Hôm nay', 'W-191: đầu trang thiếu tên màn: %r' % chu(t, 'ten-man'))
+    kiem(re.search(r'\d{2}/\d{2}/\d{4}', chu(t, 'ngay') or ''), 'W-191: đầu trang thiếu ngày: %r' % chu(t, 'ngay'))
+
+
+def _muc(t):
+    return t.tinh("[].map.call(document.querySelectorAll('aside.ben nav a'),function(a){return a.hidden||a.closest('[hidden]')?'':a.textContent.replace(/\\s+/g,' ').trim()}).filter(Boolean)")
+
+
+def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
+    """Bộ đủ màn: bàn kế toán, An Giang được phép."""
+    m = ' | '.join(_muc(t))
+    for c in ('Hôm nay', 'Hồ sơ', 'Sổ sách', 'Việc của bàn', 'An Giang', 'Máy này'):
+        kiem(c in m, 'bàn kế toán thiếu mục %s: %s' % (c, m))
+    kiem('Việc được giao' not in m, 'bàn kế toán vẫn có Việc được giao: %s' % m)
+    kiem(re.search(r'Máy này\s*!', m), 'W-198: máy chưa nối máy chủ mà Máy này không có dấu "!": %s' % m)
+
+
+def test_W_194_W_198_thanh_ben_ban_van_phong(t):
+    """Bộ chưa chuyển, không kế toán: Việc được giao kèm số; không Sổ sách, không Việc của bàn, không An Giang."""
+    m = ' | '.join(_muc(t))
+    kiem(re.search(r'Việc được giao\s*\d+', m), 'bàn văn phòng thiếu Việc được giao kèm số: %s' % m)
+    for c in ('Sổ sách', 'Việc của bàn', 'An Giang'):
+        kiem(c not in m, 'bàn văn phòng có %s: %s' % (c, m))
+
+
+def test_W_200_phim_mui_ten(t):
+    t.tinh("document.querySelector('aside.ben nav a:not([hidden])').focus()")
+    a = t.tinh("document.activeElement.textContent.trim()")
+    t.phim('ArrowDown')
+    b = t.tinh("document.activeElement.textContent.trim()")
+    kiem(a != b and t.tinh("!!document.activeElement.closest('aside.ben nav')"), 'mũi tên xuống không sang mục kế: %r → %r' % (a, b))
+    t.phim('ArrowUp')
+    kiem(t.tinh("document.activeElement.textContent.trim()") == a, 'mũi tên lên không về mục trước')
+
+
+def test_W_010_W_203_W_204_hoi_lai(t):
+    """Hỏi /api/state 5 giây một lần; trạng thái khoá đổi thì tự tải lại trang (không về trang cũ)."""
+    kiem(t.tinh("BV.ui.chuKy") == 5000, 'W-010: chu kỳ hỏi phải 5 giây')
+    t.tinh("""window.__con=1;(function(){var g=window.__fg=window.fetch;window.fetch=function(u,o){return g(u,o).then(function(r){if(String(u).indexOf('/api/state')<0)return r;
+      return r.json().then(function(s){s.tram.khoa={can:true};return new Response(JSON.stringify(s))})})};BV.ui.tai()})()""")
+    het = time.time() + 6
+    while time.time() < het:
+        time.sleep(0.2)
+        try:
+            if t.tinh("document.readyState==='complete'&&!window.__con&&!!window.BV&&location.pathname==='/'"):
+                break
+        except AssertionError:
+            pass
+    else:
+        t.tinh(LAI_FETCH)
+        raise AssertionError('W-204: trạng thái khoá đổi mà trang không tự tải lại (hay tải sang trang khác)')
+    cho(t, 200)
+
+
+def test_W_036_W_228_khong_ro_van_con_file(t):
+    """W-228 (điểm tốt; E6): ca "Không rõ" và mất kết nối của trạng thái máy chủ đều nói file vẫn nằm trên máy này; đã nối thì không."""
+    lai = noi_may_chu({})
+    try:
+        for gt, chu_mc, co_cau in (({}, 'Máy chủ: không rõ', True), ({'tt': 'mat', 'lien_lac': int(time.time()) - 900, 'luc': int(time.time())}, 'Máy chủ: mất kết nối', True),
+                                   ({'tt': 'noi', 'lien_lac': int(time.time()), 'luc': int(time.time())}, 'Máy chủ: đang nối', False)):
+            giao_dien.S['noi'] = gt
+            tai(t)
+            kiem(chu(t, 'may-chu') == chu_mc, 'máy chủ %r: chân trái %r' % (gt.get('tt'), chu(t, 'may-chu')))
+            cau = hien(t, '[data-o="may-chu-yen"]') and 'file vẫn nằm trên máy này' in (chu(t, 'may-chu-yen') or '').lower()
+            kiem(cau == co_cau, 'máy chủ %r: câu "file vẫn nằm trên máy này" %s' % (gt.get('tt'), 'thiếu' if co_cau else 'thừa'))
+    finally:
+        lai()
+        tai(t)
+
+
+def test_W_328_W_330_chu_trang_may_chu_va_chuong(t):
+    noi = t.tinh("document.body.innerText")
+    for c in ('Trung tâm điều hành', 'AI-Agent', 'Hệ thống ổn định', 'Có việc cần để ý'):
+        kiem(c not in noi, 'chữ của trang máy chủ trên Bàn Việc: %s' % c)
+    t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[]});BV.ui.ve(s)})()")
+    kiem(not hien(t, '[data-o="chuong"] [data-o="so-nhac"]'), 'W-330: không lời nhắc mà chuông có chấm số')
+    t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
+    cho(t)
+    kiem('Không có việc nào cần xử lý.' in (chu(t, 'bang-chuong') or ''), 'W-330: bấm chuông khi không có lời nhắc: %r' % chu(t, 'bang-chuong'))
+    t.phim('Escape')
+    t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[{loai:'ten',ten:'a.pdf'},{loai:'cho',ten:'b.pdf'}]});BV.ui.ve(s)})()")
+    kiem(hien(t, '[data-o="chuong"] [data-o="so-nhac"]') and chu(t, 'so-nhac') == '2', 'có 2 lời nhắc mà chuông không hiện số 2')
+    tai(t)
+
+
+if hasattr(K, 'dang_ky_ca'):
+    for _ma, _ham, _bo, _cd in (
+            ('W-019..W-020', test_W_019_W_023_khung_va_tieu_de, 'du-man', K.CHE_DO), ('W-022..W-023', test_W_019_W_023_khung_va_tieu_de, 'du-man', K.CHE_DO),
+            ('W-026..W-027', test_W_026_W_027_thanh_ben_hom_nay_ho_so, 'du-man', K.CHE_DO),
+            ('W-036..W-040', test_W_036_W_040_chan_thanh_ben, 'du-man', K.CHE_DO), ('W-039', test_W_039_mo_thu_muc_cua_toi, 'da-len-drive', K.CHE_DO),
+            ('W-017..W-018', test_W_017_W_018_loi_may_chu_len_dong_bao, 'du-man', K.CHE_DO),
+            ('W-042..W-043', test_W_042_W_043_dong_bao, 'du-man', K.CHE_DO),
+            ('W-201..W-202', test_W_201_W_202_bao_loi_khong_chu_ky_thuat, 'du-man', K.CHE_DO),
+            ('H-074', test_H_074_H_078_mo_file_bao_loi, 'du-man', ('thuong',)), ('H-078', test_H_074_H_078_mo_file_bao_loi, 'du-man', ('thuong',)),
+            ('W-044..W-046', test_W_044_W_046_W_184_W_185_lop_3d, 'du-man', ('thuong', 'giam')),
+            ('W-184..W-185', test_W_044_W_046_W_184_W_185_lop_3d, 'du-man', ('thuong', 'giam')),
+            ('W-044..W-046', test_W_044_W_046_W_184_W_185_hinh_tinh, 'du-man', ('khong-webgl',)),
+            ('W-184..W-185', test_W_044_W_046_W_184_W_185_hinh_tinh, 'du-man', ('khong-webgl',)),
+            ('W-047..W-048', test_W_047_W_048_ve_lai_khi_doi, 'du-man', K.CHE_DO),
+            ('W-178..W-180', test_W_178_W_180_phim_va_hop_hoi, 'du-man', K.CHE_DO),
+            ('W-037', test_W_037_W_186_khong_tra_loi, 'du-man', K.CHE_DO), ('W-186', test_W_037_W_186_khong_tra_loi, 'du-man', K.CHE_DO),
+            ('W-187..W-188', test_W_187_W_191_khung_cu_doi_moi, 'du-man', K.CHE_DO), ('W-190..W-191', test_W_187_W_191_khung_cu_doi_moi, 'du-man', K.CHE_DO),
+            ('W-194..W-198', test_W_194_W_198_thanh_ben_ban_ke_toan, 'du-man', K.CHE_DO),
+            ('W-194..W-198', test_W_194_W_198_thanh_ben_ban_van_phong, 'chua-chuyen', K.CHE_DO),
+            ('W-200', test_W_200_phim_mui_ten, 'du-man', K.CHE_DO),
+            ('W-010', test_W_010_W_203_W_204_hoi_lai, 'du-man', K.CHE_DO), ('W-203..W-204', test_W_010_W_203_W_204_hoi_lai, 'du-man', K.CHE_DO),
+            ('W-036', test_W_036_W_228_khong_ro_van_con_file, 'du-man', K.CHE_DO), ('W-228', test_W_036_W_228_khong_ro_van_con_file, 'du-man', K.CHE_DO),
+            ('W-328..W-330', test_W_328_W_330_chu_trang_may_chu_va_chuong, 'du-man', K.CHE_DO)):
+        K.dang_ky_ca(_ma, _ham, _bo, _cd)
+
+DONG = {'M01', 'M22', 'M23', 'M26'}
+KHONG_PHAI_CUA_PR = {'W-024', 'W-029', 'W-030', 'W-031', 'W-032', 'W-033', 'W-034', 'W-035', 'W-192'}   # bảng tên người dùng: T050 (analyze-2 A2)
+
+
+# ---------------- trang thật, không móc thử: một lần mở trình duyệt ----------------
+class B24ManKhung(unittest.TestCase):
+
+    def test_moi_dong_cua_pr_co_ca(self):
+        from test_b24_khong_lui import doc_bang_ke
+        thieu = [d['id'] for d in doc_bang_ke() if d['pr'] == 'B24-1b' and d['man'] in DONG and d['loai'] in ('man-moi', 'c')
+                 and d['id'] not in KHONG_PHAI_CUA_PR and not K.ca_cua(d['id'])]
+        self.assertEqual(thieu, [], 'dòng M01, M22, M23, M26 của PR B24-1b chưa có ca')
+        m26 = [c['che_do'] for i in ('W-044', 'W-045', 'W-046', 'W-184', 'W-185') for c in K.ca_cua(i)]
+        self.assertEqual({x for cd in m26 for x in cd}, set(K.CHE_DO), 'mỗi dòng M26 có ca ở cả ba chế độ')
+
+    def test_html_truoc_3d(self):
+        """FR-012: khung trang nằm sẵn trong HTML trước thư viện 3D và mã cảnh; canh.js chỉ dựng sau khi khung và thao tác đã xong."""
+        with open(os.path.join(HERE, 'ban-viec-b24.html'), encoding='utf-8') as f:
+            html = f.read()
+        self.assertTrue(html.startswith('<!doctype html>'))
+        self.assertRegex(html, r'<title>Bàn Việc</title>', 'FR-036: tiêu đề bắt đầu bằng Bàn Việc')
+        i = html.find('<script src="/three.min.js"')
+        self.assertGreater(i, 0, 'trang chưa nạp three.js theo tuyến /three.min.js')
+        for chon in ('class="khung"', 'data-o="bao"', 'data-o3d="tu"', 'class="du-phong"'):
+            self.assertTrue(0 < html.find(chon) < i, '%s phải nằm trong HTML trước thư viện 3D' % chon)
+
+    @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+    def test_trang_that_khong_moc_thu(self):
+        self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0 (analyze-2 C11)')
+        K.bat_co(self)
+        url = K.ban_viec_thu(self, bo='du-man', trang=False)
+        with urllib.request.urlopen(url, timeout=10) as r:
+            phuc_vu = r.read().decode('utf-8')
+        self.assertIn('<title>Bàn Việc', phuc_vu, 'FR-036: tiêu đề trong HTML phục vụ')
+        self.assertNotIn('__bvThu=', phuc_vu, 'trang thật không có móc thử')
+        td = K.TrinhDuyet('thuong', '1366x768')
+        self.addCleanup(td.dong)
+        td.den(url)
+        td.tinh(CHO % 400)
+        # Bộ vẽ phần mềm (SwiftShader, Basic Render) mà không móc thử: không dựng 3D, hình tĩnh hiện, khung đủ (FR-013 CHK015, FR-012)
+        tt = td.tinh("BV.canh.tt()")
+        self.assertTrue(td.tinh("BV.canh.phanMem('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')"))
+        self.assertTrue(td.tinh("BV.canh.phanMem('Microsoft Basic Render Driver')"))
+        self.assertFalse(td.tinh("BV.canh.phanMem('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)')"))
+        if tt['gpu'] and td.tinh("BV.canh.phanMem(%s)" % json.dumps(tt['gpu'])) or tt['tat'] in ('phan-mem', 'khong-webgl'):
+            self.assertEqual(td.tinh("document.querySelectorAll('canvas').length"), 0, 'bộ vẽ phần mềm mà vẫn có canvas: %r' % tt)
+            self.assertIn(tt['tat'], ('phan-mem', 'khong-webgl'))
+            self.assertNotEqual(td.tinh("getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display"), 'none')
+        else:
+            print('\nTrình duyệt thử vẽ bằng GPU thật (%s): phần "bộ vẽ phần mềm" chỉ kiểm bằng hàm' % tt['gpu'], file=sys.stderr)
+        self.assertTrue(td.tinh("!!document.querySelector('aside.ben')&&!!document.querySelector('[data-man=\"hom-nay\"]:not([hidden])')"), 'khung không hiện')
+        # Văn phòng trống (khung thử ghi văn phòng không cong_khai): không tên công ty nào, kể cả tên viết sẵn ở van_phong_trong()
+        ten = ten_cong_ty_viet_san()
+        noi = td.tinh("document.title+'\\n'+document.body.innerText")
+        self.assertEqual([x for x in ten if x in noi], [], 'văn phòng trống mà hiện tên công ty')
+        # Bản chung của máy chủ (cong_khai) có org khác tên mặc định: khung đổi theo org
+        p = os.path.join(giao_dien.S['chung'], 'trang-thai.json')
+        with open(p, encoding='utf-8') as f:
+            cu = f.read()
+        self.addCleanup(viet, p, cu)
+        org = 'Công Ty Mẫu Thử Khung %d' % (int(time.time()) % 1000)
+        viet(p, json.dumps({'cong_khai': True, 'name': 'Mẫu Thử', 'org': org, 'ver': 1, 'luc': int(time.time()),
+                            'staff': [{'name': 'NhanvienD', 'online': True}]}, ensure_ascii=False))
+        td.tinh("BV.ui.tai()")
+        td.tinh(CHO % 100)
+        self.assertEqual(td.tinh("document.querySelector('[data-o=\"cong-ty\"]').textContent"), org)
+        self.assertEqual(td.tinh("document.title"), 'Bàn Việc · ' + org)
+        self.assertEqual([x for x in td.loi], [], 'lỗi JavaScript trên trang thật')

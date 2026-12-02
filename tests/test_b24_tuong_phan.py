@@ -1,0 +1,206 @@
+# -*- coding: utf-8 -*-
+"""B24 (T015): ngôn ngữ thiết kế của giao diện mới Bàn Việc, quét tĩnh van-phong/src/ban-viec/.
+
+- Token màu ở kieu.css, bộ sáng (:root) và bộ tối (:root[data-nen="toi"]), đạt WCAG 2.2 AA (FR-046; research R-11). Cách tính tỉ lệ chép từ
+  specs/028-b24-lam-lai-ui-tram/thiet-ke/bang-chung/tuong-phan.py.
+- Không confirm(, alert(, prompt( (FR-020 CHK003; R-10); không đọc location.search (R-14); không @font-face; chỉ Segoe UI và Consolas
+  (FR-035); không chữ nào của chu-cam.txt (E11).
+- Không địa chỉ http(s):// ra ngoài. Ngoại lệ DUY NHẤT: https://www.openstreetmap.org/copyright trong thẻ <a target="_blank" rel="noopener">
+  của man/an-giang.js (research R-17; analyze-3 E31).
+- Không tên công ty viết cứng (FR-035; analyze-3 E32): tên đọc lúc chạy bằng ast từ van_phong_trong() của tram/giao_dien.py.
+- Tài nguyên trang nạp (trang dựng xong cộng thư viện, kể cả OrbitControls.js của màn Văn phòng) không quá 2 MB (FR-047, E15).
+"""
+import re
+import unicodedata
+
+from khung import *  # noqa: F401,F403
+import khung as K
+
+BAN_VIEC = os.path.join(GOC, 'van-phong', 'src', 'ban-viec')
+MAU = os.path.join(GOC, 'tests', 'mau-giao-dien')
+OSM = 'https://www.openstreetmap.org/copyright'
+PHONG_DUOC = {'Segoe UI', 'Consolas', 'sans-serif', 'monospace', 'inherit'}
+# (chữ, nền, mức cần) theo tên token; mức 3 cho viền ô nhập, vòng tiêu điểm, biểu tượng (WCAG 1.4.11), 4,5 cho chữ (1.4.3)
+CAP = [('chu', 'mat', 4.5), ('chu', 'nen', 4.5), ('chu-2', 'mat', 4.5), ('chu-2', 'nen', 4.5), ('chu-3', 'mat', 4.5), ('chu-3', 'nen', 4.5),
+       ('vien-o', 'mat', 3), ('chu-tren-chinh', 'chinh', 4.5), ('chu-tren-chinh', 'chinh-re', 4.5), ('lien-ket', 'mat', 4.5),
+       ('lien-ket', 'chinh-nhat', 4.5), ('chinh-vong', 'mat', 3), ('tot', 'tot-nen', 4.5), ('canh', 'canh-nen', 4.5), ('loi', 'loi-nen', 4.5),
+       ('loi', 'mat', 4.5), ('xong', 'xong-nen', 4.5), ('canh-dau', 'mat', 3), ('tot-dau', 'mat', 3)]
+
+
+def setUpModule():
+    getattr(K, 'bat_dau_b24', lambda: None)()
+
+
+def kenh(c):
+    c = c / 255
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def sang(hexs):
+    h = hexs.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(x * 2 for x in h)
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return 0.2126 * kenh(r) + 0.7152 * kenh(g) + 0.0722 * kenh(b)
+
+
+def ti_le(a, b):
+    la, lb = sang(a), sang(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def can_thu_muc(tc):
+    tc.assertTrue(os.path.isdir(BAN_VIEC), 'chưa có van-phong/src/ban-viec/ (giao diện mới, PR B24-1b)')
+
+
+def cac_tep(duoi=('.css', '.html', '.js')):
+    ra = {}
+    for goc, _, tep in os.walk(BAN_VIEC):
+        for t in sorted(tep):
+            if t.endswith(duoi):
+                p = os.path.join(goc, t)
+                with open(p, encoding='utf-8') as f:
+                    ra[os.path.relpath(p, BAN_VIEC).replace(os.sep, '/')] = f.read()
+    return ra
+
+
+def token(css, chon):
+    """Biến --x: #màu trong khối có đúng bộ chọn chon (khối đầu tiên)."""
+    m = re.search(r'(?:^|[}\s])' + re.escape(chon) + r'\s*\{([^{}]*)\}', css)
+    if not m:
+        return None
+    return {k: v.strip() for k, v in re.findall(r'--([\w-]+)\s*:\s*(#[0-9A-Fa-f]{3,6})\b', m.group(1))}
+
+
+def dia_chi_ngoai(chu, tep):
+    """Mọi địa chỉ http(s):// không về 127.0.0.1, trừ ngoại lệ OSM đúng chỗ, đúng thẻ."""
+    sai = []
+    for m in re.finditer(r'https?://[^\s\'"<>)`]+', chu):
+        u = m.group(0)
+        if re.match(r'https?://127\.0\.0\.1(?::\d+)?(?:/|$)', u):
+            continue
+        if u == OSM and tep == 'man/an-giang.js':
+            the = chu[chu.rfind('<a', 0, m.start()):chu.find('>', m.end()) + 1]
+            if the.startswith('<a') and 'target="_blank"' in the and re.search(r'rel="[^"]*\bnoopener\b', the):
+                continue
+        sai.append('%s: %s' % (tep, u))
+    return sai
+
+
+def bo_dau(s):
+    return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn').replace('đ', 'd').replace('Đ', 'D')
+
+
+def ten_cong_ty_viet_san():
+    """Giá trị name, org mà van_phong_trong() viết sẵn, đọc bằng ast (bài không tự viết tên công ty)."""
+    with open(os.path.join(GOC, 'tram', 'giao_dien.py'), encoding='utf-8') as f:
+        cay = ast.parse(f.read())
+    ham = next(n for n in ast.walk(cay) if isinstance(n, ast.FunctionDef) and n.name == 'van_phong_trong')
+    ra = set()
+    for n in ast.walk(ham):
+        if isinstance(n, ast.Dict):
+            for k, v in zip(n.keys, n.values):
+                if isinstance(k, ast.Constant) and k.value in ('name', 'org') and isinstance(v, ast.Constant) and isinstance(v.value, str):
+                    ra.add(v.value)
+    return ra
+
+
+def khop_ten(chu, ten):
+    """Các tên (có dấu hay bỏ dấu, không phân biệt hoa thường) có mặt trong chu."""
+    c = bo_dau(chu).lower()
+    return sorted(t for t in ten if bo_dau(t).lower() in c)
+
+
+class B24TuongPhan(unittest.TestCase):
+
+    def test_token_mau_dat_wcag_aa_ca_hai_nen(self):
+        can_thu_muc(self)
+        with open(os.path.join(BAN_VIEC, 'kieu.css'), encoding='utf-8') as f:
+            css = f.read()
+        sai = []
+        for ten, chon in (('sáng', ':root'), ('tối', ':root[data-nen="toi"]')):
+            tk = token(css, chon)
+            self.assertTrue(tk, 'kieu.css thiếu bộ token nền %s (%s)' % (ten, chon))
+            for a, b, can in CAP:
+                if a not in tk or b not in tk:
+                    sai.append('nền %s thiếu --%s hay --%s' % (ten, a, b))
+                elif ti_le(tk[a], tk[b]) < can:
+                    sai.append('nền %s: --%s %s / --%s %s = %.2f:1, cần %.1f' % (ten, a, tk[a], b, tk[b], ti_le(tk[a], tk[b]), can))
+        self.assertEqual(sai, [])
+
+    def test_tu_kiem_cach_tinh_tuong_phan(self):
+        self.assertAlmostEqual(ti_le('#1F1F1F', '#FFFFFF'), 16.48, places=1)
+        self.assertAlmostEqual(ti_le('#FFFFFF', '#0958D9'), 6.16, places=1)
+        self.assertLess(ti_le('#8C8C8C', '#FFFFFF'), 4.5)
+
+    def test_khong_hop_he_thong_khong_tham_so_trang_khong_phong_ngoai(self):
+        can_thu_muc(self)
+        sai = []
+        for tep, chu in cac_tep().items():
+            for mau, ly_do in ((r'\b(?:confirm|alert|prompt)\s*\(', 'hộp hỏi của trình duyệt (dùng hop.js)'), (r'location\.search', 'đọc tham số trang'),
+                               (r'URLSearchParams', 'đọc tham số trang'), (r'@font-face', 'phông tải về'), (r'@import', 'kiểu tải về')):
+                sai += ['%s: %s' % (tep, ly_do) for _ in re.findall(mau, chu)]
+            for v in re.findall(r'font-family\s*:\s*([^;}]*)', chu) + re.findall(r'--phong[\w-]*\s*:\s*([^;}]*)', chu):
+                for p in v.split(','):
+                    p = p.strip().strip('"\'').strip()
+                    if p and p not in PHONG_DUOC and not p.startswith('var('):
+                        sai.append('%s: phông %s' % (tep, p))
+            for v in re.findall(r'(?<![\w-])font\s*:\s*([^;}]*)', chu):
+                if not re.search(r'(var\(--phong[\w-]*\)|inherit)\s*$', v.strip()):
+                    sai.append('%s: font: %s (họ phông phải là var(--phong…))' % (tep, v.strip()))
+        self.assertEqual(sai, [])
+
+    def test_khong_chu_cam(self):
+        can_thu_muc(self)
+        with open(os.path.join(MAU, 'chu-cam.txt'), encoding='utf-8') as f:
+            cam = [d.rstrip('\n').split('\t')[0] for d in f if d.strip() and not d.startswith('# ')]
+        self.assertGreater(len(cam), 0)
+        sai = ['%s: %s' % (tep, c) for tep, chu in cac_tep().items() for c in cam if c in chu]
+        self.assertEqual(sai, [], 'chữ kỹ thuật FR-022 trong mã giao diện mới')
+
+    def test_khong_dia_chi_ngoai(self):
+        can_thu_muc(self)
+        sai = [x for tep, chu in cac_tep().items() for x in dia_chi_ngoai(chu, tep)]
+        self.assertEqual(sai, [])
+
+    def test_tu_kiem_dia_chi_ngoai(self):
+        dung = '<a href="%s" target="_blank" rel="noopener">OpenStreetMap</a>' % OSM
+        self.assertEqual(dia_chi_ngoai(dung, 'man/an-giang.js'), [])
+        self.assertEqual(dia_chi_ngoai("fetch('http://127.0.0.1:1/api/state')", 'ui.js'), [])
+        self.assertEqual(len(dia_chi_ngoai(dung + ' https://tile.openstreetmap.org/1/1/1.png', 'man/an-giang.js')), 1, 'thêm một địa chỉ ngoài khác: HỎNG')
+        self.assertEqual(len(dia_chi_ngoai(dung, 'ui.js')), 1, 'ngoại lệ OSM chỉ ở man/an-giang.js')
+        self.assertEqual(len(dia_chi_ngoai('<a href="%s">OSM</a>' % OSM, 'man/an-giang.js')), 1, 'thiếu target="_blank" rel="noopener": HỎNG')
+
+    def test_khong_ten_cong_ty_viet_cung(self):
+        can_thu_muc(self)
+        ten = ten_cong_ty_viet_san()
+        self.assertTrue(ten, 'không đọc được name, org của van_phong_trong()')
+        chu = dict(('src/ban-viec/' + t, c) for t, c in cac_tep().items())
+        for p in ('tram/hop.py', 'tram/kieu_moi.py'):
+            if os.path.isfile(os.path.join(GOC, p)):
+                with open(os.path.join(GOC, p), encoding='utf-8') as f:
+                    chu[p] = f.read()
+        from test_b24_chu_python import chu_tram, cong_cu
+        chu['kieu_moi.chu(moi=…)'] = '\n'.join(b['chu'] for b in chu_tram(cong_cu()) if b['nhom'] == 'chu-moi')
+        sai = ['%s: %s' % (t, ' / '.join(khop_ten(c, ten))) for t, c in chu.items() if khop_ten(c, ten)]
+        self.assertEqual(sai, [], 'tên công ty lấy từ org của /api/state (cong_khai), không viết cứng')
+
+    def test_tu_kiem_tim_ten_cong_ty(self):
+        ten = ten_cong_ty_viet_san()
+        mot = sorted(ten)[0]
+        self.assertTrue(khop_ten('title = "%s"' % bo_dau(mot).upper(), ten), 'bản bỏ dấu, chữ hoa vẫn bị bắt')
+        self.assertEqual(khop_ten('Bàn Việc', ten), [])
+
+    def test_tai_nguyen_trang_khong_qua_2mb(self):
+        can_thu_muc(self)
+        p = os.path.join(HERE, 'ban-viec-b24.html')
+        with open(p, encoding='utf-8') as f:
+            html = f.read()
+        tong, ds = os.path.getsize(p), ['ban-viec-b24.html']
+        for t in set(re.findall(r'<script src="/([\w.-]+)"', html)) | {'OrbitControls.js'}:     # OrbitControls.js: màn Văn phòng nạp khi mở
+            q = os.path.join(HERE, 'vendor', t)
+            self.assertTrue(os.path.isfile(q), 'trang gọi /%s mà vendor/ không có' % t)
+            tong += os.path.getsize(q)
+            ds.append(t)
+        print('\nTài nguyên trang mới: %.0f KB (%s)' % (tong / 1024, ', '.join(sorted(ds))), file=sys.stderr)
+        self.assertLessEqual(tong, 2 * 1024 * 1024)
