@@ -149,7 +149,7 @@
     Object.keys(BV.man).forEach(function (m) {
       try { BV.man[m](s); } catch (e) { if (window.console) console.error(e); }   // một màn hỏng không làm hỏng khung
     });
-    var vang = (t.vang || {}).tt === 'tam' ? 'tam' : noi.tt;
+    var vang = noi.tt !== 'mat' && (t.vang || {}).tt === 'tam' ? 'tam' : noi.tt;   // máy này mất đường đồng bộ: báo mất kết nối, khuyên kiểm tra mạng
     var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, vang, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
       nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString()]);
     if (k === khoaVe) return;
