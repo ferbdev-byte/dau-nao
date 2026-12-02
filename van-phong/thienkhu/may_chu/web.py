@@ -304,7 +304,7 @@ def snapshot(since):
     staff, tasks = s.pop('staff_base', []), []
     for u in staff:
         u['devices'] = by.get(u['name'].lower(), [])
-        u['tai_khoan'] = tai_khoan.xem(KHO, u['name'])
+        u['tai_khoan'] = mc.ban.tk_xem(u['name'])          # B36 F1: quyền theo máy chủ, không theo tệp máy ghi được
         try:
             u['gmail'] = mc.ban.gmail_ban(u['name'])      # spec 018: Gmail chuẩn của bàn, chỉ trên trang điều hành
         except Exception:

@@ -577,7 +577,7 @@ class TaiLieuDrive(Phong):
                 ho_ten.setdefault(ban, ht)
         ds = sorted((b, m) for b, m in chon.items() if m)
         self._doc_ho_ten = {b: ho_ten[b] for b, _m in ds if b in ho_ten}     # trả kèm ngoài chữ ký cũ; _dong_bo_bang giữ lại khi đọc thành công
-        self._doc_dong = {'ban': co_ban, 'gmail': co_gmail}
+        self._doc_dong = {'ban': co_ban, 'gmail': co_gmail, 'thu_muc': {_gon_ten(n) for n in theo_ten}}   # F4: thư mục con có sẵn
         try:
             self._doc_trung = drive_nhac.ban_trung_gmail(so_trung)
         except Exception:
@@ -600,7 +600,7 @@ class TaiLieuDrive(Phong):
         """B36: {'ban': set tên bàn gọn, 'gmail': set Gmail rút gọn (ô Gmail và Gmail chuẩn từ ô Họ và tên)} của mọi dòng bảng, mọi trạng thái,
         ở lần đọc bảng thành công gần nhất, bản chép; None khi chưa đọc được lần nào. Chỉ để máy chủ biết bàn nào bảng chưa có dòng."""
         d = self._bang_dong
-        return None if d is None else {'ban': set(d['ban']), 'gmail': set(d['gmail'])}
+        return None if d is None else {'ban': set(d['ban']), 'gmail': set(d['gmail']), 'thu_muc': set(d.get('thu_muc') or ()), 'luc': self._bang_tt.get('luc') or 0}
 
     def ma_ban(self):
         """B36: {bàn: mã thư mục bàn} mọi dòng ĐỦ/ĐÃ LÀM đúng mã của lần đọc bảng thành công gần nhất (cả bàn bị chặn kéo), bản chép.
