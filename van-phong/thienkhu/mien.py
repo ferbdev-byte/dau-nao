@@ -6,6 +6,7 @@ Mọi hàm ở đây nhận dữ liệu và trả dữ liệu. Thời gian, ổ 
 import datetime
 import hashlib
 import json
+import os.path
 import re
 
 # ---------- đọc câu trả lời của AI ----------
@@ -890,7 +891,39 @@ def tu_phat_hanh_can_de_y(tt):
 
 # ---------- Phát hành thử theo bàn (B26, specs/026-b26-phat-hanh-thu-theo-ban): lượt thử, sổ riêng, chọn bàn thử ----------
 TEN_BAN = re.compile(r'^[A-Za-z0-9][A-Za-z0-9\-]{1,29}$')     # tên bàn (thư mục trong Nhan-vien) máy chủ nhận
-THU_GIAY = 86400          # đủ chừng này giây ổn ở bàn thử thì mở cho mọi bàn
+
+
+def ban_co_may(thu_muc, nha_nv, tru=()):
+    """B36: các bàn có máy đã duyệt, sắp theo tên. thu_muc: [(đường dẫn thư mục đồng bộ, số thiết bị)] đọc từ cấu hình Syncthing của máy chủ.
+    Bàn là thư mục ngay dưới nha_nv (Nhan-vien), tên đúng TEN_BAN, khác các tên trong tru (không phân biệt hoa thường), đang chia sẻ với từ
+    hai thiết bị trở lên (máy chủ và ít nhất một máy đã duyệt). Chỉ xử lý chuỗi đường dẫn, không đọc đĩa."""
+    goc, bo, ra = os.path.normcase(os.path.normpath(nha_nv)), {t.lower() for t in tru}, set()
+    for p, so in thu_muc:
+        if not isinstance(p, str) or not p or not isinstance(so, int) or isinstance(so, bool) or so < 2:
+            continue
+        q = os.path.normpath(p)
+        ten = os.path.basename(q)
+        if os.path.normcase(os.path.dirname(q)) == goc and TEN_BAN.fullmatch(ten) and ten.lower() not in bo:
+            ra.add(ten)
+    return sorted(ra)
+
+
+# B36 đổi luồng 03/12 03:10: máy báo Gmail bls.<tên> thì tự vào bàn <tên>, bị bó tới khi khớp mã xác minh (specs/036 plan.md QĐ-10..15)
+TDK_GIO, TDK_NGAY = 5, 20           # trần toàn cục: số bàn tự nối trong một giờ, trong một ngày; vượt thì người điều hành xử lý tay
+TDK_HAN = 7 * 86400                 # bàn chưa xác minh quá hạn này thì gỡ nối; cũng là hạn của mã
+TDK_SAI = 5                         # khai sai mã từng ấy lần (mã khác nhau) thì khoá bàn
+TDK_CO, TDK_TEP = 1 << 20, 50       # thư mục bàn chưa xác minh vượt 1 MB hay 50 tệp trên máy chủ thì gỡ nối
+TDK_XAC_NHAN = 15 * 60              # đã mở trang ghi ngần này mà bảng nhân sự đọc sau đó chưa có dòng của bàn: mở lại đúng mã đó
+TDK_MO_LAI = 3                      # mở trang ghi tối đa ngần ấy lần cho một lượt đăng ký; hết thì Cần để ý mức cao
+MA_XAC_MINH = re.compile(r'[0-9a-f]{32}')
+
+
+def tdk_vuot_tran(lich, now):
+    """lich: các lúc đã tự nối. True khi giờ qua đã đủ TDK_GIO hay ngày qua đã đủ TDK_NGAY."""
+    return sum(0 <= now - t < 3600 for t in lich) >= TDK_GIO or sum(0 <= now - t < 86400 for t in lich) >= TDK_NGAY
+
+
+THU_GIAY = 86400         # đủ chừng này giây ổn ở bàn thử thì mở cho mọi bàn
 CHUA_LEN_GIAY = 7200      # bàn thử sống chừng này giây mà còn báo bản cũ: dừng tạm
 HOI_GIAY = 259200         # quá chừng này giây kể từ lúc đặt (hay lúc giữ) mà chưa mở, chưa thôi: hỏi người điều hành
 QS_TOI_DA = 900           # hai lần quan sát cách nhau hơn chừng này giây thì khoảng đó không cộng
