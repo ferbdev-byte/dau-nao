@@ -203,7 +203,8 @@ class BanViecVaoCa(unittest.TestCase):
         that_scandir = os.scandir
 
         def scandir(p='.'):
-            if os.path.basename(os.fspath(p)) == 'khoa':
+            # Linux: rmtree đi _rmtree_safe_fd, gọi scandir(<số fd>); fd không có tên, chuyển thẳng cho scandir thật
+            if not isinstance(p, int) and os.path.basename(os.fspath(p)) == 'khoa':
                 raise PermissionError(13, 'thư mục không đọc được')
             return that_scandir(p)
 
