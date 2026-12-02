@@ -33,6 +33,7 @@ import khay
 import hop_gui
 import lo_claude
 import lo_drive
+import mot_tien_trinh
 import suc_khoe
 import ngoai
 import syncthing_kem
@@ -43,9 +44,19 @@ TEN_EXE = os.path.basename(sys.executable) if getattr(sys, 'frozen', False) else
 TEN_MOI = os.path.splitext(TEN_EXE)[0] + '.moi.exe'
 CAU_HINH = os.path.join(GOC, 'tram.json')
 KHOI_DONG = os.path.join(os.environ.get('APPDATA', ''), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Tram Bao Long Scrap.cmd')
+CHO_MO = 'Đang mở Bàn Việc, chờ vài giây.\nKhông cần bấm lại.'
+LOI_CHO_LAU = 'Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.'
+_CHO = {'w': None}      # cửa sổ chờ của lần mở này (B28): đóng trước mọi cửa sổ kế
+
+
+def dong_cho():
+    w, _CHO['w'] = _CHO['w'], None
+    if w:
+        w.dong()
 
 
 def _tk():
+    dong_cho()
     try:
         import tkinter
         from tkinter import filedialog, messagebox
@@ -511,6 +522,23 @@ def st_cho_thu_muc_moi():
     return False
 
 
+CHO_DUYET_LAU = 600     # giây: chờ duyệt quá chừng này thì đổi lời (B28 FR-010)
+
+
+def loi_cho_duyet(ma, da_cho):
+    """Lời của cửa sổ chờ duyệt. Quá mười phút: người điều hành chưa duyệt, cứ để máy bật."""
+    if da_cho > CHO_DUYET_LAU:
+        return ('Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp.\n\n'
+                'Mã máy này: %s\n\nNhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".' % ma)
+    return 'Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.' % ma
+
+
+def mo_lai():
+    """Lời khi người dùng thôi chờ lúc cài lần đầu: Bàn Việc chưa chạy, mở lại bằng cách nào."""
+    cach = 'Bấm đúp lối tắt Bàn Việc trên Desktop' if syncthing_kem.la_goc_cai(GOC) else 'Bấm đúp BanViec.exe'
+    return 'Bàn Việc chưa chạy vì chưa cài xong.\n\n%s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.' % cach
+
+
 def xin_noi():
     """Máy chưa đồng bộ thư mục nào: thêm máy chủ vào Syncthing của máy này (tự nhận thư mục máy chủ chia sẻ), rồi chờ được duyệt.
 
@@ -531,6 +559,7 @@ def xin_noi():
             st_may_nay('/rest/config/devices/' + mc, cu, 'PUT')
     except Exception:
         return None
+    dong_cho()
     try:
         import tkinter
         r = tkinter.Tk()
@@ -540,9 +569,9 @@ def xin_noi():
     r.geometry('520x250')
     r.attributes('-topmost', True)
     tkinter.Label(r, text='Đã gửi yêu cầu nối máy này tới máy chủ', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
-    tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10),
-                  text='Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.' % toi[:7]).pack(fill='x', padx=18)
-    kq = {'lam': []}
+    nhan = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10), text=loi_cho_duyet(toi[:7], 0))
+    nhan.pack(fill='x', padx=18)
+    kq, bat_dau = {'lam': []}, time.monotonic()
 
     def nhip():
         lam, _chung = thu_muc_syncthing()
@@ -550,11 +579,77 @@ def xin_noi():
             kq['lam'] = lam
             r.destroy()
         else:
+            nhan.config(text=loi_cho_duyet(toi[:7], time.monotonic() - bat_dau))
             r.after(3000, nhip)
     tkinter.Button(r, text='Thôi, để sau', font=('Segoe UI', 10), command=r.destroy).pack(side='bottom', pady=14)
     r.after(3000, nhip)
     r.mainloop()
     return kq['lam']
+
+
+CHO_DONG_BO = ('Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ.\n\n'
+               'Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.')
+DONG_BO_CU = ('Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ.\n\n'
+              'Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.')
+THIEU_MAY_CHU = 'Tệp cài thiếu thông tin máy chủ, nên Bàn Việc chưa nối được với máy chủ.\n\nNhắn người điều hành gửi lại tệp cài.'
+_DONG_BO = {'kq': ''}   # chữ ngắn bat_neu_can trả lần gần nhất (main, nút Thử lại)
+
+
+def cho_dong_bo():
+    """B28 FR-006: máy cài bằng tệp cài mà đồng bộ chưa trả lời nên chưa xin nối được. Không hỏi chọn thư mục: chờ tiếp, tự kiểm lại
+    ba giây một lần, nút Thử lại bật lại phần đồng bộ đi kèm. True khi đồng bộ đã lên (gọi lại xin_noi), False khi người dùng thôi."""
+    dong_cho()
+    try:
+        import tkinter
+        r = tkinter.Tk()
+    except Exception:
+        return False
+    kq = {'len': False, 'xong': False, 'dang_thu': False}
+
+    def kiem():          # luồng riêng: hỏi đồng bộ có thể chờ tới tám giây, cửa sổ không được đứng
+        while not kq['xong']:
+            time.sleep(3)
+            try:
+                if thu_muc_syncthing()[0] or (ma_may_chu() and st_may_nay('/rest/config/devices') is not None):
+                    kq['len'] = True
+                    return
+            except Exception:
+                pass
+
+    def thu_lai():
+        if kq['dang_thu']:
+            return
+        kq['dang_thu'] = True
+
+        def lam():
+            try:
+                _DONG_BO['kq'] = syncthing_kem.bat_neu_can()
+            except Exception:
+                pass
+            kq['dang_thu'] = False
+        threading.Thread(target=lam, daemon=True).start()
+    r.title('Bàn Việc')
+    r.geometry('520x240')
+    r.attributes('-topmost', True)
+    tkinter.Label(r, text='Đang chờ đường đồng bộ của máy này', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
+    nhan = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10))
+    nhan.pack(fill='x', padx=18)
+    hang = tkinter.Frame(r)
+    hang.pack(side='bottom', pady=14)
+    tkinter.Button(hang, text='Thử lại', font=('Segoe UI', 10), width=12, command=thu_lai).pack(side='left', padx=6)
+    tkinter.Button(hang, text='Thôi, để sau', font=('Segoe UI', 10), width=12, command=r.destroy).pack(side='left', padx=6)
+
+    def nhip():
+        if kq['len']:
+            r.destroy()
+            return
+        nhan.config(text=THIEU_MAY_CHU if not ma_may_chu() else DONG_BO_CU if _DONG_BO['kq'] == 'co-ban-khac-khong-chay' else CHO_DONG_BO)
+        r.after(500, nhip)
+    nhip()
+    threading.Thread(target=kiem, daemon=True).start()
+    r.mainloop()
+    kq['xong'] = True
+    return kq['len']
 
 
 def ten_nhan_vien(thu_muc):
@@ -625,30 +720,41 @@ def cai_dat():
         bao('Đây là máy chủ, không phải máy làm việc.\n\nChép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.')
         return None
     lam, chung = thu_muc_syncthing()
-    if len(lam) == 1:
-        tm = lam[0]
-    elif len(lam) > 1:
-        tm = chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
-    else:
+    tm = ''
+    while not lam:
         moi = xin_noi()   # máy mới: tự xin nối, chờ người điều hành duyệt trên trang điều hành
         if moi == []:
+            bao(mo_lai())
             return None
         if moi:
             lam, chung = thu_muc_syncthing()
-            tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
-        else:
+            break
+        if not syncthing_kem.la_goc_cai(GOC):     # Bàn Việc chép tay: hỏi chọn thư mục như trước
             bao('Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ.\n\nNếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.')
             tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
+            break
+        if not cho_dong_bo():                     # B28: máy cài bằng tệp cài không bao giờ hỏi chọn thư mục; chờ đồng bộ lên rồi xin nối lại
+            bao(mo_lai())
+            return None
+        lam, chung = thu_muc_syncthing()
+    if lam:
+        tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam)
     if not tm or not os.path.isdir(tm):
         return None
     c = {'thu_muc': tm, 'chung': chung or chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
     co_dinh = syncthing_kem.la_goc_cai(GOC)      # cài bằng tệp cài: tự chạy khi bật máy, không hỏi
     c['tu_chay'] = (co_dinh or hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.')) and cai_tu_chay()
+    luu = False
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
             json.dump(c, f, ensure_ascii=False, indent=1)
+        luu = (doc_cau_hinh() or {}).get('thu_muc') == tm          # B28 FR-008: chỉ báo xong khi đọc lại được đúng cái vừa ghi
     except OSError:
         pass
+    if not luu:
+        bao('Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh BanViec.exe), nên lần mở sau sẽ hỏi lại.\n\n'
+            'Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s' % tm)
+        return c
     bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
         tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else '',
         'Bấm đúp lối tắt Bàn Việc trên Desktop' if co_dinh else 'Bấm đúp BanViec.exe'))
@@ -922,6 +1028,31 @@ def main():
             pass
     if tham_so:   # gõ lệnh như tram.py
         return tram.main(tham_so)
+    # B28: giữ khoá "chỉ một tiến trình" (chung với tệp cài) trước mọi việc khác; bấm lặp thì chỉ đưa cửa sổ đang có lên
+    may = syncthing_kem.May()
+    if not nen:
+        _CHO['w'] = may.cua_so_cho(CHO_MO)
+    k = may.lay_khoa()
+    if not k and getattr(sys, 'frozen', False) and not os.path.exists(CAU_HINH) and tiep_quan(nen):
+        return 0                        # tải bản mới về bấm đúp trong lúc bản đã cài giữ khoá: thay bản đó như trước
+    if not k:
+        kq, gt = mot_tien_trinh.cho(may, nen)
+        if kq != 'khoa':
+            dong_cho()
+            if kq == 'ban' and not nen:
+                may.mo_cua_so(gt[0])
+            elif kq == 'het' and not nen:
+                bao(LOI_CHO_LAU)
+            return 0
+        k = gt
+    try:
+        return _main_giu_khoa(nen)
+    finally:
+        dong_cho()
+        may.tha_khoa(k)
+
+
+def _main_giu_khoa(nen):
     try:   # dọn dấu vết của lần cập nhật trước
         os.remove(os.path.join(GOC, TEN_MOI))
     except OSError:
@@ -938,6 +1069,7 @@ def main():
         kq = syncthing_kem.bat_neu_can()
     except Exception as e:
         kq = 'loi-' + type(e).__name__
+    _DONG_BO['kq'] = kq
     if kq != 'chua-cai':
         ghi_tram_log('dong-bo-kem: %s' % kq)
     if kq not in ('chua-cai', 'may-chu', 'co-ban-khac', 'dang-chay', 'da-bat'):
@@ -1041,6 +1173,7 @@ def chay_ca(c, nen=False, vua_cai=False):
             giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
     giao_dien.S['da_hieu'] = da_hieu
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
+    dong_cho()
     if not cong:
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp BanViec.exe để mở cửa sổ

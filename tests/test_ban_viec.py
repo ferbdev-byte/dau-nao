@@ -1167,6 +1167,10 @@ class BanViecTuLo(unittest.TestCase):
         shutil.copytree(nguon, chung_that)
         self.addCleanup(lambda: (shutil.rmtree(chung_that, True), srv.snap.__setitem__('staff_base', cu_snap)))
         viet(os.path.join(chung_that, 'phien-ban.json'), json.dumps(dict(phieu, phien_ban=ban, luc=now - 1000)))
+        from thienkhu import so_phat_hanh                                         # B26: chỉ chép khi phiếu Chung khớp sổ riêng của máy chủ
+        self.assertEqual(srv.ban_viec_bu(now), [])
+        so_phat_hanh.ghi_so(KHO, {'phien_ban': ban, 'sha256': phieu['sha256'], 'size': len(moi)}, 'phat-tay')
+        self.addCleanup(lambda: [os.remove(so_phat_hanh.duong_so(KHO) + d) for d in ('', '.bak') if os.path.exists(so_phat_hanh.duong_so(KHO) + d)])
         self.assertEqual((srv.ban_viec_bu(now), srv.ban_viec_bu(now)), (['Binh'], []))
         self.assertFalse(os.path.exists(os.path.join(KHO, 'Nhan-vien', 'An', '_hop-thu', 'cap-nhat')))
         # Bàn Việc trên máy Binh: không thấy thư mục Chung, vẫn nhận bản mới từ hộp thư của chính nó

@@ -4,12 +4,13 @@ Làm một lần, mất khoảng 10 phút. Sau đó mọi file bạn để trong
 
 ## 1. Cài Bàn Việc bằng một tệp
 
-Người điều hành gửi bạn một tệp `Cai-Ban-Viec.exe`. Chỉ cần tệp đó, làm trên máy làm việc (Windows):
+Người điều hành gửi bạn một tệp `Cai-Ban-Viec.exe`. Chỉ cần tệp đó, làm trên máy làm việc (Windows 10 64-bit trở lên):
 
 1. Bấm đúp `Cai-Ban-Viec.exe` (chỉ chạy tệp do chính người điều hành gửi trực tiếp cho bạn). Windows hiện bảng xanh thì bấm **More info**, rồi **Run anyway**.
 2. Tệp cài tự đặt Bàn Việc vào `%LOCALAPPDATA%\BanViec`, kèm Syncthing chạy ẩn để đồng bộ, và thêm lối tắt "Bàn Việc" trên Desktop. Không cần quyền quản trị, không phải mở hay chỉnh gì trong Syncthing.
-3. Windows hỏi về tường lửa cho Syncthing thì bấm **Hủy** (Cancel); Bàn Việc vẫn nối được.
-4. Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
+3. Bấm đúp một lần là đủ: cửa sổ nhỏ "Đang cài Bàn Việc" hiện trong lúc chép, chừng một phút. Lỡ bấm lại thì chỉ cửa sổ đang có hiện lên, không cài hai lần, không có hộp báo lỗi.
+4. Windows hỏi về tường lửa cho Syncthing thì bấm **Hủy** (Cancel); Bàn Việc vẫn nối được.
+5. Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
 
 Máy đã cài Bàn Việc từ trước: bấm đúp `Cai-Ban-Viec.exe` cũng được; nó tự thay bản đang cài, giữ nguyên mật khẩu và thư mục làm việc.
 
@@ -19,9 +20,13 @@ Máy Mac: chưa có Bàn Việc cho Mac; cài Syncthing như cách cũ và nhờ
 
 Nhắn người điều hành mã máy 7 ký tự, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Lan` hoặc `Minh-Anh`). Người điều hành duyệt máy của bạn trên trang điều hành (mục Cần để ý, nút "Duyệt máy này").
 
+Chờ quá mười phút chưa được duyệt thì cửa sổ đổi lời: cứ để máy bật và cửa sổ mở, được duyệt là Bàn Việc tự chạy tiếp. Bấm "Thôi, để sau" thì Bàn Việc chưa chạy; lần sau bấm đúp lối tắt "Bàn Việc" trên Desktop để làm tiếp.
+
 ## 3. Bàn Việc tự chạy tiếp
 
-Một hai phút sau khi được duyệt, Bàn Việc tự nối thư mục làm việc rồi báo "Đã cài xong Bàn Việc" kèm chỗ của thư mục làm việc; bấm OK là cửa sổ chính mở ra.
+Một hai phút sau khi được duyệt, Bàn Việc tự nối thư mục làm việc rồi báo "Đã cài xong Bàn Việc" kèm chỗ của thư mục làm việc; bấm OK là cửa sổ chính mở ra. Bàn Việc chỉ báo câu đó khi đã lưu được cài đặt; chưa lưu được thì nó nói rõ và lần mở sau làm tiếp.
+
+Cửa sổ "Đường đồng bộ của máy này chưa lên" hiện ra thì cứ để nó mở: Bàn Việc tự thử lại, hay bấm **Thử lại**. Quá mười phút vẫn vậy thì nhắn người điều hành. Bàn Việc không bắt bạn chọn thư mục nào.
 
 - Bàn Việc tự chạy mỗi khi bật máy (đã bật sẵn). Muốn tắt: Cài đặt > Ứng dụng khởi động, hay Trình quản lý tác vụ > Khởi động, tắt dòng có chữ Tram (đó là Bàn Việc). Tắt rồi thì bật máy xong chưa có đồng bộ, tới khi bạn mở Bàn Việc.
 - Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Mở lại bằng lối tắt "Bàn Việc" trên Desktop.
