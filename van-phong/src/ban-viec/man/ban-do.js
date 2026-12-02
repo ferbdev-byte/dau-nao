@@ -281,8 +281,9 @@
 
   function veKhung(t) {
     if (!cx || st.loi) return;
-    if (!W || !M) hinh();
-    if (!W || !M) return;
+    if (!W) hinh();
+    if (!W) return;
+    if (!M) mau();
     try {
       tCuoi = t;
       capNhat(t);
@@ -374,7 +375,7 @@
     veNk(nk);
     if (st.focus >= st.nhom.length) st.focus = -1;
     lop();
-    mau();
+    M = null;                                                  // màu đọc lại lúc vẽ khung sau, không ép tính kiểu ngay khi Hôm nay đang vẽ
     if (thay) { hinh(); if (!st.chay) ve1(); }
   };
   BV.banDo = {
