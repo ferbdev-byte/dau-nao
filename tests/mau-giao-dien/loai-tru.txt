@@ -136,3 +136,16 @@ Thư mục của tôi.lnk	tên tệp lối tắt trên Desktop (H-063), không p
 (prefers-reduced-motion: reduce)	truy vấn media CSS trong mã, không hiện ra	B24-1b
 cham loi	tên lớp CSS, không hiện ra	B24-1b
 aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
+=ghi chữ phải nêu mã hoá (ma_hoa)	ValueError báo người viết mã gọi ghi_an_toan thiếu ma_hoa; không phải lời cho nhân viên, không hiện	B24-1
+=đọc chữ phải nêu mã hoá (ma_hoa)	ValueError báo người viết mã gọi ghi_an_toan thiếu ma_hoa; không phải lời cho nhân viên, không hiện	B24-1
+=sai dạng	lỗi trong giai() của ghi_an_toan.doc_json: _doc bắt và trả nguồn "hong", không hiện	B24-1
+=DPAPI chỉ có trên Windows	OSError của khoa._dpapi; hai chỗ gọi (khoa.py:323-328, 341-349) bắt Exception rồi quên phiên nhớ, không hiện	B24-1
+=DPAPI lỗi %d	OSError của khoa._dpapi; hai chỗ gọi (khoa.py:323-328, 341-349) bắt Exception rồi quên phiên nhớ, không hiện	B24-1
+=don-tam: %d tệp tạm sót của lần tắt ngang trước	ghi_tram_log: vào tram.log cạnh tệp chương trình cho người gỡ lỗi, không lên nhật ký trên giao diện (khoi_dong.py:1005-1006)	B24-1
+=Anthropic, PBC	tên người ký để so chữ ký số của tệp Claude Code tải về, không hiện	B24-1
+=Máy mới cài Bàn Việc: " target="_blank" rel="noopener" title="link tải bản	chỉ trang điều hành (B32, link tải Bàn Việc): tbvLink cần LIVE.tai_ban_viec, Bàn Việc không bao giờ có khoá đó (không có ở tram/), nên trả rỗng	B24-1
+=, đang chờ đặt tên (việc đặt tên đang tắt hoặc máy chủ chưa có Claude)	chỉ trang điều hành (B33b, tiến độ đặt tên tài liệu): renderTl ẩn khối khi tramOn (van-phong/src/js/ke-hoach.js:70)	B24-1
+=. Đã đặt tên , hôm nay hết hạn mức gọi AI nên mai làm tiếp	chỉ trang điều hành (B33b, tiến độ đặt tên tài liệu): renderTl ẩn khối khi tramOn (van-phong/src/js/ke-hoach.js:70)	B24-1
+=. Đã đặt tên , Claude trên máy chủ đang lỗi nên tạm nghỉ rồi thử lại	chỉ trang điều hành (B33b, tiến độ đặt tên tài liệu): renderTl ẩn khối khi tramOn (van-phong/src/js/ke-hoach.js:70)	B24-1
+=. Đang đặt tên và xếp mục	chỉ trang điều hành (B33b, tiến độ đặt tên tài liệu): renderTl ẩn khối khi tramOn (van-phong/src/js/ke-hoach.js:70)	B24-1
+=, còn khoảng giờ	chỉ trang điều hành (B33b, tiến độ đặt tên tài liệu): renderTl ẩn khối khi tramOn (van-phong/src/js/ke-hoach.js:70)	B24-1

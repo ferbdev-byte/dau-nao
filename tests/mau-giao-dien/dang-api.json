@@ -1,5 +1,5 @@
 {
- "goc": "979ba8252f9449a179baa6411c53a6d61fabe5cb",
+ "goc": "7b12d258418a7dd22984bc03a06855c5be2dd560",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -17,6 +17,7 @@
    "/api/ask",
    "/api/cap-nhat",
    "/api/chon-chung",
+   "/api/claude",
    "/api/da-hieu",
    "/api/dang-nhap",
    "/api/dang-xuat",
@@ -34,6 +35,7 @@
    "/api/lay-lai",
    "/api/lo-drive",
    "/api/mo",
+   "/api/mo-cua-so",
    "/api/skill",
    "/api/xin"
   ]
@@ -1303,6 +1305,7 @@
       "so_muc": "int",
       "so_tep": "int"
      },
+     "claude": "null",
      "drive": "null",
      "giao_dien": "str",
      "gop_y": {
@@ -1405,9 +1408,14 @@
       ]
      },
      "thu_muc": "str",
+     "trang": "str",
      "tro_ly": "bool",
      "tuoi": "float",
      "van_de": [],
+     "vang": {
+      "tt": "str",
+      "tu": "null"
+     },
      "ver": "int",
      "viec": {
       "cho": {

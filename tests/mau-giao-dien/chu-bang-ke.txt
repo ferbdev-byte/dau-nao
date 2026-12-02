@@ -1,4 +1,4 @@
-# goc 979ba8252f9449a179baa6411c53a6d61fabe5cb
+# goc 7b12d258418a7dd22984bc03a06855c5be2dd560
 Màn mới
 Kiểm
 Phủ B25
@@ -1427,6 +1427,109 @@ Bấm Thử lại. Vẫn vậy thì báo người điều hành.
 Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.
 Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.
 Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.
+(Việc chưa đặt tên)
+Mật khẩu không đúng. Gõ lại, bấm hình con mắt để xem chữ vừa gõ, rồi bấm Đăng nhập.
+Hiện mật khẩu
+Máy tính:
+chờ quá 1 phút…
+Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việc trên Desktop.
+1. Bấm tên thư mục ở đầu trang.
+2. Sắp xếp (Organize) → Thêm lối tắt (Add shortcut)
+3. Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add)
+chờ người điều hành nhập tên
+Đang chờ người điều hành nhập tên.
+Máy này không nối được máy chủ. Kiểm tra mạng rồi chờ một lúc. File vẫn nằm trên máy này, không mất.
+Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại. Bản mới đã được thay xong.
+Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm (Add). Báo không có quyền thì đổi sang Gmail công ty cấp.
+Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive sẽ trả lại); báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục của tôi trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).
+Cần bạn làm
+Bản duyệt gần nhất:
+Bấm một ngăn để chỉ xem file trong ngăn đó
+bạn đang làm
+bạn đã làm xong
+Tất cả ngăn
+Ngăn này chưa có file nào.
+Chưa có file nào trên Drive.
+Bàn của bạn
+Mở mục Gửi file lên máy chủ rồi thả file vào ô. Không cần đặt tên, máy chủ tự đặt tên và xếp đúng mục.
+Gõ tên khách, số hợp đồng hoặc địa chỉ vào mục Tìm trong kho công ty. File tự về máy này.
+Trợ lý tự nhận và làm. Bạn xem kết quả ở trang Việc được giao.
+Đã gửi lúc
+Bàn Việc tự gửi lúc
+Không có file nào chờ gửi.
+Thư mục trên Drive công ty
+Chỉ file trong 02_BaoCao_DaDuyet mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.
+Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.
+Chưa vào được.
+Mật khẩu mới, ít nhất 8 ký tự
+Bấm đúp biểu tượng Bàn Việc để mở lại. Bản mới đã được thay xong.
+Đang nối lại
+Máy chủ đang khởi động lại.
+Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.
+Máy chủ đang khởi động lại
+Máy này chưa có Claude Code. Bàn Việc đang tự cài; cài xong và đăng nhập Claude thì trợ lý tự vào ca. Gửi và lấy giấy tờ vẫn dùng bình thường.
+Đang kiểm Claude Code trên máy này…
+Đang tải Claude Code: {phan_tram}%
+Đang kiểm tệp Claude Code tải về…
+Đang cài Claude Code…
+Bàn Việc đang cài Claude Code cho bạn. Cài xong sẽ tới bước Đăng nhập Claude.
+Bàn Việc đang cài Claude Code trong nền. Bạn cứ làm việc như thường.
+Đã cài Claude Code {ban}.
+Chưa cài được Claude Code vì máy không vào được mạng. Kiểm mạng rồi bấm Thử lại.
+Mạng của máy đang chặn trang tải Claude Code. Bấm Thử lại; vẫn vậy thì báo người điều hành.
+Mạng chậm nên chưa tải xong Claude Code. Bàn Việc sẽ tự thử lại sau; muốn thử ngay thì bấm Thử lại.
+Tệp Claude Code tải về không đúng bản gốc của Anthropic. Bấm Thử lại; vẫn vậy thì báo người điều hành.
+Ổ đĩa không đủ chỗ để cài Claude Code (cần khoảng 1,5 GB trống). Dọn bớt rồi bấm Thử lại.
+Cài Claude Code chưa xong. Bấm Thử lại; vẫn vậy thì báo người điều hành.
+Máy này không chạy được Claude Code. Báo người điều hành.
+Bản Claude Code cũ trên máy đã được thay bằng bản mới của Anthropic.
+Đang cài, chờ chút.
+Máy chưa có Claude Code. Chờ Bàn Việc cài xong rồi đăng nhập.
+Đang cài Claude Code
+Quay lại
+Công ty đã cấp cho bạn một tài khoản Claude. Đăng nhập để trợ lý làm việc cho bạn.
+Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter.
+Chưa thấy đăng nhập Claude. Bấm Đăng nhập Claude để thử lại.
+Claude chưa đăng nhập hoặc đã hết hạn: trợ lý tạm nghỉ. Bấm Đăng nhập Claude để bật lại.
+Chưa có tài khoản Claude? Bấm Nhắn người điều hành.
+Chưa kiểm được Claude trên máy này. Bàn Việc sẽ thử lại sau ít phút.
+Trợ lý chưa làm việc được. Bấm Đăng nhập Claude để đăng nhập lại; vẫn vậy thì báo người điều hành.
+Trợ lý chưa vào ca được: {ly_do}. Việc khác của Bàn Việc vẫn chạy.
+Đã nhắn người điều hành.
+Cửa sổ đăng nhập Claude đang mở.
+Đăng nhập Claude trước đã.
+Bàn này chưa có tài khoản Claude để đăng nhập.
+Lệnh không đúng.
+Đăng nhập Claude
+Chưa có tài khoản Claude? Nhắn người điều hành
+Máy chủ vắng từ %s; Bàn Việc tự nối lại khi máy chủ lên.
+Đã nối lại máy chủ sau %d phút.
+Đã nhắn người điều hành: bàn này chưa có tài khoản Claude
+Claude Code: lượt kiểm hỏng (%s).
+Claude Code: chưa cài được (%s).
+Claude Code: đã cài bản %s.
+Claude Code: nhịp kiểm hỏng (%s).
+Chưa làm được "%s": trả việc về hàng chờ.
+Tên file giống file tạm của Bàn Việc. Đổi tên file rồi gửi lại.
+Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.
+Bấm X chỉ đóng cửa sổ: Bàn Việc vẫn chạy ở khay cạnh đồng hồ, bấm biểu tượng là mở lại; muốn tắt hẳn thì bấm phải, chọn Thoát Bàn Việc.
+Máy nhớ đăng nhập 30 ngày, kể cả khi tắt máy, tới khi bạn bấm Đăng xuất. Mở lại Bàn Việc là vào thẳng, không hỏi mật khẩu.
+Màn đăng nhập và màn cập nhật nằm ngay trong giao diện mới; Bàn Việc luôn mở giao diện mới.
+Khi máy chủ khởi động lại, Bàn Việc báo 'Máy chủ đang khởi động lại' và tự nối lại, bạn không cần làm gì. Bàn Việc cũng ghi tệp an toàn hơn khi máy tắt đột ngột.
+Bấm đúp Bàn Việc hay tệp cài nhiều lần không còn mở chồng: lần sau chỉ đưa cửa sổ đang có lên, kèm cửa sổ nhỏ báo đang mở.
+Bàn Việc vẫn chạy ở đây
+Cửa sổ đã đóng nhưng Bàn Việc vẫn trực: file vẫn gửi về máy chủ, trợ lý vẫn nhận việc. Bấm biểu tượng này để mở lại. Muốn tắt hẳn: bấm phải, chọn Thoát Bàn Việc.
+Đang mở Bàn Việc, chờ vài giây. Không cần bấm lại.
+Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.
+Đang cài Bàn Việc, chừng một phút. Không cần bấm lại.
+Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".
+Bàn Việc chưa chạy vì chưa cài xong. %s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.
+Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ. Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.
+Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.
+Tệp cài thiếu thông tin máy chủ, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành gửi lại tệp cài.
+Đang chờ đường đồng bộ của máy này
+Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh BanViec.exe), nên lần mở sau sẽ hỏi lại. Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s
+Không bật được phần tự lo Claude Code: %s
 Điểm tốt phải giữ
 trước
 hội ý
@@ -1454,7 +1557,6 @@ không WebGL
 phản hồi dưới 100 ms
 Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm
 nhớ đăng nhập
-chờ người điều hành nhập tên
 chế độ thử
 nhắn mã này kèm tên của bạn cho người điều hành
 Thông báo của Bàn Việc
@@ -1464,7 +1566,6 @@ kiểm tra mạng rồi bấm Thử nối lại
 đường dẫn hệ thống
 KHÔNG ẩn
 Bật lại trợ lý
-(Việc chưa đặt tên)
 Công cụ khác
 CŨ · Gặp chuyện
 chọn một câu gợi ý bên dưới, chưa gõ câu hỏi riêng được
@@ -2059,3 +2160,6 @@ Chỉ có ở giao diện CŨ (B24 gỡ). Trang MỚI hôm nay có mục tương
 Ô chi tiết bàn của mình, mục
 (khi bàn có kỹ năng): mỗi kỹ năng có nút
 . Bấm thì hiện lời
+Chưa làm được
+: trả việc về hàng chờ.
+Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm
