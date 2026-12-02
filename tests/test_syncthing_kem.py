@@ -1058,7 +1058,7 @@ class BamDupLaLen(SyncthingKemSuaV1):
         _viet(sk.GOC_CAI, b'mot tep chan cho thu muc')                                  # không ghi được: LOI_GHI
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 4)
-        self.assertEqual(may.su, ['mo-cho', 'dong-cho'])
+        self.assertEqual([x for x in may.su if x != ('lay-khoa', 'cai.khoa')], ['mo-cho', 'dong-cho'])
         self.assertEqual(len(may.loi), 1)
 
     def test_ban_viec_khoa_ban_mo_cua_so_ben_kia_khong_bat_gi(self):

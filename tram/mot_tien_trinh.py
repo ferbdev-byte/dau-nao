@@ -29,6 +29,11 @@ def tep_khoa():
     return os.path.join(syncthing_kem.GOC_CAI, 'mot-tien-trinh.khoa')
 
 
+def tep_khoa_cai():
+    """Khoá riêng của tệp cài: hai tệp cài không chạy cùng lúc, kể cả khi Bàn Việc bản cũ hơn đang giữ khoá chung (đường thay bản)."""
+    return os.path.join(os.path.dirname(tep_khoa()), 'cai.khoa')
+
+
 def lay(tep=None):
     """Giữ khoá: trả tệp đang mở (giữ tới tha() hay tới khi tiến trình thoát), None khi tiến trình khác đang giữ, KHONG_GIU khi không mở được tệp."""
     tep = tep or tep_khoa()
