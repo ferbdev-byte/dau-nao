@@ -82,6 +82,35 @@ class ChongPhaMayChu(unittest.TestCase):
         self.assertEqual(mc.duyet.cp_tick(now + 180, self.tin.append), [])
         self.assertEqual(len(self.tin), 1)
 
+    def test_drive_vang_hang_loat_van_bao_khan(self):
+        # Review B35 PHẢI SỬA: thiếu 31/100 tệp vượt luật "mất nhiều bất thường" (20 tệp, 20%) nên sổ không ghi 'mat'; vẫn phải báo khẩn đúng một lần.
+        now, kho = 1_800_000_000, tempfile.mkdtemp(dir=TMP)
+        os.makedirs(os.path.join(kho, 'Nhan-vien', 'An'))
+        ds = {}
+        for i in range(100):
+            rel = os.path.join('Luu-tru', '_Drive', '01_LamViec_NhanSu', 'An', '1_DangLam', 't%d.txt' % i)
+            os.makedirs(os.path.dirname(os.path.join(kho, rel)), exist_ok=True)
+            with open(os.path.join(kho, rel), 'w') as f:
+                f.write('tep %d' % i)
+            ds['MA%09d' % i] = (rel, '01_LamViec_NhanSu/An/1_DangLam/t%d.txt' % i)
+        phien_ban.ghi(kho, ds, now - 3600, dich='01_LamViec_NhanSu/An')
+        con = dict(list(ds.items())[31:])
+        phien_ban.ghi(kho, con, now, dich='01_LamViec_NhanSu/An')
+        so = phien_ban.doc(kho)
+        self.assertFalse(any(t.get('mat') for t in so['tep'].values()))   # luật cũ giữ nguyên: chưa ghi là mất
+        cu = mc.duyet.KHO
+        mc.duyet.KHO = kho
+        try:
+            self.assertEqual(mc.duyet.cp_tick(now + 60, self.tin.append), ['An'])
+            self.assertEqual(mc.duyet.cp_tick(now + 120, self.tin.append), [])
+        finally:
+            mc.duyet.KHO = cu
+        self.assertEqual(len(self.tin), 1)
+        self.assertIn('31 tệp', self.tin[0])
+        self.assertIn('không còn thấy trên Drive', self.tin[0])
+        phien_ban.ghi(kho, ds, now + 600, dich='01_LamViec_NhanSu/An')         # thấy lại: gỡ mốc vắng
+        self.assertFalse(any(t.get('vang') for t in phien_ban.doc(kho)['tep'].values()))
+
     def test_rai_rac_khong_bao(self):
         now = 1_800_000_000
         for i in range(31):

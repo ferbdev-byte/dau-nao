@@ -22,11 +22,16 @@ def _n(s):
     return unicodedata.normalize('NFC', s)
 
 
+def khoa(s):
+    """Khoá so tên bàn: NFC, không phân biệt hoa thường (thư mục trên Windows cũng không phân biệt)."""
+    return _n(s).casefold()
+
+
 def quyen(v):
-    """Tập tên bàn (NFC) có quyền duyệt và xem sổ lấy tài liệu; giá trị không phải danh sách chuỗi thì rỗng."""
+    """Tập khoá tên bàn (khoa) có quyền duyệt và xem sổ lấy tài liệu; giá trị không phải danh sách chuỗi thì rỗng."""
     if not isinstance(v, list):
         return set()
-    return {_n(x.strip()) for x in v if isinstance(x, str) and 0 < len(x.strip()) <= 80}
+    return {khoa(x.strip()) for x in v if isinstance(x, str) and 0 < len(x.strip()) <= 80}
 
 
 def _dong(kho, v):
@@ -88,12 +93,12 @@ def doc_phieu(j):
 
 def xet(ai, p, ds_quyen, ngan):
     """Kiểm quyền và chỗ của tệp cho một phiếu đã đọc. Trả về '' khi được ghi, hay câu lỗi. Mã băm và phiếu trùng do phien_ban.ghi_duyet kiểm."""
-    if _n(ai) not in ds_quyen:
+    if khoa(ai) not in ds_quyen:
         return 'Bàn này không có quyền duyệt.'
     chu = [b for b, x in (ngan or {}).items() for t in (x or {}).get('tep') or [] if t.get('ma') == p['tep']]
     if not chu:
         return 'Tệp không còn trên Drive của bàn nào.'
-    if _n(chu[0]) == _n(ai):
+    if khoa(chu[0]) == khoa(ai):
         return 'Không tự duyệt tài liệu của chính bàn mình.'
     if not any(t.get('ma') == p['tep'] and t.get('ngan') == 'cho' for t in ngan[chu[0]].get('tep') or []):
         return 'Tệp không còn ở ngăn 2_ChoDuyet.'

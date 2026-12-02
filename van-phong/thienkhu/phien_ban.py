@@ -11,7 +11,7 @@ Chỉ ghi vào Luu-tru\\_Drive-ban: không sửa, không xoá file nào trong Lu
 đè; cùng nội dung thì dùng lại. Bản sửa rồi sửa tiếp giữa hai lượt kéo thì lượt kéo không thấy nên không có: độ mịn là nhịp kéo.
 
 Sổ: Luu-tru\\_Drive-ban\\so.json
-  {"v": 1, "tep": {"<File ID>": {"mat": 0 hay lúc lượt liệt kê không còn thấy file, "kt": [cỡ, giờ sửa, đường dẫn trong kho] lúc băm gần nhất,
+  {"v": 1, "tep": {"<File ID>": {"mat": 0 hay lúc lượt liệt kê không còn thấy file, "vang": lúc không còn thấy mà chưa ghi là mất (mất nhiều bất thường; chống phá đếm), "kt": [cỡ, giờ sửa, đường dẫn trong kho] lúc băm gần nhất,
    "ban": [{"n": 1, "sha": SHA-256 của file, "sha_chu": SHA-256 của chữ bên trong ("" khi không có chữ), "luc": giờ sửa trên Drive,
             "thay": lúc máy chủ thấy, "tep": bản chép (đường dẫn trong kho), "ten": tên file lúc đó,
             "o": [{"tu": lúc thấy ở chỗ này, "drive": "<thư mục ở kho>/<đường dẫn trên Drive>", "kho": đường dẫn trong kho, "tt": trạng thái}]}]}}}
@@ -161,6 +161,8 @@ def ghi(kho, ds, now, dich=None, ep=False, bo=()):
             t = so['tep'].setdefault(ma, {'mat': 0, 'kt': None, 'ban': []})
             if t.get('mat'):
                 t['mat'], doi = 0, doi + 1
+            if t.pop('vang', None):
+                doi_hang = True
             if not rel:
                 continue
             p = os.path.join(kho, rel)
@@ -205,6 +207,11 @@ def ghi(kho, ds, now, dich=None, ep=False, bo=()):
             if ep or not nhieu:              # Drive trả về rỗng hay mất nhiều bất thường: chưa ghi là mất, như phòng Tài Liệu Drive chưa rút file nào
                 for t in vang:
                     t['mat'], doi = int(now), doi + 1
+                    t.pop('vang', None)
+            else:                            # vẫn đánh dấu lúc vắng (một lần) để chống phá đếm đợt xoá hàng loạt
+                for t in vang:
+                    if not t.get('vang'):
+                        t['vang'], doi_hang = int(now), True
         if moi or doi or doi_hang or not os.path.isfile(p_so):
             _ghi_so(kho, so)
         return moi, doi

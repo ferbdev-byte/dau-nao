@@ -65,7 +65,7 @@ class DuyetHost(NenDuyet):
     def test_quyen_mac_dinh_an_toan(self):
         for v in (None, 'An', {'An': True}, 5, [], [1, '', '   ']):
             self.assertEqual(dv_quy.quyen(v), set(), v)
-        self.assertEqual(dv_quy.quyen([' An ', 'Binh']), {'An', 'Binh'})
+        self.assertEqual(dv_quy.quyen([' An ', 'Binh']), {'an', 'binh'})
 
     def test_khong_cau_hinh_thi_khong_ai_co_danh_sach_va_phieu_bi_bo(self):
         mc.duyet.dv_ghi_rieng('An', self.now)
@@ -132,6 +132,22 @@ class DuyetHost(NenDuyet):
         so = phien_ban.doc(KHO)
         self.assertIsNone(phien_ban.ket_qua(so['tep'][self.id_b]))
         self.assertIsNone(phien_ban.ket_qua(so['tep'][self.id_a]))
+
+    def test_ten_cau_hinh_khac_hoa_thuong(self):
+        # Review B35 NÊN SỬA 1: "an" trong cấu hình vẫn là bàn An; không được tự duyệt tệp của An, ghi sổ theo tên thư mục bàn.
+        self.conf['nguoi_duyet'] = ['an']
+        self.assertEqual(dv_quy.xet('an', {'tep': self.id_a}, dv_quy.quyen(['An']), self.ngan), 'Không tự duyệt tài liệu của chính bàn mình.')
+        self.phieu('An', 'phieu-tu-hoa', self.id_a, self.sha(self.id_a))
+        self.phieu('An', 'phieu-b-hoa', self.id_b, self.sha(self.id_b))
+        mc.duyet.dv_tick(self.now + 20)
+        self.assertIn('chính bàn mình', self.tra('An', 'phieu-tu-hoa')['loi'])
+        self.assertEqual(self.tra('An', 'phieu-b-hoa')['tt'], 'nhan')
+        so = phien_ban.doc(KHO)
+        self.assertIsNone(phien_ban.ket_qua(so['tep'][self.id_a]))
+        self.assertEqual(phien_ban.ket_qua(so['tep'][self.id_b])['ai'], 'An')
+        mc.duyet.dv_ghi_rieng('An', self.now + 21)
+        with open(self.hop('An', 'duyet.json'), encoding='utf-8') as f:
+            self.assertTrue(json.load(f)['quyen'])
 
     def test_phieu_hong_va_phieu_trung(self):
         self.assertIsInstance(dv_quy.doc_phieu({'ma': 'abc-123', 'tep': self.id_b, 'sha': 'a' * 64, 'q': 'tra', 'ly': 'x'}), str)

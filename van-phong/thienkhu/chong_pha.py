@@ -13,7 +13,7 @@ def nguong(v):
 
 
 def dem_so(so, chu, tu, den):
-    """{bàn: số thay đổi trên Drive trong [tu, den]}: bản mới của tệp đã có (sửa), chỗ mới (đổi tên, chuyển ngăn, chuyển thư mục), tệp mất (xoá).
+    """{bàn: số thay đổi trên Drive trong [tu, den]}: bản mới của tệp đã có (sửa), chỗ mới (đổi tên, chuyển ngăn, chuyển thư mục), tệp mất hay vắng (xoá, hay không còn thấy trên Drive).
     chu(đường dẫn "<thư mục ở kho>/<đường dẫn Drive>") -> bàn chủ, '' khi không của bàn nào."""
     dem = {}
 
@@ -30,7 +30,7 @@ def dem_so(so, chu, tu, den):
             for x in o[1:]:
                 if tu <= (x.get('tu') or 0) <= den:
                     cong(x.get('drive'))
-        if ban and tu <= (t.get('mat') or 0) <= den:
+        if ban and tu <= (t.get('mat') or t.get('vang') or 0) <= den:     # vang: mất nhiều bất thường, sổ chưa ghi là mất
             cong((ban[-1].get('o') or [{}])[-1].get('drive'))
     return dem
 
