@@ -29,10 +29,13 @@ import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape
 
-PHIEN_BAN = 69
+PHIEN_BAN = 70
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    70: ['Bấm X chỉ đóng cửa sổ: Bàn Việc vẫn chạy ở khay cạnh đồng hồ, bấm biểu tượng là mở lại; muốn tắt hẳn thì bấm phải, chọn Thoát Bàn Việc.',
+         'Máy nhớ đăng nhập 30 ngày, kể cả khi tắt máy, tới khi bạn bấm Đăng xuất. Mở lại Bàn Việc là vào thẳng, không hỏi mật khẩu.',
+         'Màn đăng nhập và màn cập nhật nằm ngay trong giao diện mới; Bàn Việc luôn mở giao diện mới.'],
     69: ['Bấm đúp Bàn Việc hay tệp cài nhiều lần không còn mở chồng: lần sau chỉ đưa cửa sổ đang có lên, kèm cửa sổ nhỏ báo đang mở.'],
     68: ['Bàn Việc chỉ báo Sẵn sàng khi lối tắt thư mục bàn nằm ở Drive của tôi; thấy lối tắt đặt nhầm trong thư mục bàn thì báo cách sửa. Hướng dẫn thêm lối tắt nói rõ chọn Tất cả vị trí.'],
     67: ['Máy đang dùng không đổi gì. Máy mới giờ cài bằng một tệp duy nhất người điều hành gửi: bấm đúp là xong phần cài, không phải tải hay cài thêm gì.'],
