@@ -1,0 +1,48 @@
+/* ---------- Hôm nay M06 (hàng 1 Cần bạn làm + tủ; hàng 2 File của tôi + Chờ gửi; dưới là bản đồ của bàn, man/ban-do.css) ---------- */
+.chao{display:flex;align-items:baseline;gap:var(--k4);flex-wrap:wrap;margin-bottom:var(--k3)}
+.chao h1{font-size:var(--co-h1);font-weight:600;line-height:1.25;outline:none;letter-spacing:-.01em}
+.loi-chao{color:var(--dna-chu2)}
+.vien{display:inline-flex;align-items:center;font-size:var(--co-nho);font-weight:600;line-height:20px;padding:0 var(--k2);border-radius:var(--bo-nho);border:1px solid var(--dna-vien2);color:var(--dna-chu2)}
+.hang-1{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--k4);align-items:start;margin-bottom:var(--k4)}
+.hai-cot{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--k4);align-items:start;margin-bottom:var(--k4)}
+.viec{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:var(--k3);align-items:center;padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
+.viec:first-child,.trong:first-child{border-top:0;padding-top:0}
+.viec.rong{display:block}
+.viec .bieu{width:32px;height:32px;border-radius:var(--bo);border:1px solid}
+.bieu.chinh{border-color:var(--dna-p6)}.bieu.canh{border-color:var(--dna-cho)}
+.viec b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.viec .phu{display:block;font-size:var(--co-nho);line-height:1.4;overflow-wrap:anywhere}
+.trong{display:grid;gap:var(--k2);padding-bottom:var(--k2)}
+.tu .o3d{height:118px}
+.ngan-ds{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:var(--k2)}
+.ngan{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--k1);width:100%;padding:6px var(--k2);border-radius:var(--bo);border:1px solid var(--dna-vien2);
+  background:var(--dna-the);text-align:left;transition:border-color var(--t-nhanh) var(--ra),background-color var(--t-nhanh) var(--ra)}
+.ngan span{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;min-width:0}
+.ngan b{font-size:20px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums;font-family:var(--dna-mono)}
+.ngan small{grid-column:1/-1;font-size:12px;color:var(--dna-chu2);line-height:1.3}
+.ngan[aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
+@media (hover:hover){.ngan:hover{border-color:var(--dna-chu2)}}
+.bang-bao{padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-cho);color:var(--dna-chu);font-size:14px;margin-bottom:var(--k2)}
+.ds-file li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--k3);align-items:center;padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
+.ds-file li:first-child{border-top:0;padding-top:0}
+.ds-file .ten{font-weight:600;overflow-wrap:anywhere;line-height:1.4}
+.ds-file .meta{grid-column:1;display:flex;gap:var(--k2);align-items:center;flex-wrap:wrap;font-size:13px;color:var(--dna-chu2)}
+.ds-file .nut{grid-row:1/span 2;grid-column:2}
+.da-gui{display:flex;gap:var(--k1) var(--k2);align-items:center;flex-wrap:wrap;font-size:14px;padding-bottom:var(--k2);margin-bottom:var(--k2);border-bottom:1px dashed var(--dna-vien2)}
+.da-gui b{overflow-wrap:anywhere}
+.ds-cho{margin:var(--k1) 0 var(--k2)}
+.ds-cho li{display:flex;align-items:center;gap:var(--k3);padding:6px 0;border-top:1px solid var(--dna-vien)}
+.ds-cho li:first-child{border-top:0}
+.ds-cho .ten{flex:1;min-width:0;overflow-wrap:anywhere}
+.ds-cho small{color:var(--dna-chu2);white-space:nowrap}
+.ba-so{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k3);margin-top:var(--k3)}
+.ba-so dt{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--dna-chu2)}
+.ba-so dd{margin:0}
+.ba-so .v{font-size:var(--co-h2);font-weight:600;font-variant-numeric:tabular-nums;font-family:var(--dna-mono)}
+.ba-so .s{font-size:var(--co-nho);color:var(--dna-chu2)}
+.ba-viec{display:grid;gap:var(--k2);margin-bottom:var(--k3)}
+.ba-viec li{display:grid;gap:2px}
+.ba-viec span{color:var(--dna-chu2);font-size:14px}
+@media (max-width:1180px){.hang-1{grid-template-columns:minmax(0,1fr) 260px}}
+@media (max-width:1100px){.hai-cot{grid-template-columns:minmax(0,1fr)}.ba-so{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+@media (max-width:760px){.tu{max-width:none}.hang-1{grid-template-columns:minmax(0,1fr)}}
