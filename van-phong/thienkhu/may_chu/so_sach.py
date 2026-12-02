@@ -24,7 +24,8 @@ def ban_ke_toan():
     """Ten cac ban co tai khoan loai ke toan."""
     with lock:
         ten = [u['name'] for u in snap.get('staff_base', [])]
-    return [n for n in ten if 'ke-toan' in tai_khoan.xem(KHO, n)['quyen']]
+    chan = mc.ban.tdk_chan()      # B36: ban tu dang ky chua xac minh khong bao gio la ban ke toan (may la tu ghi duoc tep tai khoan)
+    return [n for n in ten if n not in chan and 'ke-toan' in tai_khoan.xem(KHO, n)['quyen']]
 
 
 def mo_thu_muc(p):

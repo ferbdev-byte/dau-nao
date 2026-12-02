@@ -566,11 +566,53 @@ class TuDangKy(unittest.TestCase):
     def test_chua_xac_minh_bi_chan(self):
         import inspect
         self.dang_ky_lan()
-        for ham in (mc.tai_lieu.tl_tick, mc.lay_lai.ll_tick, mc.chia_se.cs_tick, mc.chia_se.cs_tick_lay, mc.so_sach.ban_ke_toan):
+        for ham in (mc.tai_lieu.tl_tick, mc.tai_lieu.tl_quet, mc.lay_lai.ll_tick, mc.chia_se.cs_tick, mc.chia_se.cs_tick_lay, mc.so_sach.ban_ke_toan):
             self.assertIn('tdk_chan()', inspect.getsource(ham), ham.__name__)
+        with open(os.path.join(self.kho, 'Nhan-vien', 'lan', 'bao-cao.md'), 'w', encoding='utf-8') as f:     # tệp lọt qua mẫu bỏ qua cũng không vào mục lục
+            f.write('x')
+        with open(os.path.join(self.kho, 'Nhan-vien', 'Cuong', 'bao-cao.md'), 'w', encoding='utf-8') as f:
+            f.write('x')
+        self.assertEqual([c for _d, _k, c in tai_lieu._liet_ke(self.kho, [], bo={'lan'}) if c], ['Cuong'])
         tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'x' * 12, ['ke-toan'], self.now + 1))    # máy lạ tự ghi tài khoản kế toán
         with mock.patch.object(mc.so_sach, 'KHO', self.kho), mock.patch.dict(mc.so_sach.snap, {'staff_base': [{'name': 'lan'}, {'name': 'Cuong'}]}):
             self.assertEqual(mc.so_sach.ban_ke_toan(), [])
+
+
+class BanViecTuDat(unittest.TestCase):
+    """plan.md QĐ-15: tài khoản máy chủ tạo cho bàn tự đăng ký không có mật khẩu tạm nào để trao; lần đầu vào không cần mật khẩu và phải đặt ngay."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(dir=TMP)
+        self.nha = os.path.join(self.kho, 'Nhan-vien', 'lan')
+        khoa.PHIEN.clear()
+        khoa.SAI.update(so=0, toi=0.0)
+        self.addCleanup(khoa.PHIEN.clear)
+
+    def test_lan_dau_vao_trong_roi_phai_dat_mat_khau(self):
+        tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan_tu_dat('lan', time.time()))
+        self.assertTrue(khoa.tinh_trang(self.nha)['tu_dat'])
+        ma = khoa.dang_nhap(self.nha, '')[0]
+        self.assertTrue(ma)
+        self.assertIsNone(khoa.phien(self.nha, ma))                         # chưa vào được: phải đặt tên và mật khẩu trước
+        self.assertTrue(khoa.phai_doi(self.nha, ma))
+        self.assertEqual(khoa.doi_mat_khau(self.nha, ma, 'NhanvienD', 'mat-khau-moi-1'), '')
+        self.assertNotIn('tu_dat', khoa.tinh_trang(self.nha))
+        self.assertEqual(khoa.dang_nhap(self.nha, '')[0], '')               # đã có mật khẩu riêng: vào trống hết được
+        self.assertEqual(khoa.dang_nhap(self.nha, 'bat-ky-gi-do')[0], '')
+        self.assertEqual(khoa.phien(self.nha, khoa.dang_nhap(self.nha, 'mat-khau-moi-1')[0])['nguoi'], 'lan')
+
+    def test_tai_khoan_thuong_hay_bi_khoa_van_nhu_cu(self):
+        tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'ABCD-EFGH-JKLM', [], time.time()))
+        self.assertEqual(khoa.dang_nhap(self.nha, '')[0], '')
+        self.assertEqual(khoa.tinh_trang(self.nha), {'co_tk': True, 'bi_khoa': False, 'ten': ''})
+        tai_khoan.ghi(self.kho, 'lan', dict(tai_khoan.soan_tu_dat('lan', time.time() + 1), khoa=True))
+        self.assertIn('bị khoá', khoa.dang_nhap(self.nha, '')[1])
+
+    def test_trang_cho_vao_khong_mat_khau(self):
+        with open(os.path.join(GOC, 'van-phong', 'src', 'ban-moi', 'ui.js'), encoding='utf-8') as f:
+            js = f.read()
+        self.assertIn('k.tu_dat', js)
+        self.assertRegex(js, r"if \(!o\.value && !cuaTuDat\) return o\.focus\(\);")
 
 
 class TranKeoTuDangKy(unittest.TestCase):

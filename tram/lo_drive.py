@@ -118,17 +118,6 @@ def gmail_chuan(h):
     return TIEN_TO_GMAIL + t + '@gmail.com' if 3 <= len(t) <= 26 else ''
 
 
-def ho_ten_tu_nhap(h):
-    """B36: họ và tên người dùng máy tự gõ. NFC; gộp dấu cách liền nhau, bỏ hai đầu; 2-60 ký tự, mỗi ký tự là chữ (L*), dấu (M*) hay dấu cách;
-    ra được Gmail chuẩn. Trả chuỗi đã chuẩn, sai luật thì ''. Bản chép của drive_nhac.ho_ten_tu_nhap (máy chủ): Bàn Việc không dùng chung mã."""
-    if not isinstance(h, str):
-        return ''
-    h = ' '.join(x for x in unicodedata.normalize('NFC', h).split(' ') if x)
-    if not 2 <= len(h) <= 60 or not all(c == ' ' or unicodedata.category(c)[0] in 'LM' for c in h):
-        return ''
-    return h if gmail_chuan(h) else ''
-
-
 def gmail_rut_gon(e):
     """Dạng để so hai Gmail: viết thường, bỏ khoảng trắng hai đầu, với gmail.com bỏ mọi dấu chấm trước '@'."""
     if not isinstance(e, str):

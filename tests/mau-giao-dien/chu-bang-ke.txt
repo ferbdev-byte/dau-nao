@@ -452,6 +452,7 @@ Gõ mật khẩu của bạn để vào.
 Gõ mật khẩu người điều hành cấp cho bàn này.
 Gõ mật khẩu của bàn này để vào.
 Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.
+Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
 Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.
 Mật khẩu
 Đăng nhập

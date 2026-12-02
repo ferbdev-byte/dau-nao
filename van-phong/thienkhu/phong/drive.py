@@ -211,10 +211,12 @@ class TaiLieuDrive(Phong):
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
                  gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,
-                 chi_ban=lambda: (), bang_nhan_su=lambda: None, da_duyet=lambda: ()):
+                 chi_ban=lambda: (), bang_nhan_su=lambda: None, da_duyet=lambda: (), chan=lambda: ()):
         # chi_ban(): các thư mục bàn được kéo trong 01_LamViec_NhanSu (thí điểm; rỗng: mọi bàn), đọc lại từ cau-hinh.json mỗi lượt
         # da_duyet(): B36, tên các bàn có máy đã duyệt trên máy chủ; bàn nào vừa có trong đó vừa có dòng ĐỦ đúng mã trên bảng thì vào trần
-        self.chi_ban, self.da_duyet = chi_ban, da_duyet
+        # chan(): B36, bàn tự đăng ký chưa xác minh Gmail hay đang khoá: không bao giờ kéo, kể cả khi trần không giới hạn
+        self.chi_ban, self.da_duyet, self.chan = chi_ban, da_duyet, chan
+        self._bang_ma = {}                                  # B36: {bàn: mã thư mục} mọi dòng ĐỦ đúng mã của lần đọc bảng thành công gần nhất
         # bang_nhan_su(): drive_bang_nhan_su trong cau-hinh.json ({'bang', 'ten', 'thu_muc'}) hay None: thư mục bàn lấy theo bảng điều khiển nhân sự
         self.bang_nhan_su = bang_nhan_su
         self._bang_ds, self._bang_thu = None, 0.0           # các bàn của lần đọc bảng thành công gần nhất (trước trần drive_chi_ban); lúc thử đọc gần nhất
@@ -600,6 +602,11 @@ class TaiLieuDrive(Phong):
         d = self._bang_dong
         return None if d is None else {'ban': set(d['ban']), 'gmail': set(d['gmail'])}
 
+    def ma_ban(self):
+        """B36: {bàn: mã thư mục bàn} mọi dòng ĐỦ/ĐÃ LÀM đúng mã của lần đọc bảng thành công gần nhất (cả bàn bị chặn kéo), bản chép.
+        Để máy chủ gửi riêng cho bàn tự đăng ký chưa xác minh mã thư mục của chính nó (Bàn Việc tìm thư mục trên ổ Drive theo mã)."""
+        return dict(self._bang_ma)
+
     def ban_trung_gmail(self):
         """Spec 019: set nhãn ('ban', tên) hay ('dong', N) trùng Gmail chuẩn của lần đọc bảng thành công gần nhất, bản chép; None: chặn hết."""
         t = self._bang_trung
@@ -618,7 +625,12 @@ class TaiLieuDrive(Phong):
             self._bang_tt = dict(self._bang_tt, loi=loi)
             return
         tran = self._chi_ban_cau_hinh([b for b, _ in ds])
-        duoc = [(b, m) for b, m in ds if tran is not None and (not tran or b in tran)][:TOI_DA_BAN]
+        try:
+            chan = set(self.chan() or ())
+        except Exception:                       # không biết bàn nào bị chặn: lượt này không kéo bàn nào theo bảng
+            self.bao_loi()
+            chan = {b for b, _ in ds}
+        duoc = [(b, m) for b, m in ds if tran is not None and (not tran or b in tran) and b not in chan][:TOI_DA_BAN]
         moi = [{'ten': drive_nhac.LAM + '/' + b, 'duong': '', 'noi': 'ma', 'dich': drive_nhac.LAM, 'con': b, 'folder_id': m} for b, m in duoc]
         with self._so_khoa:
             so = self._doc_so()
@@ -635,6 +647,7 @@ class TaiLieuDrive(Phong):
                 except OSError:
                     self.bao_loi()
         self._bang_ds = [b for b, _ in ds]
+        self._bang_ma = dict(ds)
         self._bang_dong = self._doc_dong
         with self._cap_khoa:                    # cặp họ tên, tập trùng đổi cùng lúc (xem ho_ten_va_trung)
             self._bang_trung = None if self._doc_trung is None else set(self._doc_trung)
