@@ -555,6 +555,26 @@ class TuDangKy(unittest.TestCase):
         self.chay(60)
         self.assertEqual(len(self.mo), 1)
 
+    def test_mo_trang_loi_khong_lo_ma(self):
+        """Không mở được trình duyệt: lỗi của os.startfile mang cả địa chỉ (có mã). server.log và dòng lỗi vòng (lên Cần để ý) không được có mã;
+        mã băm không được ghi (lượt sau sinh mã mới)."""
+        from thienkhu import vong
+        mo = []
+
+        def hong(u):
+            mo.append(u)
+            raise OSError(2, 'Không mở được', u)
+        log = os.path.join(self.kho, 'server.log')
+        with mock.patch.object(mc.so_sach, 'mo_trang', hong), mock.patch.object(mc.ban, 'logerr', lambda: vong.ghi_loi(log, 'b36-thu')):
+            self.dang_ky_lan()
+        ma = urllib.parse.parse_qs(urllib.parse.urlsplit(mo[-1]).query)['ma'][0]
+        with open(log, encoding='utf-8') as f:
+            chu = f.read()
+        self.assertIn('trang ghi', chu)
+        self.assertNotIn(ma, chu)
+        self.assertFalse(any(ma in x['chu'] for x in vong.LOI.values()))
+        self.assertEqual(self.so()['ban']['lan']['bam'], '')
+
     def test_thu_muc_drive_va_giao_dien(self):
         self.dang_ky_lan()
         self.assertEqual(mc.ban.tdk_thu_muc(), {'lan': {'ma': 'MaNhanvienD00000000001', 'ten': 'lan'}})   # mã thư mục bàn lấy từ bảng
