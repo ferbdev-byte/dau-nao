@@ -36,6 +36,7 @@ li.mo .bd-the{opacity:.7}
 /* dải Đầu vào: chip viền sáng khi nguồn đang hoạt động, biểu tượng đơn sắc, mũi tên xuống bản đồ */
 .bd-vao{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--k3);margin:var(--k2) 0 var(--k4)}
 .bd-vao .dna-chip{position:relative}
+.bd-vao .dna-chip.tat{color:var(--dna-chu2)}
 .bd-vao svg.i{width:16px;height:16px}
 .bd-vao .dna-chip.bat{border-color:var(--dna-chu2);box-shadow:0 0 14px -6px var(--dna-chu2)}
 .bd-vao .dna-chip.bat svg.i{color:var(--dna-chu)}
