@@ -628,7 +628,7 @@ Chỉ thêm, không đổi nghĩa gì đã có. Máy không khai Gmail thì vẫ
 2. Gmail chưa có bàn, kể cả bàn đang khoá;
 3. kho chưa có bàn hay thư mục Syncthing tên đó;
 4. bảng nhân sự đọc được;
-5. bảng chưa có dòng của bàn hay Gmail đó;
+5. bảng chưa có dòng của bàn hay Gmail đó, và thư mục nhân sự trên Drive chưa có thư mục tên đó;
 6. chưa chạm trần (5 máy mỗi giờ, 20 máy mỗi ngày).
 
 Thiếu một điều thì máy vẫn nằm trong danh sách duyệt tay, kèm một dòng Cần để ý. Một máy đã đăng ký bàn A mà khai Gmail khác thì máy chủ chỉ báo, không tự chuyển bàn.
@@ -637,11 +637,12 @@ Thiếu một điều thì máy vẫn nằm trong danh sách duyệt tay, kèm m
 - Máy chủ tạo `Nhan-vien\<tên>`, có `.stignore` chỉ trao `_hop-thu\may-nay.json`, `_hop-thu\ban-nay.json` và `_hop-thu\tai-khoan`, rồi nối máy vào đúng thư mục đó. Máy chưa có thư mục Chung.
 - Tài khoản Bàn Việc (mục 11) là tài khoản văn phòng, có thêm `"tu_dat": true`, và không có mật khẩu tạm nào để trao. Bàn Việc cho vào lần đầu không cần mật khẩu khi máy chưa có mật khẩu riêng. Phiên đó phải đặt tên và mật khẩu trước khi làm gì khác, như mật khẩu tạm.
 - `ban-nay.json` của bàn đang chờ có `thu_muc_drive` (mục 17c): mã thư mục bàn lấy từ bảng nhân sự, tức nguồn của công ty, không lấy từ chữ máy gửi. Bàn đang chờ dùng giao diện mới. Bàn chưa xác minh không có kệ đã duyệt và không có `duyet.json` (mục 17f).
-- Bàn chưa xác minh không vào mục lục, kho tri thức, báo cáo, hỏi đáp, kéo Drive, sổ sách kế toán hay duyệt tài liệu. Thư mục bàn quá 50 mục hay quá 1 MB thì máy chủ gỡ máy.
+- Bàn chưa xác minh không vào mục lục, kho tri thức, báo cáo, hỏi đáp, kéo Drive, sổ sách kế toán hay duyệt tài liệu. Máy chủ không đặt gói cài Bàn Việc vào hộp thư của nó. Thư mục bàn quá 50 mục hay quá 1 MB thì máy chủ gỡ máy. `_hop-thu	ai-khoan` đồng bộ hai chiều nên máy chưa xác minh ghi được tệp vào đó, trong trần này.
+- Quyền của bàn tự đăng ký do máy chủ quyết, trước và sau xác minh: văn phòng, trừ khi người điều hành cấp quyền khác trên trang. Quyền máy tự ghi vào tệp tài khoản không có tác dụng.
 
 **Chứng minh là chủ Gmail.**
-1. Máy chủ sinh mã 128 bit (32 chữ hex thường), chỉ giữ mã băm SHA-256, rồi mở trang ghi của tài khoản mẹ (`drive_bang_nhan_su.trang_ghi` trong `cau-hinh.json`) với ba tham số `ban`, `gmail`, `ma`, trên trình duyệt của chính máy chủ.
-2. Apps Script bản 7 thêm dòng bàn vào bảng nhân sự. Lượt định kỳ tạo thư mục bàn, cấp quyền cho đúng Gmail đó, rồi đặt mã vào tệp `ma-xac-minh.txt` ngay trong thư mục bàn trên Drive. Chỉ người đăng nhập Drive bằng Gmail đó (và tài khoản mẹ) đọc được tệp này.
+1. Máy chủ sinh mã 128 bit (32 chữ hex thường), chỉ giữ mã băm SHA-256, rồi mở trang ghi của tài khoản mẹ (`drive_bang_nhan_su.trang_ghi` trong `cau-hinh.json`) với ba tham số `ban`, `gmail`, `ma`, trên trình duyệt của chính máy chủ. Bảng nhân sự đọc lại sau đó mà qua 15 phút vẫn chưa có dòng của bàn thì máy chủ mở lại trang với đúng mã đó, tối đa 3 lần; hết lượt thì báo ở Cần để ý.
+2. Apps Script bản 7 thêm dòng bàn vào bảng nhân sự. Lượt định kỳ tạo thư mục bàn, cấp quyền cho đúng Gmail đó, rồi đặt mã vào tệp `ma-xac-minh.txt` ngay trong thư mục bàn trên Drive, chỉ khi ngoài tài khoản mẹ và Gmail đó không ai thấy thư mục và tệp. Chỉ người đăng nhập Drive bằng Gmail đó (và tài khoản mẹ) đọc được tệp này. Script không thay mã còn hạn và không chia sẻ thư mục có sẵn.
 3. Bàn Việc đọc tệp qua Google Drive for desktop (tối đa 100 byte, phải đúng 32 chữ hex thường) và báo trong `may-nay.json` (mục 14) bằng một khoá mới:
    ```
    "xac_minh": "<32 chữ hex thường>"
@@ -654,7 +655,8 @@ Thiếu một điều thì máy vẫn nằm trong danh sách duyệt tay, kèm m
 Mã không bao giờ lên trang, nhật ký, báo cáo hay `ban-nay.json`, và dùng xong là bỏ.
 
 **Khoá và mở khoá** trên trang (lệnh `tdk_khoa`, `tdk_mo`, chỉ nhận tên một bàn có trong sổ):
-- Bàn bị khoá ra khỏi mọi phạm vi trên, và máy không tự đăng ký lại được.
+- Bàn bị khoá ra khỏi mọi phạm vi trên, và máy không tự đăng ký lại được. Syncthing lỗi lúc khoá thì sổ vẫn ghi khoá; máy chủ thử gỡ máy lại mỗi lượt và trang báo chưa gỡ được.
+- Bàn đã xác minh vẫn có mục Cần để ý với nút gỡ và khoá.
 - Mở khoá một bàn đã xác minh trước đó thì máy cũ được nối lại.
 - Mở khoá bàn chưa từng xác minh thì bàn chờ đăng ký lại; máy chủ sinh mã mới.
 

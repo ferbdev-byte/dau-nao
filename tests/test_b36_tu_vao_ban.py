@@ -735,6 +735,14 @@ class TuDangKy(unittest.TestCase):
         self.assertFalse(any(ma in x['chu'] for x in vong.LOI.values()))
         self.assertEqual(self.so()['ban']['lan']['bam'], '')
 
+    def test_phien_nen_khong_mo_trang_ma_bao(self):
+        """NEN 1: máy chủ chạy nền (session 0) thì cửa sổ trình duyệt không hiện ra đâu: không coi là đã mở trang ghi, Cần để ý nói rõ."""
+        with mock.patch.object(mc.nen, 'phien_nen', lambda: True):
+            self.dang_ky_lan()
+            self.assertEqual((self.mo, self.so()['ban']['lan']['bam']), ([], ''))
+            m = [x for x in mc.ban.tdk_can_de_y(self.now) if x['ma'] == 'tdk-lan'][0]
+            self.assertIn('chạy nền', m['goi_y'])
+
     def test_thu_muc_drive_va_giao_dien(self):
         self.dang_ky_lan()
         self.assertEqual(mc.ban.tdk_thu_muc(), {'lan': {'ma': 'MaNhanvienD00000000001', 'ten': 'lan'}})   # mã thư mục bàn lấy từ bảng
