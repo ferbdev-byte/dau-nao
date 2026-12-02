@@ -1,4 +1,4 @@
-# goc 3e289671f15fdeafe2ec4f3c50f250169f872c5d
+# goc 35f02566b5371e195cfe9a8f8e413361d5dab72e
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -506,6 +506,7 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
+tram/tram.py	Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
 tram/tram.py	Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.
 tram/tram.py	Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.
 tram/tram.py	Tệp bạn để chờ duyệt hiện kết quả ngay cạnh tên: đã duyệt, hay bị trả lại kèm lý do.
