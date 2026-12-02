@@ -1109,9 +1109,10 @@ def tu_dat(duong, khu, chu):
     Đặt khi tên file nói rõ loại giấy tờ (không phải "HĐ" trơn), còn ít nhất TEN_RO_TU từ khác (bên liên quan, số, ngày) và tiêu đề trong chữ
     không nói loại khác: giữ tên người đặt. Hoặc khi tiêu đề trong chữ nói rõ loại và tài liệu ghi số hiệu của chính nó ("Số: 12/2026/HĐMB"):
     tên là tiêu đề kèm số hiệu. Tiêu đề, số hiệu, tổ chức, dự án lấy bằng bộ nhận biết của chỉ mục tri thức (chi_muc.rut); chữ đã bỏ dấu thì chỉ
-    còn luật theo tên file. Giấy tờ nhạy cảm không đặt ở đây (can_gan xếp theo luật riêng, không đặt tên)."""
+    còn luật theo tên file. Giấy tờ nhạy cảm, ảnh hay bản scan gần như không có chữ (không biết có nhạy cảm không) không đặt ở đây:
+    can_gan xếp mục theo luật riêng, không đặt tên, nên chúng không được chép sang Lưu trữ."""
     from . import chi_muc      # chi_muc dùng mô-đun này: nạp lúc gọi
-    if nhay_cam(duong, khu, chu):
+    if len(str(chu or '').strip()) < 40 or nhay_cam(duong, khu, chu):
         return None
     r = chi_muc.rut([d.strip()[:500] for d in str(chu or '').splitlines() if d.strip()][:40])    # tiêu đề ở vài dòng đầu, số hiệu trong 15 dòng đầu
     noi = (r['loai'] or {}).get('loai', '')
@@ -1145,7 +1146,7 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None, uu=()):
     try:
         ra = []
         while len(ra) < n:
-            rs = c.execute('SELECT tl.id, tl.duong, tl.ten, tim.chu, tl.khu FROM tl JOIN tim ON tim.rowid = tl.id WHERE tl.gan = 0 ORDER BY tl.id IN (%s) DESC, '
+            rs = c.execute('SELECT tl.id, tl.duong, tl.ten, tim.chu, tl.khu, tl.sua FROM tl JOIN tim ON tim.rowid = tl.id WHERE tl.gan = 0 ORDER BY tl.id IN (%s) DESC, '
                            'tl.mtime DESC LIMIT ?' % ','.join('?' * len(uu)), tuple(uu) + (n * 3,)).fetchall()
             if not rs:
                 break
@@ -1154,7 +1155,7 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None, uu=()):
                 loai = nhay_cam(r[1], r[4], r[3] or '')
                 if not loai and len((r[3] or '').strip()) < 40:     # ảnh, bản scan không có chữ: không biết có nhạy cảm không thì không đưa đầu não
                     loai = loai_ten_duong(r[1])
-                tu = None if loai or r[4] == 'luu' else tu_dat(r[1], r[4], r[3] or '')
+                tu = None if loai or r[4] == 'luu' or r[5] else tu_dat(r[1], r[4], r[3] or '')     # người điều hành đã tự tay xếp: máy không đổi mục (đổi mục là đổi ai xem được)
                 if tu:
                     c.execute('UPDATE tl SET loai=?, nhan=?, tom=?, gan=1, gan_luc=? WHERE id=?', tu + (now_ts or time.time(), r[0]))
                     c.execute('UPDATE tim SET nhan=? WHERE rowid=?', (chuan(' '.join(tu)), r[0]))
