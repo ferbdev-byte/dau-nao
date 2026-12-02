@@ -9,6 +9,7 @@ Bài chỉ chạy được trên Windows thật (lối tắt thật, đọc lạ
 """
 import contextlib
 import importlib
+import re
 import subprocess
 import types
 import xml.etree.ElementTree as ET
@@ -64,6 +65,11 @@ def _anh(goc):
     return ra
 
 
+def _tam_sot(goc):
+    """Tệp tạm còn sót trong một cây thư mục: tên cũ <đích>.moi và tên của ghi_an_toan <đích>.<pid>.<n>.tram."""
+    return [p for p in _anh(goc) if p.endswith('.moi') or re.match(r'^.+\.\d+(\.\d+)?\.tram$', os.path.basename(p))]
+
+
 def _cau_hinh(p, cong):
     _viet(p, '<configuration><gui tls="false"><address>127.0.0.1:%d</address><apikey>k</apikey></gui></configuration>' % cong)
 
@@ -81,7 +87,9 @@ class SyncthingKemHoSo(unittest.TestCase):
 
     def setUp(self):
         import khoi_dong
+        import ghi_an_toan
         self.kd = khoi_dong
+        self.addCleanup(ghi_an_toan.dat_bao, None)          # khoi_dong.main() đặt nơi báo ghi tram.log: không để lan sang bài sau (ghi vào thư mục mã)
         self.T = tempfile.mkdtemp(prefix='st-kem-', dir=TMP)
         self.addCleanup(shutil.rmtree, self.T, True)
         cu_env, cu_kd = dict(os.environ), (khoi_dong.KHOI_DONG, khoi_dong.GOC, khoi_dong.CAU_HINH)
@@ -455,7 +463,7 @@ class CaiMotTep(SyncthingKemHoSo):
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 0)
         self.assertEqual(os.path.getmtime(sk.ST_EXE), 1_000_000)
-        self.assertFalse(os.path.exists(sk.ST_EXE + '.moi'))
+        self.assertEqual(_tam_sot(os.path.dirname(sk.ST_EXE)), [])
 
     def test_ma_2_may_chu_khong_ghi_gi(self):
         sk, cm = self.cmt()
@@ -676,11 +684,11 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         return cu
 
     def thay_replace(self, duoi, loi):
-        """os.replace từ chối đúng một lần cho đích có tên duoi (tệp đang bị giữ)."""
+        """os.replace từ chối suốt một lượt thay cho đích có tên duoi (tệp đang bị giữ): ghi_an_toan thử 5 lần rồi mới báo lỗi; lượt sau thì cho."""
         that, lan = os.replace, []
 
         def hong(a, b):
-            if os.path.basename(b) == duoi and not lan:
+            if os.path.basename(b) == duoi and len(lan) < 5:
                 lan.append(b)
                 raise loi
             return that(a, b)
@@ -695,10 +703,10 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         lan = self.thay_replace('config.xml', PermissionError('tệp đang bị giữ'))
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 4)                                   # không nuốt lỗi: lời thường, mã của contracts mục 6
-        self.assertEqual((len(lan), len(may.loi)), (1, 1))
+        self.assertEqual((len(lan), len(may.loi)), (5, 1))
         self.assertEqual(self.bat_ban_viec(may), [])
         tep = os.path.join(sk.ST_HOME, 'config.xml')
-        self.assertFalse(os.path.exists(tep) or os.path.exists(tep + '.moi'))        # không để cấu hình mặc định nằm lại
+        self.assertFalse(os.path.exists(tep) or _tam_sot(sk.ST_HOME))                # không để cấu hình mặc định nằm lại
         may2 = self.may(sk)
         sk.bat_neu_can(may2)                                                           # lần sau: sinh lại, đặt đủ R4 rồi mới bật
         self.assertEqual(len([g for g in may2.goi if g[0] == 'cho']), 1)
@@ -817,7 +825,7 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 4)
         self.assertFalse(os.path.exists(os.path.join(sk.GOC_CAI, 'BanViec.exe')))
-        self.assertEqual([p for p in _anh(sk.GOC_CAI) if p.endswith('.moi')], [])
+        self.assertEqual(_tam_sot(sk.GOC_CAI), [])
 
     def test_nen5_dich_bi_khoa_thi_bao_dong_ban_viec(self):
         sk, cm = self.cmt()
@@ -1175,8 +1183,11 @@ class DaCaiXongLaThat(DongBoChuaLen):
         _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-tu-cai')
         _viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{"thu_muc": "C:\\Lam"}')
         truoc = _doc(os.path.join(sk.CAI_TAM, 'tram.json'))
+        tam_moi = os.path.join(sk.CAI_TAM, 'tram.json.4242.1.tram')     # bản ở cai-tam có thể đang ghi tram.json (B22-2): tạm vừa tạo không bị xoá
+        _viet(tam_moi, '{}')
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertTrue(os.path.exists(tam_moi))
         self.assertEqual(may.loi, [])                                                    # không còn hộp "báo người điều hành"
         tam = os.path.join(sk.CAI_TAM, 'BanViec.exe')
         self.assertEqual(_doc(tam), b'ban-viec-gia')                                     # bản mới vào đúng chỗ đang dùng

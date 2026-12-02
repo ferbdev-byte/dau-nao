@@ -9,6 +9,8 @@ import socket
 import subprocess
 import xml.etree.ElementTree as ET
 
+import ghi_an_toan as gat
+
 import lo_drive
 
 GOC_CAI = os.path.join(os.environ.get('LOCALAPPDATA') or os.path.join(os.path.expanduser('~'), 'AppData', 'Local'), 'BanViec')
@@ -92,6 +94,7 @@ def tao_cau_hinh(may):
     if co_san and cau_hinh_dung(tep):
         return True
     os.makedirs(ST_HOME, exist_ok=True)
+    tam = None
     try:
         if not co_san and may.chay_cho([ST_EXE, 'generate', '--home=' + ST_HOME], moi_truong_st(), 120) != 0:
             raise OSError('sinh cấu hình hỏng')
@@ -114,12 +117,13 @@ def tao_cau_hinh(may):
             dc = ET.SubElement(gui, 'address')
         cong = (dc.text or '').strip().rsplit(':', 1)[-1]
         dc.text = '127.0.0.1:' + (cong if cong.isdigit() else '8384')
-        cay.write(tep + '.moi', encoding='utf-8', xml_declaration=True)
-        os.replace(tep + '.moi', tep)
+        tam = gat.ten_tam(tep)
+        cay.write(tam, encoding='utf-8', xml_declaration=True)
+        gat.thay_tam(tam, tep)                  # tệp của Syncthing, có phần không dựng lại được: chỉ ghi an toàn, không .bak
         if not cau_hinh_dung(tep):
             raise OSError('cấu hình sinh ra chưa đủ R4')
     except Exception:
-        for p in (tep + '.moi',) + (() if co_san else (tep,)):
+        for p in ((tam,) if tam else ()) + (() if co_san else (tep,)):
             try:
                 os.remove(p)
             except OSError:

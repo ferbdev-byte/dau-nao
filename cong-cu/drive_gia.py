@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Cửa giả lập Drive: làm thay rclone `copy` và `lsjson` trên một thư mục mẫu trong thư mục tạm, cắm vào phòng Tài Liệu Drive qua `chay`, `chay_ra`.
+DriveGhiGia (cuối tệp): Drive giả nhận tệp cài cho link tải Bàn Việc (copyto giữ mã tệp, lsjson --stat --hash, link).
 
 Chỉ bài kiểm và cong-cu/dien-tap-tri-thuc.py dùng, nạp theo đường dẫn tệp; máy chủ không nạp. Không mở tiến trình, không mạng, không đọc cấu hình.
 Mọi đường dẫn đọc hay ghi phải nằm dưới thư mục tạm của hệ điều hành (tempfile.gettempdir()); Drive giả chỉ được đọc.
@@ -222,3 +223,56 @@ class DriveGia:
             ds = [{'Path': ten_xa(rel.replace(os.sep, '/')), 'Name': ten_xa(os.path.basename(p)), 'Size': -1, 'IsDir': False,
                    'ID': self.ma_tep(os.path.relpath(p, goc).replace(os.sep, '/'))} for p, rel in self._tep(lenh, nguon)]
         return ds
+
+
+class DriveGhiGia:
+    """Drive giả nhận MỘT loại ghi: tệp cài lên link tải cố định (thienkhu/may_chu/tai_ban_viec.py). Ba lệnh, đúng hình dạng máy chủ gửi:
+    `copyto <tệp trên đĩa> <remote>:<đường>` (tệp đã có thì thay nội dung, GIỮ mã tệp như Drive thật), `lsjson --stat --hash --hash-type sha256
+    <remote>:<đường>` (mã tệp và SHA-256), `link <remote>:<đường>` (ghi mã vào cua.chia_se). Lệnh khác ghi vào cua.la và trả mã khác 0.
+    cua.hong = True: lần chép sau làm hỏng nội dung trên Drive (thử bước kiểm mã băm). cua.xoa(đường): tệp mất trên Drive, lần chép sau có mã mới.
+    Gốc phải nằm trong thư mục tạm; tệp nguồn của copyto cũng vậy."""
+
+    def __init__(self, goc, remote='saoluu'):
+        if not trong_tam(goc):
+            raise ValueError('Drive giả phải nằm trong thư mục tạm: %s' % goc)
+        self.goc, self.remote, self.ma, self.chia_se, self.la, self.hong, self._dem = goc, remote, {}, set(), [], False, 0
+
+    def _duong(self, x):
+        """(đường tính từ gốc, tệp trên đĩa) của `<remote>:<đường>`, hay None khi sai remote hay ra ngoài gốc."""
+        if not (isinstance(x, str) and x.startswith(self.remote + ':')):
+            return None
+        rel = x.split(':', 1)[1].strip('/')
+        p = os.path.join(self.goc, *rel.split("/"))
+        return (rel, p) if rel and duoi(self.goc, p) else None
+
+    def xoa(self, rel):
+        os.remove(os.path.join(self.goc, *rel.split('/')))
+        self.ma.pop(rel, None)
+
+    def chay(self, lenh, het_gio=None):
+        d = self._duong(lenh[-1]) if len(lenh) in (3, 4) else None
+        if d and lenh[1:2] == ['copyto'] and len(lenh) == 4 and trong_tam(lenh[2]) and os.path.isfile(lenh[2]):
+            os.makedirs(os.path.dirname(d[1]), exist_ok=True)
+            shutil.copyfile(lenh[2], d[1])
+            if self.hong:
+                with open(d[1], 'ab') as f:
+                    f.write(b'hong')
+            if d[0] not in self.ma:
+                self._dem += 1
+                self.ma[d[0]] = 'F' + hashlib.sha1(('%s|%d' % (d[0], self._dem)).encode('utf-8')).hexdigest()[:32]
+            return 0
+        if d and lenh[1:2] == ['link'] and len(lenh) == 3 and d[0] in self.ma:
+            self.chia_se.add(self.ma[d[0]])
+            return 0
+        self.la.append(lenh[1] if len(lenh) > 1 else '')
+        return 1
+
+    def chay_ra(self, lenh, het_gio=None):
+        d = self._duong(lenh[-1]) if len(lenh) == 7 else None
+        if d and lenh[1:6] == ['lsjson', '--stat', '--hash', '--hash-type', 'sha256']:
+            if d[0] not in self.ma or not os.path.isfile(d[1]):
+                return 3, b''
+            return 0, json.dumps({'Path': d[0], 'Name': os.path.basename(d[1]), 'Size': os.path.getsize(d[1]), 'IsDir': False,
+                                  'ID': self.ma[d[0]], 'Hashes': {'sha256': hashlib.sha256(_doc(d[1])).hexdigest()}}).encode('utf-8')
+        self.la.append(lenh[1] if len(lenh) > 1 else '')
+        return 1, b''
