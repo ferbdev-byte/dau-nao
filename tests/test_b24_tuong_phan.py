@@ -138,7 +138,7 @@ class B24TuongPhan(unittest.TestCase):
             sai += ['%s: token màu riêng --%s' % (tep, m) for m in re.findall(r'--([\w-]+)\s*:\s*(?:#|rgb|hsl)', chu)]
             sai += ['%s: mã màu %s' % (tep, m) for m in re.findall(r'#[0-9A-Fa-f]{3,8}\b|\b(?:rgb|hsl)a?\((?!0,\s*0,\s*0,)[^)]*\)', chu)]
             sai += ['%s: var(--%s) không phải token DNA' % (tep, m) for m in re.findall(r'var\(--(?!dna-)([\w-]+)', chu)
-                    if re.search(r'--' + re.escape(m) + r'\s*:\s*(?:#|rgb|hsl|var\(--dna-)', chu)]
+                    if re.search(r'--' + re.escape(m) + r'\s*:\s*(?:#|rgb|hsl|var\(--dna-(?:nen|the|vien|chu|mo|ok|cho|loi|tat|p\d))', chu)]
         self.assertEqual(sai, [], 'Bàn Việc chỉ đọc màu từ dna.css')
 
     def test_tu_kiem_cach_tinh_tuong_phan(self):

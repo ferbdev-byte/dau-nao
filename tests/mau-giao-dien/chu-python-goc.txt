@@ -1,4 +1,4 @@
-# goc 35f02566b5371e195cfe9a8f8e413361d5dab72e
+# goc ca300f78f2f990d5ea8d36301c552605db22d620
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -497,6 +497,8 @@ tram/suc_khoe.py	Google Drive trên máy chưa có thư mục bàn của bạn.
 tram/suc_khoe.py	Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.
 tram/suc_khoe.py	Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.
 tram/suc_khoe.py	Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.
+tram/suc_khoe.py	Bàn Việc chưa đọc được phần riêng của bàn từ máy chủ.
+tram/suc_khoe.py	Nhắn người điều hành: phần riêng của bàn bị hỏng.
 tram/suc_khoe.py	google drive
 tram/suc_khoe.py	my drive
 tram/suc_khoe.py	icloud drive
@@ -506,8 +508,8 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
-tram/tram.py	Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
 tram/tram.py	Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.
+tram/tram.py	Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
 tram/tram.py	Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.
 tram/tram.py	Tệp bạn để chờ duyệt hiện kết quả ngay cạnh tên: đã duyệt, hay bị trả lại kèm lý do.
 tram/tram.py	Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.

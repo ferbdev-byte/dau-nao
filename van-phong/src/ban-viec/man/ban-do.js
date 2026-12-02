@@ -110,7 +110,7 @@
     var cs = getComputedStyle(document.documentElement), v = function (k, d) { return cs.getPropertyValue(k).trim() || d; };
     M = { nen: v('--dna-nen', '#0b0b0e'), chu: v('--dna-chu', '#f3f2ef'), chu2: v('--dna-chu2', '#b4b3b8'), mono: v('--dna-mono', 'monospace'),
       am: [v('--dna-p2', '#ff9f43'), v('--dna-cho', '#f5b942'), v('--dna-p5', '#facc15'), v('--dna-p1', '#ff5a4e')] };
-    st.nhom.forEach(function (g) { g.mau = getComputedStyle(g.li).getPropertyValue('--bd-mau').trim() || M.chu; });
+    st.nhom.forEach(function (g) { g.mau = getComputedStyle(g.li.querySelector('.bd-dau'), '::before').backgroundColor || M.chu; });
   }
 
   /* hình học theo cỡ khối: tâm giữa hai cột thẻ, sáu nút trên vòng, điểm neo ở mép thẻ */
@@ -133,7 +133,8 @@
     });
     chuNen = [];
     st.nhom.forEach(function (g) { chuNen = chuNen.concat(g.ds.slice(0, 2)); });
-    chuNen = chuNen.slice(0, 10).map(function (c, k) { return { chu: c, x: 12 + (k * 97) % Math.max(1, W - 180), y: 16 + (k * 53) % Math.max(1, H - 24) }; });
+    var x0 = W < 600 ? 8 : a + 8, xw = Math.max(1, (W < 600 ? W : b - a) - 160);   // chữ mờ chỉ ở cột giữa, không nằm dưới thẻ
+    chuNen = chuNen.slice(0, 10).map(function (c, k) { return { chu: c, x: x0 + (k * 97) % xw, y: 16 + (k * 53) % Math.max(1, H - 24) }; });
     quang = null;
   }
 
@@ -353,7 +354,7 @@
     }).observe(san);
   }
   if (window.ResizeObserver) new ResizeObserver(function () { if (!st.nhom.length) return; hinh(); if (!st.chay && thay) ve1(); }).observe(san);
-  if (!cx) hong(new Error('trình duyệt không cho vẽ canvas'));
+  if (!cx) hong(new Error('trình duyệt không hỗ trợ'));
   hat = taoHat(nhe ? 14 : 36);
   st.giam = laGiam();
 
