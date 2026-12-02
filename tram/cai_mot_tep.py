@@ -171,6 +171,8 @@ def _cai_giu_khoa(may, goi, g, cho):
         da_cai = [] if dang_dung_tam else may.ban_viec_da_cai()
         if da_cai and _da_len_hon(da_cai[0][0], g['phien_ban']):   # bản đã cài tự lên số lớn hơn tệp cài: không đè, chỉ mở nó
             exe = da_cai[0][0]
+        elif dang_dung_tam and _da_len_hon(os.path.join(sk.CAI_TAM, 'BanViec.exe'), g['phien_ban']):   # FR-017 ở chỗ cài cai-tam
+            exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')
         elif dang_dung_tam or da_cai:                              # máy đã có Bàn Việc: bản mới tự thay bản cũ ở chỗ cũ (tiep_quan)
             exe = os.path.join(sk.CAI_TAM, 'BanViec.exe')
             _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])

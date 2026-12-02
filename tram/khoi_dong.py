@@ -1834,7 +1834,7 @@ def main():
     if not k and getattr(sys, 'frozen', False) and not os.path.exists(CAU_HINH) and tiep_quan(nen):
         return 0                        # tải bản mới về bấm đúp trong lúc bản đã cài giữ khoá: thay bản đó như trước
     if not k:
-        kq, gt = mot_tien_trinh.cho(may, nen)
+        kq, gt = mot_tien_trinh.cho(may, nen or luot_co)   # bản mới của lượt không nhường cửa sổ chờ của lần bấm khác: chỉ chờ khoá
         if kq != 'khoa':
             dong_cho()
             if kq == 'ban' and not nen:
