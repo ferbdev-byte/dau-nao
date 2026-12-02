@@ -107,6 +107,23 @@ class LinkTai(unittest.TestCase):
         self.assertIs(tbv.tick(), True)                                             # lượt sau tự chép lại
         self.assertEqual(tbv.TBV['loi'], '')
 
+    def test_ban_sau_chua_xac_minh_thi_an_link(self):
+        """Từ lần thứ hai tệp đã công khai: chép xong mà mã băm lệch thì link ẩn (trang, đường ngắn), kể cả qua khởi động lại."""
+        self.assertIs(tbv.tick(), True)
+        ma = tbv.TBV['ma']
+        self.phat(69)
+        self.cua.hong = True
+        self.assertIs(tbv.tick(), False)
+        self.assertEqual((tbv.link(), srv.snap['tai_ban_viec']['link'], srv.snap['tai_ban_viec']['ngan']), ('', '', ''))
+        self.assertEqual(self.get('/tai-ban-viec'), (404, None))
+        tbv.nap()                                                                   # khởi động lại giữa chừng: vẫn ẩn
+        self.assertEqual(tbv.link(), '')
+        self.cua.hong = False
+        self.assertIs(tbv.tick(), True)
+        self.assertEqual((tbv.TBV['ma'], tbv.link()), (ma, mien.link_tai_drive(ma)))
+        tbv.nap()
+        self.assertEqual(tbv.link(), mien.link_tai_drive(ma))
+
     def test_tep_cai_chua_khop_ban_phat_hanh(self):
         viet(ph.TEP_CAI, 'tệp cài đang làm dở')                                    # lệch sổ
         self.assertIsNone(tbv.tick())
@@ -124,6 +141,7 @@ class LinkTai(unittest.TestCase):
         self.assertIs(tbv.tick(), False)
         self.assertIn('chưa nối Google Drive', tbv.TBV['loi'])
         self.assertEqual(self.lenh, [])
+        self.assertEqual((len(self.bao), self.nhan), (1, []))                      # lặp sau mỗi lần khởi động lại: chỉ nhật ký, không nhắn
         mc.sao_luu.find_rclone = lambda: None
         self.assertIs(tbv.tick(), False)
 
