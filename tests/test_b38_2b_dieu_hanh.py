@@ -96,6 +96,8 @@ class NguonDieuHanhDna(unittest.TestCase):
         self.assertNotIn('Bảo Long', js)
         css = Path(os.path.join(src, 'css', 'h2-dieu-hanh.css')).read_text(encoding='utf-8')
         self.assertIn('.bang>#bcdh.an,.bang>#aitl.an{display:none}', css)
+        sl = Path(os.path.join(src, 'js', 'so-lay.js')).read_text(encoding='utf-8')
+        self.assertNotRegex(sl, r'(?m)^(const|let) ')                              # updOps gọi renderSl trước khi so-lay.js chạy: hằng cấp tệp chưa có thì trang chết
 
 
 if __name__ == '__main__':
