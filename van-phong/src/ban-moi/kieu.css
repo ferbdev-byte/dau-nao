@@ -278,3 +278,7 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 #cua-loi{color:var(--cam);margin-top:12px}
 #cua-cn{margin-top:4px}
 body.khoa #ben,body.khoa #san,body.khoa #thanh,body.khoa #claude,body.khoa #them,body.khoa #tren .phai{display:none}
+/* B35: màn Duyệt tài liệu */
+.dv{border-bottom:1px solid var(--vien);padding:10px 0}.dv summary{cursor:pointer;line-height:1.5}.dv h3{font-size:14px;font-weight:600;margin:10px 0 4px}
+.dv-chu{background:var(--kinh2);border:1px solid var(--vien);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Consolas,monospace}
+.dv-them{color:var(--luc)}.dv-bot{color:var(--cam)}
