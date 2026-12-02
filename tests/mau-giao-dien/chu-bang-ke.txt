@@ -1433,6 +1433,11 @@ Hiện mật khẩu
 Máy tính:
 chờ quá 1 phút…
 Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việc trên Desktop.
+1. Bấm tên thư mục ở đầu trang.
+2. Sắp xếp (Organize) → Thêm lối tắt (Add shortcut)
+3. Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add)
+chờ người điều hành nhập tên
+Đang chờ người điều hành nhập tên.
 Điểm tốt phải giữ
 trước
 hội ý
@@ -1460,7 +1465,6 @@ không WebGL
 phản hồi dưới 100 ms
 Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm
 nhớ đăng nhập
-chờ người điều hành nhập tên
 chế độ thử
 nhắn mã này kèm tên của bạn cho người điều hành
 Thông báo của Bàn Việc
