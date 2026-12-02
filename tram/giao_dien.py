@@ -247,31 +247,50 @@ def ghi(ai, loi):
             VIEC[ai] = loi
 
 
+def _liet_ke(thu):
+    try:
+        with os.scandir(thu) as it:
+            return list(it)
+    except OSError:
+        return []
+
+
 def _viec(d, trang_thai, n=6):
-    """Việc trong một ngăn hộp thư, mới nhất trước: [{ten, luc, ket_qua}]."""
-    ds = []      # tên việc tới 300 ký tự (bản 59: Máy này có nút Xem cả việc; phiếu trên trang Việc được giao chỉ hiện ba dòng)
-    cho = [d] + ([os.path.join(d, x) for x in os.listdir(d) if os.path.isdir(os.path.join(d, x))] if os.path.isdir(d) else [])
-    for thu in cho:
+    """Việc trong một ngăn hộp thư, mới nhất trước: (số phiếu, [{ten, luc, ket_qua}]).
+    Giờ sửa lấy lúc liệt kê thư mục; chỉ mở n phiếu sẽ trả (B24 T046: trước đây mỗi lần trang hỏi đọc lại cả 5.000 phiếu)."""
+    goc, tep = _liet_ke(d), []
+    cho = [(d, goc)]
+    for x in goc:
         try:
-            ten = [f for f in os.listdir(thu) if f.endswith('.md')]
+            if x.is_dir():
+                cho.append((x.path, _liet_ke(x.path)))
         except OSError:
-            continue
-        for f in ten:
-            p = os.path.join(thu, f)
+            pass
+    for thu, ds in cho:
+        for x in ds:
             try:
-                with open(p, encoding='utf-8-sig', errors='replace') as fh:
-                    text = fh.read(6000)
-                mt = os.path.getmtime(p)
+                if x.name.endswith('.md') and x.is_file():
+                    tep.append((x.stat().st_mtime, x.path, thu))
             except OSError:
-                continue
-            _meta, than = tram.tach(text)
-            kq = ''
-            if '## Kết quả' in than:
-                than, kq = than.split('## Kết quả', 1)
-            ds.append({'ten': tram.tieu_de(than, 300), 'luc': mt, 'ket_qua': ' '.join(kq.split())[:200], 'tt': trang_thai,
-                       'ai': os.path.basename(thu) if thu != d else ''})
-    ds.sort(key=lambda x: -x['luc'])
-    return len(ds), ds[:n]
+                pass
+    tep.sort(key=lambda x: -x[0])
+    so, ds = len(tep), []      # tên việc tới 300 ký tự (bản 59: Máy này có nút Xem cả việc; phiếu trên trang Việc được giao chỉ hiện ba dòng)
+    for mt, p, thu in tep:
+        if len(ds) >= n:
+            break
+        try:
+            with open(p, encoding='utf-8-sig', errors='replace') as fh:
+                text = fh.read(6000)
+        except OSError:
+            so -= 1              # phiếu vừa chuyển ngăn sau lúc liệt kê: như trước, không tính
+            continue
+        _meta, than = tram.tach(text)
+        kq = ''
+        if '## Kết quả' in than:
+            than, kq = than.split('## Kết quả', 1)
+        ds.append({'ten': tram.tieu_de(than, 300), 'luc': mt, 'ket_qua': ' '.join(kq.split())[:200], 'tt': trang_thai,
+                   'ai': os.path.basename(thu) if thu != d else ''})
+    return so, ds
 
 
 def trang_thai():
