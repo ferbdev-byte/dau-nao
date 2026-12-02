@@ -695,3 +695,123 @@ class TepCaiThayDoi67(unittest.TestCase):
             self.assertNotIn(x, thap, 'THAY_DOI[67] có chữ kỹ thuật: %s' % x)
         for x in ('bảo long', 'bao long', 'bao-long', 'scrap', 'thiên khu', 'thien khu', 'thienkhu'):
             self.assertNotIn(x, thap, 'THAY_DOI[67] viết cứng tên: %s' % x)
+
+
+import test_syncthing_kem as tsk  # noqa: E402  (hồ sơ người dùng giả và máy giả của tệp cài)
+
+
+class TepCaiKhongDeBanMoiB27(tsk.SyncthingKemHoSo):
+    """B27 US5 (FR-017): tệp cài ở cả hai nhánh không đè bản đã cài có da-len.json số lớn hơn ghim.json phien_ban, chỉ mở bản đã cài."""
+
+    def cmt(self):
+        return self.sk(), self.nap('cai_mot_tep')
+
+    def dau(self, exe, du, **sua):
+        tsk._viet(os.path.join(os.path.dirname(exe), 'da-len.json'), json.dumps(dict({'v': 1, 'ban': 68, 'bam': tsk._sha(du), 'luc': 1795000000}, **sua)))
+
+    def bat(self, may):
+        return [(g[1], g[2]) for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']
+
+    def test_da_thay_ban_cai_so_lon_hon_thi_khong_chep_vao_cai_tam(self):
+        sk, cm = self.cmt()
+        cu = os.path.join(self.T, 'BanViec-cu')
+        exe, du = os.path.join(cu, 'BanViec.exe'), b'ban-da-tu-len-68'
+        tsk._viet(exe, du)
+        tsk._viet(os.path.join(cu, 'tram.json'), '{"thu_muc": "x"}')
+        self.dau(exe, du)
+        may = self.may(sk)
+        may.da_cai = [(exe, [12])]
+        self.assertEqual(cm.cai(may, self.goi()), 0)                                                # ghim.json phien_ban 67
+        self.assertEqual(tsk._doc(exe), du)
+        self.assertFalse(os.path.exists(os.path.join(sk.CAI_TAM, 'BanViec.exe')))
+        self.assertEqual(self.bat(may), [([exe], cu)])
+
+    def test_chep_thang_vao_cho_cai_co_dinh_khong_de_ban_so_lon_hon(self):
+        sk, cm = self.cmt()
+        exe, du = os.path.join(sk.GOC_CAI, 'BanViec.exe'), b'ban-da-tu-len-68'
+        tsk._viet(exe, du)
+        self.dau(exe, du)
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(tsk._doc(exe), du)
+        self.assertEqual(self.bat(may), [([exe], sk.GOC_CAI)])
+
+    def test_cai_tam_dang_dung_khong_de_ban_so_lon_hon(self):
+        """Nhánh B28 "bản ở cai-tam đang dùng" (lần trước tiep_quan hỏng) cũng giữ FR-017: bản ở đó đã tự lên số lớn hơn thì chỉ mở nó."""
+        sk, cm = self.cmt()
+        exe, du = os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-da-tu-len-68'
+        tsk._viet(exe, du)
+        tsk._viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{"thu_muc": "x"}')
+        self.dau(exe, du)
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(tsk._doc(exe), du)
+        self.assertEqual(self.bat(may), [([exe], sk.CAI_TAM)])
+
+    def test_dau_khong_dang_tin_thi_cai_nhu_hom_nay(self):
+        for ten, sua in (('so-bang-ghim', {'ban': 67}), ('lech-ma', {'bam': 'a' * 64}), ('so-chu', {'ban': '68'})):
+            for nhanh in ('da-thay', 'thang'):
+                with self.subTest(ten=ten, nhanh=nhanh):
+                    sk, cm = self.cmt()
+                    may = self.may(sk)
+                    if nhanh == 'da-thay':
+                        cu = os.path.join(self.T, 'BanViec-cu-' + ten)
+                        exe = os.path.join(cu, 'BanViec.exe')
+                        tsk._viet(os.path.join(cu, 'tram.json'), '{"thu_muc": "x"}')
+                        may.da_cai = [(exe, [12])]
+                        moi = os.path.join(sk.CAI_TAM, 'BanViec.exe')
+                    else:
+                        exe = moi = os.path.join(sk.GOC_CAI, 'BanViec.exe')
+                    tsk._viet(exe, b'ban-cu')
+                    self.dau(exe, b'ban-cu', **sua)
+                    self.assertEqual(cm.cai(may, self.goi()), 0)
+                    self.assertEqual(tsk._doc(moi), b'ban-viec-gia')
+                    self.assertEqual(self.bat(may), [([moi], os.path.dirname(moi))])
+
+
+class ThuCapNhatDuongLuiB27(unittest.TestCase):
+    """B27 US6 (T020): cổng của công cụ thử cập nhật khi gọi thẳng. Chạy thật năm ca ở T022; bài này chỉ giữ C6, K1 và --ban-cu, không dựng, không mở gì."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('thu_cap_nhat_b27_thu', os.path.join(GOC, 'cong-cu', 'thu_cap_nhat.py'))
+        self.t = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.t)
+        self.T = tempfile.mkdtemp(prefix='tcn-b27-', dir=TMP)
+        self.addCleanup(shutil.rmtree, self.T, True)
+        self.kho = os.path.join(self.T, 'Kho')
+        pb = os.path.join(self.kho, 'Chung', 'Claude', 'tram')
+        os.makedirs(pb)
+        for t in ('phien-ban.json', 'Tram.exe'):
+            viet(os.path.join(pb, t), 'ban dang phat hanh')
+        self.local = os.path.join(self.T, 'Local')
+        p = mock.patch.dict(os.environ, {'LOCALAPPDATA': self.local})
+        p.start()
+        self.addCleanup(p.stop)
+        self.goi = []
+        self.t.thu = lambda moi, kho: (self.goi.append(('thu', moi, kho)), (6, 6))[1]
+        self.t.thu_duong_lui = lambda moi, ban_cu=None: (self.goi.append(('duong_lui', moi, ban_cu)), (12, 12, [] if ban_cu else ['nhảy từ bản cũ']))[1]
+
+    def chay(self, *a):
+        with contextlib.redirect_stdout(io.StringIO()) as ra:
+            return self.t.main(list(a) + ['--kho', self.kho]), ra.getvalue()
+
+    def test_c6_co_drive_that_thi_khong_chay(self):
+        for ten in ('rclone.conf', 'drive.json'):
+            with self.subTest(ten):
+                viet(os.path.join(self.local, 'BanViec', ten), 'không mở tệp này')
+                ma, ra = self.chay('moi.exe')
+                self.assertEqual((ma, self.goi), (2, []))
+                self.assertIn('Báo điều phối', ra)
+                os.remove(os.path.join(self.local, 'BanViec', ten))
+
+    def test_k1_va_ban_cu(self):
+        self.assertEqual(self.chay('moi.exe')[0], 0)                                               # không --ban-cu: ca đó bỏ qua, không tính trượt
+        self.assertEqual(self.goi, [('thu', 'moi.exe', self.kho), ('duong_lui', 'moi.exe', None)])
+        self.goi.clear()
+        self.assertEqual(self.chay('moi.exe', '--ban-cu', 'cu.exe')[0], 0)
+        self.assertEqual(self.goi[1], ('duong_lui', 'moi.exe', 'cu.exe'))
+        that = self.t.thu
+        self.t.thu = lambda moi, kho: (viet(os.path.join(self.kho, 'Chung', 'Claude', 'tram', 'Tram.exe'), 'bị ghi đè'), that(moi, kho))[1]
+        ma, ra = self.chay('moi.exe')
+        self.assertEqual(ma, 1)                                                                     # K1: thư mục Chung thật đổi giữa lúc thử là trượt
+        self.assertIn('TRUOT K1', ra)
