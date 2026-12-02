@@ -304,13 +304,6 @@ def quen():
                 pass
 
 
-def _ghi(ten, b):
-    p = _duong(ten)
-    with open(p + '.tmp', 'wb') as f:
-        f.write(b)
-    os.replace(p + '.tmp', p)
-
-
 def nho(ma, now=None):
     """Một phiên vừa vào trọn: nhớ nó trên máy HET_NHO giây, thay phiên nhớ cũ. Bọc không được (không phải Windows, DPAPI lỗi) hay chưa có
     thư mục dữ liệu: không nhớ, phiên vẫn là phiên thường. Trả về True khi đã nhớ."""
@@ -329,8 +322,8 @@ def nho(ma, now=None):
     quen()
     try:
         boc = bao_ve(ma.encode('ascii'))
-        _ghi(SO_NHO, json.dumps(so).encode('utf-8'))
-        _ghi(TEP_NHO, boc)
+        gat.ghi_json(_duong(SO_NHO), so, ma_hoa='utf-8')      # bí mật: không .bak
+        gat.ghi_de(_duong(TEP_NHO), boc)
     except Exception:
         quen()
         return False

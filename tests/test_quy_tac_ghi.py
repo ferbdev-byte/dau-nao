@@ -189,7 +189,7 @@ DOC_MO = (
     ('van-phong/thienkhu/ocr_tho.py', 'doc_easy', 'Image.open(p)', 1, 'đọc: PIL Image.open(đường dẫn ảnh)'),
     ('van-phong/thienkhu/ngan_hang.py', 'lay', 'mo.open(req, timeout=het_gio)', 1, 'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
     ('tram/giao_dien.py', 'H.do_POST', 'webbrowser.open(link)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
-    ('tram/giao_dien.py', 'mo_cua_so', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
+    ('tram/giao_dien.py', '_mo_url', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),     # B34: mo_cua_so tách phần mở ra _mo_url
     ('tram/lo_drive.py', 'MayWindows.mo_web', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
     ('tram/lo_drive.py', 'tai_https', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=60)", 1,
      'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
