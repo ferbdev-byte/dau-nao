@@ -278,10 +278,32 @@ def ngan_xem(now):
     return ban, ke
 
 
+def _phong_drive():
+    return next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
+
+
 def _tran_drive():
     """Tran drive_chi_ban hien hanh, doc dung luat cua phong Drive (_chi_ban_cau_hinh): [] khong gioi han, None hong hay chua co phong Drive."""
-    tl = next((x for x in mc.phong.PHONG if isinstance(x, TaiLieuDrive)), None)
+    tl = _phong_drive()
     return tl._chi_ban_cau_hinh() if tl else None
+
+
+# ---------- B36: ban co may da duyet (thu muc ban trong Nhan-vien dang chia se voi may da duyet), doc tep cau hinh Syncthing tren dia ----------
+BDD = {'mt': None, 'ds': None}      # gio sua cua tep o lan doc duoc gan nhat; danh sach ban cua lan do
+
+
+def ban_da_duyet():
+    """Ten cac ban co may da duyet (mien.ban_co_may). Doc tep cau hinh Syncthing (khong can Syncthing dang chay), chi khi tep doi;
+    tep vang, hong hay dang duoc ghi lai thi dung lan doc duoc gan nhat; chua doc duoc lan nao thi rong (khong them ban nao vao tran)."""
+    try:
+        mt = os.stat(ST_CFG).st_mtime_ns
+        if mt != BDD['mt']:
+            tm = [(os.path.expanduser(f.get('path', '')), len({d.get('id') for d in f.findall('device') if d.get('id')}))
+                  for f in ET.parse(ST_CFG).getroot().findall('folder')]
+            BDD.update(mt=mt, ds=mien.ban_co_may(tm, os.path.join(KHO, 'Nhan-vien'), (mc.doi_may.DOI_NGUOI,)))
+    except (OSError, ET.ParseError):
+        pass
+    return list(BDD['ds'] or [])
 
 
 def giao_dien_moi():
