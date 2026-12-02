@@ -49,8 +49,28 @@ class B24CongCu(unittest.TestCase):
               '- W-282 (`tram/hop_gui.py:1` ở HEAD): “file một lượt”\n'
               '- H-010 (`tram/hop_gui.py:2` ở HEAD): “Máy chủ chưa xác nhận sau 10 phút.”\n'
               '- H-092 (`tram/tram.py:3` ở HEAD): “lời không có ở phụ lục”\n\n## Mục sau\n')
-        self.assertEqual(m.kiem_id(bk), (2, [('H-010', 'tram/hop_gui.py:2', 'Máy chủ chưa xác nhận sau 10 phút.', 'W-129')]))
-        self.assertEqual(m.kiem_id(bk.replace('- H-010 (', '- W-129 (')), (2, []))
+        dem = {}
+        self.assertEqual(m.kiem_id(bk, dem), (1, [('H-010', 'tram/hop_gui.py:2', 'Máy chủ chưa xác nhận sau 10 phút.', 'W-129')]))
+        self.assertEqual(dem, {'dung': 1, 'con': 1, '': 1}, '"file một lượt" chỉ là chuỗi con của câu phụ lục: báo riêng, không kiểm (delta 2)')
+        self.assertEqual(m.kiem_id(bk.replace('- H-010 (', '- W-129 (')), (1, []))
+
+    def test_kiem_id_khop_dung_truoc_chuoi_con_va_chon_theo_giao_dien(self):
+        """Review delta 2 B24-1a: (lỗ 1) mảnh khớp đúng một mảnh phụ lục thì không được mang ID của câu dài chỉ chứa nó; (lỗ 2) cùng chữ ở giao diện
+        cũ và mới thì ID theo tệp: src/js/ban-viec.js, src/than.html, index.html lấy dòng nhóm CŨ, src/ban-moi/ lấy dòng nhóm MỚI."""
+        m = cong_cu()
+        bk = ('| ID | Nhóm | Người dùng thấy (chữ nguyên văn) | Loại | Mở | Làm gì | Mã | Ảnh | B25 | Màn mới | Kiểm |\n|---|---|---|---|---|---|---|---|---|---|---|\n'
+              '| W-041 | MỚI · Hôm nay | x | | | | | | | | |\n| W-238 | CŨ · Gửi file | x | | | | | | | | |\n'
+              '| W-050 | MỚI · Hôm nay | x | | | | | | | | |\n| W-250 | CŨ · Kế toán | x | | | | | | | | |\n\n'
+              '### Phụ lục A: chữ nguyên văn\n\n| Dòng | Thuộc ID | Chữ nguyên văn |\n|---|---|---|\n'
+              '| 1 | W-041 | Gửi file có biên nhận, máy chủ đã nhận thì hiện ngay |\n| 2 | W-238 | , máy chủ đã nhận |\n'
+              '| 3 | W-050 | Thứ Hai |\n| 4 | W-250 | Thứ Hai |\n\n' + m.BO_SUNG + ': thử\n\n'
+              '- W-041 (`van-phong/src/js/ban-viec.js:403` ở HEAD): “, máy chủ đã nhận”\n'
+              '- W-050 (`van-phong/src/js/ban-viec.js:264` ở HEAD): “Thứ Hai”\n'
+              '- W-050 (`van-phong/src/ban-moi/ui.js:202` ở HEAD): “Thứ Hai”\n\n## Mục sau\n')
+        co, lech = m.kiem_id(bk)
+        self.assertEqual((co, [(x[0], x[1], x[3]) for x in lech]),
+                         (3, [('W-041', 'van-phong/src/js/ban-viec.js:403', 'W-238'), ('W-050', 'van-phong/src/js/ban-viec.js:264', 'W-250')]))
+        self.assertEqual(m.kiem_id(bk.replace('- W-041 (', '- W-238 (').replace('- W-050 (`van-phong/src/js', '- W-250 (`van-phong/src/js')), (3, []))
 
     def test_loai_tru_sai_dang_bi_tu_choi(self):
         m = cong_cu()

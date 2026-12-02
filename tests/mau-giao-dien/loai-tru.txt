@@ -124,10 +124,15 @@ Thư mục của tôi.lnk	tên tệp lối tắt trên Desktop (H-063), không p
 =Đánh dấu đã cấp ClaudeChỉ bấm khi người ở bàn này đã có tài khoản Claude. Sau khi bấm, người ở bàn này phải đăng nhập Claude mới dùng được Bàn Việc.	chỉ trang điều hành (PR #237, thẻ tài khoản bàn): renderTk ẩn thẻ khi tramOn (van-phong/src/js/ke-hoach.js:22); claudeDong, CL_TT, CL_LOI chỉ dùng trong renderTk (:29), nên Bàn Việc không hiện	B24-1a
 =File trong thư mục này đã gửi lên máy chủ thì chuyển sang %s. Mới nhất ở trên:	dòng đầu tệp "_Đã gửi lên máy chủ.txt" trong thư mục làm việc, không phải chữ màn hình (bảng kê Phụ lục B)	B24-1a
 =May chu Bao Long Scrap	tên thiết bị Syncthing của máy chủ ghi vào cấu hình đồng bộ, không hiện cho nhân viên (tên viết cứng đã ghi ở FR-021)	B24-1a
-=Bàn Việc	tiêu đề cửa sổ trình duyệt dùng để nhận cửa sổ (tim_cua_so), không hiện cho người dùng (bảng kê Phụ lục B)	B24-1a
+=Bàn Việc	đúng chuỗi "Bàn Việc" ở mọi tệp: ở tram/giao_dien.py:851 là tiêu đề cửa sổ dùng để nhận cửa sổ (tim_cua_so); ở hộp Tk và khay (tram/khoi_dong.py:62, :70, :95, tram/khay.py:114) là tiêu đề nhân viên thấy, đã có trong bảng kê (H-001), nên dòng này không che chữ nào chưa kê (review delta 2 NÊN SỬA 1)	B24-1a
 =Cốc Cốc	tiêu đề cửa sổ trình duyệt dùng để nhận cửa sổ (tim_cua_so), không hiện cho người dùng (bảng kê Phụ lục B)	B24-1a
 =người dùng máy này	mảnh lời dặn gửi Claude ("người dùng máy này"), không hiện trên màn hình nhân viên	B24-1a
 =Không rõ file nào.	lỗi của Ngoai.khong_lay, hàm không có chỗ gọi nào trong tram/ ở HEAD nên không bao giờ hiện	B24-1a
+=sinh cấu hình hỏng	lỗi dựng cấu hình đồng bộ bị nuốt (cai_mot_tep.py:124, syncthing_kem.py:150); hộp H-006 hiện câu cố định, chuỗi này không hiện	B24-1a
+=cấu hình sinh ra chưa đủ R4	lỗi dựng cấu hình đồng bộ bị nuốt (cai_mot_tep.py:124, syncthing_kem.py:150); hộp H-006 hiện câu cố định, chuỗi này không hiện	B24-1a
+=Máy này chưa có Syncthing.	lỗi của st_may_nay: mọi chỗ gọi trong tram/ bắt Exception rồi trả giá trị, chuỗi này không hiện	B24-1a
+=Đã chép %d file nằm ngoài thư mục làm việc vào %s để lên máy chủ	nhật ký của Ngoai.vong: lớp Ngoai không được tạo ở đâu trong tram/ (chỉ dùng don_sach, _thu_muc_windows, khong_dau), nên không hiện	B24-1a
+=Chép file ngoài thư mục làm việc gặp lỗi: %s	nhật ký của Ngoai.vong: lớp Ngoai không được tạo ở đâu trong tram/ (chỉ dùng don_sach, _thu_muc_windows, khong_dau), nên không hiện	B24-1a
 (prefers-reduced-motion: reduce)	truy vấn media CSS trong mã, không hiện ra	B24-1b
 cham loi	tên lớp CSS, không hiện ra	B24-1b
 aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b

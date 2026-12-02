@@ -270,6 +270,43 @@ class B24KhongLui(unittest.TestCase):
         self.assertEqual(mat, [], 'dấu cũ không còn trong nguồn cũ ở HEAD: chạy python cong-cu/mau-giao-dien.py để dựng lại dau-cu.txt')
 
     @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+    def test_tai_xong_cho_api_state_ve_roi_moi_doc(self):
+        """Review B24-1b PHẢI SỬA 1: trang vẽ trạng thái sau khi /api/state trả lời, tức sau sự kiện load. Khung (den, tai_lai) phải chờ lời trả đó
+        rồi mới cho ca đọc, kể cả khi máy chủ trả chậm; không thì ca đọc chữ có sẵn trong HTML."""
+        self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
+
+        class Cham(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                if self.path == '/api/state':
+                    time.sleep(1.5)
+                    b = json.dumps({'chu': 'đã về'}).encode('utf-8')
+                    kieu = 'application/json'
+                else:
+                    b = ("<!doctype html><html><head><meta charset='utf-8'></head><body><p id='x'>chưa rõ</p><script>"
+                         "fetch('/api/state').then(function(r){return r.json()}).then(function(j){document.getElementById('x').textContent=j.chu})"
+                         "</script></body></html>").encode('utf-8')
+                    kieu = 'text/html; charset=utf-8'
+                self.send_response(200)
+                self.send_header('Content-Type', kieu)
+                self.send_header('Content-Length', str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+        sv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Cham)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
+        td = K.TrinhDuyet('thuong', '1366x768')
+        try:
+            td.den('http://127.0.0.1:%d/' % sv.server_address[1])
+            self.assertEqual(td.tinh("document.getElementById('x').textContent"), 'đã về', 'den() về trước khi trang vẽ lời /api/state')
+            td.tai_lai()
+            self.assertEqual(td.tinh("document.getElementById('x').textContent"), 'đã về', 'tai_lai() về trước khi trang vẽ lời /api/state')
+        finally:
+            td.dong()
+
+    @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
     def test_bam_qua_moi_dong_khong_con_dau_cu(self):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0 (analyze-2 C11)')
         dong, dau = doc_bang_ke(), doc_dau_cu()

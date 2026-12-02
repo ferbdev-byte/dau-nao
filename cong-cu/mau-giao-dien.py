@@ -521,13 +521,43 @@ def phu_luc_a(bk):
     return ra
 
 
-def id_phu_luc_a(pla, m):
-    """Tập ID mà Phụ lục A ghi cho một mảnh (mảnh nằm trong một mảnh của chữ phụ lục), hay tập rỗng khi phụ lục không có nó."""
-    ra = set()
-    for ids, ms in pla:
-        if any(m in x for x in ms):
-            ra |= ids
+def nhom_id(bk):
+    """Cột Nhóm của các bảng chính của bảng kê: {ID: nhóm}, ví dụ 'MỚI · Hôm nay', 'CŨ · Gửi file', 'Tệp cài'."""
+    ra = {}
+    for d in bk.splitlines():
+        c = [x.strip() for x in d.strip().strip('|').split('|')]
+        if len(c) > 3 and re.match(r'^((?:W|H)-\d{3}|YT\d-\d{2})$', c[0]):
+            ra.setdefault(c[0], c[1])
     return ra
+
+
+def giao_dien_cua(tep):
+    """'CŨ' hay 'MỚI' theo tệp chứa chuỗi (giao diện cũ: src/js/ban-viec.js, src/than.html, index.html; mới: src/ban-moi/), hay None."""
+    tep = tep.rsplit(':', 1)[0] if re.search(r':\d+$', tep) else tep
+    if '/ban-moi/' in tep:
+        return 'MỚI'
+    return 'CŨ' if tep.endswith(('src/js/ban-viec.js', 'src/than.html', 'index.html')) else None
+
+
+def id_phu_luc_a(pla, m, tep='', nhom=None):
+    """(tập ID, cách khớp) mà Phụ lục A ghi cho một mảnh (review delta 2 B24-1a). Cách khớp:
+    - 'dung': mảnh bằng đúng một mảnh của phụ lục; chỉ lấy các dòng khớp đúng (câu dài chỉ chứa mảnh không kéo ID của nó vào);
+    - 'con': không dòng nào khớp đúng, mảnh chỉ là chuỗi con của câu phụ lục: phụ lục không nói chắc về mảnh này;
+    - 'khac': có tep và nhom (nhom_id), tệp thuộc một giao diện (CŨ hay MỚI) mà mọi ID phụ lục ghi thuộc giao diện kia;
+    - '': phụ lục không có mảnh này.
+    Cùng chữ ở hai giao diện thì chỉ giữ ID cùng giao diện với tệp chứa chuỗi."""
+    dung = [ids for ids, ms in pla if m in ms]
+    if not dung:
+        con = set().union(set(), *(ids for ids, ms in pla if any(m in x for x in ms)))
+        return con, 'con' if con else ''
+    ra = set().union(*dung)
+    gd = giao_dien_cua(tep) if nhom else None
+    if not gd:
+        return ra, 'dung'
+    loc = {i for i in ra if nhom.get(i, '').startswith(gd)}
+    if not loc and all(nhom.get(i, '').startswith('MỚI' if gd == 'CŨ' else 'CŨ') for i in ra):
+        return ra, 'khac'
+    return loc or ra, 'dung'
 
 
 def bo_sung(bk):
@@ -543,12 +573,15 @@ def bo_sung(bk):
     return ra
 
 
-def kiem_id(bk):
-    """Mảnh của mục bổ sung có trong Phụ lục A mà ID gắn khác ID phụ lục ghi: (số mảnh có trong phụ lục, [(ID gắn, tệp:dòng, mảnh, ID phụ lục)])."""
-    pla, co, lech = phu_luc_a(bk), 0, []
+def kiem_id(bk, dem=None):
+    """Mảnh của mục bổ sung khớp đúng Phụ lục A (cùng giao diện) mà ID gắn khác ID phụ lục ghi: (số mảnh đã kiểm, [(ID gắn, tệp:dòng, mảnh,
+    ID phụ lục)]). dem (dict) nhận số mảnh theo cách khớp ('dung', 'con', 'khac', '') để lệnh in ra phần không kiểm được."""
+    pla, nh, co, lech = phu_luc_a(bk), nhom_id(bk), 0, []
     for i, cho, m in bo_sung(bk):
-        a = id_phu_luc_a(pla, m)
-        if a:
+        a, cach = id_phu_luc_a(pla, m, cho, nh)
+        if dem is not None:
+            dem[cach] = dem.get(cach, 0) + 1
+        if cach == 'dung':
             co += 1
             if i not in a:
                 lech.append((i, cho, m, ', '.join(sorted(a))))
@@ -698,10 +731,13 @@ def main(argv):
         return 1 if lot else 0
     if '--kiem-id' in argv:              # mảnh của mục bổ sung có trong Phụ lục A phải mang đúng ID phụ lục ghi (review delta B24-1a)
         with open(os.path.join(thu_muc_spec(argv), 'bang-ke-chuc-nang.md'), encoding='utf-8') as f:
-            co, lech = kiem_id(f.read())
+            dem = {}
+            co, lech = kiem_id(f.read(), dem)
         for x in lech:
             print('%s\t%s\t%s\tPhụ lục A: %s' % x)
-        print('Mảnh có trong Phụ lục A: %d, gắn lệch ID: %d (%.1f%%)' % (co, len(lech), 100.0 * len(lech) / co if co else 0))
+        print('Mảnh khớp đúng Phụ lục A, cùng giao diện (đã kiểm): %d, gắn lệch ID: %d (%.1f%%)' % (co, len(lech), 100.0 * len(lech) / co if co else 0))
+        print('Không kiểm được (gắn tay theo mã): chỉ khớp chuỗi con %d, phụ lục chỉ ghi giao diện kia %d, không có ở phụ lục %d'
+              % (dem.get('con', 0), dem.get('khac', 0), dem.get('', 0)))
         return 1 if lech else 0
     if '--kiem-diff' in argv:
         ra, tru = kiem_diff()

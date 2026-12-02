@@ -1083,13 +1083,10 @@ Không tự gửi lúc
 Tới giờ gửi: đã đưa
 file trong thư mục Gửi lên máy chủ vào
 Gửi lên máy chủ gặp lỗi:
-sinh cấu hình hỏng
-cấu hình sinh ra chưa đủ R4
 Đây là máy chủ, không phải máy làm việc. Chép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.
 Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ. Nếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.
 Cho Bàn Việc tự chạy mỗi khi bật máy? Nên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.
 Đã cài xong Bàn Việc. Thư mục làm việc:
-Máy này chưa có Syncthing.
 Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này". Mã máy này:
 Tên file không dùng được. Đổi tên file rồi gửi lại.
 File rỗng (0 byte), không có gì để gửi.
@@ -1407,9 +1404,6 @@ Chỉ lấy đúng các thư mục chọn theo link bên dưới; mục khác tr
 Chưa lấy gì: bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn ở danh sách dưới.
 Máy này chưa cài Claude Code. Gửi và lấy giấy tờ vẫn dùng bình thường. Muốn có trợ lý: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc.
 Giữ tạm file gặp lỗi:
-file nằm ngoài thư mục làm việc vào
-để lên máy chủ
-Chép file ngoài thư mục làm việc gặp lỗi:
 , chưa có ai xem
 Chọn loại hồ sơ: tài liệu có duyệt hay việc thường.
 vào hồ sơ.
