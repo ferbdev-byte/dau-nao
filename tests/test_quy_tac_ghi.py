@@ -168,6 +168,11 @@ DUOC = (
     ('tram/hop_gui.py', 'HopGui.gui', 'shutil.copy2(nguon, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
     ('tram/hop_gui.py', 'HopGui.xong_rut', 'os.rename(src, dst)', 1, 'cất bản đã rút từ Gui-len (thư mục làm việc) về _Đã rút lại (%USERPROFILE%): đổi tên một bước, đích chưa có (C); khác ổ thì gat.chep'),
     ('tram/khoi_dong.py', 'tiep_quan', 'shutil.copyfile(sys.executable, tam)', 1, 'chép BanViec.exe vào tệp tạm rồi thay_tam (C)'),
+    # B27 (đường lui khi thay bản): tệp lượt đổi tên thành kết quả; tệp chờ đã fsync qua _chep_kiem thành tệp chính (hỏng thì giữ tệp chờ để thử lại)
+    ('tram/khoi_dong.py', '_doi_ten', 'os.replace(_o(a), _o(b))', 1, 'luot-thay.json thành luot-hong/het/khong-lui cạnh BanViec.exe: đổi tên một bước (C)'),
+    ('tram/khoi_dong.py', '_thay_chinh', 'os.replace(cho, exe)', 1, '<TEN>.moi.exe (đã chép tạm, băm khớp, fsync) thành tệp chính: đổi tên một bước (C)'),
+    ('tram/khoi_dong.py', '_canh', 'shutil.copyfile(sys.executable, tam)', 1, 'người canh chép bản trước vào tệp tạm, so mã băm, thay_tam (C)'),
+    ('tram/khoi_dong.py', '_chep_kiem', 'shutil.copyfile(nguon, tam)', 1, 'chép vào tệp tạm, so mã băm, thay_tam (C)'),
     ('tram/khoi_dong.py', 'ghi_tram_log', "os.replace(p, p + '.cu')", 1, 'tram.log xoay vòng (L)'),
     ('tram/khoi_dong.py', '_noi_cua_so_lenh', "open('CONOUT$', 'w', encoding='utf-8', errors='replace')", 1,
      'cửa sổ lệnh của Windows, không phải tệp (L)'),
