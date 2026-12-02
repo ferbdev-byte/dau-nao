@@ -1,0 +1,78 @@
+/* ================= host-moi/vo.css: vỏ app Host mới (B38-3), chỉ dùng token của css/dna.css =================
+   Không thanh bên. Thanh trên mỏng; bản đồ chiếm phần còn lại; màn khác là khung phủ phóng ra từ chỗ vừa bấm. */
+html,body{margin:0;background:var(--dna-nen);color:var(--dna-chu)}
+body{font:14px/1.45 var(--dna-font);-webkit-font-smoothing:antialiased}
+.hm{min-height:100vh;display:flex;flex-direction:column}
+.dna-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* thanh trên */
+.hm-tren{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:var(--dna-k3);height:56px;padding:0 var(--dna-k4);box-sizing:border-box;
+  background:color-mix(in srgb,var(--dna-nen) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--dna-vien)}
+.hm-logo{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-width:0}
+.hm-logo span{display:flex;flex-direction:column;min-width:0}
+.hm-logo b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-logo small{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dna-mo)}
+.hm-dau{width:26px;height:26px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 50%,#fff 0 12%,#ffd9a8 30%,rgba(255,159,67,.35) 55%,transparent 72%);box-shadow:0 0 14px rgba(255,159,67,.35)}
+.hm-tim{all:unset;box-sizing:border-box;flex:1;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-nen2);color:var(--dna-mo);font-size:13px;cursor:pointer}
+.hm-tim:hover{border-color:var(--dna-vien2);color:var(--dna-chu2)}
+.hm-tim span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-tim kbd{font:11px var(--dna-mono);padding:2px 6px;border:1px solid var(--dna-vien2);border-radius:5px;color:var(--dna-chu2)}
+.hm-phai{display:flex;align-items:center;gap:var(--dna-k3)}
+.hm-chuong,.hm-tk{all:unset;position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--dna-vien);color:var(--dna-chu2);cursor:pointer}
+.hm-chuong:hover,.hm-tk:hover{border-color:var(--dna-vien2);color:var(--dna-chu)}
+.hm-chuong b{position:absolute;top:-4px;right:-6px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--dna-cho);color:#111;font:700 10.5px/17px var(--dna-font);text-align:center}
+.hm-chuong.cao b{background:var(--dna-loi);color:#fff}
+.hm-gio{margin:0;display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:12.5px;color:var(--dna-mo)}
+.hm-gio b{font:600 15px var(--dna-mono);color:var(--dna-chu)}
+:is(.hm-tim,.hm-chuong,.hm-tk,.hm-logo):focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+/* dải báo: lỗi và mất kết nối, ngay dưới thanh trên */
+.hm-loi,.hm-mat{margin:0;padding:8px var(--dna-k4);font-size:13px;border-bottom:1px solid var(--dna-vien)}
+.hm-loi{background:color-mix(in srgb,var(--dna-loi) 16%,var(--dna-nen));color:var(--dna-chu)}
+.hm-mat{background:color-mix(in srgb,var(--dna-cho) 14%,var(--dna-nen));color:var(--dna-chu)}
+.hm-chinh{flex:1;min-width:0;position:relative}
+/* khung phủ của một màn: phóng ra từ chỗ vừa bấm */
+.hm-man{position:fixed;inset:56px 0 0;z-index:25;overflow:auto;background:var(--dna-nen);padding:var(--dna-k3) var(--dna-k4) 40px;box-sizing:border-box}
+.hm-man.vao{animation:hm-vao .45s var(--dna-em) both}
+@keyframes hm-vao{from{opacity:0;transform:scale(.94)}}
+.hm-man-dau{display:flex;align-items:center;gap:var(--dna-k3);margin-bottom:var(--dna-k3)}
+.hm-man-dau h2{margin:0;font-size:13px;color:var(--dna-chu);outline:none}
+.hm-co-man .hm-chinh{filter:brightness(.6)}
+/* khối dùng chung (ui.js) */
+.hm-the{display:flex;flex-direction:column;gap:8px;text-align:left}
+button.hm-the{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r);padding:var(--dna-k3);cursor:pointer}
+button.hm-the:hover{border-color:var(--dna-vien2);background:var(--dna-the2)}
+button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-offset:2px}
+.hm-the-dau{display:flex;align-items:center;gap:8px}
+.hm-the-dau .dna-nhan{margin:0;color:var(--dna-chu)}
+.hm-the-dau em{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:600;color:var(--mau,var(--dna-chu2));white-space:nowrap}
+.hm-mo,.hm-rong{font-size:12.5px;color:var(--dna-mo)}
+.hm-rong{margin:0;padding:var(--dna-k2) 0}
+.hm-so{position:relative;padding:12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-nen2)}
+.hm-so-ic{position:absolute;top:10px;right:10px;width:16px;height:16px;color:var(--dna-mo)}
+.hm-chip .dna-ic{width:15px;height:15px;color:var(--dna-chu2)}
+.hm-chip.dang{border-color:color-mix(in srgb,var(--mau,#fff) 60%,transparent);box-shadow:0 0 16px -3px color-mix(in srgb,var(--mau,#fff) 45%,transparent)}
+.dna-nut .dna-ic{width:15px;height:15px}
+.dna-nut:disabled{opacity:.45;cursor:default}
+.hm-nut-chinh{background:var(--dna-chu);color:var(--dna-nen);border-color:var(--dna-chu)}
+.hm-nut-chinh:hover{background:#fff}
+.hm-nut-nguy{border-color:color-mix(in srgb,var(--dna-loi) 60%,transparent);color:var(--dna-loi)}
+.dna-bang th{padding:6px 8px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-mo)}
+.hm-nk td{font-family:var(--dna-mono);font-size:12px}
+.hm-nk td.ai{color:var(--dna-p2)}
+.hm-nk td.tt{text-align:right;white-space:nowrap;font-weight:600}
+.hm-nk td.tt.ok{color:var(--dna-ok)}.hm-nk td.tt.cho{color:var(--dna-cho)}.hm-nk td.tt.loi{color:var(--dna-loi)}
+.hm-nk tr.moi{animation:hm-dong .5s var(--dna-em) both}
+@keyframes hm-dong{from{opacity:0;transform:translateY(-10px)}}
+.hm-o{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--dna-chu2)}
+.hm-o input,.hm-o textarea{font:inherit;font-size:13.5px;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:8px 10px}
+.hm-o input:focus-visible,.hm-o textarea:focus-visible{outline:2px solid var(--dna-chu);outline-offset:1px}
+/* bảng lệnh */
+.hm-lenh{width:min(620px,calc(100vw - 32px));max-height:min(520px,80vh);padding:0;border:1px solid var(--dna-vien2);border-radius:var(--dna-r);background:var(--dna-the);color:var(--dna-chu);box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.hm-lenh::backdrop{background:rgba(0,0,0,.55)}
+.hm-lenh input{box-sizing:border-box;width:100%;height:50px;padding:0 18px;border:0;border-bottom:1px solid var(--dna-vien);background:transparent;color:inherit;font:15px var(--dna-font);outline:none}
+.hm-lenh ul{list-style:none;margin:0;padding:6px;max-height:calc(min(520px,80vh) - 52px);overflow:auto}
+.hm-lenh li{display:flex;align-items:baseline;gap:10px;padding:9px 12px;border-radius:var(--dna-r2);cursor:pointer}
+.hm-lenh li small{margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dna-mo)}
+.hm-lenh li[aria-selected="true"]{background:var(--dna-the2);box-shadow:inset 2px 0 0 var(--dna-p2)}
+@media (prefers-reduced-motion:reduce){.hm-man.vao,.hm-nk tr.moi{animation:none}}
+@media (max-width:760px){.hm-tren{padding:0 var(--dna-k3);gap:10px}.hm-logo span,.hm-gio,.hm-tim span{display:none}.hm-tim{flex:0 0 auto;margin:0 0 0 auto}.hm-man{padding:var(--dna-k3)}}
+@media print{.hm-tren,.hm-loi,.hm-mat,.hm-chinh,.hm-man-dau{display:none!important}.hm-man{position:static;padding:0;background:#fff;color:#000}html,body{background:#fff}}
