@@ -117,11 +117,14 @@ def gui_duyet(thu_muc, tep, sha, q, ly, now):
     ly = ' '.join(str(ly or '').split())
     if q == 'tra' and not 3 <= len(ly) <= 300:
         raise ValueError('Ghi lý do trả lại (từ 3 tới 300 ký tự).')
-    _SO_PHIEU[0] += 1
-    ma = 'dv-%s-%03d' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), _SO_PHIEU[0] % 1000)
     g = os.path.join(thu_muc, HOP_THU, GUI_DUYET)
     os.makedirs(g, exist_ok=True)
-    p = os.path.join(g, ma + '.json')
+    while True:                       # mã trùng phiếu cũ (cùng giây, sau khi chạy lại) thì lấy số kế: không đè phiếu chưa xét
+        _SO_PHIEU[0] += 1
+        ma = 'dv-%s-%03d' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), _SO_PHIEU[0] % 1000)
+        p = os.path.join(g, ma + '.json')
+        if not os.path.exists(p):
+            break
     gat.ghi_json(p, {'ma': ma, 'tep': tep, 'sha': sha, 'q': q, 'ly': ly if q == 'tra' else ''}, ma_hoa='utf-8', ensure_ascii=False)
     return ma
 
