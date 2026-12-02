@@ -1443,3 +1443,822 @@ class PhieuVaSoBan(_GocB27, unittest.TestCase):
         s = kd.doc_so_ban()
         self.assertEqual(([x['bam'] for x in s['het_luot']], s['mo_coi'], s['hong']), ([bc], [], []))   # đủ 2: thôi hẳn, không vào sổ hỏng
         self.assertIsNone(kd.ban_moi(self.chung, ''))
+
+
+import glob  # noqa: E402
+import re  # noqa: E402
+import subprocess  # noqa: E402
+import types  # noqa: E402
+
+_CON_B27 = r'''
+import json, os, sys, time
+che_do, goc, bam, ban = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+if che_do == 'thoat':
+    sys.exit(3)
+if che_do in ('len', 'len-giu'):
+    tam = os.path.join(goc, 'da-len.json.con')
+    with open(tam, 'w') as f:
+        json.dump({'v': 1, 'ban': ban, 'bam': bam, 'luc': int(time.time())}, f)
+    os.replace(tam, os.path.join(goc, 'da-len.json'))
+    if che_do == 'len':
+        os.remove(os.path.join(goc, 'luot-thay.json'))
+time.sleep(60)
+'''
+
+
+class MayGiaB27:
+    """"Máy" thay được cho người canh và cap_nhat (research R6): đồng hồ ảo; mở "bản mới" là một tiến trình con Python THẬT trong thư mục tạm."""
+
+    def __init__(self, bai, che_do='len'):
+        self.bai, self.che_do, self.t, self.thuc = bai, che_do, 0.0, 0.002
+        self.goi_mo, self.dung_ds, self.ngu_ds, self.tt, self.con_ds, self.cha_ds = [], [], [], {}, {}, {}
+        self.song_ds, self.cong_tra, self.truoc_ds, self.khi_ngu, self.nhay, self.nam_tra = {}, False, [], None, None, 'tt'
+
+    def gio(self):
+        return self.t
+
+    def ngu(self, s):
+        self.ngu_ds.append(s)
+        self.t += s
+        if self.nhay and self.t >= self.nhay[0]:            # máy ngủ: đồng hồ nhảy một lần
+            self.t += self.nhay[1]
+            self.nhay = None
+        if self.khi_ngu:
+            self.khi_ngu(self)
+        time.sleep(self.thuc)
+
+    def mo(self, args):
+        self.goi_mo.append(list(args))
+        if '--luot' not in args:
+            return types.SimpleNamespace(pid=1, poll=lambda: 0)
+        b = self.bai
+        tt = subprocess.Popen([sys.executable, b.con, self.che_do, b.goc, b.bm, str(tram.PHIEN_BAN + 1)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.tt[tt.pid] = tt
+        b.addCleanup(lambda: (tt.poll() is None and tt.kill(), tt.wait()))
+        return tt
+
+    def nam(self, pid, exe, sau):
+        return self.tt.get(pid) if self.nam_tra == 'tt' else self.nam_tra
+
+    def con(self, pid):
+        return self.con_ds.get(pid, [])
+
+    def cha(self, pid):
+        return self.cha_ds.get(pid)
+
+    def dung(self, pid):
+        self.dung_ds.append(pid)
+        if pid in self.tt:
+            self.tt[pid].kill()
+            self.tt[pid].wait()
+
+    def song(self, pid):
+        if pid in self.song_ds:
+            return self.song_ds[pid]
+        return pid in self.tt and self.tt[pid].poll() is None
+
+    def cong(self):
+        return self.cong_tra
+
+    def chay_truoc(self, exe):
+        if isinstance(self.truoc_ds, Exception):
+            raise self.truoc_ds
+        return list(self.truoc_ds)
+
+
+class NguoiCanhB27(_GocB27, unittest.TestCase):
+    """B27 US1: bản trước làm người canh (contracts/tep-lenh-thay-ban.md mục 1, 2; data-model mục 2, 3). Bản mới là tiến trình con Python thật."""
+    CU, MOI = b'ban cu B27 ' * 300, b'ban moi B27 ' * 300
+
+    def setUp(self):
+        self.dung_goc()
+        self.con = os.path.join(self.goc, 'con_b27.py')
+        viet(self.con, _CON_B27)
+        self.truoc = os.path.join(self.goc, 'BanViec.truoc.exe')
+        self.cho = os.path.join(self.goc, 'BanViec.moi.exe')
+        self.luot = os.path.join(self.goc, 'luot-thay.json')
+        self.bt, self.bm = hashlib.sha256(self.CU).hexdigest(), hashlib.sha256(self.MOI).hexdigest()
+        self.lam = os.path.join(self.goc, 'lam')
+        for rel, du in (('tram.json', b'{"thu_muc": "x", "tu_chay": false}'), ('ban-da-xem.json', b'{"ban": 68}'), ('lam/_hop-thu/tai-khoan/a.json', b'tk'),
+                        ('lam/_hop-thu/mat-khau/a.json', b'mk'), ('lam/Giay to.docx', b'giay to')):
+            self.viet_b(os.path.join(self.goc, *rel.split('/')), du)
+        self.anh = self.chup()
+
+    def chup(self):
+        """FR-014: tram.json, ban-da-xem.json và cả thư mục làm việc (tai-khoan, mat-khau) phải trùng byte trước và sau lượt."""
+        ra = {}
+        for p in [os.path.join(self.goc, 'tram.json'), os.path.join(self.goc, 'ban-da-xem.json')] + [os.path.join(g, f) for g, _d, fs in os.walk(self.lam) for f in fs]:
+            with open(p, 'rb') as f:
+                ra[p] = f.read()
+        return ra
+
+    def dat_luot(self, cho=True, **them):
+        """Đúng như bản cũ để lại trước khi mở người canh: bản trước đã cất, số 0, tệp lượt, tệp chờ. Rồi chạy như người canh (từ BanViec.truoc.exe)."""
+        self.viet_b(self.exe, self.CU)
+        self.viet_b(self.truoc, self.CU)
+        if cho:
+            self.viet_b(self.cho, self.MOI)
+        l = {'v': 1, 'luc': int(time.time()), 'nen': True, 'doi': False, 'moi': {'ban': tram.PHIEN_BAN + 1, 'bam': self.bm}, 'truoc': {'ban': tram.PHIEN_BAN, 'bam': self.bt}}
+        l.update(them)
+        viet(self.luot, json.dumps(l))
+        viet(os.path.join(self.goc, 'canh.song'), json.dumps({'v': 1, 'pid': 0, 'luc': int(time.time())}))
+        self.kd.sys.executable, self.kd.TEN_EXE = self.truoc, 'BanViec.truoc.exe'
+        self.kd._TOI.clear()
+        return l
+
+    def co(self, ten):
+        return os.path.exists(os.path.join(self.goc, ten))
+
+    def bam(self, p):
+        with open(p, 'rb') as f:
+            return hashlib.sha256(f.read()).hexdigest()
+
+    def nhat_ky(self):
+        try:
+            with open(os.path.join(self.goc, 'tram.log'), encoding='utf-8') as f:
+                return f.read()
+        except OSError:
+            return ''
+
+    def canh(self, m, **k):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return self.kd.canh(may=m, **k)
+
+    def test_luot_thuong_tron_ven_khong_quay_ve(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'len')
+        m.thuc = 0.03
+        self.assertEqual(self.canh(m, nen=True), 'xong')
+        self.assertEqual((self.bam(self.exe), self.co('luot-thay.json'), self.co('BanViec.moi.exe'), self.co('luot-hong.json')), (self.bm, False, False, False))
+        self.assertEqual((m.dung_ds, [a[1:] for a in m.goi_mo]), ([], [['--luot', '--nen']]))       # nghiệm thu (d): không dừng gì, mở bản mới đúng một lần
+        self.assertEqual(m.goi_mo[0][0], self.exe)
+        self.assertEqual(self.bam(self.truoc), self.bt)
+        self.assertEqual(self.chup(), self.anh)                                                     # FR-014
+
+    def test_da_len_ma_tep_luot_chua_xoa_duoc_van_xong(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'len-giu')
+        m.thuc = 0.03
+        self.assertEqual(self.canh(m), 'xong')                                                      # L1: dấu mang moi.bam, người canh tự xoá tệp lượt
+        self.assertEqual((self.co('luot-thay.json'), m.dung_ds), (False, []))
+
+    def test_ban_moi_treo_thi_dung_dung_tien_trinh_va_quay_ve(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        cung, khac = 90001, 90002
+        m.khi_ngu = lambda m: m.tt and not m.con_ds and m.con_ds.update({p: [(cung, self.exe), (khac, os.path.join(self.goc, 'syncthing.exe'))] for p in m.tt})
+        self.assertEqual(self.canh(m, nen=True), 'quay-ve')
+        pid = list(m.tt)[0]
+        self.assertEqual(sorted(m.dung_ds), sorted([cung, pid]))                                    # chỉ tiến trình mồi và con cùng tệp, theo số, không theo tên
+        self.assertNotIn(khac, m.dung_ds)
+        self.assertGreaterEqual(m.t, 120)
+        self.assertEqual((self.bam(self.exe), self.co('luot-hong.json'), self.co('luot-thay.json')), (self.bt, True, False))
+        self.assertEqual([a[1:] for a in m.goi_mo], [['--luot', '--nen'], ['--nen']])               # mở bản trước đúng một lần
+        self.assertEqual(len(glob.glob(os.path.join(self.goc, '*.truoc.exe'))), 1)
+        self.assertEqual(self.chup(), self.anh)
+        self.assertIn('syncthing.exe', self.nhat_ky())                                              # con khác tệp: ghi tram.log, không dừng
+
+    def test_ban_moi_thoat_som_khong_ai_tra_loi_cong(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'thoat')
+        m.thuc = 0.03
+        self.assertEqual(self.canh(m), 'quay-ve')
+        self.assertLess(m.t, 120)                                                                   # CHK049: quay về ngay
+
+    def test_ban_moi_thoat_som_co_ban_tra_loi_cong_thi_cho_het_han(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'thoat')
+        m.cong_tra = True
+        kq = self.canh(m)
+        self.assertGreaterEqual(m.t, 120)                                                           # có Bàn Việc trả lời cổng: chờ tới hết 120 giây
+        self.assertEqual((kq, self.co('luot-hong.json')), ('quay-ve', True))
+
+    def test_het_bon_muoi_lan_doi_tep(self):
+        self.dat_luot()
+        m, lan = MayGiaB27(self), []
+
+        def hong(nguon, dich):
+            lan.append(dich)
+            raise PermissionError('tệp đang bị giữ')
+        self.doi(self.kd, '_thay_chinh', hong)
+        self.assertEqual(self.canh(m), 'het-luot')
+        self.assertEqual((len(lan), self.co('luot-het.json'), self.co('luot-thay.json')), (40, True, False))
+        self.assertEqual(([a[1:] for a in m.goi_mo], m.dung_ds), ([[]], []))                       # mở bản cũ một lần, không dừng gì
+
+    def test_tep_cho_lech_ma_hay_tep_chinh_khac_thi_khong_lui(self):
+        self.dat_luot()
+        self.viet_b(self.cho, b'bi sua giua duong')
+        m = MayGiaB27(self)
+        self.assertEqual(self.canh(m), 'khong-lui')
+        self.assertEqual((self.co('luot-khong-lui.json'), self.co('BanViec.moi.exe'), self.bam(self.exe), m.dung_ds), (True, False, self.bt, []))
+        self.assertEqual([a[1:] for a in m.goi_mo], [[]])
+        os.remove(os.path.join(self.goc, 'luot-khong-lui.json'))
+        self.dat_luot(cho=False)                                                                    # tệp chờ đã mất mà tệp chính không khớp moi.bam (U1)
+        m = MayGiaB27(self)
+        m.cong_tra = True
+        self.assertEqual(self.canh(m), 'khong-lui')
+        self.assertEqual((m.goi_mo, m.dung_ds, self.co('luot-hong.json')), ([], [], False))        # có Bàn Việc trả lời cổng: không mở gì
+        self.assertEqual((self.kd.doc_so_ban()['hong'], self.kd.doc_so_ban()['quay_ve']), ([], None))
+
+    def test_tep_luot_hong_hay_v_khac(self):
+        for noi in ('{hong', json.dumps({'v': 2, 'luc': 1, 'nen': True, 'doi': False, 'moi': {'ban': 70, 'bam': 'a' * 64}, 'truoc': {'ban': 69, 'bam': 'b' * 64}}), '[]'):
+            with self.subTest(noi=noi):
+                self.dat_luot()
+                viet(self.luot, noi)
+                m = MayGiaB27(self)
+                self.assertEqual(self.canh(m), 'khong-lui')
+                self.assertTrue(self.co('luot-khong-lui.json'))
+                self.assertEqual(([a[1:] for a in m.goi_mo], m.dung_ds), ([[]], []))
+                os.remove(os.path.join(self.goc, 'luot-khong-lui.json'))
+        self.dat_luot()
+        viet(self.luot, '{hong')
+        m = MayGiaB27(self)
+        self.assertEqual(self.canh(m, pid=4321), 'khong-lui')
+        self.assertEqual(m.goi_mo, [])                                                              # có --pid: không mở thêm bản nào
+
+    def test_ban_truoc_lech_ma_luc_quay_ve(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        self.viet_b(self.truoc, b'ban truoc bi doi')
+        self.assertEqual(self.canh(m), 'khong-lui')
+        self.assertEqual((m.dung_ds, self.co('luot-khong-lui.json'), self.co('luot-hong.json')), ([], True, False))   # không dừng bản mới
+
+    def test_dat_lai_khong_duoc_muoi_phut_thi_giu_tep_luot(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        that = self.kd._thay_tam
+
+        luc = []
+
+        def hong(tam, dich):
+            if dich == self.exe:
+                luc.append(m.t)
+                self.kd._xoa_tam(tam)
+                raise PermissionError('trình diệt virus giữ tệp')
+            return that(tam, dich)
+        self.doi(self.kd, '_thay_tam', hong)
+        self.assertEqual(self.canh(m), 'khong-dat-lai')
+        cach = [b - a for a, b in zip(luc, luc[1:])]
+        self.assertEqual(cach[:6], [2, 4, 8, 16, 32, 60])                                           # B1: nhịp 2, 4, 8, 16, 32 rồi 60 giây
+        self.assertEqual(set(cach[5:]), {60})
+        self.assertLessEqual(luc[-1] - luc[0], 600)                                                 # tổng tối đa 10 phút
+        self.assertTrue(self.co('luot-thay.json'))
+        self.assertEqual(len(m.goi_mo), 1)                                                          # KHÔNG chạy như Bàn Việc, không mở gì thêm
+        self.assertIn('đặt lại', self.nhat_ky())
+
+    def test_tep_luot_mat_giua_cac_lan_dat_lai(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        that, lan = self.kd._thay_tam, []
+
+        def hong(tam, dich):
+            if dich == self.exe:
+                lan.append(1)
+                self.kd._xoa_tam(tam)
+                if len(lan) == 2:
+                    os.remove(self.luot)                                                            # tệp lượt biến mất giữa hai lần thử
+                raise PermissionError('giữ')
+            return that(tam, dich)
+        self.doi(self.kd, '_thay_tam', hong)
+        self.assertEqual(self.canh(m), 'xong-sau-dung')
+        self.assertEqual((len(lan), [a[1:] for a in m.goi_mo]), (2, [['--luot'], []]))             # U7: đã dừng thì luôn mở lại một bản
+
+    def test_ban_moi_ghi_dau_luc_nguoi_canh_dang_bam(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        that = self.kd._bam
+
+        def bam(p):
+            if p == self.truoc and m.t >= 120:
+                with contextlib.suppress(OSError):
+                    os.remove(self.luot)                                                            # U7: bản mới ghi dấu, xoá tệp lượt ngay lúc người canh băm ở bước 8
+            return that(p)
+        self.doi(self.kd, '_bam', bam)
+        self.assertEqual(self.canh(m), 'xong')
+        self.assertEqual(m.dung_ds, [])
+
+    def test_che_do_pid_khong_khop_thi_khong_dung(self):
+        self.dat_luot(doi=True, cho=False)
+        self.viet_b(self.exe, self.MOI)
+        m = MayGiaB27(self)
+        m.nam_tra = None                                                                            # số chạy tệp khác, hay bắt đầu trước lượt
+        that = self.kd._thay_tam
+
+        def hong(tam, dich):
+            if dich == self.exe:
+                self.kd._xoa_tam(tam)
+                raise PermissionError('giữ')
+            return that(tam, dich)
+        self.doi(self.kd, '_thay_tam', hong)
+        self.assertEqual(self.canh(m, pid=4321), 'khong-dat-lai')
+        self.assertEqual((m.dung_ds, m.goi_mo), ([], []))
+
+    def test_luat_so_0(self):
+        kd, m = self.kd, MayGiaB27(self)
+        p = os.path.join(self.goc, 'canh.song')
+        self.assertFalse(kd.co_nguoi_canh(m))
+        kd.ghi_canh(0)
+        self.assertTrue(kd.co_nguoi_canh(m))                                                        # số 0 mới hơn 60 giây
+        os.utime(p, (time.time() - 61, time.time() - 61))
+        self.assertFalse(kd.co_nguoi_canh(m))                                                       # số 0 cũ hơn 60 giây không tính
+        kd.ghi_canh(777)
+        m.song_ds[777] = True
+        self.assertTrue(kd.co_nguoi_canh(m))
+        os.utime(p, (time.time() - 16, time.time() - 16))
+        self.assertFalse(kd.co_nguoi_canh(m))                                                       # số khác 0 cũ hơn 15 giây
+        kd.ghi_canh(777)
+        m.song_ds[777] = False
+        self.assertFalse(kd.co_nguoi_canh(m))
+        viet(p, '{hong')
+        self.assertFalse(kd.co_nguoi_canh(m))                                                       # bên xem từ ngoài: dấu hỏng là dấu cũ
+        m.truoc_ds = [555]
+        self.assertTrue(kd.co_nguoi_canh(m))                                                        # có tiến trình chạy từ BanViec.truoc.exe (I4)
+        m.truoc_ds = OSError('truy vấn hỏng')
+        self.assertFalse(kd.co_nguoi_canh(m))                                                       # L2: chỉ dùng hai vế dấu sống, ghi tram.log
+        self.assertIn('canh', self.nhat_ky())
+
+    def test_nguoi_canh_thu_hai_thoat(self):
+        self.dat_luot()
+        self.kd.ghi_canh(777)
+        m = MayGiaB27(self)
+        m.song_ds[777] = True
+        self.assertEqual(self.canh(m), 'co-nguoi-canh')
+        self.assertEqual((m.goi_mo, self.bam(self.exe), self.co('BanViec.moi.exe')), ([], self.bt, True))
+
+    def test_hai_nguoi_canh_cung_nhan_cho_dung_mot_nguoi_con(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        m.khi_ngu = lambda m: m.t == 3 and self.kd.ghi_canh(888)                                     # người canh khác vừa ghi số của nó
+        self.assertEqual(self.canh(m), 'nhuong')
+        self.assertEqual(m.dung_ds, [])                                                             # người thua không làm bước nào nữa
+        self.dat_luot()
+        m = MayGiaB27(self)
+        self.doi(self.kd, '_thay_chinh', lambda a, b: self.fail('người thua không được đổi tệp'))
+        that = self.kd._Canh.nhan
+
+        def nhan(k):
+            r = that(k)
+            self.kd.ghi_canh(888)                                                                   # cùng nhận chỗ: người kia ghi sau
+            return r
+        self.doi(self.kd._Canh, 'nhan', nhan)
+        self.assertEqual(self.canh(m), 'nhuong')
+
+    def test_dau_hong_hay_bi_giu_thi_nguoi_canh_duy_nhat_khong_thoat(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        p = os.path.join(self.goc, 'canh.song')
+        m.khi_ngu = lambda m: m.t in (2, 7, 60) and viet(p, '{hong')                                # G3: đọc không được hay hỏng thì ghi lại số mình
+        self.assertEqual(self.canh(m), 'quay-ve')                                                   # người canh duy nhất không nhường, làm hết lượt
+        with open(p, encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['pid'], os.getpid())
+
+    def test_may_ngu_giua_luot_dem_lai_han(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'treo')
+        m.nhay = (100, 500)                                                                         # U6: máy ngủ 500 giây ở giây thứ 100
+        dung_luc = []
+        that = m.dung
+        m.dung = lambda pid: (dung_luc.append(m.t), that(pid))
+        self.assertEqual(self.canh(m), 'quay-ve')
+        self.assertGreaterEqual(dung_luc[0], 600 + 120)                                             # hạn 120 giây đếm lại sau lúc thức
+        self.assertIn('thức', self.nhat_ky())
+
+    def test_cho_ban_cu_thoat_truoc_khi_doi(self):
+        self.dat_luot()
+        m = MayGiaB27(self, 'len')
+        m.thuc = 0.03
+        m.song_ds[4242] = True
+        m.khi_ngu = lambda m: m.t >= 10 and m.song_ds.update({4242: False})
+        self.assertEqual(self.canh(m, cho=4242), 'xong')
+        self.assertGreaterEqual(m.t, 10)
+
+    def test_hai_luot_lien_tiep_dung_mot_tep_ban_truoc(self):
+        for _ in range(2):
+            self.dat_luot()
+            m = MayGiaB27(self, 'treo')
+            self.assertEqual(self.canh(m), 'quay-ve')
+            os.remove(os.path.join(self.goc, 'luot-hong.json'))
+        self.assertEqual(len(glob.glob(os.path.join(self.goc, '*.truoc.exe'))), 1)                  # FR-001
+        self.assertEqual(glob.glob(os.path.join(self.goc, '*.tram')), [])
+
+    def test_tham_so_nguoi_canh(self):
+        kd, goi = self.kd, []
+        self.doi(kd, 'canh', lambda cho=None, pid=None, nen=False, may=None: goi.append((cho, pid, nen)) or 'xong')
+        for argv, ra in ((['--canh', '--cho', '12', '--nen'], (12, None, True)), (['--canh', '--pid', '34'], (None, 34, False))):
+            kd.sys.argv = ['BanViec.truoc.exe'] + argv
+            self.assertEqual(kd.main(), 0)
+            self.assertEqual(goi[-1], ra)
+        for argv in (['--canh', '--cho', 'C:\\x'], ['--canh', '--pid', '-1'], ['--canh', 'C:\\Windows\\x.exe'], ['--canh', '--cho', '\uff11\uff12']):
+            kd.sys.argv = ['BanViec.truoc.exe'] + argv
+            self.assertEqual(kd.main(), 2)                                                          # FR-024: không nhận đường dẫn hay chuỗi nào khác
+        self.assertEqual(len(goi), 2)
+
+
+class CapNhatB27(_GocB27, unittest.TestCase):
+    """B27 US1: bản cũ bắt đầu lượt (contracts/tep-lenh-thay-ban.md mục 1), lối tự chạy (mục 3)."""
+
+    def setUp(self):
+        self.dung_goc()
+        self.ct = os.path.join(self.goc, 'Chung', 'Claude', 'tram')
+        self.bm = self.ban(self.ct, tram.PHIEN_BAN + 1)
+        self.p = os.path.join(self.ct, 'Tram.exe')
+        self.doi(self.kd, '_thoat', lambda: None)                                                    # không thoát tiến trình bài
+
+    def chay(self, m):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return self.kd.cap_nhat(self.p, True, may=m)
+
+    def co(self, ten):
+        return os.path.exists(os.path.join(self.goc, ten))
+
+    def doc(self, ten):
+        with open(os.path.join(self.goc, ten), encoding='utf-8') as f:
+            return json.load(f)
+
+    def test_thu_tu_cat_ban_truoc_so_0_tep_luot_tep_cho(self):
+        kd, thu_tu, that = self.kd, [], self.kd._thay_tam
+        self.doi(kd, '_thay_tam', lambda tam, dich: (thu_tu.append(os.path.basename(dich)), that(tam, dich))[1])
+        m = MayGiaB27(self)
+        luc_mo = {}
+
+        def mo(args):
+            luc_mo.update(thu_tu=list(thu_tu), args=list(args), truoc=self.co('BanViec.truoc.exe'), luot=self.doc('luot-thay.json'), canh=self.doc('canh.song'),
+                          cho=self.co('BanViec.moi.exe'), da_len=self.co('da-len.json'))
+            m.goi_mo.append(list(args))
+            kd.ghi_canh(5555)                                                                       # người canh vừa lên ghi số của nó
+            return types.SimpleNamespace(pid=5555, poll=lambda: None)
+        m.mo = mo
+        self.viet_b(os.path.join(self.goc, 'da-len.json'), b'{}')
+        self.assertTrue(self.chay(m))
+        self.assertEqual(luc_mo['thu_tu'], ['BanViec.truoc.exe', 'canh.song', 'luot-thay.json', 'BanViec.moi.exe', 'canh.song'])   # U1, I4: đúng thứ tự trước khi mở người canh
+        self.assertEqual(luc_mo['args'], [os.path.join(self.goc, 'BanViec.truoc.exe'), '--canh', '--cho', str(os.getpid()), '--nen'])
+        l = luc_mo['luot']
+        self.assertEqual((l['v'], l['doi'], l['nen'], l['moi'], l['truoc']['ban']), (1, False, True, {'ban': tram.PHIEN_BAN + 1, 'bam': self.bm}, tram.PHIEN_BAN))
+        self.assertEqual((luc_mo['canh']['pid'], luc_mo['cho'], luc_mo['da_len'], luc_mo['truoc']), (0, True, False, True))
+        with open(self.exe, 'rb') as f, open(os.path.join(self.goc, 'BanViec.truoc.exe'), 'rb') as g:
+            self.assertEqual(f.read(), g.read())                                                    # FR-001
+        self.assertFalse(self.co('cap-nhat.cmd'))
+        self.assertTrue(self.co('phien.tam'))                                                       # FR-013: phiên cất cho bản sau nhận lại
+
+    def test_bat_tay_qua_tien_trinh_con_cung_tep(self):
+        m = MayGiaB27(self)
+        m.cha_ds[5556] = 5555                                                                       # bản đóng gói một tệp: số trong dấu là tiến trình ứng dụng, con của tiến trình mồi
+        m.mo = lambda args: (self.kd.ghi_canh(5556), types.SimpleNamespace(pid=5555, poll=lambda: None))[1]
+        self.assertTrue(self.chay(m))
+
+    def test_nguoi_canh_khong_bao_song_thi_bo_luot(self):
+        m = MayGiaB27(self)
+        m.mo = lambda args: (m.goi_mo.append(args), types.SimpleNamespace(pid=6666, poll=lambda: None))[1]
+        self.assertFalse(self.chay(m))
+        self.assertGreaterEqual(m.t, 60)
+        self.assertEqual([self.co(t) for t in ('luot-thay.json', 'BanViec.moi.exe', 'canh.song')], [False, False, False])
+        self.assertIn(6666, m.dung_ds)
+        self.assertEqual(self.kd.doc_so_ban()['mo_coi'][0]['bam'], self.bm)                          # đếm mo_coi
+        with open(os.path.join(self.goc, 'tram.log'), encoding='utf-8') as f:
+            self.assertIn('giây', f.read())                                                         # U3: thời gian chờ để đo trình diệt virus
+
+    def test_bat_tay_dem_theo_thoi_gian_may_thuc(self):
+        m = MayGiaB27(self)
+        m.nhay = (30, 400)
+        m.mo = lambda args: types.SimpleNamespace(pid=6667, poll=lambda: None)
+        self.assertFalse(self.chay(m))
+        self.assertGreaterEqual(m.t, 430 + 60)                                                      # U6
+
+    def test_cat_ban_truoc_khong_duoc_thi_khong_thay(self):
+        m = MayGiaB27(self)
+        that = self.kd._thay_tam
+
+        def hong(tam, dich):
+            if dich.endswith('.truoc.exe'):
+                self.kd._xoa_tam(tam)
+                raise OSError('đĩa đầy')
+            return that(tam, dich)
+        self.doi(self.kd, '_thay_tam', hong)
+        self.assertFalse(self.chay(m))
+        self.assertEqual((m.goi_mo, self.co('luot-thay.json'), self.co('BanViec.moi.exe')), ([], False, False))
+
+    def test_ban_moi_lech_ma_luc_chep_thi_bo_luot(self):
+        m = MayGiaB27(self)
+        that = self.kd._bam
+        self.doi(self.kd, '_bam', lambda p: '0' * 64 if '.moi.exe' in p else that(p))
+        self.assertFalse(self.chay(m))
+        self.assertEqual((m.goi_mo, self.co('luot-thay.json'), self.co('BanViec.moi.exe')), ([], False, False))
+
+    def test_con_tep_luot_thi_khong_bat_dau_luot_moi(self):
+        viet(os.path.join(self.goc, 'luot-thay.json'), '{}')
+        m = MayGiaB27(self)
+        self.assertFalse(self.chay(m))
+        self.assertEqual(m.goi_mo, [])
+
+    def test_may_that_mo_khong_cua_so(self):
+        kd, goi = self.kd, []
+
+        class _P:
+            DEVNULL = PIPE = None
+
+            @staticmethod
+            def Popen(argv, **k):
+                goi.append((argv, k))
+                return types.SimpleNamespace(pid=1, poll=lambda: None)
+        self.doi(kd, 'subprocess', _P)
+        os.environ['_MEIPASS2'] = 'x'
+        self.addCleanup(os.environ.pop, '_MEIPASS2', None)
+        kd.May().mo([os.path.join(self.goc, 'BanViec.truoc.exe'), '--canh'])
+        argv, k = goi[0]
+        self.assertEqual(k['creationflags'] & (0x08000000 | 0x00000008), 0x08000000 | 0x00000008)  # SC-005: 0 cửa sổ lệnh
+        self.assertTrue(k['close_fds'])
+        self.assertNotIn('_MEIPASS2', k['env'])
+        self.assertEqual(k['env'].get('PYINSTALLER_RESET_ENVIRONMENT'), '1')
+
+    @unittest.skipUnless(os.name == 'nt', 'tay nắm tiến trình chỉ có trên Windows')
+    def test_may_that_tay_nam_va_song(self):
+        tt = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])
+        self.addCleanup(lambda: (tt.poll() is None and tt.kill(), tt.wait()))
+        m = self.kd.May()
+        self.assertTrue(m.song(tt.pid))
+        h = m.nam(tt.pid, sys.executable, time.time() - 60)
+        self.assertIsNotNone(h)
+        self.assertIsNone(h.poll())
+        self.assertIsNone(m.nam(tt.pid, os.path.join(self.goc, 'BanViec.exe'), time.time() - 60))   # chạy tệp khác: không canh
+        self.assertIsNone(m.nam(tt.pid, sys.executable, time.time() + 60))                          # bắt đầu trước lượt: không canh
+        tt.kill()
+        tt.wait()
+        self.assertFalse(m.song(tt.pid))
+        self.assertIsNotNone(h.poll())
+
+    def test_loi_tu_chay(self):
+        kd = self.kd
+        p = os.path.join(self.goc, 'Startup tam', 'Tram Bao Long Scrap.cmd')
+        self.assertTrue(kd.cai_tu_chay(p))
+        with open(p, encoding='ascii') as f:
+            noi = f.read()
+        self.assertEqual(re.search(r'start "[^"]*" "([^"]+)"', noi).group(1), self.exe)            # mẫu dò của ban_da_cai vẫn trả đúng <exe>
+        self.assertIn('if exist "luot-thay.json" goto luot', noi)
+        self.assertIn('"BanViec.truoc.exe" --canh --nen', noi)
+        self.assertEqual(len(re.findall(r'start "[^"]*" "([^"]+)"', noi)), 1)                      # các dòng /b không khớp mẫu dò
+        self.assertFalse(os.path.exists(os.path.join(self.goc, 'khoi-dong')))                       # chỉ ghi vào đường truyền vào (FR-033)
+
+
+class ChotMainB27(_GocB27, unittest.TestCase):
+    """B27 US1: chốt main() và chay_ca của bản mới của lượt (contracts/tep-lenh-thay-ban.md mục 4)."""
+
+    def setUp(self):
+        self.dung_goc()
+        self.nha = os.path.join(self.goc, 'lam')
+        os.makedirs(os.path.join(self.nha, '_hop-thu', 'viec-moi'))
+        viet(os.path.join(self.nha, '_hop-thu', 'viec-moi', 'viec-1.md'), 'việc dồn')
+        self.c = {'thu_muc': self.nha, 'chung': '', 'tac_nhan': [{'ten': 'claude-1'}]}
+        with open(self.exe, 'rb') as f:
+            self.bm = hashlib.sha256(f.read()).hexdigest()
+        self.m = MayGiaB27(self)
+        self.doi(self.kd, 'May', lambda: self.m)
+        self.vao = []
+        self.doi(self.kd, 'tiep_quan', lambda nen=False: False)
+        self.doi(self.kd.giao_dien, 'dang_chay', lambda cong=None: False)
+        self.doi(self.kd.syncthing_kem, 'bat_neu_can', lambda may=None: 'chua-cai')
+        self.doi(self.kd, 'doc_cau_hinh', lambda: dict(self.c))
+        self.doi(self.kd, 'tim_chung', lambda thu_muc, dang_co='': '')
+        self.doi(self.kd, 'ban_moi', lambda chung, thu_muc='': None)
+        self.doi(self.kd, 'DA_XEM', os.path.join(self.goc, 'ban-da-xem.json'))
+        self.addCleanup(tram.NGUNG_NHAN.clear)
+
+    def luot(self, bam=None, **them):
+        l = {'v': 1, 'luc': int(time.time()), 'nen': True, 'doi': True, 'moi': {'ban': tram.PHIEN_BAN + 1, 'bam': bam or self.bm}, 'truoc': {'ban': tram.PHIEN_BAN, 'bam': 'b' * 64}}
+        l.update(them)
+        viet(os.path.join(self.goc, 'luot-thay.json'), json.dumps(l))
+        return l
+
+    def co(self, ten):
+        return os.path.exists(os.path.join(self.goc, ten))
+
+    def main(self, *argv):
+        self.kd.sys.argv = ['BanViec.exe'] + list(argv)
+        self.doi(self.kd, 'chay_ca', lambda c, nen=False, vua_cai=False, luot=None: (self.vao.append(luot), 0)[1])
+        with contextlib.redirect_stdout(io.StringIO()):
+            return self.kd.main()
+
+    def nhat_ky(self):
+        try:
+            with open(os.path.join(self.goc, 'tram.log'), encoding='utf-8') as f:
+                return f.read()
+        except OSError:
+            return ''
+
+    def test_luot_khong_thoat_khi_dau_song_con_moi(self):
+        l = self.luot()
+        self.kd.ghi_canh(777)
+        self.m.song_ds[777] = True
+        self.assertEqual(self.main('--luot', '--nen'), 0)
+        self.assertEqual(self.vao, [l])                                                             # CHK046: có --luot thì không thoát êm, chạy như bản mới của lượt
+        self.assertEqual(self.m.goi_mo, [])
+
+    def test_khong_luot_co_nguoi_canh_thi_thoat_em(self):
+        self.luot()
+        self.kd.ghi_canh(777)
+        self.m.song_ds[777] = True
+        self.assertEqual(self.main('--nen'), 0)
+        self.assertEqual((self.vao, self.m.goi_mo, self.co('luot-thay.json')), ([], [], True))
+
+    def test_bam_dup_khi_nguoi_canh_tu_chay_dang_len(self):
+        self.luot()
+        self.kd.ghi_canh(0)
+        os.utime(os.path.join(self.goc, 'canh.song'), (time.time() - 300, time.time() - 300))     # dấu cũ
+        self.m.truoc_ds = [999]                                                                     # lối tự chạy vừa mở người canh, nó chưa kịp ghi số
+        self.assertEqual(self.main(), 0)
+        self.assertEqual((self.vao, self.m.goi_mo, self.co('luot-thay.json')), ([], [], True))     # I4: không mở người canh thứ hai, không bỏ lượt
+
+    def test_co_ban_tra_loi_cong_thi_mo_cua_so(self):
+        self.luot()
+        mo = []
+        self.doi(self.kd.giao_dien, 'dang_chay', lambda cong=None: True)
+        self.doi(self.kd.giao_dien, 'mo_cua_so', lambda cong: mo.append(cong))
+        self.assertEqual(self.main(), 0)
+        self.assertEqual((len(mo), self.vao), (1, []))
+
+    def test_luot_mo_coi_ban_cu_thi_bo_luot(self):
+        self.luot(bam='c' * 64)
+        self.viet_b(os.path.join(self.goc, 'BanViec.moi.exe'), b'cho')
+        self.assertEqual(self.main('--nen'), 0)
+        self.assertEqual([self.co(t) for t in ('luot-thay.json', 'BanViec.moi.exe', 'canh.song')], [False, False, False])
+        s = self.kd.doc_so_ban()
+        self.assertEqual((s['hong'], s['quay_ve'], s['mo_coi'][0]['bam']), ([], None, 'c' * 64))  # không nhớ hỏng, không quay_ve, đếm mo_coi
+        self.assertEqual(self.vao, [None])                                                          # chạy tiếp như thường
+
+    def test_luot_mo_coi_ban_moi_thi_mo_nguoi_canh_pid(self):
+        l = self.luot()
+        self.viet_b(os.path.join(self.goc, 'BanViec.truoc.exe'), b'truoc')
+        self.viet_b(os.path.join(self.goc, 'BanViec.moi.exe'), b'cho')
+        self.assertEqual(self.main('--nen'), 0)
+        self.assertEqual(self.m.goi_mo, [[os.path.join(self.goc, 'BanViec.truoc.exe'), '--canh', '--pid', str(os.getpid()), '--nen']])
+        with open(os.path.join(self.goc, 'canh.song'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['pid'], 0)
+        self.assertTrue(self.co('BanViec.moi.exe'))                                                 # FR-009: còn tệp lượt thì không xoá tệp chờ
+        self.assertEqual(self.vao, [l])
+
+    def test_tep_luot_hong_thi_bo_luot(self):
+        viet(os.path.join(self.goc, 'luot-thay.json'), '{hong')
+        self.assertEqual(self.main('--nen'), 0)
+        self.assertEqual((self.co('luot-thay.json'), self.vao), (False, [None]))
+
+    def test_con_tep_luot_khong_thay_luc_mo(self):
+        self.luot()
+        goi = []
+        self.doi(self.kd, 'ban_moi', lambda chung, thu_muc='': os.path.join(self.goc, 'x', 'Tram.exe'))
+        self.doi(self.kd, 'cap_nhat', lambda p, nen=True, may=None: goi.append(p) or True)
+        self.main('--luot', '--nen')
+        self.assertEqual(goi, [])
+
+    def test_doc_ket_qua_luot(self):
+        kd = self.kd
+        hong = {'v': 1, 'luc': 1, 'nen': True, 'doi': True, 'moi': {'ban': tram.PHIEN_BAN + 1, 'bam': 'd' * 64}, 'truoc': {'ban': tram.PHIEN_BAN, 'bam': 'e' * 64}}
+        viet(os.path.join(self.goc, 'luot-hong.json'), json.dumps(hong))
+        self.main('--nen')
+        s = kd.doc_so_ban()
+        self.assertEqual(([x['bam'] for x in s['hong']], s['quay_ve']['tu'], s['quay_ve']['ve']), (['d' * 64], tram.PHIEN_BAN + 1, tram.PHIEN_BAN))
+        self.assertFalse(self.co('luot-hong.json'))
+        viet(os.path.join(self.goc, 'luot-het.json'), json.dumps(dict(hong, moi={'ban': tram.PHIEN_BAN + 2, 'bam': 'f' * 64})))
+        self.main('--nen')
+        s = kd.doc_so_ban()
+        self.assertEqual(([x['bam'] for x in s['het_luot']], s['quay_ve']['tu']), (['f' * 64], tram.PHIEN_BAN + 1))   # hết lượt: không quay_ve mới
+        viet(os.path.join(self.goc, 'luot-khong-lui.json'), json.dumps(hong))
+        self.main('--nen')
+        self.assertFalse(self.co('luot-khong-lui.json'))
+        self.assertEqual(len(kd.doc_so_ban()['hong']), 1)
+        self.assertEqual(kd.quay_ve_hien(), {'tu': tram.PHIEN_BAN + 1, 've': tram.PHIEN_BAN, 'luc': s['quay_ve']['luc']})
+        self.doi(tram, 'PHIEN_BAN', tram.PHIEN_BAN + 5)
+        self.assertIsNone(kd.quay_ve_hien())                                                        # lên bản khác: thôi ghi (D2)
+        self.assertIsNone(kd.doc_so_ban()['quay_ve'])
+
+    def test_tu_chay_chi_ghi_khi_bat(self):
+        self.main('--nen')
+        self.assertFalse(os.path.exists(self.kd.KHOI_DONG))                                         # tu_chay tắt: không ghi lối tự chạy
+        self.c['tu_chay'] = True
+        self.main('--nen')
+        with open(self.kd.KHOI_DONG, encoding='ascii') as f:
+            self.assertIn('goto luot', f.read())                                                    # bật: ghi lại theo nội dung mới
+
+    # ----- chay_ca của bản mới của lượt -----
+    def chay_ca(self, luot, claude='claude', vao_ca=None, bat=8766, xoa_hong=False):
+        kd, g, ra = self.kd, self.kd.giao_dien, {'chay': [], 'hop_gui': 0, 'drive': 0, 'lo': 0, 'bao': [], 'luc_bat': None}
+        cu_s = dict(g.S)
+        self.addCleanup(lambda: (g.S.clear(), g.S.update(cu_s)))
+
+        def chay(*a, **k):
+            ra['chay'].append(tram.NGUNG_NHAN.is_set())
+        self.doi(tram, 'tim_claude', lambda *a, **k: claude)
+        self.doi(tram, 'dat_khoi_dau', lambda *a, **k: False)
+        self.doi(tram, 'vao_ca', vao_ca or (lambda *a, **k: []))
+        self.doi(tram, 'chay', chay)
+        self.doi(tram, 'nha_may', lambda: None)
+        self.doi(tram, 'don_phieu', lambda *a: None)
+
+        def bat_gd(*a, **k):
+            ra['luc_bat'] = {'ngung': tram.NGUNG_NHAN.is_set(), 'da_len': self.co('da-len.json'), 'hop_gui': ra['hop_gui'], 'drive': ra['drive'], 'lo': ra['lo']}
+            if isinstance(bat, Exception):
+                raise bat
+            return bat
+        self.doi(g, 'bat', bat_gd)
+        self.doi(g, 'mo_cua_so', lambda cong: None)
+        self.doi(g.khoa, 'nhan_phien', lambda p: 0)
+        self.doi(kd, 'ten_nhan_vien', lambda tm: 'An')
+        self.doi(kd.giu_tam, 'kho_tam', lambda tm: os.path.join(self.goc, 'giu-tam', 'k'))
+        self.doi(kd.giu_tam, 'GiuTam', lambda *a, **k: types.SimpleNamespace(vong=lambda **k: None))
+        self.doi(kd.ngoai, 'don_sach', lambda *a: 0)
+
+        class _HG:
+            def __init__(s, *a, **k):
+                ra['hop_gui'] += 1
+
+            def loi_tat(s, *a):
+                pass
+
+            def menu_gui_toi(s, *a):
+                pass
+
+            def vong(s, **k):
+                pass
+
+        class _DV:
+            def __init__(s, *a, **k):
+                ra['drive'] += 1
+
+            def vong(s):
+                pass
+        self.doi(kd.hop_gui, 'HopGui', _HG)
+        self.doi(kd.drive_ban, 'DriveBan', _DV)
+        self.doi(kd, 'bat_lo_drive', lambda *a, **k: ra.__setitem__('lo', ra['lo'] + 1))
+        self.doi(kd, 'bao', lambda chu: ra['bao'].append(chu))
+        self.doi(kd.khay, 'bat', lambda *a, **k: None)
+        if xoa_hong:
+            self.doi(kd, '_xoa_luot', lambda: False)
+        tg = types.SimpleNamespace(**{k: getattr(time, k) for k in ('time', 'strftime', 'monotonic', 'localtime')})
+        tg.sleep = lambda s: (_ for _ in ()).throw(KeyboardInterrupt())                             # vòng mỗi giây cuối chay_ca: thoát ngay
+        self.doi(kd, 'time', tg)
+        with contextlib.redirect_stdout(io.StringIO()):
+            ra['kq'] = kd.chay_ca(self.c, True, False, luot=luot)
+        return ra
+
+    def test_giao_uoc_dau_chi_sau_khi_giao_dien_len_va_truoc_dau_khong_nhan_viec(self):
+        l = self.luot()
+        ra = self.chay_ca(l)
+        self.assertEqual(ra['luc_bat'], {'ngung': True, 'da_len': False, 'hop_gui': 0, 'drive': 0, 'lo': 0})   # (2) trước dấu: không Gửi, không Drive, không việc nền dài
+        with open(os.path.join(self.goc, 'da-len.json'), encoding='utf-8') as f:
+            d = json.load(f)
+        self.assertEqual((d['v'], d['ban'], d['bam']), (1, tram.PHIEN_BAN, self.bm))
+        self.assertFalse(self.co('luot-thay.json'))
+        self.assertEqual((ra['hop_gui'], ra['drive'], ra['lo'], tram.NGUNG_NHAN.is_set()), (1, 1, 1, False))   # sau dấu: nhận việc
+
+    def test_giao_uoc_giao_dien_khong_len_thi_khong_co_dau(self):
+        for bat in (None, RuntimeError('giao diện hỏng')):
+            with self.subTest(bat=bat):
+                l = self.luot()
+                if isinstance(bat, Exception):
+                    with self.assertRaises(RuntimeError):
+                        self.chay_ca(l, bat=bat)
+                else:
+                    ra = self.chay_ca(l, bat=bat)
+                    self.assertEqual((ra['hop_gui'], ra['drive'], ra['lo']), (0, 0, 0))
+                self.assertEqual((self.co('da-len.json'), self.co('luot-thay.json')), (False, True))   # (1) không dấu, tệp lượt còn: người canh quay về
+                tram.NGUNG_NHAN.clear()
+
+    def test_giao_uoc_chua_co_claude_van_ghi_dau(self):
+        self.chay_ca(self.luot(), claude=None)
+        self.assertEqual((self.co('da-len.json'), self.co('luot-thay.json'), tram.NGUNG_NHAN.is_set()), (True, False, False))   # (3)
+
+    def test_giao_uoc_xoa_tep_luot_hong_mai_van_nhan_viec(self):
+        ra = self.chay_ca(self.luot(), xoa_hong=True)
+        self.assertEqual((self.co('da-len.json'), tram.NGUNG_NHAN.is_set(), ra['hop_gui'], ra['drive']), (True, False, 1, 1))   # (4) G2
+        self.assertIn('luot', self.nhat_ky())
+
+    def test_rieng_b27_vao_ca_hong_chi_ghi_tram_log(self):
+        def hong(*a, **k):
+            raise ValueError('vai không có')
+        ra = self.chay_ca(self.luot(), vao_ca=hong)
+        self.assertEqual((ra['kq'], ra['bao'], self.co('da-len.json'), self.co('luot-thay.json')), (2, [], False, True))   # L5
+        self.assertIn('vào ca', self.nhat_ky())
+
+    def test_ban_thuong_ghi_dau_khi_chua_dung(self):
+        ra = self.chay_ca(None)
+        with open(os.path.join(self.goc, 'da-len.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['bam'], self.bm)                                          # FR-002: mọi lần mở mà dấu chưa đúng bản đang chạy
+        self.assertEqual((ra['luc_bat']['ngung'], ra['hop_gui']), (False, 1))
+
+    def test_quay_ve_vao_nhat_ky(self):
+        self.kd.nho_ban('hong', 'd' * 64, tram.PHIEN_BAN + 1, quay_ve={'tu': tram.PHIEN_BAN + 1, 've': tram.PHIEN_BAN, 'luc': 5})
+        ghi = []
+        self.doi(self.kd.giao_dien, 'ghi', lambda ten, s: ghi.append(s))
+        self.chay_ca(None)
+        self.assertIn('Bản mới chưa chạy được trên máy này, đã báo người điều hành.', ghi)
+
+    def test_ngung_nhan_thi_tro_ly_khong_nhan_viec(self):
+        goi = []
+        self.doi(tram, 'mot_viec', lambda *a, **k: goi.append(1) and False)
+        self.doi(tram, 'vao_ca', lambda *a, **k: [])
+        self.doi(tram, 'dat_khoi_dau', lambda *a, **k: False)
+        self.doi(tram, 'bao', lambda *a, **k: None)
+        tram.NGUNG_NHAN.set()
+        tram.chay(self.nha, mot_lan=True, ghi=lambda s: None)
+        self.assertEqual(goi, [])
+        tram.NGUNG_NHAN.clear()
+        tram.chay(self.nha, mot_lan=True, ghi=lambda s: None)
+        self.assertEqual(goi, [1])

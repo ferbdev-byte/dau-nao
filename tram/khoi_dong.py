@@ -574,13 +574,31 @@ def nhan_tu_may_chu():
         return False
 
 
-def cai_tu_chay():
+def cai_tu_chay(duong=None):
+    """Lối tự chạy lúc đăng nhập (contracts/tep-lenh-thay-ban.md mục 3): còn tệp lượt thì mở người canh từ bản trước, không thì Bàn Việc như cũ.
+    Dòng start đầu giữ đúng dạng cũ để ban_da_cai vẫn dò ra <exe>; các dòng /b không khớp mẫu dò. Tên cố định, thuần ascii, ghi một bước."""
+    duong = duong or KHOI_DONG
+    ten = _ten()
     # gốc cố định nằm trong hồ sơ người dùng (tên có thể có dấu): ghi biến %LOCALAPPDATA% để tệp vẫn thuần ascii, cmd tự mở rộng
-    goc, exe = (r'%LOCALAPPDATA%\BanViec', '%LOCALAPPDATA%\\BanViec\\' + TEN_EXE) if syncthing_kem.la_goc_cai(GOC) else (GOC, os.path.join(GOC, TEN_EXE))
+    goc, exe = (r'%LOCALAPPDATA%\BanViec', '%LOCALAPPDATA%\\BanViec\\' + ten + '.exe') if syncthing_kem.la_goc_cai(GOC) else (GOC, os.path.join(GOC, ten + '.exe'))
+    du = ('@echo off\r\ncd /d "%s"\r\nif exist "%s" goto luot\r\nstart "BanViec" "%s" --nen\r\ngoto :eof\r\n:luot\r\n'
+          'if exist "%s.truoc.exe" (start "BanViec" /b "%s.truoc.exe" --canh --nen) else (start "BanViec" /b "%s.exe" --nen)\r\n'
+          % (goc, LUOT, exe, ten, ten, ten)).encode('ascii', 'replace')
     try:
-        os.makedirs(os.path.dirname(KHOI_DONG), exist_ok=True)
-        with open(KHOI_DONG, 'w', encoding='ascii', errors='replace') as f:
-            f.write('@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (goc, exe))
+        os.makedirs(os.path.dirname(duong), exist_ok=True)
+        try:
+            with open(duong, 'rb') as f:
+                if f.read() == du:
+                    return True
+        except OSError:
+            pass
+        tam = _ten_tam(duong)
+        try:
+            with open(tam, 'wb') as f:
+                f.write(du)
+            _thay_tam(tam, duong)
+        finally:
+            _xoa_tam(tam)
         return True
     except OSError:
         return False
@@ -704,11 +722,24 @@ def _ghi_so_ban(s):
         ghi_tram_log('so-ban: không ghi được (%s)' % e)
 
 
-def nho_ban(loai, bam, ban):
-    """Ghi một mã băm vào 'hong' hay 'het_luot' (mỗi danh sách tối đa 20 mục, đầy thì bỏ mục cũ nhất)."""
+def nho_ban(loai, bam, ban, quay_ve=None):
+    """Ghi một mã băm vào 'hong' hay 'het_luot' (mỗi danh sách tối đa 20 mục, đầy thì bỏ mục cũ nhất); quay_ve: lần quay về vừa xong."""
     s = doc_so_ban()
     s[loai] = ([x for x in s[loai] if x['bam'] != bam] + [{'bam': bam, 'ban': ban, 'luc': int(time.time())}])[-SO_TOI_DA:]
+    if quay_ve:
+        s['quay_ve'] = dict(quay_ve)
     _ghi_so_ban(s)
+
+
+def quay_ve_hien():
+    """quay_ve cho may-nay.json (data-model mục 7): chỉ khi lần quay về gần nhất về đúng bản đang chạy; khác thì bỏ khỏi sổ (D2)."""
+    s = doc_so_ban()
+    q = s['quay_ve']
+    if q and q['ve'] != tram.PHIEN_BAN:
+        s['quay_ve'] = None
+        _ghi_so_ban(s)
+        return None
+    return q
 
 
 def dem_mo_coi(bam, ban):
@@ -884,25 +915,553 @@ def dang_lam_viec(thu_muc):
         return False
 
 
-def cap_nhat(p, nen=True):
-    """Thay BanViec.exe bằng bản mới rồi chạy lại. Một file lệnh nhỏ chờ Bàn Việc thoát, đổi file, mở lại. Trả về False nếu không làm được."""
-    moi = os.path.join(GOC, TEN_MOI)
-    lenh = os.path.join(GOC, 'cap-nhat.cmd')
+# ---------- B27: lượt thay bản có đường lui (contracts/tep-lenh-thay-ban.md; data-model mục 0-4) ----------
+# Bản trước (<TEN>.truoc.exe) là người canh: đổi tệp, mở bản mới, chờ dấu "đã lên"; bản mới không lên trong 120 giây thì dừng đúng nó và đặt lại bản trước.
+LUOT, LUOT_HONG, LUOT_HET, LUOT_KHONG_LUI = 'luot-thay.json', 'luot-hong.json', 'luot-het.json', 'luot-khong-lui.json'
+CANH, DA_LEN = 'canh.song', 'da-len.json'
+
+
+def _o(ten):
+    return os.path.join(GOC, ten)
+
+
+def _ten():
+    """<TEN>: tên tệp chính bỏ đuôi; người canh chạy từ <TEN>.truoc.exe thì bỏ thêm hậu tố .truoc (data-model mục 1)."""
+    t = os.path.splitext(TEN_EXE)[0]
+    return t[:-6] if t.lower().endswith('.truoc') else t
+
+
+def _tep(hau=''):
+    return _o(_ten() + hau + '.exe')
+
+
+def _cung_tep(a, b):
+    return bool(a) and os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
+def _bam_an(p):
     try:
-        shutil.copyfile(p, moi)
-        with open(lenh, 'w', encoding='ascii', errors='replace') as f:
-            f.write(('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "{m}" "{e}" >nul 2>&1 && goto xong\r\n'
-                     'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "{m}" >nul 2>&1\r\n:xong\r\nstart "" "{e}"').format(m=TEN_MOI, e=TEN_EXE) + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n')
-        # BanViec.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
+        return _bam(p)
+    except OSError:
+        return None
+
+
+def _hai(x):
+    return isinstance(x, dict) and _la_so(x.get('ban')) and _la_bam(x.get('bam'))
+
+
+def _luot_dung(j):
+    return (isinstance(j, dict) and j.get('v') == 1 and _la_so(j.get('luc')) and isinstance(j.get('nen'), bool) and isinstance(j.get('doi'), bool)
+            and _hai(j.get('moi')) and _hai(j.get('truoc')))
+
+
+def doc_luot():
+    """('khong', None), ('hong', None) hay ('co', tệp lượt). Hỏng, sai kiểu hay v khác 1 đều là 'hong' (data-model mục 0)."""
+    if not os.path.exists(_o(LUOT)):
+        return 'khong', None
+    l = _doc_json(_o(LUOT), kiem=_luot_dung)
+    return ('co', l) if l else ('hong', None)
+
+
+def _doi_ten(a, b):
+    try:
+        os.replace(_o(a), _o(b))
+    except OSError as e:
+        ghi_tram_log('canh: không đổi được %s thành %s (%s)' % (a, b, e))
+
+
+def _bo_luot():
+    for p in (_o(LUOT), _tep('.moi'), _o(CANH)):
+        _xoa_tam(p)
+
+
+def doc_canh():
+    """(số tiến trình, tuổi theo giờ sửa tệp) của canh.song; không có, hỏng hay v khác 1 thì None."""
+    try:
+        tuoi = time.time() - os.path.getmtime(_o(CANH))
+    except OSError:
+        return None
+    j = _doc_json(_o(CANH), kiem=lambda j: isinstance(j, dict) and j.get('v') == 1 and isinstance(j.get('pid'), int) and not isinstance(j.get('pid'), bool) and j['pid'] >= 0)
+    return (j['pid'], tuoi) if j else None
+
+
+def ghi_canh(pid):
+    _ghi_json(_o(CANH), {'v': 1, 'pid': pid, 'luc': int(time.time())})
+
+
+def co_nguoi_canh(m):
+    """Luật số 0 (data-model mục 3), nhìn từ ngoài: số khác 0 còn sống và dấu mới hơn 15 giây, số 0 và dấu mới hơn 60 giây, hay có tiến trình chạy
+    từ <TEN>.truoc.exe. Dấu hỏng là dấu cũ; truy vấn tiến trình hỏng thì chỉ dùng hai vế dấu sống (L2)."""
+    d = doc_canh()
+    if d and ((d[0] and d[1] < 15 and m.song(d[0])) or (not d[0] and d[1] < 60)):
+        return True
+    try:
+        return bool(m.chay_truoc(_tep('.truoc')))
+    except Exception as e:
+        ghi_tram_log('canh: không xem được tiến trình bản trước (%s), chỉ xét dấu sống' % type(e).__name__)
+        return False
+
+
+def ghi_da_len():
+    """Dấu "đã lên" (data-model mục 4): sau khi giao diện trả một cổng, ở mọi lần mở mà dấu chưa đúng bản đang chạy (FR-002)."""
+    if not getattr(sys, 'frozen', False):
+        return False
+    bam, p = _bam_toi(), _o(DA_LEN)
+    j = _doc_json(p)
+    if isinstance(j, dict) and j.get('v') == 1 and j.get('ban') == tram.PHIEN_BAN and j.get('bam') == bam:
+        return True
+    try:
+        _ghi_json(p, {'v': 1, 'ban': tram.PHIEN_BAN, 'bam': bam, 'luc': int(time.time())})
+        return True
+    except OSError as e:
+        ghi_tram_log('da-len: không ghi được (%s)' % e)
+        return False
+
+
+def _xoa_luot():
+    """Bản mới đã lên: xoá tệp lượt, thử lại vài lần trong vài giây (L1). Đã mất (người canh xoá) cũng là xong."""
+    for _ in range(5):
+        try:
+            os.remove(_o(LUOT))
+            return True
+        except FileNotFoundError:
+            return True
+        except OSError:
+            time.sleep(0.5)
+    return False
+
+
+def doc_ket_qua_luot():
+    """Kết quả người canh để lại (contracts mục 4 bước 3): luot-hong vào sổ 'hong' kèm quay_ve, luot-het vào 'het_luot', luot-khong-lui chỉ ghi tram.log."""
+    for ten, loai in ((LUOT_HONG, 'hong'), (LUOT_HET, 'het_luot'), (LUOT_KHONG_LUI, '')):
+        p = _o(ten)
+        if not os.path.exists(p):
+            continue
+        l = _doc_json(p, kiem=_luot_dung)
+        if l and loai:
+            nho_ban(loai, l['moi']['bam'], l['moi']['ban'],
+                    quay_ve={'tu': l['moi']['ban'], 've': l['truoc']['ban'], 'luc': int(time.time())} if loai == 'hong' else None)
+        ghi_tram_log('luot: %s, bản %s' % (ten, l['moi']['ban'] if l else 'không đọc được'))
+        _xoa_tam(p)
+
+
+def chot_luot(nen, luot_co, m=None):
+    """Chốt main() khi còn tệp lượt (contracts mục 4 bước 5): 'thoat' (đã có người canh), tệp lượt (bản mới của lượt) hay '' (chạy như thường)."""
+    trang, l = doc_luot()
+    if trang == 'khong':
+        return ''
+    m = m or May()
+    if luot_co:                          # người canh mở mình: không thoát êm, không mở người canh, không bỏ lượt
+        return l if l and _bam_toi() == l['moi']['bam'] else ''
+    if co_nguoi_canh(m):
+        ghi_tram_log('luot: đã có người canh, thoát êm')
+        return 'thoat'
+    if not l or _bam_toi() != l['moi']['bam']:
+        ghi_tram_log('luot: lượt mồ côi (%s), bỏ lượt' % ('tệp lượt hỏng' if not l else 'đang chạy bản cũ'))
+        _bo_luot()
+        if l:
+            dem_mo_coi(l['moi']['bam'], l['moi']['ban'])
+        return ''
+    ghi_canh(0)                          # bản mới đã ở chỗ chính mà không người canh sống: mở người canh chỉ canh (--pid)
+    if os.path.exists(_tep('.truoc')):
+        m.mo([_tep('.truoc'), '--canh', '--pid', str(os.getpid())] + (['--nen'] if nen else []))
+    return l
+
+
+def _k32():
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL('kernel32', use_last_error=True)
+    k.OpenProcess.restype, k.OpenProcess.argtypes = wintypes.HANDLE, (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    k.CloseHandle.argtypes = (wintypes.HANDLE,)
+    k.WaitForSingleObject.restype, k.WaitForSingleObject.argtypes = wintypes.DWORD, (wintypes.HANDLE, wintypes.DWORD)
+    k.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    k.QueryFullProcessImageNameW.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+    k.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+    return ctypes, wintypes, k
+
+
+class _TayNam:
+    """Tay nắm Windows tới một tiến trình: còn giữ thì số tiến trình không bị cấp lại (CHK047)."""
+
+    def __init__(self, k, h, pid):
+        self.k, self.h, self.pid = k, h, pid
+
+    def poll(self):
+        return None if self.k.WaitForSingleObject(self.h, 0) == 0x102 else 0      # 0x102: chờ hết hạn, tiến trình còn chạy
+
+    def __del__(self):
+        self.k.CloseHandle(self.h)
+
+
+class May:
+    """Những gì lượt thay cần từ máy thật. Bài kiểm thay bằng máy giả có đồng hồ ảo."""
+
+    def gio(self):
+        return time.time()          # đồng hồ treo tường: máy ngủ dậy thì nhảy, _cho_thuc nhờ đó đếm lại hạn
+
+    def ngu(self, s):
+        time.sleep(s)
+
+    def mo(self, args):
+        """Mở một bản Bàn Việc: không cửa sổ, tách khỏi tiến trình này, môi trường sạch (không thừa hưởng thư mục giải nén của bản đóng gói đang chạy)."""
         moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
         moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-        subprocess.Popen([os.path.join(lo_drive.thu_muc_he_thong(), 'cmd.exe'), '/c', lenh], cwd=GOC, env=moi_truong, creationflags=0x08000000 | 0x00000008, close_fds=True)   # không cửa sổ, tách khỏi Bàn Việc
+        return subprocess.Popen(list(args), cwd=GOC, env=moi_truong, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                creationflags=0x08000000 | 0x00000008, close_fds=True)
+
+    def nam(self, pid, exe, sau):
+        """Tay nắm tới pid nếu nó chạy đúng tệp exe và bắt đầu sau lúc sau (giây); không thì None (contracts mục 2 bước 5)."""
+        if os.name != 'nt':
+            return None
+        ctypes, wintypes, k = _k32()
+        h = k.OpenProcess(0x1000 | 0x00100000, False, int(pid))         # đọc thông tin, chờ
+        if not h:
+            return None
+        buf, n, t = ctypes.create_unicode_buffer(32768), wintypes.DWORD(32768), [wintypes.FILETIME() for _ in range(4)]
+        if (k.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)) and _cung_tep(buf.value, exe) and k.GetProcessTimes(h, *[ctypes.byref(x) for x in t])
+                and ((t[0].dwHighDateTime << 32) | t[0].dwLowDateTime) / 1e7 - 11644473600 >= sau):
+            return _TayNam(k, h, int(pid))
+        k.CloseHandle(h)
+        return None
+
+    def song(self, pid):
+        if os.name != 'nt':
+            try:
+                os.kill(pid, 0)
+                return True
+            except PermissionError:
+                return True
+            except OSError:
+                return False
+        ctypes, wintypes, k = _k32()
+        h = k.OpenProcess(0x1000, False, int(pid))
+        if not h:
+            return False
+        try:
+            ma = wintypes.DWORD()
+            return bool(k.GetExitCodeProcess(h, ctypes.byref(ma))) and ma.value == 259    # STILL_ACTIVE
+        finally:
+            k.CloseHandle(h)
+
+    def _ds(self, loc):
+        """[(số, số cha, đường dẫn)] theo bộ lọc WMI (chỉ số hay tên cố định). Hỏng thì ném lỗi."""
+        out = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"%s\" | "
+                              "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ParentProcessId.ToString() + '|' + $_.ExecutablePath }" % loc],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, creationflags=0x08000000, check=True).stdout.decode('utf-8', 'replace')
+        ra = []
+        for ln in out.splitlines():
+            a = ln.strip().split('|', 2)
+            if len(a) == 3 and a[0].isdigit() and a[1].isdigit():
+                ra.append((int(a[0]), int(a[1]), a[2]))
+        return ra
+
+    def con(self, pid):
+        return [(p, duong) for p, _cha, duong in self._ds('ParentProcessId=%d' % int(pid))]
+
+    def cha(self, pid):
+        return next((cha for _p, cha, _d in self._ds('ProcessId=%d' % int(pid))), None)
+
+    def chay_truoc(self, exe):
+        ten = os.path.basename(exe)
+        if not re.fullmatch(r'[A-Za-z0-9._-]+', ten):
+            raise ValueError('tên tệp lạ')
+        return [p for p, _cha, duong in self._ds("Name='%s'" % ten) if _cung_tep(duong, exe)]
+
+    def dung(self, pid):
+        subprocess.run([os.path.join(lo_drive.thu_muc_he_thong(), 'taskkill.exe'), '/F', '/PID', str(int(pid))], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
+
+    def cong(self):
+        return any(giao_dien.dang_chay(c) for c in (giao_dien.CONG, giao_dien.CONG + 1, giao_dien.CONG + 2))
+
+
+def _cho_thuc(m, han, xong, nhip=None):
+    """Chờ tối đa han giây máy thức cho tới khi xong() đúng, xem mỗi giây. Hai lần xem cách nhau quá 15 giây là máy vừa thức: hạn đếm lại (U6).
+    Hết hạn thì xem xong() lần cuối, sát giây cuối."""
+    dau = xem = m.gio()
+    while True:
+        if xong():
+            return True
+        now = m.gio()
+        thuc = now - xem > 15
+        if thuc:
+            ghi_tram_log('canh: máy vừa thức sau %d giây, hạn %d giây đếm lại' % (now - xem, han))
+            dau = now
+        xem = now
+        if nhip:
+            nhip(thuc)
+        if now - dau >= han:
+            return xong()
+        m.ngu(1)
+
+
+class _Nhuong(Exception):
+    """Người canh khác đã giữ chỗ (L3): thôi, không làm bước nào nữa."""
+
+
+class _Canh:
+    """Dấu sống của người canh (data-model mục 3)."""
+
+    def __init__(self, m):
+        self.m, self.pid, self.lam_moi = m, os.getpid(), m.gio()
+
+    def nhan(self):
+        """Bước 1: số khác 0 của người canh khác còn sống và dấu mới hơn 15 giây thì không nhận; số 0 hay dấu cũ thì ghi số mình."""
+        d = doc_canh()
+        if d and d[0] and d[0] != self.pid and d[1] < 15 and self.m.song(d[0]):
+            return False
+        self.ghi()
+        return True
+
+    def ghi(self):
+        try:
+            ghi_canh(self.pid)
+        except OSError as e:
+            ghi_tram_log('canh: không ghi được dấu sống (%s)' % e)
+        self.lam_moi = self.m.gio()
+
+    def giu(self, ghi=False):
+        """Đọc lại dấu trước mỗi bước có tác dụng (I4): đọc được mà mang số khác 0, khác số mình thì nhường; đọc không được hay hỏng thì ghi lại số mình (G3)."""
+        j = _doc_json(_o(CANH))
+        if isinstance(j, dict) and j.get('v') == 1 and _la_so(j.get('pid')) and j['pid'] != self.pid:
+            raise _Nhuong()
+        if ghi or not (isinstance(j, dict) and j.get('v') == 1 and j.get('pid') == self.pid):
+            self.ghi()
+
+    def nhip(self, thuc=False):
+        if thuc or self.m.gio() - self.lam_moi >= 5:      # 5 giây một lần, và ngay khi máy vừa thức
+            self.giu(ghi=True)
+
+    def cho(self, han, xong):
+        return _cho_thuc(self.m, han, xong, self.nhip)
+
+
+def _thay_chinh(cho, exe):
+    os.replace(cho, exe)
+
+
+def canh(cho=None, pid=None, nen=False, may=None):
+    """Người canh (contracts/tep-lenh-thay-ban.md mục 2): bản trước chạy ở chế độ chờ. Không mở giao diện, không vào ca. Trả một chữ ngắn cho tram.log."""
+    m = may or May()
+    try:
+        return _canh(m, _Canh(m), cho, pid, nen)
+    except _Nhuong:
+        return 'nhuong'
+
+
+def _canh(m, k, cho, pid, nen):
+    if not k.nhan():
+        return 'co-nguoi-canh'
+    exe, tep_cho = _tep(), _tep('.moi')
+    trang, l = doc_luot()
+    if trang == 'khong':
+        return 'khong-luot'
+
+    def mo_lai():
+        k.giu()
+        m.mo([exe] + (['--nen'] if nen else []))
+
+    def khong_lui(mo=True):
+        _doi_ten(LUOT, LUOT_KHONG_LUI)            # không nhớ hỏng, không quay_ve
+        if mo and not m.cong():
+            mo_lai()
+        return 'khong-lui'
+    if trang == 'hong':
+        return khong_lui(pid is None)
+    if cho:
+        k.cho(60, lambda: not m.song(cho))
+    if os.path.exists(tep_cho) and not l['doi']:    # bước 4: đổi tệp
+        if _bam_an(tep_cho) != l['moi']['bam']:
+            _xoa_tam(tep_cho)
+            return khong_lui()
+        for _ in range(40):
+            k.giu()
+            try:
+                _thay_chinh(tep_cho, exe)
+                break
+            except OSError:
+                k.nhip()
+                m.ngu(1)
+        else:
+            _doi_ten(LUOT, LUOT_HET)
+            mo_lai()
+            return 'het-luot'
+        l['doi'] = True
+        try:
+            _ghi_json(_o(LUOT), l)
+        except OSError as e:
+            ghi_tram_log('canh: không ghi được doi: true (%s)' % e)
+    if _bam_an(exe) != l['moi']['bam']:              # tệp chờ đã mất mà chưa đổi, hay tệp cài vừa đè giữa lượt (U1)
+        return khong_lui()
+    k.giu()                                          # bước 5
+    if pid is None:
+        tt = m.mo([exe, '--luot'] + (['--nen'] if nen else []))
+    else:
+        tt = m.nam(pid, exe, l['luc'])
+        if tt is None:
+            ghi_tram_log('canh: tiến trình %d không chạy bản mới của lượt, chỉ chờ tệp lượt' % pid)
+    da_len = _o(DA_LEN)
+
+    def xong():
+        """Lượt xong: tệp lượt mất, hay dấu "đã lên" mang moi.bam và mới hơn tệp lượt (bản mới không xoá được tệp lượt, L1: người canh xoá)."""
+        if not os.path.exists(_o(LUOT)):
+            return True
+        d = _doc_json(da_len, kiem=lambda j: isinstance(j, dict) and j.get('v') == 1 and j.get('bam') == l['moi']['bam'])
+        try:
+            if d and os.path.getmtime(da_len) >= os.path.getmtime(_o(LUOT)):
+                _xoa_tam(_o(LUOT))
+                return True
+        except OSError:
+            return not os.path.exists(_o(LUOT))
+        return False
+    # bước 6: bản mới thoát sớm thì thôi chờ, chỉ khi không Bàn Việc nào trả lời cổng (CHK049)
+    k.cho(120, lambda: xong() or (tt is not None and tt.poll() is not None and not m.cong()))
+    if xong():                                       # bước 7
+        return 'xong'
+    if _bam_an(sys.executable) != l['truoc']['bam']:     # bước 8
+        _doi_ten(LUOT, LUOT_KHONG_LUI)
+        ghi_tram_log('canh: bản trước lệch mã, không quay về, không dừng bản mới')
+        return 'khong-lui'
+    if _bam_an(exe) != l['moi']['bam']:
+        return khong_lui()
+    if xong():                                       # bước 9: xem lại ngay trước khi dừng (U7)
+        return 'xong'
+    k.giu()
+    if tt is not None and tt.poll() is None:
+        try:
+            ds = m.con(tt.pid)
+        except Exception as e:
+            ds = []
+            ghi_tram_log('canh: không xem được tiến trình con (%s)' % type(e).__name__)
+        for p, duong in ds:                          # chỉ tiến trình ứng dụng cùng tệp; không bao giờ dừng theo tên
+            if _cung_tep(duong, exe):
+                m.dung(p)
+            else:
+                ghi_tram_log('canh: tiến trình con %d chạy %s, không dừng' % (p, os.path.basename(duong or '?')))
+        m.dung(tt.pid)
+    tong, i, loi = 0, 0, ''
+    while True:                                      # bước 10: đặt lại bản trước
+        if xong():
+            if not m.cong():                         # đã dừng bản mới: luôn mở lại một bản (U7)
+                mo_lai()
+            return 'xong-sau-dung'
+        if _bam_an(exe) != l['moi']['bam']:
+            return khong_lui()
+        k.giu()
+        tam = _ten_tam(exe)
+        try:
+            shutil.copyfile(sys.executable, tam)
+            if _bam(tam) != l['truoc']['bam']:
+                raise OSError('bản chép ra lệch mã')
+            _thay_tam(tam, exe)
+            _doi_ten(LUOT, LUOT_HONG)
+            ghi_tram_log('canh: bản %s không lên trong 120 giây, đã quay về bản %s' % (l['moi']['ban'], l['truoc']['ban']))
+            mo_lai()
+            return 'quay-ve'
+        except OSError as e:
+            loi = e
+        finally:
+            _xoa_tam(tam)
+        nghi = (2, 4, 8, 16, 32)[i] if i < 5 else 60     # B1
+        i += 1
+        if tong + nghi > 600:
+            ghi_tram_log('canh: đặt lại bản trước không được sau %d giây (%s), giữ tệp lượt' % (tong, loi))
+            return 'khong-dat-lai'
+        tong += nghi
+        k.cho(nghi, lambda: False)
+
+
+def _main_canh(ds):
+    """<TEN>.truoc.exe --canh [--cho <số> | --pid <số>] [--nen]: chỉ đúng các tham số này, không đường dẫn hay chuỗi nào khác (FR-024)."""
+    so, i = {}, 0
+    while i < len(ds):
+        a = ds[i]
+        if a in ('--canh', '--nen'):
+            i += 1
+        elif a in ('--cho', '--pid') and a not in so and i + 1 < len(ds) and re.fullmatch(r'[0-9]{1,10}', ds[i + 1]):
+            so[a] = int(ds[i + 1])
+            i += 2
+        else:
+            return 2
+    ghi_tram_log('canh: %s' % canh(so.get('--cho'), so.get('--pid'), '--nen' in ds))
+    return 0
+
+
+def _chep_kiem(nguon, dich, ma):
+    """Chép nguon sang tệp tạm cạnh dich, băm lại khớp ma rồi mới thay vào dich; lỗi thì ném OSError, không để lại tệp tạm."""
+    tam = _ten_tam(dich)
+    try:
+        shutil.copyfile(nguon, tam)
+        if _bam(tam) != ma:
+            raise OSError('%s chép ra lệch mã' % os.path.basename(dich))
+        _thay_tam(tam, dich)
+    finally:
+        _xoa_tam(tam)
+
+
+def _thoat():
+    threading.Timer(0.5, lambda: (khay.tat(), os._exit(0))).start()     # gỡ biểu tượng ở khay trước: bản mới gắn cái của nó
+
+
+def cap_nhat(p, nen=True, may=None):
+    """Bắt đầu một lượt thay bản (contracts/tep-lenh-thay-ban.md mục 1, thứ tự U1, I4): cất bản trước, số 0, tệp lượt, tệp chờ, mở người canh, bắt tay.
+    Trả False (không thoát, nhả mọi thứ) khi không làm được; True khi người canh đã nhận lượt và tiến trình này sắp thoát."""
+    m = may or May()
+    ph = _phieu(os.path.dirname(p))
+    if not ph or os.path.exists(_o(LUOT)):         # còn tệp lượt: không bắt đầu lượt mới ở đường nào (FR-012)
+        return False
+    so, bam, _co = ph
+    truoc, cho, da_ghi = _tep('.truoc'), _tep('.moi'), False
+    try:
+        _chep_kiem(sys.executable, truoc, _bam_toi())   # cất bản trước (FR-001); không cất được thì không thay
+        da_ghi = True
+        ghi_canh(0)                                  # số 0 trước tệp lượt (I4)
+        _xoa_tam(_o(DA_LEN))
+        _ghi_json(_o(LUOT), {'v': 1, 'luc': int(time.time()), 'nen': bool(nen), 'doi': False, 'moi': {'ban': so, 'bam': bam},
+                             'truoc': {'ban': tram.PHIEN_BAN, 'bam': _bam_toi()}})
+        _chep_kiem(p, cho, bam)                      # tệp chờ sau tệp lượt (U1), băm lại khớp phiếu (FR-007)
+        ghi_canh(0)                                  # chép, băm chừng 40 MB có thể lâu: làm mới số 0
+        giao_dien.khoa.cat_phien(_o('phien.tam'))    # người đang dùng khỏi đăng nhập lại khi bản sau lên trong 180 giây
+        tt = m.mo([truoc, '--canh', '--cho', str(os.getpid())] + (['--nen'] if nen else []))
     except OSError as e:
         print('Không cập nhật được Bàn Việc: %s' % e)
+        if da_ghi:
+            _bo_luot()
         return False
+    bd, da_hoi = m.gio(), {}
+
+    def bat_tay():
+        d = doc_canh()
+        if not d or not d[0]:
+            return False
+        if d[0] not in da_hoi:      # bản đóng gói một tệp: số trong dấu là tiến trình ứng dụng, con của tiến trình mồi tt
+            try:
+                da_hoi[d[0]] = d[0] == tt.pid or m.cha(d[0]) == tt.pid
+            except Exception:
+                da_hoi[d[0]] = False
+        return da_hoi[d[0]]
+    if not _cho_thuc(m, 60, bat_tay):
+        ghi_tram_log('cap-nhat: người canh không báo sống sau %d giây, bỏ lượt' % (m.gio() - bd))
+        try:
+            for p2, duong in m.con(tt.pid) or []:
+                if _cung_tep(duong, truoc):
+                    m.dung(p2)
+        except Exception as e:
+            ghi_tram_log('cap-nhat: không xem được tiến trình con của người canh (%s)' % type(e).__name__)
+        if tt.poll() is None:
+            m.dung(tt.pid)
+        _bo_luot()
+        dem_mo_coi(bam, so)
+        return False
+    ghi_tram_log('cap-nhat: người canh báo sống sau %d giây' % (m.gio() - bd))
     print('Bàn Việc cập nhật lên bản mới rồi chạy lại.')
-    threading.Timer(0.5, lambda: (khay.tat(), os._exit(0))).start()     # gỡ biểu tượng ở khay trước: bản mới gắn cái của nó
+    _thoat()
     return True
+
+
+class _ChuaLen(Exception):
+    """Bản mới của lượt chưa ghi được dấu "đã lên": chưa bật Gửi, Drive, việc nền dài (B7)."""
 
 
 DA_XEM = os.path.join(GOC, 'ban-da-xem.json')
@@ -1005,8 +1564,10 @@ def gui_len_tu_menu(ds):
 def main():
     if sys.argv[1:2] == [hop_gui.THAM_SO]:         # menu chuột phải Gửi tới > Gửi lên máy chủ: chép file rồi thôi, không mở thêm một Bàn Việc
         return gui_len_tu_menu(sys.argv[2:])
-    nen = '--nen' in sys.argv[1:]
-    tham_so = [a for a in sys.argv[1:] if a != '--nen']
+    if '--canh' in sys.argv[1:]:                   # B27: bản trước chạy làm người canh của một lượt thay (không giao diện, không vào ca)
+        return _main_canh(sys.argv[1:])
+    nen, luot_co = '--nen' in sys.argv[1:], '--luot' in sys.argv[1:]     # --luot: "tôi là bản mới do người canh của lượt này mở" (CHK046)
+    tham_so = [a for a in sys.argv[1:] if a not in ('--nen', '--luot')]
     if sys.stdout is None or sys.stderr is None:   # bản không cửa sổ lệnh
         if not (tham_so and _noi_cua_so_lenh()):
             sys.stdout = sys.stderr = _SoGhi()
@@ -1017,10 +1578,9 @@ def main():
             pass
     if tham_so:   # gõ lệnh như tram.py
         return tram.main(tham_so)
-    try:   # dọn dấu vết của lần cập nhật trước
-        os.remove(os.path.join(GOC, TEN_MOI))
-    except OSError:
-        pass
+    doc_ket_qua_luot()
+    if not os.path.exists(_o(LUOT)):    # dọn dấu vết của lần cập nhật trước; còn tệp lượt thì tệp chờ là của lượt đó (FR-009)
+        _xoa_tam(_tep('.moi'))
     if tiep_quan(nen):                  # file vừa tải về, máy đã có Bàn Việc cài sẵn: thay bản đó rồi nhường chỗ
         return 0
     for cong in (giao_dien.CONG, giao_dien.CONG + 1, giao_dien.CONG + 2):
@@ -1028,6 +1588,9 @@ def main():
             if not nen:
                 giao_dien.mo_cua_so(cong)
             return 0
+    luot = chot_luot(nen, luot_co)
+    if luot == 'thoat':
+        return 0
     try:                                # máy cài bằng tệp cài: bật Syncthing đi kèm nếu nó chưa chạy (lần bật máy, hay mở lại Bàn Việc)
         kq = syncthing_kem.bat_neu_can()
     except Exception as e:
@@ -1041,6 +1604,8 @@ def main():
     c = c or cai_dat()
     if not c:
         return 2
+    if not vua_cai and c.get('tu_chay'):                     # B27: lối tự chạy theo nội dung mới (mở người canh khi còn tệp lượt)
+        cai_tu_chay()
     if not (c.get('chung') and os.path.isdir(c['chung'])):   # thư mục Chung được chia sẻ sau lúc cài: tự nhận, khỏi phải cài lại
         nhan_tu_may_chu()
     ch = tim_chung(c['thu_muc'], c.get('chung') or '')       # cấu hình trỏ vào chỗ cũ, hay Syncthing của máy không đọc được: lấy chỗ đang đồng bộ thật
@@ -1051,11 +1616,11 @@ def main():
                 json.dump(c, f, ensure_ascii=False, indent=1)
         except OSError:
             pass
-    p = ban_moi(c.get('chung') or '', c['thu_muc'])
-    if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca
+    p = None if os.path.exists(_o(LUOT)) else ban_moi(c.get('chung') or '', c['thu_muc'])
+    if p and cap_nhat(p, nen):   # có bản mới thì thay trước khi vào ca (lượt lúc mở: không có bước dừng)
         time.sleep(3)
         return 0
-    return chay_ca(c, nen, vua_cai)
+    return chay_ca(c, nen, vua_cai, luot=luot or None)
 
 
 def danh_sach_tac_nhan(c):
@@ -1073,8 +1638,11 @@ def danh_sach_tac_nhan(c):
     return ds
 
 
-def chay_ca(c, nen=False, vua_cai=False):
-    """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư."""
+def chay_ca(c, nen=False, vua_cai=False, luot=None):
+    """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư.
+    luot: tệp lượt khi đây là bản mới của một lượt thay (contracts/tep-lenh-thay-ban.md mục 4 bước 6-7, giao ước FR-034)."""
+    if luot:
+        tram.NGUNG_NHAN.set()       # trước dấu "đã lên" không nhận việc nào: trợ lý vào ca mà không mở phiên Claude nào
     claude = tram.tim_claude()      # không có Claude Code thì Bàn Việc vẫn chạy: gửi, lấy giấy tờ, sổ sách, cập nhật đều không cần trợ lý. Chỉ việc được giao là chưa có ai nhận
     if not claude:
         print('Máy này chưa có Claude Code: Bàn Việc chạy không có trợ lý. Cài Claude Code, đăng nhập, rồi mở lại Bàn Việc để trợ lý nhận việc được giao.', flush=True)
@@ -1107,6 +1675,9 @@ def chay_ca(c, nen=False, vua_cai=False):
         luong.append(th)
         vao.append(t)
     if claude and not luong:
+        if luot:                    # bản mới của lượt: không hiện hộp, không ghi dấu; người canh quay về bản trước (L5)
+            ghi_tram_log('luot: không trợ lý nào vào ca được, không ghi dấu (%s)' % '; '.join(loi_ca)[:300])
+            return 2
         bao('Không trợ lý nào vào ca được.\n\n%s\n\nSửa tram.json cạnh BanViec.exe rồi bấm đúp BanViec.exe lại.' % '\n'.join(loi_ca))
         return 2
     print('Bàn Việc đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
@@ -1124,6 +1695,16 @@ def chay_ca(c, nen=False, vua_cai=False):
         print('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp BanViec.exe để mở cửa sổ
         giao_dien.mo_cua_so(cong)
+    if cong:
+        ghi_da_len()
+        if luot and not _xoa_luot():
+            ghi_tram_log('luot: đã lên nhưng không xoá được luot-thay.json, vẫn nhận việc (G2)')
+    if luot and not cong:
+        ghi_tram_log('luot: giao diện không lên, không ghi dấu; người canh quay về bản trước')
+    elif luot:
+        tram.NGUNG_NHAN.clear()
+    if quay_ve_hien():
+        giao_dien.ghi('tram', 'Bản mới chưa chạy được trên máy này, đã báo người điều hành.')
     giao_dien.S['tim_chung'] = lambda: tim_chung(c['thu_muc'], giao_dien.S.get('chung') or '')
 
     def luu_chung(duong):
@@ -1146,10 +1727,9 @@ def chay_ca(c, nen=False, vua_cai=False):
         p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
         if not p:
             return False
-        giao_dien.khoa.cat_phien(os.path.join(GOC, 'phien.tam'))
         return cap_nhat(p, True)
     giao_dien.S['cap_nhat'] = cap_nhat_ngay
-    kho = giu_tam.kho_tam(c['thu_muc'])
+    kho = giu_tam.kho_tam(c['thu_muc']) if not luot or cong else None     # bản mới của lượt chưa có dấu: không Gửi, không Drive, không việc nền dài (B7)
     if kho:   # giữ tạm mỗi file vừa lưu trên chính máy này: lỡ xoá trước khi kịp về máy chủ vẫn lấy lại được
         try:
             gt = giao_dien.S['giu_tam'] = giu_tam.GiuTam(c['thu_muc'], kho)
@@ -1173,13 +1753,21 @@ def chay_ca(c, nen=False, vua_cai=False):
         except Exception as e:
             print('Không bật được thư mục Gửi lên máy chủ: %s' % e, flush=True)
     try:      # Google Drive của người dùng: tự đăng nhập trên máy này, Drive về thư mục làm việc rồi về máy chủ
+        if luot and not cong:
+            raise _ChuaLen()
         dv = giao_dien.S['drive'] = drive_ban.DriveBan(c['thu_muc'], lambda: giao_dien.S.get('chung') or chung or '')
         dv.day = lambda: st_quet_ngay(c['thu_muc'], (tram.HOP_THU,))
         threading.Thread(target=dv.vong, daemon=True).start()
+    except _ChuaLen:
+        pass
     except Exception as e:
         print('Không bật được phần Google Drive: %s' % e, flush=True)
     try:      # bản 63: tự cài Google Drive for desktop, chờ đăng nhập một lần, chờ thư mục bàn hiện trên ổ (thẻ Chuẩn bị máy làm việc)
+        if luot and not cong:
+            raise _ChuaLen()
         bat_lo_drive(c['thu_muc'])
+    except _ChuaLen:
+        pass
     except Exception as e:
         print('Không bật được phần chuẩn bị máy làm việc: %s' % e, flush=True)
     if cong:  # biểu tượng ở khay cạnh đồng hồ: bấm là mở cửa sổ Bàn Việc
@@ -1206,6 +1794,9 @@ def chay_ca(c, nen=False, vua_cai=False):
                     giao_dien.S['van_de'] = vd
                     d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80],
                          'chan_xoa': st_chan_xoa(c['thu_muc']), 'van_de': suc_khoe.ma_gui(vd)}
+                    qv = quay_ve_hien()
+                    if qv:          # B27: vừa quay về bản cũ, kể về máy chủ (FR-015, contracts/may-nay-quay-ve.md)
+                        d['quay_ve'] = qv
                     may_nay = ghi_may_nay(c['thu_muc'], dict(d, **({} if d['thay'] else chan_doan(c['thu_muc']))), may_nay)
                 except Exception:
                     pass
@@ -1215,7 +1806,6 @@ def chay_ca(c, nen=False, vua_cai=False):
                 giao_dien.S['ban_moi_gi'] = ban_moi_gi(p) if p else []
                 # không ai mở cửa sổ và không trợ lý nào đang làm dở: tự thay luôn. Đang có người dùng thì trang che màn hình bằng nút Cập nhật, bấm một lần là xong
                 if p and time.time() - giao_dien.S.get('xem_luc', 0) > 30 and not dang_lam_viec(c['thu_muc']):
-                    giao_dien.khoa.cat_phien(os.path.join(GOC, 'phien.tam'))
                     cap_nhat(p, True)
     except KeyboardInterrupt:
         print('Bàn Việc dừng.')
