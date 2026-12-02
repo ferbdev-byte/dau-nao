@@ -265,6 +265,11 @@ def snapshot(since):
     s['ke_hoach'] = mc.ke_hoach.kh_ds()
     s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN])
     s['lich'] = mc.lich.lich_xem()
+    try:
+        s['so_lay'] = mc.duyet.sl_xem()        # B35: ai lấy tài liệu nào, tên giống bí mật đã che
+    except Exception:
+        logerr()
+        s['so_lay'] = []
     s['an_giang'] = mc.an_giang.ag_xem()
     s['doi_may'] = mc.doi_may.doi_may_xem()
     s['kinh_nghiem'] = mc.tro_ly.kn_xem()
@@ -282,6 +287,7 @@ def snapshot(since):
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})
         s['watch'] += mc.tai_lieu.tl_can_de_y()
         s['watch'] += mc.lay_lai.ll_can_de_y()
+        s['watch'] += mc.duyet.cp_can_de_y()
         s['watch'] += mc.ban.gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
         s['watch'] += vong.can_de_y(s['now'])
