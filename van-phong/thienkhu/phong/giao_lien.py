@@ -40,6 +40,7 @@ def doc_gio(s):
 class GiaoLien(Phong):
     ma, ten, mau, nhip, co_san = 'sync', 'Đồng Bộ', '#1fa463', 4, True
     vai_tro = 'Phòng Đồng Bộ: canh Syncthing, máy nào đang nối với kho và thư mục nào đang đồng bộ'
+    icon = 'dong_bo'
     TAT = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': [], 'thieu_giu': [], 'chung_kieu': None}
 
     def __init__(self, kho, mo, sua=None, bao=None, bao_loi=None):

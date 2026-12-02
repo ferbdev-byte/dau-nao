@@ -25,7 +25,7 @@ const HM_IC={ban:'M3 8h14M5 8v8M15 8v8M6 4h8l1 4H5z',claude:'M10 2.5v15M2.5 10h1
   chuong:'M5.5 14V9a4.5 4.5 0 0 1 9 0v5l1.5 1.5h-12zM8.5 17.5h3',tim:'M8.5 3.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12.2 12.2L16.5 16.5',nguoi:'M10 3.5a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM3.5 17c1-3.3 3.6-5 6.5-5s5.5 1.7 6.5 5',
   so:'M3.5 16.5h13M6 13v-3M10 13V6M14 13V8.5',viec:'M4 5.5h12M4 10h12M4 14.5h7',tep:'M5.5 2.5h6l3 3v12h-9zM11.5 2.5v3h3',lich:'M3.5 5h13v11.5h-13zM3.5 8.5h13M7 3v3.5M13 3v3.5',
   mui:'M4 10h11M11 6l4 4-4 4',ve:'M16 10H5M9 6l-4 4 4 4',dong:'M5 5l10 10M15 5L5 15',in:'M5.5 8V3.5h9V8M5.5 14h-2v-6h13v6h-2M6 12h8v5H6z'};
-HM.icon=(ten,lop)=>{const d=HM_IC[ten];return'<svg class="dna-ic'+(lop?' '+lop:'')+'" viewBox="0 0 20 20" aria-hidden="true">'+(d?'<path d="'+d+'"/>':'<circle cx="10" cy="10" r="3.5"/>')+'</svg>'};
+HM.icon=(ten,lop)=>{const d=Object.prototype.hasOwnProperty.call(HM_IC,ten)?HM_IC[ten]:'';return'<svg class="dna-ic'+(lop?' '+lop:'')+'" viewBox="0 0 20 20" aria-hidden="true">'+(d?'<path d="'+d+'"/>':'<circle cx="10" cy="10" r="3.5"/>')+'</svg>'};
 const tt2lop=tt=>tt==='ready'||tt==='ok'||tt==='xong'?'ok':tt==='loi'||tt==='bad'?'loi':tt==='wait'||tt==='cho'||tt==='dang'?'cho':'';
 /* các khối: mọi tham số chữ được thoát ở đây; tham số noi là HTML đã dựng bằng các hàm này */
 HM.ui={
