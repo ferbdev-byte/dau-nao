@@ -219,7 +219,7 @@ def phien_hop_le(now=None):
     gia hạn phiên nào (khoa.phien thì gia hạn mỗi lần gọi)."""
     now = time.time() if now is None else now
     ds = [dict(p) for p in list(khoa.PHIEN.values()) if isinstance(p, dict)]
-    ds = [p for p in ds if not p.get('doi') and now - float(p.get('luc') or 0) <= khoa.HET_PHIEN]
+    ds = [p for p in ds if not p.get('doi') and khoa.con_han(p, now)]
     if not ds:
         return None
     tk = khoa.doc(S['thu_muc'])
