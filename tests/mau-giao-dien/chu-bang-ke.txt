@@ -1072,8 +1072,6 @@ chỉ trang điều hành, `renderTk` ẩn khi `tramOn`
 Đây là máy chủ, không phải máy làm việc. Gửi tệp cài này sang máy làm việc của nhân viên rồi bấm đúp nó ở đó.
 Máy này còn một Bàn Việc từ lần cài trước chưa xong hẳn, nên lần này không cài thêm để khỏi mất cài đặt của bạn. Báo người điều hành để được giúp.
 quá nhiều file cùng tên
-File trong thư mục này đã gửi lên máy chủ thì chuyển sang
-. Mới nhất ở trên:
 file một lượt
 GB một lượt
 file là ảnh hay video
@@ -1092,12 +1090,10 @@ Không tìm thấy thư mục làm việc nào đang đồng bộ về máy ch�
 Cho Bàn Việc tự chạy mỗi khi bật máy? Nên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.
 Đã cài xong Bàn Việc. Thư mục làm việc:
 Máy này chưa có Syncthing.
-May chu Bao Long Scrap
 Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này". Mã máy này:
 Tên file không dùng được. Đổi tên file rồi gửi lại.
 File rỗng (0 byte), không có gì để gửi.
 Đây là lối tắt, không phải tài liệu. Mở lối tắt ra, tìm file thật rồi gửi file đó.
-Cốc Cốc
 : lối tắt hay file tạm, không phải tài liệu
 : không thấy file
 bấm Thử lại
@@ -1169,7 +1165,6 @@ Lấy một tài liệu: chạy lại với --lay-so
 Không nhận "
 Nhận việc:
 Đang làm:
-người dùng máy này
 Hiện chưa có bản chữ nào.
 Bản chữ đang có:
 Bàn Việc đã dựng:
@@ -1412,7 +1407,6 @@ Chỉ lấy đúng các thư mục chọn theo link bên dưới; mục khác tr
 Chưa lấy gì: bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn ở danh sách dưới.
 Máy này chưa cài Claude Code. Gửi và lấy giấy tờ vẫn dùng bình thường. Muốn có trợ lý: cài Claude Code, đăng nhập, rồi mở lại Bàn Việc.
 Giữ tạm file gặp lỗi:
-Không rõ file nào.
 file nằm ngoài thư mục làm việc vào
 để lên máy chủ
 Chép file ngoài thư mục làm việc gặp lỗi:
