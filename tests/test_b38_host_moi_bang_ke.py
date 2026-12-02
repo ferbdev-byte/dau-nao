@@ -8,7 +8,8 @@ Mỗi dòng bảng kê phải có đường tới trong app mới:
 - api: đường /api của dòng có trong mã app mới.
 Dòng `id`, `ham`, `chu`, `phim` là chỗ chức năng nằm ở trang cũ: đường tới của chúng là màn app mới. Bỏ hẳn một chức năng thì ghi
 `H2-xxx<TAB>bo<TAB>lý do` (phải được chủ duyệt trong PR).
-Chặn theo từng màn: màn chưa có thì bỏ qua; màn đã đăng ký thì mọi lệnh, api của các dòng thuộc nó phải có. Khi trang cũ đã xoá
+Chặn theo từng màn: màn chưa có thì bỏ qua; màn đã đăng ký thì mọi lệnh, api của các dòng thuộc nó phải có, trừ dòng riêng ghi
+`H2-xxx<TAB>màn<TAB>cho: <việc còn nợ, ai làm>` (vẫn hiện trong báo cáo, vẫn bị đòi ở bước bỏ trang cũ). Khi trang cũ đã xoá
 (không còn van-phong/src/than.html) thì 100% dòng phải có đường tới.
 Báo cáo dòng nào chưa có: `python tests/test_b38_host_moi_bang_ke.py --bao`.
 """
@@ -121,8 +122,9 @@ class B38BangKeHostMoi(unittest.TestCase):
         của chế độ mô phỏng trang cũ: chỉ đòi ở bước bỏ trang cũ (test_du_100_khi_bo_trang_cu), lúc đó có hay bỏ phải được chủ chốt."""
         if self.man <= {'vo'}:
             self.skipTest('app mới chưa có màn nào')
+        cho = {m for m, (_, ly) in self.theo_dong.items() if ly.startswith('cho:')}
         thieu = ['%s %s: %s' % (d['ma'], moi, ', '.join(x for x in th if not x.startswith('act:')))
-                 for d, moi, th in self.kq if moi in self.man and any(not x.startswith('act:') for x in th)]
+                 for d, moi, th in self.kq if moi in self.man and d['ma'] not in cho and any(not x.startswith('act:') for x in th)]
         self.assertEqual(thieu, [], 'màn đã có mà còn thiếu lệnh hay api\n' + bao(self.kq))
 
     def test_du_100_khi_bo_trang_cu(self):
