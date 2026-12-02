@@ -122,3 +122,9 @@ Thư mục của tôi.lnk	tên tệp lối tắt trên Desktop (H-063), không p
 =Chưa cấp tài khoản Claude	chỉ trang điều hành (PR #237, thẻ tài khoản bàn): renderTk ẩn thẻ khi tramOn (van-phong/src/js/ke-hoach.js:22); claudeDong, CL_TT, CL_LOI chỉ dùng trong renderTk (:29), nên Bàn Việc không hiện	B24-1a
 =Bỏ đánh dấu đã cấp	chỉ trang điều hành (PR #237, thẻ tài khoản bàn): renderTk ẩn thẻ khi tramOn (van-phong/src/js/ke-hoach.js:22); claudeDong, CL_TT, CL_LOI chỉ dùng trong renderTk (:29), nên Bàn Việc không hiện	B24-1a
 =Đánh dấu đã cấp ClaudeChỉ bấm khi người ở bàn này đã có tài khoản Claude. Sau khi bấm, người ở bàn này phải đăng nhập Claude mới dùng được Bàn Việc.	chỉ trang điều hành (PR #237, thẻ tài khoản bàn): renderTk ẩn thẻ khi tramOn (van-phong/src/js/ke-hoach.js:22); claudeDong, CL_TT, CL_LOI chỉ dùng trong renderTk (:29), nên Bàn Việc không hiện	B24-1a
+=File trong thư mục này đã gửi lên máy chủ thì chuyển sang %s. Mới nhất ở trên:	dòng đầu tệp "_Đã gửi lên máy chủ.txt" trong thư mục làm việc, không phải chữ màn hình (bảng kê Phụ lục B)	B24-1a
+=May chu Bao Long Scrap	tên thiết bị Syncthing của máy chủ ghi vào cấu hình đồng bộ, không hiện cho nhân viên (tên viết cứng đã ghi ở FR-021)	B24-1a
+=Bàn Việc	tiêu đề cửa sổ trình duyệt dùng để nhận cửa sổ (tim_cua_so), không hiện cho người dùng (bảng kê Phụ lục B)	B24-1a
+=Cốc Cốc	tiêu đề cửa sổ trình duyệt dùng để nhận cửa sổ (tim_cua_so), không hiện cho người dùng (bảng kê Phụ lục B)	B24-1a
+=người dùng máy này	mảnh lời dặn gửi Claude ("người dùng máy này"), không hiện trên màn hình nhân viên	B24-1a
+=Không rõ file nào.	lỗi của Ngoai.khong_lay, hàm không có chỗ gọi nào trong tram/ ở HEAD nên không bao giờ hiện	B24-1a

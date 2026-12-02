@@ -40,6 +40,18 @@ class B24CongCu(unittest.TestCase):
         self.assertIsNone(kho.tru(mot('Đang làm: việc mới thêm sau này')), 'mẫu = chỉ khớp đúng chuỗi đó')
         self.assertEqual(kho.lot(mot('Đang làm: việc mới thêm sau này')), ['Đang làm: việc mới thêm sau này'])
 
+    def test_kiem_id_so_muc_bo_sung_voi_phu_luc_a(self):
+        """Review delta B24-1a: mảnh của mục bổ sung có ở Phụ lục A phải mang đúng ID phụ lục ghi; lệch là hỏng (--kiem-id)."""
+        m = cong_cu()
+        bk = ('### Phụ lục A: chữ nguyên văn\n\n| Dòng | Thuộc ID | Chữ nguyên văn |\n|---|---|---|\n'
+              '| 10 | W-122, W-282 | Còn %d file một lượt chờ gửi |\n| 11 | W-129 | Máy chủ chưa xác nhận sau 10 phút. |\n\n'
+              '### Phụ lục B\n\n' + m.BO_SUNG + ': thử\n\n'
+              '- W-282 (`tram/hop_gui.py:1` ở HEAD): “file một lượt”\n'
+              '- H-010 (`tram/hop_gui.py:2` ở HEAD): “Máy chủ chưa xác nhận sau 10 phút.”\n'
+              '- H-092 (`tram/tram.py:3` ở HEAD): “lời không có ở phụ lục”\n\n## Mục sau\n')
+        self.assertEqual(m.kiem_id(bk), (2, [('H-010', 'tram/hop_gui.py:2', 'Máy chủ chưa xác nhận sau 10 phút.', 'W-129')]))
+        self.assertEqual(m.kiem_id(bk.replace('- H-010 (', '- W-129 (')), (2, []))
+
     def test_loai_tru_sai_dang_bi_tu_choi(self):
         m = cong_cu()
         p = os.path.join(tempfile.mkdtemp(dir=TMP), 'loai-tru.txt')
