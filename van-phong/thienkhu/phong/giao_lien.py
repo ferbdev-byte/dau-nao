@@ -14,7 +14,7 @@ import re
 import time
 import urllib.parse
 
-from . import Phong
+from . import VUA, Phong
 
 
 GIU_BAN_CU = {'type': 'staggered', 'params': {'maxAge': str(90 * 86400)}, 'cleanupIntervalS': 3600, 'fsPath': '', 'fsType': 'basic'}
@@ -40,7 +40,7 @@ def doc_gio(s):
 class GiaoLien(Phong):
     ma, ten, mau, nhip, co_san = 'sync', 'Đồng Bộ', '#1fa463', 4, True
     vai_tro = 'Phòng Đồng Bộ: canh Syncthing, máy nào đang nối với kho và thư mục nào đang đồng bộ'
-    TAT = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': [], 'thieu_giu': []}
+    TAT = {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': [], 'thieu_giu': [], 'chung_kieu': None}
 
     def __init__(self, kho, mo, sua=None, bao=None, bao_loi=None):
         self.kho, self.mo = kho, mo     # mo() trả về hàm hoi(đường dẫn) → JSON của Syncthing cho một lượt hỏi thăm; ném lỗi khi Syncthing không trả lời
@@ -66,8 +66,9 @@ class GiaoLien(Phong):
                 return int(now) if conns.get(did, {}).get('connected') else doc_gio((thay.get(did) or {}).get('lastSeen'))
             devs = {d['deviceID']: (d.get('name') or d['deviceID'][:7]) for d in hoi('/rest/config/devices') if d['deviceID'] != me}
             folders = hoi('/rest/config/folders')
-            out_f, by_staff, syncing, unsafe, thieu_giu = [], {}, 0, [], []
+            out_f, by_staff, syncing, unsafe, thieu_giu, chung_kieu = [], {}, 0, [], [], None
             kho_l = os.path.normpath(self.kho).lower()
+            chung_l = os.path.join(kho_l, 'chung')
             repo_l = os.path.join(kho_l, '_dau-nao')
             nv = os.path.normpath(os.path.join(self.kho, 'Nhan-vien')).lower()
             for f in folders:
@@ -85,6 +86,8 @@ class GiaoLien(Phong):
                 if pl == kho_l or kho_l.startswith(pl + os.sep) or pl == repo_l or pl.startswith(repo_l + os.sep) \
                         or pl == os.path.join(kho_l, 'nhan-vien'):
                     unsafe.append(f.get('label') or f['id'])
+                if pl == chung_l:               # kiểu thư mục Chung (B26): chỉ chữ thường a-z, tối đa 20 ký tự lên trạng thái
+                    chung_kieu = re.sub(r'[^a-z]', '', str(f.get('type') or '').lower())[:20] or None
                 if p.lower().startswith(nv + os.sep):
                     if f.get('type') in ('sendreceive', 'receiveonly') and not (f.get('versioning') or {}).get('type'):
                         thieu_giu.append({'id': f['id'], 'nhan': f.get('label') or f['id']})     # file xoá từ máy nhân viên sẽ mất hẳn trên máy chủ
@@ -95,9 +98,22 @@ class GiaoLien(Phong):
                             by_staff.setdefault(staff, []).append(
                                 {'name': devs[did], 'connected': bool(conns.get(did, {}).get('connected')), 'lien_lac': lien_lac(did)})
             dl = [{'name': n, 'connected': bool(conns.get(i, {}).get('connected'))} for i, n in devs.items()]
-            return {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff, 'unsafe': unsafe, 'thieu_giu': thieu_giu}
+            return {'running': True, 'devices': dl, 'folders': out_f, 'syncing': syncing, 'by_staff': by_staff, 'unsafe': unsafe, 'thieu_giu': thieu_giu,
+                    'chung_kieu': chung_kieu}
         except Exception:
             return dict(self.TAT)
+
+    def can_de_y(self, tt, now):
+        """Thư mục Chung trên máy chủ chưa ở kiểu "chỉ gửi": bàn nào cũng ghi được vào Chung, kể cả bản Bàn Việc mọi bàn tải (B26, FR-022).
+        Máy chủ chỉ nêu, không tự đổi cấu hình Syncthing."""
+        k = tt.get('chung_kieu')
+        if not tt.get('running') or not k or k == 'sendonly':
+            return []
+        return [{'muc': VUA, 'ma': 'chung-chua-chi-gui',
+                 'text': 'Thư mục Chung trên máy chủ chưa ở kiểu "chỉ gửi" trong Syncthing (đang là %s): bàn nào cũng ghi được vào Chung, '
+                         'kể cả bản Bàn Việc mọi bàn tải về.' % k,
+                 'goi_y': 'Mở Syncthing trên máy chủ, sửa thư mục Chung, thẻ Nâng cao, Kiểu thư mục: Chỉ gửi (Send Only), rồi Lưu. '
+                          'Máy chủ không tự đổi cấu hình Syncthing. Xem docs\\SO-TAY-SU-CO.md, mục Phát hành thử theo bàn.'}]
 
     def the(self, tt, now):
         dv = tt.get('devices') or []

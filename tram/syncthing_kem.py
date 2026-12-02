@@ -9,6 +9,8 @@ import socket
 import subprocess
 import xml.etree.ElementTree as ET
 
+import ghi_an_toan as gat
+
 import lo_drive
 
 GOC_CAI = os.path.join(os.environ.get('LOCALAPPDATA') or os.path.join(os.path.expanduser('~'), 'AppData', 'Local'), 'BanViec')
@@ -92,6 +94,7 @@ def tao_cau_hinh(may):
     if co_san and cau_hinh_dung(tep):
         return True
     os.makedirs(ST_HOME, exist_ok=True)
+    tam = None
     try:
         if not co_san and may.chay_cho([ST_EXE, 'generate', '--home=' + ST_HOME], moi_truong_st(), 120) != 0:
             raise OSError('sinh cấu hình hỏng')
@@ -114,12 +117,13 @@ def tao_cau_hinh(may):
             dc = ET.SubElement(gui, 'address')
         cong = (dc.text or '').strip().rsplit(':', 1)[-1]
         dc.text = '127.0.0.1:' + (cong if cong.isdigit() else '8384')
-        cay.write(tep + '.moi', encoding='utf-8', xml_declaration=True)
-        os.replace(tep + '.moi', tep)
+        tam = gat.ten_tam(tep)
+        cay.write(tam, encoding='utf-8', xml_declaration=True)
+        gat.thay_tam(tam, tep)                  # tệp của Syncthing, có phần không dựng lại được: chỉ ghi an toàn, không .bak
         if not cau_hinh_dung(tep):
             raise OSError('cấu hình sinh ra chưa đủ R4')
     except Exception:
-        for p in (tep + '.moi',) + (() if co_san else (tep,)):
+        for p in ((tam,) if tam else ()) + (() if co_san else (tep,)):
             try:
                 os.remove(p)
             except OSError:
@@ -135,8 +139,8 @@ def bat_neu_can(may=None):
         return 'chua-cai'
     if may.la_may_chu():
         return 'may-chu'
-    if cau_hinh_khac():
-        return 'co-ban-khac'
+    if cau_hinh_khac():                                # B28 FR-007: cấu hình cũ mà không Syncthing nào chạy thì nói rõ, không im lặng bỏ qua
+        return 'co-ban-khac' if may.syncthing_dang_chay() else 'co-ban-khac-khong-chay'
     if may.syncthing_dang_chay():
         return 'dang-chay'
     tep = cau_hinh_kem()
@@ -209,6 +213,43 @@ class May(lo_drive.MayWindows):
             return True
         except Exception:
             return False
+
+    # ---- khoá một tiến trình và cửa sổ chờ (B28): tệp cài và Bàn Việc dùng chung, bài thay bằng máy giả
+    def lay_khoa(self, tep=None):
+        import mot_tien_trinh
+        return mot_tien_trinh.lay(tep)
+
+    def tha_khoa(self, k):
+        import mot_tien_trinh
+        mot_tien_trinh.tha(k)
+
+    def ban_viec_tra_loi(self):
+        """(cổng, bản) của Bàn Việc đang trực trên máy này (trả lời /api/ping ở 8766-8768), hay None. Bản cũ không ghi bản thì là 0."""
+        import json
+        import urllib.request
+        for cong in (8766, 8767, 8768):
+            try:
+                j = json.loads(urllib.request.urlopen('http://127.0.0.1:%d/api/ping' % cong, timeout=1.5).read().decode('utf-8'))
+            except Exception:
+                continue
+            if isinstance(j, dict) and j.get('tram'):
+                b = j.get('phien_ban')
+                return cong, b if isinstance(b, int) and not isinstance(b, bool) else 0
+        return None
+
+    def dua_len_ben_kia(self, tep=None):
+        import giao_dien
+        import mot_tien_trinh
+        h = mot_tien_trinh.cua_so_cua(mot_tien_trinh.ai_giu(tep))
+        return bool(h) and (giao_dien.dua_len(h) or True)
+
+    def mo_cua_so(self, cong):
+        import giao_dien
+        giao_dien.mo_cua_so(cong)
+
+    def cua_so_cho(self, chu):
+        import mot_tien_trinh
+        return mot_tien_trinh.cua_so_cho(chu)
 
     def dong_ho(self):
         import time

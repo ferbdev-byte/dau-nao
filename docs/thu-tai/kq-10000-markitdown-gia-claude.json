@@ -1,0 +1,209 @@
+{
+ "so_tep": 10000,
+ "kho": 8000,
+ "drive": 2000,
+ "ban": 20,
+ "ocr": "tắt khi đo",
+ "markitdown": true,
+ "pypdf": true,
+ "byte_kho_gia_mb": 14.6,
+ "gui_len": {
+  "phieu": 1371,
+  "luot_doc": 3,
+  "luot_ky": 3,
+  "da_ky": 1371,
+  "het_hang_giay_uoc": 48,
+  "so_json_kb": 615.7
+ },
+ "so_phien_ban": {
+  "tep": 2000,
+  "json_kb": 1938.5
+ },
+ "quet": {
+  "tep": 8000,
+  "chu_ky_giay": 32.3,
+  "them": 80,
+  "sua": 80,
+  "thay_moi": 80,
+  "thay_doi": 80
+ },
+ "so_muc_luc": {
+  "thay": 10000,
+  "tong": 10000,
+  "db_mb": 11.8,
+  "tep_moi_giay": 24.6,
+  "luot_20s": 27,
+  "het_hang_giay_uoc": 2200,
+  "luot_sau_thay": 151
+ },
+ "chi_muc": {
+  "luot": 4,
+  "con": 0,
+  "het_hang_giay_uoc": 358,
+  "json_kb": 2388.9,
+  "luot_sau": {
+   "moi": 40,
+   "con": 0
+  }
+ },
+ "tim": {
+  "hợp đồng Minh Long": {
+   "giay": 0.03,
+   "ket_qua": 40
+  },
+  "báo giá Nhựa Bình Minh tháng 11": {
+   "giay": 0.035,
+   "ket_qua": 40
+  },
+  "HĐ-5000": {
+   "giay": 0.018,
+   "ket_qua": 40
+  },
+  "biên bản giao nhận Đồng Tiến Phát": {
+   "giay": 0.039,
+   "ket_qua": 40
+  },
+  "thu gom kho số 17": {
+   "giay": 0.03,
+   "ket_qua": 40
+  },
+  "xyzqk gõ bừa không có": {
+   "giay": 0.062,
+   "ket_qua": 0
+  }
+ },
+ "state_kb": 43.0,
+ "drive_doi": 20,
+ "dat_ten": {
+  "can_claude": 6862,
+  "xep_khong_can": 1211,
+  "goi": 1716,
+  "goi_ca_dem": 858,
+  "tran_goi_ngay": 600,
+  "ngay_het_hang": 2.86,
+  "goi_gia": 600,
+  "con_cho": 2418,
+  "cham_tran": true,
+  "het_hang_giay_uoc_30s_moi_goi": 27000,
+  "tim_theo_ten_moi_giay": 0.077,
+  "tim_theo_ten_moi_kq": 40
+ },
+ "gioi_han": {
+  "drive_nhac_TOI_DA": 300,
+  "hop_thu_TOI_DA_VIEC": 300,
+  "chi_muc_TOI_DA_GIAY": 8,
+  "tep_moi_ban": 500,
+  "drive_lap_giay": 900
+ },
+ "ram_dinh_mb": 209.9,
+ "do": {
+  "0 sinh kho giả": {
+   "giay": 38.62,
+   "cpu": 19.219,
+   "ram_mb": 25.2,
+   "dinh_mb": 25.2
+  },
+  "0 nạp máy chủ": {
+   "giay": 0.309,
+   "cpu": 0.156,
+   "ram_mb": 35.7,
+   "dinh_mb": 35.7
+  },
+  "1a máy chủ đọc phiếu Gửi lên": {
+   "giay": 12.248,
+   "cpu": 1.219,
+   "ram_mb": 153.0,
+   "dinh_mb": 154.0
+  },
+  "1b máy chủ ký biên nhận": {
+   "giay": 5.307,
+   "cpu": 4.5,
+   "ram_mb": 155.5,
+   "dinh_mb": 157.7
+  },
+  "7a kéo Drive lần đầu": {
+   "giay": 98.684,
+   "cpu": 1031.859,
+   "ram_mb": 167.4,
+   "dinh_mb": 172.4
+  },
+  "2a quét kho lần đầu (walk)": {
+   "giay": 4.04,
+   "cpu": 3.594,
+   "ram_mb": 167.7,
+   "dinh_mb": 173.1
+  },
+  "2b thống kê theo bàn (stats)": {
+   "giay": 0.444,
+   "cpu": 0.453,
+   "ram_mb": 167.7,
+   "dinh_mb": 173.1
+  },
+  "3a sổ mục lục đọc hết": {
+   "giay": 406.956,
+   "cpu": 4242.906,
+   "ram_mb": 172.8,
+   "dinh_mb": 177.5
+  },
+  "3b sổ mục lục lượt không đổi": {
+   "giay": 4.668,
+   "cpu": 10.156,
+   "ram_mb": 176.6,
+   "dinh_mb": 178.2
+  },
+  "3c chỉ mục tri thức hết hàng": {
+   "giay": 32.803,
+   "cpu": 352.031,
+   "ram_mb": 186.0,
+   "dinh_mb": 202.3
+  },
+  "4 xử lý một phiếu xin (xu_ly)": {
+   "giay": 0.038,
+   "cpu": 0.047,
+   "ram_mb": 185.4,
+   "dinh_mb": 202.3
+  },
+  "5 dựng /api/state": {
+   "giay": 0.017,
+   "cpu": 0.016,
+   "ram_mb": 185.4,
+   "dinh_mb": 202.3
+  },
+  "2c quét kho lần sau (walk)": {
+   "giay": 3.086,
+   "cpu": 2.969,
+   "ram_mb": 185.4,
+   "dinh_mb": 202.3
+  },
+  "2d so hai lần quét (diff)": {
+   "giay": 0.112,
+   "cpu": 0.031,
+   "ram_mb": 185.4,
+   "dinh_mb": 202.3
+  },
+  "7b kéo Drive lần sau (1% đổi)": {
+   "giay": 41.235,
+   "cpu": 35.0,
+   "ram_mb": 185.9,
+   "dinh_mb": 202.3
+  },
+  "3d sổ mục lục lượt sau 1% đổi": {
+   "giay": 21.226,
+   "cpu": 203.688,
+   "ram_mb": 185.9,
+   "dinh_mb": 202.3
+  },
+  "3e chỉ mục lượt sau 1% đổi": {
+   "giay": 1.194,
+   "cpu": 12.656,
+   "ram_mb": 183.5,
+   "dinh_mb": 209.9
+  },
+  "8 đặt tên (Claude giả lập) hết hàng": {
+   "giay": 64.471,
+   "cpu": 49.781,
+   "ram_mb": 185.4,
+   "dinh_mb": 209.9
+  }
+ }
+}

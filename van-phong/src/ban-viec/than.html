@@ -18,6 +18,12 @@
       <a href="#man=gap-chuyen" data-den="gap-chuyen">Gặp chuyện thì làm gì</a>
       <a href="#man=van-phong" data-den="van-phong">Văn phòng</a>
     </nav>
+    <section class="vua-len" data-o="vua-len" aria-labelledby="bv-vl-ten" hidden>
+      <h2 id="bv-vl-ten" data-o="vl-ten"></h2>
+      <p class="phu">Có gì mới:</p>
+      <ul data-o="vl-gi"></ul>
+      <button class="nut nho" type="button" data-o="vl-nut">Đã hiểu</button>
+    </section>
     <div class="ben-chan">
       <p class="tt"><span class="cham" data-o="cham-may-chu"></span><span data-o="may-chu">Máy chủ: đang hỏi</span></p>
       <p class="yen" data-o="may-chu-yen" hidden>File vẫn nằm trên máy này, không mất.</p>
@@ -57,6 +63,26 @@
         <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
         <span class="vien" data-o="vien-viec"></span>
       </div>
+      <section class="the cb" data-o="chuan-bi" aria-labelledby="bv-t-cb" hidden>
+        <h2 id="bv-t-cb" data-phai-thay>Chuẩn bị máy làm việc</h2>
+        <div class="cb-luoi">
+          <div class="cb-trai">
+            <ol class="cb-buoc" data-o="cb-buoc"></ol>
+            <p class="cb-san" data-o="cb-san-sang" role="status" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg><b>Sẵn sàng làm việc</b><button class="nut chinh nho" type="button" data-ld="mo-thu-muc">Mở thư mục của tôi</button></p>
+          </div>
+          <div class="cb-phai" data-o="cb-phai">
+            <p class="cb-mat" data-o="cb-mat-mang" hidden><b>Mất kết nối với máy chủ.</b> Máy này không nối được máy chủ. Kiểm tra mạng rồi chờ một lúc. File vẫn nằm trên máy này, không mất.</p>
+            <section class="tk-g" data-o="tk-g" aria-labelledby="bv-tk-ten" hidden></section>
+            <div class="o3d o3d-cb" data-o3d="chuan-bi">
+              <svg class="du-phong" viewBox="0 0 280 132" aria-hidden="true">
+                <ellipse cx="140" cy="118" rx="96" ry="10" style="fill:var(--chu);opacity:.07"/>
+                <g style="stroke:var(--vien-o);stroke-width:1.5;fill:var(--mat-3)"><path d="M70 92 L140 112 L210 92 L210 104 L140 124 L70 104 Z"/><path d="M70 58 L140 78 L210 58 L210 70 L140 90 L70 70 Z"/><path d="M70 24 L140 44 L210 24 L210 36 L140 56 L70 36 Z"/></g>
+                <path d="M140 124 L210 104 L210 98 L140 118 Z" style="fill:var(--xong)"/><path d="M140 90 L210 70 L210 64 L140 84 Z" style="fill:var(--canh-dau)"/><path d="M140 56 L210 36 L210 30 L140 50 Z" style="fill:var(--chinh)"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
       <div class="hang-1">
         <section class="the" data-o="can-lam" aria-labelledby="bv-t-can">
           <div class="the-dau"><h2 id="bv-t-can">Cần bạn làm</h2></div>
@@ -115,6 +141,50 @@
       </div>
     </section>
   </main>
+</div>
+<section class="man-khoa" data-man="khoa" aria-labelledby="bv-khoa-ten" hidden>
+  <div class="khoa-the">
+    <p class="hieu"><i class="bl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i><span data-o="khoa-cty"></span></p>
+    <h1 id="bv-khoa-ten" data-o="khoa-ten" tabindex="-1" data-phai-thay>Bàn Việc</h1>
+    <p class="phu" data-o="khoa-ban"></p>
+    <p class="phu" data-o="khoa-may"></p>
+    <p class="khoa-dan" data-o="khoa-dan"></p>
+    <form class="khoa-f" data-o="khoa-f" novalidate>
+      <label for="bv-khoa-ten-o" data-o="khoa-l-ten" hidden>Tên của bạn</label>
+      <input class="o" id="bv-khoa-ten-o" data-o="khoa-ten-o" hidden autocomplete="name" maxlength="40" placeholder="Tên của bạn, ví dụ Nguyễn Thị Mẫu">
+      <label for="bv-khoa-mk" data-o="khoa-l-mk">Mật khẩu</label>
+      <span class="o-mk"><input class="o" id="bv-khoa-mk" data-o="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu" data-phai-thay><button class="mat" type="button" data-mat="khoa-mk" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+      <label for="bv-khoa-mk2" data-o="khoa-l-mk2" hidden>Gõ lại mật khẩu mới</label>
+      <span class="o-mk" data-o="khoa-o-mk2" hidden><input class="o" id="bv-khoa-mk2" data-o="khoa-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới"><button class="mat" type="button" data-mat="khoa-mk2" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+      <button class="nut chinh rong" type="submit" data-o="khoa-nut" data-phai-thay>Đăng nhập</button>
+      <p class="phu nho" data-o="khoa-quen" data-phai-thay>Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm</p>
+      <p class="loi" data-o="khoa-loi" role="alert" hidden></p>
+    </form>
+  </div>
+  <div class="o3d o3d-khoa" data-o3d="khoa">
+    <svg class="du-phong" viewBox="0 0 400 300" aria-hidden="true">
+      <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--chu);opacity:.07"/>
+      <g style="stroke:var(--vien-o);stroke-width:2;fill:var(--mat-3)">
+        <path d="M80 190 L200 230 L320 190 L320 214 L200 254 L80 214 Z"/>
+        <path d="M80 120 L200 160 L320 120 L320 144 L200 184 L80 144 Z"/>
+        <path d="M80 50 L200 90 L320 50 L320 74 L200 114 L80 74 Z"/>
+      </g>
+      <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--xong)"/>
+      <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--canh-dau)"/>
+      <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--chinh)"/>
+      <g style="fill:var(--mat);stroke:var(--vien-2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
+    </svg>
+  </div>
+</section>
+<div class="cap-nhat" data-o="cap-nhat" role="alertdialog" aria-modal="true" aria-labelledby="bv-cn-ten" aria-describedby="bv-cn-dan" hidden>
+  <div class="cn-the">
+    <h2 id="bv-cn-ten" data-o="cn-ten">Có bản Bàn Việc mới</h2>
+    <p id="bv-cn-dan" data-o="cn-dan"></p>
+    <ul class="cn-gi" data-o="cn-gi" tabindex="0" aria-labelledby="bv-cn-dan" hidden></ul>
+    <p class="loi" data-o="cn-loi" role="alert" hidden></p>
+    <button class="nut chinh" type="button" data-o="cn-nut" data-phai-thay>Cập nhật</button>
+    <p class="phu nho" data-o="cn-cho" data-phai-thay>Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việc trên Desktop.</p>
+  </div>
 </div>
 <p class="bao" data-o="bao" role="status" aria-live="polite"></p>
 <dialog class="hop" data-o="hop" aria-labelledby="bv-hop-tieu" aria-describedby="bv-hop-loi">

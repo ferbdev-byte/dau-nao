@@ -3,6 +3,7 @@
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+from thienkhu import so_phat_hanh  # noqa: E402  (B26: sổ riêng bản đang phát hành, sổ lượt thử)
 
 
 def tk_act(do, b):
@@ -82,7 +83,7 @@ def gy_can_de_y():
 # Tram tren may moi tu them may chu vao Syncthing cua no. Syncthing o day thay mot may la xin noi; trung tam hien len Can de y.
 # Chu dat ten nhan vien va bam Duyet: trung tam them may do, tao thu muc rieng, chia se thu muc do va Chung. Khong tu nhan may nao.
 MAY = {'cho': [], 'luc': 0}
-_TEN_NV = re.compile(r'^[A-Za-z0-9][A-Za-z0-9\-]{1,29}$')
+_TEN_NV = mien.TEN_BAN
 
 
 def may_quet():
@@ -141,12 +142,16 @@ def ban_viec_bu(now=None):
     (thu muc lam viec cua ban luon dong bo duoc, ke ca khi may do chua thay thu muc Chung). Tra ve ten cac ban vua duoc dat."""
     now = now or time.time()
     nguon = os.path.join(KHO, 'Chung', 'Claude', 'tram')
+    if so_phat_hanh.kiem_chung(KHO, bam=False)[0] not in ('khop', 'nhan-lan-dau'):     # B26: phiếu Chung lệch sổ riêng hay sổ hỏng: không chép
+        return []
+    luot, _ = so_phat_hanh.doc_luot_may_chu(KHO)
+    ban_thu = (luot or {}).get('ban_thu') if (luot or {}).get('tt') in mien.LT_CHUA_XONG else None     # bàn thử nhận bản đang thử, không bản này
     ph = hop_thu.ban_phat_hanh(nguon)
     with lock:
         ds = [(u['name'], list(u.get('agents') or []), (u.get('may_nay') or {}).get('thay'), (u.get('may_nay') or {}).get('ban')) for u in snap.get('staff_base', [])]
     ra = []
     for ten, agents, thay, ban_ke in ds:
-        if ten == mc.doi_may.DOI_NGUOI or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
+        if ten in (mc.doi_may.DOI_NGUOI, ban_thu) or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
             continue
         try:
             if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):

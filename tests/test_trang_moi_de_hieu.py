@@ -22,6 +22,8 @@ NOI_LAM = 'G:\\My Drive\\Mẫu & Co\\1_DangLam'
 # Mọi cổng trang mới gọi trước bước này (ghi cứng, analyze N2: không dựa vào lịch sử git vì CI chỉ lấy một commit).
 API_CU = {'/api/chon-chung', '/api/dang-xuat', '/api/drive', '/api/dung', '/api/gop-y', '/api/gui', '/api/ho-so', '/api/hop-gui',
           '/api/lay-lai', '/api/lo-drive', '/api/mo', '/api/state', '/api/tra', '/api/xin'}
+# B34: thẻ khoá và thẻ cập nhật nằm trên trang mới (không còn đưa người dùng sang trang cũ)
+API_B34 = {'/api/dang-nhap', '/api/doi-mat-khau', '/api/cap-nhat', '/api/ping'}
 LD_LENH_CU = ['thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc']
 
 _TRANG = []
@@ -93,7 +95,8 @@ global.setTimeout = () => 0; global.clearTimeout = () => {}; global.setInterval 
 global.fetch = async (u, o) => { goi.push([u, o && o.body !== undefined ? String(o.body) : null]); const j = u === '/api/state' ? JSON.parse(JSON.stringify(cur)) : { ok: true }; return { json: async () => j }; };
 const doi = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
 async function bam(sel, ds, detail) { const b = { dataset: ds || {}, disabled: false }, e = { detail: detail === undefined ? 1 : detail, target: { closest: (s) => (s.split(',').includes(sel) ? b : null) } }; for (const f of nghe.click || []) await f(e); await doi(); }
-const KHU = ['#m-nay', '#m-dau', '#m-hs', '#m-ho', '#may-cuoi', '#cl-ds', '#dr-nut', '#m-xoa', '#xoa-dau', '#xoa-ds', '#gui-hop', '#gui-da', '#may-tt', '#may-tl', '#may-moi', '#moi-ban'];
+const KHU = ['#m-nay', '#m-dau', '#m-hs', '#m-ho', '#may-cuoi', '#cl-ds', '#dr-nut', '#m-xoa', '#xoa-dau', '#xoa-ds', '#gui-hop', '#gui-da', '#may-tt', '#may-tl', '#may-moi', '#moi-ban',
+  '#cua', '#cua-ten', '#cua-ban', '#cua-dan', '#cua-f', '#cua-l-ten', '#cua-l-mk2', '#cua-nut', '#cua-loi', '#cua-cn', '#cua-gi'];
 (async () => {
   vm.runInThisContext(src); await doi();
   for (const b of kich.buoc) {
@@ -101,7 +104,10 @@ const KHU = ['#m-nay', '#m-dau', '#m-hs', '#m-ho', '#may-cuoi', '#cl-ds', '#dr-n
     else if (b.lam === 'bam') await bam(b.sel, b.ds, b.detail);
     else if (b.lam === 'details') { const d = { open: b.open }; $(b.sel).querySelector = (q) => (q === 'details' ? d : null); }
     else if (b.lam === 'chup') { const c = { dr: $('#tt-dr').textContent, cham: $('#cham-dr').className, bao: $('#bao').textContent, so_goi: goi.length };
-      for (const k of KHU) { c[k.slice(1)] = $(k).innerHTML; c[k.slice(1) + ':an'] = !!$(k).hidden; } chup[b.ten] = c; }
+      for (const k of KHU) { c[k.slice(1)] = $(k).innerHTML; c[k.slice(1) + ':an'] = !!$(k).hidden; c[k.slice(1) + ':chu'] = $(k).textContent; }
+      c.khoa = document.body.classList.contains('khoa'); chup[b.ten] = c; }
+    else if (b.lam === 'go') $(b.sel).value = b.v;
+    else if (b.lam === 'nop') { for (const f of nghe.submit || []) await f({ target: { id: b.id }, preventDefault() {} }); await doi(); }
   }
   process.stdout.write(JSON.stringify({ chup, goi }));
 })().catch((e) => { process.stdout.write(JSON.stringify({ loi: String((e && e.stack) || e) })); process.exitCode = 1; });
@@ -310,7 +316,9 @@ class TrangMoiDeHieuBanMoi(_ChayTrangMoi):
             self.assertNotIn('vừa lên bản', kq['a']['moi-ban'])
             self.assertIn('Bàn NhanvienD', kq['m']['may-tt'])                                  # Máy này vẫn vẽ được
         kq = self.chay(moi(ban_moi=True), chup('a'))
-        self.assertIn(['replace', '/cu'], kq['goi'])
+        self.assertNotIn(['replace', '/cu'], kq['goi'])                                   # B34: thẻ cập nhật ngay trên trang mới
+        self.assertFalse(kq['chup']['a']['cua:an'])
+        self.assertEqual(kq['chup']['a']['cua-ten:chu'], 'Có bản Bàn Việc mới')
         self.assertNotIn('vừa lên bản', kq['chup']['a']['moi-ban'])
 
     def test_ban_lon_hon_ban_dang_chay_va_cat_muoi(self):
@@ -499,12 +507,106 @@ class TrangMoiDeHieuSoBan(unittest.TestCase):
         self.assertEqual(td[63], ['Bàn Việc tự cài Google Drive, mở trang thư mục bàn để bạn thêm lối tắt, và báo khi máy sẵn sàng làm việc.'])
 
 
+def khoa_tt(**khoa):
+    """Trạng thái lúc bàn đang khoá: Bàn Việc chỉ đưa văn phòng trống và khoá 'khoa' (giao_dien.trang_thai_chung nhánh chưa vào)."""
+    k = dict({'can': True, 'co_tk': True, 'bi_khoa': False, 'ten': 'NhanvienD', 'doi': False}, **khoa)
+    return {'name': '', 'tram': {'ten': 'NhanvienD', 'may': 'MAY-NHANVIEND', 'phien_ban': 70, 'trang': 'moi', 'ban_moi': False, 'khoa': k}}
+
+
+def go(sel, v):
+    return {'lam': 'go', 'sel': sel, 'v': v}
+
+
+def nop(i):
+    return {'lam': 'nop', 'id': i}
+
+
+class TrangMoiCuaMaB34(unittest.TestCase):
+    """B34 mục 4: thẻ khoá và thẻ cập nhật nằm trong trang mới, cùng biến màu và khung kính với màn Hôm nay."""
+
+    def test_the_khoa_co_trong_trang_va_dung_bien_cua_trang_moi(self):
+        h = trang()
+        for i in ('cua', 'cua-f', 'cua-mk', 'cua-mk2', 'cua-ten-o', 'cua-loi', 'cua-cn'):
+            self.assertIn('id="%s"' % i, h)
+        self.assertRegex(h, r'<p id="cua-loi" role="alert" hidden>')
+        for i in ('cua-mk', 'cua-mk2', 'cua-ten-o'):                                   # ô nhập nằm trong nhãn của nó
+            self.assertRegex(h, r'<label[^>]*>[^<]*(<span[^>]*>[^<]*</span>)?<input[^>]*id="%s"' % i)
+        css = '\n'.join(d for d in css_trang().splitlines() if '#cua' in d or 'body.khoa' in d)
+        self.assertTrue(css)
+        self.assertEqual(re.findall(r'#[0-9a-fA-F]{3,8}\b(?![\w-])|rgba?\(', re.sub(r'#cua[\w-]*', '', css)), [])   # chỉ var(--...) của :root
+        self.assertNotIn('--bg', css)
+        for v in set(re.findall(r'var\((--[\w-]+)\)', css)):
+            self.assertRegex(css_trang(), r':root\{[^}]*%s:' % re.escape(v))
+
+
+@unittest.skipUnless(NODE, 'máy không có Node')
+class TrangMoiCuaB34(_ChayTrangMoi):
+    """B34 mục 4-5: chưa đăng nhập, phải đặt mật khẩu mới, chưa có tài khoản, bị khoá, có bản mới: thẻ trên trang mới, không bao giờ sang /cu."""
+
+    def khong_ve_cu(self, kq):
+        self.assertFalse([g for g in kq['goi'] if g[0] in ('replace', 'assign') and g[1] != '/'], kq['goi'])
+
+    def test_dang_nhap_tren_trang_moi(self):
+        kq = self.chay(khoa_tt(), chup('a'), go('#cua-mk', 'mat-khau-cua-lan'), nop('cua-f'), tai(trang_thai()), chup('b'))
+        a, b = kq['chup']['a'], kq['chup']['b']
+        self.assertTrue(a['khoa'] and not a['cua:an'] and not a['cua-f:an'])
+        self.assertTrue(a['cua-l-ten:an'] and a['cua-l-mk2:an'])
+        self.assertEqual((a['cua-ten:chu'], a['cua-ban:chu'], a['cua-nut:chu']), ('Bàn Việc của NhanvienD', 'Bàn NhanvienD, máy MAY-NHANVIEND', 'Đăng nhập'))
+        self.assertIn('nhớ đăng nhập 30 ngày', a['cua-dan:chu'])
+        self.assertIn(['focus', '#cua-mk'], kq['goi'])
+        self.assertEqual(self.goi_toi(kq, '/api/dang-nhap'), ['{"mat_khau":"mat-khau-cua-lan"}'])
+        self.assertTrue(b['cua:an'] and not b['khoa'])                                  # vào rồi: thẻ khoá biến, Hôm nay hiện
+        self.assertIn('Chào NhanvienD', b['m-nay'])
+        self.khong_ve_cu(kq)
+
+    def test_dat_ten_va_mat_khau_moi(self):
+        kq = self.chay(khoa_tt(doi=True), chup('a'), go('#cua-ten-o', 'NhanvienD'), go('#cua-mk', 'ngan'), nop('cua-f'), chup('b'),
+                       go('#cua-mk', 'mat-khau-moi-1'), go('#cua-mk2', 'mat-khau-moi-2'), nop('cua-f'), chup('c'),
+                       go('#cua-mk', 'mat-khau-moi-1'), go('#cua-mk2', 'mat-khau-moi-1'), nop('cua-f'))
+        a = kq['chup']['a']
+        self.assertFalse(a['cua-l-ten:an'] or a['cua-l-mk2:an'])
+        self.assertEqual((a['cua-ten:chu'], a['cua-nut:chu']), ('Đặt tên và mật khẩu của bạn', 'Lưu và vào'))
+        self.assertIn(['focus', '#cua-ten-o'], kq['goi'])
+        self.assertEqual((kq['chup']['b']['cua-loi:chu'], kq['chup']['b']['cua-loi:an']), ('Mật khẩu mới cần ít nhất 8 ký tự.', False))
+        self.assertEqual(kq['chup']['c']['cua-loi:chu'], 'Hai lần gõ mật khẩu mới chưa giống nhau.')
+        self.assertEqual(self.goi_toi(kq, '/api/doi-mat-khau'), ['{"ten":"NhanvienD","mat_khau":"mat-khau-moi-1"}'])   # chỉ lần đúng mới gửi
+        self.khong_ve_cu(kq)
+
+    def test_chua_co_tai_khoan_va_bi_khoa_khong_co_o_mat_khau(self):
+        for k, chu in (({'co_tk': False, 'ten': ''}, 'chưa có tài khoản'), ({'bi_khoa': True}, 'đang bị khoá')):
+            kq = self.chay(khoa_tt(**k), chup('a'))
+            a = kq['chup']['a']
+            self.assertTrue(a['cua-f:an'] and not a['cua:an'] and a['khoa'], k)
+            self.assertIn(chu, a['cua-dan:chu'])
+            self.khong_ve_cu(kq)
+
+    def test_ban_moi_cap_nhat_ngay_tren_trang_moi(self):
+        kq = self.chay(trang_thai(ban_moi=True, ban_moi_gi=['Bấm X không thoát <b>']), chup('a'), bam('#cua-cn'), chup('b'))
+        a, b = kq['chup']['a'], kq['chup']['b']
+        self.assertTrue(a['khoa'] and a['cua-f:an'] and not a['cua-cn:an'])
+        self.assertIn('Bấm X không thoát &lt;b&gt;', a['cua-gi'])
+        self.assertEqual(self.goi_toi(kq, '/api/cap-nhat'), ['{}'])
+        self.assertEqual(b['cua-ten:chu'], 'Đang cập nhật Bàn Việc')
+        self.khong_ve_cu(kq)
+
+    def test_ban_ke_toan_ve_trang_dau_cua_no(self):
+        kq = self.chay(trang_thai(trang='cu'), chup('a'))
+        self.assertIn(['replace', '/'], kq['goi'])                                       # máy chủ trả trang cũ (sổ sách) ở /
+        self.khong_ve_cu(kq)
+
+    def test_het_phien_khi_dang_dung_thi_tai_lai_sach(self):
+        kq = self.chay(trang_thai(), chup('a'), tai(khoa_tt()))
+        self.assertIn(['replace', '/'], kq['goi'])
+        self.khong_ve_cu(kq)
+
+
 class TrangMoiDeHieuCong(unittest.TestCase):
     """FR-017: trang chỉ gọi thêm đúng /api/da-hieu, không thêm lệnh Drive, hộp không phải hộp thoại."""
 
     def test_chi_them_api_da_hieu(self):
         js = ma_trang()
-        self.assertEqual(set(re.findall(r"'(/api/[\w-]+)", js)), API_CU | {'/api/da-hieu'})
+        # spec 025 them dung mot cong /api/claude (contracts/ban-viec-api-claude.md): nut man Claude chi gui ten lenh
+        self.assertEqual(set(re.findall(r"'(/api/[\w-]+)", js)), API_CU | {'/api/da-hieu', '/api/claude'} | API_B34)
         # spec 018 them dung mot lenh tao-gmail (contracts/ban-viec-gmail.md muc 3)
         self.assertEqual(json.loads(re.search(r"const LD_LENH = (\[[^\]]*\])", js).group(1).replace("'", '"')), LD_LENH_CU + ['tao-gmail'])
         self.assertNotIn('role="dialog"', trang())
