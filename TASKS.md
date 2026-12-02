@@ -43,7 +43,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 ### Làm lại giao diện Bàn Việc (B24, phiếu 05, specs 028; danh sách đủ ở `tasks.md` của thư mục spec)
 
 - [x] B24-1a: cờ trong tiến trình và khung bài (bản 69, chưa đổi gì người dùng thấy). — Ai: Claude
-- [ ] B24-1b: ngôn ngữ thiết kế, khung trang, 3D, phép đo trên `main`. — Ai: Claude
+- [x] B24-1b: ngôn ngữ thiết kế, khung trang, 3D, phép đo trên `main` (chưa gộp, chờ duyệt). — Ai: Claude
 - [ ] B24-2 đến B24-6: các nhóm màn (vào máy, việc hằng ngày, máy này và trợ lý, bàn riêng, ngoài trang). — Ai: Claude
 - [ ] B24-7: bật giao diện mới, gỡ giao diện cũ và cờ; phát hành thử 24 giờ ở bàn Cuong qua B26. — Ai: Claude, chủ duyệt
 
