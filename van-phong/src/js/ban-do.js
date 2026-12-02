@@ -1,94 +1,124 @@
-/* ================= Bản đồ công ty (B38): màn mặc định của máy chủ =================
-   Cả công ty trên một tấm: nguồn dữ liệu ở trên, đầu não ở giữa, các bàn và phòng ban xung quanh, kho tri thức ở dưới; cột phải là việc cần anh
-   xem và bản tin sáng. Chỉ bày số đo được từ /api/state (không số mẫu, không đoán); thiếu thì ghi là chưa có. Vẽ lại khi số liệu đổi, không vẽ liên tục.
-   Bản tin có địa chỉ riêng /#ban-tin: chỉ bản tin, để mở hay in. */
-const bdCu={};
-function bdDat(id,h){if(bdCu[id]===h)return;bdCu[id]=h;const el=$(id);if(el)el.innerHTML=h}
-const bdCham=st=>'<i class="bd-cham '+(st==='ready'?'ok':st==='loi'?'loi':st==='wait'?'cho':'tat')+'" aria-hidden="true"></i>';
+/* ================= Bản đồ công ty (B38): màn mặc định mới của máy chủ, sau cờ GIAO_DIEN_HOST_MOI (du-lieu.js) =================
+   Cả công ty trên một tấm, ngôn ngữ DNA (css/dna.css): Đầu vào ở trên; giữa là đồ thị toả tia, đầu não ở tâm, mỗi nút là một nhóm trợ lý theo vai
+   (vai do công ty soạn) và nút KB là kho tri thức, chùm điểm quanh nút là các trợ lý (sáng: bàn đang trực, mờ: vắng, đỏ: lỗi); hai bên là thẻ từng nhóm;
+   dưới là số liệu, Cần anh duyệt, nhật ký, cây kho tri thức. Chỉ số đo được từ /api/state, thiếu thì ghi chưa có; không số mẫu.
+   Vẽ lại khi số liệu đổi (so chuỗi trước khi ghi DOM), không vẽ theo nhịp; chuyển động chỉ khi có việc thật. Máy yếu (≤ 2 nhân, ?giam=1) bỏ chùm điểm
+   và chuyển động. Bản tin sáng có địa chỉ riêng /#ban-tin để mở hay in. */
+const bdCu={},bdEv=[],bdNhe=(navigator.hardwareConcurrency||4)<=2||/[?&]giam=1/.test(location.search);
+function bdDat(id,h){if(bdCu[id]===h)return;bdCu[id]=h;const el=$(id);if(!el)return;
+  const f=document.activeElement,k=f&&el.contains(f)&&f.dataset?f.dataset.bdKhoa:'';el.innerHTML=h;      /* vẽ lại không làm mất chỗ đang chọn bằng bàn phím */
+  if(k){const b=el.querySelector('[data-bd-khoa="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');if(b)b.focus({preventScroll:true})}}
+const bdLop=st=>st==='ready'?'ok':st==='loi'?'loi':st==='wait'?'cho':'tat';
+const bdMau=i=>'var(--dna-p'+(i%8+1)+')';
+const bdSo=v=>Number(v)||0;
 /* mốc bản tin sáng: 7 giờ sáng gần nhất đã qua; bản tin là 24 giờ trước mốc đó */
 function bdMoc(now){const d=new Date(now*1000);d.setHours(7,0,0,0);if(d.getTime()>now*1000)d.setDate(d.getDate()-1);return d.getTime()/1000}
 const bdNgay=t=>{const d=new Date(t*1000);return p2(d.getDate())+'/'+p2(d.getMonth()+1)};
-/* mục Cần để ý nào mở màn nào: duyệt tài liệu và lỗi ở Cần để ý, máy mới chờ xác minh ở Bàn làm việc */
-const bdToi=ma=>/^may-/.test(ma)?'nv':/^drive-/.test(ma)?'pb':'ops';
-function bdTrangThaiBan(u,rm){
-  const vd=(u.may_nay&&u.may_nay.van_de)||[];
-  if(vd.length)return['loi','Có lỗi'];
-  const on=(LS[rm.id]&&LS[rm.id].online)||(u.agents||[]).some(a=>a.active);
-  return on?['ready','Đang trực']:['off','Vắng'];
+function bdBan(u){
+  const rm=ownerOf[u.name];if((u.may_nay&&u.may_nay.van_de||[]).length)return'loi';
+  return(rm&&LS[rm.id]&&LS[rm.id].online)||(u.agents||[]).some(a=>a.active)?'ready':'off';
+}
+/* nhóm trợ lý theo vai: mỗi vai công ty soạn một nhóm, trợ lý chưa có vai vào nhóm chung */
+function bdNhom(s){
+  const ds=(s.vai||[]).map(v=>({ma:v.name,ten:String(v.name).replace(/-/g,' '),mo_ta:v.desc||'',ky:v.skills||[],tl:[]})),theo={};
+  ds.forEach(g=>{theo[g.ma]=g});
+  const T=s.tasks||[];
+  (s.staff||[]).forEach(u=>{const tt=bdBan(u);(u.agents||[]).forEach(a=>{const m=a.vai||'';
+    if(!theo[m]){theo[m]={ma:m,ten:m?m.replace(/-/g,' '):'Trợ lý chung',mo_ta:m?'':'Trợ lý chưa nhận vai nào',ky:[],tl:[]};ds.push(theo[m])}
+    const viec=T.find(t=>t.state==='dang-lam'&&t.staff===u.name&&(!t.agent||t.agent===a.name));
+    theo[m].tl.push({ban:u.name,ten:a.name,tt:tt==='loi'?'loi':a.active&&tt==='ready'?'ready':'off',viec:viec?String(viec.title||''):'',cho:a.viec||'',ky:a.ky_nang||[]})})});
+  return ds;
+}
+function bdSao(s,G){
+  const W=640,H=560,cx=W/2,cy=H/2,R=176,N=G.length+1,f=n=>n.toFixed(1),ml=s.muc_luc||{};
+  let o='<defs><radialGradient id="bd-tam-sang"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd9a8" stop-opacity=".35"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs>';
+  const nut=G.concat([{ma:'kb',ten:'Kho tri thức',kb:true,tl:Array.from({length:Math.min(18,Object.keys(ml.muc||{}).length+(s.vai||[]).length+(s.skills||[]).length)},()=>({tt:'kb'}))}]);
+  nut.forEach((g,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),mau=g.kb?'var(--dna-chu2)':bdMau(i),chay=!bdNhe&&g.tl.some(t=>t.viec);
+    o+='<g class="bd-nut'+(chay?' chay':'')+'" style="--mau:'+mau+'"><line class="bd-tia" x1="'+cx+'" y1="'+cy+'" x2="'+f(x)+'" y2="'+f(y)+'"/>';
+    if(!bdNhe){const n=g.tl.length,sp=Math.min(.2,1.3/Math.max(1,n));
+      g.tl.forEach((t,j)=>{const b=a+(j-(n-1)/2)*sp,d=44+(j%3)*15,px=x+d*Math.cos(b),py=y+d*Math.sin(b);
+        o+='<line class="bd-soi" x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(px)+'" y2="'+f(py)+'"/><circle class="bd-diem '+bdLop(t.tt)+'" cx="'+f(px)+'" cy="'+f(py)+'" r="3.2"/>'})}
+    o+='<circle class="bd-vong" cx="'+f(x)+'" cy="'+f(y)+'" r="17"/><text class="bd-so-nut" x="'+f(x)+'" y="'+f(y+4)+'">'+(g.kb?'KB':p2(i+1))+'</text>';
+    const lx=cx+(R+(bdNhe?44:96))*Math.cos(a),ly=cy+(R+(bdNhe?44:96))*Math.sin(a),neo=Math.abs(Math.cos(a))<.3?'middle':Math.cos(a)>0?'start':'end';
+    o+='<text class="bd-ten-nut" x="'+f(lx)+'" y="'+f(ly+4)+'" text-anchor="'+neo+'">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
+  /* tâm: đầu não, mỗi bàn một điểm quanh tâm */
+  o+='<circle cx="'+cx+'" cy="'+cy+'" r="58" fill="url(#bd-tam-sang)"/>';
+  (s.staff||[]).forEach((u,i,A)=>{const a=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*8;o+='<circle class="bd-diem '+bdLop(bdBan(u))+'" cx="'+f(cx+r*Math.cos(a))+'" cy="'+f(cy+r*Math.sin(a))+'" r="3.6"><title>'+esc(u.name)+'</title></circle>'});
+  o+='<text class="bd-tam-chu" x="'+cx+'" y="'+(cy+4)+'">ĐẦU NÃO</text>';
+  return o;
 }
 function veBanDo(){
-  const s=LIVE;if(!live||!s||s.tram||s.cong_khai||!$('bd'))return;
-  const T=s.tasks||[],dem=st=>T.filter(t=>t.state===st).length,lam=dem('dang-lam'),cho=dem('cho');
-  /* ---- nguồn ---- */
-  const dr=LS.drive,ph=s.tu_phat_hanh||{},phat=ph.phat||{},luot=ph.luot||{},b=s.brain||{},g=s.goi_ai||{};
-  const banTruc=(s.staff||[]).filter(u=>{const rm=ownerOf[u.name];return rm&&bdTrangThaiBan(u,rm)[0]==='ready'}).length;
-  const banPB=phat.ma||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0,banThu=luot.ma&&luot.ma>banPB&&luot.kq!=='quay-ve'?luot.ma:0;
-  const nguon=[
-    {k:'drive',ten:'Drive các bàn',st:dr?dr.st:'off',chay:!!(dr&&/kéo/i.test(dr.pill+dr.text)&&dr.st!=='off'),the:'pb',chon:dr?'drive':'',
-      dong:[dr?dr.text||ST[dr.st]:'Chưa nối Google Drive']},
-    {k:'ban',ten:'Bàn Việc',st:banTruc?'ready':'wait',chay:lam>0,the:'nv',
-      dong:[banTruc+'/'+(s.staff||[]).length+' bàn đang trực',banPB?'Bản phát hành '+banPB:'Chưa phát hành bản nào',banThu?'Bản '+banThu+' đang thử'+(luot.buoc?' ở bàn '+luot.buoc:''):'']},
-    {k:'claude',ten:'Claude',st:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',chay:!!(b.busy||b.active),the:'pb',chon:'brain',
-      dong:[!b.cli?'Chưa cài trên máy chủ':b.busy?'Đang trả lời':b.active?'Đang chạy một phiên':'Đang chờ lệnh',g.tran?'Hôm nay gọi '+(g.so||0)+'/'+g.tran+' lượt'+(g.so>=g.tran?', hết lượt':''):'']},
-    {k:'sao-luu',ten:'Sao lưu',st:LS.backup?LS.backup.st:'off',chay:!!(s.backup&&s.backup.running),the:'pb',chon:'backup',
-      dong:[LS.backup?LS.backup.text||ST[LS.backup.st]:'Chưa có số liệu']}];
-  bdDat('bd-nguon',nguon.map(n=>'<li><button type="button" class="bd-o" data-bd-the="'+n.the+'"'+(n.chon?' data-bd-chon="'+esc(n.chon)+'"':'')+'>'
-    +'<span class="bd-ten">'+bdCham(n.st)+esc(n.ten)+'</span>'+n.dong.filter(Boolean).map((x,i)=>'<span class="'+(i?'bd-phu':'bd-chinh')+'">'+esc(x)+'</span>').join('')+'</button></li>').join(''));
-  /* ---- đầu não ---- */
-  const ml=s.muc_luc||{},up=s.update||{};
-  bdDat('bd-tam','<button type="button" class="bd-o bd-nao" data-bd-the="viec"><span class="bd-ten">'+bdCham(b.cli?'ready':'off')+'Đầu não</span>'
-    +'<span class="bd-so"><b>'+cho+'</b><small>việc chờ</small></span><span class="bd-so"><b>'+lam+'</b><small>đang chạy</small></span>'
-    +'<span class="bd-so"><b>'+(ml.tong||0)+'</b><small>tài liệu trong mục lục</small></span>'
-    +'<span class="bd-phu">Máy chủ '+(s.guard?'đang chạy':'chưa có lính canh')+(up.head?', bản '+esc(String(up.head).slice(0,7)):'')+(up.behind?', có bản mới':'')+'</span></button>');
-  /* ---- các bàn và phòng ban ---- */
-  const ban=(s.staff||[]).map(u=>{const rm=ownerOf[u.name];if(!rm)return'';const tt=bdTrangThaiBan(u,rm),ag=u.agents||[],
-      vai=[...new Set(ag.map(a=>a.vai).filter(Boolean))],kn=new Set([].concat(...ag.map(a=>a.ky_nang||[]),(u.skills||[]).map(k=>k.name))).size,
-      dang=T.find(t=>t.state==='dang-lam'&&t.staff===u.name);
-    return'<li><button type="button" class="bd-o" data-bd-the="nv" data-bd-chon="'+esc(rm.id)+'"><span class="bd-ten">'+bdCham(tt[0])+esc(u.name)+'<small>'+tt[1]+'</small></span>'
-      +'<span class="bd-chinh">'+(ag.length?ag.length+' trợ lý'+(vai.length?': '+esc(vai.join(', ')):''):'Chưa có trợ lý')+(kn?', '+kn+' kỹ năng':'')+'</span>'
-      +'<span class="bd-phu">'+(dang?'Đang làm: '+esc(short(String(dang.title||''),60)):u.inbox?u.inbox+' việc chờ nhận':'Không có việc đang làm')+'</span></button></li>'}).join('');
-  const pb=phongLoc(s.phong).filter(d=>E[d.ma]).map(d=>{const l=LS[d.ma]||{};
-    return'<li><button type="button" class="bd-o" data-bd-the="pb" data-bd-chon="'+esc(d.ma)+'"><span class="bd-ten">'+bdCham(l.st)+esc(E[d.ma].name)+(l.pill?'<small>'+esc(l.pill)+'</small>':'')+'</span>'
-      +'<span class="bd-phu">'+esc(l.text||ST[l.st]||'')+'</span></button></li>'}).join('');
-  bdDat('bd-ban',ban||'<li class="bd-trong">Chưa có bàn nào nối vào kho.</li>');
-  bdDat('bd-pb',pb||'<li class="bd-trong">Chưa nối phòng ban nào.</li>');
-  /* ---- kho tri thức ---- */
-  const nhom=Object.entries(ml.muc||{}).sort((a,b)=>b[1]-a[1]),kn=s.kinh_nghiem||{};
-  bdDat('bd-kho',[
-    ['khotl','','Mục lục',(ml.tong||0)+' tài liệu',ml.quet?'Quét '+ago(ml.quet):'Chưa quét lần nào'],
-    ['khotl','','Nhóm tài liệu',nhom.length+' nhóm',nhom.slice(0,3).map(x=>x[0]+' '+x[1]).join(', ')],
-    ['pb','brain','Vai và quy trình',(s.vai||[]).length+' vai',(s.skills||[]).length+' kỹ năng chung'],
-    ['ql','','Kinh nghiệm',kn.bat?(kn.ds||[]).length+' bài học':'Đang tắt','Trợ lý cùng đọc']
-  ].map(x=>'<li><button type="button" class="bd-o" data-bd-the="'+x[0]+'"'+(x[1]?' data-bd-chon="'+x[1]+'"':'')+'><span class="bd-ten">'+esc(x[2])+'</span><span class="bd-chinh">'+esc(x[3])+'</span><span class="bd-phu">'+esc(x[4])+'</span></button></li>').join(''));
-  /* ---- đường nối: chỉ chạy khi có hoạt động thật ---- */
-  {const w=$('bd-day-tren');if(w){const c=nguon.map(n=>n.chay?'1':'0').join('');if(w.dataset.chay!==c){w.dataset.chay=c;w.querySelectorAll('path').forEach((p,i)=>p.classList.toggle('chay',c[i]==='1'))}}
-   const d=$('bd-day-duoi');if(d)d.classList.toggle('chay',lam>0)}
-  /* ---- cần anh xem ---- */
-  const W=(s.watch||[]).filter(w=>w.muc==='cao'||w.muc==='vua'||w.do),mucSo={cao:0,vua:1,thap:2};W.sort((a,b)=>(mucSo[a.muc]||0)-(mucSo[b.muc]||0));
-  bdDat('bd-can',W.slice(0,8).map(w=>'<li class="'+esc(w.muc)+'"><span>'+esc(w.text)+'</span><button type="button" class="btn" data-bd-the="'+bdToi(w.ma||'')+'">'+(/^tl-/.test(w.ma)?'Duyệt':'Xem')+'</button></li>').join('')
-    +(W.length>8?'<li class="bd-trong">Còn '+(W.length-8)+' mục nữa ở trang Cần để ý.</li>':'')||'<li class="bd-trong">Không có gì cần anh xem lúc này.</li>');
-  {const n=$('bd-can-so');if(n){const t=W.length?String(W.length):'';if(n.textContent!==t)n.textContent=t}}
-  veBanTin(s);
+  const s=LIVE,el=$('bd');if(!live||!s||s.tram||s.cong_khai||!el||el.hidden)return;
+  el.classList.toggle('nhe',bdNhe);
+  const T=s.tasks||[],lam=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state==='cho').length,b=s.brain||{},g=s.goi_ai||{},ml=s.muc_luc||{};
+  /* ---- đầu vào: Bàn Việc, Claude, rồi các toà và phòng ban máy chủ khai (không viết cứng phòng nào) ---- */
+  const banTruc=(s.staff||[]).filter(u=>bdBan(u)==='ready').length,ph=(s.tu_phat_hanh||{}).luot||{},banPB=ph.dang||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0;
+  const vao=[{ma:'ban-viec',ten:'Bàn Việc',st:banTruc?'ready':'wait',phu:banTruc+'/'+(s.staff||[]).length+' bàn trực'+(banPB?' · bản '+bdSo(banPB):''),the:'nv'},
+    {ma:'brain',ten:'Claude',st:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',phu:!b.cli?'chưa cài':g.tran?bdSo(g.so)+'/'+bdSo(g.tran)+' lượt hôm nay':(b.busy?'đang trả lời':'chờ lệnh'),the:'pb',chon:'brain',chay:!!(b.busy||b.active)}]
+    .concat((s.toa||[]).concat(phongLoc(s.phong)).filter(d=>E[d.ma]&&LS[d.ma]).map(d=>{const l=LS[d.ma];return{ma:d.ma,ten:E[d.ma].name,st:l.off?'off':l.st,phu:l.pill||l.text||'',the:'pb',chon:d.ma,chay:/^đang\b/i.test(l.pill||'')}}));
+  bdDat('bd-vao',vao.map(v=>'<li><button type="button" class="dna-chip'+(v.st==='off'?' tat':'')+'" data-bd-khoa="v-'+esc(v.ma)+'" data-bd-the="'+v.the+'"'+(v.chon?' data-bd-chon="'+esc(v.chon)+'"':'')+' title="'+esc(v.ten+': '+v.phu)+'">'
+    +'<i class="dna-cham '+bdLop(v.st)+(v.chay&&!bdNhe?' chay':'')+'" aria-hidden="true"></i>'+esc(v.ten)+(v.phu?'<small>'+esc(short(v.phu,34))+'</small>':'')+'</button></li>').join(''));
+  /* ---- đồ thị toả tia và thẻ nhóm hai bên ---- */
+  const G=bdNhom(s);
+  bdDat('bd-sao',bdSao(s,G));
+  const the=(g,i)=>{const dang=g.tl.filter(t=>t.viec),ban=[...new Set(g.tl.map(t=>t.ban))],chon=ban.length&&ownerOf[ban[0]]?ownerOf[ban[0]].id:'';
+    return'<li><button type="button" class="dna-the bam bd-pb" style="--mau:'+bdMau(i)+'" data-bd-khoa="g-'+esc(g.ma)+'" data-bd-the="'+(chon?'nv':'pb')+'" data-bd-chon="'+esc(chon||'brain')+'">'
+      +'<span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><span class="dna-nhan">'+p2(i+1)+' '+esc(g.ten)+'</span><em>'+g.tl.length+' trợ lý</em></span>'
+      +(g.mo_ta?'<span class="bd-pb-mo">'+esc(short(g.mo_ta,70))+'</span>':'')
+      +'<span class="bd-pb-ds">'+(g.tl.length?g.tl.slice(0,4).map(t=>'<span><i class="dna-cham '+bdLop(t.tt)+'" aria-hidden="true"></i>'+esc(t.ban)+' · '+esc(t.viec?short(t.viec,40):t.cho||'chờ việc')+'</span>').join(''):'<span class="bd-mo">Chưa bàn nào có trợ lý giữ vai này</span>')+'</span>'
+      +'<span class="bd-pb-mo">'+(g.ky.length?g.ky.length+' kỹ năng':'Chưa có kỹ năng')+(ban.length?' · '+ban.length+' bàn':'')+(dang.length?' · '+dang.length+' việc đang làm':'')+'</span></button></li>'};
+  bdDat('bd-trai',G.map((g,i)=>i%2?'':the(g,i)).join(''));
+  bdDat('bd-phai',G.map((g,i)=>i%2?the(g,i):'').join(''));
+  /* ---- số liệu ---- */
+  const W=s.watch||[],k=s.kho||{};
+  bdDat('bd-so',[['Tệp trong kho',bdSo(k.files),'hôm nay thêm '+bdSo(k.today)],['Việc đang chạy',lam,cho+' việc chờ nhận'],
+    ['Lượt AI hôm nay',bdSo(g.so),g.tran?'trần '+bdSo(g.tran):'không đặt trần'],['Tài liệu trong mục lục',bdSo(ml.tong),ml.quet?'quét '+ago(ml.quet):'chưa quét'],
+    ['Bàn đang trực',banTruc,'trên '+(s.staff||[]).length+' bàn'],['Cần để ý',W.filter(w=>w.muc==='cao'||w.muc==='vua').length,W.filter(w=>w.muc==='cao').length+' mức cao']]
+    .map(x=>'<div class="dna-so"><small>'+esc(x[0])+'</small><b>'+x[1]+'</b><em>'+esc(x[2])+'</em></div>').join(''));
+  /* ---- cần anh duyệt: mọi nút mở trang Cần để ý, nơi có nút xử lý ---- */
+  const tl=W.filter(w=>w.do&&/^tl-/.test(w.ma||'')),cao=W.filter(w=>w.muc==='cao'),may=W.filter(w=>/^may-/.test(w.ma||'')),tin=bdTin(s);
+  const can=(ma,ten,ds,phu,mo)=>'<button type="button" class="dna-the bam bd-can'+(ds&&ds.length?' co':'')+'" data-bd-khoa="c-'+ma+'" '+(mo||'data-bd-the="ops"')+'><span class="bd-can-dau"><b>'+ten+'</b><em>'+(ds?ds.length:'')+'</em></span><span class="bd-mo">'+esc(phu)+'</span></button>';
+  bdDat('bd-can',can('tl','Tài liệu chờ duyệt',tl,tl.length?short(tl[0].text,70):'Không có phiếu xin tài liệu nào chờ')
+    +can('su-co','Sự cố',cao,cao.length?short(cao[0].text,70):'Không có sự cố mức cao')
+    +can('may','Máy mới chờ xác minh',may,may.length?short(may[0].text,70):'Không có máy nào chờ')
+    +can('tin','Bản tin sáng',null,tin.xong+' việc xong, '+tin.lay+' lần lấy tài liệu, '+tin.loi+' sự cố','data-bd-tin'));
+  /* ---- nhật ký: gom sự kiện qua các lượt hỏi (mỗi lượt máy chủ chỉ gửi sự kiện mới) ---- */
+  (s.events||[]).forEach(e=>{if(!bdEv.length||e.id>bdEv[bdEv.length-1].id)bdEv.push(e)});if(bdEv.length>60)bdEv.splice(0,bdEv.length-60);
+  const ai=e=>e.kind==='phong'&&E[e.phong]?E[e.phong].name:({hub:'Kho',backup:'Sao lưu',report:'Báo cáo',remind:'Nhắc việc',update:'Cập nhật',model:'AI Lab',cookie:'Bảo mật',doc:'Tài liệu',plan:'Kế hoạch',manager:'Quản lý',ask:'Hỏi đáp',skill:'Kỹ năng',device:'Thiết bị',claude:'Claude',duyet:'Duyệt',sys:'Máy chủ'})[e.kind]||'Máy chủ';
+  bdDat('bd-nk',bdEv.slice(-8).reverse().map(e=>'<tr><td>'+tstr(e.t)+'</td><td class="ai">'+esc(ai(e))+'</td><td>'+esc(short(String(e.text||''),90))+'</td></tr>').join('')||'<tr><td></td><td colspan="2" class="bd-mo">Chưa có sự kiện nào từ lúc mở trang.</td></tr>');
+  /* ---- cây kho tri thức: thư mục và tệp thật máy chủ đang giữ ---- */
+  const cay=(ten,ds,them)=>'<li><span class="bd-thu-muc">'+esc(ten)+'</span>'+(them?'<em>'+esc(them)+'</em>':'')+(ds.length?'<ul>'+ds.slice(0,5).map(x=>'<li>'+esc(x)+'</li>').join('')+(ds.length>5?'<li class="bd-mo">… còn '+(ds.length-5)+'</li>':'')+'</ul>':'')+'</li>',kn=s.kinh_nghiem||{};
+  bdDat('bd-cay',cay('muc-luc/',Object.entries(ml.muc||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+'/  '+x[1]+' tệp'),bdSo(ml.tong)+' tài liệu')
+    +cay('vai/',(s.vai||[]).map(v=>v.name+'.md'),(s.vai||[]).length+' vai')
+    +cay('ky-nang/',(s.skills||[]).map(x=>x.name+'/'),(s.skills||[]).length+' kỹ năng chung')
+    +cay('kinh-nghiem/',[],kn.bat?(kn.ds||[]).length+' bài học':'đang tắt'));
+  veBanTin(s,tin);
 }
-/* bản tin sáng: 24 giờ trước mốc 7 giờ; chỉ từ dữ liệu máy chủ giữ (việc xong: 15 việc gần nhất, sổ lấy tài liệu: 500 dòng gần nhất) */
-function veBanTin(s){
+/* bản tin sáng: 24 giờ trước mốc 7 giờ. Máy chủ chỉ giữ 15 việc xong và 500 lần lấy tài liệu gần nhất: danh sách đầy mà dòng cũ nhất còn mới hơn
+   đầu khung giờ thì số đếm là "ít nhất", không ghi số chắc */
+function bdTin(s){
   const moc=bdMoc(s.now||Date.now()/1000),tu=moc-86400,trong=t=>t>=tu&&t<moc;
-  const xong=(s.tasks||[]).filter(t=>t.state==='xong'&&trong(t.updated)),lay=(s.so_lay||[]).filter(d=>trong(d.luc)),
-    duyet=(s.watch||[]).filter(w=>/^tl-/.test(w.ma||'')&&w.do),loi=(s.watch||[]).filter(w=>w.muc==='cao'||(w.muc==='vua'&&!/^tl-/.test(w.ma||''))),
-    qd=(s.quan_ly&&s.quan_ly.cho_chu)||0;
-  const muc=(ten,n,ds,rong)=>'<section><h4>'+ten+' <b>'+n+'</b></h4>'+(ds.length?'<ul>'+ds.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>'+rong+'</p>')+'</section>';
-  bdDat('bd-tin-noi','<p class="bd-tin-moc">Từ 7:00 '+bdNgay(tu)+' tới 7:00 '+bdNgay(moc)+'. Số liệu lấy thẳng từ máy chủ.</p>'
-    +muc('Việc đã xong',xong.length+(xong.length>=15?'+':''),xong.slice(0,6).map(t=>esc(t.staff)+': '+esc(short(String(t.title||''),70))),'Không có việc nào xong.')
-    +muc('Chờ anh duyệt',duyet.length+qd,duyet.slice(0,6).map(w=>esc(w.text)).concat(qd?[qd+' quyết định của quản lý chờ anh']:[]),'Không có gì chờ duyệt.')
-    +muc('Ai lấy tài liệu nào',lay.length,lay.slice(0,8).map(d=>esc(d.ban)+' lấy '+esc(d.ten)+' lúc '+tstr(d.luc)),'Không ai lấy tài liệu.')
-    +muc('Lỗi đang mở',loi.length,loi.slice(0,6).map(w=>esc(w.text)),'Không có lỗi.'));
+  const XG=(s.tasks||[]).filter(t=>t.state==='xong'),SL=s.so_lay||[],thieu=(ds,tran,luc)=>ds.length>=tran&&Math.min(...ds.map(luc))>tu;
+  const xong=XG.filter(t=>trong(t.updated)),lay=SL.filter(d=>trong(d.luc)),W=s.watch||[];
+  return{moc,tu,xong:(thieu(XG,15,t=>t.updated)?'ít nhất ':'')+xong.length,xongDs:xong,lay:(thieu(SL,500,d=>d.luc)?'ít nhất ':'')+lay.length,layDs:lay,
+    duyet:W.filter(w=>w.do&&/^tl-/.test(w.ma||'')),loiDs:W.filter(w=>w.muc==='cao'),qd:bdSo(s.quan_ly&&s.quan_ly.cho_chu),loi:W.filter(w=>w.muc==='cao').length};
 }
-/* bấm trên bản đồ: mở đúng màn đã có, chọn sẵn bàn hay phòng */
-$('bd').addEventListener('click',ev=>{const b=ev.target.closest('[data-bd-the]');if(!b||!window.moThe)return;const id=b.dataset.bdChon;
-  moThe(b.dataset.bdThe);if(id){stopTour();select(id,true);pbKey=nvKey='';veTrang()}});
+function veBanTin(s,t){
+  const muc=(ten,n,ds,rong)=>'<section><h4>'+ten+' <b>'+n+'</b></h4>'+(ds.length?'<ul>'+ds.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>'+rong+'</p>')+'</section>';
+  bdDat('bd-tin-noi','<p class="bd-tin-moc">Từ 7:00 '+bdNgay(t.tu)+' tới 7:00 '+bdNgay(t.moc)+'. Số liệu lấy thẳng từ máy chủ.</p>'
+    +muc('Việc đã xong',t.xong,t.xongDs.slice(0,6).map(x=>esc(x.staff)+': '+esc(short(String(x.title||''),70))),'Không có việc nào xong trong khung giờ này.')
+    +muc('Chờ anh duyệt',t.duyet.length+t.qd,t.duyet.slice(0,6).map(w=>esc(w.text)).concat(t.qd?[t.qd+' quyết định của quản lý chờ anh']:[]),'Không có gì chờ duyệt.')
+    +muc('Ai lấy tài liệu nào',t.lay,t.layDs.slice(0,8).map(d=>esc(d.ban)+' lấy '+esc(d.ten)+' lúc '+tstr(d.luc)),'Không ai lấy tài liệu.')
+    +muc('Sự cố đang mở',t.loi,t.loiDs.slice(0,6).map(w=>esc(w.text)),'Không có sự cố mức cao.'));
+}
+/* bấm trên bản đồ: mở đúng màn đã có (tạm trong khung cũ), chọn sẵn bàn hay phòng; thẻ Bản tin mở trang riêng */
+$('bd').addEventListener('click',ev=>{
+  if(ev.target.closest('[data-bd-tin]')){window.open('#ban-tin','_blank','noopener');return}
+  const b=ev.target.closest('[data-bd-the]');if(!b||!window.moThe)return;const id=b.dataset.bdChon;
+  moThe(b.dataset.bdThe);if(id&&E[id]){stopTour();select(id,true);pbKey=nvKey='';veTrang()}});
 $('bd-in').addEventListener('click',()=>window.print());
-/* /#ban-tin: chỉ bản tin, để mở riêng hay in */
-function bdTinRieng(){const r=location.hash==='#ban-tin'&&live&&!tramOn,el=$('bd-tin');document.documentElement.classList.toggle('in-tin',r);
-  const noi=r?document.body:$('bd-phai');if(el&&el.parentNode!==noi)noi.appendChild(el)}
+/* /#ban-tin: chỉ bản tin, để mở riêng hay in (chỉ khi bản đồ đang bật) */
+function bdTinRieng(){const r=location.hash==='#ban-tin'&&!$('bd').hidden,el=$('bd-tin');document.documentElement.classList.toggle('in-tin',r);
+  const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
 window.addEventListener('hashchange',bdTinRieng);bdTinRieng();
 veBanDo();

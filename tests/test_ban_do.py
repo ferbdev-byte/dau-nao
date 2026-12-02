@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Bản đồ công ty (B38): màn mặc định của trang máy chủ. Mở trang thật trong trình duyệt không cửa sổ (cùng cách với test_giao_dien.py):
+"""Bản đồ công ty (B38-1): màn mặc định mới của trang máy chủ, sau cờ GIAO_DIEN_HOST_MOI (bật thử bằng ?ban-do=1). Mở trang thật trong trình duyệt không cửa sổ (cùng cách với test_giao_dien.py):
 bản trực tiếp mở Bản đồ trước, đủ năm khu (nguồn, đầu não, bàn, phòng ban, kho tri thức) và bản tin sáng; bấm một bàn thì sang đúng màn Bàn làm việc;
 /#ban-tin chỉ còn bản tin; bản mô phỏng không có bản đồ (bản đồ chỉ bày số thật). Không có trình duyệt thì bỏ qua."""
 import html as _html
@@ -8,15 +8,15 @@ import re
 from khung import *  # noqa: F401,F403
 import test_giao_dien as gd
 
-# đọc tình trạng bản đồ sau khi trang dựng xong, rồi bấm bàn đầu tiên trên bản đồ và xem trang nào mở
+# đọc tình trạng bản đồ sau khi trang dựng xong, rồi bấm thẻ nhóm đầu tiên và xem trang nào mở
 CHEN = r"""<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message)},true);
 var ce=console.error;console.error=function(){loi.push('CONSOLE: '+[].map.call(arguments,String).join(' '));return ce.apply(console,arguments)};
 addEventListener('load',function(){setTimeout(function(){
  var $=function(i){return document.getElementById(i)},n=function(s){return document.querySelectorAll(s).length},chon=function(){var b=document.querySelector('#ben [role=tablist] [aria-selected=true]');return b?b.dataset.the:''},
-  bd=$('bd'),kq={the:chon(),bd_hien:!!bd&&!bd.hidden&&!bd.classList.contains('an'),nguon:n('#bd-nguon>li'),tam:($('bd-tam')||{}).textContent||'',ban:n('#bd-ban>li>button'),
-  pb:n('#bd-pb>li>button'),kho:n('#bd-kho>li'),tin:n('#bd-tin-noi h4'),can:n('#bd-can>li'),in_tin:document.documentElement.classList.contains('in-tin'),
-  app:getComputedStyle(document.querySelector('.app')).display,tin_o_body:!!bd&&$('bd-tin').parentNode===document.body};
- var b=document.querySelector('#bd-ban button');if(b&&kq.bd_hien)b.click();
+  bd=$('bd'),kq={the:chon(),bd_hien:!!bd&&!bd.hidden&&!bd.classList.contains('an'),vao:n('#bd-vao>li'),nut:n('#bd-sao .bd-vong'),kb:($('bd-sao')||{}).textContent||'',
+  nhom:n('#bd-trai>li,#bd-phai>li'),so:n('#bd-so .dna-so'),can:n('#bd-can .bd-can'),cay:n('#bd-cay>li'),tin:n('#bd-tin-noi h4'),nk:n('#bd-nk tr'),
+  in_tin:document.documentElement.classList.contains('in-tin'),app:getComputedStyle(document.querySelector('.app')).display,tin_o_body:!!bd&&$('bd-tin').parentNode===document.body};
+ var b=document.querySelector('#bd-vao [data-bd-the="nv"]');if(b&&kq.bd_hien)b.click();
  setTimeout(function(){kq.sau_bam=chon();kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},500)},2500)})})();</script>"""
 
 
@@ -47,24 +47,29 @@ class BanDoCongTy(unittest.TestCase):
         self.assertEqual(kq['loi'], [], kq)
         return kq
 
-    def test_truc_tiep_mo_ban_do_truoc(self):
+    def test_co_tat_giu_tong_quan(self):
         kq = self.mo('')
+        self.assertEqual((kq['the'], kq['bd_hien']), ('tq', False), kq)            # cờ GIAO_DIEN_HOST_MOI chưa bật: máy chủ vẫn mở Tổng quan như cũ
+
+    def test_ban_do_bat_thu(self):
+        kq = self.mo('?ban-do=1')
         self.assertEqual((kq['the'], kq['bd_hien']), ('bd', True), kq)
-        self.assertEqual((kq['nguon'], kq['kho'], kq['tin']), (4, 4, 4), kq)      # bốn nguồn, bốn ô kho tri thức, bốn mục bản tin
-        self.assertIn('Đầu não', kq['tam'])
-        self.assertIn('tài liệu trong mục lục', kq['tam'])
-        self.assertGreaterEqual(kq['ban'], 1, kq)
-        self.assertGreaterEqual(kq['can'], 1, kq)                                   # có mục hay dòng "không có gì cần anh xem"
-        self.assertEqual(kq['sau_bam'], 'nv', kq)                                    # bấm một bàn trên bản đồ: mở màn Bàn làm việc có sẵn
+        self.assertGreaterEqual(kq['vao'], 2, kq)                                   # Bàn Việc, Claude, rồi các toà và phòng máy chủ khai
+        self.assertIn('KB', kq['kb'])                                               # nút kho tri thức
+        self.assertIn('ĐẦU NÃO', kq['kb'])
+        self.assertEqual(kq['nut'], kq['nhom'] + 1, kq)                             # mỗi nhóm trợ lý một nút và một thẻ, thêm nút KB
+        self.assertEqual((kq['so'], kq['can'], kq['cay'], kq['tin']), (6, 4, 4, 4), kq)
+        self.assertGreaterEqual(kq['nk'], 1, kq)
+        self.assertEqual(kq['sau_bam'], 'nv', kq)                                   # bấm Bàn Việc ở Đầu vào: mở màn Bàn làm việc có sẵn
         self.assertFalse(kq['in_tin'] or kq['tin_o_body'], kq)
 
     def test_ban_tin_trang_rieng(self):
-        kq = self.mo('#ban-tin')
+        kq = self.mo('?ban-do=1#ban-tin')
         self.assertTrue(kq['in_tin'] and kq['tin_o_body'], kq)
         self.assertEqual((kq['app'], kq['tin']), ('none', 4), kq)                   # chỉ còn bản tin, đủ bốn mục, in được
 
     def test_mo_phong_khong_co_ban_do(self):
-        kq = self.mo('#mo-phong')
+        kq = self.mo('?ban-do=1#mo-phong')
         self.assertEqual((kq['the'], kq['bd_hien']), ('tq', False), kq)            # bản mô phỏng: bản đồ chỉ bày số thật nên ẩn, mở Tổng quan như cũ
 
 
@@ -74,7 +79,7 @@ class BanDoMa(unittest.TestCase):
     def test_trong_trang_va_chi_doc(self):
         with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
             trang = f.read()
-        for x in ('id="bd"', 'id="the-bd"', 'id="bd-tin"', 'function veBanDo', "dungThe($('ben'),bd?'bd':'tq')"):
+        for x in ('id="bd"', 'id="the-bd"', 'id="bd-tin"', 'id="bd-sao"', 'function veBanDo', "dungThe($('ben'),bd?'bd':'tq')", 'const GIAO_DIEN_HOST_MOI=false'):
             self.assertIn(x, trang)
         with open(os.path.join(HERE, 'src', 'js', 'ban-do.js'), encoding='utf-8') as f:
             ma = f.read()
