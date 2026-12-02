@@ -59,6 +59,24 @@ class BanThu(Phong):
         them = ' Tệp cài cho máy mới chưa làm lại; máy chủ làm lại ở lượt tự phát hành sau.' if tt['ly_do'] == 'mo-tep-cai-hong' else ''
         return 'Máy chủ đã mở Bàn Việc bản %d cho mọi bàn%s; các bàn tự lên bản này.%s' % (tt['ban'], vi, them)
 
+    def can_de_y(self, tt, now):
+        return mien.luot_thu_can_de_y(tt, self.ten)
+
+    _XONG = {'da-mo': 'Bàn Việc bản %d đã mở cho mọi bàn.', 'thoi': 'Đã thôi Bàn Việc bản %d: máy chủ không đưa bản này tới các bàn khác.',
+             'thay-bang-ban-moi': 'Lượt thử Bàn Việc bản %d kết thúc: mã trên máy chủ đã có bản mới hơn.',
+             'phat-tay': 'Lượt thử Bàn Việc bản %d kết thúc: bản đang phát hành đã được phát hành tay.'}
+
+    def su_kien(self, truoc, tt, now):
+        """Một dòng khi lượt thử đổi trạng thái (bắt đầu, dừng, trở lại, mở, thôi, thay, phát tay). Lần hỏi thăm đầu sau khởi động: không."""
+        if not isinstance(truoc, dict) or type(tt.get('ban')) is not int:
+            return []
+        k = ('ban', 'g', 'tt', 'ly_do')
+        if tuple(truoc.get(x) for x in k) == tuple(tt.get(x) for x in k):
+            return []
+        if tt['tt'] in self._XONG:
+            return [self._XONG[tt['tt']] % tt['ban']]
+        return ['Bàn Việc %s.' % mien.luot_thu_the(tt, self.ten)['text']]
+
     def nghi(self, tt):
         return 30 if tt.get('tt') == 'dang-mo' else self.nhip
 
