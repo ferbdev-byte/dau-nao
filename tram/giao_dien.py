@@ -31,6 +31,7 @@ import gop_y
 import ho_so
 import hop_gui
 import khoa
+import lo_claude
 import lay_lai
 import thu_muc_chung
 import ngan_hang
@@ -179,6 +180,28 @@ def mo_cong_khai(s, rieng):
     return v
 
 
+def _claude(tk):
+    """Khoá claude của /api/state (contracts/ban-viec-api-claude.md): chan tính lại ở mỗi lần hỏi; null khi máy không tự lo Claude."""
+    lc = S.get('lo_claude')
+    try:
+        return lc.trang_thai(tk) if lc is not None else None
+    except Exception:
+        return None
+
+
+# Lệnh POST vẫn qua khi đang ở màn chờ cài hay màn Đăng nhập Claude (Q3: thẻ Chuẩn bị máy làm việc và Google Drive)
+MIEN_CHAN = ('/api/claude', '/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu',
+             '/api/lo-drive', '/api/drive')
+
+
+def _dang_chan():
+    lc = S.get('lo_claude')
+    try:
+        return bool(lc is not None and lc.chan())
+    except Exception:
+        return False
+
+
 def trang_thai_chung(tk=None, doi=False):
     """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'.
 
@@ -195,6 +218,7 @@ def trang_thai_chung(tk=None, doi=False):
         t = trang_thai()
         t['khoa'] = {'can': False, 'quyen': [q for q in (tk.get('quyen') or []) if isinstance(q, str)][:8]}
         t['nguoi_dung'] = khoa.tinh_trang(S['thu_muc'])['ten']       # tên người dùng tự đặt lần đầu đăng nhập; 'ten' vẫn là tên bàn
+        t['claude'] = _claude(tk)
         try:      # bản 63: thẻ Chuẩn bị máy làm việc; chỉ phiên đã vào hẳn mới có khoá này, null khi luồng không chạy được ở bàn này
             t['lo_drive'] = S['lo_drive'].trang_thai(tk) if S.get('lo_drive') else None
         except Exception:
@@ -203,7 +227,8 @@ def trang_thai_chung(tk=None, doi=False):
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
              'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
-             'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi))}
+             'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi)),
+             'claude': _claude(None)}     # màn khoá: chỉ tiến trình cài và thanh nhắc (bản rút gọn, không nút)
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
     if rieng:
         t['ten'] = rieng['ten']                           # bản 59: máy chủ ghi thẳng vào hộp thư riêng, bản chung không còn tên máy
@@ -511,6 +536,9 @@ class H(http.server.BaseHTTPRequestHandler):
         if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu', '/api/mo-cua-so'):
             self._bo_than()                                # đã có bản mới: phải cập nhật rồi mới dùng tiếp. Trang che màn hình bằng nút Cập nhật; đây là chốt phía sau nó
             return self._json(409, {'loi': 'Có bản Bàn Việc mới. Bấm Cập nhật để dùng tiếp.', 'cap_nhat': True})
+        if self.path not in MIEN_CHAN and _dang_chan():
+            self._bo_than()                                # công ty đã cấp Claude mà bàn chưa đăng nhập (hay đang cài lần đầu): chốt sau màn chặn
+            return self._json(423, {'loi': lo_claude.CAU['can-dang-nhap'], 'dang_nhap_claude': True})
         if self.path == '/api/gui':
             return self._gui()
         if self.path == '/api/ke-toan/gui':     # kế toán thả file sổ sách: vào Ke-toan\<ngày hôm nay>, Syncthing tự đưa về máy chủ
@@ -547,6 +575,18 @@ class H(http.server.BaseHTTPRequestHandler):
                 ghi('tram', 'Đặt tên và mật khẩu mới cho Bàn Việc')
                 _lo_drive_bat(self._tk())
             return self._json(200, {'loi': loi} if loi else {'ok': True})
+        if self.path == '/api/claude':           # ba lệnh cố định của Claude (lo_claude.LENH); trường khác bỏ qua
+            lc, lenh = S.get('lo_claude'), b.get('lenh')
+            if lc is None or lenh not in lo_claude.LENH:
+                return self._json(200, {'loi': 'Lệnh không đúng.'})
+            try:
+                r = lc.lenh(lenh, khoa.tinh_trang(S['thu_muc']).get('ten') or S.get('ten') or '', os.environ.get('COMPUTERNAME', '')[:40])
+            except Exception:
+                r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}
+            if lenh == 'nhan-dieu-hanh' and r.get('ok'):
+                ghi('tram', 'Đã nhắn người điều hành: bàn này chưa có tài khoản Claude')
+                day_ngay(tram.HOP_THU)
+            return self._json(200, r)
         if self.path == '/api/lo-drive':         # bản 63: các lệnh cố định của thẻ Chuẩn bị máy làm việc (lo_drive.LENH, có tao-gmail); trường khác bỏ qua
             ld, lenh = S.get('lo_drive'), b.get('lenh')
             if not ld:

@@ -171,6 +171,10 @@ DUOC = (
     ('tram/khoi_dong.py', 'ghi_tram_log', "os.replace(p, p + '.cu')", 1, 'tram.log xoay vòng (L)'),
     ('tram/khoi_dong.py', '_noi_cua_so_lenh', "open('CONOUT$', 'w', encoding='utf-8', errors='replace')", 1,
      'cửa sổ lệnh của Windows, không phải tệp (L)'),
+    ('tram/lo_claude.py', 'MayClaudeWindows.tai', "open(dich, 'wb')", 1,
+     'tải vào thư mục tạm tam-claude của lượt cài; kiểm cỡ, SHA-256, chữ ký rồi mới chạy, không phải đích thật (C)'),
+    ('tram/lo_claude.py', 'MayClaudeWindows.con_chay', "open(p, 'r+b')", 1,
+     'mở r+b chỉ để thử tệp còn bị tiến trình giữ, không ghi gì (L)'),
     ('tram/lo_drive.py', 'tai_https', "open(dich, 'wb')", 1, 'tải về tệp tạm do người gọi đưa (gat.ten_tam), người gọi thay_tam (C)'),
     ('tram/mot_tien_trinh.py', 'lay', "open(tep, 'a+b')", 1, 'tệp khoá một tiến trình: mở a+b (không cắt, không ghi nội dung) chỉ để giữ khoá một byte (L)'),
     ('tram/ngoai.py', 'Ngoai.luot', 'shutil.copy2(p, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
@@ -180,7 +184,8 @@ DUOC = (
     ('tram/tram.py', 'nhan', 'os.rename(os.path.join(moi, f), os.path.join(cua_toi, f))', 1, 'nhận phiếu: đổi tên một bước (C)'),
     ('tram/tram.py', 'tra', 'os.rename(p, dich)', 1, 'trả phiếu đã ghi kết quả an toàn: đổi tên một bước (R10)'),
     ('tram/tram.py', '_zip', "zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED)", 1, 'dựng zip trong bộ nhớ (io.BytesIO), không ghi đĩa (L)'),
-    ('tram/tram.py', 'mot_viec', "os.rename(p, os.path.join(hop, 'viec-moi', os.path.basename(p)))", 1, 'trả phiếu về hàng chờ: đổi tên một bước (C)'),
+    ('tram/tram.py', 'mot_viec', "os.rename(p, os.path.join(hop, 'viec-moi', os.path.basename(p)))", 2,
+     'trả phiếu về hàng chờ (vai bị gỡ; Claude chưa đăng nhập, spec 025 Q4): đổi tên một bước (C)'),
     ('tram/tram.py', 'tra_lai', 'os.rename(p, dich)', 1, 'chuyển phiếu: đổi tên một bước (C)'),
 )
 # Lời gọi .open(<biểu thức>) một đối số mà bộ quét không biết chế độ (coi là ghi) nhưng thật ra là đọc; cùng dạng mục với DUOC
@@ -190,6 +195,8 @@ DOC_MO = (
     ('van-phong/thienkhu/ngan_hang.py', 'lay', 'mo.open(req, timeout=het_gio)', 1, 'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
     ('tram/giao_dien.py', 'H.do_POST', 'webbrowser.open(link)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
     ('tram/giao_dien.py', '_mo_url', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),     # B34: mo_cua_so tách phần mở ra _mo_url
+    ('tram/lo_claude.py', 'MayClaudeWindows.tai', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=min(60, het_gio))", 1,
+     'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
     ('tram/lo_drive.py', 'MayWindows.mo_web', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
     ('tram/lo_drive.py', 'tai_https', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=60)", 1,
      'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
