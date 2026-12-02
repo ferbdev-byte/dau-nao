@@ -597,6 +597,20 @@ def test_W_116_W_120_W_235_W_239_tha_file(t):
         bo(t)
 
 
+def test_W_341_ten_file_tam(t):
+    cau = 'Tên file giống file tạm của Bàn Việc. Đổi tên file rồi gửi lại.'      # lời của luu_gui (tram/giao_dien.py) khi tên khớp ghi_an_toan.MAU_TAM
+    try:
+        dat(t, "t.lo_drive=null", "{'/api/gui':{loi:'%s'}}" % cau)
+        t.man('gui')
+        t.tinh("BV.gui.tha([{f:new File(['abc'],'Phieu.pdf.123.tram'),duong:''}])")
+        cho(t, 150)
+        loi = chu_o(t, '[data-o="gui-tien"]') or ''
+        co_trong(loi, 'Phieu.pdf.123.tram', cau)
+        kiem(bao(t) == cau, 'W-341: một file không gửi được thì dòng báo là lời của máy: %r' % bao(t))
+    finally:
+        bo(t)
+
+
 def _gui_lon(t, cau):
     try:
         t.man('gui')
@@ -880,7 +894,7 @@ if hasattr(K, 'dang_ky_ca'):
             ('W-240..W-242', test_W_103_W_111_W_240_W_242_tim_kho, _DM),
             ('W-112..W-115', test_W_112_W_115_W_243_tai_lieu_da_lay, _DM), ('W-243', test_W_112_W_115_W_243_tai_lieu_da_lay, _DM),
             ('W-116..W-120', test_W_116_W_120_W_235_W_239_tha_file, _DM), ('W-235..W-236', test_W_116_W_120_W_235_W_239_tha_file, _DM),
-            ('W-238..W-239', test_W_116_W_120_W_235_W_239_tha_file, _DM),
+            ('W-238..W-239', test_W_116_W_120_W_235_W_239_tha_file, _DM), ('W-341', test_W_341_ten_file_tam, _DM),
             ('YT3-01', test_YT3_01_qua_300mb_da_len_drive, _DR), ('YT3-01', test_YT3_01_qua_300mb_chua_chuyen, _CC),
             ('YT3-01', test_YT3_01_qua_300mb_chua_chuyen, _DM),
             ('W-121..W-126', test_W_121_W_126_W_130_W_282_W_284_thu_muc_gui, _DM), ('W-130', test_W_121_W_126_W_130_W_282_W_284_thu_muc_gui, _DM),
