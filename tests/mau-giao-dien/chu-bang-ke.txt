@@ -1,4 +1,4 @@
-# goc ca300f78f2f990d5ea8d36301c552605db22d620
+# goc 583c09fb1be738b40d2430f4c951af0181620a36
 Màn mới
 Kiểm
 Phủ B25
@@ -1628,6 +1628,17 @@ Báo người điều hành ngay để khoá máy cũ. Giấy tờ đã gửi v�
 Xoá nhầm file trong thư mục đồng bộ với máy chủ
 có gì mới
 Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
+chỉ trang điều hành
+bàn tự đăng ký
+Chưa đổi gì bạn thấy
+Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
+Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.
+Lần đầu vào bàn tự đăng ký: bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
+Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:
+Gửi Gmail
+Gmail chưa đúng dạng bls.tên@gmail.com.
+Chưa gửi được Gmail, thử lại sau ít giây.
+Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.
 B24-DNA
 Đã gửi lên
 Đã lấy về
@@ -1638,6 +1649,45 @@ Nhật ký việc
 Chưa có file nào.
 Bản đồ không vẽ được:
 trình duyệt không hỗ trợ
+Đầu vào
+Google Drive
+Thư mục Chung
+Hồ sơ của bàn
+Gửi lên
+Việc giao
+đang nối
+mất kết nối
+sẵn sàng
+chưa nối
+chờ gửi
+đang làm
+có đang đồng bộ
+đang dùng
+Có
+Không
+Thông báo của Bàn Việc
+Đây là máy chủ, không phải máy làm việc. Chép Bàn Việc sang máy làm việc của nhân viên rồi mở nó ở đó.
+Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.
+Tự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.
+Bấm đúp tệp chương trình Bàn Việc
+Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh tệp chương trình Bàn Việc), nên lần mở sau sẽ hỏi lại.
+Chưa mở được cửa sổ chọn thư mục. Mở lại Bàn Việc bằng lối tắt trên Desktop; vẫn vậy thì báo người điều hành.
+Cho Bàn Việc tự chạy mỗi khi bật máy?
+Nên chọn Có: như vậy việc người điều hành giao luôn có người nhận.
+Thoát Bàn Việc?
+Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc. File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.
+Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.
+Chép mã máy
+Đã chép mã máy
+Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.
+Không mở được giao diện: chỗ Bàn Việc dùng trên máy này đang bị chương trình khác giữ. Bàn Việc vẫn trực.
+Người điều hành đã trả lời góp ý
+Mở mục Góp ý ở Máy này để đọc lời đáp.
+Việc được giao đã xong
+Việc bị trả lại
+Bàn Việc có <n> tin mới
+<tên việc> và <n> việc khác
+Máy chủ chưa trả lời. Kiểm tra phần đồng bộ đang chạy và máy chủ đang bật; phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi nối lại.
 Điểm tốt phải giữ
 trước
 hội ý
@@ -1647,8 +1697,6 @@ Intel(R) Graphics
 NVIDIA GeForce RTX 5060 Ti
 Host không có GPU tích hợp
 máy yếu
-Có
-Không
 hộp Bàn Việc vẽ được
 mỗi dòng có màn mới tương ứng
 giữ nguyên
@@ -1667,7 +1715,6 @@ Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm
 nhớ đăng nhập
 chế độ thử
 nhắn mã này kèm tên của bạn cho người điều hành
-Thông báo của Bàn Việc
 Trạm
 lối tắt Bàn Việc trên Desktop
 kiểm tra mạng rồi bấm Thử nối lại
@@ -1718,18 +1765,10 @@ Thêm lối tắt (Add shortcut)
 Tất cả vị trí (All locations)
 Drive của tôi (My Drive)
 Thêm (Add)
-Thoát Bàn Việc?
 File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.
-Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.
 Dán đường dẫn thư mục Chung trên máy này (người điều hành chỉ chỗ nếu cần)
 Tiền vào (Thu)
-đang dùng
-có đang đồng bộ
-Chép mã máy
-Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.
 Đã cài xong Bàn Việc
-Tự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.
-Chưa mở được cửa sổ chọn thư mục. Mở lại Bàn Việc bằng lối tắt trên Desktop; vẫn vậy thì báo người điều hành.
 Tự chạy khi bật máy: chưa bật…
 Đã cài xong
 chưa bật tự chạy

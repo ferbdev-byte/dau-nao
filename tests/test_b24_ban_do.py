@@ -2,7 +2,7 @@
 """B24-DNA (T202): DNA chung và bản đồ của một bàn ở màn Hôm nay (plan.md mục "B24-DNA"; lệnh anh Cường 03/12/2026 04:46, 05:03).
 
 - Trang dựng ghép dna.css (B38) trước kieu.css, rồi kiểu của từng màn (man/*.css).
-- Bản đồ: tâm là trợ lý của bàn, mỗi nút một nhóm việc, mỗi tia một việc hay tệp THẬT của nhóm (trần 14 tia), thẻ nhóm mang tên việc thật,
+- Bản đồ: tâm là trợ lý của bàn, mỗi nút một nhóm việc, mỗi tia một việc hay tệp THẬT của nhóm (số trên nút là tổng thật, tia = min(tổng, 24)), thẻ nhóm mang tên việc thật,
   Nhật ký việc mới nhất ở trên. Rê chuột vào nút thì nhóm đó sáng, thẻ khác mờ; bấm nút thì phóng to, Esc lùi ra.
 - Một vòng requestAnimationFrame; dừng khi tab ẩn; đồng hồ giả bước lớn (không phụ thuộc tốc độ máy): dưới 30 khung/giây trong 2 giây thì tự hạ
   và dừng vòng; giảm chuyển động thì không chạy vòng (chỉ vẽ một khung khi dữ liệu đổi). Canvas 2D nên không WebGL vẫn vẽ.
@@ -27,7 +27,7 @@ SUA = ("t.ho_so=HO;t.hop_gui=HG;t.gui=[{ten:'PhieuCan_PC0456.pdf',kb:20,luc:N-90
        "t.nhan=[{ten:'HopDong_Mau.docx',kb:40,luc:N-120}];t.so_nhan=1;"
        "t.viec={cho:{so:1,ds:[{ten:'Soạn báo giá khách D',luc:N-300}]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}}")
 SO = {'ho': 2, 'drive': 5, 'gui': 4, 'nhan': 1, 'viec': 1, 'duyet': 2}
-TRAN = 14
+TRAN = 24
 
 
 def setUpModule():
@@ -116,13 +116,24 @@ class B24BanDo(unittest.TestCase):
         kiem('Hợp đồng khách A' in the.get('ho', '') and 'Soạn báo giá khách D' in the.get('viec', ''), 'thẻ nhóm phải mang tên việc thật: %r' % the)
         nk = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"bd-nk\"] tr'),function(e){return e.innerText.replace(/\\s+/g,' ')})")
         kiem(len(nk) >= 4 and 'HopDong_Mau.docx' in nk[0] and any('BaoCao_Tuan47.xlsx' in x for x in nk), 'Nhật ký việc: mới nhất ở trên: %r' % nk)
+        kiem('Bàn Việc' in nk[0] and any('Trợ lý' in x and 'Soạn báo giá khách D' in x for x in nk), 'Nhật ký có cột người làm và việc được giao: %r' % nk)
+        # 38g mục 5: dải Đầu vào, chip sáng khi nguồn hoạt động (mẫu có Drive và hộp thư Gửi lên)
+        vao = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-vao]'),function(e){o[e.dataset.vao]=e.className+'|'+e.innerText});return o})()")
+        kiem(len(vao) == 5 and 'bat' in vao['drive'].split('|')[0] and 'bat' in vao['gui'].split('|')[0] and '2 chờ gửi' in vao['gui'], 'dải Đầu vào: %r' % vao)
+        # 38g mục 6: cây hồ sơ, hồ sơ rồi file gắn vào
+        cay = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"bd-cay\"] li'),function(e){return e.className+'|'+e.textContent})")
+        kiem(sum(1 for x in cay if x.startswith('cay-ho|')) == 2 and any('HD_KhachA_PL01' in x for x in cay), 'cây hồ sơ của bàn: %r' % cay)
+        # 38g mục 2, 7: đám mây vài trăm hạt (máy ≤ 2 nhân ít hơn); nút trôi chậm theo thời gian
+        kiem(r['hat'] >= 60, 'đám mây hạt quá thưa: %r' % r['hat'])
+        p0 = [(g['x'], g['y']) for g in r['nhom']]
         chup(t, 'b24-dna-m06-ban-do.png')
         chup(t, 'b24-anim-01-dau.png')
         for i, ms in ((2, 1000), (3, 1000), (4, 3400)):     # trôi chậm và tự lần lượt nhóm khi không ai chạm (5 giây một nhóm), theo đồng hồ giả
             tua(t, ms)
             chup(t, 'b24-anim-%02d-%s.png' % (i, 'troi' if i < 4 else 'tu-lan-luot'))
-        f = tt(t)['focus']
-        kiem(f >= 0, 'không ai chạm mà không tự chọn nhóm: %r' % f)
+        r = tt(t)
+        kiem(r['focus'] >= 0, 'không ai chạm mà không tự chọn nhóm: %r' % r['focus'])
+        kiem(r['nhe'] or [(g['x'], g['y']) for g in r['nhom']] != p0, 'nút phải trôi chậm: %r' % p0)
         # rê chuột vào nút thứ ba: nút đó được chọn, thẻ của nó sáng, thẻ khác mờ
         g = tt(t)['nhom'][2]
         t.gui('Input.dispatchMouseEvent', type='mouseMoved', x=g['x'], y=g['y'])
