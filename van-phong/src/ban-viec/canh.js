@@ -1,12 +1,12 @@
 /* Cảnh tủ ba ngăn M26 (three.js r128 đặt sẵn ở /three.min.js). Chỉ minh hoạ: mọi số liệu nằm ở HTML; canvas pointer-events:none, aria-hidden.
-   Ngân sách: ≤ 6 lần vẽ, ≤ 462 tam giác, DPR ≤ 1,5 (máy yếu bắt đầu ở 1). Một lịch vẽ duy nhất, chỉ vẽ khi có thay đổi; dừng khi ô bị ẩn.
+   Ngân sách: ≤ 6 lần vẽ, ≤ 462 tam giác (tủ 4 lần vẽ, tờ giấy bay 1), DPR ≤ 1,5 (máy yếu bắt đầu ở 1). Một lịch vẽ duy nhất, chỉ vẽ khi có thay đổi; dừng khi ô bị ẩn.
    Không WebGL, bộ vẽ phần mềm, lỗi dựng hay vẽ, mất ngữ cảnh, máy yếu (P8): dọn hết, về hình tĩnh SVG, ghi lý do ở data-khong3d.
    ui.js gọi bat() sau khi khung và thao tác đã xong. */
 (function () {
   'use strict';
   var BV = window.BV = window.BV || {};
   var goc = document.documentElement;
-  var st = { rd: null, the: null, cv: null, o: null, raf: 0, tat: '', gpu: '', tiLe: 1, giam: false, ro: null, man: '', canh: {}, p8: null };
+  var st = { rd: null, the: null, cv: null, o: null, raf: 0, tat: '', gpu: '', tiLe: 1, giam: false, ro: null, man: '', canh: {}, p8: null, bay: null, soBay: 0 };
 
   var phanMem = function (ten) { return /SwiftShader|Basic Render|llvmpipe|Software/i.test(String(ten || '')); };
 
@@ -70,7 +70,7 @@
     try { return new T.Color(v || du).convertSRGBToLinear(); } catch (e) { return new T.Color(du).convertSRGBToLinear(); }
   }
 
-  /* Tủ ba tầng: khung 12 hộp, mặt ngăn 3 hộp (màu theo ngăn), 4 cột, một bóng: 4 lần vẽ, 342 tam giác. */
+  /* Tủ ba tầng: khung 12 hộp, mặt ngăn 3 hộp (màu theo ngăn), 4 cột, một bóng: 4 lần vẽ, 342 tam giác. Tờ giấy bay: 1 lần vẽ, 2 tam giác. */
   function dung(T) {
     var sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 100);
     sc.add(new T.HemisphereLight(0xffffff, 0xd6dce6, 0.95));
@@ -95,7 +95,9 @@
     var bong = new T.Mesh(new T.PlaneGeometry(7, 5), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: new T.CanvasTexture(nen) }));
     bong.rotation.x = -Math.PI / 2;
     bong.position.y = 0.01;
-    nhom.add(khung, mat, cot, bong);
+    var giay = new T.Mesh(new T.PlaneGeometry(0.46, 0.6), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: T.DoubleSide }));
+    giay.visible = false;
+    nhom.add(khung, mat, cot, bong, giay);
     var m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3();
     var dat = function (im, i, x, y, z, sx, sy, sz) { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q, s.set(sx, sy, sz))); };
     var k = 0, i;
@@ -118,7 +120,9 @@
       cam.lookAt(nhin);
       cam.updateProjectionMatrix();
     }
-    return { sc: sc, cam: cam, khungHinh: khungHinh };
+    /* mặt trước của ngăn: Đang làm trên cùng, Chờ duyệt giữa, Đã xong dưới cùng */
+    var truoc = function (ngan) { return new T.Vector3(0, 0.2 + { xong: 0, cho: 1, lam: 2 }[ngan] * CACH + H + 0.2, D / 2 + 0.3); };
+    return { sc: sc, cam: cam, khungHinh: khungHinh, giay: giay, truoc: truoc };
   }
 
   /* Một lịch vẽ: veLai() xin một khung. Mỗi khung chỉ gọi cảnh đã đăng ký của màn đang mở (dangKy): buoc(t) trả đúng là cảnh còn chuyển
@@ -130,6 +134,7 @@
     var c = st.canh[st.man], t = performance.now(), dong = false;
     try {
       dong = !!(c && c.buoc && c.buoc(t));
+      dong = buocBay(t) || dong;
       st.rd.render(st.the.sc, st.the.cam);
     } catch (e) { return tat('ve-loi'); }
     if (!dong) return;
@@ -137,6 +142,27 @@
     if (kq === 'tat') return tat('may-yeu');
     if (kq === 'ha') { st.tiLe = 1; doiCo(); }
     veLai();
+  }
+  /* Tờ giấy bay từ ngăn cũ sang ngăn mới theo cung, 900 ms, rồi ẩn (design-decision mục 5). Số trên trang đã đổi trước, không chờ cảnh. */
+  function buocBay(t) {
+    var b = st.bay, g = st.the.giay;
+    if (!b) return false;
+    if (b.t0 < 0) b.t0 = t;
+    var k = Math.min(1, (t - b.t0) / 900), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    g.visible = k < 1;
+    g.position.lerpVectors(b.tu, b.den, e);
+    g.position.y += Math.sin(Math.PI * e) * 0.9;
+    g.position.z += Math.sin(Math.PI * e) * 0.6;
+    g.rotation.set(-0.35, 0, Math.sin(Math.PI * e) * 0.5);
+    if (k >= 1) st.bay = null;
+    return k < 1;
+  }
+  function bay(tu, den) {
+    if (st.tat || st.giam || !st.rd || !st.o || !st.o.getClientRects().length || tu === den) return false;
+    st.soBay++;
+    st.bay = { t0: -1, tu: st.the.truoc(tu), den: st.the.truoc(den) };
+    veLai();
+    return true;
   }
   function veLai() {
     if (st.rd && !st.raf && !document.hidden && st.o && st.o.getClientRects().length) st.raf = requestAnimationFrame(ve);
@@ -197,7 +223,8 @@
     dangKy: function (man, c) { st.canh[man] = c; if (st.tat) baoTat(c); else veLai(); },
     veLai: veLai,
     datGiam: function (g) { st.giam = !!g; veLai(); },
-    tt: function () { return { dpr: st.rd ? st.rd.getPixelRatio() : st.tiLe, giam: st.giam, tat: st.tat, gpu: st.gpu }; },
+    bay: bay,
+    tt: function () { return { dpr: st.rd ? st.rd.getPixelRatio() : st.tiLe, giam: st.giam, tat: st.tat, gpu: st.gpu, bay: st.soBay }; },
     thongSo: function () { if (!st.rd) return null; var i = st.rd.info.render; return { ve: i.calls, tam_giac: i.triangles }; }
   };
 })();
