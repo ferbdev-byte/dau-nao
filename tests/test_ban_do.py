@@ -1,0 +1,82 @@
+# -*- coding: utf-8 -*-
+"""Bản đồ công ty (B38): màn mặc định của trang máy chủ. Mở trang thật trong trình duyệt không cửa sổ (cùng cách với test_giao_dien.py):
+bản trực tiếp mở Bản đồ trước, đủ năm khu (nguồn, đầu não, bàn, phòng ban, kho tri thức) và bản tin sáng; bấm một bàn thì sang đúng màn Bàn làm việc;
+/#ban-tin chỉ còn bản tin; bản mô phỏng không có bản đồ (bản đồ chỉ bày số thật). Không có trình duyệt thì bỏ qua."""
+import html as _html
+import re
+
+from khung import *  # noqa: F401,F403
+import test_giao_dien as gd
+
+# đọc tình trạng bản đồ sau khi trang dựng xong, rồi bấm bàn đầu tiên trên bản đồ và xem trang nào mở
+CHEN = r"""<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message)},true);
+var ce=console.error;console.error=function(){loi.push('CONSOLE: '+[].map.call(arguments,String).join(' '));return ce.apply(console,arguments)};
+addEventListener('load',function(){setTimeout(function(){
+ var $=function(i){return document.getElementById(i)},n=function(s){return document.querySelectorAll(s).length},chon=function(){var b=document.querySelector('#ben [role=tablist] [aria-selected=true]');return b?b.dataset.the:''},
+  bd=$('bd'),kq={the:chon(),bd_hien:!!bd&&!bd.hidden&&!bd.classList.contains('an'),nguon:n('#bd-nguon>li'),tam:($('bd-tam')||{}).textContent||'',ban:n('#bd-ban>li>button'),
+  pb:n('#bd-pb>li>button'),kho:n('#bd-kho>li'),tin:n('#bd-tin-noi h4'),can:n('#bd-can>li'),in_tin:document.documentElement.classList.contains('in-tin'),
+  app:getComputedStyle(document.querySelector('.app')).display,tin_o_body:!!bd&&$('bd-tin').parentNode===document.body};
+ var b=document.querySelector('#bd-ban button');if(b&&kq.bd_hien)b.click();
+ setTimeout(function(){kq.sau_bam=chon();kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},500)},2500)})})();</script>"""
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+@unittest.skipUnless(gd.TRINH_DUYET, 'không có Chrome, Chromium hay Edge trên máy này')
+class BanDoCongTy(unittest.TestCase):
+    chay = gd.GiaoDien.chay
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tam = tempfile.mkdtemp(dir=TMP)
+        with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
+            goc = f.read()
+        cls.trang = os.path.join(cls.tam, 'trang.html')
+        with open(cls.trang, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(goc.replace('<head>', '<head>' + CHEN, 1))
+
+    def mo(self, duoi):
+        cu = srv.STATIC['/']
+        srv.STATIC['/'] = (self.trang, 'text/html; charset=utf-8')
+        self.addCleanup(srv.STATIC.__setitem__, '/', cu)
+        ra, loi_tr = self.chay(BASE + '/' + duoi, ['--disable-3d-apis', '--window-size=1280,800', '--dump-dom'], 6000)
+        if b'<html' not in ra[:2000].lower():
+            self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
+        m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
+        self.assertTrue(m, 'trang không chạy tới cuối đoạn kiểm tra')
+        kq = json.loads(_html.unescape(m.group(1).decode('utf-8')))
+        self.assertEqual(kq['loi'], [], kq)
+        return kq
+
+    def test_truc_tiep_mo_ban_do_truoc(self):
+        kq = self.mo('')
+        self.assertEqual((kq['the'], kq['bd_hien']), ('bd', True), kq)
+        self.assertEqual((kq['nguon'], kq['kho'], kq['tin']), (4, 4, 4), kq)      # bốn nguồn, bốn ô kho tri thức, bốn mục bản tin
+        self.assertIn('Đầu não', kq['tam'])
+        self.assertIn('tài liệu trong mục lục', kq['tam'])
+        self.assertGreaterEqual(kq['ban'], 1, kq)
+        self.assertGreaterEqual(kq['can'], 1, kq)                                   # có mục hay dòng "không có gì cần anh xem"
+        self.assertEqual(kq['sau_bam'], 'nv', kq)                                    # bấm một bàn trên bản đồ: mở màn Bàn làm việc có sẵn
+        self.assertFalse(kq['in_tin'] or kq['tin_o_body'], kq)
+
+    def test_ban_tin_trang_rieng(self):
+        kq = self.mo('#ban-tin')
+        self.assertTrue(kq['in_tin'] and kq['tin_o_body'], kq)
+        self.assertEqual((kq['app'], kq['tin']), ('none', 4), kq)                   # chỉ còn bản tin, đủ bốn mục, in được
+
+    def test_mo_phong_khong_co_ban_do(self):
+        kq = self.mo('#mo-phong')
+        self.assertEqual((kq['the'], kq['bd_hien']), ('tq', False), kq)            # bản mô phỏng: bản đồ chỉ bày số thật nên ẩn, mở Tổng quan như cũ
+
+
+class BanDoMa(unittest.TestCase):
+    """Không cần trình duyệt: bản đồ có trong trang dựng sẵn, chỉ đọc /api/state, không gửi lệnh nào lên máy chủ."""
+
+    def test_trong_trang_va_chi_doc(self):
+        with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
+            trang = f.read()
+        for x in ('id="bd"', 'id="the-bd"', 'id="bd-tin"', 'function veBanDo', "dungThe($('ben'),bd?'bd':'tq')"):
+            self.assertIn(x, trang)
+        with open(os.path.join(HERE, 'src', 'js', 'ban-do.js'), encoding='utf-8') as f:
+            ma = f.read()
+        for cam in ('fetch(', 'hostAct(', 'XMLHttpRequest', 'localStorage', 'setInterval(', 'requestAnimationFrame('):
+            self.assertNotIn(cam, ma)                                              # không gọi máy chủ, không tự vẽ lại theo nhịp
