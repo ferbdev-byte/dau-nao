@@ -41,6 +41,7 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "tc-so",            # khung mới, dải chỉ số dưới sân khấu
        "dna",              # DNA chung của máy chủ và Bàn Việc (B38): token nền đen than, màu phòng, nhãn hoa, thẻ, ô số, bảng, chip
        "ban-do",           # Bản đồ công ty: đầu vào, đồ thị toả tia, thẻ nhóm trợ lý, số liệu, cần anh duyệt, nhật ký, kho tri thức, bản tin
+       "h2-cong-viec",     # B38-2 nhóm A theo DNA: Giao việc, Cần để ý, Tài liệu, AI tài liệu (chỉ khi giao diện máy chủ mới bật)
        "claude-ban")       # Bàn Việc: màn chờ cài, màn Đăng nhập Claude, thanh nhắc Claude
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
@@ -58,6 +59,7 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: máy chủ tự lập sau mỗi lượt đồng bộ, chỉ quản trị viên có phiên, nhận xét AI khi bấm
       "bao-cao-dieu-hanh-qd",  # trong Báo cáo điều hành: phân tích hỗ trợ quyết định một vấn đề khi bấm, phương án tham khảo, bản đã lưu
       "ban-do",           # Bản đồ công ty: màn mặc định của máy chủ, chỉ số thật từ /api/state, bản tin sáng ở /#ban-tin
+      "h2-cong-viec",     # B38-2 nhóm A: lớp DNA cho bốn màn công việc, lối mở trong Ctrl K, số đếm lên, dòng mới mờ dần vào
       "trang")           # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
 OUT_BAN = SRC.parent / "ban-viec.html"      # trang Bàn Việc bản 60 (ban-moi/): một trang riêng, chỉ bàn được máy chủ bật mới thấy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
