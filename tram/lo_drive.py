@@ -227,9 +227,9 @@ def tach_ten(dn):
     return [(k.strip().upper(), v.strip()) for k, _, v in (x.partition('=') for x in ra)]
 
 
-def danh_gia_ky(ra):
+def danh_gia_ky(ra, to_chuc='Google LLC'):
     """Kết quả kiểm chữ ký (JSON {"s": Status, "n": Subject}) đạt khi Status là Valid và tổ chức (O) của người ký là đúng một
-    giá trị Google LLC. Subject tách có xét ngoặc kép: tên chung chứa chuỗi ", O=Google LLC," không lừa được (review vòng 1 NS9)."""
+    giá trị to_chuc (Google LLC cho Drive, Anthropic, PBC cho Claude Code). Subject tách có xét ngoặc kép: tên chung chứa chuỗi ", O=Google LLC," không lừa được (review vòng 1 NS9)."""
     try:
         j = json.loads(str(ra).strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -237,7 +237,7 @@ def danh_gia_ky(ra):
     if not isinstance(j, dict) or j.get('s') != 'Valid' or not isinstance(j.get('n'), str):
         return False
     tp = tach_ten(j['n'])
-    return tp is not None and [v for k, v in tp if k == 'O'] == ['Google LLC']
+    return tp is not None and [v for k, v in tp if k == 'O'] == [to_chuc]
 
 
 def _xoa(p):
