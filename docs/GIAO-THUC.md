@@ -137,6 +137,7 @@ Trung tâm không tự đòi lại việc đang kẹt. Nó báo cho chủ; chủ
 - Mã trong giao thức không mang tên hệ thống hay tên công ty. Đổi tên hiển thị không được đụng tới giao thức.
 - Phiên bản sau chỉ được **thêm** dòng đầu và thư mục mới. Không đổi nghĩa cái đã có. Bên đọc bỏ qua dòng đầu và thư mục nó không biết.
 - Máy nhân viên cập nhật chậm hơn máy host; trung tâm phải luôn hiểu được file do phiên bản cũ ghi.
+- Tệp tạm của Bàn Việc (bản 69): Bàn Việc ghi tệp (kể cả trong `_hop-thu`) vào tệp tạm `<tên đích>.<pid>[.<n>].tram` cạnh đích rồi thay đích một bước, nên bên đọc chỉ thấy bản cũ hay bản mới nguyên vẹn. Tên khớp `^.+\.\d+(\.\d+)?\.tram$` không phải Việc hay tài liệu: bên đọc bỏ qua; Bàn Việc tự xoá tạm của mình cũ hơn 60 giây lúc vào ca.
 
 ## 7. Kỹ năng
 
@@ -418,6 +419,18 @@ Mã `drive-loi-tat-lap` thêm sau bốn mã trên, chỉ thêm. Từ bản Bàn 
 - **Không có mã `van_de` nào cho Claude.** Tình trạng Claude chỉ đi trong khoá `claude`; Bàn Việc không kể mã nào về Claude trong `van_de`, trung tâm không thêm mã nào vào `VAN_DE`. Dòng Cần để ý về Claude (mức thấp, chỉ nêu tên bàn) do trung tâm tự suy từ khoá `claude` và dấu đã cấp Claude (mục 17e).
 - **Email Claude** là tài khoản Claude đang đăng nhập trên máy. Đây là chỗ duy nhất nó rời máy nhân viên: `may-nay.json` → máy chủ → trang điều hành, và trang chỉ thấy khi người xem đã đăng nhập trang điều hành (hay trang chưa đặt mật khẩu). Nó không vào bản trạng thái chung, `ban-nay.json`, nhật ký, báo cáo, tin thông báo hay cửa MCP. Email Claude khác Gmail chuẩn của bàn thì trung tâm chỉ cảnh báo, không chặn. Mục 17d không đổi nghĩa: Gmail chuẩn đi xuống, trung tâm gửi nó trong `tai_khoan_google.gmail` của `ban-nay.json` và Bàn Việc không ghi nó vào tệp nào trong hộp thư; email Claude đi lên, Bàn Việc kể nó trong khoá `claude` của `may-nay.json`.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay.json`.
+
+**Bàn Việc quay về bản cũ (khoá `quay_ve`, spec 027).** Một khoá mới của `may-nay.json`; chỉ thêm, các khoá đã có giữ nguyên nghĩa. Trung tâm cũ bỏ qua nó; Bàn Việc cũ không ghi nó.
+
+```json
+"quay_ve": {"tu": 70, "ve": 69, "luc": 1795000180}
+```
+
+- **Ai ghi, khi nào.** Bàn Việc ghi khi vừa quay về từ bản `tu` (bản mới chưa chạy được trên máy đó) và đang chạy đúng bản `ve`. Lên được bất kỳ bản nào khác thì thôi ghi. `luc` là lúc quay về (giây). Không có mã băm, đường dẫn, tên người hay tên máy trong khoá này.
+- **Ai đọc.** Chỉ trung tâm, qua `hop_thu.may_nay_quay_ve`. Nhận khi đủ cả: tệp không quá 8000 byte; `quay_ve` là đối tượng; `tu`, `ve` là số nguyên (không phải `true`/`false`) trong 1..99.999 và `tu > ve`; `ve` bằng `phien_ban` của cùng tệp; `luc` là số nguyên lớn hơn 0 (không so với đồng hồ máy chủ). Sai bất kỳ điều nào thì như không có khoá. Trung tâm chỉ lấy `tu` và `ve`, không đọc khoá nào khác trong `quay_ve`.
+- **Hai cách đọc.** Còn mới (tệp sửa trong nửa giờ, như mọi khoá khác của `may-nay.json`) cho việc cần biết bàn đang sống; và tới 7 ngày theo giờ sửa tệp cho dòng Cần để ý "Bàn X đã quay về bản N-1 (bản N chưa chạy được trên máy đó).", để dòng không mất khi máy bàn tắt qua đêm rồi bị báo lại mỗi sáng. Quá 7 ngày thì dòng tự mất.
+- **Quay về là khôi phục bản đã có trên máy, không đổi nghĩa "không bao giờ nhận bản số nhỏ hơn".** Bàn Việc không nhận bản số nhỏ hơn từ `Chung\Claude\tram` hay `cap-nhat`; nó chỉ chạy lại bản trước đã cài sẵn trên chính máy đó khi bản mới không lên được.
+- Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay-quay-ve.json` (mẫu cũ `may-nay.json` giữ nguyên, không có khoá này).
 
 ## 15. Góp ý của người dùng
 

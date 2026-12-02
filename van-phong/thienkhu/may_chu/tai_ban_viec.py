@@ -6,15 +6,17 @@ tải" (rclone link) và ghi sổ Nhat-ky\\tai-ban-viec.json. Từ lần chép t
 mới công khai ngay khi copyto xong: mọi lỗi từ bước copyto trở đi đặt cờ "ngo" (ghi cả vào sổ) và link bị ẩn (trang không hiện, đường ngắn
 trả 404) cho tới khi một lượt sau chép và kiểm mã băm đạt. Đường ngắn /tai-ban-viec (web.py) chuyển tới link đó.
 Tệp cài không chứa bí mật (Bàn Việc, Syncthing, mã thiết bị Syncthing của máy chủ); vào Bàn Việc vẫn phải được duyệt máy và đăng nhập.
-Remote mặc định là remote Drive của toà Sao Lưu (quyền drive.file: chỉ thấy tệp do máy chủ tạo); không bao giờ là remote mã hoá hay remote chỉ đọc.
+Remote mặc định là remote riêng "tai-ban-viec" (tài khoản mẹ, quyền drive.file: chỉ thấy tệp do máy chủ tạo), tách khỏi remote sao lưu;
+không bao giờ là remote mã hoá hay remote chỉ đọc.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, notify, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (mc.phat_hanh: tệp cài và phiếu; mc.sao_luu: rclone)
 
 THU_MUC, TEN = 'Tai-Ban-Viec', 'Cai-Ban-Viec.exe'
 DUONG_NGAN = '/tai-ban-viec'
-REMOTE_TBV = str(conf('remote_tai_ban_viec', 'THIENKHU_REMOTE_TBV', REMOTE))
-REMOTE_TBV = REMOTE_TBV if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TBV) and REMOTE_TBV not in (REMOTE_MA, REMOTE_TL) else REMOTE
+TBV_MAC_DINH = 'tai-ban-viec'   # remote riêng (tài khoản mẹ, quyền drive.file), tách khỏi remote sao lưu đang chờ anh Cường bật
+REMOTE_TBV = str(conf('remote_tai_ban_viec', 'THIENKHU_REMOTE_TBV', TBV_MAC_DINH))
+REMOTE_TBV = REMOTE_TBV if re.fullmatch(r'[A-Za-z0-9_\-]{1,40}', REMOTE_TBV) and REMOTE_TBV not in (REMOTE_MA, REMOTE_TL) else TBV_MAC_DINH
 SO = 'tai-ban-viec.json'                                   # trong Nhat-ky: mã tệp Drive, mã băm và bản của lần chép đạt gần nhất
 HAN_CHEP = 900
 TBV = {'ma': '', 'sha': '', 'phien_ban': 0, 'luc': 0.0, 'loi': '', 'ngo': False}
@@ -89,7 +91,11 @@ def tbv_tick():
         return None
     rc = mc.sao_luu.find_rclone()
     if not rc or mc.sao_luu.ds_remote(rc).get(REMOTE_TBV) != 'drive':
-        return _loi('máy chủ chưa nối Google Drive (remote %s)' % REMOTE_TBV, ngo=False, nhan=False)
+        # lần đăng nhập làm từ một ứng dụng đóng gói (như ứng dụng Claude) bị cất vào vùng ảo hoá của nó: máy chủ không thấy (B32c 02/12)
+        lac = rc and any(x.get('loai') == 'msix' for x in mc.sao_luu.cau_hinh_lac(rc))
+        return _loi('máy chủ chưa nối Google Drive (remote %s)%s' % (REMOTE_TBV, '. Có một tệp cấu hình rclone nằm lạc trong vùng ảo hoá của '
+                    'một ứng dụng đóng gói (như ứng dụng Claude): lần đăng nhập làm từ đó máy chủ không thấy, phải đăng nhập lại từ cửa sổ '
+                    'cmd thường' if lac else ''), ngo=False, nhan=False)
     dich = '%s:%s/%s' % (REMOTE_TBV, THU_MUC, TEN)
     try:
         if _chay([rc, 'copyto', mc.phat_hanh.TEP_CAI, dich], HAN_CHEP) != 0:

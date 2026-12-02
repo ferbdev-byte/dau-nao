@@ -9,6 +9,8 @@ import os
 import sys
 import threading
 
+import ghi_an_toan as gat
+
 CHO_GIAY = 120          # bên đến sau chờ bên giữ nhả khoá hay mở cửa sổ tối đa chừng này
 _GIU = {}               # tệp khoá -> tệp đang mở của chính tiến trình này
 
@@ -57,8 +59,7 @@ def lay(tep=None):
         return None
     _GIU[tep] = f
     try:
-        with open(tep + '.pid', 'w', encoding='ascii') as g:
-            g.write(str(os.getpid()))
+        gat.ghi_de(tep + '.pid', str(os.getpid()), ma_hoa='ascii')     # bên đến sau đọc .pid: thấy bản cũ hay bản mới nguyên vẹn
     except OSError:
         pass
     return f

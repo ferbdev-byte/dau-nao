@@ -120,14 +120,14 @@ def than_xong(kho, nguoi, ma):
 VAN_DE = mien.VAN_DE     # mã vấn đề Bàn Việc tự kể; lời và gợi ý nằm ở mien
 
 
-def _doc_may_nay(base, now, cho_cu=False):
-    """(nội dung, lúc sửa) của may-nay.json, hay (None, 0) khi chưa có, đã cũ quá nửa giờ, quá 8000 byte hay hỏng (kể cả JSON lồng quá sâu).
+def _doc_may_nay(base, now, cho_cu=False, toi_da=None):
+    """(nội dung, lúc sửa) của may-nay.json, hay (None, 0) khi chưa có, đã cũ quá nửa giờ (hay quá toi_da giây), quá 8000 byte hay hỏng (kể cả JSON lồng quá sâu).
     Một lần mở: tuổi lấy từ chính tệp đã mở, đọc tối đa 8001 byte nên trần tính trên dữ liệu thực đọc, không trên cỡ của đường dẫn.
     cho_cu: nhận cả tệp đã cũ (đường cơ sở của bàn thử, B26); mọi giới hạn khác giữ nguyên."""
     try:
         with open(os.path.join(base, 'may-nay.json'), 'rb') as f:
             mt = os.fstat(f.fileno()).st_mtime
-            b = f.read(8001) if cho_cu or mien.loi_ke_con_moi(mt, now) else b''
+            b = f.read(8001) if cho_cu or (mien.loi_ke_con_moi(mt, now) if toi_da is None else now - mt <= toi_da) else b''
         if not b or len(b) > 8000:
             return None, 0
         j = json.loads(b.decode('utf-8-sig'))
@@ -139,6 +139,15 @@ def _doc_may_nay(base, now, cho_cu=False):
 def may_nay_claude(base, now):
     """Khoá claude của may-nay.json đã lọc (mien.loc_claude), cùng trần và tuổi với may_nay; None khi không có. Email Claude chỉ đi đường này."""
     return mien.loc_claude(_doc_may_nay(base, now)[0])
+
+
+QUAY_VE_TOI_DA = 7 * 86400     # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
+
+
+def may_nay_quay_ve(base, now, toi_da=mien.LOI_KE_TUOI):
+    """Khoá quay_ve của may-nay.json đã lọc (mien.loc_quay_ve): {'tu', 've'} hay None. Cùng trần 8000 byte với may_nay; tuổi tệp tối đa toi_da giây
+    (mặc định còn mới như may_nay, cho lượt thử; dòng Cần để ý gọi với QUAY_VE_TOI_DA)."""
+    return mien.loc_quay_ve(_doc_may_nay(base, now, toi_da=toi_da)[0])
 
 
 def may_nay(base, now, cho_cu=False):
@@ -266,8 +275,10 @@ def doc(kho, nguoi, now):
         mn_luc = os.path.getmtime(os.path.join(base, 'may-nay.json'))     # Bàn Việc ở bàn này kể lần cuối lúc nào, kể cả khi đã cũ
     except OSError:
         mn_luc = 0
-    j, mt = _doc_may_nay(base, now)                                         # may_nay và claude_loc lọc từ cùng một lần đọc, claude_luc là mốc của lần mở đó
-    return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'claude_loc': mien.loc_claude(j), 'claude_luc': mt, 'may_nay_luc': mn_luc, 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
+    j7, mt7 = _doc_may_nay(base, now, toi_da=QUAY_VE_TOI_DA)                    # một lần mở cho cả ba: quay_ve đọc tới 7 ngày, phần còn lại chỉ khi còn mới
+    j, mt = (j7, mt7) if mien.loi_ke_con_moi(mt7, now) else (None, 0)       # may_nay và claude_loc lọc từ cùng một lần đọc, claude_luc là mốc của lần mở đó
+    return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'claude_loc': mien.loc_claude(j), 'claude_luc': mt, 'may_nay_luc': mn_luc,
+            'quay_ve': mien.loc_quay_ve(j7), 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
             'inbox': len(cho), 'doing': len(lam), 'done': len(xong),
             'inbox_old': min((t['updated'] for t in cho), default=None),
             'doing_old': min((t['updated'] for t in lam), default=None)}
