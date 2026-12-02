@@ -373,12 +373,15 @@ def test_H_053_H_055_tu_thay_ngam(t):
     viet(os.path.join(d, tram.HOP_THU, 'dang-lam', 'claude-1', 'viec.md'), 'x')
     kiem(khoi_dong.dang_lam_viec(d), 'H-053: trợ lý đang làm dở mà Bàn Việc vẫn tự thay')
     nguon = inspect.getsource(khoi_dong)
-    kiem("time.time() - giao_dien.S.get('xem_luc', 0) > 30 and not dang_lam_viec(" in nguon, 'H-053: điều kiện tự thay ngầm đã đổi')
+    kiem(re.search(r"now - giao_dien\.S\.get\('xem_luc', 0\) > 30 and .*and da_ranh\(thu_muc\)", nguon) and
+         'dang_lam_viec(thu_muc) is False' in inspect.getsource(khoi_dong.da_ranh), 'H-053: điều kiện tự thay ngầm đã đổi')   # B27: rảnh = không việc dở
     kiem(re.search(r"if p and cap_nhat\(p, nen\):", nguon), 'H-054: thay bản trước khi vào ca')
     ra = io.StringIO()
     with contextlib.redirect_stdout(ra):
         kq = khoi_dong.cap_nhat(os.path.join(d, 'khong-co-ban-moi.exe'), True)
-    kiem(not kq and 'Không cập nhật được Bàn Việc: ' in ra.getvalue(), 'H-055: %r' % ra.getvalue())
+    kiem(not kq, 'H-055: không có bản mới mà vẫn thay: %r' % ra.getvalue())
+    # B27: thiếu phiếu thì cap_nhat trả False lặng lẽ; lời nhật ký chỉ in khi chép hỏng, gây được thì phải ghi tệp lượt thật nên soi mã
+    kiem("print('Không cập nhật được Bàn Việc: %s' % e)" in inspect.getsource(khoi_dong.cap_nhat), 'H-055: lời nhật ký khi không thay được đã đổi')
 
 
 # ---------------- M05 Chuẩn bị máy ----------------
