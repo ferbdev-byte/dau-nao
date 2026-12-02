@@ -22,6 +22,10 @@ HM.api=(()=>{
     hoiNgay(){clearTimeout(hen);return hoi()},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
     async lam(body){try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
+        const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));await A.hoiNgay();return j}   /* chờ trạng thái mới: nút bật lại theo trạng thái mới */
+      catch(e){return{error:'Không gọi được máy chủ.'}}},
+    /* tải kỹ năng chung lên: POST /api/skill, thân {ten, files:[{path, text}]} như trang cũ; trả {msg, ten} hay {error}, không ném lỗi */
+    async taiKyNang(body){try{const r=await fetch('/api/skill',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
       catch(e){return{error:'Không gọi được máy chủ.'}}}
   };

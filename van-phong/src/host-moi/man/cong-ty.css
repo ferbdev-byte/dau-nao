@@ -1,0 +1,56 @@
+/* ================= host-moi/man/cong-ty.css: kiểu chung của năm màn nhóm C (phong-ban, ban-lam-viec, quan-ly, dinh-ky, nhat-ky) =================
+   Mọi luật nằm dưới .m-c (lớp gốc chung, màn nào cũng kèm lớp riêng .m-<ten>). Chỉ dùng token --dna-*. */
+.m-c{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:1240px;margin:0 auto}
+.m-c .m-dau{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:var(--dna-k1)}
+.m-c .m-dau h3{margin:0;font-size:24px;font-weight:650;letter-spacing:-.015em;color:var(--dna-chu)}
+.m-c .m-dau .dna-cham{width:10px;height:10px;background:var(--mau,var(--dna-tat));box-shadow:0 0 12px var(--mau,transparent)}
+.m-c .m-dau p{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-c .m-so{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--dna-k2)}
+.m-c .m-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--dna-k2)}
+.m-c .m-hai{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--dna-k3);align-items:start}
+.m-c .m-cot{display:flex;flex-direction:column;gap:var(--dna-k3);min-width:0}
+.m-c .m-nut{display:flex;flex-wrap:wrap;gap:8px}
+.m-c .m-chip{display:flex;flex-wrap:wrap;gap:8px}
+.m-c .hm-the{min-width:0}
+.m-c button.hm-the{border-left:2px solid var(--mau,var(--dna-vien));transition:box-shadow .2s,border-color .2s,background .2s}
+.m-c button.hm-the{box-shadow:0 0 26px -16px var(--mau,transparent)}
+.m-c button.hm-the:hover{box-shadow:0 0 30px -10px var(--mau,transparent)}
+.m-c .tt-ok .hm-the-dau em{color:var(--dna-ok)}.m-c .tt-cho .hm-the-dau em{color:var(--dna-cho)}.m-c .tt-loi .hm-the-dau em{color:var(--dna-loi)}.m-c .tt-tat .hm-the-dau em{color:var(--dna-mo)}
+.m-c .m-so .hm-so b{font-family:var(--dna-mono);letter-spacing:-.02em}
+.m-c .m-noi{border-color:color-mix(in srgb,var(--mau,var(--dna-chu)) 45%,transparent);box-shadow:0 0 36px -12px var(--mau,transparent)}
+.m-c .m-dong{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--dna-chu2)}
+.m-c .m-dong b{font:600 12px var(--dna-mono);color:var(--dna-chu)}
+.m-c>[data-ve],.m-c>[data-luoi]{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-c .m-hai:has(>[data-tu][hidden]){grid-template-columns:1fr}
+.m-c>div:empty,.m-c .m-bao:empty{display:none}
+.m-c .hm-the-dau em{color:var(--dna-chu2)}
+/* danh sách có dòng kẻ: quyết định, tài khoản, việc định kỳ, trợ lý, kỹ năng */
+.m-c .m-ds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.m-c .m-ds>li{display:flex;flex-direction:column;gap:5px;padding:12px 0;border-top:1px solid var(--dna-vien);font-size:13px;color:var(--dna-chu2)}
+.m-c .m-ds>li:first-child{border-top:0;padding-top:4px}
+.m-c .m-ds>li>b{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--dna-chu)}
+.m-c .m-ds>li.tat{opacity:.62}
+.m-c .m-ds small,.m-c .m-phu{font-size:12px;color:var(--dna-mo)}
+.m-c .m-ds .m-nut{margin-top:4px}
+.m-c .canh{color:var(--dna-cho)}
+.m-c .m-ds code{font:600 15px var(--dna-mono);letter-spacing:.06em;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:4px 10px;align-self:flex-start;user-select:all}
+.m-c .m-tam{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dna-cho) 50%,transparent);border-radius:var(--dna-r2);background:color-mix(in srgb,var(--dna-cho) 8%,transparent)}
+/* dòng báo kết quả lệnh */
+.m-c .m-bao{margin:0;min-height:1.45em;font-size:12.5px;color:var(--dna-chu2)}
+.m-c .m-bao.loi{color:var(--dna-loi)}
+.m-c .m-bao.ok{color:var(--dna-ok)}
+/* ô nhập */
+.m-c form{display:flex;flex-direction:column;gap:12px;margin:0}
+.m-c .m-hang{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.m-c .m-hang>*{flex:1 1 150px;min-width:0}
+.m-c .hm-o select{appearance:none;padding-right:30px!important;background-image:linear-gradient(45deg,transparent 50%,var(--dna-chu2) 50%),linear-gradient(-45deg,transparent 50%,var(--dna-chu2) 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.m-c .hm-o select{font:inherit;font-size:13.5px;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:8px 10px}
+.m-c .hm-o select:focus-visible{outline:2px solid var(--dna-chu);outline-offset:1px}
+.m-c .hm-o textarea{resize:vertical;min-height:64px}
+.m-c fieldset{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--dna-chu2)}
+.m-c fieldset legend{padding:0;margin-bottom:4px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-mo)}
+.m-c fieldset label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.m-c input[type=radio]{accent-color:var(--dna-p2);margin:0}
+.m-c [aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
+@media (max-width:900px){.m-c .m-hai{grid-template-columns:1fr}.m-c .m-dau h3{font-size:20px}}
+@media (prefers-reduced-motion:reduce){.m-c button.hm-the{transition:none}}
