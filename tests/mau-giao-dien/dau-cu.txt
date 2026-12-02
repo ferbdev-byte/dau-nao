@@ -1,4 +1,4 @@
-# goc fcd9b0562d016d1bacc04018b43d167551e54267
+# goc 805c05cceeeea759ebf6b431764407e8412011b1
 id	nen	van-phong/src/ban-moi/than.html
 id	canh	van-phong/src/ban-moi/than.html
 id	khong3d	van-phong/src/ban-moi/than.html
@@ -20,6 +20,7 @@ id	tt-dr	van-phong/src/ban-moi/than.html
 id	dr-nut	van-phong/src/ban-moi/than.html
 id	tt-luc	van-phong/src/ban-moi/than.html
 id	them	van-phong/src/ban-moi/than.html
+id	them-duyet	van-phong/src/ban-moi/than.html
 id	san	van-phong/src/ban-moi/than.html
 id	m-nay	van-phong/src/ban-moi/than.html
 id	m-hs	van-phong/src/ban-moi/than.html
@@ -29,6 +30,7 @@ id	m-kho	van-phong/src/ban-moi/than.html
 id	m-gui	van-phong/src/ban-moi/than.html
 id	m-xoa	van-phong/src/ban-moi/than.html
 id	m-may	van-phong/src/ban-moi/than.html
+id	m-duyet	van-phong/src/ban-moi/than.html
 id	claude	van-phong/src/ban-moi/than.html
 id	tl-ten	van-phong/src/ban-moi/than.html
 id	cl-nc	van-phong/src/ban-moi/than.html
