@@ -1164,7 +1164,53 @@ class SoMucLucNhieuTep(unittest.TestCase):
     def test_phan_xml_bung_qua_lon_chi_doc_mot_phan(self):
         w = os.path.join(self.d, 'lon.docx')
         _zip(w, {'word/document.xml': '<w:p><w:r><w:t>đầu</w:t></w:r></w:p>' + ' ' * (tai_lieu.TOI_DA_XML + 10) + '<w:p><w:r><w:t>cuối</w:t></w:r></w:p>'})
-        self.assertEqual(tai_lieu.doc_chu(w), 'đầu')
+        self.assertEqual(tai_lieu.doc_chu_kem(w), ('đầu', tai_lieu.MOT_PHAN_BUNG))
+
+    def test_tran_chung_ca_tep_khong_bung_het_cac_phan(self):
+        """Mỗi phần dưới trần một phần mà cả tệp có nhiều phần (60 trang chiếu x 32 MB = ~1,9 GB): cả tệp có trần byte bung và trần ký tự;
+        quá thì không bung tiếp phần sau và báo chỉ đọc một phần."""
+        from unittest import mock
+        s = os.path.join(self.d, 'nhieu.pptx')
+        _zip(s, {'ppt/slides/slide%d.xml' % i: '<p:sld xmlns:a="y"><a:p><a:r><a:t>Trang %d</a:t></a:r></a:p>%s</p:sld>' % (i, ' ' * 900)
+                 for i in range(1, 61)})
+        doc, goc = [], tai_lieu._xml
+        with mock.patch.object(tai_lieu, '_xml', lambda *a: doc.append(a[1]) or goc(*a)), mock.patch.object(tai_lieu, 'TOI_DA_XML', 2000), \
+                mock.patch.object(tai_lieu, 'TOI_DA_BUNG', 5000):
+            chu, mp = tai_lieu.doc_chu_kem(s)
+        self.assertEqual((chu.split('\n')[:2], mp), (['Trang 1', 'Trang 2'], tai_lieu.MOT_PHAN_BUNG))
+        self.assertLessEqual(len(doc), 6)                                      # ~5.000 byte bung: năm, sáu trang chiếu, không phải 60
+        del doc[:]
+        with mock.patch.object(tai_lieu, '_xml', lambda *a: doc.append(a[1]) or goc(*a)), mock.patch.object(tai_lieu, 'TOI_DA_CHU', 20):
+            self.assertEqual(tai_lieu.doc_chu_kem(s), ('Trang 1\nTrang 2\nTran', 'Chỉ đọc một phần: 20 ký tự đầu'))
+        self.assertEqual(len(doc), 3)                                          # đủ chữ thì thôi bung
+
+    def test_xlsx_nhieu_hang_trong_doc_nhanh(self):
+        """Hàng trống có định dạng (<row .../>) ở cuối trang tính, Excel hay ghi: 40.000 hàng (tệp ~100 KB) đọc dưới 2 giây.
+        Regex cũ vắt từ <row/> tới </row> kế tiếp chạy bậc hai: 259 giây."""
+        x = os.path.join(self.d, 'trong.xlsx')
+        _zip(x, {'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Đầu</t></is></c></row><row r="2"/>'
+                 '<row r="3"><c r="A3"><v>7</v></c><c r="B3" s="1"/></row>' + ''.join('<row r="%d" spans="1:3" ht="15"/>' % i for i in range(4, 40004))
+                 + '</sheetData></worksheet>'})
+        bd = time.monotonic()
+        self.assertEqual(tai_lieu.doc_chu_kem(x), ('Đầu\n7', ''))
+        self.assertLess(time.monotonic() - bd, 2)
+
+    def test_o_ngay_cua_excel_ra_ngay_thang_nam(self):
+        """Ô có kiểu ngày (numFmt trong styles.xml) ra dd/mm/yyyy như người dùng gõ khi tìm, không ra số sê-ri; số tiền, khoảng giờ giữ số."""
+        kieu = ('<styleSheet><numFmts count="3"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt formatCode="#,##0 &quot;VND&quot;" numFmtId="165"/>'
+                '<numFmt numFmtId="166" formatCode="[h]:mm"/></numFmts><cellStyleXfs count="1"><xf numFmtId="14"/></cellStyleXfs>'
+                '<cellXfs count="7"><xf numFmtId="0"/><xf numFmtId="164"><alignment/></xf><xf numFmtId="14"/><xf numFmtId="22"/><xf numFmtId="21"/>'
+                '<xf numFmtId="165"/><xf numFmtId="166"/></cellXfs></styleSheet>')
+        tang = ('<worksheet><sheetData><row r="1"><c r="A1" s="1"><v>45306</v></c><c r="B1" s="2" t="n"><v>45657</v></c><c r="C1" s="3"><v>45356.61458333334</v></c>'
+                '<c r="D1" s="4"><v>0.3541666666666667</v></c><c r="E1" s="5"><v>187654321</v></c><c r="F1" s="6"><v>1.5</v></c><c r="G1"><v>45306</v></c>'
+                '<c r="H1" s="1" t="str"><v>chưa rõ</v></c></row></sheetData></worksheet>')
+        x = os.path.join(self.d, 'ngay.xlsx')
+        _zip(x, {'xl/styles.xml': kieu, 'xl/worksheets/sheet1.xml': tang})
+        self.assertEqual(tai_lieu.doc_chu(x), '15/01/2024 | 31/12/2024 | 05/03/2024 14:45:00 | 08:30:00 | 187654321 | 1.5 | 45306 | chưa rõ')
+        x = os.path.join(self.d, 'ngay-1904.xlsx')                                   # sổ tính ngày từ 1904 (Excel cũ trên Mac)
+        _zip(x, {'xl/styles.xml': kieu, 'xl/workbook.xml': '<workbook><workbookPr date1904="1"/></workbook>',
+                 'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" s="1"><v>43844</v></c></row></sheetData></worksheet>'})
+        self.assertEqual(tai_lieu.doc_chu(x), '15/01/2024')
 
     def test_markitdown_du_phong_chi_chay_mot_luong(self):
         try:
@@ -1190,9 +1236,9 @@ class SoMucLucNhieuTep(unittest.TestCase):
         try:
             import openpyxl
             wb = openpyxl.Workbook()
-            wb.active.append(['Khách', 'Số tiền', 'Ghi chú'])
-            wb.active.append(['Đại Phát', 187654321, 'Thép & đồng <phế liệu>'])
-            wb.create_sheet('Công nợ').append(['Tân Tiến', 2500.5])
+            wb.active.append(['Khách', 'Số tiền', 'Ghi chú', 'Ngày'])
+            wb.active.append(['Đại Phát', 187654321, 'Thép & đồng <phế liệu>', datetime.date(2024, 1, 15)])
+            wb.create_sheet('Công nợ').append(['Tân Tiến', 2500.5, datetime.datetime(2024, 3, 5, 14, 45), datetime.time(8, 30)])
             mau.append(os.path.join(self.d, 'openpyxl.xlsx'))
             wb.save(mau[-1])
         except ImportError:
