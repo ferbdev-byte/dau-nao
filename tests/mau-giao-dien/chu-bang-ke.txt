@@ -1427,6 +1427,7 @@ Bấm Thử lại. Vẫn vậy thì báo người điều hành.
 Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.
 Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.
 Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.
+(Việc chưa đặt tên)
 Điểm tốt phải giữ
 trước
 hội ý
@@ -1464,7 +1465,6 @@ kiểm tra mạng rồi bấm Thử nối lại
 đường dẫn hệ thống
 KHÔNG ẩn
 Bật lại trợ lý
-(Việc chưa đặt tên)
 Công cụ khác
 CŨ · Gặp chuyện
 chọn một câu gợi ý bên dưới, chưa gõ câu hỏi riêng được
