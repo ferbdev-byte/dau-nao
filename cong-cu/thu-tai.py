@@ -236,6 +236,7 @@ def main(argv=None):
     a.add_argument('--ra')
     a.add_argument('--giu', action='store_true')
     a.add_argument('--khong-markitdown', action='store_true')
+    a.add_argument('--gia-claude', action='store_true')
     a.add_argument('--hat', type=int, default=33)
     a = a.parse_args(argv)
     goc = os.path.realpath(os.path.abspath(a.goc or os.path.join(tempfile.gettempdir(), 'thu-tai-kho-%d' % a.so_tep)))
@@ -343,7 +344,7 @@ def chay(a, goc, r):
 
     # (4) tìm kiếm "Cần lấy giấy gì" (chỉ phần tìm, không gọi Claude)
     tg = {}
-    for h in ('hợp đồng Minh Long', 'báo giá Nhựa Bình Minh tháng 11', 'HĐ-%d' % (n // 2), 'biên bản giao nhận Đồng Tiến Phát', 'xyzqk gõ bừa không có'):
+    for h in ('hợp đồng Minh Long', 'báo giá Nhựa Bình Minh tháng 11', 'HĐ-%d' % (n // 2), 'biên bản giao nhận Đồng Tiến Phát', 'thu gom kho số 17', 'xyzqk gõ bừa không có'):
         ls, ds = [], []
         for _ in range(3):
             t0 = time.perf_counter()
@@ -383,6 +384,29 @@ def chay(a, goc, r):
     tran = mc.tro_ly.TL_TRAN
     TT['dat_ten'] = {'can_claude': can, 'xep_khong_can': kin, 'goi': math.ceil(can / tai_lieu.GAN_MOI_LAN), 'goi_ca_dem': math.ceil(can / tai_lieu.GAN_CA_DEM),
                      'tran_goi_ngay': tran, 'ngay_het_hang': round(can / (tran * tai_lieu.GAN_MOI_LAN), 2) if tran else None}
+    if a.gia_claude:        # chạy đúng vòng đặt tên của máy chủ (tl_gan) tới hết hàng, đầu não thay bằng hàm giả trả lời ngay
+        import re as _re
+        mc.tai_lieu.CLAUDE = sys.executable          # tl_gan chỉ chạy khi có tệp claude.exe
+
+        def gia(loi, quy='so', doc_kho=True, het_gio=420):
+            if not mc.tro_ly.ai_xin(quy):           # trần gọi trong ngày giữ như thật
+                return '', 'chạm trần'
+            return json.dumps([{'so': int(i), 'muc': 'Hợp đồng', 'ten': 'Hợp đồng giả lập số %s' % i, 'tu': 'gia lap'}
+                               for i in _re.findall(r'--- Tài liệu số (\d+),', loi)], ensure_ascii=False), ''
+        mc.tro_ly.dau_nao_nghi = gia
+        mc.tai_lieu.TL_HONG.clear()
+
+        def dat_ten():
+            k = 0
+            while k < 100000 and mc.tai_lieu.tl_gan():
+                k += 1
+            return k
+        goi = do('8 đặt tên (Claude giả lập) hết hàng', dat_ten)
+        con = sqlite3.connect(db).execute('SELECT COUNT(*) FROM tl WHERE gan = 0').fetchone()[0]
+        t0 = time.perf_counter()
+        ds, _chac = tai_lieu.tim(db, 'Hợp đồng giả lập số 1', tai_lieu.SO_KET_QUA * 5)
+        TT['dat_ten'].update(goi_gia=goi, con_cho=con, cham_tran=mc.tro_ly.ai_xem()['ten'] >= tran if tran else False,
+                             het_hang_giay_uoc_30s_moi_goi=round(goi * (30 + 15)), tim_theo_ten_moi_giay=round(time.perf_counter() - t0, 3), tim_theo_ten_moi_kq=len(ds))
     TT['gioi_han'] = {'drive_nhac_TOI_DA': drive_nhac.TOI_DA, 'hop_thu_TOI_DA_VIEC': hop_thu.TOI_DA_VIEC, 'chi_muc_TOI_DA_GIAY': chi_muc.TOI_DA_GIAY,
                       'tep_moi_ban': math.ceil(n / a.ban), 'drive_lap_giay': mc.nen.DRIVE_LAP}
     TT['ram_dinh_mb'] = round(bo_nho()[1] / 2**20, 1)
