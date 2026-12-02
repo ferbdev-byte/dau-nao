@@ -13,6 +13,7 @@ from . import Phong
 class Marketing(Phong):
     ma, ten, mau, nhip = 'marketing', 'Marketing', '#e8548f', 30
     vai_tro = 'Phòng Marketing: soạn nội dung, thư chào hàng, tài liệu bán hàng và ý tưởng tiếp thị theo bộ kỹ năng marketing'
+    icon = 'nguoi'
 
     def __init__(self, kn_dirs=(), doc_vai=lambda: [], doi=lambda: {}, vai='marketing'):
         self.kn_dirs, self.doc_vai, self.doi, self.vai = list(kn_dirs), doc_vai, doi, vai

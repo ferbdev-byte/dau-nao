@@ -16,6 +16,7 @@ from .. import mien
 class ThuKy(Phong):
     ma, ten, mau, nhip, co_san = 'report', 'Báo Cáo', '#d1497a', 60, True
     vai_tro = 'Phòng Báo Cáo: lập báo cáo ngày cho người điều hành'
+    icon = 'bao_cao'
 
     def __init__(self, thu_muc, kho, ten_cong_ty, human, nhay_cam, sact, gio=(7, 35), gio_nhac=(17, 0), lap=None, nhac=None, san_sang=None, thong_bao=None):
         self.thu_muc, self.kho, self.ten_cong_ty = thu_muc, kho, ten_cong_ty
