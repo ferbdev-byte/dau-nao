@@ -25,6 +25,7 @@ import khung as K
 from test_b24_man_khung import kiem, chu, hien, CHO
 from test_b24_man_hang_ngay import dat, bo, chu_o, man_chu, goi, thay, co_trong
 import test_b24_man_hang_ngay as HN
+from test_b24_man_vao_may import ld as ld_mau, cau as cau_ld
 
 
 def cho(t, ms=0):
@@ -575,6 +576,31 @@ def test_W_338_W_339_claude(t):
         co_trong(chu_o(t, k) or '', 'Đang cài Claude Code', 'Bàn Việc đang cài Claude Code cho bạn. Cài xong sẽ tới bước Đăng nhập Claude.',
                  'Đang tải Claude Code: 42%', 'Chưa có tài khoản Claude? Nhắn người điều hành')
         kiem(t.tinh("document.querySelector('.khung').inert") is True, 'màn Claude che: phần còn lại không bấm')
+        kiem(not tim_nut(t, 'Chuẩn bị máy làm việc', k), 'bàn không có luồng Drive: màn che không có nút Chuẩn bị máy làm việc')
+        # W-338 (review B24-4 PHẢI SỬA 1): bàn trong luồng Drive thì màn che có "Chuẩn bị máy làm việc"; bấm thì màn thu thành thanh có
+        # "Quay lại" và thẻ Chuẩn bị máy M05 bấm được trong lúc cài Claude Code (như trang trên main, src/ban-moi/ui.js veClaude)
+        ldc = ld_mau('chua-thay', [('xong', cau_ld('da-dang-nhap')), ('loi', cau_ld('chua-thay') % 'NhanvienD'), ('loi', cau_ld('chua-thay-3'))],
+                     nut={'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}, nut_phu={'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}, thu_lai=True)
+        for cl in ('CL_CHO', 'CL_DN'):
+            mau(t, "t.claude=%s;%s" % (cl, ldc))
+            kiem(hien(t, k) and tim_nut(t, 'Chuẩn bị máy làm việc', k), 'W-338: %s có nút Chuẩn bị máy làm việc' % cl)
+        mau(t, "t.claude=CL_CHO;" + ldc)
+        bam(t, 'Chuẩn bị máy làm việc', k)
+        kiem(not hien(t, k) and t.tinh("document.querySelector('.khung').inert") is False and t.tinh("location.hash") == '#man=hom-nay',
+             'W-338: bấm Chuẩn bị máy làm việc thì thả màn che, mở Hôm nay')
+        kiem(thay(t, '[data-o="chuan-bi"] [data-ld="mo-trang-ban"]') and thay(t, '[data-o="chuan-bi"] [data-ld="mo-google-drive"]'),
+             'W-338: thẻ Chuẩn bị máy bấm được trong lúc cài Claude Code')
+        kiem('Đang tải Claude Code: 42%' in (chu_o(t, '[data-o="cl-nhac"]') or '') and tim_nut(t, 'Quay lại', '[data-o="cl-nhac"]'),
+             'W-338: thanh có lời đang cài và nút Quay lại: %r' % chu_o(t, '[data-o="cl-nhac"]'))
+        mau(t, "t.claude=CL_CHO;" + ldc)
+        kiem(not hien(t, k), 'lần hỏi trạng thái sau vẫn giữ màn che đã cất')
+        bam(t, 'Quay lại', '[data-o="cl-nhac"]')
+        kiem(hien(t, k) and t.tinh("document.querySelector('.khung').inert") is True and not tim_nut(t, 'Quay lại', '[data-o="cl-nhac"]'),
+             'W-338: Quay lại che lại')
+        bam(t, 'Chuẩn bị máy làm việc', k)
+        mau(t, "t.claude=CL_NHAC;" + ldc)
+        mau(t, "t.claude=CL_DN;" + ldc)
+        kiem(hien(t, k), 'hết chặn thì bỏ trạng thái cất: lần chặn sau che lại')
         mau(t, "t.claude=CL_DN", "{'/api/claude':{ok:true}}")
         co_trong(chu_o(t, k) or '', 'Đăng nhập Claude', 'Công ty đã cấp cho bạn một tài khoản Claude. Đăng nhập để trợ lý làm việc cho bạn.',
                  'Một cửa sổ đen của Claude sẽ mở cùng trình duyệt.')
