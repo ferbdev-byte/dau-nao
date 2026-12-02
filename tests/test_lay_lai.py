@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Lấy lại file xoá nhầm: máy chủ báo đúng bàn đã xoá, Bàn Việc bấm Lấy lại, bản cũ Syncthing giữ trên máy chủ về đúng chỗ cũ.
 Xoá hàng loạt là báo động. Phiếu xin của bàn là dữ liệu: máy chủ chỉ chép lại file nó đã ghi là bàn đó mất, và không đè file nào."""
+import errno
 from pathlib import Path
 import types
+from unittest import mock
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
@@ -505,6 +507,30 @@ class GuiLenMayChu(unittest.TestCase):
         self.hg.xong_rut(now + hop_gui.GIU_DA_RUT + 10)
         self.assertEqual(self.hg.xem(now + hop_gui.GIU_DA_RUT + 10)['da_gui'], [])
 
+    def test_rut_lai_khac_o_chep_du_roi_moi_bo(self):
+        """B22 review gộp PHẢI SỬA 1: Gui-len nằm trong thư mục làm việc, _Đã rút lại nằm trong %USERPROFILE%, có thể khác ổ. Đổi tên báo EXDEV thì
+        chép đủ (tạm rồi thay) rồi mới bỏ bản trong Gui-len; lỗi khác (file đang mở) giữ lối báo cũ, không chép gì."""
+        def rut(rel, loi):
+            viet(os.path.join(self.hop, *rel.split('/')), 'anh ' + rel)
+            now = time.time() + 60
+            self.assertEqual(self.hg.gui(now), 1)
+            ma = self.hg.rut(rel, now)
+            viet(os.path.join(self.tm, '_hop-thu', 'rut-lai-tra', ma + '.json'), json.dumps({'tt': 'da-rut', 'ds': [{'duong': rel}]}))
+            with mock.patch.object(hop_gui.os, 'rename', side_effect=loi):
+                self.assertTrue(self.hg.xong_rut(now))
+            return os.path.join(self.tm, 'Gui-len', *rel.split('/')), os.path.join(self.hop, hop_gui.RUT, *rel.split('/'))
+        src, dst = rut('Du an/CCCD.jpg', OSError(errno.EXDEV, 'khác ổ'))
+        self.assertEqual(self.hg.tt_tep('Du an/CCCD.jpg'), 'da-rut')
+        self.assertFalse(os.path.exists(src))
+        with open(dst, encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'anh Du an/CCCD.jpg')
+        self.assertEqual([f for _d, _c, fs in os.walk(os.path.join(self.hop, hop_gui.RUT)) for f in fs if f.endswith('.tram')], [])
+        src, dst = rut('HD.docx', PermissionError(errno.EACCES, 'đang mở'))
+        self.assertEqual(self.hg.tt_tep('HD.docx'), 'loi')
+        self.assertIn('file đang mở', [x for x in self.hg.xem()['da_gui'] if x['ten'] == 'HD.docx'][0]['loi'])   # lối báo cũ
+        self.assertTrue(os.path.isfile(src))
+        self.assertFalse(os.path.exists(dst))
+
     def test_may_chu_tra_loi_cham_van_cat_file_khi_co_xac_nhan(self):
         """File lớn: máy chủ chỉ trả lời khi nhận xong (Syncthing không quét lúc đang nhận). Quá mười phút Bàn Việc báo chậm nhưng vẫn nghe câu trả lời."""
         viet(os.path.join(self.hop, 'Ban ve.pdf'), 'ban ve lon')
@@ -880,6 +906,26 @@ class FileNgoaiThuMucLamViec(unittest.TestCase):
         cat = os.path.join(os.path.dirname(self.ng.so_file), 'ban-chep-cu')
         self.assertTrue(os.path.isfile(os.path.join(cat, 'Desktop', 'Hop dong', 'HD 12.docx')))   # không xoá trên máy nhân viên: đưa ra ngoài thư mục đồng bộ
         self.assertEqual(ngoai.don_sach(self.tm, self.ng.so_file), 0)
+
+    def test_don_sach_khac_o_chep_du_roi_moi_bo(self):
+        """B22 T013: không còn shutil.move. Thư mục làm việc khác ổ với %LOCALAPPDATA% (đổi tên báo EXDEV) thì chép an toàn rồi mới bỏ bản
+        trong thư mục làm việc; lỗi khác (tệp đang mở) thì không chép gì, bản trong thư mục làm việc để nguyên."""
+        viet(os.path.join(self.dt, 'Hop dong', 'HD 12.docx'), 'hợp đồng')
+        viet(os.path.join(self.tv, 'Hoa don.pdf'), 'hoá đơn')
+        self.assertEqual(self.ng.luot(), 2)
+        cat = os.path.join(os.path.dirname(self.ng.so_file), 'ban-chep-cu')
+        so = self.ng.so_file
+        with mock.patch.object(ngoai.os, 'rename', side_effect=PermissionError(errno.EACCES, 'đang mở')):
+            self.assertEqual(ngoai.don_sach(self.tm, so), 0)
+        self.assertTrue(os.path.isfile(self.chep('Tai-ve', 'Hoa don.pdf')))
+        self.assertEqual([f for _d, _c, fs in os.walk(cat) for f in fs], [])                   # không chép gì ra
+        os.replace(so + '.da-don', so)                                                # dọn lại lượt sau
+        with mock.patch.object(ngoai.os, 'rename', side_effect=OSError(errno.EXDEV, 'khác ổ')):
+            self.assertEqual(ngoai.don_sach(self.tm, so), 2)
+        with open(os.path.join(cat, 'Desktop', 'Hop dong', 'HD 12.docx'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), 'hợp đồng')
+        self.assertFalse(os.path.exists(self.chep('Tai-ve')))
+        self.assertEqual([f for _d, _c, fs in os.walk(cat) for f in fs if f.endswith('.tram')], [])
 
     def test_chep_ban_goc_de_nguyen(self):
         viet(os.path.join(self.dt, 'Bao gia Hoa Phat.xlsx'), 'báo giá')
