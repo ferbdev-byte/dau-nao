@@ -735,17 +735,40 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         self.assertTrue(kd.tiep_quan())
         self.assertEqual(goi[0], [os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(ps))), 'taskkill.exe'), '/F', '/PID', '4321'])
 
-    def test_p2_cap_nhat_goi_cmd_bang_duong_day_du(self):
+    def test_p2_cap_nhat_mo_nguoi_canh_bang_duong_day_du(self):
+        """B27: không còn tệp lệnh cmd; bản cũ mở người canh bằng đường dẫn đầy đủ tới bản trước vừa cất (contracts/tep-lenh-thay-ban.md mục 1)."""
+        import hashlib
         import types
         kd = self.kd
-        goi, ps = self.ghi_lenh()
         kd.GOC = self.T
-        self.doi(kd, 'threading', types.SimpleNamespace(Timer=lambda *a, **k: types.SimpleNamespace(start=lambda: None)))   # không thoát tiến trình bài
+        toi = os.path.join(self.T, 'BanViec.exe')
+        _viet(toi, b'ban dang chay')
+        self.doi(kd, 'sys', types.SimpleNamespace(frozen=True, executable=toi))
+        self.doi(kd, 'TEN_EXE', 'BanViec.exe')
+        self.doi(kd, '_TOI', {})
+        self.doi(kd, '_thoat', lambda: None)                                            # không thoát tiến trình bài
         moi = os.path.join(self.T, 'moi', 'Tram.exe')
         _viet(moi, b'ban moi')
+        with open(os.path.join(self.T, 'moi', 'phien-ban.json'), 'w', encoding='utf-8') as f:
+            json.dump({'phien_ban': kd.tram.PHIEN_BAN + 1, 'sha256': hashlib.sha256(b'ban moi').hexdigest(), 'size': 7}, f)
+        goi = []
+
+        class _May:
+            def gio(self):
+                return 0
+
+            def ngu(self, s):
+                pass
+
+            def mo(self, args):
+                goi.append(list(args))
+                kd.ghi_canh(4242)
+                return types.SimpleNamespace(pid=4242, poll=lambda: None)
         with contextlib.redirect_stdout(io.StringIO()):                                # cap_nhat in chữ có dấu: không phụ thuộc bảng mã của luồng ra thật
-            self.assertTrue(kd.cap_nhat(moi))
-        self.assertEqual(goi[0][0], os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(ps))), 'cmd.exe'))
+            self.assertTrue(kd.cap_nhat(moi, may=_May()))
+        self.assertEqual(goi[0][0], os.path.join(self.T, 'BanViec.truoc.exe'))
+        self.assertTrue(os.path.isabs(goi[0][0]))
+        self.assertFalse(os.path.exists(os.path.join(self.T, 'cap-nhat.cmd')))
 
     def test_p2_khong_lenh_he_thong_ten_tran(self):
         """subprocess.run/Popen/call trong ba tệp: phần tử đầu của danh sách lệnh không bao giờ là một chuỗi viết sẵn (tên trần)."""

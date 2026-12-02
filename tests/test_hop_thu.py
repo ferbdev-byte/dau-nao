@@ -218,6 +218,25 @@ class HaiBenCungHieu(unittest.TestCase):
         moi = self.doc_json(os.path.join(d, '_hop-thu', 'may-nay.json'))
         self.assertEqual(dict(moi, luc=0), dict(mau, luc=0))
 
+    def test_may_nay_quay_ve_ben_ghi(self):
+        """B27 (FR-023): Bàn Việc vừa quay về kể quay_ve trong may-nay.json đúng dạng mẫu may-nay-quay-ve.json (contracts/may-nay-quay-ve.md). Bên đọc ở PR B27-2."""
+        import khoi_dong
+        try:
+            mau = json.loads(self.mau('may-nay-quay-ve.json'))
+        except OSError:                                                                             # mẫu đi cùng PR B27-2: chưa gộp thì dùng đúng dạng của hợp đồng
+            mau = {'v': 1, 'phien_ban': 69, 'may': 'MAY-LAN', 'thay': False, 'luc': 1795000200, 'quay_ve': {'tu': 70, 've': 69, 'luc': 1795000180}}
+        q = mau['quay_ve']
+        self.assertEqual((sorted(q), q['ve'], q['tu'] > q['ve']), (['luc', 'tu', 've'], mau['phien_ban'], True))
+        goc = tempfile.mkdtemp(dir=TMP)
+        cu = (khoi_dong.GOC, tram.PHIEN_BAN)
+        self.addCleanup(lambda: (setattr(khoi_dong, 'GOC', cu[0]), setattr(tram, 'PHIEN_BAN', cu[1])))
+        khoi_dong.GOC, tram.PHIEN_BAN = goc, q['ve']
+        khoi_dong.nho_ban('hong', 'a' * 64, q['tu'], quay_ve=q)
+        d = tempfile.mkdtemp(dir=TMP)
+        khoi_dong.ghi_may_nay(d, dict({k: v for k, v in mau.items() if k not in ('v', 'luc', 'quay_ve')}, quay_ve=khoi_dong.quay_ve_hien()))
+        moi = self.doc_json(os.path.join(d, '_hop-thu', 'may-nay.json'))
+        self.assertEqual(dict(moi, luc=0), dict(mau, luc=0))
+
     def test_gop_y_va_loi_dap(self):
         mau, dap = json.loads(self.mau('gop-y/20261117-094500-ab12.json')), json.loads(self.mau('gop-y-tra/20261117-094500-ab12.json'))
         self.assertEqual(gop_y.doc(self.kho, ['Lan']), [{'ban': 'Lan', 'ma': mau['ma'], 'loai': mau['loai'], 'nd': mau['nd'], 'nguoi': mau['nguoi'], 'may': mau['may'],
