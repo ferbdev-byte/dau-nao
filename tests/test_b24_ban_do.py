@@ -34,6 +34,25 @@ def setUpModule():
     getattr(K, 'bat_dau_b24', lambda: None)()
 
 
+# Đồng hồ giả từ lúc tải trang (review B24-DNA PHẢI SỬA 3): mỗi khung thật đẩy đồng hồ trang thêm 16 ms, performance.now đọc đồng hồ đó.
+# Máy nhanh hay chậm, bản đồ đều thấy 60 khung/giây; thời gian (tự lần lượt, phóng, đếm số) chỉ đi khi bài tua.
+DONG_HO = """(function(){var raf=window.requestAnimationFrame.bind(window),n=performance.now.bind(performance),cu=-1,d=window.__dh={t:n(),thuc:n};
+  performance.now=function(){return d.t};
+  window.requestAnimationFrame=function(f){return raf(function(ts){if(ts!==cu){cu=ts;d.t+=16}f(d.t)})}})()"""
+TUA = """(function(ms){var d=window.__dh;BV.banDo.dung();for(var e=d.t+ms;d.t<e;){d.t+=16;BV.banDo.veKhung(d.t)}BV.banDo.chay();return BV.banDo.tt()})(%d)"""
+# Chạy vòng vẽ đồng bộ với bước giả: buoc là biểu thức JS theo tt (giờ giả) và t0 (lúc bắt đầu).
+GIA = """(function(n){var q=null,t0=1e6,tt=t0,now=performance.now,raf=window.requestAnimationFrame;BV.banDo.dung();
+  window.requestAnimationFrame=function(f){q=f;return 1};performance.now=function(){return tt};
+  try{BV.banDo.chay();for(var i=0;q&&i<n;i++){var f=q;q=null;tt+=(%s);f(tt)}}finally{window.requestAnimationFrame=raf;performance.now=now}
+  var r=BV.banDo.tt();r.con=!!q;return r})(%d)"""
+
+
+def tua(t, ms):
+    """Tua đồng hồ giả ms mili giây, vẽ từng khung 16 ms (không ngủ thật), rồi cho vòng chạy lại."""
+    t.tinh(TUA % ms)
+    cho(t, 0)
+
+
 def tt(t):
     return t.tinh("BV.banDo.tt()")
 
@@ -45,7 +64,7 @@ def toi_ban_do(t):
 
 def chup(t, ten):
     """Ảnh khung nhìn vào C:\\Orca\\_tam\\gui (chỉ máy host có thư mục này; CI bỏ qua)."""
-    if not os.path.isdir(GUI):
+    if os.environ.get('KIEM_CHUP') != '1' or not os.path.isdir(GUI):     # chỉ chụp khi được bảo, kẻo lượt nào cũng ghi ra ngoài repo
         return
     d = t.gui('Page.captureScreenshot', format='png')['data']
     with open(os.path.join(GUI, ten), 'wb') as f:
@@ -67,7 +86,7 @@ class B24BanDoTinh(unittest.TestCase):
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 class B24BanDo(unittest.TestCase):
 
-    def mo(self, che_do, dang_nhap=True):
+    def mo(self, che_do, dang_nhap=True, dong_ho=False):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
         K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man', dang_nhap=dang_nhap)
@@ -75,20 +94,23 @@ class B24BanDo(unittest.TestCase):
         self.addCleanup(td.dong)
         if che_do == 'thuong':          # Windows tắt hiệu ứng (hay vào qua Remote Desktop) thì trình duyệt báo giảm chuyển động: ghim theo chế độ của ca
             td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
+        if dong_ho:
+            td.gui('Page.addScriptToEvaluateOnNewDocument', source=DONG_HO)
         td.den(url + '#man=hom-nay')
         td.tinh(CHO % 200)
         return td
 
     def test_ban_do_viec_that_chuyen_dong_tu_ha(self):
-        t = self.mo('thuong')
+        t = self.mo('thuong', dong_ho=True)
         chup(t, 'b24-dna-m06-hom-nay.png')
         dat(t, SUA)
         toi_ban_do(t)
+        tua(t, 800)                                          # số trong thẻ đếm xong (0,6 giây) rồi mới đọc, mới chụp
         r = tt(t)
         kiem(r['loi'] == '', 'bản đồ báo lỗi: %r' % r['loi'])
         so = {g['ma']: g['so'] for g in r['nhom']}
         kiem(so == SO, 'số việc thật của từng nhóm: %r, cần %r' % (so, SO))
-        kiem(all(g['tia'] == min(g['so'], 14) for g in r['nhom']), 'mỗi tia một việc thật (trần 14): %r' % r['nhom'])
+        kiem(all(g['tia'] == min(g['so'], TRAN) for g in r['nhom']), 'mỗi tia một việc thật (trần %d): %r' % (TRAN, r['nhom']))
         kiem(r['chay'] and not r['giam'] and not r['ha'], 'đang thấy bản đồ mà vòng vẽ không chạy: %r' % r)
         the = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-bd-nhom]'),function(e){o[e.dataset.bdNhom]=e.innerText});return o})()")
         kiem('Hợp đồng khách A' in the.get('ho', '') and 'Soạn báo giá khách D' in the.get('viec', ''), 'thẻ nhóm phải mang tên việc thật: %r' % the)
@@ -96,50 +118,50 @@ class B24BanDo(unittest.TestCase):
         kiem(len(nk) >= 4 and 'HopDong_Mau.docx' in nk[0] and any('BaoCao_Tuan47.xlsx' in x for x in nk), 'Nhật ký việc: mới nhất ở trên: %r' % nk)
         chup(t, 'b24-dna-m06-ban-do.png')
         chup(t, 'b24-anim-01-dau.png')
-        for i, s in ((2, 1.0), (3, 1.0), (4, 3.4)):         # trôi chậm và tự lần lượt nhóm khi không ai chạm (5 giây một nhóm)
-            time.sleep(s)
+        for i, ms in ((2, 1000), (3, 1000), (4, 3400)):     # trôi chậm và tự lần lượt nhóm khi không ai chạm (5 giây một nhóm), theo đồng hồ giả
+            tua(t, ms)
             chup(t, 'b24-anim-%02d-%s.png' % (i, 'troi' if i < 4 else 'tu-lan-luot'))
         f = tt(t)['focus']
         kiem(f >= 0, 'không ai chạm mà không tự chọn nhóm: %r' % f)
         # rê chuột vào nút thứ ba: nút đó được chọn, thẻ của nó sáng, thẻ khác mờ
         g = tt(t)['nhom'][2]
         t.gui('Input.dispatchMouseEvent', type='mouseMoved', x=g['x'], y=g['y'])
-        cho(t, 150)
+        cho(t, 50)
         r = tt(t)
         lop = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-bd-nhom]'),function(e){o[e.dataset.bdNhom]=e.className});return o})()")
         kiem(r['focus'] == 2 and 'sang' in lop[g['ma']] and all('mo' in v.split() for k, v in lop.items() if k != g['ma']),
              'rê chuột: nhóm sáng, nhóm khác mờ: %r %r' % (r['focus'], lop))
-        time.sleep(0.6)
+        tua(t, 600)
         chup(t, 'b24-anim-05-ro-chuot.png')
+        g = tt(t)['nhom'][2]
         t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
         t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
-        time.sleep(0.85)
+        tua(t, 800)
         kiem(tt(t)['zoom'] > 0.95, 'bấm nút mà không phóng tới nhóm: %r' % tt(t)['zoom'])
         chup(t, 'b24-anim-06-phong-to.png')
         t.phim('Escape')
-        time.sleep(0.85)
+        tua(t, 800)
         kiem(tt(t)['zoom'] < 0.05, 'Esc mà không lùi ra toàn cảnh: %r' % tt(t)['zoom'])
-        # thời gian vẽ một khung (in ra để so máy; trần rộng vì CI vẽ bằng phần mềm)
-        ms = t.tinh("(function(){var a=performance.now();for(var i=0;i<60;i++)BV.banDo.veKhung(20000+i*16);return (performance.now()-a)/60})()")
+        # thời gian vẽ một khung (in ra để so máy; trần rộng vì CI vẽ bằng phần mềm); đo bằng đồng hồ thật của trình duyệt
+        ms = t.tinh("(function(){var n=window.__dh.thuc,a=n();for(var i=0;i<60;i++)BV.banDo.veKhung(20000+i*16);return (n()-a)/60})()")
         print('\nBản đồ bàn: %.2f ms một khung' % ms, file=sys.stderr)
         kiem(ms < 25, 'một khung vẽ quá lâu: %.1f ms' % ms)
         # tab ẩn: vòng thôi xin khung; hiện lại thì chạy tiếp
         t.tinh("Object.defineProperty(document,'hidden',{configurable:true,get:function(){return true}});document.dispatchEvent(new Event('visibilitychange'))")
-        x0 = tt(t)['xin']
-        time.sleep(0.4)
         r = tt(t)
-        kiem(not r['chay'] and r['xin'] <= x0 + 1, 'tab ẩn mà vòng vẫn xin khung: %r' % r)
-        t.tinh("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
+        x0 = r['xin']
+        kiem(not r['chay'], 'tab ẩn mà vòng vẫn chạy: %r' % r)
         cho(t, 100)
+        kiem(tt(t)['xin'] <= x0, 'tab ẩn mà vòng vẫn xin khung: %r' % tt(t))
+        t.tinh("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
         kiem(tt(t)['chay'], 'tab hiện lại mà vòng không chạy')
         # đồng hồ giả, bước lớn: 60 khung/giây không hạ; 20 khung/giây quá 2 giây thì tự hạ và dừng vòng
-        GIA = """(function(buoc,n){var q=null,tt=1e6,now=performance.now,raf=window.requestAnimationFrame;BV.banDo.dung();
-          window.requestAnimationFrame=function(f){q=f;return 1};performance.now=function(){return tt};
-          try{BV.banDo.chay();for(var i=0;q&&i<n;i++){var f=q;q=null;tt+=buoc;f(tt)}}finally{window.requestAnimationFrame=raf;performance.now=now}
-          var r=BV.banDo.tt();r.con=!!q;return r})(%d,%d)"""
-        r = t.tinh(GIA % (16, 400))
+        r = t.tinh(GIA % ('16', 400))
         kiem(not r['ha'] and r['con'], '60 khung/giây mà bản đồ tự hạ: %r' % r)
-        r = t.tinh(GIA % (50, 400))
+        # giật lúc mới chạy (3 giây đầu 20 khung/giây) không hạ cả phiên: chỉ đo sau 3 giây khởi động
+        r = t.tinh(GIA % ('tt-t0<3000?50:16', 400))
+        kiem(not r['ha'] and r['con'], 'giật 3 giây đầu mà bản đồ tự hạ: %r' % r)
+        r = t.tinh(GIA % ('50', 400))
         kiem(r['ha'] and not r['con'] and not r['chay'], '20 khung/giây quá 2 giây mà bản đồ không tự hạ, không dừng vòng: %r' % r)
         chup(t, 'b24-anim-07-may-yeu.png')
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
@@ -191,7 +213,7 @@ class B24BanDo(unittest.TestCase):
         r = tt(t)
         kiem(r['khung'] >= 1 and r['loi'] == '' and len(r['nhom']) == 6, 'không WebGL mà bản đồ không vẽ: %r' % r)
         self.assertEqual([x for x in t.loi if 'WebGL' not in x], [], 'lỗi JavaScript')
-        if not os.path.isdir(GUI):     # màn khoá M02 chỉ để chụp ảnh trên máy host; CI không mở thêm trình duyệt
+        if os.environ.get('KIEM_CHUP') != '1' or not os.path.isdir(GUI):     # màn khoá M02 chỉ để chụp ảnh (KIEM_CHUP=1 trên máy host)
             return
         k = self.mo('thuong', dang_nhap=False)
         kiem(k.tinh("!!document.querySelector('[data-man=\"khoa\"]:not([hidden])')"), 'chưa đăng nhập phải ở màn khoá')
