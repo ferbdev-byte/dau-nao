@@ -74,7 +74,7 @@ def _ngan(now):
 
 def dv_noi_dung(ban, now, ngan=None, so=None):
     """Nội dung duyet.json của một bàn: đủ khi bàn có quyền, {"v":1,"quyen":false} khi không."""
-    if unicodedata.normalize('NFC', ban) not in dv_quyen():
+    if dv_quy.khoa(ban) not in dv_quyen():
         return {'v': 1, 'quyen': False}
     ngan = _ngan(now) if ngan is None else ngan
     so = phien_ban.doc(KHO) if so is None else so
@@ -124,7 +124,12 @@ def dv_tick(now=None):
     """Đọc phiếu mới của các bàn có quyền (phiếu đã có trả lời thì bỏ qua), ghi trả lời. Bàn không quyền: không đọc phiếu nào."""
     now = time.time() if now is None else now
     ngan = None
-    for ai in sorted(dv_quyen()):
+    q = dv_quyen()
+    try:
+        ban = os.listdir(os.path.join(KHO, 'Nhan-vien'))
+    except OSError:
+        ban = []
+    for ai in sorted(b for b in ban if dv_quy.khoa(b) in q):      # tên thư mục bàn có thật, không phải chữ gõ trong cấu hình
         hop = os.path.join(KHO, 'Nhan-vien', ai, hop_thu.TEN)
         try:
             gui = os.listdir(os.path.join(hop, DV_GUI))
@@ -200,7 +205,7 @@ def cp_tick(now=None, bao=None):
         moi = chong_pha.xet(CP['dot'], dem, now, chong_pha.nguong(_conf('chong_pha_nguong')))
         dot = {b: dict(CP['dot'][b]) for b in moi}
     for b in moi:
-        cau = '%s vừa sửa, đổi tên hay xoá %d tệp trong mười lăm phút. Máy chủ vẫn giữ mọi bản cũ.' % (b, dot[b]['so'])
+        cau = '%s vừa sửa, đổi tên hay xoá %d tệp trong mười lăm phút (tính cả tệp không còn thấy trên Drive). Máy chủ vẫn giữ mọi bản cũ.' % (b, dot[b]['so'])
         emit('chong_pha', cau, owner=b)
         bao('KHẨN: ' + cau + ' Hỏi người đó ngay; xem mục Cần để ý.')
         with dv_lock:
@@ -241,7 +246,7 @@ def cp_can_de_y(now=None):
     with dv_lock:
         dot = sorted((b, dict(d)) for b, d in CP['dot'].items() if now - d['den'] <= chong_pha.GIU)
     ra = [{'muc': 'cao', 'ma': 'chong-pha-%s-%d' % (b, d['tu']),
-           'text': '%s sửa, đổi tên hay xoá %d tệp trong mười lăm phút, lúc %s.' % (b, d['so'], time.strftime('%H:%M ngày %d/%m', time.localtime(d['tu']))),
+           'text': '%s sửa, đổi tên hay xoá %d tệp trong mười lăm phút (tính cả tệp không còn thấy trên Drive), lúc %s.' % (b, d['so'], time.strftime('%H:%M ngày %d/%m', time.localtime(d['tu']))),
            'goi_y': 'Hỏi %s có cố ý không. Máy chủ vẫn giữ mọi bản cũ: tệp Drive xem ở sổ phiên bản, tệp trong kho lấy lại ở Bàn Việc, mục File đã xoá.' % b,
            'ai': ''} for b, d in dot]
     if CP_HANG['lon'] or CP_HANG['nhieu']:
