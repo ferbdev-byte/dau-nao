@@ -215,6 +215,46 @@ details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;alig
 .doi li{display:flex;gap:var(--k2);font-size:14px;padding:2px 0}
 .goi-y{display:grid;gap:var(--k2)}
 
+/* ---------- Để file ở đâu M08: sơ đồ thư mục là ô màu, mỗi ngăn một màu (FR-028) ---------- */
+.noi-lam{display:grid;gap:var(--k2);margin-bottom:var(--k4);max-width:760px}
+.noi-lam .nut{justify-self:start}
+.duong-may{overflow-wrap:anywhere;font-family:var(--phong-ma);font-size:14px}
+.so-do,[data-o="ba-dieu"]{margin-bottom:var(--k4);max-width:760px}
+.cay{display:grid;gap:var(--k3)}
+.tang{display:grid;gap:var(--k2)}
+.tang .goc{font-family:var(--phong-ma);font-weight:600;overflow-wrap:anywhere}
+.o-ngan{display:grid;gap:2px;padding:var(--k2) var(--k3);border-radius:var(--bo);border-left:4px solid}
+.o-ngan b{font-family:var(--phong-ma)}
+.o-ngan span{color:var(--chu-2);font-size:14px}
+.o-lam{background:var(--chinh-nhat);border-color:var(--chinh)}.o-cho{background:var(--canh-nen);border-color:var(--canh-dau)}
+.o-xong{background:var(--xong-nen);border-color:var(--xong)}.o-duyet{background:var(--tot-nen);border-color:var(--tot-dau)}
+.nhom-ke{display:flex;gap:var(--k2);flex-wrap:wrap;margin-top:var(--k1)}
+.ba-dieu{padding-left:var(--k5);display:grid;gap:var(--k2);list-style:decimal}
+.ba-dieu code,.nhom-ke code{font-family:var(--phong-ma);font-size:13px;overflow-wrap:anywhere}
+
+/* ---------- Kho M09, Gửi file M10, File đã xoá M11 ---------- */
+.tim-kho{display:flex;gap:var(--k2);max-width:640px;margin-bottom:var(--k2)}
+.tim-kho .o-nhap{flex:1;min-width:0}
+.kho-tt{min-height:1.55em;margin-bottom:var(--k2);overflow-wrap:anywhere}
+.kho-tt[data-loai="loi"]{color:var(--loi)}.kho-tt[data-loai="tot"]{color:var(--tot)}
+[data-o="kho-ds"],[data-o="kho-mo"]{margin-bottom:var(--k3)}
+[data-man] .the{margin-bottom:var(--k4)}
+.the>h2+.dong,.the .dong+.dong{border-top:1px solid var(--vien)}
+small.loi,.loi{color:var(--loi)}
+.tha{display:grid;place-items:center;gap:var(--k1);min-height:140px;padding:var(--k5);margin-bottom:var(--k4);border:2px dashed var(--vien-o);border-radius:var(--bo-lon);
+  background:var(--mat);text-align:center;cursor:pointer;transition:border-color var(--t-nhanh) var(--ra),background-color var(--t-nhanh) var(--ra)}
+.tha.tren{border-color:var(--chinh);background:var(--chinh-nhat)}
+@media (hover:hover){.tha:hover{border-color:var(--chinh)}}
+.the-mong{margin-bottom:var(--k3)}
+.the-mong h2{font-size:var(--co);font-weight:600;margin:var(--k2) 0}
+.o-chon{display:inline-flex;gap:var(--k2);align-items:center;cursor:pointer;min-height:var(--cao-nut)}
+.cac-ban{display:flex;gap:var(--k2);flex-wrap:wrap;align-items:center;margin-top:var(--k2)}
+.cac-ban small{flex-basis:100%}
+[data-o="vua-xoa"],[data-o="nhac-chieu"]{display:grid;gap:var(--k2);max-width:760px}
+[data-o="xoa-dau"] p{margin-bottom:var(--k3)}
+[data-o="xoa-ds"] h2{font-size:var(--co-lon);font-weight:600;margin:var(--k3) 0 var(--k2);outline:none}
+[data-o="xoa-ds"] .ghi{margin-bottom:var(--k2)}
+
 /* ---------- ô tìm M12 (đầu trang) ---------- */
 .tim{display:flex;gap:var(--k2);align-items:center;flex:1;max-width:520px;margin-left:var(--k4);min-width:0}
 .o-tim{position:relative;flex:1;min-width:0}
