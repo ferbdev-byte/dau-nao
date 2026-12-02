@@ -7,6 +7,7 @@ So với tests/mau-giao-dien/dang-api.json, mẫu do cong-cu/mau-giao-dien.py d�
   trên Bàn Việc dựng trong tiến trình với bộ dữ liệu "đủ màn". Ngoại lệ duy nhất được thêm: giá trị mã vấn đề ban-nay-hong (R-13).
 """
 import re
+import subprocess
 from unittest import mock
 
 from khung import *  # noqa: F401,F403
@@ -70,6 +71,24 @@ POST = (('/api/dang-nhap', {'mat_khau': 'sai mật khẩu'}), ('/api/doi-mat-kha
         ('/api/khong-co', {}))
 
 
+def goi_dung(url):
+    """POST /api/dung mà không tắt tiến trình kiểm. Bộ xử lý trả lời rồi mới tạo threading.Timer gọi os._exit; Timer giả chỉ được gỡ sau khi
+    bộ xử lý đã tạo nó, nên dù bộ xử lý chậm bao lâu cũng không có Timer thật nào chạy (review B24-1a v1 PHẢI SỬA 1)."""
+    da = threading.Event()
+
+    class TimerGia:
+        def __init__(self, *a, **k):
+            da.set()
+
+        def start(self):
+            pass
+    with mock.patch.object(giao_dien.threading, 'Timer', TimerGia):
+        kq = goi(url, 'POST', '/api/dung', {})
+        if not da.wait(30):
+            raise AssertionError('/api/dung không hẹn giờ tắt như main')
+    return kq
+
+
 def chup():
     """Dạng mọi /api ở mã hiện có. Dùng cho bài này và cho công cụ dựng mẫu (cong-cu/mau-giao-dien.py)."""
     class _Tc(unittest.TestCase):
@@ -87,8 +106,7 @@ def chup():
         tra['POST /api/ke-toan/gui (tệp)'] = goi(url, 'POST', '/api/ke-toan/gui', MOT_TEP, {'X-Tram': '1', 'X-Ten': 'So-mau.xlsx'})
         tra['POST /api/xin (thiếu X-Tram)'] = goi(url, 'POST', '/api/xin', {'hoi': 'mẫu'}, {'Content-Type': 'application/json'})
         tra['POST /api/xin (thân hỏng)'] = goi(url, 'POST', '/api/xin', b'{hong', None)
-        with mock.patch.object(giao_dien.threading, 'Timer', mock.MagicMock()):      # /api/dung tắt tiến trình sau 0,4 giây: chỉ lấy lời trả
-            tra['POST /api/dung'] = goi(url, 'POST', '/api/dung', {})
+        tra['POST /api/dung'] = goi_dung(url)
         tra['POST /api/dang-xuat'] = goi(url, 'POST', '/api/dang-xuat', {})
         tra['GET /api/tt (đã đăng xuất)'] = goi(url, 'GET', '/api/tt')
         tra['GET /api/state (Host lạ)'] = goi(url, 'GET', '/api/state', None, {'Host': 'vi-du.vn'})
@@ -115,6 +133,20 @@ class B24Api(unittest.TestCase):
         self.assertEqual(sorted(hien), sorted(m['tra']), 'bộ lời gọi của bài khác bộ ở mẫu: dựng lại mẫu ở gốc PR')
         for k in sorted(m['tra']):
             self.assertEqual(hien[k], m['tra'][k], k)
+
+    def test_dung_cham_khong_tat_tien_trinh_kiem(self):
+        """Review B24-1a v1 PHẢI SỬA 1: bộ xử lý /api/dung trả lời rồi mới hẹn giờ tắt tiến trình. Chậm 50 ms sau lời trả thì tiến trình kiểm
+        vẫn phải sống (trước đây thoát mã 0 giữa chừng, CI xanh giả). Chạy ở tiến trình con để lỗi không tắt chính bộ kiểm này."""
+        ma = ("import sys, time; sys.path.insert(0, 'tests'); import test_b24_api as t, giao_dien\n"
+              "goc = giao_dien.H._json\n"
+              "def cham(self, *a, **k):\n"
+              "    goc(self, *a, **k)\n"
+              "    if self.path == '/api/dung': time.sleep(0.05)\n"
+              "giao_dien.H._json = cham\n"
+              "t.chup(); print('SONG', flush=True); time.sleep(1.5); print('XONG', flush=True)\n")
+        r = subprocess.run([sys.executable, '-X', 'utf8', '-c', ma], cwd=GOC, capture_output=True, timeout=120)
+        ra = r.stdout.decode('utf-8', 'replace')
+        self.assertIn('XONG', ra, 'tiến trình kiểm bị /api/dung tắt (mã %d): %s' % (r.returncode, r.stderr.decode('utf-8', 'replace')[-800:]))
 
     def test_dang_bo_qua_gia_tri(self):
         self.assertEqual(dang({'b': [1, 2, 'x'], 'a': None, 'c': {'d': 1.5, 'e': True}}),
