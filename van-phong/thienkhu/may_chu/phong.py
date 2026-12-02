@@ -3,6 +3,19 @@
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+from thienkhu import so_phat_hanh as sph  # noqa: E402
+from thienkhu.phong.ban_thu import BanThu  # noqa: E402
+
+
+def ban_thu_moi(**doi):
+    """Phòng phát hành thử với các hàm tiêm của máy chủ (contracts/phat-hanh-thu.md mục 2); bài kiểm thay từng hàm qua doi."""
+    ph = mc.phat_hanh
+    tiem = dict(quan_sat=ph.quan_sat, doc_luot_may_chu=lambda: sph.doc_luot_may_chu(KHO), sua_luot=lambda fn: sph.sua_luot(KHO, fn),
+                tep_cai_lech=ph.tep_cai_lech_chung, dat_lai=ph.dat_lai, mo=ph.mo_ban_thu, tu_mo_bat=ph.tu_phat_hanh_bat, chon=ph.chon_ban_thu,
+                kiem_so=ph.kiem_so, nhan=lambda chu: ph.notify(chu), doi_chieu=lambda: sph.doi_chieu_dang_mo(KHO))
+    tiem.update(doi)
+    return BanThu(**tiem)
+
 
 # ---------- Phong ban la mo-dun: them mot phong moi la them mot lop trong thienkhu/phong va ghi ten vao day ----------
 PHONG = phong.hop_le([
@@ -20,6 +33,7 @@ PHONG = phong.hop_le([
                  sau_keo=lambda: mc.tai_lieu.TL.update(quet=0),       # kéo xong thì sổ mục lục quét lại ngay (vòng tl_loop), kho tri thức không tìm theo sổ cũ
                  chi_ban=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chi_ban') or [],      # thí điểm: chỉ kéo các thư mục bàn này
                  bang_nhan_su=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_bang_nhan_su')),     # thư mục bàn theo bảng điều khiển nhân sự
+    ban_thu_moi(),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
@@ -52,6 +66,9 @@ def hoi_ngay(ma):
     ev = phong_goi.get(ma)
     if ev:
         ev.set()
+
+
+mc.phat_hanh.DANH_THUC.append(lambda: hoi_ngay(BanThu.ma))     # lượt tự phát hành tạo hay thay lượt thử thì phòng hỏi thăm ngay (CHK016)
 
 
 def phong_luot(p, truoc):

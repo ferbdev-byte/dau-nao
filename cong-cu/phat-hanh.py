@@ -12,7 +12,11 @@
 5. Làm lại tệp cài cho máy mới app\\Cai-Ban-Viec.exe (một tệp, tram/dong_goi.py --tep-cai): BanViec.exe vừa thử, Syncthing ghim mã
    (tải về app\\syncthing lần đầu), may-chu.txt (app\\may-chu.txt, hay lấy từ gói zip cũ), giấy phép Syncthing. Kèm sổ app\\Cai-Ban-Viec.json.
    Tất cả nằm ngoài git và ngoài sao lưu.
-   --tu-dong --chi-tep-cai: máy chủ gọi khi tệp cài thiếu hay lệch bản đang phát hành; chỉ đọc phiếu và Tram.exe, chỉ làm lại tệp cài."""
+   --tu-dong --chi-tep-cai: máy chủ gọi khi tệp cài thiếu hay lệch bản đang phát hành; chỉ đọc phiếu và Tram.exe, chỉ làm lại tệp cài.
+6. Phát hành thử theo bàn (specs/026-b26-phat-hanh-thu-theo-ban/contracts/phat-hanh-thu.md mục 1), chỉ máy chủ gọi, cùng --tu-dong:
+   --giu-thu: dựng, thử như bước 2-3 rồi chép bản vừa dựng vào chỗ giữ <kho>\\_DAU-NAO\\app\\build\\ban-thu kèm phiếu, không đụng Chung (mã 18).
+   --mo-ban-thu: không dựng, không thử; chỉ ĐỌC sổ lượt thử (không ghi gì vào sổ đó); đủ năm điều kiện thì đặt bản giữ vào Chung (mã 19).
+   phat() ghi sổ riêng bản đang phát hành <kho>\\_DAU-NAO\\Nhat-ky\\ban-dang-phat.json sau khi ghi phiếu Chung."""
 import argparse
 import glob
 import hashlib
@@ -156,12 +160,13 @@ def tra_phieu_cu(kho):
     print('Đã trả phiếu phát hành của lượt trước bị dừng giữa chừng (Tram.exe còn nguyên bản đó).')
 
 
-def phat(exe, kho, dat_ngay):
+def phat(exe, kho, dat_ngay, nguon='phat-tay'):
     """Đặt bản vừa thử vào Chung\\Claude\\tram, dùng cho cả đường tay lẫn đường tự động:
     chép tạm và so mã băm trước khi gỡ phiếu cũ; giữ bản phiếu cũ bền trên đĩa (tra_phieu_cu trả lại nếu lượt này dừng hẳn giữa chừng);
-    đặt bằng đổi tên một bước (Tram.exe bị giữ thì thử lại, rồi giữ bản cũ và phiếu cũ); so mã băm bản đã đặt rồi mới ghi phiếu."""
+    đặt bằng đổi tên một bước (Tram.exe bị giữ thì thử lại, rồi giữ bản cũ và phiếu cũ); so mã băm bản đã đặt rồi mới ghi phiếu,
+    rồi ghi sổ riêng của máy chủ (nguon: phat-tay, tu-dong, mo)."""
     import tram
-    from thienkhu import hop_thu
+    from thienkhu import hop_thu, so_phat_hanh
     d = os.path.join(kho, 'Chung', 'Claude', 'tram')
     phieu, dich = os.path.join(d, 'phien-ban.json'), os.path.join(d, 'Tram.exe')   # tên cũ: máy cài từ trước khi đổi tên tìm đúng tên Tram.exe
     tam = gat.ten_tam(dich)          # tạm của ghi an toàn: .dang-ghi của kho (main đặt chỗ), cùng ổ với chỗ phát hành
@@ -222,6 +227,10 @@ def phat(exe, kho, dat_ngay):
     gat.ghi_json(phieu, {'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()},
                  ma_hoa='utf-8', ensure_ascii=False)
     _xoa(giu)
+    try:                                # sổ riêng sau phiếu: hỏng thì máy chủ thấy Chung lệch sổ và không chạy, không chép bản đó
+        so_phat_hanh.ghi_so(kho, {'phien_ban': tram.PHIEN_BAN, 'sha256': goc, 'size': os.path.getsize(dich)}, nguon)
+    except OSError as e:
+        print('Ghi sổ riêng của máy chủ không được (%s): máy chủ sẽ báo bản trong Chung lệch sổ.' % type(e).__name__)
     print('phát hành: bản', tram.PHIEN_BAN, goc[:12])
     dat_rclone(kho)
     ph = hop_thu.ban_phat_hanh(d)
@@ -380,6 +389,60 @@ def chi_tep_cai(kho):
     return 0
 
 
+def giu_thu(kho, exe):
+    """--tu-dong --giu-thu, sau khi dựng và thử đạt: chép bản vừa dựng vào chỗ giữ kèm phiếu cùng dạng phiếu Chung, so mã băm. Mã 0, 18."""
+    import tram
+    from thienkhu import so_phat_hanh
+    ph = {'sha256': bam(exe), 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}
+    try:
+        so_phat_hanh.giu(kho, exe, ph)
+    except (OSError, ValueError) as e:
+        print('Giữ bản vừa dựng để thử không được (%s): thư mục Chung không đổi.' % type(e).__name__)
+        return 18
+    print('đã giữ bản', tram.PHIEN_BAN, 'để đưa tới bàn thử', ph['sha256'][:12])
+    return 0
+
+
+def mo_ban_thu(kho):
+    """--tu-dong --mo-ban-thu: đặt bản đang thử ở chỗ giữ vào Chung cho mọi bàn. Chỉ ĐỌC sổ lượt thử (doc_luot: bản chính, không .bak,
+    không ghi); kiểm đủ năm điều trước khi đụng Chung (sổ đọc được và đang mở, bản trong mã, phiếu chỗ giữ, mã băm chỗ giữ). Mã 0, 15-17, 19.
+    Máy chủ tự băm Chung rồi mới ghi sổ lượt thử."""
+    import tram
+    from thienkhu import so_phat_hanh as sph
+    luot, nguon = sph.doc_luot(kho)
+    giu = os.path.join(sph.cho_giu(kho), 'Tram.exe')
+    ph = sph.doc_giu(kho)
+    if nguon != 'chinh' or not luot:
+        loi = 'sổ lượt thử không đọc được hay không có lượt thử'
+    elif luot['tt'] != 'dang-mo':
+        loi = 'lượt thử không ở trạng thái đang mở'
+    elif tram.PHIEN_BAN != luot['ban']:
+        loi = 'bản trong mã (%s) khác bản đang thử (%d)' % (tram.PHIEN_BAN, luot['ban'])
+    elif not ph or ph['phien_ban'] != luot['ban']:
+        loi = 'chỗ giữ vắng hay phiếu chỗ giữ khác bản đang thử'
+    elif sph.bam_tep(giu) != luot['sha256']:
+        loi = 'bản ở chỗ giữ lệch mã băm với sổ lượt thử'
+    else:
+        loi = ''
+    if loi:
+        print('Không mở bản đang thử cho mọi bàn: %s. Thư mục Chung không đổi.' % loi)
+        return 19
+    try:
+        phat(giu, kho, [], nguon='mo')
+    except ChuaGoPhieu as e:
+        print('Chưa đặt được bản đang thử (%s): bản đang phát hành còn nguyên.' % e)
+        return 17
+    except Exception as e:
+        print('Đặt bản đang thử hỏng sau khi gỡ phiếu cũ (%s: %s): phát hành dở.' % (type(e).__name__, e))
+        return 15
+    try:
+        goi_tai_ve(giu)
+    except (Exception, SystemExit) as e:
+        print('Đã mở cho mọi bàn nhưng tệp cài cho máy mới chưa làm lại được (%s: %s): %s' % (type(e).__name__, e, loi_tep_cai()))
+        return 16
+    return 0
+
+
 def main():
     a = argparse.ArgumentParser(description='Phát hành một bản Bàn Việc')
     a.add_argument('--kho', default=r'C:\Kho')
@@ -389,8 +452,14 @@ def main():
                    'không đặt vào hộp thư bàn nào, mỗi chỗ dừng một mã thoát riêng (specs/015-tu-phat-hanh/contracts/phat-hanh-tu-dong.md)')
     a.add_argument('--chi-tep-cai', action='store_true', help='chỉ máy chủ dùng, cùng --tu-dong: chỉ làm lại tệp cài cho máy mới từ Tram.exe '
                    'đang phát hành, không đụng thư mục Chung (specs/020-b12-mot-tep-cai/contracts/hang-so.md mục 8)')
+    a.add_argument('--giu-thu', action='store_true', help='chỉ máy chủ dùng, cùng --tu-dong: dựng, thử rồi giữ bản mới để đưa tới bàn thử, '
+                   'không đụng thư mục Chung')
+    a.add_argument('--mo-ban-thu', action='store_true', help='chỉ máy chủ dùng, cùng --tu-dong: đặt bản đang thử vào thư mục Chung cho mọi bàn')
     o = a.parse_args()
     td = o.tu_dong
+    if (o.giu_thu or o.mo_ban_thu) and (not td or (o.giu_thu and o.mo_ban_thu) or o.chi_tep_cai or o.dat_ngay or o.khong_thu):
+        print('--giu-thu, --mo-ban-thu chỉ đi cùng --tu-dong, không đi cùng nhau, không cùng --chi-tep-cai, --dat-ngay, --khong-thu: không làm gì.')
+        return 2
     if o.chi_tep_cai and (not td or o.dat_ngay or o.khong_thu):
         print('--chi-tep-cai chỉ đi cùng --tu-dong, không đi cùng --dat-ngay hay --khong-thu: không làm gì.')
         return 2
@@ -406,6 +475,8 @@ def main():
         return chi_tep_cai(o.kho)
     import tram
     tra_phieu_cu(o.kho)
+    if o.mo_ban_thu:
+        return mo_ban_thu(o.kho)
     try:
         with open(os.path.join(o.kho, 'Chung', 'Claude', 'tram', 'phien-ban.json'), encoding='utf-8') as f:
             dang = json.load(f).get('phien_ban', 0)
@@ -444,6 +515,8 @@ def main():
         if dat != tong:
             print('Thử cập nhật chưa đạt (%d/%d): không phát hành.' % (dat, tong))
             return 14 if td else 1
+    if o.giu_thu:
+        return giu_thu(o.kho, exe)
     if not td:
         phat(exe, o.kho, o.dat_ngay)
         try:
@@ -453,7 +526,7 @@ def main():
             return 1
         return 0
     try:
-        phat(exe, o.kho, [])            # đường tự động không bao giờ đặt vào hộp thư bàn nào
+        phat(exe, o.kho, [], nguon='tu-dong')     # đường tự động không bao giờ đặt vào hộp thư bàn nào
     except ChuaGoPhieu as e:
         print('Chưa đặt được bản mới (%s): bản đang phát hành còn nguyên.' % e)
         return 17

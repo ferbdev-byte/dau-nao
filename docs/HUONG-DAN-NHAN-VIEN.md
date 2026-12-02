@@ -4,12 +4,13 @@ Làm một lần, mất khoảng 10 phút. Sau đó mọi file bạn để trong
 
 ## 1. Cài Bàn Việc bằng một tệp
 
-Người điều hành gửi bạn một tệp `Cai-Ban-Viec.exe`. Chỉ cần tệp đó, làm trên máy làm việc (Windows):
+Người điều hành gửi bạn một tệp `Cai-Ban-Viec.exe`. Chỉ cần tệp đó, làm trên máy làm việc (Windows 10 64-bit trở lên):
 
 1. Bấm đúp `Cai-Ban-Viec.exe` (chỉ chạy tệp do chính người điều hành gửi trực tiếp cho bạn). Windows hiện bảng xanh thì bấm **More info**, rồi **Run anyway**.
 2. Tệp cài tự đặt Bàn Việc vào `%LOCALAPPDATA%\BanViec`, kèm Syncthing chạy ẩn để đồng bộ, và thêm lối tắt "Bàn Việc" trên Desktop. Không cần quyền quản trị, không phải mở hay chỉnh gì trong Syncthing.
-3. Windows hỏi về tường lửa cho Syncthing thì bấm **Hủy** (Cancel); Bàn Việc vẫn nối được.
-4. Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
+3. Bấm đúp một lần là đủ: cửa sổ nhỏ "Đang cài Bàn Việc" hiện trong lúc chép, chừng một phút. Lỡ bấm lại thì chỉ cửa sổ đang có hiện lên, không cài hai lần, không có hộp báo lỗi.
+4. Windows hỏi về tường lửa cho Syncthing thì bấm **Hủy** (Cancel); Bàn Việc vẫn nối được.
+5. Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
 
 Máy đã cài Bàn Việc từ trước: bấm đúp `Cai-Ban-Viec.exe` cũng được; nó tự thay bản đang cài, giữ nguyên mật khẩu và thư mục làm việc.
 
@@ -19,9 +20,13 @@ Máy Mac: chưa có Bàn Việc cho Mac; cài Syncthing như cách cũ và nhờ
 
 Nhắn người điều hành mã máy 7 ký tự, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Loan` hoặc `Mai-Anh`). Người điều hành duyệt máy của bạn trên trang điều hành (mục Cần để ý, nút "Duyệt máy này").
 
+Chờ quá mười phút chưa được duyệt thì cửa sổ đổi lời: cứ để máy bật và cửa sổ mở, được duyệt là Bàn Việc tự chạy tiếp. Bấm "Thôi, để sau" thì Bàn Việc chưa chạy; lần sau bấm đúp lối tắt "Bàn Việc" trên Desktop để làm tiếp.
+
 ## 3. Bàn Việc tự chạy tiếp
 
-Một hai phút sau khi được duyệt, Bàn Việc tự nối thư mục làm việc rồi báo "Đã cài xong Bàn Việc" kèm chỗ của thư mục làm việc; bấm OK là cửa sổ chính mở ra.
+Một hai phút sau khi được duyệt, Bàn Việc tự nối thư mục làm việc rồi báo "Đã cài xong Bàn Việc" kèm chỗ của thư mục làm việc; bấm OK là cửa sổ chính mở ra. Bàn Việc chỉ báo câu đó khi đã lưu được cài đặt; chưa lưu được thì nó nói rõ và lần mở sau làm tiếp.
+
+Cửa sổ "Đường đồng bộ của máy này chưa lên" hiện ra thì cứ để nó mở: Bàn Việc tự thử lại, hay bấm **Thử lại**. Quá mười phút vẫn vậy thì nhắn người điều hành. Bàn Việc không bắt bạn chọn thư mục nào.
 
 - Bàn Việc tự chạy mỗi khi bật máy (đã bật sẵn). Muốn tắt: Cài đặt > Ứng dụng khởi động, hay Trình quản lý tác vụ > Khởi động, tắt dòng có chữ Tram (đó là Bàn Việc). Tắt rồi thì bật máy xong chưa có đồng bộ, tới khi bạn mở Bàn Việc.
 - Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Mở lại bằng lối tắt "Bàn Việc" trên Desktop.
@@ -68,12 +73,20 @@ Kỹ năng của bạn chỉ chạy trên Claude của bạn. Người điều h
 
 Dùng hằng ngày (nhận việc, kết quả nằm đâu, khi có trục trặc): xem `DUNG-HANG-NGAY.md`.
 
-Phần này không bắt buộc. Bình thường bạn mở Claude trong thư mục làm việc và nói "kiểm tra hộp thư". Muốn Claude tự nhận việc người điều hành giao mà không cần bạn nhắc, cho Bàn Việc dùng Claude:
+Bàn Việc tự cài Claude Code cho bạn: bạn không phải tải hay cài gì. Máy đã có Claude Code bản cũ thì Bàn Việc có thể thay bằng bản mới.
 
-1. Cài Claude Code và đăng nhập bằng tài khoản Claude của bạn.
-2. Thoát Bàn Việc (thẻ Máy này, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ), rồi mở lại bằng lối tắt "Bàn Việc" trên Desktop: Bàn Việc chỉ tìm Claude Code lúc khởi động. Cài Claude Code trước khi bấm đúp `Cai-Ban-Viec.exe` thì khỏi bước này. Bàn Việc đã cài ở mục 1; không phải cài lại Bàn Việc hay chép thư mục nào.
-3. Gõ mật khẩu Bàn Việc của bạn (đã đặt ở mục 4). Quên thì nhờ người điều hành cấp lại.
-4. Có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Đóng cửa sổ thì Bàn Việc vẫn trực ngầm.
+Công ty đã cấp cho bạn một tài khoản Claude thì đăng nhập Claude là bắt buộc, ngay sau khi bạn vào Bàn Việc:
+
+1. Gõ mật khẩu Bàn Việc của bạn (đã đặt ở mục 4). Quên thì nhờ người điều hành cấp lại.
+2. Bàn Việc chưa cài xong Claude Code thì hiện màn "Đang cài Claude Code". Chờ vài phút, máy cần có mạng. Trong lúc chờ, bấm "Chuẩn bị máy làm việc" để làm phần Google Drive (nếu có nút này).
+3. Màn "Đăng nhập Claude" hiện ra: bấm nút **Đăng nhập Claude**. Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter. Đăng nhập xong thì màn này tự tắt.
+4. Chưa có tài khoản Claude thì bấm "Chưa có tài khoản Claude? Nhắn người điều hành".
+
+Công ty chưa cấp tài khoản Claude cho bạn thì Bàn Việc không chặn màn hình: bạn vẫn gửi, lấy giấy tờ và làm sổ sách như thường, chỉ có thanh nhắc đỏ ở đáy màn hình kèm nút nhắn người điều hành.
+
+Claude đăng xuất hay hết hạn: thanh nhắc đỏ hiện ở đáy màn hình. Bấm **Đăng nhập Claude** trên thanh để đăng nhập lại; trợ lý nghỉ tới lúc đó, việc khác vẫn chạy.
+
+Claude đã đăng nhập thì có việc mới là Bàn Việc nhận, nhờ Claude làm, rồi lưu kết quả vào thư mục làm việc. Không phải mở lại Bàn Việc. Đóng cửa sổ thì Bàn Việc vẫn trực ngầm; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này).
 
 Chạy nhiều tác nhân, mỗi tác nhân một vai (người điều hành soạn vai trong `Chung\Claude\vai`): Thoát Bàn Việc, mở `%LOCALAPPDATA%\BanViec\tram.json` (máy cài kiểu cũ: `tram.json` nằm cạnh `BanViec.exe`) bằng Notepad, sửa dòng `tac_nhan`, ví dụ `"tac_nhan": [{"ten": "claude-1", "vai": "bao-gia"}, {"ten": "claude-2"}]`, rồi mở lại Bàn Việc (lối tắt trên Desktop; máy cài kiểu cũ: bấm đúp `BanViec.exe`). Tác nhân thiếu vai hay thiếu kỹ năng thì không chạy, và cửa sổ Bàn Việc ghi rõ thiếu gì.
 

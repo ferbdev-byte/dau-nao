@@ -12,6 +12,8 @@ import re
 import secrets
 import time
 
+import ghi_an_toan as gat
+
 HOP_THU, GUI, TRA = '_hop-thu', 'gop-y', 'gop-y-tra'
 LOAI = ('Bàn Việc bị lỗi', 'Máy xếp sai giấy tờ', 'Đề nghị thêm', 'Khác')
 DAI, NGAN, MOI_NGAY = 800, 5, 10
@@ -50,9 +52,8 @@ def gui(thu_muc, loai, noi_dung, nguoi='', may='', now=None):
         raise ValueError('Hôm nay bạn đã gửi %d góp ý. Việc gấp thì nhắn thẳng người điều hành.' % MOI_NGAY)
     ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
     p = os.path.join(d, ma + '.json')
-    with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'v': 1, 'ma': ma, 'loai': loai, 'nd': nd, 'nguoi': _chu(nguoi, 60), 'may': _chu(may, 40), 'luc': int(now)}, f, ensure_ascii=False)
-    os.replace(p + '.tmp', p)
+    gat.ghi_json(p, {'v': 1, 'ma': ma, 'loai': loai, 'nd': nd, 'nguoi': _chu(nguoi, 60), 'may': _chu(may, 40), 'luc': int(now)},
+                 ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return ma
 
 

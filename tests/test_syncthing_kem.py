@@ -9,6 +9,7 @@ Bài chỉ chạy được trên Windows thật (lối tắt thật, đọc lạ
 """
 import contextlib
 import importlib
+import re
 import subprocess
 import types
 import xml.etree.ElementTree as ET
@@ -37,6 +38,13 @@ def _sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def khong_cai_claude(bai, kd):
+    """Spec 025 ca 62: bài gọi kd.main() không chạy lượt cài Claude Code thật (không tiến trình, không mạng); kết quả cũ không đổi."""
+    cu = kd.__dict__.get('bat_lo_claude')
+    kd.bat_lo_claude = lambda *a, **k: None
+    bai.addCleanup(lambda: setattr(kd, 'bat_lo_claude', cu) if cu else kd.__dict__.pop('bat_lo_claude', None))
+
+
 def _viet(p, chu):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'wb') as f:
@@ -57,6 +65,11 @@ def _anh(goc):
     return ra
 
 
+def _tam_sot(goc):
+    """Tệp tạm còn sót trong một cây thư mục: tên cũ <đích>.moi và tên của ghi_an_toan <đích>.<pid>.<n>.tram."""
+    return [p for p in _anh(goc) if p.endswith('.moi') or re.match(r'^.+\.\d+(\.\d+)?\.tram$', os.path.basename(p))]
+
+
 def _cau_hinh(p, cong):
     _viet(p, '<configuration><gui tls="false"><address>127.0.0.1:%d</address><apikey>k</apikey></gui></configuration>' % cong)
 
@@ -74,7 +87,9 @@ class SyncthingKemHoSo(unittest.TestCase):
 
     def setUp(self):
         import khoi_dong
+        import ghi_an_toan
         self.kd = khoi_dong
+        self.addCleanup(ghi_an_toan.dat_bao, None)          # khoi_dong.main() đặt nơi báo ghi tram.log: không để lan sang bài sau (ghi vào thư mục mã)
         self.T = tempfile.mkdtemp(prefix='st-kem-', dir=TMP)
         self.addCleanup(shutil.rmtree, self.T, True)
         cu_env, cu_kd = dict(os.environ), (khoi_dong.KHOI_DONG, khoi_dong.GOC, khoi_dong.CAU_HINH)
@@ -120,11 +135,51 @@ class SyncthingKemHoSo(unittest.TestCase):
         return sk
 
     def may(self, sk):
-        desk = self.desk
+        desk, tep_khoa = self.desk, os.path.join(self.local, 'khoa-thu', 'mot-tien-trinh.khoa')   # trong LOCALAPPDATA như thật, ngoài GOC_CAI
 
         class MayGia(sk.May):
             def __init__(s):
                 s.may_chu, s.dang, s.da_cai, s.cong, s.goi, s.loi, s.tat, s.hoi_cong = False, [], [], False, [], [], [], []
+                s.khoa, s.ban, s.ben_kia, s.su, s.gio = None, None, False, [], 0.0     # B28: None = khoá thật (ở chỗ riêng của bài, ngoài GOC_CAI)
+                s.khoa_cai = None                                                       # khoá riêng của tệp cài (review v1 NÊN SỬA 1); None = khoá thật
+
+            def lay_khoa(s, tep=None):
+                import mot_tien_trinh
+                if tep:
+                    s.su.append(('lay-khoa', os.path.basename(tep)))
+                    return s.khoa_cai if s.khoa_cai is not None else mot_tien_trinh.lay(os.path.join(os.path.dirname(tep_khoa), os.path.basename(tep)))
+                if s.khoa is not None:
+                    return s.khoa
+                return mot_tien_trinh.lay(tep_khoa)
+
+            def ban_viec_tra_loi(s):
+                return s.ban
+
+            def dua_len_ben_kia(s, tep=None):
+                if tep:
+                    s.su.append(('dua-len', os.path.basename(tep)))
+                    return True
+                if s.ben_kia:
+                    s.su.append('dua-len-ben-kia')
+                return s.ben_kia
+
+            def mo_cua_so(s, cong):
+                s.su.append(('mo-cua-so', cong))
+
+            def cua_so_cho(s, chu):
+                s.su.append('mo-cho')
+
+                class Cho:
+                    def doi(c, chu):
+                        pass
+
+                    def dong(c):
+                        if s.su[-1:] != ['dong-cho']:
+                            s.su.append('dong-cho')
+                return Cho()
+
+            def dong_ho(s):
+                return s.gio
 
             def la_may_chu(s):
                 return s.may_chu
@@ -164,7 +219,7 @@ class SyncthingKemHoSo(unittest.TestCase):
                 return True
 
             def ngu(s, giay):
-                pass
+                s.gio += giay
         return MayGia()
 
     def goi(self, sua=None, ban_viec=b'ban-viec-gia', st=b'syncthing-gia'):
@@ -408,7 +463,7 @@ class CaiMotTep(SyncthingKemHoSo):
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 0)
         self.assertEqual(os.path.getmtime(sk.ST_EXE), 1_000_000)
-        self.assertFalse(os.path.exists(sk.ST_EXE + '.moi'))
+        self.assertEqual(_tam_sot(os.path.dirname(sk.ST_EXE)), [])
 
     def test_ma_2_may_chu_khong_ghi_gi(self):
         sk, cm = self.cmt()
@@ -452,17 +507,6 @@ class CaiMotTep(SyncthingKemHoSo):
         self.assertTrue(os.path.isfile(os.path.join(sk.CAI_TAM, 'BanViec.exe')))       # hàng gói hỏng thì chưa dọn CAI_TAM
         self.assertEqual(cm.cai(self.may(sk), self.goi()), 0)
         self.assertFalse(os.path.exists(os.path.join(sk.CAI_TAM, 'BanViec.exe')))       # hàng gói đúng thì dọn
-
-    def test_chk022_cai_tam_co_tram_json_thi_ma_4_khong_dung_gi(self):
-        sk, cm = self.cmt()
-        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-tu-cai')
-        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe.moi'), b'do')
-        _viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{}')
-        g = self.goi()
-        truoc = _anh(self.T)
-        may = self.may(sk)
-        self.assertEqual(cm.cai(may, g), 4)
-        self.assertEqual((_anh(self.T), may.goi, len(may.loi)), (truoc, [], 1))
 
     def test_don_cai_tam_chi_hai_tep(self):
         sk, cm = self.cmt()
@@ -611,6 +655,7 @@ class SyncthingKemKhoiDong(SyncthingKemHoSo):
             sk.bat_neu_can, kd.tiep_quan, kd.giao_dien.dang_chay, kd.doc_cau_hinh, kd.cai_dat = cu[:5]
             sys.argv[:] = cu[5]
         self.addCleanup(tra)
+        khong_cai_claude(self, kd)
         kd.GOC = self.T
         sys.argv[:] = ['BanViec.exe', '--nen']
         sk.bat_neu_can = lambda *a, **k: goi.append('bat') or 'chua-cai'
@@ -639,11 +684,11 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         return cu
 
     def thay_replace(self, duoi, loi):
-        """os.replace từ chối đúng một lần cho đích có tên duoi (tệp đang bị giữ)."""
+        """os.replace từ chối suốt một lượt thay cho đích có tên duoi (tệp đang bị giữ): ghi_an_toan thử 5 lần rồi mới báo lỗi; lượt sau thì cho."""
         that, lan = os.replace, []
 
         def hong(a, b):
-            if os.path.basename(b) == duoi and not lan:
+            if os.path.basename(b) == duoi and len(lan) < 5:
                 lan.append(b)
                 raise loi
             return that(a, b)
@@ -658,10 +703,10 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         lan = self.thay_replace('config.xml', PermissionError('tệp đang bị giữ'))
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 4)                                   # không nuốt lỗi: lời thường, mã của contracts mục 6
-        self.assertEqual((len(lan), len(may.loi)), (1, 1))
+        self.assertEqual((len(lan), len(may.loi)), (5, 1))
         self.assertEqual(self.bat_ban_viec(may), [])
         tep = os.path.join(sk.ST_HOME, 'config.xml')
-        self.assertFalse(os.path.exists(tep) or os.path.exists(tep + '.moi'))        # không để cấu hình mặc định nằm lại
+        self.assertFalse(os.path.exists(tep) or _tam_sot(sk.ST_HOME))                # không để cấu hình mặc định nằm lại
         may2 = self.may(sk)
         sk.bat_neu_can(may2)                                                           # lần sau: sinh lại, đặt đủ R4 rồi mới bật
         self.assertEqual(len([g for g in may2.goi if g[0] == 'cho']), 1)
@@ -780,7 +825,7 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         may = self.may(sk)
         self.assertEqual(cm.cai(may, self.goi()), 4)
         self.assertFalse(os.path.exists(os.path.join(sk.GOC_CAI, 'BanViec.exe')))
-        self.assertEqual([p for p in _anh(sk.GOC_CAI) if p.endswith('.moi')], [])
+        self.assertEqual(_tam_sot(sk.GOC_CAI), [])
 
     def test_nen5_dich_bi_khoa_thi_bao_dong_ban_viec(self):
         sk, cm = self.cmt()
@@ -862,6 +907,7 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         import contextlib
         kd = self.kd
         sk = kd.syncthing_kem
+        khong_cai_claude(self, kd)
         kd.GOC = self.T
         self.doi(sys, 'argv', ['BanViec.exe', '--nen'])
         self.doi(kd, 'tiep_quan', lambda nen=False: False)
@@ -947,3 +993,206 @@ class SyncthingKemSuaV1(SyncthingKemHoSo):
         _cau_hinh(tep, s.server_address[1])
         self.assertTrue(may.ping(0.3))
         self.assertEqual(s.hit, ['/rest/system/ping'])
+
+
+# ---------------------------------------------------------------- B28 (specs/029): bấm đúp là lên
+class BamDupLaLen(SyncthingKemSuaV1):
+    """Khoá một tiến trình ở tệp cài và Bàn Việc; cửa sổ chờ đóng trước mọi hộp báo (FR-001..FR-005)."""
+
+    def bat_ban_viec(self, may):
+        return [g for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']
+
+    def test_tep_cai_khoa_ban_dua_cua_so_ben_kia_len_khong_ghi_gi(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ben_kia = False, True                                              # tệp cài khác đang cài
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertFalse(os.path.exists(sk.GOC_CAI))                                     # không chép, không sinh cấu hình
+        self.assertEqual((may.loi, may.goi), ([], []))                                  # không hộp lỗi
+        self.assertIn('dua-len-ben-kia', may.su)
+
+    def test_tep_cai_ban_viec_cung_ban_dang_chay_chi_mo_cua_so(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8767, 67)                                            # hàng gói giả ghi phien_ban 67
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertFalse(os.path.exists(sk.GOC_CAI))
+        self.assertEqual((may.loi, may.goi), ([], []))
+        self.assertIn(('mo-cua-so', 8767), may.su)
+
+    def test_tep_cai_ban_viec_cu_hon_dang_chay_thi_thay_ban_nhu_truoc(self):
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8767, 60)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(len(self.bat_ban_viec(may)), 1)                                 # đi đường thay bản có sẵn (tiep_quan)
+
+    def test_hai_tep_cai_khi_ban_viec_cu_hon_dang_chay_lan_hai_thoat_im(self):
+        """Review v1 NÊN SỬA 1 (Codex 7 ở ca cập nhật): Bàn Việc bản cũ hơn giữ khoá chung thì tệp cài đi đường thay bản không khoá chung;
+        tệp cài thứ hai vẫn phải gặp khoá riêng của tệp cài, chỉ đưa cửa sổ của tệp cài kia lên, không chép, không hộp lỗi, không mở Bàn Việc."""
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban, may.khoa_cai = False, (8767, 60), False                     # tệp cài thứ nhất đang giữ cai.khoa
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual((may.loi, may.goi), ([], []))
+        self.assertFalse(os.path.exists(sk.CAI_TAM))                                    # không tranh cai-tam
+        self.assertIn(('dua-len', 'cai.khoa'), may.su)
+
+    def test_tep_cai_lay_khoa_rieng_truoc_khoa_chung_va_nha_het(self):
+        import mot_tien_trinh
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8767, 60)                                           # khoá riêng là khoá thật: lượt này giữ được
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(len(self.bat_ban_viec(may)), 1)                                # vẫn thay bản như trước
+        self.assertEqual(may.su[:2], ['mo-cho', ('lay-khoa', 'cai.khoa')])
+        self.assertEqual(mot_tien_trinh._GIU, {})                                       # nhả trước khi mở Bàn Việc
+        self.assertEqual(os.path.basename(mot_tien_trinh.tep_khoa_cai()), 'cai.khoa')
+        self.assertEqual(os.path.dirname(mot_tien_trinh.tep_khoa_cai()), os.path.dirname(mot_tien_trinh.tep_khoa()))
+
+    def test_tep_cai_giu_khoa_luc_chep_nha_truoc_khi_mo_ban_viec(self):
+        import mot_tien_trinh
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        luc = {}
+        cho_that, ngam_that = may.chay_cho, may.chay_ngam
+
+        def cho(argv, env, het_gio):
+            luc['sinh'] = bool(mot_tien_trinh._GIU)
+            return cho_that(argv, env, het_gio)
+
+        def ngam(argv, cwd, env, co, im=False):
+            if os.path.basename(argv[0]) == 'BanViec.exe':
+                luc['mo'] = (bool(mot_tien_trinh._GIU), may.su[-1:])
+            return ngam_that(argv, cwd, env, co, im)
+        may.chay_cho, may.chay_ngam = cho, ngam
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(luc, {'sinh': True, 'mo': (False, ['dong-cho'])})                # Bàn Việc vừa mở lấy được khoá ngay
+        self.assertEqual(mot_tien_trinh._GIU, {})
+
+    def test_hop_bao_hien_sau_khi_cua_so_cho_dong(self):
+        sk, cm = self.cmt()
+        _viet(sk.GOC_CAI, b'mot tep chan cho thu muc')                                  # không ghi được: LOI_GHI
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 4)
+        self.assertEqual([x for x in may.su if x != ('lay-khoa', 'cai.khoa')], ['mo-cho', 'dong-cho'])
+        self.assertEqual(len(may.loi), 1)
+
+    def test_ban_viec_khoa_ban_mo_cua_so_ben_kia_khong_bat_gi(self):
+        import contextlib
+        kd, goi = self.kd, []
+        sk = kd.syncthing_kem
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8766, 68)
+        self.doi(kd, 'GOC', self.T)                                                      # mã cũ đi tiếp thì tram.log vào chỗ tạm, không vào tram/
+        self.doi(sk, 'May', lambda: may)
+        self.doi(sys, 'argv', ['BanViec.exe'])
+        self.doi(kd, 'tiep_quan', lambda nen=False: goi.append('tiep') or False)
+        self.doi(kd.giao_dien, 'dang_chay', lambda cong: False)                        # bên giữ chưa mở cổng lúc hỏi lần đầu
+        self.doi(sk, 'bat_neu_can', lambda *a, **k: goi.append('bat') or 'da-bat')
+        self.doi(kd, 'doc_cau_hinh', lambda: goi.append('doc'))
+        self.doi(kd, 'cai_dat', lambda: None)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(kd.main(), 0)
+        self.assertEqual(goi, [])                                                        # không thay bản, không bật đồng bộ, không cài
+        self.assertIn(('mo-cua-so', 8766), may.su)
+
+
+class DongBoChuaLen(SyncthingKemSuaV1):
+    """B28 FR-006, FR-007: máy cài bằng tệp cài không bao giờ hỏi chọn thư mục; cấu hình đồng bộ cũ không chạy thì nói rõ."""
+
+    def cai_dat(self, goc, lam_ds, cho_ds, cau_hinh=None, xin=None):
+        kd, ghi = self.kd, {'chon': [], 'cho': [], 'bao': []}
+        tm = os.path.join(self.T, 'lam')
+        os.makedirs(tm, exist_ok=True)
+        lam_ds = [[tm] if x else [] for x in lam_ds]
+        self.doi(kd, 'GOC', goc)
+        self.doi(kd, 'CAU_HINH', cau_hinh or os.path.join(self.T, 'tram.json'))
+        self.doi(kd, 'thu_muc_syncthing', lambda: ((lam_ds.pop(0) if len(lam_ds) > 1 else lam_ds[0]), ''))
+        self.doi(kd, 'xin_noi', lambda: xin)                                             # None: đồng bộ chưa trả lời; []: Thôi, để sau
+        self.doi(kd, 'chon_thu_muc', lambda t: ghi['chon'].append(t) or '')
+        cu = getattr(kd, 'cho_dong_bo', None)                                            # mã cũ chưa có: bài vẫn chạy để thấy hộp chọn thư mục
+        kd.cho_dong_bo = lambda: ghi['cho'].append(1) or cho_ds.pop(0)
+        self.addCleanup(lambda: setattr(kd, 'cho_dong_bo', cu) if cu else delattr(kd, 'cho_dong_bo'))
+        self.doi(kd, 'bao', lambda chu: ghi['bao'].append(chu))
+        self.doi(kd, 'hoi_co', lambda chu: True)
+        self.doi(kd, 'cai_tu_chay', lambda: True)
+        that = os.path.isdir
+        os.path.isdir = lambda p: False if str(p).lower() == r'c:\kho\_dau-nao' else that(p)
+        try:
+            return kd.cai_dat(), ghi, tm
+        finally:
+            os.path.isdir = that
+
+    def test_goc_co_dinh_dong_bo_chua_len_khong_hop_chon_thu_muc(self):
+        c, ghi, _tm = self.cai_dat(self.goc_cai, [False], [False])
+        self.assertIsNone(c)
+        self.assertEqual((ghi['chon'], ghi['cho']), ([], [1]))
+
+    def test_goc_co_dinh_dong_bo_len_thi_cai_tiep(self):
+        c, ghi, tm = self.cai_dat(self.goc_cai, [False, True], [True])
+        self.assertEqual((c or {}).get('thu_muc'), tm)
+        self.assertEqual((ghi['chon'], ghi['cho']), ([], [1]))
+
+    def test_chep_tay_giu_cach_cu(self):
+        c, ghi, _tm = self.cai_dat(os.path.join(self.T, 'BanViec-tay'), [False], [False])
+        self.assertIsNone(c)
+        self.assertEqual((len(ghi['chon']), ghi['cho']), (1, []))
+
+    def test_cau_hinh_dong_bo_cu_khong_chay_thi_noi_ro(self):
+        sk = self.sk()
+        _viet(sk.ST_EXE, b'syncthing-gia')
+        _viet(os.path.join(self.local, 'Syncthing', 'config.xml'), CAU_HINH_GIA)
+        may = self.may(sk)
+        self.assertEqual(sk.bat_neu_can(may), 'co-ban-khac-khong-chay')
+        may.dang = [(77, os.path.join(self.T, 'Programs', 'Syncthing', 'syncthing.exe'))]
+        self.assertEqual(sk.bat_neu_can(may), 'co-ban-khac')
+        self.assertEqual(may.goi, [])
+
+
+class DaCaiXongLaThat(DongBoChuaLen):
+    """B28 FR-008..FR-010: "Đã cài xong" chỉ khi đọc lại được tram.json; bản cài dở có đường làm tiếp; chờ duyệt lâu đổi lời."""
+
+    def test_da_cai_xong_khi_doc_lai_duoc(self):
+        c, ghi, tm = self.cai_dat(self.goc_cai, [True], [])
+        self.assertEqual(c['thu_muc'], tm)
+        self.assertIn('Đã cài xong', ghi['bao'][-1])
+
+    def test_ghi_tram_json_hong_thi_khong_bao_da_cai_xong(self):
+        c, ghi, tm = self.cai_dat(self.goc_cai, [True], [], cau_hinh=os.path.join(self.T, 'khong-co', 'tram.json'))
+        self.assertEqual((c or {}).get('thu_muc'), tm)                                   # lần này vẫn chạy
+        self.assertFalse([b for b in ghi['bao'] if 'Đã cài xong' in b])
+        self.assertIn('chưa lưu được', ghi['bao'][-1])
+
+    def test_thoi_de_sau_thi_noi_cach_mo_lai(self):
+        c, ghi, _tm = self.cai_dat(self.goc_cai, [False], [], xin=[])
+        self.assertIsNone(c)
+        self.assertIn('lối tắt Bàn Việc', ghi['bao'][-1])
+
+    def test_cho_duyet_qua_10_phut_doi_loi(self):
+        kd = self.kd
+        self.assertTrue(hasattr(kd, 'loi_cho_duyet'), 'chưa có loi_cho_duyet')
+        truoc, sau = kd.loi_cho_duyet('ABCDEFG', 599), kd.loi_cho_duyet('ABCDEFG', 601)
+        self.assertIn('ABCDEFG', truoc)
+        self.assertNotIn('chưa duyệt', truoc)
+        self.assertIn('chưa duyệt', sau)
+        self.assertIn('cứ để máy bật', sau.lower())
+
+    def test_cai_tam_dang_dung_thi_thay_ban_o_do_giu_thu_muc_lam_viec(self):
+        sk, cm = self.cmt()
+        _viet(os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-tu-cai')
+        _viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{"thu_muc": "C:\\Lam"}')
+        truoc = _doc(os.path.join(sk.CAI_TAM, 'tram.json'))
+        tam_moi = os.path.join(sk.CAI_TAM, 'tram.json.4242.1.tram')     # bản ở cai-tam có thể đang ghi tram.json (B22-2): tạm vừa tạo không bị xoá
+        _viet(tam_moi, '{}')
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertTrue(os.path.exists(tam_moi))
+        self.assertEqual(may.loi, [])                                                    # không còn hộp "báo người điều hành"
+        tam = os.path.join(sk.CAI_TAM, 'BanViec.exe')
+        self.assertEqual(_doc(tam), b'ban-viec-gia')                                     # bản mới vào đúng chỗ đang dùng
+        self.assertEqual(_doc(os.path.join(sk.CAI_TAM, 'tram.json')), truoc)             # thư mục làm việc giữ nguyên
+        self.assertEqual([(g[1], g[2]) for g in self.bat_ban_viec(may)], [([tam], sk.CAI_TAM)])
+
+    def bat_ban_viec(self, may):
+        return [g for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']

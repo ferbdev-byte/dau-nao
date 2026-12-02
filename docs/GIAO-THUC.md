@@ -137,6 +137,7 @@ Trung tâm không tự đòi lại việc đang kẹt. Nó báo cho chủ; chủ
 - Mã trong giao thức không mang tên hệ thống hay tên công ty. Đổi tên hiển thị không được đụng tới giao thức.
 - Phiên bản sau chỉ được **thêm** dòng đầu và thư mục mới. Không đổi nghĩa cái đã có. Bên đọc bỏ qua dòng đầu và thư mục nó không biết.
 - Máy nhân viên cập nhật chậm hơn máy host; trung tâm phải luôn hiểu được file do phiên bản cũ ghi.
+- Tệp tạm của Bàn Việc (bản 69): Bàn Việc ghi tệp (kể cả trong `_hop-thu`) vào tệp tạm `<tên đích>.<pid>[.<n>].tram` cạnh đích rồi thay đích một bước, nên bên đọc chỉ thấy bản cũ hay bản mới nguyên vẹn. Tên khớp `^.+\.\d+(\.\d+)?\.tram$` không phải Việc hay tài liệu: bên đọc bỏ qua; Bàn Việc tự xoá tạm của mình cũ hơn 60 giây lúc vào ca.
 
 ## 7. Kỹ năng
 
@@ -375,7 +376,7 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 - Bàn Việc tìm thư mục Chung ở: chỗ đang ghi trong `tram.json`, cấu hình Syncthing của máy (nhiều chỗ cài khác nhau), cạnh thư mục làm việc, và trong thư mục riêng của người dùng (sâu hai tầng). Vẫn không thấy thì thẻ Máy này có ô để người dùng dán đường dẫn.
 - **Đường dẫn tương đối trong cấu hình Syncthing.** Syncthing cho ghi đường dẫn thư mục không đầy đủ (máy thật đã gặp: thư mục Chung được nhận với đường dẫn chỉ là `Chung`). Thư mục đó nằm dưới chỗ Syncthing đang chạy, không phải dưới chỗ Bàn Việc chạy. Bàn Việc tính đường dẫn đó lần lượt từ: thư mục hiện hành của tiến trình `syncthing.exe` đang chạy (hỏi Windows, chỉ đọc), thư mục chứa `syncthing.exe`, thư mục chứa file cấu hình, thư mục riêng của người dùng; chỉ nhận chỗ có dấu `.stfolder` của Syncthing. Không ra thì coi như chưa thấy, và phần chẩn đoán trong `may-nay.json` kể những chỗ đã thử (`st.goc`).
 - Để máy mới không rơi vào cảnh đó: trước khi xin nối, Bàn Việc đặt đường dẫn mặc định cho thư mục mới của Syncthing (`defaults/folder.path`) thành `~` nếu ô đó đang trống. Người dùng đã đặt chỗ khác thì giữ nguyên.
-- **Cập nhật.** Đường chính vẫn là `Chung\Claude\tram`. Phiếu `phien-ban.json` giờ có thêm `phien_ban`. Bàn nào đang trực mà nhịp tim báo số bản nhỏ hơn bản phát hành, sau mười lăm phút kể từ lúc phát hành, thì trung tâm chép bản đó vào `cap-nhat` trong hộp thư của bàn. Đây là chỗ duy nhất trung tâm thay file của chính nó trong thư mục nhân viên: phiếu bị gỡ trước, file exe vào sau, phiếu ghi sau cùng.
+- **Cập nhật.** Đường chính vẫn là `Chung\Claude\tram`. Phiếu `phien-ban.json` giờ có thêm `phien_ban`. Bàn nào đang trực mà nhịp tim báo số bản nhỏ hơn bản phát hành, sau mười lăm phút kể từ lúc phát hành, thì trung tâm chép bản đó vào `cap-nhat` trong hộp thư của bàn. Đây là chỗ duy nhất trung tâm thay file của chính nó trong thư mục nhân viên: phiếu bị gỡ trước, file exe vào sau, phiếu ghi sau cùng. Trung tâm cũng đặt vào `cap-nhat` của bàn thử bản đang thử trước khi đặt vào `Chung\Claude\tram`; cách đặt, phiếu và luật nhận của Bàn Việc giống hệt.
 - Bàn Việc xét cả hai nơi mỗi năm phút. Bản trong `cap-nhat` chỉ được nhận khi số bản lớn hơn hẳn bản đang chạy; bản có số nhỏ hơn không bao giờ được nhận ở đâu cả, nên không có chuyện lùi bản hay đổi qua đổi lại. Cỡ file và mã băm phải khớp phiếu.
 - Trợ lý không ghi được vào `_hop-thu`, nên không thay được file trong `cap-nhat`.
 - **Bản trạng thái chung, mức tối thiểu (bản 59).** `Chung\Claude\trang-thai.json` về mọi máy, nên trung tâm dựng nó mới từ đầu, chỉ chép từng trường trong danh sách được phép (`TT_CONG_KHAI`, `van-phong/thienkhu/may_chu/ban.py`), không lấy cả bản trạng thái rồi giấu bớt: `{"v": 2, "cong_khai": true, "luc", "name", "org", "ver", "conf": {"nhac_viec"}, "phong": [{"ma", "ten", "mau", "noi"}], "staff": [{"name", "online", "hoat_dong", "tro_ly", "lien_lac"}]}`. `online`: máy chủ đang thấy một máy của bàn đó; `hoat_dong`: Bàn Việc của bàn đó báo `may-nay.json` trong năm phút qua; `tro_ly`: số trợ lý đang làm việc; `lien_lac`: lần cuối máy chủ thấy một máy của bàn đó. Không có số file, số việc, tên máy, việc của người khác, An Giang, quyền, nhật ký, cấu hình kho. Trong lúc các bàn tự lên 59, bản chung kèm khung trống cho Bàn Việc 58 (`TT_CU`, `TT_CU_BAN`: đúng khung văn phòng trống của Bàn Việc, toàn hằng số, không có dữ liệu thật); thiếu khung đó thì trang của Bàn Việc 58 lỗi và kẹt luôn nút cập nhật. Bàn Việc 59 bỏ qua khung này; bản 60 bỏ nó.
@@ -418,6 +419,18 @@ Mã `drive-loi-tat-lap` thêm sau bốn mã trên, chỉ thêm. Từ bản Bàn 
 - **Không có mã `van_de` nào cho Claude.** Tình trạng Claude chỉ đi trong khoá `claude`; Bàn Việc không kể mã nào về Claude trong `van_de`, trung tâm không thêm mã nào vào `VAN_DE`. Dòng Cần để ý về Claude (mức thấp, chỉ nêu tên bàn) do trung tâm tự suy từ khoá `claude` và dấu đã cấp Claude (mục 17e).
 - **Email Claude** là tài khoản Claude đang đăng nhập trên máy. Đây là chỗ duy nhất nó rời máy nhân viên: `may-nay.json` → máy chủ → trang điều hành, và trang chỉ thấy khi người xem đã đăng nhập trang điều hành (hay trang chưa đặt mật khẩu). Nó không vào bản trạng thái chung, `ban-nay.json`, nhật ký, báo cáo, tin thông báo hay cửa MCP. Email Claude khác Gmail chuẩn của bàn thì trung tâm chỉ cảnh báo, không chặn. Mục 17d không đổi nghĩa: Gmail chuẩn đi xuống, trung tâm gửi nó trong `tai_khoan_google.gmail` của `ban-nay.json` và Bàn Việc không ghi nó vào tệp nào trong hộp thư; email Claude đi lên, Bàn Việc kể nó trong khoá `claude` của `may-nay.json`.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay.json`.
+
+**Bàn Việc quay về bản cũ (khoá `quay_ve`, spec 027).** Một khoá mới của `may-nay.json`; chỉ thêm, các khoá đã có giữ nguyên nghĩa. Trung tâm cũ bỏ qua nó; Bàn Việc cũ không ghi nó.
+
+```json
+"quay_ve": {"tu": 70, "ve": 69, "luc": 1795000180}
+```
+
+- **Ai ghi, khi nào.** Bàn Việc ghi khi vừa quay về từ bản `tu` (bản mới chưa chạy được trên máy đó) và đang chạy đúng bản `ve`. Lên được bất kỳ bản nào khác thì thôi ghi. `luc` là lúc quay về (giây). Không có mã băm, đường dẫn, tên người hay tên máy trong khoá này.
+- **Ai đọc.** Chỉ trung tâm, qua `hop_thu.may_nay_quay_ve`. Nhận khi đủ cả: tệp không quá 8000 byte; `quay_ve` là đối tượng; `tu`, `ve` là số nguyên (không phải `true`/`false`) trong 1..99.999 và `tu > ve`; `ve` bằng `phien_ban` của cùng tệp; `luc` là số nguyên lớn hơn 0 (không so với đồng hồ máy chủ). Sai bất kỳ điều nào thì như không có khoá. Trung tâm chỉ lấy `tu` và `ve`, không đọc khoá nào khác trong `quay_ve`.
+- **Hai cách đọc.** Còn mới (tệp sửa trong nửa giờ, như mọi khoá khác của `may-nay.json`) cho việc cần biết bàn đang sống; và tới 7 ngày theo giờ sửa tệp cho dòng Cần để ý "Bàn X đã quay về bản N-1 (bản N chưa chạy được trên máy đó).", để dòng không mất khi máy bàn tắt qua đêm rồi bị báo lại mỗi sáng. Quá 7 ngày thì dòng tự mất.
+- **Quay về là khôi phục bản đã có trên máy, không đổi nghĩa "không bao giờ nhận bản số nhỏ hơn".** Bàn Việc không nhận bản số nhỏ hơn từ `Chung\Claude\tram` hay `cap-nhat`; nó chỉ chạy lại bản trước đã cài sẵn trên chính máy đó khi bản mới không lên được.
+- Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay-quay-ve.json` (mẫu cũ `may-nay.json` giữ nguyên, không có khoá này).
 
 ## 15. Góp ý của người dùng
 
