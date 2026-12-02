@@ -1,4 +1,4 @@
-# goc 7b12d258418a7dd22984bc03a06855c5be2dd560
+# goc fcd9b0562d016d1bacc04018b43d167551e54267
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -237,7 +237,8 @@ tram/khoi_dong.py	Máy này còn cài đặt đồng bộ của một lần cài
 tram/khoi_dong.py	Tệp cài thiếu thông tin máy chủ, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành gửi lại tệp cài.
 tram/khoi_dong.py	Đang chờ đường đồng bộ của máy này
 tram/khoi_dong.py	Thử lại
-tram/khoi_dong.py	@echo off cd /d "%s" start "BanViec" "%s" --nen
+tram/khoi_dong.py	%LOCALAPPDATA%\BanViec\{}.exe
+tram/khoi_dong.py	@echo off cd /d "%s" if exist "%s" goto luot start "BanViec" "%s" --nen goto :eof :luot if exist "%s.truoc.exe" (start "BanViec" /b "%s.truoc.exe" --canh --nen) else (start "BanViec" /b "%s.exe" --nen)
 tram/khoi_dong.py	Không bật được phần tự lo Claude Code: %s
 tram/khoi_dong.py	Đây là máy chủ, không phải máy làm việc. Chép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.
 tram/khoi_dong.py	Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ. Nếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.
@@ -248,11 +249,41 @@ tram/khoi_dong.py	Bàn Việc chưa lưu được cài đặt vào máy này (�
 tram/khoi_dong.py	Đã cài xong Bàn Việc. Thư mục làm việc: %s%s%s Bàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
 tram/khoi_dong.py	Tự chạy khi bật máy: có
 tram/khoi_dong.py	Kỹ năng chung: {}
+tram/khoi_dong.py	so-ban: không ghi được (%s)
+tram/khoi_dong.py	so-ban: bản %s (%s) hai lần không xong lượt thay, thôi bản đó trên máy này
 tram/khoi_dong.py	[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter "Name='BanViec.exe' OR Name='Tram.exe'" | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }
-tram/khoi_dong.py	{}{} del "%~f0"
-tram/khoi_dong.py	@echo off cd /d "%~dp0" set n=0 :lap ping -n 2 127.0.0.1 >nul move /y "{m}" "{e}" >nul 2>&1 && goto xong set /a n+=1 if %n% lss 40 goto lap del "{m}" >nul 2>&1 :xong start "" "{e}"
+tram/khoi_dong.py	canh: không đổi được %s thành %s (%s)
+tram/khoi_dong.py	da-len: không trả lại được (%s)
+tram/khoi_dong.py	canh: không xem được tiến trình bản trước (%s), chỉ xét dấu sống
+tram/khoi_dong.py	da-len: không ghi được (%s)
+tram/khoi_dong.py	luot: %s, bản %s
+tram/khoi_dong.py	luot: đã có người canh, thoát êm
+tram/khoi_dong.py	luot: lượt mồ côi (%s), bỏ lượt
+tram/khoi_dong.py	tệp lượt hỏng
+tram/khoi_dong.py	đang chạy bản cũ
+tram/khoi_dong.py	[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter "%s" | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ParentProcessId.ToString() + '|' + $_.ExecutablePath }
+tram/khoi_dong.py	tên tệp lạ
+tram/khoi_dong.py	canh: máy vừa thức sau %d giây, hạn %d giây đếm lại
+tram/khoi_dong.py	canh: không ghi được dấu sống (%s)
+tram/khoi_dong.py	canh: không ghi được doi: true (%s)
+tram/khoi_dong.py	canh: tiến trình %d không chạy bản mới của lượt, chỉ chờ tệp lượt
+tram/khoi_dong.py	canh: bản trước lệch mã, không quay về, không dừng bản mới
+tram/khoi_dong.py	canh: không xem được tiến trình con (%s)
+tram/khoi_dong.py	canh: tiến trình con %d chạy %s, không dừng
+tram/khoi_dong.py	bản chép ra lệch mã
+tram/khoi_dong.py	canh: bản %s không lên trong 120 giây, đã quay về bản %s
+tram/khoi_dong.py	canh: đặt lại bản trước không được sau %d giây (%s), giữ tệp lượt
+tram/khoi_dong.py	canh: %s
+tram/khoi_dong.py	%s chép ra lệch mã
 tram/khoi_dong.py	Không cập nhật được Bàn Việc: %s
+tram/khoi_dong.py	cap-nhat: người canh không báo sống sau %d giây, bỏ lượt
+tram/khoi_dong.py	cap-nhat: không xem được tiến trình con của người canh (%s)
+tram/khoi_dong.py	cap-nhat: người canh báo sống sau %d giây
 tram/khoi_dong.py	Bàn Việc cập nhật lên bản mới rồi chạy lại.
+tram/khoi_dong.py	cap-nhat: không đọc được dang-lam, hoãn
+tram/khoi_dong.py	cap-nhat: chờ việc dở, lượt gửi, lượt Drive quá %d giây, hoãn
+tram/khoi_dong.py	cap-nhat: lỗi %s
+tram/khoi_dong.py	cap-nhat: chưa thay được, trợ lý nhận việc lại, nửa giờ sau mời lại
 tram/khoi_dong.py	%s %s
 tram/khoi_dong.py	%Y-%m-%d %H:%M:%S
 tram/khoi_dong.py	Có file chưa bỏ vào Gửi lên máy chủ được: %s
@@ -260,12 +291,16 @@ tram/khoi_dong.py	ghi-an-toan: %s %s
 tram/khoi_dong.py	dong-bo-kem: %s
 tram/khoi_dong.py	Chưa bật được đường đồng bộ của máy này. Bàn Việc thử lại ở lần mở sau; vẫn vậy thì báo người điều hành.
 tram/khoi_dong.py	Bỏ qua tác nhân "%s": tên trùng hoặc không hợp lệ.
+tram/khoi_dong.py	vao-ca: %s %s: %s
 tram/khoi_dong.py	Tác nhân %s không vào ca: %s.
 tram/khoi_dong.py	%s: %s
 tram/khoi_dong.py	Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).
 tram/khoi_dong.py	Không đặt được quy tắc công ty: %s
 tram/khoi_dong.py	Bàn Việc đang trực cho thư mục %s với %d trợ lý.
 tram/khoi_dong.py	Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.
+tram/khoi_dong.py	luot: đã lên nhưng không xoá được luot-thay.json, vẫn nhận việc (G2)
+tram/khoi_dong.py	luot: giao diện không lên, không ghi dấu; người canh quay về bản trước
+tram/khoi_dong.py	Bản mới chưa chạy được trên máy này, đã báo người điều hành.
 tram/khoi_dong.py	don-tam: %d tệp tạm sót của lần tắt ngang trước
 tram/khoi_dong.py	Không bật được giữ tạm file trên máy này: %s
 tram/khoi_dong.py	Đã bỏ %d bản chép file ngoài thư mục làm việc (Ngoai-thu-muc); file gốc để nguyên
@@ -461,6 +496,7 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
+tram/tram.py	Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.
 tram/tram.py	Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.
 tram/tram.py	Bấm X chỉ đóng cửa sổ: Bàn Việc vẫn chạy ở khay cạnh đồng hồ, bấm biểu tượng là mở lại; muốn tắt hẳn thì bấm phải, chọn Thoát Bàn Việc.
 tram/tram.py	Máy nhớ đăng nhập 30 ngày, kể cả khi tắt máy, tới khi bạn bấm Đăng xuất. Mở lại Bàn Việc là vào thẳng, không hỏi mật khẩu.
