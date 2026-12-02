@@ -23,6 +23,7 @@ import time
 import urllib.error
 import urllib.request
 
+import ghi_an_toan as gat
 import gop_y
 import lo_drive
 
@@ -386,9 +387,7 @@ class LoClaude:
     def _luu(self):
         try:
             os.makedirs(self.goc, exist_ok=True)
-            with open(self.tep + '.tam', 'w', encoding='utf-8') as f:
-                json.dump(self.tt, f, ensure_ascii=False)
-            os.replace(self.tep + '.tam', self.tep)
+            gat.ghi_json(self.tep, self.tt, ma_hoa='utf-8', ensure_ascii=False)
         except OSError:
             pass
 
