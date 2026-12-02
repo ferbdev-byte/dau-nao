@@ -908,6 +908,19 @@ def ban_co_may(thu_muc, nha_nv, tru=()):
     return sorted(ra)
 
 
+# B36 đổi luồng 03/12 03:10: máy báo Gmail bls.<tên> thì tự vào bàn <tên>, bị bó tới khi khớp mã xác minh (specs/036 plan.md QĐ-10..15)
+TDK_GIO, TDK_NGAY = 5, 20           # trần toàn cục: số bàn tự nối trong một giờ, trong một ngày; vượt thì người điều hành xử lý tay
+TDK_HAN = 7 * 86400                 # bàn chưa xác minh quá hạn này thì gỡ nối; cũng là hạn của mã
+TDK_SAI = 5                         # khai sai mã từng ấy lần (mã khác nhau) thì khoá bàn
+TDK_CO, TDK_TEP = 1 << 20, 50       # thư mục bàn chưa xác minh vượt 1 MB hay 50 tệp trên máy chủ thì gỡ nối
+MA_XAC_MINH = re.compile(r'[0-9a-f]{32}')
+
+
+def tdk_vuot_tran(lich, now):
+    """lich: các lúc đã tự nối. True khi giờ qua đã đủ TDK_GIO hay ngày qua đã đủ TDK_NGAY."""
+    return sum(0 <= now - t < 3600 for t in lich) >= TDK_GIO or sum(0 <= now - t < 86400 for t in lich) >= TDK_NGAY
+
+
 THU_GIAY = 86400         # đủ chừng này giây ổn ở bàn thử thì mở cho mọi bàn
 CHUA_LEN_GIAY = 7200      # bàn thử sống chừng này giây mà còn báo bản cũ: dừng tạm
 HOI_GIAY = 259200         # quá chừng này giây kể từ lúc đặt (hay lúc giữ) mà chưa mở, chưa thôi: hỏi người điều hành

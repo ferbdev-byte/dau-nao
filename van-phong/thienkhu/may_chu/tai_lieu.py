@@ -69,7 +69,7 @@ def tl_nap():
 
 
 def tl_quet(han=None):
-    thay, mat, tong, cho = tai_lieu.quet(KHO, TL_DB, han)
+    thay, mat, tong, cho = tai_lieu.quet(KHO, TL_DB, han, mc.ban.tdk_chan())     # B36: bàn tự đăng ký chưa xác minh không vào mục lục
     TL.update(tong=tong, quet=time.time())
     TL_VONG['cho_doc'] = cho
     return thay, mat, tong
@@ -146,7 +146,8 @@ def tl_tick():
             del TL_CHO[m]
         if mat:
             tl_luu()
-    for n in names:
+    chan = mc.ban.tdk_chan()      # B36: ban tu dang ky chua xac minh khong xin tai lieu
+    for n in [x for x in names if x not in chan]:
         for ma, phieu in tai_lieu.phieu_cho(KHO, n, hop_thu.TEN):
             gan = [t for t in TL_DEM.get(n, []) if now - t < 3600]
             TL_DEM[n] = gan

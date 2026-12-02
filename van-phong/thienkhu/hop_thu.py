@@ -141,12 +141,12 @@ def may_nay_claude(base, now):
     return mien.loc_claude(_doc_may_nay(base, now)[0])
 
 
-def may_nay_ho_ten(base, now):
-    """B36: họ và tên người dùng máy tự gõ trong Bàn Việc (khoá ho_ten của may-nay.json), cùng trần và tuổi với may_nay, kiểm lại bằng
-    drive_nhac.ho_ten_tu_nhap; '' khi không có hay sai luật. Chỉ để tính mục Cần để ý và trang xác nhận; không vào may_nay, nhật ký hay sổ."""
-    from . import drive_nhac
+def may_nay_xac_minh(base, now):
+    """B36: mã xác minh Gmail Bàn Việc đọc được trong thư mục bàn trên ổ Drive (khoá xac_minh của may-nay.json), cùng trần và tuổi với
+    may_nay; đúng 32 chữ hex thường thì trả lại, không thì ''. Chỉ để so với mã băm của sổ tự đăng ký; không vào may_nay, nhật ký hay trang."""
     j = _doc_may_nay(base, now)[0]
-    return drive_nhac.ho_ten_tu_nhap(j.get('ho_ten')) if j else ''
+    x = j.get('xac_minh') if j else None
+    return x if isinstance(x, str) and mien.MA_XAC_MINH.fullmatch(x) else ''
 
 
 QUAY_VE_TOI_DA = 7 * 86400    # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng

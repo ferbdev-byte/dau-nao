@@ -33,7 +33,8 @@ PHONG = phong.hop_le([
                  sau_keo=lambda: mc.tai_lieu.TL.update(quet=0),       # kéo xong thì sổ mục lục quét lại ngay (vòng tl_loop), kho tri thức không tìm theo sổ cũ
                  chi_ban=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chi_ban') or [],      # thí điểm: chỉ kéo các thư mục bàn này
                  bang_nhan_su=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_bang_nhan_su'),      # thư mục bàn theo bảng điều khiển nhân sự
-                 da_duyet=lambda: mc.ban.ban_da_duyet()),     # B36: bàn đã duyệt máy có dòng ĐỦ trên bảng thì vào trần, không sửa cau-hinh.json
+                 da_duyet=lambda: mc.ban.ban_da_duyet(),
+                 chan=lambda: mc.ban.tdk_chan()),     # B36: bàn tự đăng ký chưa xác minh không vào phạm vi kéo, kể cả khi trần không giới hạn     # B36: bàn đã duyệt máy có dòng ĐỦ trên bảng thì vào trần, không sửa cau-hinh.json
     ban_thu_moi(),
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi

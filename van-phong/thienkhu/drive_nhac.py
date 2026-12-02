@@ -184,6 +184,7 @@ def thu_muc_ban(so, ban, drive_ban, tran):
 # Ngoại lệ có chủ ý của luật "mã mới không chứa tên công ty" (spec QĐ-14): tiền tố là quy ước Gmail công ty đã chốt, phải khớp từng chữ
 # với Bàn Việc (tram/lo_drive.py) và Apps Script (chuan-bi-thu-muc.gs); ba bên không dùng chung mã nên mỗi bên giữ một hằng.
 TIEN_TO_GMAIL = 'bls.'
+_GMAIL_TU_DK = re.compile(re.escape(TIEN_TO_GMAIL) + r'([a-z0-9]{3,26})@gmail\.com')
 
 
 def ho_ten_hop_le(h):
@@ -197,16 +198,12 @@ def ho_ten_hop_le(h):
     return h
 
 
-def ho_ten_tu_nhap(h):
-    """B36: họ và tên nhân viên tự gõ trong Bàn Việc (dữ liệu không tin, chặt hơn ho_ten_hop_le). NFC; gộp dấu cách liền nhau, bỏ hai đầu;
-    2-60 ký tự, mỗi ký tự là chữ (L*), dấu (M*) hay dấu cách (U+0020); ra được Gmail chuẩn. Trả chuỗi đã chuẩn, sai luật thì ''.
-    Cùng luật với tram/lo_drive.py và hoTenTuNhap_ của Apps Script."""
-    if not isinstance(h, str):
-        return ''
-    h = ' '.join(x for x in unicodedata.normalize('NFC', h).split(' ') if x)
-    if not 2 <= len(h) <= 60 or not all(c == ' ' or unicodedata.category(c)[0] in 'LM' for c in h):
-        return ''
-    return h if gmail_chuan(h) else ''
+def gmail_tu_dang_ky(g):
+    """B36: Gmail máy nhân viên tự báo (tên thiết bị Syncthing) để tự vào bàn. Dữ liệu không tin: phải đúng mẫu chữ thường
+    bls.<3-26 chữ a-z, 0-9>@gmail.com, không chuẩn hoá hộ (chữ hoa, dấu chấm thêm, khoảng trắng đều sai). Trả tên bàn (phần sau bls.) hay ''.
+    Cùng luật với gmail_noi của Bàn Việc và gmailTuDangKy_ của Apps Script; gmail_chuan(tên bàn) đúng là Gmail đó (spec 018)."""
+    m = _GMAIL_TU_DK.fullmatch(g) if isinstance(g, str) and len(g) <= 40 else None
+    return m.group(1) if m else ''
 
 
 _TRANG_GHI = re.compile(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]{10,200}/exec')
