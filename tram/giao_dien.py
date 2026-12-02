@@ -985,8 +985,7 @@ def canh_cua_so(co, bao):
         return False
     S['da_bao_khay'] = True                      # ghi cờ hỏng thì vẫn chỉ nhắc một lần trong tiến trình này
     try:
-        with open(tep, 'w', encoding='utf-8') as f:
-            f.write('1')
+        gat.ghi_de(tep, '1', ma_hoa='utf-8')
     except OSError:
         pass
     bao()
