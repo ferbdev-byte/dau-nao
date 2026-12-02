@@ -75,6 +75,6 @@
       w.addEventListener('click',async e=>{const b=e.target.closest('button[data-mp]');if(!b)return;b.disabled=true;
         const j=await api.lam({do:b.dataset.mp,so:3});b.disabled=false;if(!w)return;const kq=w.querySelector('.mp-kq');kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)})},
     unmount(){w=null},
-    lenh(s,api,dh){return BAT?VIEC_MP.map(([ma,chu])=>({nhan:chu,phu:'Mô phỏng',chay:()=>{dh.mo('mo-phong');api.lam({do:ma,so:3})}})):[]}
+    lenh(s,api,dh){return BAT?VIEC_MP.map(([ma,chu])=>({nhan:chu,phu:'Mô phỏng',chay:async()=>{dh.mo('mo-phong');const j=await api.lam({do:ma,so:3}),kq=w&&w.querySelector('.mp-kq');if(kq){kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)}}})):[]}
   });
 })();
