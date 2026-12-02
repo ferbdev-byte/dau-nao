@@ -508,6 +508,23 @@ def st_cho_thu_muc_moi():
     return False
 
 
+CHO_DUYET_LAU = 600     # giây: chờ duyệt quá chừng này thì đổi lời (B28 FR-010)
+
+
+def loi_cho_duyet(ma, da_cho):
+    """Lời của cửa sổ chờ duyệt. Quá mười phút: người điều hành chưa duyệt, cứ để máy bật."""
+    if da_cho > CHO_DUYET_LAU:
+        return ('Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp.\n\n'
+                'Mã máy này: %s\n\nNhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".' % ma)
+    return 'Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.' % ma
+
+
+def mo_lai():
+    """Lời khi người dùng thôi chờ lúc cài lần đầu: Bàn Việc chưa chạy, mở lại bằng cách nào."""
+    cach = 'Bấm đúp lối tắt Bàn Việc trên Desktop' if syncthing_kem.la_goc_cai(GOC) else 'Bấm đúp BanViec.exe'
+    return 'Bàn Việc chưa chạy vì chưa cài xong.\n\n%s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.' % cach
+
+
 def xin_noi():
     """Máy chưa đồng bộ thư mục nào: thêm máy chủ vào Syncthing của máy này (tự nhận thư mục máy chủ chia sẻ), rồi chờ được duyệt.
 
@@ -538,9 +555,9 @@ def xin_noi():
     r.geometry('520x250')
     r.attributes('-topmost', True)
     tkinter.Label(r, text='Đã gửi yêu cầu nối máy này tới máy chủ', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
-    tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10),
-                  text='Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.' % toi[:7]).pack(fill='x', padx=18)
-    kq = {'lam': []}
+    nhan = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10), text=loi_cho_duyet(toi[:7], 0))
+    nhan.pack(fill='x', padx=18)
+    kq, bat_dau = {'lam': []}, time.monotonic()
 
     def nhip():
         lam, _chung = thu_muc_syncthing()
@@ -548,6 +565,7 @@ def xin_noi():
             kq['lam'] = lam
             r.destroy()
         else:
+            nhan.config(text=loi_cho_duyet(toi[:7], time.monotonic() - bat_dau))
             r.after(3000, nhip)
     tkinter.Button(r, text='Thôi, để sau', font=('Segoe UI', 10), command=r.destroy).pack(side='bottom', pady=14)
     r.after(3000, nhip)
@@ -672,6 +690,7 @@ def cai_dat():
     while not lam:
         moi = xin_noi()   # máy mới: tự xin nối, chờ người điều hành duyệt trên trang điều hành
         if moi == []:
+            bao(mo_lai())
             return None
         if moi:
             lam, chung = thu_muc_syncthing()
@@ -681,6 +700,7 @@ def cai_dat():
             tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
             break
         if not cho_dong_bo():                     # B28: máy cài bằng tệp cài không bao giờ hỏi chọn thư mục; chờ đồng bộ lên rồi xin nối lại
+            bao(mo_lai())
             return None
         lam, chung = thu_muc_syncthing()
     if lam:
@@ -690,11 +710,17 @@ def cai_dat():
     c = {'thu_muc': tm, 'chung': chung or chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
     co_dinh = syncthing_kem.la_goc_cai(GOC)      # cài bằng tệp cài: tự chạy khi bật máy, không hỏi
     c['tu_chay'] = (co_dinh or hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.')) and cai_tu_chay()
+    luu = False
     try:
         with open(CAU_HINH, 'w', encoding='utf-8') as f:
             json.dump(c, f, ensure_ascii=False, indent=1)
+        luu = (doc_cau_hinh() or {}).get('thu_muc') == tm          # B28 FR-008: chỉ báo xong khi đọc lại được đúng cái vừa ghi
     except OSError:
         pass
+    if not luu:
+        bao('Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh BanViec.exe), nên lần mở sau sẽ hỏi lại.\n\n'
+            'Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s' % tm)
+        return c
     bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
         tm, ('\nKỹ năng chung: ' + chung) if chung else '', '\nTự chạy khi bật máy: có' if c['tu_chay'] else '',
         'Bấm đúp lối tắt Bàn Việc trên Desktop' if co_dinh else 'Bấm đúp BanViec.exe'))
