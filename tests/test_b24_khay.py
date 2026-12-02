@@ -73,12 +73,14 @@ def vx(ten, ket_qua='Đã làm xong, số tiền 12.500.000', luc=200):
 
 def chay_vong(buoc):
     """Chạy vong_khay qua các bước (luc, gop_y, viec_xong, tien_canh); trả các thông báo hiện ra [(luc, (tieu_de, chu, man))]."""
+    import kieu_moi
     import khoi_dong
     st, ra = {}, []
-    for luc, g, x, tc in buoc:
-        tb = khoi_dong.vong_khay(st, khoi_dong.su_viec_khay(g, x), luc, tc)
-        if tb:
-            ra.append((luc, tb))
+    with doi(kieu_moi, BAT=True):           # vòng thông báo chỉ chạy khi cờ bật
+        for luc, g, x, tc in buoc:
+            tb = khoi_dong.vong_khay(st, khoi_dong.su_viec_khay(g, x), luc, tc)
+            if tb:
+                ra.append((luc, tb))
     return ra
 
 
