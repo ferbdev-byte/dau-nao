@@ -1,0 +1,50 @@
+/* ================= DNA chung (B38): ngôn ngữ thiết kế mới của máy chủ và Bàn Việc =================
+   Một tệp token dùng chung: nền đen than, chữ trắng, mỗi phòng một màu nhấn, nhãn VIẾT HOA giãn chữ, thẻ viền mờ, ô số lớn, bảng nhật ký, chip,
+   chuyển động nhẹ (chỉ khi có hoạt động thật, đứng yên khi người dùng xin bớt chuyển động). Máy chủ (bản đồ công ty) và Bàn Việc (bản đồ của một bàn)
+   chỉ đọc token và lớp ở đây; kiểu riêng của từng màn nằm ở tệp của màn đó. Không ảnh hưởng màn cũ: mọi thứ nằm dưới lớp .dna. */
+:root{
+  --dna-nen:#0b0b0e;--dna-nen2:#111116;--dna-the:#15151b;--dna-the2:#1b1b23;
+  --dna-vien:rgba(255,255,255,.09);--dna-vien2:rgba(255,255,255,.16);
+  --dna-chu:#f3f2ef;--dna-chu2:#b4b3b8;--dna-mo:#7c7b84;
+  --dna-ok:#3ddc97;--dna-cho:#f5b942;--dna-loi:#ff5a4e;--dna-tat:#4a4a55;
+  --dna-p1:#ff5a4e;--dna-p2:#ff9f43;--dna-p3:#a78bfa;--dna-p4:#2dd4bf;--dna-p5:#facc15;--dna-p6:#60a5fa;--dna-p7:#f472b6;--dna-p8:#34d399;
+  --dna-font:"Inter","Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --dna-mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+  --dna-r:12px;--dna-r2:8px;--dna-k1:6px;--dna-k2:10px;--dna-k3:16px;--dna-k4:24px;
+  --dna-cham:1.4s;--dna-em:cubic-bezier(.2,.7,.2,1)
+}
+.dna{background:var(--dna-nen);color:var(--dna-chu);font-family:var(--dna-font);color-scheme:dark}
+.dna :focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+/* nhãn VIẾT HOA giãn chữ: tên phòng, tên khu */
+.dna-nhan{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--dna-chu2)}
+.dna-nhan small{letter-spacing:.02em;text-transform:none;font-weight:500;color:var(--dna-mo);margin-left:8px}
+/* thẻ: viền mờ, nền hơi sáng hơn nền trang */
+.dna-the{background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r);padding:var(--dna-k3)}
+.dna-the.bam{cursor:pointer;transition:border-color .2s,background .2s}
+.dna-the.bam:hover{border-color:var(--dna-vien2);background:var(--dna-the2)}
+/* chấm trạng thái và chấm màu phòng */
+.dna-cham{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--dna-tat)}
+.dna-cham.ok{background:var(--dna-ok)}.dna-cham.cho{background:var(--dna-cho)}.dna-cham.loi{background:var(--dna-loi)}
+/* chip: ô nhỏ có biểu tượng, như dải Đầu vào; chip xám là chưa nối */
+.dna-chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);color:var(--dna-chu);font-size:12.5px;font-weight:500}
+.dna-chip.tat{color:var(--dna-mo);border-style:dashed}
+.dna-chip small{color:var(--dna-mo);font-weight:400}
+/* ô số lớn */
+.dna-so{display:flex;flex-direction:column;gap:4px}
+.dna-so small{font-size:12px;color:var(--dna-chu2)}
+.dna-so b{font-size:28px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.dna-so em{font-style:normal;font-size:11.5px;color:var(--dna-mo)}
+/* bảng nhật ký: giờ | ai | việc | trạng thái màu */
+.dna-bang{width:100%;border-collapse:collapse;font-size:12.5px}
+.dna-bang td{padding:7px 8px;border-top:1px solid var(--dna-vien);vertical-align:top}
+.dna-bang td:first-child{font-family:var(--dna-mono);color:var(--dna-mo);white-space:nowrap;width:1%}
+.dna-bang .ai{color:var(--dna-chu2);white-space:nowrap}
+.dna-bang .tt{white-space:nowrap;text-align:right;font-weight:600}
+/* nút nhỏ kiểu DNA */
+.dna-nut{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--dna-vien2);color:var(--dna-chu);font-size:12.5px;font-weight:500;cursor:pointer}
+.dna-nut:hover{background:var(--dna-the2)}
+/* chuyển động nhẹ: chỉ phần tử có lớp .chay; người dùng xin bớt chuyển động thì đứng yên */
+@keyframes dna-chop{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes dna-day{to{stroke-dashoffset:-18}}
+.dna .chay{animation:dna-chop var(--dna-cham) ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.dna .chay,.dna .chay *{animation:none!important}}

@@ -39,7 +39,8 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
        "tc-cot",           # khung mới, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống
        "tc-so",            # khung mới, dải chỉ số dưới sân khấu
-       "ban-do",           # Bản đồ công ty: nguồn, đầu não, bàn và phòng ban, kho tri thức, cần anh xem, bản tin sáng
+       "dna",              # DNA chung của máy chủ và Bàn Việc (B38): token nền đen than, màu phòng, nhãn hoa, thẻ, ô số, bảng, chip
+       "ban-do",           # Bản đồ công ty: đầu vào, đồ thị toả tia, thẻ nhóm trợ lý, số liệu, cần anh duyệt, nhật ký, kho tri thức, bản tin
        "claude-ban")       # Bàn Việc: màn chờ cài, màn Đăng nhập Claude, thanh nhắc Claude
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
