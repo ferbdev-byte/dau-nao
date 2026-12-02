@@ -1921,3 +1921,5 @@ H2-1918	chu	Khung trang, chuyển trang	chữ do mã hiện			Mô phỏng
 H2-1919	chu	Kiểu an-giang	chữ do kiểu CSS hiện			(đang lọc)
 H2-1920	chu	Kiểu lenh-va-viec	chữ do kiểu CSS hiện			chờ duyệt
 H2-1921	chu	Kiểu tc-khung	chữ do kiểu CSS hiện			Máy chủ
+H2-1922	ham	Phòng ban	B38-2C: sáu màn Công ty và Điều hành theo DNA (lớp dna h2c, dải đầu có ô số đếm lên), chỉ khi giao diện máy chủ mới bật	h2cVe()		
+H2-1923	id	Bản đồ công ty	B38-2C: hàng lối vào trên bản đồ (PHÒNG BAN: Phòng ban, Bàn làm việc, Sơ đồ văn phòng; ĐIỀU HÀNH: Quản lý, Định kỳ, Nhật ký)	#h2c-loi		Mở Bản đồ công ty
