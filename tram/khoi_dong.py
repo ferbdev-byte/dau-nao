@@ -1148,6 +1148,9 @@ def chay_ca(c, nen=False, vua_cai=False):
         if ghi_da_xem():
             giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
     giao_dien.S['da_hieu'] = da_hieu
+    giao_dien.khoa.NHO['goc'] = GOC                 # B34: nhận lại phiên nhớ trước khi mở cửa sổ, để cửa sổ đầu tiên vào thẳng
+    giao_dien.khoa.nap_nho(c['thu_muc'])
+    giao_dien.S['co_khay'] = os.path.join(GOC, 'da-bao-khay')    # B34: đã nhắc "Bàn Việc vẫn chạy ở đây" một lần trên máy này
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     dong_cho()
     if not cong:
@@ -1226,6 +1229,11 @@ def chay_ca(c, nen=False, vua_cai=False):
         while not claude or any(th.is_alive() for th in luong):
             time.sleep(1)
             dem += 1
+            if cong and os.name == 'nt' and dem % 3 == 0:    # B34: bấm X chỉ đóng cửa sổ, Bàn Việc ở lại khay; lần đầu nhắc một dòng
+                try:
+                    giao_dien.canh_cua_so(giao_dien.tim_cua_so() is not None, lambda: khay.bao(*giao_dien.BAO_KHAY))
+                except Exception:
+                    pass
             if dem % 15 == 2:    # bản 59: máy này nối máy chủ không, hỏi thẳng Syncthing mười lăm giây một lần (trang không đoán theo tuổi bản chung)
                 try:
                     giao_dien.S['noi'] = suc_khoe.noi_may_chu(st_may_nay, ma_may_chu())
