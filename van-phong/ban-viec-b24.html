@@ -166,4 +166,319 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   .ben nav a[aria-current="page"]{outline:2px solid Highlight}
 }
 </style></head><body>
+<div class="khung">
+  <aside class="ben" aria-label="Bàn Việc">
+    <p class="hieu"><i class="bl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i><span>Bàn Việc<small data-o="cong-ty"></small></span></p>
+    <nav>
+      <a href="#man=hom-nay" data-den="hom-nay">Hôm nay</a>
+      <a href="#man=ho-so" data-den="ho-so">Hồ sơ</a>
+      <a href="#man=viec-giao" data-den="viec-giao" data-chi="van-phong">Việc được giao<span class="the-nho" data-dem="viec-giao"></span></a>
+      <a href="#man=so-sach" data-den="so-sach" data-chi="ke-toan" hidden>Sổ sách</a>
+      <a href="#man=viec-giao" data-den="viec-giao" data-chi="ke-toan" hidden>Việc của bàn</a>
+      <a href="#man=an-giang" data-den="an-giang" data-chi="an-giang" hidden>An Giang</a>
+      <h2>Công cụ khác</h2>
+      <a href="#man=de-file" data-den="de-file">Để file ở đâu</a>
+      <a href="#man=kho" data-den="kho">Tìm trong kho công ty</a>
+      <a href="#man=gui" data-den="gui">Gửi file lên máy chủ</a>
+      <a href="#man=xoa" data-den="xoa">File đã xoá</a>
+      <a href="#man=may-nay" data-den="may-nay">Máy này<span class="the-nho" data-dem="may"></span></a>
+      <a href="#man=tro-ly" data-den="tro-ly">Trợ lý</a>
+      <a href="#man=gap-chuyen" data-den="gap-chuyen">Gặp chuyện thì làm gì</a>
+      <a href="#man=van-phong" data-den="van-phong">Văn phòng</a>
+    </nav>
+    <div class="ben-chan">
+      <p class="tt"><span class="cham" data-o="cham-may-chu"></span><span data-o="may-chu">Máy chủ: đang hỏi</span></p>
+      <p class="yen" data-o="may-chu-yen" hidden>File vẫn nằm trên máy này, không mất.</p>
+      <p class="tt"><span class="cham" data-o="cham-drive"></span><span data-o="drive">Drive: chưa rõ</span></p>
+      <button class="nut nho rong" type="button" data-o="mo-thu-muc" hidden>Mở thư mục của tôi</button>
+      <p class="phu nho" data-o="may-chu-luc" hidden></p>
+    </div>
+  </aside>
+  <header class="dau">
+    <p class="ten-man" data-o="ten-man">Hôm nay</p>
+    <p class="phu nho" data-o="ngay"></p>
+    <div class="day">
+      <span class="phu nho" data-o="ban"></span>
+      <div class="noi-o">
+        <button class="nut-tron" type="button" data-o="chuong" aria-label="Thông báo" aria-expanded="false" aria-controls="bv-bang-chuong"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0"/></svg><span class="so-dem" data-o="so-nhac" hidden></span></button>
+        <section class="noi" id="bv-bang-chuong" data-o="bang-chuong" aria-labelledby="bv-t-chuong">
+          <h2 id="bv-t-chuong">Cần bạn xem</h2>
+          <div data-o="ds-nhac"></div>
+        </section>
+      </div>
+      <span class="nguoi"><span class="vt" data-o="vt" aria-hidden="true"></span><span data-o="nguoi"></span></span>
+    </div>
+  </header>
+  <main class="giua">
+    <section data-man="hom-nay" aria-labelledby="bv-t-hom-nay">
+      <div class="chao"><h1 id="bv-t-hom-nay" tabindex="-1">Hôm nay</h1></div>
+      <section class="the tu" aria-labelledby="bv-t-tu">
+        <h2 id="bv-t-tu">Drive của tôi</h2>
+        <div class="o3d" data-o3d="tu">
+          <svg class="du-phong" viewBox="0 0 400 300" aria-hidden="true">
+            <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--chu);opacity:.07"/>
+            <g style="stroke:var(--vien-o);stroke-width:2;fill:var(--mat-3)">
+              <path d="M80 190 L200 230 L320 190 L320 214 L200 254 L80 214 Z"/>
+              <path d="M80 120 L200 160 L320 120 L320 144 L200 184 L80 144 Z"/>
+              <path d="M80 50 L200 90 L320 50 L320 74 L200 114 L80 74 Z"/>
+            </g>
+            <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--xong)"/>
+            <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--canh-dau)"/>
+            <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--chinh)"/>
+            <g style="fill:var(--mat);stroke:var(--vien-2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
+          </svg>
+        </div>
+        <ul class="ngan-ds">
+          <li><span class="vach v1" aria-hidden="true"></span>Đang làm</li>
+          <li><span class="vach v2" aria-hidden="true"></span>Chờ duyệt</li>
+          <li><span class="vach v3" aria-hidden="true"></span>Đã xong</li>
+        </ul>
+        <a class="nut nho" href="#man=ho-so">Mở hồ sơ</a>
+      </section>
+    </section>
+  </main>
+</div>
+<p class="bao" data-o="bao" role="status" aria-live="polite"></p>
+<dialog class="hop" data-o="hop" aria-labelledby="bv-hop-tieu" aria-describedby="bv-hop-loi">
+  <h2 id="bv-hop-tieu"></h2>
+  <p id="bv-hop-loi"></p>
+  <div class="hang"><button class="nut chinh" type="button" value="co">Có</button><button class="nut" type="button" value="khong">Không</button></div>
+</dialog>
+<script>
+/* Hộp hỏi M22: BV.hop({tieu, loi}) → Promise đúng (Có) / sai (Không, Esc). Dùng <dialog> showModal: nền trơ, tiêu điểm giữ trong hộp,
+   đóng thì tiêu điểm về chỗ cũ. Không dùng hộp của trình duyệt. */
+(function () {
+  'use strict';
+  var BV = window.BV = window.BV || {};
+  var dang = null;
+
+  BV.hop = function (o) {
+    var d = document.querySelector('dialog[data-o="hop"]');
+    if (dang) dang(false);
+    return new Promise(function (xong) {
+      var truoc = document.activeElement, nut = [].slice.call(d.querySelectorAll('button'));
+      d.querySelector('h2').textContent = (o && o.tieu) || '';
+      var p = d.querySelector('p');
+      p.textContent = (o && o.loi) || '';
+      p.hidden = !p.textContent;
+      function phim(e) {
+        if (e.key === 'Enter' && nut.indexOf(document.activeElement) >= 0) { e.preventDefault(); return dong(document.activeElement.value === 'co'); }
+        if (e.key !== 'Tab') return;
+        var i = nut.indexOf(document.activeElement), j = i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + nut.length) % nut.length;
+        e.preventDefault();
+        nut[j].focus();
+      }
+      function bam(e) { var b = e.target.closest('button'); if (b) dong(b.value === 'co'); }
+      function huy(e) { e.preventDefault(); dong(false); }
+      function dong(v) {
+        if (dang !== dong) return;
+        dang = null;
+        d.removeEventListener('keydown', phim);
+        d.removeEventListener('click', bam);
+        d.removeEventListener('cancel', huy);
+        if (d.open) d.close();
+        if (truoc && truoc.focus) truoc.focus();
+        xong(v);
+      }
+      dang = dong;
+      d.addEventListener('keydown', phim);
+      d.addEventListener('click', bam);
+      d.addEventListener('cancel', huy);
+      if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+      nut[1].focus();
+    });
+  };
+})();
+</script>
+<script>
+/* Khung trang mới của Bàn Việc (M01), dòng báo (M23), lời gọi Bàn Việc trên máy này.
+   Hỏi /api/state 5 giây một lần; chỉ dựng lại khi dữ liệu đổi. Chữ động chỉ đặt qua textContent. Mở màn theo #man=, không đọc tham số trang.
+   Cảnh 3D (canh.js) chỉ bật sau khi khung và thao tác đã xong. */
+(function () {
+  'use strict';
+  var BV = window.BV = window.BV || {};
+  var $ = function (o) { return document.querySelector('[data-o="' + o + '"]'); };
+  var goc = document.documentElement;
+
+  /* ---------- dòng báo M23 ---------- */
+  var henBao = 0;
+  BV.bao = function (chu, loi) {
+    var b = $('bao');
+    b.textContent = chu || '';
+    if (loi) b.dataset.loai = 'loi'; else delete b.dataset.loai;
+    b.classList.toggle('mo', !!chu);
+    clearTimeout(henBao);
+    if (chu) henBao = setTimeout(function () { b.classList.remove('mo'); }, 4200);
+  };
+
+  /* Lời của Bàn Việc có thể kèm đường dẫn trên máy ("… Thư mục: C:\…"): bỏ phần đó, người đọc không cần (FR-022). */
+  var loiDoc = function (s) { return String(s).replace(/\s*[^.:!?]*:\s*(?:[A-Za-z]:[\\/]|\\\\|\/)\S.*$/, '').trim(); };
+
+  BV.post = function (duong, than) {
+    return fetch(duong, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.loi) {
+          BV.bao(loiDoc(j.loi), true);
+          if (j.khoa) location.reload();
+          return null;
+        }
+        BV.ui.tai();
+        return j;
+      }, function () {
+        BV.bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.', true);
+        return null;
+      });
+  };
+
+  /* ---------- mở màn theo #man= ---------- */
+  var nav = document.querySelector('aside.ben nav');
+  var manDang = '';
+  function mo(ten, doiTieuDiem) {
+    var sec = document.querySelector('[data-man="' + ten + '"]') || document.querySelector('[data-man="hom-nay"]');
+    ten = sec.dataset.man;
+    [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { m.hidden = m !== sec; });
+    [].forEach.call(nav.querySelectorAll('a[data-den]'), function (a) {
+      if (a.dataset.den === ten && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var h = sec.querySelector('h1');
+    $('ten-man').textContent = h ? h.textContent : '';
+    if (doiTieuDiem && h) h.focus();
+    if (ten !== manDang && BV.canh && BV.canh.datMan) BV.canh.datMan(ten);
+    manDang = ten;
+  }
+  var manTrenDuong = function () { var m = /^#man=([a-z-]+)$/.exec(location.hash); return m ? m[1] : 'hom-nay'; };
+  window.addEventListener('hashchange', function () { mo(manTrenDuong(), true); });
+  nav.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-den]');
+    if (a && a.getAttribute('href') === location.hash) mo(manTrenDuong(), true);   // bấm lại mục đang mở: không có hashchange
+  });
+  nav.addEventListener('keydown', function (e) {
+    var k = { ArrowDown: 1, ArrowUp: -1, Home: 'dau', End: 'cuoi' }[e.key];
+    if (!k || !e.target.matches('a')) return;
+    var ds = [].filter.call(nav.querySelectorAll('a'), function (a) { return !a.hidden; }), i = ds.indexOf(e.target);
+    var j = k === 'dau' ? 0 : k === 'cuoi' ? ds.length - 1 : Math.min(ds.length - 1, Math.max(0, i + k));
+    e.preventDefault();
+    ds[j].focus();
+  });
+
+  /* ---------- bảng chuông ---------- */
+  var chuong = $('chuong'), bang = $('bang-chuong');
+  function moBang(m) {
+    bang.classList.toggle('mo', m);
+    chuong.setAttribute('aria-expanded', String(m));
+  }
+  chuong.addEventListener('click', function () { moBang(!bang.classList.contains('mo')); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && bang.classList.contains('mo')) { moBang(false); chuong.focus(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (bang.classList.contains('mo') && !e.target.closest('.noi-o')) moBang(false);
+  });
+  $('mo-thu-muc').addEventListener('click', function () { BV.post('/api/lo-drive', { lenh: 'mo-thu-muc' }); });
+
+  /* ---------- vẽ khung ---------- */
+  var NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng luật', ngan: 'Nằm ngoài ba ngăn' };
+  var MAY_CHU = { noi: ['đang nối', 'tot'], mat: ['mất kết nối', 'loi'] };
+  var DRIVE = { chua: 'chưa chuẩn bị', dang: 'đang chuẩn bị', 'chua-thay': 'chưa thấy thư mục bàn', 'san-sang': 'sẵn sàng' };
+  var hai = function (n) { return (n < 10 ? '0' : '') + n; };
+  var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; return e; };
+  var khoaVe = '';
+
+  function ve(s) {
+    var t = (s && s.tram) || {}, hs = t.ho_so || {}, noi = t.noi || {}, ld = t.lo_drive && DRIVE[t.lo_drive.tt] ? t.lo_drive : null;
+    var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
+    var viec = t.viec || {}, soViec = ((viec.cho || {}).so || 0) + ((viec.lam || {}).so || 0), hom = new Date();
+    BV.ui.s = s;
+    var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, noi.tt, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
+      nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString()]);
+    if (k === khoaVe) return;
+    khoaVe = k;
+    BV.ui.lanVe++;
+
+    var cty = s.cong_khai && s.org ? String(s.org) : '';
+    dat('cong-ty', cty);
+    document.title = 'Bàn Việc' + (cty ? ' · ' + cty : '');
+    dat('ban', 'Bàn ' + (t.ten || '') + ' · bản ' + (t.phien_ban || ''));
+    var ten = String(t.nguoi_dung || '');
+    dat('nguoi', ten);
+    dat('vt', ten.trim().charAt(0).toUpperCase());
+    dat('ngay', hom.toLocaleDateString('vi-VN', { weekday: 'long' }) + ', ' + hai(hom.getDate()) + '/' + hai(hom.getMonth() + 1) + '/' + hom.getFullYear());
+
+    var mc = MAY_CHU[noi.tt] || ['không rõ', 'canh'];
+    dat('may-chu', 'Máy chủ: ' + mc[0]);
+    $('cham-may-chu').className = 'cham ' + mc[1];
+    $('may-chu-yen').hidden = noi.tt === 'noi';
+    var dr = ld ? (ld.buoc === 'chua-du-ngan' ? 'thư mục bàn chưa đủ ngăn' : DRIVE[ld.tt]) : hs.co_drive ? 'máy chủ đã gửi' : 'chưa có dữ liệu';
+    dat('drive', 'Drive: ' + dr);
+    $('cham-drive').className = 'cham ' + (ld ? (ld.tt === 'san-sang' ? 'tot' : ld.tt === 'dang' ? '' : 'canh') : hs.co_drive ? 'tot' : '');
+    $('mo-thu-muc').hidden = !(ld && ld.tt === 'san-sang');
+    var luc = Number(t.may_chu_luc) || 0, dl = new Date(luc * 1000);
+    dat('may-chu-luc', luc ? 'Máy chủ ghi lúc ' + hai(dl.getHours()) + ':' + hai(dl.getMinutes()) + ' ' +
+      (dl.toDateString() === hom.toDateString() ? 'hôm nay' : hai(dl.getDate()) + '/' + hai(dl.getMonth() + 1)) : '').hidden = !luc;
+
+    [].forEach.call(nav.querySelectorAll('a[data-chi]'), function (a) {
+      var c = a.dataset.chi;
+      a.hidden = c === 'ke-toan' ? !keToan : c === 'van-phong' ? keToan : !(t.an_giang && t.an_giang.duoc);
+    });
+    nav.querySelector('[data-dem="viec-giao"]').textContent = soViec ? String(soViec) : '';
+    nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';
+
+    var so = $('so-nhac');
+    so.textContent = nhac.length ? String(nhac.length) : '';
+    so.hidden = !nhac.length;
+    chuong.setAttribute('aria-label', nhac.length ? 'Cần bạn xem ' + nhac.length + ' việc' : 'Thông báo');
+    var ds = $('ds-nhac');
+    ds.textContent = '';
+    if (!nhac.length) {
+      var p = document.createElement('p');
+      p.className = 'phu';
+      p.textContent = 'Không có việc nào cần xử lý.';
+      ds.appendChild(p);
+    }
+    nhac.slice(0, 10).forEach(function (n) {
+      var d = document.createElement('p'), b = document.createElement('b'), sp = document.createElement('span');
+      d.className = 'tb';
+      b.textContent = (n && n.ten) || 'Một file trên Drive';
+      sp.textContent = (n && (NHAC[n.loai] || n.cau)) || '';
+      d.appendChild(b);
+      d.appendChild(sp);
+      ds.appendChild(d);
+    });
+    mo(manDang || manTrenDuong(), false);
+  }
+
+  /* ---------- hỏi Bàn Việc ---------- */
+  var truoc = null;
+  function tai() {
+    return fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      var t = (s && s.tram) || {}, khoa = !!(t.khoa && t.khoa.can);
+      if (truoc && (truoc.khoa !== khoa || truoc.ban !== t.phien_ban)) { location.reload(); return; }   // vừa khoá hay vừa lên bản: tải lại cùng trang
+      truoc = { khoa: khoa, ban: t.phien_ban };
+      ve(s);
+    }, function () {
+      dat('may-chu', 'Bàn Việc trên máy này không trả lời');
+      $('cham-may-chu').className = 'cham loi';
+      $('may-chu-yen').hidden = true;
+      khoaVe = '';
+    });
+  }
+  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve };
+
+  /* ---------- giảm chuyển động: theo hệ điều hành, đổi giữa chừng cũng theo ---------- */
+  var giam = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function datGiam() {
+    var g = !!(giam && giam.matches);
+    if (g) goc.dataset.giam = ''; else delete goc.dataset.giam;
+    if (BV.canh && BV.canh.datGiam) BV.canh.datGiam(g);
+  }
+  if (giam && giam.addEventListener) giam.addEventListener('change', datGiam);
+  datGiam();
+
+  mo(manTrenDuong(), false);
+  tai();
+  setInterval(tai, BV.ui.chuKy);
+  try { if (BV.canh && BV.canh.bat) BV.canh.bat(document.querySelector('[data-o3d="tu"]')); } catch (e) { goc.dataset.khong3d = 'loi'; }
+})();
+</script>
 </body></html>

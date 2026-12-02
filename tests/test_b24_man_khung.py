@@ -247,7 +247,7 @@ def test_W_178_W_180_phim_va_hop_hoi(t):
     kiem(not hien(t, '[data-o="bang-chuong"]'), 'Esc không đóng bảng chuông')
     kiem(t.tinh("document.activeElement===document.querySelector('[data-o=\"chuong\"]')"), 'đóng bảng mà tiêu điểm không về nút chuông')
     kiem(t.tinh("[].every.call(document.querySelectorAll('[data-tha]'),function(e){return e.tabIndex===0})"), 'ô thả không nhận Tab')
-    t.tinh("window.__hop=null;BV.hop({tieu:'Thoát Bàn Việc?',loi:'File đã lưu vẫn an toàn.'}).then(function(v){window.__hop=v})")
+    t.tinh("window.__hop=null;BV.hop({tieu:'Thoát Bàn Việc?',loi:'File đã lưu vẫn an toàn.'}).then(function(v){window.__hop=v});0")
     cho(t, 100)
     h = t.tinh("""(function(){var d=document.querySelector('dialog[data-o="hop"]');if(!d||!d.open)return null;
       return {nut:[].map.call(d.querySelectorAll('button'),function(b){return b.textContent.trim()}),trong:d.contains(document.activeElement),modal:d.matches(':modal')}})()""")
@@ -258,7 +258,7 @@ def test_W_178_W_180_phim_va_hop_hoi(t):
     t.phim('Escape')
     cho(t, 100)
     kiem(t.tinh("window.__hop") is False and not t.tinh("document.querySelector('dialog[data-o=\"hop\"]').open"), 'Esc phải là Không')
-    t.tinh("window.__hop=null;BV.hop({tieu:'Thoát Bàn Việc?',loi:''}).then(function(v){window.__hop=v});")
+    t.tinh("window.__hop=null;BV.hop({tieu:'Thoát Bàn Việc?',loi:''}).then(function(v){window.__hop=v});0")
     cho(t, 100)
     t.tinh("[].find.call(document.querySelectorAll('dialog[data-o=\"hop\"] button'),function(b){return b.textContent.trim()==='Có'}).focus()")
     t.phim('Enter')
