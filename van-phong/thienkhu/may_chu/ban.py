@@ -710,12 +710,23 @@ def tt_ghi():
         logerr()
         chan = None
     TMD['ban'] = tmd
+    try:
+        so_pb = mc.duyet.phien_ban.doc(KHO)        # B35: kết quả duyệt của từng tệp và danh sách chờ duyệt đọc từ sổ phiên bản
+    except Exception:
+        logerr()
+        so_pb = {'v': 1, 'tep': {}}
     for u in snap.get('staff') or []:         # phan rieng: chi ghi vao hop thu da co cua ban do, doi gi thi ghi, khong thi hai phut mot lan
         hop = os.path.join(KHO, 'Nhan-vien', str(u.get('name') or ''), hop_thu.TEN)
         if not u.get('name') or not os.path.isdir(hop):
             continue
         r = tt_rieng(u, now)
         r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=[] if chan is None or u['name'] in chan else ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
+        try:
+            r['drive'] = mc.duyet.dv_kq(r['drive'], so_pb)            # B35: kq = quyết định cuối của bản mới nhất (đã duyệt / trả lại + lý do)
+            if chan is not None and u['name'] not in chan:            # B36: bàn chưa xác minh không bao giờ nhận danh sách chờ duyệt
+                mc.duyet.dv_ghi_rieng(u['name'], now, ngan, so_pb)    # B35: duyet.json chỉ cho bàn có quyền
+        except Exception:
+            logerr()
         if unicodedata.normalize('NFC', u['name']) in gd:
             r['giao_dien'] = 'moi'
         try:

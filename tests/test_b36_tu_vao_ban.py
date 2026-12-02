@@ -566,8 +566,24 @@ class TuDangKy(unittest.TestCase):
     def test_chua_xac_minh_bi_chan(self):
         import inspect
         self.dang_ky_lan()
-        for ham in (mc.tai_lieu.tl_tick, mc.tai_lieu.tl_quet, mc.lay_lai.ll_tick, mc.chia_se.cs_tick, mc.chia_se.cs_tick_lay, mc.so_sach.ban_ke_toan):
+        for ham in (mc.tai_lieu.tl_tick, mc.tai_lieu.tl_quet, mc.lay_lai.ll_tick, mc.chia_se.cs_tick, mc.chia_se.cs_tick_lay, mc.so_sach.ban_ke_toan,
+                    mc.duyet.dv_tick):
             self.assertIn('tdk_chan()', inspect.getsource(ham), ham.__name__)
+        self.assertRegex(inspect.getsource(mc.ban.tt_ghi), r"u\['name'\] not in chan:[^\n]*\n\s*mc\.duyet\.dv_ghi_rieng\(")   # B35: không ghi duyet.json
+        # B35 (gộp từ main): bàn chưa xác minh không gửi phiếu duyệt được, kể cả khi tên trùng người duyệt trong cấu hình
+        for b in ('lan', 'Cuong'):
+            d = os.path.join(self.kho, 'Nhan-vien', b, hop_thu.TEN, mc.duyet.DV_GUI)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, 'p1.json'), 'w', encoding='utf-8') as f:
+                json.dump({'ma': 'p1'}, f)
+        xet = []
+        with mock.patch.object(mc.duyet, 'KHO', self.kho), \
+                mock.patch.object(mc.duyet, 'dv_quyen', return_value={mc.duyet.dv_quy.khoa('lan'), mc.duyet.dv_quy.khoa('Cuong')}), \
+                mock.patch.object(mc.duyet, 'dv_xet', side_effect=lambda ai, j, now, ngan: (xet.append(ai), (None, ''))[1]), \
+                mock.patch.object(mc.duyet, 'dv_tra'), mock.patch.object(mc.duyet, '_ngan', return_value={}), \
+                mock.patch.object(mc.dong_bo, 'st_day'):
+            mc.duyet.dv_tick(self.now)
+        self.assertEqual(xet, ['Cuong'])
         with open(os.path.join(self.kho, 'Nhan-vien', 'lan', 'bao-cao.md'), 'w', encoding='utf-8') as f:     # tệp lọt qua mẫu bỏ qua cũng không vào mục lục
             f.write('x')
         with open(os.path.join(self.kho, 'Nhan-vien', 'Cuong', 'bao-cao.md'), 'w', encoding='utf-8') as f:

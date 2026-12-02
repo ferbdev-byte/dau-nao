@@ -1,4 +1,4 @@
-# goc fcd9b0562d016d1bacc04018b43d167551e54267
+# goc 805c05cceeeea759ebf6b431764407e8412011b1
 Màn mới
 Kiểm
 Phủ B25
@@ -1440,7 +1440,7 @@ Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việ
 chờ người điều hành nhập tên
 Đang chờ người điều hành nhập tên.
 Máy này không nối được máy chủ. Kiểm tra mạng rồi chờ một lúc. File vẫn nằm trên máy này, không mất.
-Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại. Bản mới đã được thay xong.
+Bấm đúp biểu tượng Bàn Việc để mở lại. Bản mới đã được thay xong.
 Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm (Add). Báo không có quyền thì đổi sang Gmail công ty cấp.
 Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive sẽ trả lại); báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục của tôi trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).
 Cần bạn làm
@@ -1463,7 +1463,6 @@ Chỉ file trong 02_BaoCao_DaDuyet mới là bản đã duyệt, do người duy
 Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.
 Chưa vào được.
 Mật khẩu mới, ít nhất 8 ký tự
-Bấm đúp biểu tượng Bàn Việc để mở lại. Bản mới đã được thay xong.
 Đang nối lại
 Máy chủ đang khởi động lại.
 Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.
@@ -1538,6 +1537,48 @@ Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay khô
 Không bật được phần tự lo Claude Code: %s
 Bản mới chưa chạy được trên máy này, đã báo người điều hành.
 Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.
+Tự động
+Theo link
+Mọi bàn
+Tên tệp
+Ai lấy tài liệu nào
+Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.
+Tệp bạn để chờ duyệt hiện kết quả ngay cạnh tên: đã duyệt, hay bị trả lại kèm lý do.
+Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
+Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.
+Lần đầu vào bàn tự đăng ký: bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
+Duyệt tài liệu
+Bàn này không được giao duyệt tài liệu.
+Tài liệu các bàn đặt trong ngăn 2_ChoDuyet. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.
+Chờ duyệt ({số})
+{tên} bàn {bàn}, bản {n}, chờ từ {ngày}, đã duyệt ({ai})
+đã trả lại
+Xem trước
+Không xem trước được loại tệp này; mở bản trên Drive để xem.
+Khác bản trước
+Duyệt
+Lý do trả lại
+Trả lại
+Không có tài liệu nào đang chờ duyệt.
+Phiếu vừa gửi
+Máy chủ đã ghi
+Máy chủ không nhận
+Lọc theo bàn
+Lọc theo ngày
+Lọc theo tên tệp
+Được duyệt
+Chưa có lượt lấy nào khớp.
+Ghi lý do trả lại, ít nhất 3 ký tự.
+Đã gửi phiếu trả lại. Máy chủ ghi sổ trong ít phút.
+Đã gửi phiếu duyệt. Máy chủ ghi sổ trong ít phút.
+Bàn này không có quyền duyệt.
+Tệp này không còn chờ duyệt, hay đã có bản mới. Chờ danh sách mới rồi xem lại.
+Ghi lý do trả lại (từ 3 tới 300 ký tự).
+Không ghi được phiếu duyệt: {lỗi}
+Bản {n} đã được {ai} duyệt {ngày}.
+Bản {n} bị {ai} trả lại {ngày}. Lý do: {lý do}
+Gửi phiếu duyệt một tài liệu
+Gửi phiếu trả lại một tài liệu
 Điểm tốt phải giữ
 trước
 hội ý
