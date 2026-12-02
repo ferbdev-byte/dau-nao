@@ -543,9 +543,12 @@ def test_canh_tu_khoa_chuan_bi(t):
             kiem(not o['c'] and o['s'] != 'none', 'không WebGL: màn khoá phải có hình tĩnh: %r' % o)
         else:
             kiem(o['c'] and t.tinh("BV.canh.tt().o") == 'khoa', 'màn khoá phải giữ canvas tủ: %r' % t.tinh("BV.canh.tt()"))
+            # Mỗi khung giả là một lần vẽ WebGL thật, dồn liền một mạch không chờ màn hình: bước 16 ms là 1875 lần vẽ, bộ vẽ phần mềm của CI
+            # (SwiftShader) vẽ chưa hết thì lời gọi kế (BV.ui.tai đổi cỡ canvas) đứng chờ quá 60 giây. Bước 600 ms (quá 500 ms, P8 không lấy
+            # mẫu; P8 có bài riêng ở test_b24_man_khung) chỉ 50 lần vẽ mà vẫn đo đúng lúc thôi vẽ.
             p = t.tinh("""(function(){var q=null,tt=0,now=performance.now,raf=window.requestAnimationFrame,r={cuoi:0,n:0};
               window.requestAnimationFrame=function(f){q=f;return 1};performance.now=function(){return tt};
-              try{document.dispatchEvent(new Event('pointermove'));for(var i=0;q&&i<4000;i++){var f=q;q=null;tt+=16;f(tt);r.n++;r.cuoi=tt}}
+              try{document.dispatchEvent(new Event('pointermove'));for(var i=0;q&&i<4000;i++){var f=q;q=null;tt+=600;f(tt);r.n++;r.cuoi=tt}}
               finally{window.requestAnimationFrame=raf;performance.now=now}r.tt=BV.canh.tt();return r})()""")
             if t.che_do == 'giam' or p['tt'].get('giam'):     # Windows tắt hiệu ứng thì cả lần "thường" cũng là giảm chuyển động
                 kiem(p['n'] <= 2, 'giảm chuyển động: tủ màn khoá không lắc, chỉ vẽ khi đổi: %r' % p)
