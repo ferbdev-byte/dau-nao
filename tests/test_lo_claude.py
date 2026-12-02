@@ -1262,8 +1262,8 @@ class LoClaudePhienBan(unittest.TestCase):
 
     def test_ca44_thay_doi(self):
         self.assertEqual(tram.THAY_DOI.get(tram.PHIEN_BAN),
-                         'Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; '
-                         'Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.')
+                         ['Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; '
+                          'Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.'])   # THAY_DOI mỗi bản là danh sách dòng
 
 
 if __name__ == '__main__':
