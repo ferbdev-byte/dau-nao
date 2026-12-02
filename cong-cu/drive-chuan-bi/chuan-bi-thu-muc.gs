@@ -23,6 +23,14 @@
  *   - ghi mã thư mục bàn có sẵn vào ô mã còn trống;
  *   - Google chưa cho cấp quyền cho Gmail chuẩn: CHỜ GMAIL, thử lại mỗi lượt tối đa 72 giờ rồi thành LỖI GMAIL;
  *   - bàn đã đủ cấu trúc thì trạng thái luôn bắt đầu bằng ĐỦ hay ĐÃ LÀM (máy chủ chỉ kéo các dòng đó); việc Gmail nằm sau "Gmail:".
+ * Bản 7 (bàn tự đăng ký bằng Gmail bls.<tên>):
+ *   - doGet: trang ghi, triển khai thành ứng dụng web "Thực thi với tư cách: Tôi", "Ai có quyền truy cập: Chỉ mình tôi". Máy chủ mở trang
+ *     trên trình duyệt của chính nó (đang đăng nhập tài khoản mẹ) khi một máy mới xin vào bằng Gmail bls.<tên>. Trang chỉ thêm dòng
+ *     [tên, , , , , , tên] vào trang Nhân sự (lượt định kỳ tự điền Gmail chuẩn, tạo thư mục, cấp quyền như mọi dòng) và cất mã xác minh;
+ *     không ghi gì lên Drive. Trùng bàn hay Gmail đã có thì không ghi; máy đăng ký lại đúng bàn tự đăng ký của mình thì chỉ thay mã;
+ *   - datMa_: khi Gmail của dòng đã có quyền trên thư mục bàn, lượt định kỳ đặt mã vào tệp ma-xac-minh.txt ngay trong thư mục bàn
+ *     (chỉ Gmail đó và tài khoản mẹ đọc được) rồi bỏ mã đã cất. Bàn Việc đọc tệp này qua Google Drive for desktop và báo mã cho máy chủ:
+ *     đúng mã thì máy chủ mới coi máy đó là của người giữ Gmail.
  * Ghi lên Drive và ghi ô Gmail, ô mã, ô G1 đều qua cùng cổng: tự động bật, đúng phiên bản đã duyệt, bảng riêng; Trạng thái, Lúc kiểm, Dấu
  * ghi mỗi lượt.
  * Trang Thu hồi (chỉ khi Gmail đã gõ lại đúng ở ô xác nhận và không còn ở trang Nhân sự):
@@ -47,7 +55,7 @@
 
 var CAU_HINH = {
   // Phiên bản script. Tăng số này ở mỗi bản có cách ghi lên Drive mới: bản mới chỉ ghi khi người điều hành đã gõ đúng số này ở Cài đặt!B3.
-  phienBan: 6,
+  phienBan: 7,
   // Tài khoản mẹ. Chạy bằng tài khoản khác thì script dừng, không đọc Drive.
   taiKhoan: 'baolongscrap@gmail.com',
   // Thư mục Công ty/01_LamViec_NhanSu. Mã và tên phải khớp nhau, không thì dừng.
@@ -80,6 +88,11 @@ var C_BAN_ = 1, C_EMAIL_ = 2, C_MA_ = 3, C_XN_ = 3, C_TT_ = 4, C_DAU_ = 6, C_HO_
 var TIEN_TO_GMAIL_ = 'bls.';
 // Hạn CHỜ GMAIL: đủ cho người được giao bàn chiều thứ Sáu tạo Gmail sáng thứ Hai; quá hạn thì người điều hành thấy LỖI GMAIL (QĐ-9).
 var HAN_CHO_GMAIL_GIO_ = 72;
+// Bản 7: tên bàn tự đăng ký (phần sau tiền tố Gmail), mã xác minh do máy chủ sinh, tệp và khoá thuộc tính script giữ mã.
+var BAN_TU_DK_ = /^[a-z0-9]{3,26}$/;
+var MA_XM_ = /^[0-9a-f]{32}$/;
+var TEP_MA_ = 'ma-xac-minh.txt';
+var KHOA_MA_ = 'ma-xac-minh:';
 var CHO_HO_TEN_ = 'CHỜ HỌ VÀ TÊN: thiếu họ và tên; nhập cột Họ và tên (hoặc gõ Gmail tay) để script tạo thư mục và chia sẻ.';
 // Bản 6 dựa vào dòng Thu hồi để không tự điền lại Gmail đã thu hồi (QĐ-10 a), nên Thu hồi xong vẫn phải giữ dòng.
 var GIU_DONG_TH_ = 'Giữ dòng này: từ bản 6 script dựa vào dòng Thu hồi để không tự điền lại Gmail này cho người mới trùng họ và tên.';
@@ -269,6 +282,7 @@ function chayDinhKy() {
       if (lu.length) s += ' Lưu ý: ' + lu.join(' | ');
       sh.getRange(b.hang, C_TT_, 1, 3).setValues([[s, luc, JSON.stringify(dau)]]);
     });
+    if (cd.tuDong && cd.duyet && !loiBang && !kq.loi.length) luuC3 = luuC3.concat(datMa_(cfg, ds));
     if (th) chayThuHoi_(cfg, th, ds, cd, loiBang, luc, bay + cfg.giayChep * 1000, keHoach, ngu.chuaRo);
     if (cdTrang) {
       ghiDuyet_(cfg, cdTrang, cd, keHoach, luuC3);
@@ -287,6 +301,75 @@ function chayDinhKy() {
   } finally {
     khoa.releaseLock();
   }
+}
+
+/** Bản 7: trang ghi cho bàn tự đăng ký (xem đầu tệp). Trả chữ cho máy chủ đọc, không trả gì của bảng. */
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  return ContentService.createTextOutput(ghiTuDangKy_(CAU_HINH, String(p.ban || ''), String(p.gmail || ''), String(p.ma || '')));
+}
+
+/** Thêm dòng bàn tự đăng ký và cất mã; chỉ tài khoản mẹ, qua cùng cổng ghi (tự động bật, phiên bản đã duyệt, bảng riêng), ô G1 đúng. */
+function ghiTuDangKy_(cfg, ban, gmail, ma) {
+  var khong = 'Không ghi bàn tự đăng ký: ';
+  if (taiKhoanDangChay_() !== thuong_(cfg.taiKhoan)) return khong + 'trang này chỉ chạy bằng tài khoản ' + cfg.taiKhoan + '.';
+  if (!BAN_TU_DK_.test(ban) || gmail !== TIEN_TO_GMAIL_ + ban + '@gmail.com' || !MA_XM_.test(ma)) return khong + 'tên bàn, Gmail hay mã không đúng dạng.';
+  var ss = SpreadsheetApp.openById(cfg.bang), sh = ss.getSheetByName(cfg.trang);
+  if (!sh) return khong + 'chưa có trang "' + cfg.trang + '".';
+  var khoa = LockService.getScriptLock();
+  if (!khoa.tryLock(30000)) return khong + 'script đang bận, thử lại sau.';
+  try {
+    var cd = docCaiDat_(cfg, ss);
+    if (!cd.tuDong || !cd.duyet) return khong + 'chưa bật Tự động thực hiện hay chưa duyệt phiên bản ' + cfg.phienBan + ' (trang ' + cfg.trangCaiDat + ').';
+    var loiBang = bangRieng_(cfg, ss);
+    if (loiBang) return khong + loiBang;
+    if (!cotG_(sh).hop) return khong + 'ô G1 trang ' + cfg.trang + ' chưa là "' + COT_[C_HO_TEN_ - 1] + '".';
+    var rg = gmailRutGon_(gmail);
+    var trung = docBang_(sh).filter(function (b) {
+      var c = gmailChuan_(b.hoTen);
+      return gon_(b.ten) === ban || gmailRutGon_(b.email) === rg || (c !== '' && gmailRutGon_(c) === rg);
+    });
+    // chỉ dòng do chính trang này thêm (bàn = họ tên = tên, Gmail trống hay đúng Gmail đó) mới được thay mã; còn lại là chiếm bàn người khác
+    var cuaMinh = trung.length === 1 && trung[0].ten === ban && trung[0].hoTen === ban && (!trung[0].email || gmailRutGon_(trung[0].email) === rg);
+    if (trung.length && !cuaMinh) return khong + 'trùng bàn hay Gmail đã có ở dòng ' + trung.map(function (b) { return b.hang; }).join(', ') + '.';
+    if (!cuaMinh) sh.getRange(sh.getLastRow() + 1, 1, 1, C_HO_TEN_).setValues([[ban, '', '', '', '', '', ban]]);
+    PropertiesService.getScriptProperties().setProperty(KHOA_MA_ + ban, ma);
+    return 'Đã ghi bàn ' + ban + (cuaMinh ? ': dòng có sẵn, đã thay mã xác minh.' : ': dòng mới ở trang ' + cfg.trang + '.');
+  } finally {
+    khoa.releaseLock();
+  }
+}
+
+/** Bản 7: đặt mã đã cất vào ma-xac-minh.txt trong thư mục bàn khi Gmail của dòng đã có quyền trên đúng thư mục đó, rồi bỏ mã.
+ *  Chỉ gọi khi đã qua cổng ghi. Tệp cùng tên không phải của tài khoản mẹ, hay nhiều tệp cùng tên: không ghi, giữ mã, báo. Trả lưu ý cho ô C3. */
+function datMa_(cfg, ds) {
+  var p = PropertiesService.getScriptProperties(), tc = p.getProperties(), tk = thuong_(cfg.taiKhoan), loi = [], root = null;
+  Object.keys(tc).forEach(function (k) {
+    if (k.indexOf(KHOA_MA_) !== 0) return;
+    var ban = k.slice(KHOA_MA_.length), ma = String(tc[k]), g = TIEN_TO_GMAIL_ + ban + '@gmail.com';
+    var b = ds.filter(function (x) { return x.ten === ban; });
+    if (!BAN_TU_DK_.test(ban) || !MA_XM_.test(ma) || !b.length) { p.deleteProperty(k); return; }   // dòng đã bị xoá: bỏ mã
+    if (b.length > 1) { loi.push('Bàn ' + ban + ' có ' + b.length + ' dòng; chưa đặt mã xác minh.'); return; }
+    b = b[0];
+    if (!b.thuMuc || gmailRutGon_(b.email) !== gmailRutGon_(g)) return;                            // chưa có thư mục, chưa điền Gmail
+    try {
+      root = root || DriveApp.getFolderById(cfg.thuMucNhanSu.id);
+      var f = con_(root).filter(function (x) { return x.getId() === b.thuMuc && x.getName() === ban; })[0];
+      if (!f || chu_(f) !== tk) { loi.push('Bàn ' + ban + ': mã thư mục không phải thư mục bàn của ' + tk + '; chưa đặt mã xác minh.'); return; }
+      if (QUYEN_DU_.indexOf(String(f.getAccess(g))) < 0) return;                                    // chưa cấp quyền: lượt sau
+      var co = [], it = f.getFilesByName(TEP_MA_);
+      while (it.hasNext()) { var x = it.next(); if (!x.isTrashed()) co.push(x); }
+      if (co.length > 1 || (co.length && chu_(co[0]) !== tk)) {
+        loi.push('Bàn ' + ban + ': ' + TEP_MA_ + ' có sẵn không phải một tệp của ' + tk + '; không ghi đè, chưa đặt mã xác minh.');
+        return;
+      }
+      if (co.length) co[0].setContent(ma); else f.createFile(TEP_MA_, ma);
+      p.deleteProperty(k);
+    } catch (e) {
+      loi.push('Bàn ' + ban + ': chưa đặt được mã xác minh. Lời Google: ' + loiGg_(e));
+    }
+  });
+  return loi;
 }
 
 /**
