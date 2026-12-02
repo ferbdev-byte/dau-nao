@@ -2,8 +2,9 @@
 """B24 (T050): Máy này (M13), cột Trợ lý (M14), bảng chuông (M15), Gặp chuyện thì làm gì (M16), bảng tên người dùng (chín dòng M01), máy chủ
 khởi động lại (W-336), cài và đăng nhập Claude (W-338, W-339). Bài CI trình duyệt.
 
-Ca theo dòng bảng kê đăng ký vào sổ khung.CA; khung "không roll back" (test_b24_khong_lui.py) chạy chúng ở ba chế độ trong cùng các lần mở
-trình duyệt của nó (khung.mot_lan: mỗi hàm ca chạy một lần mỗi lần mở). Trạng thái mẫu và cổng giả đặt ngay trong trang như
+Ca theo dòng bảng kê đăng ký vào sổ khung.CA; khung "không roll back" (test_b24_khong_lui.py) chạy chúng trong các lần mở trình duyệt của nó
+(khung.mot_lan: mỗi hàm ca chạy một lần mỗi lần mở): ca đầy đủ ở lần mở thường, ca nhẹ test_M13_M16_hai_che_do_phu ở lần mở khong-webgl
+và giam (R-05: ca khai chế độ nó chạy; bốn màn này không dùng WebGL), để phần B24 giữ dưới trần thời gian của CI. Trạng thái mẫu và cổng giả đặt ngay trong trang như
 test_b24_man_hang_ngay.py (dat, bo): /api/state trả bản mẫu, cổng POST được chỉ định trả lời mẫu và ghi lại thân yêu cầu (window.__goi).
 Ba ca bàn (E20) dựng bằng trạng thái mẫu trong cùng một ca: bàn đã lên Drive (tram.lo_drive sẵn sàng, có noi_lam), bàn chưa chuyển, bàn kế
 toán; không đổi bộ dữ liệu giữa chừng (mỗi lần đổi bộ là một lần tải lại trang). Bộ "đã lên Drive" thật được khung đi qua mọi màn ở lần mở 1
