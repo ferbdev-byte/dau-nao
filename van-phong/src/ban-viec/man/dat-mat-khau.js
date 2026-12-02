@@ -9,7 +9,8 @@
     ve: function (doi) {
       ['khoa-l-ten', 'khoa-ten-o', 'khoa-l-mk2', 'khoa-o-mk2'].forEach(function (o) { $(o).hidden = !doi; });
       var mk = $('khoa-mk');
-      $('khoa-l-mk').textContent = mk.placeholder = doi ? 'Mật khẩu mới' : 'Mật khẩu';
+      $('khoa-l-mk').textContent = doi ? 'Mật khẩu mới' : 'Mật khẩu';
+      mk.placeholder = doi ? 'Mật khẩu mới, ít nhất 8 ký tự' : 'Mật khẩu';
       mk.autocomplete = doi ? 'new-password' : 'current-password';
       $('khoa-nut').textContent = doi ? 'Lưu và vào' : 'Đăng nhập';
       [].forEach.call(document.querySelectorAll('[data-man="khoa"] [data-mat]'), function (b) {   // đổi kiểu màn: chữ ẩn lại

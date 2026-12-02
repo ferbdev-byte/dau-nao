@@ -31,7 +31,7 @@
     dat('khoa-dan', doi ? 'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
       : !k.co_tk ? 'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.'
       : k.bi_khoa ? 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
-      : k.ten ? 'Gõ mật khẩu của bạn để vào.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.');
+      : k.ten ? 'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.');
     $('khoa-f').hidden = an;
     var kieu = an ? 'an' : doi ? 'doi' : 'vao';
     if (kieu === che) return;
@@ -52,7 +52,7 @@
       n.disabled = false;
       if (j && j.ok) { location.reload(); return; }       // vào được: tải lại cùng trang, máy chủ đã đặt phiên
       if (!doi) o.value = '';
-      var loi = j && j.loi ? String(j.loi) : doi ? 'Chưa lưu được.' : 'Chưa đăng nhập được.';
+      var loi = j && j.loi ? String(j.loi) : doi ? 'Chưa lưu được.' : 'Chưa vào được.';
       baoLoi(loi === 'Mật khẩu không đúng.' ? SAI : loi, o);
     });
   }
