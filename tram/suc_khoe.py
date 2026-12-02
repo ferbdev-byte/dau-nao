@@ -35,8 +35,10 @@ LOI = {   # mã -> (lời cho người dùng, việc cần làm)
                             'Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.'),
     'drive-loi-tat-lap': ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
                           'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.'),
+    # B24 (research R-13): phần riêng của bàn (_hop-thu/ban-nay.json) có mà không đọc được; chỉ phát khi kieu_moi.BAT
+    'ban-nay-hong': ('Bàn Việc chưa đọc được phần riêng của bàn từ máy chủ.', 'Nhắn người điều hành: phần riêng của bàn bị hỏng.'),
 }
-CHI_MAY = {'bo-thang'}         # chỉ nhắc trên máy này, không kể về máy chủ
+CHI_MAY = {'bo-thang', 'ban-nay-hong'}         # chỉ nhắc trên máy này, không kể về máy chủ
 DONG_BO_NGOAI = ('onedrive', 'google drive', 'googledrive', 'my drive', 'dropbox', 'icloud drive', 'iclouddrive', 'box sync')
 BO_QUA = {'_hop-thu', '_thien-khu', '_ky-nang', '_so-quy', '.stfolder', '.stversions', '.claude', 'Gui-len', 'Tai-lieu-nhan', 'Google-Drive',
           'Ngoai-thu-muc', 'Ke-toan', 'node_modules', '__pycache__'}
@@ -77,6 +79,15 @@ def _di(thu_muc, now, toi_da=20000):
     return trung, thang
 
 
+def ban_nay_hong(thu_muc):
+    """Máy chủ đã ghi phần riêng của bàn mà doc_ban_nay() không đọc được (quá lớn, JSON hỏng, thiếu tên). Bàn mới chưa có tệp thì không phải hỏng."""
+    import kieu_moi
+    if not kieu_moi.BAT or not os.path.isfile(os.path.join(thu_muc, '_hop-thu', 'ban-nay.json')):
+        return False
+    import giao_dien                # nạp muộn: giao_dien nạp suc_khoe
+    return giao_dien.doc_ban_nay(thu_muc) is None
+
+
 def kiem(thu_muc, hg=None, st=None, ma_thu_muc=None, ma_may_chu=None, thay=True, now=None, nho=None):
     """Danh sách vấn đề: [{'ma', 'text', 'lam', 'so', 'ten'}]; 'ten' (tên file kẹt) chỉ để hiện trên máy này.
     st: hàm gọi Syncthing trên máy này (st(đường dẫn) -> json). nho: chỗ nhớ giữa các lần kiểm (lúc bắt đầu chờ)."""
@@ -90,6 +101,8 @@ def kiem(thu_muc, hg=None, st=None, ma_thu_muc=None, ma_may_chu=None, thay=True,
 
     if not thay:
         them('mat-may-chu')
+    if ban_nay_hong(thu_muc):
+        them('ban-nay-hong')
     if trong_dong_bo_ngoai(thu_muc):
         them('dong-bo-ngoai')
     if now - nho.get('di_luc', 0) >= QUET_LAI:

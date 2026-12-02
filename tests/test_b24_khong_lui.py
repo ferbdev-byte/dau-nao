@@ -103,7 +103,9 @@ class Ctx:
         return self.td.phim(ten)
 
     def man(self, ten):
-        self.td.tinh("location.hash='man=%s';new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(r,50)})})})" % ten)
+        # cùng #man= thì trình duyệt không làm gì (không có hashchange): khỏi chờ, khung gọi việc này trước mọi dòng (giữ phần B24 dưới trần)
+        self.td.tinh("(function(h){if(location.hash==='#'+h)return 0;location.hash=h;return new Promise(function(r){requestAnimationFrame(function(){"
+                     "requestAnimationFrame(function(){setTimeout(r,50)})})})})('man=%s')" % ten)
 
     def bo(self, ten):
         """Đổi bộ dữ liệu trong cùng lần mở: trang thử gọi đường thử /__thu/bo rồi tải lại trong cùng cửa sổ (research R-05)."""
@@ -182,7 +184,7 @@ def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False):
                         ctx.phim('Tab')
                         if not ctx.tinh("(function(e){return !!e&&e!==document.body&&e.getClientRects().length>0})(document.activeElement)"):
                             kq['loi'].append('màn %s: phím Tab không đưa tiêu điểm tới phần tử nào' % m)
-            for ma, c in lan[n]:
+            for ma, c in sorted(lan[n], key=lambda x: (x[1]['bo'] != 'du-man', x[1]['bo'])):   # ca cùng bộ dữ liệu đi liền: ít lần đổi bộ (tải lại trang)
                 ctx.bo(c['bo'])
                 ctx.man(MAN_CUA.get(next((d['man'] for d in dong if d['id'] == ma), ''), 'hom-nay'))
                 try:
@@ -192,6 +194,7 @@ def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False):
                     kq['loi'].append('lần %d (%s), %s: %s' % (n, che_do, ma, e))
                 r = kiem_trang(ctx, '', dau)
                 kq['loi'] += ['lần %d, %s: dấu cũ %s' % (n, ma, d) for d in r['dau']]
+            ctx.bo('du-man')                # lần mở sau bắt đầu ở bộ mặc định (Ctx mới coi máy chủ đang ở du-man)
             if n == 1:                      # bộ "đã lên Drive": không câu nào giới thiệu "thư mục làm việc" là nơi làm việc (FR-043; analyze-2 E24)
                 ctx.bo('da-len-drive')
                 for m in MAN:
