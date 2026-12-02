@@ -110,12 +110,28 @@ def build_b24():
             + "".join("<script>\n" + j + "</script>\n" for j in js) + "</body></html>\n")
 
 
+OUT_HM = SRC.parent / "host-moi.html"    # app Host mới (B38-3): viết từ đầu trong src/host-moi/, máy chủ phục vụ ở /host-moi; đủ bảng kê thì thay index.html
+
+
+def build_host_moi():
+    """App Host mới từ host-moi/: css/dna.css, vo.css, ban-do/*.css, man/*.css; thân vo.html; JS ui.js, api.js, vo.js, ban-do/*.js, man/*.js
+    (mỗi tệp một khối { } riêng, chỉ dùng chung qua HM), cuối cùng HM.chay(). Hợp đồng màn: host-moi/README.md."""
+    d = SRC / "host-moi"
+    ds = lambda thu, duoi: sorted((d / thu).glob("*" + duoi)) if (d / thu).is_dir() else []  # noqa: E731
+    tep = lambda p: p.read_text(encoding="utf-8").replace(chr(13) + chr(10), chr(10))  # noqa: E731
+    css = read("css/dna.css") + read("host-moi/vo.css") + "".join(tep(p) for p in ds("ban-do", ".css") + ds("man", ".css"))
+    js = [read("host-moi/" + t) for t in ("ui.js", "api.js", "vo.js")] + [tep(p) for p in ds("ban-do", ".js") + ds("man", ".js")]
+    return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            '<meta name="color-scheme" content="dark"><title>Bản đồ công ty</title>\n<style>\n[hidden]{display:none!important}\n' + css + "</style></head><body>\n"
+            + read("host-moi/vo.html") + "<script>\n" + "".join("{\n" + j + "}\n" for j in js) + "HM.chay();\n</script>\n</body></html>\n")
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # bảng mã mặc định của Windows không in được tiếng Việt
     except Exception:
         pass
-    trang = ((OUT, build()), (OUT_BAN, build_ban()), (OUT_B24, build_b24()))
+    trang = ((OUT, build()), (OUT_BAN, build_ban()), (OUT_B24, build_b24()), (OUT_HM, build_host_moi()))
     if "--check" in sys.argv:
         khop = True
         for ra, html in trang:
