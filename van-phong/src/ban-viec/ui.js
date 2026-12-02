@@ -68,8 +68,7 @@
           if (j.khoa) location.reload();
           return null;
         }
-        BV.ui.tai();
-        return j;
+        return Promise.resolve(BV.ui.tai()).then(function () { return j; });   // người gọi thấy trạng thái mới (vd. vào hồ sơ vừa mở)
       }, function () {
         BV.bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.', true);
         return null;
@@ -197,19 +196,24 @@
   }
 
   /* ---------- hỏi Bàn Việc ---------- */
-  var truoc = null;
+  var truoc = null, soTai = 0, taiMoi = null;
   function tai() {
-    return fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+    var n = ++soTai;
+    /* lời trả của lần hỏi cũ về sau lần mới thì bỏ, chờ lần mới: không vẽ đè trạng thái cũ lên trạng thái mới */
+    taiMoi = fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      if (n !== soTai) return taiMoi;
       var t = (s && s.tram) || {}, khoa = !!(t.khoa && t.khoa.can);
       if (truoc && (truoc.khoa !== khoa || truoc.ban !== t.phien_ban)) { location.reload(); return; }   // vừa khoá hay vừa lên bản: tải lại cùng trang
       truoc = { khoa: khoa, ban: t.phien_ban };
       ve(s);
     }, function () {
+      if (n !== soTai) return taiMoi;
       dat('may-chu', 'Bàn Việc trên máy này không trả lời');
       $('cham-may-chu').className = 'cham loi';
       $('may-chu-yen').hidden = true;
       khoaVe = '';
     });
+    return taiMoi;
   }
   /* nhịp hỏi lại (mili giây): kho là /api/tra của Tìm trong kho, khoHet là lúc thôi chờ, tra là /api/tra khi lấy bản đã duyệt */
   BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: function (ten) { mo(ten || manDang, false); }, nhip: { kho: 2000, khoHet: 180000, tra: 2500 } };
