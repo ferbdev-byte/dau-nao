@@ -129,7 +129,8 @@ def dv_tick(now=None):
         ban = os.listdir(os.path.join(KHO, 'Nhan-vien'))
     except OSError:
         ban = []
-    for ai in sorted(b for b in ban if dv_quy.khoa(b) in q):      # tên thư mục bàn có thật, không phải chữ gõ trong cấu hình
+    chan = mc.ban.tdk_chan()                                         # B36: bàn tự đăng ký chưa xác minh không gửi phiếu duyệt được
+    for ai in sorted(b for b in ban if dv_quy.khoa(b) in q and b not in chan):      # tên thư mục bàn có thật, không phải chữ gõ trong cấu hình
         hop = os.path.join(KHO, 'Nhan-vien', ai, hop_thu.TEN)
         try:
             gui = os.listdir(os.path.join(hop, DV_GUI))
