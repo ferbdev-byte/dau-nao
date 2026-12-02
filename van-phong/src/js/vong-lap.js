@@ -71,7 +71,7 @@ function palAll(){
   L.push({t:'Giao việc lớn cho đầu não',s:'Viết mục tiêu; đầu não chia thành từng bước cho từng người, duyệt rồi mới giao',run:()=>setCmd('giao')});
   ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;setCmd('giao')}}));
   [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>setTab(x[0])}));
-  $('ben').querySelectorAll('[data-the]').forEach(b=>{if(!b.hidden)L.push({t:'Mở trang '+(b.querySelector('.nhan')||b).textContent.trim(),s:'',run:()=>{if(window.moThe)moThe(b.dataset.the)}})});      /* mọi trang trong thanh bên đều có trong bảng lệnh */
+  if(HOST_MOI)$('ben').querySelectorAll('[data-the]').forEach(b=>{if(!b.hidden)L.push({t:'Mở trang '+(b.querySelector('.nhan')||b).textContent.trim(),s:'',run:()=>{if(window.moThe)moThe(b.dataset.the)}})});      /* giao diện máy chủ mới: mọi trang trong thanh bên đều có trong bảng lệnh */
   L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả văn phòng',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
   return L;
 }

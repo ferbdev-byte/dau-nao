@@ -2473,7 +2473,7 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
 /* Tổng quan: tên công ty, số liệu, dòng việc và các khối bên trái; trợ lý, hoạt động, trạng thái bên phải. Sân 3D chỉ ở trang Sơ đồ văn phòng. */
 .tc #tq.h2b,#tq.h2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:none;height:auto;gap:var(--dna-k3);align-items:start;padding:var(--dna-k4);
   --danger:var(--dna-loi);--ready:var(--dna-ok)}
-.tc #tq.h2b.an{display:none}
+.bang>#tq.h2b.an{display:none}
 #tq.h2b .tq-dau{display:contents}
 #tq.h2b .hq-ten{position:static;grid-column:1/-1;display:flex;flex-direction:column;gap:4px;max-width:none}
 #tq.h2b .hq-ten span{font-size:13px;color:var(--dna-chu2)}
@@ -2494,6 +2494,7 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
 #tq.h2b .kpi svg.hinh{left:var(--dna-k3);top:calc(var(--dna-k3) + 1px)}
 #tq.h2b .kpi h4{padding-left:22px}
 #tq.h2b .tq-luoi{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--dna-k3)}
+:root #tq.h2b .about.about{margin:0}      /* bản mô phỏng của khung cũ đẩy khối này xuống dưới sân 3D, sân đã rời Tổng quan */
 /* Claude trên Bàn Việc (trang cũ): màn chờ cài và màn "Đăng nhập Claude" che màn chính (dưới màn khoá và màn cập nhật), thanh nhắc đỏ
    ở đáy (trên cả màn khoá, không nút ở đó), dòng tiến trình cài */
 #claude-man{position:fixed;inset:0;z-index:1900;display:grid;place-items:center;padding:16px;background:var(--bg);overflow-y:auto}
@@ -4743,7 +4744,7 @@ function palAll(){
   L.push({t:'Giao việc lớn cho đầu não',s:'Viết mục tiêu; đầu não chia thành từng bước cho từng người, duyệt rồi mới giao',run:()=>setCmd('giao')});
   ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;setCmd('giao')}}));
   [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>setTab(x[0])}));
-  $('ben').querySelectorAll('[data-the]').forEach(b=>{if(!b.hidden)L.push({t:'Mở trang '+(b.querySelector('.nhan')||b).textContent.trim(),s:'',run:()=>{if(window.moThe)moThe(b.dataset.the)}})});      /* mọi trang trong thanh bên đều có trong bảng lệnh */
+  if(HOST_MOI)$('ben').querySelectorAll('[data-the]').forEach(b=>{if(!b.hidden)L.push({t:'Mở trang '+(b.querySelector('.nhan')||b).textContent.trim(),s:'',run:()=>{if(window.moThe)moThe(b.dataset.the)}})});      /* giao diện máy chủ mới: mọi trang trong thanh bên đều có trong bảng lệnh */
   L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả văn phòng',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
   return L;
 }
@@ -5981,15 +5982,15 @@ const H2B=HOST_MOI&&!(live&&LIVE.tram),H2B_YEN=!!(window.matchMedia&&matchMedia(
 /* số lớn: lần đầu đếm từ 0, sau đó từ số cũ tới số mới trong 0,6 giây; chỉ số nguyên đứng đầu chữ (bỏ qua 1.234, 2,5) */
 function h2bDem(hop,chon){if(!hop)return;const cu=[];
   new MutationObserver(()=>hop.querySelectorAll(chon).forEach((el,i)=>{
-    const t=[].find.call(el.childNodes,n=>n.nodeType===3&&/\d/.test(n.nodeValue)),m=t&&/^(\s*)(\d+)(?![.,]\d)([\s\S]*)$/.exec(t.nodeValue);
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>/\S/.test(n.nodeValue)?1:3}),t=w.nextNode(),m=t&&/^(\s*)(\d+)(?![\d.,])([\s\S]*)$/.exec(t.nodeValue);      /* chữ đầu tiên của ô, kể cả nằm trong thẻ con */
     if(!m){cu[i]=null;return}
     const moi=+m[2],truoc=cu[i]==null?0:cu[i];cu[i]=moi;if(H2B_YEN||truoc===moi||moi>99999)return;
-    const t0=performance.now(),buoc=now=>{if(!t.isConnected)return;const k=Math.min(1,(now-t0)/600);t.nodeValue=m[1]+Math.round(truoc+(moi-truoc)*(1-Math.pow(1-k,3)))+m[3];if(k<1)requestAnimationFrame(buoc)};
-    t.nodeValue=m[1]+truoc+m[3];requestAnimationFrame(buoc)})).observe(hop,{childList:true})}
+    const t0=performance.now(),buoc=now=>{if(!t.isConnected)return;const k=Math.max(0,Math.min(1,(now-t0)/600));t.nodeValue=m[1]+Math.round(truoc+(moi-truoc)*(1-Math.pow(1-k,3)))+m[3];if(k<1)requestAnimationFrame(buoc)};
+    t.nodeValue=m[1]+truoc+m[3];requestAnimationFrame(buoc);setTimeout(()=>{if(t.isConnected)t.nodeValue=m[1]+moi+m[3]},650)})      /* khung hình bị hoãn (thẻ ẩn, máy bận) vẫn dừng đúng số mới */).observe(hop,{childList:true})}
 if(H2B){
   ['tq','bcdh','ag'].forEach(id=>{const p=$(id);if(p)p.classList.add('dna','h2b')});
   const tq=$('tq'),san=tq.querySelector('[data-san]'),ten=tq.querySelector('.hq-ten');
-  if(ten)tq.prepend(ten);
+  if(ten){tq.prepend(ten);ten.removeAttribute('aria-hidden')}      /* nay là tên đầu màn, người dùng trình đọc màn hình cũng nghe */
   if(san){san.removeAttribute('data-san');san.hidden=true}
   h2bDem($('tq-kpi'),'.kpi-so');h2bDem($('dh-tq'),'.dh-o b');
   /* bản đồ: khối Số liệu mở Tổng quan, Báo cáo điều hành, An Giang (bộ bấm data-bd-the của bản đồ lo việc mở); màn nào đang ẩn với người này thì nút ẩn theo */
@@ -6174,7 +6175,7 @@ function hq3dGiu(){const w=hq3dCua(),f=HQ3D.f;if(!w||!w.giuNgoai||!f)return;cons
   if(HQ3D.ngu==='sodo'){const e=$('rail'),r=e&&e.getBoundingClientRect();if(r&&r.width&&r.height)ra.push([r.left-o.left-6,r.top-o.top-6,r.right-o.left+6,r.bottom-o.top+6])}try{w.giuNgoai(ra)}catch(e){}}
 window.hq3dChon=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id))}catch(e){}}};      /* trang chọn một mục ở Sơ đồ (từ thẻ, từ danh sách): sân khấu bay tới mục đó */
 window.hq3dBay=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id),true,true)}catch(e){}}};      /* thao tác "Hướng camera tới bàn này", "Theo dõi" của thẻ chi tiết: máy quay của sân khấu bay lại tới mục đó dù nó đang được chọn sẵn */
-function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
+function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('[data-san]');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
 window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);HQ3D.f.parentNode.classList.add('co-3d');hq3dDay();hq3dTheo()},hong(){hq3dBo()},
   chon(id){if(HQ3D.ngu!=='sodo'||!E[id])return;stopTour();select(String(id));pbKey=nvKey='';veTrang()},      /* Sơ đồ văn phòng: bấm một bàn hay phòng trên sân khấu thì thẻ chi tiết của trang mở mục đó, như bấm nhãn trên ảnh */
   mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},

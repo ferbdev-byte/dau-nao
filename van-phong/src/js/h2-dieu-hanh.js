@@ -6,15 +6,15 @@ const H2B=HOST_MOI&&!(live&&LIVE.tram),H2B_YEN=!!(window.matchMedia&&matchMedia(
 /* số lớn: lần đầu đếm từ 0, sau đó từ số cũ tới số mới trong 0,6 giây; chỉ số nguyên đứng đầu chữ (bỏ qua 1.234, 2,5) */
 function h2bDem(hop,chon){if(!hop)return;const cu=[];
   new MutationObserver(()=>hop.querySelectorAll(chon).forEach((el,i)=>{
-    const t=[].find.call(el.childNodes,n=>n.nodeType===3&&/\d/.test(n.nodeValue)),m=t&&/^(\s*)(\d+)(?![.,]\d)([\s\S]*)$/.exec(t.nodeValue);
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>/\S/.test(n.nodeValue)?1:3}),t=w.nextNode(),m=t&&/^(\s*)(\d+)(?![\d.,])([\s\S]*)$/.exec(t.nodeValue);      /* chữ đầu tiên của ô, kể cả nằm trong thẻ con */
     if(!m){cu[i]=null;return}
     const moi=+m[2],truoc=cu[i]==null?0:cu[i];cu[i]=moi;if(H2B_YEN||truoc===moi||moi>99999)return;
-    const t0=performance.now(),buoc=now=>{if(!t.isConnected)return;const k=Math.min(1,(now-t0)/600);t.nodeValue=m[1]+Math.round(truoc+(moi-truoc)*(1-Math.pow(1-k,3)))+m[3];if(k<1)requestAnimationFrame(buoc)};
-    t.nodeValue=m[1]+truoc+m[3];requestAnimationFrame(buoc)})).observe(hop,{childList:true})}
+    const t0=performance.now(),buoc=now=>{if(!t.isConnected)return;const k=Math.max(0,Math.min(1,(now-t0)/600));t.nodeValue=m[1]+Math.round(truoc+(moi-truoc)*(1-Math.pow(1-k,3)))+m[3];if(k<1)requestAnimationFrame(buoc)};
+    t.nodeValue=m[1]+truoc+m[3];requestAnimationFrame(buoc);setTimeout(()=>{if(t.isConnected)t.nodeValue=m[1]+moi+m[3]},650)})      /* khung hình bị hoãn (thẻ ẩn, máy bận) vẫn dừng đúng số mới */).observe(hop,{childList:true})}
 if(H2B){
   ['tq','bcdh','ag'].forEach(id=>{const p=$(id);if(p)p.classList.add('dna','h2b')});
   const tq=$('tq'),san=tq.querySelector('[data-san]'),ten=tq.querySelector('.hq-ten');
-  if(ten)tq.prepend(ten);
+  if(ten){tq.prepend(ten);ten.removeAttribute('aria-hidden')}      /* nay là tên đầu màn, người dùng trình đọc màn hình cũng nghe */
   if(san){san.removeAttribute('data-san');san.hidden=true}
   h2bDem($('tq-kpi'),'.kpi-so');h2bDem($('dh-tq'),'.dh-o b');
   /* bản đồ: khối Số liệu mở Tổng quan, Báo cáo điều hành, An Giang (bộ bấm data-bd-the của bản đồ lo việc mở); màn nào đang ẩn với người này thì nút ẩn theo */
