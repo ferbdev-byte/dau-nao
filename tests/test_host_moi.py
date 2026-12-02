@@ -113,6 +113,8 @@ class HostMoiMa(unittest.TestCase):
             ma, ten = 'thu', 'Thử'
         p = Thu()
         self.assertEqual(ph.mo_ta(p, {}, 0)['icon'], '')
+        p.icon = 'ke_toan\n'                                                       # xuống dòng cuối chuỗi không lọt bộ lọc
+        self.assertEqual(ph.mo_ta(p, {}, 0)['icon'], '')
         p.icon = '"><img>'
         self.assertEqual(ph.mo_ta(p, {}, 0)['icon'], '')
         p.icon = 'ke_toan'

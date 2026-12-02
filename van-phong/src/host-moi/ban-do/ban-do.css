@@ -37,6 +37,7 @@
 .bd-cot.trai .bd-ten i::after{right:-7px;border-left:7px solid var(--mau)}
 .bd-cot.phai .bd-ten i::after{left:-7px;border-right:7px solid var(--mau)}
 .bd-giua.co-tieu .bd-cot>li:not(.tieu){opacity:.55}
+.bd-giua:has(.bd-sao-o.zoom) .bd-ten{opacity:0}
 .bd-cot>li.tieu .bd-pb{box-shadow:0 0 0 1px var(--mau),0 0 22px -6px var(--mau)}
 /* đồ thị */
 .bd-sao-o{position:relative;height:max(420px,min(calc(100vh - 100px - var(--bd-vao-h,120px)),820px));border-radius:var(--dna-r2)}

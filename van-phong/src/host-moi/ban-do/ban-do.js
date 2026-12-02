@@ -60,7 +60,7 @@ function bdThe(s,g,i,kb){
 }
 /* ---------- vẽ cả màn từ một trạng thái ---------- */
 function bdVeTrang(s){
-  const goc=BD.goc;if(!goc||!s)return;const vh=goc.querySelector('.bd-vao');if(vh)goc.firstElementChild.style.setProperty('--bd-vao-h',vh.offsetHeight+'px');      /* đồ thị lấp phần còn lại của màn đầu dù dải đầu vào mấy hàng */
+  const goc=BD.goc;if(!goc||!s)return;
   (HM.api.suKien()||[]).forEach(e=>{if(!BD.ev.length||e.id>BD.ev[BD.ev.length-1].id)BD.ev.push(e)});if(BD.ev.length>80)BD.ev.splice(0,BD.ev.length-80);
   const now=s.now||Date.now()/1000,vuaCo=ma=>BD.ev.some(e=>e.kind==='phong'&&e.phong===ma&&now-e.t<60);
   const T=s.tasks||[],lam=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state==='cho').length,b=s.brain||{},g=s.goi_ai||{},ml=s.muc_luc||{},k=s.kho||{},W=s.watch||[];
@@ -74,6 +74,7 @@ function bdVeTrang(s){
       const c=HM.ui.chip({ten:d.ten,phu:d.pill||d.text||'',tt:d.st||'',icon:d.icon||'',mau,dang:vuaCo(d.ma)||d.st==='ready'&&!d.off,khoa:'v-'+d.ma,du:{'bd-mo':'phong-ban','bd-tham':d.ma}});      /* sáng viền: phòng đang chạy hay vừa có sự kiện */
       return d.icon?c:c.replace('<i class="dna-cham','<b class="bd-chu-dau" aria-hidden="true">'+HM.esc(String(d.ten).charAt(0))+'</b><i class="dna-cham')}));      /* phòng chưa khai biểu tượng: chữ cái đầu */
   HM.dat('bd-vao',vao.map(x=>'<li>'+x+'</li>').join(''));
+  goc.firstElementChild.style.setProperty('--bd-vao-h',goc.querySelector('.bd-vao').offsetHeight+'px');      /* đồ thị lấp phần còn lại của màn đầu dù dải đầu vào mấy hàng */
   /* đồ thị và thẻ */
   const G=bdNhom(s);BD.G=G;
   HM.dat('bd-sao',bdSao(s,G));
