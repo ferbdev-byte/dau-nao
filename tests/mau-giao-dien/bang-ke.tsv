@@ -326,62 +326,62 @@ W-323	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUN
 W-324	e	-	-	-	-	`thu-3d.html` không có trong `TEP` (`tram/giao_dien.py:49-53`), Bàn Việc không phục vụ
 W-325	e	-	-	FR-033	-	phép đo (W-325: `tram/giao_dien.py:249-273` quét lại hộp thư mỗi lần hỏi; W-326: bảng kê mục Đo đạc và cách chạy thử); làm ở bài Host FR-011, FR-012, FR-033
 W-326	e	-	-	-	-	phép đo (W-325: `tram/giao_dien.py:249-273` quét lại hộp thư mỗi lần hỏi; W-326: bảng kê mục Đo đạc và cách chạy thử); làm ở bài Host FR-011, FR-012, FR-033
-W-327	man-moi	M31	B24-6	-	(tasks)	-
+W-327	man-moi	M31	B24-6	-	test_W_327_H_048_H_049_H_050_thong_bao	-
 W-328	man-moi	M01	B24-1b	FR-022	test_W_328_W_330_chu_trang_may_chu_va_chuong	-
 W-329	man-moi	M01	B24-1b	FR-022	test_W_328_W_330_chu_trang_may_chu_va_chuong	-
 W-330	c	M01	B24-1b	FR-026	test_W_328_W_330_chu_trang_may_chu_va_chuong	FR-026 (chuông không chấm đỏ khi không có lời nhắc)
 W-331	man-moi	M21	B24-5	FR-013	(tasks)	-
 W-332	e	-	-	-	-	nút "Đưa thành kỹ năng chung" / "Cập nhật bản chung" ở ô chi tiết bàn của mình. Trên Bàn Việc bấm chỉ nhận lời "Việc này chỉ làm được trên máy chủ. Bàn Việc chỉ xem được văn phòng." (`tram/giao_dien.py:508-509`, như W-016); kỹ năng chung chỉ do chủ đưa vào từ trang máy chủ (CLAUDE.md, mục `_ky-nang`)
-H-001	man-moi	M27	B24-6	FR-020	(tasks)	-
-H-002	man-moi	M27	B24-6	FR-020	(tasks)	-
-H-003	man-moi	M27	B24-6	FR-020	(tasks)	-
-H-004	man-moi	M27	B24-6	FR-020	(tasks)	-
-H-005	man-moi	M27	B24-6	FR-020	(tasks)	-
-H-006	man-moi	M27	B24-6	FR-020	(tasks)	-
-H-007	man-moi	M27	B24-6	FR-020	(tasks)	-
-H-008	man-moi	M27	B24-6	-	(tasks)	-
-H-009	man-moi	M27	B24-6	FR-020	(tasks)	-
+H-001	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-002	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-003	man-moi	M27	B24-6	FR-020	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
+H-004	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-005	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-006	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-007	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-008	man-moi	M27	B24-6	-	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
+H-009	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
 H-010	man-moi	M32	B24-7	FR-022	(tasks)	-
 H-011	man-moi	M32	B24-7	-	(tasks)	-
 H-012	b	M27	B24-6	-	-	SmartScreen, do Windows hay hãng khác vẽ (FR-031)
 H-013	b	M27	B24-6	FR-022	-	tường lửa Windows, do Windows hay hãng khác vẽ (FR-031)
-H-014	man-moi	M27	B24-6	FR-020,FR-022	(tasks)	-
-H-015	man-moi	M29	B24-6	FR-020	(tasks)	-
-H-016	man-moi	M29	B24-6	FR-020	(tasks)	-
-H-017	man-moi	M27	B24-6	FR-020,FR-022	(tasks)	-
+H-014	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_017_H_022_H_099_hop_bao	-
+H-015	man-moi	M29	B24-6	FR-020	test_H_015_H_016_H_019_chon_thu_muc	-
+H-016	man-moi	M29	B24-6	FR-020	test_H_015_H_016_H_019_chon_thu_muc	-
+H-017	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_017_H_022_H_099_hop_bao	-
 H-018	b	M27	B24-6	FR-020	-	hộp chọn thư mục chuẩn, do Windows hay hãng khác vẽ (FR-031)
-H-019	man-moi	M29	B24-6	FR-020	(tasks)	-
-H-020	man-moi	M28	B24-6	FR-020	(tasks)	-
-H-021	c	M28	B24-6	FR-020	(tasks)	FR-020 (nút Có/Không ở hộp tự vẽ)
-H-022	man-moi	M27	B24-6	FR-020,FR-022	(tasks)	-
+H-019	man-moi	M29	B24-6	FR-020	test_H_015_H_016_H_019_chon_thu_muc	-
+H-020	man-moi	M28	B24-6	FR-020	test_H_020_H_021_hoi_tu_chay	-
+H-021	c	M28	B24-6	FR-020	test_H_020_H_021_hoi_tu_chay	FR-020 (nút Có/Không ở hộp tự vẽ)
+H-022	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_017_H_022_H_099_hop_bao	-
 H-023	b	M27	B24-6	FR-022	-	danh sách Ứng dụng khởi động, do Windows hay hãng khác vẽ (FR-031)
 H-024	b	M27	B24-6	FR-022	-	cửa sổ lệnh của Windows lúc bật máy, do Windows hay hãng khác vẽ (FR-031)
-H-025	c	M27	B24-6	FR-020	(tasks)	FR-005 (không tắt không lời, đường dự phòng)
-H-026	man-moi	M30	B24-6	FR-020,FR-021,FR-022	(tasks)	-
-H-027	c	M30	B24-6	FR-021	(tasks)	FR-021 (lời mở lại ngay trên cửa sổ)
-H-028	man-moi	M30	B24-6	FR-021	(tasks)	-
-H-029	man-moi	M30	B24-6	FR-020	(tasks)	-
+H-025	c	M27	B24-6	FR-020	test_H_025_tk_hong	FR-005 (không tắt không lời, đường dự phòng)
+H-026	man-moi	M30	B24-6	FR-020,FR-021,FR-022	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
+H-027	c	M30	B24-6	FR-021	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	FR-021 (lời mở lại ngay trên cửa sổ)
+H-028	man-moi	M30	B24-6	FR-021	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
+H-029	man-moi	M30	B24-6	FR-020	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
 H-030	man-moi	M25	B24-7	FR-005,FR-006	(tasks)	-
 H-031	man-moi	M25	B24-7	FR-022	(tasks)	-
 H-032	man-moi	M25	B24-7	FR-005,FR-006	(tasks)	-
 H-033	man-moi	M25	B24-7	FR-030	(tasks)	-
-H-034	man-moi	M27	B24-6	FR-022	(tasks)	-
-H-035	man-moi	M27	B24-6	FR-005,FR-006	(tasks)	-
+H-034	man-moi	M27	B24-6	FR-022	test_H_034_H_092_loi_in_ra	-
+H-035	man-moi	M27	B24-6	FR-005,FR-006	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
 H-036	c	M24	B24-7	FR-005,FR-006,FR-022	(tasks)	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
 H-037	c	M24	B24-7	FR-005,FR-006	(tasks)	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
 H-038	man-moi	M32	B24-7	FR-020	(tasks)	-
-H-039	man-moi	M31	B24-6	-	(tasks)	-
-H-040	man-moi	M31	B24-6	-	(tasks)	-
-H-041	man-moi	M31	B24-6	FR-020	(tasks)	-
-H-042	man-moi	M31	B24-6	FR-020	(tasks)	-
-H-043	man-moi	M28	B24-6	-	(tasks)	-
-H-044	man-moi	M31	B24-6	FR-020	(tasks)	-
-H-045	man-moi	M31	B24-6	-	(tasks)	-
-H-046	man-moi	M31	B24-6	-	(tasks)	-
-H-047	man-moi	M31	B24-6	FR-030	(tasks)	-
-H-048	man-moi	M31	B24-6	FR-030	(tasks)	-
-H-049	man-moi	M31	B24-6	FR-030	(tasks)	-
-H-050	man-moi	M31	B24-6	FR-030	(tasks)	-
+H-039	man-moi	M31	B24-6	-	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
+H-040	man-moi	M31	B24-6	-	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
+H-041	man-moi	M31	B24-6	FR-020	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
+H-042	man-moi	M31	B24-6	FR-020	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
+H-043	man-moi	M28	B24-6	-	test_H_043_H_044_H_091_hoi_thoat	-
+H-044	man-moi	M31	B24-6	FR-020	test_H_043_H_044_H_091_hoi_thoat	-
+H-045	man-moi	M31	B24-6	-	test_H_045_H_046_H_058_khay_ben	-
+H-046	man-moi	M31	B24-6	-	test_H_045_H_046_H_058_khay_ben	-
+H-047	man-moi	M31	B24-6	FR-030	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
+H-048	man-moi	M31	B24-6	FR-030	test_W_327_H_048_H_049_H_050_thong_bao	-
+H-049	man-moi	M31	B24-6	FR-030	test_W_327_H_048_H_049_H_050_thong_bao	-
+H-050	man-moi	M31	B24-6	FR-030	test_W_327_H_048_H_049_H_050_thong_bao	-
 H-051	man-moi	M04	B24-2	FR-020	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
 H-052	man-moi	M04	B24-2	-	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
 H-053	man-moi	M04	B24-2	-	test_H_053_H_055_tu_thay_ngam	-
@@ -389,9 +389,9 @@ H-054	man-moi	M04	B24-2	-	test_H_053_H_055_tu_thay_ngam	-
 H-055	man-moi	M04	B24-2	-	test_H_053_H_055_tu_thay_ngam	-
 H-056	man-moi	M04	B24-2	-	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
 H-057	man-moi	M04	B24-2	-	test_W_041_W_223_H_057_vua_len_ban	-
-H-058	man-moi	M31	B24-6	-	(tasks)	-
+H-058	man-moi	M31	B24-6	-	test_H_045_H_046_H_058_khay_ben	-
 H-059	b	M10	B24-3	-	test_H_059_H_061_gui_toi	menu Gửi tới của Explorer, do Windows hay hãng khác vẽ (FR-031)
-H-060	man-moi	M27	B24-6	FR-020	(tasks)	-
+H-060	man-moi	M27	B24-6	FR-020	test_H_060_H_079_H_095_H_098_hop_khac	-
 H-061	b	M10	B24-3	FR-022	test_H_059_H_061_gui_toi	Explorer, do Windows hay hãng khác vẽ (FR-031)
 H-062	man-moi	M32	B24-7	-	(tasks)	-
 H-063	man-moi	M32	B24-7	FR-019	(tasks)	-
@@ -410,7 +410,7 @@ H-075	b	M23	B24-1b	FR-022	-	Explorer (nút ở M10), do Windows hay hãng khác 
 H-076	b	M23	B24-1b	-	-	Excel (nút ở M17), do Windows hay hãng khác vẽ (FR-031)
 H-077	b	M23	B24-1b	FR-026	-	trình duyệt, Google Drive (nút ở M15, M07), do Windows hay hãng khác vẽ (FR-031)
 H-078	man-moi	M23	B24-1b	FR-022	test_H_074_H_078_mo_file_bao_loi	-
-H-079	man-moi	M27	B24-6	FR-020,FR-022	(tasks)	-
+H-079	man-moi	M27	B24-6	FR-020,FR-022	test_H_060_H_079_H_095_H_098_hop_khac	-
 H-080	man-moi	M13	B24-4	FR-023	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 H-081	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 H-082	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
@@ -422,8 +422,8 @@ H-087	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H
 H-088	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 H-089	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 H-090	man-moi	M13	B24-4	FR-022	test_W_157_W_158_W_281_H_090_chi_cho_chung	-
-H-091	man-moi	M28	B24-6	FR-020	(tasks)	-
-H-092	man-moi	M34	B24-6	-	(tasks)	-
+H-091	man-moi	M28	B24-6	FR-020	test_H_043_H_044_H_091_hoi_thoat	-
+H-092	man-moi	M34	B24-6	-	test_H_034_H_092_loi_in_ra	-
 H-093	man-moi	M33	B24-7	FR-020,FR-022	(tasks)	-
 YT3-01	man-moi	M10	B24-3	FR-028,FR-043	test_YT3_01_qua_300mb_da_len_drive	-
 YT3-02	man-moi	M11	B24-3	FR-028,FR-043	test_YT3_02_da_len_drive	-
@@ -441,12 +441,12 @@ W-339	man-moi	M05	B24-4	-	test_W_338_W_339_claude	-
 W-340	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 W-341	man-moi	M10	B24-3	-	test_W_341_ten_file_tam	-
 W-342	man-moi	M04	B24-2	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
-H-094	man-moi	M31	B24-6	-	(tasks)	-
-H-095	man-moi	M27	B24-6	-	(tasks)	-
-H-096	man-moi	M27	B24-6	-	(tasks)	-
-H-097	man-moi	M30	B24-6	-	(tasks)	-
-H-098	man-moi	M27	B24-6	-	(tasks)	-
-H-099	man-moi	M27	B24-6	-	(tasks)	-
+H-094	man-moi	M31	B24-6	-	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
+H-095	man-moi	M27	B24-6	-	test_H_060_H_079_H_095_H_098_hop_khac	-
+H-096	man-moi	M27	B24-6	-	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
+H-097	man-moi	M30	B24-6	-	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
+H-098	man-moi	M27	B24-6	-	test_H_060_H_079_H_095_H_098_hop_khac	-
+H-099	man-moi	M27	B24-6	-	test_H_014_H_017_H_022_H_099_hop_bao	-
 H-100	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 W-343	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 W-344	man-moi	M04	B24-2	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
@@ -457,4 +457,4 @@ W-348	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H
 W-349	man-moi	M04	B24-3	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
 W-350	man-moi	M02	B24-5	-	(tasks)	-
 W-351	man-moi	M04	B24-4	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
-H-101	man-moi	M30	B24-6	-	(tasks)	-
+H-101	man-moi	M30	B24-6	-	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-

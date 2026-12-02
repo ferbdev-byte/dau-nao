@@ -139,7 +139,7 @@ def _dung(tk, r, loai, o, kq):
     ds = None
     if loai == 'chon':
         dd = o.get('dang_dung')
-        ds = tk.Listbox(r, height=min(8, max(1, len(o['ds']))), width=64, font=(f, 10), bg=m['the'], fg=m['chu'], selectbackground=m['the2'],
+        ds = tk.Listbox(r, height=min(8, max(1, len(o['ds']))), width=64, font=(f, 10), bg=m['the'], fg=m['chu'], selectbackground=m['tat'],
                         selectforeground=m['chu'], highlightthickness=1, highlightbackground=m['tat'], highlightcolor=m['chu'], relief='flat',
                         activestyle='none', exportselection=False)
         for i, d in enumerate(o['ds']):
@@ -184,11 +184,11 @@ def _dung(tk, r, loai, o, kq):
             s = ds.curselection()
             return xong(s[0] if s else None)
         xong(i)
-    md, ds_nut = o.get('mac_dinh'), []
-    for i, ten in enumerate(o.get('nut') or ()):
+    md, ds_nut = o.get('mac_dinh'), {}
+    for i, ten in reversed(list(enumerate(o.get('nut') or ()))):     # xếp từ phải: nút đầu (Có) đứng trước nút sau (Không)
         b = nut_ve(hang, ten, lambda i=i: bam(i), chinh=(i == md))
         b.pack(side='right', padx=(8, 0))
-        ds_nut.append(b)
+        ds_nut[i] = b
     for ten, ham in o.get('lam') or ():
         nut_ve(hang, ten, ham).pack(side='right', padx=(8, 0))
     if o.get('ghi_duoi'):
