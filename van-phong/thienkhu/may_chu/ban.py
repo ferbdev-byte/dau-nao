@@ -372,8 +372,12 @@ def _tdk_mo_trang(u, r, now):
     k = secrets.token_hex(16)
     try:
         mc.so_sach.mo_trang(tg + '?' + urllib.parse.urlencode({'ban': u, 'gmail': r['gmail'], 'ma': k}))
-    except Exception:
-        logerr()
+    except Exception as e:
+        loai = type(e).__name__
+        try:                # loi cua os.startfile mang ca dia chi (co ma): ghi loi khac, khong kem dia chi, de ma khong vao server.log hay Can de y
+            raise RuntimeError('Không mở được trang ghi bảng nhân sự trên trình duyệt máy chủ (%s).' % loai) from None
+        except RuntimeError:
+            logerr()
         return
     r.update(bam=hashlib.sha256(k.encode()).hexdigest(), mo=now)
 
