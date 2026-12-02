@@ -243,6 +243,31 @@ class PhienNhoB34(CoBanB34):
         self.assertTrue(khoa.phien(self.nha, ma, now=self.t0 + 13 * 3600 + 10))
         self.assertTrue(khoa.PHIEN[ma].get('nho'))
 
+    def test_sau_tu_cap_nhat_dang_xuat_hay_dang_nhap_lai_thu_hoi_ma_cu(self):
+        """Review B34: bản mới chạy lên nhận phiên nhớ hai đường (nap_nho, rồi nhan_phien giữ bản băm trong PHIEN_CHO, như khoi_dong).
+        Đăng xuất hay đăng nhập lại phải thu hồi cả bản băm đang chờ: mã cũ không sống lại, không có mã vào."""
+        tam = os.path.join(self.goc, 'phien.tam')
+        for cach in ('dang-xuat', 'dang-nhap-lai'):
+            self.khoi_dong_lai()
+            ma = self.vao(self.t0)
+            khoa.cat_phien(tam, now=self.t0 + 5)
+            self.khoi_dong_lai()
+            self.assertEqual(khoa.nap_nho(self.nha, now=self.t0 + 10), ma, cach)
+            self.assertEqual(khoa.nhan_phien(tam, now=self.t0 + 10), 1, cach)
+            if cach == 'dang-xuat':
+                khoa.dang_xuat(ma)
+            else:
+                ma2 = self.vao(self.t0 + 20)
+                self.assertNotEqual(ma2, ma)
+            for luc in (self.t0 + 30, self.t0 + 86400):
+                self.assertIsNone(khoa.phien(self.nha, ma, now=luc), cach)                         # mã cũ bị từ chối
+            self.assertEqual(khoa.PHIEN_CHO, {}, cach)
+            if cach == 'dang-xuat':
+                self.assertEqual((khoa.ma_vao(now=self.t0 + 40), self.co_tep()), ('', (False, False)))
+            else:
+                self.assertIsNotNone(khoa.phien(self.nha, ma2, now=self.t0 + 40))                  # phiên mới vẫn dùng được
+                self.assertEqual(khoa.nap_nho(self.nha, now=self.t0 + 50), ma2)
+
     def test_vong_nen_coi_phien_nho_la_da_vao(self):
         self.vao(self.t0)
         cu = dict(giao_dien.S)
