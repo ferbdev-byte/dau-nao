@@ -1,0 +1,216 @@
+{
+ "so_tep": 10000,
+ "kho": 8000,
+ "drive": 2000,
+ "ban": 20,
+ "ocr": "tắt khi đo",
+ "markitdown": true,
+ "pypdf": true,
+ "byte_kho_gia_mb": 14.6,
+ "gui_len": {
+  "phieu": 1371,
+  "luot_doc": 3,
+  "luot_ky": 3,
+  "da_ky": 1371,
+  "het_hang_giay_uoc": 48,
+  "so_json_kb": 615.8
+ },
+ "so_phien_ban": {
+  "tep": 2000,
+  "json_kb": 1938.5
+ },
+ "quet": {
+  "tep": 8000,
+  "chu_ky_giay": 28.0,
+  "them": 80,
+  "sua": 80,
+  "thay_moi": 80,
+  "thay_doi": 80
+ },
+ "so_muc_luc": {
+  "thay": 10000,
+  "tong": 10000,
+  "db_mb": 12.2,
+  "tep_moi_giay": 74.3,
+  "luot_vong": 2,
+  "cho_doc_cuoi": 0,
+  "het_hang_giay": 41,
+  "luot_sau_thay": 200
+ },
+ "chi_muc": {
+  "luot": 3,
+  "con": 0,
+  "het_hang_giay_uoc": 268,
+  "json_kb": 2388.9,
+  "luot_sau": {
+   "moi": 40,
+   "con": 0
+  }
+ },
+ "tim": {
+  "hợp đồng Minh Long": {
+   "giay": 0.016,
+   "ket_qua": 40
+  },
+  "báo giá Nhựa Bình Minh tháng 11": {
+   "giay": 0.02,
+   "ket_qua": 40
+  },
+  "HĐ-5000": {
+   "giay": 0.012,
+   "ket_qua": 40
+  },
+  "biên bản giao nhận Đồng Tiến Phát": {
+   "giay": 0.021,
+   "ket_qua": 40
+  },
+  "thu gom kho số 17": {
+   "giay": 0.019,
+   "ket_qua": 40
+  },
+  "xyzqk gõ bừa không có": {
+   "giay": 0.041,
+   "ket_qua": 0
+  }
+ },
+ "state_kb": 43.4,
+ "drive_doi": 20,
+ "dat_ten": {
+  "can_claude": 4584,
+  "xep_khong_can": 1213,
+  "goi": 230,
+  "goi_ca_dem": 230,
+  "tran_goi_ngay": 0,
+  "ngay_het_hang": null,
+  "goi_gia": 230,
+  "con_cho": 0,
+  "cham_tran": false,
+  "het_hang_giay_uoc_30s_moi_goi": 10350,
+  "tim_theo_ten_moi_giay": 0.052,
+  "tim_theo_ten_moi_kq": 40
+ },
+ "gioi_han": {
+  "drive_nhac_TOI_DA": 300,
+  "hop_thu_TOI_DA_VIEC": 300,
+  "chi_muc_TOI_DA_GIAY": 8,
+  "tep_moi_ban": 500,
+  "drive_lap_giay": 900
+ },
+ "ram_dinh_mb": 206.5,
+ "do": {
+  "0 sinh kho giả": {
+   "giay": 39.14,
+   "cpu": 17.234,
+   "ram_mb": 25.3,
+   "dinh_mb": 25.3
+  },
+  "0 nạp máy chủ": {
+   "giay": 0.196,
+   "cpu": 0.141,
+   "ram_mb": 35.9,
+   "dinh_mb": 35.9
+  },
+  "1a máy chủ đọc phiếu Gửi lên": {
+   "giay": 13.557,
+   "cpu": 1.016,
+   "ram_mb": 150.7,
+   "dinh_mb": 154.7
+  },
+  "1b máy chủ ký biên nhận": {
+   "giay": 4.914,
+   "cpu": 3.938,
+   "ram_mb": 151.2,
+   "dinh_mb": 155.3
+  },
+  "7a kéo Drive lần đầu": {
+   "giay": 74.675,
+   "cpu": 37.609,
+   "ram_mb": 164.5,
+   "dinh_mb": 169.8
+  },
+  "2a quét kho lần đầu (walk)": {
+   "giay": 3.506,
+   "cpu": 3.281,
+   "ram_mb": 164.8,
+   "dinh_mb": 170.2
+  },
+  "2b thống kê theo bàn (stats)": {
+   "giay": 0.392,
+   "cpu": 0.359,
+   "ram_mb": 164.8,
+   "dinh_mb": 170.2
+  },
+  "3a sổ mục lục đọc hết": {
+   "giay": 134.636,
+   "cpu": 36.891,
+   "ram_mb": 168.2,
+   "dinh_mb": 173.4
+  },
+  "3b sổ mục lục lượt không đổi": {
+   "giay": 3.792,
+   "cpu": 3.641,
+   "ram_mb": 171.4,
+   "dinh_mb": 175.7
+  },
+  "3f sổ mục lục vòng thật hết hàng": {
+   "giay": 38.167,
+   "cpu": 36.203,
+   "ram_mb": 172.1,
+   "dinh_mb": 176.4
+  },
+  "3c chỉ mục tri thức hết hàng": {
+   "giay": 17.161,
+   "cpu": 16.031,
+   "ram_mb": 182.5,
+   "dinh_mb": 201.6
+  },
+  "4 xử lý một phiếu xin (xu_ly)": {
+   "giay": 0.021,
+   "cpu": 0.016,
+   "ram_mb": 181.8,
+   "dinh_mb": 201.6
+  },
+  "5 dựng /api/state": {
+   "giay": 0.013,
+   "cpu": 0.016,
+   "ram_mb": 181.8,
+   "dinh_mb": 201.6
+  },
+  "2c quét kho lần sau (walk)": {
+   "giay": 3.041,
+   "cpu": 2.922,
+   "ram_mb": 181.8,
+   "dinh_mb": 201.6
+  },
+  "2d so hai lần quét (diff)": {
+   "giay": 0.108,
+   "cpu": 0.031,
+   "ram_mb": 181.8,
+   "dinh_mb": 201.6
+  },
+  "7b kéo Drive lần sau (1% đổi)": {
+   "giay": 38.386,
+   "cpu": 13.328,
+   "ram_mb": 182.4,
+   "dinh_mb": 201.6
+  },
+  "3d sổ mục lục lượt sau 1% đổi": {
+   "giay": 6.417,
+   "cpu": 4.047,
+   "ram_mb": 182.7,
+   "dinh_mb": 201.6
+  },
+  "3e chỉ mục lượt sau 1% đổi": {
+   "giay": 0.665,
+   "cpu": 0.609,
+   "ram_mb": 185.2,
+   "dinh_mb": 206.5
+  },
+  "8 đặt tên (Claude giả lập) hết hàng": {
+   "giay": 48.53,
+   "cpu": 40.125,
+   "ram_mb": 183.9,
+   "dinh_mb": 206.5
+  }
+ }
+}

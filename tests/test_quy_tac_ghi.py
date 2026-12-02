@@ -206,6 +206,7 @@ DOC_MO = (
     ('tram/lo_drive.py', 'tai_https', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=60)", 1,
      'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
     ('tram/ngoai.py', 'chu_nhay', 'z.open(n)', 1, 'đọc: ZipFile.open(tên thành phần), chế độ mặc định r'),
+    ('van-phong/thienkhu/tai_lieu.py', '_xml', 'z.open(tt)', 1, 'đọc: ZipFile.open(ZipInfo), chế độ mặc định r'),
 )
 # tệp .py/.pyw của van-phong không quét, kèm lý do
 NGOAI = {
