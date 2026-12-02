@@ -78,7 +78,7 @@ Máy chủ không lên lại sau khi máy host bật: xem mục "Máy host vừa
 
 ## Máy nhân viên cài Bàn Việc bị kẹt
 
-- **Bấm đúp nhiều lần, không thấy gì hay chỉ thấy cửa sổ "Đang cài/Đang mở Bàn Việc".** Mỗi người dùng Windows chỉ chạy một tệp cài hay một Bàn Việc một lúc; lần bấm sau chỉ đưa cửa sổ của lần trước lên. Chờ một phút. Vẫn không thấy gì: Trình quản lý tác vụ, xem còn `BanViec.exe` hay `Cai-Ban-Viec.exe` không; có thì đó là lần đang chạy, chờ nó xong.
+- **Bấm đúp nhiều lần, không thấy gì hay chỉ thấy cửa sổ "Đang cài/Đang mở Bàn Việc".** Mỗi người dùng Windows chỉ chạy một tệp cài hay một Bàn Việc một lúc; lần bấm sau chỉ đưa cửa sổ của lần trước lên. Chờ một phút. Vẫn không thấy gì: Trình quản lý tác vụ, xem còn `BanViec.exe` hay `Cai-Ban-Viec.exe` không; có thì đó là lần đang chạy, chờ nó xong. Quá năm phút mà vẫn không có cửa sổ nào, Bàn Việc không trả lời (người dùng gặp mãi câu "Bàn Việc đang mở ở chế độ nền mà chưa xong"): trong Trình quản lý tác vụ chọn `BanViec.exe` (hay `Cai-Ban-Viec.exe`), bấm Kết thúc tác vụ, rồi bấm đúp lại. Kết thúc tiến trình thì khoá tự nhả, không có gì phải xoá.
 - **"Đường đồng bộ của máy này chưa lên".** Phần đồng bộ đi kèm chưa nối được máy chủ. Bàn Việc tự thử lại vài giây một lần, người dùng bấm Thử lại được; không có hộp chọn thư mục. Xem máy có mạng không và mục Cần để ý trên trang điều hành đã có dòng "Máy ... xin nối vào kho" chưa.
 - **"Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy".** Máy có Syncthing cài riêng từ trước (không phải bản đi kèm) đang tắt. Bật lại bản đó trên máy nhân viên; nó chạy là Bàn Việc tự đi tiếp.
 - **"Tệp cài thiếu thông tin máy chủ".** Gửi lại tệp cài mới nhất.
