@@ -200,7 +200,7 @@ Việc được giao:
 
 
 def ung_vien_claude(chi_dinh=None):
-    """Mọi đường có thể có Claude Code, theo thứ tự ưu tiên của tim_claude (lo_claude duyệt hết danh sách này)."""
+    """Mọi đường có thể có Claude Code, theo thứ tự ưu tiên của tim_claude (lượt tự lo Claude Code duyệt hết danh sách này)."""
     nha, e = os.path.expanduser('~'), os.environ.get
     ung_vien = [chi_dinh, e('TRAM_CLAUDE'), shutil.which('claude'),
                 os.path.join(nha, '.local', 'bin', 'claude.exe'), os.path.join(nha, '.local', 'bin', 'claude')]
@@ -1480,10 +1480,14 @@ def khoi_phien(thu_muc, chung=None, vai=''):
     return 'Bàn Việc nạp sẵn quy tắc công ty dưới đây cho phiên này. Đọc và làm theo trước, rồi mới tới việc.\n\n' + k + '\n\n---\n\n'
 
 
-def mot_viec(thu_muc, ten, claude, het_gio=900, ghi=print, doi=True, chung=None, vai=''):
+def mot_viec(thu_muc, ten, claude, het_gio=900, ghi=print, doi=True, chung=None, vai='', duoc_nhan=None, sau_loi=None):
     """Nhận và làm một việc. Trả về đường dẫn file đã trả, hoặc None khi không có việc.
 
-    Tác nhân giữ vai thì nạp lại vai và kỹ năng ngay trước mỗi việc, để luôn làm theo bản mới nhất công ty phát xuống."""
+    Tác nhân giữ vai thì nạp lại vai và kỹ năng ngay trước mỗi việc, để luôn làm theo bản mới nhất công ty phát xuống.
+    duoc_nhan(): False thì không nhận việc mới (Claude chưa đăng nhập, trợ lý đang nghỉ). sau_loi(ok): gọi sau mỗi lượt Claude;
+    trả 'tra-ve' khi lượt lỗi thì việc về hàng chờ như ca vai bị gỡ, không vào viec-xong. Không truyền thì như cũ (tram.main, đội thợ)."""
+    if duoc_nhan is not None and not duoc_nhan():
+        return None
     hop = os.path.join(thu_muc, HOP_THU)
     p = nhan(hop, ten, vai)
     if not p:
@@ -1523,6 +1527,10 @@ def mot_viec(thu_muc, ten, claude, het_gio=900, ghi=print, doi=True, chung=None,
         ok, dap = chay_claude(claude, thu_muc, khoi_phien(thu_muc, chung, vai) + loi, het_gio)
     finally:
         dung.set()
+    if sau_loi is not None and sau_loi(ok) == 'tra-ve' and not ok:
+        os.rename(p, os.path.join(hop, 'viec-moi', os.path.basename(p)))
+        ghi('Chưa làm được "%s": trả việc về hàng chờ.' % ten_viec)
+        return None
     ban = xuat(thu_muc, truoc) if doi else []
     if ban:
         dap = dap.rstrip() + '\n\nBàn Việc đã dựng: ' + ', '.join(ban) + '.'
@@ -1553,7 +1561,8 @@ def vao_ca(thu_muc, ten, chung=None, vai='', nguon='claude'):
     return [t for t, _, _ in nap_vai(os.path.abspath(thu_muc), chung, vai)['ds']]
 
 
-def chay(thu_muc, ten='claude-1', claude=None, mot_lan=False, nghi=20, het_gio=900, ghi=print, doi=True, chung=None, vai='', vai_ds=None, nha=None):
+def chay(thu_muc, ten='claude-1', claude=None, mot_lan=False, nghi=20, het_gio=900, ghi=print, doi=True, chung=None, vai='', vai_ds=None, nha=None,
+         duoc_nhan=None, sau_loi=None):
     thu_muc = os.path.abspath(thu_muc)
     hop = os.path.join(thu_muc, HOP_THU)
     kn = vao_ca(thu_muc, ten, chung, vai)
@@ -1568,7 +1577,7 @@ def chay(thu_muc, ten='claude-1', claude=None, mot_lan=False, nghi=20, het_gio=9
     while True:
         lam = 0
         try:
-            while mot_viec(thu_muc, ten, claude, het_gio, ghi, doi, chung, vai):
+            while mot_viec(thu_muc, ten, claude, het_gio, ghi, doi, chung, vai, duoc_nhan, sau_loi):
                 lam += 1
             bao(hop, ten, 'Đang chờ việc', vai, 'claude', kn)
         except OSError as e:
