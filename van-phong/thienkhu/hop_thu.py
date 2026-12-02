@@ -141,7 +141,15 @@ def may_nay_claude(base, now):
     return mien.loc_claude(_doc_may_nay(base, now)[0])
 
 
-QUAY_VE_TOI_DA = 7 * 86400     # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
+def may_nay_ho_ten(base, now):
+    """B36: họ và tên người dùng máy tự gõ trong Bàn Việc (khoá ho_ten của may-nay.json), cùng trần và tuổi với may_nay, kiểm lại bằng
+    drive_nhac.ho_ten_tu_nhap; '' khi không có hay sai luật. Chỉ để tính mục Cần để ý và trang xác nhận; không vào may_nay, nhật ký hay sổ."""
+    from . import drive_nhac
+    j = _doc_may_nay(base, now)[0]
+    return drive_nhac.ho_ten_tu_nhap(j.get('ho_ten')) if j else ''
+
+
+QUAY_VE_TOI_DA = 7 * 86400    # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
 
 
 def may_nay_quay_ve(base, now, toi_da=mien.LOI_KE_TUOI):
