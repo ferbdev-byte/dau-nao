@@ -11,6 +11,10 @@ python cong-cu/mau-giao-dien.py --spec <thư mục specs/028-b24-lam-lai-ui-tram
 python cong-cu/mau-giao-dien.py --kiem-bang-ke                                   # phải ra "Chuỗi lọt: 0"
 python cong-cu/mau-giao-dien.py --kiem-diff                                      # phải ra 0
 python cong-cu/mau-giao-dien.py --kiem-id                                        # mục bổ sung của bảng kê mang đúng ID Phụ lục A: lệch phải 0
+                                                                                # (khớp đúng cả mảnh trước chuỗi con; cùng chữ ở hai giao diện thì
+                                                                                # theo tệp: src/js/ban-viec.js, src/than.html, index.html là CŨ,
+                                                                                # src/ban-moi/ là MỚI; mảnh chỉ khớp chuỗi con hay ngoài phụ lục được
+                                                                                # in số đếm riêng, gắn tay theo mã)
 ```
 
 Không có `--spec` thì công cụ lấy biến `SPECIFY_FEATURE_DIRECTORY`; không thấy `ban-do-man-moi.md` ở đó thì dừng với mã thoát khác 0. Công cụ chạy trên máy làm (cần lịch sử git có `d70c741` và `origin/main`), không chạy trên CI. Chuỗi lọt thì thêm dòng bảng kê (bảng kê và bản đồ ở thư mục spec), hay thêm tay một dòng vào `loai-tru.txt` có lý do.
