@@ -650,7 +650,8 @@ def ll_tick(now=None):
         cac_ban = sorted(d for d in os.listdir(nv) if os.path.isdir(os.path.join(nv, d)))
     except OSError:
         return
-    for ban in cac_ban:
+    chan = mc.ban.tdk_chan()          # B36: ban tu dang ky chua xac minh khong xin lay lai
+    for ban in [b for b in cac_ban if b not in chan]:
         hop = os.path.join(nv, ban, hop_thu.TEN)
         try:
             rut = sorted(f for f in os.listdir(os.path.join(hop, lay_lai.RUT)) if f.endswith('.json') and lay_lai.la_ma(f[:-5]))

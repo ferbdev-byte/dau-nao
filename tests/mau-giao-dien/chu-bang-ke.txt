@@ -452,6 +452,7 @@ Gõ mật khẩu của bạn để vào.
 Gõ mật khẩu người điều hành cấp cho bàn này.
 Gõ mật khẩu của bàn này để vào.
 Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.
+Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
 Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.
 Mật khẩu
 Đăng nhập
@@ -1522,6 +1523,11 @@ Cửa sổ đã đóng nhưng Bàn Việc vẫn trực: file vẫn gửi về m�
 Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.
 Đang cài Bàn Việc, chừng một phút. Không cần bấm lại.
 Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".
+Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:
+Gửi Gmail
+Gmail chưa đúng dạng bls.tên@gmail.com.
+Chưa gửi được Gmail, thử lại sau ít giây.
+Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.
 Bàn Việc chưa chạy vì chưa cài xong. %s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.
 Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ. Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.
 Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.
@@ -1538,6 +1544,9 @@ Tên tệp
 Ai lấy tài liệu nào
 Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.
 Tệp bạn để chờ duyệt hiện kết quả ngay cạnh tên: đã duyệt, hay bị trả lại kèm lý do.
+Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
+Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.
+Lần đầu vào bàn tự đăng ký: bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
 Duyệt tài liệu
 Bàn này không được giao duyệt tài liệu.
 Tài liệu các bàn đặt trong ngăn 2_ChoDuyet. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.

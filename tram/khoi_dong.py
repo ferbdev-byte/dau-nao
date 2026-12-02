@@ -541,6 +541,23 @@ def mo_lai():
     return 'Bàn Việc chưa chạy vì chưa cài xong.\n\n%s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.' % cach
 
 
+def dat_ten_may(gmail):
+    """B36: đặt tên máy này trong Syncthing bằng Gmail công ty người dùng gõ (lo_drive.gmail_noi). Máy chủ đọc tên đó ở máy xin nối để tự nối bàn
+    bls.<tên>; tên đi theo lời chào lúc nối, nên ngắt rồi nối lại với máy chủ. False khi Gmail sai dạng; Syncthing lỗi thì ném."""
+    g = lo_drive.gmail_noi(gmail)
+    if not g:
+        return False
+    toi = st_may_nay('/rest/system/status')['myID']
+    d = st_may_nay('/rest/config/devices/' + toi)
+    d['name'] = g
+    st_may_nay('/rest/config/devices/' + toi, d, 'PUT')
+    mc = ma_may_chu()
+    if mc:
+        st_may_nay('/rest/system/pause?device=' + mc, method='POST')
+        st_may_nay('/rest/system/resume?device=' + mc, method='POST')
+    return True
+
+
 def xin_noi():
     """Máy chưa đồng bộ thư mục nào: thêm máy chủ vào Syncthing của máy này (tự nhận thư mục máy chủ chia sẻ), rồi chờ được duyệt.
 
@@ -568,11 +585,29 @@ def xin_noi():
     except Exception:
         return None
     r.title('Bàn Việc Bảo Long Scrap')
-    r.geometry('520x250')
+    r.geometry('520x340')
     r.attributes('-topmost', True)
     tkinter.Label(r, text='Đã gửi yêu cầu nối máy này tới máy chủ', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
     nhan = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10), text=loi_cho_duyet(toi[:7], 0))
     nhan.pack(fill='x', padx=18)
+    # B36: có Gmail công ty bls.<tên> thì máy chủ tự nối máy này, không phải chờ người điều hành duyệt
+    tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10),
+                  text='Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:').pack(fill='x', padx=18, pady=(10, 2))
+    hang = tkinter.Frame(r)
+    hang.pack(fill='x', padx=18)
+    o = tkinter.Entry(hang, font=('Segoe UI', 10))
+    o.pack(side='left', fill='x', expand=True)
+    bao = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10))
+    bao.pack(fill='x', padx=18, pady=(2, 0))
+
+    def gui_gmail():
+        try:
+            ok = dat_ten_may(o.get())
+        except Exception:
+            bao.config(text='Chưa gửi được Gmail, thử lại sau ít giây.')
+            return
+        bao.config(text=('Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.' % lo_drive.gmail_noi(o.get())) if ok else 'Gmail chưa đúng dạng bls.tên@gmail.com.')
+    tkinter.Button(hang, text='Gửi Gmail', font=('Segoe UI', 10), command=gui_gmail).pack(side='left', padx=(8, 0))
     kq, bat_dau = {'lam': []}, time.monotonic()
 
     def nhip():
@@ -2109,6 +2144,10 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                     giao_dien.S['van_de'] = vd
                     d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80],
                          'chan_xoa': st_chan_xoa(c['thu_muc']), 'van_de': suc_khoe.ma_gui(vd)}
+                    ld = giao_dien.S.get('lo_drive')
+                    x = ld.ma_xac_minh() if ld else ''
+                    if x:           # B36: mã xác minh Gmail đọc được trong thư mục bàn trên ổ Drive (bàn tự đăng ký, máy chủ so với mã băm)
+                        d['xac_minh'] = x
                     qv = quay_ve_hien()
                     if qv:          # B27: vừa quay về bản cũ, kể về máy chủ (FR-015, contracts/may-nay-quay-ve.md)
                         d['quay_ve'] = qv
