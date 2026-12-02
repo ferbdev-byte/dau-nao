@@ -451,20 +451,26 @@ class TrinhDuyet:
         B24['lan_mo'] += 1
         try:
             p, het, trang, cong = os.path.join(self.ho_so, 'DevToolsActivePort'), time.time() + 30, None, None
+            loi = ''
             while not cong:
-                if os.path.isfile(p):
+                try:      # Windows khoá DevToolsActivePort trong lúc trình duyệt còn ghi: đọc hỏng thì đọc lại, không coi là lỗi
                     with open(p) as f:
                         cong = int((f.read().split() or [0])[0])
+                except (OSError, ValueError) as e:
+                    loi = repr(e)
                 if not cong:
                     if time.time() > het or self.tt.poll() is not None:
-                        raise OSError('trình duyệt không mở cổng DevTools')
+                        raise OSError('trình duyệt không mở cổng DevTools sau 30 giây (lỗi cuối khi đọc %s: %s)' % (p, loi or 'chưa có tệp'))
                     time.sleep(0.05)
             while not trang:
-                with urllib.request.urlopen('http://127.0.0.1:%d/json/list' % cong, timeout=10) as r:
-                    trang = next((t for t in json.loads(r.read()) if t.get('type') == 'page'), None)
+                try:      # cổng vừa mở có thể chưa nhận kết nối: thử lại tới hạn
+                    with urllib.request.urlopen('http://127.0.0.1:%d/json/list' % cong, timeout=10) as r:
+                        trang = next((t for t in json.loads(r.read()) if t.get('type') == 'page'), None)
+                except (OSError, ValueError) as e:
+                    loi = repr(e)
                 if not trang:
-                    if time.time() > het:
-                        raise OSError('trình duyệt không có trang')
+                    if time.time() > het or self.tt.poll() is not None:
+                        raise OSError('trình duyệt không cho trang qua /json/list sau 30 giây (lỗi cuối: %s)' % (loi or 'chưa có trang'))
                     time.sleep(0.05)
             self.ws = _Ws(trang['webSocketDebuggerUrl'])
             self.state_cho, self.state_xong = set(), 0         # lời hỏi /api/state đang chờ, số lời đã về (sau lần tải gần nhất)
