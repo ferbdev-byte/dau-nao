@@ -486,8 +486,7 @@ class KhoTaiLieuSach(unittest.TestCase):
         tai_lieu.quet(self.kho, self.db)
         j = post('/api/act', {'do': 'doc_tim', 'q': 'báo giá thép việt'})[1]
         self.assertEqual([(d['file'], d['o']) for d in j['ds']], [('Bao gia Thep Viet.txt', 'thư mục của An')])
-        self.assertEqual([d['file'] for d in post('/api/act', {'do': 'doc_tim', 'loai': 'chua'})[1]['ds']], ['ban chep.txt'])   # tên đã rõ thì máy đặt luôn, chỉ "ban chep" chờ đầu não
-        self.assertEqual([(d['file'], d['co_ten']) for d in post('/api/act', {'do': 'doc_tim', 'loai': 'Báo giá'})[1]['ds']], [('Bao gia Thep Viet.txt', True)])
+        self.assertEqual(len(post('/api/act', {'do': 'doc_tim', 'loai': 'chua'})[1]['ds']), 2)     # chữ quá ngắn (như bản scan): máy không tự đặt tên dù tên file rõ
         self.assertIn('error', post('/api/act', {'do': 'doc_tim', 'loai': 'Loại lạ'})[1])
         self.assertIn('error', post('/api/act', {'do': 'doc_mo', 'id': 99999})[1])
 
@@ -832,6 +831,7 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         hom = datetime.date.today() if datetime.date.today().weekday() != 6 else datetime.date.today() - datetime.timedelta(days=1)
         srv.ca_chot = lambda now=None: hom
         srv.TL_TRAN_TOKEN = 100000                                                      # quỹ còn: một lô tới 20 tệp, làm tới hết
+        srv.TL_DOT.update(loi=0, hong='')                                               # nâng trần trong cau-hinh.json thì máy chủ khởi động lại
         self.assertIsNone(srv.tl_chot())                                                # còn hàng chờ thì chưa chốt
         self.assertEqual((srv.tl_gan(), goi, srv.ai_xem()['so'], srv.ai_xem()['ten'], srv.TL_DOT['loi']), (10, [('ten', 10)], 0, 1, 0))   # đặt tên không ăn vào quỹ của hỏi đáp và quản lý
         self.assertGreater(srv.ai_xem()['ten_tok'], 500)
@@ -858,6 +858,29 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.assertIn('Đã xếp lại', r['msg'])
         self.assertEqual((tai_lieu.lay(self.db, i)['loai'], srv.TL['mau']), ('Công nợ', 1))
         self.assertEqual(sorted(srv.snapshot(0)['muc_luc'])[:3], ['cho_ten', 'chot', 'co_ten'])
+
+    def test_quy_con_it_hon_mot_lo_thi_van_chot_trong_dem(self):
+        import re
+        for i in range(25):
+            self.day('Lan', 'f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+
+        def nghi(loi, quy='so', **_k):
+            if not srv.ai_xin(quy, len(loi)):
+                return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (khoảng %d token).' % srv.TL_TRAN_TOKEN
+            return json.dumps([{'so': int(x), 'muc': 'Hợp đồng', 'ten': 'Hợp đồng số %s' % x, 'tu': ''} for x in re.findall(r'--- Tài liệu số (\d+)', loi)]), ''
+        srv.dau_nao_nghi, srv.TL_TRAN, srv.TL_TRAN_TOKEN = nghi, 0, 0
+        srv.TL_DOT.update(xong=0, giay=0.0, loi=0, hong='')
+        srv.ca_chot = lambda now=None: None
+        self.assertEqual(srv.tl_gan(), 20)
+        srv.TL_TRAN_TOKEN = srv.ai_xem()['ten_tok'] + 10                               # quỹ hôm nay còn chừng 10 token: chưa cạn, nhưng không đủ cho lô 5 tệp còn lại
+        self.assertEqual((srv.tl_gan(), srv.TL_DOT['hong'], srv.ten_con()), (0, 'tran', True))
+        hom = datetime.date.today() if datetime.date.today().weekday() != 6 else datetime.date.today() - datetime.timedelta(days=1)
+        srv.ca_chot = lambda now=None: hom
+        ck = srv.tl_chot()                                                              # không chờ cả đêm một lô không bao giờ được gọi
+        self.assertIsNotNone(ck)
+        if hom == datetime.date.today():
+            self.assertEqual((ck['co_ten'], ck['cho']), (20, 5))
 
 
 class DatTenNhieuTaiLieu(unittest.TestCase):
@@ -896,9 +919,11 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
             os.utime(p, (luc, luc))
 
     def test_may_tu_dat_ten_ro_va_tieu_de_kem_so_hieu_khong_goi_claude(self):
-        self.assertEqual(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', ''), ('Hoá đơn', 'Hoa don GTGT Minh Long 0001234', ''))
+        chu = 'giấy tờ gửi khách trong tháng, bên nhận ký xác nhận ở cuối trang'
+        self.assertEqual(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', chu)[:2], ('Hoá đơn', 'Hoa don GTGT Minh Long 0001234'))
         for duong in ('Nhan-vien/Lan/HD Minh Long.docx', 'Nhan-vien/Lan/bao gia.txt', 'Nhan-vien/Lan/scan_0042.pdf', 'Nhan-vien/Lan/Bang luong T10 Nguyen Van A.xlsx'):
-            self.assertIsNone(tai_lieu.tu_dat(duong, 'rieng', ''), duong)          # HĐ trơn, chỉ có tên loại, tên gõ bừa, giấy tờ nhạy cảm: không tự đặt
+            self.assertIsNone(tai_lieu.tu_dat(duong, 'rieng', chu), duong)         # HĐ trơn, chỉ có tên loại, tên gõ bừa, giấy tờ nhạy cảm: không tự đặt
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', ''))   # ảnh, bản scan không có chữ: không biết có nhạy cảm không
         self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Bao gia Minh Long.docx', 'rieng', self.HD))   # tên nói báo giá, tiêu đề nói hợp đồng: để đầu não đọc
         loai, ten, tom = tai_lieu.tu_dat('Nhan-vien/Lan/scan_0042.docx', 'rieng', self.HD)            # tiêu đề kèm số hiệu: bộ nhận biết của chỉ mục tri thức
         self.assertEqual((loai, ten), ('Hợp đồng', 'Hợp đồng mua bán phế liệu số 12 2026 HĐMB'))
@@ -919,6 +944,44 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
         self.assertEqual(srv.tl_gan(), 1)
         self.assertEqual([[tai_lieu.lay(self.db, i)['ten'] for i in lo] for lo in self.goi], [['a8f3k2.txt']])   # chỉ tệp tên gõ bừa đi Claude
         self.assertEqual(tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', 'Hoa don GTGT Minh Long 0001234.txt'))['loai'], 'Hoá đơn')
+        self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 0)
+
+    def test_tai_lieu_nguoi_dieu_hanh_da_xep_may_khong_tu_dat_lai(self):
+        ten = 'Bao gia Thep Viet thang 11.txt'
+        self.day(ten, 'Báo giá sắt vụn gửi Thép Việt tháng 11, giao tại bãi ' * 3)
+        tai_lieu.quet(self.kho, self.db)
+        i = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', ten))['id']
+        tai_lieu.sua(self.kho, self.db, i, 'Hợp đồng', 'Hợp đồng riêng Thép Việt', time.time() - 2 * 86400)   # người điều hành xếp lại từ hôm kia
+        self.day(ten, 'Báo giá sắt vụn gửi Thép Việt tháng 11, bản sửa giá mới ' * 3, luc=time.time() + 60)    # nội dung đổi: sổ mở lại việc đặt tên
+        tai_lieu.quet(self.kho, self.db)
+        tai_lieu.can_gan(self.db)
+        c = tai_lieu.mo(self.db)
+        self.assertEqual(c.execute('SELECT loai, nhan, sua FROM tl WHERE id=?', (i,)).fetchone(), ('Hợp đồng', 'Hợp đồng riêng Thép Việt', 1))  # đổi mục là đổi ai xem được
+        c.close()
+
+    def test_anh_scan_it_chu_ten_ro_khong_dat_ten_khong_chep_sang_luu_tru(self):
+        ten = 'Hoa don GTGT Minh Long 0001234.txt'
+        self.day(ten, 'HD 0001234', luc=time.time() - 86400)                     # bản scan: gần như không có chữ, không biết có nhạy cảm không
+        tai_lieu.quet(self.kho, self.db)
+        c = tai_lieu.mo(self.db)
+        self.assertEqual(c.execute('SELECT gan, nhan FROM tl WHERE ten=?', (ten,)).fetchone(), (0, ''))
+        c.close()
+        self.assertEqual(tai_lieu.can_gan(self.db), [])                           # xếp mục theo tên, không đặt tên, không đưa Claude
+        d = tai_lieu.lay_duong(self.db, os.path.join('Nhan-vien', 'Lan', ten))
+        self.assertEqual((d['loai'], d['nhan']), ('Hoá đơn', ''))
+        self.assertEqual(tai_lieu.xep(self.kho, self.db), [])                    # không có tên thì không chép sang Lưu trữ, bàn khác không lấy được
+        self.assertFalse(os.path.isdir(os.path.join(self.kho, 'Luu-tru')) and any(os.scandir(os.path.join(self.kho, 'Luu-tru'))))
+
+    def test_claude_qua_gio_khong_chay_khong_tra_loi_chi_nghi_khong_ghi_khong_doc_duoc(self):
+        for i in range(3):
+            self.day('g%d.txt' % i, ('bien ban giao nhan lan %d ' % i) * 5)
+        tai_lieu.quet(self.kho, self.db)
+        for hong in ('Đầu não nghĩ quá 7 phút nên em dừng lại. Viết mục tiêu gọn hơn rồi lập lại.', 'Không chạy được Claude trên máy chủ.', 'Đầu não không trả lời.'):
+            srv.dau_nao_nghi = lambda loi, quy='so', h=hong, **k: ('', h)
+            self.assertEqual([srv.tl_gan() for _ in range(4)], [0, 0, 0, 0], hong)
+        self.assertEqual((tai_lieu.thong_ke(self.db)['cho_ten'], srv.TL_DOT['loi'], srv.TL_DOT['hong']), (3, 12, 'loi'))   # tệp vẫn chờ, vòng nghỉ lâu dần
+        srv.dau_nao_nghi = lambda loi, quy='so', **k: ('Em chưa chắc tên các file này.', '')   # Claude trả lời mà không đọc được: ba lần liền mới thôi
+        self.assertEqual([srv.tl_gan() for _ in range(3)], [0, 0, 3])
         self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 0)
 
     def test_lo_lon_goi_lien_khi_hang_con_nghi_lau_dan_khi_claude_hong(self):

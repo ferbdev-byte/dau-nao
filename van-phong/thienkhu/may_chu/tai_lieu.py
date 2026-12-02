@@ -227,9 +227,12 @@ def tl_gan():
     bd = time.monotonic()
     out, hong = mc.tro_ly.dau_nao_nghi(loi, 'ten', doc_kho=False)   # chỉ nghĩ trên chữ đưa vào, không đọc được file nào trong kho
     if not mien.mang_json(out):
-        # het quy, dau nao khong chay duoc, hay tra loi khong doc duoc: de nguyen hang cho, khong danh dau "khong doc duoc". Cung mot lo hong ba lan lien thi moi coi la khong doc duoc, de khong ket mai
-        TL_HONG.update(lo=ds[0][0], so=TL_HONG.get('so', 0) + 1 if TL_HONG.get('lo') == ds[0][0] else 1)
-        if TL_HONG['so'] < 3 or 'chạm trần' in hong or 'dừng giữa chừng' in hong:     # Claude hết lượt, mất mạng: lỗi của Claude, không phải của lô tài liệu
+        # khong co gi ghi duoc: de nguyen hang cho, nghi roi thu lai. Het quy, Claude qua gio, khong chay duoc, dung voi ma loi, khong tra loi (hong co loi bao)
+        # la loi cua Claude, khong phai cua lo tai lieu: khong bao gio danh dau "khong doc duoc". Chi khi Claude tra loi ma khong doc duoc ba lan lien cho cung mot lo
+        # thi moi coi lo do la khong doc duoc, de khong ket mai
+        if not hong:
+            TL_HONG.update(lo=ds[0][0], so=TL_HONG.get('so', 0) + 1 if TL_HONG.get('lo') == ds[0][0] else 1)
+        if hong or TL_HONG['so'] < 3:
             TL_DOT.update(loi=TL_DOT['loi'] + 1, hong='tran' if 'chạm trần' in hong else 'loi')
             return 0
     TL_HONG.clear()
@@ -265,8 +268,8 @@ def tl_chot():
     if not ngay or TL_CHOT.get('ngay') == ngay.isoformat():
         return None
     con = tai_lieu.thong_ke(TL_DB).get('cho_ten', 0)
-    if con and TL_GAN and os.path.exists(CLAUDE) and mc.tro_ly.ten_con():
-        return None      # con dang lam: chot khi xong
+    if con and TL_GAN and os.path.exists(CLAUDE) and mc.tro_ly.ten_con() and TL_DOT['hong'] != 'tran':
+        return None      # con dang lam: chot khi xong. Quy con it hon mot lo (lan goi vua roi bi tu choi vi het quy) thi chot luon
     ck = tai_lieu.chot_ngay(TL_DB, *_ngay_khoang(ngay))
     TL_CHOT.clear()
     TL_CHOT.update(ngay=ngay.isoformat(), luc=time.time(), tong=ck['tong'], co_ten=ck['co_ten'], cho=ck['cho'], khong_doc=ck['khong_doc'], so_ban=len(ck['ban']))
