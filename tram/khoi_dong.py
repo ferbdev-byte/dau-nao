@@ -982,9 +982,14 @@ def _doi_ten(a, b):
         ghi_tram_log('canh: không đổi được %s thành %s (%s)' % (a, b, e))
 
 
-def _bo_luot():
+def _bo_luot(dau=None):
     for p in (_o(LUOT), _tep('.moi'), _o(CANH)):
         _xoa_tam(p)
+    if isinstance(dau, dict):           # bản đang chạy sống tiếp: trả lại dấu "đã lên" đã xoá lúc bắt đầu lượt (FR-016, FR-017)
+        try:
+            _ghi_json(_o(DA_LEN), dau)
+        except OSError as e:
+            ghi_tram_log('da-len: không trả lại được (%s)' % e)
 
 
 def doc_canh():
@@ -1434,6 +1439,7 @@ def cap_nhat(p, nen=True, may=None):
         return False
     so, bam, _co = ph
     truoc, cho, da_ghi = _tep('.truoc'), _tep('.moi'), False
+    dau = _doc_json(_o(DA_LEN))                     # bỏ lượt thì trả lại, kẻo tiep_quan và tệp cài hạ bản đang chạy (SC-006)
     try:
         _chep_kiem(sys.executable, truoc, _bam_toi())   # cất bản trước (FR-001); không cất được thì không thay
         da_ghi = True
@@ -1448,7 +1454,7 @@ def cap_nhat(p, nen=True, may=None):
     except OSError as e:
         print('Không cập nhật được Bàn Việc: %s' % e)
         if da_ghi:
-            _bo_luot()
+            _bo_luot(dau)
         return False
     bd, da_hoi = m.gio(), {}
 
@@ -1472,7 +1478,7 @@ def cap_nhat(p, nen=True, may=None):
             ghi_tram_log('cap-nhat: không xem được tiến trình con của người canh (%s)' % type(e).__name__)
         if tt.poll() is None:
             m.dung(tt.pid)
-        _bo_luot()
+        _bo_luot(dau)
         dem_mo_coi(bam, so)
         return False
     ghi_tram_log('cap-nhat: người canh báo sống sau %d giây' % (m.gio() - bd))
