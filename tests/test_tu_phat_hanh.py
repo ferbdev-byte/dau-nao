@@ -1990,3 +1990,293 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
             self.assertIn(chu, x, luot)
             self.assertIn('chưa cài được máy mới', x, luot)                     # trạng thái thật vẫn nói
         self.assertIn('Chung\\Claude\\tram', g(luot_mau('khong-can')))         # đường viết đúng, không ký tự điều khiển
+
+
+# ---------- B26: phát hành thử theo bàn (specs/026-b26-phat-hanh-thu-theo-ban) ----------
+H64, H64B = 'c' * 64, 'd' * 64
+
+
+def luot_thu(tt='giu', **kw):
+    """Lượt thử bản 64 ở bàn Cuong, giữ lúc 1000 (mã lượt g = 1000)."""
+    d = mien.luot_thu_moi(64, 'abcdef1', H64, 100, 'Cuong', 1000.0)
+    d.update(tt=tt, **kw)
+    return d
+
+
+def qs(now, song=True, ban=64, van_de=(), luc=None, cu=None, giu_khop=None, hop_thu_dung=True, so_rieng=None):
+    """Một lần quan sát (data-model mục 3). cu mặc định = chính lần báo này (cho_cu đọc cùng tệp)."""
+    vd = [{'ma': m, 'so': 1} for m in van_de]
+    return {'song': song, 'luc': (now - 30 if luc is None else luc) if song else None, 'ban': ban if song else 0, 'van_de': list(van_de) if song else [],
+            'cu': ({'ban': ban, 'van_de': vd} if song else None) if cu is None else cu, 'chung': 63, 'so_rieng': so_rieng,
+            'giu_khop': giu_khop, 'hop_thu_dung': hop_thu_dung}
+
+
+class LuotThuQuyTac(unittest.TestCase):
+    """Quy tắc thuần lượt thử trong mien (data-model mục 1-5, contracts/phat-hanh-thu.md mục 1-2, FR-027)."""
+
+    def buoc(self, l, q, now, bat=True):
+        return mien.luot_thu_buoc(l, q, now, bat)
+
+    def chay(self, l, now, n, buoc=300, bat=True, **k):
+        """n lần quan sát cách nhau `buoc` giây; trả (lượt, mọi việc gặp, now)."""
+        viec = []
+        for _ in range(n):
+            now += buoc
+            l, v = self.buoc(l, qs(now, **k), now, bat)
+            viec += v
+        return l, viec, now
+
+    def test_luot_moi_va_kiem_truong(self):
+        l = luot_thu()
+        self.assertEqual((l['tt'], l['ban'], l['ban_thu'], l['on'], l['chua_len'], l['dat_luc'], l['co_so'], l['ly_do']),
+                         ('giu', 64, 'Cuong', 0, 0, None, None, ''))
+        self.assertTrue(mien.luot_thu_hop_le(l))
+        self.assertTrue(mien.luot_thu_hop_le({}))                               # sổ chưa có lượt
+        for k, v in (('v', 2), ('ban', 0), ('ban', True), ('commit', 'xyz'), ('sha256', 'C' * 64), ('size', 0), ('ban_thu', '../x'),
+                     ('giu_luc', 0), ('dat_luc', 'x'), ('on', -1), ('on', 4e9), ('qs_ok', 1), ('co_so', ['la']), ('tt', 'gi-do'),
+                     ('ly_do', 'la'), ('ma_loi', ['la']), ('xong_luc', 'x'), ('chua_len', None)):
+            self.assertFalse(mien.luot_thu_hop_le(dict(l, **{k: v})), (k, v))
+        d = dict(l)
+        del d['qs_cu']
+        self.assertFalse(mien.luot_thu_hop_le(d))
+        self.assertFalse(mien.luot_thu_hop_le([]))
+
+    def test_giu_va_da_dat_dat_lai_va_len_N(self):
+        l, v = self.buoc(luot_thu(), qs(2000, ban=63), 2000)
+        self.assertEqual((l['tt'], v), ('giu', ['dat-lai']))                     # giu: luôn đặt lại (idempotent), chưa đếm chưa lên
+        l = mien.luot_thu_dat(l, 'vua-dat', 2000)
+        self.assertEqual((l['tt'], l['dat_luc']), ('da-dat', 2000))
+        self.assertEqual(mien.luot_thu_dat(luot_thu(), 'da-dung', 5)['tt'], 'da-dat')
+        self.assertEqual((mien.luot_thu_dat(luot_thu(), 'lech', 5)['tt'], mien.luot_thu_dat(luot_thu(), 'lech', 5)['ly_do']), ('dung-bam', 'giu-lech'))
+        self.assertEqual(mien.luot_thu_dat(luot_thu(), 'loi', 5)['tt'], 'giu')
+        self.assertEqual(self.buoc(l, qs(2300, ban=63, hop_thu_dung=True), 2300)[1], [])
+        self.assertEqual(self.buoc(l, qs(2300, ban=63, hop_thu_dung=False), 2300)[1], ['dat-lai'])
+        l2, v = self.buoc(l, qs(2300), 2300)
+        self.assertEqual((l2['tt'], l2['on'], v), ('dang-thu', 0, []))
+
+    def test_du_24_gio_on_thi_tu_mo_tat_thi_dem_ma_khong_mo(self):
+        l = self.buoc(luot_thu('da-dat', dat_luc=1500.0), qs(2000), 2000)[0]
+        l, viec, now = self.chay(l, 2000, 287)
+        self.assertEqual((l['tt'], viec), ('dang-thu', []))
+        self.assertLess(l['on'], mien.THU_GIAY)
+        l2, viec, _ = self.chay(l, now, 2)
+        self.assertGreaterEqual(l2['on'], mien.THU_GIAY)
+        self.assertIn('tu-mo', viec)
+        l3, viec, _ = self.chay(l, now, 2, bat=False)                           # tự phát hành tắt: vẫn đếm, không tự mở
+        self.assertGreaterEqual(l3['on'], mien.THU_GIAY)
+        self.assertNotIn('tu-mo', viec)
+        self.assertEqual(l3['tt'], 'dang-thu')
+
+    def test_tat_may_hay_khoang_qua_900_giay_khong_cong(self):
+        l = self.buoc(luot_thu('da-dat', dat_luc=1.0), qs(2000), 2000)[0]
+        l, _, now = self.chay(l, 2000, 2)
+        on = l['on']
+        self.assertEqual(on, 600)
+        l, _, now = self.chay(l, now, 3, song=False)                            # bàn tắt: đồng hồ dừng
+        self.assertEqual(l['on'], on)
+        l, _, now = self.chay(l, now, 1)                                        # lần sống đầu sau khi tắt: lần trước không ổn nên không cộng
+        self.assertEqual(l['on'], on)
+        l, _ = self.buoc(l, qs(now + 901), now + 901)                           # khoảng > 900 giây: không cộng
+        self.assertEqual(l['on'], on)
+        l, _ = self.buoc(l, qs(now + 1201), now + 1201)
+        self.assertEqual(l['on'], on + 300)
+        l2, _ = self.buoc(l, qs(now + 1501, luc=now + 1501 + 121), now + 1501)  # giờ sửa tệp ở tương lai: coi như không sống
+        self.assertEqual((l2['on'], l2['qs_ok']), (l['on'], False))
+
+    def test_ma_nang_va_duong_co_so(self):
+        l = luot_thu('da-dat', dat_luc=1.0)
+        l, _ = self.buoc(l, qs(2000, ban=63, van_de=('o-day',)), 2000)          # lần báo ở bản cũ: đường cơ sở = o-day
+        self.assertEqual(l['co_so'], ['o-day'])
+        l, _ = self.buoc(l, qs(2300, van_de=('o-day',)), 2300)                  # lên N, mã đã có từ trước: không nặng
+        self.assertEqual(l['tt'], 'dang-thu')
+        l2, _ = self.buoc(l, qs(2600, van_de=('o-day', 'gui-ket')), 2600)       # mã mới: dừng vì lỗi
+        self.assertEqual((l2['tt'], l2['ly_do'], l2['ma_loi']), ('dung-loi', 'ban-thu-bao-loi', ['gui-ket']))
+        l3, _ = self.buoc(l2, qs(2900), 2900)                                   # hết lỗi vẫn không tự mở, không đếm
+        self.assertEqual((l3['tt'], l3['on']), ('dung-loi', l2['on']))
+        # bàn tắt lúc đặt rồi lên thẳng N: chưa từng có lần báo bản cũ (co_so None) thì mọi mã là nặng
+        l4, _ = self.buoc(luot_thu('da-dat', dat_luc=1.0), qs(2000, van_de=('o-day',)), 2000)
+        self.assertEqual(l4['tt'], 'dung-loi')
+        # có lần báo bản cũ đã quá nửa giờ (chỉ đọc được với cho_cu): vẫn dùng làm đường cơ sở
+        l5, _ = self.buoc(luot_thu('da-dat', dat_luc=1.0), qs(2000, song=False, cu={'ban': 63, 'van_de': [{'ma': 'o-day', 'so': 1}]}), 2000)
+        self.assertEqual(l5['co_so'], ['o-day'])
+        self.assertEqual(self.buoc(l5, qs(2300, van_de=('o-day',)), 2300)[0]['tt'], 'dang-thu')
+
+    def test_hai_gio_chua_len_thi_dung_tam_roi_len_N_thi_dem_lai(self):
+        l = luot_thu('da-dat', dat_luc=1.0)
+        l, _, now = self.chay(l, 1000, 24, ban=63)
+        self.assertEqual(l['tt'], 'da-dat')
+        l, _, now = self.chay(l, now, 1, ban=63)
+        self.assertEqual((l['tt'], l['ly_do']), ('dung-chua-len', 'chua-len'))
+        self.assertGreaterEqual(l['chua_len'], mien.CHUA_LEN_GIAY)
+        l2, _ = self.buoc(l, qs(now + 300), now + 300)
+        self.assertEqual((l2['tt'], l2['on'], l2['ly_do']), ('dang-thu', 0, ''))
+        l3, _ = self.buoc(l, qs(now + 300, van_de=('gui-ket',)), now + 300)      # dừng tạm + lên N kèm mã nặng
+        self.assertEqual(l3['tt'], 'dung-loi')
+
+    def test_dang_thu_bao_ban_cu_hay_ban_moi_hon_thi_o_yen(self):
+        l = self.buoc(luot_thu('da-dat', dat_luc=1.0), qs(2000), 2000)[0]
+        l, _, now = self.chay(l, 2000, 2)
+        for b in (63, 65):
+            l2, _, _ = self.chay(l, now, 3, ban=b)
+            self.assertEqual((l2['tt'], l2['on'], l2['chua_len']), ('dang-thu', l['on'], l['chua_len']), b)
+        l3, _ = self.buoc(luot_thu('da-dat', dat_luc=1.0), qs(2000, ban=65, van_de=('gui-ket',)), 2000)
+        self.assertEqual((l3['tt'], l3['co_so']), ('da-dat', None))             # bản > N: lần quan sát không dùng được
+
+    def test_phat_tay_chi_tu_so_rieng(self):
+        l = luot_thu('dang-thu', dat_luc=1.0)
+        for sr, tt in ((('phat-tay', 64, 2000.0), 'phat-tay'), (('phat-tay', 65, 2000.0), 'phat-tay'), (('phat-tay', 63, 2000.0), 'dang-thu'),
+                       (('mo', 64, 2000.0), 'dang-thu'), (('phat-tay', 64, 999.0), 'dang-thu'), (None, 'dang-thu')):
+            q = qs(3000, so_rieng=None if sr is None else (sr[1], sr[0], sr[2]))
+            self.assertEqual(self.buoc(l, q, 3000)[0]['tt'], tt, sr)
+
+    def test_dang_mo_va_ket_thuc_khong_doi_giu_mat_thi_dung_bam(self):
+        for tt in ('dang-mo', 'da-mo', 'thoi', 'thay-bang-ban-moi', 'phat-tay', 'dung-bam'):
+            l = luot_thu(tt)
+            self.assertEqual(self.buoc(l, qs(3000, van_de=('gui-ket',), giu_khop=False), 3000), (l, []), tt)
+        for tt in ('giu', 'da-dat', 'dang-thu', 'dung-chua-len'):
+            l = self.buoc(luot_thu(tt), qs(3000, giu_khop=False), 3000)[0]
+            self.assertEqual((l['tt'], l['ly_do']), ('dung-bam', 'giu-mat'), tt)
+
+    def test_xet_luot_thu(self):
+        x = mien.xet_luot_thu
+        self.assertEqual(x(64, {}, 'mac_dinh'), 'di-tiep')
+        self.assertEqual(x(64, {}, 'hong'), 'so-hong')
+        for tt in ('giu', 'da-dat', 'dang-thu', 'dung-loi', 'dung-bam', 'dung-chua-len', 'dang-mo', 'thoi'):
+            self.assertEqual(x(64, luot_thu(tt), 'chinh'), 'bo-qua', tt)
+        for tt in ('da-mo', 'phat-tay', 'thay-bang-ban-moi'):
+            self.assertEqual(x(64, luot_thu(tt), 'chinh'), 'di-tiep', tt)
+        for tt in ('giu', 'dang-thu', 'dung-loi'):
+            self.assertEqual(x(65, luot_thu(tt), 'bak'), 'thay', tt)
+        self.assertEqual(x(65, luot_thu('dang-mo'), 'chinh'), 'bo-qua')         # đang mở: chờ tiến trình con
+        self.assertEqual(x(65, luot_thu('thoi'), 'chinh'), 'di-tiep')
+
+    def test_chon_ban_thu(self):
+        c, ds = mien.chon_ban_thu, ['Cuong', 'NhanvienA', 'May-chu']
+        self.assertEqual(c('NhanvienA', ['Cuong'], ds, 'May-chu'), ('NhanvienA', ''))
+        self.assertEqual(c(None, ['Cuong', 'NhanvienA'], ds, 'May-chu'), ('Cuong', ''))
+        ten, cb = c('Ai-do-la', ['Cuong'], ds, 'May-chu')
+        self.assertEqual(ten, 'Cuong')
+        self.assertTrue(cb)
+        self.assertNotIn('Ai-do-la', cb)                                        # không chép nguyên chuỗi khoá sai (CHK018)
+        for khoa, chi in ((None, []), (None, None), ('May-chu', ['May-chu']), ('x/../y', ['Khong-co'])):
+            ten, cb = c(khoa, chi, ds, 'May-chu')
+            self.assertIsNone(ten, (khoa, chi))
+            self.assertIn('chưa có bàn thử', cb.lower())
+        self.assertEqual(c('', ['Cuong'], ds, 'May-chu'), ('Cuong', ''))
+
+    def test_so_rieng_xet(self):
+        x = mien.so_rieng_xet
+        ph = {'phien_ban': 64, 'sha256': H64, 'size': 100}
+        so = {'v': 1, 'phien_ban': 64, 'sha256': H64, 'size': 100, 'luc': 5.0, 'nguon': 'tu-dong'}
+        self.assertEqual(x(so, 'chinh', None, None), 'khong-co-ban')
+        self.assertEqual(x(None, 'hong', ph, H64), 'so-hong')
+        self.assertEqual(x(dict(so, sha256='x'), 'chinh', ph, None), 'so-hong')  # sổ đọc được mà sai dạng: như hỏng
+        self.assertEqual(x(None, 'mac_dinh', ph, H64), 'nhan-lan-dau')
+        self.assertEqual(x(None, 'mac_dinh', ph, H64B), 'lech')
+        self.assertEqual(x(None, 'mac_dinh', ph, None), 'lech')
+        self.assertEqual(x(dict(so, sha256=H64B), 'chinh', ph, None), 'lech')
+        self.assertEqual(x(so, 'chinh', ph, H64B), 'lech')
+        self.assertEqual(x(so, 'chinh', ph, None), 'khop')
+        self.assertEqual(x(so, 'bak', ph, H64), 'khop')
+
+    def trang_thai(self, l, now=5000.0, **k):
+        a = dict(nguon='chinh', so='khop', canh_bao='', tu_mo_bat=True, tep_cai_lech=False)
+        a.update(k)
+        return mien.luot_thu_trang_thai(l, a['nguon'], now, a['so'], a['canh_bao'], a['tu_mo_bat'], a['tep_cai_lech'])
+
+    def test_trang_thai_chi_dung_khoa(self):
+        KHOA = {'ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot', 'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech'}
+        for l in (luot_thu('dang-thu', on=3600.0, dat_luc=1.0), {}, None):
+            t = self.trang_thai(l)
+            self.assertEqual(set(t), KHOA, l)
+            for v in t.values():
+                self.assertNotIn(':\\', str(v))
+                self.assertNotRegex(str(v), '[0-9a-f]{64}')
+        t = self.trang_thai(luot_thu('dang-thu', on=3600.0, dat_luc=1.0))
+        self.assertEqual((t['ban'], t['g'], t['ban_thu'], t['con_giay'], t['qua_72']), (64, 1000, 'Cuong', 86400 - 3600, False))
+        self.assertTrue(self.trang_thai(luot_thu('dang-thu', dat_luc=1.0), now=1.0 + mien.HOI_GIAY)['qua_72'])
+        self.assertTrue(self.trang_thai(luot_thu('giu'), now=1000.0 + mien.HOI_GIAY)['qua_72'])     # dat_luc null: tính từ giu_luc
+        self.assertFalse(self.trang_thai(luot_thu('dung-loi', dat_luc=1.0), now=1e9)['qua_72'])
+        self.assertEqual(self.trang_thai(luot_thu('dang-thu', on=9e4))['con_giay'], 0)
+
+    def test_the_mau_chu(self):
+        for on, h in ((0, 24), (4 * 3600, 20), (23 * 3600, 1)):
+            t = mien.luot_thu_the(self.trang_thai(luot_thu('dang-thu', on=float(on), dat_luc=1.0)), 'Phát hành thử')
+            self.assertIn('bản 64 đang thử ở bàn Cuong, còn %d giờ' % h, t['text'])
+        for tt, chu in (('giu', 'chưa đặt được'), ('da-dat', 'chờ bàn Cuong lên bản mới'), ('dung-loi', 'dừng thử ở bàn Cuong'),
+                        ('dang-mo', 'đang được mở cho mọi bàn')):
+            self.assertIn(chu, mien.luot_thu_the(self.trang_thai(luot_thu(tt)), 'Phát hành thử')['text'], tt)
+        for l in ({}, luot_thu('da-mo')):
+            t = mien.luot_thu_the(self.trang_thai(l), 'Phát hành thử')
+            self.assertIn('Không có bản nào đang thử', t['text'])
+            self.assertNotIn('bản 64', t['text'] + t['detail'])
+
+    def test_lenh_gan_ma_luot(self):
+        self.assertEqual(mien.luot_thu_lenh(self.trang_thai(luot_thu('dang-thu'))),
+                         [('mo-64-1000', 'Mở cho mọi bàn ngay'), ('thoi-64-1000', 'Thôi bản này')])
+        for l in ({}, luot_thu('dang-mo'), luot_thu('da-mo'), luot_thu('thoi')):
+            self.assertEqual(mien.luot_thu_lenh(self.trang_thai(l)), [], l)
+        self.assertLessEqual(len('thoi-%d-%d' % (99999, 4102444800)), 24)
+
+    def de_y(self, l, now=5000.0, **k):
+        return mien.luot_thu_can_de_y(self.trang_thai(l, now, **k), 'Phát hành thử')
+
+    def test_can_de_y_muc_va_nut(self):
+        W = self.de_y(luot_thu('dung-loi', ma_loi=['gui-ket'], ly_do='ban-thu-bao-loi'))
+        self.assertEqual([(w['muc'], w['lenh'], w['nut']) for w in W], [(mien.CAO, 'thoi-64-1000', 'Thôi bản này')])
+        for ly in ('giu-lech', 'giu-mat', 'mo-hong'):
+            self.assertEqual([(w['muc'], w['lenh']) for w in self.de_y(luot_thu('dung-bam', ly_do=ly))], [(mien.CAO, 'thoi-64-1000')], ly)
+        W = self.de_y(luot_thu('dung-chua-len', ly_do='chua-len'))
+        self.assertEqual([(w['muc'], w.get('lenh')) for w in W], [(mien.VUA, None)])
+        W = self.de_y(luot_thu('dang-thu', dat_luc=1.0), now=1.0 + mien.HOI_GIAY)
+        self.assertEqual([(w['muc'], w['lenh'], w['nut']) for w in W], [(mien.VUA, 'mo-64-1000', 'Mở cho mọi bàn ngay')])
+        for tt in ('giu', 'da-dat'):
+            W = self.de_y(luot_thu(tt), now=1000.0 + mien.HOI_GIAY)
+            self.assertEqual([(w['muc'], w['lenh']) for w in W], [(mien.VUA, 'thoi-64-1000')], tt)
+        self.assertIn('chưa đặt được bản 64 cho bàn Cuong', self.de_y(luot_thu('giu'), now=1000.0 + mien.HOI_GIAY)[0]['text'])
+        self.assertEqual(self.de_y(luot_thu('dang-thu', dat_luc=1.0)), [])
+        self.assertEqual(mien.luot_thu_can_de_y({}, 'Phát hành thử'), [])        # phòng chưa hỏi thăm lần nào
+        # mở xong mà tệp cài cho máy mới chưa làm lại: VỪA, tự hết khi tệp cài khớp
+        W = self.de_y(luot_thu('da-mo', ly_do='mo-tep-cai-hong'), tep_cai_lech=True)
+        self.assertEqual([w['muc'] for w in W], [mien.VUA])
+        self.assertIn('tệp cài cho máy mới chưa làm lại', W[0]['text'])
+        self.assertEqual(self.de_y(luot_thu('da-mo', ly_do='mo-tep-cai-hong'), tep_cai_lech=False), [])
+        self.assertEqual(self.de_y(luot_thu('da-mo', ly_do='tu-mo'), tep_cai_lech=True), [])
+
+    def test_can_de_y_so_va_ban_thu_toi_da_mot_muc_cho_luot(self):
+        W = self.de_y(luot_thu('dung-loi'), so='lech', canh_bao='Chưa có bàn thử: bản mới tới mọi bàn cùng lúc.')
+        self.assertEqual(sorted(w['muc'] for w in W), [mien.CAO, mien.CAO, mien.VUA])
+        self.assertEqual(len([w for w in W if w['ma'] == 'ban-thu-luot']), 1)
+        self.assertIn('không phải bản máy chủ đã đặt', next(w for w in W if w['ma'] == 'ban-thu-so')['text'])
+        self.assertIn('SO-TAY-SU-CO', next(w for w in W if w['ma'] == 'ban-thu-so')['goi_y'])
+        self.assertEqual([w['muc'] for w in self.de_y({}, so='so-hong')], [mien.CAO])
+        self.assertEqual([w['muc'] for w in self.de_y({}, nguon='hong')], [mien.CAO])
+        self.assertEqual([w['muc'] for w in self.de_y(luot_thu('dang-thu'), nguon='bak')], [mien.VUA])
+        for w in self.de_y(luot_thu('dung-loi'), so='lech') + self.de_y(luot_thu('dang-thu', dat_luc=1.0), now=1.0 + mien.HOI_GIAY):
+            self.assertLessEqual(len(w['goi_y']), 400)
+
+    def test_chu_muc_khong_doi_theo_gio(self):
+        """bao_cao.auto_loop so theo chữ mục: hai lần quan sát cùng một lần dừng phải ra cùng chữ (báo đúng một lần)."""
+        for l in (luot_thu('dung-loi', ma_loi=['gui-ket']), luot_thu('dung-chua-len'), luot_thu('dang-thu', dat_luc=1.0, on=3600.0)):
+            a = [w['text'] for w in self.de_y(l, now=1.0 + mien.HOI_GIAY)]
+            b = [w['text'] for w in self.de_y(dict(l, on=l['on'] + 600), now=1.0 + mien.HOI_GIAY + 7200)]
+            self.assertEqual(a, b, l['tt'])
+
+    def test_ket_qua_giu_va_ma_18_19(self):
+        k = mien.ket_qua_phat_hanh
+        self.assertEqual((k(18, False, 64, 63, None), k(19, False, 64, 63, None)), ('giu-hong', 'giu-lech'))
+        g = mien.ket_qua_giu
+        self.assertEqual(g(0, False, True, True), 'giu-xong')
+        self.assertEqual((g(0, False, False, True), g(0, False, True, False)), ('giu-lech', 'giu-lech'))
+        self.assertEqual((g(18, False, None, True), g(14, False, None, True), g(None, True, None, True), g(10, False, None, True)),
+                         ('giu-hong', 'thu-chua-dat', 'qua-gio', 'khong-can'))
+        self.assertIn('giu-hong', mien.TPH_HONG_DA_CHAY)
+        for kq in ('giu-xong', 'giu-lech'):
+            self.assertNotIn(kq, mien.TPH_HONG_DA_CHAY)
+            self.assertNotIn(kq, mien.TPH_PHAT)
+        W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('giu-lech'), 'phat': {}})
+        self.assertEqual([w['muc'] for w in W], [mien.CAO])
+        self.assertIn('chưa đưa tới bàn thử', W[0]['text'])
+        W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('giu-hong'), 'phat': {}})
+        self.assertEqual([w['muc'] for w in W], [mien.VUA])
+        self.assertEqual(mien.tu_phat_hanh_can_de_y({'luot': luot_mau('giu-xong'), 'phat': {}}), [])
