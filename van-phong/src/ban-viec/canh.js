@@ -6,7 +6,7 @@
   'use strict';
   var BV = window.BV = window.BV || {};
   var goc = document.documentElement;
-  var st = { rd: null, the: null, cv: null, o: null, raf: 0, tat: '', gpu: '', tiLe: 1, giam: false, ro: null };
+  var st = { rd: null, the: null, cv: null, o: null, raf: 0, tat: '', gpu: '', tiLe: 1, giam: false, ro: null, man: '', canh: {}, p8: null };
 
   var phanMem = function (ten) { return /SwiftShader|Basic Render|llvmpipe|Software/i.test(String(ten || '')); };
 
@@ -48,6 +48,7 @@
   }
 
   function tat(lyDo) {
+    if (st.tat) return;
     st.tat = lyDo;
     goc.dataset.khong3d = lyDo;
     if (st.raf) cancelAnimationFrame(st.raf);
@@ -60,7 +61,9 @@
     if (st.ro) st.ro.disconnect();
     if (st.cv) st.cv.remove();
     st.rd = st.the = st.cv = st.ro = null;
+    Object.keys(st.canh).forEach(function (m) { baoTat(st.canh[m]); });
   }
+  function baoTat(c) { try { if (c.tat) c.tat(st.tat); } catch (e) { /* cảnh hỏng không chặn việc dọn */ } }
 
   function mauToken(T, ten, du) {
     var v = getComputedStyle(goc).getPropertyValue(ten).trim();
@@ -118,12 +121,22 @@
     return { sc: sc, cam: cam, khungHinh: khungHinh };
   }
 
-  /* Một lịch vẽ: veLai() xin một khung; khung đó vẽ rồi thôi. Màn Hôm nay tủ đứng yên (design-decision mục 5, 6), nên chưa có lúc nào
-     cảnh chuyển động để P8 lấy mẫu; chuyển động sau này (tờ giấy bay) cho mỗi khung qua p8Moi().khung(t): 'ha' thì tiLe = 1, 'tat' thì tắt. */
+  /* Một lịch vẽ: veLai() xin một khung. Mỗi khung chỉ gọi cảnh đã đăng ký của màn đang mở (dangKy): buoc(t) trả đúng là cảnh còn chuyển
+     động, thì lịch xin khung kế và đưa performance.now() cho P8: 'ha' thì tỉ lệ điểm ảnh về 1, 'tat' thì tắt 3D ('may-yeu') và báo mọi cảnh.
+     Không cảnh nào chuyển động (tủ Hôm nay đứng yên, design-decision mục 5, 6) thì khung vẽ rồi thôi, P8 không lấy mẫu. */
   function ve() {
     st.raf = 0;
     if (!st.rd) return;
-    try { st.rd.render(st.the.sc, st.the.cam); } catch (e) { tat('ve-loi'); }
+    var c = st.canh[st.man], t = performance.now(), dong = false;
+    try {
+      dong = !!(c && c.buoc && c.buoc(t));
+      st.rd.render(st.the.sc, st.the.cam);
+    } catch (e) { return tat('ve-loi'); }
+    if (!dong) return;
+    var kq = st.p8.khung(t);
+    if (kq === 'tat') return tat('may-yeu');
+    if (kq === 'ha') { st.tiLe = 1; doiCo(); }
+    veLai();
   }
   function veLai() {
     if (st.rd && !st.raf && !document.hidden && st.o && st.o.getClientRects().length) st.raf = requestAnimationFrame(ve);
@@ -164,6 +177,7 @@
     try { st.rd = new T.WebGLRenderer({ canvas: cv, context: gl }); } catch (e) { return tat('khong-webgl'); }
     var yeu = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
     st.tiLe = Math.min(window.devicePixelRatio || 1, yeu ? 1 : 1.5);
+    st.p8 = p8Moi(60);
     st.rd.outputEncoding = T.sRGBEncoding;
     st.rd.setClearColor(0x000000, 0);
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); tat('mat-ngu-canh'); });
@@ -179,7 +193,9 @@
     p8: p8,
     p8Moi: p8Moi,
     phanMem: phanMem,
-    datMan: function () { doiCo(); },
+    datMan: function (ten) { st.man = ten; doiCo(); },
+    dangKy: function (man, c) { st.canh[man] = c; if (st.tat) baoTat(c); else veLai(); },
+    veLai: veLai,
     datGiam: function (g) { st.giam = !!g; veLai(); },
     tt: function () { return { dpr: st.rd ? st.rd.getPixelRatio() : st.tiLe, giam: st.giam, tat: st.tat, gpu: st.gpu }; },
     thongSo: function () { if (!st.rd) return null; var i = st.rd.info.render; return { ve: i.calls, tam_giac: i.triangles }; }

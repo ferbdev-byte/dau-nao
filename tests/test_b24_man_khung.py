@@ -200,16 +200,37 @@ def test_W_044_W_046_W_184_W_185_lop_3d(t):
       chay(3000,60);chay(1000,40);chay(1000,40);chay(1000,40);chay(1000,40);chay(1000,40);chay(1000,40);return ev})()""")
     kiem([e for e, _ in g] == ['ha', 'tat'] and 4500 <= g[0][1] <= 5600 and 7500 <= g[1][1] <= 8600,
          'đồng hồ giả: 3 giây khởi động không tính, rồi 40 khung/giây: hạ ở giây 3+2, tắt ở giây 3+5: %r' % g)
-    if t.che_do == 'thuong':           # mất ngữ cảnh giữa lúc chạy: về hình tĩnh, dọn canvas, khung vẫn dùng được; xong thì tải lại cho các ca sau
-        t.tinh("(function(){var c=document.querySelector('[data-o3d=\"tu\"] canvas');var g=c.getContext('webgl2')||c.getContext('webgl');"
+    if t.che_do == 'thuong':           # mất ngữ cảnh giữa lúc chạy: về hình tĩnh, dọn canvas, báo cảnh, khung vẫn dùng được; xong thì tải lại
+        t.tinh("window.__bao=[];BV.canh.dangKy('ho-so',{tat:function(l){window.__bao.push(l)}});"
+               "(function(){var c=document.querySelector('[data-o3d=\"tu\"] canvas');var g=c.getContext('webgl2')||c.getContext('webgl');"
                "g.getExtension('WEBGL_lose_context').loseContext()})()")
         cho(t, 300)
-        m = t.tinh("({c:!!document.querySelector('[data-o3d] canvas'),k:document.documentElement.dataset.khong3d||'',"
+        m = t.tinh("({c:!!document.querySelector('[data-o3d] canvas'),k:document.documentElement.dataset.khong3d||'',b:window.__bao,"
                    "s:getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display})")
         kiem(not m['c'] and m['k'] == 'mat-ngu-canh' and m['s'] != 'none', 'mất ngữ cảnh mà không về hình tĩnh: %r' % m)
+        kiem(m['b'] == ['mat-ngu-canh'], 'mất ngữ cảnh mà không báo cảnh đã đăng ký: %r' % m['b'])
         t.tinh("BV.bao('Đã gửi')")
         kiem(chu(t, 'bao') == 'Đã gửi', 'mất ngữ cảnh làm khung hỏng')
         t.td.tai_lai()
+        cho(t, 300)
+    # P8 nối vào lịch vẽ (T019, R-05; analyze-4 C16): cảnh giả của màn đang mở luôn chuyển động, đồng hồ giả 40 khung/giây. Lịch vẽ lấy
+    # performance.now() cho P8: hạ tỉ lệ điểm ảnh về 1, rồi tự tắt 3D ('may-yeu') trong 5 giây sau 3 giây khởi động, báo mọi cảnh.
+    # Cảnh của màn khác không được vẽ. Xong thì tải lại cho các ca sau.
+    kiem(t.tinh("!!document.querySelector('[data-o3d=\"tu\"] canvas')"), 'tải lại mà không dựng lại cảnh tủ')
+    p = t.tinh("""(function(){var q=null,tt=0,now=performance.now,raf=window.requestAnimationFrame,r={buoc:0,khac:0,tat:[],dpr:[]};
+      window.requestAnimationFrame=function(f){q=f;return 1};performance.now=function(){return tt};
+      try{BV.canh.dangKy('hom-nay',{buoc:function(){r.buoc++;r.dpr.push(BV.canh.tt().dpr);return true},tat:function(l){r.tat.push([l,tt])}});
+        BV.canh.dangKy('ho-so',{buoc:function(){r.khac++;return true},tat:function(l){r.tat.push([l+'@ho-so',tt])}});
+        for(var i=0;q&&i<2000;i++){var f=q;q=null;tt+=25;f(tt)}}
+      finally{window.requestAnimationFrame=raf;performance.now=now}
+      r.tt=BV.canh.tt();r.k=document.documentElement.dataset.khong3d||'';r.c=!!document.querySelector('[data-o3d] canvas');return r})()""")
+    kiem(p['buoc'] > 100 and p['khac'] == 0, 'lịch vẽ phải vẽ cảnh của màn đang mở, không vẽ cảnh màn khác: %r' % {k: p[k] for k in ('buoc', 'khac')})
+    kiem(p['tt']['tat'] == 'may-yeu' and p['k'] == 'may-yeu' and not p['c'], 'cảnh chuyển động 40 khung/giây mà 3D không tự tắt: %r' % p['tt'])
+    kiem(sorted(x[0] for x in p['tat']) == ['may-yeu', 'may-yeu@ho-so'] and all(7500 <= x[1] <= 8600 for x in p['tat']),
+         'tự tắt phải trong 5 giây sau 3 giây khởi động và báo mọi cảnh: %r' % p['tat'])
+    kiem(p['dpr'] and p['dpr'][-1] == 1, 'P8 hạ mà tỉ lệ điểm ảnh không về 1: %r' % p['dpr'][-3:])
+    t.td.tai_lai()
+    cho(t, 300)
 
 
 def test_W_044_W_046_W_184_W_185_hinh_tinh(t):
