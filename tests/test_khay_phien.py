@@ -416,3 +416,75 @@ class KhayB34(unittest.TestCase):
         self.assertLessEqual(len(tieu_de), 63)
         self.assertLessEqual(len(loi), 255)
         self.assertIn('Thoát Bàn Việc', loi)
+
+
+class TrangDauB34(MayChuB34):
+    """Mục 5-7: trang đầu luôn là ban-viec.html, sau cài mới, sau cập nhật từ bản cũ, sau đăng nhập lại, sau khởi động lại; bỏ qua cờ giao_dien của
+    máy chủ. Trang cũ chỉ mở khi người dùng tự bấm (/cu). Ngoại lệ đã chốt: bàn kế toán giữ trang cũ vì sổ sách chỉ có ở đó."""
+    MOI, CU = b'id="m-ho"', b'id="xin-kq"'
+
+    def trang(self, duong='/', cookie=''):
+        ma, _h, b = self.goi('GET', duong, dau={'Cookie': cookie} if cookie else None)
+        self.assertEqual(ma, 200, duong)
+        return 'moi' if self.MOI in b else 'cu' if self.CU in b else '?'
+
+    def ban_nay(self, **them):
+        viet(os.path.join(self.nha, '_hop-thu', 'ban-nay.json'), json.dumps(dict({'ten': 'An'}, **them)))
+
+    def test_sau_cai_moi_trang_dau_la_trang_moi(self):
+        shutil.rmtree(os.path.join(self.nha, '_hop-thu'))                  # vừa cài: chưa tài khoản, chưa ban-nay.json
+        self.assertEqual(self.trang(), 'moi')
+        t = self.trang_thai()
+        self.assertEqual((t['trang'], t['khoa']['can'], t['khoa']['co_tk']), ('moi', True, False))
+        self.cap(self.t0)                                                   # máy chủ cấp tài khoản, chưa đăng nhập
+        self.assertEqual((self.trang(), self.trang('/index.html'), self.trang_thai()['trang']), ('moi', 'moi', 'moi'))
+
+    def test_sau_cap_nhat_tu_ban_cu_van_trang_moi(self):
+        """Bàn từ bản cũ: ban-nay.json không có cờ giao_dien hay cờ khác 'moi' (trước B34 rơi về trang cũ); tự thay bản mới giữ phiên."""
+        ma = self.vao()
+        for co in ({}, {'giao_dien': ''}, {'giao_dien': 'cu'}, {'giao_dien': 'moi'}):
+            self.ban_nay(**co)
+            for duong in ('/', '/index.html', '/moi'):
+                self.assertEqual(self.trang(duong, 'banviec=' + ma), 'moi', (co, duong))
+            self.assertEqual(self.trang_thai('banviec=' + ma)['trang'], 'moi', co)
+        tep = os.path.join(self.goc, 'phien.tam')
+        khoa.cat_phien(tep)
+        self.khoi_dong_lai()
+        khoa.nhan_phien(tep)
+        self.assertEqual(self.trang('/', 'banviec=' + ma), 'moi')
+
+    def test_sau_dang_nhap_lai_va_khoi_dong_lai_van_trang_moi(self):
+        khoa.dang_xuat(self.vao())
+        self.assertEqual(self.trang(), 'moi')                              # đăng xuất: màn đăng nhập của trang mới
+        ma = self.vao()
+        self.assertEqual(self.trang('/', 'banviec=' + ma), 'moi')
+        self.khoi_dong_lai()                                                # khởi động lại máy: nhận phiên nhớ, cửa sổ mở kèm mã vào
+        self.assertEqual(khoa.nap_nho(self.nha), ma)
+        giao_dien.mo_cua_so(self.cong)
+        u = urllib.parse.urlsplit(self.mo[-1])
+        _m, h, _b = self.goi('GET', u.path + '?' + u.query)
+        self.assertEqual(self.trang(h['Location'], h['Set-Cookie'].split(';')[0]), 'moi')
+
+    def test_ban_ke_toan_van_vao_man_so_sach(self):
+        self.cap(self.t0, quyen=['ke-toan'])
+        self.assertEqual((self.trang(), self.trang_thai()['trang']), ('cu', 'cu'))     # chưa vào: màn khoá trang cũ, vào xong là sổ sách
+        ma = self.vao()
+        for duong in ('/', '/index.html', '/moi', '/cu'):
+            self.assertEqual(self.trang(duong, 'banviec=' + ma), 'cu', duong)
+        self.assertEqual(self.trang_thai('banviec=' + ma)['trang'], 'cu')
+
+    def test_trang_cu_chi_khi_nguoi_dung_tu_bam(self):
+        ma = self.vao()
+        self.assertEqual((self.trang('/cu', 'banviec=' + ma), self.trang('/cu')), ('cu', 'cu'))
+        self.assertEqual(self.trang('/', 'banviec=' + ma), 'moi')          # đóng cửa sổ rồi mở lại: về trang mới
+
+    def test_ma_trang_khong_co_duong_tu_dong_ve_trang_cu(self):
+        with open(os.path.join(giao_dien.thu_muc_web(), 'ban-viec.html'), encoding='utf-8') as f:
+            moi = f.read()
+        self.assertEqual(re.findall(r"location\.replace\([^)]*/cu[^)]*\)", moi), [])
+        for d in re.findall(r".{0,40}['\"]/cu['\"]", moi):                 # chỉ còn nút do người dùng bấm
+            self.assertTrue('href="/cu"' in d or "location.assign('/cu'" in d, d)
+        self.assertEqual(re.findall(r".{0,30}giao_dien.{0,30}", moi), [])  # trang mới không theo cờ của máy chủ nữa
+        with open(os.path.join(giao_dien.thu_muc_web(), 'index.html'), encoding='utf-8') as f:
+            cu = f.read()
+        self.assertTrue("t.trang==='moi'" in cu.replace(' ', ''), 'trang cũ chưa theo t.trang')              # trang cũ bị khoá hay vừa cập nhật thì về trang mới
