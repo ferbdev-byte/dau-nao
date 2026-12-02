@@ -257,9 +257,32 @@ def test_W_047_W_048_ve_lai_khi_doi(t):
     kiem(t.tinh("document.documentElement.scrollWidth<=innerWidth+1"), 'trang tràn ngang ở cỡ %s' % t.co)
 
 
+def _tro_ly(t, mo=False):
+    """Nút thu/mở khung Trợ lý (M14): có aria-expanded, aria-controls trỏ vào [data-man="tro-ly"] (hay khung chứa nó). Trả aria-expanded,
+    None khi trang chưa có màn Trợ lý, 'thieu-nut' khi có màn mà không có nút như vậy. mo: bấm cho rộng ra trước."""
+    return t.tinh("""(function(){var p=document.querySelector('[data-man="tro-ly"]');if(!p)return null;
+      var b=[].find.call(document.querySelectorAll('[aria-expanded][aria-controls]'),function(b){var c=document.getElementById(b.getAttribute('aria-controls'));
+        return c&&(c===p||p.contains(c)||c.contains(p))});if(!b)return 'thieu-nut';
+      if(%s&&b.getAttribute('aria-expanded')!=='true')b.click();return b.getAttribute('aria-expanded')})()""" % ('true' if mo else 'false'))
+
+
+def _go_tim(t, chu_tim='ban'):
+    """Gõ vào ô tìm M12 (combobox ở đầu trang), đợi; trả {mo, hien, so} của bảng kết quả, None khi trang chưa có ô tìm."""
+    if not t.tinh("""(function(){var i=document.querySelector('[role="combobox"]');if(!i)return false;i.focus();i.value=%s;
+          i.dispatchEvent(new Event('input',{bubbles:true}));return true})()""" % json.dumps(chu_tim)):
+        return None
+    cho(t, 300)
+    return t.tinh("""(function(){var i=document.querySelector('[role="combobox"]'),l=document.getElementById(i.getAttribute('aria-controls')||'');
+      return {mo:i.getAttribute('aria-expanded'),hien:!!(l&&l.getClientRects().length&&!l.closest('[hidden]')),so:l?l.querySelectorAll('[role="option"]').length:0}})()""")
+
+
 def test_W_178_W_180_phim_va_hop_hoi(t):
-    """W-178: Esc đóng bảng chuông, tiêu điểm về nút. W-179: Enter bấm nút đang có tiêu điểm trong hộp. W-180: ô thả (nếu có) nhận Tab.
-    Hộp M22: hai nút Có/Không, tiêu điểm giữ trong hộp, Esc là Không, không dùng hộp của trình duyệt."""
+    """W-178: Esc đóng bảng kết quả của ô tìm; không có bảng kết quả thì thu khung Trợ lý đang rộng. Esc cũng đóng bảng chuông, tiêu điểm về nút.
+    W-179: Enter trong ô tìm bấm kết quả đầu; Enter ở ô nhập của các màn (Kho, Tên hồ sơ, link Drive, Chỉ chỗ) là gửi biểu mẫu: ô nằm trong
+    form có nút gửi. W-180: màn Gửi có ít nhất một ô thả [data-tha], mọi ô thả nhận Tab.
+    Chốt (review B24-1b PHẢI SỬA 3): ô tìm M12, màn Trợ lý M14, màn Gửi M10 làm ở PR sau; phần nào trang chưa có thì bỏ qua, có rồi thì
+    phải kiểm thật (PR cuối phải có đủ màn: test_b24_khong_lui). Hộp M22: hai nút Có/Không, tiêu điểm giữ trong hộp, Esc là Không, Enter
+    bấm nút đang có tiêu điểm, không dùng hộp của trình duyệt."""
     t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
     cho(t)
     kiem(hien(t, '[data-o="bang-chuong"]'), 'bấm chuông không mở bảng')
@@ -267,7 +290,41 @@ def test_W_178_W_180_phim_va_hop_hoi(t):
     cho(t, 250)
     kiem(not hien(t, '[data-o="bang-chuong"]'), 'Esc không đóng bảng chuông')
     kiem(t.tinh("document.activeElement===document.querySelector('[data-o=\"chuong\"]')"), 'đóng bảng mà tiêu điểm không về nút chuông')
+    # W-180
+    gui = t.tinh("(function(g){return g?[].map.call(g.querySelectorAll('[data-tha]'),function(e){return e.tabIndex}):null})(document.querySelector('[data-man=\"gui\"]'))")
+    kiem(gui is None or (gui and set(gui) == {0}), 'W-180: màn Gửi phải có ô thả [data-tha] nhận Tab (tabindex=0): %r' % gui)
     kiem(t.tinh("[].every.call(document.querySelectorAll('[data-tha]'),function(e){return e.tabIndex===0})"), 'ô thả không nhận Tab')
+    # W-179: Enter ở ô nhập là gửi biểu mẫu (cách gửi sẵn có của trình duyệt: ô trong form có nút gửi)
+    le = t.tinh("""[].filter.call(document.querySelectorAll('[data-man] input'),function(i){return /^(text|search|url|)$/.test(i.getAttribute('type')||'')
+      &&i.getAttribute('role')!=='combobox'&&!(i.form&&i.form.querySelector('button:not([type]),button[type="submit"],input[type="submit"]'))})
+      .map(function(i){return i.name||i.id||i.outerHTML.slice(0,80)})""")
+    kiem(not le, 'W-179: ô nhập không nằm trong biểu mẫu có nút gửi, Enter không gửi được: %r' % le)
+    # W-178: Esc đóng bảng kết quả tìm trước; không còn bảng kết quả thì thu khung Trợ lý
+    tl = _tro_ly(t, mo=True)
+    kiem(tl in (None, 'true'), 'W-178: màn Trợ lý thiếu nút thu/mở có aria-expanded, aria-controls, hay bấm không rộng ra: %r' % tl)
+    kq = _go_tim(t)
+    if kq is not None:
+        kiem(kq['mo'] == 'true' and kq['hien'] and kq['so'] > 0, 'ô tìm: gõ "ban" (bộ đủ màn có Hop-dong-mua-ban, Bien-ban-giao-hang) mà không có kết quả: %r' % kq)
+        t.phim('Escape')
+        cho(t, 150)
+        sau = t.tinh("""(function(){var i=document.querySelector('[role="combobox"]'),l=document.getElementById(i.getAttribute('aria-controls')||'');
+          return {mo:i.getAttribute('aria-expanded'),hien:!!(l&&l.getClientRects().length&&!l.closest('[hidden]'))}})()""")
+        kiem(sau['mo'] != 'true' and not sau['hien'], 'W-178: Esc không đóng bảng kết quả tìm: %r' % sau)
+        kiem(_tro_ly(t) in (None, 'true'), 'W-178: Esc khi bảng kết quả đang mở chỉ đóng bảng, không thu khung Trợ lý')
+    if tl is not None:
+        if kq is None:
+            t.tinh("document.querySelector('[data-man]:not([hidden]) h1').focus()")
+        t.phim('Escape')
+        cho(t, 150)
+        kiem(_tro_ly(t) == 'false', 'W-178: không có bảng kết quả tìm mà Esc không thu khung Trợ lý đang rộng')
+    # W-179: Enter trong ô tìm bấm kết quả đầu (bài chặn việc của kết quả, chỉ ghi kết quả nào được bấm)
+    if kq is not None:
+        _go_tim(t)
+        t.tinh("""window.__bam=null;(function(){var i=document.querySelector('[role="combobox"]'),o=document.getElementById(i.getAttribute('aria-controls')).querySelector('[role="option"]');
+          document.addEventListener('click',function h(e){document.removeEventListener('click',h,true);window.__bam=o.contains(e.target);e.preventDefault();e.stopPropagation()},true);i.focus()})()""")
+        t.phim('Enter')
+        cho(t, 150)
+        kiem(t.tinh("window.__bam") is True, 'W-179: Enter trong ô tìm không bấm kết quả đầu: %r' % t.tinh("window.__bam"))
     t.tinh("window.__hop=null;BV.hop({tieu:'Thoát Bàn Việc?',loi:'File đã lưu vẫn an toàn.'}).then(function(v){window.__hop=v});0")
     cho(t, 100)
     h = t.tinh("""(function(){var d=document.querySelector('dialog[data-o="hop"]');if(!d||!d.open)return null;
@@ -314,6 +371,17 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
         kiem(c in m, 'bàn kế toán thiếu mục %s: %s' % (c, m))
     kiem('Việc được giao' not in m, 'bàn kế toán vẫn có Việc được giao: %s' % m)
     kiem(re.search(r'Máy này\s*!', m), 'W-198: máy chưa nối máy chủ mà Máy này không có dấu "!": %s' % m)
+    # W-197: Việc của bàn mở màn Sổ sách (bản đồ màn M17, T061), có chỗ hiện số. Màn Sổ sách làm ở PR sau: có màn rồi thì số phải đúng
+    # "sổ tháng chưa tạo + khoản chờ" như trang bản 60 (chốt của review B24-1b PHẢI SỬA 3).
+    a = t.tinh("""(function(a){return a?{h:a.getAttribute('href'),so:!!a.querySelector('[data-dem="viec-ban"]')}:null})(
+      [].find.call(document.querySelectorAll('aside.ben nav a'),function(a){return /Việc của bàn/.test(a.textContent)}))""")
+    kiem(a and a['h'] == '#man=so-sach' and a['so'], 'W-197: Việc của bàn phải mở #man=so-sach và có chỗ hiện số [data-dem="viec-ban"]: %r' % a)
+    if t.tinh("!!document.querySelector('[data-man=\"so-sach\"]')"):
+        tai(t)
+        so = t.tinh("""fetch('/api/ke-toan',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+          var n=(j.quy_trinh||[]).filter(function(q){return q.so&&!q.co}).length+(j.ngan_hang&&j.ngan_hang.co?j.ngan_hang.so_cho||0:0);
+          return [n,document.querySelector('[data-dem="viec-ban"]').textContent.trim()]})""")
+        kiem(so[1] == (str(so[0]) if so[0] else ''), 'W-197: số trên Việc của bàn phải là số sổ tháng chưa tạo cộng khoản chờ: %r' % so)
 
 
 def test_W_194_W_198_thanh_ben_ban_van_phong(t):
