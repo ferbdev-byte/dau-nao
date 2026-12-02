@@ -684,6 +684,28 @@ def tep_cai_nguyen(so, co_that, bam_that):
     return bam_that() == sha
 
 
+_MA_DRIVE = re.compile(r'[A-Za-z0-9_\-]{10,100}')
+
+
+def tep_drive(ra):
+    """(mã tệp, SHA-256) từ đầu ra `rclone lsjson --stat --hash --hash-type sha256` của một tệp Drive; thiếu hay sai dạng thì phần đó None.
+    Đầu ra là dữ liệu từ ngoài: chỉ nhận mã tệp đúng dạng mã Drive và mã băm 64 hex (Drive viết hoa hay thường đều nhận)."""
+    try:
+        d = json.loads(ra.decode('utf-8') if isinstance(ra, bytes) else ra)
+    except (ValueError, TypeError, AttributeError, RecursionError):
+        return None, None
+    if not isinstance(d, dict) or d.get('IsDir'):
+        return None, None
+    ma, sha = d.get('ID'), (d.get('Hashes') or {}).get('sha256') if isinstance(d.get('Hashes'), dict) else None
+    sha = sha.lower() if isinstance(sha, str) else None
+    return (ma if isinstance(ma, str) and _MA_DRIVE.fullmatch(ma) else None), (sha if sha and _HEX64.fullmatch(sha) else None)
+
+
+def link_tai_drive(ma):
+    """Link tải thẳng của một tệp Drive theo mã tệp; mã sai dạng thì ''. Mã giữ nguyên khi nội dung tệp được thay, nên link không đổi."""
+    return 'https://drive.google.com/uc?export=download&id=' + ma if isinstance(ma, str) and _MA_DRIVE.fullmatch(ma) else ''
+
+
 def trang_thai_tep_cai(co_exe, co_zip, nguyen):
     """Trạng thái thứ cài cho máy mới, xét lúc báo: 'co' (có tệp và nguyên), 'chua-xac-minh' (có tệp mà không nguyên), 'chi-zip' hay
     'khong' (contracts mục 9 bản 6). nguyen bắt buộc: chỗ gọi quên nó thì vỡ, không lặng lẽ nói "còn nguyên"."""
