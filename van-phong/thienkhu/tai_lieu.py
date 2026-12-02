@@ -603,13 +603,14 @@ def chu_drive(kho):
     return chu
 
 
-def _liet_ke(kho, drive=None):
-    """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ). drive: các thư mục Drive đã đọc (None thì đọc sổ ở đây)."""
+def _liet_ke(kho, drive=None, bo=()):
+    """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ). drive: các thư mục Drive đã đọc (None thì đọc sổ ở đây).
+    bo: tên các bàn không vào sổ (B36: bàn tự đăng ký chưa xác minh Gmail); dòng cũ của bàn đó bị gạch ở cuối lượt quét."""
     goc = [('Chung', 'chung', ''), (LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
     goc.append((os.path.join(LUU_TRU, '_Drive-chung'), 'chia', ''))      # mục Drive được chia sẻ: người được chia sẻ lấy thẳng (CHUNG); trùng bản trong thư mục nhân viên thì gộp
     nv = os.path.join(kho, 'Nhan-vien')
     if os.path.isdir(nv):
-        goc += [(os.path.join('Nhan-vien', n), 'rieng', n) for n in sorted(os.listdir(nv)) if os.path.isdir(os.path.join(nv, n))]
+        goc += [(os.path.join('Nhan-vien', n), 'rieng', n) for n in sorted(os.listdir(nv)) if n not in bo and os.path.isdir(os.path.join(nv, n))]
     for rel, khu, chu in goc:
         for thu, ds, fs in os.walk(os.path.join(kho, rel)):
             goc_khu = os.path.samefile(thu, os.path.join(kho, rel))
@@ -771,7 +772,7 @@ def _doc_vao(c, kho, rel, khu, chu, st, o, now, giu=False):
 _CU = "SELECT id, duong, mtime, size, loai || ' ' || nhan || ' ' || tom, gan_luc, sua FROM tl"
 
 
-def quet(kho, db, han=None):
+def quet(kho, db, han=None, bo=()):
     """Đưa sổ khớp với kho: thêm file mới, đọc lại file đã đổi, gạch file đã mất. Trả về (thêm hoặc đổi, gạch, tổng, số file còn chờ đọc).
 
     han: số giây đọc tối đa cho file mới hoặc vừa đổi; hết thì để lượt sau (còn chờ > 0). Lần đầu kéo Drive của công ty về có thể có
@@ -792,7 +793,7 @@ def quet(kho, db, han=None):
     lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ()) + (
         ocr.DUOI_ANH + ('.pdf',) if (can & 8 and not da & 8) or (can & 32 and not da & 32) else ()) + (('.pdf',) if can & 64 and not da & 64 else ())
     drive = drive_thu_muc(kho)
-    for rel, khu, chu in _liet_ke(kho, drive or []):
+    for rel, khu, chu in _liet_ke(kho, drive or [], bo):
         p = os.path.join(kho, rel)
         try:
             st = os.stat(p)
