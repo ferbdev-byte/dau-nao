@@ -357,9 +357,16 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
                 ten = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('ten', [''])[0]
                 if ten not in BO:
                     return self._json(400, {'loi': 'bộ lạ'})
-                dat_bo(ten)
+                with doi_bo:
+                    dat_bo(ten)
                 return self._json(200, {'ok': True, 'bo': ten})
+            if self.path.split('?')[0] == '/api/state':
+                # dat_bo đổi tài khoản rồi mới đăng nhập lại: trang hỏi giữa hai bước thì thấy khoá, tự tải lại giữa lúc khung đang gọi
+                # /__thu/bo ('Inspected target navigated or closed'). Không cho đọc trạng thái giữa chừng một lần đổi bộ.
+                with doi_bo:
+                    return super().do_GET()
             return super().do_GET()
+    doi_bo = threading.Lock()
     dat_bo(bo)
     sv = giao_dien.Sv(('127.0.0.1', 0), HThu)
     threading.Thread(target=sv.serve_forever, daemon=True).start()
