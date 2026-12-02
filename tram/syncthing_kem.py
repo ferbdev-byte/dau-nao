@@ -210,6 +210,43 @@ class May(lo_drive.MayWindows):
         except Exception:
             return False
 
+    # ---- khoá một tiến trình và cửa sổ chờ (B28): tệp cài và Bàn Việc dùng chung, bài thay bằng máy giả
+    def lay_khoa(self):
+        import mot_tien_trinh
+        return mot_tien_trinh.lay()
+
+    def tha_khoa(self, k):
+        import mot_tien_trinh
+        mot_tien_trinh.tha(k)
+
+    def ban_viec_tra_loi(self):
+        """(cổng, bản) của Bàn Việc đang trực trên máy này (trả lời /api/ping ở 8766-8768), hay None. Bản cũ không ghi bản thì là 0."""
+        import json
+        import urllib.request
+        for cong in (8766, 8767, 8768):
+            try:
+                j = json.loads(urllib.request.urlopen('http://127.0.0.1:%d/api/ping' % cong, timeout=1.5).read().decode('utf-8'))
+            except Exception:
+                continue
+            if isinstance(j, dict) and j.get('tram'):
+                b = j.get('phien_ban')
+                return cong, b if isinstance(b, int) and not isinstance(b, bool) else 0
+        return None
+
+    def dua_len_ben_kia(self):
+        import giao_dien
+        import mot_tien_trinh
+        h = mot_tien_trinh.cua_so_cua(mot_tien_trinh.ai_giu())
+        return bool(h) and (giao_dien.dua_len(h) or True)
+
+    def mo_cua_so(self, cong):
+        import giao_dien
+        giao_dien.mo_cua_so(cong)
+
+    def cua_so_cho(self, chu):
+        import mot_tien_trinh
+        return mot_tien_trinh.cua_so_cho(chu)
+
     def dong_ho(self):
         import time
         return time.monotonic()
