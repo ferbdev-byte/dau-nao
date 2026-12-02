@@ -271,6 +271,19 @@ def ca_cua(ma):
     return [c for c in CA if phu(c['ma'])]
 
 
+def mot_lan(ham):
+    """Khung chạy lại ca cho từng dòng trong dải (và cho mỗi dải đăng ký cùng hàm): bọc hàm ca để nó chỉ chạy một lần mỗi lần mở trình
+    duyệt, các dòng sau vẫn được tính là đã bấm và vẫn qua phép tìm dấu cũ (giữ tổng thời gian B24 dưới trần). Ca ngoài trình duyệt chạy đủ."""
+    def chay(t):
+        da = t.__dict__.setdefault('_da_chay', set())
+        if t.td is not None and ham in da:
+            return
+        da.add(ham)
+        return ham(t)
+    chay.__name__, chay.__doc__ = ham.__name__, ham.__doc__
+    return chay
+
+
 def trang_thu(html):
     """Trang thử: chèn móc window.__bvThu vào đầu <head>, trước mọi mã của trang (research R-05; analyze-3 C13). Trang thật chỉ đọc biến này."""
     return html.replace('<head>', '<head><script>window.__bvThu={boQuaPhanMem:true}</script>', 1)

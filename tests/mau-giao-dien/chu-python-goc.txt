@@ -1,4 +1,4 @@
-# goc 57434559819c23225583b870fe959604d2572a53
+# goc 805c05cceeeea759ebf6b431764407e8412011b1
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -81,6 +81,10 @@ tram/giao_dien.py	Không thấy file này trong lượt lấy Drive gần nhất
 tram/giao_dien.py	Xin một bản đã duyệt về máy
 tram/giao_dien.py	Lệnh không hợp lệ.
 tram/giao_dien.py	Không ghi được sổ hồ sơ: %s
+tram/giao_dien.py	Không ghi được phiếu duyệt: %s
+tram/giao_dien.py	Gửi phiếu %s một tài liệu
+tram/giao_dien.py	duyệt
+tram/giao_dien.py	trả lại
 tram/giao_dien.py	Không ghi được góp ý: %s
 tram/giao_dien.py	Đã gửi một góp ý cho người điều hành
 tram/giao_dien.py	Không ghi được phiếu xin lấy lại: %s
@@ -145,6 +149,10 @@ tram/gop_y.py	Viết vài chữ để người điều hành hiểu bạn muốn
 tram/gop_y.py	Góp ý dài quá %d ký tự. Viết gọn lại, hoặc chia làm hai lần gửi.
 tram/gop_y.py	Hôm nay bạn đã gửi %d góp ý. Việc gấp thì nhắn thẳng người điều hành.
 tram/ho_so.py	^(bản sao của|ban sao cua|copy of)\s+
+tram/ho_so.py	Bàn này không có quyền duyệt.
+tram/ho_so.py	Tệp này không còn chờ duyệt, hay đã có bản mới. Chờ danh sách mới rồi xem lại.
+tram/ho_so.py	Lệnh không hợp lệ.
+tram/ho_so.py	Ghi lý do trả lại (từ 3 tới 300 ký tự).
 tram/ho_so.py	Đặt tên cho hồ sơ, ví dụ: Hợp đồng Tân Á.
 tram/ho_so.py	Chọn loại hồ sơ: tài liệu có duyệt hay việc thường.
 tram/ho_so.py	Bàn này đã có %d hồ sơ. Báo người điều hành để dọn bớt.
@@ -496,6 +504,8 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
+tram/tram.py	Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.
+tram/tram.py	Tệp bạn để chờ duyệt hiện kết quả ngay cạnh tên: đã duyệt, hay bị trả lại kèm lý do.
 tram/tram.py	Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.
 tram/tram.py	Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.
 tram/tram.py	Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.

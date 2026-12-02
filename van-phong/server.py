@@ -54,6 +54,7 @@ if __name__ == '__main__':
     nap('ai_nap', mc.tro_ly.ai_nap)
     nap('lich_nap', mc.lich.lich_nap)
     nap('ql_nap', mc.quan_ly.ql_nap)
+    nap('cp_nap', mc.duyet.cp_nap)            # B35: đợt sửa xoá hàng loạt đã báo khẩn, để khởi động lại không báo lại
     vong.chay('nhip', mc.phuc_hoi.nhip_loop)
     first = {}
     try:
@@ -75,6 +76,9 @@ if __name__ == '__main__':
     vong.chay('an_giang', mc.an_giang.ag_loop)
     vong.chay('an_giang_cu', mc.an_giang.ag_cu_loop)
     vong.chay('tt', mc.ban.tt_loop)
+    vong.chay('duyet', mc.duyet.dv_loop)          # B35: phiếu duyệt của bàn có quyền
+    vong.chay('chong_pha', mc.duyet.cp_loop)      # B35: sửa xoá hàng loạt
+    vong.chay('hang_ban', mc.duyet.hang_loop)     # B35: hàng chờ tệp lớn của sổ phiên bản
     vong.chay('ql', mc.quan_ly.ql_loop)
     vong.chay('hoc', mc.quan_ly.hoc_loop)
     vong.chay('may', mc.ban.may_loop)
