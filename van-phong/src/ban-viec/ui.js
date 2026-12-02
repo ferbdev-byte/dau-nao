@@ -88,9 +88,12 @@
     var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
     ten = khoa ? 'khoa' : ten || manTrenDuong();
     if (!khoa && ten === 'khoa') ten = 'hom-nay';
+    if (!khoa && BV.tl) {          // cột Trợ lý (M14) nằm cạnh màn đang mở: mục Trợ lý mở rộng cột, chọn mục khác thì thu lại
+      if (ten === 'tro-ly') { BV.tl.mo(true, doiTieuDiem); ten = manDang || 'hom-nay'; doiTieuDiem = false; } else if (doiTieuDiem) BV.tl.mo(false);
+    }
     var sec = document.querySelector('[data-man="' + ten + '"]') || document.querySelector('[data-man="hom-nay"]');
     ten = sec.dataset.man;
-    [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { m.hidden = m !== sec; });
+    [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { if (m.dataset.man !== 'tro-ly') m.hidden = m !== sec; });
     [].forEach.call(nav.querySelectorAll('a[data-den]'), function (a) {
       if (a.dataset.den === ten && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -126,13 +129,12 @@
     if (e.key === 'Escape' && bang.classList.contains('mo')) { moBang(false); chuong.focus(); }
   });
   document.addEventListener('click', function (e) {
-    if (bang.classList.contains('mo') && !e.target.closest('.noi-o')) moBang(false);
+    if (bang.classList.contains('mo') && e.target.closest('.noi-o') !== chuong.parentNode) moBang(false);   // bấm tên người dùng cũng đóng chuông
   });
   $('mo-thu-muc').addEventListener('click', function () { BV.post('/api/lo-drive', { lenh: 'mo-thu-muc' }); });
 
   /* ---------- vẽ khung ---------- */
-  var NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng luật', ngan: 'Nằm ngoài ba ngăn' };
-  var MAY_CHU = { noi: ['đang nối', 'tot'], mat: ['mất kết nối', 'loi'] };
+  var MAY_CHU = { noi: ['đang nối', 'tot'], mat: ['mất kết nối', 'loi'], tam: ['đang nối lại', 'canh'] };   // tam: máy chủ đang khởi động lại (W-336)
   var DRIVE = { chua: 'chưa chuẩn bị', dang: 'đang chuẩn bị', 'chua-thay': 'chưa thấy thư mục bàn', 'san-sang': 'sẵn sàng' };
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
   var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; return e; };
@@ -140,14 +142,15 @@
 
   function ve(s) {
     var t = (s && s.tram) || {}, hs = t.ho_so || {}, noi = t.noi || {}, ld = t.lo_drive && DRIVE[t.lo_drive.tt] ? t.lo_drive : null;
-    var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
+    var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];   // nhac: chỉ để biết khi nào vẽ lại
     var viec = t.viec || {}, soViec = ((viec.cho || {}).so || 0) + ((viec.lam || {}).so || 0), hom = new Date();
     BV.ui.s = s;
     BV.ui.moc.forEach(function (f) { try { f(s); } catch (e) { /* một màn hỏng không chặn khung */ } });   // màn khoá, cập nhật, Chuẩn bị máy: mỗi màn tự so khoá vẽ của nó
     Object.keys(BV.man).forEach(function (m) {
       try { BV.man[m](s); } catch (e) { if (window.console) console.error(e); }   // một màn hỏng không làm hỏng khung
     });
-    var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, noi.tt, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
+    var vang = (t.vang || {}).tt === 'tam' ? 'tam' : noi.tt;
+    var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, vang, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
       nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString()]);
     if (k === khoaVe) return;
     khoaVe = k;
@@ -162,10 +165,10 @@
     dat('vt', ten.trim().charAt(0).toUpperCase());
     dat('ngay', hom.toLocaleDateString('vi-VN', { weekday: 'long' }) + ', ' + hai(hom.getDate()) + '/' + hai(hom.getMonth() + 1) + '/' + hom.getFullYear());
 
-    var mc = MAY_CHU[noi.tt] || ['không rõ', 'canh'];
+    var mc = MAY_CHU[vang] || ['không rõ', 'canh'];
     dat('may-chu', 'Máy chủ: ' + mc[0]);
     $('cham-may-chu').className = 'cham ' + mc[1];
-    $('may-chu-yen').hidden = noi.tt === 'noi';
+    $('may-chu-yen').hidden = vang === 'noi';
     var dr = ld ? (ld.buoc === 'chua-du-ngan' ? 'thư mục bàn chưa đủ ngăn' : DRIVE[ld.tt]) : hs.co_drive ? 'máy chủ đã gửi' : 'chưa có dữ liệu';
     dat('drive', 'Drive: ' + dr);
     $('cham-drive').className = 'cham ' + (ld ? (ld.tt === 'san-sang' ? 'tot' : ld.tt === 'dang' ? '' : 'canh') : hs.co_drive ? 'tot' : '');
@@ -181,27 +184,6 @@
     nav.querySelector('[data-dem="viec-giao"]').textContent = soViec ? String(soViec) : '';
     nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';
 
-    var so = $('so-nhac');
-    so.textContent = nhac.length ? String(nhac.length) : '';
-    so.hidden = !nhac.length;
-    chuong.setAttribute('aria-label', nhac.length ? 'Cần bạn xem ' + nhac.length + ' việc' : 'Thông báo');
-    var ds = $('ds-nhac');
-    ds.textContent = '';
-    if (!nhac.length) {
-      var p = document.createElement('p');
-      p.className = 'phu';
-      p.textContent = 'Không có việc nào cần xử lý.';
-      ds.appendChild(p);
-    }
-    nhac.slice(0, 10).forEach(function (n) {
-      var d = document.createElement('p'), b = document.createElement('b'), sp = document.createElement('span');
-      d.className = 'tb';
-      b.textContent = (n && n.ten) || 'Một file trên Drive';
-      sp.textContent = (n && (NHAC[n.loai] || n.cau)) || '';
-      d.appendChild(b);
-      d.appendChild(sp);
-      ds.appendChild(d);
-    });
     mo(manDang || manTrenDuong(), false);
   }
 
@@ -226,7 +208,7 @@
     return taiMoi;
   }
   /* nhịp hỏi lại (mili giây): kho là /api/tra của Tìm trong kho, khoHet là lúc thôi chờ, tra là /api/tra khi lấy bản đã duyệt */
-  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: function (ten) { mo(ten, false); }, moc: BV.moc || [], nhip: { kho: 2000, khoHet: 180000, tra: 2500 } };
+  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: function (ten) { mo(ten, false); }, dang: function () { return manDang; }, moc: BV.moc || [], nhip: { kho: 2000, khoHet: 180000, tra: 2500 } };
 
   /* ---------- giảm chuyển động: theo hệ điều hành, đổi giữa chừng cũng theo ---------- */
   var giam = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;

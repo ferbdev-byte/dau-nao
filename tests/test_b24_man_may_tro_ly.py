@@ -380,7 +380,7 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         kiem(t.tinh("location.hash") == '#man=ho-so', 'W-172: nút Mở <mã> mở hồ sơ')
         # W-231: trợ lý đang làm việc; trợ lý dừng thì có khung đã dừng ở đầu cột và nhãn "đã dừng" ở mục Trợ lý của thanh bên
         mo_tl(t)
-        mau(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'Đang làm “Soạn báo giá”'},{ten:'claude-2',vai:'',nguon:'claude',viec:'Đang chờ việc'}]")
+        mau(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'Đang làm: Soạn báo giá'},{ten:'claude-2',vai:'',nguon:'claude',viec:'Đang chờ việc'}]")
         co_trong(chu_o(t, '[data-o="tl-tt"]') or '', 'claude-1', 'và 1 trợ lý nữa', 'Đang làm “Soạn báo giá”')
         mau(t, "t.ho_so=HO;t.song=0")
         kiem('Trợ lý đã dừng' in (chu_o(t, '[data-o="tl-dung"]') or '') and tim_nut(t, 'Cách bật lại trợ lý', '[data-o="tl-dung"]'), 'khung Trợ lý đã dừng')
@@ -511,7 +511,8 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
     try:
         mau(t, "t.nguoi_dung='Nguyễn Thị Mẫu'", "{'/api/dung':{ok:true},'/api/dang-xuat':{ok:true}}")
         t.man('hom-nay')
-        kiem(chu_o(t, n) == 'N Nguyễn Thị Mẫu' and t.tinh("document.querySelector('%s').tagName" % n) == 'BUTTON', 'W-024: tên người dùng là nút: %r' % chu_o(t, n))
+        kiem(chu(t, 'vt') == 'N' and chu(t, 'nguoi') == 'Nguyễn Thị Mẫu' and t.tinh("document.querySelector('%s').tagName" % n) == 'BUTTON'
+             and t.tinh("document.querySelector('%s').contains(document.querySelector('[data-o=\"nguoi\"]'))" % n), 'W-024: tên người dùng là nút')
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'W-029: aria-expanded')
         t.tinh("document.querySelector('%s').click()" % n)
         cho(t)
