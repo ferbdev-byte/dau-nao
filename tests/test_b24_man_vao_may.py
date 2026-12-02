@@ -124,7 +124,7 @@ def mat(t, o):
     ten = t.tinh("(function(b){return (b.getAttribute('aria-label')||b.textContent||'').trim()})(%s)" % q)
 
     def kieu():
-        return (t.tinh(q + ".getAttribute('aria-pressed')"), t.tinh("document.querySelector('[data-o=\"%s\"]').type" % o))
+        return [t.tinh(q + ".getAttribute('aria-pressed')"), t.tinh("document.querySelector('[data-o=\"%s\"]').type" % o)]
     a = kieu()
     t.tinh(q + ".click()")
     b = kieu()
@@ -176,7 +176,8 @@ def test_W_205_W_210_W_213_man_khoa(t):
         kiem(q and q['n'] == 'Đăng nhập' and q['q'] == QUEN and q['sau'] and 0 <= q['cach'] <= 40,
              'W-213: "%s" phải nằm ngay dưới nút Đăng nhập: %r' % (QUEN, q))
         kiem(not t.tinh("!!document.querySelector('[data-man=\"khoa\"] input[type=checkbox]')") and
-             not re.search(r'nhớ đăng nhập', t.tinh("document.querySelector('[data-man=\"khoa\"]').innerText"), re.I), 'W-213: không có "nhớ đăng nhập"')
+             not re.search(r'nhớ đăng nhập', t.tinh("[].map.call(document.querySelectorAll('[data-man=\"khoa\"] label,[data-man=\"khoa\"] button'),"
+                                                    "function(e){return e.textContent}).join(' ')"), re.I), 'W-213: không có ô "nhớ đăng nhập"')
         ve(t, khoa_tt() + ";t.ten='';t.may='PC-LAN';s.cong_khai=false")
         kiem(chu(t, 'khoa-ten') == 'Bàn Việc' and chu(t, 'khoa-dan') == 'Gõ mật khẩu người điều hành cấp cho bàn này.', 'W-207: chưa đặt tên')
         kiem(chu(t, 'khoa-ban') == 'Bàn: chưa rõ tên' and not chu(t, 'khoa-cty'), 'W-205, W-206: bàn chưa rõ tên, văn phòng trống: %r %r'
@@ -562,7 +563,8 @@ class B24ManVaoMay(unittest.TestCase):
             td.tinh(CHO % 100)
 
         self.assertTrue(td.tinh("!!document.querySelector('[data-man=\"khoa\"]:not([hidden])')"), 'chưa đăng nhập: trang mới phải mở màn khoá')
-        self.assertEqual(q('khoa-dan'), 'Gõ mật khẩu người điều hành cấp cho bàn này.')
+        self.assertEqual(q('khoa-dan'), 'Gõ mật khẩu của bạn để vào.' if khoa.tinh_trang(giao_dien.S['thu_muc'])['ten']
+                         else 'Gõ mật khẩu người điều hành cấp cho bàn này.')
         self.assertEqual(q('khoa-quen'), QUEN)
         for h in (768, 690):
             co(h)

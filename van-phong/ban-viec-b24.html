@@ -144,6 +144,27 @@ dialog.hop::backdrop{background:rgba(0,0,0,.45)}
 dialog.hop h2{font-size:var(--co-h2);font-weight:600;margin-bottom:var(--k2)}
 dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:var(--k4);flex-wrap:wrap}
 
+/* màn khoá M02, đặt mật khẩu lần đầu M03: phủ cả trang, thẻ bên trái, tủ to bên phải (≤ 560x480, design-decision mục 6) */
+:root[data-khoa] .khung{display:none}
+.man-khoa{min-height:100vh;display:grid;grid-template-columns:minmax(0,420px) minmax(0,560px);justify-content:center;align-items:center;gap:var(--k12);padding:var(--k6)}
+.khoa-the{background:var(--mat);border-radius:var(--bo-lon);box-shadow:var(--bong-2);border:1px solid transparent;padding:var(--k8) var(--k8) var(--k6);display:grid;gap:var(--k2)}
+.khoa-the .hieu{padding:0;min-height:0;margin-bottom:var(--k2)}
+.khoa-the h1{font-size:var(--co-h1);font-weight:600;line-height:1.3;outline:none;overflow-wrap:anywhere}
+.khoa-dan{margin:var(--k2) 0}
+.khoa-f{display:grid;gap:var(--k2)}
+.khoa-f label{font-size:var(--co-nho);font-weight:600;color:var(--chu-2);margin-top:var(--k1)}
+.o{width:100%;min-height:var(--cao-o);padding:0 var(--k3);border:1px solid var(--vien-o);border-radius:var(--bo);background:var(--mat);font-size:var(--co)}
+.o:focus-visible{outline:2px solid var(--chinh-vong);outline-offset:0;border-color:var(--chinh-vong)}
+.o-mk{position:relative;display:block}
+.o-mk .o{padding-right:52px}
+.mat{position:absolute;right:2px;top:2px;bottom:2px;width:44px;display:grid;place-items:center;border:0;border-radius:var(--bo-nho);background:transparent;color:var(--chu-2)}
+.mat[aria-pressed="true"]{color:var(--lien-ket)}
+@media (hover:hover){.mat:hover{background:var(--mat-3);color:var(--chu)}}
+.khoa-f .nut{margin-top:var(--k3)}
+.loi{color:var(--loi);background:var(--loi-nen);border-radius:var(--bo);padding:var(--k2) var(--k3)}
+.o3d.o3d-khoa{height:min(480px,calc(100vh - 96px));max-width:560px;width:100%}
+@media (max-width:1000px){.man-khoa{grid-template-columns:minmax(0,440px)}.o3d.o3d-khoa{display:none}}
+
 /* giảm chuyển động (Windows, đọc cả lúc trang đang mở; trang ghi data-giam lên gốc): không di chuyển, không co, không chuyển màu; bảng nổi và dòng báo
    chỉ hiện dần 200 ms (mục 5) */
 :root[data-giam] *,:root[data-giam] *::before,:root[data-giam] *::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}
@@ -241,6 +262,40 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
     </section>
   </main>
 </div>
+<section class="man-khoa" data-man="khoa" aria-labelledby="bv-khoa-ten" hidden>
+  <div class="khoa-the">
+    <p class="hieu"><i class="bl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i><span data-o="khoa-cty"></span></p>
+    <h1 id="bv-khoa-ten" data-o="khoa-ten" tabindex="-1" data-phai-thay>Bàn Việc</h1>
+    <p class="phu" data-o="khoa-ban"></p>
+    <p class="phu" data-o="khoa-may"></p>
+    <p class="khoa-dan" data-o="khoa-dan"></p>
+    <form class="khoa-f" data-o="khoa-f" novalidate>
+      <label for="bv-khoa-ten-o" data-o="khoa-l-ten" hidden>Tên của bạn</label>
+      <input class="o" id="bv-khoa-ten-o" data-o="khoa-ten-o" hidden autocomplete="name" maxlength="40" placeholder="Tên của bạn, ví dụ Nguyễn Thị Lan">
+      <label for="bv-khoa-mk" data-o="khoa-l-mk">Mật khẩu</label>
+      <span class="o-mk"><input class="o" id="bv-khoa-mk" data-o="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu" data-phai-thay><button class="mat" type="button" data-mat="khoa-mk" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+      <label for="bv-khoa-mk2" data-o="khoa-l-mk2" hidden>Gõ lại mật khẩu mới</label>
+      <span class="o-mk" data-o="khoa-o-mk2" hidden><input class="o" id="bv-khoa-mk2" data-o="khoa-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới"><button class="mat" type="button" data-mat="khoa-mk2" aria-pressed="false" aria-label="Hiện mật khẩu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+      <button class="nut chinh rong" type="submit" data-o="khoa-nut" data-phai-thay>Đăng nhập</button>
+      <p class="phu nho" data-o="khoa-quen" data-phai-thay>Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm</p>
+      <p class="loi" data-o="khoa-loi" role="alert" hidden></p>
+    </form>
+  </div>
+  <div class="o3d o3d-khoa" data-o3d="khoa">
+    <svg class="du-phong" viewBox="0 0 400 300" aria-hidden="true">
+      <ellipse cx="200" cy="262" rx="150" ry="22" style="fill:var(--chu);opacity:.07"/>
+      <g style="stroke:var(--vien-o);stroke-width:2;fill:var(--mat-3)">
+        <path d="M80 190 L200 230 L320 190 L320 214 L200 254 L80 214 Z"/>
+        <path d="M80 120 L200 160 L320 120 L320 144 L200 184 L80 144 Z"/>
+        <path d="M80 50 L200 90 L320 50 L320 74 L200 114 L80 74 Z"/>
+      </g>
+      <path d="M200 254 L320 214 L320 202 L200 242 Z" style="fill:var(--xong)"/>
+      <path d="M200 184 L320 144 L320 132 L200 172 Z" style="fill:var(--canh-dau)"/>
+      <path d="M200 114 L320 74 L320 62 L200 102 Z" style="fill:var(--chinh)"/>
+      <g style="fill:var(--mat);stroke:var(--vien-2)"><path d="M110 60 L200 30 L290 60 L200 90 Z"/><path d="M110 130 L200 100 L290 130 L200 160 Z"/><path d="M110 200 L200 170 L290 200 L200 230 Z"/></g>
+    </svg>
+  </div>
+</section>
 <p class="bao" data-o="bao" role="status" aria-live="polite"></p>
 <dialog class="hop" data-o="hop" aria-labelledby="bv-hop-tieu" aria-describedby="bv-hop-loi">
   <h2 id="bv-hop-tieu"></h2>
@@ -523,27 +578,36 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   /* Lời của Bàn Việc có thể kèm đường dẫn trên máy ("… Thư mục: C:\…"): bỏ phần đó, người đọc không cần (FR-022). */
   var loiDoc = function (s) { return String(s).replace(/\s*[^.:!?]*:\s*(?:[A-Za-z]:[\\/]|\\\\|\/)\S.*$/, '').trim(); };
 
-  BV.post = function (duong, than) {
-    return fetch(duong, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than) })
+  /* Lời gọi trần: trả lời JSON của Bàn Việc, null khi không gọi được. Màn khoá, màn cập nhật tự bày lời của chúng. */
+  BV.goi = function (duong, than) {
+    return fetch(duong, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than || {}) })
       .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j && j.loi) {
-          BV.bao(loiDoc(j.loi), true);
-          if (j.khoa) location.reload();
-          return null;
-        }
-        BV.ui.tai();
-        return j;
-      }, function () {
+      .then(null, function () { return null; });
+  };
+  BV.post = function (duong, than) {
+    return BV.goi(duong, than).then(function (j) {
+      if (!j) {
         BV.bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.', true);
         return null;
-      });
+      }
+      if (j.loi) {
+        BV.bao(loiDoc(j.loi), true);
+        if (j.khoa) location.reload();
+        else if (j.cap_nhat) BV.ui.tai();      // có bản mới: hỏi lại để màn cập nhật hiện
+        return null;
+      }
+      BV.ui.tai();
+      return j;
+    });
   };
 
   /* ---------- mở màn theo #man= ---------- */
   var nav = document.querySelector('aside.ben nav');
   var manDang = '';
   function mo(ten, doiTieuDiem) {
+    var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
+    ten = khoa ? 'khoa' : ten || manTrenDuong();
+    if (!khoa && ten === 'khoa') ten = 'hom-nay';
     var sec = document.querySelector('[data-man="' + ten + '"]') || document.querySelector('[data-man="hom-nay"]');
     ten = sec.dataset.man;
     [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { m.hidden = m !== sec; });
@@ -599,7 +663,8 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
     var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
     var viec = t.viec || {}, soViec = ((viec.cho || {}).so || 0) + ((viec.lam || {}).so || 0), hom = new Date();
     BV.ui.s = s;
-    var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, noi.tt, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
+    BV.ui.moc.forEach(function (f) { try { f(s); } catch (e) { /* một màn hỏng không chặn khung */ } });   // màn khoá, cập nhật, Chuẩn bị máy: mỗi màn tự so khoá vẽ của nó
+    var k =JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, noi.tt, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
       nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString()]);
     if (k === khoaVe) return;
     khoaVe = k;
@@ -672,7 +737,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
       khoaVe = '';
     });
   }
-  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve };
+  BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: mo, moc: BV.moc || [] };
 
   /* ---------- giảm chuyển động: theo hệ điều hành, đổi giữa chừng cũng theo ---------- */
   var giam = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -688,6 +753,79 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   tai();
   setInterval(tai, BV.ui.chuKy);
   try { if (BV.canh && BV.canh.bat) BV.canh.bat(document.querySelector('[data-o3d="tu"]')); } catch (e) { goc.dataset.khong3d = 'loi'; }
+})();
+</script>
+<script>
+/* Màn khoá M02: chưa đăng nhập thì chỉ có màn này (ui.js mo() ép về 'khoa'). Nối /api/dang-nhap thật; máy chủ đếm lần sai và bắt chờ
+   (tram/khoa.py), trang không đếm gì. Sai thì xoá ô, tiêu điểm về ô. Đúng thì tải lại cùng trang. Lần đầu đặt tên và mật khẩu (M03) do
+   man/dat-mat-khau.js lo phần riêng (BV.manDoi). Chữ động chỉ đặt qua textContent. */
+(function () {
+  'use strict';
+  var BV = window.BV, goc = document.documentElement;
+  var $ = function (o) { return document.querySelector('[data-o="' + o + '"]'); };
+  var SAI = 'Mật khẩu không đúng. Gõ lại, bấm hình con mắt để xem chữ vừa gõ, rồi bấm Đăng nhập.';   // design-decision mục 2
+  var dang = null, che = '', khoaVe = '';
+
+  var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; e.hidden = !chu; };
+  function baoLoi(chu, o) { var e = $('khoa-loi'); e.textContent = chu; e.hidden = false; if (o) o.focus(); }
+
+  function ve(s) {
+    var t = s.tram || {}, k = t.khoa || {}, can = !!k.can;
+    if (can !== dang) {
+      dang = can;
+      if (can) goc.dataset.khoa = ''; else delete goc.dataset.khoa;
+      BV.ui.mo();
+    }
+    if (!can) { che = khoaVe = ''; return; }
+    var doi = !!k.doi, an = !doi && (!k.co_tk || !!k.bi_khoa), cty = s.cong_khai && s.org ? String(s.org) : '';
+    var kv = JSON.stringify([k, t.ten, t.may, cty]);
+    if (kv === khoaVe) return;
+    khoaVe = kv;
+    document.title = 'Bàn Việc' + (cty ? ' · ' + cty : '');
+    dat('khoa-cty', cty);
+    $('khoa-ten').textContent = doi ? 'Đặt tên và mật khẩu của bạn' : 'Bàn Việc' + (k.ten ? ' của ' + k.ten : '');
+    dat('khoa-ban', 'Bàn: ' + (t.ten || 'chưa rõ tên'));
+    dat('khoa-may', t.may ? 'Máy tính: ' + t.may : '');
+    dat('khoa-dan', doi ? 'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
+      : !k.co_tk ? 'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.'
+      : k.bi_khoa ? 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
+      : k.ten ? 'Gõ mật khẩu của bạn để vào.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.');
+    $('khoa-f').hidden = an;
+    var kieu = an ? 'an' : doi ? 'doi' : 'vao';
+    if (kieu === che) return;
+    che = kieu;                                   // đổi kiểu màn: dựng lại ô, tiêu điểm vào ô đầu
+    $('khoa-loi').hidden = true;
+    if (BV.manDoi) BV.manDoi.ve(doi);
+    $('khoa-quen').hidden = doi;
+    if (!an) (doi && BV.manDoi ? $('khoa-ten-o') : $('khoa-mk')).focus();
+  }
+
+  function gui() {
+    var o = $('khoa-mk'), n = $('khoa-nut'), doi = che === 'doi' && BV.manDoi;
+    $('khoa-loi').hidden = true;
+    if (doi) { var x = BV.manDoi.kiem(); if (x) return baoLoi(x[0], x[1]); }
+    else if (!o.value) return o.focus();
+    n.disabled = true;
+    BV.goi(doi ? '/api/doi-mat-khau' : '/api/dang-nhap', doi ? BV.manDoi.than() : { mat_khau: o.value }).then(function (j) {
+      n.disabled = false;
+      if (j && j.ok) { location.reload(); return; }       // vào được: tải lại cùng trang, máy chủ đã đặt phiên
+      if (!doi) o.value = '';
+      var loi = j && j.loi ? String(j.loi) : doi ? 'Chưa lưu được.' : 'Chưa đăng nhập được.';
+      baoLoi(loi === 'Mật khẩu không đúng.' ? SAI : loi, o);
+    });
+  }
+
+  $('khoa-f').addEventListener('submit', function (e) { e.preventDefault(); gui(); });
+  $('khoa-f').addEventListener('input', function () { $('khoa-loi').hidden = true; });
+  /* nút con mắt: hiện chữ vừa gõ; tên truy cập giữ nguyên, trạng thái nằm ở aria-pressed */
+  document.querySelector('[data-man="khoa"]').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mat]');
+    if (!b) return;
+    var o = $(b.dataset.mat), hien = o.type === 'password';
+    o.type = hien ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(hien));
+  });
+  BV.ui.moc.push(ve);
 })();
 </script>
 </body></html>
