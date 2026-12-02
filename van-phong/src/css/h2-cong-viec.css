@@ -1,0 +1,66 @@
+/* ================= B38-2 nhóm A: Giao việc, Cần để ý, Tài liệu (kho và sổ lấy), AI tài liệu theo DNA (css/dna.css) =================
+   Chỉ khi giao diện máy chủ mới bật (cờ GIAO_DIEN_HOST_MOI hay ?ban-do=1): js/h2-cong-viec.js gắn lớp .dna .h2a lên bốn màn. Biến màu cũ của các thành phần
+   (--panel, --fg, --accent...) trỏ sang token DNA nên mọi nút, ô, danh sách sẵn có mang màu mới mà không đổi mã hay id (bảng kê B38-0 giữ nguyên).
+   Mỗi màn một màu nhấn của phòng (--h2a). Chuyển động nhẹ theo 38e: thẻ sáng viền khi đang chọn, dòng mới mờ dần vào từ trên, việc đang làm lần lượt sáng;
+   người dùng xin bớt chuyển động thì đứng yên. Đầu màn kiểu DNA (.h2a-dau) chỉ hiện ở giao diện mới. */
+.h2a-dau{display:none}
+#viec{--h2a:var(--dna-p2)}#ops{--h2a:var(--dna-p1)}#khotl{--h2a:var(--dna-p4)}#aitl{--h2a:var(--dna-p3)}
+.h2a{
+  --bg:var(--dna-nen);--panel:var(--dna-the);--panel2:var(--dna-the2);--line:var(--dna-vien);--fg:var(--dna-chu);--muted:var(--dna-chu2);--tx2:var(--dna-chu2);
+  --accent:var(--h2a);--on-accent:var(--dna-nen);--mark:var(--dna-cho);--lua:var(--h2a);--tia:var(--h2a);--brass:var(--h2a);
+  --ready:var(--dna-ok);--wait:var(--dna-cho);--danger:var(--dna-loi);--off:var(--dna-mo);--dot-ok:var(--dna-ok);--dot-wait:var(--dna-cho);--dot-bad:var(--dna-loi);--dot-off:var(--dna-tat);
+  --ready-bg:rgba(61,220,151,.08);--wait-bg:rgba(245,185,66,.08);--off-bg:rgba(255,255,255,.04);
+  --t-pink:rgba(255,90,78,.08);--t-yellow:rgba(245,185,66,.07);--t-green:rgba(61,220,151,.07);--t-blue:rgba(255,255,255,.04);
+  --hl:rgba(255,255,255,.06);--hover:rgba(255,255,255,.05);--press:rgba(255,255,255,.1);--neutral:rgba(255,255,255,.08);
+  --r-xs:6px;--r-sm:var(--dna-r2);--r-md:var(--dna-r);--r-lg:var(--dna-r);--display:var(--dna-font);--body:var(--dna-font);
+  --h2a-sang:color-mix(in srgb,var(--h2a) 45%,transparent);
+  font-family:var(--dna-font);border-radius:var(--dna-r);padding:var(--dna-k4)!important;box-sizing:border-box}
+/* đầu màn: chấm màu phòng + TÊN VIẾT HOA giãn chữ + dòng phụ; bên phải là số đếm của màn */
+.h2a .h2a-dau{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 var(--dna-k3)}
+.h2a .h2a-dau .dna-cham{background:var(--h2a);box-shadow:0 0 10px var(--h2a-sang)}
+.h2a .h2a-dau .dna-nhan{color:var(--dna-chu);font-size:12px}
+.h2a .h2a-dau p{margin:0;flex-basis:100%;font-size:12.5px;color:var(--dna-mo)}
+/* tiêu đề khối cũ trong bốn màn: nhãn VIẾT HOA giãn chữ như thẻ phòng trên bản đồ */
+.h2a h3,.h2a .giao h2,.h2a #tl-dem,.h2a #sl>summary,.h2a .ai-hoi>label{font-size:11.5px!important;font-weight:600!important;letter-spacing:.16em;text-transform:uppercase;color:var(--dna-chu2)!important}
+.h2a .giao h2 label{color:var(--dna-chu)}
+/* thẻ: viền mờ, sáng viền màu phòng khi đang dùng (focus bên trong hay rê chuột) */
+.h2a .giao,.h2a .dap,.h2a .ai-hop,.h2a .ai-hoi,.h2a .ai-kq,.h2a #sl,.h2a .tlf:not(#sl-f){background:var(--dna-the)!important;border:1px solid var(--dna-vien)!important;border-radius:var(--dna-r)!important;box-shadow:none!important;transition:border-color .25s,box-shadow .25s}
+.h2a .giao:focus-within,.h2a .ai-hoi:focus-within,.h2a .ai-hop:focus-within,.h2a #sl[open]:focus-within,.h2a .tlf:not(#sl-f):focus-within{border-color:var(--h2a)!important;box-shadow:0 0 0 1px var(--h2a-sang),0 0 28px -6px var(--h2a-sang)!important}
+.h2a textarea,.h2a input[type=search],.h2a input[type=date],.h2a select{background:var(--dna-nen2)!important;border:1px solid var(--dna-vien)!important;color:var(--dna-chu)!important;border-radius:var(--dna-r2)!important}
+.h2a textarea:focus,.h2a input:focus,.h2a select:focus{border-color:var(--h2a)!important;outline:none}
+.h2a ::placeholder{color:var(--dna-mo)}
+/* chọn cách gửi việc, lọc theo loại, phân tích nhanh: chip DNA, chip đang chọn sáng màu phòng */
+.h2a .kieu{background:none!important;border:0!important;gap:8px;display:flex!important;flex-wrap:wrap}
+.h2a .kieu .con{display:none!important}
+.h2a .kieu label,.h2a .tlm button,.h2a .ai-nhanh .btn{flex:0 0 auto!important;width:auto!important;min-height:34px;padding:6px 14px!important;border:1px solid var(--dna-vien)!important;border-radius:var(--dna-r2)!important;background:var(--dna-the)!important;color:var(--dna-chu)!important;font-size:12.5px!important;font-weight:500!important;box-shadow:none!important}
+.h2a .kieu label:has(input:checked),.h2a .tlm [aria-pressed=true],.h2a .tlm .on{border-color:var(--h2a)!important;box-shadow:0 0 14px -4px var(--h2a-sang)!important;color:var(--dna-chu)!important}
+.h2a .kieu label:has(input:focus-visible){outline:2px solid var(--dna-chu);outline-offset:2px}
+/* nút chính: viền màu phòng, nền đen; nút thường: viền mờ */
+.h2a .btn{border-radius:999px!important}
+.h2a .btn.go{background:var(--h2a)!important;color:var(--dna-nen)!important;border-color:transparent!important}
+.h2a .btn.go:disabled{background:var(--dna-the2)!important;color:var(--dna-mo)!important}
+.h2a .btn.go kbd{background:rgba(0,0,0,.18);color:inherit}
+/* đường việc: số đếm lớn ở đầu cột, phiếu là dòng tối viền mờ như dòng trợ lý trong thẻ phòng */
+.h2a .ga2 .nut{font-family:var(--dna-mono);font-weight:700;background:var(--dna-nen)!important;border:1px solid var(--mau);color:var(--dna-chu)!important;box-shadow:0 0 12px -2px color-mix(in srgb,var(--mau) 60%,transparent)}
+.h2a .ga2.co .nut{background:var(--mau)!important;color:var(--dna-nen)!important}
+.h2a .ga2[data-col=cho]{--mau:var(--dna-cho)}.h2a .ga2[data-col=lam]{--mau:var(--h2a)}.h2a .ga2[data-col=xong]{--mau:var(--dna-ok)}
+.h2a .pv,.h2a .kh-the,.h2a .khs>li{background:var(--dna-the)!important;border:1px solid var(--dna-vien)!important;border-radius:var(--dna-r2)!important;box-shadow:none!important;transition:border-color .25s,box-shadow .25s}
+.h2a .pv:hover,.h2a .pv:focus-visible{border-color:var(--mau)!important;box-shadow:0 0 18px -6px var(--mau)!important}
+.h2a .pv .tt{font-weight:600}.h2a .pv .nd>span:not(.tt){font-family:var(--dna-mono);font-size:11.5px}
+/* việc đang làm lần lượt sáng viền, mỗi dòng chừng một giây (như dòng trợ lý trong thẻ phòng ở bản đồ) */
+@keyframes h2a-luot{0%,30%{border-color:var(--mau);box-shadow:0 0 16px -5px var(--mau)}40%,100%{border-color:var(--dna-vien);box-shadow:none}}
+.h2a #t-lam>li>.pv{animation:h2a-luot 4s ease-in-out infinite}
+.h2a #t-lam>li:nth-child(4n+2)>.pv{animation-delay:1s}.h2a #t-lam>li:nth-child(4n+3)>.pv{animation-delay:2s}.h2a #t-lam>li:nth-child(4n+4)>.pv{animation-delay:3s}
+/* Cần để ý: mỗi việc một thẻ tối, chấm màu mức độ (astryx.css) ở bên trái, chữ mức độ VIẾT HOA */
+.h2a .watch{max-height:none;gap:8px}
+.h2a .watch li{background:var(--dna-the)!important;border:1px solid var(--dna-vien)!important;border-radius:var(--dna-r2)!important;padding:12px 16px 12px 36px!important}
+.h2a .watch li.cao:hover,.h2a .watch li.cao:focus-within{box-shadow:0 0 18px -6px var(--dna-loi)}
+.h2a .watch .sev{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+/* danh sách tài liệu, sổ lấy, tài liệu Drive: dòng kiểu bảng nhật ký, giờ chữ đơn cách */
+.h2a .qd>li,.h2a .ai-ds>li,.h2a .ai-ls-ds>li{background:var(--dna-the)!important;border:1px solid var(--dna-vien)!important;border-radius:var(--dna-r2)!important}
+.h2a .qd>li:hover,.h2a .ai-ds>li:hover,.h2a .qd>li:focus-within,.h2a .ai-ds>li:focus-within{border-color:var(--h2a)!important}
+.h2a .qd time,.h2a .qd .gio,.h2a .ai-ds small{font-family:var(--dna-mono)}
+/* dòng mới (js/h2-cong-viec.js gắn lớp .h2a-moi): mờ dần vào từ trên */
+@keyframes h2a-vao{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.h2a .h2a-moi{animation:h2a-vao .45s var(--dna-em) both}
+@media (prefers-reduced-motion:reduce){.h2a *,.h2a *::before,.h2a *::after{animation:none!important;transition:none!important}}

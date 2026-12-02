@@ -65,6 +65,7 @@ function toast(t,bad){toastEl.textContent=t;toastEl.className='toast show'+(bad?
 const pal=$('pal'),palIn=$('pal-in'),palLs=$('pal-ls');let palL=[],palI=0;
 function palAll(){
   const L=[{t:'Tải kỹ năng lên',s:'Chọn một thư mục có file SKILL.md, thành kỹ năng chung cho cả công ty',run:()=>{select('brain',true);pickSkill('dir')}}];
+  (window.palMan||[]).forEach(f=>f(L));   /* B38-2: mỗi nhóm màn mới tự thêm lối mở màn của mình, đứng đầu bảng lệnh (js/h2-*.js) */
   ENT.forEach(e=>{if(e.kind==='me')return;const r=R[e.id];L.push({t:'Xem '+e.name,s:e.role,run:()=>{stopTour();select(e.id,true)}});
     const acts=r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
     acts.forEach(a=>L.push({t:e.name+': '+a[0],s:'',run:()=>{select(e.id,false);a[1]()}}))});
