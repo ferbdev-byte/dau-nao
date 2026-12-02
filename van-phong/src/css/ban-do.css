@@ -7,9 +7,10 @@
 /* đầu vào */
 .bd2-vao{position:relative;padding:var(--dna-k3);border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-nen2)}
 #bd-vao{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-#bd-vao .dna-chip{cursor:pointer;max-width:260px}
+#bd-vao>li{min-width:0;max-width:100%}
+#bd-vao .dna-chip{cursor:pointer;max-width:min(260px,100%)}
 #bd-vao .dna-chip:hover{border-color:var(--dna-vien2)}
-#bd-vao .dna-chip small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bd-vao .dna-chip small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bd2-mui{position:absolute;left:50%;bottom:-19px;width:1px;height:18px;background:var(--dna-vien2)}
 .bd2-mui::after{content:"";position:absolute;left:-4px;bottom:-1px;border:4px solid transparent;border-top:6px solid var(--dna-vien2)}
 /* giữa: thẻ trái, đồ thị, thẻ phải */
@@ -34,7 +35,7 @@
 #bd-sao .bd-soi{stroke:var(--mau);stroke-opacity:.35;stroke-width:.7}
 #bd-sao .bd-vong{fill:var(--dna-nen);stroke:var(--mau);stroke-width:1.6}
 #bd-sao .bd-so-nut{fill:var(--dna-chu);font:600 10.5px var(--dna-mono);text-anchor:middle}
-#bd-sao .bd-ten-nut{fill:var(--dna-chu);font:600 12px var(--dna-font);letter-spacing:.2em}
+#bd-sao .bd-ten-nut{fill:var(--dna-chu);font:600 11px var(--dna-font);letter-spacing:.18em;paint-order:stroke;stroke:var(--dna-nen);stroke-width:4px}
 #bd-sao .bd-tam-chu{fill:var(--dna-nen);font:700 10px var(--dna-font);letter-spacing:.14em;text-anchor:middle}
 #bd-sao .bd-diem{fill:var(--dna-chu);opacity:.28}
 #bd-sao .bd-diem.ok{opacity:1}

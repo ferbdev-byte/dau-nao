@@ -26,7 +26,7 @@
 .dna-cham{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--dna-tat)}
 .dna-cham.ok{background:var(--dna-ok)}.dna-cham.cho{background:var(--dna-cho)}.dna-cham.loi{background:var(--dna-loi)}
 /* chip: ô nhỏ có biểu tượng, như dải Đầu vào; chip xám là chưa nối */
-.dna-chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);color:var(--dna-chu);font-size:12.5px;font-weight:500}
+.dna-chip{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);color:var(--dna-chu);font-size:12.5px;font-weight:500}
 .dna-chip.tat{color:var(--dna-mo);border-style:dashed}
 .dna-chip small{color:var(--dna-mo);font-weight:400}
 /* ô số lớn */
