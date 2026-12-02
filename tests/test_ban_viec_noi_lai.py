@@ -77,15 +77,15 @@ class BanViecNoiLai(unittest.TestCase):
         self.assertEqual(giao_dien.trang_thai_chung({'quyen': []})['tram']['vang'], {'tt': 'cu', 'tu': None})
         self.assertEqual([x[2].startswith('Đã nối lại máy chủ') for x in giao_dien.NHAT], [True])   # lần đọc đầu đã vắng: chỉ dòng nối lại
 
-    def test_ban_69_bao_nguoi_dung_thay_gi(self):
-        # gộp là phát cho mọi bàn: bản mới phải lớn hơn bản 68 đang chạy (B14), và màn hình cập nhật nói bằng lời thường chuyện máy chủ khởi động lại
-        self.assertGreaterEqual(tram.PHIEN_BAN, 69)
-        dong = tram.THAY_DOI[69]
+    def test_ban_70_bao_nguoi_dung_thay_gi(self):
+        # gộp là phát cho mọi bàn: bản mới phải lớn hơn bản 69 đang chạy (B28), và màn hình cập nhật nói bằng lời thường chuyện máy chủ khởi động lại
+        self.assertGreaterEqual(tram.PHIEN_BAN, 70)
+        dong = tram.THAY_DOI[70]
         self.assertTrue(any('Máy chủ đang khởi động lại' in d and 'tự nối lại' in d for d in dong), dong)
         self.assertTrue(all(len(d) <= 200 for d in dong))            # Bàn Việc chỉ lấy tối đa 200 ký tự mỗi dòng (GIAO-THUC)
         thap = ' '.join(dong).lower()
         for x in ('syncthing', 'fsync', '.tram', 'json', 'bảo long', 'bao long', 'scrap', 'thiên khu', 'thienkhu'):
-            self.assertNotIn(x, thap, 'THAY_DOI[69] có chữ kỹ thuật hay tên viết cứng: %s' % x)
+            self.assertNotIn(x, thap, 'THAY_DOI[70] có chữ kỹ thuật hay tên viết cứng: %s' % x)
 
     def test_trang_dung_ra_co_chu_may_chu_dang_khoi_dong_lai(self):
         for ten in ('ban-viec.html', 'index.html'):

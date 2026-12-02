@@ -172,6 +172,7 @@ DUOC = (
     ('tram/khoi_dong.py', '_noi_cua_so_lenh', "open('CONOUT$', 'w', encoding='utf-8', errors='replace')", 1,
      'cửa sổ lệnh của Windows, không phải tệp (L)'),
     ('tram/lo_drive.py', 'tai_https', "open(dich, 'wb')", 1, 'tải về tệp tạm do người gọi đưa (gat.ten_tam), người gọi thay_tam (C)'),
+    ('tram/mot_tien_trinh.py', 'lay', "open(tep, 'a+b')", 1, 'tệp khoá một tiến trình: mở a+b (không cắt, không ghi nội dung) chỉ để giữ khoá một byte (L)'),
     ('tram/ngoai.py', 'Ngoai.luot', 'shutil.copy2(p, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
     ('tram/ngoai.py', 'don_sach', 'os.rename(p, d)', 1, 'dời bản chép cũ ra ban-chep-cu: đổi tên một bước, đích chưa có (C); khác ổ thì gat.chep'),
     ('tram/ngoai.py', 'don_sach', "os.replace(so_file, so_file + '.da-don')", 1, 'đổi sổ đã dọn sang .da-don: đổi tên một bước (C)'),

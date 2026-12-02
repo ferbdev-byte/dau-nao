@@ -202,7 +202,7 @@ class KeToan(unittest.TestCase):
         self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Phòng Tự Động vừa đọc màn hình một ứng dụng trên máy host'])
         self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
-        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'drive'])
+        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'drive', 'ban-thu'])
 
     def test_giao_lien_doc_syncthing_va_bao_may_noi_ngat(self):
         from thienkhu.phong.giao_lien import GiaoLien
@@ -274,6 +274,47 @@ class KeToan(unittest.TestCase):
         tt2 = dict(tt, thieu_giu=[{'id': 'f2', 'nhan': 'Kho-Binh'}])
         gl2.lam('giu-ban-cu', tt2)
         self.assertEqual(goi[-1], ('POST', '/rest/db/ignores?folder=f2', {'ignore': BO_QUA}))   # chưa có danh sách bỏ qua thì thêm, file tạm Office không thành rác
+
+    def test_giao_lien_chung_chua_chi_gui_thi_mot_muc_vua_khong_loi_goi_ghi(self):
+        """B26 (SC-007, FR-022): kiểu của thư mục Syncthing <kho>\\Chung lên trạng thái; khác sendonly thì một mục VỪA; không lời gọi ghi."""
+        from thienkhu.phong.giao_lien import GiaoLien
+        kho, ghi = os.path.join(TMP, 'kho-chung'), []
+
+        def hoi_cho(kieu):
+            def hoi(path):
+                if path == '/rest/system/status':
+                    return {'myID': 'A'}
+                if path == '/rest/system/connections':
+                    return {'connections': {}}
+                if path == '/rest/config/devices':
+                    return [{'deviceID': 'A', 'name': 'may-chu'}]
+                if path == '/rest/config/folders':
+                    ds = [{'id': 'f1', 'label': 'Kho-NhanvienD', 'type': 'sendreceive', 'path': os.path.join(kho, 'Nhan-vien', 'NhanvienD'), 'devices': [],
+                           'versioning': {'type': 'staggered'}}]
+                    if kieu:
+                        ds.append({'id': 'f3', 'label': 'Chung', 'type': kieu, 'path': os.path.join(kho, 'Chung') + os.sep, 'devices': []})
+                    return ds
+                return {'state': 'idle', 'needBytes': 0}
+            return hoi
+        for kieu, chung, n in (('sendreceive', 'sendreceive', 1), ('sendonly', 'sendonly', 0), (None, None, 0), ('Send<b>Receive</b>-x' * 3, 'sendbreceivebxsendbr', 1)):
+            gl = GiaoLien(kho, lambda k=kieu: hoi_cho(k), sua=lambda p, b, m: ghi.append((m, p)))
+            tt = gl.kiem(None, 1000.0)
+            self.assertEqual(tt['chung_kieu'], chung, kieu)
+            W = gl.can_de_y(tt, 1000.0)
+            self.assertEqual(len(W), n, kieu)
+            self.assertEqual(gl.hen(tt, 1000.0), [])
+            if n:
+                self.assertEqual((W[0]['muc'], W[0]['ma']), (phong.VUA, 'chung-chua-chi-gui'))
+                self.assertIn('chỉ gửi', W[0]['text'])
+                self.assertIn('Syncthing', W[0]['goi_y'])
+        self.assertEqual(ghi, [])                                                       # không lời gọi ghi nào tới Syncthing
+        self.assertEqual(GiaoLien(kho, None).can_de_y(GiaoLien.TAT, 0), [])             # Syncthing không chạy: không nêu
+        cu = mc.phong.phong_tt.get('sync')
+        self.addCleanup(mc.phong.phong_tt.__setitem__, 'sync', cu)
+        with srv.lock:
+            mc.phong.phong_tt['sync'] = GiaoLien(kho, lambda: hoi_cho('sendreceive')).kiem(None, 1000.0)
+            s0 = json.loads(json.dumps(srv.snap))
+        self.assertEqual([w['muc'] for w in mc.bao_cao.attention(s0) if w['ma'] == 'chung-chua-chi-gui'], [phong.VUA])   # lên Cần để ý của máy chủ
 
     def test_thu_kho_chi_sao_luu_khi_co_noi_nhan_va_moi_luc_mot_luot(self):
         from thienkhu.phong.thu_kho import ThuKho
@@ -415,7 +456,7 @@ class KeToan(unittest.TestCase):
         self.addCleanup(go)
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
-        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'drive', 'hong'])   # các phòng khác vẫn hiện
+        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'drive', 'ban-thu', 'hong'])   # các phòng khác vẫn hiện
         self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'hong')['text'], 'Phòng ban này đang gặp lỗi')
         self.assertIn('phong-loi-hong', [w['ma'] for w in s['watch']])
         Hong.lenh = lambda self, tt: [('lam', 'Làm')]
