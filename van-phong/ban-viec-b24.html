@@ -110,6 +110,9 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .noi h2{font-size:var(--co);font-weight:600;padding:0 var(--k4) var(--k2)}
 .noi .tb{display:grid;gap:var(--k1);padding:var(--k3) var(--k4);border-top:1px solid var(--vien);overflow-wrap:anywhere}
 .noi .tb span{color:var(--chu-2);font-size:14px}
+.noi p.phu{padding:var(--k1) var(--k4)}
+a.nut{text-decoration:none}
+.tu .nut{margin-top:var(--k3)}
 
 .giua{grid-area:giua;overflow:auto;padding:var(--k4) var(--k6) var(--k12);min-width:0}
 .chao{display:flex;align-items:baseline;gap:var(--k4);flex-wrap:wrap;margin-bottom:var(--k3)}
@@ -326,7 +329,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
     nhom.rotation.y = -0.18;
     sc.add(nhom);
     var W = 3.2, D = 2.3, H = 0.42, DAY = 0.07, CACH = 0.95, hop = new T.BoxGeometry(1, 1, 1);
-    var khung = new T.InstancedMesh(hop, new T.MeshStandardMaterial({ color: mauToken(T, '--mat-3', '#C9D3E0'), roughness: 0.55 }), 12);
+    var khung = new T.InstancedMesh(hop, new T.MeshStandardMaterial({ color: mauToken(T, '--vien-2', '#C9D3E0'), roughness: 0.55 }), 12);
     var mat = new T.InstancedMesh(hop, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), 3);
     var cot = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 10), new T.MeshStandardMaterial({ color: mauToken(T, '--vien-o', '#9AA5B4'), roughness: 0.35, metalness: 0.6 }), 4);
     var MAU = [mauToken(T, '--xong', '#006D75'), mauToken(T, '--canh-dau', '#AD6800'), mauToken(T, '--chinh', '#0958D9')];   // dưới Đã xong, giữa Chờ duyệt, trên Đang làm
