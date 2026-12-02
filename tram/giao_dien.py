@@ -563,10 +563,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if not isinstance(b, dict):
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
         if self.path == '/api/mo-cua-so':        # B34: BanViec.exe bấm đúp lần nữa nhờ tiến trình này mở (hay đưa lên) cửa sổ của nó. Chỉ mở cửa sổ, không trả gì
-            h = tim_cua_so()
-            if h:
-                dua_len(h)
-            return self._json(200, {'ok': bool(h) or bool(mo_tai_day())})
+            threading.Thread(target=_mo_o_day, daemon=True).start()     # B37: trả lời ngay, lượt mở xếp hàng ở _MO_KHOA
+            return self._json(200, {'ok': True})
         if self.path == '/api/dang-nhap':
             ma, loi = khoa.dang_nhap(S['thu_muc'], b.get('mat_khau'))
             if not ma:
@@ -950,6 +948,19 @@ def dang_chay(cong=CONG):
         return False
 
 
+_DANG_TAI = ('127.0.0.1:', 'http://127.0.0.1:', 'localhost:', 'http://localhost:')   # B37: cửa sổ ứng dụng vừa mở, trang chưa đặt tiêu đề
+CHO_CUA_SO = 15         # B37: giây; vừa mở cửa sổ thì trong chừng này bấm lại chỉ chờ cửa sổ đó lên, không mở thêm
+_MO = {'luc': 0.0}      # lúc tiến trình này vừa gọi Edge/Chrome mở cửa sổ
+_MO_KHOA = threading.Lock()
+
+
+def la_cua_so_ban_viec(lop, tieu_de):
+    """Cửa sổ ứng dụng của Edge/Chrome là của Bàn Việc: tiêu đề "Bàn Việc…", hay (B37) còn là địa chỉ 127.0.0.1 khi trang đang tải.
+    Cửa sổ trình duyệt thường có đuôi tên trình duyệt: không tính."""
+    t = (tieu_de or '').strip()
+    return lop == 'Chrome_WidgetWin_1' and t.startswith(('Bàn Việc',) + _DANG_TAI) and not t.endswith(('Edge', 'Chrome', 'Cốc Cốc'))
+
+
 def tim_cua_so():
     """Cửa sổ Bàn Việc đang mở trên máy này (cửa sổ ứng dụng của Edge hay Chrome, tiêu đề bắt đầu bằng "Bàn Việc"), hay None.
     Cửa sổ trình duyệt thường có đuôi "- Microsoft Edge", "- Google Chrome": không tính, đó là một thẻ trong trình duyệt."""
@@ -969,8 +980,7 @@ def tim_cua_so():
             u32.GetWindowTextW(h, b, n + 1)
             c = ctypes.create_unicode_buffer(64)
             u32.GetClassNameW(h, c, 64)
-            t = b.value.strip()
-            if c.value == 'Chrome_WidgetWin_1' and t.startswith('Bàn Việc') and not t.endswith(('Edge', 'Chrome', 'Cốc Cốc')):
+            if la_cua_so_ban_viec(c.value, b.value):
                 ra.append(h)
                 return False
             return True
@@ -1000,27 +1010,57 @@ def dua_len(h):
 def mo_cua_so(cong=CONG):
     """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định.
     Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa.
-    B34: tiến trình khác (bấm đúp lần nữa, tệp cài) nhờ Bàn Việc đang chạy tự mở cửa sổ của nó, vì chỉ nó giữ phiên nhớ."""
+    B34: tiến trình khác (bấm đúp lần nữa, tệp cài) nhờ Bàn Việc đang chạy tự mở cửa sổ của nó, vì chỉ nó giữ phiên nhớ.
+    B37: bấm 2-3 lần liền khi cửa sổ chưa kịp hiện (máy chậm, Edge mất vài giây) chỉ ra một cửa sổ: các lượt mở xếp hàng qua _MO_KHOA,
+    lượt đến trong CHO_CUA_SO giây sau lần mở trước thì chờ cửa sổ đó lên rồi đưa lên, không gọi Edge/Chrome thêm lần nữa."""
     h = tim_cua_so()
     if h:
         dua_len(h)
         return True
     if S.get('sv'):
-        return mo_tai_day()
+        return _mo_o_day()
     try:
         req = urllib.request.Request('http://127.0.0.1:%d/api/mo-cua-so' % cong, data=b'{}', method='POST',
                                      headers={'X-Tram': '1', 'Content-Type': 'application/json'})
         if json.loads(urllib.request.urlopen(req, timeout=3).read().decode('utf-8')).get('ok'):
             return True
     except Exception:
-        pass
+        if dang_chay(cong):     # B37: Bàn Việc kia còn sống, chỉ trả lời chậm: nó tự mở cửa sổ, ở đây không mở cửa sổ thứ hai
+            return True
     return _mo_url('http://127.0.0.1:%d/' % cong)
+
+
+def _mo_o_day():
+    """B37: tiến trình đang phục vụ mở (hay đưa lên) cửa sổ của nó. Các lượt xếp hàng; lượt đến trong CHO_CUA_SO giây sau lần mở trước
+    thì chờ cửa sổ đó hiện rồi đưa lên, không gọi Edge/Chrome thêm lần nữa. Quá CHO_CUA_SO mà cửa sổ vẫn chưa có thì lượt sau mở lại."""
+    with _MO_KHOA:
+        con = CHO_CUA_SO - (time.time() - _MO['luc'])
+        h = cho_cua_so(con) if 0 < con <= CHO_CUA_SO else tim_cua_so()
+        if h:
+            dua_len(h)
+            return True
+        if 0 < con <= CHO_CUA_SO:
+            return True
+        return mo_tai_day()
+
+
+def cho_cua_so(giay, buoc=0.25):
+    """B37: chờ tối đa giay giây cho cửa sổ Bàn Việc hiện ra; trả cửa sổ hay None."""
+    het = time.time() + max(0.0, giay)
+    while True:
+        h = tim_cua_so()
+        if h or time.time() >= het:
+            return h
+        time.sleep(buoc)
 
 
 def mo_tai_day():
     """Tiến trình đang phục vụ mở cửa sổ của nó: kèm mã vào dùng một lần khi máy có phiên nhớ, để cửa sổ vào thẳng không hỏi mật khẩu."""
     vao = khoa.ma_vao()
-    return _mo_url('http://127.0.0.1:%d/%s' % (S['cong'], '?vao=' + vao if vao else ''))
+    ok = _mo_url('http://127.0.0.1:%d/%s' % (S['cong'], '?vao=' + vao if vao else ''))
+    if ok:
+        _MO['luc'] = time.time()
+    return ok
 
 
 BAO_KHAY = ('Bàn Việc vẫn chạy ở đây',
