@@ -74,7 +74,16 @@ Máy chủ không lên lại sau khi máy host bật: xem mục "Máy host vừa
 2. Xoá dòng của họ trong bảng danh sách nhân viên ở `HUONG-DAN-DAU-NAO.md`.
 3. Không xoá thư mục `Nhan-vien\<Tên>`. Cần dọn thì chuyển vào `Cho-xoa` kèm lý do.
 4. Thu hồi tài khoản Claude Pro và các tài khoản trong kho mật khẩu của người đó.
-5. Đổi máy: làm bước 1, rồi ghép máy mới như một người mới với cùng tên thư mục.
+5. Đổi máy hay cài lại Windows: chỉ làm bước 1 với máy cũ. Nút "Duyệt máy này" không nhận tên đã có ("Đã có nhân viên tên ... Chọn tên khác"), nên đừng duyệt máy mới bằng nút đó hay bằng tên khác. Nối máy mới vào thư mục cũ theo skill `ghep-may-nhan-vien` (bước "Xem cấu hình hiện có"): thêm thiết bị mới, rồi thêm nó vào thư mục `nv-<ten>` đang có và thư mục `Chung`. Bàn Việc trên máy mới đang chờ duyệt sẽ tự chạy tiếp; mật khẩu người đó đã đặt đi theo thư mục làm việc.
+
+## Máy nhân viên cài Bàn Việc bị kẹt
+
+- **Bấm đúp nhiều lần, không thấy gì hay chỉ thấy cửa sổ "Đang cài/Đang mở Bàn Việc".** Mỗi người dùng Windows chỉ chạy một tệp cài hay một Bàn Việc một lúc; lần bấm sau chỉ đưa cửa sổ của lần trước lên. Chờ một phút. Vẫn không thấy gì: Trình quản lý tác vụ, xem còn `BanViec.exe` hay `Cai-Ban-Viec.exe` không; có thì đó là lần đang chạy, chờ nó xong. Quá năm phút mà vẫn không có cửa sổ nào, Bàn Việc không trả lời (người dùng gặp mãi câu "Bàn Việc đang mở ở chế độ nền mà chưa xong"): trong Trình quản lý tác vụ chọn `BanViec.exe` (hay `Cai-Ban-Viec.exe`), bấm Kết thúc tác vụ, rồi bấm đúp lại. Kết thúc tiến trình thì khoá tự nhả, không có gì phải xoá.
+- **"Đường đồng bộ của máy này chưa lên".** Phần đồng bộ đi kèm chưa nối được máy chủ. Bàn Việc tự thử lại vài giây một lần, người dùng bấm Thử lại được; không có hộp chọn thư mục. Xem máy có mạng không và mục Cần để ý trên trang điều hành đã có dòng "Máy ... xin nối vào kho" chưa.
+- **"Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy".** Máy có Syncthing cài riêng từ trước (không phải bản đi kèm) đang tắt. Bật lại bản đó trên máy nhân viên; nó chạy là Bàn Việc tự đi tiếp.
+- **"Tệp cài thiếu thông tin máy chủ".** Gửi lại tệp cài mới nhất.
+- **Bản cài dở.** Lần thay bản trước hỏng giữa chừng, Bàn Việc đang chạy từ `%LOCALAPPDATA%\BanViec\cai-tam`. Bấm đúp tệp cài lại: nó thay bản ở đó và mở lại, giữ thư mục làm việc và mật khẩu.
+- **Bàn Việc báo "chưa lưu được cài đặt".** Ổ đầy hay không ghi được vào `%LOCALAPPDATA%\BanViec`. Giải phóng chỗ rồi mở lại Bàn Việc; nó hỏi lại từ đầu (Bàn Việc không báo "Đã cài xong" khi chưa lưu được).
 
 Tài liệu công ty nằm trên Google Drive của người nghỉ (A), bàn giao bằng cách chia sẻ cho B, C:
 1. Trước khi A đóng tài khoản: A chia sẻ thư mục công ty (cả thư mục gốc, không chia sẻ lẻ từng file) cho B và C.
