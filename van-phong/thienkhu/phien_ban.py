@@ -79,7 +79,7 @@ def doc_dong_kem(p):
                 return dong[:TOI_DA_DONG], ('Chỉ đọc một phần: %d/%d đoạn đầu' % (TOI_DA_DONG, len(dong)) if len(dong) > TOI_DA_DONG else '')
         except (OSError, KeyError, zipfile.BadZipFile):
             pass
-    chu, mp = tai_lieu.doc_chu_kem(p)
+    chu, mp = tai_lieu.doc_chu_kem(p, zip_truoc=False)      # giữ bộ đọc cũ: sha_chu các bản đã ghi tính theo nó (tai_lieu.doc_chu_kem)
     dong = [d.strip() for d in chu.splitlines() if d.strip()]
     if len(dong) > TOI_DA_DONG and not mp:
         mp = 'Chỉ đọc một phần: %d/%d dòng đầu' % (TOI_DA_DONG, len(dong))
