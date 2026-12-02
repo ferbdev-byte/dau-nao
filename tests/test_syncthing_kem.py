@@ -1061,3 +1061,55 @@ class BamDupLaLen(SyncthingKemSuaV1):
             self.assertEqual(kd.main(), 0)
         self.assertEqual(goi, [])                                                        # không thay bản, không bật đồng bộ, không cài
         self.assertIn(('mo-cua-so', 8766), may.su)
+
+
+class DongBoChuaLen(SyncthingKemSuaV1):
+    """B28 FR-006, FR-007: máy cài bằng tệp cài không bao giờ hỏi chọn thư mục; cấu hình đồng bộ cũ không chạy thì nói rõ."""
+
+    def cai_dat(self, goc, lam_ds, cho_ds):
+        kd, ghi = self.kd, {'chon': [], 'cho': [], 'bao': []}
+        tm = os.path.join(self.T, 'lam')
+        os.makedirs(tm, exist_ok=True)
+        lam_ds = [[tm] if x else [] for x in lam_ds]
+        self.doi(kd, 'GOC', goc)
+        self.doi(kd, 'CAU_HINH', os.path.join(self.T, 'tram.json'))
+        self.doi(kd, 'thu_muc_syncthing', lambda: ((lam_ds.pop(0) if len(lam_ds) > 1 else lam_ds[0]), ''))
+        self.doi(kd, 'xin_noi', lambda: None)                                            # đồng bộ chưa trả lời
+        self.doi(kd, 'chon_thu_muc', lambda t: ghi['chon'].append(t) or '')
+        cu = getattr(kd, 'cho_dong_bo', None)                                            # mã cũ chưa có: bài vẫn chạy để thấy hộp chọn thư mục
+        kd.cho_dong_bo = lambda: ghi['cho'].append(1) or cho_ds.pop(0)
+        self.addCleanup(lambda: setattr(kd, 'cho_dong_bo', cu) if cu else delattr(kd, 'cho_dong_bo'))
+        self.doi(kd, 'bao', lambda chu: ghi['bao'].append(chu))
+        self.doi(kd, 'hoi_co', lambda chu: True)
+        self.doi(kd, 'cai_tu_chay', lambda: True)
+        that = os.path.isdir
+        os.path.isdir = lambda p: False if str(p).lower() == r'c:\kho\_dau-nao' else that(p)
+        try:
+            return kd.cai_dat(), ghi, tm
+        finally:
+            os.path.isdir = that
+
+    def test_goc_co_dinh_dong_bo_chua_len_khong_hop_chon_thu_muc(self):
+        c, ghi, _tm = self.cai_dat(self.goc_cai, [False], [False])
+        self.assertIsNone(c)
+        self.assertEqual((ghi['chon'], ghi['cho']), ([], [1]))
+
+    def test_goc_co_dinh_dong_bo_len_thi_cai_tiep(self):
+        c, ghi, tm = self.cai_dat(self.goc_cai, [False, True], [True])
+        self.assertEqual((c or {}).get('thu_muc'), tm)
+        self.assertEqual((ghi['chon'], ghi['cho']), ([], [1]))
+
+    def test_chep_tay_giu_cach_cu(self):
+        c, ghi, _tm = self.cai_dat(os.path.join(self.T, 'BanViec-tay'), [False], [False])
+        self.assertIsNone(c)
+        self.assertEqual((len(ghi['chon']), ghi['cho']), (1, []))
+
+    def test_cau_hinh_dong_bo_cu_khong_chay_thi_noi_ro(self):
+        sk = self.sk()
+        _viet(sk.ST_EXE, b'syncthing-gia')
+        _viet(os.path.join(self.local, 'Syncthing', 'config.xml'), CAU_HINH_GIA)
+        may = self.may(sk)
+        self.assertEqual(sk.bat_neu_can(may), 'co-ban-khac-khong-chay')
+        may.dang = [(77, os.path.join(self.T, 'Programs', 'Syncthing', 'syncthing.exe'))]
+        self.assertEqual(sk.bat_neu_can(may), 'co-ban-khac')
+        self.assertEqual(may.goi, [])
