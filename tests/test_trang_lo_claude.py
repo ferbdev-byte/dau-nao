@@ -104,6 +104,9 @@ class TrangClaude(unittest.TestCase):
         s = doc(MOI)
         self.assertRegex(s, r'setInterval\(\s*\(\)\s*=>\s*\{\s*if\s*\(\s*claudeNhanh\([^)]*\)\s*\)\s*tai\(\)\s*;?\s*\}\s*,\s*2000\s*\)')
         self.assertRegex(s, r'setInterval\(\s*tai\s*,\s*5000\s*\)', 'nhịp cũ giữ nguyên')
+        # B34: thẻ khoá nằm ngay trên trang mới; lúc thẻ che trang, màn Claude không được che thẻ (không nút, như màn khoá trang cũ)
+        self.assertRegex(s, r'if \(veCua\(t\)\) \{[^}]*veClaude\(true\)')
+        self.assertIn('nut: !khoa', s)
 
 
 @unittest.skipUnless(NODE, 'máy không có Node')
