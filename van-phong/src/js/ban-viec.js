@@ -2,7 +2,7 @@
    Trang này cũng chạy trên máy nhân viên, do Bàn Việc phục vụ. Khi đó trạng thái có thêm khoá "tram": bàn lệnh của chủ ẩn đi,
    thay bằng bàn của nhân viên: lấy tài liệu, tài liệu đã lấy, việc được giao. Văn phòng 3D ở trên chỉ để xem. */
 var tramOn=!!(live&&LIVE&&LIVE.tram),thaDang=[],tramKey='',xinMa=null,xinHet=0,tveSeen={},tveFirst=true;
-function tramPost(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>({loi:'Bàn Việc không trả lời. Bấm đúp BanViec.exe để mở lại.'}))}
+function tramPost(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(b||{})}).then(r=>r.json().then(j=>{if(r.status===423)j.loi=j.loi||CL_CAU.chan;return j})).catch(()=>({loi:'Bàn Việc không trả lời. Bấm đúp BanViec.exe để mở lại.'}))}
 function tramAgo(t){const d=Math.max(0,Date.now()/1000-t);return d<90?'vừa xong':d<3600?Math.round(d/60)+' phút trước':d<86400?Math.round(d/3600)+' giờ trước':Math.round(d/86400)+' ngày trước'}
 function xinBao(cls,html){$('xin-kq').hidden=false;const p=$('xin-tra');p.className='tra '+cls;p.innerHTML=html}
 function loaiTep(ten){const d=(/\.([0-9a-z]+)$/i.exec(ten)||[0,''])[1].toLowerCase();
@@ -367,9 +367,14 @@ function gdMoi(t){   /* bản 60: bàn được máy chủ bật giao diện m�
   if(t.giao_dien!=='moi'||!t.khoa||t.khoa.can||t.ban_moi)return;
   if(location.pathname!=='/cu'){try{if(sessionStorage.getItem('gd-moi'))return;sessionStorage.setItem('gd-moi','1')}catch(e){return}location.reload();return}
   if(!$('ve-moi')){const a=document.createElement('a');a.id='ve-moi';a.href='/';a.textContent='Về giao diện mới';a.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;padding:10px 18px;border-radius:99px;background:#1f6feb;color:#fff;font-weight:600;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(a)}}
+var clKhoa='';
+function claudeXem(){   /* chạy cả khi màn khoá đang che: tiến trình cài và thanh nhắc vẫn hiện, chỉ không có nút */
+  const v=claudeVe((LIVE.tram||{}).claude,{nut:!khoaDang,the:false}),k=JSON.stringify(v);if(k===clKhoa)return;clKhoa=k;
+  const m=$('claude-man'),n=$('claude-nhac'),h=(v.nhac?'<div class="cl-do">'+v.nhac+'</div>':'')+(!v.man&&v.tin?'<div class="cl-tin">'+v.tin+'</div>':'');
+  m.innerHTML=v.man;m.hidden=!v.man;n.innerHTML=h;n.hidden=!h}
 function renderTram(){
   if(!tramOn||!LIVE||!LIVE.tram)return;
-  cnXem();khoaXem();if(khoaDang)return;
+  cnXem();khoaXem();claudeXem();if(khoaDang)return;
   gdMoi(LIVE.tram);
   {const co=((LIVE.tram.khoa||{}).quyen||[]).indexOf('ke-toan')>=0;   /* loại tài khoản do máy chủ chọn lúc cấp: kế toán thì Bàn Việc là màn hình sổ sách, văn phòng thì là bàn làm việc */
     if(co!==ktBan){ktBan=co;ktDat(co)}else if(co&&Date.now()-ktLuc>15000)ktTai()}
@@ -490,6 +495,8 @@ if(tramOn){
           if(j.loi)return toast(j.loi,true);ktHd[ma]=ktMd(j.chu)}ktQtKhoa='';ktTai()}});
   }
   $('cn-nut').addEventListener('click',cnBam);
+  document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cl]');if(!b||b.disabled)return;   /* nút Claude chỉ gửi tên lệnh */
+    b.disabled=true;const j=await tramPost('/api/claude',{lenh:b.dataset.cl});b.disabled=false;if(j.loi)return toast(j.loi,true);if(j.cau)toast(j.cau)});
   $('khoa-f').addEventListener('submit',async ev=>{ev.preventDefault();const o=$('khoa-mk'),o2=$('khoa-mk2'),ten=$('khoa-ten-o'),e=$('khoa-err'),n=$('khoa-nut'),bao=(c,cho)=>{e.textContent=c;e.hidden=false;(cho||o).focus()};
     if(khoaDoi){if(ten.value.trim().length<2)return bao('Viết tên của bạn.',ten);if(o.value.length<8)return bao('Mật khẩu mới cần ít nhất 8 ký tự.');if(o.value!==o2.value)return bao('Hai lần gõ mật khẩu mới chưa giống nhau.',o2);
       n.disabled=true;const j=await tramPost('/api/doi-mat-khau',{ten:ten.value,mat_khau:o.value});n.disabled=false;if(j.ok){o.value=o2.value='';location.reload();return}return bao(j.loi||'Chưa lưu được.')}

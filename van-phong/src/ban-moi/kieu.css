@@ -265,3 +265,20 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 .tk-g .tk-hd{margin:8px 0 0 20px;padding:0;line-height:1.7}
 .tk-g .hang{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .tk-g.gon{display:flex;align-items:center;gap:12px;padding:10px 14px}.tk-g.gon span{flex:1;min-width:0}
+/* Claude Code trên Bàn Việc: màn chờ cài và màn Đăng nhập Claude che trang, thanh nhắc đỏ ở đáy */
+#claude-man{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(6,10,18,.86);backdrop-filter:blur(6px);overflow-y:auto}
+#claude-man[hidden],#claude-nhac[hidden]{display:none}
+.cl-hop{width:100%;max-width:480px;background:var(--kinh2);border:1px solid var(--vien2);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;color:var(--fg)}
+.cl-hop h2{margin:0;font-size:20px;font-weight:600}.cl-hop p{margin:0;line-height:1.5}
+.cl-cau{color:var(--muted)}.cl-cau.loi{color:#ff8a9a}.cl-dan{font-size:13.5px;color:var(--muted)}
+.cl-tien{width:100%;height:8px;accent-color:var(--xanh)}
+.cl-nuts{display:flex;flex-wrap:wrap;gap:8px}
+.cl-nut{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 16px;min-height:40px;background:var(--xanh);color:#0a0e14;cursor:pointer;text-align:left}
+.cl-nut.phu{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--vien2)}
+.cl-nut:focus-visible{outline:2px solid var(--xanh2);outline-offset:2px}
+#claude-nhac{position:fixed;left:16px;right:16px;bottom:16px;z-index:19;display:flex;flex-direction:column;gap:6px;max-width:760px;margin:0 auto}
+.cl-do{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:#c4263f;color:#fff}
+.cl-do p{margin:0;flex:1 1 240px;line-height:1.45}
+.cl-do .cl-nut{background:#fff;color:#8f0c21}.cl-do .cl-nut.phu{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.cl-tin{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:var(--kinh2);border:1px solid var(--vien);color:var(--fg)}
+.cl-tin p{margin:0;flex:1 1 240px}
