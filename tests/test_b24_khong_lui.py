@@ -20,10 +20,11 @@ LAN_MO = ((1, 'thuong', '1366x768'), (2, 'thuong', '1366x690'), (3, 'thuong', '1
           (5, 'khong-webgl', '1366x768'), (6, 'giam', '1366x768'))
 CHE_DO_CUA_LAN = {1: 'thuong', 5: 'khong-webgl', 6: 'giam'}           # lần 2 đến 4 chỉ chạy phép "bấm được" và dấu cũ, không chạy ca
 MAN = ('khoa', 'hom-nay', 'ho-so', 'de-file', 'kho', 'gui', 'xoa', 'may-nay', 'tro-ly', 'gap-chuyen', 'so-sach', 'chia-se', 'viec-giao',
-       'an-giang', 'van-phong')                                       # tên màn ở contracts/trang-va-may-chu-ban-viec.md (analyze-1 C8)
+       'an-giang', 'van-phong', 'duyet')                                       # tên màn ở contracts/trang-va-may-chu-ban-viec.md (analyze-1 C8)
 MAN_CUA = {'M02': 'khoa', 'M06': 'hom-nay', 'M07': 'ho-so', 'M08': 'de-file', 'M09': 'kho', 'M10': 'gui', 'M11': 'xoa', 'M13': 'may-nay',
-           'M14': 'tro-ly', 'M16': 'gap-chuyen', 'M17': 'so-sach', 'M18': 'chia-se', 'M19': 'viec-giao', 'M20': 'an-giang', 'M21': 'van-phong'}
-WEB = {'M%02d' % i for i in range(1, 24)} | {'M26'}                   # M01 đến M23, M26: màn web, đọc DOM
+           'M14': 'tro-ly', 'M16': 'gap-chuyen', 'M17': 'so-sach', 'M18': 'chia-se', 'M19': 'viec-giao', 'M20': 'an-giang', 'M21': 'van-phong',
+           'M35': 'duyet'}
+WEB = {'M%02d' % i for i in range(1, 24)} | {'M26', 'M35'}                 # M01 đến M23, M26: màn web, đọc DOM
 
 
 def setUpModule():

@@ -9,7 +9,7 @@ từng màn trả lời mẫu và ghi lại thân yêu cầu (window.__goi).
 Màn Văn phòng (research R-16; quickstart "Màn Văn phòng M21"): đọc trạng thái ở window.__bvThu.vp (data-model "Trạng thái màn Văn phòng").
 Chế độ lấy từ khung (t.che_do), không đoán từ vp.dang: lần mở 1 (thuong) và 6 (giam) là dạng 3D, rơi về dạng phẳng là HỎNG; lần mở 5
 (khong-webgl) là dạng phẳng. Ca tự tắt P8 chạy ở lần mở 1: thay performance.now và requestAnimationFrame bằng đồng hồ giả (25 ms mỗi khung,
-khung chạy ngay không chờ màn hình) để lịch vẽ thật của canh.js tự đi tới bước tắt, rồi chạy lại bảng dạng phẳng; xong thì tải lại trang.
+khung chạy ngay không chờ màn hình), bật Tự xoay để lịch vẽ thật của canh.js chạy liền và tự đi tới bước tắt, rồi chạy lại bảng dạng phẳng; xong thì tải lại trang.
 Ca 3D ở lần mở thường ghim prefers-reduced-motion: no-preference (Host báo giảm chuyển động) như test_b24_ban_do.py.
 
 Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): màn section[data-man=so-sach|chia-se|viec-giao|an-giang|van-phong|duyet]; chỗ [data-o=…];
@@ -70,8 +70,8 @@ def mo(t, man):
 
 
 def doi(t, js, han=6000, loi='hết giờ chờ'):
-    """Chờ biểu thức js đúng (hỏi mỗi 50 ms, tối đa han ms); trả giá trị cuối."""
-    v = t.tinh("new Promise(function(r){var t0=Date.now();(function h(){var v;try{v=(%s)}catch(e){v=null}if(v||Date.now()-t0>%d)return r(v||null);"
+    """Chờ biểu thức js đúng (hỏi mỗi 50 ms, tối đa han ms); trả giá trị cuối (phần tử DOM thành True: CDP trả phần tử thành {})."""
+    v = t.tinh("new Promise(function(r){var t0=Date.now();(function h(){var v;try{v=(%s);if(v&&v.nodeType)v=true}catch(e){v=null}if(v||Date.now()-t0>%d)return r(v||null);"
                "setTimeout(h,50)})()})" % (js, han))
     kiem(v, '%s: %s' % (loi, js))
     return v
@@ -813,7 +813,7 @@ def test_W_319_vp_tu_tat(t):
         _muc(t, 'ban:Cuc')
         _khu(t, 'lv')
         t.tinh(DONG_HO)
-        _bam_vp(t, 'vp-nho')
+        _bam_vp(t, 'vp-xoay')     # Tự xoay giữ lịch vẽ chạy liền (M21 không có chuyển động nền), để P8 đếm đủ cửa sổ
         doi(t, "window.__bvThu.vp.dang==='phang'", han=40000, loi='P8: lịch vẽ thật tắt 3D với đồng hồ giả')
         kiem(t.tinh("document.documentElement.dataset.khong3d") == 'may-yeu', 'P8: lý do may-yeu')
         kiem(vp(t)['chon'] == 'ban:Cuc' and vp(t)['khu'] == 'lv', 'đổi dạng giữ mục đang chọn và khu đang sáng: %r' % vp(t))

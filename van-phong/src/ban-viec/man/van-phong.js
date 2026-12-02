@@ -87,7 +87,7 @@
     khuCo().forEach(function (k) {
       var d = el('div', 'vp-k'), b = BV.nut(k[1], null, { khu: k[0] }, 'nho'), ds = MUC.filter(function (m) { return k[0] !== 'all' && m.khu === k[0]; });
       b.setAttribute('aria-pressed', String(V.khu === k[0]));
-      if (ds.length) b.appendChild(el('span', 'an', ', ' + ds.length + ' mục'));
+      if (ds.length) b.setAttribute('aria-label', k[1] + ', ' + ds.length + ' mục');
       d.appendChild(b);
       if (ds.length) {
         var ul = el('ul', 'vp-ten');
@@ -472,7 +472,8 @@
   };
   function moMan() {
     bat3d();
-    if (!chonSan && !V.chon) chonSan = setTimeout(function () {       // bàn của mình được chọn sẵn sau 0,6 giây
+    if (!chonSan && !V.chon) chonSan = setTimeout(function () {       // mỗi lần mở mà chưa chọn gì: bàn của mình được chọn sẵn sau 0,6 giây
+      chonSan = 0;
       var m = MUC.find(function (x) { return x.loai === 'ban' && x.minh; });
       if (m && !V.chon) chon(m.ma);
     }, 600);
