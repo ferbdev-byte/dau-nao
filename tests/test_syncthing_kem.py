@@ -126,9 +126,13 @@ class SyncthingKemHoSo(unittest.TestCase):
             def __init__(s):
                 s.may_chu, s.dang, s.da_cai, s.cong, s.goi, s.loi, s.tat, s.hoi_cong = False, [], [], False, [], [], [], []
                 s.khoa, s.ban, s.ben_kia, s.su, s.gio = None, None, False, [], 0.0     # B28: None = khoá thật (ở chỗ riêng của bài, ngoài GOC_CAI)
+                s.khoa_cai = None                                                       # khoá riêng của tệp cài (review v1 NÊN SỬA 1); None = khoá thật
 
-            def lay_khoa(s):
+            def lay_khoa(s, tep=None):
                 import mot_tien_trinh
+                if tep:
+                    s.su.append(('lay-khoa', os.path.basename(tep)))
+                    return s.khoa_cai if s.khoa_cai is not None else mot_tien_trinh.lay(os.path.join(os.path.dirname(tep_khoa), os.path.basename(tep)))
                 if s.khoa is not None:
                     return s.khoa
                 return mot_tien_trinh.lay(tep_khoa)
@@ -136,7 +140,10 @@ class SyncthingKemHoSo(unittest.TestCase):
             def ban_viec_tra_loi(s):
                 return s.ban
 
-            def dua_len_ben_kia(s):
+            def dua_len_ben_kia(s, tep=None):
+                if tep:
+                    s.su.append(('dua-len', os.path.basename(tep)))
+                    return True
                 if s.ben_kia:
                     s.su.append('dua-len-ben-kia')
                 return s.ben_kia
@@ -1002,6 +1009,29 @@ class BamDupLaLen(SyncthingKemSuaV1):
         may.khoa, may.ban = False, (8767, 60)
         self.assertEqual(cm.cai(may, self.goi()), 0)
         self.assertEqual(len(self.bat_ban_viec(may)), 1)                                 # đi đường thay bản có sẵn (tiep_quan)
+
+    def test_hai_tep_cai_khi_ban_viec_cu_hon_dang_chay_lan_hai_thoat_im(self):
+        """Review v1 NÊN SỬA 1 (Codex 7 ở ca cập nhật): Bàn Việc bản cũ hơn giữ khoá chung thì tệp cài đi đường thay bản không khoá chung;
+        tệp cài thứ hai vẫn phải gặp khoá riêng của tệp cài, chỉ đưa cửa sổ của tệp cài kia lên, không chép, không hộp lỗi, không mở Bàn Việc."""
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban, may.khoa_cai = False, (8767, 60), False                     # tệp cài thứ nhất đang giữ cai.khoa
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual((may.loi, may.goi), ([], []))
+        self.assertFalse(os.path.exists(sk.CAI_TAM))                                    # không tranh cai-tam
+        self.assertIn(('dua-len', 'cai.khoa'), may.su)
+
+    def test_tep_cai_lay_khoa_rieng_truoc_khoa_chung_va_nha_het(self):
+        import mot_tien_trinh
+        sk, cm = self.cmt()
+        may = self.may(sk)
+        may.khoa, may.ban = False, (8767, 60)                                           # khoá riêng là khoá thật: lượt này giữ được
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(len(self.bat_ban_viec(may)), 1)                                # vẫn thay bản như trước
+        self.assertEqual(may.su[:2], ['mo-cho', ('lay-khoa', 'cai.khoa')])
+        self.assertEqual(mot_tien_trinh._GIU, {})                                       # nhả trước khi mở Bàn Việc
+        self.assertEqual(os.path.basename(mot_tien_trinh.tep_khoa_cai()), 'cai.khoa')
+        self.assertEqual(os.path.dirname(mot_tien_trinh.tep_khoa_cai()), os.path.dirname(mot_tien_trinh.tep_khoa()))
 
     def test_tep_cai_giu_khoa_luc_chep_nha_truoc_khi_mo_ban_viec(self):
         import mot_tien_trinh
