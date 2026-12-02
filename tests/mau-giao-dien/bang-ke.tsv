@@ -9,24 +9,24 @@ W-006	man-moi	M24	B24-7	-	(tasks)	-
 W-007	man-moi	M24	B24-7	-	(tasks)	-
 W-008	man-moi	M02	B24-2	-	(tasks)	-
 W-009	man-moi	M04	B24-2	FR-029	(tasks)	-
-W-010	man-moi	M01	B24-1b	FR-033	(tasks)	-
+W-010	man-moi	M01	B24-1b	FR-033	test_W_010_W_203_W_204_hoi_lai	-
 W-011	man-moi	M04	B24-2	-	(tasks)	-
 W-012	man-moi	M13	B24-4	FR-033	(tasks)	-
 W-013	man-moi	M09	B24-3	-	(tasks)	-
 W-014	man-moi	M17	B24-5	FR-029	(tasks)	-
 W-015	man-moi	M18	B24-5	-	(tasks)	-
 W-016	e	-	-	-	-	trên Bàn Việc chỉ trả lời việc này chỉ làm được trên máy chủ (`tram/giao_dien.py:508-509`); `/api` giữ nguyên (FR-002)
-W-017	man-moi	M23	B24-1b	-	(tasks)	-
-W-018	man-moi	M23	B24-1b	-	(tasks)	-
-W-019	man-moi	M01	B24-1b	-	(tasks)	-
-W-020	man-moi	M01	B24-1b	FR-022	(tasks)	-
+W-017	man-moi	M23	B24-1b	-	test_W_017_W_018_loi_may_chu_len_dong_bao	-
+W-018	man-moi	M23	B24-1b	-	test_W_017_W_018_loi_may_chu_len_dong_bao	-
+W-019	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
+W-020	man-moi	M01	B24-1b	FR-022	test_W_019_W_023_khung_va_tieu_de	-
 W-021	c	M25	B24-7	FR-005,FR-006	(tasks)	FR-006 (vẫn giao diện mới, phần Drive báo rõ)
-W-022	man-moi	M01	B24-1b	-	(tasks)	-
-W-023	man-moi	M01	B24-1b	-	(tasks)	-
+W-022	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
+W-023	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
 W-024	man-moi	M01	B24-4	FR-025	(tasks)	-
 W-025	man-moi	M15	B24-4	FR-026	(tasks)	-
-W-026	man-moi	M01	B24-1b	-	(tasks)	-
-W-027	man-moi	M01	B24-1b	-	(tasks)	-
+W-026	man-moi	M01	B24-1b	-	test_W_026_W_027_thanh_ben_hom_nay_ho_so	-
+W-027	man-moi	M01	B24-1b	-	test_W_026_W_027_thanh_ben_hom_nay_ho_so	-
 W-028	man-moi	M14	B24-4	FR-016	(tasks)	-
 W-029	man-moi	M01	B24-4	FR-025	(tasks)	-
 W-030	man-moi	M01	B24-4	FR-025	(tasks)	-
@@ -35,19 +35,19 @@ W-032	man-moi	M01	B24-4	-	(tasks)	-
 W-033	man-moi	M01	B24-4	-	(tasks)	-
 W-034	man-moi	M01	B24-4	-	(tasks)	-
 W-035	man-moi	M01	B24-4	FR-025	(tasks)	-
-W-036	man-moi	M01	B24-1b	FR-004	(tasks)	-
-W-037	man-moi	M01	B24-1b	-	(tasks)	-
-W-038	man-moi	M01	B24-1b	-	(tasks)	-
-W-039	man-moi	M01	B24-1b	-	(tasks)	-
-W-040	man-moi	M01	B24-1b	-	(tasks)	-
+W-036	man-moi	M01	B24-1b	FR-004	test_W_036_W_040_chan_thanh_ben	-
+W-037	man-moi	M01	B24-1b	-	test_W_037_W_186_khong_tra_loi	-
+W-038	man-moi	M01	B24-1b	-	test_W_036_W_040_chan_thanh_ben	-
+W-039	man-moi	M01	B24-1b	-	test_W_039_mo_thu_muc_cua_toi	-
+W-040	man-moi	M01	B24-1b	-	test_W_036_W_040_chan_thanh_ben	-
 W-041	man-moi	M04	B24-2	FR-029	(tasks)	-
-W-042	man-moi	M23	B24-1b	-	(tasks)	-
-W-043	man-moi	M23	B24-1b	-	(tasks)	-
-W-044	man-moi	M26	B24-1b	-	(tasks)	-
-W-045	man-moi	M26	B24-1b	-	(tasks)	-
-W-046	man-moi	M26	B24-1b	-	(tasks)	-
-W-047	man-moi	M01	B24-1b	FR-033	(tasks)	-
-W-048	man-moi	M01	B24-1b	FR-016	(tasks)	-
+W-042	man-moi	M23	B24-1b	-	test_W_042_W_043_dong_bao	-
+W-043	man-moi	M23	B24-1b	-	test_W_042_W_043_dong_bao	-
+W-044	man-moi	M26	B24-1b	-	test_W_044_W_046_W_184_W_185_lop_3d	-
+W-045	man-moi	M26	B24-1b	-	test_W_044_W_046_W_184_W_185_lop_3d	-
+W-046	man-moi	M26	B24-1b	-	test_W_044_W_046_W_184_W_185_lop_3d	-
+W-047	man-moi	M01	B24-1b	FR-033	test_W_047_W_048_ve_lai_khi_doi	-
+W-048	man-moi	M01	B24-1b	FR-016	test_W_047_W_048_ve_lai_khi_doi	-
 W-049	man-moi	M06	B24-3	-	(tasks)	-
 W-050	man-moi	M06	B24-3	-	(tasks)	-
 W-051	man-moi	M06	B24-3	-	(tasks)	-
@@ -177,33 +177,33 @@ W-174	man-moi	M12	B24-3	FR-016	(tasks)	-
 W-175	man-moi	M12	B24-3	FR-016	(tasks)	-
 W-176	man-moi	M12	B24-3	-	(tasks)	-
 W-177	man-moi	M12	B24-3	-	(tasks)	-
-W-178	man-moi	M01	B24-1b	-	(tasks)	-
-W-179	man-moi	M01	B24-1b	-	(tasks)	-
-W-180	man-moi	M01	B24-1b	-	(tasks)	-
+W-178	man-moi	M01	B24-1b	-	test_W_178_W_180_phim_va_hop_hoi	-
+W-179	man-moi	M01	B24-1b	-	test_W_178_W_180_phim_va_hop_hoi	-
+W-180	man-moi	M01	B24-1b	-	test_W_178_W_180_phim_va_hop_hoi	-
 W-181	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
 W-182	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
 W-183	a	-	B24-7	FR-005,FR-006,FR-029	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
-W-184	man-moi	M26	B24-1b	-	(tasks)	-
-W-185	man-moi	M26	B24-1b	-	(tasks)	-
-W-186	man-moi	M01	B24-1b	-	(tasks)	-
-W-187	man-moi	M01	B24-1b	-	(tasks)	-
-W-188	man-moi	M01	B24-1b	-	(tasks)	-
+W-184	man-moi	M26	B24-1b	-	test_W_044_W_046_W_184_W_185_lop_3d	-
+W-185	man-moi	M26	B24-1b	-	test_W_044_W_046_W_184_W_185_lop_3d	-
+W-186	man-moi	M01	B24-1b	-	test_W_037_W_186_khong_tra_loi	-
+W-187	man-moi	M01	B24-1b	-	test_W_187_W_191_khung_cu_doi_moi	-
+W-188	man-moi	M01	B24-1b	-	test_W_187_W_191_khung_cu_doi_moi	-
 W-189	e	-	-	-	-	nút "Thu gọn thanh bên" bị ẩn và không có trình nghe trên Bàn Việc. Ẩn: `.gon-nut{display:none}` ngoài lớp `tc` (`van-phong/src/css/tc-khung.css:5`); lớp `tc` chỉ có khi `HQ=ANH&&!tramOn` (`van-phong/src/js/trang.js:138-139`), nên Bàn Việc không có. Trình nghe bấm chỉ gắn trong `khungMoi()` (`trang.js:141-147`), mà `khungMoi()` chỉ gọi khi `TC` đúng (`trang.js:139`)
-W-190	man-moi	M01	B24-1b	-	(tasks)	-
-W-191	man-moi	M01	B24-1b	-	(tasks)	-
+W-190	man-moi	M01	B24-1b	-	test_W_187_W_191_khung_cu_doi_moi	-
+W-191	man-moi	M01	B24-1b	-	test_W_187_W_191_khung_cu_doi_moi	-
 W-192	man-moi	M01	B24-4	-	(tasks)	-
 W-193	man-moi	M12	B24-3	-	(tasks)	-
-W-194	man-moi	M01	B24-1b	-	(tasks)	-
-W-195	man-moi	M01	B24-1b	-	(tasks)	-
-W-196	man-moi	M01	B24-1b	-	(tasks)	-
-W-197	man-moi	M01	B24-1b	FR-029	(tasks)	-
-W-198	man-moi	M01	B24-1b	-	(tasks)	-
+W-194	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
+W-195	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
+W-196	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
+W-197	man-moi	M01	B24-1b	FR-029	test_W_194_W_198_thanh_ben_ban_ke_toan	-
+W-198	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
 W-199	man-moi	M21	B24-5	-	(tasks)	-
-W-200	man-moi	M01	B24-1b	-	(tasks)	-
-W-201	man-moi	M23	B24-1b	-	(tasks)	-
-W-202	man-moi	M23	B24-1b	FR-022	(tasks)	-
-W-203	man-moi	M01	B24-1b	FR-033	(tasks)	-
-W-204	man-moi	M01	B24-1b	FR-005,FR-006	(tasks)	-
+W-200	man-moi	M01	B24-1b	-	test_W_200_phim_mui_ten	-
+W-201	man-moi	M23	B24-1b	-	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
+W-202	man-moi	M23	B24-1b	FR-022	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
+W-203	man-moi	M01	B24-1b	FR-033	test_W_010_W_203_W_204_hoi_lai	-
+W-204	man-moi	M01	B24-1b	FR-005,FR-006	test_W_010_W_203_W_204_hoi_lai	-
 W-205	man-moi	M02	B24-2	FR-004,FR-017	(tasks)	-
 W-206	man-moi	M02	B24-2	FR-004	(tasks)	-
 W-207	man-moi	M02	B24-2	FR-017	(tasks)	-
@@ -227,7 +227,7 @@ W-224	man-moi	M11	B24-3	FR-004	(tasks)	-
 W-225	man-moi	M11	B24-3	-	(tasks)	-
 W-226	man-moi	M11	B24-3	-	(tasks)	-
 W-227	man-moi	M11	B24-3	-	(tasks)	-
-W-228	man-moi	M01	B24-1b	FR-004	(tasks)	-
+W-228	man-moi	M01	B24-1b	FR-004	test_W_036_W_228_khong_ro_van_con_file	-
 W-229	man-moi	M06	B24-3	-	(tasks)	-
 W-230	man-moi	M06	B24-3	-	(tasks)	-
 W-231	man-moi	M14	B24-4	FR-022,FR-023	(tasks)	-
@@ -327,9 +327,9 @@ W-324	e	-	-	-	-	`thu-3d.html` không có trong `TEP` (`tram/giao_dien.py:49-53`)
 W-325	e	-	-	FR-033	-	phép đo (W-325: `tram/giao_dien.py:249-273` quét lại hộp thư mỗi lần hỏi; W-326: bảng kê mục Đo đạc và cách chạy thử); làm ở bài Host FR-011, FR-012, FR-033
 W-326	e	-	-	-	-	phép đo (W-325: `tram/giao_dien.py:249-273` quét lại hộp thư mỗi lần hỏi; W-326: bảng kê mục Đo đạc và cách chạy thử); làm ở bài Host FR-011, FR-012, FR-033
 W-327	man-moi	M31	B24-6	-	(tasks)	-
-W-328	man-moi	M01	B24-1b	FR-022	(tasks)	-
-W-329	man-moi	M01	B24-1b	FR-022	(tasks)	-
-W-330	c	M01	B24-1b	FR-026	(tasks)	FR-026 (chuông không chấm đỏ khi không có lời nhắc)
+W-328	man-moi	M01	B24-1b	FR-022	test_W_328_W_330_chu_trang_may_chu_va_chuong	-
+W-329	man-moi	M01	B24-1b	FR-022	test_W_328_W_330_chu_trang_may_chu_va_chuong	-
+W-330	c	M01	B24-1b	FR-026	test_W_328_W_330_chu_trang_may_chu_va_chuong	FR-026 (chuông không chấm đỏ khi không có lời nhắc)
 W-331	man-moi	M21	B24-5	FR-013	(tasks)	-
 W-332	e	-	-	-	-	nút "Đưa thành kỹ năng chung" / "Cập nhật bản chung" ở ô chi tiết bàn của mình. Trên Bàn Việc bấm chỉ nhận lời "Việc này chỉ làm được trên máy chủ. Bàn Việc chỉ xem được văn phòng." (`tram/giao_dien.py:508-509`, như W-016); kỹ năng chung chỉ do chủ đưa vào từ trang máy chủ (CLAUDE.md, mục `_ky-nang`)
 H-001	man-moi	M27	B24-6	FR-020	(tasks)	-
@@ -405,11 +405,11 @@ H-070	b	M05	B24-2	-	-	Explorer (nút ở M05), do Windows hay hãng khác vẽ (
 H-071	man-moi	M05	B24-2	FR-019,FR-020	(tasks)	-
 H-072	b	M05	B24-2	FR-022	-	trang Google và trang rclone (nút ở M13), do Windows hay hãng khác vẽ (FR-031)
 H-073	b	M23	B24-1b	-	-	Explorer, ứng dụng mặc định (nút ở M07, M09), do Windows hay hãng khác vẽ (FR-031)
-H-074	man-moi	M23	B24-1b	-	(tasks)	-
+H-074	man-moi	M23	B24-1b	-	test_H_074_H_078_mo_file_bao_loi	-
 H-075	b	M23	B24-1b	FR-022	-	Explorer (nút ở M10), do Windows hay hãng khác vẽ (FR-031)
 H-076	b	M23	B24-1b	-	-	Excel (nút ở M17), do Windows hay hãng khác vẽ (FR-031)
 H-077	b	M23	B24-1b	FR-026	-	trình duyệt, Google Drive (nút ở M15, M07), do Windows hay hãng khác vẽ (FR-031)
-H-078	man-moi	M23	B24-1b	FR-022	(tasks)	-
+H-078	man-moi	M23	B24-1b	FR-022	test_H_074_H_078_mo_file_bao_loi	-
 H-079	man-moi	M27	B24-6	FR-020,FR-022	(tasks)	-
 H-080	man-moi	M13	B24-4	FR-023	(tasks)	-
 H-081	man-moi	M13	B24-4	-	(tasks)	-

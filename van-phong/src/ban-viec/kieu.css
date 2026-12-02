@@ -108,6 +108,9 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .noi h2{font-size:var(--co);font-weight:600;padding:0 var(--k4) var(--k2)}
 .noi .tb{display:grid;gap:var(--k1);padding:var(--k3) var(--k4);border-top:1px solid var(--vien);overflow-wrap:anywhere}
 .noi .tb span{color:var(--chu-2);font-size:14px}
+.noi p.phu{padding:var(--k1) var(--k4)}
+a.nut{text-decoration:none}
+.tu .nut{margin-top:var(--k3)}
 
 .giua{grid-area:giua;overflow:auto;padding:var(--k4) var(--k6) var(--k12);min-width:0}
 .chao{display:flex;align-items:baseline;gap:var(--k4);flex-wrap:wrap;margin-bottom:var(--k3)}
