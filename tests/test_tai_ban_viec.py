@@ -36,7 +36,7 @@ class LinkTai(unittest.TestCase):
         app, self.ph_dir = os.path.join(self.tmp, 'app'), os.path.join(self.tmp, 'tram')
         os.makedirs(self.ph_dir)
         self.bao, self.nhan, self.lenh = [], [], []
-        cu = {(m, k): getattr(m, k) for m, ks in ((ph, ('TEP_CAI', 'SO_TEP_CAI', 'PH_DIR')), (mc.sao_luu, ('find_rclone', 'ds_remote')),
+        cu = {(m, k): getattr(m, k) for m, ks in ((ph, ('TEP_CAI', 'SO_TEP_CAI', 'PH_DIR')), (mc.sao_luu, ('find_rclone', 'ds_remote', 'cau_hinh_lac')),
                                                   (tbv, ('_chay', '_chay_ra', 'LOG_DIR', 'emit', 'notify'))) for k in ks}
         self.addCleanup(lambda: [setattr(m, k, v) for (m, k), v in cu.items()])
         self.addCleanup(tbv.TBV.update, dict(tbv.TBV))
