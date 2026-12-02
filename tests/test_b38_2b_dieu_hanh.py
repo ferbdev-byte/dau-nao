@@ -21,7 +21,7 @@ addEventListener('load',function(){setTimeout(function(){
  if(window.moThe){moThe('ag');kq.ag=[chon(),hien('aitl'),hien('bcdh'),hien('tq')];moThe('bd')}
  var b=document.querySelector('.h2b-mo [data-bd-the="tq"]');if(b&&!b.hidden)b.click();else if(window.moThe)moThe('tq');kq.sau_bam=chon();
  kq.kpi=[].map.call(document.querySelectorAll('#tq-kpi .kpi-so'),function(e){return e.textContent});
- $('pal-open').click();$('pal-in').value='Mở trang';$('pal-in').dispatchEvent(new Event('input'));kq.pal=$('pal-ls').textContent;$('pal').close();
+ $('pal-open').click();$('pal-in').value='Mở Tổng quan';$('pal-in').dispatchEvent(new Event('input'));kq.pal=$('pal-ls').textContent;$('pal').close();
  var k=$('tq-kpi');k.innerHTML='<article class="kpi"><p class="kpi-so"><span>40</span> tệp</p></article>';
  setTimeout(function(){kq.dem_giua=k.textContent;k.innerHTML='<article class="kpi"><p class="kpi-so"><span>7</span> tệp</p></article>'},60);
  setTimeout(function(){kq.dem_cuoi=k.textContent;kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},900)},2500)})})();</script>"""
@@ -64,7 +64,7 @@ class DieuHanhDna(unittest.TestCase):
         self.assertTrue(giua and int(giua.group(1)) <= 40, kq)
         self.assertEqual(kq['dem_cuoi'], '7 tệp', kq)                               # đổi giữa chừng thì dừng đúng ở số mới
         self.assertEqual(kq['sau_bam'], 'tq', kq)                                   # nút trên bản đồ mở đúng màn
-        self.assertIn('Mở trang Tổng quan', kq['pal'])                             # bảng lệnh có mục mở trang
+        self.assertIn('Mở Tổng quan', kq['pal'])                             # bảng lệnh có mục mở trang
         for s in kq['kpi']:
             self.assertNotRegex(s, r'^\s*-', kq)
 
@@ -74,7 +74,7 @@ class DieuHanhDna(unittest.TestCase):
         self.assertEqual((kq['san_tq'], kq['ten_dau'], kq['nut_bd']), (True, False, []), kq)
         self.assertEqual(kq['ag'], ['ag', False, False, False], kq)                 # lỗi hiện chồng cũng sửa khi cờ tắt
         self.assertEqual(kq['sau_bam'], 'tq', kq)
-        self.assertNotIn('Mở trang', kq['pal'])                                     # bảng lệnh như cũ
+        self.assertNotIn('Mở Tổng quan', kq['pal'])                                     # bảng lệnh như cũ
         self.assertEqual((kq['dem_giua'], kq['dem_cuoi']), ('40 tệp', '7 tệp'), kq)   # không đếm số
 
     def test_khung_cu(self):

@@ -65,13 +65,13 @@ function toast(t,bad){toastEl.textContent=t;toastEl.className='toast show'+(bad?
 const pal=$('pal'),palIn=$('pal-in'),palLs=$('pal-ls');let palL=[],palI=0;
 function palAll(){
   const L=[{t:'Tải kỹ năng lên',s:'Chọn một thư mục có file SKILL.md, thành kỹ năng chung cho cả công ty',run:()=>{select('brain',true);pickSkill('dir')}}];
+  (window.palMan||[]).forEach(f=>f(L));   /* B38-2: mỗi nhóm màn mới tự thêm lối mở màn của mình, đứng đầu bảng lệnh (js/h2-*.js) */
   ENT.forEach(e=>{if(e.kind==='me')return;const r=R[e.id];L.push({t:'Xem '+e.name,s:e.role,run:()=>{stopTour();select(e.id,true)}});
     const acts=r?roomActs(r):(live&&LS[e.id]&&LS[e.id].off)?[]:(ACT[e.id]||[]);
     acts.forEach(a=>L.push({t:e.name+': '+a[0],s:'',run:()=>{select(e.id,false);a[1]()}}))});
   L.push({t:'Giao việc lớn cho đầu não',s:'Viết mục tiêu; đầu não chia thành từng bước cho từng người, duyệt rồi mới giao',run:()=>setCmd('giao')});
   ROOMS.forEach(r=>L.push({t:'Giao việc cho '+r.staff,s:'Mở ô giao việc với người này đã chọn sẵn',run:()=>{quickWho.value=r.id;setCmd('giao')}}));
   [['cho','Xem việc chờ nhận'],['lam','Xem việc đang làm'],['xong','Xem việc đã xong']].forEach(x=>L.push({t:x[1],s:'',run:()=>setTab(x[0])}));
-  if(HOST_MOI)$('ben').querySelectorAll('[data-the]').forEach(b=>{if(!b.hidden)L.push({t:'Mở trang '+(b.querySelector('.nhan')||b).textContent.trim(),s:'',run:()=>{if(window.moThe)moThe(b.dataset.the)}})});      /* giao diện máy chủ mới: mọi trang trong thanh bên đều có trong bảng lệnh */
   L.push({t:'Toàn cảnh',s:'Đưa camera về nhìn cả văn phòng',run:()=>$('btn-home').click()},{t:'Tham quan',s:'Camera tự đi một vòng qua các phòng ban',run:()=>$('btn-tour').click()});
   return L;
 }

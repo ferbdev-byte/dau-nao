@@ -17,6 +17,8 @@ if(H2B){
   if(ten){tq.prepend(ten);ten.removeAttribute('aria-hidden')}      /* nay là tên đầu màn, người dùng trình đọc màn hình cũng nghe */
   if(san){san.removeAttribute('data-san');san.hidden=true}
   h2bDem($('tq-kpi'),'.kpi-so');h2bDem($('dh-tq'),'.dh-o b');
+  /* Ctrl K: mở từng màn (màn đang ẩn với người này thì không hiện), qua lối chung window.palMan của vong-lap.js */
+  (window.palMan=window.palMan||[]).push(L=>[['tq','Tổng quan','Số liệu, dòng việc, trợ lý, hoạt động trực tiếp'],['bcdh','Báo cáo điều hành','Máy chủ tự lập sau mỗi lượt đồng bộ'],['ag','An Giang','Gửi email, chốt hợp đồng với 105 xã']].forEach(m=>{if($(m[0])&&!$(m[0]).hidden&&window.moThe)L.push({t:'Mở '+m[1],s:m[2],run:()=>moThe(m[0])})}));
   /* bản đồ: khối Số liệu mở Tổng quan, Báo cáo điều hành, An Giang (bộ bấm data-bd-the của bản đồ lo việc mở); màn nào đang ẩn với người này thì nút ẩn theo */
   const so=$('bd-so'),hang=document.createElement('div');
   if(so){hang.className='h2b-mo';so.after(hang);

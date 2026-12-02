@@ -55,7 +55,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 ## Tiếp theo (máy làm được)
 
 - [x] B38-0: bảng kê giao diện Host (`tests/mau-host/bang-ke-host.tsv`) và bài kiểm không mất chức năng. Các PR B38 sau giữ bài này đạt: đổi tên hay chuyển chỗ thì sửa ô `phan_tu`, không xoá dòng. — Ai: máy
-- [x] B38-2B: Tổng quan, Báo cáo điều hành, An Giang theo DNA sau cờ (lớp `.h2b`, `css/h2-dieu-hanh.css`, `js/h2-dieu-hanh.js`). Kế toán, Ngân hàng trên máy chủ là phòng ban (nhóm C), không có màn riêng. Còn: khi bật cờ thì gỡ kiểu cũ của ba màn (`tong-quan.css`, phần `#tq` trong `hq.css`, `tc-khung.css`, `tc-cot.css`, `tc-so.css`). — Ai: máy
+- [x] B38-2 nhóm A: Giao việc, Cần để ý, Tài liệu, AI tài liệu theo DNA sau cờ (`js/h2-cong-viec.js`, `css/h2-cong-viec.css`). Khi bật cờ: gỡ kiểu cũ của bốn màn, bỏ lớp `.h2a` để kiểu mới thành mặc định.
 
 ### Làm lại giao diện Bàn Việc (B24, phiếu 05, specs 028; danh sách đủ ở `tasks.md` của thư mục spec)
 

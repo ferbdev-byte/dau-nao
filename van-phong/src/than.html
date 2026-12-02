@@ -59,10 +59,10 @@
               <ul class="bd2-cot phai" id="bd-phai" aria-label="Nhóm trợ lý bên phải"></ul>
             </div>
             <div class="bd2-duoi">
-              <section class="dna-the" aria-labelledby="bd-so-t"><h3 class="dna-nhan" id="bd-so-t">Số liệu<small>đo thật từ máy chủ</small></h3><div class="bd2-so" id="bd-so"></div></section>
+              <section class="dna-the" aria-labelledby="bd-so-t"><h3 class="dna-nhan" id="bd-so-t">Số liệu<small>đo thật từ máy chủ</small></h3><div class="bd2-so" id="bd-so"></div><button type="button" class="dna-nut" data-mo-the="viec">Giao việc</button></section>
               <section class="dna-the" aria-labelledby="bd-can-t"><h3 class="dna-nhan" id="bd-can-t">Cần anh duyệt</h3><div class="bd2-can" id="bd-can"></div></section>
               <section class="dna-the" aria-labelledby="bd-nk-t"><h3 class="dna-nhan" id="bd-nk-t">Nhật ký<small>máy chủ và trợ lý</small></h3><table class="dna-bang"><tbody id="bd-nk"></tbody></table></section>
-              <section class="dna-the" aria-labelledby="bd-cay-t"><h3 class="dna-nhan" id="bd-cay-t">Kho tri thức<small>mọi trợ lý cùng đọc</small></h3><ul class="bd2-cay" id="bd-cay"></ul><button type="button" class="dna-nut" data-bd-the="khotl">Mở kho tài liệu</button></section>
+              <section class="dna-the" aria-labelledby="bd-cay-t"><h3 class="dna-nhan" id="bd-cay-t">Kho tri thức<small>mọi trợ lý cùng đọc</small></h3><ul class="bd2-cay" id="bd-cay"></ul><button type="button" class="dna-nut" data-bd-the="khotl">Mở kho tài liệu</button><button type="button" class="dna-nut" data-mo-the="aitl">Hỏi AI tài liệu</button></section>
             </div>
             <div id="bd-tin-cho" hidden><section class="dna dna-the bd2-tin" id="bd-tin" aria-labelledby="bd-tin-t"><header><h3 class="dna-nhan" id="bd-tin-t">Bản tin sáng</h3><button type="button" class="dna-nut" id="bd-in">In</button><a class="dna-nut" id="bd-ve" href="/">Về bản đồ</a></header><div id="bd-tin-noi"></div></section></div>
           </div>
@@ -88,6 +88,7 @@
           </details>
         </section>
         <section id="viec" class="an" role="tabpanel" aria-labelledby="the-viec">
+          <div class="h2a-dau" aria-hidden="true"><i class="dna-cham"></i><span class="dna-nhan">Giao việc</span><p>Đầu não chia việc cho trợ lý; phiếu đi từ chờ nhận tới đã xong.</p></div>
           <form class="giao" id="lenh" novalidate>
             <h2><label for="lenh-in">Cần giao việc gì?</label></h2>
             <textarea id="lenh-in" rows="2" maxlength="1200" placeholder="Viết việc cần làm, ví dụ: soạn báo giá 20 tấn sắt vụn cho công ty A trước thứ Sáu"></textarea>
@@ -138,6 +139,7 @@
           </div>
         </section>
         <section id="ops" class="an" role="tabpanel" aria-labelledby="the-ops">
+          <div class="h2a-dau" aria-hidden="true"><i class="dna-cham"></i><span class="dna-nhan">Cần để ý</span><p>Sự cố, máy mới chờ xác minh, tài liệu chờ duyệt: việc cần anh xem.</p></div>
           <h2 class="dau-trang"><span class="vh">Cần để ý</span><small id="watch-count"></small></h2>
           <ul class="watch" id="watch" aria-live="polite"></ul>
         </section>
@@ -183,6 +185,7 @@
           </details>
         </section>
         <section id="khotl" class="an" role="tabpanel" aria-labelledby="the-khotl" hidden>
+          <div class="h2a-dau" aria-hidden="true"><i class="dna-cham"></i><span class="dna-nhan">Tài liệu</span><p>Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.</p></div>
           <h2 id="tl-dem"></h2>
           <p class="tl-chot" id="tl-chot" hidden></p>
           <form id="tl-f" class="tlf" role="search"><label class="vh" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" maxlength="200" placeholder="Tên khách, số hợp đồng, địa chỉ"><button type="submit" class="btn">Tìm</button></form>
@@ -196,6 +199,7 @@
           </details>
         </section>
         <section id="aitl" class="an" role="tabpanel" aria-labelledby="the-aitl" hidden>
+          <div class="h2a-dau" aria-hidden="true"><i class="dna-cham"></i><span class="dna-nhan">AI tài liệu</span><p>Hỏi, so sánh, đối chiếu phiên bản tài liệu Drive được phép đọc.</p></div>
           <p class="ai-tt" id="ai-tt" role="status">Chỉ quản trị viên đã đăng nhập mới dùng được; máy chủ xét quyền ở mỗi lần hỏi.</p>
           <form class="ai-hoi" id="ai-f" novalidate>
             <label for="ai-q">Hỏi về tài liệu Google Drive được phép đọc</label>
