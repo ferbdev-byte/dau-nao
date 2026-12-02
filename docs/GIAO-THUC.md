@@ -598,7 +598,7 @@ Thêm một khoá vào `ban-nay.json`, không đổi nghĩa mục 17c, 17d. Ngư
 - Trung tâm giữ dấu trong `_DAU-NAO\Nhat-ky\claude-cap.json` (`{"v": 1, "ban": {"<tên bàn>": <lúc đánh dấu>}}`, không có email hay họ tên). Tệp đó hỏng thì coi như không bàn nào có dấu, để không chặn nhầm ai.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
 
-## 17f. Người duyệt, kết quả duyệt và sổ lấy tài liệu (bản 72, B35)
+## 17f. Người duyệt, kết quả duyệt và sổ lấy tài liệu (bản 73, B35)
 
 Thêm vào mục 17b, không đổi gì đã có. Máy chủ vẫn chỉ đọc Drive: quyết định duyệt nằm trong sổ phiên bản trên máy chủ (`Luu-tru\_Drive-ban\so.json`), không chuyển tệp nào trên Drive. Bàn Việc 71 trở về trước bỏ qua khoá và tệp lạ.
 

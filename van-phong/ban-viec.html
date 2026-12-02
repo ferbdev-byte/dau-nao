@@ -281,6 +281,23 @@ textarea.o-nhap{resize:vertical;font:inherit;color:inherit}select.o-nhap{color:i
 #cua-loi{color:var(--cam);margin-top:12px}
 #cua-cn{margin-top:4px}
 body.khoa #ben,body.khoa #san,body.khoa #thanh,body.khoa #claude,body.khoa #them,body.khoa #tren .phai{display:none}
+/* Claude Code trên Bàn Việc: màn chờ cài và màn Đăng nhập Claude che trang, thanh nhắc đỏ ở đáy */
+#claude-man{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(6,10,18,.86);backdrop-filter:blur(6px);overflow-y:auto}
+#claude-man[hidden],#claude-nhac[hidden]{display:none}
+.cl-hop{width:100%;max-width:480px;background:var(--kinh2);border:1px solid var(--vien2);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;color:var(--fg)}
+.cl-hop h2{margin:0;font-size:20px;font-weight:600}.cl-hop p{margin:0;line-height:1.5}
+.cl-cau{color:var(--muted)}.cl-cau.loi{color:#ff8a9a}.cl-dan{font-size:13.5px;color:var(--muted)}
+.cl-tien{width:100%;height:8px;accent-color:var(--xanh)}
+.cl-nuts{display:flex;flex-wrap:wrap;gap:8px}
+.cl-nut{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 16px;min-height:40px;background:var(--xanh);color:#0a0e14;cursor:pointer;text-align:left}
+.cl-nut.phu{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--vien2)}
+.cl-nut:focus-visible{outline:2px solid var(--xanh2);outline-offset:2px}
+#claude-nhac{position:fixed;left:16px;right:16px;bottom:16px;z-index:19;display:flex;flex-direction:column;gap:6px;max-width:760px;margin:0 auto}
+.cl-do{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:#c4263f;color:#fff}
+.cl-do p{margin:0;flex:1 1 240px;line-height:1.45}
+.cl-do .cl-nut{background:#fff;color:#8f0c21}.cl-do .cl-nut.phu{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.cl-tin{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:var(--kinh2);border:1px solid var(--vien);color:var(--fg)}
+.cl-tin p{margin:0;flex:1 1 240px}
 /* B35: màn Duyệt tài liệu */
 .dv{border-bottom:1px solid var(--vien);padding:10px 0}.dv summary{cursor:pointer;line-height:1.5}.dv h3{font-size:14px;font-weight:600;margin:10px 0 4px}
 .dv-chu{background:var(--kinh2);border:1px solid var(--vien);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Consolas,monospace}
@@ -355,6 +372,8 @@ body.khoa #ben,body.khoa #san,body.khoa #thanh,body.khoa #claude,body.khoa #them
 </section>
 
 <div id="bao" role="status"></div>
+<div id="claude-man" hidden></div>
+<div id="claude-nhac" role="region" aria-label="Claude Code" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <radialGradient id="g-mat" cx="50%" cy="34%" r="62%"><stop offset="0" stop-color="#4a586c"/><stop offset=".5" stop-color="#232d3c"/><stop offset="1" stop-color="#111822"/></radialGradient>
   <linearGradient id="g-than" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2331"/><stop offset="1" stop-color="#05080d"/></linearGradient>
@@ -773,6 +792,46 @@ if (R) (function dung() {
 
 </script>
 <script>
+/* claude-ve: đầu */
+/* Khoá claude của /api/state (contracts/ban-viec-api-claude.md) vẽ thành màn chờ cài, màn "Đăng nhập Claude" và thanh nhắc.
+   Dùng chung cho trang cũ (js/ban-viec.js) và trang mới (ban-moi/ui.js): build.py chép nguyên khối này vào cả hai.
+   o.nut: được hiện nút (màn khoá thì không). o.the: bàn có thẻ Chuẩn bị máy làm việc. Trả {man, nhac, tin}: HTML, rỗng là không vẽ.
+   Chữ theo bảng câu chữ data-model mục 5; chữ từ Bàn Việc (cau, nhac) luôn được thoát. */
+var CL_DANG = ['tim', 'kiem-may', 'tai', 'kiem-tep', 'cai', 'kiem-sau-cai', 'kiem-dang-nhap', 'dang-dang-nhap'];
+var CL_NUT = { 'thu-lai': 'Thử lại', 'dang-nhap': 'Đăng nhập Claude', 'nhan-dieu-hanh': 'Chưa có tài khoản Claude? Nhắn người điều hành' };
+var CL_CAU = {
+  cho: 'Bàn Việc đang cài Claude Code cho bạn. Cài xong sẽ tới bước Đăng nhập Claude.',
+  chan: 'Công ty đã cấp cho bạn một tài khoản Claude. Đăng nhập để trợ lý làm việc cho bạn.',
+  dan: 'Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter.'
+};
+function claudeNhanh(c) { return !!c && (CL_DANG.indexOf(c.buoc) >= 0 || !!c.chan); }      // đang cài hay đang chặn: trang hỏi trạng thái 2 giây một lần (E3)
+function clEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (k) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]; }); }
+function clNut(chon, co, phu) {
+  return chon.filter(function (x) { return co.indexOf(x) >= 0; }).map(function (x) {
+    return '<button type="button" class="cl-nut' + (phu ? ' phu' : '') + '" data-cl="' + x + '">' + CL_NUT[x] + '</button>';
+  }).join('');
+}
+function claudeVe(c, o) {
+  o = o || {}; var r = { man: '', nhac: '', tin: '' }; if (!c || typeof c !== 'object') return r;
+  var nut = o.nut && Array.isArray(c.nut) ? c.nut : [], pt = typeof c.phan_tram === 'number' ? Math.max(0, Math.min(100, Math.round(c.phan_tram))) : null;
+  var tien = c.cau ? '<p class="cl-cau" role="status">' + clEsc(c.cau) + '</p>' + (pt !== null && c.buoc === 'tai' ? '<progress class="cl-tien" max="100" value="' + pt + '">' + pt + '%</progress>' : '') : '';
+  var the = o.nut && o.the ? '<button type="button" class="cl-nut phu" data-cl-the>Chuẩn bị máy làm việc</button>' : '';
+  if (o.nut && c.chan === 'cho-cai') {
+    r.man = '<div class="cl-hop" role="alertdialog" aria-labelledby="cl-ten" aria-describedby="cl-vi"><h2 id="cl-ten">Đang cài Claude Code</h2><p id="cl-vi">' + CL_CAU.cho + '</p>' + tien +
+      '<div class="cl-nuts">' + clNut(['nhan-dieu-hanh'], nut, true) + the + '</div></div>';
+    return r;
+  }
+  if (o.nut && c.chan === 'dang-nhap') {
+    r.man = '<div class="cl-hop" role="alertdialog" aria-labelledby="cl-ten" aria-describedby="cl-vi"><h2 id="cl-ten">Đăng nhập Claude</h2><p id="cl-vi">' + CL_CAU.chan + '</p>' +
+      (c.cau ? '<p class="cl-cau loi" role="status">' + clEsc(c.cau) + '</p>' : '') + '<div class="cl-nuts">' + clNut(['dang-nhap'], nut) + '</div><p class="cl-dan">' + CL_CAU.dan + '</p>' +
+      '<div class="cl-nuts">' + clNut(['nhan-dieu-hanh'], nut, true) + the + '</div></div>';
+    return r;
+  }
+  if (c.nhac) r.nhac = '<p>' + clEsc(c.nhac) + '</p>' + clNut(['thu-lai', 'dang-nhap'], nut) + clNut(['nhan-dieu-hanh'], nut, true);
+  if (tien && c.cau !== c.nhac) r.tin = tien;
+  return r;
+}
+/* claude-ve: cuối */
 (function () {
 'use strict';
 /* Trang Bàn Việc bản 60. Mọi thứ trên trang lấy từ /api/state của Bàn Việc trên máy này (khoá tram): sổ hồ sơ của bàn, file của bàn trong ba ngăn
@@ -817,7 +876,7 @@ let hen = 0; function bao(s) { const b = $('#bao'); b.textContent = s; b.classLi
 async function gui(than) {
   let j; try { j = await (await fetch('/api/ho-so', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(than) })).json(); }
   catch (e) { bao('Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'); return null; }
-  if (j.loi) { bao(j.loi); if (j.khoa || j.cap_nhat) tai(); return null; }      // B34: hết phiên hay có bản mới thì thẻ khoá / thẻ cập nhật ngay trên trang này
+  if (j.loi) { bao(j.loi); if (j.khoa || j.cap_nhat || j.dang_nhap_claude) tai(); return null; }      // B34: thẻ khoá / thẻ cập nhật ngay trên trang này; 423 (dang_nhap_claude): màn Đăng nhập Claude hiện ngay
   await tai(); return j;
 }
 async function tai() {
@@ -825,12 +884,12 @@ async function tai() {
   const t = s.tram || {};
   if (t.trang && t.trang !== 'moi') return location.replace('/');                        // B34: bàn kế toán: trang đầu là sổ sách ở trang cũ
   if (t.khoa && t.khoa.can && daVao) return location.replace('/');                         // vừa hết phiên: tải lại cho sạch dữ liệu cũ trên màn hình
-  if (veCua(t)) { S = s; T = t; return; }
+  if (veCua(t)) { S = s; T = t; veClaude(true); return; }         // thẻ khoá đang che: chỉ tiến trình và thanh nhắc, không nút (như màn khoá trang cũ)
   daVao = true;
   S = s; T = t; H = t.ho_so || H;
   const d = ld(), dt = d ? String(d.tt || '') : '';
   if (dt === 'san-sang' && ldTruoc && ldTruoc !== 'san-sang') ldGon = true; else if (dt !== 'san-sang') ldGon = false;
-  ldTruoc = dt; veMoi();
+  ldTruoc = dt; veMoi(); veClaude();
   const k = JSON.stringify([H, t.tac_nhan, t.noi, t.nguoi_dung, t.ten, s.name, t.may_chu_luc, t.nhan, new Date().toDateString(), d, ldGon, !!t.duyet]);
   if (k === khoaVe) { if (MAN_DONG[man]) MAN_DONG[man](); return; } khoaVe = k;
   if (man === 'ho' && !hs(ho)) man = 'hs';
@@ -923,6 +982,22 @@ function veKhung() {
   $('#tt-luc').textContent = T.may_chu_luc ? 'Máy chủ ghi lúc ' + gioPhut(T.may_chu_luc) + ' ' + ngay(T.may_chu_luc) : '';
   $('#them-duyet').hidden = !T.duyet;                            // B35: chỉ bàn được giao duyệt
   const c = $('#chuong'); c.hidden = !H.nhac.length; c.setAttribute('aria-label', H.nhac.length + ' việc cần xử lý');
+}
+
+/* ---------- Claude Code: màn chờ cài, màn Đăng nhập Claude, thanh nhắc (khối vẽ chung ở js/claude-ban.js) ---------- */
+let clThe = false, clKhoa = '';
+function veClaude(khoa) {
+  const c = T.claude, v = claudeVe(c, { nut: !khoa, the: !khoa && !!ld() }), cat = clThe && !!v.man;   // bấm Chuẩn bị máy làm việc: màn thu thành thanh có nút quay lại
+  if (!v.man) clThe = false;
+  const k = JSON.stringify([v, cat]); if (k === clKhoa) return; clKhoa = k;
+  const m = $('#claude-man'), n = $('#claude-nhac');
+  const h = cat ? '<div class="cl-tin">' + (v.tin || '<p>' + CL_CAU.cho + '</p>') + '<button type="button" class="cl-nut" data-cl-ve>Quay lại</button></div>'
+    : (v.nhac ? '<div class="cl-do">' + v.nhac + '</div>' : '') + (!v.man && v.tin ? '<div class="cl-tin">' + v.tin + '</div>' : '');
+  m.innerHTML = cat ? '' : v.man; m.hidden = cat || !v.man; n.innerHTML = h; n.hidden = !h;
+}
+async function clBam(b) {   // nút Claude chỉ gửi tên lệnh
+  b.disabled = true; const j = await post('/api/claude', { lenh: b.dataset.cl }); b.disabled = false;
+  if (j.loi) return bao(j.loi); if (j.cau) bao(j.cau); clKhoa = ''; tai();
 }
 
 /* ---------- chuyển màn ---------- */
@@ -1086,7 +1161,7 @@ function veDau() {
    Máy chủ tìm theo quyền của bàn, trả về một file, một danh sách để chọn, hay lời từ chối. File lấy về nằm trong thư mục Tài liệu nhận. */
 let kho = { q: '', ma: '', het: 0, lop: '', loi: '', ds: [] }, henKho = 0;
 const post = async (u, b) => { let j; try { j = await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tram': '1' }, body: JSON.stringify(b) })).json(); } catch (e) { return { loi: 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.' }; }
-  if (j && (j.khoa || j.cap_nhat)) tai();       // B34: hết phiên hay có bản mới: thẻ khoá / thẻ cập nhật ngay trên trang này
+  if (j && (j.khoa || j.cap_nhat || j.dang_nhap_claude)) tai();   // 423 trả dang_nhap_claude: vẽ ngay màn Đăng nhập Claude       // B34: hết phiên hay có bản mới: thẻ khoá / thẻ cập nhật ngay trên trang này
   return j || {}; };
 async function khoGui(b) {
   kho.ds = []; kho.lop = ''; kho.loi = 'Đã gửi về máy chủ, đang chờ trả lời. Thường mất 10 đến 30 giây; gõ khác tên file thì máy chủ phải đoán theo ý, có thể tới 2 phút.'; kho.ma = 'dang'; veKho();
@@ -1413,6 +1488,9 @@ document.addEventListener('click', (e) => {
   if (q('[data-hg],[data-hg-rut],[data-ll],[data-ll-ban],[data-ll-loat],[data-ll-tat],[data-dr],[data-dr-chu],[data-dr-link],[data-may]')) return bamThem(q);
   if ((b = q('[data-dv]'))) return bamDuyet(b);
   if ((b = q('[data-ld]'))) return loDrive(b);
+  if ((b = q('[data-cl]'))) return clBam(b);
+  if (q('[data-cl-the]')) { clThe = true; veClaude(); return mo('nay'); }    // tạm cất màn Claude để chuẩn bị máy (thẻ Drive ở Hôm nay)
+  if (q('[data-cl-ve]')) { clThe = false; return veClaude(); }
   if ((b = q('[data-tk]'))) return tkBam(b);
   if (q('[data-moi]')) { daHieu = T.phien_ban; $('#moi-ban').hidden = true; return post('/api/da-hieu', {}); }   // Đã hiểu: không nhắc lại bản này
   if ((b = q('[data-lenh]'))) { $('#kq').classList.remove('mo'); return lenh(b); }
@@ -1448,6 +1526,7 @@ addEventListener('pointermove', (e) => { window.lech3d = { x: e.clientX / innerW
 window.lechKhung = () => 0; window.lechDoc = () => 0; window.chonVung = window.sangNhan = function () {}; window.baoMuc = function () {};
 try { sessionStorage.removeItem('gd-moi'); } catch (e) { /* không có sessionStorage thì thôi */ }
 moTroLy(true, false); if (window.bayToi) window.bayToi('vp', true);
+setInterval(() => { if (claudeNhanh(T.claude)) tai(); }, 2000);   // đang cài hay đang chặn: hỏi 2 giây một lần
 tai(); setInterval(tai, 5000);
 })();
 </script>
