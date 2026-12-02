@@ -986,6 +986,7 @@ def nhip_tro_ly(st, c, ds, chung, vai_ds, nha, ghi_cua, lo):
         return
     claude = (lo.duong if lo.co else None) if lo is not None else tram.tim_claude()
     if not claude:
+        giao_dien.S['tro_ly'] = False                                   # chưa có Claude: trang nói chưa có trợ lý, không nói trợ lý đã dừng
         return
     st['da_vao'] = True
     kw = {'duoc_nhan': lo.duoc_nhan, 'sau_loi': lo.sau_loi} if lo is not None else {}
