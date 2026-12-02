@@ -35,6 +35,8 @@ Mỗi tệp dựng ra ghi commit gốc ở dòng đầu (`# goc <sha>`; `dang-ap
 - `re:<biểu thức>`: khớp chuỗi (đã chuẩn hoá).
 - chữ thường: khớp khi chữ đó nằm trong chuỗi, hay mảnh nằm trong chữ đó.
 
+`--kiem-diff` chỉ nhận dòng chữ thường và `re:` (không nhận nhóm `tệp:hàm`), ví dụ đúng câu `THAY_DOI` của bản mới mà PR phải thêm; lệnh in riêng số chuỗi loại trừ.
+
 ## Luật tách và so chuỗi người đọc (research R-04, analyze-3 C12)
 
 Một hàm làm việc này cho mọi chỗ: `tach_chu()` ở `cong-cu/mau-giao-dien.py`. Bài `test_b24_chu_python.py`, `test_b24_chu_bang_ke.py` nạp đúng hàm đó theo đường tệp, không tự viết luật riêng.

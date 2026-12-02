@@ -616,13 +616,17 @@ def kiem_bang_ke(kho=None, **k):
     return lot, dem
 
 
-def kiem_diff(ref='origin/main'):
-    """Chuỗi người đọc của tram/*.py có ở HEAD mà không có ở ref, không đi qua kieu_moi.chu() (research R-06)."""
-    ra = []
+def kiem_diff(ref='origin/main', loai_tru=None):
+    """(chuỗi lọt, chuỗi loại trừ): chuỗi người đọc của tram/*.py có ở HEAD mà không có ở ref, không đi qua kieu_moi.chu() (research R-06).
+    Chuỗi khớp một dòng chữ (không nhóm tệp:hàm) của loai-tru.txt được loại trừ có lý do, ví dụ lời THAY_DOI của bản mới mà PR phải thêm."""
+    kho = Kho((), [x for x in (doc_loai_tru() if loai_tru is None else loai_tru) if not re.match(r'^[\w./-]+\.(py|js|html):', x[0])])
+    ra, tru = [], []
     for tep in tep_head('tram', '.py'):
         cu = {b['chu'] for b in tach_chu(doc_o(ref, tep) or '', 'py', tep)}
-        ra += [b for b in tach_chu(doc_head(tep) or '', 'py', tep) if b['chu'] not in cu and b['nhom'] not in ('chu-cu', 'chu-moi')]
-    return ra
+        for b in tach_chu(doc_head(tep) or '', 'py', tep):
+            if b['chu'] not in cu and b['nhom'] not in ('chu-cu', 'chu-moi'):
+                (tru if kho.tru(b) else ra).append(b)
+    return ra, tru
 
 
 def main(argv):
@@ -640,10 +644,12 @@ def main(argv):
         print('Chuỗi lọt: %d' % len(lot))
         return 1 if lot else 0
     if '--kiem-diff' in argv:
-        ra = kiem_diff()
+        ra, tru = kiem_diff()
+        for b in tru:
+            print('loại trừ %s:%d\t%s' % (b['tep'], b['dong'], b['chu']))
         for b in ra:
             print('%s:%d\t%s' % (b['tep'], b['dong'], b['chu']))
-        print('Chuỗi đổi ngoài kieu_moi.chu(): %d' % len(ra))
+        print('Chuỗi đổi ngoài kieu_moi.chu(): %d (loại trừ có lý do: %d)' % (len(ra), len(tru)))
         return 1 if ra else 0
     dung(argv)
     return 0

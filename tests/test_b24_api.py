@@ -6,6 +6,7 @@ So với tests/mau-giao-dien/dang-api.json, mẫu do cong-cu/mau-giao-dien.py d�
 - dạng trả lời (tên trường, kiểu, mã trả; không ghi giá trị) của mọi GET /api/*, các POST với thân đúng và phiên mẫu, và các POST lỗi,
   trên Bàn Việc dựng trong tiến trình với bộ dữ liệu "đủ màn". Ngoại lệ duy nhất được thêm: giá trị mã vấn đề ban-nay-hong (R-13).
 """
+import re
 from unittest import mock
 
 from khung import *  # noqa: F401,F403
@@ -32,7 +33,10 @@ def duong_api():
 
 
 def dang(v):
-    """Dạng của một giá trị JSON: tên kiểu; dict thì dạng từng khoá; list thì các dạng phần tử khác nhau (xếp theo chữ)."""
+    """Dạng của một giá trị JSON: tên kiểu; dict thì dạng từng khoá; list thì các dạng phần tử khác nhau (xếp theo chữ).
+    dict mà mọi khoá là số (như thay_doi: số bản -> lời) thì khoá là dữ liệu, đổi mỗi bản: gộp thành một khoá '<so>'."""
+    if isinstance(v, dict) and v and all(re.match(r'^\d+$', k) for k in v):
+        return {'<so>': dang(list(v.values()))}
     if isinstance(v, dict):
         return {k: dang(x) for k, x in sorted(v.items())}
     if isinstance(v, list):
@@ -115,3 +119,4 @@ class B24Api(unittest.TestCase):
     def test_dang_bo_qua_gia_tri(self):
         self.assertEqual(dang({'b': [1, 2, 'x'], 'a': None, 'c': {'d': 1.5, 'e': True}}),
                          {'a': 'null', 'b': ['int', 'str'], 'c': {'d': 'float', 'e': 'bool'}})
+        self.assertEqual(dang({'69': ['x'], '68': ['y', 'z']}), dang({'64': ['x']}), 'khoá số bản là dữ liệu, không phải dạng')
