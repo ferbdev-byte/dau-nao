@@ -40,9 +40,10 @@ SO_SACH = 'ke-toan'             # thư mục sổ sách kế toán trong thư m�
 MAU_TU = 120                    # số từ đầu của một tài liệu dùng để so với các mẫu người điều hành đã xếp
 MAU_GIU = 400                   # số mẫu giữ lại; đầy thì bỏ mẫu cũ nhất
 MAU_GAN = 0.3                   # hai tài liệu chung từ ba phần mười số từ trở lên thì coi là cùng kiểu
-GAN_MOI_LAN = 4                 # số tài liệu đầu não đặt tên trong một lần gọi
-GAN_CA_DEM = 8                  # trong ca chốt ngày: mỗi lần gọi nhiều tài liệu hơn để xong trong đêm
+GAN_MOI_LAN = 20                # số tài liệu đầu não đặt tên trong một lần gọi: lô lớn thì phần lời dặn chung và lúc khởi động Claude chia cho nhiều tệp
+LOI_GAN_TOI_DA = 80000          # số ký tự tối đa của một lời dặn đặt tên (đưa qua stdin); dài hơn thì bớt tài liệu cuối lô, để lần sau
 CHU_CHO_GAN = 2500              # số ký tự chữ của mỗi tài liệu đưa cho đầu não
+TEN_RO_TU = 2                   # tên file nói rõ loại giấy tờ và còn ít nhất chừng ấy từ khác (bên liên quan, số, ngày): máy giữ tên đó, không hỏi đầu não
 _MA = re.compile(r'^[0-9a-z\-]{6,40}$')
 # Tài liệu kéo từ Google Drive của công ty (thienkhu/phong/drive.py) nằm trong Luu-tru\_Drive\<thư mục>, khu 'drive'. Không đi qua đầu não:
 # tên là tên file trên Drive, mục đoán từ tên. Thư mục Drive người điều hành chọn là kho chung của công ty nên file trong đó đưa thẳng,
@@ -607,6 +608,11 @@ def _doc_vao(c, kho, rel, khu, chu, st, o, now, giu=False):
                         (rel, ten, thu, chu, khu, st.st_mtime, st.st_size, now)).lastrowid
     c.execute('UPDATE tl SET bam=? WHERE id=?', (bam_file(p), rid))
     tim_nhan = chuan(loai + ' ' + nhan) if khu == 'drive' and not (o and o[5]) else chuan(o[3]) if o else ''
+    # tên đã rõ hay tiêu đề kèm số hiệu: máy đặt ngay lúc đọc (còn chữ có dấu), không vào hàng chờ đầu não. Luu-tru là bản máy chép, lấy tên qua ke_thua
+    tu = tu_dat(rel, khu, chu_doc) if khu not in ('drive', 'luu') and c.execute('SELECT gan, sua FROM tl WHERE id=?', (rid,)).fetchone() == (0, 0) else None
+    if tu:
+        c.execute('UPDATE tl SET loai=?, nhan=?, tom=?, gan=1, gan_luc=? WHERE id=?', tu + (now, rid))
+        tim_nhan = chuan(' '.join(tu))
     c.execute('INSERT INTO tim(rowid, ten, duong, chu, nhan) VALUES(?,?,?,?,?)',
               (rid, chuan(os.path.splitext(ten)[0]), chuan(thu.replace(os.sep, ' ')), chuan(chu_doc), tim_nhan))
     return rid
@@ -1097,17 +1103,49 @@ def nhay_cam(duong, khu='', chu=''):
     return ''
 
 
-def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
-    """Tài liệu chưa có tên rõ ràng để nhờ đầu não: [(id, đường dẫn, tên file, chữ đã đọc được)].
+def tu_dat(duong, khu, chu):
+    """Máy tự đặt tên và xếp mục, không hỏi đầu não: (mục, tên, từ để tìm) hay None khi phải hỏi đầu não.
+    Đặt khi tên file nói rõ loại giấy tờ (không phải "HĐ" trơn), còn ít nhất TEN_RO_TU từ khác (bên liên quan, số, ngày) và tiêu đề trong chữ
+    không nói loại khác: giữ tên người đặt. Hoặc khi tiêu đề trong chữ nói rõ loại và tài liệu ghi số hiệu của chính nó ("Số: 12/2026/HĐMB"):
+    tên là tiêu đề kèm số hiệu. Tiêu đề, số hiệu, tổ chức, dự án lấy bằng bộ nhận biết của chỉ mục tri thức (chi_muc.rut); chữ đã bỏ dấu thì chỉ
+    còn luật theo tên file. Giấy tờ nhạy cảm không đặt ở đây (can_gan xếp theo luật riêng, không đặt tên)."""
+    from . import chi_muc      # chi_muc dùng mô-đun này: nạp lúc gọi
+    if nhay_cam(duong, khu, chu):
+        return None
+    r = chi_muc.rut([d.strip()[:500] for d in str(chu or '').splitlines() if d.strip()][:40])    # tiêu đề ở vài dòng đầu, số hiệu trong 15 dòng đầu
+    noi = (r['loai'] or {}).get('loai', '')
+    noi = noi if noi in LOAI else ''
+    goc = os.path.splitext(os.path.basename(str(duong).replace('\\', '/')))[0]
+    loai, yeu = _loai_ten(goc)
+    tom = ', '.join(dict.fromkeys(t['gia_tri'] for t in r['the']))[:400]
+    if loai and not yeu and noi in ('', loai):
+        bo = {w for l, cum in QUY_LOAI if l == loai for x in cum for w in x.split()}
+        if sum(1 for w in _cum(goc).split() if w not in bo and (len(w) > 1 or w.isdigit())) >= TEN_RO_TU:
+            return loai, _ten_sach(goc), tom
+    so = next((t['gia_tri'] for t in r['the'] if t['vai'] in ('cua', 'ma_ho_so')), '')
+    if noi and so and loai in ('', noi):
+        tieu = r['loai']['chu']
+        ten = tieu[:1].upper() + tieu[1:].lower()               # "HỢP ĐỒNG MUA BÁN" thành "Hợp đồng mua bán"
+        if chi_muc._ma_khoa(so) not in chi_muc._ma_khoa(tieu):
+            ten += ' số ' + so
+        return noi, _ten_sach(ten), tom
+    return None
+
+
+def can_gan(db, n=GAN_MOI_LAN, now_ts=None, uu=()):
+    """Tài liệu chưa có tên rõ ràng để nhờ đầu não: [(id, đường dẫn, tên file, chữ đã đọc được)]. uu: mã tài liệu đang được tìm hay hỏi, lấy trước;
+    còn lại thì mới trước.
     Giấy tờ nhạy cảm (nhay_cam), và ảnh hay bản scan không có chữ (không biết có nhạy cảm không) thì không đưa: xếp mục theo tên ngay ở đây,
-    giữ tên file, tìm theo tên và chữ trong file vẫn được; người điều hành đặt tên tay trên trang máy chủ nếu cần."""
+    giữ tên file, tìm theo tên và chữ trong file vẫn được; người điều hành đặt tên tay trên trang máy chủ nếu cần. Tên file đã rõ (tu_dat) thì máy
+    đặt luôn: tài liệu vào sổ trước khi có luật này vẫn còn nằm trong hàng chờ."""
     xep_lai_theo_ten(db)
+    uu = [int(x) for x in uu][:200]
     c = mo(db)
     try:
         ra = []
         while len(ra) < n:
-            rs = c.execute('SELECT tl.id, tl.duong, tl.ten, tim.chu, tl.khu FROM tl JOIN tim ON tim.rowid = tl.id WHERE tl.gan = 0 ORDER BY tl.mtime DESC LIMIT ?',
-                           (n * 3,)).fetchall()
+            rs = c.execute('SELECT tl.id, tl.duong, tl.ten, tim.chu, tl.khu FROM tl JOIN tim ON tim.rowid = tl.id WHERE tl.gan = 0 ORDER BY tl.id IN (%s) DESC, '
+                           'tl.mtime DESC LIMIT ?' % ','.join('?' * len(uu)), tuple(uu) + (n * 3,)).fetchall()
             if not rs:
                 break
             kin = 0
@@ -1115,7 +1153,12 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None):
                 loai = nhay_cam(r[1], r[4], r[3] or '')
                 if not loai and len((r[3] or '').strip()) < 40:     # ảnh, bản scan không có chữ: không biết có nhạy cảm không thì không đưa đầu não
                     loai = loai_ten_duong(r[1])
-                if loai:
+                tu = None if loai or r[4] == 'luu' else tu_dat(r[1], r[4], r[3] or '')
+                if tu:
+                    c.execute('UPDATE tl SET loai=?, nhan=?, tom=?, gan=1, gan_luc=? WHERE id=?', tu + (now_ts or time.time(), r[0]))
+                    c.execute('UPDATE tim SET nhan=? WHERE rowid=?', (chuan(' '.join(tu)), r[0]))
+                    kin += 1
+                elif loai:
                     c.execute("UPDATE tl SET nhan='', loai=?, tom='', gan=1, gan_luc=? WHERE id=?", (loai, now_ts or time.time(), r[0]))
                     kin += 1
                 elif len(ra) < n and all(x[0] != r[0] for x in ra):
@@ -1225,6 +1268,30 @@ def loi_gan(ds, mau=None):
     L += ['', 'Trả lời DUY NHẤT một khối JSON, không lời nào khác, đúng mẫu:',
           '[{"so": <số của tài liệu>, "muc": "<một mục ở trên>", "ten": "<tên rõ ràng>", "tu": "<các từ để tìm>"}]']
     return '\n'.join(L)
+
+
+def lo_gan(ds, mau=None, toi_da=LOI_GAN_TOI_DA):
+    """(lô, lời dặn) cho một lần gọi: lời dặn dài quá toi_da ký tự thì bớt tài liệu cuối lô (chúng chờ lần sau), luôn giữ ít nhất một tài liệu."""
+    ds = list(ds)
+    loi = loi_gan(ds, mau)
+    while len(ds) > 1 and len(loi) > toi_da:
+        ds.pop()
+        loi = loi_gan(ds, mau)
+    return ds, loi
+
+
+def nghi_gan(lam, loi):
+    """Giây nghỉ của vòng đặt tên: vừa làm xong một lô (hàng có thể còn) thì gọi tiếp ngay; hàng rỗng thì 90 giây; loi lần gọi hỏng hay hết quỹ
+    liền nhau thì nghỉ lâu dần (180, 360, 720... tới 30 phút), để Claude hết lượt không bị gọi liên tục."""
+    return 1 if lam else min(1800, 90 * 2 ** min(loi, 5)) if loi else 90
+
+
+def tien_do_gan(xong, cho, giay):
+    """Tiến độ đợt đặt tên đang chạy, chỉ từ số đo thật: xong tệp đã xong trong đợt, cho tệp còn chờ, giay tổng số giây các lần gọi đầu não của đợt.
+    {'xong', 'tong', 'con_phut'} (con_phut None khi chưa đo được lần gọi nào), hay None khi hàng chờ rỗng."""
+    if cho <= 0:
+        return None
+    return {'xong': xong, 'tong': xong + cho, 'con_phut': max(1, round(cho * giay / xong / 60)) if xong > 0 and giay > 0 else None}
 
 
 def _ten_sach(t):
