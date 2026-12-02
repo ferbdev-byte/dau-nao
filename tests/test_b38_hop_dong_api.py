@@ -78,8 +78,9 @@ def thieu(mau, nay):
     for api, truong in mau['dang'].items():
         co = nay['dang'].get(api, {})
         for d, k in truong.items():
-            if d not in co and not rong_tren(d, co):
-                mat.append('%s: mất trường %s' % (api, d or '(gốc)'))
+            if d not in co:
+                if not rong_tren(d, co):
+                    mat.append('%s: mất trường %s' % (api, d or '(gốc)'))
             elif k != co[d] and 'null' not in (k, co[d]):
                 mat.append('%s: %s đổi kiểu %s → %s' % (api, d or '(gốc)', k, co[d]))
     return mat
