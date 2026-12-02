@@ -141,7 +141,15 @@ def may_nay_claude(base, now):
     return mien.loc_claude(_doc_may_nay(base, now)[0])
 
 
-QUAY_VE_TOI_DA = 7 * 86400     # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
+def may_nay_xac_minh(base, now):
+    """B36: mã xác minh Gmail Bàn Việc đọc được trong thư mục bàn trên ổ Drive (khoá xac_minh của may-nay.json), cùng trần và tuổi với
+    may_nay; đúng 32 chữ hex thường thì trả lại, không thì ''. Chỉ để so với mã băm của sổ tự đăng ký; không vào may_nay, nhật ký hay trang."""
+    j = _doc_may_nay(base, now)[0]
+    x = j.get('xac_minh') if j else None
+    return x if isinstance(x, str) and mien.MA_XAC_MINH.fullmatch(x) else ''
+
+
+QUAY_VE_TOI_DA = 7 * 86400    # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
 
 
 def may_nay_quay_ve(base, now, toi_da=mien.LOI_KE_TUOI):
