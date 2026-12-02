@@ -52,9 +52,10 @@ def xem_khac(kho, truoc, nay):
     return _NHO[k]
 
 
-def cho_duyet(kho, so, ngan, nguoi, toi_da=TOI_DA):
+def cho_duyet(kho, so, ngan, nguoi, toi_da=TOI_DA, kin=lambda dr: False):
     """Tệp trong 2_ChoDuyet của mọi bàn khác bàn nguoi, đã có trong sổ phiên bản, mới nhất trước.
-    ngan: {bàn: {'tep': [{'ma', 'ten', 'ngan', 'tu', ...}]}} như drive_nhac.cua_ban trả về."""
+    ngan: {bàn: {'tep': [{'ma', 'ten', 'ngan', 'tu', ...}]}} như drive_nhac.cua_ban trả về.
+    kin(đường Drive) đúng thì không đưa chữ xem trước hay khác biệt (tài liệu kín chỉ người điều hành xem trên máy chủ)."""
     ds = []
     for b, x in (ngan or {}).items():
         if _n(b) == _n(nguoi):
@@ -64,7 +65,8 @@ def cho_duyet(kho, so, ngan, nguoi, toi_da=TOI_DA):
             if t.get('ngan') != 'cho' or not s or not s.get('ban') or s.get('mat'):
                 continue
             nay = s['ban'][-1]
-            xem, khac = xem_khac(kho, s['ban'][-2] if len(s['ban']) > 1 else None, nay)
+            dr = ((nay.get('o') or [{}])[-1].get('drive') or '')
+            xem, khac = ([], []) if kin(dr) else xem_khac(kho, s['ban'][-2] if len(s['ban']) > 1 else None, nay)
             ds.append({'tep': t['ma'], 'ban': b, 'ten': str(t.get('ten') or nay.get('ten') or '')[:200], 'n': nay['n'], 'sha': nay['sha'],
                        'tu': int(t.get('tu') or 0), 'xem': xem, 'khac': khac, 'kq': phien_ban.ket_qua(s)})
     return sorted(ds, key=lambda d: (-d['tu'], d['ten']))[:toi_da]

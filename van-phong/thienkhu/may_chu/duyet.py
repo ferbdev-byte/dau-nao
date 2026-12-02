@@ -33,6 +33,11 @@ def _nhay(ten):
     return sensitive_path([ten])
 
 
+def _kin(dr):
+    """Tài liệu kín (lương, chấm công, nhân sự, pháp lý, kế toán, thư mục mật) hay tên giống bí mật: không gửi chữ bên trong sang bàn duyệt."""
+    return tai_lieu.drive_kin(dr) or sensitive_path(dr.split('/'))
+
+
 # ---------- sổ ai lấy tài liệu nào ----------
 def sl_ds():
     with dv_lock:
@@ -73,7 +78,7 @@ def dv_noi_dung(ban, now, ngan=None, so=None):
         return {'v': 1, 'quyen': False}
     ngan = _ngan(now) if ngan is None else ngan
     so = phien_ban.doc(KHO) if so is None else so
-    return {'v': 1, 'quyen': True, 'luc': int(now), 'ds': dv_quy.cho_duyet(KHO, so, ngan, ban), 'so_lay': so_lay.xem(sl_ds()[:SL_XEM], _nhay)}
+    return {'v': 1, 'quyen': True, 'luc': int(now), 'ds': dv_quy.cho_duyet(KHO, so, ngan, ban, kin=_kin),'so_lay': so_lay.xem(sl_ds()[:SL_XEM], _nhay)}
 
 
 def dv_ghi_rieng(ban, now, ngan=None, so=None):
@@ -122,23 +127,26 @@ def dv_tick(now=None):
     for ai in sorted(dv_quyen()):
         hop = os.path.join(KHO, 'Nhan-vien', ai, hop_thu.TEN)
         try:
-            ten = sorted(f for f in os.listdir(os.path.join(hop, DV_GUI)) if f.endswith('.json'))[:50]
+            gui = os.listdir(os.path.join(hop, DV_GUI))
         except OSError:
             continue
-        for f in ten:
-            if os.path.exists(os.path.join(hop, DV_TRA, f)):
-                continue
+        try:
+            da = set(os.listdir(os.path.join(hop, DV_TRA)))
+        except OSError:
+            da = set()
+        for f in sorted(f for f in gui if f.endswith('.json') and f not in da)[:50]:     # bỏ phiếu đã trả lời trước khi cắt, để phiếu mới luôn tới lượt
             try:
                 with open(os.path.join(hop, DV_GUI, f), encoding='utf-8-sig') as fh:
                     j = json.loads(fh.read(4000))
             except (OSError, ValueError):
                 j = None
-            ngan = _ngan(now) if ngan is None else ngan
-            ma, loi = dv_xet(ai, j, now, ngan)
-            if ma is None or ma + '.json' != f:
-                continue                    # phiếu hỏng hay tên tệp khác mã: không trả lời được đúng chỗ, bỏ
+            if not isinstance(j, dict) or str(j.get('ma')) + '.json' != f:
+                loi = 'Phiếu không đọc được, hay tên tệp khác mã phiếu.'      # không xét; vẫn trả lời theo tên tệp để không đọc lại mãi
+            else:
+                ngan = _ngan(now) if ngan is None else ngan
+                loi = dv_xet(ai, j, now, ngan)[1]
             try:
-                dv_tra(ai, ma, 'khong' if loi else 'nhan', loi or 'Máy chủ đã ghi quyết định vào sổ phiên bản.')
+                dv_tra(ai, f[:-5], 'khong' if loi else 'nhan', loi or 'Máy chủ đã ghi quyết định vào sổ phiên bản.')
             except OSError:
                 logerr()
             DV_GHI.pop(ai, None)            # danh sách của bàn duyệt đổi: ghi lại ngay lượt sau
