@@ -306,6 +306,101 @@ def ban_da_duyet():
     return list(BDD['ds'] or [])
 
 
+# ---------- B36: ban da duyet may, may da gui ho ten, bang nhan su chua co dong cua ban: nguoi duyet mo trang xac nhan cua tai khoan me ----------
+# May chu khong ghi gi len Google: chi mo trang (ung dung web Apps Script "chi minh toi") tren trinh duyet cua chinh no; nguoi duyet bam Ghi o do.
+# Ho ten la du lieu khong tin: doc lai tu hop thu cua dung ban moi lan can, khong giu trong so, nhat ky hay chu cua muc (contracts/can-de-y-drive-dk.md).
+DK = {'luc': 0.0, 'ds': []}
+
+
+def _dk_cho(now):
+    """({ban: (ho ten, Gmail chuan rut gon)}, {ban: 'bang' | [ban trung]}) cac ban cho ghi len bang nhan su (data-model muc 5) va cac ban khong
+    duoc nut vi Gmail chuan trung mot dong co san ('bang') hay trung ban cho khac. Bang chua doc duoc lan nao thi khong ban nao (chieu dong)."""
+    from thienkhu import drive_nhac
+    ph = _phong_drive()
+    dong = ph.bang_dong() if ph else None
+    if dong is None:
+        return {}, {}
+    cho = {}
+    for b in ban_da_duyet():
+        if b.lower() == mc.doi_may.DOI_NGUOI.lower() or tai_lieu._gon_ten(b) in dong['ban']:
+            continue
+        h = hop_thu.may_nay_ho_ten(os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN), now)
+        if h:
+            cho[b] = (h, drive_nhac.gmail_rut_gon(drive_nhac.gmail_chuan(h)))
+    trung = {}
+    for b, (_h, g) in cho.items():
+        khac = sorted(x for x, (_y, g2) in cho.items() if x != b and g2 == g)
+        if g in dong['gmail']:
+            trung[b] = 'bang'
+        elif khac:
+            trung[b] = khac
+    return cho, trung
+
+
+def _dk_trang():
+    """Dia chi trang xac nhan (drive_bang_nhan_su.trang_ghi da kiem mau); '' khi chua co."""
+    ph = _phong_drive()
+    cf = ph.cau_hinh_bang() if ph else None
+    return cf.get('trang_ghi') or '' if isinstance(cf, dict) else ''
+
+
+def _dk_muc(now):
+    cho, trung = _dk_cho(now)
+    tg, ds = _dk_trang(), []
+    for b in sorted(cho)[:8]:
+        m = {'muc': 'vua', 'ma': 'drive-dk-' + b, 'text': 'Bàn %s đã gửi họ và tên để tạo thư mục Drive.' % b, 'ai': ''}
+        t = trung.get(b)
+        if t == 'bang':
+            m['goi_y'] = ('Họ và tên bàn này ra cùng Gmail công ty với một dòng đã có trên bảng nhân sự, nên máy chủ không mở trang ghi. '
+                          'Hỏi người dùng bàn này họ và tên đầy đủ rồi tự gõ dòng của bàn trên bảng nhân sự.')
+        elif t:
+            m['goi_y'] = ('Họ và tên bàn này ra cùng Gmail công ty với bàn %s, nên máy chủ chưa mở trang ghi cho bàn nào trong đó. '
+                          'Hỏi người dùng các bàn đó họ và tên đầy đủ rồi tự gõ dòng của từng bàn trên bảng nhân sự.' % ', '.join(t))
+        elif not tg:
+            m['goi_y'] = ('Chưa có trang ghi bảng nhân sự. Việc của chủ (một lần): đưa Apps Script bản 7 lên tài khoản mẹ, triển khai thành ứng dụng web '
+                          'chỉ mình tôi mở được, chép địa chỉ /exec vào cau-hinh.json ở khoá drive_bang_nhan_su.trang_ghi, rồi khởi động lại máy chủ.')
+        else:
+            m.update(goi_y='Bấm nút: máy chủ mở trang xác nhận của bảng nhân sự trên trình duyệt máy này. Xem đúng tên bàn và họ tên rồi bấm Ghi; '
+                           'script tự tạo thư mục bàn và chia sẻ cho Gmail công ty của bàn.',
+                     do={'do': 'drive_dk', 'ban': b}, nut='Mở trang ghi bảng')
+        ds.append(m)
+    return ds
+
+
+def dk_can_de_y():
+    """Muc Can de y "drive-dk", tinh lai nhieu nhat hai muoi giay mot lan (nhu gop y)."""
+    now = time.time()
+    if now - DK['luc'] > 20:
+        try:
+            DK['ds'] = _dk_muc(now)
+        except Exception:
+            logerr()
+            DK['ds'] = []
+        DK['luc'] = now
+    return DK['ds']
+
+
+def dk_act(b):
+    """Lenh drive_dk: chi nhan ten ban; tinh lai dieu kien, doc lai ho ten tu hop thu cua dung ban do, mo trang xac nhan tren may chu."""
+    ban = b.get('ban')
+    if not isinstance(ban, str) or not mien.TEN_BAN.fullmatch(ban):
+        return {'error': 'Không có bàn đó.'}
+    cho, trung = _dk_cho(time.time())
+    DK['luc'] = 0
+    if ban not in cho or ban in trung:
+        return {'error': 'Bàn %s không còn chờ ghi lên bảng nhân sự (bảng đã có dòng của bàn, họ tên vừa đổi hay trùng, hoặc máy chưa gửi họ tên). '
+                         'Trang tự cập nhật sau ít giây.' % ban}
+    tg = _dk_trang()
+    if not tg:
+        return {'error': 'Chưa có trang ghi bảng nhân sự (khoá drive_bang_nhan_su.trang_ghi trong cau-hinh.json).'}
+    try:
+        mc.so_sach.mo_trang(tg + '?' + urllib.parse.urlencode({'ban': ban, 'ho_ten': cho[ban][0]}))
+    except Exception:
+        logerr()
+        return {'error': 'Máy chủ không mở được trình duyệt. Mở trình duyệt trên máy chủ rồi bấm lại.'}
+    return {'msg': 'Đã mở trang xác nhận trên trình duyệt máy chủ. Xem đúng bàn %s và họ tên rồi bấm Ghi; lượt sau của script tự tạo thư mục và chia sẻ.' % ban}
+
+
 def giao_dien_moi():
     """Cac ban duoc dung giao dien moi cua Ban Viec 60 (ten NFC): giao_dien_moi cua cau-hinh.json (danh sach ten la bat, nhu cu; hay doi tuong
     {ban: true | false}), cong cac ban co ten ro trong tran drive_chi_ban, tru ban ke toan va ban ghi ro tat (drive_nhac.giao_dien_moi_cho).
