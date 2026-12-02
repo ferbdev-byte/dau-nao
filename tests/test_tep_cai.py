@@ -736,6 +736,18 @@ class TepCaiKhongDeBanMoiB27(tsk.SyncthingKemHoSo):
         self.assertEqual(tsk._doc(exe), du)
         self.assertEqual(self.bat(may), [([exe], sk.GOC_CAI)])
 
+    def test_cai_tam_dang_dung_khong_de_ban_so_lon_hon(self):
+        """Nhánh B28 "bản ở cai-tam đang dùng" (lần trước tiep_quan hỏng) cũng giữ FR-017: bản ở đó đã tự lên số lớn hơn thì chỉ mở nó."""
+        sk, cm = self.cmt()
+        exe, du = os.path.join(sk.CAI_TAM, 'BanViec.exe'), b'ban-da-tu-len-68'
+        tsk._viet(exe, du)
+        tsk._viet(os.path.join(sk.CAI_TAM, 'tram.json'), '{"thu_muc": "x"}')
+        self.dau(exe, du)
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(tsk._doc(exe), du)
+        self.assertEqual(self.bat(may), [([exe], sk.CAI_TAM)])
+
     def test_dau_khong_dang_tin_thi_cai_nhu_hom_nay(self):
         for ten, sua in (('so-bang-ghim', {'ban': 67}), ('lech-ma', {'bam': 'a' * 64}), ('so-chu', {'ban': '68'})):
             for nhanh in ('da-thay', 'thang'):

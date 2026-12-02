@@ -2067,6 +2067,26 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         self.assertEqual(self.vao, [l])                                                             # CHK046: có --luot thì không thoát êm, chạy như bản mới của lượt
         self.assertEqual(self.m.goi_mo, [])
 
+    def test_luot_gap_khoa_ban_khong_nhuong_cua_so_cho(self):
+        """Bản mới của lượt không nền (--luot) gặp khoá B28 do một lần bấm đúp khác giữ, bên đó đang hiện cửa sổ chờ: không thoát êm
+        như lần bấm thừa (người canh sẽ quay về một bản tốt), chỉ chờ khoá nhả rồi chạy như bản mới của lượt (hợp đồng mục 4 bước 2)."""
+        class May:
+            hoi, gio = 0, 0.0
+            cua_so_cho = tha_khoa = mo_cua_so = lambda s, *a: None
+            ban_viec_tra_loi = lambda s: None
+            dua_len_ben_kia = lambda s, tep=None: True
+            dong_ho = lambda s: s.gio
+
+            def ngu(s, giay):
+                s.gio += giay
+
+            def lay_khoa(s, tep=None):
+                s.hoi += 1
+                return s.hoi > 1 or None                                                            # lần đầu bận, lần sau lấy được
+        l = self.luot(nen=False)
+        self.doi(self.kd.syncthing_kem, 'May', May)
+        self.assertEqual((self.main('--luot'), self.vao), (0, [l]))
+
     def test_khong_luot_co_nguoi_canh_thi_thoat_em(self):
         self.luot()
         self.kd.ghi_canh(777)
