@@ -219,6 +219,10 @@ def update_tick():
         ph.tu_phat_hanh(u)
     except Exception:
         logerr()
+    try:     # tệp cài vừa làm lại thì đưa lên link tải cố định (mc.tai_ban_viec); lỗi ở đó không làm hỏng lượt
+        mc.tai_ban_viec.tbv_tick()
+    except Exception:
+        logerr()
 
 
 def update_loop():
