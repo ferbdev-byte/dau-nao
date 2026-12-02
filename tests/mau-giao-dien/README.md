@@ -21,7 +21,7 @@ Mỗi tệp dựng ra ghi commit gốc ở dòng đầu (`# goc <sha>`; `dang-ap
 | Tệp | Nội dung | Dựng |
 |---|---|---|
 | `bang-ke.tsv` | một dòng một ID: `id, loai, man, pr, fr, ca, can_cu` (data-model "Dòng bảng kê") | từ `ban-do-man-moi.md`; cột `ca` giữ giá trị các PR màn đã ghi |
-| `chu-bang-ke.txt` | chữ nguyên văn của bảng kê (cột "Người dùng thấy" và mọi chữ trong ngoặc kép, cả mục bổ sung), chữ trong ngoặc kép ở các dòng FR của spec, plan P11, P14 đến P17, P19, research R-02, R-13, R-16, R-17 | công cụ |
+| `chu-bang-ke.txt` | chữ nguyên văn của bảng kê (cột "Người dùng thấy" và mọi chữ trong ngoặc kép, cả mục bổ sung; mục "Bổ sung review B24-1a v1" gắn chữ chưa chép vào dòng có sẵn), chữ trong ngoặc kép ở các dòng FR của spec, plan P11, P14 đến P17, P19, research R-02, R-13, R-16, R-17 | công cụ |
 | `chu-cam.txt` | chữ cấm FR-022: `mẫu<TAB>lý do` | công cụ |
 | `loai-tru.txt` | chỗ được phép: `mẫu<TAB>lý do<TAB>PR thêm` | **viết tay**; công cụ chỉ kiểm dạng |
 | `dau-cu.txt` | dấu nhận thành phần cũ: `loai<TAB>gia_tri<TAB>nguon`, `loai` là `id`, `tep`, `duong`, `chu` | công cụ, đọc ở commit gốc |
@@ -31,11 +31,12 @@ Mỗi tệp dựng ra ghi commit gốc ở dòng đầu (`# goc <sha>`; `dang-ap
 
 ## Mẫu của loai-tru.txt
 
-- `tệp:hàm` (ví dụ `tram/tram.py:soan_khoi_dau`, `van-phong/src/js/bang-dieu-hanh.js:phThe`): mọi chuỗi trong hàm đó. Hàm Python là hàm bao quanh gần nhất (tên lớp kèm theo, khớp cả tên cuối); chuỗi ở mức mô-đun có hàm `<mo-dun>`. Hàm JS là hàm có tên gần nhất phía trên chuỗi (`function tên`, hay `const tên = …=>` ở đầu dòng): gần đúng.
-- `re:<biểu thức>`: khớp chuỗi (đã chuẩn hoá).
+- `=chuỗi`: đúng một chuỗi (đã chuẩn hoá). Chuỗi khác, kể cả chuỗi chứa nó, không lọt theo. Dùng cho chuỗi không hiện cho nhân viên (lời dặn Claude, biểu thức so tên tệp...) và đúng câu `THAY_DOI` của bản mới.
+- `re:<biểu thức>`: khớp chuỗi (đã chuẩn hoá); chỉ cho dạng kỹ thuật (bộ chọn CSS, nét SVG, thuộc tính HTML).
 - chữ thường: khớp khi chữ đó nằm trong chuỗi, hay mảnh nằm trong chữ đó.
+- Không có dạng loại cả một hàm (`tệp:hàm`): công cụ từ chối dòng như vậy, vì nó che mọi chuỗi bước khác thêm sau vào hàm đó (review B24-1a v1). Chữ người đọc thì thêm vào bảng kê (mục bổ sung cuối `bang-ke-chuc-nang.md`), không loại trừ.
 
-`--kiem-diff` chỉ nhận dòng chữ thường và `re:` (không nhận nhóm `tệp:hàm`), ví dụ đúng câu `THAY_DOI` của bản mới mà PR phải thêm; lệnh in riêng số chuỗi loại trừ.
+`--kiem-diff` cũng đọc `loai-tru.txt` (ví dụ đúng câu `THAY_DOI` của bản mới mà PR phải thêm) và in riêng số chuỗi loại trừ.
 
 ## Luật tách và so chuỗi người đọc (research R-04, analyze-3 C12)
 
