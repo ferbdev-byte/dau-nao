@@ -181,7 +181,7 @@ class OcrHaiNgan(_NganTam, unittest.TestCase):
 
     def test_mac_dinh_none_va_kin_none_thi_nhu_ban_goc(self):
         ocr = self.ocr
-        spec = importlib.util.spec_from_file_location('ocr_b7_ban_moi', ocr.__file__)     # bản nạp mới: giá trị mặc định của hợp đồng
+        spec = importlib.util.spec_from_file_location('thienkhu.ocr_b7_ban_moi', ocr.__file__)     # bản nạp mới (trong gói, để nạp tương đối được)
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
         self.assertIsNone(m.NHO_KIN)
@@ -338,7 +338,7 @@ class OcrHaiNgan(_NganTam, unittest.TestCase):
         p = self.anh('kin-chu-cu.png', 'chuyen sang kin')
         k = self.khoa(p)
         self.dat_chung(k, 'CHU CU O CHUNG', 3)                                # tệp nhớ ghi theo bản gốc
-        viet(os.path.join(self.nho, k[:2], k + '.json.tam'), '{"chu": "CHU CU O CHUNG"')   # tệp ghi dở của cùng khoá
+        viet(os.path.join(self.nho, k[:2], k + '.json.4242.7.dang-ghi.tmp'), '{"chu": "CHU CU O CHUNG"')   # tệp ghi dở của cùng khoá (tạm cạnh đích)
         self.assertEqual(ocr.doc_kem(p), ('CHU CU O CHUNG', 3))
         self.assertEqual(self.lan(), 0)
         self.assertEqual(self.kin_doc(k), ('CHU CU O CHUNG', 3))
@@ -568,7 +568,7 @@ class OcrXepNganChung(_NganTam, unittest.TestCase):
         kg, kg2, kc2, kt, kh = [self.khoa_moi('0%d' % i) for i in range(5)]   # tiền tố cố định: không khoá nào khác rơi vào thư mục CD
         kcd = self.khoa_moi('cd')
         self.dat_chung(kg, 'GIU O CHUNG')
-        self.dat(kg2[:2] + '/' + kg2 + '.json.tam', '{"chu": "GIU GHI DO"')
+        self.dat(kg2[:2] + '/' + kg2 + '.json.4242.7.dang-ghi.tmp', '{"chu": "GIU GHI DO"')   # tạm của ghi_an_toan cạnh đích
         self.dat_chung(kc1, 'CHUYEN MOT', 3)
         self.dat_chung(kc2, 'CHUYEN HAI', ocr.TRANG_PDF)
         self.dat(kt[:2] + '/' + kt + '.json.tam', json.dumps({'chu': 'GHI DO', 'da': 3}))   # .tam là ghi dở: xoá, kể cả khi đọc ra được
@@ -582,7 +582,7 @@ class OcrXepNganChung(_NganTam, unittest.TestCase):
         kq = ocr.xep(giu)
         self.assertEqual(kq, {'giu': 2, 'chuyen': 3, 'xoa_hong': 2, 'la': [], 'da_doi': 0})
         self.assertEqual(sorted(goi), sorted([kg, kg2, kc1, kc2, kt, kh, kcd]))   # giu_chung nhận đúng khoá
-        self.assertEqual(sorted(self.chung()), sorted([kg[:2] + '/' + kg + '.json', kg2[:2] + '/' + kg2 + '.json.tam']))   # bất biến 2
+        self.assertEqual(sorted(self.chung()), sorted([kg[:2] + '/' + kg + '.json', kg2[:2] + '/' + kg2 + '.json.4242.7.dang-ghi.tmp']))   # bất biến 2
         self.assertEqual([self.kin_doc(k) for k in (kc1, kc2, kcd)], [('CHUYEN MOT', 3), ('CHUYEN HAI', ocr.TRANG_PDF), ('THU MUC CHU HOA', 3)])
         self.assertEqual([self.kin_doc(k) for k in (kg, kg2, kt, kh)], [None] * 4)
         self.assertEqual(ocr.doc_kem(p), ('CHUYEN MOT', 3))                  # chữ đã chuyển vẫn dùng được, không OCR lại, không ra lại ngăn chung

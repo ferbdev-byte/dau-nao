@@ -39,15 +39,8 @@ TL_CHO = {}
 TL = {'tong': 0, 'quet': 0}
 CHOT_AT = hhmm('gio_chot_ngay', '19:00')       # sau gio nay cua mot ngay lam viec: xu ly het file cua ngay roi chot
 TL_CHOT_FILE = os.path.join(LOG_DIR, 'chot-ngay.json')
-TL_CHOT = {}
+TL_CHOT = {}                     # nạp trong tl_nap (sau khi máy chủ giữ cổng): nạp mô-đun không đọc, không ghi gì
 TL_HONG = {}
-try:
-    with open(TL_CHOT_FILE, encoding='utf-8') as _f:
-        _j = json.load(_f)
-    if isinstance(_j, dict):
-        TL_CHOT.update(_j)
-except (OSError, ValueError):
-    pass
 TL_DEM, TL_BAO = {}, {}          # nguoi -> cac lan lay trong mot gio gan day; lan bao chu gan nhat
 TL_GAN = str(conf('dat_ten_tai_lieu', 'DAUNAO_DAT_TEN', '1')) != '0'   # tat thi so van tim duoc theo ten file va chu ben trong
 TL_XEP = str(conf('xep_tai_lieu', 'DAUNAO_XEP_TAI_LIEU', '1')) != '0'   # chep ban sao tai lieu da co ten vao Luu-tru theo muc
@@ -55,20 +48,23 @@ TL_XEP = str(conf('xep_tai_lieu', 'DAUNAO_XEP_TAI_LIEU', '1')) != '0'   # chep b
 
 def tl_luu():
     try:
-        with open(TL_CHO_FILE + '.tam', 'w', encoding='utf-8') as f:
-            json.dump(TL_CHO, f, ensure_ascii=False, indent=1)
-        os.replace(TL_CHO_FILE + '.tam', TL_CHO_FILE)
+        gat.ghi_json(TL_CHO_FILE, TL_CHO, bak=True, ma_hoa='utf-8', ensure_ascii=False, indent=1)
     except OSError:
         logerr()
 
 
 def tl_nap():
     try:
-        with open(TL_CHO_FILE, encoding='utf-8') as f:
-            j = json.load(f)
+        j, _ = gat.doc_json(TL_CHO_FILE)
         if isinstance(j, dict):
             TL_CHO.update({k: v for k, v in j.items() if isinstance(v, dict)})
-    except (OSError, ValueError):
+    except OSError:
+        pass
+    try:
+        j, _ = gat.doc_json(TL_CHOT_FILE)
+        if isinstance(j, dict):
+            TL_CHOT.update(j)
+    except OSError:
         pass
 
 
@@ -242,8 +238,7 @@ def tl_chot():
     TL_CHOT.clear()
     TL_CHOT.update(ngay=ngay.isoformat(), luc=time.time(), tong=ck['tong'], co_ten=ck['co_ten'], cho=ck['cho'], khong_doc=ck['khong_doc'], so_ban=len(ck['ban']))
     try:
-        with open(TL_CHOT_FILE, 'w', encoding='utf-8') as f:
-            json.dump(TL_CHOT, f)
+        gat.ghi_json(TL_CHOT_FILE, TL_CHOT, bak=True, ma_hoa='utf-8')
     except OSError:
         logerr()
     if ck['tong']:

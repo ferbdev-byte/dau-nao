@@ -250,7 +250,7 @@ class NhatKyVaCauHinh(unittest.TestCase):
     def test_su_kien_duoc_ghi_ben_va_doc_lai_duoc(self):
         srv.emit('thu', 'Sự kiện thử cho nhật ký bền')
         d = os.path.join(KHO, '_DAU-NAO', 'Nhat-ky')
-        fs = os.listdir(d)
+        fs = [f for f in os.listdir(d) if f.startswith('su-kien-')]      # Nhat-ky còn có dấu chạy may-chu.dau (B22)
         self.assertEqual(len(fs), 1, fs)
         with open(os.path.join(d, fs[0]), encoding='utf-8') as f:
             last = json.loads(f.readlines()[-1])
@@ -578,6 +578,102 @@ class BangVaBieuDo(unittest.TestCase):
         self.assertEqual([h['kieu'] for h in t['hien']], ['bang', 'cot'])
         self.assertNotIn('```', t['ket_qua'])
         self.assertEqual(hop_thu.tim_viec(KHO, 'Binh', ma)['hien'][0]['ten'], 'Công nợ tháng 10')
+
+
+from thienkhu import ghi_an_toan as gat  # noqa: E402
+
+
+class SoMayChuGhiAnToan(unittest.TestCase):
+    """Sổ quan trọng của máy chủ trong Nhat-ky (B22 T004): ghi có .bak qua ghi an toàn, bước nạp đọc qua doc_json nên sổ hỏng lấy lại .bak thay vì
+    nạp rỗng rồi ghi đè; quét kho không đếm .bak, .hong-* là hồ sơ."""
+
+    def test_quet_bo_qua_ban_du_phong_va_ban_hong(self):
+        """Quét kho chỉ bỏ .bak/.hong-* của sổ tay ở gốc kho (máy chủ ghi). Tệp trong Nhan-vien không bao giờ bị bỏ theo đuôi .bak/.hong-*:
+        token.json.bak của nhân viên vẫn là hồ sơ, vẫn vào bộ đếm Bảo Mật và có cảnh báo như trước B22 (review M v2 PHẢI SỬA 2)."""
+        self.assertTrue(srv.skip_file('x.json.12.3.dang-ghi.tmp'))
+        for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf', 'Hop dong.docx.bak', 'mat-khau.txt.bak', 'token.json.bak', 'so.json.bak',
+                  'lich.json.hong-20261126-010203', 'SO-TAY.md.bak'):
+            self.assertFalse(srv.skip_file(t), t)
+        an = os.path.join(KHO, 'Nhan-vien', 'An')
+        nv = ('token.json.bak', 'credentials.json.bak', 'lich.json.hong-20261126-010203', 'SO-TAY.md.bak')
+        goc = ('SO-TAY.md.bak', 'SO-TAY.md.hong-20261126-010203', 'SO-TAY.md.hong-20261126-010203-2')
+        truoc = srv.walk()
+        srv.stats(truoc)
+        dem = srv.snap['cookie']['count']
+        for p in [os.path.join(an, t) for t in nv] + [os.path.join(KHO, t) for t in goc]:
+            viet(p, 'x')
+            self.addCleanup(os.remove, p)
+        cur = srv.walk()
+        self.assertEqual(sorted(set(cur) - set(truoc)), sorted(os.path.join('Nhan-vien', 'An', t) for t in nv))
+        moc = max((e['id'] for e in srv.events), default=0)
+        srv.diff(truoc, cur)
+        self.assertEqual(sorted(e['name'] for e in srv.events if e['id'] > moc and e['kind'] == 'cookie'), ['credentials.json.bak', 'token.json.bak'])
+        srv.stats(cur)
+        self.assertEqual(srv.snap['cookie']['count'], dem + 2)
+
+    def test_bo_qua_dung_mau_tam_ban_viec(self):
+        """Tạm của Bàn Việc <tên>.<pid>[.<n>].tram (máy nhân viên sập giữa lúc ghi): mục lục, đếm Bảo Mật và Sổ Sách không nhận là tài liệu;
+        tên .tram khác mẫu thì vẫn là tệp thường (không rộng hơn mẫu)."""
+        from thienkhu.phong import so_sach as ss
+        for t in ('Hop dong.docx.4242.tram', 'so quy.xlsx.4242.3.tram', 'mat-khau.txt.17.2.tram',
+                  'CLAUDE.md.tram', 'AGENTS.md.tram', 'gemini.md.tram'):    # tên tạm của Bàn Việc bản cũ, chưa có số tiến trình (review M v2 NÊN SỬA 3)
+            self.assertTrue(srv.skip_file(t), t)
+        for t in ('ghi-chu.tram', 'bao-gia.12a.tram', 'x.4242..tram'):
+            self.assertFalse(srv.skip_file(t), t)
+        d = tempfile.mkdtemp(prefix='ss-tram-', dir=TMP)
+        for t in ('So quy 11.xlsx', 'So quy 11.xlsx.4242.3.tram', 'ghi-chu.tram'):
+            viet(os.path.join(d, t), 'x')
+        self.assertEqual(sorted(r for r, *_ in ss.liet_ke(d)), ['So quy 11.xlsx', 'ghi-chu.tram'])
+
+    def test_so_hong_nap_lai_tu_bak(self):
+        d = tempfile.mkdtemp(prefix='so-mc-', dir=TMP)
+        cu = (set(srv.QL['da_hoi']), dict(srv.LL['phieu']), dict(srv.CS['phieu']), srv.DOI_MAY['bat'])
+
+        def tra():
+            srv.QL['da_hoi'].clear()
+            srv.QL['da_hoi'].update(cu[0])
+            srv.LL['phieu'].clear()
+            srv.LL['phieu'].update(cu[1])
+            srv.CS['phieu'].clear()
+            srv.CS['phieu'].update(cu[2])
+            srv.DOI_MAY['bat'] = cu[3]
+        self.addCleanup(tra)
+
+        def ql_ghi():
+            with mc.quan_ly.ql_hoi_lock:
+                srv.QL['da_hoi'].add('ma-1')
+                srv.ql_ghi_hoi()
+
+        def ll_ghi():
+            with mc.lay_lai.ll_lock:
+                srv.LL['phieu']['p1'] = time.time()
+                srv.ll_luu()
+
+        def dm_ghi():
+            mc.doi_may.DOI_MAY['bat'] = True
+            gat.ghi_json(srv.DOI_MAY_FILE, {'bat': True}, bak=True, ma_hoa='utf-8')
+
+        ca = [  # (tên đường dẫn trong máy chủ, hàm ghi, xoá trong bộ nhớ, hàm nạp, kiểm sau khi nạp)
+            ('QL_FILE', ql_ghi, lambda: srv.QL['da_hoi'].discard('ma-1'), srv.ql_nap, lambda: 'ma-1' in srv.QL['da_hoi']),
+            ('LL_FILE', ll_ghi, lambda: srv.LL['phieu'].pop('p1', None), srv.ll_nap, lambda: 'p1' in srv.LL['phieu']),
+            ('CS_FILE', lambda: (srv.CS['phieu'].update({'c1': time.time()}), srv.cs_luu()), lambda: srv.CS['phieu'].pop('c1', None), srv.cs_nap,
+             lambda: 'c1' in srv.CS['phieu']),
+            ('DOI_MAY_FILE', dm_ghi, lambda: srv.DOI_MAY.update(bat=False), srv.doi_may_nap, lambda: srv.DOI_MAY['bat'] is True),
+        ]
+        for ten, ghi, xoa, nap, dung in ca:
+            p = os.path.join(d, ten.lower() + '.json')
+            self.addCleanup(dat, ten, getattr(srv, ten))
+            dat(ten, p)
+            ghi()
+            ghi()
+            self.assertTrue(os.path.isfile(p + '.bak'), ten)
+            with open(p, 'wb') as f:
+                f.write(b'{"phieu": {"d')                                       # ghi dở mang tên thật (mất điện trước B22)
+            xoa()
+            nap()
+            self.assertTrue(dung(), ten)
+            self.assertEqual(len([t for t in os.listdir(d) if t.startswith(os.path.basename(p) + '.hong-')]), 1, ten)
+        self.assertEqual([t for t in os.listdir(d) if t.endswith(('.tam', '.tmp'))], [])
 
 
 class DoiMayChu(unittest.TestCase):

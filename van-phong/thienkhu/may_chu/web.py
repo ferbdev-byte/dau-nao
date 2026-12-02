@@ -121,6 +121,8 @@ def act(b):
         return mc.an_giang.ag_giao(str(b.get('loai', '')))
     if do == 'ag_quyen':                # người điều hành cho một bàn không dùng, chỉ xem, hay xem và sửa trang An Giang
         return mc.an_giang.ag_dat_quyen(b.get('ban'), b.get('muc'))
+    if do == 'claude_cap':              # người điều hành đánh dấu bàn đã được cấp tài khoản Claude (hay bỏ dấu): Bàn Việc ở bàn đó bắt đăng nhập Claude
+        return mc.claude_cap.cc_dat(b.get('ban'), b.get('cap'))
     if do == 'ag_cu_noi':               # người điều hành gõ tài khoản app cũ một lần: máy chủ chỉ giữ mã gia hạn
         return mc.an_giang.ag_cu_noi(b.get('email'), b.get('mat_khau'))
     if do == 'doc_mo':
@@ -167,7 +169,7 @@ def act(b):
             if os.path.exists(dich):   # ban chung cu khong bi xoa: chuyen vao Cho-xoa roi moi dat ban moi
                 cu = os.path.join(KHO, '_DAU-NAO', 'Cho-xoa', 'ky-nang-%s-%s' % (ten, time.strftime('%Y%m%d-%H%M%S')))
                 os.makedirs(os.path.dirname(cu), exist_ok=True)
-                shutil.move(dich, cu)
+                gat.doi_ten(dich, cu)     # một bước, không đè, không chép
             os.makedirs(KN_CHUNG, exist_ok=True)
             n, bo = ky_nang.chep(nguon, dich)
         except FileNotFoundError:
@@ -296,8 +298,16 @@ def snapshot(since):
         except Exception:
             logerr()
             u['gmail'] = {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
+        loc, luc = u.pop('claude_loc', None), u.pop('claude_luc', 0)   # khoá claude thô (có email) không bao giờ ra /api/state; tuổi theo mốc của lần mở
+        try:
+            u['claude'] = mien.claude_ban(loc, mien.loi_ke_con_moi(luc, s['now']),u['gmail'].get('gmail') if u['gmail'].get('tt') == 'co' else '',
+                                          mc.claude_cap.cc_co(u['name']))
+        except Exception:                                  # lỗi bất ngờ (sổ dấu sửa tay...) không làm hỏng /api/state và ban-nay.json
+            logerr()
+            u['claude'] = mien.claude_ban(None, False, '', False)
         tasks += u.pop('tasks', [])
     s['staff'] = staff
+    s['watch'] += [w for u in staff for w in mien.can_de_y_claude(u['name'], u['claude']['tt'], u['claude']['da_cap'], u['claude']['gmail_khop'], u['claude']['canh_bao'])]
     mo = sorted((t for t in tasks if t['state'] != mien.XONG), key=lambda t: t['created'])[:100]
     xong = sorted((t for t in tasks if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)[:15]
     s['tasks'] = mo + xong
@@ -312,6 +322,11 @@ def snapshot(since):
     except Exception:
         logerr()
         s['tin_hieu_song'] = None
+    try:     # lần khởi động có phục hồi gần nhất (B22): chỉ tên sổ trong Nhat-ky và số đếm; hỏng thì null
+        s['phuc_hoi'] = mc.phuc_hoi.trang_thai()
+    except Exception:
+        logerr()
+        s['phuc_hoi'] = None
     tt = mc.phong.phong_xem()
     s['phong'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.PHONG]
     s['toa'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.co_san()]   # thẻ của ba toà có sẵn
@@ -349,7 +364,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._send(403, b'forbidden', 'text/plain')
         u = urllib.parse.urlparse(self.path)
         if u.path == '/api/ping':
-            return self._json(200, {'ok': 1, 'app': 'thien-khu', 'org': TEN_CONG_TY})
+            return self._json(200, {'ok': 1, 'app': 'thien-khu', 'org': TEN_CONG_TY, 'phuc_hoi': mc.phuc_hoi.ping()})
         if u.path == '/api/dang-nhap':
             return self._json(200, mc.dang_nhap.tinh_trang(self.headers.get('Cookie', '')))
         if u.path in mc.dang_nhap.TRANG_CAN_PHIEN and not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
@@ -359,7 +374,11 @@ class H(http.server.BaseHTTPRequestHandler):
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])
             except ValueError:
                 since = 0
-            return self._json(200, snapshot(since))
+            s = snapshot(since)
+            if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):     # email Claude chỉ cho người đã vào được trang điều hành
+                for st in s['staff']:
+                    st['claude'].pop('email', None)
+            return self._json(200, s)
         if u.path in STATIC:
             name, ctype = STATIC[u.path]
             try:

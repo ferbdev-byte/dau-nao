@@ -114,11 +114,22 @@ class SoPhienBan(_QuyenSach):
 
     def test_so_hong_thi_khong_ghi_de(self):
         p = os.path.join(phien_ban.goc(self.kho), phien_ban.SO)
+        with open(p + '.bak', 'rb') as f:
+            bak = f.read()
+        os.remove(p + '.bak')                                                   # không có bản dự phòng: như trước, không ghi đè sổ hỏng
         with open(p, 'w', encoding='utf-8') as f:
             f.write('{"v": 1, "tep": {"Fbaogia0000": [hỏng giữa chừng')
         with self.assertRaises(ValueError):
             phien_ban.ghi(self.kho, {FID: (LAM3, drive(LAM3))}, dt.luc('2026-11-20 21:30'))
         with open(p, encoding='utf-8') as f:
+            self.assertIn('hỏng giữa chừng', f.read())
+        with open(p + '.bak', 'wb') as f:                                       # có bản dự phòng (B22): lấy lại sổ trước, bản hỏng giữ ở .hong-*
+            f.write(bak)
+        phien_ban.ghi(self.kho, {FID: (LAM3, drive(LAM3))}, dt.luc('2026-11-20 21:30'))
+        self.assertEqual(len(phien_ban.doc(self.kho)['tep'][FID]['ban']), 3)
+        hong = [t for t in os.listdir(os.path.dirname(p)) if t.startswith(phien_ban.SO + '.hong-')]
+        self.assertEqual(len(hong), 1)
+        with open(os.path.join(os.path.dirname(p), hong[0]), encoding='utf-8') as f:
             self.assertIn('hỏng giữa chừng', f.read())
 
     def test_phong_drive_ghi_so_sau_luot_liet_ke(self):

@@ -5,7 +5,7 @@ import json
 import os
 import re
 
-from . import ky_nang
+from . import ghi_an_toan as gat, ky_nang
 
 TOI_DA_VAI = 30
 TOI_DA_CHU = 20000
@@ -71,7 +71,6 @@ def dat_vai(goc_vai, ds):
             bo.append(ten)
             continue
         os.makedirs(d)
-        with open(os.path.join(d, 'VAI.md'), 'x', encoding='utf-8', newline='\n') as f:
-            f.write(chu)
+        gat.tao_moi(os.path.join(d, 'VAI.md'), chu, ma_hoa='utf-8', xuong_dong='\n')
         moi.append(ten)
     return moi, bo

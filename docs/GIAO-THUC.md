@@ -393,6 +393,31 @@ Thư mục làm việc của một bàn luôn đồng bộ được với máy c
 | `drive-tai-hong` | tải bộ cài hỏng (mạng, chuyển hướng không phải HTTPS, quá cỡ, hết giờ) | chưa tải được bộ cài Google Drive |
 | `drive-bo-cai-hong` | chữ ký không phải của Google LLC hay không hợp lệ; bộ cài thoát lỗi | bộ cài Google Drive tải về không có chữ ký của Google hay cài lỗi |
 | `drive-chua-thay-ban` | có ổ Google Drive mà quá 24 giờ chưa thấy thư mục bàn | Google Drive trên máy đó chưa có thư mục bàn (quá một ngày) |
+| `drive-loi-tat-lap` | thư mục bàn trên máy có mục mang tên thư mục bàn nằm ngay trong thư mục bàn hay một ngăn (lối tắt lặp) | thư mục bàn trên Drive có lối tắt đặt nhầm bên trong, máy đó mở thư mục bị lặp vòng |
+
+Mã `drive-loi-tat-lap` thêm sau bốn mã trên, chỉ thêm. Từ bản Bàn Việc kể mã này (bản 68), `drive-chua-thay-ban` còn được kể khi thư mục bàn đã thấy qua lối tắt nhưng lối tắt chưa nằm ở ngay Drive của tôi quá 24 giờ; nghĩa với người điều hành không đổi: Drive của tôi trên máy đó chưa có thư mục bàn.
+
+**Claude Code của máy (khoá `claude`, spec 025).** Bàn Việc tự cài Claude Code và kể tình trạng của nó trong một khoá mới của `may-nay.json`; chỉ thêm, các khoá đã có giữ nguyên nghĩa. Bàn Việc cũ không có khoá này; trung tâm cũ bỏ qua nó.
+
+```json
+"claude": {"co": true, "ban": "2.1.326", "dang_nhap": "khong", "cach": "none", "email": "", "xac_minh": "da", "buoc": "chua-dang-nhap", "loi": ""}
+```
+
+| Trường | Luật (Bàn Việc khi ghi, trung tâm khi đọc) |
+|---|---|
+| `co` | `true`/`false` kiểu bool; khác thì cả khoá `claude` bị bỏ |
+| `ban` | `""` hay dạng `2.1.326` (ba nhóm số 1-4, 1-4, 1-6 chữ số) |
+| `dang_nhap` | `co`, `khong`, `khong-ro` (lạ thì tính là `khong-ro`) |
+| `cach` | `none`, `claude.ai`, `oauth_token`, `api_key`, `api_key_helper`, `third_party`, `khong-ro` (lạ thì `khong-ro`) |
+| `email` | `""` hay một địa chỉ 3-120 ký tự, đúng một `@`, phần trước `@` 1-64 ký tự ASCII in được, phần sau 1-100 ký tự `[A-Za-z0-9.-]` có dấu chấm; không khoảng trắng, `<`, `>`, `"`, `'`, `\`, ký tự điều khiển; sai thì `""` |
+| `xac_minh` | `da`, `chua`, `""` |
+| `buoc` | `tim`, `kiem-may`, `tai`, `kiem-tep`, `cai`, `kiem-sau-cai`, `kiem-dang-nhap`, `dang-dang-nhap`, `san-sang`, `chua-dang-nhap`, `chua-kiem-duoc`, `tro-ly-nghi`, `loi-cai`, `khong-ho-tro`; lạ thì `""` |
+| `loi` | `""` hay `mat-mang`, `bi-chan`, `mang-cham`, `sai-tep`, `o-day`, `cai-hong` |
+
+- Trung tâm chỉ chép tám trường trên. Không có đường dẫn `claude.exe`, hạn đăng nhập, tổ chức, gói, phần trăm tải hay chữ nguyên văn của lệnh nào. Khoá `claude` dài tối đa 400 byte UTF-8; cả tệp vẫn dưới 8000 byte (Bàn Việc rút phần chẩn đoán khi quá 7500 byte, luôn giữ `phien_ban`, `may`, `thay`, `ly_do`, `chan_xoa`, `van_de`, `claude`). Khoá `claude` đổi (và `may-nay.json` được ghi lại ngay) khi một trong tám trường trên đổi; nó không đổi theo phần trăm tải. Trung tâm coi khoá `claude` còn mới theo đúng luật tuổi của cả `may-nay.json` (dưới nửa giờ), tính theo mốc sửa của chính lần mở đã đọc khoá đó.
+- **Không có mã `van_de` nào cho Claude.** Tình trạng Claude chỉ đi trong khoá `claude`; Bàn Việc không kể mã nào về Claude trong `van_de`, trung tâm không thêm mã nào vào `VAN_DE`. Dòng Cần để ý về Claude (mức thấp, chỉ nêu tên bàn) do trung tâm tự suy từ khoá `claude` và dấu đã cấp Claude (mục 17e).
+- **Email Claude** là tài khoản Claude đang đăng nhập trên máy. Đây là chỗ duy nhất nó rời máy nhân viên: `may-nay.json` → máy chủ → trang điều hành, và trang chỉ thấy khi người xem đã đăng nhập trang điều hành (hay trang chưa đặt mật khẩu). Nó không vào bản trạng thái chung, `ban-nay.json`, nhật ký, báo cáo, tin thông báo hay cửa MCP. Email Claude khác Gmail chuẩn của bàn thì trung tâm chỉ cảnh báo, không chặn. Mục 17d không đổi nghĩa: Gmail chuẩn đi xuống, trung tâm gửi nó trong `tai_khoan_google.gmail` của `ban-nay.json` và Bàn Việc không ghi nó vào tệp nào trong hộp thư; email Claude đi lên, Bàn Việc kể nó trong khoá `claude` của `may-nay.json`.
+- Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay.json`.
 
 ## 15. Góp ý của người dùng
 
@@ -437,7 +462,7 @@ Quy tắc ở `van-phong/thienkhu/giao_dich.py`, máy chủ ở `van-phong/thien
 - **Biên nhận.** Máy chủ thấy file ở đúng chỗ, đủ cỡ, đúng sha256 (hay một bản cũ trong `.stversions` đúng sha256, khi bàn đã sửa đè) thì ghi `_hop-thu\bien-nhan\<mã>.json` `{"v":1,"ma","tt":"nhan","luc"}`. Mười phút sau phiếu mà chỗ đó vẫn là nội dung khác thì `"tt":"khac"`. Chưa có biên nhận thì Bàn Việc ghi "đang chờ máy chủ nhận", không bao giờ ghi là máy chủ đã nhận.
 - **Phiếu rút lại** `rut-lai\<mã>.json`: `{"v":2,"ma","luc","ds":["<đường dẫn>"],"gd":"<mã giao dịch>","sha256","luc_gui","cu":[{"gd","sha256"}]}`. File đã sửa sau khi gửi thì Bàn Việc lập giao dịch mới cho nội dung đang có và kể các giao dịch cũ trong `cu`.
 - **Máy chủ thu hồi gì.** Chỉ trong thư mục của chính bàn đó, chỉ khi `may-nay.json` có `"chan_xoa": true`. Chuỗi của lần rút: giao dịch xin rút, giao dịch cũ hơn cùng chỗ chưa bị rút, các mã trong `cu`. Thu hồi: file ở chỗ đó khi nội dung là của chuỗi (hay là bản bàn sửa sau lúc xin rút); bản cũ trong `.stversions` của chỗ đó khi nội dung là của chuỗi hay cất sau lúc máy chủ ký biên nhận; bản trong `Luu-tru` mà sổ nguồn (bảng `nguon` của sổ tìm kiếm) ghi chép từ chỗ đó và nội dung là của chuỗi. Bản `Luu-tru` chép trước bản 59 chỉ thu hồi khi chắc chắn: cùng mã băm, mang tên rõ ràng của file đó, vào sổ sau file đó, và không có file nào khác giống hệt có trước nó. Mã băm không đứng một mình: file giống hệt của bàn khác ở chỗ khác, không bị đụng.
-- **Không xoá.** Mọi bản thu hồi dời vào khu cách ly ngoài kho, `C:\Kho-cach-ly\<bàn>\<mã giao dịch>\{gui-len,ban-cu,luu-tru}\...`, kèm `so.json` ghi từng bản từ đâu tới, lúc nào (`cach_ly` trong `cau-hinh.json` đổi được chỗ). Sổ tìm kiếm không quét chỗ đó, đầu não chỉ đọc trong kho nên không mở được, Syncthing không đưa đi. Dòng trong sổ tìm kiếm, mẫu xếp tay mồ côi, và dòng trong phiếu báo xoá được bỏ.
+- **Không xoá.** Mọi bản thu hồi dời vào khu cách ly ngoài kho, `C:\Kho-cach-ly\<bàn>\<mã giao dịch>\{gui-len,ban-cu,luu-tru}\...`, kèm `so.json` ghi từng bản từ đâu tới, lúc nào (`cach_ly` trong `cau-hinh.json` đổi được chỗ, nhưng phải cùng ổ đĩa với kho: máy chủ dời bằng một lần đổi tên, không chép rồi xoá, nên khu cách ly ở ổ khác thì lần rút lại báo lỗi và bản cũ nằm nguyên chỗ). Sổ tìm kiếm không quét chỗ đó, đầu não chỉ đọc trong kho nên không mở được, Syncthing không đưa đi. Dòng trong sổ tìm kiếm, mẫu xếp tay mồ côi, và dòng trong phiếu báo xoá được bỏ.
 - **Câu trả lời** `rut-lai-tra\<mã>.json`: `{"v":2,"ma","gd","tt":"da-rut"|"cho"|"khong-duoc","ds":[{"duong","gd","gui","ban_cu","luu"}],"loi","luc"}`. Chỉ `da-rut` khi máy chủ đã thấy và dời đúng nội dung của giao dịch xin rút. File chưa tới (đồng bộ dở) thì `cho`: lệnh thu hồi đã ghi, chỗ đó ra khỏi sổ tìm kiếm ngay, file tới là vào khu cách ly, và máy chủ ghi lại câu trả lời thành `da-rut`.
 - **Canh ba mươi ngày.** Nội dung của chuỗi tới lại chỗ đó (đồng bộ muộn) thì máy chủ cách ly ngay và báo người điều hành. Bàn Việc không đặt file mới vào tên vừa rút lại trong ba mươi ngày (thêm (2) vào tên).
 - Có câu trả lời `da-rut` thì Bàn Việc chuyển file từ `Gui-len` về `<Gửi lên máy chủ>\_Đã rút lại` (không xoá, không tự gửi lại). Bàn Việc dọn phiếu gửi và biên nhận sau ba mươi lăm ngày.
@@ -544,6 +569,20 @@ Thêm vào mục 17c, không đổi gì đã có. Mỗi bàn dùng một Gmail c
 - **Bàn Việc** tự tính lại Gmail từ `ho_ten` và chỉ dùng khi khớp `gmail` máy chủ gửi, so theo dạng rút gọn (viết thường, bỏ khoảng trắng hai đầu, với `gmail.com` bỏ mọi dấu chấm trước `@`). Không khớp hay không tính được thì báo "chưa tạo được Gmail chuẩn", không dùng Gmail nào. Họ tên và Gmail chỉ để hiện chữ và nút mở trang tạo Gmail cố định của Google; không ghép vào dòng lệnh, không ghi vào `lo-drive.json` hay tệp nào trong hộp thư.
 - Chỉ họ tên và Gmail của chính bàn đó. Không có trong tệp trạng thái chung, sổ phòng Drive, nhật ký máy chủ, hay `ban-nay.json` của bàn khác. Máy chủ vẫn chỉ đọc Drive.
 - Mục này không đổi nghĩa mục 17c: khoá `thu_muc_drive` vẫn không bao giờ có Gmail; Gmail chỉ nằm trong khoá mới `tai_khoan_google` (giao thức chỉ thêm).
+- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
+
+## 17e. Dấu đã cấp Claude của bàn (spec 025)
+
+Thêm một khoá vào `ban-nay.json`, không đổi nghĩa mục 17c, 17d. Người điều hành bấm "Đánh dấu đã cấp Claude" trên thẻ tài khoản bàn khi người ở bàn đó đã có tài khoản Claude công ty cấp; từ đó Bàn Việc ở bàn đó bắt đăng nhập Claude lần đầu mới vào được màn chính. Bàn Việc cũ bỏ qua khoá lạ.
+
+```json
+{"v": 1, "ten": "NhanvienD", "...": "...các khoá cũ...", "claude_da_cap": true}
+```
+
+- Có khoá khi và chỉ khi bàn đó đang được đánh dấu. Chưa đánh dấu hay đã bỏ dấu: không có khoá (không ghi `false`, không ghi `null`).
+- Bàn Việc chỉ coi là có dấu khi giá trị là `true` kiểu bool; `"true"`, `1` hay thiếu khoá đều là không có dấu.
+- Chỉ trong `ban-nay.json` của chính bàn đó; không có trong `Chung\Claude\trang-thai.json` hay `ban-nay.json` của bàn khác. Trung tâm ghi lại `ban-nay.json` khi nội dung đổi hoặc hai phút một lần, nên dấu tới bàn trong vài phút cộng thời gian đồng bộ.
+- Trung tâm giữ dấu trong `_DAU-NAO\Nhat-ky\claude-cap.json` (`{"v": 1, "ban": {"<tên bàn>": <lúc đánh dấu>}}`, không có email hay họ tên). Tệp đó hỏng thì coi như không bàn nào có dấu, để không chặn nhầm ai.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
 
 ## 18. Phân quyền giấy tờ theo mảng
