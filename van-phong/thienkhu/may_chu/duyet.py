@@ -47,12 +47,12 @@ def sl_ds():
 def sl_ghi(ban, ten, cach, now=None):
     """Ghi một lần máy chủ giao tài liệu. Lỗi ghi sổ không làm hỏng việc giao."""
     now = time.time() if now is None else now
+    sl_ds()                      # nạp sổ cũ trước khi ghi, để dòng vừa ghi không vào hai lần
     try:
         d = so_lay.ghi(LOG_DIR, ban, ten, cach, now)
     except OSError:
         logerr()
         return
-    sl_ds()
     with dv_lock:
         SL['ds'] = ([d] + SL['ds'])[:5000]
 
