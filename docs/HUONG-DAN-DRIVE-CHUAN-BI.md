@@ -348,30 +348,31 @@ và cách triển khai trang ghi nằm trong `specs/036-b36-tu-vao-ban/dan-apps-
 
 **Luồng.**
 1. Nhân viên cài Bàn Việc và gõ Gmail công ty `bls.<tên>@gmail.com` ở màn hình nối máy.
-2. Máy chủ kiểm lại Gmail và tự nối máy vào thư mục bàn `<tên>`, chỉ phần hộp thư. Máy chủ không nối khi bàn hay Gmail đã có, máy đã có bàn khác, hay quá 5 máy mỗi giờ hoặc 20 máy mỗi ngày.
-3. Máy chủ mở **trang ghi** (ứng dụng web của script, `doGet`) trên trình duyệt của chính máy chủ, kèm tên bàn, Gmail và một mã xác minh.
+2. Máy chủ kiểm lại Gmail và tự nối máy vào thư mục bàn `<tên>`, chỉ phần hộp thư. Máy chủ không nối khi bàn hay Gmail đã có, `01_LamViec_NhanSu` đã có thư mục `<tên>`, máy đã có bàn khác, hay quá 5 máy mỗi giờ hoặc 20 máy mỗi ngày.
+3. Máy chủ mở **trang ghi** (ứng dụng web của script, `doGet`) trên trình duyệt của chính máy chủ, kèm tên bàn, Gmail và một mã xác minh. Sau 15 phút mà bảng nhân sự đọc lại vẫn chưa có dòng của bàn, máy chủ mở lại với đúng mã đó, tối đa 3 lần; hết lượt thì báo ở mục Cần để ý.
 4. Trang ghi thêm dòng `[tên, , , , , , tên]` vào trang Nhân sự và cất mã. Trang không ghi gì lên Drive.
 5. Các lượt định kỳ làm như mọi dòng của bản 6:
    - tự điền Gmail chuẩn `bls.<tên>@gmail.com`;
    - tạo thư mục bàn và ba ngăn;
    - chờ số phút ở B2, rồi cấp quyền Người chỉnh sửa cho Gmail đó.
-6. Khi Gmail đã có quyền, lượt định kỳ ghi mã vào tệp **`ma-xac-minh.txt`** ngay trong thư mục bàn (`datMa_`), rồi bỏ mã đã cất.
+6. Khi Gmail đã có quyền, lượt định kỳ ghi mã vào tệp **`ma-xac-minh.txt`** ngay trong thư mục bàn (`datMa_`), rồi đánh dấu đã đặt; mã giữ tới hết hạn 7 ngày.
 7. Bàn Việc đọc tệp này qua Google Drive for desktop và báo mã cho máy chủ. Đúng mã thì máy chủ coi máy đó là của người giữ Gmail: bàn thành bàn thường, có thư mục Chung, vào phạm vi kéo Drive.
 
 **Trang ghi chỉ ghi khi:**
-- chạy bằng tài khoản mẹ;
+- chạy bằng tài khoản mẹ, và người mở trang cũng là tài khoản mẹ;
 - tên bàn đúng 3–26 ký tự `a-z0-9`;
 - Gmail đúng `bls.<tên>@gmail.com`;
 - mã đúng 32 chữ hex thường;
 - Tự động thực hiện đang bật và B3 là 7;
 - bảng là của riêng tài khoản mẹ, và G1 là "Họ và tên".
 
-Trang không ghi khi bàn trùng (so tên bỏ dấu, không phân biệt hoa thường), hay Gmail trùng ô Gmail hoặc trùng Gmail chuẩn của họ tên ở một dòng có sẵn. Ngoại lệ: chính dòng do trang ghi thêm trước đó (bàn và họ tên đều là `<tên>`, ô Gmail trống hay đúng Gmail đó). Với dòng này, trang chỉ thay mã.
+Trang không ghi khi bàn trùng (so tên bỏ dấu, không phân biệt hoa thường), hay Gmail trùng ô Gmail hoặc trùng Gmail chuẩn của họ tên ở một dòng có sẵn. Trang cũng không ghi khi thư mục nhân sự đã có thư mục hay tệp cùng tên: script chỉ tạo bàn mới, không chia sẻ thư mục có sẵn (lượt định kỳ ghi LỖI cho dòng tự đăng ký mà thư mục đã có từ trước). Ngoại lệ: chính dòng do trang ghi thêm trước đó (bàn và họ tên đều là `<tên>`, ô Gmail trống hay đúng Gmail đó). Với dòng này, mở lại cùng mã thì không đổi gì; mã còn hạn thì không bị thay; mã đã hết hạn thì trang cất mã mới (đăng ký lại sau khi mở khoá).
 
 **Tệp mã xác minh.** Script chỉ tạo hay ghi đúng một tệp, `ma-xac-minh.txt`, trong thư mục bàn của tài khoản mẹ ngay dưới `01_LamViec_NhanSu`.
 - Script chỉ ghi khi Gmail của dòng đã có quyền trên đúng thư mục đó.
 - Tệp cùng tên do người khác giữ, hay nhiều tệp cùng tên: script không ghi đè, giữ mã và báo ở C3.
-- Dòng bàn bị xoá khỏi trang Nhân sự thì script bỏ mã đã cất.
+- Người khác ngoài tài khoản mẹ thấy được `01_LamViec_NhanSu`, người khác ngoài tài khoản mẹ và Gmail đó thấy được thư mục bàn hay tệp mã, hay có thư mục, tệp chia sẻ bằng đường liên kết: script không đặt mã, báo ở C3, không đổi chia sẻ. Ai đọc được mã thì chiếm được bàn.
+- Dòng bàn bị xoá khỏi trang Nhân sự, hay mã quá 7 ngày, thì script bỏ mã đã cất.
 - Tệp ở lại thư mục bàn sau khi máy chủ đã xác minh. Mã dùng một lần nên tệp không còn giá trị.
 
 **Máy chủ.** Địa chỉ `/exec` của trang ghi đặt ở khoá `trang_ghi` của `drive_bang_nhan_su` trong `cau-hinh.json`; chủ tự đặt. Chưa có khoá này thì:
@@ -381,7 +382,7 @@ Trang không ghi khi bàn trùng (so tên bỏ dấu, không phân biệt hoa th
 
 Trình duyệt mặc định của máy chủ phải đang đăng nhập tài khoản mẹ, và trang ghi phải triển khai "Thực thi với tư cách: Tôi", "Ai có quyền truy cập: Chỉ mình tôi". Chọn quyền rộng hơn thì ai có địa chỉ cũng thêm được dòng.
 
-**Chưa xác minh trên Google thật.** Bản 7 mới chạy trên Drive giả (`cong-cu/drive-chuan-bi/kiem-thu.js`, 93 bài).
+**Chưa xác minh trên Google thật.** Bản 7 mới chạy trên Drive giả (`cong-cu/drive-chuan-bi/kiem-thu.js`, 96 bài).
 
 ## Hai phần quyền tách nhau
 

@@ -387,7 +387,7 @@ def _tdk_trang():
 def _tdk_mo_trang(u, r, now):
     """Sinh ma moi, mo trang ghi bang nhan su tren trinh duyet may chu (Apps Script ghi dong ban, cat ma, chia se thu muc cho Gmail)."""
     tg = _tdk_trang()
-    if not tg:
+    if not tg or mc.nen.phien_nen():     # phien nen (session 0): cua so trinh duyet khong hien o dau, khong coi la da mo; Can de y bao
         return
     k = TDK_MA.get(u)
     if not k or (r.get('bam') and hashlib.sha256(k.encode()).hexdigest() != r['bam']):
@@ -626,7 +626,9 @@ def tdk_can_de_y(now=None):
             if not r.get('bam'):
                 m['goi_y'] = ('Chưa có trang ghi bảng nhân sự (khoá drive_bang_nhan_su.trang_ghi trong cau-hinh.json) nên chưa tạo được thư mục Drive của bàn. '
                               'Việc của chủ: đưa Apps Script bản 7 lên tài khoản mẹ, triển khai ứng dụng web, chép địa chỉ /exec vào khoá đó rồi khởi động lại máy chủ.'
-                              if not tg else 'Máy chủ chưa mở được trang ghi bảng nhân sự trên trình duyệt; lượt sau thử lại. Xem server.log.')
+                              if not tg else 'Máy chủ đang chạy nền (tự khởi động cùng Windows) nên không mở được trang ghi bảng nhân sự trên màn hình nào. '
+                              'Đăng nhập Windows trên máy host rồi khởi động lại máy chủ trong phiên đó.' if mc.nen.phien_nen()
+                              else 'Máy chủ chưa mở được trang ghi bảng nhân sự trên trình duyệt; lượt sau thử lại. Xem server.log.')
             ra.append(m)
         elif tt == 'xong':                           # F3: luon con cho go va khoa ban tu dang ky; qua bay ngay dau thi o muc nhe
             ra.append({'muc': 'vua' if now - r.get('luc_xong', 0) < mien.TDK_HAN else 'thap', 'ma': 'tdk-' + u, 'ai': '', 'do': {'do': 'tdk_khoa', 'ban': u},
