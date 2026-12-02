@@ -135,6 +135,16 @@ def giao_dien_moi():
     return (doc_ban_nay(S['thu_muc']) or {}).get('giao_dien') == 'moi'
 
 
+def trang_dau(tk=None):
+    """B34: trang mở đầu của Bàn Việc, 'moi' (ban-viec.html) hay 'cu' (index.html). Mọi bàn luôn trang mới, cả lúc chưa đăng nhập (thẻ khoá của
+    trang mới lo), bỏ qua cờ giao_dien của máy chủ: không đường tự động nào về trang cũ. Ngoại lệ: bàn kế toán giữ trang cũ vì sổ sách chỉ có ở đó.
+    tk: tài khoản của phiên; chưa đăng nhập thì xét bản tài khoản máy chủ cấp cho bàn."""
+    tk = tk or khoa.doc(S['thu_muc']) or {}
+    if 'ke-toan' in (tk.get('quyen') or []) or not os.path.isfile(os.path.join(thu_muc_web(), 'ban-viec.html')):
+        return 'cu'
+    return 'moi'
+
+
 def drive_cua_ban():
     """Phần Drive máy chủ ghi cho bàn này (bản 60): file của bàn trong ba ngăn, lời nhắc, kệ đã duyệt. None khi máy chủ chưa ghi."""
     d = (doc_ban_nay(S['thu_muc']) or {}).get('drive')
@@ -203,6 +213,7 @@ def trang_thai_chung(tk=None, doi=False):
                 t['ten'] = str(u.get('name') or t['ten'])
                 break
     t['tuoi'] = s.pop('_tuoi', None)
+    t['trang'] = trang_dau(tk)                            # B34: trang nào là trang đầu của bàn này; hai trang tự về đúng trang theo khoá này
     t['noi'] = dict(S.get('noi') or {})                   # máy này nối máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản chung
     try:
         t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), 'index.html')))
@@ -378,10 +389,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 return None
         if duong in TEP:
             ten, kieu = TEP[duong]
-            if duong in ('/', '/index.html', '/moi'):          # bản 60: bàn được máy chủ bật giao diện mới thì trang chính là trang mới; bàn khác không mở được nó
-                tk = self._tk()                            # chưa đăng nhập: trang cũ lo màn hình khoá. Bàn kế toán giữ màn hình sổ sách của trang cũ
-                moi = tk and 'ke-toan' not in (tk.get('quyen') or []) and giao_dien_moi() and os.path.isfile(os.path.join(thu_muc_web(), 'ban-viec.html'))
-                ten = TEP['/moi' if moi else '/'][0]
+            if duong in ('/', '/index.html', '/moi'):          # B34: trang đầu luôn trang mới (cả màn đăng nhập); bàn kế toán giữ sổ sách ở trang cũ. /cu: người dùng tự bấm
+                ten = TEP['/moi' if trang_dau(self._tk()) == 'moi' else '/'][0]
             try:
                 with open(os.path.join(thu_muc_web(), ten), 'rb') as f:
                     b = f.read()
