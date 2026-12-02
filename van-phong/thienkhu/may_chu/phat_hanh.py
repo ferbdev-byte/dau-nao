@@ -442,6 +442,36 @@ def _mo_nen(luot):
     _danh_thuc()
 
 
+def quan_sat(now):
+    """Một lần quan sát bàn thử của lượt chưa kết thúc (data-model mục 3), hay None khi không có lượt. Chỉ đọc; chỗ giữ chỉ băm khi sắp mở."""
+    luot, _ = sph.doc_luot_may_chu(KHO)
+    if not luot or luot.get('tt') not in mien.LT_CHUA_XONG:
+        return None
+    base = os.path.join(KHO, 'Nhan-vien', luot['ban_thu'], hop_thu.TEN)
+    m = hop_thu.may_nay(base, now)
+    so, _ = sph.doc_so(KHO)
+    ch, pg, hd = hop_thu.ban_phat_hanh(PH_DIR), sph.doc_giu(KHO), hop_thu.phieu_cap_nhat(KHO, luot['ban_thu'])
+    giu_khop = bool(pg and pg['phien_ban'] == luot['ban'] and pg['sha256'] == luot['sha256'])
+    if giu_khop and luot['tt'] == 'dang-thu' and luot['on'] + mien.QS_TOI_DA >= mien.THU_GIAY:
+        giu_khop = _bam_tep(os.path.join(sph.cho_giu(KHO), 'Tram.exe')) == luot['sha256']
+    return {'song': m is not None, 'luc': m['luc'] if m else None, 'ban': m['ban'] if m else 0,
+            'van_de': [x['ma'] for x in m['van_de']] if m else [], 'cu': hop_thu.may_nay(base, now, cho_cu=True),
+            'chung': ch['phien_ban'] if ch else None, 'so_rieng': (so['phien_ban'], so['nguon'], so['luc']) if so else None,
+            'giu_khop': giu_khop, 'hop_thu_dung': bool(hd and hd['phien_ban'] == luot['ban'] and hd['sha256'] == luot['sha256'])}
+
+
+def kiem_so():
+    """Sổ riêng so với phiếu và Tram.exe của Chung (mien.so_rieng_xet); sổ vắng mà Chung khớp phiếu thì nhận lần đầu."""
+    kq = sph.nhan_lan_dau(KHO)
+    return sph.kiem_chung(KHO)[0] if kq == 'khop' else kq
+
+
+def tep_cai_lech_chung():
+    """Tệp cài cho máy mới lệch bản đang phát hành ở Chung (đường B19 sẵn có); không có phiếu thì không xét."""
+    ph = hop_thu.ban_phat_hanh(PH_DIR)
+    return bool(ph) and _tep_cai_lech(ph)
+
+
 def tu_phat_hanh(u):
     """Một lượt xét tự phát hành Bàn Việc, gọi từ mc.cap_nhat.update_tick khi không có bản mới trên main. u: kết quả update_check.
     Lượt bị bỏ (git chưa sạch, sao lưu đang chạy, khoá bận, đủ lượt) thì không ghi gì, không báo."""
