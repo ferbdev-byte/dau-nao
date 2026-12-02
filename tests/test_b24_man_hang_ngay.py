@@ -905,6 +905,9 @@ class B24ManHangNgay(unittest.TestCase):
         thieu = [d['id'] for d in dong if not K.ca_cua(d['id'])]
         self.assertEqual(thieu, [], 'dòng M06 đến M12 của PR B24-3 chưa có ca')
         self.assertEqual(thieu_che_do(dong, K.ca_cua), [], 'mỗi dòng W có ca ở chế độ không WebGL và giảm chuyển động')
+        # cột ca của bảng kê là bằng chứng của từng dòng: phải là một ca khung thật sự chạy cho dòng đó (review B24-3 PHẢI SỬA 4)
+        sai = [(d['id'], d['ca']) for d in dong if d['ca'] not in {c['ham'].__name__ for c in K.ca_cua(d['id'])}]
+        self.assertEqual(sai, [], 'cột ca của bang-ke.tsv không phải ca khung chạy cho dòng đó')
         for i in ('YT3-01', 'YT3-02'):
             self.assertEqual({c['bo'] for c in K.ca_cua(i)}, set(K.BO), '%s chạy trên ba ca dữ liệu (đã lên Drive, chưa chuyển, kế toán)' % i)
 
