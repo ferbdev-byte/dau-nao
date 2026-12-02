@@ -2529,3 +2529,75 @@ class BuocDungB27(_GocB27, unittest.TestCase):
         self.assertFalse(kd.tu_cap_nhat(None, self.nha))
         self.assertTrue(kd.tu_cap_nhat(self.p, self.nha))
         self.assertEqual(len(self.thay), 1)
+
+
+class KhongDeBanMoiB27(_GocB27, unittest.TestCase):
+    """B27 US5: tệp vừa tải về không chép đè bản đã cài tự lên số lớn hơn (FR-016; data-model mục 4; contracts/buoc-dung-va-phieu.md mục Tệp cài)."""
+
+    def setUp(self):
+        self.dung_goc()
+        kd = self.kd
+        self.cai, self.tai = os.path.join(self.goc, 'Da cai', 'BanViec.exe'), os.path.join(self.goc, 'Downloads', 'BanViec.exe')
+        self.dl = os.path.join(os.path.dirname(self.cai), 'da-len.json')
+        self.du = b'ban da cai tu len so lon hon'
+        viet(os.path.join(os.path.dirname(self.cai), 'tram.json'), '{}')
+        self.viet_b(self.tai, b'ban cu vua tai ve')
+        self.lenh, self.mo = [], []
+        cai, lenh, mo = self.cai, self.lenh, self.mo
+
+        class GiaLap:
+            DEVNULL, PIPE = -3, -1
+
+            @staticmethod
+            def run(l, **k):
+                lenh.append(l)
+                ra = ('4321|%s\r\n4322|%s\r\n' % (cai, cai)) if os.path.basename(l[0]).lower() == 'powershell.exe' else ''
+                return types.SimpleNamespace(stdout=ra.encode('utf-8'), returncode=0)
+
+            @staticmethod
+            def Popen(l, **k):
+                mo.append((l, k.get('cwd')))
+        self.doi(kd, 'subprocess', GiaLap)
+        self.doi(kd.lo_drive, 'thu_muc_he_thong', lambda: os.path.join(self.goc, 'System32'))
+        kd.sys = types.SimpleNamespace(frozen=True, executable=self.tai)
+        kd.CAU_HINH, kd.KHOI_DONG = os.path.join(os.path.dirname(self.tai), 'tram.json'), os.path.join(self.goc, 'khong-co.cmd')
+
+    def dau(self, **sua):
+        viet(self.dl, json.dumps(dict({'v': 1, 'ban': tram.PHIEN_BAN + 1, 'bam': hashlib.sha256(self.du).hexdigest(), 'luc': 1795000000}, **sua)))
+
+    def dung(self):
+        return [l[1:] for l in self.lenh if os.path.basename(l[0]).lower() == 'taskkill.exe']
+
+    def doc_cai(self):
+        with open(self.cai, 'rb') as f:
+            return f.read()
+
+    def lai(self):
+        self.viet_b(self.cai, self.du)
+        if os.path.exists(self.dl):
+            os.remove(self.dl)
+        self.lenh.clear()
+        self.mo.clear()
+        self.kd._TOI.clear()
+
+    def test_ban_da_cai_so_lon_hon_khop_ma_thi_khong_de_chi_mo(self):
+        self.lai()
+        self.dau()
+        self.assertTrue(self.kd.tiep_quan())
+        self.assertEqual((self.doc_cai(), self.dung(), self.mo), (self.du, [], [([self.cai], os.path.dirname(self.cai))]))
+
+    def test_dau_thieu_hong_hay_lech_ma_thi_so_ma_nhu_hom_nay(self):
+        for ten, dat in (('thieu', lambda: None),
+                         ('hong', lambda: viet(self.dl, '{hỏng')),
+                         ('khong-phai-doi-tuong', lambda: viet(self.dl, '[]')),
+                         ('lech-ma', lambda: self.dau(bam='a' * 64)),
+                         ('so-bang', lambda: self.dau(ban=tram.PHIEN_BAN)),
+                         ('so-chu', lambda: self.dau(ban=str(tram.PHIEN_BAN + 1))),
+                         ('so-true', lambda: self.dau(ban=True))):
+            with self.subTest(ten):
+                self.lai()
+                dat()
+                self.assertTrue(self.kd.tiep_quan(nen=True))
+                self.assertEqual(self.doc_cai(), b'ban cu vua tai ve')                              # mã khác thì chép đè như hôm nay
+                self.assertEqual(self.dung(), [['/F', '/PID', '4321'], ['/F', '/PID', '4322']])     # dừng bản đã cài theo số tiến trình
+                self.assertEqual(self.mo, [([self.cai, '--nen'], os.path.dirname(self.cai))])

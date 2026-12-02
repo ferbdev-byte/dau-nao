@@ -685,3 +685,63 @@ class TepCaiThayDoi67(unittest.TestCase):
             self.assertNotIn(x, thap, 'THAY_DOI[67] có chữ kỹ thuật: %s' % x)
         for x in ('bảo long', 'bao long', 'bao-long', 'scrap', 'thiên khu', 'thien khu', 'thienkhu'):
             self.assertNotIn(x, thap, 'THAY_DOI[67] viết cứng tên: %s' % x)
+
+
+import test_syncthing_kem as tsk  # noqa: E402  (hồ sơ người dùng giả và máy giả của tệp cài)
+
+
+class TepCaiKhongDeBanMoiB27(tsk.SyncthingKemHoSo):
+    """B27 US5 (FR-017): tệp cài ở cả hai nhánh không đè bản đã cài có da-len.json số lớn hơn ghim.json phien_ban, chỉ mở bản đã cài."""
+
+    def cmt(self):
+        return self.sk(), self.nap('cai_mot_tep')
+
+    def dau(self, exe, du, **sua):
+        tsk._viet(os.path.join(os.path.dirname(exe), 'da-len.json'), json.dumps(dict({'v': 1, 'ban': 68, 'bam': tsk._sha(du), 'luc': 1795000000}, **sua)))
+
+    def bat(self, may):
+        return [(g[1], g[2]) for g in may.goi if g[0] == 'ngam' and os.path.basename(g[1][0]) == 'BanViec.exe']
+
+    def test_da_thay_ban_cai_so_lon_hon_thi_khong_chep_vao_cai_tam(self):
+        sk, cm = self.cmt()
+        cu = os.path.join(self.T, 'BanViec-cu')
+        exe, du = os.path.join(cu, 'BanViec.exe'), b'ban-da-tu-len-68'
+        tsk._viet(exe, du)
+        tsk._viet(os.path.join(cu, 'tram.json'), '{"thu_muc": "x"}')
+        self.dau(exe, du)
+        may = self.may(sk)
+        may.da_cai = [(exe, [12])]
+        self.assertEqual(cm.cai(may, self.goi()), 0)                                                # ghim.json phien_ban 67
+        self.assertEqual(tsk._doc(exe), du)
+        self.assertFalse(os.path.exists(os.path.join(sk.CAI_TAM, 'BanViec.exe')))
+        self.assertEqual(self.bat(may), [([exe], cu)])
+
+    def test_chep_thang_vao_cho_cai_co_dinh_khong_de_ban_so_lon_hon(self):
+        sk, cm = self.cmt()
+        exe, du = os.path.join(sk.GOC_CAI, 'BanViec.exe'), b'ban-da-tu-len-68'
+        tsk._viet(exe, du)
+        self.dau(exe, du)
+        may = self.may(sk)
+        self.assertEqual(cm.cai(may, self.goi()), 0)
+        self.assertEqual(tsk._doc(exe), du)
+        self.assertEqual(self.bat(may), [([exe], sk.GOC_CAI)])
+
+    def test_dau_khong_dang_tin_thi_cai_nhu_hom_nay(self):
+        for ten, sua in (('so-bang-ghim', {'ban': 67}), ('lech-ma', {'bam': 'a' * 64}), ('so-chu', {'ban': '68'})):
+            for nhanh in ('da-thay', 'thang'):
+                with self.subTest(ten=ten, nhanh=nhanh):
+                    sk, cm = self.cmt()
+                    may = self.may(sk)
+                    if nhanh == 'da-thay':
+                        cu = os.path.join(self.T, 'BanViec-cu-' + ten)
+                        exe = os.path.join(cu, 'BanViec.exe')
+                        tsk._viet(os.path.join(cu, 'tram.json'), '{"thu_muc": "x"}')
+                        may.da_cai = [(exe, [12])]
+                        moi = os.path.join(sk.CAI_TAM, 'BanViec.exe')
+                    else:
+                        exe = moi = os.path.join(sk.GOC_CAI, 'BanViec.exe')
+                    tsk._viet(exe, b'ban-cu')
+                    self.dau(exe, b'ban-cu', **sua)
+                    self.assertEqual(cm.cai(may, self.goi()), 0)
+                    self.assertEqual(tsk._doc(moi), b'ban-viec-gia')
+                    self.assertEqual(self.bat(may), [([moi], os.path.dirname(moi))])
