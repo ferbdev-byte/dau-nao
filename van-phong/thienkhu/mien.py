@@ -6,6 +6,7 @@ Mọi hàm ở đây nhận dữ liệu và trả dữ liệu. Thời gian, ổ 
 import datetime
 import hashlib
 import json
+import os.path
 import re
 
 # ---------- đọc câu trả lời của AI ----------
@@ -890,7 +891,24 @@ def tu_phat_hanh_can_de_y(tt):
 
 # ---------- Phát hành thử theo bàn (B26, specs/026-b26-phat-hanh-thu-theo-ban): lượt thử, sổ riêng, chọn bàn thử ----------
 TEN_BAN = re.compile(r'^[A-Za-z0-9][A-Za-z0-9\-]{1,29}$')     # tên bàn (thư mục trong Nhan-vien) máy chủ nhận
-THU_GIAY = 86400          # đủ chừng này giây ổn ở bàn thử thì mở cho mọi bàn
+
+
+def ban_co_may(thu_muc, nha_nv, tru=()):
+    """B36: các bàn có máy đã duyệt, sắp theo tên. thu_muc: [(đường dẫn thư mục đồng bộ, số thiết bị)] đọc từ cấu hình Syncthing của máy chủ.
+    Bàn là thư mục ngay dưới nha_nv (Nhan-vien), tên đúng TEN_BAN, khác các tên trong tru (không phân biệt hoa thường), đang chia sẻ với từ
+    hai thiết bị trở lên (máy chủ và ít nhất một máy đã duyệt). Chỉ xử lý chuỗi đường dẫn, không đọc đĩa."""
+    goc, bo, ra = os.path.normcase(os.path.normpath(nha_nv)), {t.lower() for t in tru}, set()
+    for p, so in thu_muc:
+        if not isinstance(p, str) or not p or not isinstance(so, int) or isinstance(so, bool) or so < 2:
+            continue
+        q = os.path.normpath(p)
+        ten = os.path.basename(q)
+        if os.path.normcase(os.path.dirname(q)) == goc and TEN_BAN.fullmatch(ten) and ten.lower() not in bo:
+            ra.add(ten)
+    return sorted(ra)
+
+
+THU_GIAY = 86400         # đủ chừng này giây ổn ở bàn thử thì mở cho mọi bàn
 CHUA_LEN_GIAY = 7200      # bàn thử sống chừng này giây mà còn báo bản cũ: dừng tạm
 HOI_GIAY = 259200         # quá chừng này giây kể từ lúc đặt (hay lúc giữ) mà chưa mở, chưa thôi: hỏi người điều hành
 QS_TOI_DA = 900           # hai lần quan sát cách nhau hơn chừng này giây thì khoảng đó không cộng

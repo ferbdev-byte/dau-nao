@@ -211,9 +211,10 @@ class TaiLieuDrive(Phong):
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
                  gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,
-                 chi_ban=lambda: (), bang_nhan_su=lambda: None):
+                 chi_ban=lambda: (), bang_nhan_su=lambda: None, da_duyet=lambda: ()):
         # chi_ban(): các thư mục bàn được kéo trong 01_LamViec_NhanSu (thí điểm; rỗng: mọi bàn), đọc lại từ cau-hinh.json mỗi lượt
-        self.chi_ban = chi_ban
+        # da_duyet(): B36, tên các bàn có máy đã duyệt trên máy chủ; bàn nào vừa có trong đó vừa có dòng ĐỦ đúng mã trên bảng thì vào trần
+        self.chi_ban, self.da_duyet = chi_ban, da_duyet
         # bang_nhan_su(): drive_bang_nhan_su trong cau-hinh.json ({'bang', 'ten', 'thu_muc'}) hay None: thư mục bàn lấy theo bảng điều khiển nhân sự
         self.bang_nhan_su = bang_nhan_su
         self._bang_ds, self._bang_thu = None, 0.0           # các bàn của lần đọc bảng thành công gần nhất (trước trần drive_chi_ban); lúc thử đọc gần nhất
@@ -461,8 +462,10 @@ class TaiLieuDrive(Phong):
         """Một mục của sổ mã ([thư mục ở kho, đường dẫn]) thuộc nguồn này."""
         return v[0] == ng['dich'] and (not ng.get('con') or v[1].split('/')[0] == ng['con'])
 
-    def _chi_ban_cau_hinh(self):
-        """drive_chi_ban trong cau-hinh.json: [] khi không giới hạn; None khi hỏng."""
+    def _chi_ban_cau_hinh(self, bang=None):
+        """Trần kéo hiệu lực: drive_chi_ban trong cau-hinh.json ([] khi không giới hạn; None khi hỏng), cộng (B36) các bàn có máy đã duyệt
+        mà bảng nhân sự có dòng ĐỦ/ĐÃ LÀM đúng mã. bang: tên bàn các dòng đó của lần đọc đang làm; mặc định lần đọc thành công gần nhất.
+        [] và None giữ nguyên nghĩa: không thêm bàn nào vào đó. Mọi chỗ dùng trần (kéo, lọc, thu_muc_drive, giao_dien_moi) đi qua đây."""
         try:
             v = self.chi_ban() or []
         except Exception:
@@ -472,7 +475,17 @@ class TaiLieuDrive(Phong):
         if not isinstance(v, (list, tuple)):
             return None
         ds = [unicodedata.normalize('NFC', str(x)) for x in v]
-        return ds if all(_TEN_BAN.fullmatch(x) and x.strip(' .') == x for x in ds) else None
+        if not all(_TEN_BAN.fullmatch(x) and x.strip(' .') == x for x in ds):
+            return None
+        bang = getattr(self, '_bang_ds', None) if bang is None else bang
+        if not ds or not bang:
+            return ds
+        try:
+            them = set(self.da_duyet() or ()) & set(bang)
+        except Exception:
+            self.bao_loi()
+            return ds
+        return ds + sorted(b for b in them if b not in ds)
 
     def ds_chi_ban(self):
         """Các thư mục bàn được kéo trong thư mục làm việc: [] khi không giới hạn; None khi không kéo bàn nào (cấu hình hỏng, hay theo bảng điều
@@ -604,7 +617,7 @@ class TaiLieuDrive(Phong):
         if ds is None:
             self._bang_tt = dict(self._bang_tt, loi=loi)
             return
-        tran = self._chi_ban_cau_hinh()
+        tran = self._chi_ban_cau_hinh([b for b, _ in ds])
         duoc = [(b, m) for b, m in ds if tran is not None and (not tran or b in tran)][:TOI_DA_BAN]
         moi = [{'ten': drive_nhac.LAM + '/' + b, 'duong': '', 'noi': 'ma', 'dich': drive_nhac.LAM, 'con': b, 'folder_id': m} for b, m in duoc]
         with self._so_khoa:
