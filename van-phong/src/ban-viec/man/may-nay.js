@@ -130,7 +130,7 @@
   function mayChu(t) {
     var n = t.noi || {}, tu = t.tuoi, d = tu == null ? null : new Date(Date.now() - tu * 1000), cn = d ? 'cập nhật lúc ' + hai(d.getHours()) + ':' + hai(d.getMinutes()) : '';
     var chung = ['loi', 'Chưa thấy thư mục Chung của công ty.', 'Nhờ người điều hành chia sẻ thư mục Chung cho máy này, hay tự chỉ chỗ ở mục Chỉ chỗ thư mục Chung ngay dưới.'];
-    if ((t.vang || {}).tt === 'tam') return { st: 'canh', gia: 'Đang nối lại', phu: cn,
+    if (n.tt !== 'mat' && (t.vang || {}).tt === 'tam') return { st: 'canh', gia: 'Đang nối lại', phu: cn,
       viec: ['canh', 'Máy chủ đang khởi động lại.', 'Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.'] };
     if (n.tt === 'mat') return { st: 'loi', gia: 'Mất kết nối', phu: n.lien_lac ? 'liên lạc lần cuối ' + G.truoc(n.lien_lac) : '',
       viec: ['loi', 'Mất kết nối với máy chủ.', 'Máy này không nối được máy chủ' + (n.lien_lac ? ' từ ' + G.gioPhut(n.lien_lac) : '') + '. Kiểm tra mạng rồi chờ một lúc. File vẫn nằm trên máy này, không mất.'] };
@@ -210,7 +210,7 @@
       f.noValidate = true;
       var nhan = el('label', 'phu', 'Lấy đúng thư mục được giao lại: dán link thư mục trên Drive (chỉ thư mục đó và mọi thứ bên trong được lấy, không lấy gì khác)');
       var vao = el('input', ['o', 'o-nhap']), gui = el('button', ['nut', 'chinh'], 'Lấy thư mục này'), hg = el('div', 'hang');
-      vao.type = 'url'; vao.id = 'bv-dr-lk'; vao.autocomplete = 'off'; vao.placeholder = 'https://drive.google.com/drive/folders/...';
+      vao.type = 'url'; vao.id = 'bv-dr-lk'; vao.autocomplete = 'off';
       nhan.htmlFor = 'bv-dr-lk'; gui.type = 'submit';
       hg.appendChild(vao); hg.appendChild(gui);
       f.appendChild(nhan); f.appendChild(hg);

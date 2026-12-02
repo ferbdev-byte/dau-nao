@@ -192,7 +192,7 @@ def test_W_152_W_311_co_gi_moi(t):
         bo(t)
 
 
-def test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y(t):
+def test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y(t):
     """Phần phụ: Nhật ký và Góp ý, mỗi lúc mở một phần (aria-expanded); dòng nhật ký do Bàn Việc ghi hiện nguyên; Hướng dẫn mở Gặp chuyện."""
     try:
         mau(t, "t.nhat_ky=NK;t.gop_y=GY", "{'/api/gop-y':{ok:true,ma:'g3'}}")
@@ -596,10 +596,10 @@ _DK = (
     ('W-292', test_W_142_W_144_W_292_W_337_tro_ly_may_nay), ('W-337', test_W_142_W_144_W_292_W_337_tro_ly_may_nay),
     ('W-145..W-151', test_W_145_W_151_W_287_W_291_drive), ('W-287..W-291', test_W_145_W_151_W_287_W_291_drive),
     ('W-152', test_W_152_W_311_co_gi_moi), ('W-311', test_W_152_W_311_co_gi_moi),
-    ('W-153..W-155', test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y), ('W-293..W-296', test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y),
-    ('W-340', test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y), ('W-343', test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y),
-    ('W-348', test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y), ('H-080..H-089', test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y),
-    ('H-100', test_W_153_W_155_W_293_W_296_H_080_H_090_nhat_ky_gop_y),
+    ('W-153..W-155', test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y), ('W-293..W-296', test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y),
+    ('W-340', test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y), ('W-343', test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y),
+    ('W-348', test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y), ('H-080..H-089', test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y),
+    ('H-100', test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y),
     ('W-156', test_W_156_W_159_YT3_03_YT5_01_thu_muc), ('W-159', test_W_156_W_159_YT3_03_YT5_01_thu_muc),
     ('YT3-03', test_W_156_W_159_YT3_03_YT5_01_thu_muc), ('YT5-01', test_W_156_W_159_YT3_03_YT5_01_thu_muc),
     ('W-157..W-158', test_W_157_W_158_W_281_H_090_chi_cho_chung), ('W-281', test_W_157_W_158_W_281_H_090_chi_cho_chung),
