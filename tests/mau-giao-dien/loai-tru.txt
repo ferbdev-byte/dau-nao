@@ -136,3 +136,5 @@ Thư mục của tôi.lnk	tên tệp lối tắt trên Desktop (H-063), không p
 (prefers-reduced-motion: reduce)	truy vấn media CSS trong mã, không hiện ra	B24-1b
 cham loi	tên lớp CSS, không hiện ra	B24-1b
 aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
+=Bàn Việc chưa đọc được phần riêng của bàn từ máy chủ.	lời của mã ban-nay-hong (research R-13, T044), chỉ phát khi kieu_moi.BAT nên cờ tắt thì Bàn Việc y như trước; hiện ở Hôm nay và Máy này qua van_de	B24-3
+=Nhắn người điều hành: phần riêng của bàn bị hỏng.	việc cần làm của mã ban-nay-hong (research R-13, T044), chỉ phát khi kieu_moi.BAT	B24-3
