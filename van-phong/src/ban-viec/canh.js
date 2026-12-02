@@ -54,9 +54,11 @@
     goc.dataset.khong3d = lyDo;
     if (st.raf) cancelAnimationFrame(st.raf);
     st.raf = 0;
-    if (st.the) st.the.sc.traverse(function (o) {
-      if (o.geometry) o.geometry.dispose();
-      [].concat(o.material || []).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+    [st.the].concat(Object.keys(st.canh).map(function (m) { return st.canh[m].the; })).forEach(function (th) {
+      if (th) th.sc.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        [].concat(o.material || []).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+      });
     });
     if (st.rd) st.rd.dispose();
     if (st.ro) st.ro.disconnect();
@@ -131,11 +133,16 @@
     return { sc: sc, cam: cam, khungHinh: khungHinh, nhom: nhom, tang: tang, giay: giay, truoc: truoc };
   }
 
-  /* Một canvas đi theo ô đang cần (design-decision mục 6): màn khoá giữ tủ to, Chuẩn bị máy giữ tủ dựng dần, còn lại về ô tủ Hôm nay. */
+  /* Một canvas đi theo ô đang cần (design-decision mục 6): màn khoá giữ tủ to, Chuẩn bị máy giữ tủ dựng dần, còn lại về ô tủ Hôm nay.
+     Cảnh đăng ký có ô riêng (c.o) và hàm dựng riêng (c.dung, như màn Văn phòng M21) thì canvas sang ô đó và vẽ cảnh của nó (c.the), dựng lần đầu
+     khi màn mở; lỗi dựng thì tắt 3D như tủ. */
   var o3d = function (ten) { return document.querySelector('[data-o3d="' + ten + '"]'); };
   var tenCanh = function () { return st.man === 'khoa' ? 'khoa' : st.cb ? 'chuan-bi' : st.man; };
+  var rieng = function () { var c = st.canh[tenCanh()]; return c && c.o ? c : null; };
+  var canhVe = function () { var c = rieng(); return c && c.the ? c.the : st.the; };
   function chon() {
-    var ten = tenCanh(), o = ten === 'khoa' || ten === 'chuan-bi' ? o3d(ten) : st.o0;
+    var ten = tenCanh(), r = rieng(), o = r ? r.o : ten === 'khoa' || ten === 'chuan-bi' ? o3d(ten) : st.o0;
+    if (r && !r.the && st.rd) { try { r.the = r.dung(window.THREE, st.rd); } catch (e) { return tat('dung-loi'); } }
     if (st.the) {
       st.tang = ten === 'chuan-bi' ? st.cb.tang : 3;
       st.the.tang(st.tang);
@@ -177,7 +184,8 @@
     try {
       dong = !!(c && c.buoc && c.buoc(t));
       dong = buocBay(t) || dong;
-      st.rd.render(st.the.sc, st.the.cam);
+      var th = canhVe();
+      st.rd.render(th.sc, th.cam);
     } catch (e) { return tat('ve-loi'); }
     if (!dong) return;
     var kq = st.p8.khung(t);
@@ -215,7 +223,7 @@
     if (!b.width || !b.height) return;
     st.rd.setPixelRatio(st.tiLe);      // giữ mức đã hạ qua mọi lần đổi cỡ
     st.rd.setSize(b.width, b.height, false);
-    st.the.khungHinh(b.width, b.height);
+    canhVe().khungHinh(b.width, b.height);
     veLai();
   }
 
@@ -267,7 +275,7 @@
       st.cb = d ? { tang: (Array.isArray(d.dong) ? d.dong : []).filter(function (x) { return x && x.tt === 'xong'; }).length } : null;
       chon();
     },
-    dangKy: function (man, c) { st.canh[man] = c; if (st.tat) baoTat(c); else veLai(); },
+    dangKy: function (man, c) { st.canh[man] = c; if (st.tat) baoTat(c); else if (c.o) chon(); else veLai(); },
     veLai: veLai,
     datGiam: function (g) { st.giam = !!g; veLai(); },
     bay: bay,

@@ -1,0 +1,48 @@
+/* ---------- An Giang M20 (bản đồ SVG có sẵn; không ô ảnh nền) ---------- */
+.ag-dau{flex-wrap:wrap;gap:var(--k2);margin-bottom:var(--k3)}
+.ag-loc{flex-wrap:wrap;gap:var(--k1)}
+.ag-loc [aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
+.ag-c b{font-family:var(--dna-mono);font-weight:600;margin-left:4px}
+.ag-tim{flex:1 1 220px;min-width:0}.ag-tim .o{width:100%}
+.ag-dx{margin-bottom:var(--k3)}
+.ag-dx h2{font-size:15px;font-weight:600;margin-bottom:var(--k2)}
+.ag-dx ol{padding:0;list-style:none;display:grid;gap:var(--k2)}
+.ag-dx-n{width:100%;text-align:left;padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien2);background:var(--dna-the);color:var(--dna-chu)}
+.ag-dx-n[aria-pressed="true"]{border-color:var(--dna-chu)}
+.ag-dx-x{font-size:13px;margin-top:2px}
+.ag-than{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--k4);align-items:start}
+@media (max-width:900px){.ag-than{grid-template-columns:1fr}}
+.ag-bd{position:relative;margin:0;border-radius:var(--bo);border:1px solid var(--dna-vien);background:var(--dna-nen2);overflow:hidden}
+.ag-bd svg{display:block;width:100%;height:auto;aspect-ratio:5/4;touch-action:none;cursor:grab}
+.ag-bd path{fill:var(--dna-mo);stroke:var(--dna-nen2);stroke-width:2;cursor:pointer}
+.ag-bd path.gui{fill:var(--dna-p6)}.ag-bd path.chot{fill:var(--dna-ok)}.ag-bd path.mo{opacity:.25}
+.ag-bd path.chon{stroke:var(--dna-chu);stroke-width:5}
+.ag-rg circle{fill:var(--dna-loi)}.ag-rg text{fill:var(--dna-chu);font-size:28px}
+.ag-zoom{position:absolute;top:var(--k2);right:var(--k2);display:grid;gap:4px}
+.ag-nhan-lop{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ag-nhan{position:absolute;left:0;top:0;display:grid;padding:2px 6px;border-radius:var(--bo-nho);background:var(--dna-the);border:1px solid var(--dna-vien2);font-size:11px;line-height:1.25;white-space:nowrap}
+.ag-nhan small{color:var(--dna-chu2)}
+.ag-nhan.chon{border-color:var(--dna-chu)}
+.ag-osm{position:absolute;left:var(--k2);bottom:var(--k2);padding:0 4px;border-radius:var(--bo-nho);background:var(--dna-the);font-size:11px}
+.ag-osm a{color:var(--dna-chu)}
+.ag-chu{display:flex;gap:var(--k3);padding:var(--k2) var(--k3);font-size:12px;color:var(--dna-chu2)}
+.ag-chu span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--dna-mo)}
+.ag-chu .gui::before{background:var(--dna-p6)}.ag-chu .chot::before{background:var(--dna-ok)}
+.ag-ben{display:grid;gap:var(--k3)}
+.ag-ds{padding:0;list-style:none;max-height:420px;overflow:auto;border-radius:var(--bo);border:1px solid var(--dna-vien)}
+.ag-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--k2);align-items:center;width:100%;padding:var(--k2) var(--k3);border:0;border-top:1px solid var(--dna-vien);background:var(--dna-the);color:var(--dna-chu);text-align:left}
+.ag-ds li:first-child .ag-h{border-top:0}
+.ag-h[aria-current="true"]{background:var(--dna-the2)}
+.ag-h .nd{display:grid;min-width:0;overflow-wrap:anywhere}
+.ag-h.gui .cham{background:var(--dna-p6)}.ag-h.chot .cham{background:var(--dna-ok)}
+.ag-the{display:grid;gap:var(--k2);padding:var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien2);background:var(--dna-the)}
+.ag-the header{gap:var(--k2);align-items:center}.ag-the h3{flex:1;font-weight:600}
+.ag-pl{font-size:14px}.ag-em{display:flex;flex-wrap:wrap;gap:var(--k2);align-items:center;overflow-wrap:anywhere}
+.ag-em .thieu{color:var(--dna-cho)}
+.ag-hop,.ag-ngay,.ag-nut{flex-wrap:wrap;gap:var(--k3);align-items:end}
+.ag-o{display:grid;gap:4px;font-size:13px;color:var(--dna-chu2)}.ag-o .o{width:100%}
+.ag-ls{margin-top:var(--k4)}
+.ag-ls summary{cursor:pointer;font-weight:600}
+.ag-ls ol{padding:0;list-style:none}
+.ag-ls li{padding:6px 0;border-top:1px solid var(--dna-vien);font-size:14px;overflow-wrap:anywhere}
+.ag .lnk{min-height:0;padding:0;border:0;background:none;color:var(--dna-chu);text-decoration:underline;font-weight:400}
