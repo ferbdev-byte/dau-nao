@@ -319,12 +319,17 @@ def test_W_072_W_078_danh_sach_ho_so(t):
         kiem(t.tinh("[].map.call(document.querySelectorAll('[data-man=\"ho-so\"] input[name=\"kieu\"]'),function(r){return r.value}).join()") == 'duyet,viec',
              'W-076 hai lựa chọn')
         t.tinh("(function(i){i.focus();i.value='Hợp đồng thử';i.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('[data-man=\"ho-so\"] input[name=\"ten\"]'))")
-        dat(t, "t.ho_so=HO;t.lo_drive=LD;HO.ho[1].ten='Đổi tên'", "{'/api/ho-so':{ok:true,ma:'HS-0003'}}")
+        # cổng giả như Bàn Việc thật: lệnh mo thêm hồ sơ vào trạng thái rồi mới trả mã
+        dat(t, "t.ho_so=HO;t.lo_drive=LD;HO.ho[1].ten='Đổi tên'", "{'/api/ho-so':function(d,o,b){window.__st.tram.ho_so.ho.push("
+            "{ma:'HS-0003',ten:b.ten,kieu:b.kieu,mo:Date.now()/1000,tep:[],duyet:[],doi:[],goi:null,moi:true});return {ok:true,ma:'HS-0003'}}}")
         kiem(t.tinh("document.querySelector('[data-man=\"ho-so\"] input[name=\"ten\"]').value") == 'Hợp đồng thử', 'W-075: đang gõ thì không vẽ lại ô')
         t.tinh("document.querySelector('[data-man=\"ho-so\"] input[name=\"kieu\"][value=\"viec\"]').click()")
         bam(t, 'Mở hồ sơ', '[data-man="ho-so"] form')
         kiem([x['b'] for x in goi(t, '/api/ho-so')] == [{'lenh': 'mo', 'ten': 'Hợp đồng thử', 'kieu': 'viec'}], 'W-077: %r' % goi(t))
         kiem(bao(t) == 'Đã mở hồ sơ HS-0003. Gắn file vào ở mục “Gắn thêm file”.', 'W-077: %r' % bao(t))
+        cho(t, 150)
+        kiem(chu(t, 'ten-man') == 'Hợp đồng thử' and hien(t, '[data-o="ct-ho"]'),
+             'W-077: mở xong phải vào hồ sơ vừa mở (review B24-3 PHẢI SỬA 3): %r' % chu(t, 'ten-man'))
         dat(t, "t.ho_so=Object.assign(HO,{ho:[]})", "{'/api/ho-so':{loi:'Đặt tên cho hồ sơ, ví dụ: Hợp đồng Tân Á.'}}")
         t.man('ho-so')
         co_trong(man_chu(t, 'ho-so'), 'Chưa có hồ sơ nào.')
@@ -505,9 +510,9 @@ def test_W_103_W_111_W_240_W_242_tim_kho(t):
         kiem((chu(t, 'kho-tt') or '').startswith('Đã gửi về máy chủ, đang chờ trả lời.'), 'W-106: %r' % chu(t, 'kho-tt'))
         kiem(t.tinh("document.querySelector('[data-man=\"kho\"] form button').disabled"), 'W-104: nút Tìm khoá khi đang chờ')
         han = time.time() + 3   # lời hỏi /api/tra chạy theo hẹn giờ: máy chậm (không WebGL) có thể chưa tới sau 150 ms
-        while not goi(t, '/api/tra') and time.time() < han:
+        while '/api/tra?ma=X1' not in [x['u'] for x in goi(t, '/api/tra')] and time.time() < han:
             cho(t, 50)
-        kiem(goi(t, '/api/tra') and goi(t, '/api/tra')[0]['u'] == '/api/tra?ma=X1', 'W-013: hỏi /api/tra theo mã phiếu')
+        kiem('/api/tra?ma=X1' in [x['u'] for x in goi(t, '/api/tra')], 'W-013: hỏi /api/tra theo mã phiếu: %r' % goi(t, '/api/tra'))
         t.tinh("window.__gia['/api/tra']={tt:'chon',ds:[{id:3,ten:'HD_A.docx',loai:'Hợp đồng',thu_muc:'HopDong',ngay:'12/11',kb:20,quyen:'duyet'}]}")
         cho(t, 200)
         co_trong(man_chu(t, 'kho'), 'Có 1 tài liệu khớp. Bấm Lấy ở tài liệu bạn cần.', 'HD_A.docx', 'Hợp đồng, HopDong, 12/11, 20 KB, cần người điều hành duyệt')
@@ -834,6 +839,12 @@ def test_W_174_W_177_o_tim(t):
         kiem(t.tinh("location.hash") == '#man=kho', 'W-176: dòng tìm kho mở màn Kho')
         kiem(goi(t, '/api/xin') and goi(t, '/api/xin')[-1]['b'] == {'hoi': 'hợp đồng'}, 'W-176: tìm ngay trong kho: %r' % goi(t))
         kiem(t.tinh("document.querySelector('[data-man=\"kho\"] input').value") == 'hợp đồng', 'W-176: ô Kho mang chữ đã gõ')
+        # dừng vòng hỏi Kho của ca này: còn sống thì lời hỏi /api/tra của nó lọt vào sổ gọi của ca sau
+        t.tinh("window.__gia['/api/tra']={tt:'tu-choi',loi:'Ca ô tìm xong.'}")
+        han = time.time() + 5
+        while chu(t, 'kho-tt') != 'Ca ô tìm xong.' and time.time() < han:
+            cho(t, 50)
+        kiem(chu(t, 'kho-tt') == 'Ca ô tìm xong.', 'vòng hỏi Kho của ca ô tìm chưa dừng: %r' % chu(t, 'kho-tt'))
     finally:
         bo(t)
 
