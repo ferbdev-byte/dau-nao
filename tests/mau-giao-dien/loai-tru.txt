@@ -136,6 +136,7 @@ Thư mục của tôi.lnk	tên tệp lối tắt trên Desktop (H-063), không p
 (prefers-reduced-motion: reduce)	truy vấn media CSS trong mã, không hiện ra	B24-1b
 cham loi	tên lớp CSS, không hiện ra	B24-1b
 aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
+=phu nho	tên lớp CSS, không hiện ra	B24-2
 =ghi chữ phải nêu mã hoá (ma_hoa)	ValueError báo người viết mã gọi ghi_an_toan thiếu ma_hoa; không phải lời cho nhân viên, không hiện	B24-1
 =đọc chữ phải nêu mã hoá (ma_hoa)	ValueError báo người viết mã gọi ghi_an_toan thiếu ma_hoa; không phải lời cho nhân viên, không hiện	B24-1
 =sai dạng	lỗi trong giai() của ghi_an_toan.doc_json: _doc bắt và trả nguồn "hong", không hiện	B24-1
@@ -179,3 +180,7 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =cap-nhat: chưa thay được, trợ lý nhận việc lại, nửa giờ sau mời lại	ghi_tram_log (B27-1, người canh của lượt thay bản): vào tram.log cạnh tệp chương trình cho người gỡ lỗi, không lên nhật ký trên giao diện (khoi_dong.py:1775)	B24-1
 =luot: đã lên nhưng không xoá được luot-thay.json, vẫn nhận việc (G2)	ghi_tram_log (B27-1, người canh của lượt thay bản): vào tram.log cạnh tệp chương trình cho người gỡ lỗi, không lên nhật ký trên giao diện (khoi_dong.py:1775)	B24-1
 =luot: giao diện không lên, không ghi dấu; người canh quay về bản trước	ghi_tram_log (B27-1, người canh của lượt thay bản): vào tram.log cạnh tệp chương trình cho người gỡ lỗi, không lên nhật ký trên giao diện (khoi_dong.py:1775)	B24-1
+=Không có lượt lấy nào khớp bộ lọc.	chỉ trang điều hành (B35, sổ ai lấy tài liệu nào): khối #sl nằm trong #khotl, renderTl ẩn #khotl khi tramOn (van-phong/src/js/ke-hoach.js:70); Bàn Việc chỉ nhận sổ qua khoá duyet của giao diện mới (W-346)	B24-2
+=Chưa có lượt lấy nào, hoặc bạn chưa đăng nhập trang điều hành.	chỉ trang điều hành (B35, sổ ai lấy tài liệu nào): khối #sl nằm trong #khotl, renderTl ẩn #khotl khi tramOn (van-phong/src/js/ke-hoach.js:70); Bàn Việc chỉ nhận sổ qua khoá duyet của giao diện mới (W-346)	B24-2
+=Sổ này chỉ có ở chế độ trực tiếp.	chỉ trang điều hành (B35, sổ ai lấy tài liệu nào): khối #sl nằm trong #khotl, renderTl ẩn #khotl khi tramOn (van-phong/src/js/ke-hoach.js:70); Bàn Việc chỉ nhận sổ qua khoá duyet của giao diện mới (W-346)	B24-2
+=Mỗi lần máy chủ giao tài liệu cho một bàn: tự động, được duyệt hay theo link. Tên giống bí mật chỉ hiện dạng che.	chỉ trang điều hành (B35, sổ ai lấy tài liệu nào): khối #sl nằm trong #khotl, renderTl ẩn #khotl khi tramOn (van-phong/src/js/ke-hoach.js:70); Bàn Việc chỉ nhận sổ qua khoá duyet của giao diện mới (W-346)	B24-2

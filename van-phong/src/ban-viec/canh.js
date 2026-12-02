@@ -6,7 +6,8 @@
   'use strict';
   var BV = window.BV = window.BV || {};
   var goc = document.documentElement;
-  var st = { rd: null, the: null, cv: null, o: null, raf: 0, tat: '', gpu: '', tiLe: 1, giam: false, ro: null, man: '', canh: {}, p8: null };
+  var st = { rd: null, the: null, cv: null, o: null, o0: null, raf: 0, tat: '', gpu: '', tiLe: 1, giam: false, ro: null, man: '', canh: {}, p8: null,
+    cb: null, tang: 3, cham: -1e9 };
 
   var phanMem = function (ten) { return /SwiftShader|Basic Render|llvmpipe|Software/i.test(String(ten || '')); };
 
@@ -110,6 +111,11 @@
     }
     var cao = 0.2 + 2 * CACH + H + 0.25;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (p, j) { dat(cot, j, p[0] * (W / 2 - 0.06), cao / 2, p[1] * (D / 2 - 0.06), 1, cao, 1); });
+    function tang(n) {               // tủ dựng dần (Chuẩn bị máy): n tầng từ dưới lên, đủ ba tầng mới có cột; không thêm lần vẽ nào
+      khung.count = 4 * n;
+      mat.count = n;
+      cot.count = n >= 3 ? 4 : 0;
+    }
     var nhin = new T.Vector3(0, 1.25, 0);
     function khungHinh(rong, cao2) {
       cam.aspect = rong / cao2;
@@ -118,8 +124,44 @@
       cam.lookAt(nhin);
       cam.updateProjectionMatrix();
     }
-    return { sc: sc, cam: cam, khungHinh: khungHinh };
+    return { sc: sc, cam: cam, khungHinh: khungHinh, nhom: nhom, tang: tang };
   }
+
+  /* Một canvas đi theo ô đang cần (design-decision mục 6): màn khoá giữ tủ to, Chuẩn bị máy giữ tủ dựng dần, còn lại về ô tủ Hôm nay. */
+  var o3d = function (ten) { return document.querySelector('[data-o3d="' + ten + '"]'); };
+  var tenCanh = function () { return st.man === 'khoa' ? 'khoa' : st.cb ? 'chuan-bi' : st.man; };
+  function chon() {
+    var ten = tenCanh(), o = ten === 'khoa' || ten === 'chuan-bi' ? o3d(ten) : st.o0;
+    if (st.the) {
+      st.tang = ten === 'chuan-bi' ? st.cb.tang : 3;
+      st.the.tang(st.tang);
+      if (ten !== 'khoa') st.the.nhom.rotation.y = -0.18;
+    }
+    if (o && o !== st.o) {
+      st.o = o;
+      if (st.cv) o.prepend(st.cv);
+      if (st.ro) { st.ro.disconnect(); st.ro.observe(o); }
+    }
+    doiCo();
+  }
+  /* Màn khoá: tủ lắc nhẹ trong 30 giây sau lần đụng cuối (chuột, phím) rồi đứng yên; giảm chuyển động thì không lắc. */
+  st.canh.khoa = {
+    buoc: function (t) {
+      var y = -0.18;
+      if (!st.giam && t - st.cham < 30000) y += 0.12 * Math.sin(t / 2400);
+      st.the.nhom.rotation.y = y;
+      return !st.giam && t - st.cham < 30000;
+    }
+  };
+  function cham() {
+    st.cham = performance.now();
+    if (tenCanh() !== 'khoa' || !st.rd) return;
+    if (st.raf) cancelAnimationFrame(st.raf);
+    st.raf = 0;
+    veLai();
+  }
+  document.addEventListener('pointermove', cham, { passive: true });
+  document.addEventListener('keydown', cham);
 
   /* Một lịch vẽ: veLai() xin một khung. Mỗi khung chỉ gọi cảnh đã đăng ký của màn đang mở (dangKy): buoc(t) trả đúng là cảnh còn chuyển
      động, thì lịch xin khung kế và đưa performance.now() cho P8: 'ha' thì tỉ lệ điểm ảnh về 1, 'tat' thì tắt 3D ('may-yeu') và báo mọi cảnh.
@@ -127,7 +169,7 @@
   function ve() {
     st.raf = 0;
     if (!st.rd) return;
-    var c = st.canh[st.man], t = performance.now(), dong = false;
+    var c = st.canh[tenCanh()], t = performance.now(), dong = false;
     try {
       dong = !!(c && c.buoc && c.buoc(t));
       st.rd.render(st.the.sc, st.the.cam);
@@ -158,7 +200,7 @@
   }
 
   function bat(o) {
-    st.o = o;
+    st.o = st.o0 = o;
     st.giam = goc.dataset.giam !== undefined;
     var T = window.THREE;
     if (!T || !o) return tat('thieu-thu-vien');
@@ -185,7 +227,7 @@
     o.prepend(cv);
     if (window.ResizeObserver) { st.ro = new ResizeObserver(doiCo); st.ro.observe(o); } else window.addEventListener('resize', doiCo);
     document.addEventListener('visibilitychange', veLai);
-    doiCo();
+    chon();
   }
 
   BV.canh = {
@@ -193,11 +235,16 @@
     p8: p8,
     p8Moi: p8Moi,
     phanMem: phanMem,
-    datMan: function (ten) { st.man = ten; doiCo(); },
+    datMan: function (ten) { st.man = ten; chon(); },
+    /* Chuẩn bị máy (man/chuan-bi.js): d là khoá lo_drive đang bày, null khi thẻ ẩn. Số tầng = số bước đã xong. */
+    chuanBi: function (d) {
+      st.cb = d ? { tang: (Array.isArray(d.dong) ? d.dong : []).filter(function (x) { return x && x.tt === 'xong'; }).length } : null;
+      chon();
+    },
     dangKy: function (man, c) { st.canh[man] = c; if (st.tat) baoTat(c); else veLai(); },
     veLai: veLai,
     datGiam: function (g) { st.giam = !!g; veLai(); },
-    tt: function () { return { dpr: st.rd ? st.rd.getPixelRatio() : st.tiLe, giam: st.giam, tat: st.tat, gpu: st.gpu }; },
+    tt: function () { return { dpr: st.rd ? st.rd.getPixelRatio() : st.tiLe, giam: st.giam, tat: st.tat, gpu: st.gpu, o: st.o ? st.o.dataset.o3d : '', tang: st.tang }; },
     thongSo: function () { if (!st.rd) return null; var i = st.rd.info.render; return { ve: i.calls, tam_giac: i.triangles }; }
   };
 })();
