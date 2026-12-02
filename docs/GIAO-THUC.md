@@ -137,6 +137,7 @@ Trung tâm không tự đòi lại việc đang kẹt. Nó báo cho chủ; chủ
 - Mã trong giao thức không mang tên hệ thống hay tên công ty. Đổi tên hiển thị không được đụng tới giao thức.
 - Phiên bản sau chỉ được **thêm** dòng đầu và thư mục mới. Không đổi nghĩa cái đã có. Bên đọc bỏ qua dòng đầu và thư mục nó không biết.
 - Máy nhân viên cập nhật chậm hơn máy host; trung tâm phải luôn hiểu được file do phiên bản cũ ghi.
+- Tệp tạm của Bàn Việc (bản 69): Bàn Việc ghi tệp (kể cả trong `_hop-thu`) vào tệp tạm `<tên đích>.<pid>[.<n>].tram` cạnh đích rồi thay đích một bước, nên bên đọc chỉ thấy bản cũ hay bản mới nguyên vẹn. Tên khớp `^.+\.\d+(\.\d+)?\.tram$` không phải Việc hay tài liệu: bên đọc bỏ qua; Bàn Việc tự xoá tạm của mình cũ hơn 60 giây lúc vào ca.
 
 ## 7. Kỹ năng
 
