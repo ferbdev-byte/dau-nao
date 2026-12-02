@@ -1,0 +1,6 @@
+/* ---------- Claude Code: thanh nhắc đỏ đầu màn giữa (W-339); màn che dùng khung của màn cập nhật ---------- */
+.cl-nhac{display:grid;gap:var(--k2);margin-bottom:var(--k3)}
+.cl-do{display:grid;gap:var(--k2);color:var(--dna-loi);border:1px solid var(--dna-loi);border-radius:var(--bo);padding:var(--k3) var(--k4)}
+.cl-tin{color:var(--dna-chu2)}
+.cl-tien{width:100%}
+.cl-man .cn-the>div{display:grid;gap:var(--k3)}
