@@ -69,6 +69,10 @@ def diff(prev, cur):
         mc.lay_lai.ll_xoa([(rel, prev[rel]) for kind, rel, _size in changes if kind == 'file_del'], cur)
     except Exception:
         logerr()
+    try:    # B35: sửa, xoá, đổi tên theo bàn cho chống phá (đếm trước khi cắt bớt danh sách)
+        mc.duyet.cp_kho(changes)
+    except Exception:
+        logerr()
     if len(changes) > 30:
         emit('bulk', '%d file thay đổi cùng lúc trong kho' % len(changes))
         changes = changes[:12]

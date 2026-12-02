@@ -1,5 +1,5 @@
 {
- "goc": "fcd9b0562d016d1bacc04018b43d167551e54267",
+ "goc": "57434559819c23225583b870fe959604d2572a53",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -24,6 +24,7 @@
    "/api/doi-mat-khau",
    "/api/drive",
    "/api/dung",
+   "/api/duyet",
    "/api/gop-y",
    "/api/gui",
    "/api/ho-so",
@@ -1307,6 +1308,41 @@
      },
      "claude": "null",
      "drive": "null",
+     "duyet": {
+      "ds": [
+       {
+        "ban": "str",
+        "khac": [
+         "str"
+        ],
+        "kq": "null",
+        "n": "int",
+        "sha": "str",
+        "ten": "str",
+        "tep": "str",
+        "tu": "int",
+        "xem": [
+         "str"
+        ]
+       }
+      ],
+      "luc": "int",
+      "so_lay": [
+       {
+        "ban": "str",
+        "cach": "str",
+        "luc": "int",
+        "ten": "str"
+       }
+      ],
+      "tra": [
+       {
+        "loi": "str",
+        "ma": "str",
+        "tt": "str"
+       }
+      ]
+     },
      "giao_dien": "str",
      "gop_y": {
       "dai": "int",
@@ -1337,6 +1373,7 @@
       "ke": [],
       "le": [
        {
+        "kq": "null",
         "ma": "str",
         "o": "str",
         "ten": "str",
@@ -2589,6 +2626,41 @@
      "so_tep": "int"
     },
     "drive": "null",
+    "duyet": {
+     "ds": [
+      {
+       "ban": "str",
+       "khac": [
+        "str"
+       ],
+       "kq": "null",
+       "n": "int",
+       "sha": "str",
+       "ten": "str",
+       "tep": "str",
+       "tu": "int",
+       "xem": [
+        "str"
+       ]
+      }
+     ],
+     "luc": "int",
+     "so_lay": [
+      {
+       "ban": "str",
+       "cach": "str",
+       "luc": "int",
+       "ten": "str"
+      }
+     ],
+     "tra": [
+      {
+       "loi": "str",
+       "ma": "str",
+       "tt": "str"
+      }
+     ]
+    },
     "giao_dien": "str",
     "gop_y": {
      "dai": "int",
@@ -2619,6 +2691,7 @@
      "ke": [],
      "le": [
       {
+       "kq": "null",
        "ma": "str",
        "o": "str",
        "ten": "str",
