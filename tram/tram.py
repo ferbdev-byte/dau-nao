@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 70
+PHIEN_BAN = 72
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    72: ['Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.'],
     70: ["Khi máy chủ khởi động lại, Bàn Việc báo 'Máy chủ đang khởi động lại' và tự nối lại, bạn không cần làm gì. Bàn Việc cũng ghi tệp an toàn hơn khi máy tắt đột ngột."],
     69: ['Bấm đúp Bàn Việc hay tệp cài nhiều lần không còn mở chồng: lần sau chỉ đưa cửa sổ đang có lên, kèm cửa sổ nhỏ báo đang mở.'],
     68: ['Bàn Việc chỉ báo Sẵn sàng khi lối tắt thư mục bàn nằm ở Drive của tôi; thấy lối tắt đặt nhầm trong thư mục bàn thì báo cách sửa. Hướng dẫn thêm lối tắt nói rõ chọn Tất cả vị trí.'],
