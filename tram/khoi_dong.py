@@ -32,6 +32,7 @@ import giao_dien
 import giu_tam
 import khay
 import hop_gui
+import lo_claude
 import lo_drive
 import mot_tien_trinh
 import suc_khoe
@@ -333,6 +334,19 @@ def chan_doan(thu_muc):
             st['goc'] = [g[:200] for g in st_goc(p)][:8]      # những chỗ đã thử tính đường dẫn tương đối từ đó
         break
     return {'st': st, 'canh': chung_gan(thu_muc)[:200], 'nha': [p[:200] for p in chung_trong_nha()], 'co_ma_may_chu': bool(mc)}
+
+
+def may_nay_gon(d):
+    """Bản của d để ghi may-nay.json dưới 7500 byte UTF-8: rút phần chẩn đoán theo thứ tự nha, st.goc, st.thu_muc, canh, st
+    (contracts/may-nay-claude.md mục 1). Không sửa d."""
+    g = dict(d)
+    if isinstance(g.get('st'), dict):
+        g['st'] = dict(g['st'])
+    for k in (('nha',), ('st', 'goc'), ('st', 'thu_muc'), ('canh',), ('st',)):
+        if len(json.dumps(dict(g, v=1, luc=int(time.time())), ensure_ascii=False).encode('utf-8')) <= 7500:
+            break
+        (g.get('st') if len(k) == 2 and isinstance(g.get('st'), dict) else g if len(k) == 1 else {}).pop(k[-1], None)
+    return g
 
 
 def ghi_may_nay(thu_muc, d, truoc=None):
@@ -691,9 +705,29 @@ def cai_tu_chay(duong=None):
         return False
 
 
+def la_may_chu():
+    """Máy này là máy chủ (có kho mã của trung tâm): không làm Bàn Việc, không tự cài Claude Code."""
+    return os.path.isdir(r'C:\Kho\_DAU-NAO')
+
+
+def bat_lo_claude():
+    """Bật luồng tự lo Claude Code ngay khi chắc chỉ có một Bàn Việc trực (R3): tìm, cài khi máy chưa có, kiểm đăng nhập.
+    Chạy ở luồng riêng: lượt cài lỗi hay treo không làm Bàn Việc thoát hay chậm khởi động. Máy chủ thì không bật (C9)."""
+    if la_may_chu():
+        return None
+    try:
+        lo = lo_claude.LoClaude(ghi=lambda s: giao_dien.ghi('tram', s))
+        lo.bat_dau()
+    except Exception as e:
+        print('Không bật được phần tự lo Claude Code: %s' % e, flush=True)
+        return None
+    giao_dien.S['lo_claude'] = lo
+    return lo
+
+
 def cai_dat():
     """Lần chạy đầu: tự tìm mọi thứ, chỉ hỏi khi không tự quyết được."""
-    if os.path.isdir(r'C:\Kho\_DAU-NAO'):
+    if la_may_chu():
         bao('Đây là máy chủ, không phải máy làm việc.\n\nChép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.')
         return None
     lam, chung = thu_muc_syncthing()
@@ -1830,6 +1864,8 @@ def _main_giu_khoa(nen, luot_co=False):
     luot = chot_luot(nen, luot_co)
     if luot == 'thoat':
         return 0
+    if not luot:                        # sớm nhất có thể, trước cả lúc chờ duyệt máy mới (R3); chạy nền, im lặng tới khi có trang
+        bat_lo_claude()                 # bản mới của một lượt thay: bật sau dấu "đã lên" ở chay_ca (FR-035 B7: trước dấu không tự cài)
     try:                                # máy cài bằng tệp cài: bật Syncthing đi kèm nếu nó chưa chạy (lần bật máy, hay mở lại Bàn Việc)
         kq = syncthing_kem.bat_neu_can()
     except Exception as e:
@@ -1877,14 +1913,43 @@ def danh_sach_tac_nhan(c):
     return ds
 
 
-def chay_ca(c, nen=False, vua_cai=False, luot=None):
-    """Cho từng tác nhân vào ca: nạp vai và kỹ năng, rồi mỗi tác nhân một luồng trực hộp thư.
-    luot: tệp lượt khi đây là bản mới của một lượt thay (contracts/tep-lenh-thay-ban.md mục 4 bước 6-7, giao ước FR-034)."""
-    if luot:
-        tram.NGUNG_NHAN.set()       # trước dấu "đã lên" không nhận việc nào: trợ lý vào ca mà không mở phiên Claude nào
-    claude = tram.tim_claude()      # không có Claude Code thì Bàn Việc vẫn chạy: gửi, lấy giấy tờ, sổ sách, cập nhật đều không cần trợ lý. Chỉ việc được giao là chưa có ai nhận
+def nhip_tro_ly(st, c, ds, chung, vai_ds, nha, ghi_cua, lo):
+    """Cho trợ lý vào ca khi Claude sẵn sàng, kể cả khi Bàn Việc vừa tự cài xong (FR-007). Gọi mỗi giây; vào ca một lần.
+    Không trợ lý nào vào ca được thì Bàn Việc vẫn chạy, trang có thanh nhắc (FR-030). lo: LoClaude, None thì tìm Claude như cũ."""
+    if st['da_vao']:
+        return
+    claude = (lo.duong if lo.co else None) if lo is not None else tram.tim_claude()
     if not claude:
-        print('Máy này chưa có Claude Code: Bàn Việc chạy không có trợ lý. Cài Claude Code, đăng nhập, rồi mở lại Bàn Việc để trợ lý nhận việc được giao.', flush=True)
+        giao_dien.S['tro_ly'] = False                                   # chưa có Claude: trang nói chưa có trợ lý, không nói trợ lý đã dừng
+        return
+    st['da_vao'] = True
+    kw = {'duoc_nhan': lo.duoc_nhan, 'sau_loi': lo.sau_loi} if lo is not None else {}
+    for t in ds:
+        try:
+            tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
+        except ValueError as e:
+            print('Tác nhân %s không vào ca: %s.' % (t['ten'], e))
+            st['loi_ca'].append('%s: %s' % (t['ten'], e))
+            continue
+        th = threading.Thread(target=tram.chay, daemon=True, args=(c['thu_muc'], t['ten'], claude),
+                              kwargs=dict(ghi=ghi_cua(t['ten']), chung=chung, vai=t['vai'], vai_ds=vai_ds, nha=nha, **kw))
+        th.start()
+        st['luong'].append(th)
+        st['vao'].append(t)
+    if lo is not None and not st['luong']:
+        lo.loi_ca = '; '.join(st['loi_ca'])[:300]
+    giao_dien.S['tro_ly'] = bool(st['luong'])
+
+
+def chay_ca(c, nen=False, vua_cai=False, luot=None):
+    """Cho từng tác nhân vào ca (khi Claude sẵn sàng, xem nhip_tro_ly), rồi trực: giao diện, gửi, Drive, kể về máy chủ, cập nhật.
+    luot: tệp lượt khi đây là bản mới của một lượt thay (contracts/tep-lenh-thay-ban.md mục 4 bước 6-7, giao ước FR-034, FR-035):
+    trước dấu "đã lên" không nhận việc nào; lượt tự lo Claude và trợ lý vào ca chỉ sau dấu (vào ca sớm hay muộn không thuộc bất biến, X1)."""
+    if luot:
+        tram.NGUNG_NHAN.set()       # trước dấu "đã lên" không nhận việc nào (B7)
+    lo = giao_dien.S.get('lo_claude')       # không có Claude Code thì Bàn Việc vẫn chạy: gửi, lấy giấy tờ, sổ sách, cập nhật đều không cần trợ lý
+    if lo is not None:
+        lo.dat_thu_muc(c['thu_muc'])
     chung = c.get('chung') if c.get('chung') and os.path.isdir(c['chung']) else None
     khoa = threading.Lock()
 
@@ -1893,7 +1958,9 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
             with khoa:
                 giao_dien.ghi(ten, s)
         return ghi
-    luong, ds, loi_ca, vao = [], danh_sach_tac_nhan(c), [], []
+    ds = danh_sach_tac_nhan(c)
+    st = {'luong': [], 'vao': [], 'loi_ca': [], 'da_vao': False}
+    luong, vao = st['luong'], st['vao']
     vai_ds = sorted({t['vai'] for t in ds if t['vai']})
     nha = tram.nha_may()
     try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
@@ -1901,27 +1968,10 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
             print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)
     except OSError as e:
         print('Không đặt được quy tắc công ty: %s' % e, flush=True)
-    for t in ds if claude else []:
-        try:
-            tram.vao_ca(c['thu_muc'], t['ten'], chung, t['vai'], t['nguon'])
-        except ValueError as e:
-            print('Tác nhân %s không vào ca: %s.' % (t['ten'], e))
-            loi_ca.append('%s: %s' % (t['ten'], e))
-            continue
-        th = threading.Thread(target=tram.chay, daemon=True, args=(c['thu_muc'], t['ten'], claude),
-                              kwargs={'ghi': ghi_cua(t['ten']), 'chung': chung, 'vai': t['vai'], 'vai_ds': vai_ds, 'nha': nha})
-        th.start()
-        luong.append(th)
-        vao.append(t)
-    if claude and not luong:
-        if luot:                    # bản mới của lượt: không hiện hộp, không ghi dấu; người canh quay về bản trước (L5)
-            ghi_tram_log('luot: không trợ lý nào vào ca được, không ghi dấu (%s)' % '; '.join(loi_ca)[:300])
-            return 2
-        bao('Không trợ lý nào vào ca được.\n\n%s\n\nSửa tram.json cạnh BanViec.exe rồi bấm đúp BanViec.exe lại.' % '\n'.join(loi_ca))
-        return 2
+    if not luot:                    # bản mới của lượt: trợ lý vào ca sau dấu, ở vòng mỗi giây
+        nhip_tro_ly(st, c, ds, chung, vai_ds, nha, ghi_cua, lo)
     print('Bàn Việc đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
-    giao_dien.S['tro_ly'] = bool(claude)
     giao_dien.S['quet_ngay'] = lambda *con: st_quet_ngay(c['thu_muc'], con)
     giao_dien.S['ban_da_xem'] = ban_da_xem(vua_cai)
 
@@ -1929,6 +1979,9 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         if ghi_da_xem():
             giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
     giao_dien.S['da_hieu'] = da_hieu
+    giao_dien.khoa.NHO['goc'] = GOC                 # B34: nhận lại phiên nhớ trước khi mở cửa sổ, để cửa sổ đầu tiên vào thẳng
+    giao_dien.khoa.nap_nho(c['thu_muc'])
+    giao_dien.S['co_khay'] = os.path.join(GOC, 'da-bao-khay')    # B34: đã nhắc "Bàn Việc vẫn chạy ở đây" một lần trên máy này
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     dong_cho()
     if not cong:
@@ -1943,6 +1996,9 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         ghi_tram_log('luot: giao diện không lên, không ghi dấu; người canh quay về bản trước')
     elif luot:
         tram.NGUNG_NHAN.clear()
+        lo = bat_lo_claude()        # sau dấu: lượt tự lo Claude (B23-1) như lần mở thường; chưa đăng nhập Claude không chặn dấu (B8)
+        if lo is not None:
+            lo.dat_thu_muc(c['thu_muc'])
     if quay_ve_hien():
         giao_dien.ghi('tram', 'Bản mới chưa chạy được trên máy này, đã báo người điều hành.')
     giao_dien.S['tim_chung'] = lambda: tim_chung(c['thu_muc'], giao_dien.S.get('chung') or '')
@@ -2017,11 +2073,25 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
             os._exit(0)
         khay.bat('Bàn Việc ' + (giao_dien.S.get('ten') or ''), lambda: giao_dien.mo_cua_so(cong), bao_nen=bool(nen), thoat=thoat)
         giao_dien.S['tat_khay'] = khay.tat
-    dem = 0
+    dem, d_cu, ke_cu = 0, None, None
     try:
-        while not claude or any(th.is_alive() for th in luong):
+        while True:
             time.sleep(1)
             dem += 1
+            if not luot or cong:    # bản mới của lượt mà giao diện không lên: không dấu, không trợ lý; người canh quay về
+                nhip_tro_ly(st, c, ds, chung, vai_ds, nha, ghi_cua, lo)
+            ke = lo.ke() if lo is not None else None
+            if ke != ke_cu and d_cu is not None:      # trạng thái Claude đổi: kể về máy chủ ngay, không chờ lượt mỗi phút
+                try:
+                    may_nay = ghi_may_nay(c['thu_muc'], may_nay_gon(dict(d_cu, claude=ke)), may_nay)
+                except Exception:
+                    pass
+            ke_cu = ke
+            if cong and os.name == 'nt' and dem % 3 == 0:    # B34: bấm X chỉ đóng cửa sổ, Bàn Việc ở lại khay; lần đầu nhắc một dòng
+                try:
+                    giao_dien.canh_cua_so(giao_dien.tim_cua_so() is not None, lambda: khay.bao(*giao_dien.BAO_KHAY))
+                except Exception:
+                    pass
             if dem % 15 == 2:    # bản 59: máy này nối máy chủ không, hỏi thẳng Syncthing mười lăm giây một lần (trang không đoán theo tuổi bản chung)
                 try:
                     giao_dien.S['noi'] = suc_khoe.noi_may_chu(st_may_nay, ma_may_chu())
@@ -2037,7 +2107,8 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                     qv = quay_ve_hien()
                     if qv:          # B27: vừa quay về bản cũ, kể về máy chủ (FR-015, contracts/may-nay-quay-ve.md)
                         d['quay_ve'] = qv
-                    may_nay = ghi_may_nay(c['thu_muc'], dict(d, **({} if d['thay'] else chan_doan(c['thu_muc']))), may_nay)
+                    d_cu = dict(d, **({} if d['thay'] else chan_doan(c['thu_muc'])))
+                    may_nay = ghi_may_nay(c['thu_muc'], may_nay_gon(dict(d_cu, **({'claude': ke} if ke is not None else {}))), may_nay)
                 except Exception:
                     pass
             if dem % 60 == 20:   # mỗi phút xem một lần có bản mới chưa (ở thư mục Chung, hoặc trong hộp thư của chính bàn này)
