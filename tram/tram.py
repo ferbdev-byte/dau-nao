@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 72
+PHIEN_BAN = 73
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    73: ['Bấm Cập nhật lúc trợ lý đang làm thì Bàn Việc chờ làm xong rồi mới thay. Bản mới chưa chạy được trên máy này thì Bàn Việc tự quay về bản đang dùng và báo người điều hành.'],
     72: ['Bàn Việc tự cài Claude Code. Công ty đã cấp tài khoản Claude cho bạn thì đăng nhập Claude ngay sau khi vào Bàn Việc; '
          'Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ, việc khác vẫn chạy.'],
     71: ['Bấm X chỉ đóng cửa sổ: Bàn Việc vẫn chạy ở khay cạnh đồng hồ, bấm biểu tượng là mở lại; muốn tắt hẳn thì bấm phải, chọn Thoát Bàn Việc.',
