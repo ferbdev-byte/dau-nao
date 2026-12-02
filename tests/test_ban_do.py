@@ -15,7 +15,7 @@ addEventListener('load',function(){setTimeout(function(){
  var $=function(i){return document.getElementById(i)},n=function(s){return document.querySelectorAll(s).length},chon=function(){var b=document.querySelector('#ben [role=tablist] [aria-selected=true]');return b?b.dataset.the:''},
   bd=$('bd'),kq={the:chon(),bd_hien:!!bd&&!bd.hidden&&!bd.classList.contains('an'),vao:n('#bd-vao>li'),nut:n('#bd-sao .bd-vong'),kb:($('bd-sao')||{}).textContent||'',
   nhom:n('#bd-trai>li,#bd-phai>li'),so:n('#bd-so .dna-so'),can:n('#bd-can .bd-can'),cay:n('#bd-cay>li'),tin:n('#bd-tin-noi h4'),nk:n('#bd-nk tr'),
-  in_tin:document.documentElement.classList.contains('in-tin'),app:getComputedStyle(document.querySelector('.app')).display,tin_o_body:!!bd&&$('bd-tin').parentNode===document.body};
+  in_tin:document.documentElement.classList.contains('in-tin'),app:getComputedStyle(document.querySelector('.app')).display,tin_o_body:!!bd&&$('bd-tin').parentNode===document.body,cd:bd?bd.dataset.chuyenDong||'':'',hat:($('bd-hat')||{}).width||0};
  var b=document.querySelector('#bd-vao [data-bd-the="nv"]');if(b&&kq.bd_hien)b.click();
  setTimeout(function(){kq.sau_bam=chon();kq.loi=loi;var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},500)},2500)})})();</script>"""
 
@@ -34,11 +34,11 @@ class BanDoCongTy(unittest.TestCase):
         with open(cls.trang, 'w', encoding='utf-8', newline='\n') as f:
             f.write(goc.replace('<head>', '<head>' + CHEN, 1))
 
-    def mo(self, duoi):
+    def mo(self, duoi, them=()):
         cu = srv.STATIC['/']
         srv.STATIC['/'] = (self.trang, 'text/html; charset=utf-8')
         self.addCleanup(srv.STATIC.__setitem__, '/', cu)
-        ra, loi_tr = self.chay(BASE + '/' + duoi, ['--disable-3d-apis', '--window-size=1280,800', '--dump-dom'], 6000)
+        ra, loi_tr = self.chay(BASE + '/' + duoi, ['--disable-3d-apis', '--window-size=1280,800', '--dump-dom'] + list(them), 6000)
         if b'<html' not in ra[:2000].lower():
             self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
         m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
@@ -62,6 +62,13 @@ class BanDoCongTy(unittest.TestCase):
         self.assertGreaterEqual(kq['nk'], 1, kq)
         self.assertEqual(kq['sau_bam'], 'nv', kq)                                   # bấm Bàn Việc ở Đầu vào: mở màn Bàn làm việc có sẵn
         self.assertFalse(kq['in_tin'] or kq['tin_o_body'], kq)
+        self.assertGreater(kq['hat'], 0, kq)                                         # canvas đám hạt có kích thước, đã vẽ
+        self.assertIn(kq['cd'], ('chay', 'nhe'), kq)                                # vòng vẽ chạy, hoặc máy yếu đã tự hạ về ảnh tĩnh
+
+    def test_bot_chuyen_dong_khong_chay_vong(self):
+        kq = self.mo('?ban-do=1', ['--force-prefers-reduced-motion'])
+        self.assertEqual((kq['bd_hien'], kq['cd']), (True, 'dung'), kq)            # người dùng xin bớt chuyển động: không chạy vòng vẽ, chỉ ảnh tĩnh
+        self.assertGreater(kq['hat'], 0, kq)
 
     def test_ban_tin_trang_rieng(self):
         kq = self.mo('?ban-do=1#ban-tin')
@@ -95,5 +102,8 @@ class BanDoMa(unittest.TestCase):
             self.assertIn(x, trang)
         with open(os.path.join(HERE, 'src', 'js', 'ban-do.js'), encoding='utf-8') as f:
             ma = f.read()
-        for cam in ('fetch(', 'hostAct(', 'XMLHttpRequest', 'localStorage', 'setInterval(', 'requestAnimationFrame('):
-            self.assertNotIn(cam, ma)                                              # không gọi máy chủ, không tự vẽ lại theo nhịp
+        for cam in ('fetch(', 'hostAct(', 'XMLHttpRequest', 'localStorage', 'setInterval(', 'setTimeout('):
+            self.assertNotIn(cam, ma)                                              # không gọi máy chủ, không hẹn giờ riêng
+        self.assertEqual(ma.count('requestAnimationFrame('), 2)                    # một vòng vẽ duy nhất (khởi động và tự gọi lại)
+        for x in ('visibilitychange', 'prefers-reduced-motion', 'document.hidden', '<30'):
+            self.assertIn(x, ma)                                                   # dừng khi trang ẩn, không chạy khi bớt chuyển động, tự hạ khi dưới 30 khung/giây
