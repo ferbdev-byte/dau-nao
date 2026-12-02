@@ -161,11 +161,11 @@
     if (k === khoaVe && !ep) return;
     khoaVe = k;
     var sec = $('chuan-bi'), tu = document.querySelector('[data-man="hom-nay"] .the.tu');
+    var san = co && d.tt === 'san-sang';
     sec.hidden = !co;
-    if (tu) tu.hidden = co;              // đang chuẩn bị: tủ dựng dần ở cột phải thay cho thẻ Drive của tôi
-    if (BV.canh && BV.canh.chuanBi) BV.canh.chuanBi(co ? d : null);
+    if (tu) tu.hidden = co && !san;      // đang chuẩn bị: tủ dựng dần ở cột phải thay cho thẻ Drive của tôi; vừa sẵn sàng thì thẻ về ngay
+    if (BV.canh && BV.canh.chuanBi) BV.canh.chuanBi(co && !san ? d : null);
     if (!co) return;
-    var san = d.tt === 'san-sang';
     $('cb-buoc').hidden = $('cb-phai').hidden = san;
     $('cb-san-sang').hidden = !san;
     if (san) return;
