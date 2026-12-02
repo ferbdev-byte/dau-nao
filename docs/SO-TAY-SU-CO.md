@@ -209,15 +209,6 @@ Các lời trên trang, mục Cần để ý:
 
 **Bàn Việc thử mồ côi.** Lượt bị dừng vì quá giờ (900 giây) có thể để lại một `BanViec.exe` thử chạy từ `Cho-xoa\thu-cap-nhat`, giữ cổng 8766. Khi đó bước thử của lượt sau không chạy được. Lượt sau tự dọn nó trước khi thử (chỉ tắt `BanViec.exe` chạy từ thư mục thử, hai lần cách 3 giây); dọn hỏng thì vẫn thử. Còn báo "bước thử cập nhật chưa đạt" thì mở Task Manager trên máy chủ, tắt `BanViec.exe` đang chạy.
 
-### Bàn quay về bản cũ: phía Bàn Việc
-
-- **Sổ bản.** `so-ban.json` cạnh `BanViec.exe` trên máy bàn đó nhớ mã băm bản không lên (`hong`), bản không thay được tệp chính sau 40 lần (`het_luot`), lượt mồ côi (`mo_coi`: hai lần cùng mã băm thì thôi bản đó) và lần quay về gần nhất (`quay_ve`). Bàn Việc không tự thử lại bản nằm trong sổ; bản sau (số khác, mã băm khác) thì thử như thường. Đừng xoá sổ để ép thử lại bản đã hỏng.
-- **Lối ra bằng tệp cài.** Tải tệp cài mới (`app\Cai-Ban-Viec.exe` trên máy chủ) sang máy đó và bấm đúp. Tệp cài không đè bản đã cài tự lên số lớn hơn (dấu `da-len.json` cạnh nó khớp mã băm); khi đó nó chỉ mở bản đã cài. Thư mục làm việc và mật khẩu giữ nguyên.
-- **Nhân viên thấy hộp báo lỗi.** Bản mới hỏng lúc mở có thể hiện hộp báo lỗi chừng 2 phút; người canh dừng bản đó, hộp tự mất, bản cũ chạy lại. Không cần bấm gì.
-- **Bản mới hỏng ở bước vào ca** (ví dụ `tram.json` không hợp với bản mới) không hiện hộp "Sửa tram.json…": nó chỉ ghi `tram.log` và không ghi dấu "đã lên", người canh quay về bản cũ.
-- **Trình diệt virus chặn `BanViec.truoc.exe`.** Người canh không báo sống trong 60 giây thì bản cũ bỏ lượt, chạy tiếp, ghi số giây đã chờ vào `tram.log` (dòng `cap-nhat: người canh không báo sống sau … giây`); trang của bàn nói "Chưa cập nhật được…" và nửa giờ sau mời lại. Hai lần cùng bản thì thôi bản đó trên máy đó. Người điều hành xem cảnh báo của trình diệt virus trên máy đó.
-- **Ngoại lệ: đặt lại bản trước không được.** Người canh thử đặt lại bản trước tới 10 phút (tệp bị giữ, ổ đầy); vẫn không được thì `tram.log` ghi "đặt lại bản trước không được", tệp lượt `luot-thay.json` giữ nguyên để lần mở sau (hay lối tự chạy lúc bật máy) xử tiếp. Bàn Việc không lên thì bấm đúp tệp cài như trên.
-
 ## Phát hành thử theo bàn
 
 Khi có bàn thử, bản Bàn Việc mới không vào thẳng `Chung\Claude\tram`. Máy chủ dựng, thử như mục trên, giữ bản đó ở `C:\Kho\_DAU-NAO\app\build\ban-thu` (ngoài git, ngoài sao lưu, ngoài đồng bộ) và chỉ đặt nó vào hộp thư `cap-nhat` của bàn thử. Bàn thử chạy đủ 24 giờ ổn (máy mở, Bàn Việc báo về, không lỗi) thì phòng Phát hành thử tự mở bản đó cho mọi bàn. Bàn thử là khoá `ban_thu_phat_hanh` trong `cau-hinh.json` (tên một bàn có thật, không phải bàn đội máy); không đặt thì là bàn đầu tiên của `drive_chi_ban`; không có bàn nào thì bản mới tới mọi bàn cùng lúc như trước, và trang có một dòng "Chưa có bàn thử". Sổ: `Nhat-ky\luot-thu.json` (lượt thử), `Nhat-ky\ban-dang-phat.json` (sổ riêng của máy chủ: bản nào máy chủ đã đặt vào Chung, mã băm gì).
@@ -233,6 +224,27 @@ Khi có bàn thử, bản Bàn Việc mới không vào thẳng `Chung\Claude\tr
 - **Chỗ giữ mất tệp.** Có người hay việc khác xoá `app\build\ban-thu`: lượt dừng thử (mức nặng). Bấm **Thôi bản này**; lượt tự phát hành sau dựng lại.
 - **"Thư mục Chung trên máy chủ chưa ở kiểu "chỉ gửi""** (mức vừa, phòng Đồng Bộ). Bàn nào cũng ghi được vào Chung, kể cả bản Bàn Việc mọi bàn tải về. Mở Syncthing trên máy chủ, sửa thư mục Chung, thẻ Nâng cao, Kiểu thư mục: **Chỉ gửi (Send Only)**, Lưu. Máy chủ không tự đổi cấu hình Syncthing.
 - **`thu_cap_nhat.py` báo "lệch mã băm với sổ của máy chủ: không chạy"** hay "chưa có sổ riêng". Công cụ chép `Tram.exe` của Chung ra thư mục thử rồi băm bản chép so sổ riêng; không khớp thì không chạy gì. Sổ vắng: để máy chủ chạy vài phút cho phòng Phát hành thử nhận bản đang có, rồi thử lại. Lệch: làm như mục sổ riêng lệch.
+
+## Bàn quay về bản cũ
+
+Trang báo **"Bàn X đã quay về bản N-1 (bản N chưa chạy được trên máy đó)."** (mức vừa). Bàn Việc ở bàn đó đã thử lên bản N, bản N không lên được trên máy đó, nên nó tự chạy lại bản trước đã có sẵn trên máy. Người ngồi bàn vẫn làm việc bình thường bằng bản cũ; không mất việc, cấu hình hay thư mục làm việc. Bàn Việc nhớ bản N là hỏng trên máy đó và không tự thử lại bản N.
+
+Người điều hành:
+
+1. **Xem bản nào hỏng.** Số trong câu: bản N là bản chưa chạy được, bản N-1 là bản bàn đó đang chạy. Bàn khác đã lên bản N mà chạy tốt thì lỗi nằm ở máy đó (trình diệt virus, ổ đầy, quyền thư mục); nhiều bàn cùng quay về từ bản N thì lỗi nằm ở bản N, sửa trong mã qua PR.
+2. **Lượt thử bản mới dừng chờ lệnh.** Nếu bàn đó là bàn thử của lượt thử bản N, lượt thử dừng ngay với lý do "bàn thử quay về bản cũ": không bàn nào khác nhận bản N, trang có thêm mục của lượt thử với hai lệnh của người điều hành. Chọn lệnh khi đã biết lỗi ở máy hay ở bản.
+3. **Lối ra.** Bản sau (N+1) được phát hành thì bàn đó tự lên như thường. Muốn bàn đó lên ngay mà không chờ bản sau: tải tệp cài mới (`app\Cai-Ban-Viec.exe` trên máy chủ) sang máy đó và bấm đúp.
+
+Dòng này mất khi Bàn Việc ở bàn đó lên được một bản khác, hay sau 7 ngày không kể gì thêm. Thông báo ra ngoài (Telegram, nếu đã bật) báo nó một lần khi mới hiện, không báo lại mỗi sáng khi máy bàn tắt qua đêm.
+
+### Bàn quay về bản cũ: phía Bàn Việc
+
+- **Sổ bản.** `so-ban.json` cạnh `BanViec.exe` trên máy bàn đó nhớ mã băm bản không lên (`hong`), bản không thay được tệp chính sau 40 lần (`het_luot`), lượt mồ côi (`mo_coi`: hai lần cùng mã băm thì thôi bản đó) và lần quay về gần nhất (`quay_ve`). Bàn Việc không tự thử lại bản nằm trong sổ; bản sau (số khác, mã băm khác) thì thử như thường. Đừng xoá sổ để ép thử lại bản đã hỏng.
+- **Lối ra bằng tệp cài.** Tải tệp cài mới (`app\Cai-Ban-Viec.exe` trên máy chủ) sang máy đó và bấm đúp. Tệp cài không đè bản đã cài tự lên số lớn hơn (dấu `da-len.json` cạnh nó khớp mã băm); khi đó nó chỉ mở bản đã cài. Thư mục làm việc và mật khẩu giữ nguyên.
+- **Nhân viên thấy hộp báo lỗi.** Bản mới hỏng lúc mở có thể hiện hộp báo lỗi chừng 2 phút; người canh dừng bản đó, hộp tự mất, bản cũ chạy lại. Không cần bấm gì.
+- **Trợ lý không vào ca được ở bản mới** (ví dụ `tram.json` không hợp với bản mới) không làm bản mới quay về: bản mới của một lượt thay chỉ tự lo Claude và cho trợ lý vào ca sau dấu "đã lên", nên vào ca hỏng thì như một lần mở thường, trang có thanh nhắc, gửi, lấy giấy tờ và Drive vẫn chạy.
+- **Trình diệt virus chặn `BanViec.truoc.exe`.** Người canh không báo sống trong 60 giây thì bản cũ bỏ lượt, chạy tiếp, ghi số giây đã chờ vào `tram.log` (dòng `cap-nhat: người canh không báo sống sau … giây`); trang của bàn nói "Chưa cập nhật được…" và nửa giờ sau mời lại. Hai lần cùng bản thì thôi bản đó trên máy đó. Người điều hành xem cảnh báo của trình diệt virus trên máy đó.
+- **Ngoại lệ: đặt lại bản trước không được.** Người canh thử đặt lại bản trước tới 10 phút (tệp bị giữ, ổ đầy); vẫn không được thì `tram.log` ghi "đặt lại bản trước không được", tệp lượt `luot-thay.json` giữ nguyên để lần mở sau (hay lối tự chạy lúc bật máy) xử tiếp. Bàn Việc không lên thì bấm đúp tệp cài như trên.
 
 ## Bàn Việc mất sau cập nhật trên máy cài tay
 

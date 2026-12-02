@@ -1271,13 +1271,13 @@ class HoSoBanSauMuoi(unittest.TestCase):
 
         moi, cu_trang = 'id="m-ho"', 'id="xin-kq"'
         ban_nay()
-        self.assertTrue(cu_trang in lay('/') and moi not in lay('/'))                                                    # chưa được bật: trang cũ
+        self.assertTrue(moi in lay('/') and cu_trang not in lay('/'))                                                    # B34: không có cờ của máy chủ vẫn trang mới
         ban_nay(giao_dien='moi')
-        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # được bật: trang mới, trang cũ ở /cu
+        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # trang cũ chỉ ở /cu (người dùng tự bấm)
         giao_dien.H._tk = lambda self: {'quyen': ['ke-toan']}
         self.assertNotIn(moi, lay('/'))                                                                                  # bàn kế toán giữ màn hình sổ sách
         giao_dien.H._tk = lambda self: None
-        self.assertNotIn(moi, lay('/'))                                                                                  # chưa đăng nhập: trang cũ lo màn hình khoá
+        self.assertIn(moi, lay('/'))                                                                                     # B34: chưa đăng nhập: thẻ khoá của trang mới
         giao_dien.H._tk = lambda self: {'quyen': []}
         t = json.loads(lay('/api/state'))['tram']
         self.assertEqual((t['giao_dien'], t['may_chu_luc'], t['ho_so']['ho'], len(t['ho_so']['le'])), ('moi', T0, [], 3))
@@ -1320,6 +1320,9 @@ class _GocB27:
         kd.CAU_HINH = os.path.join(self.goc, 'tram.json')
         kd.sys = types.SimpleNamespace(frozen=True, executable=self.exe, argv=['BanViec.exe'], stdout=io.StringIO(), stderr=io.StringIO())
         kd._TOI.clear()
+        self.lo_goi = []        # B23-1: không chạy lượt tự lo Claude thật (spec 025 ca 62); mỗi lần gọi ghi lúc đó đã có dấu "đã lên" chưa
+        self.addCleanup(setattr, kd, 'bat_lo_claude', kd.bat_lo_claude)
+        kd.bat_lo_claude = lambda: self.lo_goi.append(os.path.exists(os.path.join(self.goc, 'da-len.json')))
 
     def viet_b(self, p, b):
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -2248,12 +2251,34 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         self.assertEqual((self.co('da-len.json'), tram.NGUNG_NHAN.is_set(), ra['hop_gui'], ra['drive']), (True, False, 1, 1))   # (4) G2
         self.assertIn('luot', self.nhat_ky())
 
-    def test_rieng_b27_vao_ca_hong_chi_ghi_tram_log(self):
+    def test_rieng_b27_vao_ca_hong_khong_chan_dau(self):
+        """Sau gộp B23-1 (X1): trợ lý của bản mới vào ca sau dấu, ở vòng mỗi giây. Vào ca hỏng không làm Bàn Việc thoát (spec 025 FR-030)
+        nên không chặn dấu và không hiện hộp; trước đây (L5) nó chặn dấu vì vào ca ở trước giao diện."""
+        thu = []
+
         def hong(*a, **k):
+            thu.append(self.co('da-len.json'))
             raise ValueError('vai không có')
-        ra = self.chay_ca(self.luot(), vao_ca=hong)
-        self.assertEqual((ra['kq'], ra['bao'], self.co('da-len.json'), self.co('luot-thay.json')), (2, [], False, True))   # L5
-        self.assertIn('vào ca', self.nhat_ky())
+        ra = self.chay_ca(self.luot(), vao_ca=hong, giay=1)
+        self.assertEqual((ra['kq'], ra['bao'], self.co('da-len.json'), self.co('luot-thay.json')), (0, [], True, False))
+        self.assertEqual((thu, self.lo_goi, tram.NGUNG_NHAN.is_set()), ([True], [True], False))     # vào ca và tự lo Claude chỉ sau dấu
+
+    def test_b23_lo_claude_chi_bat_sau_dau(self):
+        """FR-035 B7 với B23-1: bản mới của lượt không bật lượt tự lo Claude ở đầu main() (việc nền dài: tải, cài), chỉ bật ở chay_ca sau dấu;
+        giao diện không lên thì không bật. Lần mở thường bật ngay đầu như B23-1 (R3)."""
+        self.chay_ca(self.luot(), bat=None, giay=1)
+        self.assertEqual((self.lo_goi, self.co('da-len.json')), ([], False))
+        self.chay_ca(self.luot())
+        self.assertEqual((self.lo_goi, self.co('da-len.json')), ([True], True))
+        self.chay_ca(None)
+        self.assertEqual(self.lo_goi, [True])                                                       # lần mở thường: chay_ca không bật lại
+        self.lo_goi.clear()
+        l = self.luot()                                                                             # main() thay chay_ca bằng hàm giả: để sau cùng
+        self.main('--nen', '--luot')
+        self.assertEqual((self.vao, self.lo_goi), ([l], []))
+        os.remove(os.path.join(self.goc, 'luot-thay.json'))
+        self.main('--nen')
+        self.assertEqual(len(self.lo_goi), 1)                                                       # lần mở thường: bật ngay đầu (R3)
 
     def test_ban_thuong_ghi_dau_khi_chua_dung(self):
         ra = self.chay_ca(None)
@@ -2613,3 +2638,30 @@ class KhongDeBanMoiB27(_GocB27, unittest.TestCase):
                 self.assertEqual(self.doc_cai(), b'ban cu vua tai ve')                              # mã khác thì chép đè như hôm nay
                 self.assertEqual(self.dung(), [['/F', '/PID', '4321'], ['/F', '/PID', '4322']])     # dừng bản đã cài theo số tiến trình
                 self.assertEqual(self.mo, [([self.cai, '--nen'], os.path.dirname(self.cai))])
+
+
+class DoiThoKhongDoiB23(unittest.TestCase):
+    """Spec 025 ca 40 (FR-016): đội thợ gọi tram.main/tram.chay như cũ: không lượt cài, không kiểm đăng nhập Claude; tham số mới tuỳ chọn."""
+
+    def test_ca40_tham_so_moi_tuy_chon_va_tram_khong_goi_lo_claude(self):
+        import inspect
+        for ham in (tram.chay, tram.mot_viec):
+            ts = inspect.signature(ham).parameters
+            self.assertIn('duoc_nhan', ts, ham.__name__)
+            self.assertIn('sau_loi', ts, ham.__name__)
+            self.assertIsNone(ts['duoc_nhan'].default)
+            self.assertIsNone(ts['sau_loi'].default)
+        with open(os.path.join(GOC, 'tram', 'tram.py'), encoding='utf-8') as f:
+            nd = f.read()
+        self.assertNotIn('lo_claude', nd)
+        self.assertNotIn("'auth'", nd)
+        self.assertNotIn("'install'", nd)
+
+    def test_ca40_ung_vien_claude_va_tim_claude_giu_hanh_vi(self):
+        ds = tram.ung_vien_claude()
+        self.assertIsInstance(ds, list)
+        self.assertEqual(tram.tim_claude(), next((p for p in ds if p and os.path.exists(p)), None))
+        p = os.path.join(TMP, 'claude-chi-dinh.exe')
+        open(p, 'w').close()
+        self.assertEqual(tram.tim_claude(p), p)
+        self.assertEqual(tram.ung_vien_claude(p)[0], p)

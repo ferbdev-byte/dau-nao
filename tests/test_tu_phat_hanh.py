@@ -2288,6 +2288,37 @@ class LuotThuQuyTac(unittest.TestCase):
         self.assertEqual([w['muc'] for w in W], [mien.VUA])
         self.assertEqual(mien.tu_phat_hanh_can_de_y({'luot': luot_mau('giu-xong'), 'phat': {}}), [])
 
+    # ---------- B27-2: bàn thử quay về bản cũ (specs/027, FR-021, FR-022, FR-028, data-model mục 8) ----------
+    def test_ban_thu_quay_ve_tu_N_thi_dung_cho_lenh(self):
+        for tt in ('da-dat', 'dang-thu', 'dung-chua-len'):
+            l = luot_thu(tt, dat_luc=1.0, on=600 if tt == 'dang-thu' else 0, qs_luc=1700.0, qs_ok=tt == 'dang-thu')
+            L, v = self.buoc(l, dict(qs(2000, ban=63), quay_ve_tu=64), 2000)
+            self.assertEqual((L['tt'], L['ly_do'], L['ma_loi'], v), ('dung-loi', 'ban-thu-quay-ve', [], []), tt)
+            self.assertEqual(L['on'], l['on'], tt)                                   # không đếm tiếp
+            self.assertTrue(mien.luot_thu_hop_le(L), tt)                            # sổ ghi lại vẫn đọc được
+            L2, v2, _ = self.chay(L, 2000, 300)                                     # bàn lên lại N, đủ hơn 24 giờ: vẫn dừng, không tự mở
+            self.assertEqual((L2['tt'], L2['ly_do'], L2['on'], 'tu-mo' in v2), ('dung-loi', 'ban-thu-quay-ve', l['on'], False), tt)
+
+    def test_quay_ve_khac_N_hay_trang_thai_khac_khong_doi(self):
+        """Bài giữ hành vi nên đạt cả trên mã cũ: tín hiệu quay về chỉ đổi lượt khi tu == N, bàn sống, lượt ở da-dat/dang-thu/dung-chua-len."""
+        l = luot_thu('dang-thu', dat_luc=1.0, on=600, qs_luc=1700.0, qs_ok=True)
+        for tu in (63, 65, None):                                                  # quay về từ bản khác N: như không có
+            self.assertEqual(self.buoc(l, dict(qs(2000, ban=62), quay_ve_tu=tu), 2000), self.buoc(l, qs(2000, ban=62), 2000), tu)
+        self.assertEqual(self.buoc(l, dict(qs(2000, song=False), quay_ve_tu=64), 2000), self.buoc(l, qs(2000, song=False), 2000))   # bàn không sống
+        for tt in ('giu', 'dang-mo', 'dung-loi', 'dung-bam'):
+            l = luot_thu(tt, ly_do='ban-thu-bao-loi' if tt == 'dung-loi' else '', ma_loi=['gui-ket'] if tt == 'dung-loi' else [])
+            self.assertEqual(self.buoc(l, dict(qs(2000, ban=63), quay_ve_tu=64), 2000), self.buoc(l, qs(2000, ban=63), 2000), tt)
+        self.assertEqual(sorted(mien.VAN_DE), ['cho-lau', 'dong-bo-loi', 'dong-bo-ngoai', 'dong-bo-tat', 'drive-bo-cai-hong', 'drive-can-quan-tri',
+                                               'drive-chua-thay-ban', 'drive-loi-tat-lap', 'drive-tai-hong', 'gui-ket', 'o-day', 'trung-sua'])   # FR-022
+
+    def test_quay_ve_mot_muc_can_de_y_cua_luot_va_loi_tren_the(self):
+        L, _ = self.buoc(luot_thu('dang-thu', dat_luc=1.0), dict(qs(2000, ban=63), quay_ve_tu=64), 2000)
+        tt = mien.luot_thu_trang_thai(L, 'mien', 2000, None, '', True, False)
+        W = mien.luot_thu_can_de_y(tt, 'Phát hành thử')
+        self.assertEqual([w['ma'] for w in W], ['ban-thu-luot'])
+        self.assertIn('bàn thử quay về bản cũ', W[0]['text'])
+        self.assertEqual(mien.luot_thu_the(tt, 'Phát hành thử')['text'], 'bản 64 dừng thử ở bàn Cuong: bàn thử quay về bản cũ')
+
 
 # ---------- B26: vòng phát hành thử theo bàn (máy chủ, phat-hanh.py, đường thật) ----------
 from unittest import mock  # noqa: E402
@@ -2885,6 +2916,24 @@ class PhongBanThu(_PhongKhung, unittest.TestCase):
         self.cau_hinh(None)
         tt, now = self.chay_on(p, tt, now, n=1)
         self.assertEqual(p.hen(tt, now), ['tu-mo'])
+
+    def test_ban_thu_quay_ve_thi_phong_dung_cho_lenh(self):
+        """B27-2 (FR-021): quan sát đọc quay_ve của bàn thử (cách còn mới) thành qs.quay_ve_tu; lượt dừng, một mục Cần để ý của lượt."""
+        p = self.phong()
+        self.luot()
+        t0 = time.time()
+        self.may_nay(64, t0)
+        tt = p.kiem(None, t0)
+        self.assertEqual(tt['tt'], 'dang-thu')
+        d = os.path.join(KHO, 'Nhan-vien', 'An', '_hop-thu', 'may-nay.json')
+        viet(d, json.dumps({'may': 'MAY-An', 'phien_ban': 63, 'thay': True, 'van_de': [], 'quay_ve': {'tu': 64, 've': 63, 'luc': int(t0) + 200}}))
+        os.utime(d, (t0 + 300, t0 + 300))
+        tt = p.kiem(tt, t0 + 300)
+        self.assertEqual((tt['tt'], tt['ly_do'], tt['ma_loi']), ('dung-loi', 'ban-thu-quay-ve', []))
+        W = self.bao(tt)
+        self.assertEqual([w['ma'] for w in W.values()], ['ban-thu-luot'])
+        self.assertIn('bàn thử quay về bản cũ', next(iter(W)))
+        self.assertEqual(p.hen(tt, t0 + 300), [])
 
     def test_khoa_ban_thi_thu_lai_lan_sau_dong_ho_con(self):
         p = self.phong()
