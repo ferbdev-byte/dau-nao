@@ -27,6 +27,7 @@ import time
 import xml.etree.ElementTree as ET
 
 import drive_ban
+import ghi_an_toan as gat
 import giao_dien
 import giu_tam
 import khay
@@ -343,9 +344,7 @@ def ghi_may_nay(thu_muc, d, truoc=None):
     p = os.path.join(thu_muc, tram.HOP_THU, 'may-nay.json')
     try:
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(dict(d, v=1, luc=int(now)), f, ensure_ascii=False)
-        os.replace(p + '.tmp', p)
+        gat.ghi_json(p, dict(d, v=1, luc=int(now)), ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     except OSError:
         return truoc
     return d, now
@@ -668,13 +667,17 @@ def nhan_tu_may_chu():
         return False
 
 
+def _ascii(chu):
+    """Byte đúng như open(p, 'w', encoding='ascii', errors='replace') vẫn ghi trước nay (xuống dòng theo hệ điều hành), để ghi qua ghi_an_toan."""
+    return chu.replace('\n', os.linesep).encode('ascii', 'replace')
+
+
 def cai_tu_chay():
     # gốc cố định nằm trong hồ sơ người dùng (tên có thể có dấu): ghi biến %LOCALAPPDATA% để tệp vẫn thuần ascii, cmd tự mở rộng
     goc, exe = (r'%LOCALAPPDATA%\BanViec', '%LOCALAPPDATA%\\BanViec\\' + TEN_EXE) if syncthing_kem.la_goc_cai(GOC) else (GOC, os.path.join(GOC, TEN_EXE))
     try:
         os.makedirs(os.path.dirname(KHOI_DONG), exist_ok=True)
-        with open(KHOI_DONG, 'w', encoding='ascii', errors='replace') as f:
-            f.write('@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (goc, exe))
+        gat.ghi_de(KHOI_DONG, _ascii('@echo off\r\ncd /d "%s"\r\nstart "BanViec" "%s" --nen\r\n' % (goc, exe)))
         return True
     except OSError:
         return False
@@ -712,8 +715,7 @@ def cai_dat():
     c['tu_chay'] = (co_dinh or hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.')) and cai_tu_chay()
     luu = False
     try:
-        with open(CAU_HINH, 'w', encoding='utf-8') as f:
-            json.dump(c, f, ensure_ascii=False, indent=1)
+        gat.ghi_json(CAU_HINH, c, bak=True, ma_hoa='utf-8', ensure_ascii=False, indent=1)
         luu = (doc_cau_hinh() or {}).get('thu_muc') == tm          # B28 FR-008: chỉ báo xong khi đọc lại được đúng cái vừa ghi
     except OSError:
         pass
@@ -817,11 +819,13 @@ def tiep_quan(nen=False):
             for pid in pid_ds:
                 subprocess.run([os.path.join(lo_drive.thu_muc_he_thong(), 'taskkill.exe'), '/F', '/PID', str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, creationflags=0x08000000)
             for _ in range(40):                 # bản cũ vừa dừng, Windows nhả file chậm vài giây
+                tam = gat.ten_tam(dich)
                 try:
-                    shutil.copyfile(sys.executable, dich + '.moi')
-                    os.replace(dich + '.moi', dich)
+                    shutil.copyfile(sys.executable, tam)
+                    gat.thay_tam(tam, dich)
                     break
                 except OSError:
+                    gat.xoa_tam(tam)               # chép hỏng giữa chừng: không để mỗi lần thử một bản exe; xoá không được cũng thử tiếp
                     time.sleep(0.5)
             else:
                 return False
@@ -866,10 +870,9 @@ def cap_nhat(p, nen=True):
     moi = os.path.join(GOC, TEN_MOI)
     lenh = os.path.join(GOC, 'cap-nhat.cmd')
     try:
-        shutil.copyfile(p, moi)
-        with open(lenh, 'w', encoding='ascii', errors='replace') as f:
-            f.write(('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "{m}" "{e}" >nul 2>&1 && goto xong\r\n'
-                     'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "{m}" >nul 2>&1\r\n:xong\r\nstart "" "{e}"').format(m=TEN_MOI, e=TEN_EXE) + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n')
+        gat.chep(p, moi)
+        gat.ghi_de(lenh, _ascii(('@echo off\r\ncd /d "%~dp0"\r\nset n=0\r\n:lap\r\nping -n 2 127.0.0.1 >nul\r\nmove /y "{m}" "{e}" >nul 2>&1 && goto xong\r\n'
+                     'set /a n+=1\r\nif %n% lss 40 goto lap\r\ndel "{m}" >nul 2>&1\r\n:xong\r\nstart "" "{e}"').format(m=TEN_MOI, e=TEN_EXE) + (' --nen' if nen else '') + '\r\ndel "%~f0"\r\n'))
         # BanViec.exe là bản đóng gói một file: bản mới phải khởi động với môi trường sạch, không thừa hưởng thư mục giải nén của bản cũ
         moi_truong = {k: v for k, v in os.environ.items() if not k.upper().startswith(('_MEI', '_PYI'))}
         moi_truong['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
@@ -903,9 +906,7 @@ def ban_da_xem(vua_cai=False):
 
 def ghi_da_xem(ban=None):
     try:
-        with open(DA_XEM + '.tmp', 'w', encoding='utf-8') as f:
-            json.dump({'ban': tram.PHIEN_BAN if ban is None else ban}, f)
-        os.replace(DA_XEM + '.tmp', DA_XEM)
+        gat.ghi_json(DA_XEM, {'ban': tram.PHIEN_BAN if ban is None else ban}, ma_hoa='utf-8')
         return True
     except OSError:
         return False
@@ -913,8 +914,7 @@ def ghi_da_xem(ban=None):
 
 def doc_cau_hinh():
     try:
-        with open(CAU_HINH, encoding='utf-8') as f:
-            c = json.load(f)
+        c = gat.doc_json(CAU_HINH)[0]
         if isinstance(c, dict) and os.path.isdir(c.get('thu_muc', '')):
             return c
     except Exception:
@@ -941,14 +941,40 @@ class _SoGhi:
         pass
 
 
+def _con(d):
+    try:
+        return [os.path.join(d, x) for x in os.listdir(d) if os.path.isdir(os.path.join(d, x))]
+    except OSError:
+        return []
+
+
+def thu_muc_vao_ca(thu_muc, kho):
+    """Các thư mục Bàn Việc tự ghi tệp (FR-024): thư mục cài, hộp thư và các ngăn của nó (kể cả dang-lam\\<tác nhân> nơi tra() ghi kết quả,
+    giai-trinh\\<tháng>), Ke-toan\\<ngày>, Gửi lên máy chủ, kho giữ tạm. Không lấy thư mục con nào của tài liệu nhân viên."""
+    hop = os.path.join(thu_muc, tram.HOP_THU)
+    ds = [GOC, drive_ban._goc(), os.path.join(drive_ban._goc(), 'tam'), thu_muc, hop, os.path.join(thu_muc, giao_dien.GUI_LEN), hop_gui.mac_dinh(),
+          os.path.dirname(KHOI_DONG)] + _con(hop)
+    for ngan in ('dang-lam', 'giai-trinh'):
+        ds += _con(os.path.join(hop, ngan))
+    kt = os.path.join(thu_muc, giao_dien.ke_toan.THU_MUC)         # sổ sách kế toán: luu_gui và lay_so ghi tạm trong Ke-toan\<ngày>
+    ds += [kt] + _con(kt)
+    if kho:
+        ds += [kho, os.path.join(os.path.dirname(os.path.dirname(kho)), 'ngoai'), os.path.join(os.path.dirname(os.path.dirname(kho)), 'hop-gui')]
+    return ds
+
+
+def don_tam_vao_ca(thu_muc, kho):
+    """Lúc vào ca: xoá tệp tạm *.<pid>.<n>.tram sót lại (máy tắt ngang giữa lúc ghi), chỉ trong các thư mục Bàn Việc tự ghi, không đệ quy."""
+    return gat.don_tam(thu_muc_vao_ca(thu_muc, kho))
+
+
 def ghi_tram_log(d):
     """Một dòng vào tram.log cạnh BanViec.exe, không lên nhật ký trên giao diện (mã máy, chữ cho người gỡ lỗi)."""
     try:
         p = os.path.join(GOC, 'tram.log')
         if os.path.exists(p) and os.path.getsize(p) > 1024 * 1024:
             os.replace(p, p + '.cu')
-        with open(p, 'a', encoding='utf-8') as f:
-            f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d))
+        gat.noi_dong(p, ('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d)).replace('\n', os.linesep), dong_bo=False, ma_hoa='utf-8')
     except OSError:
         pass
 
@@ -994,6 +1020,7 @@ def main():
             pass
     if tham_so:   # gõ lệnh như tram.py
         return tram.main(tham_so)
+    gat.dat_bao(lambda sk: ghi_tram_log('ghi-an-toan: %s %s' % (sk.get('loai'), sk.get('tep'))))   # lấy bản dự phòng, thay lỗi...
     # B28: giữ khoá "chỉ một tiến trình" (chung với tệp cài) trước mọi việc khác; bấm lặp thì chỉ đưa cửa sổ đang có lên
     may = syncthing_kem.May()
     if not nen:
@@ -1050,8 +1077,7 @@ def _main_giu_khoa(nen):
     if ch and ch != c.get('chung'):
         c['chung'] = ch
         try:
-            with open(CAU_HINH, 'w', encoding='utf-8') as f:
-                json.dump(c, f, ensure_ascii=False, indent=1)
+            gat.ghi_json(CAU_HINH, c, bak=True, ma_hoa='utf-8', ensure_ascii=False, indent=1)
         except OSError:
             pass
     p = ban_moi(c.get('chung') or '', c['thu_muc'])
@@ -1122,6 +1148,9 @@ def chay_ca(c, nen=False, vua_cai=False):
         if ghi_da_xem():
             giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
     giao_dien.S['da_hieu'] = da_hieu
+    giao_dien.khoa.NHO['goc'] = GOC                 # B34: nhận lại phiên nhớ trước khi mở cửa sổ, để cửa sổ đầu tiên vào thẳng
+    giao_dien.khoa.nap_nho(c['thu_muc'])
+    giao_dien.S['co_khay'] = os.path.join(GOC, 'da-bao-khay')    # B34: đã nhắc "Bàn Việc vẫn chạy ở đây" một lần trên máy này
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     dong_cho()
     if not cong:
@@ -1135,8 +1164,7 @@ def chay_ca(c, nen=False, vua_cai=False):
         p = nhan_chung(duong)
         c['chung'] = p
         try:
-            with open(CAU_HINH, 'w', encoding='utf-8') as f:
-                json.dump(c, f, ensure_ascii=False, indent=1)
+            gat.ghi_json(CAU_HINH, c, bak=True, ma_hoa='utf-8', ensure_ascii=False, indent=1)
         except OSError:
             pass
         return p
@@ -1154,6 +1182,9 @@ def chay_ca(c, nen=False, vua_cai=False):
         return cap_nhat(p, True)
     giao_dien.S['cap_nhat'] = cap_nhat_ngay
     kho = giu_tam.kho_tam(c['thu_muc'])
+    n = don_tam_vao_ca(c['thu_muc'], kho)
+    if n:
+        ghi_tram_log('don-tam: %d tệp tạm sót của lần tắt ngang trước' % n)
     if kho:   # giữ tạm mỗi file vừa lưu trên chính máy này: lỡ xoá trước khi kịp về máy chủ vẫn lấy lại được
         try:
             gt = giao_dien.S['giu_tam'] = giu_tam.GiuTam(c['thu_muc'], kho)
@@ -1198,6 +1229,11 @@ def chay_ca(c, nen=False, vua_cai=False):
         while not claude or any(th.is_alive() for th in luong):
             time.sleep(1)
             dem += 1
+            if cong and os.name == 'nt' and dem % 3 == 0:    # B34: bấm X chỉ đóng cửa sổ, Bàn Việc ở lại khay; lần đầu nhắc một dòng
+                try:
+                    giao_dien.canh_cua_so(giao_dien.tim_cua_so() is not None, lambda: khay.bao(*giao_dien.BAO_KHAY))
+                except Exception:
+                    pass
             if dem % 15 == 2:    # bản 59: máy này nối máy chủ không, hỏi thẳng Syncthing mười lăm giây một lần (trang không đoán theo tuổi bản chung)
                 try:
                     giao_dien.S['noi'] = suc_khoe.noi_may_chu(st_may_nay, ma_may_chu())
