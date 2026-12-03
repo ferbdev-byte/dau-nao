@@ -79,7 +79,8 @@
     var luc = s0 && typeof s0._tuoi === 'number' ? new Date(Date.now() - s0._tuoi * 1000) : null, sau = luc ? ', cập nhật lúc ' + hai(luc.getHours()) + ':' + hai(luc.getMinutes()) : '';
     return (t.some(function (x) { return x[0] === 'kr'; }) ? 'không rõ' : on + '/' + ds.length + ' đang kết nối') + sau;
   }
-  var cham = function (x) { var c = el('i', ['vp-cham', x[0] === 'an' ? 'kcs' : x[0]]);    // 'an' là lớp ẩn chung của trang c.setAttribute('aria-hidden', 'true'); return c; };
+  // 'an' là lớp ẩn chung của trang: chấm "không chia sẻ" dùng lớp kcs
+  var cham = function (x) { var c = el('i', ['vp-cham', x[0] === 'an' ? 'kcs' : x[0]]); c.setAttribute('aria-hidden', 'true'); return c; };
 
   /* ---------- dải khu, mặt bằng phẳng, ô chi tiết ---------- */
   function veKhu() {
