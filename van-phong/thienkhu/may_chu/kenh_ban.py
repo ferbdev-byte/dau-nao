@@ -7,6 +7,7 @@
 - Bàn vào bằng mật khẩu Bàn Việc (tai_khoan.kiem) hay thẻ máy đã cấp; được một phiên ngắn (mien.KENH_PHIEN).
 - Chỉ chở tin JSON và tệp hệ thống theo bảng bên được ghi (mien.kenh_duong): bàn không gửi được file người dùng, không ghi ra ngoài hộp thư.
 - UDP cùng cổng: bàn hỏi "TIM-MAY-CHU 1", máy chủ trả tên máy, cổng và mã băm chứng chỉ.
+- B51: GET /tai-ban-viec, /tai-ban-viec-thu trả tệp cài cho máy mới cài lần đầu (tai_ban_viec.tep_tai), không cần đăng nhập: thay link Drive.
 Đặc tả ở docs/GIAO-THUC.md mục 22.
 """
 import base64
@@ -202,14 +203,16 @@ class _H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _tra(self, code, obj=None, tep=None):
+    def _tra(self, code, obj=None, tep=None, ten=None):
         if tep:
-            n = os.path.getsize(tep)
-            self.send_response(code)
-            self.send_header('Content-Type', 'application/octet-stream')
-            self.send_header('Content-Length', str(n))
-            self.end_headers()
             with open(tep, 'rb') as f:
+                n = os.fstat(f.fileno()).st_size
+                self.send_response(code)
+                self.send_header('Content-Type', 'application/octet-stream')
+                self.send_header('Content-Length', str(n))
+                if ten:
+                    self.send_header('Content-Disposition', 'attachment; filename="%s"' % ten)
+                self.end_headers()
                 while True:
                     b = f.read(1 << 20)
                     if not b:
@@ -223,16 +226,29 @@ class _H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _qua(self, now):
+        with _lk:
+            qua = mien.cho_qua(_TOC, self.client_address[0], now, *mien.KENH_TOC)
+            if len(_TOC) > 2000:
+                _TOC.clear()
+        return qua
+
     def do_GET(self):
-        self._tra(404, {'error': 'Không có.'})
+        """Chỉ tệp cài cho máy mới (B51); mọi đường khác 404."""
+        if not self._qua(time.time()):
+            return self._tra(429, {'error': 'Gửi quá nhanh.'})
+        try:
+            tep = mc.tai_ban_viec.tep_tai(self.path)
+            if tep:
+                return self._tra(200, tep=tep, ten=os.path.basename(tep))
+        except Exception:
+            logerr()
+            return self._tra(500, {'error': 'Máy chủ gặp lỗi. Thử lại sau.'})
+        return self._tra(404, {'error': 'Không có.'})
 
     def do_POST(self):
         now, ip = time.time(), self.client_address[0]
-        with _lk:
-            qua = mien.cho_qua(_TOC, ip, now, *mien.KENH_TOC)
-            if len(_TOC) > 2000:
-                _TOC.clear()
-        if not qua:
+        if not self._qua(now):
             return self._tra(429, {'error': 'Gửi quá nhanh.'})
         try:
             n = int(self.headers.get('Content-Length', '0'))

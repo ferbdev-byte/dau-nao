@@ -219,12 +219,8 @@ def update_tick():
         ph.tu_phat_hanh(u)
     except Exception:
         logerr()
-    try:     # tệp cài vừa làm lại thì đưa lên link tải cố định (mc.tai_ban_viec); lỗi ở đó không làm hỏng lượt
+    try:     # tệp cài vừa làm lại thì xét lại link tải trong mạng nội bộ (mc.tai_ban_viec, B51); lỗi ở đó không làm hỏng lượt
         mc.tai_ban_viec.tbv_tick()
-    except Exception:
-        logerr()
-    try:     # B48: tệp cài của bản đang thử lên link thứ hai, chỉ gửi cho bàn thử
-        mc.tai_ban_viec.tbv_thu_tick()
     except Exception:
         logerr()
 
