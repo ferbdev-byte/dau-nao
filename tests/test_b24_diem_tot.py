@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""B24 (T007): điểm tốt phải giữ (FR-004; analyze-1 E6). Mỗi ID trong tests/mau-giao-dien/diem-tot.txt (mọi ID FR-004 kể, cùng mã KD-640)
-phải có ca trong sổ ca khung.CA trước PR cuối. PR trung gian: bài in số ID có ca và số còn thiếu; PR cuối thiếu một ID là HỎNG.
+"""B24 (T007): điểm tốt phải giữ (FR-004; analyze-1 E6). Mỗi ID trong tests/mau-giao-dien/diem-tot.txt phải có ca trong sổ ca khung.CA;
+thiếu một ID là HỎNG. Từ B45 (trang viết lại) danh sách chỉ còn các điểm tốt ngoài trang, màn Cập nhật và mã KD-640; tệp viết tay.
 
 KD-640 (analyze-3 E33): Bàn Việc không bao giờ nhận bản có số nhỏ hơn bản đang chạy (tram/khoi_dong.py:640-658, B24 không sửa).
 """
@@ -45,11 +45,11 @@ class B24DiemTot(unittest.TestCase):
         test_KD_640_khong_nhan_ban_so_nho_hon()
 
     def test_moi_diem_tot_co_ca(self):
-        self.assertTrue(os.path.isfile(MAU), 'thiếu tests/mau-giao-dien/diem-tot.txt: chạy python cong-cu/mau-giao-dien.py')
+        self.assertTrue(os.path.isfile(MAU), 'thiếu tests/mau-giao-dien/diem-tot.txt')
         with open(MAU, encoding='utf-8') as f:
             ids = [d.strip() for d in f if d.strip() and not d.startswith('# ')]
         self.assertIn('KD-640', ids)
-        self.assertGreaterEqual(len(ids), 50, 'diem-tot.txt có mọi ID FR-004 kể')
+        self.assertGreaterEqual(len(ids), 20, 'diem-tot.txt: bỏ một điểm tốt là bỏ một lời hứa với người dùng; sửa số này cùng lý do')
         importlib = __import__('importlib')
         import glob
         for p in sorted(glob.glob(os.path.join(GOC, 'tests', 'test_b24_*.py'))):
@@ -58,5 +58,4 @@ class B24DiemTot(unittest.TestCase):
         thieu = [i for i in ids if i not in co]
         print('\nĐiểm tốt: %d ID có ca, %d ID còn thiếu' % (len(co), len(thieu)), file=sys.stderr)
         self.assertIn('KD-640', co)
-        if not os.path.exists(os.path.join(GOC, 'tram', 'kieu_moi.py')):
-            self.assertEqual(thieu, [], 'PR cuối: mọi điểm tốt FR-004 phải có ca')
+        self.assertEqual(thieu, [], 'mọi điểm tốt FR-004 phải có ca')

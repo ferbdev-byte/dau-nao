@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Giao diện: mở trang điều hành trong một trình duyệt không cửa sổ, bấm qua từng thẻ; có lỗi JavaScript là trượt. Trang Bàn Việc (giao diện
-mới, B24) kiểm ở tests/test_b24_*.py; bốn bài trang Bàn Việc cũ của tệp này gỡ ở B24-7, bài thay ghi ở tests/test_b24_bai_cu.py.
+viết lại ở B45) kiểm ở tests/test_ban_viec_moi.py; bốn bài trang Bàn Việc cũ của tệp này gỡ ở B24-7.
 
 Dùng Chrome, Chromium hay Edge có sẵn trên máy (máy chạy CI của GitHub có Chrome); không có thì bỏ qua. TRINH_DUYET=<đường dẫn> chọn trình duyệt khác,
 ANH_GIAO_DIEN=<thư mục> chụp thêm ảnh từng thẻ vào thư mục đó, KIEM_GIAO_DIEN=0 bỏ qua cả lớp (máy chủ tự cập nhật thì đặt biến này: không mở trình duyệt).

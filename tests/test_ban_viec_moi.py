@@ -292,6 +292,9 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(kq, [['Của công ty', []], ['Theo việc của bạn', []], ['Của tôi', ['Tắt', 'Đề xuất cho công ty', 'Xoá']]], kq)
         self.assertEqual(T("document.querySelectorAll('#kn-noi b').length"), 0)     # tên kỹ năng là dữ liệu, không thành thẻ HTML
         self.assertFalse(T("document.getElementById('kn-them').hidden"))
+        # bản đồ nhỏ của màn: ba vòng nguồn kỹ năng, số trong vòng là số kỹ năng; cùng cảnh với trang chính (không lặp id của bản đồ chính)
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-canh .bd-nut .bd-so-nut'),function(x){return x.textContent}))")), ['1', '1', '1'])
+        self.assertEqual((T("document.querySelectorAll('#bd-sao').length"), T("document.querySelectorAll('#bd-hat').length")), (1, 1))
         T("document.getElementById('kn-t-kho').click()")
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))")), ['Cài:ra-hop-dong'])
         self.do('#hm-man', 'Kỹ năng có dữ liệu')

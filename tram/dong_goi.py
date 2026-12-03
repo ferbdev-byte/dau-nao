@@ -22,8 +22,6 @@ if '--tep-cai' in sys.argv:
                               '--specpath', os.path.join(RA, 'tep-cai-dung'), '--paths', GOC, os.path.join(GOC, 'cai_mot_tep.py')]))
 ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec', '--icon', ICO,
                           '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # trang Bàn Việc, giao diện duy nhất (B24)
-                          '--add-data', os.path.join(VP, 'vendor', 'three.min.js') + os.pathsep + 'web/vendor',
-                          '--add-data', os.path.join(VP, 'vendor', 'OrbitControls.js') + os.pathsep + 'web/vendor',
                           '--add-data', os.path.join(VP, 'vendor', 'an-giang.json') + os.pathsep + 'web/vendor',   # danh sách và bản đồ 105 xã An Giang
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')])
 

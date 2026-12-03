@@ -30,7 +30,7 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
 4. Lấy mật khẩu
    Cửa sổ Bàn Việc hỏi mật khẩu, và ghi tên bàn cùng tên máy của bạn. Báo người điều hành hai thứ đó để nhận một mật khẩu tạm.
    Gõ mật khẩu tạm, rồi viết tên của bạn và đặt một mật khẩu mới. Từ lần sau chỉ mật khẩu mới dùng được.
-   Vào xong là màn Hôm nay, có bản đồ bàn làm việc của bạn. Các màn khác (Hồ sơ, Trợ lý, Máy này...) nằm trong trình đơn hiện ra khi bấm tên bạn ở góc trên bên phải.
+   Vào xong là một trang duy nhất với ba việc: Bỏ file vào Drive, Tìm tài liệu, Việc của tôi; ô Hỏi trợ lý ở trên cùng. Mọi thứ khác (Máy này, File đã xoá, Trợ giúp...) nằm trong nút Thêm ở góc trên bên phải.
 
 5. Đăng nhập Claude
    Bàn Việc tự cài Claude Code, bạn không phải tải hay cài gì. Chưa cài xong thì màn hình ghi "Đang cài Claude Code": chờ vài phút.
@@ -43,6 +43,6 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    - Thư mục Chung: chỉ từ máy chủ xuống.
    - Đồng bộ đi qua Internet, kể cả khi máy ngồi cùng văn phòng với máy chủ. Mất Internet thì tạm ngừng; có lại, hay máy tắt rồi bật lại, là tự đồng bộ tiếp.
 
-Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (bấm tên bạn ở góc trên bên phải, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ).
+Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (bấm nút Thêm ở góc trên bên phải, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ).
 Muốn cài lại: Thoát Bàn Việc, xoá file %LOCALAPPDATA%\BanViec\tram.json, rồi bấm đúp lối tắt Bàn Việc (máy cài kiểu cũ: bấm đúp BanViec.exe).
 Dùng hằng ngày: xin người điều hành tờ "Dùng hằng ngày" (DUNG-HANG-NGAY.md).

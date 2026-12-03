@@ -847,8 +847,10 @@ class BanViecTuDat(unittest.TestCase):
     def test_trang_cho_vao_khong_mat_khau(self):
         with open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'man', 'khoa.js'), encoding='utf-8') as f:     # B24-7: màn khoá của trang mới
             js = f.read()
-        self.assertIn('k.tu_dat', js)
-        self.assertIn("$('khoa-l-mk').hidden = $('khoa-mk').parentNode.hidden = tuDat;", js)     # không có ô mật khẩu, chỉ nút Vào
+        self.assertIn('tu=!doi&&!an&&!!k.tu_dat', js)                    # B45: kiểu "tu" của màn khoá viết lại
+        self.assertIn("+(tu?'':O_MK('k-mk',", js)                        # không có ô mật khẩu
+        self.assertIn("(doi?'Lưu và vào':tu?'Vào':'Đăng nhập')", js)     # chỉ nút Vào
+        self.assertIn("else if(mk&&!mk.value)return mk.focus();", js)    # không có ô thì gửi mật khẩu rỗng, không bị chặn vì ô trống
 
 
 class BanViecGmail(unittest.TestCase):
