@@ -72,12 +72,13 @@
       ds.appendChild(li);
     }
     /* việc được giao đang chờ hay đang làm (tối đa hai): Cần bạn làm là chỗ đầu tiên nhân viên nhìn */
-    var v0 = t.viec || {}, keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
+    // mọi bàn mở màn Việc được giao (có chính việc đó); Việc của bàn ở Sổ sách là quy trình sổ kế toán (W-197), không phải việc được giao
+    var v0 = t.viec || {};
     [['lam', 'Việc được giao, trợ lý đang làm'], ['cho', 'Việc được giao, đang chờ']].forEach(function (k) {
       ((v0[k[0]] || {}).ds || []).forEach(function (y) {
         if (ds.querySelectorAll('.viec-giao').length >= 2 || !y || !y.ten) return;
         var ten = String(y.ten).trim();                            // FR-024: tên toàn gạch ngang thì không in ra
-        ds.appendChild(dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', keToan ? 'so-sach' : 'viec-giao'))).classList.add('viec-giao');
+        ds.appendChild(dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', 'viec-giao'))).classList.add('viec-giao');
       });
     });
     var phuDem = 0;
