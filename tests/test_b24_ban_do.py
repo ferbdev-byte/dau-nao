@@ -511,3 +511,25 @@ class B24BanDoLuot3(unittest.TestCase):
         kiem(len(r) >= 3 and all(x['ve'] and x['vien'] == '0px' and x['loai'] for x in r), 'dòng Cần bạn làm còn ô vuông rỗng hay thiếu biểu tượng: %r' % r)
         kiem({'ho', 'viec', 'tro-ly'} <= {x['loai'] for x in r}, 'thiếu loại việc: %r' % r)
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_mot_loi_vao_tim_la_bang_lenh(self):
+        """Lệnh 07:17 mục 5: một lối vào Tìm. Nút Tìm trên thanh hành động, Ctrl K và phím / cùng mở một ô (ô ở đầu trang); ô trống là bảng lệnh:
+        liệt kê hành động (Gửi file, Mở thư mục của tôi) và các màn đi tới được; gõ thì tìm file, hành động và màn cùng một danh sách."""
+        t = self.mo('giam', sua=SUA)
+        DS = """(function(){var d=document.getElementById('bv-kq-tim');return {mo:!d.hidden,o:document.activeElement.dataset.o||'',
+          hd:[].map.call(d.querySelectorAll('[role=option][data-loai="hanh-dong"] b'),function(b){return b.textContent}),
+          man:d.querySelectorAll('[role=option][data-den]').length}})()"""
+        kiem(t.tinh("document.querySelectorAll('input[role=combobox],input[type=search]').length") == 1, 'trang có hơn một ô tìm')
+        for ten, lam in (('Ctrl K', "document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}))"),
+                         ('/', "document.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true,cancelable:true}))"),
+                         ('nút Tìm', "document.querySelector('[data-o=\"hd-tim\"]').click()")):
+            t.tinh("document.activeElement.blur();document.body.click()")
+            lam = t.tinh(lam)
+            r = t.tinh(DS)
+            kiem(r['mo'] and r['o'] == 'o-tim', '%s không mở ô tìm ở đầu trang: %r' % (ten, r))
+            kiem({'Gửi file', 'Mở thư mục của tôi'} <= set(r['hd']) and r['man'] >= 3, '%s: bảng lệnh thiếu hành động hay màn: %r' % (ten, r))
+        t.tinh("var o=document.querySelector('[data-o=\"o-tim\"]');o.value='gui';o.dispatchEvent(new Event('input'))")
+        r = t.tinh(DS)
+        kiem('Gửi file' in r['hd'] and r['man'] >= 1, 'gõ "gui": thiếu hành động Gửi file hay màn Gửi: %r' % r)
+        kiem(not t.tinh("!!document.querySelector('#pal,[data-o=\"bang-lenh\"],dialog[open]')"), 'không mở hộp bảng lệnh riêng (W-193)')
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
