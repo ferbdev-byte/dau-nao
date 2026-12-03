@@ -68,7 +68,8 @@
     [['lam', 'Việc được giao, trợ lý đang làm'], ['cho', 'Việc được giao, đang chờ']].forEach(function (k) {
       ((v0[k[0]] || {}).ds || []).forEach(function (y) {
         if (ds.querySelectorAll('.viec-giao').length >= 2 || !y || !y.ten) return;
-        ds.appendChild(dongViec('canh', el('b', null, String(y.ten)), k[1], lien('Mở việc', keToan ? 'so-sach' : 'viec-giao'))).classList.add('viec-giao');
+        var ten = String(y.ten).trim();                            // FR-024: tên toàn gạch ngang thì không in ra
+        ds.appendChild(dongViec('canh', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', keToan ? 'so-sach' : 'viec-giao'))).classList.add('viec-giao');
       });
     });
     var phuDem = 0;
